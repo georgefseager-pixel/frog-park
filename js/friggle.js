@@ -117,7 +117,7 @@ function makeFriggle(pose) {
   }
 
   const [shL, shR] = shoulders, [hipL, hipR] = hips;
-  root.userData = { neck, shoulderL: shL, shoulderR: shR, hipL, hipR, pose };
+  root.userData = { neck, shoulderL: shL, shoulderR: shR, hipL, hipR, pose, body, skull, dirt: 0 };
 
   // ---- poses ----
   // Shoulders: rotation.x < 0 swings an arm forward; rotation.z raises it out
@@ -162,4 +162,80 @@ function makeFriggle(pose) {
       shL.rotation.z = -0.4; shR.rotation.z = 0.4;
   }
   return root;
+}
+
+// ------------------------------------------------------------
+// Dirty figures (Night 2 onwards)
+// ------------------------------------------------------------
+// setFriggleDirt(fig, amount): 1 = filthy, 0 = spotless. A dirty figure gets
+// its own grimy-coloured plush, mud splats on its body and head, and a few
+// flies buzzing round its head. As you clean it, the colour comes back and the
+// splats shrink away; at 0 they're gone.
+
+const FRIGGLE_CLEAN = new THREE.Color(0x8cc85c);
+const FRIGGLE_DIRTY = new THREE.Color(0x4d4f2c);
+
+function setFriggleDirt(fig, amount) {
+  const ud = fig.userData;
+  amount = Math.max(0, Math.min(1, amount));
+  ud.dirt = amount;
+
+  // First time: give this figure its own copy of the plush material, and add the mud and flies
+  if (amount > 0 && !ud.dirtMat) {
+    const M = FriggleMats.get();
+    ud.dirtMat = M.plush.clone();
+    fig.traverse((o) => { if (o.isMesh && o.material === M.plush) o.material = ud.dirtMat; });
+
+    const mudMats = [0x3b2a17, 0x2e2412, 0x4a3a1e].map((c) => new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 40 }));
+    ud.splats = [];
+    const splatGeo = new THREE.IcosahedronGeometry(0.1, 0);
+    const z = new THREE.Vector3(0, 0, 1);
+    const addSplats = (parent, n, frontBias) => {
+      for (let i = 0; i < n; i++) {
+        // A random point on the front-ish half of the (unit) surface
+        const nrm = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 1.6 - 0.8, Math.random() + frontBias).normalize();
+        const s = new THREE.Mesh(splatGeo, mudMats[i % 3]);
+        s.position.copy(nrm).multiplyScalar(0.41);
+        s.quaternion.setFromUnitVectors(z, nrm);
+        const k = 0.6 + Math.random() * 0.8;
+        s.userData.size = new THREE.Vector3(k * (1 + Math.random() * 0.6), k, 0.25);
+        s.scale.copy(s.userData.size);
+        parent.add(s);
+        ud.splats.push(s);
+      }
+    };
+    addSplats(ud.body, 9, 0.2);
+    addSplats(ud.skull, 6, 0.4);
+
+    // Flies circling the head
+    const flies = new THREE.Group();
+    flies.position.set(0, ud.neck.position.y + 0.45, 0);
+    const flyGeo = new THREE.IcosahedronGeometry(0.018, 0);
+    const flyMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+    for (let i = 0; i < 5; i++) {
+      const f = new THREE.Mesh(flyGeo, flyMat);
+      f.userData = { r: 0.45 + Math.random() * 0.35, speed: 2 + Math.random() * 3, phase: Math.random() * 6.28, h: Math.random() * 0.5 };
+      flies.add(f);
+    }
+    fig.add(flies);
+    ud.flies = flies;
+  }
+  if (!ud.dirtMat) return;
+
+  ud.dirtMat.color.copy(FRIGGLE_CLEAN).lerp(FRIGGLE_DIRTY, amount);
+  for (const s of ud.splats) {
+    s.visible = amount > 0.02;
+    s.scale.copy(s.userData.size).multiplyScalar(0.25 + 0.75 * amount);
+  }
+  ud.flies.visible = amount > 0.3;
+}
+
+// Buzz the flies round (call every frame for dirty figures)
+function updateFriggleFlies(fig, time) {
+  const flies = fig.userData.flies;
+  if (!flies || !flies.visible) return;
+  for (const f of flies.children) {
+    const u = f.userData, a = time * u.speed + u.phase;
+    f.position.set(Math.cos(a) * u.r, u.h + Math.sin(a * 2.7) * 0.15, Math.sin(a * 1.3) * u.r);
+  }
 }

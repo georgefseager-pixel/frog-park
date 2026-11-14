@@ -38,16 +38,22 @@
   <div id="prompt" class="hidden">
     <span class="key"><span class="kb-only">E</span><span class="pad-only">Ⓐ</span></span>
     <span id="prompt-text"></span>
+    <div id="prompt-bar"><div id="prompt-bar-fill"></div></div>
   </div>
   <div id="toast"></div>
 
   <!-- Which night it is and tonight's litter quota -->
   <div id="night-hud">
     <div id="night-label">Night 1</div>
-    <div id="quota">
-      <div id="quota-text">Litter binned 0 / 30</div>
-      <div class="bar"><div id="quota-fill"></div></div>
+    <div id="quota" class="quota">
+      <div id="quota-text" class="quota-text">Litter binned 0 / 30</div>
+      <div class="bar"><div id="quota-fill" class="quota-fill"></div></div>
     </div>
+    <div id="statue-quota" class="quota hidden">
+      <div id="statue-quota-text" class="quota-text">Statues cleaned 0 / 4</div>
+      <div class="bar"><div id="statue-quota-fill" class="quota-fill"></div></div>
+    </div>
+    <div id="exit-hint" class="hidden">All done! Head to the exit</div>
   </div>
 
   <!-- "Night 1" title card at the start of a night -->
@@ -85,6 +91,7 @@
         <tr><td>Look</td><td>Mouse</td><td>Right stick</td></tr>
         <tr><td>Run</td><td>Hold Shift</td><td>Hold LT / LB, or click left stick</td></tr>
         <tr><td>Pick up / empty bag</td><td>E or left click</td><td>Ⓐ or Ⓧ</td></tr>
+        <tr><td>Scrub a statue</td><td>Hold E or left click</td><td>Hold Ⓐ or Ⓧ</td></tr>
         <tr><td>Pause</td><td>Esc</td><td>Menu (☰)</td></tr>
       </table>
     </div>
@@ -97,6 +104,7 @@
   <script src="js/world.js"></script>
   <script src="js/player.js"></script>
   <script src="js/litter.js"></script>
+  <script src="js/statues.js"></script>
   <script src="js/nights.js"></script>
   <script src="js/main.js"></script>
 </body>

@@ -125,6 +125,35 @@ const Sound = {
     o.stop(at + 0.2);
   },
 
+  // One stroke of a scrubbing brush (alternates up / down strokes)
+  scrubUp: false,
+  scrub() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.scrubUp = !this.scrubUp;
+    this.noiseBurst(t, 0.11, this.scrubUp ? 3200 : 2400, 1.1, 0.16);
+    this.noiseBurst(t + 0.02, 0.06, 6000, 2, 0.05); // fizzy suds
+  },
+
+  // Cleaned! A little sparkly twinkle
+  sparkle() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [1568, 2093, 2637, 3136, 2637].forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      const g = this.ctx.createGain();
+      const at = t + i * 0.07;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.07, at + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.5);
+      o.connect(g).connect(this.master);
+      o.start(at);
+      o.stop(at + 0.55);
+    });
+  },
+
   // Quota met: a cheery park-tannoy chime (that's ever so slightly out of tune)
   quotaMet() {
     if (!this.ctx) return;

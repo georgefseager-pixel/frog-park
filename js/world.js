@@ -237,6 +237,7 @@ const World = {
     const choices = FRIGGLE_POSES.filter((p) => p !== old.userData.pose);
     const f = makeFriggle(choices[Math.floor(Math.random() * choices.length)]);
     f.position.copy(old.position);
+    if (old.userData.dirt > 0) setFriggleDirt(f, old.userData.dirt); // still grubby
     f.rotation.y = Math.random() < 0.5
       ? Math.atan2(playerPos.x - f.position.x, playerPos.z - f.position.z) // now facing you...
       : old.rotation.y + (Math.random() - 0.5) * 1.2;

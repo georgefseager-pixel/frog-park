@@ -16,8 +16,9 @@ const Litter = {
   // ---------- making the litter ----------
   build(scene) {
     this.scene = scene;
-    const rand = mulberry32(4242);
-    const mat = (color) => new THREE.MeshPhongMaterial({ color, flatShading: true, shininess: 30, emissive: 0x111111 });
+    this.rand = mulberry32(4242);
+    const rand = () => this.rand();
+    const mat =(color) => new THREE.MeshPhongMaterial({ color, flatShading: true, shininess: 30, emissive: 0x111111 });
     const M = {
       white: mat(0xe8e4d8), red: mat(0xc0392b), blue: mat(0x2e6bc0), yellow: mat(0xe0b020),
       silver: mat(0x9aa0a6), green: mat(0x4fa04a), pink: mat(0xe07aa8), clear: mat(0x9fc8c8),
@@ -104,22 +105,8 @@ const Litter = {
         return g;
       } },
     ];
-
-    const count = 70;
-    let placed = 0, tries = 0;
-    while (placed < count && tries < 5000) {
-      tries++;
-      const x = (rand() - 0.5) * 94, z = (rand() - 0.5) * 94;
-      if (World.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.35)) continue;
-      if (this.items.some((it) => Math.hypot(it.x - x, it.z - z) < 1.5)) continue;
-      const kind = makers[Math.floor(rand() * makers.length)];
-      const mesh = kind.make();
-      mesh.position.set(x, 0, z);
-      mesh.rotation.y = rand() * Math.PI * 2;
-      scene.add(mesh);
-      this.items.push({ mesh, x, z, name: kind.name });
-      placed++;
-    }
+    this.makers = makers;
+    this.spawn(4242);
 
     // A soft glowing ring that shows what you're about to pick up
     this.marker = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 16),
@@ -133,9 +120,35 @@ const Litter = {
       fill: document.getElementById("bag-fill"),
       prompt: document.getElementById("prompt"),
       promptText: document.getElementById("prompt-text"),
+      promptBar: document.getElementById("prompt-bar-fill"),
       toast: document.getElementById("toast"),
     };
     this.updateBagIcon();
+  },
+
+  // Scatter a fresh lot of litter over the park (the day's visitors have been busy).
+  // Clears away anything left from the night before, and empties your bag.
+  spawn(seed, count) {
+    for (const it of this.items) this.scene.remove(it.mesh);
+    this.items = [];
+    this.inBag = 0;
+    this.rand = mulberry32(seed);
+    count = count || 70;
+    let placed = 0, tries = 0;
+    while (placed < count && tries < 5000) {
+      tries++;
+      const x = (this.rand() - 0.5) * 94, z = (this.rand() - 0.5) * 94;
+      if (World.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.35)) continue;
+      if (this.items.some((it) => Math.hypot(it.x - x, it.z - z) < 1.5)) continue;
+      const kind = this.makers[Math.floor(this.rand() * this.makers.length)];
+      const mesh = kind.make();
+      mesh.position.set(x, 0, z);
+      mesh.rotation.y = this.rand() * Math.PI * 2;
+      this.scene.add(mesh);
+      this.items.push({ mesh, x, z, name: kind.name });
+      placed++;
+    }
+    if (this.ui) this.updateBagIcon();
   },
 
   // ---------- every frame ----------
@@ -159,8 +172,13 @@ const Litter = {
       if (Math.hypot(b.x - px, b.z - pz) < 1.7) { bin = b; break; }
     }
 
+    // A dirty statue you're facing
+    const statue = Statues.findTarget(px, pz, fx, fz);
+
     // What would Use do? A bin wins if your bag is full or there's no litter in front of you.
+    // A dirty statue right in front of you wins over litter at its feet.
     if (bin && this.inBag > 0 && (full || !best)) this.target = { kind: "bin", bin };
+    else if (statue) this.target = { kind: "statue", fig: statue };
     else if (best) this.target = { kind: "litter", item: best };
     else if (Nights.atExit(px, pz)) this.target = { kind: "exit" };
     else this.target = null;
@@ -175,13 +193,18 @@ const Litter = {
     } else {
       this.marker.visible = false;
       if (t && t.kind === "bin") this.showPrompt("Empty litter bag", true);
-      else if (t && t.kind === "exit") {
+      else if (t && t.kind === "statue") {
+        // Hold Use to scrub; the bar shows how clean it is
+        if (Input.interactHeld()) Statues.scrub(t.fig, dt);
+        if (t.fig.userData.dirt > 0) this.showPrompt("Hold to scrub Friggle Fraggle clean", true, 1 - t.fig.userData.dirt);
+        else this.showPrompt(null);
+      } else if (t && t.kind === "exit") {
         if (Nights.quotaMet) this.showPrompt("Clock off and leave the park", true);
-        else this.showPrompt(`Bin ${Nights.quota} pieces of litter before you leave (${Nights.binned}/${Nights.quota})`, false);
+        else this.showPrompt("Finish tonight's jobs before you leave: " + Nights.jobsLeftText(), false);
       } else this.showPrompt(null);
     }
 
-    if (Input.interactPressed() && t) {
+    if (Input.interactPressed() && t && t.kind !== "statue") {
       if (t.kind === "litter" && !full) this.pickUp(t.item);
       else if (t.kind === "litter" && full) this.toast("Bag's full. Find a bin!");
       else if (t.kind === "bin") this.emptyInto(t.bin);
@@ -224,11 +247,15 @@ const Litter = {
     }
   },
 
-  showPrompt(text, actionable) {
+  // progress (0..1) shows a bar under the prompt, for things you hold
+  showPrompt(text, actionable, progress) {
     const p = this.ui.prompt;
     if (!text) { p.classList.add("hidden"); return; }
     p.classList.remove("hidden");
     p.classList.toggle("no-action", !actionable);
+    const hasBar = progress !== undefined;
+    p.classList.toggle("has-bar", hasBar);
+    if (hasBar) this.ui.promptBar.style.width = (progress * 100).toFixed(1) + "%";
     if (this.ui.promptText.textContent !== text) this.ui.promptText.textContent = text;
   },
 

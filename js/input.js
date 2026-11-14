@@ -7,7 +7,8 @@
 //   Move     W A S D / arrow keys    Left stick (or D-pad)
 //   Look     Mouse                   Right stick
 //   Run      Hold Shift              Hold LT or LB, or click the left stick
-//   Use      E or left click         A or X   (pick up litter, empty bag in a bin)
+//   Use      E or left click         A or X   (pick up litter, empty bag in a bin,
+//                                             hold to scrub a dirty statue clean)
 //   Pause    Esc                     Menu (☰)
 //   Start    Click                   A
 //
@@ -116,6 +117,12 @@ const Input = {
     return k;
   },
 
+  // Use held down (for things you hold, like scrubbing a statue clean)
+  mouseHeld: false,
+  interactHeld() {
+    return !!this.keys.KeyE || this.mouseHeld || this.padDown(BTN.A) || this.padDown(BTN.X);
+  },
+
   // Fresh presses for menus
   pausePressed() { return this.padPressed(BTN.MENU); },
   confirmPressed() { return this.padPressed(BTN.A); },
@@ -131,8 +138,10 @@ window.addEventListener("keyup", (e) => { Input.keys[e.code] = false; });
 window.addEventListener("blur", () => { Input.keys = {}; });
 window.addEventListener("mousedown", (e) => {
   Input.setMode("keyboard");
-  if (e.button === 0 && document.pointerLockElement) Input.interactQueued = true;
+  if (e.button === 0 && document.pointerLockElement) { Input.interactQueued = true; Input.mouseHeld = true; }
 });
+window.addEventListener("mouseup", (e) => { if (e.button === 0) Input.mouseHeld = false; });
+window.addEventListener("blur", () => { Input.mouseHeld = false; });
 window.addEventListener("mousemove", (e) => {
   if (document.pointerLockElement) {
     Input.mouseDX += e.movementX;

@@ -1,27 +1,36 @@
 // ============================================================
-// nights.js — the night shifts, their litter quotas, and leaving
+// nights.js — the night shifts, their quotas, and leaving
 // ============================================================
-// Each night has a quota: bin that many pieces of litter (it counts when you
-// empty your bag into a frog bin) and the exit at the main gate opens. Walk
-// up to the gate and press Use to clock off, which ends the night.
+// Each night has jobs to finish before the exit at the main gate opens:
+//   - a litter quota: bin that many pieces (it counts when you empty your bag
+//     into a frog bin)
+//   - from Night 2, a statue quota: some Friggle Fraggle figures are dirty,
+//     and you have to scrub that many of them clean
+// Walk up to the gate and press Use to clock off, which ends the night.
 //
-// Later nights will unlock more of the park and bring out more enemies; for
-// now only Night 1 exists.
+// Later nights will unlock more of the park and bring out more enemies.
+// Tip: add ?night=2 to the address to jump straight to Night 2.
 
 const NIGHTS = [
-  { quota: 30 }, // Night 1
+  { litter: 30 },                        // Night 1
+  { litter: 30, statues: 4, dirty: 6 },  // Night 2: 6 dirty figures, clean at least 4
 ];
 
 const Nights = {
   index: 0,          // 0 = Night 1
   binned: 0,         // litter binned so far tonight
   time: 0,           // seconds into tonight's shift
-  quotaMet: false,
+  quotaMet: false,   // every job done: the exit is open
   ended: false,
   exitSpot: { x: 0, z: 48.6, r: 3.2 }, // stand here (by the main gate) to leave
 
   get number() { return this.index + 1; },
-  get quota() { return NIGHTS[this.index].quota; },
+  get night() { return NIGHTS[this.index]; },
+  get quota() { return this.night.litter; },
+  get statueQuota() { return this.night.statues || 0; },
+  get cleaned() { return Statues.cleaned; },
+  get litterDone() { return this.binned >= this.quota; },
+  get statuesDone() { return this.cleaned >= this.statueQuota; },
 
   init(scene) {
     this.ui = {
@@ -29,6 +38,10 @@ const Nights = {
       quotaText: document.getElementById("quota-text"),
       quotaFill: document.getElementById("quota-fill"),
       quotaBox: document.getElementById("quota"),
+      statueBox: document.getElementById("statue-quota"),
+      statueText: document.getElementById("statue-quota-text"),
+      statueFill: document.getElementById("statue-quota-fill"),
+      exitHint: document.getElementById("exit-hint"),
       card: document.getElementById("night-card"),
       cardTitle: document.getElementById("night-card-title"),
       cardSub: document.getElementById("night-card-sub"),
@@ -41,7 +54,11 @@ const Nights = {
     };
     this.ui.endNext.addEventListener("click", () => this.nextNight());
     this.buildExitSign(scene);
-    this.updateHud();
+
+    // ?night=2 in the address starts on that night (handy for testing)
+    const asked = parseInt(new URLSearchParams(location.search).get("night"), 10);
+    if (asked >= 1 && asked <= NIGHTS.length) this.index = asked - 1;
+    this.setUp();
   },
 
   // A lit EXIT sign over the inside of the main gate: dark until the quota is met
@@ -68,10 +85,39 @@ const Nights = {
     scene.add(this.exitLight);
   },
 
-  // Called by the title screen the first time you press start
+  // Get the park ready for tonight: fresh litter, dirty statues, exit shut
+  setUp() {
+    this.binned = 0;
+    this.time = 0;
+    this.quotaMet = false;
+    this.ended = false;
+    this.exitMat.color.set(0x203020);
+    this.exitLight.intensity = 0;
+    if (this.index > 0) Litter.spawn(4242 + this.index * 101);
+    Statues.setDirty(this.night.dirty || 0);
+    this.updateHud();
+  },
+
+  // What tonight's jobs are, in words
+  jobsText() {
+    const jobs = [`bin ${this.quota} pieces of litter`];
+    if (this.statueQuota) jobs.push(`scrub ${this.statueQuota} dirty Friggle Fraggle statues clean`);
+    return jobs.join(" and ");
+  },
+  jobsLeftText() {
+    const left = [];
+    if (!this.litterDone) left.push(`litter ${this.binned}/${this.quota}`);
+    if (!this.statuesDone) left.push(`statues ${this.cleaned}/${this.statueQuota}`);
+    return left.join(", ");
+  },
+
+  // The title card at the start of a night
   begin() {
     this.time = 0;
-    this.showCard(`Night ${this.number}`, `Bin ${this.quota} pieces of litter, then head to the exit.`);
+    const jobs = this.jobsText();
+    let sub = jobs.charAt(0).toUpperCase() + jobs.slice(1) + ", then head to the exit.";
+    if (this.statueQuota && this.index === 1) sub = "New job: some of the statues have been mucked up. " + sub;
+    this.showCard(`Night ${this.number}`, sub);
   },
 
   showCard(title, sub) {
@@ -84,29 +130,52 @@ const Nights = {
   },
 
   onBinned(n) {
+    const wasDone = this.litterDone;
     this.binned += n;
-    if (!this.quotaMet && this.binned >= this.quota) {
-      this.quotaMet = true;
-      this.exitMat.color.set(0xffffff);
-      this.exitLight.intensity = 1.6;
-      Litter.toast("Quota met! Head to the exit.");
-      Sound.quotaMet();
-    }
-    this.updateHud(true);
+    if (!wasDone && this.litterDone && !this.checkAllDone()) Litter.toast("Litter quota done!");
+    this.updateHud("litter");
+  },
+
+  onCleaned() {
+    const done = this.statuesDone;
+    if (done && this.cleaned === this.statueQuota && !this.checkAllDone()) Litter.toast("Statue quota done!");
+    this.updateHud("statues");
+  },
+
+  // Every job finished? Open the exit.
+  checkAllDone() {
+    if (this.quotaMet || !this.litterDone || !this.statuesDone) return false;
+    this.quotaMet = true;
+    this.exitMat.color.set(0xffffff);
+    this.exitLight.intensity = 1.6;
+    Litter.toast("All jobs done! Head to the exit.");
+    Sound.quotaMet();
+    return true;
   },
 
   updateHud(bump) {
-    this.ui.label.textContent = `Night ${this.number}`;
-    const shown = Math.min(this.binned, this.quota);
-    this.ui.quotaText.textContent = this.quotaMet
-      ? `Quota met! Head to the exit`
-      : `Litter binned ${shown} / ${this.quota}`;
-    this.ui.quotaFill.style.width = (shown / this.quota * 100).toFixed(1) + "%";
-    this.ui.quotaBox.classList.toggle("met", this.quotaMet);
-    if (bump) {
-      this.ui.quotaBox.classList.remove("bump");
-      void this.ui.quotaBox.offsetWidth;
-      this.ui.quotaBox.classList.add("bump");
+    const ui = this.ui;
+    ui.label.textContent = `Night ${this.number}`;
+
+    const lit = Math.min(this.binned, this.quota);
+    ui.quotaText.textContent = `${this.litterDone ? "✓ " : ""}Litter binned ${lit} / ${this.quota}`;
+    ui.quotaFill.style.width = (lit / this.quota * 100).toFixed(1) + "%";
+    ui.quotaBox.classList.toggle("met", this.litterDone);
+
+    ui.statueBox.classList.toggle("hidden", !this.statueQuota);
+    if (this.statueQuota) {
+      const c = Math.min(this.cleaned, this.statueQuota);
+      ui.statueText.textContent = `${this.statuesDone ? "✓ " : ""}Statues cleaned ${c} / ${this.statueQuota}`;
+      ui.statueFill.style.width = (c / this.statueQuota * 100).toFixed(1) + "%";
+      ui.statueBox.classList.toggle("met", this.statuesDone);
+    }
+    ui.exitHint.classList.toggle("hidden", !this.quotaMet);
+
+    const box = bump === "statues" ? ui.statueBox : bump ? ui.quotaBox : null;
+    if (box) {
+      box.classList.remove("bump");
+      void box.offsetWidth;
+      box.classList.add("bump");
     }
   },
 
@@ -133,17 +202,31 @@ const Nights = {
 
     const mins = Math.floor(this.time / 60), secs = Math.floor(this.time % 60);
     this.ui.endTitle.textContent = `Night ${this.number} complete`;
-    this.ui.endStats.innerHTML =
-      `<div><span>Litter binned</span><b>${this.binned}</b></div>` +
-      `<div><span>Shift time</span><b>${mins}:${String(secs).padStart(2, "0")}</b></div>`;
+    let stats = `<div><span>Litter binned</span><b>${this.binned}</b></div>`;
+    if (this.statueQuota) stats += `<div><span>Statues cleaned</span><b>${this.cleaned}</b></div>`;
+    stats += `<div><span>Shift time</span><b>${mins}:${String(secs).padStart(2, "0")}</b></div>`;
+    this.ui.endStats.innerHTML = stats;
     this.ui.endNextLabel.textContent = `Start Night ${this.number + 1}`;
     this.ui.endNote.textContent = "";
     this.ui.end.classList.remove("hidden");
   },
 
-  // Next night isn't built yet
+  // On to the next night (if it's been built yet)
   nextNight() {
-    if (NIGHTS[this.index + 1]) return; // (future: set up the next night here)
-    this.ui.endNote.textContent = `Night ${this.number + 1} isn't open yet. Coming soon...`;
+    if (!this.ended) return;
+    if (!NIGHTS[this.index + 1]) {
+      this.ui.endNote.textContent = `Night ${this.number + 1} isn't open yet. Coming soon...`;
+      return;
+    }
+    this.index++;
+    this.ui.end.classList.add("hidden");
+    this.setUp();
+    // Back to the start, just inside the main gate
+    Player.pos.set(0, 0, 44);
+    Player.vel.set(0, 0);
+    Player.yaw = 0;
+    Player.pitch = 0;
+    play();       // (main.js) back into the game
+    this.begin(); // "Night 2" title card
   },
 };

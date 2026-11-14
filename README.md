@@ -14,19 +14,28 @@ load Three.js). Every control works on keyboard & mouse **and** on a controller.
 | Look | Mouse | Right stick |
 | Run | Hold Shift | Hold LT or LB, or click the left stick (runs until you stop) |
 | Pick up litter / empty bag in a bin | E or left click | A or X |
+| Scrub a dirty statue clean | Hold E or left click | Hold A or X |
 | Pause | Esc | Menu (☰) |
 | Start / resume | Click | A |
 
 No jumping. The camera sways gently as you walk, a bit more when you run.
 
 ## Nights
-Each shift starts with a "Night 1" title card. The top left of the screen shows which night it
-is and tonight's **litter quota**: litter counts when you empty your bag into a frog bin.
-**Night 1: bin 30 pieces.** Until then the main gate (where you start) won't let you leave.
-Once you hit the quota, the EXIT sign over the gate lights up green; walk up to it and press
-Use to clock off. You get a **Night 1 complete** screen (litter binned, shift time) with a
-**Start Night 2** button (click, or A on a controller). Night 2 isn't built yet, so for now it
-just says it's coming soon. Nights and their quotas live at the top of `js/nights.js`.
+Each shift starts with a "Night N" title card. The top left of the screen shows which night it
+is and tonight's quotas. You can only leave once every quota is met: the EXIT sign over the main
+gate (where you start) lights up green; walk up to it and press Use to clock off. You get a
+**Night complete** screen (what you did, shift time) with a **Start next night** button (click,
+or A on a controller).
+
+- **Night 1:** bin 30 pieces of litter. (Litter counts when you empty your bag into a frog bin.)
+- **Night 2:** fresh litter everywhere; bin 30 pieces **and** scrub 4 dirty Friggle Fraggle
+  statues clean. 6 of the figures have been mucked up (grimy, mud-splattered, flies buzzing
+  round their heads). Face one and **hold Use** for about 3.5 seconds to scrub it; a bar shows
+  your progress, and if you let go it stays part-cleaned.
+- **Night 3** isn't built yet, so for now it just says it's coming soon.
+
+Nights and their quotas live at the top of `js/nights.js`. To jump straight to a night for
+testing, open `index.html?night=2`.
 
 ## What's there so far
 - An open, fenced park (100 × 100 m) at night: paths, lamp posts (a few flicker), trees,
@@ -55,5 +64,6 @@ just says it's coming soon. Nights and their quotas live at the top of `js/night
 - `js/world.js`: builds the park, places the figures and signs
 - `js/litter.js`: litter, the litter bag HUD, emptying into bins, and the Use prompt
 - `js/nights.js`: nights, quotas, the quota HUD, the exit and the end of night screen
+- `js/statues.js`: dirty statues and scrubbing them clean
 - `js/sound.js`: footsteps, wind, litter pickup and bin-emptying sounds
 - `js/main.js`: start / pause screen and the game loop

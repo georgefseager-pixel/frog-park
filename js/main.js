@@ -14,6 +14,7 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 
 World.build(scene);
 Litter.build(scene);
+Statues.init(scene);
 Nights.init(scene);
 document.body.classList.add("menu");
 
@@ -94,6 +95,7 @@ function frame() {
       Player.update(dt, camera);
       Litter.update(dt, time, camera);
       Nights.update(dt, time);
+      Statues.update(dt, time);
     }
   }
   if (!started) Player.update(0, camera); // place the camera for the title screen

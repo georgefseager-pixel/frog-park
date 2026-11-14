@@ -161,9 +161,10 @@ body.menu #bag, body.menu #prompt, body.menu #toast, body.menu #crosshair, body.
   text-transform: uppercase;
   color: #8fd16a;
 }
-#quota { margin-top: 4px; width: 220px; }
-#quota-text { font-size: 15px; color: #d9e6d0; }
-#quota .bar {
+.quota { margin-top: 6px; width: 230px; }
+.quota.hidden, #exit-hint.hidden { display: none; }
+.quota-text { font-size: 15px; color: #d9e6d0; }
+.quota .bar {
   margin-top: 5px;
   height: 8px;
   border-radius: 4px;
@@ -171,10 +172,10 @@ body.menu #bag, body.menu #prompt, body.menu #toast, body.menu #crosshair, body.
   border: 1px solid rgba(207, 227, 194, 0.4);
   overflow: hidden;
 }
-#quota-fill { height: 100%; width: 0; background: #5d8f45; transition: width 0.4s ease-out; }
-#quota.met #quota-text { color: #9dff7a; }
-#quota.met #quota-fill { background: #9dff7a; }
-#quota.bump { animation: bag-bump 0.3s ease-out; transform-origin: left center; }
+.quota-fill { height: 100%; width: 0; background: #5d8f45; transition: width 0.4s ease-out; }
+.quota.met .quota-text { color: #9dff7a; }
+.quota.met .quota-fill { background: #9dff7a; }
+.quota.bump { animation: bag-bump 0.3s ease-out; transform-origin: left center; }
 
 /* ---------- "Night 1" title card ---------- */
 #night-card {
@@ -233,5 +234,25 @@ body.menu #bag, body.menu #prompt, body.menu #toast, body.menu #crosshair, body.
 @media (max-width: 600px) {
   h1 { font-size: 38px; }
   #night-card-title { font-size: 40px; letter-spacing: 6px; }
-  #quota { width: 160px; }
+  .quota { width: 170px; }
 }
+
+#exit-hint {
+  margin-top: 8px;
+  font-size: 15px;
+  color: #9dff7a;
+  animation: alert-pulse 1.4s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+/* Progress bar under the prompt, for things you hold (scrubbing a statue) */
+#prompt-bar {
+  display: none;
+  margin-top: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+#prompt.has-bar #prompt-bar { display: block; }
+#prompt-bar-fill { height: 100%; width: 0; background: #bfe8ff; }
