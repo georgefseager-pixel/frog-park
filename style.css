@@ -82,3 +82,67 @@ h2 {
 .controls th { color: #8fd16a; font-weight: normal; padding: 4px 10px; }
 .controls td { padding: 4px 10px; border-top: 1px solid rgba(143, 209, 106, 0.15); }
 .controls td:first-child { text-align: right; color: #d9e6d0; }
+
+/* ---------- HUD: litter bag ---------- */
+#bag {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+#bag svg { display: block; }
+#bag-fill { transition: y 0.25s ease-out, height 0.25s ease-out; }
+#bag-alert { display: none; transform-origin: 52px 14px; }
+#bag.full #bag-alert { display: inline; animation: alert-pulse 0.9s ease-in-out infinite; }
+#bag.full #bag-fill { fill: #7aa84f; }
+#bag.bump { animation: bag-bump 0.25s ease-out; }
+@keyframes bag-bump { 0% { transform: scale(1); } 40% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes alert-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+/* ---------- HUD: use prompt and messages ---------- */
+#prompt {
+  position: fixed;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: rgba(8, 14, 10, 0.7);
+  border: 1px solid rgba(143, 209, 106, 0.35);
+  border-radius: 6px;
+  font-size: 17px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#prompt.hidden { display: none; }
+#prompt .key {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #8fd16a;
+  color: #0b1408;
+  font-weight: bold;
+  text-align: center;
+}
+#prompt.no-action .key { display: none; }
+#prompt.no-action { color: #ff8f7a; border-color: rgba(212, 42, 42, 0.5); }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  font-size: 22px;
+  color: #e6f2dc;
+  text-shadow: 0 2px 6px #000;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.show { animation: toast 2.4s ease-out forwards; }
+@keyframes toast { 0% { opacity: 0; } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The HUD hides behind the start / pause screen */
+body.menu #bag, body.menu #prompt, body.menu #toast, body.menu #crosshair { visibility: hidden; }

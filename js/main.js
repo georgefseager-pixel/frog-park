@@ -13,6 +13,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 600);
 
 World.build(scene);
+Litter.build(scene);
+document.body.classList.add("menu");
 
 const overlay = document.getElementById("overlay");
 const overlayMsg = document.getElementById("overlay-msg");
@@ -25,6 +27,7 @@ function play() {
   started = true;
   paused = false;
   overlay.classList.add("hidden");
+  document.body.classList.remove("menu");
   Sound.setPaused(false);
   // Mouse look needs the pointer locked (not needed on a controller)
   if (Input.mode === "keyboard" && renderer.domElement.requestPointerLock) {
@@ -38,6 +41,7 @@ function pause() {
   paused = true;
   overlayMsg.textContent = "Paused";
   overlay.classList.remove("hidden");
+  document.body.classList.add("menu");
   Sound.setPaused(true);
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -75,13 +79,17 @@ function frame() {
   if (paused) {
     if (Input.confirmPressed() || Input.pausePressed()) play();
     Input.consumeLook(dt); // throw away any look input while paused
+    Input.interactQueued = false;
   } else {
     if (Input.pausePressed()) pause();
-    else Player.update(dt, camera);
+    else {
+      Player.update(dt, camera);
+      Litter.update(dt, time, camera);
+    }
   }
   if (!started) Player.update(0, camera); // place the camera for the title screen
 
-  World.update(dt, time, Player.pos);
+  World.update(dt, time, Player.pos, camera);
   renderer.render(scene, camera);
 }
 

@@ -211,8 +211,54 @@ const World = {
       f.position.set(x, 0, z);
       f.rotation.y = Math.atan2(lx - x, lz - z) + (this.rand() - 0.5) * 0.4;
       this.scene.add(f);
-      this.collide(x, z, pose === "sit" ? 0.55 : 0.45);
+      this.collide(x, z, 0.55);
       this.friggles.push(f);
+    }
+    this.poseTimer = 40 + Math.random() * 40;
+  },
+
+  // Very rarely, a figure you aren't looking at quietly takes up a new pose.
+  // Sometimes it turns to face where you're standing, too.
+  updateFriggles(dt, playerPos, camera) {
+    this.poseTimer -= dt;
+    if (this.poseTimer > 0 || !camera) return;
+    this.poseTimer = 45 + Math.random() * 75; // roughly once every one to two minutes
+
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
+    const unseen = this.friggles.filter((f) => {
+      sphere.center.set(f.position.x, 1, f.position.z);
+      const far = Math.hypot(f.position.x - playerPos.x, f.position.z - playerPos.z) > 6;
+      return far && !frustum.intersectsSphere(sphere);
+    });
+    if (!unseen.length) { this.poseTimer = 5; return; } // try again soon
+    const old = unseen[Math.floor(Math.random() * unseen.length)];
+    const choices = FRIGGLE_POSES.filter((p) => p !== old.userData.pose);
+    const f = makeFriggle(choices[Math.floor(Math.random() * choices.length)]);
+    f.position.copy(old.position);
+    f.rotation.y = Math.random() < 0.5
+      ? Math.atan2(playerPos.x - f.position.x, playerPos.z - f.position.z) // now facing you...
+      : old.rotation.y + (Math.random() - 0.5) * 1.2;
+    this.scene.remove(old);
+    this.scene.add(f);
+    this.friggles[this.friggles.indexOf(old)] = f;
+  },
+
+  // Tip a bin's lid open for a moment (when you empty your bag into it)
+  openBin(bin) { bin.t = 0; },
+  updateBins(dt) {
+    for (const b of this.bins) {
+      if (b.t < 0) continue;
+      b.t += dt;
+      const t = b.t;
+      let a;
+      if (t < 0.15) a = t / 0.15;                                   // lift
+      else if (t < 0.85) a = 1 + Math.sin((t - 0.15) * 30) * 0.04;  // jiggle while the bag empties
+      else if (t < 1.0) a = 1 - (t - 0.85) / 0.15;                  // drop shut
+      else if (t < 1.2) a = Math.sin((t - 1.0) / 0.2 * Math.PI) * 0.12; // little bounce
+      else { a = 0; b.t = -1; }
+      b.lid.rotation.x = -0.5 * a;
     }
   },
 
@@ -495,17 +541,28 @@ const World = {
 
     // Frog bins: green bins with two eyes on the lid. You'll be emptying litter into these.
     const binSpots = [[2.4, 15], [-2.4, -15], [15, -2.4], [-15, 2.4], [2.4, 35], [-2.4, -36], [35, 2.4], [-36, -2.4]];
+    this.bins = [];
     for (const [x, z] of binSpots) {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
+      // Face the nearest path, so the eyes look at you as you walk by
+      g.rotation.y = Math.abs(x) < Math.abs(z) ? Math.atan2(-x, 0) : Math.atan2(0, -z);
       this.scene.add(g);
       this.add(new THREE.CylinderGeometry(0.38, 0.32, 0.95, 8), this.mat(0x2f6e2a), 0, 0.48, 0, g);
-      this.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 8), this.mat(0x255a22), 0, 1.0, 0, g);
+      // Dark inside, seen when the lid lifts
+      const hole = this.add(new THREE.CircleGeometry(0.34, 8), this.mat(0x050805), 0, 0.94, 0, g);
+      hole.rotation.x = -Math.PI / 2;
+      // The lid is hinged at the back: it tips up at the front when you empty your bag
+      const lid = new THREE.Group();
+      lid.position.set(0, 0.95, -0.4);
+      g.add(lid);
+      this.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 8), this.mat(0x255a22), 0, 0.05, 0.4, lid);
       for (const s of [-1, 1]) {
-        this.add(new THREE.IcosahedronGeometry(0.12, 0), this.mat(0xe8e6d8), s * 0.16, 1.12, 0.2, g);
-        this.add(new THREE.IcosahedronGeometry(0.05, 0), this.mat(0x111111), s * 0.16, 1.13, 0.31, g);
+        this.add(new THREE.IcosahedronGeometry(0.12, 0), this.mat(0xe8e6d8), s * 0.16, 0.17, 0.6, lid);
+        this.add(new THREE.IcosahedronGeometry(0.05, 0), this.mat(0x111111), s * 0.16, 0.18, 0.71, lid);
       }
       this.collide(x, z, 0.45);
+      this.bins.push({ x, z, lid, t: -1 });
     }
   },
 
@@ -596,7 +653,9 @@ const World = {
   },
 
   // ---------- every frame ----------
-  update(dt, time, playerPos) {
+  update(dt, time, playerPos, camera) {
+    this.updateFriggles(dt, playerPos, camera);
+    this.updateBins(dt);
     for (const f of this.flickerLamps) {
       f.t += dt;
       // Mostly on, with sudden stutters

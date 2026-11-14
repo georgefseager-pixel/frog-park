@@ -7,6 +7,7 @@
 //   Move     W A S D / arrow keys    Left stick (or D-pad)
 //   Look     Mouse                   Right stick
 //   Run      Hold Shift              Hold LT or LB, or click the left stick
+//   Use      E or left click         A or X   (pick up litter, empty bag in a bin)
 //   Pause    Esc                     Menu (☰)
 //   Start    Click                   A
 //
@@ -107,6 +108,14 @@ const Input = {
     return { yaw, pitch };
   },
 
+  // Pick up litter / empty your bag into a bin: E, left click, or A / X on a controller
+  interactQueued: false,
+  interactPressed() {
+    const k = this.interactQueued || this.padPressed(BTN.A) || this.padPressed(BTN.X);
+    this.interactQueued = false;
+    return k;
+  },
+
   // Fresh presses for menus
   pausePressed() { return this.padPressed(BTN.MENU); },
   confirmPressed() { return this.padPressed(BTN.A); },
@@ -115,11 +124,15 @@ const Input = {
 window.addEventListener("keydown", (e) => {
   Input.keys[e.code] = true;
   Input.setMode("keyboard");
+  if (e.code === "KeyE" && !e.repeat) Input.interactQueued = true;
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
 window.addEventListener("keyup", (e) => { Input.keys[e.code] = false; });
 window.addEventListener("blur", () => { Input.keys = {}; });
-window.addEventListener("mousedown", () => Input.setMode("keyboard"));
+window.addEventListener("mousedown", (e) => {
+  Input.setMode("keyboard");
+  if (e.button === 0 && document.pointerLockElement) Input.interactQueued = true;
+});
 window.addEventListener("mousemove", (e) => {
   if (document.pointerLockElement) {
     Input.mouseDX += e.movementX;

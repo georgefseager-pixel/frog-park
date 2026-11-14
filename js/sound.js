@@ -49,6 +49,82 @@ const Sound = {
     src.start(t, Math.random() * 0.8, 0.2);
   },
 
+  // A short burst of filtered noise (the building block for crinkly sounds)
+  noiseBurst(at, dur, freq, q, vol, type) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type || "bandpass";
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(at, Math.random() * 0.7, dur + 0.05);
+  },
+
+  // Picking up litter: a quick crinkle into the bag
+  pickup() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 5; i++) {
+      this.noiseBurst(t + i * 0.03 + Math.random() * 0.015, 0.04, 2500 + Math.random() * 2500, 2, 0.22);
+    }
+  },
+
+  // Emptying the bin bag: lid clunk, a long plastic rustle, the litter tumbling
+  // in (a few tinny clinks if there was enough of it), and a soft thump.
+  binEmpty(pieces) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    // Lid lifting
+    this.thump(t, 220, 0.12, 0.25);
+    // Plastic rustle: lots of tiny crinkles, louder in the middle
+    for (let i = 0; i < 40; i++) {
+      const at = t + 0.08 + (i / 40) * 0.7 + Math.random() * 0.02;
+      const swell = Math.sin((i / 40) * Math.PI);
+      this.noiseBurst(at, 0.03 + Math.random() * 0.04, 1800 + Math.random() * 3500, 1.5, 0.08 + swell * 0.22);
+    }
+    // Things sliding out of the bag
+    this.noiseBurst(t + 0.25, 0.5, 600, 0.7, 0.12);
+    // Cans clinking
+    const clinks = Math.min(4, Math.floor(pieces / 2));
+    for (let i = 0; i < clinks; i++) this.clink(t + 0.35 + Math.random() * 0.4);
+    // Landing in the bottom of the bin, then the lid dropping shut
+    this.thump(t + 0.55, 90, 0.25, 0.5);
+    this.thump(t + 0.92, 180, 0.1, 0.35);
+  },
+
+  thump(at, freq, dur, vol) {
+    const o = this.ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(freq, at);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.5, at + dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(vol, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    o.connect(g).connect(this.master);
+    o.start(at);
+    o.stop(at + dur + 0.05);
+    this.noiseBurst(at, 0.05, 400, 1, vol * 0.4, "lowpass");
+  },
+
+  clink(at) {
+    const o = this.ctx.createOscillator();
+    o.type = "triangle";
+    o.frequency.value = 1700 + Math.random() * 1400;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(0.06, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+    o.connect(g).connect(this.master);
+    o.start(at);
+    o.stop(at + 0.2);
+  },
+
   // Low night wind that slowly rises and falls
   startWind() {
     const src = this.ctx.createBufferSource();

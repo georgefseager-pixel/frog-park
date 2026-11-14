@@ -9,12 +9,44 @@
 <body>
   <div id="crosshair"></div>
 
+  <!-- Litter bag: fills up as you pick litter up, red "!" when full -->
+  <div id="bag" title="Litter bag">
+    <svg viewBox="0 0 64 64" width="72" height="72">
+      <defs>
+        <clipPath id="bag-shape">
+          <path d="M15 22 Q8 40 10 53 Q12 61 32 61 Q52 61 54 53 Q56 40 49 22 Z" />
+        </clipPath>
+      </defs>
+      <!-- empty bag -->
+      <path d="M15 22 Q8 40 10 53 Q12 61 32 61 Q52 61 54 53 Q56 40 49 22 Z" fill="rgba(20,28,22,0.75)" />
+      <!-- contents -->
+      <rect id="bag-fill" x="0" y="60" width="64" height="0" fill="#5d8f45" clip-path="url(#bag-shape)" />
+      <!-- outline, tie and ears -->
+      <path d="M15 22 Q8 40 10 53 Q12 61 32 61 Q52 61 54 53 Q56 40 49 22 Z" fill="none" stroke="#cfe3c2" stroke-width="2.5" stroke-linejoin="round" />
+      <path d="M15 22 Q32 26 49 22 M27 22 L29 15 L33 15 L35 22 M29 15 L20 7 L27 11 M33 15 L44 7 L37 11"
+            fill="none" stroke="#cfe3c2" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      <!-- full! -->
+      <g id="bag-alert">
+        <circle cx="52" cy="14" r="10" fill="#d42a2a" stroke="#fff" stroke-width="2" />
+        <rect x="50.5" y="7" width="3" height="9" rx="1.2" fill="#fff" />
+        <circle cx="52" cy="19.5" r="1.8" fill="#fff" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- What Use will do -->
+  <div id="prompt" class="hidden">
+    <span class="key"><span class="kb-only">E</span><span class="pad-only">Ⓐ</span></span>
+    <span id="prompt-text"></span>
+  </div>
+  <div id="toast"></div>
+
   <!-- Start / pause screen -->
   <div id="overlay">
     <div class="panel">
       <h1>Night Shift</h1>
       <h2>at Lilypad Park</h2>
-      <p id="overlay-msg">The park is closed. Time to clean up.</p>
+      <p id="overlay-msg">The park is closed. Time to clean up. Bag the litter and empty your bag in the frog bins.</p>
       <button id="start-btn">
         <span class="kb-only">Click to start</span>
         <span class="pad-only">Press Ⓐ to start</span>
@@ -24,6 +56,7 @@
         <tr><td>Move</td><td>W A S D / arrows</td><td>Left stick</td></tr>
         <tr><td>Look</td><td>Mouse</td><td>Right stick</td></tr>
         <tr><td>Run</td><td>Hold Shift</td><td>Hold LT / LB, or click left stick</td></tr>
+        <tr><td>Pick up / empty bag</td><td>E or left click</td><td>Ⓐ or Ⓧ</td></tr>
         <tr><td>Pause</td><td>Esc</td><td>Menu (☰)</td></tr>
       </table>
     </div>
@@ -35,6 +68,7 @@
   <script src="js/friggle.js"></script>
   <script src="js/world.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/litter.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
