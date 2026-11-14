@@ -417,3 +417,57 @@ body.intro #skip-hint { display: block; }
 body.menu #skip-hint { display: none; }
 #skip-hint .bar { margin-top: 4px; height: 3px; background: rgba(255, 255, 255, 0.12); }
 #skip-fill { height: 100%; width: 0; background: #d9e6d0; }
+
+/* ============================================================
+   TV-friendly sizing
+   ============================================================
+   Everything on screen stays inside a "safe area" (5% in from each edge, so
+   TVs that crop the edges don't cut anything off), and the HUD text scales
+   with the height of the screen, so it's readable from the sofa. */
+:root {
+  --safe-x: max(32px, 5vw);
+  --safe-y: max(28px, 5vh);
+}
+#crosshair { width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+
+/* Top left: night and quotas */
+#night-hud { top: var(--safe-y); left: var(--safe-x); }
+#night-label { font-size: clamp(26px, 3.6vh, 46px); }
+.quota { margin-top: 0.6em; width: clamp(270px, 28vh, 440px); }
+.quota-text, #exit-hint { font-size: clamp(18px, 2.5vh, 32px); }
+.quota .bar { height: clamp(10px, 1.3vh, 16px); margin-top: 0.4em; }
+
+/* Top right: litter bag */
+#bag { top: var(--safe-y); right: var(--safe-x); }
+#bag svg { width: clamp(84px, 11vh, 150px); height: clamp(84px, 11vh, 150px); }
+
+/* Middle: the Use prompt and messages */
+#prompt { top: 60%; font-size: clamp(20px, 2.9vh, 36px); padding: 0.4em 0.9em; border-radius: 8px; }
+#prompt .key { min-width: 1.2em; margin-right: 0.5em; }
+#prompt-bar { height: clamp(8px, 1vh, 13px); margin-top: 0.4em; }
+#toast { font-size: clamp(26px, 3.8vh, 48px); max-width: calc(100% - 2 * var(--safe-x)); white-space: normal; text-align: center; }
+
+/* "Night N" title card */
+#night-card { padding: 0 var(--safe-x); }
+#night-card-title { font-size: clamp(64px, 9.5vh, 128px); }
+#night-card-sub { font-size: clamp(20px, 2.9vh, 36px); margin-top: 0.4em; }
+
+/* Scene subtitles and the skip hint */
+#subtitles {
+  bottom: max(8%, var(--safe-y));
+  width: min(1200px, calc(100% - 2 * var(--safe-x)));
+  padding: 0.8em 1.2em 0.7em;
+  box-sizing: border-box;
+}
+#subtitles .speaker { font-size: clamp(14px, 1.9vh, 24px); }
+#subtitle-text { font-size: clamp(24px, 3.5vh, 44px); }
+#subtitles .continue { font-size: clamp(13px, 1.7vh, 21px); }
+#skip-hint { right: var(--safe-x); bottom: var(--safe-y); font-size: clamp(15px, 2vh, 25px); }
+#skip-hint .bar { height: 4px; }
+#blackout-text { font-size: clamp(40px, 6vh, 80px); }
+
+/* Menus (title, pause, settings, end of night): bigger on big screens */
+#overlay, #night-end { overflow-y: auto; }
+#overlay .panel, #night-end .panel { margin: auto; max-width: 660px; padding: var(--safe-y) 16px; }
+@media (min-height: 860px) { #overlay .panel, #night-end .panel { zoom: 1.25; } }
+@media (min-height: 1300px) { #overlay .panel, #night-end .panel { zoom: 1.6; } }
