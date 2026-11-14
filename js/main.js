@@ -34,7 +34,8 @@ function play() {
     const item = menuItems[menuChoice];
     if (item.scene) {
       // A scene in the manager's office first, then straight into its night
-      Intro.start(item.scene, () => { Nights.setUp(); Nights.begin(); });
+      // (a scene after the last night leads to "to be continued")
+      Intro.start(item.scene, item.after ? () => Nights.toBeContinued() : () => { Nights.setUp(); Nights.begin(); });
     } else Nights.begin(); // "Night N" title card
   }
   started = true;
@@ -76,6 +77,7 @@ NIGHTS.forEach((n, i) => {
   if (n.sceneBefore) menuItems.push({ label: "Briefing", sub: `after night ${i}`, scene: n.sceneBefore, night: i, start: "Play the Briefing" });
   const sub = n.flashlight ? "litter + flashlight" : n.statues ? "litter + statues" : "litter";
   menuItems.push({ label: `Night ${i + 1}`, sub, night: i, start: `Start Night ${i + 1}` });
+  if (n.sceneAfter) menuItems.push({ label: "Briefing", sub: `after night ${i + 1}`, scene: n.sceneAfter, night: i, after: true, start: "Play the Briefing" });
 });
 menuItems.forEach((item, k) => {
   const b = document.createElement("button");

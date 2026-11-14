@@ -20,10 +20,11 @@ const NIGHTS = [
   // Night 2: 6 dirty figures, clean at least 4. Starts with the manager's briefing.
   { litter: 30, statues: 4, dirty: 6, monster: { grace: 20, speed: 3.3 }, sceneBefore: "night1" },
   // Night 3: the storeroom opens. Get the flashlight; Biggle Baggle wakes up when you do.
-  { litter: 30, storeroom: true, flashlight: true, monster: { grace: 25, speed: 3.3 }, biggle: { speed: 3.5 }, sceneBefore: "night2" },
+  { litter: 30, storeroom: true, flashlight: true, monster: { grace: 25, speed: 3.3 }, biggle: { speed: 3.5 }, sceneBefore: "night2", sceneAfter: "night3" },
 ];
 // sceneBefore: a scene from intro.js that plays before the night, when you
 //   arrive from the previous night's end screen
+// sceneAfter: a scene that plays after the last night so far (then "to be continued")
 // biggle: speed = how fast Biggle Baggle hops after you (it moves even when watched)
 
 const Nights = {
@@ -61,6 +62,7 @@ const Nights = {
       cardSub: document.getElementById("night-card-sub"),
       end: document.getElementById("night-end"),
       endTitle: document.getElementById("night-end-title"),
+      endSub: document.getElementById("night-end-sub"),
       endStats: document.getElementById("night-end-stats"),
       endNext: document.getElementById("night-end-next"),
       endNextLabel: document.getElementById("night-end-next-label"),
@@ -254,7 +256,9 @@ const Nights = {
     if (this.statueQuota) stats += `<div><span>Statues cleaned</span><b>${this.cleaned}</b></div>`;
     stats += `<div><span>Shift time</span><b>${mins}:${String(secs).padStart(2, "0")}</b></div>`;
     this.ui.endStats.innerHTML = stats;
-    this.ui.endNextLabel.textContent = `Start Night ${this.number + 1}`;
+    const hasNext = !!NIGHTS[this.index + 1];
+    this.ui.endNextLabel.textContent = hasNext || !this.night.sceneAfter ? `Start Night ${this.number + 1}` : "Continue";
+    this.ui.endSub.textContent = "You clocked off. The park is quiet.";
     this.ui.endNote.textContent = "";
     this.ui.end.classList.remove("hidden");
   },
@@ -262,7 +266,17 @@ const Nights = {
   // On to the next night (if it's been built yet)
   nextNight() {
     if (!this.ended) return;
+    if (this.finale) { location.reload(); return; } // "Back to the title"
     if (!NIGHTS[this.index + 1]) {
+      // The last night so far: the manager's scene after it, then "to be continued"
+      const after = this.night.sceneAfter;
+      if (after) {
+        this.ui.end.classList.add("hidden");
+        this.ended = false;
+        Intro.start(after, () => this.toBeContinued());
+        play(); // (main.js)
+        return;
+      }
       this.ui.endNote.textContent = `Night ${this.number + 1} isn't open yet. Coming soon...`;
       return;
     }
@@ -279,5 +293,20 @@ const Nights = {
     this.setUp(); // (puts you back at the gate)
     play();       // (main.js) back into the game
     this.begin(); // "Night 2" title card
+  },
+
+  // The end of the story so far
+  toBeContinued() {
+    this.ended = true;
+    this.finale = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    document.body.classList.add("menu");
+    Sound.setPaused(true);
+    this.ui.endTitle.textContent = "To be continued...";
+    this.ui.endSub.textContent = `Night ${NIGHTS.length + 1} is coming soon.`;
+    this.ui.endStats.innerHTML = "";
+    this.ui.endNextLabel.textContent = "Back to the Title";
+    this.ui.endNote.textContent = "";
+    this.ui.end.classList.remove("hidden");
   },
 };

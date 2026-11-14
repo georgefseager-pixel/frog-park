@@ -16,6 +16,10 @@
 //              dimmer again, the figure in the corner is closer (just behind
 //              his shoulder), and the little plush is gone from the table...
 //              until the lamp goes out. Then it's back, right in front of you.
+//   "night3" — after Night 3 (about Biggle Baggle). The darkest yet: the
+//              figure in the corner is right behind his chair, his smile is
+//              wider, and the little plush on the table is wearing a pink
+//              bowtie. When the lamp goes out and comes back, it's gone.
 //
 // Use (E / left click / A or X) shows the whole line at once, or moves on to
 // the next one. Lines also move on by themselves after a moment. You can look
@@ -60,11 +64,24 @@ const AFTER_NIGHT2_LINES = [
   { text: "Off you go." },
 ];
 
-// Each scene: its lines, and how wrong the room feels (0 = normal, 1 = creepier, 2 = more so)
+const AFTER_NIGHT3_LINES = [
+  { text: "You made it back. Good." },
+  { text: "Hm? The little one?", gesture: "still" },
+  { text: "Oh, yes. That's Biggle Baggle.", gesture: "nod" },
+  { text: "Every mascot needs a sidekick.", gesture: "hand" },
+  { text: "He never really caught on, though. The kids didn't take to him.", gesture: "look" },
+  { text: "So we kept him in the storeroom. With the others." },
+  { text: "I'm sure he's just waiting for his time in the spotlight.", gesture: "lean" },
+  { text: "Aren't we all.", gesture: "dark" },
+  { text: "Get some rest. We'll see you tomorrow night." },
+];
+
+// Each scene: its lines, and how wrong the room feels (0 = normal, 1 = creepier, 2, 3 = more so)
 const SCENES = {
   intro: { lines: INTRO_LINES, creepy: 0 },
   night1: { lines: AFTER_NIGHT1_LINES, creepy: 1 },
   night2: { lines: AFTER_NIGHT2_LINES, creepy: 2 },
+  night3: { lines: AFTER_NIGHT3_LINES, creepy: 3 },
 };
 
 const Intro = {
@@ -194,6 +211,20 @@ const Intro = {
     mini.rotation.y = -1.5; // looking at the manager... for now
     scene.add(mini);
     this.mini = mini;
+    // A pink bowtie it wears later on (like Biggle Baggle's)
+    const pink = new THREE.MeshPhongMaterial({ color: 0xff6fae, flatShading: true });
+    const tie = new THREE.Group();
+    tie.position.set(0, 0.82, 0.3); // (a sitting figure's neck, in its own units)
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 4), pink);
+      wing.rotation.z = s * Math.PI / 2;
+      wing.position.x = s * 0.12;
+      wing.scale.set(1, 1, 0.45);
+      tie.add(wing);
+    }
+    tie.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), pink));
+    mini.add(tie);
+    this.miniTie = tie;
 
     // A full-size Friggle Fraggle standing in the dark corner behind him.
     // (Only in the later scene. Barely lit. Is it a figure?)
@@ -344,17 +375,19 @@ const Intro = {
     // The little plush starts off looking at him... or, later, already at you
     this.mini.position.set(0.55, 0.78, -0.3);
     this.mini.rotation.y = c ? Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z) : -1.5;
-    this.mini.visible = creepy < 2; // (gone, the third time)
-    // The figure in the corner: further back the first time, closer the next
-    if (creepy >= 2) this.cornerFig.position.set(-1.45, 0, -1.75);
+    this.mini.visible = creepy !== 2; // (gone, the third time)
+    this.miniTie.visible = creepy >= 3; // (and then it turns up in a pink bowtie)
+    // The figure in the corner: further back the first time, closer each time after
+    if (creepy >= 3) this.cornerFig.position.set(-0.85, 0, -1.6);
+    else if (creepy >= 2) this.cornerFig.position.set(-1.45, 0, -1.75);
     else this.cornerFig.position.set(-2.05, 0, -2.0);
     this.cornerFig.rotation.y = Math.atan2(-this.cornerFig.position.x, 0.9 - this.cornerFig.position.z) - 0.15;
     // Dimmer, sicklier light
-    this.lampBase = creepy >= 2 ? 1.3 : c ? 1.55 : 2.2;
+    this.lampBase = creepy >= 3 ? 1.15 : creepy >= 2 ? 1.3 : c ? 1.55 : 2.2;
     this.lamp.color.set(c ? 0xe8e0a8 : 0xffd2a0);
     this.scene.fog.far = c ? 5.5 : 7;
     // His face: a worried frown at the interview, a fixed, too-wide smile later
-    this.mouth.scale.x = c ? 1.7 : 1;
+    this.mouth.scale.x = creepy >= 3 ? 2.0 : c ? 1.7 : 1;
     this.mouth.position.y = c ? 0.108 : 0.105;
   },
 
@@ -518,7 +551,9 @@ const Intro = {
       // ...and the one in the corner isn't there any more.
       if (this.creepy) this.cornerFig.visible = false;
       // (Third time: the missing plush is back, right in front of you)
-      if (this.creepy >= 2) {
+      // (Fourth time: the plush in the bowtie just... isn't there any more)
+      if (this.creepy >= 3) this.mini.visible = false;
+      else if (this.creepy >= 2) {
         this.mini.visible = true;
         this.mini.position.set(0.12, 0.78, 0.05);
         this.mini.rotation.y = Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z);

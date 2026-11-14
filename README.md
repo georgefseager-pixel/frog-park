@@ -55,6 +55,17 @@ Wronger still: dimmer again, the figure in the corner is now just behind his sho
 little plush is missing from the table. When the lamp goes out and comes back, it's back:
 sitting right in front of you.
 
+## The briefing (after Night 3)
+Press **Continue** on the Night 3 end screen. The little one? Oh, yes: that's Biggle Baggle.
+Every mascot needs a sidekick. He never really caught on, though; the kids didn't take to him,
+so they kept him in the storeroom, with the others. I'm sure he's just waiting for his time in
+the spotlight. *Aren't we all.* Then **To be continued...** (Night 4 is coming soon), with a
+button back to the title screen.
+
+The darkest yet: the figure in the corner is right behind his chair, his smile is wider still,
+and the little plush is back on the table... wearing a pink bowtie. When the lamp goes out and
+comes back, it's gone.
+
 ## Nights
 Each shift starts with a "Night N" title card. The top left of the screen shows which night it
 is and tonight's quotas. You can only leave once every quota is met: the EXIT sign over the main
@@ -70,10 +81,10 @@ or A on a controller).
 - **Night 3:** the **storeroom** opens. Fetch the **flashlight** from it first (you can't pick
   up any litter until you have it), then bin 30 pieces of litter. And watch out for
   **Biggle Baggle** (below).
-- **Night 4** isn't built yet, so for now it just says it's coming soon.
+- **Night 4** isn't built yet: after Night 3 and its briefing, it's "To be continued...".
 
 **Scene select:** the title screen lists everything in story order (Intro, Night 1, Briefing,
-Night 2, Briefing, Night 3) and lets you start from any of them (click one, or left / right on
+Night 2, Briefing, Night 3, Briefing) and lets you start from any of them (click one, or left / right on
 the D-pad, stick or keyboard, then Start). Handy for testing. Nights, their quotas and how
 dangerous the monsters are on each live at the top of `js/nights.js` (`index.html?night=3`
 also works).
@@ -161,5 +172,5 @@ beginning (fresh litter, quotas reset).
 - `js/biggle.js`: Biggle Baggle: chasing, running from the light, and its jumpscare
 - `js/flashlight.js`: the flashlight (the pickup, the one in your hand, and its beam)
 - `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
-- `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1 and 2)
+- `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1, 2 and 3)
 - `js/main.js`: title screen with intro / night select, pause screen and the game loop
