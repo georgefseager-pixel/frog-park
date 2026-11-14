@@ -56,6 +56,7 @@ const Biggle = {
   get awake() { return this.state === "chase" || this.state === "pounce" || this.state === "flee"; },
 
   reset(cfg) {
+    document.body.classList.remove("cutscene");
     this.cfg = cfg || null;
     this.scareT = 0;
     this.litFor = 0;

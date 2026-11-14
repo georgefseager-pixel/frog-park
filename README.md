@@ -15,13 +15,29 @@ load Three.js). Every control works on keyboard & mouse **and** on a controller.
 | Run | Hold Shift | Hold LT or LB, or click the left stick (runs until you stop) |
 | Pick up litter / empty bag in a bin | E or left click | A or X |
 | Scrub a dirty statue clean | Hold E or left click | Hold A or X |
-| Pause | Esc | Menu (☰) |
+| Pause (Resume / Restart Night / Settings / Quit to Title) | Esc | Menu (☰) |
+| Skip a scene in the manager's office | Hold Tab | Hold Y |
 | Start / resume | Click | A |
 
 No jumping. The camera sways gently as you walk, a bit more when you run.
 
+**Menus** work with the mouse, the keyboard (arrows / WASD, Enter, Esc) or a controller
+(D-pad / stick, A to select, B to go back; Y opens Settings on the title screen).
+
+**Settings** (title screen or pause menu, saved in your browser): mouse sensitivity, controller
+look speed, invert look up / down, volume, and film grain & vignette on / off.
+
+**Progress is saved**: the title screen remembers the furthest scene or night you've reached
+(marked with a dot) and offers to **Continue** from there. Every scene and night stays playable.
+
+**Atmosphere**: dark screen edges and faint film grain; when a monster is close, the edges pulse
+red like a heartbeat. Crickets chirp all round the park, and **go quiet when Friggle Fraggle is
+near**: listen for the silence. The ferris wheel creaks now and then, and every minute or so the
+park's jingle drifts over from it on a slowly dying music box. Your footsteps sound different
+on grass, paths, gravel and the storeroom floor.
+
 ## The intro
-Pick **Intro** on the title screen (it's selected by default) and press **Start the Game**.
+Pick **Intro** on the title screen (selected the first time you play) and press **Start the Game**.
 You're sat in a dark back room under one hanging lamp, across the table from the park manager: a
 tired low-poly man in a Friggle Fraggle frog hat and a park polo shirt. He explains the job in
 subtitled dialogue (with a mumbly made-up voice): they need someone for the night shift, they
@@ -173,4 +189,5 @@ beginning (fresh litter, quotas reset).
 - `js/flashlight.js`: the flashlight (the pickup, the one in your hand, and its beam)
 - `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
 - `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1, 2 and 3)
-- `js/main.js`: title screen with intro / night select, pause screen and the game loop
+- `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
+- `js/main.js`: title screen with scene / night select, pausing, and the game loop

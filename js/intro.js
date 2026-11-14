@@ -396,6 +396,8 @@ const Intro = {
   start(sceneId, onDone) {
     this.build();
     const sc = SCENES[sceneId] || SCENES.intro;
+    if (typeof reached === "function") reached("scene:" + sceneId); // (main.js: remember how far you've got)
+    this.skipT = 0;
     this.lines = sc.lines;
     this.setMood(sc.creepy);
     this.onDone = onDone;
@@ -450,6 +452,13 @@ const Intro = {
 
   update(dt) {
     this.t += dt;
+
+    // Hold Tab / Y to skip the whole scene
+    if (!this.ending) {
+      this.skipT = Input.skipHeld() ? (this.skipT || 0) + dt : 0;
+      document.getElementById("skip-fill").style.width = (Math.min(1, this.skipT / 0.8) * 100).toFixed(0) + "%";
+      if (this.skipT > 0.8) { this.skipT = 0; this.finish(); }
+    }
     const line = this.lines[this.lineIndex];
 
     // Advance the dialogue

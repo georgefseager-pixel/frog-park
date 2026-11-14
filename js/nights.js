@@ -155,6 +155,7 @@ const Nights = {
   // The title card at the start of a night
   begin() {
     this.time = 0;
+    if (typeof reached === "function") reached("night:" + this.index); // (main.js: remember how far you've got)
     const jobs = this.jobsText();
     let sub = jobs.charAt(0).toUpperCase() + jobs.slice(1) + ", then head to the exit.";
     if (this.statueQuota && this.index === 1) sub = "New job: some of the statues have been mucked up. " + sub;

@@ -68,7 +68,7 @@ const Player = {
 
     // Footstep sound each time a foot lands (the bob hits its lowest point)
     const stepSign = Math.sign(Math.sin(this.stepPhase));
-    if (stepSign !== this.lastStepSign && this.swayAmount > 0.3) Sound.footstep(this.runBlend > 0.5);
+    if (stepSign !== this.lastStepSign && this.swayAmount > 0.3) Sound.footstep(this.runBlend > 0.5, World.surfaceAt(this.pos.x, this.pos.z));
     this.lastStepSign = stepSign;
 
     camera.position.set(

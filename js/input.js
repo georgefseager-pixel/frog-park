@@ -106,6 +106,7 @@ const Input = {
       yaw -= Math.sign(rx) * rx * rx * this.padLookSpeed * dt;
       pitch -= Math.sign(ry) * ry * ry * this.padLookSpeed * 0.75 * dt;
     }
+    if (this.invertY) pitch = -pitch; // (Settings: invert look up / down)
     return { yaw, pitch };
   },
 
@@ -123,8 +124,13 @@ const Input = {
     return !!this.keys.KeyE || this.mouseHeld || this.padDown(BTN.A) || this.padDown(BTN.X);
   },
 
+  // Hold to skip a scene: Tab, or Y on a controller
+  skipHeld() { return !!this.keys.Tab || this.padDown(BTN.Y); },
+
   // Fresh presses for menus
   pausePressed() { return this.padPressed(BTN.MENU); },
+  backPressed() { return this.padPressed(BTN.B); },
+  settingsPressed() { return this.padPressed(BTN.Y); },
   confirmPressed() { return this.padPressed(BTN.A); },
 };
 
@@ -132,7 +138,7 @@ window.addEventListener("keydown", (e) => {
   Input.keys[e.code] = true;
   Input.setMode("keyboard");
   if (e.code === "KeyE" && !e.repeat) Input.interactQueued = true;
-  if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+  if (e.code.startsWith("Arrow") || e.code === "Space" || e.code === "Tab") e.preventDefault();
 });
 window.addEventListener("keyup", (e) => { Input.keys[e.code] = false; });
 window.addEventListener("blur", () => { Input.keys = {}; });

@@ -335,3 +335,85 @@ body.menu #subtitles { visibility: hidden; }
 
 /* The flashlight cutscene: no prompts or crosshair */
 body.cutscene #prompt, body.cutscene #crosshair { visibility: hidden; }
+
+/* ---------- Atmosphere ---------- */
+#vignette, #danger, #grain { position: fixed; inset: 0; pointer-events: none; }
+#vignette { background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, 0.6) 100%); }
+#danger { background: radial-gradient(ellipse at center, rgba(120, 0, 0, 0) 40%, rgba(110, 0, 0, 0.55) 100%); opacity: 0; }
+#grain { opacity: 0.055; mix-blend-mode: overlay; animation: grain 0.5s steps(5) infinite; }
+@keyframes grain {
+  0% { background-position: 0 0; } 20% { background-position: -47px 31px; } 40% { background-position: 63px -19px; }
+  60% { background-position: -21px -58px; } 80% { background-position: 38px 52px; } 100% { background-position: 0 0; }
+}
+body.no-effects #vignette, body.no-effects #grain { display: none; }
+
+/* ---------- Title / pause / settings menus ---------- */
+#title-buttons { display: flex; justify-content: center; gap: 10px; margin: 14px 0 22px; }
+#title-buttons.hidden, .menu-list.hidden, .controls.hidden, #night-select.hidden { display: none; }
+#title-buttons #start-btn { margin: 0; }
+.menu-item.secondary {
+  padding: 12px 20px;
+  font: inherit;
+  font-size: 18px;
+  color: #d9e6d0;
+  background: rgba(20, 32, 20, 0.85);
+  border: 2px solid rgba(143, 209, 106, 0.35);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.menu-item.secondary:hover { border-color: #8fd16a; }
+.menu-list { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px 0 18px; }
+.menu-list > button.menu-item {
+  min-width: 240px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 18px;
+  color: #d9e6d0;
+  background: rgba(20, 32, 20, 0.85);
+  border: 2px solid rgba(143, 209, 106, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.menu-list > button.menu-item:hover { border-color: #8fd16a; }
+.menu-item.focused { outline: 3px solid #f2e48a; outline-offset: 2px; }
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 8px 12px;
+  background: rgba(20, 32, 20, 0.6);
+  border-radius: 6px;
+  text-align: left;
+}
+.setting span { flex: 1; }
+.setting input[type=range] { width: 150px; accent-color: #8fd16a; }
+.setting b { width: 44px; text-align: right; color: #8fd16a; font-weight: normal; }
+.setting .toggle {
+  min-width: 64px;
+  padding: 4px 10px;
+  font: inherit;
+  color: #d9e6d0;
+  background: rgba(60, 30, 30, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.setting .toggle.on { background: rgba(60, 100, 45, 0.9); }
+#menu-hint { font-size: 12px; color: #7d8a78; margin: 0 0 12px; }
+.night-btn.saved::after { content: "•"; color: #f2e48a; margin-left: 4px; }
+
+/* ---------- Hold to skip a scene ---------- */
+#skip-hint {
+  position: fixed;
+  right: 18px;
+  bottom: 16px;
+  font-size: 13px;
+  color: #8a9686;
+  display: none;
+  pointer-events: none;
+}
+body.intro #skip-hint { display: block; }
+body.menu #skip-hint { display: none; }
+#skip-hint .bar { margin-top: 4px; height: 3px; background: rgba(255, 255, 255, 0.12); }
+#skip-fill { height: 100%; width: 0; background: #d9e6d0; }

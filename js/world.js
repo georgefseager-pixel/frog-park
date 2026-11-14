@@ -614,6 +614,14 @@ const World = {
     return false;
   },
 
+  // What's underfoot here? (for footstep sounds)
+  surfaceAt(x, z) {
+    if (x < this.storeroom.x1) return "floor";
+    if (x < -48.6) return "gravel";
+    if (Math.hypot(x, z) < 9) return "path"; // the plaza
+    return this.nearPath(x, z, 0) ? "path" : "grass";
+  },
+
   // Move from `prev` to `pos`, sliding along the edges of where you can walk
   keepWalkable(pos, prev, r) {
     if (this.walkable(pos.x, pos.z, r)) return;
