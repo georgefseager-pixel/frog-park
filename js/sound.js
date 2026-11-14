@@ -246,6 +246,125 @@ const Sound = {
     });
   },
 
+  // ---------- the flashlight ----------
+  click() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.noiseBurst(t, 0.025, 3500, 3, 0.35);
+    this.noiseBurst(t + 0.06, 0.02, 2600, 3, 0.25);
+  },
+
+  // ---------- Biggle Baggle ----------
+  panned(pan) {
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = pan || 0;
+    p.connect(this.master);
+    return p;
+  },
+
+  // Light, quick little feet
+  biggleStep(pan, vol) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.panned(pan);
+    const o = this.ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(190 + Math.random() * 40, t);
+    o.frequency.exponentialRampToValueAtTime(90, t + 0.07);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.35 * vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + 0.1);
+  },
+
+  // A high, squeaky "hee-hee-hee"
+  giggle(pan, vol) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.panned(pan);
+    const base = 700 + Math.random() * 120;
+    for (let i = 0; i < 4; i++) {
+      const at = t + i * 0.11;
+      const o = this.ctx.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(base * (1 + i * 0.06), at);
+      o.frequency.exponentialRampToValueAtTime(base * (1.25 + i * 0.06), at + 0.04);
+      o.frequency.exponentialRampToValueAtTime(base * 0.9, at + 0.08);
+      const vib = this.ctx.createOscillator();
+      vib.frequency.value = 38;
+      const vg = this.ctx.createGain();
+      vg.gain.value = 40;
+      vib.connect(vg).connect(o.frequency);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.14 * vol, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+      o.connect(g).connect(out);
+      o.start(at); o.stop(at + 0.1);
+      vib.start(at); vib.stop(at + 0.1);
+    }
+  },
+
+  // Caught in the light: an angry, spitting hiss
+  hiss(pan) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.panned(pan);
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "highpass"; f.frequency.value = 3000;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.45, t + 0.03);
+    g.gain.setValueAtTime(0.4, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+    src.connect(f).connect(g).connect(out);
+    src.start(t); src.stop(t + 1);
+    // A little throaty growl under it
+    const o = this.ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = 160;
+    const og = this.ctx.createGain();
+    og.gain.setValueAtTime(0.06, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.connect(og).connect(out);
+    o.start(t); o.stop(t + 0.65);
+  },
+
+  // Its jumpscare: a piercing, shrieking giggle
+  biggleShriek() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.ctx.createGain();
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(0.5, t + 0.02);
+    out.gain.setValueAtTime(0.5, t + 0.78);
+    out.gain.linearRampToValueAtTime(0, t + 0.88);
+    out.connect(this.ctx.destination);
+    [880, 932, 1320, 1760].forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      o.type = i % 2 ? "square" : "sawtooth";
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.3);
+      o.frequency.exponentialRampToValueAtTime(f * 1.2, t + 0.9);
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.value = 14 + i * 3; // a cackling wobble
+      const lg = this.ctx.createGain();
+      lg.gain.value = f * 0.12;
+      lfo.connect(lg).connect(o.frequency);
+      const g = this.ctx.createGain();
+      g.gain.value = 0.06;
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + 0.9);
+      lfo.start(t); lfo.stop(t + 0.9);
+    });
+    this.noiseBurst(t, 0.2, 2500, 0.7, 0.3);
+  },
+
   // ---------- the monster ----------
 
   // A soft, heavy plush footstep. pan: -1 left .. 1 right, vol: 0..1

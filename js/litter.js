@@ -177,7 +177,8 @@ const Litter = {
 
     // What would Use do? A bin wins if your bag is full or there's no litter in front of you.
     // A dirty statue right in front of you wins over litter at its feet.
-    if (bin && this.inBag > 0 && (full || !best)) this.target = { kind: "bin", bin };
+    if (Flashlight.canTake(px, pz, fx, fz)) this.target = { kind: "flashlight" };
+    else if (bin && this.inBag > 0 && (full || !best)) this.target = { kind: "bin", bin };
     else if (statue) this.target = { kind: "statue", fig: statue };
     else if (best) this.target = { kind: "litter", item: best };
     else if (Nights.atExit(px, pz)) this.target = { kind: "exit" };
@@ -193,6 +194,7 @@ const Litter = {
     } else {
       this.marker.visible = false;
       if (t && t.kind === "bin") this.showPrompt("Empty litter bag", true);
+      else if (t && t.kind === "flashlight") this.showPrompt("Take the flashlight", true);
       else if (t && t.kind === "statue") {
         // Hold Use to scrub; the bar shows how clean it is
         if (Input.interactHeld()) Statues.scrub(t.fig, dt);
@@ -208,6 +210,7 @@ const Litter = {
       if (t.kind === "litter" && !full) this.pickUp(t.item);
       else if (t.kind === "litter" && full) this.toast("Bag's full. Find a bin!");
       else if (t.kind === "bin") this.emptyInto(t.bin);
+      else if (t.kind === "flashlight") Flashlight.take();
       else if (t.kind === "exit" && Nights.quotaMet) Nights.leave();
     }
   },

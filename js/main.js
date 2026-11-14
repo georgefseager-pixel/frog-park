@@ -16,6 +16,8 @@ World.build(scene);
 Litter.build(scene);
 Statues.init(scene);
 Monster.init(scene);
+Flashlight.init(scene, camera);
+Biggle.init(scene);
 Nights.init(scene);
 document.body.classList.add("menu");
 
@@ -48,7 +50,7 @@ function play() {
 }
 
 function pause() {
-  if (!started || paused || Nights.ended || Monster.caught) return;
+  if (!started || paused || Nights.ended || Monster.caught || Biggle.caught) return;
   paused = true;
   overlayMsg.textContent = "Paused";
   nightSelect.classList.add("hidden");
@@ -72,7 +74,8 @@ let menuChoice = 0;
 const menuItems = [{ label: "Intro", sub: "the start", scene: "intro", night: 0, start: "Start the Game" }];
 NIGHTS.forEach((n, i) => {
   if (n.sceneBefore) menuItems.push({ label: "Briefing", sub: `after night ${i}`, scene: n.sceneBefore, night: i, start: "Play the Briefing" });
-  menuItems.push({ label: `Night ${i + 1}`, sub: n.statues ? "litter + statues" : "litter", night: i, start: `Start Night ${i + 1}` });
+  const sub = n.flashlight ? "litter + flashlight" : n.statues ? "litter + statues" : "litter";
+  menuItems.push({ label: `Night ${i + 1}`, sub, night: i, start: `Start Night ${i + 1}` });
 });
 menuItems.forEach((item, k) => {
   const b = document.createElement("button");
@@ -148,6 +151,11 @@ function frame() {
     // The job interview
     if (Input.pausePressed()) pause();
     else Intro.update(dt);
+  } else if (Biggle.caught) {
+    // Biggle Baggle's jumpscare
+    Biggle.update(dt, time, camera);
+    Input.consumeLook(dt);
+    Input.interactQueued = false;
   } else if (Monster.caught) {
     // Jumpscare: no control, the monster has the camera
     Monster.update(dt, time, camera);
@@ -161,6 +169,8 @@ function frame() {
       Nights.update(dt, time);
       Statues.update(dt, time);
       Monster.update(dt, time, camera);
+      if (!Monster.caught) Biggle.update(dt, time, camera);
+      Flashlight.update(dt, time);
     }
   }
   if (!started) Player.update(0, camera); // place the camera for the title screen

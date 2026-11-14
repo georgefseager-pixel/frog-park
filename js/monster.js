@@ -79,7 +79,7 @@ const Monster = {
     this.stingerCooldown = 0;
     this.scareT = 0;
     this.fig.scale.setScalar(1);
-    this.fig.userData.top.rotation.x = 0;
+    setFriggleJaw(this.fig, 0);
     this.scareLight.intensity = 0;
     if (!cfg) { this.state = "off"; this.fig.visible = false; return; }
 
@@ -120,6 +120,7 @@ const Monster = {
 
   // Is the straight line from a to b hidden behind a tree / the statue?
   blocked(ax, az, bx, bz) {
+    if (World.wallBetween(ax, az, bx, bz)) return true; // storeroom walls
     const dx = bx - ax, dz = bz - az;
     const len2 = dx * dx + dz * dz;
     for (const o of World.occluders) {
@@ -339,7 +340,7 @@ const Monster = {
     let jaw = 1.25 * smooth(ease(0.3, 0.7));
     // ...and snaps shut on you
     if (t > 0.86) jaw *= Math.max(0, 1 - (t - 0.86) / 0.07);
-    ud.top.rotation.x = -jaw;
+    setFriggleJaw(f, jaw);
 
     // Camera locked on to its face, shaking harder and harder
     const headY = 1.6 * f.scale.y;

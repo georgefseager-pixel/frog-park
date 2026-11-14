@@ -31,6 +31,8 @@ const World = {
     this.buildPlaza();
     this.buildFence();
     this.buildGates();
+    this.buildStoreroom();
+    this.setStoreroomOpen(false);
     this.buildLamps();
     this.buildBenchesAndBins();
     this.buildFriggles();
@@ -412,7 +414,8 @@ const World = {
     // Locked gates to areas that open on later nights
     this.buildGate(0, -50, Math.PI, "CLOSED", 0x4a1414, 0xe0c8a0, true);
     this.buildGate(50, 0, -Math.PI / 2, "CLOSED", 0x4a1414, 0xe0c8a0, true);
-    this.buildGate(-50, 0, Math.PI / 2, "CLOSED", 0x4a1414, 0xe0c8a0, true);
+    // West gate: to the storeroom (opens on Night 3)
+    this.westGate = this.buildGate(-50, 0, Math.PI / 2, "STAFF ONLY", 0x4a1414, 0xe0c8a0, true);
   },
 
   buildGate(x, z, rotY, text, signBg, signFg, chained) {
@@ -434,19 +437,208 @@ const World = {
     ]);
     sign.position.set(0, 3.7, 0);
     g.add(sign);
-    // Iron bars across the opening
+    // Iron bars across the opening: two halves that can swing open
     const bar = new THREE.CylinderGeometry(0.04, 0.04, 3, 4);
-    for (let i = -2.25; i <= 2.25; i += 0.5) this.add(bar, this.mat(0x1a1a1c), i, 1.5, 0, g);
-    this.add(new THREE.BoxGeometry(5, 0.1, 0.1), this.mat(0x1a1a1c), 0, 0.4, 0, g);
-    this.add(new THREE.BoxGeometry(5, 0.1, 0.1), this.mat(0x1a1a1c), 0, 2.6, 0, g);
+    const halves = [-1, 1].map((side) => {
+      const h = new THREE.Group();
+      h.position.set(side * 2.5, 0, 0); // hinged at the pillar
+      g.add(h);
+      for (let i = 0.25; i <= 2.25; i += 0.5) this.add(bar, this.mat(0x1a1a1c), -side * i, 1.5, 0, h);
+      this.add(new THREE.BoxGeometry(2.5, 0.1, 0.1), this.mat(0x1a1a1c), -side * 1.25, 0.4, 0, h);
+      this.add(new THREE.BoxGeometry(2.5, 0.1, 0.1), this.mat(0x1a1a1c), -side * 1.25, 2.6, 0, h);
+      return h;
+    });
+    const chain = new THREE.Group();
+    g.add(chain);
     if (chained) {
       // Chain and padlock in the middle
       for (let i = 0; i < 6; i++) {
-        const link = this.add(new THREE.TorusGeometry(0.09, 0.025, 3, 6), this.mat(0x6a6a6a), -0.3 + i * 0.12, 1.45 + Math.sin(i) * 0.04, 0.08, g);
+        const link = this.add(new THREE.TorusGeometry(0.09, 0.025, 3, 6), this.mat(0x6a6a6a), -0.3 + i * 0.12, 1.45 + Math.sin(i) * 0.04, 0.08, chain);
         link.rotation.y = (i % 2) * Math.PI / 2;
       }
-      this.add(new THREE.BoxGeometry(0.25, 0.3, 0.12), this.mat(0x8a7a3a), 0, 1.25, 0.1, g);
+      this.add(new THREE.BoxGeometry(0.25, 0.3, 0.12), this.mat(0x8a7a3a), 0, 1.25, 0.1, chain);
     }
+    return { group: g, halves, chain };
+  },
+
+  // ---------- the storeroom (behind the west gate) ----------
+  // A corrugated metal shed outside the fence, full of old broken-down Friggle
+  // Fraggle figures, with a flashlight on the workbench. You can see it through
+  // the west gate every night, but it's only open on Night 3.
+  storeroom: { x0: -66.2, x1: -55.8, z0: -5.7, z1: 5.7, doorZ: 1.2 },
+  wallSegs: [],   // walls you can't see through ({ ax, az, bx, bz })
+
+  buildStoreroom() {
+    const S = this.storeroom;
+    const metal = this.mat(0x4a4f48), metalDark = this.mat(0x3a3e38), rust = this.mat(0x5a3a22);
+    const cx = (S.x0 + S.x1) / 2, cz = 0, w = S.x1 - S.x0 + 0.6, d = S.z1 - S.z0 + 0.6, H = 3.4;
+    // Floor and a gravel path to the gate
+    const floor = this.add(new THREE.PlaneGeometry(w, d), this.mat(0x2e2c28), cx, 0.015, cz);
+    floor.rotation.x = -Math.PI / 2;
+    const path = this.add(new THREE.PlaneGeometry(6, 2.6), this.mat(0x3e3a32), -52.8, 0.02, 0);
+    path.rotation.x = -Math.PI / 2;
+    // Walls (front wall has a doorway)
+    const wall = (x, z, sx, sz, m) => this.add(new THREE.BoxGeometry(sx, H, sz), m || metal, x, H / 2, z);
+    wall(S.x0 - 0.15, cz, 0.3, d);                            // back
+    wall(cx, S.z0 - 0.15, w, 0.3, metalDark);                 // sides
+    wall(cx, S.z1 + 0.15, w, 0.3, metalDark);
+    const fw = (S.z1 - S.doorZ);
+    wall(S.x1 + 0.15, S.z1 - fw / 2, 0.3, fw);               // front, either side of the door
+    wall(S.x1 + 0.15, S.z0 + fw / 2, 0.3, fw);
+    this.add(new THREE.BoxGeometry(0.3, H - 2.3, S.doorZ * 2), metal, S.x1 + 0.15, 2.3 + (H - 2.3) / 2, 0); // above the door
+    // Corrugation ribs and rust streaks on the outside of the front wall
+    for (let z = S.z0; z <= S.z1; z += 0.5) {
+      if (Math.abs(z) < S.doorZ + 0.1) continue;
+      this.add(new THREE.BoxGeometry(0.06, H, 0.08), metalDark, S.x1 + 0.32, H / 2, z);
+    }
+    for (const [z, h] of [[-3.2, 1.4], [2.6, 2.0], [4.4, 0.9]]) this.add(new THREE.BoxGeometry(0.02, h, 0.3), rust, S.x1 + 0.37, H - h / 2, z);
+    // Sloping roof
+    const roof = this.add(new THREE.BoxGeometry(w + 0.8, 0.15, d + 0.8), this.mat(0x34372f), cx, H + 0.25, cz);
+    roof.rotation.z = 0.08;
+    // Sign over the door
+    const sign = this.add(new THREE.PlaneGeometry(2.2, 0.5), new THREE.MeshPhongMaterial({ map: this.signTexture("STOREROOM", "#2a2e28", "#d8d0b0", 512, 116) }), S.x1 + 0.33, 2.75, 0);
+    sign.rotation.y = Math.PI / 2;
+    // A caged lamp over the door
+    this.add(new THREE.BoxGeometry(0.2, 0.2, 0.2), this.mat(0x1a1a1a), S.x1 + 0.4, 3.15, 0);
+    this.storeLampMat = new THREE.MeshBasicMaterial({ color: 0xffc070 });
+    const doorLight = new THREE.PointLight(0xffb060, 0.7, 6, 1.6); // always on, so you can see the shed from the park
+    doorLight.position.set(S.x1 + 0.9, 2.9, 0);
+    this.scene.add(doorLight);
+    this.add(new THREE.IcosahedronGeometry(0.1, 0), this.storeLampMat, S.x1 + 0.5, 3.05, 0);
+
+    // The door: hinged at one side, shut except on Night 3
+    const door = new THREE.Group();
+    door.position.set(S.x1 + 0.15, 0, -S.doorZ);
+    this.scene.add(door);
+    this.add(new THREE.BoxGeometry(0.08, 2.3, S.doorZ * 2), metalDark, 0, 1.15, S.doorZ, door);
+    this.add(new THREE.IcosahedronGeometry(0.05, 0), this.mat(0x8a7a3a), 0.08, 1.1, S.doorZ * 1.8, door);
+    this.storeDoor = door;
+
+    // Walls block sight (for the monsters' "can you see it?" checks)
+    const X0 = S.x0 - 0.15, X1 = S.x1 + 0.15, Z0 = S.z0 - 0.15, Z1 = S.z1 + 0.15;
+    this.wallSegs.push(
+      { ax: X0, az: Z0, bx: X0, bz: Z1 }, { ax: X0, az: Z0, bx: X1, bz: Z0 }, { ax: X0, az: Z1, bx: X1, bz: Z1 },
+      { ax: X1, az: Z0, bx: X1, bz: -S.doorZ }, { ax: X1, az: S.doorZ, bx: X1, bz: Z1 }
+    );
+
+    // ---- inside ----
+    // A bare bulb that flickers
+    this.storeBulbMat = new THREE.MeshBasicMaterial({ color: 0x222210 });
+    this.add(new THREE.CylinderGeometry(0.005, 0.005, 0.6, 3), this.mat(0x111111), cx, H - 0.3, cz);
+    this.add(new THREE.IcosahedronGeometry(0.07, 0), this.storeBulbMat, cx, H - 0.62, cz);
+    this.storeLight = new THREE.PointLight(0xffd9a0, 0, 11, 1.6);
+    this.storeLight.position.set(cx, H - 0.7, cz);
+    this.scene.add(this.storeLight);
+
+    // Shelving along both side walls, with old Friggle heads on them
+    const shelfWood = this.mat(0x3a2a1a);
+    for (const side of [-1, 1]) {
+      const z = side * (S.z1 - 0.35);
+      for (let x = S.x0 + 1.2; x < S.x1 - 1.5; x += 3) {
+        for (const y of [0.05, 0.85, 1.65, 2.45]) this.add(new THREE.BoxGeometry(2.6, 0.05, 0.6), shelfWood, x + 1.3, y, z);
+        for (const dx of [0, 2.6]) this.add(new THREE.BoxGeometry(0.06, 2.6, 0.6), shelfWood, x + dx, 1.3, z);
+        this.collide(x + 0.65, z, 0.45); this.collide(x + 1.95, z, 0.45);
+      }
+    }
+    const shelfHeads = [[-64.8, 1.65, -5.35, 0.3], [-62.6, 0.85, -5.35, -0.4], [-61.4, 2.45, 5.35, 2.9], [-58.9, 1.65, 5.35, 3.6], [-60.0, 0.85, -5.35, 0.9]];
+    for (const [x, y, z, ry] of shelfHeads) this.brokenFriggle("head", x, y, z, ry);
+    // Broken figures slumped about: no head, missing arms, toppled over, a heap of parts
+    this.brokenFriggle("headless", -65.3, 0, -3.6, 1.2);
+    this.brokenFriggle("armless", -65.4, 0, 3.4, 2.0);
+    this.brokenFriggle("toppled", -60.5, 0, -3.4, 0.4);
+    this.brokenFriggle("toppled", -63.2, 0, 3.6, 2.6);
+    this.brokenFriggle("headless", -57.3, 0, 4.4, -2.2);
+    this.brokenFriggle("armless", -58.0, 0, -4.4, -0.8);
+    // Crates
+    for (const [x, z, s] of [[-56.8, -4.6, 0.8], [-57.4, -3.9, 0.6], [-65.5, -1.6, 0.7], [-65.5, -0.8, 0.5]]) {
+      const c = this.add(new THREE.BoxGeometry(s, s, s), this.mat(0x5a4a30), x, s / 2, z);
+      c.rotation.y = x * 3;
+      this.collide(x, z, s * 0.6);
+    }
+    // The workbench at the back, where the flashlight is
+    this.add(new THREE.BoxGeometry(1.0, 0.08, 2.2), shelfWood, -65.55, 0.9, 1.2);
+    for (const [dx, dz] of [[-0.4, -1], [0.4, -1], [-0.4, 1], [0.4, 1]]) this.add(new THREE.BoxGeometry(0.06, 0.9, 0.06), shelfWood, -65.55 + dx, 0.45, 1.2 + dz);
+    this.collide(-65.6, 0.6, 0.6); this.collide(-65.6, 1.8, 0.6);
+    this.flashlightSpot = new THREE.Vector3(-65.35, 0.97, 1.2);
+  },
+
+  // One of the old figures, in a sorry state
+  brokenFriggle(kind, x, y, z, ry) {
+    const f = makeFriggle(kind === "toppled" ? "slump" : kind === "armless" ? "slump" : "stand");
+    const ud = f.userData;
+    // Faded, dusty plush
+    const dusty = FriggleMats.get().plush.clone();
+    dusty.color.set(0x7a9a5a);
+    f.traverse((o) => { if (o.isMesh && o.material === FriggleMats.get().plush) o.material = dusty; });
+    if (kind === "head") {
+      // Just the head, sat on a shelf
+      const head = ud.neck;
+      f.remove(head);
+      head.position.set(x, y - 0.03, z);
+      head.rotation.set(0, ry, (Math.random() - 0.5) * 0.4);
+      this.scene.add(head);
+      return;
+    }
+    if (kind === "headless") { ud.neck.visible = false; ud.shoulderL.rotation.z = -0.1; }
+    if (kind === "armless") { ud.shoulderR.visible = false; ud.neck.rotation.set(0.7, 0, -0.4); }
+    f.position.set(x, y, z);
+    f.rotation.y = ry;
+    if (kind === "toppled") { f.rotation.z = Math.PI / 2 - 0.1; f.position.y = 0.42; }
+    f.scale.setScalar(0.95);
+    this.scene.add(f);
+    this.collide(x, z, 0.5);
+  },
+
+  // Open the west gate and the storeroom (Night 3), or lock them up again
+  setStoreroomOpen(open) {
+    this.storeOpen = open;
+    const wg = this.westGate;
+    wg.chain.visible = !open;
+    wg.halves[0].rotation.y = open ? 1.9 : 0;   // swung open, back against the fence
+    wg.halves[1].rotation.y = open ? -1.9 : 0;
+    this.storeDoor.rotation.y = open ? -1.7 : 0;
+    this.storeLight.intensity = open ? 1.0 : 0;
+    this.storeBulbMat.color.set(open ? 0xffe2b0 : 0x222210);
+
+  },
+
+  // Can you (or a monster) stand here? The park, plus the storeroom when it's open.
+  walkable(x, z, r) {
+    r = r || 0;
+    const b = this.bounds;
+    if (Math.abs(x) <= b && Math.abs(z) <= b) return true;
+    if (!this.storeOpen) return false;
+    const S = this.storeroom;
+    if (x >= -57 && x <= -48 && Math.abs(z) <= 1.3 - r * 0.5) return true;                  // through the gate to the door
+    if (x >= S.x0 + r && x <= S.x1 - r && z >= S.z0 + r && z <= S.z1 - r) return true;        // inside
+    return false;
+  },
+
+  // Move from `prev` to `pos`, sliding along the edges of where you can walk
+  keepWalkable(pos, prev, r) {
+    if (this.walkable(pos.x, pos.z, r)) return;
+    if (this.walkable(pos.x, prev.z, r)) { pos.z = prev.z; return; }
+    if (this.walkable(prev.x, pos.z, r)) { pos.x = prev.x; return; }
+    pos.x = prev.x; pos.z = prev.z;
+    if (!this.walkable(pos.x, pos.z, r)) { // (somehow outside: back into the park)
+      const b = this.bounds;
+      pos.x = Math.max(-b, Math.min(b, pos.x));
+      pos.z = Math.max(-b, Math.min(b, pos.z));
+    }
+  },
+
+  // Is the straight line from a to b hidden behind a storeroom wall?
+  wallBetween(ax, az, bx, bz) {
+    const cross = (x1, z1, x2, z2) => x1 * z2 - z1 * x2;
+    for (const s of this.wallSegs) {
+      const rx = bx - ax, rz = bz - az, sx = s.bx - s.ax, sz = s.bz - s.az;
+      const den = cross(rx, rz, sx, sz);
+      if (Math.abs(den) < 1e-9) continue;
+      const t = cross(s.ax - ax, s.az - az, sx, sz) / den;
+      const u = cross(s.ax - ax, s.az - az, rx, rz) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) return true;
+    }
+    return false;
   },
 
   // ---------- lamp posts ----------

@@ -64,6 +64,7 @@ function makeFriggle(pose, opts) {
   // the smile: the top half (with the eyes) is hinged at the back, so it can
   // swing open to show the mouth full of teeth inside.
   let skull, top = head, hinge = new THREE.Vector3();
+  const teeth = []; // (hidden while the mouth is shut, or they'd poke through the chin)
   const splitY = -0.07;
   if (!monster) {
     skull = mesh(new THREE.IcosahedronGeometry(0.42, 2), M.plush, 0, 0, 0, head);
@@ -104,8 +105,9 @@ function makeFriggle(pose, opts) {
       const len = fang ? 0.24 : 0.11 + Math.random() * 0.04;
       const geo = new THREE.ConeGeometry(fang ? 0.045 : 0.034, len, 4);
       const x = Math.cos(a) * HA * 0.86, z = Math.sin(a) * HC * 0.86;
-      mesh(geo, toothMat, x, splitY + len / 2, z, head);                      // bottom row, pointing up
+      teeth.push(mesh(geo, toothMat, x, splitY + len / 2, z, head));         // bottom row, pointing up
       const t = mesh(geo, toothMat, x - hinge.x, splitY - len / 2 - hinge.y, z - hinge.z, top); // top row, pointing down
+      teeth.push(t);
       t.rotation.x = Math.PI;
     }
   }
@@ -171,8 +173,9 @@ function makeFriggle(pose, opts) {
   }
 
   const [shL, shR] = shoulders, [hipL, hipR] = hips;
-  root.userData = { neck, head, top, eyes, hands, shoulderL: shL, shoulderR: shR, hipL, hipR, pose, body, skull, dirt: 0, sitting };
-  if (monster) addBloodstains(root);
+  root.userData = { neck, head, top, eyes, hands, teeth, shoulderL: shL, shoulderR: shR, hipL, hipR, pose, body, skull, dirt: 0, sitting };
+  setFriggleJaw(root, 0);
+  if (monster && !opts.clean) addBloodstains(root);
   applyFrigglePose(root, pose);
   return root;
 }
@@ -334,4 +337,13 @@ function updateFriggleFlies(fig, time) {
     const u = f.userData, a = time * u.speed + u.phase;
     f.position.set(Math.cos(a) * u.r, u.h + Math.sin(a * 2.7) * 0.15, Math.sin(a * 1.3) * u.r);
   }
+}
+
+// Open the monster's mouth (0 = shut, 1.3 = wide open). The teeth only show
+// while it's open.
+function setFriggleJaw(fig, amount) {
+  const ud = fig.userData;
+  ud.top.rotation.x = -amount;
+  const show = amount > 0.04;
+  for (const t of ud.teeth) t.visible = show;
 }

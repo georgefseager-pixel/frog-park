@@ -6,6 +6,8 @@
 //     into a frog bin)
 //   - from Night 2, a statue quota: some Friggle Fraggle figures are dirty,
 //     and you have to scrub that many of them clean
+//   - on Night 3, fetch the flashlight from the storeroom (behind the west
+//     gate, which is open that night)
 // Walk up to the gate and press Use to clock off, which ends the night.
 //
 // Later nights will unlock more of the park and bring out more enemies.
@@ -17,9 +19,12 @@ const NIGHTS = [
   { litter: 30, monster: { grace: 40, speed: 2.6 } },                       // Night 1
   // Night 2: 6 dirty figures, clean at least 4. Starts with the manager's briefing.
   { litter: 30, statues: 4, dirty: 6, monster: { grace: 20, speed: 3.3 }, sceneBefore: "night1" },
+  // Night 3: the storeroom opens. Get the flashlight; Biggle Baggle wakes up when you do.
+  { litter: 30, storeroom: true, flashlight: true, monster: { grace: 25, speed: 3.3 }, biggle: { speed: 3.5 }, sceneBefore: "night2" },
 ];
-// (sceneBefore: a scene from intro.js that plays before the night, when you
-// arrive from the previous night's end screen)
+// sceneBefore: a scene from intro.js that plays before the night, when you
+//   arrive from the previous night's end screen
+// biggle: speed = how fast Biggle Baggle hops after you (it moves even when watched)
 
 const Nights = {
   index: 0,          // 0 = Night 1
@@ -36,6 +41,8 @@ const Nights = {
   get cleaned() { return Statues.cleaned; },
   get litterDone() { return this.binned >= this.quota; },
   get statuesDone() { return this.cleaned >= this.statueQuota; },
+  get needsFlashlight() { return !!this.night.flashlight; },
+  get flashlightDone() { return !this.needsFlashlight || Flashlight.have; },
 
   init(scene) {
     this.ui = {
@@ -46,6 +53,8 @@ const Nights = {
       statueBox: document.getElementById("statue-quota"),
       statueText: document.getElementById("statue-quota-text"),
       statueFill: document.getElementById("statue-quota-fill"),
+      itemBox: document.getElementById("item-quota"),
+      itemText: document.getElementById("item-quota-text"),
       exitHint: document.getElementById("exit-hint"),
       card: document.getElementById("night-card"),
       cardTitle: document.getElementById("night-card-title"),
@@ -101,6 +110,9 @@ const Nights = {
     this.exitLight.intensity = 0;
     Litter.spawn(4242 + this.index * 101);
     Statues.setDirty(this.night.dirty || 0);
+    World.setStoreroomOpen(!!this.night.storeroom);
+    Flashlight.reset(!!this.night.flashlight);
+    Biggle.reset(this.night.biggle);
     Player.pos.set(0, 0, 44);
     Player.vel.set(0, 0);
     Player.yaw = 0;
@@ -124,7 +136,9 @@ const Nights = {
 
   // What tonight's jobs are, in words
   jobsText() {
-    const jobs = [`bin ${this.quota} pieces of litter`];
+    const jobs = [];
+    if (this.needsFlashlight) jobs.push("fetch the flashlight from the storeroom");
+    jobs.push(`bin ${this.quota} pieces of litter`);
     if (this.statueQuota) jobs.push(`scrub ${this.statueQuota} dirty Friggle Fraggle statues clean`);
     return jobs.join(" and ");
   },
@@ -132,6 +146,7 @@ const Nights = {
     const left = [];
     if (!this.litterDone) left.push(`litter ${this.binned}/${this.quota}`);
     if (!this.statuesDone) left.push(`statues ${this.cleaned}/${this.statueQuota}`);
+    if (!this.flashlightDone) left.push("the flashlight");
     return left.join(", ");
   },
 
@@ -141,6 +156,7 @@ const Nights = {
     const jobs = this.jobsText();
     let sub = jobs.charAt(0).toUpperCase() + jobs.slice(1) + ", then head to the exit.";
     if (this.statueQuota && this.index === 1) sub = "New job: some of the statues have been mucked up. " + sub;
+    if (this.night.storeroom) sub = "The west gate is open. " + sub;
     this.showCard(`Night ${this.number}`, sub);
   },
 
@@ -166,9 +182,14 @@ const Nights = {
     this.updateHud("statues");
   },
 
+  onFlashlight() {
+    this.checkAllDone();
+    this.updateHud("item");
+  },
+
   // Every job finished? Open the exit.
   checkAllDone() {
-    if (this.quotaMet || !this.litterDone || !this.statuesDone) return false;
+    if (this.quotaMet || !this.litterDone || !this.statuesDone || !this.flashlightDone) return false;
     this.quotaMet = true;
     this.exitMat.color.set(0xffffff);
     this.exitLight.intensity = 1.6;
@@ -193,9 +214,12 @@ const Nights = {
       ui.statueFill.style.width = (c / this.statueQuota * 100).toFixed(1) + "%";
       ui.statueBox.classList.toggle("met", this.statuesDone);
     }
+    ui.itemBox.classList.toggle("hidden", !this.needsFlashlight);
+    ui.itemBox.classList.toggle("met", this.flashlightDone);
+    ui.itemText.textContent = this.flashlightDone ? "✓ Flashlight" : "Get the flashlight (storeroom, west gate)";
     ui.exitHint.classList.toggle("hidden", !this.quotaMet);
 
-    const box = bump === "statues" ? ui.statueBox : bump ? ui.quotaBox : null;
+    const box = bump === "statues" ? ui.statueBox : bump === "item" ? ui.itemBox : bump ? ui.quotaBox : null;
     if (box) {
       box.classList.remove("bump");
       void box.offsetWidth;

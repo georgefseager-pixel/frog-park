@@ -45,6 +45,16 @@ one hand; the incident sign had a "1" on it that's been scribbled out and change
 the little plush on the table is already looking at you; and there's a full-size Friggle Fraggle
 standing in the dark corner behind him. When the lamp goes out and comes back, it's gone.
 
+## The briefing (after Night 2)
+Before Night 3. There have been reports of movement in the park after dark. Probably just kids
+sneaking in over the fence. *Kids. That's all it is.* There's a storeroom past the west gate,
+unlocked for you, with a flashlight in it: if you see anything moving, shine it at them and
+scare them off. And don't touch the old figures in there; they're... resting.
+
+Wronger still: dimmer again, the figure in the corner is now just behind his shoulder, and the
+little plush is missing from the table. When the lamp goes out and comes back, it's back:
+sitting right in front of you.
+
 ## Nights
 Each shift starts with a "Night N" title card. The top left of the screen shows which night it
 is and tonight's quotas. You can only leave once every quota is met: the EXIT sign over the main
@@ -57,19 +67,46 @@ or A on a controller).
   statues clean. 6 of the figures have been mucked up (grimy, mud-splattered, flies buzzing
   round their heads). Face one and **hold Use** for about 3.5 seconds to scrub it; a bar shows
   your progress, and if you let go it stays part-cleaned.
-- **Night 3** isn't built yet, so for now it just says it's coming soon.
+- **Night 3:** the **storeroom** opens. Fetch the **flashlight** from it, and bin 30 pieces of
+  litter. And watch out for **Biggle Baggle** (below).
+- **Night 4** isn't built yet, so for now it just says it's coming soon.
 
 **Scene select:** the title screen lists everything in story order (Intro, Night 1, Briefing,
-Night 2) and lets you start from any of them (click one, or left / right on the D-pad, stick
-or keyboard, then Start). Handy for testing. Nights, their
-quotas and how dangerous Friggle Fraggle is on each live at the top of `js/nights.js`
-(`index.html?night=2` also still works).
+Night 2, Briefing, Night 3) and lets you start from any of them (click one, or left / right on
+the D-pad, stick or keyboard, then Start). Handy for testing. Nights, their quotas and how
+dangerous the monsters are on each live at the top of `js/nights.js` (`index.html?night=3`
+also works).
+
+## The storeroom and the flashlight
+A corrugated metal shed outside the fence, behind the west gate (now signed **STAFF ONLY**).
+You can see it through the bars every night, with its caged lamp lit over the door, but it's
+only open on Night 3: the gate swings open and the door's ajar. Inside, under a flickering bare
+bulb, it's full of old, dusty, broken-down Friggle Fraggle figures: heads on the shelves, a
+headless one, ones missing arms, toppled ones. The **flashlight** is on the workbench at the
+back, glowing faintly. Walk up and press Use to take it: it's straight into your hand and
+switched on (bottom right of the screen), lighting up whatever you look at. You need it to
+clock off on Night 3.
+
+## Biggle Baggle (Night 3)
+A smaller Friggle Fraggle with a pink bowtie. It's slumped among the broken figures by the
+storeroom door, and when you pick up the flashlight it giggles and wakes up.
+
+- **It doesn't care if you're watching**: it hops after you openly, a bit faster than you walk
+  (but slower than you run), and finds its way in and out of the storeroom after you.
+- **You can hear it**: pattering little footsteps (left / right) and squeaky giggles.
+- **Shine the flashlight on it** and it hisses and runs away for a few seconds, then comes back.
+- **Let it get close** without the light on it and it crouches... then leaps at your face. It
+  clings on, you fall over backwards, it chomps. Black, and the night starts again. (You can
+  still save yourself while it crouches, if you get the light on it in time.)
+
+Friggle Fraggle is still out there too, so while you're keeping the light on Biggle Baggle,
+something else is moving behind you.
 
 ## The monster
 The real **Friggle Fraggle** is out there every night, disguised among the figures. It looks
 just like them, apart from dark dried-blood stains round its mouth, on its tummy and its hands,
 and a faint red glint in its eyes. At the start of the night it stands still, pretending to be
-a figure (40 s on Night 1, 20 s on Night 2), then the hunt begins:
+a figure (40 s on Night 1, 20 s on Night 2, 25 s on Night 3), then the hunt begins:
 
 - **It only moves when you can't see it**: when it's off-screen, behind a tree or the statue,
   or lost in the dark. Look at it and it freezes, in one of the figures' poses, always facing
@@ -112,11 +149,13 @@ beginning (fresh litter, quotas reset).
 - `js/input.js`: all controls (keyboard, mouse, controller) in one place
 - `js/player.js`: first-person movement, running, collisions, camera sway
 - `js/friggle.js`: builds Friggle Fraggle in any pose (`makeFriggle("wave")`), with movable joints
-- `js/world.js`: builds the park, places the figures and signs
+- `js/world.js`: builds the park (and the storeroom), places the figures and signs, and where you can walk
 - `js/litter.js`: litter, the litter bag HUD, emptying into bins, and the Use prompt
 - `js/nights.js`: nights, quotas, the quota HUD, the exit and the end of night screen
 - `js/statues.js`: dirty statues and scrubbing them clean
 - `js/monster.js`: the real Friggle Fraggle: how it hunts, and the jumpscare
+- `js/biggle.js`: Biggle Baggle: chasing, running from the light, and its jumpscare
+- `js/flashlight.js`: the flashlight (the pickup, the one in your hand, and its beam)
 - `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
-- `js/intro.js`: scenes in the manager's office (the intro, the briefing after Night 1)
+- `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1 and 2)
 - `js/main.js`: title screen with intro / night select, pause screen and the game loop

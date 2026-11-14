@@ -12,6 +12,10 @@
 //              a full-size Friggle Fraggle standing in the dark corner behind
 //              him, the incident sign reset to 0 again, a bandage on his hand,
 //              a fixed smile, and he barely moves.
+//   "night2" — the briefing after Night 2, before Night 3. Wronger still:
+//              dimmer again, the figure in the corner is closer (just behind
+//              his shoulder), and the little plush is gone from the table...
+//              until the lamp goes out. Then it's back, right in front of you.
 //
 // Use (E / left click / A or X) shows the whole line at once, or moves on to
 // the next one. Lines also move on by themselves after a moment. You can look
@@ -43,10 +47,24 @@ const AFTER_NIGHT1_LINES = [
   { text: "Off you go, then." },
 ];
 
-// Each scene: its lines, and how wrong the room feels (0 = normal, 1 = creepier)
+const AFTER_NIGHT2_LINES = [
+  { text: "Sit down. Please." },
+  { text: "The statues look... much better. Thank you for being gentle.", gesture: "nod" },
+  { text: "Now. There have been some reports. Movement in the park. After dark.", gesture: "look" },
+  { text: "Probably just kids. Sneaking in over the fence." },
+  { text: "Kids. That's all it is.", gesture: "still" },
+  { text: "There's a storeroom past the west gate. I've had it unlocked for you.", gesture: "hand" },
+  { text: "There's a flashlight in there. Take it." },
+  { text: "If you see anything moving about... shine it at them. Scare them off.", gesture: "lean" },
+  { text: "And don't touch the old figures in there. They're... resting.", gesture: "dark" },
+  { text: "Off you go." },
+];
+
+// Each scene: its lines, and how wrong the room feels (0 = normal, 1 = creepier, 2 = more so)
 const SCENES = {
   intro: { lines: INTRO_LINES, creepy: 0 },
   night1: { lines: AFTER_NIGHT1_LINES, creepy: 1 },
+  night2: { lines: AFTER_NIGHT2_LINES, creepy: 2 },
 };
 
 const Intro = {
@@ -324,9 +342,15 @@ const Intro = {
     this.cornerFig.visible = c;
     this.bandage.forEach((b) => (b.visible = c));
     // The little plush starts off looking at him... or, later, already at you
+    this.mini.position.set(0.55, 0.78, -0.3);
     this.mini.rotation.y = c ? Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z) : -1.5;
+    this.mini.visible = creepy < 2; // (gone, the third time)
+    // The figure in the corner: further back the first time, closer the next
+    if (creepy >= 2) this.cornerFig.position.set(-1.45, 0, -1.75);
+    else this.cornerFig.position.set(-2.05, 0, -2.0);
+    this.cornerFig.rotation.y = Math.atan2(-this.cornerFig.position.x, 0.9 - this.cornerFig.position.z) - 0.15;
     // Dimmer, sicklier light
-    this.lampBase = c ? 1.55 : 2.2;
+    this.lampBase = creepy >= 2 ? 1.3 : c ? 1.55 : 2.2;
     this.lamp.color.set(c ? 0xe8e0a8 : 0xffd2a0);
     this.scene.fog.far = c ? 5.5 : 7;
     // His face: a worried frown at the interview, a fixed, too-wide smile later
@@ -493,6 +517,12 @@ const Intro = {
       this.mini.rotation.y = Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z);
       // ...and the one in the corner isn't there any more.
       if (this.creepy) this.cornerFig.visible = false;
+      // (Third time: the missing plush is back, right in front of you)
+      if (this.creepy >= 2) {
+        this.mini.visible = true;
+        this.mini.position.set(0.12, 0.78, 0.05);
+        this.mini.rotation.y = Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z);
+      }
     }
   },
 };

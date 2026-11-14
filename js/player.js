@@ -46,9 +46,10 @@ const Player = {
     this.vel.x += (tx - this.vel.x) * k;
     this.vel.y += (tz - this.vel.y) * k;
 
+    const prevX = this.pos.x, prevZ = this.pos.z;
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.y * dt;
-    this.collide();
+    this.collide(prevX, prevZ);
 
     // ---- camera sway ----
     const groundSpeed = this.vel.length();
@@ -83,7 +84,7 @@ const Player = {
   },
 
   // Slide around round colliders and stay inside the fence
-  collide() {
+  collide(prevX, prevZ) {
     for (let pass = 0; pass < 2; pass++) {
       for (const c of World.colliders) {
         const dx = this.pos.x - c.x, dz = this.pos.z - c.z;
@@ -102,8 +103,7 @@ const Player = {
       const d = Math.hypot(dx, dz), min = 0.55 + this.radius;
       if (d < min && d > 1e-4) { this.pos.x = m.x + dx / d * min; this.pos.z = m.z + dz / d * min; }
     }
-    const b = World.bounds;
-    this.pos.x = Math.max(-b, Math.min(b, this.pos.x));
-    this.pos.z = Math.max(-b, Math.min(b, this.pos.z));
+    // Stay inside the fence (or the storeroom and its path, when it's open)
+    World.keepWalkable(this.pos, { x: prevX === undefined ? this.pos.x : prevX, z: prevZ === undefined ? this.pos.z : prevZ }, this.radius);
   },
 };
