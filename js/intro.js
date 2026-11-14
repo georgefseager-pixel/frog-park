@@ -1,10 +1,17 @@
 // ============================================================
-// intro.js — the job interview (the start of the game)
+// intro.js — scenes in the manager's office
 // ============================================================
 // A dark back room under a single hanging lamp. Across the table sits the
-// park manager: a tired low-poly man in a Friggle Fraggle frog hat. He tells
-// you about the job in subtitled dialogue (with a mumbly made-up voice), then
-// it fades to black and Night 1 begins.
+// park manager: a tired low-poly man in a Friggle Fraggle frog hat. He talks
+// to you in subtitled dialogue (with a mumbly made-up voice), then it fades to
+// black and the next night begins.
+//
+//   "intro"  — the job interview, before Night 1 (the start of the game)
+//   "night1" — the briefing after Night 1, before Night 2. The same room,
+//              but a little wrong: dimmer, sicklier light that flickers more,
+//              a full-size Friggle Fraggle standing in the dark corner behind
+//              him, the incident sign reset to 0 again, a bandage on his hand,
+//              a fixed smile, and he barely moves.
 //
 // Use (E / left click / A or X) shows the whole line at once, or moves on to
 // the next one. Lines also move on by themselves after a moment. You can look
@@ -22,6 +29,25 @@ const INTRO_LINES = [
   { text: "It's not your home.", gesture: "dark" },
   { text: "Your shift starts now. Off you go." },
 ];
+
+const AFTER_NIGHT1_LINES = [
+  { text: "Ah. You're back." },
+  { text: "You did... adequately. The park was clean enough for the guests.", gesture: "nod" },
+  { text: "Creepy? What do you mean, it felt creepy?", gesture: "still" },
+  { text: "Lilypad Park is a place of fun and whimsy.", gesture: "hand" },
+  { text: "Fun. And. Whimsy.", gesture: "still" },
+  { text: "Anyway. Some kids messed with the statues today. Mud, muck, all sorts.", gesture: "look" },
+  { text: "We'll pay you a little extra to clean them off." },
+  { text: "Just be gentle with them.", gesture: "lean" },
+  { text: "Friggle Fraggle deserves your respect.", gesture: "dark" },
+  { text: "Off you go, then." },
+];
+
+// Each scene: its lines, and how wrong the room feels (0 = normal, 1 = creepier)
+const SCENES = {
+  intro: { lines: INTRO_LINES, creepy: 0 },
+  night1: { lines: AFTER_NIGHT1_LINES, creepy: 1 },
+};
 
 const Intro = {
   active: false,
@@ -72,6 +98,7 @@ const Intro = {
       canvasFn(cv.getContext("2d"), cv.width, cv.height);
       const p = add(new THREE.PlaneGeometry(w, h), new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv), flatShading: true }), x, y, -2.24);
       p.rotation.z = rot || 0;
+      return p;
     };
     poster((g, w, h) => {
       g.fillStyle = "#e9e0c4"; g.fillRect(0, 0, w, h);
@@ -89,15 +116,25 @@ const Intro = {
       g.fillText("Friggle Fraggle is", w / 2, 262); g.fillText("smiling at you!", w / 2, 286);
       g.fillStyle = "rgba(60,40,10,0.18)"; g.fillRect(0, h - 40, w, 40); // water damage
     }, 0.6, 0.8, 0.95, 1.65, 0.03);
-    poster((g, w, h) => {
+    const incidentSign = (scribbled) => (g, w, h) => {
       g.fillStyle = "#f0f0e8"; g.fillRect(0, 0, w, h);
       g.fillStyle = "#222"; g.font = "bold 22px Trebuchet MS"; g.textAlign = "center";
       g.fillText("DAYS SINCE LAST", w / 2, 40); g.fillText("INCIDENT", w / 2, 66);
       g.fillStyle = "#fff"; g.fillRect(w / 2 - 50, 84, 100, 72);
       g.strokeStyle = "#222"; g.lineWidth = 3; g.strokeRect(w / 2 - 50, 84, 100, 72);
       g.fillStyle = "#b01818"; g.font = "bold 60px Trebuchet MS";
-      g.fillText("0", w / 2, 142);
-    }, 0.55, 0.38, -0.95, 1.75, -0.02);
+      if (!scribbled) { g.fillText("0", w / 2, 142); return; }
+      // Someone wrote "1"... then scribbled it out and wrote "0" again
+      g.fillText("1", w / 2 - 18, 142);
+      g.strokeStyle = "#1a1a1a"; g.lineWidth = 6;
+      g.beginPath();
+      for (let i = 0; i < 6; i++) { g.moveTo(w / 2 - 38, 96 + i * 9); g.lineTo(w / 2 + 2, 104 + i * 9); }
+      g.stroke();
+      g.fillStyle = "#1a1a1a"; g.font = "italic bold 46px Trebuchet MS";
+      g.fillText("0", w / 2 + 26, 150);
+    };
+    this.signNormal = poster(incidentSign(false), 0.55, 0.38, -0.95, 1.75, -0.02);
+    this.signCreepy = poster(incidentSign(true), 0.55, 0.38, -0.95, 1.75, -0.02);
 
     // ---- the table ----
     const wood = mat(0x4a3322);
@@ -105,17 +142,28 @@ const Intro = {
     for (const [x, z] of [[-0.68, -0.43], [0.68, -0.43], [-0.68, 0.43], [0.68, 0.43]]) {
       add(new THREE.BoxGeometry(0.06, 0.72, 0.06), wood, x, 0.36, z);
     }
-    // Contract in front of you, and a pen
-    const cv = document.createElement("canvas");
-    cv.width = 128; cv.height = 180;
-    const g = cv.getContext("2d");
-    g.fillStyle = "#e8e4d6"; g.fillRect(0, 0, 128, 180);
-    g.fillStyle = "#4f8a35"; g.font = "bold 13px Trebuchet MS"; g.fillText("EMPLOYMENT", 18, 20); g.fillText("CONTRACT", 26, 34);
-    g.fillStyle = "#777";
-    for (let y = 48; y < 160; y += 8) g.fillRect(12, y, 104 - (y % 24 === 0 ? 30 : 0), 2);
-    g.fillStyle = "#222"; g.fillRect(12, 166, 60, 1);
-    const paper = add(new THREE.PlaneGeometry(0.26, 0.36), new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv) }), 0.05, 0.782, 0.24);
-    paper.rotation.x = -Math.PI / 2; paper.rotation.z = 0.12;
+    // A form in front of you (the contract, or later the bonus form), and a pen
+    const form = (title1, title2, signed) => {
+      const cv = document.createElement("canvas");
+      cv.width = 128; cv.height = 180;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#e8e4d6"; g.fillRect(0, 0, 128, 180);
+      g.fillStyle = "#4f8a35"; g.font = "bold 13px Trebuchet MS"; g.textAlign = "center";
+      g.fillText(title1, 64, 20); g.fillText(title2, 64, 34);
+      g.fillStyle = "#777";
+      for (let y = 48; y < 160; y += 8) g.fillRect(12, y, 104 - (y % 24 === 0 ? 30 : 0), 2);
+      g.fillStyle = "#222"; g.fillRect(12, 166, 60, 1);
+      if (signed) { // your signature, from last time
+        g.strokeStyle = "#1a2a5a"; g.lineWidth = 1.5; g.beginPath();
+        g.moveTo(14, 164); g.bezierCurveTo(24, 150, 30, 172, 40, 158); g.bezierCurveTo(48, 150, 52, 168, 64, 160);
+        g.stroke();
+      }
+      const paper = add(new THREE.PlaneGeometry(0.26, 0.36), new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(cv) }), 0.05, 0.782, 0.24);
+      paper.rotation.x = -Math.PI / 2; paper.rotation.z = 0.12;
+      return paper;
+    };
+    this.paperNormal = form("EMPLOYMENT", "CONTRACT", false);
+    this.paperCreepy = form("BONUS DUTIES", "AGREEMENT", true);
     const pen = add(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 5), mat(0x1a2a5a), 0.26, 0.787, 0.22);
     pen.rotation.z = Math.PI / 2; pen.rotation.y = 0.5;
     // His coffee mug
@@ -128,6 +176,18 @@ const Intro = {
     mini.rotation.y = -1.5; // looking at the manager... for now
     scene.add(mini);
     this.mini = mini;
+
+    // A full-size Friggle Fraggle standing in the dark corner behind him.
+    // (Only in the later scene. Barely lit. Is it a figure?)
+    const corner = makeFriggle("stand");
+    corner.position.set(-2.05, 0, -2.0);
+    corner.rotation.y = Math.atan2(0 - corner.position.x, 0.9 - corner.position.z) - 0.15;
+    // In deep shadow: a darker copy of the plush, so it's more of a shape than a figure
+    const shadowPlush = FriggleMats.get().plush.clone();
+    shadowPlush.color.set(0x2c4422);
+    corner.traverse((o) => { if (o.isMesh && o.material === FriggleMats.get().plush) o.material = shadowPlush; });
+    scene.add(corner);
+    this.cornerFig = corner;
 
     // ---- his chair ----
     const chairMat = mat(0x2a2420);
@@ -242,12 +302,45 @@ const Intro = {
       const hand = add(new THREE.IcosahedronGeometry(0.05, 1), skin, handAt.x, handAt.y, handAt.z, elbow);
       hand.scale.set(1, 0.6, 1.3);
       this.elbows.push(elbow);
+      // A fresh bandage round one hand (later scene only)
+      if (s > 0) {
+        const wrap = add(new THREE.CylinderGeometry(0.052, 0.05, 0.07, 7), mat(0xd8d2c0), handAt.x * 0.8, handAt.y + 0.005, handAt.z * 0.8, elbow);
+        wrap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), handAt.clone().normalize());
+        const spot = add(new THREE.IcosahedronGeometry(0.018, 0), mat(0x5a1610), handAt.x * 0.8, handAt.y + 0.04, handAt.z * 0.8, elbow);
+        spot.scale.set(1, 0.3, 1);
+        this.bandage = [wrap, spot];
+      }
     }
   },
 
+  // Dress the room for a scene: 0 = as it was at the interview, 1 = a little wrong
+  setMood(creepy) {
+    this.creepy = creepy;
+    const c = creepy > 0;
+    this.signNormal.visible = !c;
+    this.signCreepy.visible = c;
+    this.paperNormal.visible = !c;
+    this.paperCreepy.visible = c;
+    this.cornerFig.visible = c;
+    this.bandage.forEach((b) => (b.visible = c));
+    // The little plush starts off looking at him... or, later, already at you
+    this.mini.rotation.y = c ? Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z) : -1.5;
+    // Dimmer, sicklier light
+    this.lampBase = c ? 1.55 : 2.2;
+    this.lamp.color.set(c ? 0xe8e0a8 : 0xffd2a0);
+    this.scene.fog.far = c ? 5.5 : 7;
+    // His face: a worried frown at the interview, a fixed, too-wide smile later
+    this.mouth.scale.x = c ? 1.7 : 1;
+    this.mouth.position.y = c ? 0.108 : 0.105;
+  },
+
   // ---------- running the scene ----------
-  start(onDone) {
+  // Play a scene ("intro" or "night1"), then call onDone once it's faded to black
+  start(sceneId, onDone) {
     this.build();
+    const sc = SCENES[sceneId] || SCENES.intro;
+    this.lines = sc.lines;
+    this.setMood(sc.creepy);
     this.onDone = onDone;
     this.active = true;
     this.ending = false;
@@ -257,8 +350,7 @@ const Intro = {
     this.leanAmt = 0;
     this.gesture = null;
     this.gestureT = 0;
-    if (this.mini) this.mini.rotation.y = -1.5;
-    this.lineDelay = 1.2; // a moment of silence first
+    this.lineDelay = sc.creepy ? 2.2 : 1.2; // a moment of silence first (longer, later)
     this.ui = this.ui || {
       box: document.getElementById("subtitles"),
       text: document.getElementById("subtitle-text"),
@@ -274,8 +366,8 @@ const Intro = {
     this.holdT = 0;
     this.typeT = 0;
     this.blipCount = 0;
-    if (this.lineIndex >= INTRO_LINES.length) { this.finish(); return; }
-    const line = INTRO_LINES[this.lineIndex];
+    if (this.lineIndex >= this.lines.length) { this.finish(); return; }
+    const line = this.lines[this.lineIndex];
     this.gesture = line.gesture || null;
     this.gestureT = 0;
     this.ui.box.classList.remove("hidden");
@@ -301,7 +393,7 @@ const Intro = {
 
   update(dt) {
     this.t += dt;
-    const line = INTRO_LINES[this.lineIndex];
+    const line = this.lines[this.lineIndex];
 
     // Advance the dialogue
     const pressed = Input.interactPressed();
@@ -357,11 +449,15 @@ const Intro = {
     this.talking = Math.max(0, this.talking - dt * 9);
     this.mouth.scale.y = 1 + this.talking * 3.5;
 
-    // Idle: breathing, small head movements
-    this.torso.scale.x = 1 + Math.sin(t * 1.4) * 0.012;
-    let nodX = Math.sin(t * 0.9) * 0.03, turnY = Math.sin(t * 0.37) * 0.05, lean = 0;
+    // Idle: breathing, small head movements (later on he hardly moves at all)
+    const fidget = this.creepy ? 0.2 : 1;
+    this.torso.scale.x = 1 + Math.sin(t * 1.4) * 0.012 * fidget;
+    let nodX = Math.sin(t * 0.9) * 0.03 * fidget, turnY = Math.sin(t * 0.37) * 0.05 * fidget, lean = 0;
     let handLift = 0;
     const g = this.gesture;
+    // "still": he stops dead, head tilted slightly, staring at you
+    if (g === "still") { nodX = 0.04; turnY = 0; this.neck.rotation.z = 0.12 * ease(0.2, 0.6); }
+    else this.neck.rotation.z *= 1 - Math.min(1, dt * 3);
     if (g === "hand") handLift = pulse(0.1, 1.8) * 0.9;
     if (g === "nod") nodX += pulse(0.2, 0.7) * 0.18 + pulse(0.8, 1.3) * 0.15;
     if (g === "look") turnY += pulse(0.1, 2.4) * 0.5; // glances off to the side
@@ -375,9 +471,10 @@ const Intro = {
     this.neck.position.y = 1.38 - this.leanAmt * 0.05;
     this.neck.rotation.x = nodX * (1 - this.leanAmt) + this.leanAmt * 0.12;
     this.neck.rotation.y = turnY * (1 - this.leanAmt);
-    // Brows lower when he leans in
-    this.browL.rotation.z = 0.18 + this.leanAmt * 0.25;
-    this.browR.rotation.z = -0.18 - this.leanAmt * 0.25;
+    // Brows: worried at the interview, raised in forced cheer later; lower when he leans in
+    const browBase = this.creepy ? -0.14 : 0.18;
+    this.browL.rotation.z = browBase + this.leanAmt * 0.35;
+    this.browR.rotation.z = -browBase - this.leanAmt * 0.35;
     this.elbows[1].rotation.x = -handLift;
     this.elbows[1].rotation.z = handLift * 0.3;
 
@@ -385,12 +482,17 @@ const Intro = {
     let k = 1;
     if (g === "dark") {
       k = gt < 0.15 ? 0.05 : gt < 0.25 ? 1 : gt < 0.4 ? 0.1 : 0.55 + Math.sin(t * 31) * 0.05;
-    } else if (Math.random() < dt * 0.15) k = 0.6; // the odd tiny flicker
-    this.lamp.intensity = 2.2 * k;
-    this.fill.intensity = 0.35 * k;
-    this.bulbMat.color.setRGB(k, 0.85 * k, 0.63 * k);
+    } else if (Math.random() < dt * (this.creepy ? 0.9 : 0.15)) k = 0.6; // flickers (more often, later)
+    this.lamp.intensity = this.lampBase * k;
+    this.fill.intensity = 0.35 * k * (this.creepy ? 0.7 : 1);
+    this.bulbMat.color.setRGB(k, (this.creepy ? 0.9 : 0.85) * k, (this.creepy ? 0.55 : 0.63) * k);
 
-    // The little plush on the table... is facing you when the light comes back
-    if (g === "dark" && k < 0.2) this.mini.rotation.y = Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z);
+    // When the light comes back after going out...
+    if (g === "dark" && k < 0.2) {
+      // ...the little plush on the table is facing you,
+      this.mini.rotation.y = Math.atan2(-this.mini.position.x, 0.9 - this.mini.position.z);
+      // ...and the one in the corner isn't there any more.
+      if (this.creepy) this.cornerFig.visible = false;
+    }
   },
 };

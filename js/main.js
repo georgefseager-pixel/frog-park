@@ -29,9 +29,10 @@ function play() {
   Sound.init();
   Sound.resume();
   if (!started) {
-    if (menuChoice === -1) {
-      // The intro first, then straight into Night 1
-      Intro.start(() => { Nights.setUp(); Nights.begin(); });
+    const item = menuItems[menuChoice];
+    if (item.scene) {
+      // A scene in the manager's office first, then straight into its night
+      Intro.start(item.scene, () => { Nights.setUp(); Nights.begin(); });
     } else Nights.begin(); // "Night N" title card
   }
   started = true;
@@ -58,34 +59,39 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
-// ---------- Intro / night select (title screen) ----------
+// ---------- Scene / night select (title screen) ----------
 // Click one, or use left / right on the D-pad or stick, then Start.
-// -1 = the intro (the start of the game), 0 = Night 1, 1 = Night 2, ...
+// The list runs in story order: Intro, Night 1, Briefing, Night 2, ...
 const nightSelect = document.getElementById("night-select");
 const nightButtons = document.getElementById("night-buttons");
 const startLabel = document.getElementById("start-label");
 const startBtn = document.getElementById("start-btn");
 let navCooldown = 0;
-let menuChoice = -1;
+let menuChoice = 0;
 
-const menuItems = [{ label: "Intro", sub: "the start", choice: -1 }]
-  .concat(NIGHTS.map((n, i) => ({ label: `Night ${i + 1}`, sub: n.statues ? "litter + statues" : "litter", choice: i })));
-menuItems.forEach((item) => {
+const menuItems = [{ label: "Intro", sub: "the start", scene: "intro", night: 0, start: "Start the Game" }];
+NIGHTS.forEach((n, i) => {
+  if (n.sceneBefore) menuItems.push({ label: "Briefing", sub: `after night ${i}`, scene: n.sceneBefore, night: i, start: "Play the Briefing" });
+  menuItems.push({ label: `Night ${i + 1}`, sub: n.statues ? "litter + statues" : "litter", night: i, start: `Start Night ${i + 1}` });
+});
+menuItems.forEach((item, k) => {
   const b = document.createElement("button");
   b.className = "night-btn";
   b.innerHTML = `${item.label}<small>${item.sub}</small>`;
-  b.addEventListener("click", (e) => { e.stopPropagation(); chooseNight(item.choice); });
+  b.addEventListener("click", (e) => { e.stopPropagation(); chooseNight(k); });
   nightButtons.appendChild(b);
 });
-function chooseNight(c) {
+function chooseNight(k) {
   if (started) return;
-  menuChoice = Math.max(-1, Math.min(NIGHTS.length - 1, c));
-  Nights.selectNight(Math.max(0, menuChoice)); // (the intro leads into Night 1)
-  [...nightButtons.children].forEach((b, k) => b.classList.toggle("selected", k === menuChoice + 1));
-  startLabel.textContent = menuChoice === -1 ? "Start the Game" : `Start Night ${Nights.number}`;
+  menuChoice = Math.max(0, Math.min(menuItems.length - 1, k));
+  const item = menuItems[menuChoice];
+  Nights.selectNight(item.night); // (a scene leads into its night)
+  [...nightButtons.children].forEach((b, i) => b.classList.toggle("selected", i === menuChoice));
+  startLabel.textContent = item.start;
 }
 // ?night=2 in the address picks that night; otherwise the intro
-chooseNight(new URLSearchParams(location.search).get("night") ? Nights.index : -1);
+chooseNight(new URLSearchParams(location.search).get("night")
+  ? menuItems.findIndex((it) => !it.scene && it.night === Nights.index) : 0);
 
 startBtn.addEventListener("click", (e) => { e.stopPropagation(); play(); });
 // Clicking anywhere on the pause screen resumes

@@ -32,6 +32,19 @@ black and Night 1 begins. Press Use (E / click / A) to finish a line or skip to 
 lines also move on by themselves. You can look around a little. The lines are at the top of
 `js/intro.js`.
 
+## The briefing (after Night 1)
+When you start Night 2 from the Night 1 end screen (or pick **Briefing** on the title screen),
+you're back in the manager's office first. You did *adequately*. What do you mean it felt
+creepy? Lilypad Park is a place of fun and whimsy. Some kids messed with the statues today, so
+they'll pay you a little extra to clean them off. Just be gentle with them: Friggle Fraggle
+deserves your respect. Then Night 2 begins.
+
+The room is a little wrong this time: the light is dimmer and sicklier and flickers more; he
+hardly moves, wears a fixed, too-wide smile with raised eyebrows, and has a fresh bandage on
+one hand; the incident sign had a "1" on it that's been scribbled out and changed back to "0";
+the little plush on the table is already looking at you; and there's a full-size Friggle Fraggle
+standing in the dark corner behind him. When the lamp goes out and comes back, it's gone.
+
 ## Nights
 Each shift starts with a "Night N" title card. The top left of the screen shows which night it
 is and tonight's quotas. You can only leave once every quota is met: the EXIT sign over the main
@@ -46,8 +59,9 @@ or A on a controller).
   your progress, and if you let go it stays part-cleaned.
 - **Night 3** isn't built yet, so for now it just says it's coming soon.
 
-**Night select:** the title screen lets you start from the Intro or any night (click one, or
-left / right on the D-pad, stick or keyboard, then Start). Handy for testing. Nights, their
+**Scene select:** the title screen lists everything in story order (Intro, Night 1, Briefing,
+Night 2) and lets you start from any of them (click one, or left / right on the D-pad, stick
+or keyboard, then Start). Handy for testing. Nights, their
 quotas and how dangerous Friggle Fraggle is on each live at the top of `js/nights.js`
 (`index.html?night=2` also still works).
 
@@ -104,5 +118,5 @@ beginning (fresh litter, quotas reset).
 - `js/statues.js`: dirty statues and scrubbing them clean
 - `js/monster.js`: the real Friggle Fraggle: how it hunts, and the jumpscare
 - `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
-- `js/intro.js`: the intro (the manager's office and his dialogue)
+- `js/intro.js`: scenes in the manager's office (the intro, the briefing after Night 1)
 - `js/main.js`: title screen with intro / night select, pause screen and the game loop

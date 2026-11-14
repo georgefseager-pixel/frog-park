@@ -15,8 +15,11 @@
 // (metres per second) while you can't see it. You walk at 3, run at 5.8.
 const NIGHTS = [
   { litter: 30, monster: { grace: 40, speed: 2.6 } },                       // Night 1
-  { litter: 30, statues: 4, dirty: 6, monster: { grace: 20, speed: 3.3 } }, // Night 2: 6 dirty figures, clean at least 4
+  // Night 2: 6 dirty figures, clean at least 4. Starts with the manager's briefing.
+  { litter: 30, statues: 4, dirty: 6, monster: { grace: 20, speed: 3.3 }, sceneBefore: "night1" },
 ];
+// (sceneBefore: a scene from intro.js that plays before the night, when you
+// arrive from the previous night's end screen)
 
 const Nights = {
   index: 0,          // 0 = Night 1
@@ -241,6 +244,14 @@ const Nights = {
     }
     this.index++;
     this.ui.end.classList.add("hidden");
+    const scene = this.night.sceneBefore;
+    if (scene) {
+      // Back to the manager's office first, then the night
+      this.ended = false;
+      Intro.start(scene, () => { this.setUp(); this.begin(); });
+      play(); // (main.js)
+      return;
+    }
     this.setUp(); // (puts you back at the gate)
     play();       // (main.js) back into the game
     this.begin(); // "Night 2" title card
