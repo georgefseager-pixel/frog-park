@@ -332,3 +332,6 @@ body.intro #night-hud, body.intro #night-card { visibility: hidden; }
 #subtitle-text { min-height: 1.4em; margin-top: 4px; font-size: 22px; line-height: 1.35; color: #f2f2ea; }
 #subtitles .continue { margin-top: 6px; font-size: 12px; color: #7d8a78; }
 body.menu #subtitles { visibility: hidden; }
+
+/* The flashlight cutscene: no prompts or crosshair */
+body.cutscene #prompt, body.cutscene #crosshair { visibility: hidden; }

@@ -77,6 +77,110 @@ const Biggle = {
     applyFrigglePose(f, "slump");
   },
 
+  // ---------- the cutscene when you pick up the flashlight ----------
+  // You turn round on your own to find it hopping at you; the light catches
+  // it, it hisses, and it bolts out of the door. Then it's loose.
+  get revealing() { return this.state === "reveal"; },
+
+  startReveal() {
+    if (this.state !== "dormant") { this.wake(1.2); return; }
+    this.state = "reveal";
+    this.revT = 0;
+    this.revStart = { yaw: Player.yaw, pitch: Player.pitch };
+    this.revCam = { yaw: Player.yaw, pitch: Player.pitch };
+    this.revSounds = {};
+    this.revStage = 0;
+    document.body.classList.add("cutscene");
+  },
+
+  updateReveal(dt, camera) {
+    const t = (this.revT += dt);
+    const f = this.fig, ud = f.userData;
+    const once = (key, fn) => { if (!this.revSounds[key]) { this.revSounds[key] = true; fn(); } };
+    const toPlayer = () => Math.atan2(Player.pos.x - f.position.x, Player.pos.z - f.position.z);
+    const d = this.distance();
+    const pan = 0;
+
+    // ---- Biggle ----
+    let speed = 0, tx = 0, tz = 0;
+    if (t < 0.55) {
+      // A giggle behind you; it gets up
+      once("giggle", () => Sound.giggle(-0.6, 1));
+      if (t > 0.35) { applyFrigglePose(f, "stand"); f.rotation.y = toPlayer(); }
+    } else if (t < 1.4) {
+      // Coming at you
+      once("giggle2", () => Sound.giggle(0, 1));
+      if (d > 1.9) {
+        speed = 4.2;
+        tx = Player.pos.x; tz = Player.pos.z;
+      }
+      f.rotation.y = toPlayer();
+    } else if (t < 2.0) {
+      // Caught in the light: hiss, cower, mouth wide
+      once("hiss", () => Sound.hiss(pan));
+      f.position.y = 0;
+      applyFrigglePose(f, "cheer");                              // arms up over its face
+      ud.shoulderL.rotation.x = ud.shoulderR.rotation.x = -1.1;
+      f.rotation.y = toPlayer() + Math.sin(t * 40) * 0.08;     // shaking
+      setFriggleJaw(f, 0.7 + Math.sin(t * 25) * 0.15);
+      // stumbles back a step
+      const bx = f.position.x - Player.pos.x, bz = f.position.z - Player.pos.z, bl = Math.hypot(bx, bz) || 1;
+      f.position.x += (bx / bl) * dt * 0.8; f.position.z += (bz / bl) * dt * 0.8;
+    } else {
+      // Bolts out of the door and away
+      if (this.revStage === 0) { applyFrigglePose(f, "stand"); this.revStage = 1; }
+      setFriggleJaw(f, 0.5);
+      speed = 7;
+      if (f.position.x < -56.4 && Math.abs(f.position.z) > 0.6) { tx = -56.8; tz = 0; } // line up with the door
+      else { tx = -46; tz = 0; }                                                       // out and away
+    }
+    if (speed > 0) {
+      let dx = tx - f.position.x, dz = tz - f.position.z;
+      const len = Math.hypot(dx, dz) || 1;
+      dx /= len; dz /= len;
+      const prev = { x: f.position.x, z: f.position.z };
+      f.position.x += dx * speed * dt;
+      f.position.z += dz * speed * dt;
+      World.keepWalkable(f.position, prev, 0.3);
+      if (t >= 2.0) f.rotation.y = Math.atan2(dx, dz);
+      this.hop += dt * speed * 2.6;
+      f.position.y = Math.abs(Math.sin(this.hop)) * 0.18;
+      ud.shoulderL.rotation.set(-0.6 + Math.sin(this.hop) * 0.6, 0, -0.5);
+      ud.shoulderR.rotation.set(-0.6 - Math.sin(this.hop) * 0.6, 0, 0.5);
+      this.stepT -= dt;
+      if (this.stepT <= 0) { this.stepT = Math.PI / (speed * 2.6); Sound.biggleStep(0, 0.9); }
+    }
+
+    // ---- you: turn round to face it, then follow it with your eyes ----
+    // (once it's out of the door, keep looking at the doorway)
+    const lookX = f.position.x > -55.6 ? -55.6 : f.position.x;
+    const lookZ = f.position.x > -55.6 ? 0 : f.position.z;
+    const lookY = f.position.x > -55.6 ? 0.9 : 0.75 * this.scale + f.position.y;
+    const wantYaw = Math.atan2(-(lookX - Player.pos.x), -(lookZ - Player.pos.z));
+    const wantPitch = Math.atan2(lookY - Player.eyeHeight, Math.hypot(lookX - Player.pos.x, lookZ - Player.pos.z));
+    const turn = t < 0.35 ? 0 : 1 - Math.exp(-(t < 1 ? 6 : 9) * dt);
+    let dyaw = wantYaw - this.revCam.yaw;
+    dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+    this.revCam.yaw += dyaw * turn;
+    this.revCam.pitch += (wantPitch - this.revCam.pitch) * turn;
+    const startle = t > 1.35 && t < 1.6 ? (Math.random() - 0.5) * 0.02 : 0;
+    camera.position.set(Player.pos.x, Player.eyeHeight, Player.pos.z);
+    camera.rotation.set(this.revCam.pitch + startle, this.revCam.yaw + startle, 0, "YXZ");
+
+    // ---- done: it's out there now ----
+    const gone = f.position.x > -53.5;
+    if ((t > 2.0 && gone && t > 2.9) || t > 4.5) {
+      Player.yaw = this.revCam.yaw;
+      Player.pitch = this.revCam.pitch;
+      document.body.classList.remove("cutscene");
+      setFriggleJaw(f, 0);
+      this.state = "flee";             // keeps running out into the park for a bit...
+      this.fleeT = 3;
+      this.giggleT = 5;
+      Litter.toast("Whatever that was, it's loose in the park.");
+    }
+  },
+
   // Picked up the flashlight: it wakes, after a moment
   wake(delay) {
     if (this.state !== "dormant") return;

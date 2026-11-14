@@ -156,6 +156,8 @@ const Litter = {
     const px = Player.pos.x, pz = Player.pos.z;
     const fx = -Math.sin(Player.yaw), fz = -Math.cos(Player.yaw);
     const full = this.inBag >= this.capacity;
+    // Night 3: no litter-picking until you've fetched the flashlight
+    const locked = Nights.needsFlashlight && !Flashlight.have;
 
     // The nearest piece of litter you're facing (or standing right on)
     let best = null, bestD = Infinity;
@@ -190,7 +192,8 @@ const Litter = {
       this.marker.visible = true;
       this.marker.position.set(t.item.x, 0.03, t.item.z);
       this.marker.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
-      this.showPrompt(full ? "Your bag is full! Empty it in a bin" : "Pick up " + t.item.name, !full);
+      if (locked) this.showPrompt("Get the flashlight from the storeroom first (west gate)", false);
+      else this.showPrompt(full ? "Your bag is full! Empty it in a bin" : "Pick up " + t.item.name, !full);
     } else {
       this.marker.visible = false;
       if (t && t.kind === "bin") this.showPrompt("Empty litter bag", true);
@@ -207,7 +210,8 @@ const Litter = {
     }
 
     if (Input.interactPressed() && t && t.kind !== "statue") {
-      if (t.kind === "litter" && !full) this.pickUp(t.item);
+      if (t.kind === "litter" && locked) this.toast("You need the flashlight first.");
+      else if (t.kind === "litter" && !full) this.pickUp(t.item);
       else if (t.kind === "litter" && full) this.toast("Bag's full. Find a bin!");
       else if (t.kind === "bin") this.emptyInto(t.bin);
       else if (t.kind === "flashlight") Flashlight.take();

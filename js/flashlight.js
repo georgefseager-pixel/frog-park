@@ -95,9 +95,9 @@ const Flashlight = {
     this.held.visible = true;
     this.beam.intensity = 2.6;
     Sound.click();
-    Litter.toast("Got the flashlight! Shine it at anything that moves.");
+    Litter.toast("Got the flashlight!");
     Nights.onFlashlight();
-    Biggle.wake(1.6); // ...something in the storeroom giggles
+    Biggle.startReveal(); // ...something in the storeroom giggles (cutscene)
   },
 
   update(dt, time) {

@@ -67,8 +67,9 @@ or A on a controller).
   statues clean. 6 of the figures have been mucked up (grimy, mud-splattered, flies buzzing
   round their heads). Face one and **hold Use** for about 3.5 seconds to scrub it; a bar shows
   your progress, and if you let go it stays part-cleaned.
-- **Night 3:** the **storeroom** opens. Fetch the **flashlight** from it, and bin 30 pieces of
-  litter. And watch out for **Biggle Baggle** (below).
+- **Night 3:** the **storeroom** opens. Fetch the **flashlight** from it first (you can't pick
+  up any litter until you have it), then bin 30 pieces of litter. And watch out for
+  **Biggle Baggle** (below).
 - **Night 4** isn't built yet, so for now it just says it's coming soon.
 
 **Scene select:** the title screen lists everything in story order (Intro, Night 1, Briefing,
@@ -84,12 +85,15 @@ only open on Night 3: the gate swings open and the door's ajar. Inside, under a 
 bulb, it's full of old, dusty, broken-down Friggle Fraggle figures: heads on the shelves, a
 headless one, ones missing arms, toppled ones. The **flashlight** is on the workbench at the
 back, glowing faintly. Walk up and press Use to take it: it's straight into your hand and
-switched on (bottom right of the screen), lighting up whatever you look at. You need it to
-clock off on Night 3.
+switched on (bottom right of the screen), lighting up whatever you look at. On Night 3 you
+need it before you can pick up litter.
 
 ## Biggle Baggle (Night 3)
 A smaller Friggle Fraggle with a pink bowtie. It's slumped among the broken figures by the
-storeroom door, and when you pick up the flashlight it giggles and wakes up.
+storeroom door. When you pick up the flashlight, there's a short **cutscene**: a giggle behind
+you, and you turn round on your own to see it get up and come hopping at you. The light catches
+it; it throws its arms up, hisses, and bolts out of the door, out of sight. From then on it's
+loose in the park.
 
 - **It doesn't care if you're watching**: it hops after you openly, a bit faster than you walk
   (but slower than you run), and finds its way in and out of the storeroom after you.

@@ -50,7 +50,7 @@ function play() {
 }
 
 function pause() {
-  if (!started || paused || Nights.ended || Monster.caught || Biggle.caught) return;
+  if (!started || paused || Nights.ended || Monster.caught || Biggle.caught || Biggle.revealing) return;
   paused = true;
   overlayMsg.textContent = "Paused";
   nightSelect.classList.add("hidden");
@@ -151,6 +151,12 @@ function frame() {
     // The job interview
     if (Input.pausePressed()) pause();
     else Intro.update(dt);
+  } else if (Biggle.revealing) {
+    // The flashlight cutscene: you turn round on your own
+    Biggle.updateReveal(dt, camera);
+    Flashlight.update(dt, time);
+    Input.consumeLook(dt);
+    Input.interactQueued = false;
   } else if (Biggle.caught) {
     // Biggle Baggle's jumpscare
     Biggle.update(dt, time, camera);
