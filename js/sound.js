@@ -125,6 +125,55 @@ const Sound = {
     o.stop(at + 0.2);
   },
 
+  // Quota met: a cheery park-tannoy chime (that's ever so slightly out of tune)
+  quotaMet() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [523, 659, 784, 1040].forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      o.detune.value = i === 3 ? -30 : 0;
+      const g = this.ctx.createGain();
+      const at = t + i * 0.16;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.14, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.9);
+      o.connect(g).connect(this.master);
+      o.start(at);
+      o.stop(at + 1);
+    });
+  },
+
+  // The main gate creaking open, then clanging behind you
+  gate() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.linearRampToValueAtTime(95, t + 0.9);
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 6;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.1);
+    g.gain.linearRampToValueAtTime(0.0, t + 0.95);
+    o.connect(f).connect(g).connect(this.ctx.destination);
+    o.start(t); o.stop(t + 1);
+    // Clang (straight to the speakers so it still plays as the world goes quiet)
+    [310, 467, 733].forEach((freq) => {
+      const c = this.ctx.createOscillator();
+      c.type = "triangle"; c.frequency.value = freq;
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0, t + 1.1);
+      cg.gain.linearRampToValueAtTime(0.1, t + 1.105);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 2.4);
+      c.connect(cg).connect(this.ctx.destination);
+      c.start(t + 1.1); c.stop(t + 2.5);
+    });
+  },
+
   // Low night wind that slowly rises and falls
   startWind() {
     const src = this.ctx.createBufferSource();

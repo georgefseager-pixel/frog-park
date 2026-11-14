@@ -14,6 +14,7 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 
 World.build(scene);
 Litter.build(scene);
+Nights.init(scene);
 document.body.classList.add("menu");
 
 const overlay = document.getElementById("overlay");
@@ -22,8 +23,10 @@ let started = false;
 let paused = true;
 
 function play() {
+  if (Nights.ended) return;
   Sound.init();
   Sound.resume();
+  if (!started) Nights.begin(); // first time: "Night 1" title card
   started = true;
   paused = false;
   overlay.classList.add("hidden");
@@ -37,7 +40,7 @@ function play() {
 }
 
 function pause() {
-  if (!started || paused) return;
+  if (!started || paused || Nights.ended) return;
   paused = true;
   overlayMsg.textContent = "Paused";
   overlay.classList.remove("hidden");
@@ -76,7 +79,12 @@ function frame() {
   Input.poll();
 
   // Controller: A to start / resume, Menu to pause or resume
-  if (paused) {
+  if (Nights.ended) {
+    // End of night screen: A picks "Start next night"
+    if (Input.confirmPressed()) Nights.nextNight();
+    Input.consumeLook(dt);
+    Input.interactQueued = false;
+  } else if (paused) {
     if (Input.confirmPressed() || Input.pausePressed()) play();
     Input.consumeLook(dt); // throw away any look input while paused
     Input.interactQueued = false;
@@ -85,6 +93,7 @@ function frame() {
     else {
       Player.update(dt, camera);
       Litter.update(dt, time, camera);
+      Nights.update(dt, time);
     }
   }
   if (!started) Player.update(0, camera); // place the camera for the title screen

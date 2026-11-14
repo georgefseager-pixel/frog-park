@@ -41,12 +41,40 @@
   </div>
   <div id="toast"></div>
 
+  <!-- Which night it is and tonight's litter quota -->
+  <div id="night-hud">
+    <div id="night-label">Night 1</div>
+    <div id="quota">
+      <div id="quota-text">Litter binned 0 / 30</div>
+      <div class="bar"><div id="quota-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- "Night 1" title card at the start of a night -->
+  <div id="night-card">
+    <div id="night-card-title"></div>
+    <div id="night-card-sub"></div>
+  </div>
+
+  <!-- End of night screen -->
+  <div id="night-end" class="hidden">
+    <div class="panel">
+      <h1 id="night-end-title">Night 1 complete</h1>
+      <h2>You clocked off. The park is quiet.</h2>
+      <div id="night-end-stats"></div>
+      <button id="night-end-next">
+        <span class="pad-only">Ⓐ </span><span id="night-end-next-label">Start Night 2</span> ▶
+      </button>
+      <p id="night-end-note"></p>
+    </div>
+  </div>
+
   <!-- Start / pause screen -->
   <div id="overlay">
     <div class="panel">
       <h1>Night Shift</h1>
       <h2>at Lilypad Park</h2>
-      <p id="overlay-msg">The park is closed. Time to clean up. Bag the litter and empty your bag in the frog bins.</p>
+      <p id="overlay-msg">The park is closed. Time to clean up. Bag the litter, empty your bag in the frog bins, and once you've binned enough, clock off at the exit.</p>
       <button id="start-btn">
         <span class="kb-only">Click to start</span>
         <span class="pad-only">Press Ⓐ to start</span>
@@ -69,6 +97,7 @@
   <script src="js/world.js"></script>
   <script src="js/player.js"></script>
   <script src="js/litter.js"></script>
+  <script src="js/nights.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

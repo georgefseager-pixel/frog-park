@@ -162,6 +162,7 @@ const Litter = {
     // What would Use do? A bin wins if your bag is full or there's no litter in front of you.
     if (bin && this.inBag > 0 && (full || !best)) this.target = { kind: "bin", bin };
     else if (best) this.target = { kind: "litter", item: best };
+    else if (Nights.atExit(px, pz)) this.target = { kind: "exit" };
     else this.target = null;
 
     // Prompt and marker
@@ -174,13 +175,17 @@ const Litter = {
     } else {
       this.marker.visible = false;
       if (t && t.kind === "bin") this.showPrompt("Empty litter bag", true);
-      else this.showPrompt(null);
+      else if (t && t.kind === "exit") {
+        if (Nights.quotaMet) this.showPrompt("Clock off and leave the park", true);
+        else this.showPrompt(`Bin ${Nights.quota} pieces of litter before you leave (${Nights.binned}/${Nights.quota})`, false);
+      } else this.showPrompt(null);
     }
 
     if (Input.interactPressed() && t) {
       if (t.kind === "litter" && !full) this.pickUp(t.item);
       else if (t.kind === "litter" && full) this.toast("Bag's full. Find a bin!");
       else if (t.kind === "bin") this.emptyInto(t.bin);
+      else if (t.kind === "exit" && Nights.quotaMet) Nights.leave();
     }
   },
 
@@ -201,6 +206,7 @@ const Litter = {
     Sound.binEmpty(n);
     this.updateBagIcon(true);
     this.toast(this.items.length ? `Binned ${n} piece${n === 1 ? "" : "s"} of litter` : "That's all the litter! The park is spotless.");
+    Nights.onBinned(n); // (shows its own message if that met the quota)
   },
 
   // ---------- HUD ----------

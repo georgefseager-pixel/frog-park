@@ -19,6 +19,15 @@ load Three.js). Every control works on keyboard & mouse **and** on a controller.
 
 No jumping. The camera sways gently as you walk, a bit more when you run.
 
+## Nights
+Each shift starts with a "Night 1" title card. The top left of the screen shows which night it
+is and tonight's **litter quota**: litter counts when you empty your bag into a frog bin.
+**Night 1: bin 30 pieces.** Until then the main gate (where you start) won't let you leave.
+Once you hit the quota, the EXIT sign over the gate lights up green; walk up to it and press
+Use to clock off. You get a **Night 1 complete** screen (litter binned, shift time) with a
+**Start Night 2** button (click, or A on a controller). Night 2 isn't built yet, so for now it
+just says it's coming soon. Nights and their quotas live at the top of `js/nights.js`.
+
 ## What's there so far
 - An open, fenced park (100 × 100 m) at night: paths, lamp posts (a few flicker), trees,
   benches and frog-eyed bins.
@@ -44,6 +53,7 @@ No jumping. The camera sways gently as you walk, a bit more when you run.
 - `js/player.js`: first-person movement, running, collisions, camera sway
 - `js/friggle.js`: builds Friggle Fraggle in any pose (`makeFriggle("wave")`), with movable joints
 - `js/world.js`: builds the park, places the figures and signs
-- `js/litter.js`: litter, the litter bag HUD, and emptying into bins
+- `js/litter.js`: litter, the litter bag HUD, emptying into bins, and the Use prompt
+- `js/nights.js`: nights, quotas, the quota HUD, the exit and the end of night screen
 - `js/sound.js`: footsteps, wind, litter pickup and bin-emptying sounds
 - `js/main.js`: start / pause screen and the game loop
