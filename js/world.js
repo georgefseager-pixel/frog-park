@@ -1,8 +1,9 @@
 // ============================================================
 // world.js — Lilypad Park after dark
 // ============================================================
-// A fenced square park (100 x 100 m) with paths, a frog statue in the
-// central plaza, lamp posts, trees, benches and frog bins. The gates on the
+// A fenced square park (100 x 100 m) with paths, a giant Friggle Fraggle
+// statue in the central plaza, lamp posts, trees, benches and frog bins,
+// life-size Friggle Fraggle figures and signs about him. The gates on the
 // north, east and west sides are chained shut: those are the areas that will
 // unlock on later nights. A ferris wheel and a big top loom beyond the fence.
 //
@@ -14,7 +15,6 @@ const World = {
   bounds: 48.6,          // how far from the centre you can walk (fence is at 50)
   flickerLamps: [],
   wheel: null,
-  statueEyes: [],
 
   build(scene) {
     this.scene = scene;
@@ -32,6 +32,8 @@ const World = {
     this.buildGates();
     this.buildLamps();
     this.buildBenchesAndBins();
+    this.buildFriggles();
+    this.buildSigns();
     this.buildTrees();
     this.buildDistantRides();
   },
@@ -160,44 +162,154 @@ const World = {
     this.add(new THREE.CylinderGeometry(2.1, 2.1, 0.25, 8), this.mat(0x7c776b), 0, 1.32, 0);
     this.collide(0, 0, 3.0);
 
-    // The mascot: "Hoppy", a big grinning frog. He's a bit too cheerful.
-    const frog = new THREE.Group();
-    frog.position.set(0, 1.45, 0);
-    this.scene.add(frog);
-    const green = this.mat(0x3f8a34), belly = this.mat(0xb8c46a), dark = this.mat(0x111111);
-    const body = this.add(new THREE.IcosahedronGeometry(1.5, 1), green, 0, 1.2, 0, frog);
-    body.scale.set(1.15, 0.95, 1);
-    const tummy = this.add(new THREE.IcosahedronGeometry(1.15, 1), belly, 0, 1.05, 0.55, frog);
-    tummy.scale.set(1, 0.9, 0.7);
-    const head = this.add(new THREE.IcosahedronGeometry(1.35, 1), green, 0, 2.75, 0.15, frog);
-    head.scale.set(1.3, 0.85, 1.1);
-    // Eyes on top of the head
-    for (const side of [-1, 1]) {
-      this.add(new THREE.IcosahedronGeometry(0.5, 1), green, side * 0.75, 3.45, 0.35, frog);
-      const white = this.add(new THREE.IcosahedronGeometry(0.4, 1), this.mat(0xe8e6d8), side * 0.75, 3.5, 0.62, frog);
-      const pupil = this.add(new THREE.IcosahedronGeometry(0.17, 0), dark, side * 0.75, 3.52, 0.98, frog);
-      this.statueEyes.push(pupil);
-      white.userData.side = side;
-      // Legs
-      const thigh = this.add(new THREE.IcosahedronGeometry(0.75, 0), green, side * 1.35, 0.55, 0.2, frog);
-      thigh.scale.set(0.9, 0.7, 1.3);
-      const foot = this.add(new THREE.BoxGeometry(0.9, 0.18, 1.1), green, side * 1.45, 0.09, 0.95, frog);
-      foot.rotation.y = side * -0.3;
-      // Arms waving hello
-      const arm = this.add(new THREE.CylinderGeometry(0.2, 0.25, 1.4, 5), green, side * 1.6, 1.7, 0.4, frog);
-      arm.rotation.z = side * -0.9;
-    }
-    // A wide, wide grin
-    const grin = this.add(new THREE.TorusGeometry(0.85, 0.09, 4, 12, Math.PI), this.mat(0x4a0d10), 0, 2.72, 1.2, frog);
-    grin.rotation.z = Math.PI;
-    grin.scale.set(1.2, 0.6, 1);
-    this.statue = frog;
+    // A giant Friggle Fraggle waving from the pedestal. His head slowly turns to follow you.
+    const statue = makeFriggle("wave");
+    statue.position.set(0, 1.45, 0);
+    statue.scale.setScalar(1.9);
+    this.scene.add(statue);
+    this.statue = statue;
+    // Brass plaque on the front of the pedestal
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.45), new THREE.MeshPhongMaterial({
+      map: this.signTexture("FRIGGLE FRAGGLE", "#6b5a2a", "#e8d79a", 512, 144), flatShading: true,
+    }));
+    plaque.position.set(0, 0.62, 2.62);
+    plaque.rotation.x = -0.32; // the pedestal slopes outwards
+    this.scene.add(plaque);
 
     // A sickly green uplight on the statue
-    const up = new THREE.SpotLight(0x7dff6a, 1.4, 14, 0.6, 0.6, 1);
-    up.position.set(0, 0.3, 4.5);
-    up.target = head;
+    const up = new THREE.SpotLight(0x9dff7a, 1.2, 16, 0.55, 0.6, 1);
+    up.position.set(0, 0.3, 5);
+    up.target = statue.userData.neck;
     this.scene.add(up);
+  },
+
+  // ---------- Friggle Fraggle figures dotted round the park ----------
+  // Life-size figures in different poses. They don't move... yet.
+  buildFriggles() {
+    const spots = [
+      // x, z, pose, look towards (x, z)
+      [4.5, 30, "stand", 0, 30],
+      [-5, 12.5, "wave", 0, 20],
+      [12, 24, "sit", 2, 24],
+      [24, 6, "hug", 20, 0],
+      [-14, -24, "slump", -2, -24],
+      [-30, 5, "point", -30, 0],
+      [30, -10, "peek", 30, 0],
+      [-6, -42, "cheer", 0, -42],
+      [40, 40, "stand", 0, 0],
+      [-40, 30, "sit", 0, 0],
+      [6, -14, "peek", 0, 0],
+      [-44, -44, "slump", 0, 0],
+      [15, 44, "wave", 0, 44],
+      [-12, 27, "stand", -2, 27],
+      [42, -30, "hug", 30, -30],
+      [-24, 38, "point", 0, 44],
+    ];
+    this.friggles = [];
+    for (const [x, z, pose, lx, lz] of spots) {
+      const f = makeFriggle(pose);
+      f.position.set(x, 0, z);
+      f.rotation.y = Math.atan2(lx - x, lz - z) + (this.rand() - 0.5) * 0.4;
+      this.scene.add(f);
+      this.collide(x, z, pose === "sit" ? 0.55 : 0.45);
+      this.friggles.push(f);
+    }
+  },
+
+  // ---------- signs about Friggle Fraggle ----------
+  buildSigns() {
+    const signs = [
+      // x, z, facing (x, z), text
+      [-2.7, 42, 0, 42, "Welcome to Lilypad Park! Friggle Fraggle is SO happy you're here."],
+      [-2.7, 32, 0, 32, "Friggle Fraggle hates litterbugs."],
+      [2.7, -12, 0, -12, "Please do not feed Friggle Fraggle."],
+      [12, 2.7, 12, 0, "No running! Friggle Fraggle loves a chase."],
+      [-12, -2.7, -12, 0, "Smile! Friggle Fraggle is smiling at you."],
+      [-2.7, -32, 0, -32, "Friggle Fraggle never sleeps."],
+      [34.5, 2.7, 34.5, 0, "Friggle Fraggle loves hugs. Friggle Fraggle never lets go."],
+      [-32, -2.7, -32, 0, "Lost? Stay where you are. Friggle Fraggle will find you."],
+      [-2.7, -45, 0, -45, "Friggle Fraggle's Rule #1: Be out before dark!"],
+      [16.4, 16.4, 0, 0, "Have you seen Friggle Fraggle? He's closer than you think!"],
+      [-16.4, 16.4, 0, 0, "Friggle Fraggle counts everyone in... and everyone out."],
+      [16.4, -16.4, 0, 0, "Keep the park tidy and Friggle Fraggle stays happy :)"],
+      [-16.4, -16.4, 0, 0, "Friggle Fraggle is always watching. (He loves watching!)"],
+    ];
+    const wood = this.mat(0x4a3420);
+    for (const [x, z, fx, fz, text] of signs) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = Math.atan2(fx - x, fz - z);
+      this.scene.add(g);
+      for (const s of [-0.62, 0.62]) this.add(new THREE.BoxGeometry(0.1, 1.95, 0.1), wood, s, 0.97, -0.05, g);
+      const tex = this.friggleSignTexture(text);
+      const face = new THREE.MeshPhongMaterial({ map: tex, emissiveMap: tex, emissive: 0x3a3a3a, flatShading: true });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.06), [wood, wood, wood, wood, face, wood]);
+      board.position.y = 1.45;
+      board.rotation.z = (this.rand() - 0.5) * 0.05; // hung a bit crooked
+      g.add(board);
+      // Colliders on the posts and the middle
+      const c = Math.cos(g.rotation.y), sn = Math.sin(g.rotation.y);
+      for (const s of [-0.62, 0, 0.62]) this.collide(x + c * s, z - sn * s, 0.2);
+    }
+  },
+
+  // A cute sign face: cream board, green border, a little Friggle face, and the words.
+  // Each one is a bit weathered and grubby.
+  friggleSignTexture(text) {
+    const cv = document.createElement("canvas");
+    cv.width = 512; cv.height = 320;
+    const g = cv.getContext("2d");
+    g.fillStyle = "#efe6c8"; g.fillRect(0, 0, 512, 320);
+    // Grime and water stains
+    for (let i = 0; i < 18; i++) {
+      g.fillStyle = `rgba(${60 + this.rand() * 40},${50 + this.rand() * 30},20,${0.04 + this.rand() * 0.08})`;
+      g.beginPath();
+      g.ellipse(this.rand() * 512, this.rand() * 320, 10 + this.rand() * 60, 6 + this.rand() * 40, this.rand() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Drips running down from the top
+    for (let i = 0; i < 4; i++) {
+      const x = 30 + this.rand() * 450, h = 30 + this.rand() * 90;
+      g.fillStyle = "rgba(70,55,25,0.12)";
+      g.fillRect(x, 0, 3 + this.rand() * 4, h);
+    }
+    g.strokeStyle = "#4f8a35"; g.lineWidth = 14; g.strokeRect(10, 10, 492, 300);
+    g.strokeStyle = "#8cc85c"; g.lineWidth = 4; g.strokeRect(24, 24, 464, 272);
+
+    // Friggle's face on the left
+    const fx = 92, fy = 160;
+    g.fillStyle = "#8cc85c"; g.strokeStyle = "#3f6a2c"; g.lineWidth = 4;
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * 34, fy - 32, 22, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.beginPath(); g.ellipse(fx, fy, 58, 40, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * 34, fy - 32, 22, Math.PI * 1.05, Math.PI * 1.95); g.fill(); }
+    g.fillStyle = "#111";
+    for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + s * 35, fy - 30, 6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "#3f6a2c";
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * 8, fy - 6, 2.5, 4, 0, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); g.moveTo(fx - 38, fy + 8); g.quadraticCurveTo(fx, fy + 22, fx + 38, fy + 8); g.stroke();
+
+    // The words, wrapped to fit
+    g.fillStyle = "#2b3a22";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const maxW = 300, cx = 330;
+    let size = 40, lines;
+    do {
+      g.font = `bold ${size}px "Trebuchet MS", sans-serif`;
+      lines = [];
+      let line = "";
+      for (const w of text.split(" ")) {
+        const test = line ? line + " " + w : w;
+        if (g.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+      }
+      lines.push(line);
+      size -= 2;
+    } while (lines.length * size * 1.2 > 240 && size > 18);
+    const lh = (size + 2) * 1.2;
+    lines.forEach((l, i) => g.fillText(l, cx, 160 + (i - (lines.length - 1) / 2) * lh));
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    return tex;
   },
 
   // ---------- fence round the edge ----------
@@ -498,15 +610,12 @@ const World = {
     if (this.wheel) this.wheel.rotation.z += dt * 0.02;
     if (this.tentLight) this.tentLight.visible = Math.sin(time * 2.2) > 0;
 
-    // The statue's pupils follow you
+    // The statue's head slowly turns to follow you (as far as a neck can turn)
     if (this.statue && playerPos) {
       const lx = playerPos.x - this.statue.position.x, lz = playerPos.z - this.statue.position.z;
-      const a = Math.atan2(lx, lz);
-      const off = Math.max(-0.12, Math.min(0.12, Math.sin(a) * 0.12));
-      this.statueEyes.forEach((p, i) => {
-        const side = i === 0 ? -1 : 1;
-        p.position.x = side * 0.75 + off;
-      });
+      const want = Math.max(-1.1, Math.min(1.1, Math.atan2(lx, lz)));
+      const neck = this.statue.userData.neck;
+      neck.rotation.y += (want - neck.rotation.y) * (1 - Math.exp(-0.6 * dt));
     }
   },
 };
