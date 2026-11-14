@@ -34,8 +34,33 @@ or A on a controller).
   your progress, and if you let go it stays part-cleaned.
 - **Night 3** isn't built yet, so for now it just says it's coming soon.
 
-Nights and their quotas live at the top of `js/nights.js`. To jump straight to a night for
-testing, open `index.html?night=2`.
+**Night select:** the title screen lets you pick any night to start on (click one, or
+left / right on the D-pad, stick or keyboard, then Start). Handy for testing. Nights, their
+quotas and how dangerous Friggle Fraggle is on each live at the top of `js/nights.js`
+(`index.html?night=2` also still works).
+
+## The monster
+The real **Friggle Fraggle** is out there every night, disguised among the figures. It looks
+just like them, apart from dark dried-blood stains round its mouth, on its tummy and its hands,
+and a faint red glint in its eyes. At the start of the night it stands still, pretending to be
+a figure (40 s on Night 1, 20 s on Night 2), then the hunt begins:
+
+- **It only moves when you can't see it**: when it's off-screen, behind a tree or the statue,
+  or lost in the dark. Look at it and it freezes, in one of the figures' poses, always facing
+  you. Each time it moves it strikes a new pose. Look away and it waits a split second, then
+  comes.
+- **It comes at you from behind**: from far off it heads for a spot behind you rather than
+  straight at you, and it moves faster while it's far away and out of sight.
+- **It lurks**: now and then it stands still among the trees and figures to blend in.
+- **Stare it down and it slips away**: watch it for a long time and the next time you look away
+  it vanishes... and turns up somewhere behind you. If it's far away it repositions closer.
+- **Don't let it get close**: if it's within about 2 m, it pounces even while you're watching.
+- **Listen**: soft, heavy footsteps (left or right) when it's moving near you, your heartbeat
+  quickening as it gets close, and a sting of music if you turn round to find it right there.
+
+If it reaches you: it locks your view onto its face, grabs you, its head splits open along the
+smile to show its teeth, and it bites. Red flash, then black. The night starts over from the
+beginning (fresh litter, quotas reset).
 
 ## What's there so far
 - An open, fenced park (100 × 100 m) at night: paths, lamp posts (a few flicker), trees,
@@ -43,7 +68,7 @@ testing, open `index.html?night=2`.
 - **Friggle Fraggle**, the park's plush frog mascot: a giant waving statue in the central plaza
   (his head slowly turns to follow you), and 16 life-size figures dotted round the park in
   different poses (standing, waving, cheering, hugging, pointing, sitting, slumped, peeking).
-  They're only figures for now, there to fake you out once the real one starts prowling.
+  They're only figures, there to fake you out: the real one is among them somewhere.
   Very rarely (about once every one to two minutes, somewhere in the park) a figure you aren't
   looking at quietly changes pose, and half the time turns to face where you're standing.
 - **Litter**: 70 pieces dotted round the park (drink cans, scrunched-up paper, paper cups,
@@ -65,5 +90,6 @@ testing, open `index.html?night=2`.
 - `js/litter.js`: litter, the litter bag HUD, emptying into bins, and the Use prompt
 - `js/nights.js`: nights, quotas, the quota HUD, the exit and the end of night screen
 - `js/statues.js`: dirty statues and scrubbing them clean
-- `js/sound.js`: footsteps, wind, litter pickup and bin-emptying sounds
-- `js/main.js`: start / pause screen and the game loop
+- `js/monster.js`: the real Friggle Fraggle: how it hunts, and the jumpscare
+- `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
+- `js/main.js`: title screen with night select, pause screen and the game loop

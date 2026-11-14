@@ -11,9 +11,11 @@
 // Later nights will unlock more of the park and bring out more enemies.
 // Tip: add ?night=2 to the address to jump straight to Night 2.
 
+// monster: grace = seconds before it starts hunting, speed = how fast it moves
+// (metres per second) while you can't see it. You walk at 3, run at 5.8.
 const NIGHTS = [
-  { litter: 30 },                        // Night 1
-  { litter: 30, statues: 4, dirty: 6 },  // Night 2: 6 dirty figures, clean at least 4
+  { litter: 30, monster: { grace: 40, speed: 2.6 } },                       // Night 1
+  { litter: 30, statues: 4, dirty: 6, monster: { grace: 20, speed: 3.3 } }, // Night 2: 6 dirty figures, clean at least 4
 ];
 
 const Nights = {
@@ -85,7 +87,8 @@ const Nights = {
     scene.add(this.exitLight);
   },
 
-  // Get the park ready for tonight: fresh litter, dirty statues, exit shut
+  // Get the park ready for tonight: fresh litter, dirty statues, exit shut,
+  // you back at the gate, and Friggle Fraggle waiting somewhere
   setUp() {
     this.binned = 0;
     this.time = 0;
@@ -93,9 +96,27 @@ const Nights = {
     this.ended = false;
     this.exitMat.color.set(0x203020);
     this.exitLight.intensity = 0;
-    if (this.index > 0) Litter.spawn(4242 + this.index * 101);
+    Litter.spawn(4242 + this.index * 101);
     Statues.setDirty(this.night.dirty || 0);
+    Player.pos.set(0, 0, 44);
+    Player.vel.set(0, 0);
+    Player.yaw = 0;
+    Player.pitch = 0;
+    Monster.reset(this.night.monster);
     this.updateHud();
+  },
+
+  // Pick a night from the title screen
+  selectNight(i) {
+    if (i === this.index || !NIGHTS[i]) return;
+    this.index = i;
+    this.setUp();
+  },
+
+  // Caught: tonight starts over from the beginning
+  restartNight() {
+    this.setUp();
+    this.begin();
   },
 
   // What tonight's jobs are, in words
@@ -220,12 +241,7 @@ const Nights = {
     }
     this.index++;
     this.ui.end.classList.add("hidden");
-    this.setUp();
-    // Back to the start, just inside the main gate
-    Player.pos.set(0, 0, 44);
-    Player.vel.set(0, 0);
-    Player.yaw = 0;
-    Player.pitch = 0;
+    this.setUp(); // (puts you back at the gate)
     play();       // (main.js) back into the game
     this.begin(); // "Night 2" title card
   },

@@ -12,6 +12,7 @@
 
 const World = {
   colliders: [],
+  occluders: [],         // things you can't see through at eye height ({ x, z, r }): trees, the statue
   bounds: 48.6,          // how far from the centre you can walk (fence is at 50)
   flickerLamps: [],
   wheel: null,
@@ -161,6 +162,7 @@ const World = {
     this.add(new THREE.CylinderGeometry(2.4, 2.8, 1.2, 8), this.mat(0x6b665c), 0, 0.6, 0);
     this.add(new THREE.CylinderGeometry(2.1, 2.1, 0.25, 8), this.mat(0x7c776b), 0, 1.32, 0);
     this.collide(0, 0, 3.0);
+    this.occluders.push({ x: 0, z: 0, r: 2.2 });
 
     // A giant Friggle Fraggle waving from the pedestal. His head slowly turns to follow you.
     const statue = makeFriggle("wave");
@@ -589,6 +591,7 @@ const World = {
       this.add(new THREE.ConeGeometry(1.15, 1.8, 6), leaf, 0, 3.3, 0, tree);
       this.add(new THREE.ConeGeometry(0.75, 1.4, 6), leaf, 0, 4.2, 0, tree);
       this.collide(x, z, 0.35 * s);
+      this.occluders.push({ x, z, r: 1.1 * s }); // foliage at eye height
       placed++;
     }
     // Bushes (no collision, you brush through them)

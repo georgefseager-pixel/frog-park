@@ -203,6 +203,154 @@ const Sound = {
     });
   },
 
+  // ---------- the monster ----------
+
+  // A soft, heavy plush footstep. pan: -1 left .. 1 right, vol: 0..1
+  monsterStep(pan, vol) {
+    if (!this.ctx || vol <= 0.01) return;
+    const t = this.ctx.currentTime;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(this.master);
+    // Muffled thud
+    const o = this.ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(75 + Math.random() * 15, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.18);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.5 * vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(g).connect(panner);
+    o.start(t); o.stop(t + 0.25);
+    // Grass swish
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "lowpass"; f.frequency.value = 700;
+    const g2 = this.ctx.createGain();
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.25 * vol, t + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    src.connect(f).connect(g2).connect(panner);
+    src.start(t, Math.random() * 0.8, 0.2);
+  },
+
+  // Your own heartbeat: lub-dub
+  heartbeat(vol) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [[0, 1], [0.16, 0.7]].forEach(([at, k]) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.setValueAtTime(58, t + at);
+      o.frequency.exponentialRampToValueAtTime(38, t + at + 0.15);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0, t + at);
+      g.gain.linearRampToValueAtTime(0.6 * vol * k, t + at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + at + 0.17);
+      o.connect(g).connect(this.master);
+      o.start(t + at); o.stop(t + at + 0.2);
+    });
+  },
+
+  // Sting: a harsh, discordant stab of strings when you spot it close by
+  stinger() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [233, 247, 349, 370, 494].forEach((f) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.01);
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 2400;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.07, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.02, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+      o.connect(filt).connect(g).connect(this.master);
+      o.start(t); o.stop(t + 1.7);
+    });
+    this.noiseBurst(t, 0.25, 1200, 0.5, 0.25);
+  },
+
+  // Jumpscare scream: loud, grinding, rising
+  screech() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.ctx.createGain();
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(0.55, t + 0.03);
+    out.gain.setValueAtTime(0.55, t + 0.85);
+    out.gain.linearRampToValueAtTime(0, t + 0.97);
+    out.connect(this.ctx.destination); // straight out, ignores the pause volume
+    [180, 191, 362, 540, 727].forEach((f, i) => {
+      const o = this.ctx.createOscillator();
+      o.type = i % 2 ? "square" : "sawtooth";
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.9);
+      // Wobble
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.value = 23 + i * 7;
+      const lg = this.ctx.createGain();
+      lg.gain.value = f * 0.06;
+      lfo.connect(lg).connect(o.frequency);
+      const g = this.ctx.createGain();
+      g.gain.value = 0.09;
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + 1);
+      lfo.start(t); lfo.stop(t + 1);
+    });
+    // Breathy roar under it
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 0.6;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.5;
+    src.connect(f).connect(g).connect(out);
+    src.start(t); src.stop(t + 1);
+  },
+
+  // The bite: a wet crunch
+  bite() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const out = this.ctx.createGain();
+    out.gain.value = 1;
+    out.connect(this.ctx.destination);
+    for (let i = 0; i < 7; i++) {
+      const at = t + i * 0.012 + Math.random() * 0.01;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noise;
+      const f = this.ctx.createBiquadFilter();
+      f.type = "bandpass"; f.frequency.value = 600 + Math.random() * 2500; f.Q.value = 1;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.5, at);
+      g.gain.exponentialRampToValueAtTime(0.001, at + 0.08);
+      src.connect(f).connect(g).connect(out);
+      src.start(at, Math.random() * 0.8, 0.1);
+    }
+    const o = this.ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(30, t + 0.25);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.8, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + 0.35);
+  },
+
+  // Everything goes silent (the blackout), then comes back
+  silence(on) {
+    if (!this.master) return;
+    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.master.gain.setTargetAtTime(on ? 0 : 0.6, this.ctx.currentTime, on ? 0.01 : 0.5);
+  },
+
   // Low night wind that slowly rises and falls
   startWind() {
     const src = this.ctx.createBufferSource();

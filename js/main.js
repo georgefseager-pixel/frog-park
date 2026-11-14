@@ -15,6 +15,7 @@ const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerH
 World.build(scene);
 Litter.build(scene);
 Statues.init(scene);
+Monster.init(scene);
 Nights.init(scene);
 document.body.classList.add("menu");
 
@@ -41,16 +42,43 @@ function play() {
 }
 
 function pause() {
-  if (!started || paused || Nights.ended) return;
+  if (!started || paused || Nights.ended || Monster.caught) return;
   paused = true;
   overlayMsg.textContent = "Paused";
+  nightSelect.classList.add("hidden");
+  startLabel.textContent = "Resume";
   overlay.classList.remove("hidden");
   document.body.classList.add("menu");
   Sound.setPaused(true);
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
-overlay.addEventListener("click", play);
+// ---------- Night select (title screen) ----------
+// Click a night, or use left / right on the D-pad or stick, then Start.
+const nightSelect = document.getElementById("night-select");
+const nightButtons = document.getElementById("night-buttons");
+const startLabel = document.getElementById("start-label");
+const startBtn = document.getElementById("start-btn");
+let navCooldown = 0;
+
+NIGHTS.forEach((n, i) => {
+  const b = document.createElement("button");
+  b.className = "night-btn";
+  b.innerHTML = `Night ${i + 1}<small>${n.statues ? "litter + statues" : "litter"}</small>`;
+  b.addEventListener("click", (e) => { e.stopPropagation(); chooseNight(i); });
+  nightButtons.appendChild(b);
+});
+function chooseNight(i) {
+  if (started) return;
+  Nights.selectNight(i);
+  [...nightButtons.children].forEach((b, k) => b.classList.toggle("selected", k === Nights.index));
+  startLabel.textContent = `Start Night ${Nights.number}`;
+}
+chooseNight(Nights.index);
+
+startBtn.addEventListener("click", (e) => { e.stopPropagation(); play(); });
+// Clicking anywhere on the pause screen resumes
+overlay.addEventListener("click", () => { if (started) play(); });
 
 // Esc releases the mouse, which pauses the game
 document.addEventListener("pointerlockchange", () => {
@@ -86,8 +114,23 @@ function frame() {
     Input.consumeLook(dt);
     Input.interactQueued = false;
   } else if (paused) {
+    // Title screen: left / right picks a night
+    if (!started) {
+      navCooldown -= dt;
+      const m = Input.getMove();
+      if (Math.abs(m.x) < 0.3) navCooldown = 0;
+      else if (navCooldown <= 0) {
+        chooseNight(Math.max(0, Math.min(NIGHTS.length - 1, Nights.index + Math.sign(m.x))));
+        navCooldown = 0.3;
+      }
+    }
     if (Input.confirmPressed() || Input.pausePressed()) play();
     Input.consumeLook(dt); // throw away any look input while paused
+    Input.interactQueued = false;
+  } else if (Monster.caught) {
+    // Jumpscare: no control, the monster has the camera
+    Monster.update(dt, time, camera);
+    Input.consumeLook(dt);
     Input.interactQueued = false;
   } else {
     if (Input.pausePressed()) pause();
@@ -96,6 +139,7 @@ function frame() {
       Litter.update(dt, time, camera);
       Nights.update(dt, time);
       Statues.update(dt, time);
+      Monster.update(dt, time, camera);
     }
   }
   if (!started) Player.update(0, camera); // place the camera for the title screen

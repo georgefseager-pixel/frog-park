@@ -62,6 +62,10 @@
     <div id="night-card-sub"></div>
   </div>
 
+  <!-- Jumpscare: red flash on the bite, then black -->
+  <div id="bite-flash"></div>
+  <div id="blackout"><div id="blackout-text"></div></div>
+
   <!-- End of night screen -->
   <div id="night-end" class="hidden">
     <div class="panel">
@@ -81,9 +85,13 @@
       <h1>Night Shift</h1>
       <h2>at Lilypad Park</h2>
       <p id="overlay-msg">The park is closed. Time to clean up. Bag the litter, empty your bag in the frog bins, and once you've binned enough, clock off at the exit.</p>
+      <!-- Night select (title screen only) -->
+      <div id="night-select">
+        <div class="select-label">Choose a night <span class="pad-only">(◀ ▶)</span></div>
+        <div id="night-buttons"></div>
+      </div>
       <button id="start-btn">
-        <span class="kb-only">Click to start</span>
-        <span class="pad-only">Press Ⓐ to start</span>
+        <span class="pad-only">Ⓐ </span><span id="start-label">Start Night 1</span>
       </button>
       <table class="controls">
         <tr><th></th><th>Keyboard &amp; mouse</th><th>Controller</th></tr>
@@ -105,6 +113,7 @@
   <script src="js/player.js"></script>
   <script src="js/litter.js"></script>
   <script src="js/statues.js"></script>
+  <script src="js/monster.js"></script>
   <script src="js/nights.js"></script>
   <script src="js/main.js"></script>
 </body>

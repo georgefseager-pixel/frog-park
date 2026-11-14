@@ -26,7 +26,8 @@ const FriggleMats = {
   },
 };
 
-function makeFriggle(pose) {
+function makeFriggle(pose, opts) {
+  const monster = !!(opts && opts.monster);
   const M = FriggleMats.get();
   const root = new THREE.Group();
   const mesh = (geo, mat, x, y, z, parent) => {
@@ -52,20 +53,72 @@ function makeFriggle(pose) {
   head.position.y = 0.3;
   neck.add(head);
   const HA = 0.567, HB = 0.357, HC = 0.441; // head ellipsoid half-sizes (x, y, z)
-  const skull = mesh(new THREE.IcosahedronGeometry(0.42, 2), M.plush, 0, 0, 0, head);
-  skull.scale.set(HA / 0.42, HB / 0.42, HC / 0.42);
+  const headScale = new THREE.Vector3(HA / 0.42, HB / 0.42, HC / 0.42);
   // A point on the front of the head's surface, nudged out a little
   const onFace = (x, y, out) => {
     const k = 1 - (x / HA) ** 2 - (y / HB) ** 2;
     return new THREE.Vector3(x, y, HC * Math.sqrt(Math.max(k, 0)) + (out || 0.012));
   };
+
+  // The ordinary figures have a solid head. The monster's head is split along
+  // the smile: the top half (with the eyes) is hinged at the back, so it can
+  // swing open to show the mouth full of teeth inside.
+  let skull, top = head, hinge = new THREE.Vector3();
+  const splitY = -0.07;
+  if (!monster) {
+    skull = mesh(new THREE.IcosahedronGeometry(0.42, 2), M.plush, 0, 0, 0, head);
+    skull.scale.copy(headScale);
+  } else {
+    const theta = Math.acos(splitY / HB); // where the smile line cuts the (unit) head
+    const capY = 0.42 * Math.cos(theta), capR = 0.42 * Math.sin(theta);
+    const mouthMat = new THREE.MeshPhongMaterial({ color: 0x2a0406, flatShading: true, shininess: 60 });
+    const toothMat = new THREE.MeshPhongMaterial({ color: 0xd8d0b0, flatShading: true, shininess: 50 });
+
+    // Lower jaw (stays on the head)
+    const lower = new THREE.Group();
+    lower.scale.copy(headScale);
+    head.add(lower);
+    skull = mesh(new THREE.SphereGeometry(0.42, 12, 3, 0, Math.PI * 2, theta, Math.PI - theta), M.plush, 0, 0, 0, lower);
+    const lowCap = mesh(new THREE.CircleGeometry(capR, 12), mouthMat, 0, capY, 0, lower);
+    lowCap.rotation.x = -Math.PI / 2;
+    const tongue = mesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshPhongMaterial({ color: 0x6a1a24, flatShading: true, shininess: 70 }), 0, capY, 0.08, lower);
+    tongue.scale.set(1.3, 0.25, 1.2);
+
+    // Top of the head, hinged at the back of the smile line
+    hinge.set(0, splitY, -HC * 0.85);
+    top = new THREE.Group();
+    top.position.copy(hinge);
+    head.add(top);
+    const upper = new THREE.Group();
+    upper.position.copy(hinge).negate();
+    upper.scale.copy(headScale);
+    top.add(upper);
+    mesh(new THREE.SphereGeometry(0.42, 12, 6, 0, Math.PI * 2, 0, theta), M.plush, 0, 0, 0, upper);
+    const upCap = mesh(new THREE.CircleGeometry(capR, 12), mouthMat, 0, capY - 0.002, 0, upper);
+    upCap.rotation.x = Math.PI / 2;
+
+    // Two rows of teeth round the front of the mouth, long fangs at the corners
+    for (let i = 0; i <= 12; i++) {
+      const a = 0.1 * Math.PI + (i / 12) * 0.8 * Math.PI;
+      const fang = i === 2 || i === 10;
+      const len = fang ? 0.24 : 0.11 + Math.random() * 0.04;
+      const geo = new THREE.ConeGeometry(fang ? 0.045 : 0.034, len, 4);
+      const x = Math.cos(a) * HA * 0.86, z = Math.sin(a) * HC * 0.86;
+      mesh(geo, toothMat, x, splitY + len / 2, z, head);                      // bottom row, pointing up
+      const t = mesh(geo, toothMat, x - hinge.x, splitY - len / 2 - hinge.y, z - hinge.z, top); // top row, pointing down
+      t.rotation.x = Math.PI;
+    }
+  }
+  // Things on the top half of the head go on `top` (the hinged part, for the monster)
+  const topMesh = (geo, mat, x, y, z) => mesh(geo, mat, x - hinge.x, y - hinge.y, z - hinge.z, top);
+  const eyes = [];
   for (const s of [-1, 1]) {
     // Eye bump and bead eye
-    mesh(new THREE.IcosahedronGeometry(0.17, 1), M.plush, s * 0.36, 0.26, 0.08, head);
-    mesh(new THREE.IcosahedronGeometry(0.042, 1), M.eye, s * 0.37, 0.3, 0.235, head);
+    topMesh(new THREE.IcosahedronGeometry(0.17, 1), M.plush, s * 0.36, 0.26, 0.08);
+    eyes.push(topMesh(new THREE.IcosahedronGeometry(0.042, 1), M.eye, s * 0.37, 0.3, 0.235));
     // Nostril
-    const n = mesh(new THREE.IcosahedronGeometry(0.022, 0), M.dark, 0, 0, 0, head);
-    n.position.copy(onFace(s * 0.07, 0.1, 0.004));
+    const p = onFace(s * 0.07, 0.1, 0.004);
+    const n = topMesh(new THREE.IcosahedronGeometry(0.022, 0), M.dark, p.x, p.y, p.z);
     n.scale.set(0.8, 1.4, 0.4);
   }
   // The smile: a thin stitched line that follows the curve of the face
@@ -80,7 +133,7 @@ function makeFriggle(pose) {
   const armGeo = new THREE.CylinderGeometry(0.1, 0.135, 0.62, 6);
   armGeo.translate(0, -0.31, 0);
   const handGeo = new THREE.IcosahedronGeometry(0.15, 1);
-  const shoulders = [];
+  const shoulders = [], hands = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group();
     sh.position.set(s * 0.34, 1.1 + drop, 0);
@@ -91,6 +144,7 @@ function makeFriggle(pose) {
     hand.scale.set(0.95, 0.8, 0.7);
     sh.rotation.z = s * 0.28; // arms hang a little away from the body
     shoulders.push(sh);
+    hands.push(hand);
   }
 
   // ---- legs and big round feet ----
@@ -117,9 +171,24 @@ function makeFriggle(pose) {
   }
 
   const [shL, shR] = shoulders, [hipL, hipR] = hips;
-  root.userData = { neck, shoulderL: shL, shoulderR: shR, hipL, hipR, pose, body, skull, dirt: 0 };
+  root.userData = { neck, head, top, eyes, hands, shoulderL: shL, shoulderR: shR, hipL, hipR, pose, body, skull, dirt: 0, sitting };
+  if (monster) addBloodstains(root);
+  applyFrigglePose(root, pose);
+  return root;
+}
 
-  // ---- poses ----
+// Put a figure into one of the poses (resets its joints first, so it can be
+// re-posed any time). "sit" only works on a figure that was built sitting.
+function applyFrigglePose(fig, pose) {
+  const { neck, shoulderL: shL, shoulderR: shR, hipL, hipR, sitting } = fig.userData;
+  fig.userData.pose = pose;
+  neck.rotation.set(0, 0, 0);
+  shL.rotation.set(0, 0, -0.28);
+  shR.rotation.set(0, 0, 0.28);
+  hipL.rotation.set(sitting ? -Math.PI / 2 : 0, 0, 0);
+  hipR.rotation.set(sitting ? -Math.PI / 2 : 0, 0, 0);
+  fig.rotation.z = 0;
+
   // Shoulders: rotation.x < 0 swings an arm forward; rotation.z raises it out
   // to the side (negative for the left arm, positive for the right).
   switch (pose) {
@@ -152,7 +221,7 @@ function makeFriggle(pose) {
       neck.rotation.set(0.55, 0, 0.25);
       shL.rotation.z = -0.08; shR.rotation.z = 0.08;
       shL.rotation.x = shR.rotation.x = 0.1;
-      root.rotation.z = 0.06;
+      fig.rotation.z = 0.06;
       break;
     case "peek":
       neck.rotation.set(0.1, 0.25, 0.5);
@@ -161,7 +230,34 @@ function makeFriggle(pose) {
     default: // "stand"
       shL.rotation.z = -0.4; shR.rotation.z = 0.4;
   }
-  return root;
+}
+
+// The monster's subtle bloodstains: dark red smears round the mouth, on the
+// hands and a few spots and streaks down the tummy. Easy to miss in the dark.
+function addBloodstains(fig) {
+  const ud = fig.userData;
+  // Dried-blood colours: dark enough that you have to look twice
+  const mats = [0x3a1408, 0x33120a, 0x45160c].map((c) => new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 40 }));
+  const geo = new THREE.IcosahedronGeometry(0.1, 0);
+  const z = new THREE.Vector3(0, 0, 1);
+  const stain = (parent, nrm, r, sx, sy, i) => {
+    nrm.normalize();
+    const s = new THREE.Mesh(geo, mats[i % 3]);
+    s.position.copy(nrm).multiplyScalar(r);
+    s.quaternion.setFromUnitVectors(z, nrm);
+    s.scale.set(sx, sy, 0.22);
+    parent.add(s);
+  };
+  // Round the mouth / chin (on the lower jaw, just under the smile)
+  const jaw = ud.skull.parent;
+  stain(jaw, new THREE.Vector3(0.45, -0.35, 1), 0.41, 0.55, 0.3, 0);   // corner of the mouth
+  stain(jaw, new THREE.Vector3(-0.2, -0.5, 1), 0.41, 0.35, 0.45, 1);   // chin dribble
+  // Tummy: one smear and a couple of drips
+  stain(ud.body, new THREE.Vector3(0.15, 0.5, 1), 0.405, 0.45, 0.7, 0);
+  stain(ud.body, new THREE.Vector3(0.22, 0.1, 1), 0.405, 0.18, 0.5, 2);
+  stain(ud.body, new THREE.Vector3(-0.3, 0.25, 1), 0.405, 0.22, 0.22, 1);
+  // Hands (mittens), on the palms
+  for (const h of ud.hands) stain(h, new THREE.Vector3(0, -0.4, 1), 0.14, 0.6, 0.5, 1);
 }
 
 // ------------------------------------------------------------

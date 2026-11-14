@@ -256,3 +256,58 @@ body.menu #bag, body.menu #prompt, body.menu #toast, body.menu #crosshair, body.
 }
 #prompt.has-bar #prompt-bar { display: block; }
 #prompt-bar-fill { height: 100%; width: 0; background: #bfe8ff; }
+
+/* ---------- Night select on the title screen ---------- */
+#night-select { margin: 10px 0 0; }
+#night-select.hidden { display: none; }
+.select-label { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: #9fb39a; }
+#night-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.night-btn {
+  min-width: 92px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 16px;
+  color: #d9e6d0;
+  background: rgba(20, 32, 20, 0.85);
+  border: 2px solid rgba(143, 209, 106, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.night-btn:hover { border-color: rgba(143, 209, 106, 0.7); }
+.night-btn.selected { border-color: #8fd16a; background: rgba(60, 100, 45, 0.85); color: #fff; }
+.night-btn small { display: block; font-size: 11px; color: #9fb39a; }
+.night-btn.selected small { color: #d9f0c8; }
+
+/* ---------- Jumpscare ---------- */
+body.scare #bag, body.scare #prompt, body.scare #toast, body.scare #crosshair,
+body.scare #night-hud, body.scare #night-card { visibility: hidden; }
+#bite-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(160, 0, 0, 0.2), rgba(110, 0, 0, 0.85));
+  opacity: 0;
+  pointer-events: none;
+}
+#bite-flash.show { animation: bite-flash 0.15s ease-out forwards; }
+@keyframes bite-flash { 0% { opacity: 1; } 100% { opacity: 0.6; } }
+#blackout {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease-in;
+}
+#blackout.on { opacity: 1; transition: none; }
+#blackout-text {
+  font-size: 40px;
+  letter-spacing: 10px;
+  text-transform: uppercase;
+  color: #6f8a62;
+  opacity: 0;
+  transition: opacity 1s;
+}
+#blackout-text.show { opacity: 1; }

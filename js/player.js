@@ -96,6 +96,12 @@ const Player = {
         }
       }
     }
+    // Friggle Fraggle is solid while he's still pretending to be a figure
+    if (Monster.state === "dormant") {
+      const m = Monster.fig.position, dx = this.pos.x - m.x, dz = this.pos.z - m.z;
+      const d = Math.hypot(dx, dz), min = 0.55 + this.radius;
+      if (d < min && d > 1e-4) { this.pos.x = m.x + dx / d * min; this.pos.z = m.z + dz / d * min; }
+    }
     const b = World.bounds;
     this.pos.x = Math.max(-b, Math.min(b, this.pos.x));
     this.pos.z = Math.max(-b, Math.min(b, this.pos.z));
