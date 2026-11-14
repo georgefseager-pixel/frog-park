@@ -1,0 +1,522 @@
+// ============================================================
+// world.js — Lilypad Park after dark
+// ============================================================
+// A fenced square park (100 x 100 m) with paths, a frog statue in the
+// central plaza, lamp posts, trees, benches and frog bins. The gates on the
+// north, east and west sides are chained shut: those are the areas that will
+// unlock on later nights. A ferris wheel and a big top loom beyond the fence.
+//
+// Solid things register round colliders in World.colliders ({ x, z, r }),
+// and the fence keeps you inside World.bounds.
+
+const World = {
+  colliders: [],
+  bounds: 48.6,          // how far from the centre you can walk (fence is at 50)
+  flickerLamps: [],
+  wheel: null,
+  statueEyes: [],
+
+  build(scene) {
+    this.scene = scene;
+    this.rand = mulberry32(1337); // seeded, so the park is laid out the same every time
+
+    scene.background = new THREE.Color(0x070b12);
+    scene.fog = new THREE.FogExp2(0x070b12, 0.032);
+
+    this.buildSky();
+    this.buildLights();
+    this.buildGround();
+    this.buildPaths();
+    this.buildPlaza();
+    this.buildFence();
+    this.buildGates();
+    this.buildLamps();
+    this.buildBenchesAndBins();
+    this.buildTrees();
+    this.buildDistantRides();
+  },
+
+  // ---------- helpers ----------
+  mats: {},
+  mat(color, extra) {
+    const key = color + JSON.stringify(extra || {});
+    if (!this.mats[key]) {
+      this.mats[key] = new THREE.MeshPhongMaterial(Object.assign({ color, flatShading: true, shininess: 4 }, extra));
+    }
+    return this.mats[key];
+  },
+  add(geo, material, x, y, z, parent) {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    (parent || this.scene).add(m);
+    return m;
+  },
+  collide(x, z, r) { this.colliders.push({ x, z, r }); },
+
+  // Is this spot on (or near) a path or the plaza? Keeps trees off the paths.
+  nearPath(x, z, margin) {
+    if (Math.abs(x) < 1.5 + margin && z > -50 && z < 50) return true;   // north-south path
+    if (Math.abs(z) < 1.5 + margin) return true;                         // east-west path
+    const d = Math.hypot(x, z);
+    if (Math.abs(d - 20) < 1.5 + margin) return true;                   // ring path
+    if (d < 9 + margin) return true;                                     // plaza
+    return false;
+  },
+
+  // ---------- sky ----------
+  buildSky() {
+    const starGeo = new THREE.BufferGeometry();
+    const pts = [];
+    for (let i = 0; i < 700; i++) {
+      const theta = this.rand() * Math.PI * 2;
+      const phi = Math.acos(0.08 + this.rand() * 0.92); // upper sky only
+      const r = 400;
+      pts.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+    }
+    starGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xaabbdd, size: 1.4, sizeAttenuation: false, fog: false }));
+    this.scene.add(stars);
+
+    const moon = this.add(new THREE.IcosahedronGeometry(12, 1),
+      new THREE.MeshBasicMaterial({ color: 0xdfe6d2, fog: false }), -150, 170, -260);
+    // Faint halo round the moon
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(30, 24),
+      new THREE.MeshBasicMaterial({ color: 0x6f7f90, transparent: true, opacity: 0.12, fog: false, depthWrite: false }));
+    halo.position.copy(moon.position).multiplyScalar(1.01);
+    halo.lookAt(0, 0, 0);
+    this.scene.add(halo);
+  },
+
+  buildLights() {
+    this.scene.add(new THREE.HemisphereLight(0x2c3a5a, 0x0b120b, 0.55));
+    const moonLight = new THREE.DirectionalLight(0x8090c0, 0.35);
+    moonLight.position.set(-150, 170, -260);
+    this.scene.add(moonLight);
+  },
+
+  // ---------- ground ----------
+  buildGround() {
+    // Big flat ground; every triangle gets a slightly different green for a low-poly look
+    let geo = new THREE.PlaneGeometry(400, 400, 80, 80).toNonIndexed();
+    geo.rotateX(-Math.PI / 2);
+    const colors = [];
+    const c = new THREE.Color();
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i += 3) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const inside = Math.abs(x) < 50 && Math.abs(z) < 50;
+      const v = this.rand() * 0.035;
+      if (inside) c.setRGB(0.07 + v, 0.13 + v * 1.4, 0.06 + v);
+      else c.setRGB(0.05 + v, 0.08 + v, 0.05 + v);
+      for (let k = 0; k < 3; k++) colors.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    this.add(geo, new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 0 }), 0, 0, 0);
+
+    // Grass tufts scattered about (one instanced mesh, cheap to draw)
+    const tuftGeo = new THREE.ConeGeometry(0.12, 0.35, 3);
+    tuftGeo.translate(0, 0.17, 0);
+    const count = 900;
+    const tufts = new THREE.InstancedMesh(tuftGeo, this.mat(0x1d3a17), count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    let n = 0;
+    while (n < count) {
+      const x = (this.rand() - 0.5) * 98, z = (this.rand() - 0.5) * 98;
+      if (this.nearPath(x, z, 0.2)) continue;
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.rand() * 6.28);
+      const k = 0.6 + this.rand() * 0.9;
+      s.set(k, k, k);
+      p.set(x, 0, z);
+      tufts.setMatrixAt(n++, m.compose(p, q, s));
+    }
+    this.scene.add(tufts);
+  },
+
+  buildPaths() {
+    const pathMat = new THREE.MeshPhongMaterial({ color: 0x4a4740, flatShading: true, shininess: 2 });
+    const ns = new THREE.Mesh(new THREE.PlaneGeometry(3, 100), pathMat);
+    ns.rotation.x = -Math.PI / 2; ns.position.y = 0.02;
+    this.scene.add(ns);
+    const ew = new THREE.Mesh(new THREE.PlaneGeometry(100, 3), pathMat);
+    ew.rotation.x = -Math.PI / 2; ew.position.y = 0.021;
+    this.scene.add(ew);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(18.5, 21.5, 48), pathMat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.022;
+    this.scene.add(ring);
+  },
+
+  // ---------- central plaza with the mascot statue ----------
+  buildPlaza() {
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 16), this.mat(0x5a564c));
+    plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.03;
+    this.scene.add(plaza);
+    // Lily-pad pattern on the plaza
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(6, 14, 0.3, Math.PI * 2 - 0.6), this.mat(0x2f4a2a));
+    pad.rotation.x = -Math.PI / 2; pad.position.y = 0.035;
+    this.scene.add(pad);
+
+    // Pedestal
+    this.add(new THREE.CylinderGeometry(2.4, 2.8, 1.2, 8), this.mat(0x6b665c), 0, 0.6, 0);
+    this.add(new THREE.CylinderGeometry(2.1, 2.1, 0.25, 8), this.mat(0x7c776b), 0, 1.32, 0);
+    this.collide(0, 0, 3.0);
+
+    // The mascot: "Hoppy", a big grinning frog. He's a bit too cheerful.
+    const frog = new THREE.Group();
+    frog.position.set(0, 1.45, 0);
+    this.scene.add(frog);
+    const green = this.mat(0x3f8a34), belly = this.mat(0xb8c46a), dark = this.mat(0x111111);
+    const body = this.add(new THREE.IcosahedronGeometry(1.5, 1), green, 0, 1.2, 0, frog);
+    body.scale.set(1.15, 0.95, 1);
+    const tummy = this.add(new THREE.IcosahedronGeometry(1.15, 1), belly, 0, 1.05, 0.55, frog);
+    tummy.scale.set(1, 0.9, 0.7);
+    const head = this.add(new THREE.IcosahedronGeometry(1.35, 1), green, 0, 2.75, 0.15, frog);
+    head.scale.set(1.3, 0.85, 1.1);
+    // Eyes on top of the head
+    for (const side of [-1, 1]) {
+      this.add(new THREE.IcosahedronGeometry(0.5, 1), green, side * 0.75, 3.45, 0.35, frog);
+      const white = this.add(new THREE.IcosahedronGeometry(0.4, 1), this.mat(0xe8e6d8), side * 0.75, 3.5, 0.62, frog);
+      const pupil = this.add(new THREE.IcosahedronGeometry(0.17, 0), dark, side * 0.75, 3.52, 0.98, frog);
+      this.statueEyes.push(pupil);
+      white.userData.side = side;
+      // Legs
+      const thigh = this.add(new THREE.IcosahedronGeometry(0.75, 0), green, side * 1.35, 0.55, 0.2, frog);
+      thigh.scale.set(0.9, 0.7, 1.3);
+      const foot = this.add(new THREE.BoxGeometry(0.9, 0.18, 1.1), green, side * 1.45, 0.09, 0.95, frog);
+      foot.rotation.y = side * -0.3;
+      // Arms waving hello
+      const arm = this.add(new THREE.CylinderGeometry(0.2, 0.25, 1.4, 5), green, side * 1.6, 1.7, 0.4, frog);
+      arm.rotation.z = side * -0.9;
+    }
+    // A wide, wide grin
+    const grin = this.add(new THREE.TorusGeometry(0.85, 0.09, 4, 12, Math.PI), this.mat(0x4a0d10), 0, 2.72, 1.2, frog);
+    grin.rotation.z = Math.PI;
+    grin.scale.set(1.2, 0.6, 1);
+    this.statue = frog;
+
+    // A sickly green uplight on the statue
+    const up = new THREE.SpotLight(0x7dff6a, 1.4, 14, 0.6, 0.6, 1);
+    up.position.set(0, 0.3, 4.5);
+    up.target = head;
+    this.scene.add(up);
+  },
+
+  // ---------- fence round the edge ----------
+  buildFence() {
+    const postGeo = new THREE.BoxGeometry(0.15, 1.4, 0.15);
+    postGeo.translate(0, 0.7, 0);
+    const posts = [];
+    const gateGap = (v) => Math.abs(v) < 3; // leave gaps in the middle of each side for the gates
+    for (let v = -50; v <= 50; v += 2) {
+      if (gateGap(v)) continue;
+      posts.push([v, -50], [v, 50], [-50, v], [50, v]);
+    }
+    const inst = new THREE.InstancedMesh(postGeo, this.mat(0x2b2620), posts.length);
+    const m = new THREE.Matrix4();
+    posts.forEach(([x, z], i) => inst.setMatrixAt(i, m.makeTranslation(x, 0, z)));
+    this.scene.add(inst);
+
+    // Two rails along each side (in two halves, either side of the gate)
+    const railMat = this.mat(0x3a3229);
+    for (const h of [0.5, 1.2]) {
+      for (const half of [-1, 1]) {
+        const len = 47, mid = half * (3 + len / 2);
+        this.add(new THREE.BoxGeometry(len, 0.1, 0.08), railMat, mid, h, -50);
+        this.add(new THREE.BoxGeometry(len, 0.1, 0.08), railMat, mid, h, 50);
+        this.add(new THREE.BoxGeometry(0.08, 0.1, len), railMat, -50, h, mid);
+        this.add(new THREE.BoxGeometry(0.08, 0.1, len), railMat, 50, h, mid);
+      }
+    }
+  },
+
+  // A canvas texture with some words on it (for signs)
+  signTexture(text, bg, fg, w, h) {
+    const cv = document.createElement("canvas");
+    cv.width = w || 512; cv.height = h || 128;
+    const g = cv.getContext("2d");
+    g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+    g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(8, 8, cv.width - 16, cv.height - 16);
+    g.fillStyle = fg;
+    g.font = "bold " + Math.floor(cv.height * 0.5) + "px Trebuchet MS, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, cv.width / 2, cv.height / 2 + 4);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.anisotropy = 4;
+    return tex;
+  },
+
+  // ---------- gates ----------
+  buildGates() {
+    // Main entrance (south), behind you at the start
+    this.buildGate(0, 50, 0, "LILYPAD PARK", 0x2d5a26, 0xc9e08a, false);
+    // Locked gates to areas that open on later nights
+    this.buildGate(0, -50, Math.PI, "CLOSED", 0x4a1414, 0xe0c8a0, true);
+    this.buildGate(50, 0, -Math.PI / 2, "CLOSED", 0x4a1414, 0xe0c8a0, true);
+    this.buildGate(-50, 0, Math.PI / 2, "CLOSED", 0x4a1414, 0xe0c8a0, true);
+  },
+
+  buildGate(x, z, rotY, text, signBg, signFg, chained) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+    this.scene.add(g);
+    const stone = this.mat(0x4e4a42);
+    for (const side of [-1, 1]) {
+      this.add(new THREE.BoxGeometry(1, 4.2, 1), stone, side * 3, 2.1, 0, g);
+      // Frog-eye knobs on the pillars
+      this.add(new THREE.IcosahedronGeometry(0.45, 0), this.mat(0x3f8a34), side * 3, 4.5, 0, g);
+    }
+    // Arch sign
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.1, 0.2), [
+      stone, stone, stone, stone,
+      new THREE.MeshPhongMaterial({ map: this.signTexture(text, "#" + signBg.toString(16).padStart(6, "0"), "#" + signFg.toString(16).padStart(6, "0")), flatShading: true }),
+      new THREE.MeshPhongMaterial({ map: this.signTexture(text, "#" + signBg.toString(16).padStart(6, "0"), "#" + signFg.toString(16).padStart(6, "0")), flatShading: true }),
+    ]);
+    sign.position.set(0, 3.7, 0);
+    g.add(sign);
+    // Iron bars across the opening
+    const bar = new THREE.CylinderGeometry(0.04, 0.04, 3, 4);
+    for (let i = -2.25; i <= 2.25; i += 0.5) this.add(bar, this.mat(0x1a1a1c), i, 1.5, 0, g);
+    this.add(new THREE.BoxGeometry(5, 0.1, 0.1), this.mat(0x1a1a1c), 0, 0.4, 0, g);
+    this.add(new THREE.BoxGeometry(5, 0.1, 0.1), this.mat(0x1a1a1c), 0, 2.6, 0, g);
+    if (chained) {
+      // Chain and padlock in the middle
+      for (let i = 0; i < 6; i++) {
+        const link = this.add(new THREE.TorusGeometry(0.09, 0.025, 3, 6), this.mat(0x6a6a6a), -0.3 + i * 0.12, 1.45 + Math.sin(i) * 0.04, 0.08, g);
+        link.rotation.y = (i % 2) * Math.PI / 2;
+      }
+      this.add(new THREE.BoxGeometry(0.25, 0.3, 0.12), this.mat(0x8a7a3a), 0, 1.25, 0.1, g);
+    }
+  },
+
+  // ---------- lamp posts ----------
+  buildLamps() {
+    const spots = [];
+    // Along the north-south and east-west paths
+    for (const t of [-40, -30, 30, 40]) {
+      spots.push([2.2, t], [-2.2, t + 5]);
+      spots.push([t, 2.2], [t + 5, -2.2]);
+    }
+    // Round the ring
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      spots.push([Math.cos(a) * 22.4, Math.sin(a) * 22.4]);
+    }
+    // Round the plaza
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      spots.push([Math.cos(a) * 9.5, Math.sin(a) * 9.5]);
+    }
+
+    const poleGeo = new THREE.CylinderGeometry(0.07, 0.1, 3.6, 6);
+    const glowTex = this.glowTexture();
+    spots.forEach(([x, z], i) => {
+      const lamp = new THREE.Group();
+      lamp.position.set(x, 0, z);
+      this.scene.add(lamp);
+      this.add(poleGeo, this.mat(0x1c2a1c), 0, 1.8, 0, lamp);
+      this.add(new THREE.CylinderGeometry(0.22, 0.28, 0.2, 6), this.mat(0x1c2a1c), 0, 0.1, 0, lamp);
+      this.add(new THREE.ConeGeometry(0.38, 0.3, 6), this.mat(0x1c2a1c), 0, 3.95, 0, lamp);
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd08a });
+      const bulb = this.add(new THREE.IcosahedronGeometry(0.2, 0), bulbMat, 0, 3.65, 0, lamp);
+
+      // A pool of light on the ground (fake, cheap) ...
+      const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffb860, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), poolMat);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.y = 0.05;
+      lamp.add(pool);
+      // ... and a real light on about half of them
+      let light = null;
+      if (i % 2 === 0) {
+        light = new THREE.PointLight(0xffc27a, 1.1, 13, 1.5);
+        light.position.y = 3.4;
+        lamp.add(light);
+      }
+      this.collide(x, z, 0.25);
+      // A few lamps flicker
+      if (i % 7 === 3) this.flickerLamps.push({ bulbMat, poolMat, light, base: light ? light.intensity : 0, t: this.rand() * 10 });
+    });
+  },
+
+  glowTexture() {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    const g = cv.getContext("2d");
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.5, "rgba(255,255,255,0.35)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(cv);
+  },
+
+  // ---------- benches and frog bins ----------
+  buildBenchesAndBins() {
+    const wood = this.mat(0x5a3d24), iron = this.mat(0x1d1d1d);
+    const bench = (x, z, rotY) => {
+      const b = new THREE.Group();
+      b.position.set(x, 0, z);
+      b.rotation.y = rotY;
+      this.scene.add(b);
+      this.add(new THREE.BoxGeometry(1.8, 0.08, 0.5), wood, 0, 0.45, 0, b);
+      const back = this.add(new THREE.BoxGeometry(1.8, 0.4, 0.06), wood, 0, 0.75, -0.24, b);
+      back.rotation.x = -0.15;
+      for (const s of [-0.8, 0.8]) this.add(new THREE.BoxGeometry(0.06, 0.45, 0.45), iron, s, 0.22, 0, b);
+      // Two round colliders cover a bench
+      const dx = Math.cos(rotY) * 0.55, dz = -Math.sin(rotY) * 0.55;
+      this.collide(x + dx, z + dz, 0.5);
+      this.collide(x - dx, z - dz, 0.5);
+    };
+    // Facing the statue round the plaza
+    for (let i = 0; i < 8; i++) {
+      if (i % 2 === 0) continue; // leave the path openings clear
+      const a = (i / 8) * Math.PI * 2;
+      const x = Math.cos(a) * 8, z = Math.sin(a) * 8;
+      bench(x, z, Math.atan2(-x, -z));
+    }
+    // Along the paths
+    bench(3.2, 25, -Math.PI / 2);
+    bench(-3.2, -26, Math.PI / 2);
+    bench(26, -3.2, 0);
+    bench(-25, 3.2, Math.PI);
+
+    // Frog bins: green bins with two eyes on the lid. You'll be emptying litter into these.
+    const binSpots = [[2.4, 15], [-2.4, -15], [15, -2.4], [-15, 2.4], [2.4, 35], [-2.4, -36], [35, 2.4], [-36, -2.4]];
+    for (const [x, z] of binSpots) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      this.scene.add(g);
+      this.add(new THREE.CylinderGeometry(0.38, 0.32, 0.95, 8), this.mat(0x2f6e2a), 0, 0.48, 0, g);
+      this.add(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 8), this.mat(0x255a22), 0, 1.0, 0, g);
+      for (const s of [-1, 1]) {
+        this.add(new THREE.IcosahedronGeometry(0.12, 0), this.mat(0xe8e6d8), s * 0.16, 1.12, 0.2, g);
+        this.add(new THREE.IcosahedronGeometry(0.05, 0), this.mat(0x111111), s * 0.16, 1.13, 0.31, g);
+      }
+      this.collide(x, z, 0.45);
+    }
+  },
+
+  // ---------- trees and bushes ----------
+  buildTrees() {
+    const trunk = this.mat(0x2e2218);
+    const leaves = [this.mat(0x16301a), this.mat(0x1b3a1e), this.mat(0x12281a)];
+    let placed = 0, tries = 0;
+    while (placed < 110 && tries < 3000) {
+      tries++;
+      const x = (this.rand() - 0.5) * 94, z = (this.rand() - 0.5) * 94;
+      if (this.nearPath(x, z, 2.2)) continue;
+      if (this.colliders.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2.2)) continue;
+      const s = 0.8 + this.rand() * 0.7;
+      const tree = new THREE.Group();
+      tree.position.set(x, 0, z);
+      tree.rotation.y = this.rand() * 6.28;
+      tree.scale.setScalar(s);
+      this.scene.add(tree);
+      this.add(new THREE.CylinderGeometry(0.15, 0.22, 1.6, 5), trunk, 0, 0.8, 0, tree);
+      const leaf = leaves[Math.floor(this.rand() * leaves.length)];
+      this.add(new THREE.ConeGeometry(1.5, 2.2, 6), leaf, 0, 2.3, 0, tree);
+      this.add(new THREE.ConeGeometry(1.15, 1.8, 6), leaf, 0, 3.3, 0, tree);
+      this.add(new THREE.ConeGeometry(0.75, 1.4, 6), leaf, 0, 4.2, 0, tree);
+      this.collide(x, z, 0.35 * s);
+      placed++;
+    }
+    // Bushes (no collision, you brush through them)
+    const bushGeo = new THREE.IcosahedronGeometry(0.7, 0);
+    for (let i = 0; i < 70; i++) {
+      const x = (this.rand() - 0.5) * 96, z = (this.rand() - 0.5) * 96;
+      if (this.nearPath(x, z, 0.8)) continue;
+      const b = this.add(bushGeo, leaves[i % 3], x, 0.3, z);
+      b.scale.set(1 + this.rand(), 0.6 + this.rand() * 0.4, 1 + this.rand());
+      b.rotation.y = this.rand() * 6.28;
+    }
+  },
+
+  // ---------- rides beyond the fence (later nights) ----------
+  buildDistantRides() {
+    // Ferris wheel to the north
+    const wheel = new THREE.Group();
+    wheel.position.set(-8, 17, -78);
+    this.scene.add(wheel);
+    const steel = this.mat(0x3a3f48);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(14, 0.3, 4, 24), steel);
+    wheel.add(rim);
+    const rim2 = new THREE.Mesh(new THREE.TorusGeometry(13.6, 0.15, 4, 24), steel);
+    rim2.position.z = 0.6;
+    wheel.add(rim2);
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0x9a3b3b, fog: false });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.15, 14, 0.15), steel);
+      spoke.position.set(Math.cos(a) * 7, Math.sin(a) * 7, 0);
+      spoke.rotation.z = a - Math.PI / 2;
+      wheel.add(spoke);
+      const car = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), this.mat(0x2b4a2a));
+      car.position.set(Math.cos(a) * 14, Math.sin(a) * 14 - 1, 0.3);
+      wheel.add(car);
+      const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 0), bulbMat);
+      bulb.position.set(Math.cos(a) * 14, Math.sin(a) * 14, 0.5);
+      wheel.add(bulb);
+    }
+    this.wheel = wheel;
+    for (const side of [-1, 1]) {
+      const leg = this.add(new THREE.BoxGeometry(0.5, 20, 0.5), steel, -8 + side * 5, 9, -79);
+      leg.rotation.z = side * 0.27;
+    }
+
+    // Big top tent to the east
+    const tent = new THREE.Group();
+    tent.position.set(80, 0, 12);
+    this.scene.add(tent);
+    const stripes = [this.mat(0x5a1a1a), this.mat(0x6a6a52)];
+    for (let i = 0; i < 10; i++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 7, 1, 1, true, (i / 10) * Math.PI * 2, Math.PI * 2 / 10), stripes[i % 2]);
+      seg.position.y = 3.5;
+      tent.add(seg);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(13, 8, 1, 1, true, (i / 10) * Math.PI * 2, Math.PI * 2 / 10), stripes[(i + 1) % 2]);
+      roof.position.y = 11;
+      tent.add(roof);
+    }
+    const flagLight = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), new THREE.MeshBasicMaterial({ color: 0xb04040, fog: false }));
+    flagLight.position.y = 15.5;
+    tent.add(flagLight);
+    this.tentLight = flagLight;
+  },
+
+  // ---------- every frame ----------
+  update(dt, time, playerPos) {
+    for (const f of this.flickerLamps) {
+      f.t += dt;
+      // Mostly on, with sudden stutters
+      const on = Math.sin(f.t * 1.3) > -0.85 || Math.sin(f.t * 37) > 0.4;
+      const k = on ? 0.85 + Math.sin(f.t * 23) * 0.15 : 0.08;
+      f.bulbMat.color.setRGB(1 * k, 0.82 * k, 0.54 * k);
+      f.poolMat.opacity = 0.35 * k;
+      if (f.light) f.light.intensity = f.base * k;
+    }
+    // The ferris wheel turns, very slowly, though the park is closed
+    if (this.wheel) this.wheel.rotation.z += dt * 0.02;
+    if (this.tentLight) this.tentLight.visible = Math.sin(time * 2.2) > 0;
+
+    // The statue's pupils follow you
+    if (this.statue && playerPos) {
+      const lx = playerPos.x - this.statue.position.x, lz = playerPos.z - this.statue.position.z;
+      const a = Math.atan2(lx, lz);
+      const off = Math.max(-0.12, Math.min(0.12, Math.sin(a) * 0.12));
+      this.statueEyes.forEach((p, i) => {
+        const side = i === 0 ? -1 : 1;
+        p.position.x = side * 0.75 + off;
+      });
+    }
+  },
+};
+
+// Small seeded random number generator
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

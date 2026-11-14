@@ -1,0 +1,88 @@
+// ============================================================
+// main.js — sets things up and runs the game loop
+// ============================================================
+
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+// Drawn at a slightly lower resolution then scaled up: a chunky, retro feel
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1) * 0.75);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.domElement.style.imageRendering = "pixelated";
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 600);
+
+World.build(scene);
+
+const overlay = document.getElementById("overlay");
+const overlayMsg = document.getElementById("overlay-msg");
+let started = false;
+let paused = true;
+
+function play() {
+  Sound.init();
+  Sound.resume();
+  started = true;
+  paused = false;
+  overlay.classList.add("hidden");
+  Sound.setPaused(false);
+  // Mouse look needs the pointer locked (not needed on a controller)
+  if (Input.mode === "keyboard" && renderer.domElement.requestPointerLock) {
+    const p = renderer.domElement.requestPointerLock();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
+function pause() {
+  if (!started || paused) return;
+  paused = true;
+  overlayMsg.textContent = "Paused";
+  overlay.classList.remove("hidden");
+  Sound.setPaused(true);
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+overlay.addEventListener("click", play);
+
+// Esc releases the mouse, which pauses the game
+document.addEventListener("pointerlockchange", () => {
+  if (!document.pointerLockElement && Input.mode === "keyboard") pause();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Escape") pause();
+});
+// Clicking the game while playing (e.g. after alt-tab) grabs the mouse again
+renderer.domElement.addEventListener("click", () => {
+  if (!paused && !document.pointerLockElement) renderer.domElement.requestPointerLock();
+});
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+let time = 0;
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  time += dt;
+  Input.poll();
+
+  // Controller: A to start / resume, Menu to pause or resume
+  if (paused) {
+    if (Input.confirmPressed() || Input.pausePressed()) play();
+    Input.consumeLook(dt); // throw away any look input while paused
+  } else {
+    if (Input.pausePressed()) pause();
+    else Player.update(dt, camera);
+  }
+  if (!started) Player.update(0, camera); // place the camera for the title screen
+
+  World.update(dt, time, Player.pos);
+  renderer.render(scene, camera);
+}
+
+frame();

@@ -1,0 +1,84 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #05070d;
+  color: #d9e6d0;
+  font-family: "Trebuchet MS", Verdana, sans-serif;
+}
+
+canvas { display: block; }
+
+/* Whichever input you used last decides which prompts show */
+.pad-only { display: none; }
+body.pad .pad-only { display: inline; }
+body.pad .kb-only { display: none; }
+
+#crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(220, 240, 210, 0.6);
+  pointer-events: none;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(5, 10, 8, 0.55), rgba(0, 0, 0, 0.9));
+  cursor: pointer;
+}
+#overlay.hidden { display: none; }
+
+.panel {
+  text-align: center;
+  max-width: 560px;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 56px;
+  letter-spacing: 4px;
+  color: #8fd16a;
+  text-shadow: 0 0 18px rgba(120, 220, 90, 0.45), 3px 3px 0 #000;
+}
+h2 {
+  margin: 4px 0 18px;
+  font-weight: normal;
+  font-size: 20px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: #9fb39a;
+}
+#overlay-msg { color: #b8c4b0; font-style: italic; }
+
+#start-btn {
+  margin: 14px 0 22px;
+  padding: 12px 28px;
+  font: inherit;
+  font-size: 20px;
+  color: #0b1408;
+  background: #8fd16a;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#start-btn:hover { background: #a8e585; }
+
+.controls {
+  margin: 0 auto;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: #aab8a4;
+}
+.controls th { color: #8fd16a; font-weight: normal; padding: 4px 10px; }
+.controls td { padding: 4px 10px; border-top: 1px solid rgba(143, 209, 106, 0.15); }
+.controls td:first-child { text-align: right; color: #d9e6d0; }

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Night Shift at Lilypad Park</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="crosshair"></div>
+
+  <!-- Start / pause screen -->
+  <div id="overlay">
+    <div class="panel">
+      <h1>Night Shift</h1>
+      <h2>at Lilypad Park</h2>
+      <p id="overlay-msg">The park is closed. Time to clean up.</p>
+      <button id="start-btn">
+        <span class="kb-only">Click to start</span>
+        <span class="pad-only">Press Ⓐ to start</span>
+      </button>
+      <table class="controls">
+        <tr><th></th><th>Keyboard &amp; mouse</th><th>Controller</th></tr>
+        <tr><td>Move</td><td>W A S D / arrows</td><td>Left stick</td></tr>
+        <tr><td>Look</td><td>Mouse</td><td>Right stick</td></tr>
+        <tr><td>Run</td><td>Hold Shift</td><td>Hold LT / LB, or click left stick</td></tr>
+        <tr><td>Pause</td><td>Esc</td><td>Menu (☰)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
