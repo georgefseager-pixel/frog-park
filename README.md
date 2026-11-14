@@ -20,6 +20,18 @@ load Three.js). Every control works on keyboard & mouse **and** on a controller.
 
 No jumping. The camera sways gently as you walk, a bit more when you run.
 
+## The intro
+Pick **Intro** on the title screen (it's selected by default) and press **Start the Game**.
+You're sat in a dark back room under one hanging lamp, across the table from the park manager: a
+tired low-poly man in a Friggle Fraggle frog hat and a park polo shirt. He explains the job in
+subtitled dialogue (with a mumbly made-up voice): they need someone for the night shift, they
+have a high turnover rate, someone has to keep the place clean for the guests in the morning;
+for now you're just picking up litter, but do a good job and there'll be more responsibilities.
+Then he leans in: "Just... be polite. It's not your home." The lamp gutters. Then it fades to
+black and Night 1 begins. Press Use (E / click / A) to finish a line or skip to the next one;
+lines also move on by themselves. You can look around a little. The lines are at the top of
+`js/intro.js`.
+
 ## Nights
 Each shift starts with a "Night N" title card. The top left of the screen shows which night it
 is and tonight's quotas. You can only leave once every quota is met: the EXIT sign over the main
@@ -34,7 +46,7 @@ or A on a controller).
   your progress, and if you let go it stays part-cleaned.
 - **Night 3** isn't built yet, so for now it just says it's coming soon.
 
-**Night select:** the title screen lets you pick any night to start on (click one, or
+**Night select:** the title screen lets you start from the Intro or any night (click one, or
 left / right on the D-pad, stick or keyboard, then Start). Handy for testing. Nights, their
 quotas and how dangerous Friggle Fraggle is on each live at the top of `js/nights.js`
 (`index.html?night=2` also still works).
@@ -92,4 +104,5 @@ beginning (fresh litter, quotas reset).
 - `js/statues.js`: dirty statues and scrubbing them clean
 - `js/monster.js`: the real Friggle Fraggle: how it hunts, and the jumpscare
 - `js/sound.js`: all the sounds (footsteps, wind, litter, bins, the monster, the jumpscare)
-- `js/main.js`: title screen with night select, pause screen and the game loop
+- `js/intro.js`: the intro (the manager's office and his dialogue)
+- `js/main.js`: title screen with intro / night select, pause screen and the game loop

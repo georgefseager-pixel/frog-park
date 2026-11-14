@@ -203,6 +203,49 @@ const Sound = {
     });
   },
 
+  // ---------- the intro ----------
+
+  // One mumbled syllable of the manager's made-up voice (low, tired, a bit nasal)
+  voiceBlip() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    o.type = "square";
+    const f = 95 + Math.random() * 45;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * (0.85 + Math.random() * 0.25), t + 0.07);
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = "bandpass";
+    filt.frequency.value = 500 + Math.random() * 500;
+    filt.Q.value = 2;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    o.connect(filt).connect(g).connect(this.master);
+    o.start(t); o.stop(t + 0.09);
+  },
+
+  // A low, uneasy drone that swells and fades
+  drone() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.6);
+    g.gain.linearRampToValueAtTime(0, t + 4.5);
+    g.connect(this.master);
+    [55, 58.3, 82.4].forEach((f) => {
+      const o = this.ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 300;
+      o.connect(lp).connect(g);
+      o.start(t); o.stop(t + 4.6);
+    });
+  },
+
   // ---------- the monster ----------
 
   // A soft, heavy plush footstep. pan: -1 left .. 1 right, vol: 0..1

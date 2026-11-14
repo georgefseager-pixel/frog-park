@@ -28,7 +28,12 @@ function play() {
   if (Nights.ended) return;
   Sound.init();
   Sound.resume();
-  if (!started) Nights.begin(); // first time: "Night 1" title card
+  if (!started) {
+    if (menuChoice === -1) {
+      // The intro first, then straight into Night 1
+      Intro.start(() => { Nights.setUp(); Nights.begin(); });
+    } else Nights.begin(); // "Night N" title card
+  }
   started = true;
   paused = false;
   overlay.classList.add("hidden");
@@ -53,28 +58,34 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
-// ---------- Night select (title screen) ----------
-// Click a night, or use left / right on the D-pad or stick, then Start.
+// ---------- Intro / night select (title screen) ----------
+// Click one, or use left / right on the D-pad or stick, then Start.
+// -1 = the intro (the start of the game), 0 = Night 1, 1 = Night 2, ...
 const nightSelect = document.getElementById("night-select");
 const nightButtons = document.getElementById("night-buttons");
 const startLabel = document.getElementById("start-label");
 const startBtn = document.getElementById("start-btn");
 let navCooldown = 0;
+let menuChoice = -1;
 
-NIGHTS.forEach((n, i) => {
+const menuItems = [{ label: "Intro", sub: "the start", choice: -1 }]
+  .concat(NIGHTS.map((n, i) => ({ label: `Night ${i + 1}`, sub: n.statues ? "litter + statues" : "litter", choice: i })));
+menuItems.forEach((item) => {
   const b = document.createElement("button");
   b.className = "night-btn";
-  b.innerHTML = `Night ${i + 1}<small>${n.statues ? "litter + statues" : "litter"}</small>`;
-  b.addEventListener("click", (e) => { e.stopPropagation(); chooseNight(i); });
+  b.innerHTML = `${item.label}<small>${item.sub}</small>`;
+  b.addEventListener("click", (e) => { e.stopPropagation(); chooseNight(item.choice); });
   nightButtons.appendChild(b);
 });
-function chooseNight(i) {
+function chooseNight(c) {
   if (started) return;
-  Nights.selectNight(i);
-  [...nightButtons.children].forEach((b, k) => b.classList.toggle("selected", k === Nights.index));
-  startLabel.textContent = `Start Night ${Nights.number}`;
+  menuChoice = Math.max(-1, Math.min(NIGHTS.length - 1, c));
+  Nights.selectNight(Math.max(0, menuChoice)); // (the intro leads into Night 1)
+  [...nightButtons.children].forEach((b, k) => b.classList.toggle("selected", k === menuChoice + 1));
+  startLabel.textContent = menuChoice === -1 ? "Start the Game" : `Start Night ${Nights.number}`;
 }
-chooseNight(Nights.index);
+// ?night=2 in the address picks that night; otherwise the intro
+chooseNight(new URLSearchParams(location.search).get("night") ? Nights.index : -1);
 
 startBtn.addEventListener("click", (e) => { e.stopPropagation(); play(); });
 // Clicking anywhere on the pause screen resumes
@@ -120,13 +131,17 @@ function frame() {
       const m = Input.getMove();
       if (Math.abs(m.x) < 0.3) navCooldown = 0;
       else if (navCooldown <= 0) {
-        chooseNight(Math.max(0, Math.min(NIGHTS.length - 1, Nights.index + Math.sign(m.x))));
+        chooseNight(menuChoice + Math.sign(m.x));
         navCooldown = 0.3;
       }
     }
     if (Input.confirmPressed() || Input.pausePressed()) play();
     Input.consumeLook(dt); // throw away any look input while paused
     Input.interactQueued = false;
+  } else if (Intro.active) {
+    // The job interview
+    if (Input.pausePressed()) pause();
+    else Intro.update(dt);
   } else if (Monster.caught) {
     // Jumpscare: no control, the monster has the camera
     Monster.update(dt, time, camera);
@@ -145,7 +160,8 @@ function frame() {
   if (!started) Player.update(0, camera); // place the camera for the title screen
 
   World.update(dt, time, Player.pos, camera);
-  renderer.render(scene, camera);
+  if (Intro.active) renderer.render(Intro.scene, Intro.camera);
+  else renderer.render(scene, camera);
 }
 
 frame();

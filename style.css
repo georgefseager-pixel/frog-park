@@ -311,3 +311,24 @@ body.scare #night-hud, body.scare #night-card { visibility: hidden; }
   transition: opacity 1s;
 }
 #blackout-text.show { opacity: 1; }
+
+/* ---------- Intro: subtitles ---------- */
+body.intro #bag, body.intro #prompt, body.intro #toast, body.intro #crosshair,
+body.intro #night-hud, body.intro #night-card { visibility: hidden; }
+#subtitles {
+  position: fixed;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  padding: 12px 18px 10px;
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 6px;
+  text-align: center;
+  pointer-events: none;
+}
+#subtitles.hidden { display: none; }
+#subtitles .speaker { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #8fd16a; }
+#subtitle-text { min-height: 1.4em; margin-top: 4px; font-size: 22px; line-height: 1.35; color: #f2f2ea; }
+#subtitles .continue { margin-top: 6px; font-size: 12px; color: #7d8a78; }
+body.menu #subtitles { visibility: hidden; }
