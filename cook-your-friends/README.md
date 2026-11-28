@@ -18,6 +18,10 @@ and it goes full screen. To play it like an app, use your browser's **Add to Hom
 it opens full screen and upright, with its own icon. It needs internet the first time, to
 load Three.js.
 
+To publish it as a claude.ai artifact, run `python3 bundle.py`. It writes a single
+self-contained `dist/index.html`; publish that one file, because artifacts made of several
+files won't open on older iPhones.
+
 On a computer you can open `index.html` and play with the keyboard, which is handy for
 testing. Make the browser window tall and narrow to see it the way a phone does.
 
