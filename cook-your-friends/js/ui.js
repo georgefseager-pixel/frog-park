@@ -73,8 +73,7 @@ const Tutorial = {
     this.listEl = document.getElementById("checklist-items");
     this.countEl = document.getElementById("checklist-count");
     this.nextEl = document.getElementById("checklist-next");
-    // on a tall phone it starts folded down to the next step (tap to see them all)
-    if (window.innerHeight > window.innerWidth) this.el.classList.add("collapsed");
+    // it starts folded down to the next step (tap to see them all)
     this.el.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.el.classList.toggle("collapsed"); });
     this.render();
   },

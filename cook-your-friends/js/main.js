@@ -56,6 +56,24 @@ window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 200));
 resize();
 
+// How far down the screen the HUD reaches (top bar + order tickets), in
+// pixels. Measured now and then, not every frame.
+let hudPx = 60, hudCheckT = 0;
+function hudBottom() {
+  const now = performance.now();
+  if (now - hudCheckT > 250) {
+    hudCheckT = now;
+    const checklist = document.getElementById("checklist");
+    const tickets = document.getElementById("tickets");
+    let b = hudPx;
+    // (ignore the checklist while it's dropped down: that's a menu, not HUD)
+    if (checklist.classList.contains("collapsed") || checklist.classList.contains("finished")) b = document.getElementById("topbar").getBoundingClientRect().bottom;
+    if (tickets.children.length) b = Math.max(b, tickets.getBoundingClientRect().bottom);
+    if (document.body.classList.contains("playing")) hudPx = b + 4;
+  }
+  return hudPx;
+}
+
 function updateCamera(dt, snap) {
   // follow the player, but keep the view inside the restaurant and the street
   const want = new THREE.Vector3(Player.pos.x, 0, Player.pos.z - 0.6);
@@ -65,8 +83,11 @@ function updateCamera(dt, snap) {
   // or past the road at the front. On a tall phone the whole restaurant
   // fits top to bottom, so the kitchen sits at the top and the street
   // under your thumbs at the bottom.
+  // (the top of the back wall sits just under the HUD, whatever its height)
   const halfH = CAM.viewH / 2, sinE = Math.sin(CAM.elevation), cosE = Math.cos(CAM.elevation);
-  const zMin = ((CAM.portrait ? 0.8 : 0.9) * halfH - World.TALL * cosE) / sinE + World.Z0;
+  const hudFrac = Math.min(0.45, hudBottom() / window.innerHeight);
+  const topLimit = halfH * (1 - 2 * hudFrac) - 0.1;
+  const zMin = (topLimit - World.TALL * cosE) / sinE + World.Z0;
   const zMax = 11.5 - halfH / sinE;
   want.z = zMin > zMax ? zMin : Math.max(zMin, Math.min(zMax, want.z));
   if (snap) CAM.target.copy(want);

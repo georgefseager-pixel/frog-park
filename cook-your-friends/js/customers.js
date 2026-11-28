@@ -1033,7 +1033,7 @@ const Customers = {
         if (key !== party.ticketKey) {
           party.ticketKey = key;
           party.ticketEl.innerHTML = '<div class="ticket-n">' + party.table.n + "</div>" +
-            party.members.map((c) => '<div class="ticket-dish' + (c.served ? " done" : "") + '"><span>' + c.dish.ing.map((i) => ICONS[i]).join("") + "</span>" + c.dish.name + "</div>").join("") +
+            party.members.map((c) => '<div class="ticket-dish' + (c.served ? " done" : "") + '" title="' + c.dish.name + '">' + c.dish.ing.map((i) => ICONS[i]).join("") + '<span class="ticket-name">' + c.dish.name + "</span></div>").join("") +
             '<div class="ticket-bar"><div></div></div>';
         }
         const f = Math.max(0, party.patience / party.patienceMax);

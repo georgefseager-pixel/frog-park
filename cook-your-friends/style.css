@@ -43,33 +43,49 @@ body.touch span.touch-only, body.keys span.keys-only, body.pad span.pad-only { d
 .hud { visibility: hidden; }
 body.playing .hud { visibility: visible; }
 
-/* ---------- prep checklist ---------- */
-#checklist {
+/* ============================================================
+   HUD layout: everything at the top lives in one slim bar plus one
+   ticket row, so nothing overlaps; the camera keeps the kitchen framed
+   just below them (main.js measures their height)
+   ============================================================ */
+#topbar {
   position: fixed;
-  top: calc(10px + var(--safe-t));
-  left: calc(10px + var(--safe-l));
-  background: rgba(251, 243, 225, 0.92);
-  border: 3px solid var(--ink);
-  border-radius: 14px;
-  padding: 8px 12px 8px 10px;
-  font-size: clamp(11px, 2.6vmin, 15px);
-  box-shadow: 0 4px 0 rgba(47, 59, 82, 0.35);
-  max-width: 46vw;
-  transition: transform 0.5s, opacity 0.5s;
+  z-index: 5;
+  top: calc(6px + var(--safe-t));
+  left: calc(6px + var(--safe-l));
+  right: calc(6px + var(--safe-r));
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.top-right { display: flex; align-items: center; gap: 5px; flex: none; margin-left: auto; pointer-events: auto; }
+
+/* ---------- checklist: a one-line pill, tap to drop down the full list ---------- */
+#checklist {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 380px;
+  background: rgba(251, 243, 225, 0.94);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 3px 9px 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  box-shadow: 0 2px 0 rgba(47, 59, 82, 0.3);
   pointer-events: auto;
   cursor: pointer;
-  z-index: 5;   /* above the joystick area */
+  transition: transform 0.5s, opacity 0.5s;
 }
-/* tap the checklist to fold it away */
-#checklist.collapsed ul { display: none; }
-/* folded: just the next thing to do */
-#checklist-next { display: none; }
+.checklist-title { font-weight: 700; color: var(--tomato); white-space: nowrap; }
+#checklist-count { color: var(--ink); font-weight: 600; opacity: 0.7; }
+#checklist-next { display: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #checklist.collapsed #checklist-next { display: block; }
 #checklist-next::before { content: "Next: "; font-weight: 600; color: var(--teal); }
-#checklist-count { color: var(--ink); font-weight: 600; opacity: 0.7; }
-#checklist.finished { transform: translateX(-120%); opacity: 0; }
-.checklist-title { font-weight: 700; color: var(--tomato); margin-bottom: 2px; }
-#checklist ul { list-style: none; margin: 0; padding: 0; }
+#checklist ul { list-style: none; margin: 2px 0 0; padding: 0; }
+#checklist.collapsed ul { display: none; }
+#checklist:not(.collapsed) { font-size: 12px; z-index: 2; box-shadow: 0 6px 16px rgba(47, 59, 82, 0.35); }
 #checklist li { padding-left: 1.4em; position: relative; line-height: 1.45; }
 #checklist li::before {
   content: ""; position: absolute; left: 0.1em; top: 0.32em;
@@ -83,63 +99,111 @@ body.playing .hud { visibility: visible; }
 }
 #checklist li.just { animation: pop 0.4s; }
 @keyframes pop { 50% { transform: scale(1.12); } }
+#checklist.finished { transform: translateY(-150%); opacity: 0; pointer-events: none; }
 
-/* ---------- pause button ---------- */
-#btn-pause {
-  position: fixed;
-  z-index: 5;
-  top: calc(10px + var(--safe-t));
-  right: calc(10px + var(--safe-r));
-  width: 44px; height: 44px;
-  border-radius: 50%;
-  border: 3px solid var(--ink);
-  background: var(--cream);
-  color: var(--ink);
-  font: 700 14px/1 sans-serif;
-  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
-}
-
-/* ---------- money ---------- */
-#money {
-  position: fixed;
-  z-index: 5;
-  top: calc(14px + var(--safe-t));
-  right: calc(62px + var(--safe-r));
-  height: 36px;
-  padding: 0 14px;
-  display: flex; align-items: center;
+/* ---------- takings, suspicion, pause ---------- */
+#money, #suspicion, #btn-pause {
+  height: 32px;
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  border: 3px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(47, 59, 82, 0.3);
+}
+#money {
+  padding: 0 9px;
+  display: flex; align-items: center;
   background: var(--gold);
   font-weight: 700;
-  font-size: 18px;
-  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 #money.bump { animation: bump 0.5s; }
 @keyframes bump { 30% { transform: scale(1.25); } }
-
-/* ---------- suspicion meter ---------- */
 #suspicion {
-  position: fixed;
-  z-index: 5;
-  top: calc(58px + var(--safe-t));
-  right: calc(10px + var(--safe-r));
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 3px;
   background: rgba(251, 243, 225, 0.94);
-  border: 3px solid var(--ink);
-  border-radius: 999px;
-  padding: 2px 8px 2px 4px;
-  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
-  pointer-events: none;
+  padding: 0 7px 0 3px;
 }
-#suspicion-face { font-size: 18px; line-height: 1; }
-.suspicion-bar { width: 96px; height: 10px; border-radius: 6px; background: rgba(47, 59, 82, 0.18); overflow: hidden; }
+#suspicion-face { font-size: 16px; line-height: 1; }
+.suspicion-bar { width: 52px; height: 8px; border-radius: 5px; background: rgba(47, 59, 82, 0.18); overflow: hidden; }
 #suspicion-fill { height: 100%; width: 0; transition: background 0.3s; }
 #suspicion.rising { animation: shake 0.3s infinite; }
 #suspicion.danger { border-color: #e0372e; }
 #suspicion.jolt { animation: bump 0.5s; }
+#btn-pause {
+  width: 32px;
+  padding: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 700 11px/1 sans-serif;
+}
+
+/* ---------- order tickets: small chips in one row ---------- */
+#tickets {
+  position: fixed;
+  z-index: 4;
+  top: calc(52px + var(--safe-t));
+  left: calc(6px + var(--safe-l));
+  right: calc(6px + var(--safe-r));
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+#tickets::-webkit-scrollbar { display: none; }
+#tickets:empty { display: none; }
+.ticket {
+  position: relative;
+  flex: none;
+  display: flex; align-items: center; gap: 4px;
+  background: #fffaf0;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 2px 6px 5px 3px;
+  font-size: 13px;
+  box-shadow: 0 2px 0 rgba(47, 59, 82, 0.3);
+  animation: drop 0.35s cubic-bezier(.3,1.6,.5,1);
+}
+@keyframes drop { from { transform: translateY(-20px); opacity: 0; } }
+.ticket-n {
+  width: 17px; height: 17px; border-radius: 50%;
+  background: var(--ink); color: var(--cream);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+}
+.ticket-dish { white-space: nowrap; letter-spacing: -1px; }
+.ticket-dish + .ticket-dish { border-left: 1.5px dashed rgba(47, 59, 82, 0.3); padding-left: 4px; }
+.ticket-dish.done { opacity: 0.3; }
+.ticket-name { display: none; }
+.ticket-bar { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 3px; border-radius: 2px; background: rgba(47, 59, 82, 0.15); overflow: hidden; }
+.ticket-bar div { height: 100%; }
+
+/* ---------- toast: down by your thumbs, clear of the kitchen ---------- */
+#toast {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(var(--btn) * 2.35 + 22px + var(--safe-b));
+  max-width: calc(100vw - 24px);
+  transform: translate(-50%, 20px);
+  background: var(--ink);
+  color: var(--cream);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), opacity 0.2s;
+}
+#toast.show { transform: translate(-50%, 0); opacity: 1; }
+/* keyboard / controller: sit just above the button prompts instead */
+body:not(.touch) #toast { bottom: calc(64px + var(--safe-b)); font-size: 15px; }
+
+/* ---------- secret-menu bits ---------- */
 .bubble .lure-tag {
   position: absolute; right: -12px; top: -12px;
   font-size: 14px;
@@ -150,45 +214,6 @@ body.playing .hud { visibility: visible; }
 .caught-card { text-align: center; max-width: min(340px, 90vw); }
 .caught-card p { margin: 0; font-size: 15px; line-height: 1.4; }
 .caught-icon { font-size: 44px; animation: wave 0.5s infinite; }
-
-/* ---------- order tickets ---------- */
-#tickets {
-  position: fixed;
-  z-index: 4;
-  top: calc(94px + var(--safe-t));
-  left: calc(10px + var(--safe-l));
-  right: calc(10px + var(--safe-r));
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-.ticket {
-  position: relative;
-  background: #fffaf0;
-  border: 2px solid var(--ink);
-  border-radius: 6px 6px 10px 10px;
-  padding: 4px 8px 8px 26px;
-  min-width: 96px;
-  font-size: 11px;
-  font-weight: 600;
-  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.3);
-  animation: drop 0.35s cubic-bezier(.3,1.6,.5,1);
-}
-@keyframes drop { from { transform: translateY(-30px); opacity: 0; } }
-.ticket-n {
-  position: absolute; left: 4px; top: 4px;
-  width: 18px; height: 18px; border-radius: 50%;
-  background: var(--ink); color: var(--cream);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11px;
-}
-.ticket-dish { white-space: nowrap; line-height: 1.5; }
-.ticket-dish span { margin-right: 3px; }
-.ticket-dish.done { opacity: 0.4; text-decoration: line-through; }
-.ticket-bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; background: rgba(47, 59, 82, 0.15); overflow: hidden; }
-.ticket-bar div { height: 100%; }
 
 /* ---------- speech bubbles ---------- */
 #bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
@@ -234,29 +259,6 @@ body.playing .hud { visibility: visible; }
   animation: float-up 1.6s ease-out forwards;
 }
 @keyframes float-up { to { transform: translate(-50%, -160%); opacity: 0; } }
-
-/* ---------- toast ---------- */
-#toast {
-  position: fixed;
-  z-index: 6;
-  left: 50%;
-  max-width: 92vw;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  top: calc(18% + var(--safe-t));
-  transform: translate(-50%, -150%);
-  background: var(--ink);
-  color: var(--cream);
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-size: clamp(13px, 3vmin, 18px);
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), opacity 0.2s;
-}
-#toast.show { transform: translate(-50%, 0); opacity: 1; }
 
 /* ---------- keyboard / controller prompts ---------- */
 #prompts {
@@ -447,14 +449,6 @@ h1 span { display: inline-block; }
 }
 .menu button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(47, 59, 82, 0.4); }
 
-/* short landscape phones: tuck the checklist in a bit */
-@media (max-height: 430px) {
-  #checklist { font-size: 11px; padding: 6px 10px 6px 8px; }
-}
-/* portrait phones: smaller checklist so the kitchen stays visible */
-@media (max-aspect-ratio: 1/1) {
-  #checklist { font-size: 11px; max-width: 62vw; }
-}
 /* phones held sideways: ask to turn back upright (touch devices only) */
 #rotate { display: none; z-index: 50; text-align: center; }
 #rotate p { margin: 0; font-size: 15px; }
