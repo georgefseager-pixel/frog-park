@@ -1,5 +1,5 @@
 // ============================================================
-// player.js — you, the chef
+// player.js — you: Rosie, the chef
 // ============================================================
 // Runs about the kitchen, turns to face where you're going, bumps into
 // counters, carries one thing at a time in both hands, chops, and can do
@@ -26,7 +26,8 @@ const Player = {
   lastStep: 0,
 
   init(scene) {
-    this.mesh = Models.character();
+    // Rosie: long dark purple hair in a ponytail, and a big smile
+    this.mesh = Models.character({ hair: 0x4a2270, longHair: true, lashes: true, hairTie: 0xf2c14e, cheeks: 0xf59a9a });
     this.parts = this.mesh.userData;
     scene.add(this.mesh);
     // a knife that appears in your hand while chopping

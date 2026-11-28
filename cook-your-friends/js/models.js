@@ -172,9 +172,42 @@ const Models = {
       const fringe = this.box(0.42, 0.08, 0.1, look.hair, 0, 0.36, 0.23);
       fringe.rotation.x = -0.35;
       head.add(hair, fringe);
+      if (look.longHair) {
+        // long hair: locks framing the face down to the shoulders, a curtain
+        // at the back, a side-swept fringe and a ponytail under the hat
+        for (const side of [-1, 1]) {
+          const lock = this.ball(0.1, look.hair, 1, 0.255 * side, 0.12, 0.02);
+          lock.scale.set(0.75, 2.0, 0.9);
+          lock.rotation.z = -0.12 * side;
+          const tip = this.ball(0.075, look.hair, 1, 0.24 * side, -0.07, 0.04);
+          tip.scale.set(0.8, 1.2, 0.8);
+          head.add(lock, tip);
+        }
+        const back = this.ball(0.28, look.hair, 1, 0, 0.12, -0.12);
+        back.scale.set(1.05, 1.15, 0.8);
+        const sweep = this.box(0.2, 0.07, 0.08, look.hair, 0.1, 0.34, 0.26);
+        sweep.rotation.set(-0.35, 0, -0.35);
+        const tail = this.ball(0.11, look.hair, 1, 0, 0.3, -0.36);
+        tail.scale.set(0.9, 1.9, 0.9);
+        tail.rotation.x = 0.5;
+        const tie = this.cyl(0.05, 0.05, 0.05, look.hairTie || 0xd8584c, 8, 0, 0.42, -0.31);
+        tie.rotation.x = 0.9;
+        head.add(back, sweep, tail, tie);
+      }
       this.eyes(head, look, 0.24);
+      if (look.lashes) {
+        // a flick of eyelashes at the outer corner of each eye
+        for (const side of [-1, 1]) {
+          const lash = this.box(0.04, 0.012, 0.012, 0x1d1712, 0.145 * side, 0.285, 0.262);
+          lash.rotation.z = 0.5 * side;
+          head.add(lash);
+        }
+      }
       const nose = this.ball(0.03, 0xe9a888, 0, 0, 0.19, 0.29);
-      const smile = this.box(0.06, 0.012, 0.02, 0x7a3b2b, 0, 0.125, 0.275);
+      // a proper curved smile (half a ring, turned to a U)
+      const smile = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.013, 4, 10, Math.PI), this.mat(0x7a3b2b));
+      smile.rotation.set(-0.25, 0, Math.PI);
+      smile.position.set(0, 0.155, 0.275);
       head.add(nose, smile);
       // ears
       for (const side of [-1, 1]) head.add(this.ball(0.06, look.skin, 0, 0.29 * side, 0.22, 0));

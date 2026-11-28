@@ -318,24 +318,61 @@ const World = {
     // ---- things on the back wall ----
     const Z0 = this.Z0;
     // extractor hood over the stoves
-    const hood = Models.box(2.2, 0.5, 0.75, 0xc9d1d6, -1.5, 2.05, Z0 + 0.38, { shininess: 40, specular: 0x666666 });
+    const hood = Models.box(2.1, 0.3, 0.6, 0xc9d1d6, -1.5, 1.4, Z0 + 0.3, { shininess: 40, specular: 0x666666 });
     this.add(hood);
-    this.add(Models.box(1.1, 0.5, 0.4, 0xc9d1d6, -1.5, 2.55, Z0 + 0.2));
+    this.add(Models.box(2.14, 0.05, 0.64, 0x9aa5ad, -1.5, 1.38, Z0 + 0.3));
     // magnetic knife strip over the chopping boards
-    this.add(Models.box(1.4, 0.08, 0.04, 0x333333, 3.5, 1.75, Z0 + 0.03));
+    this.add(Models.box(1.4, 0.08, 0.04, 0x333333, 3.5, 1.55, Z0 + 0.03));
     for (let i = 0; i < 5; i++) {
       const k = Models.knife();
       k.rotation.x = Math.PI / 2;
-      k.position.set(2.95 + i * 0.27, 1.7, Z0 + 0.07);
+      k.position.set(2.95 + i * 0.27, 1.5, Z0 + 0.07);
       k.scale.setScalar(1.2 + (i === 2 ? 0.6 : 0));  // the big one in the middle
       this.add(k);
     }
     // a shelf of jars and pots
-    this.add(Models.box(2.6, 0.06, 0.32, 0x8c5f3c, 6, 1.75, Z0 + 0.17));
+    this.add(Models.box(2.6, 0.06, 0.32, 0x8c5f3c, 6, 1.5, Z0 + 0.17));
     const jarCols = [0xe8a33d, 0x9bc46b, 0xd9553f, 0xf2e3b6, 0x7a5a44];
     for (let i = 0; i < 7; i++) {
-      this.add(Models.cyl(0.08, 0.08, 0.2 + (i % 3) * 0.05, jarCols[i % 5], 7, 4.95 + i * 0.35, 1.81, Z0 + 0.17));
+      this.add(Models.cyl(0.08, 0.08, 0.2 + (i % 3) * 0.05, jarCols[i % 5], 7, 4.95 + i * 0.35, 1.56, Z0 + 0.17));
     }
+    // The restaurant's name, painted big on the back wall where you can
+    // always see it
+    const nameTex = Models.canvasTexture(1024, 248, (c, w, h) => {
+      c.fillStyle = "#2c5f5b"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#e8c25c"; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20);
+      c.lineWidth = 3; c.strokeRect(26, 26, w - 52, h - 52);
+      c.fillStyle = "#fbf3e1"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.font = "italic bold 120px Georgia, 'Times New Roman', serif";
+      c.fillText("Rosie's", w / 2, 100);
+      c.font = "bold 58px Georgia, serif";
+      c.fillText("R E S T A U R A N T", w / 2, 190);
+      // little hearts either side
+      c.fillStyle = "#f2b8c6";
+      for (const x of [150, w - 150]) {
+        c.beginPath(); c.moveTo(x, 132); c.bezierCurveTo(x - 34, 104, x - 22, 72, x, 92); c.bezierCurveTo(x + 22, 72, x + 34, 104, x, 132); c.fill();
+      }
+    });
+    // It hangs from the top of the wall and tilts out to face the camera, so
+    // it reads clearly from up here. (Centre-left: the camera's angle shifts
+    // the back wall right on screen, so this lands mid-view in the kitchen.)
+    const SX = -0.95, SW = 3.6, SH = 1.0, TILT = -0.94;
+    const hang = new THREE.Group();
+    hang.position.set(SX, 2.74, Z0 + 0.06);
+    hang.rotation.x = TILT;
+    const board = Models.box(SW + 0.14, SH + 0.12, 0.06, 0x5b4636, 0, -SH - 0.06, -0.04);
+    hang.add(board);
+    const nameSign = Models.panel(SW, SH * 0.9, nameTex);
+    nameSign.position.set(0, -SH / 2, 0.0);
+    hang.add(nameSign);
+    this.scene.add(hang);
+    // brackets from the wall to the bottom corners
+    for (const dx of [-SW / 2 + 0.2, SW / 2 - 0.2]) {
+      const len = SH * Math.sin(-TILT);
+      const br = Models.box(0.05, 0.05, len, 0x3d4a52, SX + dx, 2.74 - SH * Math.cos(TILT) - 0.04, Z0 + len / 2);
+      this.add(br);
+    }
+
     // a wall clock
     const clock = Models.canvasTexture(128, 128, (c, w) => {
       c.fillStyle = "#fffaf0"; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill();
@@ -343,7 +380,7 @@ const World = {
       c.lineWidth = 6; c.beginPath(); c.moveTo(64, 64); c.lineTo(64, 24); c.moveTo(64, 64); c.lineTo(92, 74); c.stroke();
     });
     const cp = Models.panel(0.55, 0.55, clock);
-    cp.position.set(1, 2.2, Z0 + 0.02);
+    cp.position.set(7.7, 2.25, Z0 + 0.02);
     this.scene.add(cp);
     // hygiene certificate (a suspiciously glowing review)
     const cert = Models.canvasTexture(128, 160, (c, w, h) => {
@@ -602,15 +639,18 @@ const World = {
     const signTex = Models.canvasTexture(CW, CH, (c, w, h) => {
       c.fillStyle = "#f6e7c1"; c.fillRect(0, 0, w, h);
       c.strokeStyle = "#d8584c"; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20);
-      c.fillStyle = "#d8584c"; c.textBaseline = "middle"; c.textAlign = "left";
-      c.font = "bold 104px Georgia, serif";
-      c.fillText("COOK", 90, 82);
-      c.textAlign = "center";
-      c.font = "bold 92px Georgia, serif";
-      c.fillText("YOUR FRIENDS", w / 2, 200);
-      // a pale patch where "for" used to sit, and its two nail holes
-      c.fillStyle = "rgba(255,255,255,0.5)"; c.fillRect(440, 34, 190, 96);
-      c.fillStyle = "#5b4636"; c.beginPath(); c.arc(456, 50, 6, 0, 7); c.arc(614, 50, 6, 0, 7); c.fill();
+      c.fillStyle = "#2c5f5b"; c.textBaseline = "middle"; c.textAlign = "center";
+      c.font = "italic bold 92px Georgia, serif";
+      c.fillText("Rosie's Restaurant", w / 2, 88);
+      // the tagline, with a gap where "for" used to be
+      c.fillStyle = "#d8584c";
+      c.font = "bold 46px Georgia, serif";
+      c.textAlign = "left";
+      c.fillText("COOK", 70, 196);
+      c.textAlign = "right";
+      c.fillText("YOUR FRIENDS", w - 36, 196);
+      c.fillStyle = "rgba(255,255,255,0.5)"; c.fillRect(232, 160, 104, 72);
+      c.fillStyle = "#5b4636"; c.beginPath(); c.arc(242, 168, 5, 0, 7); c.arc(326, 168, 5, 0, 7); c.fill();
     });
     const sign = Models.panel(SW, SH, signTex);
     sign.position.set(signX, 1.92, signZ + 0.04);
@@ -624,9 +664,9 @@ const World = {
     });
     const forBoard = new THREE.Group();
     // hangs by its one remaining nail (the left one)
-    forBoard.position.set(signX - SW / 2 + SW * (456 / CW), 1.92 + SH * (0.5 - 50 / CH), signZ + 0.09);
-    const fb = Models.panel(0.62, 0.31, forTex);
-    fb.position.set(0.31 - 0.05, -0.155 + 0.05, 0);
+    forBoard.position.set(signX - SW / 2 + SW * (242 / CW), 1.92 + SH * (0.5 - 168 / CH), signZ + 0.09);
+    const fb = Models.panel(0.46, 0.23, forTex);
+    fb.position.set(0.23 - 0.04, -0.115 + 0.04, 0);
     forBoard.add(fb);
     forBoard.rotation.z = -0.55;
     this.scene.add(forBoard);

@@ -1,6 +1,7 @@
 # 🍳 Cook (For) Your Friends
 
-A portrait phone game. You run a cosy little restaurant, surrounded by your animal neighbours.
+A portrait phone game. You're Rosie, and you run Rosie's Restaurant, a cosy little place
+surrounded by your animal neighbours.
 You serve them lovely food. The meat is... locally sourced.
 
 It's an Overcooked-style cooking game from a top-down isometric view, in chunky low-poly 3D.
@@ -128,7 +129,10 @@ of them glows: that's what Grab and Use act on.
 If you turn your phone sideways, it asks you to turn it back upright.
 
 ## The restaurant
-- **Kitchen (back):** a row of counters along the back wall with 2 stoves, a sink and 2
+- **Rosie (you):** a chibi chef with long dark purple hair in a ponytail under her chef's
+  hat, and a big smile.
+- **Kitchen (back):** a big "Rosie's Restaurant" sign hangs from the back wall, tilted out
+  so you can always read it. Below it, a row of counters along the back wall with 2 stoves, a sink and 2
   chopping boards. An island in the middle has the plate stack, counters and a third
   chopping board. Crates of tomatoes, lettuces, onions and potatoes stand along the east
   wall, and there's a pedal bin. The pass, with a service bell and heat lamp, opens onto
@@ -140,7 +144,8 @@ If you turn your phone sideways, it asks you to turn it back upright.
   ones, the till by the door (where bills come from), plants, pictures of the regulars (a bear, a cat, a frog) and
   a specials board: Friendship Stew, Neighbour Pie, Mystery Burger. Each table has a number card.
 - **Out front:** the pavement, a street lamp, a bench, an "Everyone's welcome :)" chalkboard
-  and the sign: COOK *for* YOUR FRIENDS. The "for" is hanging off by one nail.
+  and the sign: Rosie's Restaurant, "COOK *for* YOUR FRIENDS". The "for" is hanging off by
+one nail.
 
 Walls between you and the camera are cut down to waist height so you can always see in.
 Doors swing open as you walk up to them.
