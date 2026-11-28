@@ -62,10 +62,16 @@ There's only one place to get meat.
    ("Staff only!") and wait there until you come back and take them to a table.
 3. **Into the freezer.** Lead them through the kitchen into the walk-in freezer. Once
    they're inside they're trapped, shivering 🥶 and asking where the dessert is.
-4. **Chop chop.** Face them and hold **Use**. You chop them like any other ingredient: cuts
+4. **Chop chop.** Face them and hold **Use**, and don't let go! You chop them like any other ingredient: cuts
    appear, they flail 😱, and then they fall to pieces, which bounce round the freezer and
    poof into 3 portions of meat in the chest freezer. Paper-wrapped parcels appear on the
    meat hooks.
+   **If you stop partway** (let go of Use for a moment), they break free and **limp off**
+   towards the front door 🤕 "HELP!!", leaving a trail of blood. Leave someone in the freezer
+   too long without chopping and they run for it too. Grab them ("Grab them!") to **drag
+   them back**: you move slowly, can't carry anything, and anyone who sees you is horrified.
+   Get them into the freezer and they're trapped again, cuts and all, so finish the job. If
+   they make it **out of the front door**, they go straight to the police: game over.
 5. **Cook it.** Take meat from the chest freezer (Grab) and put it on a stove. It cooks by
    itself. Take it off once it's done, because it burns if you leave it (smoke and a
    flashing bar are your warning). Burnt meat goes in the bin.
@@ -79,17 +85,17 @@ lower.
 
 ### Suspicion
 The meter under your takings fills up when customers see something they shouldn't.
-Witnesses raise an eyebrow 🤨.
-- **Leading someone into the back** where people can see you. Walking them through the
-  dining room looks like you're showing them to a table; it's once they're in the kitchen
-  that people near the pass notice.
-- **Walking about with blood on you.**
-- **Your victim escaping:** leave someone in the freezer too long and they get out and tell
-  everyone (a big jump).
+Witnesses raise an eyebrow 🤨. Roughly, per witness (up to two):
+- **A victim limping about, or being dragged back:** very fast (about 20% a second).
+- **Walking about with blood on you:** about 4% a second in the dining room.
+- **Leading someone into the back** where people can see you: about 2.5% a second. Walking
+  them through the dining room looks like you're showing them to a table; it's once they're
+  in the kitchen that people near the pass notice.
 - **Your victim getting bored:** dawdle too long on the "tour" (once they're in the kitchen)
   and they wander off (a small jump).
 
-It drains slowly while nobody's watching. If it fills up you're **Busted!** The police close
+It drains slowly while nobody's watching. If it fills up, or a victim gets out of the front
+door, you're **Busted!** The police close
 the restaurant and you can open up again from scratch.
 
 ## Playing it

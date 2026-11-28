@@ -137,7 +137,9 @@ function busted() {
   state = "caught";
   Sound.siren();
   const n = Customers.victims.length;
-  document.getElementById("caught-text").textContent = n
+  document.getElementById("caught-text").textContent = Customers.escapedName
+    ? Customers.escapedName + " limped out of the front door and went straight to the police. Oops."
+    : n
     ? "The neighbours noticed. " + Customers.victims.slice(-3).join(", ") + (n > 3 ? " and " + (n - 3) + " more" : "") + " won't be coming back for dinner... and neither will anyone else."
     : "The neighbours got suspicious. The police have closed the restaurant.";
   document.getElementById("caught-stats").textContent = "Takings: £" + Customers.money + " · Happy customers: " + Customers.happy + " · Ingredients sourced: " + n;

@@ -63,12 +63,22 @@ const Suspicion = {
     const lure = Customers.leading && Customers.leading.lured ? Customers.leading.members[0] : null;
     if (lure) {
       const w = out ? this.witnesses(lure.pos.x, lure.pos.z, 9) : nearPass ? this.witnesses(lure.pos.x, lure.pos.z, 5).filter((p) => p.members[0].pos.z < 2) : [];
-      rate += (out ? 5 : 3) * Math.min(2, w.length);
+      rate += (out ? 2.5 : 1.5) * Math.min(2, w.length);
       w.forEach((p) => seen.add(p));
     }
     if (player.bloody) {
       const w = out ? this.witnesses(player.pos.x, player.pos.z, 7) : nearPass ? this.witnesses(player.pos.x, player.pos.z, 4.5) : [];
-      rate += (out ? 8 : 3) * Math.min(2, w.length);
+      rate += (out ? 4 : 1.5) * Math.min(2, w.length);
+      w.forEach((p) => seen.add(p));
+    }
+    // a bleeding customer hobbling past, or being dragged off: that's noticed
+    for (const party of Customers.parties) {
+      if (party.state !== "escaping" && party.state !== "dragged") continue;
+      const c = party.members[0], vz = World.zoneAt(c.pos.x, c.pos.z);
+      const vOut = vz === "dining" || vz === "outside";
+      const vNearPass = vz === "kitchen" && c.pos.z > -5.5;
+      const w = vOut ? this.witnesses(c.pos.x, c.pos.z, 9) : vNearPass ? this.witnesses(c.pos.x, c.pos.z, 5).filter((p) => p.members[0].pos.z < 2) : [];
+      rate += (party.wounded || party.state === "dragged" ? 22 : 12) * Math.min(2, w.length);
       w.forEach((p) => seen.add(p));
     }
     for (const p of seen) {
@@ -78,10 +88,10 @@ const Suspicion = {
 
     this.rising = rate > 0;
     if (rate > 0) this.value += rate * dt;
-    else this.value -= 1.0 * dt;
+    else this.value -= 1.2 * dt;
     this.value = Math.max(0, Math.min(100, this.value));
     this.render();
-    if (this.value >= 100 && !this.caught) {
+    if ((this.value >= 100 || Customers.escapedName) && !this.caught) {
       this.caught = true;
       return true;   // busted!
     }

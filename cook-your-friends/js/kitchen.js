@@ -264,6 +264,7 @@ const Kitchen = {
 
   // ---------- Grab ----------
   grab(p) {
+    if (Customers.dragging) { this.nope("Your hands are full... of " + Customers.leading.members[0].name); return; }
     if (this.ctarget) { Customers.interact(this.ctarget, p); return; }
     const st = this.target, held = p.held;
     if (!st) { if (held) this.say("Find a counter to put it on"); return; }

@@ -170,6 +170,15 @@ const Fx = {
     this.parts.push({ m: s, vx: 0, vy: 0, vz: 0, life: 12, max: 12, gravity: 0, size: 1, opacity: 0.85, flat: true });
   },
 
+  // a drop of blood left on the floor (a trail behind someone hurt)
+  drip(x, z) {
+    const s = new THREE.Mesh(new THREE.CircleGeometry(0.05 + Math.random() * 0.06, 6), new THREE.MeshBasicMaterial({ color: 0x9e1b25, transparent: true, opacity: 0.85, depthWrite: false }));
+    s.rotation.x = -Math.PI / 2;
+    s.position.set(x + (Math.random() - 0.5) * 0.3, 0.013, z + (Math.random() - 0.5) * 0.3);
+    this.scene.add(s);
+    this.parts.push({ m: s, vx: 0, vy: 0, vz: 0, life: 15, max: 15, gravity: 0, size: 1, opacity: 0.85, flat: true });
+  },
+
   poof(x, y, z) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;

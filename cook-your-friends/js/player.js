@@ -103,7 +103,9 @@ const Player = {
     }
 
     // ---- moving ----
-    const tx = wx * this.speed, tz = wz * this.speed;
+    // dragging someone along slows you right down
+    const speed = this.speed * (Customers.dragging ? 0.6 : 1);
+    const tx = wx * speed, tz = wz * speed;
     const k = 1 - Math.exp(-this.accel * dt);
     this.vel.x += (tx - this.vel.x) * k;
     this.vel.y += (tz - this.vel.y) * k;
@@ -192,6 +194,7 @@ const Player = {
       armR = -1.5 + Math.max(0, Math.sin(this.t * 32)) * 0.9;
     }
     P.armL.rotation.x += (armL - P.armL.rotation.x) * Math.min(1, dt * 20);
+    if (Customers.dragging) armR = 0.9;   // hauling someone along behind you
     P.armR.rotation.x = this.chopping ? armR : P.armR.rotation.x + (armR - P.armR.rotation.x) * Math.min(1, dt * 20);
     P.armL.rotation.z = -0.12 + this.carryBlend * 0.25;   // hands come together to carry
     P.armR.rotation.z = 0.12 - this.carryBlend * 0.25;

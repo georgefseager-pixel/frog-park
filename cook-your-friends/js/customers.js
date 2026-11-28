@@ -22,6 +22,12 @@
 // cooked on the stove and goes into the expensive dishes. Anyone who sees
 // you leading someone into the back, or sees blood on your apron, gets
 // suspicious (see suspicion.js).
+//
+// Don't stop halfway! Let go of Use mid-chop (or leave someone in the
+// freezer too long) and they break free and limp off towards the front
+// door, bleeding. Anyone who sees them gets very suspicious very fast, and
+// if they make it out of the front door it's all over. Grab them to drag
+// them back to the freezer (slowly, with your hands full).
 
 const MENU = [
   { id: "green", name: "Green Salad", ing: ["lettuce"], price: 6 },
@@ -72,6 +78,10 @@ const NAMES = ["Pip", "Bramble", "Mabel", "Otto", "Juniper", "Biscuit", "Clover"
 // Patience for each waiting stage, in seconds
 const PATIENCE = { waiting: 55, ready: 45, waitingFood: 110, finished: 50, wantsBill: 45, luring: 40, trapped: 35 };
 const CHOP_PERSON = 2.6;    // seconds of chopping
+const CHOP_LETGO = 0.4;     // stop chopping this long and they break free
+const LIMP_SPEED = 0.95;    // how fast a wounded escapee hobbles (m/s)
+const FLEE_SPEED = 1.5;     // ...and an unhurt one
+const DOOR_OUT_Z = 7.7;     // past here, they're out of the front door
 // The first few arrivals are set, so you get to learn the ropes and then
 // meet a 🍖 customer early: a normal regular, then a lone lurable one, a
 // pair, and another lone lurable one. After that it's random, but never
@@ -127,6 +137,7 @@ const Customers = {
     this.gibs = [];
     this.victims = [];
     this.arrivals = 0;
+    this.escapedName = null;
     this.sinceLurable = 0;
     this.meatOrders = 0;
     this.timer = 3;
@@ -267,7 +278,7 @@ const Customers = {
       if (!best || score < best.score) best = { kind, ref, score };
     };
     for (const party of this.parties) {
-      if (party.state !== "waiting" && party.state !== "arriving" && party.state !== "trapped") continue;
+      if (party.state !== "waiting" && party.state !== "arriving" && party.state !== "trapped" && party.state !== "escaping") continue;
       for (const c of party.members) consider("party", party, c.pos.x, c.pos.z, 0.3);
     }
     for (const t of World.tables) consider("table", t, t.x, t.z, t.reach);
@@ -282,6 +293,7 @@ const Customers = {
   },
 
   describeGrab(target, p) {
+    if (target.kind === "party" && target.ref.state === "escaping") return p.held || this.leading ? null : "Grab them!";
     if (target.kind === "party") return this.leading ? null : "Follow me";
     const t = target.ref, party = t.party, held = p.held;
     if (!party) {
@@ -300,6 +312,12 @@ const Customers = {
   interact(target, p) {
     if (target.kind === "party") {
       const party = target.ref;
+      if (party.state === "escaping") {
+        if (p.held) { Kitchen.nope("Drop what you're carrying first!"); return; }
+        if (this.leading) { Kitchen.nope("Your hands are full!"); return; }
+        this.drag(party, p);
+        return;
+      }
       if (this.leading) { Kitchen.nope("You're already showing someone to a table"); return; }
       if (party.state === "trapped") { Kitchen.say("Brrr..."); return; }
       if (party.state !== "waiting") { Kitchen.nope("Let them get through the door first"); return; }
@@ -383,8 +401,35 @@ const Customers = {
     Tutorial.done("lure");
   },
 
+  // They got away from the chopping block: off they go for the front door
+  escape(party) {
+    const c = party.members[0];
+    if (this.leading === party) this.leading = null;
+    party.wounded = party.chop > 0;
+    c.speed = party.wounded ? LIMP_SPEED : FLEE_SPEED;
+    c.pose = "stand";
+    c.path = this.routeOut(c);
+    this.setState(party, "escaping");
+    Sound.squeak();
+    UI.toast(c.name + (party.wounded ? " is limping away! Grab them!" : " escaped from the freezer! Grab them!"));
+  },
+
+  // Grab an escapee and drag them back
+  drag(party, p) {
+    const c = party.members[0];
+    c.path = [];
+    this.leading = party;
+    this.trail = [{ x: c.pos.x, z: c.pos.z }, { x: p.pos.x, z: p.pos.z }];
+    this.setState(party, "dragged");
+    Sound.pickup();
+    UI.toast("Got you! Back to the freezer...");
+  },
+
+  get dragging() { return !!(this.leading && this.leading.state === "dragged"); },
+
   chopPerson(party, p, dt) {
     const c = party.members[0];
+    party.chopIdle = 0;
     party.chop += dt / CHOP_PERSON;
     c.flinch = 1;
     if (Kitchen.tick(dt, 0.22, party)) {
@@ -683,14 +728,12 @@ const Customers = {
       // (people outside in the queue are a little more patient)
       party.patience -= dt * (party.state === "waiting" && party.slot > 0 ? 0.6 : 1);
       if (party.patience <= 0 && party.state === "trapped") {
-        UI.toast(party.members[0].name + " escaped from the freezer and told everyone!");
-        Suspicion.add(35);
-        this.leave(party, true);
+        this.escape(party);
         return;
       }
       if (party.patience <= 0 && party.state === "luring") {
         UI.toast(party.members[0].name + " got bored of the tour and left");
-        Suspicion.add(10);
+        Suspicion.add(6);
         this.leave(party, true);
         return;
       }
@@ -740,6 +783,34 @@ const Customers = {
         }
         break;
       }
+      case "trapped":
+        // chopped partway and then left alone? They make a break for it
+        if (party.chop > 0) {
+          party.chopIdle = (party.chopIdle || 0) + dt;
+          if (party.chopIdle > CHOP_LETGO) { this.escape(party); return; }
+        }
+        break;
+      case "escaping": {
+        const c = party.members[0];
+        if (party.wounded && Kitchen.tick(dt, 0.45, c)) Fx.drip(c.pos.x, c.pos.z);
+        if (c.pos.z > DOOR_OUT_Z) { this.escapedName = c.name; return; }   // out! (main.js ends the game)
+        if (!walking) { this.escapedName = c.name; return; }
+        break;
+      }
+      case "dragged": {
+        const c = party.members[0];
+        this.steer(c, this.trailPoint(0.7), dt, 6, 0.1);
+        if (party.wounded && Kitchen.tick(dt, 0.5, c)) Fx.drip(c.pos.x, c.pos.z);
+        if (World.zoneAt(c.pos.x, c.pos.z) === "freezer") {
+          this.leading = null;
+          c.path = [{ x: World.freezerSpot.x, z: World.freezerSpot.z }];
+          this.setState(party, "trapped");
+          party.chopIdle = -1.5;   // a moment to get your knife ready
+          Sound.freezer();
+          UI.toast("Back in the freezer. Finish the job!");
+        }
+        break;
+      }
       case "seating":
         if (!walking) {
           for (const c of party.members) { c.pose = "sit"; c.facing = c.seat.facing; }
@@ -775,7 +846,7 @@ const Customers = {
     }
 
     for (const c of party.members) {
-      if (party.state !== "following" && party.state !== "luring") this.walkPath(c, dt);
+      if (party.state !== "following" && party.state !== "luring" && party.state !== "dragged") this.walkPath(c, dt);
       this.animate(c, dt, party);
     }
   },
@@ -839,6 +910,23 @@ const Customers = {
       if (party.slot === 0 && Math.sin(c.t * 0.9) > 0.85) { armR = -2.7; armRz = 0.4 + Math.sin(c.t * 10) * 0.2; }
     }
     if (party.state === "leaving" && party.angry) headX = -0.15;
+    if (party.state === "escaping" && party.wounded) {
+      // hobbling: one leg dragged stiff, leaning over, clutching an arm
+      legX = Math.max(0, s) * 0.9 * a;
+      P.legR.rotation.x = 0.25;
+      c.parts.body.rotation.z = 0.18 + Math.sin(c.walkPhase) * 0.08;
+      armL = -1.2; armLz = 0.9; armR = -0.3 + Math.sin(c.t * 3) * 0.2;
+      headX = 0.2;
+    } else if (party.state === "escaping") {
+      armL = -2.7 + Math.sin(c.t * 14) * 0.4; armR = -2.7 - Math.sin(c.t * 14) * 0.4;   // arms in the air, fleeing
+    }
+    if (party.state === "dragged") {
+      // being hauled along by one arm, heels dragging
+      armR = -2.9; armRz = 0.2; armL = -0.4 + Math.sin(c.t * 9) * 0.6;
+      legX = 0.4;
+      headX = -0.25;
+      c.parts.body.rotation.z = Math.sin(c.t * 7) * 0.1;
+    }
     if (party.state === "trapped" && !c.path.length) {
       // shivering, arms hugged round themselves; flailing while being chopped
       const shake = Math.sin(c.t * 40) * 0.04;
@@ -851,8 +939,8 @@ const Customers = {
       }
     }
 
-    P.legL.rotation.x = sitting ? legX : legX;
-    P.legR.rotation.x = sitting ? legX : -legX;
+    P.legL.rotation.x = legX;
+    if (!(party.state === "escaping" && party.wounded)) P.legR.rotation.x = sitting || party.state === "dragged" ? legX : -legX;
     P.armL.rotation.x += (armL - P.armL.rotation.x) * Math.min(1, dt * 12);
     P.armR.rotation.x += (armR - P.armR.rotation.x) * Math.min(1, dt * 12);
     P.armL.rotation.z = armLz;
@@ -861,7 +949,7 @@ const Customers = {
     P.head.rotation.x += (headX - P.head.rotation.x) * Math.min(1, dt * 6);
     P.head.rotation.z = headZ;
     P.body.rotation.x = sitting ? -0.05 : a * 0.06;
-    if (party.state !== "trapped") P.body.rotation.z = 0;
+    if (party.state !== "trapped" && party.state !== "escaping" && party.state !== "dragged") P.body.rotation.z = 0;
 
     c.mesh.position.set(c.pos.x, sitting ? 0.24 : 0, c.pos.z);
     if (sitting) {
@@ -880,6 +968,8 @@ const Customers = {
       case "waiting": return party.slot === 0 ? '<span class="big">👋</span><span class="small">' + (party.size > 1 ? "Table for 2" : "Table for 1") + "</span>" : '<span class="big">🙂</span>';
       case "following": return party.refusing ? '<span class="big">🙅</span><span class="small">Staff only!</span>' : '<span class="big">🙂</span>';
       case "luring": return '<span class="big">😊</span><span class="small">Ooh, a tour!</span>';
+      case "escaping": return party.wounded ? '<span class="big wave">🤕</span><span class="small">HELP!!</span>' : '<span class="big wave">😨</span><span class="small">HELP!!</span>';
+      case "dragged": return '<span class="big">😵</span><span class="small">Noooo...</span>';
       case "trapped": return party.chop > 0 ? '<span class="big">😱</span>' : '<span class="big">🥶</span><span class="small">Where\'s the dessert?</span>';
       case "browsing": return '<span class="big">📖</span>';
       case "ready": return '<span class="big wave">🙋</span><span class="small">Ready to order!</span>';
@@ -908,7 +998,7 @@ const Customers = {
       el.style.display = "";
       // above the first member's head (or the middle of the table)
       const c = party.members[0];
-      if (party.table && party.state !== "following" && party.state !== "leaving" && party.state !== "luring") v.set(party.table.x, 1.9, party.table.z);
+      if (party.table && party.state !== "following" && party.state !== "leaving" && party.state !== "luring" && party.state !== "escaping" && party.state !== "dragged") v.set(party.table.x, 1.9, party.table.z);
       else v.set(c.pos.x, 1.75 * c.mesh.scale.y, c.pos.z);
       v.project(this.camera);
       el.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px) translate(-50%, -100%)`;
