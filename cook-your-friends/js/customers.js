@@ -14,9 +14,10 @@
 // paying (any plates they leave behind still need clearing).
 //
 // The secret menu: some customers who come in on their own are "lurable"
-// (🍖 on their bubble). Press Use on them and they'll happily follow you
-// for a "tour of the kitchen". Lead them into the walk-in freezer and
-// they're trapped. Hold Use to chop them up like anything else: they fall
+// (🍖 on their bubble). Greet them as usual, but instead of a table, lead
+// them through the café doors: they think it's a "tour of the kitchen".
+// (Anyone else stops at the doors: staff only!) Lead them on into the
+// walk-in freezer and they're trapped. Hold Use to chop them up like anything else: they fall
 // to pieces, and the pieces become meat in the chest freezer. Meat is
 // cooked on the stove and goes into the expensive dishes. Anyone who sees
 // you leading someone into the back, or sees blood on your apron, gets
@@ -42,12 +43,14 @@ const MEAT_LINES = [
   "My compliments to the chef!",
   "I could eat my neighbours under the table!",
 ];
+// what a 🍖 customer says as you take them into the kitchen
 const LURE_LINES = [
-  "Fancy a tour of the kitchen?",
-  "You've won a free dessert! It's in the back...",
-  "Have you seen our walk-in freezer? It's very roomy.",
-  "Come and meet the chef! (That's me.)",
+  "Ooh, a tour of the kitchen?",
+  "Is this where the free dessert is?",
+  "Are we going to meet the chef?",
+  "I've always wanted to see behind the scenes!",
 ];
+const KITCHEN_Z = -2.6;   // anywhere further back than this is the kitchen
 
 const SPECIES = [
   { animal: "bear", skin: 0xa0714a, muzzle: 0xe8cfa8, inner: 0x7a4f32 },
@@ -68,8 +71,6 @@ const NAMES = ["Pip", "Bramble", "Mabel", "Otto", "Juniper", "Biscuit", "Clover"
 
 // Patience for each waiting stage, in seconds
 const PATIENCE = { waiting: 55, ready: 45, waitingFood: 110, finished: 50, wantsBill: 45, luring: 40, trapped: 35 };
-// states you can lure a lurable customer away from
-const LURABLE_FROM = ["waiting", "browsing", "ready", "waitingFood", "finished", "wantsBill"];
 const CHOP_PERSON = 2.6;    // seconds of chopping
 // The first few arrivals are set, so you get to learn the ropes and then
 // meet a 🍖 customer early: a normal regular, then a lone lurable one, a
@@ -276,14 +277,8 @@ const Customers = {
   // What Grab and Use would do (for the button labels)
   describe(target, p) {
     const party = target.kind === "party" ? target.ref : target.ref.party;
-    let use = null;
     if (party && party.state === "trapped") return { grab: null, use: p.held ? null : "Chop" };
-    if (party && this.canLure(party)) use = "Lure";
-    return { grab: this.describeGrab(target, p), use };
-  },
-
-  canLure(party) {
-    return party.lurable && !this.leading && LURABLE_FROM.includes(party.state);
+    return { grab: this.describeGrab(target, p), use: null };
   },
 
   describeGrab(target, p) {
@@ -313,7 +308,7 @@ const Customers = {
       // start a breadcrumb trail from them to you
       this.trail = [...party.members.map((c) => ({ x: c.pos.x, z: c.pos.z })).reverse(), { x: p.pos.x, z: p.pos.z }];
       Sound.call();
-      UI.toast(party.size > 1 ? "Table for two! Follow me..." : "Table for one! Follow me...");
+      UI.toast(party.lurable ? "Table for one? Follow me... 🍖" : party.size > 1 ? "Table for two! Follow me..." : "Table for one! Follow me...");
       return;
     }
     const t = target.ref, party = t.party, held = p.held;
@@ -376,30 +371,12 @@ const Customers = {
       if (!held) return null;
       return this.chopPerson(party, p, dt);
     }
-    if (pressed) {
-      if (this.canLure(party)) this.lure(party, p);
-      else if (party.lurable && this.leading) Kitchen.nope("One at a time...");
-      else if (!party.lurable && party.state !== "eating") Kitchen.say(party.size > 1 ? "They'd be missed..." : "Not this one. Too sharp.");
-    }
     return null;
   },
 
-  lure(party, p) {
-    const c = party.members[0];
-    // get up from the table (leaving any plates behind)
-    if (party.table) {
-      const t = party.table;
-      if (c.plate) this.dirtyOnTable(t, c);
-      if (c.seat) c.seat.customer = null;
-      c.seat = null;
-      t.party = null;
-      party.table = null;
-    }
-    c.path = [];
-    c.pose = "stand";
-    this.leading = party;
+  // A 🍖 customer you're leading has followed you into the kitchen
+  lure(party) {
     party.lured = true;
-    this.trail = [{ x: c.pos.x, z: c.pos.z }, { x: p.pos.x, z: p.pos.z }];
     this.setState(party, "luring");
     Sound.call();
     UI.toast(LURE_LINES[Math.floor(Math.random() * LURE_LINES.length)]);
@@ -728,12 +705,28 @@ const Customers = {
       case "arriving":
         if (!walking) this.setState(party, "waiting");
         break;
-      case "following":
+      case "following": {
+        let refusing = false;
         party.members.forEach((c, i) => {
           const tgt = this.trailPoint((i + 1) * 0.85);
+          if (tgt.z < KITCHEN_Z && !party.lurable) {
+            // "That's staff only!" They wait by the doors till you come back
+            refusing = true;
+            c.moving = 0;
+            c.facing = Player.turnTowards(c.facing, Math.atan2(player.pos.x - c.pos.x, player.pos.z - c.pos.z), dt * 8);
+            return;
+          }
           this.steer(c, tgt, dt, 4.8, 0.15);
         });
+        if (refusing !== !!party.refusing) {
+          party.refusing = refusing;
+          party.dirtyUI = true;
+          if (refusing) { Sound.nope(); UI.toast(party.size > 1 ? "They won't go in the kitchen. Too many witnesses..." : party.members[0].name + " won't go in the kitchen. Too sharp!"); }
+        }
+        // a 🍖 customer steps through the café doors...
+        if (party.lurable && party.size === 1 && party.members[0].pos.z < KITCHEN_Z) this.lure(party);
         break;
+      }
       case "luring": {
         const c = party.members[0];
         this.steer(c, this.trailPoint(0.85), dt, 4.8, 0.15);
@@ -885,7 +878,7 @@ const Customers = {
     const ing = (dish) => dish.ing.map((i) => ICONS[i]).join("");
     switch (party.state) {
       case "waiting": return party.slot === 0 ? '<span class="big">👋</span><span class="small">' + (party.size > 1 ? "Table for 2" : "Table for 1") + "</span>" : '<span class="big">🙂</span>';
-      case "following": return '<span class="big">🙂</span>';
+      case "following": return party.refusing ? '<span class="big">🙅</span><span class="small">Staff only!</span>' : '<span class="big">🙂</span>';
       case "luring": return '<span class="big">😊</span><span class="small">Ooh, a tour!</span>';
       case "trapped": return party.chop > 0 ? '<span class="big">😱</span>' : '<span class="big">🥶</span><span class="small">Where\'s the dessert?</span>';
       case "browsing": return '<span class="big">📖</span>';
@@ -907,8 +900,6 @@ const Customers = {
       const alarmed = party.alarm > 0;
       if (alarmed !== !!party.wasAlarmed) { party.wasAlarmed = alarmed; party.dirtyUI = true; }
       if (party.chop > 0 && !party.choppedUI) { party.choppedUI = true; party.dirtyUI = true; }
-      const lureNow = this.canLure(party);
-      if (lureNow !== party.lureShown) { party.lureShown = lureNow; party.dirtyUI = true; }
       if (party.state === "arriving" || party.state === "seating" || (party.state === "waiting" && party.slot > 1) || (party.state === "leaving" && party.timer <= 0)) {
         el.style.display = "none";
         continue;
@@ -925,7 +916,7 @@ const Customers = {
         party.dirtyUI = false;
         el.querySelector(".bubble-body").innerHTML = alarmed ? '<span class="big">🤨</span>' : this.bubbleContent(party);
         // 🍖: only you can see who's... available
-        if (this.canLure(party) || (party.lurable && party.state === "waiting")) el.querySelector(".bubble-body").insertAdjacentHTML("beforeend", '<span class="lure-tag">🍖</span>');
+        if (party.lurable && (party.state === "waiting" || party.state === "following")) el.querySelector(".bubble-body").insertAdjacentHTML("beforeend", '<span class="lure-tag">🍖</span>');
         el.className = "bubble s-" + party.state + (PATIENCE[party.state] ? " timed" : "") + (alarmed ? " alarmed" : "");
       }
       if (PATIENCE[party.state]) {

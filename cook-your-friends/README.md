@@ -56,8 +56,10 @@ There's only one place to get meat.
    pair, and another lone 🍖 one, about 10 to 14 seconds apart. After that, 3 in 4 loners
    are lurable, and a lurable one is guaranteed at least once a minute. The first order
    after you've got meat in stock is always a meat dish.
-2. **Lure them.** Face them (at the door, or at their table any time before they eat) and
-   press **Use**. "Fancy a tour of the kitchen?" They get up and follow you happily.
+2. **Lure them.** Greet them at the door as usual (Grab, "Follow me"), but instead of
+   taking them to a table, lead them through the café doors into the kitchen. They think
+   it's a tour: "Ooh, a tour of the kitchen?" Customers without the 🍖 stop at the doors
+   ("Staff only!") and wait there until you come back and take them to a table.
 3. **Into the freezer.** Lead them through the kitchen into the walk-in freezer. Once
    they're inside they're trapped, shivering 🥶 and asking where the dessert is.
 4. **Chop chop.** Face them and hold **Use**. You chop them like any other ingredient: cuts
@@ -78,13 +80,14 @@ lower.
 ### Suspicion
 The meter under your takings fills up when customers see something they shouldn't.
 Witnesses raise an eyebrow 🤨.
-- **Leading someone to the back** where people can see you. It's worst in the dining room;
-  in the kitchen, only people sitting near the pass can see in.
+- **Leading someone into the back** where people can see you. Walking them through the
+  dining room looks like you're showing them to a table; it's once they're in the kitchen
+  that people near the pass notice.
 - **Walking about with blood on you.**
 - **Your victim escaping:** leave someone in the freezer too long and they get out and tell
   everyone (a big jump).
-- **Your victim getting bored:** dawdle too long on the "tour" and they wander off (a small
-  jump).
+- **Your victim getting bored:** dawdle too long on the "tour" (once they're in the kitchen)
+  and they wander off (a small jump).
 
 It drains slowly while nobody's watching. If it fills up you're **Busted!** The police close
 the restaurant and you can open up again from scratch.
@@ -107,7 +110,7 @@ testing. Make the browser window tall and narrow to see it the way a phone does.
 |---|---|---|---|
 | Walk | Drag anywhere on the left side (a stick appears under your thumb) | WASD / arrows | Left stick / D-pad |
 | Grab: pick up, put down, take from a crate, plate food, bin it; greet, seat, take orders, serve, clear, give the bill | **Grab** (big yellow button) | Space or J | A |
-| Use: hold to chop on a chopping board (or... someone in the freezer), wash up or scrub your apron at the sink; press to lure a 🍖 customer | **Use** (hold) | Hold E or K | Hold X |
+| Use: hold to chop on a chopping board (or... someone in the freezer), wash up or scrub your apron at the sink | **Use** (hold) | Hold E or K | Hold X |
 | Dash | **Dash** | Shift or L | B or RB |
 | Pause | ❚❚ (top right) | Esc or P | Menu (☰) |
 
