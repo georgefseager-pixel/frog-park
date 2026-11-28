@@ -1,0 +1,174 @@
+// ============================================================
+// ui.js — on-screen bits: toasts, button labels, the prep checklist,
+// and little particle effects
+// ============================================================
+
+const UI = {
+  init() {
+    this.toastEl = document.getElementById("toast");
+    this.grabLabel = document.getElementById("grab-label");
+    this.useLabel = document.getElementById("use-label");
+    this.useBtn = document.querySelector('[data-action="use"]');
+    this.grabBtn = document.querySelector('[data-action="grab"]');
+    this.promptGrab = document.getElementById("prompt-grab");
+    this.promptUse = document.getElementById("prompt-use");
+    this.promptGrabText = document.getElementById("prompt-grab-text");
+    this.promptUseText = document.getElementById("prompt-use-text");
+    this.toastT = 0;
+  },
+
+  toast(msg) {
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.remove("show");
+    void this.toastEl.offsetWidth; // restart the pop-in
+    this.toastEl.classList.add("show");
+    this.toastT = 1.8;
+  },
+
+  update(dt, desc) {
+    if (this.toastT > 0) {
+      this.toastT -= dt;
+      if (this.toastT <= 0) this.toastEl.classList.remove("show");
+    }
+    // button labels follow what the button would do right now
+    const g = desc.grab, u = desc.use;
+    if (this._g !== g) {
+      this._g = g;
+      this.grabLabel.textContent = g || "Grab";
+      this.grabBtn.classList.toggle("live", !!g);
+      this.promptGrab.classList.toggle("hidden", !g);
+      this.promptGrabText.textContent = g || "";
+    }
+    if (this._u !== u) {
+      this._u = u;
+      this.useLabel.textContent = u || "Use";
+      this.useBtn.classList.toggle("live", !!u);
+      this.promptUse.classList.toggle("hidden", !u);
+      this.promptUseText.textContent = u || "";
+    }
+  },
+};
+
+// ------------------------------------------------------------
+// The prep checklist: a little tutorial for the controls
+// ------------------------------------------------------------
+const Tutorial = {
+  steps: [
+    { id: "crate", text: "Take a vegetable from a crate" },
+    { id: "chop", text: "Chop it on a chopping board" },
+    { id: "plate", text: "Put it on a plate" },
+    { id: "serve", text: "Serve it on the pass" },
+    { id: "dash", text: "Do a dash" },
+    { id: "freezer", text: "Check the walk-in freezer" },
+  ],
+  doneSet: new Set(),
+
+  init() {
+    this.el = document.getElementById("checklist");
+    this.listEl = document.getElementById("checklist-items");
+    this.countEl = document.getElementById("checklist-count");
+    this.nextEl = document.getElementById("checklist-next");
+    // on a tall phone it starts folded down to the next step (tap to see them all)
+    if (window.innerHeight > window.innerWidth) this.el.classList.add("collapsed");
+    this.el.addEventListener("pointerdown", (e) => { e.stopPropagation(); this.el.classList.toggle("collapsed"); });
+    this.render();
+  },
+
+  reset() {
+    this.doneSet.clear();
+    this.el.classList.remove("finished");
+    this.render();
+  },
+
+  done(id) {
+    if (this.doneSet.has(id)) return;
+    this.doneSet.add(id);
+    this.render();
+    const li = this.listEl.querySelector(`[data-id="${id}"]`);
+    if (li) li.classList.add("just");
+    if (id === "freezer") UI.toast("Brr! Plenty of room in here...");
+    if (this.doneSet.size === this.steps.length) {
+      setTimeout(() => {
+        UI.toast("Kitchen's ready! Customers coming soon...");
+        this.el.classList.add("finished");
+      }, 900);
+    }
+  },
+
+  render() {
+    this.countEl.textContent = this.doneSet.size + "/" + this.steps.length;
+    const next = this.steps.find((s) => !this.doneSet.has(s.id));
+    this.nextEl.textContent = next ? next.text : "All done!";
+    this.listEl.innerHTML = "";
+    for (const s of this.steps) {
+      const li = document.createElement("li");
+      li.dataset.id = s.id;
+      li.textContent = s.text;
+      if (this.doneSet.has(s.id)) li.classList.add("done");
+      this.listEl.appendChild(li);
+    }
+  },
+};
+
+// ------------------------------------------------------------
+// Fx: dust puffs, chopped bits and sparkles
+// ------------------------------------------------------------
+const Fx = {
+  parts: [],
+  colors: { tomato: 0xe0372e, lettuce: 0x6cbf4a, onion: 0xe6c3d0, potato: 0xf2d27a },
+
+  init(scene) {
+    this.scene = scene;
+    this.geo = new THREE.IcosahedronGeometry(1, 0);
+  },
+
+  spawn(x, y, z, color, size, vx, vy, vz, life, gravity, opacity = 1) {
+    const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity }));
+    m.position.set(x, y, z);
+    m.scale.setScalar(size);
+    this.scene.add(m);
+    this.parts.push({ m, vx, vy, vz, life, max: life, gravity, size, opacity });
+  },
+
+  dust(x, z, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawn(x + Math.cos(a) * 0.15, 0.08, z + Math.sin(a) * 0.15, 0xffffff, 0.07 + Math.random() * 0.05,
+        Math.cos(a) * 0.6, 0.5 + Math.random() * 0.4, Math.sin(a) * 0.6, 0.45, 0, 0.7);
+    }
+  },
+
+  bits(x, y, z, type) {
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawn(x, y, z, this.colors[type] || 0xffffff, 0.03, Math.cos(a) * 1.2, 1.6 + Math.random(), Math.sin(a) * 1.2, 0.5, 9);
+    }
+  },
+
+  sparkle(x, y, z) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      this.spawn(x, y, z, 0xfff2a8, 0.045, Math.cos(a) * 1.4, 1 + Math.random(), Math.sin(a) * 1.4, 0.6, 3);
+    }
+  },
+
+  update(dt) {
+    for (let i = this.parts.length - 1; i >= 0; i--) {
+      const p = this.parts[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.scene.remove(p.m);
+        p.m.material.dispose();
+        this.parts.splice(i, 1);
+        continue;
+      }
+      p.vy -= p.gravity * dt;
+      p.m.position.x += p.vx * dt;
+      p.m.position.y = Math.max(0.02, p.m.position.y + p.vy * dt);
+      p.m.position.z += p.vz * dt;
+      const k = p.life / p.max;
+      p.m.material.opacity = p.opacity * k;
+      p.m.scale.setScalar(p.size * (0.4 + 0.6 * k));
+    }
+  },
+};

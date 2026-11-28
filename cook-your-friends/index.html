@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="screen-orientation" content="portrait">
+  <meta name="theme-color" content="#2f3b52">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cook (For) Your Friends</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Prep checklist (top left) -->
+  <div id="checklist" class="hud">
+    <div class="checklist-title">Before we open <span id="checklist-count"></span></div>
+    <div id="checklist-next"></div>
+    <ul id="checklist-items"></ul>
+  </div>
+
+  <button id="btn-pause" class="hud" data-action="pause" aria-label="Pause">❚❚</button>
+
+  <div id="toast"></div>
+
+  <!-- Keyboard / controller: what Grab and Use would do -->
+  <div id="prompts" class="hud">
+    <div id="prompt-grab" class="prompt hidden">
+      <span class="key keys-only">Space</span><span class="key pad-only">Ⓐ</span>
+      <span id="prompt-grab-text"></span>
+    </div>
+    <div id="prompt-use" class="prompt hidden">
+      <span class="key keys-only">Hold E</span><span class="key pad-only">Hold Ⓧ</span>
+      <span id="prompt-use-text"></span>
+    </div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="touch" class="hud">
+    <div id="stick-zone"></div>
+    <div id="stick"><div id="stick-knob"></div></div>
+    <div id="buttons">
+      <button class="pad-btn dash" data-action="dash" aria-label="Dash">
+        <svg viewBox="0 0 48 48"><path d="M8 16h20M4 24h26M10 32h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M30 12l12 12-12 12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label">Dash</span>
+      </button>
+      <button class="pad-btn use" data-action="use" aria-label="Use">
+        <svg viewBox="0 0 48 48"><path d="M10 38L32 16" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M28 12c6-6 14-4 12 4L22 34z" fill="currentColor"/></svg>
+        <span class="btn-label" id="use-label">Use</span>
+      </button>
+      <button class="pad-btn grab" data-action="grab" aria-label="Grab">
+        <svg viewBox="0 0 48 48"><path d="M14 26V14a3 3 0 0 1 6 0v9M20 22V10a3 3 0 0 1 6 0v12M26 22V12a3 3 0 0 1 6 0v12M32 24v-6a3 3 0 0 1 6 0v10c0 8-6 14-13 14h-2c-5 0-8-3-10-6l-5-8a3 3 0 0 1 5-3l2 3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label" id="grab-label">Grab</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title screen -->
+  <div id="title" class="overlay">
+    <div class="title-card">
+      <h1>
+        <span class="t-cook">Cook</span>
+        <span class="t-for">(For)</span>
+        <span class="t-friends">Your Friends</span>
+      </h1>
+      <p class="tagline">A cosy little restaurant, run by you.<br>Everyone's welcome.</p>
+      <div class="start touch-only">Tap to start</div>
+      <div class="start keys-only">Click or press any key</div>
+      <div class="start pad-only">Press Ⓐ</div>
+      <div class="controls keys-only">
+        <div><i>A phone game — keyboard is for testing on a computer</i></div>
+        <div><b>WASD</b> / arrows move</div>
+        <div><b>Space</b> grab / put down</div>
+        <div><b>E</b> (hold) chop</div>
+        <div><b>Shift</b> dash · <b>Esc</b> pause</div>
+      </div>
+      <div class="controls touch-only">
+        <div>Drag on the <b>left</b> to walk</div>
+        <div><b>Grab</b>, <b>Use</b> &amp; <b>Dash</b> on the right</div>
+        <div>Hold your phone upright</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sideways phone: ask to turn it back -->
+  <div id="rotate" class="overlay">
+    <div class="menu"><h2>Turn your phone upright</h2><p>Cook (For) Your Friends is played in portrait.</p></div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="overlay hidden">
+    <div class="menu">
+      <h2>Paused</h2>
+      <button id="btn-resume">Resume</button>
+      <button id="btn-restart">Restart</button>
+      <button id="btn-sound">Sound: on</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/stations.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/kitchen.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

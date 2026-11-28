@@ -1,0 +1,75 @@
+// ============================================================
+// sound.js — tiny made-up sound effects (no audio files)
+// ============================================================
+// Everything is synthesised with WebAudio: soft pops, wooden tocks,
+// knife thunks, a service bell, little footsteps and a dash whoosh.
+
+const Sound = {
+  ctx: null,
+  master: null,
+  muted: false,
+
+  init() {
+    if (this.ctx) { this.ctx.resume && this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.6;
+    this.master.connect(this.ctx.destination);
+    // a short burst of noise, reused for every noisy sound
+    const len = this.ctx.sampleRate * 0.5;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.6;
+  },
+
+  _tone(type, f0, f1, dur, vol, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  },
+
+  _noise(dur, vol, filterType, freq, q = 1, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    s.buffer = this.noiseBuf;
+    f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(this.master);
+    s.start(t, Math.random() * 0.3);
+    s.stop(t + dur + 0.02);
+  },
+
+  pickup() { this._tone("sine", 520, 880, 0.09, 0.25); },
+  putdown() { this._tone("triangle", 300, 160, 0.08, 0.3); this._noise(0.04, 0.15, "bandpass", 1800, 2); },
+  crate() { this._noise(0.12, 0.25, "bandpass", 900, 1.5); this._tone("sine", 600, 900, 0.07, 0.15, 0.03); },
+  chop() { this._noise(0.05, 0.5, "lowpass", 1400); this._tone("square", 140, 70, 0.05, 0.12); },
+  chopped() { this._tone("sine", 660, 660, 0.08, 0.2); this._tone("sine", 990, 990, 0.14, 0.2, 0.08); },
+  bin() { this._tone("triangle", 180, 60, 0.18, 0.35); this._noise(0.1, 0.2, "lowpass", 600); },
+  plate() { this._tone("sine", 1800, 1700, 0.12, 0.08); this._tone("triangle", 400, 250, 0.06, 0.2); },
+  bell() {
+    for (const [f, v] of [[1568, 0.22], [3136, 0.06], [2350, 0.05]]) this._tone("sine", f, f * 0.995, 1.1, v);
+  },
+  nope() { this._tone("square", 200, 150, 0.1, 0.08); },
+  dash() { this._noise(0.22, 0.25, "bandpass", 1200, 0.7); },
+  step(onTile) { this._noise(0.035, onTile ? 0.06 : 0.045, "lowpass", onTile ? 2200 : 900); },
+  door() { this._tone("triangle", 220, 140, 0.15, 0.12); this._noise(0.12, 0.06, "lowpass", 500); },
+  freezer() { this._noise(0.4, 0.12, "lowpass", 300); this._tone("sine", 90, 60, 0.35, 0.15); },
+};
