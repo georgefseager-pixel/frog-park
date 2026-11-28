@@ -196,10 +196,15 @@ const Player = {
     }
     P.armL.rotation.x += (armL - P.armL.rotation.x) * Math.min(1, dt * 20);
     if (Customers.dragging) armR = 0.9;   // hauling someone along behind you
+    if (this.encourageT > 0) {
+      // waving the knife at a slacker
+      this.encourageT -= dt;
+      armR = -2.5 + Math.sin(this.t * 30) * 0.4;
+    }
     P.armR.rotation.x = this.chopping ? armR : P.armR.rotation.x + (armR - P.armR.rotation.x) * Math.min(1, dt * 20);
     P.armL.rotation.z = -0.12 + this.carryBlend * 0.25;   // hands come together to carry
     P.armR.rotation.z = 0.12 - this.carryBlend * 0.25;
-    this.knife.visible = !!this.chopping;
+    this.knife.visible = !!this.chopping || this.encourageT > 0;
     // head bobs and looks down a bit while chopping
     P.head.rotation.x += ((this.chopping ? 0.3 : 0) - P.head.rotation.x) * Math.min(1, dt * 8);
     P.head.rotation.z = Math.sin(this.walkPhase) * 0.05 * a;

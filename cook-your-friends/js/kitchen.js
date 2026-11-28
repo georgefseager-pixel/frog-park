@@ -219,7 +219,9 @@ const Kitchen = {
   describe(p) {
     const st = this.target, held = p.held;
     let grab = null, use = null;
+    if (st && Staff.canChain(st)) return { grab: "Chain here", use: null };
     if (this.ctarget) return Customers.describe(this.ctarget, p);
+    if (st && Staff.needsEncouraging(st)) use = "Encourage";
     if (st) {
       const it = st.item;
       switch (st.type) {
@@ -239,6 +241,7 @@ const Kitchen = {
           break;
         case "sink":
           if (held && held.kind === "dirty") grab = "Wash up";
+          if (use) break;   // (encouraging the washer-upper comes first)
           if (!held && p.bloody) use = "Clean apron";
           else if (!held && st.dirty) use = "Wash";
           break;
@@ -257,16 +260,22 @@ const Kitchen = {
           if (st.type === "stove" && grab === "Put down" && held.type === "meat" && !held.cooked) grab = "Cook it";
           if (st.type === "sink" && grab === "Put down") grab = null;
       }
-      if (st.chopSurface && !held && it && it.kind === "ingredient" && !it.chopped) use = "Chop";
+      if (st.chopSurface && !held && it && it.kind === "ingredient" && !it.chopped && !use) use = "Chop";
+      if (st.worker && !held && !it && !grab && !Customers.leading) grab = "Unchain";
     }
     return { grab, use };
   },
 
   // ---------- Grab ----------
   grab(p) {
+    const st0 = this.target;
+    // leading a "tour guest" (or dragging an escapee) to a chain? Shackle them
+    if (st0 && Staff.canChain(st0)) { Staff.chain(Customers.leading, st0); return; }
     if (Customers.dragging) { this.nope("Your hands are full... of " + Customers.leading.members[0].name); return; }
     if (this.ctarget) { Customers.interact(this.ctarget, p); return; }
     const st = this.target, held = p.held;
+    // empty-handed at a worker's station with nothing to pick up: let them go
+    if (st && st.worker && !held && !st.item && !Customers.leading) { Staff.unchain(st, p); return; }
     if (!st) { if (held) this.say("Find a counter to put it on"); return; }
     const it = st.item;
 
@@ -390,11 +399,15 @@ const Kitchen = {
 
     let busy = null;   // what you're working at (for the chopping animation)
 
+    // a worker chained here who's flagging? Use gives them some encouragement
+    let encouraged = false;
+    if (usePressed && st && Staff.needsEncouraging(st)) { Staff.encourage(st, p); encouraged = true; }
+
     // customers: luring, and... the other thing
     if (this.ctarget) busy = Customers.use(this.ctarget, p, dt, useHeld, usePressed);
 
     // chopping veg
-    if (st && st.chopSurface && !p.held && st.item && st.item.kind === "ingredient" && INGREDIENTS[st.item.type].choppable && !st.item.chopped && useHeld) {
+    if (!encouraged && st && st.chopSurface && !p.held && st.item && st.item.kind === "ingredient" && INGREDIENTS[st.item.type].choppable && !st.item.chopped && useHeld) {
       const it = st.item;
       busy = st;
       this.chopping = { st, it };
@@ -404,16 +417,8 @@ const Kitchen = {
         Fx.bits(st.x, st.topY + 0.1, st.z, it.type);
         it.mesh.scale.set(1.08, 0.88, 1.08);   // the food squashes a little with each chop
       }
-      if (it.progress >= 1) {
-        it.chopped = true;
-        it.progress = 0;
-        this.refresh(it);
-        Sound.chopped();
-        Fx.sparkle(st.x, st.topY + 0.3, st.z);
-        Tutorial.done("chop");
-        busy = null;
-      }
-    } else if (usePressed && !this.ctarget) {
+      if (it.progress >= 1) { this.finishChop(st, it); busy = null; }
+    } else if (usePressed && !this.ctarget && !encouraged) {
       if (st && st.chopSurface && st.item && st.item.type === "meat") this.say("Meat goes on the stove");
       else if (st && st.chopSurface && p.held && p.held.kind === "ingredient" && !p.held.chopped) this.say("Put it down on the board first");
       else if (st && st.type === "stove") this.say("Put raw meat on the stove and it cooks by itself");
@@ -421,7 +426,7 @@ const Kitchen = {
     }
 
     // at the sink: scrub your apron first, then wash up
-    if (st && st.type === "sink" && !p.held && useHeld && (p.bloody || st.dirty > 0)) {
+    if (!encouraged && !Staff.needsEncouraging(st) && st && st.type === "sink" && !p.held && useHeld && (p.bloody || st.dirty > 0)) {
       busy = st;
       if (this.tick(dt, 0.35)) { Sound.wash(); Fx.bubbles(st.x, st.topY + 0.1, st.z); }
       if (p.bloody) {
@@ -437,20 +442,13 @@ const Kitchen = {
         }
       } else {
         st.wash += dt / WASH_TIME;
-        if (st.wash >= 1) {
-          st.wash = 0;
-          st.dirty--;
-          st.refresh();
-          const rack = World.stations.find((s) => s.type === "plates");
-          if (rack.count < PLATES_MAX) { rack.count++; rack.refresh(); }
-          Sound.chopped();
-          Fx.sparkle(st.x, st.topY + 0.3, st.z);
-          Tutorial.done("wash");
-          if (!st.dirty) this.say("Clean plates are back on the stack");
-        }
+        if (st.wash >= 1) this.washOne(st);
       }
     }
     p.chopping = busy;
+
+    // your chained staff get on with things
+    Staff.work(dt);
 
     // stoves cook meat by themselves, then burn it
     for (const s of World.stations) {
@@ -459,8 +457,9 @@ const Kitchen = {
       if (!it || it.type !== "meat" || it.burnt) { if (s.glow) s.glow.visible = !!it; continue; }
       s.glow.visible = true;
       s.glow.material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 90) * 0.3;
+      const helper = Staff.workingAt(s);   // a chained cook: quicker, and no burning
       if (!it.cooked) {
-        it.cook += dt / COOK_TIME;
+        it.cook += (dt / COOK_TIME) * (helper ? 1.3 : 1);
         this.showBar(s, s.x, s.topY + 0.75, s.z, it.cook, 0xf2a03c);
         if (Math.random() < dt * 6) Fx.sizzle(s.x, s.topY + 0.15, s.z);
         if (Math.random() < dt * 3) Sound.sizzle();
@@ -471,6 +470,8 @@ const Kitchen = {
           Fx.sparkle(s.x, s.topY + 0.3, s.z);
           Tutorial.done("cook");
         }
+      } else if (helper) {
+        if (Math.random() < dt * 2) Fx.sizzle(s.x, s.topY + 0.15, s.z);
       } else {
         it.burn += dt / BURN_TIME;
         if (it.burn > 0.5) {
@@ -512,6 +513,29 @@ const Kitchen = {
       s.lidOpen = Math.max(0, s.lidOpen - dt * 2.2);
       s.lid.rotation.x = -Math.min(1, s.lidOpen * 2) * 1.2;
     }
+  },
+
+  // A chopping board's veg is done (by you or your staff)
+  finishChop(st, it) {
+    it.chopped = true;
+    it.progress = 0;
+    this.refresh(it);
+    Sound.chopped();
+    Fx.sparkle(st.x, st.topY + 0.3, st.z);
+    Tutorial.done("chop");
+  },
+
+  // One plate washed (by you or your staff): back on the stack
+  washOne(st) {
+    st.wash = 0;
+    st.dirty--;
+    st.refresh();
+    const rack = World.stations.find((s) => s.type === "plates");
+    if (rack.count < PLATES_MAX) { rack.count++; rack.refresh(); }
+    Sound.chopped();
+    Fx.sparkle(st.x, st.topY + 0.3, st.z);
+    Tutorial.done("wash");
+    if (!st.dirty) this.say("Clean plates are back on the stack");
   },
 
   // true every `every` seconds while something keeps happening

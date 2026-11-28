@@ -133,6 +133,7 @@ const Customers = {
       t.dirty = [];
       for (const s of t.seats) s.customer = null;
     }
+    Staff.reset();
     for (const g of this.gibs) this.scene.remove(g.mesh);
     this.gibs = [];
     this.victims = [];
@@ -200,6 +201,7 @@ const Customers = {
   },
 
   removeParty(p) {
+    Staff.removeChain(p);
     for (const c of p.members) {
       this.scene.remove(c.mesh);
       if (c.seat) c.seat.customer = null;
@@ -397,7 +399,7 @@ const Customers = {
     party.lured = true;
     this.setState(party, "luring");
     Sound.call();
-    UI.toast(LURE_LINES[Math.floor(Math.random() * LURE_LINES.length)]);
+    UI.toast(LURE_LINES[Math.floor(Math.random() * LURE_LINES.length)] + (Tutorial.doneSet.has("lure") ? "" : " (Freezer, or a chain?)"));
     Tutorial.done("lure");
   },
 
@@ -681,7 +683,8 @@ const Customers = {
     this.sinceLurable += dt;
     const busyTables = World.tables.filter((t) => t.party || t.dirty.length).length;
     if (this.timer <= 0) {
-      if (this.queued().length < 3 && this.parties.length < World.tables.length + 1) this.spawn();
+      const guests = this.parties.filter((p) => p.state !== "chained").length;   // (staff don't count)
+      if (this.queued().length < 3 && guests < World.tables.length + 1) this.spawn();
       // come quicker once things are going, but not too quick
       this.timer = this.arrivals < EARLY.length ? 10 + Math.random() * 4 : 16 + Math.random() * 14 + busyTables * 3;
     }
@@ -959,6 +962,7 @@ const Customers = {
       c.facing = Player.turnTowards(c.facing, c.seat.facing, dt * 8);
     }
     c.mesh.rotation.y = c.facing;
+    if (party.state === "chained") Staff.pose(c, party, dt);
   },
 
   // ---------- bubbles, tickets, highlight ----------
@@ -970,6 +974,7 @@ const Customers = {
       case "luring": return '<span class="big">😊</span><span class="small">Ooh, a tour!</span>';
       case "escaping": return party.wounded ? '<span class="big wave">🤕</span><span class="small">HELP!!</span>' : '<span class="big wave">😨</span><span class="small">HELP!!</span>';
       case "dragged": return '<span class="big">😵</span><span class="small">Noooo...</span>';
+      case "chained": return Staff.bubble(party);
       case "trapped": return party.chop > 0 ? '<span class="big">😱</span>' : '<span class="big">🥶</span><span class="small">Where\'s the dessert?</span>';
       case "browsing": return '<span class="big">📖</span>';
       case "ready": return '<span class="big wave">🙋</span><span class="small">Ready to order!</span>';
@@ -1007,10 +1012,11 @@ const Customers = {
         el.querySelector(".bubble-body").innerHTML = alarmed ? '<span class="big">🤨</span>' : this.bubbleContent(party);
         // 🍖: only you can see who's... available
         if (party.lurable && (party.state === "waiting" || party.state === "following")) el.querySelector(".bubble-body").insertAdjacentHTML("beforeend", '<span class="lure-tag">🍖</span>');
-        el.className = "bubble s-" + party.state + (PATIENCE[party.state] ? " timed" : "") + (alarmed ? " alarmed" : "");
+        el.className = "bubble s-" + party.state + (PATIENCE[party.state] || party.state === "chained" ? " timed" : "") + (alarmed ? " alarmed" : "");
       }
-      if (PATIENCE[party.state]) {
-        const f = Math.max(0, party.patience / party.patienceMax);
+      if (PATIENCE[party.state] || party.state === "chained") {
+        // (staff: the ring is how motivated they are)
+        const f = party.state === "chained" ? party.motivation : Math.max(0, party.patience / party.patienceMax);
         const col = f > 0.5 ? "#7ad36b" : f > 0.25 ? "#f2c14e" : "#e0372e";
         party.ringEl.style.background = `conic-gradient(${col} ${f * 360}deg, rgba(47,59,82,0.18) 0)`;
         el.classList.toggle("urgent", f < 0.25);

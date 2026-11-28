@@ -88,5 +88,9 @@ const Sound = {
   warn() { this._tone("square", 880, 880, 0.08, 0.06); },
   suspicious() { this._tone("triangle", 330, 300, 0.25, 0.1); this._tone("triangle", 392, 360, 0.3, 0.1, 0.12); },
   siren() { for (let i = 0; i < 4; i++) { this._tone("square", 700, 950, 0.25, 0.08, i * 0.5); this._tone("square", 950, 700, 0.25, 0.08, i * 0.5 + 0.25); } },
+  chain() { for (let i = 0; i < 5; i++) this._noise(0.04, 0.2, "bandpass", 3500 + Math.random() * 2000, 4, i * 0.05); this._tone("triangle", 260, 200, 0.12, 0.15, 0.25); },
+  encourage() { this._noise(0.05, 0.4, "highpass", 2500); this._tone("square", 300, 520, 0.12, 0.1, 0.03); },
+  sigh() { this._tone("sine", 420, 220, 0.6, 0.12); },
+  help() { this._tone("triangle", 700, 900, 0.15, 0.1); this._tone("triangle", 900, 650, 0.25, 0.1, 0.15); },
   freezer() { this._noise(0.4, 0.12, "lowpass", 300); this._tone("sine", 90, 60, 0.35, 0.15); },
 };

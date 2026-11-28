@@ -65,6 +65,8 @@ const Tutorial = {
     { id: "butcher", text: "...and on into the walk-in freezer. Then hold Use. Chop chop!" },
     { id: "cook", text: "Take meat from the chest freezer and cook it on the stove" },
     { id: "apron", text: "Scrub the evidence off your apron at the sink (hold Use)" },
+    { id: "chain", text: "Or put a 🍖 guest to work: lead them to a chain (sink, board or stove) and Grab" },
+    { id: "encourage", text: "Staff slacking? Press Use at their station to encourage them" },
   ],
   doneSet: new Set(),
 

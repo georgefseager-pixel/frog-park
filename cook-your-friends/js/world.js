@@ -312,6 +312,32 @@ const World = {
     // By the freezer
     this.station("bin", -8, -5, "S");
     this.station("counter", -7, -5, "S");
+    // Chains bolted under three back-row stations, for... staff (see staff.js)
+    for (const [x, task] of [[1, "sink"], [3, "chop"], [-2, "stove"]]) {
+      const st = this.stations.find((s) => s.x === x && s.z === -9);
+      st.chainSpot = { x, z: -8.12, task };
+      // a heavy ring bolt on the cupboard, and a coil of chain on the floor
+      this.add(Models.box(0.16, 0.16, 0.03, 0x3d4a52, x + 0.25, 0.06, -8.49));
+      const bolt = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 4, 8), Models.mat(0x6c7880, { shininess: 50, specular: 0x777777 }));
+      bolt.position.set(x + 0.25, 0.14, -8.46);
+      this.add(bolt);
+      const coil = new THREE.Group();
+      for (let i = 0; i < 7; i++) {
+        const link = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.011, 4, 6), Models.mat(0x6c7880, { shininess: 50, specular: 0x777777 }));
+        const a = i * 0.95;
+        link.position.set(x + 0.25 + Math.cos(a) * 0.1, 0.02 + (i % 2) * 0.01, -8.3 + Math.sin(a) * 0.08);
+        link.rotation.set(Math.PI / 2 + (i % 2) * 0.6, a, 0);
+        coil.add(link);
+      }
+      // an open shackle at the end
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 4, 8, Math.PI * 1.6), Models.mat(0x5d6b73, { shininess: 50, specular: 0x777777 }));
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(x + 0.05, 0.02, -8.2);
+      coil.add(cuff);
+      this.scene.add(coil);
+      st.chainCoil = coil;
+    }
+
     // The pass: where finished dishes go out to the dining room
     for (let x = -4; x <= 4; x++) this.station("pass", x, -3, "S", { bell: x === 0, end: x === -4 ? -1 : x === 4 ? 1 : 0 });
 

@@ -84,6 +84,33 @@ There's only one place to get meat.
 Every time you source an ingredient, the loose "for" on the sign out front hangs a little
 lower.
 
+### Staff
+Not every 🍖 guest has to become dinner. Three stations along the kitchen's back wall have a
+chain bolted to the cupboard underneath, with a coil of chain and an open shackle on the
+floor: the **sink**, a **chopping board** (the one next to it) and a **stove**. With a "tour
+guest" following you (or an escapee you're dragging back), face one of those stations and
+Grab ("Chain here"). They're shackled at the ankle and put to work:
+
+| Station | They... |
+|---|---|
+| Sink 🧽 | wash the dirty plates you drop in; clean plates go back on the stack |
+| Chopping board 🔪 | chop whatever raw veg you put on that board |
+| Stove 🍳 | cook meat on that stove 30% faster, and don't let it burn |
+
+They work at about 60% of your speed, but they never have to go and serve anyone.
+
+**They slack off.** The ring round a worker's bubble is their motivation, and it runs down
+as they work (18 to 40 seconds of work at a time; slower while they're waiting for
+something to do). At zero they slump on the floor 😩 and stop. Face their station and press
+**Use** ("Encourage"): Rosie waves her knife at them ("Chop chop!", "No breaks!") and
+they're back at it. Leave them slumped for more than 6 seconds and they start **shouting for
+help** 😭, and anyone in the restaurant can hear: suspicion creeps up for as long as they
+yell.
+
+Changed your mind? Face a worker's station with empty hands (and nothing on it) and Grab
+("Unchain"). They come along like someone you're dragging: to the freezer, say, or to a
+different chain. Each 🍖 guest is a choice: 3 meat now, or a pair of hands for good.
+
 ### Suspicion
 The meter under your takings fills up when customers see something they shouldn't.
 Witnesses raise an eyebrow 🤨. Roughly, per witness (up to two):
@@ -92,6 +119,7 @@ Witnesses raise an eyebrow 🤨. Roughly, per witness (up to two):
 - **Leading someone into the back** where people can see you: about 2.5% a second. Walking
   them through the dining room looks like you're showing them to a table; it's once they're
   in the kitchen that people near the pass notice.
+- **Staff shouting for help:** about 1.5% a second each, witnesses or not.
 - **Your victim getting bored:** dawdle too long on the "tour" (once they're in the kitchen)
   and they wander off (a small jump).
 
@@ -162,6 +190,7 @@ Everything is built from simple shapes in code, with no model files or sound fil
 | `js/kitchen.js` | Items (food, plates, dirty plates, bills) and what Grab / Use do at each station |
 | `js/customers.js` | Animal villagers, the service loop, patience, paying, luring and chopping, speech bubbles and order tickets |
 | `js/suspicion.js` | The suspicion meter: witnesses, what they notice, getting busted |
+| `js/staff.js` | Chaining guests to stations as staff: their jobs, motivation, slacking and shouting |
 | `js/player.js` | Movement, dash, collisions, animation (walking, carrying, chopping) |
 | `js/input.js` | Touch stick and buttons, keyboard, controller |
 | `js/ui.js` | Toasts, button labels, the prep checklist, particles |

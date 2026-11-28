@@ -3,12 +3,14 @@
 // ============================================================
 // The meter (top right) fills up when customers see something they
 // shouldn't:
-//   • you leading someone towards the back (worst in the dining room;
-//     in the kitchen only people near the pass can see you)
+//   • you leading a "tour guest" into the kitchen (only people sitting
+//     near the pass can see in)
 //   • blood on your apron (scrub it off at the sink!)
-//   • someone escaping from the freezer, or giving up on their "tour"
-// It drains slowly while nobody's looking. If it fills up, the police
-// shut the restaurant down.
+//   • a victim limping about, or being dragged back (very fast!)
+//   • chained staff shouting for help (see staff.js); anyone can hear that
+//   • someone giving up on their "tour" (a small jump)
+// It drains slowly while nobody's looking. If it fills up, or a victim
+// makes it out of the front door, the police shut the restaurant down.
 //
 // Witnesses raise an eyebrow (🤨) over their heads while they're watching.
 
@@ -80,6 +82,10 @@ const Suspicion = {
       const w = vOut ? this.witnesses(c.pos.x, c.pos.z, 9) : vNearPass ? this.witnesses(c.pos.x, c.pos.z, 5).filter((p) => p.members[0].pos.z < 2) : [];
       rate += (party.wounded || party.state === "dragged" ? 22 : 12) * Math.min(2, w.length);
       w.forEach((p) => seen.add(p));
+    }
+    // staff left slumped too long start shouting for help: anyone could hear
+    for (const party of Customers.parties) {
+      if (party.state === "chained" && party.shouting) rate += 1.5;
     }
     for (const p of seen) {
       if (!(p.alarm > 0)) Sound.suspicious();
