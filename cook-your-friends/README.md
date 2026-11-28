@@ -52,7 +52,10 @@ There's only one place to get meat.
 
 1. **Spot one.** Some customers who come in on their own have a little 🍖 on their bubble
    (only you can see it). Pairs would be missed, and some loners are too sharp to fall for
-   it.
+   it. The first few arrivals are always the same: a normal customer, then a lone 🍖 one, a
+   pair, and another lone 🍖 one, about 10 to 14 seconds apart. After that, 3 in 4 loners
+   are lurable, and a lurable one is guaranteed at least once a minute. The first order
+   after you've got meat in stock is always a meat dish.
 2. **Lure them.** Face them (at the door, or at their table any time before they eat) and
    press **Use**. "Fancy a tour of the kitchen?" They get up and follow you happily.
 3. **Into the freezer.** Lead them through the kitchen into the walk-in freezer. Once

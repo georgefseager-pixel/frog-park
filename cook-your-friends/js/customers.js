@@ -71,6 +71,12 @@ const PATIENCE = { waiting: 55, ready: 45, waitingFood: 110, finished: 50, wants
 // states you can lure a lurable customer away from
 const LURABLE_FROM = ["waiting", "browsing", "ready", "waitingFood", "finished", "wantsBill"];
 const CHOP_PERSON = 2.6;    // seconds of chopping
+// The first few arrivals are set, so you get to learn the ropes and then
+// meet a 🍖 customer early: a normal regular, then a lone lurable one, a
+// pair, and another lone lurable one. After that it's random, but never
+// more than LURABLE_GAP seconds without a lurable loner turning up.
+const EARLY = [{ size: 1, lurable: false }, { size: 1, lurable: true }, { size: 2, lurable: false }, { size: 1, lurable: true }];
+const LURABLE_GAP = 60;
 const MEAT_PER_PERSON = 3;
 const COLUMNS = [-7.6, -3.6, 0, 3.6, 7.6];        // clear walkways down the dining room
 const QUEUE = [{ x: 0, z: 6.1 }, { x: 0, z: 8.7 }, { x: -1.9, z: 9.0 }, { x: 1.9, z: 9.0 }];
@@ -86,6 +92,8 @@ const Customers = {
   victims: [],     // names of everyone who's... in stock
   gibs: [],        // bits flying about the freezer
   arrivals: 0,
+  sinceLurable: 0,   // seconds since the last lurable customer arrived
+  meatOrders: 0,
 
   init(scene, camera) {
     this.scene = scene;
@@ -118,6 +126,8 @@ const Customers = {
     this.gibs = [];
     this.victims = [];
     this.arrivals = 0;
+    this.sinceLurable = 0;
+    this.meatOrders = 0;
     this.timer = 3;
     this.money = 0;
     this.happy = 0;
@@ -130,11 +140,15 @@ const Customers = {
   queued() { return this.parties.filter((p) => p.state === "arriving" || p.state === "waiting"); },
 
   spawn() {
-    const size = Math.random() < 0.6 ? 1 : 2;
+    const early = EARLY[this.arrivals];
+    const overdue = this.sinceLurable > LURABLE_GAP;
+    const size = early ? early.size : overdue || Math.random() < 0.65 ? 1 : 2;
+    const lurable = early ? early.lurable : size === 1 && (overdue || Math.random() < 0.75);
+    if (lurable) this.sinceLurable = 0;
     const side = Math.random() < 0.5 ? -1 : 1;
     const party = { size, members: [], state: "arriving", patience: 1, patienceMax: 1, timer: 0, table: null, mood: [], slot: -1,
       // people on their own are sometimes... available
-      lurable: size === 1 && Math.random() < 0.6, chop: 0, alarm: 0 };
+      lurable, chop: 0, alarm: 0 };
     this.arrivals++;
     const usedNames = new Set(this.parties.flatMap((p) => p.members.map((m) => m.name)));
     for (let i = 0; i < size; i++) {
@@ -488,7 +502,11 @@ const Customers = {
     // after the first couple of parties, people start asking for the specials
     const veg = MENU.filter((d) => !d.meat), meat = MENU.filter((d) => d.meat);
     for (const c of party.members) {
-      const list = this.arrivals > 2 && Math.random() < 0.45 ? meat : veg;
+      // once there's meat to be had, the next order is sure to want some
+      const meatAbout = World.meatStore.count > 0 || Kitchen.items.some((it) => it.type === "meat");
+      const wantMeat = this.arrivals > 2 && (Math.random() < 0.45 || (meatAbout && this.meatOrders === 0));
+      const list = wantMeat ? meat : veg;
+      if (wantMeat) this.meatOrders++;
       c.dish = list[Math.floor(Math.random() * list.length)];
     }
     this.score(party);
@@ -638,11 +656,12 @@ const Customers = {
   update(dt, player) {
     // new arrivals now and then
     this.timer -= dt;
+    this.sinceLurable += dt;
     const busyTables = World.tables.filter((t) => t.party || t.dirty.length).length;
     if (this.timer <= 0) {
       if (this.queued().length < 3 && this.parties.length < World.tables.length + 1) this.spawn();
       // come quicker once things are going, but not too quick
-      this.timer = 16 + Math.random() * 14 + busyTables * 3;
+      this.timer = this.arrivals < EARLY.length ? 10 + Math.random() * 4 : 16 + Math.random() * 14 + busyTables * 3;
     }
 
     // the breadcrumb trail behind you, for whoever's following
