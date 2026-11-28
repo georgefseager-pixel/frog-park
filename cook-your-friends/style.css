@@ -99,11 +99,120 @@ body.playing .hud { visibility: visible; }
   box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
 }
 
+/* ---------- money ---------- */
+#money {
+  position: fixed;
+  z-index: 5;
+  top: calc(14px + var(--safe-t));
+  right: calc(62px + var(--safe-r));
+  height: 36px;
+  padding: 0 14px;
+  display: flex; align-items: center;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: var(--gold);
+  font-weight: 700;
+  font-size: 18px;
+  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#money.bump { animation: bump 0.5s; }
+@keyframes bump { 30% { transform: scale(1.25); } }
+
+/* ---------- order tickets ---------- */
+#tickets {
+  position: fixed;
+  z-index: 4;
+  top: calc(60px + var(--safe-t));
+  left: calc(10px + var(--safe-l));
+  right: calc(10px + var(--safe-r));
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.ticket {
+  position: relative;
+  background: #fffaf0;
+  border: 2px solid var(--ink);
+  border-radius: 6px 6px 10px 10px;
+  padding: 4px 8px 8px 26px;
+  min-width: 96px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.3);
+  animation: drop 0.35s cubic-bezier(.3,1.6,.5,1);
+}
+@keyframes drop { from { transform: translateY(-30px); opacity: 0; } }
+.ticket-n {
+  position: absolute; left: 4px; top: 4px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ink); color: var(--cream);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+}
+.ticket-dish { white-space: nowrap; line-height: 1.5; }
+.ticket-dish span { margin-right: 3px; }
+.ticket-dish.done { opacity: 0.4; text-decoration: line-through; }
+.ticket-bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; background: rgba(47, 59, 82, 0.15); overflow: hidden; }
+.ticket-bar div { height: 100%; }
+
+/* ---------- speech bubbles ---------- */
+#bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.bubble { position: absolute; left: 0; top: 0; will-change: transform; isolation: isolate; }
+.bubble-body {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  background: #fffaf0;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 3px 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.3);
+  line-height: 1.1;
+}
+.bubble-body::after {
+  content: ""; position: absolute; left: 50%; bottom: -8px;
+  width: 10px; height: 10px; background: #fffaf0;
+  border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+.bubble .big { font-size: 22px; }
+.bubble .small { font-size: 10px; font-weight: 700; white-space: nowrap; }
+.bubble .dish { font-size: 15px; white-space: nowrap; }
+.bubble .dish.done { opacity: 0.3; }
+.bubble .wave { display: inline-block; animation: wave 0.8s ease-in-out infinite; }
+@keyframes wave { 50% { transform: rotate(14deg) translateY(-2px); } }
+/* patience: a ring round the bubble */
+.bubble-ring { display: none; position: absolute; inset: -5px -5px 3px -5px; border-radius: 20px; z-index: -1; }
+.bubble.timed .bubble-ring { display: block; }
+.bubble.urgent .bubble-body { animation: shake 0.4s infinite; }
+@keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.bubble.s-browsing, .bubble.s-eating, .bubble.s-following { opacity: 0.8; }
+.float-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--gold);
+  -webkit-text-stroke: 1px var(--ink);
+  text-shadow: 0 2px 0 var(--ink);
+  white-space: nowrap;
+  animation: float-up 1.6s ease-out forwards;
+}
+@keyframes float-up { to { transform: translate(-50%, -160%); opacity: 0; } }
+
 /* ---------- toast ---------- */
 #toast {
   position: fixed;
+  z-index: 6;
   left: 50%;
-  top: calc(14px + var(--safe-t));
+  max-width: 92vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  top: calc(18% + var(--safe-t));
   transform: translate(-50%, -150%);
   background: var(--ink);
   color: var(--cream);

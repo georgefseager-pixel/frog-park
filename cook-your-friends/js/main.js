@@ -86,6 +86,7 @@ Fx.init(scene);
 UI.init();
 Tutorial.init();
 Kitchen.init(scene, camera);
+Customers.init(scene, camera);
 Input.init();
 updateCamera(0, true);
 
@@ -122,6 +123,7 @@ function setPaused(p) {
 }
 document.getElementById("btn-resume").addEventListener("click", () => setPaused(false));
 document.getElementById("btn-restart").addEventListener("click", () => {
+  Customers.reset();
   Kitchen.reset();
   Player.reset();
   Tutorial.reset();
@@ -156,12 +158,13 @@ function frame(now) {
     const usePressed = Input.pressed("use");
     const dash = Input.pressed("dash");
     Player.update(dt, camRight, camUp, dash);
+    Customers.update(dt, Player);
     Kitchen.update(dt, Player, Input.held("use"), usePressed);
     if (grab) Kitchen.grab(Player);
     // (re-target after grabbing so labels are right straight away)
-    Kitchen.target = Kitchen.findTarget(Player);
+    Kitchen.pickTarget(Player);
     UI.update(dt, Kitchen.describe(Player));
-    World.updateDoors(dt, [Player.pos]);
+    World.updateDoors(dt, [Player.pos, ...Customers.positions()]);
     const zone = World.zoneAt(Player.pos.x, Player.pos.z);
     if (zone === "freezer" && !inFreezer) Tutorial.done("freezer");
     inFreezer = zone === "freezer";
@@ -179,4 +182,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // for testing from the console
-window.Game = { Player, Kitchen, World, Input, Tutorial, get state() { return state; } };
+window.Game = { Player, Kitchen, World, Input, Tutorial, Customers, get state() { return state; } };

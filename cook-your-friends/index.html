@@ -20,12 +20,19 @@
 <body>
   <!-- Prep checklist (top left) -->
   <div id="checklist" class="hud">
-    <div class="checklist-title">Before we open <span id="checklist-count"></span></div>
+    <div class="checklist-title">How it works <span id="checklist-count"></span></div>
     <div id="checklist-next"></div>
     <ul id="checklist-items"></ul>
   </div>
 
   <button id="btn-pause" class="hud" data-action="pause" aria-label="Pause">❚❚</button>
+  <div id="money" class="hud">£0</div>
+
+  <!-- Orders waiting to be served -->
+  <div id="tickets" class="hud"></div>
+
+  <!-- Speech bubbles over customers' heads -->
+  <div id="bubbles" class="hud"></div>
 
   <div id="toast"></div>
 
@@ -69,7 +76,7 @@
         <span class="t-for">(For)</span>
         <span class="t-friends">Your Friends</span>
       </h1>
-      <p class="tagline">A cosy little restaurant, run by you.<br>Everyone's welcome.</p>
+      <p class="tagline">A cosy little restaurant, run by you.<br>Seat your neighbours, cook, serve, get paid.</p>
       <div class="start touch-only">Tap to start</div>
       <div class="start keys-only">Click or press any key</div>
       <div class="start pad-only">Press Ⓐ</div>
@@ -112,6 +119,7 @@
   <script src="js/ui.js"></script>
   <script src="js/kitchen.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/customers.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

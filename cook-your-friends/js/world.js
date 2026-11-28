@@ -26,6 +26,7 @@ const World = {
   stations: [],    // counters etc. — see Kitchen for what each one does
   doors: [],       // swinging doors that open as you walk up to them
   zones: [],       // floor areas: { name, minX, maxX, minZ, maxZ }
+  tables: [],      // dining tables, with their seats (see addTable)
   static: null,    // everything that never moves (merged into a few meshes)
 
   X0: -8.5, X1: 8.5, Z0: -9.5, Z1: 7.5,
@@ -187,14 +188,30 @@ const World = {
     // Kitchen / dining divide: short walls at each end, café doors, the pass in the middle
     this.wall(X0, -3.15, -6.5, -2.85, this.LOW, dining, cap);
     this.wall(6.5, -3.15, X1, -2.85, this.LOW, dining, cap);
-    for (const [hinge, dir] of [[-6.5, 1], [-4.5, -1], [4.5, 1], [6.5, -1]]) {
-      this.door(hinge, -3, "x", dir, 0.98, (leaf) => {
-        leaf.add(Models.box(0.96, 0.7, 0.06, 0xd08a4a, 0.49, 0.3, 0));
-        leaf.add(Models.box(0.96, 0.07, 0.08, 0x8c5a32, 0.49, 1.0, 0));
-        leaf.add(Models.box(0.96, 0.07, 0.08, 0x8c5a32, 0.49, 0.3, 0));
-        // a porthole
-        leaf.add(Models.cyl(0.13, 0.13, 0.08, 0x8c5a32, 8, 0.55, 0.58, 0)).rotation.x = Math.PI / 2;
-      });
+    // Saloon-style kitchen doors in a frame: two slatted leaves per doorway
+    // that swing away from whoever walks through, then flap shut
+    for (const cx of [-5.5, 5.5]) {
+      for (const sx of [-1, 1]) this.add(Models.box(0.1, 1.9, 0.34, cap, cx + sx * 1.0, 0, -3));
+      this.add(Models.box(2.1, 0.12, 0.34, cap, cx, 1.9, -3));
+    }
+    for (const [hinge, dir] of [[-6.45, 1], [-4.55, -1], [4.55, 1], [6.45, -1]]) {
+      this.door(hinge, -3, "x", dir, 0.94, (leaf) => {
+        const wood = 0xd08a4a, dark = 0x8c5a32;
+        // frame: stiles and rails
+        leaf.add(Models.box(0.07, 1.0, 0.07, dark, 0.035, 0.38, 0));
+        leaf.add(Models.box(0.07, 0.86, 0.07, dark, 0.905, 0.38, 0));
+        leaf.add(Models.box(0.94, 0.08, 0.07, dark, 0.47, 0.38, 0));
+        leaf.add(Models.box(0.94, 0.08, 0.07, dark, 0.47, 1.16, 0));
+        // louvres
+        for (let i = 0; i < 6; i++) {
+          const slat = Models.box(0.8, 0.09, 0.03, wood, 0.47, 0.48 + i * 0.11, 0);
+          slat.rotation.x = 0.5;
+          leaf.add(slat);
+        }
+        // a curved top that rises towards the hinge
+        leaf.add(Models.box(0.5, 0.1, 0.07, dark, 0.25, 1.24, 0));
+        leaf.add(Models.ball(0.04, 0xe8c25c, 0, 0.86, 0.8, 0.05));
+      }, { flap: true });
     }
     // little "STAFF ONLY" plaques on the end walls, facing the dining room
     for (const x of [-7.5, 7.5]) {
@@ -232,28 +249,32 @@ const World = {
 
   updateDoors(dt, people) {
     for (const d of this.doors) {
-      // anyone close enough pushes it open, away from themselves
-      let near = null, best = 1.35;
+      // the nearest person within reach pushes it open, away from themselves
+      let near = null, best = 1.25;
       for (const p of people) {
         const dist = Math.hypot(p.x - d.cx, p.z - d.cz);
         if (dist < best) { best = dist; near = p; }
       }
-      let target = 0;
-      if (near) {
-        if (d.swing === 0) {
-          // which way pushes the leaf's tip away from them?
-          const nx = -d.dz, nz = d.dx; // the leaf's normal
-          const side = (near.x - d.cx) * nx + (near.z - d.cz) * nz;
-          d.swing = side > 0 ? -1 : 1;
-          if (Math.abs(d.angle) < 0.05) Sound[d.sound] && Sound[d.sound]();
-        }
-        target = d.swing * d.maxAngle;
-      } else if (Math.abs(d.angle) < 0.03) {
-        d.swing = 0;
+      if (near && Math.abs(d.angle) < 0.25 && d.swing === 0) {
+        const nx = -d.dz, nz = d.dx; // the leaf's normal
+        const side = (near.x - d.cx) * nx + (near.z - d.cz) * nz;
+        d.swing = side > 0 ? -1 : 1;
+        Sound[d.sound] && Sound[d.sound]();
       }
-      // a springy swing
-      const k = near ? 10 : 4;
-      d.angle += (target - d.angle) * (1 - Math.exp(-k * dt));
+      if (!near) d.swing = 0;
+      d.vel = d.vel || 0;
+      if (d.swing !== 0) {
+        // pushed open: chase the open angle quickly
+        const target = d.swing * d.maxAngle;
+        d.angle += (target - d.angle) * (1 - Math.exp(-12 * dt));
+        d.vel = 0;
+      } else {
+        // let go: a spring back to closed (saloon doors overshoot and flap)
+        const k = d.flap ? 40 : 30, c = d.flap ? 2.2 : 9;
+        d.vel += (-k * d.angle - c * d.vel) * dt;
+        d.angle += d.vel * dt;
+        if (Math.abs(d.angle) < 0.002 && Math.abs(d.vel) < 0.01) { d.angle = 0; d.vel = 0; }
+      }
       // (with rotation.y = -angle, a positive angle swings the tip towards +normal)
       d.pivot.rotation.y = -d.angle;
     }
@@ -401,6 +422,38 @@ const World = {
     g.add(Models.box(0.44, 0.08, 0.07, color, 0, 0.92, -0.2));
     this.add(g);
     this.collide(x - 0.24, x + 0.24, z - 0.24, z + 0.24);
+    return { x, z, facing: rotY };
+  },
+
+  // Remember a table for the customers: its seats, where to step out of
+  // each chair, and a ring of corner points to walk round it on
+  addTable(x, z, kind, chairs, R) {
+    const n = this.tables.length + 1;
+    const ring = [[x - R, z - R], [x + R, z - R], [x + R, z + R], [x - R, z + R]].map(([a, b]) => ({ x: a, z: b }));
+    const seats = chairs.map((c) => {
+      const ox = c.x - x, oz = c.z - z, l = Math.hypot(ox, oz);
+      return Object.assign(c, {
+        exit: { x: c.x + (ox / l) * 0.7, z: c.z + (oz / l) * 0.7 },
+        // where a plate goes on the table in front of this seat
+        plate: { x: x + (ox / l) * (kind === "round" ? 0.2 : 0.32), z: z + (oz / l) * (kind === "round" ? 0.2 : 0.32) },
+        customer: null,
+      });
+    });
+    const t = { n, x, z, kind, seats, ring, R, topY: 0.78, reach: kind === "round" ? 0.75 : 0.95, party: null, dirty: [] };
+    this.tables.push(t);
+    // a little number card on the table
+    const tex = Models.canvasTexture(64, 48, (c, w, h) => {
+      c.fillStyle = "#fffaf0"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#2f3b52"; c.lineWidth = 4; c.strokeRect(2, 2, w - 4, h - 4);
+      c.fillStyle = "#2f3b52"; c.font = "bold 34px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(n, w / 2, h / 2 + 2);
+    });
+    const card = Models.panel(0.16, 0.12, tex);
+    const off = kind === "round" ? 0.22 : 0.38;
+    card.position.set(x - off * 0.6, 0.84, z + off);
+    card.rotation.x = -0.35;
+    this.scene.add(card);
+    return t;
   },
 
   table4(x, z, cloth) {
@@ -424,10 +477,13 @@ const World = {
     this.add(Models.cyl(0.025, 0.03, 0.08, 0x333333, 6, x + 0.28, 0.78, z + 0.15));
     this.collide(x - 0.6, x + 0.6, z - 0.6, z + 0.6);
     const chairCol = 0xd8584c;
-    this.chair(x, z - 0.95, 0, chairCol);
-    this.chair(x, z + 0.95, Math.PI, chairCol);
-    this.chair(x - 0.95, z, Math.PI / 2, chairCol);
-    this.chair(x + 0.95, z, -Math.PI / 2, chairCol);
+    // (seats listed so opposite pairs come first: a party of 2 sits face to face)
+    this.addTable(x, z, "square", [
+      this.chair(x, z - 0.95, 0, chairCol),
+      this.chair(x, z + 0.95, Math.PI, chairCol),
+      this.chair(x - 0.95, z, Math.PI / 2, chairCol),
+      this.chair(x + 0.95, z, -Math.PI / 2, chairCol),
+    ], 1.65);
   },
 
   table2(x, z) {
@@ -436,8 +492,10 @@ const World = {
     this.add(Models.cyl(0.45, 0.45, 0.05, 0xf3ead8, 12, x, 0.72, z));
     this.add(Models.cyl(0.04, 0.05, 0.12, 0xe07a9b, 6, x, 0.77, z));
     this.collide(x - 0.42, x + 0.42, z - 0.42, z + 0.42);
-    this.chair(x - 0.8, z, Math.PI / 2, 0x5e9e98);
-    this.chair(x + 0.8, z, -Math.PI / 2, 0x5e9e98);
+    this.addTable(x, z, "round", [
+      this.chair(x - 0.8, z, Math.PI / 2, 0x5e9e98),
+      this.chair(x + 0.8, z, -Math.PI / 2, 0x5e9e98),
+    ], 1.45);
   },
 
   plant(x, z, big) {
@@ -476,13 +534,8 @@ const World = {
     this.plant(-8, -2, false);
     this.plant(8, -2, false);
 
-    // The till by the door
-    this.add(Models.box(1.4, 0.95, 0.6, 0x8c5f3c, 4.2, 0, 6.6));
-    this.add(Models.box(1.46, 0.05, 0.66, 0xe9dcc0, 4.2, 0.95, 6.6));
-    this.add(Models.box(0.45, 0.25, 0.35, 0x3a4a5e, 4.0, 1.0, 6.6));
-    this.add(Models.box(0.36, 0.14, 0.04, 0x9fe2b0, 4.0, 1.15, 6.43, { emissive: 0x3c7a50 }));
-    this.add(Models.cyl(0.12, 0.1, 0.14, 0xf2c14e, 8, 4.7, 1.0, 6.6)); // tip jar
-    this.collide(3.5, 4.9, 6.3, 6.9);
+    // The till by the door: bills come from here
+    this.till = this.station("till", 6.5, 6.95, "N");
 
     // Pictures of the regulars on the wall
     const face = (c, w, h, bg, furCol, ears) => {

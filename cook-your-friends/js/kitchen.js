@@ -10,8 +10,12 @@
 //   Use   (hold)
 //     chopping board with something raw on it: chop chop chop
 //
-// Cooking on the stove, recipes, orders and customers come later; for now
-// the stove is just a hot counter.
+//     the sink ..... (Grab) drop dirty plates in, (hold Use) wash them:
+//                    clean plates go back on the plate stack
+//     the till ..... (Grab) print a bill to take to a table
+//   Customers and tables: see customers.js
+//
+// Cooking on the stove comes later; for now it's just a hot counter.
 
 const INGREDIENTS = {
   tomato: { name: "Tomato", choppable: true },
@@ -20,6 +24,8 @@ const INGREDIENTS = {
   potato: { name: "Potato", choppable: true },
 };
 const CHOP_TIME = 1.4;   // seconds of chopping
+const WASH_TIME = 1.1;   // seconds to wash one plate
+const PLATES_MAX = 8;    // how many fit on the plate stack
 const PLATE_MAX = 3;
 
 const Kitchen = {
@@ -67,7 +73,9 @@ const Kitchen = {
     for (const st of World.stations) {
       st.item = null;
       if (st.type === "plates") { st.count = 5; st.refresh(); }
+      if (st.type === "sink") { st.dirty = 0; st.wash = 0; st.refresh(); }
     }
+    this.ctarget = null;
     this.chopping = null;
     this.chopSoundT = 0;
     const at = (x, z) => World.stations.find((s) => s.x === x && s.z === z);
@@ -90,6 +98,20 @@ const Kitchen = {
     return it;
   },
 
+  // a stack of dirty plates, carried back from the tables
+  makeDirty(count) {
+    const it = { kind: "dirty", count, mesh: new THREE.Group() };
+    this.items.push(it);
+    this.refresh(it);
+    return it;
+  },
+
+  makeBill() {
+    const it = { kind: "bill", mesh: Models.bill() };
+    this.items.push(it);
+    return it;
+  },
+
   destroy(it) {
     if (it.mesh.parent) it.mesh.parent.remove(it.mesh);
     this.items = this.items.filter((x) => x !== it);
@@ -101,6 +123,17 @@ const Kitchen = {
     while (m.children.length) m.remove(m.children[0]);
     if (it.kind === "ingredient") {
       m.add(Models.ingredient(it.type, it.chopped));
+    } else if (it.kind === "dirty") {
+      for (let i = 0; i < it.count; i++) {
+        const pl = Models.dirtyPlate();
+        pl.position.set((i % 2) * 0.02, i * 0.06, 0);
+        pl.rotation.y = i * 0.9;
+        m.add(pl);
+      }
+    } else if (it.kind === "bill") {
+      m.add(Models.bill());
+    } else if (it.dirty) {
+      m.add(Models.dirtyPlate());
     } else {
       m.add(Models.plate());
       // arrange what's on it in a little cluster
@@ -116,6 +149,8 @@ const Kitchen = {
   },
 
   label(it) {
+    if (it.kind === "dirty") return it.count + " dirty plate" + (it.count > 1 ? "s" : "");
+    if (it.kind === "bill") return "bill";
     if (it.kind === "plate") {
       if (!it.contents.length) return "plate";
       return it.contents.map((c) => INGREDIENTS[c].name.toLowerCase()).join(" & ");
@@ -141,7 +176,7 @@ const Kitchen = {
 
   // Can this chopped ingredient go onto this plate?
   canPlate(plate, ing) {
-    if (ing.kind !== "ingredient") return "nope";
+    if (ing.kind !== "ingredient" || plate.kind !== "plate") return "nope";
     if (!ing.chopped) return "Chop it first!";
     if (plate.contents.length >= PLATE_MAX) return "That plate's full";
     if (plate.contents.includes(ing.type)) return "Already got " + INGREDIENTS[ing.type].name.toLowerCase() + " on it";
@@ -164,10 +199,25 @@ const Kitchen = {
     return best;
   },
 
+  // Face a station, or a customer / table (whichever is more in front of you)
+  pickTarget(p) {
+    const st = this.findTarget(p);
+    const ct = Customers.findTarget(p);
+    let stScore = Infinity;
+    if (st) {
+      const dx = st.x - p.pos.x, dz = st.z - p.pos.z, dist = Math.hypot(dx, dz);
+      const dot = (dx * Math.sin(p.facing) + dz * Math.cos(p.facing)) / (dist || 1);
+      stScore = dist - 0.5 - dot * 0.9;
+    }
+    if (ct && ct.score < stScore) { this.ctarget = ct; this.target = null; }
+    else { this.ctarget = null; this.target = st; }
+  },
+
   // What would Grab / Use do right now? (for the button labels)
   describe(p) {
     const st = this.target, held = p.held;
     let grab = null, use = null;
+    if (this.ctarget) return { grab: Customers.describe(this.ctarget, p), use: null };
     if (st) {
       const it = st.item;
       switch (st.type) {
@@ -176,10 +226,18 @@ const Kitchen = {
           break;
         case "plates":
           if (!held && st.count > 0) grab = "Take plate";
-          else if (held && held.kind === "plate" && !held.contents.length && st.count < 8) grab = "Put back";
+          else if (held && held.kind === "plate" && !held.contents.length && st.count < PLATES_MAX) grab = "Put back";
           break;
         case "bin":
-          if (held && (held.kind === "ingredient" || held.contents.length)) grab = "Bin it";
+          if (held && (held.kind === "ingredient" || held.kind === "bill" || (held.kind === "plate" && held.contents.length))) grab = "Bin it";
+          break;
+        case "till":
+          if (!held) grab = "Print bill";
+          else if (held.kind === "bill") grab = "Put back";
+          break;
+        case "sink":
+          if (held && held.kind === "dirty") grab = "Wash up";
+          if (!held && st.dirty) use = "Wash";
           break;
         default:
           if (!held && it) grab = "Pick up";
@@ -188,7 +246,8 @@ const Kitchen = {
             if (held.kind === "plate" && !this.canPlate(held, it)) grab = "Plate it";
             else if (it.kind === "plate" && !this.canPlate(it, held)) grab = "Plate it";
           }
-          if (st.type === "pass" && grab === "Put down") grab = "Serve";
+          if (st.type === "pass" && grab === "Put down") grab = held.kind === "plate" && held.contents.length ? "Put on pass" : null;
+          if (st.type === "sink" && grab === "Put down") grab = null;
       }
       if (st.chopSurface && !held && it && it.kind === "ingredient" && !it.chopped) use = "Chop";
     }
@@ -197,6 +256,7 @@ const Kitchen = {
 
   // ---------- Grab ----------
   grab(p) {
+    if (this.ctarget) { Customers.interact(this.ctarget, p); return; }
     const st = this.target, held = p.held;
     if (!st) { if (held) this.say("Find a counter to put it on"); return; }
     const it = st.item;
@@ -213,15 +273,32 @@ const Kitchen = {
         st.count--; st.refresh();
         p.hold(this.makePlate());
         Sound.plate();
-      } else if (held && held.kind === "plate" && !held.contents.length && st.count < 8) {
+      } else if (held && held.kind === "dirty") {
+        this.nope("Wash them first");
+      } else if (held && held.kind === "plate" && !held.contents.length && st.count < PLATES_MAX) {
         this.destroy(p.drop());
         st.count++; st.refresh();
         Sound.plate();
       } else this.nope(held ? "Hands full!" : "Out of plates");
       return;
     }
+    if (st.type === "till") {
+      if (!held) { p.hold(this.makeBill()); Sound.receipt(); }
+      else if (held.kind === "bill") { this.destroy(p.drop()); Sound.putdown(); }
+      else this.nope("Hands full!");
+      return;
+    }
+    if (st.type === "sink" && held && held.kind === "dirty") {
+      st.dirty += held.count;
+      this.destroy(p.drop());
+      st.refresh();
+      Sound.plate();
+      this.say("Hold " + (Input.mode === "touch" ? "Use" : Input.mode === "pad" ? "X" : "E") + " to wash up");
+      return;
+    }
     if (st.type === "bin") {
       if (!held) { this.nope("Nothing to throw away"); return; }
+      if (held.kind === "dirty" || held.dirty) { this.nope("Wash them in the sink!"); return; }
       if (held.kind === "plate") {
         if (!held.contents.length) { this.nope("It's already clean"); return; }
         held.contents = [];
@@ -240,6 +317,7 @@ const Kitchen = {
       p.hold(this.take(st));
       Sound.pickup();
     } else if (held && !it) {
+      if (st.type === "sink" && held.kind !== "dirty") { this.nope("The sink's for washing up"); return; }
       if (st.type === "pass" && !(held.kind === "plate" && held.contents.length)) {
         this.nope(held.kind === "plate" ? "Put some food on it first" : "Dishes go out on a plate");
         return;
@@ -249,13 +327,12 @@ const Kitchen = {
       if (st.type === "pass") {
         Sound.bell();
         this.say("Order up! " + this.cap(this.label(st.item)));
-        Tutorial.done("serve");
       } else Sound.putdown();
     } else if (held && it) {
       // combining: chopped food onto a plate (either way round)
       if (held.kind === "plate" && it.kind === "ingredient") {
         const why = this.canPlate(held, it);
-        if (why) { this.nope(why); return; }
+        if (why) { this.nope(why === "nope" ? "No room there" : why); return; }
         held.contents.push(it.type);
         this.destroy(this.take(st));
         this.refresh(held);
@@ -263,7 +340,7 @@ const Kitchen = {
         Tutorial.done("plate");
       } else if (held.kind === "ingredient" && it.kind === "plate") {
         const why = this.canPlate(it, held);
-        if (why) { this.nope(why); return; }
+        if (why) { this.nope(why === "nope" ? "No room there" : why); return; }
         it.contents.push(held.type);
         this.destroy(p.drop());
         this.refresh(it);
@@ -277,7 +354,7 @@ const Kitchen = {
 
   // ---------- Use (held) ----------
   update(dt, p, useHeld, usePressed) {
-    this.target = this.findTarget(p);
+    this.pickTarget(p);
 
     // highlight the target
     const st = this.target;
@@ -316,8 +393,27 @@ const Kitchen = {
     } else if (usePressed) {
       if (st && st.chopSurface && p.held && p.held.kind === "ingredient" && !p.held.chopped) this.say("Put it down on the board first");
       else if (st && st.type === "stove") this.say("The stove isn't hooked up yet");
-      else if (st && st.type === "sink") this.say("Nothing to wash yet");
+      else if (st && st.type === "sink" && !st.dirty) this.say("Nothing to wash");
     }
+    // washing up
+    if (st && st.type === "sink" && st.dirty > 0 && !p.held && useHeld) {
+      chopping = true;
+      st.wash += dt / WASH_TIME;
+      this.chopSoundT -= dt;
+      if (this.chopSoundT <= 0) { this.chopSoundT = 0.35; Sound.wash(); Fx.bubbles(st.x, st.topY + 0.1, st.z); }
+      if (st.wash >= 1) {
+        st.wash = 0;
+        st.dirty--;
+        st.refresh();
+        const rack = World.stations.find((s) => s.type === "plates");
+        if (rack.count < PLATES_MAX) { rack.count++; rack.refresh(); }
+        Sound.chopped();
+        Fx.sparkle(st.x, st.topY + 0.3, st.z);
+        Tutorial.done("wash");
+        if (!st.dirty) this.say("Clean plates are back on the stack");
+      }
+      this.washing = st;
+    } else this.washing = null;
     p.chopping = chopping ? st : null;
 
     // springy squash back for every item
@@ -332,12 +428,13 @@ const Kitchen = {
 
     // the progress bar over whatever's part-chopped and being looked at
     const show = this.chopping && this.chopping.st.item === this.chopping.it && this.chopping.it.progress > 0 && !this.chopping.it.chopped;
-    this.bar.visible = !!show;
-    if (show) {
-      const s = this.chopping.st;
+    const sink = World.stations.find((s) => s.type === "sink" && s.wash > 0);
+    this.bar.visible = !!(show || sink);
+    if (show || sink) {
+      const s = show ? this.chopping.st : sink;
       this.bar.position.set(s.x, s.topY + 0.75, s.z);
       this.bar.quaternion.copy(this.camera.quaternion);
-      this.barFill.scale.x = Math.max(0.01, this.chopping.it.progress);
+      this.barFill.scale.x = Math.max(0.01, show ? this.chopping.it.progress : sink.wash);
     }
 
     // knives disappear from boards while they're in your hand

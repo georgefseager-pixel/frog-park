@@ -71,5 +71,15 @@ const Sound = {
   dash() { this._noise(0.22, 0.25, "bandpass", 1200, 0.7); },
   step(onTile) { this._noise(0.035, onTile ? 0.06 : 0.045, "lowpass", onTile ? 2200 : 900); },
   door() { this._tone("triangle", 220, 140, 0.15, 0.12); this._noise(0.12, 0.06, "lowpass", 500); },
+  // a shop-door chime when someone comes in
+  chime() { this._tone("sine", 1318, 1318, 0.5, 0.12); this._tone("sine", 1046, 1046, 0.7, 0.12, 0.16); },
+  // "hey!" — a customer calling you over
+  call() { this._tone("triangle", 620, 760, 0.1, 0.18); this._tone("triangle", 760, 980, 0.14, 0.18, 0.12); },
+  order() { this._noise(0.08, 0.15, "highpass", 3000); this._tone("sine", 880, 880, 0.06, 0.15, 0.08); this._tone("sine", 1175, 1175, 0.1, 0.15, 0.15); },
+  coins() { for (let i = 0; i < 4; i++) this._tone("square", 1800 + i * 300, 2400 + i * 300, 0.07, 0.06, i * 0.07); },
+  munch() { this._noise(0.06, 0.12, "bandpass", 700, 2); },
+  angry() { this._tone("sawtooth", 220, 140, 0.35, 0.1); },
+  receipt() { for (let i = 0; i < 5; i++) this._noise(0.025, 0.12, "highpass", 2500, 1, i * 0.035); },
+  wash() { this._noise(0.3, 0.12, "bandpass", 1600, 0.6); this._tone("sine", 900 + Math.random() * 600, 1400 + Math.random() * 600, 0.05, 0.05, 0.1); },
   freezer() { this._noise(0.4, 0.12, "lowpass", 300); this._tone("sine", 90, 60, 0.35, 0.15); },
 };

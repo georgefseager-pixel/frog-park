@@ -77,14 +77,18 @@ const Stations = {
       g.add(Models.box(0.8, 0.5, 0.02, 0x3a4048, 0, 0.18, 0.485));
       g.add(Models.box(0.5, 0.24, 0.02, 0x1b1d21, 0, 0.3, 0.495));
       g.add(Models.box(0.6, 0.04, 0.06, 0xc9d1d6, 0, 0.72, 0.5));
-      for (const s of [-1, 1]) g.add(Models.cyl(0.035, 0.035, 0.04, 0xc9d1d6, 6, s * 0.3, 0.8, 0.49)).rotation.x = Math.PI / 2;
+      for (const s of [-1, 1]) {
+        const knob = Models.cyl(0.035, 0.035, 0.04, 0xc9d1d6, 6, s * 0.3, 0.8, 0.49);
+        knob.rotation.x = Math.PI / 2;
+        g.add(knob);
+      }
       // burners
       for (const [bx, bz] of [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]]) {
         g.add(Models.cyl(0.15, 0.15, 0.02, 0x111111, 8, bx, 0.95, bz));
         g.add(Models.cyl(0.08, 0.08, 0.025, 0x555555, 8, bx, 0.95, bz));
       }
       // glow when something's on it
-      const glow = Models.cyl(0.13, 0.13, 0.01, 0xff7a2a, 8, 0, 0.965, 0, { emissive: 0xff5a00 });
+      const glow = Models.cyl(0.13, 0.13, 0.012, 0xff7a2a, 8, 0, 0.972, 0, { emissive: 0xff5a00 });
       glow.castShadow = false;
       glow.visible = false;
       dyn.add(glow);
@@ -92,28 +96,55 @@ const Stations = {
       st.topY = 0.97;
     },
 
-    sink(st, g) {
+    sink(st, g, dyn) {
       Stations.cabinet(g, 0xeeeeee, Stations.STEEL);
       g.add(Models.box(0.7, 0.02, 0.58, 0x9aa5ad, 0, 0.95, 0.04, { shininess: 60, specular: 0x888888 }));
-      g.add(Models.box(0.6, 0.012, 0.48, 0x6c7880, 0, 0.958, 0.04));
+      g.add(Models.box(0.6, 0.012, 0.48, 0x6c7880, 0, 0.964, 0.04));   // sits just proud of the rim: no flicker
       // tap
       g.add(Models.cyl(0.03, 0.035, 0.32, 0xc9d1d6, 6, 0, 0.95, -0.38, { shininess: 80, specular: 0xaaaaaa }));
       g.add(Models.box(0.05, 0.05, 0.25, 0xc9d1d6, 0, 1.24, -0.27, { shininess: 80, specular: 0xaaaaaa }));
       g.add(Models.box(0.12, 0.03, 0.03, 0xd8584c, -0.12, 1.0, -0.42));
       g.add(Models.box(0.12, 0.03, 0.03, 0x5b8fd8, 0.12, 1.0, -0.42));
       st.topY = 0.97;
+      // dirty plates waiting in the basin
+      st.dirty = 0;
+      st.wash = 0;
+      st.pile = [];
+      for (let i = 0; i < 8; i++) {
+        const pl = Models.dirtyPlate();
+        pl.scale.setScalar(0.8);
+        pl.position.set(0.02 * (i % 2), 0.98 + i * 0.045, 0.04);
+        pl.rotation.set(0.15, i * 1.1, 0);
+        dyn.add(pl);
+        st.pile.push(pl);
+      }
+      // soap bubbles
+      st.suds = Models.ball(0.12, 0xffffff, 1, 0.1, 1.0, 0.12, { transparent: true, opacity: 0.8 });
+      st.suds.scale.set(1.6, 0.5, 1.2);
+      dyn.add(st.suds);
+      st.refresh = () => {
+        st.pile.forEach((pl, i) => (pl.visible = i < st.dirty));
+        st.suds.visible = st.dirty > 0;
+      };
+      st.refresh();
     },
 
     crate(st, g) {
       // an open wooden crate full of whatever it's for
-      g.add(Models.box(0.92, 0.82, 0.92, 0xb98a57, 0, 0, 0));
-      for (const y of [0.15, 0.4, 0.65]) {
+      // (every face kept a few mm clear of its neighbours so nothing flickers)
+      g.add(Models.box(0.9, 0.74, 0.9, 0xb98a57, 0, 0, 0));
+      for (const y of [0.12, 0.38, 0.62]) {
         g.add(Models.box(0.94, 0.08, 0.94, 0x9a6d40, 0, y, 0));
       }
-      for (const [cx, cz] of [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]]) {
-        g.add(Models.box(0.08, 0.86, 0.08, 0x7a5232, cx, 0, cz));
+      // the rim round the open top
+      for (const s of [-1, 1]) {
+        g.add(Models.box(0.88, 0.1, 0.05, 0x9a6d40, 0, 0.74, s * 0.425));
+        g.add(Models.box(0.05, 0.1, 0.8, 0x9a6d40, s * 0.425, 0.74, 0));
       }
-      g.add(Models.box(0.84, 0.02, 0.84, 0x5c3f24, 0, 0.8, 0));
+      for (const [cx, cz] of [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]]) {
+        g.add(Models.box(0.09, 0.88, 0.09, 0x7a5232, cx, 0, cz));
+      }
+      g.add(Models.box(0.8, 0.03, 0.8, 0x5c3f24, 0, 0.745, 0));
       const spots = [[-0.2, -0.2, 0.3], [0.2, -0.18, -0.5], [-0.18, 0.2, 1.2], [0.2, 0.2, 2.0], [0, 0, 0.8]];
       for (const [px, pz, r] of spots) {
         const ing = Models.ingredient(st.ingredient, false);
@@ -130,7 +161,7 @@ const Stations = {
         c.fillText(st.ingredient.toUpperCase(), w / 2, h / 2 + 2);
       });
       const p = Models.panel(0.6, 0.3, label);
-      p.position.set(0, 0.42, 0.472);
+      p.position.set(0, 0.42, 0.505);
       g.add(p);
       st.topY = 0.9;
     },
@@ -148,6 +179,19 @@ const Stations = {
       st.topY = 0.95;
       st.refresh = () => st.stack.forEach((p, i) => (p.visible = i < st.count));
       st.refresh();
+    },
+
+    till(st, g) {
+      g.add(Models.box(0.98, 0.88, 0.9, 0x8c5f3c, 0, 0, 0));
+      g.add(Models.box(1.0, 0.07, 0.96, 0xe9dcc0, 0, 0.88, 0));
+      g.add(Models.box(0.5, 0.26, 0.36, 0x3a4a5e, -0.12, 0.95, -0.12));
+      const screen = Models.box(0.36, 0.16, 0.04, 0x9fe2b0, -0.12, 1.12, 0.04, { emissive: 0x3c7a50 });
+      screen.rotation.x = -0.4;
+      g.add(screen);
+      g.add(Models.box(0.12, 0.08, 0.1, 0xfffaf0, 0.2, 0.95, -0.25)); // receipt roll
+      g.add(Models.cyl(0.09, 0.08, 0.13, 0xf2c14e, 8, 0.3, 0.95, 0.2)); // tip jar
+      for (let i = 0; i < 3; i++) g.add(Models.cyl(0.03, 0.03, 0.01, 0xe8c25c, 6, 0.28 + i * 0.02, 1.08, 0.2));
+      st.topY = 0.96;
     },
 
     bin(st, g, dyn) {

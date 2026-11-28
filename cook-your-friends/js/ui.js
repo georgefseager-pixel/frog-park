@@ -54,12 +54,13 @@ const UI = {
 // ------------------------------------------------------------
 const Tutorial = {
   steps: [
-    { id: "crate", text: "Take a vegetable from a crate" },
-    { id: "chop", text: "Chop it on a chopping board" },
-    { id: "plate", text: "Put it on a plate" },
-    { id: "serve", text: "Serve it on the pass" },
-    { id: "dash", text: "Do a dash" },
-    { id: "freezer", text: "Check the walk-in freezer" },
+    { id: "seat", text: "Greet a customer at the door, then lead them to a free table" },
+    { id: "order", text: "Take their order when they wave you over" },
+    { id: "plate", text: "Make it: veg from the crates, chop it, put it on a plate" },
+    { id: "serve", text: "Take the dish to their table" },
+    { id: "clear", text: "Clear their plates when they've finished" },
+    { id: "bill", text: "Bring them the bill from the till by the door" },
+    { id: "wash", text: "Wash the dirty plates in the sink (hold Use)" },
   ],
   doneSet: new Set(),
 
@@ -81,15 +82,14 @@ const Tutorial = {
   },
 
   done(id) {
-    if (this.doneSet.has(id)) return;
+    if (this.doneSet.has(id) || !this.steps.some((s) => s.id === id)) return;
     this.doneSet.add(id);
     this.render();
     const li = this.listEl.querySelector(`[data-id="${id}"]`);
     if (li) li.classList.add("just");
-    if (id === "freezer") UI.toast("Brr! Plenty of room in here...");
     if (this.doneSet.size === this.steps.length) {
       setTimeout(() => {
-        UI.toast("Kitchen's ready! Customers coming soon...");
+        UI.toast("You've got the hang of it! Keep them happy...");
         this.el.classList.add("finished");
       }, 900);
     }
@@ -135,6 +135,20 @@ const Fx = {
       const a = Math.random() * Math.PI * 2;
       this.spawn(x + Math.cos(a) * 0.15, 0.08, z + Math.sin(a) * 0.15, 0xffffff, 0.07 + Math.random() * 0.05,
         Math.cos(a) * 0.6, 0.5 + Math.random() * 0.4, Math.sin(a) * 0.6, 0.45, 0, 0.7);
+    }
+  },
+
+  bubbles(x, y, z) {
+    for (let i = 0; i < 3; i++) {
+      this.spawn(x + (Math.random() - 0.5) * 0.4, y, z + (Math.random() - 0.5) * 0.3, 0xffffff, 0.04 + Math.random() * 0.03,
+        (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 0.8, -0.2, 0.85);
+    }
+  },
+
+  coins(x, y, z) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      this.spawn(x, y, z, 0xf2c14e, 0.06, Math.cos(a) * 1.2, 2.5 + Math.random(), Math.sin(a) * 1.2, 0.9, 7);
     }
   },
 

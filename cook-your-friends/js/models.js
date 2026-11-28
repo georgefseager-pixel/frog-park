@@ -128,14 +128,20 @@ const Models = {
     g.add(body);
     const torso = this.cyl(0.17, 0.22, 0.36, look.shirt, 8, 0, 0, 0);
     body.add(torso);
-    // apron: a bib on the front and a skirt round the waist
-    const bib = this.box(0.2, 0.18, 0.03, look.apron, 0, 0.13, 0.17);
-    bib.rotation.x = -0.12;
-    const skirt = this.cyl(0.225, 0.235, 0.14, look.apron, 8, 0, 0, 0.004);
-    skirt.scale.set(1.02, 1, 1.02);
-    body.add(bib, skirt);
-    // buttons on the chef's jacket
-    for (let i = 0; i < 2; i++) body.add(this.ball(0.018, 0x2b2b2b, 0, 0.07, 0.26 - i * 0.08, 0.165));
+    if (look.apron) {
+      // apron: a bib on the front and a skirt round the waist
+      const bib = this.box(0.2, 0.18, 0.03, look.apron, 0, 0.13, 0.17);
+      bib.rotation.x = -0.12;
+      const skirt = this.cyl(0.225, 0.235, 0.14, look.apron, 8, 0, 0, 0.004);
+      skirt.scale.set(1.02, 1, 1.02);
+      body.add(bib, skirt);
+      // buttons on the chef's jacket
+      for (let i = 0; i < 2; i++) body.add(this.ball(0.018, 0x2b2b2b, 0, 0.07, 0.26 - i * 0.08, 0.165));
+    } else if (look.collar) {
+      // a little collar or scarf in a second colour
+      body.add(this.cyl(0.18, 0.2, 0.07, look.collar, 8, 0, 0.33, 0));
+      body.add(this.ball(0.03, look.collar, 0, 0, 0.27, 0.18));
+    }
 
     // Arms (pivot at the shoulder)
     const arms = [];
@@ -158,26 +164,21 @@ const Models = {
     const skull = this.ball(0.3, look.skin, 1, 0, 0.24, 0);
     skull.scale.set(1, 0.93, 0.95);
     head.add(skull);
-    // hair: a cap over the back and top, with a little fringe
-    const hair = this.ball(0.315, look.hair, 1, 0, 0.29, -0.035);
-    hair.scale.set(1.0, 0.85, 0.95);
-    const fringe = this.box(0.42, 0.08, 0.1, look.hair, 0, 0.36, 0.23);
-    fringe.rotation.x = -0.35;
-    head.add(hair, fringe);
-    // face: dot eyes with a shine, rosy cheeks, tiny nose, little smile
-    for (const side of [-1, 1]) {
-      const eye = this.ball(0.045, 0x1d1712, 1, 0.105 * side, 0.24, 0.265);
-      eye.scale.set(0.8, 1.15, 0.6);
-      const shine = this.ball(0.013, 0xffffff, 0, 0.115 * side, 0.265, 0.29);
-      const cheek = this.ball(0.045, look.cheeks, 0, 0.18 * side, 0.165, 0.235);
-      cheek.scale.set(1.2, 0.6, 0.5);
-      head.add(eye, shine, cheek);
+    if (look.animal) this.animalFace(head, look);
+    else {
+      // hair: a cap over the back and top, with a little fringe
+      const hair = this.ball(0.315, look.hair, 1, 0, 0.29, -0.035);
+      hair.scale.set(1.0, 0.85, 0.95);
+      const fringe = this.box(0.42, 0.08, 0.1, look.hair, 0, 0.36, 0.23);
+      fringe.rotation.x = -0.35;
+      head.add(hair, fringe);
+      this.eyes(head, look, 0.24);
+      const nose = this.ball(0.03, 0xe9a888, 0, 0, 0.19, 0.29);
+      const smile = this.box(0.06, 0.012, 0.02, 0x7a3b2b, 0, 0.125, 0.275);
+      head.add(nose, smile);
+      // ears
+      for (const side of [-1, 1]) head.add(this.ball(0.06, look.skin, 0, 0.29 * side, 0.22, 0));
     }
-    const nose = this.ball(0.03, 0xe9a888, 0, 0, 0.19, 0.29);
-    const smile = this.box(0.06, 0.012, 0.02, 0x7a3b2b, 0, 0.125, 0.275);
-    head.add(nose, smile);
-    // ears
-    for (const side of [-1, 1]) head.add(this.ball(0.06, look.skin, 0, 0.29 * side, 0.22, 0));
 
     // Chef's hat: a band and a puffy top
     if (look.chefHat) {
@@ -190,6 +191,82 @@ const Models = {
 
     g.userData = { body, head, armL: arms[0], armR: arms[1], legL: legs[0], legR: legs[1] };
     return g;
+  },
+
+  // dot eyes with a shine, and rosy cheeks
+  eyes(head, look, y, z = 0.265, spread = 0.105) {
+    for (const side of [-1, 1]) {
+      const eye = this.ball(0.045, 0x1d1712, 1, spread * side, y, z);
+      eye.scale.set(0.8, 1.15, 0.6);
+      const shine = this.ball(0.013, 0xffffff, 0, (spread + 0.01) * side, y + 0.025, z + 0.025);
+      const cheek = this.ball(0.045, look.cheeks, 0, 0.18 * side, y - 0.075, z - 0.03);
+      cheek.scale.set(1.2, 0.6, 0.5);
+      head.add(eye, shine, cheek);
+    }
+  },
+
+  // Animal villager heads: ears, muzzle and nose for each kind of animal
+  animalFace(head, look) {
+    const fur = look.skin, inner = look.inner || 0xf2c6c6, kind = look.animal;
+    if (kind === "frog") {
+      // eyes up on top in two bumps, a wide grin
+      for (const side of [-1, 1]) {
+        head.add(this.ball(0.11, fur, 1, 0.14 * side, 0.46, 0.1));
+        const eye = this.ball(0.06, 0x1d1712, 1, 0.14 * side, 0.48, 0.18);
+        eye.scale.set(0.8, 1, 0.6);
+        head.add(eye, this.ball(0.018, 0xffffff, 0, 0.15 * side, 0.51, 0.215));
+        const cheek = this.ball(0.045, look.cheeks, 0, 0.19 * side, 0.17, 0.235);
+        cheek.scale.set(1.2, 0.6, 0.5);
+        head.add(cheek);
+      }
+      const grin = this.box(0.22, 0.015, 0.02, 0x3c5a2c, 0, 0.16, 0.282);
+      head.add(grin);
+      return;
+    }
+    this.eyes(head, look, 0.27);
+    // ears
+    for (const side of [-1, 1]) {
+      if (kind === "bear" || kind === "mouse") {
+        const r = kind === "mouse" ? 0.13 : 0.095;
+        const ear = this.ball(r, fur, 1, 0.21 * side, 0.47, -0.03);
+        ear.scale.z = 0.6;
+        const inn = this.ball(r * 0.6, inner, 0, 0.21 * side, 0.47, 0.01);
+        inn.scale.z = 0.4;
+        head.add(ear, inn);
+      } else if (kind === "cat" || kind === "pig" || kind === "fox") {
+        const h = kind === "pig" ? 0.12 : 0.18;
+        const ear = this.cyl(0.0, 0.085, h, fur, 4, 0.17 * side, 0.43, -0.02);
+        ear.rotation.z = -0.35 * side;
+        head.add(ear);
+      } else if (kind === "rabbit") {
+        const ear = this.ball(0.075, fur, 1, 0.1 * side, 0.68, -0.03);
+        ear.scale.set(0.8, 2.8, 0.55);
+        ear.rotation.z = -0.15 * side;
+        const inn = this.ball(0.04, inner, 0, 0.1 * side, 0.68, 0.0);
+        inn.scale.set(0.8, 3.6, 0.4);
+        inn.rotation.z = -0.15 * side;
+        head.add(ear, inn);
+      } else if (kind === "dog") {
+        const ear = this.ball(0.1, look.ear || fur, 1, 0.3 * side, 0.25, 0);
+        ear.scale.set(0.55, 1.5, 0.6);
+        ear.rotation.z = 0.25 * side;
+        head.add(ear);
+      }
+    }
+    // muzzle and nose
+    if (kind === "pig") {
+      const snout = this.cyl(0.08, 0.085, 0.07, inner, 8, 0, 0.13, 0.25);
+      snout.rotation.x = Math.PI / 2;
+      head.add(snout);
+      for (const side of [-1, 1]) head.add(this.ball(0.015, 0x7a3b4b, 0, 0.03 * side, 0.165, 0.295));
+    } else {
+      const muzzle = this.ball(0.11, look.muzzle || 0xf5e6d0, 1, 0, 0.16, 0.22);
+      muzzle.scale.set(1.25, 0.8, 0.85);
+      const nose = this.ball(0.035, look.nose || 0x3a2a24, 0, 0, 0.2, 0.31);
+      nose.scale.set(1.3, 0.9, 0.8);
+      head.add(muzzle, nose);
+      if (kind === "fox") muzzle.scale.set(1.0, 0.7, 1.2);
+    }
   },
 
   // ---------- food & kitchenware ----------
@@ -270,6 +347,32 @@ const Models = {
     g.add(this.cyl(0.3, 0.22, 0.05, 0xf7f4ee, 12, 0, 0, 0));
     const rim = this.cyl(0.24, 0.24, 0.052, 0xe8e2d6, 12, 0, 0.001, 0);
     g.add(rim);
+    return g;
+  },
+
+  // a used plate: smears and crumbs
+  dirtyPlate() {
+    const g = this.plate();
+    const smear = this.cyl(0.13, 0.13, 0.004, 0xc9a77a, 7, 0.03, 0.052, -0.02);
+    smear.castShadow = false;
+    g.add(smear);
+    for (let i = 0; i < 4; i++) g.add(this.ball(0.018, i % 2 ? 0x8a6a3a : 0x6cbf4a, 0, -0.12 + i * 0.07, 0.06, 0.08 - (i % 2) * 0.12));
+    return g;
+  },
+
+  // the bill on a little tray
+  bill() {
+    const g = new THREE.Group();
+    g.add(this.box(0.3, 0.02, 0.22, 0x3d4a52, 0, 0, 0));
+    const paper = this.box(0.16, 0.012, 0.24, 0xfffaf0, -0.02, 0.02, 0);
+    paper.rotation.y = 0.15;
+    g.add(paper);
+    for (let i = 0; i < 4; i++) {
+      const line = this.box(0.1, 0.004, 0.012, 0x8c8c8c, -0.02, 0.033, -0.07 + i * 0.045);
+      line.rotation.y = 0.15;
+      g.add(line);
+    }
+    g.add(this.cyl(0.035, 0.035, 0.012, 0xe8c25c, 8, 0.1, 0.02, 0.06)); // a mint
     return g;
   },
 
