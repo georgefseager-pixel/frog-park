@@ -27,6 +27,10 @@
 
   <button id="btn-pause" class="hud" data-action="pause" aria-label="Pause">❚❚</button>
   <div id="money" class="hud">£0</div>
+  <div id="suspicion" class="hud" title="Suspicion">
+    <span id="suspicion-face">😊</span>
+    <div class="suspicion-bar"><div id="suspicion-fill"></div></div>
+  </div>
 
   <!-- Orders waiting to be served -->
   <div id="tickets" class="hud"></div>
@@ -100,6 +104,17 @@
     <div class="menu"><h2>Turn your phone upright</h2><p>Cook (For) Your Friends is played in portrait.</p></div>
   </div>
 
+  <!-- Busted! -->
+  <div id="caught" class="overlay hidden">
+    <div class="menu caught-card">
+      <div class="caught-icon">🚨</div>
+      <h2>Busted!</h2>
+      <p id="caught-text">The neighbours got suspicious. The police have closed the restaurant.</p>
+      <p id="caught-stats"></p>
+      <button id="btn-again">Open up again</button>
+    </div>
+  </div>
+
   <!-- Pause -->
   <div id="pause" class="overlay hidden">
     <div class="menu">
@@ -120,6 +135,7 @@
   <script src="js/kitchen.js"></script>
   <script src="js/player.js"></script>
   <script src="js/customers.js"></script>
+  <script src="js/suspicion.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

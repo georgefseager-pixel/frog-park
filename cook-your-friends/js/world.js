@@ -27,6 +27,7 @@ const World = {
   doors: [],       // swinging doors that open as you walk up to them
   zones: [],       // floor areas: { name, minX, maxX, minZ, maxZ }
   tables: [],      // dining tables, with their seats (see addTable)
+  freezerSpot: { x: -6.3, z: -7.5 },   // where a lured customer ends up
   static: null,    // everything that never moves (merged into a few meshes)
 
   X0: -8.5, X1: 8.5, Z0: -9.5, Z1: 7.5,
@@ -385,12 +386,17 @@ const World = {
       hook.rotation.z = Math.PI * 0.85;
       hook.castShadow = true;
       this.add(hook);
+      // a parcel hangs here once there's meat in stock
+      const parcel = Models.parcel();
+      parcel.position.set(x, 2.2 - len - 0.1, -8.6);
+      parcel.rotation.y = (i % 2 ? 0.3 : -0.2);
+      parcel.visible = false;
+      this.scene.add(parcel);
+      this.hookParcels = this.hookParcels || [];
+      this.hookParcels.push(parcel);
     }
-    // a big chest freezer
-    this.add(Models.box(1.6, 0.85, 0.9, 0xf4f7f8, -7.55, 0, -6.15));
-    this.add(Models.box(1.64, 0.08, 0.94, 0xcfd9de, -7.55, 0.85, -6.15));
-    this.add(Models.box(0.4, 0.05, 0.06, 0x5d6b73, -7.55, 0.7, -5.68));
-    this.collide(-8.5, -6.75, -6.6, -5.62);
+    // the chest freezer where the meat ends up
+    this.meatStore = this.station("meatstore", -8, -6.1, "E");
     // shelving with boxes against the back wall
     for (const y of [0.5, 1.1, 1.7]) this.add(Models.box(1.1, 0.05, 0.5, 0x9aa5ad, -5.3, y, -9.2));
     for (const [x, y, c] of [[-5.55, 0.55, 0xc9a87a], [-5.05, 0.55, 0xd8b98a], [-5.3, 1.15, 0xc9a87a], [-5.5, 1.75, 0xe6dcc8]]) {

@@ -181,6 +181,37 @@ const Stations = {
       st.refresh();
     },
 
+    // the chest freezer: meat goes in, meat comes out
+    meatstore(st, g, dyn) {
+      g.add(Models.box(0.96, 0.8, 0.92, 0xf4f7f8, 0, 0, 0));
+      g.add(Models.box(0.98, 0.08, 0.96, 0xcfd9de, 0, 0.8, 0));
+      g.add(Models.box(0.4, 0.05, 0.06, 0x5d6b73, 0, 0.7, 0.48));
+      const label = Models.canvasTexture(128, 48, (c, w, h) => {
+        c.fillStyle = "#e3ecf0"; c.fillRect(0, 0, w, h);
+        c.fillStyle = "#b0473f"; c.font = "bold 30px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText("MEAT", w / 2, h / 2 + 2);
+      });
+      const p = Models.panel(0.4, 0.15, label);
+      p.position.set(0, 0.45, 0.47);
+      g.add(p);
+      // a peek of what's inside, on the lid
+      st.pile = [];
+      for (let i = 0; i < 6; i++) {
+        const m = Models.meat("raw");
+        m.scale.setScalar(0.8);
+        m.position.set(-0.25 + (i % 3) * 0.25, 0.88 + Math.floor(i / 3) * 0.06, -0.12 + Math.floor(i / 3) * 0.22);
+        m.rotation.y = i * 1.3;
+        dyn.add(m);
+        st.pile.push(m);
+      }
+      st.count = 0;
+      st.topY = 0.9;
+      st.refresh = () => {
+        st.pile.forEach((m, i) => (m.visible = i < st.count));
+        (World.hookParcels || []).forEach((p, i) => (p.visible = i < Math.min(5, st.count)));
+      };
+    },
+
     till(st, g) {
       g.add(Models.box(0.98, 0.88, 0.9, 0x8c5f3c, 0, 0, 0));
       g.add(Models.box(1.0, 0.07, 0.96, 0xe9dcc0, 0, 0.88, 0));

@@ -35,6 +35,7 @@ const Player = {
     this.knife.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
     this.knife.visible = false;
     this.parts.armR.add(this.knife);
+    this.blood = Models.addBlood(this.parts);
     this.reset();
   },
 
@@ -45,6 +46,14 @@ const Player = {
     this.held = null;
     this.dashT = 0;
     this.dashCooldown = 0;
+    this.setBloody(false);
+  },
+
+  // evidence on your apron and hands (scrub it off at the sink)
+  bloody: false,
+  setBloody(v) {
+    this.bloody = v;
+    for (const m of this.blood) m.visible = v;
   },
 
   hold(item) {

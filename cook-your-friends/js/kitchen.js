@@ -9,23 +9,30 @@
 //     the pass ..... only finished dishes (a plate with food on it)
 //   Use   (hold)
 //     chopping board with something raw on it: chop chop chop
+//     the sink: wash up, or scrub the evidence off your apron
+//   The stove cooks meat by itself: take it off before it burns!
+//   The chest freezer in the walk-in holds the meat (see customers.js)
 //
 //     the sink ..... (Grab) drop dirty plates in, (hold Use) wash them:
 //                    clean plates go back on the plate stack
 //     the till ..... (Grab) print a bill to take to a table
 //   Customers and tables: see customers.js
 //
-// Cooking on the stove comes later; for now it's just a hot counter.
+// Veg is ready to plate once chopped; meat once cooked (not burnt).
 
 const INGREDIENTS = {
   tomato: { name: "Tomato", choppable: true },
   lettuce: { name: "Lettuce", choppable: true },
   onion: { name: "Onion", choppable: true },
   potato: { name: "Potato", choppable: true },
+  meat: { name: "Meat", cookable: true },   // ...locally sourced
 };
 const CHOP_TIME = 1.4;   // seconds of chopping
 const WASH_TIME = 1.1;   // seconds to wash one plate
 const PLATES_MAX = 8;    // how many fit on the plate stack
+const COOK_TIME = 6;     // seconds on the stove until meat is done
+const BURN_TIME = 9;     // ...and then this long until it's burnt
+const CLEAN_TIME = 1.6;  // seconds to scrub your apron clean
 const PLATE_MAX = 3;
 
 const Kitchen = {
@@ -49,20 +56,6 @@ const Kitchen = {
     this.hlTop = top;
     this.hlEdge = edge;
 
-    // a chopping progress bar that floats over the board
-    const bar = new THREE.Group();
-    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.16), new THREE.MeshBasicMaterial({ color: 0x2f3b52, depthTest: false, transparent: true }));
-    const fillGeo = new THREE.PlaneGeometry(0.72, 0.09);
-    fillGeo.translate(0.36, 0, 0);
-    const fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0x7ad36b, depthTest: false, transparent: true }));
-    fill.position.set(-0.36, 0, 0.001);
-    bg.renderOrder = 10; fill.renderOrder = 11;
-    bar.add(bg, fill);
-    bar.visible = false;
-    scene.add(bar);
-    this.bar = bar;
-    this.barFill = fill;
-
     this.reset();
   },
 
@@ -74,6 +67,7 @@ const Kitchen = {
       st.item = null;
       if (st.type === "plates") { st.count = 5; st.refresh(); }
       if (st.type === "sink") { st.dirty = 0; st.wash = 0; st.refresh(); }
+      if (st.type === "meatstore") { st.count = 0; st.refresh(); }
     }
     this.ctarget = null;
     this.chopping = null;
@@ -81,11 +75,13 @@ const Kitchen = {
     const at = (x, z) => World.stations.find((s) => s.x === x && s.z === z);
     this.place(this.makePlate(), at(0, -6));
     this.place(this.makeIngredient("tomato"), at(5, -9));
+    this.apronClean = 0;
+    for (const b of Object.values(this.bars || {})) b.visible = false;
   },
 
   // ---------- items ----------
   makeIngredient(type) {
-    const it = { kind: "ingredient", type, chopped: false, progress: 0, mesh: new THREE.Group() };
+    const it = { kind: "ingredient", type, chopped: false, progress: 0, cook: 0, burn: 0, cooked: false, burnt: false, mesh: new THREE.Group() };
     this.items.push(it);
     this.refresh(it);
     return it;
@@ -121,7 +117,9 @@ const Kitchen = {
   refresh(it) {
     const m = it.mesh;
     while (m.children.length) m.remove(m.children[0]);
-    if (it.kind === "ingredient") {
+    if (it.kind === "ingredient" && it.type === "meat") {
+      m.add(Models.meat(it.burnt ? "burnt" : it.cooked ? "cooked" : "raw"));
+    } else if (it.kind === "ingredient") {
       m.add(Models.ingredient(it.type, it.chopped));
     } else if (it.kind === "dirty") {
       for (let i = 0; i < it.count; i++) {
@@ -155,6 +153,7 @@ const Kitchen = {
       if (!it.contents.length) return "plate";
       return it.contents.map((c) => INGREDIENTS[c].name.toLowerCase()).join(" & ");
     }
+    if (it.type === "meat") return it.burnt ? "burnt meat" : it.cooked ? "cooked meat" : "raw meat";
     return (it.chopped ? "chopped " : "") + INGREDIENTS[it.type].name.toLowerCase();
   },
 
@@ -177,7 +176,10 @@ const Kitchen = {
   // Can this chopped ingredient go onto this plate?
   canPlate(plate, ing) {
     if (ing.kind !== "ingredient" || plate.kind !== "plate") return "nope";
-    if (!ing.chopped) return "Chop it first!";
+    if (ing.type === "meat") {
+      if (ing.burnt) return "It's burnt to a crisp!";
+      if (!ing.cooked) return "Cook it first! (on the stove)";
+    } else if (!ing.chopped) return "Chop it first!";
     if (plate.contents.length >= PLATE_MAX) return "That plate's full";
     if (plate.contents.includes(ing.type)) return "Already got " + INGREDIENTS[ing.type].name.toLowerCase() + " on it";
     return null;
@@ -217,7 +219,7 @@ const Kitchen = {
   describe(p) {
     const st = this.target, held = p.held;
     let grab = null, use = null;
-    if (this.ctarget) return { grab: Customers.describe(this.ctarget, p), use: null };
+    if (this.ctarget) return Customers.describe(this.ctarget, p);
     if (st) {
       const it = st.item;
       switch (st.type) {
@@ -237,7 +239,12 @@ const Kitchen = {
           break;
         case "sink":
           if (held && held.kind === "dirty") grab = "Wash up";
-          if (!held && st.dirty) use = "Wash";
+          if (!held && p.bloody) use = "Clean apron";
+          else if (!held && st.dirty) use = "Wash";
+          break;
+        case "meatstore":
+          if (!held && st.count) grab = "Take meat";
+          else if (held && held.kind === "ingredient" && held.type === "meat" && !held.cooked) grab = "Put back";
           break;
         default:
           if (!held && it) grab = "Pick up";
@@ -247,6 +254,7 @@ const Kitchen = {
             else if (it.kind === "plate" && !this.canPlate(it, held)) grab = "Plate it";
           }
           if (st.type === "pass" && grab === "Put down") grab = held.kind === "plate" && held.contents.length ? "Put on pass" : null;
+          if (st.type === "stove" && grab === "Put down" && held.type === "meat" && !held.cooked) grab = "Cook it";
           if (st.type === "sink" && grab === "Put down") grab = null;
       }
       if (st.chopSurface && !held && it && it.kind === "ingredient" && !it.chopped) use = "Chop";
@@ -280,6 +288,18 @@ const Kitchen = {
         st.count++; st.refresh();
         Sound.plate();
       } else this.nope(held ? "Hands full!" : "Out of plates");
+      return;
+    }
+    if (st.type === "meatstore") {
+      if (!held && st.count > 0) {
+        st.count--; st.refresh();
+        p.hold(this.makeIngredient("meat"));
+        Sound.freezer();
+      } else if (held && held.kind === "ingredient" && held.type === "meat" && !held.cooked) {
+        this.destroy(p.drop());
+        st.count++; st.refresh();
+        Sound.putdown();
+      } else this.nope(held ? "Hands full!" : "No meat... yet");
       return;
     }
     if (st.type === "till") {
@@ -355,6 +375,7 @@ const Kitchen = {
   // ---------- Use (held) ----------
   update(dt, p, useHeld, usePressed) {
     this.pickTarget(p);
+    this.barsUsed = {};
 
     // highlight the target
     const st = this.target;
@@ -366,20 +387,21 @@ const Kitchen = {
       this.hlEdge.material.opacity = 0.55 + pulse * 0.4;
     }
 
-    // chopping
-    let chopping = false;
-    if (st && st.chopSurface && !p.held && st.item && st.item.kind === "ingredient" && !st.item.chopped && useHeld) {
+    let busy = null;   // what you're working at (for the chopping animation)
+
+    // customers: luring, and... the other thing
+    if (this.ctarget) busy = Customers.use(this.ctarget, p, dt, useHeld, usePressed);
+
+    // chopping veg
+    if (st && st.chopSurface && !p.held && st.item && st.item.kind === "ingredient" && INGREDIENTS[st.item.type].choppable && !st.item.chopped && useHeld) {
       const it = st.item;
-      chopping = true;
+      busy = st;
       this.chopping = { st, it };
       it.progress += dt / CHOP_TIME;
-      this.chopSoundT -= dt;
-      if (this.chopSoundT <= 0) {
-        this.chopSoundT = 0.2;
+      if (this.tick(dt, 0.2)) {
         Sound.chop();
         Fx.bits(st.x, st.topY + 0.1, st.z, it.type);
-        // the food squashes a little with each chop
-        it.mesh.scale.set(1.08, 0.88, 1.08);
+        it.mesh.scale.set(1.08, 0.88, 1.08);   // the food squashes a little with each chop
       }
       if (it.progress >= 1) {
         it.chopped = true;
@@ -388,54 +410,99 @@ const Kitchen = {
         Sound.chopped();
         Fx.sparkle(st.x, st.topY + 0.3, st.z);
         Tutorial.done("chop");
-        chopping = false;
+        busy = null;
       }
-    } else if (usePressed) {
-      if (st && st.chopSurface && p.held && p.held.kind === "ingredient" && !p.held.chopped) this.say("Put it down on the board first");
-      else if (st && st.type === "stove") this.say("The stove isn't hooked up yet");
-      else if (st && st.type === "sink" && !st.dirty) this.say("Nothing to wash");
+    } else if (usePressed && !this.ctarget) {
+      if (st && st.chopSurface && st.item && st.item.type === "meat") this.say("Meat goes on the stove");
+      else if (st && st.chopSurface && p.held && p.held.kind === "ingredient" && !p.held.chopped) this.say("Put it down on the board first");
+      else if (st && st.type === "stove") this.say("Put raw meat on the stove and it cooks by itself");
+      else if (st && st.type === "sink" && !st.dirty && !p.bloody) this.say("Nothing to wash");
     }
-    // washing up
-    if (st && st.type === "sink" && st.dirty > 0 && !p.held && useHeld) {
-      chopping = true;
-      st.wash += dt / WASH_TIME;
-      this.chopSoundT -= dt;
-      if (this.chopSoundT <= 0) { this.chopSoundT = 0.35; Sound.wash(); Fx.bubbles(st.x, st.topY + 0.1, st.z); }
-      if (st.wash >= 1) {
-        st.wash = 0;
-        st.dirty--;
-        st.refresh();
-        const rack = World.stations.find((s) => s.type === "plates");
-        if (rack.count < PLATES_MAX) { rack.count++; rack.refresh(); }
-        Sound.chopped();
-        Fx.sparkle(st.x, st.topY + 0.3, st.z);
-        Tutorial.done("wash");
-        if (!st.dirty) this.say("Clean plates are back on the stack");
+
+    // at the sink: scrub your apron first, then wash up
+    if (st && st.type === "sink" && !p.held && useHeld && (p.bloody || st.dirty > 0)) {
+      busy = st;
+      if (this.tick(dt, 0.35)) { Sound.wash(); Fx.bubbles(st.x, st.topY + 0.1, st.z); }
+      if (p.bloody) {
+        this.apronClean += dt / CLEAN_TIME;
+        this.showBar("apron", st.x, st.topY + 0.75, st.z, this.apronClean, 0x8fd3ff);
+        if (this.apronClean >= 1) {
+          this.apronClean = 0;
+          p.setBloody(false);
+          Sound.chopped();
+          Fx.sparkle(p.pos.x, 1.0, p.pos.z);
+          this.say("Squeaky clean. Nothing to see here!");
+          Tutorial.done("apron");
+        }
+      } else {
+        st.wash += dt / WASH_TIME;
+        if (st.wash >= 1) {
+          st.wash = 0;
+          st.dirty--;
+          st.refresh();
+          const rack = World.stations.find((s) => s.type === "plates");
+          if (rack.count < PLATES_MAX) { rack.count++; rack.refresh(); }
+          Sound.chopped();
+          Fx.sparkle(st.x, st.topY + 0.3, st.z);
+          Tutorial.done("wash");
+          if (!st.dirty) this.say("Clean plates are back on the stack");
+        }
       }
-      this.washing = st;
-    } else this.washing = null;
-    p.chopping = chopping ? st : null;
+    }
+    p.chopping = busy;
+
+    // stoves cook meat by themselves, then burn it
+    for (const s of World.stations) {
+      if (s.type !== "stove") continue;
+      const it = s.item;
+      if (!it || it.type !== "meat" || it.burnt) { if (s.glow) s.glow.visible = !!it; continue; }
+      s.glow.visible = true;
+      s.glow.material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 90) * 0.3;
+      if (!it.cooked) {
+        it.cook += dt / COOK_TIME;
+        this.showBar(s, s.x, s.topY + 0.75, s.z, it.cook, 0xf2a03c);
+        if (Math.random() < dt * 6) Fx.sizzle(s.x, s.topY + 0.15, s.z);
+        if (Math.random() < dt * 3) Sound.sizzle();
+        if (it.cook >= 1) {
+          it.cooked = true;
+          this.refresh(it);
+          Sound.chopped();
+          Fx.sparkle(s.x, s.topY + 0.3, s.z);
+          Tutorial.done("cook");
+        }
+      } else {
+        it.burn += dt / BURN_TIME;
+        if (it.burn > 0.5) {
+          // a flashing warning bar as it starts to catch
+          this.showBar(s, s.x, s.topY + 0.75, s.z, it.burn, Math.floor(performance.now() / 200) % 2 ? 0xe0372e : 0xf2c14e);
+          if (this.tick(dt, 0.5, s)) Sound.warn();
+        }
+        if (Math.random() < dt * 4 * it.burn) Fx.smoke(s.x, s.topY + 0.2, s.z, it.burn > 0.7);
+        if (it.burn >= 1) {
+          it.burnt = true;
+          this.refresh(it);
+          Sound.nope();
+          this.say("Burnt! Bin it and start again");
+        }
+      }
+    }
 
     // springy squash back for every item
     for (const it of this.items) {
-      const s = it.mesh.scale;
-      if (s.x !== 1 && it.mesh.parent === this.scene) {
-        s.x += (1 - s.x) * Math.min(1, dt * 12);
-        s.z = s.x;
-        s.y += (1 - s.y) * Math.min(1, dt * 12);
+      const sc = it.mesh.scale;
+      if (sc.x !== 1 && it.mesh.parent === this.scene && !it.onTable) {
+        sc.x += (1 - sc.x) * Math.min(1, dt * 12);
+        sc.z = sc.x;
+        sc.y += (1 - sc.y) * Math.min(1, dt * 12);
       }
     }
 
-    // the progress bar over whatever's part-chopped and being looked at
-    const show = this.chopping && this.chopping.st.item === this.chopping.it && this.chopping.it.progress > 0 && !this.chopping.it.chopped;
-    const sink = World.stations.find((s) => s.type === "sink" && s.wash > 0);
-    this.bar.visible = !!(show || sink);
-    if (show || sink) {
-      const s = show ? this.chopping.st : sink;
-      this.bar.position.set(s.x, s.topY + 0.75, s.z);
-      this.bar.quaternion.copy(this.camera.quaternion);
-      this.barFill.scale.x = Math.max(0.01, show ? this.chopping.it.progress : sink.wash);
-    }
+    // progress bars: veg being chopped, plates being washed
+    const chop = this.chopping && this.chopping.st.item === this.chopping.it && this.chopping.it.progress > 0 && !this.chopping.it.chopped;
+    if (chop) { const c = this.chopping.st; this.showBar("chop", c.x, c.topY + 0.75, c.z, this.chopping.it.progress, 0x7ad36b); }
+    const sink = World.stations.find((x) => x.type === "sink" && x.wash > 0);
+    if (sink && !p.bloody) this.showBar("wash", sink.x, sink.topY + 0.75, sink.z, sink.wash, 0x8fd3ff);
+    for (const [k, b] of Object.entries(this.bars)) if (!this.barsUsed[k]) b.visible = false;
 
     // knives disappear from boards while they're in your hand
     for (const s of World.stations) if (s.knife) s.knife.visible = p.chopping !== s;
@@ -444,6 +511,40 @@ const Kitchen = {
       s.lidOpen = Math.max(0, s.lidOpen - dt * 2.2);
       s.lid.rotation.x = -Math.min(1, s.lidOpen * 2) * 1.2;
     }
+  },
+
+  // true every `every` seconds while something keeps happening
+  tick(dt, every, key) {
+    const k = key || this;
+    k._tickT = (k._tickT || 0) - dt;
+    if (k._tickT <= 0) { k._tickT = every; return true; }
+    return false;
+  },
+
+  // A little progress bar floating over something (one per key, reused)
+  bars: {},
+  showBar(key, x, y, z, frac, color) {
+    const k = typeof key === "string" ? key : "st" + key.x + "," + key.z;
+    let b = this.bars[k];
+    if (!b) {
+      b = new THREE.Group();
+      const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.16), new THREE.MeshBasicMaterial({ color: 0x2f3b52, depthTest: false, transparent: true }));
+      const fillGeo = new THREE.PlaneGeometry(0.72, 0.09);
+      fillGeo.translate(0.36, 0, 0);
+      const fill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0x7ad36b, depthTest: false, transparent: true }));
+      fill.position.set(-0.36, 0, 0.001);
+      bg.renderOrder = 10; fill.renderOrder = 11;
+      b.add(bg, fill);
+      b.fill = fill;
+      this.scene.add(b);
+      this.bars[k] = b;
+    }
+    b.visible = true;
+    b.position.set(x, y, z);
+    b.quaternion.copy(this.camera.quaternion);
+    b.fill.scale.x = Math.max(0.01, Math.min(1, frac));
+    b.fill.material.color.setHex(color);
+    this.barsUsed[k] = true;
   },
 
   cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); },

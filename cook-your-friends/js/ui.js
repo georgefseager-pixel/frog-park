@@ -61,6 +61,10 @@ const Tutorial = {
     { id: "clear", text: "Clear their plates when they've finished" },
     { id: "bill", text: "Bring them the bill from the till by the door" },
     { id: "wash", text: "Wash the dirty plates in the sink (hold Use)" },
+    { id: "lure", text: "Someone on their own with a 🍖? Use them to lure them away..." },
+    { id: "butcher", text: "...into the walk-in freezer. Then hold Use. Chop chop!" },
+    { id: "cook", text: "Take meat from the chest freezer and cook it on the stove" },
+    { id: "apron", text: "Scrub the evidence off your apron at the sink (hold Use)" },
   ],
   doneSet: new Set(),
 
@@ -89,7 +93,7 @@ const Tutorial = {
     if (li) li.classList.add("just");
     if (this.doneSet.size === this.steps.length) {
       setTimeout(() => {
-        UI.toast("You've got the hang of it! Keep them happy...");
+        UI.toast("You've got the hang of it. Keep them happy... and fed.");
         this.el.classList.add("finished");
       }, 900);
     }
@@ -152,6 +156,37 @@ const Fx = {
     }
   },
 
+  // cartoon blood: chunky red drops that splat on the floor
+  blood(x, y, z) {
+    for (let i = 0; i < 5; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawn(x, y, z, i % 2 ? 0xb3202a : 0xd9343f, 0.035 + Math.random() * 0.03, Math.cos(a) * 1.6, 1.5 + Math.random() * 1.5, Math.sin(a) * 1.6, 0.7, 9);
+    }
+    // a splat left on the floor for a while
+    const s = new THREE.Mesh(new THREE.CircleGeometry(0.12 + Math.random() * 0.12, 7), new THREE.MeshBasicMaterial({ color: 0x9e1b25, transparent: true, opacity: 0.85, depthWrite: false }));
+    s.rotation.x = -Math.PI / 2;
+    s.position.set(x + (Math.random() - 0.5) * 0.9, 0.012, z + (Math.random() - 0.5) * 0.9);
+    this.scene.add(s);
+    this.parts.push({ m: s, vx: 0, vy: 0, vz: 0, life: 12, max: 12, gravity: 0, size: 1, opacity: 0.85, flat: true });
+  },
+
+  poof(x, y, z) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.spawn(x, y, z, 0xffffff, 0.12, Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, 0.5, 0, 0.8);
+    }
+  },
+
+  sizzle(x, y, z) {
+    const a = Math.random() * Math.PI * 2;
+    this.spawn(x + Math.cos(a) * 0.12, y, z + Math.sin(a) * 0.12, 0xfff1b8, 0.02, Math.cos(a) * 0.8, 1.2, Math.sin(a) * 0.8, 0.35, 6);
+  },
+
+  smoke(x, y, z, dark) {
+    this.spawn(x + (Math.random() - 0.5) * 0.2, y, z + (Math.random() - 0.5) * 0.2, dark ? 0x3a3a3a : 0xbfbfbf, 0.1 + Math.random() * 0.06,
+      (Math.random() - 0.5) * 0.2, 0.9, (Math.random() - 0.5) * 0.2, 1.4, -0.3, 0.6);
+  },
+
   bits(x, y, z, type) {
     for (let i = 0; i < 3; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -176,6 +211,7 @@ const Fx = {
         this.parts.splice(i, 1);
         continue;
       }
+      if (p.flat) { p.m.material.opacity = p.opacity * Math.min(1, (p.life / p.max) * 4); continue; }
       p.vy -= p.gravity * dt;
       p.m.position.x += p.vx * dt;
       p.m.position.y = Math.max(0.02, p.m.position.y + p.vy * dt);

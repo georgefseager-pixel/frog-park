@@ -272,6 +272,7 @@ const Models = {
   // ---------- food & kitchenware ----------
   // Each returns a group whose origin is where it rests on a surface.
   ingredient(type, chopped) {
+    if (type === "meat") return this.meat(chopped ? "cooked" : "raw");
     const g = new THREE.Group();
     const add = (m) => { g.add(m); return m; };
     if (type === "tomato") {
@@ -348,6 +349,72 @@ const Models = {
     const rim = this.cyl(0.24, 0.24, 0.052, 0xe8e2d6, 12, 0, 0.001, 0);
     g.add(rim);
     return g;
+  },
+
+  // Generic meat: a chunky steak. state = "raw" | "cooked" | "burnt"
+  meat(state) {
+    const g = new THREE.Group();
+    const col = { raw: 0xd9545e, cooked: 0x9a5a34, burnt: 0x2b2421 }[state];
+    const fat = { raw: 0xf6e3dc, cooked: 0xd9b27a, burnt: 0x3a322e }[state];
+    const slab = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), this.mat(col));
+    slab.scale.set(1.35, 0.45, 1.0);
+    slab.position.y = 0.07;
+    slab.rotation.y = 0.4;
+    this._shadows(slab);
+    g.add(slab);
+    // a strip of fat round one edge, and a little bone
+    const rim = this.box(0.05, 0.08, 0.22, fat, -0.17, 0.03, 0.0);
+    rim.rotation.y = 0.4;
+    g.add(rim);
+    if (state !== "burnt") {
+      const bone = this.cyl(0.025, 0.025, 0.14, 0xfff6e8, 5, 0.17, 0.05, 0.06);
+      bone.rotation.z = Math.PI / 2;
+      g.add(bone);
+      g.add(this.ball(0.035, 0xfff6e8, 0, 0.25, 0.12, 0.06));
+    }
+    if (state === "cooked") {
+      // grill marks
+      for (let i = 0; i < 3; i++) {
+        const m = this.box(0.03, 0.01, 0.26, 0x4a2a18, -0.08 + i * 0.08, 0.13, 0);
+        m.rotation.y = 0.9;
+        m.castShadow = false;
+        g.add(m);
+      }
+    }
+    return g;
+  },
+
+  // a paper-wrapped parcel of meat, tied with string (hangs in the freezer)
+  parcel() {
+    const g = new THREE.Group();
+    const p = this.box(0.26, 0.2, 0.18, 0xf2e6d0, 0, -0.2, 0);
+    g.add(p);
+    g.add(this.box(0.27, 0.025, 0.19, 0xb0473f, 0, -0.11, 0));
+    g.add(this.box(0.025, 0.21, 0.19, 0xb0473f, 0, -0.205, 0));
+    g.add(this.box(0.012, 0.08, 0.012, 0xb0473f, 0, -0.01 - 0.07, 0));
+    // a little name tag
+    g.add(this.box(0.08, 0.05, 0.01, 0xfffaf0, 0.08, -0.17, 0.095));
+    return g;
+  },
+
+  // Red splats on the chef's apron and hands (hidden until you've been busy)
+  addBlood(parts) {
+    const red = 0xb3202a, splats = [];
+    const add = (parent, x, y, z, s) => {
+      const m = this.ball(s, red, 0, x, y, z);
+      m.scale.set(1.3, 1, 0.35);
+      m.castShadow = false;
+      m.visible = false;
+      parent.add(m);
+      splats.push(m);
+    };
+    add(parts.body, 0.05, 0.15, 0.19, 0.05);
+    add(parts.body, -0.07, 0.07, 0.205, 0.035);
+    add(parts.body, 0.1, 0.02, 0.22, 0.03);
+    add(parts.body, -0.02, 0.22, 0.17, 0.025);
+    add(parts.armL, 0, -0.27, 0.0, 0.065);
+    add(parts.armR, 0, -0.27, 0.0, 0.065);
+    return splats;
   },
 
   // a used plate: smears and crumbs

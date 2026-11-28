@@ -7,10 +7,10 @@ It's an Overcooked-style cooking game from a top-down isometric view, in chunky 
 The plan is to lure customers away, chop them up, cook them into the dishes, and serve those
 dishes to the other customers without anyone noticing.
 
-**So far:** the restaurant (shopfront and kitchen), the chef, the controls, and customers:
-the whole service loop from greeting them at the door to taking their money. A "How it
-works" checklist walks you through it. Cooking on the stove, more recipes and the dark part
-come next.
+**So far:** the restaurant (shopfront and kitchen), the chef, the controls, customers and
+the whole service loop from greeting them at the door to taking their money, plus the
+secret menu: luring, chopping, cooking and serving your customers, with a suspicion meter
+to keep you honest. A "How it works" checklist walks you through it all.
 
 ## A customer's visit
 1. **They arrive** at the front door (a little chime) with a "Table for 1 / 2" bubble. Up to
@@ -41,6 +41,51 @@ out, they storm off without paying 😠, and any plates they leave still need cl
 
 Your takings are at the top right.
 
+## The secret menu
+After the first couple of parties, customers start ordering the house specials, which need
+**meat**. They're worth a lot more:
+- Chef's Special 🍖 (£15)
+- Mystery Burger 🥬🍖🍅 (£20)
+- Friendship Stew 🍖🧅🥔 (£22)
+
+There's only one place to get meat.
+
+1. **Spot one.** Some customers who come in on their own have a little 🍖 on their bubble
+   (only you can see it). Pairs would be missed, and some loners are too sharp to fall for
+   it.
+2. **Lure them.** Face them (at the door, or at their table any time before they eat) and
+   press **Use**. "Fancy a tour of the kitchen?" They get up and follow you happily.
+3. **Into the freezer.** Lead them through the kitchen into the walk-in freezer. Once
+   they're inside they're trapped, shivering 🥶 and asking where the dessert is.
+4. **Chop chop.** Face them and hold **Use**. You chop them like any other ingredient: cuts
+   appear, they flail 😱, and then they fall to pieces, which bounce round the freezer and
+   poof into 3 portions of meat in the chest freezer. Paper-wrapped parcels appear on the
+   meat hooks.
+5. **Cook it.** Take meat from the chest freezer (Grab) and put it on a stove. It cooks by
+   itself. Take it off once it's done, because it burns if you leave it (smoke and a
+   flashing bar are your warning). Burnt meat goes in the bin.
+6. **Plate it** with the chopped veg the dish needs, and serve it. Customers love it:
+   "Mmm! Tastes just like Pip!"
+7. **Clean up.** Chopping someone up gets blood on your apron and hands. Hold **Use** at the
+   sink to scrub it off before anyone sees.
+
+Every time you source an ingredient, the loose "for" on the sign out front hangs a little
+lower.
+
+### Suspicion
+The meter under your takings fills up when customers see something they shouldn't.
+Witnesses raise an eyebrow 🤨.
+- **Leading someone to the back** where people can see you. It's worst in the dining room;
+  in the kitchen, only people sitting near the pass can see in.
+- **Walking about with blood on you.**
+- **Your victim escaping:** leave someone in the freezer too long and they get out and tell
+  everyone (a big jump).
+- **Your victim getting bored:** dawdle too long on the "tour" and they wander off (a small
+  jump).
+
+It drains slowly while nobody's watching. If it fills up you're **Busted!** The police close
+the restaurant and you can open up again from scratch.
+
 ## Playing it
 It's a web page built for phones, held upright. Put the `cook-your-friends` folder anywhere
 that serves web pages (GitHub Pages works) and open `index.html` on your phone. Tap to start
@@ -59,7 +104,7 @@ testing. Make the browser window tall and narrow to see it the way a phone does.
 |---|---|---|---|
 | Walk | Drag anywhere on the left side (a stick appears under your thumb) | WASD / arrows | Left stick / D-pad |
 | Grab: pick up, put down, take from a crate, plate food, bin it; greet, seat, take orders, serve, clear, give the bill | **Grab** (big yellow button) | Space or J | A |
-| Use: hold to chop on a chopping board, or to wash up at the sink | **Use** (hold) | Hold E or K | Hold X |
+| Use: hold to chop on a chopping board (or... someone in the freezer), wash up or scrub your apron at the sink; press to lure a 🍖 customer | **Use** (hold) | Hold E or K | Hold X |
 | Dash | **Dash** | Shift or L | B or RB |
 | Pause | ❚❚ (top right) | Esc or P | Menu (☰) |
 
@@ -77,8 +122,8 @@ If you turn your phone sideways, it asks you to turn it back upright.
   wall, and there's a pedal bin. The pass, with a service bell and heat lamp, opens onto
   the dining room, and there are swinging saloon doors at each end marked STAFF ONLY.
 - **Walk-in freezer:** in the back corner, through a heavy door, out of sight of the dining
-  room. It's empty for now apart from a chest freezer, some shelves, frost on the floor...
-  and a rail of meat hooks.
+  room. It has the chest freezer where the meat is kept, some shelves, frost on the floor and
+  a rail of meat hooks.
 - **Shopfront:** a wooden-floored dining room with four gingham tables and two little round
   ones, the till by the door (where bills come from), plants, pictures of the regulars (a bear, a cat, a frog) and
   a specials board: Friendship Stew, Neighbour Pie, Mystery Burger. Each table has a number card.
@@ -98,7 +143,8 @@ Everything is built from simple shapes in code, with no model files or sound fil
 | `js/world.js` | Restaurant layout (map at the top of the file), walls, doors, tables and seats, collisions |
 | `js/stations.js` | What each kitchen station looks like |
 | `js/kitchen.js` | Items (food, plates, dirty plates, bills) and what Grab / Use do at each station |
-| `js/customers.js` | Animal villagers, the service loop, patience, paying, speech bubbles and order tickets |
+| `js/customers.js` | Animal villagers, the service loop, patience, paying, luring and chopping, speech bubbles and order tickets |
+| `js/suspicion.js` | The suspicion meter: witnesses, what they notice, getting busted |
 | `js/player.js` | Movement, dash, collisions, animation (walking, carrying, chopping) |
 | `js/input.js` | Touch stick and buttons, keyboard, controller |
 | `js/ui.js` | Toasts, button labels, the prep checklist, particles |

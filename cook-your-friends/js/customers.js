@@ -12,13 +12,42 @@
 //
 // Every waiting stage has patience. Run out and they storm off without
 // paying (any plates they leave behind still need clearing).
+//
+// The secret menu: some customers who come in on their own are "lurable"
+// (🍖 on their bubble). Press Use on them and they'll happily follow you
+// for a "tour of the kitchen". Lead them into the walk-in freezer and
+// they're trapped. Hold Use to chop them up like anything else: they fall
+// to pieces, and the pieces become meat in the chest freezer. Meat is
+// cooked on the stove and goes into the expensive dishes. Anyone who sees
+// you leading someone into the back, or sees blood on your apron, gets
+// suspicious (see suspicion.js).
 
 const MENU = [
   { id: "green", name: "Green Salad", ing: ["lettuce"], price: 6 },
   { id: "tomonion", name: "Tomato & Onion", ing: ["onion", "tomato"], price: 8 },
   { id: "garden", name: "Garden Salad", ing: ["lettuce", "onion", "tomato"], price: 11 },
+  // the house specials (made with locally sourced meat)
+  { id: "special", name: "Chef's Special", ing: ["meat"], price: 15, meat: true },
+  { id: "burger", name: "Mystery Burger", ing: ["lettuce", "meat", "tomato"], price: 20, meat: true },
+  { id: "stew", name: "Friendship Stew", ing: ["meat", "onion", "potato"], price: 22, meat: true },
 ];
-const ICONS = { lettuce: "🥬", tomato: "🍅", onion: "🧅", potato: "🥔" };
+const ICONS = { lettuce: "🥬", tomato: "🍅", onion: "🧅", potato: "🥔", meat: "🍖" };
+// what people say when they tuck into the special
+const MEAT_LINES = [
+  "Mmm! Tastes just like {v}!",
+  "This reminds me of {v}, somehow...",
+  "Where do you get such fresh meat?",
+  "So tender! Is it local?",
+  "Hey, has anyone seen {v} lately? ...Pass the salt.",
+  "My compliments to the chef!",
+  "I could eat my neighbours under the table!",
+];
+const LURE_LINES = [
+  "Fancy a tour of the kitchen?",
+  "You've won a free dessert! It's in the back...",
+  "Have you seen our walk-in freezer? It's very roomy.",
+  "Come and meet the chef! (That's me.)",
+];
 
 const SPECIES = [
   { animal: "bear", skin: 0xa0714a, muzzle: 0xe8cfa8, inner: 0x7a4f32 },
@@ -38,7 +67,11 @@ const NAMES = ["Pip", "Bramble", "Mabel", "Otto", "Juniper", "Biscuit", "Clover"
   "Pickles", "Rosie", "Tofu", "Marigold", "Nutmeg", "Basil", "Poppy", "Dumpling", "Sorrel", "Bean"];
 
 // Patience for each waiting stage, in seconds
-const PATIENCE = { waiting: 55, ready: 45, waitingFood: 110, finished: 50, wantsBill: 45 };
+const PATIENCE = { waiting: 55, ready: 45, waitingFood: 110, finished: 50, wantsBill: 45, luring: 40, trapped: 35 };
+// states you can lure a lurable customer away from
+const LURABLE_FROM = ["waiting", "browsing", "ready", "waitingFood", "finished", "wantsBill"];
+const CHOP_PERSON = 2.6;    // seconds of chopping
+const MEAT_PER_PERSON = 3;
 const COLUMNS = [-7.6, -3.6, 0, 3.6, 7.6];        // clear walkways down the dining room
 const QUEUE = [{ x: 0, z: 6.1 }, { x: 0, z: 8.7 }, { x: -1.9, z: 9.0 }, { x: 1.9, z: 9.0 }];
 const STREET_Z = 9.4;
@@ -50,6 +83,9 @@ const Customers = {
   happy: 0,
   walkouts: 0,
   trail: [],
+  victims: [],     // names of everyone who's... in stock
+  gibs: [],        // bits flying about the freezer
+  arrivals: 0,
 
   init(scene, camera) {
     this.scene = scene;
@@ -78,6 +114,10 @@ const Customers = {
       t.dirty = [];
       for (const s of t.seats) s.customer = null;
     }
+    for (const g of this.gibs) this.scene.remove(g.mesh);
+    this.gibs = [];
+    this.victims = [];
+    this.arrivals = 0;
     this.timer = 3;
     this.money = 0;
     this.happy = 0;
@@ -92,7 +132,10 @@ const Customers = {
   spawn() {
     const size = Math.random() < 0.6 ? 1 : 2;
     const side = Math.random() < 0.5 ? -1 : 1;
-    const party = { size, members: [], state: "arriving", patience: 1, patienceMax: 1, timer: 0, table: null, mood: [], slot: -1 };
+    const party = { size, members: [], state: "arriving", patience: 1, patienceMax: 1, timer: 0, table: null, mood: [], slot: -1,
+      // people on their own are sometimes... available
+      lurable: size === 1 && Math.random() < 0.6, chop: 0, alarm: 0 };
+    this.arrivals++;
     const usedNames = new Set(this.parties.flatMap((p) => p.members.map((m) => m.name)));
     for (let i = 0; i < size; i++) {
       const sp = SPECIES[Math.floor(Math.random() * SPECIES.length)];
@@ -184,6 +227,11 @@ const Customers = {
       const col = COLUMNS.reduce((a, b) => (Math.abs(b - k.x) < Math.abs(a - k.x) ? b : a));
       path.push({ x: col, z: k.z }, { x: col, z: 6.0 });
     }
+    if (c.pos.z < -2.5) {
+      // out of the freezer / kitchen, through the café doors
+      if (c.pos.x < -4.5 && c.pos.z < -5.5) path.push({ x: -3.9, z: -7 });
+      path.push({ x: -5.5, z: -4.2 }, { x: -5.5, z: -1.8 }, { x: -3.6, z: -1.8 }, { x: -3.6, z: 6.0 });
+    }
     if (c.pos.z < 7.4 || c.seat) path.push({ x: 0, z: 6.0 }, { x: 0, z: 7.6 });
     path.push({ x: 0, z: STREET_Z }, { x: side * 14, z: STREET_Z });
     return path;
@@ -204,16 +252,27 @@ const Customers = {
       if (!best || score < best.score) best = { kind, ref, score };
     };
     for (const party of this.parties) {
-      if (party.state !== "waiting" && party.state !== "arriving") continue;
+      if (party.state !== "waiting" && party.state !== "arriving" && party.state !== "trapped") continue;
       for (const c of party.members) consider("party", party, c.pos.x, c.pos.z, 0.3);
     }
     for (const t of World.tables) consider("table", t, t.x, t.z, t.reach);
     return best;
   },
 
-  // What Grab would do (for the button label), or null
+  // What Grab and Use would do (for the button labels)
   describe(target, p) {
-    if (!target) return null;
+    const party = target.kind === "party" ? target.ref : target.ref.party;
+    let use = null;
+    if (party && party.state === "trapped") return { grab: null, use: p.held ? null : "Chop" };
+    if (party && this.canLure(party)) use = "Lure";
+    return { grab: this.describeGrab(target, p), use };
+  },
+
+  canLure(party) {
+    return party.lurable && !this.leading && LURABLE_FROM.includes(party.state);
+  },
+
+  describeGrab(target, p) {
     if (target.kind === "party") return this.leading ? null : "Follow me";
     const t = target.ref, party = t.party, held = p.held;
     if (!party) {
@@ -233,6 +292,7 @@ const Customers = {
     if (target.kind === "party") {
       const party = target.ref;
       if (this.leading) { Kitchen.nope("You're already showing someone to a table"); return; }
+      if (party.state === "trapped") { Kitchen.say("Brrr..."); return; }
       if (party.state !== "waiting") { Kitchen.nope("Let them get through the door first"); return; }
       this.leading = party;
       this.setState(party, "following");
@@ -255,7 +315,7 @@ const Customers = {
       return;
     }
     switch (party.state) {
-      case "following": case "seating": return;
+      case "following": case "seating": case "luring": case "trapped": return;
       case "browsing": Kitchen.say("They're still reading the menu"); return;
       case "ready": this.takeOrder(party); return;
       case "waitingFood":
@@ -276,6 +336,7 @@ const Customers = {
 
   seat(party, t) {
     this.leading = null;
+    party.lured = false;
     party.table = t;
     t.party = party;
     // pairs sit opposite each other (the first two seats in each table's list)
@@ -291,8 +352,145 @@ const Customers = {
     this.score(party, 1);
   },
 
+  // Use on a customer / table: lure them, or chop them. Returns what you're
+  // busy working at (for the chopping animation), or null.
+  use(target, p, dt, held, pressed) {
+    const party = target.kind === "party" ? target.ref : target.ref.party;
+    if (!party) return null;
+    if (party.state === "trapped") {
+      if (p.held) { if (pressed) Kitchen.nope("You need both hands for this"); return null; }
+      if (!held) return null;
+      return this.chopPerson(party, p, dt);
+    }
+    if (pressed) {
+      if (this.canLure(party)) this.lure(party, p);
+      else if (party.lurable && this.leading) Kitchen.nope("One at a time...");
+      else if (!party.lurable && party.state !== "eating") Kitchen.say(party.size > 1 ? "They'd be missed..." : "Not this one. Too sharp.");
+    }
+    return null;
+  },
+
+  lure(party, p) {
+    const c = party.members[0];
+    // get up from the table (leaving any plates behind)
+    if (party.table) {
+      const t = party.table;
+      if (c.plate) this.dirtyOnTable(t, c);
+      if (c.seat) c.seat.customer = null;
+      c.seat = null;
+      t.party = null;
+      party.table = null;
+    }
+    c.path = [];
+    c.pose = "stand";
+    this.leading = party;
+    party.lured = true;
+    this.trail = [{ x: c.pos.x, z: c.pos.z }, { x: p.pos.x, z: p.pos.z }];
+    this.setState(party, "luring");
+    Sound.call();
+    UI.toast(LURE_LINES[Math.floor(Math.random() * LURE_LINES.length)]);
+    Tutorial.done("lure");
+  },
+
+  chopPerson(party, p, dt) {
+    const c = party.members[0];
+    party.chop += dt / CHOP_PERSON;
+    c.flinch = 1;
+    if (Kitchen.tick(dt, 0.22, party)) {
+      Sound.chop();
+      if (Math.random() < 0.5) Sound.squeak();
+      Fx.blood(c.pos.x, 0.8, c.pos.z);
+      // a new cut appears
+      if ((c.cuts || 0) < 7) this.addCut(c);
+    }
+    if (party.chop >= 1) {
+      this.dismember(party, p);
+      return null;
+    }
+    Kitchen.showBar("person", c.pos.x, 1.7, c.pos.z, party.chop, 0xe0372e);
+    return { x: c.pos.x, z: c.pos.z };
+  },
+
+  // a red slash somewhere on them
+  addCut(c) {
+    c.cuts = (c.cuts || 0) + 1;
+    const parts = [c.parts.body, c.parts.head, c.parts.armL, c.parts.armR, c.parts.legL, c.parts.legR];
+    const part = parts[c.cuts % parts.length];
+    const cut = Models.box(0.2, 0.025, 0.02, 0xb3202a, 0, 0, 0);
+    cut.castShadow = false;
+    const y = part === c.parts.head ? 0.25 : part === c.parts.body ? 0.15 : -0.15;
+    cut.position.set((Math.random() - 0.5) * 0.08, y + (Math.random() - 0.5) * 0.1, 0.2);
+    if (part !== c.parts.body && part !== c.parts.head) cut.position.z = 0.06;
+    cut.rotation.z = (Math.random() - 0.5) * 1.4;
+    part.add(cut);
+  },
+
+  // They fall to pieces. Literally.
+  dismember(party, p) {
+    const c = party.members[0];
+    const P = c.parts;
+    c.mesh.updateMatrixWorld(true);
+    const pieces = [P.head, P.armL, P.armR, P.legL, P.legR, P.body];
+    for (const piece of pieces) {
+      this.scene.attach(piece);   // keeps where it is in the world
+      const a = Math.random() * Math.PI * 2;
+      this.gibs.push({
+        mesh: piece,
+        vx: Math.cos(a) * (1 + Math.random() * 1.5), vy: 2.5 + Math.random() * 2, vz: Math.sin(a) * (1 + Math.random() * 1.5),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
+        life: 1.8 + Math.random() * 0.3,
+      });
+    }
+    this.scene.remove(c.mesh);
+    for (let i = 0; i < 4; i++) Fx.blood(c.pos.x, 0.9, c.pos.z);
+    Sound.splat();
+    this.victims.push(c.name);
+    p.setBloody(true);
+    UI.toast(c.name + " is now... ingredients");
+    Tutorial.done("butcher");
+    // they're gone from the restaurant
+    if (party.el) party.el.remove();
+    this.parties.splice(this.parties.indexOf(party), 1);
+  },
+
+  updateGibs(dt) {
+    const F = { x0: -8.3, x1: -4.7, z0: -9.3, z1: -5.75 };
+    for (let i = this.gibs.length - 1; i >= 0; i--) {
+      const g = this.gibs[i], m = g.mesh;
+      g.vy -= 14 * dt;
+      m.position.x = Math.max(F.x0, Math.min(F.x1, m.position.x + g.vx * dt));
+      m.position.z = Math.max(F.z0, Math.min(F.z1, m.position.z + g.vz * dt));
+      m.position.y += g.vy * dt;
+      if (m.position.y < 0.08) {
+        m.position.y = 0.08;
+        g.vy = -g.vy * 0.35; g.vx *= 0.6; g.vz *= 0.6; g.spin.multiplyScalar(0.5);
+      }
+      m.rotation.x += g.spin.x * dt; m.rotation.y += g.spin.y * dt; m.rotation.z += g.spin.z * dt;
+      g.life -= dt;
+      if (g.life < 0.25) m.scale.setScalar(Math.max(0.01, g.life / 0.25));
+      if (g.life <= 0) {
+        this.scene.remove(m);
+        this.gibs.splice(i, 1);
+        Fx.poof(m.position.x, 0.2, m.position.z);
+        if (!this.gibs.length) {
+          // ...and tidily wrapped and stocked
+          const store = World.meatStore;
+          store.count = Math.min(9, store.count + MEAT_PER_PERSON);
+          store.refresh();
+          Sound.pop();
+          UI.toast("+" + MEAT_PER_PERSON + " meat in the chest freezer");
+        }
+      }
+    }
+  },
+
   takeOrder(party) {
-    for (const c of party.members) c.dish = MENU[Math.floor(Math.random() * MENU.length)];
+    // after the first couple of parties, people start asking for the specials
+    const veg = MENU.filter((d) => !d.meat), meat = MENU.filter((d) => d.meat);
+    for (const c of party.members) {
+      const list = this.arrivals > 2 && Math.random() < 0.45 ? meat : veg;
+      c.dish = list[Math.floor(Math.random() * list.length)];
+    }
     this.score(party);
     this.setState(party, "waitingFood");
     Sound.order();
@@ -325,11 +523,15 @@ const Customers = {
     Sound.putdown();
     Fx.sparkle(c.seat.plate.x, 1.0, c.seat.plate.z);
     Tutorial.done("serve");
+    if (c.dish.meat) {
+      const v = this.victims.length ? this.victims[Math.floor(Math.random() * this.victims.length)] : "chicken";
+      party.saying = MEAT_LINES[Math.floor(Math.random() * MEAT_LINES.length)].replace("{v}", v);
+    }
     if (party.members.every((m) => m.served)) {
       this.score(party);
       this.setState(party, "eating");
       party.timer = 8 + Math.random() * 4;
-      UI.toast("Enjoy your meal!");
+      UI.toast(party.saying || "Enjoy your meal!");
     }
   },
 
@@ -470,7 +672,11 @@ const Customers = {
       slot++;
     }
 
-    for (const party of this.parties.slice()) this.updateParty(dt, party, player);
+    for (const party of this.parties.slice()) {
+      if (party.alarm > 0) party.alarm -= dt;
+      this.updateParty(dt, party, player);
+    }
+    this.updateGibs(dt);
     this.updateUI(player);
   },
 
@@ -480,6 +686,18 @@ const Customers = {
     if (PATIENCE[party.state]) {
       // (people outside in the queue are a little more patient)
       party.patience -= dt * (party.state === "waiting" && party.slot > 0 ? 0.6 : 1);
+      if (party.patience <= 0 && party.state === "trapped") {
+        UI.toast(party.members[0].name + " escaped from the freezer and told everyone!");
+        Suspicion.add(35);
+        this.leave(party, true);
+        return;
+      }
+      if (party.patience <= 0 && party.state === "luring") {
+        UI.toast(party.members[0].name + " got bored of the tour and left");
+        Suspicion.add(10);
+        this.leave(party, true);
+        return;
+      }
       if (party.patience <= 0) {
         UI.toast(party.state === "waitingFood" ? "Table " + party.table.n + " gave up waiting!" : party.members[0].name + " stormed off!");
         if (party.table) for (const c of party.members) if (c.plate) this.dirtyOnTable(party.table, c);
@@ -497,6 +715,19 @@ const Customers = {
           this.steer(c, tgt, dt, 4.8, 0.15);
         });
         break;
+      case "luring": {
+        const c = party.members[0];
+        this.steer(c, this.trailPoint(0.85), dt, 4.8, 0.15);
+        if (World.zoneAt(c.pos.x, c.pos.z) === "freezer") {
+          // the door swings shut behind them...
+          this.leading = null;
+          c.path = [{ x: World.freezerSpot.x, z: World.freezerSpot.z }];
+          this.setState(party, "trapped");
+          Sound.freezer();
+          UI.toast("Brrr! " + c.name + " is in the freezer. Hold Use to...");
+        }
+        break;
+      }
       case "seating":
         if (!walking) {
           for (const c of party.members) { c.pose = "sit"; c.facing = c.seat.facing; }
@@ -532,7 +763,7 @@ const Customers = {
     }
 
     for (const c of party.members) {
-      if (party.state !== "following") this.walkPath(c, dt);
+      if (party.state !== "following" && party.state !== "luring") this.walkPath(c, dt);
       this.animate(c, dt, party);
     }
   },
@@ -595,7 +826,18 @@ const Customers = {
       headZ = Math.sin(c.t * 1.1) * 0.15;
       if (party.slot === 0 && Math.sin(c.t * 0.9) > 0.85) { armR = -2.7; armRz = 0.4 + Math.sin(c.t * 10) * 0.2; }
     }
-    if (party.state === "leaving" && party.angry) { bodyY += 0.0; headX = -0.15; }
+    if (party.state === "leaving" && party.angry) headX = -0.15;
+    if (party.state === "trapped" && !c.path.length) {
+      // shivering, arms hugged round themselves; flailing while being chopped
+      const shake = Math.sin(c.t * 40) * 0.04;
+      c.parts.body.rotation.z = shake;
+      armL = -1.0; armR = -1.0; armLz = 0.8; armRz = -0.8;
+      if (c.flinch > 0) {
+        armL = -2.6 + Math.sin(c.t * 30) * 0.5; armR = -2.6 - Math.sin(c.t * 30) * 0.5; armLz = -0.5; armRz = 0.5;
+        headX = -0.3;
+        c.flinch -= dt * 4;
+      }
+    }
 
     P.legL.rotation.x = sitting ? legX : legX;
     P.legR.rotation.x = sitting ? legX : -legX;
@@ -607,6 +849,7 @@ const Customers = {
     P.head.rotation.x += (headX - P.head.rotation.x) * Math.min(1, dt * 6);
     P.head.rotation.z = headZ;
     P.body.rotation.x = sitting ? -0.05 : a * 0.06;
+    if (party.state !== "trapped") P.body.rotation.z = 0;
 
     c.mesh.position.set(c.pos.x, sitting ? 0.24 : 0, c.pos.z);
     if (sitting) {
@@ -624,6 +867,8 @@ const Customers = {
     switch (party.state) {
       case "waiting": return party.slot === 0 ? '<span class="big">👋</span><span class="small">' + (party.size > 1 ? "Table for 2" : "Table for 1") + "</span>" : '<span class="big">🙂</span>';
       case "following": return '<span class="big">🙂</span>';
+      case "luring": return '<span class="big">😊</span><span class="small">Ooh, a tour!</span>';
+      case "trapped": return party.chop > 0 ? '<span class="big">😱</span>' : '<span class="big">🥶</span><span class="small">Where\'s the dessert?</span>';
       case "browsing": return '<span class="big">📖</span>';
       case "ready": return '<span class="big wave">🙋</span><span class="small">Ready to order!</span>';
       case "waitingFood": return party.members.map((c) => '<span class="dish' + (c.served ? " done" : "") + '">' + ing(c.dish) + "</span>").join("");
@@ -639,6 +884,12 @@ const Customers = {
     const W = window.innerWidth, H = window.innerHeight, v = new THREE.Vector3();
     for (const party of this.parties) {
       const el = party.el;
+      // a witness's raised eyebrow
+      const alarmed = party.alarm > 0;
+      if (alarmed !== !!party.wasAlarmed) { party.wasAlarmed = alarmed; party.dirtyUI = true; }
+      if (party.chop > 0 && !party.choppedUI) { party.choppedUI = true; party.dirtyUI = true; }
+      const lureNow = this.canLure(party);
+      if (lureNow !== party.lureShown) { party.lureShown = lureNow; party.dirtyUI = true; }
       if (party.state === "arriving" || party.state === "seating" || (party.state === "waiting" && party.slot > 1) || (party.state === "leaving" && party.timer <= 0)) {
         el.style.display = "none";
         continue;
@@ -647,14 +898,16 @@ const Customers = {
       el.style.display = "";
       // above the first member's head (or the middle of the table)
       const c = party.members[0];
-      if (party.table && party.state !== "following" && party.state !== "leaving") v.set(party.table.x, 1.9, party.table.z);
+      if (party.table && party.state !== "following" && party.state !== "leaving" && party.state !== "luring") v.set(party.table.x, 1.9, party.table.z);
       else v.set(c.pos.x, 1.75 * c.mesh.scale.y, c.pos.z);
       v.project(this.camera);
       el.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px) translate(-50%, -100%)`;
       if (party.dirtyUI) {
         party.dirtyUI = false;
-        el.querySelector(".bubble-body").innerHTML = this.bubbleContent(party);
-        el.className = "bubble s-" + party.state + (PATIENCE[party.state] ? " timed" : "");
+        el.querySelector(".bubble-body").innerHTML = alarmed ? '<span class="big">🤨</span>' : this.bubbleContent(party);
+        // 🍖: only you can see who's... available
+        if (this.canLure(party) || (party.lurable && party.state === "waiting")) el.querySelector(".bubble-body").insertAdjacentHTML("beforeend", '<span class="lure-tag">🍖</span>');
+        el.className = "bubble s-" + party.state + (PATIENCE[party.state] ? " timed" : "") + (alarmed ? " alarmed" : "");
       }
       if (PATIENCE[party.state]) {
         const f = Math.max(0, party.patience / party.patienceMax);

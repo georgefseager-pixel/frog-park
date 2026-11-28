@@ -120,11 +120,42 @@ body.playing .hud { visibility: visible; }
 #money.bump { animation: bump 0.5s; }
 @keyframes bump { 30% { transform: scale(1.25); } }
 
+/* ---------- suspicion meter ---------- */
+#suspicion {
+  position: fixed;
+  z-index: 5;
+  top: calc(58px + var(--safe-t));
+  right: calc(10px + var(--safe-r));
+  display: flex; align-items: center; gap: 4px;
+  background: rgba(251, 243, 225, 0.94);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 2px 8px 2px 4px;
+  box-shadow: 0 3px 0 rgba(47, 59, 82, 0.35);
+  pointer-events: none;
+}
+#suspicion-face { font-size: 18px; line-height: 1; }
+.suspicion-bar { width: 96px; height: 10px; border-radius: 6px; background: rgba(47, 59, 82, 0.18); overflow: hidden; }
+#suspicion-fill { height: 100%; width: 0; transition: background 0.3s; }
+#suspicion.rising { animation: shake 0.3s infinite; }
+#suspicion.danger { border-color: #e0372e; }
+#suspicion.jolt { animation: bump 0.5s; }
+.bubble .lure-tag {
+  position: absolute; right: -12px; top: -12px;
+  font-size: 14px;
+  background: #fffaf0; border: 2px solid var(--ink); border-radius: 50%;
+  width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+}
+.bubble.alarmed .bubble-body { background: #ffe9a8; }
+.caught-card { text-align: center; max-width: min(340px, 90vw); }
+.caught-card p { margin: 0; font-size: 15px; line-height: 1.4; }
+.caught-icon { font-size: 44px; animation: wave 0.5s infinite; }
+
 /* ---------- order tickets ---------- */
 #tickets {
   position: fixed;
   z-index: 4;
-  top: calc(60px + var(--safe-t));
+  top: calc(94px + var(--safe-t));
   left: calc(10px + var(--safe-l));
   right: calc(10px + var(--safe-r));
   display: flex;

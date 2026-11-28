@@ -87,6 +87,7 @@ UI.init();
 Tutorial.init();
 Kitchen.init(scene, camera);
 Customers.init(scene, camera);
+Suspicion.init();
 Input.init();
 updateCamera(0, true);
 
@@ -122,13 +123,31 @@ function setPaused(p) {
   Input.clear();
 }
 document.getElementById("btn-resume").addEventListener("click", () => setPaused(false));
-document.getElementById("btn-restart").addEventListener("click", () => {
+function restart() {
   Customers.reset();
   Kitchen.reset();
   Player.reset();
   Tutorial.reset();
+  Suspicion.reset();
   updateCamera(0, true);
-  setPaused(false);
+}
+document.getElementById("btn-restart").addEventListener("click", () => { restart(); setPaused(false); });
+const caughtEl = document.getElementById("caught");
+function busted() {
+  state = "caught";
+  Sound.siren();
+  const n = Customers.victims.length;
+  document.getElementById("caught-text").textContent = n
+    ? "The neighbours noticed. " + Customers.victims.slice(-3).join(", ") + (n > 3 ? " and " + (n - 3) + " more" : "") + " won't be coming back for dinner... and neither will anyone else."
+    : "The neighbours got suspicious. The police have closed the restaurant.";
+  document.getElementById("caught-stats").textContent = "Takings: £" + Customers.money + " · Happy customers: " + Customers.happy + " · Ingredients sourced: " + n;
+  caughtEl.classList.remove("hidden");
+}
+document.getElementById("btn-again").addEventListener("click", () => {
+  caughtEl.classList.add("hidden");
+  restart();
+  state = "play";
+  Input.clear();
 });
 const soundBtn = document.getElementById("btn-sound");
 soundBtn.addEventListener("click", () => {
@@ -149,6 +168,8 @@ function frame(now) {
   if (state === "title") {
     // a slow drift round the kitchen behind the title
     Input.clear();
+  } else if (state === "caught") {
+    Input.clear();
   } else if (Input.pressed("pause")) {
     setPaused(state === "play");
   }
@@ -168,8 +189,10 @@ function frame(now) {
     const zone = World.zoneAt(Player.pos.x, Player.pos.z);
     if (zone === "freezer" && !inFreezer) Tutorial.done("freezer");
     inFreezer = zone === "freezer";
-    // the loose "for" on the sign sways in the breeze
-    if (World.forBoard) World.forBoard.rotation.z = -0.55 + Math.sin(now / 900) * 0.05;
+    if (Suspicion.update(dt, Player)) busted();
+    // the loose "for" on the sign sways in the breeze, and hangs lower
+    // with every... ingredient you source
+    if (World.forBoard) World.forBoard.rotation.z = -Math.min(1.5, 0.55 + Customers.victims.length * 0.25) + Math.sin(now / 900) * 0.05;
     updateCamera(dt);
   } else if (state === "paused") {
     Input.clear();
@@ -182,4 +205,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // for testing from the console
-window.Game = { Player, Kitchen, World, Input, Tutorial, Customers, get state() { return state; } };
+window.Game = { Player, Kitchen, World, Input, Tutorial, Customers, Suspicion, get state() { return state; } };
