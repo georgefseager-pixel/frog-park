@@ -97,7 +97,21 @@ Sprites are not drawn with noise or filters. Each one is a **skeletal rig of sha
   down. Hurt flash and the defeat dissolve (ordered Bayer-threshold dissolve into ice sparkles) are
   runtime effects (the dissolve now sheds butter and pink sparkles).
 
-### The cast
+### Generated sprites (current)
+
+The battle sprites now come from PixelLab rather than the rig: Wren (mirrored to face right), the
+pink bunny **jelly**, **Spotcap** (a grumpy mushroom, Mossy Glade) and the **Bee Queen** (boss, Honey
+Hill). Each was generated once as a base image, then animated from it (idle loop, attack, hurt,
+plus cast and victory for Wren). `tools/import_art.py` hard-thresholds alpha, crops every frame of
+a sprite to one box, quantizes them together to one palette of at most 48 colours, and packs the
+index bytes (gzip + base64) into `src/gen/art_data.js`. At boot `src/sprites/art.js` appends each
+sprite's palette to the master palette, so frames stay palette-indexed and every effect (flash,
+silhouette, dissolve, enrage pulse) still works; anchors come from frame bounds, and the wand star
+is found by colour so cast letters fly from it. Overworld critters are a majority-vote downscale of
+the idle loop. Internal ids stay `jelly` / `moss` / `king`. The procedural rig sprites below remain
+as fallbacks and for the preview page.
+
+### The cast (procedural, fallback)
 
 | | Sprite | Frame | Design |
 |---|---|---|---|

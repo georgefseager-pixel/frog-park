@@ -84,7 +84,7 @@
       ],
       signs: {
         '9,7': ['PETALBROOK', 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'],
-        '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the wobbly things.'],
+        '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the grumpy mushrooms.'],
         '14,18': ['SOUTH · CLOVER MEADOW', 'Long grass ahead!', 'Critters love to hide in it.'],
         '4,7': ['Your mailbox. The little flag is up!', '"Wren! Come by the Word Lab when you wake up. Something is nibbling the words again. — Prof. Fennel"'],
       },
@@ -92,7 +92,7 @@
         { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'BEEKEEPER BEA', aside: [12, 2, 'left'],
           talk: (S) => S.gateOpen()
             ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with four rules might just bind it.']
-            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Something big and sticky has moved in at the top, and it is gobbling up words!', 'The mossy ones in the glade to the east are its little helpers. Calm them down and I will let you up.'] },
+            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up words!', 'The grumpy mushrooms in the glade to the east are her little helpers. Calm one down and I will let you up.'] },
         { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'DAISY',
           talk: () => ['The jellies in the meadow love a big long word.', 'Eight letters or more and they go all dizzy and forget to bounce at you!', 'And if one hops at you mid-spell, finish the word. A parry stings it more than you.'] },
         { id: 'child', look: 'kid', x: 8, y: 16, dir: 'down', wander: 1, name: 'PIP',
@@ -200,8 +200,8 @@
       id: 'hill', name: 'HONEY HILL', rows: rows(m), music: 'battle', theme: 'hill', fx: 'bees',
       warps: [{ x: 10, y: 29, to: 'town', tx: 11, ty: 1, dir: 'down' }],
       roamers: [{ enemy: 'jelly', n: 1 }, { enemy: 'moss', n: 2 }],
-      boss: { enemy: 'king', x: 10, y: 3, flag: 'kingDown', talk: ['Something enormous and golden wobbles on the hilltop.', 'It burps. A whole paragraph comes out.', 'It looks at you. It looks hungry. Not for honey.'] },
-      signs: { '12,26': ['HONEY HILL', 'Sticky paths ahead.', '(Someone has scratched underneath: "it only eats what you leave unsaid")'] },
+      boss: { enemy: 'king', x: 10, y: 3, flag: 'kingDown', talk: ['An enormous fluffy bumblebee hovers over the hilltop, crown askew.', 'She hiccups. A whole paragraph comes out.', 'She looks at you. She looks hungry. Not for honey.'] },
+      signs: { '12,26': ['HONEY HILL', 'Sticky paths ahead. Buzzing, too.', '(Someone has scratched underneath: "it only eats what you leave unsaid")'] },
     };
   }
 

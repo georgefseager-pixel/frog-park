@@ -51,6 +51,13 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 
-Art: `preview/sprites.html` shows every sprite frame at 8x; `node tools/sheet.js jelly out.png 8`
+Generated art: the battle sprites for Wren and the three critters (pink bunny jelly, Spotcap the
+grumpy mushroom, the Bee Queen) were made with PixelLab (base sprites with `create-image-pixen`,
+motion with `animate-pixminimax`). Sources, prompts and seeds are in `art/`;
+`python3 tools/import_art.py` quantizes them to shared palettes and packs them into
+`src/gen/art_data.js` (then run `tools/build.py`). `art/manifest.json` maps generated frames to
+in-game animations. Check PixelLab's terms for commercial use before shipping.
+
+Procedural art: `preview/sprites.html` shows every sprite frame at 8x; `node tools/sheet.js jelly out.png 8`
 renders contact sheets without a browser. See `DESIGN.md` for architecture, palette and the art
 pipeline.

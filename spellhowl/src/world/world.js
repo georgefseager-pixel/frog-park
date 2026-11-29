@@ -33,11 +33,15 @@
     return (peopleCache[look] = out);
   }
   // monsters on the map: the battle rigs re-rasterised small (crisp, same style as the fights)
-  const MINI = { jelly: 0.3, moss: 0.3, king: 0.4 };
+  const MINI = { jelly: 0.3, moss: 0.3, king: 0.34 };
   const miniCache = {};
   function miniFrames(id) {
     if (miniCache[id]) return miniCache[id];
     const spr = SH.sprites[id], d = spr.def, sc = MINI[id];
+    if (spr.image) {
+      // imported art: a crisp downscale of the idle loop
+      return (miniCache[id] = spr.mini(sc).map((f) => ({ left: SH.tiles.toCanvas({ w: f.w, h: f.h, px: f.px }), right: SH.tiles.toCanvas({ w: f.w, h: f.h, px: f.mx }), w: f.w, h: f.h })));
+    }
     const frames = spr.anim.idle.map((k) => {
       const pose = JSON.parse(JSON.stringify(spr.POSES[k]));
       pose.root = Object.assign({}, pose.root, { sx: sc, sy: sc });

@@ -99,8 +99,8 @@
     elderLines: () => {
       const d = Save.data;
       if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the words are safe. Well done, Wren.'];
-      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: the one that has been gobbling up our words. It is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys four rules can bind even it.'];
-      if (d.defeated.includes('jelly')) return ['You calmed a jelly! Splendid.', 'East of the village is the Mossy Glade. The mossy ones there are friends with the big one on Honey Hill.', 'Calm one down, and Bea will let you up the hill.'];
+      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: a queen bee who has been gobbling up our words instead of honey. She is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys four rules can bind even it.'];
+      if (d.defeated.includes('jelly')) return ['You calmed a jelly! Splendid.', 'East of the village is the Mossy Glade. The grumpy mushroom folk there are friends with the big one on Honey Hill.', 'Calm one of them down, and Bea will let you up the hill.'];
       return ['Ah, Wren! Good morning! Mind the books, they bite. Well, nibble.', 'Something on Honey Hill has been eating our words. Every day the village forgets a few more.', 'Its little critters hide in the long grass. Beat them with words that obey their weak points.', 'Play well (four-rule words, parries, long words, rare words) and the BIND bar fills. Beat a critter with it full and you can bind it with one perfect word. It takes that word as its name!', 'Start with the jellies in Clover Meadow, south of the village. If you get bumped about, go home to your gran.'];
     },
   };
@@ -199,7 +199,7 @@
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
     savePos();
-    if (info.boss) setTimeout(() => say(['The big wobbly one burps out every word it ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: 'WREN' }), 600);
+    if (info.boss) setTimeout(() => say(['The queen bee hiccups out every word she ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: 'WREN' }), 600);
   }
 
   /* the menu: HP, the creatures you have named, help, sound */
@@ -586,6 +586,7 @@
   async function boot() {
     try { await Promise.all([document.fonts.load('8px "Press Start 2P"'), document.fonts.load('20px VT323')]); } catch (e) { /* fonts optional */ }
     await SH.lexicon.load(SH.LEXICON_B64);
+    await SH.art.load(SH.ART_B64);   // generated critter art replaces the procedural sprites
     Save.load();
     audio.setMuted(!!Save.data.muted);
     scene.init($('scene'), $('stage'));

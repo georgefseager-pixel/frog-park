@@ -49,7 +49,7 @@
     play(name, opts = {}) {
       if (!this.spr.anim[name]) name = 'idle';
       this.anim = name; this.t = 0;
-      this.fps = opts.fps || (name === 'idle' ? 5 : 10);
+      this.fps = opts.fps || (name === 'idle' ? (this.spr.idleFps || 5) : 10);
       this.loop = opts.loop ?? (name === 'idle' || name === 'windup' || name === 'stagger');
       this.onEnd = opts.then || null;
       this.hold = opts.hold || 0;
