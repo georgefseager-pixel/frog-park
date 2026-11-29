@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a17">
+<title>Spellhowl</title>
+<link rel="stylesheet" href="gen/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- battle stage: integer-scaled pixel canvas, bottom-anchored, with DOM overlays -->
+  <div id="stage">
+    <canvas id="scene" aria-label="battle scene"></canvas>
+    <div id="foe" class="win win-thin">
+      <div class="foe-row"><span id="foe-name" class="hdr">RIMEFANG</span><span id="foe-tag" class="tag"></span></div>
+      <div class="bar foe-hp"><i id="foe-hp-fill"></i><b id="foe-hp-lag"></b></div>
+    </div>
+    <div id="bubble" class="bubble" hidden><span id="bubble-word"></span></div>
+    <button id="mute" class="icon-btn" aria-label="mute">♪</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="rules" class="win">
+      <div class="rules-head">
+        <span class="hdr">WEAK POINTS</span>
+        <span id="pips" class="pips"><i></i><i></i><i></i><i></i></span>
+        <span id="mult" class="mult">×1.0</span>
+      </div>
+      <div id="chips" class="chips"></div>
+    </div>
+
+    <div id="status" class="win win-thin">
+      <div class="stat">
+        <span class="hdr small">WREN</span>
+        <div class="bar hero-hp"><i id="hero-hp-fill"></i></div>
+        <span id="hero-hp-num" class="num">100</span>
+      </div>
+      <div class="stat charge">
+        <span class="hdr small" id="charge-label">BITE</span>
+        <div class="bar charge-bar"><i id="charge-fill"></i></div>
+      </div>
+    </div>
+
+    <div id="word" class="word" aria-live="polite"><span class="caret"></span></div>
+
+    <div id="kb" class="kb" aria-label="keyboard">
+      <div class="kb-row" data-row="QWERTYUIOP"></div>
+      <div class="kb-row" data-row="ASDFGHJKL"></div>
+      <div class="kb-row" data-row="ZXCVBNM<"></div>
+      <div class="kb-row act">
+        <button class="key k-act k-hint" data-k="?"><span>HINT</span><em id="hint-n">3</em></button>
+        <button class="key k-act k-swap" data-k="~"><span>SWAP</span></button>
+        <button class="key k-act k-cast" data-k="!"><span>CAST</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="palette.js"></script>
+<script src="sprites/rig.js"></script>
+<script src="sprites/hero.js"></script>
+<script src="sprites/wolf.js"></script>
+<script src="sprites/wight.js"></script>
+<script src="sprites/wyrm.js"></script>
+<script src="background.js"></script>
+<script src="pixfont.js"></script>
+<script src="gen/lexicon_data.js"></script>
+<script src="lexicon.js"></script>
+<script src="scene.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

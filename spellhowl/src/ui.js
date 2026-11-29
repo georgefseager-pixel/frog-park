@@ -1,0 +1,198 @@
+/* DOM HUD: JRPG windows, rule chips, letter tiles, bars, keyboard, speech bubble, input.
+ * The game talks to it through a small API; input comes back through handlers.key(k) where k is
+ * a letter 'a'..'z', '<' (delete), '!' (cast), '~' (swap) or '?' (hint). */
+(function (G) {
+  'use strict';
+  const SH = G.SH;
+  const P = SH.pal;
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- window frames: 12x12 9-slice, generated at device-pixel resolution ---------- */
+  function makeFrame(cols) {
+    const corner = ['..oo', '.oww', 'owwg', 'owgf'];
+    const grid = [];
+    for (let y = 0; y < 12; y++) {
+      const row = [];
+      for (let x = 0; x < 12; x++) {
+        const cx = x < 4 ? x : x > 7 ? 11 - x : -1;
+        const cy = y < 4 ? y : y > 7 ? 11 - y : -1;
+        let c;
+        if (cx >= 0 && cy >= 0) c = corner[cy][cx];
+        else if (cy >= 0) c = 'owwg'[cy];
+        else if (cx >= 0) c = 'owwg'[cx];
+        else c = 'f';
+        // bottom/right inner bevel reads as shadow
+        if (c === 'g' && (x > 7 || y > 7)) c = 's';
+        row.push(c);
+      }
+      grid.push(row);
+    }
+    const k = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    const cv = document.createElement('canvas'); cv.width = 12 * k; cv.height = 12 * k;
+    const ctx = cv.getContext('2d');
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) {
+      const c = grid[y][x];
+      if (c === '.') continue;
+      ctx.fillStyle = P.HEX[P.IDX[cols[c]]];
+      ctx.fillRect(x * k, y * k, k, k);
+    }
+    return { url: `url(${cv.toDataURL()})`, k };
+  }
+
+  /* ---------- 7x7 pixel icons for rule families ---------- */
+  const ICONS = {
+    start: ['ww.....', 'w.w....', 'ww..g..', 'w.w.gg.', 'ww..ggg', '....gg.', '....g..'],
+    end:   ['.....ww', '..g.w.w', '.gg.ww.', 'ggg.w..', '.gg.w..', '..g....', '.......'],
+    len:   ['.......', 'wwwwwww', 'w.w.w.w', 'w.w.w.w', 'wwwwwww', '.......', '.......'],
+    vowel: ['..ggg..', '.g...g.', '.g...g.', '.ggggg.', '.g...g.', '.g...g.', '.......'],
+    dbl:   ['.......', 'ww..ww.', 'w.w.w.w', 'w.w.w.w', 'ww..ww.', '.......', 'ggggggg'],
+    pair:  ['.......', 'gg.....', 'g.g.ww.', 'ggg.w..', 'g.g.ww.', '.......', '.......'],
+    noe:   ['r.....r', '.rwww r', '..wr...', '..ww...', '..rw...', '.rwww..', 'r.....r'],
+    same:  ['..www..', '.w...w.', 'w.....w', 'w..g..w', 'w.....w', '.w...g.', '..www..'],
+    rare:  ['...g...', '...g...', 'ggggggg', '.ggggg.', '..ggg..', '.gg.gg.', 'g.....g'],
+    field: ['.wwwww.', 'w.....w', 'w.ggg.w', 'w.g.g.w', 'w.ggg.w', 'w.....w', '.wwwww.'],
+  };
+  const ICOL = { w: 'snow1', g: 'gold', r: 'ember' };
+  function iconCanvas(name) {
+    const rows = ICONS[name] || ICONS.field;
+    const cv = document.createElement('canvas'); cv.width = 7; cv.height = 7; cv.className = 'ic';
+    const ctx = cv.getContext('2d');
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (ICOL[c]) { ctx.fillStyle = P.HEX[P.IDX[ICOL[c]]]; ctx.fillRect(x, y, 1, 1); } }));
+    return cv;
+  }
+
+  const UI = { handlers: null };
+
+  UI.init = function (handlers) {
+    UI.handlers = handlers;
+    const f = makeFrame({ o: 'ink', w: 'snow1', g: 'snow2', s: 'frost', f: 'night4' });
+    document.documentElement.style.setProperty('--frame', f.url);
+    document.documentElement.style.setProperty('--frame-slice', String(4 * f.k));
+    // keyboard
+    document.querySelectorAll('.kb-row[data-row]').forEach((row) => {
+      for (const ch of row.dataset.row) {
+        const b = document.createElement('button');
+        b.className = 'key' + (ch === '<' ? ' k-del' : '');
+        b.dataset.k = ch === '<' ? '<' : ch.toLowerCase();
+        b.textContent = ch === '<' ? 'DEL' : ch;
+        b.setAttribute('aria-label', ch === '<' ? 'delete' : ch);
+        row.appendChild(b);
+      }
+    });
+    const kb = $('kb');
+    const press = (el) => {
+      if (!el || el.disabled) return;
+      el.classList.add('down');
+      setTimeout(() => el.classList.remove('down'), 90);
+      handlers.key(el.dataset.k);
+    };
+    // pointerdown for instant response on touch; ignore the synthetic click
+    kb.addEventListener('pointerdown', (ev) => { const el = ev.target.closest('.key'); if (el) { ev.preventDefault(); press(el); } });
+    kb.addEventListener('click', (ev) => ev.preventDefault());
+    window.addEventListener('keydown', (ev) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      let k = null;
+      if (/^[a-zA-Z]$/.test(ev.key)) k = ev.key.toLowerCase();
+      else if (ev.key === 'Backspace') k = '<';
+      else if (ev.key === 'Enter') k = '!';
+      else if (ev.key === 'Tab') k = '~';
+      else if (ev.key === '?' || ev.key === '/') k = '?';
+      if (!k) return;
+      ev.preventDefault();
+      const el = kb.querySelector(`.key[data-k="${k === '?' ? '\\?' : k}"]`);
+      if (el) { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 90); }
+      handlers.key(k);
+    });
+    $('mute').addEventListener('click', () => handlers.mute && handlers.mute());
+    UI.fit();
+    window.addEventListener('resize', UI.fit);
+  };
+
+  /* key height scales with the viewport so the scene keeps a fair share of short screens */
+  UI.fit = function () {
+    const vh = window.innerHeight;
+    const kh = Math.max(38, Math.min(58, Math.round(vh * 0.062)));
+    document.documentElement.style.setProperty('--kb-h', kh + 'px');
+  };
+
+  UI.setFoe = function (name, frac, tag, enraged) {
+    $('foe-name').textContent = name;
+    const t = $('foe-tag'); t.textContent = tag || ''; t.classList.toggle('enraged', !!enraged);
+    $('foe-hp-fill').style.transform = `scaleX(${Math.max(0, frac)})`;
+    $('foe-hp-lag').style.transform = `scaleX(${Math.max(0, frac)})`;
+  };
+  UI.setHero = function (hp, max) {
+    $('hero-hp-fill').style.transform = `scaleX(${Math.max(0, hp / max)})`;
+    $('hero-hp-num').textContent = Math.max(0, Math.ceil(hp));
+    document.querySelector('.hero-hp').classList.toggle('low', hp / max < 0.3);
+  };
+  UI.setCharge = function (frac, hot) {
+    $('charge-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+    document.querySelector('.charge-bar').classList.toggle('hot', !!hot);
+  };
+  UI.setHints = (n) => { $('hint-n').textContent = n; document.querySelector('.k-hint').disabled = n <= 0; };
+
+  const ROMAN = ['I', 'II', 'III', 'IV'];
+  /* rules: [{ text, sub, icon, sem }] bottom (oldest) first; newIdx marks the chip to animate */
+  UI.setRules = function (rules, mult, newIdx) {
+    const box = $('chips');
+    box.innerHTML = '';
+    rules.forEach((r, i) => {
+      const c = document.createElement('div');
+      c.className = 'chip' + (r.sem ? ' sem' : '') + (i === newIdx ? ' new' : '');
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = ROMAN[i];
+      const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = r.text;
+      if (r.sub) { const s = document.createElement('small'); s.textContent = r.sub; tx.appendChild(s); }
+      c.append(n, iconCanvas(r.icon), tx);
+      box.appendChild(c);
+    });
+    const pips = $('pips');
+    [...pips.children].forEach((p, i) => p.classList.toggle('on', i < rules.length));
+    pips.classList.toggle('full', rules.length >= 4);
+    $('mult').textContent = '×' + mult.toFixed(1);
+  };
+  /* per-chip live check against the typed word: true / false / null (no word) */
+  /* while typing only satisfied rules light up; failed rules turn red only on a rejected cast */
+  UI.liveChips = function (states, strict) {
+    [...$('chips').children].forEach((c, i) => {
+      c.classList.toggle('ok', states[i] === true);
+      c.classList.toggle('bad', !!strict && states[i] === false);
+    });
+  };
+
+  UI.setWord = function (w, state) {
+    const box = $('word');
+    box.classList.toggle('ok', state === 'ok');
+    const want = w.length;
+    const tiles = box.querySelectorAll('.tile');
+    // keep existing tiles (so only the new letter pops)
+    if (tiles.length > want) for (let i = want; i < tiles.length; i++) tiles[i].remove();
+    for (let i = box.querySelectorAll('.tile').length; i < want; i++) {
+      const t = document.createElement('span'); t.className = 'tile';
+      box.insertBefore(t, box.querySelector('.caret'));
+    }
+    box.querySelectorAll('.tile').forEach((t, i) => { t.textContent = w[i].toUpperCase(); });
+    const ph = box.querySelector('.ph');
+    if (!want && !ph) { const p = document.createElement('span'); p.className = 'ph'; p.textContent = 'type a word…'; box.insertBefore(p, box.firstChild); }
+    if (want && ph) ph.remove();
+    const avail = box.clientWidth - 30;
+    box.style.setProperty('--tile-w', Math.max(16, Math.min(30, Math.floor(avail / Math.max(1, want)) - 3)) + 'px');
+  };
+  UI.shakeWord = function () {
+    const box = $('word');
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    setTimeout(() => box.classList.remove('shake'), 340);
+  };
+
+  UI.bubble = function (word, x, y, mode) {
+    const b = $('bubble');
+    if (!word) { b.hidden = true; return; }
+    $('bubble-word').textContent = word.toUpperCase();
+    b.className = 'bubble' + (mode ? ' ' + mode : '');
+    b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px';
+    b.hidden = false;
+  };
+  UI.setMuted = (m) => $('mute').classList.toggle('off', m);
+
+  SH.ui = UI;
+})(typeof window !== 'undefined' ? window : globalThis);
