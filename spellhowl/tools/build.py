@@ -78,3 +78,19 @@ out = os.path.join(ROOT, 'index.html')
 with open(out, 'w', encoding='utf-8') as f:
     f.write(html)
 print(f'index.html: {len(html.encode()) / 1e6:.2f} MB (lexicon {len(b64) / 1e3:.0f} KB)')
+
+# 4. hosted-page variant (dist/spellhowl.html): the host supplies <!doctype>, <html>, <head>,
+#    <body>, charset and a viewport meta, so emit only the title, styles and content.
+art = html
+art = re.sub(r'<!doctype html>\s*', '', art, flags=re.I)
+art = re.sub(r'</?html[^>]*>\s*', '', art)
+art = re.sub(r'</?head>\s*', '', art)
+art = re.sub(r'<meta charset="utf-8">\s*', '', art)
+art = re.sub(r'<meta name="viewport"[^>]*>\s*', '', art)
+art = re.sub(r'<body[^>]*>\s*', '', art)
+art = art.replace('</body>', '')
+art = art.replace('<title>Spellhowl</title>', '<title>Spellhowl</title>\n<style>:root { color-scheme: dark; background: #0b0a17; }</style>', 1)
+os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
+with open(os.path.join(ROOT, 'dist', 'spellhowl.html'), 'w', encoding='utf-8') as f:
+    f.write(art)
+print(f'dist/spellhowl.html: {len(art.encode()) / 1e6:.2f} MB (hosted page variant)')
