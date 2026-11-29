@@ -296,7 +296,7 @@ body[data-mode="world"] #mute { display: none; }
 .dkey { position: absolute; width: 52px; height: 52px; background: linear-gradient(180deg, var(--slate) 0 15%, var(--night4) 15% 65%, var(--night3) 65%);
   box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 1px var(--dusk), inset 0 -4px 0 var(--night2); display: grid; place-items: center; touch-action: none; }
 .dkey.up { left: 52px; top: 0; } .dkey.down { left: 52px; bottom: 0; } .dkey.left { left: 0; top: 52px; } .dkey.right { right: 0; top: 52px; }
-.dkey.down, .dkey:active { transform: translateY(2px); filter: brightness(1.2); }
+.dkey.held, .dkey:active { transform: translateY(2px); filter: brightness(1.2); }   /* 'down' is a position class: never reuse it for the pressed state */
 .dkey i { width: 0; height: 0; border: 9px solid transparent; }
 .dkey.up i { border-bottom: 12px solid var(--snow1); margin-top: -10px; }
 .dkey.down i { border-top: 12px solid var(--snow1); margin-bottom: -10px; }

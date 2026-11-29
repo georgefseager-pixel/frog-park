@@ -43,6 +43,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → menu → an idle fight that must be lost → wake at the inn; fails on console errors or network requests |
 | `node tests/shot_game.js <dir> wolf\|wight\|wyrm` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
 | `node tests/mechanics.js` | stun, crumble, pushback, overload, bind meter, double-letter rules, binding stacks |
+| `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: town, a door, the elder, the drifts, a roaming wolf starts a battle, return, menu, inn rest (40 → full HP), the gate, the boss |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, naming, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |

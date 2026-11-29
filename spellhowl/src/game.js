@@ -564,8 +564,8 @@
     const B = () => { audio.unlock(); if (Game.mode !== 'world' || Dlg.lines) return; if (Game.menuOpen) closeMenu(); else { savePos(); showMenu(); } };
     document.querySelectorAll('.dpad [data-d]').forEach((btn) => {
       const d = btn.dataset.d;
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); btn.setPointerCapture(e.pointerId); press(d); btn.classList.add('down'); });
-      const up = () => { release(d); btn.classList.remove('down'); };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); btn.setPointerCapture(e.pointerId); press(d); btn.classList.add('held'); });
+      const up = () => { release(d); btn.classList.remove('held'); };
       btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
     });
     $('btn-a').addEventListener('pointerdown', (e) => { e.preventDefault(); A(); });
