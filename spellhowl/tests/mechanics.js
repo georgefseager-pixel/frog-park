@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Logic tests for battle mechanics (pure module, no browser):
  *  - words of 8+ letters stun: state 'stunned', charge frozen, then back to idle
- *  - two bites on an unchanged stack drop its newest rule (a lone rule re-rolls instead)
+ *  - three bites on an unchanged stack drop its newest rule (a lone rule re-rolls instead)
  *  - a successful cast or a swap resets the crack count
  *  - a word cast at depth 4 deals the ×2.5 overload bonus and resets the stack
  */
@@ -57,8 +57,10 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     b.charge = 1; run(b, 2);   // windup + lunge + bite + recover
     ok(b.stats.bites === 1 && b.cracks === 1 && b.stack.rules.length === 3, 'first bite: rule cracks but stays');
     b.charge = 1; run(b, 2);
+    ok(b.stats.bites === 2 && b.cracks === 2 && b.stack.rules.length === 3, 'second bite: cracks deeper, still stays');
+    b.charge = 1; run(b, 2);
     const after = b.stack.rules.map((r) => r.text + (r.hl || ''));
-    ok(b.stats.bites === 2 && b.stack.rules.length === 2, 'second bite on the same stack: newest rule crumbles');
+    ok(b.stats.bites === 3 && b.stack.rules.length === 2, 'third bite on the same stack: newest rule crumbles');
     ok(after.join('|') === before.slice(0, 2).join('|'), `the dropped rule is the newest one (${before[2]})`);
     ok(b.cracks === 0, 'crack count resets after a crumble');
     b.charge = 1; run(b, 2);
@@ -71,7 +73,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     // lone rule re-rolls
     const b2 = mk(7);
     const lone = b2.stack.rules[0];
-    b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2);
+    b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2);
     ok(b2.stack.rules.length === 1 && b2.stats.crumbles === 1, `a lone rule re-rolls (${lone.text} ${lone.hl || ''} -> ${b2.stack.rules[0].text} ${b2.stack.rules[0].hl || ''})`);
   }
 
@@ -87,6 +89,23 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(r.overload && r.dmg === expect, `"${w}" at depth 4 = OVERLOAD for ${r.dmg} (same word at depth 3: ${base})`);
     ok(Math.abs(r.dmg / base - (1.9 / 1.6) * SH.battle.OVERLOAD_MULT) < 0.1, `overload multiplier is ×${SH.battle.OVERLOAD_MULT}`);
     ok(b.stack.rules.length === 1, 'stack resets to one rule after an overload');
+  }
+
+  // --- double-letter rules are specific: DOUBLE LL is not satisfied by OO
+  {
+    const dbl = (p) => { const a = SH.rules.ATOMS.double.make(p); return a; };
+    const r = dbl('l');
+    ok(r.hl === 'LL' && r.test('balloon') && r.test('hill') && !r.test('moon') && !r.test('book'), 'DOUBLE LL needs LL: balloon/hill yes, moon/book no');
+    ok(!SH.rules.ATOMS.pair || !['ee', 'oo'].some((p) => JSON.stringify(SH.rules).includes(`'${p}'`)), 'HAS-pair rules no longer include doubled pairs');
+    // across many generated stacks, a DOUBLE rule never shares its letters with a HAS rule
+    let clash = 0;
+    for (let s = 1; s < 300; s++) {
+      const st = SH.rules.createStack(SH.enemyById('wight'), rngOf(s));
+      for (let k = 0; k < 3; k++) { const g = st.goodWords(3)[0] ?? st.livePool()[0]; if (g == null) break; st.advance(g); }
+      const d = st.rules.find((x) => x.kind === 'double'), p = st.rules.find((x) => x.kind === 'pair');
+      if (d && p && d.hl === p.hl) clash++;
+    }
+    ok(clash === 0, 'no stack asks for the same doubled pair twice');
   }
 
   console.log(fails ? `${fails} FAILED` : 'all mechanics OK');

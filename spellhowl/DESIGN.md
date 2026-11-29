@@ -111,7 +111,7 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
 ## Rules and combat (as built)
 
 - **Atoms** (`src/rules.js`): first letter, last letter, length exact / at least, vowel count, double
-  letter, letter pair, no E, same first and last letter, uses J/Q/X/Z, semantic field (21 WordNet
+  letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (21 WordNet
   fields + dark / bright connotation). Chips show a short label plus the parameter in a gold plate.
 - **Stacking**: each hit adds a rule (max 4), multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4
   is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a
@@ -122,9 +122,9 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
   stack re-rolls instead of dead-ending. Burns respect a floor: the monster prefers its own field
   and common words, falls back to obscure valid words, and devours nothing rather than starve the
   stack. Used and devoured words leave the pool.
-- **Crumble (mercy rule)**: bites never edit rules, with one exception. Two bites taken while the
+- **Crumble (mercy rule)**: bites never edit rules, with one exception. Three bites taken while the
   stack is unchanged (no successful cast or swap in between) make its newest rule crumble away; the
-  chip shows a crack after the first. A lone rule re-rolls instead. Slow players get easier words
+  chip cracks a little more with each bite. A lone rule re-rolls instead. Slow players get easier words
   but a lower multiplier; fast players keep climbing to overloads.
 - **Stun**: a word of 8+ letters dazes the foe, freezing its bite charge for
   `min(2.0, 0.9 + 0.25 × (letters − 8))` s (cast mid-bite: it takes effect when the foe recovers).
@@ -133,9 +133,8 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
   (×1.5, word saved, charge back to 30%, stagger). Enrage below 35% HP shortens the interval.
 - **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
   2.5 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
-- **Foes** (`src/enemies.js`): Rimefang 260 HP / 6.5 s / bite 10–14; Gloamwight 300 / 6.2 / 10–14;
-  Hoartongue 360 / 6.0 / 11–15 (HP lowered when the crumble rule arrived, since it caps slower
-  players' multipliers). EXP to next level `40 + 20·(level − 1)`; each level gives a gift.
+- **Foes** (`src/enemies.js`): Rimefang 330 HP / 6.5 s / bite 10–14; Gloamwight 370 / 6.2 / 10–14;
+  Hoartongue 440 / 6.0 / 11–15.
 
 ### Tuning (tests/bot.js, human-paced player models)
 
@@ -145,9 +144,9 @@ camp upgrades a player would have. Run of record (`docs/game/bot_report.txt`, 30
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| Rimefang | 97%, ~36 s | 60%, ~43 s | 3%, ~58 s | 0% |
-| Gloamwight | 97%, ~40 s | 33%, ~57 s | 0% | 0% |
-| Hoartongue | 80%, ~42 s | 37%, ~57 s | 0% | 0% |
+| Rimefang | 90%, ~39 s | 90%, ~49 s | 0% | 0% |
+| Gloamwight | 100%, ~38 s | 63%, ~57 s | 0% | 0% |
+| Hoartongue | 87%, ~50 s | 37%, ~58 s | 3%, ~69 s | 0% |
 
 Zero dead-end stacks across all runs. Real players will be slower to start and faster with
 practice; the numbers live in `src/enemies.js`.

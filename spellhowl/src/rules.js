@@ -12,7 +12,7 @@
  * used and burned words) has >= 6 known candidates (tier <= 3) or >= 3 common ones (tier <= 2, and
  * core members of any field rule), plus a reserve so a few monster burns cannot starve it. Burns
  * respect a floor, so the current stack can never dead-end. Bites never change the rules directly;
- * the only exception is the mercy rule: two bites on an unchanged stack drop its newest rule.
+ * the only exception is the mercy rule: three bites on an unchanged stack drop its newest rule.
  */
 (function (G) {
   'use strict';
@@ -23,7 +23,7 @@
   const LETTER_FREQ = 'etaoinsrhldcumfpgwybvkxjqz';
   const PAIRS = {
     easy: ['er', 'an', 'in', 'on', 'at', 'en', 'ar', 'or', 'st', 're', 'al', 'le'],
-    medium: ['th', 'ch', 'sh', 'ou', 'ea', 'ng', 'ee', 'oo', 'ck', 'ow', 'ai', 'ir'],
+    medium: ['th', 'ch', 'sh', 'ou', 'ea', 'ng', 'ck', 'ow', 'ai', 'ir'],   // doubled pairs (ee, oo) belong to DOUBLE
     hard: ['ph', 'wh', 'gh', 'qu', 'oi', 'ze', 'mb', 'kn', 'sc', 'ft'],
   };
   const FIELDS = {
@@ -41,7 +41,7 @@
     lenExact: { family: 'len', icon: 'len', make: (n) => ({ text: 'LENGTH', hl: String(n), long: `exactly ${n} letters`, test: (w) => w.length === n }) },
     lenMin: { family: 'len', icon: 'len', make: (n) => ({ text: 'LENGTH', hl: n + '+', long: `${n} or more letters`, test: (w) => w.length >= n }) },
     vowels: { family: 'vowels', icon: 'vowel', make: (n) => ({ text: 'VOWELS', hl: String(n), long: `exactly ${n} vowel${n > 1 ? 's' : ''} (a e i o u)`, test: (w) => { let c = 0; for (const ch of w) if (VOWELS.has(ch)) c++; return c === n; } }) },
-    double: { family: 'double', icon: 'dbl', make: () => ({ text: 'DOUBLE', hl: 'LL', long: 'a doubled letter, like ll or ee', test: (w) => /(.)\1/.test(w) }) },
+    double: { family: 'double', icon: 'dbl', make: (p) => ({ text: 'DOUBLE', hl: (p + p).toUpperCase(), long: `contains ${(p + p).toUpperCase()}`, test: (w) => w.includes(p + p) }) },
     pair: { family: 'pair', icon: 'pair', make: (p) => ({ text: 'HAS', hl: p.toUpperCase(), long: `contains ${p.toUpperCase()} together`, test: (w) => w.includes(p) }) },
     noE: { family: 'noe', icon: 'noe', make: () => ({ text: 'NO', hl: 'E', long: 'no letter E anywhere', test: (w) => !w.includes('e') }) },
     same: { family: 'same', icon: 'same', make: () => ({ text: 'FIRST', hl: '= LAST', long: 'same first and last letter', test: (w) => w[0] === w[w.length - 1] }) },
@@ -81,6 +81,13 @@
       case 'lenMin': return tier === 'easy' ? 4 + Math.floor(rng() * 2) : 6 + Math.floor(rng() * 2);
       case 'lenExact': return tier === 'easy' ? 4 + Math.floor(rng() * 3) : 5 + Math.floor(rng() * 4);
       case 'vowels': return 1 + Math.floor(rng() * 3);
+      case 'double': {
+        // which letter is doubled: weighted by common pool words containing it
+        const cnt = {};
+        for (const i of pool) { if (L.tiers[i] > 2) continue; const m = L.words[i].match(/(.)\1/g); if (m) for (const d of new Set(m)) cnt[d[0]] = (cnt[d[0]] || 0) + 1; }
+        const list = Object.entries(cnt).map(([c, n]) => [c, Math.sqrt(n)]);
+        return list.length ? weighted(rng, list) : 'l';
+      }
       case 'pair': return sample(PAIRS[tier] || PAIRS.easy);
       case 'field': {
         const fw = profile.fields;
@@ -161,7 +168,8 @@
       for (const p of [...PAIRS.easy, ...PAIRS.medium]) all.push(['pair', p]);
       for (const n of [1, 2, 3]) all.push(['vowels', n]);
       for (const n of [4, 5, 6]) all.push(['lenMin', n], ['lenExact', n]);
-      all.push(['double'], ['same'], ['noE'], ['rare']);
+      for (const ch of 'lseotrpfnmcdg') all.push(['double', ch]);
+      all.push(['same'], ['noE'], ['rare']);
       for (const f of [...FIELDS.easy, ...FIELDS.medium]) all.push(['field', f]);
       for (const res of [reserve, 0]) {
         const ok = [];

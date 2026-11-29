@@ -7,7 +7,7 @@
  *
  * Monster states: idle (charging) -> windup (telegraph, shows the word it will devour) -> lunge
  * -> recover -> idle; a valid cast during windup parries -> stagger; a word of 8+ letters stuns
- * (charge frozen). Two bites on an unchanged rule stack make its newest rule crumble.
+ * (charge frozen). Three bites on an unchanged rule stack make its newest rule crumble.
  * Events: start, windup, lunge, bite, crack, crumble, hit, stun, unstun, invalid, rules, swap,
  * hint, enrage, won, lost.
  */
@@ -20,7 +20,7 @@
   const OVERLOAD_MULT = 2.5;                 // a word that obeys four rules hits very hard
   const STUN_LEN = 8;                         // words this long (or longer) stun the foe
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
-  const CRACK_LIMIT = 2;                      // bites taken on one unchanged stack before its top rule crumbles
+  const CRACK_LIMIT = 3;                      // bites taken on one unchanged stack before its top rule crumbles
 
   function damageFor(word, tier, depth, combo, parry) {
     const rareCount = (word.match(RARE_CH) || []).length;
@@ -78,7 +78,7 @@
             emit('bite', { dmg, word: b.pendingBurn, hp: b.hp });
             b.pendingBurn = null;
             if (b.hp <= 0) { set('lost'); emit('lost', {}); return; }
-            // two bites on the same, unchanged rule stack: the newest rule crumbles away
+            // three bites on the same, unchanged rule stack: the newest rule crumbles away
             b.cracks++;
             if (b.cracks >= CRACK_LIMIT) {
               b.cracks = 0; b.stats.crumbles++;

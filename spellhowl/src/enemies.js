@@ -9,7 +9,7 @@
   SH.ENEMIES = [
     {
       id: 'wolf', name: 'RIMEFANG', title: 'frost wolf of the Hushwood', sprite: 'wolf', theme: 'hushwood', level: 3,
-      hp: 260, interval: 6.5, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.4,
+      hp: 330, interval: 6.5, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.4,
       menus: [['easy'], ['easy'], ['easy', 'medium'], ['medium']],
       semChance: [0, 0.05, 0.15, 0.2],
       fields: { creature: 3, bodypart: 2, food: 1 },
@@ -19,7 +19,7 @@
     },
     {
       id: 'wight', name: 'GLOAMWIGHT', title: 'lantern-bearer of the barrows', sprite: 'wight', theme: 'barrow', level: 7,
-      hp: 300, interval: 6.2, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.3,
+      hp: 370, interval: 6.2, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.3,
       menus: [['easy'], ['easy', 'medium'], ['medium'], ['medium', 'hard']],
       semChance: [0.55, 0.45, 0.4, 0.35],
       fields: { dark: 3, myth: 2, feeling: 2, colour: 1, bright: 1, water: 1 },
@@ -29,7 +29,7 @@
     },
     {
       id: 'wyrm', name: 'HOARTONGUE', title: 'the Unspoken, eater of words', sprite: 'wyrm', theme: 'spire', level: 12,
-      hp: 360, interval: 6.0, windup: 0.9, bite: [11, 15], enrageAt: 0.35, enrageInterval: 4.0,
+      hp: 440, interval: 6.0, windup: 0.9, bite: [11, 15], enrageAt: 0.35, enrageInterval: 4.0,
       menus: [['easy', 'medium'], ['medium'], ['medium', 'hard'], ['hard']],
       semChance: [0.25, 0.3, 0.4, 0.45],
       fields: { creature: 2, weapon: 2, water: 2, myth: 2, metal: 1, gem: 1, bird: 1 },

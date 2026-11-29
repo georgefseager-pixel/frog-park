@@ -136,8 +136,9 @@
   /* bites taken on the current stack: the newest chip shows a crack after the first */
   UI.setCracks = function (n) {
     const chips = $('chips').children;
-    for (const c of chips) c.classList.remove('cracked');
+    for (const c of chips) c.classList.remove('cracked', 'cracked2');
     if (n > 0 && chips.length) chips[chips.length - 1].classList.add('cracked');
+    if (n > 1 && chips.length) chips[chips.length - 1].classList.add('cracked2');
   };
   UI.crumbleTop = function () {
     const chips = $('chips').children;

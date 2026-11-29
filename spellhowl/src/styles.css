@@ -262,3 +262,13 @@ body[data-mode="battle"] .overlay:empty { display: none; }
   100% { transform: translate(6px, 26px) rotate(8deg); opacity: 0; }
 }
 .charge-bar.frozen i { background: linear-gradient(180deg, var(--white) 0 30%, var(--ice1) 30% 70%, var(--ice0) 70%); }
+
+/* second bite: the fracture splits further and the chip darkens */
+.chip.cracked2 { background: var(--wine); }
+.chip.cracked2::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--amber), var(--amber)) 30% 0 / 2px 8px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) calc(30% - 2px) 8px / 2px 7px no-repeat,
+    linear-gradient(var(--amber), var(--amber)) calc(30% + 1px) 15px / 2px 12px no-repeat;
+}

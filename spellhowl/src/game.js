@@ -75,7 +75,7 @@
       <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
       <li>Each hit stacks a new rule (up to 4) and raises your multiplier. A word that obeys all 4 is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
-      <li>If you are bitten twice while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks after the first bite.</li>
+      <li>If you are bitten three times while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks a little more with each bite.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
@@ -246,7 +246,7 @@
       case 'crack':
         audio.sfx('crack');
         UI.setCracks(b.cracks);
-        toast('THE NEWEST RULE IS CRACKING', 'info', 1100);
+        toast(data.count >= 2 ? 'ONE MORE BITE AND IT BREAKS' : 'THE NEWEST RULE IS CRACKING', 'info', 1100);
         break;
       case 'crumble':
         audio.sfx('crumble');
