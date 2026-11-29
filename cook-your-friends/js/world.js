@@ -312,10 +312,49 @@ const World = {
     // By the freezer
     this.station("bin", -8, -5, "S");
     this.station("counter", -7, -5, "S");
-    // Chains bolted under three back-row stations, for... staff (see staff.js)
-    for (const [x, task] of [[1, "sink"], [3, "chop"], [-2, "stove"]]) {
-      const st = this.stations.find((s) => s.x === x && s.z === -9);
-      st.chainSpot = { x, z: -8.12, task };
+    // Chains bolted under three back-row stations, for... staff (see staff.js).
+    // Each is a little production line: an IN counter where you leave things
+    // for them, and an OUT counter where they put what they've done.
+    const backRow = (x) => this.stations.find((s) => s.x === x && s.z === -9);
+    const lines = [
+      // [station with the chain, where they stand, task, IN, OUT(s), stoves]
+      [1, 1, "sink", null, [], []],
+      [3, 3, "chop", 2, [4, 5], []],
+      [-2, -1.5, "stove", -3, [0], [-2, -1]],
+    ];
+    for (const [x, spotX, task, inX, outXs, stoveXs] of lines) {
+      const st = backRow(x);
+      st.chainSpot = {
+        x: spotX, z: -8.12, task,
+        input: inX === null ? null : backRow(inX),
+        outputs: outXs.map(backRow),
+        stoves: stoveXs.map(backRow),
+        labels: [],
+      };
+      // painted IN / OUT labels on the counters (shown while someone's chained here)
+      const label = (stn, text, colour) => {
+        const tex = Models.canvasTexture(256, 64, (c, w, h) => {
+          c.fillStyle = colour; c.globalAlpha = 0.85;
+          c.beginPath(); c.roundRect ? c.roundRect(4, 4, w - 8, h - 8, 14) : c.rect(4, 4, w - 8, h - 8); c.fill();
+          c.globalAlpha = 1; c.fillStyle = "#fffaf0"; c.font = "bold 34px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.fillText(text, w / 2, h / 2 + 2);
+        });
+        const m = Models.panel(0.92, 0.26, tex);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(stn.x, stn.topY + 0.004, stn.z + 0.33);
+        m.visible = false;
+        this.scene.add(m);
+        st.chainSpot.labels.push(m);
+      };
+      if (task === "chop") {
+        label(backRow(2), "IN ▸ raw veg", "#3f8f3a");
+        label(backRow(4), "OUT ▸ chopped", "#2f3b52");
+        label(backRow(5), "OUT ▸ chopped", "#2f3b52");
+      }
+      if (task === "stove") {
+        label(backRow(-3), "IN ▸ raw meat", "#b0473f");
+        label(backRow(0), "OUT ▸ cooked", "#2f3b52");
+      }
       // a heavy ring bolt on the cupboard, and a coil of chain on the floor
       this.add(Models.box(0.16, 0.16, 0.03, 0x3d4a52, x + 0.25, 0.06, -8.49));
       const bolt = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 4, 8), Models.mat(0x6c7880, { shininess: 50, specular: 0x777777 }));

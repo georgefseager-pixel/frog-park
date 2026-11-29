@@ -74,7 +74,7 @@ const Kitchen = {
     this.chopSoundT = 0;
     const at = (x, z) => World.stations.find((s) => s.x === x && s.z === z);
     this.place(this.makePlate(), at(0, -6));
-    this.place(this.makeIngredient("tomato"), at(5, -9));
+    this.place(this.makeIngredient("tomato"), at(7, -9));   // (clear of the chopper's OUT counters)
     this.apronClean = 0;
     for (const b of Object.values(this.bars || {})) b.visible = false;
   },
@@ -457,7 +457,7 @@ const Kitchen = {
       if (!it || it.type !== "meat" || it.burnt) { if (s.glow) s.glow.visible = !!it; continue; }
       s.glow.visible = true;
       s.glow.material.emissiveIntensity = 0.7 + Math.sin(performance.now() / 90) * 0.3;
-      const helper = Staff.workingAt(s);   // a chained cook: quicker, and no burning
+      const helper = Staff.cookHelping(s);   // a chained grill cook: quicker, and nothing burns
       if (!it.cooked) {
         it.cook += (dt / COOK_TIME) * (helper ? 1.3 : 1);
         this.showBar(s, s.x, s.topY + 0.75, s.z, it.cook, 0xf2a03c);

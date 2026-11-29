@@ -85,19 +85,23 @@ Every time you source an ingredient, the loose "for" on the sign out front hangs
 lower.
 
 ### Staff
-Not every 🍖 guest has to become dinner. Three stations along the kitchen's back wall have a
-chain bolted to the cupboard underneath, with a coil of chain and an open shackle on the
-floor: the **sink**, a **chopping board** (the one next to it) and a **stove**. With a "tour
-guest" following you (or an escapee you're dragging back), face one of those stations and
-Grab ("Chain here"). They're shackled at the ankle and put to work:
+Not every 🍖 guest has to become dinner. Three spots along the kitchen's back wall have a
+chain bolted to the cupboard, with a coil of chain and an open shackle on the floor: the
+**sink**, a **chopping board** and the **stoves**. With a "tour guest" following you (or an
+escapee you're dragging back), face the sink, the board or the left-hand stove and Grab
+("Chain here"). They're shackled at the ankle and put to work. Each is a little production
+line: painted **IN** and **OUT** labels appear on the counters either side while someone's
+chained there.
 
-| Station | They... |
+| Worker | What they do |
 |---|---|
-| Sink 🧽 | wash the dirty plates you drop in; clean plates go back on the stack |
-| Chopping board 🔪 | chop whatever raw veg you put on that board |
-| Stove 🍳 | cook meat on that stove 30% faster, and don't let it burn |
+| Washer-upper 🧽 (sink) | washes the dirty plates you drop in the sink; clean plates go back on the stack |
+| Chopper 🔪 (chopping board) | takes raw veg you leave on the counter to their left (IN), chops it, and puts it on the board or counter to their right (OUT) |
+| Grill cook 🍳 (between the two stoves) | takes raw meat you leave on the counter to their left (IN), puts it on whichever stove is free, takes it off the moment it's cooked and puts it on the counter to their right (OUT). If OUT is full they hold it off the heat, so **nothing burns while they're on the job** |
 
-They work at about 60% of your speed, but they never have to go and serve anyone.
+They chop and wash at about 60% of your speed, and the grill cook gets meat cooked 30%
+faster. You can still use their stations yourself. Grab something while they're passing it
+along and it's yours.
 
 **They slack off.** The ring round a worker's bubble is their motivation, and it runs down
 as they work (18 to 40 seconds of work at a time; slower while they're waiting for
