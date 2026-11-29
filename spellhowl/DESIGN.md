@@ -126,6 +126,9 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
   stack is unchanged (no successful cast or swap in between) make its newest rule crumble away; the
   chip cracks a little more with each bite. A lone rule re-rolls instead. Slow players get easier words
   but a lower multiplier; fast players keep climbing to overloads.
+- **Pushback**: every word that lands knocks the bite charge back by
+  `min(60%, 2.5%·letters + 8% if rare + 4% per J/Q/X/Z + 5% per extra rule in the stack)` of the bar
+  (a parry already resets it to 30%).
 - **Stun**: a word of 8+ letters dazes the foe, freezing its bite charge for
   `min(2.0, 0.9 + 0.25 × (letters − 8))` s (cast mid-bite: it takes effect when the foe recovers).
 - **Monster FSM** (`src/battle.js`, pure logic): idle (charging) → windup (0.9 s + ward bonus;
@@ -144,9 +147,9 @@ camp upgrades a player would have. Run of record (`docs/game/bot_report.txt`, 30
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| Rimefang | 90%, ~39 s | 90%, ~49 s | 0% | 0% |
-| Gloamwight | 100%, ~38 s | 63%, ~57 s | 0% | 0% |
-| Hoartongue | 87%, ~50 s | 37%, ~58 s | 3%, ~69 s | 0% |
+| Rimefang | 90%, ~39 s | 93%, ~49 s | 13%, ~62 s | 0% |
+| Gloamwight | 100%, ~39 s | 57%, ~59 s | 0% | 0% |
+| Hoartongue | 83%, ~53 s | 47%, ~58 s | 0% | 0% |
 
 Zero dead-end stacks across all runs. Real players will be slower to start and faster with
 practice; the numbers live in `src/enemies.js`.

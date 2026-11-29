@@ -133,6 +133,11 @@
     bar.classList.toggle('frozen', !!frozen);
     $('charge-label').textContent = frozen ? 'DAZED' : 'BITE';
   };
+  /* the bite bar was knocked back by a good word: a short bright flash */
+  UI.pushCharge = function () {
+    const bar = document.querySelector('.charge-bar');
+    bar.classList.remove('pushed'); void bar.offsetWidth; bar.classList.add('pushed');
+  };
   /* bites taken on the current stack: the newest chip shows a crack after the first */
   UI.setCracks = function (n) {
     const chips = $('chips').children;

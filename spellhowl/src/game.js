@@ -74,6 +74,7 @@
     const p = el(`<div class="win panel"><h2>HOW TO PLAY</h2><ul class="howto">
       <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
       <li>Each hit stacks a new rule (up to 4) and raises your multiplier. A word that obeys all 4 is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
+      <li>Every word you land pushes the foe's <b>BITE</b> bar back. Longer, rarer words and deeper stacks push it further.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
       <li>If you are bitten three times while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks a little more with each bite.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
@@ -224,6 +225,7 @@
           scene.text(cx, cy - 18, String(data.dmg), data.overload ? 'over' : data.parry ? 'crit' : 'dmg', { size: big ? 16 : 8 });
           if (data.combo > 1) scene.text(cx + 20, cy - 36, `${data.combo} COMBO`, 'combo', { vy: -14, g: 0, life: 0.9 });
           if (data.rare) scene.text(cx - 18, cy + 4, 'RARE!', 'heal', { vy: -10, g: 0, life: 0.7 });
+          if (data.push >= 0.08) UI.pushCharge();
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
           UI.setFoe(Game.def.name, b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);

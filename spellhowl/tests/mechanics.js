@@ -91,6 +91,19 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(b.stack.rules.length === 1, 'stack resets to one rule after an overload');
   }
 
+  // --- landing a word pushes the bite charge back, more for longer / rarer / deeper words
+  {
+    const b = mk(5);
+    b.charge = 0.8;
+    const short = wordWhere(b, (x) => x.length <= 5);
+    const r1 = b.cast(short);
+    ok(r1.push > 0 && Math.abs(b.charge - (0.8 - r1.push)) < 1e-9, `"${short}" pushes the bite bar back by ${(r1.push * 100).toFixed(0)}%`);
+    const L4 = SH.battle.pushbackFor;
+    ok(L4('cat', 0, 1) < L4('elephant', 0, 1) && L4('elephant', 0, 1) < L4('elephant', 0, 3) && L4('zap', 4, 1) > L4('cap', 0, 1),
+      'longer words, deeper stacks and rare / J Q X Z words push further');
+    ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
+  }
+
   // --- double-letter rules are specific: DOUBLE LL is not satisfied by OO
   {
     const dbl = (p) => { const a = SH.rules.ATOMS.double.make(p); return a; };

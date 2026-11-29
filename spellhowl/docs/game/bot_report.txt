@@ -1,14 +1,14 @@
-wolf   expert   win  90%  time(win)  39s  hpLeft  54  parries 0.8  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
-wolf   skilled  win  90%  time(win)  49s  hpLeft  37  parries 1.0  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
-wolf   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.3  overloads 0.0  maxDepth 4  minPool 3  deadEnds 0
+wolf   expert   win  90%  time(win)  39s  hpLeft  61  parries 0.7  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
+wolf   skilled  win  93%  time(win)  49s  hpLeft  43  parries 0.8  overloads 1.0  maxDepth 4  minPool 3  deadEnds 0
+wolf   casual   win  13%  time(win)  62s  hpLeft  29  parries 0.5  overloads 0.2  maxDepth 4  minPool 3  deadEnds 0
 wolf   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 447  deadEnds 0
-wight  expert   win 100%  time(win)  38s  hpLeft  73  parries 1.1  overloads 1.0  maxDepth 4  minPool 3  deadEnds 0
-wight  skilled  win  63%  time(win)  57s  hpLeft  37  parries 1.2  overloads 0.9  maxDepth 4  minPool 4  deadEnds 0
+wight  expert   win 100%  time(win)  39s  hpLeft  77  parries 1.1  overloads 1.0  maxDepth 4  minPool 3  deadEnds 0
+wight  skilled  win  57%  time(win)  59s  hpLeft  41  parries 0.8  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
 wight  casual   win   0%  time(win)   0s  hpLeft   0  parries 0.5  overloads 0.0  maxDepth 4  minPool 3  deadEnds 0
 wight  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 64  deadEnds 0
-wyrm   expert   win  87%  time(win)  50s  hpLeft  58  parries 1.4  overloads 1.1  maxDepth 4  minPool 3  deadEnds 0
-wyrm   skilled  win  37%  time(win)  58s  hpLeft  36  parries 0.6  overloads 0.8  maxDepth 4  minPool 3  deadEnds 0
-wyrm   casual   win   3%  time(win)  69s  hpLeft  28  parries 0.6  overloads 0.0  maxDepth 4  minPool 3  deadEnds 0
+wyrm   expert   win  83%  time(win)  53s  hpLeft  58  parries 1.3  overloads 1.2  maxDepth 4  minPool 3  deadEnds 0
+wyrm   skilled  win  47%  time(win)  58s  hpLeft  49  parries 0.9  overloads 0.8  maxDepth 4  minPool 3  deadEnds 0
+wyrm   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.5  overloads 0.1  maxDepth 4  minPool 3  deadEnds 0
 wyrm   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 50  deadEnds 0
 sample words: warcraft worm whale wildcats myocardial | burned: workers web worker wool wether animal
 OK: no dead-ends; idle player always loses

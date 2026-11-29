@@ -272,3 +272,6 @@ body[data-mode="battle"] .overlay:empty { display: none; }
     linear-gradient(var(--amber), var(--amber)) calc(30% - 2px) 8px / 2px 7px no-repeat,
     linear-gradient(var(--amber), var(--amber)) calc(30% + 1px) 15px / 2px 12px no-repeat;
 }
+
+.charge-bar.pushed { animation: pushed .4s steps(4); }
+@keyframes pushed { 0% { box-shadow: 0 0 0 2px var(--teal3); filter: brightness(1.8); } 100% { box-shadow: 0 0 0 1px var(--night4); } }

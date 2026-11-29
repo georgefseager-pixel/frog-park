@@ -20,7 +20,11 @@
   const OVERLOAD_MULT = 2.5;                 // a word that obeys four rules hits very hard
   const STUN_LEN = 8;                         // words this long (or longer) stun the foe
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
-  const CRACK_LIMIT = 3;                      // bites taken on one unchanged stack before its top rule crumbles
+  const CRACK_LIMIT = 3;
+  /* a good word knocks the foe's bite charge back: longer, rarer, harder (deeper stack) = further.
+   * Returned as a fraction of the full bar, capped so the foe always gets to attack eventually. */
+  const pushbackFor = (word, tier, depth) => Math.min(0.6,
+    0.025 * word.length + (tier >= 4 ? 0.08 : 0) + 0.04 * (word.match(RARE_CH) || []).length + 0.05 * (depth - 1));                      // bites taken on one unchanged stack before its top rule crumbles
 
   function damageFor(word, tier, depth, combo, parry) {
     const rareCount = (word.match(RARE_CH) || []).length;
@@ -141,6 +145,12 @@
         } else b.stunQueued = Math.max(b.stunQueued, stun);   // mid-bite: dazed once it recovers
       }
       b.cracks = 0;   // the stack changes, so earlier bites no longer count against it
+      // knock the bite charge back (a parry already resets it; mid-bite there is nothing to push)
+      let push = 0;
+      if (!parry && (b.state === 'idle' || b.state === 'stunned' || b.state === 'stagger')) {
+        push = Math.min(b.charge, pushbackFor(word, L.tier(c.idx), depth));
+        b.charge -= push;
+      }
       const growth = b.stack.advance(c.idx);
       if (growth === 'overload') {
         st.overloads++;
@@ -148,7 +158,7 @@
         b.hp += heal;
       }
       st.maxDepth = Math.max(st.maxDepth, b.stack.rules.length);
-      const res = { ok: true, word, dmg: d.dmg, parry, stun, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
+      const res = { ok: true, word, dmg: d.dmg, parry, stun, push, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
@@ -183,5 +193,5 @@
     return b;
   }
 
-  SH.battle = { create, damageFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
+  SH.battle = { create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);
