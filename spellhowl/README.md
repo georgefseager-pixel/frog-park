@@ -10,7 +10,7 @@ shared pool. Cast during its windup to parry.
 
 ## Controls
 **Overworld:** D-pad (or arrow keys / WASD) to walk, **A** (Enter / Space / Z) to talk, read signs
-and advance text, **MENU** (Esc / M / X) for stats, level-up gifts, named creatures and sound.
+and advance text, **MENU** (Esc / M / X) for HP, the creatures you have named, help and sound.
 
 **Battle:** on-screen keyboard (or a physical one): letters, **DEL** (Backspace), **CAST** (Enter),
 **SWAP** (Tab) replaces the newest rule but speeds the foe up, **HINT** (?) shows the first two
@@ -25,9 +25,9 @@ Outside town are three snowstorm areas where monsters roam the deep snow; when o
 - **Barrow Fields** (east): spirits (and a wolf)
 - **Spire Ascent** (north, gated until a spirit is beaten): the boss waits on the summit
 
-Wren's HP carries over between battles; losing wakes you at the inn. Battles give EXP and level-up
-gifts (+HP / +hint / longer parry window, chosen in the menu). Species are **???** until you bind
-one: fill the BIND bar by playing well, then land one four-rule word when it falls, and that word
+Wren's HP carries over between battles; losing wakes you at the inn. Battles give EXP; each level adds
++10 max HP. Species are **???** until you bind
+one: fill the BIND bar by playing well (quality hits: overloads, parries, long and rare words), then land one four-rule word when it falls, and that word
 becomes its name. Progress (position, HP, flags, names) is saved in `localStorage`.
 
 ## Development
@@ -40,7 +40,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | Test | What it checks |
 |---|---|
 | `node tests/bot.js 30` | headless fights with expert / skilled / casual / idle player models for every foe: win rates, fight length, parries, overloads; fails on any dead-end stack or if the idle player wins |
-| `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → level-up gift → an idle fight that must be lost → wake at the inn; fails on console errors or network requests |
+| `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → menu → an idle fight that must be lost → wake at the inn; fails on console errors or network requests |
 | `node tests/shot_game.js <dir> wolf\|wight\|wyrm` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
 | `node tests/mechanics.js` | stun, crumble, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/world.js <dir>` | overworld walkthrough: town, a door, the elder, the drifts, a roaming wolf starts a battle, return, menu, inn rest (40 → full HP), the gate, the boss |

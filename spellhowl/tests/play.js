@@ -72,10 +72,9 @@ const path = require('path');
   await p.waitForTimeout(500);
   await p.evaluate(() => SH.game.showMenu());
   await p.waitForTimeout(300);
-  await shot('flow_5_menu_levelup');
+  await shot('flow_5_menu');
   const lv = await p.evaluate(() => SH.game.Save.data);
-  console.log('save after win:', JSON.stringify({ level: lv.level, exp: lv.exp, points: lv.points, defeated: lv.defeated }));
-  if (lv.points > 0) { await p.click('.gift >> nth=0'); await p.waitForTimeout(300); }
+  console.log('save after win:', JSON.stringify({ level: lv.level, exp: lv.exp, maxHp: lv.maxHp, defeated: lv.defeated }));
   await p.click('text=BACK TO THE SNOW');
 
   // idle fight: must be lost

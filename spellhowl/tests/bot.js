@@ -87,8 +87,8 @@ else (async () => {
       const res = [];
       // later foes are met by a Wren who levelled up at camp (as in the real game)
       const lv = SH.ENEMIES.indexOf(enemy);
-      // two level-ups per victory, picks spread over HP / hints / parry window
-      const player = [{ maxHp: 100, hints: 3, parryBonus: 0 }, { maxHp: 115, hints: 4, parryBonus: 0 }, { maxHp: 130, hints: 4, parryBonus: 0.12 }][lv];
+      // levels add +10 max HP each: roughly one level before the spirit, three before the boss
+      const player = [{ maxHp: 100, hints: 3, parryBonus: 0 }, { maxHp: 110, hints: 3, parryBonus: 0 }, { maxHp: 130, hints: 3, parryBonus: 0 }][lv];
       for (let s = 1; s <= (m === 'idle' ? 3 : N); s++) res.push(fight(enemy, m, s * 101 + enemy.level, player));
       const wins = res.filter((r) => r.won);
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

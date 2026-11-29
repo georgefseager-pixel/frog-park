@@ -104,20 +104,30 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
   }
 
-  // --- binding ink: filled by good play, drained a little by bites, locked once full
+  // --- binding ink: the share of the foe's HP taken by quality hits (speed does not matter)
   {
-    const B = SH.battle.BIND;
-    const b = mk(77);
+    const B = SH.battle.BIND, wt = SH.battle.bindWeight;
+    ok(wt({ depth: 1 }) === 0 && wt({ depth: 2 }) === 0 && wt({ depth: 3 }) === B.depth3 && wt({ overload: true }) === 1 && wt({ parry: true }) === 1 && wt({ stun: true }) === 1 && wt({ rare: true }) === 1,
+      'plain 1-2 rule hits count nothing; 3-rule words count half; overload / parry / stun / rare count fully');
+    const b = SH.battle.create(Object.assign({}, wolf, { hp: 2000 }), player, { rng: rngOf(77), on: () => {} });
     b.charge = 0.2;
-    const common = (x) => x.length <= 6 && L.tiers[L.idx(x)] <= 3;   // no rare / stun bonuses mixed in
-    for (let k = 0; k < 4; k++) b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
-    ok(b.stats.overloads === 1 && Math.abs(b.bind - B.overload) < 1e-9, `an overload fills the bind bar by ${B.overload * 100}%`);
+    const common = (x) => x.length <= 6 && L.tiers[L.idx(x)] <= 3;   // short, common: no stun / rare bonus
+    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    ok(b.bind === 0, 'a plain first hit adds nothing to the bar');
+    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    const bind3 = b.bind;
+    const r = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    ok(r.overload && Math.abs(b.bind - bind3 - r.dmg / (B.share * 2000)) < 1e-9, `an overload for ${r.dmg} on a 2000 HP foe adds its full share: ${((b.bind - bind3) * 100).toFixed(1)}% of the bar`);
+    // a fast, brilliant kill fills it: one huge overload finishing a fresh foe
+    const f = SH.battle.create(Object.assign({}, SH.enemyById('wolf'), { hp: 200 }), player, { rng: rngOf(9), on: () => {} });
+    for (let k = 0; k < 3; k++) { f.foeHp = 200; f.cast(wordWhere(f, (x) => x.length <= 6)); }
+    f.foeHp = 170; f.bind = 0;
+    f.cast(wordWhere(f, (x) => x.length >= 5));
+    ok(f.bind === 1, `finishing 85% of a foe's HP in one overload fills the bar at once (${(f.bind * 100).toFixed(0)}%)`);
     const before = b.bind; b.charge = 1; run(b, 2);
-    ok(Math.abs(b.bind - (before + B.bite)) < 1e-9, `a bite drains ${-B.bite * 100}%`);
-    b.bind = 0.99; b.charge = 1; run(b, 0.95);   // windup: a cast now parries
-    b.cast(wordWhere(b, (x) => x.length <= 6));
-    ok(b.bind === 1, 'a parry tops the bar up to full');
-    b.charge = 1; run(b, 2);
+    ok(before >= 1 || Math.abs(b.bind - Math.max(0, before + B.bite)) < 1e-9, `a bite drains ${-B.bite * 100}% (unless already full)`);
+    b.bind = 1; b.charge = 1; run(b, 2);
     ok(b.bind === 1, 'once full, bites no longer drain it');
     const st = SH.rules.createStack(SH.enemyById('wight'), rngOf(3));
     ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);

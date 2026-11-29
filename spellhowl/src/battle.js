@@ -22,7 +22,12 @@
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
   const CRACK_LIMIT = 3;
   /* Binding ink: filled by playing well, never by the foe's HP. Locks once full. */
-  const BIND = { overload: 0.45, parry: 0.25, stun: 0.15, rare: 0.08, bite: -0.04 };
+  /* Binding ink measures the QUALITY of a fight, not its length: it fills with the share of the
+   * foe's HP taken by quality hits. A hit's weight: overload / parry / stun (8+ letters) / rare word
+   * count fully, a 3-rule word partly, plain 1-2 rule words not at all. Full once quality hits have
+   * dealt SHARE of the foe's HP, so a fast brilliant kill fills it as surely as a long fight. */
+  const BIND = { share: 0.8, depth3: 0.5, bite: -0.04 };
+  const bindWeight = (h) => (h.overload || h.parry || h.stun || h.rare ? 1 : h.depth >= 3 ? BIND.depth3 : 0);
   /* a good word knocks the foe's bite charge back: longer, rarer, harder (deeper stack) = further.
    * Returned as a fraction of the full bar, capped so the foe always gets to attack eventually. */
   const pushbackFor = (word, tier, depth) => Math.min(0.6,
@@ -127,6 +132,7 @@
       const depth = b.stack.rules.length;
       const d = damageFor(word, L.tier(c.idx), depth, b.combo, parry);
       b.combo++;
+      const dealt = Math.min(d.dmg, b.foeHp);   // overkill does not count
       b.foeHp = Math.max(0, b.foeHp - d.dmg);
       const st = b.stats;
       st.damage += d.dmg; st.casts++; st.words.push(word);
@@ -170,10 +176,8 @@
       const res = { ok: true, word, dmg: d.dmg, parry, stun, push, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
-      if (growth === 'overload') addBind(BIND.overload, 'overload');
-      if (parry) addBind(BIND.parry, 'parry');
-      if (stun) addBind(BIND.stun, 'stun');
-      if (d.rare) addBind(BIND.rare, 'rare');
+      const w = bindWeight({ overload: d.overload, parry, stun, rare: d.rare, depth });
+      if (w) addBind((w * dealt) / (BIND.share * b.foeMax), d.overload ? 'overload' : parry ? 'parry' : stun ? 'stun' : d.rare ? 'rare' : 'deep');
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
       if (b.foeHp <= 0) { set('won'); emit('won', {}); }
       return res;
@@ -206,5 +210,5 @@
     return b;
   }
 
-  SH.battle = { BIND, create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
+  SH.battle = { BIND, bindWeight, create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);

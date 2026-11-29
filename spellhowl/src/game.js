@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
+  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
   const Save = {
     data: fresh(),
     exists: false,
@@ -82,7 +82,7 @@
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
-      <li>Play well to fill the <b>BIND</b> bar (overloads, parries, stuns, rare words). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
+      <li>The <b>BIND</b> bar fills with the share of the foe's HP you take with quality hits: four-rule overloads, parries, 8+ letter words, rare words (three-rule words count half). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -101,7 +101,7 @@
       if (d.flags.wyrmDown) return ['You have done it. The Spire is quiet.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the mountain is safe. Rest, lexicaster.'];
       if (d.defeated.includes('wight')) return ['The warden says the gate is open.', 'Up there waits the one that eats words. It has had a long time to grow hungry.', 'Rest at the inn first. And remember: a word that obeys four rules can bind even it.'];
       if (d.defeated.includes('wolf')) return ['The wolves fear you now. Good.', 'East lie the Barrow Fields, and a lantern-bearer who answers to the peak.', 'Quiet it, and the warden will open the gate to the Spire.'];
-      return ['So you are the one the letters chose.', 'Something on the Spire has been eating our words. Each night there are fewer.', 'Its creatures roam the deep snow. Fight them with words that obey their weak points.', 'Fill the BIND bar by fighting well, and you may bind a creature with one perfect word. It will take that word as its name.', 'Begin with the wolves of the Hushwood, south of town. Rest at the inn when you are hurt.'];
+      return ['So you are the one the letters chose.', 'Something on the Spire has been eating our words. Each night there are fewer.', 'Its creatures roam the deep snow. Fight them with words that obey their weak points.', 'Strike well (four-rule words, parries, long words, rare words) and the BIND bar fills. Fell a creature with it full and you may bind it with one perfect word. It takes that word as its name.', 'Begin with the wolves of the Hushwood, south of town. Rest at the inn when you are hurt.'];
     },
   };
 
@@ -199,11 +199,10 @@
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
     savePos();
-    if (d.points > 0) setTimeout(() => toast('LEVEL UP! OPEN THE MENU TO CHOOSE A GIFT', 'good', 2200), 400);
     if (info.boss) setTimeout(() => say(['The ice falls silent.', 'For the first time in a long while, the mountain is only a mountain.', 'Emberhold will want to hear this.'], { name: 'WREN' }), 600);
   }
 
-  /* the menu: stats, gifts, the creatures you have named, help, sound */
+  /* the menu: HP, the creatures you have named, help, sound */
   function showMenu() {
     Game.menuOpen = true;
     const d = Save.data, need = expToNext(d.level);
@@ -211,20 +210,10 @@
     const p = el(`<div class="win panel"></div>`);
     p.innerHTML = `<h2>WREN · Lv ${d.level}</h2>
       <div class="row"><span class="k">HP</span><span class="v">${d.hp} / ${d.maxHp}</span></div>
-      <div class="row"><span class="k">EXP</span><span class="v">${d.exp} / ${need}</span></div>
+      <div class="row"><span class="k">EXP to next level</span><span class="v">${d.exp} / ${need}</span></div>
       <div class="bar expbar"><i style="transform:scaleX(${Math.min(1, d.exp / need)})"></i></div>
-      <div class="stats3"><span>MAX HP <b>${d.maxHp}</b></span><span>HINTS <b>${d.hints}</b></span><span>WARD <b>+${d.parry.toFixed(2)}s</b></span></div>
       <p class="dim" style="margin-top:8px">Named creatures: ${SH.ENEMIES.map((e) => d.bound[e.id] ? '<b style="color:var(--gold)">' + d.bound[e.id].name + '</b>' : '???').join(' · ')}</p>
       ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}</p>` : ''}`;
-    if (d.points > 0) {
-      p.appendChild(el(`<p style="color:var(--teal3);margin-top:10px">Level up! Choose a gift${d.points > 1 ? ` (${d.points} left)` : ''}:</p>`));
-      const gifts = el(`<div class="gifts"></div>`);
-      const give = (fn) => () => { fn(); d.points--; Save.write(); audio.sfx('levelup'); showMenu(); };
-      gifts.appendChild(button('gift', `+15 HP<small>max health</small>`, give(() => { d.maxHp += 15; d.hp += 15; })));
-      gifts.appendChild(button('gift', `+1 HINT<small>per battle</small>`, give(() => { d.hints += 1; })));
-      gifts.appendChild(button('gift', `+WARD<small>longer parry</small>`, give(() => { d.parry = +(d.parry + 0.12).toFixed(2); })));
-      p.appendChild(gifts);
-    }
     const opts = el(`<div class="opts"></div>`);
     opts.appendChild(button('opt gold', 'BACK TO THE SNOW', closeMenu));
     opts.appendChild(button('opt', 'HOW TO PLAY', () => { showHowTo(); }));
@@ -510,7 +499,8 @@
     const exp = won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25);
     d.exp += exp;
     let ups = 0;
-    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.points++; ups++; }
+    // each level makes Wren a little sturdier: +10 max HP (and that HP, now)
+    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.maxHp += 10; ups++; }
     const firstWin = won && !d.defeated.includes(def.id);
     if (won) { if (firstWin) { d.defeated.push(def.id); d.loot.push(def.loot); } d.wins++; } else d.losses++;
     if (s.best && (!d.best || s.best.dmg > d.best.dmg)) d.best = s.best;
@@ -528,13 +518,13 @@
       <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
       <div class="row"><span class="k">Words spoken · devoured</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
-      <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
+      <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ` · Lv ${d.level} · MAX HP +${10 * ups}` : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
       <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'ink not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
-    d.hp = won ? Math.max(1, b.hp) : d.maxHp;
+    d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();
-    opts.appendChild(button('opt gold', won ? (ups ? 'CONTINUE <small>level up: choose a gift in the menu</small>' : 'CONTINUE') : 'WAKE UP', () => backToWorld(won)));
+    opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => backToWorld(won)));
     p.appendChild(opts);
     overlay().appendChild(p);
     Game.lastResult = { won, stats: s, exp };

@@ -213,11 +213,6 @@ body[data-mode="battle"] .overlay:empty { display: none; }
 .opt.gold small { color: var(--wine); }
 .opt[disabled] { opacity: .45; }
 .opt .done { color: var(--teal3); }
-.gifts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
-.gift { min-height: 64px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-family: var(--hdr); font-size: 9px; color: var(--ink); background: linear-gradient(180deg, var(--teal3) 0 15%, var(--teal2) 15% 70%, var(--teal1) 70%);
-  box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 var(--teal0); animation: flick 1s steps(2) infinite; }
-.gift small { font-family: var(--body); font-size: 17px; color: var(--teal0); }
 .expbar { height: 8px; margin: 4px 0 8px; }
 .expbar i { background: linear-gradient(180deg, var(--vio3) 0 30%, var(--vio2) 30% 70%, var(--vio1) 70%); }
 
