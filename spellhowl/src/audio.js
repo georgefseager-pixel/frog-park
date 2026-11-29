@@ -105,6 +105,22 @@
       ],
       drums: 'soft', leadType: 50, leadVol: 0.09, arpVol: 0.045, bassVol: 0.2,
     },
+    // the snowfields: the battle theme's bones, slowed and thinned into a restless wander
+    wild: {
+      bpm: 108,
+      chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E'],
+      lead: [
+        76, -1, -1, -1, 72, -1, -1, 0,
+        77, -1, -1, 76, 72, -1, -1, 0,
+        72, -1, 76, -1, 79, -1, -1, 0,
+        79, -1, 77, -1, 74, -1, -1, 0,
+        69, -1, 72, -1, 76, -1, -1, -1,
+        77, -1, -1, -1, 76, -1, 74, -1,
+        74, -1, 77, -1, 76, -1, 74, -1,
+        76, -1, -1, -1, 80, -1, -1, 0,
+      ],
+      drums: 'soft', leadType: 25, leadVol: 0.07, arpVol: 0.035, bassVol: 0.18,
+    },
   };
 
   let seq = null;
@@ -200,6 +216,8 @@
     swap() { const t = now(); tone(sfxBus, t, 900, 0.14, { type: 25, vol: 0.1, slide: 0.4 }); tone(sfxBus, t + 0.12, 360, 0.14, { type: 25, vol: 0.1, slide: 2.5 }); },
     hint() { const t = now(); tone(sfxBus, t, mtof(84), 0.12, { type: 12, vol: 0.1 }); tone(sfxBus, t + 0.08, mtof(91), 0.2, { type: 12, vol: 0.1 }); },
     enrage() { const t = now(); noise(sfxBus, t, 0.6, { vol: 0.25, filter: 'lowpass', freq: 900, sweep: 0.5 }); tone(sfxBus, t, 73, 0.6, { type: 50, vol: 0.18, vib: 0.08 }); },
+    door() { const t = now(); noise(sfxBus, t, 0.12, { vol: 0.12, filter: 'lowpass', freq: 900 }); tone(sfxBus, t, 160, 0.1, { type: 'tri', vol: 0.15, slide: 0.7 }); },
+    notice() { const t = now(); tone(sfxBus, t, mtof(84), 0.07, { type: 12, vol: 0.12 }); tone(sfxBus, t + 0.07, mtof(91), 0.12, { type: 12, vol: 0.12 }); },
     bindfull() { const t = now(); [76, 81, 84, 88, 93].forEach((m, i) => tone(sfxBus, t + i * 0.05, mtof(m), 0.18, { type: 12, vol: 0.09, vib: 0.01 })); },
     bindstart() {
       const t = now();

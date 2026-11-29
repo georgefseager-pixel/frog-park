@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {} });
+  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
   const Save = {
     data: fresh(),
     exists: false,
@@ -60,11 +60,11 @@
     const o = overlay();
     o.appendChild(el(`<div class="logo"><h1>SPELLHOWL</h1><div class="sub">A LEXICON OF FROST</div><div class="wip">working title</div></div>`));
     const box = el(`<div class="opts"></div>`);
-    if (Save.exists && (Save.data.level > 1 || Save.data.defeated.length)) {
-      box.appendChild(button('opt gold', `CONTINUE <small>Lv ${Save.data.level}</small>`, showCamp));
-      box.appendChild(button('opt', `NEW JOURNEY`, () => { Save.reset(); showCamp(); }));
+    if (Save.exists && (Save.data.pos || Save.data.level > 1 || Save.data.defeated.length)) {
+      box.appendChild(button('opt gold', `CONTINUE <small>Lv ${Save.data.level}</small>`, continueGame));
+      box.appendChild(button('opt', `NEW JOURNEY`, newGame));
     } else {
-      box.appendChild(button('opt gold', `BEGIN`, () => { Save.write(); showCamp(); }));
+      box.appendChild(button('opt gold', `BEGIN`, newGame));
     }
     box.appendChild(button('opt', `HOW TO PLAY`, showHowTo));
     o.appendChild(box);
@@ -85,60 +85,170 @@
       <li>Play well to fill the <b>BIND</b> bar (overloads, parries, stuns, rare words). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
-    p.appendChild(button('opt gold', 'BACK', () => (back === 'camp' ? showCamp() : showTitle())));
+    p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
     overlay().appendChild(p);
   }
 
-  /* ------------------------------ camp ------------------------------ */
-  function showCamp() {
-    setMode('camp');
-    audio.unlock(); audio.enraged = false; audio.play('camp');
-    scene.bg.theme = 'hushwood'; scene.setEnemy(null); scene.hero.play('idle');
+  /* ------------------------------ overworld ------------------------------ */
+  const World = SH.world;
+  const WorldState = {
+    gateOpen: () => Save.data.defeated.includes('wight'),
+    flag: (f) => !!Save.data.flags[f],
+    boundCount: () => Object.keys(Save.data.bound).length,
+    boundNames: () => Object.values(Save.data.bound).map((b) => b.name),
+    elderLines: () => {
+      const d = Save.data;
+      if (d.flags.wyrmDown) return ['You have done it. The Spire is quiet.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the mountain is safe. Rest, lexicaster.'];
+      if (d.defeated.includes('wight')) return ['The warden says the gate is open.', 'Up there waits the one that eats words. It has had a long time to grow hungry.', 'Rest at the inn first. And remember: a word that obeys four rules can bind even it.'];
+      if (d.defeated.includes('wolf')) return ['The wolves fear you now. Good.', 'East lie the Barrow Fields, and a lantern-bearer who answers to the peak.', 'Quiet it, and the warden will open the gate to the Spire.'];
+      return ['So you are the one the letters chose.', 'Something on the Spire has been eating our words. Each night there are fewer.', 'Its creatures roam the deep snow. Fight them with words that obey their weak points.', 'Fill the BIND bar by fighting well, and you may bind a creature with one perfect word. It will take that word as its name.', 'Begin with the wolves of the Hushwood, south of town. Rest at the inn when you are hurt.'];
+    },
+  };
+
+  function setWorldMode() {
+    Game.mode = 'world'; document.body.dataset.mode = 'world'; scene.mode = 'world';
+    overlay().innerHTML = ''; UI.bubble(null); toast(null);
+    requestAnimationFrame(() => World.resize($('scene'), $('stage')));
+  }
+  function playAreaMusic(m) { audio.unlock(); audio.enraged = false; audio.play(m.music === 'battle' ? 'wild' : 'camp'); }
+
+  function newGame() {
+    Save.reset();
+    enterWorld('town', 11, 10, 'up');
+    setTimeout(() => say(['Emberhold. The last hearth below the Spire.', 'Something on the mountain has been eating words. Each night the town forgets a few more.', 'The elder is waiting in the Lexicon Hall: the stone building with the violet roof, east of the square.'], { name: 'WREN' }), 500);
+  }
+  function continueGame() {
+    const p = Save.data.pos || { map: 'town', x: 11, y: 10, dir: 'up' };
+    enterWorld(p.map, p.x, p.y, p.dir);
+  }
+  function enterWorld(map, x, y, dir) {
+    setWorldMode();
+    World.enter(map, x, y, dir);
+    savePos();
+  }
+  function savePos() { if (World.map) { Save.data.pos = { map: World.map.id, x: World.x, y: World.y, dir: World.dir }; Save.write(); } }
+
+  /* dialogue: typewriter text in a window over the scene; A / tap advances */
+  const Dlg = { lines: null, i: 0, shown: 0, opts: null };
+  function say(lines, opts = {}) {
+    Dlg.lines = lines; Dlg.i = 0; Dlg.opts = opts; Dlg.shown = 0;
+    $('dlg-name').textContent = opts.name || ''; $('dlg-name').hidden = !opts.name;
+    $('dialog').hidden = false; $('dlg-choices').innerHTML = '';
+    renderDlg();
+  }
+  function renderDlg() {
+    const full = Dlg.lines[Dlg.i];
+    $('dlg-text').textContent = full.slice(0, Math.floor(Dlg.shown));
+    const last = Dlg.i === Dlg.lines.length - 1, done = Dlg.shown >= full.length;
+    $('dialog').classList.toggle('more', done && !(last && Dlg.opts.choices));
+    if (done && last && Dlg.opts.choices && !$('dlg-choices').children.length) {
+      for (const c of Dlg.opts.choices) $('dlg-choices').appendChild(button('opt', c.label, () => { closeDlg(); c.fn(); }));
+    }
+  }
+  function advanceDlg() {
+    if (!Dlg.lines) return;
+    const full = Dlg.lines[Dlg.i];
+    if (Dlg.shown < full.length) { Dlg.shown = full.length; renderDlg(); return; }
+    if (Dlg.i === Dlg.lines.length - 1 && Dlg.opts.choices) return;
+    audio.sfx('select');
+    if (Dlg.i < Dlg.lines.length - 1) { Dlg.i++; Dlg.shown = 0; renderDlg(); return; }
+    const then = Dlg.opts.then; closeDlg(); if (then) then();
+  }
+  function closeDlg() { Dlg.lines = null; $('dialog').hidden = true; $('dlg-choices').innerHTML = ''; }
+  const talking = () => !!Dlg.lines || Game.menuOpen;
+
+  function innRest(npc) {
     const d = Save.data;
-    const need = expToNext(d.level);
+    say(['Welcome to the Ember Inn.', d.hp < d.maxHp ? 'You look half frozen. Rest by the fire?' : 'Rest by the fire? I will write your journey in the ledger.'], {
+      name: npc.name,
+      choices: [
+        { label: 'REST <small>restores HP · saves</small>', fn: () => {
+          d.hp = d.maxHp; savePos();
+          World.fade = { t: 0, dur: 0.5, out: true, done: () => { audio.sfx('heal'); World.fade = { t: 0, dur: 0.6, out: false, done: null };
+            say([`You sleep by the fire. HP fully restored (${d.maxHp}).`, 'Your journey is written in the ledger.'], { name: npc.name }); } };
+        } },
+        { label: 'NOT NOW', fn: () => say(['Come back any time. The fire never goes out.'], { name: npc.name }) },
+      ],
+    });
+  }
+
+  function worldBattle(enemyId, info) {
+    const def = SH.enemyById(enemyId);
+    Game.fromWorld = info; savePos();
+    audio.sfx('notice');
+    setTimeout(() => startBattle(def, info.theme), 250);
+  }
+
+  function backToWorld(won) {
+    const info = Game.fromWorld || {};
+    Game.fromWorld = null;
+    const d = Save.data;
+    if (!won) {
+      d.hp = d.maxHp;
+      enterWorld('inn', 5, 4, 'down');
+      World.cooldown = 1;
+      playAreaMusic(World.map);
+      setTimeout(() => say(['...warmth. A crackling fire.', 'The innkeeper found you face-down in the snow and carried you back.', 'Your words are still yours. Try again when you are ready.'], { name: 'INNKEEPER' }), 400);
+      return;
+    }
+    if (info.boss) d.flags[info.boss] = true;
+    const p = d.pos || { map: 'town', x: 14, y: 14, dir: 'up' };
+    setWorldMode();
+    if (!World.map || World.map.id !== p.map) World.enter(p.map, p.x, p.y, p.dir);
+    World.resolveEncounter(info.roamer, true);
+    if (info.boss && World.boss) World.boss.gone = true;
+    playAreaMusic(World.map);
+    savePos();
+    if (d.points > 0) setTimeout(() => toast('LEVEL UP! OPEN THE MENU TO CHOOSE A GIFT', 'good', 2200), 400);
+    if (info.boss) setTimeout(() => say(['The ice falls silent.', 'For the first time in a long while, the mountain is only a mountain.', 'Emberhold will want to hear this.'], { name: 'WREN' }), 600);
+  }
+
+  /* the menu: stats, gifts, the creatures you have named, help, sound */
+  function showMenu() {
+    Game.menuOpen = true;
+    const d = Save.data, need = expToNext(d.level);
+    overlay().innerHTML = '';
     const p = el(`<div class="win panel"></div>`);
-    p.innerHTML = `<h2>CAMP · THE HUSHWOOD</h2>
-      <div class="row"><span class="k">WREN · Lv ${d.level}</span><span class="v">EXP ${d.exp} / ${need}</span></div>
+    p.innerHTML = `<h2>WREN · Lv ${d.level}</h2>
+      <div class="row"><span class="k">HP</span><span class="v">${d.hp} / ${d.maxHp}</span></div>
+      <div class="row"><span class="k">EXP</span><span class="v">${d.exp} / ${need}</span></div>
       <div class="bar expbar"><i style="transform:scaleX(${Math.min(1, d.exp / need)})"></i></div>
-      <div class="stats3"><span>HP <b>${d.maxHp}</b></span><span>HINTS <b>${d.hints}</b></span><span>WARD <b>+${d.parry.toFixed(2)}s</b></span></div>
-      ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}${d.best ? ` — best word ${d.best.word.toUpperCase()} (${d.best.dmg})` : ''}</p>` : ''}`;
+      <div class="stats3"><span>MAX HP <b>${d.maxHp}</b></span><span>HINTS <b>${d.hints}</b></span><span>WARD <b>+${d.parry.toFixed(2)}s</b></span></div>
+      <p class="dim" style="margin-top:8px">Named creatures: ${SH.ENEMIES.map((e) => d.bound[e.id] ? '<b style="color:var(--gold)">' + d.bound[e.id].name + '</b>' : '???').join(' · ')}</p>
+      ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}</p>` : ''}`;
     if (d.points > 0) {
       p.appendChild(el(`<p style="color:var(--teal3);margin-top:10px">Level up! Choose a gift${d.points > 1 ? ` (${d.points} left)` : ''}:</p>`));
       const gifts = el(`<div class="gifts"></div>`);
-      const give = (fn) => () => { fn(); d.points--; Save.write(); audio.sfx('levelup'); showCamp(); };
-      gifts.appendChild(button('gift', `+15 HP<small>max health</small>`, give(() => { d.maxHp += 15; })));
+      const give = (fn) => () => { fn(); d.points--; Save.write(); audio.sfx('levelup'); showMenu(); };
+      gifts.appendChild(button('gift', `+15 HP<small>max health</small>`, give(() => { d.maxHp += 15; d.hp += 15; })));
       gifts.appendChild(button('gift', `+1 HINT<small>per battle</small>`, give(() => { d.hints += 1; })));
       gifts.appendChild(button('gift', `+WARD<small>longer parry</small>`, give(() => { d.parry = +(d.parry + 0.12).toFixed(2); })));
       p.appendChild(gifts);
     }
     const opts = el(`<div class="opts"></div>`);
-    SH.ENEMIES.forEach((e, i) => {
-      const beaten = d.defeated.includes(e.id);
-      const open = i === 0 || d.defeated.includes(SH.ENEMIES[i - 1].id);
-      const next = open && !beaten;
-      const b = button('opt' + (next ? ' gold' : ''), `${nameOf(e)} <small>${d.bound[e.id] ? '<span class="done">BOUND</span> · ' : ''}${beaten ? '<span class="done">CLEARED</span>' : open ? 'Lv ' + e.level : 'sealed'}</small>`, () => startBattle(e));
-      if (!open) b.disabled = true;
-      opts.appendChild(b);
-    });
-    opts.appendChild(button('opt', 'HOW TO PLAY', showHowTo));
+    opts.appendChild(button('opt gold', 'BACK TO THE SNOW', closeMenu));
+    opts.appendChild(button('opt', 'HOW TO PLAY', () => { showHowTo(); }));
+    opts.appendChild(button('opt', d.muted ? 'SOUND: OFF' : 'SOUND: ON', () => { d.muted = !d.muted; audio.setMuted(d.muted); UI.setMuted(d.muted); Save.write(); showMenu(); }));
+    opts.appendChild(button('opt', 'SAVE & QUIT TO TITLE', () => { closeMenu(); savePos(); showTitle(); }));
     p.appendChild(opts);
-    if (d.defeated.length === SH.ENEMIES.length) p.insertBefore(el(`<p class="dim">The Hushwood is quiet. Every word is yours again. (Fight any foe for EXP.)</p>`), opts);
     overlay().appendChild(p);
   }
+  function closeMenu() { Game.menuOpen = false; overlay().innerHTML = ''; }
 
   /* ------------------------------ battle ------------------------------ */
   function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function startBattle(def) {
+  function startBattle(def, theme) {
     Game.def = def;
+    Game.menuOpen = false; closeDlg();
     setMode('battle');
     audio.unlock(); audio.enraged = false; audio.stop(); audio.sfx('transition');
-    scene.setEnemy(def.sprite, def.theme);
+    scene.setEnemy(def.sprite, theme || def.theme);
     scene.hero.play('idle');
     const d = Save.data;
     const seed = q.has('seed') ? +q.get('seed') : ((Date.now() ^ 0x5bd1e995) >>> 0);
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
-    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hints: d.hints, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
+    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), hints: d.hints, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
     const b = Game.battle;
     UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
     UI.setBind(0);
@@ -422,8 +532,9 @@
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
       <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'ink not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
-    if (!won) opts.appendChild(button('opt gold', 'TRY AGAIN', () => startBattle(def)));
-    opts.appendChild(button('opt' + (won ? ' gold' : ''), ups ? 'TO CAMP <small>choose a gift</small>' : 'TO CAMP', showCamp));
+    d.hp = won ? Math.max(1, b.hp) : d.maxHp;
+    Save.write();
+    opts.appendChild(button('opt gold', won ? (ups ? 'CONTINUE <small>level up: choose a gift in the menu</small>' : 'CONTINUE') : 'WAKE UP', () => backToWorld(won)));
     p.appendChild(opts);
     overlay().appendChild(p);
     Game.lastResult = { won, stats: s, exp };
@@ -450,6 +561,37 @@
     refreshWord();
   }
 
+  let lastArea = null;
+  function toastArea(m) { if (m.id !== lastArea && !m.interior) toast(m.name, 'info', 1400); lastArea = m.id; }
+
+  function initPad() {
+    const held = new Set();
+    const order = [];
+    const setDir = () => { World.input.dir = order.length ? order[order.length - 1] : null; };
+    const press = (d) => { if (!held.has(d)) { held.add(d); order.push(d); } setDir(); };
+    const release = (d) => { held.delete(d); const i = order.indexOf(d); if (i >= 0) order.splice(i, 1); setDir(); };
+    const A = () => { audio.unlock(); if (Game.mode !== 'world') return; if (Dlg.lines) advanceDlg(); else if (!Game.menuOpen) World.input.a = true; };
+    const B = () => { audio.unlock(); if (Game.mode !== 'world' || Dlg.lines) return; if (Game.menuOpen) closeMenu(); else { savePos(); showMenu(); } };
+    document.querySelectorAll('.dpad [data-d]').forEach((btn) => {
+      const d = btn.dataset.d;
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); btn.setPointerCapture(e.pointerId); press(d); btn.classList.add('down'); });
+      const up = () => { release(d); btn.classList.remove('down'); };
+      btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+    });
+    $('btn-a').addEventListener('pointerdown', (e) => { e.preventDefault(); A(); });
+    $('btn-b').addEventListener('pointerdown', (e) => { e.preventDefault(); B(); });
+    $('dialog').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) { e.preventDefault(); advanceDlg(); } });
+    const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
+    window.addEventListener('keydown', (e) => {
+      if (Game.mode !== 'world') return;
+      if (KEYDIR[e.key]) { e.preventDefault(); press(KEYDIR[e.key]); }
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'z' || e.key === 'Z') { e.preventDefault(); if (!e.repeat) A(); }
+      else if (e.key === 'Escape' || e.key === 'x' || e.key === 'X' || e.key === 'm' || e.key === 'M') { e.preventDefault(); if (!e.repeat) B(); }
+    });
+    window.addEventListener('keyup', (e) => { if (KEYDIR[e.key]) release(KEYDIR[e.key]); });
+    window.addEventListener('blur', () => { held.clear(); order.length = 0; setDir(); });
+  }
+
   /* ------------------------------ boot + loop ------------------------------ */
   async function boot() {
     try { await Promise.all([document.fonts.load('8px "Press Start 2P"'), document.fonts.load('20px VT323')]); } catch (e) { /* fonts optional */ }
@@ -465,8 +607,14 @@
     window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
-    new ResizeObserver(() => scene.resize()).observe($('stage'));
+    World.init($('scene'), $('stage'), {
+      state: WorldState, say, talking, inn: innRest, battle: worldBattle,
+      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); },
+    });
+    const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());
+    new ResizeObserver(resize).observe($('stage'));
     scene.resize();
+    initPad();
     const start = q.get('enemy') && SH.enemyById(q.get('enemy'));
     if (start) startBattle(start); else showTitle();
     let last = performance.now();
@@ -478,12 +626,14 @@
         UI.setCharge(b.charge, b.state === 'windup' || b.state === 'lunge', b.state === 'stunned');
         if ((b.state === 'windup' || b.state === 'lunge') && bubbleWord) UI.bubble(bubbleWord, ...bubblePos(), b.state === 'lunge' ? 'eat' : '');
       }
-      scene.update(dt);
-      scene.draw();
+      if (Game.mode === 'world') {
+        if (Dlg.lines) { const full = Dlg.lines[Dlg.i]; if (Dlg.shown < full.length) { Dlg.shown = Math.min(full.length, Dlg.shown + dt * 48); renderDlg(); } }
+        World.update(dt); World.draw();
+      } else { scene.update(dt); scene.draw(); }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, onKey, startBattle, showCamp, showTitle, showResults, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, startBattle, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

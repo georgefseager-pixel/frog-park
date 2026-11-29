@@ -1,7 +1,8 @@
 // node tests/play.js <outdir>
-// End-to-end on the built index.html at phone size: title -> camp -> a full fight played by an
+// End-to-end on the built index.html at phone size: title -> overworld -> a full fight played by an
 // in-page bot (types through the real input path, reads the dictionary for valid words) -> results
-// -> camp; then an idle fight that must be lost. Fails on any console error or network request.
+// -> back on the map -> level-up gift in the menu; then an idle fight that must be lost (Wren wakes
+// at the inn). Fails on any console error or network request.
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -23,8 +24,10 @@ const path = require('path');
   await shot('flow_1_title');
   await p.click('text=BEGIN');
   await p.waitForTimeout(500);
-  await shot('flow_2_camp');
-  await p.click('.opt.gold');                     // first foe
+  await p.evaluate(() => { while (!document.getElementById('dialog').hidden) SH.game.advanceDlg(); });
+  await shot('flow_2_world');
+  await p.evaluate(() => SH.world.hooks.battle('wolf', { theme: 'hushwood' }));   // a wolf finds Wren
+  await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
   await p.waitForTimeout(1900);                   // intro mosaic + FIGHT!
 
   // in-page bot: find a word for the current stack, type it letter by letter, cast; parry when possible
@@ -65,21 +68,30 @@ const path = require('path');
   const res1 = await p.evaluate(() => SH.game.Game.lastResult);
   console.log('fight 1:', JSON.stringify({ won: res1.won, time: Math.round(res1.stats.time), casts: res1.stats.casts, parries: res1.stats.parries, overloads: res1.stats.overloads, best: res1.stats.best, minPool: result.minPool }));
 
-  await p.click('text=TO CAMP');
+  await p.click('text=CONTINUE');
   await p.waitForTimeout(500);
-  await shot('flow_5_camp_levelup');
+  await p.evaluate(() => SH.game.showMenu());
+  await p.waitForTimeout(300);
+  await shot('flow_5_menu_levelup');
   const lv = await p.evaluate(() => SH.game.Save.data);
   console.log('save after win:', JSON.stringify({ level: lv.level, exp: lv.exp, points: lv.points, defeated: lv.defeated }));
   if (lv.points > 0) { await p.click('.gift >> nth=0'); await p.waitForTimeout(300); }
+  await p.click('text=BACK TO THE SNOW');
 
   // idle fight: must be lost
-  await p.click('.opt >> nth=0');
+  await p.evaluate(() => SH.world.hooks.battle('wolf', { theme: 'hushwood' }));
+  await p.waitForFunction(() => SH.game.Game.mode === 'battle');
   await p.evaluate(() => { SH.game.Game.speed = 6; });
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 60000 });
   const res2 = await p.evaluate(() => SH.game.Game.lastResult);
   console.log('fight 2 (idle):', JSON.stringify({ won: res2.won, time: Math.round(res2.stats.time) }));
   await p.waitForTimeout(500);
   await shot('flow_6_defeat');
+  await p.click('text=WAKE UP');
+  await p.waitForTimeout(700);
+  const wake = await p.evaluate(() => ({ map: SH.world.map.id, hp: SH.game.Save.data.hp, max: SH.game.Save.data.maxHp }));
+  console.log('after defeat:', JSON.stringify(wake));
+  if (wake.map !== 'inn' || wake.hp !== wake.max) { console.log('FAIL: did not wake at the inn with full HP'); errs.push('wake'); }
 
   const ok = res1.won && !res2.won && !errs.length && !reqs.length;
   console.log(errs.length ? 'CONSOLE ERRORS ' + JSON.stringify(errs) : 'no console errors', reqs.length ? 'REQUESTS ' + JSON.stringify(reqs) : 'no network requests');

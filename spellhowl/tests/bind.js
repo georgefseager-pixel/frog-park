@@ -2,7 +2,7 @@
 // Browser test of the binding flow on the built page (390x844):
 //  1. fill the bind bar, finish the foe -> the binding screen appears with four rules
 //  2. a typo does not use up the one chance; a valid four-rule word binds and names the species
-//  3. the foe's name is ??? before, and the binding word everywhere after (foe window, camp)
+//  3. the foe's name is ??? before, and the binding word everywhere after (foe window, menu)
 //  4. a second run where the binding word misses a rule: the foe slips away, still a victory
 const { chromium } = require('playwright');
 const path = require('path');
@@ -62,10 +62,12 @@ const path = require('path');
   await p.screenshot({ path: path.join(out, 'bind_4_results.png') });
   const saved = await p.evaluate(() => SH.game.Save.data.bound.wolf);
   ok(saved && saved.name === word.toUpperCase(), `bound and named "${saved && saved.name}" after the binding word`);
-  await p.click('text=TO CAMP');
+  await p.click('text=CONTINUE');
   await sleep(400);
-  ok((await p.evaluate(() => document.getElementById('overlay').textContent)).includes(word.toUpperCase()), 'camp lists the species by its new name');
-  await p.screenshot({ path: path.join(out, 'bind_5_camp.png') });
+  await p.evaluate(() => SH.game.showMenu());
+  await sleep(300);
+  ok((await p.evaluate(() => document.getElementById('overlay').textContent)).includes(word.toUpperCase()), 'the menu lists the species by its new name');
+  await p.screenshot({ path: path.join(out, 'bind_5_menu.png') });
 
   // second fight: the name shows in battle; a wrong binding word lets it slip away
   await p.goto(url + '?enemy=wolf&fast=1&seed=9');

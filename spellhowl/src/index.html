@@ -20,6 +20,7 @@
     </div>
     <div id="bubble" class="bubble" hidden><span id="bubble-word"></span></div>
     <div id="toast" class="toast" hidden></div>
+    <div id="dialog" class="win dialog" hidden><div id="dlg-name" class="dlg-name"></div><div id="dlg-text" class="dlg-text"></div><i class="dlg-more"></i><div id="dlg-choices" class="opts dlg-choices"></div></div>
     <button id="mute" class="icon-btn" aria-label="mute">♪</button>
   </div>
 
@@ -59,6 +60,20 @@
       </div>
     </div>
   </div>
+  <!-- overworld controls -->
+  <div id="pad" class="pad">
+    <div class="dpad">
+      <button class="dkey up" data-d="up" aria-label="up"><i></i></button>
+      <button class="dkey left" data-d="left" aria-label="left"><i></i></button>
+      <button class="dkey right" data-d="right" aria-label="right"><i></i></button>
+      <button class="dkey down" data-d="down" aria-label="down"><i></i></button>
+      <span class="dhub"></span>
+    </div>
+    <div class="abtns">
+      <button id="btn-b" class="pbtn b" aria-label="menu">MENU</button>
+      <button id="btn-a" class="pbtn a" aria-label="talk">A</button>
+    </div>
+  </div>
   <div id="overlay" class="overlay"></div>
 </div>
 
@@ -69,6 +84,10 @@
 <script src="sprites/wight.js"></script>
 <script src="sprites/wyrm.js"></script>
 <script src="background.js"></script>
+<script src="world/tiles.js"></script>
+<script src="world/people.js"></script>
+<script src="world/maps.js"></script>
+<script src="world/world.js"></script>
 <script src="pixfont.js"></script>
 <script src="gen/lexicon_data.js"></script>
 <script src="lexicon.js"></script>

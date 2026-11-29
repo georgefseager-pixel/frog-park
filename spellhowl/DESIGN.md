@@ -170,3 +170,28 @@ pulse arpeggio, 25% lead, kick / snare / hats, harmonic-minor E-major turnaround
 the foe is enraged; a slow camp theme. SFX: key taps, delete, cast, impact (pitch rises with combo),
 parry, windup, bite, invalid, overload, swap, hint, enrage, heal, level up, dissolve, transition;
 victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
+
+## Overworld (`src/world/`)
+
+- `people.js`: hand-authored 16×20 grids for a hooded figure in three views (down, up, side; left is
+  mirrored) with stepping feet and a one-pixel walking bob; characters are palette swaps (Wren,
+  elder, innkeeper, warden, hunter, child, scribe, mother).
+- `tiles.js`: every tile painted in code from the master palette with fixed patterns (no noise):
+  snow, deep drifts (16 layouts, animated spindrift), snow-dusted cobbles with soft edges, cliffs
+  with snow caps, tiered pines, bushes, rocks, fences, animated braziers, signs, graves, dead
+  trees, a snowman, ice; building fronts (shingled roofs under a snow blanket, icicles, glowing
+  windows, door, sign icon); interiors (floorboards, wallpaper and wainscot, windows, counter, bed,
+  bookshelf, hearth, table, barrel, rug, exit mat).
+- `maps.js`: Emberhold (24×20), the Inn, Lexicon Hall and cottage interiors, and three snowstorm
+  areas, built with small drawing helpers (rect, blob, scatter) plus NPCs, signs, warps, roamers
+  and the boss.
+- `world.js`: tile-grid movement (0.19 s/tile, held direction keeps walking), camera clamped to the
+  map, depth-sorted objects, building footprints with door warps and fades, talk to NPCs (and
+  across counters), signs, wandering villagers. Monsters on the map are the battle rigs
+  re-rasterised at ~0.3 scale, so they match the fights exactly. They wander their deep-snow
+  fields, notice Wren within 4 tiles (**!**), chase at a little over half Wren's speed, and
+  start a battle on contact. After a fight, a beaten roamer is gone and the others back off for
+  3 s. Overlays: night dimming with warm stepped light pools at braziers, hearths and windows;
+  a gloom tint in the barrows; driving snow, gusts and a stepped vignette in the storm areas.
+- Progression: the Spire gate opens once the barrow spirit is beaten; the wyrm waits on the
+  summit and is fought by speaking to it; defeating it sets a flag the elder and town respond to.

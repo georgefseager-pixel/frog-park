@@ -46,7 +46,7 @@
     const b = {
       def, player, rng,
       state: 'idle', t: 0, stateT: 0,
-      hp: player.maxHp, maxHp: player.maxHp, hints: player.hints,
+      hp: player.hp ?? player.maxHp, maxHp: player.maxHp, hints: player.hints,
       foeHp: def.hp, foeMax: def.hp,
       charge: 0.15, combo: 0, enraged: false, pendingBurn: null, stunDur: 0, stunQueued: 0, cracks: 0, bind: 0,
       stack: SH.rules.createStack(def, rng),
