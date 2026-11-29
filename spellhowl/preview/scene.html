@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scene Test</title>
+<style>html,body{margin:0;background:#0b0a17;height:100%;overflow:hidden}canvas{image-rendering:pixelated;display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script src="../src/palette.js"></script><script src="../src/sprites/rig.js"></script>
+<script src="../src/sprites/wolf.js"></script><script src="../src/sprites/hero.js"></script>
+<script src="../src/sprites/wight.js"></script><script src="../src/sprites/wyrm.js"></script>
+<script src="../src/background.js"></script>
+<script>
+// Dev composition test: ?h=<css px of scene height>&enemy=wolf&theme=hushwood&frame=idle0
+const q = new URLSearchParams(location.search);
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const cssW = innerWidth, cssH = +(q.get('h') || innerHeight);
+const physW = Math.round(cssW * dpr), physH = Math.round(cssH * dpr);
+const scale = Math.max(1, Math.floor(physW / 200));
+const W = Math.floor(physW / scale), H = Math.floor(physH / scale);
+cv.width = W; cv.height = H; cv.style.width = (W * scale / dpr) + 'px'; cv.style.height = (H * scale / dpr) + 'px';
+const bg = SH.background.create(q.get('theme') || 'hushwood');
+const L = bg.build(W, H);
+const enemy = SH.sprites[q.get('enemy') || 'wolf'];
+const heroS = SH.sprites.hero;
+const toCanvas = (f) => { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const x = c.getContext('2d'); const id = x.createImageData(f.w, f.h); id.data.set(SH.rig.toRGBA(f)); x.putImageData(id, 0, 0); return c; };
+const ef = enemy.build(), hf = heroS.build();
+const ec = {}, hc = {}; for (const k in ef) ec[k] = toCanvas(ef[k]); for (const k in hf) hc[k] = toCanvas(hf[k]);
+const fixed = q.get('frame');
+function shadow(x, y, w) { ctx.fillStyle = SH.pal.HEX[SH.pal.IDX.frost]; ctx.fillRect(x - w, y, w * 2, 1); ctx.fillRect(x - w + 2, y + 1, w * 2 - 4, 1); }
+let t0 = performance.now();
+function loop(now) {
+  const t = q.has('t') ? +q.get('t') : (now - t0) / 1000;
+  bg.draw(ctx, t);
+  bg.drawSnow(ctx, t, false);
+  const fi = Math.floor(t * 4) % 4;
+  const hk = heroS.anim.idle[fi], ek = fixed || enemy.anim.idle[fi];
+  const ed = enemy.def, hd = heroS.def;
+  const ex = Math.round(W * 0.70 - ed.w / 2), heroX = Math.round(W * 0.2);
+  const eFoot = ed.groundY || (ed.h - 4), hFoot = hd.oy + 62;
+  shadow(ex + ed.w / 2 + (enemy.shadowDx || 0), L.ground, Math.round((enemy.shadowW || 40)));
+  shadow(heroX, L.ground, 10);
+  ctx.drawImage(ec[ek], ex, L.ground - eFoot);
+  ctx.drawImage(hc[hk], heroX - (hd.ox + 28), L.ground - hFoot);
+  bg.drawSnow(ctx, t, true);
+  if (!q.has('t')) requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

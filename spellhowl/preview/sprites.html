@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spellhowl Sprites</title>
+<style>
+  :root { --bg:#161430; --panel:#222346; --line:#4a6597; --text:#e4f0f7; --dim:#85a6cf; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  header { padding:16px; border-bottom:2px solid var(--line); display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+  h1 { font-size:18px; margin:0; letter-spacing:2px; }
+  h2 { font-size:15px; margin:0 0 8px; color:#fbd07a; letter-spacing:1px; }
+  section { padding:16px; border-bottom:1px solid var(--panel); }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+  figure { margin:0; background:var(--panel); padding:8px; border:1px solid var(--line); }
+  figcaption { color:var(--dim); font-size:12px; margin-top:4px; }
+  canvas { image-rendering:pixelated; display:block; max-width:100%; }
+  .sw { display:inline-block; width:28px; height:28px; border:1px solid #0b0a17; }
+  .swatches { display:flex; flex-wrap:wrap; gap:2px; }
+  label, select { color:var(--text); background:var(--panel); border:1px solid var(--line); padding:4px 6px; font:inherit; }
+  .bgs button { font:inherit; background:var(--panel); color:var(--text); border:1px solid var(--line); padding:4px 8px; cursor:pointer; }
+</style></head>
+<body>
+<header>
+  <h1>SPELLHOWL · SPRITE PREVIEW</h1>
+  <label>scale <select id="scale"><option>2</option><option>4</option><option selected>8</option></select></label>
+  <span class="bgs">backing: <button data-bg="#222346">night</button> <button data-bg="#b4cde6">snow</button> <button data-bg="#6283b4">dusk</button> <button data-bg="checker">checker</button></span>
+</header>
+<section><h2>MASTER PALETTE</h2><div class="swatches" id="pal"></div></section>
+<div id="sprites"></div>
+<section><h2>BACKDROPS (216×180 logical, shown at 3x)</h2><div class="row" id="bgs"></div></section>
+<script src="../src/palette.js"></script><script src="../src/sprites/rig.js"></script>
+<script src="../src/sprites/wolf.js"></script><script src="../src/sprites/hero.js"></script>
+<script src="../src/sprites/wight.js"></script><script src="../src/sprites/wyrm.js"></script>
+<script src="../src/background.js"></script>
+<script>
+// Every sprite, every frame, at the chosen integer scale (8x by default), plus live animation loops.
+const P = SH.pal;
+const q = new URLSearchParams(location.search);
+const pal = document.getElementById('pal');
+P.COLORS.forEach(([n, h]) => { const d = document.createElement('span'); d.className = 'sw'; d.style.background = h; d.title = n + ' ' + h; pal.appendChild(d); });
+let backing = q.get('bg') || '#222346';
+if (q.get('scale')) document.getElementById('scale').value = q.get('scale');
+function paint(cv, f, s) {
+  cv.width = f.w * s; cv.height = f.h * s;
+  const x = cv.getContext('2d');
+  if (backing === 'checker') { for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) { x.fillStyle = (xx + yy) % 2 ? '#2e3561' : '#222346'; x.fillRect(xx * s, yy * s, s, s); } }
+  else { x.fillStyle = backing; x.fillRect(0, 0, cv.width, cv.height); }
+  for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) { const v = f.px[yy * f.w + xx]; if (!v) continue; x.fillStyle = P.HEX[v]; x.fillRect(xx * s, yy * s, s, s); }
+}
+const NAMES = { hero: 'WREN · hero', wolf: 'RIMEFANG · frost wolf (enemy 1)', wight: 'GLOAMWIGHT · barrow spirit (enemy 2)', wyrm: 'HOARTONGUE · frost wyrm (boss)' };
+const built = {};
+const anims = [];
+function render() {
+  const s = +document.getElementById('scale').value;
+  const root = document.getElementById('sprites'); root.innerHTML = ''; anims.length = 0;
+  const only = q.get('only');
+  for (const key of ['hero', 'wolf', 'wight', 'wyrm']) {
+    if (only && only !== key) continue;
+    const spr = SH.sprites[key]; if (!spr) continue;
+    const frames = built[key] || (built[key] = spr.build());
+    const used = SH.rig.colorsUsed(Object.values(frames));
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${NAMES[key]}</h2><div style="color:var(--dim);margin-bottom:8px">${spr.def.w}×${spr.def.h} frame · ${Object.keys(frames).length} frames · ${used.size} colours</div>`;
+    const live = document.createElement('div'); live.className = 'row';
+    for (const [name, seq] of Object.entries(spr.anim)) {
+      const fig = document.createElement('figure'); const cv = document.createElement('canvas');
+      fig.appendChild(cv); const cap = document.createElement('figcaption'); cap.textContent = 'anim: ' + name + ' (' + seq.length + ' frames)'; fig.appendChild(cap);
+      live.appendChild(fig); anims.push({ cv, seq, frames, s, i: -1 });
+    }
+    sec.appendChild(live);
+    const strip = document.createElement('div'); strip.className = 'row'; strip.style.marginTop = '12px';
+    for (const k of spr.ORDER) {
+      if (!frames[k]) continue;
+      const fig = document.createElement('figure'); const cv = document.createElement('canvas'); paint(cv, frames[k], s);
+      fig.appendChild(cv); const cap = document.createElement('figcaption'); cap.textContent = k; fig.appendChild(cap); strip.appendChild(fig);
+    }
+    sec.appendChild(strip);
+    root.appendChild(sec);
+  }
+}
+let last = -1;
+function tick(now) {
+  const step = Math.floor(now / 160);
+  if (step !== last) { last = step; for (const a of anims) { const i = step % a.seq.length; if (i !== a.i) { a.i = i; paint(a.cv, a.frames[a.seq[i]], a.s); } } }
+  requestAnimationFrame(tick);
+}
+document.getElementById('scale').onchange = render;
+document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { backing = b.dataset.bg; render(); });
+render(); requestAnimationFrame(tick);
+const bgRow = document.getElementById('bgs');
+for (const th of ['hushwood', 'barrow', 'spire']) {
+  const bg = SH.background.create(th); bg.build(216, 180);
+  const cv = document.createElement('canvas'); cv.width = 216; cv.height = 180; cv.style.width = (216 * 3) + 'px'; cv.style.height = (180 * 3) + 'px';
+  const fig = document.createElement('figure'); fig.appendChild(cv); const cap = document.createElement('figcaption'); cap.textContent = th; fig.appendChild(cap); bgRow.appendChild(fig);
+  const ctx = cv.getContext('2d');
+  (function loop(t) { bg.draw(ctx, t / 1000); bg.drawSnow(ctx, t / 1000, false); bg.drawSnow(ctx, t / 1000, true); requestAnimationFrame(loop); })(0);
+}
+</script></body></html>

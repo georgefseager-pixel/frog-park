@@ -1,0 +1,70 @@
+# SPELLHOWL word data
+
+Everything the game knows about words is built here from open data, reproducibly:
+
+```sh
+bash data/fetch_data.sh          # downloads the raw sources into data/raw and fonts into data/fonts
+python3 data/build_lexicon.py    # builds data/out/ (about 8 s)
+```
+
+## Outputs (`data/out/`)
+
+| File | What it is |
+|---|---|
+| `dictionary.txt` | every accepted word (101,140), one per line, sorted |
+| `dictionary_ranked.tsv` | word, commonness tier (0 = very common … 5 = obscure), Google rank, lemma |
+| `common.txt` | tiers 0–2 only (≈15.8k everyday words) |
+| `fields/<field>.core.txt` | clear, common members of a semantic field |
+| `fields/<field>.extra.txt` | looser members (secondary senses, rarer words, plurals) |
+| `stats.json` | counts and payload sizes |
+| `lexicon.gz.b64` | the payload inlined into the game (≈267 KB) |
+
+Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, flower,
+feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, plus the connotation
+fields dark (AFINN ≤ −3 core, −2 extra) and bright (AFINN ≥ +3 core, +2 extra).
+
+## How it is built
+
+1. **Base list**: dwyl `words_alpha.txt` (370k). Kept only if 3–15 letters a–z, has a vowel (y counts),
+   no triple letters, and is either a lowercase WordNet lemma, a regular inflection of one
+   (generated, then confirmed against dwyl), a common irregular form, or a Google-10k word WordNet does
+   not cover (function words such as *with*, *their*). Words WordNet only knows capitalised are treated
+   as proper nouns and dropped, which also removes most abbreviations.
+2. **Safety**: npm `badwords` + LDNOOBW + our `blocklist.txt` (each entry also blocks its s/es/ed/ing
+   forms). Lemmas whose primary or every sense WordNet marks as offensive (glosses such as
+   “(ethnic slur)”, “offensive term”, or usage-domain pointers to *ethnic slur*, *disparagement*,
+   *obscenity*, *vulgarism*) are removed too.
+3. **Commonness tier** from the Google 20k frequency rank and WordNet sense-level tag counts.
+4. **Semantic fields** from WordNet 3.1 nouns: a word joins a field if one of its senses has a field
+   root in its hypernym closure (some fields also accept a whole lexicographer file, e.g.
+   `noun.animal`, as “extra”). It is **core** when that sense is prominent for the word (sense rank and
+   tag counts; not mainly a verb/adjective) and the word is reasonably common; otherwise **extra**.
+   `curation.json` then hand-promotes/demotes a few words per field.
+5. **Payload**: a JSON object `{ words: front-coded string, tier: one digit per word, fields: {name:
+   {hint, core, extra}} }` where field member lists are delta-coded indices in base 36. Front coding
+   stores each word as one character `chr(48 + sharedPrefixLength)` followed by the unshared suffix.
+   The JSON is gzipped and base64-encoded; the game decodes it with `DecompressionStream('gzip')`.
+
+## Sources and licences
+
+| Source | Licence | Notes |
+|---|---|---|
+| [dwyl/english-words](https://github.com/dwyl/english-words) `words_alpha.txt` | Unlicense (public domain), see `raw/dwyl-LICENSE.md` | base word list |
+| [WordNet 3.1](https://wordnet.princeton.edu/) via npm [`wordnet-db`](https://www.npmjs.com/package/wordnet-db) 3.1.14 | WordNet License (Princeton, BSD-style); package MIT. See `raw/wordnet/package/LICENSE` | senses, glosses, hypernyms, tag counts. *WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.* |
+| [AFINN-165](https://github.com/fnielsen/afinn) | word list: ODbL 1.0 (per the AFINN README); repository code: Apache 2.0 (`raw/afinn-LICENSE`) | connotation fields |
+| [google-10000-english](https://github.com/first20hours/google-10000-english) | **LDC terms**: derived from the Google Web Trillion Word Corpus (LDC2006T13); educational, personal and research use permitted, commercial use not recommended without an LDC licence. See `raw/google10k-LICENSE.md` | frequency rank only (no word is shipped *because* of it except function words also in dwyl) |
+| npm [`badwords`](https://www.npmjs.com/package/badwords) 1.0.0 | MIT (`raw/badwords/package/LICENSE`) | profanity filter |
+| [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) | CC BY 4.0 | profanity filter |
+| [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), [VT323](https://fonts.google.com/specimen/VT323) | SIL Open Font License 1.1 (`fonts/OFL-*.txt`) | embedded pixel fonts |
+
+The AFINN-derived lists (`fields/dark.*`, `fields/bright.*`) are a derivative database and remain
+under ODbL; attribution: Finn Årup Nielsen, “A new ANEW: evaluation of a word list for sentiment
+analysis in microblogs” (2011).
+
+WordNet’s 34 MB of dictionary files are git-ignored to keep the repository light; `fetch_data.sh`
+restores the exact version. Everything else in `raw/` is committed.
+
+> **Licence caveat for commercial use.** The frequency ranks come from google-10000-english, whose
+> data derives from an LDC corpus licensed for non-commercial use. For a commercial release, swap
+> `raw/google-20k.txt` for a permissively licensed frequency list (e.g. a CC-BY subtitle corpus list)
+> and rebuild; the pipeline only reads it as a rank table.
