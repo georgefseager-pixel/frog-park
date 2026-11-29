@@ -1,14 +1,12 @@
-wolf   expert   win  93%  time(win)  38s  hpLeft  63  parries 0.8  overloads 0.9  bindFull(wins)  64%  maxDepth 4  minPool 3  deadEnds 0
-wolf   skilled  win  90%  time(win)  49s  hpLeft  41  parries 0.9  overloads 0.9  bindFull(wins)  41%  maxDepth 4  minPool 3  deadEnds 0
-wolf   casual   win   7%  time(win)  64s  hpLeft  17  parries 0.5  overloads 0.1  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
-wolf   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 199  deadEnds 0
-wight  expert   win 100%  time(win)  37s  hpLeft  75  parries 1.1  overloads 1.0  bindFull(wins)  80%  maxDepth 4  minPool 3  deadEnds 0
-wight  skilled  win  57%  time(win)  56s  hpLeft  35  parries 0.7  overloads 0.8  bindFull(wins)  29%  maxDepth 4  minPool 3  deadEnds 0
-wight  casual   win   0%  time(win)   0s  hpLeft   0  parries 0.6  overloads 0.0  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
-wight  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 117  deadEnds 0
-wyrm   expert   win  93%  time(win)  54s  hpLeft  57  parries 1.0  overloads 1.2  bindFull(wins)  39%  maxDepth 4  minPool 3  deadEnds 0
-wyrm   skilled  win  37%  time(win)  56s  hpLeft  49  parries 0.8  overloads 0.8  bindFull(wins)  27%  maxDepth 4  minPool 3  deadEnds 0
-wyrm   casual   win   3%  time(win)  67s  hpLeft  43  parries 0.5  overloads 0.1  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
-wyrm   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 50  deadEnds 0
-sample words: warcraft worm whale wildcats myocardial | burned: workers web worker wool wether animal
-OK: no dead-ends; idle player always loses
+jelly  expert   win  97%  time(win)  37s  hpLeft  63  parries 0.9  overloads 1.0  bindFull(wins)  66%  maxDepth 4  minPool 3  deadEnds 0
+jelly  skilled  win  77%  time(win)  49s  hpLeft  42  parries 0.8  overloads 0.9  bindFull(wins)  48%  maxDepth 4  minPool 3  deadEnds 0
+jelly  casual   win  10%  time(win)  62s  hpLeft  24  parries 0.4  overloads 0.1  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
+jelly  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 197  deadEnds 0
+moss   expert   win 100%  time(win)  41s  hpLeft  68  parries 1.2  overloads 1.0  bindFull(wins)  73%  maxDepth 4  minPool 3  deadEnds 0
+moss   skilled  win  57%  time(win)  55s  hpLeft  40  parries 0.8  overloads 0.9  bindFull(wins)  18%  maxDepth 4  minPool 4  deadEnds 0
+moss   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.5  overloads 0.0  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
+moss   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 88  deadEnds 0
+king   expert   win  83%  time(win)  49s  hpLeft  66  parries 1.1  overloads 1.1  bindFull(wins)  44%  maxDepth 4  minPool 3  deadEnds 0
+king   skilled  win  53%  time(win)  57s  hpLeft  47  parries 0.9  overloads 1.0  bindFull(wins)  38%  maxDepth 4  minPool 3  deadEnds 0
+king   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.7  overloads 0.0  bindFull(wins)   0%  maxDepth 4  minPool 3  deadEnds 0
+king   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 52  deadEnds 0

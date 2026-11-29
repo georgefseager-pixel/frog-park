@@ -89,7 +89,7 @@ art = re.sub(r'<meta charset="utf-8">\s*', '', art)
 art = re.sub(r'<meta name="viewport"[^>]*>\s*', '', art)
 art = re.sub(r'<body[^>]*>\s*', '', art)
 art = art.replace('</body>', '')
-art = art.replace('<title>Spellhowl</title>', '<title>Spellhowl</title>\n<style>:root { color-scheme: dark; background: #0b0a17; }</style>', 1)
+art = art.replace('<title>Spellhowl</title>', '<title>Spellhowl</title>\n<style>:root { color-scheme: light; background: #6fb6f0; }</style>', 1)
 os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
 with open(os.path.join(ROOT, 'dist', 'spellhowl.html'), 'w', encoding='utf-8') as f:
     f.write(art)

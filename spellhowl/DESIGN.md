@@ -1,9 +1,10 @@
 # SPELLHOWL — design notes
 
-*A lexicon of frost.* Wren, a young lexicaster, walks the snowbound Hushwood where beasts and
-spirits have learned to eat words. Every monster shows its weak points as **rules**; Wren speaks
-words that satisfy all of them at once. The monsters bite back in real time, and every bite
-devours a valid word, so it is gone for good.
+*Words, critters, friends.* Wren, a little word witch from the flower village of Petalbrook,
+sets out because something has been nibbling the village's words. Every critter shows its weak
+points as **rules**; Wren speaks words that satisfy all of them at once. The critters bite back
+in real time, and every bite gobbles a valid word, so it is gone for good. The look is sunny,
+soft and round: pastel skies, flower meadows, bouncy slimes, candy-coloured UI.
 
 ## Architecture
 
@@ -44,24 +45,25 @@ Adding an enemy is one object plus a sprite file.
   `image-rendering: pixelated`, no fractional scaling ever.
 - Scene is bottom-anchored on a ground line; sprites are placed relative to it, so nothing is cropped
   from 360×640 phones to desktop. On wide screens the game column is centred and capped.
-- UI is DOM (crisp text, real touch targets) styled as classic JRPG windows: blue gradient fill, white
-  2px border with pixel-stepped corners, Press Start 2P headers, VT323 body.
+- UI is DOM (crisp text, real touch targets): paper-white cards with a soft pink pixel rim, rounded
+  candy keys with a coloured underside, pill-shaped bars, Press Start 2P headers, VT323 body.
 
 ## Palette (37 colours, `src/palette.js`)
 
-| Ramp | Colours (dark → light) | Used for |
+| Group | Colours | Used for |
 |---|---|---|
-| night | ink `#0b0a17` · night1–4 · slate · dusk · frost · snow2 · snow1 · white | sky, mountains, snow, UI windows, outlines of cool things |
-| fur | fur0 `#2b1f3d` → fur5 `#ebdfcf` | wolf; violet shadows warming to cream |
-| warm | wine · crim0 · crim1 · ember · amber · gold · pale | Wren's cloak, fire, UI highlights, damage numbers |
-| teal | teal0–3 | spirit fire, aurora |
-| violet | vio0–3 | wyrm wings, magic, aurora |
-| ice | ice0, ice1 | eyes, crystals, spines |
-| skin | skin0–2 | Wren's face and hands |
+| darks | ink `#2b1d2f` · shade | outlines (a soft plum, never black), interior backdrop |
+| warm neutrals | cocoa · tan · sand · cream · paper · white | wood, paths, paper UI, Wren's hair |
+| greens | forest · leaf · grass · lime · mint | meadows, trees, the moss slime, the D-pad panel |
+| blues | navy · ocean · sky · ice · cloud | sky, pond, Wren's tunic, cool highlights |
+| pinks | berry · rose · pink · blush | the jelly, roofs, UI accents, petals |
+| purples | grape · lilac · lavender | Wren's hat, the BIND bar, magic |
+| yellows | rust · orange · honey · lemon · butter | the king, stars, CAST, letter tiles |
+| teals, red, skin | teal · aqua · seafoam · cherry · skin0–2 | HINT key, berries, faces |
 
-Ramps are **hue-shifted**: each step darker drifts toward violet/blue and gains saturation, each step
-lighter drifts toward warm cream/gold. Outlines are always a tinted dark from the part's own ramp
-(`fur0`, `wine`, `ink`), never pure black.
+Ramps are **hue-shifted**: darker steps lean plum/blue, lighter steps lean butter-warm. Older code
+names from the first palette (`night1`, `frost`, `gold`, …) are aliases onto these 37 colours, so
+every effect stays in palette.
 
 ## Art pipeline and rules
 
@@ -72,7 +74,7 @@ Sprites are not drawn with noise or filters. Each one is a **skeletal rig of sha
   swept fur *tufts* on silhouettes, ragged *hems* with varied tooth lengths.
 - **Bones** carry parts; poses are per-bone rotate/offset/scale. Each frame is rasterised fresh at
   pixel resolution, so rotated limbs stay crisp: no rotated-bitmap smearing.
-- **Light**: one key light from the upper left (the moon sits upper left in every backdrop). The SDF
+- **Light**: one key light from the upper left (the sun sits upper left in the backdrops). The SDF
   gradient and depth bend a normal like a rounded volume; parts can blend toward a larger ellipsoid
   `form` so a torso shades as one mass instead of a pillow per part.
 - **Hard bands**: Lambert is cut into 5 bands (deep shadow, shadow, base, light, highlight), plus a
@@ -83,30 +85,33 @@ Sprites are not drawn with noise or filters. Each one is a **skeletal rig of sha
   - *contact shadows*: front parts darken the part behind by one band, or draw a 1px inner line
     (jaw against head);
   - *selective outline*: darkest on shadow sides, a coloured dark on lit sides;
-  - *snow bounce*: down-facing silhouette edges in shadow pick up cool reflected light;
+  - *bounce light*: down-facing silhouette edges in shadow pick up soft reflected light;
   - *decals*: hand-placed pixel clusters for eyes, nose, fangs, claws, glints and fur strokes.
 - **Animation**: idle breathing (4 frames), windup crouch (2), lunge plus a smear frame (speed streaks
   generated from the trailing edge), recoil, stagger (2); hero idle, cast (2), guard, hurt, victory,
   down. Hurt flash and the defeat dissolve (ordered Bayer-threshold dissolve into ice sparkles) are
-  runtime effects.
+  runtime effects (the dissolve now sheds butter and pink sparkles).
 
 ### The cast
 
 | | Sprite | Frame | Design |
 |---|---|---|---|
-| Hero | **Wren** | 96×80 (≈48px tall) | crimson hood and cloak, cream fur collar, slate tunic, staff with an ice-rune crystal |
-| Enemy 1 | **Rimefang**, frost wolf | 128×84 | deep chest, tucked belly, digitigrade hind legs, raised hackles, pale ruff, sabre tail, ice eyes |
-| Enemy 2 | **Gloamwight**, barrow spirit | 104×100 | floating violet-black shroud with animated tatters, skull in a void hood, raised claw, teal soul-lantern |
-| Boss | **Hoartongue the Unspoken**, frost wyrm | 136×116 | S-necked drake, ice horns and spines, pale ribbed belly, scalloped violet wing, magenta eyes |
+| Hero | **Wren** | 96×80 | chibi word witch: floppy lilac wizard hat with a star band and tassel, rosy scarf, sky-blue tunic, star-tipped wand, big shiny eyes and blush |
+| Critter 1 | **jelly** (`???` until bound) | 96×82 | pink bunny-eared slime: glossy dome, inner core, shine, a heart on its side, squishy idle |
+| Critter 2 | **moss** | 96×84 | green slime wearing a moss cap with a sprout, leaves and a flower |
+| Boss | **king** | 132×116 | huge honey slime with drips, a crown and gem, and a curled moustache |
+
+All three share one slime builder (`src/sprites/critters.js`): squash-and-stretch idle, an angry
+windup with an open mouth, a hop-lunge plus smear frame, recoil, and dizzy-eyed stagger frames.
+Original designs and names; nothing is taken from existing games.
 
 ### Backdrop
 
-Stepped-band sky (no dither), seeded star field with twinkling glints, a moon with a two-step halo,
-aurora curtains (translucent stepped bands, like SNES colour math), three ridges whose faces are
-split by diagonal spines into lit and shadow sides with jagged snow tongues, a belt of tiered pines,
-large framing pines, a snowfield with lit dune crests, drifting fog bands, and three depths of
-falling snow (the nearest passes in front of the fighters). Three themes recolour it per enemy:
-`hushwood`, `barrow`, `spire`.
+Stepped-band sky (no dither), a sun with a soft halo, drifting fluffy clouds, three rows of rolling
+hills, lollipop trees and tiny cottages on the horizon, a flower meadow with tufts, and ambient
+particles in front of and behind the fighters. Themes per area: `meadow` (midday, petals and
+butterflies), `glade` (under the canopy, light shafts, mushrooms, fireflies), `hill` (golden hour,
+lavender hills, honey motes).
 
 ## Rules and combat (as built)
 
@@ -148,8 +153,8 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
   name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
 - **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
   2.5 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
-- **Foes** (`src/enemies.js`): Rimefang 330 HP / 6.5 s / bite 10–14; Gloamwight 370 / 6.2 / 10–14;
-  Hoartongue 440 / 6.0 / 11–15.
+- **Foes** (`src/enemies.js`): jelly 330 HP / 6.5 s / bite 10–14; moss 370 / 6.2 / 10–14;
+  king 440 / 6.0 / 11–15.
 
 ### Tuning (tests/bot.js, human-paced player models)
 
@@ -159,9 +164,9 @@ extra max HP a player would have levelled into. Run of record (`docs/game/bot_re
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| Rimefang | 93%, ~38 s, bind 64% | 87%, ~48 s, bind 46% | 7%, ~57 s, bind 0% | 0% |
-| Gloamwight | 100%, ~38 s, bind 70% | 53%, ~54 s, bind 25% | 0% | 0% |
-| Hoartongue | 93%, ~53 s, bind 36% | 43%, ~54 s, bind 38% | 0% | 0% |
+| jelly | 97%, ~37 s, bind 66% | 77%, ~49 s, bind 48% | 10%, ~62 s, bind 0% | 0% |
+| moss | 100%, ~41 s, bind 73% | 57%, ~55 s, bind 18% | 0% | 0% |
+| king | 83%, ~49 s, bind 44% | 53%, ~57 s, bind 38% | 0% | 0% |
 
 Zero dead-end stacks across all runs. Real players will be slower to start and faster with
 practice; the numbers live in `src/enemies.js`.
@@ -169,33 +174,37 @@ practice; the numbers live in `src/enemies.js`.
 ## Audio (`src/audio.js`)
 
 WebAudio only: 12.5 / 25 / 50% pulse waves via PeriodicWave, triangle bass, LFSR noise drums, a
-25 ms look-ahead sequencer. Battle theme in A minor at 152 BPM (arpeggiated octave bass, thin
-pulse arpeggio, 25% lead, kick / snare / hats, harmonic-minor E-major turnaround), speeding up when
-the foe is enraged; a slow camp theme. SFX: key taps, delete, cast, impact (pitch rises with combo),
+25 ms look-ahead sequencer. All music is in major keys: a bouncy battle theme in C at 150 BPM
+(arpeggiated octave bass, thin pulse arpeggio, 25% lead, kick / snare / hats), speeding up when the
+foe is enraged; a sunny village stroll in F; a skipping adventure tune in G for the wild areas. SFX: key taps, delete, cast, impact (pitch rises with combo),
 parry, windup, bite, invalid, overload, swap, hint, enrage, heal, level up, dissolve, transition;
 victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
 
 ## Overworld (`src/world/`)
 
-- `people.js`: hand-authored 16×20 grids for a hooded figure in three views (down, up, side; left is
-  mirrored) with stepping feet and a one-pixel walking bob; characters are palette swaps (Wren,
-  elder, innkeeper, warden, hunter, child, scribe, mother).
+- `people.js`: hand-authored chibi grids (big round head, tiny body) in three views (down, up,
+  side; left is mirrored) with stepping feet and a one-pixel walking bob. Characters are palette
+  swaps plus headpiece overlays: Wren's wizard hat, Gran's bun, sun hats, a cap, spectacles
+  (Wren, Gran, Prof. Fennel, Sorrel, Bea, Daisy, Pip, Maple).
 - `tiles.js`: every tile painted in code from the master palette with fixed patterns (no noise):
-  snow, deep drifts (16 layouts, animated spindrift), snow-dusted cobbles with soft edges, cliffs
-  with snow caps, tiered pines, bushes, rocks, fences, animated braziers, signs, graves, dead
-  trees, a snowman, ice; building fronts (shingled roofs under a snow blanket, icicles, glowing
-  windows, door, sign icon); interiors (floorboards, wallpaper and wainscot, windows, counter, bed,
-  bookshelf, hearth, table, barrel, rug, exit mat).
-- `maps.js`: Emberhold (24×20), the Inn, Lexicon Hall and cottage interiors, and three snowstorm
-  areas, built with small drawing helpers (rect, blob, scatter) plus NPCs, signs, warps, roamers
-  and the boss.
+  grass with tufts, flower beds, swaying tall grass (where critters hide), dirt paths with soft
+  grass edges, a lily pond with ripples and banks, grassy terraces with earth faces, round fruit
+  trees, berry bushes, mossy boulders, white picket fences, garden lanterns, signs, a mailbox,
+  spotted mushrooms, stumps, beehives; storybook cottages (scalloped roofs, chimney, round windows
+  with flower boxes, a rounded door with a heart window, a sign icon); interiors (floorboards,
+  striped wallpaper over a wooden dado, windows with flower boxes, counter, a pink quilted bed,
+  bookshelves, a stove with a kettle, a table, potted plants, a rug, an exit mat).
+- `maps.js`: Petalbrook (24×20), Wren's home, the Word Lab and a cottage, and the three wild areas,
+  built with small drawing helpers (rect, blob, scatter) plus NPCs, signs, warps, roamers and the
+  boss.
 - `world.js`: tile-grid movement (0.19 s/tile, held direction keeps walking), camera clamped to the
-  map, depth-sorted objects, building footprints with door warps and fades, talk to NPCs (and
-  across counters), signs, wandering villagers. Monsters on the map are the battle rigs
-  re-rasterised at ~0.3 scale, so they match the fights exactly. They wander their deep-snow
-  fields, notice Wren within 4 tiles (**!**), chase at a little over half Wren's speed, and
-  start a battle on contact. After a fight, a beaten roamer is gone and the others back off for
-  3 s. Overlays: night dimming with warm stepped light pools at braziers, hearths and windows;
-  a gloom tint in the barrows; driving snow, gusts and a stepped vignette in the storm areas.
-- Progression: the Spire gate opens once the barrow spirit is beaten; the wyrm waits on the
-  summit and is fought by speaking to it; defeating it sets a flag the elder and town respond to.
+  map, depth-sorted objects, building footprints with door warps and white fades, talk to NPCs
+  (and across counters), signs, wandering villagers. Critters on the map are the battle rigs
+  re-rasterised at ~0.3 scale, so they match the fights exactly, and they hop from tile to tile.
+  They wander the long grass, notice Wren within 4 tiles (**!**), chase at a little over half
+  Wren's speed, and start a battle on contact. After a fight, a beaten roamer is gone and the
+  others back off for 3 s. Ambient overlays: big soft cloud shadows drifting across the map,
+  falling petals everywhere, butterflies in the meadow, fireflies and a green shade in the glade,
+  bees on the hill, a cosy glow round the stove indoors.
+- Progression: Bea opens the Honey Hill path once a mossy slime is beaten; the king waits on the
+  hilltop and is fought by speaking to it; beating it sets a flag Prof. Fennel responds to.

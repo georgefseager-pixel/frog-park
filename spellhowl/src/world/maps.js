@@ -1,10 +1,12 @@
-/* Overworld maps: Emberhold (the town), three interiors, and three snowstorm areas.
- * Built with small drawing helpers so layouts stay readable and editable.
+/* Overworld maps: Petalbrook (the starting village), three interiors, and three wild areas
+ * (Clover Meadow, Mossy Glade, Honey Hill). Built with small drawing helpers so layouts stay
+ * readable and editable.
  *
- * Tile codes:  . snow   = cobble   " drift (monsters roam)   # cliff   ~ ice
- *              T pine   t bush   o rock   - | fence   L brazier   S sign   g grave   Y dead tree
- * Interiors:   X ceiling   W wall   w window   _ floor   k counter   B bed   K shelf   F fireplace
- *              R rug   b table   p barrel   M exit mat
+ * Tile codes:  . grass   * flowers   " tall grass (critters roam)   = path   # ledge   ~ pond
+ *              T tree   t bush   o rock   - | picket fence   L lantern   S sign   m mailbox
+ *              g mushroom   Y stump   h beehive
+ * Interiors:   X ceiling   W wall   w window   _ floor   k counter   B bed   K shelf   F stove
+ *              R rug   b table   p potted plant   M exit mat
  * Buildings are objects with a footprint; their door tile warps inside. */
 (function (G) {
   'use strict';
@@ -36,64 +38,65 @@
   }
   const rows = (m) => m.map((r) => r.join(''));
 
-  /* ============================ EMBERHOLD (town) ============================ */
+  /* ============================ PETALBROOK (village) ============================ */
   function town() {
     const W = 24, H = 20, m = grid(W, H, '.');
-    // the mountain wall to the north with a single gate; pines all round the rest
+    // a grassy ledge to the north with one path up; round trees all round the rest
     rect(m, 0, 0, W, 2, '#');
     for (let y = 0; y < H; y++) { m[y][0] = 'T'; m[y][W - 1] = 'T'; }
     for (let x = 0; x < W; x++) m[H - 1][x] = 'T';
-    // the square, the gate road, the east road and the south road
-    rect(m, 7, 6, 9, 6, '=');
+    // the village green (a ring path round a flower bed), the hill road, the east road and the south road
+    rect(m, 7, 6, 9, 6, '='); rect(m, 9, 8, 5, 2, '*');
     rect(m, 11, 0, 1, 6, '=');
     rect(m, 16, 9, 8, 2, '=');
     rect(m, 11, 12, 2, 8, '=');
     // lanes to the doors
-    rect(m, 3, 7, 1, 2, '='); rect(m, 3, 8, 4, 1, '=');        // inn
-    rect(m, 18, 7, 1, 2, '='); rect(m, 16, 8, 3, 1, '=');      // hall
+    rect(m, 3, 7, 1, 2, '='); rect(m, 3, 8, 4, 1, '=');        // home
+    rect(m, 18, 7, 1, 2, '='); rect(m, 16, 8, 3, 1, '=');      // the Word Lab
     rect(m, 3, 17, 8, 1, '=');                                 // cottage
-    rect(m, 13, 17, 7, 1, '=');                                // latched house
-    // square furniture: braziers, the town sign, a snowman
+    rect(m, 13, 17, 7, 1, '=');                                // the sleepy house
+    // lanterns on the green, signs, the mailbox
     put(m, [[7, 6], [15, 6], [7, 11], [15, 11]], 'L');
     put(m, [[9, 7]], 'S'); put(m, [[21, 8]], 'S'); put(m, [[14, 18]], 'S');
-    put(m, [[9, 13]], 'm');
-    put(m, [[7, 4], [7, 5]], 'p');
-    // trees, bushes, rocks, the pond and a fence by the inn
-    put(m, [[2, 2], [8, 2], [9, 3], [14, 3], [15, 2], [22, 2], [1, 10], [5, 11], [1, 12], [22, 12], [17, 12], [8, 18], [16, 18], [21, 18], [6, 2]], 'T');
-    put(m, [[6, 9], [13, 4], [15, 4], [20, 7], [2, 9], [10, 16], [21, 11]], 't');
+    put(m, [[4, 7]], 'm');
+    // flower beds everywhere: by the doors, along the lanes, round the pond
+    rect(m, 1, 9, 2, 2, '*'); rect(m, 4, 9, 3, 1, '*'); rect(m, 16, 7, 2, 1, '*'); rect(m, 19, 7, 3, 1, '*');
+    rect(m, 13, 13, 3, 3, '*'); rect(m, 8, 13, 2, 3, '*'); rect(m, 2, 2, 3, 1, '*'); rect(m, 17, 11, 4, 1, '*');
+    put(m, [[6, 3], [13, 2], [14, 5], [20, 12], [22, 15], [9, 18], [1, 18]], '*');
+    // trees, bushes, rocks, the lily pond and a picket fence round the home garden
+    put(m, [[8, 2], [9, 3], [14, 3], [15, 2], [22, 2], [1, 12], [5, 11], [22, 12], [17, 12], [8, 18], [16, 18], [21, 18], [6, 2]], 'T');
+    put(m, [[6, 9], [13, 4], [15, 4], [20, 7], [10, 16], [21, 11]], 't');
     put(m, [[5, 13], [18, 11], [4, 18]], 'o');
-    rect(m, 5, 14, 3, 2, '~');
-    rect(m, 1, 7, 2, 1, '-');
+    rect(m, 6, 14, 3, 2, '~');
+    rect(m, 1, 7, 2, 1, '-'); rect(m, 5, 7, 2, 1, '-');
     return {
-      id: 'town', name: 'EMBERHOLD', rows: rows(m), storm: 0, night: true, music: 'camp', theme: 'hushwood',
+      id: 'town', name: 'PETALBROOK', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
       buildings: [
-        { x: 1, y: 3, w: 6, h: 4, roof: 'crim', wall: 'wood', door: 2, windows: [0, 4], icon: 'inn', to: 'inn' },
-        { x: 16, y: 2, w: 6, h: 5, roof: 'vio', wall: 'stone', door: 2, windows: [0, 4], icon: 'book', to: 'hall' },
-        { x: 1, y: 13, w: 5, h: 4, roof: 'teal', wall: 'wood', door: 2, windows: [0, 4], icon: 'home', to: 'cottage' },
-        { x: 17, y: 13, w: 5, h: 4, roof: 'slate', wall: 'stone', door: 2, windows: [4], latched: true },
+        { x: 1, y: 3, w: 6, h: 4, roof: 'rose', door: 2, windows: [0, 4], icon: 'home', to: 'home' },
+        { x: 16, y: 2, w: 6, h: 5, roof: 'sky', door: 2, windows: [0, 4], icon: 'book', to: 'lab' },
+        { x: 1, y: 13, w: 5, h: 4, roof: 'mint', door: 2, windows: [0, 4], icon: 'leaf', to: 'cottage' },
+        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], latched: true },
       ],
       warps: [
-        { x: 11, y: 0, to: 'spire', tx: 10, ty: 28, dir: 'up', gate: true },
-        { x: 23, y: 9, to: 'barrow', tx: 1, ty: 11, dir: 'right' }, { x: 23, y: 10, to: 'barrow', tx: 1, ty: 12, dir: 'right' },
-        { x: 11, y: 19, to: 'drifts', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: 19, to: 'drifts', tx: 15, ty: 1, dir: 'down' },
+        { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: true },
+        { x: 23, y: 9, to: 'glade', tx: 1, ty: 11, dir: 'right' }, { x: 23, y: 10, to: 'glade', tx: 1, ty: 12, dir: 'right' },
+        { x: 11, y: 19, to: 'meadow', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: 19, to: 'meadow', tx: 15, ty: 1, dir: 'down' },
       ],
       signs: {
-        '9,7': ['EMBERHOLD', 'The last hearth below the Spire.', 'Speak plainly, and keep your words close.'],
-        '21,8': ['EAST · THE BARROW FIELDS', 'The dead keep their words.', 'The living should not lend them more.'],
-        '14,18': ['SOUTH · THE HUSHWOOD DRIFTS', 'Wolves run in the deep snow.', 'Keep to the trodden ways.'],
-        '9,13': ['A snowman with a crimson hat.', 'Someone has written PUDDING on its belly.'],
+        '9,7': ['PETALBROOK', 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'],
+        '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the wobbly things.'],
+        '14,18': ['SOUTH · CLOVER MEADOW', 'Long grass ahead!', 'Critters love to hide in it.'],
+        '4,7': ['Your mailbox. The little flag is up!', '"Wren! Come by the Word Lab when you wake up. Something is nibbling the words again. — Prof. Fennel"'],
       },
       npcs: [
-        { id: 'guard', look: 'guard', x: 11, y: 2, dir: 'down', name: 'GATE WARDEN',
+        { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'BEEKEEPER BEA', aside: [12, 2, 'left'],
           talk: (S) => S.gateOpen()
-            ? ['The barrow-light is out. You did that?', 'Then go up, lexicaster. The Spire is open.', 'Whatever waits up there has eaten every word but yours.']
-            : ['The Spire is sealed, and it stays sealed.', 'Something in the Barrow Fields answers to the thing on the peak.', 'Quiet the lantern-bearer to the east, and I will open the gate.'] },
-        { id: 'hunter', look: 'hunter', x: 13, y: 9, dir: 'left', wander: 2, name: 'HUNTER',
-          talk: () => ['The wolves out south hear a word before you say it.', 'Long words stagger them. Eight letters or more and they forget to bite.', 'And if one lunges mid-spell, finish the word. A parry hurts it more than you.'] },
-        { id: 'child', look: 'child', x: 8, y: 15, dir: 'down', wander: 1, name: 'CHILD',
-          talk: (S) => S.boundCount() ? ['Mama says you BOUND one! What did you name it?', `${S.boundNames()[0]}? That's a silly name. I love it.`] : ['Did you know monsters have no names?', 'Mama says if you bind one, you get to name it. With the word you bind it with!', 'I would name mine PUDDING.'] },
-        { id: 'scribe', look: 'scribe', x: 19, y: 8, dir: 'down', name: 'SCRIBE',
-          talk: () => ['Every word you spend in battle is spent for good.', 'And the beasts eat words too. Watch what they mouth before they lunge.', 'Bitten three times on the same rules? The newest rule cracks and falls away. Small mercies.'] },
+            ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with four rules might just bind it.']
+            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Something big and sticky has moved in at the top, and it is gobbling up words!', 'The mossy ones in the glade to the east are its little helpers. Calm them down and I will let you up.'] },
+        { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'DAISY',
+          talk: () => ['The jellies in the meadow love a big long word.', 'Eight letters or more and they go all dizzy and forget to bounce at you!', 'And if one hops at you mid-spell, finish the word. A parry stings it more than you.'] },
+        { id: 'child', look: 'kid', x: 8, y: 16, dir: 'down', wander: 1, name: 'PIP',
+          talk: (S) => S.boundCount() ? ['You BOUND one?! What did you name it?', `${S.boundNames()[0]}? That is a silly name. I love it!`] : ['Did you know critters have no names?', 'Prof. Fennel says if you bind one, you get to name it. With the word you bind it with!', 'I would name mine PUDDING.'] },
       ],
     };
   }
@@ -106,29 +109,33 @@
     m[H - 1][exitX] = 'M';
     return m;
   }
-  function inn() {
+  function home() {
     const m = room(10, 9, 4);
-    put(m, [[2, 1], [7, 1]], 'w'); m[1][5] = 'F';
+    put(m, [[3, 1], [7, 1]], 'w'); m[1][1] = 'F';
     rect(m, 1, 3, 3, 1, 'k');
     m[2][7] = 'B'; m[3][7] = 'B'; m[2][8] = 'B'; m[3][8] = 'B';
     rect(m, 4, 5, 3, 2, 'R'); m[5][7] = 'b'; put(m, [[1, 6], [8, 6]], 'p');
     return {
-      id: 'inn', name: 'THE EMBER INN', rows: rows(m), interior: true, music: 'camp',
+      id: 'home', name: 'HOME', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 4, y: 8, to: 'town', tx: 3, ty: 7, dir: 'down' }],
-      npcs: [{ id: 'keeper', look: 'keeper', x: 2, y: 2, dir: 'down', name: 'INNKEEPER', inn: true }],
-      signs: { '5,1': ['The fire is warm. For the first time in days, so are you.'] },
+      npcs: [{ id: 'gran', look: 'gran', x: 2, y: 2, dir: 'down', name: 'GRAN', inn: true }],
+      signs: { '1,1': ['The kettle is singing. It always is.'], '7,1': ['Sunshine, flowers, and a bee bumping into the glass.'] },
     };
   }
-  function hall() {
+  function lab() {
     const m = room(12, 9, 6);
     for (let x = 1; x < 11; x++) m[1][x] = x === 6 ? 'w' : 'K';
     rect(m, 5, 2, 3, 6, 'R');
-    put(m, [[2, 4], [9, 4]], 'b'); put(m, [[1, 2], [10, 2], [1, 7], [10, 7]], 'K');
+    put(m, [[2, 4], [9, 4]], 'b'); put(m, [[1, 2], [10, 2]], 'K'); put(m, [[1, 7], [10, 7]], 'p');
     return {
-      id: 'hall', name: 'LEXICON HALL', rows: rows(m), interior: true, music: 'camp',
+      id: 'lab', name: 'THE WORD LAB', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 6, y: 8, to: 'town', tx: 18, ty: 7, dir: 'down' }],
-      npcs: [{ id: 'elder', look: 'elder', x: 6, y: 3, dir: 'down', name: 'ELDER ASH', talk: (S) => S.elderLines() }],
-      signs: { '3,1': ['Rows of lexicons. Every word ever spoken on the mountain, and a few that never should have been.'] },
+      npcs: [
+        { id: 'elder', look: 'prof', x: 6, y: 3, dir: 'down', name: 'PROF. FENNEL', talk: (S) => S.elderLines() },
+        { id: 'aide', look: 'aide', x: 9, y: 6, dir: 'left', wander: 1, name: 'SORREL',
+          talk: () => ['Every word you use in a battle is used up for good. No repeats!', 'And critters nibble words too. Watch what they mouth before they pounce.', 'Get bitten three times on the same rules and the newest rule crumbles away. Small mercies!'] },
+      ],
+      signs: { '3,1': ['Rows and rows of dictionaries. Some of the pages have little bite marks.'] },
     };
   }
   function cottage() {
@@ -137,65 +144,68 @@
     return {
       id: 'cottage', name: 'COTTAGE', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 3, y: 6, to: 'town', tx: 3, ty: 17, dir: 'down' }],
-      npcs: [{ id: 'mother', look: 'widow', x: 4, y: 4, dir: 'left', name: 'MOTHER',
-        talk: () => ['You are the lexicaster? Thank the hearth.', 'My little one keeps sneaking out to the pond. Kids.', 'If you are going into the drifts, rest at the inn first. A fresh start counts for a lot out there.'] }],
+      npcs: [{ id: 'mother', look: 'mum', x: 4, y: 4, dir: 'left', name: 'MAPLE',
+        talk: () => ['Oh, Wren! Off on an adventure?', 'Pip keeps sneaking out to the pond. Kids!', 'If you get bumped about out there, go home to your gran. Her tea fixes everything.'] }],
     };
   }
 
-  /* ============================ snowstorm areas ============================ */
-  function drifts() {
+  /* ============================ wild areas ============================ */
+  function meadow() {
     const W = 30, H = 26, m = grid(W, H, '.');
     border(m, 'T', [[14, 0], [15, 0]]);
     rect(m, 14, 0, 2, 4, '=');
     blob(m, 7, 7, 5, 3.5, '"', 1); blob(m, 21, 8, 5.5, 3, '"', 2); blob(m, 9, 17, 6, 4, '"', 3); blob(m, 22, 19, 5, 4, '"', 4); blob(m, 15, 13, 3, 2, '"', 5);
     blob(m, 25, 13, 2.5, 2, '~', 6);
-    scatter(m, 2, 2, 26, 22, 'T', 34, 11); scatter(m, 2, 2, 26, 22, 'o', 8, 12); scatter(m, 2, 2, 26, 22, 't', 10, 13);
+    scatter(m, 2, 2, 26, 22, '*', 40, 14);
+    scatter(m, 2, 2, 26, 22, 'T', 30, 11); scatter(m, 2, 2, 26, 22, 'o', 6, 12); scatter(m, 2, 2, 26, 22, 't', 10, 13);
     rect(m, 14, 0, 2, 3, '='); m[3][16] = 'S';
     return {
-      id: 'drifts', name: 'HUSHWOOD DRIFTS', rows: rows(m), storm: 0.6, music: 'battle', theme: 'hushwood',
+      id: 'meadow', name: 'CLOVER MEADOW', rows: rows(m), music: 'battle', theme: 'meadow', fx: 'butterflies',
       warps: [{ x: 14, y: 0, to: 'town', tx: 11, ty: 18, dir: 'up' }, { x: 15, y: 0, to: 'town', tx: 12, ty: 18, dir: 'up' }],
-      roamers: [{ enemy: 'wolf', n: 3 }],
-      signs: { '16,3': ['HUSHWOOD DRIFTS', 'Deep snow ahead. Things move in it.'] },
+      roamers: [{ enemy: 'jelly', n: 3 }],
+      signs: { '16,3': ['CLOVER MEADOW', 'Something wobbly is rustling in the long grass.'] },
     };
   }
-  function barrow() {
+  function glade() {
     const W = 30, H = 24, m = grid(W, H, '.');
     border(m, 'T', [[0, 11], [0, 12]]);
     rect(m, 0, 11, 4, 2, '=');
     blob(m, 9, 6, 5, 3, '"', 7); blob(m, 20, 6, 6, 3.5, '"', 8); blob(m, 12, 17, 6, 3.5, '"', 9); blob(m, 23, 17, 4.5, 3.5, '"', 10);
-    for (let k = 0; k < 6; k++) for (let j = 0; j < 3; j++) { const x = 15 + k * 2, y = 11 + j * 2; if (m[y][x] === '.') m[y][x] = 'g'; }
-    scatter(m, 2, 2, 26, 20, 'Y', 18, 21); scatter(m, 2, 2, 26, 20, 'g', 12, 22); scatter(m, 2, 2, 26, 20, 'o', 6, 23);
+    // a fairy ring of mushrooms
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, x = Math.round(20 + Math.cos(a) * 3.2), y = Math.round(12 + Math.sin(a) * 2.2); if (m[y][x] === '.') m[y][x] = 'g'; }
+    m[12][20] = '*';
+    scatter(m, 2, 2, 26, 20, 'T', 26, 21); scatter(m, 2, 2, 26, 20, 'g', 10, 22); scatter(m, 2, 2, 26, 20, 'Y', 6, 23); scatter(m, 2, 2, 26, 20, '*', 16, 24);
     rect(m, 5, 2, 3, 2, '#'); rect(m, 24, 20, 3, 2, '#');
     m[10][3] = 'S';
     return {
-      id: 'barrow', name: 'THE BARROW FIELDS', rows: rows(m), storm: 0.4, gloom: 0.35, music: 'battle', theme: 'barrow',
+      id: 'glade', name: 'MOSSY GLADE', rows: rows(m), music: 'battle', theme: 'glade', fx: 'fireflies', shade: 0.16,
       warps: [{ x: 0, y: 11, to: 'town', tx: 22, ty: 9, dir: 'left' }, { x: 0, y: 12, to: 'town', tx: 22, ty: 10, dir: 'left' }],
-      roamers: [{ enemy: 'wight', n: 3 }, { enemy: 'wolf', n: 1 }],
-      signs: { '3,10': ['THE BARROW FIELDS', 'Here lie the speakers of the old tongue.', 'Their words did not die with them.'] },
+      roamers: [{ enemy: 'moss', n: 3 }, { enemy: 'jelly', n: 1 }],
+      signs: { '3,10': ['MOSSY GLADE', 'Soft underfoot. Things here grow very slowly,', 'and grumble very loudly.'] },
     };
   }
-  function spire() {
+  function hill() {
     const W = 20, H = 30, m = grid(W, H, '#');
-    // a winding climb carved through the cliffs
+    // a winding path up through grassy terraces
     const path = [[10, 29], [10, 24], [5, 24], [5, 18], [14, 18], [14, 12], [6, 12], [6, 7], [10, 7], [10, 2]];
     for (let k = 0; k < path.length - 1; k++) {
       const [x0, y0] = path[k], [x1, y1] = path[k + 1];
       rect(m, Math.min(x0, x1) - 1, Math.min(y0, y1) - 1, Math.abs(x1 - x0) + 3, Math.abs(y1 - y0) + 3, '.');
     }
-    rect(m, 6, 1, 9, 5, '.');   // the summit ledge
+    rect(m, 6, 1, 9, 5, '.');   // the summit meadow
     blob(m, 5, 21, 2.5, 3, '"', 14); blob(m, 12, 15, 3, 2.5, '"', 15); blob(m, 8, 9, 3, 2, '"', 16);
-    scatter(m, 1, 1, 18, 28, 'o', 10, 31); scatter(m, 1, 1, 18, 28, 't', 6, 32);
+    scatter(m, 1, 1, 18, 28, '*', 30, 33); scatter(m, 1, 1, 18, 28, 'h', 5, 31); scatter(m, 1, 1, 18, 28, 't', 6, 32);
     m[26][12] = 'S';
     return {
-      id: 'spire', name: 'SPIRE ASCENT', rows: rows(m), storm: 1, music: 'battle', theme: 'spire',
+      id: 'hill', name: 'HONEY HILL', rows: rows(m), music: 'battle', theme: 'hill', fx: 'bees',
       warps: [{ x: 10, y: 29, to: 'town', tx: 11, ty: 1, dir: 'down' }],
-      roamers: [{ enemy: 'wolf', n: 1 }, { enemy: 'wight', n: 2 }],
-      boss: { enemy: 'wyrm', x: 10, y: 3, flag: 'wyrmDown', talk: ['The ice breathes.', 'Something vast uncoils on the ledge, and every word you know goes quiet in your mouth.', '...except one. Yours.'] },
-      signs: { '12,26': ['SPIRE ASCENT', 'Turn back.', '(Someone has scratched underneath: "it only eats what you leave unsaid")'] },
+      roamers: [{ enemy: 'jelly', n: 1 }, { enemy: 'moss', n: 2 }],
+      boss: { enemy: 'king', x: 10, y: 3, flag: 'kingDown', talk: ['Something enormous and golden wobbles on the hilltop.', 'It burps. A whole paragraph comes out.', 'It looks at you. It looks hungry. Not for honey.'] },
+      signs: { '12,26': ['HONEY HILL', 'Sticky paths ahead.', '(Someone has scratched underneath: "it only eats what you leave unsaid")'] },
     };
   }
 
-  const BUILDERS = { town, inn, hall, cottage, drifts, barrow, spire };
+  const BUILDERS = { town, home, lab, cottage, meadow, glade, hill };
   const cache = {};
   SH.maps = { get: (id) => cache[id] || (cache[id] = BUILDERS[id]()), ids: Object.keys(BUILDERS) };
 })(typeof window !== 'undefined' ? window : globalThis);

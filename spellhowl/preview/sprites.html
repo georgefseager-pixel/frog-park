@@ -27,8 +27,7 @@
 <div id="sprites"></div>
 <section><h2>BACKDROPS (216×180 logical, shown at 3x)</h2><div class="row" id="bgs"></div></section>
 <script src="../src/palette.js"></script><script src="../src/sprites/rig.js"></script>
-<script src="../src/sprites/wolf.js"></script><script src="../src/sprites/hero.js"></script>
-<script src="../src/sprites/wight.js"></script><script src="../src/sprites/wyrm.js"></script>
+<script src="../src/sprites/hero.js"></script><script src="../src/sprites/critters.js"></script>
 <script src="../src/background.js"></script>
 <script>
 // Every sprite, every frame, at the chosen integer scale (8x by default), plus live animation loops.
@@ -45,14 +44,14 @@ function paint(cv, f, s) {
   else { x.fillStyle = backing; x.fillRect(0, 0, cv.width, cv.height); }
   for (let yy = 0; yy < f.h; yy++) for (let xx = 0; xx < f.w; xx++) { const v = f.px[yy * f.w + xx]; if (!v) continue; x.fillStyle = P.HEX[v]; x.fillRect(xx * s, yy * s, s, s); }
 }
-const NAMES = { hero: 'WREN · hero', wolf: 'RIMEFANG · frost wolf (enemy 1)', wight: 'GLOAMWIGHT · barrow spirit (enemy 2)', wyrm: 'HOARTONGUE · frost wyrm (boss)' };
+const NAMES = { hero: 'WREN · hero', jelly: 'jelly slime (critter 1)', moss: 'moss slime (critter 2)', king: 'honey king (boss)' };
 const built = {};
 const anims = [];
 function render() {
   const s = +document.getElementById('scale').value;
   const root = document.getElementById('sprites'); root.innerHTML = ''; anims.length = 0;
   const only = q.get('only');
-  for (const key of ['hero', 'wolf', 'wight', 'wyrm']) {
+  for (const key of ['hero', 'jelly', 'moss', 'king']) {
     if (only && only !== key) continue;
     const spr = SH.sprites[key]; if (!spr) continue;
     const frames = built[key] || (built[key] = spr.build());
@@ -86,7 +85,7 @@ document.getElementById('scale').onchange = render;
 document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => { backing = b.dataset.bg; render(); });
 render(); requestAnimationFrame(tick);
 const bgRow = document.getElementById('bgs');
-for (const th of ['hushwood', 'barrow', 'spire']) {
+for (const th of ['meadow', 'glade', 'hill']) {
   const bg = SH.background.create(th); bg.build(216, 180);
   const cv = document.createElement('canvas'); cv.width = 216; cv.height = 180; cv.style.width = (216 * 3) + 'px'; cv.style.height = (180 * 3) + 'px';
   const fig = document.createElement('figure'); fig.appendChild(cv); const cap = document.createElement('figcaption'); cap.textContent = th; fig.appendChild(cap); bgRow.appendChild(fig);

@@ -219,10 +219,10 @@
   }
 
   function shadowEllipse(ctx, cx, y, rw) {
-    ctx.fillStyle = HEX('frost');
+    ctx.fillStyle = HEX('leaf');
     ctx.fillRect(Math.round(cx - rw), y, rw * 2, 1);
     ctx.fillRect(Math.round(cx - rw + 2), y + 1, rw * 2 - 4, 1);
-    ctx.fillStyle = HEX('dusk');
+    ctx.fillStyle = HEX('forest');
     ctx.fillRect(Math.round(cx - rw + 4), y, rw * 2 - 8, 1);
   }
 
@@ -246,7 +246,7 @@
     }
   }
 
-  /* ordered dissolve: pixels vanish by Bayer threshold, bottom-up bias, shedding ice sparks */
+  /* ordered dissolve: pixels vanish by Bayer threshold, bottom-up bias, shedding sparkles */
   function drawDissolve(ctx, a, k, x, y) {
     const f = a.raw[k];
     const c = S.dis; c.width = f.w; c.height = f.h;
@@ -258,10 +258,10 @@
       if (!v) continue;
       const th = BAYER[(yy & 3) * 4 + (xx & 3)] / 16 * 0.7 + (1 - yy / f.h) * 0.3;
       if (th < p - 0.08) continue;
-      const rgb = th < p ? P.RGB[P.IDX.ice1] : P.RGB[v];
+      const rgb = th < p ? P.RGB[P.IDX.butter] : P.RGB[v];
       const i = (yy * f.w + xx) * 4;
       img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255;
-      if (th < p && th > p - 0.012 && (xx + yy) % 5 === 0) S.parts.push({ x: x + xx, y: y + yy, vx: 0, vy: -14 - (xx % 7), g: -8, life: 0.8, t: 0, colors: ['white', 'ice1', 'ice0', 'dusk'], size: 1 });
+      if (th < p && th > p - 0.012 && (xx + yy) % 5 === 0) S.parts.push({ x: x + xx, y: y + yy, vx: 0, vy: -14 - (xx % 7), g: -8, life: 0.8, t: 0, colors: ['white', 'butter', 'pink', 'lavender'], size: 1 });
     }
     cx.putImageData(img, 0, 0);
     ctx.drawImage(c, x, y);

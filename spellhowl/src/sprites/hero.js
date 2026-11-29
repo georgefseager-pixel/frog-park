@@ -1,120 +1,107 @@
-/* WREN — the hero, a young lexicaster. Faces right. 56 x 64 frame, ground at y = 62.
- * Crimson hooded cloak, cream fur collar, slate tunic, leather boots, a staff topped with a
- * glowing ice-rune crystal. About 3.5 heads tall: chunky 16-bit battle-sprite proportions. */
+/* WREN: the hero, a small word-mage. Faces right. 96 x 80 frame, ground at y = 62 (+oy).
+ * Chibi proportions (about 2.2 heads tall): a big round head with a fringe, a floppy lilac
+ * wizard hat with a star badge, a red scarf whose tail flutters, a sky-blue tunic, little boots,
+ * and a star-tipped wand. */
 (function (G) {
   'use strict';
   const SH = G.SH;
   const S = SH.shape, R = SH.pal.RAMPS;
-
   const W = 96, H = 80;
 
+  const star = (cx, cy, ro, ri) => {
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    return S.poly(pts, 0.3);
+  };
+
   const bones = {
-    root:  { pivot: [28, 62] },
-    body:  { parent: 'root', pivot: [27, 44] },
-    head:  { parent: 'body', pivot: [28, 27] },
-    cloak: { parent: 'body', pivot: [24, 27] },
-    hem:   { parent: 'cloak', pivot: [18, 46] },
-    armF:  { parent: 'body', pivot: [30, 30] },
-    foreF: { parent: 'armF', pivot: [32, 36] },
-    staff: { parent: 'foreF', pivot: [37, 41] },
-    armB:  { parent: 'body', pivot: [24, 30] },
-    foreB: { parent: 'armB', pivot: [23, 36] },
-    legF:  { parent: 'root', pivot: [30, 47] },
-    legB:  { parent: 'root', pivot: [25, 47] },
+    root:   { pivot: [28, 62] },
+    body:   { parent: 'root', pivot: [28, 57] },
+    head:   { parent: 'body', pivot: [28, 46] },
+    hat:    { parent: 'head', pivot: [28, 28] },
+    hatTip: { parent: 'hat', pivot: [21, 16] },
+    scarf:  { parent: 'body', pivot: [24, 47] },
+    armF:   { parent: 'body', pivot: [32, 48] },
+    staff:  { parent: 'armF', pivot: [36.5, 54] },
+    armB:   { parent: 'body', pivot: [24, 48] },
+    foreB:  { parent: 'armB', pivot: [21, 53] },
+    legF:   { parent: 'root', pivot: [31, 56] },
+    legB:   { parent: 'root', pivot: [25, 56] },
   };
 
   const parts = [
-    // back cloak: hangs from the shoulders, sweeps back, ragged-free tailored hem
-    { name: 'cloakB', bone: 'cloak', ramp: R.cloak, R: 7, form: [22, 38, 12, 20, 0.5], fringe: { period: 5, len: 2 },
-      shape: S.poly([[21, 25], [30, 26], [28, 44], [27, 58], [12, 58], [9, 54], [15, 38]], 1.5) },
-    { name: 'hem', bone: 'hem', ramp: R.cloak, R: 5, tone: -1, form: [16, 54, 10, 6, 0.5],
-      shape: S.poly([[13, 46], [26, 48], [27, 58], [17, 59], [8, 57], [9, 52]], 1.2) },
-    // far leg
-    { name: 'legB', bone: 'legB', ramp: R.leather, R: 2.5, tone: -1, cast: 'shadow',
-      shape: S.union(1.2, S.cap(25, 46, 24, 57, 2.6, 2.3), S.ellipse(25.5, 59.6, 3.6, 2.2)) },
-    // far arm (mostly hidden until it reaches out to cast)
-    { name: 'armB', bone: 'armB', ramp: R.tunic, R: 2.5, tone: -1, shape: S.cap(24, 29, 23, 36, 2.6, 2.2) },
-    { name: 'foreB', bone: 'foreB', ramp: R.tunic, R: 2.2, tone: -1, shape: S.cap(23, 36, 24, 41, 2.2, 1.9) },
-    { name: 'handB', bone: 'foreB', ramp: R.skin, R: 1.5, tone: -1, shape: S.circle(24.5, 42, 1.8) },
-    // near leg
-    { name: 'legF', bone: 'legF', ramp: R.leather, R: 2.5, cast: 'shadow',
-      shape: S.union(1.2, S.cap(30, 46, 31, 57, 2.7, 2.4), S.ellipse(32.6, 59.6, 3.7, 2.2)) },
-    // tunic + robe skirt
-    { name: 'tunic', bone: 'body', ramp: R.tunic, R: 6, cast: 'shadow', form: [27, 38, 9, 14, 0.5],
-      shape: S.union(2, S.cap(27, 29, 27, 40, 5.6, 5), S.poly([[22, 39], [32, 39], [35, 51], [20, 51]], 1.3)),
-      mark: (x, y) => (y > 47 ? -1 : 0) },
-    { name: 'belt', bone: 'body', ramp: R.leather, R: 2, tone: -1, cast: 'shadow', rim: false,
-      shape: S.poly([[21.5, 39.2], [32.5, 39.2], [32.8, 41.2], [21.3, 41.2]], 0.2) },
-    // shoulder capelet
-    { name: 'cape', bone: 'body', ramp: R.cloak, R: 5, cast: 'shadow', form: [26, 28, 9, 6, 0.6],
-      shape: S.poly([[20, 26], [33, 26], [35, 33], [27, 35], [19, 33]], 2) },
-    // head: face then hood over it
-    { name: 'face', bone: 'head', ramp: R.skin, R: 5, tone: 1, form: [31, 19, 6, 6, 0.4], rim: false,
-      shape: S.ellipse(30.5, 21, 4.8, 5.2) },
-    { name: 'hood', bone: 'head', ramp: R.cloak, R: 6, cast: 'line', form: [26, 17, 10, 9, 0.6], fringe: { period: 4, len: 2 },
-      shape: S.sub(S.union(2.5, S.circle(28, 18.5, 7.6), S.cap(26, 21, 24, 28, 6.4, 6)), S.ellipse(33.3, 22.2, 4.6, 5.2, 10), 0.6) },
-    // fur collar
-    { name: 'collar', bone: 'body', ramp: R.cream, R: 4, cast: 'shadow', form: [27, 27, 8, 4, 0.5], fringe: { period: 3, len: 1 },
-      shape: S.tufts(S.ellipse(28, 28.3, 7.2, 3.2), { cx: 28, cy: 27, from: 20, to: 160, n: 6, amp: 1.4, sweep: 0 }) },
-    // near arm and hand
-    { name: 'armF', bone: 'armF', ramp: R.tunic, R: 2.6, cast: 'shadow', shape: S.cap(30, 30, 32, 36, 2.8, 2.3) },
-    { name: 'foreF', bone: 'foreF', ramp: R.tunic, R: 2.3, cast: 'shadow', shape: S.cap(32, 36, 36, 40, 2.3, 2) },
-    // staff (pixel line) and its head
-    { name: 'staff', bone: 'staff', ramp: R.leather, line: [[39.5, 9], [35, 61]], width: 2, lineCols: ['skin1', 'skin0'],
-      lineSeg: (t) => (t < 0.04 ? 'gold' : null) },
-    { name: 'prong', bone: 'staff', ramp: R.gold, R: 2, tone: 0, rim: false,
-      shape: S.sub(S.circle(39.5, 6.5, 4.3), S.union(0, S.circle(39.8, 5.2, 3), S.poly([[36, -2], [43, -2], [41, 3], [38, 3]]))) },
-    { name: 'crystal', bone: 'staff', ramp: R.ice, R: 2.5, rim: false, form: [39, 4.5, 3, 4, 0.6], outline: 'night2',
-      shape: S.poly([[39.6, 0.5], [42, 4.6], [39.6, 9], [37.2, 4.6]], 0.2) },
-    { name: 'hand', bone: 'foreF', ramp: R.skin, R: 1.6, cast: 'shadow', shape: S.circle(37.2, 41, 1.9) },
+    // far arm and leg, a tone darker
+    { name: 'armB', bone: 'armB', ramp: R.tunic, R: 2.4, tone: -1, shape: S.cap(24, 48, 21.5, 53, 2.5, 2.1) },
+    { name: 'handB', bone: 'foreB', ramp: R.skin, R: 1.8, tone: -1, shape: S.circle(21, 54.2, 2) },
+    { name: 'legB', bone: 'legB', ramp: R.boots, R: 2.4, tone: -1, shape: S.union(1.2, S.cap(25, 55, 25, 59.5, 2.7, 2.5), S.ellipse(26.4, 60.6, 3.4, 2)) },
+    // scarf tail flutters behind
+    { name: 'scarfTail', bone: 'scarf', ramp: R.scarf, R: 2.2, cast: 'shadow',
+      shape: S.union(1, S.cap(24, 47, 18, 50.5, 2.7, 1.8), S.cap(18, 50.5, 15.5, 49, 1.8, 1.2)) },
+    { name: 'legF', bone: 'legF', ramp: R.boots, R: 2.4, cast: 'shadow', shape: S.union(1.2, S.cap(31, 55, 31, 59.5, 2.8, 2.6), S.ellipse(32.8, 60.6, 3.6, 2)) },
+    // tunic: a little bell shape
+    { name: 'tunic', bone: 'body', ramp: R.tunic, R: 5.5, cast: 'shadow', form: [28, 50, 9, 8, 0.55],
+      shape: S.poly([[22.5, 45.5], [33.5, 45.5], [36.5, 56.5], [19.5, 56.5]], 2.4),
+      mark: (x, y) => (y > 55 ? -1 : 0) },
+    { name: 'buttons', bone: 'body', ramp: R.star, flat: 'lemon', noOutline: true, shape: S.union(0, S.circle(29.5, 50.5, 0.9), S.circle(29.8, 53.5, 0.9)) },
+    // head: hair behind, face, fringe in front
+    { name: 'hairBack', bone: 'head', ramp: R.hair, R: 7, form: [26, 34, 12, 12, 0.5], shape: S.circle(27, 36, 11.3) },
+    { name: 'face', bone: 'head', ramp: R.skin, R: 7, tone: 1, rim: false, form: [31, 36, 10, 10, 0.45], shape: S.ellipse(30.2, 37.6, 8.6, 8.3) },
+    { name: 'fringe', bone: 'head', ramp: R.hair, R: 3, cast: 'line', form: [28, 30, 10, 4, 0.5],
+      shape: S.poly([[19.5, 29.5], [38.5, 28.5], [38.5, 32], [35.5, 31], [33, 33.6], [30.5, 31.4], [27.5, 33.8], [24.5, 31.6], [21, 34]], 0.5) },
+    // scarf wrap
+    { name: 'scarf', bone: 'body', ramp: R.scarf, R: 2.6, cast: 'shadow', form: [27, 45, 8, 3, 0.5], shape: S.ellipse(28.4, 46.3, 7.8, 2.7) },
+    // the floppy hat
+    { name: 'hatCone', bone: 'hat', ramp: R.hat, R: 6, cast: 'shadow', form: [26, 21, 10, 9, 0.5],
+      shape: S.chain([[28, 27.5, 8.2], [27, 21.5, 6.2], [24.5, 17, 4.2], [21, 15.5, 2.6]], 2) },
+    { name: 'hatTip', bone: 'hatTip', ramp: R.hat, R: 2, cast: 'shadow', shape: S.chain([[21, 15.5, 2.6], [17, 17, 1.8], [15, 20, 1.3]], 1) },
+    { name: 'hatBrim', bone: 'hat', ramp: R.hat, R: 3, cast: 'line', tone: -1, form: [28, 28, 14, 4, 0.5], shape: S.ellipse(28.5, 28.6, 14, 3.3, -5) },
+    { name: 'hatBand', bone: 'hat', ramp: R.scarf, R: 2, rim: false, shape: S.inter(S.chain([[28, 27.5, 8.4], [27, 21.5, 6.4]], 2), S.poly([[15, 24], [42, 24], [42, 26.5], [15, 26.5]])) },
+    { name: 'tassel', bone: 'hatTip', ramp: R.star, R: 1.5, shape: S.circle(14.7, 21.4, 1.9) },
+    // near arm, hand and the wand
+    { name: 'armF', bone: 'armF', ramp: R.tunic, R: 2.4, cast: 'shadow', shape: S.cap(32, 48, 35.5, 52.8, 2.6, 2.2) },
+    { name: 'staff', bone: 'staff', ramp: R.wood, line: [[37.5, 58.5], [44.5, 45.5]], width: 2, lineCols: ['sand', 'tan'] },
+    { name: 'starTip', bone: 'staff', ramp: R.star, R: 3, rim: false, form: [45, 42, 4, 4, 0.6], shape: star(45.3, 42.4, 4.4, 2) },
+    { name: 'hand', bone: 'armF', ramp: R.skin, R: 1.8, cast: 'shadow', shape: S.circle(36.6, 54, 2.1) },
   ];
 
+  const eyeOpen = [[0, 0, 'white'], [1, 0, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [0, 2, 'ink'], [1, 2, 'ink']];
+  const eyeShut = [[0, 1, 'ink'], [1, 2, 'ink'], [2, 1, 'ink']];
+  const eyeHappy = [[0, 2, 'ink'], [1, 1, 'ink'], [2, 2, 'ink']];
+  const eyes = (p) => (p._eye === 'shut' ? eyeShut : p._eye === 'happy' ? eyeHappy : eyeOpen);
   const decals = [
-    // eye (3/4 profile), brow shadow from the hood
-    { name: 'eye', bone: 'head', at: [33.5, 21], pixels: (p) => (p._eye === 'shut'
-      ? [[0, 0, 'skin0'], [1, 0, 'skin0']]
-      : [[0, 0, 'ink'], [0, 1, 'night3'], [1, 0, 'skin0']]) },
-    { name: 'hair', bone: 'head', at: [30, 17.5], pixels: [[0, 0, 'dusk'], [1, 0, 'frost'], [2, 0, 'snow2'], [3, 0, 'frost'],
-      [1, 1, 'dusk'], [2, 1, 'frost'], [3, 1, 'dusk'], [3, 2, 'slate']] },
-    { name: 'blush', bone: 'head', at: [33.5, 23.5], pixels: [[0, 0, 'skin1']] },
-    { name: 'buckle', bone: 'body', at: [29.5, 39.5], pixels: [[0, 0, 'gold'], [1, 0, 'amber'], [0, 1, 'amber'], [1, 1, 'crim0']] },
-    { name: 'glint', bone: 'staff', at: [38.6, 3], pixels: (p) => (p._glow ? [[0, 0, 'white'], [0, 1, 'ice1'], [-1, 0, 'ice1'], [1, 0, 'ice1'], [0, -1, 'ice1']] : [[0, 0, 'white']]) },
+    { name: 'eyeNear', bone: 'head', at: [34.2, 35.6], pixels: eyes },
+    { name: 'eyeFar', bone: 'head', at: [28.6, 35.6], pixels: eyes },
+    { name: 'blush', bone: 'head', at: [26.6, 39.8], pixels: [[0, 0, 'pink'], [1, 0, 'pink'], [8, 0, 'pink'], [9, 0, 'pink']] },
+    { name: 'mouth', bone: 'head', at: [31.8, 41.6], pixels: (p) => (p._eye === 'shut' ? [[0, 0, 'skin0'], [1, 0, 'skin0']] : [[0, 0, 'rose'], [1, 1, 'berry'], [2, 0, 'rose']]) },
+    { name: 'badge', bone: 'hat', at: [29.5, 22], pixels: [[0, -1, 'lemon'], [-1, 0, 'lemon'], [0, 0, 'white'], [1, 0, 'lemon'], [0, 1, 'honey']] },
+    { name: 'glint', bone: 'staff', at: [44.2, 41], pixels: (p) => (p._glow ? [[0, 0, 'white'], [-2, -2, 'butter'], [3, -3, 'white'], [-3, 2, 'butter'], [4, 2, 'butter']] : [[0, 0, 'white']]) },
   ];
 
   const anchors = {
-    staffTip: { bone: 'staff', at: [39.6, 4] },
-    chest: { bone: 'body', at: [28, 34] },
-    head: { bone: 'head', at: [29, 14] },
-    handB: { bone: 'foreB', at: [24.5, 42] },
+    staffTip: { bone: 'staff', at: [45.3, 42.4] },
+    chest: { bone: 'body', at: [28, 50] },
+    head: { bone: 'head', at: [29, 24] },
+    handB: { bone: 'foreB', at: [21, 54] },
   };
 
-  const def = { w: W, h: H, bounce: 'night4', ox: 12, oy: 16, bones, parts, decals, anchors, bands: [-0.05, 0.28, 0.6, 0.86] };
+  const def = { w: W, h: H, ox: 12, oy: 16, bones, parts, decals, anchors, bounce: 'ice', bands: [-0.12, 0.2, 0.55, 0.85] };
 
-  const idle = (t) => {
-    const b = [0, 0, 1, 1][t];
-    return {
-      body: { y: b }, head: { y: 0, r: [0, 0, -1, -1][t] },
-      cloak: { r: [0, 1, 2, 1][t] }, hem: { r: [0, 2, 3, 1][t] },
-      armF: { r: 0 }, foreF: { r: 0 }, staff: { y: 0 },
-    };
-  };
+  const idle = (t) => ({
+    body: { sy: [1, 1.015, 1.03, 1.015][t], sx: [1, 0.995, 0.99, 0.995][t] },
+    head: { y: [0, 0, -1, 0][t], r: [0, -1, -1.5, -1][t] },
+    hat: { r: [0, 1, 2, 1][t] }, hatTip: { r: [0, 4, 7, 4][t] },
+    scarf: { r: [0, 4, 7, 3][t] }, armF: { r: [0, -2, -3, -2][t] },
+  });
   const POSES = {
     idle0: idle(0), idle1: idle(1), idle2: idle(2), idle3: idle(3),
-    // cast: staff drawn back, then thrust forward, far hand flung out
-    cast0: { body: { r: -6, x: -1 }, head: { r: -4 }, armF: { r: -30 }, foreF: { r: -40 }, staff: { r: 45 },
-      armB: { r: -40 }, foreB: { r: -30 }, cloak: { r: 6 }, hem: { r: 8 }, _glow: true },
-    cast1: { body: { r: 8, x: 2 }, head: { r: 4 }, armF: { r: -80 }, foreF: { r: 0 }, staff: { r: 135 },
-      armB: { r: -92 }, foreB: { r: 14 }, cloak: { r: -8, x: -1 }, hem: { r: -12 }, legF: { r: -10, x: 1 }, legB: { r: 12, x: -1 }, _glow: true },
-    // guard: staff held crosswise to parry
-    guard: { body: { r: -4, y: 1 }, head: { r: -6 }, armF: { r: -60 }, foreF: { r: -40 }, staff: { r: 140 },
-      armB: { r: -60 }, foreB: { r: -50 }, cloak: { r: 4 }, hem: { r: 6 }, legF: { r: -6 }, legB: { r: 8 }, _glow: true },
-    hurt: { root: { x: -2 }, body: { r: -12, x: -2 }, head: { r: -14, x: -1 }, armF: { r: 20 }, foreF: { r: 16 }, staff: { r: -51 },
-      cloak: { r: 10 }, hem: { r: 14 }, legF: { r: 8 }, legB: { r: -4 }, _eye: 'shut' },
-    victory: { body: { y: -1 }, armF: { r: -112 }, foreF: { r: -12 }, staff: { r: 134 }, head: { r: -6 }, cloak: { r: 4 }, hem: { r: 6 }, _glow: true },
-    down: { body: { r: 8, y: 9 }, head: { r: 22, y: 1 }, armF: { r: 10 }, foreF: { r: 30 }, staff: { r: -70 },
-      cloak: { r: 4, y: 0 }, hem: { r: -10, y: -6 }, _hide: ['legF', 'legB'], _eye: 'shut' },
+    // cast: wand swung up and back, then flung forward with a little hop
+    cast0: { body: { r: -6, sy: 0.96 }, head: { r: -6 }, armF: { r: -140 }, staff: { r: 80 }, armB: { r: 30 }, hat: { r: -6 }, hatTip: { r: -12 }, scarf: { r: 10 }, _glow: true },
+    cast1: { root: { y: -2 }, body: { r: 8, sy: 1.04 }, head: { r: 6 }, armF: { r: -70 }, staff: { r: 110 }, armB: { r: -40 }, foreB: { r: -20 }, hat: { r: 10 }, hatTip: { r: 18 }, scarf: { r: -14 }, legF: { r: -12 }, legB: { r: 14 }, _glow: true, _eye: 'happy' },
+    guard: { body: { r: -4, sy: 0.95 }, head: { r: -6 }, armF: { r: -96 }, staff: { r: 166 }, armB: { r: -30 }, hat: { r: -4 }, hatTip: { r: -8 }, legF: { r: -8 }, legB: { r: 10 }, _glow: true },
+    hurt: { root: { x: -2 }, body: { r: -12, sx: 1.04, sy: 0.96 }, head: { r: -14, x: -1 }, armF: { r: 30 }, staff: { r: -5 }, armB: { r: 40 }, hat: { r: -18, y: -2 }, hatTip: { r: -20 }, scarf: { r: 20 }, legF: { r: 8 }, _eye: 'shut' },
+    victory: { root: { y: -3 }, body: { sy: 1.05 }, head: { r: -4 }, armF: { r: -165 }, staff: { r: 165 }, armB: { r: 120 }, hat: { r: -6 }, hatTip: { r: 10 }, scarf: { r: 14 }, _glow: true, _eye: 'happy' },
+    down: { body: { r: 10, y: 5, sy: 0.92 }, head: { r: 18, y: 2 }, armF: { r: 20 }, staff: { r: -70 }, hat: { r: 34, x: 3, y: 2 }, hatTip: { r: 30 }, _hide: ['legF', 'legB'], _eye: 'shut' },
   };
-
   const ORDER = ['idle0', 'idle1', 'idle2', 'idle3', 'cast0', 'cast1', 'guard', 'hurt', 'victory', 'down'];
 
   function build() {

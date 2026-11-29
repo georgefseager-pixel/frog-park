@@ -4,8 +4,7 @@
 <style>html,body{margin:0;background:#0b0a17;height:100%;overflow:hidden}canvas{image-rendering:pixelated;display:block}</style>
 </head><body><canvas id="c"></canvas>
 <script src="../src/palette.js"></script><script src="../src/sprites/rig.js"></script>
-<script src="../src/sprites/wolf.js"></script><script src="../src/sprites/hero.js"></script>
-<script src="../src/sprites/wight.js"></script><script src="../src/sprites/wyrm.js"></script>
+<script src="../src/sprites/hero.js"></script><script src="../src/sprites/critters.js"></script>
 <script src="../src/background.js"></script>
 <script>
 // Dev composition test: ?h=<css px of scene height>&enemy=wolf&theme=hushwood&frame=idle0
@@ -17,9 +16,9 @@ const physW = Math.round(cssW * dpr), physH = Math.round(cssH * dpr);
 const scale = Math.max(1, Math.floor(physW / 200));
 const W = Math.floor(physW / scale), H = Math.floor(physH / scale);
 cv.width = W; cv.height = H; cv.style.width = (W * scale / dpr) + 'px'; cv.style.height = (H * scale / dpr) + 'px';
-const bg = SH.background.create(q.get('theme') || 'hushwood');
+const bg = SH.background.create(q.get('theme') || 'meadow');
 const L = bg.build(W, H);
-const enemy = SH.sprites[q.get('enemy') || 'wolf'];
+const enemy = SH.sprites[q.get('enemy') || 'jelly'];
 const heroS = SH.sprites.hero;
 const toCanvas = (f) => { const c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const x = c.getContext('2d'); const id = x.createImageData(f.w, f.h); id.data.set(SH.rig.toRGBA(f)); x.putImageData(id, 0, 0); return c; };
 const ef = enemy.build(), hf = heroS.build();

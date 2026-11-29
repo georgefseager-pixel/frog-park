@@ -1,6 +1,8 @@
 /* Overworld tileset, painted in code from the master palette (no images, no noise: every
- * speckle comes from a fixed hash pattern). Tiles are 16x16; tall objects (pines, braziers,
+ * speckle comes from a fixed hash pattern). Tiles are 16x16; tall objects (round trees, lamps,
  * buildings) are larger and drawn depth-sorted by the world renderer.
+ * Look: sunny, soft and round. Grass with tufts, flower beds, swaying tall grass where critters
+ * hide, warm dirt paths, a lily pond, picket fences and storybook cottages.
  *
  *   SH.tiles.get(key, variant, frame) -> canvas      (cached)
  *   SH.tiles.building(spec) -> canvas                 (roof, walls, windows, door, sign)
@@ -24,6 +26,13 @@
       fill(c) { return o.rect(0, 0, w, h, c); },
       hline(x0, x1, y, c) { for (let x = x0; x <= x1; x++) o.set(x, y, c); },
       vline(x, y0, y1, c) { for (let y = y0; y <= y1; y++) o.set(x, y, c); },
+      // filled ellipse; shade(dx, dy) picks the colour per pixel (dx, dy normalised -1..1)
+      oval(cx, cy, rx, ry, shade) {
+        for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+          if (dx * dx + dy * dy <= 1) o.set(x, y, typeof shade === 'function' ? shade(dx, dy, x, y) : shade);
+        }
+      },
       // 1px outline in `c` around every opaque pixel (exterior only)
       outline(c) {
         const add = [];
@@ -47,298 +56,305 @@
   }
 
   /* ---------------- ground ---------------- */
-  function snow(v) {
-    const p = Pix(T, T).fill('snow2');
-    // a few fixed sparkles and soft dents per variant
-    for (let k = 0; k < 4; k++) { const x = (hash(v, k) * 14 + 1) | 0, y = (hash(k, v, 3) * 14 + 1) | 0; p.set(x, y, 'snow1'); if (k === 0) p.set(x + 1, y, 'white'); }
-    if (v === 1) { for (let x = 4; x < 10; x++) { p.set(x, 10, 'snow1'); } p.set(10, 11, 'frost'); p.set(3, 11, 'frost'); }
-    if (v === 4) { p.set(4, 11, 'frost'); p.set(5, 11, 'slate'); }
+  // little three-pixel grass tufts: a light tip over a darker root
+  function tuft(p, x, y, light = 'lime', dark = 'leaf') { p.set(x, y, light); p.set(x - 1, y + 1, dark); p.set(x + 1, y + 1, dark); p.set(x, y + 1, light); }
+  function grass(v) {
+    const p = Pix(T, T).fill('grass');
+    for (let k = 0; k < 3; k++) tuft(p, 2 + ((hash(v, k) * 12) | 0), 2 + ((hash(k, v, 3) * 11) | 0));
+    if (v === 2) { p.set(4, 4, 'mint'); p.set(11, 11, 'mint'); }
+    if (v === 4) { p.set(9, 6, 'white'); p.set(8, 6, 'lemon'); p.set(10, 6, 'lemon'); p.set(9, 5, 'lemon'); p.set(9, 7, 'lemon'); }   // a lone daisy
     return p;
   }
-  // deep drifts: where monsters roam (the "tall grass" of the snowfields)
-  function drift(v, frame) {
-    const p = Pix(T, T).fill('snow2');
-    // one or two big wind-carved mounds per tile, placed by variant so the field never tiles
-    const mound = (cx, by, w, hgt) => {
-      for (let x = -w; x <= w; x++) {
-        const top = by - Math.round(hgt * Math.sqrt(Math.max(0, 1 - (x / (w + 0.5)) ** 2)));
-        for (let y = top; y <= by; y++) {
-          let c = 'snow1';
-          if (y === top) c = x < -w / 3 ? 'white' : 'snow1';
-          else if (y >= by - 1 && x > -w / 2) c = 'frost';
-          p.set(cx + x, y, c);
-        }
-        if (x > -w + 1) p.set(cx + x, by + 1, 'frost');
+  // flower beds: clusters of five-petal flowers on grass (walkable)
+  const FLOWER_SETS = [['pink', 'lemon'], ['white', 'honey'], ['lavender', 'butter'], ['blush', 'rose'], ['lemon', 'orange'], ['rose', 'butter']];
+  function bloom(p, x, y, petal, eye) {
+    p.set(x, y - 1, petal); p.set(x - 1, y, petal); p.set(x + 1, y, petal); p.set(x, y + 1, petal); p.set(x, y, eye);
+    p.set(x + 1, y + 2, 'leaf'); p.set(x, y + 2, 'leaf');
+  }
+  function flowers(v) {
+    const p = grass(v % 3);
+    const spots = [[3, 3], [10, 2], [6, 8], [13, 8], [2, 12], [9, 13]];
+    spots.forEach(([x, y], i) => {
+      const s = FLOWER_SETS[(v + i * 2) % FLOWER_SETS.length];
+      bloom(p, x + ((hash(v, i, 4) * 2) | 0), y + ((hash(i, v, 5) * 2) | 0), s[0], s[1]);
+    });
+    return p;
+  }
+  // tall grass: where critters hide (blades sway between two frames)
+  function tall(v, frame) {
+    const p = Pix(T, T).fill('grass');
+    const blade = (x, base, hgt, lean) => {
+      for (let k = 0; k < hgt; k++) {
+        const xx = x + (k > hgt / 2 ? lean : 0);
+        p.set(xx, base - k, k === hgt - 1 ? 'mint' : k > hgt - 4 ? 'lime' : k < 2 ? 'forest' : 'leaf');
       }
-      p.set(cx - Math.round(w / 2) + frame, by - hgt - 1 + (frame ? 1 : 0), 'white');   // blown spindrift
     };
-    const k = v % 4, j = ((v >> 2) % 4) - 1;   // 16 layouts: pattern x horizontal jitter
-    if (k === 0) { mound(5 + j, 11, 5, 4); mound(12 + j, 5, 3, 2); }
-    else if (k === 1) { mound(8 + j, 12, 6, 5); }
-    else if (k === 2) { mound(4 + j, 7, 4, 3); mound(11 + j, 13, 4, 3); }
-    else { mound(7 + j, 9, 5, 4); mound(13 + j, 14, 2, 1); }
+    const lean = frame ? 1 : 0;
+    for (const [row, base] of [[0, 7], [1, 15]]) {
+      for (let x = (row + v) % 2; x < T; x += 2) {
+        const h = 5 + Math.floor(hash(x, v, row) * 3);
+        blade(x, base, h, (x + row) % 4 === 0 ? lean : (x + row) % 4 === 2 ? -lean : 0);
+      }
+      p.hline(0, 15, base, 'forest');
+    }
     return p;
   }
-  function cobble(v) {
-    const p = Pix(T, T).fill('dusk');
-    for (let row = 0; row < 4; row++) {
-      const off = row % 2 ? 4 : 0;
-      for (let col = -1; col < 3; col++) {
-        const x0 = col * 8 + off, y0 = row * 4;
-        const w = 7, h = 3;
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-          const edgeTL = x === 0 || y === 0, edgeBR = x === w - 1 || y === h - 1;
-          p.set(x0 + x, y0 + y, edgeTL ? 'snow2' : edgeBR ? 'slate' : 'frost');
-        }
-      }
+  function path(v) {
+    const p = Pix(T, T).fill('sand');
+    for (let k = 0; k < 5; k++) {
+      const x = (hash(v, k, 7) * 15) | 0, y = (hash(k, v, 9) * 15) | 0;
+      p.set(x, y, k < 2 ? 'tan' : 'cream'); if (k === 0) p.set(x + 1, y, 'tan');
     }
-    for (let k = 0; k < 4; k++) p.set((hash(v, k, 7) * 16) | 0, (hash(k, v, 9) * 16) | 0, 'snow1');
+    if (v === 1) { p.set(5, 9, 'cream'); p.set(6, 9, 'cream'); p.set(5, 10, 'tan'); p.set(6, 10, 'tan'); }   // a pebble
     return p;
   }
   function cliff(v, capped) {
-    const p = Pix(T, T).fill('night3');
-    // lit facets (upper left) and cracks
+    // a grassy ledge: warm earth face with soft strata, a rounded grass lip on top
+    const p = Pix(T, T).fill('tan');
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-      const f = ((x + y * 2 + v * 5) % 11);
-      if (f < 3 && x + y < 18) p.set(x, y, 'night4');
-      if (f === 5) p.set(x, y, 'night2');
+      if ((y + Math.floor(Math.sin((x + v * 3) * 0.7) * 1.5)) % 6 === 0) p.set(x, y, 'sand');
+      if ((y + Math.floor(Math.sin((x + v * 3) * 0.7) * 1.5)) % 6 === 5) p.set(x, y, 'cocoa');
     }
-    p.vline(5 + (v % 4), 3, 9, 'night2'); p.set(6 + (v % 4), 9, 'night2');
-    p.hline(0, 15, 15, 'night2');
+    p.hline(0, 15, 15, 'cocoa');
     if (capped) {
       for (let x = 0; x < T; x++) {
-        const d = 3 + ((x * 7 + v) % 5 === 0 ? 2 : (x * 3 + v) % 4 === 0 ? 1 : 0);
-        for (let y = 0; y < d; y++) p.set(x, y, y === 0 ? 'white' : y === d - 1 ? 'frost' : 'snow1');
+        const d = 4 + ((x * 7 + v) % 5 === 0 ? 1 : 0);
+        for (let y = 0; y < d; y++) p.set(x, y, y === d - 1 ? 'leaf' : y === 0 ? 'lime' : 'grass');
+        if ((x + v) % 5 === 2) p.set(x, d, 'leaf');
       }
     }
     return p;
   }
-  function ice(v) {
-    const p = Pix(T, T).fill('dusk');
-    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if ((x - y + 32 + v * 3) % 13 < 2) p.set(x, y, 'frost');
-    p.set(3, 3, 'ice1'); p.set(4, 3, 'white'); p.set(12, 10, 'ice1');
-    for (let k = 0; k < 6; k++) p.set(6 + k, 8 + (k % 2), 'slate');
+  function water(v, frame) {
+    const p = Pix(T, T).fill('sky');
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if ((x * 2 + y * 3 + v * 5) % 17 === 0) p.set(x, y, 'ocean');
+    // drifting ripples
+    const r = (frame + v) % 2;
+    p.hline(3 + r, 6 + r, 4, 'ice'); p.hline(10 - r, 13 - r, 11, 'ice'); p.set(4 + r, 3, 'cloud');
+    if (v === 1) {   // a lily pad with a flower
+      p.oval(9, 6, 3.5, 2.5, (dx) => (dx > 0.3 ? 'leaf' : 'grass'));
+      p.set(9, 6, 'sky'); p.set(10, 6, 'sky');
+      p.set(8, 5, 'blush'); p.set(7, 5, 'pink'); p.set(8, 4, 'pink'); p.set(9, 5, 'pink');
+    }
     return p;
   }
 
   /* ---------------- objects ---------------- */
-  function pine(v) {
-    const p = Pix(T, 32);
-    const tiers = 4, cx = 8;
-    for (let k = 0; k < tiers; k++) {
-      const top = 1 + k * 6, h = 9, wmax = 3 + k * 1.5;
-      for (let y = 0; y < h; y++) {
-        const w = Math.round(wmax * (y / (h - 1)) + 0.5);
-        for (let x = -w; x <= w; x++) {
-          const yy = top + y;
-          let c = x < 0 ? 'night3' : 'night2';
-          if (x < 0 && (y < 3 || x === -w)) c = y < 2 ? 'snow1' : 'snow2';
-          if (x >= 0 && y < 2) c = 'snow2';
-          if (y === h - 1 && Math.abs(x) >= w - 1) c = x < 0 ? 'snow2' : 'night1';
-          p.set(cx + x, yy, c);
-        }
-      }
-    }
-    p.rect(7, 26, 2, 4, 'skin0'); p.set(7, 26, 'fur0');
-    p.outline('ink');
+  // round storybook tree: a big puffy canopy with fruit, chunky trunk (16 x 28)
+  function tree(v) {
+    const p = Pix(T, 28);
+    p.rect(6, 17, 4, 10, 'cocoa'); p.vline(6, 17, 26, 'tan'); p.set(9, 20, 'ink');
+    p.hline(5, 10, 26, 'cocoa');
+    const leaf = (dx, dy) => (dx + dy * 1.2 < -0.55 ? 'mint' : dx + dy < 0.2 ? 'lime' : dx + dy < 0.9 ? 'grass' : 'leaf');
+    p.oval(8, 10, 7.6, 8, leaf);
+    p.oval(4.5, 13, 4, 4, leaf); p.oval(11.5, 13, 4, 4, (dx, dy) => (dy > 0.2 ? 'leaf' : 'grass'));
+    p.oval(8, 5, 5, 4, leaf);
+    // leaf clumps and fruit (apples, peaches or blossom by variant)
+    const fruit = [['cherry', 'pink'], ['orange', 'butter'], ['pink', 'white'], ['cherry', 'pink']][v % 4];
+    for (const [x, y] of [[4, 8], [11, 6], [9, 13], [3, 13]]) { p.set(x, y, fruit[0]); p.set(x, y - 1, fruit[1]); p.set(x + 1, y, fruit[0]); }
+    p.hline(5, 7, 3, 'mint');
+    p.outline('forest');
     return p;
   }
   function bush(v) {
     const p = Pix(T, T);
-    for (let y = 0; y < 11; y++) for (let x = 0; x < 14; x++) {
-      const dx = x - 6.5, dy = y - 5.5;
-      if (dx * dx / 42 + dy * dy / 30 > 1) continue;
-      let c = dy < -1.5 ? (dx < 1 ? 'snow1' : 'snow2') : dx < 0 ? 'night3' : 'night2';
-      if (dy > -2 && dy < -0.5 && (x + v) % 3 === 0) c = 'snow2';
-      p.set(x + 1, y + 4, c);
-    }
-    p.outline('ink');
+    p.oval(8, 9, 7, 5.5, (dx, dy) => (dy < -0.4 && dx < 0.3 ? 'lime' : dx + dy < 0.6 ? 'grass' : 'leaf'));
+    const berry = v % 2 ? 'cherry' : 'lilac';
+    for (const [x, y] of [[4, 8], [9, 7], [12, 10], [6, 11]]) { p.set(x, y, berry); p.set(x, y - 1, 'white'); }
+    p.outline('forest');
     return p;
   }
   function rock(v) {
     const p = Pix(T, T);
-    for (let y = 0; y < 11; y++) for (let x = 0; x < 13; x++) {
-      const dx = x - 6, dy = y - 6;
-      if (dx * dx / 40 + dy * dy / 32 > 1) continue;
-      let c = dx + dy < -3 ? 'dusk' : dx + dy < 3 ? 'slate' : 'night4';
-      if (dy < -3) c = dx < 1 ? 'snow1' : 'snow2';
-      p.set(x + 1, y + 4, c);
-    }
-    p.outline('ink');
+    p.oval(8, 10, 6.5, 5, (dx, dy) => (dx + dy < -0.7 ? 'paper' : dx + dy < 0.3 ? 'cream' : dx + dy < 1 ? 'sand' : 'tan'));
+    p.hline(5, 9, 6, 'lime'); p.hline(4, 6, 7, 'grass'); p.set(6, 6, 'mint');   // a cap of moss
+    p.outline('cocoa');
     return p;
   }
   function fence(horizontal) {
+    // white picket fence
     const p = Pix(T, T);
     if (horizontal) {
-      for (const x of [2, 13]) { p.rect(x, 5, 2, 10, 'skin0'); p.vline(x, 5, 14, 'skin1'); p.set(x, 4, 'snow1'); p.set(x + 1, 4, 'snow1'); }
-      p.rect(0, 7, 16, 2, 'skin1'); p.hline(0, 15, 9, 'skin0'); p.rect(0, 11, 16, 2, 'skin1'); p.hline(0, 15, 13, 'skin0');
-      p.hline(0, 15, 6, 'snow1');
+      for (const x of [1, 6, 11]) { p.rect(x, 4, 3, 11, 'white'); p.vline(x + 2, 5, 14, 'cloud'); p.set(x + 1, 3, 'white'); }
+      p.rect(0, 7, 16, 2, 'paper'); p.hline(0, 15, 8, 'cloud'); p.rect(0, 11, 16, 2, 'paper'); p.hline(0, 15, 12, 'cloud');
     } else {
-      p.rect(7, 0, 2, 16, 'skin1'); p.vline(8, 0, 15, 'skin0'); p.set(7, 0, 'snow1');
+      p.rect(6, 1, 4, 15, 'white'); p.vline(9, 1, 15, 'cloud'); p.hline(7, 8, 0, 'white');
     }
-    p.outline('fur0');
+    p.outline('lilac');
     return p;
   }
-  function brazier(frame) {
+  function lamp(frame) {
+    // a little garden lantern on a post, glowing honey
     const p = Pix(T, 24);
-    p.rect(7, 12, 2, 11, 'night3'); p.vline(7, 12, 22, 'slate');
-    p.rect(3, 9, 10, 3, 'slate'); p.hline(3, 12, 9, 'dusk'); p.hline(4, 11, 11, 'night3');
-    const f = [[[6, 8, 4], [5, 7, 6], [6, 5, 4], [7, 3, 2]], [[6, 8, 4], [5, 7, 6], [5, 5, 4], [6, 3, 2]], [[6, 8, 4], [5, 7, 6], [7, 5, 3], [8, 2, 2]]][frame % 3];
-    for (const [x, y, w] of f) p.hline(x, x + w - 1, y, 'ember');
-    p.hline(6, 9, 7, 'amber'); p.hline(7 + (frame === 1 ? -1 : 0), 8 + (frame === 1 ? -1 : 0), 6, 'gold'); p.set(7 + (frame % 2), 5, 'pale');
+    p.rect(7, 10, 2, 13, 'grape'); p.vline(7, 10, 22, 'lilac'); p.rect(5, 21, 6, 2, 'grape');
+    p.rect(4, 3, 8, 7, 'grape'); p.rect(5, 4, 6, 5, frame === 1 ? 'butter' : 'lemon'); p.set(6, 5, 'white'); p.rect(5, 7, 6, 2, 'honey');
+    p.hline(3, 12, 2, 'lilac'); p.hline(5, 10, 1, 'lilac'); p.set(7, 0, 'lilac'); p.set(8, 0, 'lilac');
     p.outline('ink');
     return p;
   }
   function sign() {
     const p = Pix(T, T);
-    p.rect(7, 9, 2, 6, 'skin0');
-    p.rect(2, 3, 12, 7, 'skin1'); p.hline(2, 13, 3, 'skin2'); p.hline(2, 13, 9, 'skin0');
-    p.hline(4, 11, 5, 'fur1'); p.hline(4, 9, 7, 'fur1');
-    p.hline(2, 13, 2, 'snow1');
-    p.outline('fur0');
+    p.rect(7, 9, 2, 6, 'cocoa');
+    p.rect(2, 3, 12, 7, 'sand'); p.hline(2, 13, 3, 'cream'); p.hline(2, 13, 9, 'tan');
+    p.hline(4, 11, 5, 'cocoa'); p.hline(4, 9, 7, 'cocoa');
+    p.set(12, 4, 'pink'); p.set(13, 5, 'pink'); p.set(12, 5, 'lemon');   // a flower tucked on the corner
+    p.outline('cocoa');
     return p;
   }
-  function snowman() {
-    const p = Pix(T, 24);
-    const ball = (cx, cy, r) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) p.set(cx + x, cy + y, x + y < -r * 0.4 ? 'white' : x + y > r * 0.6 ? 'frost' : 'snow1'); };
-    ball(8, 18, 6); ball(8, 9, 4);
-    p.set(7, 8, 'ink'); p.set(9, 8, 'ink'); p.hline(8, 10, 10, 'ember'); p.set(11, 10, 'amber');
-    p.rect(5, 3, 7, 2, 'crim0'); p.rect(6, 1, 5, 2, 'crim1'); p.hline(4, 12, 5, 'crim0');
-    p.set(8, 16, 'ink'); p.set(8, 19, 'ink'); p.hline(2, 4, 13, 'skin0'); p.hline(12, 14, 13, 'skin0');
-    p.outline('fur0');
-    return p;
-  }
-  function grave(v) {
-    const p = Pix(T, T);
-    for (let y = 3; y < 15; y++) for (let x = 4; x < 12; x++) {
-      if (y < 6 && (x - 7.5) ** 2 + (y - 6) ** 2 > 14) continue;
-      p.set(x, y, x < 6 ? 'dusk' : x > 9 ? 'night4' : 'slate');
-    }
-    p.vline(8, 6, 11, 'night3'); p.hline(6, 10, 8, 'night3');
-    p.hline(5, 10, 3, 'snow1'); p.hline(4, 11, 4, 'snow2');
-    p.hline(3, 12, 15, 'frost');
+  function mailbox() {
+    const p = Pix(T, 20);
+    p.rect(7, 10, 2, 9, 'cocoa');
+    p.rect(3, 4, 10, 6, 'sky'); p.hline(4, 11, 3, 'sky'); p.hline(4, 11, 4, 'ice'); p.rect(3, 8, 10, 2, 'ocean');
+    p.rect(12, 1, 1, 5, 'cherry'); p.rect(13, 1, 2, 2, 'cherry');   // the flag is up: mail!
+    p.rect(4, 5, 3, 2, 'white');
     p.outline('ink');
     return p;
   }
-  function deadTree(v) {
-    const p = Pix(T, 32);
-    p.rect(7, 14, 3, 17, 'fur1'); p.vline(7, 14, 30, 'fur2');
-    const br = [[8, 14, -1, -1, 7], [9, 18, 1, -1, 6], [8, 22, -1, -1, 5], [9, 11, 1, -1, 5], [8, 9, 0, -1, 6]];
-    for (const [x0, y0, dx, dy, n] of br) for (let k = 0; k < n; k++) { p.set(x0 + dx * k, y0 + dy * k, 'fur1'); if (k === n - 1) p.set(x0 + dx * k, y0 + dy * k - 1, 'snow1'); }
+  function mushroom(v) {
+    const p = Pix(T, 20);
+    p.rect(6, 11, 4, 8, 'paper'); p.vline(9, 11, 18, 'cream');
+    p.oval(8, 9, 7.5, 5, (dx, dy) => (dy > 0.55 ? 'berry' : dx + dy < -0.6 ? 'pink' : 'rose'));
+    for (const [x, y] of [[5, 7], [10, 6], [8, 9], [12, 9]]) { p.set(x, y, 'white'); p.set(x + 1, y, 'white'); }
+    p.hline(3, 12, 13, 'berry');
+    p.outline('ink');
+    return p;
+  }
+  function stump() {
+    const p = Pix(T, T);
+    p.rect(3, 7, 10, 7, 'cocoa'); p.vline(4, 7, 13, 'tan'); p.vline(8, 8, 13, 'ink');
+    p.oval(8, 6.5, 5.5, 2.5, (dx, dy) => (Math.hypot(dx, dy) < 0.55 ? 'sand' : 'cream'));
+    p.set(8, 6, 'tan');
+    p.hline(2, 13, 14, 'cocoa'); p.set(12, 9, 'lime'); p.set(12, 10, 'grass');
+    p.outline('ink');
+    return p;
+  }
+  function hive() {
+    const p = Pix(T, 20);
+    p.rect(7, 15, 2, 4, 'cocoa');
+    for (const [y, w] of [[2, 3], [5, 5], [8, 6], [11, 5], [14, 4]]) { p.oval(8, y + 1, w, 1.9, (dx) => (dx < -0.3 ? 'lemon' : dx < 0.4 ? 'honey' : 'orange')); }
+    p.rect(7, 10, 2, 2, 'cocoa');
     p.outline('ink');
     return p;
   }
 
   /* ---------------- interiors ---------------- */
   function floor(v) {
-    const p = Pix(T, T).fill('skin1');
-    // long floorboards: one butt-joint per board, staggered
-    for (let y = 0; y < T; y += 4) { p.hline(0, 15, y + 3, 'skin0'); const seam = (v * 5 + y * 7 + 3) % 16; p.vline(seam, y, y + 2, 'skin0'); p.set((seam + 7) % 16, y + 1, 'skin2'); }
-    p.set(3 + v % 7, 1, 'skin2'); p.set(9, 9, 'skin2');
+    const p = Pix(T, T).fill('sand');
+    for (let y = 0; y < T; y += 4) { p.hline(0, 15, y + 3, 'tan'); const seam = (v * 5 + y * 7 + 3) % 16; p.vline(seam, y, y + 2, 'tan'); p.set((seam + 7) % 16, y + 1, 'cream'); }
     return p;
   }
   function wall(v, window_) {
-    const p = Pix(T, T).fill('crim0');
-    for (let x = v % 2; x < T; x += 4) p.vline(x, 0, 10, 'wine');
-    p.rect(0, 11, 16, 5, 'skin0'); p.hline(0, 15, 11, 'skin1'); p.hline(0, 15, 15, 'fur0');
+    // striped cream wallpaper over a wooden dado
+    const p = Pix(T, T).fill('paper');
+    for (let x = v % 2 * 2; x < T; x += 4) p.vline(x, 0, 10, 'blush');
+    p.rect(0, 11, 16, 5, 'tan'); p.hline(0, 15, 11, 'sand'); p.hline(0, 15, 15, 'cocoa');
     if (window_) {
-      p.rect(4, 2, 8, 7, 'fur0'); p.rect(5, 3, 6, 5, 'night2'); p.vline(7, 3, 7, 'fur0'); p.hline(5, 10, 5, 'fur0');
-      p.set(5, 3, 'night4'); p.set(9, 4, 'snow1'); p.set(6, 6, 'snow1'); p.hline(4, 11, 9, 'snow2');
+      p.rect(3, 1, 10, 9, 'cocoa'); p.rect(4, 2, 8, 7, 'sky'); p.rect(4, 6, 8, 3, 'ice');
+      p.vline(8, 2, 8, 'cocoa'); p.hline(4, 11, 5, 'cocoa'); p.set(5, 3, 'white'); p.set(10, 7, 'cloud');
+      p.rect(2, 9, 12, 2, 'leaf'); for (const x of [3, 6, 9, 12]) p.set(x, 9, x % 2 ? 'pink' : 'lemon');   // window box
     }
     return p;
   }
-  function counter() { const p = Pix(T, T); p.rect(0, 2, 16, 4, 'skin2'); p.hline(0, 15, 2, 'pale'); p.rect(0, 6, 16, 10, 'skin0'); p.rect(2, 8, 5, 6, 'wine'); p.rect(9, 8, 5, 6, 'wine'); p.hline(0, 15, 6, 'fur0'); return p; }
+  function counter() { const p = Pix(T, T); p.rect(0, 2, 16, 4, 'cream'); p.hline(0, 15, 2, 'white'); p.rect(0, 6, 16, 10, 'tan'); p.rect(2, 8, 5, 6, 'sand'); p.rect(9, 8, 5, 6, 'sand'); p.hline(0, 15, 6, 'cocoa'); return p; }
   function bed() {
     const p = Pix(T, 32);
-    p.rect(1, 0, 14, 4, 'skin0'); p.hline(1, 14, 0, 'skin1');
-    p.rect(2, 4, 12, 5, 'snow1'); p.hline(2, 13, 8, 'snow2');
-    p.rect(1, 9, 14, 20, 'teal1'); p.rect(2, 10, 12, 2, 'teal2'); p.vline(1, 9, 28, 'teal0'); p.vline(14, 9, 28, 'teal0');
-    for (let y = 14; y < 28; y += 5) p.hline(2, 13, y, 'teal0');
-    p.rect(1, 29, 14, 2, 'skin0');
-    p.outline('fur0');
+    p.rect(1, 0, 14, 4, 'tan'); p.hline(1, 14, 0, 'sand');
+    p.rect(2, 4, 12, 5, 'white'); p.hline(2, 13, 8, 'cloud');
+    p.rect(1, 9, 14, 20, 'pink'); p.rect(2, 10, 12, 2, 'blush'); p.vline(1, 9, 28, 'rose'); p.vline(14, 9, 28, 'rose');
+    for (let y = 14; y < 28; y += 5) for (let x = 3; x < 13; x += 4) { p.set(x, y, 'white'); p.set(x + 1, y + 1, 'lemon'); }
+    p.rect(1, 29, 14, 2, 'tan');
+    p.outline('cocoa');
     return p;
   }
   function shelf() {
-    const p = Pix(T, T).fill('skin0');
-    const books = ['crim1', 'teal2', 'gold', 'vio2', 'slate', 'ember', 'teal1', 'crim0'];
-    for (const y0 of [1, 8]) { for (let x = 1; x < 15; x++) { const c = books[(x * 3 + y0) % books.length]; p.vline(x, y0 + ((x * 5) % 3 === 0 ? 1 : 0), y0 + 5, c); } p.hline(0, 15, y0 + 6, 'fur0'); }
+    const p = Pix(T, T).fill('tan');
+    const books = ['rose', 'aqua', 'lemon', 'lilac', 'sky', 'orange', 'grass', 'pink'];
+    for (const y0 of [1, 8]) { for (let x = 1; x < 15; x++) { const c = books[(x * 3 + y0) % books.length]; p.vline(x, y0 + ((x * 5) % 3 === 0 ? 1 : 0), y0 + 5, c); } p.hline(0, 15, y0 + 6, 'cocoa'); }
     return p;
   }
-  function fireplace(frame) {
-    const p = Pix(T, T).fill('slate');
-    for (let y = 0; y < T; y += 4) for (let x = (y / 4) % 2 * 3; x < T; x += 6) p.hline(x, x + 4, y, 'night4');
-    p.rect(3, 6, 10, 10, 'ink');
-    const fl = [[4, 15, 8], [5, 13, 6], [6, 11, 4], [7, 9, 2]];
-    fl.forEach(([x, y, w], i) => p.hline(x + (frame === i % 3 ? 1 : 0), x + w - 1, y, i < 2 ? 'ember' : 'amber'));
-    p.hline(6, 9, 14, 'gold'); p.set(7 + (frame % 2), 12, 'pale');
-    p.hline(2, 13, 5, 'night3');
+  function stove(frame) {
+    // a round cast-iron stove with a kettle and a cosy glow
+    const p = Pix(T, T).fill('paper');
+    for (let x = 0; x < T; x += 4) p.vline(x, 0, 15, 'blush');
+    p.rect(3, 5, 10, 10, 'grape'); p.rect(4, 6, 8, 8, 'shade');
+    p.rect(5, 9, 6, 4, frame === 1 ? 'honey' : 'orange'); p.hline(6, 9, 10, frame === 2 ? 'butter' : 'lemon');
+    p.rect(6, 1, 4, 3, 'sky'); p.set(10, 2, 'sky'); p.set(11, 1, 'sky'); p.hline(6, 9, 1, 'ice');   // kettle
+    p.hline(2, 13, 4, 'lilac'); p.hline(3, 12, 15, 'grape');
     return p;
   }
-  function table() { const p = Pix(T, T); p.rect(1, 3, 14, 7, 'skin1'); p.hline(1, 14, 3, 'skin2'); p.hline(1, 14, 9, 'skin0'); p.rect(2, 10, 2, 5, 'skin0'); p.rect(12, 10, 2, 5, 'skin0'); p.set(6, 5, 'snow1'); p.set(7, 5, 'gold'); p.outline('fur0'); return p; }
-  function barrel() { const p = Pix(T, T); p.rect(3, 2, 10, 13, 'skin0'); p.vline(4, 2, 14, 'skin1'); p.hline(3, 12, 4, 'night3'); p.hline(3, 12, 11, 'night3'); p.hline(4, 11, 2, 'skin1'); p.outline('fur0'); return p; }
-  function rug(v) { const p = Pix(T, T).fill('crim1'); for (let i = 0; i < T; i++) { p.set(i, (i + v) % 4 === 0 ? 7 : 8, 'gold'); } p.hline(0, 15, 0, 'crim0'); p.hline(0, 15, 15, 'crim0'); return p; }
-  function mat() { const p = Pix(T, T).fill('skin1'); p.rect(2, 4, 12, 10, 'wine'); p.rect(3, 5, 10, 8, 'crim0'); p.hline(3, 12, 8, 'gold'); return p; }
+  function table() { const p = Pix(T, T); p.rect(1, 3, 14, 7, 'white'); for (let x = 1; x < 15; x += 2) p.set(x, 3, 'pink'); p.hline(1, 14, 9, 'blush'); p.rect(2, 10, 2, 5, 'tan'); p.rect(12, 10, 2, 5, 'tan'); p.rect(6, 4, 3, 3, 'sky'); p.set(9, 5, 'lemon'); p.outline('cocoa'); return p; }
+  function plant() { const p = Pix(T, T); p.rect(4, 10, 8, 5, 'orange'); p.hline(4, 11, 10, 'honey'); p.oval(8, 6, 5, 4.5, (dx, dy) => (dx + dy < 0 ? 'lime' : 'grass')); p.set(6, 4, 'pink'); p.set(10, 5, 'lemon'); p.outline('cocoa'); return p; }
+  function rug(v) { const p = Pix(T, T).fill('lavender'); for (let i = 0; i < T; i++) { p.set(i, (i + v) % 4 === 0 ? 7 : 8, 'white'); } p.hline(0, 15, 0, 'lilac'); p.hline(0, 15, 15, 'lilac'); return p; }
+  function mat() { const p = Pix(T, T).fill('sand'); p.rect(2, 4, 12, 10, 'rose'); p.rect(3, 5, 10, 8, 'pink'); p.hline(3, 12, 8, 'butter'); return p; }
 
   /* ---------------- buildings ---------------- */
+  // roof ramps dark -> light
   const ROOFS = {
-    crim: ['wine', 'crim0', 'crim1', 'ember'], vio: ['vio0', 'vio1', 'vio2', 'vio3'],
-    teal: ['teal0', 'teal1', 'teal2', 'teal3'], slate: ['night2', 'night3', 'night4', 'slate'],
+    rose: ['berry', 'rose', 'pink', 'blush'], sky: ['navy', 'ocean', 'sky', 'ice'],
+    mint: ['teal', 'aqua', 'seafoam', 'mint'], lilac: ['grape', 'lilac', 'lavender', 'blush'], honey: ['rust', 'orange', 'honey', 'lemon'],
   };
   const ICONS = {
-    inn: ['..ggg..', '.g...g.', 'gggggg.', '.......'], // a tankard-ish cup
-    book: ['.ggggg.', 'gg.g.gg', 'gg.g.gg', '.ggggg.'],
     home: ['...g...', '..ggg..', '.ggggg.', '.g.g.g.'],
+    book: ['.ggggg.', 'gg.g.gg', 'gg.g.gg', '.ggggg.'],
+    leaf: ['...gg..', '..ggg..', '.ggg...', 'g......'],
   };
-  /* spec: { w, h (tiles), roof, wall: 'wood'|'stone', door: column, windows: [cols], icon } */
+  /* spec: { w, h (tiles), roof, door: column, windows: [cols], icon } */
   function building(spec) {
     const W = spec.w * T, H = spec.h * T;
     const p = Pix(W, H);
     const wallTop = H - 2 * T + 2;
-    const R = ROOFS[spec.roof] || ROOFS.crim;
-    // roof: shingle rows, darker toward the eaves, a thick snow blanket on top with drips
-    for (let y = 0; y < wallTop; y++) for (let x = 0; x < W; x++) {
-      const row = Math.floor(y / 4);
-      const off = row % 2 ? 4 : 0;
-      let c = R[y > wallTop - 6 ? 0 : (x + off) % 8 === 0 ? 1 : y % 4 === 3 ? 1 : 2];
-      if ((x + off) % 8 === 1 && y % 4 < 2) c = R[3];
-      p.set(x, y, c);
+    const R = ROOFS[spec.roof] || ROOFS.rose;
+    // a soft, rounded roof: scalloped shingle rows with a bright ridge, eaves rounded at the ends
+    for (let y = 0; y < wallTop; y++) {
+      const inset = y < 4 ? 4 - y : 0;
+      for (let x = inset; x < W - inset; x++) {
+        const row = Math.floor(y / 5), off = row % 2 ? 3 : 0;
+        const sc = (x + off) % 6, yy = y % 5;
+        let c = R[2];
+        if (yy === 4 || (yy === 3 && (sc === 0 || sc === 5))) c = R[1];
+        if (yy === 0 && sc > 1 && sc < 5) c = R[3];
+        if (y >= wallTop - 3) c = R[0];
+        p.set(x, y, c);
+      }
     }
-    for (let x = 0; x < W; x++) {
-      const d = 6 + ((x * 7) % 9 === 0 ? 3 : (x * 5) % 7 === 0 ? 1 : 0);
-      for (let y = 0; y < d; y++) p.set(x, y, y < 2 ? 'white' : y < d - 1 ? 'snow1' : 'frost');
-    }
-    // eave icicles
-    for (let x = 2; x < W - 2; x += 5) { p.vline(x, wallTop - 1, wallTop + 1 + (x % 3), 'ice1'); p.set(x, wallTop - 1, 'white'); }
-    // walls
+    p.hline(5, W - 6, 1, R[3]); p.hline(4, W - 5, 2, R[3]);
+    // chimney with a puff of steam
+    if (spec.chimney !== false) { const cx = W - 16; p.rect(cx, 0, 6, 7, 'cocoa'); p.hline(cx, cx + 5, 0, 'tan'); p.vline(cx, 1, 6, 'tan'); }
+    // cream walls with timber trim
     for (let y = wallTop; y < H; y++) for (let x = 0; x < W; x++) {
-      let c;
-      if (spec.wall === 'stone') { const off = Math.floor((y - wallTop) / 4) % 2 ? 4 : 0; c = (y - wallTop) % 4 === 3 || (x + off) % 8 === 7 ? 'night3' : (x + off) % 8 === 0 ? 'dusk' : 'slate'; }
-      else c = (y - wallTop) % 5 === 4 ? 'fur0' : (x % 11 === 0 ? 'skin0' : 'skin1');
+      let c = 'cream';
+      if (y === wallTop || y === wallTop + 1) c = 'tan';
+      else if (x === 0 || x === W - 1 || (x % 32 === 0)) c = 'tan';
+      else if ((x + y) % 9 === 0) c = 'paper';
       p.set(x, y, c);
     }
-    p.hline(0, W - 1, H - 1, 'fur0');
-    // glowing windows
+    p.hline(0, W - 1, H - 1, 'cocoa'); p.hline(0, W - 1, H - 2, 'sand');
+    // round-topped windows with flower boxes
     for (const col of spec.windows || []) {
       const x0 = col * T + 3, y0 = wallTop + 5;
-      p.rect(x0 - 1, y0 - 1, 12, 11, 'fur0');
-      p.rect(x0, y0, 10, 9, 'amber'); p.rect(x0, y0, 10, 3, 'gold'); p.rect(x0 + 1, y0 + 1, 3, 1, 'pale');
-      p.vline(x0 + 4, y0, y0 + 8, 'fur0'); p.hline(x0, x0 + 9, y0 + 4, 'fur0');
-      p.hline(x0 - 1, x0 + 10, y0 + 10, 'snow1');
+      p.rect(x0 - 1, y0, 12, 10, 'cocoa'); p.hline(x0, x0 + 9, y0 - 1, 'cocoa');
+      p.rect(x0, y0 + 1, 10, 8, 'sky'); p.hline(x0 + 1, x0 + 8, y0, 'sky'); p.rect(x0, y0 + 5, 10, 4, 'ice');
+      p.vline(x0 + 4, y0, y0 + 8, 'cocoa'); p.vline(x0 + 5, y0, y0 + 8, 'cocoa'); p.set(x0 + 1, y0 + 1, 'white'); p.set(x0 + 2, y0 + 1, 'white');
+      p.rect(x0 - 1, y0 + 9, 12, 3, 'leaf'); p.hline(x0 - 1, x0 + 10, y0 + 11, 'cocoa');
+      for (let i = 0; i < 5; i++) p.set(x0 + i * 2 + 1, y0 + 8, ['pink', 'lemon', 'white', 'pink', 'lavender'][i]);
     }
-    // door with a lit threshold
+    // a rounded door with a heart window and a welcome step
     if (spec.door != null) {
       const x0 = spec.door * T + 2, y0 = H - 22;
-      p.rect(x0 - 1, y0 - 1, 14, 23, 'fur0');
-      p.rect(x0, y0, 12, 21, 'crim0'); p.rect(x0 + 1, y0 + 1, 10, 4, 'wine');
-      for (let y = y0 + 6; y < y0 + 20; y += 5) p.hline(x0 + 1, x0 + 10, y, 'wine');
-      p.set(x0 + 9, y0 + 11, 'gold'); p.set(x0 + 9, y0 + 12, 'amber');
-      p.hline(x0 - 1, x0 + 12, H - 1, 'slate');
-      // sign icon above the door
+      for (let y = 0; y < 22; y++) for (let x = 0; x < 12; x++) {
+        const top = y < 4 && (x - 5.5) ** 2 + (y - 5) ** 2 > 36;
+        if (top) continue;
+        p.set(x0 + x, y0 + y, x === 0 || x === 11 || y === 0 || (y < 3 && (x < 2 || x > 9)) ? 'cocoa' : x < 6 ? 'rose' : 'berry');
+      }
+      for (let y = y0 + 6; y < y0 + 20; y += 5) p.hline(x0 + 2, x0 + 9, y, 'berry');
+      p.set(x0 + 4, y0 + 4, 'pink'); p.set(x0 + 6, y0 + 4, 'pink'); p.hline(x0 + 4, x0 + 6, y0 + 5, 'pink'); p.set(x0 + 5, y0 + 6, 'pink');
+      p.set(x0 + 9, y0 + 12, 'lemon'); p.set(x0 + 9, y0 + 13, 'honey');
+      p.hline(x0 - 1, x0 + 12, H - 1, 'sand');
       const ic = ICONS[spec.icon];
       if (ic) {
         const ix = x0 + 2, iy = wallTop - 9;
-        p.rect(ix - 1, iy - 1, 9, ic.length + 2, 'skin0');
-        ic.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'g') p.set(ix + x, iy + y, 'gold'); }));
+        p.rect(ix - 1, iy - 1, 9, ic.length + 2, 'paper'); p.hline(ix - 1, ix + 7, iy + ic.length + 1, 'tan');
+        ic.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === 'g') p.set(ix + x, iy + y, R[1]); }));
       }
     }
     p.outline('ink');
@@ -346,11 +362,12 @@
   }
 
   const PAINT = {
-    snow, drift, cobble, ice,
+    grass, flowers, tall, path, water,
     cliff: (v) => cliff(v, false), cliffCap: (v) => cliff(v, true),
-    pine, bush, rock, snowman: () => snowman(), fenceH: () => fence(true), fenceV: () => fence(false), brazier, sign, grave, deadTree,
-    floor, wall: (v) => wall(v, false), window: (v) => wall(v, true), counter, bed, shelf, fireplace, table, barrel, rug, mat,
+    tree, bush, rock, fenceH: () => fence(true), fenceV: () => fence(false), lamp, sign, mailbox: () => mailbox(), mushroom, stump: () => stump(), hive: () => hive(),
+    floor, wall: (v) => wall(v, false), window: (v) => wall(v, true), counter, bed, shelf, stove, table, plant: () => plant(), rug, mat,
   };
+  const ANIMATED = new Set(['tall', 'water', 'lamp', 'stove']);
   const cache = new Map();
   function get(key, variant = 0, frame = 0) {
     const k = key + ':' + variant + ':' + frame;
@@ -358,8 +375,7 @@
     if (!c) {
       const f = PAINT[key];
       if (!f) throw new Error('tile ' + key);
-      const animated = key === 'drift' || key === 'brazier' || key === 'fireplace';
-      c = toCanvas(animated ? f(variant, frame) : f(variant));
+      c = toCanvas(ANIMATED.has(key) ? f(variant, frame) : f(variant));
       cache.set(k, c);
     }
     return c;

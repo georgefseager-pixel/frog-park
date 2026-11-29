@@ -1,18 +1,20 @@
-/* SPELLHOWL battle backdrop: the Hushwood at night.
+/* SPELLHOWL battle backdrops: sunny, round and soft.
  *
- * Static layers (sky, moon, stars, three ridges, pines, snowfield) are built once per size into a
- * palette-index buffer, so every pixel stays inside the master palette. Animated layers (aurora,
- * twinkle, drifting fog, falling snow) are drawn per frame; aurora and fog use translucency, as
- * SNES colour math would. Everything is deterministic (seeded), and the sky is deliberately
- * banded with no dither. Layers carry parallax factors so screen shake and drift read as depth.
+ * Static layers (sky, sun, hills, trees, meadow) are built once per size into a palette-index
+ * buffer, so every pixel stays inside the master palette. Animated layers (drifting clouds,
+ * petals and butterflies, fireflies, glittering motes, light shafts) are drawn per frame.
+ * The sky is deliberately banded (no dither). Themes:
+ *   meadow : midday, clouds, rolling hills, flowers         (Clover Meadow)
+ *   glade  : under the trees, light shafts, mushrooms         (Mossy Glade)
+ *   hill   : golden hour, lavender hills, honey light         (Honey Hill)
  */
 (function (G) {
   'use strict';
   const SH = G.SH || (G.SH = {});
   const P = SH.pal;
   const C = P.IDX;
+  const HEX = (n) => P.HEX[C[n]];
 
-  // small deterministic PRNG (mulberry32)
   function rng(seed) {
     return function () {
       seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -22,301 +24,235 @@
     };
   }
 
-  /* Layout for a scene of W x H logical pixels. Ground line is where the fighters' feet go. */
   function layout(W, H, theme, groundAt) {
     const ground = groundAt || H - Math.max(10, Math.round(H * 0.075));
-    const horizon = ground - Math.max(18, Math.round(Math.min(H, ground * 1.08) * 0.17));
-    return { W, H, ground, horizon, theme: theme || THEMES.hushwood };
+    const horizon = ground - Math.max(20, Math.round(Math.min(H, ground * 1.08) * 0.2));
+    return { W, H, ground, horizon, theme };
   }
 
   const THEMES = {
-    // sky bands top -> horizon, moon, aurora colours, ridge tones
-    hushwood: { sky: ['ink', 'night1', 'night2', 'night3', 'night4', 'slate'], aurora: ['teal1', 'teal2', 'teal3'], aurora2: ['vio1', 'vio2'],
-      moon: true, ridge: [['night3', 'night4', 'dusk', 'frost'], ['night2', 'night3', 'slate', 'snow2'], ['night1', 'night2', 'night4', 'frost']], pines: 1 },
-    barrow: { sky: ['ink', 'night1', 'night2', 'vio0', 'night3', 'night4'], aurora: ['teal0', 'teal1', 'teal2'], aurora2: ['vio0', 'vio1'],
-      moon: true, ridge: [['night2', 'night3', 'night4', 'slate'], ['night1', 'night2', 'night3', 'frost'], ['ink', 'night1', 'night3', 'slate']], pines: 0.6 },
-    spire: { sky: ['ink', 'night1', 'vio0', 'night2', 'night3', 'night4'], aurora: ['vio1', 'vio2', 'vio3'], aurora2: ['teal1', 'teal2'],
-      moon: true, ridge: [['night3', 'night4', 'slate', 'frost'], ['night2', 'night3', 'dusk', 'snow2'], ['night1', 'night2', 'slate', 'snow1']], pines: 0.3 },
+    meadow: { sky: ['sky', 'sky', 'ice', 'ice', 'cloud', 'paper'], sun: ['butter', 'lemon'], hills: [['seafoam', 'mint'], ['lime', 'grass'], ['grass', 'leaf']],
+      ground: ['grass', 'lime', 'leaf'], flowers: ['pink', 'white', 'lemon', 'lavender', 'blush'], particles: 'petals', clouds: true, trees: true },
+    glade: { sky: ['ice', 'cloud', 'cloud', 'paper', 'paper', 'butter'], sun: null, hills: [['mint', 'seafoam'], ['leaf', 'grass'], ['forest', 'leaf']],
+      ground: ['leaf', 'grass', 'forest'], flowers: ['rose', 'lemon', 'white'], particles: 'fireflies', canopy: true, mushrooms: true },
+    hill: { sky: ['lilac', 'lavender', 'pink', 'blush', 'butter', 'lemon'], sun: ['butter', 'white'], sunLow: true, hills: [['lavender', 'blush'], ['lilac', 'lavender'], ['grass', 'lime']],
+      ground: ['grass', 'honey', 'leaf'], flowers: ['honey', 'white', 'pink'], particles: 'motes', clouds: true, trees: true },
   };
+  // older theme names
+  THEMES.hushwood = THEMES.meadow; THEMES.barrow = THEMES.glade; THEMES.spire = THEMES.hill;
 
   function buildStatic(W, H, themeName, groundAt) {
-    const L = layout(W, H, THEMES[themeName] || THEMES.hushwood, groundAt);
-    const T = L.theme;
+    const T = THEMES[themeName] || THEMES.meadow;
+    const L = layout(W, H, T, groundAt);
     const buf = new Uint8Array(W * H);
     const set = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = typeof c === 'string' ? C[c] : c; };
     const get = (x, y) => buf[y * W + x];
-    const R = rng(1234);
+    const R = rng(77);
 
     // --- sky: stepped bands, thinner toward the horizon
-    const weights = [0.26, 0.21, 0.17, 0.14, 0.12, 0.10];
+    const weights = [0.24, 0.2, 0.17, 0.15, 0.13, 0.11];
     let y = 0;
-    const skyBottom = L.horizon;
-    const bandEdges = [];
     for (let i = 0; i < T.sky.length; i++) {
-      const h = Math.round(skyBottom * weights[i]);
-      const y1 = i === T.sky.length - 1 ? skyBottom : y + h;
+      const y1 = i === T.sky.length - 1 ? L.horizon : y + Math.round(L.horizon * weights[i]);
       for (let yy = y; yy < y1; yy++) for (let x = 0; x < W; x++) set(x, yy, T.sky[i]);
-      bandEdges.push(y1);
       y = y1;
     }
 
-    // --- stars: fixed field, a few bright crosses (bright ones are animated separately)
-    const stars = [];
-    const n = Math.round((W * L.horizon) / 140);
-    for (let i = 0; i < n; i++) {
-      const sx = Math.floor(R() * W), sy = Math.floor(Math.pow(R(), 1.4) * L.horizon * 0.8);
-      const b = R();
-      set(sx, sy, b > 0.85 ? 'snow1' : b > 0.5 ? 'frost' : 'slate');
-      if (b > 0.93) stars.push([sx, sy]);
-    }
-
-    // --- moon (upper left = the scene's key light) with stepped halo
-    const mx = Math.round(W * 0.2), my = Math.round(L.horizon * 0.3), mr = Math.max(9, Math.round(Math.min(W, H) * 0.055));
-    const lighter = { ink: 'night1', night1: 'night2', night2: 'night3', night3: 'night4', night4: 'slate', slate: 'dusk', vio0: 'night3', vio1: 'vio2', dusk: 'frost' };
-    const names = Object.fromEntries(Object.entries(C).map(([k, v]) => [v, k]));
-    if (T.moon) {
-      for (const [rr, steps] of [[mr * 2.6, 1], [mr * 1.7, 2]]) {
-        for (let yy = Math.floor(my - rr); yy <= my + rr; yy++) for (let xx = Math.floor(mx - rr); xx <= mx + rr; xx++) {
-          if (xx < 0 || yy < 0 || xx >= W || yy >= L.horizon) continue;
-          if ((xx - mx) ** 2 + (yy - my) ** 2 > rr * rr) continue;
-          let nm = names[get(xx, yy)];
-          if (steps === 1 && !(nm in lighter)) continue;
-          if (steps === 2) nm = lighter[nm] || nm;
+    // --- sun with two stepped halo rings that lighten whatever sky lies beneath
+    let sun = null;
+    if (T.sun) {
+      const sx = Math.round(W * (T.sunLow ? 0.72 : 0.18)), sy = Math.round(T.sunLow ? L.horizon - 6 : L.horizon * 0.26), sr = Math.max(7, Math.round(Math.min(W, H) * 0.045));
+      sun = [sx, sy, sr];
+      const lighter = { sky: 'ice', ice: 'cloud', cloud: 'paper', lilac: 'lavender', lavender: 'blush', pink: 'blush', blush: 'butter', butter: 'white', lemon: 'butter', paper: 'white' };
+      const names = Object.fromEntries(Object.entries(C).map(([k, v]) => [v, k]));
+      for (const rr of [sr * 2.6, sr * 1.7]) {
+        for (let yy = Math.floor(sy - rr); yy <= sy + rr; yy++) for (let xx = Math.floor(sx - rr); xx <= sx + rr; xx++) {
+          if (xx < 0 || yy < 0 || xx >= W || yy >= L.horizon || (xx - sx) ** 2 + (yy - sy) ** 2 > rr * rr) continue;
+          const nm = names[get(xx, yy)];
           if (lighter[nm]) set(xx, yy, lighter[nm]);
         }
       }
-      for (let yy = -mr; yy <= mr; yy++) for (let xx = -mr; xx <= mr; xx++) {
+      for (let yy = -sr; yy <= sr; yy++) for (let xx = -sr; xx <= sr; xx++) {
         const d2 = xx * xx + yy * yy;
-        if (d2 > mr * mr + mr * 0.6) continue;
-        // terminator: shadow toward lower right (lit from the upper left, like everything else)
-        const sh = (xx + mr * 0.45) ** 2 + (yy + mr * 0.35) ** 2 > (mr * 1.12) ** 2;
-        let c = sh ? 'snow2' : 'snow1';
-        if (d2 > (mr - 1) * (mr - 1) && xx + yy > mr * 0.4) c = 'frost';
-        set(mx + xx, my + yy, c);
+        if (d2 > sr * sr + sr * 0.5) continue;
+        set(sx + xx, sy + yy, d2 > (sr - 1.5) ** 2 ? T.sun[0] : T.sun[1]);
       }
-      // hand-placed craters
-      const cr = [[-3, -2, 2], [2, 1, 3], [-1, 4, 1], [4, -4, 1], [-5, 2, 1]];
-      for (const [cx, cy, r] of cr) {
-        const s = mr / 11;
-        const ax = Math.round(mx + cx * s), ay = Math.round(my + cy * s);
-        for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
-          if (xx * xx + yy * yy > r * r + 0.5) continue;
-          set(ax + xx, ay + yy, (xx + yy) < 0 ? 'snow2' : 'frost');
-        }
-        set(ax + r, ay + r, 'white');
-      }
-      set(mx - Math.round(mr * 0.55), my - Math.round(mr * 0.6), 'white');
-      set(mx - Math.round(mr * 0.55) + 1, my - Math.round(mr * 0.6), 'white');
     }
 
-    // --- ridges: back to front. Each peak is a cone; the visible peak at a pixel is the one whose
-    //     slope is highest there. A diagonal spine runs down-right from each summit: left of it is
-    //     lit (the moon is upper left), right of it is in shadow. Snow caps end in jagged tongues.
-    const ridgeDefs = [
-      { base: L.horizon, top: L.horizon - Math.round(H * 0.31), peaks: 3, seed: 7, cap: 0.5 },
-      { base: L.horizon + 2, top: L.horizon - Math.round(H * 0.2), peaks: 4, seed: 23, cap: 0.36 },
-      { base: L.horizon + 3, top: L.horizon - Math.round(H * 0.075), peaks: 7, seed: 5, cap: 0.0 },
+    // --- rolling hills: three layers of soft round humps, paler with distance
+    const hillTops = [];
+    const layers = [
+      { base: L.horizon + 2, amp: H * 0.12, n: 3, seed: 3 },
+      { base: L.horizon + 4, amp: H * 0.08, n: 4, seed: 9 },
+      { base: L.horizon + 6, amp: H * 0.045, n: 6, seed: 15 },
     ];
-    const ridgeTops = [];
-    const tongue = [0, 2, 5, 3, 1, 4, 7, 4, 2, 0, 1, 3, 2];
-    ridgeDefs.forEach((rd, li) => {
-      const r = rng(rd.seed * 977);
-      const tones = T.ridge[li];    // [shadow body, lit body, snow shadow, snow lit]
-      const pk = [];
-      const span = W / rd.peaks;
-      for (let i = -1; i <= rd.peaks + 1; i++) {
-        const px = Math.round((i + 0.15 + r() * 0.7) * span);
-        const py = Math.round(rd.top + (rd.base - rd.top) * (0.0 + r() * 0.45));
-        const sl = 0.55 + r() * 0.35, sr = 0.7 + r() * 0.4;     // left / right slopes
-        pk.push({ px, py, sl, sr });
-        // a shoulder peak on the right flank of big peaks
-        if (li < 2) pk.push({ px: px + Math.round(span * 0.28), py: py + Math.round((rd.base - py) * 0.32), sl: sl * 0.9, sr: sr * 1.1 });
-      }
-      const hgt = new Int16Array(W);
-      const owner = new Int16Array(W);
+    layers.forEach((ly, li) => {
+      const r = rng(ly.seed * 131);
+      const humps = [];
+      for (let i = -1; i <= ly.n + 1; i++) humps.push({ x: (i + 0.2 + r() * 0.6) * (W / ly.n), w: (0.5 + r() * 0.5) * (W / ly.n), h: ly.amp * (0.55 + r() * 0.45) });
+      const top = new Int16Array(W);
       for (let x = 0; x < W; x++) {
-        let best = rd.base + 1, bi = 0;
-        pk.forEach((p, i) => {
-          const dx = x - p.px;
-          // gentle irregular jogs so slopes are not ruler-straight
-          const jog = ((Math.abs(dx) * 7 + p.px) % 13 < 2) ? 1 : 0;
-          const yy = p.py + (dx < 0 ? -dx * p.sl : dx * p.sr) + jog;
-          if (yy < best) { best = yy; bi = i; }
-        });
-        hgt[x] = Math.round(best); owner[x] = bi;
+        let best = ly.base;
+        for (const hm of humps) { const d = (x - hm.x) / hm.w; if (Math.abs(d) < 1) best = Math.min(best, ly.base - hm.h * Math.sqrt(1 - d * d)); }
+        top[x] = Math.round(best);
       }
-      ridgeTops.push(hgt);
-      for (let x = 0; x < W; x++) {
-        const p = pk[owner[x]];
-        for (let yy = hgt[x]; yy < L.ground + 1; yy++) {
-          const depth = yy - p.py;
-          const spine = p.px + depth * 0.42 + ((depth >> 2) % 2);
-          const lit = x < spine;
-          const capD = (rd.base - p.py) * rd.cap + tongue[(x + p.px) % tongue.length] * (rd.cap > 0 ? 1 : 0);
-          let c = lit ? tones[1] : tones[0];
-          if (rd.cap > 0 && depth < capD) c = lit ? tones[3] : tones[2];
-          // crisp lit edge along the ridge line
-          if (rd.cap === 0 && lit && yy === hgt[x]) c = tones[1];
-          set(x, yy, c);
-        }
+      hillTops.push(top);
+      const [body, lit] = T.hills[li];
+      for (let x = 0; x < W; x++) for (let yy = top[x]; yy <= L.ground; yy++) {
+        // the upper-left shoulder of each hump catches the light
+        const slope = top[Math.min(W - 1, x + 1)] - top[Math.max(0, x - 1)];
+        set(x, yy, yy < top[x] + 3 && slope >= 0 ? lit : body);
       }
     });
 
-    // --- pines: tiered conifers. Each tier is a drooping triangle; lit (left) half mid tone, right
-    //     half dark, snow resting on the upper-left edge of every tier.
-    function pine(px, baseY, h, dark, mid, snow) {
-      const tiers = Math.max(3, Math.round(h / 10));
-      const top = baseY - h;
-      const trunk = Math.max(1, Math.round(h * 0.08));
-      for (let k = 0; k < tiers; k++) {
-        const t0 = top + Math.round((k / tiers) * (h - trunk) * 0.92);
-        const t1 = top + Math.round(((k + 1) / tiers) * (h - trunk)) + 1;
-        const wmax = Math.max(1.5, (h * 0.12) + (k / tiers) * h * 0.24);
-        for (let yy = t0; yy <= t1; yy++) {
-          const f = (yy - t0) / Math.max(1, t1 - t0);
-          const w = wmax * f;
-          for (let dx = -Math.ceil(w); dx <= Math.ceil(w); dx++) {
-            if (Math.abs(dx) > w) continue;
-            const left = dx < 0;
-            let c = left ? mid : dark;
-            const edge = Math.abs(dx) >= w - 1.2;
-            if (left && edge && f < 0.45) c = snow;
-            if (left && yy === t1 && dx < -w * 0.4) c = snow;
-            if (!left && edge && f < 0.3) c = mid;
-            set(px + dx, yy, c);
-            // droop: the tips of each tier sag a pixel below the tier
-            if (yy === t1 && Math.abs(dx) > w * 0.6) set(px + dx, yy + 1, left ? (dx < -w * 0.8 ? snow : mid) : dark);
-          }
+    // --- tiny lollipop trees on the middle hills, two cottages on the far ones
+    if (T.trees) {
+      const r = rng(41);
+      for (let i = 0; i < Math.round(W / 22); i++) {
+        const x = Math.round(r() * W), ty = hillTops[1][Math.max(0, Math.min(W - 1, x))] + 2;
+        const rad = 2 + Math.round(r() * 2);
+        set(x, ty, 'cocoa'); set(x, ty - 1, 'cocoa');
+        for (let yy = -rad; yy <= rad; yy++) for (let xx = -rad; xx <= rad; xx++) if (xx * xx + yy * yy <= rad * rad + 0.5) set(x + xx, ty - 2 - rad + yy, xx + yy < -1 ? 'lime' : xx + yy > 1 ? 'leaf' : 'grass');
+      }
+      for (const fx of [0.36, 0.62]) {
+        const x = Math.round(W * fx), ty = hillTops[0][x] + 3;
+        for (let yy = 0; yy < 3; yy++) for (let xx = 0; xx < 5; xx++) set(x + xx, ty + yy, 'paper');
+        for (let k = 0; k < 3; k++) for (let xx = -1 + k; xx <= 5 - k; xx++) set(x + xx, ty - 1 - k, 'rose');
+        set(x + 2, ty + 1, 'sky');
+      }
+    }
+
+    // --- under the trees: a heavy canopy and trunks framing the clearing
+    if (T.canopy) {
+      const r = rng(5);
+      for (let i = 0; i < 4; i++) {
+        const tx = Math.round((i % 2 ? W - 8 - r() * W * 0.12 : 6 + r() * W * 0.12) + (i > 1 ? (i % 2 ? -W * 0.14 : W * 0.14) : 0));
+        const tw = 5 + Math.round(r() * 4);
+        for (let yy = 0; yy < L.ground; yy++) for (let xx = 0; xx < tw; xx++) set(tx + xx, yy, xx === 0 ? 'tan' : xx === tw - 1 ? 'ink' : xx < tw / 2 ? 'cocoa' : 'shade');
+      }
+      const cr = rng(8);
+      for (let i = 0; i < 26; i++) {
+        const cx = cr() * W, cy = cr() * L.horizon * 0.45, rad = 8 + cr() * 14;
+        for (let yy = -rad; yy <= rad; yy++) for (let xx = -rad; xx <= rad; xx++) {
+          if (xx * xx + yy * yy > rad * rad) continue;
+          set(cx + xx, cy + yy, xx + yy < -rad * 0.6 ? 'grass' : xx + yy < 0 ? 'leaf' : 'forest');
         }
       }
-      for (let yy = baseY - trunk; yy < baseY + 1; yy++) { set(px, yy, dark); set(px - 1, yy, mid); }
-    }
-    const rp = rng(99);
-    const nPine = Math.round((W / 7) * T.pines);
-    // far pine belt along the foot of the near ridge
-    for (let i = 0; i < nPine; i++) {
-      const px = Math.round(rp() * W);
-      pine(px, L.horizon + 3 + Math.round(rp() * 2), 6 + Math.round(rp() * 7), C.night1, C.night3, C.slate);
     }
 
-    // --- snowfield: dune bands with lit crests
-    for (let yy = L.horizon + 3; yy < H; yy++) for (let x = 0; x < W; x++) set(x, yy, yy < L.horizon + 6 ? 'frost' : 'snow2');
-    const dunes = [
-      { y: L.horizon + 6, amp: 2, per: 61, ph: 3 },
-      { y: L.horizon + Math.round((L.ground - L.horizon) * 0.45), amp: 2, per: 83, ph: 17 },
-      { y: L.ground - 2, amp: 1.5, per: 97, ph: 41 },
-      { y: L.ground + Math.round((H - L.ground) * 0.6), amp: 2, per: 71, ph: 9 },
-    ];
-    for (const d of dunes) {
-      for (let x = 0; x < W; x++) {
-        const cy = Math.round(d.y + Math.sin((x + d.ph) / d.per * Math.PI * 2) * d.amp + Math.sin((x + d.ph * 3) / (d.per * 0.37)) * 0.6);
-        // crest highlight, then shadow band on the far (lower right) side
-        set(x, cy, 'snow1');
-        set(x, cy + 1, 'snow1');
-        const shadeLen = 2 + ((x + d.ph) % 23 < 9 ? 1 : 0);
-        for (let k = 0; k < shadeLen; k++) set(x, cy - 1 - k, k === 0 ? 'frost' : 'snow2');
+    // --- the meadow underfoot: mown stripes, tufts and flowers in small clusters
+    const [g0, g1, g2] = T.ground;
+    const gy0 = L.horizon + 6;
+    for (let yy = gy0; yy < H; yy++) for (let x = 0; x < W; x++) if (yy > hillTops[2][x]) set(x, yy, g0);
+    for (const band of [0.3, 0.62, 0.9]) {
+      const by = Math.round(gy0 + (L.ground + 8 - gy0) * band);
+      for (let x = 0; x < W; x++) { const wv = Math.round(Math.sin((x + band * 90) / 23) * 1.5); set(x, by + wv, g1); set(x, by + wv + 1, g1); }
+    }
+    const fr = rng(123);
+    for (let i = 0; i < Math.round(W * (H - gy0) / 70); i++) {
+      const x = Math.floor(fr() * W), yy = gy0 + 3 + Math.floor(fr() * (H - gy0 - 3));
+      const kind = fr();
+      if (kind < 0.45) { set(x, yy, g2); set(x + 1, yy - 1, g2); set(x - 1, yy - 1, g2); }   // grass tuft
+      else {
+        const c = T.flowers[Math.floor(fr() * T.flowers.length)];
+        set(x, yy, c); set(x - 1, yy, c); set(x + 1, yy, c); set(x, yy - 1, c); set(x, yy + 1, c);
+        set(x, yy, c === 'lemon' || c === 'honey' ? 'white' : 'lemon');
+        set(x, yy + 2, g2);
       }
     }
-    // pine framing on the far left and right edges (tall, dark, partly off-screen)
-    const fr = Math.round(H * 0.42);
-    pine(Math.round(W * 0.02), L.horizon + 9, fr, C.night1, C.night3, C.frost);
-    pine(W - 2, L.horizon + 11, Math.round(fr * 0.86), C.night1, C.night3, C.frost);
-    pine(Math.round(W * 0.12), L.horizon + 5, Math.round(fr * 0.5), C.night1, C.night3, C.dusk);
-    pine(Math.round(W * 0.9), L.horizon + 5, Math.round(fr * 0.45), C.night1, C.night3, C.dusk);
-
-    return { buf, L, stars, moon: [mx, my, mr], ridgeTops };
+    // mushrooms in the glade
+    if (T.mushrooms) {
+      const mr = rng(31);
+      for (let i = 0; i < Math.round(W / 30); i++) {
+        const x = Math.round(mr() * W), yy = gy0 + 6 + Math.round(mr() * (L.ground - gy0 - 4));
+        for (let k = -3; k <= 3; k++) set(x + k, yy - 3, 'rose'); for (let k = -2; k <= 2; k++) set(x + k, yy - 4, 'rose');
+        set(x - 1, yy - 4, 'white'); set(x + 2, yy - 3, 'white');
+        set(x, yy - 2, 'paper'); set(x, yy - 1, 'paper'); set(x - 1, yy, 'leaf'); set(x + 1, yy, 'leaf');
+      }
+    }
+    return { buf, L, sun, hillTops, T };
   }
 
   function toImageData(ctx, st) {
     const { W, H } = st.L;
     const img = ctx.createImageData(W, H);
-    for (let i = 0; i < W * H; i++) {
-      const c = P.RGB[st.buf[i]];
-      img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255;
-    }
+    for (let i = 0; i < W * H; i++) { const c = P.RGB[st.buf[i]]; img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
     return img;
   }
 
-  /* Backdrop object: build(W,H) once per resize, then draw(ctx, t) every frame. */
+  /* a fluffy cloud sprite: overlapping puffs, flat-ish base, shaded underside */
+  function cloudCanvas(seed, w) {
+    const r = rng(seed), h = Math.round(w * 0.45);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const x = cv.getContext('2d');
+    const puffs = [];
+    for (let i = 0; i < 5; i++) puffs.push([w * (0.15 + i * 0.18), h * (0.55 - Math.sin((i / 4) * Math.PI) * 0.25), h * (0.28 + Math.sin((i / 4) * Math.PI) * 0.18) + r() * 2]);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      let inside = false;
+      for (const [px, py, pr] of puffs) if ((xx - px) ** 2 + (yy - py) ** 2 <= pr * pr) inside = true;
+      if (!inside || yy > h * 0.82) continue;
+      x.fillStyle = HEX(yy > h * 0.68 ? 'ice' : yy > h * 0.55 ? 'cloud' : 'white');
+      x.fillRect(xx, yy, 1, 1);
+    }
+    return cv;
+  }
+
   function create(themeName) {
-    let st = null, canvas = null;
-    let flakes = [];
+    let st = null, canvas = null, clouds = [], motes = [];
     const self = {
-      theme: themeName || 'hushwood',
+      theme: themeName || 'meadow',
       build(W, H, groundAt) {
         st = buildStatic(W, H, self.theme, groundAt);
         canvas = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-        const c = canvas.getContext('2d');
-        c.putImageData(toImageData(c, st), 0, 0);
+        canvas.getContext('2d').putImageData(toImageData(canvas.getContext('2d'), st), 0, 0);
         const r = rng(4242);
-        flakes = [];
-        const count = Math.round((W * H) / 260);
-        for (let i = 0; i < count; i++) {
-          const depth = r();
-          flakes.push({ x: r() * W, y: r() * H, z: depth, ph: r() * 6.28, sp: 6 + depth * 16 });
-        }
+        clouds = st.T.clouds ? [0, 1, 2, 3].map((i) => ({ img: cloudCanvas(11 + i * 7, 26 + Math.round(r() * 22)), x: r() * W, y: 4 + r() * st.L.horizon * 0.45, sp: 1.5 + r() * 2.5 })) : [];
+        motes = [];
+        const count = Math.round((W * H) / 700);
+        for (let i = 0; i < count; i++) motes.push({ x: r() * W, y: r() * H, z: r(), ph: r() * 6.28 });
         return st.L;
       },
       get layout() { return st && st.L; },
       draw(ctx, t, shake) {
         if (!st) return;
-        const { W, H, horizon, ground } = st.L;
+        const { W, horizon } = st.L;
         const sx = shake ? shake[0] : 0, sy = shake ? shake[1] : 0;
-        // static layer moves at half the shake: backdrop parallax
         ctx.drawImage(canvas, Math.round(sx * 0.4), Math.round(sy * 0.4));
-        const T = THEMES[self.theme] || THEMES.hushwood;
-        // aurora: curtains whose lower edge rides two sine waves; stepped translucent bands
-        ctx.save();
-        const ay = Math.round(horizon * 0.42);
-        const cols = T.aurora.map((n) => P.HEX[C[n]]);
-        const cols2 = T.aurora2.map((n) => P.HEX[C[n]]);
-        for (let x = 0; x < W; x += 1) {
-          const s1 = Math.sin(x * 0.045 + t * 0.35) * 6 + Math.sin(x * 0.11 - t * 0.6) * 3;
-          const edge = Math.round(ay + s1);
-          const ht = 10 + Math.round((Math.sin(x * 0.07 + t * 0.25) + 1) * 7);
-          const fade = Math.max(0, Math.sin((x / W) * Math.PI * 1.15 + 0.2));
-          if (fade < 0.15) continue;
-          // three stepped bands: bright lower lip, mid, faint upper veil
-          ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = cols[2]; ctx.fillRect(x + Math.round(sx * 0.3), edge, 1, 1);
-          ctx.globalAlpha = 0.36 * fade; ctx.fillStyle = cols[1]; ctx.fillRect(x + Math.round(sx * 0.3), edge - Math.round(ht * 0.4), 1, Math.round(ht * 0.4));
-          ctx.globalAlpha = 0.2 * fade; ctx.fillStyle = cols[0]; ctx.fillRect(x + Math.round(sx * 0.3), edge - ht, 1, ht - Math.round(ht * 0.4));
-          // second, violet curtain higher up and fainter
-          const e2 = Math.round(ay * 0.62 + Math.sin(x * 0.03 - t * 0.28) * 5);
-          ctx.globalAlpha = 0.18 * fade; ctx.fillStyle = cols2[1]; ctx.fillRect(x, e2, 1, 1);
-          ctx.globalAlpha = 0.1 * fade; ctx.fillStyle = cols2[0]; ctx.fillRect(x, e2 - 8, 1, 8);
+        for (const c of clouds) {
+          const x = ((c.x + t * c.sp) % (W + c.img.width + 20)) - c.img.width - 10;
+          ctx.drawImage(c.img, Math.round(x + sx * 0.2), Math.round(c.y));
         }
-        ctx.restore();
-        // twinkling bright stars (4-point glints)
-        ctx.fillStyle = P.HEX[C.snow1];
-        st.stars.forEach(([x, y], i) => {
-          const tw = Math.sin(t * 2.1 + i * 1.7);
-          if (tw > 0.55) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
-        });
-        // fog: translucent bands drifting along the foot of the ridges and the snowfield
-        ctx.save();
-        ctx.fillStyle = P.HEX[C.snow2];
-        for (let k = 0; k < 3; k++) {
-          const fy = horizon - 4 + k * 5;
-          for (let x = 0; x < W; x += 2) {
-            const v = Math.sin((x + t * (6 + k * 3)) * 0.035 + k * 2) + Math.sin((x - t * 4) * 0.013 + k);
-            if (v < 0.2) continue;
-            ctx.globalAlpha = 0.07 + 0.05 * Math.min(1, v - 0.2);
-            ctx.fillRect(x, fy + Math.round(Math.sin(x * 0.05 + k) * 1.5), 2, 3 + k);
-          }
+        if (st.T.canopy) {
+          // soft shafts of light slanting into the clearing
+          ctx.save(); ctx.globalAlpha = 0.1 + 0.03 * Math.sin(t * 0.8); ctx.fillStyle = HEX('butter');
+          for (const [x0, w] of [[0.3, 14], [0.55, 9], [0.72, 12]]) for (let yy = 0; yy < st.L.ground; yy++) ctx.fillRect(Math.round(W * x0 + yy * 0.45), yy, w, 1);
+          ctx.restore();
         }
-        ctx.restore();
       },
-      // falling snow is drawn after the fighters so the nearest flakes pass in front
+      // drifting petals / fireflies / motes; the nearest pass in front of the fighters
       drawSnow(ctx, t, front) {
         if (!st) return;
-        const { W, H } = st.L;
-        for (const f of flakes) {
-          if ((f.z > 0.75) !== !!front) continue;
-          const y = (f.y + t * f.sp) % (H + 4) - 2;
-          const x = ((f.x + Math.sin(t * 0.8 + f.ph) * (2 + f.z * 3) + t * (2 + f.z * 4)) % (W + 4) + W + 4) % (W + 4) - 2;
-          ctx.fillStyle = P.HEX[f.z > 0.75 ? C.white : f.z > 0.4 ? C.snow1 : C.frost];
-          const s = f.z > 0.88 ? 2 : 1;
-          ctx.fillRect(Math.round(x), Math.round(y), s, s);
+        const { W, H } = st.L, kind = st.T.particles;
+        for (const m of motes) {
+          if ((m.z > 0.8) !== !!front) continue;
+          if (kind === 'petals') {
+            const x = ((m.x + t * (8 + m.z * 10) + Math.sin(t * 1.3 + m.ph) * 6) % (W + 6)) - 3;
+            const y = ((m.y + t * (5 + m.z * 6)) % (H + 6)) - 3;
+            const flip = Math.floor(t * 4 + m.ph) % 2;
+            ctx.fillStyle = HEX(m.z > 0.6 ? 'pink' : m.z > 0.3 ? 'blush' : 'white');
+            ctx.fillRect(Math.round(x), Math.round(y), flip ? 2 : 1, flip ? 1 : 2);
+            if (m.z > 0.93) {   // the odd butterfly
+              const bx = Math.round(x), by = Math.round(y + Math.sin(t * 3 + m.ph) * 3), wing = Math.floor(t * 8 + m.ph) % 2;
+              ctx.fillStyle = HEX('lemon'); ctx.fillRect(bx - 2, by - wing, 2, 2); ctx.fillRect(bx + 1, by - wing, 2, 2);
+              ctx.fillStyle = HEX('ink'); ctx.fillRect(bx, by, 1, 2);
+            }
+          } else if (kind === 'fireflies') {
+            const x = (m.x + Math.sin(t * 0.6 + m.ph) * 10 + W) % W, y = st.L.horizon * 0.4 + (m.y % (H * 0.55)) + Math.cos(t * 0.8 + m.ph) * 6;
+            if (Math.sin(t * 2.2 + m.ph * 3) > 0.2) { ctx.fillStyle = HEX('lemon'); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); if (m.z > 0.6) { ctx.fillStyle = HEX('butter'); ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); } }
+          } else {
+            const x = (m.x + t * 3 * (0.5 + m.z)) % W, y = (m.y - t * (4 + m.z * 6) + H * 10) % H;
+            if (Math.sin(t * 3 + m.ph * 5) > 0.3) { ctx.fillStyle = HEX(m.z > 0.5 ? 'white' : 'lemon'); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+          }
         }
       },
     };

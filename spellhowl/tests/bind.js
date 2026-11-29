@@ -32,7 +32,7 @@ const path = require('path');
 
   await p.goto(url);
   await p.evaluate(() => localStorage.clear());
-  await p.goto(url + '?enemy=wolf&fast=1&seed=4');
+  await p.goto(url + '?enemy=jelly&fast=1&seed=4');
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
   await sleep(700);
   ok(await p.evaluate(() => document.getElementById('foe-name').textContent) === '???', 'unbound foe is shown as ???');
@@ -60,7 +60,7 @@ const path = require('path');
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
   await sleep(500);
   await p.screenshot({ path: path.join(out, 'bind_4_results.png') });
-  const saved = await p.evaluate(() => SH.game.Save.data.bound.wolf);
+  const saved = await p.evaluate(() => SH.game.Save.data.bound.jelly);
   ok(saved && saved.name === word.toUpperCase(), `bound and named "${saved && saved.name}" after the binding word`);
   await p.click('text=CONTINUE');
   await sleep(400);
@@ -70,7 +70,7 @@ const path = require('path');
   await p.screenshot({ path: path.join(out, 'bind_5_menu.png') });
 
   // second fight: the name shows in battle; a wrong binding word lets it slip away
-  await p.goto(url + '?enemy=wolf&fast=1&seed=9');
+  await p.goto(url + '?enemy=jelly&fast=1&seed=9');
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
   await sleep(700);
   ok(await p.evaluate(() => document.getElementById('foe-name').textContent) === word.toUpperCase(), 'the foe window uses the species name');
@@ -82,7 +82,7 @@ const path = require('path');
   await p.evaluate((w) => { for (const c of w) SH.game.onKey(c); SH.game.onKey('!'); }, miss);
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
   const lr = await p.evaluate(() => SH.game.Game.lastResult);
-  ok(lr.won && (await p.evaluate(() => SH.game.Save.data.bound.wolf.name)) === word.toUpperCase(), `a missed binding ("${miss}") still wins and keeps the first name`);
+  ok(lr.won && (await p.evaluate(() => SH.game.Save.data.bound.jelly.name)) === word.toUpperCase(), `a missed binding ("${miss}") still wins and keeps the first name`);
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'binding flow OK');

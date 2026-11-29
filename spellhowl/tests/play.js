@@ -2,7 +2,7 @@
 // End-to-end on the built index.html at phone size: title -> overworld -> a full fight played by an
 // in-page bot (types through the real input path, reads the dictionary for valid words) -> results
 // -> back on the map -> level-up gift in the menu; then an idle fight that must be lost (Wren wakes
-// at the inn). Fails on any console error or network request.
+// at home). Fails on any console error or network request.
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -26,7 +26,7 @@ const path = require('path');
   await p.waitForTimeout(500);
   await p.evaluate(() => { while (!document.getElementById('dialog').hidden) SH.game.advanceDlg(); });
   await shot('flow_2_world');
-  await p.evaluate(() => SH.world.hooks.battle('wolf', { theme: 'hushwood' }));   // a wolf finds Wren
+  await p.evaluate(() => SH.world.hooks.battle('jelly', { theme: 'meadow' }));   // a jelly finds Wren
   await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
   await p.waitForTimeout(1900);                   // intro mosaic + FIGHT!
 
@@ -75,10 +75,10 @@ const path = require('path');
   await shot('flow_5_menu');
   const lv = await p.evaluate(() => SH.game.Save.data);
   console.log('save after win:', JSON.stringify({ level: lv.level, exp: lv.exp, maxHp: lv.maxHp, defeated: lv.defeated }));
-  await p.click('text=BACK TO THE SNOW');
+  await p.click('text=BACK TO ADVENTURE');
 
   // idle fight: must be lost
-  await p.evaluate(() => SH.world.hooks.battle('wolf', { theme: 'hushwood' }));
+  await p.evaluate(() => SH.world.hooks.battle('jelly', { theme: 'meadow' }));
   await p.waitForFunction(() => SH.game.Game.mode === 'battle');
   await p.evaluate(() => { SH.game.Game.speed = 6; });
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 60000 });
@@ -90,7 +90,7 @@ const path = require('path');
   await p.waitForTimeout(700);
   const wake = await p.evaluate(() => ({ map: SH.world.map.id, hp: SH.game.Save.data.hp, max: SH.game.Save.data.maxHp }));
   console.log('after defeat:', JSON.stringify(wake));
-  if (wake.map !== 'inn' || wake.hp !== wake.max) { console.log('FAIL: did not wake at the inn with full HP'); errs.push('wake'); }
+  if (wake.map !== 'home' || wake.hp !== wake.max) { console.log('FAIL: did not wake at home with full HP'); errs.push('wake'); }
 
   const ok = res1.won && !res2.won && !errs.length && !reqs.length;
   console.log(errs.length ? 'CONSOLE ERRORS ' + JSON.stringify(errs) : 'no console errors', reqs.length ? 'REQUESTS ' + JSON.stringify(reqs) : 'no network requests');

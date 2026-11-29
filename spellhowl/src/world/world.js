@@ -1,6 +1,7 @@
 /* Overworld engine: tile-grid movement (classic handheld-RPG style), camera, depth-sorted
- * rendering, doors and warps, NPC talk, signs, roaming monsters that notice and chase you and
- * start a battle on contact, snowstorm and night-light overlays, fades.
+ * rendering, doors and warps, NPC talk, signs, roaming critters that notice and chase you and
+ * start a battle on contact, sunny ambient overlays (drifting cloud shadows, falling petals,
+ * butterflies, fireflies, bees), fades.
  *
  *   SH.world.init(canvas, stage, hooks)   hooks: { say(lines, opts), battle(enemyId, info), state }
  *   SH.world.enter(mapId, x, y, dir)
@@ -13,8 +14,8 @@
   const T = 16;
   const STEP = 0.19;          // seconds per tile for Wren
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  const BLOCK = new Set('#Tto-|LS~gYXWwkBKFbpm'.split(''));
-  const OBJ = { T: ['pine', 16], t: ['bush', 0], o: ['rock', 0], '-': ['fenceH', 0], '|': ['fenceV', 0], L: ['brazier', 8], S: ['sign', 0], g: ['grave', 0], Y: ['deadTree', 16], B: ['bed', 16], b: ['table', 0], p: ['barrel', 0], m: ['snowman', 0] };
+  const BLOCK = new Set('#Tto-|LS~gYhXWwkBKFbpm'.split(''));
+  const OBJ = { T: 'tree', t: 'bush', o: 'rock', '-': 'fenceH', '|': 'fenceV', L: 'lamp', S: 'sign', g: 'mushroom', Y: 'stump', h: 'hive', B: 'bed', b: 'table', p: 'plant', m: 'mailbox' };
 
   const W = {
     input: { dir: null, a: false, b: false },
@@ -32,7 +33,7 @@
     return (peopleCache[look] = out);
   }
   // monsters on the map: the battle rigs re-rasterised small (crisp, same style as the fights)
-  const MINI = { wolf: 0.3, wight: 0.32, wyrm: 0.42 };
+  const MINI = { jelly: 0.3, moss: 0.3, king: 0.4 };
   const miniCache = {};
   function miniFrames(id) {
     if (miniCache[id]) return miniCache[id];
@@ -77,16 +78,15 @@
     W.busy = false;   // a fresh map is never mid-encounter (e.g. waking at the inn after a loss)
     W.npcs = (m.npcs || []).map((n) => Object.assign({ hx: n.x, hy: n.y, t: Math.random() * 2, move: null }, n));
     const S = W.hooks.state;
-    // the gate warden steps aside once the barrow-light is out
+    // whoever minds the gate steps aside once it is open
     const guard = W.npcs.find((n) => n.id === 'guard');
-    if (guard && S.gateOpen()) { guard.x = guard.hx = 12; guard.y = guard.hy = 2; guard.dir = 'right'; }
+    if (guard && guard.aside && S.gateOpen()) { [guard.x, guard.y, guard.dir] = guard.aside; guard.hx = guard.x; guard.hy = guard.y; }
     W.roamers = [];
     let k = 0;
     for (const spec of m.roamers || []) for (let i = 0; i < spec.n; i++) W.roamers.push(spawnRoamer(spec.enemy, k++));
     W.boss = m.boss && !S.flag(m.boss.flag) ? Object.assign({ gone: false }, m.boss) : null;
     W.lights = [];
-    m.rows.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'L') W.lights.push([xx * T + 8, yy * T + 2, 26]); if (c === 'F') W.lights.push([xx * T + 8, yy * T + 10, 30]); }));
-    for (const b of m.buildings || []) for (const wc of b.windows || []) W.lights.push([(b.x + wc) * T + 8, (b.y + b.h - 1) * T, 18]);
+    m.rows.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'F') W.lights.push([xx * T + 8, yy * T + 10, 30]); }));
     W.hooks.entered && W.hooks.entered(m);
   };
 
@@ -108,10 +108,10 @@
     if (r) { encounter(r); return; }
     // warps at the map edge (and the north gate)
     const wp = (W.map.warps || []).find((w) => w.x === nx && w.y === ny);
-    if (wp && wp.gate && !W.hooks.state.gateOpen()) { W.hooks.say(['The gate is barred.']); return; }
+    if (wp && wp.gate && !W.hooks.state.gateOpen()) { W.hooks.say(['Bea is blocking the path up the hill.']); return; }
     if (!walkable(nx, ny)) {
       const b = buildingAt(nx, ny);
-      if (b && b.latched && ny === b.y + b.h - 1 && nx === b.x + b.door) W.hooks.say(['The door is latched from inside.', 'Someone is singing very quietly behind it.']);
+      if (b && b.latched && ny === b.y + b.h - 1 && nx === b.x + b.door) W.hooks.say(['The door is locked.', 'Someone inside is snoring very, very softly.']);
       return;
     }
     if (npcAt(nx, ny)) return;
@@ -174,7 +174,7 @@
     const sign = W.map.signs && W.map.signs[fx + ',' + fy];
     if (sign) { W.hooks.say(sign); return; }
     const b = buildingAt(fx, fy);
-    if (b && b.latched) W.hooks.say(['The door is latched from inside.']);
+    if (b && b.latched) W.hooks.say(['The door is locked. A sign says: NAPPING. DO NOT KNOCK.']);
   }
 
   /* ---------------- update ---------------- */
@@ -259,21 +259,23 @@
   function groundTile(c, x, y) {
     const v = Math.floor(SH.tiles.hash(x, y, 3) * 6);
     switch (c) {
-      case '=': return ['cobble', v % 3];
-      case '"': return ['drift', Math.floor(SH.tiles.hash(x, y, 9) * 16), Math.floor(W.t * 2 + x * 0.3) % 2];
-      case '#': return [tileAt(x, y - 1) === '#' ? 'cliff' : 'cliffCap', v % 4];
-      case '~': return ['ice', v % 3];
+      case '=': return ['path', v % 3];
+      case '*': return ['flowers', v];
+      case '"': return ['tall', Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2];
+      // ledges: raised grass terraces; only the row above open ground shows its earth face
+      case '#': return tileAt(x, y + 1) !== '#' ? [tileAt(x, y - 1) === '#' ? 'cliff' : 'cliffCap', v % 4] : ['grass', (v + 1) % 5];
+      case '~': return ['water', Math.floor(SH.tiles.hash(x, y, 11) * 4) === 0 ? 1 : 0, Math.floor(W.t * 1.5 + x) % 2];
       case 'X': return null;
       case 'W': return ['wall', x % 2];
       case 'w': return ['window', 0];
       case 'K': return ['shelf', 0];
-      case 'F': return ['fireplace', 0, Math.floor(W.t * 8) % 3];
+      case 'F': return ['stove', 0, Math.floor(W.t * 5) % 3];
       case 'k': return ['counter', 0];
       case 'R': return ['rug', x % 4];
       case 'M': return ['mat', 0];
       case '_': return ['floor', (x + y) % 3];
-      case 'B': case 'b': case 'p': return W.map.interior ? ['floor', (x + y) % 3] : ['snow', v];
-      default: return W.map.interior ? ['floor', 0] : ['snow', v];
+      case 'B': case 'b': case 'p': return W.map.interior ? ['floor', (x + y) % 3] : ['grass', v % 5];
+      default: return W.map.interior ? ['floor', 0] : ['grass', v % 5];
     }
   }
 
@@ -284,7 +286,7 @@
     let cx = Math.round(px + 8 - VW / 2), cy = Math.round(py + 8 - VH / 2);
     cx = MW <= VW ? Math.round((MW - VW) / 2) : Math.max(0, Math.min(MW - VW, cx));
     cy = MH <= VH ? Math.round((MH - VH) / 2) : Math.max(0, Math.min(MH - VH, cy));
-    ctx.fillStyle = HEX(W.map.interior ? 'ink' : 'night1'); ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = HEX(W.map.interior ? 'shade' : 'forest'); ctx.fillRect(0, 0, VW, VH);
     const x0 = Math.floor(cx / T) - 1, y0 = Math.floor(cy / T) - 1, x1 = Math.ceil((cx + VW) / T) + 1, y1 = Math.ceil((cy + VH) / T) + 2;
     const objs = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -292,24 +294,30 @@
       if (c == null) continue;
       const g = groundTile(c, x, y);
       if (g) ctx.drawImage(SH.tiles.get(g[0], g[1], g[2] || 0), x * T - cx, y * T - cy);
-      if (c === '=') cobbleEdges(ctx, x, y, cx, cy);
+      if (c === '=') pathEdges(ctx, x, y, cx, cy);
+      if (c === '~') pondEdges(ctx, x, y, cx, cy);
+      if (c === '#' && tileAt(x, y + 1) === '#') terraceEdges(ctx, x, y, cx, cy);
       const o = OBJ[c];
       if (o && !(c === 'B' && tileAt(x, y - 1) === 'B')) {
-        const img = SH.tiles.get(o[0], Math.floor(SH.tiles.hash(x, y) * 4), c === 'L' ? Math.floor(W.t * 8) % 3 : 0);
+        const img = SH.tiles.get(o, Math.floor(SH.tiles.hash(x, y) * 4), c === 'L' ? Math.floor(W.t * 2 + x) % 2 : 0);
         const base = c === 'B' ? y * T + 2 * T : y * T + T;   // the bed spans two tiles downward
         objs.push({ y: base, draw: () => ctx.drawImage(img, x * T - cx, base - img.height - cy) });
       }
     }
     for (const b of W.map.buildings || []) {
-      const img = SH.tiles.building({ w: b.w, h: b.h, roof: b.roof, wall: b.wall, door: b.door, windows: b.windows, icon: b.icon });
+      const img = SH.tiles.building({ w: b.w, h: b.h, roof: b.roof, door: b.door, windows: b.windows, icon: b.icon });
       objs.push({ y: (b.y + b.h) * T, draw: () => ctx.drawImage(img, b.x * T - cx, b.y * T - cy) });
     }
-    const shadow = (sx, sy, w) => { ctx.fillStyle = HEX(W.map.interior ? 'wine' : 'frost'); ctx.fillRect(sx - w, sy, w * 2, 2); ctx.fillRect(sx - w + 1, sy - 1, w * 2 - 2, 1); };
+    const shadow = (sx, sy, w, tx, ty) => {
+      const under = tileAt(tx, ty);
+      ctx.fillStyle = HEX(W.map.interior ? 'tan' : under === '=' ? 'tan' : 'leaf');
+      ctx.fillRect(sx - w, sy, w * 2, 2); ctx.fillRect(sx - w + 1, sy - 1, w * 2 - 2, 1);
+    };
     const person = (o, look, moving) => {
       const fr = personFrames(look)[o.dir];
       const i = moving ? 1 + (Math.floor(W.t / 0.11) % 2) * 2 : 0;
       const [ox, oy] = pos(o);
-      objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 5); ctx.drawImage(fr[i], Math.round(ox - cx), Math.round(oy - 6 - cy)); } });
+      objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 5, Math.round(ox / T), Math.round(oy / T)); ctx.drawImage(fr[i], Math.round(ox - cx), Math.round(oy + 15 - fr[i].height - cy)); } });
     };
     for (const n of W.npcs) person(n, n.look, !!n.move);
     person(W, 'wren', !!W.move);
@@ -318,86 +326,140 @@
       const frames = miniFrames(r.enemy), f = frames[Math.floor(W.t * 4 + r.hx) % frames.length];
       const [ox, oy] = pos(r);
       const img = r.dir === 'right' ? f.right : f.left;
-      const bob = r.enemy === 'wight' ? Math.round(Math.sin(W.t * 3 + r.hx) * 1.5) - 3 : 0;
+      // critters hop from tile to tile
+      const bob = r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : 0;
       objs.push({ y: oy + T, draw: () => {
-        shadow(ox + 8 - cx, oy + 14 - cy, Math.min(10, f.w / 3));
+        shadow(ox + 8 - cx, oy + 14 - cy, Math.min(9, Math.round(f.w / 3) - (bob ? 1 : 0)), Math.round(ox / T), Math.round(oy / T));
         ctx.drawImage(img, Math.round(ox + 8 - f.w / 2 - cx), Math.round(oy + T + 1 - f.h - cy + bob));
         if (r.state === 'notice' || r.state === 'chase' && r.notice > -0.1) {
           const bx = Math.round(ox + 8 - cx), by = Math.round(oy + T - f.h - 10 - cy);
           ctx.fillStyle = HEX('ink'); ctx.fillRect(bx - 4, by - 1, 9, 11);
-          ctx.fillStyle = HEX('snow1'); ctx.fillRect(bx - 3, by, 7, 9);
-          ctx.fillStyle = HEX('crim1'); ctx.fillRect(bx, by + 1, 1, 5); ctx.fillRect(bx, by + 7, 1, 1);
+          ctx.fillStyle = HEX('white'); ctx.fillRect(bx - 3, by, 7, 9);
+          ctx.fillStyle = HEX('cherry'); ctx.fillRect(bx, by + 1, 1, 5); ctx.fillRect(bx, by + 7, 1, 1);
         }
       } });
     }
     if (W.boss && !W.boss.gone) {
       const frames = miniFrames(W.boss.enemy), f = frames[Math.floor(W.t * 3) % frames.length];
-      objs.push({ y: (W.boss.y + 1) * T, draw: () => { shadow(W.boss.x * T + 8 - cx, (W.boss.y + 1) * T - 2 - cy, 18); ctx.drawImage(f.left, Math.round(W.boss.x * T + 8 - f.w / 2 - cx), Math.round((W.boss.y + 1) * T - f.h - cy)); } });
+      objs.push({ y: (W.boss.y + 1) * T, draw: () => { shadow(W.boss.x * T + 8 - cx, (W.boss.y + 1) * T - 2 - cy, 16, W.boss.x, W.boss.y); ctx.drawImage(f.left, Math.round(W.boss.x * T + 8 - f.w / 2 - cx), Math.round((W.boss.y + 1) * T - f.h - cy)); } });
     }
     objs.sort((a, b) => a.y - b.y);
     for (const o of objs) o.draw();
     overlays(ctx, cx, cy, VW, VH);
   };
 
-  // packed-snow fringe where the cobbles meet open snow
-  function cobbleEdges(ctx, x, y, cx, cy) {
+  // soft grass fringe where the path meets the lawn
+  function pathEdges(ctx, x, y, cx, cy) {
     const sx = x * T - cx, sy = y * T - cy;
-    const soft = (c) => c === '.' || c === '"';
-    ctx.fillStyle = HEX('snow2');
+    const soft = (c) => c != null && !'=#~XWw'.includes(c) && !buildingAt(x, y);
+    ctx.fillStyle = HEX('grass');
     for (let i = 0; i < T; i += 2) {
       const j = Math.floor(SH.tiles.hash(x * 31 + i, y) * 3);
-      if (soft(tileAt(x, y - 1))) ctx.fillRect(sx + i, sy, 2, 1 + j);
-      if (soft(tileAt(x, y + 1))) ctx.fillRect(sx + i, sy + T - 1 - j, 2, 1 + j);
-      if (soft(tileAt(x - 1, y))) ctx.fillRect(sx, sy + i, 1 + j, 2);
-      if (soft(tileAt(x + 1, y))) ctx.fillRect(sx + T - 1 - j, sy + i, 1 + j, 2);
+      if (soft(tileAt(x, y - 1))) ctx.fillRect(sx + i, sy, 2, 1 + (j > 1 ? 1 : 0));
+      if (soft(tileAt(x, y + 1))) ctx.fillRect(sx + i, sy + T - 1 - (j > 1 ? 1 : 0), 2, 1 + (j > 1 ? 1 : 0));
+      if (soft(tileAt(x - 1, y))) ctx.fillRect(sx, sy + i, 1 + (j > 1 ? 1 : 0), 2);
+      if (soft(tileAt(x + 1, y))) ctx.fillRect(sx + T - 1 - (j > 1 ? 1 : 0), sy + i, 1 + (j > 1 ? 1 : 0), 2);
     }
   }
+  // a darker rim where a raised terrace drops away to the sides or behind
+  function terraceEdges(ctx, x, y, cx, cy) {
+    const sx = x * T - cx, sy = y * T - cy;
+    ctx.fillStyle = HEX('leaf');
+    if (tileAt(x - 1, y) !== '#') { ctx.fillRect(sx, sy, 2, T); ctx.fillStyle = HEX('tan'); ctx.fillRect(sx, sy, 1, T); ctx.fillStyle = HEX('leaf'); }
+    if (tileAt(x + 1, y) !== '#') { ctx.fillRect(sx + T - 2, sy, 2, T); ctx.fillStyle = HEX('tan'); ctx.fillRect(sx + T - 1, sy, 1, T); ctx.fillStyle = HEX('leaf'); }
+    if (tileAt(x, y - 1) !== '#') { ctx.fillStyle = HEX('lime'); ctx.fillRect(sx, sy, T, 1); }
+  }
+  // the pond's grassy bank and a bright rim of foam
+  function pondEdges(ctx, x, y, cx, cy) {
+    const sx = x * T - cx, sy = y * T - cy;
+    const dry = (c) => c !== '~';
+    if (dry(tileAt(x, y - 1))) { ctx.fillStyle = HEX('leaf'); ctx.fillRect(sx, sy, T, 2); ctx.fillStyle = HEX('ocean'); ctx.fillRect(sx, sy + 2, T, 1); }
+    ctx.fillStyle = HEX('leaf');
+    if (dry(tileAt(x, y + 1))) { ctx.fillRect(sx, sy + T - 1, T, 1); ctx.fillStyle = HEX('cloud'); ctx.fillRect(sx + 1, sy + T - 2, T - 2, 1); ctx.fillStyle = HEX('leaf'); }
+    if (dry(tileAt(x - 1, y))) ctx.fillRect(sx, sy, 1, T);
+    if (dry(tileAt(x + 1, y))) ctx.fillRect(sx + T - 1, sy, 1, T);
+  }
 
-  const flakes = Array.from({ length: 160 }, (_, i) => ({ x: SH.tiles ? Math.random() : 0, y: Math.random(), z: Math.random(), k: i }));
+  // stepped soft ellipse (alpha set by the caller)
+  function blobAt(ctx, x, y, rx, ry) {
+    for (let yy = -ry; yy <= ry; yy++) { const w = Math.round(rx * Math.sqrt(1 - (yy / (ry + 0.5)) ** 2)); ctx.fillRect(Math.round(x - w), Math.round(y + yy), w * 2, 1); }
+  }
+  const motes = Array.from({ length: 48 }, (_, i) => ({ x: SH.tiles.hash(i, 1, 7), y: SH.tiles.hash(i, 2, 7), z: SH.tiles.hash(i, 3, 7), k: i }));
   function overlays(ctx, cx, cy, VW, VH) {
     const m = W.map;
-    // night: cool dimming outdoors, warm light pools round braziers, hearths and windows
-    if (m.night || m.storm) {
-      ctx.save(); ctx.globalAlpha = m.night ? 0.22 : 0.12; ctx.fillStyle = HEX('night1'); ctx.fillRect(0, 0, VW, VH); ctx.restore();
-    }
+    // a cosy glow round the stove indoors
     if (W.lights.length) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath(); ctx.rect(T - cx, T - cy, (m.rows[0].length - 2) * T, (m.rows.length - 2) * T); ctx.clip();   // stay inside the room
       for (const [lx, ly, r0] of W.lights) {
-        const fl = 1 + Math.sin(W.t * 9 + lx) * 0.06;
-        for (const [rr, a] of [[1, 0.05], [0.66, 0.06], [0.36, 0.08]]) {
-          const r = Math.round(r0 * rr * fl);
-          ctx.globalAlpha = a; ctx.fillStyle = HEX('amber');
-          for (let yy = -r; yy <= r; yy += 1) { const w = Math.round(Math.sqrt(r * r - yy * yy)); ctx.fillRect(lx - cx - w, ly - cy + yy, w * 2, 1); }
+        const fl = 1 + Math.sin(W.t * 6 + lx) * 0.05;
+        for (const [rr, a] of [[1, 0.04], [0.66, 0.05], [0.36, 0.06]]) {
+          ctx.globalAlpha = a; ctx.fillStyle = HEX('honey'); blobAt(ctx, lx - cx, ly - cy, Math.round(r0 * rr * fl), Math.round(r0 * rr * fl));
         }
       }
       ctx.restore();
     }
-    if (m.gloom) { ctx.save(); ctx.globalAlpha = m.gloom * 0.5; ctx.fillStyle = HEX('vio0'); ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
-    // snow: gentle in town, a driving storm outside
-    const storm = m.storm || 0;
     if (!m.interior) {
-      const n = Math.round(50 + storm * 110);
-      for (let i = 0; i < n; i++) {
-        const f = flakes[i];
-        const sp = 18 + f.z * 30 + storm * 90;
-        const x = ((f.x * (VW + 40) + W.t * (6 + storm * 120) * (0.6 + f.z)) % (VW + 40)) - 20;
-        const y = ((f.y * (VH + 20) + W.t * sp) % (VH + 20)) - 10;
-        ctx.fillStyle = HEX(f.z > 0.7 ? 'white' : 'snow1');
-        if (storm > 0.3 && f.z > 0.45) ctx.fillRect(Math.round(x), Math.round(y), 3, 1);
-        else ctx.fillRect(Math.round(x), Math.round(y), f.z > 0.85 ? 2 : 1, 1);
+      const MW = m.rows[0].length * T, MH = m.rows.length * T;
+      // big soft cloud shadows drifting across the map
+      ctx.save(); ctx.globalAlpha = 0.09; ctx.fillStyle = HEX('navy');
+      for (let k = 0; k < 3; k++) {
+        const span = MW + 260;
+        const x = ((W.t * (5 + k * 2) + k * 197) % span) - 130 - cx;
+        const y = ((k * 131 + 60) % Math.max(1, MH)) - cy;
+        blobAt(ctx, x, y, 54 + k * 10, 22 + k * 4); blobAt(ctx, x + 40, y + 8, 34, 16);
       }
-      if (storm) {
-        // whiteout gusts and a stepped vignette that closes the view in
-        const gust = 0.05 + 0.04 * Math.sin(W.t * 0.7);
-        ctx.save(); ctx.globalAlpha = gust * storm; ctx.fillStyle = HEX('snow2'); ctx.fillRect(0, 0, VW, VH);
-        ctx.globalAlpha = 0.18 * storm; ctx.fillStyle = HEX('night2');
-        for (let s = 0; s < 4; s++) { const b = 6 + s * 7; ctx.fillRect(0, 0, VW, b); ctx.fillRect(0, VH - b, VW, b); ctx.fillRect(0, 0, b, VH); ctx.fillRect(VW - b, 0, b, VH); }
-        ctx.restore();
+      ctx.restore();
+      if (m.shade) { ctx.save(); ctx.globalAlpha = m.shade; ctx.fillStyle = HEX('forest'); ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
+      const fx = m.fx || 'petals';
+      // drifting petals everywhere outdoors
+      const nP = fx === 'fireflies' ? 10 : 22;
+      for (let i = 0; i < nP; i++) {
+        const f = motes[i];
+        const x = ((f.x * (VW + 40) + W.t * (10 + f.z * 12)) % (VW + 40)) - 20 + Math.sin(W.t * 1.7 + i) * 6;
+        const y = ((f.y * (VH + 20) + W.t * (8 + f.z * 10)) % (VH + 20)) - 10;
+        ctx.fillStyle = HEX(i % 3 === 0 ? 'white' : i % 3 === 1 ? 'pink' : 'blush');
+        const flip = Math.floor(W.t * 4 + i) % 3;
+        ctx.fillRect(Math.round(x), Math.round(y), flip === 1 ? 1 : 2, 1);
+        if (flip === 2) ctx.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1);
+      }
+      if (fx === 'butterflies' || fx === 'petals') {
+        const n = fx === 'butterflies' ? 5 : 3;
+        for (let i = 0; i < n; i++) {
+          const f = motes[20 + i];
+          const bx = f.x * MW + Math.sin(W.t * 0.5 + i * 2) * 40 - cx, by = f.y * MH + Math.sin(W.t * 0.8 + i) * 24 - cy;
+          if (bx < -8 || by < -8 || bx > VW + 8 || by > VH + 8) continue;
+          const open = Math.floor(W.t * 8 + i) % 2, col = ['lemon', 'pink', 'white', 'lavender', 'sky'][i % 5];
+          ctx.fillStyle = HEX('ink'); ctx.fillRect(Math.round(bx), Math.round(by), 1, 2);
+          ctx.fillStyle = HEX(col);
+          if (open) { ctx.fillRect(Math.round(bx) - 2, Math.round(by) - 1, 2, 2); ctx.fillRect(Math.round(bx) + 1, Math.round(by) - 1, 2, 2); }
+          else { ctx.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 1, 2); ctx.fillRect(Math.round(bx) + 1, Math.round(by) - 1, 1, 2); }
+        }
+      }
+      if (fx === 'fireflies') {
+        for (let i = 0; i < 18; i++) {
+          const f = motes[24 + i];
+          const x = f.x * VW + Math.sin(W.t * 0.6 + i * 1.3) * 18, y = f.y * VH + Math.cos(W.t * 0.5 + i) * 12;
+          const on = (Math.sin(W.t * 2 + i * 2.1) + 1) / 2;
+          if (on < 0.35) continue;
+          ctx.fillStyle = HEX(on > 0.8 ? 'white' : 'lemon'); ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+          if (on > 0.7) { ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = HEX('lime'); ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); ctx.restore(); }
+        }
+      }
+      if (fx === 'bees') {
+        for (let i = 0; i < 6; i++) {
+          const f = motes[30 + i];
+          const bx = f.x * MW + Math.cos(W.t * 1.3 + i * 2) * 26 - cx, by = f.y * MH + Math.sin(W.t * 2.6 + i) * 10 - cy;
+          if (bx < -8 || by < -8 || bx > VW + 8 || by > VH + 8) continue;
+          ctx.fillStyle = HEX('honey'); ctx.fillRect(Math.round(bx), Math.round(by), 3, 2);
+          ctx.fillStyle = HEX('ink'); ctx.fillRect(Math.round(bx) + 1, Math.round(by), 1, 2);
+          ctx.fillStyle = HEX('white'); ctx.fillRect(Math.round(bx) + (Math.floor(W.t * 20) % 2), Math.round(by) - 1, 2, 1);
+        }
       }
     }
     if (W.fade) {
       const k = Math.min(1, W.fade.t / W.fade.dur);
-      ctx.save(); ctx.globalAlpha = W.fade.out ? k : 1 - k; ctx.fillStyle = HEX('ink'); ctx.fillRect(0, 0, VW, VH); ctx.restore();
+      ctx.save(); ctx.globalAlpha = W.fade.out ? k : 1 - k; ctx.fillStyle = HEX('white'); ctx.fillRect(0, 0, VW, VH); ctx.restore();
     }
   }
 

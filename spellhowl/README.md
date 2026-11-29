@@ -1,31 +1,33 @@
 # SPELLHOWL *(working title)*
 
-A retro JRPG with a real-time word battle, built for the phone. Wren, a young lexicaster, faces
-monsters whose weak points are word rules. Type words that satisfy every rule to strike; each hit
-stacks another rule. Meanwhile the monster charges, winds up, and devours a valid word from the
-shared pool. Cast during its windup to parry.
+A cosy pixel-art adventure with a real-time word battle, built for the phone. Wren, a little word
+witch from the flower village of Petalbrook, faces wobbly critters whose weak points are word
+rules. Type words that satisfy every rule to strike; each hit stacks another rule. Meanwhile the
+critter charges, winds up, and gobbles a valid word from the shared pool. Cast during its windup
+to parry.
 
 **Play:** open `index.html`. It is one self-contained file (≈0.5 MB: code, pixel fonts and a
 101k-word lexicon inlined), works offline, and makes no network requests.
 
 ## Controls
 **Overworld:** D-pad (or arrow keys / WASD) to walk, **A** (Enter / Space / Z) to talk, read signs
-and advance text, **MENU** (Esc / M / X) for HP, the creatures you have named, help and sound.
+and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, help and sound.
 
 **Battle:** on-screen keyboard (or a physical one): letters, **DEL** (Backspace), **CAST** (Enter),
 **SWAP** (Tab) replaces the newest rule but speeds the foe up, **HINT** (?) shows the first two
 letters of a good word.
 
 ## Structure
-Title → **Emberhold**, a mountain town you walk around: the Ember Inn (rest to restore HP and save),
-the Lexicon Hall (the elder, your guide), a cottage, a latched house, villagers, signs, a snowman.
-Outside town are three snowstorm areas where monsters roam the deep snow; when one notices you
-(**!**) it gives chase and a battle starts on contact:
-- **Hushwood Drifts** (south): wolves
-- **Barrow Fields** (east): spirits (and a wolf)
-- **Spire Ascent** (north, gated until a spirit is beaten): the boss waits on the summit
+Title → **Petalbrook**, a flowery village you walk around, starting outside Wren's front door: home
+(Gran's tea and a nap restore HP and save), the Word Lab (Prof. Fennel, your guide, and Sorrel),
+a neighbour's cottage, a locked house with someone napping inside, villagers, signs, a mailbox,
+a lily pond. Outside the village are three wild areas where critters hide in the long grass; when
+one notices you (**!**) it hops after you and a battle starts on contact:
+- **Clover Meadow** (south): jellies
+- **Mossy Glade** (east): mossy slimes (and a jelly)
+- **Honey Hill** (north, Bea opens the path once a mossy slime is beaten): the boss waits on top
 
-Wren's HP carries over between battles; losing wakes you at the inn. Battles give EXP; each level adds
+Wren's HP carries over between battles; losing wakes you at home. Battles give EXP; each level adds
 +10 max HP. Species are **???** until you bind
 one: fill the BIND bar by playing well (quality hits: overloads, parries, long and rare words), then land one four-rule word when it falls, and that word
 becomes its name. Progress (position, HP, flags, names) is saved in `localStorage`.
@@ -40,15 +42,15 @@ python3 tools/build.py                                      # src/ -> index.html
 | Test | What it checks |
 |---|---|
 | `node tests/bot.js 30` | headless fights with expert / skilled / casual / idle player models for every foe: win rates, fight length, parries, overloads; fails on any dead-end stack or if the idle player wins |
-| `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → menu → an idle fight that must be lost → wake at the inn; fails on console errors or network requests |
-| `node tests/shot_game.js <dir> wolf\|wight\|wyrm` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
+| `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → menu → an idle fight that must be lost → wake at home; fails on console errors or network requests |
+| `node tests/shot_game.js <dir> jelly\|moss\|king` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
 | `node tests/mechanics.js` | stun, crumble, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
-| `node tests/world.js <dir>` | overworld walkthrough: town, a door, the elder, the drifts, a roaming wolf starts a battle, return, menu, inn rest (40 → full HP), the gate, the boss |
+| `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, naming, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 
-Art: `preview/sprites.html` shows every sprite frame at 8x; `node tools/sheet.js wolf out.png 8`
+Art: `preview/sprites.html` shows every sprite frame at 8x; `node tools/sheet.js jelly out.png 8`
 renders contact sheets without a browser. See `DESIGN.md` for architecture, palette and the art
 pipeline.

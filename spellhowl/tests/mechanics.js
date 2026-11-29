@@ -20,7 +20,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
 (async () => {
   await SH.lexicon.load(fs.readFileSync(path.join(ROOT, 'data/out/lexicon.gz.b64'), 'utf8').trim());
   const L = SH.lexicon;
-  const wolf = SH.enemyById('wolf');
+  const wolf = SH.enemyById('jelly');
   const events = [];
   const mk = (seed) => SH.battle.create(Object.assign({}, wolf, { hp: 99999 }), player, { rng: rngOf(seed), on: (t, d) => events.push([t, d]) });
   const run = (b, secs) => { for (let i = 0; i < secs * 60; i++) b.update(1 / 60); };
@@ -120,7 +120,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     const r = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     ok(r.overload && Math.abs(b.bind - bind3 - r.dmg / (B.share * 2000)) < 1e-9, `an overload for ${r.dmg} on a 2000 HP foe adds its full share: ${((b.bind - bind3) * 100).toFixed(1)}% of the bar`);
     // a fast, brilliant kill fills it: one huge overload finishing a fresh foe
-    const f = SH.battle.create(Object.assign({}, SH.enemyById('wolf'), { hp: 200 }), player, { rng: rngOf(9), on: () => {} });
+    const f = SH.battle.create(Object.assign({}, SH.enemyById('jelly'), { hp: 200 }), player, { rng: rngOf(9), on: () => {} });
     for (let k = 0; k < 3; k++) { f.foeHp = 200; f.cast(wordWhere(f, (x) => x.length <= 6)); }
     f.foeHp = 170; f.bind = 0;
     f.cast(wordWhere(f, (x) => x.length >= 5));
@@ -129,7 +129,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(before >= 1 || Math.abs(b.bind - Math.max(0, before + B.bite)) < 1e-9, `a bite drains ${-B.bite * 100}% (unless already full)`);
     b.bind = 1; b.charge = 1; run(b, 2);
     ok(b.bind === 1, 'once full, bites no longer drain it');
-    const st = SH.rules.createStack(SH.enemyById('wight'), rngOf(3));
+    const st = SH.rules.createStack(SH.enemyById('moss'), rngOf(3));
     ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
   }
 
@@ -160,7 +160,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     // across many generated stacks, a DOUBLE rule never shares its letters with a HAS rule
     let clash = 0;
     for (let s = 1; s < 300; s++) {
-      const st = SH.rules.createStack(SH.enemyById('wight'), rngOf(s));
+      const st = SH.rules.createStack(SH.enemyById('moss'), rngOf(s));
       for (let k = 0; k < 3; k++) { const g = st.goodWords(3)[0] ?? st.livePool()[0]; if (g == null) break; st.advance(g); }
       const d = st.rules.find((x) => x.kind === 'double'), p = st.rules.find((x) => x.kind === 'pair');
       if (d && p && d.hl === p.hl) clash++;

@@ -52,7 +52,7 @@
     rare:  ['...g...', '...g...', 'ggggggg', '.ggggg.', '..ggg..', '.gg.gg.', 'g.....g'],
     field: ['.wwwww.', 'w.....w', 'w.ggg.w', 'w.g.g.w', 'w.ggg.w', 'w.....w', '.wwwww.'],
   };
-  const ICOL = { w: 'snow1', g: 'gold', r: 'ember' };
+  const ICOL = { w: 'lilac', g: 'orange', r: 'rose' };
   function iconCanvas(name) {
     const rows = ICONS[name] || ICONS.field;
     const cv = document.createElement('canvas'); cv.width = 7; cv.height = 7; cv.className = 'ic';
@@ -65,7 +65,7 @@
 
   UI.init = function (handlers) {
     UI.handlers = handlers;
-    const f = makeFrame({ o: 'ink', w: 'snow1', g: 'snow2', s: 'frost', f: 'night4' });
+    const f = makeFrame({ o: 'ink', w: 'white', g: 'blush', s: 'pink', f: 'white' });
     document.documentElement.style.setProperty('--frame', f.url);
     document.documentElement.style.setProperty('--frame-slice', String(4 * f.k));
     // keyboard

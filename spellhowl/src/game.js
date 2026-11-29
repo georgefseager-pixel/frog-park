@@ -56,13 +56,13 @@
   /* ------------------------------ title ------------------------------ */
   function showTitle() {
     setMode('title');
-    scene.bg.theme = 'hushwood'; scene.setEnemy(null); scene.hero.play('idle');
+    scene.bg.theme = 'meadow'; scene.setEnemy(null); scene.hero.play('idle');
     const o = overlay();
-    o.appendChild(el(`<div class="logo"><h1>SPELLHOWL</h1><div class="sub">A LEXICON OF FROST</div><div class="wip">working title</div></div>`));
+    o.appendChild(el(`<div class="logo"><h1>SPELLHOWL</h1><div class="sub">WORDS · CRITTERS · FRIENDS</div><div class="wip">working title</div></div>`));
     const box = el(`<div class="opts"></div>`);
     if (Save.exists && (Save.data.pos || Save.data.level > 1 || Save.data.defeated.length)) {
       box.appendChild(button('opt gold', `CONTINUE <small>Lv ${Save.data.level}</small>`, continueGame));
-      box.appendChild(button('opt', `NEW JOURNEY`, newGame));
+      box.appendChild(button('opt', `NEW ADVENTURE`, newGame));
     } else {
       box.appendChild(button('opt gold', `BEGIN`, newGame));
     }
@@ -79,7 +79,7 @@
       <li>Every word you land pushes the foe's <b>BITE</b> bar back. Longer, rarer words and deeper stacks push it further.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
       <li>If you are bitten three times while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks a little more with each bite.</li>
-      <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
+      <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>gobble</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills with the share of the foe's HP you take with quality hits: four-rule overloads, parries, 8+ letter words, rare words (three-rule words count half). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
@@ -92,16 +92,16 @@
   /* ------------------------------ overworld ------------------------------ */
   const World = SH.world;
   const WorldState = {
-    gateOpen: () => Save.data.defeated.includes('wight'),
+    gateOpen: () => Save.data.defeated.includes('moss'),
     flag: (f) => !!Save.data.flags[f],
     boundCount: () => Object.keys(Save.data.bound).length,
     boundNames: () => Object.values(Save.data.bound).map((b) => b.name),
     elderLines: () => {
       const d = Save.data;
-      if (d.flags.wyrmDown) return ['You have done it. The Spire is quiet.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the mountain is safe. Rest, lexicaster.'];
-      if (d.defeated.includes('wight')) return ['The warden says the gate is open.', 'Up there waits the one that eats words. It has had a long time to grow hungry.', 'Rest at the inn first. And remember: a word that obeys four rules can bind even it.'];
-      if (d.defeated.includes('wolf')) return ['The wolves fear you now. Good.', 'East lie the Barrow Fields, and a lantern-bearer who answers to the peak.', 'Quiet it, and the warden will open the gate to the Spire.'];
-      return ['So you are the one the letters chose.', 'Something on the Spire has been eating our words. Each night there are fewer.', 'Its creatures roam the deep snow. Fight them with words that obey their weak points.', 'Strike well (four-rule words, parries, long words, rare words) and the BIND bar fills. Fell a creature with it full and you may bind it with one perfect word. It takes that word as its name.', 'Begin with the wolves of the Hushwood, south of town. Rest at the inn when you are hurt.'];
+      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the words are safe. Well done, Wren.'];
+      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: the one that has been gobbling up our words. It is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys four rules can bind even it.'];
+      if (d.defeated.includes('jelly')) return ['You calmed a jelly! Splendid.', 'East of the village is the Mossy Glade. The mossy ones there are friends with the big one on Honey Hill.', 'Calm one down, and Bea will let you up the hill.'];
+      return ['Ah, Wren! Good morning! Mind the books, they bite. Well, nibble.', 'Something on Honey Hill has been eating our words. Every day the village forgets a few more.', 'Its little critters hide in the long grass. Beat them with words that obey their weak points.', 'Play well (four-rule words, parries, long words, rare words) and the BIND bar fills. Beat a critter with it full and you can bind it with one perfect word. It takes that word as its name!', 'Start with the jellies in Clover Meadow, south of the village. If you get bumped about, go home to your gran.'];
     },
   };
 
@@ -114,11 +114,11 @@
 
   function newGame() {
     Save.reset();
-    enterWorld('town', 11, 10, 'up');
-    setTimeout(() => say(['Emberhold. The last hearth below the Spire.', 'Something on the mountain has been eating words. Each night the town forgets a few more.', 'The elder is waiting in the Lexicon Hall: the stone building with the violet roof, east of the square.'], { name: 'WREN' }), 500);
+    enterWorld('town', 3, 7, 'down');
+    setTimeout(() => say(['What a lovely morning in Petalbrook!', 'The flowers are out, the bees are busy... and someone has nibbled the end off the word "breakfast".', 'Prof. Fennel will know what is going on. The Word Lab is the house with the sky-blue roof, across the green.'], { name: 'WREN' }), 500);
   }
   function continueGame() {
-    const p = Save.data.pos || { map: 'town', x: 11, y: 10, dir: 'up' };
+    const p = Save.data.pos || { map: 'town', x: 3, y: 7, dir: 'down' };
     enterWorld(p.map, p.x, p.y, p.dir);
   }
   function enterWorld(map, x, y, dir) {
@@ -159,15 +159,15 @@
 
   function innRest(npc) {
     const d = Save.data;
-    say(['Welcome to the Ember Inn.', d.hp < d.maxHp ? 'You look half frozen. Rest by the fire?' : 'Rest by the fire? I will write your journey in the ledger.'], {
+    say(['Hello, sweet pea!', d.hp < d.maxHp ? 'You look all bumped about. A cup of tea and a little nap?' : 'A cup of tea and a little nap? I will write down your adventure in my diary.'], {
       name: npc.name,
       choices: [
-        { label: 'REST <small>restores HP · saves</small>', fn: () => {
+        { label: 'NAP <small>restores HP · saves</small>', fn: () => {
           d.hp = d.maxHp; savePos();
           World.fade = { t: 0, dur: 0.5, out: true, done: () => { audio.sfx('heal'); World.fade = { t: 0, dur: 0.6, out: false, done: null };
-            say([`You sleep by the fire. HP fully restored (${d.maxHp}).`, 'Your journey is written in the ledger.'], { name: npc.name }); } };
+            say([`You nap in the sunshine. HP fully restored (${d.maxHp}).`, 'Gran writes your adventure in her diary.'], { name: npc.name }); } };
         } },
-        { label: 'NOT NOW', fn: () => say(['Come back any time. The fire never goes out.'], { name: npc.name }) },
+        { label: 'NOT NOW', fn: () => say(['Off you go then! The kettle is always on.'], { name: npc.name }) },
       ],
     });
   }
@@ -185,21 +185,21 @@
     const d = Save.data;
     if (!won) {
       d.hp = d.maxHp;
-      enterWorld('inn', 5, 4, 'down');
+      enterWorld('home', 5, 4, 'down');
       World.busy = false; World.cooldown = 1;
       playAreaMusic(World.map);
-      setTimeout(() => say(['...warmth. A crackling fire.', 'The innkeeper found you face-down in the snow and carried you back.', 'Your words are still yours. Try again when you are ready.'], { name: 'INNKEEPER' }), 400);
+      setTimeout(() => say(['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down in the long grass and brought you home.', 'Your words are still yours, sweet pea. Try again when you are ready.'], { name: 'GRAN' }), 400);
       return;
     }
     if (info.boss) d.flags[info.boss] = true;
-    const p = d.pos || { map: 'town', x: 14, y: 14, dir: 'up' };
+    const p = d.pos || { map: 'town', x: 3, y: 7, dir: 'down' };
     setWorldMode();
     if (!World.map || World.map.id !== p.map) World.enter(p.map, p.x, p.y, p.dir);
     World.resolveEncounter(info.roamer, true);
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
     savePos();
-    if (info.boss) setTimeout(() => say(['The ice falls silent.', 'For the first time in a long while, the mountain is only a mountain.', 'Emberhold will want to hear this.'], { name: 'WREN' }), 600);
+    if (info.boss) setTimeout(() => say(['The big wobbly one burps out every word it ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: 'WREN' }), 600);
   }
 
   /* the menu: HP, the creatures you have named, help, sound */
@@ -212,10 +212,10 @@
       <div class="row"><span class="k">HP</span><span class="v">${d.hp} / ${d.maxHp}</span></div>
       <div class="row"><span class="k">EXP to next level</span><span class="v">${d.exp} / ${need}</span></div>
       <div class="bar expbar"><i style="transform:scaleX(${Math.min(1, d.exp / need)})"></i></div>
-      <p class="dim" style="margin-top:8px">Named creatures: ${SH.ENEMIES.map((e) => d.bound[e.id] ? '<b style="color:var(--gold)">' + d.bound[e.id].name + '</b>' : '???').join(' · ')}</p>
+      <p class="dim" style="margin-top:8px">Named critters: ${SH.ENEMIES.map((e) => d.bound[e.id] ? '<b style="color:var(--gold)">' + d.bound[e.id].name + '</b>' : '???').join(' · ')}</p>
       ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}</p>` : ''}`;
     const opts = el(`<div class="opts"></div>`);
-    opts.appendChild(button('opt gold', 'BACK TO THE SNOW', closeMenu));
+    opts.appendChild(button('opt gold', 'BACK TO ADVENTURE', closeMenu));
     opts.appendChild(button('opt', 'HOW TO PLAY', () => { showHowTo(); }));
     opts.appendChild(button('opt', d.muted ? 'SOUND: OFF' : 'SOUND: ON', () => { d.muted = !d.muted; audio.setMuted(d.muted); UI.setMuted(d.muted); Save.write(); showMenu(); }));
     opts.appendChild(button('opt', 'SAVE & QUIT TO TITLE', () => { closeMenu(); savePos(); showTitle(); }));
@@ -270,7 +270,7 @@
     return scene.toCss(mx + 4, my - 14);
   }
 
-  const INVALID = { unknown: 'NOT A WORD I KNOW', used: 'ALREADY SPOKEN', burned: 'THAT WORD WAS DEVOURED', rules: 'MISSES A WEAK POINT', short: 'TOO SHORT' };
+  const INVALID = { unknown: 'NOT A WORD I KNOW', used: 'ALREADY SPOKEN', burned: 'THAT WORD WAS GOBBLED', rules: 'MISSES A WEAK POINT', short: 'TOO SHORT' };
   let bubbleWord = '';
 
   function onEvent(type, data) {
@@ -299,9 +299,9 @@
         if (b.hp <= 0) h.play('down', { loop: true }); else h.play('hurt', { fps: 6, hold: 0.25 });
         const [hx, hy] = h.center();
         scene.text(hx, hy - 16, String(data.dmg), 'hurt');
-        scene.burst(hx + 4, hy, ['white', 'snow1', 'crim1', 'crim0'], 10, 60);
+        scene.burst(hx + 4, hy, ['white', 'blush', 'pink', 'rose'], 10, 60);
         UI.setHero(b.hp, b.maxHp);
-        if (data.word && Game.typed === data.word) toast('DEVOURED!', '', 900);
+        if (data.word && Game.typed === data.word) toast('GOBBLED!', '', 900);
         setTimeout(() => UI.bubble(null), 200);
         scene.tween(e, 'dx', 0, 0.4, (k) => 1 - (1 - k) * (1 - k), () => { if (b.state !== 'won') e.play('idle'); });
         refreshWord();
@@ -334,7 +334,7 @@
           if (data.push >= 0.08) UI.pushCharge();
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
-          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);
+          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
           if (data.overload) {
             scene.showBanner('OVERLOAD!', 'over', 1.0);
             scene.flashScreen('vio3', 0.18, 0.35);
@@ -394,8 +394,8 @@
       case 'enrage':
         audio.sfx('enrage'); audio.enraged = true;
         scene.enrage = 1; scene.shake(3, 0.5);
-        scene.showBanner('ENRAGED!', 'burn', 1.0);
-        UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, 'ENRAGED', true);
+        scene.showBanner('GRUMPY!', 'burn', 1.0);
+        UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, 'GRUMPY', true);
         break;
       case 'lost':
         Game.endT = 0.01;
@@ -413,7 +413,7 @@
     e.jitter = 0; e.play('stagger');
     scene.dizzy = Math.max(0.2, dur);
     const [hx, hy] = e.anchor('head');
-    scene.text(hx - 6, hy - 30, 'STUNNED!', 'parry', { vy: -8, g: 0, life: 1.1 });
+    scene.text(hx - 6, hy - 30, 'DIZZY!', 'parry', { vy: -8, g: 0, life: 1.1 });
     audio.sfx('stun');
   }
 
@@ -516,11 +516,11 @@
       <div class="row"><span class="k">Longest word</span><span class="v">${s.longest ? s.longest.toUpperCase() : '—'}</span></div>
       <div class="row"><span class="k">Max stack depth</span><span class="v">${s.maxDepth}</span></div>
       <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
-      <div class="row"><span class="k">Words spoken · devoured</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
+      <div class="row"><span class="k">Words spoken · gobbled</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ` · Lv ${d.level} · MAX HP +${10 * ups}` : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'ink not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'bar not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();

@@ -11,7 +11,7 @@ const vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 global.SH = {};
 const load = (f) => vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
-['src/palette.js', 'src/sprites/rig.js', 'src/sprites/wolf.js', 'src/sprites/hero.js', 'src/sprites/wight.js', 'src/sprites/wyrm.js']
+['src/palette.js', 'src/sprites/rig.js', 'src/sprites/hero.js', 'src/sprites/critters.js']
   .forEach((f) => { if (fs.existsSync(path.join(ROOT, f))) load(f); });
 
 function crc32(buf) {
