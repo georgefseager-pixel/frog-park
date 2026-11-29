@@ -15,7 +15,6 @@ arbors
 auger
 augers
 awls
-axes
 axle
 axles
 axletree

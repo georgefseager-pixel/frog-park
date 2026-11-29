@@ -3629,8 +3629,6 @@ customizing
 customs
 cut
 cute
-cuter
-cutest
 cutlery
 cuts
 cutted
@@ -6504,6 +6502,7 @@ halls
 halo
 halogen
 halt
+halves
 ham
 hamlet
 hammer
@@ -8239,7 +8238,6 @@ lived
 lively
 liver
 lives
-livest
 livestock
 living
 liz
@@ -11252,7 +11250,6 @@ radius
 rafting
 rag
 rage
-raged
 rages
 raging
 raid
@@ -11648,7 +11645,6 @@ reliefs
 relies
 relieve
 relieved
-relieves
 religion
 religions
 religious
@@ -12704,6 +12700,7 @@ shifts
 shilling
 shin
 shine
+shined
 shines
 shining
 shiny
@@ -12919,6 +12916,7 @@ sketched
 sketches
 sketching
 ski
+skied
 skies
 skiing
 skill
@@ -13913,6 +13911,7 @@ swim
 swimming
 swimsuit
 swing
+swinged
 swinging
 swings
 switch
@@ -15292,10 +15291,8 @@ vulnerable
 wacky
 wade
 wage
-waged
 wagering
 wages
-waging
 wagon
 wagons
 waist

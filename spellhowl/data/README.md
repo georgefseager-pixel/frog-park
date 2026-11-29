@@ -21,7 +21,12 @@ python3 data/build_lexicon.py    # builds data/out/ (about 8 s)
 
 Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, flower,
 feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, plus the connotation
-fields dark (AFINN ≤ −3 core, −2 extra) and bright (AFINN ≥ +3 core, +2 extra).
+fields dark and bright. AFINN alone proved unsuitable for these (it is a social-media sentiment
+list: it lacks "malevolent" and "baleful" and scores "ominous" +3), so they are built from curated
+seed words (`DARK_SEEDS` / `BRIGHT_SEEDS` in the build script) expanded through WordNet (synonyms
+sharing an adjective seed's main sense are core; other senses, similar-to adjectives,
+derivational forms such as malevolent → malevolence, and pertainym adverbs are extra), with AFINN
+≤ −2 / ≥ +2 added as extra. Seeds override AFINN and no word is in both fields.
 
 ## How it is built
 

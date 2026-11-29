@@ -123,6 +123,19 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
   }
 
+  // --- connotation fields: clearly dark / bright words are accepted, and none is both
+  {
+    const inF = (w, f) => SH.lexicon.inField(SH.lexicon.idx(w), f) > 0;
+    const dark = ['malevolent', 'malevolence', 'ominous', 'baleful', 'menacing', 'sinister', 'wicked', 'curse', 'evil', 'dread', 'grim', 'doom', 'wraith', 'macabre'];
+    const bright = ['joyful', 'radiant', 'happy', 'glorious', 'cheerful', 'delight', 'sunny'];
+    const missD = dark.filter((w) => !inF(w, 'dark')), missB = bright.filter((w) => !inF(w, 'bright'));
+    ok(!missD.length, 'DARK accepts ' + dark.join(', ') + (missD.length ? ' — MISSING ' + missD : ''));
+    ok(!missB.length, 'BRIGHT accepts ' + bright.join(', ') + (missB.length ? ' — MISSING ' + missB : ''));
+    const D = SH.lexicon.fields.dark.mask, B = SH.lexicon.fields.bright.mask;
+    let both = 0; for (let i = 0; i < D.length; i++) if (D[i] && B[i]) both++;
+    ok(both === 0 && !inF('ominous', 'bright'), 'no word is both DARK and BRIGHT ("ominous" is not bright)');
+  }
+
   // --- double-letter rules are specific: DOUBLE LL is not satisfied by OO
   {
     const dbl = (p) => { const a = SH.rules.ATOMS.double.make(p); return a; };

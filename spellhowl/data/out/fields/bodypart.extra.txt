@@ -307,6 +307,7 @@ callus
 calluses
 calvaria
 calvarias
+calves
 calycle
 calycles
 calyculus
@@ -2168,7 +2169,6 @@ vandykes
 vane
 vanes
 vas
-vases
 vasopressin
 vegetation
 veil

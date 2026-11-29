@@ -608,6 +608,7 @@ calamus
 calfs
 caliculus
 calosoma
+calves
 calycle
 calycles
 calyculus
@@ -2999,6 +3000,7 @@ pilus
 pincer
 pincers
 pinche
+pinches
 pinfish
 pinfishes
 pinion
@@ -3336,7 +3338,6 @@ redwings
 reedbird
 reedbirds
 reeve
-reeves
 reindeer
 reindeers
 relative

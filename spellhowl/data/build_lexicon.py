@@ -434,12 +434,106 @@ for line in read_lines(os.path.join(RAW, 'AFINN-en-165.txt')):
         w, v = line.rsplit('\t', 1)
         if WORD_RE.match(w):
             afinn[w] = int(v)
-dark_core = {w for w, v in afinn.items() if v <= -3 and w in INDEX}
-dark_extra = {w for w, v in afinn.items() if v == -2 and w in INDEX}
-bright_core = {w for w, v in afinn.items() if v >= 3 and w in INDEX}
-bright_extra = {w for w, v in afinn.items() if v == 2 and w in INDEX}
-FIELD_OUT['dark'] = (dark_core, dark_extra)
-FIELD_OUT['bright'] = (bright_core, bright_extra)
+# ---------------------------------------------------------------------------------------------
+# Connotation fields. AFINN-165 is a social-media sentiment list: it misses words like
+# "malevolent" and "baleful" and even scores "ominous" +3. So the fields are built from curated
+# seed words (the clear examples), expanded through WordNet (synonyms in the seed's main senses,
+# similar-to adjectives, derivational forms like malevolent -> malevolence, pertainym adverbs),
+# with AFINN kept as a looser supporting source. Seeds override AFINN, and no word is both.
+# ---------------------------------------------------------------------------------------------
+DARK_SEEDS = set("""
+evil malevolent malevolence malice malicious sinister ominous menace menacing threatening baleful
+dire dread dreadful doom doomed curse cursed damned wicked wickedness cruel cruelty vile foul grim
+gloom gloomy bleak dark darkness shadow shadowy murk murky night midnight death dead deadly dying
+corpse carcass grave tomb crypt skull bone bones blood bloody gore poison poisonous venom venomous
+plague pestilence rot rotten decay putrid wraith ghost ghostly ghoul ghoulish phantom spectre specter
+demon demonic devil devilish fiend fiendish infernal hellish wrath rage hatred hate spite spiteful
+vengeance revenge vengeful terror terrible horror horrid horrible hideous ghastly gruesome macabre
+morbid nightmare haunted haunting despair anguish agony torment torture misery sorrow grief woe
+mourning funeral murder murderous kill killer slaughter massacre carnage ruin destroy destruction
+devour wither blight famine foreboding fateful baneful pernicious nefarious diabolical satanic
+unholy wretched vicious savage brutal merciless ruthless sorcery hex witchcraft necromancy
+bane scourge doomsday apocalypse abyss void eerie uncanny sombre somber dismal dreary desolate
+forsaken coffin noose sinful
+treacherous betrayal traitor villain villainous monstrous monster
+""".split())
+BRIGHT_SEEDS = set("""
+joy joyful joyous happy happiness glad gladness bright brightness radiant radiance shine shining
+sunny sunshine sunlight sunrise dawn golden glow glowing gleam gleaming glitter sparkle sparkling
+cheer cheerful delight delightful bliss blissful hope hopeful love lovely loving warm warmth kind
+kindness gentle grace graceful wonder wonderful marvelous marvellous splendid glorious glory
+triumph victory celebrate celebration festive merry jolly laugh laughter smile smiling grin playful
+bloom blossom spring rainbow star starlight heaven heavenly angel angelic blessed blessing kindly
+beautiful beauty lovely charming sweet friendly hug cherish peace peaceful serene calm
+harmony brave courage heroic faith faithful vivid lively
+""".split())
+
+def wn_expand(seeds, depth_senses=2):
+    """seed words -> (core, extra): lemmas sharing the seeds' main senses are core; similar-to,
+    derivational relatives and pertainym adverbs are extra."""
+    core, extra = set(), set()
+    for w in seeds:
+        if w in INDEX:
+            core.add(w)
+        for p in ('n', 'v', 'a', 'r'):
+            for rank, off in enumerate(IDX[p].get(w, [])[:depth_senses]):
+                syn = SYN[(p, off)]
+                for lem in syn['words']:
+                    if lem == lem.lower() and lem in INDEX:
+                        # core only when this sense is the synonym's own main meaning
+                        # (adjective senses only: noun/verb synsets drift into objects and actions)
+                        own = IDX[p].get(lem, [])
+                        (core if p == 'a' and rank == 0 and own and own[0] == off and TIER[INDEX[lem]] <= 3 else extra).add(lem)
+                for sym, o2, p2 in syn['ptrs']:
+                    if sym in ('&', '+', '\\', '^') and (p2, o2) in SYN:
+                        for lem in SYN[(p2, o2)]['words']:
+                            lem = re.sub(r'\(.*\)$', '', lem)
+                            if lem == lem.lower() and lem in INDEX:
+                                extra.add(lem)
+    # pertainym adverbs pointing at expanded adjectives (malevolent -> malevolently)
+    for (p, off), syn in SYN.items():
+        if p != 'r':
+            continue
+        for sym, o2, p2 in syn['ptrs']:
+            if sym == '\\' and (p2, o2) in SYN and any(l in core for l in SYN[(p2, o2)]['words']):
+                for lem in syn['words']:
+                    if lem == lem.lower() and lem in INDEX:
+                        extra.add(lem)
+    return core, extra - core
+
+dark_c, dark_x = wn_expand(DARK_SEEDS)
+bright_c, bright_x = wn_expand(BRIGHT_SEEDS)
+# AFINN as support: strongly negative / positive words join as extra
+dark_x |= {w for w, v in afinn.items() if v <= -2 and w in INDEX}
+bright_x |= {w for w, v in afinn.items() if v >= 2 and w in INDEX}
+# seeds win: a dark seed is never bright, a bright seed never dark; overlaps go to neither field's core
+dark_c -= BRIGHT_SEEDS; dark_x -= BRIGHT_SEEDS | dark_c
+bright_c -= DARK_SEEDS; bright_x -= DARK_SEEDS | bright_c
+both = (dark_c | dark_x) & (bright_c | bright_x)
+dark_c -= both; bright_c -= both; dark_x -= both; bright_x -= both
+# regular plurals / inflections of members count as extra
+for c, x in ((dark_c, dark_x), (bright_c, bright_x)):
+    for w in list(c | x):
+        for f in inflections(w, WN_POS.get(w, {'n'})):
+            if f in INDEX and accepted.get(f) == w and f not in c:
+                x.add(f)
+# final de-duplication (inflections above can reintroduce overlaps): seeds decide, else neither
+for w in (dark_c | dark_x) & (bright_c | bright_x):
+    lem = accepted.get(w, w)
+    keep_dark = w in DARK_SEEDS or lem in DARK_SEEDS
+    keep_bright = w in BRIGHT_SEEDS or lem in BRIGHT_SEEDS
+    if not keep_dark: dark_c.discard(w); dark_x.discard(w)
+    if not keep_bright: bright_c.discard(w); bright_x.discard(w)
+# hand-checked misfits from WordNet's secondary senses: kept out of core (still accepted as extra)
+CONN_DEMOTE = set('blame blamed darned null lousy gay leading prima starring'.split())
+for c, x in ((dark_c, dark_x), (bright_c, bright_x)):
+    moved = c & CONN_DEMOTE; c -= moved; x |= moved
+FIELD_OUT['dark'] = (dark_c, dark_x)
+FIELD_OUT['bright'] = (bright_c, bright_x)
+for w in ('malevolent', 'malevolence', 'ominous', 'baleful', 'menacing', 'sinister', 'wicked', 'curse'):
+    assert w in dark_c | dark_x, f'{w} should be dark'
+for w in ('ominous', 'sinister'):
+    assert w not in bright_c | bright_x, f'{w} must not be bright'
 HINTS = {k: v['hint'] for k, v in FIELDS.items()}
 HINTS.update({k: v['hint'] for k, v in SENTIMENT_FIELDS.items()})
 

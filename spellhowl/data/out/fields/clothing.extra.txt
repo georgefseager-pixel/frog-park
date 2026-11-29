@@ -97,7 +97,6 @@ bootee
 bootees
 boothose
 bootie
-booties
 bowler
 bowlers
 bowtie
@@ -121,7 +120,6 @@ burka
 burnoose
 burnooses
 burnous
-burnouses
 busbies
 busby
 buskin
