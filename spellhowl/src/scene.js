@@ -91,11 +91,15 @@
     S.ctx = canvas.getContext('2d');
     S.hero = new Actor('hero');
     S.bg = SH.background.create('hushwood');
+    S.cache = {};
+    S.mode = 'title';
     S.dis = document.createElement('canvas');
   };
 
   S.setEnemy = function (key, theme) {
-    S.enemy = new Actor(key);
+    S.enemy = key ? (S.cache[key] || (S.cache[key] = new Actor(key))) : null;
+    if (S.enemy) { const e = S.enemy; e.dx = e.dy = 0; e.dissolve = -1; e.visible = true; e.flashT = 0; e.jitter = 0; e.play('idle'); }
+    S.enrage = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
     S.bg.theme = theme || 'hushwood';
     if (S.W) S.layout();
   };
@@ -118,10 +122,12 @@
   };
 
   S.layout = function () {
-    S.L = S.bg.build(S.W, S.H);
+    // outside battle the menus cover the lower screen, so the world stands higher
+    S.L = S.bg.build(S.W, S.H, S.mode === 'battle' ? 0 : Math.round(S.H * (S.mode === 'title' ? 0.6 : 0.42)));
     const g = S.L.ground;
     const h = S.hero, e = S.enemy;
-    const heroCx = Math.round(Math.max(S.W * 0.16, h.box.w / 2 + 6));
+    const heroCx = !e ? Math.round(S.W * (S.mode === 'camp' ? 0.36 : 0.5)) : Math.round(Math.max(S.W * 0.16, h.box.w / 2 + 6));
+    S.heroCx = heroCx;
     h.x = Math.round(heroCx - h.box.cx); h.y = g - h.footY;
     if (e) {
       const right = S.W - 4;
@@ -160,10 +166,15 @@
     const [tx, ty] = S.enemy.center();
     const n = word.length;
     word.toUpperCase().split('').forEach((ch, i) => {
-      S.letters.push({ img: SH.pixfont.make(ch, 'letter'), sx, sy, tx: tx + ((i % 3) - 1) * 4, ty: ty + ((i % 2) * 6 - 3), t: -i * 0.045, dur: 0.34, arc: 18 + (i % 3) * 8, last: i === n - 1, onHit });
+      S.letters.push({ img: SH.pixfont.make(ch, 'letter'), sx, sy, tx: tx + ((i % 3) - 1) * 4, ty: ty + ((i % 2) * 6 - 3), t: -i * Math.min(0.045, 0.28 / n), dur: 0.34, arc: 18 + (i % 3) * 8, last: i === n - 1, onHit });
     });
   };
-  S.showBanner = (str, style, dur = 0.9) => { S.banner = { img: SH.pixfont.make(str, style, 16), t: 0, dur }; };
+  S.bannerQ = [];
+  S.showBanner = (str, style, dur = 0.9) => {
+    const b = { img: SH.pixfont.make(str, style, 16), t: 0, dur };
+    if (S.banner && S.banner.t < S.banner.dur * 0.6) S.bannerQ.push(b); else S.banner = b;
+  };
+  S.transition = (out, dur, done) => { S.mosaic = { t: 0, dur, out, done }; };
   S.tween = (obj, key, to, dur, ease, done) => { S.tweens.push({ obj, key, from: obj[key], to, dur, t: 0, ease: ease || ((k) => k), done }); };
 
   /* ---------------- frame ---------------- */
@@ -171,7 +182,8 @@
     S.t += dt;
     if (S.shakeT > 0) { S.shakeT -= dt; if (S.shakeT <= 0) S.shakeMag = 0; }
     if (S.flash) { S.flash.t -= dt; if (S.flash.t <= 0) S.flash = null; }
-    if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = null; }
+    if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = S.bannerQ.shift() || null; }
+    if (S.mosaic) { S.mosaic.t += dt; if (S.mosaic.t > S.mosaic.dur) { const cb = S.mosaic.done; S.mosaic = null; if (cb) cb(); } }
     if (S.hitstop > 0) { S.hitstop -= dt; return; }   // freeze actors and effects for a few frames
     S.hero.update(dt);
     if (S.enemy) S.enemy.update(dt);
@@ -275,6 +287,7 @@
       shadowEllipse(ctx, Math.round(e.x + e.dx + e.box.cx + 6 + ox), g + oy, rw);
     }
     if (e) drawActor(ctx, e, ox, oy);
+    if (S.mode === 'camp') drawFire(ctx, Math.round(S.heroCx + 30 + ox), g + oy);
     drawActor(ctx, h, ox, oy);
     for (const p of S.parts) {
       const k = p.t / p.life;
@@ -301,7 +314,42 @@
       ctx.fillStyle = S.flash.color; ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
+    if (S.mosaic) {
+      // battle-intro mosaic: the frame resolves from coarse blocks to full pixels
+      const m = S.mosaic, k = Math.min(1, m.t / m.dur);
+      const blk = Math.max(1, Math.round((m.out ? k : 1 - k) * 18));
+      if (blk > 1) {
+        const tw = Math.ceil(W / blk), th = Math.ceil(H / blk);
+        const tc = S.mosaicCanvas || (S.mosaicCanvas = document.createElement('canvas'));
+        tc.width = tw; tc.height = th;
+        const tx = tc.getContext('2d'); tx.imageSmoothingEnabled = false;
+        tx.drawImage(S.canvas, 0, 0, W, H, 0, 0, tw, th);
+        ctx.drawImage(tc, 0, 0, tw, th, 0, 0, tw * blk, th * blk);
+      }
+      if (m.out && k > 0.6) { ctx.globalAlpha = (k - 0.6) / 0.4; ctx.fillStyle = HEX('ink'); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    }
   };
+
+  /* campfire: logs, a three-tone flame that flickers by frame, sparks, and a stepped warm glow */
+  function drawFire(ctx, x, g) {
+    const f = Math.floor(S.t * 10) % 4;
+    ctx.save();
+    for (const [r, a] of [[30, 0.07], [20, 0.08], [12, 0.1]]) {
+      ctx.globalAlpha = a; ctx.fillStyle = HEX('amber');
+      for (let yy = -r; yy <= r; yy++) { const w = Math.round(Math.sqrt(r * r - yy * yy) * 1.4); ctx.fillRect(x - w, g - 6 + Math.round(yy * 0.6), w * 2, 1); }
+    }
+    ctx.restore();
+    ctx.fillStyle = HEX('fur0'); ctx.fillRect(x - 8, g - 2, 16, 3);
+    ctx.fillStyle = HEX('skin0'); ctx.fillRect(x - 7, g - 3, 6, 2); ctx.fillRect(x + 1, g - 3, 6, 2);
+    ctx.fillStyle = HEX('skin1'); ctx.fillRect(x - 7, g - 3, 2, 1); ctx.fillRect(x + 1, g - 3, 2, 1);
+    const flame = [
+      ['crim1', [[-5, 0, 10, 2], [-4, -2, 8, 2], [-3, -5 - (f & 1), 6, 3], [-2, -8 - f % 3, 4, 3], [-1, -10 - f % 3, 2, 2]]],
+      ['amber', [[-3, -1, 6, 2], [-3, -3, 5, 2], [-2, -6 - (f >> 1), 4, 3], [-1, -8 - (f >> 1), 2, 2]]],
+      ['pale', [[-1, -2, 3, 2], [-1, -4 - (f & 1), 2, 2]]],
+    ];
+    for (const [c, rects] of flame) { ctx.fillStyle = HEX(c); for (const [dx, dy, w, h] of rects) ctx.fillRect(x + dx + (c === 'crim1' && f === 2 ? 1 : 0), g - 3 + dy, w, h); }
+    if (Math.floor(S.t * 60) % 9 === 0) S.parts.push({ x: x + ((S.t * 37) % 6) - 3, y: g - 12, vx: ((S.t * 13) % 8) - 4, vy: -22, g: -4, life: 0.9, t: 0, colors: ['pale', 'gold', 'amber', 'ember'], size: 1 });
+  }
 
   SH.scene = S;
   SH.Actor = Actor;

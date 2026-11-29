@@ -9,7 +9,7 @@ devours a valid word, so it is gone for good.
 
 Plain HTML + canvas + modest JS, no framework or bundler at runtime. Sources live in `src/` as
 classic scripts sharing one global namespace `SH`, so they work from `file://` and from a single
-inlined page alike. A small build step (`tools/build.py`, to come) inlines every script, the CSS,
+inlined page alike. A small build step (`tools/build.py`) inlines every script, the CSS,
 both fonts (base64) and the lexicon payload into one `index.html` with no runtime network requests.
 
 ```
@@ -17,14 +17,19 @@ src/palette.js          master palette + shading ramps           (SH.pal)
 src/sprites/rig.js      SDF part rig -> palette-indexed frames    (SH.rig, SH.shape)
 src/sprites/*.js        hero + 3 enemies: bones, parts, poses     (SH.sprites.*)
 src/background.js       layered parallax backdrop, 3 themes       (SH.background)
-src/lexicon.js          decode payload, word/field queries        (next stage)
-src/rules.js            rule atoms, stacking, fairness solver     (next stage)
-src/battle.js           reusable battle module + monster FSM      (next stage)
-src/ui.js, audio.js, game.js, enemies.js                          (next stage)
+src/pixfont.js          Press Start 2P thresholded to hard pixels (SH.pixfont)
+src/lexicon.js          decode payload, word/field queries        (SH.lexicon)
+src/rules.js            rule atoms, stacking, fairness solver     (SH.rules)
+src/enemies.js          enemy definitions (data)                  (SH.ENEMIES)
+src/battle.js           reusable battle module + monster FSM      (SH.battle, pure logic)
+src/scene.js            canvas renderer, actors, juice            (SH.scene)
+src/ui.js, styles.css   JRPG windows, chips, tiles, keyboard      (SH.ui)
+src/audio.js            WebAudio chiptune + SFX                   (SH.audio)
+src/game.js             title / camp / battle / results, save     (SH.game)
 preview/sprites.html    every sprite and frame at 8x, backdrops
 preview/scene.html      composition test (backdrop + fighters at real scale)
 data/                   word pipeline (see data/README.md)
-tests/                  Playwright screenshot scripts, bot (next stage)
+tests/                  bot.js (headless tuning), play.js (end-to-end), shot_*.js, audio.js
 tools/sheet.js          node contact-sheet renderer for fast art iteration
 ```
 
@@ -103,15 +108,48 @@ large framing pines, a snowfield with lit dune crests, drifting fog bands, and t
 falling snow (the nearest passes in front of the fighters). Three themes recolour it per enemy:
 `hushwood`, `barrow`, `spire`.
 
-## Game rules (next stage, summarised from the brief)
+## Rules and combat (as built)
 
-- Rule atoms validated live against the dictionary: starts with, ends in, length exact or at least,
-  vowel count, double letter, letter pair, no E, same first and last letter, a rare letter (J Q X Z),
-  semantic field.
-- Stacking up to depth 4; multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4 is an OVERLOAD
-  (×1.6, small heal, the stack resets to one rule).
-- Fairness solver: a candidate stack needs ≥ 6 live candidates or ≥ 3 common ones, menus by depth, no
-  repeated rule family back to back, used and burned words removed, re-checked after every burn so a
-  stack can never dead-end. Enemy attacks never touch the rules.
-- Monster FSM: idle → windup (≈0.9s, shows the word it will burn) → lunge → return, plus stagger,
-  recoil and a defeat dissolve. A valid cast during windup parries.
+- **Atoms** (`src/rules.js`): first letter, last letter, length exact / at least, vowel count, double
+  letter, letter pair, no E, same first and last letter, uses J/Q/X/Z, semantic field (21 WordNet
+  fields + dark / bright connotation). Chips show a short label plus the parameter in a gold plate.
+- **Stacking**: each hit adds a rule (max 4), multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4
+  is an OVERLOAD (×1.6, +12 HP) and the stack resets to one rule. A rule family never repeats in a
+  stack or back to back. Menus (easy / medium / hard) and semantic chance are set per foe and depth.
+- **Fairness**: a new rule is offered only if the live pool keeps ≥ 6 known words (tier ≤ 3) or
+  ≥ 3 common ones (tier ≤ 2, core members of any field) *plus a per-foe reserve*. If the menus
+  cannot find one, an exhaustive search over every atom and parameter runs; if even that fails the
+  stack re-rolls instead of dead-ending. Burns respect a floor: the monster prefers its own field
+  and common words, falls back to obscure valid words, and devours nothing rather than starve the
+  stack. Attacks never touch the rules. Used and devoured words leave the pool.
+- **Monster FSM** (`src/battle.js`, pure logic): idle (charging) → windup (0.9 s + ward bonus;
+  picks and shows the word) → lunge (0.16 s) → bite → recover; a valid cast during windup parries
+  (×1.5, word saved, charge back to 30%, stagger). Enrage below 35% HP shortens the interval.
+- **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
+  1.6 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
+- **Foes** (`src/enemies.js`): Rimefang 350 HP / 6.5 s / bite 10–14; Gloamwight 390 / 6.2 / 10–14;
+  Hoartongue 460 / 6.0 / 11–15. EXP to next level `40 + 20·(level − 1)`; each level gives a gift.
+
+### Tuning (tests/bot.js, human-paced player models)
+
+Bots find words in the real dictionary, think for a time that grows with stack depth and shrinks
+with the number of options, type at phone speed, and try to parry. Later foes are met with the
+camp upgrades a player would have. Run of record (`docs/game/bot_report.txt`, 30 fights per cell):
+
+| foe | expert | skilled | casual | idle |
+|---|---|---|---|---|
+| Rimefang | 87% win, ~39 s | 60%, ~50 s | 10%, ~64 s | always loses (~70 s) |
+| Gloamwight | 97%, ~49 s | 30%, ~61 s | loses | loses |
+| Hoartongue | 87%, ~60 s | 13%, ~61 s | loses | loses |
+
+Zero dead-end stacks across all runs. Real players will be slower to start and faster with
+practice; the numbers live in `src/enemies.js`.
+
+## Audio (`src/audio.js`)
+
+WebAudio only: 12.5 / 25 / 50% pulse waves via PeriodicWave, triangle bass, LFSR noise drums, a
+25 ms look-ahead sequencer. Battle theme in A minor at 152 BPM (arpeggiated octave bass, thin
+pulse arpeggio, 25% lead, kick / snare / hats, harmonic-minor E-major turnaround), speeding up when
+the foe is enraged; a slow camp theme. SFX: key taps, delete, cast, impact (pitch rises with combo),
+parry, windup, bite, invalid, overload, swap, hint, enrage, heal, level up, dissolve, transition;
+victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.

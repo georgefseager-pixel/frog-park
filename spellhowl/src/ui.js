@@ -142,7 +142,9 @@
       c.className = 'chip' + (r.sem ? ' sem' : '') + (i === newIdx ? ' new' : '');
       const n = document.createElement('span'); n.className = 'n'; n.textContent = ROMAN[i];
       const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = r.text;
+      if (r.hl) { const h = document.createElement('b'); h.className = 'hl'; h.textContent = r.hl; tx.appendChild(h); }
       if (r.sub) { const s = document.createElement('small'); s.textContent = r.sub; tx.appendChild(s); }
+      c.title = r.long || r.text;
       c.append(n, iconCanvas(r.icon), tx);
       box.appendChild(c);
     });

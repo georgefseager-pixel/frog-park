@@ -1,83 +1,159 @@
-/* Boot + main loop. During the battle-scene stage this hosts a DEMO driver (fixed sample rules,
- * a simple attack timer) so the scene and HUD can be judged in motion; the real rule engine and
- * combat module replace `Demo` in the next stage. */
+/* Game flow: title -> camp -> battle -> results -> camp. Wires the pure battle module (battle.js)
+ * to the scene (scene.js), HUD (ui.js) and audio (audio.js), and keeps progress in localStorage. */
 (function (G) {
   'use strict';
   const SH = G.SH;
-  const scene = SH.scene, UI = SH.ui;
+  const scene = SH.scene, UI = SH.ui, audio = SH.audio;
   const q = new URLSearchParams(location.search);
+  const $ = (id) => document.getElementById(id);
+  const overlay = () => $('overlay');
 
-  const ENEMIES = {
-    wolf:  { name: 'RIMEFANG', theme: 'hushwood', hp: 340, tag: 'Lv 3' },
-    wight: { name: 'GLOAMWIGHT', theme: 'barrow', hp: 380, tag: 'Lv 7' },
-    wyrm:  { name: 'HOARTONGUE', theme: 'spire', hp: 460, tag: 'Lv 12' },
-  };
-
-  /* ------------------------------ DEMO driver ------------------------------ */
-  const Demo = {
-    typed: '', hp: 100, foeHp: 340, foeMax: 340, charge: 0, interval: 6, state: 'idle', stateT: 0,
-    used: new Set(), burn: null, combo: 0, hints: 3,
-    rules: [
-      { text: 'STARTS WITH S', icon: 'start', test: (w) => w[0] === 's' },
-      { text: '4+ LETTERS', icon: 'len', test: (w) => w.length >= 4 },
-      { text: 'CREATURE', sub: 'a living beast', icon: 'field', sem: true, test: (w) => SH.lexicon.inField(SH.lexicon.idx(w), 'creature') > 0 },
-    ],
-    valid(w) { return SH.lexicon.has(w) && !this.used.has(w) && this.rules.every((r) => r.test(w)); },
-    pickBurn() {
-      const L = SH.lexicon;
-      const pool = L.fields.creature.core.map((i) => L.words[i]).filter((w) => this.valid(w));
-      return pool[(Math.floor(scene.t * 1000) * 7919) % Math.max(1, pool.length)] || null;
+  /* ------------------------------ save ------------------------------ */
+  const SAVE_KEY = 'spellhowl.save.v1';
+  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [] });
+  const Save = {
+    data: fresh(),
+    exists: false,
+    load() {
+      try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { Save.data = Object.assign(fresh(), JSON.parse(raw)); Save.exists = true; } } catch (e) { /* storage unavailable */ }
     },
-    mult() { return 1 + 0.3 * (this.rules.length - 1); },
+    write() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Save.data)); Save.exists = true; } catch (e) { /* private mode etc. */ } },
+    reset() { const m = Save.data.muted; Save.data = fresh(); Save.data.muted = m; Save.write(); },
   };
+  const expToNext = (lv) => 40 + 20 * (lv - 1);
 
-  function refreshWord() {
-    const w = Demo.typed;
-    UI.setWord(w, w && Demo.valid(w) ? 'ok' : '');
-    UI.liveChips(Demo.rules.map((r) => (w ? r.test(w) : null)));
+  /* ------------------------------ state ------------------------------ */
+  const Game = { mode: 'title', battle: null, def: null, typed: '', paused: false, pendingHits: 0, endT: 0, lastResult: null, speed: 1 };
+
+  function setMode(m) {
+    Game.mode = m;
+    document.body.dataset.mode = m;
+    scene.mode = m;
+    overlay().innerHTML = '';
+    UI.bubble(null); toast(null);
+    requestAnimationFrame(() => scene.resize());
   }
 
-  function cast() {
-    const w = Demo.typed;
-    if (!w) return;
-    if (!Demo.valid(w)) {
-      UI.shakeWord(); scene.shake(1, 0.12);
-      UI.liveChips(Demo.rules.map((r) => r.test(w)), true);
-      return;
+  let toastTimer = 0;
+  function toast(msg, kind = '', ms = 1200) {
+    const t = $('toast');
+    clearTimeout(toastTimer);
+    if (!msg) { t.hidden = true; return; }
+    t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+    t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+    toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+  function button(cls, html, fn) {
+    const b = document.createElement('button'); b.className = cls; b.innerHTML = html;
+    b.addEventListener('click', () => { audio.unlock(); audio.sfx('select'); fn(); });
+    return b;
+  }
+
+  /* ------------------------------ title ------------------------------ */
+  function showTitle() {
+    setMode('title');
+    scene.bg.theme = 'hushwood'; scene.setEnemy(null); scene.hero.play('idle');
+    const o = overlay();
+    o.appendChild(el(`<div class="logo"><h1>SPELLHOWL</h1><div class="sub">A LEXICON OF FROST</div><div class="wip">working title</div></div>`));
+    const box = el(`<div class="opts"></div>`);
+    if (Save.exists && (Save.data.level > 1 || Save.data.defeated.length)) {
+      box.appendChild(button('opt gold', `CONTINUE <small>Lv ${Save.data.level}</small>`, showCamp));
+      box.appendChild(button('opt', `NEW JOURNEY`, () => { Save.reset(); showCamp(); }));
+    } else {
+      box.appendChild(button('opt gold', `BEGIN`, () => { Save.write(); showCamp(); }));
     }
-    Demo.used.add(w);
-    Demo.typed = ''; refreshWord();
-    const parry = Demo.state === 'windup';
-    if (parry) { Demo.state = 'parrying'; scene.enemy.jitter = 0; }   // the attack is cancelled the moment the word is spoken
-    Demo.combo++;
-    const base = 5 + 3.5 * w.length;
-    const dmg = Math.round(base * Demo.mult() * (1 + 0.15 * Math.min(Demo.combo, 6)) * (parry ? 1.5 : 1) * (w.length >= 8 ? 1.25 : 1));
-    scene.hero.play('cast', { fps: 12, hold: 0.18 });
-    scene.castLetters(w, () => {
-      const e = scene.enemy;
-      const [cx, cy] = e.center();
-      Demo.foeHp = Math.max(0, Demo.foeHp - dmg);
-      scene.stop(3); scene.shake(parry ? 3 : 2, 0.22);
-      e.flashT = 0.16;
-      scene.burst(cx, cy, ['white', 'pale', 'gold', 'amber'], 14, 70);
-      scene.text(cx, cy - 18, String(dmg), parry ? 'crit' : 'dmg', { size: parry ? 16 : 8 });
-      if (Demo.combo > 1) scene.text(cx + 22, cy - 34, Demo.combo + ' COMBO', 'combo', { vy: -16, g: 0, life: 0.9 });
-      if (parry) {
-        scene.showBanner('PARRY!', 'parry');
-        scene.flashScreen('ice1', 0.12, 0.35);
-        Demo.state = 'stagger'; Demo.stateT = 0; Demo.charge = 0.3;
-        UI.bubble(Demo.burn, ...bubblePos(), 'parried');
-        setTimeout(() => UI.bubble(null), 380);
-        e.play('stagger');
-        setTimeout(() => { if (Demo.state === 'stagger') { Demo.state = 'idle'; e.play('idle'); } }, 700);
-      } else if (Demo.state === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
-      UI.setFoe(ENEMIES[scene.enemy.key].name, Demo.foeHp / Demo.foeMax, ENEMIES[scene.enemy.key].tag, scene.enrage > 0);
-      if (Demo.foeHp <= 0) {
-        Demo.state = 'dead';
-        e.dissolve = 0; scene.showBanner('VICTORY', 'combo', 1.6);
-        scene.hero.play('victory', { loop: true });
-      }
+    box.appendChild(button('opt', `HOW TO PLAY`, showHowTo));
+    o.appendChild(box);
+  }
+
+  function showHowTo() {
+    const back = Game.mode;
+    overlay().innerHTML = '';
+    const p = el(`<div class="win panel"><h2>HOW TO PLAY</h2><ul class="howto">
+      <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
+      <li>Each hit stacks a new rule (up to 4) and raises your multiplier. Casting with 4 rules is an <b>OVERLOAD</b>: big damage, a little healing, and the stack resets.</li>
+      <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
+      <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
+      <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
+      <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
+    </ul></div>`);
+    p.appendChild(button('opt gold', 'BACK', () => (back === 'camp' ? showCamp() : showTitle())));
+    overlay().appendChild(p);
+  }
+
+  /* ------------------------------ camp ------------------------------ */
+  function showCamp() {
+    setMode('camp');
+    audio.unlock(); audio.enraged = false; audio.play('camp');
+    scene.bg.theme = 'hushwood'; scene.setEnemy(null); scene.hero.play('idle');
+    const d = Save.data;
+    const need = expToNext(d.level);
+    const p = el(`<div class="win panel"></div>`);
+    p.innerHTML = `<h2>CAMP · THE HUSHWOOD</h2>
+      <div class="row"><span class="k">WREN · Lv ${d.level}</span><span class="v">EXP ${d.exp} / ${need}</span></div>
+      <div class="bar expbar"><i style="transform:scaleX(${Math.min(1, d.exp / need)})"></i></div>
+      <div class="stats3"><span>HP <b>${d.maxHp}</b></span><span>HINTS <b>${d.hints}</b></span><span>WARD <b>+${d.parry.toFixed(2)}s</b></span></div>
+      ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}${d.best ? ` — best word ${d.best.word.toUpperCase()} (${d.best.dmg})` : ''}</p>` : ''}`;
+    if (d.points > 0) {
+      p.appendChild(el(`<p style="color:var(--teal3);margin-top:10px">Level up! Choose a gift${d.points > 1 ? ` (${d.points} left)` : ''}:</p>`));
+      const gifts = el(`<div class="gifts"></div>`);
+      const give = (fn) => () => { fn(); d.points--; Save.write(); audio.sfx('levelup'); showCamp(); };
+      gifts.appendChild(button('gift', `+15 HP<small>max health</small>`, give(() => { d.maxHp += 15; })));
+      gifts.appendChild(button('gift', `+1 HINT<small>per battle</small>`, give(() => { d.hints += 1; })));
+      gifts.appendChild(button('gift', `+WARD<small>longer parry</small>`, give(() => { d.parry = +(d.parry + 0.12).toFixed(2); })));
+      p.appendChild(gifts);
+    }
+    const opts = el(`<div class="opts"></div>`);
+    SH.ENEMIES.forEach((e, i) => {
+      const beaten = d.defeated.includes(e.id);
+      const open = i === 0 || d.defeated.includes(SH.ENEMIES[i - 1].id);
+      const next = open && !beaten;
+      const b = button('opt' + (next ? ' gold' : ''), `${e.name} <small>${beaten ? '<span class="done">CLEARED</span>' : open ? 'Lv ' + e.level : 'sealed'}</small>`, () => startBattle(e));
+      if (!open) b.disabled = true;
+      opts.appendChild(b);
     });
+    opts.appendChild(button('opt', 'HOW TO PLAY', showHowTo));
+    p.appendChild(opts);
+    if (d.defeated.length === SH.ENEMIES.length) p.insertBefore(el(`<p class="dim">The Hushwood is quiet. Every word is yours again. (Fight any foe for EXP.)</p>`), opts);
+    overlay().appendChild(p);
+  }
+
+  /* ------------------------------ battle ------------------------------ */
+  function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  function startBattle(def) {
+    Game.def = def;
+    setMode('battle');
+    audio.unlock(); audio.enraged = false; audio.stop(); audio.sfx('transition');
+    scene.setEnemy(def.sprite, def.theme);
+    scene.hero.play('idle');
+    const d = Save.data;
+    const seed = q.has('seed') ? +q.get('seed') : ((Date.now() ^ 0x5bd1e995) >>> 0);
+    Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
+    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hints: d.hints, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
+    const b = Game.battle;
+    UI.setFoe(def.name, 1, 'Lv ' + def.level, false);
+    UI.setHero(b.hp, b.maxHp); UI.setHints(b.hints); UI.setCharge(b.charge, false);
+    UI.setRules(b.stack.rules, b.stack.mult(), 0);
+    refreshWord();
+    Game.paused = true;
+    scene.transition(false, 0.7);
+    const fast = q.has('fast');
+    setTimeout(() => toast(def.name + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
+    setTimeout(() => {
+      if (Game.battle !== b) return;
+      scene.showBanner('FIGHT!', 'combo', 0.8); audio.play('battle'); Game.paused = false;
+    }, fast ? 50 : 1500);
+  }
+
+  function refreshWord() {
+    const b = Game.battle; if (!b) return;
+    const w = Game.typed;
+    const c = w ? b.stack.check(w) : null;
+    UI.setWord(w, c && c.ok ? 'ok' : '');
+    UI.liveChips(b.stack.rules.map((r, i) => (w ? !c.fails[i] : null)));
   }
 
   function bubblePos() {
@@ -85,58 +161,169 @@
     return scene.toCss(mx + 4, my - 14);
   }
 
-  function updateDemo(dt) {
-    const e = scene.enemy;
-    if (!e || Demo.state === 'dead' || Demo.state === 'frozen') return;
-    Demo.stateT += dt;
-    const enraged = Demo.foeHp / Demo.foeMax < 0.35;
-    scene.enrage = enraged ? 1 : 0;
-    const interval = enraged ? 4.4 : Demo.interval;
-    if (Demo.state === 'idle') {
-      Demo.charge += dt / (interval - 0.9);
-      if (Demo.charge >= 1) {
-        Demo.charge = 1; Demo.state = 'windup'; Demo.stateT = 0;
-        Demo.burn = Demo.pickBurn();
+  const INVALID = { unknown: 'NOT A WORD I KNOW', used: 'ALREADY SPOKEN', burned: 'THAT WORD WAS DEVOURED', rules: 'MISSES A WEAK POINT', short: 'TOO SHORT' };
+  let bubbleWord = '';
+
+  function onEvent(type, data) {
+    const b = Game.battle, e = scene.enemy, h = scene.hero;
+    if (!b) return;
+    switch (type) {
+      case 'windup':
         e.play('windup', { fps: 8 }); e.jitter = 1;
-        UI.bubble(Demo.burn, ...bubblePos());
-      }
-    } else if (Demo.state === 'windup') {
-      UI.bubble(Demo.burn, ...bubblePos());
-      if (Demo.stateT >= 0.9) {
-        Demo.state = 'lunge'; Demo.stateT = 0; e.jitter = 0;
-        UI.bubble(Demo.burn, ...bubblePos(), 'eat');
-        e.play('lunge', { fps: 14, loop: false, hold: 0.2 });
+        audio.sfx('windup');
+        bubbleWord = data.word || 'GRRRH…';
+        UI.bubble(bubbleWord, ...bubblePos());
+        break;
+      case 'lunge': {
+        e.jitter = 0;
+        UI.bubble(bubbleWord, ...bubblePos(), 'eat');
+        e.play('lunge', { fps: 14, loop: false, hold: 0.3 });
         const [mx] = e.anchor('mouth');
-        const hx = scene.hero.x + scene.hero.box.x1;
-        scene.tween(e, 'dx', hx - (mx - e.dx) + 6, 0.14, (k) => k * k, () => {
-          // bite lands
-          const bite = 12 + Math.floor(scene.t * 10) % 5;
-          Demo.hp = Math.max(0, Demo.hp - bite); Demo.combo = 0;
-          if (Demo.burn) Demo.used.add(Demo.burn);
-          scene.stop(4); scene.shake(4, 0.3); scene.flashScreen('crim1', 0.1, 0.16);
-          scene.hero.flashT = 0.2; scene.hero.play('hurt', { fps: 6, hold: 0.25 });
-          const [hx2, hy2] = scene.hero.center();
-          scene.text(hx2, hy2 - 16, String(bite), 'hurt');
-          scene.burst(hx2 + 4, hy2, ['white', 'snow1', 'crim1', 'crim0'], 10, 60);
-          UI.setHero(Demo.hp, 100); UI.bubble(null);
-          scene.tween(e, 'dx', 0, 0.35, (k) => 1 - (1 - k) * (1 - k), () => { e.play('idle'); Demo.state = 'idle'; Demo.charge = 0; });
-          refreshWord();
-        });
+        const hx = h.x + h.box.x1;
+        scene.tween(e, 'dx', hx - (mx - e.dx) + 6, 0.14, (k) => k * k);
+        break;
       }
+      case 'bite': {
+        audio.sfx('bite');
+        scene.stop(4); scene.shake(4, 0.3); scene.flashScreen('crim1', 0.1, 0.16);
+        h.flashT = 0.2;
+        if (b.hp <= 0) h.play('down', { loop: true }); else h.play('hurt', { fps: 6, hold: 0.25 });
+        const [hx, hy] = h.center();
+        scene.text(hx, hy - 16, String(data.dmg), 'hurt');
+        scene.burst(hx + 4, hy, ['white', 'snow1', 'crim1', 'crim0'], 10, 60);
+        UI.setHero(b.hp, b.maxHp);
+        if (data.word && Game.typed === data.word) toast('DEVOURED!', '', 900);
+        setTimeout(() => UI.bubble(null), 200);
+        scene.tween(e, 'dx', 0, 0.4, (k) => 1 - (1 - k) * (1 - k), () => { if (b.state !== 'won') e.play('idle'); });
+        refreshWord();
+        break;
+      }
+      case 'hit': {
+        Game.typed = ''; refreshWord();
+        audio.sfx('cast');
+        h.play('cast', { fps: 12, hold: 0.18 });
+        if (data.parry) {
+          e.jitter = 0; e.play('stagger');
+          UI.bubble(bubbleWord, ...bubblePos(), 'parried');
+          setTimeout(() => UI.bubble(null), 420);
+          audio.sfx('parry');
+          scene.showBanner('PARRY!', 'parry');
+          scene.flashScreen('ice1', 0.12, 0.35);
+        }
+        Game.pendingHits++;
+        scene.castLetters(data.word, () => {
+          Game.pendingHits--;
+          const [cx, cy] = e.center();
+          const big = data.parry || data.overload || data.dmg >= 70;
+          scene.stop(data.overload ? 5 : 3); scene.shake(data.overload ? 5 : data.parry ? 3 : 2, 0.22);
+          e.flashT = 0.16;
+          audio.sfx('impact', data.combo);
+          scene.burst(cx, cy, data.overload ? ['white', 'vio3', 'vio2', 'vio1'] : ['white', 'pale', 'gold', 'amber'], data.overload ? 22 : 14, data.overload ? 95 : 70);
+          scene.text(cx, cy - 18, String(data.dmg), data.overload ? 'over' : data.parry ? 'crit' : 'dmg', { size: big ? 16 : 8 });
+          if (data.combo > 1) scene.text(cx + 20, cy - 36, `${data.combo} COMBO`, 'combo', { vy: -14, g: 0, life: 0.9 });
+          if (data.long || data.rare) scene.text(cx - 18, cy + 4, data.rare ? 'RARE!' : 'LONG!', 'heal', { vy: -10, g: 0, life: 0.7 });
+          if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
+          UI.setFoe(Game.def.name, b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);
+          if (data.overload) {
+            scene.showBanner('OVERLOAD!', 'over', 1.0);
+            scene.flashScreen('vio3', 0.18, 0.35);
+            audio.sfx('overload');
+            if (data.heal) { const [hx, hy] = h.center(); scene.text(hx, hy - 20, '+' + data.heal, 'heal'); audio.sfx('heal'); }
+            UI.setHero(b.hp, b.maxHp);
+          }
+          if (b.state === 'won' && Game.pendingHits === 0) victory();
+        });
+        break;
+      }
+      case 'rules':
+        UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx);
+        refreshWord();
+        break;
+      case 'invalid':
+        audio.sfx('invalid');
+        UI.shakeWord(); scene.shake(1, 0.12);
+        UI.liveChips(b.stack.rules.map((r, i) => !data.fails[i]), true);
+        toast(INVALID[data.reason] || 'NO EFFECT', '', 1100);
+        break;
+      case 'swap':
+        audio.sfx('swap');
+        scene.showBanner('SWAP', 'over', 0.6);
+        toast('THE FOE GROWS RESTLESS', 'info', 1000);
+        break;
+      case 'hint':
+        audio.sfx('hint');
+        Game.typed = data.prefix; refreshWord(); UI.setHints(data.left);
+        toast(`HINT: ${data.prefix.toUpperCase()}…`, 'good', 1400);
+        break;
+      case 'enrage':
+        audio.sfx('enrage'); audio.enraged = true;
+        scene.enrage = 1; scene.shake(3, 0.5);
+        scene.showBanner('ENRAGED!', 'burn', 1.0);
+        UI.setFoe(Game.def.name, b.foeHp / b.foeMax, 'ENRAGED', true);
+        break;
+      case 'lost':
+        Game.endT = 0.01;
+        e.play('idle');
+        setTimeout(() => { audio.jingle('defeat'); scene.showBanner('WREN FALLS', 'hurt', 2.0); }, 400);
+        setTimeout(() => showResults(false), 2600);
+        break;
     }
-    UI.setCharge(Demo.charge, Demo.state === 'windup' || Demo.state === 'lunge');
   }
 
+  function victory() {
+    if (Game.endT) return;
+    Game.endT = 0.01;
+    const e = scene.enemy;
+    UI.bubble(null);
+    setTimeout(() => { e.dissolve = 0; audio.sfx('dissolve'); }, 250);
+    setTimeout(() => { audio.jingle('victory'); scene.hero.play('victory', { loop: true }); scene.showBanner('VICTORY!', 'combo', 1.8); }, 700);
+    setTimeout(() => showResults(true), 3000);
+  }
+
+  /* ------------------------------ results ------------------------------ */
+  function showResults(won) {
+    const b = Game.battle, def = Game.def, s = b.stats, d = Save.data;
+    Game.battle = null;
+    const exp = won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25);
+    d.exp += exp;
+    let ups = 0;
+    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.points++; ups++; }
+    const firstWin = won && !d.defeated.includes(def.id);
+    if (won) { if (firstWin) { d.defeated.push(def.id); d.loot.push(def.loot); } d.wins++; } else d.losses++;
+    if (s.best && (!d.best || s.best.dmg > d.best.dmg)) d.best = s.best;
+    Save.write();
+    setMode('results');
+    if (ups) setTimeout(() => audio.sfx('levelup'), 300);
+    const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
+    const p = el(`<div class="win panel"></div>`);
+    p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? 'VICTORY · ' + def.name : 'DEFEAT · ' + def.name}</h2>
+      <div class="row"><span class="k">Damage dealt</span><span class="v">${s.damage}</span></div>
+      <div class="row"><span class="k">Best word</span><span class="v gold">${s.best ? s.best.word.toUpperCase() + ' · ' + s.best.dmg : '—'}</span></div>
+      <div class="row"><span class="k">Longest word</span><span class="v">${s.longest ? s.longest.toUpperCase() : '—'}</span></div>
+      <div class="row"><span class="k">Max stack depth</span><span class="v">${s.maxDepth}</span></div>
+      <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
+      <div class="row"><span class="k">Words spoken · devoured</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
+      <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
+      <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
+      ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}`;
+    const opts = el(`<div class="opts"></div>`);
+    if (!won) opts.appendChild(button('opt gold', 'TRY AGAIN', () => startBattle(def)));
+    opts.appendChild(button('opt' + (won ? ' gold' : ''), ups ? 'TO CAMP <small>choose a gift</small>' : 'TO CAMP', showCamp));
+    p.appendChild(opts);
+    overlay().appendChild(p);
+    Game.lastResult = { won, stats: s, exp };
+  }
+
+  /* ------------------------------ input ------------------------------ */
   function onKey(k) {
-    if (Demo.state === 'dead') return;
-    if (k === '<') Demo.typed = Demo.typed.slice(0, -1);
-    else if (k === '!') return cast();
-    else if (k === '?') {
-      if (Demo.hints <= 0) return;
-      const w = Demo.pickBurn();
-      if (w) { Demo.hints--; UI.setHints(Demo.hints); Demo.typed = w.slice(0, 2); }
-    } else if (k === '~') { scene.showBanner('SWAP', 'over', 0.6); return; }
-    else if (/^[a-z]$/.test(k) && Demo.typed.length < 15) Demo.typed += k;
+    audio.unlock();
+    const b = Game.battle;
+    if (Game.mode !== 'battle' || !b || Game.paused || b.state === 'won' || b.state === 'lost') return;
+    if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
+    else if (k === '!') { if (Game.typed) b.cast(Game.typed); return; }
+    else if (k === '?') { if (!b.hint()) { audio.sfx('invalid'); toast(b.hints <= 0 ? 'NO HINTS LEFT' : 'NO HINT', '', 900); } return; }
+    else if (k === '~') { b.swap(); return; }
+    else if (/^[a-z]$/.test(k) && Game.typed.length < 15) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
     refreshWord();
   }
 
@@ -144,28 +331,36 @@
   async function boot() {
     try { await Promise.all([document.fonts.load('8px "Press Start 2P"'), document.fonts.load('20px VT323')]); } catch (e) { /* fonts optional */ }
     await SH.lexicon.load(SH.LEXICON_B64);
-    const key = ENEMIES[q.get('enemy')] ? q.get('enemy') : 'wolf';
-    scene.init(document.getElementById('scene'), document.getElementById('stage'));
-    scene.setEnemy(key, ENEMIES[key].theme);
-    UI.init({ key: onKey, mute: () => UI.setMuted(!document.getElementById('mute').classList.contains('off')) });
-    Demo.foeMax = Demo.foeHp = ENEMIES[key].hp;
-    UI.setFoe(ENEMIES[key].name, 1, ENEMIES[key].tag);
-    UI.setHero(Demo.hp, 100); UI.setHints(Demo.hints);
-    UI.setRules(Demo.rules, Demo.mult(), Demo.rules.length - 1);
-    refreshWord();
-    const resize = () => scene.resize();
-    resize();
-    new ResizeObserver(resize).observe(document.getElementById('stage'));
+    Save.load();
+    audio.setMuted(!!Save.data.muted);
+    scene.init($('scene'), $('stage'));
+    UI.init({
+      key: onKey,
+      mute: () => { audio.unlock(); Save.data.muted = !Save.data.muted; audio.setMuted(Save.data.muted); UI.setMuted(Save.data.muted); Save.write(); },
+    });
+    UI.setMuted(!!Save.data.muted);
+    window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+    window.addEventListener('keydown', () => audio.unlock(), { once: true });
+    document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
+    new ResizeObserver(() => scene.resize()).observe($('stage'));
+    scene.resize();
+    const start = q.get('enemy') && SH.enemyById(q.get('enemy'));
+    if (start) startBattle(start); else showTitle();
     let last = performance.now();
     function frame(now) {
       const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-      updateDemo(dt);
+      const b = Game.battle;
+      if (b && Game.mode === 'battle' && !Game.paused && !Game.hiddenPause) {
+        b.update(dt * Game.speed);
+        UI.setCharge(b.charge, b.state === 'windup' || b.state === 'lunge');
+        if ((b.state === 'windup' || b.state === 'lunge') && bubbleWord) UI.bubble(bubbleWord, ...bubblePos(), b.state === 'lunge' ? 'eat' : '');
+      }
       scene.update(dt);
       scene.draw();
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Demo, scene, UI, onKey, cast, refreshWord, ready: true };
+    SH.game = { Game, Save, scene, UI, onKey, startBattle, showCamp, showTitle, showResults, ready: true };
   }
-  boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff">${e.stack || e}</pre>`); });
+  boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

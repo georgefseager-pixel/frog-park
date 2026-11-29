@@ -23,9 +23,9 @@
   }
 
   /* Layout for a scene of W x H logical pixels. Ground line is where the fighters' feet go. */
-  function layout(W, H, theme) {
-    const ground = H - Math.max(10, Math.round(H * 0.075));
-    const horizon = ground - Math.max(18, Math.round(H * 0.17));
+  function layout(W, H, theme, groundAt) {
+    const ground = groundAt || H - Math.max(10, Math.round(H * 0.075));
+    const horizon = ground - Math.max(18, Math.round(Math.min(H, ground * 1.08) * 0.17));
     return { W, H, ground, horizon, theme: theme || THEMES.hushwood };
   }
 
@@ -39,8 +39,8 @@
       moon: true, ridge: [['night3', 'night4', 'slate', 'frost'], ['night2', 'night3', 'dusk', 'snow2'], ['night1', 'night2', 'slate', 'snow1']], pines: 0.3 },
   };
 
-  function buildStatic(W, H, themeName) {
-    const L = layout(W, H, THEMES[themeName] || THEMES.hushwood);
+  function buildStatic(W, H, themeName, groundAt) {
+    const L = layout(W, H, THEMES[themeName] || THEMES.hushwood, groundAt);
     const T = L.theme;
     const buf = new Uint8Array(W * H);
     const set = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = typeof c === 'string' ? C[c] : c; };
@@ -243,8 +243,8 @@
     let flakes = [];
     const self = {
       theme: themeName || 'hushwood',
-      build(W, H) {
-        st = buildStatic(W, H, self.theme);
+      build(W, H, groundAt) {
+        st = buildStatic(W, H, self.theme, groundAt);
         canvas = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
         const c = canvas.getContext('2d');
         c.putImageData(toImageData(c, st), 0, 0);

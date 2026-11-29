@@ -1,0 +1,271 @@
+/* Rule engine: composable word-criteria atoms, stacked up to depth 4, with a fairness solver.
+ *
+ *   const st = SH.rules.createStack(profile, rng)   // profile = enemy rule settings
+ *   st.rules          -> current atoms, bottom (oldest) first
+ *   st.check(word)    -> { ok, reason, fails: [bool per rule] }
+ *   st.advance()      -> after a hit: add a rule (or, at full depth, overload-reset to one rule)
+ *   st.swap()         -> replace the top rule
+ *   st.hint()         -> a good word for the current stack (for the first-two-letters hint)
+ *   st.pickBurn(pref) -> word for the monster to devour, never breaking fairness (or null)
+ *
+ * Fairness: a stack is only offered if its live pool (dictionary words passing every rule, minus
+ * used and burned words) has >= 6 known candidates (tier <= 3) or >= 3 common ones (tier <= 2, and
+ * core members of any field rule), plus a reserve so a few monster burns cannot starve it. Burns
+ * respect a floor, so the current stack can never dead-end. Attacks never touch the rules.
+ */
+(function (G) {
+  'use strict';
+  const SH = G.SH || (G.SH = {});
+
+  const VOWELS = new Set('aeiou');
+  const RARE = /[jqxz]/;
+  const LETTER_FREQ = 'etaoinsrhldcumfpgwybvkxjqz';
+  const PAIRS = {
+    easy: ['er', 'an', 'in', 'on', 'at', 'en', 'ar', 'or', 'st', 're', 'al', 'le'],
+    medium: ['th', 'ch', 'sh', 'ou', 'ea', 'ng', 'ee', 'oo', 'ck', 'ow', 'ai', 'ir'],
+    hard: ['ph', 'wh', 'gh', 'qu', 'oi', 'ze', 'mb', 'kn', 'sc', 'ft'],
+  };
+  const FIELDS = {
+    easy: ['creature', 'food', 'bodypart', 'colour', 'feeling', 'dark', 'bright'],
+    medium: ['building', 'vehicle', 'music', 'bird', 'clothing', 'weapon', 'water', 'fruit', 'tool', 'myth', 'drink'],
+    hard: ['tree', 'flower', 'metal', 'gem', 'furniture'],
+  };
+  const FIELD_SUB = { dark: 'ominous, grim', bright: 'joyful, glad' };
+  const FIELD_LABEL = { bodypart: 'BODY PART', colour: 'COLOUR', dark: 'DARK', bright: 'BRIGHT' };
+
+  /* ---------------- atoms ---------------- */
+  const ATOMS = {
+    start: { family: 'start', icon: 'start', make: (p) => ({ text: 'FIRST', hl: p.toUpperCase(), long: `starts with ${p.toUpperCase()}`, test: (w) => w[0] === p }) },
+    end: { family: 'end', icon: 'end', make: (p) => ({ text: 'LAST', hl: p.toUpperCase(), long: `ends in ${p.toUpperCase()}`, test: (w) => w[w.length - 1] === p }) },
+    lenExact: { family: 'len', icon: 'len', make: (n) => ({ text: 'LENGTH', hl: String(n), long: `exactly ${n} letters`, test: (w) => w.length === n }) },
+    lenMin: { family: 'len', icon: 'len', make: (n) => ({ text: 'LENGTH', hl: n + '+', long: `${n} or more letters`, test: (w) => w.length >= n }) },
+    vowels: { family: 'vowels', icon: 'vowel', make: (n) => ({ text: 'VOWELS', hl: String(n), long: `exactly ${n} vowel${n > 1 ? 's' : ''} (a e i o u)`, test: (w) => { let c = 0; for (const ch of w) if (VOWELS.has(ch)) c++; return c === n; } }) },
+    double: { family: 'double', icon: 'dbl', make: () => ({ text: 'DOUBLE', hl: 'LL', long: 'a doubled letter, like ll or ee', test: (w) => /(.)\1/.test(w) }) },
+    pair: { family: 'pair', icon: 'pair', make: (p) => ({ text: 'HAS', hl: p.toUpperCase(), long: `contains ${p.toUpperCase()} together`, test: (w) => w.includes(p) }) },
+    noE: { family: 'noe', icon: 'noe', make: () => ({ text: 'NO', hl: 'E', long: 'no letter E anywhere', test: (w) => !w.includes('e') }) },
+    same: { family: 'same', icon: 'same', make: () => ({ text: 'FIRST', hl: '= LAST', long: 'same first and last letter', test: (w) => w[0] === w[w.length - 1] }) },
+    rare: { family: 'rare', icon: 'rare', make: () => ({ text: 'USES', hl: 'JQXZ', long: 'uses J, Q, X or Z', test: (w) => RARE.test(w) }) },
+    field: { family: 'field', icon: 'field', make: (f) => {
+      const F = SH.lexicon.fields[f];
+      return { text: FIELD_LABEL[f] || f.toUpperCase(), sub: FIELD_SUB[f] || F.hint, sem: true, field: f, test: (w, i) => (i ?? SH.lexicon.idx(w)) >= 0 && F.mask[i ?? SH.lexicon.idx(w)] > 0 };
+    } },
+  };
+
+  /* menus: which atoms (and parameter ranges) each difficulty tier offers, with weights */
+  const MENUS = {
+    easy: [['start', 5], ['end', 3], ['lenMin', 3], ['lenExact', 2], ['pair', 2], ['double', 1], ['field', 1]],
+    medium: [['vowels', 2], ['double', 2], ['pair', 2], ['noE', 2], ['lenExact', 2], ['same', 1], ['field', 3], ['end', 2], ['start', 1], ['rare', 1]],
+    hard: [['rare', 2], ['same', 2], ['field', 4], ['pair', 2], ['vowels', 2], ['noE', 1], ['lenMin', 1]],
+  };
+
+  function weighted(rng, list) {
+    const tot = list.reduce((a, [, w]) => a + w, 0);
+    let r = rng() * tot;
+    for (const [v, w] of list) { if ((r -= w) <= 0) return v; }
+    return list[list.length - 1][0];
+  }
+
+  /* parameter choice for an atom, informed by the current pool so choices are plausible */
+  function chooseParam(kind, tier, pool, rng, profile) {
+    const L = SH.lexicon;
+    const sample = (arr) => arr[Math.floor(rng() * arr.length)];
+    switch (kind) {
+      case 'start': case 'end': {
+        // weight letters by how many common pool words use them there (sqrt keeps variety)
+        const cnt = {};
+        for (const i of pool) { if (L.tiers[i] > 2) continue; const w = L.words[i]; const ch = kind === 'start' ? w[0] : w[w.length - 1]; cnt[ch] = (cnt[ch] || 0) + 1; }
+        const list = Object.entries(cnt).map(([c, n]) => [c, Math.sqrt(n) * (tier === 'easy' && 'xzjq'.includes(c) ? 0.1 : 1)]);
+        return list.length ? weighted(rng, list) : sample(LETTER_FREQ.slice(0, 12));
+      }
+      case 'lenMin': return tier === 'easy' ? 4 + Math.floor(rng() * 2) : 6 + Math.floor(rng() * 2);
+      case 'lenExact': return tier === 'easy' ? 4 + Math.floor(rng() * 3) : 5 + Math.floor(rng() * 4);
+      case 'vowels': return 1 + Math.floor(rng() * 3);
+      case 'pair': return sample(PAIRS[tier] || PAIRS.easy);
+      case 'field': {
+        const fw = profile.fields;
+        if (fw && rng() < 0.75) return weighted(rng, Object.entries(fw));
+        return sample(FIELDS[tier] || FIELDS.easy);
+      }
+      default: return null;
+    }
+  }
+
+  function createStack(profile, rng) {
+    const L = SH.lexicon;
+    const N = L.words.length;
+    const used = new Set(), burned = new Set();     // word indices
+    const st = { rules: [], pool: [], depth: 0, overloads: 0, profile, used, burned };
+    const all = [];
+    for (let i = 0; i < N; i++) if (L.tiers[i] <= 4 || L.words[i].length <= 8) all.push(i);
+
+    // stats for a candidate pool under a list of rules
+    function assess(pool, rules) {
+      const fieldRules = rules.filter((r) => r.field);
+      let cand = 0, common = 0;
+      for (const i of pool) {
+        const t = L.tiers[i];
+        if (t <= 3) cand++;
+        if (t <= 2 && fieldRules.every((r) => L.fields[r.field].mask[i] === 2)) common++;
+      }
+      return { cand, common, size: pool.length };
+    }
+    const fair = (a, reserve) => a.cand >= 6 + reserve || a.common >= 3 + Math.ceil(reserve / 2);
+
+    function filter(base, rule) {
+      const out = [];
+      for (const i of base) if (!used.has(i) && !burned.has(i) && rule.test(L.words[i], i)) out.push(i);
+      return out;
+    }
+    function fullPool(rules) {
+      let p = all.filter((i) => !used.has(i) && !burned.has(i));
+      for (const r of rules) p = p.filter((i) => r.test(L.words[i], i));
+      return p;
+    }
+
+    function build(kind, param) {
+      const a = ATOMS[kind];
+      const r = a.make(param);
+      return Object.assign(r, { kind, family: a.family, icon: a.icon, param });
+    }
+
+    /* choose a new atom to sit on top of `base` rules (whose pool is basePool) */
+    function chooseAtom(base, basePool, depthIdx, avoidFamily) {
+      const tiers = (profile.menus && profile.menus[depthIdx]) || ['easy'];
+      const present = new Set(base.map((r) => r.family));
+      if (avoidFamily) present.add(avoidFamily);
+      const reserve = profile.reserve ?? 4;
+      const tierOrder = [...tiers, 'easy'];   // fall back to easier menus
+      for (const tier of tierOrder) {
+        for (let attempt = 0; attempt < 24; attempt++) {
+          let menu = MENUS[tier].filter(([k]) => !present.has(ATOMS[k].family));
+          if (profile.semChance != null) {
+            const sc = profile.semChance[depthIdx] ?? 0;
+            const wantSem = rng() < sc;
+            const sem = menu.filter(([k]) => k === 'field');
+            if (wantSem && sem.length) menu = sem;
+            else if (!wantSem) menu = menu.filter(([k]) => k !== 'field' || sc > 0.5);
+          }
+          if (!menu.length) break;
+          const kind = weighted(rng, menu);
+          const param = chooseParam(kind, tier, basePool, rng, profile);
+          const rule = build(kind, param);
+          const pool = filter(basePool, rule);
+          const a = assess(pool, [...base, rule]);
+          if (fair(a, reserve)) return { rule, pool, assess: a };
+        }
+      }
+      // exhaustive fallback: every atom and parameter, fairest first (reserve, then none)
+      const all = [];
+      for (const ch of 'abcdefghilmnoprstuw') { all.push(['start', ch], ['end', ch]); }
+      for (const p of [...PAIRS.easy, ...PAIRS.medium]) all.push(['pair', p]);
+      for (const n of [1, 2, 3]) all.push(['vowels', n]);
+      for (const n of [4, 5, 6]) all.push(['lenMin', n], ['lenExact', n]);
+      all.push(['double'], ['same'], ['noE'], ['rare']);
+      for (const f of [...FIELDS.easy, ...FIELDS.medium]) all.push(['field', f]);
+      for (const res of [reserve, 0]) {
+        const ok = [];
+        for (const [kind, param] of all) {
+          if (present.has(ATOMS[kind].family)) continue;
+          const rule = build(kind, param);
+          const pool = filter(basePool, rule);
+          if (pool.length < basePool.length && fair(assess(pool, [...base, rule]), res)) ok.push({ rule, pool });
+        }
+        if (ok.length) return ok[Math.floor(rng() * ok.length)];
+      }
+      return null;   // nothing fits on top of this stack
+    }
+
+    st.reset = function () {
+      const pick = chooseAtom([], fullPool([]), 0, st.rules.length ? st.rules[st.rules.length - 1].family : null) || { rule: build('start', 's'), pool: fullPool([build('start', 's')]) };
+      st.rules = [pick.rule]; st.pool = pick.pool; st.newIdx = 0;
+    };
+    st.reset();
+
+    st.mult = () => 1 + 0.3 * (st.rules.length - 1);
+    st.full = () => st.rules.length >= 4;
+
+    /* validate a typed word */
+    st.check = function (w) {
+      const i = L.idx(w);
+      const fails = st.rules.map((r) => !r.test(w, i));
+      if (w.length < 2) return { ok: false, reason: 'short', fails };
+      if (i < 0) return { ok: false, reason: 'unknown', fails };
+      if (burned.has(i)) return { ok: false, reason: 'burned', fails };
+      if (used.has(i)) return { ok: false, reason: 'used', fails };
+      if (fails.some(Boolean)) return { ok: false, reason: 'rules', fails };
+      return { ok: true, idx: i, fails };
+    };
+
+    st.livePool = () => st.pool.filter((i) => !used.has(i) && !burned.has(i));
+    st.stats = () => assess(st.livePool(), st.rules);
+
+    /* a word was spoken successfully: record it and grow (or overload-reset) the stack */
+    st.advance = function (idx) {
+      used.add(idx);
+      if (st.full()) {
+        st.overloads++;
+        st.reset();
+        return 'overload';
+      }
+      const base = st.rules;
+      const pick = chooseAtom(base, st.livePool(), base.length, base[base.length - 1].family);
+      if (!pick) { st.reset(); return 'reroll'; }   // the stack could not grow fairly: start afresh
+      st.rules = [...base, pick.rule]; st.pool = pick.pool; st.newIdx = st.rules.length - 1;
+      return 'grow';
+    };
+
+    /* replace the top rule with a different one */
+    st.swap = function () {
+      const base = st.rules.slice(0, -1);
+      const top = st.rules[st.rules.length - 1];
+      const basePool = fullPool(base);
+      const pick = chooseAtom(base, basePool, base.length, top.family);
+      if (!pick) { st.reset(); return; }
+      st.rules = [...base, pick.rule]; st.pool = pick.pool; st.newIdx = st.rules.length - 1;
+    };
+
+    /* a common, valid word (shortest-feeling first) for hints and bots */
+    st.goodWords = function (maxTier = 2) {
+      const fieldRules = st.rules.filter((r) => r.field);
+      return st.livePool().filter((i) => L.tiers[i] <= maxTier && fieldRules.every((r) => L.fields[r.field].mask[i] === 2 || maxTier > 2));
+    };
+    st.hint = function () {
+      let g = st.goodWords(2);
+      if (!g.length) g = st.goodWords(3);
+      if (!g.length) g = st.livePool();
+      if (!g.length) return null;
+      g.sort((a, b) => L.tiers[a] - L.tiers[b] || L.words[a].length - L.words[b].length);
+      const top = g.slice(0, Math.min(8, g.length));
+      return L.words[top[Math.floor(rng() * top.length)]];
+    };
+
+    /* the monster picks a word to devour. Prefers its own field and words the player would
+     * think of, but never leaves the stack below the fairness floor; falls back to obscure
+     * valid words, then to devouring nothing. */
+    st.pickBurn = function (pref) {
+      const live = st.livePool();
+      if (!live.length) return null;
+      const a = assess(live, st.rules);
+      const floorOk = (removedCommon, removedCand) => fair({ cand: a.cand - removedCand, common: a.common - removedCommon }, 0);
+      const fieldRules = st.rules.filter((r) => r.field);
+      const isCommon = (i) => L.tiers[i] <= 2 && fieldRules.every((r) => L.fields[r.field].mask[i] === 2);
+      const scored = live.map((i) => {
+        let s = rng() * 0.5;
+        if (pref && pref.field && L.fields[pref.field] && L.fields[pref.field].mask[i]) s += 1 + (pref.bias || 0);
+        s += (3 - Math.min(3, L.tiers[i])) * 0.35;
+        return [i, s];
+      }).sort((x, y) => y[1] - x[1]);
+      for (const [i] of scored.slice(0, 40)) {
+        if (floorOk(isCommon(i) ? 1 : 0, L.tiers[i] <= 3 ? 1 : 0)) { burned.add(i); return L.words[i]; }
+      }
+      // keep every known word for the player: devour an obscure one instead
+      const obscure = live.find((i) => L.tiers[i] >= 4);
+      if (obscure != null) { burned.add(obscure); return L.words[obscure]; }
+      return null;
+    };
+
+    return st;
+  }
+
+  SH.rules = { createStack, ATOMS, MENUS, FIELDS };
+})(typeof window !== 'undefined' ? window : globalThis);

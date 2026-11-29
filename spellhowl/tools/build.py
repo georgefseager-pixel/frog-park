@@ -26,7 +26,7 @@ with open(os.path.join(GEN, 'lexicon_data.js'), 'w') as f:
     f.write('(window.SH = window.SH || {}).LEXICON_B64 = "' + b64 + '";\n')
 
 # 2. fonts
-GLYPHS = ''.join(chr(c) for c in range(32, 127)) + '×·…—–’“”←→↑↓★♥✓'
+GLYPHS = ''.join(chr(c) for c in range(32, 127)) + '×·…—–’“”←→↑↓★♥♪'
 def font_b64(path):
     data = open(path, 'rb').read()
     try:
