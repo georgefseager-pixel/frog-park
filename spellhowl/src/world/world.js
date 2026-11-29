@@ -74,6 +74,7 @@
   W.enter = function (id, x, y, dir) {
     const m = SH.maps.get(id);
     W.map = m; W.x = x; W.y = y; W.dir = dir || 'down'; W.move = null;
+    W.busy = false;   // a fresh map is never mid-encounter (e.g. waking at the inn after a loss)
     W.npcs = (m.npcs || []).map((n) => Object.assign({ hx: n.x, hy: n.y, t: Math.random() * 2, move: null }, n));
     const S = W.hooks.state;
     // the gate warden steps aside once the barrow-light is out

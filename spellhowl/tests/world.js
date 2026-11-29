@@ -105,6 +105,23 @@ const path = require('path');
   ok(hp[0] === hp[1], `resting at the inn restores HP from 40 to ${hp[0]}/${hp[1]}`);
   await closeTalk();
 
+  // losing a fight: wake at the inn and be able to walk again
+  await p.evaluate(() => SH.game.enterWorld('drifts', 8, 9, 'down'));
+  await sleep(300);
+  await p.evaluate(() => SH.world.hooks.battle('wolf', { roamer: SH.world.roamers[0].id, theme: 'hushwood' }));
+  await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
+  await p.evaluate(() => { SH.game.Game.battle.hp = 1; SH.game.Game.battle.charge = 1; });
+  await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 15000 });
+  await sleep(500);
+  await p.click('text=WAKE UP');
+  await sleep(900);
+  await closeTalk();
+  const woke = await W();
+  ok(woke.map === 'inn', 'lost the fight and woke at the inn');
+  await walk('down', 1); await walk('left', 1);
+  const moved = await W();
+  ok(moved.x !== woke.x || moved.y !== woke.y, `can walk after waking (${woke.x},${woke.y} -> ${moved.x},${moved.y})`);
+
   // the north gate: barred until the barrow spirit falls, then the wyrm waits on the summit
   await p.evaluate(() => { SH.game.Save.data.defeated = ['wolf']; SH.game.enterWorld('town', 11, 3, 'up'); });
   await sleep(300);

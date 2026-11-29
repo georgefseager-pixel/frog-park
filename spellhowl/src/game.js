@@ -186,7 +186,7 @@
     if (!won) {
       d.hp = d.maxHp;
       enterWorld('inn', 5, 4, 'down');
-      World.cooldown = 1;
+      World.busy = false; World.cooldown = 1;
       playAreaMusic(World.map);
       setTimeout(() => say(['...warmth. A crackling fire.', 'The innkeeper found you face-down in the snow and carried you back.', 'Your words are still yours. Try again when you are ready.'], { name: 'INNKEEPER' }), 400);
       return;
