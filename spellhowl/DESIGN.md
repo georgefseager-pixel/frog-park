@@ -108,7 +108,14 @@ index bytes (gzip + base64) into `src/gen/art_data.js`. At boot `src/sprites/art
 sprite's palette to the master palette, so frames stay palette-indexed and every effect (flash,
 silhouette, dissolve, enrage pulse) still works; anchors come from frame bounds, and the wand star
 is found by colour so cast letters fly from it. Overworld critters are a majority-vote downscale of
-the idle loop. Internal ids stay `jelly` / `moss` / `king`. The procedural rig sprites below remain
+the idle loop. Internal ids stay `jelly` / `moss` / `king`.
+
+The overworld uses generated art too: Wren as a 48px chibi walker (front sprite from Pixen,
+rotated with `create-character-v3`, then PixelLab's template walk for down / right / up; left is
+mirrored), seven villagers as front-facing chibi sprites (mirrored when they turn), and the four
+houses, the fruit trees and the bushes as `map-objects`. House footprints in `maps.js` are sized
+so each door warp sits under the art's centred door. Because the extra palettes push the colour
+count past 255, generated frames use 16-bit palette indices. The procedural rig sprites below remain
 as fallbacks and for the preview page.
 
 ### The cast (procedural, fallback)

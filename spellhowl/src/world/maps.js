@@ -72,10 +72,11 @@
     return {
       id: 'town', name: 'PETALBROOK', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
       buildings: [
-        { x: 1, y: 3, w: 6, h: 4, roof: 'rose', door: 2, windows: [0, 4], icon: 'home', to: 'home' },
-        { x: 16, y: 2, w: 6, h: 5, roof: 'sky', door: 2, windows: [0, 4], icon: 'book', to: 'lab' },
-        { x: 1, y: 13, w: 5, h: 4, roof: 'mint', door: 2, windows: [0, 4], icon: 'leaf', to: 'cottage' },
-        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], latched: true },
+        // footprints match the generated house art (art: SH.mapArt id); doors sit at the art's centre
+        { x: 2, y: 3, w: 3, h: 4, roof: 'rose', door: 1, windows: [0, 2], icon: 'home', to: 'home', art: 'home' },
+        { x: 16, y: 2, w: 5, h: 5, roof: 'sky', door: 2, windows: [0, 4], icon: 'book', to: 'lab', art: 'lab' },
+        { x: 1, y: 13, w: 5, h: 4, roof: 'mint', door: 2, windows: [0, 4], icon: 'leaf', to: 'cottage', art: 'cottage' },
+        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], latched: true, art: 'sleepy' },
       ],
       warps: [
         { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: true },

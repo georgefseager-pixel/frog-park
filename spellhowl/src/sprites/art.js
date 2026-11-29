@@ -32,7 +32,7 @@
 
   // majority-vote downscale: each output pixel takes the most common opaque colour of its block
   function shrink(f, k) {
-    const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k)), px = new Uint8Array(w * h);
+    const w = Math.max(1, Math.round(f.w * k)), h = Math.max(1, Math.round(f.h * k)), px = new Uint16Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const sx0 = Math.floor(x / k), sx1 = Math.max(sx0 + 1, Math.floor((x + 1) / k)), sy0 = Math.floor(y / k), sy1 = Math.max(sy0 + 1, Math.floor((y + 1) / k));
       const cnt = new Map(); let n = 0, tot = 0;
@@ -49,13 +49,32 @@
   async function load(b64) {
     if (!b64) return;
     const data = JSON.parse(await gunzip(b64bytes(b64)));
+    SH.peopleArt = SH.peopleArt || {};
     for (const [id, s] of Object.entries(data)) {
+      if (s.kind === 'object') {
+        const base = P.HEX.length;
+        for (const hex of s.palette) { P.HEX.push(hex); P.RGB.push([parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]); }
+        const raw = b64bytes(s.frames.img), px = new Uint16Array(raw.length);
+        for (let i = 0; i < raw.length; i++) if (raw[i]) px[i] = base + raw[i] - 1;
+        SH.mapArt = SH.mapArt || {};
+        SH.mapArt[id.slice(1)] = { w: s.w, h: s.h, px, cx: s.cx };
+        continue;
+      }
+      if (s.kind === 'person') {
+        // overworld walkers: { dir: [stand, walk...] } as palette-indexed frames
+        const base = P.HEX.length;
+        for (const hex of s.palette) { P.HEX.push(hex); P.RGB.push([parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]); }
+        const dirs = {};
+        for (const [d, keys] of Object.entries(s.dirs)) dirs[d] = keys.map((k) => { const raw = b64bytes(s.frames[k]), px = new Uint16Array(raw.length); for (let i = 0; i < raw.length; i++) if (raw[i]) px[i] = base + raw[i] - 1; return { w: s.w, h: s.h, px }; });
+        SH.peopleArt[id.slice(1)] = dirs;
+        continue;
+      }
       // append this sprite's colours to the master palette
       const base = P.HEX.length;
       for (const hex of s.palette) { P.HEX.push(hex); P.RGB.push([parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]); }
       const frames = {};
       for (const [k, enc] of Object.entries(s.frames)) {
-        const raw = b64bytes(enc), px = new Uint8Array(raw.length);
+        const raw = b64bytes(enc), px = new Uint16Array(raw.length);
         for (let i = 0; i < raw.length; i++) if (raw[i]) px[i] = base + raw[i] - 1;
         const f = { w: s.w, h: s.h, px };
         const b = bounds(f), cx = Math.round((b.x0 + b.x1) / 2), bh = b.y1 - b.y0;
@@ -76,7 +95,7 @@
         mini(k) {
           return s.anim.idle.map((key) => {
             const f = shrink(frames[key], k), b = bounds(f);
-            const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, px = new Uint8Array(w * h), mx = new Uint8Array(w * h);
+            const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, px = new Uint16Array(w * h), mx = new Uint16Array(w * h);
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f.px[(y + b.y0) * f.w + x + b.x0]; px[y * w + x] = v; mx[y * w + (w - 1 - x)] = v; }
             return { w, h, px, mx };
           });

@@ -20,6 +20,51 @@ MAXC = 48
 def load(name):
     return Image.open(os.path.join(ART, 'pixellab', name + '.png')).convert('RGBA')
 
+def shrink(im, k):
+    """Majority-vote downscale: each output pixel takes the commonest opaque colour of its block."""
+    if k == 1: return im
+    W, H = im.size; w, h = round(W * k), round(H * k)
+    src = im.load(); out = Image.new('RGBA', (w, h)); dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            x0, x1 = int(x / k), max(int(x / k) + 1, int((x + 1) / k)); y0, y1 = int(y / k), max(int(y / k) + 1, int((y + 1) / k))
+            cnt, n, tot = {}, 0, 0
+            for yy in range(y0, min(H, y1)):
+                for xx in range(x0, min(W, x1)):
+                    tot += 1; c = src[xx, yy]
+                    if c[3] < 128: continue
+                    n += 1; cnt[c[:3]] = cnt.get(c[:3], 0) + 1
+            if n * 2 >= tot and cnt: dst[x, y] = max(cnt, key=cnt.get) + (255,)
+    return out
+
+def pack(frames, extra):
+    """Crop a set of RGBA frames to one box, quantize them to one palette and pack the indices."""
+    keys = list(frames); W, H = frames[keys[0]].size
+    for k in keys:
+        px = frames[k].load()
+        for y in range(H):
+            for x in range(W):
+                r, g, b, a = px[x, y]; px[x, y] = (r, g, b, 255) if a >= 128 else (0, 0, 0, 0)
+    boxes = [frames[k].getbbox() for k in keys]
+    x0 = max(0, min(b[0] for b in boxes) - 1); y0 = max(0, min(b[1] for b in boxes) - 1)
+    x1 = min(W, max(b[2] for b in boxes) + 1); y1 = min(H, max(b[3] for b in boxes) + 1)
+    cw, ch = x1 - x0, y1 - y0
+    strip = Image.new('RGBA', (cw * len(keys), ch))
+    for i, k in enumerate(keys): strip.paste(frames[k].crop((x0, y0, x1, y1)), (i * cw, 0))
+    rgb = Image.new('RGB', strip.size, (255, 0, 255)); rgb.paste(strip, mask=strip.split()[3])
+    q = rgb.quantize(colors=MAXC, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = q.getpalette()[:MAXC * 3]; alpha = strip.split()[3].load(); qp = q.load()
+    used = sorted({qp[x, y] for y in range(ch) for x in range(strip.width) if alpha[x, y]})
+    remap = {c: i + 1 for i, c in enumerate(used)}
+    packed = {}
+    for i, k in enumerate(keys):
+        b = bytearray(cw * ch)
+        for y in range(ch):
+            for x in range(cw):
+                if alpha[i * cw + x, y]: b[y * cw + x] = remap[qp[i * cw + x, y]]
+        packed[k] = base64.b64encode(bytes(b)).decode()
+    return dict({'ox': x0, 'oy': y0, 'srcW': W, 'srcH': H, 'w': cw, 'h': ch, 'palette': ['#%02x%02x%02x' % tuple(pal[c * 3:c * 3 + 3]) for c in used], 'frames': packed}, **extra)
+
 def main():
     man = json.load(open(os.path.join(ART, 'manifest.json')))
     out = {}
@@ -71,6 +116,21 @@ def main():
                     'anim': {a: [f'{a}{k}' for k in range(len(r))] for a, r in spec['anim'].items()},
                     'shadowW': spec.get('shadowW'), 'tips': tips, 'facing': spec.get('facing', -1), 'hover': spec.get('hover', 0)}
         print(f'{sid}: {len(keys)} frames {cw}x{ch}, {len(palette)} colours')
+    # overworld people: per-direction stand + walk frames, shrunk to map scale by majority vote
+    for pid, spec in man.get('people', {}).items():
+        frames, dirs = {}, {}
+        for d, refs in spec['dirs'].items():
+            dirs[d] = []
+            for k, ref in enumerate(refs):
+                frames[f'{d}{k}'] = shrink(load(ref), spec.get('scale', 1)); dirs[d].append(f'{d}{k}')
+        out['@' + pid] = pack(frames, {'dirs': dirs, 'kind': 'person'})
+        print(f'person {pid}: {len(frames)} frames, {len(out["@" + pid]["palette"])} colours')
+    # map objects (houses, trees, bushes): one frame each; 'cx' is the source canvas centre in crop space
+    for oid, ref in man.get('objects', {}).items():
+        e = pack({'img': load(ref)}, {'kind': 'object'})
+        e['cx'] = e['srcW'] / 2 - e['ox']
+        out['#' + oid] = e
+        print(f'object {oid}: {e["w"]}x{e["h"]}, {len(e["palette"])} colours')
     blob = gzip.compress(json.dumps(out, separators=(',', ':')).encode(), 9)
     b64 = base64.b64encode(blob).decode()
     with open(os.path.join(ROOT, 'src', 'gen', 'art_data.js'), 'w') as f:

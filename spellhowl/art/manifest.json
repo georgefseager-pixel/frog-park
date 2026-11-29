@@ -1,5 +1,5 @@
 {
- "source": "Generated with PixelLab (pixellab.ai): base sprites with create-image-pixen, motion with animate-pixminimax. Prompts (and seeds) in art/prompts/.",
+ "source": "Generated with PixelLab (pixellab.ai): battle sprites with create-image-pixen + animate-pixminimax; overworld Wren with create-image-pixen, create-character-v3 rotations and the template walk; villagers with create-image-pixen; houses, trees and bushes with map-objects. Prompts and seeds in art/prompts/.",
  "sprites": {
   "jelly": {
    "anim": {
@@ -401,5 +401,103 @@
     ]
    }
   }
+ },
+ "people": {
+  "wren": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "ow_wren_down_0",
+     "ow_wren_down_1",
+     "ow_wren_down_2",
+     "ow_wren_down_3",
+     "ow_wren_down_4",
+     "ow_wren_down_5",
+     "ow_wren_down_6"
+    ],
+    "right": [
+     "ow_wren_right_0",
+     "ow_wren_right_1",
+     "ow_wren_right_2",
+     "ow_wren_right_3",
+     "ow_wren_right_4",
+     "ow_wren_right_5",
+     "ow_wren_right_6"
+    ],
+    "up": [
+     "ow_wren_up_0",
+     "ow_wren_up_1",
+     "ow_wren_up_2",
+     "ow_wren_up_3",
+     "ow_wren_up_4",
+     "ow_wren_up_5",
+     "ow_wren_up_6"
+    ]
+   }
+  },
+  "gran": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_gran_0"
+    ]
+   }
+  },
+  "prof": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_prof_0"
+    ]
+   }
+  },
+  "aide": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_aide_0"
+    ]
+   }
+  },
+  "keeper": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_bea_0"
+    ]
+   }
+  },
+  "gardener": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_daisy_0"
+    ]
+   }
+  },
+  "kid": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_pip_0"
+    ]
+   }
+  },
+  "mum": {
+   "scale": 1,
+   "dirs": {
+    "down": [
+     "npc_maple_0"
+    ]
+   }
+  }
+ },
+ "objects": {
+  "home": "obj_home_0",
+  "lab": "obj_lab_0",
+  "cottage": "obj_cottage_0",
+  "sleepy": "obj_sleepy_0",
+  "tree": "obj_tree_0",
+  "bush": "obj_bush_0"
  }
 }

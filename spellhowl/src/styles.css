@@ -241,7 +241,8 @@ body[data-mode="battle"] .overlay:empty { display: none; }
 
 /* rule parameter: the part that matters, in a honey letter plate that is never truncated */
 .chip .tx { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.chip .hl { flex: 0 0 auto; font-family: var(--hdr); font-size: 10px; font-weight: normal; color: var(--ink); border-radius: 4px;
+.chip .hl { flex: 0 0 auto; margin: 2px 2px 2px 1px;   /* room for the outline: .tx clips overflow */
+  font-family: var(--hdr); font-size: 10px; font-weight: normal; color: var(--ink); border-radius: 4px;
   background: linear-gradient(180deg, var(--butter) 0 25%, var(--lemon) 25% 75%, var(--honey) 75%); padding: 3px 4px 2px; box-shadow: 0 0 0 1.5px var(--ink); }
 .chip .tx small { overflow: hidden; text-overflow: ellipsis; }
 

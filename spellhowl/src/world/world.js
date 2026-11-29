@@ -26,8 +26,17 @@
 
   /* ---------------- sprites ---------------- */
   const peopleCache = {};
+  const mirror = (f) => { const px = new Uint16Array(f.px.length); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) px[y * f.w + x] = f.px[y * f.w + f.w - 1 - x]; return { w: f.w, h: f.h, px }; };
   function personFrames(look) {
     if (peopleCache[look]) return peopleCache[look];
+    const art = SH.peopleArt && SH.peopleArt[look];
+    if (art) {
+      // generated walkers: [stand, ...walk cycle] per direction; missing directions mirror or fall back
+      const cv = (fs) => fs.map((f) => SH.tiles.toCanvas(f));
+      const right = art.right || (art.left && art.left.map(mirror)) || art.down;
+      const left = art.left || (art.right && art.right.map(mirror)) || art.down.map(mirror);
+      return (peopleCache[look] = { art: true, down: cv(art.down), up: cv(art.up || art.down), right: cv(right), left: cv(left) });
+    }
     const f = SH.people.build(look), out = {};
     for (const d in f) out[d] = f[d].map((fr) => SH.tiles.toCanvas(fr));
     return (peopleCache[look] = out);
@@ -57,6 +66,12 @@
   }
 
   const groundCache = {};
+  const artCache = {};
+  function artCanvas(id) {
+    if (artCache[id] !== undefined) return artCache[id];
+    const a = SH.mapArt && SH.mapArt[id];
+    return (artCache[id] = a ? { img: SH.tiles.toCanvas(a), w: a.w, h: a.h, cx: a.cx } : null);
+  }
 
   /* ---------------- map queries ---------------- */
   const tileAt = (x, y) => (W.map && W.map.rows[y] && W.map.rows[y][x]) || '#';
@@ -290,7 +305,12 @@
         }
       }
       const o = OBJ[c];
-      if (o && !(c === 'B' && tileAt(x, y - 1) === 'B')) {
+      const oart = (c === 'T' && artCanvas('tree')) || (c === 't' && artCanvas('bush'));
+      if (oart) {
+        // generated trees and bushes, centred on their tile with a slight per-tile jitter
+        const jx = Math.round((SH.tiles.hash(x, y, 5) - 0.5) * 4), bx = x * T + 8 - Math.round(oart.cx) + jx, by = y * T + T - oart.h + 2;
+        objs.push({ y: y * T + T, draw: () => ctx.drawImage(oart.img, bx - cx, by - cy) });
+      } else if (o && !(c === 'B' && tileAt(x, y - 1) === 'B')) {
         const img = SH.tiles.get(o, Math.floor(SH.tiles.hash(x, y) * 4), c === 'L' ? Math.floor(W.t * 2 + x) % 2 : 0);
         const base = c === 'B' ? y * T + 2 * T : y * T + T;   // the bed spans two tiles downward
         const ox = Math.round((img.width - T) / 2);         // wide objects (trees) are centred on their tile
@@ -298,6 +318,13 @@
       }
     }
     for (const b of W.map.buildings || []) {
+      const art = b.art && artCanvas(b.art);
+      if (art) {
+        // generated house: centred on the footprint (so the door lines up), feet on its bottom edge
+        const ax = Math.round(b.x * T + (b.door + 0.5) * T - art.cx), ay = (b.y + b.h) * T - art.h + 2;
+        objs.push({ y: (b.y + b.h) * T, draw: () => ctx.drawImage(art.img, ax - cx, ay - cy) });
+        continue;
+      }
       const img = SH.tiles.building({ w: b.w, h: b.h, roof: b.roof, door: b.door, windows: b.windows, icon: b.icon });
       objs.push({ y: (b.y + b.h) * T, draw: () => ctx.drawImage(img, b.x * T - cx, b.y * T - cy) });
     }
@@ -307,9 +334,10 @@
       ctx.fillRect(sx - w, sy, w * 2, 2); ctx.fillRect(sx - w + 1, sy - 1, w * 2 - 2, 1);
     };
     const person = (o, look, moving) => {
-      const fr = personFrames(look)[o.dir];
-      const i = moving ? 1 + (Math.floor(W.t / 0.11) % 2) * 2 : 0;
+      const pf = personFrames(look), fr = pf[o.dir];
+      const i = pf.art ? (moving && fr.length > 1 ? 1 + Math.floor(W.t / 0.1) % (fr.length - 1) : 0) : moving ? 1 + (Math.floor(W.t / 0.11) % 2) * 2 : 0;
       const [ox, oy] = pos(o);
+      if (pf.art) { objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 6, Math.round(ox / T), Math.round(oy / T)); ctx.drawImage(fr[i], Math.round(ox + 8 - fr[i].width / 2 - cx), Math.round(oy + 16 - fr[i].height - cy)); } }); return; }
       objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 5, Math.round(ox / T), Math.round(oy / T)); ctx.drawImage(fr[i], Math.round(ox - cx), Math.round(oy + 15 - fr[i].height - cy)); } });
     };
     for (const n of W.npcs) person(n, n.look, !!n.move);
