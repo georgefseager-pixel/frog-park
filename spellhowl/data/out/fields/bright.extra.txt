@@ -655,8 +655,6 @@ cunnings
 curiosities
 curiosity
 cute
-cuter
-cutest
 daredevil
 daredevils
 daring
@@ -1089,6 +1087,7 @@ froths
 frothy
 fulfill
 fulfilled
+fulfilling
 fulfillment
 fulfillments
 fulfills
@@ -1375,7 +1374,6 @@ honors
 honour
 honoured
 honouring
-hoped
 hopefully
 hopefulness
 hopefuls
@@ -2248,7 +2246,6 @@ saturation
 saturations
 save
 saved
-saves
 scenic
 scintillant
 scintillate
@@ -2289,7 +2286,6 @@ shafts
 sheen
 sheens
 shimmery
-shined
 shiner
 shiners
 shines
@@ -2613,6 +2609,8 @@ tolerance
 tolerances
 tolerant
 top
+toped
+toping
 toppingly
 tops
 tranquil

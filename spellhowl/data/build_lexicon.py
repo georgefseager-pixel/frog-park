@@ -413,6 +413,75 @@ for name, spec in FIELDS.items():
                 extra.add(f)
     FIELD_OUT[name] = (core, extra - core)
 
+# ---------------------------------------------------------------------------------------------
+# FEELING: WordNet files feelings under noun.feeling, but players also name feelings with
+# adjectives (happy, afraid) and with nouns WordNet files as cognition or state (doubt, trust,
+# curiosity, bliss). So: curated seeds, plus every adjective WordNet links (derivation '+' /
+# attribute '=' / pertainym) to a feeling noun, plus close synonyms of the seeds.
+# ---------------------------------------------------------------------------------------------
+FEELING_SEEDS = set("""
+doubt trust distrust mistrust curiosity curious bliss courage suspicion certainty uncertainty confidence
+calm calmness boredom bored confused confusion loneliness lonely homesick homesickness nostalgic
+happy happiness sad sadness angry anger afraid scared frightened fearful fear glad gladness upset
+nervous nervousness anxious anxiety jealous jealousy envious envy proud pride ashamed shame guilty
+guilt grateful gratitude hopeful hope hopeless despair joyful joy cheerful gloomy miserable misery
+content contentment delighted delight excited excitement thrilled eager eagerness worried worry
+tender tenderness fond fondness love loving hate hatred furious fury rage resentful resentment
+bitter bitterness grief grieving sorrow sorrowful regret remorse relief relieved surprise surprised
+amazed amazement awe wonder disgust disgusted embarrassed embarrassment shy shyness brave bravery
+peaceful serene serenity restless longing yearning lust desire passion pity sympathy compassion
+kindness affection adoration devotion loyalty admiration contempt scorn spite dread panic terror
+horror melancholy wistful pensive weary tired lonesome hurt heartbreak heartache sentimental moody
+grumpy irritated annoyed annoyance frustrated frustration impatient impatience satisfied satisfaction
+disappointed disappointment hostile hostility gentle humble humility smug arrogant arrogance
+""".split())
+
+def feeling_expand():
+    core, extra = set(), set()
+    fc, fx = FIELD_OUT['feeling']
+    feel_nouns = {w for w in fc | fx if w in WN_LOWER}
+    for w in FEELING_SEEDS:
+        if w in INDEX:
+            core.add(w)
+    # adjectives linked to CORE feeling nouns (happiness -> happy, anger -> angry), counted only
+    # when that sense is the adjective's own main meaning
+    core_nouns = {w for w in fc if w in WN_LOWER} | {w for w in FEELING_SEEDS if 'n' in WN_POS.get(w, set())}
+    for (p, off), syn in SYN.items():
+        if p != 'a':
+            continue
+        if not any(sym in ('+', '=') and p2 == 'n' and (p2, o2) in SYN and any(l.lower() in core_nouns for l in SYN[(p2, o2)]['words'])
+                   for sym, o2, p2 in syn['ptrs']):
+            continue
+        for lem in syn['words']:
+            lem = re.sub(r'\(.*\)$', '', lem)
+            own = IDX['a'].get(lem, [])
+            if lem == lem.lower() and lem in INDEX and own and own[0] == off:
+                extra.add(lem)
+    # synonyms of ADJECTIVE seeds in their main sense (afraid -> frightened); nouns are not
+    # expanded because their first sense often drifts (content -> contents, hurt -> injury)
+    for w in FEELING_SEEDS:
+        offs = IDX['a'].get(w, [])
+        if not offs:
+            continue
+        for lem in SYN[('a', offs[0])]['words']:
+            lem = re.sub(r'\(.*\)$', '', lem)
+            own = IDX['a'].get(lem, [])
+            if lem == lem.lower() and lem in INDEX and own and own[0] == offs[0]:
+                extra.add(lem)
+    # plurals / inflections of nouns count as extra
+    for w in list(core | extra):
+        for f in inflections(w, {'n'}):
+            if f in INDEX and accepted.get(f) == w:
+                extra.add(f)
+    return core, extra
+
+_fc, _fx = feeling_expand()
+FEELING_DROP = set('only sole lone solitary contents injury essential'.split())
+_fx -= FEELING_DROP
+FIELD_OUT['feeling'] = (FIELD_OUT['feeling'][0] | _fc, (FIELD_OUT['feeling'][1] | _fx) - (FIELD_OUT['feeling'][0] | _fc))
+for w in ('doubt', 'happy', 'sad', 'angry', 'afraid', 'lonely', 'curious', 'trust', 'bliss', 'jealous', 'nervous', 'proud', 'calm'):
+    assert w in FIELD_OUT['feeling'][0] | FIELD_OUT['feeling'][1], f'{w} should be a feeling'
+
 # hand curation of core lists (data/curation.json)
 CUR = json.load(open(os.path.join(HERE, 'curation.json')))
 for name, c in CUR.items():

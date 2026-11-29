@@ -941,7 +941,6 @@ atomic
 atoms
 attach
 attached
-attaches
 attaching
 attachment
 attachments
@@ -3629,6 +3628,8 @@ customizing
 customs
 cut
 cute
+cuter
+cutest
 cutlery
 cuts
 cutted
@@ -6502,7 +6503,6 @@ halls
 halo
 halogen
 halt
-halves
 ham
 hamlet
 hammer
@@ -8991,6 +8991,8 @@ moderation
 moderator
 moderators
 modern
+moderner
+modernest
 modernization
 moderns
 modes
@@ -11645,6 +11647,7 @@ reliefs
 relies
 relieve
 relieved
+relieves
 religion
 religions
 religious
@@ -12700,7 +12703,6 @@ shifts
 shilling
 shin
 shine
-shined
 shines
 shining
 shiny
@@ -14447,9 +14449,11 @@ tooth
 tooths
 top
 topaz
+toped
 topic
 topical
 topics
+toping
 topographic
 topology
 topped
@@ -15291,8 +15295,10 @@ vulnerable
 wacky
 wade
 wage
+waged
 wagering
 wages
+waging
 wagon
 wagons
 waist

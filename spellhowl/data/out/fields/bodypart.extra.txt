@@ -499,7 +499,6 @@ coronion
 corporation
 corporations
 corpse
-corpses
 corpus
 corpuscle
 corpuscles
@@ -535,7 +534,6 @@ croups
 crown
 crowns
 crus
-cruses
 ctene
 ctenidium
 cubitus
@@ -1124,6 +1122,7 @@ left
 lefts
 lemniscus
 lens
+lenses
 lentigo
 leptomeninges
 leucocyte
@@ -2169,6 +2168,7 @@ vandykes
 vane
 vanes
 vas
+vases
 vasopressin
 vegetation
 veil

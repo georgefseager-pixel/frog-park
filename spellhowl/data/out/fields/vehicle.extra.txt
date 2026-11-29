@@ -469,6 +469,7 @@ sedans
 semi
 semis
 sharpie
+sharpies
 sharpshooter
 sharpshooters
 shay

@@ -510,7 +510,6 @@ catastrophe
 catastrophes
 catastrophic
 cattier
-catties
 cattiest
 cattiness
 cattish
@@ -673,7 +672,6 @@ convicted
 conviction
 convictions
 cornered
-corpses
 corrupt
 corrupted
 corrupter
@@ -2934,7 +2932,6 @@ pillories
 pillory
 pillorying
 pip
-piped
 pipped
 pipping
 pips
@@ -3609,11 +3606,13 @@ spells
 spiritless
 spiritual
 spirituals
+spited
 spitefuller
 spitefullest
 spitefully
 spitefulness
 spites
+spiting
 spoiled
 spoilt
 spook

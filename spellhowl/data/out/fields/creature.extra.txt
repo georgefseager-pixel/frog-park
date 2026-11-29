@@ -931,6 +931,7 @@ cohos
 coliphage
 collembolan
 collie
+collies
 colobus
 colts
 colubrid
@@ -1070,7 +1071,6 @@ cross
 crossbill
 crossbreed
 crossbreeds
-crosses
 crossopterygian
 crotonbug
 croup
@@ -1225,6 +1225,7 @@ doctorfishes
 dodo
 dodoes
 dodos
+does
 dogfish
 dogfishes
 doggie
@@ -2122,7 +2123,6 @@ keeshond
 keeshonds
 kelp
 kelpie
-kelpies
 kelps
 kestrel
 kestrels

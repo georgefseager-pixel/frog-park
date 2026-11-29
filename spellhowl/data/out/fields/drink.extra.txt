@@ -270,7 +270,6 @@ slivovitz
 slug
 slugs
 smoothie
-smoothies
 sodas
 sour
 sours

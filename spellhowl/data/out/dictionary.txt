@@ -20924,7 +20924,6 @@ corporeal
 corporeality
 corposant
 corpse
-corpses
 corpulence
 corpulences
 corpulencies

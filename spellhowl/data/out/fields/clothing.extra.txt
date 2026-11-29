@@ -97,6 +97,7 @@ bootee
 bootees
 boothose
 bootie
+booties
 bowler
 bowlers
 bowtie

@@ -19,6 +19,11 @@ python3 data/build_lexicon.py    # builds data/out/ (about 8 s)
 | `stats.json` | counts and payload sizes |
 | `lexicon.gz.b64` | the payload inlined into the game (≈267 KB) |
 
+FEELING is widened the same way: curated seeds (doubt, trust, curiosity, happy, afraid…), plus
+adjectives WordNet links to feeling nouns (happiness → happy), plus main-sense synonyms of
+adjective seeds, since WordNet files many feelings outside `noun.feeling` and has no feeling
+adjectives there at all.
+
 Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, flower,
 feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, plus the connotation
 fields dark and bright. AFINN alone proved unsuitable for these (it is a social-media sentiment
