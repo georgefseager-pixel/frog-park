@@ -1,5 +1,5 @@
 {
- "source": "Generated with PixelLab (pixellab.ai): battle sprites with create-image-pixen + animate-pixminimax; overworld Wren with create-image-pixen, create-character-v3 rotations and the template walk; villagers with create-image-pixen; houses, trees and bushes with map-objects. Prompts and seeds in art/prompts/.",
+ "source": "Generated with PixelLab (pixellab.ai) following art/BIBLE.md. Prompts, seeds and character ids in art/prompts/.",
  "sprites": {
   "jelly": {
    "anim": {
@@ -404,90 +404,192 @@
  },
  "people": {
   "wren": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "ow_wren_down_0",
-     "ow_wren_down_1",
-     "ow_wren_down_2",
-     "ow_wren_down_3",
-     "ow_wren_down_4",
-     "ow_wren_down_5",
-     "ow_wren_down_6"
+     "map_wren_down_0",
+     "map_wren_down_1",
+     "map_wren_down_2",
+     "map_wren_down_3",
+     "map_wren_down_4",
+     "map_wren_down_5",
+     "map_wren_down_6",
+     "map_wren_down_7",
+     "map_wren_down_8"
     ],
     "right": [
-     "ow_wren_right_0",
-     "ow_wren_right_1",
-     "ow_wren_right_2",
-     "ow_wren_right_3",
-     "ow_wren_right_4",
-     "ow_wren_right_5",
-     "ow_wren_right_6"
+     "map_wren_right_0",
+     "map_wren_right_1",
+     "map_wren_right_2",
+     "map_wren_right_3",
+     "map_wren_right_4",
+     "map_wren_right_5",
+     "map_wren_right_6"
     ],
     "up": [
-     "ow_wren_up_0",
-     "ow_wren_up_1",
-     "ow_wren_up_2",
-     "ow_wren_up_3",
-     "ow_wren_up_4",
-     "ow_wren_up_5",
-     "ow_wren_up_6"
+     "map_wren_up_0",
+     "map_wren_up_1",
+     "map_wren_up_2",
+     "map_wren_up_3",
+     "map_wren_up_4",
+     "map_wren_up_5",
+     "map_wren_up_6"
     ]
    }
   },
   "gran": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_gran_0"
+     "map_gran_down_0"
+    ],
+    "right": [
+     "map_gran_right_0"
+    ],
+    "up": [
+     "map_gran_up_0"
+    ],
+    "left": [
+     "map_gran_left_0"
     ]
    }
   },
   "prof": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_prof_0"
+     "map_prof_down_0"
+    ],
+    "right": [
+     "map_prof_right_0"
+    ],
+    "up": [
+     "map_prof_up_0"
+    ],
+    "left": [
+     "map_prof_left_0"
     ]
    }
   },
   "aide": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_aide_0"
+     "map_aide_down_0",
+     "map_aide_down_1",
+     "map_aide_down_2",
+     "map_aide_down_3",
+     "map_aide_down_4",
+     "map_aide_down_5",
+     "map_aide_down_6"
+    ],
+    "right": [
+     "map_aide_right_0",
+     "map_aide_right_1",
+     "map_aide_right_2",
+     "map_aide_right_3",
+     "map_aide_right_4",
+     "map_aide_right_5",
+     "map_aide_right_6"
+    ],
+    "up": [
+     "map_aide_up_0",
+     "map_aide_up_1",
+     "map_aide_up_2",
+     "map_aide_up_3",
+     "map_aide_up_4",
+     "map_aide_up_5",
+     "map_aide_up_6"
     ]
    }
   },
   "keeper": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_bea_0"
+     "map_bea_down_0"
+    ],
+    "right": [
+     "map_bea_right_0"
+    ],
+    "up": [
+     "map_bea_up_0"
+    ],
+    "left": [
+     "map_bea_left_0"
     ]
    }
   },
   "gardener": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_daisy_0"
+     "map_daisy_down_0",
+     "map_daisy_down_1",
+     "map_daisy_down_2",
+     "map_daisy_down_3",
+     "map_daisy_down_4",
+     "map_daisy_down_5",
+     "map_daisy_down_6"
+    ],
+    "right": [
+     "map_daisy_right_0",
+     "map_daisy_right_1",
+     "map_daisy_right_2",
+     "map_daisy_right_3",
+     "map_daisy_right_4",
+     "map_daisy_right_5",
+     "map_daisy_right_6"
+    ],
+    "up": [
+     "map_daisy_up_0",
+     "map_daisy_up_1",
+     "map_daisy_up_2",
+     "map_daisy_up_3",
+     "map_daisy_up_4",
+     "map_daisy_up_5",
+     "map_daisy_up_6"
     ]
    }
   },
   "kid": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_pip_0"
+     "map_pip_down_0",
+     "map_pip_down_1",
+     "map_pip_down_2",
+     "map_pip_down_3",
+     "map_pip_down_4",
+     "map_pip_down_5",
+     "map_pip_down_6"
+    ],
+    "right": [
+     "map_pip_right_0",
+     "map_pip_right_1",
+     "map_pip_right_2",
+     "map_pip_right_3",
+     "map_pip_right_4",
+     "map_pip_right_5",
+     "map_pip_right_6"
+    ],
+    "up": [
+     "map_pip_up_0",
+     "map_pip_up_1",
+     "map_pip_up_2",
+     "map_pip_up_3",
+     "map_pip_up_4",
+     "map_pip_up_5",
+     "map_pip_up_6"
     ]
    }
   },
   "mum": {
-   "scale": 1,
    "dirs": {
     "down": [
-     "npc_maple_0"
+     "map_maple_down_0"
+    ],
+    "right": [
+     "map_maple_right_0"
+    ],
+    "up": [
+     "map_maple_up_0"
+    ],
+    "left": [
+     "map_maple_left_0"
     ]
    }
   }
@@ -498,6 +600,19 @@
   "cottage": "obj_cottage_0",
   "sleepy": "obj_sleepy_0",
   "tree": "obj_tree_0",
-  "bush": "obj_bush_0"
+  "bush": "obj_bush_0",
+  "critter_jelly": "map_critter_jelly",
+  "critter_moss": "map_critter_moss",
+  "critter_king": "map_critter_king"
+ },
+ "tilesets": {
+  "path": {
+   "src": "art/tilesets/path.json",
+   "special": "lower"
+  },
+  "water": {
+   "src": "art/tilesets/water.json",
+   "special": "lower"
+  }
  }
 }

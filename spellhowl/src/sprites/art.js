@@ -51,6 +51,15 @@
     const data = JSON.parse(await gunzip(b64bytes(b64)));
     SH.peopleArt = SH.peopleArt || {};
     for (const [id, s] of Object.entries(data)) {
+      if (s.kind === 'tileset') {
+        // corner tiles as palette-indexed 16x16 frames: SH.tilesets[id][mask]
+        const base = P.HEX.length;
+        for (const hex of s.palette) { P.HEX.push(hex); P.RGB.push([parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]); }
+        const set = {};
+        for (const [k, enc] of Object.entries(s.frames)) { const raw = b64bytes(enc), px = new Uint16Array(raw.length); for (let i = 0; i < raw.length; i++) if (raw[i]) px[i] = base + raw[i] - 1; set[+k.slice(1)] = { w: s.w, h: s.h, px }; }
+        SH.tilesets = SH.tilesets || {}; SH.tilesets[id.slice(1)] = set;
+        continue;
+      }
       if (s.kind === 'object') {
         const base = P.HEX.length;
         for (const hex of s.palette) { P.HEX.push(hex); P.RGB.push([parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]); }

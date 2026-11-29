@@ -1,0 +1,103 @@
+# Spellhowl art bible
+
+Every generated asset is made against this sheet. If an asset breaks a rule here, it is
+regenerated or fixed in import, never shipped as is. Two worlds, two rulebooks: the **battle
+scene** (big, expressive, side-on) and the **overworld map** (small, readable, one camera).
+
+## 1. Shared look
+
+- Cosy, sunny, kawaii. Soft pastels, rounded shapes, big friendly eyes. Never gritty or realistic.
+- Light from the upper left everywhere. Shadows fall to the lower right.
+- Outline: a single dark outline (`single color black outline` on characters and critters;
+  `single color outline` on buildings, trees and props, which then read a little softer).
+- Prompt words that always appear: `kawaii`, `soft pastel colours`. Prompt words never used:
+  realistic, gritty, dark, 3d render.
+
+## 2. Battle scene (done, approved)
+
+| Asset | Canvas | Camera | Notes |
+|---|---|---|---|
+| Wren | 96×96 | side, 3/4, faces right (mirrored at import) | Pixen, then PixMiniMax clips |
+| Critters | 96×96 (boss 128×128) | side, faces the camera / Wren | Pixen, then PixMiniMax clips |
+
+## 3. Overworld map
+
+### 3.1 Grid and camera (the rules that broke last time)
+
+- **Tile = 16×16 px.** Everything is measured in tiles.
+- **One camera: `low top-down`** (the classic handheld RPG view: we see the tops of heads and
+  roofs *and* the fronts of bodies and walls). Buildings are seen **straight on**: the front
+  wall faces the camera squarely, never angled or in 3/4. Characters facing south look
+  **straight at the camera**, not turned to the side.
+- No sprite is ever scaled at runtime or in import. If something is the wrong size, it is
+  regenerated at the right size.
+
+### 3.2 Sizes (proven in the pilots; feet on the canvas's bottom row)
+
+| Kind | Canvas | Content | How it is made |
+|---|---|---|---|
+| Wren / adult villager | **24×24** | ~20 px wide, **22 px tall** | Pixen 32×32 design, then `/resize` to 24 |
+| Child (Pip) | **20×20** | ~16×19 | Pixen 32×32, then `/resize` to 20 |
+| Small critter (jelly, Spotcap) | **24×24** | ~20×20 | `/resize` of the battle sprite 96→48→24 (the jelly's gloss did not survive, so it was redrawn at 32 with the same design, `detail: low detail`, then resized) |
+| Boss critter (Bee Queen) | **40×40** | ~34×35 | `/resize` of the battle sprite 128→64→40 |
+| Tree | 48×64 | ~41×58 | `map-objects`, `low top-down` |
+| Bush | 32×32 | ~26×27 | `map-objects` |
+| House | 96×80 / 96×96 | 56–85 wide | `map-objects`, front straight on, door centred |
+
+Characters are about 1¼ tiles wide and 1½ tiles tall: the classic handheld proportion. Houses are
+about 3 characters tall, trees about 2½. Nothing is scaled by the game.
+
+### 3.3 Palette
+
+Map art stays in the cosy pastel range of the tilesets. Code-drawn map details (tall grass, flower
+beds, the shade under tall grass) take their greens from the ground tileset's main grass colour at
+runtime, so they always match the generated ground.
+
+### 3.4 Characters
+
+1. **Design**: Pixen, 32×32, `view: low top-down`, `direction: south`,
+   `outline: single color black outline`, `detail: medium detail`, transparent, seed 12.
+   Prompt template (only `{who}` changes):
+   `chibi RPG overworld sprite, symmetrical front view, {who} looking straight at the camera,
+   standing straight, arms at the sides, full body, big round head, big eyes, tiny body, kawaii,
+   soft pastel colours, 16-bit handheld RPG style`
+   "symmetrical front view" and "looking straight at the camera" matter: without them Pixen turns
+   the figure to 3/4, which breaks the camera rule.
+2. **Size**: `/resize` 32→24 (child 32→20), `view: low top-down`, `direction: south`.
+3. **Rotations**: `create-character-v3` with the resized sprite as `reference_image`,
+   `n_directions: 4`. Check every direction: a "west" that comes back as a back view is replaced
+   by the east sprite mirrored.
+4. **Walks** (Wren and the three villagers who wander): the `walking` template, one direction
+   per call (south, east, north); left mirrors right. If the south walk turns the figure to 3/4
+   (it did for Wren), redo south with `animate-pixminimax` from the straight-on south sprite,
+   8 frames, "walking toward the camera on the spot ... always facing straight at the camera".
+
+### 3.5 Critters on the map
+
+Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in
+3.2, `view: low top-down`, `direction: south`, so it is the same design as in battle. If fine
+detail turns to noise (glossy highlights), redraw at 32 with `detail: low detail` from the same
+description and resize. Hopping and the idle bob are done in code.
+
+### 3.6 Buildings, trees, props
+
+- Buildings and trees from `map-objects`, `view: low top-down`, front straight on, sized to the
+  canvas in 3.2. House footprints in `maps.js` are set from the measured art.
+- Props at 16×16 / 16×32 with the same view and outline.
+
+### 3.7 Ground
+
+`create-tileset` (standard, 16 px tiles, `transition_size: 0`), one set per terrain pair: grass ↔
+sandy path, pond water ↔ grass. Both sets store their special terrain (path, water) as **lower**.
+Drawn on a dual grid: a tile on every cell corner, its corners taken from the four cells around
+it, so a one-cell path is one tile wide with rounded ends; cells off the edge repeat the edge, so
+roads run off the map. The open grass gets soft value-noise patches (a shade lighter or darker)
+so the repeated grass tile does not show a grid. Ledge faces still use the painted cliff tiles.
+
+## 4. Spending rules
+
+1. Pilot first: one asset per new kind, checked in the game at real size, before any batch.
+   (Cost so far on pay-as-you-go: Pixen ≈ $0.006, resize ≈ $0.01, rotations ≈ $0.02,
+   a template walk direction ≈ $0.007, a tileset < $0.01. The whole overworld redo cost ≈ $0.50.)
+2. One job at a time; every response is saved to disk before anything else happens.
+3. Every accepted asset's prompt, seed and endpoint goes in `art/prompts/`.

@@ -125,6 +125,17 @@ def main():
                 frames[f'{d}{k}'] = shrink(load(ref), spec.get('scale', 1)); dirs[d].append(f'{d}{k}')
         out['@' + pid] = pack(frames, {'dirs': dirs, 'kind': 'person'})
         print(f'person {pid}: {len(frames)} frames, {len(out["@" + pid]["palette"])} colours')
+    # Wang corner tilesets: 16 tiles keyed by which corners are the 'special' terrain (NW=8, NE=4, SW=2, SE=1)
+    import io
+    for tid, spec in man.get('tilesets', {}).items():
+        t = json.load(open(os.path.join(ROOT, spec['src'])))['tileset']
+        frames = {}
+        for tl in t['tiles']:
+            c = tl['corners']
+            key = sum(b for b, k in ((8, 'NW'), (4, 'NE'), (2, 'SW'), (1, 'SE')) if c[k] == spec['special'])
+            frames[f'm{key}'] = Image.open(io.BytesIO(base64.b64decode(tl['image']['base64']))).convert('RGBA')
+        out['%' + tid] = pack(frames, {'kind': 'tileset'})
+        print(f'tileset {tid}: {len(frames)} tiles, {len(out["%" + tid]["palette"])} colours')
     # map objects (houses, trees, bushes): one frame each; 'cx' is the source canvas centre in crop space
     for oid, ref in man.get('objects', {}).items():
         e = pack({'img': load(ref)}, {'kind': 'object'})

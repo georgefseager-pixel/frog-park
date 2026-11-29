@@ -1,0 +1,1 @@
+{"description": "grumpy round mushroom creature with a red spotted cap, front view", "reference_image": "@out/shroom_a_0.png", "reference_image_size": {"width": 96, "height": 96}, "target_size": {"width": 48, "height": 48}, "view": "low top-down", "direction": "south", "no_background": true, "seed": 1}

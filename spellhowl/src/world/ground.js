@@ -65,6 +65,8 @@
       return toCanvas(buf, MW, MH);
     }
 
+    if (SH.tilesets && SH.tilesets.path && SH.tilesets.water) return bakeTiled(map, at, inBuilding);   // generated tilesets (art bible 3.7)
+
     // ---- masks at tile resolution, smoothed per pixel
     const mask = (fn) => (px, py) => {
       const fx = (px + 0.5) / T - 0.5, fy = (py + 0.5) / T - 0.5, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
@@ -156,6 +158,95 @@
     }
     for (let i = 0; i < shade.length; i++) if (shade[i]) { const n = NAME[buf[i]]; if (DARK[n]) buf[i] = C[DARK[n]]; }
     return toCanvas(buf, MW, MH);
+  }
+
+  /* Ground from the generated Wang tilesets, drawn on a dual grid: a tile sits on every cell corner
+   * and takes its four corners from the four cells around it, so a one-cell path is exactly one tile
+   * wide with rounded ends. Then, in true colour: soft patches on the open grass, flower beds, a
+   * shade under tall grass, ledge faces, and baked drop shadows. */
+  function bakeTiled(map, at, inBuilding) {
+    const rows = map.rows, CW = rows[0].length, CH = rows.length, MW = CW * T, MH = CH * T;
+    const rgb = new Uint8ClampedArray(MW * MH * 3);
+    const put = (x, y, c) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return; const i = (y * MW + x) * 3; rgb[i] = c[0]; rgb[i + 1] = c[1]; rgb[i + 2] = c[2]; };
+    const getc = (x, y) => { const i = (y * MW + x) * 3; return [rgb[i], rgb[i + 1], rgb[i + 2]]; };
+    const named = (n) => P.RGB[C[n]];
+    const stampPx = (f, ox, oy) => { for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const v = f.px[y * f.w + x]; if (v) put(ox + x, oy + y, P.RGB[v]); } };
+    // cells beyond the edge repeat the edge, so roads run off the map instead of ending in a cap
+    const cell = (tx, ty) => at(Math.max(0, Math.min(CW - 1, tx)), Math.max(0, Math.min(CH - 1, ty)));
+    const isPath = (tx, ty) => { const cx = Math.max(0, Math.min(CW - 1, tx)), cy = Math.max(0, Math.min(CH - 1, ty)); return cell(tx, ty) === '=' && !inBuilding(cx, cy); };
+    const isWater = (tx, ty) => cell(tx, ty) === '~';
+    const PATH = SH.tilesets.path, WATER = SH.tilesets.water;
+    for (let y = 0; y <= CH; y++) for (let x = 0; x <= CW; x++) {
+      const m = (f) => (f(x - 1, y - 1) ? 8 : 0) | (f(x, y - 1) ? 4 : 0) | (f(x - 1, y) ? 2 : 0) | (f(x, y) ? 1 : 0);
+      const w = m(isWater);
+      stampPx(w ? WATER[w] : PATH[m(isPath)], x * T - 8, y * T - 8);
+    }
+    // the tileset's main grass colour gets big soft patches, a shade lighter or darker
+    const g0 = PATH[0], cnt = new Map();
+    for (const v of g0.px) cnt.set(v, (cnt.get(v) || 0) + 1);
+    const main = P.RGB[[...cnt.entries()].sort((a, b) => b[1] - a[1])[0][0]];
+    const shadeOf = (c, k) => [c[0] * k, c[1] * k, c[2] * (k > 1 ? k * 0.97 : k * 1.04)];
+    const dark = shadeOf(main, 0.9), light = shadeOf(main, 1.06);
+    SH.ground.grassMain = main;   // other map art (tall grass) takes its greens from this
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const c = getc(x, y);
+      if (c[0] !== main[0] || c[1] !== main[1] || c[2] !== main[2]) continue;
+      const n = vnoise(x, y, 40, 3) * 0.7 + vnoise(x, y, 12, 4) * 0.3;
+      if (n < 0.4 && (n < 0.36 || bayer(x, y) < 0.5)) put(x, y, dark);
+      else if (n > 0.62 && (n > 0.66 || bayer(x, y) < 0.5)) put(x, y, light);
+    }
+    for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) {
+      const c = at(tx, ty), X = tx * T, Y = ty * T;
+      if (c === '"') {   // the cool shade under tall grass, soft at the edges
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+          const edge = Math.min(x, y, T - 1 - x, T - 1 - y);
+          const open = (dx, dy) => at(tx + dx, ty + dy) !== '"';
+          const soft = (x < 2 && open(-1, 0)) || (x > 13 && open(1, 0)) || (y < 2 && open(0, -1)) || (y > 13 && open(0, 1));
+          if (soft && bayer(X + x, Y + y) < 0.5) continue;
+          const k = getc(X + x, Y + y); put(X + x, Y + y, [k[0] * 0.8, k[1] * 0.86, k[2] * 0.85]); void edge;
+        }
+      } else if (c === '*') {   // a flower bed: clusters of five-petal flowers
+        [[3, 3], [10, 2], [6, 8], [13, 8], [2, 12], [9, 13], [13, 13]].forEach(([sx, sy], i) => {
+          const fl = FLOWERS[Math.floor(hash(tx * 7 + i, ty * 3 + i, 2) * FLOWERS.length)];
+          const x = X + sx + Math.floor(hash(tx, ty, i + 20) * 2), y = Y + sy + Math.floor(hash(ty, tx, i + 30) * 2);
+          put(x, y + 2, named('leaf')); put(x - 1, y + 1, named('leaf'));
+          put(x, y - 1, named(fl[0])); put(x - 1, y, named(fl[0])); put(x + 1, y, named(fl[0])); put(x, y + 1, named(DARK[fl[0]] || fl[0])); put(x, y, named(fl[1]));
+          if (i % 3 === 0) put(x - 1, y - 1, named('white'));
+        });
+      } else if (c === '#') {
+        // ledges: the earth face where a terrace drops to open ground, raised grass elsewhere
+        if (ty + 1 < CH && at(tx, ty + 1) !== '#') stampPx(SH.tiles.PAINT[at(tx, ty - 1) === '#' ? 'cliff' : 'cliffCap'](Math.floor(hash(tx, ty, 3) * 4)), X, Y);
+        else {
+          stampPx(g0, X, Y);
+          const rim = [main[0] * 0.75, main[1] * 0.8, main[2] * 0.8];
+          if (at(tx - 1, ty) !== '#') for (let y = 0; y < T; y++) { put(X, Y + y, named('tan')); put(X + 1, Y + y, rim); }
+          if (at(tx + 1, ty) !== '#') for (let y = 0; y < T; y++) { put(X + T - 1, Y + y, named('tan')); put(X + T - 2, Y + y, rim); }
+        }
+      } else if (c !== '=' && c !== '~' && !inBuilding(tx, ty) && hash(tx, ty, 77) < 0.1) {
+        const x = X + 4 + Math.floor(hash(tx, ty, 78) * 8), y = Y + 4 + Math.floor(hash(tx, ty, 79) * 8);
+        put(x, y - 1, named('white')); put(x - 1, y, named('white')); put(x + 1, y, named('white')); put(x, y + 1, named('white')); put(x, y, named('lemon'));
+      }
+    }
+    // baked drop shadows toward the lower right
+    const shade = new Uint8Array(MW * MH);
+    const oval = (cx, cy, rx, ry) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2; if (d <= 1 && (d < 0.7 || bayer(x, y) < 0.5) && x >= 0 && y >= 0 && x < MW && y < MH) shade[y * MW + x] = 1; } };
+    rows.forEach((r, ty) => [...r].forEach((c, tx) => {
+      const X = tx * T, Y = ty * T;
+      if (c === 'T') oval(X + 10, Y + 15, 11, 4);
+      else if (c === 't' || c === 'o') oval(X + 9, Y + 15, 8, 3);
+      else if ('LSmhgY'.includes(c)) oval(X + 9, Y + 15, 4.5, 2);
+      else if (c === '-') for (let x = 0; x < T; x++) { shade[(Y + 15) * MW + X + x] = 1; }
+    }));
+    for (const b of map.buildings || []) {
+      const x0 = b.x * T + 2, x1 = (b.x + b.w) * T + 4, yb = (b.y + b.h) * T;
+      for (let y = yb - 2; y < yb + 4 && y < MH; y++) for (let x = x0; x < x1 && x < MW; x++) if (y < yb + 2 || bayer(x, y) < 0.5) shade[y * MW + x] = 1;
+    }
+    for (let i = 0; i < shade.length; i++) if (shade[i]) { rgb[i * 3] *= 0.78; rgb[i * 3 + 1] *= 0.82; rgb[i * 3 + 2] *= 0.9; }
+    const cv = document.createElement('canvas'); cv.width = MW; cv.height = MH;
+    const x = cv.getContext('2d'), id = x.createImageData(MW, MH);
+    for (let i = 0; i < MW * MH; i++) { id.data[i * 4] = rgb[i * 3]; id.data[i * 4 + 1] = rgb[i * 3 + 1]; id.data[i * 4 + 2] = rgb[i * 3 + 2]; id.data[i * 4 + 3] = 255; }
+    x.putImageData(id, 0, 0);
+    return cv;
   }
 
   function toCanvas(buf, w, h) {

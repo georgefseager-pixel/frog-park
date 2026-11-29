@@ -1,0 +1,1 @@
+{"description": "chubby fluffy bumblebee queen with a tiny crown, front view", "reference_image": "@out/bee_a_0.png", "reference_image_size": {"width": 128, "height": 128}, "target_size": {"width": 64, "height": 64}, "view": "low top-down", "direction": "south", "no_background": true, "seed": 1}

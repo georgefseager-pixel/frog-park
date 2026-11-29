@@ -47,6 +47,12 @@
   function miniFrames(id) {
     if (miniCache[id]) return miniCache[id];
     const spr = SH.sprites[id], d = spr.def, sc = MINI[id];
+    const own = SH.mapArt && SH.mapArt['critter_' + id];
+    if (own) {
+      // a dedicated map sprite (same design as the battle sprite, drawn for the map camera)
+      const right = { w: own.w, h: own.h, px: own.px }, left = mirror(right);
+      return (miniCache[id] = [{ left: SH.tiles.toCanvas(right), right: SH.tiles.toCanvas(left), w: own.w, h: own.h, own: true }]);
+    }
     if (spr.image) {
       // imported art: a crisp downscale of the idle loop
       return (miniCache[id] = spr.mini(sc).map((f) => ({ left: SH.tiles.toCanvas({ w: f.w, h: f.h, px: f.px }), right: SH.tiles.toCanvas({ w: f.w, h: f.h, px: f.mx }), w: f.w, h: f.h })));
@@ -66,6 +72,20 @@
   }
 
   const groundCache = {};
+  // tall grass recoloured to the ground tileset's greens, so it sits in the same picture
+  const tallCache = {};
+  function tallTile(v, f) {
+    const main = SH.ground.grassMain, k = v + ':' + f;
+    if (!main) return SH.tiles.get('tall', v, f);
+    if (tallCache[k]) return tallCache[k];
+    const src = SH.tiles.get('tall', v, f), cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+    const x = cv.getContext('2d'); x.drawImage(src, 0, 0);
+    const id = x.getImageData(0, 0, cv.width, cv.height), map = {};
+    for (const [n, m] of [['forest', 0.5], ['leaf', 0.64], ['grass', 0.8], ['lime', 0.95], ['mint', 1.08]]) map[P.RGB[P.IDX[n]].join()] = main.map((c, i) => Math.min(255, c * m * (i === 2 ? 1.05 : 1)));
+    for (let i = 0; i < id.data.length; i += 4) { const t = map[id.data[i] + ',' + id.data[i + 1] + ',' + id.data[i + 2]]; if (t) { id.data[i] = t[0]; id.data[i + 1] = t[1]; id.data[i + 2] = t[2]; } }
+    x.putImageData(id, 0, 0);
+    return (tallCache[k] = cv);
+  }
   const artCache = {};
   function artCanvas(id) {
     if (artCache[id] !== undefined) return artCache[id];
@@ -293,7 +313,7 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = W.map.rows[y] && W.map.rows[y][x];
       if (c == null) continue;
-      if (c === '"') ctx.drawImage(SH.tiles.get('tall', Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2), x * T - cx, y * T - cy);
+      if (c === '"') ctx.drawImage(tallTile(Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2), x * T - cx, y * T - cy);
       else if (c === 'F') ctx.drawImage(SH.tiles.get('stove', 0, Math.floor(W.t * 5) % 3), x * T - cx, y * T - cy);
       else if (c === '~') {
         // glints winking on the water
@@ -348,7 +368,7 @@
       const [ox, oy] = pos(r);
       const img = r.dir === 'right' ? f.right : f.left;
       // critters hop from tile to tile
-      const bob = r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : 0;
+      const bob = r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : (f.own && Math.floor(W.t * 2.5 + r.hx) % 2 ? -1 : 0);
       objs.push({ y: oy + T, draw: () => {
         shadow(ox + 8 - cx, oy + 14 - cy, Math.min(9, Math.round(f.w / 3) - (bob ? 1 : 0)), Math.round(ox / T), Math.round(oy / T));
         ctx.drawImage(img, Math.round(ox + 8 - f.w / 2 - cx), Math.round(oy + T + 1 - f.h - cy + bob));
