@@ -67,10 +67,11 @@ runtime, so they always match the generated ground.
 3. **Rotations**: `create-character-v3` with the resized sprite as `reference_image`,
    `n_directions: 4`. Check every direction: a "west" that comes back as a back view is replaced
    by the east sprite mirrored.
-4. **Walks** (Wren and the three villagers who wander): the `walking` template, one direction
-   per call (south, east, north); left mirrors right. If the south walk turns the figure to 3/4
-   (it did for Wren), redo south with `animate-pixminimax` from the straight-on south sprite,
-   8 frames, "walking toward the camera on the spot ... always facing straight at the camera".
+4. **Walks** (Wren and the three villagers who wander): `animate-pixminimax` from each
+   direction's rotation sprite (south, east, north; left mirrors right), 8 frames, "walking on
+   the spot ... same size, feet on the ground". Do NOT use the `walking` template: it redraws the
+   figure smaller and lifts it off the ground. `tools/import_art.py` refuses any walk frame whose
+   feet move more than 1 px from the standing frame or whose height drops below 90% of it.
 
 ### 3.5 Critters on the map
 
@@ -98,6 +99,6 @@ so the repeated grass tile does not show a grid. Ledge faces still use the paint
 
 1. Pilot first: one asset per new kind, checked in the game at real size, before any batch.
    (Cost so far on pay-as-you-go: Pixen ≈ $0.006, resize ≈ $0.01, rotations ≈ $0.02,
-   a template walk direction ≈ $0.007, a tileset < $0.01. The whole overworld redo cost ≈ $0.50.)
+   a PixMiniMax walk direction ≈ $0.01, a tileset < $0.01. The whole overworld redo cost ≈ $0.50.)
 2. One job at a time; every response is saved to disk before anything else happens.
 3. Every accepted asset's prompt, seed and endpoint goes in `art/prompts/`.

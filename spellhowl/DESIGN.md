@@ -30,7 +30,7 @@ src/game.js             title / camp / battle / results, save     (SH.game)
 preview/sprites.html    every sprite and frame at 8x, backdrops
 preview/scene.html      composition test (backdrop + fighters at real scale)
 data/                   word pipeline (see data/README.md)
-tests/                  bot.js (headless tuning), play.js (end-to-end), shot_*.js, audio.js
+tests/                  bot.js (headless tuning), difficulty.js (rule stacks), play.js (end-to-end), shot_*.js, audio.js
 tools/sheet.js          node contact-sheet renderer for fast art iteration
 ```
 
@@ -145,21 +145,22 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 ## Rules and combat (as built)
 
 - **Atoms** (`src/rules.js`): first letter, last letter, length exact / at least, vowel count, double
-  letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (21 WordNet
-  fields + dark / bright connotation). Chips show a short label plus the parameter in a gold plate.
+  letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (36 fields
+  built from WordNet, Wiktionary topic categories and thesaurus pages, CC0 word lists and hand
+  curation, + dark / bright connotation; see `data/README.md`). Chips show a short label plus the parameter in a gold plate.
 - **Stacking**: each hit adds a rule (max 4), multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4
   is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a
   stack or back to back. Menus (easy / medium / hard) and semantic chance are set per foe and depth.
-- **Fairness**: a new rule is offered only if the live pool keeps ≥ 6 known words (tier ≤ 3) or
-  ≥ 3 common ones (tier ≤ 2, core members of any field) *plus a per-foe reserve*. If the menus
-  cannot find one, an exhaustive search over every atom and parameter runs; if even that fails the
-  stack re-rolls instead of dead-ending. Burns respect a floor: the monster prefers its own field
-  and common words, falls back to obscure valid words, and devours nothing rather than starve the
-  stack. Used and devoured words leave the pool.
-- **Crumble (mercy rule)**: bites never edit rules, with one exception. Three bites taken while the
-  stack is unchanged (no successful cast or swap in between) make its newest rule crumble away; the
-  chip cracks a little more with each bite. A lone rule re-rolls instead. Slow players get easier words
-  but a lower multiplier; fast players keep climbing to overloads.
+- **Fairness**: a new rule is offered only if enough *well-known* words still fit the whole stack:
+  tier ≤ 2 (roughly the 20,000 most used English words) and, for a meaning rule, a clear (core)
+  member of the field. The floor is per foe and per depth (`minKnown`, e.g. the jelly keeps ≥ 90 /
+  45 / 26 / 16 well-known answers at depth 1 / 2 / 3 / 4) plus a per-foe reserve. If the menus
+  cannot find a rule, an exhaustive search over every atom and parameter runs; `growTo` relaxes
+  the floor step by step for the binding stack; if nothing fits the stack re-rolls instead of
+  dead-ending. Burns respect the floor too: the monster prefers its own field and common words,
+  falls back to obscure valid words, and devours nothing rather than starve the stack. Used and
+  devoured words leave the pool. `tests/difficulty.js` checks this over thousands of stacks.
+- **Bites never touch the rules**: the stack only changes when a word lands (or on a swap).
 - **Pushback**: every word that lands knocks the bite charge back by
   `min(60%, 2.5%·letters + 8% if rare + 4% per J/Q/X/Z + 5% per extra rule in the stack)` of the bar
   (a parry already resets it to 30%).
@@ -168,12 +169,11 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Monster FSM** (`src/battle.js`, pure logic): idle (charging) → windup (0.9 s + ward bonus;
   picks and shows the word) → lunge (0.16 s) → bite → recover; a valid cast during windup parries
   (×1.5, word saved, charge back to 30%, stagger). Enrage below 35% HP shortens the interval.
-- **Binding** (catching): a gold BIND bar under the foe's HP measures the *quality* of the fight,
-  not its length: it fills with the share of the foe's HP taken by quality hits. Overloads,
-  parries, stuns (8+ letter words) and rare words count fully, three-rule words count half, plain
-  one- and two-rule words not at all (overkill does not count); bites drain 4%. It is full once
-  quality hits have dealt 80% of the foe's HP, so a fast, brilliant kill fills it as surely as a
-  long fight, and there is never a reason to hold back. It locks once full. If it is full when the
+- **Binding** (catching): a gold BIND bar under the foe's HP fills with the damage Wren deals,
+  weighted by quality: overloads, parries, stuns (8+ letter words) and rare words count fully,
+  three-rule words 0.75, one- and two-rule words 0.35 (overkill does not count); bites drain 2%.
+  It is full once weighted damage reaches `bindShare` of the foe's HP (jelly 0.35, moss 0.4, bee
+  queen 0.5), so on these early foes an ordinary fight fills it and a brilliant one fills it fast. It locks once full. If it is full when the
   foe falls, the foe is held in a rune circle and Wren gets ONE word that must obey four fresh
   rules (a fair stack built by `stack.growTo(4)`; words spoken this battle stay spent). Typos and
   spent words shake without using the chance; a real word that misses a rule ends it (the foe
@@ -182,8 +182,8 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
 - **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
   2.5 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
-- **Foes** (`src/enemies.js`): jelly 330 HP / 6.5 s / bite 10–14; moss 370 / 6.2 / 10–14;
-  king 440 / 6.0 / 11–15.
+- **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
+  9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
 ### Tuning (tests/bot.js, human-paced player models)
 
@@ -193,11 +193,26 @@ extra max HP a player would have levelled into. Run of record (`docs/game/bot_re
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| jelly | 97%, ~37 s, bind 66% | 77%, ~49 s, bind 48% | 10%, ~62 s, bind 0% | 0% |
-| moss | 100%, ~41 s, bind 73% | 57%, ~55 s, bind 18% | 0% | 0% |
-| king | 83%, ~49 s, bind 44% | 53%, ~57 s, bind 38% | 0% | 0% |
+| jelly | 100%, ~34 s, bind 100% | 100%, ~43 s, bind 100% | 87%, ~76 s, bind 100% | 0% |
+| moss | 100%, ~36 s, bind 100% | 100%, ~48 s, bind 100% | 70%, ~74 s, bind 100% | 0% |
+| king | 100%, ~46 s, bind 100% | 100%, ~62 s, bind 100% | 50%, ~85 s, bind 100% | 0% |
 
-Zero dead-end stacks across all runs. Real players will be slower to start and faster with
+Zero dead-end stacks across all runs.
+
+### Rule difficulty (tests/difficulty.js)
+
+Builds 1,000 stacks per foe the way a fight does and counts well-known answers at every depth
+(min / 5th percentile / median). Run of record (`docs/game/difficulty_report.txt`):
+
+| foe | depth 1 | depth 2 | depth 3 | depth 4 |
+|---|---|---|---|---|
+| jelly | 98 / 198 / 1525 | 50 / 57 / 184 | 26 / 33 / 66 | 16 / 18 / 33 |
+| spotcap | 86 / 87 / 357 | 44 / 51 / 120 | 26 / 27 / 46 | 14 / 14 / 24 |
+| bee queen | 77 / 108 / 1188 | 38 / 43 / 122 | 21 / 21 / 37 | 12 / 15 / 22 |
+
+The hardest four-rule stacks still have everyday answers, e.g. BUG + 5+ letters + 2 vowels + ends
+in S → crickets, insects, spiders, fleas; FIRST C + 6 letters + 2 vowels + ends in E → chance,
+change, candle, castle. Real players will be slower to start and faster with
 practice; the numbers live in `src/enemies.js`.
 
 ## Audio (`src/audio.js`)

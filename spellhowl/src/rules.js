@@ -119,7 +119,12 @@
       }
       return { cand, common, size: pool.length };
     }
-    const fair = (a, reserve) => a.cand >= 6 + reserve || a.common >= 3 + Math.ceil(reserve / 2);
+    /* fair = enough WELL-KNOWN words fit (tier <= 2, and clear members of any meaning rule), so a stack
+     * is never solvable only by rare words. The floor is per foe and per depth (profile.minKnown),
+     * plus a margin for the words the foe will devour; growTo relaxes it via profile._relax. */
+    const FLOOR = [40, 20, 12, 8];
+    const floorAt = (d) => Math.ceil(((profile.minKnown || FLOOR)[Math.min(3, d)] ?? 8) * (profile._relax ?? 1));
+    const fair = (a, reserve, d) => a.common >= floorAt(d) + Math.ceil(reserve / 3);
 
     function filter(base, rule) {
       const out = [];
@@ -161,7 +166,7 @@
           const rule = build(kind, param);
           const pool = filter(basePool, rule);
           const a = assess(pool, [...base, rule]);
-          if (fair(a, reserve)) return { rule, pool, assess: a };
+          if (fair(a, reserve, depthIdx)) return { rule, pool, assess: a };
         }
       }
       // exhaustive fallback: every atom and parameter, fairest first (reserve, then none)
@@ -179,7 +184,7 @@
           if (present.has(ATOMS[kind].family)) continue;
           const rule = build(kind, param);
           const pool = filter(basePool, rule);
-          if (pool.length < basePool.length && fair(assess(pool, [...base, rule]), res)) ok.push({ rule, pool });
+          if (pool.length < basePool.length && fair(assess(pool, [...base, rule]), res, depthIdx)) ok.push({ rule, pool });
         }
         if (ok.length) return ok[Math.floor(rng() * ok.length)];
       }
@@ -198,8 +203,10 @@
     st.growTo = function (n) {
       const saved = profile.reserve;
       // relax the fairness margin step by step, and start over from a new first rule if stuck
+      const savedRelax = profile._relax;
       for (let attempt = 0; attempt < 16 && st.rules.length < n; attempt++) {
         profile.reserve = Math.max(0, (saved ?? 4) - attempt);
+        profile._relax = Math.max(0.25, 1 - attempt * 0.1);
         while (st.rules.length < n) {
           const top = st.rules[st.rules.length - 1];
           const pick = chooseAtom(st.rules, st.livePool(), st.rules.length, top.family);
@@ -208,7 +215,7 @@
         }
         if (st.rules.length < n && attempt % 2 === 1) st.reset();
       }
-      profile.reserve = saved;
+      profile.reserve = saved; profile._relax = savedRelax;
       st.newIdx = -1;
       return st.rules.length;
     };

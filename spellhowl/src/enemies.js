@@ -1,6 +1,7 @@
 /* Enemy definitions. Adding an enemy = one entry here + a sprite file.
  *   hp, interval (s between bites), windup (telegraph s), bite [min,max], enrageAt (HP fraction),
- *   enrageInterval, menus (rule-difficulty tiers per stack depth), semChance (chance a new rule is
+ *   enrageInterval, minKnown (well-known words that must still fit at each stack depth), bindShare
+ *   (how much weighted damage fills the BIND bar; lower = easier), menus (rule-difficulty tiers per stack depth), semChance (chance a new rule is
  *   semantic, per depth), fields (preferred semantic fields, weighted), burn (field it likes to
  *   devour, and how strongly), reserve (fairness margin), exp (reward). */
 (function (G) {
@@ -9,7 +10,8 @@
   SH.ENEMIES = [
     {
       id: 'jelly', name: 'JELLY SLIME', title: 'a bubblegum slime with bunny ears', sprite: 'jelly', theme: 'meadow', level: 3,
-      hp: 330, interval: 6.5, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.4,
+      hp: 330, interval: 9.5, windup: 1.3, bite: [10, 14], enrageAt: 0.35, enrageInterval: 7.0,
+      minKnown: [90, 45, 26, 16], bindShare: 0.35,
       menus: [['easy'], ['easy'], ['easy', 'medium'], ['medium']],
       semChance: [0, 0.05, 0.15, 0.2],
       fields: { food: 3, fruit: 2, sweet: 2, drink: 1, creature: 1, bug: 1, vegetable: 1, family: 1, game: 1, weather: 1 },
@@ -19,7 +21,8 @@
     },
     {
       id: 'moss', name: 'SPOTCAP', title: 'a grumpy mushroom with moss on its cap', sprite: 'moss', theme: 'glade', level: 7,
-      hp: 370, interval: 6.2, windup: 0.9, bite: [10, 14], enrageAt: 0.35, enrageInterval: 4.3,
+      hp: 370, interval: 9.0, windup: 1.2, bite: [10, 14], enrageAt: 0.35, enrageInterval: 6.6,
+      minKnown: [80, 40, 22, 14], bindShare: 0.4,
       menus: [['easy'], ['easy', 'medium'], ['medium'], ['medium', 'hard']],
       semChance: [0.55, 0.45, 0.4, 0.35],
       fields: { flower: 2, tree: 2, feeling: 3, bug: 2, land: 2, colour: 1, bird: 1, bright: 1, weather: 1, sound: 1, magic: 1 },
@@ -29,7 +32,8 @@
     },
     {
       id: 'king', name: 'BEE QUEEN', title: 'queen of Honey Hill', sprite: 'king', theme: 'hill', level: 12,
-      hp: 440, interval: 6.0, windup: 0.9, bite: [11, 15], enrageAt: 0.35, enrageInterval: 4.0,
+      hp: 440, interval: 8.5, windup: 1.1, bite: [11, 15], enrageAt: 0.35, enrageInterval: 6.2,
+      minKnown: [70, 35, 18, 12], bindShare: 0.5,
       menus: [['easy', 'medium'], ['medium'], ['medium', 'hard'], ['hard']],
       semChance: [0.25, 0.3, 0.4, 0.45],
       fields: { myth: 2, gem: 2, music: 2, magic: 2, food: 2, sweet: 1, space: 1, dance: 1, job: 1, sport: 1, sealife: 1, metal: 1, creature: 1 },

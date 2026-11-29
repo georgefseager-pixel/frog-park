@@ -123,6 +123,17 @@ def main():
             dirs[d] = []
             for k, ref in enumerate(refs):
                 frames[f'{d}{k}'] = shrink(load(ref), spec.get('scale', 1)); dirs[d].append(f'{d}{k}')
+        # art bible 3.2: a walker never changes size or leaves the ground. Every frame's feet must sit on
+        # the standing frame's ground line (+-1 px) and keep at least 90% of its height.
+        bad = []
+        for d, keys in dirs.items():
+            sb = frames[keys[0]].getbbox()
+            for k in keys[1:]:
+                fb = frames[k].getbbox()
+                if abs(fb[3] - sb[3]) > 1 or (fb[3] - fb[1]) < 0.9 * (sb[3] - sb[1]):
+                    bad.append(f'{k} (feet {fb[3]} vs {sb[3]}, height {fb[3] - fb[1]} vs {sb[3] - sb[1]})')
+        if bad:
+            raise SystemExit(f'person {pid}: frames off the ground line or shrunk: ' + ', '.join(bad[:6]))
         out['@' + pid] = pack(frames, {'dirs': dirs, 'kind': 'person'})
         print(f'person {pid}: {len(frames)} frames, {len(out["@" + pid]["palette"])} colours')
     # Wang corner tilesets: 16 tiles keyed by which corners are the 'special' terrain (NW=8, NE=4, SW=2, SE=1)

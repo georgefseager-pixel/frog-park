@@ -2,14 +2,16 @@
 """
 Fetch Wiktionary topic categories and Thesaurus pages for the semantic fields.
 
-  python3 data/fetch_wiktionary.py      # writes data/raw/fields/wiktionary.json and thesaurus.json
+  python3 data/fetch_wiktionary.py [fields|thesaurus]   # writes data/raw/fields/wiktionary.json, thesaurus.json
 
 Wiktionary content is CC BY-SA 4.0 (https://en.wiktionary.org). The API is throttled on shared
-addresses, so this reads the ordinary category HTML pages, one request a second, with a disk
-cache (data/raw/fields/.cache, not committed) so reruns are instant. For each field it collects
-the members of "kinds of X" categories (en:Colors, en:Insects, ...) and of chosen subcategories;
-topical "related to X" categories are skipped because they drift (en:Music lists "software").
-Connotation words come only from the Synonyms / Hyponyms sections of Thesaurus pages.
+addresses, so this reads the ordinary category HTML pages, about one request a second, with a disk
+cache (data/raw/fields/.cache, not committed) so reruns are instant. For each field it collects the
+members of "kinds of X" categories ("English terms for types or instances of insects") and walks
+their subcategories; members of topical categories ("English terms related to music") are taken
+only for fields where those lists stay on topic (TOPICAL), because elsewhere they drift
+(en:Music lists "software"). Connotation words come only from the Synonyms / Hyponyms sections of
+Thesaurus pages, never Antonyms.
 """
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,28 +39,38 @@ def section(page, ident):
     if i < 0: return ''
     j = page.find('<div id="mw-', i + 10)   # next section (or the end)
     return page[i:j if j > 0 else len(page)]
-def members(cat):
-    pages, subs = [], []
+def kind(page):
+    t = re.sub('<[^>]+>', '', page)
+    m = re.search(r'English (terms|names)([^.\n]{0,60})', t)
+    if not m: return 'set'
+    d = m.group(0)
+    if 'related to' in d: return 'topic'
+    return 'set'
+def members(cat, with_kind=False):
+    pages, subs, k = [], [], None
     url = 'https://en.wiktionary.org/wiki/Category:' + urllib.parse.quote(cat.replace(' ', '_'))
     while url:
         p = fetch(url)
+        if k is None: k = kind(p)
         sp = section(p, 'mw-pages')
         pages += [html.unescape(t) for t in re.findall(r'<li><a href="/wiki/[^"]+" title="([^"]+)"', sp)]
         ss = section(p, 'mw-subcategories')
         subs += [html.unescape(t)[9:] for t in re.findall(r'href="/wiki/Category:[^"]+" title="(Category:[^"]+)"', ss)]
         m = re.search(r'<a href="(/w/index\.php\?title=Category:[^"]+?pagefrom=[^"]+)"[^>]*>next page', sp)
         url = 'https://en.wiktionary.org' + html.unescape(m.group(1)) if m else None
-    return pages, sorted(set(subs))
-def crawl(cat, depth, skip=(), seen=None):
+    return (pages, sorted(set(subs)), k) if with_kind else (pages, sorted(set(subs)))
+def crawl(cat, depth, skip=(), seen=None, topical=False):
+    """Members of cat and its subcategories (to depth). Members of topical ("terms related to X")
+    categories are taken only when topical=True; their subcategories are always explored."""
     seen = seen if seen is not None else set()
     if cat in seen: return set()
     seen.add(cat)
-    pages, subs = members(cat)
-    out = set(pages)
+    pages, subs, k = members(cat, with_kind=True)
+    out = set(pages) if (k != 'topic' or topical) else set()
     if depth > 0:
         for s in subs:
-            if any(k.lower() in s.lower() for k in skip): continue
-            out |= crawl(s, depth - 1, skip, seen)
+            if any(x.lower() in s.lower() for x in skip): continue
+            out |= crawl(s, depth - 1, skip, seen, topical)
     return out
 
 
@@ -82,7 +94,7 @@ MAP = {
  'music': [('en:Musical instruments', 2, []), ('en:Musical genres', 1, []), ('en:Musical notes', 0, []), ('en:Musical voices and registers', 0, []), ('en:Singing', 0, [])],
  'water': [('en:Bodies of water', 1, []), ('en:Water', 1, ['Hydrology', 'Valleys', 'Beaches'])],
  'fruit': [('en:Fruits', 2, [])],
- 'tool': [('en:Tools', 2, [])],
+ 'tool': [('en:Tools', 2, ['Containers', 'Exercise equipment', 'Fans', 'Horse tack', 'Medical equipment', 'Ropes', 'Sports equipment', 'Stationery', 'Weapons', 'Writing instruments'])],
  'furniture': [('en:Furniture', 2, [])],
  'gem': [('en:Gems', 2, []), ('en:Jewelry', 1, [])],
  'myth': [('en:Mythological creatures', 2, []), ('en:Legendary creatures', 2, []), ('en:Fantasy', 1, [])],
@@ -102,6 +114,7 @@ MAP = {
  'sound': [('en:Onomatopoeias', 1, []), ('en:Sounds', 1, [])],
  'magic': [('en:Magic', 2, []), ('en:Witchcraft', 1, [])],
 }
+TOPICAL = {'feeling', 'weather', 'magic', 'shape', 'sound', 'dance', 'family', 'furniture', 'gem'}   # fields whose "related to" lists are on-topic
 ORDER = ['colour','building','music','water','sweet','game','weather','land','sound','job','sport','dance','family','magic','shape','space','feeling','drink','clothing','weapon','tool','furniture','gem','myth','metal','vegetable','fruit','food','bodypart','vehicle','bug','sealife','flower','tree','bird','creature']
 
 def crawl_fields():
@@ -109,7 +122,7 @@ def crawl_fields():
     for f in ORDER:
         words = set()
         for cat, depth, skip in MAP[f]:
-            try: words |= crawl(cat, depth, SKIP + skip)
+            try: words |= crawl(cat, depth, SKIP + skip, topical=f in TOPICAL)
             except Exception as e: print('ERR', cat, e)
         out[f] = sorted(words)
         print(f, len(out[f]), flush=True)

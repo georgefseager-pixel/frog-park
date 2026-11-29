@@ -423,7 +423,9 @@
      "map_wren_right_3",
      "map_wren_right_4",
      "map_wren_right_5",
-     "map_wren_right_6"
+     "map_wren_right_6",
+     "map_wren_right_7",
+     "map_wren_right_8"
     ],
     "up": [
      "map_wren_up_0",
@@ -432,7 +434,9 @@
      "map_wren_up_3",
      "map_wren_up_4",
      "map_wren_up_5",
-     "map_wren_up_6"
+     "map_wren_up_6",
+     "map_wren_up_7",
+     "map_wren_up_8"
     ]
    }
   },
@@ -477,7 +481,9 @@
      "map_aide_down_3",
      "map_aide_down_4",
      "map_aide_down_5",
-     "map_aide_down_6"
+     "map_aide_down_6",
+     "map_aide_down_7",
+     "map_aide_down_8"
     ],
     "right": [
      "map_aide_right_0",
@@ -486,7 +492,9 @@
      "map_aide_right_3",
      "map_aide_right_4",
      "map_aide_right_5",
-     "map_aide_right_6"
+     "map_aide_right_6",
+     "map_aide_right_7",
+     "map_aide_right_8"
     ],
     "up": [
      "map_aide_up_0",
@@ -495,7 +503,9 @@
      "map_aide_up_3",
      "map_aide_up_4",
      "map_aide_up_5",
-     "map_aide_up_6"
+     "map_aide_up_6",
+     "map_aide_up_7",
+     "map_aide_up_8"
     ]
    }
   },
@@ -524,7 +534,9 @@
      "map_daisy_down_3",
      "map_daisy_down_4",
      "map_daisy_down_5",
-     "map_daisy_down_6"
+     "map_daisy_down_6",
+     "map_daisy_down_7",
+     "map_daisy_down_8"
     ],
     "right": [
      "map_daisy_right_0",
@@ -533,7 +545,9 @@
      "map_daisy_right_3",
      "map_daisy_right_4",
      "map_daisy_right_5",
-     "map_daisy_right_6"
+     "map_daisy_right_6",
+     "map_daisy_right_7",
+     "map_daisy_right_8"
     ],
     "up": [
      "map_daisy_up_0",
@@ -542,7 +556,9 @@
      "map_daisy_up_3",
      "map_daisy_up_4",
      "map_daisy_up_5",
-     "map_daisy_up_6"
+     "map_daisy_up_6",
+     "map_daisy_up_7",
+     "map_daisy_up_8"
     ]
    }
   },
@@ -555,7 +571,9 @@
      "map_pip_down_3",
      "map_pip_down_4",
      "map_pip_down_5",
-     "map_pip_down_6"
+     "map_pip_down_6",
+     "map_pip_down_7",
+     "map_pip_down_8"
     ],
     "right": [
      "map_pip_right_0",
@@ -564,7 +582,9 @@
      "map_pip_right_3",
      "map_pip_right_4",
      "map_pip_right_5",
-     "map_pip_right_6"
+     "map_pip_right_6",
+     "map_pip_right_7",
+     "map_pip_right_8"
     ],
     "up": [
      "map_pip_up_0",
@@ -573,7 +593,9 @@
      "map_pip_up_3",
      "map_pip_up_4",
      "map_pip_up_5",
-     "map_pip_up_6"
+     "map_pip_up_6",
+     "map_pip_up_7",
+     "map_pip_up_8"
     ]
    }
   },

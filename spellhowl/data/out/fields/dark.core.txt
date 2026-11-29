@@ -1,11 +1,17 @@
+abandoned
 abominable
 abomination
 abyss
 accursed
 agony
+alarm
+angry
 anguish
+annoyed
+anxiety
 apocalypse
 ashen
+awful
 baleful
 bane
 baneful
@@ -40,11 +46,14 @@ coffin
 corpse
 corrupt
 corruption
+crash
 creep
 creeping
 creepy
+criminal
 cruel
 cruelty
+crying
 crypt
 cult
 curse
@@ -63,6 +72,7 @@ decay
 decaying
 demon
 demonic
+depressed
 desolate
 despair
 despondent
@@ -78,6 +88,7 @@ dirty
 disaster
 dismal
 dismay
+distress
 doleful
 doom
 doomed
@@ -86,6 +97,7 @@ dread
 dreadful
 dreading
 dreary
+dull
 dungeon
 dusk
 dying
@@ -97,6 +109,7 @@ famine
 fang
 fatal
 fateful
+fear
 fearful
 fearsome
 fell
@@ -112,6 +125,7 @@ forlorn
 foul
 frightening
 frightful
+frustrated
 funeral
 furious
 ghastly
@@ -135,6 +149,7 @@ grisly
 grotesque
 gruesome
 gruesomely
+harmful
 hate
 hateful
 hatred
@@ -143,6 +158,8 @@ haunted
 haunting
 havoc
 hazard
+hazardous
+headache
 hellfire
 hellish
 heresy
@@ -159,6 +176,7 @@ infernal
 inferno
 jinxed
 kill
+killed
 killer
 lament
 lamentable
@@ -170,6 +188,7 @@ lonely
 lurk
 lurking
 macabre
+mad
 malefactor
 malevolence
 malevolent
@@ -186,11 +205,11 @@ menacing
 menacingly
 merciless
 midnight
+miserable
 misery
 moldering
 monster
 monstrous
-moody
 morbid
 morgue
 mortal
@@ -203,6 +222,7 @@ murderous
 murk
 murkiness
 murky
+nasty
 necromancy
 nefarious
 night
@@ -212,11 +232,15 @@ noose
 noxious
 occult
 odious
+offended
 ominous
 ominously
 oppression
 outrageous
+pain
 pallid
+panic
+pathetic
 peril
 perilous
 pernicious
@@ -235,10 +259,12 @@ prowler
 putrid
 rage
 rancid
+regret
 repugnant
 repulsive
 revenge
 revolting
+risky
 ritual
 rotten
 rotting
@@ -247,8 +273,10 @@ ruinous
 ruins
 ruthless
 sacrifice
+sad
 satanic
 savage
+scare
 scary
 scourge
 sepulcher
@@ -257,6 +285,8 @@ shadow
 shadows
 shadowy
 shady
+shattered
+shocking
 sickly
 sinful
 sinister
@@ -278,6 +308,7 @@ spite
 spiteful
 spook
 spooky
+stab
 stalk
 stalker
 stench
@@ -301,9 +332,13 @@ treacherous
 twilight
 tyranny
 tyrant
+ugly
 uncanny
 unclean
+unhappy
 unholy
+unsafe
+upset
 vampire
 vengeance
 vengeful
@@ -315,6 +350,7 @@ vile
 villain
 villainous
 void
+wasted
 wasteland
 weird
 werewolf
@@ -327,6 +363,7 @@ wither
 withered
 woe
 woeful
+worry
 wraith
 wraithlike
 wrath
@@ -334,4 +371,5 @@ wrathful
 wreck
 wreckage
 wretched
+wrong
 zombie

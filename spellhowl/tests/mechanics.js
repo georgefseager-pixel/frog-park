@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /* Logic tests for battle mechanics (pure module, no browser):
  *  - words of 8+ letters stun: state 'stunned', charge frozen, then back to idle
- *  - three bites on an unchanged stack drop its newest rule (a lone rule re-rolls instead)
- *  - a successful cast or a swap resets the crack count
+ *  - bites never change the rule stack
  *  - a word cast at depth 4 deals the ×2.5 overload bonus and resets the stack
  */
 'use strict';
@@ -45,36 +44,16 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(b.state === 'idle', `a short word ("${short}") does not stun`);
   }
 
-  // --- crumble after two bites on an unchanged stack
+  // --- bites hurt and devour a word, but never change the rules
   {
     const b = mk(42);
-    const w1 = wordWhere(b, (x) => x.length <= 6);
-    b.cast(w1);
-    const w2 = wordWhere(b, (x) => x.length <= 6);
-    b.cast(w2);
+    b.cast(wordWhere(b, (x) => x.length <= 6));
+    b.cast(wordWhere(b, (x) => x.length <= 6));
     ok(b.stack.rules.length === 3, `stack grew to 3 rules`);
-    const before = b.stack.rules.map((r) => r.text + (r.hl || ''));
-    b.charge = 1; run(b, 2);   // windup + lunge + bite + recover
-    ok(b.stats.bites === 1 && b.cracks === 1 && b.stack.rules.length === 3, 'first bite: rule cracks but stays');
-    b.charge = 1; run(b, 2);
-    ok(b.stats.bites === 2 && b.cracks === 2 && b.stack.rules.length === 3, 'second bite: cracks deeper, still stays');
-    b.charge = 1; run(b, 2);
-    const after = b.stack.rules.map((r) => r.text + (r.hl || ''));
-    ok(b.stats.bites === 3 && b.stack.rules.length === 2, 'third bite on the same stack: newest rule crumbles');
-    ok(after.join('|') === before.slice(0, 2).join('|'), `the dropped rule is the newest one (${before[2]})`);
-    ok(b.cracks === 0, 'crack count resets after a crumble');
-    b.charge = 1; run(b, 2);
-    const w3 = wordWhere(b, (x) => x.length <= 6);
-    b.cast(w3);
-    ok(b.cracks === 0, 'a successful cast resets the crack count');
-    b.charge = 1; run(b, 2);
-    b.swap();
-    ok(b.cracks === 0, 'a swap resets the crack count');
-    // lone rule re-rolls
-    const b2 = mk(7);
-    const lone = b2.stack.rules[0];
-    b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2);
-    ok(b2.stack.rules.length === 1 && b2.stats.crumbles === 1, `a lone rule re-rolls (${lone.text} ${lone.hl || ''} -> ${b2.stack.rules[0].text} ${b2.stack.rules[0].hl || ''})`);
+    const before = b.stack.rules.map((r) => r.text + (r.hl || '')).join('|');
+    for (let k = 0; k < 4; k++) { b.charge = 1; run(b, 2.5); }
+    const after = b.stack.rules.map((r) => r.text + (r.hl || '')).join('|');
+    ok(b.stats.bites === 4 && after === before, `four bites in a row leave the rules exactly as they were (${b.stats.bites} bites)`);
   }
 
   // --- four-rule overload
@@ -104,30 +83,28 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
   }
 
-  // --- binding ink: the share of the foe's HP taken by quality hits (speed does not matter)
+  // --- binding ink: weighted share of the foe's HP (every hit helps; quality hits help most)
   {
-    const B = SH.battle.BIND, wt = SH.battle.bindWeight;
-    ok(wt({ depth: 1 }) === 0 && wt({ depth: 2 }) === 0 && wt({ depth: 3 }) === B.depth3 && wt({ overload: true }) === 1 && wt({ parry: true }) === 1 && wt({ stun: true }) === 1 && wt({ rare: true }) === 1,
-      'plain 1-2 rule hits count nothing; 3-rule words count half; overload / parry / stun / rare count fully');
+    const B = SH.battle.BIND, wt = SH.battle.bindWeight, share = wolf.bindShare ?? B.share;
+    ok(wt({ depth: 1 }) === B.plain && wt({ depth: 2 }) === B.plain && wt({ depth: 3 }) === B.depth3 && wt({ overload: true }) === 1 && wt({ parry: true }) === 1 && wt({ stun: true }) === 1 && wt({ rare: true }) === 1,
+      `plain hits count ${B.plain}, 3-rule words ${B.depth3}, overload / parry / stun / rare fully`);
     const b = SH.battle.create(Object.assign({}, wolf, { hp: 2000 }), player, { rng: rngOf(77), on: () => {} });
     b.charge = 0.2;
     const common = (x) => x.length <= 6 && L.tiers[L.idx(x)] <= 3;   // short, common: no stun / rare bonus
-    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
-    ok(b.bind === 0, 'a plain first hit adds nothing to the bar');
+    const r1 = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    ok(Math.abs(b.bind - (B.plain * r1.dmg) / (share * 2000)) < 1e-9 && b.bind > 0, `a plain first hit already helps (${(b.bind * 100).toFixed(1)}%)`);
     b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     const bind3 = b.bind;
     const r = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
-    ok(r.overload && Math.abs(b.bind - bind3 - r.dmg / (B.share * 2000)) < 1e-9, `an overload for ${r.dmg} on a 2000 HP foe adds its full share: ${((b.bind - bind3) * 100).toFixed(1)}% of the bar`);
-    // a fast, brilliant kill fills it: one huge overload finishing a fresh foe
-    const f = SH.battle.create(Object.assign({}, SH.enemyById('jelly'), { hp: 200 }), player, { rng: rngOf(9), on: () => {} });
-    for (let k = 0; k < 3; k++) { f.foeHp = 200; f.cast(wordWhere(f, (x) => x.length <= 6)); }
-    f.foeHp = 170; f.bind = 0;
-    f.cast(wordWhere(f, (x) => x.length >= 5));
-    ok(f.bind === 1, `finishing 85% of a foe's HP in one overload fills the bar at once (${(f.bind * 100).toFixed(0)}%)`);
-    const before = b.bind; b.charge = 1; run(b, 2);
+    ok(r.overload && Math.abs(b.bind - bind3 - r.dmg / (share * 2000)) < 1e-9, `an overload for ${r.dmg} on a 2000 HP foe adds its full share: ${((b.bind - bind3) * 100).toFixed(1)}% of the bar`);
+    // an easy foe: ordinary play over its whole HP fills the bar
+    const e = SH.battle.create(Object.assign({}, wolf), player, { rng: rngOf(5), on: () => {} });
+    for (let k = 0; k < 40 && e.foeHp > 0; k++) { e.charge = 0; const w = wordWhere(e, common) || wordWhere(e, (x) => x.length <= 6); if (!w) break; e.cast(w); }
+    ok(e.bind >= 1, `defeating the jelly with ordinary short words fills the bar (${(e.bind * 100).toFixed(0)}%)`);
+    const before = b.bind; b.charge = 1; run(b, 2.5);
     ok(before >= 1 || Math.abs(b.bind - Math.max(0, before + B.bite)) < 1e-9, `a bite drains ${-B.bite * 100}% (unless already full)`);
-    b.bind = 1; b.charge = 1; run(b, 2);
+    b.bind = 1; b.charge = 1; run(b, 2.5);
     ok(b.bind === 1, 'once full, bites no longer drain it');
     const st = SH.rules.createStack(SH.enemyById('moss'), rngOf(3));
     ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);

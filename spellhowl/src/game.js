@@ -78,11 +78,10 @@
       <li>Each hit stacks a new rule (up to 4) and raises your multiplier. A word that obeys all 4 is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
       <li>Every word you land pushes the foe's <b>BITE</b> bar back. Longer, rarer words and deeper stacks push it further.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
-      <li>If you are bitten three times while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks a little more with each bite.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>gobble</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
-      <li>The <b>BIND</b> bar fills with the share of the foe's HP you take with quality hits: four-rule overloads, parries, 8+ letter words, rare words (three-rule words count half). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
+      <li>The <b>BIND</b> bar fills as you hit: every word helps, and four-rule overloads, parries, 8+ letter words and rare words help most. If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -347,8 +346,7 @@
         break;
       }
       case 'rules': {
-        const render = () => { if (Game.battle !== b) return; UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx); UI.setCracks(b.cracks); refreshWord(); };
-        if (data.crumble) setTimeout(render, 480); else render();   // let the crumbling chip fall first
+        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx); refreshWord(); }
         break;
       }
       case 'bindfill':
@@ -357,16 +355,6 @@
           audio.sfx('bindfull');
           toast('BINDING INK FULL · FINISH IT TO BIND', 'good', 1600);
         }
-        break;
-      case 'crack':
-        audio.sfx('crack');
-        UI.setCracks(b.cracks);
-        toast(data.count >= 2 ? 'ONE MORE BITE AND IT BREAKS' : 'THE NEWEST RULE IS CRACKING', 'info', 1100);
-        break;
-      case 'crumble':
-        audio.sfx('crumble');
-        UI.crumbleTop();
-        toast(data.reroll ? 'THE RULE SHATTERS · A NEW ONE FORMS' : 'A RULE CRUMBLES AWAY', 'good', 1300);
         break;
       case 'stun':
         if (!data.fromCast) showStun(data.dur);   // cast stuns show when the letters land

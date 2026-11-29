@@ -118,7 +118,7 @@ CORPORA_MAP = {
     'materials_gemstones': ['gem'], 'materials_metals': ['metal'], 'materials_layperson-metals': ['metal'],
     'mythology_monsters': ['myth'], 'mythology_greek_monsters': ['myth'],
     'objects_clothing': ['clothing'], 'humans_bodyParts': ['bodypart'], 'humans_moods': ['feeling'],
-    'humans_occupations': ['job'], 'sports_sports': ['sport'], 'games_board_games': ['game'], 'science_planets': ['space'],
+    'humans_occupations': ['job'], 'sports_sports': ['sport'],
 }
 EXT_DIR = os.path.join(RAW, 'fields')
 
@@ -242,12 +242,15 @@ def root_offset(lemma, sense):
 # words that appear in WordNet in lowercase form (anything only capitalised is a proper noun)
 WN_LOWER = set()     # single-word, lowercase lemmas
 WN_ANY = set()       # lowercased version of every single-word lemma
+WN_CAP = set()       # words WordNet also knows capitalised (names: Martin, Oxford, Lisa)
 WN_POS = defaultdict(set)
 for (p, off), s in SYN.items():
     for w in s['words']:
         if '_' in w or '-' in w or "'" in w or '.' in w:
             continue
         WN_ANY.add(w.lower())
+        if w != w.lower() and (s['lex'] in ('noun.person', 'noun.location') or any(q[0] == '@i' for q in s['ptrs'])):
+            WN_CAP.add(w.lower())   # a person or place name
         if w == w.lower():
             WN_LOWER.add(w)
             WN_POS[w].add(p)
@@ -422,6 +425,8 @@ for f, ws in EXT.items():
             for pl in inflections(w, {'n'}):
                 if pl in ALPHA and pl not in accepted and not junk(pl): accepted[pl] = w
 print(f'  admitted {admitted} words from category sources')
+EXT_WORDS = {w for ws in EXT.values() for w in ws}
+CURATED_WORDS = {w for ws in EXT.values() for w, src in ws.items() if 'curated' in src}
 WORDS = sorted(accepted)
 INDEX = {w: i for i, w in enumerate(WORDS)}
 print(f'  {len(WORDS)} words accepted; rejected: {dict(reasons)}')
@@ -432,12 +437,81 @@ print(f'  {len(WORDS)} words accepted; rejected: {dict(reasons)}')
 def total_tag(w):
     return sum(s['tag'] for s in senses(w))
 
+# irregular forms -> base word (froze -> freeze, mice -> mouse), so they are as familiar as their base
+EXC = dict(p.split(':') for p in '''men:man women:woman children:child mice:mouse geese:goose teeth:tooth feet:foot oxen:ox
+lice:louse wolves:wolf knives:knife lives:life wives:wife leaves:leaf loaves:loaf halves:half selves:self elves:elf
+thieves:thief shelves:shelf calves:calf hooves:hoof scarves:scarf dwarves:dwarf went:go gone:go ran:run sang:sing
+sung:sing rang:ring rung:ring drank:drink drunk:drink swam:swim swum:swim flew:fly flown:fly knew:know known:know
+grew:grow grown:grow threw:throw thrown:throw blew:blow blown:blow drew:draw drawn:draw wore:wear worn:wear tore:tear
+torn:tear bore:bear borne:bear swore:swear sworn:swear spoke:speak spoken:speak broke:break broken:break froze:freeze
+frozen:freeze chose:choose chosen:choose rode:ride ridden:ride wrote:write written:write bit:bite bitten:bite hid:hide
+hidden:hide ate:eat eaten:eat fell:fall fallen:fall gave:give given:give took:take taken:take shook:shake shaken:shake
+saw:see seen:see forgot:forget forgotten:forget began:begin begun:begin fought:fight caught:catch taught:teach
+thought:think brought:bring bought:buy sought:seek slept:sleep kept:keep swept:sweep wept:weep crept:creep felt:feel
+dealt:deal dreamt:dream meant:mean left:leave lost:lose sent:send spent:spend bent:bend lent:lend built:build held:hold
+told:tell sold:sell stood:stand understood:understand heard:hear made:make paid:pay laid:lay said:say found:find
+bound:bind ground:grind wound:wind struck:strike stuck:stick stung:sting swung:swing hung:hang clung:cling flung:fling
+spun:spin won:win shone:shine slid:slide sprang:spring strove:strive wove:weave woven:weave dove:dive lain:lie sat:sit
+met:meet fed:feed led:lead bled:bleed bred:breed fled:flee sped:speed shot:shoot lit:light slain:slay smote:smite
+smitten:smite trod:tread trodden:tread drove:drive driven:drive stole:steal stolen:steal woke:wake woken:wake
+shrank:shrink shrunk:shrink sank:sink sunk:sink'''.split())
+
 TAGSUM = {}
 def tier(w):
     lem = accepted[w]
+    if lem == w and w in EXC and EXC[w] in accepted and accepted[EXC[w]] == EXC[w]:
+        return min(tier_own(w, w), tier_own(EXC[w], EXC[w]))   # 'froze' is as familiar as 'freeze'
+    if lem != w and lem in accepted and accepted[lem] == lem:
+        # a plural is as familiar as its noun (if 'ant' is well known, so is 'ants'); a verb form is as
+        # familiar as a verb people really use as a verb; comparatives (possiblest) never borrow
+        if w in inflections(lem, {'n'}) and 'n' in WN_POS.get(lem, ()):
+            return min(tier_own(w, lem), tier_own(lem, lem))
+        if w in inflections(lem, {'v'}) and sum(x['tag'] for x in senses(lem) if x['pos'] == 'v') >= 5 \
+                and not (w.endswith('ed') and lem in IRREG_BASES):   # 'freezed' is not the past of freeze
+            return min(tier_own(w, lem), tier_own(lem, lem))
+        # comparatives: only short adjectives (big, happy) take -er / -est, so 'possiblest' gets nothing
+        if (w.endswith('er') or w.endswith('est')) and (len(lem) <= 6 or lem.endswith('y')) \
+                and sum(x['tag'] for x in senses(lem) if x['pos'] == 'a') >= 3:
+            return min(tier_own(w, lem), tier_own(lem, lem))
+        return tier_own(w, w)   # anything else stands on its own frequency
+    return tier_own(w, lem)
+
+# function words WordNet does not cover; any other word WordNet lacks (biol, bool, lisa) is not
+# treated as well known however often it appears on the web
+FUNCTION = set('''a an the and or but nor so yet if then than that this these those there their theirs
+they them we us our ours you your yours he him his she her hers it its i me my mine who whom whose which
+what when where why how with without within from into onto upon about above below over under after
+before since until till of off on in out to for by at as up down via per among amongst between through
+throughout toward towards against along across around behind beyond beside besides despite during except
+inside outside near unlike would could should shall will can may might must does did done doing has had
+having have was were been being are is am also just very too quite rather each every either neither
+both some any many much more most less least few fewer several such own other another same whether
+while although though because unless whereas wherever whenever however whatever whoever whichever
+whom yourself yourselves myself ourselves himself herself itself themselves'''.split())
+
+# verbs whose past is irregular: a generated regular past ('freezed') borrows nothing from them
+IRREG_BASES = set('''freeze run sing ring drink swim fly know grow throw blow draw wear tear bear swear speak break choose
+ride write bite hide eat fall give take shake see forget begin fight catch teach think bring buy seek sleep keep sweep
+weep creep feel deal mean leave lose send spend bend lend build hold tell sell stand understand hear make pay lay say
+find bind grind wind strike stick sting swing hang cling fling spin win slide spring strive weave lie sit meet feed lead
+bleed breed flee speed shoot slay smite tread go come become do have get put cut let set hit hurt cost shut spread read
+quit drive steal wake arise forbid forgive mistake overtake shrink stink sink slink'''.split())
+
+def tier_own(w, lem):
+    if lem not in WN_ANY and w not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in EXT_WORDS:
+        return 4
     r = RANK.get(w)
+    # a word WordNet does not know, vouched for only by a category list, does not borrow web
+    # frequency (cohen is mostly a surname); the hand lists (taco, latte) are trusted
+    if lem not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in CURATED_WORDS:
+        r = None
     if lem not in TAGSUM:
         TAGSUM[lem] = total_tag(lem)
+    # a word WordNet mostly knows as a name (Martin, Oxford) does not borrow the name's web frequency
+    if lem in WN_CAP and TAGSUM[lem] < 2:
+        r = None
+    if r is None and lem in CURATED_WORDS and TAGSUM[lem] == 0:
+        return 2   # hand-listed everyday words with no frequency data (latte)
     tg = TAGSUM[lem]
     if r is not None and r <= 3000: return 0
     if r is not None and r <= 10000: return 1
@@ -502,11 +576,13 @@ for name, spec in FIELDS.items():
             core.add(w)
         else:
             extra.add(w)
-    # regular plurals of members count as extra (players will type them)
+    # regular plurals of members count too (players will type them): a plural of a clear member is
+    # itself a clear member when it is familiar, otherwise extra
     for w in list(core | extra):
         for f in inflections(w, {'n'}):
             if f in INDEX and accepted.get(f) == w and f not in core:
-                extra.add(f)
+                if w in core and TIER[INDEX[f]] <= 2: core.add(f); extra.discard(f)
+                else: extra.add(f)
     FIELD_OUT[name] = (core, extra - core)
 
 # ---------------------------------------------------------------------------------------------
@@ -578,17 +654,46 @@ FIELD_OUT['feeling'] = (FIELD_OUT['feeling'][0] | _fc, (FIELD_OUT['feeling'][1] 
 for w in ('doubt', 'happy', 'sad', 'angry', 'afraid', 'lonely', 'curious', 'trust', 'bliss', 'jealous', 'nervous', 'proud', 'calm'):
     assert w in FIELD_OUT['feeling'][0] | FIELD_OUT['feeling'][1], f'{w} should be a feeling'
 
+# A word only Wiktionary puts in a field must have at least one WordNet sense of the right broad kind
+# (lexicographer file), so category drift such as 'bean' under body parts or 'energy' under games is
+# kept out. Words WordNet does not know at all are let through (they are the new words).
+LEX_OK = {
+    'creature': {'noun.animal'}, 'food': {'noun.food', 'noun.plant'}, 'bodypart': {'noun.body', 'noun.animal'},
+    'colour': {'noun.attribute', 'adj.all'}, 'weapon': {'noun.artifact'}, 'clothing': {'noun.artifact'},
+    'building': {'noun.artifact', 'noun.location'}, 'drink': {'noun.food'}, 'bird': {'noun.animal'}, 'tree': {'noun.plant'},
+    'flower': {'noun.plant'}, 'feeling': {'noun.feeling', 'noun.state', 'noun.attribute', 'noun.cognition', 'adj.all', 'verb.emotion'},
+    'vehicle': {'noun.artifact'}, 'metal': {'noun.substance', 'noun.artifact'}, 'music': {'noun.artifact', 'noun.communication', 'noun.act', 'noun.attribute'},
+    'water': {'noun.object', 'noun.location', 'noun.substance', 'noun.phenomenon', 'noun.artifact'}, 'fruit': {'noun.food', 'noun.plant'},
+    'tool': {'noun.artifact'}, 'furniture': {'noun.artifact'}, 'gem': {'noun.artifact', 'noun.substance'},
+    'myth': {'noun.person', 'noun.animal', 'noun.Tops', 'noun.cognition'}, 'bug': {'noun.animal'}, 'sealife': {'noun.animal', 'noun.food'},
+    'vegetable': {'noun.food', 'noun.plant'}, 'sweet': {'noun.food'}, 'sport': {'noun.act'}, 'job': {'noun.person'},
+    'weather': {'noun.phenomenon', 'noun.state', 'noun.attribute', 'adj.all', 'verb.weather'}, 'land': {'noun.object', 'noun.location'},
+    'space': {'noun.object'}, 'shape': {'noun.shape', 'noun.artifact', 'noun.attribute'}, 'dance': {'noun.act'},
+    'game': {'noun.act', 'noun.artifact'}, 'family': {'noun.person'},
+    'sound': {'noun.event', 'noun.attribute', 'noun.phenomenon', 'noun.communication', 'noun.act', 'verb.perception', 'verb.communication', 'verb.contact', 'verb.motion', 'verb.change'},
+    'magic': {'noun.act', 'noun.cognition', 'noun.artifact', 'noun.person', 'noun.communication'},
+}
+def lex_fits(w, field):
+    ok = LEX_OK.get(field)
+    lem = accepted.get(w, w)
+    ss = ALL_SENSES.get(lem) or ALL_SENSES.get(w)
+    if not ok or not ss: return True
+    return any(x['syn']['lex'] in ok for x in ss)
+
 # widen every field with the external category sources (see load_external)
 for name in FIELDS:
     core, extra = FIELD_OUT[name]
     before = len(core) + len(extra)
     for w, srcs in EXT.get(name, {}).items():
         if w not in INDEX or w in core: continue
+        if srcs == {'wiktionary'} and w not in extra and not lex_fits(w, name): continue
         agree = len(srcs) + (1 if w in extra else 0)
         if TIER[INDEX[w]] <= 2 and agree >= 2: core.add(w); extra.discard(w)
         else: extra.add(w)
         for pl in inflections(w, {'n'}):
-            if pl in INDEX and accepted.get(pl) == w and pl not in core: extra.add(pl)
+            if pl in INDEX and accepted.get(pl) == w and pl not in core:
+                if w in core and TIER[INDEX[pl]] <= 2: core.add(pl); extra.discard(pl)
+                else: extra.add(pl)
     print(f'  {name}: +{len(core) + len(extra) - before} from category sources')
 
 # hand curation of core lists (data/curation.json)
@@ -603,6 +708,8 @@ for name, c in CUR.items():
     for w in c.get('add', '').split():
         if w in INDEX:
             core.add(w); extra.discard(w)
+            for pl in inflections(w, {'n'}):
+                if pl in INDEX and accepted.get(pl) == w: core.add(pl); extra.discard(pl)
         else:
             print(f'  curation: {w!r} ({name}) not in dictionary')
 

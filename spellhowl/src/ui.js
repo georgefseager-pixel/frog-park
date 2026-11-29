@@ -138,17 +138,6 @@
     const bar = document.querySelector('.charge-bar');
     bar.classList.remove('pushed'); void bar.offsetWidth; bar.classList.add('pushed');
   };
-  /* bites taken on the current stack: the newest chip shows a crack after the first */
-  UI.setCracks = function (n) {
-    const chips = $('chips').children;
-    for (const c of chips) c.classList.remove('cracked', 'cracked2');
-    if (n > 0 && chips.length) chips[chips.length - 1].classList.add('cracked');
-    if (n > 1 && chips.length) chips[chips.length - 1].classList.add('cracked2');
-  };
-  UI.crumbleTop = function () {
-    const chips = $('chips').children;
-    if (chips.length) { const c = chips[chips.length - 1]; c.classList.remove('cracked', 'new'); c.classList.add('crumble'); }
-  };
   UI.setBind = function (frac) {
     $('bind-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
     document.querySelector('.bind-row').classList.toggle('full', frac >= 1);

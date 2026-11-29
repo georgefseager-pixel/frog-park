@@ -1,0 +1,47 @@
+
+jelly: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 90/45/26/16
+  depth 1:   98   198  1045   1525   (1043 stacks)
+  depth 2:   50    57    95    184   (1043 stacks)
+  depth 3:   26    33    47     66   (1043 stacks)
+  depth 4:   16    18    25     33   (1000 stacks)
+  hardest stacks seen:
+    [26] LENGTH 4+ + FIRST Y + LAST S  ->  years, yellows, yeses, yesterdays, youngs, youths, yachts, yangs
+    [16] LENGTH 5+ + DOUBLE FF + VOWELS 3 + HAS ER  ->  different, offered, offering, offerings, officer, officers, buffered, buffering
+    [16] FIRST O + LENGTH 5+ + HAS AT + LAST S  ->  operations, organizations, obligations, observations, occupations, operates, operators, optimizations
+    [26] FIRST O + LENGTH 6 + VOWELS 2  ->  object, offers, oldest, orders, owners, owning, occurs, oddest
+    [16] LAST L + LENGTH 4+ + FIRST B + NO E  ->  ball, bill, biblical, biological, bowl, bridal, brutal, bull
+    [16] HAS EN + LENGTH 5 + VOWELS 2 + LAST N  ->  given, green, often, seven, taken, women, dozen, haven
+    [16] FIRST U + LENGTH 5+ + HAS ER + LAST R  ->  under, underer, uniquer, upper, upperer, urbaner, uglier, underwear
+    [16] LENGTH 5 + HAS AT + VOWELS 2 + LAST S  ->  atoms, boats, dates, heats, rates, beats, coats, fates
+
+moss: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 80/40/22/14
+  depth 1:   86    87   128    357   (1041 stacks)
+  depth 2:   44    51    78    120   (1041 stacks)
+  depth 3:   26    27    33     46   (1041 stacks)
+  depth 4:   14    14    19     24   (1000 stacks)
+  hardest stacks seen:
+    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
+    [14] BUG + LENGTH 5+ + LAST S + VOWELS 2  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
+    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
+    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, glowworms, hoppers
+    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
+    [14] BUG + LENGTH 5+ + LAST S + VOWELS 2  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
+    [14] FLOWER + LENGTH 5+ + NO E + LAST S  ->  pinks, lotus, vanillas, blossoms, carnations, crocus, dahlias, hibiscus
+    [14] FLOWER + LENGTH 4+ + VOWELS 2 + LAST S  ->  flowers, roses, blooms, forgets, lotus, blossoms, clovers, cowslips
+
+king: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 70/35/18/12
+  depth 1:   77   108   388   1188   (1048 stacks)
+  depth 2:   38    43    68    122   (1048 stacks)
+  depth 3:   21    21    28     37   (1047 stacks)
+  depth 4:   12    15    17     22   (1000 stacks)
+  hardest stacks seen:
+    [12] LENGTH 4+ + MAGIC + NO E + VOWELS 3  ->  broomstick, broomsticks, cauldron, cauldrons, glamour, glamours, potion, potions
+    [12] DARK + VOWELS 3 + LENGTH 6+ + LAST E  ->  horrible, revenge, savage, terrible, torture, vampire, fierce, massacre
+    [12] FIRST H + LAST E + LENGTH 5+ + VOWELS 3  ->  hardware, house, handmade, hormone, horrible, hygiene, handsome, hillside
+    [12] LENGTH 5+ + MAGIC + VOWELS 3 + LAST S  ->  oracles, alchemists, cauldrons, elixirs, enchanters, enchantress, glamours, potions
+    [12] FEELING + VOWELS 3 + LENGTH 8 + LAST S  ->  feelings, nirvanas, offenses, passions, tortures, beloveds, boredoms, despairs
+    [12] LENGTH 4+ + GEM + LAST S + VOWELS 3  ->  diamonds, bracelets, earrings, emeralds, necklaces, rubies, sapphires, citrines
+    [12] LAST H + LENGTH 6 + VOWELS 2 + NO E  ->  finish, though, attach, danish, launch, parish, polish, smooth
+    [12] LENGTH 6 + LAST E + FIRST C + VOWELS 2  ->  chance, change, charge, candle, castle, cattle, chrome, circle
+
+OK: every stack keeps enough well-known words

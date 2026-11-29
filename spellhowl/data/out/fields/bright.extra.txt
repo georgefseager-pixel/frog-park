@@ -7,6 +7,8 @@ absolved
 absolves
 absolving
 absolvitory
+absurd
+acceptable
 acclaim
 acclaimed
 acclaiming
@@ -46,6 +48,7 @@ adeptest
 adeptness
 adepts
 admirability
+admirable
 admirableness
 admiration
 admirations
@@ -124,7 +127,6 @@ allayer
 allayers
 alleviation
 alleviations
-ally
 allying
 altruistic
 amative
@@ -132,7 +134,6 @@ amatory
 amaze
 amazed
 amazes
-amazing
 amber
 ambers
 ambitious
@@ -141,6 +142,7 @@ amiability
 amiableness
 amiably
 amicable
+amigo
 amities
 amity
 amorous
@@ -260,7 +262,6 @@ attends
 attracting
 attraction
 attractions
-attractive
 attractively
 attractiveness
 audacious
@@ -282,11 +283,13 @@ avid
 award
 awarded
 awards
-awesome
+aweless
+babber
 backchat
 backchats
 backing
 backings
+balmy
 banquet
 banqueted
 banquets
@@ -302,10 +305,12 @@ barmy
 baron
 baronial
 barons
+based
 bask
 basked
 basking
 basks
+bawdy
 beadier
 beadiest
 beadlike
@@ -342,6 +347,7 @@ bedazzle
 bedazzled
 bedazzles
 bedazzling
+bedfellow
 befit
 befits
 befitted
@@ -382,6 +388,7 @@ better
 bettered
 betterer
 betters
+bewildering
 bewitching
 bewitchingly
 bid
@@ -390,6 +397,7 @@ bidders
 bids
 bigheaded
 bighearted
+billy
 blackguard
 blackguards
 blazing
@@ -429,11 +437,12 @@ blowy
 blush
 blushed
 blushes
+bodacious
 boffo
-bold
 bolder
 boldest
 boldly
+bomb
 bonhomie
 bonhomies
 bonnie
@@ -463,6 +472,7 @@ bounteous
 bountiful
 bouquet
 bouquets
+boyfriend
 bracing
 bracings
 braggart
@@ -499,7 +509,7 @@ brawer
 brawest
 breakthrough
 breakthroughs
-breathtaking
+bredrin
 breeze
 breezed
 breezes
@@ -534,6 +544,7 @@ bubblies
 bubbliest
 bubbliness
 bubbling
+bud
 buddies
 buff
 buffed
@@ -556,6 +567,9 @@ buss
 busses
 buttonlike
 buttony
+butty
+cachinnate
+cackle
 caller
 callers
 calmed
@@ -648,6 +662,7 @@ cheerier
 cheeriest
 cheerily
 cheering
+cheeser
 cherished
 cherishes
 cherishing
@@ -660,6 +675,9 @@ chicer
 chicest
 chics
 chin
+china
+chined
+chining
 chinned
 chinning
 chins
@@ -672,9 +690,15 @@ chirpily
 chirpiness
 chirping
 chirps
+chivalrous
+choice
+chortle
 chroma
 chromas
 chromatic
+chronic
+chuck
+chuckle
 chuffed
 chum
 chummier
@@ -697,6 +721,7 @@ classifies
 classify
 classifying
 classing
+classmate
 classy
 cleaner
 clear
@@ -721,8 +746,10 @@ close
 closes
 clowning
 cloying
+cobber
 cockcrow
 cockcrows
+cocker
 cocksure
 collected
 color
@@ -754,6 +781,7 @@ comicality
 comically
 comics
 commend
+commendable
 commended
 commending
 commends
@@ -774,6 +802,7 @@ companying
 compassionated
 compassionately
 compassionating
+compatriot
 competent
 competitive
 compliment
@@ -864,10 +893,12 @@ contents
 convinced
 conviviality
 convivially
+copacetic
 cordialities
 cordiality
 cordially
 cordials
+corny
 coroneted
 correspond
 corresponded
@@ -905,6 +936,7 @@ couthie
 couthier
 couthiest
 couthy
+cove
 cover
 covers
 cozier
@@ -913,6 +945,7 @@ coziest
 cozily
 coziness
 cozinesses
+crackerjack
 creative
 crisp
 crisped
@@ -955,13 +988,13 @@ dab
 dabbed
 dabbing
 dabs
+dank
 dapper
 dapperer
 dapperest
 dapperness
 daredevil
 daredevils
-daring
 darings
 darlings
 dashing
@@ -992,8 +1025,10 @@ dearness
 dearnesses
 dears
 deary
+deathless
 debonair
 debonaire
+decent
 deck
 decked
 decking
@@ -1015,6 +1050,7 @@ deep
 deeper
 deepest
 deeps
+def
 defend
 defendable
 defended
@@ -1033,7 +1069,6 @@ delectation
 delectations
 delicate
 deliciously
-delighted
 delighting
 delights
 dependably
@@ -1084,17 +1119,23 @@ donates
 donating
 donation
 donations
+dope
+dote
 doting
 doubt
 doubted
 doubtfulness
 doubts
 dovish
+dreamy
+droll
 drolleries
 drollery
 dubiousness
+duck
 duckies
 ducky
+dude
 dulcet
 durable
 earnest
@@ -1199,7 +1240,6 @@ energies
 energy
 engrossing
 enjoy
-enjoyable
 enjoyably
 enjoyed
 enjoyer
@@ -1239,7 +1279,6 @@ enthralls
 enthrals
 enthusiasm
 enthusiasms
-enthusiastic
 entitle
 entitles
 entitling
@@ -1247,6 +1286,7 @@ entranced
 entrancing
 entrusted
 epics
+equable
 equanimity
 equanimous
 esteem
@@ -1277,21 +1317,21 @@ excellence
 excellences
 excellencies
 excellency
-excellent
 excellently
 excelling
 excels
+exceptional
 excess
 excesses
 excessive
 excessiveness
 excite
-excited
 excitement
 excitements
 excites
 exciting
 exclusive
+exemplary
 exhilarate
 exhilarated
 exhilarates
@@ -1313,13 +1353,13 @@ expectant
 expert
 expertly
 experts
-exquisite
 extol
 extoled
 extoling
 extolled
 extolling
 extols
+extraordinary
 extravagance
 extravagances
 extravagancies
@@ -1336,14 +1376,13 @@ exulted
 exulting
 exultingly
 exults
-fabulous
+fab
 fabulously
 facilities
 facility
 fain
 fainer
 fainest
-fair
 faired
 fairer
 fairest
@@ -1363,12 +1402,13 @@ famous
 famously
 fan
 fancify
+fancy
 fanning
 fans
+farcical
 fascinate
 fascinated
 fascinates
-fascinating
 fascination
 fascinations
 fashionable
@@ -1414,6 +1454,7 @@ festal
 festivals
 festivities
 festivity
+fetching
 fete
 feted
 fetes
@@ -1425,10 +1466,8 @@ fight
 fighter
 fighters
 fights
-fine
-fined
 finest
-fining
+fireball
 fireplace
 fireplaces
 fireside
@@ -1455,6 +1494,7 @@ flashes
 flashier
 flashiest
 flashy
+flatmate
 flawless
 flawlessly
 flicker
@@ -1484,6 +1524,7 @@ flusher
 flushes
 flushest
 flushing
+fly
 foam
 foamed
 foamier
@@ -1517,6 +1558,7 @@ fortuitous
 fortuitously
 fortunately
 fortunes
+frabjous
 fragrance
 fragrances
 fragrancies
@@ -1550,7 +1592,6 @@ froths
 frothy
 fulfill
 fulfilled
-fulfilling
 fulfillment
 fulfillments
 fulfills
@@ -1586,6 +1627,7 @@ gamey
 gamier
 gamiest
 gamy
+gassed
 gaudier
 gaudies
 gaudiest
@@ -1594,7 +1636,9 @@ gay
 gayer
 gayest
 gayly
+gayness
 gays
+geezer
 gem
 gems
 generosities
@@ -1622,6 +1666,7 @@ giddiness
 gift
 gifting
 gifts
+giggle
 gilded
 gilding
 gildings
@@ -1631,6 +1676,7 @@ ginger
 gingered
 gingering
 gingers
+girlfriend
 giving
 gladden
 gladdened
@@ -1664,6 +1710,7 @@ gleams
 gleefully
 gleefulness
 glees
+gleesome
 glimmer
 glimmered
 glimmers
@@ -1701,6 +1748,7 @@ glossy
 glowed
 glowingly
 glows
+gnarly
 godsend
 godsends
 gold
@@ -1714,6 +1762,7 @@ gooder
 goodnesses
 goods
 goodwills
+goofball
 gorgeously
 graced
 gracefuller
@@ -1726,12 +1775,12 @@ gracility
 gracing
 graciously
 graciousness
-grand
 grander
 grandest
 grandeur
 grandeurs
 grandiloquence
+grandiose
 grandiosity
 grandly
 grandness
@@ -1747,13 +1796,13 @@ gratifies
 gratify
 gratifying
 gratulatory
-great
 greater
 greatest
 greats
 greeter
 greeters
 greetings
+grimace
 grinned
 grinner
 grinners
@@ -1763,6 +1812,7 @@ gripping
 grittier
 grittiest
 gritty
+grouse
 growth
 growths
 gruntle
@@ -1771,15 +1821,18 @@ gruntles
 gruntling
 guardian
 guardians
+guffaw
 gushing
 gust
 gusto
 gustoes
 gusts
+gutsy
 guy
 guyed
 guying
 guys
+haha
 hail
 hailed
 hailing
@@ -1791,7 +1844,6 @@ hallelujahs
 hallow
 hallowing
 hallows
-handsome
 handsomer
 handsomest
 happier
@@ -1854,6 +1906,7 @@ heating
 heats
 heavenlier
 heavenliest
+hehe
 help
 helped
 helpful
@@ -1874,7 +1927,6 @@ highlight
 highlighted
 highlights
 highs
-hilarious
 hilarities
 hilarity
 historied
@@ -1931,6 +1983,7 @@ hotshot
 hotshots
 hotter
 hottest
+housemate
 howling
 hugely
 hugged
@@ -1941,11 +1994,11 @@ hugs
 humane
 humor
 humored
-humorous
 humorousness
 humors
 humour
 humoured
+humourful
 humouring
 humours
 hurrahed
@@ -1953,6 +2006,7 @@ hurrahing
 hurrahs
 hush
 hushes
+hyped
 hypnotised
 hypnotized
 ice
@@ -1975,6 +2029,7 @@ illusion
 illusions
 illustrious
 imaginative
+immaculate
 immodest
 immortal
 immortals
@@ -1984,6 +2039,7 @@ imperial
 imperials
 imperious
 impertinently
+imperturbable
 impish
 implausibly
 importance
@@ -1993,7 +2049,6 @@ impress
 impressed
 impresses
 impressing
-impressive
 impressively
 impressiveness
 improbabilities
@@ -2048,7 +2103,6 @@ inspirations
 inspire
 inspired
 inspires
-inspiring
 instant
 instanter
 instants
@@ -2099,9 +2153,7 @@ jest
 jested
 jests
 jibe
-jibed
 jibes
-jibing
 jiffies
 jiffy
 jocoseness
@@ -2113,7 +2165,6 @@ jocularity
 jocund
 jocundities
 jocundity
-jokes
 jollied
 jollier
 jollies
@@ -2159,6 +2210,7 @@ justice
 justices
 justifiably
 justified
+kicking
 kid
 kidded
 kidding
@@ -2175,11 +2227,13 @@ kinglier
 kingliest
 kinglike
 kingly
+kink
 kissed
 kisser
 kissers
 kisses
 kissing
+kith
 kittenish
 knock
 knocked
@@ -2195,6 +2249,7 @@ lambency
 lambent
 landmark
 landmarks
+lash
 laud
 lauded
 lauding
@@ -2264,8 +2319,10 @@ liqueur
 liqueurs
 liquid
 liquids
+liss
 lissom
 lissome
+lit
 lithe
 lither
 lithesome
@@ -2276,7 +2333,6 @@ livelier
 liveliest
 liveliness
 lives
-livest
 loaded
 loftier
 loftiest
@@ -2284,6 +2340,7 @@ loftiness
 lofty
 looker
 lookers
+loony
 lord
 lorded
 lording
@@ -2343,6 +2400,7 @@ lustre
 lustres
 luxuriantly
 luxuries
+luxurious
 luxury
 madcap
 madcaps
@@ -2352,7 +2410,6 @@ magisterial
 magisterially
 magnanimous
 magnificence
-magnificent
 magnificently
 magniloquence
 majestic
@@ -2364,6 +2421,7 @@ majored
 majoring
 mantrap
 mantraps
+marrow
 marvel
 marveled
 marveling
@@ -2382,6 +2440,7 @@ masterpiece
 masterpieces
 match
 matches
+mate
 matey
 maven
 mavens
@@ -2392,6 +2451,7 @@ medal
 medals
 mellifluous
 mellisonant
+mellow
 melodic
 melodious
 mental
@@ -2470,6 +2530,7 @@ musicals
 muskier
 muskiest
 musky
+mystifying
 nacreous
 nail
 nailed
@@ -2480,11 +2541,16 @@ nattiest
 nattily
 nattiness
 natty
+neat
 neatness
 neatnesses
 necking
 neckings
+nectarine
+nectarous
+neighbor
 neighborly
+neighbour
 neighbourly
 nest
 nested
@@ -2496,7 +2562,6 @@ new
 newer
 newest
 newly
-nice
 nicer
 nicest
 niftier
@@ -2594,7 +2659,7 @@ osculation
 osculations
 outreach
 outreaches
-outstanding
+outshine
 overbearing
 overconfident
 overfond
@@ -2616,9 +2681,10 @@ pacifying
 pal
 paladin
 paladins
-paled
+palled
 pallier
 palliest
+palling
 pally
 palmier
 palmiest
@@ -2631,6 +2697,7 @@ paradise
 paradises
 paradisiac
 paradisiacal
+pardner
 pardon
 pardoned
 pardoning
@@ -2674,6 +2741,7 @@ peak
 peaking
 peaks
 pearlescent
+peeps
 penetrate
 penetrated
 penetrates
@@ -2696,17 +2764,20 @@ perkiest
 perkily
 perkiness
 persnickety
+personable
 pertly
 pet
 peter
 pets
 petted
 petting
+phenomenal
 philanthropies
 philanthropy
 philia
 phiz
 phizes
+phlegmatic
 physiognomies
 physiognomy
 pictorial
@@ -2750,8 +2821,10 @@ plaining
 plainness
 plains
 play
+playfellow
 playfully
 playfulness
+playmate
 plays
 pleasance
 pleasanter
@@ -2766,6 +2839,7 @@ pleasing
 pleasurable
 pleasurably
 pleasures
+plucky
 plume
 plumes
 pluming
@@ -2786,7 +2860,6 @@ portion
 portioned
 portioning
 portions
-positive
 positively
 positiver
 positives
@@ -2801,6 +2874,7 @@ praise
 praised
 praises
 praising
+prandial
 prankish
 preciosities
 preciosity
@@ -2827,6 +2901,7 @@ prettiness
 prevail
 prevailed
 prevails
+priceless
 pricelessness
 prided
 prideful
@@ -2890,7 +2965,9 @@ psychedelic
 puckish
 puff
 puffs
+pukka
 pulchritudinous
+punk
 pureness
 purenesses
 purge
@@ -2912,7 +2989,6 @@ push
 pushed
 pushes
 qualities
-quality
 queenlier
 queenliest
 queenlike
@@ -2926,6 +3002,7 @@ questions
 quick
 quickness
 quicks
+quiescent
 quiet
 quieted
 quieten
@@ -2942,6 +3019,7 @@ quizzical
 racier
 raciest
 racy
+rad
 radial
 radially
 radials
@@ -2952,6 +3030,7 @@ radiated
 radiates
 radiation
 radiations
+radical
 raffish
 raffishly
 railleries
@@ -3044,7 +3123,6 @@ rejoice
 rejoiced
 rejoices
 rejoicing
-relaxed
 reliabilities
 reliability
 reliable
@@ -3055,6 +3133,7 @@ reliefs
 relieved
 reliever
 relievers
+relieves
 relieving
 religion
 religionist
@@ -3065,7 +3144,6 @@ relish
 relished
 relishes
 relishing
-remarkable
 repose
 reposed
 reposes
@@ -3132,6 +3210,7 @@ rhetorical
 rhetorics
 riant
 rib
+ribald
 ribs
 rich
 richer
@@ -3184,6 +3263,8 @@ romancing
 romantic
 romantically
 romantics
+roomie
+roommate
 rosier
 rosiest
 rosiness
@@ -3191,6 +3272,7 @@ rosinesses
 royal
 royals
 ruddiness
+rum
 ruth
 ruths
 saccharine
@@ -3222,10 +3304,13 @@ sanctifying
 sanction
 sanctions
 sanctuaries
+sappy
 satiny
 satisfactions
+satisfactory
 satisfies
 satisfy
+satisfying
 saturation
 saturations
 saucily
@@ -3248,6 +3333,7 @@ savours
 savoury
 scenic
 scented
+schoolmate
 scintilla
 scintillant
 scintillas
@@ -3257,10 +3343,12 @@ scintillates
 scintillating
 scintillation
 scintillations
+scoff
 scoop
 scooped
 scooping
 scoops
+screaming
 scrumptiously
 seamless
 seaport
@@ -3270,7 +3358,9 @@ secured
 secures
 securest
 securing
+sedate
 sensation
+sensational
 sensations
 sensibilities
 sensibility
@@ -3294,11 +3384,13 @@ serenities
 serenity
 serve
 served
+serves
 settled
 shaft
 shafted
 shafting
 shafts
+shapely
 sheen
 sheens
 shielder
@@ -3323,8 +3415,10 @@ shrilled
 shriller
 shrillest
 shrills
+sick
 sidekick
 sidekicks
+sidesplitting
 sightlier
 sightliest
 sightly
@@ -3346,6 +3440,7 @@ silveriest
 silvering
 silvern
 silvers
+simper
 sincere
 sincerely
 sincerer
@@ -3359,7 +3454,6 @@ singling
 sinless
 sinlessness
 sinuous
-skied
 skies
 skilful
 skillful
@@ -3375,7 +3469,6 @@ sleeker
 sleekest
 sleeking
 sleeks
-slick
 slicker
 slickers
 slickest
@@ -3394,6 +3487,7 @@ smiled
 smiler
 smilers
 smiles
+smirk
 smitten
 smooching
 smooth
@@ -3409,9 +3503,11 @@ smuggest
 snappier
 snappiest
 snappy
+snicker
 sniffier
 sniffiest
 sniffy
+snigger
 snog
 snootier
 snootiest
@@ -3454,7 +3550,6 @@ solarized
 solarizes
 solarizing
 solemnization
-solid
 solidarities
 solidarity
 solider
@@ -3465,6 +3560,7 @@ solidify
 solidifying
 solids
 somewhat
+sonsy
 soothe
 soothed
 soothes
@@ -3489,6 +3585,7 @@ spearhead
 spearheaded
 spearheading
 spearheads
+spectacular
 speediness
 spellbound
 spice
@@ -3497,6 +3594,7 @@ spicery
 spiciness
 spiffier
 spiffiest
+spiffing
 spiffy
 spirited
 spiritedness
@@ -3507,6 +3605,7 @@ splendiferous
 splendor
 splendors
 splendour
+sport
 sportier
 sportiest
 sportive
@@ -3545,6 +3644,7 @@ spunky
 squeeze
 squeezed
 squeezes
+squish
 stable
 stabled
 stabler
@@ -3559,7 +3659,6 @@ stamp
 stamped
 stamping
 stamps
-stared
 starlights
 starrier
 starriest
@@ -3577,6 +3676,7 @@ steadies
 steadiest
 steady
 stellate
+sterling
 still
 stilled
 stiller
@@ -3585,6 +3685,7 @@ stilling
 stillness
 stills
 stimulating
+stoked
 storied
 stout
 stouter
@@ -3606,8 +3707,8 @@ strongest
 stun
 stunner
 stunners
-stunning
 stuns
+stupefying
 stylish
 suave
 suaver
@@ -3665,7 +3766,6 @@ superber
 superbest
 superbly
 supercilious
-superior
 superiors
 superstar
 supple
@@ -3708,6 +3808,7 @@ sweeties
 sweetish
 sweetly
 sweets
+swell
 swelled
 swift
 swifter
@@ -3765,7 +3866,6 @@ tenderly
 tenders
 tends
 tepid
-terrific
 terrifically
 thank
 thanked
@@ -3780,19 +3880,20 @@ thicker
 thickest
 thicks
 thoughtful
-thrilled
 thrived
 thrives
 tight
 tighter
 tightest
 titled
+titter
 tolerance
 tolerances
 tolerant
 tonic
 tonics
 top
+topping
 toppingly
 tops
 trafficator
@@ -3852,6 +3953,7 @@ trustworthier
 trustworthiest
 trustworthy
 trusty
+tuff
 twinkled
 twinkler
 twinklers
@@ -3870,8 +3972,11 @@ undecomposed
 undefeated
 undimmed
 unequaled
+unexcited
 unfearing
 unfermented
+unflappable
+unflustered
 unfold
 unfolded
 unfolding
@@ -3925,6 +4030,7 @@ value
 valuing
 varieties
 variety
+venturesome
 vertiginous
 vertigo
 vertigoes
@@ -3968,6 +4074,7 @@ vividest
 vividly
 vividness
 vivification
+wacky
 wages
 wallow
 wallowed
@@ -4031,8 +4138,6 @@ windiness
 windless
 winds
 windy
-wined
-wining
 wink
 winked
 winkle
@@ -4044,6 +4149,7 @@ winned
 winner
 winners
 wins
+winsome
 wishful
 wit
 wits
@@ -4069,6 +4175,7 @@ woos
 woozier
 wooziest
 woozy
+worship
 worshiped
 worth
 worthful
@@ -4088,6 +4195,8 @@ youthful
 yummier
 yummiest
 yummy
+yuriful
+zany
 zealous
 zephyr
 zephyrs
