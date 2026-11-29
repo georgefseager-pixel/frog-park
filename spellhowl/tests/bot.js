@@ -75,7 +75,8 @@ function fight(enemy, modelName, seed, player) {
   return { won: b.state === 'won', time: b.t, hp: b.hp, foeHp: b.foeHp, stats: b.stats, log, overloads: b.stats.overloads };
 }
 
-(async () => {
+if (require.main !== module) module.exports = { fight, MODELS, ready: SH.lexicon.load(B64) };
+else (async () => {
   await SH.lexicon.load(B64);
   const N = +(process.argv[2] || 20);
   const only = process.argv[3];

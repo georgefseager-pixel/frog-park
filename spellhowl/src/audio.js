@@ -200,6 +200,17 @@
     swap() { const t = now(); tone(sfxBus, t, 900, 0.14, { type: 25, vol: 0.1, slide: 0.4 }); tone(sfxBus, t + 0.12, 360, 0.14, { type: 25, vol: 0.1, slide: 2.5 }); },
     hint() { const t = now(); tone(sfxBus, t, mtof(84), 0.12, { type: 12, vol: 0.1 }); tone(sfxBus, t + 0.08, mtof(91), 0.2, { type: 12, vol: 0.1 }); },
     enrage() { const t = now(); noise(sfxBus, t, 0.6, { vol: 0.25, filter: 'lowpass', freq: 900, sweep: 0.5 }); tone(sfxBus, t, 73, 0.6, { type: 50, vol: 0.18, vib: 0.08 }); },
+    stun() {
+      const t = now();
+      tone(sfxBus, t, 180, 0.08, { type: 50, vol: 0.16, slide: 0.5 });
+      [88, 84, 91, 86].forEach((m, i) => tone(sfxBus, t + 0.06 + i * 0.07, mtof(m), 0.06, { type: 12, vol: 0.08 }));
+    },
+    crack() { const t = now(); noise(sfxBus, t, 0.05, { vol: 0.18, filter: 'highpass', freq: 4000 }); tone(sfxBus, t, 900, 0.04, { type: 12, vol: 0.07, slide: 0.6 }); },
+    crumble() {
+      const t = now();
+      for (let i = 0; i < 4; i++) noise(sfxBus, t + i * 0.06, 0.07, { vol: 0.16 - i * 0.03, filter: 'bandpass', freq: 2400 - i * 450, q: 1.5 });
+      tone(sfxBus, t, 440, 0.3, { type: 25, vol: 0.08, slide: 0.35 });
+    },
     heal() { const t = now(); [72, 76, 79].forEach((m, i) => tone(sfxBus, t + i * 0.06, mtof(m + 12), 0.1, { type: 12, vol: 0.09 })); },
     levelup() { const t = now(); [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(sfxBus, t + i * 0.06, mtof(m), 0.12, { type: 25, vol: 0.12 })); },
     select() { tone(sfxBus, now(), mtof(81), 0.06, { type: 25, vol: 0.1 }); },

@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/* Logic tests for battle mechanics (pure module, no browser):
+ *  - words of 8+ letters stun: state 'stunned', charge frozen, then back to idle
+ *  - two bites on an unchanged stack drop its newest rule (a lone rule re-rolls instead)
+ *  - a successful cast or a swap resets the crack count
+ *  - a word cast at depth 4 deals the ×2.5 overload bonus and resets the stack
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+global.SH = {};
+for (const f of ['src/lexicon.js', 'src/rules.js', 'src/enemies.js', 'src/battle.js'])
+  vm.runInThisContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), { filename: f });
+
+let fails = 0;
+const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!cond) fails++; };
+const rngOf = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const player = { maxHp: 500, hints: 3, parryBonus: 0 };
+
+(async () => {
+  await SH.lexicon.load(fs.readFileSync(path.join(ROOT, 'data/out/lexicon.gz.b64'), 'utf8').trim());
+  const L = SH.lexicon;
+  const wolf = SH.enemyById('wolf');
+  const events = [];
+  const mk = (seed) => SH.battle.create(Object.assign({}, wolf, { hp: 99999 }), player, { rng: rngOf(seed), on: (t, d) => events.push([t, d]) });
+  const run = (b, secs) => { for (let i = 0; i < secs * 60; i++) b.update(1 / 60); };
+  const wordWhere = (b, pred) => { const i = b.stack.livePool().find((i) => pred(L.words[i])); return i == null ? null : L.words[i]; };
+
+  // --- stun
+  {
+    let b = null, w = null;
+    for (let s = 1; s < 200 && !w; s++) { b = mk(s); w = wordWhere(b, (x) => x.length >= 9); }
+    b.charge = 0.4;
+    const r = b.cast(w);
+    ok(r.ok && b.state === 'stunned', `"${w}" (${w.length} letters) stuns: state=${b.state}, dur=${b.stunDur.toFixed(2)}s`);
+    ok(Math.abs(b.stunDur - SH.battle.stunFor(w.length)) < 1e-9, `stun lasts ${SH.battle.stunFor(w.length).toFixed(2)}s for ${w.length} letters`);
+    const c0 = b.charge; run(b, b.stunDur * 0.9);
+    ok(b.charge === c0 && b.state === 'stunned', 'charge is frozen while stunned');
+    run(b, 0.3);
+    ok(b.state === 'idle', 'stun wears off back to idle');
+    run(b, 0.5);
+    ok(b.charge > c0, 'charge resumes after the stun');
+    const short = wordWhere(b, (x) => x.length <= 6);
+    b.cast(short);
+    ok(b.state === 'idle', `a short word ("${short}") does not stun`);
+  }
+
+  // --- crumble after two bites on an unchanged stack
+  {
+    const b = mk(42);
+    const w1 = wordWhere(b, (x) => x.length <= 6);
+    b.cast(w1);
+    const w2 = wordWhere(b, (x) => x.length <= 6);
+    b.cast(w2);
+    ok(b.stack.rules.length === 3, `stack grew to 3 rules`);
+    const before = b.stack.rules.map((r) => r.text + (r.hl || ''));
+    b.charge = 1; run(b, 2);   // windup + lunge + bite + recover
+    ok(b.stats.bites === 1 && b.cracks === 1 && b.stack.rules.length === 3, 'first bite: rule cracks but stays');
+    b.charge = 1; run(b, 2);
+    const after = b.stack.rules.map((r) => r.text + (r.hl || ''));
+    ok(b.stats.bites === 2 && b.stack.rules.length === 2, 'second bite on the same stack: newest rule crumbles');
+    ok(after.join('|') === before.slice(0, 2).join('|'), `the dropped rule is the newest one (${before[2]})`);
+    ok(b.cracks === 0, 'crack count resets after a crumble');
+    b.charge = 1; run(b, 2);
+    const w3 = wordWhere(b, (x) => x.length <= 6);
+    b.cast(w3);
+    ok(b.cracks === 0, 'a successful cast resets the crack count');
+    b.charge = 1; run(b, 2);
+    b.swap();
+    ok(b.cracks === 0, 'a swap resets the crack count');
+    // lone rule re-rolls
+    const b2 = mk(7);
+    const lone = b2.stack.rules[0];
+    b2.charge = 1; run(b2, 2); b2.charge = 1; run(b2, 2);
+    ok(b2.stack.rules.length === 1 && b2.stats.crumbles === 1, `a lone rule re-rolls (${lone.text} ${lone.hl || ''} -> ${b2.stack.rules[0].text} ${b2.stack.rules[0].hl || ''})`);
+  }
+
+  // --- four-rule overload
+  {
+    const b = mk(99);
+    for (let k = 0; k < 3; k++) b.cast(wordWhere(b, (x) => x.length <= 6));
+    ok(b.stack.rules.length === 4, 'stack reached 4 rules');
+    const w = wordWhere(b, (x) => x.length <= 7);
+    const expect = SH.battle.damageFor(w, L.tier(L.idx(w)), 4, b.combo, false).dmg;
+    const base = SH.battle.damageFor(w, L.tier(L.idx(w)), 3, b.combo, false).dmg;
+    const r = b.cast(w);
+    ok(r.overload && r.dmg === expect, `"${w}" at depth 4 = OVERLOAD for ${r.dmg} (same word at depth 3: ${base})`);
+    ok(Math.abs(r.dmg / base - (1.9 / 1.6) * SH.battle.OVERLOAD_MULT) < 0.1, `overload multiplier is ×${SH.battle.OVERLOAD_MULT}`);
+    ok(b.stack.rules.length === 1, 'stack resets to one rule after an overload');
+  }
+
+  console.log(fails ? `${fails} FAILED` : 'all mechanics OK');
+  process.exit(fails ? 1 : 0);
+})();

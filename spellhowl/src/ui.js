@@ -126,9 +126,22 @@
     $('hero-hp-num').textContent = Math.max(0, Math.ceil(hp));
     document.querySelector('.hero-hp').classList.toggle('low', hp / max < 0.3);
   };
-  UI.setCharge = function (frac, hot) {
+  UI.setCharge = function (frac, hot, frozen) {
     $('charge-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
-    document.querySelector('.charge-bar').classList.toggle('hot', !!hot);
+    const bar = document.querySelector('.charge-bar');
+    bar.classList.toggle('hot', !!hot);
+    bar.classList.toggle('frozen', !!frozen);
+    $('charge-label').textContent = frozen ? 'DAZED' : 'BITE';
+  };
+  /* bites taken on the current stack: the newest chip shows a crack after the first */
+  UI.setCracks = function (n) {
+    const chips = $('chips').children;
+    for (const c of chips) c.classList.remove('cracked');
+    if (n > 0 && chips.length) chips[chips.length - 1].classList.add('cracked');
+  };
+  UI.crumbleTop = function () {
+    const chips = $('chips').children;
+    if (chips.length) { const c = chips[chips.length - 1]; c.classList.remove('cracked', 'new'); c.classList.add('crumble'); }
   };
   UI.setHints = (n) => { $('hint-n').textContent = n; document.querySelector('.k-hint').disabled = n <= 0; };
 

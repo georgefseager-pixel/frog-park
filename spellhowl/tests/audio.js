@@ -21,7 +21,7 @@ const path = require('path');
     const measure = async (name, fn, ms = 400) => { fn(); let peak = 0; for (let t = 0; t < ms; t += 40) { await sleep(40); peak = Math.max(peak, rms()); } out[name] = +peak.toFixed(4); };
     await measure('song:battle', () => A.play('battle'), 1500); A.stop();
     await measure('song:camp', () => A.play('camp'), 1500); A.stop();
-    for (const fx of ['key', 'del', 'cast', 'impact', 'parry', 'windup', 'bite', 'invalid', 'overload', 'swap', 'hint', 'enrage', 'heal', 'levelup', 'select', 'dissolve', 'transition']) {
+    for (const fx of ['key', 'del', 'cast', 'impact', 'parry', 'windup', 'bite', 'invalid', 'overload', 'swap', 'hint', 'enrage', 'heal', 'levelup', 'select', 'dissolve', 'transition', 'stun', 'crack', 'crumble']) {
       await measure('sfx:' + fx, () => A.sfx(fx, 3), 300);
     }
     await measure('jingle:victory', () => A.jingle('victory'), 900);

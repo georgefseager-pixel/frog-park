@@ -1,14 +1,14 @@
-wolf   expert   win  87%  time(win)  39s  hpLeft  51  parries 1.0  overloads 1.0  maxDepth 4  minPool 3  deadEnds 0
-wolf   skilled  win  60%  time(win)  50s  hpLeft  30  parries 0.9  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
-wolf   casual   win  10%  time(win)  64s  hpLeft  22  parries 0.4  overloads 0.4  maxDepth 4  minPool 3  deadEnds 0
-wolf   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 1326  deadEnds 0
-wight  expert   win  97%  time(win)  49s  hpLeft  46  parries 1.4  overloads 1.1  maxDepth 4  minPool 4  deadEnds 0
-wight  skilled  win  30%  time(win)  61s  hpLeft  22  parries 0.9  overloads 0.9  maxDepth 4  minPool 3  deadEnds 0
-wight  casual   win   0%  time(win)   0s  hpLeft   0  parries 0.5  overloads 0.4  maxDepth 4  minPool 3  deadEnds 0
-wight  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 580  deadEnds 0
-wyrm   expert   win  87%  time(win)  60s  hpLeft  33  parries 1.7  overloads 1.4  maxDepth 4  minPool 3  deadEnds 0
-wyrm   skilled  win  13%  time(win)  61s  hpLeft  25  parries 0.5  overloads 1.0  maxDepth 4  minPool 3  deadEnds 0
-wyrm   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.8  overloads 0.5  maxDepth 4  minPool 3  deadEnds 0
-wyrm   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 2517  deadEnds 0
-sample words: warcraft worm wolf happening anomaly servants | burned: workers web world wrack queen animals swan solans shannies
+wolf   expert   win  97%  time(win)  36s  hpLeft  54  parries 0.8  overloads 0.5  maxDepth 4  minPool 3  deadEnds 0
+wolf   skilled  win  60%  time(win)  43s  hpLeft  36  parries 0.8  overloads 0.0  maxDepth 4  minPool 3  deadEnds 0
+wolf   casual   win   3%  time(win)  58s  hpLeft  15  parries 0.4  overloads 0.0  maxDepth 4  minPool 9  deadEnds 0
+wolf   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 825  deadEnds 0
+wight  expert   win  97%  time(win)  40s  hpLeft  63  parries 1.0  overloads 0.6  maxDepth 4  minPool 4  deadEnds 0
+wight  skilled  win  33%  time(win)  57s  hpLeft  29  parries 0.8  overloads 0.0  maxDepth 4  minPool 3  deadEnds 0
+wight  casual   win   0%  time(win)   0s  hpLeft   0  parries 0.6  overloads 0.0  maxDepth 3  minPool 12  deadEnds 0
+wight  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 65  deadEnds 0
+wyrm   expert   win  80%  time(win)  42s  hpLeft  71  parries 1.4  overloads 0.7  maxDepth 4  minPool 3  deadEnds 0
+wyrm   skilled  win  37%  time(win)  57s  hpLeft  39  parries 0.9  overloads 0.2  maxDepth 4  minPool 3  deadEnds 0
+wyrm   casual   win   0%  time(win)   0s  hpLeft   0  parries 0.9  overloads 0.0  maxDepth 3  minPool 3  deadEnds 0
+wyrm   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  maxDepth 1  minPool 53  deadEnds 0
+sample words: warcraft worm warn wake ware | burned: workers web wolf were wife wine
 OK: no dead-ends; idle player always loses

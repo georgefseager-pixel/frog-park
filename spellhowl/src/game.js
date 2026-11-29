@@ -73,7 +73,9 @@
     overlay().innerHTML = '';
     const p = el(`<div class="win panel"><h2>HOW TO PLAY</h2><ul class="howto">
       <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
-      <li>Each hit stacks a new rule (up to 4) and raises your multiplier. Casting with 4 rules is an <b>OVERLOAD</b>: big damage, a little healing, and the stack resets.</li>
+      <li>Each hit stacks a new rule (up to 4) and raises your multiplier. A word that obeys all 4 is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
+      <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
+      <li>If you are bitten twice while the rules stay the same, the newest rule <b>CRUMBLES</b> away. The chip cracks after the first bite.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
@@ -221,8 +223,9 @@
           scene.burst(cx, cy, data.overload ? ['white', 'vio3', 'vio2', 'vio1'] : ['white', 'pale', 'gold', 'amber'], data.overload ? 22 : 14, data.overload ? 95 : 70);
           scene.text(cx, cy - 18, String(data.dmg), data.overload ? 'over' : data.parry ? 'crit' : 'dmg', { size: big ? 16 : 8 });
           if (data.combo > 1) scene.text(cx + 20, cy - 36, `${data.combo} COMBO`, 'combo', { vy: -14, g: 0, life: 0.9 });
-          if (data.long || data.rare) scene.text(cx - 18, cy + 4, data.rare ? 'RARE!' : 'LONG!', 'heal', { vy: -10, g: 0, life: 0.7 });
-          if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
+          if (data.rare) scene.text(cx - 18, cy + 4, 'RARE!', 'heal', { vy: -10, g: 0, life: 0.7 });
+          if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
+          else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
           UI.setFoe(Game.def.name, b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);
           if (data.overload) {
             scene.showBanner('OVERLOAD!', 'over', 1.0);
@@ -235,9 +238,27 @@
         });
         break;
       }
-      case 'rules':
-        UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx);
-        refreshWord();
+      case 'rules': {
+        const render = () => { if (Game.battle !== b) return; UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx); UI.setCracks(b.cracks); refreshWord(); };
+        if (data.crumble) setTimeout(render, 480); else render();   // let the crumbling chip fall first
+        break;
+      }
+      case 'crack':
+        audio.sfx('crack');
+        UI.setCracks(b.cracks);
+        toast('THE NEWEST RULE IS CRACKING', 'info', 1100);
+        break;
+      case 'crumble':
+        audio.sfx('crumble');
+        UI.crumbleTop();
+        toast(data.reroll ? 'THE RULE SHATTERS · A NEW ONE FORMS' : 'A RULE CRUMBLES AWAY', 'good', 1300);
+        break;
+      case 'stun':
+        if (!data.fromCast) showStun(data.dur);   // cast stuns show when the letters land
+        break;
+      case 'unstun':
+        scene.dizzy = 0;
+        if (e.anim === 'stagger') e.play('idle');
         break;
       case 'invalid':
         audio.sfx('invalid');
@@ -268,6 +289,17 @@
         setTimeout(() => showResults(false), 2600);
         break;
     }
+  }
+
+  /* a long word dazes the foe: dizzy stars, stagger loop, frozen bite bar */
+  function showStun(dur) {
+    const e = scene.enemy;
+    if (!e || !Game.battle || Game.battle.state !== 'stunned') return;
+    e.jitter = 0; e.play('stagger');
+    scene.dizzy = Math.max(0.2, dur);
+    const [hx, hy] = e.anchor('head');
+    scene.text(hx - 6, hy - 30, 'STUNNED!', 'parry', { vy: -8, g: 0, life: 1.1 });
+    audio.sfx('stun');
   }
 
   function victory() {
@@ -352,7 +384,7 @@
       const b = Game.battle;
       if (b && Game.mode === 'battle' && !Game.paused && !Game.hiddenPause) {
         b.update(dt * Game.speed);
-        UI.setCharge(b.charge, b.state === 'windup' || b.state === 'lunge');
+        UI.setCharge(b.charge, b.state === 'windup' || b.state === 'lunge', b.state === 'stunned');
         if ((b.state === 'windup' || b.state === 'lunge') && bubbleWord) UI.bubble(bubbleWord, ...bubblePos(), b.state === 'lunge' ? 'eat' : '');
       }
       scene.update(dt);

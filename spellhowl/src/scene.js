@@ -99,7 +99,7 @@
   S.setEnemy = function (key, theme) {
     S.enemy = key ? (S.cache[key] || (S.cache[key] = new Actor(key))) : null;
     if (S.enemy) { const e = S.enemy; e.dx = e.dy = 0; e.dissolve = -1; e.visible = true; e.flashT = 0; e.jitter = 0; e.play('idle'); }
-    S.enrage = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
+    S.enrage = 0; S.dizzy = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
     S.bg.theme = theme || 'hushwood';
     if (S.W) S.layout();
   };
@@ -184,6 +184,7 @@
     if (S.flash) { S.flash.t -= dt; if (S.flash.t <= 0) S.flash = null; }
     if (S.banner) { S.banner.t += dt; if (S.banner.t > S.banner.dur) S.banner = S.bannerQ.shift() || null; }
     if (S.mosaic) { S.mosaic.t += dt; if (S.mosaic.t > S.mosaic.dur) { const cb = S.mosaic.done; S.mosaic = null; if (cb) cb(); } }
+    if (S.dizzy > 0) S.dizzy = Math.max(0, S.dizzy - dt);
     if (S.hitstop > 0) { S.hitstop -= dt; return; }   // freeze actors and effects for a few frames
     S.hero.update(dt);
     if (S.enemy) S.enemy.update(dt);
@@ -302,6 +303,18 @@
     for (const tx of S.texts) {
       if (tx.blink && tx.t > tx.life * 0.75 && Math.floor(tx.t * 20) % 2) continue;
       ctx.drawImage(tx.img, tx.x + ox, Math.round(tx.y) + oy);
+    }
+    if (S.dizzy > 0 && e && e.dissolve < 0) {
+      // three stars orbiting the dazed foe's head
+      const [hx, hy] = e.anchor('head');
+      for (let i = 0; i < 3; i++) {
+        const a = S.t * 6 + i * 2.094;
+        const x = Math.round(hx + Math.cos(a) * 9 + ox), y = Math.round(hy - 4 + Math.sin(a) * 3 + oy);
+        const front = Math.sin(a) > 0;
+        ctx.fillStyle = HEX(front ? 'pale' : 'gold');
+        ctx.fillRect(x, y - 1, 1, 3); ctx.fillRect(x - 1, y, 3, 1);
+        if (front) { ctx.fillStyle = HEX('white'); ctx.fillRect(x, y, 1, 1); }
+      }
     }
     S.bg.drawSnow(ctx, S.t, true);
     if (S.banner) {

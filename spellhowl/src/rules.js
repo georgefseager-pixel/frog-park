@@ -11,7 +11,8 @@
  * Fairness: a stack is only offered if its live pool (dictionary words passing every rule, minus
  * used and burned words) has >= 6 known candidates (tier <= 3) or >= 3 common ones (tier <= 2, and
  * core members of any field rule), plus a reserve so a few monster burns cannot starve it. Burns
- * respect a floor, so the current stack can never dead-end. Attacks never touch the rules.
+ * respect a floor, so the current stack can never dead-end. Bites never change the rules directly;
+ * the only exception is the mercy rule: two bites on an unchanged stack drop its newest rule.
  */
 (function (G) {
   'use strict';
@@ -212,6 +213,16 @@
       if (!pick) { st.reset(); return 'reroll'; }   // the stack could not grow fairly: start afresh
       st.rules = [...base, pick.rule]; st.pool = pick.pool; st.newIdx = st.rules.length - 1;
       return 'grow';
+    };
+
+    /* the newest rule crumbles away (after repeated bites); a lone rule is re-rolled instead */
+    st.dropTop = function () {
+      if (st.rules.length <= 1) { const old = st.rules[0]; st.reset(); return { removed: old, reroll: true }; }
+      const removed = st.rules[st.rules.length - 1];
+      st.rules = st.rules.slice(0, -1);
+      st.pool = fullPool(st.rules);
+      st.newIdx = -1;
+      return { removed, reroll: false };
     };
 
     /* replace the top rule with a different one */

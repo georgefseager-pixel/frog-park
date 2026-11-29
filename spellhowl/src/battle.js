@@ -6,8 +6,10 @@
  *   b.swap(), b.hint()
  *
  * Monster states: idle (charging) -> windup (telegraph, shows the word it will devour) -> lunge
- * -> recover -> idle; a valid cast during windup parries -> stagger. Defeat ends in 'won'.
- * Events: start, windup, bite, parry, hit, invalid, rules, swap, hint, enrage, won, lost.
+ * -> recover -> idle; a valid cast during windup parries -> stagger; a word of 8+ letters stuns
+ * (charge frozen). Two bites on an unchanged rule stack make its newest rule crumble.
+ * Events: start, windup, lunge, bite, crack, crumble, hit, stun, unstun, invalid, rules, swap,
+ * hint, enrage, won, lost.
  */
 (function (G) {
   'use strict';
@@ -15,13 +17,17 @@
 
   const RARE_CH = /[jqxz]/g;
   const LUNGE = 0.16, RECOVER = 0.45, STAGGER = 0.8;
+  const OVERLOAD_MULT = 2.5;                 // a word that obeys four rules hits very hard
+  const STUN_LEN = 8;                         // words this long (or longer) stun the foe
+  const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
+  const CRACK_LIMIT = 2;                      // bites taken on one unchanged stack before its top rule crumbles
 
   function damageFor(word, tier, depth, combo, parry) {
     const rareCount = (word.match(RARE_CH) || []).length;
     let base = 5 + 3.5 * word.length + (tier >= 4 ? 10 : 0) + 4 * rareCount;
     const stackMult = 1 + 0.3 * (depth - 1);
     const comboMult = 1 + 0.15 * Math.min(combo, 6);
-    const over = depth >= 4 ? 1.6 : 1;
+    const over = depth >= 4 ? OVERLOAD_MULT : 1;
     const long = word.length >= 8 ? 1.25 : 1;
     const par = parry ? 1.5 : 1;
     return { dmg: Math.round(base * stackMult * comboMult * over * long * par), rare: tier >= 4, overload: depth >= 4, long: word.length >= 8 };
@@ -36,9 +42,9 @@
       state: 'idle', t: 0, stateT: 0,
       hp: player.maxHp, maxHp: player.maxHp, hints: player.hints,
       foeHp: def.hp, foeMax: def.hp,
-      charge: 0.15, combo: 0, enraged: false, pendingBurn: null,
+      charge: 0.15, combo: 0, enraged: false, pendingBurn: null, stunDur: 0, stunQueued: 0, cracks: 0,
       stack: SH.rules.createStack(def, rng),
-      stats: { damage: 0, longest: '', maxDepth: 1, parries: 0, overloads: 0, best: null, casts: 0, misses: 0, bites: 0, burned: [], words: [], time: 0, swaps: 0, hintsUsed: 0 },
+      stats: { damage: 0, longest: '', maxDepth: 1, parries: 0, overloads: 0, best: null, casts: 0, misses: 0, bites: 0, stuns: 0, crumbles: 0, burned: [], words: [], time: 0, swaps: 0, hintsUsed: 0 },
     };
     const windupTime = () => def.windup + (player.parryBonus || 0);
     const interval = () => (b.enraged ? def.enrageInterval : def.interval);
@@ -72,14 +78,29 @@
             emit('bite', { dmg, word: b.pendingBurn, hp: b.hp });
             b.pendingBurn = null;
             if (b.hp <= 0) { set('lost'); emit('lost', {}); return; }
+            // two bites on the same, unchanged rule stack: the newest rule crumbles away
+            b.cracks++;
+            if (b.cracks >= CRACK_LIMIT) {
+              b.cracks = 0; b.stats.crumbles++;
+              const r = b.stack.dropTop();
+              emit('crumble', r);
+              emit('rules', { newIdx: b.stack.newIdx, crumble: true });
+            } else emit('crack', { count: b.cracks });
             set('recover');
           }
           break;
         case 'recover':
-          if (b.stateT >= RECOVER) { b.charge = 0; set('idle'); }
+          if (b.stateT >= RECOVER) {
+            b.charge = 0;
+            if (b.stunQueued) { b.stunDur = b.stunQueued; b.stunQueued = 0; set('stunned'); emit('stun', { dur: b.stunDur }); }
+            else set('idle');
+          }
           break;
         case 'stagger':
           if (b.stateT >= STAGGER) set('idle');
+          break;
+        case 'stunned':      // charge is frozen while the foe is dazed
+          if (b.stateT >= b.stunDur) { set('idle'); emit('unstun', {}); }
           break;
       }
     };
@@ -108,6 +129,18 @@
         b.charge = 0.3;
         set('stagger');
       }
+      // long words daze the foe: its bite charge stops for a moment
+      const stun = stunFor(word.length);
+      if (stun) {
+        st.stuns++;
+        if (b.state === 'idle' || b.state === 'stagger' || b.state === 'stunned') {
+          const left = b.state === 'stunned' ? b.stunDur - b.stateT : 0;
+          b.stunDur = Math.max(stun, left, b.state === 'stagger' ? STAGGER : 0);
+          set('stunned');
+          emit('stun', { dur: b.stunDur, fromCast: true });
+        } else b.stunQueued = Math.max(b.stunQueued, stun);   // mid-bite: dazed once it recovers
+      }
+      b.cracks = 0;   // the stack changes, so earlier bites no longer count against it
       const growth = b.stack.advance(c.idx);
       if (growth === 'overload') {
         st.overloads++;
@@ -115,7 +148,7 @@
         b.hp += heal;
       }
       st.maxDepth = Math.max(st.maxDepth, b.stack.rules.length);
-      const res = { ok: true, word, dmg: d.dmg, parry, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
+      const res = { ok: true, word, dmg: d.dmg, parry, stun, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
@@ -128,6 +161,7 @@
       if (b.state === 'won' || b.state === 'lost') return false;
       b.stack.swap();
       b.stats.swaps++;
+      b.cracks = 0;
       if (b.state === 'idle') b.charge = Math.min(0.97, b.charge + 0.25);
       emit('swap', { newIdx: b.stack.newIdx });
       emit('rules', { newIdx: b.stack.newIdx });
@@ -149,5 +183,5 @@
     return b;
   }
 
-  SH.battle = { create, damageFor };
+  SH.battle = { create, damageFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);
