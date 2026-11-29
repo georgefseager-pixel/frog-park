@@ -192,6 +192,24 @@
 
     st.mult = () => 1 + 0.3 * (st.rules.length - 1);
     st.full = () => st.rules.length >= 4;
+    /* build up to n rules at once (the binding screen's four-rule challenge) */
+    st.growTo = function (n) {
+      const saved = profile.reserve;
+      // relax the fairness margin step by step, and start over from a new first rule if stuck
+      for (let attempt = 0; attempt < 16 && st.rules.length < n; attempt++) {
+        profile.reserve = Math.max(0, (saved ?? 4) - attempt);
+        while (st.rules.length < n) {
+          const top = st.rules[st.rules.length - 1];
+          const pick = chooseAtom(st.rules, st.livePool(), st.rules.length, top.family);
+          if (!pick) break;
+          st.rules = [...st.rules, pick.rule]; st.pool = pick.pool;
+        }
+        if (st.rules.length < n && attempt % 2 === 1) st.reset();
+      }
+      profile.reserve = saved;
+      st.newIdx = -1;
+      return st.rules.length;
+    };
 
     /* validate a typed word */
     st.check = function (w) {

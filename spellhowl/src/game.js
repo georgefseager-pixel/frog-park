@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [] });
+  const fresh = () => ({ level: 1, exp: 0, points: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {} });
   const Save = {
     data: fresh(),
     exists: false,
@@ -21,6 +21,8 @@
     reset() { const m = Save.data.muted; Save.data = fresh(); Save.data.muted = m; Save.write(); },
   };
   const expToNext = (lv) => 40 + 20 * (lv - 1);
+  /* a species is ??? until first bound; the word that bound it becomes its name */
+  const nameOf = (def) => (Save.data.bound && Save.data.bound[def.id] ? Save.data.bound[def.id].name : '???');
 
   /* ------------------------------ state ------------------------------ */
   const Game = { mode: 'title', battle: null, def: null, typed: '', paused: false, pendingHits: 0, endT: 0, lastResult: null, speed: 1 };
@@ -80,6 +82,7 @@
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>devour</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
+      <li>Play well to fill the <b>BIND</b> bar (overloads, parries, stuns, rare words). If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'camp' ? showCamp() : showTitle())));
@@ -113,7 +116,7 @@
       const beaten = d.defeated.includes(e.id);
       const open = i === 0 || d.defeated.includes(SH.ENEMIES[i - 1].id);
       const next = open && !beaten;
-      const b = button('opt' + (next ? ' gold' : ''), `${e.name} <small>${beaten ? '<span class="done">CLEARED</span>' : open ? 'Lv ' + e.level : 'sealed'}</small>`, () => startBattle(e));
+      const b = button('opt' + (next ? ' gold' : ''), `${nameOf(e)} <small>${d.bound[e.id] ? '<span class="done">BOUND</span> · ' : ''}${beaten ? '<span class="done">CLEARED</span>' : open ? 'Lv ' + e.level : 'sealed'}</small>`, () => startBattle(e));
       if (!open) b.disabled = true;
       opts.appendChild(b);
     });
@@ -137,14 +140,17 @@
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
     Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hints: d.hints, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
     const b = Game.battle;
-    UI.setFoe(def.name, 1, 'Lv ' + def.level, false);
+    UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
+    UI.setBind(0);
+    Game.binding = null; Game.bindOutcome = null;
     UI.setHero(b.hp, b.maxHp); UI.setHints(b.hints); UI.setCharge(b.charge, false);
+    document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
     UI.setRules(b.stack.rules, b.stack.mult(), 0);
     refreshWord();
     Game.paused = true;
     scene.transition(false, 0.7);
     const fast = q.has('fast');
-    setTimeout(() => toast(def.name + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
+    setTimeout(() => toast(nameOf(def) + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
     setTimeout(() => {
       if (Game.battle !== b) return;
       scene.showBanner('FIGHT!', 'combo', 0.8); audio.play('battle'); Game.paused = false;
@@ -153,10 +159,11 @@
 
   function refreshWord() {
     const b = Game.battle; if (!b) return;
+    const stack = Game.binding ? Game.binding.stack : b.stack;
     const w = Game.typed;
-    const c = w ? b.stack.check(w) : null;
+    const c = w ? stack.check(w) : null;
     UI.setWord(w, c && c.ok ? 'ok' : '');
-    UI.liveChips(b.stack.rules.map((r, i) => (w ? !c.fails[i] : null)));
+    UI.liveChips(stack.rules.map((r, i) => (w ? !c.fails[i] : null)));
   }
 
   function bubblePos() {
@@ -228,7 +235,7 @@
           if (data.push >= 0.08) UI.pushCharge();
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
-          UI.setFoe(Game.def.name, b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);
+          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'ENRAGED' : 'Lv ' + Game.def.level, b.enraged);
           if (data.overload) {
             scene.showBanner('OVERLOAD!', 'over', 1.0);
             scene.flashScreen('vio3', 0.18, 0.35);
@@ -245,6 +252,13 @@
         if (data.crumble) setTimeout(render, 480); else render();   // let the crumbling chip fall first
         break;
       }
+      case 'bindfill':
+        UI.setBind(b.bind);
+        if (data.full) {
+          audio.sfx('bindfull');
+          toast('BINDING INK FULL · FINISH IT TO BIND', 'good', 1600);
+        }
+        break;
       case 'crack':
         audio.sfx('crack');
         UI.setCracks(b.cracks);
@@ -282,7 +296,7 @@
         audio.sfx('enrage'); audio.enraged = true;
         scene.enrage = 1; scene.shake(3, 0.5);
         scene.showBanner('ENRAGED!', 'burn', 1.0);
-        UI.setFoe(Game.def.name, b.foeHp / b.foeMax, 'ENRAGED', true);
+        UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, 'ENRAGED', true);
         break;
       case 'lost':
         Game.endT = 0.01;
@@ -306,6 +320,7 @@
 
   function victory() {
     if (Game.endT) return;
+    if (Game.battle && Game.battle.bind >= 1) { startBinding(); return; }
     Game.endT = 0.01;
     const e = scene.enemy;
     UI.bubble(null);
@@ -314,10 +329,74 @@
     setTimeout(() => showResults(true), 3000);
   }
 
+  /* ------------------------------ binding ------------------------------ */
+  /* The ink was full when the foe fell: it is held in a rune circle and Wren gets ONE word that
+   * must obey four fresh rules. Typos and spent words do not use up the chance; a real word that
+   * misses a rule does. */
+  function startBinding() {
+    const b = Game.battle, def = Game.def, e = scene.enemy;
+    Game.endT = 0.01;
+    UI.bubble(null);
+    const profile = Object.assign({}, def, { menus: [['easy'], ['easy'], ['easy', 'medium'], ['medium']], semChance: [0.25, 0.2, 0.2, 0.2], reserve: 10 });
+    const st = SH.rules.createStack(profile, b.rng);
+    for (const w of b.stats.words) { const i = SH.lexicon.idx(w); if (i >= 0) st.used.add(i); }
+    st.growTo(4);
+    Game.binding = { stack: st, done: false };
+    Game.typed = '';
+    Game.mode = 'bind'; document.body.dataset.mode = 'bind';
+    e.jitter = 0; e.play('stagger');
+    scene.binding = 1; scene.enrage = 0;
+    audio.stop(); audio.sfx('bindstart');
+    scene.showBanner('BIND IT!', 'over', 1.4);
+    UI.setRules(st.rules, st.mult(), -1);
+    document.querySelector('.rules-head .hdr').textContent = 'BINDING · ONE WORD';
+    UI.setCharge(1, false, true); $('charge-label').textContent = 'ONE TRY';
+    refreshWord();
+    setTimeout(() => toast('ONE WORD THAT OBEYS ALL FOUR RULES', 'info', 2200), 900);
+  }
+
+  function bindCast() {
+    const B = Game.binding;
+    if (!B || B.done || !Game.typed) return;
+    const w = Game.typed;
+    const c = B.stack.check(w);
+    if (!c.ok && c.reason !== 'rules') {   // typo, too short or spent: shake, the chance is kept
+      audio.sfx('invalid'); UI.shakeWord();
+      toast(INVALID[c.reason] + ' · TRY AGAIN', '', 1300);
+      return;
+    }
+    B.done = true;
+    const def = Game.def, d = Save.data, e = scene.enemy;
+    Game.typed = ''; refreshWord();
+    if (c.ok) {
+      const first = !d.bound[def.id];
+      if (first) d.bound[def.id] = { name: w.toUpperCase(), word: w };
+      Game.bindOutcome = { bound: true, word: w, name: d.bound[def.id].name, named: first };
+      Save.write();
+      audio.sfx('cast'); scene.hero.play('cast', { fps: 12, hold: 0.25 });
+      scene.castLetters(w, () => {
+        audio.sfx('overload'); scene.flashScreen('pale', 0.25, 0.5); scene.stop(6); scene.shake(3, 0.3);
+        e.dissolve = 0; scene.binding = 2;
+        scene.showBanner('BOUND!', 'over', 1.4);
+        if (first) setTimeout(() => { scene.showBanner(w.toUpperCase(), 'combo', 1.8); UI.setFoe(nameOf(def), 0, 'BOUND', false); toast(`ITS NAME IS ${w.toUpperCase()}`, 'good', 2200); }, 1100);
+        setTimeout(() => { audio.jingle('victory'); scene.hero.play('victory', { loop: true }); }, 900);
+        setTimeout(() => { scene.binding = 0; showResults(true); }, first ? 4000 : 3000);
+      });
+    } else {
+      Game.bindOutcome = { bound: false, word: w };
+      audio.sfx('crumble');
+      UI.liveChips(B.stack.rules.map((r, i) => !c.fails[i]), true);
+      toast('THE BINDING FAILS · IT SLIPS AWAY', '', 1800);
+      setTimeout(() => { scene.binding = 0; e.dissolve = 0; audio.sfx('dissolve'); }, 700);
+      setTimeout(() => { audio.jingle('victory'); scene.hero.play('victory', { loop: true }); scene.showBanner('VICTORY', 'combo', 1.4); }, 1300);
+      setTimeout(() => showResults(true), 3400);
+    }
+  }
+
   /* ------------------------------ results ------------------------------ */
   function showResults(won) {
     const b = Game.battle, def = Game.def, s = b.stats, d = Save.data;
-    Game.battle = null;
+    Game.battle = null; Game.binding = null;
     const exp = won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25);
     d.exp += exp;
     let ups = 0;
@@ -330,7 +409,8 @@
     if (ups) setTimeout(() => audio.sfx('levelup'), 300);
     const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
     const p = el(`<div class="win panel"></div>`);
-    p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? 'VICTORY · ' + def.name : 'DEFEAT · ' + def.name}</h2>
+    const bo = Game.bindOutcome;
+    p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? (bo && bo.bound ? 'BOUND · ' : 'VICTORY · ') + nameOf(def) : 'DEFEAT · ' + nameOf(def)}</h2>
       <div class="row"><span class="k">Damage dealt</span><span class="v">${s.damage}</span></div>
       <div class="row"><span class="k">Best word</span><span class="v gold">${s.best ? s.best.word.toUpperCase() + ' · ' + s.best.dmg : '—'}</span></div>
       <div class="row"><span class="k">Longest word</span><span class="v">${s.longest ? s.longest.toUpperCase() : '—'}</span></div>
@@ -339,7 +419,8 @@
       <div class="row"><span class="k">Words spoken · devoured</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
-      ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}`;
+      ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
+      <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'ink not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     if (!won) opts.appendChild(button('opt gold', 'TRY AGAIN', () => startBattle(def)));
     opts.appendChild(button('opt' + (won ? ' gold' : ''), ups ? 'TO CAMP <small>choose a gift</small>' : 'TO CAMP', showCamp));
@@ -352,6 +433,14 @@
   function onKey(k) {
     audio.unlock();
     const b = Game.battle;
+    if (Game.mode === 'bind' && Game.binding && !Game.binding.done) {
+      if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
+      else if (k === '!') return bindCast();
+      else if (k === '?' || k === '~') return;
+      else if (/^[a-z]$/.test(k) && Game.typed.length < 15) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
+      refreshWord();
+      return;
+    }
     if (Game.mode !== 'battle' || !b || Game.paused || b.state === 'won' || b.state === 'lost') return;
     if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
     else if (k === '!') { if (Game.typed) b.cast(Game.typed); return; }

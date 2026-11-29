@@ -134,6 +134,14 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
 - **Monster FSM** (`src/battle.js`, pure logic): idle (charging) → windup (0.9 s + ward bonus;
   picks and shows the word) → lunge (0.16 s) → bite → recover; a valid cast during windup parries
   (×1.5, word saved, charge back to 30%, stagger). Enrage below 35% HP shortens the interval.
+- **Binding** (catching): a gold BIND bar under the foe's HP fills from good play only, never from
+  the foe's HP, so there is no reason to hold back: overload +45%, parry +25%, stun +15%, rare word
+  +8%, bite −4%; it locks once full. If it is full when the foe falls, the foe is held in a rune
+  circle and Wren gets ONE word that must obey four fresh rules (a fair stack built by
+  `stack.growTo(4)`, words spoken this battle stay spent). Typos and spent words shake without using
+  the chance; a real word that misses a rule ends it (the foe slips away; the fight is still won).
+- **Names**: every species is `???` until first bound; the word that first bound it becomes its
+  name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
 - **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
   2.5 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
 - **Foes** (`src/enemies.js`): Rimefang 330 HP / 6.5 s / bite 10–14; Gloamwight 370 / 6.2 / 10–14;
@@ -143,13 +151,13 @@ falling snow (the nearest passes in front of the fighters). Three themes recolou
 
 Bots find words in the real dictionary, think for a time that grows with stack depth and shrinks
 with the number of options, type at phone speed, and try to parry. Later foes are met with the
-camp upgrades a player would have. Run of record (`docs/game/bot_report.txt`, 30 fights per cell):
+camp upgrades a player would have. Run of record (`docs/game/bot_report.txt`, 30 fights per cell; "bind" = share of wins with a full BIND bar):
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| Rimefang | 90%, ~39 s | 93%, ~49 s | 13%, ~62 s | 0% |
-| Gloamwight | 100%, ~39 s | 57%, ~59 s | 0% | 0% |
-| Hoartongue | 83%, ~53 s | 47%, ~58 s | 0% | 0% |
+| Rimefang | 90%, ~39 s, bind 33% | 93%, ~49 s, bind 32% | 13%, ~62 s, bind 25% | 0% |
+| Gloamwight | 100%, ~39 s, bind 67% | 57%, ~59 s, bind 29% | 0% | 0% |
+| Hoartongue | 83%, ~53 s, bind 64% | 47%, ~58 s, bind 79% | 0% | 0% |
 
 Zero dead-end stacks across all runs. Real players will be slower to start and faster with
 practice; the numbers live in `src/enemies.js`.

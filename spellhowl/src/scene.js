@@ -99,7 +99,7 @@
   S.setEnemy = function (key, theme) {
     S.enemy = key ? (S.cache[key] || (S.cache[key] = new Actor(key))) : null;
     if (S.enemy) { const e = S.enemy; e.dx = e.dy = 0; e.dissolve = -1; e.visible = true; e.flashT = 0; e.jitter = 0; e.play('idle'); }
-    S.enrage = 0; S.dizzy = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
+    S.enrage = 0; S.dizzy = 0; S.binding = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
     S.bg.theme = theme || 'hushwood';
     if (S.W) S.layout();
   };
@@ -303,6 +303,22 @@
     for (const tx of S.texts) {
       if (tx.blink && tx.t > tx.life * 0.75 && Math.floor(tx.t * 20) % 2) continue;
       ctx.drawImage(tx.img, tx.x + ox, Math.round(tx.y) + oy);
+    }
+    if (S.binding === 1 && e) {
+      // binding: the field hushes to violet and a ring of runes turns round the held foe
+      ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = HEX('vio0'); ctx.fillRect(0, 0, W, H); ctx.restore();
+      const [cx, cy] = e.center();
+      const rx = Math.max(24, e.box.w * 0.48), ry = Math.max(8, e.box.h * 0.14);
+      const gy = S.L.ground - 2;
+      for (let i = 0; i < 16; i++) {
+        const a = S.t * 1.4 + (i / 16) * Math.PI * 2;
+        const x = Math.round(cx + Math.cos(a) * rx + ox), y = Math.round(gy + Math.sin(a) * ry + oy);
+        const front = Math.sin(a) > 0;
+        ctx.fillStyle = HEX(i % 4 === 0 ? 'pale' : front ? 'vio3' : 'vio1');
+        if (i % 4 === 0) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); } else ctx.fillRect(x, y, 2, 1);
+      }
+      // rising motes pulled out of the foe
+      if (Math.floor(S.t * 60) % 4 === 0) S.parts.push({ x: cx + ((S.t * 53) % (rx * 2)) - rx, y: gy, vx: 0, vy: -26, g: 0, life: 0.9, t: 0, colors: ['pale', 'vio3', 'vio2', 'vio1'], size: 1 });
     }
     if (S.dizzy > 0 && e && e.dissolve < 0) {
       // three stars orbiting the dazed foe's head

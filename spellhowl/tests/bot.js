@@ -72,7 +72,7 @@ function fight(enemy, modelName, seed, player) {
       }
     }
   }
-  return { won: b.state === 'won', time: b.t, hp: b.hp, foeHp: b.foeHp, stats: b.stats, log, overloads: b.stats.overloads };
+  return { won: b.state === 'won', bindFull: b.bind >= 1, bind: b.bind, time: b.t, hp: b.hp, foeHp: b.foeHp, stats: b.stats, log, overloads: b.stats.overloads };
 }
 
 if (require.main !== module) module.exports = { fight, MODELS, ready: SH.lexicon.load(B64) };
@@ -97,6 +97,7 @@ else (async () => {
       console.log(`${enemy.id.padEnd(6)} ${m.padEnd(8)} win ${String(Math.round((wins.length / res.length) * 100)).padStart(3)}%  ` +
         `time(win) ${avg(wins.map((r) => r.time)).toFixed(0).padStart(3)}s  hpLeft ${avg(wins.map((r) => r.hp)).toFixed(0).padStart(3)}  ` +
         `parries ${avg(res.map((r) => r.stats.parries)).toFixed(1)}  overloads ${avg(res.map((r) => r.overloads)).toFixed(1)}  ` +
+        `bindFull(wins) ${String(Math.round(100 * wins.filter((r) => r.bindFull).length / Math.max(1, wins.length))).padStart(3)}%  ` +
         `maxDepth ${Math.max(...res.map((r) => r.stats.maxDepth))}  minPool ${Math.min(...res.map((r) => r.log.minPool))}  deadEnds ${de}`);
       if (m === 'idle' && wins.length) failures.push(`${enemy.id}: idle bot won`);
     }

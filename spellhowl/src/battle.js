@@ -21,6 +21,8 @@
   const STUN_LEN = 8;                         // words this long (or longer) stun the foe
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
   const CRACK_LIMIT = 3;
+  /* Binding ink: filled by playing well, never by the foe's HP. Locks once full. */
+  const BIND = { overload: 0.45, parry: 0.25, stun: 0.15, rare: 0.08, bite: -0.04 };
   /* a good word knocks the foe's bite charge back: longer, rarer, harder (deeper stack) = further.
    * Returned as a fraction of the full bar, capped so the foe always gets to attack eventually. */
   const pushbackFor = (word, tier, depth) => Math.min(0.6,
@@ -46,13 +48,19 @@
       state: 'idle', t: 0, stateT: 0,
       hp: player.maxHp, maxHp: player.maxHp, hints: player.hints,
       foeHp: def.hp, foeMax: def.hp,
-      charge: 0.15, combo: 0, enraged: false, pendingBurn: null, stunDur: 0, stunQueued: 0, cracks: 0,
+      charge: 0.15, combo: 0, enraged: false, pendingBurn: null, stunDur: 0, stunQueued: 0, cracks: 0, bind: 0,
       stack: SH.rules.createStack(def, rng),
       stats: { damage: 0, longest: '', maxDepth: 1, parries: 0, overloads: 0, best: null, casts: 0, misses: 0, bites: 0, stuns: 0, crumbles: 0, burned: [], words: [], time: 0, swaps: 0, hintsUsed: 0 },
     };
     const windupTime = () => def.windup + (player.parryBonus || 0);
     const interval = () => (b.enraged ? def.enrageInterval : def.interval);
     const set = (s) => { b.state = s; b.stateT = 0; };
+    const addBind = (x, why) => {
+      if (b.bind >= 1) return;   // once full it stays full: the chance is earned
+      const before = b.bind;
+      b.bind = Math.max(0, Math.min(1, b.bind + x));
+      if (b.bind !== before) emit('bindfill', { bind: b.bind, delta: b.bind - before, why, full: b.bind >= 1 });
+    };
 
     b.update = function (dt) {
       if (b.state === 'won' || b.state === 'lost') return;
@@ -80,6 +88,7 @@
             b.stats.bites++;
             if (b.pendingBurn) b.stats.burned.push(b.pendingBurn);
             emit('bite', { dmg, word: b.pendingBurn, hp: b.hp });
+            addBind(BIND.bite, 'bite');
             b.pendingBurn = null;
             if (b.hp <= 0) { set('lost'); emit('lost', {}); return; }
             // three bites on the same, unchanged rule stack: the newest rule crumbles away
@@ -161,6 +170,10 @@
       const res = { ok: true, word, dmg: d.dmg, parry, stun, push, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
+      if (growth === 'overload') addBind(BIND.overload, 'overload');
+      if (parry) addBind(BIND.parry, 'parry');
+      if (stun) addBind(BIND.stun, 'stun');
+      if (d.rare) addBind(BIND.rare, 'rare');
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
       if (b.foeHp <= 0) { set('won'); emit('won', {}); }
       return res;
@@ -193,5 +206,5 @@
     return b;
   }
 
-  SH.battle = { create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
+  SH.battle = { BIND, create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT, CRACK_LIMIT };
 })(typeof window !== 'undefined' ? window : globalThis);

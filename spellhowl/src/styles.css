@@ -275,3 +275,18 @@ body[data-mode="battle"] .overlay:empty { display: none; }
 
 .charge-bar.pushed { animation: pushed .4s steps(4); }
 @keyframes pushed { 0% { box-shadow: 0 0 0 2px var(--teal3); filter: brightness(1.8); } 100% { box-shadow: 0 0 0 1px var(--night4); } }
+
+/* binding ink: a thin gold bar under the foe's HP that fills from good play */
+.bind-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.bind-lbl { font-family: var(--hdr); font-size: 7px; color: var(--vio3); text-shadow: 1px 1px 0 var(--ink); }
+.bind-bar { flex: 1; height: 6px; }
+.bind-bar i { background: linear-gradient(180deg, var(--vio3) 0 35%, var(--vio2) 35% 70%, var(--vio1) 70%); transform: scaleX(0); transition: transform .25s steps(5); }
+.bind-row.full .bind-bar i { background: linear-gradient(180deg, var(--pale) 0 35%, var(--gold) 35% 70%, var(--amber) 70%); animation: flick .5s steps(2) infinite; }
+.bind-row.full .bind-lbl { color: var(--gold); animation: blink .6s steps(2) infinite; }
+/* the binding screen keeps the HUD (keyboard, rules) but hides the parts that no longer matter */
+body[data-mode="bind"] #hud { display: flex; }
+body[data-mode="bind"] #foe { display: block; }
+body[data-mode="bind"] .k-hint, body[data-mode="bind"] .k-swap { visibility: hidden; }
+body[data-mode="bind"] .mult { visibility: hidden; }
+body[data-mode="bind"] #rules { border-image: none; border-color: var(--vio3); box-shadow: 0 0 0 2px var(--ink), 0 0 12px var(--vio2); }
+body[data-mode="bind"] .rules-head .hdr { color: var(--vio3); }

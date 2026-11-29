@@ -149,6 +149,10 @@
     const chips = $('chips').children;
     if (chips.length) { const c = chips[chips.length - 1]; c.classList.remove('cracked', 'new'); c.classList.add('crumble'); }
   };
+  UI.setBind = function (frac) {
+    $('bind-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+    document.querySelector('.bind-row').classList.toggle('full', frac >= 1);
+  };
   UI.setHints = (n) => { $('hint-n').textContent = n; document.querySelector('.k-hint').disabled = n <= 0; };
 
   const ROMAN = ['I', 'II', 'III', 'IV'];

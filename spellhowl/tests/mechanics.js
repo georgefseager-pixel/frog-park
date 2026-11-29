@@ -104,6 +104,25 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
   }
 
+  // --- binding ink: filled by good play, drained a little by bites, locked once full
+  {
+    const B = SH.battle.BIND;
+    const b = mk(77);
+    b.charge = 0.2;
+    const common = (x) => x.length <= 6 && L.tiers[L.idx(x)] <= 3;   // no rare / stun bonuses mixed in
+    for (let k = 0; k < 4; k++) b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    ok(b.stats.overloads === 1 && Math.abs(b.bind - B.overload) < 1e-9, `an overload fills the bind bar by ${B.overload * 100}%`);
+    const before = b.bind; b.charge = 1; run(b, 2);
+    ok(Math.abs(b.bind - (before + B.bite)) < 1e-9, `a bite drains ${-B.bite * 100}%`);
+    b.bind = 0.99; b.charge = 1; run(b, 0.95);   // windup: a cast now parries
+    b.cast(wordWhere(b, (x) => x.length <= 6));
+    ok(b.bind === 1, 'a parry tops the bar up to full');
+    b.charge = 1; run(b, 2);
+    ok(b.bind === 1, 'once full, bites no longer drain it');
+    const st = SH.rules.createStack(SH.enemyById('wight'), rngOf(3));
+    ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
+  }
+
   // --- double-letter rules are specific: DOUBLE LL is not satisfied by OO
   {
     const dbl = (p) => { const a = SH.rules.ATOMS.double.make(p); return a; };

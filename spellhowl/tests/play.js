@@ -51,6 +51,14 @@ const path = require('path');
   });
   await p.waitForTimeout(400);
   await shot('flow_3_battle_end');
+  // a strong fight may fill the bind bar: then the binding screen comes first
+  await p.waitForFunction(() => ['results', 'bind'].includes(SH.game.Game.mode), null, { timeout: 15000 });
+  if (await p.evaluate(() => SH.game.Game.mode === 'bind')) {
+    await p.waitForTimeout(800);
+    await p.evaluate(() => { const g = SH.game, st = g.Game.binding.stack, L = SH.lexicon;
+      const i = st.goodWords(3)[0] ?? st.livePool()[0]; for (const c of L.words[i]) g.onKey(c); g.onKey('!'); });
+    console.log('binding screen reached and completed');
+  }
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 15000 });
   await p.waitForTimeout(500);
   await shot('flow_4_results');

@@ -16,8 +16,9 @@ letters of a good word. ♪ toggles sound.
 ## Structure
 Title → camp (EXP, levels, gifts: +HP / +hint / longer parry window, pack of loot) → battle →
 results (damage, best and longest word, max stack depth, parries, overloads, time, EXP, loot) →
-camp. Three foes of rising difficulty: **Rimefang** (frost wolf, letter rules), **Gloamwight**
-(barrow spirit, semantic rules), **Hoartongue** (frost wyrm boss, deep stacks). Progress is saved in
+camp. Three foes of rising difficulty: a frost wolf (letter rules), a barrow spirit (semantic rules) and
+a frost wyrm boss (deep stacks). Their names are ??? until you **bind** one: fill the BIND bar by
+playing well, then land one four-rule word when it falls; that word becomes the species' name. Progress is saved in
 `localStorage`.
 
 ## Development
@@ -32,6 +33,8 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/bot.js 30` | headless fights with expert / skilled / casual / idle player models for every foe: win rates, fight length, parries, overloads; fails on any dead-end stack or if the idle player wins |
 | `node tests/play.js <dir>` | real page at 390×844: title → camp → a fight played by an in-page bot through the real input path → results → level-up → an idle fight that must be lost; fails on console errors or network requests |
 | `node tests/shot_game.js <dir> wolf\|wight\|wyrm` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
+| `node tests/mechanics.js` | stun, crumble, pushback, overload, bind meter, double-letter rules, binding stacks |
+| `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, naming, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 
