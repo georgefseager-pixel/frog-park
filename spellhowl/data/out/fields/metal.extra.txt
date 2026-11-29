@@ -1,3 +1,5 @@
+actinium
+actiniums
 alloy
 alloys
 alum
@@ -72,6 +74,7 @@ iridiums
 lanthanum
 latten
 lattens
+lawrencium
 leads
 lithium
 lithiums
@@ -81,6 +84,7 @@ lutetium
 lutetiums
 magnesium
 manganese
+mendelevium
 mercuries
 metals
 molybdenum
@@ -89,6 +93,8 @@ neptunium
 nickels
 niobium
 niobiums
+nobelium
+nobeliums
 oreide
 oreides
 ormolu
@@ -102,6 +108,7 @@ palladiums
 pewters
 pinchbeck
 platinums
+plutonium
 polonium
 poloniums
 potassium
@@ -120,6 +127,7 @@ rhodiums
 rubidium
 rubidiums
 ruthenium
+rutherfordium
 samarium
 samariums
 scandium
@@ -138,6 +146,8 @@ spiegeleisen
 spiegels
 stainless
 steels
+sterling
+sterlings
 strontium
 tambac
 tambacs

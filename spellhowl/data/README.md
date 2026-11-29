@@ -25,8 +25,20 @@ adjective seeds, since WordNet files many feelings outside `noun.feeling` and ha
 adjectives there at all.
 
 Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, flower,
-feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, plus the connotation
-fields dark and bright. AFINN alone proved unsuitable for these (it is a social-media sentiment
+feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, bug, sealife, vegetable,
+sweet, sport, job, weather, land, space, shape, dance, game, family, sound, magic, plus the
+connotation fields dark and bright.
+
+**Coverage, erring on inclusion.** Each field is the union of: WordNet (hypernym roots per field,
+broadened with roots such as tune, ice, mercantile establishment), Wiktionary topic categories
+("kinds of X" categories only, e.g. en:Colors with its subcategories en:Reds, en:Blues...; topical
+"related to X" categories are skipped because they drift), dariusk/corpora lists (Crayola and
+xkcd colours, foods, instruments, occupations...), and hand lists in `curation.json`. A word any
+source places in a field joins it; it is *core* (counts as a clear, common example for fairness)
+when it is common (tier ≤ 2) and at least two sources agree. Words the sources vouch for that the
+base list lacks (taco, latte, hoodie, fries) are admitted to the dictionary with their plurals.
+dark / bright / feeling also take synonyms from Wiktionary Thesaurus pages (Synonyms and Hyponyms
+sections only). AFINN alone proved unsuitable for these (it is a social-media sentiment
 list: it lacks "malevolent" and "baleful" and scores "ominous" +3), so they are built from curated
 seed words (`DARK_SEEDS` / `BRIGHT_SEEDS` in the build script) expanded through WordNet (synonyms
 sharing an adjective seed's main sense are core; other senses, similar-to adjectives,
@@ -63,6 +75,8 @@ derivational forms such as malevolent → malevolence, and pertainym adverbs are
 | [WordNet 3.1](https://wordnet.princeton.edu/) via npm [`wordnet-db`](https://www.npmjs.com/package/wordnet-db) 3.1.14 | WordNet License (Princeton, BSD-style); package MIT. See `raw/wordnet/package/LICENSE` | senses, glosses, hypernyms, tag counts. *WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.* |
 | [AFINN-165](https://github.com/fnielsen/afinn) | word list: ODbL 1.0 (per the AFINN README); repository code: Apache 2.0 (`raw/afinn-LICENSE`) | connotation fields |
 | [google-10000-english](https://github.com/first20hours/google-10000-english) | **LDC terms**: derived from the Google Web Trillion Word Corpus (LDC2006T13); educational, personal and research use permitted, commercial use not recommended without an LDC licence. See `raw/google10k-LICENSE.md` | frequency rank only (no word is shipped *because* of it except function words also in dwyl) |
+| Wiktionary topic categories and Thesaurus pages, fetched by `fetch_wiktionary.py` into `raw/fields/wiktionary.json`, `raw/fields/thesaurus.json` | CC BY-SA 4.0 (Wiktionary contributors) | widens the semantic fields; admits everyday words the base list lacks |
+| [dariusk/corpora](https://github.com/dariusk/corpora) category lists in `raw/fields/corpora/` | CC0 1.0 | widens the semantic fields |
 | npm [`badwords`](https://www.npmjs.com/package/badwords) 1.0.0 | MIT (`raw/badwords/package/LICENSE`) | profanity filter |
 | [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) | CC BY 4.0 | profanity filter |
 | [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), [VT323](https://fonts.google.com/specimen/VT323) | SIL Open Font License 1.1 (`fonts/OFL-*.txt`) | embedded pixel fonts |

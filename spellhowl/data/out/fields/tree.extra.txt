@@ -46,6 +46,7 @@ balata
 balatas
 balsa
 balsas
+bamboos
 banian
 banians
 banyans
@@ -293,6 +294,7 @@ jackfruit
 jagua
 jambosa
 jocote
+junipers
 jupati
 kahikatea
 kaki
@@ -500,6 +502,7 @@ rattans
 redbrush
 redbud
 redbuds
+redwoods
 ribbonwood
 rimu
 roble
@@ -523,6 +526,7 @@ satinleaves
 satinwood
 satinwoods
 satsuma
+sequoias
 shaddock
 shaddocks
 shagbark

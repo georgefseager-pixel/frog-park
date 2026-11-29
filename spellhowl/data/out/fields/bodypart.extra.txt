@@ -237,7 +237,6 @@ booger
 boogers
 bosom
 bosoms
-bottom
 bottoms
 bouffant
 bouffants
@@ -300,7 +299,6 @@ caecum
 calamus
 calcaneus
 calcitonin
-calf
 calfs
 caliculus
 callus
@@ -499,6 +497,7 @@ coronion
 corporation
 corporations
 corpse
+corpses
 corpus
 corpuscle
 corpuscles
@@ -534,6 +533,7 @@ croups
 crown
 crowns
 crus
+cruses
 ctene
 ctenidium
 cubitus
@@ -925,7 +925,6 @@ gullet
 gullets
 gums
 gyrus
-hair
 haircut
 haircuts
 hairdo
@@ -1122,7 +1121,6 @@ left
 lefts
 lemniscus
 lens
-lenses
 lentigo
 leptomeninges
 leucocyte
@@ -2168,7 +2166,6 @@ vandykes
 vane
 vanes
 vas
-vases
 vasopressin
 vegetation
 veil

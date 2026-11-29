@@ -32,6 +32,7 @@ babbler
 babblers
 baldpate
 baldpates
+bananaquit
 bantam
 bantams
 barbet
@@ -138,6 +139,8 @@ chickens
 chicks
 chough
 choughs
+chukar
+chukars
 chunga
 cob
 cobs
@@ -189,6 +192,7 @@ darter
 darters
 daw
 daws
+dickcissel
 dickeybird
 dickybird
 dipper
@@ -242,6 +246,8 @@ frogmouth
 frogmouths
 fulmar
 fulmars
+gadwall
+gadwalls
 gallinacean
 gallinule
 gallinules
@@ -350,6 +356,7 @@ jabiru
 jabirus
 jacamar
 jacamars
+jacanas
 jackdaws
 jacksnipe
 jacksnipes
@@ -528,7 +535,6 @@ peewit
 peewits
 pelicans
 pen
-penguins
 pens
 peregrine
 petchary
@@ -538,6 +544,7 @@ pewee
 pewees
 pewit
 pewits
+phainopepla
 phalarope
 phalaropes
 phasianid
@@ -584,7 +591,6 @@ redbird
 redbirds
 redbreast
 redbreasts
-redhead
 redheads
 redpoll
 redpolls
@@ -598,6 +604,7 @@ redwings
 reedbird
 reedbirds
 reeve
+reeves
 rhea
 rheas
 ricebird
@@ -690,6 +697,8 @@ songbird
 songbirds
 songster
 songsters
+sora
+soras
 sparrows
 spoonbill
 spoonbills
@@ -705,6 +714,7 @@ stint
 stints
 stonechat
 storks
+sungrebe
 surfbird
 surfbirds
 swallows
@@ -790,6 +800,7 @@ warbler
 warblers
 waterfowl
 waterfowls
+waxbills
 waxwing
 waxwings
 weaver
@@ -801,6 +812,8 @@ wheatear
 wheatears
 whidah
 whidahs
+whimbrel
+whimbrels
 whinchat
 whinchats
 whippoorwill

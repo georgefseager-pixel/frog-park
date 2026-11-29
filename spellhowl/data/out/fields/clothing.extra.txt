@@ -85,6 +85,7 @@ bluebonnets
 boa
 boas
 boaters
+bobbles
 bobbysocks
 bodices
 bola
@@ -97,7 +98,6 @@ bootee
 bootees
 boothose
 bootie
-booties
 bowler
 bowlers
 bowtie
@@ -154,6 +154,7 @@ capuchin
 capuchins
 cardigan
 cardigans
+cargos
 cassock
 cassocks
 castor
@@ -228,8 +229,11 @@ cravats
 crinoline
 crinolines
 crowns
+cufflinks
 culotte
 culottes
+cummerbund
+cummerbunds
 cutaway
 cutaways
 daishiki
@@ -261,6 +265,7 @@ drags
 drawers
 dresses
 duds
+dungarees
 duster
 dusters
 ensemble
@@ -282,6 +287,8 @@ flannels
 flats
 flatwork
 flatworks
+fleece
+fleeces
 flipper
 flippers
 footgear
@@ -324,7 +331,6 @@ gillie
 gillies
 girdle
 girdles
-gloves
 golosh
 goloshes
 gowns
@@ -367,7 +373,9 @@ holster
 holsters
 homburg
 homburgs
+hoodies
 hoods
+hoody
 hoopskirt
 hose
 hoses
@@ -395,7 +403,6 @@ jockstrap
 jockstraps
 jodhpur
 jodhpurs
-jumper
 jumpers
 jumpsuit
 jumpsuits
@@ -428,7 +435,6 @@ lavalava
 lavalavas
 lederhosen
 legging
-leggings
 leghorn
 leghorns
 leotard
@@ -543,7 +549,6 @@ overskirt
 oxford
 oxfords
 pajama
-pajamas
 pallium
 palliums
 pant
@@ -555,6 +560,7 @@ pantsuits
 pantyhose
 parka
 parkas
+pashmina
 patten
 pattens
 peacoat
@@ -609,7 +615,6 @@ pushers
 puttee
 puttees
 pyjama
-pyjamas
 raglan
 raglans
 raiment
@@ -640,7 +645,6 @@ sacque
 sacques
 sailor
 sailors
-sandals
 sarape
 sarapes
 saree
@@ -682,6 +686,7 @@ shirtdress
 shirts
 shirtwaist
 shirtwaister
+shoes
 silks
 singlet
 singlets
@@ -702,15 +707,12 @@ slings
 slip
 slipover
 slipovers
-slippers
 slips
 slops
 smock
 smocks
-sneakers
 snowsuit
 snowsuits
-socks
 sombrero
 sombreros
 soutane
@@ -723,7 +725,6 @@ spectator
 spectators
 stays
 stock
-stockings
 stoles
 stomacher
 stomachers
@@ -736,6 +737,7 @@ suits
 sunbonnet
 sunbonnets
 sundress
+sunglasses
 sunhat
 sunsuit
 sunsuits
@@ -774,7 +776,6 @@ tarboosh
 tarbooshes
 teddies
 teddy
-thong
 thongs
 threads
 tiara
@@ -787,7 +788,6 @@ titfer
 toga
 togas
 togs
-top
 topcoat
 topcoats
 topee
@@ -868,7 +868,6 @@ wash
 washes
 washing
 washings
-waterproof
 waterproofs
 wear
 wearable
@@ -899,5 +898,7 @@ yashmac
 yashmacs
 yashmak
 yashmaks
+zip
+zips
 zori
 zoris

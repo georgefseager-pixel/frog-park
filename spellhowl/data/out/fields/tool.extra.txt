@@ -10,12 +10,12 @@ adzes
 agateware
 alpenstock
 alpenstocks
+anvils
 arbor
 arbors
 auger
 augers
 awls
-axes
 axle
 axles
 axletree
@@ -149,6 +149,7 @@ coffeepot
 coffeepots
 comb
 combs
+compasses
 cooker
 cookers
 cookware
@@ -307,7 +308,6 @@ gutter
 gutters
 hack
 hacks
-hacksaw
 hacksaws
 hairbrush
 hairbrushes
@@ -374,6 +374,8 @@ knifes
 knives
 knobkerrie
 knobkerry
+ladders
+ladles
 lance
 lances
 lancet
@@ -388,6 +390,7 @@ lathee
 lathi
 leister
 leisters
+levels
 lever
 levers
 linstock
@@ -500,7 +503,6 @@ pestle
 pestles
 pick
 pickax
-pickaxe
 pickaxes
 picks
 pikestaff
@@ -511,7 +513,6 @@ piolets
 pitchforks
 pitsaw
 pitsaws
-plane
 planer
 planers
 planes
@@ -606,6 +607,7 @@ router
 routers
 rubber
 rubbers
+rulers
 runway
 runways
 sable
@@ -647,7 +649,6 @@ scuffles
 scull
 sculls
 scythes
-secateurs
 seeder
 seeders
 server
@@ -697,7 +698,6 @@ snips
 snuffer
 snuffers
 spades
-spanner
 spanners
 spar
 spars
@@ -787,6 +787,7 @@ tamper
 tampers
 tamps
 tap
+tapes
 tappet
 tappets
 teakettle
@@ -838,6 +839,7 @@ wands
 waterfinder
 weeder
 weeders
+wheelbarrows
 whiffletree
 whiffletrees
 whippletree

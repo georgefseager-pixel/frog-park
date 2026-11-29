@@ -388,6 +388,7 @@ alan
 alarm
 alarms
 alas
+albeit
 album
 albums
 alchemy
@@ -582,10 +583,12 @@ animated
 animation
 animations
 anime
+anita
 ankle
 ann
 anna
 annals
+annette
 annex
 annie
 anniversary
@@ -785,6 +788,7 @@ arguments
 argus
 aria
 arid
+ariel
 arise
 arised
 arises
@@ -944,6 +948,7 @@ attached
 attaching
 attachment
 attachments
+attacked
 attacker
 attacking
 attain
@@ -1196,6 +1201,7 @@ barker
 barking
 barley
 barn
+barney
 baron
 baroque
 barred
@@ -1251,6 +1257,7 @@ battled
 battlefield
 battles
 battling
+baxter
 bay
 bays
 bazaar
@@ -1817,6 +1824,7 @@ broads
 broccoli
 brochure
 brochures
+brock
 broke
 broken
 broker
@@ -1826,6 +1834,7 @@ broncos
 bronze
 brook
 brooks
+bros
 brother
 brotherhood
 brothers
@@ -2049,6 +2058,7 @@ cannabis
 canned
 cannon
 canoe
+canoeing
 canon
 canonical
 canopy
@@ -2398,6 +2408,7 @@ cheque
 cheques
 cherries
 cherry
+cheshire
 chess
 chest
 chesterfield
@@ -2559,6 +2570,7 @@ clause
 clauses
 claw
 clay
+clayton
 clean
 cleaned
 cleaner
@@ -3496,6 +3508,7 @@ creed
 creek
 creep
 creepy
+creme
 creole
 crescent
 crest
@@ -4448,6 +4461,7 @@ downstream
 downtime
 downtown
 downward
+doyle
 dozen
 dozens
 draft
@@ -4536,6 +4550,7 @@ duck
 ducks
 duct
 dude
+dudley
 due
 duel
 dues
@@ -4740,6 +4755,7 @@ eliminating
 elimination
 elite
 elk
+elle
 ellen
 elliott
 elm
@@ -5057,6 +5073,7 @@ evaluations
 evanescence
 evangelical
 eve
+evelyn
 even
 evened
 evener
@@ -5415,7 +5432,6 @@ fathered
 fathering
 fathers
 fatigue
-fating
 fats
 fatted
 fatter
@@ -5955,6 +5971,7 @@ friendliest
 friendly
 friends
 friendship
+fries
 fringe
 frog
 frogs
@@ -6324,6 +6341,7 @@ grains
 gram
 grammar
 grams
+gran
 grand
 grande
 grandfather
@@ -6503,6 +6521,7 @@ halls
 halo
 halogen
 halt
+halves
 ham
 hamlet
 hammer
@@ -6831,6 +6850,7 @@ honourable
 honours
 hood
 hooded
+hoodie
 hoods
 hook
 hooked
@@ -6911,6 +6931,8 @@ hull
 hum
 human
 humane
+humaner
+humanest
 humanitarian
 humanities
 humanity
@@ -6962,6 +6984,7 @@ hydrogen
 hygiene
 hymn
 hype
+hyper
 hypertension
 hypnosis
 hypothalamic
@@ -7246,6 +7269,7 @@ infrastructure
 infringement
 infusion
 ing
+ingram
 ingredient
 ingredients
 inhabitants
@@ -7691,6 +7715,7 @@ juicy
 jukebox
 julia
 julie
+juliet
 jumbo
 jump
 jumped
@@ -7716,6 +7741,7 @@ justify
 justin
 juvenile
 kai
+kane
 kangaroo
 kappa
 karaoke
@@ -8238,6 +8264,7 @@ lived
 lively
 liver
 lives
+livest
 livestock
 living
 liz
@@ -8411,6 +8438,7 @@ mafia
 mag
 magazine
 magazines
+mage
 magenta
 magic
 magical
@@ -8929,6 +8957,7 @@ minutest
 miracle
 miracles
 mirage
+miranda
 mirror
 mirrors
 mis
@@ -9040,6 +9069,7 @@ monk
 monkey
 monkeys
 monks
+monmouth
 mono
 monoclonal
 monogram
@@ -9281,6 +9311,7 @@ neck
 necklace
 necklaces
 necks
+ned
 need
 needed
 needing
@@ -9313,6 +9344,7 @@ neighbours
 neil
 neither
 nelson
+nemo
 neo
 neon
 neonatal
@@ -9383,6 +9415,7 @@ ninja
 ninth
 nip
 nirvana
+nis
 nitrate
 nitrogen
 noble
@@ -9505,6 +9538,7 @@ nylon
 nylons
 oak
 oaks
+oakwood
 oasis
 oath
 obedience
@@ -9917,7 +9951,6 @@ pairs
 pal
 palace
 pale
-paled
 paler
 pales
 palest
@@ -10126,6 +10159,7 @@ pedestrian
 pediatric
 pediatrics
 pedigree
+pedro
 peek
 peel
 peer
@@ -10133,6 +10167,7 @@ peered
 peering
 peers
 peg
+pegasus
 pelican
 pen
 penalties
@@ -10522,6 +10557,7 @@ polls
 pollutant
 pollutants
 pollution
+polly
 polo
 poly
 polyester
@@ -11283,6 +11319,7 @@ rams
 ran
 ranch
 rand
+randolph
 random
 randomized
 randomly
@@ -11647,7 +11684,6 @@ reliefs
 relies
 relieve
 relieved
-relieves
 religion
 religions
 religious
@@ -12703,6 +12739,7 @@ shifts
 shilling
 shin
 shine
+shined
 shines
 shining
 shiny
@@ -12713,6 +12750,7 @@ shipped
 shipping
 ships
 shire
+shirley
 shirt
 shirts
 shock
@@ -12768,6 +12806,7 @@ showing
 shown
 showroom
 shows
+shrimp
 shrine
 shrink
 shrubs
@@ -12859,7 +12898,6 @@ since
 sincere
 sincerely
 sing
-singed
 singer
 singers
 singh
@@ -13913,7 +13951,6 @@ swim
 swimming
 swimsuit
 swing
-swinged
 swinging
 swings
 switch
@@ -13974,6 +14011,7 @@ tack
 tackle
 tackles
 tackling
+taco
 tactic
 tactical
 tactics
@@ -14449,11 +14487,9 @@ tooth
 tooths
 top
 topaz
-toped
 topic
 topical
 topics
-toping
 topographic
 topology
 topped
@@ -15043,6 +15079,7 @@ val
 vale
 valentine
 valentines
+valerie
 valet
 valid
 validate
@@ -15195,6 +15232,7 @@ villagers
 villages
 villas
 vincent
+vinci
 vine
 vinegar
 vines
@@ -15295,10 +15333,8 @@ vulnerable
 wacky
 wade
 wage
-waged
 wagering
 wages
-waging
 wagon
 wagons
 waist

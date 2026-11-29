@@ -27,12 +27,14 @@
     hard: ['ph', 'wh', 'gh', 'qu', 'oi', 'ze', 'mb', 'kn', 'sc', 'ft'],
   };
   const FIELDS = {
-    easy: ['creature', 'food', 'bodypart', 'colour', 'feeling', 'dark', 'bright'],
-    medium: ['building', 'vehicle', 'music', 'bird', 'clothing', 'weapon', 'water', 'fruit', 'tool', 'myth', 'drink'],
-    hard: ['tree', 'flower', 'metal', 'gem', 'furniture'],
+    easy: ['creature', 'food', 'bodypart', 'colour', 'feeling', 'dark', 'bright', 'family', 'sound', 'weather', 'sweet', 'job', 'land'],
+    medium: ['building', 'vehicle', 'music', 'bird', 'clothing', 'weapon', 'water', 'fruit', 'tool', 'myth', 'drink',
+      'bug', 'sealife', 'vegetable', 'sport', 'game', 'shape', 'space', 'magic'],
+    hard: ['tree', 'flower', 'metal', 'gem', 'furniture', 'dance'],
   };
   const FIELD_SUB = { dark: 'ominous, grim', bright: 'joyful, glad' };
-  const FIELD_LABEL = { bodypart: 'BODY PART', colour: 'COLOUR', dark: 'DARK', bright: 'BRIGHT' };
+  const FIELD_LABEL = { bodypart: 'BODY PART', colour: 'COLOUR', dark: 'DARK', bright: 'BRIGHT', sealife: 'SEA LIFE', land: 'LANDSCAPE',
+    game: 'GAME / TOY', job: 'JOB' };
 
   /* ---------------- atoms ---------------- */
   const ATOMS = {

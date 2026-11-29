@@ -3,6 +3,7 @@ alder
 almond
 ash
 aspen
+bamboo
 banyan
 baobab
 beech

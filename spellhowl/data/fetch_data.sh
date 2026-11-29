@@ -17,6 +17,73 @@ get https://raw.githubusercontent.com/first20hours/google-10000-english/master/L
 get https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/en raw/ldnoobw-en.txt
 get https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/LICENSE raw/ldnoobw-LICENSE
 
+# dariusk/corpora category lists (CC0) for the semantic fields
+mkdir -p raw/fields/corpora
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/birds_antarctica.json raw/fields/corpora/animals_birds_antarctica.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/birds_north_america.json raw/fields/corpora/animals_birds_north_america.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/cats.json raw/fields/corpora/animals_cats.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/collateral_adjectives.json raw/fields/corpora/animals_collateral_adjectives.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/common.json raw/fields/corpora/animals_common.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/dinosaurs.json raw/fields/corpora/animals_dinosaurs.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/dogs.json raw/fields/corpora/animals_dogs.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/donkeys.json raw/fields/corpora/animals_donkeys.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/horses.json raw/fields/corpora/animals_horses.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/ponies.json raw/fields/corpora/animals_ponies.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/animals/rabbits.json raw/fields/corpora/animals_rabbits.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/architecture/rooms.json raw/fields/corpora/architecture_rooms.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/colors/crayola.json raw/fields/corpora/colors_crayola.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/colors/paints.json raw/fields/corpora/colors_paints.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/colors/web_colors.json raw/fields/corpora/colors_web_colors.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/colors/xkcd.json raw/fields/corpora/colors_xkcd.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/apple_cultivars.json raw/fields/corpora/foods_apple_cultivars.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/beer_styles.json raw/fields/corpora/foods_beer_styles.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/breads_and_pastries.json raw/fields/corpora/foods_breads_and_pastries.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/combine.json raw/fields/corpora/foods_combine.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/condiments.json raw/fields/corpora/foods_condiments.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/curds.json raw/fields/corpora/foods_curds.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/fruits.json raw/fields/corpora/foods_fruits.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/herbs_n_spices.json raw/fields/corpora/foods_herbs_n_spices.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/hot_peppers.json raw/fields/corpora/foods_hot_peppers.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/iba_cocktails.json raw/fields/corpora/foods_iba_cocktails.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/menuItems.json raw/fields/corpora/foods_menuItems.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/pizzaToppings.json raw/fields/corpora/foods_pizzaToppings.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/sandwiches.json raw/fields/corpora/foods_sandwiches.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/sausages.json raw/fields/corpora/foods_sausages.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/tea.json raw/fields/corpora/foods_tea.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/foods/vegetables.json raw/fields/corpora/foods_vegetables.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/games/board_games.json raw/fields/corpora/games_board_games.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/geography/oceans.json raw/fields/corpora/geography_oceans.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/geography/rivers.json raw/fields/corpora/geography_rivers.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/humans/bodyParts.json raw/fields/corpora/humans_bodyParts.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/humans/moods.json raw/fields/corpora/humans_moods.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/humans/occupations.json raw/fields/corpora/humans_occupations.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/building-materials.json raw/fields/corpora/materials_building-materials.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/fabrics.json raw/fields/corpora/materials_fabrics.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/gemstones.json raw/fields/corpora/materials_gemstones.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/layperson-metals.json raw/fields/corpora/materials_layperson-metals.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/metals.json raw/fields/corpora/materials_metals.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/materials/natural-materials.json raw/fields/corpora/materials_natural-materials.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/music/genres.json raw/fields/corpora/music_genres.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/music/instruments.json raw/fields/corpora/music_instruments.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/egyptian_gods.json raw/fields/corpora/mythology_egyptian_gods.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/greek_gods.json raw/fields/corpora/mythology_greek_gods.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/greek_monsters.json raw/fields/corpora/mythology_greek_monsters.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/monsters.json raw/fields/corpora/mythology_monsters.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/norse_gods.json raw/fields/corpora/mythology_norse_gods.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/mythology/roman_deities.json raw/fields/corpora/mythology_roman_deities.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/objects/clothing.json raw/fields/corpora/objects_clothing.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/objects/containers.json raw/fields/corpora/objects_containers.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/objects/objects.json raw/fields/corpora/objects_objects.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/plants/flowers.json raw/fields/corpora/plants_flowers.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/plants/plants.json raw/fields/corpora/plants_plants.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/religion/fictional_religions.json raw/fields/corpora/religion_fictional_religions.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/science/elements.json raw/fields/corpora/science_elements.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/science/planets.json raw/fields/corpora/science_planets.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/sports/sports.json raw/fields/corpora/sports_sports.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/data/words/interjections.json raw/fields/corpora/words_interjections.json
+get https://raw.githubusercontent.com/dariusk/corpora/master/README.md raw/fields/corpora-README.md   # states the CC0 licence
+# Wiktionary categories and Thesaurus pages: python3 fetch_wiktionary.py (slow and polite; results committed)
+
 if [ ! -d raw/wordnet/package/dict ]; then
   curl -sSfL -o /tmp/wordnet-db.tgz https://registry.npmjs.org/wordnet-db/-/wordnet-db-3.1.14.tgz
   mkdir -p raw/wordnet && tar xzf /tmp/wordnet-db.tgz -C raw/wordnet

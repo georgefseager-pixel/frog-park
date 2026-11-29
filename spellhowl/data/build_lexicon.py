@@ -55,7 +55,8 @@ FIELDS = {
     'weapon':    dict(roots=[('weapon', 1)], hint='made for battle'),
     'clothing':  dict(roots=[('clothing', 1), ('headdress', 1), ('footwear', 2)], hint='something worn'),
     'building':  dict(roots=[('building', 1), ('housing', 1), ('tower', 1), ('fortification', 1),
-                             ('place_of_worship', 1)], hint='walls and a roof'),
+                             ('place_of_worship', 1), ('mercantile_establishment', 1), ('factory', 1), ('museum', 1)],
+                      extra_roots=[('place_of_business', 1), ('station', 1)], hint='walls and a roof'),
     'drink':     dict(roots=[('beverage', 1), ('alcohol', 1)], hint='something to drink'),
     'bird':      dict(roots=[('bird', 1)], hint='feathered flier'),
     'tree':      dict(roots=[('tree', 1)], hint='trunk and crown'),
@@ -63,16 +64,96 @@ FIELDS = {
     'feeling':   dict(roots=[('feeling', 1), ('emotion', 1)], lex='noun.feeling', hint='of the heart'),
     'vehicle':   dict(roots=[('vehicle', 1), ('craft', 2)], hint='it carries you'),
     'metal':     dict(roots=[('metallic_element', 1), ('alloy', 1)], hint='forged or mined'),
-    'music':     dict(roots=[('musical_instrument', 1), ('music_genre', 1), ('musical_composition', 1)],
-                      hint='song and sound'),
-    'water':     dict(roots=[('body_of_water', 1), ('precipitation', 3), ('wave', 1)], hint='wet and wild'),
+    'music':     dict(roots=[('musical_instrument', 1), ('music_genre', 1), ('musical_composition', 1), ('tune', 1),
+                             ('song', 1), ('chord', 2), ('rhythm', 1)], hint='song and sound'),
+    'water':     dict(roots=[('body_of_water', 1), ('precipitation', 3), ('wave', 1), ('water', 1), ('water', 2), ('water', 6),
+                             ('ice', 1), ('ice', 2), ('fog', 1), ('mist', 1), ('dew', 1), ('tide', 1), ('flood', 1), ('well', 1)],
+                      hint='wet and wild'),
     'fruit':     dict(roots=[('edible_fruit', 1), ('fruit', 1), ('berry', 1), ('berry', 2)], hint='sweet harvest'),
     'tool':      dict(roots=[('tool', 1), ('hand_tool', 1)], extra_roots=[('implement', 1)], hint='a maker\'s aid'),
-    'furniture': dict(roots=[('furniture', 1)], hint='fills a room'),
+    'furniture': dict(roots=[('furniture', 1), ('rug', 1), ('mirror', 1)], extra_roots=[('furnishing', 2)], hint='fills a room'),
     'gem':       dict(roots=[('gem', 2), ('precious_stone', 1), ('jewel', 1), ('jewelry', 1)], hint='glitters'),
     'myth':      dict(roots=[('imaginary_being', 1), ('mythical_being', 1), ('spiritual_being', 1),
                              ('mythical_monster', 1)], hint='legend and lore'),
+    # added fields
+    'bug':       dict(roots=[('insect', 1), ('arachnid', 1), ('worm', 1), ('myriapod', 1)], hint='creepy crawly'),
+    'sealife':   dict(roots=[('fish', 1), ('crustacean', 1), ('mollusk', 1), ('cetacean', 1), ('coelenterate', 1),
+                             ('echinoderm', 1)], hint='under the waves'),
+    'vegetable': dict(roots=[('vegetable', 1), ('vegetable', 2)], hint='from the garden'),
+    'sweet':     dict(roots=[('dessert', 1), ('confection', 1), ('candy', 1), ('cake', 3), ('pastry', 2), ('cookie', 1)],
+                      hint='a sugary treat'),
+    'sport':     dict(roots=[('sport', 1), ('athletic_game', 1)], hint='win the match'),
+    'job':       dict(roots=[('skilled_worker', 1), ('professional', 1)], extra_roots=[('worker', 1)], hint='what people do'),
+    'weather':   dict(roots=[('weather', 1), ('atmospheric_phenomenon', 1)], hint='sun, wind and rain'),
+    'land':      dict(roots=[('geological_formation', 1), ('natural_elevation', 1)], hint='hill and dale'),
+    'space':     dict(roots=[('celestial_body', 1), ('star', 1), ('planet', 1), ('planet', 3)], hint='among the stars'),
+    'shape':     dict(roots=[('plane_figure', 1), ('solid', 3)], lex='noun.shape', hint='circle, square, star'),
+    'dance':     dict(roots=[('dance', 3)], hint='step to the beat'),
+    'game':      dict(roots=[('game', 1), ('game', 3), ('toy', 1), ('board_game', 1), ('card_game', 1)], hint='games and toys'),
+    'family':    dict(roots=[('relative', 1)], hint='kith and kin'),
+    'sound':     dict(roots=[('noise', 1), ('sound', 4)], hint='bang, buzz, boom'),
+    'magic':     dict(roots=[('magic', 1), ('sorcery', 1), ('incantation', 1), ('potion', 1)], hint='spells and wonders'),
 }
+
+# ---------------------------------------------------------------------------------------------
+# External category lists, used to widen the fields (and to admit everyday words the base list
+# lacks, such as taco or latte). Err on the side of inclusion: a word any source puts in a field
+# joins it (as extra); it is core when it is common and at least two sources agree.
+#   raw/fields/wiktionary.json   Wiktionary topic categories (en:Colors, en:Insects, ...) crawled by
+#                                data/fetch_wiktionary.py, CC BY-SA 4.0
+#   raw/fields/corpora/*.json    dariusk/corpora category lists, CC0
+#   curation.json "add"          hand lists per field
+# ---------------------------------------------------------------------------------------------
+CORPORA_MAP = {
+    'animals_common': ['creature'], 'animals_collateral_adjectives': ['creature'], 'animals_dinosaurs': ['creature', 'myth'],
+    'animals_dogs': ['creature'], 'animals_cats': ['creature'], 'animals_horses': ['creature'], 'animals_ponies': ['creature'],
+    'animals_donkeys': ['creature'], 'animals_rabbits': ['creature'],
+    'animals_birds_antarctica': ['bird', 'creature'], 'animals_birds_north_america': ['bird', 'creature'],
+    'colors_crayola': ['colour'], 'colors_xkcd': ['colour'], 'colors_web_colors': ['colour'], 'colors_paints': ['colour'],
+    'foods_fruits': ['fruit', 'food'], 'foods_vegetables': ['vegetable', 'food'], 'foods_breads_and_pastries': ['food'],
+    'foods_condiments': ['food'], 'foods_herbs_n_spices': ['food'], 'foods_menuItems': ['food'], 'foods_pizzaToppings': ['food'],
+    'foods_sandwiches': ['food'], 'foods_curds': ['food'], 'foods_sausages': ['food'], 'foods_hot_peppers': ['vegetable', 'food'],
+    'foods_apple_cultivars': ['fruit'], 'foods_tea': ['drink'], 'foods_beer_styles': ['drink'], 'foods_iba_cocktails': ['drink'],
+    'plants_flowers': ['flower'], 'music_instruments': ['music'], 'music_genres': ['music'],
+    'materials_gemstones': ['gem'], 'materials_metals': ['metal'], 'materials_layperson-metals': ['metal'],
+    'mythology_monsters': ['myth'], 'mythology_greek_monsters': ['myth'],
+    'objects_clothing': ['clothing'], 'humans_bodyParts': ['bodypart'], 'humans_moods': ['feeling'],
+    'humans_occupations': ['job'], 'sports_sports': ['sport'], 'games_board_games': ['game'], 'science_planets': ['space'],
+}
+EXT_DIR = os.path.join(RAW, 'fields')
+
+def _strings(o, out):
+    if isinstance(o, str):
+        out.append(o)
+    elif isinstance(o, list):
+        for v in o: _strings(v, out)
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            if k.lower() in ('description', 'source', 'hex', 'url', 'rgb', 'notes'): continue
+            _strings(v, out)
+
+def load_external():
+    """field -> {word: set(sources)}. Single lowercase words only; Wiktionary titles that are
+    capitalised (proper nouns such as Mars) are skipped."""
+    ext = defaultdict(lambda: defaultdict(set))
+    wj = os.path.join(EXT_DIR, 'wiktionary.json')
+    if os.path.exists(wj):
+        for f, titles in json.load(open(wj)).items():
+            for t in titles:
+                if t[:1].islower() and WORD_RE.match(t): ext[f][t].add('wiktionary')
+    for stem, fields in CORPORA_MAP.items():
+        path = os.path.join(EXT_DIR, 'corpora', stem + '.json')
+        if not os.path.exists(path): continue
+        vals = []; _strings(json.load(open(path)), vals)
+        for v in vals:
+            w = v.strip().lower()
+            if WORD_RE.match(w):
+                for f in fields: ext[f][w].add('corpora')
+    for f, c in json.load(open(os.path.join(HERE, 'curation.json'))).items():
+        if f.startswith('_'): continue
+        for w in c.get('add', '').split(): ext[f][w].add('curated')
+    return ext
+
 SENTIMENT_FIELDS = {
     'dark':   dict(hint='dark and ominous'),
     'bright': dict(hint='bright and joyful'),
@@ -234,6 +315,8 @@ for w in bad:
         BLOCK.add(w + suf)
     if w.endswith('e'):
         BLOCK |= {w + 'd', w[:-1] + 'ing'}
+# innocent words caught only by the automatic inflections above (fri + es -> fries)
+BLOCK -= {'fries'}
 
 # ---------------------------------------------------------------------------------------------
 # 4. Dictionary acceptance
@@ -326,6 +409,19 @@ for w in ALPHA:
 for w in IRREGULAR + ['their', 'there', 'these', 'those', 'whose', 'which', 'whom']:
     if not junk(w):
         accepted.setdefault(w, w)
+# everyday words the base list lacks, admitted because a category source vouches for them
+EXT = load_external()
+admitted = 0
+for f, ws in EXT.items():
+    for w, srcs in ws.items():
+        if w in accepted or junk(w): continue
+        # a corpora-only word must also be in dwyl; Wiktionary and the hand lists are dictionaries in their own right
+        if w in ALPHA or srcs & {'wiktionary', 'curated'}:
+            if w in WN_ANY and w not in WN_LOWER and 'curated' not in srcs: continue   # WordNet knows it only capitalised: a proper noun
+            accepted[w] = w; admitted += 1
+            for pl in inflections(w, {'n'}):
+                if pl in ALPHA and pl not in accepted and not junk(pl): accepted[pl] = w
+print(f'  admitted {admitted} words from category sources')
 WORDS = sorted(accepted)
 INDEX = {w: i for i, w in enumerate(WORDS)}
 print(f'  {len(WORDS)} words accepted; rejected: {dict(reasons)}')
@@ -482,6 +578,19 @@ FIELD_OUT['feeling'] = (FIELD_OUT['feeling'][0] | _fc, (FIELD_OUT['feeling'][1] 
 for w in ('doubt', 'happy', 'sad', 'angry', 'afraid', 'lonely', 'curious', 'trust', 'bliss', 'jealous', 'nervous', 'proud', 'calm'):
     assert w in FIELD_OUT['feeling'][0] | FIELD_OUT['feeling'][1], f'{w} should be a feeling'
 
+# widen every field with the external category sources (see load_external)
+for name in FIELDS:
+    core, extra = FIELD_OUT[name]
+    before = len(core) + len(extra)
+    for w, srcs in EXT.get(name, {}).items():
+        if w not in INDEX or w in core: continue
+        agree = len(srcs) + (1 if w in extra else 0)
+        if TIER[INDEX[w]] <= 2 and agree >= 2: core.add(w); extra.discard(w)
+        else: extra.add(w)
+        for pl in inflections(w, {'n'}):
+            if pl in INDEX and accepted.get(pl) == w and pl not in core: extra.add(pl)
+    print(f'  {name}: +{len(core) + len(extra) - before} from category sources')
+
 # hand curation of core lists (data/curation.json)
 CUR = json.load(open(os.path.join(HERE, 'curation.json')))
 for name, c in CUR.items():
@@ -525,6 +634,22 @@ unholy wretched vicious savage brutal merciless ruthless sorcery hex witchcraft 
 bane scourge doomsday apocalypse abyss void eerie uncanny sombre somber dismal dreary desolate
 forsaken coffin noose sinful
 treacherous betrayal traitor villain villainous monstrous monster
+creepy spooky scary frightening fearsome fearful frightful petrifying chilling bloodcurdling spine
+shadows sullen murkiness gloomily grimly grisly gory deathly mortal lethal fatal toxic noxious
+malign malignant sinisterly ominously menacingly threat peril perilous danger dangerous hazard doomful
+cursed accursed bewitched hexed jinxed haunt spook spectral wraithlike skeletal zombie vampire
+werewolf ghoulishly corpse cadaver mortuary morgue graveyard cemetery sepulchre sepulcher catacomb
+dungeon tormentor tyrant tyranny oppression wrathful furious rageful hateful loathsome loathing
+detestable abominable abomination odious repugnant repulsive revolting gruesomely grotesque
+sinister bleakness dusk twilight nightfall gloaming murky shady storm tempest thunderous
+grief grieving mournful lament lamentable tragic tragedy doleful woeful forlorn bereft lonely
+sorrowful melancholy melancholic despondent hopeless hopelessness dismay dread dreading lurk
+lurking creep creeping slither stalk stalker prowl prowler predator prey bite fang venomously
+poisoned rotting decaying moldering mouldering festering putrefied fetid foetid rancid stench
+sickly blighted withered wilted ashen pallid deathlike hollow empty bleak barren wasteland ruins
+ruinous wreck wreckage havoc chaos mayhem doom doomsday ruinous calamity catastrophe disaster
+cataclysm wicked wickedly evilly evildoer malefactor fiendishly hell hellfire brimstone inferno
+damnation doomed sacrifice ritual occult cult heresy blasphemy profane unclean corrupt corruption
 """.split())
 BRIGHT_SEEDS = set("""
 joy joyful joyous happy happiness glad gladness bright brightness radiant radiance shine shining
@@ -535,6 +660,23 @@ triumph victory celebrate celebration festive merry jolly laugh laughter smile s
 bloom blossom spring rainbow star starlight heaven heavenly angel angelic blessed blessing kindly
 beautiful beauty lovely charming sweet friendly hug cherish peace peaceful serene calm
 harmony brave courage heroic faith faithful vivid lively
+radiantly brilliant brilliance luminous luminance lustrous shimmering shimmer twinkle twinkling dazzle
+dazzling beaming  sunbeam sunlit daylight daybreak morning summer midsummer blossoming flourishing
+thrive thriving fresh freshness bloom blooming flower flowery fragrant sweetness honeyed sugary
+cheery chirpy bubbly bouncy sprightly spry zestful zest zippy perky upbeat buoyant jaunty breezy
+carefree lighthearted giddy gleeful glee jubilant jubilation elated elation euphoric euphoria
+ecstatic ecstasy exuberant exuberance exultant rapture rapturous merriment mirth mirthful jovial
+convivial genial amiable affable cordial warmhearted tender tenderness caring compassion compassionate
+generous generosity gracious kindhearted benevolent benevolence goodwill  goodness virtue
+virtuous noble honour honor hero heroine champion triumphant victorious   success
+successful prosper prosperous prosperity fortune fortunate lucky luck blessed bless miracle
+miraculous magical enchanting enchanted delightfully lovingly adorable cute darling  sweetheart
+beloved treasure precious    festival  fiesta carnival holiday celebrate
+cheers hooray hurrah bravo welcome welcoming hospitable  safety haven sanctuary comfort cosy
+cozy snug homely hearth embrace cuddle kiss friendship friend  buddy comrade companion 
+unity hopefulness optimism optimistic confident confidence proud pride content contented contentment
+satisfied satisfaction pleased pleasure pleasant agreeable lovely lovable gorgeous pretty 
+radiate shining sparkly glittery golden silvery rosy pink pastel rainbow colourful colorful
 """.split())
 
 def wn_expand(seeds, depth_senses=2):
@@ -593,8 +735,25 @@ for w in (dark_c | dark_x) & (bright_c | bright_x):
     keep_bright = w in BRIGHT_SEEDS or lem in BRIGHT_SEEDS
     if not keep_dark: dark_c.discard(w); dark_x.discard(w)
     if not keep_bright: bright_c.discard(w); bright_x.discard(w)
+# Wiktionary Thesaurus synonyms (raw/fields/thesaurus.json): extra members, core when common and
+# AFINN agrees; a word listed on both sides joins neither (unless it is a seed)
+TJ = os.path.join(EXT_DIR, 'thesaurus.json')
+if os.path.exists(TJ):
+    TH = json.load(open(TJ))
+    td, tb = set(TH.get('dark', [])), set(TH.get('bright', []))
+    for words_, other, c, x, sign, seeds in ((td - tb, tb, dark_c, dark_x, -1, DARK_SEEDS), (tb - td, td, bright_c, bright_x, 1, BRIGHT_SEEDS)):
+        for w in words_:
+            if w not in INDEX or w in c: continue
+            opp = (bright_c | bright_x) if sign < 0 else (dark_c | dark_x)
+            if w in opp and w not in seeds: continue
+            if TIER[INDEX[w]] <= 2 and afinn.get(w, 0) * sign >= 2: c.add(w); x.discard(w)
+            else: x.add(w)
+    fc, fx = FIELD_OUT['feeling']
+    for w in TH.get('feeling', []):
+        if w in INDEX and w not in fc: fx.add(w)
+
 # hand-checked misfits from WordNet's secondary senses: kept out of core (still accepted as extra)
-CONN_DEMOTE = set('blame blamed darned null lousy gay leading prima starring'.split())
+CONN_DEMOTE = set('blame blamed darned null lousy gay leading prima starring empty'.split())
 for c, x in ((dark_c, dark_x), (bright_c, bright_x)):
     moved = c & CONN_DEMOTE; c -= moved; x |= moved
 FIELD_OUT['dark'] = (dark_c, dark_x)

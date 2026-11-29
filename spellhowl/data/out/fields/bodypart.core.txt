@@ -10,11 +10,13 @@ belly
 biceps
 bladder
 bone
+bottom
 bowel
 brain
 breast
 bronchus
 brow
+calf
 cartilage
 cerebellum
 cheek
@@ -46,6 +48,7 @@ gallbladder
 gland
 gum
 gut
+hair
 hand
 haunch
 head

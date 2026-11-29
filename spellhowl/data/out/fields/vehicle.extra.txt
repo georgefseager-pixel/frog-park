@@ -469,7 +469,6 @@ sedans
 semi
 semis
 sharpie
-sharpies
 sharpshooter
 sharpshooters
 shay
@@ -572,6 +571,7 @@ towers
 tractors
 trailer
 trailers
+trains
 tram
 tramcar
 tramcars
