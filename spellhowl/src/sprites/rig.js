@@ -183,6 +183,16 @@
   const L = (() => { const v = [-0.42, -0.82, 0.42]; const n = Math.hypot(...v); return v.map(x => x / n); })();
   const BANDS = [-0.1, 0.22, 0.55, 0.88]; // l thresholds between bands 1|2|3|4|5
 
+  const BAYER2 = [0, 0.5, 0.75, 0.25];
+  // how much a silhouette edge at (lx, ly) faces the key light (world space)
+  function litEdge(m, shape, lx, ly) {
+    const e = 0.35;
+    const gx = shape.f(lx + e, ly) - shape.f(lx - e, ly), gy = shape.f(lx, ly + e) - shape.f(lx, ly - e);
+    const wx = m[0] * gx + m[2] * gy, wy = m[1] * gx + m[3] * gy;
+    const gl = Math.hypot(wx, wy) || 1;
+    return (wx * L[0] + wy * L[1]) / gl;
+  }
+
   function bandOf(l, bands) {
     bands = bands || BANDS;
     let b = 1;
@@ -253,6 +263,28 @@
           const i = y * W + x;
           part[i] = pi;
           if (pt.flat != null) { band[i] = 0; col[i] = typeof pt.flat === 'string' ? P.IDX[pt.flat] : pt.flat; continue; }
+          if (pt.gel) {
+            // gel: a translucent, glossy volume. Smooth sphere shading from one ellipsoid, light that
+            // passes through and glows in the lower body, thicker (darker) edges, a reflected rim on
+            // the lower right, and 2x2 ordered dither where one band meets the next.
+            const g = pt.gel, [fcx, fcy, frx, fry] = g.form;
+            const u = (lx - fcx) / frx, v = (ly - fcy) / fry, r2 = Math.min(1, u * u + v * v);
+            const nz = Math.sqrt(1 - r2), nn = Math.hypot(u, v, nz) || 1;
+            const D = 0.5 + 0.5 * (u * L[0] + v * L[1] + nz * L[2]) / nn;
+            const gu = u - (g.glow ? g.glow[0] : 0.25), gv = v - (g.glow ? g.glow[1] : 0.4);
+            const Gl = Math.max(0, 1 - (gu * gu / 0.3 + gv * gv / 0.15));
+            const E = r2 * r2 * r2;
+            let V = (g.base ?? 0.1) + 0.62 * D + (g.sss ?? 0.36) * Gl - 0.28 * E * (1 - Gl);
+            if (v > 0.78 && g.contact !== false) V -= (v - 0.78) * 1.1;   // contact shade where it meets the ground
+            const nbnd = g.bands || 4;
+            const th = (BAYER2[(y & 1) * 2 + (x & 1)] - 0.375) * (g.dither ?? 0.42);
+            let b = Math.floor(clamp(V, 0, 0.999) * nbnd + th) + 1;
+            if (r2 > 0.72 && u > 0.05 && v > 0.05 && v < 0.9) b = Math.max(b, g.rimBand || 3);   // reflected rim
+            if (pt.rim !== false && -d < 1.1 && litEdge(m, shape, lx, ly) > 0.55) b = Math.max(b, nbnd);   // lit edge
+            band[i] = clamp(b + tone, 1, Math.min(nbnd + (g.over || 0), pt.ramp.length - 1));
+            bounce[i] = 0;
+            continue;
+          }
           // normal from SDF gradient, bent by depth
           const e = 0.35;
           let gx = shape.f(lx + e, ly) - shape.f(lx - e, ly);
@@ -301,7 +333,7 @@
     for (let pass = 0; pass < 2; pass++) {
       for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
         const i = y * W + x;
-        if (part[i] < 0 || band[i] === 0) continue;
+        if (part[i] < 0 || band[i] === 0 || parts[part[i]].gel) continue;
         let same = 0; const cnt = [0, 0, 0, 0, 0, 0, 0];
         for (const o of nb) {
           const j = i + o;

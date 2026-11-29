@@ -79,6 +79,11 @@ Sprites are not drawn with noise or filters. Each one is a **skeletal rig of sha
   `form` so a torso shades as one mass instead of a pillow per part.
 - **Hard bands**: Lambert is cut into 5 bands (deep shadow, shadow, base, light, highlight), plus a
   crisp 1px lit rim on light-facing edges.
+- **Gel material** (the slimes): instead of per-part banding, the body is shaded as one smooth
+  ellipsoid with light passing *through* it (a glow in the lower body), thicker darker edges, a
+  reflected rim on the lower right, and 2×2 ordered dither only where one band meets the next.
+  Speculars are a soft halo, a crescent streak and a dot; a few suspended bubbles sell the
+  translucency. Eyes are anime-style: two highlights and a tinted lower iris.
 - **Hand-crafted conventions, applied deterministically**:
   - *fur fringe*: light clumps drip as 1–3px spikes into the shadow band below;
   - *orphan clean-up*: lone band pixels take the majority tone; lone silhouette pixels and pinholes go;
@@ -107,11 +112,14 @@ Original designs and names; nothing is taken from existing games.
 
 ### Backdrop
 
-Stepped-band sky (no dither), a sun with a soft halo, drifting fluffy clouds, three rows of rolling
-hills, lollipop trees and tiny cottages on the horizon, a flower meadow with tufts, and ambient
-particles in front of and behind the fighters. Themes per area: `meadow` (midday, petals and
-butterflies), `glade` (under the canopy, light shafts, mushrooms, fireflies), `hill` (golden hour,
-lavender hills, honey motes).
+Painted like a 16-bit title screen, all inside the palette: a deep-to-pale sky gradient with
+ordered dithering confined to narrow seams, a sun with a dithered glow, towering cumulus heaps
+(each puff lit from the upper left, flat shaded bases), three ridges paler with distance
+(atmospheric perspective) with lit shoulders and bright crests, cluster-shaded tree clumps and tiny
+cottages, a perspective meadow whose mown stripes, tufts and flowers grow toward the viewer, and a
+blossom branch reaching in from the corner. Each fighter stands on a grassy battle platform with
+a scalloped edge and an earth rim. Themes: `meadow` (midday), `glade` (canopy, trunks, light
+shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey light).
 
 ## Rules and combat (as built)
 
@@ -186,10 +194,17 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   side; left is mirrored) with stepping feet and a one-pixel walking bob. Characters are palette
   swaps plus headpiece overlays: Wren's wizard hat, Gran's bun, sun hats, a cap, spectacles
   (Wren, Gran, Prof. Fennel, Sorrel, Bea, Daisy, Pip, Maple).
+- `ground.js`: each map's ground is baked once into a single canvas in world pixels: grass in
+  big soft patches (value noise, dithered seams) with tufts and daisies; paths, ponds and
+  tall-grass beds from tile masks smoothed by bilinear interpolation plus noise, so corners round
+  off and edges wobble, each with a rim (a dark grass lip on paths, a wet bank, foam, shade and
+  ripples on water); ledge faces and interiors from the painted tiles; and baked drop shadows
+  under trees, bushes, rocks, signs, fences and houses, one tone darker than the ground beneath.
+  Only moving things (tall-grass sway, water glints, the stove, lanterns) are drawn per frame.
 - `tiles.js`: every tile painted in code from the master palette with fixed patterns (no noise):
   grass with tufts, flower beds, swaying tall grass (where critters hide), dirt paths with soft
   grass edges, a lily pond with ripples and banks, grassy terraces with earth faces, round fruit
-  trees, berry bushes, mossy boulders, white picket fences, garden lanterns, signs, a mailbox,
+  trees and berry bushes with cluster-shaded crowns (overlapping clumps, each lit from the upper left), mossy boulders, white picket fences, garden lanterns, signs, a mailbox,
   spotted mushrooms, stumps, beehives; storybook cottages (scalloped roofs, chimney, round windows
   with flower boxes, a rounded door with a heart window, a sign icon); interiors (floorboards,
   striped wallpaper over a wooden dado, windows with flower boxes, counter, a pink quilted bed,

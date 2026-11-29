@@ -44,7 +44,9 @@
       mark: (x, y) => (y > 55 ? -1 : 0) },
     { name: 'buttons', bone: 'body', ramp: R.star, flat: 'lemon', noOutline: true, shape: S.union(0, S.circle(29.5, 50.5, 0.9), S.circle(29.8, 53.5, 0.9)) },
     // head: hair behind, face, fringe in front
-    { name: 'hairBack', bone: 'head', ramp: R.hair, R: 7, form: [26, 34, 12, 12, 0.5], shape: S.circle(27, 36, 11.3) },
+    // a soft bob: rounded at the back with a little flick, combed strands catching the light
+    { name: 'hairBack', bone: 'head', ramp: R.hair, R: 7, form: [26, 34, 12, 12, 0.5], strands: { angle: 75, period: 3.2, amp: 0.22 },
+      shape: S.union(1.5, S.circle(27.6, 35.4, 10.6), S.chain([[20, 40, 3.2], [18.5, 44.5, 2.2], [20.5, 46.5, 1.2]], 1)) },
     { name: 'face', bone: 'head', ramp: R.skin, R: 7, tone: 1, rim: false, form: [31, 36, 10, 10, 0.45], shape: S.ellipse(30.2, 37.6, 8.6, 8.3) },
     { name: 'fringe', bone: 'head', ramp: R.hair, R: 3, cast: 'line', form: [28, 30, 10, 4, 0.5],
       shape: S.poly([[19.5, 29.5], [38.5, 28.5], [38.5, 32], [35.5, 31], [33, 33.6], [30.5, 31.4], [27.5, 33.8], [24.5, 31.6], [21, 34]], 0.5) },
@@ -64,14 +66,16 @@
     { name: 'hand', bone: 'armF', ramp: R.skin, R: 1.8, cast: 'shadow', shape: S.circle(36.6, 54, 2.1) },
   ];
 
-  const eyeOpen = [[0, 0, 'white'], [1, 0, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [0, 2, 'ink'], [1, 2, 'ink']];
+  // big chibi eyes: a lash line, a shine, and a blue tint in the lower iris (the far eye is narrower)
+  const eyeNear = [[0, -1, 'ink'], [1, -1, 'ink'], [2, -1, 'ink'], [0, 0, 'white'], [1, 0, 'ink'], [2, 0, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [2, 1, 'ink'], [0, 2, 'ink'], [1, 2, 'ocean'], [2, 2, 'ink']];
+  const eyeFar = [[0, -1, 'ink'], [1, -1, 'ink'], [0, 0, 'white'], [1, 0, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [0, 2, 'ocean'], [1, 2, 'ink']];
   const eyeShut = [[0, 1, 'ink'], [1, 2, 'ink'], [2, 1, 'ink']];
   const eyeHappy = [[0, 2, 'ink'], [1, 1, 'ink'], [2, 2, 'ink']];
-  const eyes = (p) => (p._eye === 'shut' ? eyeShut : p._eye === 'happy' ? eyeHappy : eyeOpen);
+  const eyes = (open) => (p) => (p._eye === 'shut' ? eyeShut : p._eye === 'happy' ? eyeHappy : open);
   const decals = [
-    { name: 'eyeNear', bone: 'head', at: [34.2, 35.6], pixels: eyes },
-    { name: 'eyeFar', bone: 'head', at: [28.6, 35.6], pixels: eyes },
-    { name: 'blush', bone: 'head', at: [26.6, 39.8], pixels: [[0, 0, 'pink'], [1, 0, 'pink'], [8, 0, 'pink'], [9, 0, 'pink']] },
+    { name: 'eyeNear', bone: 'head', at: [34.2, 35.6], pixels: eyes(eyeNear) },
+    { name: 'eyeFar', bone: 'head', at: [28.8, 35.6], pixels: eyes(eyeFar) },
+    { name: 'blush', bone: 'head', at: [26.6, 39.8], pixels: [[0, 0, 'blush'], [1, 0, 'pink'], [9, 0, 'pink'], [10, 0, 'blush']] },
     { name: 'mouth', bone: 'head', at: [31.8, 41.6], pixels: (p) => (p._eye === 'shut' ? [[0, 0, 'skin0'], [1, 0, 'skin0']] : [[0, 0, 'rose'], [1, 1, 'berry'], [2, 0, 'rose']]) },
     { name: 'badge', bone: 'hat', at: [29.5, 22], pixels: [[0, -1, 'lemon'], [-1, 0, 'lemon'], [0, 0, 'white'], [1, 0, 'lemon'], [0, 1, 'honey']] },
     { name: 'glint', bone: 'staff', at: [44.2, 41], pixels: (p) => (p._glow ? [[0, 0, 'white'], [-2, -2, 'butter'], [3, -3, 'white'], [-3, 2, 'butter'], [4, 2, 'butter']] : [[0, 0, 'white']]) },
@@ -84,7 +88,7 @@
     handB: { bone: 'foreB', at: [21, 54] },
   };
 
-  const def = { w: W, h: H, ox: 12, oy: 16, bones, parts, decals, anchors, bounce: 'ice', bands: [-0.12, 0.2, 0.55, 0.85] };
+  const def = { w: W, h: H, ox: 12, oy: 16, bones, parts, decals, anchors, bounce: null, bands: [-0.12, 0.2, 0.55, 0.85] };
 
   const idle = (t) => ({
     body: { sy: [1, 1.015, 1.03, 1.015][t], sx: [1, 0.995, 0.99, 0.995][t] },

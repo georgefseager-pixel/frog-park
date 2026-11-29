@@ -26,15 +26,14 @@
     // the body: a dome that spreads a little where it meets the ground
     const body = S.union(4, S.inter(S.ellipse(cx, cy, rx, ry), S.poly([[0, 0], [W, 0], [W, ground], [0, ground]])), S.ellipse(cx, ground - 2.5, rx * 1.02, 3));
     const eyeL = [cx - rx * 0.46, cy - ry * 0.02], eyeR = [cx - rx * 0.02, cy - ry * 0.02];
-    const er = o.eyeR || [2.7, 3.8];
+    const er = o.eyeR || [3.2, 4.4];
     const parts = [
       ...(o.behind || []),
-      { name: 'body', bone: 'body', ramp, R: Math.min(rx, ry) * 0.7, form: [cx - 2, cy - 2, rx * 1.05, ry * 1.05, 0.55], shape: body,
-        mark: (x, y) => (y > ground - 6 && x > cx - rx * 0.6 ? -1 : 0) },
-      // a lighter, jelly-clear belly
-      { name: 'core', bone: 'body', ramp, R: 6, tone: 1, rim: false, noOutline: true, maxBand: 4,
-        shape: S.ellipse(cx + 2, cy + ry * 0.38, rx * 0.56, ry * 0.32) },
+      { name: 'body', bone: 'body', ramp, shape: body, gel: Object.assign({ form: [cx - 1, cy + 1, rx * 1.04, ry * 1.08] }, o.gel || {}) },
       ...(o.onBody || []),
+      // a few bubbles suspended inside: the body reads as translucent
+      ...[[0.5, 0.42, 1.8], [0.68, 0.1, 1.2], [0.3, 0.62, 1.1]].map(([u, v, r], k) => (
+        { name: 'bubble' + k, bone: 'body', ramp, flat: ramp[4], noOutline: true, shape: S.sub(S.circle(cx + rx * u, cy + ry * v, r + 0.4), S.circle(cx + rx * u + 0.6, cy + ry * v + 0.6, r - 0.5)) })),
       // big round eyes, blush and a shine
       { name: 'eyeL', bone: 'face', ramp: R.eye, flat: 'ink', noOutline: true, show: true, shape: S.ellipse(eyeL[0], eyeL[1], er[0], er[1]) },
       { name: 'eyeR', bone: 'face', ramp: R.eye, flat: 'ink', noOutline: true, show: true, shape: S.ellipse(eyeR[0], eyeR[1], er[0], er[1]) },
@@ -42,20 +41,26 @@
         shape: S.ellipse(cx - rx * 0.24, cy + ry * 0.3, rx * 0.16, ry * 0.15) },
       { name: 'blushL', bone: 'face', ramp: R.petal, flat: o.blush || 'pink', noOutline: true, shape: S.ellipse(eyeL[0] - 2, eyeL[1] + er[1] + 2.5, 2.6, 1.3) },
       { name: 'blushR', bone: 'face', ramp: R.petal, flat: o.blush || 'pink', noOutline: true, shape: S.ellipse(eyeR[0] + 2.5, eyeR[1] + er[1] + 2.5, 2.6, 1.3) },
-      { name: 'shine', bone: 'body', ramp, flat: 'white', noOutline: true, shape: S.ellipse(cx - rx * 0.42, cy - ry * 0.55, rx * 0.2, ry * 0.11, -28) },
-      { name: 'shine2', bone: 'body', ramp, flat: 'white', noOutline: true, shape: S.circle(cx - rx * 0.12, cy - ry * 0.72, 1.3) },
+      // glossy speculars: a soft halo, a bright curved streak and a small dot
+      { name: 'halo', bone: 'body', ramp, flat: ramp[4], noOutline: true, shape: S.ellipse(cx - rx * 0.44, cy - ry * 0.5, rx * 0.3, ry * 0.2, -30) },
+      { name: 'shine', bone: 'body', ramp, flat: 'white', noOutline: true, shape: S.sub(S.ellipse(cx - rx * 0.44, cy - ry * 0.5, rx * 0.22, ry * 0.13, -30), S.ellipse(cx - rx * 0.38, cy - ry * 0.42, rx * 0.2, ry * 0.1, -30)) },
+      { name: 'shine2', bone: 'body', ramp, flat: 'white', noOutline: true, shape: S.circle(cx - rx * 0.12, cy - ry * 0.74, 1.4) },
+      { name: 'shine3', bone: 'body', ramp, flat: ramp[4], noOutline: true, shape: S.circle(cx + rx * 0.62, cy + ry * 0.34, 1.1) },
       ...(o.front || []),
     ];
-    const eyeDecal = (ex, ey) => (p) => {
+    // anime eyes: two highlights and a tinted lower iris (iris colour per critter)
+    const iris = o.iris || 'grape';
+    const eyeDecal = () => (p) => {
       const e = p._eye;
-      if (e === 'shut') return [[-2, 0, 'ink'], [-1, 1, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [2, 0, 'ink']];
-      if (e === 'dizzy') return [[-1, -2, 'white'], [0, -2, 'white'], [1, -1, 'white'], [1, 0, 'white'], [0, 1, 'white'], [-1, 0, 'white'], [0, 0, 'white']];
-      if (e === 'angry') return [[-1, -2, 'white'], [-2, -4, 'ink'], [-1, -4, 'ink'], [0, -5, 'ink'], [1, -5, 'ink'], [2, -6, 'ink']];
-      return [[-1, -2, 'white'], [0, -2, 'white'], [-1, -1, 'white'], [1, 1, 'white']];
+      if (e === 'shut') return [[-3, 0, 'ink'], [-2, 1, 'ink'], [-1, 1, 'ink'], [0, 1, 'ink'], [1, 1, 'ink'], [2, 0, 'ink']];
+      if (e === 'dizzy') return [[-1, -2, 'white'], [0, -2, 'white'], [1, -1, 'white'], [1, 0, 'white'], [0, 1, 'white'], [-1, 0, 'white'], [0, 0, 'white'], [-2, 1, 'white'], [-1, 2, 'white']];
+      const hl = [[-2, -3, 'white'], [-1, -3, 'white'], [-2, -2, 'white'], [-1, -2, 'white'], [1, 1, 'white'], [-1, 2, iris], [0, 2, iris], [0, 3, iris], [-1, 3, iris], [1, 2, iris]];
+      if (e === 'angry') return [...hl, [-3, -6, 'ink'], [-2, -6, 'ink'], [-1, -6, 'ink'], [0, -7, 'ink'], [1, -7, 'ink'], [2, -8, 'ink']];
+      return hl;
     };
     const decals = [
-      { name: 'eyeLd', bone: 'face', at: eyeL, pixels: eyeDecal(...eyeL) },
-      { name: 'eyeRd', bone: 'face', at: eyeR, pixels: eyeDecal(...eyeR) },
+      { name: 'eyeLd', bone: 'face', at: eyeL, pixels: eyeDecal() },
+      { name: 'eyeRd', bone: 'face', at: eyeR, pixels: eyeDecal() },
       { name: 'smile', bone: 'face', at: [cx - rx * 0.24, cy + ry * 0.22], when: (p) => !(p._show || []).includes('mouthOpen'),
         pixels: (p) => (p._eye === 'shut' || p._eye === 'dizzy' ? [[-1, 1, 'ink'], [0, 0, 'ink'], [1, 1, 'ink']] : [[-2, 0, 'ink'], [-1, 1, 'ink'], [0, 0, 'ink'], [1, 1, 'ink'], [2, 0, 'ink']]) },
       { name: 'fang', bone: 'face', at: [cx - rx * 0.3, cy + ry * 0.2], when: (p) => (p._show || []).includes('mouthOpen'), pixels: [[0, 0, 'white'], [0, 1, 'white']] },
@@ -81,7 +86,7 @@
       stagger0: sq(1.08, 0.92, { body: { sx: 1.08, sy: 0.92, r: 3 }, topL: { r: 24 }, topR: { r: 30 }, top: { r: 18 }, _eye: 'dizzy', _show: ['eyeL', 'eyeR'] }),
       stagger1: sq(0.95, 1.05, { body: { sx: 0.95, sy: 1.05, r: -3 }, topL: { r: 16 }, topR: { r: 22 }, top: { r: 12 }, _eye: 'dizzy', _show: ['eyeL', 'eyeR'] }),
     };
-    return { def: { w: W, h: H, bones, parts, decals, anchors, bounce: o.bounce || 'cloud', bands: [-0.15, 0.18, 0.5, 0.82] }, POSES: P };
+    return { def: { w: W, h: H, bones, parts, decals, anchors, bounce: null, bands: [-0.15, 0.18, 0.5, 0.82] }, POSES: P };
   }
 
   function make(id, o, smearCols, extra) {
@@ -104,12 +109,12 @@
   {
     const cx = 50, cy = 56, rx = 24, ry = 20, top = cy - ry;
     const ear = (bone, x, dx, tone) => [
-      { name: bone + 'ear', bone, ramp: R.jelly, R: 4, tone, cast: 'shadow', form: [x + dx * 3, top - 10, 6, 12, 0.5],
-        shape: S.chain([[x, top + 5, 5.5], [x + dx * 3, top - 8, 5], [x + dx * 4, top - 18, 3.4]], 2.5) },
+      { name: bone + 'ear', bone, ramp: R.jelly, tone, gel: { form: [x + dx * 3.5, top - 7, 7, 14], glow: [0.1, 0.3], sss: 0.25, contact: false },
+        shape: S.chain([[x, top + 4, 4.2], [x + dx * 2.5, top - 5, 5.2], [x + dx * 4.5, top - 14, 5], [x + dx * 5, top - 18, 3.6]], 2.5) },
       { name: bone + 'in', bone, ramp: R.petal, R: 2, tone: tone - 1, rim: false, noOutline: true,
-        shape: S.chain([[x + dx * 1.5, top - 2, 2.2], [x + dx * 3.5, top - 14, 1.6]], 1) },
+        shape: S.chain([[x + dx * 1.6, top - 1, 1.6], [x + dx * 3, top - 7, 2.6], [x + dx * 4.4, top - 14, 2.2]], 1.2) },
     ];
-    make('jelly', { W: 96, H: 82, cx, cy, rx, ry, ground: 78, ramp: R.jelly, topH: 22,
+    make('jelly', { W: 96, H: 82, cx, cy, rx, ry, ground: 78, ramp: R.jelly, topH: 22, iris: 'berry',
       behind: ear('topR', cx + 7, 1, -1),
       front: ear('topL', cx - 8, -1, 0),
       decals: [{ name: 'heart', bone: 'body', at: [cx + 9, cy + 9], pixels: [[0, 0, 'blush'], [2, 0, 'blush'], [-1, 1, 'blush'], [0, 1, 'white'], [1, 1, 'blush'], [2, 1, 'blush'], [3, 1, 'blush'], [0, 2, 'blush'], [1, 2, 'blush'], [2, 2, 'blush'], [1, 3, 'blush']] }],
@@ -120,7 +125,7 @@
   {
     const cx = 50, cy = 58, rx = 23, ry = 19, top = cy - ry;
     const leaf = (x0, y0, x1, y1, r) => S.cap(x0, y0, x1, y1, r, 0.6);
-    make('moss', { W: 96, H: 84, cx, cy, rx, ry, ground: 79, ramp: R.moss, topH: 20, blush: 'blush', eyeR: [2.6, 3.4],
+    make('moss', { W: 96, H: 84, cx, cy, rx, ry, ground: 79, ramp: R.moss, topH: 20, blush: 'blush', iris: 'teal',
       onBody: [
         // a soft moss cap draped over the crown
         { name: 'mossCap', bone: 'body', ramp: R.leafy, R: 5, form: [cx - 4, top + 4, 18, 8, 0.6], fringe: { period: 3, len: 2 },
@@ -141,11 +146,7 @@
   /* king: big honey slime with a crown and a splendid moustache --------------------------- */
   {
     const cx = 66, cy = 76, rx = 40, ry = 32, top = cy - ry;
-    const drip = (x, len) => S.union(1, S.cap(x, cy + ry * 0.55, x, cy + ry * 0.55 + len, 2.4, 2), S.circle(x, cy + ry * 0.55 + len + 1, 2.8));
-    make('king', { W: 132, H: 116, cx, cy, rx, ry, ground: 110, ramp: R.honey, topH: 20, eyeR: [3.8, 5.2], blush: 'orange',
-      onBody: [
-        { name: 'drips', bone: 'body', ramp: R.honey, R: 2, tone: -1, rim: false, shape: S.union(0, drip(cx + 18, 6), drip(cx + 30, 3), drip(cx - 6, 4)) },
-      ],
+    make('king', { W: 132, H: 116, cx, cy, rx, ry, ground: 110, ramp: R.honey, topH: 20, eyeR: [4.2, 5.6], blush: 'orange', iris: 'rust',
       front: [
         { name: 'crown', bone: 'top', ramp: R.crown, R: 4, cast: 'shadow', form: [cx - 2, top - 4, 14, 8, 0.6],
           shape: S.poly([[cx - 15, top + 6], [cx + 13, top + 6], [cx + 15, top - 8], [cx + 8, top - 1], [cx + 1, top - 13], [cx - 6, top - 1], [cx - 13, top - 9]], 0.8) },

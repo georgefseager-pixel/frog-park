@@ -136,6 +136,10 @@
       if (left > minLeft + 24) left = Math.round((left + minLeft + 24) / 2);   // wide screens: close the gap a little
       e.x = Math.round(left - e.box.x0); e.y = g - e.footY;
     }
+    // grassy battle platforms under each fighter
+    const pads = [[heroCx, g + 1, Math.max(14, Math.round(h.box.w * 0.5))]];
+    if (e) pads.push([Math.round(e.x + e.box.cx + 3), g + 1, Math.max(18, Math.round(e.box.w * 0.56))]);
+    S.bg.setPlatforms(pads);
   };
 
   /* scene coords -> CSS px inside #stage (for DOM overlays) */
@@ -219,10 +223,10 @@
   }
 
   function shadowEllipse(ctx, cx, y, rw) {
-    ctx.fillStyle = HEX('leaf');
+    ctx.fillStyle = HEX('grass');
     ctx.fillRect(Math.round(cx - rw), y, rw * 2, 1);
     ctx.fillRect(Math.round(cx - rw + 2), y + 1, rw * 2 - 4, 1);
-    ctx.fillStyle = HEX('forest');
+    ctx.fillStyle = HEX('leaf');
     ctx.fillRect(Math.round(cx - rw + 4), y, rw * 2 - 8, 1);
   }
 

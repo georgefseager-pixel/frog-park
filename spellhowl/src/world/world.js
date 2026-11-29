@@ -52,6 +52,8 @@
     return (miniCache[id] = frames);
   }
 
+  const groundCache = {};
+
   /* ---------------- map queries ---------------- */
   const tileAt = (x, y) => (W.map && W.map.rows[y] && W.map.rows[y][x]) || '#';
   function buildingAt(x, y) {
@@ -75,6 +77,7 @@
   W.enter = function (id, x, y, dir) {
     const m = SH.maps.get(id);
     W.map = m; W.x = x; W.y = y; W.dir = dir || 'down'; W.move = null;
+    W.groundCv = groundCache[id] || (groundCache[id] = SH.ground.bake(m));
     W.busy = false;   // a fresh map is never mid-encounter (e.g. waking at the inn after a loss)
     W.npcs = (m.npcs || []).map((n) => Object.assign({ hx: n.x, hy: n.y, t: Math.random() * 2, move: null }, n));
     const S = W.hooks.state;
@@ -256,29 +259,6 @@
   const lerp = (a, b, k) => a + (b - a) * k;
   function pos(o) { return o.move ? [lerp(o.move.fx, o.move.tx, Math.min(1, o.move.t)) * T, lerp(o.move.fy, o.move.ty, Math.min(1, o.move.t)) * T] : [o.x * T, o.y * T]; }
 
-  function groundTile(c, x, y) {
-    const v = Math.floor(SH.tiles.hash(x, y, 3) * 6);
-    switch (c) {
-      case '=': return ['path', v % 3];
-      case '*': return ['flowers', v];
-      case '"': return ['tall', Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2];
-      // ledges: raised grass terraces; only the row above open ground shows its earth face
-      case '#': return tileAt(x, y + 1) !== '#' ? [tileAt(x, y - 1) === '#' ? 'cliff' : 'cliffCap', v % 4] : ['grass', (v + 1) % 5];
-      case '~': return ['water', Math.floor(SH.tiles.hash(x, y, 11) * 4) === 0 ? 1 : 0, Math.floor(W.t * 1.5 + x) % 2];
-      case 'X': return null;
-      case 'W': return ['wall', x % 2];
-      case 'w': return ['window', 0];
-      case 'K': return ['shelf', 0];
-      case 'F': return ['stove', 0, Math.floor(W.t * 5) % 3];
-      case 'k': return ['counter', 0];
-      case 'R': return ['rug', x % 4];
-      case 'M': return ['mat', 0];
-      case '_': return ['floor', (x + y) % 3];
-      case 'B': case 'b': case 'p': return W.map.interior ? ['floor', (x + y) % 3] : ['grass', v % 5];
-      default: return W.map.interior ? ['floor', 0] : ['grass', v % 5];
-    }
-  }
-
   W.draw = function () {
     const ctx = W.ctx; if (!ctx || !W.map) return;
     const VW = W.W, VH = W.H, MW = W.map.rows[0].length * T, MH = W.map.rows.length * T;
@@ -289,19 +269,28 @@
     ctx.fillStyle = HEX(W.map.interior ? 'shade' : 'forest'); ctx.fillRect(0, 0, VW, VH);
     const x0 = Math.floor(cx / T) - 1, y0 = Math.floor(cy / T) - 1, x1 = Math.ceil((cx + VW) / T) + 1, y1 = Math.ceil((cy + VH) / T) + 2;
     const objs = [];
+    // the ground is one baked painting; only the moving bits are drawn per tile
+    ctx.drawImage(W.groundCv, -cx, -cy);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = W.map.rows[y] && W.map.rows[y][x];
       if (c == null) continue;
-      const g = groundTile(c, x, y);
-      if (g) ctx.drawImage(SH.tiles.get(g[0], g[1], g[2] || 0), x * T - cx, y * T - cy);
-      if (c === '=') pathEdges(ctx, x, y, cx, cy);
-      if (c === '~') pondEdges(ctx, x, y, cx, cy);
-      if (c === '#' && tileAt(x, y + 1) === '#') terraceEdges(ctx, x, y, cx, cy);
+      if (c === '"') ctx.drawImage(SH.tiles.get('tall', Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2), x * T - cx, y * T - cy);
+      else if (c === 'F') ctx.drawImage(SH.tiles.get('stove', 0, Math.floor(W.t * 5) % 3), x * T - cx, y * T - cy);
+      else if (c === '~') {
+        // glints winking on the water
+        for (let k = 0; k < 2; k++) {
+          const h = SH.tiles.hash(x, y, 60 + k);
+          if (Math.sin(W.t * 2.2 + h * 40) < 0.8) continue;
+          ctx.fillStyle = HEX('white');
+          ctx.fillRect(x * T + 3 + Math.floor(h * 9) - cx, y * T + 4 + Math.floor(SH.tiles.hash(y, x, 70 + k) * 8) - cy, 2 + k, 1);
+        }
+      }
       const o = OBJ[c];
       if (o && !(c === 'B' && tileAt(x, y - 1) === 'B')) {
         const img = SH.tiles.get(o, Math.floor(SH.tiles.hash(x, y) * 4), c === 'L' ? Math.floor(W.t * 2 + x) % 2 : 0);
         const base = c === 'B' ? y * T + 2 * T : y * T + T;   // the bed spans two tiles downward
-        objs.push({ y: base, draw: () => ctx.drawImage(img, x * T - cx, base - img.height - cy) });
+        const ox = Math.round((img.width - T) / 2);         // wide objects (trees) are centred on their tile
+        objs.push({ y: base, draw: () => ctx.drawImage(img, x * T - ox - cx, base - img.height - cy) });
       }
     }
     for (const b of W.map.buildings || []) {
@@ -347,38 +336,6 @@
     for (const o of objs) o.draw();
     overlays(ctx, cx, cy, VW, VH);
   };
-
-  // soft grass fringe where the path meets the lawn
-  function pathEdges(ctx, x, y, cx, cy) {
-    const sx = x * T - cx, sy = y * T - cy;
-    const soft = (c) => c != null && !'=#~XWw'.includes(c) && !buildingAt(x, y);
-    ctx.fillStyle = HEX('grass');
-    for (let i = 0; i < T; i += 2) {
-      const j = Math.floor(SH.tiles.hash(x * 31 + i, y) * 3);
-      if (soft(tileAt(x, y - 1))) ctx.fillRect(sx + i, sy, 2, 1 + (j > 1 ? 1 : 0));
-      if (soft(tileAt(x, y + 1))) ctx.fillRect(sx + i, sy + T - 1 - (j > 1 ? 1 : 0), 2, 1 + (j > 1 ? 1 : 0));
-      if (soft(tileAt(x - 1, y))) ctx.fillRect(sx, sy + i, 1 + (j > 1 ? 1 : 0), 2);
-      if (soft(tileAt(x + 1, y))) ctx.fillRect(sx + T - 1 - (j > 1 ? 1 : 0), sy + i, 1 + (j > 1 ? 1 : 0), 2);
-    }
-  }
-  // a darker rim where a raised terrace drops away to the sides or behind
-  function terraceEdges(ctx, x, y, cx, cy) {
-    const sx = x * T - cx, sy = y * T - cy;
-    ctx.fillStyle = HEX('leaf');
-    if (tileAt(x - 1, y) !== '#') { ctx.fillRect(sx, sy, 2, T); ctx.fillStyle = HEX('tan'); ctx.fillRect(sx, sy, 1, T); ctx.fillStyle = HEX('leaf'); }
-    if (tileAt(x + 1, y) !== '#') { ctx.fillRect(sx + T - 2, sy, 2, T); ctx.fillStyle = HEX('tan'); ctx.fillRect(sx + T - 1, sy, 1, T); ctx.fillStyle = HEX('leaf'); }
-    if (tileAt(x, y - 1) !== '#') { ctx.fillStyle = HEX('lime'); ctx.fillRect(sx, sy, T, 1); }
-  }
-  // the pond's grassy bank and a bright rim of foam
-  function pondEdges(ctx, x, y, cx, cy) {
-    const sx = x * T - cx, sy = y * T - cy;
-    const dry = (c) => c !== '~';
-    if (dry(tileAt(x, y - 1))) { ctx.fillStyle = HEX('leaf'); ctx.fillRect(sx, sy, T, 2); ctx.fillStyle = HEX('ocean'); ctx.fillRect(sx, sy + 2, T, 1); }
-    ctx.fillStyle = HEX('leaf');
-    if (dry(tileAt(x, y + 1))) { ctx.fillRect(sx, sy + T - 1, T, 1); ctx.fillStyle = HEX('cloud'); ctx.fillRect(sx + 1, sy + T - 2, T - 2, 1); ctx.fillStyle = HEX('leaf'); }
-    if (dry(tileAt(x - 1, y))) ctx.fillRect(sx, sy, 1, T);
-    if (dry(tileAt(x + 1, y))) ctx.fillRect(sx + T - 1, sy, 1, T);
-  }
 
   // stepped soft ellipse (alpha set by the caller)
   function blobAt(ctx, x, y, rx, ry) {

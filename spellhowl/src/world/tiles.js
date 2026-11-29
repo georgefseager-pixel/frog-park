@@ -82,20 +82,20 @@
   }
   // tall grass: where critters hide (blades sway between two frames)
   function tall(v, frame) {
-    const p = Pix(T, T).fill('grass');
-    const blade = (x, base, hgt, lean) => {
-      for (let k = 0; k < hgt; k++) {
-        const xx = x + (k > hgt / 2 ? lean : 0);
-        p.set(xx, base - k, k === hgt - 1 ? 'mint' : k > hgt - 4 ? 'lime' : k < 2 ? 'forest' : 'leaf');
+    // tall grass: fans of blades in staggered clumps, lit on the left, that sway between two frames
+    const p = Pix(T, T);   // transparent: the baked ground (darker under tall grass) shows through
+    const clumps = [[3, 7], [11, 6], [7, 15], [14, 14], [0, 14]].map(([x, y], i) => [x + ((v + i) % 2), y]);
+    for (const [cx, base] of clumps) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const h = [4, 6, 8, 6, 4][dx + 2] + Math.floor(hash(cx * 3 + dx, v, base) * 2);
+        for (let k = 0; k < h; k++) {
+          const t = k / h, top = t > 0.5;
+          const x = cx + dx + Math.round(dx * t * 0.8) + (top && frame ? (dx <= 0 ? 1 : 0) : 0);
+          let c = t < 0.2 ? 'leaf' : t < 0.55 ? 'grass' : t < 0.85 ? 'lime' : 'mint';
+          if (dx > 0 && t < 0.7) c = t < 0.35 ? 'forest' : 'leaf';   // the shadow side of the clump
+          p.set(x, base - k, c);
+        }
       }
-    };
-    const lean = frame ? 1 : 0;
-    for (const [row, base] of [[0, 7], [1, 15]]) {
-      for (let x = (row + v) % 2; x < T; x += 2) {
-        const h = 5 + Math.floor(hash(x, v, row) * 3);
-        blade(x, base, h, (x + row) % 4 === 0 ? lean : (x + row) % 4 === 2 ? -lean : 0);
-      }
-      p.hline(0, 15, base, 'forest');
     }
     return p;
   }
@@ -140,27 +140,37 @@
   }
 
   /* ---------------- objects ---------------- */
-  // round storybook tree: a big puffy canopy with fruit, chunky trunk (16 x 28)
+  // leafy volume made of overlapping clumps; each clump is lit from the upper left, so the crown
+  // reads as a cluster of rounded masses instead of one flat ball
+  function clumps(p, list, cols, ox = 0, oy = 0) {
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      let best = null, bd = 1e9;
+      for (const c of list) { const d = Math.hypot(x + 0.5 - c[0] - ox, y + 0.5 - c[1] - oy) / c[2]; if (d < 1 && d <= bd + 0.25) { bd = d; best = c; } }
+      if (!best) continue;
+      const nx = (x + 0.5 - best[0] - ox) / best[2], ny = (y + 0.5 - best[1] - oy) / best[2];
+      let f = 2.3 - (nx * 0.55 + ny * 0.85) * 1.6 - (best[3] || 0);
+      if (bd > 0.82 && nx + ny > 0.2) f -= 1;   // the clump's own shadowed underside
+      const i = Math.max(0, Math.min(cols.length - 1, Math.floor(f + ((x + y) & 1 ? 0.12 : -0.12))));
+      p.set(x, y, cols[i]);
+    }
+  }
+  // round storybook tree: a clustered crown with fruit or blossom, a trunk with a root flare (22 x 30)
   function tree(v) {
-    const p = Pix(T, 28);
-    p.rect(6, 17, 4, 10, 'cocoa'); p.vline(6, 17, 26, 'tan'); p.set(9, 20, 'ink');
-    p.hline(5, 10, 26, 'cocoa');
-    const leaf = (dx, dy) => (dx + dy * 1.2 < -0.55 ? 'mint' : dx + dy < 0.2 ? 'lime' : dx + dy < 0.9 ? 'grass' : 'leaf');
-    p.oval(8, 10, 7.6, 8, leaf);
-    p.oval(4.5, 13, 4, 4, leaf); p.oval(11.5, 13, 4, 4, (dx, dy) => (dy > 0.2 ? 'leaf' : 'grass'));
-    p.oval(8, 5, 5, 4, leaf);
-    // leaf clumps and fruit (apples, peaches or blossom by variant)
+    const p = Pix(22, 30);
+    p.rect(9, 18, 4, 11, 'cocoa'); p.vline(9, 18, 28, 'tan'); p.vline(10, 21, 24, 'sand');
+    p.set(11, 23, 'ink'); p.set(11, 24, 'ink'); p.hline(7, 14, 28, 'cocoa'); p.set(8, 27, 'cocoa'); p.set(13, 27, 'cocoa');
+    clumps(p, [[11, 16, 6, 0.6], [5.5, 13.5, 5.2, 0.3], [16.5, 13.5, 5.2, 0.4], [11, 10, 7.5], [6.5, 7.5, 5], [15.5, 7.5, 5], [11, 4.5, 4.6]],
+      ['forest', 'leaf', 'grass', 'lime', 'mint']);
     const fruit = [['cherry', 'pink'], ['orange', 'butter'], ['pink', 'white'], ['cherry', 'pink']][v % 4];
-    for (const [x, y] of [[4, 8], [11, 6], [9, 13], [3, 13]]) { p.set(x, y, fruit[0]); p.set(x, y - 1, fruit[1]); p.set(x + 1, y, fruit[0]); }
-    p.hline(5, 7, 3, 'mint');
+    for (const [x, y] of [[5, 9], [14, 6], [12, 13], [4, 15], [17, 12]]) { p.set(x, y, fruit[0]); p.set(x + 1, y, fruit[0]); p.set(x, y + 1, fruit[0]); p.set(x + 1, y + 1, fruit[0] === 'pink' ? 'rose' : 'rust'); p.set(x, y, fruit[1]); }
     p.outline('forest');
     return p;
   }
   function bush(v) {
     const p = Pix(T, T);
-    p.oval(8, 9, 7, 5.5, (dx, dy) => (dy < -0.4 && dx < 0.3 ? 'lime' : dx + dy < 0.6 ? 'grass' : 'leaf'));
+    clumps(p, [[8, 10.5, 5.5, 0.5], [4.5, 10, 4], [11.5, 10.5, 4, 0.3], [8, 7, 4.5]], ['forest', 'leaf', 'grass', 'lime', 'mint']);
     const berry = v % 2 ? 'cherry' : 'lilac';
-    for (const [x, y] of [[4, 8], [9, 7], [12, 10], [6, 11]]) { p.set(x, y, berry); p.set(x, y - 1, 'white'); }
+    for (const [x, y] of [[4, 9], [9, 7], [12, 11], [6, 12]]) { p.set(x, y, berry); p.set(x, y - 1, 'white'); }
     p.outline('forest');
     return p;
   }
