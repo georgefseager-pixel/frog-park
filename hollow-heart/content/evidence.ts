@@ -56,6 +56,34 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
   p('p_quill', 'Corvin Quill', 'Assistant curator. Precise.', 'The assistant curator. A raven with inky gloves who says "precisely" a lot.'),
   p('p_loftwick', 'Lady Loftwick', 'The museum patron. Posh.', 'A very grand poodle who pays for the museum. She knows quality when she hears it.'),
 
+  // ---------- Case 3 ----------
+  e('cylinder', "Tock's Cylinder No. 22", 'Labelled "NIGHT". Plays the argument.',
+    "The wax cylinder from Tock's phonograph, labelled NIGHT. It plays Big Bean's chimes, the factory whistle, Mr. Cogwell shouting \"Nell! What are you—\", a crash, and Nell's threat."),
+  e('timetable', 'Factory Timetable', 'The whistle blows once a day, at 6.',
+    "Painted on the factory wall: \"The whistle sounds ONCE daily, at 6 o'clock, to end the shift. By order, A. Cogwell.\""),
+  e('cat_hair', 'Black Hair in the Wax', "Pressed into the cylinder's edge.",
+    "A single black hair, pressed into the soft wax near the edge of the cylinder, just where you'd hold it to change it."),
+  e('note_nell', 'Note to Nell', '"Meet me at ten. — A.C." Typed.',
+    "The note that brought Nell to the factory: \"Meet me on the factory floor at ten. About the strike. — A.C.\" It's typed, and every letter e is chipped."),
+  e('typewriter', 'Office Typewriter', "Its 'e' key is chipped.",
+    "The typewriter in Mr. Cogwell's office. The 'e' key is chipped, so every e it types has a little gap. Only Mr. Cogwell and Miss Pinch use it."),
+  e('safe', "Cogwell's Safe", 'Opened with the combination, not forced.',
+    "Mr. Cogwell's safe. Opened with the combination (0-4-2, his Stitching Day), not forced. The last page of the Workshop Ledger has been cut out."),
+  e('ledger', 'The Workshop Ledger', "Agatha's records. Last page missing.",
+    "The final volume of the Grand Workshop's ledger, listing every toy Agatha Thimbleton made. Tap Examine to read it.", { doc: 'ledger' }),
+  e('diary', "Cogwell's Diary", '"He was the clerk that night."',
+    "Mr. Cogwell's diary, open on his desk: \"Must speak to Fraggle about No. 1000. He was the clerk that night. He KNOWS.\""),
+  e('letter_w', 'Letter Signed "W."', '"…your sister shall wake."',
+    "Found in Miss Pinch's locked drawer: \"Bring me the page, and your sister shall wake. — W.\""),
+  e('order_book', 'Factory Order Book', 'Recent orders. Tap Examine.',
+    "The factory's order book, hidden behind the clock face. Tap Examine to read the recent orders.", { doc: 'order_book' }),
+  e('mender_3', "Mender's Report: A. Cogwell", 'Stilled at 10 pm. Heart-locket taken.',
+    "Dr. Wadding's report. Tap Examine to read it.", { doc: 'mender_3', icon: 'mender_1' }),
+  p('p_cogwell', 'Augustus Cogwell', 'Industrialist. Tin. Found Still.', 'A tin clockwork tycoon who wants to make hearts in his factory. Found Still in his office, his heart-locket gone.'),
+  p('p_nell', 'Nell Nettle', 'Union leader. Accused.', "A rag doll who leads the factory strike. She threatened Mr. Cogwell in front of everyone. Accused of Stilling him."),
+  p('p_pinch', 'Velvet Pinch', "Cogwell's secretary. A cat.", 'A cool, precise black cat. She says she went home at seven, as always.'),
+  p('p_tock', 'Tock', 'The Clockwork Constable.', "Cogwell's mechanical policeman. No heart: it can only play back what it heard. CLICK. WHIRR."),
+
   // ---------- Profiles ----------
   p('p_friggle', 'Friggle Fraggle', 'Gentleman Advocate. My brother!', 'The politest Advocate at the Old Bobbin. Loves tea, puzzles and patterns. Wears the pin I made him every single day.'),
   p('p_tiggle', 'Tiggle Taggle', 'Clerk of the Scrapbook. Me!', "That's me! Clerk of the Scrapbook. Fluffier than average."),
@@ -71,6 +99,50 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
 
 /** Document pages for evidence with doc: rendered as paper in the Scrapbook. */
 export const DOCS: Record<string, { title: string; body: string; picture?: string }> = {
+  ledger: {
+    title: 'THE GRAND WORKSHOP LEDGER — Final Volume',
+    body: `No. 412  Col. R. Ruffleton — walrus, red coat. Heart by A.T.
+
+No. 588  Prof. T. Tortle — tortoise, tweed. Heart by A.T.
+
+No. 731  Heart-locket for A. Cogwell (clockwork). Heart by A.T.
+
+No. 902  Satin — white cat. Heart by A.T.
+
+… (many more) …
+
+No. 999  —
+
+[The last page has been cut out with a sharp blade.]`,
+  },
+  order_book: {
+    title: "COGWELL'S MANUFACTORY — Order Book",
+    body: `Oct 3   Imitation Fleece, 40 yards. White, curly.
+        Buyer: Dr. A. Wadding.
+
+Oct 9   Bounce-o-Matic Mk II heavy-duty springs, one pair.
+        (30-foot bounce.) Paid in cash. No name given.
+
+Oct 9   Music-box movement, one.
+        Tune: "Pop Goes the Weasel". Paid in cash. No name given.
+
+Oct 14  Novelty springs, Bounce-o-Matic (1-foot), one pair.
+        Buyer: R. Foxley ("The Great Marvello").`,
+  },
+  mender_3: {
+    title: "MENDER'S REPORT — A. Cogwell",
+    body: `Examined at 11:30 pm, Cogwell's Manufactory.
+
+Condition: STILL. Heart-locket removed.
+
+Time of Stilling: about 10:00 pm.
+
+Method: the chest hatch was opened with the small key from his own watch chain, and the heart-locket taken. No force used.
+
+Heart-locket: missing.
+
+— A. Wadding, Police Mender`,
+  },
   programme: {
     title: 'THE LONDOWN MUSEUM OF CURIOSITIES — GALA',
     body: `8:00  Welcome, by Professor T. Tortle, Curator

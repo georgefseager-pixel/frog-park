@@ -20,11 +20,11 @@ wadding (thinking): He was Stilled at about five past nine, in the dark. Just wh
 @investigate museum_gallery_night
 
 @location museum_gallery_night name="The Curiosities Gallery (night)" bg=museum_gallery music=investigate
-  examine tortle    rect=0,140,90,90    -> c2_n_tortle
-  examine cabinet   rect=250,70,60,130  -> c2_n_cabinet
-  examine door      rect=130,80,60,100  -> c2_n_door
-  examine exhibit   rect=10,90,60,50    -> c2_n_exhibit
-  examine skylight  rect=100,0,120,40   -> c2_n_skylight
+  examine tortle    rect=90,180,120,56  -> c2_n_tortle
+  examine cabinet   rect=226,20,76,210  -> c2_n_cabinet
+  examine door      rect=0,190,60,50    -> c2_n_door
+  examine exhibit   rect=10,40,58,140   -> c2_n_exhibit
+  examine skylight  rect=100,0,100,22   -> c2_n_skylight
   button  b1        rect=200,200,10,10
   person  basset    neutral topics=c2_basset_night
   move    museum_hall_night, museum_office, museum_roof, lockbox_c2
@@ -99,9 +99,9 @@ basset (gloomy): By my nose, I'm not sure what that tells me.
 
 # ---------------- Grand Hall, night ----------------
 @location museum_hall_night name="The Grand Hall (night)" bg=museum_hall music=investigate
-  examine plinth    rect=130,90,60,90   -> c2_n_plinth
-  examine valve     rect=270,100,46,90  -> c2_n_valve
-  examine skylight  rect=100,0,120,40   -> c2_n_hallsky
+  examine plinth    rect=128,138,46,90  -> c2_n_plinth
+  examine valve     rect=194,138,34,64  -> c2_n_valve
+  examine skylight  rect=50,0,220,40    -> c2_n_hallsky
   button  b1        rect=60,200,10,10
   person  quill     nervous topics=c2_quill_night
   person  loftwick  offended topics=c2_loftwick_night
@@ -205,9 +205,9 @@ loftwick (offended): I don't handle evidence, child. That's what policemen are f
 
 # ---------------- Curator's office ----------------
 @location museum_office name="The Curator's Office" bg=museum_office music=investigate
-  examine desk      rect=60,120,200,70  -> c2_o_desk
-  examine clock     rect=140,20,40,50   -> c2_o_clock
-  examine shelves   rect=0,20,60,160    -> c2_o_shelves
+  examine desk      rect=60,130,190,70  -> c2_o_desk
+  examine clock     rect=124,6,52,56    -> c2_o_clock
+  examine shelves   rect=0,0,56,190     -> c2_o_shelves
   button  b1        rect=270,30,10,10
   move    museum_gallery_night
 @end
@@ -241,8 +241,8 @@ tiggle (thinking): The Professor really liked the old Workshop.
 
 # ---------------- The roof ----------------
 @location museum_roof name="The Museum Roof" bg=museum_roof music=investigate_night
-  examine skylight  rect=40,120,90,60   -> c2_r_skylight
-  examine chimneys  rect=180,40,100,120 -> c2_r_chimneys
+  examine skylight  rect=220,135,100,65 -> c2_r_skylight
+  examine chimneys  rect=80,40,180,90   -> c2_r_chimneys
   button  b1        rect=300,200,10,10
   move    museum_gallery_night
 @end
@@ -357,8 +357,8 @@ friggle (thinking): Let's be thorough. Somebody in this museum has been handling
 @investigate museum_hall_day2
 
 @location museum_hall_day2 name="The Grand Hall (day 2)" bg=museum_hall music=investigate
-  examine cloakroom rect=270,100,46,90  -> c2_d_cloak
-  examine plinth    rect=130,90,60,90   -> c2_d_plinth
+  examine cloakroom rect=236,110,64,110 -> c2_d_cloak
+  examine plinth    rect=128,138,46,90  -> c2_d_plinth
   button  b1        rect=150,10,10,10
   person  quill     neutral topics=c2_quill_day2
   person  loftwick  helpful topics=c2_loftwick_day2

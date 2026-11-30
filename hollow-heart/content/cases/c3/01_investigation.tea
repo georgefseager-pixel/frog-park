@@ -1,0 +1,497 @@
+# Case 3: The Case of the Clockwork Witness — flashback, Cogwell's offer, investigation
+
+== c3_start
+@title "The Case of the Clockwork Witness" "Case 3"
+@music stop
+@bg fire_workshop fade
+@sfx fire
+> Ten years ago. The Grand Workshop, Pudding Lane.
+@music tension
+> Shelves of half-stitched toys. Bolts of cloth. And smoke, rolling along the ceiling.
+@show young_friggle young_scared at right
+young_friggle (young_scared): Mistress Thimbleton! Mistress Thimbleton, where are you?!
+@cg c3_agatha_fire
+> A patchwork shape in the smoke. One floppy ear. She presses a small, warm bundle into his arms.
+agatha: Keep this one safe, Friggle. Tell no one what he is.
+agatha: Promise me.
+young_friggle (young_scared): I— I promise! But you have to come too! Please!
+@music jack_box
+> Somewhere in the smoke, a music box is playing. ♪ …POP goes the… ♪
+> And in the dark beyond the flames, two yellow eyes.
+@cg none
+young_friggle (young_scared): …
+> He runs. He doesn't look back.
+@music stop
+@bg none cut
+@wait 700
+@bg lodgings fade
+@music friggle
+@show friggle nervous at left
+friggle (nervous): !!
+@show tiggle neutral at right
+tiggle (neutral): Bad dream, Brother? You were talking in your sleep.
+friggle (nervous): Was I? What did I say?
+tiggle (thinking): Something about promising. And a lot of "please".
+friggle (neutral): (…) Only an old dream, Tiggle. It doesn't mean anything.
+@show pip excited at center
+pip (excited): Extra! Extra! Mornin', Mr. Fraggle! Your paper, on the 'ouse as promised!
+pip (excited): Big news today: "COGWELL OFFERS FORTUNE FOR HEARTPATTERN!" Ten thousand gold buttons!
+tiggle (surprised): Ten THOUSAND?! What's a Heartpattern?
+friggle (neutral): The secret of making hearts, Tiggle. Only the Master Stitchers ever knew it. It was lost when the Workshop burned.
+pip (cheeky): And there's a letter for yer an' all. Gold edges again. You're getting ever so posh.
+friggle (thinking): "Mr. A. Cogwell requests the immediate attendance of Mr. F. Fraggle at the Manufactory, on a matter of business." Hmm.
+@hide pip
+@goto c3_cogwell_meeting
+
+== c3_cogwell_meeting
+@bg cogwell_office fade
+@music investigate
+@show cogwell greedy at center
+> Cogwell's Manufactory, in the Lint. The office of Mr. Augustus Cogwell.
+@profile add p_cogwell
+cogwell (greedy): Fraggle! Come in, come in! Mind the gears. Everything here is gears. Even the biscuits.
+friggle (bow): Mr. Cogwell. How may I help?
+cogwell (greedy): Straight to business. I like it! Hearts, Fraggle. Imagine a factory that makes HEARTS!
+cogwell (greedy): Every toy on my production line, walking and talking. Think of the dividends!
+tiggle (thinking): Toys aren't dividends. They're toys.
+cogwell (neutral): Ha! Spirited. Now. I bought the last volume of the old Workshop Ledger at auction. Every toy Agatha Thimbleton ever made.
+cogwell (greedy): And I've worked something out. She hid the Heartpattern. In a toy. Number One Thousand.
+cogwell (neutral): And the ledger says No. 1000 went to a clerk, the night of the fire. You were a Workshop clerk, Fraggle. I've seen your name.
+tiggle (surprised): Brother? You worked at the WORKSHOP?
+friggle (nervous): A long time ago, Tiggle. Before you… before.
+friggle (determined): Mr. Cogwell, I'm afraid I can't help you. Good day.
+cogwell (angry): Ten thousand buttons, Fraggle! TWENTY! Name your price!
+friggle (bow): Some things haven't got one. Good day, sir.
+@show pinch smirk at right
+@profile add p_pinch
+pinch (smirk): I'll see the gentlemen out, Mr. Cogwell.
+@mystery open 12
+@mystery open 13
+@goto c3_night
+
+== c3_night
+@bg lane night fade
+@music investigate_night
+@show tiggle thinking at right
+@show friggle neutral at left
+tiggle (thinking): Brother… why didn't you ever tell me you worked at the Workshop?
+friggle (neutral): It didn't seem important.
+tiggle (pout): Everything about you is important. I'm your brother.
+friggle (sad): (…)
+friggle (smile): Then I'll tell you all about it one day. When you're older.
+tiggle (pout): You ALWAYS say that. And I never GET older.
+@bg lodgings fade
+@music friggle
+> The next morning.
+@show pip scared at center
+pip (scared): Mr. Fraggle! It's Cogwell! They found 'im Still in 'is office last night!
+pip (scared): And they've arrested Nell Nettle! The rag doll from the strike! She's asking for you!
+friggle (determined): …Tiggle. The Scrapbook.
+tiggle (determined): Got it.
+@mystery open 10
+@goto c3_gate_arrive
+
+== c3_gate_arrive
+@bg factory_gate fade
+@music investigate
+> The Lint. The iron gates of Cogwell's Manufactory, hung with strike banners: FAIR PAY FOR FAIR STUFFING.
+@show basset gloomy at center
+basset (gloomy): Mr. Fraggle. I thought you'd be along. Third case this season. People are starting to talk.
+basset (neutral): The rag doll threatened Mr. Cogwell yesterday at six, in front of half the factory. Then she was found standing over him at a quarter past ten.
+basset (proud): And this time, Mr. Fraggle, I've got a WITNESS. One that can't lie. Come and see.
+@flag set c3_open
+@investigate factory_floor
+
+@location factory_gate name="The Factory Gate" bg=factory_gate music=investigate
+  examine banner    rect=60,40,200,50   -> c3_x_banner
+  examine gate      rect=100,90,120,140 -> c3_x_gate
+  button  b1        rect=20,200,10,10
+  move    factory_floor, cogwell_office_crime, docks_c3, lockbox_c3
+@end
+
+== c3_x_banner
+@if solved(025)
+tiggle (proud): Eight voted for both. I'm basically a union man now.
+@else
+> A notice pinned beside the banner: the results of the strike ballot, smudged by the rain.
+tiggle (thinking): Brother, half the numbers have washed off! Can we work out the missing one?
+@puzzle 025
+@endif
+
+== c3_x_gate
+friggle (neutral): The factory gates. Locked at six every evening, after the whistle. Only Mr. Cogwell and his secretary have keys.
+
+# ---------------- Factory floor ----------------
+@location factory_floor name="The Factory Floor" bg=factory_floor music=investigate
+  examine whistle   rect=150,10,40,50   -> c3_x_whistle
+  examine gears     rect=0,80,80,100    -> c3_x_gears
+  examine pipes     rect=250,40,70,140  -> c3_x_pipes
+  examine clock     rect=120,60,50,50   -> c3_x_clock
+  examine conveyor  rect=90,160,140,60  -> c3_x_conveyor
+  button  b1        rect=300,200,10,10
+  person  tock      neutral topics=c3_tock
+  person  basset    neutral topics=c3_basset
+  move    factory_gate, cogwell_office_crime
+@end
+
+== c3_x_whistle
+@if has(timetable)
+friggle (neutral): The factory whistle. Once a day, at six.
+@else
+> A brass steam whistle on a high pipe. A painted sign beneath: "The whistle sounds ONCE daily, at 6 o'clock, to end the shift. By order, A. Cogwell."
+tiggle (thinking): Only once a day? It must get very bored.
+@evidence add timetable
+@endif
+
+== c3_x_gears
+@if solved(023)
+friggle (neutral): The loom's gearbox, all turning the right way.
+@else
+tiggle (thinking): Gears! Lots of gears in a row. Brother, which way does the last one turn?
+@puzzle 023
+@endif
+
+== c3_x_pipes
+@if solved(026)
+friggle (neutral): The boiler pipes, all connected.
+@else
+tiggle (thinking): The pipes to the whistle are all twisted round. Somebody's been fiddling with them.
+@puzzle 026
+@endif
+
+== c3_x_clock
+@if has(order_book)
+friggle (neutral): The great factory clock, back in order.
+@else
+> The great factory clock. Its face is made of sliding tiles, and they're all jumbled.
+friggle (thinking): A sliding-tile face. And it's been scrambled deliberately, I'd say. Shall we, Tiggle?
+@puzzle 024
+> As the last tile clicks into place, the clock face swings open on a hinge. Behind it: a thick ledger.
+friggle (thinking): The factory's order book. Hidden behind the clock. Mr. Cogwell kept his secrets in clever places.
+@evidence add order_book
+tiggle (thinking): "Imitation fleece… heavy springs… a music box…" Boring. It's just shopping.
+friggle (neutral): Even shopping can be evidence, Tiggle. Keep it safe.
+@endif
+
+== c3_x_conveyor
+@if solved(030)
+tiggle (happy): The little climbing toy made it to the top in eight windings!
+@else
+> A clockwork toy on the conveyor belt is trying to climb a little model chimney. It keeps slipping back.
+@puzzle 030
+@endif
+
+@topics c3_tock
+  "Hello?"                 -> c3_tk_hello
+  "What did you hear?"     -> c3_tk_heard
+  "Who changes your cylinders?" -> c3_tk_who   if=flag(c3_heard_tock)
+  "A riddle?"              -> c3_tk_p027
+  present *                -> c3_tk_any
+@end
+
+== c3_tk_hello
+@profile add p_tock
+tock (whirr): CLICK. WHIRR. I AM TOCK. CLOCKWORK CONSTABLE. MODEL ONE.
+tock (neutral): I HAVE NO HEART. I CANNOT THINK. I CAN ONLY RECORD. CLICK.
+tiggle (sad): No heart? That's so sad.
+tock (neutral): I DO NOT KNOW WHAT SAD IS. CLICK.
+
+== c3_tk_heard
+tock (playing): CLICK. WHIRR. PLAYING CYLINDER 22. "NIGHT".
+> Bong… bong… bong… The whistle. A shout: "Nell! What are you—" A crash. "You'll pay for this, Cogwell!"
+basset (proud): You see? Every word, by my nose. A witness that cannot lie.
+friggle (thinking): (Every word… but something about it bothers me.)
+@flag set c3_heard_tock
+
+== c3_tk_who
+tock (whirr): CLICK. CYLINDERS ARE CHANGED BY THE SECRETARY. AT SEVEN. EVERY EVENING. WHIRR.
+tiggle (thinking): The secretary. That's the cat who showed us out.
+
+== c3_tk_p027
+tock (whirr): CLICK. TWENTY. NINE. THREE. ELEVEN. WHIRR.
+@puzzle 027
+tock (neutral): CORRECT. TICK. CLICK. I DO NOT KNOW WHY I SAID THAT.
+
+== c3_tk_any
+tock (neutral): I CANNOT SEE OBJECTS. I CAN ONLY HEAR. CLICK.
+
+@topics c3_basset
+  "The arrest"             -> c3_bs_arrest
+  "Nell"                   -> c3_bs_nell
+  present *                -> c3_bs_any
+@end
+
+== c3_bs_arrest
+basset (proud): The night watchman found her at a quarter past ten, standing over Mr. Cogwell. And Tock heard the whole thing.
+basset (gloomy): I don't like arresting rag dolls, Mr. Fraggle. They always look so disappointed.
+
+== c3_bs_nell
+basset (neutral): Nell Nettle. Leads the strike. Feisty. Shouted at Mr. Cogwell yesterday at six, in front of everyone.
+basset (neutral): She says somebody sent her a note to meet at ten. Says she's got it. Ask her in the Lockbox.
+
+== c3_bs_any
+basset (gloomy): By my nose, I couldn't tell you.
+
+# ---------------- Cogwell's office (crime scene) ----------------
+== c3_office_enter
+@if not flag(c3_office_seen)
+@flag set c3_office_seen
+> Mr. Cogwell's office. The tin industrialist sits slumped in his great chair, his little chest hatch hanging open.
+@show cogwell still at center
+tiggle (sad): He was so loud yesterday. Now he's so quiet.
+friggle (sad): Whatever he wanted, he didn't deserve this.
+@hide cogwell
+@show wadding concerned at right
+wadding (concerned): My dear lambs. Again we meet over a sad business.
+wadding (neutral): My report. His heart-locket was taken out through his chest hatch, opened with his own little key. No force at all.
+@evidence add mender_3
+wadding (thinking): Ten o'clock, I'd say. I'm quite sure, this time. Ha ha.
+wadding (hum): ♪ Hm-hm-hmm… ♪
+@hide wadding
+@endif
+
+@location cogwell_office_crime name="Cogwell's Office" bg=cogwell_office variant=night music=investigate_night enter=c3_office_enter
+  examine safe      rect=0,100,70,120   -> c3_x_safe
+  examine typewriter rect=120,140,60,40 -> c3_x_typewriter
+  examine desk      rect=190,130,120,60 -> c3_x_desk
+  examine drawer    rect=60,170,50,50   -> c3_x_drawer
+  examine tester    rect=250,60,60,70   -> c3_x_tester
+  button  b1        rect=150,20,10,10
+  person  pinch     neutral topics=c3_pinch
+  move    factory_floor, factory_gate
+@end
+
+== c3_x_safe
+@if has(safe)
+friggle (neutral): The safe, standing open. The ledger's last page is gone.
+@else
+> A heavy iron safe. Locked. A scrap of paper is pinned to it in Mr. Cogwell's scrawl: five guesses at his own combination.
+friggle (thinking): The police haven't opened it yet. Shall we see what's inside?
+@puzzle 031
+@sfx door
+> Click. The door swings open. Inside: a thick old book bound in faded red.
+friggle (thinking): The Workshop Ledger. Agatha Thimbleton's own records.
+@evidence add safe
+@evidence add ledger
+tiggle (thinking): "No. 412, Col. R. Ruffleton… No. 588, Prof. T. Tortle… No. 731, heart-locket for A. Cogwell…"
+tiggle (surprised): Brother! The Colonel. The Professor. Mr. Cogwell. They're ALL in here!
+friggle (determined): Every toy who's been Stilled was made by Agatha Thimbleton. That's no coincidence, Tiggle.
+tiggle (thinking): And the last page has been cut out. With something sharp.
+@endif
+
+== c3_x_typewriter
+@if has(typewriter)
+friggle (neutral): The typewriter with the chipped e.
+@else
+> A heavy black typewriter. A test sheet is still in it.
+tiggle (thinking): "The quick brown fox…" Brother, look at the e's. They've all got a little gap in them.
+friggle (thinking): The 'e' key is chipped. Every e this machine types is broken. That's as good as a signature.
+@evidence add typewriter
+@endif
+
+== c3_x_desk
+@if has(diary)
+friggle (neutral): Cogwell's diary.
+@else
+> Mr. Cogwell's diary lies open on the desk.
+friggle (thinking): "Must speak to Fraggle about No. 1000. He was the clerk that night. He KNOWS."
+tiggle (thinking): No. 1000? The one that went to a clerk? Brother, what IS No. 1000?
+friggle (nervous): (…)
+friggle (neutral): Let's keep our minds on Nell, Tiggle.
+@evidence add diary
+@endif
+
+== c3_x_drawer
+@if has(letter_w)
+friggle (neutral): Miss Pinch's drawer.
+@elif solved(033)
+> Tiggle wriggles under the typewriter table and comes out holding a tiny silver key.
+tiggle (excited): Found it! A little key, just like Nell said! It must have fallen off a chain!
+> It fits the locked drawer in Miss Pinch's desk. Inside, under a stack of very tidy envelopes, a letter.
+friggle (thinking): "Bring me the page, and your sister shall wake. — W."
+tiggle (thinking): Who's W.?
+friggle (determined): I don't know. But I'd very much like to.
+@evidence add letter_w
+@mystery open 11
+@else
+friggle (neutral): Miss Pinch's desk drawer. Locked, and no key in sight.
+@endif
+
+== c3_x_tester
+@if solved(028)
+friggle (neutral): The spring tester. Ten centimetres, unstretched.
+@else
+tiggle (thinking): A spring-stretching machine! With weights!
+@puzzle 028
+@endif
+
+@topics c3_pinch
+  "Last night"             -> c3_pn_night
+  "The safe"               -> c3_pn_safe
+  "Tock's cylinders"       -> c3_pn_cyl      if=flag(c3_heard_tock)
+  present typewriter       -> c3_pn_pr_type
+  present letter_w         -> c3_pn_pr_letter
+  present *                -> c3_pn_any
+@end
+
+== c3_pn_night
+pinch (neutral): I left at seven, as always. Punctuality is one of my many virtues.
+pinch (smirk): I was home with a book by eight. I'm afraid I missed all the excitement.
+
+== c3_pn_safe
+pinch (neutral): The safe? Only Mr. Cogwell knew the combination. I'm merely the secretary. I file things.
+tiggle (thinking): (She said "only Mr. Cogwell" very quickly.)
+
+== c3_pn_cyl
+pinch (annoyed): I change Tock's cylinders at seven. Yesterday I was in a hurry, and… I don't recall. Is it important?
+pinch (smirk): A clockwork policeman, Mr. Fraggle. Hardly a reliable witness. Except, of course, when it's convenient.
+
+== c3_pn_pr_type
+pinch (neutral): The typewriter. Mr. Cogwell's. I use it for his letters. What of it?
+
+== c3_pn_pr_letter
+pinch (shocked): …Where did you get that?
+pinch (nervous): That is private correspondence. From a… relation.
+friggle (thinking): (Her fur's standing on end.)
+
+== c3_pn_any
+pinch (annoyed): I'm rather busy being bereaved, Mr. Fraggle.
+
+# ---------------- Docks ----------------
+@location docks_c3 name="The Seams Docks" bg=docks music=investigate enter=c3_docks_enter
+  examine boat      rect=100,150,120,70 -> c3_x_boat
+  examine river     rect=0,100,320,50   -> c3_x_river
+  person  pip       cheeky topics=c3_pip
+  move    factory_gate
+@end
+
+== c3_docks_enter
+@if not flag(c3_docks_seen)
+@flag set c3_docks_seen
+@show pip cheeky at center
+pip (cheeky): Oi oi! Tiggle! Come an' see me new job! I'm a ferryman now, Saturdays.
+@endif
+
+== c3_x_boat
+@if solved(038)
+tiggle (happy): Pip's little ferry. Wolf, lamb and cabbage, all safe and sound.
+@else
+pip (cheeky): Tell yer wot, Tiggle. I've got a load that's been giving me fits all morning.
+@puzzle 038
+pip (cheeky): Blimey, you did it!
+tiggle (thinking): Imagine a wolf pretending to be a lamb. Nobody would ever let it on the boat!
+pip (neutral): 'Course they wouldn't. Daft idea.
+@endif
+
+== c3_x_river
+friggle (neutral): The River Seams. Brown, slow, and full of secrets.
+
+@topics c3_pip
+  "The Lint"               -> c3_pp_lint
+  "A route puzzle?"        -> c3_pp_p032
+  present *                -> c3_pp_any
+@end
+
+== c3_pp_lint
+pip (neutral): Everybody round 'ere's on Nell's side. Cogwell paid in buttons with the shanks snapped off.
+pip (scared): But nobody would Still 'im. Not even for that.
+
+== c3_pp_p032
+pip (cheeky): 'Ow many ways can I run from the factory to the tea room, without ever going backwards? I tried 'em all once. Took me a week.
+@puzzle 032
+
+== c3_pp_any
+pip (cheeky): Ooh, can I sell that? No? Fair enough.
+
+# ---------------- Lockbox ----------------
+@location lockbox_c3 name="Scotland Yarn: The Lockbox" bg=lockbox music=investigate enter=c3_lockbox_enter
+  examine cylinder  rect=110,170,100,50 -> c3_x_cylinder
+  examine bars      rect=80,30,160,110  -> c3_x_lbars
+  person  nell      angry topics=c3_nell
+  move    factory_gate
+  exit "Head home for the night" has(timetable) and has(note_nell) and has(typewriter) and has(safe) and has(diary) and has(cylinder) and has(cat_hair) and has(order_book) and has(mender_3) and has(letter_w) -> c3_day1_end
+@end
+
+== c3_lockbox_enter
+@if not flag(c3_lockbox_seen)
+@flag set c3_lockbox_seen
+@show nell angry at center
+@profile add p_nell
+nell (angry): You're the Advocate? About time! Somebody's stitched me up, Mr. Fraggle, and I want to know who!
+friggle (bow): Then we want the same thing, Miss Nettle.
+@endif
+
+== c3_x_cylinder
+@if has(cylinder)
+friggle (neutral): Tock's cylinder, carefully wrapped. Evidence now.
+@else
+> Inspector Basset has left Tock's wax cylinder on the visiting-room table, wrapped in cloth, for the defence to examine.
+friggle (thinking): We can't play it here. But Tiggle copied every sound into the Scrapbook when Tock played it. Let's put them in order.
+@puzzle 034
+@evidence add cylinder
+friggle (determined): Six chimes, then the whistle. This wasn't recorded at ten at night. It was recorded at SIX in the evening!
+tiggle (surprised): When Nell and Mr. Cogwell had their big argument in front of everybody!
+friggle (thinking): And look. Pressed into the wax, right where you'd hold it…
+tiggle (thinking): A hair! A black one!
+@evidence add cat_hair
+@endif
+
+== c3_x_lbars
+tiggle (sad): Nell's been in there all night. Her plaits have gone droopy.
+
+@topics c3_nell
+  "What happened?"         -> c3_nl_what
+  "The note"               -> c3_nl_note
+  "Your threat"            -> c3_nl_threat
+  "Rent puzzle?"           -> c3_nl_p033
+  present letter_w         -> c3_nl_pr_letter
+  present *                -> c3_nl_any
+@end
+
+== c3_nl_what
+nell (neutral): I got a note asking me to meet Cogwell at ten, about the strike. I thought: finally, he wants to talk.
+nell (scared): When I got there, he was just sat there. Still. And the night watchman came in and started yelling.
+nell (angry): I never touched him. I wanted him to PAY us. You can't pay anybody if you're Still.
+
+== c3_nl_note
+@if has(note_nell)
+nell (neutral): You've got it. Typed, the snob. He never typed anything to us before.
+@else
+nell (neutral): Here. It was pushed under the union hall door yesterday evening.
+@evidence add note_nell
+tiggle (thinking): "Meet me on the factory floor at ten." Brother, the e's! They're all chipped!
+friggle (thinking): Indeed they are.
+@endif
+
+== c3_nl_threat
+nell (angry): "You'll pay for this." I said it. At six o'clock, in front of the whole floor, when he told us our pay was being cut AGAIN.
+nell (determined): I meant WAGES, you great tin kettle. Everybody knew that.
+
+== c3_nl_p033
+nell (neutral): Here's one for you. Our lodgers pay their rent with links off a chain…
+@puzzle 033
+nell (neutral): One cut. Huh. That reminds me. Miss Pinch, Cogwell's secretary, pays for everything in links off a silver chain round her neck.
+nell (neutral): And there's a tiny key on that chain. For her "private drawer". Never takes it off.
+tiggle (thinking): Unless it fell off. In a hurry.
+
+== c3_nl_pr_letter
+nell (neutral): "Your sister shall wake"? Pinch has a sister. White cat. Satin. Went Still years ago, in the Fluff.
+nell (neutral): Pinch never talks about her. But she keeps her picture in a locket.
+
+== c3_nl_any
+nell (neutral): I don't know what that is. I know looms and banners and not much else.
+
+== c3_day1_end
+@bg lodgings night fade
+@music friggle
+@show friggle thinking at left
+@show tiggle thinking at right
+> That night. 22½ Buttonhole Lane.
+tiggle (thinking): Brother, Tock isn't lying. Tock CAN'T lie. But Tock's been… used.
+friggle (smile): Beautifully put, Tiggle.
+tiggle (thinking): And the ledger. All the Stilled toys were made by Agatha Thimbleton. And then there's No. 1000. That went to a clerk.
+tiggle (thinking): Brother, you were a clerk…
+friggle (nervous): Bed, Tiggle.
+tiggle (pout): You always say that when I get close.
+friggle (sad): (…He does get close. Closer every day.)
+@goto c3_trial1_open

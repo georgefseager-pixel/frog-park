@@ -1,0 +1,439 @@
+# Case 3 trial and ending
+
+== c3_trial1_open
+@bg court_lobby fade
+@music court_lobby
+@title "The Old Bobbin" "Courtroom No. 3 · 10:00 am"
+@show nell determined at right
+@show friggle neutral at left
+nell (determined): I've stood on a crate and shouted at four hundred workers, Mr. Fraggle. I can stand in a dock.
+friggle (smile): I don't doubt it, Miss Nettle. Just let me do the shouting today.
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Court is in session for the trial of Miss Nell Nettle, for the Stilling of Mr. Augustus Cogwell.
+@court prosecution percival smug
+percival (smug): Fraggle. Three cases in a row. Anyone would think you were following the Stillings around.
+@court defence friggle neutral
+friggle (neutral): (Anyone would think so. Sometimes I wonder if they're following me.)
+@court prosecution percival point
+percival (point): The Crown has an unbreakable case today, Fraggle. A witness with no heart, no motive and no imagination! The Crown calls Inspector Basset!
+@court witness basset proud
+basset (proud): Inspector Basset. And by my nose, I'm feeling lucky.
+@testimony c3_t1
+
+@testimony c3_t1 witness=basset expr=proud title="Caught on the Factory Floor"
+  s1: The night watchman found Miss Nettle standing over Mr. Cogwell at a quarter past ten.
+      press -> c3_t1_p1
+  s2: She had no reason at all to be in the factory at that hour.
+      press -> c3_t1_p2
+      present note_nell -> c3_t1_win
+  s3: The gates had been locked since six. She must have climbed the wall.
+      press -> c3_t1_p3
+  s4: And Tock, the Clockwork Constable, recorded the whole thing.
+      press -> c3_t1_p4
+  wrong -> c3_t1_wrong
+  hunch -> c3_t1_hunch
+@end
+
+== c3_t1_p1
+@court witness basset neutral
+basset (neutral): Standing right over him, she was. With her fists clenched.
+@court defence tiggle pout
+tiggle (pout): (Nell's fists are ALWAYS clenched. That's just how rag dolls are.)
+
+== c3_t1_p2
+@court defence friggle thinking
+friggle (thinking): No reason at all, Inspector?
+@court witness basset proud
+basset (proud): None. The strikers meet at the union hall, not the factory. Unless she'd come to make trouble.
+
+== c3_t1_p3
+@court witness basset gloomy
+basset (gloomy): There's a drainpipe. I tried to climb it myself. I won't be trying again.
+
+== c3_t1_p4
+@court witness basset proud
+basset (proud): Cylinder No. 22. A machine can't lie, Mr. Fraggle.
+@court defence friggle thinking
+friggle (thinking): (No. But a machine can be lied WITH.)
+
+== c3_t1_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Nell DID have a reason to be there. Somebody sent her something!
+
+== c3_t1_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. That doesn't seem relevant, Mr. Fraggle.
+
+== c3_t1_win
+@court defence friggle point
+@shake
+friggle (point): {big}I SAY!{/}
+friggle (present): She had every reason, Inspector. She was invited. "Meet me on the factory floor at ten. About the strike. — A.C."
+friggle (determined): A typed note, pushed under the union hall door. And if the gates were locked, someone with a key must have let her in.
+@court witness basset surprised
+basset (surprised): A.C.? Augustus Cogwell? He invited her?
+@court defence friggle thinking
+friggle (thinking): Somebody wants us to think so.
+@court prosecution percival bristle
+percival (bristle): Notes, schmotes! The Crown has a recording of the crime! Let the machine speak for itself!
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm. Can a machine testify?
+@court prosecution percival smug
+percival (smug): It can do nothing else, Your Honour.
+@goto c3_t2_intro
+
+== c3_t2_intro
+@court witness tock neutral
+@music tension
+tock (whirr): CLICK. WHIRR. I AM TOCK. I WILL NOW PLAY CYLINDER 22.
+hootleby (sleepy): How very modern.
+@testimony c3_t2
+
+@testimony c3_t2 witness=tock expr=playing title="Cylinder No. 22"
+  s1: [CLICK. WHIRR. CYLINDER 22: "NIGHT".]
+      press -> c3_t2_p1
+  s2: [Big Bean, far away: BONG… BONG… BONG… BONG… BONG… BONG.]
+      press -> c3_t2_p2
+  s3: [The factory whistle: WHEEEEEEE!]
+      press -> c3_t2_p3
+      present timetable -> c3_t2_win
+  s4: [Mr. Cogwell: "Nell! What are you—"]
+      press -> c3_t2_p4
+  s5: [CRASH!]
+      press -> c3_t2_p5
+  s6: [Nell: "You'll pay for this, Cogwell!"]
+      press -> c3_t2_p6
+  wrong -> c3_t2_wrong
+  hunch -> c3_t2_hunch
+@end
+
+== c3_t2_p1
+@court witness tock neutral
+tock (neutral): CLICK. THE CYLINDER IS LABELLED "NIGHT". I DID NOT LABEL IT. I HAVE NO HANDS FOR WRITING.
+
+== c3_t2_p2
+@court defence friggle thinking
+friggle (thinking): Big Bean. How many chimes was that, Tock?
+@court witness tock whirr
+tock (whirr): CLICK. COUNTING. SIX. WHIRR.
+@court defence tiggle surprised
+tiggle (surprised): (Six?! But the crime was at ten o'clock!)
+@flag set c3_counted
+
+== c3_t2_p3
+@court witness tock playing
+tock (playing): WHEEEEEEE. CLICK. THAT IS THE FACTORY WHISTLE. I KNOW IT WELL.
+
+== c3_t2_p4
+@court witness tock playing
+tock (playing): "NELL! WHAT ARE YOU—" CLICK. MR. COGWELL'S VOICE. CONFIRMED.
+
+== c3_t2_p5
+@court witness tock whirr
+tock (whirr): CRASH. CLICK. A CRATE. TIMBER. I KNOW CRATES.
+@court witness nell angry
+nell (angry): I kicked a crate! At SIX o'clock! When he cut our pay!
+
+== c3_t2_p6
+@court witness tock playing
+tock (playing): "YOU'LL PAY FOR THIS, COGWELL." CLICK. MISS NETTLE'S VOICE. CONFIRMED.
+@court prosecution percival smug
+percival (smug): Confirmed! Did everyone hear that? CONFIRMED!
+
+== c3_t2_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. When does that whistle blow? It's painted on the factory wall!
+
+== c3_t2_wrong
+@court witness tock whirr
+tock (whirr): CLICK. THAT IS NOT A SOUND. I CANNOT RESPOND TO IT.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Neither can I, Mr. Fraggle.
+
+== c3_t2_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): The factory timetable, painted on the wall for every worker to see.
+friggle (present): "The whistle sounds ONCE daily, at six o'clock, to end the shift."
+friggle (determined): Once. At six. And Tock counted six chimes from Big Bean just before it.
+friggle (point): This cylinder wasn't recorded at ten at night! It was recorded at six in the evening, during the argument half the factory saw!
+@sfx gasp
+@court prosecution percival shocked
+percival (shocked): Then… then the "NIGHT" cylinder isn't the night at all?!
+@court defence friggle determined
+friggle (determined): Someone swapped them. They took out the real night cylinder and put in the six o'clock one.
+friggle (determined): So that Tock would "hear" Nell threatening Cogwell.
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm! Then who changes Tock's cylinders?
+@choice court
+- "Mr. Cogwell himself." -> c3_t2_who_wrong wrong
+- "The night watchman." -> c3_t2_who_wrong wrong
+- "His secretary, Miss Pinch." -> c3_t2_who_right
+
+== c3_t2_who_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Are you sure? Perhaps we should ask the machine.
+@court witness tock whirr
+tock (whirr): CLICK. CYLINDERS ARE CHANGED BY THE SECRETARY. WHIRR.
+@court defence friggle nervous
+friggle (nervous): (Of course. Tock told us that itself.)
+@goto c3_t2_who_right
+
+== c3_t2_who_right
+@court defence friggle point
+friggle (point): Tock's cylinders are changed by Mr. Cogwell's secretary. Every evening, at seven. Miss Velvet Pinch.
+@court witness tock neutral
+tock (neutral): CLICK. CONFIRMED.
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Then we shall hear from Miss Pinch. Tomorrow. Court is adjourned.
+@sfx gavel
+@bg court_lobby fade
+@music court_lobby
+@show nell grateful at right
+@show friggle smile at left
+nell (grateful): Six o'clock! I KNEW it! You're a marvel, Mr. Fraggle.
+friggle (bow): Tomorrow, Miss Nettle. We're not out of the woods yet.
+@show tiggle thinking at center
+tiggle (thinking): Brother… everybody keeps looking at you funny. Since yesterday. Since Mr. Cogwell said "No. 1000".
+friggle (nervous): Do they? I hadn't noticed.
+tiggle (thinking): (He noticed.)
+@goto c3_trial2_open
+
+== c3_trial2_open
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Court resumes. Miss Velvet Pinch, please.
+@court witness pinch neutral
+pinch (neutral): Velvet Pinch. Private secretary to the late— to Mr. Cogwell. I'll be brief. I so dislike fuss.
+@testimony c3_t3
+
+@testimony c3_t3 witness=pinch expr=neutral title="I Went Home at Seven"
+  s1: I left the office at seven o'clock, as I always do.
+      press -> c3_t3_p1
+  s2: I did not touch Tock's cylinders last night. I haven't handled one all week.
+      press -> c3_t3_p2
+      present cat_hair -> c3_t3_win
+  s3: I don't even know the combination to Mr. Cogwell's safe.
+      press -> c3_t3_p3
+  s4: Any black cat in Londown could be involved. We're a common breed.
+      press -> c3_t3_p4
+  wrong -> c3_t3_wrong
+  hunch -> c3_t3_hunch
+@end
+
+== c3_t3_p1
+@court witness pinch smirk
+pinch (smirk): Punctuality, Mr. Fraggle. It's one of my many virtues.
+
+== c3_t3_p2
+@court defence friggle thinking
+friggle (thinking): Not one cylinder all week? Isn't changing them your job?
+@court witness pinch annoyed
+pinch (annoyed): Tock's been running on one cylinder all week. Mr. Cogwell was too mean to buy more.
+@court defence tiggle thinking
+tiggle (thinking): (But then how did the six o'clock cylinder end up labelled "NIGHT"? And what was stuck in the wax?)
+
+== c3_t3_p3
+@court witness pinch neutral
+pinch (neutral): Only Mr. Cogwell knew it. I merely file.
+@court defence friggle thinking
+friggle (thinking): It was 0-4-2, Miss Pinch. His Stitching Day. The fourth of February. Written on the calendar on your own desk.
+@court witness pinch annoyed
+pinch (annoyed): …A coincidence.
+
+== c3_t3_p4
+@court witness pinch smirk
+pinch (smirk): Black cats are terribly common. Bad luck, apparently. For other people.
+
+== c3_t3_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Something black was pressed into the cylinder's wax. Something only a cat leaves!
+
+== c3_t3_wrong
+@court prosecution percival point
+percival (point): The defence is chasing its own tail, Your Honour!
+
+== c3_t3_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Pressed into the soft wax of that cylinder, right at the edge where you'd hold it, is a single black hair.
+friggle (determined): Not a rag doll's yarn. Not a tin man's rivet. A black cat's hair, Miss Pinch.
+@sfx gasp
+@court witness pinch nervous
+pinch (nervous): Any… any black cat…
+@court defence friggle determined
+friggle (determined): Who happened to touch Tock's cylinder. Who uses the typewriter with the chipped e that typed Nell's note. Who sits beside the safe's combination every day.
+@court witness pinch annoyed
+pinch (annoyed): Very well. Perhaps I changed the cylinder in a hurry and got muddled. Perhaps I typed a note for Mr. Cogwell. So what?
+pinch (smirk): Why on earth would I Still my own employer? I had nothing to gain.
+@testimony c3_t4
+
+@testimony c3_t4 witness=pinch expr=smirk title="Why Would I?"
+  s1: Mr. Cogwell paid my wages. Why would I harm him?
+      press -> c3_t4_p1
+  s2: I have no use whatever for an old Workshop ledger.
+      press -> c3_t4_p2
+  s3: No one in this world could offer me anything worth such a crime.
+      press -> c3_t4_p3
+      present letter_w -> c3_t4_win
+  s4: You can prove nothing more, Mr. Fraggle.
+      press -> c3_t4_p4
+  wrong -> c3_t4_wrong
+  hunch -> c3_t4_hunch
+@end
+
+== c3_t4_p1
+@court witness pinch neutral
+pinch (neutral): Not very GOOD wages. But wages.
+
+== c3_t4_p2
+@court witness pinch smirk
+pinch (smirk): Dusty old lists of dusty old toys. Why would I care?
+@court defence friggle thinking
+friggle (thinking): (Its last page was cut out with a sharp blade. Cats have very sharp claws.)
+
+== c3_t4_p3
+@court defence friggle thinking
+friggle (thinking): Nothing at all, Miss Pinch? Not even… family?
+@court witness pinch nervous
+pinch (nervous): I don't know what you mean.
+
+== c3_t4_p4
+@court witness pinch smirk
+pinch (smirk): Hair and typewriters. Hardly a noose, Mr. Fraggle.
+
+== c3_t4_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Somebody DID offer her something. It's in the letter from her drawer!
+
+== c3_t4_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I don't think that's what she meant, Mr. Fraggle.
+
+== c3_t4_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Found in your locked drawer, Miss Pinch: "Bring me the page, and your sister shall wake. — W."
+friggle (determined): Someone offered you the one thing worth any price. Your sister, Satin. Stilled, years ago, in the Fluff.
+@sfx gasp
+@court witness pinch shocked
+pinch (shocked): …!
+@shake
+@court witness pinch break
+@sfx feathers
+pinch (break): HSSSSSSSSS!
+> Miss Pinch's fur bristles out in every direction until she is an enormous, furious black puffball.
+@music sad
+pinch (break): …Satin.
+@court witness pinch sad
+pinch (sad): She was the only one who ever made me laugh. Then one night she went out in the Fluff for milk, and came home Still.
+pinch (sad): And then HE wrote to me. He said he could wake her. He said all he needed was one little page from Cogwell's ledger.
+pinch (sad): I opened the safe at ten. Mr. Cogwell walked in. I panicked. I opened his hatch with his own little key, and took his heart.
+pinch (sad): I sent the heart to W. Like he asked. And I swapped the cylinder, and I typed the note, to make it look like Nell.
+@court defence friggle sad
+friggle (sad): Who is W., Miss Pinch?
+@court witness pinch sad
+pinch (sad): I never saw his face. He came in the Fluff, at night. He wore a mask. A grinning one.
+@music jack_box
+pinch (sad): There was a music box inside it. Playing that wretched tune.
+@court defence tiggle scared
+tiggle (scared): (Spring-Heeled Jack…!)
+@music stop
+@court witness pinch neutral
+pinch (neutral): I kept the page. Insurance. In case he lied about Satin. I only sent him a message, saying where to look.
+> She opens the silver locket at her throat and unfolds a small, much-folded page.
+@court prosecution percival nod
+percival (nod): The Crown will take that, Miss Pinch. Your Honour, I shall read it into the record.
+@court prosecution percival neutral
+@music tension
+percival (neutral): "No. 1000. The Last Heart."
+percival (neutral): "A small frog. Lime green, long pile. The Thimbleton mark on the left arm."
+percival (neutral): "The pattern is sewn where the heart is shown."
+percival (shocked): "Consigned, the night of the fire, to the care of… Clerk F. Fraggle."
+@sfx gasp
+> The whole courtroom turns, as one, to look at the defence bench.
+@court defence tiggle surprised
+tiggle (surprised): …
+tiggle (sad): (Small frog. Lime green. Long pile.)
+tiggle (scared): (A heart on the left arm.)
+@court defence friggle sad
+friggle (sad): …
+friggle (sad): …It's true.
+@mystery solve 13
+@mystery solve 4
+@mystery solve 9
+@mystery solve 10
+@goto c3_verdict
+
+== c3_verdict
+@court judge hootleby neutral
+@music stop
+hootleby (neutral): Hoo—hm. Order. Order, please.
+hootleby (neutral): Miss Velvet Pinch will be held for the Stilling of Mr. Augustus Cogwell.
+hootleby (smile): And Miss Nell Nettle is…
+@title "NOT GUILTY" ""
+@sfx confetti
+@bg court_lobby fade
+@music sad
+@show nell grateful at left
+nell (grateful): Mr. Fraggle, I… thank you. Truly.
+nell (neutral): …I'll leave you two alone.
+@hide nell
+@goto c3_ending
+
+== c3_ending
+@bg lane night fade
+@music investigate_night
+> Outside the Old Bobbin. The Fluff has come in thick.
+@show tiggle sad at right
+@show friggle sad at left
+tiggle (sad): You knew.
+friggle (sad): Tiggle…
+tiggle (sad): All this time. "Exuberantly stitched." "Just a story." "When you're older." You KNEW.
+tiggle (crying): I'm not even your brother. I'm… I'm No. One Thousand. I'm a PAGE in a BOOK.
+friggle (sad): You are my brother. You've been my brother every single day since—
+tiggle (crying): Since you FOUND me! In a fire! Because somebody TOLD you to!
+friggle (sad): Tiggle, I promised her. I promised to keep you safe, and I couldn't tell anyone, not even—
+tiggle (pout): You're not my brother. You're my MINDER.
+friggle (shocked): !
+@shake
+@music stop
+> Tiggle reaches up and tears the little smiley pin off Friggle's lapel.
+tiggle (crying): I made this for my BROTHER.
+@hide tiggle
+@sfx door_bang
+> And he runs, into the Fluff, and is gone.
+friggle (shocked): Tiggle! TIGGLE!
+@music jack_box
+> Friggle runs after him, calling his name into the fog.
+> High above, on a rooftop, a music box begins to play.
+> ♪ Half a pound of tuppenny rice… ♪
+@music stop
+@bg none cut
+@wait 1200
+@mystery open 11
+@case_end 3
+@goto c4_soon
+
+== c4_soon
+@bg title_skyline fade
+@music title
+> Thank you for playing Case 3 of Friggle Fraggle and the Hollow Heart.
+> Case 4, The Case of the Hollow Heart, is being stitched together now.
+@title "To be continued…" ""
+@end

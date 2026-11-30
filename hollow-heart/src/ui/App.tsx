@@ -10,6 +10,7 @@ import { MYSTERIES } from '../../content/mysteries.ts';
 import { PUZZLES } from '../../content/puzzles.ts';
 import { unlock, sfx, playMusic } from '../audio/audio.ts';
 import { MAX_TEACUPS } from '../engine/game.ts';
+import { asset } from './assets.ts';
 
 type Overlay = null | 'scrapbook' | 'present' | 'ledger' | 'menu' | 'settings' | 'puzzlebook';
 type InvMode = 'menu' | 'examine' | 'talk' | 'move';
@@ -232,7 +233,7 @@ function Title({ onStart }: { onStart: (cont: boolean) => void }) {
   const has = !!readSave();
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <div class="title-screen" onClick={() => unlock()}>
-    <div class="title-art" />
+    <div class="title-art" style={{ backgroundImage: asset('cg/title.png') ? `url(${asset('cg/title.png')})` : undefined }} />
     <div class="logo"><div class="l1">Friggle Fraggle</div><div class="l2">and the Hollow Heart</div><div class="l3">A Londown Mystery</div></div>
     <div class="title-buttons">
       {has && <button class="big" onClick={() => onStart(true)}>Continue</button>}

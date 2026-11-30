@@ -2,7 +2,10 @@
 
 Read this first at the start of every session. Newest entries at the top.
 
-## Current milestone: M2/M3 Case 1 (art + assembly)
+## Playtest link
+https://claude.ai/artifact/79tNLhNGKLEMcqzgZwxS7d (private). Republish: `npm run build && python3 tools/publish_page.py`, then publish `dist/play.html` with the map in `dist/files.json` (same file path keeps the URL).
+
+## Current milestone: M4 Case 2 art, then Case 3
 
 ### Done
 - **M0 engine:** Teacup compiler + linter (`tools/content/`), VM (`src/engine/game.ts`), phone UI (`src/ui/`),

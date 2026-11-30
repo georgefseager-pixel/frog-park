@@ -93,9 +93,10 @@ export function playthrough(opts: { wrong?: boolean; verbose?: boolean } = {}) {
       }
       case 'investigate': {
         const loc = g.location()!; visited.add(loc.id);
-        const h = g.hotspots().find(h => !doneHot.has(`${loc.id}.${h.id}`) || !g.isExamined(h.id));
+        const prog = `${g.s.evidence.length}:${Object.values(g.s.puzzles).filter(p => p.solved).length}`;
+        const h = g.hotspots().find(h => !doneHot.has(`${loc.id}.${h.id}.${prog}`));
         if (h) {
-          doneHot.add(`${loc.id}.${h.id}`);
+          doneHot.add(`${loc.id}.${h.id}.${prog}`);
           const pt = exclusivePoint(h, g.hotspots());
           if (!pt) throw new Error(`Hotspot ${loc.id}.${h.id} has no tappable point of its own`);
           g.examine(pt[0], pt[1]); lastProgress = step; break;

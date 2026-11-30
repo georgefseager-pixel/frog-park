@@ -1,4 +1,23 @@
 {
+ "chars/agatha/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/agatha_derive_2.png"
+ },
+ "chars/agatha/still": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/agatha/still_s100.png"
+ },
  "chars/basset/gloomy": {
   "approved": "2026-11-30",
   "forced": false,
@@ -356,6 +375,114 @@
   },
   "source": "art/raw/hootleby/surprised_s100.png"
  },
+ "chars/loftwick/helpful": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/loftwick/helpful_s100.png"
+ },
+ "chars/loftwick/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/loftwick_derive_1.png"
+ },
+ "chars/loftwick/offended": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0005,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/loftwick/offended_s100.png"
+ },
+ "chars/loftwick/shocked": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0004,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/loftwick/shocked_s100.png"
+ },
+ "chars/loftwick/titter": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/loftwick/titter_s100.png"
+ },
+ "chars/marvello/grateful": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/marvello/grateful_s100.png"
+ },
+ "chars/marvello/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/marvello_derive_1.png"
+ },
+ "chars/marvello/sad": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/marvello/sad_s100.png"
+ },
+ "chars/marvello/scared": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0002,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/marvello/scared_s100.png"
+ },
+ "chars/marvello/tada": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/marvello/tada_s100.png"
+ },
+ "chars/marvello/wink": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.069
+  },
+  "source": "art/raw/marvello/wink_s100.png"
+ },
  "chars/montague/angry": {
   "approved": "2026-11-30",
   "forced": false,
@@ -453,6 +580,16 @@
    "G2_drift": 0.0
   },
   "source": "art/raw/derive/percival_derive_2.png"
+ },
+ "chars/percival/nod": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/nod_s100.png"
  },
  "chars/percival/point": {
   "approved": "2026-11-30",
@@ -552,6 +689,65 @@
    "G4_height": 0.984
   },
   "source": "art/raw/pip/scared_s100.png"
+ },
+ "chars/quill/annoyed": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.051
+  },
+  "source": "art/raw/quill/annoyed_s100.png"
+ },
+ "chars/quill/break": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0002,
+   "G4_height": 1.086
+  },
+  "source": "art/raw/quill/break_s100.png"
+ },
+ "chars/quill/cornered": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0062,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/quill/cornered_s102.png"
+ },
+ "chars/quill/nervous": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.069
+  },
+  "source": "art/raw/quill/nervous_s100.png"
+ },
+ "chars/quill/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/quill_derive_2.png"
+ },
+ "chars/quill/shocked": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.057
+  },
+  "source": "art/raw/quill/shocked_s100.png"
  },
  "chars/tiggle/crying": {
   "approved": "2026-11-30",
@@ -729,6 +925,35 @@
    "G4_height": 1.0
   },
   "source": "art/raw/tiggle/thinking_s100.png"
+ },
+ "chars/tortle/excited": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0015,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tortle/excited_s100.png"
+ },
+ "chars/tortle/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0041
+  },
+  "source": "art/raw/derive/tortle_derive_2.png"
+ },
+ "chars/tortle/still": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 0.608
+  },
+  "source": "art/raw/tortle/still_s100.png"
  },
  "chars/wadding/concerned": {
   "approved": "2026-11-30",

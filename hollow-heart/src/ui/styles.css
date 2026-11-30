@@ -1,6 +1,6 @@
-@font-face { font-family: 'Pixelify Sans'; src: url('/fonts/pixelify.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
-@font-face { font-family: 'IM Fell English SC'; src: url('/fonts/imfell-sc.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Patrick Hand'; src: url('/fonts/patrick-hand.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Pixelify Sans'; src: url('../../public/fonts/pixelify.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
+@font-face { font-family: 'IM Fell English SC'; src: url('../../public/fonts/imfell-sc.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Patrick Hand'; src: url('../../public/fonts/patrick-hand.woff2') format('woff2'); font-display: block; }
 
 :root {
   --ink: #2a1f33; --paper: #f6ecd9; --paper2: #ead9b8; --wood: #3b2a24; --wood2: #24191a; --brass: #c9a24a; --red: #c0283a;
@@ -264,7 +264,7 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 
 /* ---------- title ---------- */
 .title-screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 40px 20px calc(env(safe-area-inset-bottom) + 30px); background: radial-gradient(ellipse at 50% 30%, #4a3a5a, #1a1020 70%); color: var(--paper); }
-.title-art { position: absolute; inset: 0; background: url('/assets/cg/title.png') center / cover no-repeat; image-rendering: pixelated; opacity: 0.85; }
+.title-art { position: absolute; inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; image-rendering: pixelated; opacity: 0.85; }
 .logo { position: relative; text-align: center; text-shadow: 0 3px 0 #000, 0 0 18px rgba(0,0,0,0.6); }
 .logo .l1 { font-family: var(--fell); font-size: 42px; color: #b8e08f; }
 .logo .l2 { font-family: var(--fell); font-size: 24px; }
@@ -289,3 +289,16 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .spot-ring { position: absolute; border: 3px solid var(--red); border-radius: 50%; margin: -4px; padding: 4px; box-sizing: content-box; }
 
 .pz-pic.code svg { width: 100%; height: auto; display: block; }
+.tpl-cross { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.banks { display: grid; grid-template-columns: 1fr 70px 1fr; gap: 6px; width: 100%; min-height: 170px; }
+.bank { background: #cfe0b0; border: 2px solid var(--ink); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.river { background: repeating-linear-gradient(180deg, #7fa8c8 0 10px, #6b98bc 10px 20px); border: 2px solid var(--ink); border-radius: 6px; position: relative; }
+.boat { position: absolute; top: 40%; background: #fffaf0; border: 2px solid var(--ink); border-radius: 6px; padding: 2px 4px; font-size: 11px; display: flex; flex-direction: column; transition: left .3s; }
+.boat-0 .boat { left: 0; } .boat-1 .boat { right: 0; }
+.tpl-jugs .jugs { display: flex; gap: 24px; justify-content: center; align-items: flex-end; }
+.jug { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border-radius: 8px; }
+.jug.sel { outline: 3px solid var(--red); }
+.glass { width: 70px; border: 3px solid var(--ink); border-top: none; border-radius: 0 0 12px 12px; background: #fffaf0; position: relative; overflow: hidden; }
+.water { position: absolute; bottom: 0; left: 0; right: 0; background: #7fa8c8; transition: height .3s; }
+.jug .row { display: flex; gap: 4px; }
+.tpl-pipes svg { background: #5a4434; border: 3px solid var(--ink); border-radius: 6px; }

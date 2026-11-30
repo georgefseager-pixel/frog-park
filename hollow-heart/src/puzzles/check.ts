@@ -91,6 +91,9 @@ export function checkPuzzle(def: PuzzleDef, ans: any): boolean {
     case 'sliding': { const s = slideRun(p, ans); return !!s && slideSolved(p, s); }
     case 'path': return pathOk(p, ans);
     case 'spotdiff': return spotOk(p, ans);
+    case 'crossing': { const s = crossRun(p, ans); return !!s && Object.values(s.side).every(v => v === 1); }
+    case 'jugs': return jugRun(p, ans).includes(p.target);
+    case 'pipes': return pipesConnected(p, ans);
     default: return false;
   }
 }
@@ -148,3 +151,56 @@ export function pathOk(p: PathParams, route: string[]): boolean {
 
 // ---------- spot the difference ----------
 export function spotOk(p: { diffs: [number, number, number, number][] }, found: number[]) { return new Set(found).size === p.diffs.length; }
+
+// ---------- river crossing ----------
+// state: which bank each passenger is on (0 = start, 1 = far), and the boat's bank. The ferryman always rides.
+export interface CrossParams { items: { id: string; label: string }[]; capacity: number; forbidden: [string, string][] }
+export type CrossState = { side: Record<string, 0 | 1>; boat: 0 | 1 };
+export function crossStart(p: CrossParams): CrossState { return { side: Object.fromEntries(p.items.map(i => [i.id, 0])) as any, boat: 0 }; }
+export function crossUnsafe(p: CrossParams, s: CrossState): [string, string] | null {
+  for (const [a, b] of p.forbidden) if (s.side[a] === s.side[b] && s.side[a] !== s.boat) return [a, b];
+  return null;
+}
+export function crossApply(p: CrossParams, s: CrossState, load: string[]): CrossState | null {
+  if (load.length > p.capacity || load.some(id => s.side[id] !== s.boat)) return null;
+  const n: CrossState = { side: { ...s.side }, boat: (1 - s.boat) as 0 | 1 };
+  for (const id of load) n.side[id] = n.boat;
+  return n;
+}
+export function crossRun(p: CrossParams, trips: string[][]): CrossState | null {
+  let s = crossStart(p);
+  for (const t of trips) { const n = crossApply(p, s, t); if (!n || crossUnsafe(p, n)) return null; s = n; }
+  return s;
+}
+
+// ---------- jugs ----------
+export interface JugParams { caps: number[]; target: number }
+export type JugMove = ['fill' | 'empty', number] | ['pour', number, number];
+export function jugApply(p: JugParams, v: number[], m: JugMove): number[] {
+  const n = [...v];
+  if (m[0] === 'fill') n[m[1]] = p.caps[m[1]];
+  else if (m[0] === 'empty') n[m[1]] = 0;
+  else { const a = m[1], b = (m as ['pour', number, number])[2]; const amt = Math.min(n[a], p.caps[b] - n[b]); n[a] -= amt; n[b] += amt; }
+  return n;
+}
+export function jugRun(p: JugParams, moves: JugMove[]) { return moves.reduce((v, m) => jugApply(p, v, m), p.caps.map(() => 0)); }
+
+// ---------- pipes ----------
+// Each tile has openings as a bitmask N=1 E=2 S=4 W=8; rotation r turns it clockwise r quarter-turns.
+export interface PipeParams { w: number; h: number; tiles: number[]; start: [number, number, number]; end: [number, number, number] } // [x, y, side bit]
+export const rot = (m: number, r: number) => { let x = m; for (let i = 0; i < r % 4; i++) x = ((x << 1) | (x >> 3)) & 15; return x; };
+export function pipesConnected(p: PipeParams, rots: number[]): boolean {
+  const open = (i: number) => rot(p.tiles[i], rots[i] || 0);
+  const [sx, sy, sb] = p.start; if (!(open(sy * p.w + sx) & sb)) return false;
+  const seen = new Set<number>(); const q = [sy * p.w + sx]; seen.add(q[0]);
+  const D: [number, number, number, number][] = [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]];
+  while (q.length) {
+    const i = q.shift()!; const x = i % p.w, y = Math.floor(i / p.w); const o = open(i);
+    if (x === p.end[0] && y === p.end[1] && (o & p.end[2])) return true;
+    for (const [bit, dx, dy, opp] of D) {
+      if (!(o & bit)) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= p.w || ny >= p.h) continue;
+      const j = ny * p.w + nx; if (seen.has(j) || !(open(j) & opp)) continue; seen.add(j); q.push(j);
+    }
+  }
+  return false;
+}

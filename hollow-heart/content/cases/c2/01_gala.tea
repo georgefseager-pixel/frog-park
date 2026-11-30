@@ -57,10 +57,10 @@ friggle (thinking): I haven't the faintest idea. But I'd rather like to find out
 @investigate museum_hall_gala
 
 @location museum_hall_gala name="The Grand Hall (the gala)" bg=museum_hall music=title
-  examine plinth    rect=130,90,60,90   -> c2_g_plinth
-  examine skylight  rect=100,0,120,40   -> c2_g_skylight
-  examine palms     rect=0,100,50,110   -> c2_g_palms
-  examine easel     rect=260,110,50,90  -> c2_g_easel
+  examine plinth    rect=128,138,46,90  -> c2_g_plinth
+  examine skylight  rect=50,0,220,40    -> c2_g_skylight
+  examine palms     rect=0,110,80,120   -> c2_g_palms
+  examine easel     rect=88,152,24,30   -> c2_g_easel
   button  b1        rect=20,40,10,10
   button  b2        rect=290,60,10,10
   person  quill     neutral topics=c2_quill_gala
@@ -96,7 +96,7 @@ friggle (neutral): Please don't.
 @if has(programme)
 friggle (neutral): The programme for the evening. We have a copy in the Scrapbook.
 @else
-friggle (neutral): The running order for the evening, on an easel. Let's take a copy.
+friggle (neutral): The running order for the evening, on a little stand by the wall. Let's take a copy.
 @evidence add programme
 tiggle (thinking): Magic at a quarter past eight, the ruby at nine… and "A Surprise!" at five past nine. I LOVE surprises.
 @endif
@@ -210,10 +210,10 @@ wadding (neutral): I'm off duty tonight, little lamb. No reports. Just sandwiche
 
 # ---------------- The gallery, before the crime ----------------
 @location museum_gallery_gala name="The Curiosities Gallery" bg=museum_gallery music=title
-  examine whale     rect=60,0,200,70    -> c2_gg_whale
-  examine exhibit   rect=10,90,60,110   -> c2_gg_exhibit
-  examine cabinet   rect=250,70,60,130  -> c2_gg_cabinet
-  examine plaques   rect=120,120,80,60  -> c2_gg_plaques
+  examine whale     rect=95,15,130,60   -> c2_gg_whale
+  examine exhibit   rect=10,40,58,150   -> c2_gg_exhibit
+  examine cabinet   rect=226,20,76,210  -> c2_gg_cabinet
+  examine plaques   rect=126,82,66,88   -> c2_gg_plaques
   button  b1        rect=300,20,10,10
   move    museum_hall_gala
 @end
@@ -228,6 +228,7 @@ tiggle (thinking): Brother, the ribs make triangles! How many are there?
 @endif
 
 == c2_gg_exhibit
+@show agatha still at left
 @if has(exhibit_47)
 tiggle (sad): Exhibit 47. She still looks sad.
 @else
@@ -241,6 +242,7 @@ tiggle (neutral): Brother? You've gone a funny colour. A funnier colour.
 friggle (neutral): It's the gaslight, Tiggle. Into the Scrapbook with her.
 @evidence add exhibit_47
 @endif
+@hide agatha
 
 == c2_gg_cabinet
 > A tall black cabinet painted with silver stars: "THE GREAT MARVELLO'S VANISHING CABINET."

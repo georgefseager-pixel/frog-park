@@ -2,11 +2,11 @@
 // "Live" templates (stack, toggle) report solved themselves; answer templates wait for Submit.
 import { useEffect, useState } from 'preact/hooks';
 import type { PuzzleDef } from '../../content/puzzles.ts';
-import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState, slideApply, slideSolved, pathOk, type Piece, type SlideMove } from './check.ts';
+import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState, slideApply, slideSolved, pathOk, crossStart, crossApply, crossUnsafe, jugApply, rot, pipesConnected, type Piece, type SlideMove, type CrossState, type JugMove } from './check.ts';
 import { sfx } from '../audio/audio.ts';
 
 export interface TplProps { def: PuzzleDef; setAnswer: (a: any) => void; onLiveSolve: (a: any) => void; resetKey: number }
-export const LIVE = new Set(['stack', 'toggle', 'sliding', 'spotdiff']);
+export const LIVE = new Set(['stack', 'toggle', 'sliding', 'spotdiff', 'crossing', 'jugs', 'pipes']);
 
 function NumberPad({ setAnswer, resetKey, def }: TplProps) {
   const [v, setV] = useState('');
@@ -119,7 +119,7 @@ function Matchstick({ def, setAnswer, resetKey }: TplProps) {
 
 function Arrange({ def, setAnswer, resetKey }: TplProps) {
   const p = def.params; const tokens: { id: string; label: string }[] = p.tokens;
-  const nSlots = p.kind === 'table4' ? 4 : p.kind === 'magic3' ? 9 : tokens.length;
+  const nSlots = p.kind === 'table4' ? 4 : p.kind === 'magic3' ? 9 : p.slots ?? tokens.length;
   const [slots, setSlots] = useState<(string | null)[]>(Array(nSlots).fill(null));
   const [held, setHeld] = useState<string | null>(null);
   useEffect(() => { setSlots(Array(nSlots).fill(null)); setHeld(null); setAnswer([]); }, [resetKey]);
@@ -213,7 +213,71 @@ function SpotDiff({ def, onLiveSolve, resetKey }: TplProps) {
   </div>;
 }
 
+function Crossing({ def, onLiveSolve, resetKey }: TplProps) {
+  const p = def.params;
+  const [s, setS] = useState<CrossState>(crossStart(p));
+  const [load, setLoad] = useState<string[]>([]);
+  const [trips, setTrips] = useState<string[][]>([]);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { setS(crossStart(p)); setLoad([]); setTrips([]); setMsg(''); }, [resetKey]);
+  const label = (id: string) => p.items.find((i: any) => i.id === id)?.label ?? id;
+  const toggle = (id: string) => {
+    if (s.side[id] !== s.boat) return;
+    setLoad(l => l.includes(id) ? l.filter(x => x !== id) : l.length < p.capacity ? [...l, id] : l); sfx('select');
+  };
+  const go = () => {
+    const n = crossApply(p, s, load); if (!n) return;
+    const bad = crossUnsafe(p, n);
+    if (bad) { sfx('wrong'); setMsg(`Oh no! Left alone, the ${label(bad[0])} and the ${label(bad[1])} won't get along. Try again from the start.`); setTimeout(() => { setS(crossStart(p)); setTrips([]); setLoad([]); setMsg(''); }, 1800); return; }
+    const nt = [...trips, load]; setS(n); setTrips(nt); setLoad([]); sfx('move');
+    if (Object.values(n.side).every(v => v === 1)) setTimeout(() => onLiveSolve(nt), 500);
+  };
+  const bank = (b: 0 | 1) => p.items.filter((i: any) => s.side[i.id] === b && !(load.includes(i.id) && s.boat === b));
+  return <div class="tpl-cross">
+    <div class="banks">
+      <div class="bank"><b>Near bank</b>{bank(0).map((i: any) => <button class="token" onClick={() => toggle(i.id)}>{i.label}</button>)}</div>
+      <div class={`river boat-${s.boat}`}><div class="boat">⛵ {p.ferryman ?? 'Tiggle'}{load.map(id => <span class="aboard">+ {label(id)}</span>)}</div></div>
+      <div class="bank"><b>Far bank</b>{bank(1).map((i: any) => <button class="token" onClick={() => toggle(i.id)}>{i.label}</button>)}</div>
+    </div>
+    <p class="hint-line">{msg || `Tap passengers on the boat's side to load them (room for ${p.capacity}), then row. Crossings: ${trips.length}`}</p>
+    <button class="big" onClick={go}>Row across ➜</button>
+  </div>;
+}
+
+function Jugs({ def, onLiveSolve, resetKey }: TplProps) {
+  const p = def.params;
+  const [v, setV] = useState<number[]>(p.caps.map(() => 0));
+  const [moves, setMoves] = useState<JugMove[]>([]);
+  const [sel, setSel] = useState<number | null>(null);
+  useEffect(() => { setV(p.caps.map(() => 0)); setMoves([]); setSel(null); }, [resetKey]);
+  const act = (m: JugMove) => { const n = jugApply(p, v, m); const nm = [...moves, m]; setV(n); setMoves(nm); setSel(null); sfx('select'); if (n.includes(p.target)) setTimeout(() => onLiveSolve(nm), 500); };
+  return <div class="tpl-jugs">
+    <div class="jugs">{p.caps.map((c: number, i: number) => <div class={`jug ${sel === i ? 'sel' : ''}`} onClick={() => { if (sel !== null && sel !== i) act(['pour', sel, i]); else setSel(sel === i ? null : i); }}>
+      <div class="glass" style={{ height: `${40 + c * 18}px` }}><div class="water" style={{ height: `${(v[i] / c) * 100}%` }} /></div>
+      <b>{v[i]} / {c} cups</b>
+      <div class="row"><button class="small" onClick={(e) => { e.stopPropagation(); act(['fill', i]); }}>Fill</button><button class="small" onClick={(e) => { e.stopPropagation(); act(['empty', i]); }}>Empty</button></div>
+    </div>)}</div>
+    <p class="hint-line">{sel !== null ? 'Now tap the jug to pour into.' : `Tap a jug, then another, to pour. Goal: exactly ${p.target} cups. Steps: ${moves.length}`}</p>
+  </div>;
+}
+
+function Pipes({ def, onLiveSolve, resetKey }: TplProps) {
+  const p = def.params; const S = Math.floor(300 / p.w);
+  const [rots, setRots] = useState<number[]>(p.tiles.map(() => 0));
+  useEffect(() => setRots(p.tiles.map(() => 0)), [resetKey]);
+  const tap = (i: number) => { const n = [...rots]; n[i] = (n[i] + 1) % 4; setRots(n); sfx('select'); if (pipesConnected(p, n)) setTimeout(() => onLiveSolve(n), 500); };
+  const seg = (m: number) => { const c = S / 2, out: any[] = []; const d: [number, number, number][] = [[1, c, 0], [2, S, c], [4, c, S], [8, 0, c]];
+    for (const [bit, x, y] of d) if (m & bit) out.push(<line x1={c} y1={c} x2={x} y2={y} stroke="#6b4f40" stroke-width={S / 4} stroke-linecap="round" />); return out; };
+  return <div class="tpl-pipes"><svg width={p.w * S} height={p.h * S + 0}>
+    {p.tiles.map((m: number, i: number) => { const x = (i % p.w) * S, y = Math.floor(i / p.w) * S;
+      return <g transform={`translate(${x},${y})`} onClick={() => tap(i)} style={{ cursor: 'pointer' }}><rect width={S - 2} height={S - 2} x="1" y="1" rx="4" fill="#e8dcc0" stroke="#2a1f33" />{seg(rot(m, rots[i]))}<circle cx={S / 2} cy={S / 2} r={S / 8} fill="#c9a24a" /></g>; })}
+    <text x={p.start[0] * S + 4} y={p.start[1] * S + 12} font-size="10">🔥 boiler</text>
+    <text x={p.end[0] * S + 4} y={p.end[1] * S + S - 4} font-size="10">📯 whistle</text>
+  </svg><p class="hint-line">Tap a pipe to turn it. Connect the boiler to the whistle.</p></div>;
+}
+
 export const TEMPLATES: Record<string, (p: TplProps) => any> = {
+  crossing: Crossing, jugs: Jugs, pipes: Pipes,
   sliding: Sliding, path: Path, spotdiff: SpotDiff,
   number: NumberPad, text: TextEntry, choice: Choice, select: Select, stack: Stack, toggle: Toggle, matchstick: Matchstick, arrange: Arrange,
 };
