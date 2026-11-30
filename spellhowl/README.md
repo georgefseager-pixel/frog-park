@@ -51,7 +51,8 @@ notices you (**!**) it hops after you and a battle starts on contact:
   (beat her without binding her and she zooms off to roam the Mossy Glade, back on every visit, until you bind her)
 - **Drizzle Dell** (south, opens after the bee queen: until then the gardener stands on the road
   and promises to lend you a brolly once the queen is calmed): a little rain cloud got stuck over it, so it is always raining: puddles to
-  splash through, rain in the battles too. No jellies here: spotcaps who love the wet, and two new critters:
+  splash through, rain in the battles too. It is a winding route: a muddy trail zigzags down through
+  dripping woods, with long grass to wade through on every leg, to a flooded stream at the far end. No jellies here: spotcaps who love the wet, and two new critters:
   - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
     map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
   - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and

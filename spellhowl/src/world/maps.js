@@ -82,7 +82,7 @@
       warps: [
         { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: 'gateOpen' },
         { x: 23, y: 9, to: 'glade', tx: 1, ty: 11, dir: 'right' }, { x: 23, y: 10, to: 'glade', tx: 1, ty: 12, dir: 'right' },
-        { x: 11, y: H - 1, to: 'meadow', tx: 14, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' }, { x: 12, y: H - 1, to: 'meadow', tx: 15, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' },
+        { x: 11, y: H - 1, to: 'meadow', tx: 12, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' }, { x: 12, y: H - 1, to: 'meadow', tx: 13, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' },
       ],
       signs: {
         '9,7': (S) => (S.town() ? [`${S.town()}`, 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'] : ['The village sign.', 'There was a name on it once. The letters have all wandered off.']),
@@ -162,23 +162,57 @@
 
   /* ============================ wild areas ============================ */
   function meadow() {
-    // Drizzle Dell: a little rain cloud got stuck over it and never left: puddles everywhere, a second pond.
+    // Drizzle Dell: a little rain cloud got stuck over it and never left. A winding route: a muddy
+    // trail snakes back and forth down through dripping woods, with long grass to wade through on
+    // every leg, puddles, a pond in the odd nook, and a flooded stream at the far end.
     // (Its id stays 'meadow', so old saves and warps still find it.) Opens once the bee queen is beaten.
-    const W = 30, H = 26, m = grid(W, H, '.');
-    border(m, 'T', [[14, 0], [15, 0]]);
-    rect(m, 14, 0, 2, 4, '=');
-    blob(m, 7, 7, 5, 3.5, '"', 1); blob(m, 21, 8, 5.5, 3, '"', 2); blob(m, 9, 17, 6, 4, '"', 3); blob(m, 22, 19, 5, 4, '"', 4); blob(m, 15, 13, 3, 2, '"', 5);
-    blob(m, 25, 13, 2.5, 2, '~', 6); blob(m, 4, 22, 2.2, 1.6, '~', 7);
-    scatter(m, 2, 2, 26, 22, 'u', 26, 15);
-    put(m, [[13, 4], [16, 5], [14, 7], [12, 10], [17, 10]], 'u');   // puddles along the old path
-    scatter(m, 2, 2, 26, 22, '*', 30, 14);
-    scatter(m, 2, 2, 26, 22, 'T', 30, 11); scatter(m, 2, 2, 26, 22, 'o', 6, 12); scatter(m, 2, 2, 26, 22, 't', 10, 13); scatter(m, 2, 2, 26, 22, 'g', 6, 16);
-    rect(m, 14, 0, 2, 3, '='); m[3][16] = 'S';
+    const W = 26, H = 46, m = grid(W, H, 'T');
+    const H2 = SH.tiles.hash;
+    // the trail's corners; the corridor is carved round it, wobbling, with clearings at the bends
+    const way = [[12.5, 0], [12.5, 5], [5, 5], [5, 14], [20, 14], [20, 23], [6, 23], [6, 32], [19, 32], [19, 40], [12, 40], [12, 43]];
+    const open = (cx, cy, r) => {
+      for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+        if (x < 1 || y < 0 || x > W - 2 || y > H - 2) continue;
+        if (Math.hypot(x - cx, y - cy) <= r) m[y][x] = '.';
+      }
+    };
+    for (let k = 0; k < way.length - 1; k++) {
+      const [x0, y0] = way[k], [x1, y1] = way[k + 1], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+      for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; open(x, y, 2.1 + 0.6 * H2(Math.round(x), Math.round(y), 3)); }
+      open(x1, y1, 2.8);   // a clearing at every bend
+    }
+    rect(m, 12, 0, 2, 2, '.');
+    // the muddy trail itself, one tile wide (two at the top, from the village road)
+    for (let k = 0; k < way.length - 1; k++) {
+      const [x0, y0] = way[k].map(Math.floor), [x1, y1] = way[k + 1].map(Math.floor);
+      rect(m, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) + 1, Math.abs(y1 - y0) + 1, '=');
+    }
+    rect(m, 12, 0, 2, 4, '=');
+    // long grass on every leg, wide enough that you have to wade through it
+    [[9, 5, 2.6, 2], [5, 9.5, 2.4, 2.6], [11.5, 14, 4, 2.2], [20, 18.5, 2.4, 2.6], [13, 23, 4.5, 2.2], [6, 27.5, 2.4, 2.6], [12.5, 32, 4.2, 2.2], [19, 36, 2.4, 2.2], [15, 40, 2.2, 1.8]]
+      .forEach(([x, y, rx, ry], i) => blob(m, x, y, rx, ry, '"', 30 + i));
+    // ponds in the nooks of two bends, and the flooded stream across the far end
+    blob(m, 2.5, 15.5, 1.4, 1.2, '~', 40); blob(m, 22.6, 24.5, 1.4, 1.2, '~', 41);
+    for (let x = 1; x < W - 1; x++) if (m[44][x] !== 'T' || Math.abs(x - 12.5) < 4) m[44][x] = '~';
+    rect(m, 10, 44, 6, 1, '~');
+    // puddles everywhere, and along the edges of the woods: bushes, mushrooms, rocks, flowers
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (m[y][x] !== '.') continue;
+      const h = H2(x, y, 17), edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => m[y + dy][x + dx] === 'T');
+      if (h < 0.11) m[y][x] = 'u';
+      else if (edge && h > 0.86) m[y][x] = ['t', 'g', 'o', 't', 'g'][Math.floor(H2(y, x, 5) * 5)];
+      else if (edge && h > 0.74) m[y][x] = '*';
+    }
+    put(m, [[5, 9], [20, 19], [6, 28], [19, 36]], 'u');   // and a few right on the trail
+    m[3][14] = 'S'; m[41][16] = 'S';
     return {
       id: 'meadow', name: 'DRIZZLE DELL', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
-      warps: [{ x: 14, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 15, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
+      warps: [{ x: 12, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 13, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
       roamers: [{ enemy: 'frog', n: 3 }, { enemy: 'snail', n: 3 }, { enemy: 'moss', n: 2 }],
-      signs: { '16,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'Something is splashing in the puddles. Something else is slurping.'] },
+      signs: {
+        '14,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'Something is splashing in the puddles. Something else is slurping.'],
+        '16,41': ['The stream has burst its banks. The trail goes on across the water...', 'but not today.', '(On the far bank, under a grey umbrella, someone is watching you.)'],
+      },
     };
   }
   function glade() {

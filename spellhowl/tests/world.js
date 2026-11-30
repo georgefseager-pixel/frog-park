@@ -133,7 +133,7 @@ const path = require('path');
   await closeTalk();
 
   // losing a fight: wake at home and be able to walk again
-  await p.evaluate(() => SH.game.enterWorld('meadow', 8, 9, 'down'));
+  await p.evaluate(() => SH.game.enterWorld('meadow', 12, 3, 'down'));
   await sleep(300);
   await p.evaluate(() => SH.world.hooks.battle('jelly', { roamer: SH.world.roamers[0].id, theme: 'meadow' }));
   await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
