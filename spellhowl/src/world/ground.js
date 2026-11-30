@@ -222,11 +222,27 @@
           if (at(tx - 1, ty) !== '#') for (let y = 0; y < T; y++) { put(X, Y + y, named('tan')); put(X + 1, Y + y, rim); }
           if (at(tx + 1, ty) !== '#') for (let y = 0; y < T; y++) { put(X + T - 1, Y + y, named('tan')); put(X + T - 2, Y + y, rim); }
         }
-      } else if (c !== '=' && c !== '~' && !inBuilding(tx, ty) && hash(tx, ty, 77) < 0.1) {
+      } else if (c !== '=' && c !== '~' && c !== 'u' && !inBuilding(tx, ty) && hash(tx, ty, 77) < 0.1) {
         const x = X + 4 + Math.floor(hash(tx, ty, 78) * 8), y = Y + 4 + Math.floor(hash(tx, ty, 79) * 8);
         put(x, y - 1, named('white')); put(x - 1, y, named('white')); put(x + 1, y, named('white')); put(x, y + 1, named('white')); put(x, y, named('lemon'));
       }
     }
+    // rain puddles ('u'): a shallow oval of sky with a muddy lip and a bright glint, its own shape per tile
+    for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) {
+      if (at(tx, ty) !== 'u') continue;
+      const cx = tx * T + 8 + (hash(tx, ty, 81) - 0.5) * 3, cy = ty * T + 9 + (hash(tx, ty, 82) - 0.5) * 2;
+      const rx = 6 + hash(tx, ty, 83) * 2.5, ry = 3.4 + hash(tx, ty, 84) * 1.2;
+      for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+        const a = Math.atan2(y - cy, x - cx), wob = 1 + 0.12 * Math.sin(a * 3 + tx) + 0.06 * Math.sin(a * 5 + ty);
+        const d = Math.sqrt(((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2) / wob;
+        if (d > 1.18) continue;
+        if (d > 1) { const k = getc(x, y); put(x, y, [k[0] * 0.72, k[1] * 0.74, k[2] * 0.7]); continue; }   // the wet, muddy lip
+        const top = y < cy - ry * 0.35;
+        put(x, y, named(d > 0.82 ? (top ? 'ocean' : 'sky') : top ? 'sky' : d < 0.45 && y > cy ? 'cloud' : 'ice'));
+      }
+      put(Math.round(cx - rx * 0.35), Math.round(cy + 1), named('white')); put(Math.round(cx - rx * 0.35) + 1, Math.round(cy + 1), named('white'));
+    }
+    if (map.fx === 'rain') for (let i = 0; i < MW * MH; i++) { rgb[i * 3] *= 0.9; rgb[i * 3 + 1] *= 0.95; rgb[i * 3 + 2] = Math.min(255, rgb[i * 3 + 2] * 1.03); }   // everything a little damp
     // baked drop shadows toward the lower right
     const shade = new Uint8Array(MW * MH);
     const oval = (cx, cy, rx, ry) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2; if (d <= 1 && (d < 0.7 || bayer(x, y) < 0.5) && x >= 0 && y >= 0 && x < MW && y < MH) shade[y * MW + x] = 1; } };

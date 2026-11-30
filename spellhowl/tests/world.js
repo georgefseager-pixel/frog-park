@@ -68,6 +68,25 @@ const path = require('path');
   ok(drift.map === 'meadow', 'walked south into Clover Meadow');
   await sleep(600);
   await shot('4_meadow');
+  // it rains in the meadow: puddles you can splash through, and its own critters
+  const rain = await p.evaluate(() => {
+    const w = SH.world, m = w.map, kinds = [...new Set(w.roamers.map((r) => r.enemy))].sort().join(',');
+    const pud = []; m.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'u') pud.push([x, y]); }));
+    const pf = pud.find(([x, y]) => '.*"='.includes(m.rows[y][x - 1]));
+    return { fx: m.fx, theme: m.theme, kinds, puddles: pud.length, pud: pf };
+  });
+  ok(rain.fx === 'rain' && rain.theme === 'rain' && rain.puddles >= 10, `the meadow is rainy (${rain.puddles} puddles; battles use the rain backdrop)`);
+  ok(rain.kinds === 'frog,jelly,moss,snail', 'puddle frogs, teacup snails, jellies and spotcaps roam there: ' + rain.kinds);
+  // (a fresh visit with the critters shooed off, so none of them interrupts the splash)
+  await p.evaluate(([x, y]) => { SH.game.enterWorld('meadow', x - 1, y, 'right'); const w = SH.world; w.roamers.forEach((r) => { r.gone = true; }); w.cooldown = 5; }, rain.pud);
+  await sleep(300);
+  await p.evaluate(() => { SH.world.input.dir = 'right'; });
+  await p.waitForFunction((x) => SH.world.x >= x, rain.pud[0], { timeout: 2500 }).catch(() => {});
+  await p.evaluate(() => { SH.world.input.dir = null; });
+  const at = await p.evaluate(() => ({ x: SH.world.x, y: SH.world.y, busy: SH.world.busy }));
+  ok(at.x >= rain.pud[0] && at.y === rain.pud[1], `Wren can walk through a puddle (onto ${rain.pud}: now at ${at.x},${at.y}${at.busy ? ' busy' : ''})`);
+  await p.evaluate((d) => SH.game.enterWorld('meadow', d.x, d.y, 'down'), drift);
+  await sleep(300);
 
   // let a jelly find us: stand near the nearest one and wait
   await p.evaluate(() => { const w = SH.world; const r = w.roamers[0]; w.x = r.x; w.y = r.y - 3; w.move = null; w.dir = 'down'; });

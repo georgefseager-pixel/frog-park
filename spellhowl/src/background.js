@@ -8,6 +8,7 @@
  *   meadow : midday, towering clouds, rolling hills, blossom branch   (Clover Meadow)
  *   glade  : under a leafy canopy, trunks, light shafts, mushrooms    (Mossy Glade)
  *   hill   : golden hour, lavender distance, honey light               (Honey Hill)
+ *   rain   : a soft grey-lilac rainy day, heavy clouds, puddles, rain  (Clover Meadow in the rain)
  * Battle platforms (grassy pads with an earth rim) are painted under each fighter.
  */
 (function (G) {
@@ -60,6 +61,12 @@
       far: ['lavender', 'blush'], mid: ['lilac', 'lavender', 'blush'], near: ['leaf', 'grass', 'lime'], trees: ['forest', 'leaf', 'grass', 'honey'],
       ground: ['leaf', 'grass', 'lime', 'butter'], flowers: ['honey', 'white', 'pink', 'lemon'], particles: 'motes', cottages: true,
       branch: { wood: ['cocoa', 'tan'], bloom: ['orange', 'honey', 'lemon', 'butter'], eye: 'rust' }, pad: ['cocoa', 'tan', 'sand', 'leaf', 'grass', 'lime', 'butter'],
+    },
+    rain: {
+      sky: ['lilac', 'lavender', 'lavender', 'ice', 'cloud'], sun: false, clouds: ['cloud', 'ice', 'lavender', 'lilac'], tower: true, overcast: true,
+      far: ['lavender', 'ice'], mid: ['teal', 'aqua', 'seafoam'], near: ['forest', 'leaf', 'grass'], trees: ['forest', 'leaf', 'grass', 'lime'],
+      ground: ['forest', 'leaf', 'grass', 'lime'], flowers: ['sky', 'white', 'lavender', 'ice'], particles: 'rain', cottages: true, puddles: true,
+      pad: ['cocoa', 'tan', 'sand', 'forest', 'leaf', 'grass', 'lime'],
     },
   };
   // older theme names
@@ -230,6 +237,11 @@
       if (T.tower) paintCloud(set, W * 0.74, L.horizon + 4, W * 0.36, Math.min(L.horizon * 0.35, 34), 5, T.clouds, { tall: true });
       paintCloud(set, W * 0.16, L.horizon + 3, W * 0.3, Math.min(L.horizon * 0.2, 18), 9, T.clouds);
       paintCloud(set, W * 0.42, L.horizon * 0.42, W * 0.18, 9, 17, T.clouds);
+      if (T.overcast) {   // a heavy blanket of rain clouds across the top of the sky
+        const oc = rng(77);
+        for (let i = 0; i < 6; i++) paintCloud(set, W * (i / 5) + (oc() - 0.5) * 16, L.horizon * (0.3 + oc() * 0.08), W * (0.34 + oc() * 0.1), L.horizon * (0.16 + oc() * 0.06), 30 + i, T.clouds);
+        for (let i = 0; i < 5; i++) paintCloud(set, W * ((i + 0.5) / 5) + (oc() - 0.5) * 16, L.horizon * (0.62 + oc() * 0.08), W * (0.3 + oc() * 0.1), L.horizon * (0.14 + oc() * 0.05), 50 + i, T.clouds);
+      }
     }
 
     // --- three ridges, paler with distance (atmospheric perspective)
@@ -295,6 +307,18 @@
         paintFlower(set, x, y, t < 0.25 ? 0 : t < 0.7 ? 1 : 2, c, c === 'lemon' || c === 'honey' ? 'white' : 'lemon', GR[0]);
       }
     }
+    if (T.puddles) {   // rain puddles on the meadow, flatter with distance, reflecting the sky
+      const pr = rng(57);
+      for (let i = 0; i < Math.max(3, Math.round(W / 50)); i++) {
+        const y = gy0 + 4 + Math.round(pr() * (H - gy0 - 6)), x = Math.round(pr() * W), t = (y - gy0) / Math.max(1, H - gy0);
+        const rx = 5 + t * 16 + pr() * 6, ry = 1 + t * 3.5;
+        for (let yy = Math.floor(y - ry - 1); yy <= y + ry + 1; yy++) for (let xx = Math.floor(x - rx - 1); xx <= x + rx + 1; xx++) {
+          const d = Math.hypot((xx - x) / rx, (yy - y) / ry);
+          if (d > 1.12) continue;
+          set(xx, yy, d > 1 ? 'forest' : yy < y - ry * 0.3 ? (d > 0.8 ? 'lilac' : 'lavender') : d < 0.5 ? 'cloud' : 'ice');
+        }
+      }
+    }
     if (T.mushrooms) {
       const mr = rng(31);
       for (let i = 0; i < Math.round(W / 26); i++) {
@@ -346,7 +370,7 @@
         const r = rng(4242);
         clouds = st.T.clouds ? [0, 1, 2].map((i) => ({ img: cloudCanvas(11 + i * 7, 22 + Math.round(r() * 18), st.T.clouds), x: r() * W, y: 3 + r() * st.L.horizon * 0.3, sp: 1.2 + r() * 2 })) : [];
         motes = [];
-        const count = Math.round((W * H) / 700);
+        const count = Math.round((W * H) / (st.T.particles === 'rain' ? 450 : 700));
         for (let i = 0; i < count; i++) motes.push({ x: r() * W, y: r() * H, z: r(), ph: r() * 6.28 });
         return st.L;
       },
@@ -391,6 +415,15 @@
               ctx.fillStyle = HEX('lemon'); ctx.fillRect(bx - 2, by - wing, 2, 2); ctx.fillRect(bx + 1, by - wing, 2, 2);
               ctx.fillStyle = HEX('ink'); ctx.fillRect(bx, by, 1, 2);
             }
+          } else if (kind === 'rain') {
+            // slanting streaks, longer and brighter in front; a little splash where each one lands
+            const sp = 120 + m.z * 90, span = H + 20, y = ((m.y + t * sp) % span) - 10, x = ((m.x - y * 0.3) % W + W) % W;
+            const len = 3 + Math.round(m.z * 5);
+            ctx.save(); ctx.globalAlpha = 0.5 + m.z * 0.4; ctx.fillStyle = HEX(m.z > 0.5 ? 'white' : 'cloud');
+            for (let q = 0; q < len; q++) ctx.fillRect(Math.round(x - q * 0.3), Math.round(y + q), 1, 1);
+            const gyL = st.L.ground + Math.round((m.y % 9) - 2), ph = ((m.y + t * sp) % span - 10 - gyL);
+            if (ph > 0 && ph < 8) { ctx.fillStyle = HEX('white'); const r = ph < 4 ? 1 : 2; ctx.fillRect(Math.round(x) - r, gyL - 1, 1, 1); ctx.fillRect(Math.round(x) + r, gyL - 1, 1, 1); }
+            ctx.restore();
           } else if (kind === 'fireflies') {
             const x = (m.x + Math.sin(t * 0.6 + m.ph) * 10 + W) % W, y = st.L.horizon * 0.4 + (m.y % (H * 0.55)) + Math.cos(t * 0.8 + m.ph) * 6;
             if (Math.sin(t * 2.2 + m.ph * 3) > 0.2) { ctx.fillStyle = HEX('lemon'); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); if (m.z > 0.6) { ctx.fillStyle = HEX('butter'); ctx.fillRect(Math.round(x) - 1, Math.round(y), 3, 1); ctx.fillRect(Math.round(x), Math.round(y) - 1, 1, 3); } }

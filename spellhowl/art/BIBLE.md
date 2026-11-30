@@ -95,6 +95,14 @@ wings, feathery antennae, sleepy eyes, a candle glow in its belly), then PixMini
 idle hover (8), attack (8: the lantern flares, then a swoop to the left) and hurt (4). The map
 sprite is `/resize` 96 -> 48 -> 24 (`m_moth_48/24`). About $0.06 in all.
 
+### 2.3 The Teacup Snail and the Puddle Frog
+
+Pixen 96x96, seed 21 for both (`art/prompts/snail.json`: a lilac snail whose shell is a rose-patterned
+porcelain teacup, steam curling up; `frog.json`: a chubby sky-blue frog with a water droplet on its
+head). PixMiniMax clips: idle (8: the snail's steam curls, the frog's throat puffs), attack (8: the
+snail ducks into its cup and the tea splashes; the frog crouches and lunges, tongue out) and hurt
+(4). Map sprites `/resize` 96 -> 48 -> 24. About $0.12 for the pair.
+
 ### 3.5 Critters on the map
 
 Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in

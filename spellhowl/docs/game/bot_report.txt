@@ -16,3 +16,11 @@ moth   casual   win 100%  time(win)  67s  hpLeft  50  parries 0.7  overloads 1.4
 moth   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 314  deadEnds 0
 sample words: wanting wireless warmest | burned: wing
 OK: no dead-ends; idle player always loses
+snail  expert   win 100%  time(win)  25s  hpLeft  97  parries 0.7  overloads 1.0  bindFull(wins) 100%  maxDepth 3  minPool 34  deadEnds 0
+snail  skilled  win 100%  time(win)  36s  hpLeft  87  parries 0.9  overloads 1.2  bindFull(wins) 100%  maxDepth 3  minPool 57  deadEnds 0
+snail  casual   win 100%  time(win)  68s  hpLeft  52  parries 1.3  overloads 1.5  bindFull(wins) 100%  maxDepth 3  minPool 56  deadEnds 0
+snail  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 317  deadEnds 0
+frog   expert   win 100%  time(win)  24s  hpLeft  95  parries 1.1  overloads 1.0  bindFull(wins) 100%  maxDepth 3  minPool 58  deadEnds 0
+frog   skilled  win 100%  time(win)  36s  hpLeft  82  parries 0.5  overloads 1.2  bindFull(wins) 100%  maxDepth 3  minPool 44  deadEnds 0
+frog   casual   win 100%  time(win)  64s  hpLeft  51  parries 0.6  overloads 1.4  bindFull(wins) 100%  maxDepth 3  minPool 41  deadEnds 0
+frog   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 266  deadEnds 0

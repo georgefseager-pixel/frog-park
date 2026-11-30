@@ -54,3 +54,45 @@ king: per stack depth — well-known answers (min / 5% / median) and findability
     [39, 98.1%] FIRST D + HAS EA  ->  dead, deal, dealing, dealt, dear, death, defeats, disease
 
 OK: every stack keeps enough well-known words
+
+
+snail: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 85/42/24/15 and 0.0%/22.0%/10.0%/6.0%
+  depth 1:   93    99    545     89.0%  89.0% 100.0%   (1500 stacks)
+  depth 2:   46    53    113     46.2%  79.6%  98.6%   (1500 stacks)
+  depth 3:   25    29     53     10.3%  29.3%  93.8%   (1500 stacks)
+  hardest stacks seen:
+    [30, 10.3%] HAS IN + LENGTH 6 + FIRST S  ->  saving, saying, seeing, singer, single, spring, saints, shines
+    [25, 54.3%] BRIGHT + LENGTH 5 + NO E  ->  faith, funny, grand, happy, honor, laugh, lucky, proud
+    [25, 45.5%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [25, 45.5%] FIRST O + LENGTH 6 + VOWELS 2  ->  object, offers, orders, others, owners, occupy, occurs, offset
+    [25, 45.5%] LENGTH 6 + FIRST O + VOWELS 2  ->  object, offers, orders, others, owners, occupy, offset, oldest
+    [25, 54.3%] LENGTH 5 + BRIGHT + NO E  ->  faith, funny, grand, happy, honor, laugh, lucky, proud
+    [46, 100.0%] BRIGHT + LENGTH 5  ->  faith, fresh, funny, grace, grand, great, happy, honor
+    [46, 100.0%] FIRST P + CREATURE  ->  pack, pen, pet, pig, plug, pony, poster, pride
+    [46, 100.0%] LENGTH 5 + BRIGHT  ->  faith, fresh, funny, grace, grand, great, happy, honor
+    [46, 97.9%] JOB + LAST N  ->  captain, man, queen, clown, historian, musician, physician, surgeon
+    [46, 97.9%] FIRST J + LAST S  ->  jobs, joins, joints, jokes, journals, judges, jumps, jackets
+    [47, 100.0%] FIRST C + FEELING  ->  calm, care, comfortable, concern, confidence, conflict, content, cool
+
+OK: every stack keeps enough well-known words
+
+
+frog: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 88/44/25/16 and 0.0%/24.0%/11.0%/7.0%
+  depth 1:   92    95    569     89.0%  89.0% 100.0%   (1500 stacks)
+  depth 2:   48    57    114     46.2%  77.6%  97.7%   (1500 stacks)
+  depth 3:   25    31     61     12.1%  33.7%  95.0%   (1500 stacks)
+  hardest stacks seen:
+    [25, 45.5%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [25, 45.5%] FIRST O + LENGTH 6 + VOWELS 2  ->  object, offers, orders, others, owners, occupy, occurs, offset
+    [25, 45.5%] LENGTH 6 + FIRST O + VOWELS 2  ->  object, offers, orders, others, owners, occupy, offset, oldest
+    [25, 45.5%] FIRST O + LENGTH 6 + VOWELS 2  ->  object, offers, orders, others, owners, occupy, occurs, offset
+    [48, 100.0%] LAST R + LENGTH 4  ->  bear, beer, dear, door, ever, fair, fear, four
+    [48, 100.0%] LENGTH 4 + LAST R  ->  bear, beer, dear, door, ever, fair, fear, four
+    [48, 100.0%] LAST R + LENGTH 4  ->  bear, beer, dear, door, ever, fair, fear, four
+    [48, 100.0%] DOUBLE FF + LAST S  ->  affairs, affects, differences, effects, efforts, offerings, offers, officers
+    [48, 100.0%] HAS AT + LENGTH 4  ->  beat, boat, cats, chat, data, date, flat, hate
+    [48, 100.0%] LAST O + LENGTH 5  ->  hello, photo, radio, video, audio, cargo, combo, intro
+    [30, 12.1%] LAST D + LENGTH 6 + HAS RE  ->  agreed, record, scared, scored, shared, spread, feared, hatred
+    [49, 100.0%] LAST L + HAS OR  ->  historical, normal, original, behavioral, colorful, coral, editorial, electoral
+
+OK: every stack keeps enough well-known words

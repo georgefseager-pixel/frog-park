@@ -44,7 +44,12 @@ map** from then on. The professor sends you east to practise, then north to Hone
 baker's cottage, a locked house with someone napping inside, villagers, signs, a mailbox, a lily
 pond. Outside the village are three wild areas where critters hide in the long grass; when one
 notices you (**!**) it hops after you and a battle starts on contact:
-- **Clover Meadow** (south): jellies
+- **Clover Meadow** (south): a little rain cloud got stuck over it, so it is always raining: puddles to
+  splash through, rain in the battles too. Jellies, spotcaps, and two new critters:
+  - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
+    map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
+  - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and
+    bites often (every 6.4 s) but light (6–9), with a short wind-up, so there is less time to think
 - **Mossy Glade** (east): mossy slimes, a jelly, and the **Lanternmoth**: a moth that forgot what it
   was while circling a picnic lantern. It floats among the fireflies; when it winds up to bite its
   lantern flares, and a word cast then (a parry) fills the BIND bar twice as fast
@@ -86,8 +91,8 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 
-Generated art: the battle sprites for Wren and the three critters (pink bunny jelly, Spotcap the
-grumpy mushroom, the Bee Queen) were made with PixelLab (base sprites with `create-image-pixen`,
+Generated art: the battle sprites for Wren and the critters (pink bunny jelly, Spotcap the
+grumpy mushroom, the Bee Queen, the Lanternmoth, the Teacup Snail, the Puddle Frog) were made with PixelLab (base sprites with `create-image-pixen`,
 motion with `animate-pixminimax`). Sources, prompts and seeds are in `art/`;
 `python3 tools/import_art.py` quantizes them to shared palettes and packs them into
 `src/gen/art_data.js` (then run `tools/build.py`). `art/manifest.json` maps generated frames to

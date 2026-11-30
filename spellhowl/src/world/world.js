@@ -273,7 +273,8 @@
     // roaming monsters: wander in the drifts; notice Wren nearby, then chase
     for (const r of W.roamers) {
       if (r.gone) continue;
-      const speed = r.state === 'chase' ? 0.27 : 0.5;
+      const gait = (SH.enemyById(r.enemy) || {}).gait;
+      const speed = (r.state === 'chase' ? 0.27 : 0.5) * (gait === 'crawl' ? 2.2 : 1);
       if (r.move) {
         r.move.t += dt / speed;
         if (r.move.t >= 1) { r.x = r.move.tx; r.y = r.move.ty; r.move = null; }
@@ -336,6 +337,18 @@
       if (c == null) continue;
       if (c === '"') ctx.drawImage(tallTile(Math.floor(SH.tiles.hash(x, y, 9) * 4), Math.floor(W.t * 1.6 + x * 0.35 + y * 0.2) % 2), x * T - cx, y * T - cy);
       else if (c === 'F') ctx.drawImage(SH.tiles.get('stove', 0, Math.floor(W.t * 5) % 3), x * T - cx, y * T - cy);
+      else if (c === 'u' && W.map.fx === 'rain') {
+        // raindrops landing in the puddle: little rings that open out and fade
+        for (let k = 0; k < 2; k++) {
+          const h = SH.tiles.hash(x, y, 90 + k), ph = (W.t * 0.9 + h * 7) % 1;
+          if (ph > 0.55) continue;
+          const r = 1 + Math.floor(ph * 6), rx0 = x * T + 5 + Math.floor(h * 6) - cx, ry0 = y * T + 8 + Math.floor(SH.tiles.hash(y, x, 95 + k) * 3) - cy;
+          ctx.save(); ctx.globalAlpha = 1 - ph / 0.55; ctx.fillStyle = HEX('white');
+          ctx.fillRect(rx0 - r, ry0, 1, 1); ctx.fillRect(rx0 + r, ry0, 1, 1);
+          ctx.fillRect(rx0 - Math.max(0, r - 1), ry0 - 1, Math.max(1, 2 * r - 1), 1); ctx.fillRect(rx0 - Math.max(0, r - 1), ry0 + 1, Math.max(1, 2 * r - 1), 1);
+          ctx.restore();
+        }
+      }
       else if (c === '~') {
         // glints winking on the water
         for (let k = 0; k < 2; k++) {
@@ -392,7 +405,8 @@
       // critters hop from tile to tile
       const fly = SH.sprites[r.enemy] && SH.sprites[r.enemy].hover;
       const bob = fly ? -4 - Math.round((Math.sin(W.t * 3 + r.hx) + 1) * 1.5)   // a flier floats, gently bobbing
-        : r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : (f.own && Math.floor(W.t * 2.5 + r.hx) % 2 ? -1 : 0);
+        : (SH.enemyById(r.enemy) || {}).gait === 'crawl' ? 0   // a snail never leaves the ground
+        : r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * ((SH.enemyById(r.enemy) || {}).gait === 'hop' ? 7 : 4)) : (f.own && Math.floor(W.t * 2.5 + r.hx) % 2 ? -1 : 0);
       objs.push({ y: oy + T, draw: () => {
         shadow(ox + 8 - cx, oy + 14 - cy, Math.min(9, Math.round(f.w / 3) - (bob ? 1 : 0)), Math.round(ox / T), Math.round(oy / T));
         ctx.drawImage(img, Math.round(ox + 8 - f.w / 2 - cx), Math.round(oy + T + 1 - f.h - cy + bob));
@@ -455,8 +469,27 @@
       ctx.restore();
       if (m.shade) { ctx.save(); ctx.globalAlpha = m.shade; ctx.fillStyle = HEX('forest'); ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
       const fx = m.fx || 'petals';
-      // drifting petals everywhere outdoors
-      const nP = fx === 'fireflies' ? 10 : 22;
+      if (fx === 'rain') {
+        // a soft grey sky over everything, slanting rain, and splashes where the drops land
+        ctx.save(); ctx.globalAlpha = 0.17; ctx.fillStyle = HEX('navy'); ctx.fillRect(0, 0, VW, VH);
+        ctx.fillStyle = HEX('white');
+        for (let i = 0; i < 48; i++) for (let j = 0; j < 2; j++) {
+          const f = motes[i], z = (f.z + j * 0.5) % 1, sp = 150 + z * 80, span = VH + 30;
+          const y = ((((f.y + j * 0.37) % 1) * span + W.t * sp) % span) - 15, x = ((((f.x + j * 0.61) % 1) * (VW + 30) - (y + 15) * 0.25) % (VW + 30) + VW + 30) % (VW + 30) - 15;
+          ctx.globalAlpha = 0.45 + z * 0.35;
+          ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 3);
+        }
+        ctx.globalAlpha = 0.7; ctx.fillStyle = HEX('white');
+        for (let i = 0; i < 14; i++) {
+          const ph = (W.t * 1.7 + motes[i].z * 5 + i * 0.37) % 1, cyc = Math.floor(W.t * 1.7 + motes[i].z * 5 + i * 0.37);
+          if (ph > 0.3) continue;
+          const sx = Math.round(SH.tiles.hash(i, cyc, 3) * VW), sy = Math.round(SH.tiles.hash(cyc, i, 4) * VH), r = ph < 0.15 ? 1 : 2;
+          ctx.fillRect(sx - r, sy - r + 1, 1, 1); ctx.fillRect(sx + r, sy - r + 1, 1, 1); if (r === 1) ctx.fillRect(sx, sy - 1, 1, 1);
+        }
+        ctx.restore();
+      }
+      // drifting petals everywhere outdoors (not in the rain)
+      const nP = fx === 'rain' ? 0 : fx === 'fireflies' ? 10 : 22;
       for (let i = 0; i < nP; i++) {
         const f = motes[i];
         const x = ((f.x * (VW + 40) + W.t * (10 + f.z * 12)) % (VW + 40)) - 20 + Math.sin(W.t * 1.7 + i) * 6;

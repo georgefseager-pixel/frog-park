@@ -205,6 +205,13 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   favours BRIGHT, SPACE and WEATHER, gobbles bright words. Its FLARE: as it winds up the screen
   warms and a parry fills BIND ×2 (`parryBind`). It hovers (`hover` in the art manifest: the
   battle sprite floats above its shadow; on the map it bobs in the air).
+- **Teacup Snail** (`snail`, Clover Meadow, Lv 5, 345 HP) and **Puddle Frog** (`frog`, Lv 4, 330 HP):
+  a pair built on pacing. The snail bites every 13.5 s for 16–21 after a long 2.2 s wind-up (lots of
+  time to think, and an easy parry, but a missed one hurts); the frog every 6.4 s for 6–9 after a
+  0.95 s wind-up (little nips, no time to dawdle). Over a fight both hurt about as much as a jelly
+  (tests/mechanics.js checks this). The snail likes DRINK, SWEET and FOOD and gobbles drink words;
+  the frog likes WATER, WEATHER and BUG and gobbles water words. `gait` sets how they move on the
+  map: the snail crawls (half speed, never leaves the ground), the frog hops high.
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
@@ -353,7 +360,9 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   They wander the long grass, notice Wren within 4 tiles (**!**), chase at a little over half
   Wren's speed, and start a battle on contact. After a fight, a beaten roamer is gone and the
   others back off for 3 s. Ambient overlays: big soft cloud shadows drifting across the map,
-  falling petals everywhere, butterflies in the meadow, fireflies and a green shade in the glade,
-  bees on the hill, a cosy glow round the stove indoors.
+  falling petals everywhere, rain in the meadow (a grey-lilac gloom, slanting streaks, splashes, and
+  rings opening on the puddles, tile `u`, which are baked into the ground and walkable), fireflies
+  and a green shade in the glade, bees on the hill, a cosy glow round the stove indoors. Battles in
+  the meadow use the `rain` backdrop: a heavy bank of lilac clouds, puddles on the grass, rain.
 - Progression: Bea opens the Honey Hill path once a mossy slime is beaten; the king waits on the
   hilltop and is fought by speaking to it; beating it sets a flag Prof. Fennel responds to.

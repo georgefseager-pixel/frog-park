@@ -227,6 +227,16 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(clash === 0, 'no stack asks for the same doubled pair twice');
   }
 
+  // --- the rainy meadow's pair: the teacup snail bites rarely but hard, the puddle frog often but light
+  {
+    const sn = SH.enemyById('snail'), fr = SH.enemyById('frog'), avg = (d) => (d.bite[0] + d.bite[1]) / 2;
+    ok(sn && fr && sn.theme === 'rain' && fr.theme === 'rain', 'the teacup snail and the puddle frog live in the rain');
+    ok(sn.interval > 2 * fr.interval && avg(sn) > 2 * avg(fr) && sn.windup > 2 * fr.windup,
+      `snail: a bite every ${sn.interval}s for ~${avg(sn)} (wind-up ${sn.windup}s); frog: every ${fr.interval}s for ~${avg(fr)} (wind-up ${fr.windup}s)`);
+    const dps = (d) => avg(d) / (d.interval + d.windup), j = SH.enemyById('jelly');
+    ok(Math.abs(dps(sn) / dps(j) - 1) < 0.35 && Math.abs(dps(fr) / dps(j) - 1) < 0.35, 'yet over a fight both hurt about as much as a jelly');
+  }
+
   console.log(fails ? `${fails} FAILED` : 'all mechanics OK');
   process.exit(fails ? 1 : 0);
 })();

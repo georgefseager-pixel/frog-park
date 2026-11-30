@@ -303,6 +303,8 @@
       moss: `${N} harrumphs... then its cap goes a little pink. It likes its name.`,
       king: `${N} buzzes one slow, royal circle. Her Majesty accepts.`,
       moth: `${N}'s lantern flickers when it hears its name... then glows a little brighter.`,
+      snail: `${N} peeks out of its teacup, very slowly. Then it blows a happy little bubble of tea.`,
+      frog: `${N} croaks its new name back at you. Then it does a big splashy hop. It likes it!`,
     }[def.id] || `${N} tries its new name out, very quietly. It likes it.`;
     const pick = (a) => a[Math.floor(rng() * a.length)];
     let trait;

@@ -1,868 +1,1072 @@
 {
- "source": "Generated with PixelLab (pixellab.ai) following art/BIBLE.md. Prompts, seeds and character ids in art/prompts/.",
- "sprites": {
-  "jelly": {
-   "anim": {
-    "idle": [
-     [
-      "jelly_idle",
-      1
-     ],
-     [
-      "jelly_idle",
-      2
-     ],
-     [
-      "jelly_idle",
-      3
-     ],
-     [
-      "jelly_idle",
-      4
-     ],
-     [
-      "jelly_idle",
-      5
-     ],
-     [
-      "jelly_idle",
-      6
-     ],
-     [
-      "jelly_idle",
-      7
-     ],
-     [
-      "jelly_idle",
-      8
-     ]
-    ],
-    "windup": [
-     [
-      "jelly_attack",
-      2
-     ],
-     [
-      "jelly_attack",
-      3
-     ],
-     [
-      "jelly_attack",
-      4
-     ]
-    ],
-    "lunge": [
-     [
-      "jelly_attack",
-      5
-     ],
-     [
-      "jelly_attack",
-      6
-     ],
-     [
-      "jelly_attack",
-      7
-     ]
-    ],
-    "recoil": [
-     [
-      "jelly_hurt",
-      1
-     ],
-     [
-      "jelly_hurt",
-      2
-     ]
-    ],
-    "stagger": [
-     [
-      "jelly_hurt",
-      2
-     ],
-     [
-      "jelly_hurt",
-      3
-     ],
-     [
-      "jelly_hurt",
-      4
-     ],
-     [
-      "jelly_hurt",
-      3
-     ]
-    ]
-   },
-   "facing": -1
+  "source": "Generated with PixelLab (pixellab.ai) following art/BIBLE.md. Prompts, seeds and character ids in art/prompts/.",
+  "sprites": {
+    "jelly": {
+      "anim": {
+        "idle": [
+          [
+            "jelly_idle",
+            1
+          ],
+          [
+            "jelly_idle",
+            2
+          ],
+          [
+            "jelly_idle",
+            3
+          ],
+          [
+            "jelly_idle",
+            4
+          ],
+          [
+            "jelly_idle",
+            5
+          ],
+          [
+            "jelly_idle",
+            6
+          ],
+          [
+            "jelly_idle",
+            7
+          ],
+          [
+            "jelly_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "jelly_attack",
+            2
+          ],
+          [
+            "jelly_attack",
+            3
+          ],
+          [
+            "jelly_attack",
+            4
+          ]
+        ],
+        "lunge": [
+          [
+            "jelly_attack",
+            5
+          ],
+          [
+            "jelly_attack",
+            6
+          ],
+          [
+            "jelly_attack",
+            7
+          ]
+        ],
+        "recoil": [
+          [
+            "jelly_hurt",
+            1
+          ],
+          [
+            "jelly_hurt",
+            2
+          ]
+        ],
+        "stagger": [
+          [
+            "jelly_hurt",
+            2
+          ],
+          [
+            "jelly_hurt",
+            3
+          ],
+          [
+            "jelly_hurt",
+            4
+          ],
+          [
+            "jelly_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1
+    },
+    "moss": {
+      "anim": {
+        "idle": [
+          [
+            "shroom_idle",
+            1
+          ],
+          [
+            "shroom_idle",
+            2
+          ],
+          [
+            "shroom_idle",
+            3
+          ],
+          [
+            "shroom_idle",
+            4
+          ],
+          [
+            "shroom_idle",
+            5
+          ],
+          [
+            "shroom_idle",
+            6
+          ],
+          [
+            "shroom_idle",
+            7
+          ],
+          [
+            "shroom_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "shroom_attack",
+            2
+          ],
+          [
+            "shroom_attack",
+            3
+          ],
+          [
+            "shroom_attack",
+            4
+          ]
+        ],
+        "lunge": [
+          [
+            "shroom_attack",
+            5
+          ],
+          [
+            "shroom_attack",
+            6
+          ],
+          [
+            "shroom_attack",
+            7
+          ]
+        ],
+        "recoil": [
+          [
+            "shroom_hurt",
+            1
+          ],
+          [
+            "shroom_hurt",
+            2
+          ]
+        ],
+        "stagger": [
+          [
+            "shroom_hurt",
+            2
+          ],
+          [
+            "shroom_hurt",
+            3
+          ],
+          [
+            "shroom_hurt",
+            4
+          ],
+          [
+            "shroom_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1
+    },
+    "king": {
+      "anim": {
+        "idle": [
+          [
+            "bee_idle",
+            1
+          ],
+          [
+            "bee_idle",
+            2
+          ],
+          [
+            "bee_idle",
+            3
+          ],
+          [
+            "bee_idle",
+            4
+          ],
+          [
+            "bee_idle",
+            5
+          ],
+          [
+            "bee_idle",
+            6
+          ],
+          [
+            "bee_idle",
+            7
+          ],
+          [
+            "bee_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "bee_attack",
+            2
+          ],
+          [
+            "bee_attack",
+            3
+          ],
+          [
+            "bee_attack",
+            4
+          ],
+          [
+            "bee_attack",
+            5
+          ]
+        ],
+        "lunge": [
+          [
+            "bee_attack",
+            6
+          ],
+          [
+            "bee_attack",
+            7
+          ],
+          [
+            "bee_attack",
+            8
+          ]
+        ],
+        "recoil": [
+          [
+            "bee_hurt",
+            2
+          ],
+          [
+            "bee_hurt",
+            3
+          ]
+        ],
+        "stagger": [
+          [
+            "bee_hurt",
+            2
+          ],
+          [
+            "bee_hurt",
+            3
+          ],
+          [
+            "bee_hurt",
+            4
+          ],
+          [
+            "bee_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1
+    },
+    "hero": {
+      "flip": true,
+      "facing": 1,
+      "tip": true,
+      "anim": {
+        "idle": [
+          [
+            "wren_idle",
+            1
+          ],
+          [
+            "wren_idle",
+            2
+          ],
+          [
+            "wren_idle",
+            3
+          ],
+          [
+            "wren_idle",
+            4
+          ],
+          [
+            "wren_idle",
+            5
+          ],
+          [
+            "wren_idle",
+            6
+          ],
+          [
+            "wren_idle",
+            7
+          ],
+          [
+            "wren_idle",
+            8
+          ]
+        ],
+        "cast": [
+          [
+            "wren_cast",
+            3
+          ],
+          [
+            "wren_cast",
+            4
+          ],
+          [
+            "wren_cast",
+            5
+          ],
+          [
+            "wren_cast",
+            6
+          ]
+        ],
+        "guard": [
+          [
+            "wren_cast",
+            3
+          ]
+        ],
+        "hurt": [
+          [
+            "wren_hurt",
+            1
+          ],
+          [
+            "wren_hurt",
+            2
+          ],
+          [
+            "wren_hurt",
+            3
+          ]
+        ],
+        "victory": [
+          [
+            "wren_win",
+            3
+          ],
+          [
+            "wren_win",
+            4
+          ],
+          [
+            "wren_win",
+            5
+          ],
+          [
+            "wren_win",
+            6
+          ],
+          [
+            "wren_win",
+            7
+          ],
+          [
+            "wren_win",
+            8
+          ]
+        ],
+        "down": [
+          [
+            "wren_hurt",
+            3
+          ]
+        ]
+      }
+    },
+    "por_prof": {
+      "anim": {
+        "idle": [
+          [
+            "por_prof",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_gran": {
+      "anim": {
+        "idle": [
+          [
+            "por_gran",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_bea": {
+      "anim": {
+        "idle": [
+          [
+            "por_bea",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_daisy": {
+      "anim": {
+        "idle": [
+          [
+            "por_daisy",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_pip": {
+      "anim": {
+        "idle": [
+          [
+            "por_pip",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_maple": {
+      "anim": {
+        "idle": [
+          [
+            "por_maple",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "por_aide": {
+      "anim": {
+        "idle": [
+          [
+            "por_aide",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
+    },
+    "rabbit": {
+      "anim": {
+        "idle": [
+          [
+            "rabbit",
+            0
+          ]
+        ]
+      },
+      "facing": 1
+    },
+    "blanket": {
+      "anim": {
+        "idle": [
+          [
+            "blanket",
+            0
+          ]
+        ]
+      },
+      "facing": 1
+    },
+    "dessert": {
+      "anim": {
+        "idle": [
+          [
+            "dessert",
+            0
+          ]
+        ]
+      },
+      "facing": 1
+    },
+    "signpost": {
+      "anim": {
+        "idle": [
+          [
+            "signpost",
+            0
+          ]
+        ]
+      },
+      "facing": 1
+    },
+    "moth": {
+      "anim": {
+        "idle": [
+          [
+            "moth_idle",
+            1
+          ],
+          [
+            "moth_idle",
+            2
+          ],
+          [
+            "moth_idle",
+            3
+          ],
+          [
+            "moth_idle",
+            4
+          ],
+          [
+            "moth_idle",
+            5
+          ],
+          [
+            "moth_idle",
+            6
+          ],
+          [
+            "moth_idle",
+            7
+          ],
+          [
+            "moth_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "moth_attack",
+            2
+          ],
+          [
+            "moth_attack",
+            3
+          ],
+          [
+            "moth_attack",
+            4
+          ]
+        ],
+        "lunge": [
+          [
+            "moth_attack",
+            5
+          ],
+          [
+            "moth_attack",
+            6
+          ],
+          [
+            "moth_attack",
+            7
+          ]
+        ],
+        "recoil": [
+          [
+            "moth_hurt",
+            1
+          ],
+          [
+            "moth_hurt",
+            2
+          ]
+        ],
+        "stagger": [
+          [
+            "moth_hurt",
+            2
+          ],
+          [
+            "moth_hurt",
+            3
+          ],
+          [
+            "moth_hurt",
+            4
+          ],
+          [
+            "moth_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1,
+      "hover": 10
+    },
+    "snail": {
+      "anim": {
+        "idle": [
+          [
+            "snail_idle",
+            1
+          ],
+          [
+            "snail_idle",
+            2
+          ],
+          [
+            "snail_idle",
+            3
+          ],
+          [
+            "snail_idle",
+            4
+          ],
+          [
+            "snail_idle",
+            5
+          ],
+          [
+            "snail_idle",
+            6
+          ],
+          [
+            "snail_idle",
+            7
+          ],
+          [
+            "snail_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "snail_attack",
+            1
+          ],
+          [
+            "snail_attack",
+            2
+          ],
+          [
+            "snail_attack",
+            3
+          ],
+          [
+            "snail_attack",
+            4
+          ]
+        ],
+        "lunge": [
+          [
+            "snail_attack",
+            5
+          ],
+          [
+            "snail_attack",
+            6
+          ],
+          [
+            "snail_attack",
+            7
+          ],
+          [
+            "snail_attack",
+            8
+          ]
+        ],
+        "recoil": [
+          [
+            "snail_hurt",
+            1
+          ],
+          [
+            "snail_hurt",
+            2
+          ]
+        ],
+        "stagger": [
+          [
+            "snail_hurt",
+            2
+          ],
+          [
+            "snail_hurt",
+            3
+          ],
+          [
+            "snail_hurt",
+            4
+          ],
+          [
+            "snail_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1
+    },
+    "frog": {
+      "anim": {
+        "idle": [
+          [
+            "frog_idle",
+            1
+          ],
+          [
+            "frog_idle",
+            2
+          ],
+          [
+            "frog_idle",
+            3
+          ],
+          [
+            "frog_idle",
+            4
+          ],
+          [
+            "frog_idle",
+            5
+          ],
+          [
+            "frog_idle",
+            6
+          ],
+          [
+            "frog_idle",
+            7
+          ],
+          [
+            "frog_idle",
+            8
+          ]
+        ],
+        "windup": [
+          [
+            "frog_attack",
+            1
+          ],
+          [
+            "frog_attack",
+            2
+          ],
+          [
+            "frog_attack",
+            3
+          ]
+        ],
+        "lunge": [
+          [
+            "frog_attack",
+            4
+          ],
+          [
+            "frog_attack",
+            5
+          ],
+          [
+            "frog_attack",
+            6
+          ],
+          [
+            "frog_attack",
+            7
+          ]
+        ],
+        "recoil": [
+          [
+            "frog_hurt",
+            1
+          ],
+          [
+            "frog_hurt",
+            2
+          ]
+        ],
+        "stagger": [
+          [
+            "frog_hurt",
+            2
+          ],
+          [
+            "frog_hurt",
+            3
+          ],
+          [
+            "frog_hurt",
+            4
+          ],
+          [
+            "frog_hurt",
+            3
+          ]
+        ]
+      },
+      "facing": -1
+    }
   },
-  "moss": {
-   "anim": {
-    "idle": [
-     [
-      "shroom_idle",
-      1
-     ],
-     [
-      "shroom_idle",
-      2
-     ],
-     [
-      "shroom_idle",
-      3
-     ],
-     [
-      "shroom_idle",
-      4
-     ],
-     [
-      "shroom_idle",
-      5
-     ],
-     [
-      "shroom_idle",
-      6
-     ],
-     [
-      "shroom_idle",
-      7
-     ],
-     [
-      "shroom_idle",
-      8
-     ]
-    ],
-    "windup": [
-     [
-      "shroom_attack",
-      2
-     ],
-     [
-      "shroom_attack",
-      3
-     ],
-     [
-      "shroom_attack",
-      4
-     ]
-    ],
-    "lunge": [
-     [
-      "shroom_attack",
-      5
-     ],
-     [
-      "shroom_attack",
-      6
-     ],
-     [
-      "shroom_attack",
-      7
-     ]
-    ],
-    "recoil": [
-     [
-      "shroom_hurt",
-      1
-     ],
-     [
-      "shroom_hurt",
-      2
-     ]
-    ],
-    "stagger": [
-     [
-      "shroom_hurt",
-      2
-     ],
-     [
-      "shroom_hurt",
-      3
-     ],
-     [
-      "shroom_hurt",
-      4
-     ],
-     [
-      "shroom_hurt",
-      3
-     ]
-    ]
-   },
-   "facing": -1
+  "people": {
+    "wren": {
+      "dirs": {
+        "down": [
+          "map_wren_down_0",
+          "map_wren_down_1",
+          "map_wren_down_2",
+          "map_wren_down_3",
+          "map_wren_down_4",
+          "map_wren_down_5",
+          "map_wren_down_6",
+          "map_wren_down_7",
+          "map_wren_down_8"
+        ],
+        "right": [
+          "map_wren_right_0",
+          "map_wren_right_1",
+          "map_wren_right_2",
+          "map_wren_right_3",
+          "map_wren_right_4",
+          "map_wren_right_5",
+          "map_wren_right_6",
+          "map_wren_right_7",
+          "map_wren_right_8"
+        ],
+        "up": [
+          "map_wren_up_0",
+          "map_wren_up_1",
+          "map_wren_up_2",
+          "map_wren_up_3",
+          "map_wren_up_4",
+          "map_wren_up_5",
+          "map_wren_up_6",
+          "map_wren_up_7",
+          "map_wren_up_8"
+        ]
+      }
+    },
+    "gran": {
+      "dirs": {
+        "down": [
+          "map_gran_down_0"
+        ],
+        "right": [
+          "map_gran_right_0"
+        ],
+        "up": [
+          "map_gran_up_0"
+        ],
+        "left": [
+          "map_gran_left_0"
+        ]
+      }
+    },
+    "prof": {
+      "dirs": {
+        "down": [
+          "map_prof_down_0"
+        ],
+        "right": [
+          "map_prof_right_0"
+        ],
+        "up": [
+          "map_prof_up_0"
+        ],
+        "left": [
+          "map_prof_left_0"
+        ]
+      }
+    },
+    "aide": {
+      "dirs": {
+        "down": [
+          "map_aide_down_0",
+          "map_aide_down_1",
+          "map_aide_down_2",
+          "map_aide_down_3",
+          "map_aide_down_4",
+          "map_aide_down_5",
+          "map_aide_down_6",
+          "map_aide_down_7",
+          "map_aide_down_8"
+        ],
+        "right": [
+          "map_aide_right_0",
+          "map_aide_right_1",
+          "map_aide_right_2",
+          "map_aide_right_3",
+          "map_aide_right_4",
+          "map_aide_right_5",
+          "map_aide_right_6",
+          "map_aide_right_7",
+          "map_aide_right_8"
+        ],
+        "up": [
+          "map_aide_up_0",
+          "map_aide_up_1",
+          "map_aide_up_2",
+          "map_aide_up_3",
+          "map_aide_up_4",
+          "map_aide_up_5",
+          "map_aide_up_6",
+          "map_aide_up_7",
+          "map_aide_up_8"
+        ]
+      }
+    },
+    "keeper": {
+      "dirs": {
+        "down": [
+          "map_bea_down_0"
+        ],
+        "right": [
+          "map_bea_right_0"
+        ],
+        "up": [
+          "map_bea_up_0"
+        ],
+        "left": [
+          "map_bea_left_0"
+        ]
+      }
+    },
+    "gardener": {
+      "dirs": {
+        "down": [
+          "map_daisy_down_0",
+          "map_daisy_down_1",
+          "map_daisy_down_2",
+          "map_daisy_down_3",
+          "map_daisy_down_4",
+          "map_daisy_down_5",
+          "map_daisy_down_6",
+          "map_daisy_down_7",
+          "map_daisy_down_8"
+        ],
+        "right": [
+          "map_daisy_right_0",
+          "map_daisy_right_1",
+          "map_daisy_right_2",
+          "map_daisy_right_3",
+          "map_daisy_right_4",
+          "map_daisy_right_5",
+          "map_daisy_right_6",
+          "map_daisy_right_7",
+          "map_daisy_right_8"
+        ],
+        "up": [
+          "map_daisy_up_0",
+          "map_daisy_up_1",
+          "map_daisy_up_2",
+          "map_daisy_up_3",
+          "map_daisy_up_4",
+          "map_daisy_up_5",
+          "map_daisy_up_6",
+          "map_daisy_up_7",
+          "map_daisy_up_8"
+        ]
+      }
+    },
+    "kid": {
+      "dirs": {
+        "down": [
+          "map_pip_down_0",
+          "map_pip_down_1",
+          "map_pip_down_2",
+          "map_pip_down_3",
+          "map_pip_down_4",
+          "map_pip_down_5",
+          "map_pip_down_6",
+          "map_pip_down_7",
+          "map_pip_down_8"
+        ],
+        "right": [
+          "map_pip_right_0",
+          "map_pip_right_1",
+          "map_pip_right_2",
+          "map_pip_right_3",
+          "map_pip_right_4",
+          "map_pip_right_5",
+          "map_pip_right_6",
+          "map_pip_right_7",
+          "map_pip_right_8"
+        ],
+        "up": [
+          "map_pip_up_0",
+          "map_pip_up_1",
+          "map_pip_up_2",
+          "map_pip_up_3",
+          "map_pip_up_4",
+          "map_pip_up_5",
+          "map_pip_up_6",
+          "map_pip_up_7",
+          "map_pip_up_8"
+        ]
+      }
+    },
+    "mum": {
+      "dirs": {
+        "down": [
+          "map_maple_down_0"
+        ],
+        "right": [
+          "map_maple_right_0"
+        ],
+        "up": [
+          "map_maple_up_0"
+        ],
+        "left": [
+          "map_maple_left_0"
+        ]
+      }
+    }
   },
-  "king": {
-   "anim": {
-    "idle": [
-     [
-      "bee_idle",
-      1
-     ],
-     [
-      "bee_idle",
-      2
-     ],
-     [
-      "bee_idle",
-      3
-     ],
-     [
-      "bee_idle",
-      4
-     ],
-     [
-      "bee_idle",
-      5
-     ],
-     [
-      "bee_idle",
-      6
-     ],
-     [
-      "bee_idle",
-      7
-     ],
-     [
-      "bee_idle",
-      8
-     ]
-    ],
-    "windup": [
-     [
-      "bee_attack",
-      2
-     ],
-     [
-      "bee_attack",
-      3
-     ],
-     [
-      "bee_attack",
-      4
-     ],
-     [
-      "bee_attack",
-      5
-     ]
-    ],
-    "lunge": [
-     [
-      "bee_attack",
-      6
-     ],
-     [
-      "bee_attack",
-      7
-     ],
-     [
-      "bee_attack",
-      8
-     ]
-    ],
-    "recoil": [
-     [
-      "bee_hurt",
-      2
-     ],
-     [
-      "bee_hurt",
-      3
-     ]
-    ],
-    "stagger": [
-     [
-      "bee_hurt",
-      2
-     ],
-     [
-      "bee_hurt",
-      3
-     ],
-     [
-      "bee_hurt",
-      4
-     ],
-     [
-      "bee_hurt",
-      3
-     ]
-    ]
-   },
-   "facing": -1
+  "objects": {
+    "home": "obj_home_0",
+    "lab": "obj_lab_0",
+    "cottage": "obj_cottage_0",
+    "sleepy": "obj_sleepy_0",
+    "tree": "obj_tree_0",
+    "bush": "obj_bush_0",
+    "critter_jelly": "map_critter_jelly",
+    "critter_moss": "map_critter_moss",
+    "critter_king": "map_critter_king",
+    "labbench": "obj_labbench_0",
+    "chalkboard": "obj_chalkboard_0",
+    "telescope": "obj_telescope_0",
+    "critter_moth": "map_critter_moth",
+    "critter_snail": "map_critter_snail",
+    "critter_frog": "map_critter_frog"
   },
-  "hero": {
-   "flip": true,
-   "facing": 1,
-   "tip": true,
-   "anim": {
-    "idle": [
-     [
-      "wren_idle",
-      1
-     ],
-     [
-      "wren_idle",
-      2
-     ],
-     [
-      "wren_idle",
-      3
-     ],
-     [
-      "wren_idle",
-      4
-     ],
-     [
-      "wren_idle",
-      5
-     ],
-     [
-      "wren_idle",
-      6
-     ],
-     [
-      "wren_idle",
-      7
-     ],
-     [
-      "wren_idle",
-      8
-     ]
-    ],
-    "cast": [
-     [
-      "wren_cast",
-      3
-     ],
-     [
-      "wren_cast",
-      4
-     ],
-     [
-      "wren_cast",
-      5
-     ],
-     [
-      "wren_cast",
-      6
-     ]
-    ],
-    "guard": [
-     [
-      "wren_cast",
-      3
-     ]
-    ],
-    "hurt": [
-     [
-      "wren_hurt",
-      1
-     ],
-     [
-      "wren_hurt",
-      2
-     ],
-     [
-      "wren_hurt",
-      3
-     ]
-    ],
-    "victory": [
-     [
-      "wren_win",
-      3
-     ],
-     [
-      "wren_win",
-      4
-     ],
-     [
-      "wren_win",
-      5
-     ],
-     [
-      "wren_win",
-      6
-     ],
-     [
-      "wren_win",
-      7
-     ],
-     [
-      "wren_win",
-      8
-     ]
-    ],
-    "down": [
-     [
-      "wren_hurt",
-      3
-     ]
-    ]
-   }
-  },
-  "por_prof": {
-   "anim": {
-    "idle": [
-     [
-      "por_prof",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_gran": {
-   "anim": {
-    "idle": [
-     [
-      "por_gran",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_bea": {
-   "anim": {
-    "idle": [
-     [
-      "por_bea",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_daisy": {
-   "anim": {
-    "idle": [
-     [
-      "por_daisy",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_pip": {
-   "anim": {
-    "idle": [
-     [
-      "por_pip",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_maple": {
-   "anim": {
-    "idle": [
-     [
-      "por_maple",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "por_aide": {
-   "anim": {
-    "idle": [
-     [
-      "por_aide",
-      0
-     ]
-    ]
-   },
-   "facing": -1,
-   "portrait": true
-  },
-  "rabbit": {
-   "anim": {
-    "idle": [
-     [
-      "rabbit",
-      0
-     ]
-    ]
-   },
-   "facing": 1
-  },
-  "blanket": {
-   "anim": {
-    "idle": [
-     [
-      "blanket",
-      0
-     ]
-    ]
-   },
-   "facing": 1
-  },
-  "dessert": {
-   "anim": {
-    "idle": [
-     [
-      "dessert",
-      0
-     ]
-    ]
-   },
-   "facing": 1
-  },
-  "signpost": {
-   "anim": {
-    "idle": [
-     [
-      "signpost",
-      0
-     ]
-    ]
-   },
-   "facing": 1
-  },
-  "moth": {
-   "anim": {
-    "idle": [
-     [
-      "moth_idle",
-      1
-     ],
-     [
-      "moth_idle",
-      2
-     ],
-     [
-      "moth_idle",
-      3
-     ],
-     [
-      "moth_idle",
-      4
-     ],
-     [
-      "moth_idle",
-      5
-     ],
-     [
-      "moth_idle",
-      6
-     ],
-     [
-      "moth_idle",
-      7
-     ],
-     [
-      "moth_idle",
-      8
-     ]
-    ],
-    "windup": [
-     [
-      "moth_attack",
-      2
-     ],
-     [
-      "moth_attack",
-      3
-     ],
-     [
-      "moth_attack",
-      4
-     ]
-    ],
-    "lunge": [
-     [
-      "moth_attack",
-      5
-     ],
-     [
-      "moth_attack",
-      6
-     ],
-     [
-      "moth_attack",
-      7
-     ]
-    ],
-    "recoil": [
-     [
-      "moth_hurt",
-      1
-     ],
-     [
-      "moth_hurt",
-      2
-     ]
-    ],
-    "stagger": [
-     [
-      "moth_hurt",
-      2
-     ],
-     [
-      "moth_hurt",
-      3
-     ],
-     [
-      "moth_hurt",
-      4
-     ],
-     [
-      "moth_hurt",
-      3
-     ]
-    ]
-   },
-   "facing": -1,
-   "hover": 10
+  "tilesets": {
+    "path": {
+      "src": "art/tilesets/path.json",
+      "special": "lower"
+    },
+    "water": {
+      "src": "art/tilesets/water.json",
+      "special": "lower"
+    }
   }
- },
- "people": {
-  "wren": {
-   "dirs": {
-    "down": [
-     "map_wren_down_0",
-     "map_wren_down_1",
-     "map_wren_down_2",
-     "map_wren_down_3",
-     "map_wren_down_4",
-     "map_wren_down_5",
-     "map_wren_down_6",
-     "map_wren_down_7",
-     "map_wren_down_8"
-    ],
-    "right": [
-     "map_wren_right_0",
-     "map_wren_right_1",
-     "map_wren_right_2",
-     "map_wren_right_3",
-     "map_wren_right_4",
-     "map_wren_right_5",
-     "map_wren_right_6",
-     "map_wren_right_7",
-     "map_wren_right_8"
-    ],
-    "up": [
-     "map_wren_up_0",
-     "map_wren_up_1",
-     "map_wren_up_2",
-     "map_wren_up_3",
-     "map_wren_up_4",
-     "map_wren_up_5",
-     "map_wren_up_6",
-     "map_wren_up_7",
-     "map_wren_up_8"
-    ]
-   }
-  },
-  "gran": {
-   "dirs": {
-    "down": [
-     "map_gran_down_0"
-    ],
-    "right": [
-     "map_gran_right_0"
-    ],
-    "up": [
-     "map_gran_up_0"
-    ],
-    "left": [
-     "map_gran_left_0"
-    ]
-   }
-  },
-  "prof": {
-   "dirs": {
-    "down": [
-     "map_prof_down_0"
-    ],
-    "right": [
-     "map_prof_right_0"
-    ],
-    "up": [
-     "map_prof_up_0"
-    ],
-    "left": [
-     "map_prof_left_0"
-    ]
-   }
-  },
-  "aide": {
-   "dirs": {
-    "down": [
-     "map_aide_down_0",
-     "map_aide_down_1",
-     "map_aide_down_2",
-     "map_aide_down_3",
-     "map_aide_down_4",
-     "map_aide_down_5",
-     "map_aide_down_6",
-     "map_aide_down_7",
-     "map_aide_down_8"
-    ],
-    "right": [
-     "map_aide_right_0",
-     "map_aide_right_1",
-     "map_aide_right_2",
-     "map_aide_right_3",
-     "map_aide_right_4",
-     "map_aide_right_5",
-     "map_aide_right_6",
-     "map_aide_right_7",
-     "map_aide_right_8"
-    ],
-    "up": [
-     "map_aide_up_0",
-     "map_aide_up_1",
-     "map_aide_up_2",
-     "map_aide_up_3",
-     "map_aide_up_4",
-     "map_aide_up_5",
-     "map_aide_up_6",
-     "map_aide_up_7",
-     "map_aide_up_8"
-    ]
-   }
-  },
-  "keeper": {
-   "dirs": {
-    "down": [
-     "map_bea_down_0"
-    ],
-    "right": [
-     "map_bea_right_0"
-    ],
-    "up": [
-     "map_bea_up_0"
-    ],
-    "left": [
-     "map_bea_left_0"
-    ]
-   }
-  },
-  "gardener": {
-   "dirs": {
-    "down": [
-     "map_daisy_down_0",
-     "map_daisy_down_1",
-     "map_daisy_down_2",
-     "map_daisy_down_3",
-     "map_daisy_down_4",
-     "map_daisy_down_5",
-     "map_daisy_down_6",
-     "map_daisy_down_7",
-     "map_daisy_down_8"
-    ],
-    "right": [
-     "map_daisy_right_0",
-     "map_daisy_right_1",
-     "map_daisy_right_2",
-     "map_daisy_right_3",
-     "map_daisy_right_4",
-     "map_daisy_right_5",
-     "map_daisy_right_6",
-     "map_daisy_right_7",
-     "map_daisy_right_8"
-    ],
-    "up": [
-     "map_daisy_up_0",
-     "map_daisy_up_1",
-     "map_daisy_up_2",
-     "map_daisy_up_3",
-     "map_daisy_up_4",
-     "map_daisy_up_5",
-     "map_daisy_up_6",
-     "map_daisy_up_7",
-     "map_daisy_up_8"
-    ]
-   }
-  },
-  "kid": {
-   "dirs": {
-    "down": [
-     "map_pip_down_0",
-     "map_pip_down_1",
-     "map_pip_down_2",
-     "map_pip_down_3",
-     "map_pip_down_4",
-     "map_pip_down_5",
-     "map_pip_down_6",
-     "map_pip_down_7",
-     "map_pip_down_8"
-    ],
-    "right": [
-     "map_pip_right_0",
-     "map_pip_right_1",
-     "map_pip_right_2",
-     "map_pip_right_3",
-     "map_pip_right_4",
-     "map_pip_right_5",
-     "map_pip_right_6",
-     "map_pip_right_7",
-     "map_pip_right_8"
-    ],
-    "up": [
-     "map_pip_up_0",
-     "map_pip_up_1",
-     "map_pip_up_2",
-     "map_pip_up_3",
-     "map_pip_up_4",
-     "map_pip_up_5",
-     "map_pip_up_6",
-     "map_pip_up_7",
-     "map_pip_up_8"
-    ]
-   }
-  },
-  "mum": {
-   "dirs": {
-    "down": [
-     "map_maple_down_0"
-    ],
-    "right": [
-     "map_maple_right_0"
-    ],
-    "up": [
-     "map_maple_up_0"
-    ],
-    "left": [
-     "map_maple_left_0"
-    ]
-   }
-  }
- },
- "objects": {
-  "home": "obj_home_0",
-  "lab": "obj_lab_0",
-  "cottage": "obj_cottage_0",
-  "sleepy": "obj_sleepy_0",
-  "tree": "obj_tree_0",
-  "bush": "obj_bush_0",
-  "critter_jelly": "map_critter_jelly",
-  "critter_moss": "map_critter_moss",
-  "critter_king": "map_critter_king",
-  "labbench": "obj_labbench_0",
-  "chalkboard": "obj_chalkboard_0",
-  "telescope": "obj_telescope_0",
-  "critter_moth": "map_critter_moth"
- },
- "tilesets": {
-  "path": {
-   "src": "art/tilesets/path.json",
-   "special": "lower"
-  },
-  "water": {
-   "src": "art/tilesets/water.json",
-   "special": "lower"
-  }
- }
 }
