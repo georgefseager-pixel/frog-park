@@ -162,39 +162,39 @@
 
   /* ============================ wild areas ============================ */
   function meadow() {
-    // Drizzle Dell: a little rain cloud got stuck over it and never left. A winding route: a muddy
-    // trail snakes back and forth down through dripping woods, with long grass to wade through on
-    // every leg, puddles, a pond in the odd nook, and a flooded stream at the far end.
+    // Drizzle Dell: a little rain cloud got stuck over it and never left. A branching route down
+    // through dripping woods: two trails, west and east, joined by crossings. Long grass blocks one
+    // side or the other on each stretch, so picking your way carefully avoids some of it, but not
+    // all: the grass at the top, a stretch near the bottom where both sides are overgrown, and the
+    // last bit to the flooded stream have to be waded through. (Critters notice you from 4 tiles
+    // away, so walking past a patch is a gamble too.)
     // (Its id stays 'meadow', so old saves and warps still find it.) Opens once the bee queen is beaten.
-    const W = 26, H = 46, m = grid(W, H, 'T');
-    const H2 = SH.tiles.hash;
-    // the trail's corners; the corridor is carved round it, wobbling, with clearings at the bends
-    const way = [[12.5, 0], [12.5, 5], [5, 5], [5, 14], [20, 14], [20, 23], [6, 23], [6, 32], [19, 32], [19, 40], [12, 40], [12, 43]];
+    const W = 27, H = 48, m = grid(W, H, 'T');
+    const H2 = SH.tiles.hash, XW = 5, XE = 21, YS = [5, 17, 29, 41];
     const open = (cx, cy, r) => {
       for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
         if (x < 1 || y < 0 || x > W - 2 || y > H - 2) continue;
         if (Math.hypot(x - cx, y - cy) <= r) m[y][x] = '.';
       }
     };
-    for (let k = 0; k < way.length - 1; k++) {
-      const [x0, y0] = way[k], [x1, y1] = way[k + 1], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+    // the trails: in from the village, the two sides, the crossings, and out to the stream
+    const segs = [[[13, 0], [13, YS[0]]], [[XW, YS[3]], [XW, YS[0]]], [[XE, YS[0]], [XE, YS[3]]], [[13, YS[3]], [13, 45]],
+      ...YS.map((y) => [[XW, y], [XE, y]])];
+    for (const [[x0, y0], [x1, y1]] of segs) {
+      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
       for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; open(x, y, 2.1 + 0.6 * H2(Math.round(x), Math.round(y), 3)); }
-      open(x1, y1, 2.8);   // a clearing at every bend
     }
-    rect(m, 12, 0, 2, 2, '.');
-    // the muddy trail itself, one tile wide (two at the top, from the village road)
-    for (let k = 0; k < way.length - 1; k++) {
-      const [x0, y0] = way[k].map(Math.floor), [x1, y1] = way[k + 1].map(Math.floor);
-      rect(m, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) + 1, Math.abs(y1 - y0) + 1, '=');
-    }
+    for (const y of YS) for (const x of [XW, XE]) open(x, y, 2.8);   // clearings where the trails meet
+    for (const [[x0, y0], [x1, y1]] of segs) rect(m, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) + 1, Math.abs(y1 - y0) + 1, '=');
     rect(m, 12, 0, 2, 4, '=');
-    // long grass on every leg, wide enough that you have to wade through it
-    [[9, 5, 2.6, 2], [5, 9.5, 2.4, 2.6], [11.5, 14, 4, 2.2], [20, 18.5, 2.4, 2.6], [13, 23, 4.5, 2.2], [6, 27.5, 2.4, 2.6], [12.5, 32, 4.2, 2.2], [19, 36, 2.4, 2.2], [15, 40, 2.2, 1.8]]
+    // the long grass. Unavoidable: where you come in, the west AND east of the third stretch, and the
+    // way out. Avoidable: the west of the first stretch, the east of the second.
+    const mid = (k) => (YS[k] + YS[k + 1]) / 2;
+    [[13, 5.5, 4.8, 3.2], [XW, mid(0), 2.6, 1.7], [XE, mid(1), 2.6, 1.7], [XW, mid(2), 2.6, 1.9], [XE, mid(2), 2.6, 1.9], [13, 43.5, 3.6, 2.2]]
       .forEach(([x, y, rx, ry], i) => blob(m, x, y, rx, ry, '"', 30 + i));
-    // ponds in the nooks of two bends, and the flooded stream across the far end
-    blob(m, 2.5, 15.5, 1.4, 1.2, '~', 40); blob(m, 22.6, 24.5, 1.4, 1.2, '~', 41);
-    for (let x = 1; x < W - 1; x++) if (m[44][x] !== 'T' || Math.abs(x - 12.5) < 4) m[44][x] = '~';
-    rect(m, 10, 44, 6, 1, '~');
+    // ponds in the corners, and the flooded stream across the far end
+    blob(m, 2.4, 18.4, 1.3, 1.2, '~', 40); blob(m, 24.6, 30.4, 1.3, 1.2, '~', 41);
+    rect(m, 9, 46, 9, 1, '~');
     // puddles everywhere, and along the edges of the woods: bushes, mushrooms, rocks, flowers
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       if (m[y][x] !== '.') continue;
@@ -203,15 +203,15 @@
       else if (edge && h > 0.86) m[y][x] = ['t', 'g', 'o', 't', 'g'][Math.floor(H2(y, x, 5) * 5)];
       else if (edge && h > 0.74) m[y][x] = '*';
     }
-    put(m, [[5, 9], [20, 19], [6, 28], [19, 36]], 'u');   // and a few right on the trail
-    m[3][14] = 'S'; m[41][16] = 'S';
+    put(m, [[XE, 9], [XW, 22], [9, 17], [17, 29], [XE, 36]], 'u');   // and a few right on the trail
+    m[3][15] = 'S'; m[44][16] = 'S';
     return {
       id: 'meadow', name: 'DRIZZLE DELL', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
       warps: [{ x: 12, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 13, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
       roamers: [{ enemy: 'frog', n: 3 }, { enemy: 'snail', n: 3 }, { enemy: 'moss', n: 2 }],
       signs: {
-        '14,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'Something is splashing in the puddles. Something else is slurping.'],
-        '16,41': ['The stream has burst its banks. The trail goes on across the water...', 'but not today.', '(On the far bank, under a grey umbrella, someone is watching you.)'],
+        '15,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'The trail splits up ahead. Something is splashing in the long grass. Something else is slurping.'],
+        '16,44': ['The stream has burst its banks. The trail goes on across the water...', 'but not today.', '(On the far bank, under a grey umbrella, someone is watching you.)'],
       },
     };
   }

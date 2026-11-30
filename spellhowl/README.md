@@ -51,8 +51,10 @@ notices you (**!**) it hops after you and a battle starts on contact:
   (beat her without binding her and she zooms off to roam the Mossy Glade, back on every visit, until you bind her)
 - **Drizzle Dell** (south, opens after the bee queen: until then the gardener stands on the road
   and promises to lend you a brolly once the queen is calmed): a little rain cloud got stuck over it, so it is always raining: puddles to
-  splash through, rain in the battles too. It is a winding route: a muddy trail zigzags down through
-  dripping woods, with long grass to wade through on every leg, to a flooded stream at the far end. No jellies here: spotcaps who love the wet, and two new critters:
+  splash through, rain in the battles too. It is a branching route down through dripping woods: two trails,
+  west and east, joined by crossings. Long grass blocks one side or the other on each stretch, so a
+  careful path avoids some of it, but not all (the way in, a stretch where both sides are overgrown,
+  and the way out to the flooded stream). No jellies here: spotcaps who love the wet, and two new critters:
   - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
     map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
   - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and
@@ -87,6 +89,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/difficulty.js 1000` | builds 1,000 rule stacks per foe the way fights do; at each depth counts well-known answers (top ~18k forms, or known clear members under a meaning rule) and measures findability (answers ÷ what the stack's best one or two cue rules bring to mind); prints the hardest stacks with answers; fails if any stack drops below the foe's `minKnown` / `minDensity` floors |
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
+| `node tests/route.js` | Drizzle Dell's branching route: everything reachable; a careful player must pass within notice range of 3 of its 6 long-grass patches and can avoid the other 3 |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, bonus EXP instead of a second binding, SKIP, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
