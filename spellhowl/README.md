@@ -57,7 +57,7 @@ Your HP carries over between battles; losing wakes you at the inn. Battles give 
 +10 max HP plus a perk (even levels: named friends hit 20% harder; odd levels from 3: a longer parry
 window) and plays a short level-up scene. Species are **???** until you bind
 one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one word that obeys a full stack of rules (three, for the critters around Petalbrook) when it falls, and that word
-becomes its name in a naming ceremony (the critter reacts to the word you chose). Progress (position, HP, flags, names) is saved in `localStorage`.
+becomes its name in a naming ceremony (the critter reacts to the word you chose). Each species is bound once: after that a full BIND bar is bonus EXP. Stuck for a word on the binding screen? SKIP, and it is simply beaten. Progress (position, HP, flags, names) is saved in `localStorage`.
 
 ## Development
 
@@ -79,7 +79,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |
-| `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
+| `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, bonus EXP instead of a second binding, SKIP, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 

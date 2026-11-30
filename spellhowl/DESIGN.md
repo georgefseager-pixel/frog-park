@@ -187,6 +187,10 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   stack (three rules for the early foes; a fair stack built by `stack.growTo()`; words spoken this battle stay spent). Typos and
   spent words shake without using the chance; a real word that misses a rule ends it (the foe
   slips away; the fight is still won).
+- **Once per species**: a species is bound once. A full bar against a kind you have already named
+  skips the binding and pays a **BIND BONUS** of +50% EXP instead (the toast says BONUS EXP).
+- **SKIP**: the binding screen's SWAP key becomes SKIP: no word comes to mind, and the critter is
+  simply beaten as usual (results: "skipped"). Not offered in the lab tutorial, whose binding is the point.
 - **Names**: every species is `???` until first bound; the word that first bound it becomes its
   name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
 - **Damage**: `(5 + 3.5·len' + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×

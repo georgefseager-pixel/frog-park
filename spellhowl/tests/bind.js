@@ -3,7 +3,8 @@
 //  1. fill the bind bar, finish the foe -> the binding screen appears with a full stack (three rules)
 //  2. a typo does not use up the one chance; a valid full-stack word binds and names the species
 //  3. the foe's name is ??? before, and the binding word everywhere after (foe window, menu)
-//  4. a second run where the binding word misses a rule: the foe slips away, still a victory
+//  4. a named species again: a full bar is bonus EXP, no binding; a new species: SKIP beats it as
+//     usual; a binding word that misses a rule: it slips away, still a victory
 const { chromium } = require('playwright');
 const passCeremonies = require('./ceremony_helper');
 const path = require('path');
@@ -110,6 +111,31 @@ const path = require('path');
   await p.screenshot({ path: path.join(out, 'bind_6_friend.png') });
   const pal1 = await p.evaluate(() => ({ hp: SH.game.Game.battle.foeHp, state: document.querySelector('.k-pal').dataset.state, used: SH.game.Game.battle.palUsed }));
   ok(pal1.used && pal1.hp < pal0.hp && pal1.state === 'used', `tapping it: the friend bounds in and hits for ${pal0.hp - pal1.hp}, then is BUSY for the rest of the fight`);
+  // a species is bound once: a full bar against the named jelly is bonus EXP, not another binding
+  const exp0 = await p.evaluate(() => SH.game.Save.data.exp + 0);
+  await finishWithFullInk();
+  await p.waitForFunction(() => SH.game.Game.mode === 'results' || SH.game.Game.mode === 'bind', null, { timeout: 10000 });
+  const r2 = await p.evaluate(() => ({ mode: SH.game.Game.mode, text: document.getElementById('overlay').textContent }));
+  ok(r2.mode === 'results' && /BIND BONUS \+\d+ EXP/.test(r2.text), 'a full bar against an already-named species skips the binding and gives a BIND BONUS of EXP');
+
+  // a new species: SKIP on the binding screen just beats it as usual
+  await p.goto(url + '?enemy=moss&fast=1&seed=5');
+  await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
+  await sleep(700);
+  await finishWithFullInk();
+  await p.waitForFunction(() => SH.game.Game.mode === 'bind', null, { timeout: 8000 });
+  await sleep(600);
+  ok(await p.evaluate(() => document.querySelector('.k-swap span').textContent === 'SKIP' && getComputedStyle(document.querySelector('.k-swap')).visibility === 'visible'), 'the binding screen offers SKIP (in place of SWAP)');
+  await p.screenshot({ path: path.join(out, 'bind_7_skip.png') });
+  await p.click('.k-swap');
+  await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
+  const r3 = await p.evaluate(() => ({ won: SH.game.Game.lastResult.won, bound: !!SH.game.Save.data.bound.moss, text: document.getElementById('overlay').textContent }));
+  ok(r3.won && !r3.bound && /skipped/.test(r3.text), 'SKIP: the spotcap is beaten as usual, not bound');
+
+  // and a wrong binding word still lets it slip away
+  await p.goto(url + '?enemy=moss&fast=1&seed=6');
+  await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
+  await sleep(700);
   await finishWithFullInk();
   await p.waitForFunction(() => SH.game.Game.mode === 'bind', null, { timeout: 8000 });
   await sleep(600);
@@ -119,7 +145,7 @@ const path = require('path');
   await passCeremonies(p, { until: () => SH.game.Game.mode === 'results' });
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
   const lr = await p.evaluate(() => SH.game.Game.lastResult);
-  ok(lr.won && (await p.evaluate(() => SH.game.Save.data.bound.jelly.name)) === word.toUpperCase(), `a missed binding ("${miss}") still wins and keeps the first name`);
+  ok(lr.won && !(await p.evaluate(() => SH.game.Save.data.bound.moss)), `a missed binding ("${miss}") still wins, and the spotcap stays unnamed`);
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'binding flow OK');

@@ -273,7 +273,7 @@ body[data-mode="battle"] .overlay:empty { display: none; }
 /* the binding screen keeps the HUD (keyboard, rules) but hides the parts that no longer matter */
 body[data-mode="bind"] #hud { display: flex; }
 body[data-mode="bind"] #foe { display: block; }
-body[data-mode="bind"] .k-pal, body[data-mode="bind"] .k-swap { visibility: hidden; }
+body[data-mode="bind"] .k-pal { visibility: hidden; }
 body[data-mode="bind"] .mult { visibility: hidden; }
 body[data-mode="bind"] #rules { border-image: none; border-color: var(--lilac); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 0 14px var(--lavender); }
 body[data-mode="bind"] .rules-head .hdr { color: var(--lilac); }

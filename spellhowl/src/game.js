@@ -263,7 +263,9 @@
     $('hero-name').textContent = PN();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
-    Game.binding = null; Game.bindOutcome = null;
+    Game.binding = null; Game.bindOutcome = null; Game.bindBonus = false;
+    // SWAP is SKIP on the binding screen; back to SWAP for the fight
+    document.querySelector('.k-swap span').textContent = 'SWAP'; document.querySelector('.k-swap').style.visibility = '';
     UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
     refreshPal();
     document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
@@ -404,7 +406,7 @@
         UI.setBind(b.bind);
         if (data.full) {
           audio.sfx('bindfull');
-          toast('BINDING INK FULL · FINISH IT TO BIND', 'good', 1600);
+          toast(Save.data.bound[Game.def.id] ? 'BIND BAR FULL · BONUS EXP!' : 'BINDING INK FULL · FINISH IT TO BIND', 'good', 1600);
         }
         break;
       case 'stun':
@@ -479,7 +481,10 @@
 
   function victory() {
     if (Game.endT) return;
-    if (Game.battle && (Game.battle.bind >= 1 || (Game.fromWorld && Game.fromWorld.tutorial))) { startBinding(); return; }
+    const tutorial = Game.fromWorld && Game.fromWorld.tutorial, full = Game.battle && Game.battle.bind >= 1;
+    // a species is bound once: a full bar against a kind you have already named is bonus EXP instead
+    if (Game.battle && ((full && !Save.data.bound[Game.def.id]) || tutorial)) { startBinding(); return; }
+    if (full) { Game.bindBonus = true; setTimeout(() => scene.showBanner('BIND BONUS!', 'over', 1.2), 1500); }
     Game.endT = 0.01;
     const e = scene.enemy;
     UI.bubble(null);
@@ -510,6 +515,9 @@
     UI.setRules(st.rules, st.mult(), -1, st.max);
     document.querySelector('.rules-head .hdr').textContent = 'BINDING · ONE WORD';
     UI.setCharge(1, false, true); $('charge-label').textContent = 'ONE TRY';
+    // SKIP: can't think of one? It is simply beaten (not in the lab, where the binding is the point)
+    document.querySelector('.k-swap span').textContent = 'SKIP';
+    document.querySelector('.k-swap').style.visibility = Game.fromWorld && Game.fromWorld.tutorial ? 'hidden' : 'visible';
     refreshWord();
     setTimeout(() => toast(`ONE WORD THAT OBEYS ALL ${['', '', 'TWO', 'THREE', 'FOUR'][st.max]} RULES`, 'info', 2200), 900);
   }
@@ -567,11 +575,24 @@
     }
   }
 
+  function bindSkip() {
+    const B = Game.binding, e = scene.enemy;
+    if (!B || B.done || (Game.fromWorld && Game.fromWorld.tutorial)) return;
+    B.done = true;
+    Game.bindOutcome = { bound: false, skipped: true };
+    Game.typed = ''; refreshWord();
+    audio.sfx('select');
+    setTimeout(() => { scene.binding = 0; e.dissolve = 0; audio.sfx('dissolve'); }, 200);
+    setTimeout(() => { audio.jingle('victory'); scene.hero.play('victory', { loop: true }); scene.showBanner('VICTORY', 'combo', 1.4); }, 800);
+    setTimeout(() => showResults(true), 2600);
+  }
+
   /* ------------------------------ results ------------------------------ */
   function showResults(won) {
     const b = Game.battle, def = Game.def, s = b.stats, d = Save.data;
     Game.battle = null; Game.binding = null;
-    const exp = won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25);
+    const bonus = won && Game.bindBonus ? Math.round(def.exp * 0.5) : 0;   // a full BIND bar against a species already named
+    const exp = (won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25)) + bonus;
     d.exp += exp;
     let ups = 0;
     const lv0 = d.level, hp0 = d.maxHp, perks = [];
@@ -596,7 +617,7 @@
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'bar not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();
@@ -920,7 +941,8 @@
     if (Game.mode === 'bind' && Game.binding && !Game.binding.done) {
       if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
       else if (k === '!') return bindCast();
-      else if (k === '?' || k === '~') return;
+      else if (k === '~') return bindSkip();
+      else if (k === '?') return;
       else if (/^[a-z]$/.test(k) && Game.typed.length < 15) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
       refreshWord();
       return;
