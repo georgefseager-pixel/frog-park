@@ -133,7 +133,7 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .hunch { align-self: center; font-size: 14px; min-height: 36px; background: #e8f3d8; }
 
 /* ---------- overlays ---------- */
-.overlay { position: absolute; inset: 0; z-index: 20; background: var(--paper); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 8px) 12px 20px; animation: fadein 0.2s; }
+.overlay { position: absolute; inset: 0; z-index: 20; background: var(--paper); color: var(--ink); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 8px) 12px 20px; animation: fadein 0.2s; }
 .sb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .sb-head h2 { margin: 0; font-family: var(--fell); font-weight: normal; font-size: 22px; }
 .sb-head .x { min-height: 36px; padding: 2px 12px; }
@@ -174,6 +174,7 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .menu-card button { text-align: left; }
 .settings label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px; border-bottom: 1px solid #d8c8a8; font-size: 16px; }
 .settings input[type=checkbox] { width: 22px; height: 22px; }
+.settings label:has(input[type=checkbox]) { justify-content: flex-start; }
 .savecode { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .savecode textarea { min-height: 70px; font-size: 11px; word-break: break-all; }
 .pb-list { display: flex; flex-direction: column; gap: 8px; }
