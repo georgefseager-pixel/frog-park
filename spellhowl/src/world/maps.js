@@ -128,16 +128,22 @@
     const m = room(12, 9, 6);
     for (let x = 1; x < 11; x++) m[1][x] = x === 6 ? 'w' : 'K';
     rect(m, 5, 2, 3, 6, 'R');
-    put(m, [[2, 4], [9, 4]], 'b'); put(m, [[1, 2], [10, 2]], 'K'); put(m, [[1, 7], [10, 7]], 'p');
+    put(m, [[10, 2]], 'K'); put(m, [[1, 7], [10, 7]], 'p');
     return {
       id: 'lab', name: 'THE WORD LAB', rows: rows(m), interior: true, music: 'camp',
+      // a proper lab: a workbench of bubbling flasks, a chalkboard of formulas, a telescope
+      buildings: [{ x: 1, y: 3, w: 3, h: 1, art: 'labbench' }, { x: 8, y: 2, w: 2, h: 1, art: 'chalkboard' }, { x: 9, y: 4, w: 2, h: 1, art: 'telescope' }],
       warps: [{ x: 6, y: 8, to: 'town', tx: 18, ty: 7, dir: 'down' }],
       npcs: [
         { id: 'elder', look: 'prof', x: 6, y: 3, dir: 'down', name: 'THE PROFESSOR', talk: (S) => S.elderLines() },
         { id: 'aide', look: 'aide', x: 9, y: 6, dir: 'left', wander: 1, name: 'THE ASSISTANT',
           talk: (S) => ['Every word you use in a battle is used up for good. No repeats!', 'And critters gobble words too. Watch what they mouth before they pounce.', `If ${S.boundCount() ? S.boundNames()[0] : 'a named friend'} has a name that fits the rules on screen, call it in. Friends help!`] },
       ],
-      signs: { '3,1': ['Rows and rows of notebooks, all about the Erasure. Some of the pages have little bite marks.'] },
+      signs: { '3,1': ['Rows and rows of notebooks, all about the Erasure. Some of the pages have little bite marks.'],
+        // (each prop answers from every tile of its footprint)
+        ...Object.fromEntries([1, 2, 3].map((x) => [x + ',3', ['Flasks of every colour, all bubbling away. One is labelled in wobbly handwriting: DO NOT DRINK. PROBABLY.']])),
+        ...Object.fromEntries([8, 9].map((x) => [x + ',2', ['The chalkboard is covered in sums. Underneath, in big letters: A NAME IS A PROMISE.']])),
+        ...Object.fromEntries([9, 10].map((x) => [x + ',4', ['The telescope points up at Honey Hill. Something big and fuzzy is buzzing about up there.']])) },
     };
   }
   function cottage() {

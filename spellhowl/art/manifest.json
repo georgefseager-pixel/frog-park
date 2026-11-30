@@ -753,7 +753,10 @@
   "bush": "obj_bush_0",
   "critter_jelly": "map_critter_jelly",
   "critter_moss": "map_critter_moss",
-  "critter_king": "map_critter_king"
+  "critter_king": "map_critter_king",
+  "labbench": "obj_labbench_0",
+  "chalkboard": "obj_chalkboard_0",
+  "telescope": "obj_telescope_0"
  },
  "tilesets": {
   "path": {

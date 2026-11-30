@@ -362,7 +362,8 @@
       const art = b.art && artCanvas(b.art);
       if (art) {
         // generated house: centred on the footprint (so the door lines up), feet on its bottom edge
-        const ax = Math.round(b.x * T + (b.door + 0.5) * T - art.cx), ay = (b.y + b.h) * T - art.h + 2;
+        // buildings centre on their door; props (no door) on their footprint
+        const ax = Math.round(b.x * T + (b.door != null ? b.door + 0.5 : b.w / 2) * T - art.cx), ay = (b.y + b.h) * T - art.h + 2;
         objs.push({ y: (b.y + b.h) * T, draw: () => ctx.drawImage(art.img, ax - cx, ay - cy) });
         continue;
       }
