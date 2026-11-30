@@ -390,7 +390,9 @@
       const [ox, oy] = pos(r);
       const img = r.dir === 'right' ? f.right : f.left;
       // critters hop from tile to tile
-      const bob = r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : (f.own && Math.floor(W.t * 2.5 + r.hx) % 2 ? -1 : 0);
+      const fly = SH.sprites[r.enemy] && SH.sprites[r.enemy].hover;
+      const bob = fly ? -4 - Math.round((Math.sin(W.t * 3 + r.hx) + 1) * 1.5)   // a flier floats, gently bobbing
+        : r.move ? -Math.round(Math.sin(Math.min(1, r.move.t) * Math.PI) * 4) : (f.own && Math.floor(W.t * 2.5 + r.hx) % 2 ? -1 : 0);
       objs.push({ y: oy + T, draw: () => {
         shadow(ox + 8 - cx, oy + 14 - cy, Math.min(9, Math.round(f.w / 3) - (bob ? 1 : 0)), Math.round(ox / T), Math.round(oy / T));
         ctx.drawImage(img, Math.round(ox + 8 - f.w / 2 - cx), Math.round(oy + T + 1 - f.h - cy + bob));

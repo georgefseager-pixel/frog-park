@@ -273,6 +273,7 @@
     if (!a.visible) return;
     const k = a.frameKey();
     let x = Math.round(a.x + a.dx + ox), y = Math.round(a.y + a.dy + oy);
+    if (a.spr.hover) y -= a.spr.hover + Math.round(Math.sin(S.t * 2.4) * 2);   // fliers float above their shadow
     if (a.jitter) x += (Math.floor(S.t * 30) % 2) * a.jitter;
     if (a.dissolve >= 0) { drawDissolve(ctx, a, k, x, y); return; }
     ctx.drawImage(a.img[k], x, y);

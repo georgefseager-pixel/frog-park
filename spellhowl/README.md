@@ -45,7 +45,9 @@ baker's cottage, a locked house with someone napping inside, villagers, signs, a
 pond. Outside the village are three wild areas where critters hide in the long grass; when one
 notices you (**!**) it hops after you and a battle starts on contact:
 - **Clover Meadow** (south): jellies
-- **Mossy Glade** (east): mossy slimes (and a jelly)
+- **Mossy Glade** (east): mossy slimes, a jelly, and the **Lanternmoth**: a moth that forgot what it
+  was while circling a picnic lantern. It floats among the fireflies; when it winds up to bite its
+  lantern flares, and a word cast then (a parry) fills the BIND bar twice as fast
 - **Honey Hill** (north, the beekeeper opens the path once a mossy slime is beaten): the boss waits on top
   (beat her without binding her and she zooms off to roam the Mossy Glade, back on every visit, until you bind her)
 

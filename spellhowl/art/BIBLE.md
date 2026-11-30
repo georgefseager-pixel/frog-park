@@ -88,6 +88,13 @@ runtime, so they always match the generated ground.
    figure smaller and lifts it off the ground. `tools/import_art.py` refuses any walk frame whose
    feet move more than 1 px from the standing frame or whose height drops below 90% of it.
 
+### 2.2 The Lanternmoth
+
+Pixen 96x96 (`art/prompts/moth.json`, seed 7: a round glowing paper-lantern body, dusty pastel moth
+wings, feathery antennae, sleepy eyes, a candle glow in its belly), then PixMiniMax clips from it:
+idle hover (8), attack (8: the lantern flares, then a swoop to the left) and hurt (4). The map
+sprite is `/resize` 96 -> 48 -> 24 (`m_moth_48/24`). About $0.06 in all.
+
 ### 3.5 Critters on the map
 
 Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in

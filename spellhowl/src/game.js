@@ -271,7 +271,7 @@
     $('hero-name').textContent = PN();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
-    Game.binding = null; Game.bindOutcome = null; Game.bindBonus = false;
+    Game.binding = null; Game.bindOutcome = null; Game.bindBonus = false; Game.flareTold = false;
     // SWAP is SKIP on the binding screen; back to SWAP for the fight
     document.querySelector('.k-swap span').textContent = 'SWAP'; document.querySelector('.k-swap').style.visibility = '';
     UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
@@ -339,6 +339,11 @@
       case 'windup':
         e.play('windup', { fps: 8 }); e.jitter = 1;
         audio.sfx('windup');
+        // the lanternmoth's FLARE: its lantern blazes as it winds up; a parry now fills BIND twice as fast
+        if (Game.def.parryBind) {
+          scene.flashScreen('butter', data.dur, 0.28);
+          if (!Game.flareTold) { Game.flareTold = true; toast('IT FLARES! PARRY NOW FOR DOUBLE BIND', 'good', 1800); }
+        }
         bubbleWord = data.word || 'GRRRH…';
         UI.bubble(bubbleWord, ...bubblePos());
         break;
@@ -389,6 +394,7 @@
           scene.burst(cx, cy, data.overload ? ['white', 'vio3', 'vio2', 'vio1'] : ['white', 'pale', 'gold', 'amber'], data.overload ? 22 : 14, data.overload ? 95 : 70);
           scene.text(cx, cy - 18, String(data.dmg), data.overload ? 'over' : data.parry ? 'crit' : 'dmg', { size: big ? 16 : 8 });
           if (data.combo > 1) scene.text(cx + 20, cy - 36, `${data.combo} COMBO`, 'combo', { vy: -14, g: 0, life: 0.9 });
+          if (data.parry && Game.def.parryBind) scene.text(cx + 16, cy + 6, 'BIND ×' + Game.def.parryBind, 'over', { vy: -10, g: 0, life: 0.9 });
           if (data.rare) scene.text(cx - 18, cy + 4, 'RARE!', 'heal', { vy: -10, g: 0, life: 0.7 });
           else if (data.long && !data.overload && !data.parry) scene.text(cx - 18, cy + 4, 'LONG!', 'heal', { vy: -10, g: 0, life: 0.7 });
           if (data.push >= 0.08) UI.pushCharge();

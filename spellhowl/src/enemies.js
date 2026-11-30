@@ -44,6 +44,20 @@
       intro: 'The Bee Queen buzzes down. She has eaten every word on the hill.',
       loot: 'Golden Crown Crumb',
     },
+    {
+      // a moth that forgot what it was while circling a picnic lantern in the glade, and became both
+      id: 'moth', name: 'LANTERNMOTH', title: 'a sleepy moth with a lantern for a belly', sprite: 'moth', theme: 'glade', level: 5,
+      hp: 350, interval: 9.2, windup: 1.5, bite: [9, 13], enrageAt: 0.35, enrageInterval: 6.8,
+      maxRules: 3, minKnown: [85, 42, 24, 15], minDensity: [0, 0.22, 0.1, 0.06], avoid: ['rare', 'same'], bindShare: 0.4,
+      // its FLARE: as it winds up to bite, its lantern blazes; a word cast then (a parry) fills BIND twice as fast
+      parryBind: 2,
+      menus: [['easy'], ['easy', 'medium'], ['easy', 'medium'], ['medium']],
+      semChance: [0.45, 0.4, 0.35, 0.3],
+      fields: { bright: 3, space: 2, weather: 2, colour: 1, plant: 1, bug: 1 },
+      burn: { field: 'bright', bias: 0.8 }, reserve: 12, exp: 75,
+      intro: 'A soft glow drifts out of the dark between the trees...',
+      loot: 'Glowing Wick',
+    },
   ];
   SH.enemyById = (id) => SH.ENEMIES.find((e) => e.id === id);
 })(typeof window !== 'undefined' ? window : globalThis);

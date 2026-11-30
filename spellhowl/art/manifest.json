@@ -528,6 +528,102 @@
     ]
    },
    "facing": 1
+  },
+  "moth": {
+   "anim": {
+    "idle": [
+     [
+      "moth_idle",
+      1
+     ],
+     [
+      "moth_idle",
+      2
+     ],
+     [
+      "moth_idle",
+      3
+     ],
+     [
+      "moth_idle",
+      4
+     ],
+     [
+      "moth_idle",
+      5
+     ],
+     [
+      "moth_idle",
+      6
+     ],
+     [
+      "moth_idle",
+      7
+     ],
+     [
+      "moth_idle",
+      8
+     ]
+    ],
+    "windup": [
+     [
+      "moth_attack",
+      2
+     ],
+     [
+      "moth_attack",
+      3
+     ],
+     [
+      "moth_attack",
+      4
+     ]
+    ],
+    "lunge": [
+     [
+      "moth_attack",
+      5
+     ],
+     [
+      "moth_attack",
+      6
+     ],
+     [
+      "moth_attack",
+      7
+     ]
+    ],
+    "recoil": [
+     [
+      "moth_hurt",
+      1
+     ],
+     [
+      "moth_hurt",
+      2
+     ]
+    ],
+    "stagger": [
+     [
+      "moth_hurt",
+      2
+     ],
+     [
+      "moth_hurt",
+      3
+     ],
+     [
+      "moth_hurt",
+      4
+     ],
+     [
+      "moth_hurt",
+      3
+     ]
+    ]
+   },
+   "facing": -1,
+   "hover": 10
   }
  },
  "people": {
@@ -756,7 +852,8 @@
   "critter_king": "map_critter_king",
   "labbench": "obj_labbench_0",
   "chalkboard": "obj_chalkboard_0",
-  "telescope": "obj_telescope_0"
+  "telescope": "obj_telescope_0",
+  "critter_moth": "map_critter_moth"
  },
  "tilesets": {
   "path": {

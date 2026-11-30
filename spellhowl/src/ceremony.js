@@ -302,6 +302,7 @@
       jelly: `${N} wiggles its bunny ears. It likes its name!`,
       moss: `${N} harrumphs... then its cap goes a little pink. It likes its name.`,
       king: `${N} buzzes one slow, royal circle. Her Majesty accepts.`,
+      moth: `${N}'s lantern flickers when it hears its name... then glows a little brighter.`,
     }[def.id] || `${N} tries its new name out, very quietly. It likes it.`;
     const pick = (a) => a[Math.floor(rng() * a.length)];
     let trait;

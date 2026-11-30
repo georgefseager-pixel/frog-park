@@ -195,7 +195,8 @@
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
       const w = bindWeight({ overload: d.overload, parry, stun, long: d.long, rare: d.rare, depth });
-      if (w) addBind((w * dealt) / ((def.bindShare ?? BIND.share) * b.foeMax), d.overload ? 'overload' : parry ? 'parry' : stun ? 'stun' : d.rare ? 'rare' : 'deep');
+      // some foes (the lanternmoth's flare) reward a parry with extra BIND
+      if (w) addBind((w * dealt * (parry && def.parryBind ? def.parryBind : 1)) / ((def.bindShare ?? BIND.share) * b.foeMax), d.overload ? 'overload' : parry ? 'parry' : stun ? 'stun' : d.rare ? 'rare' : 'deep');
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
       if (b.foeHp <= 0) { set('won'); emit('won', {}); }
       return res;

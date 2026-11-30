@@ -137,7 +137,7 @@
       npcs: [
         { id: 'elder', look: 'prof', x: 6, y: 3, dir: 'down', name: 'THE PROFESSOR', talk: (S) => S.elderLines() },
         { id: 'aide', look: 'aide', x: 9, y: 6, dir: 'left', wander: 1, name: 'THE ASSISTANT',
-          talk: (S) => ['Every word you use in a battle is used up for good. No repeats!', 'And critters gobble words too. Watch what they mouth before they pounce.', `If ${S.boundCount() ? S.boundNames()[0] : 'a named friend'} has a name that fits the rules on screen, call it in. Friends help!`] },
+          talk: (S) => ['Something glows between the trees in the Mossy Glade. A moth with a lantern for a belly! When it flares up to bite, that is the moment to answer.', 'Every word you use in a battle is used up for good. No repeats!', 'And critters gobble words too. Watch what they mouth before they pounce.', `If ${S.boundCount() ? S.boundNames()[0] : 'a named friend'} has a name that fits the rules on screen, call it in. Friends help!`] },
       ],
       signs: { '3,1': ['Rows and rows of notebooks, all about the Erasure. Some of the pages have little bite marks.'],
         // (each prop answers from every tile of its footprint)
@@ -188,7 +188,7 @@
     return {
       id: 'glade', name: 'MOSSY GLADE', rows: rows(m), music: 'battle', theme: 'glade', fx: 'fireflies', shade: 0.16,
       warps: [{ x: 0, y: 11, to: 'town', tx: 22, ty: 9, dir: 'left' }, { x: 0, y: 12, to: 'town', tx: 22, ty: 10, dir: 'left' }],
-      roamers: [{ enemy: 'moss', n: 3 }, { enemy: 'jelly', n: 1 }],
+      roamers: [{ enemy: 'moss', n: 3 }, { enemy: 'jelly', n: 1 }, { enemy: 'moth', n: 2 }],
       signs: { '3,10': ['MOSSY GLADE', 'Soft underfoot. Things here grow very slowly,', 'and grumble very loudly.'] },
     };
   }

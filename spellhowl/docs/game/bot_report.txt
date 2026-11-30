@@ -10,5 +10,9 @@ king   expert   win 100%  time(win)  33s  hpLeft 117  parries 1.0  overloads 1.4
 king   skilled  win 100%  time(win)  47s  hpLeft  99  parries 0.9  overloads 1.8  bindFull(wins) 100%  maxDepth 3  minPool 27  deadEnds 0
 king   casual   win  97%  time(win)  75s  hpLeft  54  parries 0.8  overloads 1.8  bindFull(wins) 100%  maxDepth 3  minPool 29  deadEnds 0
 king   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 3865  deadEnds 0
+moth   expert   win 100%  time(win)  25s  hpLeft  95  parries 0.8  overloads 1.0  bindFull(wins) 100%  maxDepth 3  minPool 56  deadEnds 0
+moth   skilled  win 100%  time(win)  37s  hpLeft  86  parries 1.1  overloads 1.2  bindFull(wins) 100%  maxDepth 3  minPool 51  deadEnds 0
+moth   casual   win 100%  time(win)  67s  hpLeft  50  parries 0.7  overloads 1.4  bindFull(wins) 100%  maxDepth 3  minPool 59  deadEnds 0
+moth   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 314  deadEnds 0
 sample words: wanting wireless warmest | burned: wing
 OK: no dead-ends; idle player always loses

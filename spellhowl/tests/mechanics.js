@@ -118,6 +118,20 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(bp.state === 'windup' && bp.assist(wp).parry && bp.state === 'stagger', 'used during the wind-up it parries the bite');
   }
 
+  // --- the lanternmoth's flare: a parry fills BIND twice as fast as against other foes
+  {
+    const moth = SH.enemyById('moth');
+    const bindAfterParry = (def) => {
+      const b = SH.battle.create(Object.assign({}, def, { hp: 5000 }), player, { rng: rngOf(41), on: () => {} });
+      b.charge = 1; run(b, 0.05);
+      const w = wordWhere(b, (x) => x.length === 5);
+      const r = b.cast(w);
+      return { parry: r.parry, per: b.bind / r.dmg * (def.bindShare ?? SH.battle.BIND.share) };
+    };
+    const m = bindAfterParry(moth), j = bindAfterParry(Object.assign({}, moth, { parryBind: undefined }));
+    ok(m.parry && j.parry && Math.abs(m.per / j.per - 2) < 1e-6, `the lanternmoth's flare: a parry fills BIND ×${moth.parryBind} (vs an ordinary foe)`);
+  }
+
   // --- rules that keep words short do not cost damage or binding
   {
     const D = SH.battle.damageFor;

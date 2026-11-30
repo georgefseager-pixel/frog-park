@@ -201,6 +201,10 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   the letters the rules took away (8 − that length), for damage and pushback. Measured over 6,000
   typical words, BIND per word is 36 on length-limited stacks and 37 on free ones (it was 26 vs 37).
   The full BIND weight and the stun stay with real 8+ letter words.
+- **Lanternmoth** (`moth`, Mossy Glade, Lv 5, 350 HP, bite every 9.2 s, a long 1.5 s wind-up):
+  favours BRIGHT, SPACE and WEATHER, gobbles bright words. Its FLARE: as it winds up the screen
+  warms and a parry fills BIND ×2 (`parryBind`). It hovers (`hover` in the art manifest: the
+  battle sprite floats above its shadow; on the map it bobs in the air).
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
