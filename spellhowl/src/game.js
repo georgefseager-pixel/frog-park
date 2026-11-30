@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {}, player: null, names: {}, follower: null });
+  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {}, player: null, names: {}, nameless: {}, follower: null });
   const Save = {
     data: fresh(),
     exists: false,
@@ -103,7 +103,9 @@
     player: () => PN(),
     town: () => Save.data.townName,
     name: (id) => npcName(id),
-    npcName: (n) => (n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
+    npcName: (n) => (n.nameless ? (Save.data.nameless || {})[n.id] || 'NAMELESS' : n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
+    // the Nameless: people who gave their names up. Beat their spellkin and name them to bring them back
+    namelessName: (id) => (Save.data.nameless || {})[id] || null,
     follower: () => Save.data.follower,
     // the bee queen, beaten on the hill but never bound, roams the Mossy Glade until you bind her
     extraRoamers: (id) => (id === 'glade' && Save.data.flags.kingDown && !Save.data.bound.king ? [{ enemy: 'king', n: 1 }] : []),
@@ -217,6 +219,16 @@
     }
     if (info.boss) d.flags[info.boss] = true;
     const p = d.pos || { map: 'town', x: 3, y: 7, dir: 'down' };
+    if (info.trainer) {
+      setWorldMode();
+      if (!World.map || World.map.id !== p.map) World.enter(p.map, p.x, p.y, p.dir);
+      playAreaMusic(World.map);
+      World.busy = true;
+      const n = World.npcs.find((q) => q.id === info.trainer);
+      if (info.slot + 1 < info.team.length) setTimeout(() => say(n.nameless.next, { name: 'NAMELESS', then: () => namelessBattle(n, info.slot + 1) }), 400);
+      else setTimeout(() => namelessBeaten(n), 400);
+      return;
+    }
     setWorldMode();
     if (!World.map || World.map.id !== p.map) World.enter(p.map, p.x, p.y, p.dir);
     World.resolveEncounter(info.roamer, true);
@@ -274,6 +286,8 @@
     $('hero-name').textContent = PN();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
+    const owned = Game.fromWorld && Game.fromWorld.trainer;
+    document.querySelector('.bind-row').style.visibility = owned ? 'hidden' : '';
     Game.binding = null; Game.bindOutcome = null; Game.bindBonus = false; Game.flareTold = false;
     // SWAP is SKIP on the binding screen; back to SWAP for the fight
     document.querySelector('.k-swap span').textContent = 'SWAP'; document.querySelector('.k-swap').style.visibility = '';
@@ -285,7 +299,8 @@
     Game.paused = true;
     scene.transition(false, 0.7);
     const fast = q.has('fast');
-    setTimeout(() => toast(nameOf(def) + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
+    const tr = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld : null;
+    setTimeout(() => toast(tr ? `THE NAMELESS SENDS OUT ${nameOf(def)}! (${tr.slot + 1} OF ${tr.team.length})` : nameOf(def) + ' APPEARS!', 'info', tr ? 1800 : 1300), fast ? 0 : 350);
     setTimeout(() => {
       if (Game.battle !== b) return;
       scene.showBanner('FIGHT!', 'combo', 0.8); audio.play('battle'); Game.paused = false;
@@ -498,7 +513,8 @@
 
   function victory() {
     if (Game.endT) return;
-    const tutorial = Game.fromWorld && Game.fromWorld.tutorial, full = Game.battle && Game.battle.bind >= 1;
+    const tutorial = Game.fromWorld && Game.fromWorld.tutorial, owned = Game.fromWorld && Game.fromWorld.trainer;
+    const full = !owned && Game.battle && Game.battle.bind >= 1;   // someone else's spellkin can't be bound
     // a species is bound once: a full bar against a kind you have already named is bonus EXP instead
     if (Game.battle && ((full && !Save.data.bound[Game.def.id]) || tutorial)) { startBinding(); return; }
     if (full) { Game.bindBonus = true; setTimeout(() => scene.showBanner('BIND BONUS!', 'over', 1.2), 1500); }
@@ -634,7 +650,7 @@
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'it belongs to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();
@@ -698,7 +714,8 @@
       Game.typed = '';
       setMode('name');
       scene.bg.theme = o.theme || 'meadow';
-      scene.setEnemy(o.sprite || null);
+      scene.setEnemy(o.sprite || null, o.theme);
+      if (scene.enemy) scene.enemy.blur = o.blur ? 1 : 0;
       scene.hero.play('idle');
       UI.setRules(o.rules, 1, -1, o.rules.length);
       document.querySelector('.rules-head .hdr').textContent = o.title;
@@ -712,7 +729,7 @@
     if (!N || N.done || !Game.typed) return;
     const w = Game.typed, i = SH.lexicon.idx(w);
     const fails = N.rules.map((r) => !r.test(w, i >= 0 ? i : undefined));
-    const taken = [Save.data.player, ...Object.values(Save.data.names || {})].filter(Boolean).map((s) => s.toLowerCase());
+    const taken = [Save.data.player, ...Object.values(Save.data.names || {}), ...Object.values(Save.data.nameless || {})].filter(Boolean).map((s) => s.toLowerCase());
     let why = null;
     if (N.free && (NAME_BLOCK.has(w) || w.length < 2)) why = 'NOT THAT ONE · TRY ANOTHER';
     else if (!N.free && i < 0) why = 'NOT A WORD I KNOW · TRY ANOTHER';
@@ -730,7 +747,13 @@
       scene.burst(cx, cy, ['white', 'pink', 'blush', 'pale', 'gold'], 22, 70);
       scene.showBanner(name, 'combo', 1.6);
       setTimeout(() => { scene.hero.play('victory', { loop: true }); }, 300);
-      setTimeout(() => { document.querySelector('.k-cast span').textContent = 'CAST'; Game.naming = null; N.resolve(name); }, 1700);
+      const e = scene.enemy, restore = N.o.blur && e;
+      if (restore) {   // the smudge lifts: they come back into focus, line by line
+        const t0 = performance.now();
+        const tick = () => { const k = Math.min(1, (performance.now() - t0) / 1600); e.blur = 1 - k * k * (3 - 2 * k); if (k < 1) requestAnimationFrame(tick); else { scene.burst(...e.center(), ['white', 'butter', 'gold', 'sky'], 30, 90); audio.sfx('levelup'); } };
+        setTimeout(tick, 400);
+      }
+      setTimeout(() => { document.querySelector('.k-cast span').textContent = 'CAST'; Game.naming = null; N.resolve(name); }, restore ? 3200 : 1700);
     };
     if (scene.enemy) scene.castLetters(w, land); else setTimeout(land, 250);
   }
@@ -864,6 +887,30 @@
         } else if (left > 0) toast(`${left} MORE TO NAME`, 'info', 1400);
       } });
     });
+  }
+
+  /* ------------------------------ the Nameless ------------------------------ */
+  /* People who gave their names up, so there was nothing left to lose. They look rubbed out. One
+   * spots you, walks up, and sends out the spellkin they keep (unnamed, and not yours to bind), one
+   * after another with no rest between. Beat them all and you name the Nameless one: the smudge
+   * lifts and they come back into focus. Lose, and they are waiting to try again. */
+  function namelessChallenge(n) {
+    World.busy = true;
+    say(n.nameless.hello(PN()), { name: 'NAMELESS', then: () => namelessBattle(n, 0) });
+  }
+  function namelessBattle(n, slot) {
+    worldBattle(n.nameless.team[slot], { trainer: n.id, slot, team: n.nameless.team, theme: World.map.theme });
+  }
+  function namelessBeaten(n) {
+    const d = Save.data, N = n.nameless;
+    say(N.beaten(PN()), { name: 'NAMELESS', then: () => {
+      savePos();
+      startNaming({ sprite: N.portrait, blur: true, title: 'NAMING · THE NAMELESS', rules: N.rules.map(([k, p]) => mkRule(k, p)), theme: World.map.theme, prompt: N.prompt }).then((name) => {
+        (d.nameless = d.nameless || {})[n.id] = name; Save.write();
+        setWorldMode(); playAreaMusic(World.map);
+        say(N.after(name, PN()), { name, then: () => { World.busy = false; World.cooldown = 2; } });
+      });
+    } });
   }
 
   /* home from Honey Hill: the village gathers and asks you to name it, two words joined into one */
@@ -1022,7 +1069,7 @@
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
     World.init($('scene'), $('stage'), {
-      state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk,
+      state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk, nameless: namelessChallenge,
       sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); labAmbush(m); if (m.id === 'town' && Save.data.flags.kingDown && !Save.data.townName) setTimeout(nameTheVillage, 400); },
     });
     const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());

@@ -118,6 +118,7 @@
     W.map = m; W.x = x; W.y = y; W.dir = dir || 'down'; W.move = null;
     W.groundCv = groundCache[id] || (groundCache[id] = SH.ground.bake(m));
     W.busy = false;   // a fresh map is never mid-encounter (e.g. waking at the inn after a loss)
+    W.approach = null;
     W.npcs = (m.npcs || []).map((n) => Object.assign({ hx: n.x, hy: n.y, t: Math.random() * 2, move: null }, n));
     const S = W.hooks.state;
     // whoever minds a gate stands still on it, and steps aside (and potters about) once it is open
@@ -187,7 +188,48 @@
     const wp = (W.map.warps || []).find((w) => w.x === W.x && w.y === W.y);
     const b = buildingAt(W.x, W.y);
     if (b && b.to) { const dest = SH.maps.get(b.to); const exit = dest.warps[0]; warpTo(b.to, exit.x, exit.y - 1, 'up'); return; }
-    if (wp) warpTo(wp.to, wp.tx, wp.ty, wp.dir);
+    if (wp) { warpTo(wp.to, wp.tx, wp.ty, wp.dir); return; }
+    spotted();
+  }
+
+  /* ---------------- the Nameless: they watch a line in front of them, like any good rival ----------------
+   * Step into a Nameless one's line of sight (up to n.sight tiles, until something solid is in the
+   * way) and a ! pops up over them; they walk up to you and the challenge begins (W.hooks.nameless). */
+  const unnamed = (n) => n.nameless && !W.hooks.state.namelessName(n.id);
+  function spotted() {
+    if (W.busy || W.approach) return false;
+    for (const n of W.npcs) {
+      if (!unnamed(n) || n.move) continue;
+      const [dx, dy] = DIRS[n.dir];
+      for (let k = 1; k <= (n.nameless.sight || 4); k++) {
+        const x = n.x + dx * k, y = n.y + dy * k;
+        if (x === W.x && y === W.y) { challenge(n); return true; }
+        if (BLOCK.has(tileAt(x, y)) || npcAt(x, y) || buildingAt(x, y)) break;
+      }
+    }
+    return false;
+  }
+  function challenge(n) {
+    W.busy = true; W.input.dir = null;
+    n.alert = 0.9; n.wander = 0;
+    W.approach = n;
+    W.hooks.sfx && W.hooks.sfx('notice');
+  }
+  function approachStep(dt) {
+    const n = W.approach;
+    if (n.alert > 0) { n.alert -= dt; return; }
+    if (n.move || W.move) return;
+    const dx = W.x - n.x, dy = W.y - n.y;
+    if (Math.abs(dx) + Math.abs(dy) <= 1) {
+      n.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+      W.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[n.dir];
+      W.approach = null;
+      W.hooks.nameless(n);
+      return;
+    }
+    const sx = Math.sign(dx), sy = dx ? 0 : Math.sign(dy);
+    n.dir = sx > 0 ? 'right' : sx < 0 ? 'left' : sy > 0 ? 'down' : 'up';
+    n.move = { fx: n.x, fy: n.y, tx: n.x + sx, ty: n.y + sy, t: 0 };
   }
 
   function warpTo(id, x, y, dir) {
@@ -228,6 +270,7 @@
     if (n) {
       n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[W.dir];
       if (n.inn) { W.hooks.inn(n); return; }
+      if (unnamed(n)) { challenge(n); n.alert = 0.4; return; }
       if (W.hooks.npcTalk && W.hooks.npcTalk(n)) return;   // someone who has lost their name
       const lines = typeof n.talk === 'function' ? n.talk(W.hooks.state) : n.talk;
       W.hooks.say(lines, { name: W.hooks.state.npcName ? W.hooks.state.npcName(n) : n.name });
@@ -262,6 +305,7 @@
     } else inp.a = false;
     const f = W.follower;
     if (f && f.move) { f.move.t += dt / STEP; if (f.move.t >= 1) { f.x = f.move.tx; f.y = f.move.ty; f.move = null; } }
+    if (W.approach) approachStep(dt);
     // villagers potter about
     for (const n of W.npcs) {
       if (n.move) { n.move.t += dt / 0.3; if (n.move.t >= 1) { n.x = n.move.tx; n.y = n.move.ty; n.move = null; } continue; }
@@ -398,7 +442,19 @@
       const pf = personFrames(look), fr = pf[o.dir];
       const i = pf.art ? (moving && fr.length > 1 ? 1 + Math.floor(W.t / 0.1) % (fr.length - 1) : 0) : moving ? 1 + (Math.floor(W.t / 0.11) % 2) * 2 : 0;
       const [ox, oy] = pos(o);
-      if (pf.art) { objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 6, Math.round(ox / T), Math.round(oy / T)); ctx.drawImage(fr[i], Math.round(ox + 8 - fr[i].width / 2 - cx), Math.round(oy + 16 - fr[i].height - cy)); } }); return; }
+      if (pf.art) { objs.push({ y: oy + T, draw: () => {
+        shadow(ox + 8 - cx, oy + 14 - cy, 6, Math.round(ox / T), Math.round(oy / T));
+        const img = fr[i], dx = Math.round(ox + 8 - img.width / 2 - cx), dy = Math.round(oy + 16 - img.height - cy);
+        if (o.nameless && unnamed(o)) {   // rubbed out: a smudge of a person, wavering slightly
+          ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(SH.smudge(img), dx - 2 + Math.round(Math.sin(W.t * 2.5)), dy - 2); ctx.restore();
+        } else ctx.drawImage(img, dx, dy);
+        if (o.alert > 0) {
+          const bx = Math.round(ox + 8 - cx), by = dy - 12;
+          ctx.fillStyle = HEX('ink'); ctx.fillRect(bx - 4, by - 1, 9, 11);
+          ctx.fillStyle = HEX('white'); ctx.fillRect(bx - 3, by, 7, 9);
+          ctx.fillStyle = HEX('cherry'); ctx.fillRect(bx, by + 1, 1, 5); ctx.fillRect(bx, by + 7, 1, 1);
+        }
+      } }); return; }
       objs.push({ y: oy + T, draw: () => { shadow(ox + 8 - cx, oy + 14 - cy, 5, Math.round(ox / T), Math.round(oy / T)); ctx.drawImage(fr[i], Math.round(ox - cx), Math.round(oy + 15 - fr[i].height - cy)); } });
     };
     for (const n of W.npcs) person(n, n.look, !!n.move);

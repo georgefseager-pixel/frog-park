@@ -276,6 +276,12 @@
     if (a.spr.hover) y -= a.spr.hover + Math.round(Math.sin(S.t * 2.4) * 2);   // fliers float above their shadow
     if (a.jitter) x += (Math.floor(S.t * 30) % 2) * a.jitter;
     if (a.dissolve >= 0) { drawDissolve(ctx, a, k, x, y); return; }
+    if (a.blur > 0) {   // a Nameless: rubbed out, coming back into focus as a.blur falls to 0
+      const sm = SH.smudge(a.img[k]), wob = Math.round(Math.sin(S.t * 3) * a.blur);
+      ctx.save(); ctx.globalAlpha = 1 - a.blur; ctx.drawImage(a.img[k], x, y);
+      ctx.globalAlpha = a.blur; ctx.drawImage(sm, x - 2 + wob, y - 2); ctx.restore();
+      return;
+    }
     ctx.drawImage(a.img[k], x, y);
     if (a.flashT > 0 && Math.floor(a.flashT * 30) % 2 === 0) ctx.drawImage(a.white[k], x, y);
     if (a === S.enemy && S.enrage > 0) {

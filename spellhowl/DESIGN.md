@@ -364,6 +364,19 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   rings opening on the puddles, tile `u`, which are baked into the ground and walkable), fireflies
   and a green shade in the glade, bees on the hill, a cosy glow round the stove indoors. Battles in
   the meadow use the `rain` backdrop: a heavy bank of lilac clouds, puddles on the grass, rain.
+- **The Nameless** (trainer battles). A map NPC with a `nameless` block: `sight` (tiles it watches
+  in the direction it faces, stopped by anything solid), `team` (enemy ids, fought in order),
+  `portrait`, `rules` (the naming rule, e.g. `[['field', 'water']]`), `prompt`, and its lines (`hello`,
+  `next`, `beaten`, `after`). Unnamed, it is drawn through `SH.smudge` (palette.js: a sideways box blur
+  washed to a cool grey, no canvas filters needed); stepping into its sight (checked each time Wren
+  finishes a step) or talking to it sets off the challenge: a ! for 0.9 s, it walks up to Wren, then
+  `hooks.nameless` (game.js) plays the hello and chains `worldBattle(team[i], { trainer, slot, team })`.
+  In those fights the BIND row is hidden and victory never binds; after each win `backToWorld` plays
+  `next` and starts the next one, with HP carried over from the results. After the last, the naming
+  screen shows the portrait with `actor.blur = 1` (scene.js crossfades the sprite with its smudge);
+  a name that fits lifts it to 0 over 1.6 s. The name is saved in `Save.data.nameless[id]`; it is the
+  NPC's name from then on, its `talk` lines take over, and it never challenges again. Losing sends
+  Wren home as usual, and the Nameless one starts from the top next time.
 - Progression: the gardener stands on the south road until the bee queen is beaten (`southOpen`), then
   steps aside and potters about the green: Drizzle Dell is the post-queen area. Gates are warps with
   `gate: '<state check>'` and `by: '<npc id>'` (bumping one plays that villager's lines); a gatekeeper

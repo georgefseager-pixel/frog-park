@@ -194,7 +194,7 @@
       .forEach(([x, y, rx, ry], i) => blob(m, x, y, rx, ry, '"', 30 + i));
     // ponds in the corners, and the flooded stream across the far end
     blob(m, 2.4, 18.4, 1.3, 1.2, '~', 40); blob(m, 24.6, 30.4, 1.3, 1.2, '~', 41);
-    rect(m, 9, 46, 9, 1, '~');
+    rect(m, 8, 46, 11, 2, '~');   // (water to the map's edge here: a row of trees would hide whoever stands on the bank)
     // puddles everywhere, and along the edges of the woods: bushes, mushrooms, rocks, flowers
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       if (m[y][x] !== '.') continue;
@@ -209,6 +209,18 @@
       id: 'meadow', name: 'DRIZZLE DELL', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
       warps: [{ x: 12, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 13, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
       roamers: [{ enemy: 'frog', n: 3 }, { enemy: 'snail', n: 3 }, { enemy: 'moss', n: 2 }],
+      npcs: [
+        // the first of the Nameless: an old fisherman by the flooded stream, watching the trail
+        { id: 'fisher', look: 'fisher', x: 13, y: 45, dir: 'up', name: 'NAMELESS',
+          talk: (S) => [`${S.namelessName('fisher')} hums to himself as he fishes. The rain does not seem to bother him any more.`, 'Folk out past the stream gave their names away too. Some have been without for so long they have started to... change.', 'Mind the one with the grey umbrella.'],
+          nameless: {
+            sight: 5, team: ['frog', 'snail'], portrait: 'por_fisher', rules: [['field', 'water']], prompt: 'A WATER WORD · HE WAS A FISHERMAN',
+            hello: (P) => ['...', 'Don\'t. Don\'t say it. Whatever you were about to call me.', 'I gave my name to the river years ago. Lighter that way. Nothing for the queen to eat. Nothing to lose.', 'And here you come, handing names out like sweets. Somebody ought to stop you.', 'Up you get, you two.'],
+            next: ['He taps his rod on a puddle, twice. Something slurps up out of it.'],
+            beaten: (P) => ['...both of them. Well.', 'Funny. All the while you were fighting, I kept almost hearing it. My name. Like a fish nibbling at the line.', 'Go on, then. If you are so set on it.'],
+            after: (n, P) => [`${n}...`, 'Oh. Oh, there I am.', 'I remember the boat. I remember the river had a name too, and I used to say it every morning, like hello.', `Thank you, ${P}. Mind how you go. There are more of us out past the water, and they will not be as glad to see you.`],
+          } },
+      ],
       signs: {
         '15,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'The trail splits up ahead. Something is splashing in the long grass. Something else is slurping.'],
         '16,44': ['The stream has burst its banks. The trail goes on across the water...', 'but not today.', '(On the far bank, under a grey umbrella, someone is watching you.)'],

@@ -103,6 +103,16 @@ head). PixMiniMax clips: idle (8: the snail's steam curls, the frog's throat puf
 snail ducks into its cup and the tea splashes; the frog crouches and lunges, tongue out) and hurt
 (4). Map sprites `/resize` 96 -> 48 -> 24. About $0.12 for the pair.
 
+### 2.4 The Nameless fisherman
+
+Portrait: Pixen 96x96, `p_fisher.json` (an old fisherman, grey beard, yellow raincoat and sou'wester,
+green boots, a rod with a float), same settings as the townsfolk portraits. Map walker: Pixen 32x32
+front view (`mv_fisher`), `/rotate` at 32x32 to east and north (`mrv_fisher_*`; the endpoint only
+takes 16/32/64/128 canvases), each `/resize`d to 24 (`mr_fisher*`), then 8-frame PixMiniMax walks
+down / right / up (`w2_fisher_*`). Left is mirrored. The rubbed-out look of the Nameless is not art:
+`SH.smudge` makes it in code from the normal sprite, so restoring someone is just a crossfade.
+About $0.08 in all.
+
 ### 3.5 Critters on the map
 
 Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in

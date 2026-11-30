@@ -87,4 +87,34 @@
   };
 
   SH.pal = { HEX, RGB, IDX, RAMPS, COLORS, ALIASES, c: (n) => IDX[n] };
+
+  /* SH.smudge(canvas) -> a rubbed-out copy, 2 px bigger on every side (draw it at x-2, y-2): a soft
+   * blur smeared sideways, the colours washed to a cool grey. The look of the Nameless, who have
+   * given up their names. Cached per source canvas. */
+  const smudged = new WeakMap();
+  SH.smudge = function (src) {
+    if (smudged.has(src)) return smudged.get(src);
+    const w = src.width, h = src.height, W = w + 4, H = h + 4;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.drawImage(src, 2, 2);
+    const s = x.getImageData(0, 0, W, H).data, o = x.createImageData(W, H), d = o.data;
+    for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
+      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = X + dx, yy = y + dy; n++;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const i = (yy * W + xx) * 4, al = s[i + 3] / 255;
+        r += s[i] * al; g += s[i + 1] * al; b += s[i + 2] * al; a += al;
+      }
+      const i = (y * W + X) * 4;
+      if (a < 0.02) continue;
+      r /= a; g /= a; b /= a;
+      const grey = r * 0.3 + g * 0.55 + b * 0.15;   // washed out, with a cool lilac-grey cast
+      d[i] = grey * 0.72 + r * 0.18 + 14; d[i + 1] = grey * 0.72 + g * 0.18 + 10; d[i + 2] = grey * 0.72 + b * 0.18 + 34;
+      d[i + 3] = Math.min(255, (a / n) * 255 * 1.5);
+    }
+    x.putImageData(o, 0, 0);
+    smudged.set(src, c);
+    return c;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
