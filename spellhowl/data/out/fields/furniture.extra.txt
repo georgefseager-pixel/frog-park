@@ -39,10 +39,12 @@ boulle
 boulles
 box
 boxes
+boxy
 broadloom
 broadlooms
 buffeted
 buffeting
+buffetings
 buffets
 buhl
 buhls
@@ -64,6 +66,7 @@ carrycot
 carrycots
 case
 cases
+cathedral
 cathedras
 causeuse
 causeuses
@@ -82,6 +85,7 @@ chest
 chesterfield
 chesterfields
 chests
+chesty
 chiffonier
 chiffoniers
 chowki
@@ -103,15 +107,18 @@ cornice
 cornices
 couched
 couching
+couchings
 counter
 cradled
 cradling
+cradlings
 credence
 credences
 credenzas
 creepie
 cribbed
 cribbing
+cribbings
 curtained
 curtaining
 curule
@@ -175,6 +182,7 @@ gateleg
 gatelegged
 gatelegs
 glass
+glassy
 gueridon
 gueridons
 hallstand
@@ -252,6 +260,7 @@ puff
 puffs
 quilted
 quilting
+quiltings
 rack
 racks
 rosemaling
@@ -292,10 +301,12 @@ tabled
 tabletop
 tabletops
 tabling
+tablings
 taboret
 taborets
 tabouret
 tabourets
+tabular
 tallboys
 throned
 throning
@@ -316,6 +327,7 @@ upholsteries
 upholstery
 upper
 uppers
+vain
 vargueno
 wardrobed
 wardrobing

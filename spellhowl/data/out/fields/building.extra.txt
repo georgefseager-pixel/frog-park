@@ -1,3 +1,4 @@
+abbatial
 abbeys
 abodes
 abortorium
@@ -14,6 +15,8 @@ altars
 amphitheater
 amphitheaters
 amphitheatre
+amphitheatric
+amphitheatrical
 annex
 annexe
 annexes
@@ -23,12 +26,15 @@ antefix
 antefixes
 anteroom
 anterooms
+apiarian
 apiaries
 apse
 apses
+apsidal
 apsis
 arched
 arching
+archings
 areaway
 areaways
 armories
@@ -41,6 +47,7 @@ ashlar
 ashlars
 asylum
 asylums
+attics
 auberges
 automat
 automats
@@ -65,6 +72,7 @@ baldachin
 baldachins
 banked
 banking
+bankings
 baptistries
 baptistry
 barbacan
@@ -72,6 +80,7 @@ barbershops
 barbicans
 barned
 barning
+basilican
 basilicas
 bastide
 bastille
@@ -88,7 +97,9 @@ beacon
 beacons
 beamed
 beaming
+beamingly
 beamish
+beamishly
 bedroomed
 bedsits
 bedsitter
@@ -111,6 +122,7 @@ block
 blockhouse
 blockhouses
 blocks
+blocky
 boardinghouses
 boathouses
 boggard
@@ -163,6 +175,7 @@ caffs
 campaniles
 camped
 camping
+campings
 campus
 campuses
 canteen
@@ -180,6 +193,7 @@ caserns
 castellum
 castled
 castling
+castlings
 cathode
 cathodes
 cathouses
@@ -192,6 +206,8 @@ center
 centers
 centre
 centres
+centric
+centrical
 chancelleries
 chanceries
 chancery
@@ -208,8 +224,11 @@ chophouses
 chummery
 churched
 churching
+churchings
+cinematic
 circle
 circles
+circular
 cladding
 claddings
 clearstories
@@ -217,7 +236,9 @@ clearstory
 clerestories
 clerestory
 clinic
+clinical
 clinics
+cloistral
 cloudscraper
 club
 clubhouses
@@ -236,10 +257,12 @@ conges
 conservatoires
 conservatories
 conservatory
+consular
 convented
 conventicle
 conventicles
 conventing
+conventual
 cookshop
 cookshops
 cooped
@@ -314,6 +337,7 @@ doghouses
 dollhouses
 domicile
 domiciles
+domiciliary
 domiciliation
 domiciliations
 doming
@@ -383,6 +407,7 @@ feedlots
 feedstore
 fenced
 fencing
+fencings
 feretory
 fieldworks
 firehouse
@@ -407,6 +432,7 @@ fleapit
 fleapits
 floored
 flooring
+floorings
 flophouses
 foodstore
 forecastles
@@ -441,6 +467,7 @@ garret
 garrets
 gatehouses
 gating
+gatings
 gazeboes
 gildhall
 gildhalls
@@ -540,6 +567,7 @@ imaret
 imarets
 infirmaries
 institution
+institutional
 institutions
 intercom
 intercoms
@@ -564,6 +592,7 @@ karzi
 karzy
 kashim
 keeping
+keepings
 kenesa
 khan
 khans
@@ -613,8 +642,10 @@ madhouses
 maisonettes
 malled
 malling
+mallings
 maloca
 mandir
+manorial
 mansard
 mansards
 manses
@@ -625,6 +656,7 @@ maquiladoras
 maquilas
 marketed
 marketing
+marketings
 marted
 marting
 marts
@@ -652,6 +684,7 @@ milksheds
 milled
 millineries
 milling
+millings
 minarets
 minimart
 ministry
@@ -694,6 +727,7 @@ oilhouse
 onstead
 opera
 operas
+operatic
 orangeries
 ossuaries
 ossuary
@@ -729,10 +763,13 @@ pediment
 pediments
 perfumeries
 perfumery
+peristylar
 peristyle
 peristyles
 pesthouse
 pesthouses
+pharmaceutic
+pharmaceutical
 pharoses
 pieshop
 pillared
@@ -823,6 +860,7 @@ roundhouse
 roundhouses
 ruined
 ruining
+ruinous
 rumshop
 sacellum
 saeter
@@ -846,8 +884,10 @@ scantling
 scantlings
 scarp
 scarps
+scholastic
 schooled
 schooling
+schoolings
 scouthouse
 sculleries
 scullery
@@ -883,6 +923,7 @@ shopette
 shoplet
 shopped
 shopping
+shoppings
 shouse
 shrined
 shrining
@@ -937,6 +978,7 @@ stillrooms
 stoep
 stoned
 stoning
+stony
 stored
 storehouse
 storehouses
@@ -997,6 +1039,7 @@ tope
 topes
 towered
 towering
+toweringly
 townish
 toyshops
 trestle

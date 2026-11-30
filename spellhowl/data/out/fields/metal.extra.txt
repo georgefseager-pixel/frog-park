@@ -21,13 +21,17 @@ alum
 aluminate
 aluminates
 aluminiums
+aluminous
 aluminums
 alums
 amalgams
 americiums
 andiron
 andirons
+antimonial
+antimonic
 antimonies
+antimonious
 argent
 argentan
 argentite
@@ -52,10 +56,12 @@ ballpoint
 ballpoints
 bandsaw
 bandsaws
+baric
 barium
 bariums
 baryta
 barytas
+barytic
 bell
 bells
 berkelium
@@ -69,8 +75,10 @@ billon
 billons
 bimetal
 bimetals
+bismuthal
 bismuths
 blacksmithing
+blacksmithings
 blende
 blendes
 bluey
@@ -97,6 +105,7 @@ brigandine
 brigandines
 bronzed
 bronzing
+bronzings
 cabasset
 cadmiums
 caesiums
@@ -115,10 +124,12 @@ carabiner
 carabiners
 carbohydride
 carbonyl
+carbonylic
 carbonyls
 cartwheel
 cartwheels
 ceriums
+cerous
 cesiums
 chained
 chaining
@@ -132,6 +143,7 @@ chelates
 chromed
 chromes
 chroming
+chromings
 chromiums
 chromocene
 cleat
@@ -176,6 +188,7 @@ crutch
 crutches
 cupel
 cupels
+cupric
 cupronickel
 cupronickels
 curiums
@@ -231,6 +244,7 @@ foiled
 foiling
 forged
 forging
+forgings
 foundries
 foundry
 francium
@@ -291,6 +305,7 @@ iridosmine
 iridosmines
 ironed
 ironing
+ironings
 irons
 ironware
 ironwares
@@ -354,10 +369,13 @@ meitnerium
 meitneriums
 mendelevium
 mendeleviums
+mercuric
 mercuries
+mercurous
 metaled
 metaling
 metalled
+metallics
 metalling
 metallocene
 metalware
@@ -447,6 +465,7 @@ pole
 poles
 polished
 polishing
+polishings
 poloniums
 porringer
 porringers
@@ -484,7 +503,10 @@ roentgenium
 rubidiums
 ruddle
 rusted
+rustily
+rustiness
 rusting
+rusts
 rutheniums
 ruthenocene
 rutherfordium
@@ -515,6 +537,8 @@ shells
 shibuichi
 shim
 shims
+shinily
+shininess
 shoetree
 shoetrees
 sideraphthite
@@ -523,6 +547,7 @@ siderites
 silumin
 silvered
 silvering
+silverings
 silverish
 similor
 ski
@@ -537,7 +562,9 @@ smelter
 smelteries
 smelters
 smeltery
+smelts
 smithies
+smiths
 smithy
 snips
 speculum
@@ -595,6 +622,7 @@ thulium
 thuliums
 tinfoil
 tinfoils
+tinny
 tinplate
 tinplates
 tinsnips
@@ -632,6 +660,7 @@ watchstrap
 waveguide
 waveguides
 wiring
+wirings
 wolframs
 woodscrew
 workpiece

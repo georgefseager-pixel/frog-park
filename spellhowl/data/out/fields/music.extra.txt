@@ -40,6 +40,7 @@ althorns
 alto
 altos
 amapiano
+ambience
 ambients
 andante
 andantes
@@ -59,6 +60,7 @@ antiphons
 antiphony
 apala
 apollonicon
+applauses
 arbajo
 archet
 archicembalo
@@ -94,6 +96,10 @@ backup
 backups
 bagatelle
 bagatelles
+baggier
+baggiest
+baggily
+bagginess
 baglama
 baglamas
 baila
@@ -105,10 +111,12 @@ balalaikas
 balangi
 balaphone
 ballet
+balletic
 ballets
 bambuco
 banded
 banding
+bandings
 bandola
 bandolin
 bandoneon
@@ -139,6 +147,8 @@ barcarolles
 bardcore
 baritones
 bassanello
+basser
+bassest
 bassetto
 bassline
 basso
@@ -153,6 +163,7 @@ beatdown
 beater
 beaters
 beating
+beatings
 bebops
 bedug
 begena
@@ -205,6 +216,9 @@ boogaloos
 boogied
 boogieing
 boogies
+boogying
+bopped
+bopping
 bops
 bordonua
 botanica
@@ -220,6 +234,7 @@ bow
 bows
 box
 boxes
+boxy
 braindance
 brass
 brasses
@@ -237,6 +252,8 @@ bubblegum
 bubblegums
 buccina
 bugarija
+bugled
+bugling
 buisine
 buk
 bukkehorn
@@ -259,6 +276,7 @@ calabashes
 calliope
 calliopes
 callithump
+callithumpian
 callithumps
 candombe
 canon
@@ -321,6 +339,8 @@ chillador
 chillout
 chillstep
 chillwave
+chimed
+chiming
 chipchirghan
 chiptune
 chirimia
@@ -337,6 +357,7 @@ choraleon
 chorals
 chorded
 chording
+chordings
 chordophone
 chorused
 chorusing
@@ -363,6 +384,8 @@ clanger
 clangers
 clapstick
 clarichord
+clarioned
+clarioning
 clarions
 clarsach
 classical
@@ -400,6 +423,8 @@ composers
 composition
 compositions
 concerted
+concertedly
+concertedness
 concertina
 concertinas
 concerting
@@ -572,9 +597,11 @@ droned
 droning
 drummed
 drumming
+drummings
 drumstep
 drumstick
 drumsticks
+dubbed
 dubki
 dubsteps
 dubtronica
@@ -621,6 +648,7 @@ emos
 emotronic
 emoviolence
 encored
+encores
 encoring
 enka
 ensansi
@@ -660,6 +688,7 @@ ferrinho
 fiddled
 fiddles
 fiddling
+fiddlings
 fifes
 fifing
 filin
@@ -697,6 +726,7 @@ flumpet
 fluted
 flutina
 fluting
+flutings
 fluviol
 folkish
 folksongs
@@ -723,6 +753,8 @@ fugues
 fujara
 funk
 funkabilly
+funkily
+funkiness
 funkot
 funks
 funkstep
@@ -787,13 +819,19 @@ gqom
 gradual
 graduals
 gragger
+grander
+grandest
 gravicembalo
 gravicembalos
+grimed
+griming
+grimy
 grind
 grindcore
 grindie
 grinds
 grunges
+grungy
 guacharaca
 guarania
 gudok
@@ -830,6 +868,7 @@ hardingfele
 hardstep
 hardstyle
 hardvapour
+harmonical
 harmonicas
 harmonichord
 harmonicon
@@ -842,6 +881,7 @@ harmonizations
 harped
 harpejji
 harping
+harpings
 hatzotzrah
 hautbois
 hautboy
@@ -859,7 +899,9 @@ hokyo
 homocore
 horagai
 horned
+hornedness
 horning
+hornings
 hornpipes
 horrorcore
 hosaphone
@@ -867,12 +909,15 @@ hosho
 hotchiku
 housed
 housing
+housings
 huayno
 huehuetl
 huiringua
 hulusi
+hummed
 hummer
 hummers
+hums
 humstrum
 huqin
 hydraulicon
@@ -892,6 +937,7 @@ ideas
 idiophone
 idyl
 idyll
+idyllic
 idylls
 idyls
 igil
@@ -903,6 +949,7 @@ impromptus
 incelcore
 indietronica
 industrial
+industrially
 industrials
 instrument
 instrumentalist
@@ -931,6 +978,7 @@ jigs
 jinghu
 jingled
 jingling
+jingly
 jive
 jives
 joanna
@@ -1152,6 +1200,7 @@ melodeons
 melodeum
 melodica
 melodicas
+melodious
 melodiousness
 melodiousnesses
 melophone
@@ -1177,6 +1226,7 @@ mijwiz
 milonga
 minim
 minimal
+minimally
 minimals
 minims
 minstrel
@@ -1194,6 +1244,7 @@ modulin
 molimo
 monochord
 monochords
+monodical
 monodies
 monody
 monophonies
@@ -1220,6 +1271,7 @@ musettes
 musicalities
 musicality
 musicalness
+musics
 nabal
 nagak
 nagara
@@ -1249,6 +1301,7 @@ noting
 notturno
 ntamani
 nut
+nutty
 nyabinghi
 nyatiti
 nyckelharpa
@@ -1271,9 +1324,11 @@ offbeats
 onbeia
 ondiola
 ondioline
+operatic
 operettas
 ophicleide
 opuses
+orchestral
 orchestrelle
 orchestrina
 orchestrion
@@ -1316,6 +1371,7 @@ parkapzuk
 parodist
 parodists
 part
+partial
 partitas
 pasillo
 passacaglia
@@ -1347,12 +1403,14 @@ performers
 phonk
 phonofiddle
 phorminx
+phrasal
 phrase
 phrasing
 phrasings
 pianette
 pianissimo
 pianissimos
+pianistic
 pianofortes
 pibgorn
 pibroch
@@ -1363,8 +1421,10 @@ piece
 pieces
 piffero
 pigfuck
+piped
 pipeworks
 piping
+pipings
 pkhachich
 plainchants
 plainsongs
@@ -1387,12 +1447,15 @@ polonaises
 polyphant
 polyphon
 polyphonies
+polyphonous
 polyphony
+polytonal
 polytonalism
 polytonalities
 polytonality
 pommer
 poogyee
+popped
 popularism
 pornobilly
 pornogrind
@@ -1429,6 +1492,8 @@ psychobilly
 psytrance
 pungi
 punkabilly
+punker
+punkest
 punkish
 pututu
 qairaq
@@ -1464,6 +1529,7 @@ rabab
 rabiz
 rackett
 radioed
+radioes
 radioing
 raga
 ragas
@@ -1473,8 +1539,10 @@ raggas
 ragtimes
 ramkie
 rapcore
+rapped
 rapper
 rappers
+rapping
 rapso
 ratchet
 ratchets
@@ -1499,6 +1567,7 @@ recessionals
 recitatives
 recorded
 recording
+recordings
 reed
 reeds
 refrain
@@ -1521,6 +1590,7 @@ reyong
 rhaita
 rhumba
 rhumbas
+rhythmic
 rhythmicities
 rhythmicity
 rhythmicon
@@ -1541,6 +1611,7 @@ rockabillies
 rocked
 rocking
 rocksteady
+rocky
 rompler
 rondos
 rota
@@ -1647,6 +1718,8 @@ septets
 septette
 septettes
 seraphine
+serenaded
+serenading
 serialism
 serialisms
 serinette
@@ -1701,6 +1774,7 @@ singalong
 singalongs
 singed
 singeli
+singings
 singjay
 sintir
 siren
@@ -1751,6 +1825,7 @@ sompoton
 sonatinas
 songbook
 songbooks
+songful
 songfulness
 songfulnesses
 songo
@@ -1796,6 +1871,7 @@ springs
 sralai
 staged
 staging
+stagings
 statement
 statements
 stave
@@ -1845,10 +1921,12 @@ swingbeat
 swingbeats
 swinged
 swinging
+swingings
 switch
 switches
 swoop
 swoops
+symphonic
 symphonion
 symphonium
 sympitar
@@ -1876,6 +1954,7 @@ tabors
 tabour
 tabours
 tabret
+tabular
 taepyeongso
 taiko
 taikos
@@ -1911,6 +1990,7 @@ technorock
 technos
 techstep
 telharmonium
+tempos
 tenor
 tenora
 tenoroon
@@ -1923,6 +2003,7 @@ tetrachordo
 thavil
 theatercore
 theatricore
+thematic
 theme
 themes
 theorbo
@@ -1977,6 +2058,7 @@ treshchotka
 triad
 triads
 triangled
+triangular
 triccaballacca
 trichordo
 tricordia
@@ -2007,6 +2089,8 @@ tucket
 tuckets
 tumbi
 tumtum
+tuned
+tuneful
 tunefulness
 tunefulnesses
 tungso
@@ -2015,6 +2099,7 @@ tunings
 turumba
 txalaparta
 tympan
+tympanic
 tympans
 tympanum
 tympanums
@@ -2099,14 +2184,17 @@ westerns
 whamola
 whistled
 whistling
+whistlings
 wind
 winds
+windy
 wombadelia
 wombadelic
 wood
 woodblock
 woodblocks
 woodwinds
+woody
 worldbeat
 worldbeats
 wrock

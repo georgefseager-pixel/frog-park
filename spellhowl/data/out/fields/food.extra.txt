@@ -9,6 +9,8 @@ absinthe
 absinthes
 absinthium
 abstemious
+abstemiously
+abstemiousness
 aburaage
 aburagiri
 acai
@@ -64,6 +66,7 @@ alfalfas
 algarroba
 algarrobas
 aliment
+alimentary
 alimentation
 alimentations
 aliments
@@ -71,6 +74,7 @@ alkekengi
 allemandes
 allheal
 allheals
+alliaceous
 allium
 alliums
 allspice
@@ -148,6 +152,7 @@ applesauces
 applewood
 appy
 aprium
+aquacultural
 aquaculture
 aquacultures
 aralia
@@ -188,6 +193,7 @@ automat
 automats
 autophyte
 autophytes
+autophytic
 autotroph
 autotrophs
 averin
@@ -221,6 +227,7 @@ bakemeat
 bakemeats
 bakeshop
 bakeshops
+bakings
 bakkwa
 baklavas
 bakoula
@@ -337,6 +344,7 @@ bergamot
 bergamots
 berlingot
 berrying
+berryings
 besan
 bhaigan
 bhaji
@@ -392,12 +400,14 @@ bisteeya
 bisteksilog
 bit
 biting
+bitingly
 bits
 bitterberry
 bitternut
 bitternuts
 bittersweet
 bittersweets
+bitty
 bizcochito
 blackcap
 blackcaps
@@ -510,6 +520,7 @@ boursin
 boursins
 bowled
 bowling
+bowlings
 boxberries
 boxberry
 boxty
@@ -536,11 +547,13 @@ brasserie
 brasseries
 brat
 brats
+bratty
 bratwursts
 braunschweiger
 braunschweigers
 brawn
 brawns
+brawny
 braxy
 brazil
 brazils
@@ -579,6 +592,7 @@ brine
 brines
 brinjal
 brinner
+briny
 brioches
 briskets
 brisling
@@ -628,6 +642,7 @@ buffalofishes
 buffalos
 buffeted
 buffeting
+buffetings
 buffets
 bugleweed
 bugleweeds
@@ -666,6 +681,7 @@ butterscotches
 buttery
 butties
 butts
+butyraceous
 buuz
 cabanossi
 cabarets
@@ -721,6 +737,8 @@ camomile
 camomiles
 camote
 camphor
+camphoraceous
+camphoric
 camphors
 canadew
 canape
@@ -790,6 +808,7 @@ carob
 carobs
 carp
 carps
+carroty
 carvery
 casaba
 casabas
@@ -825,6 +844,7 @@ cavatappi
 cavatelli
 caveach
 cavendishia
+caves
 caviare
 caviares
 caviars
@@ -839,6 +859,8 @@ center
 centers
 centre
 centres
+centric
+centrical
 ceriman
 cerimans
 cervelat
@@ -1013,6 +1035,7 @@ chowchow
 chowchows
 chowders
 chows
+chowses
 chrain
 chremsel
 chrusciki
@@ -1049,6 +1072,8 @@ citrons
 citruses
 civey
 civil
+civilly
+civilness
 civils
 clabber
 clabbers
@@ -1176,6 +1201,7 @@ cookery
 cookhouse
 cookhouses
 cookies
+cookings
 cookout
 cookouts
 cookstove
@@ -1258,6 +1284,7 @@ crispbreads
 crisped
 crisping
 crispwich
+crispy
 croakers
 croffin
 croffle
@@ -1353,6 +1380,7 @@ dashi
 dashis
 datil
 dating
+datings
 dauphinoise
 daymeal
 debrecziner
@@ -1366,6 +1394,8 @@ delicacies
 delicacy
 delicata
 delicatessens
+deliciously
+deliciousness
 delis
 demerara
 demeraras
@@ -1382,6 +1412,8 @@ dicers
 diet
 dietaries
 dietary
+dietetic
+dietetical
 dieting
 diets
 dika
@@ -1573,6 +1605,7 @@ fanchonette
 fanouropita
 farce
 farces
+farcical
 fare
 fares
 farfalle
@@ -1620,6 +1653,7 @@ feverfew
 feverfews
 fiber
 fibers
+fibrous
 ficelle
 fiddlehead
 fiddleheads
@@ -1644,7 +1678,9 @@ fishball
 fishcake
 fished
 fishing
+fishings
 fishwich
+fishy
 fistinut
 flageolet
 flageolets
@@ -1676,7 +1712,9 @@ flounders
 floured
 flouring
 flourish
+flourishes
 flours
+floury
 fluffernutter
 flummadiddle
 flummeries
@@ -1697,6 +1735,7 @@ fontinas
 fontinella
 foodfish
 foodless
+foodlessness
 foodstuff
 foodstuffs
 forage
@@ -1709,6 +1748,7 @@ forequarters
 foreshank
 foreshanks
 forked
+forkedly
 forking
 formula
 formulas
@@ -1765,6 +1805,7 @@ fruit
 fruitcake
 fruitcakes
 fruitling
+fruity
 frumenties
 frumenty
 frying
@@ -1815,11 +1856,13 @@ garbanzos
 gardenburger
 gari
 garis
+garlicky
 garlion
 garnish
 garnishes
 garri
 garum
+gastronomic
 gastronomies
 gastronomy
 gata
@@ -1830,6 +1873,7 @@ gazpachos
 geebung
 geitost
 gelatin
+gelatinous
 gelatins
 gelato
 gelatos
@@ -1881,10 +1925,14 @@ glair
 glairs
 glazed
 glazing
+glazings
 glizzy
 gluten
 glutens
+glutinous
 gluttonous
+gluttonously
+gluttonousness
 gmelina
 goatmeat
 gobbet
@@ -1913,6 +1961,7 @@ goulashes
 graham
 grahams
 grained
+graininess
 graining
 grainy
 gramma
@@ -1927,8 +1976,11 @@ granular
 granulose
 granuloses
 grapefruits
+grapey
+grapy
 grass
 grasses
+grassy
 grater
 graters
 graves
@@ -2039,6 +2091,7 @@ hashed
 hashes
 hashing
 hashish
+hashishes
 haslets
 hatchapuri
 haustorium
@@ -2070,7 +2123,9 @@ hemp
 hemps
 hen
 hens
+herbal
 herbed
+heroical
 herve
 hibachi
 hibachis
@@ -2094,6 +2149,7 @@ hognuts
 hollandaises
 holophyte
 holophytes
+holophytic
 holubtsi
 hominies
 hommos
@@ -2139,11 +2195,14 @@ hufu
 huitre
 humanburger
 humanflesh
+humic
 hummuses
 humous
 humouses
 humus
 humuses
+hungrily
+hungriness
 huntsman
 hurtleberries
 hurtleberry
@@ -2169,6 +2228,7 @@ ikizukuri
 ilama
 inarizushi
 inedible
+inedibly
 ingberlach
 ingesta
 ingestion
@@ -2248,12 +2308,15 @@ jocote
 johnnycake
 johnnycakes
 jointed
+jointedly
+jointedness
 jointing
 jooks
 jorim
 jostaberry
 juiced
 juicing
+juicy
 jujube
 jujubes
 julienne
@@ -2490,6 +2553,7 @@ lahoh
 laksa
 lambed
 lambing
+lambings
 lamiaceous
 lamian
 lamprais
@@ -2522,6 +2586,7 @@ lavendering
 lavenders
 lebkuchen
 leblebi
+leguminous
 lekvar
 lekvars
 lemandarin
@@ -2534,6 +2599,7 @@ lemonime
 lemonish
 lemonquat
 lemonwood
+lemony
 lettuces
 levain
 liangpi
@@ -2576,12 +2642,15 @@ littlenecks
 livered
 livering
 liverish
+liverishness
 liverloaf
 livermush
 liverwurst
 liverwursts
+livery
 loafed
 loafing
+loafings
 loafs
 loblollies
 loblolly
@@ -2589,6 +2658,7 @@ lobscouse
 lobscouses
 lobstered
 lobstering
+lobsterings
 loganberries
 loganberry
 lokshen
@@ -2690,6 +2760,7 @@ malpua
 malted
 malteds
 malting
+maltings
 malts
 mamaliga
 mamaligas
@@ -2797,6 +2868,7 @@ mayos
 meatcake
 meated
 meatloaves
+meaty
 mebos
 mechoui
 mechouis
@@ -2828,6 +2900,7 @@ mese
 mesost
 messed
 messing
+messy
 methi
 metsovone
 meze
@@ -2841,6 +2914,7 @@ milked
 milkfat
 milking
 milksicle
+milky
 millet
 millets
 milo
@@ -2885,6 +2959,7 @@ mockernut
 modak
 mohinga
 mojama
+molal
 molasseses
 molave
 mold
@@ -2985,6 +3060,7 @@ mush
 mushes
 mushroomed
 mushrooming
+mushy
 muskellunges
 muskmelon
 muskmelons
@@ -2993,6 +3069,7 @@ muttons
 muufo
 myoga
 myrmecophyte
+myrmecophytic
 myrobalan
 myrobalans
 mysost
@@ -3038,6 +3115,7 @@ nduja
 neatball
 necked
 necking
+neckings
 nectar
 nectars
 needham
@@ -3078,6 +3156,7 @@ nonpareils
 nonstick
 noodled
 noodling
+noodlings
 noods
 noonmeat
 nopal
@@ -3098,11 +3177,15 @@ nutmegs
 nutriment
 nutriments
 nutrition
+nutritional
+nutritionary
 nutritions
+nutritious
 nutrush
 nuts
 nutsedge
 nutsedges
+nutty
 nyotaimori
 oakwood
 oatbread
@@ -3168,6 +3251,7 @@ oxhearts
 oyakodon
 oystered
 oystering
+oysterings
 paan
 paans
 pabulum
@@ -3217,6 +3301,7 @@ papaw
 papaws
 pappardelle
 paprikas
+paprikases
 paps
 paratha
 parathas
@@ -3285,6 +3370,7 @@ peameal
 pearmain
 pearmains
 peasemeal
+peases
 pecora
 pecorino
 pecorinos
@@ -3436,6 +3522,7 @@ plaices
 plakous
 plated
 plating
+platings
 platter
 platters
 playpiece
@@ -3544,7 +3631,9 @@ pozoles
 prahok
 precooked
 predaceous
+predaceousness
 predacious
+predaciousness
 premix
 premixes
 preprandial
@@ -3764,12 +3853,14 @@ rockfish
 rockfishes
 rockmelon
 rocks
+rocky
 rocoto
 roes
 rogalik
 rolex
 rolled
 rolling
+rollings
 rollmop
 rollmops
 rollup
@@ -3796,6 +3887,7 @@ rouille
 rouilles
 roulades
 rounded
+roundedness
 rounding
 roundish
 rousong
@@ -3977,10 +4069,12 @@ scollops
 scorzonera
 scouses
 scrag
+scraggy
 scrags
 scrapples
 scratch
 scratches
+scratchy
 scrod
 scrods
 scroggin
@@ -4111,6 +4205,7 @@ shrimpball
 shrimped
 shrimping
 shrimpwich
+shrimpy
 sicklewort
 side
 sidemeat
@@ -4366,12 +4461,14 @@ suckered
 suckering
 suet
 suets
+suety
 sufganiyah
 sugarallie
 sugarberries
 sugarberry
 sugared
 sugaring
+sugarings
 sugarloaves
 sugarplum
 sugarplums
@@ -4407,6 +4504,7 @@ sushiya
 sustainment
 sustenance
 sustenances
+sustentacular
 sustentation
 sustentations
 susumber
@@ -4451,6 +4549,7 @@ tabouleh
 taboulehs
 tabouli
 taboulis
+tabular
 tacaco
 tadig
 taffies
@@ -4516,6 +4615,8 @@ tartufos
 tasselseed
 taste
 tastes
+tastily
+tastiness
 tatashe
 taugeh
 tavern
@@ -4617,6 +4718,7 @@ tommytoe
 tompouce
 tongued
 tonguing
+tonguings
 tonkatsu
 tonkotsu
 topato
@@ -4641,8 +4743,10 @@ tray
 trays
 trdlo
 treacles
+treacly
 treated
 treating
+treatings
 trenette
 triage
 triages
@@ -4655,8 +4759,10 @@ trivets
 troche
 troches
 tromboncino
+trophotropic
 trophotropism
 trouting
+troutings
 trouts
 trozkol
 truffade
@@ -4670,6 +4776,7 @@ tsukudani
 tteok
 tteokbokki
 tuber
+tuberous
 tubers
 tuck
 tucks
@@ -4764,6 +4871,7 @@ vindaloo
 vindaloos
 vinegared
 vinegarish
+vinegarishness
 vinegars
 vinegret
 virgalieu
@@ -4775,6 +4883,7 @@ wad
 waddywood
 waffled
 waffling
+wafflings
 wakame
 wakames
 waldmeister
@@ -4788,6 +4897,7 @@ watercress
 watercresses
 waterloo
 waterloos
+watery
 waterzooi
 waterzoois
 wattleseed
@@ -4843,6 +4953,7 @@ wildfowls
 wineberries
 wineberry
 winged
+wingedly
 winging
 winkle
 winkles
@@ -4867,6 +4978,7 @@ woundwort
 woundworts
 wrapped
 wrapping
+wrappings
 wurst
 wursts
 xianbing
@@ -4904,6 +5016,8 @@ yucas
 yufka
 yukhoe
 yumberry
+yummies
+yumminess
 yurla
 yuzu
 yuzukosho

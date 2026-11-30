@@ -21,10 +21,12 @@ achilleas
 achimenes
 achira
 acicula
+acicular
 aciculas
 aconite
 aconites
 acrogen
+acrogenous
 acrogens
 aculeus
 aerides
@@ -60,6 +62,7 @@ alfilarias
 alfileria
 alfilerias
 alkaloid
+alkaloidal
 alkaloids
 alkanet
 alkanets
@@ -90,6 +93,7 @@ amaryllis
 amaryllises
 ammobium
 ammoniac
+ammoniacal
 ammoniacs
 amorpha
 amorphophallus
@@ -108,7 +112,9 @@ angelicas
 angelim
 angelique
 angiocarp
+angiocarpous
 angiosperm
+angiospermous
 angiosperms
 anil
 anils
@@ -116,6 +122,7 @@ anise
 anises
 annual
 annuals
+antheridial
 antheridiophore
 antheridium
 antherozoid
@@ -123,6 +130,7 @@ anthurium
 anthuriums
 apomict
 apomicts
+apophyseal
 apophysis
 apricot
 apricots
@@ -135,11 +143,16 @@ arariba
 araucaria
 araucarias
 arbor
+arborary
+arboreal
+arborical
+arborous
 arbors
 arborvitae
 arborvitaes
 arbutus
 arbutuses
+archegonial
 archegonium
 areca
 arecas
@@ -180,6 +193,7 @@ aster
 asters
 astilbe
 astilbes
+astomatal
 astrantia
 aubergine
 aubergines
@@ -187,9 +201,11 @@ auricula
 auriculas
 autophyte
 autophytes
+autophytic
 autotroph
 autotrophs
 auxin
+auxinic
 auxins
 avaram
 avens
@@ -198,6 +214,7 @@ awlwort
 awlworts
 awn
 awns
+awny
 axseed
 axseeds
 ayapana
@@ -212,8 +229,10 @@ bakeapple
 bakeapples
 balibago
 balsam
+balsamic
 balsamroot
 balsams
+bamboos
 banana
 bananas
 baneberries
@@ -235,6 +254,7 @@ barilla
 barillas
 bark
 barks
+barky
 barrenwort
 bartonia
 basil
@@ -282,6 +302,7 @@ bennes
 bennet
 bennets
 benni
+bennies
 bennis
 benniseed
 benny
@@ -349,6 +370,7 @@ bloodworts
 bloomed
 bloomer
 blooming
+bloomings
 blossomed
 blossoming
 blowball
@@ -383,6 +405,7 @@ borage
 borages
 borecole
 borecoles
+botanies
 bougainvillea
 bougainvilleas
 bouillabaisse
@@ -397,9 +420,12 @@ boysenberries
 boysenberry
 brackens
 bract
+bracteal
 bracts
+brambly
 branched
 branching
+branchings
 brassavola
 breadfruit
 breadfruits
@@ -452,6 +478,7 @@ bugleweed
 bugleweeds
 bugloss
 buglosses
+bulbaceous
 bulbed
 bulbil
 bulbils
@@ -474,6 +501,7 @@ burdock
 burdocks
 bushed
 bushing
+bushings
 butterbur
 butterburs
 buttercup
@@ -521,6 +549,7 @@ camas
 camases
 camass
 camasses
+cambial
 cambium
 cambiums
 camelia
@@ -598,6 +627,7 @@ carotenoids
 carotin
 carotins
 carpel
+carpellary
 carpels
 carpenteria
 carpetweed
@@ -605,6 +635,7 @@ carpetweeds
 carrizo
 carrot
 carrots
+carroty
 caryopsis
 casava
 casavas
@@ -621,6 +652,7 @@ casuarina
 casuarinas
 catalase
 catalases
+catalatic
 catalpa
 catalpas
 catananche
@@ -675,6 +707,7 @@ chafeweed
 chaff
 chaffs
 chaffweed
+chaffy
 chalaza
 chalazas
 chamomile
@@ -720,6 +753,7 @@ chinquapins
 chittamwood
 chive
 chives
+chlamydeous
 chlamys
 chlamyses
 cholla
@@ -821,10 +855,12 @@ comfreys
 commelina
 composted
 composting
+composts
 conacaste
 coneflower
 coneflowers
 conifer
+coniferous
 conifers
 convolvulus
 convolvuluses
@@ -872,6 +908,7 @@ cottonweed
 cottonweeds
 cottonwood
 cottonwoods
+cottony
 cotyledon
 cotyledons
 courbaril
@@ -920,6 +957,8 @@ crownbeard
 crucifer
 crucifers
 cryptogam
+cryptogamic
+cryptogamous
 cryptogams
 cubeb
 cubebs
@@ -959,6 +998,7 @@ cymling
 cymlings
 cypre
 cypres
+cypreses
 cypripedia
 cyrilla
 cytokinin
@@ -1105,6 +1145,7 @@ encephalartos
 endive
 endives
 endogen
+endogenic
 endogens
 endosperm
 endosperms
@@ -1118,6 +1159,7 @@ epidendron
 epiphyllum
 epiphyte
 epiphytes
+epiphytic
 episcia
 episcias
 episperm
@@ -1147,6 +1189,7 @@ evergreens
 everlasting
 everlastings
 exogen
+exogenic
 exogens
 exudate
 exudates
@@ -1170,6 +1213,7 @@ fennels
 fenugreek
 fenugreeks
 ferned
+ferny
 fescue
 fescues
 feterita
@@ -1213,11 +1257,14 @@ fleawort
 fleaworts
 flindosa
 flindosy
+floras
 flowered
 flowering
+flowery
 foamflower
 foamflowers
 foliaged
+foliages
 forage
 forages
 forestiera
@@ -1252,6 +1299,7 @@ frostweed
 frostwort
 fruit
 fruits
+fruity
 fuchsia
 fuchsias
 fuji
@@ -1260,6 +1308,9 @@ fumeroot
 fumewort
 fumitories
 fumitory
+fungal
+fungous
+funguses
 funicle
 funicles
 funiculus
@@ -1291,6 +1342,7 @@ gargets
 gari
 garis
 garlic
+garlicky
 garlics
 gastrolobium
 gaywings
@@ -1310,6 +1362,7 @@ gentianella
 gentians
 geophyte
 geophytes
+geophytic
 geranium
 geraniums
 gerardia
@@ -1388,6 +1441,7 @@ granadillo
 grapefruit
 grapefruits
 grassed
+grassily
 grassing
 grassland
 grasslands
@@ -1396,6 +1450,7 @@ greasewood
 greasewoods
 greenbrier
 greenbriers
+greeneries
 greenhood
 greens
 greensward
@@ -1425,6 +1480,7 @@ guayules
 gumweed
 gumweeds
 gymnosperm
+gymnospermous
 gymnosperms
 gynostegium
 gypsyweed
@@ -1492,6 +1548,7 @@ hellebores
 helleborine
 helmetflower
 hemiparasite
+hemiparasitic
 hemlock
 hemlocks
 hemp
@@ -1523,6 +1580,7 @@ hollyhock
 hollyhocks
 holophyte
 holophytes
+holophytic
 honeydew
 honeydews
 honeyflower
@@ -1568,8 +1626,10 @@ hydrilla
 hydrillas
 hydrophyte
 hydrophytes
+hydrophytic
 hygrophyte
 hygrophytes
+hygrophytic
 hymenium
 hymeniums
 hyson
@@ -1635,6 +1695,7 @@ jonquil
 jonquils
 juice
 juices
+juicy
 jujube
 jujubes
 juniper
@@ -1740,6 +1801,7 @@ leafage
 leafages
 leafed
 leaffish
+leafiness
 leafing
 leafstalk
 leafstalks
@@ -1754,6 +1816,7 @@ leek
 leeks
 legume
 legumes
+leguminous
 lenticel
 lenticels
 lentil
@@ -1792,6 +1855,7 @@ litchi
 litchis
 lithophyte
 lithophytes
+lithophytic
 lithops
 livelong
 liverleaf
@@ -1966,6 +2030,7 @@ mescal
 mescals
 mesophyte
 mesophytes
+mesophytic
 mesquit
 mesquite
 mesquites
@@ -1979,6 +2044,7 @@ mezereons
 mezereum
 mezereums
 mica
+micaceous
 micas
 microflora
 microfloras
@@ -2050,11 +2116,13 @@ moosewoods
 morello
 morellos
 mossed
+mossiness
 mossing
 motherwort
 msasa
 mucilage
 mucilages
+mucilaginous
 mucuna
 mugwort
 mugworts
@@ -2085,6 +2153,7 @@ mustards
 mutisia
 mycelium
 myrmecophyte
+myrmecophytic
 myrobalan
 myrobalans
 myrtle
@@ -2105,6 +2174,7 @@ nasturtium
 nasturtiums
 nectarine
 nectarines
+nectars
 needle
 needlebush
 needles
@@ -2182,6 +2252,7 @@ osmunds
 othonna
 ovaries
 ovary
+ovular
 ovule
 ovules
 oxalis
@@ -2227,6 +2298,7 @@ papooseroot
 pappus
 paprika
 paprikas
+paprikases
 papyrus
 papyruses
 parnassia
@@ -2259,6 +2331,7 @@ peanut
 pearlweed
 pearlwort
 peas
+peases
 pecopteris
 peepul
 peepuls
@@ -2297,6 +2370,7 @@ peroxidase
 peroxidases
 persimmon
 persimmons
+petalous
 petiole
 petioles
 petunia
@@ -2321,6 +2395,7 @@ phylloclade
 phylloclades
 phyllode
 phyllodes
+phyllodial
 physostegia
 phytochemical
 phytohormone
@@ -2382,6 +2457,7 @@ pith
 piths
 pixy
 placenta
+placental
 placentas
 plantain
 plantains
@@ -2393,6 +2469,7 @@ plastids
 platan
 platans
 pleurocarp
+pleurocarpous
 plum
 plumcot
 plums
@@ -2416,6 +2493,7 @@ pollard
 pollards
 pollened
 pollening
+pollens
 polyanthus
 polyanthuses
 polypodies
@@ -2561,12 +2639,15 @@ redroots
 reseda
 resedas
 resin
+resinous
 resins
+resiny
 restharrow
 retem
 retems
 rhizoid
 rhizoids
+rhizomatous
 rhizome
 rhizomes
 rhodanthe
@@ -2594,6 +2675,7 @@ romaines
 rooibos
 rooiboses
 rooted
+rootedness
 rooting
 rootstalk
 rootstalks
@@ -2634,6 +2716,7 @@ runch
 rupturewort
 rushed
 rushing
+rushings
 rutabaga
 rutabagas
 rye
@@ -2695,6 +2778,7 @@ saponin
 saponins
 sapote
 sapotes
+sappy
 sapwood
 sapwoods
 sarsaparilla
@@ -2737,14 +2821,18 @@ screwbean
 screwbeans
 scurf
 scurfs
+scurfy
 sedge
 sedges
+sedgy
 sedum
 sedums
 seedcase
 seedcases
 seeded
 seeding
+seedpods
+seedy
 semiparasite
 semiparasites
 senega
@@ -2785,10 +2873,12 @@ shittims
 shittimwood
 shittimwoods
 shooting
+shootings
 shortia
 shortias
 shrubberies
 shrubbery
+shrubby
 shrublet
 shuck
 shumac
@@ -2940,12 +3030,14 @@ staggerbushes
 staghead
 stalked
 stalking
+stalkings
 stamen
 stamens
 stanhopea
 stapelia
 stapelias
 starch
+starchy
 starflower
 starflowers
 starwort
@@ -3073,6 +3165,7 @@ tangelos
 tangerine
 tangerines
 tangor
+tannic
 tannin
 tannins
 tansies
@@ -3106,11 +3199,14 @@ terebinths
 terpene
 terpenes
 testa
+testaceous
 tetterwort
 thallophyte
 thallophytes
+thallophytic
 thallus
 thalluses
+thatches
 theca
 thimbleberries
 thimbleberry
@@ -3144,6 +3240,7 @@ titi
 titis
 toadflax
 toadflaxes
+toadstools
 toetoe
 toitoi
 tollon
@@ -3157,6 +3254,7 @@ toothworts
 tornillo
 tornillos
 totara
+toxic
 toxin
 toxins
 toyon
@@ -3190,15 +3288,18 @@ tung
 tungs
 turfed
 turfing
+turfs
 turmeric
 turmerics
 turnip
 turnips
 turtlehead
 turtleheads
+turves
 tutsan
 twayblade
 twayblades
+twiggy
 twinberries
 twinberry
 twinflower
@@ -3217,6 +3318,7 @@ vanillas
 veg
 vegetable
 vegetables
+vegetations
 veggie
 veggies
 velvetleaf
@@ -3260,6 +3362,7 @@ wasabi
 wasabis
 watercress
 watercresses
+waterings
 waterleaf
 waterleafs
 waterleaves
@@ -3276,6 +3379,7 @@ waxworks
 weeded
 weeding
 weedkiller
+weedy
 weigela
 weigelas
 weld
@@ -3356,6 +3460,7 @@ xeranthemum
 xerophile
 xerophyte
 xerophytes
+xerophytic
 xylem
 xylems
 xylosma

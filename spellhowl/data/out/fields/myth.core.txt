@@ -63,6 +63,7 @@ elves
 fable
 fables
 faerie
+faeries
 faery
 fairies
 fairy

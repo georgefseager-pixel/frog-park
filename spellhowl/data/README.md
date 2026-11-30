@@ -46,6 +46,23 @@ Splitting words into compounds (bee+hive) and -er / -y forms were tried and drop
 menus and the NATURE rule (the union of the nature fields) used when naming the professor and the
 village. Each field's chip hint comes from `topics.json` (TREE: "trees and all about them").
 
+**Word families: a field takes a member's variations.** After everything else, every field takes
+the family of each of its members as looser members (extra), one step only: if IRIDESCENT is BRIGHT,
+so are IRIDESCENCE and IRIDESCENTLY; WATER takes watery and oceanic, SPACE starry and cosmically,
+FEELING happiness and happily. The family is:
+- regular inflections (plurals; verb and -er/-est forms only for clear members, and only in fields
+  about qualities or activities, so FOOD's *ham* does not bring *hammed*);
+- WordNet's word-level derivational and pertainym links from the word's main sense, only to words
+  whose own main sense that is, and only links that keep the meaning: adjective ↔ noun quality,
+  adjective → adverb, adjective ↔ verb (bright, brighten), noun → adjective (star, starry). Noun → noun
+  and verb → noun links mostly make people and things (stone → stoner, jewel → jeweler) and are not
+  used. In fields about things (everything but dark, bright, feeling, colour, sound, weather, shape) a
+  member counts by its noun sense only (current, a WATER word, does not bring *currency*);
+- -ness and -ly (gloomy → gloominess, gloomily), and -ent ↔ -ence, -ant ↔ -ance, -ic → -ically, for
+  real adjectives, when the result is a dictionary word;
+- minus a short hand list of what still drifts (`FAMILY_DROP`: *hurt* is a feeling, *injury* is not).
+Dark and bright still never share a word. The build pins `PYTHONHASHSEED`, so it is reproducible.
+
 **Coverage, erring on inclusion.** Each field is the union of: WordNet (hypernym roots per field,
 broadened with roots such as tune, ice, mercantile establishment), Wiktionary topic categories
 ("kinds of X" categories only, e.g. en:Colors with its subcategories en:Reds, en:Blues...; topical

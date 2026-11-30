@@ -11,6 +11,7 @@ alabaster
 alabasters
 albite
 albites
+albitic
 alexandrites
 almandine
 almandines
@@ -64,6 +65,7 @@ astrophyllite
 atacamite
 augite
 augites
+augitic
 aurichalcite
 aventurines
 axinite
@@ -80,6 +82,7 @@ baryte
 batrachite
 bauxite
 bauxites
+bauxitic
 bayldonite
 bead
 benitoite
@@ -89,11 +92,13 @@ bindi
 bindis
 biotite
 biotites
+biotitic
 blinged
 blinging
 blings
 boleite
 bone
+boney
 boracite
 boracites
 bornite
@@ -120,6 +125,7 @@ cacoxenite
 calcedonies
 calcedony
 calcites
+calcitic
 caledonite
 californite
 cameo
@@ -167,6 +173,7 @@ cinnabar
 cinnabars
 circle
 circles
+circular
 clinochlore
 clinohumite
 clintonite
@@ -211,6 +218,7 @@ dioptase
 dioptases
 dolomite
 dolomites
+dolomitic
 dravite
 dumortierite
 dumortierites
@@ -244,6 +252,7 @@ flashing
 flashings
 flint
 flints
+flinty
 fluorapatite
 fluorite
 fluorites
@@ -252,6 +261,7 @@ garnierite
 garnierites
 gaud
 gauds
+gaudy
 gewgaw
 gewgaws
 gibbsite
@@ -261,6 +271,8 @@ girasols
 glaucophane
 glittered
 glittering
+glitteringly
+glittery
 goethite
 goethites
 goldstones
@@ -346,6 +358,7 @@ lepidolite
 lepidolites
 leucophanite
 linarite
+lockets
 lunula
 magnesite
 magnesites
@@ -368,6 +381,7 @@ morganites
 muscovite
 muscovites
 nacre
+nacreous
 nacres
 neckband
 neckbands
@@ -444,10 +458,13 @@ rhodolites
 riebeckite
 ringed
 ringing
+ringings
 ringlet
 ringlets
 rope
 ropes
+ropey
+ropy
 rosedrop
 rubellite
 rubellites
@@ -479,6 +496,8 @@ selenite
 selenites
 serendibite
 shattuckite
+shinily
+shininess
 siderite
 siderites
 smithsonite
@@ -511,6 +530,7 @@ stilbites
 stolzite
 stone
 stones
+stony
 strand
 strengite
 string
@@ -526,10 +546,12 @@ sylvites
 taaffeite
 table
 tables
+tabular
 tactite
 talc
 talcs
 talisman
+talismanic
 talismans
 tambac
 tambacs

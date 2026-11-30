@@ -174,7 +174,6 @@ bycatch
 cacique
 caiman
 calf
-calves
 camel
 camels
 canaries
@@ -266,7 +265,6 @@ cod
 codling
 coelacanth
 collie
-collies
 colobus
 colt
 colts
@@ -965,7 +963,6 @@ pigs
 pika
 pikas
 pinche
-pinches
 pinscher
 pintado
 pintail
@@ -1063,6 +1060,7 @@ redshank
 redstart
 redwing
 reeve
+reeves
 reindeer
 remora
 reptile

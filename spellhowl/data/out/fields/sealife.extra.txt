@@ -91,10 +91,14 @@ amberfishes
 amberjacks
 amblycipitid
 amblyopsid
+ambulacral
 ambulacrum
 ambulocetid
 ameba
+ameban
 amebas
+amebic
+amebous
 amia
 amias
 amiid
@@ -106,7 +110,10 @@ ammodytes
 ammodytid
 ammonitid
 amoeba
+amoeban
 amoebas
+amoebic
+amoebous
 ampeliscid
 amphiaspid
 amphidromous
@@ -293,6 +300,7 @@ banstickle
 barb
 barbel
 barbelgudgeon
+barbellate
 barbels
 barberfish
 barbs
@@ -353,6 +361,7 @@ begti
 bekko
 belemnite
 belemnites
+belemnitic
 belemnoid
 belliid
 bellowsfish
@@ -515,6 +524,7 @@ branlin
 brasse
 brat
 brats
+bratty
 breams
 bregmacerotid
 brills
@@ -777,6 +787,7 @@ chubhead
 chubsucker
 chucklehead
 chuckleheads
+chummy
 chydorid
 cichlids
 cidarid
@@ -835,6 +846,7 @@ cnidarians
 coalfish
 coalfishes
 coast
+coastal
 coasts
 cob
 cobbler
@@ -998,6 +1010,7 @@ cyamid
 cybiid
 cycloganoid
 cyclolobid
+cyclopean
 cyclopid
 cyclopoid
 cyclopterid
@@ -1140,6 +1153,7 @@ drumfish
 drumfishes
 drummed
 drumming
+drummings
 duckbill
 duckbills
 dunkleosteid
@@ -1271,15 +1285,18 @@ finnock
 firefish
 fishbone
 fishbones
+fishbowls
 fished
 fishess
 fishet
 fishify
+fishings
 fishling
 fishmarket
 fishpond
 fishponds
 fishsicle
+fishy
 fistulariid
 flabelliferan
 flagfish
@@ -1299,6 +1316,8 @@ flounderling
 flowerhorn
 fluke
 flukes
+flukey
+fluky
 flutemouth
 foodfish
 foolfish
@@ -1683,6 +1702,7 @@ hybodont
 hybodontid
 hydra
 hydras
+hydrases
 hydroids
 hydrozoan
 hydrozoans
@@ -1782,6 +1802,7 @@ kedgeree
 kedgerees
 kelpfish
 kelpfishes
+kelps
 kentriodontid
 kentrogonid
 keta
@@ -1841,6 +1862,7 @@ lamnoid
 lamper
 lampern
 lampers
+lamperses
 lamprel
 lamprey
 lampreys
@@ -1853,6 +1875,7 @@ lampropid
 lampshell
 lampshells
 lampuka
+lance
 lancefish
 lancelet
 lancelets
@@ -1871,6 +1894,7 @@ lants
 largemouths
 largie
 larva
+larval
 larvas
 latid
 latimerid
@@ -1956,6 +1980,7 @@ lobotid
 lobstered
 lobsterette
 lobstering
+lobsterings
 lobsterling
 lobtail
 lobtails
@@ -2320,6 +2345,7 @@ obaichthyid
 occy
 oceanfront
 oceanfronts
+oceanic
 ochlesid
 octopod
 octopodid
@@ -2453,6 +2479,7 @@ oystered
 oysterfish
 oysterfishes
 oystering
+oysterings
 pachycormid
 pachycormiform
 pachydiscid
@@ -2538,6 +2565,7 @@ peekytoe
 pegasid
 pelagothuriid
 pelecypod
+pelecypodous
 pelecypods
 peled
 pelican
@@ -2670,6 +2698,7 @@ placoderms
 placoidian
 plagiostome
 plagusiid
+planktonic
 planula
 platanistid
 platanistoid
@@ -2842,6 +2871,7 @@ pumpkingill
 pumpkinseed
 pumpkinseeds
 punkie
+punkies
 pupfish
 pupfishes
 pycnogonid
@@ -2900,6 +2930,7 @@ redhorse
 redhorses
 reedfish
 reefgoby
+reefy
 regalecid
 remingtonocetid
 remipede
@@ -3048,6 +3079,7 @@ scaldfish
 scaled
 scalefish
 scaling
+scalings
 scalpellid
 scampi
 scaphite
@@ -3064,9 +3096,11 @@ schizothoracine
 schloenbachiid
 schnapper
 schnappers
+scholastic
 schooled
 schoolie
 schooling
+schoolings
 schoolmaster
 schoolmasters
 schrod
@@ -3132,6 +3166,7 @@ seafowl
 seafowls
 sealed
 sealing
+sealings
 seamare
 seamount
 seamounts
@@ -3149,6 +3184,7 @@ sebid
 seerfish
 sei
 seis
+seises
 selachian
 selachians
 selenosteid
@@ -3200,6 +3236,7 @@ shemaya
 shipworm
 shipworms
 shishamo
+shoaly
 shorefish
 shortfin
 shote
@@ -3212,6 +3249,7 @@ shrimped
 shrimpfish
 shrimping
 shrimplet
+shrimpy
 shubunkin
 shumarditid
 sibyrhynchid
@@ -3253,6 +3291,7 @@ sixgill
 skated
 skatefish
 skating
+skatings
 skil
 skilfish
 skilletfish
@@ -3308,6 +3347,7 @@ solasterid
 soldier
 soldierfish
 soldierfishes
+soldierly
 soldiers
 soleid
 solenette
@@ -3554,6 +3594,7 @@ temorid
 tenches
 tenpounder
 tenpounders
+tentacular
 teraglin
 terakihi
 terapontid
@@ -3593,6 +3634,7 @@ thunderfishes
 thysanoteuthid
 tibrie
 tiburon
+tidal
 tiding
 tigerfish
 tigerfishes
@@ -3694,6 +3736,7 @@ tropitid
 trough
 troughs
 trouting
+troutings
 trumpeter
 trumpeters
 trumpetfish
@@ -3734,6 +3777,7 @@ tursiop
 tursiops
 turtled
 turtling
+turtlings
 tusk
 tuskfish
 tusks

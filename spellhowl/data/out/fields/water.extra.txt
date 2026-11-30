@@ -2,6 +2,7 @@ affluent
 affluents
 affusion
 affusions
+alluvial
 alluvion
 alluvions
 alluvium
@@ -11,6 +12,7 @@ amphibian
 amphibians
 anabranch
 anabranches
+aquacultural
 aquaculture
 aquacultures
 aqualung
@@ -24,10 +26,13 @@ aquatint
 aquatints
 aqueduct
 aqueducts
+aquicultural
 aquiculture
 aquicultures
 aquifer
+aquiferous
 aquifers
+archipelagic
 archipelago
 archipelagoes
 archipelagos
@@ -64,18 +69,23 @@ bathometer
 bathtub
 bathtubs
 bathymeter
+bathymetrical
 bayous
 beach
 beaches
+benthal
+benthonic
 benthos
 benthoses
 berg
 bergs
 bights
 bilge
+bilgy
 billabongs
 billow
 billows
+billowy
 birling
 birlings
 bluff
@@ -107,6 +117,7 @@ bubbled
 bubbler
 bubblers
 bubbling
+bubbly
 cabana
 cabanas
 calcimine
@@ -143,6 +154,7 @@ cloudbursts
 coaming
 coamings
 coast
+coastal
 coasts
 cofferdam
 cofferdams
@@ -158,6 +170,7 @@ confluent
 confluents
 coves
 coving
+covings
 crossing
 crossings
 daggerboard
@@ -167,7 +180,9 @@ dales
 dam
 damped
 damping
+dampings
 dampish
+damps
 dams
 debacle
 debacles
@@ -177,6 +192,7 @@ deflector
 deflectors
 deluge
 deluges
+dewy
 dighi
 dishwaters
 distributaries
@@ -184,15 +200,19 @@ ditch
 ditches
 diuretic
 diuretics
+divings
 downfall
 downfalls
+drenches
 drink
 drinks
 dripped
 dripping
+drizzly
 dropped
 dropping
 embayments
+estuarial
 evaporometer
 exploitations
 falls
@@ -224,6 +244,7 @@ flooded
 floodgate
 floodgates
 flooding
+floodings
 floodplain
 floodplains
 flowage
@@ -253,7 +274,9 @@ fountained
 fountaining
 freshwaters
 frosted
+frosteds
 frosting
+frostings
 galosh
 galoshes
 ghat
@@ -307,6 +330,7 @@ hydropathies
 hydropathy
 hydroplane
 hydroplanes
+hydroponic
 hydroponics
 hydrotherapies
 hydrotherapy
@@ -326,6 +350,7 @@ irrigation
 irrigations
 island
 islands
+isthmian
 isthmus
 isthmuses
 kalian
@@ -350,6 +375,7 @@ lakeshores
 lakeside
 lakesides
 laking
+lakings
 landfall
 landfalls
 launching
@@ -386,6 +412,7 @@ lum
 lums
 main
 mains
+marshy
 meander
 meanders
 meltwaters
@@ -403,6 +430,7 @@ millruns
 millwheel
 misted
 misting
+misty
 mizzle
 mizzles
 moat
@@ -430,6 +458,7 @@ nesses
 noria
 norias
 oasis
+oceanic
 offing
 offings
 oiler
@@ -447,12 +476,14 @@ oxbow
 oxbows
 paddled
 paddling
+paddlings
 paintball
 paintballs
 palaeolake
 pelter
 pelters
 peninsula
+peninsular
 peninsulas
 penstock
 penstocks
@@ -491,6 +522,7 @@ propellor
 propellors
 puddled
 puddling
+puddlings
 raceway
 raceways
 raincoat
@@ -499,6 +531,7 @@ rained
 rainfalls
 raining
 rainwaters
+rainy
 rapid
 ravine
 ravines
@@ -506,7 +539,7 @@ recess
 recesses
 reef
 reefs
-reeves
+reefy
 riffle
 riffles
 rills
@@ -580,6 +613,7 @@ shipways
 shisha
 shoal
 shoals
+shoaly
 shore
 shoreline
 shorelines
@@ -596,6 +630,7 @@ sink
 sinkhole
 sinkholes
 sinks
+sleety
 slipway
 slipways
 slough
@@ -607,10 +642,14 @@ sluiceway
 sluiceways
 slush
 slushes
+slushy
 snowed
 snowfalls
 snowing
 soakers
+soakings
+soggily
+sogginess
 sonar
 sonars
 sound
@@ -626,6 +665,7 @@ splashboards
 splashdown
 splashdowns
 splashed
+splashy
 spoondrift
 spouter
 spouters
@@ -633,6 +673,7 @@ sprayed
 spraying
 springed
 springing
+springings
 springtide
 springtides
 sprinkle
@@ -640,6 +681,7 @@ sprinkling
 sprinklings
 spume
 spumes
+spumy
 squirter
 squirters
 steamed
@@ -650,6 +692,7 @@ streamed
 streamer
 streamers
 streaming
+streamings
 streamlet
 streamlets
 stripper
@@ -661,16 +704,21 @@ sumps
 superocean
 surfed
 surffish
+surffishes
 surfing
+surfings
 surge
 surges
 swamped
 swamping
 swampish
+swampy
 swash
 swashes
 swelled
 swelling
+swellings
+swimmings
 swimsuit
 swimsuits
 swimwear
@@ -684,6 +732,7 @@ thrash
 thrashes
 thundershower
 thundershowers
+tidal
 tideland
 tidelands
 tidemark
@@ -710,6 +759,7 @@ valleys
 virgas
 voyage
 voyages
+wades
 wading
 wake
 wakeboard
@@ -737,6 +787,7 @@ waterfront
 waterfronts
 watergang
 watering
+waterings
 waterish
 waterline
 waterlines
@@ -757,6 +808,7 @@ watersides
 waterskin
 waterspout
 waterspouts
+watery
 wavelets
 waving
 weir
@@ -770,6 +822,7 @@ wellspring
 wellsprings
 wetland
 wetlands
+wets
 wetscape
 wharf
 wharfs

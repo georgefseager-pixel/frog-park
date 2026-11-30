@@ -38,12 +38,16 @@ alexandrine
 alexandrines
 allantois
 alula
+alular
 amadavat
 amadavats
 ammer
+amnic
 amnion
+amnionic
 amnions
 amnios
+amniotic
 amokura
 anatid
 anatidaephobia
@@ -96,6 +100,7 @@ auklets
 auks
 avadavat
 avadavats
+aviaries
 avine
 avisaurid
 avocetbill
@@ -151,16 +156,22 @@ bibfinch
 biddies
 billed
 billing
+billings
 birb
+birdbaths
+birdcages
 birded
+birdhouses
 birdied
 birdieing
 birdikin
 birding
+birdings
 birdkind
 birdlife
 birdlifes
 birdling
+birdsongs
 bitterns
 bittor
 bittour
@@ -351,6 +362,7 @@ chatterers
 chatting
 cheeper
 cheepers
+cheeps
 cheewink
 chewet
 chewink
@@ -368,6 +380,7 @@ chimken
 chionid
 chionidid
 chippy
+chirpy
 chlorophonia
 chlorospingus
 chocard
@@ -377,6 +390,7 @@ chookie
 chookies
 chooks
 chorion
+chorionic
 chorions
 choughs
 chowchilla
@@ -556,6 +570,7 @@ dowitcher
 dowitchers
 downed
 downing
+downy
 drake
 drakelet
 drakeling
@@ -570,6 +585,7 @@ ducked
 duckess
 ducking
 duckish
+duckishes
 ducklet
 duckwing
 dulid
@@ -638,6 +654,8 @@ fallowfinch
 faulcon
 fauvette
 feathering
+featherings
+feathery
 fegg
 fernbird
 fernowl
@@ -669,12 +687,14 @@ flinthead
 flintheads
 flocked
 flocking
+flockings
 flopwing
 florican
 flowerpecker
 flowerpiercer
 flufftail
 flycatchers
+flyings
 flyrobin
 fody
 foratid
@@ -739,6 +759,7 @@ glareole
 glareolid
 glede
 glutton
+gluttonous
 gluttons
 gnatcatcher
 gnatcatchers
@@ -868,13 +889,18 @@ hareld
 harpies
 harpy
 hatching
+hatchings
+hatchlings
 hawfinch
 hawfinches
 hawkbill
 hawkbills
 hawked
 hawking
+hawkings
 hawkish
+hawkishly
+hawkishness
 hawkling
 hawksbill
 hawksbills
@@ -1046,6 +1072,7 @@ kingy
 kirombo
 kirumbo
 kiting
+kitings
 kitties
 kittiwakes
 kitty
@@ -1055,6 +1082,7 @@ knags
 knorhaan
 knotted
 knotting
+knottings
 koekoea
 koel
 koels
@@ -1094,6 +1122,7 @@ laverocks
 lavy
 layered
 layering
+layerings
 leafbird
 leaflove
 leafworker
@@ -1202,7 +1231,9 @@ mesite
 mesites
 metaltail
 migrated
+migrates
 migrating
+migrational
 mihirung
 millerbird
 mimid
@@ -1230,6 +1261,9 @@ molters
 momotid
 monal
 monarch
+monarchal
+monarchic
+monarchical
 monarchid
 monaul
 monklet
@@ -1538,6 +1572,7 @@ plotopterid
 ploughbill
 plovercrest
 ploward
+plumages
 plumebird
 plumeleteer
 plumule
@@ -1549,6 +1584,7 @@ podargid
 podicipedid
 polled
 polling
+pollings
 pollyfish
 pollyfishes
 poorwill
@@ -1566,6 +1602,7 @@ pouters
 powis
 pratincole
 pratincoles
+preens
 presbyornithid
 prionopid
 procellarian
@@ -1635,11 +1672,13 @@ rail
 ramier
 ramphastid
 raphid
+raptorial
 ratite
 ratites
 rattlewings
 ravened
 ravening
+ravenings
 razorbill
 razorbills
 recurvirostrid
@@ -1910,6 +1949,7 @@ squabs
 squacco
 squaccos
 squatarole
+squawky
 squealer
 squealers
 stag
@@ -1994,6 +2034,7 @@ taiko
 taikos
 tailed
 tailing
+tailings
 tailorbird
 tailorbirds
 takahe
@@ -2139,6 +2180,7 @@ twite
 twittered
 twitterers
 twittering
+twitters
 tystie
 tytonid
 ullet
@@ -2167,6 +2209,7 @@ vitellus
 vitelluses
 volery
 vultureling
+vulturous
 waggel
 waggie
 wagtails
@@ -2176,6 +2219,7 @@ wallcreeper
 wallhick
 wamp
 waracabra
+warbles
 wariangle
 washtail
 waterbird
@@ -2250,7 +2294,9 @@ windle
 windles
 windsucker
 winged
+wingedly
 winging
+wingspans
 winnard
 wirebird
 witchuck

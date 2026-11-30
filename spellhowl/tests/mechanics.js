@@ -205,6 +205,12 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(!missF.length, 'FEELING accepts nouns and adjectives: ' + feel.join(', ') + (missF.length ? ' — MISSING ' + missF : ''));
     const notFeel = ['contents', 'injury', 'only', 'table', 'rock'].filter((w) => inF(w, 'feeling'));
     ok(!notFeel.length, 'FEELING rejects contents, injury, only, table, rock' + (notFeel.length ? ' — WRONGLY HAS ' + notFeel : ''));
+    // word families: a member's variations count too (iridescent -> iridescence, iridescently)
+    const fam = { bright: 'iridescent iridescence iridescently luminous luminously luminosity radiantly sparklier', space: 'starry stars cosmic cosmically lunar',
+      water: 'watery splashy oceanic', weather: 'stormy stormier windier frostiness', colour: 'redness reddish blueness', feeling: 'happiness happily sadness sadly angrily',
+      dark: 'gloomily gloominess sinisterly', bird: 'feathered feathery', dance: 'dancing danced twirling' };
+    const missV = []; for (const [f, ws] of Object.entries(fam)) for (const w of ws.split(' ')) if (!inF(w, f)) missV.push(f + ':' + w);
+    ok(!missV.length, 'fields take word families: BRIGHT has iridescent, iridescence, iridescently; WATER watery; FEELING happiness, happily...' + (missV.length ? ' — MISSING ' + missV.join(' ') : ''));
     const D = SH.lexicon.fields.dark.mask, B = SH.lexicon.fields.bright.mask;
     let both = 0; for (let i = 0; i < D.length; i++) if (D[i] && B[i]) both++;
     ok(both === 0 && !inF('ominous', 'bright'), 'no word is both DARK and BRIGHT ("ominous" is not bright)');

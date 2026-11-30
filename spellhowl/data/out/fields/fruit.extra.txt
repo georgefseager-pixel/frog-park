@@ -6,6 +6,7 @@ acais
 acerola
 acerolas
 achenes
+achenial
 acinus
 ackees
 acker
@@ -41,6 +42,7 @@ amarelles
 ambarella
 ambrette
 angiocarp
+angiocarpous
 anjeer
 anjou
 annette
@@ -105,6 +107,7 @@ belladonnas
 bergamot
 bergamots
 berrying
+berryings
 bethel
 bethels
 bibbing
@@ -158,6 +161,7 @@ bourtree
 bourtrees
 bowled
 bowling
+bowlings
 boxberries
 boxberry
 boxthorn
@@ -169,6 +173,7 @@ bramble
 brambleberries
 brambleberry
 brambles
+brambly
 branch
 branches
 brandies
@@ -177,7 +182,10 @@ brazils
 breadfruit
 breadfruits
 brierberry
+brilliance
+brilliancy
 brilliant
+brilliantly
 brilliants
 brinjal
 brock
@@ -198,6 +206,7 @@ bullbrier
 bullbriers
 bullock
 bullocks
+bullocky
 bunchberries
 bunchberry
 buncombe
@@ -301,6 +310,7 @@ clayton
 clementines
 cliff
 cliffs
+climactic
 climax
 climaxes
 cling
@@ -394,10 +404,13 @@ damsons
 dangleberries
 dangleberry
 dating
+datings
 deerberries
 deerberry
 dekopon
 delicious
+deliciously
+deliciousness
 devilwood
 devilwoods
 dewberries
@@ -414,6 +427,7 @@ disseminules
 dixie
 dixies
 doctor
+doctorial
 doctors
 domine
 domines
@@ -421,6 +435,7 @@ dominie
 dominies
 donald
 doyle
+drupaceous
 drupelet
 drupelets
 drupes
@@ -446,6 +461,7 @@ emperors
 endocarp
 endocarps
 epicarp
+epicarpal
 epicarps
 esopus
 eureka
@@ -495,7 +511,10 @@ fritters
 fruitage
 fruitages
 fruited
+fruitily
+fruitiness
 fruiting
+fruitings
 fruitlet
 fruitlets
 fruitling
@@ -542,11 +561,15 @@ gourd
 gourds
 grain
 grains
+grainy
 granadilla
 granadillas
 granola
 granolas
+granular
 grapefruits
+grapey
+grapy
 gravenstein
 greenbrier
 greenbriers
@@ -640,6 +663,8 @@ john
 johns
 jostaberry
 juiced
+juicily
+juiciness
 juicing
 jujube
 jujubes
@@ -688,10 +713,12 @@ lansat
 lanseh
 legume
 legumes
+leguminous
 lemandarin
 lemonime
 lemonish
 lemonquat
+lemony
 lentil
 lentils
 lichee
@@ -763,6 +790,7 @@ mangosteens
 mangrove
 mangroves
 manor
+manorial
 manors
 maoli
 maracock
@@ -776,6 +804,8 @@ markweed
 marlberry
 marmalade
 marmalades
+marmoreal
+marmorean
 marshberries
 marshberry
 martha
@@ -820,6 +850,7 @@ morel
 morellos
 morels
 mother
+motherly
 mothers
 muesli
 mueslis
@@ -860,6 +891,7 @@ nougats
 nut
 nutlet
 nutlets
+nutty
 ohelo
 oheloberry
 oilseeds
@@ -868,7 +900,9 @@ okras
 olallieberry
 oleaster
 oleasters
+opalescence
 opalescent
+opalescently
 orangeish
 orangelo
 orangequat
@@ -885,8 +919,11 @@ papaws
 papooseroot
 paprika
 paprikas
+paprikases
+paradisal
 paradise
 paradises
+paradisiacal
 paragon
 paragons
 park
@@ -910,6 +947,7 @@ pearls
 pearmain
 pearmains
 peas
+peases
 pecan
 pecans
 peck
@@ -918,6 +956,7 @@ pedro
 pedros
 peeled
 peeling
+peelings
 peewah
 pejibaye
 pekin
@@ -994,6 +1033,7 @@ porter
 porters
 possumwood
 preserves
+priestliness
 priestly
 primate
 primates
@@ -1007,6 +1047,9 @@ puckerbush
 pulasan
 pulped
 pulping
+pulpings
+pulps
+pulpy
 pummelo
 pummelos
 pumpkin
@@ -1049,6 +1092,8 @@ riberry
 ribier
 ribiers
 ribston
+ripely
+ripeness
 riping
 rockmelon
 rolfe
@@ -1110,6 +1155,7 @@ seeded
 seeding
 seedpod
 seedpods
+seedy
 serviceberries
 serviceberry
 setoka
@@ -1195,8 +1241,12 @@ squawroot
 squawroots
 star
 stark
+starkly
+starkness
+starry
 stars
 statesman
+statesmanly
 stella
 stellas
 steptoe
@@ -1205,6 +1255,7 @@ sticktights
 stine
 stoned
 stoning
+stony
 stout
 stouts
 strasberry
@@ -1228,6 +1279,7 @@ syconium
 sylva
 sylvas
 syncarp
+syncarpous
 syncarps
 tabontabon
 tacaco
@@ -1256,6 +1308,7 @@ thistledowns
 thunderbolt
 thunderbolts
 tidal
+tidally
 tinmouth
 tollon
 tomatillo
@@ -1295,16 +1348,21 @@ vegetables
 veggie
 veggies
 veitchberry
+vinaceous
 vine
 vines
 vino
 vinos
+vinous
 virgalieu
 wagener
 wampee
 water
+watery
 waxberries
 waxberry
+wealthily
+wealthiness
 wealthy
 webster
 websters
@@ -1327,9 +1385,11 @@ wine
 wineberries
 wineberry
 wines
+winey
 wingate
 wintergreen
 wintergreens
+winy
 wolfberry
 wonderberries
 wonderberry

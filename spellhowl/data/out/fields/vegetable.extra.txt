@@ -5,6 +5,7 @@ adobo
 adobos
 ail
 ails
+alliaceous
 allium
 alliums
 aloo
@@ -73,6 +74,7 @@ caraway
 caraways
 cardoon
 cardoons
+carroty
 cascabel
 cascabels
 cassava
@@ -201,6 +203,7 @@ garbanzo
 garbanzos
 gardened
 gardening
+garlicky
 garlion
 gherkin
 gherkins
@@ -272,6 +275,8 @@ lavenders
 leafed
 leaffish
 leafing
+leafy
+leguminous
 lobscouse
 lobscouses
 lotus
@@ -346,12 +351,15 @@ oregano
 oreganos
 palak
 paprikas
+paprikases
 parsley
 parsleys
 pasilla
 patched
 patching
 patchoi
+patchy
+peases
 pendejera
 peperoncini
 peppadew
@@ -395,6 +403,7 @@ potpies
 pottage
 pottages
 produce
+produces
 pulse
 pulses
 purplette
@@ -424,6 +433,7 @@ rockets
 rocoto
 romaines
 rooted
+rootedness
 rooting
 roquette
 roquettes

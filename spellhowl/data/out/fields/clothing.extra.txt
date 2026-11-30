@@ -1,6 +1,7 @@
 aba
 abas
 abayas
+accessorial
 accouterment
 accouterments
 accoutrements
@@ -95,6 +96,7 @@ batiste
 batistes
 beanbag
 beanbags
+beanies
 bearskin
 bearskins
 beaverkin
@@ -105,6 +107,7 @@ bellyband
 bellybands
 belted
 belting
+beltings
 berretta
 berrettas
 beskozyrka
@@ -144,6 +147,7 @@ bobbysocks
 bodywear
 boilersuit
 boilersuits
+bolases
 bolero
 boleros
 bolos
@@ -213,6 +217,7 @@ burlaps
 burnoose
 burnooses
 burnous
+burnouses
 busbies
 businesswear
 buskin
@@ -220,6 +225,7 @@ buskins
 bustiers
 buttoned
 buttoning
+buttony
 bycoket
 byrnie
 byrnies
@@ -233,6 +239,7 @@ caleche
 caleches
 calender
 calenders
+calendrical
 calico
 calicoes
 calicos
@@ -316,6 +323,7 @@ chino
 chintz
 chintzes
 chitons
+chlamydeous
 chlamys
 chlamyses
 chopine
@@ -358,7 +366,9 @@ coated
 coatee
 coatees
 coating
+coatings
 cobweb
+cobwebby
 cobwebs
 cockade
 cockades
@@ -377,6 +387,7 @@ compresses
 coonskins
 copes
 coping
+copings
 copstache
 coqueluche
 cords
@@ -389,7 +400,9 @@ costuming
 cosy
 cottoned
 cottoning
+cottons
 cottonwear
+cottony
 countrywear
 courtwear
 coveralls
@@ -472,6 +485,7 @@ drapery
 drapes
 drawers
 dressing
+dressings
 dresswear
 drugget
 druggets
@@ -621,6 +635,7 @@ garter
 garters
 gaud
 gauds
+gaudy
 gauze
 gauzes
 geekwear
@@ -661,6 +676,7 @@ grey
 greys
 grizzle
 grizzles
+grizzly
 grogram
 grograms
 groomswear
@@ -855,6 +871,7 @@ lacewear
 lacework
 laceworks
 lacing
+lacings
 ladieswear
 ladywear
 lambrequin
@@ -878,6 +895,7 @@ leatherette
 leatherettes
 leathering
 leatherwear
+leathery
 leghorns
 legwear
 leisurewear
@@ -930,6 +948,7 @@ mantum
 mashadah
 masked
 masking
+maskings
 masquerade
 masquerades
 maternitywear
@@ -1034,6 +1053,7 @@ neckpieces
 neckwears
 needled
 needling
+needlings
 neglige
 negligees
 negliges
@@ -1074,6 +1094,7 @@ orphreys
 outdoorwear
 outfitted
 outfitting
+outfittings
 overalled
 overclothes
 overgarment
@@ -1114,6 +1135,7 @@ pattens
 peacoats
 peak
 peaks
+peaky
 peasantwear
 peignoir
 peignoirs
@@ -1167,6 +1189,7 @@ plug
 plugs
 plush
 plushes
+plushy
 pocketed
 pocketing
 poke
@@ -1233,6 +1256,7 @@ repp
 repps
 resortwear
 revers
+reverses
 reversible
 reversibles
 rhason
@@ -1251,6 +1275,7 @@ rosettes
 rubber
 rubbers
 rubberwear
+rubbery
 rufter
 rug
 rugs
@@ -1294,6 +1319,7 @@ satinets
 satinette
 satinettes
 satins
+satiny
 scally
 scanties
 scanty
@@ -1331,6 +1357,7 @@ sergers
 serges
 serviette
 serviettes
+sews
 sexwear
 shakoes
 shakos
@@ -1354,6 +1381,7 @@ shirtdress
 shirtdresses
 shirted
 shirting
+shirtings
 shirtwaister
 shirtwaists
 shoeing
@@ -1366,6 +1394,7 @@ shtreimels
 silked
 silking
 silkwear
+silky
 skate
 skates
 skatewear
@@ -1374,6 +1403,7 @@ skimmers
 skirted
 skirtie
 skirting
+skirtings
 skiwear
 skufia
 skullcap
@@ -1384,6 +1414,7 @@ sleepers
 sleepingwear
 sleeved
 sleeving
+sleevings
 slicker
 slickers
 slimwear
@@ -1426,6 +1457,7 @@ spandexes
 spangenhelm
 spangle
 spangles
+spangly
 spat
 spats
 spectator
@@ -1509,11 +1541,13 @@ taches
 tacking
 taenia
 taenias
+taeniases
 taffeta
 taffetas
 tailcoats
 tailored
 tailoring
+tailorings
 tails
 talaria
 tallis
@@ -1543,6 +1577,7 @@ teenswear
 teenwear
 tenia
 tenias
+teniases
 tenniswear
 tenter
 tenterhook
@@ -1599,6 +1634,7 @@ turtles
 tuxedoes
 tweed
 tweeds
+tweedy
 txapela
 tyrolean
 ulster
@@ -1627,6 +1663,7 @@ vacationwear
 vakass
 veghar
 veiled
+veiledly
 veiling
 veilings
 velour
@@ -1634,11 +1671,14 @@ velours
 velveted
 velveteen
 velveteens
+velvets
 ventail
 ventails
 vested
 vesting
+vestings
 vestiture
+vestmental
 vesture
 vestures
 vetiver
@@ -1674,6 +1714,7 @@ watchbands
 watchstrap
 waterproofed
 waterproofing
+waterproofings
 waterproofs
 wearable
 wearables
@@ -1708,7 +1749,9 @@ woolenwear
 woolled
 woollen
 woollens
+wools
 woolwear
+wornness
 worsted
 worsteds
 wrap

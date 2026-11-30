@@ -29,6 +29,7 @@ anchisaurus
 androsphinx
 androsphinxes
 angeled
+angelical
 angeling
 animagus
 ankylosaurus
@@ -44,7 +45,10 @@ arachne
 archaeopteryx
 archaeopteryxes
 archaeornis
+archangelic
+archangelical
 archosaur
+archosaurian
 archosaurs
 aspidochelone
 atlantosaurus
@@ -95,7 +99,9 @@ bugs
 bunyip
 bunyips
 cacodaemon
+cacodaemonic
 cacodemon
+cacodemonic
 cacodemons
 caladrius
 camarasaurus
@@ -103,6 +109,7 @@ carnosaur
 carnosaurs
 castled
 castling
+castlings
 catoblepas
 ceratops
 ceratosaurus
@@ -115,6 +122,8 @@ chasers
 cherub
 cherubs
 chickatrice
+chimeral
+chimerical
 chupacabras
 churel
 claosaurus
@@ -129,7 +138,10 @@ crocodile
 crocodiles
 crocotta
 cursed
+cursedly
+cursedness
 cursing
+cyclopean
 dahu
 daimons
 deinodon
@@ -141,9 +153,12 @@ demigods
 demiurges
 demoness
 demonesses
+demoniac
 deviled
 deviling
 devilish
+devilishly
+devilishness
 devilled
 devilling
 diapsid
@@ -178,10 +193,13 @@ dwarfette
 dwarfie
 dwarfing
 dwarfish
+dwarfishly
+dwarfishness
 dwarfmaid
 dwarrowdam
 dybbuks
 eblis
+elementally
 elementals
 elfess
 elfette
@@ -194,17 +212,19 @@ elfwoman
 enantiornithine
 ent
 eon
+eonian
 eons
 eoten
 epimacus
 ettin
 eudaemon
+eudaemonic
 eudaemons
 eudemon
+eudemonic
 eudemons
 fachan
 faeling
-faeries
 fairie
 fairykind
 fairylet
@@ -226,6 +246,8 @@ firefox
 fish
 fishes
 fishman
+fishy
+folklores
 fossil
 fossils
 frabjous
@@ -236,10 +258,13 @@ gargoyles
 ghast
 ghosted
 ghosting
+ghostings
 giantesses
+gigantic
 gigantosaurus
 gillygaloo
 glawackus
+gnomic
 goblette
 gobliness
 gorgosaurus
@@ -269,6 +294,7 @@ hellhounds
 hellspawn
 henatrice
 hengeyokai
+heroical
 hexing
 hidebehind
 hillfolk
@@ -285,6 +311,7 @@ houri
 houris
 huldre
 hulijing
+hydrases
 hylaeosaurus
 hypostasis
 hypsilophodon
@@ -323,6 +350,7 @@ kirin
 kitsune
 knighted
 knighting
+knightly
 kobold
 kobolds
 korr
@@ -392,6 +420,8 @@ muggle
 muggles
 mumak
 mummying
+mythic
+mythical
 mythologist
 mythologists
 mythologization
@@ -413,6 +443,7 @@ nkishi
 nkisi
 nothosaur
 nuckelavee
+numinous
 oathsex
 ogress
 ogresses
@@ -443,6 +474,7 @@ peri
 peris
 peryton
 phantasma
+phantasmal
 phantasms
 phytosaur
 pixiu
@@ -491,10 +523,13 @@ rocs
 rougarou
 rusalka
 saint
+saintly
 satori
 satoris
 satyr
 satyral
+satyric
+satyrical
 satyrs
 scelidosaurus
 scolopendra
@@ -503,6 +538,8 @@ seeker
 seekers
 selkie
 selkies
+seraphic
+seraphical
 seraphs
 serpopard
 shaitans
@@ -525,8 +562,11 @@ snitches
 snoligoster
 spelled
 spelling
+spellings
 sphenodontia
 spirited
+spiritedly
+spiritedness
 spiriting
 spriggan
 squalodon
@@ -556,6 +596,7 @@ theropod
 theropods
 thespesius
 thurse
+titanic
 tommyknocker
 tomte
 torosaurus
@@ -570,6 +611,7 @@ tripodero
 trolled
 trolless
 trolling
+trollings
 trollish
 trow
 trows
@@ -608,6 +650,7 @@ wights
 witched
 witcher
 witching
+witchings
 wivern
 wiverns
 wizarding

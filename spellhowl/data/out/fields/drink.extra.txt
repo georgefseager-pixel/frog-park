@@ -8,6 +8,7 @@ airan
 akvavit
 akvavits
 alcoholature
+alcoholic
 alcopop
 alcopops
 aleberry
@@ -57,6 +58,7 @@ becharita
 beergarita
 beerita
 beertini
+beery
 benedictine
 beno
 berrytini
@@ -90,14 +92,17 @@ bootleg
 bootlegs
 booze
 boozes
+boozy
 borhani
 bottled
 bottling
+bottlings
 bourbons
 boza
 braggett
 bramble
 brambles
+brambly
 brandies
 brandying
 brewage
@@ -106,6 +111,7 @@ brewed
 breweries
 brewery
 brewing
+brewings
 brotini
 bubblies
 bubbly
@@ -117,6 +123,7 @@ busaa
 butter
 buttermilks
 butters
+butyraceous
 cabarets
 cachiri
 cafe
@@ -138,6 +145,7 @@ cassiri
 cassis
 cassises
 cauim
+caves
 caxiri
 cha
 chacha
@@ -188,6 +196,7 @@ collins
 collinses
 compotator
 compressed
+compressedly
 congener
 congeners
 congou
@@ -242,6 +251,7 @@ draught
 drinkable
 drinkables
 drinking
+drinkings
 egghot
 eggnogs
 elixir
@@ -255,6 +265,7 @@ fermented
 fernet
 firewaters
 fizzes
+fizzy
 flavored
 flip
 flips
@@ -277,6 +288,7 @@ gins
 gintini
 glassed
 glassing
+glassy
 glogg
 gloggs
 goldwasser
@@ -334,6 +346,7 @@ jeropiga
 jocolatte
 juiced
 juicing
+juicy
 juke
 jukes
 juleps
@@ -417,6 +430,7 @@ margatini
 mastika
 matchatini
 mating
+matings
 mauby
 mead
 meads
@@ -434,6 +448,7 @@ mijiu
 milked
 milking
 milktini
+milky
 mistelle
 mocktail
 mocktails
@@ -506,8 +521,10 @@ overproof
 palinka
 paloma
 panakam
+paradisal
 paradise
 paradises
+paradisiacal
 parakari
 passiontini
 pastises
@@ -655,6 +672,7 @@ sencha
 servings
 sgroppino
 shaking
+shakings
 shandies
 shandy
 shandygaff
@@ -692,6 +710,8 @@ sours
 soygurt
 spearmint
 spearmints
+spiritous
+spirituous
 spirytus
 spritzers
 squashed
@@ -752,7 +772,10 @@ thermos
 thermoses
 thickshake
 thirsted
+thirstily
+thirstiness
 thirsting
+thirsts
 thuthse
 tibicos
 ticklebrain
@@ -761,6 +784,7 @@ tipples
 tisanes
 toasted
 toasting
+toastings
 toddies
 togwa
 tombo
@@ -785,7 +809,9 @@ varietals
 veisalgia
 vermouths
 vesper
+vinaceous
 vinos
+vinous
 vintage
 vintages
 vodkarita
@@ -797,16 +823,20 @@ wassail
 wassails
 watered
 watering
+waterings
 waterish
 watermelonrita
 watermelontini
+watery
 whiskeys
 whiskeytini
 white
 whites
 winearita
 winetini
+winey
 wining
+winy
 wort
 worts
 yagona

@@ -2,6 +2,7 @@ aardvarks
 aardwolf
 aardwolves
 abalones
+abomasal
 abomasum
 abortus
 abortuses
@@ -33,6 +34,7 @@ achatinid
 acidophil
 acidophile
 acidophiles
+acidophilic
 acidophils
 acidophilus
 acmaea
@@ -61,8 +63,10 @@ actiniid
 actinioidean
 actinoceratid
 actinomyces
+actinomycetal
 actinomycete
 actinomycetes
+actinomycetous
 actinopod
 actinoptygian
 actinosporean
@@ -114,6 +118,8 @@ agrimi
 agriolimacid
 akerid
 ala
+alary
+alate
 albacore
 albacores
 albatross
@@ -132,6 +138,7 @@ alewife
 alewives
 alga
 algae
+algal
 algas
 allantois
 allantonematid
@@ -147,6 +154,7 @@ allosaurs
 allosauruses
 alsatian
 alula
+alular
 alvinellid
 alvinoconchid
 amadavat
@@ -156,22 +164,33 @@ amberfishes
 amberjacks
 amblypygid
 ambonychiid
+ambulacral
 ambulacrarian
 ambulacrum
 ameba
+ameban
 amebas
+amebic
+amebous
 ammocoete
 ammocoetes
 ammotrechid
+amnic
 amnion
+amnionic
 amnions
 amnios
 amniote
 amniotes
+amniotic
 amoeba
+amoeban
 amoebas
+amoebic
+amoebous
 ampharetid
 amphibia
+amphibious
 amphidiploid
 amphidiploids
 amphilinid
@@ -187,6 +206,7 @@ ampullinid
 anacondas
 anaerobe
 anaerobes
+anaerobiotic
 anancy
 anapsid
 anaspid
@@ -221,6 +241,7 @@ angleworm
 angleworms
 angora
 angoras
+angry
 anguine
 angustidontid
 angwantibo
@@ -257,6 +278,8 @@ anserines
 antbird
 antedonid
 antenna
+antennal
+antennary
 antennas
 anteosaur
 anteosaurid
@@ -272,6 +295,7 @@ anthracosaur
 anthracothere
 anthropoglot
 anthropoid
+anthropoidal
 anthropoids
 antilopine
 antinematodal
@@ -299,6 +323,8 @@ aphasmid
 aphelenchoidid
 apian
 apish
+apishly
+apishness
 aplacophoran
 aplustrid
 aplysiid
@@ -383,7 +409,9 @@ arrowworm
 arrowworms
 arthroderm
 arthromere
+arthromeric
 arthropleurid
+arthropodal
 artiodactyl
 artiodactyls
 arui
@@ -400,6 +428,7 @@ ascidiid
 ascoceratid
 ascophoran
 asinine
+asininely
 aspidobranch
 aspidochirotid
 aspidogastrid
@@ -461,16 +490,22 @@ babirussas
 babooness
 babuina
 baby
+bacillary
 bacillus
 backswimmer
 backswimmers
 backworm
 bacteria
+bacterial
 bacterias
+bacterioidal
 bacteriophage
 bacteriophages
+bacteriophagic
+bacteriophagous
 bacterium
 bacteroid
+bacteroidal
 bacteroids
 bactritoid
 badgered
@@ -501,6 +536,7 @@ bantings
 baphetid
 barb
 barbel
+barbellate
 barbels
 barbets
 barbs
@@ -509,6 +545,7 @@ barked
 barker
 barkers
 barking
+barky
 barling
 barned
 barning
@@ -561,7 +598,10 @@ beards
 beared
 bearess
 bearing
+bearings
 bearish
+bearishly
+bearishness
 bearlet
 bearling
 beastkind
@@ -580,6 +620,7 @@ beeve
 beeves
 belemnite
 belemnites
+belemnitic
 belemnoid
 bellbird
 bellbirds
@@ -596,6 +637,7 @@ benthosuchid
 bergall
 beroe
 beroid
+bestial
 bestialist
 bettong
 biarmosuchian
@@ -616,12 +658,14 @@ bintlet
 binturong
 binturongs
 biped
+bipedal
 bipeds
 bipinnaria
 bipinnarias
 birded
 birdikin
 birding
+birdings
 bisons
 bitched
 bitching
@@ -660,19 +704,27 @@ blastocele
 blastocoel
 blastocoele
 blastocoeles
+blastocoelic
 blastocoels
 blastocysts
 blastoderm
+blastodermatic
+blastodermic
 blastoderms
 blastodisc
 blastodiscs
 blastoid
 blastomere
 blastomeres
+blastomeric
+blastoporal
 blastopore
 blastopores
+blastoporic
 blastosphere
+blastospheric
 blastula
+blastular
 blastulas
 blattodean
 blattoid
@@ -790,6 +842,7 @@ brambling
 bramblings
 brancher
 branchia
+branchial
 branchiopod
 branchiopodan
 branchiopods
@@ -843,6 +896,7 @@ brugiasis
 brumby
 brush
 brushes
+brushy
 brute
 brutes
 bryozoans
@@ -877,6 +931,7 @@ bullbat
 bullbats
 bulldogged
 bulldogging
+bulldoggings
 bulled
 bullfinch
 bullfinches
@@ -885,9 +940,12 @@ bullheads
 bullid
 bulling
 bullish
+bullishly
+bullishness
 bullmastiff
 bullmastiffs
 bullocks
+bullocky
 bullpup
 bullterrier
 bullterriers
@@ -1045,6 +1103,8 @@ caribes
 caribous
 carinate
 carnivorous
+carnivorously
+carnivorousness
 carnosaur
 carnosaurs
 carpoid
@@ -1062,6 +1122,8 @@ carthorses
 caruncle
 caruncles
 caruncula
+caruncular
+carunculous
 carvel
 carvels
 carybdeid
@@ -1081,6 +1143,7 @@ catamountain
 catamounts
 catarrhine
 catarrhines
+catarrhinian
 catbirds
 catenotaeniid
 catenulid
@@ -1141,6 +1204,7 @@ ceratopsian
 ceratopsians
 ceratosaurus
 cercaria
+cercarial
 cercarias
 cercus
 cere
@@ -1170,6 +1234,7 @@ chachalaca
 chacma
 chacmas
 chaeta
+chaetal
 chaetetid
 chaetodermatid
 chaetodon
@@ -1218,6 +1283,7 @@ cheirurid
 chela
 chelas
 chelicera
+cheliceral
 chelodid
 chelonian
 chelonians
@@ -1274,11 +1340,13 @@ chiton
 chitonid
 chitons
 chlamydia
+chlamydial
 chlamyphore
 chlorella
 chlorellas
 chlorophyl
 chlorophyll
+chlorophyllous
 chlorophylls
 choanocyte
 choanocytes
@@ -1298,11 +1366,13 @@ chordodid
 chordomesoderm
 chorioallantois
 chorion
+chorionic
 chorions
 choristid
 choughs
 chow
 chows
+chowses
 chromadorean
 chromadorid
 chronid
@@ -1320,6 +1390,7 @@ chukar
 chukars
 chulengo
 chum
+chummy
 chums
 chunga
 churra
@@ -1396,6 +1467,7 @@ coat
 coatis
 coats
 cobias
+coccal
 cocci
 coccidium
 coccobacillus
@@ -1451,6 +1523,8 @@ colobuses
 colossendeid
 colosteid
 coltish
+coltishly
+coltishness
 colubrid
 colubrids
 colugo
@@ -1622,6 +1696,7 @@ croup
 croupe
 croupes
 croups
+croupy
 crowbait
 crowbaits
 crowed
@@ -1653,6 +1728,8 @@ cunjevoi
 cunji
 cunner
 cunners
+cupric
+cupular
 cupule
 cupules
 curassow
@@ -1670,6 +1747,7 @@ cuspidariid
 cuticle
 cuticles
 cuticula
+cuticular
 cutlassfish
 cutlassfishes
 cuttlefishes
@@ -1681,6 +1759,7 @@ cyanobacteria
 cyathophylloid
 cyclidan
 cyclocoelid
+cyclopean
 cyclophyllid
 cyclophyllidean
 cyclorhagid
@@ -1694,6 +1773,7 @@ cymbuliid
 cynodont
 cynodonts
 cynognathid
+cyprian
 cyprid
 cypridid
 cypridinid
@@ -1911,6 +1991,7 @@ dorbeetle
 dorbeetles
 dorid
 dories
+dorsal
 dorsum
 dorvilleid
 dory
@@ -1926,6 +2007,7 @@ dowitcher
 dowitchers
 down
 downs
+downy
 dracunculoid
 dragling
 dragonet
@@ -1961,6 +2043,7 @@ ducked
 duckess
 ducking
 duckish
+duckishes
 ducklet
 dug
 dugesiid
@@ -2014,6 +2097,8 @@ ecrevisse
 ectoblast
 ectoblasts
 ectoderm
+ectodermal
+ectodermic
 ectoderms
 ectoparasite
 ectoparasites
@@ -2100,6 +2185,7 @@ endoderms
 endomyarian
 endoparasite
 endoparasites
+endoparasitic
 endothiodontid
 enoplid
 entellus
@@ -2178,6 +2264,7 @@ eubacterium
 eubilaterian
 eucaryote
 eucaryotes
+eucaryotic
 eucynodontian
 eudendriid
 euechinoid
@@ -2190,6 +2277,7 @@ euglenoids
 euharamiyidan
 eukaryote
 eukaryotes
+eukaryotic
 eulimid
 eumetazoan
 eunicid
@@ -2242,6 +2330,7 @@ fanged
 fanworm
 farmed
 farming
+farmings
 fasciolid
 fatling
 fatlings
@@ -2257,6 +2346,7 @@ fawnsfoot
 feague
 feather
 feathers
+feathery
 feeder
 feeler
 feelers
@@ -2267,6 +2357,7 @@ female
 fenestellid
 fenestrate
 fenestrid
+fetal
 fetlock
 fetlocks
 fices
@@ -2310,7 +2401,10 @@ fisher
 fishers
 fishess
 fishet
+fishily
+fishiness
 fishing
+fishings
 fishling
 fishmoth
 fishworm
@@ -2360,13 +2454,19 @@ float
 floats
 flocked
 flocking
+flockings
 floscularian
 flosculariid
 flounder
 flounders
 flowk
+fluffily
+fluffiness
 flukeworm
+flukey
+fluky
 flycatchers
+foetal
 foot
 foots
 foram
@@ -2401,6 +2501,8 @@ foulmart
 foumart
 foxess
 foxhounds
+foxily
+foxiness
 foxlet
 foxling
 foxy
@@ -2414,6 +2516,7 @@ frogfish
 frogfishes
 frogged
 frogging
+froggings
 froggy
 froghopper
 froghoppers
@@ -2430,6 +2533,8 @@ fungian
 fungite
 furcula
 furriend
+furrily
+furriness
 gadflies
 gadfly
 gadilid
@@ -2516,6 +2621,7 @@ gerenuks
 gerfalcon
 gerfalcons
 germ
+germinal
 germs
 ghoont
 ghostfish
@@ -2523,9 +2629,11 @@ ghostfishes
 giant
 giardia
 giardias
+giardiases
 gibbon
 gibbons
 giddyup
+gigantic
 gigantosaurus
 gigster
 gilled
@@ -2550,6 +2658,7 @@ glossinas
 glossiphoniid
 glowworms
 glutton
+gluttonous
 gluttons
 glycymeridid
 gnatcatcher
@@ -2638,6 +2747,7 @@ graybacks
 graylag
 graylags
 grays
+grazings
 grebes
 green
 greenbottle
@@ -2721,6 +2831,7 @@ hacked
 hackee
 hackees
 hacking
+hackings
 hackle
 hackney
 hackneys
@@ -2742,6 +2853,7 @@ hairstreaks
 hairtail
 hairworm
 hairworms
+hairy
 hake
 hakes
 halcampid
@@ -2773,6 +2885,7 @@ hamadryads
 hammerhead
 hammerheads
 handed
+handedness
 handing
 hangbird
 hangbirds
@@ -2812,7 +2925,10 @@ hawked
 hawkie
 hawkies
 hawking
+hawkings
 hawkish
+hawkishly
+hawkishness
 hawkling
 hawkmoth
 hawkmoths
@@ -2859,6 +2975,7 @@ herbivorous
 hercoglossid
 herded
 herding
+herdings
 hermaeid
 herpes
 herpeses
@@ -2886,7 +3003,10 @@ hexapods
 hexing
 hiatellid
 hibbertopterid
+hibernates
+hibernations
 hiding
+hidings
 highlander
 highlanders
 himanimide
@@ -2954,6 +3074,7 @@ homalonotid
 homalorhagid
 homarine
 homeotherm
+homeothermic
 homeotherms
 homer
 homers
@@ -2962,11 +3083,13 @@ hominids
 hominoid
 hominoids
 homoiotherm
+homoiothermic
 homoiotherms
 homopteran
 homopterans
 homoscleromorph
 homotherm
+homothermic
 honeycreeper
 honeycreepers
 honeysucker
@@ -2985,7 +3108,9 @@ hoplonemertean
 hormathiid
 hornbills
 horned
+hornedness
 horning
+hornings
 hornpout
 hornpouts
 hornwrack
@@ -3040,6 +3165,7 @@ hydatinid
 hydractinian
 hydractiniid
 hydras
+hydrases
 hydrocenid
 hydrocoral
 hydroidean
@@ -3059,6 +3185,8 @@ hymenopterons
 hyolithid
 hypoblast
 hypoblasts
+hypodermal
+hypodermic
 hypodermis
 hypodermises
 hypogastrurid
@@ -3100,9 +3228,12 @@ inoceramid
 insectan
 insectivore
 insectivores
+insectivorous
 insectivory
 instars
 integument
+integumental
+integumentary
 integuments
 invertebrate
 invertebrates
@@ -3176,6 +3307,7 @@ juliid
 jumbuck
 jumbucks
 jument
+jumentous
 juncoes
 juncos
 juvenal
@@ -3201,6 +3333,7 @@ keet
 keets
 kelp
 kelpie
+kelpies
 kelps
 keraterpetontid
 kiangs
@@ -3212,6 +3345,7 @@ killers
 killifishes
 kills
 kines
+kineses
 kingbird
 kingbirds
 kingfish
@@ -3224,11 +3358,14 @@ kinkajou
 kinkajous
 kinorhynch
 kiting
+kitings
 kitling
 kitlings
 kittened
 kittening
 kittenish
+kittenishly
+kittenishness
 kittiwakes
 kiwi
 kiwis
@@ -3276,10 +3413,12 @@ lagomorph
 lagomorphs
 laired
 lairing
+lairs
 lambed
 lambie
 lambies
 lambing
+lambings
 lambkin
 lambkins
 lambling
@@ -3317,6 +3456,7 @@ laridine
 lark
 larkling
 larvacean
+larval
 larvas
 larvule
 lasiocampid
@@ -3329,6 +3469,7 @@ laver
 lavers
 layered
 layering
+layerings
 leafhoppers
 leafworm
 leafworms
@@ -3381,6 +3522,7 @@ ligress
 lilac
 lilacs
 lilliput
+lilliputian
 lilliputs
 limaceous
 limacid
@@ -3442,6 +3584,7 @@ lobopod
 lobopodian
 lobstered
 lobstering
+lobsterings
 lobsterling
 lobworm
 lobworms
@@ -3483,6 +3626,7 @@ lug
 lugs
 lugworm
 lugworms
+lumbar
 lumbricine
 lumbriculid
 lumbrinerid
@@ -3532,6 +3676,7 @@ madreporians
 madreporiform
 madreporite
 madreporites
+maggoty
 mahimahi
 mahimahis
 maiasaura
@@ -3566,6 +3711,7 @@ mangabeys
 maninose
 mankind
 mankinds
+manly
 manoalide
 mansonellosis
 manta
@@ -3668,8 +3814,10 @@ merulinid
 mesenchyme
 mesenchymes
 mesoblast
+mesoblastic
 mesoblasts
 mesoderm
+mesodermal
 mesoderms
 mesogastropod
 mesohippus
@@ -3677,9 +3825,11 @@ mesomyarian
 mesozoan
 mesozoans
 metabola
+metacarpal
 metacarpus
 metamere
 metameres
+metameric
 metastrongylid
 metatherian
 metazoans
@@ -3690,6 +3840,7 @@ mickeys
 microarthropod
 microbe
 microbes
+microbial
 microbrachid
 microcionid
 microconch
@@ -3749,6 +3900,7 @@ modulid
 mojarra
 mojarras
 mokes
+molal
 molas
 molgophid
 mollies
@@ -3767,6 +3919,9 @@ mombie
 monad
 monads
 monal
+monarchal
+monarchic
+monarchical
 monaul
 moneran
 monerans
@@ -3834,7 +3989,11 @@ mouselet
 mouseling
 mousers
 mouses
+mousey
+mousily
+mousiness
 mousing
+mousings
 mousy
 mouthbreeder
 mouthbreeders
@@ -4240,6 +4399,8 @@ owlets
 owlie
 owling
 owlish
+owlishly
+owlishness
 owly
 oxen
 oxkind
@@ -4255,6 +4416,7 @@ oystered
 oysterfish
 oysterfishes
 oystering
+oysterings
 oysterling
 oysterous
 ozobranchid
@@ -4263,11 +4425,15 @@ pacemaker
 pacemakers
 pacesetter
 pacesetters
+pachydermal
 pachydermatous
+pachydermic
+pachydermous
 pachyderms
 packed
 packhorses
 packing
+packings
 packrat
 pad
 paddlefish
@@ -4280,6 +4446,7 @@ padnags
 pads
 paint
 painter
+painterly
 painters
 paints
 palaeonemertean
@@ -4331,6 +4498,8 @@ paraquet
 paraquets
 parasite
 parasites
+parasitic
+parasitical
 parasquillid
 parasquilloid
 parazoan
@@ -4376,6 +4545,7 @@ patellid
 patelline
 patelloid
 pathogen
+pathogenic
 pathogens
 paulista
 paurodontid
@@ -4425,6 +4595,7 @@ pelagiellid
 pelagiid
 pelagothuriid
 pelecypod
+pelecypodous
 pelecypods
 pellicle
 pellicles
@@ -4465,6 +4636,7 @@ perissodactyl
 perissodactyls
 peristome
 peristomes
+peritoneal
 peritoneum
 peritoneums
 periwinkle
@@ -4558,6 +4730,7 @@ pike
 pikeblennies
 pikeblenny
 pikes
+pilar
 pilargid
 pilchard
 pilchards
@@ -4627,6 +4800,7 @@ planarias
 planariid
 planaxid
 plankton
+planktonic
 planktons
 planorbis
 plantigrade
@@ -4645,6 +4819,7 @@ platyrhacidan
 platyrrhine
 platyrrhines
 platyrrhinian
+platyrrhinic
 platyzoan
 plecopteran
 plecopterans
@@ -4674,6 +4849,7 @@ plumularian
 plumule
 plumules
 pluteus
+pneumococcal
 pneumococcus
 pneumodermatid
 poacher
@@ -4690,6 +4866,7 @@ pogge
 pogonophoran
 pogonophorans
 poikilotherm
+poikilothermic
 poikilotherms
 pointer
 pointers
@@ -4855,9 +5032,11 @@ proboscis
 proboscises
 procaryote
 procaryotes
+procaryotic
 procerithiid
 procerodid
 proconsul
+proconsular
 proconsuls
 procynosuchid
 productoid
@@ -4865,6 +5044,7 @@ proetid
 projapygid
 prokaryote
 prokaryotes
+prokaryotic
 prongbuck
 pronghorns
 pronotum
@@ -4979,6 +5159,7 @@ punkey
 punkeys
 punkie
 punkies
+pupal
 pupas
 pupinid
 puppyish
@@ -5009,6 +5190,7 @@ pythonine
 pyurid
 quab
 quadruped
+quadrupedal
 quadrupeds
 quaggas
 quahaug
@@ -5052,6 +5234,7 @@ ragworm
 ragworms
 railed
 railing
+railings
 ralline
 ranarian
 rangiferine
@@ -5069,6 +5252,7 @@ ratites
 rattails
 ratter
 ratters
+rattily
 rattish
 rattle
 rattlers
@@ -5076,6 +5260,7 @@ rattles
 ratty
 ravened
 ravening
+ravenings
 ray
 rays
 razorback
@@ -5169,6 +5354,7 @@ ricebird
 ricebirds
 ricinuleid
 rickettsia
+rickettsial
 rickettsias
 ridgel
 ridgeling
@@ -5204,6 +5390,7 @@ roan
 roans
 roared
 roaring
+roarings
 robalo
 robalos
 rockfish
@@ -5337,6 +5524,7 @@ sassabies
 sassaby
 satin
 satins
+satiny
 saturniid
 saturniids
 saukiid
@@ -5461,6 +5649,7 @@ seagrass
 seagrasses
 sealed
 sealing
+sealings
 seamare
 seamouse
 searcher
@@ -5495,6 +5684,7 @@ serotines
 serow
 serows
 serpentine
+serpentinely
 serpentines
 serpula
 serpulid
@@ -5532,6 +5722,8 @@ sheatfishes
 sheathbills
 sheepdogs
 sheepish
+sheepishly
+sheepishness
 sheepling
 sheepsheads
 sheepstealer
@@ -5573,6 +5765,7 @@ shrimped
 shrimpfish
 shrimping
 shrimplet
+shrimpy
 shyer
 shyers
 siamang
@@ -5629,6 +5822,7 @@ sitters
 skaddon
 skated
 skating
+skatings
 skilletfish
 skilletfishes
 skimmer
@@ -5655,6 +5849,8 @@ slowworms
 slugged
 slugging
 sluggish
+sluggishly
+sluggishness
 smallmouths
 smelt
 smelts
@@ -5681,6 +5877,7 @@ snakeling
 snakess
 snakestar
 snaking
+snaky
 snapper
 snappers
 snipe
@@ -5707,6 +5904,7 @@ solasterid
 soldier
 soldierfish
 soldierfishes
+soldierly
 soldiers
 sole
 solecurtid
@@ -5778,6 +5976,8 @@ spidering
 spiderish
 spiderlet
 spiderling
+spidery
+spinal
 spine
 spines
 spintherid
@@ -5828,6 +6028,7 @@ sporozoans
 sporozoite
 sporozoites
 sportellid
+sportively
 spotted
 spouter
 spouters
@@ -5864,6 +6065,7 @@ squirrelly
 stabled
 stablemates
 stabling
+stablings
 staged
 staggard
 staggards
@@ -5874,11 +6076,13 @@ staghorns
 staghound
 staghounds
 staging
+stagings
 stahleckeriid
 standard
 standards
 staph
 staphs
+staphylococcal
 staphylococci
 staphylococcus
 starfishes
@@ -5894,6 +6098,7 @@ steenboks
 steeplechasers
 steered
 steering
+steerings
 steerling
 stegosaur
 stegosaurs
@@ -5907,6 +6112,7 @@ stenoglossan
 stenostomid
 stenothecid
 stentor
+stentorian
 stentors
 stepper
 steppers
@@ -5951,6 +6157,7 @@ strep
 streps
 strepsipteran
 streptobacillus
+streptococcal
 streptococci
 streptococcus
 streptomyces
@@ -5971,6 +6178,7 @@ struthious
 studded
 studdery
 studding
+studdings
 studhorse
 studhorses
 stumpknocker
@@ -6081,6 +6289,7 @@ tabby
 taclobo
 taenia
 taenias
+taeniases
 taeniid
 taenioglossan
 taenioid
@@ -6089,6 +6298,7 @@ taguan
 tagworm
 tailed
 tailing
+tailings
 tailorbird
 tailorbirds
 tainoceratid
@@ -6171,6 +6381,7 @@ tenrec
 tenrecs
 tentacle
 tentacles
+tentacular
 teratembiid
 tercelet
 tercelets
@@ -6257,6 +6468,7 @@ thrip
 thripid
 throat
 throats
+throaty
 throstle
 throstles
 thunderbug
@@ -6272,10 +6484,13 @@ thysanurans
 tichodrome
 ticked
 ticking
+tickings
 tickspider
 tiercel
 tiercels
 tigerish
+tigerishly
+tigerishness
 tigerly
 tigery
 tiglon
@@ -6320,6 +6535,7 @@ tongueworm
 tonkinese
 tooth
 tooths
+toothy
 topi
 topis
 topknot
@@ -6423,6 +6639,7 @@ trogulid
 trombiculid
 trombidiid
 trophoblast
+trophoblastic
 trophoblasts
 trophozoite
 trophozoites
@@ -6547,6 +6764,7 @@ unionoid
 univalve
 univalves
 urethra
+urethral
 urethras
 urial
 urials
@@ -6567,6 +6785,7 @@ vaginulid
 valvatid
 valve
 valves
+valvular
 vampyromorph
 vampyropod
 vampyroteuthid
@@ -6595,6 +6814,7 @@ velellid
 veliger
 veligers
 velociraptors
+venous
 vent
 ventriculus
 vents
@@ -6603,6 +6823,7 @@ verdins
 veretillid
 vermian
 vermin
+verminous
 vermins
 vermiparous
 vermiphobia
@@ -6617,9 +6838,12 @@ vestlet
 vetulicolid
 vibrio
 vibrion
+vibrionic
 vibrions
 vibrios
+vibrioses
 vibrissa
+viceregal
 viceroy
 viceroys
 vicuna
@@ -6631,6 +6855,7 @@ viperess
 viperine
 viperish
 viperling
+viral
 vireos
 virgulariid
 virion
@@ -6656,6 +6881,7 @@ vorticella
 vorticellas
 vulpine
 vulturine
+vulturous
 waeringopterid
 wagtails
 wagyu
@@ -6678,6 +6904,7 @@ warhorse
 warhorses
 warragal
 warragals
+warrens
 warrigal
 warrigals
 warthoglet
@@ -6685,6 +6912,8 @@ warthogs
 wartyback
 washugyu
 waspish
+waspishly
+waspishness
 watchdog
 watchdogs
 waterbird
@@ -6707,6 +6936,7 @@ weaverbird
 weaverbirds
 weavers
 web
+webby
 webfoot
 webs
 webspinner
@@ -6722,6 +6952,7 @@ whaitsiid
 whaled
 whalesucker
 whaling
+whalings
 whalish
 wheatears
 wheatworm
@@ -6796,6 +7027,8 @@ wolffish
 wolffishes
 wolfhounds
 wolfish
+wolfishly
+wolfishness
 wolfkin
 wolfling
 wolverine
@@ -6812,6 +7045,7 @@ wools
 world
 worlds
 wormed
+worminess
 worming
 wormish
 wormy

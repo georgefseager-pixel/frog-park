@@ -7622,7 +7622,6 @@ grandson
 grange
 granger
 granite
-grannies
 granny
 grant
 granted
@@ -9340,6 +9339,7 @@ junior
 juniors
 junk
 junkie
+junkies
 junta
 jurisdiction
 jurisdictions
@@ -13863,6 +13863,7 @@ redwoods
 reel
 reelection
 reels
+reeves
 ref
 refer
 referee
@@ -16488,7 +16489,6 @@ strippers
 stripping
 strips
 strive
-strives
 striving
 stroke
 strokes

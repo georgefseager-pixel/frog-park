@@ -51,6 +51,8 @@ amperometer
 amylometer
 anemometer
 anemometers
+anemometric
+anemometrical
 anemorumbometer
 angulometer
 anthracometer
@@ -61,6 +63,10 @@ aphrometer
 applauseometer
 aquameter
 arbor
+arborary
+arboreal
+arborical
+arborous
 arbors
 arcograph
 ard
@@ -115,6 +121,8 @@ bar
 barkometer
 barometer
 barometers
+barometric
+barometrical
 barongs
 barrette
 barrettes
@@ -126,6 +134,7 @@ bastinadoes
 bat
 bathometer
 bathymeter
+bathymetrical
 batlet
 baton
 batons
@@ -168,10 +177,12 @@ bit
 bits
 bitstock
 bitstocks
+bitty
 blackjack
 blackjacks
 bladed
 blading
+bladings
 blakey
 blenders
 blowtorch
@@ -186,6 +197,7 @@ boline
 bolo
 bolometer
 bolometers
+bolometric
 bolos
 bolted
 bolting
@@ -230,6 +242,7 @@ broomsticks
 brotform
 brushed
 brushing
+brushy
 bucker
 buckers
 bucketed
@@ -251,11 +264,14 @@ burnisher
 burnishers
 burr
 burrs
+burry
 burs
+burses
 button
 buttonhook
 buttonhooks
 buttons
+buttony
 butyrometer
 buzzie
 buzzies
@@ -277,6 +293,7 @@ camshafts
 candlesnuffer
 candlesnuffers
 caning
+canings
 capnometer
 carabiner
 carabiners
@@ -374,6 +391,7 @@ colander
 colanders
 colorimeter
 colorimeters
+colorimetric
 colourimeter
 colposcope
 colposcopes
@@ -440,6 +458,7 @@ crossbars
 crosscut
 crosscuts
 crosse
+crosses
 crotchet
 crotchets
 croze
@@ -502,6 +521,7 @@ dibble
 dibbles
 die
 dies
+dieses
 diffractometer
 diffractometers
 dilatometer
@@ -544,6 +564,7 @@ dredger
 dredgers
 drilled
 drilling
+drillings
 drinkometer
 drivebolt
 driveshaft
@@ -553,6 +574,7 @@ dromometer
 drosometer
 droved
 droving
+drovings
 drumstick
 drumsticks
 drunkometer
@@ -628,6 +650,7 @@ fiddlestick
 fiddlesticks
 fieldmeter
 filing
+filings
 firestick
 firestriker
 fishgig
@@ -666,6 +689,7 @@ forcepses
 foremast
 foremasts
 forked
+forkedly
 forking
 fpoon
 fret
@@ -702,11 +726,13 @@ gangplow
 gangplows
 gangs
 gas
+gaseous
 gases
 gasket
 gaskets
 gasometer
 gasometers
+gassy
 gaugemeter
 gavels
 gig
@@ -717,6 +743,8 @@ gleucometer
 globulimeter
 glucometer
 glueing
+glues
+gluey
 gluing
 goniometer
 goniometers
@@ -725,7 +753,6 @@ gradiometer
 gradiometers
 graniteware
 granitewares
-grannies
 granny
 granulometer
 graphometer
@@ -739,6 +766,7 @@ gravelometer
 gravers
 gravimeter
 gravimeters
+gravimetric
 grid
 griddles
 gridiron
@@ -757,6 +785,7 @@ gutters
 gyrometer
 hacked
 hacking
+hackings
 haematometer
 haemometer
 haft
@@ -781,6 +810,7 @@ handlebar
 handlebars
 handled
 handling
+handlings
 handsaws
 handspike
 handspikes
@@ -839,6 +869,7 @@ howel
 hubometer
 hydrometer
 hydrometers
+hydrometric
 hydrotachymeter
 hyetometer
 hygrometer
@@ -849,6 +880,7 @@ icterometer
 idiometer
 immitanciometer
 implement
+implemental
 implements
 inclinometer
 inclinometers
@@ -915,6 +947,7 @@ knemometer
 knifed
 knifes
 knifing
+knifings
 knobkerrie
 knobkerries
 knobkerry
@@ -1059,6 +1092,8 @@ micrometer
 micrometers
 microscope
 microscopes
+microscopic
+microscopical
 middlebreaker
 milliammeter
 millivoltmeter
@@ -1104,6 +1139,7 @@ natrometer
 nauropometer
 needled
 needling
+needlings
 neolith
 neoliths
 neonatometer
@@ -1126,6 +1162,7 @@ nutdriver
 nutpick
 nutpicks
 nutsetter
+nutty
 oar
 oars
 occlusometer
@@ -1169,6 +1206,7 @@ ozonometer
 pachymeter
 paddled
 paddling
+paddlings
 padlock
 padlocks
 padsaw
@@ -1236,7 +1274,6 @@ photometers
 photoradiometer
 phthaleinometer
 phytometer
-pickaxes
 picked
 picking
 picklock
@@ -1375,6 +1412,7 @@ quills
 rachiometer
 racket
 rackets
+rackety
 racquet
 racquets
 radar
@@ -1401,6 +1439,7 @@ ramrods
 rams
 rasp
 rasps
+raspy
 ratemeter
 ratemeters
 ratiometer
@@ -1446,7 +1485,10 @@ roadometer
 roaster
 roasters
 roentgenometer
+ropey
 roping
+ropings
+ropy
 rotisserie
 rotisseries
 rotor
@@ -1456,6 +1498,7 @@ router
 routers
 rubber
 rubbers
+rubbery
 rugosimeter
 runway
 runways
@@ -1478,6 +1521,7 @@ samovars
 sandblaster
 sandblasters
 sap
+sappy
 saps
 sarcle
 saucepans
@@ -1617,6 +1661,7 @@ slungshots
 smoothers
 snake
 snakes
+snaky
 snuffer
 snuffers
 sociometer
@@ -1637,8 +1682,10 @@ sparables
 spars
 speared
 spearing
+spearings
 spectrometer
 spectrometers
+spectrometric
 speedometer
 speedometers
 spherometer
@@ -1647,6 +1694,7 @@ sphygmometer
 spidered
 spidering
 spiderish
+spidery
 spike
 spikes
 spindle
@@ -1735,6 +1783,7 @@ strickle
 strickles
 stringed
 stringing
+stringings
 strop
 strops
 style
@@ -1793,6 +1842,7 @@ tamper
 tampers
 tamps
 taping
+tapings
 tappet
 tappets
 taseometer
@@ -1808,6 +1858,7 @@ teaspoon
 teaspoons
 telescope
 telescopes
+telescopic
 teletopometer
 tellurometer
 tellurometers
@@ -1823,6 +1874,7 @@ thermocouple
 thermocouples
 thermometer
 thermometers
+thermometric
 thible
 thill
 thills
@@ -1857,6 +1909,7 @@ toolers
 toolhouse
 toolhouses
 tooling
+toolings
 toolshed
 toolsheds
 toothbrush
@@ -1953,8 +2006,10 @@ vicing
 vinometer
 viscometer
 viscometers
+viscometric
 viscosimeter
 viscosimeters
+viscosimetric
 vise
 vises
 visometer
@@ -1965,6 +2020,8 @@ voltmeters
 volumenometer
 volumeter
 volumeters
+volumetric
+volumetrical
 volumometer
 votometer
 wackometer
@@ -1996,6 +2053,7 @@ winch
 winches
 windmeter
 wiring
+wirings
 woks
 woodshed
 woodsheds
@@ -2009,6 +2067,7 @@ workshopped
 workshopping
 wrenched
 wrenching
+wrenchingly
 xanthometer
 xylometer
 xylospongium

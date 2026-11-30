@@ -147,6 +147,7 @@ pestle
 pick
 pickax
 pickaxe
+pickaxes
 picks
 pin
 pincer

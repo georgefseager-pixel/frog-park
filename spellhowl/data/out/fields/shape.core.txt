@@ -33,7 +33,6 @@ crescents
 crevice
 crevices
 cross
-crosses
 cube
 cubes
 curve

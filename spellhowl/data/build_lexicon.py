@@ -21,6 +21,12 @@ Run:  python3 data/build_lexicon.py         (from the spellhowl/ folder or anywh
 import base64, gzip, json, os, re, sys
 from collections import defaultdict
 
+# Reproducible builds: set iteration order (which lemma an inflected form is filed under, which of
+# two overlapping members wins) depends on Python's per-run string hash seed, so pin it.
+if os.environ.get('PYTHONHASHSEED') != '0':
+    os.environ['PYTHONHASHSEED'] = '0'
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, 'raw')
 WN = os.path.join(RAW, 'wordnet', 'package', 'dict')
@@ -199,11 +205,15 @@ def parse_data(pos_file, pos_tag):
             words.append(lemma)
             i += 2
         pcnt = int(t[i]); i += 1
-        ptrs = []
+        ptrs, der = [], []
         for _ in range(pcnt):
             ptrs.append((t[i], t[i + 1], t[i + 2]))
+            # word-level derivational / pertainym links (source word -> target word), e.g.
+            # iridescent -> iridescence: kept so a field can take a member's word family
+            if t[i] in ('+', '\\') and t[i + 3] != '0000':
+                der.append((int(t[i + 3][:2], 16), (t[i + 2].replace('s', 'a'), t[i + 1]), int(t[i + 3][2:], 16)))
             i += 4
-        syn[off] = dict(lex=LEXNAMES[lexfn], words=words, ptrs=ptrs, gloss=gloss.strip(), pos=pos_tag)
+        syn[off] = dict(lex=LEXNAMES[lexfn], words=words, ptrs=ptrs, der=der, gloss=gloss.strip(), pos=pos_tag)
     return syn
 
 print('Parsing WordNet 3.1 ...')
@@ -1060,6 +1070,93 @@ for w in ('malevolent', 'malevolence', 'ominous', 'baleful', 'menacing', 'sinist
     assert w in dark_c | dark_x, f'{w} should be dark'
 for w in ('ominous', 'sinister'):
     assert w not in bright_c | bright_x, f'{w} must not be bright'
+# ---------------------------------------------------------------------------------------------
+# Word families. A field takes a member's whole family as looser members, so if IRIDESCENT is
+# BRIGHT, so are IRIDESCENCE and IRIDESCENTLY, and STARS goes with STAR:
+#   - regular inflections (plurals, verb forms, -er/-est), when the dictionary has them as that word's
+#   - WordNet's word-level derivational links (and pertainyms) from the word's main senses only, so a
+#     stray minor sense does not drag in its relatives
+#   - everyday derivational suffixes when the result is a real word: -ness, -ly, -ent/-ence, -ant/-ance
+# Only one step from a member (no families of families), and dark and bright never cross.
+# ---------------------------------------------------------------------------------------------
+PERT_OF = defaultdict(set)   # adjective -> adverbs that point back at it (iridescent -> iridescently)
+for (p_, off), syn in SYN.items():
+    for si, (p2, o2), ti in syn['der']:
+        if p_ == 'r' and p2 == 'a' and (p2, o2) in SYN and si <= len(syn['words']) and ti <= len(SYN[(p2, o2)]['words']):
+            PERT_OF[SYN[(p2, o2)]['words'][ti - 1].lower()].add(syn['words'][si - 1].lower())
+
+def suffix_family(w, clear):
+    out = set()
+    pos = WN_POS.get(w, set())
+    # adjectives: -ness and -ly (gloomy -> gloominess, gloomily; gentle -> gently); a word that is also a
+    # noun only when it is a clear member (current, a water word, is not 'currently')
+    if 'a' in pos and ('n' not in pos or clear):
+        if w.endswith('y') and len(w) > 3: out |= {w[:-1] + 'iness', w[:-1] + 'ily'}
+        else: out |= {w + 'ness', w + 'ly'}
+        if w.endswith('le'): out.add(w[:-1] + 'y')
+    for a, b in (('ent', 'ence'), ('ent', 'ency'), ('ant', 'ance'), ('ant', 'ancy'), ('ence', 'ent'), ('ance', 'ant'), ('ic', 'ically')):
+        if w.endswith(a): out.add(w[:-len(a)] + b)
+    return out
+
+FAMILY_LINKS = {('a', 'n'), ('n', 'a'), ('a', 'r'), ('r', 'a'), ('a', 'v'), ('v', 'a')}
+
+# fields about qualities rather than things: their members can be adjectives in their own right
+QUALITY_FIELDS = {'dark', 'bright', 'feeling', 'colour', 'sound', 'weather', 'shape'}
+# fields about doing things: their clear members' verb forms belong too (dance -> dancing, swim -> swimming)
+ACTIVITY_FIELDS = {'dance', 'sport', 'game', 'music'}
+
+def word_family(w, clear, noun_only=False, verbs=True):
+    # plurals for every member; verb and comparative forms only for clear members where they fit (a loose
+    # GEM member like 'table' should not bring 'tabled', nor FOOD's 'ham' bring 'hammed')
+    pos = WN_POS.get(w, {'n'})
+    fam = {f for f in inflections(w, pos if clear and verbs else (pos & {'n'}) or {'n'}) if accepted.get(f) == w}
+    # WordNet links only from the word's main sense, and only to words whose own main sense that is
+    # (iridescent -> iridescence yes; stone -> stoner, clip -> clipper no)
+    # (a loose member of a field about things counts by its noun sense: current, a WATER word, is not 'currency')
+    for p_ in (('n',) if noun_only else ('n', 'v', 'a', 'r')):
+        for off in IDX[p_].get(w, [])[:1]:
+            syn = SYN.get((p_, off))
+            if not syn: continue
+            for si, (p2, o2), ti in syn['der']:
+                if si <= len(syn['words']) and syn['words'][si - 1].lower() == w and (p2, o2) in SYN and ti <= len(SYN[(p2, o2)]['words']):
+                    t = SYN[(p2, o2)]['words'][ti - 1].lower()
+                    # only links that keep the meaning: adjective <-> noun quality, adjective -> adverb,
+                    # adjective <-> verb (bright, brighten), noun -> adjective (star, starry). Not noun -> noun or
+                    # verb -> noun, which mostly make people and things (stone -> stoner, jewel -> jeweler)
+                    if (p_, p2) not in FAMILY_LINKS: continue
+                    if IDX[p2].get(t, [None])[0] == o2: fam.add(t)
+    if not noun_only or not (WN_POS.get(w, set()) & {'n', 'v'}):   # (mere, a lake, is not 'merely')
+        fam |= PERT_OF.get(w, set()) | suffix_family(w, clear)
+    return {f for f in fam if f != w and f == f.lower() and '_' not in f and f in INDEX}
+
+# hand-checked family members that drift (hurt and wounded are feelings, but their main WordNet sense
+# is the physical one, so it brings 'injury')
+FAMILY_DROP = {'feeling': set('injury injuries'.split())}
+
+fam_stats = {}
+for name, (core, extra) in FIELD_OUT.items():
+    add = set()
+    for w in core | extra:
+        q = name in QUALITY_FIELDS
+        add |= word_family(w, w in core, noun_only=not q, verbs=q or name in ACTIVITY_FIELDS)
+    add -= core | extra
+    add -= FAMILY_DROP.get(name, set())
+    for f in add: extra.add(f)
+    fam_stats[name] = len(add)
+# dark and bright never share a word: a family member that lands in both goes to neither, unless a
+# seed (or the other field's clear member) decides it
+dc, dx = FIELD_OUT['dark']; bc, bx = FIELD_OUT['bright']
+for w in list((dc | dx) & (bc | bx)):
+    lem = accepted.get(w, w)
+    keep_d = w in dc or w in DARK_SEEDS or lem in DARK_SEEDS
+    keep_b = w in bc or w in BRIGHT_SEEDS or lem in BRIGHT_SEEDS
+    if keep_d and keep_b: keep_d = keep_b = False
+    if not keep_d: dc.discard(w); dx.discard(w)
+    if not keep_b: bc.discard(w); bx.discard(w)
+print('  word families: ' + ', '.join(f'{k} +{v}' for k, v in fam_stats.items()))
+for w, f in (('iridescence', 'bright'), ('stars', 'space'), ('feathers', 'bird')):
+    assert w in FIELD_OUT[f][0] | FIELD_OUT[f][1], f'{w} should be {f}'
+
 HINTS = {k: v['hint'] for k, v in FIELDS.items()}
 HINTS.update({k: v['hint'] for k, v in SENTIMENT_FIELDS.items()})
 

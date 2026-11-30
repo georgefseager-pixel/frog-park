@@ -147,7 +147,6 @@ crazies
 crazy
 creeps
 cross
-crosses
 curiosity
 curious
 cynical
@@ -315,7 +314,6 @@ gratitude
 grief
 grievance
 grievances
-grieves
 grieving
 groggy
 grouchy
@@ -535,6 +533,7 @@ relaxed
 relief
 reliefs
 relieved
+relieves
 relish
 relishes
 reluctant

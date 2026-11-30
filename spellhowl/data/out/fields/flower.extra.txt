@@ -36,6 +36,7 @@ alfilerias
 alkanet
 alkanets
 allamanda
+alliaceous
 allium
 alliums
 aloe
@@ -48,6 +49,7 @@ amaranths
 amaryllid
 amaryllis
 amaryllises
+amentaceous
 aments
 ammobium
 amole
@@ -64,6 +66,7 @@ angelicas
 angelique
 angelonia
 anther
+antheral
 anthers
 anthurium
 anthuriums
@@ -152,6 +155,7 @@ bloodflower
 bloodroot
 bloodroots
 bloomed
+bloomings
 blossomed
 blossoming
 blowball
@@ -210,6 +214,7 @@ bugleweed
 bugleweeds
 bugloss
 buglosses
+bulbaceous
 bulbed
 bulbil
 bulbils
@@ -225,6 +230,7 @@ butterweed
 butterweeds
 butterwort
 butterworts
+buttonholes
 calaba
 calabash
 calabashes
@@ -236,6 +242,7 @@ calisayas
 callas
 calliandra
 calliopsis
+calyceal
 calypso
 calypsoes
 calypsos
@@ -277,6 +284,7 @@ cardoon
 cardoons
 carissa
 carpel
+carpellary
 carpels
 carpenteria
 carpetweed
@@ -330,6 +338,7 @@ chinkerinchee
 chionodoxa
 chionodoxas
 chive
+chlamydeous
 chlamys
 chlamyses
 chulan
@@ -387,10 +396,12 @@ cornels
 corolla
 corollas
 coronilla
+corsages
 corydalis
 corydalises
 corymb
 corymbs
+cosmic
 cosmos
 cosmoses
 costmaries
@@ -429,6 +440,7 @@ cymes
 cymule
 cypre
 cypres
+cypreses
 cypripedia
 cypripedium
 cypripediums
@@ -490,6 +502,7 @@ elecampanes
 elkwood
 elsholtzia
 endogen
+endogenic
 endogens
 endosperm
 endosperms
@@ -508,6 +521,7 @@ eucharis
 eucharises
 everlastings
 exogen
+exogenic
 exogens
 faham
 fairmaid
@@ -548,6 +562,8 @@ fleabanes
 fleawort
 fleaworts
 floppydock
+florally
+florals
 florets
 floribunda
 floribundas
@@ -556,6 +572,8 @@ floristry
 flowered
 floweret
 flowerets
+flowerily
+floweriness
 flowering
 fluellen
 fluellin
@@ -563,6 +581,9 @@ forgetting
 fothergilla
 foxtail
 foxtails
+fragrance
+fragrancy
+fragrantly
 frangipani
 frangipanis
 frangipanni
@@ -602,7 +623,9 @@ gardened
 gardening
 garget
 gargets
+garlands
 garlic
+garlicky
 garlics
 garlion
 gastrolobium
@@ -942,6 +965,7 @@ nasturtium
 nasturtiums
 neckweed
 nectarivore
+nectars
 needlebush
 needlewood
 nenuphar
@@ -1036,6 +1060,7 @@ perigone
 perigonium
 periwinkle
 periwinkles
+petalous
 phacelia
 phal
 phalaenopsid
@@ -1056,7 +1081,9 @@ pimpernels
 pineweed
 pinked
 pinking
+pinkings
 pinkish
+pinkishness
 pipewort
 pistil
 pistillode
@@ -1065,6 +1092,7 @@ pith
 piths
 pixy
 placenta
+placental
 placentas
 plantain
 plantains
@@ -1077,6 +1105,7 @@ pogonias
 poisonberry
 pollened
 pollening
+pollens
 pollinivore
 pollinivorous
 pollinivory
@@ -1257,9 +1286,11 @@ scorzonera
 sealwort
 sedge
 sedges
+sedgy
 seedbox
 seeded
 seeding
+seedy
 seg
 sego
 segos
@@ -1432,6 +1463,7 @@ teazels
 tepal
 tepals
 testa
+testaceous
 tetterwort
 thimbleberries
 thimbleberry
@@ -1491,6 +1523,7 @@ twinberries
 twinberry
 twinflower
 twinflowers
+umbellar
 umbels
 umbrellawort
 valerians

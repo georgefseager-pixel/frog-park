@@ -69,6 +69,7 @@ balinger
 ballahoo
 ballooned
 ballooning
+balloonings
 bandwagon
 bandwagons
 bankskuta
@@ -78,6 +79,7 @@ barging
 baris
 barked
 barking
+barky
 barouche
 barouches
 barouchette
@@ -135,6 +137,7 @@ boatbuilder
 boatbuilders
 boated
 boating
+boatings
 boatlet
 boatman
 boatyard
@@ -224,6 +227,7 @@ canaller
 canallers
 canoed
 canoeing
+canoeings
 canoing
 canopies
 canopy
@@ -251,6 +255,7 @@ carracks
 carrier
 carryall
 carryalls
+carses
 carted
 carting
 cat
@@ -290,6 +295,7 @@ clutch
 coachbuilder
 coached
 coaching
+coachings
 coble
 cobles
 cock
@@ -354,6 +360,7 @@ debarkation
 debarkations
 decked
 decking
+deckings
 dennet
 depot
 depots
@@ -405,6 +412,7 @@ dredgeboat
 dredgers
 drillship
 driving
+drivings
 dromon
 dromons
 droned
@@ -619,7 +627,9 @@ hoods
 hooter
 hooters
 horned
+hornedness
 horning
+hornings
 horsecar
 horsecars
 hovercrafts
@@ -630,6 +640,7 @@ hubcaps
 huey
 hulk
 hulks
+hulky
 hydrofoil
 hydrofoils
 hydroplane
@@ -661,6 +672,7 @@ jollies
 jolly
 journeyed
 journeying
+journeyings
 junked
 junking
 junks
@@ -672,6 +684,7 @@ karve
 karvi
 kayaked
 kayaking
+kayakings
 keel
 keelboat
 keelboats
@@ -798,6 +811,7 @@ motorcycled
 motorcycling
 motored
 motoring
+motorings
 motorisation
 motorization
 motorizations
@@ -881,6 +895,7 @@ pentere
 pentereme
 perambulator
 perambulators
+petrols
 phaetons
 picard
 picket
@@ -891,9 +906,11 @@ piloted
 pilothouse
 pilothouses
 piloting
+pilotings
 pinnaces
 pirate
 pirates
+piratical
 pirogues
 planed
 planing
@@ -945,9 +962,11 @@ radiator
 radiators
 rafted
 rafting
+raftings
 railcars
 railed
 railing
+railings
 railroad
 railroads
 railway
@@ -964,6 +983,7 @@ ribbies
 ricksha
 rickshas
 riding
+ridings
 rig
 rigger
 riggers
@@ -990,6 +1010,7 @@ saics
 sailcraft
 sailed
 sailing
+sailings
 sailplane
 sailplanes
 saloon
@@ -1020,10 +1041,12 @@ seaboat
 sealship
 seated
 seating
+seatings
 seiner
 seiners
 semi
 semis
+semises
 septireme
 settee
 settees
@@ -1041,6 +1064,7 @@ shipment
 shipments
 shipped
 shipping
+shippings
 shipset
 showboats
 shrimper
@@ -1058,6 +1082,7 @@ siphons
 skaffie
 skateboarded
 skateboarding
+skateboardings
 skibob
 skibobs
 skidder
@@ -1068,6 +1093,7 @@ skycrane
 skyhooks
 sledded
 sledding
+sleddings
 sleeper
 sleepers
 smacked
@@ -1086,6 +1112,7 @@ speronara
 speronaras
 spider
 spiders
+spidery
 splasher
 splashers
 spoiler
@@ -1234,10 +1261,12 @@ tows
 tracked
 trackhoe
 tracking
+trackings
 trailer
 trailers
 trained
 training
+trainings
 trajinera
 tramcars
 trammed
@@ -1261,6 +1290,8 @@ triplane
 triplanes
 tripped
 tripping
+trippingly
+trippings
 triremes
 trivet
 trivets
@@ -1270,6 +1301,7 @@ trolleying
 troopships
 trucked
 trucking
+truckings
 trunk
 trunnion
 trunnions
@@ -1300,10 +1332,12 @@ unireme
 unloading
 urceole
 vasoconstrictor
+vehicular
 velocipedes
 vesseled
 vettura
 victoria
+victorian
 victorias
 voiture
 voitures
@@ -1331,6 +1365,7 @@ wheeled
 wheelhouse
 wheelhouses
 wheeling
+wheelings
 wherries
 whiffletree
 whiffletrees
@@ -1345,6 +1380,7 @@ windscreens
 windshield
 windshields
 winged
+wingedly
 winging
 wingman
 wiper
@@ -1357,6 +1393,7 @@ xebec
 xebecs
 yachted
 yachting
+yachtings
 yawl
 yawls
 zabra

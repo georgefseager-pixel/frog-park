@@ -8,6 +8,7 @@ airbomb
 airshoot
 ammonal
 ammonals
+ammos
 angon
 anlace
 anlaces
@@ -17,13 +18,16 @@ arambai
 arbalest
 arbalests
 arblast
+archers
 arcubalist
 arm
 armored
 armoring
+armors
 armoured
 armouries
 armouring
+armours
 armoury
 arms
 arquebus
@@ -39,6 +43,7 @@ assagais
 assegai
 assegais
 astragal
+astragalar
 astragals
 atgar
 atgeir
@@ -62,6 +67,7 @@ ball
 ballista
 ballistas
 balls
+ballses
 banderilla
 banderillas
 banger
@@ -96,6 +102,7 @@ blackjacks
 bladed
 bladelet
 blading
+bladings
 blockbuster
 blockbusters
 blowgun
@@ -111,11 +118,13 @@ bombed
 bomber
 bombers
 bombing
+bombings
 bomblet
 bomblets
 bombshell
 bombshells
 botulin
+botulinal
 botulins
 bourrelet
 bowsed
@@ -155,6 +164,7 @@ casque
 casques
 catapeltic
 cataphract
+catapultic
 cestrosphendone
 cestus
 cestuses
@@ -178,6 +188,7 @@ cinquedea
 claybeg
 clubbed
 clubbing
+clubbings
 clubbish
 colichemarde
 cordite
@@ -240,8 +251,10 @@ dories
 dory
 dueled
 dueling
+duelings
 duelled
 duelling
+duellings
 dumdums
 dunnite
 dunnites
@@ -269,6 +282,7 @@ fauld
 faulds
 ferril
 fighting
+fightings
 firearmed
 firebolt
 firebomb
@@ -293,6 +307,8 @@ flechettes
 flintlocks
 fluke
 flukes
+flukey
+fluky
 flyswatter
 flyswatters
 foiled
@@ -322,6 +338,8 @@ gorgets
 goybeam
 grape
 grapes
+grapey
+grapy
 greataxe
 greatbow
 greatsword
@@ -392,8 +410,10 @@ kirpans
 knifed
 knifes
 knifing
+knifings
 knighted
 knighting
+knightly
 knobkierie
 knucks
 kopis
@@ -564,6 +584,7 @@ rhomphaia
 ricasso
 rifled
 rifling
+riflings
 robogun
 robomb
 roburite
@@ -579,11 +600,13 @@ sandbag
 sandbags
 sandgun
 sap
+sappy
 saps
 sarins
 sarissa
 sax
 saxes
+scabbards
 scalpel
 scalpels
 scatterguns
@@ -614,6 +637,7 @@ shell
 shells
 shielded
 shielding
+shieldings
 shillelagh
 shillelaghs
 shinai
@@ -650,6 +674,8 @@ smoothbores
 sodatol
 soldiered
 soldiering
+soldierings
+soldierly
 soliferrum
 solleret
 sollerets
@@ -662,6 +688,7 @@ sparth
 spatha
 speared
 spearing
+spearings
 spetum
 spitballs
 splasher
@@ -676,6 +703,7 @@ squib
 squibs
 staffed
 staffing
+staffings
 steel
 steels
 sticker
@@ -763,6 +791,7 @@ weaponries
 weaponry
 whipped
 whipping
+whippings
 xbow
 xiphos
 xyston

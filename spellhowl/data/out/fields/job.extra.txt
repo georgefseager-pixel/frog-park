@@ -1,3 +1,4 @@
+abbatial
 abbess
 abbesses
 abbot
@@ -33,6 +34,7 @@ actorish
 actress
 actresses
 actrix
+actuarial
 acupressurist
 acupuncturist
 acupuncturists
@@ -80,6 +82,8 @@ airframer
 airwoman
 alcaldes
 alderman
+aldermanic
+aldermanly
 aleatoricist
 alectryomancer
 alienists
@@ -94,6 +98,7 @@ altos
 amah
 amahs
 amanuensis
+ambassadorial
 ambassadress
 ambassadresses
 ambulanceperson
@@ -162,6 +167,7 @@ archer
 archers
 archetier
 archiater
+archiepiscopal
 archimandrite
 archimandrites
 archivist
@@ -189,6 +195,7 @@ arpeggionist
 arrowmaker
 artificer
 artificers
+artistic
 artlanger
 asher
 ashugh
@@ -205,9 +212,12 @@ associates
 astrogator
 astrologer
 astrologers
+astronautic
+astronautical
 astronomess
 athlete
 athletes
+athletic
 atonalist
 atonalists
 attender
@@ -215,6 +225,7 @@ attenders
 attourney
 auctioneer
 auctioneers
+auctorial
 audaxer
 audiologist
 audiologists
@@ -230,6 +241,7 @@ austringer
 authored
 authoress
 authoresses
+authorial
 authoring
 authorling
 autoanalyst
@@ -414,9 +426,11 @@ bishops
 bisquer
 bitchsuiter
 bitcoiner
+bizes
 blackleg
 blacklegs
 blacksmithing
+blacksmithings
 blacktress
 bladesmith
 bleacher
@@ -485,6 +499,7 @@ borderliner
 bosal
 bossed
 bossing
+bossy
 bosuns
 botanologer
 botter
@@ -728,7 +743,9 @@ cellist
 cellists
 celloist
 censored
+censorial
 censoring
+censorious
 centerfielder
 centrefielder
 ceramicists
@@ -836,6 +853,7 @@ clergyperson
 clergypersons
 clergywoman
 cleric
+clerical
 clerics
 clerked
 clerking
@@ -858,10 +876,13 @@ clowned
 clowness
 clowning
 clownish
+clownishly
+clownishness
 clubbie
 coachbuilder
 coached
 coaching
+coachings
 coachsmith
 coadjutor
 coadjutors
@@ -956,6 +977,7 @@ conscript
 conscripts
 constitutioner
 constructioner
+consular
 consultant
 consultants
 contrabander
@@ -976,6 +998,7 @@ conworlder
 cooked
 cookie
 cooking
+cookings
 cooper
 coopers
 copilots
@@ -1027,8 +1050,10 @@ costumier
 costumiers
 counseled
 counseling
+counselings
 counselled
 counselling
+counsellings
 counsellor
 counsellors
 counterhand
@@ -1131,6 +1156,7 @@ cupbearers
 cupeller
 cupellers
 cupmaker
+curatorial
 curber
 curbers
 curbsider
@@ -1138,6 +1164,7 @@ curbstoner
 currier
 curriers
 cusper
+custodial
 custodian
 custodians
 customer
@@ -1242,6 +1269,7 @@ digger
 diggers
 dingbatter
 diplomates
+diplomatical
 diplomatist
 diplomatists
 directress
@@ -1269,6 +1297,7 @@ dockworker
 dockworkers
 doctored
 doctoress
+doctorial
 doctoring
 doctorling
 doctress
@@ -1404,6 +1433,7 @@ enforcers
 engelanger
 engineered
 engineering
+engineerings
 enginer
 ensemblist
 ensign
@@ -1414,6 +1444,7 @@ entertainer
 entertainers
 entreporneur
 entrepreneur
+entrepreneurial
 entrepreneurs
 enumerators
 epidemiologist
@@ -1734,6 +1765,7 @@ geneticist
 geneticists
 genfiver
 gentleman
+gentlemanly
 genuinfluencer
 genwunner
 geomancer
@@ -1847,6 +1879,8 @@ grudger
 grudgers
 guajiro
 guarded
+guardedly
+guardedness
 guardian
 guardians
 guarding
@@ -2102,6 +2136,7 @@ innkeepers
 inoculator
 inoculators
 inquisitor
+inquisitorial
 inquisitors
 installer
 installers
@@ -2174,6 +2209,7 @@ jowter
 judged
 judgess
 judging
+judicial
 juggler
 jugglers
 jungler
@@ -2216,6 +2252,7 @@ kinesiologist
 kinesiologists
 kinged
 kinging
+kingly
 kitchenhand
 kitter
 klezmer
@@ -2233,6 +2270,7 @@ knifers
 knifesmith
 knighted
 knighting
+knightly
 kobyzist
 kobzar
 komuzist
@@ -2272,6 +2310,7 @@ lasher
 lashers
 lather
 lathers
+lathery
 launderer
 launderers
 laundress
@@ -2283,6 +2322,7 @@ lawnmower
 lawnmowers
 lawyered
 lawyering
+lawyerings
 lawyerling
 leadman
 leadworker
@@ -2387,6 +2427,7 @@ maces
 machi
 mackereler
 madrich
+magisterial
 magus
 mahant
 mahants
@@ -2410,6 +2451,7 @@ maltsters
 mammies
 mammy
 manager
+managerial
 managers
 manakin
 manakins
@@ -2429,6 +2471,7 @@ manhwaga
 manicurists
 manikin
 manikins
+manly
 mannequin
 mannequins
 mannikin
@@ -2466,6 +2509,8 @@ masseur
 masseurs
 mastered
 mastering
+masterings
+masterly
 masterman
 mastersinger
 mastersingers
@@ -2474,10 +2519,13 @@ matchmakers
 mathematician
 mathematicians
 mating
+matings
 matmaker
 matron
+matronly
 matrons
 mayor
+mayoral
 mayoress
 mayoresses
 mayors
@@ -2544,6 +2592,7 @@ minders
 mineowner
 mineworker
 ministered
+ministerial
 ministering
 minitrucker
 minnower
@@ -2558,6 +2607,7 @@ mixologists
 mobad
 modeled
 modeling
+modelings
 modelled
 modelling
 modiste
@@ -2571,6 +2621,9 @@ molinologist
 molluscologist
 molluskologist
 monarch
+monarchal
+monarchic
+monarchical
 moneyer
 moneyers
 monger
@@ -2699,6 +2752,7 @@ nuns
 nursed
 nurseryperson
 nursing
+nursings
 nutrix
 oarsman
 oarswoman
@@ -2781,6 +2835,8 @@ paediatricians
 pageboy
 pageboys
 paging
+pagings
+painterly
 palliativist
 pancreatologist
 pannist
@@ -2789,6 +2845,7 @@ panpiper
 pansari
 pantler
 pantryman
+papal
 paparazzo
 paperboy
 paperboys
@@ -2808,6 +2865,7 @@ parandero
 paras
 parers
 parlormaid
+parous
 parson
 parsons
 pastellist
@@ -2815,6 +2873,7 @@ pastellists
 paster
 pasters
 pastor
+pastoral
 pastors
 pastrix
 pastrymaker
@@ -2870,6 +2929,7 @@ petrographer
 petrographers
 pewterer
 pewterers
+pharmaceutic
 pharmacian
 pharmacologists
 pharmacopole
@@ -2908,6 +2968,7 @@ pigherd
 pigman
 piloted
 piloting
+pilotings
 pinman
 pipefitter
 pipelayer
@@ -2916,6 +2977,7 @@ piper
 pipers
 pirate
 pirates
+piratical
 piscator
 piscators
 piscatrix
@@ -3016,6 +3078,8 @@ poultryman
 poultrywoman
 powdermaker
 practician
+praetorial
+praetorian
 praetors
 preacher
 preachers
@@ -3037,6 +3101,8 @@ preservers
 presidentrix
 prestidigitator
 pretor
+pretorial
+pretorian
 pretors
 priested
 priestess
@@ -3059,10 +3125,12 @@ probationers
 processor
 processors
 proconsul
+proconsular
 proconsuls
 proctologists
 procurator
 procurators
+professorial
 profestrix
 progger
 proggers
@@ -3135,6 +3203,8 @@ queening
 quiller
 quirister
 rabbi
+rabbinic
+rabbinical
 rabbis
 racker
 rackers
@@ -3402,6 +3472,7 @@ scythesmith
 sealer
 sealers
 sealmaker
+seamanly
 seamster
 seamsters
 seamstress
@@ -3424,6 +3495,7 @@ sempster
 sempstress
 sempstresses
 senator
+senatorial
 senators
 senatrix
 sendling
@@ -3492,6 +3564,7 @@ shifted
 shifter
 shifters
 shifting
+shiftings
 shill
 shills
 shingler
@@ -3528,6 +3601,7 @@ shopkeepers
 shopman
 shopped
 shopping
+shoppings
 shopwalker
 shoreman
 shouter
@@ -3612,6 +3686,8 @@ solderers
 solderess
 soldiered
 soldiering
+soldierings
+soldierly
 solicitrix
 soloist
 soloists
@@ -3654,6 +3730,7 @@ spationaut
 speaker
 speakers
 spearsmith
+specialistic
 specializer
 speechie
 speechwright
@@ -3711,6 +3788,7 @@ stacker
 stackers
 staffed
 staffing
+staffings
 stagehand
 stagehands
 stagewright
@@ -3727,6 +3805,7 @@ stampers
 stannator
 starchman
 statesman
+statesmanly
 stationmaster
 stationmasters
 stationmistress
@@ -4048,6 +4127,7 @@ trader
 traders
 tradesworker
 trading
+tradings
 trainbearer
 trainbearers
 trainer
@@ -4114,6 +4194,7 @@ turners
 turtler
 turtlers
 tutored
+tutorial
 tutoring
 tutrix
 twangster
@@ -4207,6 +4288,7 @@ vibraharpist
 vibraharpists
 vibraphonist
 vibraphonists
+vicarial
 vidder
 videographer
 videographers
@@ -4379,8 +4461,10 @@ wirers
 witched
 witcher
 witching
+witchings
 wizarding
 woman
+womanly
 womans
 woodblockist
 woodcarvers
