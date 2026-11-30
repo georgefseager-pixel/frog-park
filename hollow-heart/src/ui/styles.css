@@ -309,3 +309,25 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .wheel { display: flex; align-items: center; gap: 12px; }
 .thimble { font-size: 18px; background: #d6dae2; border: 2px solid var(--ink); border-radius: 50% 50% 12px 12px; padding: 8px 14px; }
 .tpl-cipher input { font-size: 16px; padding: 10px; width: 100%; border: 2px solid var(--ink); border-radius: 8px; font-family: var(--pixel); }
+
+/* ---------- polish pass ---------- */
+.tabs button.on { background: var(--ink); color: var(--paper); }
+.dialogue.empty { visibility: hidden; }
+.dialogue.thought { background: #efe6d2; font-style: normal; }
+.dialogue.thought .nameplate { background: #4a7a2c; border-color: #2f5418; }
+.dialogue.thought .text { font-family: var(--hand); font-size: calc(var(--text) + 1px); color: #3b3048; }
+/* puzzles: the question and controls scroll; the button bar stays on screen */
+.puzzle:not(.intro):not(.result) { overflow-y: auto; }
+.puzzle .pz-area { flex: 1 0 auto; }
+.puzzle .pz-bar { position: sticky; bottom: 0; background: #efe2c4; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); z-index: 2; }
+.pz-pic { max-height: 24vh; object-fit: contain; }
+.pz-pic.code svg { max-height: 24vh; }
+.spot-img { width: auto; max-width: 100%; max-height: 27vh; margin: 0 auto; }
+.tpl-spot .spot-b { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; }
+.tpl-toggle.many .lamp { height: 84px; padding: 6px 0; }
+.tpl-toggle.many .lamp .flame { width: 18px; height: 18px; }
+.tpl-select .card.long { width: 96px; min-height: 96px; height: auto; font-size: 15px; line-height: 1.15; padding: 6px 4px; word-break: normal; }
+.confirm-card { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(20,12,18,0.8); }
+.confirm-card > div { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; padding: 18px; width: min(320px, 88%); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.confirm-card p { margin: 0 0 4px; font-size: 16px; }
+.form-error { color: var(--red); font-size: 14px; margin: 4px 0; }

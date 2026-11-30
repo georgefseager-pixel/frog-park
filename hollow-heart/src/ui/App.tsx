@@ -104,7 +104,7 @@ export function App() {
     </Stage>
 
     <div class="dialogue-wrap" onClick={tapAdvance}>
-      <Dialogue line={line} onTyping={setTyping} finishRef={finishRef} />
+      <Dialogue line={line} onTyping={setTyping} finishRef={finishRef} idle={p?.kind === 'investigate' && inv !== 'examine' ? objective() : undefined} />
     </div>
 
     <div class="panel">
@@ -211,6 +211,7 @@ function SettingsScreen({ onClose }: { onClose: () => void }) {
   const [, f] = useState(0);
   const set = (k: keyof typeof settings, v: any) => { (settings as any)[k] = v; saveSettings(); f(x => x + 1); };
   const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
   return <div class="overlay settings">
     <div class="sb-head"><button class="x" onClick={onClose}>←</button><h2>Settings</h2></div>
     <label>Text speed <input type="range" min="0.5" max="3" step="0.25" value={settings.textSpeed} onInput={e => set('textSpeed', Number((e.target as HTMLInputElement).value))} /></label>
@@ -222,9 +223,10 @@ function SettingsScreen({ onClose }: { onClose: () => void }) {
     <label>Sound effects <input type="range" min="0" max="1" step="0.05" value={settings.sfx} onInput={e => set('sfx', Number((e.target as HTMLInputElement).value))} /></label>
     <label>Text blips <input type="range" min="0" max="1" step="0.05" value={settings.blips} onInput={e => set('blips', Number((e.target as HTMLInputElement).value))} /></label>
     <div class="savecode">
-      <button onClick={() => setCode(exportSave())}>Show my save code</button>
+      <button onClick={() => { setErr(''); setCode(exportSave()); }}>Show my save code</button>
+      {err && <p class="form-error">{err}</p>}
       <textarea value={code} placeholder="Paste a save code here to load it" onInput={e => setCode((e.target as HTMLTextAreaElement).value)} />
-      <button onClick={() => { try { importSave(code); continueGame(); onClose(); } catch (err) { alert((err as Error).message); } }}>Load this save code</button>
+      <button onClick={() => { try { importSave(code); continueGame(); onClose(); } catch (e2) { setErr((e2 as Error).message || 'That save code didn\'t work.'); } }}>Load this save code</button>
     </div>
   </div>;
 }
@@ -232,14 +234,20 @@ function SettingsScreen({ onClose }: { onClose: () => void }) {
 function Title({ onStart }: { onStart: (cont: boolean) => void }) {
   const has = !!readSave();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   return <div class="title-screen" onClick={() => unlock()}>
     <div class="title-art" style={{ backgroundImage: asset('cg/title.png') ? `url(${asset('cg/title.png')})` : undefined }} />
     <div class="logo"><div class="l1">Friggle Fraggle</div><div class="l2">and the Hollow Heart</div><div class="l3">A Londown Mystery</div></div>
     <div class="title-buttons">
       {has && <button class="big" onClick={() => onStart(true)}>Continue</button>}
-      <button class={has ? '' : 'big'} onClick={() => { if (!has || confirm('Start a new game? Your saved progress will be replaced.')) onStart(false); }}>New Game</button>
+      <button class={has ? '' : 'big'} onClick={() => { if (has) setConfirming(true); else onStart(false); }}>New Game</button>
       <button onClick={() => setSettingsOpen(true)}>Settings</button>
     </div>
     {settingsOpen && <SettingsScreen onClose={() => setSettingsOpen(false)} />}
+    {confirming && <div class="confirm-card"><div>
+      <p>Start a new game? Your saved progress will be replaced.</p>
+      <button class="big" onClick={() => { setConfirming(false); onStart(false); }}>Yes, start again</button>
+      <button onClick={() => setConfirming(false)}>No, keep my save</button>
+    </div></div>}
   </div>;
 }

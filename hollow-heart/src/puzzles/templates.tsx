@@ -43,7 +43,7 @@ function Select({ def, setAnswer, resetKey }: TplProps) {
   useEffect(() => { setSel([]); setAnswer([]); }, [resetKey]);
   const toggle = (id: string) => { const n = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; setSel(n); setAnswer(n); sfx('select'); };
   return <div class="tpl-select">{(def.params.items as { id: string; label: string }[]).map(it =>
-    <button class={`card ${sel.includes(it.id) ? 'sel' : ''}`} onClick={() => toggle(it.id)}>{it.label}</button>)}</div>;
+    <button class={`card ${sel.includes(it.id) ? 'sel' : ''} ${it.label.length > 3 ? 'long' : ''}`} onClick={() => toggle(it.id)}>{it.label}</button>)}</div>;
 }
 
 const CUP_COLORS = ['', '#e9a3b0', '#9fc4d8', '#e2b84b', '#b5d19b', '#c8a2e0'];
@@ -79,7 +79,7 @@ function Toggle({ def, onLiveSolve, resetKey }: TplProps) {
     const np = [...presses, i]; setPresses(np); sfx('select');
     if (toggleState(def.params, np).every(v => v === 1)) setTimeout(() => onLiveSolve(np), 500);
   };
-  return <div class="tpl-toggle" style={{ gridTemplateColumns: `repeat(${def.params.w}, 1fr)` }}>
+  return <div class={`tpl-toggle ${def.params.w * (def.params.h ?? 1) > 5 ? 'many' : ''}`} style={{ gridTemplateColumns: `repeat(${def.params.w}, 1fr)` }}>
     {s.map((on, i) => <button class={`lamp ${on ? 'on' : ''}`} onClick={() => tap(i)}><span class="flame" /><span class="post" /><span class="lever">{i + 1}</span></button>)}
   </div>;
 }

@@ -9,7 +9,7 @@ import { asset } from './assets.ts';
 export interface Line { who: string | null; text: string; statement?: boolean; gotItem?: string; key: string }
 
 /** Typewriter dialogue box. Calls onTyping(true/false) so the stage can animate the speaker. */
-export function Dialogue({ line, onTyping, finishRef }: { line: Line | null; onTyping: (b: boolean) => void; finishRef: { current: (() => boolean) | null } }) {
+export function Dialogue({ line, onTyping, finishRef, idle }: { line: Line | null; onTyping: (b: boolean) => void; finishRef: { current: (() => boolean) | null }; idle?: string }) {
   const [n, setN] = useState(0);
   const gs = useRef(glyphs(''));
   const timer = useRef<number | null>(null);
@@ -36,6 +36,7 @@ export function Dialogue({ line, onTyping, finishRef }: { line: Line | null; onT
     return false;
   };
 
+  if (!line && idle) return <div class="dialogue thought"><div class="nameplate">Tiggle's Thoughts</div><div class="text">{idle}</div></div>;
   if (!line) return <div class="dialogue empty" />;
   if (line.gotItem) {
     const e = EVIDENCE[line.gotItem]; const icon = asset(`items/${e?.icon || line.gotItem}.png`);

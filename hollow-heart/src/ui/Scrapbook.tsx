@@ -12,10 +12,10 @@ export function Icon({ id, size = 48 }: { id: string; size?: number }) {
   if (src) return <img class="icon" src={src} width={size} height={size} />;
   if (e?.kind === 'profile') {
     const face = asset(`chars/${id.replace(/^p_/, '')}/neutral.png`);
-    if (face) return <div class="icon prof-face" style={{ width: size, height: size, backgroundImage: `url(${face})` }} />;
+    if (face) return <div class="icon prof-face" style={{ width: `${size}px`, height: `${size}px`, backgroundImage: `url(${face})` }} />;
   }
   const initials = (e?.name || id).replace(/^The /, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2);
-  return <div class={`icon ph-icon ${e?.kind === 'profile' ? 'prof' : ''}`} style={{ width: size, height: size }}>{initials}</div>;
+  return <div class={`icon ph-icon ${e?.kind === 'profile' ? 'prof' : ''}`} style={{ width: `${size}px`, height: `${size}px` }}>{initials}</div>;
 }
 
 export function Scrapbook({ mode, prompt, onPresent, onClose, profilesAllowed = true }: { mode: 'view' | 'present'; prompt?: string; onPresent?: (id: string) => void; onClose: () => void; profilesAllowed?: boolean }) {
@@ -68,6 +68,7 @@ export function Ledger({ onClose }: { onClose: () => void }) {
     <div class="sb-head"><button class="x" onClick={onClose}>←</button><h2>The Mysteries Ledger</h2></div>
     {obj && <div class="thoughts"><b>Tiggle's Thoughts</b><p>{obj}</p></div>}
     <ol class="mysteries">
+      {ms.length === 0 && <p class="empty-note">No mysteries yet. Something is bound to turn up.</p>}
       {ms.map(m => <li class={m.st}><span class="no">No. {m.n}</span> {MYSTERIES[m.n]?.title}{m.st === 'solved' && <span class="stamp">SOLVED</span>}</li>)}
     </ol>
   </div>;
