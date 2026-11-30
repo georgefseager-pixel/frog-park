@@ -19,7 +19,6 @@ amaranths
 amaryllid
 amaryllis
 amaryllises
-ament
 aments
 ammobium
 amole
@@ -31,7 +30,6 @@ appendicula
 aquilege
 aquilegia
 araguaney
-arethusa
 arethusas
 arthropodian
 asparagus
@@ -40,8 +38,6 @@ asphodel
 asphodels
 aspidistra
 aspidistras
-aster
-asters
 auricula
 auriculas
 bacopa
@@ -62,9 +58,7 @@ blackroot
 blawort
 bletia
 bloodflower
-bloomer
 blueblossom
-bluebottle
 bluebottles
 bluet
 bluets
@@ -83,9 +77,7 @@ calabash
 calabashes
 calanthe
 calceolaria
-calendula
 calendulas
-calla
 callas
 calliopsis
 calypso
@@ -97,7 +89,6 @@ camia
 camias
 camphire
 camphires
-campion
 campions
 cancerwort
 candytuft
@@ -113,7 +104,6 @@ catchflies
 catchfly
 catkin
 catkins
-cattleya
 cattleyas
 celandine
 celandines
@@ -123,7 +113,6 @@ centifolia
 ceratium
 chafeweed
 chaffweed
-chatterbox
 chatterboxes
 chica
 chincherinchee
@@ -131,7 +120,6 @@ chincherinchees
 chinkerinchee
 chionodoxa
 chive
-chrysanthemums
 chulan
 cineraria
 cinerarias
@@ -175,20 +163,14 @@ cudweed
 cudweeds
 culverkey
 culverkeys
-cyclamen
 cyclamens
 cymbid
-cymbidium
-cyme
 cymes
 cymule
 daisied
 datil
 deerberry
-delphinium
 delphiniums
-dendrobium
-disa
 dogberries
 dogberry
 doubletail
@@ -222,7 +204,6 @@ flaxweed
 fleawort
 fleaworts
 floppydock
-floret
 florets
 floribunda
 floriography
@@ -269,7 +250,6 @@ godetia
 goldenpert
 goldenrod
 goldenrods
-goldilocks
 goosetongue
 granadilla
 grandiflora
@@ -283,7 +263,6 @@ harebell
 harebells
 heartsease
 hedgehyssop
-helianthus
 helianthuses
 helichryse
 hellebore
@@ -357,7 +336,6 @@ makebates
 mapau
 maple
 maples
-marguerite
 marguerites
 mariposa
 mariposas
@@ -403,7 +381,6 @@ nectarivore
 nenuphar
 nerine
 nerveroot
-nigella
 noisette
 odontoglossum
 onagraceous
@@ -415,7 +392,6 @@ oose
 orchidea
 orchidelirium
 orchidology
-orchis
 orchises
 orris
 orrises
@@ -429,7 +405,6 @@ palmella
 palsywort
 palynivore
 pancratium
-panicle
 panicles
 paperwhite
 pasheco
@@ -438,7 +413,6 @@ passionflower
 peloria
 pelorias
 pennywort
-peonies
 periwinkle
 periwinkles
 phacelia
@@ -475,7 +449,6 @@ puttyroot
 pyrethrum
 quamash
 quamashes
-raceme
 racemes
 ragwort
 ragworts
@@ -488,8 +461,6 @@ ramsted
 renanthera
 rengarenga
 rhodanthe
-rhododendron
-rhododendrons
 ribgrass
 ribgrasses
 ribwort
@@ -503,7 +474,6 @@ rosebay
 rosebays
 rosebed
 roseberry
-rosebuds
 rosebush
 rosebushes
 rosehip
@@ -565,7 +535,6 @@ shatavari
 shoreweed
 shortia
 shortias
-silene
 silkgrass
 sisal
 sisals
@@ -574,7 +543,6 @@ snakeberry
 snakehead
 snakemouth
 snakemouths
-snapdragons
 snowbell
 snowbells
 soaptree
@@ -591,7 +559,6 @@ sowbreads
 sparrowgrass
 spearbush
 spearwood
-speedwell
 speedwells
 spiceberries
 spiceberry
@@ -624,7 +591,6 @@ syringa
 syringas
 tabebuia
 tansies
-tansy
 thimbleweed
 thyme
 thymes
@@ -645,29 +611,24 @@ treacleberry
 trillium
 trilliums
 trumpetbush
-tuberose
 tuberoses
 turnsole
 turnsoles
 turtlehead
 twayblade
-umbel
 umbels
 umbrellawort
-valerian
 valerians
-vanda
 vandas
+vanillas
 veltheimia
 verbenas
 veronica
-vervain
+veronicas
 vervains
 viola
 violas
 viscidium
-wallflower
-wallflowers
 wandflower
 watsonia
 waybread

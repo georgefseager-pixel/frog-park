@@ -1,47 +1,59 @@
 
-jelly: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 90/45/26/16
-  depth 1:   98   198  1045   1525   (1043 stacks)
-  depth 2:   50    57    95    184   (1043 stacks)
-  depth 3:   26    33    47     66   (1043 stacks)
-  depth 4:   16    18    25     33   (1000 stacks)
+jelly: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 90/45/26/16 and 0.0%/25.0%/12.0%/8.0%
+  depth 1:   95   219   1315     89.4%  89.4% 100.0%   (1052 stacks)
+  depth 2:   50    55    200     46.9%  86.5%  99.6%   (1052 stacks)
+  depth 3:   26    33     65     15.0%  29.1%  95.1%   (1052 stacks)
+  depth 4:   16    19     31      9.5%  16.1%  38.6%   (1000 stacks)
   hardest stacks seen:
-    [26] LENGTH 4+ + FIRST Y + LAST S  ->  years, yellows, yeses, yesterdays, youngs, youths, yachts, yangs
-    [16] LENGTH 5+ + DOUBLE FF + VOWELS 3 + HAS ER  ->  different, offered, offering, offerings, officer, officers, buffered, buffering
-    [16] FIRST O + LENGTH 5+ + HAS AT + LAST S  ->  operations, organizations, obligations, observations, occupations, operates, operators, optimizations
-    [26] FIRST O + LENGTH 6 + VOWELS 2  ->  object, offers, oldest, orders, owners, owning, occurs, oddest
-    [16] LAST L + LENGTH 4+ + FIRST B + NO E  ->  ball, bill, biblical, biological, bowl, bridal, brutal, bull
-    [16] HAS EN + LENGTH 5 + VOWELS 2 + LAST N  ->  given, green, often, seven, taken, women, dozen, haven
-    [16] FIRST U + LENGTH 5+ + HAS ER + LAST R  ->  under, underer, uniquer, upper, upperer, urbaner, uglier, underwear
-    [16] LENGTH 5 + HAS AT + VOWELS 2 + LAST S  ->  atoms, boats, dates, heats, rates, beats, coats, fates
+    [16, 39.0%] LENGTH 5+ + LAST S + SWEET + VOWELS 3  ->  biscuits, cupcakes, preserves, brownies, candies, doughnuts, eclairs, jellies
+    [16, 25.4%] LENGTH 5 + DARK + NO E + VOWELS 2  ->  blood, alarm, awful, chaos, fatal, panic, ruins, toxic
+    [26, 50.0%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [16, 34.5%] FIRST T + LENGTH 5+ + HAS ST + VOWELS 2  ->  taste, testing, tested, testify, toast, twisted, tallest, tapestry
+    [16, 43.2%] LENGTH 5+ + FIRST N + LAST Y + VOWELS 2  ->  nearby, nearly, nobody, normally, namely, naughty, nicely, notably
+    [16, 47.7%] LENGTH 5+ + HAS AN + FIRST E + VOWELS 3  ->  exchange, elegant, elephant, enhance, enhanced, entrance, expanding, enchanted
+    [16, 32.0%] DOUBLE PP + LENGTH 5+ + LAST S + VOWELS 2  ->  apples, happens, peppers, puppets, rappers, supports, choppers, clippers
+    [16, 84.2%] LENGTH 5+ + DOUBLE GG + VOWELS 2 + HAS IN  ->  begging, digging, dragging, struggling, bragging, giggling, hugging, jogging
+    [16, 31.4%] LENGTH 6 + LAST H + NO E + HAS CH  ->  branch, church, launch, switch, clutch, attach, brunch, clinch
+    [16, 24.3%] DOUBLE CC + LENGTH 4+ + FIRST A + VOWELS 3  ->  accepted, accident, according, account, accepting, accessed, accompany, accomplish
+    [26, 50.0%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [26, 50.0%] LENGTH 6 + FIRST O + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
 
-moss: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 80/40/22/14
-  depth 1:   86    87   128    357   (1041 stacks)
-  depth 2:   44    51    78    120   (1041 stacks)
-  depth 3:   26    27    33     46   (1041 stacks)
-  depth 4:   14    14    19     24   (1000 stacks)
+moss: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 80/40/22/14 and 0.0%/20.0%/8.0%/5.0%
+  depth 1:   88   108    535     89.4%  97.4% 100.0%   (1042 stacks)
+  depth 2:   44    48    113     47.5%  82.4%  98.9%   (1042 stacks)
+  depth 3:   24    28     50     10.2%  22.5%  45.5%   (1042 stacks)
+  depth 4:   14    16     25      5.1%   9.9%  32.6%   (1000 stacks)
   hardest stacks seen:
-    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
-    [14] BUG + LENGTH 5+ + LAST S + VOWELS 2  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
-    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
-    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, glowworms, hoppers
-    [14] BUG + LENGTH 5+ + VOWELS 2 + LAST S  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
-    [14] BUG + LENGTH 5+ + LAST S + VOWELS 2  ->  coppers, crickets, insects, spiders, aphids, commas, fleas, glowworms
-    [14] FLOWER + LENGTH 5+ + NO E + LAST S  ->  pinks, lotus, vanillas, blossoms, carnations, crocus, dahlias, hibiscus
-    [14] FLOWER + LENGTH 4+ + VOWELS 2 + LAST S  ->  flowers, roses, blooms, forgets, lotus, blossoms, clovers, cowslips
+    [14, 45.9%] FIRST E + LENGTH 5+ + DOUBLE SS + LAST S  ->  express, expressions, effectiveness, embassies, emissions, endless, essays, excess
+    [14, 20.6%] DOUBLE LL + LENGTH 6 + NO E + VOWELS 1  ->  skills, chills, drills, grills, scroll, skulls, spills, wholly
+    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, plains, cavity, coasts, trough, atolls
+    [14, 37.8%] LENGTH 5+ + FIRST N + LAST Y + NO E  ->  nobody, normally, nasty, nationally, naturally, naughty, notably, nanny
+    [14, 20.9%] LENGTH 6 + FIRST W + VOWELS 2 + LAST D  ->  walked, wanted, worked, warned, washed, wasted, wicked, wished
+    [14, 13.6%] LAST S + FEELING + LENGTH 8 + VOWELS 3  ->  feelings, dislikes, offenses, passions, weakness, fearless, hopeless, impulses
+    [14, 13.8%] FIRST K + LENGTH 5+ + NO E + VOWELS 1  ->  kicks, kills, kinds, kings, known, knows, kindly, kitty
+    [14, 7.9%] FIRST P + LENGTH 6 + VOWELS 3 + LAST E  ->  people, police, palace, parade, pierce, pirate, plague, polite
+    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, hollow, plains, cavity, coasts, atolls
+    [14, 26.4%] FIRST D + LENGTH 5+ + HAS EA + LAST S  ->  deaths, defeats, diseases, dreams, deadlines, dealers, decreases, deacons
+    [14, 16.3%] CREATURE + LENGTH 6 + VOWELS 3 + LAST E  ->  beetle, canine, coyote, fleece, beagle, bovine, collie, doggie
+    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, hollow, cavity, coasts, trough, atolls
 
-king: well-known words that fit, per stack depth (min / 5% / 25% / median) — floor 70/35/18/12
-  depth 1:   77   108   388   1188   (1048 stacks)
-  depth 2:   38    43    68    122   (1048 stacks)
-  depth 3:   21    21    28     37   (1047 stacks)
-  depth 4:   12    15    17     22   (1000 stacks)
+king: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 70/35/18/12 and 0.0%/10.0%/5.0%/3.0%
+  depth 1:   88   126    982     89.4%  89.4% 100.0%   (1039 stacks)
+  depth 2:   38    41    149     11.0%  22.9%  94.4%   (1039 stacks)
+  depth 3:   19    22     41      5.0%   9.3%  39.8%   (1039 stacks)
+  depth 4:   12    14     23      3.0%   6.1%  23.1%   (1000 stacks)
   hardest stacks seen:
-    [12] LENGTH 4+ + MAGIC + NO E + VOWELS 3  ->  broomstick, broomsticks, cauldron, cauldrons, glamour, glamours, potion, potions
-    [12] DARK + VOWELS 3 + LENGTH 6+ + LAST E  ->  horrible, revenge, savage, terrible, torture, vampire, fierce, massacre
-    [12] FIRST H + LAST E + LENGTH 5+ + VOWELS 3  ->  hardware, house, handmade, hormone, horrible, hygiene, handsome, hillside
-    [12] LENGTH 5+ + MAGIC + VOWELS 3 + LAST S  ->  oracles, alchemists, cauldrons, elixirs, enchanters, enchantress, glamours, potions
-    [12] FEELING + VOWELS 3 + LENGTH 8 + LAST S  ->  feelings, nirvanas, offenses, passions, tortures, beloveds, boredoms, despairs
-    [12] LENGTH 4+ + GEM + LAST S + VOWELS 3  ->  diamonds, bracelets, earrings, emeralds, necklaces, rubies, sapphires, citrines
-    [12] LAST H + LENGTH 6 + VOWELS 2 + NO E  ->  finish, though, attach, danish, launch, parish, polish, smooth
-    [12] LENGTH 6 + LAST E + FIRST C + VOWELS 2  ->  chance, change, charge, candle, castle, cattle, chrome, circle
+    [12, 17.9%] FIRST O + LENGTH 7 + LAST S + VOWELS 3  ->  offices, options, origins, openers, outfits, outlets, octopus, opposes
+    [12, 41.4%] LENGTH 4+ + MAGIC + NO E + LAST S  ->  charms, illusions, rituals, wizards, mystics, potions, wands, broomsticks
+    [12, 14.5%] FIRST O + LENGTH 8 + VOWELS 3 + HAS ER  ->  offering, officers, observed, observer, ordering, observes, offender, overflow
+    [12, 10.2%] JOB + NO E + LENGTH 7 + LAST S  ->  artists, authors, doctors, cowboys, critics, knights, consuls, sailors
+    [12, 21.8%] FIRST V + LENGTH 6 + VOWELS 2 + LAST S  ->  visits, valves, vaults, vegans, verses, vocals, voters, vicars
+    [12, 18.5%] BRIGHT + NO E + LENGTH 8 + VOWELS 2  ->  charming, daylight, stunning, sunlight, bubbling, dazzling, fragrant, rattling
+    [12, 25.0%] MUSIC + NO E + LENGTH 5 + VOWELS 1  ->  grand, rocks, songs, drums, swing, traps, chant, chord
+    [12, 18.5%] BRIGHT + LENGTH 8 + NO E + VOWELS 2  ->  charming, daylight, stunning, sunlight, bubbling, dazzling, fragrant, rattling
+    [12, 5.9%] HAS AT + VOWELS 2 + LENGTH 8 + NO E  ->  platform, watching, catching, matching, attracts, battling, catalyst, chatting
+    [12, 25.0%] DOUBLE FF + NO E + LENGTH 7+ + LAST S  ->  affairs, officials, coffins, playoffs, affidavits, affiliations, cutoffs, handcuffs
+    [12, 10.2%] JOB + NO E + LENGTH 7 + LAST S  ->  artists, authors, doctors, cowboys, critics, knights, consuls, sailors
+    [12, 46.9%] LENGTH 4+ + FOOD + HAS SH + FIRST S  ->  shoulder, shrimp, squash, sushi, sashimi, shad, shank, shellfish
 
 OK: every stack keeps enough well-known words

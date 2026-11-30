@@ -62,8 +62,9 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     for (let k = 0; k < 3; k++) b.cast(wordWhere(b, (x) => x.length <= 6));
     ok(b.stack.rules.length === 4, 'stack reached 4 rules');
     const w = wordWhere(b, (x) => x.length <= 7);
-    const expect = SH.battle.damageFor(w, L.tier(L.idx(w)), 4, b.combo, false).dmg;
-    const base = SH.battle.damageFor(w, L.tier(L.idx(w)), 3, b.combo, false).dmg;
+    const la = SH.battle.longAt(b.stack);
+    const expect = SH.battle.damageFor(w, L.tier(L.idx(w)), 4, b.combo, false, la).dmg;
+    const base = SH.battle.damageFor(w, L.tier(L.idx(w)), 3, b.combo, false, la).dmg;
     const r = b.cast(w);
     ok(r.overload && r.dmg === expect, `"${w}" at depth 4 = OVERLOAD for ${r.dmg} (same word at depth 3: ${base})`);
     ok(Math.abs(r.dmg / base - (1.9 / 1.6) * SH.battle.OVERLOAD_MULT) < 0.1, `overload multiplier is ×${SH.battle.OVERLOAD_MULT}`);
@@ -81,6 +82,18 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(L4('cat', 0, 1) < L4('elephant', 0, 1) && L4('elephant', 0, 1) < L4('elephant', 0, 3) && L4('zap', 4, 1) > L4('cap', 0, 1),
       'longer words, deeper stacks and rare / J Q X Z words push further');
     ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
+  }
+
+  // --- rules that keep words short do not cost damage or binding
+  {
+    const D = SH.battle.damageFor;
+    const free8 = D('elephant', 1, 2, 0, false, 8), capped5 = D('horse', 1, 2, 0, false, 5);
+    ok(capped5.long && capped5.dmg === free8.dmg, `under LENGTH 5 "horse" counts as long and hits as hard as an 8-letter word with no length rule (${capped5.dmg} = ${free8.dmg})`);
+    ok(!D('horse', 1, 2, 0, false, 8).long && D('horse', 1, 2, 0, false, 8).dmg < free8.dmg, 'with no length limit a 5-letter word is not long');
+    const st = SH.rules.createStack(SH.enemyById('jelly'), rngOf(1));
+    st.rules = [SH.rules.ATOMS.lenExact.make(5)].map((r) => Object.assign(r, { kind: 'lenExact', param: 5, family: 'len' }));
+    st.pool = L.words.map((_, i) => i).filter((i) => L.words[i].length === 5);
+    ok(SH.battle.longAt(st) === 5, `a LENGTH 5 stack makes 5 letters "long" (longAt ${SH.battle.longAt(st)})`);
   }
 
   // --- binding ink: weighted share of the foe's HP (every hit helps; quality hits help most)

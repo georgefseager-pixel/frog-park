@@ -7,15 +7,18 @@ boogies
 breakdance
 cancan
 cancans
+choreography
 conga
 congas
 dancing
 disco
 discos
+fandango
 flamenco
 flamencos
 foxtrot
 gavotte
+hoofing
 hornpipe
 hornpipes
 hula
@@ -24,8 +27,10 @@ jig
 jigs
 jive
 jives
+lancers
 limbo
 limbos
+lindy
 mambo
 mamboes
 mambos
@@ -42,6 +47,9 @@ rumbas
 salsa
 samba
 sambas
+shimmy
+stomp
+stomps
 swing
 swings
 tango
@@ -49,5 +57,6 @@ tangos
 tap
 twist
 twists
+valse
 waltz
 waltzes

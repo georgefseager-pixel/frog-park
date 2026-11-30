@@ -1,6 +1,5 @@
 aalii
 aaliis
-abele
 abeles
 abeltree
 abhal
@@ -111,7 +110,6 @@ applejohn
 aprium
 araguaney
 arariba
-araucaria
 araucariacean
 araucarian
 arbor
@@ -124,7 +122,6 @@ arbutes
 arbutoid
 arbutus
 arbutuses
-areca
 arecas
 arecoid
 areng
@@ -139,6 +136,7 @@ ashling
 ashplant
 ashplants
 ashwood
+aspens
 assacu
 astilbe
 atemoya
@@ -148,9 +146,7 @@ auriculas
 autetaranga
 avaram
 aveloz
-avocado
 avocadoes
-avocados
 awara
 axeweed
 ayegreen
@@ -198,7 +194,6 @@ basswoods
 bauera
 bauno
 bayberries
-bayberry
 bean
 beans
 bearberries
@@ -221,7 +216,6 @@ benne
 bennes
 ber
 bergamia
-bergamot
 bergamots
 bergenia
 berseem
@@ -258,10 +252,10 @@ bixin
 blackbead
 blackbutt
 blackcurrant
+blackjacks
 blackroot
 blackthorn
 blackthorns
-blackwood
 bladdernut
 bladderwort
 bloodwood
@@ -290,7 +284,6 @@ branches
 brankursine
 braziletto
 brazilwood
-breadfruit
 breadfruits
 breadnut
 breadnuts
@@ -345,17 +338,14 @@ bushwillow
 bussu
 bustic
 bustics
-butternut
 butternuts
 butterwort
 buttonball
 buttonbush
-buttonwood
 buyo
 cabbage
 cabbages
 cacahuananche
-cacao
 cacaos
 cachibou
 cacoon
@@ -426,16 +416,10 @@ carrotwood
 cascara
 cascaras
 cashapona
-cashew
-cashews
-cassia
 cassias
 cassidony
-cassie
 cassis
 cassises
-casuarina
-catalpa
 catalpas
 catechu
 catechus
@@ -473,7 +457,6 @@ chich
 chickling
 chickpea
 chickpeas
-chicot
 chikoo
 chilaune
 chilgoza
@@ -500,6 +483,7 @@ chuparosa
 ciboa
 cinchona
 cinchonas
+cinnamons
 citrange
 citrangedin
 citrangequat
@@ -507,16 +491,14 @@ citroid
 citron
 citrons
 citrumelo
+citruses
 clapwort
 clarkia
 clarkias
-clementine
 clianthus
 clockvine
-clove
 clover
 clovers
-cloves
 clubgrass
 clusia
 clusterberry
@@ -551,9 +533,7 @@ comice
 comices
 conacaste
 coneflower
-conifer
 coniferophyte
-conifers
 conipherophytan
 conker
 conkers
@@ -570,7 +550,6 @@ corkbush
 corkwood
 corkwoods
 cornalean
-cornel
 cornels
 cornin
 coromandel
@@ -579,7 +558,6 @@ corozo
 corozos
 coryphoid
 cotoneaster
-cottonwood
 cottonwoods
 coumarou
 coumarous
@@ -630,7 +608,6 @@ cypres
 cyprine
 dabai
 dagame
-dak
 daks
 dalbergioid
 dammara
@@ -651,14 +628,12 @@ deervetch
 deerweed
 deerweeds
 dekopon
-deodar
 deodars
 derris
 derrises
 desi
 devilwood
 dhaincha
-dhak
 dhaks
 dhava
 dhawa
@@ -668,7 +643,6 @@ didymocarpoid
 dika
 dillenia
 dipterocarp
-dita
 ditas
 dittanies
 dittany
@@ -677,15 +651,12 @@ dogberries
 dogberry
 doghobble
 dogoyaro
-dogwoods
 dottard
 doum
 dragonmouth
 driedoorn
 dryandra
 dubbeltjie
-durian
-durians
 durion
 durions
 durmast
@@ -697,6 +668,7 @@ earthpea
 earthpeas
 earwort
 ebene
+ebonies
 ebontree
 echeveria
 ehuru
@@ -726,7 +698,6 @@ esperanza
 essenwood
 etrog
 etrogs
-eucalypt
 eucalypts
 eucryphia
 euphrasies
@@ -752,7 +723,6 @@ figgery
 figwort
 figworts
 fike
-filbert
 filberts
 firethorn
 fireweed
@@ -760,7 +730,6 @@ fireweeds
 firtree
 firwood
 fistinut
-flamboyant
 flamboyer
 flaxweed
 fleawort
@@ -833,7 +802,6 @@ gillyflower
 ginep
 gingellies
 gingelly
-gingko
 gingkoes
 ginkgoes
 glaucarubin
@@ -860,7 +828,6 @@ gordonia
 gorse
 gorses
 granadillo
-grapefruit
 grapefruits
 gratiole
 graviola
@@ -887,9 +854,7 @@ guarri
 guarriboom
 guars
 guatambu
-guava
 guavaberry
-guavas
 guavasteen
 guayaba
 guayacan
@@ -905,7 +870,6 @@ gutwort
 gypsyweed
 gypsywort
 hackberries
-hackberry
 hackmatack
 hagberries
 hagberry
@@ -930,8 +894,6 @@ haws
 hawthorn
 hawthorns
 haya
-hazelnut
-hazelnuts
 heartnut
 heartpea
 heartseed
@@ -945,6 +907,7 @@ hedgeberry
 hedgehyssop
 helianthemum
 hesperidium
+hickories
 hinau
 hinoki
 hippurid
@@ -971,7 +934,6 @@ hophornbeam
 hopniss
 hopseed
 hoptree
-hornbeam
 hornbeams
 horseapple
 horsebalm
@@ -1001,7 +963,6 @@ impatiens
 indigo
 indigoes
 indigos
-inga
 inkberries
 inkberry
 inkwood
@@ -1023,10 +984,8 @@ jabillo
 jaborandi
 jaborandis
 jaboticaba
-jacaranda
 jacarandas
 jackalberry
-jackfruit
 jackwood
 jacobinia
 jagua
@@ -1080,7 +1039,6 @@ kahikatoa
 kaikawaka
 kajatenhout
 kakabeak
-kaki
 kakis
 kalanchoe
 kalmia
@@ -1142,7 +1100,6 @@ kohekohe
 kohutuhutu
 koko
 kokos
-kola
 kolas
 kolea
 konini
@@ -1156,7 +1113,6 @@ kudzu
 kudzus
 kulthi
 kumpang
-kumquat
 kumquats
 kurrajong
 kusum
@@ -1213,7 +1169,6 @@ lichees
 licorice
 licorices
 licuala
-lightwood
 lignaloe
 lignaloes
 lilac
@@ -1221,31 +1176,26 @@ lilacs
 limba
 limbas
 limequat
+lindens
 ling
 lings
 liquidambar
 liquorice
-litchi
 litchis
 liveforever
 livelong
 locoweed
 locoweeds
-locust
-locusts
-lodgepole
 logwood
 logwoods
 lokta
 loneroid
-longan
 longans
 longleaf
 longleaves
 lontar
 loosestrife
 lopseed
-loquat
 loquats
 lotebush
 lotus
@@ -1264,7 +1214,6 @@ lupines
 lupins
 maash
 mabolo
-macadamia
 macassar
 macauba
 macpalxochitl
@@ -1284,7 +1233,6 @@ majaguas
 makebate
 makebates
 makomako
-mallee
 mallees
 mamey
 mameys
@@ -1293,11 +1241,10 @@ mammees
 mamoncillo
 mamoncillos
 mandarinquat
+mandarins
 mangeao
 mangetout
-mangosteen
-mangrove
-mangroves
+mangos
 manicole
 manita
 manoao
@@ -1316,7 +1263,6 @@ margosa
 marlberry
 marlock
 marmelos
-marri
 marrowfat
 marula
 masoor
@@ -1325,7 +1271,6 @@ mastic
 mastics
 masu
 matagouri
-matai
 matatabi
 matsu
 may
@@ -1369,8 +1314,6 @@ milkvetch
 milkwood
 milkwoods
 millettia
-mimosa
-mimosas
 mimosoid
 minneola
 minniebush
@@ -1385,7 +1328,6 @@ mockernut
 moepel
 mogra
 molave
-molle
 molles
 mombin
 moneywort
@@ -1401,7 +1343,6 @@ moosewood
 mopane
 mora
 moras
-morello
 morellos
 moschatel
 mossberry
@@ -1419,7 +1360,6 @@ muirapiranga
 mukkutti
 mukula
 mulberries
-mulberry
 mulberrying
 mullein
 mulleins
@@ -1445,6 +1385,7 @@ myricanone
 myrobalan
 myrrh
 myrrhs
+myrtles
 naartjie
 nabk
 nagami
@@ -1467,11 +1408,9 @@ nashi
 navelwort
 neckweed
 nectaplum
-nectarine
 nectarines
 needlebush
 needlewood
-neem
 neems
 neeramulliya
 neinei
@@ -1490,7 +1429,6 @@ nirgundi
 nitta
 njahi
 noonflower
-nutmeg
 nutmegs
 oakbark
 oakenshaw
@@ -1558,16 +1496,13 @@ padouks
 pagatpat
 pahautea
 paigle
-palas
 paldao
 paleotree
 pallisander
-palmetto
 palmettoes
 palmettos
 palmita
 palmwood
-palmyra
 palmyras
 palsywort
 pampelmoes
@@ -1576,7 +1511,6 @@ pandanus
 pandanuses
 pangar
 paniphal
-papaw
 papaws
 papeda
 papershell
@@ -1598,8 +1532,6 @@ peanut
 peas
 pease
 peases
-pecan
-pecans
 peepul
 peepuls
 peewah
@@ -1613,14 +1545,11 @@ pennywort
 peonies
 peony
 pepperberry
-pepperidge
 peppermint
 peppermints
 peppernut
 pepperwood
 peristerion
-persimmon
-persimmons
 pettywhin
 phalsa
 philadelphus
@@ -1649,17 +1578,13 @@ pinedrops
 pinesap
 pinesaps
 pinid
-pinon
 pinons
 pinophyte
-pinyon
 pinyons
 pipal
 pipals
 pipeweed
 pipsissewa
-pistachio
-pistachios
 pitanga
 pitangueira
 pitomba
@@ -1684,15 +1609,10 @@ pointvetch
 poisonvetch
 poisonwood
 polemonium
-pollard
 pollards
-pomegranate
-pomegranates
-pomelo
 pomelos
 pomewater
 pommecythere
-ponderosa
 ponkan
 ponzu
 populin
@@ -1753,17 +1673,14 @@ raffia
 raffias
 ramarama
 rambung
-rambutan
 rambutans
 rampike
 rampikes
 ramsted
 ranawara
-rangpur
 rata
 ratoon
 ratoons
-rattan
 rattans
 rattlebox
 rattlepod
@@ -1771,7 +1688,6 @@ rattleweed
 rattlewort
 rauli
 redbrush
-redbud
 redbuds
 redbush
 redgum
@@ -1799,12 +1715,9 @@ ribgrass
 ribgrasses
 ribwort
 ribworts
-rimu
 ringwood
 ritha
 roadweed
-roble
-robles
 roborean
 roboreous
 rockfoil
@@ -1818,7 +1731,6 @@ rosebay
 rosebays
 roseroot
 roseroots
-rosewood
 rosewoods
 rounceval
 rowanberries
@@ -1850,7 +1762,6 @@ salmwood
 sals
 saltwort
 saltworts
-saman
 samba
 sambas
 sandan
@@ -1861,7 +1772,6 @@ santol
 santols
 sapadilla
 sapan
-saplings
 sapodilla
 sapote
 sapphireberry
@@ -1870,7 +1780,6 @@ sarcococca
 sarcocolla
 sarraceniacean
 sasanqua
-sassafras
 sassafrases
 sassywood
 satinash
@@ -1879,7 +1788,6 @@ satinleaves
 satinwood
 satinwoods
 satisal
-satsuma
 savin
 savins
 saxifragaceous
@@ -1945,7 +1853,6 @@ sicklepod
 sicklewort
 sideroxylon
 sigillaria
-silkwood
 silverballi
 silverbell
 silverbush
@@ -1953,7 +1860,6 @@ simal
 simsim
 singhara
 sinicuichi
-siris
 sisham
 sissoo
 sissu
@@ -1997,7 +1903,6 @@ souaris
 sourberries
 sourberry
 sourgrass
-soursop
 soursops
 sourwood
 sourwoods
@@ -2059,7 +1964,6 @@ sugarbush
 sugarer
 sugarhouse
 sugarhouses
-sugi
 sugis
 sumac
 sumacs
@@ -2084,8 +1988,6 @@ sweetweed
 sweetwood
 sycamine
 sycamines
-sycamore
-sycamores
 sycomore
 sycomores
 syconium
@@ -2107,9 +2009,7 @@ talipot
 talipots
 talisay
 tallowwood
-tamarack
 tamaracks
-tamarind
 tamarinds
 tambalacoque
 tanekaha
@@ -2157,7 +2057,6 @@ timpsula
 timru
 tingi
 tingis
-tipu
 titi
 titis
 titoki
@@ -2195,7 +2094,6 @@ tuckeroo
 tucum
 tucuma
 tulsi
-tung
 tungs
 tupelo
 tupelos
@@ -2333,7 +2231,6 @@ yumberry
 yuzu
 zaatar
 zachun
-zaman
 zamang
 zauschneria
 zebrawood

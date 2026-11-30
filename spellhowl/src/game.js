@@ -81,7 +81,7 @@
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>gobble</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
-      <li>The <b>BIND</b> bar fills as you hit: every word helps, and four-rule overloads, parries, 8+ letter words and rare words help most. If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
+      <li>The <b>BIND</b> bar fills as you hit: every word helps, and four-rule overloads, parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -330,6 +330,7 @@
           scene.text(cx, cy - 18, String(data.dmg), data.overload ? 'over' : data.parry ? 'crit' : 'dmg', { size: big ? 16 : 8 });
           if (data.combo > 1) scene.text(cx + 20, cy - 36, `${data.combo} COMBO`, 'combo', { vy: -14, g: 0, life: 0.9 });
           if (data.rare) scene.text(cx - 18, cy + 4, 'RARE!', 'heal', { vy: -10, g: 0, life: 0.7 });
+          else if (data.long && !data.overload && !data.parry) scene.text(cx - 18, cy + 4, 'LONG!', 'heal', { vy: -10, g: 0, life: 0.7 });
           if (data.push >= 0.08) UI.pushCharge();
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });

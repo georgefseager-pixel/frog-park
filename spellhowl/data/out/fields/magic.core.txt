@@ -14,6 +14,7 @@ charm
 charms
 conjure
 conjures
+conjuring
 crystal
 crystals
 curse
@@ -45,9 +46,9 @@ mages
 magic
 magics
 mojo
-mojos
 mystic
 mystics
+necromancy
 oracle
 oracles
 potion
@@ -66,6 +67,7 @@ sorceries
 sorcery
 spell
 spells
+summoning
 talisman
 talismans
 wand
@@ -73,6 +75,8 @@ wands
 warlock
 warlocks
 witch
+witchcraft
+witchery
 witches
 wizard
 wizards

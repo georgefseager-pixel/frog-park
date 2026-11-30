@@ -3,7 +3,6 @@ bewitchment
 bewitchments
 conjuration
 conjurations
-conjuring
 conjury
 demoniac
 demoniacs
@@ -23,7 +22,7 @@ incantationist
 invocation
 invocations
 jujus
-necromancy
+mojos
 obiism
 obiisms
 philter
@@ -36,13 +35,10 @@ seidr
 spellbook
 spellcraft
 spellwork
-summoning
 thaumaturgy
 theurgies
 theurgy
-witchcraft
 witcheries
-witchery
 witchiness
 witchism
 witchy

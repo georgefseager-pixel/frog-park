@@ -20,7 +20,6 @@
   const OVERLOAD_MULT = 2.5;                 // a word that obeys four rules hits very hard
   const STUN_LEN = 8;                         // words this long (or longer) stun the foe
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
-  /* Binding ink: filled by playing well, never by the foe's HP. Locks once full. */
   /* Binding ink measures how WELL you fight, not how long: it fills with the share of the foe's HP
    * dealt, weighted by quality. Overload / parry / stun (8+ letters) / rare word count fully, a
    * 3-rule word mostly, a plain 1-2 rule word a little. Full once weighted hits have dealt SHARE of
@@ -28,20 +27,37 @@
    * fills it as surely as a long fight. */
   const BIND = { share: 0.6, depth3: 0.75, plain: 0.35, bite: -0.02 };
   const bindWeight = (h) => (h.overload || h.parry || h.stun || h.rare ? 1 : h.depth >= 3 ? BIND.depth3 : BIND.plain);
+  /* LONG is judged against what the rules allow. With no length limit a word is long at 8+ letters;
+   * when the rules keep words short (LENGTH 5, VOWELS 1, DOUBLE EE + LENGTH 4...) a word is long
+   * once it is as long as the longest fifth of the well-known answers. Damage and pushback credit
+   * the letters the rules took away, and a long word hits ×1.25, so a short-word stack deals as
+   * much (and so fills BIND as fast) as a free one: measured over 6,000 typical words, BIND per
+   * word is 36 on length-limited stacks and 37 on free ones (it was 26 before). The full BIND
+   * weight stays with real 8+ letter words (they also stun). */
+  function longAt(stack) {
+    let ws = stack.goodWords(2);
+    if (!ws.length) ws = stack.livePool();
+    if (!ws.length) return STUN_LEN;
+    const lens = ws.map((i) => SH.lexicon.words[i].length).sort((a, b) => a - b);
+    return Math.max(2, Math.min(STUN_LEN, lens[Math.floor(0.8 * (lens.length - 1))]));
+  }
+  /* letters credited for damage and pushback: the real length plus what the rules took away */
+  const creditLen = (word, la = STUN_LEN) => word.length + Math.max(0, STUN_LEN - la);
   /* a good word knocks the foe's bite charge back: longer, rarer, harder (deeper stack) = further.
    * Returned as a fraction of the full bar, capped so the foe always gets to attack eventually. */
-  const pushbackFor = (word, tier, depth) => Math.min(0.6,
-    0.025 * word.length + (tier >= 4 ? 0.08 : 0) + 0.04 * (word.match(RARE_CH) || []).length + 0.05 * (depth - 1));                      // bites taken on one unchanged stack before its top rule crumbles
+  const pushbackFor = (word, tier, depth, la) => Math.min(0.6,
+    0.025 * creditLen(word, la) + (tier >= 4 ? 0.08 : 0) + 0.04 * (word.match(RARE_CH) || []).length + 0.05 * (depth - 1));                      // bites taken on one unchanged stack before its top rule crumbles
 
-  function damageFor(word, tier, depth, combo, parry) {
+  function damageFor(word, tier, depth, combo, parry, la = STUN_LEN) {
     const rareCount = (word.match(RARE_CH) || []).length;
-    let base = 5 + 3.5 * word.length + (tier >= 4 ? 10 : 0) + 4 * rareCount;
+    let base = 5 + 3.5 * creditLen(word, la) + (tier >= 4 ? 10 : 0) + 4 * rareCount;
     const stackMult = 1 + 0.3 * (depth - 1);
     const comboMult = 1 + 0.15 * Math.min(combo, 6);
     const over = depth >= 4 ? OVERLOAD_MULT : 1;
-    const long = word.length >= 8 ? 1.25 : 1;
+    const isLong = word.length >= la;
+    const long = isLong ? 1.25 : 1;
     const par = parry ? 1.5 : 1;
-    return { dmg: Math.round(base * stackMult * comboMult * over * long * par), rare: tier >= 4, overload: depth >= 4, long: word.length >= 8 };
+    return { dmg: Math.round(base * stackMult * comboMult * over * long * par), rare: tier >= 4, overload: depth >= 4, long: isLong };
   }
 
   function create(def, player, opts = {}) {
@@ -122,7 +138,8 @@
       if (!c.ok) { b.stats.misses++; emit('invalid', { word, reason: c.reason, fails: c.fails }); return c; }
       const parry = b.state === 'windup';
       const depth = b.stack.rules.length;
-      const d = damageFor(word, L.tier(c.idx), depth, b.combo, parry);
+      const la = longAt(b.stack);
+      const d = damageFor(word, L.tier(c.idx), depth, b.combo, parry, la);
       b.combo++;
       const dealt = Math.min(d.dmg, b.foeHp);   // overkill does not count
       b.foeHp = Math.max(0, b.foeHp - d.dmg);
@@ -154,7 +171,7 @@
       // knock the bite charge back (a parry already resets it; mid-bite there is nothing to push)
       let push = 0;
       if (!parry && (b.state === 'idle' || b.state === 'stunned' || b.state === 'stagger')) {
-        push = Math.min(b.charge, pushbackFor(word, L.tier(c.idx), depth));
+        push = Math.min(b.charge, pushbackFor(word, L.tier(c.idx), depth, la));
         b.charge -= push;
       }
       const growth = b.stack.advance(c.idx);
@@ -164,10 +181,10 @@
         b.hp += heal;
       }
       st.maxDepth = Math.max(st.maxDepth, b.stack.rules.length);
-      const res = { ok: true, word, dmg: d.dmg, parry, stun, push, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
+      const res = { ok: true, word, dmg: d.dmg, parry, stun, push, longAt: la, overload: d.overload, long: d.long, rare: d.rare, combo: b.combo, heal, depth, foeHp: b.foeHp };
       emit('hit', res);
       emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
-      const w = bindWeight({ overload: d.overload, parry, stun, rare: d.rare, depth });
+      const w = bindWeight({ overload: d.overload, parry, stun, long: d.long, rare: d.rare, depth });
       if (w) addBind((w * dealt) / ((def.bindShare ?? BIND.share) * b.foeMax), d.overload ? 'overload' : parry ? 'parry' : stun ? 'stun' : d.rare ? 'rare' : 'deep');
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
       if (b.foeHp <= 0) { set('won'); emit('won', {}); }
@@ -200,5 +217,5 @@
     return b;
   }
 
-  SH.battle = { BIND, bindWeight, create, damageFor, pushbackFor, stunFor, STUN_LEN, OVERLOAD_MULT };
+  SH.battle = { BIND, bindWeight, create, damageFor, pushbackFor, stunFor, longAt, creditLen, STUN_LEN, OVERLOAD_MULT };
 })(typeof window !== 'undefined' ? window : globalThis);

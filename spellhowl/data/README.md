@@ -12,8 +12,8 @@ python3 data/build_lexicon.py    # builds data/out/ (about 8 s)
 | File | What it is |
 |---|---|
 | `dictionary.txt` | every accepted word (101,140), one per line, sorted |
-| `dictionary_ranked.tsv` | word, commonness tier (0 = very common … 5 = obscure), Google rank, lemma |
-| `common.txt` | tiers 0–2 only (≈15.8k everyday words) |
+| `dictionary_ranked.tsv` | word, commonness tier (0 = very common … 5 = obscure), wordfreq Zipf frequency, lemma |
+| `common.txt` | tiers 0–2 only (≈18.6k everyday forms) |
 | `fields/<field>.core.txt` | clear, common members of a semantic field |
 | `fields/<field>.extra.txt` | looser members (secondary senses, rarer words, plurals) |
 | `stats.json` | counts and payload sizes |
@@ -35,7 +35,7 @@ broadened with roots such as tune, ice, mercantile establishment), Wiktionary to
 "related to X" categories are skipped because they drift), dariusk/corpora lists (Crayola and
 xkcd colours, foods, instruments, occupations...), and hand lists in `curation.json`. A word any
 source places in a field joins it; it is *core* (counts as a clear, common example for fairness)
-when it is common (tier ≤ 2) and at least two sources agree. Words the sources vouch for that the
+when it is known (tier ≤ 3) and at least two sources agree. Words the sources vouch for that the
 base list lacks (taco, latte, hoodie, fries) are admitted to the dictionary with their plurals.
 dark / bright / feeling also take synonyms from Wiktionary Thesaurus pages (Synonyms and Hyponyms
 sections only). AFINN alone proved unsuitable for these (it is a social-media sentiment
@@ -56,7 +56,15 @@ derivational forms such as malevolent → malevolence, and pertainym adverbs are
    forms). Lemmas whose primary or every sense WordNet marks as offensive (glosses such as
    “(ethnic slur)”, “offensive term”, or usage-domain pointers to *ethnic slur*, *disparagement*,
    *obscenity*, *vulgarism*) are removed too.
-3. **Commonness tier** from the Google 20k frequency rank and WordNet sense-level tag counts.
+3. **Commonness tier** from the measured frequency of each form (wordfreq Zipf scale,
+   `raw/wordfreq_en.tsv.gz`, made by `fetch_wordfreq.py`): tier 0 ≥ 4.5, 1 ≥ 3.8, 2 ≥ 3.2 (about the
+   18k forms people use most), 3 ≥ 2.5 (known but rarer: lilac, sleigh, trowel), 4 ≥ 1.5, 5 rarer.
+   Because inflected forms are measured on their own, *crickets*, *happier* and *went* are common
+   while generated junk (*underer*, *waitings*, *possiblest*) scores 0. Borrowings: an irregular form
+   is as familiar as its base (froze/freeze); a regular plural is as familiar as its noun when the
+   plural is in real use and at most 1.0 Zipf rarer (tangerines yes, youngs no). Guards: a word
+   WordNet knows mostly as a name (Martin) ignores the name's frequency; a word only a category list
+   vouches for (cohen) is never better than tier 3; hand-curated field words are at least tier 3.
 4. **Semantic fields** from WordNet 3.1 nouns: a word joins a field if one of its senses has a field
    root in its hypernym closure (some fields also accept a whole lexicographer file, e.g.
    `noun.animal`, as “extra”). It is **core** when that sense is prominent for the word (sense rank and
@@ -74,7 +82,8 @@ derivational forms such as malevolent → malevolence, and pertainym adverbs are
 | [dwyl/english-words](https://github.com/dwyl/english-words) `words_alpha.txt` | Unlicense (public domain), see `raw/dwyl-LICENSE.md` | base word list |
 | [WordNet 3.1](https://wordnet.princeton.edu/) via npm [`wordnet-db`](https://www.npmjs.com/package/wordnet-db) 3.1.14 | WordNet License (Princeton, BSD-style); package MIT. See `raw/wordnet/package/LICENSE` | senses, glosses, hypernyms, tag counts. *WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved.* |
 | [AFINN-165](https://github.com/fnielsen/afinn) | word list: ODbL 1.0 (per the AFINN README); repository code: Apache 2.0 (`raw/afinn-LICENSE`) | connotation fields |
-| [google-10000-english](https://github.com/first20hours/google-10000-english) | **LDC terms**: derived from the Google Web Trillion Word Corpus (LDC2006T13); educational, personal and research use permitted, commercial use not recommended without an LDC licence. See `raw/google10k-LICENSE.md` | frequency rank only (no word is shipped *because* of it except function words also in dwyl) |
+| [google-10000-english](https://github.com/first20hours/google-10000-english) | **LDC terms**: derived from the Google Web Trillion Word Corpus (LDC2006T13); educational, personal and research use permitted, commercial use not recommended without an LDC licence. See `raw/google10k-LICENSE.md` | admits function words WordNet lacks (with, their); no longer used for commonness |
+| [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 by Robyn Speer, exported by `fetch_wordfreq.py` to `raw/wordfreq_en.tsv.gz` | data CC BY-SA 4.0, code Apache 2.0 (`raw/wordfreq-LICENSE.txt`, `raw/wordfreq-NOTICE.md`); includes Google Books Ngram data (http://books.google.com/ngrams) | commonness tiers |
 | Wiktionary topic categories and Thesaurus pages, fetched by `fetch_wiktionary.py` into `raw/fields/wiktionary.json`, `raw/fields/thesaurus.json` | CC BY-SA 4.0 (Wiktionary contributors) | widens the semantic fields; admits everyday words the base list lacks |
 | [dariusk/corpora](https://github.com/dariusk/corpora) category lists in `raw/fields/corpora/` | CC0 1.0 | widens the semantic fields |
 | npm [`badwords`](https://www.npmjs.com/package/badwords) 1.0.0 | MIT (`raw/badwords/package/LICENSE`) | profanity filter |
@@ -88,7 +97,6 @@ analysis in microblogs” (2011).
 WordNet’s 34 MB of dictionary files are git-ignored to keep the repository light; `fetch_data.sh`
 restores the exact version. Everything else in `raw/` is committed.
 
-> **Licence caveat for commercial use.** The frequency ranks come from google-10000-english, whose
-> data derives from an LDC corpus licensed for non-commercial use. For a commercial release, swap
-> `raw/google-20k.txt` for a permissively licensed frequency list (e.g. a CC-BY subtitle corpus list)
-> and rebuild; the pipeline only reads it as a rank table.
+> **Licence note.** Commonness now comes from wordfreq (CC BY-SA 4.0). google-10000-english (LDC
+> terms, non-commercial) is only used to admit a few function words WordNet lacks; for a
+> commercial release replace that one use with a hand list of function words and rebuild.

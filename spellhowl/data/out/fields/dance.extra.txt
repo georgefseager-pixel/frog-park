@@ -35,7 +35,6 @@ carmagnole
 carmagnoles
 chaconne
 chaconnes
-choreography
 cibi
 ciranda
 clog
@@ -70,7 +69,6 @@ duets
 eightsome
 eskista
 estampie
-fandango
 fandangos
 farandole
 farandoles
@@ -98,7 +96,6 @@ headbanging
 hoedown
 hoedowns
 hokeypokey
-hoofing
 hopak
 hora
 horas
@@ -131,7 +128,6 @@ kozachok
 krakowiak
 krumping
 lambada
-lancers
 landler
 landlers
 lawnmower
@@ -139,7 +135,6 @@ legong
 levalto
 lezginka
 lindies
-lindy
 locomotion
 longways
 maidmarian
@@ -197,14 +192,11 @@ seguidillas
 shake
 shakes
 shimmies
-shimmy
 shuffle
 shuffles
 siciliana
 sicilienne
 sirtaki
-stomp
-stomps
 strathspey
 strathspeys
 strip
@@ -231,7 +223,6 @@ twerkathon
 twerker
 twerking
 twerktastic
-valse
 valses
 variation
 variations

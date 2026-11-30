@@ -80,6 +80,7 @@ amphizoid
 ampulicid
 anancy
 anaxyelid
+andrena
 andrenid
 anglewing
 angleworm
@@ -148,7 +149,6 @@ apivore
 apocritan
 apoditrysian
 apterate
-arachnid
 arachnidan
 arachnidial
 arachnids
@@ -215,8 +215,6 @@ bathysciine
 batrisine
 beak
 beaks
-bedbug
-bedbugs
 bedelliid
 beehouse
 beekind
@@ -256,11 +254,9 @@ blattoid
 blennid
 blepharicerid
 blissid
-bloodsucker
 bloodsuckers
 bloodworm
 blowflies
-blowfly
 blowie
 bluebottle
 bluebottles
@@ -367,7 +363,6 @@ cantharoid
 cantharophily
 capniid
 caponiid
-capsid
 capsids
 carabid
 carabidan
@@ -390,7 +385,6 @@ cebrionid
 cebrionine
 cecidomyiid
 cecidosid
-cecropia
 celyphid
 cephid
 cerambycid
@@ -436,7 +430,6 @@ chermesid
 chermid
 chernetid
 cheyletid
-chigger
 chiggers
 chigoe
 chigoes
@@ -455,7 +448,6 @@ chloropid
 chordeumatidan
 choreutid
 choristid
-chrysalis
 chrysalises
 chrysidid
 chrysidoid
@@ -534,7 +526,6 @@ coniopterygid
 conocephaline
 conopid
 coot
-cootie
 cooties
 coots
 coppe
@@ -619,7 +610,6 @@ dasytid
 dayflies
 dayfly
 deathstalker
-deathwatch
 deathwatches
 deerflies
 deerfly
@@ -673,7 +663,6 @@ ditomine
 ditomyiid
 ditrysian
 dixid
-dobson
 dobsonflies
 dobsonfly
 dobsons
@@ -698,11 +687,10 @@ drake
 drakes
 drepanid
 drilid
-drone
 dronefly
-drones
 dropwing
 dropworm
+drosophilas
 drosophilid
 dryinid
 dryomyzid
@@ -732,9 +720,7 @@ ectobiid
 ectopsocid
 eelworm
 eelworms
-eggar
 eggars
-egger
 eggers
 eggfly
 elachistid
@@ -752,7 +738,6 @@ elenchid
 elipsocid
 elmid
 embiopteran
-emmet
 emmets
 empidid
 empoascan
@@ -849,7 +834,6 @@ flagworm
 flangetail
 flatid
 flatwing
-flatworm
 flatworms
 fleabite
 fleabites
@@ -930,7 +914,6 @@ gnatworm
 gnit
 goatchafer
 goerid
-goldeneye
 goldeneyes
 gomphid
 goniosomatine
@@ -1012,7 +995,6 @@ heliothine
 heliozelid
 hellgrammite
 hellgrammites
-helminth
 helminthomorph
 helminths
 helophorid
@@ -1056,7 +1038,6 @@ homalonychid
 homopter
 homopteran
 honeybag
-honeybees
 hooktail
 hooktip
 hookworms
@@ -1068,11 +1049,9 @@ horntails
 hornworm
 hornworms
 horseflies
-horsefly
 horseleech
 horseworm
 houseflies
-housefly
 hoverfly
 hubbardiid
 hubbardiine
@@ -1134,7 +1113,6 @@ junonia
 kade
 kalotermitid
 karakurt
-katydid
 katydids
 ked
 kedani
@@ -1154,7 +1132,6 @@ kutsavi
 labenine
 labidurid
 labiid
-lacewing
 lacewings
 lachesillid
 lachnid
@@ -1193,7 +1170,6 @@ leatherwing
 lebia
 lecanodiaspidid
 lecithocerid
-leeches
 leiobunine
 leiodid
 lemoniid
@@ -1288,7 +1264,6 @@ malachiid
 malacoderm
 mallishag
 mallophagan
-mantid
 mantidfly
 mantids
 mantisfly
@@ -1307,13 +1282,11 @@ mastotermitid
 mawk
 mawks
 mayflies
-mayfly
 meadowhawk
 mealbeetle
 mealmoth
 mealworm
 mealworms
-mealybug
 mealybugs
 mealywing
 mecopteran
@@ -1374,8 +1347,6 @@ mimallonid
 minuid
 mirid
 mistfly
-mite
-mites
 miturgid
 mnesarchaeid
 momphid
@@ -1436,8 +1407,6 @@ necrophore
 necrotaulid
 nemastomatid
 nematoceran
-nematode
-nematodes
 nemertean
 nemertine
 nemestrinid
@@ -1460,8 +1429,6 @@ nevrorthid
 nicodamid
 nicoletiid
 nicomiid
-nightcrawler
-nightcrawlers
 nightwalker
 nightwalkers
 nigua
@@ -1677,9 +1644,7 @@ pismires
 pissant
 pissants
 planaria
-planarian
 planarias
-planthopper
 platycnemidid
 platygastrid
 platygastroid
@@ -1700,12 +1665,9 @@ podocinid
 podoctid
 pogonophoran
 polistine
-pollinator
-pollinators
 polverine
 polyaspidid
 polycentropodid
-polychaete
 polychete
 polyctenid
 polydesmid
@@ -1766,7 +1728,6 @@ psychomyiid
 psychopsid
 psylla
 psyllas
-psyllid
 psyllids
 pterocommatine
 pteromalid
@@ -1792,8 +1753,6 @@ punkey
 punkeys
 punkie
 punkies
-punky
-pupa
 pupas
 putoid
 pycnogonoid
@@ -1887,11 +1846,10 @@ saturniid
 saturniine
 saucrosmylid
 sawflies
-sawfly
+sawyers
 scale
 scales
 scallopwing
-scarab
 scarabaean
 scarabaeid
 scarabaeiform
@@ -1902,7 +1860,6 @@ scarabaeuses
 scarabee
 scarabid
 scaraboid
-scarabs
 scaritid
 scaritine
 scathophagid
@@ -1915,7 +1872,6 @@ schistosome
 schizodactylid
 schizomid
 schizopodid
-sciara
 sciarid
 sciniph
 sciomyzid
@@ -1982,7 +1938,6 @@ silkworm
 silkworms
 silphid
 silvanid
-silverfish
 silverfishes
 silverline
 silverpatch
@@ -2135,10 +2090,6 @@ taeniopterygid
 tanaostigmatid
 tanyderid
 tanypezid
-tapeworm
-tapeworms
-tarantula
-tarantulas
 tarsonemid
 telecoprid
 telegeusid
@@ -2177,7 +2128,6 @@ threadtail
 threadworm
 thrip
 thripid
-thrips
 throscid
 thunderbug
 thunderfly
@@ -2228,7 +2178,6 @@ travunioid
 trechaleid
 treehopper
 treehugger
-trematode
 trematodes
 trematurid
 triaenonychid
@@ -2259,7 +2208,6 @@ trombidiform
 trombidiid
 tropiduchid
 trypetid
-tsetse
 tsetses
 tubuliferan
 tucandeira
@@ -2289,7 +2237,6 @@ tzetzes
 ulidiid
 uloborid
 ulodid
-underwing
 unicoloniality
 uraniid
 urfly
@@ -2335,7 +2282,6 @@ whipscorpion
 whirlwig
 whiteface
 whiteflies
-whitefly
 whitetip
 wiggler
 wigglers
@@ -2346,7 +2292,6 @@ wolf
 wolfs
 wolves
 woodwasp
-woodworm
 woodworms
 worker
 workers

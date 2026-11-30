@@ -44,8 +44,8 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/bot.js 30` | headless fights with expert / skilled / casual / idle player models for every foe: win rates, fight length, parries, overloads; fails on any dead-end stack or if the idle player wins |
 | `node tests/play.js <dir>` | real page at 390×844: title → overworld → a fight played by an in-page bot through the real input path → results → back to the map → menu → an idle fight that must be lost → wake at home; fails on console errors or network requests |
 | `node tests/shot_game.js <dir> jelly\|moss\|king` | screenshots at 360×640, 390×844, 1280×800: typing, windup, parry, overload |
-| `node tests/difficulty.js 1000` | builds 1,000 rule stacks per foe the way fights do and counts well-known words (top ~20k, clear field members) that fit at each depth; prints the hardest stacks with answers; fails if any stack drops below the foe's `minKnown` floor |
-| `node tests/mechanics.js` | stun, rules untouched by bites, pushback, overload, bind meter, double-letter rules, binding stacks |
+| `node tests/difficulty.js 1000` | builds 1,000 rule stacks per foe the way fights do; at each depth counts well-known answers (top ~18k forms, or known clear members under a meaning rule) and measures findability (answers ÷ what the stack's best one or two cue rules bring to mind); prints the hardest stacks with answers; fails if any stack drops below the foe's `minKnown` / `minDensity` floors |
+| `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, naming, slip-away |

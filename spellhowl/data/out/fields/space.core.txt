@@ -10,6 +10,7 @@ cosmos
 cosmoses
 crater
 craters
+daystar
 earth
 earths
 eclipse
@@ -17,6 +18,7 @@ eclipses
 galaxies
 galaxy
 globes
+lodestar
 meteor
 meteorite
 meteorites
@@ -32,6 +34,7 @@ orbits
 planet
 planetoid
 planets
+polestar
 pulsar
 pulsars
 quasar
@@ -47,6 +50,7 @@ star
 stars
 sun
 suns
+supergiant
 supernova
 supernovas
 telescope

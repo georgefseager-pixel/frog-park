@@ -12,7 +12,6 @@ blitzar
 chromosphere
 chromospheres
 collapsar
-daystar
 daystars
 exocomet
 exoplanet
@@ -30,7 +29,6 @@ kuiperoid
 kuiperoidal
 loadstar
 loadstars
-lodestar
 lodestars
 magnetar
 magnetoid
@@ -44,7 +42,6 @@ planetesimals
 planetoids
 plutino
 plutoid
-polestar
 polestars
 primaries
 primary
@@ -58,7 +55,6 @@ starlet
 starlets
 subdwarf
 substar
-supergiant
 superkilonova
 superplanet
 supersun

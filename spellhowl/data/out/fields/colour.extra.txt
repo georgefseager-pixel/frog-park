@@ -16,7 +16,6 @@ affinities
 affinity
 afloat
 airborne
-alabaster
 albeit
 albous
 algae
@@ -26,8 +25,10 @@ aliens
 alizari
 almagra
 amaranthine
+ambers
 ambit
 ambits
+amethysts
 amphibian
 amphibians
 anatto
@@ -36,6 +37,7 @@ anchusin
 anchusins
 anita
 anotta
+aquamarines
 aqueduct
 aqueducts
 argaman
@@ -48,6 +50,7 @@ arsenic
 arsenics
 ashwood
 ashy
+asparaguses
 assassin
 assassins
 aster
@@ -61,9 +64,7 @@ aumbries
 aumbry
 aureolin
 automotive
-avocado
 avocadoes
-avocados
 awaken
 awakens
 azophloxin
@@ -97,7 +98,6 @@ bilious
 billabong
 bisque
 bisques
-bittersweet
 bittersweets
 blackener
 blackeners
@@ -105,23 +105,21 @@ blackness
 bland
 blaze
 blazes
-bleach
 bleaches
 blee
 bleen
 blondie
 blondism
 blondness
+blonds
 blood
 bloods
 blorange
 bluehair
-blueness
 bluenesses
 bluenette
 bluey
 blueys
-bluish
 blunket
 blunt
 blunts
@@ -142,7 +140,6 @@ bronzy
 broomstick
 broomsticks
 broon
-brownish
 brownness
 bruise
 bruises
@@ -153,7 +150,6 @@ brunet
 brunets
 brunette
 brunettes
-bubblegum
 bubbles
 bulrush
 bulrushes
@@ -166,7 +162,6 @@ burlywood
 butter
 butteries
 butters
-butterscotch
 buttery
 bypass
 bypasses
@@ -181,8 +176,8 @@ candela
 candelas
 candyman
 captivated
+caramels
 carboxyeosin
-carmine
 carmines
 carthamin
 castaneous
@@ -208,6 +203,7 @@ chalybeous
 chambray
 chambrays
 channel
+charcoals
 chartreuse
 cheater
 cheaters
@@ -222,7 +218,7 @@ cinereous
 cinerous
 cinnabar
 cinnabars
-clarets
+cinnamons
 claries
 clary
 clay
@@ -232,6 +228,7 @@ clays
 cobalt
 cobalts
 coccineous
+cocoas
 coelin
 coeline
 colcothar
@@ -249,7 +246,6 @@ colouration
 colouring
 complementaries
 complementary
-complexion
 complexions
 concealment
 conclave
@@ -279,6 +275,7 @@ creme
 cremello
 cremes
 cresolphthalein
+crimsons
 croceous
 crossbow
 crossbows
@@ -293,8 +290,6 @@ damask
 damasks
 dancer
 dancers
-dandelion
-dandelions
 dapple
 dapples
 dark
@@ -313,12 +308,10 @@ dirts
 divine
 divines
 doe
-does
 domain
 domains
 dormitories
 dormitory
-drab
 drabs
 dunnish
 duomo
@@ -330,11 +323,10 @@ dust
 dusts
 earth
 earths
+ebonies
 eburnean
 eclectic
 eclectics
-eggplant
-eggplants
 eggshell
 eggshells
 electromagnetic
@@ -356,7 +348,6 @@ fairness
 fairnesses
 fallow
 fallows
-fawns
 featherbed
 feijoa
 ferries
@@ -417,7 +408,6 @@ grass
 grasses
 grayness
 graynesses
-greenish
 greenishness
 greenness
 greige
@@ -425,7 +415,6 @@ greiges
 grellow
 grey
 greyish
-greyness
 greynesses
 greys
 gridelin
@@ -441,6 +430,8 @@ hammocks
 harmonious
 hay
 hays
+hazels
+heathers
 heavenly
 heifer
 heifers
@@ -482,6 +473,7 @@ irises
 isabelline
 isolation
 isolations
+ivories
 jet
 jets
 jewel
@@ -538,6 +530,9 @@ lurid
 luridness
 magnitude
 magnitudes
+mahoganies
+maizes
+mangos
 manila
 manilas
 manilla
@@ -554,15 +549,15 @@ mauveine
 mazarine
 melanoderma
 mellowness
-melon
-melons
 meltwater
 memorize
 memorizes
+midnights
 mirage
 mirages
 moccasin
 moccasins
+mochas
 molasses
 molasseses
 money
@@ -584,7 +579,6 @@ mousy
 mud
 muds
 mulberries
-mulberry
 murex
 murexes
 murrey
@@ -646,7 +640,6 @@ pandanus
 pandanuses
 panorama
 panoramas
-parchment
 parchments
 pastries
 pastry
@@ -687,13 +680,10 @@ pincushion
 pincushions
 pine
 pines
-pinkies
 pinkish
 pinkness
 pinknesses
 pinky
-pistachio
-pistachios
 pitapat
 pitapats
 pleasure
@@ -714,6 +704,7 @@ prediction
 predictions
 prefect
 prefects
+primroses
 primula
 primulas
 prince
@@ -721,11 +712,10 @@ princes
 prompt
 prompts
 pseudomauveine
-puce
 puces
 puppeteers
 purpleness
-purplish
+purples
 purply
 purpure
 purpureal
@@ -764,6 +754,7 @@ rockabilly
 rosetta
 rosiness
 rosinesses
+rouges
 roulette
 roulettes
 royal
@@ -777,11 +768,8 @@ russet
 russets
 rutilant
 sabino
-sable
-sables
 safflower
 safflowers
-saffron
 saffrons
 sage
 sages
@@ -792,7 +780,6 @@ sandpaper
 sandpapers
 sandstone
 sandstones
-sanguine
 sanguines
 sea
 seaborne
@@ -878,6 +865,7 @@ swift
 swifts
 tactile
 takiltu
+tangos
 tawniness
 tawny
 tea
@@ -887,7 +875,6 @@ template
 templates
 temptress
 temptresses
-terracotta
 thicket
 thickets
 thistle
@@ -899,12 +886,11 @@ tinge
 tinges
 tingle
 tingles
-tint
-tints
 toad
 toads
 tone
 tones
+topazes
 tort
 torts
 towheaded
@@ -920,6 +906,7 @@ tumbleweeds
 tundora
 turmeric
 turmerics
+turquoises
 twilight
 twilights
 ultrablond
@@ -941,8 +928,6 @@ verdant
 verded
 verdigrisy
 verditure
-vermilion
-vermillion
 vert
 verts
 viameter
@@ -966,7 +951,7 @@ waterways
 wave
 waves
 wenge
-whiteness
+wheats
 whitish
 wiggle
 wiggles
@@ -974,12 +959,12 @@ will
 wills
 wintergreen
 wintergreens
+wisterias
 woad
 woads
 xanthic
 xylochrome
 yel
-yellowish
 yellowness
 yellowred
 ylw

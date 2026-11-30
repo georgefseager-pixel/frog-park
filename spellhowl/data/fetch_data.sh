@@ -99,3 +99,8 @@ get https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressSt
 get https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/OFL.txt fonts/OFL-PressStart2P.txt
 get https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf fonts/VT323-Regular.ttf
 get https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/OFL.txt fonts/OFL-VT323.txt
+
+# word frequencies for the commonness tiers (needs the wordfreq package; the output is committed)
+# pip install wordfreq==3.1.1 && python3 fetch_wordfreq.py
+get https://raw.githubusercontent.com/rspeer/wordfreq/master/LICENSE.txt raw/wordfreq-LICENSE.txt
+get https://raw.githubusercontent.com/rspeer/wordfreq/master/NOTICE.md raw/wordfreq-NOTICE.md

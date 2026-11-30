@@ -5,7 +5,6 @@ adamite
 alabaster
 albite
 albites
-alexandrite
 almandine
 almandines
 almandite
@@ -49,15 +48,12 @@ atacamite
 augite
 augites
 aurichalcite
-aventurine
 axinite
 axstone
 azurite
 azurites
 band
 bands
-bangle
-bangles
 barbell
 barbells
 barite
@@ -70,7 +66,6 @@ bayldonite
 bead
 benitoite
 beudantite
-bijou
 bijous
 bindi
 bindis
@@ -90,8 +85,6 @@ broach
 broaches
 brochantite
 bronzite
-brooch
-brooches
 brookite
 brookites
 brucite
@@ -99,11 +92,9 @@ bugle
 bugles
 bulla
 bytownite
-cabochon
 cabochons
 cacoxenite
 calcedony
-calcite
 calcites
 caledonite
 californite
@@ -113,12 +104,10 @@ carater
 carbonado
 carbonadoes
 carbonados
-carbuncle
 carbuncles
 carmeltazite
 carminite
 carnallite
-carnelian
 carnelians
 cassiterite
 castorite
@@ -128,7 +117,6 @@ cerussite
 chain
 chalcedonies
 chalcedonite
-chalcedony
 chalcopyrite
 chargul
 charoite
@@ -136,8 +124,6 @@ chatelaine
 chatelaines
 chlorastrolite
 chloromelanite
-choker
-chokers
 chondrodite
 chrysoberyl
 chrysocolla
@@ -167,7 +153,6 @@ corundums
 creedite
 crocidolite
 cufflink
-cufflinks
 cummingtonite
 cuprite
 cuprites
@@ -225,7 +210,6 @@ girasols
 glaucophane
 goethite
 goethites
-goldstone
 goshenite
 grossular
 gypsum
@@ -237,7 +221,6 @@ hanksite
 hardystonite
 hauyne
 heliodor
-heliotrope
 heliotropes
 hematite
 hematites
@@ -260,12 +243,14 @@ jacinth
 jacinths
 jadeite
 jadeites
+jades
 jadestone
 jargoon
 jargoons
 jarosite
 jarosites
 jeremejevite
+jewelries
 kainite
 kainites
 kara
@@ -285,7 +270,6 @@ lavaliere
 lavalieres
 lavaliers
 lawsonite
-lazuli
 lazulis
 lazurite
 lazurites
@@ -309,7 +293,6 @@ mimetite
 mimetites
 misanga
 moissanite
-morganite
 muscovite
 muscovites
 nacre
@@ -380,12 +363,10 @@ rubellite
 rutile
 rutiles
 sankha
-sard
 sardine
 sardines
 sardius
 sardiuses
-sardonyx
 sardonyxes
 sards
 sarpech
@@ -410,7 +391,7 @@ soapstone
 soapstones
 sodalite
 sodalites
-sparkler
+solitaires
 sparklers
 spectrolite
 spessartine
@@ -437,7 +418,6 @@ studs
 sugilite
 sunburst
 sunbursts
-sunstone
 sunstones
 susannite
 sylvite

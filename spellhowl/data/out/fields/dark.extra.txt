@@ -12,7 +12,6 @@ abhor
 abhorred
 abhorrence
 abhorrences
-abhorrent
 abhorring
 abhors
 abject
@@ -64,7 +63,6 @@ accuse
 accused
 accuses
 accusing
-ache
 ached
 aches
 aching
@@ -72,6 +70,7 @@ achromasia
 acidities
 acidity
 acrimonious
+adamantly
 admonish
 admonished
 admonishes
@@ -172,7 +171,7 @@ anticipating
 antics
 anxieties
 anxious
-apathetic
+anxiously
 apathies
 apathy
 aphotic
@@ -186,7 +185,6 @@ apostates
 appal
 appall
 appalled
-appalling
 appalls
 appals
 apparition
@@ -198,6 +196,7 @@ apprehends
 apprehension
 apprehensions
 apprehensive
+apprehensively
 archly
 aridities
 aridity
@@ -303,7 +302,6 @@ barbarism
 barbarisms
 barbarities
 barbarity
-barbarous
 barbarously
 barbarousness
 bare
@@ -331,7 +329,6 @@ beast
 beastlier
 beastliest
 beastliness
-beastly
 beasts
 beat
 beaten
@@ -372,7 +369,6 @@ bemoaned
 bemoaning
 bemoans
 bereave
-bereaved
 bereavement
 bereavements
 bereaves
@@ -454,7 +450,6 @@ blaspheming
 blasphemous
 blasphemously
 blast
-blasted
 blasting
 bleaker
 bleakest
@@ -530,7 +525,6 @@ bribes
 bribing
 brigand
 brokenhearted
-brooding
 bruise
 bruised
 bruises
@@ -637,6 +631,7 @@ cattiness
 cattish
 catty
 causalgia
+caustically
 caution
 cavernous
 cemeteries
@@ -700,7 +695,6 @@ chivvy
 chivvying
 chivy
 chivying
-choke
 choked
 chokes
 choking
@@ -862,7 +856,6 @@ crams
 cranky
 crappier
 crappiest
-crappy
 crashed
 crashes
 crawl
@@ -1029,7 +1022,6 @@ deadlocks
 deadness
 deadnesses
 deads
-deafening
 dearth
 dearths
 deaths
@@ -1121,7 +1113,6 @@ defraud
 defrauded
 defrauding
 defrauds
-defunct
 degeneracies
 degeneracy
 degenerate
@@ -1139,7 +1130,6 @@ dehumanized
 dehumanizes
 dehumanizing
 deject
-dejected
 dejectedness
 dejecting
 dejection
@@ -1189,7 +1179,6 @@ dents
 deny
 denying
 departed
-deplorable
 deplorably
 deplore
 deplored
@@ -1268,7 +1257,6 @@ despatching
 desperately
 desperation
 despicability
-despicable
 despicableness
 despicably
 despiteful
@@ -1324,7 +1312,6 @@ detrimental
 detrimentally
 deuced
 deucedly
-devastate
 devastated
 devastates
 devastating
@@ -1436,7 +1423,6 @@ disapproved
 disapproves
 disapproving
 disasters
-disastrous
 disastrously
 disbelieve
 disbelieved
@@ -1478,12 +1464,10 @@ disgruntled
 disgust
 disgusted
 disgustful
-disgusting
 disgustingly
 disgustingness
 disgusts
 dishearten
-disheartened
 disheartenment
 disheartens
 dishonest
@@ -1529,7 +1513,6 @@ dispiritedly
 dispiritedness
 dispirits
 displeased
-displeasure
 displeasures
 dispute
 disputed
@@ -1620,14 +1603,12 @@ downing
 downright
 downs
 downside
-drab
 drabber
 drabbest
 drably
 drabs
 draggled
 drained
-dreaded
 dreader
 dreadfully
 dreadfulness
@@ -1647,7 +1628,6 @@ droopier
 droopiest
 droops
 droopy
-drown
 drowned
 drowning
 drowns
@@ -1699,12 +1679,12 @@ duskiest
 duskiness
 dusking
 dusks
-dusky
 dust
 dyings
 dysfunction
 dysfunctions
 earache
+earnestly
 earsplitting
 earthborn
 earthlier
@@ -1783,7 +1763,6 @@ ennuis
 enormities
 enormity
 enrage
-enraged
 enrages
 enraging
 enslave
@@ -1969,7 +1948,6 @@ fantastical
 fascist
 fascists
 fatalities
-fatality
 fatally
 fatefully
 fatigue
@@ -2002,7 +1980,6 @@ felony
 feral
 ferine
 fermented
-ferocious
 ferociously
 ferociousness
 ferocities
@@ -2103,7 +2080,6 @@ footle
 footled
 footles
 forbidden
-forbidding
 forbiddingly
 force
 forces
@@ -2161,7 +2137,6 @@ frequented
 frequentest
 frequenting
 frequents
-fright
 frighted
 frighten
 frightened
@@ -2180,7 +2155,6 @@ frustrating
 frustration
 frustrations
 fry
-fuming
 funerals
 funerary
 funereal
@@ -2263,7 +2237,6 @@ glooms
 glossalgia
 glowering
 gloweringly
-glum
 glumly
 glummer
 glummest
@@ -2272,7 +2245,6 @@ glumnesses
 goal
 goals
 goblin
-goddam
 godforsaken
 godlessness
 goliath
@@ -2447,7 +2419,6 @@ heartaches
 heartbreak
 heartbreaking
 heartbreaks
-heartbroken
 heartless
 heartrending
 heartsick
@@ -2516,7 +2487,6 @@ hollowness
 hollows
 homeless
 homesick
-homicidal
 homicide
 homicides
 hooligan
@@ -2527,15 +2497,12 @@ hooted
 hooting
 hoots
 hopelessly
-horrendous
 horribly
 horridly
 horridness
-horrific
 horrified
 horrifies
 horrify
-horrifying
 horrifyingly
 horripilating
 horrors
@@ -2582,7 +2549,6 @@ ichorous
 ichors
 ickier
 ickiest
-icky
 idiocies
 idiocy
 idiot
@@ -2672,7 +2638,6 @@ incapacitated
 incapacitates
 incapacitating
 incense
-incensed
 incenses
 incensing
 incinerate
@@ -2697,8 +2662,6 @@ indecisive
 indicted
 indifference
 indifferent
-indignant
-indignation
 indisposed
 indistinct
 indistinctly
@@ -2726,7 +2689,6 @@ ineptitude
 inert
 inexcusable
 inexorability
-inexorable
 inexorableness
 inexorably
 infantile
@@ -2764,11 +2726,9 @@ infracts
 infringement
 infringements
 infuriate
-infuriated
 infuriates
 infuriating
 inhospitable
-inhuman
 inhumane
 inhumanities
 inhumanity
@@ -2844,7 +2804,6 @@ intimidate
 intimidated
 intimidates
 intimidating
-intimidation
 intimidations
 intransigence
 intransigency
@@ -2861,7 +2820,6 @@ invaliding
 invalids
 invisible
 ira
-irate
 irater
 iratest
 ire
@@ -2878,7 +2836,6 @@ irreverences
 irritant
 irritants
 irritate
-irritated
 irritates
 irritating
 irritation
@@ -3024,9 +2981,9 @@ liquidation
 liquidator
 liquidators
 litigious
-livid
 lividities
 lividity
+lividly
 lividness
 loaf
 loafed
@@ -3057,7 +3014,6 @@ lollygags
 lonelier
 loneliest
 loneliness
-lonesome
 lonesomeness
 loose
 loosed
@@ -3334,7 +3290,6 @@ moodily
 moodiness
 moody
 mope
-moping
 morbidities
 morbidity
 morbidly
@@ -3357,7 +3312,6 @@ mortuaries
 moulder
 mouldered
 moulders
-mourn
 mourned
 mourner
 mourners
@@ -3420,8 +3374,6 @@ nastiness
 naughty
 nausea
 nauseas
-nauseating
-nauseous
 nebulose
 nebulous
 necromantic
@@ -3461,7 +3413,6 @@ nightcrawlers
 nightfalls
 nightly
 nightmares
-nightmarish
 nights
 nighttime
 nighttimes
@@ -3499,7 +3450,6 @@ nulls
 nuts
 oath
 oaths
-obliterate
 obliterated
 obliterates
 obliterating
@@ -3717,6 +3667,7 @@ persecuting
 persecutor
 persecutors
 persistent
+persistently
 person
 personalize
 personalizes
@@ -3966,7 +3917,7 @@ quashes
 quashing
 queasier
 queasiest
-queasy
+queasily
 queerly
 querulous
 questionable
@@ -4064,17 +4015,15 @@ refuse
 refused
 refuses
 refusing
-regretful
 regrets
 regrettably
 regretted
 regretting
 rejection
 rejections
-relentless
+relentlessly
 relentlessness
 remains
-remorse
 remorseful
 remorseless
 remorselessly
@@ -4096,7 +4045,6 @@ repelled
 repellent
 repellently
 repellents
-repelling
 repellingly
 repels
 repent
@@ -4256,7 +4204,6 @@ sacrilege
 sacrilegious
 sacrilegiously
 sadden
-saddened
 saddening
 saddens
 sadder
@@ -4357,7 +4304,6 @@ sculpture
 sculpturer
 sculptures
 sculpturing
-scum
 scummed
 scummier
 scummiest
@@ -4422,7 +4368,6 @@ shaded
 shadier
 shadiest
 shadiness
-shadowed
 shadower
 shadowers
 shadowier
@@ -4482,7 +4427,6 @@ shriveling
 shrivelled
 shrivelling
 shrivels
-shrunken
 shuck
 shucked
 shucking
@@ -4491,7 +4435,6 @@ shudder
 shuddered
 shudders
 shuddery
-sickening
 sickeningly
 sicklier
 sickliest
@@ -4516,7 +4459,6 @@ skeptic
 skeptical
 skepticism
 skeptics
-skittish
 skittishly
 skittishness
 skulk
@@ -4580,7 +4522,6 @@ smelled
 smellier
 smelliest
 smells
-smelly
 smite
 smog
 smogs
@@ -4629,7 +4570,6 @@ sobriety
 sodding
 soil
 soils
-solemn
 solemner
 solemness
 solemnest
@@ -4701,16 +4641,13 @@ spirit
 spiritless
 spiritual
 spirituals
-spited
 spitefuller
 spitefullest
 spitefully
 spitefulness
 spites
-spiting
 spleen
 splenetic
-spoiled
 spoilt
 spooked
 spookier
@@ -4808,7 +4745,6 @@ stinker
 stinkers
 stinkier
 stinkiest
-stinking
 stinks
 stinky
 stole
@@ -5213,7 +5149,6 @@ unaccompanied
 unadulterated
 unappeasable
 unappreciated
-unattractive
 unavailing
 unaware
 unbearable
@@ -5241,12 +5176,12 @@ undermined
 undermines
 undermining
 undeserving
-undesirable
 undoer
 undoers
 unearthly
 uneasier
 uneasiest
+uneasily
 uneasiness
 uneasy
 uneatable
@@ -5274,12 +5209,10 @@ ungenerous
 ungodlier
 ungodliest
 ungodliness
-ungodly
 ungrateful
 unhallowed
 unhappier
 unhappiest
-unhappiness
 unhealthful
 unhealthier
 unhealthiest
@@ -5326,7 +5259,7 @@ unreal
 unredeemable
 unredeemed
 unreformable
-unrelenting
+unrelentingly
 unreliability
 unreliable
 unreliableness
@@ -5470,7 +5403,6 @@ villainousness
 villains
 villainy
 vindicatory
-vindictive
 vindictively
 vindictiveness
 violate
@@ -5490,13 +5422,14 @@ virulence
 virulences
 virulencies
 virulency
-virulent
+virulently
 visitant
 vitiate
 vitiated
 vitiates
 vitiating
 vitriolic
+vitriolically
 vivisect
 vixenish
 voidable
@@ -5523,7 +5456,6 @@ wailing
 wails
 waive
 waived
-waives
 waiving
 walkout
 walkouts
@@ -5532,7 +5464,6 @@ walloped
 walloping
 wallops
 wan
-waned
 wanly
 wanned
 wanner
@@ -5542,9 +5473,11 @@ wannest
 wanning
 wans
 war
+wared
 warfare
 warfares
 wariness
+waring
 warn
 warned
 warning

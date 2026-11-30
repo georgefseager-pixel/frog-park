@@ -100,6 +100,13 @@
     }
   }
 
+  /* rules a player can search WITH (they bring words to mind); the rest can only be checked */
+  const CUES = new Set(['start', 'end', 'field', 'pair', 'double', 'lenExact', 'rare']);
+  const CUE_CACHE = new Map();   // cue-rule combination -> how many known words fit it (lexicon-wide)
+  const CUE_SETS = new Map();    // one cue rule -> the known words that fit it
+  let KNOWN_IDX = null;
+  const knownIdx = (L) => KNOWN_IDX || (KNOWN_IDX = L.words.map((_, i) => i).filter((i) => L.tiers[i] <= 3));
+
   function createStack(profile, rng) {
     const L = SH.lexicon;
     const N = L.words.length;
@@ -107,24 +114,77 @@
     const st = { rules: [], pool: [], depth: 0, overloads: 0, profile, used, burned };
     const all = [];
     for (let i = 0; i < N; i++) if (L.tiers[i] <= 4 || L.words[i].length <= 8) all.push(i);
+    const knownAll = knownIdx(L), KNOWN_TOTAL = knownAll.filter((i) => L.tiers[i] <= 2).length;
+    const cueCache = CUE_CACHE;
 
+    /* a word most players could come up with under these rules: one of the ~18k forms people use
+     * most (tier <= 2); under a meaning rule the category itself is the cue, so any clear member
+     * that people know (tier <= 3: lilac, sleigh, tangerine) counts. */
+    const knownFor = (fieldRules) => (fieldRules.length
+      ? (i) => L.tiers[i] <= 3 && fieldRules.every((r) => L.fields[r.field].mask[i] === 2)
+      : (i) => L.tiers[i] <= 2);
+    /* the answers a player would think of, with a word and its plural counted once (ball / balls) */
+    function knownWords(pool, rules) {
+      const ok = knownFor(rules.filter((r) => r.field));
+      const k = pool.filter(ok);
+      const set = new Set(k.map((i) => L.words[i]));
+      return k.filter((i) => {
+        const w = L.words[i];
+        if (w.length < 4 || w[w.length - 1] !== 's') return true;
+        const stem = w.slice(0, -1);
+        return !(set.has(stem) || (w.endsWith('es') && set.has(w.slice(0, -2))) || (w.endsWith('ies') && set.has(w.slice(0, -3) + 'y')));
+      });
+    }
+    /* How findable the answers are, not just how many. People search with one or two CUES at once
+     * (starts with C + 4 letters -> cake, care, case, code...) and only then CHECK the rest (vowels,
+     * no E, J/Q/X/Z, first = last). density = answers / the smallest set of known words that any one
+     * or two cue rules bring to mind; 3% means roughly one word in 33 you think of fits. Rules with
+     * no cue at all (5+ letters + NO E + 3 vowels) search the whole vocabulary and score lowest. */
+    function cueSet(r) {   // known words (tier <= 3) passing one cue rule, computed once per rule
+      const key = r.kind + ':' + r.param;
+      let set = CUE_SETS.get(key);
+      if (!set) { set = knownAll.filter((i) => r.test(L.words[i], i)); CUE_SETS.set(key, set); }
+      return set;
+    }
+    function cueSize(rules) {
+      const key = rules.map((r) => r.kind + ':' + r.param).sort().join('|');
+      let n = cueCache.get(key);
+      if (n == null) {
+        const ok = knownFor(rules.filter((r) => r.field));
+        const sets = rules.map(cueSet);
+        const [small, other] = sets.length > 1 && sets[1].length < sets[0].length ? [sets[1], rules[0]] : [sets[0], rules[1]];
+        n = 0;
+        for (const i of small) if (ok(i) && (!other || other.test(L.words[i], i))) n++;
+        cueCache.set(key, n);
+      }
+      return n;
+    }
+    function density(n, rules) {
+      const cues = rules.filter((r) => CUES.has(r.kind));
+      let g = KNOWN_TOTAL;
+      for (let a = 0; a < cues.length; a++) {
+        g = Math.min(g, cueSize([cues[a]]));
+        for (let b = a + 1; b < cues.length; b++) g = Math.min(g, cueSize([cues[a], cues[b]]));
+      }
+      return n / Math.max(1, g);
+    }
     // stats for a candidate pool under a list of rules
     function assess(pool, rules) {
-      const fieldRules = rules.filter((r) => r.field);
-      let cand = 0, common = 0;
-      for (const i of pool) {
-        const t = L.tiers[i];
-        if (t <= 3) cand++;
-        if (t <= 2 && fieldRules.every((r) => L.fields[r.field].mask[i] === 2)) common++;
-      }
-      return { cand, common, size: pool.length };
+      let cand = 0;
+      for (const i of pool) if (L.tiers[i] <= 3) cand++;
+      const ok = knownFor(rules.filter((r) => r.field));
+      let raw = 0;
+      for (const i of pool) if (ok(i)) raw++;
+      // families for the count (ball / balls once); every form for the share, as the cue sets count forms
+      return { cand, common: knownWords(pool, rules).length, size: pool.length, density: density(raw, rules) };
     }
     /* fair = enough WELL-KNOWN words fit (tier <= 2, and clear members of any meaning rule), so a stack
      * is never solvable only by rare words. The floor is per foe and per depth (profile.minKnown),
      * plus a margin for the words the foe will devour; growTo relaxes it via profile._relax. */
     const FLOOR = [40, 20, 12, 8];
     const floorAt = (d) => Math.ceil(((profile.minKnown || FLOOR)[Math.min(3, d)] ?? 8) * (profile._relax ?? 1));
-    const fair = (a, reserve, d) => a.common >= floorAt(d) + Math.ceil(reserve / 3);
+    const densAt = (d) => ((profile.minDensity || [0, 0, 0, 0])[Math.min(3, d)] ?? 0) * (profile._relax ?? 1);
+    const fair = (a, reserve, d) => a.common >= floorAt(d) + Math.ceil(reserve / 3) && (a.density == null || a.density >= densAt(d));
 
     function filter(base, rule) {
       const out = [];
@@ -152,7 +212,7 @@
       const tierOrder = [...tiers, 'easy'];   // fall back to easier menus
       for (const tier of tierOrder) {
         for (let attempt = 0; attempt < 24; attempt++) {
-          let menu = MENUS[tier].filter(([k]) => !present.has(ATOMS[k].family));
+          let menu = MENUS[tier].filter(([k]) => !present.has(ATOMS[k].family) && !(profile.avoid || []).includes(k));
           if (profile.semChance != null) {
             const sc = profile.semChance[depthIdx] ?? 0;
             const wantSem = rng() < sc;
@@ -181,7 +241,7 @@
       for (const res of [reserve, 0]) {
         const ok = [];
         for (const [kind, param] of all) {
-          if (present.has(ATOMS[kind].family)) continue;
+          if (present.has(ATOMS[kind].family) || (profile.avoid || []).includes(kind)) continue;
           const rule = build(kind, param);
           const pool = filter(basePool, rule);
           if (pool.length < basePool.length && fair(assess(pool, [...base, rule]), res, depthIdx)) ok.push({ rule, pool });
@@ -273,8 +333,10 @@
     /* a common, valid word (shortest-feeling first) for hints and bots */
     st.goodWords = function (maxTier = 2) {
       const fieldRules = st.rules.filter((r) => r.field);
-      return st.livePool().filter((i) => L.tiers[i] <= maxTier && fieldRules.every((r) => L.fields[r.field].mask[i] === 2 || maxTier > 2));
+      if (maxTier <= 2) return st.livePool().filter(knownFor(fieldRules));
+      return st.livePool().filter((i) => L.tiers[i] <= maxTier);
     };
+    st.knownWords = () => knownWords(st.livePool(), st.rules);
     st.hint = function () {
       let g = st.goodWords(2);
       if (!g.length) g = st.goodWords(3);
@@ -292,9 +354,8 @@
       const live = st.livePool();
       if (!live.length) return null;
       const a = assess(live, st.rules);
-      const floorOk = (removedCommon, removedCand) => fair({ cand: a.cand - removedCand, common: a.common - removedCommon }, 0);
-      const fieldRules = st.rules.filter((r) => r.field);
-      const isCommon = (i) => L.tiers[i] <= 2 && fieldRules.every((r) => L.fields[r.field].mask[i] === 2);
+      const floorOk = (removedCommon, removedCand) => fair({ cand: a.cand - removedCand, common: a.common - removedCommon, density: a.density * (a.common - removedCommon) / Math.max(1, a.common) }, 0, st.rules.length - 1);
+      const isCommon = knownFor(st.rules.filter((r) => r.field));
       const scored = live.map((i) => {
         let s = rng() * 0.5;
         if (pref && pref.field && L.fields[pref.field] && L.fields[pref.field].mask[i]) s += 1 + (pref.bias || 0);

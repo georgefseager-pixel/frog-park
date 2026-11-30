@@ -1,14 +1,14 @@
-jelly  expert   win 100%  time(win)  34s  hpLeft  86  parries 0.7  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 18  deadEnds 0
-jelly  skilled  win 100%  time(win)  43s  hpLeft  76  parries 1.0  overloads 0.9  bindFull(wins) 100%  maxDepth 4  minPool 24  deadEnds 0
-jelly  casual   win  87%  time(win)  76s  hpLeft  37  parries 0.7  overloads 0.9  bindFull(wins) 100%  maxDepth 4  minPool 17  deadEnds 0
-jelly  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 434  deadEnds 0
-moss   expert   win 100%  time(win)  36s  hpLeft  94  parries 0.7  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 13  deadEnds 0
-moss   skilled  win 100%  time(win)  48s  hpLeft  80  parries 0.9  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 17  deadEnds 0
-moss   casual   win  70%  time(win)  74s  hpLeft  42  parries 0.6  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 12  deadEnds 0
-moss   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 141  deadEnds 0
-king   expert   win 100%  time(win)  46s  hpLeft 100  parries 0.9  overloads 1.3  bindFull(wins) 100%  maxDepth 4  minPool 11  deadEnds 0
-king   skilled  win 100%  time(win)  62s  hpLeft  78  parries 1.0  overloads 1.4  bindFull(wins) 100%  maxDepth 4  minPool 12  deadEnds 0
-king   casual   win  50%  time(win)  85s  hpLeft  33  parries 0.5  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 9  deadEnds 0
-king   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 2557  deadEnds 0
-sample words: warfare weighted welfare appraisals accountants angles | burned: westerns apples annatto
+jelly  expert   win 100%  time(win)  29s  hpLeft  92  parries 0.8  overloads 0.9  bindFull(wins) 100%  maxDepth 4  minPool 27  deadEnds 0
+jelly  skilled  win 100%  time(win)  38s  hpLeft  79  parries 0.6  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 28  deadEnds 0
+jelly  casual   win  97%  time(win)  64s  hpLeft  51  parries 0.6  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 28  deadEnds 0
+jelly  idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 712  deadEnds 0
+moss   expert   win 100%  time(win)  32s  hpLeft  96  parries 0.4  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 23  deadEnds 0
+moss   skilled  win 100%  time(win)  42s  hpLeft  85  parries 0.9  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 23  deadEnds 0
+moss   casual   win  97%  time(win)  69s  hpLeft  51  parries 0.6  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 22  deadEnds 0
+moss   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 366  deadEnds 0
+king   expert   win 100%  time(win)  35s  hpLeft 112  parries 1.0  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 18  deadEnds 0
+king   skilled  win 100%  time(win)  51s  hpLeft  88  parries 1.2  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 27  deadEnds 0
+king   casual   win  80%  time(win)  88s  hpLeft  29  parries 0.5  overloads 1.0  bindFull(wins) 100%  maxDepth 4  minPool 12  deadEnds 0
+king   idle     win   0%  time(win)   0s  hpLeft   0  parries 0.0  overloads 0.0  bindFull(wins)   0%  maxDepth 1  minPool 3616  deadEnds 0
+sample words: wanting windshield waitresses framework filed fries | burned: water wintergreen fruit feeds
 OK: no dead-ends; idle player always loses

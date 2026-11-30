@@ -151,15 +151,23 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Stacking**: each hit adds a rule (max 4), multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4
   is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a
   stack or back to back. Menus (easy / medium / hard) and semantic chance are set per foe and depth.
-- **Fairness**: a new rule is offered only if enough *well-known* words still fit the whole stack:
-  tier ≤ 2 (roughly the 20,000 most used English words) and, for a meaning rule, a clear (core)
-  member of the field. The floor is per foe and per depth (`minKnown`, e.g. the jelly keeps ≥ 90 /
-  45 / 26 / 16 well-known answers at depth 1 / 2 / 3 / 4) plus a per-foe reserve. If the menus
-  cannot find a rule, an exhaustive search over every atom and parameter runs; `growTo` relaxes
-  the floor step by step for the binding stack; if nothing fits the stack re-rolls instead of
-  dead-ending. Burns respect the floor too: the monster prefers its own field and common words,
+- **Fairness**: a new rule is offered only if the stack stays both *answerable* and *findable*.
+  - Answerable: enough well-known words still fit, counting a word and its plural once. Well-known
+    = tier ≤ 2 (about the 18k forms people use most, by measured frequency); under a meaning rule,
+    any clear member people know (tier ≤ 3: lilac, sleigh, tangerine), since the category is the cue.
+    Floors per foe and depth (`minKnown`; jelly 90 / 45 / 26 / 16).
+  - Findable: people search with one or two *cue* rules at once (FIRST, LAST, a meaning, HAS, DOUBLE,
+    exact LENGTH, J/Q/X/Z) and only check the rest (VOWELS, NO E, FIRST = LAST, n+ letters).
+    Findability = answers ÷ the smallest set of known words any one or two of the stack's cues bring
+    to mind. "FIRST C + 4 letters + LAST E + 2 vowels" is easy (c_ _e words nearly all fit); "5+
+    letters + J/Q/X/Z + NO E + 1 vowel" is not (16 answers, no cue narrower than every J/Q/X/Z word).
+    Floors per foe and depth (`minDensity`; jelly 25% / 12% / 8% at depth 2 / 3 / 4, spotcap
+    20 / 8 / 5%, bee queen 10 / 5 / 3%). The easy foes never use J/Q/X/Z or FIRST = LAST (`avoid`).
+  If the menus cannot find a rule, an exhaustive search over every atom and parameter runs; `growTo`
+  relaxes the floors step by step for the binding stack; if nothing fits the stack re-rolls instead
+  of dead-ending. Burns respect the floors too: the monster prefers its own field and common words,
   falls back to obscure valid words, and devours nothing rather than starve the stack. Used and
-  devoured words leave the pool. `tests/difficulty.js` checks this over thousands of stacks.
+  devoured words leave the pool. `tests/difficulty.js` checks all of this over thousands of stacks.
 - **Bites never touch the rules**: the stack only changes when a word lands (or on a swap).
 - **Pushback**: every word that lands knocks the bite charge back by
   `min(60%, 2.5%·letters + 8% if rare + 4% per J/Q/X/Z + 5% per extra rule in the stack)` of the bar
@@ -180,8 +188,14 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   slips away; the fight is still won).
 - **Names**: every species is `???` until first bound; the word that first bound it becomes its
   name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
-- **Damage**: `(5 + 3.5·len + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
-  2.5 overload × 1.25 if 8+ letters × 1.5 parry`. A bite resets the combo.
+- **Damage**: `(5 + 3.5·len' + 10 if rare + 4 per J/Q/X/Z) × stack × (1 + 0.15·min(combo, 6)) ×
+  2.5 overload × 1.25 if long × 1.5 parry`. A bite resets the combo.
+- **Length is judged against the rules** (`battle.longAt`): with no length limit a word is long at
+  8+ letters; when the rules keep words short (LENGTH 5, VOWELS 1, DOUBLE EE + LENGTH 4) it is long
+  once it is as long as the longest fifth of the well-known answers (shows LONG!). `len'` adds back
+  the letters the rules took away (8 − that length), for damage and pushback. Measured over 6,000
+  typical words, BIND per word is 36 on length-limited stacks and 37 on free ones (it was 26 vs 37).
+  The full BIND weight and the stun stay with real 8+ letter words.
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
@@ -193,27 +207,28 @@ extra max HP a player would have levelled into. Run of record (`docs/game/bot_re
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| jelly | 100%, ~34 s, bind 100% | 100%, ~43 s, bind 100% | 87%, ~76 s, bind 100% | 0% |
-| moss | 100%, ~36 s, bind 100% | 100%, ~48 s, bind 100% | 70%, ~74 s, bind 100% | 0% |
-| king | 100%, ~46 s, bind 100% | 100%, ~62 s, bind 100% | 50%, ~85 s, bind 100% | 0% |
+| jelly | 100%, ~29 s, bind 100% | 100%, ~38 s, bind 100% | 97%, ~64 s, bind 100% | 0% |
+| moss | 100%, ~32 s, bind 100% | 100%, ~42 s, bind 100% | 97%, ~69 s, bind 100% | 0% |
+| king | 100%, ~35 s, bind 100% | 100%, ~51 s, bind 100% | 80%, ~88 s, bind 100% | 0% |
 
 Zero dead-end stacks across all runs.
 
 ### Rule difficulty (tests/difficulty.js)
 
-Builds 1,000 stacks per foe the way a fight does and counts well-known answers at every depth
-(min / 5th percentile / median). Run of record (`docs/game/difficulty_report.txt`):
+Builds 1,000 stacks per foe the way a fight does and, at every depth, counts well-known answers and
+measures findability. Run of record (`docs/game/difficulty_report.txt`), lowest seen / 5th
+percentile / median:
 
-| foe | depth 1 | depth 2 | depth 3 | depth 4 |
-|---|---|---|---|---|
-| jelly | 98 / 198 / 1525 | 50 / 57 / 184 | 26 / 33 / 66 | 16 / 18 / 33 |
-| spotcap | 86 / 87 / 357 | 44 / 51 / 120 | 26 / 27 / 46 | 14 / 14 / 24 |
-| bee queen | 77 / 108 / 1188 | 38 / 43 / 122 | 21 / 21 / 37 | 12 / 15 / 22 |
+| foe | depth 2 answers · findable | depth 3 | depth 4 |
+|---|---|---|---|
+| jelly | 50 / 55 / 200 · 47% / 87% / 100% | 26 / 33 / 65 · 15% / 29% / 95% | 16 / 19 / 31 · 9.5% / 16% / 39% |
+| spotcap | 44 / 48 / 113 · 48% / 82% / 99% | 24 / 28 / 50 · 10% / 23% / 46% | 14 / 16 / 25 · 5.1% / 9.9% / 33% |
+| bee queen | 38 / 41 / 149 · 11% / 23% / 94% | 19 / 22 / 41 · 5.0% / 9.3% / 40% | 12 / 14 / 23 · 3.0% / 6.1% / 23% |
 
-The hardest four-rule stacks still have everyday answers, e.g. BUG + 5+ letters + 2 vowels + ends
-in S → crickets, insects, spiders, fleas; FIRST C + 6 letters + 2 vowels + ends in E → chance,
-change, candle, castle. Real players will be slower to start and faster with
-practice; the numbers live in `src/enemies.js`.
+The hardest four-rule stacks a jelly can now offer: DOUBLE GG + HAS IN + 5+ letters + 2 vowels →
+digging, hugging, jogging; LENGTH 6 + LAST H + NO E + HAS CH → branch, church, launch. Before this
+pass a jelly could ask for 4+ letters + DOUBLE EE + J/Q/X/Z + 3 vowels (queens, freeze), and many
+"well-known" answers were generated junk (underer, waitings) that frequency data now rules out.
 
 ## Audio (`src/audio.js`)
 

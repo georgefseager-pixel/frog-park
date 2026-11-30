@@ -15,8 +15,6 @@ actinometers
 adaptometer
 adhesivemeter
 adipometer
-adz
-adze
 adzes
 aerometer
 aesthesiometer
@@ -83,8 +81,6 @@ atmometer
 audimeter
 audiometer
 audiometers
-auger
-augers
 auxanometer
 auxetometer
 auxometer
@@ -105,13 +101,11 @@ baffleplate
 ballistometer
 ballpoint
 ballpoints
-bandsaw
 banneton
 bar
 barkometer
 barometer
 barometers
-barong
 barongs
 barrette
 barrettes
@@ -127,8 +121,6 @@ batons
 battledore
 battledores
 beader
-beater
-beaters
 bedkey
 bellows
 bender
@@ -164,6 +156,7 @@ blackjacks
 blade
 blades
 blakey
+blenders
 blowtorch
 blowtorches
 bludgeon
@@ -184,8 +177,6 @@ boothook
 bootscraper
 bootstrap
 bootstraps
-borer
-borers
 bottlebrush
 bow
 bowknot
@@ -227,7 +218,6 @@ bullnose
 bullnoses
 bumpometer
 bur
-burin
 burins
 burnisher
 burnishers
@@ -250,7 +240,6 @@ calculators
 caldron
 caldrons
 caliper
-calipers
 calorimeter
 calorimeters
 campimeter
@@ -274,7 +263,6 @@ caulkers
 ceilometer
 centerpunch
 cephalometer
-chainsaw
 chakla
 chalaf
 chalk
@@ -290,6 +278,7 @@ cheesecloth
 cheesecloths
 cheffer
 chete
+chinas
 chinaware
 ching
 chloridometer
@@ -316,14 +305,11 @@ clasps
 clawhammer
 clayware
 claywares
-cleaver
 clincher
 clinchers
 clinograph
 clinometer
 clip
-clipper
-clippers
 clips
 cloisonne
 clothesbrush
@@ -352,13 +338,13 @@ conductometer
 consaw
 cooker
 cookers
+cookwares
 coolometer
 copperware
 core
 corer
 corers
 cores
-corkscrews
 corneometer
 cosh
 coshes
@@ -409,8 +395,6 @@ croze
 crozes
 crupper
 cruppers
-crutch
-crutches
 cryometer
 cryoscope
 cudgel
@@ -420,6 +404,7 @@ cues
 cufflink
 cufflinks
 curvimeter
+cutleries
 cutlery
 cutter
 cutterhead
@@ -579,8 +564,6 @@ flagpole
 flagpoles
 flagstaff
 flagstaffs
-flail
-flails
 flaker
 flakers
 flatiron
@@ -617,14 +600,10 @@ frow
 frows
 frypan
 frypans
-funnel
-funnels
 fusain
 fusains
 gad
 gads
-gaff
-gaffs
 gagemeter
 galactometer
 galactoscope
@@ -643,7 +622,6 @@ gasket
 gaskets
 gasometer
 gaugemeter
-gavel
 gavels
 gig
 gigs
@@ -654,8 +632,6 @@ globulimeter
 glucometer
 goniometer
 goniotome
-gouge
-gouges
 gradiometer
 graniteware
 granny
@@ -663,21 +639,15 @@ granulometer
 graphometer
 grapnel
 grapnels
-grapple
 grappler
 grapplers
-grapples
 grasper
 graspers
-grater
-graters
 gravelometer
-graver
 gravers
 gravimeter
 gravimeters
 grid
-griddle
 griddles
 gridiron
 gridirons
@@ -706,7 +676,6 @@ halometer
 handi
 handlebar
 handlebars
-handsaw
 handsaws
 handspike
 haptometer
@@ -762,7 +731,6 @@ hyetometer
 hygrometer
 hygrometers
 hypsometer
-icepick
 icterometer
 idiometer
 immitanciometer
@@ -781,7 +749,6 @@ iron
 irradiometer
 isochronon
 jack
-jackhammer
 jackhammers
 jackknife
 jackknifes
@@ -797,8 +764,8 @@ jigger
 jiggermast
 jiggers
 jigsaw
+jigsaws
 jimmy
-jointer
 jointers
 jolley
 jook
@@ -808,8 +775,6 @@ journal
 journals
 joystick
 joysticks
-juicer
-juicers
 kamado
 karahi
 karambit
@@ -826,6 +791,7 @@ kinesimeter
 kitchenware
 klimp
 knemometer
+knifes
 knobkerrie
 knobkerry
 knockmeter
@@ -840,7 +806,6 @@ lambsfoot
 lame
 lames
 lanameter
-lancet
 lancets
 landside
 landsides
@@ -918,8 +883,6 @@ markers
 marlinespike
 marlinespikes
 marlingspike
-marlinspike
-marmite
 marmites
 marteline
 martingale
@@ -930,10 +893,7 @@ mast
 masts
 matapee
 matchstick
-mattock
 mattocks
-maul
-mauls
 maulstick
 maundril
 meak
@@ -977,8 +937,6 @@ moldboards
 mortar
 mortars
 mouldboard
-mower
-mowers
 muddler
 muddlers
 muller
@@ -1009,7 +967,6 @@ noseband
 nosebands
 nosepiece
 nut
-nutcracker
 nutcrackers
 nutdriver
 nutpick
@@ -1055,8 +1012,6 @@ pachymeter
 padlock
 padlocks
 padsaw
-paintbrush
-paintbrushes
 paleolith
 pallet
 pallets
@@ -1065,7 +1020,6 @@ pantometer
 paperclip
 paperknife
 paperknives
-parang
 parangs
 parasol
 parasols
@@ -1097,7 +1051,6 @@ pencil
 pencils
 penetrameter
 penetrometer
-penknife
 penknives
 pens
 peoplemeter
@@ -1106,7 +1059,6 @@ percolators
 percussor
 perineometer
 perloir
-pestle
 pestles
 phacometer
 phallometer
@@ -1120,7 +1072,6 @@ photometers
 photoradiometer
 phthaleinometer
 phytometer
-pickax
 picklock
 picklocks
 picktooth
@@ -1128,7 +1079,6 @@ piezometer
 piggle
 pikestaff
 pin
-pincer
 pincers
 pins
 piolet
@@ -1138,7 +1088,6 @@ pitchometer
 pitometer
 pitsaw
 pitsaws
-planer
 planers
 planimeter
 planisher
@@ -1174,11 +1123,11 @@ pneumatometer
 pneumometer
 poacher
 poachers
-pocketknife
 pocketknives
 podger
 pointel
 pointrel
+pokers
 pokey
 pokeys
 polarimeter
@@ -1187,7 +1136,6 @@ poleax
 poleaxe
 poleaxes
 poles
-polisher
 polishers
 popper
 poppers
@@ -1215,7 +1163,6 @@ protractor
 protractors
 pruner
 pruners
-pry
 prybar
 psophometer
 psychrometer
@@ -1269,7 +1216,6 @@ ram
 rambo
 ramekin
 ramekins
-rammer
 rammers
 ramrod
 ramrods
@@ -1320,7 +1266,6 @@ rotisseries
 rotor
 rotors
 roughometer
-rounder
 router
 routers
 rubber
@@ -1346,7 +1291,6 @@ sander
 sap
 saps
 sarcle
-saucepan
 saucepans
 saucepot
 saucer
@@ -1354,16 +1298,12 @@ saucers
 sautoire
 sautoires
 sawbench
-sawmill
-sawmills
 sawzall
 sax
 saxes
 scale
 scaler
 scalers
-scalpel
-scalpels
 scatterometer
 scauper
 scaupers
@@ -1378,8 +1318,6 @@ scorp
 scorper
 scotometer
 scotometry
-scraper
-scrapers
 scratchbrush
 screed
 screeds
@@ -1391,8 +1329,6 @@ scribers
 scribes
 scrubber
 scrubbers
-scuffle
-scuffles
 scull
 sculls
 scutch
@@ -1427,8 +1363,6 @@ sharp
 sharpener
 sharpeners
 sharps
-shaver
-shavers
 shear
 sheepsfoot
 sheepshank
@@ -1455,7 +1389,6 @@ silverware
 singlestick
 sketcher
 sketchers
-skillet
 skillets
 skimmer
 skimmers
@@ -1463,7 +1396,6 @@ skyhook
 skyhooks
 slane
 sledge
-sledgehammer
 sledgehammers
 sledges
 slice
@@ -1478,11 +1410,9 @@ slicks
 slitter
 slitters
 slungshot
-smoother
 smoothers
 snake
 snakes
-snips
 snuffer
 snuffers
 sociometer
@@ -1498,8 +1428,6 @@ spar
 sparable
 sparables
 spars
-spatula
-spatulas
 spectrometer
 spectrometers
 speedometer
@@ -1520,14 +1448,10 @@ splitsaw
 spokeshave
 spoon
 spoons
-spreader
-spreaders
 springform
 sprit
 sprits
-spud
 spudger
-spuds
 spurtle
 spurtles
 square
@@ -1553,8 +1477,6 @@ staplers
 staples
 starter
 starters
-steamer
-steamers
 steel
 steels
 steelyard
@@ -1584,7 +1506,6 @@ stoker
 stokers
 stoneware
 strabismometer
-straightedge
 straightedges
 straightener
 straighteners
@@ -1626,7 +1547,6 @@ swingle
 swingles
 swingletree
 swingometer
-switchblade
 switchblades
 swob
 swobs
@@ -1679,7 +1599,6 @@ thills
 thong
 thongs
 thoracometer
-threader
 threaders
 threek
 thresher
@@ -1704,8 +1623,6 @@ tooler
 toolers
 toothbrush
 toothbrushes
-toothpick
-toothpicks
 topgallant
 topmast
 topmasts
@@ -1748,8 +1665,6 @@ turnscrew
 turrel
 tushker
 tweaker
-tweezer
-tweezers
 twibill
 twibills
 twistle
@@ -1822,14 +1737,12 @@ whiffletrees
 whippletree
 whipsaw
 whipsaws
-whisk
 whisks
 wimble
 wimbles
 winch
 winches
 windmeter
-wok
 woks
 xanthometer
 xylometer

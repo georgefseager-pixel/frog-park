@@ -292,11 +292,12 @@ def senses(w):
 # ---------------------------------------------------------------------------------------------
 # 2. Frequency
 # ---------------------------------------------------------------------------------------------
-RANK = {}
-for i, w in enumerate(read_lines(os.path.join(RAW, 'google-20k.txt'))):
-    w = w.strip().lower()
-    if w and w not in RANK:
-        RANK[w] = i + 1
+# measured frequency of every form (Zipf scale, see fetch_wordfreq.py): the main commonness signal
+ZIPF = {}
+with gzip.open(os.path.join(RAW, 'wordfreq_en.tsv.gz'), 'rt', encoding='utf-8') as _f:
+    for _l in _f:
+        _w, _z = _l.rstrip('\n').split('\t')
+        ZIPF[_w] = float(_z)
 TOP10K = {w.strip() for w in read_lines(os.path.join(RAW, 'google-10000-english-no-swears.txt')) if w.strip()}
 
 # ---------------------------------------------------------------------------------------------
@@ -458,23 +459,24 @@ shrank:shrink shrunk:shrink sank:sink sunk:sink'''.split())
 
 TAGSUM = {}
 def tier(w):
+    """Commonness from measured frequency of the form itself (wordfreq Zipf), so 'crickets',
+    'happier' and 'went' are common because people use them, while 'underer', 'waitings' and
+    'possiblest' are not. Two borrowings: an irregular form is as familiar as its base (froze/freeze),
+    and a regular plural is as familiar as its noun when the plural is in real use and not far
+    rarer than the singular (tangerines/tangerine yes; youngs/young no)."""
     lem = accepted[w]
-    if lem == w and w in EXC and EXC[w] in accepted and accepted[EXC[w]] == EXC[w]:
-        return min(tier_own(w, w), tier_own(EXC[w], EXC[w]))   # 'froze' is as familiar as 'freeze'
-    if lem != w and lem in accepted and accepted[lem] == lem:
-        # a plural is as familiar as its noun (if 'ant' is well known, so is 'ants'); a verb form is as
-        # familiar as a verb people really use as a verb; comparatives (possiblest) never borrow
-        if w in inflections(lem, {'n'}) and 'n' in WN_POS.get(lem, ()):
-            return min(tier_own(w, lem), tier_own(lem, lem))
-        if w in inflections(lem, {'v'}) and sum(x['tag'] for x in senses(lem) if x['pos'] == 'v') >= 5 \
-                and not (w.endswith('ed') and lem in IRREG_BASES):   # 'freezed' is not the past of freeze
-            return min(tier_own(w, lem), tier_own(lem, lem))
-        # comparatives: only short adjectives (big, happy) take -er / -est, so 'possiblest' gets nothing
-        if (w.endswith('er') or w.endswith('est')) and (len(lem) <= 6 or lem.endswith('y')) \
-                and sum(x['tag'] for x in senses(lem) if x['pos'] == 'a') >= 3:
-            return min(tier_own(w, lem), tier_own(lem, lem))
-        return tier_own(w, w)   # anything else stands on its own frequency
-    return tier_own(w, lem)
+    t = tier_own(w, lem)
+    zw = ZIPF.get(w, 0.0)
+    if w in EXC and EXC[w] in accepted and accepted[EXC[w]] == EXC[w] and zw >= 2.0:
+        t = min(t, tier_own(EXC[w], EXC[w]))
+    if lem != w and lem in accepted and accepted[lem] == lem and w in inflections(lem, {'n'}) \
+            and ('n' in WN_POS.get(lem, ()) or lem in EXT_WORDS):
+        if zw >= 1.5 and ZIPF.get(lem, 0.0) - zw <= 1.0:
+            t = min(t, tier_own(lem, lem))
+    return t
+
+def ztier(z):
+    return 0 if z >= 4.5 else 1 if z >= 3.8 else 2 if z >= 3.2 else 3 if z >= 2.5 else 4 if z >= 1.5 else 5
 
 # function words WordNet does not cover; any other word WordNet lacks (biol, bool, lisa) is not
 # treated as well known however often it appears on the web
@@ -498,27 +500,28 @@ bleed breed flee speed shoot slay smite tread go come become do have get put cut
 quit drive steal wake arise forbid forgive mistake overtake shrink stink sink slink'''.split())
 
 def tier_own(w, lem):
+    """0 = top ~2.7k forms (Zipf >= 4.5), 1 = >= 3.8, 2 = >= 3.2 (about the 18k forms people use most),
+    3 = >= 2.5 (known, a little rarer: lilac, sleigh, trowel), 4 = >= 1.5, 5 = rarer."""
     if lem not in WN_ANY and w not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in EXT_WORDS:
         return 4
-    r = RANK.get(w)
-    # a word WordNet does not know, vouched for only by a category list, does not borrow web
-    # frequency (cohen is mostly a surname); the hand lists (taco, latte) are trusted
-    if lem not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in CURATED_WORDS:
-        r = None
     if lem not in TAGSUM:
         TAGSUM[lem] = total_tag(lem)
-    # a word WordNet mostly knows as a name (Martin, Oxford) does not borrow the name's web frequency
-    if lem in WN_CAP and TAGSUM[lem] < 2:
-        r = None
-    if r is None and lem in CURATED_WORDS and TAGSUM[lem] == 0:
-        return 2   # hand-listed everyday words with no frequency data (latte)
     tg = TAGSUM[lem]
-    if r is not None and r <= 3000: return 0
-    if r is not None and r <= 10000: return 1
-    if (r is not None and r <= 20000) or tg >= 25: return 2
-    if tg >= 5 or (lem != w and RANK.get(lem, 99999) <= 10000): return 3
-    if tg >= 1 or (lem != w and lem in RANK): return 4
-    return 5
+    z = ZIPF.get(w, 0.0)
+    # a word WordNet mostly knows as a name (Martin, Oxford) does not borrow the name's frequency
+    if lem in WN_CAP and tg < 2 and w not in FUNCTION:
+        z = 0.0
+    if z == 0.0:
+        if w == lem and lem in CURATED_WORDS: return 3   # hand-listed, no data; its unused forms get nothing
+        return 4 if tg >= 1 else 5
+    t = ztier(z)
+    # vouched for only by a category list (cohen is mostly a surname): never 'well known' on its own
+    if lem not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in CURATED_WORDS:
+        t = max(t, 3)
+    # the hand lists hold everyday words for their field (pinecone, gumdrop): at least 'known'
+    if w == lem and lem in CURATED_WORDS and z >= 1.5:
+        t = min(t, 3)
+    return t
 
 TIER = [tier(w) for w in WORDS]
 print('  tiers:', {t: TIER.count(t) for t in range(6)})
@@ -581,7 +584,7 @@ for name, spec in FIELDS.items():
     for w in list(core | extra):
         for f in inflections(w, {'n'}):
             if f in INDEX and accepted.get(f) == w and f not in core:
-                if w in core and TIER[INDEX[f]] <= 2: core.add(f); extra.discard(f)
+                if w in core and TIER[INDEX[f]] <= 3: core.add(f); extra.discard(f)
                 else: extra.add(f)
     FIELD_OUT[name] = (core, extra - core)
 
@@ -688,11 +691,11 @@ for name in FIELDS:
         if w not in INDEX or w in core: continue
         if srcs == {'wiktionary'} and w not in extra and not lex_fits(w, name): continue
         agree = len(srcs) + (1 if w in extra else 0)
-        if TIER[INDEX[w]] <= 2 and agree >= 2: core.add(w); extra.discard(w)
+        if TIER[INDEX[w]] <= 3 and agree >= 2: core.add(w); extra.discard(w)
         else: extra.add(w)
         for pl in inflections(w, {'n'}):
             if pl in INDEX and accepted.get(pl) == w and pl not in core:
-                if w in core and TIER[INDEX[pl]] <= 2: core.add(pl); extra.discard(pl)
+                if w in core and TIER[INDEX[pl]] <= 3: core.add(pl); extra.discard(pl)
                 else: extra.add(pl)
     print(f'  {name}: +{len(core) + len(extra) - before} from category sources')
 
@@ -853,7 +856,7 @@ if os.path.exists(TJ):
             if w not in INDEX or w in c: continue
             opp = (bright_c | bright_x) if sign < 0 else (dark_c | dark_x)
             if w in opp and w not in seeds: continue
-            if TIER[INDEX[w]] <= 2 and afinn.get(w, 0) * sign >= 2: c.add(w); x.discard(w)
+            if TIER[INDEX[w]] <= 3 and afinn.get(w, 0) * sign >= 2: c.add(w); x.discard(w)
             else: x.add(w)
     fc, fx = FIELD_OUT['feeling']
     for w in TH.get('feeling', []):
@@ -882,9 +885,9 @@ for name, (core, extra) in FIELD_OUT.items():
 with open(os.path.join(OUT, 'dictionary.txt'), 'w') as f:
     f.write('\n'.join(WORDS) + '\n')
 with open(os.path.join(OUT, 'dictionary_ranked.tsv'), 'w') as f:
-    f.write('word\ttier\tgoogle_rank\tlemma\n')
+    f.write('word\ttier\tzipf\tlemma\n')
     for w, t in zip(WORDS, TIER):
-        f.write(f'{w}\t{t}\t{RANK.get(w, "")}\t{accepted[w]}\n')
+        f.write(f'{w}\t{t}\t{ZIPF.get(w, 0.0):.2f}\t{accepted[w]}\n')
 with open(os.path.join(OUT, 'common.txt'), 'w') as f:
     f.write('\n'.join(w for w, t in zip(WORDS, TIER) if t <= 2) + '\n')
 for name, (core, extra) in FIELD_OUT.items():

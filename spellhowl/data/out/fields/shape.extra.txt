@@ -12,7 +12,6 @@ anguinea
 angularities
 angularity
 anisomeric
-annulus
 annuluses
 anteorbital
 antiprism
@@ -24,7 +23,6 @@ arch
 arches
 articulation
 articulations
-asterism
 asterisms
 astrodynamicist
 astroid
@@ -99,13 +97,11 @@ buckles
 buckyonion
 bulb
 bulbs
-bulges
 bump
 bumps
 camber
 cambers
 campana
-caput
 cardioid
 cardioids
 cassinoid
@@ -129,7 +125,6 @@ chiliagon
 chiliahedron
 chiral
 chiroptic
-circlet
 circlets
 circline
 circumcircle
@@ -140,7 +135,6 @@ circumferences
 circumtriple
 cissoid
 cissoids
-clefts
 cochleoid
 coconformation
 coil
@@ -149,13 +143,10 @@ columella
 column
 columns
 concavities
-concavity
 conchoid
 conchoids
 conchospiral
 confomer
-conformation
-conformations
 conformer
 conformers
 conglobation
@@ -181,12 +172,10 @@ convolution
 convolutions
 corner
 corners
-corrugation
 corrugations
 counterbalance
 counterbalances
 crannies
-cranny
 crease
 creases
 crenation
@@ -195,7 +184,6 @@ crenel
 crenelle
 crenelles
 crenels
-crevices
 crimp
 crimps
 crinkle
@@ -223,8 +211,6 @@ curlicues
 curls
 curvature
 curvatures
-cusp
-cusps
 cycler
 cyclers
 cyclide
@@ -282,7 +268,6 @@ distortion
 distortions
 dodecagon
 dodecagram
-dodecahedron
 dodecahedrons
 dogleg
 doglegs
@@ -297,8 +282,6 @@ drum
 drums
 duodecagon
 duoprism
-eccentricities
-eccentricity
 element
 ellipsoids
 emptiness
@@ -318,7 +301,6 @@ epicycles
 epicycloid
 epitrochoid
 eptagon
-equator
 equators
 equilateral
 equilibrium
@@ -332,8 +314,6 @@ excrescence
 excrescences
 extrados
 extradoses
-extrusion
-extrusions
 facet
 facets
 figure
@@ -353,7 +333,6 @@ flexures
 flowsnake
 flute
 flutes
-fluting
 flutings
 flyby
 fold
@@ -361,7 +340,6 @@ folds
 fork
 forking
 forks
-fossa
 fourgon
 fourgons
 foursquare
@@ -373,7 +351,6 @@ fractalize
 fractalness
 fringe
 fringes
-frustum
 frustums
 funicular
 funiculars
@@ -418,6 +395,7 @@ hectogon
 hectohedron
 helicoid
 helicoids
+helixes
 hemicube
 hemicycle
 hemihelix
@@ -441,7 +419,6 @@ hexadecachoron
 hexadecagon
 hexadecahedron
 hexafoil
-hexagram
 hexagrams
 hexahedron
 hexahedrons
@@ -468,7 +445,6 @@ hosohedron
 hump
 humps
 hyperball
-hyperbola
 hyperbolas
 hyperboloid
 hypercone
@@ -491,7 +467,6 @@ hypotenuse
 hypotenuses
 hypotrochoid
 icosagon
-icosahedron
 icosahedrons
 icosidigon
 icosihenagon
@@ -503,8 +478,6 @@ impressions
 imprint
 imprints
 incircle
-incision
-incisions
 incisura
 incisure
 incisures
@@ -512,8 +485,6 @@ inclination
 inclinations
 incurvation
 incurvature
-indentation
-indentations
 indenture
 indentures
 inellipse
@@ -621,12 +592,9 @@ orthotope
 ovoid
 ovoids
 oxygon
-parabola
 parabolas
-paraboloid
 parallel
 parallelepiped
-parallelogram
 parallelograms
 parallelohedron
 parallelopiped
@@ -643,22 +611,18 @@ pellets
 pencil
 pencils
 pentachoron
-pentacle
 pentacles
 pentacontagon
 pentadecagon
 pentadecahedron
 pentagonohedron
-pentagram
 pentahedron
-pentangle
 perigon
 perigons
 perimeter
 perimeters
 peripheries
 periphery
-perpendicular
 perpendiculars
 perturbation
 perturbations
@@ -683,7 +647,6 @@ pockets
 polyacron
 polychoron
 polyhedroid
-polyhedron
 polyhedrons
 polytope
 pore
@@ -700,7 +663,6 @@ prominences
 proportion
 proportions
 prototile
-protrusion
 protrusions
 protuberances
 pseudomanifold
@@ -708,7 +670,6 @@ pseudoracemic
 pseudosphere
 pucker
 puckers
-quadrangle
 quadrangles
 quadrate
 quadrates
@@ -732,9 +693,9 @@ rabbet
 rabbets
 racemic
 radiodrome
+radiuses
 ramification
 ramifications
-raphe
 raphes
 rebate
 rebates
@@ -767,13 +728,11 @@ rondure
 rondures
 rose
 roses
-rouleau
 rouleaus
+roulettes
 roundrect
 ruck
 rucks
-rut
-ruts
 sac
 sack
 sacks
@@ -784,7 +743,6 @@ salient
 salients
 saucer
 saucers
-sawtooth
 scalemic
 scalenohedron
 scalenohedrons
@@ -806,7 +764,6 @@ secants
 sector
 segment
 segments
-semicircle
 semicircles
 semidiameter
 semirounded
@@ -856,7 +813,6 @@ stereoisomerism
 stereopure
 stereopurity
 stereospecific
-stria
 striations
 strophoid
 subfigure
@@ -882,15 +838,12 @@ swirls
 symmetries
 symmetry
 tail
-tangent
-tangents
 taper
 tapers
 tautochrone
 teardrop
 teardrops
 teragon
-tesseract
 tetracontadigon
 tetracontagon
 tetradecagon
@@ -898,7 +851,6 @@ tetradecahedron
 tetragon
 tetragonism
 tetragons
-tetrahedron
 tetrahedrons
 tetrakaidecagon
 tetrix
@@ -912,14 +864,12 @@ tongue
 tongues
 topoisomer
 toric
-toroid
 toroids
 torsion
 torsions
 tortuosities
 tortuosity
 tortuousness
-torus
 toruses
 tower
 towers
@@ -928,11 +878,9 @@ tracks
 tractricoid
 tractrix
 tractroid
-trapezium
 trapeziums
 trapezohedron
 trapezohedrons
-trapezoid
 trapezoids
 tree
 trees
@@ -968,7 +916,6 @@ twirls
 twist
 twists
 twotino
-umbo
 umbos
 uncus
 undecagon
@@ -996,8 +943,6 @@ vortex
 vortexes
 warp
 warps
-wart
-warts
 washout
 washouts
 wave
@@ -1006,7 +951,6 @@ whirl
 whirls
 whorl
 whorls
-wrinkles
 zag
 zags
 zerogon
