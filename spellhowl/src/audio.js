@@ -244,6 +244,12 @@
       tone(sfxBus, t, 440, 0.3, { type: 25, vol: 0.08, slide: 0.35 });
     },
     heal() { const t = now(); [72, 76, 79].forEach((m, i) => tone(sfxBus, t + i * 0.06, mtof(m + 12), 0.1, { type: 12, vol: 0.09 })); },
+    /* one note of a rising pentatonic scale per letter of a new name */
+    chime(i = 0) {
+      const S = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96, 98, 100, 103, 105], t = now(), m = S[Math.min(S.length - 1, i)];
+      tone(sfxBus, t, mtof(m), 0.35, { type: 12, vol: 0.1, release: 0.3 });
+      tone(sfxBus, t + 0.02, mtof(m + 12), 0.2, { type: 12, vol: 0.04, release: 0.18 });
+    },
     levelup() { const t = now(); [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(sfxBus, t + i * 0.06, mtof(m), 0.12, { type: 25, vol: 0.12 })); },
     select() { tone(sfxBus, now(), mtof(81), 0.06, { type: 25, vol: 0.1 }); },
     dissolve() { const t = now(); for (let i = 0; i < 10; i++) tone(sfxBus, t + i * 0.07, mtof(96 - i * 2), 0.08, { type: 12, vol: 0.06 }); },
@@ -261,6 +267,19 @@
       let at = t;
       for (const [m, l] of mel) { tone(musicBus, at, mtof(m + 12), q * l * 0.95, { type: 25, vol: 0.15, vib: l > 2 ? 0.008 : 0 }); tone(musicBus, at, mtof(m - 12), q * l * 0.95, { type: 'tri', vol: 0.25 }); at += q * l; }
       [[57, 61, 64]].forEach((c) => c.forEach((m) => tone(musicBus, at - q * 6, mtof(m + 12), q * 6, { type: 12, vol: 0.05 })));
+    } else if (name === 'named') {
+      // a music box: a rising arpeggio, a little turn, and a held chord with a twinkle on top
+      const mel = [[72, 1], [76, 1], [79, 1], [84, 1], [83, 1], [79, 1], [81, 2], [84, 5]];
+      let at = t;
+      for (const [m, l] of mel) { tone(musicBus, at, mtof(m + 12), q * l * 0.9, { type: 12, vol: 0.11, release: 0.25 }); at += q * l; }
+      [60, 64, 67, 72].forEach((m, i) => tone(musicBus, at - q * 5 + i * 0.03, mtof(m), q * 5, { type: 'tri', vol: 0.12 }));
+      tone(musicBus, at - q * 3, mtof(108), q * 3, { type: 12, vol: 0.04, vib: 0.02 });
+    } else if (name === 'levelup') {
+      // a bright little fanfare
+      const mel = [[67, 1], [72, 1], [76, 1], [79, 2], [76, 1], [79, 1], [84, 6]];
+      let at = t;
+      for (const [m, l] of mel) { tone(musicBus, at, mtof(m + 12), q * l * 0.95, { type: 25, vol: 0.14, vib: l > 2 ? 0.008 : 0 }); tone(musicBus, at, mtof(m - 12), q * l * 0.95, { type: 'tri', vol: 0.22 }); at += q * l; }
+      [60, 64, 67].forEach((m) => tone(musicBus, at - q * 6, mtof(m + 12), q * 6, { type: 12, vol: 0.05 }));
     } else if (name === 'defeat') {
       const mel = [[76, 2], [74, 2], [72, 2], [71, 2], [69, 6]];
       let at = t;

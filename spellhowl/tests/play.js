@@ -4,6 +4,7 @@
 // -> back on the map -> level-up gift in the menu; then an idle fight that must be lost (Wren wakes
 // at home). Fails on any console error or network request.
 const { chromium } = require('playwright');
+const passCeremonies = require('./ceremony_helper');
 const path = require('path');
 
 (async () => {
@@ -62,6 +63,7 @@ const path = require('path');
       const i = st.goodWords(3)[0] ?? st.livePool()[0]; for (const c of L.words[i]) g.onKey(c); g.onKey('!'); });
     console.log('binding screen reached and completed');
   }
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'results' });   // a naming, if it was bound
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 15000 });
   await p.waitForTimeout(500);
   await shot('flow_4_results');
@@ -69,6 +71,10 @@ const path = require('path');
   console.log('fight 1:', JSON.stringify({ won: res1.won, time: Math.round(res1.stats.time), casts: res1.stats.casts, parries: res1.stats.parries, overloads: res1.stats.overloads, best: res1.stats.best, minPool: result.minPool }));
 
   await p.click('text=CONTINUE');
+  const lvl = await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
+  const sv = await p.evaluate(() => ({ level: SH.game.Save.data.level, hints: SH.game.Save.data.hints }));
+  console.log('after fight 1:', JSON.stringify(sv), 'ceremonies:', lvl.join(',') || 'none');
+  if (sv.level >= 2 && !lvl.includes('levelup')) { console.log('FAIL: levelled up without the level-up scene'); errs.push('levelup'); }
   await p.waitForTimeout(500);
   await p.evaluate(() => SH.game.showMenu());
   await p.waitForTimeout(300);
@@ -87,6 +93,7 @@ const path = require('path');
   await p.waitForTimeout(500);
   await shot('flow_6_defeat');
   await p.click('text=WAKE UP');
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await p.waitForTimeout(700);
   const wake = await p.evaluate(() => ({ map: SH.world.map.id, hp: SH.game.Save.data.hp, max: SH.game.Save.data.maxHp }));
   console.log('after defeat:', JSON.stringify(wake));

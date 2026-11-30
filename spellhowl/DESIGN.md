@@ -200,6 +200,27 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
+### Ceremonies (`src/ceremony.js`)
+
+Two moments get a scene of their own, on their own integer-scaled pixel canvas over the whole app
+with a text card below. Tapping skips to the card; the card's button carries on.
+
+- **Naming** (a species bound for the first time): a starry violet night and a rune circle that
+  draws itself round the dazed critter (dozing z's); the letters of the chosen word appear round
+  the ring one at a time, each a note higher on a pentatonic chime; they spiral into the critter,
+  which wakes with a flash, a squash-and-pop and a burst of hearts (music-box jingle); the name
+  drops onto a plate letter by letter. The card: the species' reaction (the jelly wiggles its ears,
+  the spotcap harrumphs and blushes, the bee queen buzzes a royal circle), a personality line drawn
+  from the word itself (a food word: it looks hungry; DARK: it tries to look fearsome; a doubled
+  letter: it says its name twice; 8+ letters: such a big name for such a small critter...), and
+  the book of names with the new one highlighted. Binding an already-named species plays a short
+  reunion version.
+- **Level up** (after the results, before heading back out): a turning sunburst and a pillar of
+  light; Wren floats up, swings her wand and strikes a pose as LEVEL UP! bounces in (fanfare);
+  petals rise. The card counts MAX HP up, shows HP restored and the new perk, and types a line from
+  Wren for that level. Perks (`ceremony.applyLevel`): every level +10 max HP; even levels one more
+  hint per battle (to 6); odd levels from 3 a 0.1 s longer parry window (to +0.5 s).
+
 ### Tuning (tests/bot.js, human-paced player models)
 
 Bots find words in the real dictionary, think for a time that grows with stack depth and shrinks

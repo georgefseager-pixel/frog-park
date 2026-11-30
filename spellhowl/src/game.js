@@ -82,6 +82,7 @@
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
+      <li>Fights give EXP. Each new level adds 10 max HP, and brings a perk: an extra <b>HINT</b> every battle, or a little longer to <b>PARRY</b>.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -463,12 +464,21 @@
       Save.write();
       audio.sfx('cast'); scene.hero.play('cast', { fps: 12, hold: 0.25 });
       scene.castLetters(w, () => {
-        audio.sfx('overload'); scene.flashScreen('pale', 0.25, 0.5); scene.stop(6); scene.shake(3, 0.3);
-        e.dissolve = 0; scene.binding = 2;
-        scene.showBanner('BOUND!', 'over', 1.4);
-        if (first) setTimeout(() => { scene.showBanner(w.toUpperCase(), 'combo', 1.8); UI.setFoe(nameOf(def), 0, 'BOUND', false); toast(`ITS NAME IS ${w.toUpperCase()}`, 'good', 2200); }, 1100);
-        setTimeout(() => { audio.jingle('victory'); scene.hero.play('victory', { loop: true }); }, 900);
-        setTimeout(() => { scene.binding = 0; showResults(true); }, first ? 4000 : 3000);
+        audio.sfx('bindfull'); scene.flashScreen('pale', 0.25, 0.5); scene.stop(6); scene.shake(3, 0.3);
+        scene.binding = 2;
+        scene.showBanner('BOUND!', 'over', 1.2);
+        UI.setFoe(nameOf(def), 0, 'BOUND', false);
+        scene.hero.play('victory', { loop: true });
+        // the naming ceremony: its own scene, then the results
+        setTimeout(() => {
+          const name = d.bound[def.id].name;
+          SH.ceremony.naming({
+            actor: e, name, word: w, reunion: !first,
+            species: def.name.replace(/\b\w+/g, (x) => x[0] + x.slice(1).toLowerCase()),
+            lines: first ? SH.ceremony.namingLines(def, w) : [`${name} remembers you, and wiggles happily.`, `It keeps its name, but it liked "${w.toUpperCase()}" too.`],
+            book: SH.ENEMIES.map((x) => ({ name: d.bound[x.id] && d.bound[x.id].name, isNew: first && x.id === def.id })),
+          }).then(() => { scene.binding = 0; e.dissolve = 0; showResults(true); });
+        }, 1300);
       });
     } else {
       Game.bindOutcome = { bound: false, word: w };
@@ -488,14 +498,15 @@
     const exp = won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25);
     d.exp += exp;
     let ups = 0;
-    // each level makes Wren a little sturdier: +10 max HP (and that HP, now)
-    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.maxHp += 10; ups++; }
+    const lv0 = d.level, hp0 = d.maxHp, perks = [];
+    // each level makes Wren a little sturdier (+10 max HP, and that HP now) and brings a perk
+    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.maxHp += 10; ups++; perks.push(...SH.ceremony.applyLevel(d, d.level)); }
+    Game.levelUp = ups ? { from: lv0, to: d.level, maxHpFrom: hp0, maxHpTo: d.maxHp, heal: won ? 10 * ups : 0, perks, quote: SH.ceremony.quoteFor(d.level) } : null;
     const firstWin = won && !d.defeated.includes(def.id);
     if (won) { if (firstWin) { d.defeated.push(def.id); d.loot.push(def.loot); } d.wins++; } else d.losses++;
     if (s.best && (!d.best || s.best.dmg > d.best.dmg)) d.best = s.best;
     Save.write();
     setMode('results');
-    if (ups) setTimeout(() => audio.sfx('levelup'), 300);
     const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
     const p = el(`<div class="win panel"></div>`);
     const bo = Game.bindOutcome;
@@ -507,13 +518,19 @@
       <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
       <div class="row"><span class="k">Words spoken · gobbled</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
-      <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ` · Lv ${d.level} · MAX HP +${10 * ups}` : ''}</span></div>
+      <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
       <div class="row"><span class="k">Binding</span><span class="v ${bo && bo.bound ? 'gold' : ''}">${!bo ? (won ? 'bar not full' : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();
-    opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => backToWorld(won)));
+    // a level up gets its own scene before Wren heads back out
+    opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => {
+      const lu = Game.levelUp; Game.levelUp = null;
+      if (!lu) return backToWorld(won);
+      overlay().innerHTML = '';
+      SH.ceremony.levelUp(Object.assign({ actor: scene.hero }, lu)).then(() => backToWorld(won));
+    }));
     p.appendChild(opts);
     overlay().appendChild(p);
     Game.lastResult = { won, stats: s, exp };

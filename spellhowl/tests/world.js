@@ -4,6 +4,7 @@
 // battle -> win -> back on the map with the jelly gone -> a nap at Gran's. Screenshots along the way;
 // fails on console errors or if any step does not happen.
 const { chromium } = require('playwright');
+const passCeremonies = require('./ceremony_helper');
 const path = require('path');
 
 (async () => {
@@ -76,9 +77,11 @@ const path = require('path');
   // win quickly
   await p.evaluate(() => { const bt = SH.game.Game.battle; bt.foeHp = 1; const L = SH.lexicon; const i = bt.stack.goodWords(3)[0] ?? bt.stack.livePool()[0]; for (const c of L.words[i]) SH.game.onKey(c); SH.game.onKey('!'); });
   await p.waitForFunction(() => ['results', 'bind'].includes(SH.game.Game.mode), null, { timeout: 10000 });
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'results' });
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
   await sleep(500);
   await p.click('text=CONTINUE');
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await sleep(600);
   const back = await p.evaluate(() => ({ mode: SH.game.Game.mode, map: SH.world.map.id, gone: SH.world.roamers.filter((r) => r.gone).length, hp: SH.game.Save.data.hp }));
   ok(back.mode === 'world' && back.map === 'meadow' && back.gone === 1, `back in the meadow after the win, that jelly gone (hp now ${back.hp})`);
@@ -114,6 +117,7 @@ const path = require('path');
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 15000 });
   await sleep(500);
   await p.click('text=WAKE UP');
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await sleep(900);
   await closeTalk();
   const woke = await W();
