@@ -1,4 +1,4 @@
-/* SPELLHOWL battle backdrops: sunny, round and soft, painted like a 16-bit title screen.
+/* SPELLKIN battle backdrops: sunny, round and soft, painted like a 16-bit title screen.
  *
  * Static layers are built once per size into a palette-index buffer, so every pixel stays inside
  * the master palette. Gradients use ordered (Bayer) dithering in a narrow band where one colour

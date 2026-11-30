@@ -1,4 +1,4 @@
-# Spellhowl art bible
+# Spellkin art bible
 
 Every generated asset is made against this sheet. If an asset breaks a rule here, it is
 regenerated or fixed in import, never shipped as is. Two worlds, two rulebooks: the **battle

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SPELLHOWL lexicon builder.
+SPELLKIN lexicon builder.
 
 Reproducible pipeline that turns the raw open-source word data in data/raw/
 into the compact payload the game inlines (data/out/lexicon.gz.b64) plus

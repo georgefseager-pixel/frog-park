@@ -1,4 +1,6 @@
-# SPELLHOWL *(working title)*
+# SPELLKIN
+
+*(The project folder, file names and save key still say `spellhowl`, the old working title, so links and saves keep working.)*
 
 A cosy pixel-art adventure with a real-time word battle, built for the phone. Wren, a little word
 witch from the flower village of Petalbrook, faces wobbly critters whose weak points are word

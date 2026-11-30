@@ -58,7 +58,7 @@
     setMode('title');
     scene.bg.theme = 'meadow'; scene.setEnemy(null); scene.hero.play('idle');
     const o = overlay();
-    o.appendChild(el(`<div class="logo"><h1>SPELLHOWL</h1><div class="sub">WORDS · CRITTERS · FRIENDS</div><div class="wip">working title</div></div>`));
+    o.appendChild(el(`<div class="logo"><h1>SPELLKIN</h1><div class="sub">WORDS · CRITTERS · FRIENDS</div></div>`));
     const box = el(`<div class="opts"></div>`);
     if (Save.exists && (Save.data.pos || Save.data.level > 1 || Save.data.defeated.length)) {
       box.appendChild(button('opt gold', `CONTINUE <small>Lv ${Save.data.level}</small>`, continueGame));

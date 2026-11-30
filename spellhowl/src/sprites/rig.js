@@ -1,4 +1,4 @@
-/* SPELLHOWL sprite rig.
+/* SPELLKIN sprite rig.
  *
  * Sprites are authored as skeletal rigs of shaded parts, then rasterised pixel by pixel into
  * palette-indexed frames. Nothing is random: every pixel comes from a shape's signed distance

@@ -1,4 +1,4 @@
-# SPELLHOWL word data
+# SPELLKIN word data
 
 Everything the game knows about words is built here from open data, reproducibly:
 

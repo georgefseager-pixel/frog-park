@@ -1,4 +1,4 @@
-/* SPELLHOWL master palette: sunny, round and bouncy.
+/* SPELLKIN master palette: sunny, round and bouncy.
  * 37 colours shared by every sprite, backdrop, tile and UI element. Index 0 is transparent.
  * Ramps run dark -> light and are hue-shifted: shadows lean plum/blue, highlights lean butter-warm.
  * Outlines are a soft dark plum (or the darkest step of a sprite's own hue), never black.

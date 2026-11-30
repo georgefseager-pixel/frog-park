@@ -1,4 +1,4 @@
-# SPELLHOWL — design notes
+# SPELLKIN — design notes
 
 *Words, critters, friends.* Wren, a little word witch from the flower village of Petalbrook,
 sets out because something has been nibbling the village's words. Every critter shows its weak
