@@ -1,0 +1,10 @@
+{
+  "name": "Friggle Fraggle and the Hollow Heart",
+  "short_name": "Hollow Heart",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d1620",
+  "theme_color": "#1d1620",
+  "icons": [{ "src": "icon.png", "sizes": "192x192", "type": "image/png" }]
+}
