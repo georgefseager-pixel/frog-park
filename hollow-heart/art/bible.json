@@ -510,11 +510,8 @@
         "#c9c1b0"
       ],
       "expressions": {
-        "wolf_neutral": "Cold, calm stare",
-        "wolf_snarl": "Snarling, teeth bared, hackles up",
-        "wolf_laugh": "Laughing bitterly, head back",
-        "wolf_sad": "Ears flat, looking away, ashamed",
-        "wolf_defeated": "Slumped, head bowed, paws open"
+        "angry": "Snarling, teeth bared, hackles up",
+        "sad": "Ears flat, looking away, ashamed"
       }
     },
     "crumpet": {
@@ -603,7 +600,8 @@
         "crying": "Sniffling, wiping his nose on his scarf",
         "excited": "Jumping with joy",
         "shout": "Waving a newspaper overhead, shouting",
-        "angry": "Angry, fists clenched, ears back"
+        "angry": "Angry, fists clenched, ears back",
+        "sad": "Sad, cap clutched in his paws, looking down"
       }
     },
     "montague": {
@@ -1006,7 +1004,57 @@
       "expressions": {
         "young": "Nervous young clerk",
         "young_scared": "Terrified, clutching a small bundle to his chest"
-      }
+      },
+      "face_zone": [
+        30,
+        54,
+        130,
+        92
+      ],
+      "eye_boxes": [
+        [
+          36,
+          24,
+          64,
+          54
+        ],
+        [
+          94,
+          24,
+          124,
+          54
+        ]
+      ],
+      "brow_band": [
+        50,
+        58,
+        110,
+        65
+      ]
+    },
+    "satin": {
+      "name": "Miss Satin Pinch",
+      "species": "white cat",
+      "canvas": [
+        160,
+        192
+      ],
+      "parent": "pinch",
+      "identity_short": "sleek white cat with pale blue eyes",
+      "outfit_short": "a little blue ribbon bow at her neck",
+      "eyes_clause": false,
+      "derive_prompt": "Change her fur from black to pure snowy white, with pale blue eyes and a soft pink nose. Replace the lace collar and pince-nez with a little pale blue ribbon bow at her neck. She looks gentle and a little dazed. Same pose, same size and outline, same style.",
+      "palette": [
+        "#2a1f33",
+        "#141418",
+        "#ffffff",
+        "#f4f1ea",
+        "#d6d1c6",
+        "#b9b4aa",
+        "#8fb8e0",
+        "#e8a5b5"
+      ],
+      "expressions": {}
     }
   },
   "backgrounds": {

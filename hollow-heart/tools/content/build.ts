@@ -85,7 +85,7 @@ export function buildContent(): { content: Content; errors: string[]; warnings: 
     needScene(t.wrong, w); needScene(t.hunch, w);
     if (!CHARACTERS[t.witness]) errors.push(`${w}: unknown witness ${t.witness}`);
     for (const s of t.statements) { needScene(s.press, w); Object.entries(s.presents).forEach(([e, sc]) => { needEv(e, w); needScene(sc, w); }); }
-    if (!t.statements.some(s => Object.keys(s.presents).length)) errors.push(`${w}: no statement can be broken`);
+    if (!t.unbreakable && !t.statements.some(s => Object.keys(s.presents).length)) errors.push(`${w}: no statement can be broken`);
   }
 
   // Reachability from "start"

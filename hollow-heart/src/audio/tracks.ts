@@ -22,6 +22,19 @@ export const TRACKS: Record<string, Track> = {
   friggle: { bpm: 112, melody: FRIGGLE, chords: FRIGGLE_CH, lead: 'clar', leadVol: 0.18, bassStyle: 'oompah', pad: false },
   // Tiggle: the same tune an octave up (the octave digit is the one before ":"), faster, on toy piano.
   tiggle: { bpm: 138, melody: FRIGGLE.replace(/(\d)(?=:)/g, (d) => String(Number(d) + 1)), chords: FRIGGLE_CH, lead: 'toy', leadVol: 0.2, bassStyle: 'oompah', pad: false },
+  investigate_night: {
+    bpm: 76, lead: 'soft', leadVol: 0.12, bassStyle: 'root', padVoice: 'pad', tick: true,
+    melody: 'D4:1 F4:1 A4:1 F4:1 D5:2 A4:2 C#5:1 A4:1 E4:1 A4:1 G4:2 E4:2 F4:1 A4:1 D5:1 A4:1 F5:2 D5:2 Bb4:1 D5:1 G5:1 D5:1 Bb4:2 G4:2 D4:1 F4:1 A4:1 F4:1 D5:2 A4:2 E5:1 C#5:1 A4:1 G4:1 E4:2 A4:2 G4:1 Bb4:1 D5:1 G5:1 F5:1 E5:1 D5:1 C#5:1 D5:4 -:4',
+    chords: ['Dm', 'A7', 'Dm', 'Gm', 'Dm', 'A7', 'Gm', 'Dm'],
+  },
+  // The museum: a slow music-box waltz in 3/4 (bars of 6 eighths).
+  museum: {
+    bpm: 84, bar: 6, lead: 'box', leadVol: 0.14, bassStyle: 'root', padVoice: 'pad',
+    melody: 'G5:2 E5:2 C5:2 D5:4 B4:2 C5:2 A4:2 F4:2 G4:6 A4:2 C5:2 F5:2 E5:4 C5:2 D5:2 B4:2 G4:2 C5:6',
+    chords: ['C', 'G', 'F', 'C', 'F', 'C', 'G', 'C'],
+  },
+  // Epilogue: Friggle's theme, slowed right down on strings.
+  epilogue: { bpm: 72, melody: FRIGGLE, chords: FRIGGLE_CH, lead: 'strings', leadVol: 0.14, bassStyle: 'root', padVoice: 'strings' },
   investigate: {
     bpm: 100, lead: 'pluck', leadVol: 0.12, bassStyle: 'walk', padVoice: 'pad',
     melody: 'D4:1 F4:1 A4:1 F4:1 D5:2 A4:2 C#5:1 A4:1 E4:1 A4:1 G4:2 E4:2 F4:1 A4:1 D5:1 A4:1 F5:2 D5:2 Bb4:1 D5:1 G5:1 D5:1 Bb4:2 G4:2 D4:1 F4:1 A4:1 F4:1 D5:2 A4:2 E5:1 C#5:1 A4:1 G4:1 E4:2 A4:2 G4:1 Bb4:1 D5:1 G5:1 F5:1 E5:1 D5:1 C#5:1 D5:4 -:4',

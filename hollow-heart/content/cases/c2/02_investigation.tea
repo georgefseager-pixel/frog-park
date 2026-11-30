@@ -407,12 +407,23 @@ quill (annoyed): I have a court appearance this afternoon, Mr. Fraggle. Kindly l
 
 @topics c2_loftwick_day2
   "Your testimony"         -> c2_ld_test
+  "Your portrait"          -> c2_ld_p021
   present *                -> c2_ld_any
 @end
 
 == c2_ld_test
 loftwick (helpful): Between you and me, Mr. Fraggle, I thought that smash sounded like glass. Not ruby. Cheap glass.
 loftwick (titter): And I'd know. My late husband gave me nothing BUT cheap glass.
+
+== c2_ld_p021
+@if solved(021)
+loftwick (titter): Five liberties, and you found them all. I shall have the painter sacked. Again.
+@else
+loftwick (helpful): Have you seen my portrait in the Grand Hall, Mr. Fraggle? It's a copy. The original hangs in my boudoir.
+loftwick (offended): The painter was told to make NO changes. He made changes.
+@puzzle 021
+loftwick (titter): A blue bow! On ME! The very idea.
+@endif
 
 == c2_ld_any
 loftwick (offended): Not now, dear. I'm composing my thoughts for court.

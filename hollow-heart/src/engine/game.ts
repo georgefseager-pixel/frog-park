@@ -298,7 +298,8 @@ export class Game {
       if (target) {
         this.s.trial = null; this.s.mode = 'story';
         this.s.stack = [{ scene: target, pc: 0 }];
-        this.events.push({ t: 'bubble', who: this.s.caseNo === 4 ? 'tiggle' : 'friggle', kind: 'isay' });
+        const first = this.d.content.scenes[target]?.code[0];
+        if (first?.op !== 'bubble') this.events.push({ t: 'bubble', who: this.s.caseNo === 4 ? 'tiggle' : 'friggle', kind: 'isay' });
       } else {
         this.penalise(1);
         if (this.s.mode === 'gameover') { this.emit(); return; }

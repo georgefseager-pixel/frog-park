@@ -5,7 +5,7 @@ export interface PuzzleDef {
   id: string;
   title: string;
   giver: string;          // character id shown on the intro card
-  template: 'number' | 'text' | 'choice' | 'select' | 'arrange' | 'stack' | 'toggle' | 'matchstick' | 'sliding' | 'crossing' | 'jugs' | 'pipes' | 'path' | 'spotdiff';
+  template: 'number' | 'text' | 'choice' | 'select' | 'arrange' | 'stack' | 'toggle' | 'matchstick' | 'sliding' | 'crossing' | 'jugs' | 'pipes' | 'path' | 'spotdiff' | 'cipher';
   ribbits: number;
   required: boolean;
   text: string;           // the question
@@ -214,6 +214,14 @@ export const PUZZLES: Record<string, PuzzleDef> = Object.fromEntries([
     explain: '5 in the centre, even numbers in the corners, odd numbers on the edges. Every line adds to 15.',
   }),
   P({
+    id: '021', title: 'Portrait of a Poodle', giver: 'loftwick', template: 'spotdiff', ribbits: 30, required: false,
+    text: "My portrait, darling. And the \"improved\" copy I had painted for the Grand Hall. The painter took FIVE liberties. Find them all.",
+    params: { a: 'assets/puzzles/021a.png', b: 'assets/puzzles/021b.png', w: 160, h: 128, diffs: [[74, 19, 23, 16], [108, 26, 32, 30], [93, 47, 9, 9], [35, 56, 16, 36], [6, 6, 20, 36]] },
+    solution: [0, 1, 2, 3, 4],
+    hints: ['Start with the brightest colours. Is every bow the same?', 'Compare the lamp on the desk.', "Look at Lady Loftwick's cheeks, and what she's holding.", 'The bow on her head, the lamp, a cheek, the lorgnette, and the bust on the shelf.'],
+    explain: 'A blue bow, a red lamp, one cheek without its blush, no lorgnette, and the bust looking the other way.',
+  }),
+  P({
     id: '022', title: "The Raven's Riddle", giver: 'quill', template: 'text', ribbits: 20, required: false,
     text: "I have a neck but no head. I have two arms but no hands. What am I? Precisely.",
     params: { accept: ['shirt', 'a shirt', 'the shirt', 'blouse', 'jumper', 'sweater', 'coat', 'jacket', 'dress', 'waistcoat', 'cardigan', 'top'] }, solution: 'shirt',
@@ -315,5 +323,64 @@ export const PUZZLES: Record<string, PuzzleDef> = Object.fromEntries([
     solution: [['lamb'], [], ['wolf'], ['lamb'], ['cabbage'], [], ['lamb']],
     hints: ['The lamb is the trouble-maker: it can be left with nothing.', 'Take the lamb across first.', 'You may bring a passenger BACK.', 'Lamb over; back; wolf over; lamb back; cabbage over; back; lamb over.'],
     explain: 'Seven crossings. The trick is bringing the lamb back again. Pip: "Imagine a wolf pretending to be a lamb. Nobody\'d let it on the boat!"',
+  }),
+
+  // ---------- Case 4 ----------
+  P({
+    id: '035', title: "Brother's Pincushion", giver: 'tiggle', template: 'path', ribbits: 50, required: true,
+    text: "Nine pins on Brother's pincushion, in three neat rows. Thread one piece of cotton through all nine pins using just FOUR straight lines, without lifting the needle.\n\nThe lines are allowed to go past the edge of the cushion. Tap the points in order.",
+    params: { kind: 'polyline', maxSegments: 4, w: 4, h: 4, nodes: [{"id": "0,0", "x": 0, "y": 0, "dot": true}, {"id": "1,0", "x": 1, "y": 0, "dot": true}, {"id": "2,0", "x": 2, "y": 0, "dot": true}, {"id": "3,0", "x": 3, "y": 0}, {"id": "0,1", "x": 0, "y": 1, "dot": true}, {"id": "1,1", "x": 1, "y": 1, "dot": true}, {"id": "2,1", "x": 2, "y": 1, "dot": true}, {"id": "3,1", "x": 3, "y": 1}, {"id": "0,2", "x": 0, "y": 2, "dot": true}, {"id": "1,2", "x": 1, "y": 2, "dot": true}, {"id": "2,2", "x": 2, "y": 2, "dot": true}, {"id": "3,2", "x": 3, "y": 2}, {"id": "0,3", "x": 0, "y": 3}, {"id": "1,3", "x": 1, "y": 3}, {"id": "2,3", "x": 2, "y": 3}, {"id": "3,3", "x": 3, "y": 3}] },
+    solution: ['0,0', '3,0', '0,3', '0,0', '2,2'],
+    hints: ['Four lines through nine pins is impossible if you stay inside the square.', 'The cotton is allowed to go past the edge of the cushion.', 'Run the first line along the top row and keep going one space further.', 'Top row out past the edge, diagonal back down to below the bottom-left pin, straight up the left side, then diagonal across the middle.'],
+    explain: 'The trick is going outside the lines. Tiggle: "I\'ve been trying to stay inside Brother\'s lines. Maybe I don\'t have to."',
+  }),
+  P({
+    id: '036', title: 'The Gas Lamps of Pudding Lane', giver: 'gerald', template: 'toggle', ribbits: 50, required: false,
+    text: "Ah — nine lamps in a square. Tap a lamp and it flips, along with the lamps above, below, left and right of it.\n\nAh — can you light all nine?",
+    params: { w: 3, h: 3, start: [0, 1, 1, 1, 0, 1, 1, 1, 0], pattern: 'cross' }, solution: [0, 4, 8],
+    hints: ['The middle lamp flips five lamps at once.', 'Corner lamps flip three.', 'It takes exactly three taps.', 'Tap the top-left corner, the centre, and the bottom-right corner.'],
+    explain: 'Three taps along the diagonal: top-left, centre, bottom-right. Every lamp ends up lit.',
+  }),
+  P({
+    id: '037', title: "Agatha's Sampler", giver: 'tiggle', template: 'choice', ribbits: 40, required: true,
+    text: "A half-burned stitch sampler hangs on the Workshop wall. The stitches go:\n\n✕ ○ ✕ ○ ○ ✕ ○ ○ ○ ✕ ○ ○ ○ ○ ✕ …\n\nHow many ○ stitches come before the next ✕?",
+    params: { options: ['4', '5', '6', '7'], answer: 1 }, solution: 1,
+    hints: ['Count the ○ stitches between each pair of ✕.', '1, then 2, then 3, then 4…', 'Each group has one more than the last.', 'Next comes 5.'],
+    explain: 'One more ○ each time: 1, 2, 3, 4, 5. Tiggle looks at his heart patch. Its stitches go in exactly the same rhythm.',
+  }),
+  P({
+    id: '039', title: 'A Proper Cup of Tea', giver: 'pip', template: 'jugs', ribbits: 40, required: false,
+    text: "Mrs. Crumpet's big teapot needs EXACTLY four cups of water, or it's not proper tea. But I've only got a 3-cup jug and a 5-cup jug, and no markings on either.",
+    params: { caps: [3, 5], target: 4 }, solution: [['fill', 1], ['pour', 1, 0], ['empty', 0], ['pour', 1, 0], ['fill', 1], ['pour', 1, 0]],
+    hints: ['Fill the big jug first.', 'Pour from the big jug into the small one until it is full. What is left?', 'Empty the small jug and pour the 2 cups into it. Then fill the big jug again.', 'Top up the small jug from the big one: exactly 4 cups are left in the big jug.'],
+    explain: 'Fill 5, pour 3 away into the small jug (2 left), empty the small jug, move the 2 across, fill the big jug, top up the small one: 4 cups left. Proper tea.',
+  }),
+  P({
+    id: '040', title: 'Stitch Count', giver: 'tiggle', template: 'number', ribbits: 30, required: false,
+    text: "The bandstand floor is tiled in a 4 × 4 grid.\n\nHow many squares of ANY size can you find in it?",
+    params: { answer: 30 }, solution: 30,
+    hints: ['Don\'t only count the little squares.', 'There are 16 small squares.', 'Then count the 2 × 2 squares, the 3 × 3 squares, and the big one.', '16 + 9 + 4 + 1 = 30.'],
+    explain: '16 small, 9 two-by-two, 4 three-by-three, and 1 big square: 30.',
+  }),
+  P({
+    id: '041', title: "Big Bean's Chimes", giver: 'percival', template: 'number', ribbits: 30, required: false,
+    text: "Big Bean takes six seconds to strike six o'clock.\n\nHow many seconds does it take to strike twelve? A Pricklesworth expects precision, Master Taggle.",
+    params: { answer: 13.2, decimal: true, unit: 'seconds' }, solution: 13.2,
+    hints: ['The time is in the gaps BETWEEN chimes.', 'Six chimes have five gaps.', 'So each gap is 6 ÷ 5 = 1.2 seconds.', 'Twelve chimes have eleven gaps: 11 × 1.2 = 13.2.'],
+    explain: 'Six chimes, five gaps of 1.2 s. Twelve chimes, eleven gaps: 13.2 seconds. Sir Percival looks almost impressed.',
+  }),
+  P({
+    id: '042', title: 'Three Prisoners', giver: 'tiggle', template: 'select', ribbits: 50, required: false,
+    text: "Three prisoners in the Lockbox. Each one always tells the truth, or always lies.\n\nA says: \"B is a liar.\"\nB says: \"C is a liar.\"\nC says: \"A and B are both liars.\"\n\nTap every prisoner who tells the truth.",
+    params: { items: [{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }, { id: 'C', label: 'C' }], answer: ['B'] }, solution: ['B'],
+    hints: ['Suppose C is telling the truth, and see what follows.', 'Then A and B are both liars. But A lying means B tells the truth. That breaks it.', 'So C is a liar. That makes B (who says C lies) truthful.', 'Only B tells the truth.'],
+    explain: 'If C told the truth, A and B would both lie, but A lying makes B truthful. So C lies, B tells the truth, and A (who calls B a liar) lies.',
+  }),
+  P({
+    id: '043', title: 'The Thimble Cipher', giver: 'tiggle', template: 'cipher', ribbits: 60, required: true,
+    text: "The line in Mrs. Crumpet's recipe book, in Agatha's hand. Mrs. Crumpet's thimble had a tiny 3 on it.\n\nTurn the thimble wheel to decode the message, then write out what it says.",
+    params: { cipher: 'D KHDUW NHSW ZDUP QHYHU VOHHSV IRUHYHU', accept: ['a heart kept warm never sleeps forever'] }, solution: 'a heart kept warm never sleeps forever',
+    hints: ['What could the number 3 have to do with letters?', 'Try moving every letter along the alphabet.', 'Move each letter three places BACK: D becomes A.', 'D is A, K is H, H is E… "A HEART KEPT WARM…"'],
+    explain: 'Shift every letter back three: "A HEART KEPT WARM NEVER SLEEPS FOREVER." The Stilled can be saved!',
   }),
 ].map(d => [d.id, d]));

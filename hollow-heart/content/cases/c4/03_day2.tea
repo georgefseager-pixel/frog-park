@@ -1,0 +1,559 @@
+# Case 4: investigation day 2, trial day 2, the truth
+
+# ---------------- The docks ----------------
+== c4_docks_enter
+@if not flag(c4_docks_seen)
+@flag set c4_docks_seen
+@music investigate
+> The Seams. The river runs brown and slow under the Fluff. Somewhere a ferry bell clanks.
+@show pip excited at center
+pip (excited): TIGGLE! Over 'ere! In the reeds! I found it, I found it, I FOUND it!
+@endif
+
+@location docks_c4 name="The Docks" bg=docks music=investigate enter=c4_docks_enter
+  examine reeds     rect=0,150,85,90   -> c4_x_reeds
+  examine ferry     rect=140,90,85,140 -> c4_x_ferry
+  button  b1        rect=300,40,10,10
+  person  pip       excited topics=c4_pip_docks
+  move    fibre_room, museum_c4, lodgings_c4_eve
+@end
+
+== c4_x_reeds
+@if has(spare_suit)
+tiggle (thinking): Where Pip found the suit. The current brings everything down here from the Workshop.
+@else
+> Tangled in the reeds, soaking wet: a navy suit, and a red tie.
+tiggle (surprised): Brother's spare suit! And his spare tie!
+@evidence add spare_suit
+tiggle (thinking): Wait. There's something caught in the weave. Little white fibres… and some coarse grey fur.
+tiggle (determined): Grey fur. Like the tuft on the tea-room hatch. And the one on the museum skylight.
+pip (excited): Take it to the Yard, Tiggle! They've got a magnifyin' room for fluff an' fibres an' that!
+@mystery solve 16
+@endif
+
+== c4_x_ferry
+@if solved(038)
+pip (cheeky): Remember my uncle's ferry? Wolf, lamb, cabbage. Golden rule: never leave the wolf alone with the lamb.
+tiggle (thinking): (…Never leave the wolf alone with the lamb.)
+@else
+pip (cheeky): Fancy a puzzle while we're 'ere? My uncle's ferry. Always takes a wolf, a lamb and a cabbage, an' never loses one.
+@puzzle 038
+pip (excited): Ha! You never leave the wolf alone with the lamb. Everyone knows that.
+tiggle (thinking): (…Never leave the wolf alone with the lamb.)
+@endif
+
+@topics c4_pip_docks
+  "How did you find it?"   -> c4_pd_how
+  present *                -> c4_pd_any
+@end
+
+== c4_pd_how
+pip (cheeky): Mr. Fraggle sent a note to the Yard, an' the Yard sent me. 'E said "the current always wins, Pip." So I followed the current.
+pip (neutral): Whoever chucked it in must've done it near the Workshop. It's two streets from the river.
+
+== c4_pd_any
+pip (neutral): Dunno, Tiggle. Ask the Yard. They're the clever ones with the magnifyin' glasses.
+
+# ---------------- Scotland Yarn fibre room ----------------
+== c4_fibre_enter
+@if not flag(c4_fibre_seen)
+@flag set c4_fibre_seen
+@music tension
+> Scotland Yarn. The Fibre Room. Magnifying lenses, tweezers, and little labelled jars of fluff.
+@show basset neutral at left
+@show percival neutral at right
+tiggle (surprised): Sir Percival? What are YOU doing here?
+percival (neutral): Making sure the Crown has the truth before it has a verdict, Master Taggle. Don't look so astonished. It's my job.
+@endif
+
+@location fibre_room name="Scotland Yarn: Fibre Room" bg=fibre_room music=tension enter=c4_fibre_enter
+  examine lenses    rect=80,55,135,110  -> c4_x_lenses
+  examine jars      rect=220,40,100,125  -> c4_x_jars
+  person  basset    neutral topics=c4_basset_fibre
+  person  percival  neutral topics=c4_percival_fibre
+  move    docks_c4, museum_c4, lodgings_c4_eve
+@end
+
+== c4_x_lenses
+@if has(fibre_report)
+tiggle (thinking): "A wolf, wearing a sheep."
+@elif has(spare_suit)
+> Basset lays them out under the great lens: the tuft from the tea-room hatch, the tuft from the museum skylight, and the fibres from the suit.
+basset (sniff): Hmm. HMMM. By my nose…
+basset (neutral): The white fibres aren't wool at all, lad. They're Cogwell's Patent Imitation Fleece. Costume stuff.
+basset (surprised): And the grey fur. All three tufts. It's the same animal. It's not a rat, and it's not a dog. It's…
+basset (surprised): …it's WOLF.
+@evidence add fibre_report
+tiggle (thinking): Imitation fleece. And wolf fur underneath it.
+tiggle (scared): A wolf… wearing… a sheep.
+@mystery solve 3
+@else
+tiggle (thinking): Lots of very big magnifying glasses. I need something to look at first.
+@endif
+
+== c4_x_jars
+tiggle (thinking): "Cat hair, black. Case 3." "Glass, red. Case 2." "Fur, grey, unidentified. Case 1." Every case Brother ever solved is in a jar on this shelf.
+
+@topics c4_basset_fibre
+  "Imitation fleece"       -> c4_bf_fleece
+  present order_book       -> c4_bf_order
+  present *                -> c4_bf_any
+@end
+
+== c4_bf_fleece
+basset (neutral): Costume shops use it. Theatres. Pantomimes. Nobody in Londown wears it for real, lad. Real fleece is ever so much softer.
+
+== c4_bf_order
+basset (surprised): Cogwell's order book. "Imitation Fleece, 40 yards. Dr. A. Wadding."
+basset (surprised): Forty yards? That's… that's enough to cover a whole—
+tiggle (determined): A whole wolf.
+
+== c4_bf_any
+basset (gloomy): I'm only a nose, lad. Ask me about smells.
+
+@topics c4_percival_fibre
+  "Why help me?"           -> c4_pf_why
+  "Big Bean"               -> c4_pf_bean
+  present *                -> c4_pf_any
+@end
+
+== c4_pf_why
+percival (neutral): Because your brother, irritating as he is, has never once asked me to convict the wrong toy.
+percival (smug): And because I would rather lose to a Taggle than win against the truth. Don't repeat that.
+
+== c4_pf_bean
+@if solved(041)
+percival (nod): Thirteen point two seconds. Precision. I may yet make an Advocate of you.
+@else
+percival (smug): A test, Master Taggle. If you are going to stand against a Pricklesworth tomorrow, you will need to count properly.
+@puzzle 041
+percival (nod): Correct. It's the GAPS that matter, not the chimes. Remember that.
+@endif
+
+== c4_pf_any
+percival (neutral): Save it for court, Master Taggle.
+
+# ---------------- The museum, Exhibit 47 ----------------
+== c4_museum_enter
+@if not flag(c4_museum_seen)
+@flag set c4_museum_seen
+@music museum
+> The Museum of Curiosities. Quiet, after hours. In her glass case, Exhibit 47: a patchwork rabbit with one floppy ear.
+@show loftwick neutral at right
+loftwick (neutral): Oh. It's you. The small loud one. Your brother isn't with you? How restful.
+@endif
+
+@location museum_c4 name="Museum: The Gallery" bg=museum_gallery music=museum enter=c4_museum_enter
+  examine case47    rect=10,40,58,150  -> c4_x_case47
+  person  loftwick  neutral topics=c4_loftwick
+  move    docks_c4, fibre_room, lodgings_c4_eve
+@end
+
+== c4_x_case47
+@if flag(c4_matched_patch)
+tiggle (sad): Her patch and my patch. Exactly the same.
+@else
+> Tiggle presses his left arm against the glass, right beside the rabbit's.
+tiggle (surprised): The patch on her arm. The little heart. It's EXACTLY like mine. Same stitches. One more, one more, one more.
+tiggle (thinking): Professor Tortle found something out about Exhibit 47. Then he was Stilled.
+tiggle (thinking): (Agatha Thimbleton was a patchwork rabbit with one floppy ear. That's what Brother saw in the fire.)
+tiggle (scared): Is Exhibit 47… AGATHA?
+@flag set c4_matched_patch
+@mystery open 18
+@endif
+
+@topics c4_loftwick
+  "Who gave you Exhibit 47?" -> c4_lw_who
+  present *                -> c4_lw_any
+@end
+
+== c4_lw_who
+loftwick (titter): A donation, child. Ten years ago. Anonymous, which I thought terribly common.
+loftwick (helpful): The letter's in the museum files. I suppose you'll want to see it. Everybody always wants to see things.
+@evidence add donation
+tiggle (surprised): "Please accept this antique rabbit. She should be kept somewhere safe, and looked at. — W."
+tiggle (scared): W! The same W who wrote to Miss Pinch!
+tiggle (thinking): (Kept somewhere safe. And LOOKED at. Behind glass, so nobody could ever touch her. Or wake her.)
+@flag set c4_has_donation
+
+== c4_lw_any
+loftwick (offended): Must you show me things? I've seen things. I'm a museum.
+
+# ---------------- Lodgings, evening ----------------
+== c4_lodgings_eve_enter
+@if not flag(c4_eve_seen)
+@flag set c4_eve_seen
+@music sad
+> 22½ Buttonhole Lane. The lodgings are very quiet without Brother.
+@endif
+
+@location lodgings_c4_eve name="22½ Buttonhole Lane (evening)" bg=lodgings variant=evening music=sad enter=c4_lodgings_eve_enter
+  examine mirror    rect=140,10,50,80   -> c4_x_mirror_eve
+  examine wardrobe  rect=0,15,85,105  -> c4_x_wardrobe_eve
+  move    docks_c4, fibre_room, museum_c4
+  exit "Get some sleep" has(spare_suit) and has(fibre_report) and has(donation) and flag(c4_matched_patch) -> c4_fib_moment
+@end
+
+== c4_x_wardrobe_eve
+tiggle (thinking): The empty hanger. Somebody wore Brother's suit to do the worst thing in the world.
+
+== c4_x_mirror_eve
+@if flag(c4_found_fib)
+tiggle (determined): That's a fib. My words.
+@else
+tiggle (thinking): Practise, Tiggle. Practise the objection.
+tiggle (point): I say!
+tiggle (pout): …I say!
+tiggle (pout): I SAY!
+tiggle (sad): It doesn't sound right. It sounds like a small frog wearing a big frog's words.
+@endif
+
+== c4_fib_moment
+@show tiggle sad at center
+tiggle (sad): (Tomorrow he'll say "the hearts are gone forever." And everyone will believe him. Because everyone always does.)
+tiggle (thinking): (Brother says "I say!" because Brother is a gentleman. Brother is polite even when someone's lying.)
+tiggle (thinking): (But I'm not Brother.)
+tiggle (thinking): (When Pip tells me he's got a pet dragon, I don't say "I say!".)
+@music stop
+tiggle (determined): I say…
+tiggle (determined): "That's a fib."
+@sfx ding
+tiggle (excited): That's a fib! THAT'S A FIB!
+tiggle (happy): (That's mine. That's what I sound like.)
+@flag set c4_found_fib
+@goto c4_trial2_open
+
+# ---------------- Trial, day 2 ----------------
+== c4_trial2_open
+@bg court_lobby fade
+@music court_lobby
+@title "The Old Bobbin" "Courtroom No. 1 · 10:00 am"
+@show friggle neutral at left
+@show tiggle determined at right
+friggle (neutral): You didn't sleep.
+tiggle (determined): I slept a bit. Brother… is it all right if I don't say "I say!" today?
+friggle (surprised): …
+friggle (smile): Tiggle. It was never MY phrase to give you. Say whatever is true.
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Court is in session. Master Taggle, have you found the suit?
+@court defence tiggle determined
+tiggle (determined): Yes, Your Honour! In the reeds at the docks. And it had fibres on it. Fake fleece. And WOLF fur.
+@sfx gasp
+@court prosecution percival neutral
+percival (neutral): The Crown confirms the Fibre Room's findings, Your Honour. The Crown would like to hear the Mender's view.
+@court witness wadding concerned
+@music wadding
+wadding (concerned): Oh, dear. Fibres. Fur. You've been so busy, little lamb.
+@testimony c4_t4
+
+@testimony c4_t4 witness=wadding expr=neutral title="Fibres and Fancies"
+  s1: White fibres? Half of Londown wears fleece of some kind.
+      press -> c4_t4_p1
+  s2: Imitation fleece? Then it's from some costume shop. Nothing to do with me.
+      press -> c4_t4_p2
+      present order_book -> c4_t4_win_order
+      if=not flag(c4_t4_order)
+  s2b: Forty yards of imitation fleece is for bandages, little lamb. A Mender goes through a great deal of bandage.
+      press -> c4_t4_p2b
+      if=flag(c4_t4_order)
+  s3: And grey fur? Look at me, little lamb. I'm a SHEEP. I haven't a grey hair on me.
+      press -> c4_t4_p3
+      present fibre_report -> c4_t4_win_fur
+      if=flag(c4_t4_order)
+  wrong -> c4_t4_wrong
+  hunch -> c4_t4_hunch
+@end
+
+== c4_t4_p1
+@court witness wadding smile_teeth
+wadding (smile_teeth): Sheep, lambs, the odd fashionable poodle. Fleece is very common, little lamb.
+
+== c4_t4_p2
+@court witness wadding neutral
+wadding (neutral): Theatres. Pantomimes. Masquerade balls. I am a doctor. I don't go to pantomimes.
+
+== c4_t4_p2b
+@court defence tiggle thinking
+tiggle (thinking): FORTY YARDS of bandages?
+@court witness wadding concerned
+wadding (concerned): Londown is a dangerous place, little lamb. Toys are always coming apart.
+
+== c4_t4_p3
+@court witness wadding smile_teeth
+wadding (smile_teeth): Look at all this lovely white wool. Does it look grey to you?
+@court defence tiggle thinking
+tiggle (thinking): (On the OUTSIDE.)
+
+== c4_t4_hunch
+@court defence tiggle thinking
+tiggle (thinking): (Fake fleece… I've seen who ordered fake fleece. In the Cogwell factory's order book!)
+
+== c4_t4_wrong
+@court witness wadding smile_teeth
+wadding (smile_teeth): Little lamb, little lamb. You're getting muddled.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Concentrate, Master Taggle.
+
+== c4_t4_win_order
+@court defence tiggle point
+tiggle (point): Look!
+tiggle (determined): This is the order book from Cogwell's factory. "Imitation Fleece. Forty yards. Dr. A. Wadding."
+@court witness wadding thinking
+wadding (thinking): …
+@court witness wadding neutral
+wadding (neutral): Ah. Yes. I'd forgotten. For bandages, little lamb.
+@court prosecution percival bristle
+percival (bristle): Bandages! Forty yards of costume fleece?!
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. The witness will amend his testimony.
+@flag set c4_t4_order
+@testimony c4_t4
+
+== c4_t4_win_fur
+@court defence tiggle point
+tiggle (point): Look!
+tiggle (determined): Scotland Yarn's Fibre Report. The grey fur on the suit. The grey fur on the tea-room hatch, the night the Colonel was Stilled. The grey fur on the museum skylight, the night of the Phantom.
+tiggle (determined): It's all the same animal. And it isn't a rat. It isn't a dog.
+@court witness wadding thinking
+wadding (thinking): …
+@court defence tiggle point
+tiggle (point): You don't have a grey hair ON you, Doctor. But what's UNDER the fleece?
+@choice court
+- "A sheep. Just like he says." -> c4_t4_choice_wrong wrong
+- "More bandages." -> c4_t4_choice_wrong wrong
+- "A wolf." -> c4_t4_choice_right
+
+== c4_t4_choice_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Then what was the point of the fur, Master Taggle?
+@court defence tiggle scared
+tiggle (scared): (Think. Imitation fleece on the OUTSIDE. Wolf fur on the INSIDE.)
+@goto c4_t4_choice_right
+
+== c4_t4_choice_right
+@court defence tiggle determined
+tiggle (determined): A WOLF.
+@sfx gasp
+@shake
+@court witness wadding smile_teeth
+@music stop
+wadding (smile_teeth): …
+wadding (neutral): A fanciful tale, little lamb. A wolf. In fleece. Like a nursery story.
+wadding (neutral): But even if I were a wolf… where is your proof that I took a single heart?
+wadding (smile_teeth): There is none. The hearts are cold. Gone. Whoever took them, they're gone forever.
+@court prosecution percival sweat
+percival (sweat): He… is not wrong, Your Honour. Without the hearts, there is no proof of anything.
+@court defence tiggle thinking
+tiggle (thinking): (Gone forever. That's what he wants everyone to believe. That's what everyone ALWAYS believes.)
+@mystery solve 2
+@teacups 1
+@goto c4_t5_intro
+
+== c4_t5_intro
+@court witness wadding neutral
+@music wadding
+hootleby (neutral): Hoo—hm. Dr. Wadding. Your final testimony, please.
+@testimony c4_t5
+
+@testimony c4_t5 witness=wadding expr=neutral title="Gone Forever"
+  s1: Hearts go cold by dawn, little lamb. Everyone knows it.
+      press -> c4_t5_p1
+  s2: No heart, once taken, can ever be put back. Not by anyone.
+      press -> c4_t5_p2
+      present cipher -> c4_t5_win
+  s3: So there is nothing to find. Nothing to wake. And nothing to prove.
+      press -> c4_t5_p3
+  wrong -> c4_t5_wrong
+  hunch -> c4_t5_hunch
+@end
+
+== c4_t5_p1
+@court witness wadding concerned
+wadding (concerned): It's the first thing they teach a Mender. The very first page.
+@court defence tiggle thinking
+tiggle (thinking): Which book is that page in, Doctor?
+wadding (smile_teeth): A very old one, little lamb.
+
+== c4_t5_p2
+@court witness wadding concerned
+wadding (concerned): Not even by Agatha Thimbleton herself, little lamb. And she's long gone.
+@court defence tiggle thinking
+tiggle (thinking): (How does he know Agatha's name?)
+
+== c4_t5_p3
+@court witness wadding smile_teeth
+wadding (smile_teeth): And the court will go home. And little lambs will go to bed.
+
+== c4_t5_hunch
+@court defence tiggle thinking
+tiggle (thinking): (Gone forever? Mrs. Crumpet's recipe book didn't say that. Agatha wrote something else entirely.)
+
+== c4_t5_wrong
+@court witness wadding smile_teeth
+wadding (smile_teeth): Shh, little lamb. Shh. It's all right to give up.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm.
+
+== c4_t5_win
+@bubble tiggle fib
+@court defence tiggle fib
+@shake
+@flash
+tiggle (fib): {big}THAT'S A FIB!{/}
+@court wide
+@sfx gasp
+@court judge hootleby surprised
+hootleby (surprised): HOO?!
+@court defence tiggle determined
+@music pursuit
+tiggle (determined): This is from Mrs. Crumpet's recipe book. Her sister's "old scribble". D KHDUW NHSW ZDUP QHYHU VOHHSV IRUHYHU.
+tiggle (determined): Mrs. Crumpet's thimble had a little 3 on it. Move every letter back three, and it says:
+tiggle (point): "A HEART KEPT WARM NEVER SLEEPS FOREVER."
+@sfx gasp
+tiggle (determined): Agatha Thimbleton wrote it. Her sister Martha kept it. And YOU knew it all along, Doctor. That's why you took the thimble.
+@court witness wadding thinking
+wadding (thinking): …
+@court defence tiggle determined
+tiggle (determined): You didn't steal hearts to throw them away. You KEPT them. Warm.
+@mystery open 19
+@court judge hootleby surprised
+hootleby (surprised): Hoo! Then where? Where would someone keep stolen hearts warm?
+@present "Where are the stolen hearts being kept warm?" accept=hearthbox -> c4_t5_where wrong=c4_t5_where_wrong
+
+== c4_t5_where_wrong
+@court defence tiggle scared
+tiggle (scared): N-no, not that! Somewhere warm. Somewhere locked. Somewhere he said was "for medicines"…
+@present "Where are the stolen hearts being kept warm?" accept=hearthbox -> c4_t5_where wrong=c4_t5_where_wrong
+
+== c4_t5_where
+@court defence tiggle point
+tiggle (point): Look! In his surgery. A big iron cabinet with a little stove underneath, always burning. Always locked.
+tiggle (determined): "My warming cabinet, little lamb. For medicines. They must be kept warm."
+@court witness wadding thinking
+wadding (thinking): …
+@court prosecution percival point
+percival (point): Your Honour! The Crown requests a warrant for the Doctor's warming cabinet. NOW.
+@court judge hootleby stern
+hootleby (stern): Granted! Inspector!
+@court witness basset proud
+> Basset bolts from the courtroom, ears flapping.
+@goto c4_recess
+
+== c4_recess
+@court wide
+@music stop
+> A tense recess.
+@sfx tick
+> Nobody speaks. In the witness box, Dr. Wadding sits very still and smiles at Tiggle. He does not blink.
+@court defence tiggle scared
+tiggle (scared): (Don't look away. Don't look away. Brother never looks away.)
+@sfx door_bang
+@court witness basset proud
+basset (proud): Your Honour! Found it! Warm as toast, it was!
+@cg c4_hearthbox
+> Inside the iron cabinet, wrapped in flannel, each one faintly glowing like a coal: little stuffed hearts, each with a paper label in a neat hand.
+> R.R. · T.T. · A.C. · S.P. · M.C.
+> And one old, patched heart, older than all the others: A.T.
+tiggle (surprised): T.T.! That's MY—
+basset (neutral): Tobias Tortle, lad.
+tiggle (surprised): …Oh.
+basset (proud): And at the back, Your Honour. Springs. Two great springs, heavy-duty. Mark Two. Cogwell's. And a mask.
+@cg none
+@court prosecution percival shocked
+percival (shocked): Spring-Heeled Jack's boots?!
+@mystery solve 17
+@mystery solve 6
+@goto c4_breakdown
+
+== c4_breakdown
+@court witness wadding cornered
+@music wadding
+wadding (cornered): …
+wadding (cornered): You shouldn't have opened it, little lamb. They were SAFE in there. Safe, and warm, and QUIET.
+@court defence tiggle determined
+tiggle (determined): Mrs. Crumpet wasn't quiet. Mrs. Crumpet gave me buns.
+@court witness wadding sweat
+wadding (sweat): I was so CAREFUL. Ten years. Ten years of "little lamb" and "there, there" and cocoa…
+@sfx unravel
+@shake
+> A thread comes loose from Dr. Wadding's fleece. Then another. Then a whole row.
+@court witness wadding unravel1
+wadding (unravel1): No— no, no, no—
+@sfx unravel
+@shake
+@court witness wadding unravel2
+> The fleece unravels, faster and faster, in great white loops, piling up around the witness box.
+@flash
+@court witness wolstan neutral
+@music sad
+> And where the kind old sheep had been, a lean grey wolf stands in the witness box.
+@sfx gasp
+@court judge hootleby surprised
+hootleby (surprised): HOO!
+@court witness wolstan neutral
+wolstan (neutral): My name is Wolstan Grieve. I was Agatha Thimbleton's apprentice.
+@mystery solve 19
+@mystery solve 11
+wolstan (sad): She stitched me as the wolf in a nursery story. Something for children to be afraid of. And then she was KIND to me anyway. She taught me everything.
+wolstan (neutral): Everything except the Heartpattern. The pattern for a heart that never wears out. She said I wasn't ready.
+wolstan (sad): My heart was fraying, little— …boy. It's been fraying for ten years. Borrowed time, every stitch of it.
+wolstan (angry): So that night I went to take the pattern. There was a lamp. There was a quarrel. There was a FIRE.
+@mystery solve 12
+wolstan (sad): And she'd hidden the pattern inside a baby. A brand-new heart, sewn into a brand-new frog. And she gave him to a clerk, and the clerk ran.
+wolstan (neutral): I took her heart, so she'd never stitch another. I gave her body to a museum, behind glass. Somewhere safe, where I could look at her.
+@mystery solve 7
+wolstan (sad): And then I put on a fleece. And do you know what happened? They let me be a DOCTOR. They let me in their houses. They said thank you.
+wolstan (sad): Do you know what it is, to be stitched as the villain of every bedtime story?
+@court defence tiggle sad
+tiggle (sad): …
+wolstan (neutral): Every toy who ever saw your patch, every toy who could read Agatha's cipher, every toy who knew her: I had to make them quiet. Until I could find you. And read you.
+@mystery solve 8
+wolstan (sad): You'd have made a fine Stitcher, little lamb.
+@court defence tiggle determined
+tiggle (determined): I'm not a lamb.
+tiggle (determined): And I'm not a copy, or a page, or a pattern.
+tiggle (proud): I'm TIGGLE.
+@court witness wolstan sad
+wolstan (sad): …Yes. I suppose you are.
+@mystery solve 14
+@goto c4_verdict
+
+== c4_verdict
+@court judge hootleby neutral
+@music stop
+hootleby (neutral): Hoo—hm. Order. ORDER.
+hootleby (neutral): Wolstan Grieve will be held for the Stillings of Colonel Ruffleton, Professor Tortle, Mr. Cogwell, Miss Satin Pinch, Mrs. Martha Crumpet…
+hootleby (neutral): …and Miss Agatha Thimbleton.
+hootleby (smile): And the defendant, Mr. Friggle Fraggle, is…
+@title "NOT GUILTY" ""
+@sfx confetti
+@music victory
+@court wide
+> The courtroom erupts. Hats in the air. Somebody's ear falls off with excitement.
+@court prosecution percival nod
+percival (nod): Master Taggle. Well argued. Don't let it go to your head. Your head is already very large in proportion to your body.
+@goto c4_after_verdict
+
+== c4_after_verdict
+@bg court_lobby fade
+@music sad
+@show friggle shocked at left
+@show tiggle happy at right
+tiggle (happy): BROTHER!
+> Tiggle hits Friggle at full speed, and they both fall over.
+friggle (laugh): Tiggle! Tiggle. You were…
+friggle (smile): You were magnificent.
+tiggle (crying): I was SO scared.
+friggle (smile): So was I. Every single time. Nobody ever tells you that.
+@show basset proud at center
+basset (proud): Mr. Fraggle. Master Tiggle. The hearts are in a warm room at the Yard with six stoves lit. The question is… who in Londown can sew them back?
+friggle (thinking): …
+friggle (determined): I think I know where to start. Tiggle, come with me. We're going to the museum.
+@hide basset
+@case_end 4
+@goto epi_start

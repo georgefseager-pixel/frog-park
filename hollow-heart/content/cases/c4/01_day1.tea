@@ -1,0 +1,426 @@
+# Case 4: The Case of the Hollow Heart — day 1 investigation
+
+== c4_start
+@title "The Case of the Hollow Heart" "Case 4"
+@bg thimble_gardens fade
+@music sad
+> Thimble Gardens. Dawn.
+@show tiggle sad at center
+> Tiggle wakes up curled in a corner of the bandstand, damp with Fluff. Something small and hard is clenched in his paw.
+@evidence add real_pin
+tiggle (sad): (Brother's pin. I tore it right off him.)
+tiggle (crying): (I shouted at him. I said he wasn't my brother.)
+tiggle (sad): (…He looked for me all night. I heard him calling. I didn't come out.)
+@sfx door
+@show pip scared at right
+pip (scared): TIGGLE! There you are! I've been all over Londown!
+tiggle (surprised): Pip? What's wrong?
+pip (scared): It's Mrs. Crumpet. She's been Stilled. Found up the old Workshop, on Pudding Lane.
+@shake
+tiggle (scared): …No.
+pip (crying): And Tiggle… they've arrested your brother. They say HE did it.
+@music stop
+tiggle (scared): …
+@mystery open 14
+@flag set c4_started
+@investigate thimble_gardens_c4
+
+@location thimble_gardens_c4 name="Thimble Gardens" bg=thimble_gardens variant=dawn music=sad
+  examine bandstand rect=75,20,145,170 -> c4_x_bandstand
+  button  b1        rect=20,200,10,10
+  person  pip       scared topics=c4_pip_park
+  move    lockbox_c4
+@end
+
+== c4_x_bandstand
+@if solved(040)
+tiggle (neutral): Thirty squares. I counted them all night instead of sleeping.
+@else
+tiggle (sad): I counted the floor tiles all night. Little squares, big squares… How many squares ARE there?
+@puzzle 040
+@endif
+
+@topics c4_pip_park
+  "What happened?"         -> c4_pp_what
+  present real_pin         -> c4_pp_pin
+  present *                -> c4_pp_any
+@end
+
+== c4_pp_what
+pip (scared): Inspector Basset found 'im at six this morning, kneeling next to Mrs. Crumpet in the ruins. 'Er 'eart was gone.
+pip (crying): And they found 'is smiley pin in 'er paw, Tiggle. 'Is own pin.
+tiggle (surprised): His pin? But…
+tiggle (thinking): (…But Brother's pin is in MY pocket.)
+pip (scared): Mr. Fraggle's in the Lockbox. 'E's asking for you.
+
+== c4_pp_pin
+pip (scared): That's 'is pin! 'Ow 'ave YOU got it?
+tiggle (sad): I took it off him. Last night. When we had a fight.
+pip (neutral): …Then wot was in Mrs. Crumpet's paw?
+
+== c4_pp_any
+pip (neutral): Not now, Tiggle. Yer brother needs yer.
+
+# ---------------- The Lockbox ----------------
+== c4_lockbox_enter
+@if not flag(c4_lockbox_seen)
+@flag set c4_lockbox_seen
+@music sad
+@show friggle sad at center
+friggle (sad): Tiggle. You're safe. Oh, thank goodness. I looked everywhere.
+tiggle (sad): I heard you. I didn't come out. I'm sorry.
+friggle (sad): No. I'M sorry. I should have told you years ago. I was afraid that if you knew, you'd… go.
+friggle (sad): Mrs. Crumpet… Martha… I found her like that, Tiggle. I'd gone to the old Workshop because it's where I go to think. And there she was.
+friggle (neutral): Sir Percival is prosecuting. The trial is this afternoon. I'll need an Advocate, and nobody will take the case of a toy who lied in open court.
+tiggle (determined): I'll do it.
+friggle (surprised): Tiggle, you can't. You're too young. Sir Percival will—
+tiggle (determined): Brother says…
+tiggle (thinking): …
+tiggle (determined): No. *I* say. I'm going to defend you.
+friggle (sad): (…)
+friggle (smile): Then I shall be in the very best of hands.
+@endif
+
+@location lockbox_c4 name="Scotland Yarn: The Lockbox" bg=lockbox music=sad enter=c4_lockbox_enter
+  examine bars      rect=80,30,160,110  -> c4_x_bars
+  examine table     rect=40,180,240,56  -> c4_x_table
+  person  friggle   sad topics=c4_friggle
+  move    workshop_ruins, tearoom_c4, lodgings_c4, lane_c4, wadding_surgery
+@end
+
+== c4_x_bars
+tiggle (sad): Brother looks so small in there. Smaller than he's ever looked.
+
+== c4_x_table
+@if solved(042)
+tiggle (neutral): "INOSENT" is still carved in the table. I think whoever wrote it was right.
+@else
+> On the other side of the bars, three prisoners are arguing about which of them is a liar.
+tiggle (thinking): Brother taught me this one. Somebody always tells the truth, somebody always lies…
+@puzzle 042
+@endif
+
+@topics c4_friggle
+  "What happened last night?" -> c4_fr_night
+  "Mrs. Crumpet"              -> c4_fr_martha
+  "The Workshop"              -> c4_fr_workshop
+  present real_pin            -> c4_fr_pin
+  present *                   -> c4_fr_any
+@end
+
+== c4_fr_night
+friggle (sad): I ran after you into the Fluff. I searched every street between here and the Seams. All night.
+friggle (thinking): Nobody saw me. Not one toy. That's rather the trouble.
+friggle (neutral): At a quarter to six I went to the old Workshop, to think. And there she was, Tiggle. Lying in the ashes.
+
+== c4_fr_martha
+friggle (sad): She knew, Tiggle. She always knew who you were. She watched over you, from downstairs, for ten years.
+tiggle (surprised): Mrs. Crumpet knew?!
+friggle (neutral): Ask the tea room. I think it will tell you more than I can.
+
+== c4_fr_workshop
+friggle (sad): I was a pattern clerk there, ten years ago. I sorted the stitch patterns, the threads, the ledgers.
+friggle (sad): The night of the fire, Agatha gave you to me. I ran. I left her behind. I've never forgiven myself.
+tiggle (sad): (Brother has been carrying that all on his own. For my whole life.)
+
+== c4_fr_pin
+friggle (surprised): My pin. You kept it.
+tiggle (sad): I'm sorry I took it.
+friggle (smile): You can give it back when you're ready. Not before.
+
+== c4_fr_any
+friggle (neutral): Keep it safe in the Scrapbook, Tiggle. Everything matters now.
+
+# ---------------- The Workshop ruins ----------------
+== c4_ruins_enter
+@if not flag(c4_ruins_seen)
+@flag set c4_ruins_seen
+@music tension
+> The ruins of the Grand Workshop, on Pudding Lane. Blackened beams. Scraps of old fabric. Cold ash.
+@show basset gloomy at left
+basset (gloomy): Master Tiggle. I'm sorry, lad. I truly am. Mrs. Crumpet made the best scones in Londown.
+basset (neutral): Somebody pushed a note under the door at the Yard before dawn. So I came. And there was your brother, kneeling beside her.
+@evidence add anon_note
+@show wadding concerned at right
+wadding (concerned): Oh, my poor little lamb. Here, take my report. I'm afraid it says what we all fear.
+@evidence add mender_4
+wadding (concerned): Half past five this morning. Her heart was taken, and her thimble too. Her heart will be quite cold by now.
+wadding (neutral): Don't you worry. While your brother's away, you can stay with me, at the surgery. Where it's warm.
+tiggle (thinking): (…)
+tiggle (determined): No, thank you. I've got a trial.
+@hide wadding
+@hide basset
+@endif
+
+@location workshop_ruins name="The Workshop Ruins" bg=workshop_ruins variant=fog music=tension enter=c4_ruins_enter
+  examine spot      rect=105,165,110,70 -> c4_x_spot
+  examine sampler   rect=286,88,34,58   -> c4_x_sampler
+  examine beams     rect=60,0,200,85    -> c4_x_beams
+  button  b1        rect=300,210,10,10
+  person  basset    neutral topics=c4_basset_ruins
+  move    lockbox_c4, tearoom_c4, lodgings_c4, lane_c4, wadding_surgery
+@end
+
+== c4_x_spot
+@if has(scene_pin)
+tiggle (sad): Where Mrs. Crumpet was found.
+@else
+> A clear patch in the ashes, where Mrs. Crumpet lay. Basset has marked it with chalk.
+@show crumpet still at center
+tiggle (crying): Mrs. Crumpet…
+@hide crumpet
+basset (gloomy): We found this in her paw, lad. Your brother's pin.
+@evidence add scene_pin
+tiggle (thinking): (…That's not right. That's NOT right.)
+tiggle (thinking): (This pin's smile is perfect. Straight and even. And there's nothing on the back.)
+tiggle (determined): (I'd know Brother's pin anywhere. I MADE it. And it's in my pocket.)
+@mystery open 15
+@endif
+
+== c4_x_sampler
+@if solved(037)
+tiggle (thinking): The sampler. One more each time, just like the stitches on my patch.
+@else
+> A half-burned stitch sampler still hangs on a charred wall. Rows of little crosses and circles.
+@puzzle 037
+tiggle (surprised): The stitches on my patch go like that too! One more, one more, one more…
+tiggle (thinking): (Agatha's pattern. Sewn into me.)
+@endif
+
+== c4_x_beams
+tiggle (sad): This is where Brother found me. Ten years ago. In a fire.
+tiggle (thinking): (He came back here this morning, because this is where he comes to think. Whoever did this knew that.)
+
+@topics c4_basset_ruins
+  "The note"               -> c4_bs_note
+  "The time"               -> c4_bs_time
+  present real_pin         -> c4_bs_pin
+  present *                -> c4_bs_any
+@end
+
+== c4_bs_note
+basset (neutral): No signature. Written in capitals, so I can't tell the hand. But whoever wrote it knew exactly where your brother would be.
+tiggle (thinking): Before even Brother knew it himself.
+
+== c4_bs_time
+basset (neutral): The Mender says half past five. Your brother says he got here at a quarter to six. That's fifteen minutes he can't account for, lad.
+basset (gloomy): I'm only saying what the court will say.
+
+== c4_bs_pin
+basset (surprised): Another pin? Exactly the same… no. Not exactly. That one's smile is wonky.
+tiggle (determined): Because I MADE it. When I was little. This is Brother's real pin, Inspector. I've had it since last night.
+basset (surprised): By my nose…
+
+== c4_bs_any
+basset (gloomy): I'm not sure, lad. I'm not sure of anything today.
+
+# ---------------- The cold tea room ----------------
+== c4_tearoom_enter
+@if not flag(c4_tearoom_seen)
+@flag set c4_tearoom_seen
+@music sad
+> The Crumpet & Kettle. Chairs upturned on the tables. The stove is cold. Nobody has made the buns.
+@show pip sad at center
+pip (sad): It don't feel right in 'ere without 'er, Tiggle.
+@endif
+
+@location tearoom_c4 name="The Crumpet & Kettle (cold)" bg=tearoom variant=cold_dark music=sad enter=c4_tearoom_enter
+  examine book      rect=100,100,26,14  -> c4_x_book
+  examine counter   rect=70,118,90,48   -> c4_x_counter
+  examine teapot    rect=126,84,36,30   -> c4_x_teapot
+  examine cakes     rect=40,76,60,28    -> c4_x_cakes
+  person  pip       sad topics=c4_pip_tea
+  move    lockbox_c4, workshop_ruins, lodgings_c4, lane_c4, wadding_surgery
+@end
+
+== c4_x_book
+@if has(cipher)
+tiggle (determined): "A heart kept warm never sleeps forever." Agatha wrote it. Mrs. Crumpet kept it.
+@else
+> Mrs. Crumpet's old recipe book, still open on the counter. The line of gibberish: D KHDUW NHSW ZDUP QHYHU VOHHSV IRUHYHU.
+tiggle (thinking): "Just my sister's old scribble, dearie." That's what she always said.
+tiggle (thinking): And her thimble had a little 3 on it. "For luck."
+tiggle (determined): It's not luck. It's a KEY.
+@puzzle 043
+tiggle (surprised): "A HEART KEPT WARM NEVER SLEEPS FOREVER."
+tiggle (determined): Then the hearts AREN'T gone! Not if somebody kept them warm!
+@evidence add cipher
+@mystery open 17
+@endif
+
+== c4_x_counter
+@if has(photograph)
+tiggle (sad): Martha and Agatha. Sisters.
+@else
+> Behind the counter, tucked into the frame of the mirror, a faded photograph.
+tiggle (surprised): A teddy bear and a patchwork rabbit, arm in arm. "Martha & Agatha Thimbleton. Sisters."
+tiggle (surprised): Mrs. Crumpet is a THIMBLETON! Agatha was her SISTER!
+tiggle (sad): (She gave me free buns every single day. Because she knew who I was.)
+@evidence add photograph
+@endif
+
+== c4_x_teapot
+@if solved(039)
+tiggle (neutral): A proper cup of tea. Pip did it for me.
+@else
+pip (sad): Let me make yer a cuppa, Tiggle. Mrs. Crumpet always said tea fixes most things.
+@puzzle 039
+pip (neutral): There. Proper tea. Just 'ow she made it.
+tiggle (sad): Thank you, Pip.
+@endif
+
+== c4_x_cakes
+tiggle (sad): No sticky buns today.
+
+@topics c4_pip_tea
+  "Mrs. Crumpet"           -> c4_pt_martha
+  present *                -> c4_pt_any
+@end
+
+== c4_pt_martha
+pip (sad): Dr. Wadding came round last night, about 'er cough. I saw 'im from the coal cupboard. Ever so kind, 'e was.
+pip (neutral): 'E went upstairs to "use the facilities" while she made the tea. Took 'is time about it an' all.
+tiggle (thinking): (Upstairs. Where Brother's things are.)
+
+== c4_pt_any
+pip (neutral): I dunno, Tiggle. You're the clever one now.
+
+# ---------------- Lodgings ----------------
+@location lodgings_c4 name="22½ Buttonhole Lane" bg=lodgings variant=evening music=sad
+  examine wardrobe  rect=0,15,85,105  -> c4_x_wardrobe
+  examine cushion   rect=5,122,45,40  -> c4_x_cushion
+  examine mirror    rect=140,10,50,80   -> c4_x_mirror
+  move    lockbox_c4, workshop_ruins, tearoom_c4, lane_c4, wadding_surgery
+@end
+
+== c4_x_wardrobe
+@if has(spare_hanger)
+tiggle (thinking): The empty hanger.
+@else
+> Brother's wardrobe, in the alcove by the bookcase. His spare navy suit always hangs on the left, with a spare red tie.
+tiggle (surprised): It's GONE. The spare suit and the spare tie. Just an empty hanger!
+tiggle (thinking): (Somebody's been up here. Somebody who wanted to look like Brother.)
+@evidence add spare_hanger
+@mystery open 16
+@endif
+
+== c4_x_cushion
+@if solved(035)
+tiggle (determined): Four lines, nine pins. You have to go outside the lines.
+@else
+> Brother's pincushion on the side table, with nine pins stuck in it in three neat rows.
+tiggle (thinking): Brother used to give me this one when I was little. I never got it.
+@puzzle 035
+tiggle (determined): I've been trying to stay inside Brother's lines my whole life. Maybe I don't have to.
+@endif
+
+== c4_x_mirror
+tiggle (neutral): The mirror where I practise "I say!".
+tiggle (sad): It just looks like me. Small, and fluffy, and very, very green.
+
+# ---------------- Buttonhole Lane: Gerald ----------------
+@location lane_c4 name="Buttonhole Lane" bg=lane variant=fog music=sad
+  examine lamp      rect=80,14,30,186   -> c4_x_lamp
+  person  gerald    sad topics=c4_gerald
+  move    lockbox_c4, workshop_ruins, tearoom_c4, lodgings_c4, wadding_surgery
+@end
+
+== c4_x_lamp
+@if solved(036)
+tiggle (neutral): All nine lamps lit. Gerald says thank you.
+@else
+gerald (neutral): Ah — Master Tiggle. Ah — would you help an old giraffe? The lamps on the Pudding Lane square won't all light.
+@puzzle 036
+gerald (surprised): Ah — all nine! You're a credit to your brother.
+@endif
+
+@topics c4_gerald
+  "Last night"             -> c4_ge_night
+  present *                -> c4_ge_any
+@end
+
+== c4_ge_night
+@profile add p_gerald
+gerald (sad): Ah — I'm to be a witness, Master Tiggle. Against your brother. I'm ever so sorry.
+gerald (squint): Ah — I saw him, you see. At half past four, carrying a bundle down Pudding Lane. Navy suit. Red tie.
+gerald (neutral): Ah — and his little smiley pin, glinting in my lamp. I'd know him anywhere.
+tiggle (thinking): (Half past four. But the Mender's report said half past five…)
+tiggle (thinking): (And a pin, glinting. On a coat. When Brother's real pin was in MY pocket.)
+@flag set c4_heard_gerald
+
+== c4_ge_any
+gerald (squint): Ah — I'm afraid I can't see it very well, Master Tiggle. Could you hold it higher? Higher? No, still can't.
+
+# ---------------- Wadding's surgery ----------------
+== c4_surgery_enter
+@if not flag(c4_surgery_seen)
+@flag set c4_surgery_seen
+@music wadding
+@show wadding neutral at center
+wadding (neutral): Little lamb! You came. Come in, come in. It's lovely and warm in here.
+wadding (concerned): A terrible day. You must be so frightened. A little tea? Sit, sit.
+@endif
+
+@location wadding_surgery name="Dr. Wadding's Surgery" bg=wadding_surgery music=wadding enter=c4_surgery_enter
+  examine musicbox  rect=155,90,45,45  -> c4_x_musicbox
+  examine cabinet   rect=205,25,105,190  -> c4_x_cabinet
+  examine bottles   rect=10,10,100,95    -> c4_x_bottles
+  person  wadding   neutral topics=c4_wadding
+  move    lockbox_c4, workshop_ruins, tearoom_c4, lodgings_c4, lane_c4
+  exit "Go to court" has(scene_pin) and has(mender_4) and has(cipher) and has(spare_hanger) and has(photograph) and has(music_box) and has(hearthbox) and flag(c4_heard_gerald) -> c4_trial1_open
+@end
+
+== c4_x_musicbox
+@if has(music_box)
+tiggle (thinking): The music box. I don't want to open it again.
+@else
+> A little painted music box sits on the desk. Tiggle lifts the lid.
+@music jack_box
+> ♪ Half a pound of tuppenny rice… half a pound of treacle… ♪
+tiggle (scared): (That tune. The Colonel's roof. The museum in the dark. Miss Pinch's "wretched tune".)
+wadding (smile_teeth): Pretty, isn't it, little lamb? An old nursery song. It calms my patients.
+@music wadding
+@evidence add music_box
+@endif
+
+== c4_x_cabinet
+@if has(hearthbox)
+tiggle (thinking): The warming cabinet. Still locked.
+@else
+> A tall iron cabinet with a little stove burning beneath it. It's warm to the touch. Locked.
+wadding (neutral): My warming cabinet, little lamb. For medicines. They must be kept warm, or they spoil.
+tiggle (thinking): (Kept warm.)
+@evidence add hearthbox
+@endif
+
+== c4_x_bottles
+tiggle (thinking): Bottles and bottles. "Linctus for coughs." "Drops for sleep." Mrs. Crumpet took his linctus, the night the Colonel was Stilled. She slept through everything.
+
+@topics c4_wadding
+  "Last night"             -> c4_wd_night
+  "Hearts"                 -> c4_wd_hearts
+  "Your patch, little lamb" -> c4_wd_patch
+  present cipher           -> c4_wd_pr_cipher
+  present *                -> c4_wd_any
+@end
+
+== c4_wd_night
+wadding (neutral): I called on poor Martha last evening, about her cough. Such a dear soul. She made me tea.
+wadding (concerned): Then I came home and slept like a lamb until Inspector Basset sent for me at six.
+
+== c4_wd_hearts
+wadding (concerned): A heart taken out goes cold by dawn, little lamb. Everyone knows that. Nothing can be done.
+tiggle (thinking): Everyone knows that. Everyone keeps SAYING that.
+
+== c4_wd_patch
+wadding (smile_teeth): What a pretty patch you have on your arm, little lamb. May I see it? Just for a moment. As your doctor.
+tiggle (scared): No, thank you.
+> Tiggle tucks his arm behind his back.
+wadding (neutral): Of course. Another time.
+
+== c4_wd_pr_cipher
+wadding (thinking): A puzzle, little lamb? How clever. But a riddle in a cookery book is not medicine.
+wadding (neutral): You mustn't get your hopes up. It will only hurt more.
+
+== c4_wd_any
+wadding (neutral): I'm a doctor, little lamb, not a detective.

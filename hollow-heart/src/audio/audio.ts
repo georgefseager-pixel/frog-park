@@ -109,6 +109,9 @@ export function sfx(id: string) {
     case 'shake': tone(60, t, 0.25, 'bass', 0.7, out); nz(0.2, 120, 1, 0.5, 'lowpass'); break;
     case 'mystery': arp(['D5', 'A5', 'F5'], 0.12, 'box', 0.3); break;
     case 'hint': arp(['A5', 'D6'], 0.1, 'box', 0.25); break;
+    case 'tick': for (let i = 0; i < 6; i++) tone(i % 2 ? 1800 : 1500, t + i * 0.5, 0.02, 'box', 0.15, out); break;
+    case 'unravel': for (let i = 0; i < 12; i++) { nz(0.08, 900 + i * 200, 3, 0.3, 'bandpass', undefined, t + i * 0.06); } tone(noteFreq('E4'), t, 0.6, 'strings', 0.12, out); break;
+    case 'ding': arp(['E6', 'B6'], 0.12, 'box', 0.35); break;
     case 'move': tone(noteFreq('C5'), t, 0.04, 'toy', 0.15, out); tone(noteFreq('G5'), t + 0.05, 0.04, 'toy', 0.15, out); break;
     default: tone(noteFreq('A5'), t, 0.05, 'toy', 0.2, out);
   }

@@ -57,7 +57,7 @@ export function Scrapbook({ mode, prompt, onPresent, onClose, profilesAllowed = 
 }
 
 export function objective(): string {
-  for (const o of OBJECTIVES) { try { if (game.check(parseCond(o.when))) return o.text; } catch { /* ignore */ } }
+  for (const o of OBJECTIVES) { if (!o.when.startsWith(`c${game.s.caseNo}_`)) continue; try { if (game.check(parseCond(o.when))) return o.text; } catch { /* ignore */ } }
   return '';
 }
 

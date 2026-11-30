@@ -137,7 +137,7 @@ export function compileTea(file: string, text: string, into: Content) {
     if (t.startsWith('@testimony ') && /\bwitness=/.test(t)) {
       closeScene();
       const { pos, kv: o } = kv(words(t.slice(11)));
-      const tm: Testimony = { id: pos[0], witness: o.witness, expr: o.expr || 'neutral', title: o.title || '', statements: [], wrong: '', pos: o.pos };
+      const tm: Testimony = { id: pos[0], witness: o.witness, expr: o.expr || 'neutral', title: o.title || '', statements: [], wrong: '', pos: o.pos, unbreakable: pos.includes('unbreakable') || undefined };
       let cur: Testimony['statements'][number] | null = null;
       for (const { t: l, n } of blockLines()) {
         const w = `${file}:${n + 1}`;

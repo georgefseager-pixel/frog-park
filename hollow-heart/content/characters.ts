@@ -23,6 +23,7 @@ export const CHARACTERS: Record<string, CharacterDef> = Object.fromEntries([
   c('cogwell', 'Mr. Cogwell', 160, 'sawtooth', [160, 192], '#b8bcc4'),
   c('nell', 'Nell', 480, 'triangle', [160, 192], '#c9452f'),
   c('pinch', 'Miss Pinch', 420, 'sine', [160, 192], '#2a2830'),
+  c('satin', 'Satin', 460, 'sine', [160, 192], '#e8e4dc'),
   c('tock', 'Tock', 900, 'square', [160, 192], '#c9a24a', 0.02),
   c('gerald', 'Gerald', 200, 'triangle', [160, 240], '#e8b964'),
   c('agatha', 'Agatha', 300, 'sine', [160, 192], '#d98a8a'),

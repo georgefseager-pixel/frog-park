@@ -84,6 +84,33 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
   p('p_pinch', 'Velvet Pinch', "Cogwell's secretary. A cat.", 'A cool, precise black cat. She says she went home at seven, as always.'),
   p('p_tock', 'Tock', 'The Clockwork Constable.', "Cogwell's mechanical policeman. No heart: it can only play back what it heard. CLICK. WHIRR."),
 
+  // ---------- Case 4 ----------
+  e('real_pin', "Brother's Smiley Pin", 'The one I made. I took it.',
+    "The smiley pin I made for Brother when I was little. The smile is lopsided, and I scratched \"T.T.\" on the back. I tore it off his coat last night. I've had it in my pocket ever since."),
+  e('scene_pin', 'Smiley Pin (from the scene)', "Found in Mrs. Crumpet's paw.",
+    "A smiley pin found in Mrs. Crumpet's paw at the Workshop ruins. It has a perfect, even smile. Nothing is scratched on the back."),
+  e('mender_4', "Mender's Report: Martha Crumpet", 'Stilled at 5:30 am.',
+    "Dr. Wadding's report. Tap Examine to read it.", { doc: 'mender_4', icon: 'mender_1' }),
+  e('anon_note', 'Anonymous Note', '"The Advocate has done something terrible…"',
+    "Pushed under the door of Scotland Yarn before dawn: \"The Advocate has done something terrible at the old Workshop.\" No signature."),
+  e('spare_hanger', 'The Empty Hanger', "Brother's spare suit is missing.",
+    "Brother has two suits: the one he wears, and a spare. The spare suit and its red tie are missing from the wardrobe. Only an empty hanger is left."),
+  e('spare_suit', 'The Spare Suit', 'Found in the river. White fluff and grey fur.',
+    "Brother's spare navy suit and red tie, found by Pip in the reeds of the Seams. Caught in the cloth: little curls of white fluff, and coarse grey fur."),
+  e('fibre_report', 'Scotland Yarn Fibre Report', 'Imitation fleece. And WOLF fur.',
+    "Scotland Yarn's fibre room report. Tap Examine to read it.", { doc: 'fibre_report' }),
+  e('cipher', "Agatha's Secret Message", '"A heart kept warm never sleeps forever."',
+    "The line in Mrs. Crumpet's recipe book, in Agatha's handwriting, decoded with the thimble's 3: \"A HEART KEPT WARM NEVER SLEEPS FOREVER.\""),
+  e('music_box', "Wadding's Music Box", 'Plays "Pop Goes the Weasel".',
+    "A little music box on Dr. Wadding's surgery desk. When Tiggle opened it, it played \"Pop Goes the Weasel\". The same tune as Spring-Heeled Jack."),
+  e('hearthbox', 'The Hearthbox', "Wadding's locked warming cabinet.",
+    "A tall iron cabinet in Dr. Wadding's surgery, with a little stove underneath to keep it warm. Locked. \"For medicines, little lamb.\""),
+  e('photograph', 'An Old Photograph', 'Two sisters: Martha and Agatha.',
+    "A faded photograph from behind the tea-room counter: two young bears… no, a teddy bear and a patchwork rabbit, arm in arm. On the back: \"Martha & Agatha Thimbleton. Sisters.\""),
+  e('donation', 'Exhibit 47 Donation Letter', 'Signed with a single "W."',
+    "From the museum files: the letter that came with Exhibit 47, ten years ago. \"Please accept this antique rabbit for your collection. She should be kept somewhere safe, and looked at. — W.\" The same hand as Miss Pinch's letter."),
+  p('p_gerald', 'Gerald Longfellow', 'Lamplighter. A giraffe.', "Lights the lamps on Buttonhole Lane and Pudding Lane. Very tall. Not very good at seeing."),
+
   // ---------- Profiles ----------
   p('p_friggle', 'Friggle Fraggle', 'Gentleman Advocate. My brother!', 'The politest Advocate at the Old Bobbin. Loves tea, puzzles and patterns. Wears the pin I made him every single day.'),
   p('p_tiggle', 'Tiggle Taggle', 'Clerk of the Scrapbook. Me!', "That's me! Clerk of the Scrapbook. Fluffier than average."),
@@ -99,6 +126,37 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
 
 /** Document pages for evidence with doc: rendered as paper in the Scrapbook. */
 export const DOCS: Record<string, { title: string; body: string; picture?: string }> = {
+  mender_4: {
+    title: "MENDER'S REPORT — Mrs. M. Crumpet",
+    body: `Examined at 6:30 am, the Workshop ruins, Pudding Lane.
+
+Condition: STILL. Heart removed.
+
+Time of Stilling: about 5:30 am.
+
+Method: the seam beneath the left arm was unpicked, the heart removed, and the seam sewn shut again with a neat, skilled stitch.
+
+Also missing: a silver thimble, always worn on her right paw.
+
+Heart: missing. By now, I fear, quite cold.
+
+— A. Wadding, Police Mender`,
+  },
+  fibre_report: {
+    title: 'SCOTLAND YARN — Fibre Room Report',
+    body: `Samples: white fluff and grey fur from the spare suit (Seams);
+grey fur from the tea-room hatch (Case of the Cold Teacup);
+grey fur from the museum skylight (Case of the Spring-Heeled Phantom).
+
+WHITE FLUFF: not wool. Not from any sheep.
+Cogwell's Patent Imitation Fleece, as sold for costumes.
+
+GREY FUR: all three samples match one another.
+Coarse. Canine? No: too long, too grey.
+LUPINE. That is to say: WOLF.
+
+— B. Basset, Inspector (assisted by T. Taggle)`,
+  },
   ledger: {
     title: 'THE GRAND WORKSHOP LEDGER — Final Volume',
     body: `No. 412  Col. R. Ruffleton — walrus, red coat. Heart by A.T.

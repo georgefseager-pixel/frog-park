@@ -1,0 +1,304 @@
+# Case 4: trial, day 1
+
+== c4_trial1_open
+@bg court_lobby fade
+@music court_lobby
+@title "The Old Bobbin" "Courtroom No. 1 · 2:00 pm"
+@show friggle sad at left
+@show tiggle determined at right
+friggle (sad): Tiggle. Whatever happens in there, I want you to know—
+tiggle (determined): Don't. Tell me AFTER. When we've won.
+friggle (smile): …Yes, Counsel.
+@show pip excited at center
+pip (excited): Tiggle! I nicked ya some law books from the Yard. So's you can see over the bench.
+tiggle (happy): Thanks, Pip!
+@hide pip
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm. Court is in session for the trial of… Mr. Friggle Fraggle?! For the Stilling of Mrs. Martha Crumpet.
+hootleby (stern): And the defence is… where is the defence?
+@court defence tiggle determined
+tiggle (determined): Down here, Your Honour! On the books!
+hootleby (surprised): Hoo! Master Taggle? Are you old enough to be an Advocate?
+tiggle (determined): I'm old enough to know my brother didn't do it.
+@court prosecution percival neutral
+percival (neutral): Your Honour, the Crown has no objection. Let the boy speak.
+percival (neutral): Master Taggle. Listen to me. I prosecute the guilty. Not the convenient.
+percival (point): So if your brother is innocent… SHOW me.
+@court defence tiggle thinking
+tiggle (thinking): (Okay. Okay. I've watched Brother do this a hundred times.)
+tiggle (thinking): (Listen to every word. Tap "Wait!" if something sounds funny. And if something's a FIB, find the thing in my Scrapbook that proves it, and tap "Look!")
+@court prosecution percival point
+percival (point): The Crown calls Inspector Basset.
+@court witness basset gloomy
+basset (gloomy): Inspector Basset. I'd rather be anywhere else today, Your Honour. That's the truth.
+@testimony c4_t1
+
+@testimony c4_t1 witness=basset expr=gloomy title="The Scene at the Workshop"
+  s1: At six o'clock this morning I found Mr. Fraggle kneeling beside Mrs. Crumpet in the ruins of the old Workshop.
+      press -> c4_t1_p1
+  s2: Her heart was gone. Her thimble too.
+      press -> c4_t1_p2
+  s3: And in her paw: Mr. Fraggle's smiley pin. The one he never, ever takes off.
+      press -> c4_t1_p3
+      present real_pin -> c4_t1_win
+  s4: It's a sad business, Master Tiggle. I'm sorry.
+      press -> c4_t1_p4
+  wrong -> c4_t1_wrong
+  hunch -> c4_t1_hunch
+@end
+
+== c4_t1_p1
+@court witness basset neutral
+basset (neutral): Kneeling, he was, with his hat off. He didn't run. He didn't say a word. He just held out his paws for the cuffs.
+@court defence tiggle sad
+tiggle (sad): (Because he was sad. Not because he was guilty.)
+
+== c4_t1_p2
+@court witness basset gloomy
+basset (gloomy): Her silver thimble. She wore it on a chain round her neck. Gone.
+@court defence tiggle thinking
+tiggle (thinking): (The thimble with the little 3 on it…)
+
+== c4_t1_p3
+@court witness basset neutral
+basset (neutral): That little white pin with the smile. Everyone in Londown knows it. He's worn it every day for years.
+@court defence tiggle thinking
+tiggle (thinking): (Every day except today.)
+
+== c4_t1_p4
+@court witness basset sniff
+basset (sniff): Mrs. Crumpet used to give me a scone on cold mornings. On the house.
+
+== c4_t1_hunch
+@court defence tiggle thinking
+tiggle (thinking): (Brother's pin. In her paw. But I've got something in my pocket that says that's impossible…)
+
+== c4_t1_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I'm not sure what that has to do with anything, Master Taggle.
+@court defence tiggle scared
+tiggle (scared): S-sorry!
+
+== c4_t1_win
+@court defence tiggle point
+tiggle (point): {big}I say!{/}
+tiggle (determined): Brother couldn't have dropped his pin in her paw. He didn't HAVE it last night.
+tiggle (sad): I did. I took it off him. When we had a fight.
+@cg c4_pins
+> Two smiley pins, side by side. One has a lopsided, wobbly grin. The other is perfect: a neat, even smile.
+tiggle (determined): I made Brother's pin when I was little. The smile's crooked because I couldn't hold the brush still. And on the back I scratched "T.T.". For Tiggle Taggle.
+tiggle (point): The pin in Mrs. Crumpet's paw is too PERFECT. And there's nothing on the back. It's a FAKE!
+@cg none
+@court witness basset surprised
+basset (surprised): By my nose… it's true. The one from the scene hasn't got a scratch on it.
+@court prosecution percival shocked
+percival (shocked): A forgery?!
+@court judge hootleby surprised
+hootleby (surprised): Hoo!
+@court defence tiggle sad
+tiggle (sad): (…I'm sorry, Brother. I'm sorry I took it.)
+@court prosecution percival neutral
+percival (neutral): …A forgery. Then someone wanted us to SEE Fraggle. Very well.
+percival (point): Who saw him? The Crown has a witness who did. The Crown calls Mr. Gerald Longfellow!
+@mystery solve 15
+@teacups 1
+@goto c4_t2_intro
+
+== c4_t2_intro
+@court witness gerald neutral
+gerald (neutral): Ah — Gerald Longfellow. Lamplighter. Forty-one years, man and calf.
+hootleby (neutral): Hoo—hm. The witness may testify.
+@testimony c4_t2
+
+@testimony c4_t2 witness=gerald expr=neutral title="The Figure in the Fog"
+  s1: Ah — I was putting out the lamps on Pudding Lane, like every morning.
+      press -> c4_t2_p1
+  s2: Ah — at half past four I saw Mr. Fraggle, carrying a bundle toward the old Workshop.
+      press -> c4_t2_p2
+      present mender_4 -> c4_t2_win_time
+      if=not flag(c4_t2_time)
+  s2b: Ah — half past four. I'm certain of it. My round is as regular as Big Bean.
+      press -> c4_t2_p2
+      if=flag(c4_t2_time)
+  s3: Ah — navy suit. Red tie. I'd know him anywhere.
+      press -> c4_t2_p3
+  s4: Ah — and his little smiley pin, glinting in my lamp.
+      press -> c4_t2_p4
+      present real_pin -> c4_t2_win_pin
+      if=flag(c4_t2_time)
+  wrong -> c4_t2_wrong
+  hunch -> c4_t2_hunch
+@end
+
+== c4_t2_p1
+@court witness gerald neutral
+gerald (neutral): Ah — I put them out at half past four, from the top of Pudding Lane down to the river. Always in the same order.
+
+== c4_t2_p2
+@court witness gerald squint
+gerald (squint): Ah — a bundle. Wrapped in a blanket. About so big. Like… ah… like a teddy bear.
+@court defence tiggle scared
+tiggle (scared): (Mrs. Crumpet…)
+
+== c4_t2_p3
+@court witness gerald neutral
+gerald (neutral): Ah — I've seen him on the Lane a thousand times. Hat, suit, tie. Always very polite. Always says good morning.
+@court defence tiggle thinking
+tiggle (thinking): Did he say good morning this time?
+@court witness gerald surprised
+gerald (surprised): Ah — …no. No, he didn't. Walked right past. Head down.
+
+== c4_t2_p4
+@court witness gerald neutral
+gerald (neutral): Ah — on his lapel. Glinting. Just like always.
+
+== c4_t2_hunch
+@court defence tiggle thinking
+tiggle (thinking): (Half past four… But the Mender's report says something different. Let me check the time again.)
+
+== c4_t2_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Master Taggle, I don't see the connection.
+@court prosecution percival bristle
+percival (bristle): Think before you present, boy!
+
+== c4_t2_win_time
+@court defence tiggle point
+tiggle (point): Mr. Longfellow saw the figure at HALF PAST FOUR. But Dr. Wadding's report says Mrs. Crumpet was Stilled at HALF PAST FIVE!
+tiggle (thinking): So why was somebody carrying her to the Workshop an hour before she was Stilled?
+@court witness gerald surprised
+gerald (surprised): Ah — but I'm sure. Half past four. My round's as regular as Big Bean.
+@court prosecution percival sweat
+percival (sweat): Then either the lamplighter is wrong… or the Mender is.
+@court defence tiggle determined
+tiggle (determined): (And Brother says Gerald has never been late in his life.)
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. The witness will continue. Tell us about the figure again, Mr. Longfellow.
+@flag set c4_t2_time
+@mystery open 8
+@testimony c4_t2
+
+== c4_t2_win_pin
+@court defence tiggle point
+tiggle (point): {big}I say!{/}
+tiggle (determined): You saw his pin glinting, Mr. Longfellow? At half past four?
+tiggle (point): But at half past four, Brother's pin was in MY pocket! I was hiding in the bandstand in Thimble Gardens with it all night!
+tiggle (determined): The figure you saw was wearing the FAKE pin. The one that ended up in Mrs. Crumpet's paw.
+@court witness gerald surprised
+gerald (surprised): Ah —!
+@court defence tiggle determined
+tiggle (determined): Somebody dressed up as my brother! Navy suit, red tie, fake pin! And Brother has TWO suits. His spare one is missing from our wardrobe!
+@court prosecution percival shocked
+percival (shocked): A disguise?!
+@court judge hootleby surprised
+hootleby (surprised): Hoo! Then where is this spare suit, Master Taggle?
+@court defence tiggle scared
+tiggle (scared): I… don't know. Yet.
+@court prosecution percival neutral
+percival (neutral): Your Honour. The Crown will allow the defence until tomorrow to find it.
+percival (nod): But before we rise, the Crown would like the court to hear from the Mender. About that time of death.
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Very well. Dr. Wadding, please.
+@teacups 1
+@goto c4_t3_intro
+
+== c4_t3_intro
+@court witness wadding concerned
+@music wadding
+wadding (concerned): Dr. Ambrose Wadding, Mender to Scotland Yarn. Oh, my dear lambs. What a dreadful, dreadful business.
+wadding (neutral): Little Tiggle. You're being so very brave.
+@court defence tiggle thinking
+tiggle (thinking): (…Why does he always say "little"?)
+@testimony c4_t3
+
+@testimony c4_t3 unbreakable witness=wadding expr=neutral title="The Mender's Opinion"
+  s1: The time on my report is a matter of medical judgement, my dear lambs.
+      press -> c4_t3_p1
+  s2: The seam was re-sewn with care. Whoever did it has very steady paws.
+      press -> c4_t3_p2
+  s3: Her heart will have gone cold by now. I'm so very sorry.
+      press -> c4_t3_p3
+  s4: Perhaps the lamplighter's eyes deceived him. It WAS very foggy.
+      press -> c4_t3_p4
+  s5: …Is that all, little lamb?
+      press -> c4_t3_end
+      if=flag(c4_t3_p2) and flag(c4_t3_p3)
+  wrong -> c4_t3_wrong
+  hunch -> c4_t3_hunch
+@end
+
+== c4_t3_p1
+@court defence tiggle thinking
+tiggle (thinking): But you were wrong about the time once before. With Professor Tortle.
+@court witness wadding smile_teeth
+wadding (smile_teeth): Medicine is an inexact art, little lamb. Stuffing settles. Thread cools. One does one's best.
+
+== c4_t3_p2
+@flag set c4_t3_p2
+@court defence tiggle determined
+tiggle (determined): Steady paws, Doctor? Like a MENDER'S?
+@court witness wadding neutral
+wadding (neutral): Like many toys', little lamb. Seamstresses. Tailors. Advocates who were once Workshop clerks…
+@court defence tiggle scared
+tiggle (scared): (He's talking about Brother.)
+
+== c4_t3_p3
+@flag set c4_t3_p3
+@court defence tiggle thinking
+tiggle (thinking): How do you KNOW they go cold?
+@court witness wadding concerned
+wadding (concerned): Everyone knows that, little lamb. A heart outside its toy grows cold by dawn. It's simply how the world is stitched.
+@court defence tiggle thinking
+tiggle (thinking): (Everyone knows that. Everyone keeps SAYING that…)
+tiggle (thinking): (But Agatha didn't think so. "A heart kept warm never sleeps forever.")
+
+== c4_t3_p4
+@court witness wadding concerned
+wadding (concerned): The Fluff was very thick last night. And Mr. Longfellow is, forgive me, not a young giraffe.
+@court witness gerald squint
+gerald (squint): Ah — I heard that!
+
+== c4_t3_hunch
+@court defence tiggle thinking
+tiggle (thinking): (I can't catch him out yet. I don't have enough. Brother says when you can't win, you ask questions. Wait! on everything.)
+
+== c4_t3_wrong
+@court witness wadding smile_teeth
+wadding (smile_teeth): Oh, little lamb. You mustn't wave things about. You'll only tire yourself out.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Quite.
+
+== c4_t3_end
+@court witness wadding concerned
+wadding (concerned): Then I shan't keep the court. Rest, little lamb. You'll need it.
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. The defence will find this spare suit, if it exists. Court is adjourned until tomorrow morning.
+@sfx gavel
+@goto c4_lobby1
+
+== c4_lobby1
+@bg court_lobby fade
+@music sad
+@show friggle neutral at left
+@show tiggle sad at right
+friggle (smile): Tiggle. That was magnificent.
+tiggle (sad): I didn't win, though.
+friggle (neutral): You won twice. You just haven't won the last time yet. That's how it always feels in the middle.
+@show wadding concerned at center
+wadding (concerned): Oh, little lamb. You look exhausted. Come home with me, to the surgery, where it's warm. I'll make you some cocoa.
+tiggle (scared): …
+friggle (neutral): Thank you, Doctor. My brother has a lot of work tonight.
+wadding (smile_teeth): Of course. Of course. Another time.
+@hide wadding
+friggle (thinking): (…)
+friggle (neutral): Tiggle. Go to the docks. Pip will be waiting for you. The Seams run past the Workshop ruins, and anything thrown in drifts down to the reeds.
+tiggle (determined): The suit!
+friggle (smile): Off you go, Counsel.
+@hide friggle
+@flag set c4_day2
+@investigate docks_c4

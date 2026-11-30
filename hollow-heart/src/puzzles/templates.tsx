@@ -2,7 +2,7 @@
 // "Live" templates (stack, toggle) report solved themselves; answer templates wait for Submit.
 import { useEffect, useState } from 'preact/hooks';
 import type { PuzzleDef } from '../../content/puzzles.ts';
-import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState, slideApply, slideSolved, pathOk, crossStart, crossApply, crossUnsafe, jugApply, rot, pipesConnected, type Piece, type SlideMove, type CrossState, type JugMove } from './check.ts';
+import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState, slideApply, slideSolved, pathOk, crossStart, crossApply, crossUnsafe, caesar, jugApply, rot, pipesConnected, type Piece, type SlideMove, type CrossState, type JugMove } from './check.ts';
 import { sfx } from '../audio/audio.ts';
 
 export interface TplProps { def: PuzzleDef; setAnswer: (a: any) => void; onLiveSolve: (a: any) => void; resetKey: number }
@@ -177,12 +177,12 @@ function Sliding({ def, onLiveSolve, resetKey }: TplProps) {
 function Path({ def, setAnswer, resetKey }: TplProps) {
   const p = def.params; const [route, setRoute] = useState<string[]>([]);
   useEffect(() => { setRoute(p.start ? [p.start] : []); setAnswer(p.start ? [p.start] : []); }, [resetKey]);
-  const S = p.kind === 'knight' ? Math.floor(300 / Math.max(p.w, p.h)) : 1;
-  const pos = (id: string) => { const n = p.nodes.find((n: any) => n.id === id); return p.kind === 'knight' ? [n.x * S + S / 2, n.y * S + S / 2] : [n.x, n.y]; };
+  const grid = p.kind === 'knight' || p.kind === 'polyline'; const S = grid ? Math.floor(280 / Math.max(p.w, p.h)) : 1;
+  const pos = (id: string) => { const n = p.nodes.find((n: any) => n.id === id); return grid ? [n.x * S + S / 2, n.y * S + S / 2] : [n.x, n.y]; };
   const tap = (id: string) => {
     const n = [...route, id]; setRoute(n); setAnswer(n); sfx('select');
   };
-  const W = p.kind === 'knight' ? p.w * S : 300, H = p.kind === 'knight' ? p.h * S : 260;
+  const W = grid ? p.w * S : 300, H = grid ? p.h * S : 260;
   return <div class="tpl-path">
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       {p.kind === 'knight' && p.nodes.map((n: any) => <rect x={n.x * S + 1} y={n.y * S + 1} width={S - 2} height={S - 2} rx="4" fill={n.blocked ? '#5a4a44' : (n.x + n.y) % 2 ? '#d9c8a8' : '#e8dcc0'} />)}
@@ -190,11 +190,12 @@ function Path({ def, setAnswer, resetKey }: TplProps) {
       {route.map((id, i) => { if (!i) return null; const [x1, y1] = pos(route[i - 1]), [x2, y2] = pos(id); return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#c0283a" stroke-width="4" stroke-linecap="round" />; })}
       {p.nodes.filter((n: any) => !n.blocked).map((n: any) => { const [x, y] = pos(n.id); const isEnd = n.id === p.end, isStart = n.id === p.start;
         return <g onClick={() => tap(n.id)} style={{ cursor: 'pointer' }}>
-          <circle cx={x} cy={y} r={p.kind === 'knight' ? S / 2 - 4 : 22} fill={route[route.length - 1] === n.id ? '#f8dcd6' : isEnd ? '#e8f3d8' : 'rgba(255,250,240,0.9)'} stroke="#2a1f33" stroke-width="2" />
+          {p.kind === 'polyline' ? <circle cx={x} cy={y} r={n.dot ? 12 : 6} fill={n.dot ? '#c0283a' : route[route.length - 1] === n.id ? '#f8dcd6' : '#d9c8a8'} stroke="#2a1f33" stroke-width="2" />
+          : <circle cx={x} cy={y} r={p.kind === 'knight' ? S / 2 - 4 : 22} fill={route[route.length - 1] === n.id ? '#f8dcd6' : isEnd ? '#e8f3d8' : 'rgba(255,250,240,0.9)'} stroke="#2a1f33" stroke-width="2" />}
           <text x={x} y={y + 4} text-anchor="middle" font-size={p.kind === 'knight' ? 11 : 11} font-family="Pixelify Sans">{n.label ?? (isStart ? 'start' : isEnd ? 'goal' : '')}</text></g>; })}
     </svg>
     <div class="row"><button class="small" onClick={() => { const n = route.slice(0, Math.max(p.start ? 1 : 0, route.length - 1)); setRoute(n); setAnswer(n); }}>Undo</button>
-      <button class="small" onClick={() => { const n = p.start ? [p.start] : []; setRoute(n); setAnswer(n); }}>Start again</button><span class="hint-line"> {p.kind === 'knight' ? `Leaps: ${Math.max(0, route.length - 1)}` : `Doorways: ${Math.max(0, route.length - 1)} / ${p.edges.length}`}</span></div>
+      <button class="small" onClick={() => { const n = p.start ? [p.start] : []; setRoute(n); setAnswer(n); }}>Start again</button><span class="hint-line"> {p.kind === 'knight' ? `Leaps: ${Math.max(0, route.length - 1)}` : p.kind === 'polyline' ? `Lines: ${Math.max(0, route.length - 1)} / ${p.maxSegments}` : `Doorways: ${Math.max(0, route.length - 1)} / ${p.edges.length}`}</span></div>
   </div>;
 }
 
@@ -276,7 +277,19 @@ function Pipes({ def, onLiveSolve, resetKey }: TplProps) {
   </svg><p class="hint-line">Tap a pipe to turn it. Connect the boiler to the whistle.</p></div>;
 }
 
+function Cipher({ def, setAnswer, resetKey }: TplProps) {
+  const p = def.params; const [shift, setShift] = useState(0); const [v, setV] = useState('');
+  useEffect(() => { setShift(0); setV(''); setAnswer(''); }, [resetKey]);
+  return <div class="tpl-cipher">
+    <div class="cipher-src">{p.cipher}</div>
+    <div class="wheel"><button onClick={() => { setShift((shift + 25) % 26); sfx('select'); }}>◀</button><div class="thimble">🧵 shift <b>{shift}</b></div><button onClick={() => { setShift((shift + 1) % 26); sfx('select'); }}>▶</button></div>
+    <div class="cipher-out">{caesar(p.cipher, shift)}</div>
+    <input value={v} maxLength={80} placeholder="Write out the message…" onInput={(e) => { const t = (e.target as HTMLInputElement).value; setV(t); setAnswer(t); }} />
+  </div>;
+}
+
 export const TEMPLATES: Record<string, (p: TplProps) => any> = {
+  cipher: Cipher,
   crossing: Crossing, jugs: Jugs, pipes: Pipes,
   sliding: Sliding, path: Path, spotdiff: SpotDiff,
   number: NumberPad, text: TextEntry, choice: Choice, select: Select, stack: Stack, toggle: Toggle, matchstick: Matchstick, arrange: Arrange,

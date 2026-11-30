@@ -72,6 +72,8 @@ export interface Statement { n: string; text: string; press?: string; presents: 
 export interface Testimony {
   id: string; witness: string; expr: string; title: string; statements: Statement[];
   wrong: string; hunch?: string; pos?: string;
+  /** Can only be escaped by pressing (a hidden statement leads out). */
+  unbreakable?: boolean;
 }
 
 export interface Content {

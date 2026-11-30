@@ -82,6 +82,7 @@ export function checkPuzzle(def: PuzzleDef, ans: any): boolean {
   switch (def.template) {
     case 'number': return norm(ans) === norm(String(p.answer)) || (!isNaN(Number(ans)) && ans !== '' && Number(ans) === Number(p.answer)) || (p.accept || []).some((x: string) => norm(x) === norm(ans));
     case 'text': return (p.accept as string[]).some(a => norm(a) === norm(ans));
+    case 'cipher': return (p.accept as string[]).some(a => norm(a) === norm(ans));
     case 'choice': return Number(ans) === p.answer;
     case 'select': return JSON.stringify([...ans].sort()) === JSON.stringify([...p.answer].sort());
     case 'arrange': return arrangeOk(p, ans);
@@ -125,7 +126,7 @@ export function slideKey(ps: Piece[]) {
 }
 
 // ---------- paths on a graph ----------
-export interface PathParams { nodes: { id: string; x: number; y: number; label?: string; blocked?: boolean }[]; edges?: [string, string][]; kind: 'euler' | 'knight'; start?: string; end?: string; par?: number; w?: number; h?: number }
+export interface PathParams { nodes: { id: string; x: number; y: number; label?: string; blocked?: boolean; dot?: boolean }[]; edges?: [string, string][]; kind: 'euler' | 'knight' | 'polyline'; maxSegments?: number; start?: string; end?: string; par?: number; w?: number; h?: number }
 export function pathOk(p: PathParams, route: string[]): boolean {
   if (p.kind === 'euler') {
     if (route.length !== p.edges!.length + 1) return false;
@@ -145,6 +146,16 @@ export function pathOk(p: PathParams, route: string[]): boolean {
       const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y); if (!((dx === 1 && dy === 2) || (dx === 2 && dy === 1))) return false;
     }
     return true;
+  }
+  if (p.kind === 'polyline') {
+    if (route.length < 2 || route.length - 1 > (p.maxSegments ?? 4)) return false;
+    const pos = (id: string) => p.nodes.find(n => n.id === id)!;
+    const pts = route.map(pos); if (pts.some(q => !q)) return false;
+    const onSeg = (d: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const cross = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x); if (Math.abs(cross) > 1e-9) return false;
+      return d.x >= Math.min(a.x, b.x) - 1e-9 && d.x <= Math.max(a.x, b.x) + 1e-9 && d.y >= Math.min(a.y, b.y) - 1e-9 && d.y <= Math.max(a.y, b.y) + 1e-9;
+    };
+    return p.nodes.filter(n => n.dot).every(d => pts.some((a, i) => i + 1 < pts.length && onSeg(d, a, pts[i + 1])));
   }
   return false;
 }
@@ -203,4 +214,8 @@ export function pipesConnected(p: PipeParams, rots: number[]): boolean {
     }
   }
   return false;
+}
+
+export function caesar(text: string, shift: number) {
+  return text.replace(/[A-Z]/g, c => String.fromCharCode((c.charCodeAt(0) - 65 - shift + 26 * 10) % 26 + 65));
 }

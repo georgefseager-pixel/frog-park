@@ -103,8 +103,8 @@ basset (proud): And this time, Mr. Fraggle, I've got a WITNESS. One that can't l
 @investigate factory_floor
 
 @location factory_gate name="The Factory Gate" bg=factory_gate music=investigate
-  examine banner    rect=60,40,200,50   -> c3_x_banner
-  examine gate      rect=100,90,120,140 -> c3_x_gate
+  examine banner    rect=95,105,115,50   -> c3_x_banner
+  examine gate      rect=67,55,170,155 -> c3_x_gate
   button  b1        rect=20,200,10,10
   move    factory_floor, cogwell_office_crime, docks_c3, lockbox_c3
 @end
@@ -123,11 +123,11 @@ friggle (neutral): The factory gates. Locked at six every evening, after the whi
 
 # ---------------- Factory floor ----------------
 @location factory_floor name="The Factory Floor" bg=factory_floor music=investigate
-  examine whistle   rect=150,10,40,50   -> c3_x_whistle
-  examine gears     rect=0,80,80,100    -> c3_x_gears
-  examine pipes     rect=250,40,70,140  -> c3_x_pipes
-  examine clock     rect=120,60,50,50   -> c3_x_clock
-  examine conveyor  rect=90,160,140,60  -> c3_x_conveyor
+  examine whistle   rect=165,95,45,65   -> c3_x_whistle
+  examine gears     rect=0,80,98,110    -> c3_x_gears
+  examine pipes     rect=215,0,105,150  -> c3_x_pipes
+  examine clock     rect=100,8,78,80   -> c3_x_clock
+  examine conveyor  rect=100,155,170,80  -> c3_x_conveyor
   button  b1        rect=300,200,10,10
   person  tock      neutral topics=c3_tock
   person  basset    neutral topics=c3_basset
@@ -251,11 +251,11 @@ wadding (hum): ♪ Hm-hm-hmm… ♪
 @endif
 
 @location cogwell_office_crime name="Cogwell's Office" bg=cogwell_office variant=night music=investigate_night enter=c3_office_enter
-  examine safe      rect=0,100,70,120   -> c3_x_safe
-  examine typewriter rect=120,140,60,40 -> c3_x_typewriter
-  examine desk      rect=190,130,120,60 -> c3_x_desk
-  examine drawer    rect=60,170,50,50   -> c3_x_drawer
-  examine tester    rect=250,60,60,70   -> c3_x_tester
+  examine safe      rect=0,55,92,140   -> c3_x_safe
+  examine typewriter rect=115,108,45,35 -> c3_x_typewriter
+  examine desk      rect=215,140,105,60 -> c3_x_desk
+  examine drawer    rect=100,145,60,45   -> c3_x_drawer
+  examine tester    rect=168,75,45,65   -> c3_x_tester
   button  b1        rect=150,20,10,10
   person  pinch     neutral topics=c3_pinch
   move    factory_floor, factory_gate
@@ -359,8 +359,8 @@ pinch (annoyed): I'm rather busy being bereaved, Mr. Fraggle.
 
 # ---------------- Docks ----------------
 @location docks_c3 name="The Seams Docks" bg=docks music=investigate enter=c3_docks_enter
-  examine boat      rect=100,150,120,70 -> c3_x_boat
-  examine river     rect=0,100,320,50   -> c3_x_river
+  examine boat      rect=140,90,85,140 -> c3_x_boat
+  examine river     rect=60,110,80,60   -> c3_x_river
   person  pip       cheeky topics=c3_pip
   move    factory_gate
 @end

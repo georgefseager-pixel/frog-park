@@ -1,0 +1,152 @@
+# Epilogue: "Brothers by Choice"
+
+== epi_start
+@title "Epilogue" "Brothers by Choice"
+@bg museum_gallery fade
+@music museum
+> The Museum of Curiosities. Night. Lady Loftwick, for once, has nothing to say. She unlocks the glass case.
+@show friggle neutral at left
+@show tiggle scared at right
+friggle (neutral): Agatha Thimbleton taught every clerk in the Workshop one stitch. Just one. "In case of emergencies," she said.
+friggle (nervous): I haven't done it in ten years.
+tiggle (determined): You can do it, Brother. I'll hold the thread.
+@music stop
+> The oldest heart in the hearthbox, patched and faded, labelled "A.T." Friggle's paws are shaking.
+> One stitch. Two. Tiggle holds the thread very, very still.
+> Seven stitches. A knot.
+@wait 1200
+> Nothing.
+tiggle (sad): …Brother?
+@wait 1200
+@sfx mystery
+> One floppy ear twitches.
+@show agatha waking at center
+@music epilogue
+agatha (waking): …Mm.
+agatha (smile): Friggle. Look at you. You've grown a whole suit.
+agatha (smile): You kept your promise.
+friggle (sad): I… I left you. In the fire. I've been sorry every single day.
+agatha (wise): You did exactly what I asked you to, dear. You ran, and you kept him safe. That's what a promise is.
+agatha (neutral): And there's my Last Heart.
+tiggle (scared): H-hello.
+agatha (smile): You haven't grown at all.
+tiggle (pout): …
+agatha (wise): But you've BECOME.
+@mystery solve 18
+@goto epi_party
+
+== epi_party
+@bg tearoom fade
+@music friggle
+> The Crumpet & Kettle. Every stove lit. Agatha works at the counter with a needle that flashes like a fish.
+@show agatha neutral at center
+agatha (neutral): One at a time, dears. Hearts are very particular about who goes first.
+@show colonel neutral at left
+colonel (neutral): WHERE'S MY TEA?!
+tiggle (happy): Colonel!
+@hide colonel
+@show tortle excited at left
+tortle (excited): Extraordinary! I was in the middle of a sentence! Where was I? Exhibit 47 is— oh. Hello, Agatha.
+@hide tortle
+@show cogwell neutral at left
+cogwell (neutral): Miss Thimbleton! A genius! Name your price! Head of Heart Production, Cogwell Works, double wages—
+agatha (wise): No, thank you, Augustus.
+cogwell (angry): Triple!
+agatha (smile): No.
+@hide cogwell
+@show satin neutral at left
+satin (neutral): …Velvet? Where's Velvet?
+agatha (neutral): She's waiting for you, dear. She did a very silly thing to get you back. You'll have lots to talk about.
+@hide satin
+> And last of all: a plump teddy bear with flour on her apron.
+@hide agatha
+@show crumpet neutral at center
+crumpet (neutral): …Oh, my. Have I been asleep? Who let all these toys into my tea room?
+@show agatha smile at right
+crumpet (crying): …Aggie?
+agatha (smile): Hello, Martha. I'm sorry I was gone so long.
+crumpet (crying): Ten YEARS, you silly old rabbit. Ten years I kept your scribble.
+crumpet (cheerful): …Right! Well! Nobody's eaten! Sticky buns for EVERYONE!
+@hide agatha
+@hide crumpet
+@show pip excited at left
+@show marvello tada at right
+marvello (tada): Ladies, gentlemen, and Stilled-no-longer! The Great Marvello and his glamorous assistant will now make a heart APPEAR!
+pip (cheeky): It's a jam tart. 'E's got loads of 'em up 'is sleeve.
+marvello (wink): A magician never reveals… oh, very well. It's a jam tart.
+@hide pip
+@hide marvello
+@show percival nod at center
+percival (nod): Master Taggle. A toast. To the youngest Advocate in the history of the Old Bobbin.
+percival (smug): May he never stand against me again. It was exhausting.
+@hide percival
+@goto epi_rooftop
+
+== epi_rooftop
+@bg lodgings evening fade
+@cg c4_rooftop
+@music epilogue
+> The rooftops of Buttonhole Lane, at sunset. The Fluff is finally clearing. You can see all the way to Big Bean.
+tiggle (sad): Brother?
+friggle (neutral): Mm?
+tiggle (sad): I'm sorry I took it.
+> Tiggle holds out the little smiley pin with the crooked grin.
+tiggle (sad): And I'm sorry I said you weren't my brother. That was the biggest fib I ever told.
+friggle (smile): Tiggle. You were never my batch-brother. We weren't sewn in the same week, or from the same bolt.
+friggle (smile): You were something better. You were my CHOSEN one.
+tiggle (crying): …That's the soppiest thing anybody's ever said.
+friggle (laugh): I'm a gentleman. We're allowed one a year.
+> Tiggle pins it back on Friggle's lapel. It goes on crooked.
+> Friggle leaves it crooked.
+@cg none
+@wait 800
+@goto epi_credits
+
+== epi_credits
+@bg title_skyline fade
+@music friggle
+@title "Friggle Fraggle and the Hollow Heart" ""
+@title "Starring" "Friggle Fraggle · Tiggle Taggle"
+@title "With" "Mrs. Martha Crumpet · Pip · Inspector Basset · Sir Percival Pricklesworth"
+@title "And" "Judge Hootleby · Gerald Longfellow · The Great Marvello · Lady Loftwick"
+@title "Also appearing" "Professor Tortle · Mr. Quill · Colonel Ruffleton · Montague · Nell Nettle"
+@title "And" "Augustus Cogwell · Velvet Pinch · Satin Pinch · Tock"
+@title "And introducing" "Agatha Thimbleton"
+@title "Story, puzzles, music & code" "Made with Claude"
+@title "Characters" "Friggle and Tiggle, the real ones, who sat for their portraits"
+@title "Thank you for playing" ""
+@goto epi_post
+
+== epi_post
+@bg lockbox fade
+@music sad
+> Some time later. Scotland Yarn. The Lockbox.
+@show wolstan sad at right
+@show agatha neutral at left
+> The grey wolf sits with his back to the bars. He won't look at her.
+agatha (wise): Your heart can be mended, Wolstan. It always could.
+agatha (neutral): You only had to ask.
+wolstan (sad): …
+> After a long time, without turning round, he holds out a paw.
+@hide wolstan
+@hide agatha
+@bg fire_workshop fade
+@cg c4_new_heart
+@music museum
+> Pudding Lane. The Grand Workshop, rebuilt, with new windows and the smell of fresh sawdust.
+> On Agatha's worktable, under a lamp: a tiny new heart. The first in ten years.
+@cg none
+@bg lodgings evening fade
+@music tiggle
+@show tiggle determined at center
+> 22½ Buttonhole Lane. Tiggle stands at the mirror in his little black tie.
+tiggle (point): I say!
+tiggle (pout): …
+tiggle (thinking): Hmm.
+tiggle (excited): TIGGLE SAYS!
+friggle (neutral): Bedtime, Tiggle.
+tiggle (happy): Coming, Brother!
+@music stop
+@title "The End" ""
+@flag set game_complete
+@end
