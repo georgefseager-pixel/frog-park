@@ -94,6 +94,9 @@
   const World = SH.world;
   const WorldState = {
     gateOpen: () => Save.data.defeated.includes('moss'),
+    // the south road to Drizzle Dell opens once the bee queen is beaten
+    southOpen: () => !!Save.data.flags.kingDown,
+    southLines: () => [`Whoa there, ${PN()}! Not down that way. It has rained on Drizzle Dell for days and days.`, 'The critters down there are a wild, soggy lot. You want a bit more practice first.', `Calm that bee queen up on the hill, and then I will lend you my brolly. Promise!`],
     flag: (f) => !!Save.data.flags[f],
     boundCount: () => Object.keys(Save.data.bound).length,
     boundNames: () => Object.values(Save.data.bound).map((b) => b.name),
@@ -110,7 +113,7 @@
     elderLines: () => {
       const d = Save.data, P = PN(), gk = npcName('guard');
       if (!d.flags.townNamed) return [`Go on, ${P}! Everyone in the village needs a name.`, `${townNamedCount()} of ${Object.keys(TOWNSFOLK).length} named so far. Come back when they all have one.`];
-      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', d.townName ? `That is how you know the names are safe in ${titleCase(d.townName)}. Well done, ${P}.` : `That is how you know the names are safe. Well done, ${P}.`];
+      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', d.townName ? `That is how you know the names are safe in ${titleCase(d.townName)}. Well done, ${P}.` : `That is how you know the names are safe. Well done, ${P}.`, `Oh, and ${npcName('gardener')} has opened the south road. Drizzle Dell is a soggy place, but you are ready for it now.`];
       if (d.defeated.includes('moss')) return [`${gk} says she has opened the hill path for you.`, 'At the top waits the big one: a queen bee who has been gobbling up names instead of honey. She is ever so hungry.', 'Have a cup of tea at the inn first. And remember: a word that obeys three rules can bind even her.'];
       return ['The Mossy Glade is east of the village. Practise on the critters there.', 'Fill the BIND bar as you fight (every word helps; parries, long words and three-rule words help most), and when one falls you get one word to bind it.', 'And if one of your named friends fits the rules on screen, call it in!', `Then, Honey Hill. ${gk} guards the road north.`];
     },

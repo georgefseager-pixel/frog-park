@@ -120,9 +120,11 @@
     W.busy = false;   // a fresh map is never mid-encounter (e.g. waking at the inn after a loss)
     W.npcs = (m.npcs || []).map((n) => Object.assign({ hx: n.x, hy: n.y, t: Math.random() * 2, move: null }, n));
     const S = W.hooks.state;
-    // whoever minds the gate steps aside once it is open
-    const guard = W.npcs.find((n) => n.id === 'guard');
-    if (guard && guard.aside && S.gateOpen()) { [guard.x, guard.y, guard.dir] = guard.aside; guard.hx = guard.x; guard.hy = guard.y; }
+    // whoever minds a gate stands still on it, and steps aside (and potters about) once it is open
+    for (const g of W.npcs) {
+      if (!g.aside) continue;
+      if (S[g.open]()) { [g.x, g.y, g.dir] = g.aside; g.hx = g.x; g.hy = g.y; } else g.wander = 0;
+    }
     W.roamers = [];
     let k = 0;
     const extra = S.extraRoamers ? S.extraRoamers(m.id) : [];
@@ -152,7 +154,11 @@
     if (r) { encounter(r); return; }
     // warps at the map edge (and the north gate)
     const wp = (W.map.warps || []).find((w) => w.x === nx && w.y === ny);
-    if (wp && wp.gate && !W.hooks.state.gateOpen()) { W.hooks.say(['The beekeeper is blocking the path up the hill.']); return; }
+    if (wp && wp.gate && !W.hooks.state[wp.gate]()) {
+      const g = wp.by && W.npcs.find((n) => n.id === wp.by);
+      if (g) { W.hooks.say(g.talk(W.hooks.state), { name: W.hooks.state.npcName(g) }); return; }
+      W.hooks.say(['The beekeeper is blocking the path up the hill.']); return;
+    }
     // until the lab scene is over, the village is the whole world
     if (wp && W.hooks.state.canLeave && !W.hooks.state.canLeave() && !SH.maps.get(wp.to).interior && wp.to !== 'town') { W.hooks.say(W.hooks.state.leaveLine(), { name: W.hooks.state.player() }); return; }
     if (!walkable(nx, ny)) {

@@ -44,17 +44,18 @@ map** from then on. The professor sends you east to practise, then north to Hone
 baker's cottage, a locked house with someone napping inside, villagers, signs, a mailbox, a lily
 pond. Outside the village are three wild areas where critters hide in the long grass; when one
 notices you (**!**) it hops after you and a battle starts on contact:
-- **Clover Meadow** (south): a little rain cloud got stuck over it, so it is always raining: puddles to
-  splash through, rain in the battles too. Jellies, spotcaps, and two new critters:
-  - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
-    map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
-  - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and
-    bites often (every 6.4 s) but light (6–9), with a short wind-up, so there is less time to think
 - **Mossy Glade** (east): mossy slimes, a jelly, and the **Lanternmoth**: a moth that forgot what it
   was while circling a picnic lantern. It floats among the fireflies; when it winds up to bite its
   lantern flares, and a word cast then (a parry) fills the BIND bar twice as fast
 - **Honey Hill** (north, the beekeeper opens the path once a mossy slime is beaten): the boss waits on top
   (beat her without binding her and she zooms off to roam the Mossy Glade, back on every visit, until you bind her)
+- **Drizzle Dell** (south, opens after the bee queen: until then the gardener stands on the road
+  and promises to lend you a brolly once the queen is calmed): a little rain cloud got stuck over it, so it is always raining: puddles to
+  splash through, rain in the battles too. No jellies here: spotcaps who love the wet, and two new critters:
+  - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
+    map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
+  - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and
+    bites often (every 6.4 s) but light (6–9), with a short wind-up, so there is less time to think
 
 **Naming the village**: when you come home after the bee queen, everyone gathers on the green and
 asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE

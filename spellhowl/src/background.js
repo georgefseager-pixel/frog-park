@@ -5,10 +5,10 @@
  * meets the next; volumes (clouds, hills, tree crowns, platforms) are lit from the upper left with
  * a few hard tones plus a dithered seam. Animated layers (drifting clouds, petals, butterflies,
  * fireflies, motes, light shafts) are drawn per frame. Themes:
- *   meadow : midday, towering clouds, rolling hills, blossom branch   (Clover Meadow)
+ *   meadow : midday, towering clouds, rolling hills, blossom branch   (the lab ambush, naming)
  *   glade  : under a leafy canopy, trunks, light shafts, mushrooms    (Mossy Glade)
  *   hill   : golden hour, lavender distance, honey light               (Honey Hill)
- *   rain   : a soft grey-lilac rainy day, heavy clouds, puddles, rain  (Clover Meadow in the rain)
+ *   rain   : a soft grey-lilac rainy day, heavy clouds, puddles, rain  (Drizzle Dell)
  * Battle platforms (grassy pads with an earth rim) are painted under each fighter.
  */
 (function (G) {

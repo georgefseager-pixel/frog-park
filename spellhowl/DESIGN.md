@@ -205,7 +205,7 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   favours BRIGHT, SPACE and WEATHER, gobbles bright words. Its FLARE: as it winds up the screen
   warms and a parry fills BIND ×2 (`parryBind`). It hovers (`hover` in the art manifest: the
   battle sprite floats above its shadow; on the map it bobs in the air).
-- **Teacup Snail** (`snail`, Clover Meadow, Lv 5, 345 HP) and **Puddle Frog** (`frog`, Lv 4, 330 HP):
+- **Teacup Snail** (`snail`, Drizzle Dell, Lv 5, 345 HP) and **Puddle Frog** (`frog`, Lv 4, 330 HP):
   a pair built on pacing. The snail bites every 13.5 s for 16–21 after a long 2.2 s wind-up (lots of
   time to think, and an easy parry, but a missed one hurts); the frog every 6.4 s for 6–9 after a
   0.95 s wind-up (little nips, no time to dawdle). Over a fight both hurt about as much as a jelly
@@ -364,5 +364,8 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   rings opening on the puddles, tile `u`, which are baked into the ground and walkable), fireflies
   and a green shade in the glade, bees on the hill, a cosy glow round the stove indoors. Battles in
   the meadow use the `rain` backdrop: a heavy bank of lilac clouds, puddles on the grass, rain.
-- Progression: Bea opens the Honey Hill path once a mossy slime is beaten; the king waits on the
+- Progression: the gardener stands on the south road until the bee queen is beaten (`southOpen`), then
+  steps aside and potters about the green: Drizzle Dell is the post-queen area. Gates are warps with
+  `gate: '<state check>'` and `by: '<npc id>'` (bumping one plays that villager's lines); a gatekeeper
+  NPC has `aside` and `open`. Bea opens the Honey Hill path once a mossy slime is beaten; the king waits on the
   hilltop and is fought by speaking to it; beating it sets a flag Prof. Fennel responds to.

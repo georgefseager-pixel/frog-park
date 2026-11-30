@@ -1,5 +1,5 @@
 /* Overworld maps: the village (no name until you give it one), three interiors, and three wild areas
- * (Clover Meadow, Mossy Glade, Honey Hill). Built with small drawing helpers so layouts stay
+ * (Drizzle Dell, Mossy Glade, Honey Hill). Built with small drawing helpers so layouts stay
  * readable and editable.
  *
  * Tile codes:  . grass   * flowers   " tall grass (critters roam)   = path   # ledge   ~ pond   u puddle
@@ -80,23 +80,26 @@
         { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], latched: true, art: 'sleepy' },
       ],
       warps: [
-        { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: true },
+        { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: 'gateOpen' },
         { x: 23, y: 9, to: 'glade', tx: 1, ty: 11, dir: 'right' }, { x: 23, y: 10, to: 'glade', tx: 1, ty: 12, dir: 'right' },
-        { x: 11, y: H - 1, to: 'meadow', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: H - 1, to: 'meadow', tx: 15, ty: 1, dir: 'down' },
+        { x: 11, y: H - 1, to: 'meadow', tx: 14, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' }, { x: 12, y: H - 1, to: 'meadow', tx: 15, ty: 1, dir: 'down', gate: 'southOpen', by: 'gardener' },
       ],
       signs: {
         '9,7': (S) => (S.town() ? [`${S.town()}`, 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'] : ['The village sign.', 'There was a name on it once. The letters have all wandered off.']),
         '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the grumpy mushrooms.'],
-        '14,18': ['SOUTH · CLOVER MEADOW', 'A little rain cloud has got stuck over it.', 'Critters love the puddles. Mind your feet!'],
+        '14,18': ['SOUTH · DRIZZLE DELL', 'A little rain cloud has got stuck over it.', 'Critters love the puddles. Mind your feet!'],
         '4,7': ['The inn\'s mailbox. There is a letter inside.', 'It is signed with a long, wobbly scribble. Whoever wrote it could not remember their own name.'],
       },
       npcs: [
-        { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'THE BEEKEEPER', aside: [12, 2, 'left'],
+        { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'THE BEEKEEPER', aside: [12, 2, 'left'], open: 'gateOpen',
           talk: (S) => S.gateOpen()
             ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with three rules might just bind it.']
-            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up names!', 'The grumpy mushrooms are her little helpers. They live in the glade to the east, and some have stomped down to the rainy meadow too. Calm one down and I will let you up.'] },
-        { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'THE GARDENER',
-          talk: () => ['Ever since the rain came, the meadow is full of puddle frogs and teacup snails!', 'The snails are ever so slow, but when one finally bites, ouch! Watch it pull into its cup, then finish your word.', 'The frogs are the other way round. Little nips, but quick ones. Do not stop to think too long!', 'And the jellies love a big long word. Eight letters or more and they go all dizzy.'] },
+            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up names!', 'The grumpy mushrooms in the glade to the east are her little helpers. Calm one down and I will let you up.'] },
+        // minds the south road (Drizzle Dell) until the bee queen is beaten, then potters about the green
+        { id: 'gardener', look: 'gardener', x: 12, y: 20, dir: 'up', wander: 2, name: 'THE GARDENER', aside: [13, 10, 'left'], open: 'southOpen',
+          talk: (S) => S.southOpen()
+            ? ['Ever since the rain came, Drizzle Dell is full of puddle frogs and teacup snails!', 'The snails are ever so slow, but when one finally bites, ouch! Watch it pull into its cup, then finish your word.', 'The frogs are the other way round. Little nips, but quick ones. Do not stop to think too long!', 'And the grumpy mushrooms love the wet. Some have stomped down there from the glade.']
+            : S.southLines() },
         { id: 'child', look: 'kid', x: 8, y: 16, dir: 'down', wander: 1, name: 'THE BOY',
           talk: (S) => S.boundCount() ? ['You BOUND one?! And it follows you about?!', `${S.boundNames()[0]}? That is a silly name. I love it!`] : ['The critters out in the fields have no names at all. That is why they are so cross.', `${S.name('elder')} says if you bind one, you get to name it. With the word you bind it with!`, 'I would name mine PUDDING.'] },
       ],
@@ -159,7 +162,8 @@
 
   /* ============================ wild areas ============================ */
   function meadow() {
-    // a little rain cloud got stuck over the meadow and never left: puddles everywhere, a second pond
+    // Drizzle Dell: a little rain cloud got stuck over it and never left: puddles everywhere, a second pond.
+    // (Its id stays 'meadow', so old saves and warps still find it.) Opens once the bee queen is beaten.
     const W = 30, H = 26, m = grid(W, H, '.');
     border(m, 'T', [[14, 0], [15, 0]]);
     rect(m, 14, 0, 2, 4, '=');
@@ -171,10 +175,10 @@
     scatter(m, 2, 2, 26, 22, 'T', 30, 11); scatter(m, 2, 2, 26, 22, 'o', 6, 12); scatter(m, 2, 2, 26, 22, 't', 10, 13); scatter(m, 2, 2, 26, 22, 'g', 6, 16);
     rect(m, 14, 0, 2, 3, '='); m[3][16] = 'S';
     return {
-      id: 'meadow', name: 'CLOVER MEADOW', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
+      id: 'meadow', name: 'DRIZZLE DELL', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
       warps: [{ x: 14, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 15, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
-      roamers: [{ enemy: 'jelly', n: 2 }, { enemy: 'frog', n: 2 }, { enemy: 'snail', n: 2 }, { enemy: 'moss', n: 2 }],
-      signs: { '16,3': ['CLOVER MEADOW', 'It has been raining here for days and days.', 'Something is splashing in the puddles. Something else is slurping.'] },
+      roamers: [{ enemy: 'frog', n: 3 }, { enemy: 'snail', n: 3 }, { enemy: 'moss', n: 2 }],
+      signs: { '16,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'Something is splashing in the puddles. Something else is slurping.'] },
     };
   }
   function glade() {

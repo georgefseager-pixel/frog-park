@@ -85,11 +85,11 @@ const passCeremonies = require('./ceremony_helper');
   await closeDlg();
 
   // the wild is closed until the lab scene
-  await p.evaluate(() => { SH.game.enterWorld('town', 11, 20, 'down'); });
+  await p.evaluate(() => { SH.game.enterWorld('town', 22, 9, 'right'); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(260); await p.evaluate(() => { SH.world.input.dir = null; });
+  await p.evaluate(() => { SH.world.input.dir = 'right'; }); await p.waitForTimeout(260); await p.evaluate(() => { SH.world.input.dir = null; });
   await p.waitForTimeout(300);
-  ok(await p.evaluate(() => SH.world.map.id === 'town' && !document.getElementById('dialog').hidden), 'the meadow is closed until everyone is named and the lab scene is done');
+  ok(await p.evaluate(() => SH.world.map.id === 'town' && !document.getElementById('dialog').hidden), 'the glade is closed until everyone is named and the lab scene is done');
   await closeDlg();
 
   // name the six townsfolk, each through their own naming screen
@@ -159,12 +159,22 @@ const passCeremonies = require('./ceremony_helper');
   ok(fin.d.flags.ambushDone && fin.d.follower === 'jelly' && fin.f && fin.f.id === 'jelly' && fin.d.bound.jelly, `the jelly is bound (${fin.d.bound.jelly && fin.d.bound.jelly.name}) and follows you`);
   ok(fin.who === 'PROF. WILLOW', 'the professor is astonished, and sends you east, then north');
   await closeDlg();
-  // the wild is open now
-  await p.evaluate(() => { SH.game.enterWorld('town', 11, 20, 'down'); });
+  // the wild is open now (east); the south road waits for the bee queen
+  await p.evaluate(() => { SH.game.enterWorld('town', 22, 9, 'right'); });
   await p.waitForTimeout(300);
-  await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(500); await p.evaluate(() => { SH.world.input.dir = null; });
+  await p.evaluate(() => { SH.world.input.dir = 'right'; }); await p.waitForTimeout(500); await p.evaluate(() => { SH.world.input.dir = null; });
   await p.waitForTimeout(700);
-  ok(await p.evaluate(() => SH.world.map.id === 'meadow'), 'the wild is open now');
+  ok(await p.evaluate(() => SH.world.map.id === 'glade'), 'the wild is open now');
+  const southTry = async () => {
+    await p.evaluate(() => { SH.game.enterWorld('town', 11, 20, 'down'); });
+    await p.waitForTimeout(300);
+    await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(500); await p.evaluate(() => { SH.world.input.dir = null; });
+    await p.waitForTimeout(700);
+    return p.evaluate(() => ({ map: SH.world.map.id, who: document.getElementById('dialog').hidden ? null : document.getElementById('dlg-name').textContent, text: document.getElementById('dlg-text').textContent, g: SH.world.npcs.find((n) => n.id === 'gardener'), gname: SH.game.Save.data.names.gardener }));
+  };
+  const shut = await southTry();
+  ok(shut.map === 'town' && shut.g.x === 12 && shut.g.y === 20 && shut.who === shut.gname, `the gardener (${shut.who}) stands on the south road: Drizzle Dell waits for the bee queen`);
+  await closeDlg();
 
   // the village has no name: a blank sign... until you come home from Honey Hill
   await p.evaluate(() => { SH.game.enterWorld('town', 9, 8, 'up'); SH.world.input.a = true; });
@@ -193,6 +203,11 @@ const passCeremonies = require('./ceremony_helper');
   await p.waitForTimeout(500);
   ok(await p.evaluate(() => SH.game.Save.data.townName === 'PETALBROOK' && document.getElementById('dlg-text').textContent.length > 0 && SH.world.map.signs['9,7'](SH.world.hooks.state)[0] === 'PETALBROOK'), 'two words joined: the village is PETALBROOK, and its sign says so');
   await closeDlg();
+  // with the bee queen beaten, the gardener steps aside and the south road opens
+  const open = await southTry();
+  ok(open.map === 'meadow', 'after the bee queen, the south road opens into Drizzle Dell');
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => SH.world.map.name === 'DRIZZLE DELL' && SH.world.roamers.every((r) => r.enemy !== 'jelly')), 'Drizzle Dell: rain, and no jellies');
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'intro OK');

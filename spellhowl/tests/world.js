@@ -1,6 +1,6 @@
 // node tests/world.js <outdir>
 // Overworld walkthrough on the built page (390x844): new game -> Petalbrook -> into the Word Lab,
-// talk to Prof. Fennel -> out -> south into Clover Meadow -> a roaming jelly catches Wren ->
+// talk to Prof. Fennel -> out -> south (once the bee queen is down) into Drizzle Dell -> a roaming critter catches Wren ->
 // battle -> win -> back on the map with the jelly gone -> a nap at Gran's. Screenshots along the way;
 // fails on console errors or if any step does not happen.
 const { chromium } = require('playwright');
@@ -64,8 +64,12 @@ const path = require('path');
   ok((await W()).map === 'town', 'left the lab back into town');
   await p.evaluate(() => { SH.game.enterWorld('town', 11, 16, 'down'); });
   await walk('down', 6);
+  ok((await W()).map === 'town', 'the gardener keeps the south road shut before the bee queen is beaten');
+  await closeTalk();
+  await p.evaluate(() => { SH.game.Save.data.flags.kingDown = true; SH.game.Save.data.townName = 'TESTVALE'; SH.game.enterWorld('town', 11, 16, 'down'); });
+  await walk('down', 6);
   const drift = await W();
-  ok(drift.map === 'meadow', 'walked south into Clover Meadow');
+  ok(drift.map === 'meadow', 'once she is, walked south into Drizzle Dell');
   await sleep(600);
   await shot('4_meadow');
   // it rains in the meadow: puddles you can splash through, and its own critters
@@ -76,7 +80,7 @@ const path = require('path');
     return { fx: m.fx, theme: m.theme, kinds, puddles: pud.length, pud: pf };
   });
   ok(rain.fx === 'rain' && rain.theme === 'rain' && rain.puddles >= 10, `the meadow is rainy (${rain.puddles} puddles; battles use the rain backdrop)`);
-  ok(rain.kinds === 'frog,jelly,moss,snail', 'puddle frogs, teacup snails, jellies and spotcaps roam there: ' + rain.kinds);
+  ok(rain.kinds === 'frog,moss,snail', 'puddle frogs, teacup snails and spotcaps roam there (no jellies): ' + rain.kinds);
   // (a fresh visit with the critters shooed off, so none of them interrupts the splash)
   await p.evaluate(([x, y]) => { SH.game.enterWorld('meadow', x - 1, y, 'right'); const w = SH.world; w.roamers.forEach((r) => { r.gone = true; }); w.cooldown = 5; }, rain.pud);
   await sleep(300);
@@ -91,7 +95,7 @@ const path = require('path');
   // let a jelly find us: stand near the nearest one and wait
   await p.evaluate(() => { const w = SH.world; const r = w.roamers[0]; w.x = r.x; w.y = r.y - 3; w.move = null; w.dir = 'down'; });
   await p.waitForFunction(() => SH.game.Game.mode === 'battle', null, { timeout: 15000 }).catch(() => {});
-  ok((await W()).mode === 'battle', 'a roaming jelly noticed Wren and started a battle');
+  ok((await W()).mode === 'battle', 'a roaming critter noticed Wren and started a battle');
   await sleep(1700);
   await shot('5_battle');
   // win quickly
@@ -104,7 +108,7 @@ const path = require('path');
   await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await sleep(600);
   const back = await p.evaluate(() => ({ mode: SH.game.Game.mode, map: SH.world.map.id, gone: SH.world.roamers.filter((r) => r.gone).length, hp: SH.game.Save.data.hp }));
-  ok(back.mode === 'world' && back.map === 'meadow' && back.gone === 1, `back in the meadow after the win, that jelly gone (hp now ${back.hp})`);
+  ok(back.mode === 'world' && back.map === 'meadow' && back.gone === 1, `back in the dell after the win, that critter gone (hp now ${back.hp})`);
   await shot('6_after');
 
   // menu, then a nap at Gran's
@@ -147,7 +151,7 @@ const path = require('path');
   ok(moved.x !== woke.x || moved.y !== woke.y, `can walk after waking (${woke.x},${woke.y} -> ${moved.x},${moved.y})`);
 
   // the hill path: Bea blocks it until a moss critter is beaten, then the king waits on the summit
-  await p.evaluate(() => { SH.game.Save.data.defeated = ['jelly']; SH.game.enterWorld('town', 11, 3, 'up'); });
+  await p.evaluate(() => { delete SH.game.Save.data.flags.kingDown; SH.game.Save.data.defeated = ['jelly']; SH.game.enterWorld('town', 11, 3, 'up'); });
   await sleep(300);
   ok(await p.evaluate(() => SH.world.npcs.find((n) => n.id === 'guard').x === 11), 'Bea blocks the hill path before a moss critter is beaten');
   await p.evaluate(() => { SH.game.Save.data.defeated = ['jelly', 'moss']; SH.game.enterWorld('town', 11, 3, 'up'); });
