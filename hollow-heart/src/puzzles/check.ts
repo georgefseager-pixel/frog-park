@@ -80,7 +80,7 @@ export function arrangeOk(params: any, ans: string[]): boolean {
 export function checkPuzzle(def: PuzzleDef, ans: any): boolean {
   const p = def.params;
   switch (def.template) {
-    case 'number': return norm(ans) === norm(String(p.answer)) || (!isNaN(Number(ans)) && Number(ans) === Number(p.answer));
+    case 'number': return norm(ans) === norm(String(p.answer)) || (!isNaN(Number(ans)) && ans !== '' && Number(ans) === Number(p.answer)) || (p.accept || []).some((x: string) => norm(x) === norm(ans));
     case 'text': return (p.accept as string[]).some(a => norm(a) === norm(ans));
     case 'choice': return Number(ans) === p.answer;
     case 'select': return JSON.stringify([...ans].sort()) === JSON.stringify([...p.answer].sort());
@@ -88,6 +88,63 @@ export function checkPuzzle(def: PuzzleDef, ans: any): boolean {
     case 'stack': { const s = stackState(p.cups, p.from, ans); return !!s && s[p.to].length === p.cups; }
     case 'toggle': return toggleState(p, ans).every(v => v === 1);
     case 'matchstick': return typeof ans === 'string' && !ans.includes('?') && matchMoves(p.equation, ans) === p.moves && evalEquation(ans);
+    case 'sliding': { const s = slideRun(p, ans); return !!s && slideSolved(p, s); }
+    case 'path': return pathOk(p, ans);
+    case 'spotdiff': return spotOk(p, ans);
     default: return false;
   }
 }
+
+// ---------- sliding blocks ----------
+export interface Piece { id: string; x: number; y: number; w: number; h: number; target?: boolean; label?: string }
+export interface SlideParams { w: number; h: number; pieces: Piece[]; goal: { id: string; x: number; y: number } | 'home'; home?: Record<string, [number, number]> }
+export type SlideMove = [string, number, number]; // piece id, dx, dy (one cell)
+export function slideApply(p: SlideParams, pieces: Piece[], m: SlideMove): Piece[] | null {
+  const [id, dx, dy] = m; const pc = pieces.find(q => q.id === id); if (!pc) return null;
+  const nx = pc.x + dx, ny = pc.y + dy;
+  const exitOk = (q: Piece) => p.goal !== 'home' && q.target && nx === p.goal.x && ny === p.goal.y;
+  if (!exitOk(pc) && (nx < 0 || ny < 0 || nx + pc.w > p.w || ny + pc.h > p.h)) return null;
+  for (const q of pieces) if (q.id !== id && nx < q.x + q.w && q.x < nx + pc.w && ny < q.y + q.h && q.y < ny + pc.h) return null;
+  return pieces.map(q => q.id === id ? { ...q, x: nx, y: ny } : q);
+}
+export function slideSolved(p: SlideParams, pieces: Piece[]) {
+  if (p.goal === 'home') return pieces.every(q => !p.home![q.id] || (q.x === p.home![q.id][0] && q.y === p.home![q.id][1]));
+  const g = p.goal; const t = pieces.find(q => q.id === g.id)!; return t.x === g.x && t.y === g.y;
+}
+export function slideRun(p: SlideParams, moves: SlideMove[]): Piece[] | null {
+  let s: Piece[] | null = p.pieces.map(q => ({ ...q }));
+  for (const m of moves) { s = slideApply(p, s, m); if (!s) return null; }
+  return s;
+}
+export function slideKey(ps: Piece[]) {
+  // pieces of identical shape are interchangeable (unless target/home matters)
+  return ps.map(q => `${q.target ? 'T' : q.label ?? ''}${q.w}${q.h}@${q.x},${q.y}`).sort().join(';');
+}
+
+// ---------- paths on a graph ----------
+export interface PathParams { nodes: { id: string; x: number; y: number; label?: string; blocked?: boolean }[]; edges?: [string, string][]; kind: 'euler' | 'knight'; start?: string; end?: string; par?: number; w?: number; h?: number }
+export function pathOk(p: PathParams, route: string[]): boolean {
+  if (p.kind === 'euler') {
+    if (route.length !== p.edges!.length + 1) return false;
+    const left = p.edges!.map(e => [...e].sort().join('|'));
+    for (let i = 0; i + 1 < route.length; i++) {
+      const k = [route[i], route[i + 1]].sort().join('|'); const j = left.indexOf(k);
+      if (j < 0) return false; left.splice(j, 1);
+    }
+    return left.length === 0;
+  }
+  if (p.kind === 'knight') {
+    if (route[0] !== p.start || route[route.length - 1] !== p.end) return false;
+    if (p.par && route.length - 1 > p.par) return false;
+    const pos = (id: string) => p.nodes.find(n => n.id === id)!;
+    for (let i = 0; i + 1 < route.length; i++) {
+      const a = pos(route[i]), b = pos(route[i + 1]); if (!a || !b || b.blocked) return false;
+      const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y); if (!((dx === 1 && dy === 2) || (dx === 2 && dy === 1))) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+// ---------- spot the difference ----------
+export function spotOk(p: { diffs: [number, number, number, number][] }, found: number[]) { return new Set(found).size === p.diffs.length; }

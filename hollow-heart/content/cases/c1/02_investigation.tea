@@ -30,20 +30,20 @@ friggle (determined): Tiggle, let's see what this room can tell us. Then we'll g
 @investigate tearoom
 
 @location tearoom name="The Crumpet & Kettle" bg=tearoom music=investigate
-  examine booth    rect=212,96,92,96   -> c1_x_booth
-  examine teacup   rect=244,148,22,14  -> c1_x_teacup
-  examine teapot   rect=40,108,34,30   -> c1_x_teapot
-  examine curtains rect=128,24,72,96   -> c1_x_curtains
-  examine lamp     rect=92,20,26,40    -> c1_x_lamp
-  examine candle   rect=270,138,10,16  -> c1_x_candle
-  examine stove    rect=4,120,34,72    -> c1_x_stove
-  examine cupboard rect=86,118,30,70   -> c1_x_cupboard
-  examine pantry   rect=180,110,26,80  -> c1_x_pantry
-  examine book     rect=74,126,14,10   -> c1_x_book
-  examine cakes    rect=8,96,30,24     -> c1_x_cakes
-  button  b1       rect=300,20,8,8
-  button  b2       rect=150,200,8,8
-  button  b3       rect=60,60,8,8
+  examine booth    rect=0,100,68,100   -> c1_x_booth
+  examine teacup   rect=22,142,20,18   -> c1_x_teacup
+  examine candle   rect=12,124,12,34   -> c1_x_candle
+  examine teapot   rect=126,84,36,30   -> c1_x_teapot
+  examine curtains rect=176,14,126,86  -> c1_x_curtains
+  examine lamp     rect=146,38,26,30   -> c1_x_lamp
+  examine stove    rect=198,96,52,80   -> c1_x_stove
+  examine cupboard rect=70,118,90,48   -> c1_x_cupboard
+  examine pantry   rect=40,18,96,58    -> c1_x_pantry
+  examine book     rect=100,100,26,14  -> c1_x_book
+  examine cakes    rect=40,76,60,28    -> c1_x_cakes
+  button  b1       rect=292,40,10,10
+  button  b2       rect=100,206,10,10
+  button  b3       rect=6,36,10,10
   person  basset   gloomy  topics=c1_basset_tea
   person  wadding  neutral topics=c1_wadding
   person  crumpet  worried topics=c1_crumpet
@@ -52,13 +52,13 @@ friggle (determined): Tiggle, let's see what this room can tell us. Then we'll g
 @end
 
 == c1_x_booth
-@cg c1_colonel_still
+@show colonel still at left
 > The Colonel sits slumped in his favourite corner booth, as he did every evening.
 > Only now he is just a toy. A walrus in a red coat, eyes dull as buttons.
 tiggle (sad): He used to give me a gold button for every puzzle I solved. He said I was "a sharp little sapper."
 friggle (sad): He was a kind old soul under all that moustache.
 friggle (thinking): (His coat is buttoned crookedly on the left side. That's where his heart would have been taken out.)
-@cg none
+@hide colonel
 
 == c1_x_teacup
 @if has(teacup)
@@ -114,7 +114,7 @@ friggle (thinking): There's a little hook on the cupboard door. For a cap, perha
 @if has(grey_fur_1)
 friggle (neutral): The pantry, and the ladder up to the roof hatch. Tiggle has been up it twice now.
 @else
-> Behind the counter, a narrow pantry. A ladder leads up to a little hatch in the roof.
+> Beside the dresser, a narrow pantry door. Inside, a ladder leads up to a little hatch in the roof.
 tiggle (excited): A secret ladder! Can I go up? I'm small, I'll fit!
 friggle (nervous): Carefully, Tiggle! Mind the jam.
 @hide all
@@ -295,12 +295,12 @@ friggle (neutral): That, I believe, is Mr. Montague Plumage. The Colonel's nephe
 @endif
 
 @location lane name="Buttonhole Lane" bg=lane music=investigate enter=c1_lane_enter
-  examine bundle   rect=40,170,34,24   -> c1_x_bundle
-  examine teashop  rect=120,60,90,110  -> c1_x_teashop
-  examine lamp     rect=262,30,20,150  -> c1_x_lanelamp
-  examine sign     rect=210,40,40,20   -> c1_x_sign
-  button  b1       rect=20,30,8,8
-  button  b2       rect=290,200,8,8
+  examine bundle   rect=124,174,34,26   -> c1_x_bundle
+  examine teashop  rect=80,96,120,64  -> c1_x_teashop
+  examine lamp     rect=80,14,30,186  -> c1_x_lanelamp
+  examine sign     rect=84,78,108,18   -> c1_x_sign
+  button  b1       rect=214,40,10,10
+  button  b2       rect=60,150,10,10
   person  montague smug    topics=c1_montague
   person  gerald   neutral topics=c1_gerald
   move    tearoom, lockbox
@@ -399,10 +399,10 @@ friggle (bow): Not if I have anything to say about it. And I generally do.
 @endif
 
 @location lockbox name="Scotland Yarn: The Lockbox" bg=lockbox music=investigate enter=c1_lockbox_enter
-  examine bars     rect=40,20,240,110  -> c1_x_bars
-  examine table    rect=90,150,140,40  -> c1_x_table
-  examine lamp     rect=148,4,24,30    -> c1_x_lockboxlamp
-  button  b1       rect=10,200,8,8
+  examine bars     rect=80,30,160,110  -> c1_x_bars
+  examine table    rect=40,180,240,56  -> c1_x_table
+  examine lamp     rect=128,4,44,26    -> c1_x_lockboxlamp
+  button  b1       rect=300,170,10,10
   person  pip      scared  topics=c1_pip
   person  basset   neutral topics=c1_basset_yard
   move    lane
@@ -501,9 +501,9 @@ basset (neutral): Two weighings. That's what my old sergeant said. I never belie
 @bg lodgings night fade
 @music friggle
 @show friggle thinking at left
-@show tiggle sleepy at right
+@show tiggle neutral at right
 > That evening. 22½ Buttonhole Lane.
-tiggle (sleepy): Brother? Do you think we can really get Pip out?
+tiggle (neutral): Brother? Do you think we can really get Pip out?
 friggle (thinking): I think the truth is on our side, Tiggle. And the truth is a stubborn sort of thing.
 friggle (smile): It tends to win in the end. It just likes to be fashionably late.
 @show crumpet neutral at center
@@ -511,7 +511,7 @@ crumpet (neutral): I've brought you a cocoa each. And a little puzzle, to help y
 @puzzle 008
 crumpet (cheerful): There. Now bed, the pair of you. Big day tomorrow.
 @hide crumpet
-tiggle (sleepy): Night, Brother.
+tiggle (neutral): Night, Brother.
 friggle (neutral): Goodnight, Tiggle.
 @hide tiggle
 @fx flash

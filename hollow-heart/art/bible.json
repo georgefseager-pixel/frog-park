@@ -226,7 +226,6 @@
         "crying": "Crying: big tears streaming down from the eyes on his head-bumps, his mouth open in a wail",
         "determined": "Determined: the eyes on his head-bumps narrowed with small eyebrows angled down on the bumps, his mouth set firm",
         "sad": "Sad: his mouth turned down into a frown. Do not add any eyes: only the eyelids of his existing eyes on top of his head droop sadly",
-        "sleepy": "Sleepy: the eyes on his head-bumps half closed, a small yawn",
         "pose_excited": "Change only his pose: both arms thrown up in the air in excitement. His head and face stay exactly as they are, unchanged",
         "pose_point": "Change only his pose: one arm stretched out pointing a finger at the viewer, chin up. His head and face stay exactly as they are, unchanged",
         "pose_fib": "Change only his pose: a huge triumphant full-body point at the viewer, leaning forward into it, his fur fluffed up. His head and face stay exactly as they are, unchanged",
@@ -413,7 +412,7 @@
       ],
       "expressions": {
         "neutral": "Droopy, patient expression",
-        "gloomy": "Gloomy sigh, ears drooping even lower",
+        "gloomy": "Gloomy, world-weary expression: droopy half-lidded eyes, a small downturned mouth, no tears, ears hanging low",
         "sniff": "Sniffing intently, peering through his magnifying glass",
         "surprised": "Surprised: eyes wide, ears flapping up",
         "proud": "Proud: chest out, thumb tucked in his coat",

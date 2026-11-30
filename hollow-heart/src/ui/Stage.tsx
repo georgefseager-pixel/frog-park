@@ -16,7 +16,10 @@ function Placeholder({ id }: { id: string }) {
     <span>{id.replace(/_/g, ' ')}</span></div>;
 }
 
-function Char({ c, speaking, talking }: { c: StageChar; speaking: boolean; talking: boolean }) {
+/** How far to lift characters above the bottom edge so they stand behind each court counter. */
+const RAISE: Record<string, number> = { court_witness_fg: 58, court_defence_fg: 30, court_prosecution_fg: 30, court_judge_fg: 36 };
+
+function Char({ c, speaking, talking, raise }: { c: StageChar; speaking: boolean; talking: boolean; raise: number }) {
   const def = CHARACTERS[c.who];
   const [w, h] = def?.canvas ?? [160, 192];
   const [talkFrame, setTalkFrame] = useState(false);
@@ -25,7 +28,7 @@ function Char({ c, speaking, talking }: { c: StageChar; speaking: boolean; talki
     const t = setInterval(() => setTalkFrame(f => !f), 140); return () => clearInterval(t);
   }, [talking]);
   const src = charImg(c.who, c.expr, talkFrame) || charImg(c.who, 'neutral');
-  const style = { left: `${POSX[c.pos] - w / 2}px`, width: `${w}px`, height: `${h}px` };
+  const style = { left: `${POSX[c.pos] - w / 2}px`, width: `${w}px`, height: `${h}px`, bottom: `${raise}px` };
   return <div key={c.key} class={`char ${speaking ? 'speaking' : ''} ${talking ? 'talking' : ''} ${c.anim || ''}`} style={style} data-who={c.who} data-expr={c.expr}>
     {src ? <img src={src} alt={def?.name} draggable={false} />
       : <div class="ph-char" style={{ background: def?.color || '#999' }}><b>{def?.name || c.who}</b><i>{c.expr}</i></div>}
@@ -50,7 +53,7 @@ export function Stage(props: { speaker: string | null; typing: boolean; onTap: (
       <div class={`bg-layer variant-${st.variant || 'none'}`}>
         {st.bg ? (bg ? <img src={bg} draggable={false} /> : <Placeholder id={st.bg} />) : <div class="black" />}
       </div>
-      <div class="chars">{st.chars.map(c => <Char key={c.key} c={c} speaking={props.speaker === c.who} talking={props.speaker === c.who && props.typing} />)}</div>
+      <div class="chars">{st.chars.map(c => <Char key={c.key} c={c} speaking={props.speaker === c.who} talking={props.speaker === c.who && props.typing} raise={st.fg ? RAISE[st.fg] ?? 0 : 0} />)}</div>
       {st.fg && (fg ? <img class="fg-layer" src={fg} draggable={false} /> : <div class="ph-fg" />)}
       {st.cg && <div class="cg-layer">{cg ? <img src={cg} draggable={false} /> : <Placeholder id={'CG: ' + st.cg} />}</div>}
       {st.item && <div class="item-show">{item ? <img src={item} /> : <div class="ph-item">{st.item}</div>}</div>}

@@ -2,11 +2,11 @@
 // "Live" templates (stack, toggle) report solved themselves; answer templates wait for Submit.
 import { useEffect, useState } from 'preact/hooks';
 import type { PuzzleDef } from '../../content/puzzles.ts';
-import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState } from './check.ts';
+import { SEGS, OPS, sticksOf, eqFromSticks, stackState, toggleState, slideApply, slideSolved, pathOk, type Piece, type SlideMove } from './check.ts';
 import { sfx } from '../audio/audio.ts';
 
 export interface TplProps { def: PuzzleDef; setAnswer: (a: any) => void; onLiveSolve: (a: any) => void; resetKey: number }
-export const LIVE = new Set(['stack', 'toggle']);
+export const LIVE = new Set(['stack', 'toggle', 'sliding', 'spotdiff']);
 
 function NumberPad({ setAnswer, resetKey, def }: TplProps) {
   const [v, setV] = useState('');
@@ -140,6 +140,80 @@ function Arrange({ def, setAnswer, resetKey }: TplProps) {
   </div>;
 }
 
+const PIECE_COLORS = ['#c9a27a', '#9fc4d8', '#b5d19b', '#e9a3b0', '#d6b25a', '#c8a2e0', '#e8b964', '#a8c4a0'];
+function Sliding({ def, onLiveSolve, resetKey }: TplProps) {
+  const p = def.params; const CELL = Math.floor(Math.min(300 / p.w, 320 / p.h));
+  const [pieces, setPieces] = useState<Piece[]>(p.pieces);
+  const [moves, setMoves] = useState<SlideMove[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => { setPieces(p.pieces); setMoves([]); setSel(null); }, [resetKey]);
+  const tryMove = (id: string, dx: number, dy: number) => {
+    const n = slideApply(p, pieces, [id, dx, dy]); if (!n) { sfx('wrong'); return; }
+    const nm = [...moves, [id, dx, dy] as SlideMove]; setPieces(n); setMoves(nm); sfx('select');
+    if (slideSolved(p, n)) setTimeout(() => onLiveSolve(nm), 450);
+  };
+  // swipe/drag support
+  const drag = { id: '', x: 0, y: 0 };
+  const down = (id: string) => (e: PointerEvent) => { drag.id = id; drag.x = e.clientX; drag.y = e.clientY; setSel(id); (e.target as Element).setPointerCapture?.(e.pointerId); };
+  const up = (e: PointerEvent) => {
+    if (!drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; const id = drag.id; drag.id = '';
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+    if (Math.abs(dx) > Math.abs(dy)) tryMove(id, Math.sign(dx), 0); else tryMove(id, 0, Math.sign(dy));
+  };
+  const g = p.goal === 'home' ? null : p.goal;
+  return <div class="tpl-sliding">
+    <div class="moves">Moves: {moves.length}</div>
+    <div class="slide-board" style={{ width: `${p.w * CELL}px`, height: `${p.h * CELL}px` }}>
+      {g && <div class="slide-exit" style={{ left: `${g.x * CELL}px`, top: `${p.h * CELL}px`, width: `${(pieces.find(q => q.id === g.id)!.w) * CELL}px` }}>EXIT</div>}
+      {pieces.map((q, i) => <div class={`piece ${q.target ? 'target' : ''} ${sel === q.id ? 'sel' : ''}`}
+        style={{ left: `${q.x * CELL + 2}px`, top: `${q.y * CELL + 2}px`, width: `${q.w * CELL - 4}px`, height: `${q.h * CELL - 4}px`, background: q.target ? '#d8473f' : PIECE_COLORS[i % PIECE_COLORS.length], backgroundImage: q.label?.startsWith('img:') ? `url(${q.label.slice(4)})` : undefined }}
+        onPointerDown={down(q.id) as any} onPointerUp={up as any}>{q.label && !q.label.startsWith('img:') ? q.label : q.target ? '♥' : ''}</div>)}
+    </div>
+    {sel && <div class="dpad"><button onClick={() => tryMove(sel, 0, -1)}>▲</button><div><button onClick={() => tryMove(sel, -1, 0)}>◀</button><button onClick={() => tryMove(sel, 1, 0)}>▶</button></div><button onClick={() => tryMove(sel, 0, 1)}>▼</button></div>}
+    <p class="hint-line">{sel ? 'Swipe the block, or use the arrows.' : 'Tap a block, then swipe or use the arrows.'}</p>
+  </div>;
+}
+
+function Path({ def, setAnswer, resetKey }: TplProps) {
+  const p = def.params; const [route, setRoute] = useState<string[]>([]);
+  useEffect(() => { setRoute(p.start ? [p.start] : []); setAnswer(p.start ? [p.start] : []); }, [resetKey]);
+  const S = p.kind === 'knight' ? Math.floor(300 / Math.max(p.w, p.h)) : 1;
+  const pos = (id: string) => { const n = p.nodes.find((n: any) => n.id === id); return p.kind === 'knight' ? [n.x * S + S / 2, n.y * S + S / 2] : [n.x, n.y]; };
+  const tap = (id: string) => {
+    const n = [...route, id]; setRoute(n); setAnswer(n); sfx('select');
+  };
+  const W = p.kind === 'knight' ? p.w * S : 300, H = p.kind === 'knight' ? p.h * S : 260;
+  return <div class="tpl-path">
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      {p.kind === 'knight' && p.nodes.map((n: any) => <rect x={n.x * S + 1} y={n.y * S + 1} width={S - 2} height={S - 2} rx="4" fill={n.blocked ? '#5a4a44' : (n.x + n.y) % 2 ? '#d9c8a8' : '#e8dcc0'} />)}
+      {p.kind === 'euler' && p.edges.map(([a, b]: string[], i: number) => { const [x1, y1] = pos(a), [x2, y2] = pos(b); const dup = p.edges.slice(0, i).filter((e: string[]) => e.slice().sort().join() === [a, b].sort().join()).length; return <path d={`M${x1} ${y1} Q${(x1 + x2) / 2 + dup * 18} ${(y1 + y2) / 2 + dup * 18} ${x2} ${y2}`} stroke="#8a7a60" stroke-width="5" fill="none" stroke-dasharray="2 6" />; })}
+      {route.map((id, i) => { if (!i) return null; const [x1, y1] = pos(route[i - 1]), [x2, y2] = pos(id); return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#c0283a" stroke-width="4" stroke-linecap="round" />; })}
+      {p.nodes.filter((n: any) => !n.blocked).map((n: any) => { const [x, y] = pos(n.id); const isEnd = n.id === p.end, isStart = n.id === p.start;
+        return <g onClick={() => tap(n.id)} style={{ cursor: 'pointer' }}>
+          <circle cx={x} cy={y} r={p.kind === 'knight' ? S / 2 - 4 : 22} fill={route[route.length - 1] === n.id ? '#f8dcd6' : isEnd ? '#e8f3d8' : 'rgba(255,250,240,0.9)'} stroke="#2a1f33" stroke-width="2" />
+          <text x={x} y={y + 4} text-anchor="middle" font-size={p.kind === 'knight' ? 11 : 11} font-family="Pixelify Sans">{n.label ?? (isStart ? 'start' : isEnd ? 'goal' : '')}</text></g>; })}
+    </svg>
+    <div class="row"><button class="small" onClick={() => { const n = route.slice(0, Math.max(p.start ? 1 : 0, route.length - 1)); setRoute(n); setAnswer(n); }}>Undo</button>
+      <button class="small" onClick={() => { const n = p.start ? [p.start] : []; setRoute(n); setAnswer(n); }}>Start again</button><span class="hint-line"> {p.kind === 'knight' ? `Leaps: ${Math.max(0, route.length - 1)}` : `Doorways: ${Math.max(0, route.length - 1)} / ${p.edges.length}`}</span></div>
+  </div>;
+}
+
+function SpotDiff({ def, onLiveSolve, resetKey }: TplProps) {
+  const p = def.params; const [found, setFound] = useState<number[]>([]);
+  useEffect(() => setFound([]), [resetKey]);
+  const tap = (e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * p.w, y = (e.clientY - r.top) / r.height * p.h;
+    const i = p.diffs.findIndex(([dx, dy, dw, dh]: number[]) => x >= dx - 4 && x <= dx + dw + 4 && y >= dy - 4 && y <= dy + dh + 4);
+    if (i >= 0 && !found.includes(i)) { const n = [...found, i]; setFound(n); sfx('correct'); if (n.length === p.diffs.length) setTimeout(() => onLiveSolve(n), 600); } else if (i < 0) sfx('wrong');
+  };
+  return <div class="tpl-spot">
+    <img src={p.a} class="spot-img" />
+    <div class="spot-b" onClick={tap as any}><img src={p.b} class="spot-img" />{found.map(i => { const [x, y, w, h] = p.diffs[i]; return <div class="spot-ring" style={{ left: `${x / p.w * 100}%`, top: `${y / p.h * 100}%`, width: `${w / p.w * 100}%`, height: `${h / p.h * 100}%` }} />; })}</div>
+    <p class="hint-line">Found {found.length} of {p.diffs.length}. Tap the differences in the lower picture.</p>
+  </div>;
+}
+
 export const TEMPLATES: Record<string, (p: TplProps) => any> = {
+  sliding: Sliding, path: Path, spotdiff: SpotDiff,
   number: NumberPad, text: TextEntry, choice: Choice, select: Select, stack: Stack, toggle: Toggle, matchstick: Matchstick, arrange: Arrange,
 };

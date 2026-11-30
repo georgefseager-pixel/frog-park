@@ -10,6 +10,10 @@ import { sfx } from '../audio/audio.ts';
 export function Icon({ id, size = 48 }: { id: string; size?: number }) {
   const e = EVIDENCE[id]; const src = asset(`items/${e?.icon || id}.png`);
   if (src) return <img class="icon" src={src} width={size} height={size} />;
+  if (e?.kind === 'profile') {
+    const face = asset(`chars/${id.replace(/^p_/, '')}/neutral.png`);
+    if (face) return <div class="icon prof-face" style={{ width: size, height: size, backgroundImage: `url(${face})` }} />;
+  }
   const initials = (e?.name || id).replace(/^The /, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2);
   return <div class={`icon ph-icon ${e?.kind === 'profile' ? 'prof' : ''}`} style={{ width: size, height: size }}>{initials}</div>;
 }

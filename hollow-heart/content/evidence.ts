@@ -26,6 +26,36 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
   e('mender_1', "Mender's Report: Colonel Ruffleton", 'Stilled between 8:15 and 8:45.',
     "Dr. Wadding's report. Tap Examine to read it.", { doc: 'mender_1' }),
 
+  // ---------- Case 2 ----------
+  e('programme', 'Gala Programme', 'The running order of the gala.',
+    "The Museum of Curiosities gala programme. Tap Examine to read it.", { doc: 'programme' }),
+  e('plinth', 'Weight-Alarm Plinth', 'Rings if the weight on it changes.',
+    "The jewel's plinth has a bell that rings if the weight on it changes by more than a feather. Mr. Quill armed it at six o'clock with his key."),
+  e('shards', 'Glass and Lead Shot', 'Found under the plinth. Not ruby!',
+    "Red glass splinters and tiny lead pellets that Tiggle found under the plinth. Rubies don't shatter like glass. And why would a jewel be full of lead?"),
+  e('spring_boots', "Marvello's Spring Boots", '"Max bounce: one foot."',
+    "From Marvello's trunk. The label reads: \"Cogwell's Bounce-o-Matic: novelty springs for parlour amusement. Max bounce: one foot.\""),
+  e('cabinet', 'The Vanishing Cabinet', 'Back panel latched from OUTSIDE.',
+    "Marvello's trick cabinet. The front is padlocked for the act; the secret back panel is the magician's only way out. It was latched shut from the outside."),
+  e('gallery_keys', 'Gallery Keys', "Only two keys: Tortle's and Quill's.",
+    "Two keys lock the Curiosities Gallery: Professor Tortle's (still in his pocket) and Mr. Quill's. The gallery was found locked after the blackout."),
+  e('valve_key', 'Gas Valve Room Key', "Only Mr. Quill has one.",
+    "The museum's gas mains are in a locked room. The only key belongs to Mr. Quill. He says the gas \"failed all on its own\"."),
+  e('gloves', "Quill's Gloves", 'A splinter of red glass in the seam.',
+    "Mr. Quill's ink-stained grey gloves, from the cloakroom. Caught in a seam: a splinter of red glass."),
+  e('mender_2', "Mender's Report: Prof. Tortle", 'Stilled at about 9:05.',
+    "Dr. Wadding's report. Tap Examine to read it.", { doc: 'mender_2' }),
+  e('notebook', "Tortle's Notebook Page", 'Torn in half. "Could it be A—"',
+    "Half a page from Professor Tortle's notebook, found in his office: \"Exhibit 47 bears the Thimbleton mark — a heart, on the left arm. Could it be A—\" The rest is torn away."),
+  e('grey_fur_2', 'Another Tuft of Grey Fur', 'On the gallery skylight.', 
+    "Coarse grey fur caught on the frame of the gallery skylight. Just like the tuft from the tea-room hatch.", { icon: 'grey_fur_1' }),
+  e('exhibit_47', 'Exhibit 47', 'A sad old patchwork rabbit.',
+    "\"Exhibit 47: Antique rabbit. Maker unknown. Donated anonymously, ten years ago.\" A patchwork rabbit in a glass case. Tiggle thinks she looks sad."),
+  p('p_marvello', 'The Great Marvello', 'Magician. Accused. A fox.', 'A stage magician. Everyone edges away from him because he is a fox. Accused of being Spring-Heeled Jack.'),
+  p('p_tortle', 'Professor Tortle', 'The curator. Found Still.', "Curator of the Museum of Curiosities and Brother's puzzle-society friend. He wanted to tell Brother something about the old Workshop."),
+  p('p_quill', 'Corvin Quill', 'Assistant curator. Precise.', 'The assistant curator. A raven with inky gloves who says "precisely" a lot.'),
+  p('p_loftwick', 'Lady Loftwick', 'The museum patron. Posh.', 'A very grand poodle who pays for the museum. She knows quality when she hears it.'),
+
   // ---------- Profiles ----------
   p('p_friggle', 'Friggle Fraggle', 'Gentleman Advocate. My brother!', 'The politest Advocate at the Old Bobbin. Loves tea, puzzles and patterns. Wears the pin I made him every single day.'),
   p('p_tiggle', 'Tiggle Taggle', 'Clerk of the Scrapbook. Me!', "That's me! Clerk of the Scrapbook. Fluffier than average."),
@@ -41,6 +71,36 @@ export const EVIDENCE: Record<string, EvidenceDef> = Object.fromEntries([
 
 /** Document pages for evidence with doc: rendered as paper in the Scrapbook. */
 export const DOCS: Record<string, { title: string; body: string; picture?: string }> = {
+  programme: {
+    title: 'THE LONDOWN MUSEUM OF CURIOSITIES — GALA',
+    body: `8:00  Welcome, by Professor T. Tortle, Curator
+
+8:15  The Great Marvello: Magic Through the Ages
+      (until 8:45, in the Grand Hall)
+
+8:30  The Curiosities Gallery closes to guests
+
+9:00  Unveiling of the Heart of Londown
+      (the lights will be dimmed for effect)
+
+9:05  A Surprise!
+
+9:30  Dancing`,
+  },
+  mender_2: {
+    title: "MENDER'S REPORT — Prof. T. Tortle",
+    body: `Examined at 9:20 pm, the Curiosities Gallery.
+
+Condition: STILL. Heart removed.
+
+Time of Stilling: about 9:05 pm, during the blackout.
+
+Method: the seam beneath the left foreleg was unpicked, the heart removed, and the seam sewn shut again with a neat, skilled stitch.
+
+Heart: missing. Not found at the scene.
+
+— A. Wadding, Police Mender`,
+  },
   mender_1: {
     title: "MENDER'S REPORT — Col. R. Ruffleton",
     body: `Examined at 9:40 pm, the Crumpet & Kettle.

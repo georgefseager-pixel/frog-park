@@ -33,7 +33,7 @@ export function buildContent(): { content: Content; errors: string[]; warnings: 
   const needEv = (id: string, where: string) => { if (!EVIDENCE[id]) errors.push(`${where}: unknown evidence/profile "${id}"`); };
   const exprOk = (who: string, expr: string) => {
     const b = bible.characters[who];
-    return !b || !b.expressions || expr in b.expressions;
+    return !b || !b.expressions || expr in b.expressions || ('pose_' + expr) in b.expressions || existsSync(join(ROOT, 'public', 'assets', 'chars', who, expr + '.png'));
   };
 
   let words = 0, boxes = 0; const perChar: Record<string, number> = {};
@@ -66,6 +66,14 @@ export function buildContent(): { content: Content; errors: string[]; warnings: 
     const w = `location ${l.id}`;
     l.hotspots.forEach(h => needScene(h.target, w)); l.exits.forEach(e => needScene(e.target, w)); needScene(l.done?.target, w); needScene(l.enter, w);
     l.moves.forEach(m => { if (!content.locations[m.to]) errors.push(`${w}: unknown move target ${m.to}`); });
+    for (const h of l.hotspots) {
+      let own = 0, tot = 0;
+      for (let yy = h.rect[1]; yy < h.rect[1] + h.rect[3]; yy += 2) for (let xx = h.rect[0]; xx < h.rect[0] + h.rect[2]; xx += 2) {
+        tot++; const smaller = l.hotspots.some(o => o !== h && o.rect[2] * o.rect[3] < h.rect[2] * h.rect[3] && xx >= o.rect[0] && xx <= o.rect[0] + o.rect[2] && yy >= o.rect[1] && yy <= o.rect[1] + o.rect[3]);
+        if (!smaller) own++;
+      }
+      if (own / tot < 0.3) errors.push(`${w}: hotspot ${h.id} is mostly covered by smaller hotspots (${Math.round(own / tot * 100)}% tappable)`);
+    }
     l.persons.forEach(p => { if (!content.topics[p.topics]) errors.push(`${w}: unknown topics ${p.topics}`); if (!CHARACTERS[p.who]) errors.push(`${w}: unknown person ${p.who}`); });
   }
   for (const t of Object.values(content.topics)) {

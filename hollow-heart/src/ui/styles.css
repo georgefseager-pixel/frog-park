@@ -270,3 +270,22 @@ button.small { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .logo .l2 { font-family: var(--fell); font-size: 24px; }
 .logo .l3 { font-family: var(--hand); font-size: 18px; color: var(--brass); margin-top: 6px; }
 .title-buttons { position: relative; display: flex; flex-direction: column; gap: 12px; width: min(280px, 90%); }
+
+.prof-face { border: 2px solid var(--ink); border-radius: 50%; background-color: #e8dcc0; background-repeat: no-repeat; background-size: 150% auto; background-position: 50% 12%; image-rendering: pixelated; }
+.tpl-sliding { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.slide-board { position: relative; background: #5a4434; border: 4px solid var(--ink); border-radius: 6px; margin-bottom: 18px; touch-action: none; }
+.slide-exit { position: absolute; height: 16px; background: #e8f3d8; border: 2px solid var(--ink); border-top: none; font-size: 10px; text-align: center; }
+.piece { position: absolute; border: 2px solid var(--ink); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff; text-shadow: 1px 1px 0 var(--ink); box-shadow: inset -3px -4px 0 rgba(0,0,0,0.18); transition: left .12s, top .12s; background-size: cover; image-rendering: pixelated; touch-action: none; }
+.piece.sel { outline: 3px solid #fff; }
+.dpad { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dpad div { display: flex; gap: 40px; }
+.dpad button { min-height: 36px; min-width: 48px; padding: 2px; }
+.tpl-path { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tpl-path svg { background: #f6ecd9; border: 2px solid var(--ink); border-radius: 8px; touch-action: manipulation; }
+.tpl-path .row { display: flex; gap: 8px; align-items: center; }
+.tpl-spot { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.spot-img { width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 6px; display: block; }
+.spot-b { position: relative; }
+.spot-ring { position: absolute; border: 3px solid var(--red); border-radius: 50%; margin: -4px; padding: 4px; box-sizing: content-box; }
+
+.pz-pic.code svg { width: 100%; height: auto; display: block; }

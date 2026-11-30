@@ -11,7 +11,7 @@
     "verify": "tsx tools/puzzles/verify.ts",
     "bot": "tsx tools/bot/run.ts",
     "shots": "node tools/shots/tour.mjs shots",
-    "check": "npm run content && tsc --noEmit && vitest run && tsx tools/bot/run.ts && tsx tools/bot/run.ts --wrong"
+    "check": "npm run content && tsc --noEmit && vitest run && tsx tools/puzzles/verify.ts && tsx tools/bot/run.ts && tsx tools/bot/run.ts --wrong"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

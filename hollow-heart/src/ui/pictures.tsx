@@ -5,6 +5,15 @@ const pencil = { fill: 'none', stroke: '#3a3346', 'stroke-width': 1.6, 'stroke-l
 const label = (x: number, y: number, t: string, size = 10) => <text x={x} y={y} font-family="Patrick Hand, cursive" font-size={size} fill="#3a3346">{t}</text>;
 
 export const PICTURES: Record<string, () => any> = {
+  pz_triangles: () => (
+    <svg viewBox="0 0 320 200" width="320" height="200" class="sketch">
+      <rect width="320" height="200" fill="#f3ead4" />
+      <path d="M160 14 L30 186 L290 186 Z" fill="none" stroke="#3a3346" stroke-width="3" stroke-linejoin="round" />
+      <line x1="160" y1="14" x2="117" y2="186" stroke="#3a3346" stroke-width="3" />
+      <line x1="160" y1="14" x2="203" y2="186" stroke="#3a3346" stroke-width="3" />
+      <line x1="95" y1="100" x2="225" y2="100" stroke="#3a3346" stroke-width="3" />
+    </svg>
+  ),
   sketch_c1: () => (
     <svg viewBox="0 0 320 240" width="320" height="240" class="sketch">
       <rect x="0" y="0" width="320" height="240" fill="#f3ead4" />

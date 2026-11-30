@@ -6,6 +6,7 @@ import { checkPuzzle } from '../puzzles/check.ts';
 import { CHARACTERS } from '../../content/characters.ts';
 import { asset, charImg } from './assets.ts';
 import { sfx, playMusic } from '../audio/audio.ts';
+import { PICTURES } from './pictures.tsx';
 
 const HINT_COST = [1, 1, 1, 2];
 
@@ -61,6 +62,7 @@ export function PuzzleScreen({ id, onDone, replay }: { id: string; onDone: (solv
   return <div class="overlay puzzle play" onClick={e => e.stopPropagation()}>
     <div class="pz-head"><span>No. {def.id}</span><b>{def.title}</b><span>◎ {value}</span></div>
     {pic && <img class="pz-pic" src={pic} />}
+    {!pic && def.picture && PICTURES[def.picture] && <div class="pz-pic code">{PICTURES[def.picture]()}</div>}
     <div class="pz-text">{def.text.split('\n').map(l => l ? <p>{l}</p> : null)}</div>
     <div class="pz-area">
       <Tpl def={def} setAnswer={setAnswer} resetKey={resetKey} onLiveSolve={(a) => submit(a)} />

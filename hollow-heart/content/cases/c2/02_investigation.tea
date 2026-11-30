@@ -1,0 +1,435 @@
+# Case 2 investigation: the museum by night, the Lockbox, and day 2
+
+== c2_night_begin
+@bg museum_gallery
+@music tension
+@show friggle determined at left
+@show tiggle determined at right
+> Half past nine. The guests have been sent home. The museum is very quiet.
+tiggle (sad): Brother… the Professor wanted to tell you something. About the Workshop. And now he can't.
+friggle (sad): I know, Tiggle.
+friggle (determined): Then we'll have to find out ourselves. Let's start right here.
+@show wadding concerned at center
+wadding (concerned): My dear lambs. I'm so very sorry. I came the moment I heard.
+wadding (concerned): I've examined the poor Professor. Here's my report. I'm afraid it doesn't help your fox.
+@evidence add mender_2
+@profile add p_wadding
+wadding (thinking): He was Stilled at about five past nine, in the dark. Just when the phantom was seen.
+@hide wadding
+@flag set c2_night_open
+@investigate museum_gallery_night
+
+@location museum_gallery_night name="The Curiosities Gallery (night)" bg=museum_gallery music=investigate
+  examine tortle    rect=0,140,90,90    -> c2_n_tortle
+  examine cabinet   rect=250,70,60,130  -> c2_n_cabinet
+  examine door      rect=130,80,60,100  -> c2_n_door
+  examine exhibit   rect=10,90,60,50    -> c2_n_exhibit
+  examine skylight  rect=100,0,120,40   -> c2_n_skylight
+  button  b1        rect=200,200,10,10
+  person  basset    neutral topics=c2_basset_night
+  move    museum_hall_night, museum_office, museum_roof, lockbox_c2
+@end
+
+== c2_n_tortle
+@show tortle still at left
+> Professor Tortle lies where he fell, his pince-nez a little crooked.
+tiggle (sad): He said "after the unveiling". He was going to show you something, Brother.
+friggle (thinking): (His left foreleg's seam has been re-sewn. Small, neat, even stitches. Not like the Colonel's at all.)
+friggle (thinking): (Whoever did this has done it before. And they have very steady paws.)
+@hide tortle
+
+== c2_n_cabinet
+@if has(cabinet)
+friggle (neutral): Marvello's cabinet. The back panel is still latched.
+@else
+> Friggle examines the Vanishing Cabinet. The front is padlocked shut, as for the act.
+friggle (thinking): There's a hidden panel at the back. The magician's way out… but look.
+tiggle (surprised): It's got a little bolt on the OUTSIDE! And it's shut!
+friggle (determined): Then whoever was inside couldn't open it. Not without help.
+@evidence add cabinet
+@endif
+
+== c2_n_door
+@if has(gallery_keys)
+friggle (neutral): The gallery door. Two keys, two owners.
+@else
+@show basset neutral at center
+basset (neutral): The door was locked when the lights came back, Mr. Fraggle. Only two keys open it.
+basset (sniff): The Professor's, which was in his pocket. And Mr. Quill's.
+@evidence add gallery_keys
+friggle (thinking): Then someone with a key locked this door after the Professor came in…
+@endif
+
+== c2_n_exhibit
+tiggle (sad): Exhibit 47 is still here. Still looking sad.
+friggle (thinking): (The Professor wanted to show me Exhibit 47. And now he's been Stilled, right in front of her.)
+
+== c2_n_skylight
+tiggle (thinking): The skylight's way, WAY up. The ceiling's about forty feet high!
+friggle (thinking): Then a phantom leaving through it would need an extraordinary leap. Or a ladder. Shall we look from the roof?
+
+@topics c2_basset_night
+  "The arrest"            -> c2_b_arrest
+  "The spring boots"      -> c2_b_boots
+  "Who called you?"       -> c2_b_call
+  present cabinet         -> c2_b_pr_cabinet
+  present *               -> c2_b_any
+@end
+
+== c2_b_arrest
+basset (proud): Fox in a locked room with a Stilled tortoise, and spring boots in his trunk. I've seen worse cases, Mr. Fraggle. Not many.
+basset (gloomy): Mind you, I've seen better arrests. I'm told I'm wrong about half the time.
+tiggle (thinking): Which half?
+basset (gloomy): The half that ends up in court with your brother, lad.
+
+== c2_b_boots
+basset (neutral): Found in his travelling trunk, here in the gallery. Spring-heeled. Just like the phantom.
+basset (neutral): The boots have gone to the Yard. Ask the fox about them yourself, he's in the Lockbox.
+
+== c2_b_call
+basset (neutral): Nobody called. I was walking my beat in Cottonwick when the gas went out on the whole street.
+basset (sniff): Only this street, mind. Odd, that. The museum has its own gas room.
+
+== c2_b_pr_cabinet
+basset (surprised): Latched from outside? Hm. Well. Perhaps he latched it himself. Clever creatures, foxes.
+friggle (thinking): From the inside of a locked box? That would be a trick worthy of the programme, Inspector.
+
+== c2_b_any
+basset (gloomy): By my nose, I'm not sure what that tells me.
+
+# ---------------- Grand Hall, night ----------------
+@location museum_hall_night name="The Grand Hall (night)" bg=museum_hall music=investigate
+  examine plinth    rect=130,90,60,90   -> c2_n_plinth
+  examine valve     rect=270,100,46,90  -> c2_n_valve
+  examine skylight  rect=100,0,120,40   -> c2_n_hallsky
+  button  b1        rect=60,200,10,10
+  person  quill     nervous topics=c2_quill_night
+  person  loftwick  offended topics=c2_loftwick_night
+  move    museum_gallery_night
+@end
+
+== c2_n_plinth
+@if has(shards)
+friggle (neutral): The smashed case, and the empty plinth.
+@else
+> The glass case lies smashed. The plinth beneath it is empty, its velvet cushion dented where the jewel sat.
+@show quill annoyed at center
+quill (annoyed): Don't touch the plinth! I've armed and disarmed it twice since. It's very sensitive.
+@evidence add plinth
+tiggle (thinking): Brother, the bottom of the case has a little drawer. With sliding blocks in it!
+quill (nervous): That's… just a locking puzzle. For the jewel tray. There's nothing in it.
+friggle (thinking): Then you won't mind if Tiggle has a go.
+@puzzle 011
+> The tray slides free. Tiggle peers in, then crawls right under the plinth.
+tiggle (surprised): Brother! There's glass down here! Little red bits! And… tiny metal balls?
+friggle (thinking): Red glass. And lead shot. Rubies don't shatter like glass, Tiggle. And they certainly aren't full of lead.
+@evidence add shards
+quill (nervous): Ahem. Pieces of the… display case. Obviously.
+friggle (thinking): The display case is clear glass, Mr. Quill.
+quill (nervous): …Obviously.
+@mystery open 8
+@endif
+
+== c2_n_valve
+@if solved(019)
+friggle (neutral): The gas valve room. Three valves, all labelled now.
+@else
+> A small iron door marked GAS. MUSEUM STAFF ONLY. Through a grille: three valves, unlabelled.
+friggle (thinking): The lamps on this street went out together… but the museum has its own gas. Someone turned these valves.
+friggle (thinking): The question is: which valve feeds which lamp? And who would know?
+@puzzle 019
+friggle (determined): Only someone who'd tested the valves beforehand would know which one plunges the hall into darkness.
+@endif
+
+== c2_n_hallsky
+tiggle (thinking): That's where we saw the phantom! Right across the moon.
+friggle (thinking): Running from the gallery side of the roof toward the offices. Interesting.
+
+@topics c2_quill_night
+  "The theft"             -> c2_qn_theft
+  "The gas"               -> c2_qn_gas
+  "The valve key"         -> c2_qn_key        if=solved(019)
+  "Where were you?"       -> c2_qn_where
+  present shards          -> c2_qn_pr_shards
+  present *               -> c2_qn_any
+@end
+
+== c2_qn_theft
+quill (nervous): The phantom took it! In the dark! I heard the bell, then the crash, then that dreadful music!
+quill (annoyed): It's perfectly obvious. The fox stole it, and the fox is the phantom. Precisely.
+
+== c2_qn_gas
+quill (nervous): The gas failed on its own. Old pipes. Very old. Positively antique.
+tiggle (thinking): Just at nine o'clock exactly?
+quill (annoyed): Pipes can tell the time as well as anybody.
+
+== c2_qn_key
+friggle (determined): Mr. Quill, who has a key to the gas valve room?
+quill (nervous): I… do. Only I. For safety.
+@evidence add valve_key
+quill (annoyed): But I was nowhere NEAR it! The pipes failed! On their own!
+
+== c2_qn_where
+quill (neutral): By the main doors the entire time. Ask anyone.
+loftwick (neutral): I can't vouch for him, Mr. Fraggle. It was pitch black. I couldn't vouch for my own nose.
+
+== c2_qn_pr_shards
+quill (shocked): Wh— where did you find those?
+quill (nervous): The display case. They're from the display case. As I said.
+
+== c2_qn_any
+quill (annoyed): Please don't wave things at me. I've had a trying evening.
+
+@topics c2_loftwick_night
+  "What happened?"        -> c2_ln_what
+  "In the dark"           -> c2_ln_dark
+  present spring_boots    -> c2_ln_pr_boots
+  present *               -> c2_ln_any
+@end
+
+== c2_ln_what
+loftwick (offended): I was standing RIGHT by the jewel, you know. Front row. Naturally.
+loftwick (shocked): Then darkness. Then a bell. Then a smash! And a ghastly tune from the rafters.
+loftwick (offended): I shall be telling the court ALL about it. I know quality when I hear it.
+
+== c2_ln_dark
+loftwick (neutral): I heard footsteps near the plinth. Quick ones. Then the smash, right at my feet. It sounded cheap.
+tiggle (thinking): Cheap?
+loftwick (titter): You wouldn't understand, dear. You've never owned a chandelier.
+
+== c2_ln_pr_boots
+loftwick (shocked): Spring boots! You see? Phantoms and foxes. I said so all along.
+
+== c2_ln_any
+loftwick (offended): I don't handle evidence, child. That's what policemen are for.
+
+# ---------------- Curator's office ----------------
+@location museum_office name="The Curator's Office" bg=museum_office music=investigate
+  examine desk      rect=60,120,200,70  -> c2_o_desk
+  examine clock     rect=140,20,40,50   -> c2_o_clock
+  examine shelves   rect=0,20,60,160    -> c2_o_shelves
+  button  b1        rect=270,30,10,10
+  move    museum_gallery_night
+@end
+
+== c2_o_desk
+@if has(notebook)
+tiggle (sad): The Professor's desk. He wrote such tiny writing.
+@else
+> The desk has been rummaged. Drawers hang open. Papers everywhere.
+friggle (thinking): Someone has been looking for something. In a great hurry.
+tiggle (surprised): Brother, here! Half a page from his notebook! The other half's been torn off!
+friggle (thinking): "Exhibit 47 bears the Thimbleton mark — a heart, on the left arm. Could it be A—"
+friggle (nervous): …
+tiggle (thinking): The Thimbleton mark? What's a Thimbleton?
+friggle (neutral): A name, Tiggle. An old name. Into the Scrapbook, please.
+@evidence add notebook
+@endif
+
+== c2_o_clock
+@if solved(017)
+friggle (neutral): The Professor's clock. Still losing five minutes an hour, bless it.
+@else
+tiggle (thinking): The Professor's clock says half past five. That's NOT right.
+friggle (smile): He always said it lost five minutes an hour, and he refused to fix it. "Keeps the mind sharp," he said.
+@puzzle 017
+@endif
+
+== c2_o_shelves
+friggle (neutral): Fossils, beetles, and a great many books about stitching. The history of the Grand Workshop, three volumes.
+tiggle (thinking): The Professor really liked the old Workshop.
+
+# ---------------- The roof ----------------
+@location museum_roof name="The Museum Roof" bg=museum_roof music=investigate_night
+  examine skylight  rect=40,120,90,60   -> c2_r_skylight
+  examine chimneys  rect=180,40,100,120 -> c2_r_chimneys
+  button  b1        rect=300,200,10,10
+  move    museum_gallery_night
+@end
+
+== c2_r_skylight
+@if has(grey_fur_2)
+friggle (neutral): The gallery skylight, and the snag where the fur was caught.
+@else
+> The gallery's skylight, from above. Fog curls across the glass.
+tiggle (surprised): Brother! Fur! Caught on the frame! Grey and scratchy!
+friggle (thinking): Just like the tuft on the tea-room hatch.
+tiggle (determined): Inspector Basset will say it's a rat.
+friggle (thinking): A rat that climbs museum roofs and visits Stillings. A very ambitious rat.
+@evidence add grey_fur_2
+@endif
+
+== c2_r_chimneys
+@if solved(018)
+friggle (determined): Gallery skylight, across the Grand Hall skylight, to the office skylight. Exactly where we saw it.
+@else
+friggle (thinking): Chimneys everywhere. Something leaping across here would need to pick its route carefully.
+tiggle (excited): Like a knight in chess! Jump, jump, jump!
+@puzzle 018
+friggle (determined): Three leaps. And the middle one lands right on the Grand Hall skylight, in front of the moon.
+friggle (thinking): The phantom went from the gallery to the Professor's office. That's where it was going: for his notes.
+@flag set c2_route
+@endif
+
+# ---------------- Lockbox ----------------
+@location lockbox_c2 name="Scotland Yarn: The Lockbox" bg=lockbox music=investigate enter=c2_lockbox_enter
+  examine bars      rect=80,30,160,110  -> c2_l_bars
+  person  marvello  sad topics=c2_marvello_lockbox
+  move    museum_gallery_night
+  exit "Head home for the night" has(shards) and has(plinth) and has(cabinet) and has(gallery_keys) and has(notebook) and has(grey_fur_2) and has(spring_boots) and has(valve_key) and solved(018) -> c2_night_end
+@end
+
+== c2_lockbox_enter
+@if not flag(c2_lockbox_seen)
+@flag set c2_lockbox_seen
+@show marvello sad at center
+marvello (sad): Mr. Fraggle. Little Tiggle. You came.
+marvello (scared): They're saying I'm Spring-Heeled Jack. That I leap over rooftops and Still people. I can barely leap over a puddle!
+@endif
+
+== c2_l_bars
+tiggle (sad): Marvello looks really small in there. Smaller than a fox should look.
+
+@topics c2_marvello_lockbox
+  "What happened tonight?"  -> c2_mv_night
+  "The spring boots"        -> c2_mv_boots
+  "A card trick?"           -> c2_mv_p013
+  present cabinet           -> c2_mv_pr_cabinet
+  present *                 -> c2_mv_any
+@end
+
+== c2_mv_night
+marvello (neutral): I did my act till a quarter to nine. The whole gala saw me. Then I slipped into the gallery for my Surprise.
+marvello (neutral): The gallery lamps were turned right down after half past eight. I went straight to my cabinet in the dark, by feel. I've practised it a hundred times.
+marvello (scared): I never saw the Professor. I swear it. Not until they opened the door.
+marvello (sad): At ten to nine I heard a click behind me. I thought it was the cabinet settling. When I tried the back panel at five past… it wouldn't budge.
+friggle (thinking): (A click at ten to nine. The latch.)
+
+== c2_mv_boots
+@if has(spring_boots)
+marvello (neutral): Read the label, Mr. Fraggle. That's all you need.
+@else
+marvello (sad): My spring boots? They're for my "Floating Fox" routine. I bounce, very gently, and everyone gasps politely.
+marvello (neutral): They're novelty springs. From Cogwell's. The label's still on them. Ask the Inspector to show you.
+@evidence add spring_boots
+friggle (thinking): "Max bounce: one foot." Not quite forty feet to a skylight.
+@endif
+
+== c2_mv_p013
+marvello (tada): A card trick? For you, always.
+@puzzle 013
+marvello (wink): Very good! Most people turn over the 4. Everyone loves a 4.
+
+== c2_mv_pr_cabinet
+marvello (scared): Latched from the outside? Then someone locked me in on purpose! To make me look guilty!
+friggle (determined): I believe that's exactly what they did.
+
+== c2_mv_any
+marvello (sad): Is that supposed to cheer me up? It's not working. Though it's a very nice whatever-it-is.
+
+== c2_night_end
+@bg lodgings night fade
+@music friggle
+@show friggle thinking at left
+@show tiggle thinking at right
+> Midnight. 22½ Buttonhole Lane.
+tiggle (thinking): Brother, I've been thinking. Very hard.
+tiggle (thinking): The glass under the plinth wasn't ruby. So maybe the ruby was never there at all when the lights went out?
+friggle (smile): Tiggle Taggle, that is a very good thought.
+tiggle (proud): I KNOW.
+friggle (thinking): And Marvello was locked in. And the phantom ran from the gallery to the office. And the Professor…
+friggle (sad): (Exhibit 47. The Thimbleton mark. "Could it be A—")
+tiggle (neutral): Brother? What's a Thimbleton?
+friggle (neutral): …Bed, Tiggle. Court in the morning.
+@goto c2_trial1_open
+
+# ---------------- Day 2 investigation ----------------
+== c2_day2_begin
+@bg museum_hall fade
+@music investigate
+@show friggle determined at left
+@show tiggle determined at right
+> The next morning. The Grand Hall, in grey daylight.
+friggle (determined): The ruby was swapped before the gala. Someone made a fake, the same weight, and smashed it in the dark to cover the swap.
+tiggle (thinking): And they knew exactly where the gas valves were. And they had a key to the gallery…
+friggle (thinking): Let's be thorough. Somebody in this museum has been handling red glass.
+@flag set c2_day2
+@investigate museum_hall_day2
+
+@location museum_hall_day2 name="The Grand Hall (day 2)" bg=museum_hall music=investigate
+  examine cloakroom rect=270,100,46,90  -> c2_d_cloak
+  examine plinth    rect=130,90,60,90   -> c2_d_plinth
+  button  b1        rect=150,10,10,10
+  person  quill     neutral topics=c2_quill_day2
+  person  loftwick  helpful topics=c2_loftwick_day2
+  person  basset    neutral topics=c2_basset_day2
+  exit "Go to court" has(gloves) -> c2_trial2_open
+@end
+
+== c2_d_cloak
+@if has(gloves)
+friggle (neutral): The cloakroom. Nothing else of interest.
+@else
+> The cloakroom. Hooks, hat stands, a forgotten umbrella. On the staff peg: a pair of grey gloves, stained with ink.
+tiggle (thinking): Mr. Quill's gloves! He's always got inky fingers.
+friggle (thinking): And there, caught in the seam of the left thumb… a splinter of red glass.
+tiggle (surprised): Red glass! Like under the plinth!
+@evidence add gloves
+@endif
+
+== c2_d_plinth
+friggle (thinking): The plinth was armed at six o'clock. After that, the jewel couldn't be lifted without the bell ringing.
+friggle (determined): So the swap happened before six. By someone who could open the case, and who knew the ruby's weight to the grain.
+
+@topics c2_quill_day2
+  "The ruby's weight"     -> c2_qd_weight
+  "A riddle?"             -> c2_qd_p022
+  present gloves          -> c2_qd_pr_gloves
+  present *               -> c2_qd_any
+@end
+
+== c2_qd_weight
+quill (neutral): Its weight is recorded in my catalogue. To the grain. Nobody else has access to the catalogue.
+quill (nervous): Why do you ask? …Precisely why?
+
+== c2_qd_p022
+quill (neutral): Since you insist on wasting time: a riddle.
+@puzzle 022
+quill (annoyed): Correct. How tiresome.
+
+== c2_qd_pr_gloves
+quill (shocked): My gloves! You've been in the cloakroom! That's… that's private property!
+quill (nervous): Glass? I must have picked it up while… comforting Lady Loftwick. In the dark. Yes.
+loftwick (offended): You did NOT comfort me. Nobody comforted me. I comforted MYSELF.
+
+== c2_qd_any
+quill (annoyed): I have a court appearance this afternoon, Mr. Fraggle. Kindly leave me in peace.
+
+@topics c2_loftwick_day2
+  "Your testimony"         -> c2_ld_test
+  present *                -> c2_ld_any
+@end
+
+== c2_ld_test
+loftwick (helpful): Between you and me, Mr. Fraggle, I thought that smash sounded like glass. Not ruby. Cheap glass.
+loftwick (titter): And I'd know. My late husband gave me nothing BUT cheap glass.
+
+== c2_ld_any
+loftwick (offended): Not now, dear. I'm composing my thoughts for court.
+
+@topics c2_basset_day2
+  "A puzzle?"              -> c2_bd_p010
+  present gloves           -> c2_bd_pr_gloves
+  present *                -> c2_bd_any
+@end
+
+== c2_bd_p010
+basset (neutral): My constables walk this wing every night. I'd like them to go through every doorway once. No more.
+@puzzle 010
+basset (proud): By my nose! Gallery first. I'll tell the lads.
+
+== c2_bd_pr_gloves
+basset (sniff): Red glass in an assistant curator's gloves? Hm. I'll bring my magnifier to court.
+
+== c2_bd_any
+basset (gloomy): I'm needed in court, Mr. Fraggle. Same as you.

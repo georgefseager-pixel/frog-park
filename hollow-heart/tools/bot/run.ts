@@ -14,6 +14,17 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const WRONG = process.argv.includes('--wrong');
 const VERBOSE = process.argv.includes('--verbose');
 
+/** A point inside h that resolves to h (smallest-area rule) when tapped. */
+export function exclusivePoint(h: { id: string; rect: number[] }, all: { id: string; rect: number[] }[]): [number, number] | null {
+  const [x, y, w, hh] = h.rect; const area = (r: number[]) => r[2] * r[3];
+  for (let fy = 0.5; fy < 1; fy += 0.1) for (const sy of [1, -1]) for (let fx = 0.5; fx < 1; fx += 0.1) for (const sx of [1, -1]) {
+    const px = x + w * (sx > 0 ? fx : 1 - fx), py = y + hh * (sy > 0 ? fy : 1 - fy);
+    const hits = all.filter(o => px >= o.rect[0] && px <= o.rect[0] + o.rect[2] && py >= o.rect[1] && py <= o.rect[1] + o.rect[3]).sort((a, b) => area(a.rect) - area(b.rect));
+    if (hits[0]?.id === h.id) return [px, py];
+  }
+  return null;
+}
+
 export function makeGame() {
   const content: Content = JSON.parse(readFileSync(join(ROOT, 'src', 'content', 'content.json'), 'utf8'));
   const puzzles = Object.fromEntries(Object.values(PUZZLES).map(p => [p.id, { id: p.id, ribbits: p.ribbits, required: p.required, title: p.title }]));
@@ -83,7 +94,12 @@ export function playthrough(opts: { wrong?: boolean; verbose?: boolean } = {}) {
       case 'investigate': {
         const loc = g.location()!; visited.add(loc.id);
         const h = g.hotspots().find(h => !doneHot.has(`${loc.id}.${h.id}`) || !g.isExamined(h.id));
-        if (h) { doneHot.add(`${loc.id}.${h.id}`); g.examine(h.rect[0] + h.rect[2] / 2, h.rect[1] + h.rect[3] / 2); lastProgress = step; break; }
+        if (h) {
+          doneHot.add(`${loc.id}.${h.id}`);
+          const pt = exclusivePoint(h, g.hotspots());
+          if (!pt) throw new Error(`Hotspot ${loc.id}.${h.id} has no tappable point of its own`);
+          g.examine(pt[0], pt[1]); lastProgress = step; break;
+        }
         const b = loc.buttons.find(b => !g.s.foundButtons.includes(b.id));
         if (b) { g.examine(b.rect[0] + b.rect[2] / 2, b.rect[1] + b.rect[3] / 2); break; }
         let talked = false;

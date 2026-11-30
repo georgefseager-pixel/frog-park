@@ -1,4 +1,121 @@
 {
+ "chars/basset/gloomy": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0003,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/basset/gloomy_s100.png"
+ },
+ "chars/basset/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/basset_derive_1.png"
+ },
+ "chars/basset/proud": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/basset/proud_s100.png"
+ },
+ "chars/basset/sniff": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/basset/sniff_s100.png"
+ },
+ "chars/basset/surprised": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0002,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/basset/surprised_s100.png"
+ },
+ "chars/colonel/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/colonel_derive_1.png"
+ },
+ "chars/colonel/still": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 0.837
+  },
+  "source": "art/raw/colonel/still_s100.png"
+ },
+ "chars/crumpet/cheerful": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0077,
+   "G4_height": 0.978
+  },
+  "source": "art/raw/crumpet/cheerful_s100.png"
+ },
+ "chars/crumpet/crying": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/crumpet/crying_s102.png"
+ },
+ "chars/crumpet/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0002
+  },
+  "source": "art/raw/derive/crumpet_derive_1.png"
+ },
+ "chars/crumpet/scolding": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0003,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/crumpet/scolding_s100.png"
+ },
+ "chars/crumpet/worried": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.004,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/crumpet/worried_s100.png"
+ },
  "chars/friggle/bow": {
   "approved": "2026-11-30",
   "forced": false,
@@ -150,6 +267,291 @@
    "G4_height": 1.0
   },
   "source": "art/raw/friggle/thinking_s101.png"
+ },
+ "chars/gerald/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/gerald_derive_2.png"
+ },
+ "chars/gerald/sad": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/gerald/sad_s100.png"
+ },
+ "chars/gerald/squint": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/gerald/squint_s100.png"
+ },
+ "chars/gerald/surprised": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0008,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/gerald/surprised_s100.png"
+ },
+ "chars/hootleby/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/hootleby_derive_1.png"
+ },
+ "chars/hootleby/sleepy": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/hootleby/sleepy_s100.png"
+ },
+ "chars/hootleby/smile": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0008,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/hootleby/smile_s100.png"
+ },
+ "chars/hootleby/stern": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.001,
+   "G4_height": 1.06
+  },
+  "source": "art/raw/hootleby/stern_s100.png"
+ },
+ "chars/hootleby/surprised": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.036
+  },
+  "source": "art/raw/hootleby/surprised_s100.png"
+ },
+ "chars/montague/angry": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0145,
+   "G4_height": 1.006
+  },
+  "source": "art/raw/montague/angry_s100.png"
+ },
+ "chars/montague/break1": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0146,
+   "G4_height": 0.855
+  },
+  "source": "art/raw/montague/break1_s100.png"
+ },
+ "chars/montague/break2": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0039,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/montague/break2_s100.png"
+ },
+ "chars/montague/nervous": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0027,
+   "G4_height": 1.042
+  },
+  "source": "art/raw/montague/nervous_s100.png"
+ },
+ "chars/montague/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0143
+  },
+  "source": "art/raw/derive/montague_derive_1.png"
+ },
+ "chars/montague/shocked": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0034,
+   "G4_height": 1.108
+  },
+  "source": "art/raw/montague/shocked_s100.png"
+ },
+ "chars/montague/smug": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0003,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/montague/smug_s100.png"
+ },
+ "chars/percival/bristle": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.117
+  },
+  "source": "art/raw/percival/bristle_s100.png"
+ },
+ "chars/percival/laugh": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/laugh_s100.png"
+ },
+ "chars/percival/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/percival_derive_2.png"
+ },
+ "chars/percival/point": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/point_s100.png"
+ },
+ "chars/percival/shocked": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/shocked_s100.png"
+ },
+ "chars/percival/smug": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/smug_s100.png"
+ },
+ "chars/percival/sweat": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.019,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/percival/sweat_s100.png"
+ },
+ "chars/pip/angry": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/pip/angry_s100.png"
+ },
+ "chars/pip/cheeky": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.072
+  },
+  "source": "art/raw/pip/cheeky_s100.png"
+ },
+ "chars/pip/crying": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/pip/crying_s100.png"
+ },
+ "chars/pip/excited": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 0.992
+  },
+  "source": "art/raw/pip/excited_s100.png"
+ },
+ "chars/pip/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/pip_friendly_2.png"
+ },
+ "chars/pip/scared": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 0.984
+  },
+  "source": "art/raw/pip/scared_s100.png"
  },
  "chars/tiggle/crying": {
   "approved": "2026-11-30",
@@ -327,5 +729,54 @@
    "G4_height": 1.0
   },
   "source": "art/raw/tiggle/thinking_s100.png"
+ },
+ "chars/wadding/concerned": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/concerned_s100.png"
+ },
+ "chars/wadding/hum": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0015,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/hum_s100.png"
+ },
+ "chars/wadding/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/derive/wadding_derive_1.png"
+ },
+ "chars/wadding/smile_teeth": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/smile_teeth_s100.png"
+ },
+ "chars/wadding/thinking": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0001,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/thinking_s100.png"
  }
 }

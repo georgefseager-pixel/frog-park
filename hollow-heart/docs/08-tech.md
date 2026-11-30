@@ -26,10 +26,10 @@ hollow-heart/
   content/
     cases/c1/*.tea         # scripts: scenes, locations, testimonies (Teacup script)
     cases/c2/ … c4/ … epilogue/
-    evidence.yaml          # every evidence item and profile
-    puzzles/*.yaml         # one file per puzzle: template, params, answer, hints, ribbits
-    mysteries.yaml
-    characters.yaml        # names, blip voices, sprite sets, default positions
+    evidence.ts            # every evidence item, profile and document page (typed data)
+    puzzles.ts             # every puzzle: template, params, solution, hints, ribbits
+    mysteries.ts           # the Mysteries Ledger + Tiggle's Thoughts objectives
+    characters.ts          # names, blip voices, canvas sizes
   src/
     engine/                # state, script VM, save/load, flags
     stage/                 # rendering layers, characters, effects, transitions
@@ -146,7 +146,7 @@ reading time.
 
 ## Puzzles
 
-Each puzzle is a YAML file: number, title, giver, template, template parameters, answer (or answer checker),
+Each puzzle is an entry in `content/puzzles.ts` (TypeScript, so it's type-checked): number, title, giver, template, template parameters, answer (or answer checker),
 hints, ribbits, required flag. Templates are Preact components with a common interface:
 
 ```ts

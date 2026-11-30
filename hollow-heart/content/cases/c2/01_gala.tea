@@ -1,0 +1,334 @@
+# Case 2: The Case of the Spring-Heeled Phantom — arrival, the gala, the blackout
+
+== c2_start
+@title "The Case of the Spring-Heeled Phantom" "Case 2"
+@bg lodgings evening fade
+@music friggle
+@show friggle present at left
+@show tiggle excited at right
+> 22½ Buttonhole Lane. A week later.
+tiggle (excited): Brother! Brother! A letter came with a GOLD edge on it!
+friggle (smile): So I see. "The Londown Museum of Curiosities requests the pleasure of Mr. F. Fraggle and guest…"
+friggle (smile): "…at the unveiling of the Heart of Londown, Her Majesty's own ruby, this Saturday at eight."
+tiggle (surprised): The Heart of Londown?! The biggest ruby in the WHOLE world?
+friggle (neutral): The biggest in the Empire, certainly. Professor Tortle has invited us himself. He's the curator now.
+tiggle (thinking): The tortoise from your puzzle club? The one who takes forty minutes to say good morning?
+friggle (laugh): He's very thorough, Tiggle. And there's a note at the bottom, in his own hand…
+friggle (thinking): "Friggle: I have found something curious about the old Workshop. I must show you. Come early. T.T."
+tiggle (neutral): The old Workshop? The one that burned down?
+friggle (nervous): …
+friggle (neutral): I expect it's a puzzle, Tiggle. He loves to be mysterious. Now: you'll need your best tie.
+tiggle (proud): I only HAVE one tie. So it's my best AND my worst.
+friggle (smile): Then you're perfectly dressed for every occasion.
+@goto c2_steps_arrive
+
+== c2_steps_arrive
+@bg museum_steps fade
+@music investigate
+> Cottonwick. The Londown Museum of Curiosities, lit up like a birthday cake.
+@show tiggle excited at center
+tiggle (excited): Brother, look at all the steps! I'm going to count them!
+tiggle (thinking): One… two… Hmm. I could go up one at a time, or two at a time, or mixed up…
+tiggle (thinking): I wonder how many different ways there are to get to the top?
+@puzzle 009
+tiggle (happy): And now I'm at the top! Come on, Brother, before they eat all the little sandwiches!
+@profile add p_tortle
+@goto c2_hall_arrive
+
+== c2_hall_arrive
+@bg museum_hall fade
+@music title
+> The Grand Hall. Gaslight glitters on marble. Under a great glass skylight, a velvet cloth covers something on a tall plinth.
+@show tortle excited at center
+tortle (excited): Friggle! My… dear… boy! You… came!
+friggle (bow): Professor. We wouldn't have missed it.
+tortle (neutral): And… this must be… young… Tiggle. I have heard… a great deal… about you.
+tiggle (happy): All good things, I hope! I'm the Clerk of the Scrapbook!
+tortle (excited): Splendid. Splendid. A clerk! Like your brother… once was.
+friggle (nervous): Ah. Professor, your note. You said you'd found something about the Workshop?
+tortle (neutral): Yes. Yes. But not here. Not with… so many ears.
+tortle (neutral): After the unveiling. Come to the Curiosities Gallery. I will show you… Exhibit 47.
+tortle (excited): Now! Enjoy the party! Meet everyone! There are puzzles! I hid them myself!
+@hide tortle
+tiggle (thinking): Brother, what's Exhibit 47?
+friggle (thinking): I haven't the faintest idea. But I'd rather like to find out.
+@mystery open 7
+@flag set c2_gala_open
+@investigate museum_hall_gala
+
+@location museum_hall_gala name="The Grand Hall (the gala)" bg=museum_hall music=title
+  examine plinth    rect=130,90,60,90   -> c2_g_plinth
+  examine skylight  rect=100,0,120,40   -> c2_g_skylight
+  examine palms     rect=0,100,50,110   -> c2_g_palms
+  examine easel     rect=260,110,50,90  -> c2_g_easel
+  button  b1        rect=20,40,10,10
+  button  b2        rect=290,60,10,10
+  person  quill     neutral topics=c2_quill_gala
+  person  loftwick  neutral topics=c2_loftwick_gala
+  person  marvello  neutral topics=c2_marvello_gala
+  person  wadding   neutral topics=c2_wadding_gala
+  move    museum_gallery_gala
+  exit "Go to the unveiling" has(exhibit_47) and has(programme) and flag(c2_met_all) -> c2_unveiling
+@end
+
+== c2_g_plinth
+@if not flag(c2_g_plinth_seen)
+@flag set c2_g_plinth_seen
+> A tall marble plinth, roped off, with a glass case on top under a velvet cloth.
+@show quill annoyed at center
+quill (annoyed): Do NOT touch. The plinth is armed with a weight alarm. If the jewel is lifted, a bell rings.
+quill (neutral): I armed it at six o'clock. Precisely.
+tiggle (thinking): What if a fly lands on it?
+quill (annoyed): Then the fly will be arrested.
+@else
+friggle (neutral): The Heart of Londown, under its cloth. Mr. Quill guards it like a hen.
+@endif
+
+== c2_g_skylight
+friggle (neutral): A great glass skylight. On a clear night you'd see the stars. Tonight, mostly Fluff.
+tiggle (thinking): And the moon! It's poking through, all big and round.
+
+== c2_g_palms
+tiggle (happy): Potted palms! I could hide in there and nobody would ever find me.
+friggle (neutral): Please don't.
+
+== c2_g_easel
+@if has(programme)
+friggle (neutral): The programme for the evening. We have a copy in the Scrapbook.
+@else
+friggle (neutral): The running order for the evening, on an easel. Let's take a copy.
+@evidence add programme
+tiggle (thinking): Magic at a quarter past eight, the ruby at nine… and "A Surprise!" at five past nine. I LOVE surprises.
+@endif
+
+@topics c2_quill_gala
+  "Who are you?"           -> c2_q_who
+  "The Heart of Londown"    -> c2_q_heart
+  "A puzzle?"               -> c2_q_puzzle
+  present *                 -> c2_q_any
+@end
+
+== c2_q_who
+@profile add p_quill
+quill (neutral): Corvin Quill. Assistant curator. I catalogue things. Precisely.
+quill (annoyed): The Professor is a dear old soul, but he would lose his own shell if I didn't write down where he'd put it.
+@flag set c2_met_quill
+@call c2_check_met
+
+== c2_q_heart
+quill (neutral): The largest ruby in the Empire, on loan from Buttonham Palace. Its weight is recorded in my catalogue to the grain.
+quill (annoyed): I have checked it four times today. Five, if you count the time I dreamed about it.
+
+== c2_q_puzzle
+quill (neutral): The Professor insisted we provide "diversions". Very well. Here is a catalogue sequence. Precisely calculated.
+@puzzle 015
+
+== c2_q_any
+quill (annoyed): Is that an exhibit? Then it belongs in a case.
+
+@topics c2_loftwick_gala
+  "Good evening!"           -> c2_l_hello
+  "The museum"              -> c2_l_museum
+  "A puzzle?"               -> c2_l_puzzle
+  present *                 -> c2_l_any
+@end
+
+== c2_l_hello
+@profile add p_loftwick
+loftwick (neutral): Lady Lavinia Loftwick. I pay for all this. You may stop staring now.
+tiggle (surprised): Your hair is AMAZING.
+loftwick (titter): Oh! Well. Yes. It is, rather. Clever little frog.
+@flag set c2_met_loftwick
+@call c2_check_met
+
+== c2_l_museum
+loftwick (neutral): I've been patron for twelve years. I know every exhibit by heart. Bones, beetles, ghastly old toys.
+loftwick (offended): And now they've let a FOX perform at my gala. A fox! I've told my maid to count the spoons.
+
+== c2_l_puzzle
+loftwick (helpful): You like puzzles? Then solve this. My useless maid has labelled every one of my hatboxes wrongly.
+@puzzle 014
+loftwick (titter): Ha! I shall dismiss the maid and hire you instead.
+
+== c2_l_any
+loftwick (offended): I don't handle other people's belongings, child. One never knows where they've been.
+
+@topics c2_marvello_gala
+  "Hello!"                  -> c2_m_hello
+  "Why is everyone avoiding you?" -> c2_m_why    if=flag(c2_met_marvello)
+  "A trick?"                -> c2_m_trick
+  present *                 -> c2_m_any
+@end
+
+== c2_m_hello
+@profile add p_marvello
+marvello (tada): Ta-daaa! The Great Marvello, at your service! Master of Mystery! Duke of Disappearance!
+tiggle (excited): A real magician! Can you make things vanish?
+marvello (wink): Only my wages, little one. But I do a wonderful trick with a cabinet. You'll see it at five past nine.
+marvello (neutral): It's the "Surprise!" on the programme. Don't tell anyone.
+@flag set c2_met_marvello
+@call c2_check_met
+
+== c2_m_why
+marvello (sad): Because I'm a fox, my friend. One vanishing pocket watch, YEARS ago, and it's "lock up your valuables" forever.
+marvello (grateful): You haven't edged away from me once. Not even a little bit.
+tiggle (neutral): Why would I? You've got a cape. Capes are brilliant.
+friggle (smile): (Tiggle has never once judged anyone by their fur. I could learn a good deal from him.)
+
+== c2_m_trick
+marvello (tada): A little warm-up! Three cups, one marble. Watch closely, now…
+@puzzle 012
+marvello (wink): You've a sharp eye. Never play cards with this one, Mr. Fraggle.
+
+== c2_m_any
+marvello (wink): Ooh, may I make it disappear? No? Spoilsport.
+
+@topics c2_wadding_gala
+  "Dr. Wadding!"            -> c2_w_hello
+  "Why are you here?"       -> c2_w_why
+  present *                 -> c2_w_any
+@end
+
+== c2_w_hello
+wadding (neutral): Ah, my dear lambs! How lovely to see you somewhere happier than a crime scene.
+wadding (hum): ♪ Hm-hm-hmm… ♪ I do love a party. All these toys, all these lovely, beating hearts.
+tiggle (thinking): (That's a funny thing to say at a party.)
+@flag set c2_met_wadding
+@call c2_check_met
+
+== c2_w_why
+wadding (thinking): Oh, I'm an old friend of the museum, little lamb. I gave them a little something, years ago.
+wadding (smile_teeth): A doctor sees so many sad things. It's nice to give something to be looked at.
+
+== c2_w_any
+wadding (neutral): I'm off duty tonight, little lamb. No reports. Just sandwiches.
+
+== c2_check_met
+@if flag(c2_met_quill) and flag(c2_met_loftwick) and flag(c2_met_marvello) and flag(c2_met_wadding)
+@flag set c2_met_all
+@endif
+
+# ---------------- The gallery, before the crime ----------------
+@location museum_gallery_gala name="The Curiosities Gallery" bg=museum_gallery music=title
+  examine whale     rect=60,0,200,70    -> c2_gg_whale
+  examine exhibit   rect=10,90,60,110   -> c2_gg_exhibit
+  examine cabinet   rect=250,70,60,130  -> c2_gg_cabinet
+  examine plaques   rect=120,120,80,60  -> c2_gg_plaques
+  button  b1        rect=300,20,10,10
+  move    museum_hall_gala
+@end
+
+== c2_gg_whale
+@if solved(016)
+tiggle (happy): Twelve triangles. I counted every rib.
+@else
+> A whale skeleton hangs from the ceiling, its ribs making long triangles against the dark.
+tiggle (thinking): Brother, the ribs make triangles! How many are there?
+@puzzle 016
+@endif
+
+== c2_gg_exhibit
+@if has(exhibit_47)
+tiggle (sad): Exhibit 47. She still looks sad.
+@else
+> In a tall glass case: a patchwork rabbit, sewn from mismatched squares of rose, sage and mustard. One ear flops.
+> The card reads: "Exhibit 47. Antique rabbit. Maker unknown. Donated anonymously, ten years ago."
+tiggle (sad): She looks sad, Brother. Like she's been waiting for somebody for a very long time.
+friggle (thinking): …
+friggle (thinking): (That patch on her left arm. A little red heart. I've seen that mark before…)
+friggle (nervous): (Every single day, in fact.)
+tiggle (neutral): Brother? You've gone a funny colour. A funnier colour.
+friggle (neutral): It's the gaslight, Tiggle. Into the Scrapbook with her.
+@evidence add exhibit_47
+@endif
+
+== c2_gg_cabinet
+> A tall black cabinet painted with silver stars: "THE GREAT MARVELLO'S VANISHING CABINET."
+tiggle (excited): That must be for the Surprise! The front's got a padlock on it.
+friggle (thinking): For the act, presumably. A magician needs a secret way out. A false back, I'd wager.
+
+== c2_gg_plaques
+@if solved(020)
+tiggle (proud): The plaques are all in a magic square now. I'm basically a curator.
+@else
+tiggle (thinking): Somebody's left the exhibit plaques in a muddle. One to nine…
+tortle (neutral): Ah… a little… game of mine. Every row… every column… every diagonal… fifteen.
+@puzzle 020
+@endif
+
+# ---------------- The unveiling ----------------
+== c2_unveiling
+@bg museum_hall fade
+@music court_open
+@show tortle excited at center
+> Nine o'clock. The guests gather beneath the skylight.
+tortle (excited): Ladies… and gentlemen… toys of Londown…
+tortle (excited): Tonight… we unveil… Her Majesty's own… HEART OF LONDOWN!
+@hide tortle
+@sfx gasp
+@cg c2_ruby
+> The velvet cloth slides away. Beneath the glass, the great ruby glows like a coal.
+tiggle (surprised): Ohhhh…
+friggle (thinking): (Hm. Where is Professor Tortle? He was just… I thought he was standing right there.)
+> The lamps dim for effect, as the programme promised. Then they keep dimming.
+@music stop
+@bg none cut
+@cg none
+> And then: total darkness.
+@sfx gasp
+> Somewhere high above, a music box begins to play.
+@music jack_box
+> ♪ …half a pound of treacle… that's the way the money goes… ♪
+@sfx gavel
+> DING-DING-DING-DING! The plinth's alarm bell!
+@sfx teacup
+> A crash. Something shatters on the marble floor.
+> A scream. Several screams. One of them, Friggle suspects, is Lady Loftwick's.
+@cg c2_blackout
+@fx flash
+> Through the skylight, against the moon: a leaping silhouette. A grinning head. Legs like coiled springs.
+> ♪ POP! goes the weasel. ♪
+@cg none
+@music stop
+@wait 900
+@bg museum_hall blackout
+@sfx gasp
+> The gas sputters back to life.
+@bg museum_hall
+@show quill shocked at center
+quill (shocked): The case! The case is SMASHED! The Heart of Londown is GONE!
+@show loftwick shocked at left
+loftwick (shocked): Thieves! Phantoms! I KNEW we shouldn't have let in a fox!
+@hide quill
+@hide loftwick
+@show tiggle scared at right
+@show friggle determined at left
+tiggle (scared): Brother, where's the Professor? Where's Marvello? It's nearly five past nine. The Surprise!
+friggle (determined): The gallery. Quickly.
+@mystery open 5
+@goto c2_gallery_found
+
+== c2_gallery_found
+@bg museum_gallery
+@music tension
+> The Curiosities Gallery door is locked. Mr. Quill fumbles with his key. The door swings open.
+@show tortle still at left
+> Professor Tortle lies on the floor behind the whale's plinth. Quite Still.
+tiggle (scared): P-Professor…?
+friggle (sad): …
+@sfx door_bang
+> From inside the Vanishing Cabinet comes a muffled hammering.
+marvello: Help! HELP! Let me out! The back's stuck! Ta— no, NOT ta-daa! HELP!
+@show basset sniff at right
+basset (sniff): Nobody move! Scotland Yarn! By my nose, I was only three streets away.
+basset (proud): A locked room. A Stilled curator. And a fox in a box. I think, Mr. Fraggle, this one solves itself.
+@hide tortle
+@show marvello scared at left
+marvello (scared): I didn't do anything! I was in the cabinet! Someone locked me IN!
+basset (neutral): And in his trunk, constable? …Spring-heeled boots. Well, well, well.
+@sfx gasp
+basset (proud): Reynard Foxley, also known as the Great Marvello, I arrest you as Spring-Heeled Jack-in-the-Box!
+marvello (scared): Mr. Fraggle! Please! You've got to help me! Everyone always thinks it's the fox!
+friggle (determined): …I'll take your case, Mr. Marvello. Manners first, then answers. And I mean to have the answers.
+@mystery open 6
+@goto c2_night_begin

@@ -1,0 +1,464 @@
+# Case 2 trial: two days, and the ending
+
+== c2_trial1_open
+@bg court_lobby fade
+@music court_lobby
+@title "The Old Bobbin" "Courtroom No. 3 · 10:00 am"
+@show marvello scared at right
+@show friggle neutral at left
+marvello (scared): Mr. Fraggle, I've performed for crowned heads and a very large badger. I have never been this nervous.
+friggle (smile): Then think of it as a performance, Mr. Marvello. Only this time, I'll be doing the tricks.
+@show tiggle determined at center
+tiggle (determined): And I've got the Scrapbook. Even the bits that rattle.
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Court is in session for the trial of Mr. Reynard Foxley, known as the Great Marvello.
+hootleby (surprised): Charged with the Stilling of Professor Tobias Tortle and the theft of the Heart of Londown. Goodness. Busy evening.
+@court prosecution percival smug
+percival (smug): Fraggle. Defending a FOX now? Next you'll be defending a draught under a door.
+@court defence friggle bow
+friggle (bow): I defend whoever is innocent, Sir Percival. It saves time later.
+@court prosecution percival bristle
+percival (bristle): Hmph! The Crown calls Inspector Basset!
+@court witness basset proud
+basset (proud): Inspector Barnaby Basset. And by my nose, this is the easiest case I've had all week.
+hootleby (neutral): Hoo—hm. Then you'd best tell us about it, Inspector.
+@testimony c2_t1
+
+@testimony c2_t1 witness=basset expr=proud title="The Phantom of the Museum"
+  s1: The Curiosities Gallery was locked when the lights came back.
+      press -> c2_t1_p1
+  s2: Inside we found the Professor Still, and the fox shut up in his cabinet.
+      press -> c2_t1_p2
+  s3: In his trunk: a pair of spring-heeled boots!
+      press -> c2_t1_p3
+  s4: He leapt from the gallery floor up through the skylight on those boots, ran across the roof and leapt back in.
+      press -> c2_t1_p4
+      present spring_boots -> c2_t1_win
+  s5: A fox and a phantom. Case closed, by my nose.
+      press -> c2_t1_p5
+  wrong -> c2_t1_wrong
+  hunch -> c2_t1_hunch
+@end
+
+== c2_t1_p1
+@court defence friggle neutral
+friggle (neutral): Locked by whom, Inspector?
+@court witness basset neutral
+basset (neutral): The fox, presumably. From the inside. Clever creatures, foxes.
+
+== c2_t1_p2
+@court defence friggle thinking
+friggle (thinking): Shut up in his cabinet. Could he get out?
+@court witness basset gloomy
+basset (gloomy): Well, he was hammering to get out. But that could be play-acting. He's a performer.
+
+== c2_t1_p3
+@court witness basset proud
+basset (proud): Spring-heeled boots, Your Honour. Just like the phantom's. I rest my case. Well. Sir Percival rests it.
+@court prosecution percival smug
+percival (smug): The Crown rests it magnificently.
+
+== c2_t1_p4
+@court defence friggle thinking
+friggle (thinking): How high is the gallery skylight, Inspector?
+@court witness basset neutral
+basset (neutral): Forty feet, give or take. But those boots are spring-heeled, Mr. Fraggle. That's the whole point of them.
+@court defence tiggle thinking
+tiggle (thinking): (Marvello told us about those boots. And there was a label…)
+
+== c2_t1_p5
+@court witness basset proud
+basset (proud): Mark my words, Your Honour. He'll confess by lunchtime.
+
+== c2_t1_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. How high can Marvello's boots actually bounce? It says on the label!
+
+== c2_t1_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I don't follow, Mr. Fraggle.
+
+== c2_t1_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Inspector, may I read you the label on those boots? "Cogwell's Bounce-o-Matic: novelty springs for parlour amusement."
+friggle (determined): "{red}Maximum bounce: one foot.{/}"
+friggle (point): One foot, Inspector! The skylight is forty feet up. Mr. Marvello couldn't bounce out of that gallery if his life depended on it!
+@sfx gasp
+@court witness basset surprised
+basset (surprised): One… foot? By my nose. I only read the word "spring".
+@court prosecution percival sweat
+percival (sweat): Ahem! So the fox didn't leave through the skylight. Then he never left at all! He Stilled the Professor in the dark and took the jewel!
+percival (smug): The Crown calls a witness who was standing RIGHT beside the jewel.
+@goto c2_t2_intro
+
+== c2_t2_intro
+@court witness loftwick neutral
+@music court_open
+loftwick (neutral): Lady Lavinia Loftwick. Patron of the museum. You may admire me from there.
+hootleby (smile): Hoo—hm. Charmed, Lady Loftwick.
+loftwick (titter): Of course you are.
+@testimony c2_t2
+
+@testimony c2_t2 witness=loftwick expr=neutral title="What I Heard in the Dark"
+  s1: When the lights went out I was standing right by the plinth. Front row. Naturally.
+      press -> c2_t2_p1
+  s2: I heard the alarm bell ring, so someone had lifted the jewel.
+      press -> c2_t2_p2
+  s3: And then I heard it hit the floor and shatter like a cheap wine glass!
+      press -> c2_t2_p3
+      present shards -> c2_t2_win
+  s4: I know quality when I hear it, Mr. Fraggle.
+      press -> c2_t2_p4
+  wrong -> c2_t2_wrong
+  hunch -> c2_t2_hunch
+@end
+
+== c2_t2_p1
+@court witness loftwick neutral
+loftwick (neutral): I always stand at the front. It saves people the trouble of looking for me.
+
+== c2_t2_p2
+@court defence friggle thinking
+friggle (thinking): The bell rang. So the jewel was lifted in the dark?
+@court witness loftwick offended
+loftwick (offended): Obviously. By the FOX. Who else lurks in the dark at parties?
+
+== c2_t2_p3
+@court defence friggle determined
+friggle (determined): Shattered, you say. Like glass?
+@court witness loftwick titter
+loftwick (titter): A cheap wine glass. I'd know that sound anywhere. My late husband bought nothing else.
+@court defence tiggle thinking
+tiggle (thinking): (Shattered… Brother, I found something under that plinth!)
+
+== c2_t2_p4
+@court witness loftwick neutral
+loftwick (neutral): Pearls, silk, porcelain. If it's expensive, I can hear it.
+
+== c2_t2_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Do rubies shatter? What did I find under the plinth?
+
+== c2_t2_wrong
+@court prosecution percival laugh
+percival (laugh): Ha! You'll have to do better than THAT, Fraggle.
+
+== c2_t2_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (determined): Lady Loftwick, your ears are quite right. It shattered like glass because it WAS glass.
+friggle (present): Tiggle found these beneath the plinth: red glass splinters, and tiny pellets of lead.
+friggle (point): The Heart of Londown was never on that plinth when the lights went out! It was a counterfeit: a glass heart, weighted with lead shot to match the ruby to the grain!
+@sfx gasp
+@court witness loftwick shocked
+loftwick (shocked): A FAKE? At MY gala?!
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm! Then where is the real ruby?
+@court defence friggle determined
+friggle (determined): Swapped earlier, Your Honour. Before the plinth was armed at six o'clock. Someone who knew its exact weight.
+@court prosecution percival bristle
+percival (bristle): Then the fox swapped it earlier! He was in the museum from four o'clock, setting up his ridiculous cabinet!
+@court defence friggle nervous
+friggle (nervous): (I can't disprove that yet. I need more.)
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. I think we all need a nice sit-down. Court is adjourned until tomorrow afternoon.
+@sfx gavel
+@bg court_lobby fade
+@music court_lobby
+@show friggle thinking at left
+@show tiggle determined at right
+tiggle (determined): We did it, Brother! The ruby was a fake!
+friggle (thinking): We did half of it, Tiggle. Now we must find who made the fake. And who latched that cabinet.
+@goto c2_day2_begin
+
+# ---------------- Trial day 2 ----------------
+== c2_trial2_open
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Court resumes in the case of the Great Marvello.
+@court prosecution percival smug
+percival (smug): The Crown calls Mr. Corvin Quill, assistant curator, who has served the museum loyally for eleven years.
+@court witness quill neutral
+quill (neutral): Corvin Quill. I catalogue things. I would like it noted that I arrived four minutes early.
+hootleby (smile): Noted, Mr. Quill. Precisely.
+quill (neutral): Thank you.
+@testimony c2_t3
+
+@testimony c2_t3 witness=quill expr=neutral title="Precisely Nobody"
+  s1: I armed the plinth at six o'clock precisely.
+      press -> c2_t3_p1
+  s2: I am the only one with the arming key. And the key to the gas valve room, for safety.
+      press -> c2_t3_p2
+  s3: The gas failing was an accident. Old pipes.
+      press -> c2_t3_p3
+  s4: I never went near the plinth in the dark. I was by the main doors the entire time.
+      press -> c2_t3_p4
+      present gloves -> c2_t3_win
+  s5: The fox swapped it. Precisely.
+      press -> c2_t3_p5
+  wrong -> c2_t3_wrong
+  hunch -> c2_t3_hunch
+@end
+
+== c2_t3_p1
+@court witness quill neutral
+quill (neutral): Six o'clock. Not five fifty-nine. Not six-oh-one. Precisely six.
+@court defence friggle thinking
+friggle (thinking): (So the swap had to happen before six. And who was handling the jewel then?)
+
+== c2_t3_p2
+@court defence friggle determined
+friggle (determined): And the valve room, Mr. Quill. Only you can open it?
+@court witness quill nervous
+quill (nervous): For safety! A museum is full of flammable antiques. Including the Professor. Was. Including the Professor.
+
+== c2_t3_p3
+@court witness quill annoyed
+quill (annoyed): The pipes are older than the Professor. They fail constantly.
+@court defence tiggle thinking
+tiggle (thinking): (But Inspector Basset said only the museum's lamps went out. Right at nine o'clock.)
+
+== c2_t3_p4
+@court defence friggle thinking
+friggle (thinking): Not near the plinth at all?
+@court witness quill neutral
+quill (neutral): I didn't so much as touch it. My gloves never left my hands, and my hands never left the door.
+
+== c2_t3_p5
+@court witness quill annoyed
+quill (annoyed): He was in the building from four. Foxes and jewels. It's practically a nursery rhyme.
+
+== c2_t3_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. His gloves! What did we find in his gloves in the cloakroom?
+
+== c2_t3_wrong
+@court prosecution percival point
+percival (point): The defence is clutching at straws, Your Honour. Very small, very damp straws.
+
+== c2_t3_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Your gloves, Mr. Quill. From the cloakroom peg. Caught in the seam of the left thumb: a splinter of red glass.
+friggle (determined): The same red glass Tiggle found under the plinth. The glass of the counterfeit heart.
+@sfx gasp
+@court witness quill nervous
+quill (nervous): I— I picked that up comforting Lady Loftwick in the dark!
+loftwick (offended): You did NOT. Nobody comforted me! I demand that be struck from the record!
+@court defence friggle determined
+friggle (determined): And one more thing. A counterfeit good enough to fool the plinth had to weigh exactly what the ruby weighs.
+friggle (thinking): Who knew the jewel's weight to the grain, Your Honour? It was written down in only one place…
+@choice court
+- "In the newspaper." -> c2_t3_choice_wrong wrong
+- "In the curator's catalogue, kept by Mr. Quill." -> c2_t3_choice_right
+- "On the plinth itself." -> c2_t3_choice_wrong wrong
+
+== c2_t3_choice_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I don't think so, Mr. Fraggle.
+@court defence friggle nervous
+friggle (nervous): (Think. Who told us he'd recorded the weight? "To the grain"…)
+@choice court
+- "In the newspaper." -> c2_t3_choice_wrong wrong
+- "In the curator's catalogue, kept by Mr. Quill." -> c2_t3_choice_right
+- "On the plinth itself." -> c2_t3_choice_wrong wrong
+
+== c2_t3_choice_right
+@court defence friggle point
+friggle (point): In the curator's catalogue! "Recorded to the grain," you told us. And nobody else has access to it.
+@court prosecution percival shocked
+percival (shocked): Inspector! The catalogue!
+@court witness basset sniff
+basset (sniff): Already fetched, Sir Percival. Heavy old thing. Strangely heavy.
+@sfx door
+> Inspector Basset opens the great leather catalogue. The middle pages have been cut out to make a hollow.
+@sfx gasp
+@cg c2_ruby
+> Nestled inside, glowing like a coal: the Heart of Londown.
+@cg none
+@court witness quill shocked
+quill (shocked): …
+@court witness quill cornered
+quill (cornered): FINE! Very well! I took the jewel. I had a glass copy made. I swapped them at five o'clock, before I armed the plinth.
+quill (cornered): I owe the Rag & Bone Club more buttons than there are in Buttonham Palace. They were going to unstitch my wings!
+quill (cornered): I cut the gas, I lifted the fake so the bell would ring, I meant to pocket it… and I DROPPED it.
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm. Then the case against Mr. Marvello…
+@court witness quill cornered
+quill (cornered): The ruby, yes. I confess to the ruby. But the fox still Stilled the Professor! He was in the gallery with him!
+@testimony c2_t4
+
+@testimony c2_t4 witness=quill expr=cornered title="The Fox Did the Rest"
+  s1: Fine. I took the jewel. But I never harmed the Professor.
+      press -> c2_t4_p1
+  s2: That fox was in the gallery with him, in the dark.
+      press -> c2_t4_p2
+  s3: The fox could have come out of that cabinet any time he liked.
+      press -> c2_t4_p3
+      present cabinet -> c2_t4_win
+  s4: He's a fox. Foxes do these things. Everyone knows it.
+      press -> c2_t4_p4
+  wrong -> c2_t4_wrong
+  hunch -> c2_t4_hunch
+@end
+
+== c2_t4_p1
+@court witness quill nervous
+quill (nervous): I'm a thief, Mr. Fraggle, not a monster. There's a difference. A precise one.
+
+== c2_t4_p2
+@court witness quill cornered
+quill (cornered): Alone in the dark with the Professor. What more do you need?
+@court defence tiggle thinking
+tiggle (thinking): (Marvello was on stage till a quarter to nine. Everyone saw him!)
+
+== c2_t4_p3
+@court defence friggle thinking
+friggle (thinking): Any time he liked? Through the padlocked front?
+@court witness quill neutral
+quill (neutral): Through the secret back panel, obviously. Every magician has one.
+@court defence friggle determined
+friggle (determined): (And how did you know about the secret panel, Mr. Quill?)
+
+== c2_t4_p4
+@court witness quill cornered
+quill (cornered): It's in all the stories. Foxes and henhouses. Foxes and grapes. Foxes and… curators.
+@court defence tiggle pout
+tiggle (pout): That's not fair. Marvello's nice.
+
+== c2_t4_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Could Marvello really get out? Remember the little bolt on the back of the cabinet!
+
+== c2_t4_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. That has nothing to do with the cabinet, Mr. Fraggle.
+
+== c2_t4_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Mr. Marvello's cabinet. The front was padlocked for the act. The secret back panel was his only way out.
+friggle (determined): And that back panel was latched shut. From the OUTSIDE.
+friggle (point): He couldn't come out any time he liked. He couldn't come out at all!
+@sfx gasp
+@court prosecution percival sweat
+percival (sweat): Then… who latched it?
+@court defence friggle thinking
+friggle (thinking): Whoever latched that cabinet also locked the gallery door behind them. And there are only two keys to that door.
+friggle (determined): The Professor's was still in his pocket. So, Your Honour, the Scrapbook, if you please…
+@present "Who latched the cabinet and locked the gallery?" accept=p_quill -> c2_t4_who wrong=c2_t4_who_wrong profiles
+
+== c2_t4_who_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Think about who holds the other key, Mr. Fraggle.
+@present "Who latched the cabinet and locked the gallery?" accept=p_quill -> c2_t4_who wrong=c2_t4_who_wrong profiles
+
+== c2_t4_who
+@court defence friggle point
+friggle (point): You did, Mr. Quill. The only other key-holder. You went into the gallery after the doors closed, latched Mr. Marvello into his cabinet, and locked the door behind you.
+friggle (determined): You needed a culprit for your theft. And everyone always thinks it's the fox.
+@shake
+@court witness quill break
+@sfx feathers
+quill (break): AAAARK!
+> Mr. Quill's ink pot tips over in his trembling wing. Then the second one. Then, somehow, a third.
+quill (break): Yes! I latched it! I locked the door! I wanted a scapegoat with a tail!
+@music sad
+quill (break): But I did NOT Still the Professor! Do you hear me? When I went in at ten to nine with my lantern…
+quill (break): …he was already lying there behind the whale. Already Still. I nearly fainted.
+quill (break): I thought: well. It'll look like the fox did that too. Two birds, one stone. I'm a raven. I know about birds.
+@court defence friggle thinking
+friggle (thinking): Already Still at ten to nine…?
+@court defence tiggle thinking
+tiggle (thinking): But Brother, the Mender's report said five past nine. In the dark!
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm. Then someone has their times muddled. Bring back the Mender.
+@goto c2_wadding_recall
+
+== c2_wadding_recall
+@court witness wadding concerned
+@music wadding
+wadding (concerned): Your Honour. My dear lambs. I'm so sorry for any confusion.
+@court defence friggle determined
+friggle (determined): Doctor, your report says the Professor was Stilled at five past nine. Mr. Quill says he was already Still at ten to.
+@court witness wadding thinking
+wadding (thinking): Yes… The Fluff was very cold that night, you see. Cold slows everything. The stuffing, the fibres, all of it.
+wadding (neutral): Time of Stilling is an inexact art, little lamb. I must simply have been mistaken. I'm only a sheep, after all.
+wadding (hum): ♪ Hm-hm-hmm… ♪
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Understandable. Thank you, Doctor.
+@court defence friggle thinking
+friggle (thinking): (A mistake. Of course. But the mistake moved the Stilling into the dark, exactly when Marvello couldn't account for himself…)
+@court defence friggle determined
+friggle (determined): Your Honour, it changes nothing for my client. From a quarter past eight until a quarter to nine, he was on stage before two hundred guests.
+friggle (point): And from ten to nine, he was latched in a box. Mr. Marvello could not have Stilled the Professor at any time that evening!
+@court prosecution percival nod
+percival (nod): …The Crown concedes the point. A Pricklesworth knows when the facts have turned against him.
+percival (smug): He simply doesn't enjoy it.
+@goto c2_verdict
+
+== c2_verdict
+@court judge hootleby neutral
+@music stop
+hootleby (neutral): Hoo—hm. Mr. Corvin Quill will be held for the theft of the Heart of Londown.
+hootleby (sleepy): As for the Stilling of Professor Tortle… it remains unsolved. I do so dislike unsolved things.
+hootleby (smile): But in the case of Mr. Reynard Foxley, the Great Marvello…
+@title "NOT GUILTY" ""
+@sfx confetti
+@music victory
+@mystery solve 5
+@bg court_lobby fade
+@show marvello tada at center
+marvello (tada): TA-DAAAA! I'm free! Freer than a pigeon in a park!
+@show tiggle happy at right
+@show friggle smile at left
+tiggle (happy): You did it, Marvello! Well, Brother did it. And me. But mostly Brother. And me.
+marvello (grateful): Mr. Fraggle. Little Tiggle. Do you know how long it's been since anyone believed a fox?
+marvello (wink): Hold still, little one…
+@sfx item
+> Marvello reaches behind Tiggle's ear and draws out a bunch of paper flowers.
+marvello (grateful): For the first toy in Londown who didn't edge away from me.
+tiggle (excited): MAGIC!
+@hide marvello
+@music sad
+tiggle (sad): Brother… Professor Tortle still won't wake up. And nobody knows who did it.
+friggle (sad): Not yet, Tiggle.
+tiggle (thinking): I keep reading his notebook page. "Exhibit 47 bears the Thimbleton mark…"
+tiggle (thinking): "…a heart, on the left arm."
+@music tension
+tiggle (surprised): …
+tiggle (surprised): Brother. I have a heart on my left arm.
+@face friggle nervous
+friggle (nervous): …
+friggle (neutral): So you do.
+friggle (smile): Shall we get some supper? I believe Mrs. Crumpet is making a pie.
+tiggle (thinking): (Brother didn't answer. Brother ALWAYS answers.)
+@mystery open 9
+@case_end 2
+@goto c3_soon
+
+== c3_soon
+@bg title_skyline fade
+@music title
+> Thank you for playing Case 2 of Friggle Fraggle and the Hollow Heart.
+> Case 3, The Case of the Clockwork Witness, is being stitched together now.
+@title "To be continued…" ""
+@end
