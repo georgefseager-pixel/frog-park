@@ -4,6 +4,7 @@ alluvion
 alluvions
 amnicolist
 anabranch
+anabranches
 aquifer
 aquifers
 backwash
@@ -11,6 +12,7 @@ backwashes
 bayous
 bights
 bilge
+billabongs
 billow
 billows
 branch
@@ -32,6 +34,7 @@ cloudbursts
 comber
 combers
 confluent
+confluents
 coves
 crossing
 crossings
@@ -42,6 +45,7 @@ deeps
 deluge
 deluges
 dighi
+dishwaters
 distributaries
 ditch
 ditches
@@ -49,6 +53,7 @@ downfall
 downfalls
 drink
 drinks
+embayments
 falls
 feeder
 feeders
@@ -67,6 +72,7 @@ flurry
 fogbank
 ford
 fords
+freshwaters
 glade
 glades
 guelta
@@ -77,24 +83,32 @@ hailstones
 harbor
 harbors
 headstream
+headstreams
+hoar
 hoarfrost
 hoarfrosts
+hoars
 horsepond
 icefalls
 icicles
 interamnian
 inundations
 kyle
+kyles
 laguna
 lagunas
 lagune
 lagunes
 leat
+leats
 lift
 lifts
 limans
 limewater
+limewaters
 lochan
+lochans
+loches
 loughs
 lum
 lums
@@ -102,6 +116,7 @@ main
 mains
 meander
 meanders
+meltwaters
 mere
 meres
 millponds
@@ -133,6 +148,7 @@ ports
 precipitation
 precipitations
 rainfalls
+rainwaters
 rapid
 recess
 recesses
@@ -144,7 +160,6 @@ rimes
 rise
 rises
 riverine
-riverines
 rivulets
 rockpool
 roll
@@ -184,6 +199,7 @@ spoondrift
 spouter
 spouters
 springtide
+springtides
 sprinkle
 sprinkling
 sprinklings

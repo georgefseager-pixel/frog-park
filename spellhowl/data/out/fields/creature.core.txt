@@ -1,5 +1,7 @@
 aardvark
 abalone
+adder
+adders
 adults
 agama
 agouti
@@ -25,6 +27,8 @@ animals
 anis
 anole
 ant
+anteater
+anteaters
 antelope
 antelopes
 ants
@@ -41,6 +45,8 @@ armadillos
 arthropod
 arthropods
 asp
+ass
+asses
 auk
 aurochs
 avocet
@@ -66,6 +72,8 @@ bear
 bearcat
 bears
 beast
+beastie
+beasties
 beasts
 beaver
 beavers
@@ -84,6 +92,8 @@ billy
 bird
 birds
 bison
+bitch
+bitches
 bittern
 blackbird
 blackbirds
@@ -104,6 +114,7 @@ bobcats
 bobolink
 bobwhite
 bonefish
+bonobo
 borer
 borers
 borzoi
@@ -151,6 +162,7 @@ butterflies
 butterfly
 buzzard
 buzzards
+bycatch
 cacique
 caiman
 calf
@@ -194,6 +206,8 @@ centipede
 centipedes
 cero
 chaffinch
+chameleon
+chameleons
 chargers
 charr
 cheetah
@@ -228,6 +242,7 @@ cobra
 cobras
 cobs
 cochin
+cock
 cockatiel
 cockatoo
 cockatoos
@@ -236,6 +251,7 @@ cockle
 cockles
 cockroach
 cockroaches
+cocks
 cod
 codling
 coelacanth
@@ -340,8 +356,10 @@ donkeys
 dormouse
 dove
 doves
+dragon
 dragonflies
 dragonfly
+dragons
 dromedary
 drone
 drones
@@ -434,6 +452,7 @@ garfish
 gars
 gastropod
 gator
+gators
 gaur
 gazelle
 gazelles
@@ -470,12 +489,14 @@ grampus
 grasshopper
 grasshoppers
 grebe
+grey
 greyhound
 greyhounds
 grindle
 grosbeak
 groundfish
 groundhog
+groundhogs
 grouse
 grub
 grubs
@@ -485,6 +506,8 @@ guan
 guanaco
 gudgeon
 guillemot
+guinea
+guineas
 gull
 gulls
 guppy
@@ -519,7 +542,9 @@ herring
 herrings
 hind
 hinds
+hippo
 hippopotamus
+hippos
 hog
 hogs
 honeybee
@@ -573,7 +598,9 @@ jaegers
 jaguar
 jaguars
 javelina
+jay
 jaybird
+jays
 jellyfish
 jennet
 jerboa
@@ -598,7 +625,9 @@ kites
 kits
 kitten
 kittens
+kitties
 kittiwake
+kitty
 koala
 koalas
 kob
@@ -863,6 +892,7 @@ penguins
 pens
 perch
 perches
+pet
 petrel
 pets
 pewee
@@ -1031,6 +1061,7 @@ seabirds
 seagull
 seagulls
 seahorse
+seahorses
 seal
 seals
 serin
@@ -1154,6 +1185,7 @@ swine
 tadpole
 tadpoles
 taipan
+taira
 takin
 tamarin
 tanager
@@ -1196,8 +1228,10 @@ tiger
 tigers
 tigress
 tilefish
+tit
 titanosaur
 titmouse
+tits
 toad
 toads
 tody
@@ -1234,9 +1268,12 @@ tyrannosaur
 tyrannosaurus
 unai
 underwing
+unicorn
+unicorns
 urus
 vaquita
 varan
+velociraptor
 vertebrate
 vertebrates
 vervet
@@ -1282,6 +1319,7 @@ wildcat
 wildcats
 wildebeest
 wildebeests
+wildlife
 willet
 withers
 wolf

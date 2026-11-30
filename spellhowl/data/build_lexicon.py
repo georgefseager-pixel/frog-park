@@ -162,7 +162,7 @@ SENTIMENT_FIELDS = {
 # usage-domain synsets (";u" pointers) that mark a sense as offensive
 OFFENSIVE_USAGE = [('ethnic_slur', 1), ('disparagement', 1), ('obscenity', 2), ('vulgarism', 1)]
 OFFENSIVE_GLOSS = re.compile(r'\((?:ethnic slur|offensive|vulgar|obscene|derogatory)|offensive (?:term|name|word)'
-                             r'|vulgar (?:term|slang)|obscene terms?|disparaging (?:term|name)|an offensive')
+                             r'|vulgar (?:term|slang)|obscene terms?|disparaging (?:term|name)|an offensive (?:term|name|word|way)')
 
 # A few common irregular inflections that the suffix generator cannot produce.
 IRREGULAR = '''men women children mice geese teeth feet oxen lice dice wolves knives lives wives leaves
@@ -307,18 +307,34 @@ bad = set()
 bw = open(os.path.join(RAW, 'badwords', 'package', 'array.js')).read()
 bad |= {w.lower() for w in re.findall(r'"([^"]+)"', bw)}
 bad |= {l.strip().lower() for l in read_lines(os.path.join(RAW, 'ldnoobw-en.txt')) if l.strip()}
-own = {l.strip().lower() for l in read_lines(os.path.join(HERE, 'blocklist.txt'))
-       if l.strip() and not l.startswith('#')}
-bad |= own
-BLOCK = set()
+slurs, own_exact, section = set(), set(), ''
+for l in read_lines(os.path.join(HERE, 'blocklist.txt')):
+    l = l.strip().lower()
+    if l.startswith('# ---'): section = l
+    if not l or l.startswith('#'): continue
+    if 'abbreviation' in section: own_exact.add(l)      # blocked exactly as written: 'com' must not block 'coming'
+    elif 'slur' in section or 'always' in section: slurs.add(l)   # slurs and pure profanity: always blocked
+    else: bad.add(l)
+
+def endings(w):
+    out = {w + 's', w + 'es', w + 'ed', w + 'ing'}
+    if w.endswith('e'): out |= {w + 'd', w[:-1] + 'ing'}
+    return out
+
+def clean_sense(w):
+    """Scrabble-style: a word with any inoffensive dictionary meaning stays (balls, cock, rape the plant)."""
+    for x in {w, w[:-1], w[:-2], w[:-3], w[:-3] + 'e', w[:-2] + 'e'}:
+        if x in WN_LOWER and any(not sense_offensive(sn['syn']) for sn in senses(x)):
+            return True
+    return False
+
+BLOCK = set(own_exact)
+for w in slurs:
+    if WORD_RE.match(w): BLOCK |= {w} | endings(w)
 for w in bad:
-    if not WORD_RE.match(w):
-        continue
-    BLOCK.add(w)
-    for suf in ('s', 'es', 'ed', 'ing'):
-        BLOCK.add(w + suf)
-    if w.endswith('e'):
-        BLOCK |= {w + 'd', w[:-1] + 'ing'}
+    if not WORD_RE.match(w): continue
+    for f in {w} | endings(w):
+        if not clean_sense(f): BLOCK.add(f)
 # innocent words caught only by the automatic inflections above (fri + es -> fries)
 BLOCK -= {'fries'}
 
@@ -369,6 +385,23 @@ def inflections(w, pos):
 
 print('Building dictionary ...')
 ALPHA = {w.strip() for w in read_lines(os.path.join(RAW, 'words_alpha.txt'))}
+# word-game dictionaries: Wordnik's open word-game list (MIT, includes modern words such as blog,
+# selfie, podcast) and ENABLE (public domain). They admit words WordNet lacks (avast, ahoy, yikes,
+# whoever, congrats) and irregular forms (arose, withdrew, larvae).
+GAME = {l.strip().strip('"').lower() for l in read_lines(os.path.join(RAW, 'wordnik-wordlist.txt')) if l.strip()}
+GAME |= {l.strip().lower() for l in read_lines(os.path.join(RAW, 'enable1.txt')) if l.strip()}
+EXTRA = {w for l in read_lines(os.path.join(HERE, 'extra_words.txt')) if not l.startswith('#') for w in l.split()}
+GAME |= EXTRA
+ENABLE = {l.strip().lower() for l in read_lines(os.path.join(RAW, 'enable1.txt')) if l.strip()}
+WORDNIK_ONLY = GAME - ENABLE - EXTRA
+MODERN = {w for l in read_lines(os.path.join(HERE, 'modern_words.txt')) if not l.startswith('#') for w in l.split()}
+BRANDS = {w for l in read_lines(os.path.join(HERE, 'brands.txt')) if not l.startswith('#') for w in l.split()}
+NOT_COMMON = {w for l in read_lines(os.path.join(HERE, 'not_common.txt')) if not l.startswith('#') for w in l.split()}
+# first and last names (dariusk/corpora, CC0): valid where a word list has them (kelly, morgan), never 'well known'
+NAMES = {l.strip() for l in read_lines(os.path.join(RAW, 'names.txt')) if l.strip() and not l.startswith('#')}
+for f, k in (('humans_firstNames.json', 'firstNames'), ('humans_lastNames.json', 'lastNames')):
+    fp = os.path.join(RAW, 'fields', 'corpora', f)
+    if os.path.exists(fp): NAMES |= {n.lower() for n in json.load(open(fp, encoding='utf-8'))[k]}
 
 LEMMA_OF = {}   # inflected form -> lemma
 for w in WN_LOWER:
@@ -384,59 +417,8 @@ for w in WN_LOWER:
         continue
     flags = [sense_offensive(s['syn']) for s in ss]
     primary = max(ss, key=lambda s: (s['tag'], -s['rank']))
-    if all(flags) or sense_offensive(primary['syn']) or (ss[0]['pos'] == 'n' and flags[0]):
+    if all(flags):   # Scrabble-style: only words with no inoffensive meaning at all
         offensive_words.add(w)
-
-accepted = {}
-reasons = defaultdict(int)
-for w in ALPHA:
-    if junk(w):
-        reasons['junk/blocked'] += 1
-        continue
-    if w in WN_LOWER:
-        if w in offensive_words:
-            reasons['offensive'] += 1
-            continue
-        accepted[w] = w
-    elif w in LEMMA_OF:
-        if LEMMA_OF[w] in offensive_words or LEMMA_OF[w] in BLOCK:
-            reasons['offensive'] += 1
-            continue
-        accepted[w] = LEMMA_OF[w]
-    elif w in IRREGULAR:
-        accepted[w] = w
-    elif w in TOP10K and w not in WN_ANY:
-        # function words (with, from, their, ...) that WordNet does not cover
-        accepted[w] = w
-    else:
-        reasons['not in WordNet / frequency list'] += 1
-for w in IRREGULAR + ['their', 'there', 'these', 'those', 'whose', 'which', 'whom']:
-    if not junk(w):
-        accepted.setdefault(w, w)
-# everyday words the base list lacks, admitted because a category source vouches for them
-EXT = load_external()
-admitted = 0
-for f, ws in EXT.items():
-    for w, srcs in ws.items():
-        if w in accepted or junk(w): continue
-        # a corpora-only word must also be in dwyl; Wiktionary and the hand lists are dictionaries in their own right
-        if w in ALPHA or srcs & {'wiktionary', 'curated'}:
-            if w in WN_ANY and w not in WN_LOWER and 'curated' not in srcs: continue   # WordNet knows it only capitalised: a proper noun
-            accepted[w] = w; admitted += 1
-            for pl in inflections(w, {'n'}):
-                if pl in ALPHA and pl not in accepted and not junk(pl): accepted[pl] = w
-print(f'  admitted {admitted} words from category sources')
-EXT_WORDS = {w for ws in EXT.values() for w in ws}
-CURATED_WORDS = {w for ws in EXT.values() for w, src in ws.items() if 'curated' in src}
-WORDS = sorted(accepted)
-INDEX = {w: i for i, w in enumerate(WORDS)}
-print(f'  {len(WORDS)} words accepted; rejected: {dict(reasons)}')
-
-# ---------------------------------------------------------------------------------------------
-# 5. Commonness tier: 0 = very common ... 5 = obscure
-# ---------------------------------------------------------------------------------------------
-def total_tag(w):
-    return sum(s['tag'] for s in senses(w))
 
 # irregular forms -> base word (froze -> freeze, mice -> mouse), so they are as familiar as their base
 EXC = dict(p.split(':') for p in '''men:man women:woman children:child mice:mouse geese:goose teeth:tooth feet:foot oxen:ox
@@ -456,6 +438,96 @@ spun:spin won:win shone:shine slid:slide sprang:spring strove:strive wove:weave 
 met:meet fed:feed led:lead bled:bleed bred:breed fled:flee sped:speed shot:shoot lit:light slain:slay smote:smite
 smitten:smite trod:tread trodden:tread drove:drive driven:drive stole:steal stolen:steal woke:wake woken:wake
 shrank:shrink shrunk:shrink sank:sink sunk:sink'''.split())
+
+accepted = {}
+reasons = defaultdict(int)
+for w in ALPHA:
+    if junk(w):
+        reasons['junk/blocked'] += 1
+        continue
+    if w in WN_LOWER:
+        if w in offensive_words and not clean_sense(w):   # 'screwing' is also just a form of 'screw'
+            reasons['offensive'] += 1
+            continue
+        accepted[w] = w
+    elif w in LEMMA_OF:
+        if LEMMA_OF[w] in offensive_words or LEMMA_OF[w] in BLOCK:
+            reasons['offensive'] += 1
+            continue
+        accepted[w] = LEMMA_OF[w]
+    elif w in IRREGULAR:
+        accepted[w] = w
+    elif w in TOP10K and w not in WN_ANY and w not in NAMES and w not in BRANDS:
+        # function words (with, from, their, ...) that WordNet does not cover
+        accepted[w] = w
+    else:
+        reasons['not in WordNet / frequency list'] += 1
+for w in IRREGULAR + ['their', 'there', 'these', 'those', 'whose', 'which', 'whom']:
+    if not junk(w):
+        accepted.setdefault(w, w)
+
+def game_lemma(w):
+    """Best guess at the base word of a form only the word-game lists know."""
+    if w in LEMMA_OF: return LEMMA_OF[w]
+    if w in EXC: return EXC[w]
+    if w.endswith('men') and w[:-3] + 'man' in accepted: return w[:-3] + 'man'           # fishermen
+    for a, b in (('ies', 'y'), ('ies', 'ie'), ('es', ''), ('s', '')):                     # aunties, smoothies
+        if len(w) > len(a) + 2 and w.endswith(a) and w[:-len(a)] + b in accepted: return w[:-len(a)] + b
+    for k in sorted(EXC, key=len, reverse=True):                                        # withdrew, underwent
+        if len(k) >= 3 and w.endswith(k) and len(w) > len(k) + 1 and w[:-len(k)] + EXC[k] in accepted:
+            return w[:-len(k)] + EXC[k]
+    for a, b in (('ae', 'a'), ('i', 'us'), ('ses', 'sis'), ('a', 'on'), ('a', 'um')):       # larvae, fungi, crises, phenomena
+        if w.endswith(a) and w[:-len(a)] + b in accepted: return w[:-len(a)] + b
+    return w
+
+def proper_noun(w):
+    """Only Wordnik lists it and it is a name, a place or a brand (york, tina, pepsi): Scrabble rules say no."""
+    if w not in WORDNIK_ONLY or w in MODERN or w in EXTRA or w in WN_LOWER: return False
+    return w in NAMES or w in WN_ANY or w in BRANDS
+
+game_added = 0
+for w in sorted(GAME):
+    if w in accepted or junk(w):
+        continue
+    if proper_noun(w) or proper_noun(game_lemma(w)):
+        reasons['proper noun (name, place, brand)'] += 1
+        continue
+    lem = game_lemma(w)
+    if lem in offensive_words or lem in BLOCK:
+        reasons['offensive'] += 1
+        continue
+    accepted[w] = lem if lem in accepted or lem == w else w
+    game_added += 1
+print(f'  admitted {game_added} words from the word-game lists (Wordnik, ENABLE, extra_words.txt)')
+# Scrabble rules, whichever route let it in: a name, place or brand only Wordnik lists is not a word
+dropped = [w for w in accepted if (proper_noun(w) or (w in BRANDS and w not in WN_LOWER)) and w not in ENABLE and w not in IRREGULAR]
+for w in dropped: del accepted[w]
+reasons['proper noun (name, place, brand)'] += len(dropped)
+# everyday words the base list lacks, admitted because a category source vouches for them
+EXT = load_external()
+admitted = 0
+for f, ws in EXT.items():
+    for w, srcs in ws.items():
+        if w in accepted or junk(w): continue
+        # a corpora-only word must also be in dwyl; Wiktionary and the hand lists are dictionaries in their own right
+        if w in ALPHA or w in GAME or srcs & {'wiktionary', 'curated'}:
+            if w in WN_ANY and w not in WN_LOWER and 'curated' not in srcs: continue   # WordNet knows it only capitalised: a proper noun
+            accepted[w] = w; admitted += 1
+            for pl in inflections(w, {'n'}):
+                if (pl in ALPHA or pl in GAME) and pl not in accepted and not junk(pl): accepted[pl] = w
+print(f'  admitted {admitted} words from category sources')
+EXT_WORDS = {w for ws in EXT.values() for w in ws}
+CURATED_WORDS = {w for ws in EXT.values() for w, src in ws.items() if 'curated' in src}
+WORDS = sorted(accepted)
+INDEX = {w: i for i, w in enumerate(WORDS)}
+print(f'  {len(WORDS)} words accepted; rejected: {dict(reasons)}')
+
+# ---------------------------------------------------------------------------------------------
+# 5. Commonness tier: 0 = very common ... 5 = obscure
+# ---------------------------------------------------------------------------------------------
+def total_tag(w):
+    return sum(s['tag'] for s in senses(w))
+
 
 TAGSUM = {}
 def tier(w):
@@ -502,8 +574,11 @@ quit drive steal wake arise forbid forgive mistake overtake shrink stink sink sl
 def tier_own(w, lem):
     """0 = top ~2.7k forms (Zipf >= 4.5), 1 = >= 3.8, 2 = >= 3.2 (about the 18k forms people use most),
     3 = >= 2.5 (known, a little rarer: lilac, sleigh, trowel), 4 = >= 1.5, 5 = rarer."""
-    if lem not in WN_ANY and w not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in EXT_WORDS:
+    if lem not in WN_ANY and w not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in EXT_WORDS and w not in GAME:
         return 4
+    if w in NAMES and w not in WN_LOWER and lem not in WN_LOWER and w not in FUNCTION and w not in EXTRA \
+            and w not in MODERN and lem not in CURATED_WORDS:
+        return 4 if ZIPF.get(w, 0) >= 1.5 else 5   # kelly, morgan, garth: valid, never 'well known'
     if lem not in TAGSUM:
         TAGSUM[lem] = total_tag(lem)
     tg = TAGSUM[lem]
@@ -516,9 +591,18 @@ def tier_own(w, lem):
         return 4 if tg >= 1 else 5
     t = ztier(z)
     # vouched for only by a category list (cohen is mostly a surname): never 'well known' on its own
-    if lem not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in CURATED_WORDS:
+    if lem not in WN_ANY and w not in FUNCTION and w not in EXC and lem not in CURATED_WORDS and w not in GAME:
         t = max(t, 3)
     # the hand lists hold everyday words for their field (pinecone, gumdrop): at least 'known'
+    # only Wordnik lists it: may be a name, brand or place (york, pepsi) unless hand-checked as modern
+    if w in WORDNIK_ONLY and lem not in WN_LOWER and w not in MODERN and lem not in CURATED_WORDS and w not in FUNCTION:
+        t = max(t, 3)
+    # a word-list word WordNet knows only capitalised is a proper noun (york, gloria, texas): valid, not well known
+    if w in GAME and w not in WN_LOWER and lem not in WN_LOWER and (w in WN_ANY or lem in WN_ANY) \
+            and w not in FUNCTION and w not in EXTRA and w not in MODERN and lem not in CURATED_WORDS:
+        t = max(t, 4)
+    if w in NOT_COMMON:
+        t = max(t, 4)
     if w == lem and lem in CURATED_WORDS and z >= 1.5:
         t = min(t, 3)
     return t

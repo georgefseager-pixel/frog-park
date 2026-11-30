@@ -229,6 +229,7 @@ scallop
 scallops
 sculpin
 seahorse
+seahorses
 seal
 seals
 shad
@@ -289,6 +290,8 @@ trout
 trouts
 tuna
 tunas
+turtle
+turtles
 urchin
 urchins
 vaquita

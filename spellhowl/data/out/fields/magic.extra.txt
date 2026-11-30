@@ -10,6 +10,7 @@ demonically
 demonism
 demonisms
 diabolism
+diabolisms
 disincantation
 evocation
 evocations
@@ -22,7 +23,9 @@ incantationist
 invocation
 invocations
 jujus
+mojoes
 mojos
+necromancies
 obiism
 obiisms
 philter
@@ -35,9 +38,11 @@ seidr
 spellbook
 spellcraft
 spellwork
+thaumaturgies
 thaumaturgy
 theurgies
 theurgy
+witchcrafts
 witcheries
 witchiness
 witchism

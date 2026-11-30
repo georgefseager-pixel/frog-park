@@ -14,6 +14,7 @@ ash
 ashes
 asparagus
 aubergine
+aubergines
 auburn
 avocado
 avocados
@@ -48,6 +49,8 @@ browns
 bubblegum
 buff
 buffs
+burgundies
+burgundy
 butterscotch
 camel
 camels
@@ -59,6 +62,8 @@ cardinals
 carmine
 carnation
 carnations
+cerulean
+ceruleans
 charcoal
 cherries
 cherry
@@ -66,9 +71,13 @@ chestnut
 chestnuts
 chocolate
 chocolates
+chroma
+chromas
 cinnamon
 claret
 clarets
+cobalt
+cobalts
 cocoa
 coffee
 coffees
@@ -87,6 +96,8 @@ cyan
 cyans
 dandelion
 dandelions
+denim
+denims
 drab
 dun
 duns
@@ -112,9 +123,15 @@ gray
 grays
 green
 greenish
+grey
 greyness
+greys
 hazel
 heather
+honey
+honeys
+hue
+hues
 indigo
 indigoes
 indigos
@@ -123,6 +140,8 @@ inks
 ivory
 jade
 jades
+jet
+jets
 khaki
 lavender
 lavenders
@@ -189,6 +208,8 @@ pumpkin
 pumpkins
 purple
 purplish
+rainbow
+rainbows
 raspberries
 raspberry
 red
@@ -203,6 +224,8 @@ rusts
 sable
 sables
 saffron
+sage
+sages
 salmon
 salmons
 sand

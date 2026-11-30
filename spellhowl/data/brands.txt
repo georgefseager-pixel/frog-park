@@ -1,0 +1,8 @@
+# Brand, product and place names that the word lists carry in lowercase. Scrabble rules: not words.
+pepsi fedex ubuntu siri photoshop google yahoo ebay facebook twitter instagram youtube netflix iphone ipad
+ios android windows xbox playstation nintendo lego legos kleenex coke starbucks tesla nike adidas
+# places, teams, awards, foreign articles and other proper nouns the lists carry in lowercase
+vegas malibu marseille marseilles cheshire donegal napa britannia covent amtrak reebok chipotle tetris
+bafta lohan sansa juve barca knicks mets sixers niners emmys oscars bing intel acer uva enquirer garda
+yorker overwatch smackdown burnside barnet ironman marvel
+los las les das der die und san del

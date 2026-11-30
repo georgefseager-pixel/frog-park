@@ -13,6 +13,7 @@ bangles
 beryl
 beryls
 bijou
+bling
 bloodstone
 bloodstones
 bracelet
@@ -41,6 +42,8 @@ emerald
 emeralds
 garnet
 garnets
+gem
+gems
 gemstone
 gemstones
 goldstone
@@ -85,9 +88,11 @@ sparkler
 strands
 sunstone
 tanzanite
+tanzanites
 topaz
 topazes
 tourmaline
+tourmalines
 turquoise
 turquoises
 zircon

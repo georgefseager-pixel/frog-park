@@ -21,6 +21,7 @@ bane
 baneful
 barbarous
 barren
+bastard
 beastly
 bereaved
 bereft
@@ -35,6 +36,7 @@ blight
 blighted
 blood
 bloodcurdling
+bloody
 bone
 bones
 brimstone
@@ -70,6 +72,7 @@ cult
 curse
 cursed
 damnation
+damned
 danger
 dangerous
 dark
@@ -113,6 +116,7 @@ distress
 doleful
 doom
 doomed
+doomful
 doomsday
 drab
 dread
@@ -151,6 +155,7 @@ foetid
 forbidding
 foreboding
 forlorn
+forsaken
 foul
 fright
 frightening
@@ -164,12 +169,14 @@ ghost
 ghostly
 ghoul
 ghoulish
+ghoulishly
 gloaming
 gloom
 gloomily
 gloomy
 glum
 goddam
+goddamned
 gore
 gory
 grave
@@ -194,6 +201,7 @@ hazard
 hazardous
 headache
 heartbroken
+hell
 hellfire
 hellish
 heresy
@@ -311,9 +319,11 @@ prey
 profane
 prowl
 prowler
+putrefied
 putrid
 queasy
 rage
+rageful
 rancid
 regret
 regretful
@@ -326,6 +336,7 @@ revenge
 revolting
 risky
 ritual
+rot
 rotten
 rotting
 ruin
@@ -341,6 +352,7 @@ scare
 scary
 scourge
 scum
+scumbag
 sepulcher
 sepulchre
 shadow
@@ -355,6 +367,7 @@ sickening
 sickly
 sinful
 sinister
+sinisterly
 skeletal
 skittish
 skull
@@ -383,6 +396,7 @@ stalker
 stench
 stinking
 storm
+suicide
 sullen
 tempest
 terrible

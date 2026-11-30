@@ -42,9 +42,11 @@ afalina
 ageneiosid
 agnath
 agnathan
+agnathans
 agnathostome
 agonid
 ahi
+ahis
 aholehole
 ahuru
 ahuruhuru
@@ -88,6 +90,8 @@ amberjacks
 amblycipitid
 amblyopsid
 ambulocetid
+amia
+amias
 amiid
 amioid
 ammocoete
@@ -120,10 +124,12 @@ anaspidid
 anchariid
 anchistioidid
 anchoveta
+anchovetas
 ancyloceratid
 anemonefish
 angelfish
 angelfishes
+anglerfishes
 anguillid
 anguilloid
 angustidontid
@@ -142,6 +148,7 @@ antennariid
 antheacherid
 anthia
 anthozoan
+anthozoans
 anthracoceratid
 anthurid
 anthuroid
@@ -227,6 +234,7 @@ atherinopsid
 atyid
 atylid
 aua
+auas
 auchenipterid
 augaptilid
 aulopid
@@ -236,6 +244,7 @@ aulostomid
 austrotilapiine
 axiid
 ayu
+ayus
 azurine
 bactritoid
 baculite
@@ -364,11 +373,13 @@ blackmouth
 blacknose
 blacksmelt
 blacktail
+blacktails
 blacktip
 blanquillo
 blanquillos
 blastoid
 blay
+blays
 bleg
 blennies
 blenniid
@@ -389,8 +400,10 @@ blowfish
 blowfishes
 blowie
 bludger
+bludgers
 blue
 blueback
+bluebacks
 bluecap
 bluecaps
 bluefin
@@ -458,11 +471,13 @@ bramid
 branchinectid
 branchiopod
 branchiopodan
+branchiopods
 branchiostegid
 branchipodid
 branchiuran
 brancoceratid
 brandling
+brandlings
 branlin
 brasse
 brat
@@ -479,8 +494,10 @@ brit
 brits
 britts
 broadbill
+broadbills
 bronzini
 brookie
+brookies
 brookinaw
 brotula
 brownie
@@ -527,6 +544,7 @@ caesionid
 calamar
 calamari
 calamaries
+calamaris
 calamars
 calamary
 calanid
@@ -557,6 +575,7 @@ canthocamptid
 capelan
 capelans
 capelins
+capizes
 caplins
 caprellid
 caproid
@@ -603,7 +622,6 @@ caudinid
 caulophrynid
 cavalla
 cavallas
-cavallies
 cavally
 cavefish
 cavefishes
@@ -621,6 +639,7 @@ centrophorid
 centropomid
 cephalocarid
 cephalopod
+cephalopods
 cepolid
 ceratiid
 ceratioid
@@ -633,7 +652,6 @@ ceros
 cestraciont
 cetacean
 cetaceans
-cetologies
 cetology
 cetomimid
 cetopsid
@@ -682,6 +700,7 @@ chimeriform
 chinook
 chinooks
 chinquapin
+chinquapins
 chionelasmatid
 chir
 chiridotid
@@ -711,6 +730,7 @@ chthamalid
 chubhead
 chubsucker
 chucklehead
+chuckleheads
 chydorid
 cichlids
 cidarid
@@ -722,6 +742,7 @@ cirrate
 cirrhitid
 cirriped
 cirripede
+cirripedes
 cirripedian
 cirripeds
 cirroteuthid
@@ -756,6 +777,7 @@ clymeniid
 clypeasteroid
 clypeastroid
 cnidarian
+cnidarians
 coalfish
 coalfishes
 cob
@@ -773,19 +795,24 @@ codfishes
 codlet
 codlings
 coelacanthid
+coelacanths
 coelenterate
 coelenterates
 coenobitid
 cofferfish
 coho
+cohoe
+cohoes
 cohos
 coilopoceratid
 coleiid
 coleoid
 coley
 colobodontid
+colorado
 comasterid
 comatulid
+comatulids
 combfish
 combfishes
 conches
@@ -843,6 +870,7 @@ cownose
 cowries
 cowry
 crabeater
+crabeaters
 crabfish
 crablet
 crabling
@@ -857,6 +885,7 @@ crappie
 crappies
 cravenoceratid
 crawdad
+crawdaddy
 crawdads
 crawfishes
 crawldad
@@ -1023,8 +1052,11 @@ dolphinfishes
 dolphinkind
 doncella
 doodlebug
+doodlebugs
 dorab
 doradid
+dorado
+dorados
 doree
 dories
 dorippid
@@ -1050,6 +1082,7 @@ echeneid
 echinacean
 echinasterid
 echinid
+echinoderms
 echinoid
 echinoids
 echinometrid
@@ -1130,6 +1163,7 @@ eulachon
 eulachons
 euphausiacean
 euphausiid
+euphausiids
 eurypharyngid
 eurypterygian
 eurysquillid
@@ -1206,9 +1240,9 @@ frogfishes
 frostfish
 frostfishes
 fugu
+fugus
 fundulid
 gade
-gades
 gadid
 gadids
 gadiform
@@ -1224,6 +1258,8 @@ galeomorph
 galeorhinid
 galloper
 gallopers
+gambusia
+gambusias
 gammarellid
 gammarid
 gammaridean
@@ -1240,7 +1276,6 @@ garpikes
 garrupa
 garvock
 gaspereau
-gaspereaus
 gasteropelecid
 gasterosteid
 gasterosteiform
@@ -1336,6 +1371,7 @@ goosefish
 goosefishes
 gorebill
 gorgonian
+gorgonians
 gorgonocephalid
 goujon
 goujons
@@ -1363,8 +1399,11 @@ greeneye
 greenfish
 greenfishes
 greenhead
+greenheads
 greenie
+greenies
 greenling
+greenlings
 gribble
 gribbles
 grig
@@ -1372,6 +1411,7 @@ grigs
 grilse
 grilses
 grinnel
+groundfishes
 grubbies
 grubfish
 grundel
@@ -1456,6 +1496,7 @@ hectocotylus
 heikegani
 helicoplacoid
 helleri
+helleris
 hemigaleid
 hemiodontid
 hemiramphid
@@ -1490,6 +1531,7 @@ hogmollies
 hogmolly
 hogsucker
 hoki
+hokis
 holasteroid
 holibut
 holibuts
@@ -1501,6 +1543,7 @@ holoptychiid
 holostean
 holothure
 holothurian
+holothurians
 holothurid
 holothuriid
 holothurin
@@ -1529,9 +1572,9 @@ houndfishes
 houting
 huchen
 humpie
-humpies
 humuhumu
 huso
+husos
 hyalellid
 hyalid
 hybodont
@@ -1540,6 +1583,7 @@ hydra
 hydras
 hydroids
 hydrozoan
+hydrozoans
 hymenocerid
 hymenosomatid
 hyperiid
@@ -1570,7 +1614,6 @@ inconnus
 indostomid
 inermiid
 ingolfiellid
-inia
 iniid
 inioid
 inkfish
@@ -1602,6 +1645,7 @@ jeniguana
 jennies
 jenny
 jentling
+jew
 jewelfish
 jewelfishes
 jewfish
@@ -1633,8 +1677,10 @@ kelpfishes
 kentriodontid
 kentrogonid
 keta
+ketas
 khramulya
 kiack
+kiacks
 kilch
 killifishes
 kingcroaker
@@ -1653,8 +1699,10 @@ knifefish
 knifejaw
 knorhaan
 kob
+kobs
 kogiid
 koi
+kois
 kokanee
 kokanees
 kokopu
@@ -1700,11 +1748,15 @@ lancetfish
 lancetfishes
 landhopper
 langouste
+langoustes
 langoustine
+langoustines
 lant
 lanternfish
 lanternfishes
 lanternshark
+lants
+largemouths
 largie
 latid
 latimerid
@@ -1785,6 +1837,7 @@ lobotid
 lobsterette
 lobsterling
 lobtail
+lobtails
 lockchester
 lodde
 logperch
@@ -1801,10 +1854,13 @@ lophosteiform
 lophotid
 loricariid
 lotid
+lottes
 louvar
 loveniid
 lox
 loxes
+luce
+luces
 luciferid
 luciocephalid
 luderick
@@ -1839,9 +1895,12 @@ macrurans
 mademoiselles
 mado
 madrepore
+madrepores
 madtom
+madtoms
 maenid
 mahimahi
+mahimahis
 mahseer
 maigre
 majid
@@ -1850,6 +1909,7 @@ malacanthid
 malacopterygian
 malacosteine
 malacostracan
+malacostracans
 malacostracous
 malapterurid
 mangar
@@ -1859,6 +1919,7 @@ maramie
 marathonitid
 marblefish
 marena
+margates
 marron
 marrons
 marsipobranch
@@ -1866,6 +1927,7 @@ mastacembelid
 mastacembeloid
 mastigoteuthid
 masu
+masus
 matajuelo
 matie
 maties
@@ -1893,6 +1955,7 @@ megalodon
 megalomycterid
 megalopid
 megalops
+megalopses
 megamouth
 megashark
 melamphaid
@@ -1944,6 +2007,7 @@ moinid
 mojarra
 mojarras
 moki
+mokis
 molas
 molebut
 molid
@@ -1965,8 +2029,6 @@ monstrillid
 monstrilloid
 moonfish
 moonfishes
-mora
-moras
 morays
 mordaciid
 morgay
@@ -1975,6 +2037,8 @@ moringuid
 mormyrid
 mormyroid
 moronid
+morris
+morrises
 morwong
 mosquitofish
 mosquitofishes
@@ -1983,9 +2047,12 @@ mossyback
 mousefish
 mousefishes
 mouthbreeder
+mouthbreeders
 mrigal
 mudbug
+mudbugs
 mudcat
+mudcats
 mudfish
 mudfishes
 mudhopper
@@ -1993,6 +2060,7 @@ mudminnow
 mudminnows
 mudprawn
 mudskipper
+mudskippers
 mudspringer
 mudsucker
 mugilid
@@ -2005,6 +2073,7 @@ mulloid
 mulloway
 multi
 mummichog
+mummichogs
 munidid
 munidopsid
 munnopsoid
@@ -2015,7 +2084,6 @@ muraenolepidid
 muskellunge
 muskellunges
 muskie
-muskies
 muttonfish
 muttonfishes
 myctophid
@@ -2025,13 +2093,16 @@ myopsid
 myriotrochid
 mysid
 mysidacean
+mysids
 mystacocarid
 mysticete
+mysticetes
 mytilicolid
 mytilid
 myxinid
 myxinoid
 namaycush
+namaycushes
 nandid
 nannastacid
 nannosquillid
@@ -2047,6 +2118,7 @@ nase
 nauplius
 nautilid
 nautiloid
+nautiloids
 nautiluses
 nebaliacean
 nebalian
@@ -2112,6 +2184,7 @@ octopodid
 octopodiform
 octopods
 octopoteuthid
+octopussy
 ocypodan
 ocypodian
 ocypodid
@@ -2174,6 +2247,7 @@ ophiuran
 ophiure
 ophiuroid
 ophiuroidean
+ophiuroids
 opisthognathid
 opisthoproctid
 opisthoteuthid
@@ -2253,6 +2327,8 @@ palometa
 panchax
 panchaxes
 pandalid
+pandora
+pandoras
 pangasiid
 pangasius
 panoko
@@ -2289,6 +2365,7 @@ patwa
 paugie
 pauhagen
 pawk
+pawks
 paxillosidan
 payara
 pearlfish
@@ -2297,11 +2374,13 @@ pearlside
 pearlsides
 pedicellasterid
 pediculate
+pediculates
 pedinid
 peekytoe
 pegasid
 pelagothuriid
 pelecypod
+pelecypods
 peled
 pellack
 pellock
@@ -2315,11 +2394,13 @@ penaeoid
 penaeoidean
 penfish
 penk
+penks
 pennellid
 pentacerotid
 peracarid
 percichthyid
 percid
+percids
 percine
 percoid
 percoidean
@@ -2366,6 +2447,7 @@ phyllolepid
 phyllolepidid
 phyllophorid
 phyllopod
+phyllopods
 physa
 physeterid
 physeteroid
@@ -2382,6 +2464,8 @@ pikeblennies
 pikeblenny
 pikehead
 pikeminnow
+pikeminnows
+pikey
 pilchard
 pilchards
 piloceratid
@@ -2415,6 +2499,7 @@ pituriaspid
 placenticeratid
 placoderm
 placodermian
+placoderms
 placoidian
 plagiostome
 plagusiid
@@ -2425,6 +2510,7 @@ platies
 platycephalid
 platycopid
 platyfish
+platyfishes
 platyischnopid
 platyrhinid
 platytroctid
@@ -2501,6 +2587,7 @@ popeye
 popeyes
 poracanthodid
 porbeagle
+porbeagles
 porcellanid
 porcellionid
 porcpisce
@@ -2574,7 +2661,9 @@ puddingwives
 pufferfish
 pumpkingill
 pumpkinseed
+pumpkinseeds
 punkie
+punkies
 pupfish
 pupfishes
 pylochelid
@@ -2616,6 +2705,7 @@ ratfishes
 rattails
 rawaru
 razorback
+razorbacks
 razorfish
 razorfishes
 redbait
@@ -2666,6 +2756,7 @@ ritha
 rivulid
 rivuline
 rivulus
+rivuluses
 robalo
 robalos
 rochet
@@ -2703,7 +2794,6 @@ rudderfishes
 rudds
 ruff
 ruffe
-ruffes
 ruffs
 rupchanda
 rutoceratid
@@ -2725,6 +2815,7 @@ salmonids
 salmoniform
 salmonine
 salmonoid
+salmonoids
 samarid
 samlet
 samlets
@@ -2765,6 +2856,7 @@ scampi
 scaphite
 scaphites
 scaphopod
+scaphopods
 scarid
 scarus
 scatophagid
@@ -2774,13 +2866,18 @@ schizasterid
 schizothoracine
 schloenbachiid
 schnapper
+schnappers
 schoolie
 schoolmaster
 schoolmasters
+schrod
+schrods
 sciaenid
 sciaenids
 sciaenoid
+sciaenoids
 scissortail
+scissortails
 scleroderm
 sclerorhynchid
 scollop
@@ -2788,8 +2885,10 @@ scollops
 scomberesocid
 scombral
 scombrid
+scombrids
 scombriform
 scombroid
+scombroids
 scombrolabracid
 scombropid
 scoophead
@@ -2798,6 +2897,7 @@ scopelid
 scopeloid
 scophthalmid
 scorpaenid
+scorpaenids
 scorpaeniform
 scorpaenoid
 scorpene
@@ -2814,11 +2914,14 @@ scyliorhinid
 scyllarian
 scyllarid
 scyphozoan
+scyphozoans
 scytalinid
 seabream
 seadog
 seadogs
 seamare
+searobin
+searobins
 seasnail
 seaswine
 seawife
@@ -2828,6 +2931,7 @@ seerfish
 sei
 seis
 selachian
+selachians
 selenosteid
 semionotid
 sepiadariid
@@ -2848,6 +2952,7 @@ sesarmid
 sevengill
 severum
 sevruga
+sevrugas
 sewen
 sewin
 shadine
@@ -2876,6 +2981,7 @@ shotes
 shovelfish
 shovelhead
 shovelnose
+shovelnoses
 shrimpfish
 shrimplet
 shubunkin
@@ -2889,6 +2995,7 @@ siganids
 sild
 silds
 sile
+siles
 sillaginid
 sillock
 silure
@@ -2903,11 +3010,13 @@ silverfishes
 silverside
 silversides
 silvertip
+silvertips
 sinacanthid
 sinarapan
 singletail
 sinolepid
 siphonophore
+siphonophores
 siphuncule
 siscowet
 sisorid
@@ -2928,7 +3037,9 @@ slipmouth
 slug
 slugs
 slumgullion
+slumgullions
 smallie
+smallmouths
 smelts
 smolt
 smolts
@@ -2971,10 +3082,13 @@ solenostomid
 somasteroid
 somniosid
 sook
+sooks
 soupfin
 sowbug
+sowbugs
 sowpig
 spadefish
+spadefishes
 sparid
 sparids
 sparling
@@ -3027,6 +3141,7 @@ squatiniform
 squawfish
 squawfishes
 squeteague
+squeteagues
 squidder
 squiddy
 squidlet
@@ -3064,6 +3179,7 @@ stethacanthid
 stichaeid
 stichasterid
 stichopodid
+sticklebacks
 stilipedid
 stingbull
 stingfish
@@ -3072,6 +3188,7 @@ stockfish
 stockfishes
 stomapod
 stomatopod
+stomatopods
 stomiid
 stomiiform
 stonebasher
@@ -3120,6 +3237,7 @@ surmullet
 surmullets
 swai
 swallower
+swallowers
 swallowfish
 swampfish
 sweetfish
@@ -3133,6 +3251,7 @@ swordfishes
 swordick
 swordie
 swordtail
+swordtails
 symmoriid
 symmoriiform
 synallactid
@@ -3173,6 +3292,7 @@ tchaviche
 teatfish
 tegastid
 teleostean
+teleosteans
 teleostome
 teleosts
 telescopefish
@@ -3181,6 +3301,7 @@ telsid
 temorid
 tenches
 tenpounder
+tenpounders
 teraglin
 terakihi
 terapontid
@@ -3205,9 +3326,11 @@ thelodont
 thimbleeye
 thoracotrematan
 thornback
+thornbacks
 thornfish
 thornyhead
 threadfin
+threadfins
 threadfish
 threadfishes
 threefin
@@ -3220,6 +3343,8 @@ tibrie
 tiburon
 tigerfish
 tigerfishes
+tilapia
+tilapias
 tilapiine
 tilefishes
 tinkers
@@ -3295,6 +3420,7 @@ triopsid
 triplefin
 triplespine
 tripletail
+tripletails
 triportheid
 tripterygiid
 tristichopterid
@@ -3310,6 +3436,7 @@ trumpetfishes
 trunkfish
 trunkfishes
 tubenose
+tubenoses
 tubeshoulder
 tubesnout
 tubfish
@@ -3344,7 +3471,6 @@ tusks
 twaite
 twintail
 tyee
-tyees
 tylid
 uaru
 ulua
@@ -3386,6 +3512,8 @@ wananish
 warehou
 warmouth
 warmouths
+warsaw
+warsaws
 waryfish
 waspfish
 weakfish
@@ -3411,6 +3539,7 @@ whalemeat
 whalesong
 whalesucker
 whaling
+whalings
 whelk
 whelks
 whiffs
@@ -3422,6 +3551,7 @@ whiptails
 whistlefish
 whistlefishes
 whitebait
+whitebaits
 whitebelly
 whitefishes
 whitespot
@@ -3463,6 +3593,7 @@ yabby
 yellowbellies
 yellowbelly
 yelloweye
+yellowfins
 yellowfish
 yellowhead
 yellowtails

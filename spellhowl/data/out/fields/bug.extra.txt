@@ -27,6 +27,7 @@ acrolophid
 actinotrich
 adderbolt
 adelgid
+adelgids
 adelid
 adelphogamous
 adelphogamy
@@ -95,6 +96,7 @@ anobiid
 anomine
 anomopterellid
 anopheline
+anophelines
 anopluran
 anostostomatid
 antdom
@@ -140,7 +142,6 @@ apid
 apimania
 apimanias
 apiocerid
-apiologies
 apiology
 apionid
 apiphobia
@@ -148,11 +149,14 @@ apitherapy
 apivore
 apocritan
 apoditrysian
+apollo
+apollos
 apterate
 arachnidan
 arachnidial
 arachnids
 arachnoid
+arachnoids
 aradid
 araneomorph
 archaeid
@@ -176,6 +180,7 @@ armyworm
 armyworms
 arran
 arrowworm
+arrowworms
 arthropleurid
 ascalaphid
 ascid
@@ -201,6 +206,7 @@ autostichid
 awlet
 axymyiid
 backswimmer
+backswimmers
 bactrine
 baetid
 bagmoth
@@ -256,6 +262,7 @@ blepharicerid
 blissid
 bloodsuckers
 bloodworm
+bloodworms
 blowflies
 blowie
 bluebottle
@@ -276,6 +283,8 @@ bombycid
 bombycids
 bombycoid
 bombyliid
+bombyx
+bombyxes
 booklouse
 borborid
 boreid
@@ -304,6 +313,7 @@ braulid
 breezefly
 brentid
 bristletail
+bristletails
 brize
 broscine
 browntail
@@ -313,10 +323,12 @@ bryobia
 bucculatricid
 budmoth
 budworm
+budworms
 bugkind
 bugsona
 buprestid
 buprestidan
+buprestids
 burnet
 burnets
 buthid
@@ -331,6 +343,7 @@ caddid
 caddis
 caddises
 caddisworm
+caddisworms
 cadelle
 cadelles
 caeciliusid
@@ -376,6 +389,7 @@ carpenterworm
 carposinid
 cascader
 casebearer
+casebearers
 cassidine
 cassidoid
 castniid
@@ -385,6 +399,7 @@ cebrionid
 cebrionine
 cecidomyiid
 cecidosid
+cecropias
 celyphid
 cephid
 cerambycid
@@ -407,6 +422,7 @@ chactid
 chactoid
 chaerilid
 chaetognath
+chaetognaths
 chaetosomatid
 chafer
 chafers
@@ -441,6 +457,7 @@ chimabachid
 chinch
 chinches
 chironomid
+chironomids
 chironomine
 chlidanotine
 chlorocyphid
@@ -452,6 +469,7 @@ chrysalises
 chrysidid
 chrysidoid
 chrysomelid
+chrysomelids
 chrysomeline
 chrysopeleiine
 chrysopid
@@ -470,6 +488,7 @@ cicindelid
 cicindeline
 ciid
 cimbicid
+cimex
 cimicid
 cimicomorphan
 cinnabar
@@ -483,7 +502,9 @@ cladonychiid
 clavicorn
 claviger
 clearwing
+clearwings
 cleg
+clegs
 clerid
 clerids
 clipshear
@@ -498,7 +519,9 @@ coccinellid
 coccinelloid
 coccoidean
 cochineal
+cochineals
 cockchafer
+cockchafers
 coelolepid
 coelostomidiid
 coenagrionid
@@ -506,11 +529,14 @@ coenomyiid
 coleophorid
 coleopter
 coleopteran
+coleopterans
 coleopterist
+coleopterists
 coleopterology
 coleorrhynchan
 coliadine
 collembolan
+collembolans
 colletid
 colobognath
 colobognathan
@@ -562,6 +588,7 @@ crawlers
 crescentspot
 cropduster
 crotonbug
+crotonbugs
 crotonid
 cryptocercid
 cryptophagid
@@ -611,7 +638,6 @@ dayflies
 dayfly
 deathstalker
 deathwatches
-deerflies
 deerfly
 defoliator
 defoliators
@@ -630,6 +656,7 @@ dermanyssid
 dermanyssoid
 dermapteran
 dermestid
+dermestids
 derodontid
 desid
 deuterophlebiid
@@ -672,8 +699,10 @@ doid
 dolichoderine
 dolichopodid
 doodlebug
+doodlebugs
 dor
 dorbeetle
+dorbeetles
 dorbug
 dorbugs
 dorcadion
@@ -759,9 +788,11 @@ eophrynid
 epeirid
 epermeniid
 ephemeral
+ephemerals
 ephemeran
 ephemerellid
 ephemerid
+ephemerids
 ephemeron
 ephemerons
 ephemeropteran
@@ -780,6 +811,7 @@ ergates
 eriococcid
 eriocraniid
 eriophyid
+eriophyids
 eriosomatid
 ermine
 ermines
@@ -816,6 +848,7 @@ fanfoot
 fanniid
 fedrizziid
 fiddleback
+fiddlebacks
 figeater
 figeaters
 figitid
@@ -830,6 +863,7 @@ fireworms
 fishfly
 fishmoth
 fishworm
+fishworms
 flagworm
 flangetail
 flatid
@@ -839,6 +873,7 @@ fleabite
 fleabites
 fleaborne
 fleahopper
+fleahoppers
 flealike
 flinder
 fluke
@@ -865,10 +900,10 @@ formicoid
 formicophilia
 formivore
 fossor
-fossors
 fritillaries
 fritillary
 froghopper
+froghoppers
 fruitworm
 fulgorid
 fulgoroid
@@ -879,6 +914,7 @@ galerucine
 gallflies
 gallfly
 gallinipper
+gallinippers
 gamergate
 gasterophilid
 gasteruptiid
@@ -890,6 +926,7 @@ gelechiine
 gelechioid
 geocoris
 geometrid
+geometrids
 geometrine
 geometroid
 geophilid
@@ -899,6 +936,7 @@ gerrid
 glaphyrid
 glaresid
 glassworm
+glassworms
 gleg
 glomerid
 glossina
@@ -934,6 +972,7 @@ greenbugs
 greenflies
 greenfly
 greenhead
+greenheads
 grenadier
 grenadiers
 greyback
@@ -957,6 +996,7 @@ haemogamasid
 haemorrhagia
 hahniid
 hairstreak
+hairstreaks
 halacarid
 halarachnid
 halictid
@@ -1004,6 +1044,7 @@ hemerobiid
 hemimerid
 hemipter
 hemipteran
+hemipterans
 hemipteroid
 hemipteron
 hemipters
@@ -1037,6 +1078,7 @@ holothyrid
 homalonychid
 homopter
 homopteran
+homopterans
 honeybag
 hooktail
 hooktip
@@ -1056,7 +1098,9 @@ hoverfly
 hubbardiid
 hubbardiine
 huhu
+huhus
 humblebee
+humblebees
 hyblaeid
 hybosorid
 hybotid
@@ -1072,7 +1116,9 @@ hygrobiid
 hymenopodid
 hymenopter
 hymenopteran
+hymenopterans
 hymenopteron
+hymenopterons
 hyocephalid
 hypochilid
 ibaliid
@@ -1080,8 +1126,10 @@ ichneumon
 ichneumonid
 ichneumonidan
 ichneumonoid
+ichneumons
 imago
 imagoes
+imagos
 immid
 inchman
 inchworm
@@ -1108,6 +1156,7 @@ jerrymunglum
 jigger
 jiggers
 jointworm
+jointworms
 julid
 junonia
 kade
@@ -1116,8 +1165,11 @@ karakurt
 katydids
 ked
 kedani
+keds
 kelep
+keleps
 kermes
+kermeses
 kermesid
 keroplatid
 kerriid
@@ -1142,6 +1194,7 @@ ladycow
 laelapid
 laemophloeid
 lamellicorn
+lamellicorns
 lamiid
 lamiine
 lampyrid
@@ -1179,6 +1232,7 @@ leopards
 lepicerid
 lepidopter
 lepidopteran
+lepidopterans
 lepidopteron
 lepidotrich
 lepismatid
@@ -1217,6 +1271,7 @@ lonchopterid
 longhorn
 longhorns
 longicorn
+longicorns
 longlegs
 longwing
 looper
@@ -1225,14 +1280,18 @@ lophocoronid
 louseborne
 louseling
 lovebug
+lovebugs
 loxoscelid
 lucanid
 lug
 lugs
 lugworm
 lugworms
+luna
+lunas
 luperine
 lutestring
+lutestrings
 lycaenid
 lycid
 lycosid
@@ -1248,6 +1307,7 @@ lypusid
 lyreman
 macariid
 machaca
+machacas
 machaerotid
 machilid
 macrergate
@@ -1328,6 +1388,7 @@ mesostigmatid
 mesothele
 metabola
 metalmark
+metalmarks
 micrergate
 microcaddisfly
 microdontine
@@ -1346,6 +1407,7 @@ millers
 mimallonid
 minuid
 mirid
+mirids
 mistfly
 miturgid
 mnesarchaeid
@@ -1386,11 +1448,13 @@ myrmecochory
 myrmecodomatium
 myrmecolacid
 myrmecologist
+myrmecologists
 myrmecology
 myrmecomorphy
 myrmecophage
 myrmecophagy
 myrmecophile
+myrmecophiles
 myrmecophobia
 myrmeleontid
 myrmeleontoid
@@ -1408,7 +1472,9 @@ necrotaulid
 nemastomatid
 nematoceran
 nemertean
+nemerteans
 nemertine
+nemertines
 nemestrinid
 nemonychid
 nemopterid
@@ -1423,6 +1489,7 @@ nepomorphan
 nepticulid
 neriid
 neuropteran
+neuropterans
 neuropterid
 neuropteron
 nevrorthid
@@ -1457,6 +1524,7 @@ numberwing
 nycteribiid
 nymph
 nymphalid
+nymphalids
 nymphaline
 nymphid
 nymphomyiid
@@ -1484,6 +1552,7 @@ oestroid
 olethreutid
 olethreutine
 oligochaete
+oligochaetes
 oligoneurid
 ologamasid
 ommatid
@@ -1508,8 +1577,11 @@ orthagan
 ortheziid
 orthoclad
 orthophlebiid
+orthoptera
 orthopteran
+orthopterans
 orthopteroid
+orthopteroids
 orthopteron
 orthorrhaphan
 orthosia
@@ -1537,6 +1609,7 @@ palaeosetid
 palemouth
 pallopterid
 palmerworm
+palmerworms
 palmworm
 palpicorn
 palpigrade
@@ -1565,6 +1638,7 @@ passaloid
 passandrid
 pauropod
 pauropodid
+pauropods
 paussid
 paussine
 pediciid
@@ -1620,13 +1694,17 @@ phycosecid
 phylliid
 phyllocnistid
 phyllodont
+phylloxera
 phylloxeran
+phylloxeras
 phytophthirian
 phytoseiid
 pickleworm
 picobiine
 pierid
 pierine
+pierrot
+pierrots
 piesmatid
 pillworm
 pincertail
@@ -1644,11 +1722,13 @@ pismires
 pissant
 pissants
 planaria
+planarians
 planarias
 platycnemidid
 platygastrid
 platygastroid
 platyhelminth
+platyhelminths
 platypezid
 platypodid
 platypodine
@@ -1656,6 +1736,7 @@ platyrhacidan
 platystictid
 platystomatid
 plecopteran
+plecopterans
 plectreurid
 pleid
 plerergate
@@ -1664,11 +1745,14 @@ plutellid
 podocinid
 podoctid
 pogonophoran
+pogonophorans
 polistine
 polverine
 polyaspidid
 polycentropodid
+polychaetes
 polychete
+polychetes
 polyctenid
 polydesmid
 polygonid
@@ -1705,6 +1789,7 @@ protodonatoid
 protoneurid
 prototheorid
 proturan
+proturans
 psechrid
 pselaphid
 pselaphine
@@ -1716,6 +1801,7 @@ pseudococcid
 pseudogarypid
 pseudopomyzid
 pseudoscorpion
+pseudoscorpions
 pseudostigmatid
 psocid
 psocids
@@ -1749,6 +1835,7 @@ pulicid
 pulicine
 pulicous
 punchinello
+punchinellos
 punkey
 punkeys
 punkie
@@ -1776,6 +1863,7 @@ redbugs
 redhead
 redheads
 redtail
+redtails
 reduviid
 reduviids
 rhachiberothid
@@ -1843,6 +1931,7 @@ sarcopsyllid
 sarcoptid
 sarothrum
 saturniid
+saturniids
 saturniine
 saucrosmylid
 sawflies
@@ -1869,6 +1958,7 @@ scelionid
 scenopinid
 schistocerca
 schistosome
+schistosomes
 schizodactylid
 schizomid
 schizopodid
@@ -1877,9 +1967,11 @@ sciniph
 sciomyzid
 scirtid
 scissortail
+scissortails
 sclerosomatid
 scoliid
 scolopendra
+scolopendras
 scolopendrid
 scolytid
 scolytids
@@ -1893,6 +1985,7 @@ scorpionoid
 scraptiid
 screwfly
 screwworm
+screwworms
 scudder
 scurrinid
 scutigerid
@@ -1930,6 +2023,7 @@ shortwing
 shutwing
 siafu
 sialid
+sialids
 sicariid
 sierolomorphid
 signiphorid
@@ -1955,6 +2049,7 @@ sironid
 sisyrid
 skaddon
 skeletonizer
+skeletonizers
 skimmer
 skimmers
 skipjack
@@ -2006,6 +2101,7 @@ spirobolid
 spirostreptid
 spitbug
 spittlebug
+spittlebugs
 splitworm
 spodopteran
 spongeflies
@@ -2016,12 +2112,14 @@ spoonwing
 spreadwing
 spricket
 springtail
+springtails
 spurwing
 squatt
 stag
 stags
 staphyline
 staphylinid
+staphylinids
 stenochilid
 stenogastrine
 stenopelmatid
@@ -2033,6 +2131,7 @@ stephanocircid
 sternophorid
 sternorrhynchan
 sticktight
+sticktights
 stictococcid
 stigmellid
 stinkbug
@@ -2042,13 +2141,16 @@ stoneflies
 stonefly
 stratiomyid
 strawworm
+strawworms
 streamcruiser
 streblid
 strepsipteran
 stylocellid
 stylopid
+stylopids
 stylops
 superbug
+superbugs
 supercolony
 superfly
 superworm
@@ -2058,6 +2160,7 @@ swift
 swifts
 swiftwing
 swordtail
+swordtails
 sycoecine
 sycoracine
 sycoryctine
@@ -2096,6 +2199,7 @@ telegeusid
 telemid
 teleopsid
 tenebrionid
+tenebrionids
 tenebrionoid
 tengellid
 tensan
@@ -2126,6 +2230,7 @@ theridiid
 thespid
 threadtail
 threadworm
+threadworms
 thrip
 thripid
 throscid
@@ -2141,6 +2246,7 @@ thysanopter
 thysanopteran
 thysanopteron
 thysanuran
+thysanurans
 tickspider
 tiger
 tigers
@@ -2164,7 +2270,9 @@ topbar
 torridincolid
 torsalo
 tortoiseshell
+tortoiseshells
 tortricid
+tortricids
 tortricine
 tortrix
 tortrixes
@@ -2177,6 +2285,7 @@ travuniid
 travunioid
 trechaleid
 treehopper
+treehoppers
 treehugger
 trematodes
 trematurid
@@ -2190,6 +2299,7 @@ trichogrammatid
 trichogrammid
 trichopter
 trichopteran
+trichopterans
 trichopteron
 trichopterygid
 trictenotomid
@@ -2213,6 +2323,7 @@ tubuliferan
 tucandeira
 tuckerellid
 tumblebug
+tumblebugs
 tumbledung
 tungiasis
 tungid
@@ -2230,6 +2341,7 @@ tussores
 tussur
 tussurs
 twanger
+twangers
 tydeid
 tyroglyphid
 tzetze
@@ -2237,6 +2349,7 @@ tzetzes
 ulidiid
 uloborid
 ulodid
+underwings
 unicoloniality
 uraniid
 urfly
@@ -2249,13 +2362,13 @@ vanessid
 vapourer
 vapourers
 varroa
+varroas
 varroid
 vedalia
 vedalias
 veigaiid
 veliid
 vermileonid
-vespiaries
 vespiary
 vespid
 vespids
@@ -2266,6 +2379,7 @@ viceroys
 vinegaroon
 vinegarroon
 walkingstick
+walkingsticks
 waterbug
 waxworm
 waxworms
@@ -2277,10 +2391,13 @@ webworm
 webworms
 wedgetail
 weta
+wetas
 wheatworm
+wheatworms
 whipscorpion
 whirlwig
 whiteface
+whitefaces
 whiteflies
 whitetip
 wiggler
@@ -2292,6 +2409,7 @@ wolf
 wolfs
 wolves
 woodwasp
+woodwasps
 woodworms
 worker
 workers
@@ -2321,6 +2439,7 @@ zebras
 zebub
 zerconid
 zimb
+zimbs
 zodariid
 zopherid
 zorapteran

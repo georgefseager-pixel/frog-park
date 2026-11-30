@@ -1,0 +1,4 @@
+# Valid words whose web frequency comes from a place, brand or abbreviation of the same spelling:
+# they stay valid but never count as 'well known' (tier 4 at best).
+wigan goa bethesda fulham inverness khalifa bayer sha tae shri rin ich eth wis ifs bis vis att dex cor
+rancho sens bas nom haute noir ama

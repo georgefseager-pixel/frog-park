@@ -147,7 +147,6 @@ crazies
 crazy
 creeps
 cross
-crosses
 curiosity
 curious
 cynical
@@ -245,6 +244,7 @@ enthusiasm
 enthusiastic
 envious
 envy
+erotic
 euphoria
 euphoric
 exasperation
@@ -314,6 +314,7 @@ gratitude
 grief
 grievance
 grievances
+grieves
 grieving
 groggy
 grouchy
@@ -422,7 +423,9 @@ loves
 loving
 loyalty
 lubricity
+lust
 mad
+mads
 malevolence
 malice
 malicious
@@ -456,6 +459,7 @@ nervousness
 nonchalant
 nostalgia
 nostalgic
+nymphomania
 odious
 offense
 offenses
@@ -526,6 +530,7 @@ reflective
 regret
 regretful
 rejoicing
+relaxed
 relief
 reliefs
 relieved
@@ -550,6 +555,7 @@ romantic
 romantics
 rue
 sad
+sadism
 sadness
 sadomasochism
 satisfaction
@@ -572,15 +578,18 @@ serenity
 serious
 seriousness
 sexiness
+sexy
 shame
 shamed
 shames
 shock
+shocked
 shocks
 shy
 shyness
 sincere
 sincerity
+sleepy
 smug
 smugness
 solace
@@ -594,12 +603,16 @@ soulfulness
 spirit
 spite
 spiteful
+stress
+stresses
 stunned
 stupor
 submission
 submissions
 suffering
 sufferings
+sulkies
+sulky
 sullen
 sure
 surly
@@ -689,6 +702,7 @@ weary
 whim
 whims
 whimsical
+willies
 wish
 wishes
 wishful

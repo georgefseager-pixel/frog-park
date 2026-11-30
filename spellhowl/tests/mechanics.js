@@ -156,6 +156,17 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(st.growTo() === 3 && st.goodWords(3).length >= 3, `the binding screen gets a fair three-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
   }
 
+  // --- the dictionary: Scrabble-style (real words incl. modern ones; no names, brands, places; only obvious slurs/profanity out)
+  {
+    const has = (w) => L.idx(w) >= 0;
+    const want = ['avast', 'ahoy', 'yikes', 'whoever', 'congrats', 'selfie', 'blog', 'website', 'podcast', 'emoji', 'who', 'coming', 'attack', 'thus', 'cannot', 'arose', 'withdrew', 'larvae', 'balls', 'hell', 'unicorn'];
+    const not = ['york', 'pepsi', 'google', 'monday', 'june', 'eric', 'vegas', 'etc', 'fuck', 'shit'];
+    const miss = want.filter((w) => !has(w)), bad = not.filter(has);
+    ok(!miss.length, 'everyday and modern words are valid: ' + want.join(', ') + (miss.length ? ' — MISSING ' + miss : ''));
+    ok(!bad.length, 'names, brands, places, abbreviations and profanity are not: ' + not.join(', ') + (bad.length ? ' — WRONGLY VALID ' + bad : ''));
+    ok(SH.lexicon.tiers[L.idx('texas')] >= 4 && SH.lexicon.tiers[L.idx('website')] <= 2, 'old words spelled like names (texas) never count as well known; website does');
+  }
+
   // --- connotation fields: clearly dark / bright words are accepted, and none is both
   {
     const inF = (w, f) => SH.lexicon.inField(SH.lexicon.idx(w), f) > 0;

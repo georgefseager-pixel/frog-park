@@ -11,13 +11,13 @@ python3 data/build_lexicon.py    # builds data/out/ (about 8 s)
 
 | File | What it is |
 |---|---|
-| `dictionary.txt` | every accepted word (101,140), one per line, sorted |
+| `dictionary.txt` | every accepted word (216,290), one per line, sorted |
 | `dictionary_ranked.tsv` | word, commonness tier (0 = very common … 5 = obscure), wordfreq Zipf frequency, lemma |
-| `common.txt` | tiers 0–2 only (≈18.6k everyday forms) |
+| `common.txt` | tiers 0–2 only (≈19.2k everyday forms) |
 | `fields/<field>.core.txt` | clear, common members of a semantic field |
 | `fields/<field>.extra.txt` | looser members (secondary senses, rarer words, plurals) |
 | `stats.json` | counts and payload sizes |
-| `lexicon.gz.b64` | the payload inlined into the game (≈267 KB) |
+| `lexicon.gz.b64` | the payload inlined into the game (≈594 KB) |
 
 FEELING is widened the same way: curated seeds (doubt, trust, curiosity, happy, afraid…), plus
 adjectives WordNet links to feeling nouns (happiness → happy), plus main-sense synonyms of
@@ -47,15 +47,27 @@ derivational forms such as malevolent → malevolence, and pertainym adverbs are
 
 ## How it is built
 
-1. **Base list**: dwyl `words_alpha.txt` (370k). Kept only if 3–15 letters a–z, has a vowel (y counts),
-   no triple letters, and is either a lowercase WordNet lemma, a regular inflection of one
-   (generated, then confirmed against dwyl), a common irregular form, or a Google-10k word WordNet does
-   not cover (function words such as *with*, *their*). Words WordNet only knows capitalised are treated
-   as proper nouns and dropped, which also removes most abbreviations.
-2. **Safety**: npm `badwords` + LDNOOBW + our `blocklist.txt` (each entry also blocks its s/es/ed/ing
-   forms). Lemmas whose primary or every sense WordNet marks as offensive (glosses such as
-   “(ethnic slur)”, “offensive term”, or usage-domain pointers to *ethnic slur*, *disparagement*,
-   *obscenity*, *vulgarism*) are removed too.
+1. **Base list** (Scrabble-style: real words, no proper nouns, no abbreviations). Every word is 3–15
+   letters a–z with a vowel (y counts) and no triple letters, and comes from one of:
+   - dwyl `words_alpha.txt` (370k) filtered to lowercase WordNet lemmas, regular inflections of them,
+     common irregular forms, and Google-10k function words WordNet lacks (*with*, *their*);
+   - the word-game lists: **Wordnik's open wordlist** (198k, MIT; has modern words such as *blog*,
+     *selfie*, *podcast*) and **ENABLE** (173k, public domain); they add words WordNet lacks (*avast*,
+     *ahoy*, *yikes*, *whoever*, *congrats*) and irregular forms (*arose*, *withdrew*, *larvae*);
+   - `extra_words.txt` (a few hand-added words: emoji, wifi, sweetcorn) and the category sources below.
+   Proper nouns are out: a word only Wordnik lists that is a first name or surname (`raw/names.txt`:
+   US Social Security baby names and the 20k most common US Census surnames, both public domain),
+   that WordNet knows only capitalised, or that `brands.txt` lists (brands, places, teams, foreign
+   articles) is rejected. Old or dialect words ENABLE spells like names (*texas*, *paris*, *kelly*)
+   stay valid, as in Scrabble, but never count as well known (tier 4+). Wordnik's own words count
+   as well known only if `modern_words.txt` lists them (hand-checked: *website*, *blog*, *selfie*,
+   *screenshot*, *ramen*...); `not_common.txt` caps a few more that are mostly places or brands.
+2. **Safety** (obvious ones out, nothing more): slurs and pure profanity (`blocklist.txt`, sections
+   "slurs" and "always blocked") are blocked with their endings; abbreviations are blocked exactly
+   as written (so *com* no longer blocks *coming*). Every other entry of npm `badwords`, LDNOOBW and
+   our list is blocked only if no form of it has an inoffensive WordNet sense, so a word with an
+   everyday meaning stays (*balls*, *cock*, *hell*, *bitch* as a female dog, *rape* the plant). A
+   lemma is dropped for WordNet's offensive labels only when every one of its senses carries one.
 3. **Commonness tier** from the measured frequency of each form (wordfreq Zipf scale,
    `raw/wordfreq_en.tsv.gz`, made by `fetch_wordfreq.py`): tier 0 ≥ 4.5, 1 ≥ 3.8, 2 ≥ 3.2 (about the
    18k forms people use most), 3 ≥ 2.5 (known but rarer: lilac, sleigh, trowel), 4 ≥ 1.5, 5 rarer.
@@ -84,6 +96,9 @@ derivational forms such as malevolent → malevolence, and pertainym adverbs are
 | [AFINN-165](https://github.com/fnielsen/afinn) | word list: ODbL 1.0 (per the AFINN README); repository code: Apache 2.0 (`raw/afinn-LICENSE`) | connotation fields |
 | [google-10000-english](https://github.com/first20hours/google-10000-english) | **LDC terms**: derived from the Google Web Trillion Word Corpus (LDC2006T13); educational, personal and research use permitted, commercial use not recommended without an LDC licence. See `raw/google10k-LICENSE.md` | admits function words WordNet lacks (with, their); no longer used for commonness |
 | [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 by Robyn Speer, exported by `fetch_wordfreq.py` to `raw/wordfreq_en.tsv.gz` | data CC BY-SA 4.0, code Apache 2.0 (`raw/wordfreq-LICENSE.txt`, `raw/wordfreq-NOTICE.md`); includes Google Books Ngram data (http://books.google.com/ngrams) | commonness tiers |
+| [Wordnik wordlist](https://github.com/wordnik/wordlist) 2021-07-29 (`raw/wordnik-wordlist.txt`) | MIT (`raw/wordnik-LICENSE`) | base dictionary: word-game list with modern words |
+| [ENABLE](https://github.com/dolph/dictionary) (`raw/enable1.txt`) | public domain | base dictionary: word-game list |
+| US SSA baby names (via [hadley/data-baby-names](https://github.com/hadley/data-baby-names)) and US Census 2010 surnames (via [fivethirtyeight/data](https://github.com/fivethirtyeight/data)), merged into `raw/names.txt` | public domain (US government data); the fivethirtyeight repository is CC BY 4.0 | keeps names out of the dictionary |
 | Wiktionary topic categories and Thesaurus pages, fetched by `fetch_wiktionary.py` into `raw/fields/wiktionary.json`, `raw/fields/thesaurus.json` | CC BY-SA 4.0 (Wiktionary contributors) | widens the semantic fields; admits everyday words the base list lacks |
 | [dariusk/corpora](https://github.com/dariusk/corpora) category lists in `raw/fields/corpora/` | CC0 1.0 | widens the semantic fields |
 | npm [`badwords`](https://www.npmjs.com/package/badwords) 1.0.0 | MIT (`raw/badwords/package/LICENSE`) | profanity filter |

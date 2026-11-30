@@ -83,6 +83,8 @@ melons
 moong
 morello
 mulberry
+nectarine
+nectarines
 oilseed
 olive
 olives
@@ -90,6 +92,7 @@ orange
 oranges
 papaya
 papayas
+passionfruit
 peach
 peaches
 pear
@@ -98,6 +101,8 @@ persimmon
 persimmons
 pineapple
 pineapples
+pitahaya
+pitahayas
 plum
 plums
 pome
@@ -111,12 +116,18 @@ quince
 quinces
 raisin
 raisins
+rambutan
+rambutans
 rapeseed
 raspberries
 raspberry
+rhubarb
+rhubarbs
 rosehip
 samara
 samaras
+satsuma
+satsumas
 seeds
 strawberries
 strawberry

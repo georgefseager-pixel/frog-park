@@ -12,6 +12,8 @@ bronze
 bronzes
 cadmium
 caesium
+calcium
+calciums
 californium
 cerium
 cesium
@@ -38,6 +40,10 @@ iron
 lanthanum
 lead
 leads
+lithium
+lithiums
+magnesium
+magnesiums
 manganese
 mercury
 metal
@@ -55,6 +61,8 @@ pewter
 platinum
 plutonium
 polonium
+potassium
+potassiums
 praseodymium
 promethium
 radium
@@ -66,6 +74,8 @@ samarium
 scandium
 silver
 silvers
+sodium
+sodiums
 solder
 solders
 spelter

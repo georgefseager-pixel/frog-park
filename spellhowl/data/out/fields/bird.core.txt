@@ -14,6 +14,8 @@ barnacles
 baya
 biddy
 bird
+birdie
+birdies
 birds
 bittern
 blackbird
@@ -22,6 +24,8 @@ bluebird
 bluebirds
 bobolink
 bobwhite
+boobies
+booby
 brant
 budgie
 bulbul
@@ -51,10 +55,12 @@ chough
 cob
 cobs
 cochin
+cock
 cockatiel
 cockatoo
 cockatoos
 cockerel
+cocks
 condor
 condors
 coot
@@ -126,6 +132,8 @@ grosbeak
 grouse
 guan
 guillemot
+guinea
+guineas
 gull
 gulls
 harrier
@@ -148,7 +156,9 @@ ibis
 jackdaw
 jaeger
 jaegers
+jay
 jaybird
+jays
 junco
 kea
 kestrel
@@ -225,6 +235,8 @@ partridge
 peacock
 peacocks
 peafowl
+pecker
+peckers
 peckerwood
 pelican
 pelicans
@@ -326,7 +338,9 @@ thrasher
 thrashers
 thrush
 thrushes
+tit
 titmouse
+tits
 tody
 tom
 toms

@@ -1,10 +1,11 @@
 aflatoxin
+airgun
 arrow
 arrows
 axe
-axes
 bayonet
 bayonets
+bioweapon
 blade
 blades
 blowpipe
@@ -59,6 +60,8 @@ fusil
 gat
 gats
 grapeshot
+grenade
+grenades
 gun
 guns
 halberd
@@ -74,6 +77,7 @@ hatchets
 javelin
 javelins
 katana
+katanas
 kiley
 kirpan
 knife
@@ -106,6 +110,8 @@ revolver
 revolvers
 rifle
 rifles
+rocket
+rockets
 saber
 sabers
 sabre
@@ -115,6 +121,8 @@ scattergun
 scimitar
 scythe
 scythes
+shield
+shields
 shiv
 shotgun
 shotguns
@@ -124,6 +132,7 @@ slings
 slingshot
 slingshots
 slugs
+soman
 spear
 spears
 spitball
@@ -134,6 +143,9 @@ stilettos
 sword
 swords
 tabun
+torpedo
+torpedoes
+torpedos
 trident
 tridents
 wand

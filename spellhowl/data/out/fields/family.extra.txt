@@ -11,10 +11,13 @@ alloparent
 amma
 ancestresses
 antediluvian
+antediluvians
 ascendant
 ascendants
 ascendent
+ascendents
 ate
+ates
 auncle
 babcia
 babulya
@@ -25,6 +28,9 @@ bahu
 bamp
 bampy
 bapu
+bapus
+bastard
+bastards
 beaupere
 begetter
 begetters
@@ -64,7 +70,9 @@ brofur
 bros
 broski
 bubba
+bubbas
 bubbe
+bubbes
 bunso
 burdalane
 chacha
@@ -89,6 +97,7 @@ eame
 elderfather
 eldermother
 eldest
+eldests
 eldfather
 eldmother
 eme
@@ -100,9 +109,11 @@ fatherkins
 fatherling
 filicide
 filicides
+firstborns
 forbear
 forbears
 foremother
+foremothers
 foundlings
 furson
 gan
@@ -153,6 +164,7 @@ grandfolks
 grandgirl
 grandkid
 grandkiddo
+grandkids
 grandmamaw
 grandmamma
 grandmammy
@@ -172,6 +184,7 @@ grandnieces
 grandoffspring
 grandpap
 grandpapa
+grandpapas
 grandpappy
 grandpaw
 grandpawpaw
@@ -190,7 +203,6 @@ granma
 granna
 grannam
 granpappy
-grans
 grauntie
 great
 greats
@@ -217,6 +229,7 @@ kidfic
 kin
 kins
 lastborn
+lastborns
 mamarazzi
 mamaw
 mamgu
@@ -239,7 +252,6 @@ merfather
 mermother
 middleborn
 minnie
-minnies
 missises
 missuses
 mokopuna
@@ -260,9 +272,11 @@ mumfluencer
 mummykins
 mumpreneur
 mumsy
-nan
+mutha
+muthas
 nanaji
 nanna
+nannas
 nannies
 nanny
 naunt
@@ -291,12 +305,12 @@ offsprings
 oma
 opa
 opara
+opas
 oppa
 orthocousin
 papas
 papooses
 pappaw
-pappies
 pappoose
 pappooses
 pappy
@@ -348,7 +362,6 @@ shviger
 sibbie
 sibs
 signoras
-sises
 sisfur
 sistah
 sisterson
@@ -362,7 +375,6 @@ stepboy
 stepbro
 stepbrothers
 stepcousin
-stepdad
 stepdaddy
 stepdame
 stepdames
@@ -381,6 +393,7 @@ stepmamma
 stepmom
 stepmomma
 stepmommy
+stepmoms
 stepmum
 stepmummy
 stepnephew
@@ -402,6 +415,7 @@ successors
 suckling
 sucklings
 superdad
+supermoms
 superwoman
 tante
 tatee
@@ -414,7 +428,9 @@ uncs
 unky
 unnie
 uxoricide
+uxoricides
 vicereine
+vicereines
 viscountesses
 whoreson
 whoresons

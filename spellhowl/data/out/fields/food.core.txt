@@ -23,6 +23,7 @@ artichokes
 asparagus
 aspartame
 aubergine
+aubergines
 avocado
 avocados
 baba
@@ -42,6 +43,7 @@ bannock
 banquet
 banquets
 bap
+baps
 barbecue
 barbecues
 barley
@@ -73,6 +75,7 @@ blowfish
 blueberries
 blueberry
 bluefin
+boeuf
 bonbon
 bonbons
 borsch
@@ -80,6 +83,7 @@ borscht
 bosc
 bouillabaisse
 bouillon
+bourguignon
 bratwurst
 bread
 breads
@@ -87,6 +91,7 @@ breadstick
 breakfast
 breakfasts
 breast
+breasts
 brioche
 brisket
 broccoli
@@ -160,6 +165,7 @@ chipotle
 chips
 chitlins
 chives
+choc
 chocolate
 chocolates
 chorizo
@@ -196,6 +202,7 @@ confectionery
 confit
 consomme
 cookie
+cookies
 copra
 coquille
 coriander
@@ -204,6 +211,7 @@ cornbread
 cornmeal
 cos
 courgette
+courgettes
 couscous
 crab
 crabmeat
@@ -294,6 +302,8 @@ fettuccine
 fig
 figs
 finnan
+fish
+fishes
 fixings
 flank
 flanks
@@ -522,6 +532,8 @@ mess
 messes
 milk
 milks
+milkshake
+milkshakes
 milt
 mince
 mincemeat
@@ -554,6 +566,8 @@ nacho
 nachos
 neck
 necks
+nectarine
+nectarines
 noodle
 noodles
 nougat
@@ -659,6 +673,7 @@ popcorn
 popcorns
 popover
 popsicle
+popsicles
 porc
 porcupines
 porgy
@@ -699,14 +714,21 @@ quahog
 quark
 quarks
 quesadilla
+quiche
+quiches
 quince
 quinces
+radicchio
 radish
 radishes
 ragout
 raisin
 raisins
+raita
+rambutan
 ramekin
+ramen
+ramens
 rarebit
 raspberries
 raspberry
@@ -729,6 +751,7 @@ rolls
 romaine
 rosemary
 roti
+rotis
 roughage
 roulade
 round
@@ -758,6 +781,7 @@ sandwiches
 sardine
 sardines
 sashimi
+satsuma
 sauce
 sauces
 sauerkraut
@@ -777,7 +801,6 @@ seafood
 seasoning
 seasonings
 semolina
-serrano
 shad
 shank
 shanks
@@ -795,6 +818,8 @@ sirloin
 slaw
 slider
 sliders
+smoothie
+smoothies
 snack
 snacks
 snapper
@@ -814,7 +839,9 @@ sourdough
 souvlaki
 soybean
 soybeans
+soymilk
 spaghetti
+spaghettis
 spareribs
 sparling
 spice
@@ -854,6 +881,7 @@ sundae
 sundaes
 supper
 sushi
+sushis
 swallow
 swallows
 swede
@@ -901,8 +929,6 @@ toasts
 toffee
 toffees
 tofu
-toma
-tomas
 tomato
 tomatoes
 tongue
@@ -936,6 +962,7 @@ veg
 vegetable
 vegetables
 veggie
+veggies
 venison
 vermicelli
 vinaigrette

@@ -26,6 +26,7 @@ broth
 broths
 buttermilk
 cappuccino
+cappuccinos
 chai
 champagne
 chocolate
@@ -69,8 +70,12 @@ julep
 kamikaze
 kava
 kirsch
+kombucha
 kvass
+lager
+lagers
 latte
+lattes
 lemonade
 lemonades
 limeade
@@ -80,6 +85,7 @@ liquor
 liquors
 maraschino
 margarita
+margaritas
 martini
 martinis
 matcha
@@ -87,6 +93,7 @@ mate
 milk
 milks
 milkshake
+milkshakes
 mimosa
 mimosas
 mixer
@@ -94,6 +101,7 @@ mixers
 mocha
 mochas
 mojito
+mojitos
 moonshine
 nectar
 nectars
@@ -116,6 +124,8 @@ rickey
 rose
 roses
 rum
+sake
+sakes
 sambuca
 schnapps
 screwdriver

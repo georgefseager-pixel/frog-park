@@ -1,0 +1,12 @@
+# Words only Wordnik's list has (not ENABLE or WordNet). Wordnik also lists names, brands and places
+# (york, tina, pepsi), so its own words are valid but never 'well known' unless listed here:
+# everyday modern words, checked by hand from its most frequent entries.
+online offline website websites webpage webpages homepage app apps blog blogs blogger bloggers blogging
+email emails emailed inbox spam spamming login username admin tech techno cyber cybersecurity malware
+firewall firewalls metadata podcast podcasts smartphone cellphone cellphones texting texted voicemail
+voicemails selfie selfies screenshot screenshots webcam webcams webinar hashtag meme memes gif gifs wiki
+repost ebook ebooks gameplay storyline storylines manga mixtape emo glam droid merch vid vids mic mics
+telecom gotcha newbie newbies wannabe wannabes thingy bling fest mega eco ufo cardio childcare daycare
+babysitting lifespan rainforest rainforests ramen chai dumpster ceasefire crowdfunding takeaways
+kilometre kilometres coronavirus millennials meds transgender breastfeeding characterised realisation
+gonna wanna gotta kinda sorta lotta outta dunno nevermind duh meh

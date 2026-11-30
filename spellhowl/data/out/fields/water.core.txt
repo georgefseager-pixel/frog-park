@@ -1,5 +1,7 @@
 backwater
 backwaters
+bath
+baths
 bay
 bayou
 bays
@@ -26,6 +28,10 @@ downpour
 downpours
 drizzle
 drizzles
+drop
+droplet
+droplets
+drops
 embayment
 estuaries
 estuary
@@ -111,10 +117,14 @@ snow
 snowfall
 snows
 soaker
+splash
+splashes
 spray
 sprays
 spring
 springs
+steam
+steams
 strait
 stream
 streams

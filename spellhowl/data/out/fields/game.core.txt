@@ -5,14 +5,18 @@ badminton
 ball
 balloon
 balloons
+balls
 baseball
 basketball
 beano
 billiards
 bingo
+bingoes
 bingos
 blocks
 bocce
+bowling
+bowlings
 bowls
 canasta
 canfield
@@ -24,6 +28,8 @@ chess
 chesses
 conkers
 cribbage
+crossword
+crosswords
 darts
 dice
 dices
@@ -39,7 +45,6 @@ fives
 football
 footballs
 frisbee
-frisbees
 game
 games
 golf
@@ -49,6 +54,7 @@ hides
 hockey
 hoops
 hopscotch
+hopscotches
 horseshoes
 hurling
 jacks
@@ -81,8 +87,11 @@ playthings
 poker
 pokers
 polo
+puppet
+puppets
 puzzle
 puzzles
+quiz
 quoits
 rattle
 rattles
@@ -91,6 +100,8 @@ riddles
 rounders
 rugby
 rugger
+scrabble
+scrabbles
 seek
 seeks
 sevens

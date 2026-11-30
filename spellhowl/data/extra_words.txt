@@ -1,0 +1,3 @@
+# Everyday words the word-game lists (Wordnik, ENABLE) lack, admitted by hand. Scrabble-style:
+# no proper nouns (so no days, months or holidays).
+emoji emojis wifi bestie besties okay sweetcorn

@@ -1,3 +1,4 @@
+abaya
 accessories
 accessory
 accoutrement
@@ -11,6 +12,7 @@ ascot
 attire
 babushka
 balaclava
+balaclavas
 baldric
 baldrick
 balmoral
@@ -28,7 +30,11 @@ belt
 belts
 beret
 berets
+bib
+bibs
 biggin
+bikini
+bikinis
 blazer
 blazers
 bloomers
@@ -60,6 +66,9 @@ britches
 brogan
 brogue
 burka
+burkas
+burqa
+burqas
 busby
 bustier
 caftan
@@ -115,6 +124,7 @@ doublet
 dress
 dresses
 duds
+dungarees
 eveningwear
 fatigues
 fedora
@@ -151,9 +161,11 @@ helmets
 hessian
 hessians
 hijab
+hijabs
 homburg
 hood
 hoodie
+hoodies
 hoods
 hosiery
 housecoat
@@ -161,6 +173,7 @@ huarache
 jackboot
 jacket
 jackets
+jammies
 jeans
 jerkin
 jockstrap
@@ -171,6 +184,7 @@ jumpers
 jumpsuit
 jumpsuits
 kaftan
+kameez
 kepi
 kerchief
 khakis
@@ -204,8 +218,10 @@ mitten
 mittens
 moccasin
 moccasins
+muff
 muffler
 mufflers
+muffs
 napkin
 napkins
 neckerchief
@@ -221,6 +237,7 @@ nightie
 nightshirt
 nightwear
 niqab
+niqabs
 onesie
 outerwear
 overall
@@ -230,8 +247,10 @@ overcoats
 overshoe
 pajama
 pajamas
+panties
 pants
 pantsuit
+panty
 parka
 parkas
 patten
@@ -257,6 +276,7 @@ robe
 robes
 sabot
 sackcloth
+salwar
 sandal
 sandals
 saree
@@ -268,6 +288,7 @@ scarf
 scarves
 scrubs
 seatbelt
+seatbelts
 serape
 shako
 shalwar
@@ -279,6 +300,7 @@ shirt
 shirts
 shirtwaist
 shoe
+shoes
 shorts
 silks
 singlet
@@ -311,8 +333,11 @@ suspenders
 swallowtail
 sweater
 sweaters
+sweatpants
 sweats
 sweatshirt
+sweatshirts
+sweatsuit
 swimsuit
 swimsuits
 swimwear
@@ -340,6 +365,7 @@ toppers
 toque
 toupee
 tracksuit
+tracksuits
 trainers
 trappings
 trews
@@ -355,6 +381,8 @@ turban
 turbans
 turtleneck
 turtlenecks
+tutu
+tutus
 tux
 tuxedo
 tuxedos
@@ -368,6 +396,7 @@ underwear
 undies
 uniform
 uniforms
+unitard
 veil
 veils
 vest

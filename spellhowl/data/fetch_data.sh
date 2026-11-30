@@ -104,3 +104,9 @@ get https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/OFL.txt fonts/
 # pip install wordfreq==3.1.1 && python3 fetch_wordfreq.py
 get https://raw.githubusercontent.com/rspeer/wordfreq/master/LICENSE.txt raw/wordfreq-LICENSE.txt
 get https://raw.githubusercontent.com/rspeer/wordfreq/master/NOTICE.md raw/wordfreq-NOTICE.md
+
+# word-game dictionaries (Wordnik: MIT; ENABLE: public domain)
+get https://raw.githubusercontent.com/wordnik/wordlist/main/wordlist-20210729.txt raw/wordnik-wordlist.txt
+get https://raw.githubusercontent.com/wordnik/wordlist/main/LICENSE raw/wordnik-LICENSE
+get https://raw.githubusercontent.com/dolph/dictionary/master/enable1.txt raw/enable1.txt
+# raw/names.txt is committed (built once from the SSA baby-name and US Census surname files; see data/README.md)

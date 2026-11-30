@@ -2,146 +2,146 @@
  "_note": "Hand curation of 'core' field members (clear, common examples). drop: demoted to extra. add: promoted to core (only if the word is in the dictionary). Words added here also join the field if WordNet missed them.",
  "creature": {
   "drop": "martin adult argentine andrena argus beef bot brent brit captive charger crowbait das feeder female male mate molly mount queen survivor tom young whiteface slater jenny human humans mankind pet prey dun giant cows oxen",
-  "add": "wolf bear owl badger otter beaver weasel stoat lynx elk boar hedgehog moose seal walrus whale squid octopus bat raven hare stag yak ox"
+  "add": "wolf bear owl badger otter beaver weasel stoat lynx elk boar hedgehog moose seal walrus whale squid octopus bat raven hare stag yak ox unicorn wildlife pet kitty guinea hippo anteater chameleon adder dragon critters beastie"
  },
  "food": {
   "drop": "bartlett blanc cisco congo concentrate danish graham loblolly lobscouse murphy napoleon organs premix saskatoon viand hardtack sowbelly chile",
-  "add": "egg cake bun stew broth jam muffin pancake noodle porridge cheese nut olive onion carrot garlic pepper bean taco fries nachos burrito pizza burger hotdog sandwich toast pasta spaghetti sushi curry chips crisps popcorn pretzel bagel croissant waffle omelette sausage bacon ham"
+  "add": "egg cake bun stew broth jam muffin pancake noodle porridge cheese nut olive onion carrot garlic pepper bean taco fries nachos burrito pizza burger hotdog sandwich toast pasta spaghetti sushi curry chips crisps popcorn pretzel bagel croissant waffle omelette sausage bacon ham smoothie ramen fish milkshake quiche smoothies ramen"
  },
  "bodypart": {
   "drop": "ala alveolus anterior arch baroreceptor bleb bullethead costa dug epiphysis feature hilum hooks horseback intima lat leaflet lid lobule mucosa nucleolus nucleus orb parenchyma passageway pathway physiognomy pterygium receptor seat septum shunt sinusoid submucosa teat tract tubule turbinate valve vent vessel web serratus gastrocnemius jejunum ileum arteriole bronchiole cilium comb musculature myocardium neocortex pectoralis rumen spur vitals",
-  "add": "fang talon beak mane tusk whisker"
+  "add": "fang talon beak mane tusk whisker eyes feet bones teeth beard temple blood bum navel freckle"
  },
  "colour": {
   "drop": "blackness pallor shade",
-  "add": "teal cyan magenta indigo scarlet maroon beige cream rose ruby emerald azure navy olive lilac khaki lavender bronze copper mint lime plum rust sky fuchsia peach coral apricot salmon cherry lemon mustard ochre sepia umber sienna jade aqua periwinkle mauve taupe ecru sand slate ash smoke snow ink blush wine"
+  "add": "teal cyan magenta indigo scarlet maroon beige cream rose ruby emerald azure navy olive lilac khaki lavender bronze copper mint lime plum rust sky fuchsia peach coral apricot salmon cherry lemon mustard ochre sepia umber sienna jade aqua periwinkle mauve taupe ecru sand slate ash smoke snow ink blush wine rainbow grey burgundy sage honey jet cobalt denim cerulean chroma hue"
  },
  "weapon": {
   "drop": "autoloader kylie kris slug shot projectile",
-  "add": "axe bow arrow club mace flail halberd crossbow cannon bomb sling whip trident javelin rapier saber sabre katana scythe hammer staff wand slingshot boomerang catapult cutlass dirk claymore longbow blowpipe musket blunderbuss harpoon"
+  "add": "axe bow arrow club mace flail halberd crossbow cannon bomb sling whip trident javelin rapier saber sabre katana scythe hammer staff wand slingshot boomerang catapult cutlass dirk claymore longbow blowpipe musket blunderbuss harpoon shield grenade rocket torpedo"
  },
  "clothing": {
   "drop": "blue gray bikini bra briefs pantie pantyhose lingerie diaper drawers nylons stays tails weeds threads ironing laundry levis cords mac mack gallus ulster oxford aba boa derby flats wrapper accouterment clodhopper mobcap soutane",
-  "add": "cloak hood glove mitten tunic boots helmet hoodie jeans trainers sneakers leggings onesie tracksuit beanie bobble pyjamas pajamas"
+  "add": "cloak hood glove mitten tunic boots helmet hoodie jeans trainers sneakers leggings onesie tracksuit beanie bobble pyjamas pajamas bib shoes bikini dungarees tutu"
  },
  "building": {
   "drop": "bawdyhouse harem nuthouse lager hutment intrenchment breastwork bethel trestle stalls rooms suite ward wardroom pinnacle creche feedlot soddy hogan morgue privy ministry quarters packinghouse dispensary",
-  "add": "fort keep hut tent mill shed fortress citadel shop store museum bakery station office factory igloo cafe library school hospital hotel inn tavern pub bank barn stable garage warehouse lighthouse windmill castle palace temple shrine chapel cathedral pagoda mosque synagogue skyscraper bungalow cottage cabin lodge manor mansion villa chalet tower"
+  "add": "fort keep hut tent mill shed fortress citadel shop store museum bakery station office factory igloo cafe library school hospital hotel inn tavern pub bank barn stable garage warehouse lighthouse windmill castle palace temple shrine chapel cathedral pagoda mosque synagogue skyscraper bungalow cottage cabin lodge manor mansion villa chalet tower airport jail gym treehouse college flat prison stadium arena mall kennel"
  },
  "drink": {
   "drop": "geneva macon manhattan collins marc vintage perry java applejack bitters booze",
-  "add": "juice soda water tonic punch nectar latte broth shake smoothie milkshake cappuccino espresso mocha cocoa lemonade cola squash cordial tea coffee milk"
+  "add": "juice soda water tonic punch nectar latte broth shake smoothie milkshake cappuccino espresso mocha cocoa lemonade cola squash cordial tea coffee milk lager sake kombucha"
  },
  "bird": {
   "drop": "argus brent martin merlin",
-  "add": "raven wren lark heron crane stork swallow magpie starling kestrel osprey condor puffin gull quail ostrich emu canary"
+  "add": "raven wren lark heron crane stork swallow magpie starling kestrel osprey condor puffin gull quail ostrich emu canary jay birdie"
  },
  "tree": {
   "drop": "coco fuji hardtack",
-  "add": "birch cedar fir spruce yew palm cypress hazel alder larch poplar redwood sequoia chestnut baobab eucalyptus magnolia mahogany banyan acacia juniper hemlock teak bamboo oak ash elm pine maple willow beech holly rowan"
+  "add": "birch cedar fir spruce yew palm cypress hazel alder larch poplar redwood sequoia chestnut baobab eucalyptus magnolia mahogany banyan acacia juniper hemlock teak bamboo oak ash elm pine maple willow beech holly rowan hawthorn evergreen"
  },
  "flower": {
   "drop": "veronica catkin",
-  "add": "rose tulip lily violet iris lotus lilac jasmine marigold dandelion daffodil carnation lavender pansy bluebell buttercup clover crocus snowdrop primrose cowslip foxglove hyacinth geranium begonia dahlia zinnia petunia freesia gardenia hibiscus poinsettia azalea camellia wisteria honeysuckle heather thistle cornflower forget sweetpea edelweiss"
+  "add": "rose tulip lily violet iris lotus lilac jasmine marigold dandelion daffodil carnation lavender pansy bluebell buttercup clover crocus snowdrop primrose cowslip foxglove hyacinth geranium begonia dahlia zinnia petunia freesia gardenia hibiscus poinsettia azalea camellia wisteria honeysuckle heather thistle cornflower forget sweetpea edelweiss wildflower petal bouquet posy magnolia blooms blossoms"
  },
  "feeling": {
   "drop": "despite harassment ego fit fever tendency torture taste sensuality impulse stewing letdown brotherhood compatibility nirvana",
-  "add": ""
+  "add": "relaxed sulky sleepy shocked stress"
  },
  "vehicle": {
   "drop": "berlin clarence bogy gig hulk kamikaze missile carrier fighter surrey sulky teacart",
-  "add": "sled sleigh bus train canoe raft van"
+  "add": "sled sleigh bus train canoe raft van firetruck cab tram bike scooter motorbike motorcycle blimp sledge skateboard"
  },
  "metal": {
   "drop": "barium beryllium calcium lithium magnesium potassium sodium",
-  "add": "gold"
+  "add": "gold lithium magnesium sodium calcium potassium"
  },
  "music": {
   "drop": "bones modulation phrase score string suite trio lied",
-  "add": "lute horn bugle lyre organ tuba tambourine tune melody chord rhythm song hymn carol ballad anthem lullaby chant ditty beat note harmony verse chorus jingle"
+  "add": "lute horn bugle lyre organ tuba tambourine tune melody chord rhythm song hymn carol ballad anthem lullaby chant ditty beat note harmony verse chorus jingle keyboard choir band orchestra concert country lyrics sax pop solo duet"
  },
  "water": {
   "drop": "breakers swash laguna",
-  "add": "puddle marsh swamp fountain spring well tide ice dew mist fog flood rain sea ocean lake river stream brook creek pond pool geyser waterfall rapids canal bay lagoon fjord estuary delta surf spray foam drizzle shower sleet hail snow"
+  "add": "puddle marsh swamp fountain spring well tide ice dew mist fog flood rain sea ocean lake river stream brook creek pond pool geyser waterfall rapids canal bay lagoon fjord estuary delta surf spray foam drizzle shower sleet hail snow steam bath splash drop droplet"
  },
  "fruit": {
   "drop": "bartlett brazil corn saskatoon seed seedpod acorn nut citron",
-  "add": "peach plum cherry fig date lime kiwi mango papaya apricot raspberry blueberry cranberry pineapple watermelon tangerine quince olive"
+  "add": "peach plum cherry fig date lime kiwi mango papaya apricot raspberry blueberry cranberry pineapple watermelon tangerine quince olive nectarine passionfruit satsuma rhubarb pitahaya rambutan"
  },
  "tool": {
   "drop": "cutlery jigsaw triphammer sander",
-  "add": "saw drill wrench pliers shovel rake trowel file awl anvil tongs ladle needle scissors shears sickle scythe mallet crowbar ladder level spanner screwdriver hacksaw chisel plane pickaxe wheelbarrow hoe pitchfork secateurs tape ruler compass"
+  "add": "saw drill wrench pliers shovel rake trowel file awl anvil tongs ladle needle scissors shears sickle scythe mallet crowbar ladder level spanner screwdriver hacksaw chisel plane pickaxe wheelbarrow hoe pitchfork secateurs tape ruler compass vice bucket torch hatchet clamp nail screw nut broom pin sander"
  },
  "furniture": {
   "drop": "bar booth counter chesterfield davenport escritoire fauteuil",
-  "add": "shelf mattress hammock cupboard rug mirror sideboard dresser cabinet bookcase wardrobe ottoman footstool rocker recliner futon bunk cot crib cradle bench pew throne lamp"
+  "add": "shelf mattress hammock cupboard rug mirror sideboard dresser cabinet bookcase wardrobe ottoman footstool rocker recliner futon bunk cot crib cradle bench pew throne lamp drawers cushion pillow drawer beanbag"
  },
  "gem": {
   "drop": "bead cufflink pin stickpin strand",
-  "add": "sapphire emerald topaz amethyst crystal quartz amber jet pearl opal garnet onyx agate jasper beryl peridot citrine tourmaline turquoise lapis moonstone bloodstone zircon tanzanite aquamarine"
+  "add": "sapphire emerald topaz amethyst crystal quartz amber jet pearl opal garnet onyx agate jasper beryl peridot citrine tourmaline turquoise lapis moonstone bloodstone zircon tanzanite aquamarine gem"
  },
  "myth": {
   "drop": "character saint lohan psychopomp divinity",
-  "add": "giant unicorn phoenix wraith specter spectre ghost spirit wizard sprite nymph centaur cyclops goblin hydra kraken wyvern yeti golem siren dryad gorgon basilisk chimera werewolf zombie dragon fairy elf pixie gnome dwarf troll ogre imp mermaid merman pegasus griffin gryphon banshee vampire mummy ghoul leviathan sasquatch genie djinn"
+  "add": "giant unicorn phoenix wraith specter spectre ghost spirit wizard sprite nymph centaur cyclops goblin hydra kraken wyvern yeti golem siren dryad gorgon basilisk chimera werewolf zombie dragon fairy elf pixie gnome dwarf troll ogre imp mermaid merman pegasus griffin gryphon banshee vampire mummy ghoul leviathan sasquatch genie djinn sorcerer titan sphinx hero"
  },
  "bug": {
   "drop": "queen",
-  "add": "ant bee wasp hornet fly gnat midge moth beetle ladybird ladybug spider flea tick louse mosquito cricket grasshopper locust caterpillar butterfly dragonfly damselfly firefly glowworm termite cockroach centipede millipede worm earthworm earwig aphid scorpion weevil maggot grub larva bumblebee mantis woodlouse"
+  "add": "ant bee wasp hornet fly gnat midge moth beetle ladybird ladybug spider flea tick louse mosquito cricket grasshopper locust caterpillar butterfly dragonfly damselfly firefly glowworm termite cockroach centipede millipede worm earthworm earwig aphid scorpion weevil maggot grub larva bumblebee mantis woodlouse slug snail"
  },
  "sealife": {
   "drop": "",
-  "add": "fish shark whale dolphin porpoise octopus squid crab lobster shrimp prawn jellyfish starfish seahorse eel cod salmon tuna trout herring sardine mackerel plaice haddock clam oyster mussel cockle scallop urchin seal walrus manatee coral plankton krill orca stingray barnacle anemone minnow carp pike goldfish"
+  "add": "fish shark whale dolphin porpoise octopus squid crab lobster shrimp prawn jellyfish starfish seahorse eel cod salmon tuna trout herring sardine mackerel plaice haddock clam oyster mussel cockle scallop urchin seal walrus manatee coral plankton krill orca stingray barnacle anemone minnow carp pike goldfish turtle"
  },
  "vegetable": {
   "drop": "chile chips murphy",
-  "add": "carrot potato onion pea bean cabbage lettuce leek celery turnip parsnip beetroot beet broccoli cauliflower spinach kale cucumber pumpkin squash marrow radish garlic corn sprout courgette zucchini aubergine eggplant pepper tomato yam swede artichoke asparagus okra chard"
+  "add": "carrot potato onion pea bean cabbage lettuce leek celery turnip parsnip beetroot beet broccoli cauliflower spinach kale cucumber pumpkin squash marrow radish garlic corn sprout courgette zucchini aubergine eggplant pepper tomato yam swede artichoke asparagus okra chard sweetcorn"
  },
  "sweet": {
   "drop": "charlotte",
-  "add": "cake cookie biscuit candy sweet toffee fudge chocolate lollipop donut doughnut cupcake muffin pie tart pudding custard jelly jam honey syrup icing frosting sundae sorbet marshmallow caramel brownie truffle meringue macaroon gumdrop licorice liquorice trifle crumble gateau eclair scone treacle nougat praline bonbon"
+  "add": "cake cookie biscuit candy sweet toffee fudge chocolate lollipop donut doughnut cupcake muffin pie tart pudding custard jelly jam honey syrup icing frosting sundae sorbet marshmallow caramel brownie truffle meringue macaroon gumdrop licorice liquorice trifle crumble gateau eclair scone treacle nougat praline bonbon jellybean humbug sugar sprinkles bubblegum mint macaron"
  },
  "sport": {
   "drop": "singles",
-  "add": "football soccer tennis golf cricket rugby hockey baseball basketball netball swimming running racing boxing judo karate fencing archery cycling skiing skating surfing rowing sailing diving climbing wrestling polo bowling darts snooker badminton volleyball squash lacrosse gymnastics athletics marathon"
+  "add": "football soccer tennis golf cricket rugby hockey baseball basketball netball swimming running racing boxing judo karate fencing archery cycling skiing skating surfing rowing sailing diving climbing wrestling polo bowling darts snooker badminton volleyball squash lacrosse gymnastics athletics marathon pool sprint snowboarding hiking triathlon"
  },
  "job": {
   "drop": "agent general doc",
-  "add": "baker farmer doctor nurse teacher chef cook pilot sailor soldier knight miner builder plumber painter artist writer singer dancer actor judge lawyer vet dentist clerk guard smith blacksmith tailor carpenter butcher grocer fisherman shepherd gardener postman scientist professor librarian beekeeper potter weaver cobbler jeweller jeweler mechanic engineer firefighter police officer waiter cashier banker astronaut"
+  "add": "baker farmer doctor nurse teacher chef cook pilot sailor soldier knight miner builder plumber painter artist writer singer dancer actor judge lawyer vet dentist clerk guard smith blacksmith tailor carpenter butcher grocer fisherman shepherd gardener postman scientist professor librarian beekeeper potter weaver cobbler jeweller jeweler mechanic engineer firefighter police officer waiter cashier banker astronaut postie prince princess wizard witch poet nanny vicar king queen clown magician"
  },
  "weather": {
   "drop": "draft elements bolt",
-  "add": "rain snow sleet hail wind breeze gale storm thunder lightning cloud fog mist drizzle shower sun sunshine frost ice rainbow tornado hurricane typhoon cyclone blizzard drought heatwave dew monsoon squall gust haze smog flurry downpour cloudburst"
+  "add": "rain snow sleet hail wind breeze gale storm thunder lightning cloud fog mist drizzle shower sun sunshine frost ice rainbow tornado hurricane typhoon cyclone blizzard drought heatwave dew monsoon squall gust haze smog flurry downpour cloudburst sunny rainy cloudy stormy frosty icy windy foggy snowy misty"
  },
  "land": {
   "drop": "bank",
-  "add": "hill mountain valley cliff cave beach shore coast island desert forest wood meadow field plain plateau canyon gorge ravine glen dale volcano dune marsh swamp moor heath peak ridge slope bank crag knoll mesa delta cove bay peninsula isthmus glacier tundra prairie savanna jungle"
+  "add": "hill mountain valley cliff cave beach shore coast island desert forest wood meadow field plain plateau canyon gorge ravine glen dale volcano dune marsh swamp moor heath peak ridge slope bank crag knoll mesa delta cove bay peninsula isthmus glacier tundra prairie savanna jungle woods bog summit orchard garden park lake river"
  },
  "space": {
   "drop": "globe",
-  "add": "star sun moon planet comet meteor meteorite asteroid galaxy nebula orbit rocket astronaut cosmos universe nova supernova eclipse constellation satellite earth quasar pulsar spaceship spacecraft telescope crater"
+  "add": "star sun moon planet comet meteor meteorite asteroid galaxy nebula orbit rocket astronaut cosmos universe nova supernova eclipse constellation satellite earth quasar pulsar spaceship spacecraft telescope crater alien mars venus mercury sky"
  },
  "shape": {
   "drop": "sector",
-  "add": "circle square triangle rectangle oval star heart diamond cube sphere cone cylinder pyramid hexagon pentagon octagon spiral ring arc line dot crescent prism polygon rhombus ellipse kite oblong cross arrow"
+  "add": "circle square triangle rectangle oval star heart diamond cube sphere cone cylinder pyramid hexagon pentagon octagon spiral ring arc line dot crescent prism polygon rhombus ellipse kite oblong cross arrow zigzag"
  },
  "dance": {
   "drop": "",
-  "add": "waltz tango ballet jig reel polka salsa disco samba rumba foxtrot twist conga hula jive limbo minuet bolero flamenco tap swing mambo hornpipe quickstep cancan boogie breakdance"
+  "add": "waltz tango ballet jig reel polka salsa disco samba rumba foxtrot twist conga hula jive limbo minuet bolero flamenco tap swing mambo hornpipe quickstep cancan boogie breakdance cha ceilidh twirl pirouette hoedown shuffle"
  },
  "game": {
   "drop": "numbers hide",
-  "add": "chess checkers draughts tag hopscotch marbles cards poker bingo dominoes jigsaw puzzle doll teddy kite yoyo ball top rattle blocks skittles quoits darts snap dice charades riddle tiddlywinks conkers hide seek rounders frisbee"
+  "add": "chess checkers draughts tag hopscotch marbles cards poker bingo dominoes jigsaw puzzle doll teddy kite yoyo ball top rattle blocks skittles quoits darts snap dice charades riddle tiddlywinks conkers hide seek rounders frisbee crossword scrabble quiz bowling puppet"
  },
  "family": {
   "drop": "partner",
-  "add": "mother father mum mom mummy mommy dad daddy parent brother sister son daughter aunt auntie uncle cousin niece nephew grandma grandpa granny gran nana grandad grandmother grandfather grandson granddaughter baby child twin wife husband sibling family stepmother stepfather"
+  "add": "mother father mum mom mummy mommy dad daddy parent brother sister son daughter aunt auntie uncle cousin niece nephew grandma grandpa granny gran nana grandad grandmother grandfather grandson granddaughter baby child twin wife husband sibling family stepmother stepfather children twins nan stepdad"
  },
  "sound": {
   "drop": "",
-  "add": "bang boom buzz hum crash clap click clink ding dong ping pop snap crack thud thump whoosh hiss roar growl purr meow woof moo baa oink quack tweet chirp squeak creak rattle rumble splash drip tick tock beep honk toot whistle jingle chime clang clatter screech squawk howl bark neigh croak"
+  "add": "bang boom buzz hum crash clap click clink ding dong ping pop snap crack thud thump whoosh hiss roar growl purr meow woof moo baa oink quack tweet chirp squeak creak rattle rumble splash drip tick tock beep honk toot whistle jingle chime clang clatter screech squawk howl bark neigh croak giggle laugh hoot shout yell echo"
  },
  "magic": {
   "drop": "",
-  "add": "magic spell charm hex curse potion wand wizard witch sorcerer sorceress sorcery enchantment incantation rune ritual cauldron broomstick crystal amulet talisman elixir conjure illusion mystic mage warlock oracle prophecy alchemy alchemist enchanter enchantress grimoire familiar cantrip glamour jinx"
+  "add": "magic spell charm hex curse potion wand wizard witch sorcerer sorceress sorcery enchantment incantation rune ritual cauldron broomstick crystal amulet talisman elixir conjure illusion mystic mage warlock oracle prophecy alchemy alchemist enchanter enchantress grimoire familiar cantrip glamour jinx abracadabra fortune trick enchant bewitch"
  }
 }

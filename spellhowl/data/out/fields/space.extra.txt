@@ -46,7 +46,9 @@ polestars
 primaries
 primary
 protoplanet
+protoplanets
 protostar
+protostars
 quasistar
 quasistellar
 radioloud
@@ -54,7 +56,9 @@ radioquiet
 starlet
 starlets
 subdwarf
+subdwarfs
 substar
+supergiants
 superkilonova
 superplanet
 supersun

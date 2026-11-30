@@ -16,6 +16,8 @@ blossoms
 bluebell
 bluebells
 bluebottle
+bouquet
+bouquets
 bud
 buds
 buttercup
@@ -94,6 +96,8 @@ lilies
 lily
 lotus
 lotuses
+magnolia
+magnolias
 marguerite
 marigold
 marigolds
@@ -106,6 +110,8 @@ pansies
 pansy
 peonies
 peony
+petal
+petals
 petunia
 petunias
 pink
@@ -114,6 +120,8 @@ poinsettia
 poinsettias
 poppies
 poppy
+posies
+posy
 primrose
 primroses
 raceme
@@ -148,6 +156,8 @@ violet
 violets
 wallflower
 wallflowers
+wildflower
+wildflowers
 wisteria
 wisterias
 zinnia

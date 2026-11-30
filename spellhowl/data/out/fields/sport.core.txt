@@ -5,7 +5,9 @@ archeries
 archery
 athletics
 badminton
+badmintons
 ball
+balls
 baseball
 baseballs
 basketball
@@ -20,6 +22,7 @@ bullfighting
 casting
 castings
 climbing
+climbings
 cockfighting
 coursing
 cricket
@@ -29,6 +32,7 @@ cycling
 cyclings
 darts
 diving
+divings
 doubles
 dressage
 ducking
@@ -44,6 +48,7 @@ golfs
 grappling
 gymnastics
 handball
+hiking
 hockey
 hockeys
 hoops
@@ -61,10 +66,15 @@ marathon
 marathons
 motorcycling
 netball
+netballs
+paintball
+paintballs
 pallone
 pelota
 polo
 polos
+pool
+pools
 pugilism
 quoits
 racing
@@ -92,12 +102,16 @@ sledding
 snooker
 snookers
 snorkeling
+snowboarding
+snowboardings
 soccer
 soccers
 softball
 sport
 sportfishing
 sports
+sprint
+sprints
 squash
 squashes
 stickball
@@ -109,6 +123,8 @@ swimmings
 tennis
 tennises
 tobogganing
+triathlon
+triathlons
 trolling
 tumbling
 volleyball

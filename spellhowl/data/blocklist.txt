@@ -1,5 +1,7 @@
 # Extra blocklist for SPELLHOWL, applied on top of the npm "badwords" list and LDNOOBW.
-# One word per line. Each entry also blocks its simple inflections (s, es, ed, ing, er, ers, y).
+# One word per line. Slurs are always blocked (with their endings); abbreviations are blocked exactly as
+# written; every other entry is blocked only if it has no clean dictionary sense (WordNet), so a word
+# with an innocent meaning (balls, cock, rape the plant) stays playable. Scrabble-style: obvious ones out.
 # Slurs, sexual terms, scatology, drugs and anything we would not want a monster to shout.
 # --- slurs and disparaging terms ---
 nigger
@@ -37,16 +39,13 @@ kraut
 jap
 mick
 polack
-hun
 fag
 faggot
 faggy
 dyke
-dike
 tranny
 shemale
 homo
-queer
 poof
 pouf
 poofter
@@ -73,9 +72,23 @@ harlot
 strumpet
 trollop
 wench
-bitch
 cunt
 twat
+# --- always blocked: profanity with no everyday meaning ---
+fuck
+fucker
+motherfucker
+shit
+shitty
+bullshit
+cunt
+twat
+wank
+wanker
+asshole
+arsehole
+dickhead
+piss
 # --- sexual / anatomical ---
 penis
 vagina

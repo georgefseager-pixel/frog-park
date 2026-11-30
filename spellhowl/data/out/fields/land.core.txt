@@ -18,6 +18,8 @@ berg
 berm
 bluff
 bluffs
+bog
+bogs
 bonanza
 bottom
 bottoms
@@ -78,6 +80,8 @@ foreland
 foreshore
 forest
 forests
+garden
+gardens
 glacier
 glaciers
 glen
@@ -122,7 +126,9 @@ jungles
 knoll
 knolls
 kopje
+lake
 lakefront
+lakes
 lakeshore
 lakeside
 landfall
@@ -150,6 +156,10 @@ mountainside
 mountainsides
 nullah
 oceanfront
+orchard
+orchards
+park
+parks
 peak
 peaks
 peninsula
@@ -171,11 +181,14 @@ ravine
 ravines
 reef
 ridge
+ridgeline
 ridges
+river
 riverbank
 riverbanks
 riverbed
 riverbeds
+rivers
 sandbank
 sandbar
 sandpit
@@ -204,6 +217,8 @@ springs
 strand
 strands
 streambed
+summit
+summits
 swale
 swamp
 swamps
@@ -230,5 +245,6 @@ wash
 washes
 waterside
 wood
+woods
 wormhole
 wormholes

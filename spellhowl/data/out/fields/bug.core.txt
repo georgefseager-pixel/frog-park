@@ -141,6 +141,10 @@ sciara
 scorpion
 scorpions
 silverfish
+slug
+slugs
+snail
+snails
 spider
 spiders
 tapeworm

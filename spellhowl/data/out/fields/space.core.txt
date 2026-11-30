@@ -1,3 +1,5 @@
+alien
+aliens
 asteroid
 asteroids
 astronaut
@@ -19,6 +21,10 @@ galaxies
 galaxy
 globes
 lodestar
+mars
+marses
+mercuries
+mercury
 meteor
 meteorite
 meteorites
@@ -43,7 +49,10 @@ rocket
 rockets
 satellite
 satellites
+skies
+sky
 spacecraft
+spacecrafts
 spaceship
 spaceships
 star
@@ -57,3 +66,4 @@ telescope
 telescopes
 universe
 universes
+venus

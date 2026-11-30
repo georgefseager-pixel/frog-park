@@ -1,5 +1,4 @@
 almirah
-ambries
 ambry
 amud
 antimacassar
@@ -14,8 +13,6 @@ bar
 barstool
 barstools
 bassinets
-beanbag
-beanbags
 bedchair
 bedchairs
 bedframe
@@ -45,7 +42,9 @@ cacqueteuse
 cacqueteuses
 campstool
 campstools
+carpetings
 carrycot
+carrycots
 case
 cases
 cathedras
@@ -68,6 +67,7 @@ chiffonier
 chiffoniers
 chowki
 closestool
+closestools
 clothespress
 clothespresses
 commissaries
@@ -85,7 +85,6 @@ credence
 credences
 credenzas
 creepie
-creepies
 curule
 cuttystool
 dais
@@ -104,13 +103,11 @@ dinettes
 disk
 disks
 divans
-doolies
 dooly
 drape
 draperies
 drapery
 drapes
-drawer
 drop
 drops
 drugget
@@ -122,6 +119,7 @@ escritoires
 etagere
 etageres
 faldstool
+faldstools
 fauteuil
 fauteuils
 festoon
@@ -132,6 +130,7 @@ fitments
 fitting
 fittings
 flatpack
+flatpacks
 footrests
 frontal
 frontals
@@ -139,13 +138,17 @@ furni
 furnitures
 gateleg
 gatelegged
+gatelegs
 glass
 gueridon
 gueridons
+hallstand
+hallstands
 hassock
 hassocks
 headwings
 hearthrug
+hearthrugs
 highboy
 highboys
 highchairs
@@ -164,6 +167,7 @@ lounge
 lounger
 loungers
 lounges
+loveseats
 lowboy
 lowboys
 lower
@@ -172,6 +176,7 @@ manchette
 mantle
 mantles
 meatsafe
+minibars
 musnud
 nammad
 nest
@@ -179,6 +184,7 @@ nests
 nightstand
 nightstands
 numdah
+numdahs
 oilcloth
 oilcloths
 pall
@@ -207,6 +213,7 @@ sacks
 seat
 secretaire
 sectional
+sectionals
 settees
 settle
 settles
@@ -256,4 +263,5 @@ whatnot
 whatnots
 worktables
 worktop
+worktops
 zaisu

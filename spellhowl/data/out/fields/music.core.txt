@@ -10,12 +10,15 @@ arias
 arietta
 arpeggio
 backbeat
+baggies
 baggy
 bagpipe
 bagpipes
 balalaika
 ballad
 ballads
+band
+bands
 banjo
 baritone
 bass
@@ -52,6 +55,8 @@ chanter
 chants
 chime
 chimes
+choir
+choirs
 chorale
 chorales
 chord
@@ -63,11 +68,15 @@ clarinet
 clarinets
 clarion
 clavichord
+concert
 concerto
 concertos
+concerts
 continuo
 contrabass
 cornet
+countries
+country
 cymbal
 cymbals
 diapason
@@ -85,6 +94,8 @@ drums
 dub
 dubs
 dubstep
+duet
+duets
 dulcimer
 electro
 electronica
@@ -140,6 +151,8 @@ jingles
 kazoo
 kettle
 kettles
+keyboard
+keyboards
 koto
 leitmotif
 lullabies
@@ -148,6 +161,7 @@ lute
 lutes
 lyre
 lyres
+lyrics
 mandolin
 mandolins
 maraca
@@ -174,6 +188,8 @@ operetta
 opus
 oratorio
 oratorios
+orchestra
+orchestras
 orchestration
 orchestrations
 organ
@@ -192,6 +208,8 @@ pipes
 pipework
 plainchant
 plainsong
+pop
+pops
 psaltery
 punk
 quintet
@@ -210,6 +228,8 @@ rockabilly
 rocks
 rondeau
 rondo
+sax
+saxes
 saxophone
 saxophones
 scherzo
@@ -221,6 +241,9 @@ serpents
 shamisen
 sitar
 skiffle
+solo
+soloes
+solos
 sonata
 sonatas
 sonatina

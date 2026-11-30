@@ -17,6 +17,7 @@ cloud
 cloudburst
 cloudbursts
 clouds
+cloudy
 contrail
 crosswind
 cumulonimbus
@@ -40,11 +41,13 @@ firestorm
 flurries
 flurry
 fog
+foggy
 fogs
 front
 fronts
 frost
 frosts
+frosty
 fug
 gale
 gales
@@ -62,6 +65,7 @@ hurricane
 hurricanes
 ice
 ices
+icy
 inversion
 inversions
 lightning
@@ -69,6 +73,7 @@ lightnings
 mist
 mistral
 mists
+misty
 monsoon
 monsoons
 murkiness
@@ -83,7 +88,9 @@ rainfall
 rains
 rainstorm
 rainstorms
+rainy
 sandstorm
+sandstorms
 scorcher
 shower
 showers
@@ -97,6 +104,7 @@ snowfall
 snows
 snowstorm
 snowstorms
+snowy
 soaker
 souther
 southerly
@@ -106,8 +114,10 @@ squall
 squalls
 storm
 storms
+stormy
 stratus
 sun
+sunny
 suns
 sunshine
 sunshines
@@ -142,3 +152,4 @@ whirlwind
 wind
 winds
 windstorm
+windy

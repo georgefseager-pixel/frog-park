@@ -2,6 +2,8 @@ abattoir
 abattoirs
 abbey
 abode
+airport
+airports
 alcazar
 alehouse
 apartment
@@ -9,6 +11,8 @@ apartments
 apiary
 architecture
 architectures
+arena
+arenas
 auberge
 aviary
 bakehouse
@@ -46,6 +50,9 @@ bordello
 boutique
 boutiques
 brasserie
+brewpub
+brothel
+brothels
 building
 buildings
 bungalow
@@ -97,6 +104,8 @@ cloisters
 clubhouse
 coffeehouse
 coffeehouses
+college
+colleges
 commissaries
 commissary
 condo
@@ -148,6 +157,7 @@ factories
 factory
 farmhouse
 fieldwork
+flat
 fleabag
 flophouse
 florist
@@ -178,6 +188,8 @@ grocery
 guesthouse
 guesthouses
 guildhall
+gym
+gyms
 haberdashery
 halls
 hearth
@@ -209,9 +221,13 @@ igloos
 infirmary
 inn
 inns
+jail
+jails
 jakes
 keep
 keeps
+kennel
+kennels
 kirk
 laager
 lagers
@@ -228,6 +244,8 @@ lunchroom
 lunette
 madhouse
 maisonette
+mall
+malls
 manor
 manors
 manse
@@ -293,6 +311,8 @@ pizzerias
 presbyteries
 presbytery
 priory
+prison
+prisons
 pub
 pubs
 pylon
@@ -338,6 +358,8 @@ spires
 stable
 stables
 stabling
+stadium
+stadiums
 station
 stations
 steakhouse
@@ -384,6 +406,8 @@ toolshed
 tower
 towers
 toyshop
+treehouse
+treehouses
 trestles
 turret
 turrets
