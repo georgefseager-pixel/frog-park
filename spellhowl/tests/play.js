@@ -72,7 +72,7 @@ const path = require('path');
 
   await p.click('text=CONTINUE');
   const lvl = await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
-  const sv = await p.evaluate(() => ({ level: SH.game.Save.data.level, hints: SH.game.Save.data.hints }));
+  const sv = await p.evaluate(() => ({ level: SH.game.Save.data.level, palPower: SH.game.Save.data.palPower }));
   console.log('after fight 1:', JSON.stringify(sv), 'ceremonies:', lvl.join(',') || 'none');
   if (sv.level >= 2 && !lvl.includes('levelup')) { console.log('FAIL: levelled up without the level-up scene'); errs.push('levelup'); }
   await p.waitForTimeout(500);

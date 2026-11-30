@@ -1,6 +1,6 @@
 /* DOM HUD: JRPG windows, rule chips, letter tiles, bars, keyboard, speech bubble, input.
  * The game talks to it through a small API; input comes back through handlers.key(k) where k is
- * a letter 'a'..'z', '<' (delete), '!' (cast), '~' (swap) or '?' (hint). */
+ * a letter 'a'..'z', '<' (delete), '!' (cast), '~' (swap) or '?' (friend). */
 (function (G) {
   'use strict';
   const SH = G.SH;
@@ -142,7 +142,27 @@
     $('bind-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
     document.querySelector('.bind-row').classList.toggle('full', frac >= 1);
   };
-  UI.setHints = (n) => { $('hint-n').textContent = n; document.querySelector('.k-hint').disabled = n <= 0; };
+  /* the FRIEND slot (bottom left): a named critter whose name fits the rules right now.
+   * state: 'none' (nobody named yet), 'idle' (nobody fits), 'ready', 'used' */
+  let palKey = '';
+  UI.setPal = function (id, name, state) {
+    const btn = document.querySelector('.k-pal');
+    const key = id + '|' + state;
+    btn.disabled = state !== 'ready';
+    btn.dataset.state = state;
+    $('pal-name').textContent = state === 'ready' ? name : state === 'used' ? 'BUSY' : state === 'none' ? '—' : 'FRIEND';
+    if (key === palKey) return;
+    const wasReady = palKey.endsWith('|ready');
+    palKey = key;
+    const c = $('pal-ico'), x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    const art = id && SH.mapArt && SH.mapArt['critter_' + id];
+    if (art && state !== 'none') {
+      c.width = art.w; c.height = art.h;
+      const img = x.createImageData(art.w, art.h); img.data.set(SH.rig.toRGBA(art)); x.putImageData(img, 0, 0);
+    }
+    if (state === 'ready' && !wasReady) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+  };
 
   const ROMAN = ['I', 'II', 'III', 'IV'];
   /* rules: [{ text, sub, icon, sem }] bottom (oldest) first; newIdx marks the chip to animate */

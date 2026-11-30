@@ -14,8 +14,9 @@ to parry.
 and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, help and sound.
 
 **Battle:** on-screen keyboard (or a physical one): letters, **DEL** (Backspace), **CAST** (Enter),
-**SWAP** (Tab) replaces the newest rule but speeds the foe up, **HINT** (?) shows the first two
-letters of a good word.
+**SWAP** (Tab) replaces the newest rule but speeds the foe up. **FRIEND** (?, bottom left): once you
+have named a critter, its icon lights up whenever its name fits every rule on screen; tap it and it
+bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 / ×2.5 / ×3.5).
 
 ## Structure
 Title → **Petalbrook**, a flowery village you walk around, starting outside Wren's front door: home
@@ -28,7 +29,7 @@ one notices you (**!**) it hops after you and a battle starts on contact:
 - **Honey Hill** (north, Bea opens the path once a mossy slime is beaten): the boss waits on top
 
 Wren's HP carries over between battles; losing wakes you at home. Battles give EXP; each level adds
-+10 max HP plus a perk (even levels: one more hint per battle; odd levels from 3: a longer parry
++10 max HP plus a perk (even levels: named friends hit 20% harder; odd levels from 3: a longer parry
 window) and plays a short level-up scene. Species are **???** until you bind
 one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one word that obeys a full stack of rules (three, for the critters around Petalbrook) when it falls, and that word
 becomes its name in a naming ceremony (the critter reacts to the word you chose). Progress (position, HP, flags, names) is saved in `localStorage`.
@@ -49,7 +50,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
-| `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, the level-up scene and its perk, slip-away |
+| `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |
 

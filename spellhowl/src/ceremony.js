@@ -415,11 +415,11 @@
     });
   }
 
-  /* what each level brings: +10 max HP always; even levels one more hint per battle, odd levels
+  /* what each level brings: +10 max HP always; even levels friends hit 20% harder (to +100%), odd levels
    * (from 3) a slightly longer parry window. Returns the perk texts and applies them to the save. */
   function applyLevel(d, level) {
     const perks = [];
-    if (level % 2 === 0 && (d.hints ?? 3) < 6) { d.hints = (d.hints ?? 3) + 1; perks.push(`One more HINT in every battle (${d.hints})`); }
+    if (level % 2 === 0 && (d.palPower || 0) < 1) { d.palPower = Math.round(((d.palPower || 0) + 0.2) * 10) / 10; perks.push(`Your named FRIENDS hit harder (+${Math.round(d.palPower * 100)}%)`); }
     else if (level % 2 === 1 && level >= 3 && (d.parry || 0) < 0.5) { d.parry = Math.round(((d.parry || 0) + 0.1) * 10) / 10; perks.push('A little longer to PARRY every bite'); }
     return perks;
   }

@@ -3,13 +3,15 @@
  *   const b = SH.battle.create(enemyDef, player, { rng, on(type, data) })
  *   b.update(dt)          advance real time
  *   b.cast(word)          -> { ok, reason, ... } (emits 'hit' / 'invalid')
- *   b.swap(), b.hint()
+ *   b.swap()
+ *   b.palFits(word)       -> does a named friend's word fit the current rules?
+ *   b.assist(word)        -> once per fight: the friend bounds in and hits (emits 'assist')
  *
  * Monster states: idle (charging) -> windup (telegraph, shows the word it will devour) -> lunge
  * -> recover -> idle; a valid cast during windup parries -> stagger; a word of 8+ letters stuns
  * (charge frozen). Bites hurt and devour a word but never change the rules.
- * Events: start, windup, lunge, bite, hit, stun, unstun, invalid, rules, swap,
- * hint, enrage, won, lost.
+ * Events: start, windup, lunge, bite, hit, assist, stun, unstun, invalid, rules, swap,
+ * enrage, won, lost.
  */
 (function (G) {
   'use strict';
@@ -49,6 +51,13 @@
     0.025 * creditLen(word, la) + (tier >= 4 ? 0.08 : 0) + 0.04 * (word.match(RARE_CH) || []).length + 0.05 * (depth - 1));                      // bites taken on one unchanged stack before its top rule crumbles
 
   /* maxRules: the stack size this foe overloads at (a word cast on a full stack is an OVERLOAD) */
+  /* FRIEND ASSIST: once per fight, a bound critter whose name fits every current rule can bound in
+   * and hit. It is worth saving for a deeper stack: the hit is the name's normal damage times
+   * ASSIST[rules - 1], never more than ASSIST_CAP of the foe's max HP. It does not change the
+   * rules, parries a bite in progress, knocks the bite charge back and fills BIND at the full rate. */
+  const ASSIST = [1.5, 2.5, 3.5, 4.0];
+  const ASSIST_CAP = 0.5;
+
   function damageFor(word, tier, depth, combo, parry, la = STUN_LEN, maxRules = 4) {
     const rareCount = (word.match(RARE_CH) || []).length;
     let base = 5 + 3.5 * creditLen(word, la) + (tier >= 4 ? 10 : 0) + 4 * rareCount;
@@ -68,11 +77,11 @@
     const b = {
       def, player, rng,
       state: 'idle', t: 0, stateT: 0,
-      hp: player.hp ?? player.maxHp, maxHp: player.maxHp, hints: player.hints,
+      hp: player.hp ?? player.maxHp, maxHp: player.maxHp, palPower: player.palPower || 0, palUsed: false,
       foeHp: def.hp, foeMax: def.hp,
       charge: 0.15, combo: 0, enraged: false, pendingBurn: null, stunDur: 0, stunQueued: 0, bind: 0,
       stack: SH.rules.createStack(def, rng),
-      stats: { damage: 0, longest: '', maxDepth: 1, parries: 0, overloads: 0, best: null, casts: 0, misses: 0, bites: 0, stuns: 0, burned: [], words: [], time: 0, swaps: 0, hintsUsed: 0 },
+      stats: { damage: 0, longest: '', maxDepth: 1, parries: 0, overloads: 0, best: null, casts: 0, misses: 0, bites: 0, stuns: 0, burned: [], words: [], time: 0, swaps: 0, assist: null },
     };
     const windupTime = () => def.windup + (player.parryBonus || 0);
     const interval = () => (b.enraged ? def.enrageInterval : def.interval);
@@ -203,20 +212,41 @@
       return true;
     };
 
-    /* HINT: the first two letters of a good word */
-    b.hint = function () {
-      if (b.hints <= 0 || b.state === 'won' || b.state === 'lost') return null;
-      const w = b.stack.hint();
-      if (!w) return null;
-      b.hints--; b.stats.hintsUsed++;
-      const prefix = w.slice(0, 2);
-      emit('hint', { prefix, word: w, left: b.hints });
-      return prefix;
+    /* a friend's name only has to obey the rules: it can be used even if it was spoken or gobbled */
+    b.palFits = function (word) {
+      const w = String(word || '').toLowerCase(), i = L.idx(w);
+      return i >= 0 && b.stack.rules.every((r) => r.test(w, i));
+    };
+    b.assist = function (word) {
+      const w = String(word || '').toLowerCase();
+      if (b.palUsed || b.state === 'won' || b.state === 'lost' || !b.palFits(w)) return null;
+      b.palUsed = true;
+      const i = L.idx(w), depth = b.stack.rules.length, parry = b.state === 'windup';
+      const d = damageFor(w, L.tier(i), depth, 0, parry, longAt(b.stack), 99);
+      const mult = ASSIST[Math.min(ASSIST.length, depth) - 1] * (1 + b.palPower);
+      const dmg = Math.min(Math.round(d.dmg * mult), Math.round(b.foeMax * ASSIST_CAP));
+      const dealt = Math.min(dmg, b.foeHp);
+      b.foeHp = Math.max(0, b.foeHp - dmg);
+      b.stack.used.add(i);   // it was said aloud: it cannot also be cast as an ordinary word
+      const st = b.stats;
+      st.damage += dmg; st.assist = { word: w, dmg, depth };
+      if (!st.best || dmg > st.best.dmg) st.best = { word: w, dmg };
+      if (parry) {
+        st.parries++;
+        if (b.pendingBurn) b.stack.burned.delete(L.idx(b.pendingBurn));
+        b.pendingBurn = null; b.charge = 0.3; set('stagger');
+      } else if (b.state === 'idle' || b.state === 'stunned' || b.state === 'stagger') b.charge = Math.max(0, b.charge - 0.2 * depth);
+      const res = { word: w, dmg, depth, mult, parry, foeHp: b.foeHp };
+      emit('assist', res);
+      addBind(dealt / ((def.bindShare ?? BIND.share) * b.foeMax), 'assist');
+      if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
+      if (b.foeHp <= 0) { set('won'); emit('won', {}); }
+      return res;
     };
 
     emit('start', {});
     return b;
   }
 
-  SH.battle = { BIND, bindWeight, create, damageFor, pushbackFor, stunFor, longAt, creditLen, STUN_LEN, OVERLOAD_MULT };
+  SH.battle = { BIND, ASSIST, ASSIST_CAP, bindWeight, create, damageFor, pushbackFor, stunFor, longAt, creditLen, STUN_LEN, OVERLOAD_MULT };
 })(typeof window !== 'undefined' ? window : globalThis);

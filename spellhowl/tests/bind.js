@@ -79,7 +79,7 @@ const path = require('path');
   await p.waitForSelector('.ceremony .cer-go:not([disabled])', { timeout: 15000 });
   await p.screenshot({ path: path.join(out, 'bind_4b_levelup.png') });
   const lv = await p.evaluate(() => ({ card: document.querySelector('.ceremony .cer-card').textContent, d: SH.game.Save.data }));
-  ok(lv.d.level === 2 && lv.card.includes('Lv 2') && lv.card.includes('HINT') && lv.d.hints === 4, `first win: the level-up scene shows Lv 2 and its perk (hints now ${lv.d.hints})`);
+  ok(lv.d.level === 2 && lv.card.includes('Lv 2') && lv.card.includes('FRIENDS') && lv.d.palPower === 0.2, `first win: the level-up scene shows Lv 2 and its perk (friends +${lv.d.palPower * 100}%)`);
   await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await sleep(400);
   await p.evaluate(() => SH.game.showMenu());
@@ -92,6 +92,24 @@ const path = require('path');
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
   await sleep(700);
   ok(await p.evaluate(() => document.getElementById('foe-name').textContent) === word.toUpperCase(), 'the foe window uses the species name');
+  // the named jelly is now a FRIEND: its button lights up when its name fits the rules, and helps once
+  const pal0 = await p.evaluate((w) => {
+    const A = SH.rules.ATOMS, bt = SH.game.Game.battle;
+    const fits = bt.palFits(w);
+    // force a one-rule stack its name obeys (and keep the foe from biting meanwhile)
+    bt.charge = 0;
+    bt.stack.rules = [Object.assign(A.start.make(w[0]), { kind: 'start', param: w[0], family: 'start', icon: 'start' })];
+    bt.stack.pool = SH.lexicon.words.map((_, i) => i).filter((i) => SH.lexicon.words[i][0] === w[0]);
+    SH.ui.setRules(bt.stack.rules, bt.stack.mult(), -1, bt.stack.max);
+    SH.game.refreshPal();
+    return { fits, state: document.querySelector('.k-pal').dataset.state, label: document.getElementById('pal-name').textContent, hp: bt.foeHp };
+  }, word);
+  ok(pal0.state === 'ready' && pal0.label === word.toUpperCase(), `the FRIEND button shows ${pal0.label} when its name fits the rules`);
+  await p.click('.k-pal');
+  await sleep(1700);
+  await p.screenshot({ path: path.join(out, 'bind_6_friend.png') });
+  const pal1 = await p.evaluate(() => ({ hp: SH.game.Game.battle.foeHp, state: document.querySelector('.k-pal').dataset.state, used: SH.game.Game.battle.palUsed }));
+  ok(pal1.used && pal1.hp < pal0.hp && pal1.state === 'used', `tapping it: the friend bounds in and hits for ${pal0.hp - pal1.hp}, then is BUSY for the rest of the fight`);
   await finishWithFullInk();
   await p.waitForFunction(() => SH.game.Game.mode === 'bind', null, { timeout: 8000 });
   await sleep(600);

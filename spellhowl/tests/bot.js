@@ -37,7 +37,7 @@ function fight(enemy, modelName, seed, player) {
     if (s.size === 0 || (s.cand < 1 && s.common < 1)) log.deadEnds++;
   };
   let b;
-  b = SH.battle.create(enemy, player || { maxHp: 100, hints: 3, parryBonus: 0 }, { rng, on: (type) => { log.events++; if (b && type !== 'start') check(b); } });
+  b = SH.battle.create(enemy, player || { maxHp: 100, parryBonus: 0 }, { rng, on: (type) => { log.events++; if (b && type !== 'start') check(b); } });
   check(b);
   let plan = null;     // { word, readyAt }
   let stuckSince = 0;
@@ -58,8 +58,7 @@ function fight(enemy, modelName, seed, player) {
     if (b.state === 'won' || b.state === 'lost') break;
     if (!plan) { plan = planWord(); if (!plan) { if (!stuckSince) stuckSince = b.t; } else stuckSince = 0; }
     if (stuckSince && b.t - stuckSince > model.swapWhenStuck) {
-      if (b.hints > 0 && brain() < 0.5) { const p = b.hint(); if (p) { const w = b.stack.hint(); plan = { word: w, readyAt: b.t + 1.2 }; } }
-      else b.swap();
+      b.swap();
       stuckSince = 0;
     }
     if (plan && b.t >= plan.readyAt) {
@@ -88,7 +87,7 @@ else (async () => {
       // later foes are met by a Wren who levelled up at camp (as in the real game)
       const lv = SH.ENEMIES.indexOf(enemy);
       // levels add +10 max HP each: roughly one level before the spirit, three before the boss
-      const player = [{ maxHp: 100, hints: 3, parryBonus: 0 }, { maxHp: 110, hints: 3, parryBonus: 0 }, { maxHp: 130, hints: 3, parryBonus: 0 }][lv];
+      const player = [{ maxHp: 100, parryBonus: 0 }, { maxHp: 110, parryBonus: 0 }, { maxHp: 130, parryBonus: 0 }][lv];
       for (let s = 1; s <= (m === 'idle' ? 3 : N); s++) res.push(fight(enemy, m, s * 101 + enemy.level, player));
       const wins = res.filter((r) => r.won);
       const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

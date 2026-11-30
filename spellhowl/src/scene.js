@@ -99,7 +99,7 @@
   S.setEnemy = function (key, theme) {
     S.enemy = key ? (S.cache[key] || (S.cache[key] = new Actor(key))) : null;
     if (S.enemy) { const e = S.enemy; e.dx = e.dy = 0; e.dissolve = -1; e.visible = true; e.flashT = 0; e.jitter = 0; e.play('idle'); }
-    S.enrage = 0; S.dizzy = 0; S.binding = 0; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
+    S.enrage = 0; S.dizzy = 0; S.binding = 0; S.ally = null; S.parts = []; S.texts = []; S.letters = []; S.banner = null; S.bannerQ = []; S.tweens = [];
     S.bg.theme = theme || 'hushwood';
     if (S.W) S.layout();
   };
@@ -173,6 +173,44 @@
       S.letters.push({ img: SH.pixfont.make(ch, 'letter'), sx, sy, tx: tx + ((i % 3) - 1) * 4, ty: ty + ((i % 2) * 6 - 3), t: -i * Math.min(0.045, 0.28 / n), dur: 0.34, arc: 18 + (i % 3) * 8, last: i === n - 1, onHit });
     });
   };
+  /* a bound friend bounds in from the left, leaps into the foe (onHit) and bounces away */
+  S.ally = null;
+  S.assist = (id, onHit) => {
+    const spr = SH.sprites[id];
+    if (!spr || !spr.mini || !S.enemy) { if (onHit) onHit(); return; }
+    // about half Wren's height, facing the foe (cached per species)
+    S.allyCache = S.allyCache || {};
+    const frames = S.allyCache[id] || (S.allyCache[id] = (() => {
+      const k = Math.min(1, (S.hero.box.h * 0.5) / spr.mini(1)[0].h);
+      return spr.mini(k).map((f) => toCanvas({ w: f.w, h: f.h, px: f.mx }));
+    })());
+    const [tx, ty] = S.enemy.center();
+    S.ally = { frames, t: 0, x: -frames[0].width, y: S.L.ground, hx: S.heroCx + 18, tx: tx - 6, ty: ty + frames[0].height * 0.5, onHit, hit: false };
+  };
+  function updateAlly(dt) {
+    const a = S.ally; if (!a) return;
+    a.t += dt;
+    const g = S.L.ground, k = (t0, t1) => Math.max(0, Math.min(1, (a.t - t0) / (t1 - t0)));
+    const ENTER = 0.45, WAIT = 0.62, LEAP = 0.95, BACK = 1.55;
+    if (a.t < ENTER) { const e = k(0, ENTER); a.x = -20 + (a.hx + 20) * e; a.y = g - Math.sin(e * Math.PI) * 14; a.sq = 0; }
+    else if (a.t < WAIT) { a.x = a.hx; a.y = g; a.sq = Math.sin(k(ENTER, WAIT) * Math.PI) * 0.25; }
+    else if (a.t < LEAP) { const e = k(WAIT, LEAP); a.x = a.hx + (a.tx - a.hx) * e; a.y = g + (a.ty - g) * e - Math.sin(e * Math.PI) * 26; a.sq = -0.15; }
+    else {
+      if (!a.hit) { a.hit = true; if (a.onHit) a.onHit(); }
+      const e = k(LEAP, BACK); a.x = a.tx - (a.tx + 40) * e; a.y = a.ty + (g - a.ty) * e - Math.sin(e * Math.PI) * 30; a.sq = 0;
+      if (a.t >= BACK) S.ally = null;
+    }
+  }
+  function drawAlly(ctx, ox, oy) {
+    const a = S.ally; if (!a) return;
+    const img = a.frames[Math.floor(a.t * 10) % a.frames.length];
+    const sx = 1 + (a.sq || 0), sy = 1 - (a.sq || 0);
+    const w = Math.round(img.width * sx), h = Math.round(img.height * sy);
+    if (a.y >= S.L.ground - 30) shadowEllipse(ctx, Math.round(a.x + ox), S.L.ground + oy, Math.max(4, Math.round(img.width * 0.3)));
+    ctx.drawImage(img, Math.round(a.x - w / 2 + ox), Math.round(a.y - h + oy), w, h);
+    if (Math.floor(a.t * 30) % 3 === 0) S.parts.push({ x: a.x + (Math.random() - 0.5) * img.width * 0.6, y: a.y - img.height * 0.5, vx: 0, vy: -10, g: 0, life: 0.4, t: 0, colors: ['white', 'pink', 'blush'], size: 1 });
+  }
+
   S.bannerQ = [];
   S.showBanner = (str, style, dur = 0.9) => {
     const b = { img: SH.pixfont.make(str, style, 16), t: 0, dur };
@@ -192,6 +230,7 @@
     if (S.hitstop > 0) { S.hitstop -= dt; return; }   // freeze actors and effects for a few frames
     S.hero.update(dt);
     if (S.enemy) S.enemy.update(dt);
+    updateAlly(dt);
     S.tweens = S.tweens.filter((w) => {
       w.t += dt; const k = Math.min(1, w.t / w.dur);
       w.obj[w.key] = w.from + (w.to - w.from) * w.ease(k);
@@ -294,6 +333,7 @@
     if (e) drawActor(ctx, e, ox, oy);
     if (S.mode === 'camp') drawFire(ctx, Math.round(S.heroCx + 30 + ox), g + oy);
     drawActor(ctx, h, ox, oy);
+    drawAlly(ctx, ox, oy);
     for (const p of S.parts) {
       const k = p.t / p.life;
       ctx.fillStyle = HEX(p.colors[Math.min(p.colors.length - 1, Math.floor(k * p.colors.length))]);

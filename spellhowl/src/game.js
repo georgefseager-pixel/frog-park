@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, hints: 3, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
+  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
   const Save = {
     data: fresh(),
     exists: false,
@@ -82,8 +82,9 @@
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
-      <li>Fights give EXP. Each new level adds 10 max HP, and brings a perk: an extra <b>HINT</b> every battle, or a little longer to <b>PARRY</b>.</li>
-      <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
+      <li><b>FRIENDS</b>: when a critter you have named has a name that fits every rule on screen, it appears in the bottom-left button. Tap it and it bounds in to help with a big hit, once per fight. The more rules its name fits, the harder it hits, so it can pay to wait.</li>
+      <li>Fights give EXP. Each new level adds 10 max HP and brings a perk: your friends hit harder, or you get a little longer to <b>PARRY</b>.</li>
+      <li><b>SWAP</b> changes the newest rule but rouses the foe.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
     overlay().appendChild(p);
@@ -237,12 +238,13 @@
     const d = Save.data;
     const seed = q.has('seed') ? +q.get('seed') : ((Date.now() ^ 0x5bd1e995) >>> 0);
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
-    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), hints: d.hints, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
+    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), palPower: d.palPower || 0, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
     const b = Game.battle;
     UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
     UI.setBind(0);
     Game.binding = null; Game.bindOutcome = null;
-    UI.setHero(b.hp, b.maxHp); UI.setHints(b.hints); UI.setCharge(b.charge, false);
+    UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
+    refreshPal();
     document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
     UI.setRules(b.stack.rules, b.stack.mult(), 0, b.stack.max);
     refreshWord();
@@ -254,6 +256,25 @@
       if (Game.battle !== b) return;
       scene.showBanner('FIGHT!', 'combo', 0.8); audio.play('battle'); Game.paused = false;
     }, fast ? 50 : 1500);
+  }
+
+  /* the FRIEND slot: the named critter (longest name first) whose name fits every rule right now */
+  function palFor(b) {
+    const d = Save.data;
+    const named = SH.ENEMIES.filter((e) => d.bound[e.id]).map((e) => ({ id: e.id, name: d.bound[e.id].name, word: d.bound[e.id].word }));
+    if (!named.length) return { state: 'none' };
+    if (b.palUsed) return Object.assign({}, b.palUsedBy || named[0], { state: 'used' });
+    const fit = named.filter((n) => b.palFits(n.word)).sort((x, y) => y.word.length - x.word.length)[0];
+    return Object.assign({}, fit || named[0], { state: fit ? 'ready' : 'idle' });
+  }
+  function refreshPal() {
+    const b = Game.battle; if (!b) return;
+    const p = palFor(b);
+    const before = Game.palState;
+    Game.palState = p.state;
+    UI.setPal(p.id, p.name, p.state);
+    if (p.state === 'ready' && before !== 'ready' && Game.mode === 'battle') audio.sfx('notice');
+    Game.pal = p;
   }
 
   function refreshWord() {
@@ -348,7 +369,7 @@
         break;
       }
       case 'rules': {
-        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx, b.stack.max); refreshWord(); }
+        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx, b.stack.max); refreshWord(); refreshPal(); }
         break;
       }
       case 'bindfill':
@@ -376,10 +397,31 @@
         scene.showBanner('SWAP', 'over', 0.6);
         toast('THE FOE GROWS RESTLESS', 'info', 1000);
         break;
-      case 'hint':
-        audio.sfx('hint');
-        Game.typed = data.prefix; refreshWord(); UI.setHints(data.left);
-        toast(`HINT: ${data.prefix.toUpperCase()}…`, 'good', 1400);
+      case 'assist': {
+        // the friend bounds in: its name in lights, a leap, and a big bump
+        const pal = Game.pal || {};
+        b.palUsedBy = pal;
+        refreshPal();
+        audio.sfx('notice');
+        const [hx, hy] = h.center();
+        scene.text(hx + 14, hy - 28, (pal.name || data.word.toUpperCase()) + '!', 'combo', { vy: -16, g: 0, life: 1.1 });
+        if (data.parry) { e.jitter = 0; e.play('stagger'); UI.bubble(null); scene.showBanner('PARRY!', 'parry'); audio.sfx('parry'); }
+        Game.pendingHits++;
+        scene.assist(pal.id, () => {
+          Game.pendingHits--;
+          const [cx, cy] = e.center();
+          scene.stop(5); scene.shake(data.depth >= 3 ? 5 : 3, 0.3);
+          e.flashT = 0.2;
+          audio.sfx('impact', 6); if (data.depth >= 2) audio.sfx('overload');
+          scene.burst(cx, cy, ['white', 'pink', 'blush', 'rose'], 20, 85);
+          scene.text(cx, cy - 18, String(data.dmg), 'crit', { size: 16 });
+          scene.text(cx - 22, cy + 4, `FRIEND ×${(Math.round(data.mult * 10) / 10)}`, 'heal', { vy: -10, g: 0, life: 0.9 });
+          if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
+          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
+          if (b.state === 'won' && Game.pendingHits === 0) victory();
+        });
+        break;
+      }
         break;
       case 'enrage':
         audio.sfx('enrage'); audio.enraged = true;
@@ -551,7 +593,7 @@
     if (Game.mode !== 'battle' || !b || Game.paused || b.state === 'won' || b.state === 'lost') return;
     if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
     else if (k === '!') { if (Game.typed) b.cast(Game.typed); return; }
-    else if (k === '?') { if (!b.hint()) { audio.sfx('invalid'); toast(b.hints <= 0 ? 'NO HINTS LEFT' : 'NO HINT', '', 900); } return; }
+    else if (k === '?') { const p = Game.pal; if (!p || p.state !== 'ready' || !b.assist(p.word)) { audio.sfx('invalid'); toast(p && p.state === 'used' ? 'YOUR FRIEND HAS ALREADY HELPED' : p && p.state === 'none' ? 'BIND A CRITTER TO MAKE A FRIEND' : 'NO FRIEND FITS THESE RULES', '', 1200); } return; }
     else if (k === '~') { b.swap(); return; }
     else if (/^[a-z]$/.test(k) && Game.typed.length < 15) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
     refreshWord();
@@ -630,7 +672,7 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, World, onKey, startBattle, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, refreshPal, startBattle, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

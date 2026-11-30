@@ -59,7 +59,7 @@ Adding an enemy is one object plus a sprite file.
 | pinks | berry · rose · pink · blush | the jelly, roofs, UI accents, petals |
 | purples | grape · lilac · lavender | Wren's hat, the BIND bar, magic |
 | yellows | rust · orange · honey · lemon · butter | the king, stars, CAST, letter tiles |
-| teals, red, skin | teal · aqua · seafoam · cherry · skin0–2 | HINT key, berries, faces |
+| teals, red, skin | teal · aqua · seafoam · cherry · skin0–2 | berries, faces |
 
 Ramps are **hue-shifted**: darker steps lean plum/blue, lighter steps lean butter-warm. Older code
 names from the first palette (`night1`, `frost`, `gold`, …) are aliases onto these 37 colours, so
@@ -200,6 +200,23 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
+### Friends (bound critters in battle)
+
+There is no HINT button. The bottom-left key is the FRIEND slot. Once a species is named, the game
+checks after every rule change whether any named critter's name obeys every rule on screen (it
+only has to fit the rules; spoken or gobbled status does not matter). If one does (longest name
+first), its map icon appears in the slot with its name, hopping and glowing. Tapping it
+(`battle.assist`), once per fight:
+- a half-size copy of the critter hops in behind Wren, leaps into the foe and bounces away;
+- the hit is the name's own damage (length credited as for any word) × `ASSIST[rules − 1]`
+  = ×1.5 / ×2.5 / ×3.5 (×4 on a four-rule foe), × (1 + friend power from levels), never more
+  than half the foe's max HP; no combo, no overload, and the rules stay as they were;
+- in the foe's wind-up it parries (the word is saved); otherwise it knocks the bite charge back
+  by 20% per rule; it fills BIND at the full rate; the name is then spent for this fight.
+After use the slot shows the critter greyed out, BUSY. The choice is when: a one-rule fit is
+common (with one named critter its name fits at some point in about 45–70% of fights), a fit on
+two or three rules is rarer (5–34%), and worth more than twice as much.
+
 ### Ceremonies (`src/ceremony.js`)
 
 Two moments get a scene of their own, on their own integer-scaled pixel canvas over the whole app
@@ -218,8 +235,8 @@ with a text card below. Tapping skips to the card; the card's button carries on.
 - **Level up** (after the results, before heading back out): a turning sunburst and a pillar of
   light; Wren floats up, swings her wand and strikes a pose as LEVEL UP! bounces in (fanfare);
   petals rise. The card counts MAX HP up, shows HP restored and the new perk, and types a line from
-  Wren for that level. Perks (`ceremony.applyLevel`): every level +10 max HP; even levels one more
-  hint per battle (to 6); odd levels from 3 a 0.1 s longer parry window (to +0.5 s).
+  Wren for that level. Perks (`ceremony.applyLevel`): every level +10 max HP; even levels named friends
+  hit 20% harder (to +100%); odd levels from 3 a 0.1 s longer parry window (to +0.5 s).
 
 ### Tuning (tests/bot.js, human-paced player models)
 
@@ -260,7 +277,7 @@ WebAudio only: 12.5 / 25 / 50% pulse waves via PeriodicWave, triangle bass, LFSR
 25 ms look-ahead sequencer. All music is in major keys: a bouncy battle theme in C at 150 BPM
 (arpeggiated octave bass, thin pulse arpeggio, 25% lead, kick / snare / hats), speeding up when the
 foe is enraged; a sunny village stroll in F; a skipping adventure tune in G for the wild areas. SFX: key taps, delete, cast, impact (pitch rises with combo),
-parry, windup, bite, invalid, overload, swap, hint, enrage, heal, level up, dissolve, transition;
+parry, windup, bite, invalid, overload, swap, notice (friend ready), enrage, heal, level up, dissolve, transition;
 victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
 
 ## Overworld (`src/world/`)

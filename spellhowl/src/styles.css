@@ -133,7 +133,19 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .key.k-del { flex: 1.6 1 0; max-width: 84px; font-size: 10px; background: linear-gradient(180deg, var(--cloud) 0 60%, var(--ice) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--sky); }
 .kb-row.act .key { max-width: none; font-size: 11px; gap: 0; }
 .key em { font-style: normal; position: absolute; top: 4px; right: 6px; font-size: 8px; color: var(--teal); }
-.k-hint { background: linear-gradient(180deg, var(--mint) 0 60%, var(--seafoam) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--aqua); }
+.k-pal { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 4px; font-size: 8px !important; overflow: hidden;
+  background: linear-gradient(180deg, var(--paper) 0 60%, var(--cream) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--sand); }
+.k-pal .pal-ico { width: 30px; height: 30px; flex: 0 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+.k-pal .pal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-pal[data-state="idle"] .pal-ico { filter: brightness(0) opacity(.18); }
+.k-pal[data-state="used"] .pal-ico { filter: grayscale(1) opacity(.45); }
+.k-pal[data-state="ready"] { color: var(--berry); background: linear-gradient(180deg, var(--white) 0 20%, var(--blush) 20% 60%, var(--pink) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--rose); animation: palGlow 1s steps(2) infinite; }
+.k-pal[data-state="ready"].pop { animation: palPop .35s steps(4), palGlow 1s steps(2) .35s infinite; }
+.k-pal[data-state="ready"] .pal-ico { animation: palHop .6s steps(3) infinite; }
+.k-pal[disabled] { filter: none; }
+@keyframes palGlow { 50% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--honey), inset 0 -4px 0 var(--rose); } }
+@keyframes palPop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } }
+@keyframes palHop { 50% { transform: translateY(-3px); } }
 .k-swap { background: linear-gradient(180deg, var(--lavender) 0 60%, #b693ea 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--lilac); }
 .k-cast { flex-grow: 1.6; color: var(--ink);
   background: linear-gradient(180deg, var(--butter) 0 20%, var(--lemon) 20% 60%, var(--honey) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--orange); }
@@ -261,7 +273,7 @@ body[data-mode="battle"] .overlay:empty { display: none; }
 /* the binding screen keeps the HUD (keyboard, rules) but hides the parts that no longer matter */
 body[data-mode="bind"] #hud { display: flex; }
 body[data-mode="bind"] #foe { display: block; }
-body[data-mode="bind"] .k-hint, body[data-mode="bind"] .k-swap { visibility: hidden; }
+body[data-mode="bind"] .k-pal, body[data-mode="bind"] .k-swap { visibility: hidden; }
 body[data-mode="bind"] .mult { visibility: hidden; }
 body[data-mode="bind"] #rules { border-image: none; border-color: var(--lilac); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 0 14px var(--lavender); }
 body[data-mode="bind"] .rules-head .hdr { color: var(--lilac); }
