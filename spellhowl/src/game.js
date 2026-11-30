@@ -756,7 +756,12 @@
       await D.say(['That is what becomes of a thing that forgets what it is.', 'Those creatures are all over the fields now. And every day, more of us forget.'], { name: '???' });
       await Promise.all([D.fadeTo(jelly, 0, 0.5), D.fadeTo(blanket, 0, 0.5)]); D.remove(jelly); D.remove(blanket);
       await D.fadeTo(prof, 1, 0.5);
-      await D.say(['We need a hero. Someone who can...', '...', 'Someone who can remember their name, for a start. Or a name. Any name will do.', 'Just so long as you can make it your own.'], { name: '???' });
+      // a moment's worry: what if it happens to people? (a hint of the unnamed folk who will not want names)
+      await D.wait(0.6);
+      await D.say(['Rabbits. Puddings. Small things, so far.', 'But I keep wondering... what becomes of a person who forgets?', 'I have heard of folk out past the hills who no longer answer to anything at all. And who do not care to be asked.'], { name: '???' });
+      prof.bubble = '...'; await D.wait(1.3); prof.bubble = null;
+      await D.hop(prof, 5, 0.25);
+      await D.say(['Ahem. Well. One worry at a time.', 'We need a hero. Someone who can...', '...', 'Someone who can remember their name, for a start. Or a name. Any name will do.', 'Just so long as you can make it your own.'], { name: '???' });
       // the hero walks in from the left
       await D.move(prof, 0.77, 0.6);
       const hero = D.add('hero', { x: -0.2, face: 'right', fps: 8 });
