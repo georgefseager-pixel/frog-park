@@ -92,7 +92,7 @@
       npcs: [
         { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'BEEKEEPER BEA', aside: [12, 2, 'left'],
           talk: (S) => S.gateOpen()
-            ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with four rules might just bind it.']
+            ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with three rules might just bind it.']
             : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up words!', 'The grumpy mushrooms in the glade to the east are her little helpers. Calm one down and I will let you up.'] },
         { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'DAISY',
           talk: () => ['The jellies in the meadow love a big long word.', 'Eight letters or more and they go all dizzy and forget to bounce at you!', 'And if one hops at you mid-spell, finish the word. A parry stings it more than you.'] },

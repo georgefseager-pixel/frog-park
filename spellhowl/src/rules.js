@@ -1,4 +1,5 @@
-/* Rule engine: composable word-criteria atoms, stacked up to depth 4, with a fairness solver.
+/* Rule engine: composable word-criteria atoms, stacked up to profile.maxRules (3 for the early foes,
+ * 4 by default), with a fairness solver.
  *
  *   const st = SH.rules.createStack(profile, rng)   // profile = enemy rule settings
  *   st.rules          -> current atoms, bottom (oldest) first
@@ -258,9 +259,10 @@
     st.reset();
 
     st.mult = () => 1 + 0.3 * (st.rules.length - 1);
-    st.full = () => st.rules.length >= 4;
-    /* build up to n rules at once (the binding screen's four-rule challenge) */
-    st.growTo = function (n) {
+    st.max = Math.max(2, Math.min(4, profile.maxRules || 4));   // the stack overloads at this many rules
+    st.full = () => st.rules.length >= st.max;
+    /* build up to n rules at once (the binding screen's full-stack challenge) */
+    st.growTo = function (n = st.max) {
       const saved = profile.reserve;
       // relax the fairness margin step by step, and start over from a new first rule if stuck
       const savedRelax = profile._relax;

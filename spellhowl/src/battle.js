@@ -17,7 +17,7 @@
 
   const RARE_CH = /[jqxz]/g;
   const LUNGE = 0.16, RECOVER = 0.45, STAGGER = 0.8;
-  const OVERLOAD_MULT = 2.5;                 // a word that obeys four rules hits very hard
+  const OVERLOAD_MULT = 2.5;                 // a word that obeys a full stack of rules hits very hard
   const STUN_LEN = 8;                         // words this long (or longer) stun the foe
   const stunFor = (len) => (len >= STUN_LEN ? Math.min(2.0, 0.9 + 0.25 * (len - STUN_LEN)) : 0);
   /* Binding ink measures how WELL you fight, not how long: it fills with the share of the foe's HP
@@ -48,16 +48,17 @@
   const pushbackFor = (word, tier, depth, la) => Math.min(0.6,
     0.025 * creditLen(word, la) + (tier >= 4 ? 0.08 : 0) + 0.04 * (word.match(RARE_CH) || []).length + 0.05 * (depth - 1));                      // bites taken on one unchanged stack before its top rule crumbles
 
-  function damageFor(word, tier, depth, combo, parry, la = STUN_LEN) {
+  /* maxRules: the stack size this foe overloads at (a word cast on a full stack is an OVERLOAD) */
+  function damageFor(word, tier, depth, combo, parry, la = STUN_LEN, maxRules = 4) {
     const rareCount = (word.match(RARE_CH) || []).length;
     let base = 5 + 3.5 * creditLen(word, la) + (tier >= 4 ? 10 : 0) + 4 * rareCount;
     const stackMult = 1 + 0.3 * (depth - 1);
     const comboMult = 1 + 0.15 * Math.min(combo, 6);
-    const over = depth >= 4 ? OVERLOAD_MULT : 1;
+    const over = depth >= maxRules ? OVERLOAD_MULT : 1;
     const isLong = word.length >= la;
     const long = isLong ? 1.25 : 1;
     const par = parry ? 1.5 : 1;
-    return { dmg: Math.round(base * stackMult * comboMult * over * long * par), rare: tier >= 4, overload: depth >= 4, long: isLong };
+    return { dmg: Math.round(base * stackMult * comboMult * over * long * par), rare: tier >= 4, overload: depth >= maxRules, long: isLong };
   }
 
   function create(def, player, opts = {}) {
@@ -139,7 +140,7 @@
       const parry = b.state === 'windup';
       const depth = b.stack.rules.length;
       const la = longAt(b.stack);
-      const d = damageFor(word, L.tier(c.idx), depth, b.combo, parry, la);
+      const d = damageFor(word, L.tier(c.idx), depth, b.combo, parry, la, b.stack.max);
       b.combo++;
       const dealt = Math.min(d.dmg, b.foeHp);   // overkill does not count
       b.foeHp = Math.max(0, b.foeHp - d.dmg);

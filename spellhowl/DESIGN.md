@@ -148,8 +148,9 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (36 fields
   built from WordNet, Wiktionary topic categories and thesaurus pages, CC0 word lists and hand
   curation, + dark / bright connotation; see `data/README.md`). Chips show a short label plus the parameter in a gold plate.
-- **Stacking**: each hit adds a rule (max 4), multiplier `1 + 0.3 × (depth − 1)`; casting at depth 4
-  is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a
+- **Stacking**: each hit adds a rule up to the foe's `maxRules` (3 for the early foes — jelly,
+  spotcap, bee queen — and 4 by default for later ones), multiplier `1 + 0.3 × (depth − 1)`; a word
+  cast on a full stack is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a
   stack or back to back. Menus (easy / medium / hard) and semantic chance are set per foe and depth.
 - **Fairness**: a new rule is offered only if the stack stays both *answerable* and *findable*.
   - Answerable: enough well-known words still fit, counting a word and its plural once. Well-known
@@ -182,8 +183,8 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   three-rule words 0.75, one- and two-rule words 0.35 (overkill does not count); bites drain 2%.
   It is full once weighted damage reaches `bindShare` of the foe's HP (jelly 0.35, moss 0.4, bee
   queen 0.5), so on these early foes an ordinary fight fills it and a brilliant one fills it fast. It locks once full. If it is full when the
-  foe falls, the foe is held in a rune circle and Wren gets ONE word that must obey four fresh
-  rules (a fair stack built by `stack.growTo(4)`; words spoken this battle stay spent). Typos and
+  foe falls, the foe is held in a rune circle and Wren gets ONE word that must obey a fresh full
+  stack (three rules for the early foes; a fair stack built by `stack.growTo()`; words spoken this battle stay spent). Typos and
   spent words shake without using the chance; a real word that misses a rule ends it (the foe
   slips away; the fight is still won).
 - **Names**: every species is `???` until first bound; the word that first bound it becomes its
@@ -207,9 +208,9 @@ extra max HP a player would have levelled into. Run of record (`docs/game/bot_re
 
 | foe | expert | skilled | casual | idle |
 |---|---|---|---|---|
-| jelly | 100%, ~29 s, bind 100% | 100%, ~38 s, bind 100% | 97%, ~64 s, bind 100% | 0% |
-| moss | 100%, ~32 s, bind 100% | 100%, ~42 s, bind 100% | 97%, ~69 s, bind 100% | 0% |
-| king | 100%, ~35 s, bind 100% | 100%, ~51 s, bind 100% | 80%, ~88 s, bind 100% | 0% |
+| jelly | 100%, ~22 s, bind 100% | 100%, ~32 s, bind 100% | 100%, ~57 s, bind 100% | 0% |
+| moss | 100%, ~28 s, bind 100% | 100%, ~39 s, bind 100% | 100%, ~67 s, bind 100% | 0% |
+| king | 100%, ~31 s, bind 100% | 100%, ~46 s, bind 100% | 100%, ~80 s, bind 100% | 0% |
 
 Zero dead-end stacks across all runs.
 
@@ -219,16 +220,18 @@ Builds 1,000 stacks per foe the way a fight does and, at every depth, counts wel
 measures findability. Run of record (`docs/game/difficulty_report.txt`), lowest seen / 5th
 percentile / median:
 
-| foe | depth 2 answers · findable | depth 3 | depth 4 |
-|---|---|---|---|
-| jelly | 50 / 55 / 200 · 47% / 87% / 100% | 26 / 33 / 65 · 15% / 29% / 95% | 16 / 19 / 31 · 9.5% / 16% / 39% |
-| spotcap | 44 / 48 / 113 · 48% / 82% / 99% | 24 / 28 / 50 · 10% / 23% / 46% | 14 / 16 / 25 · 5.1% / 9.9% / 33% |
-| bee queen | 38 / 41 / 149 · 11% / 23% / 94% | 19 / 22 / 41 · 5.0% / 9.3% / 40% | 12 / 14 / 23 · 3.0% / 6.1% / 23% |
+| foe | depth 2 answers · findable | depth 3 (full stack) |
+|---|---|---|
+| jelly | 50 / 55 / 204 · 47% / 87% / 100% | 26 / 33 / 65 · 15% / 29% / 95% |
+| spotcap | 44 / 48 / 114 · 48% / 82% / 99% | 24 / 28 / 50 · 10% / 23% / 46% |
+| bee queen | 38 / 41 / 149 · 11% / 23% / 94% | 19 / 22 / 41 · 5.0% / 9.4% / 40% |
 
-The hardest four-rule stacks a jelly can now offer: DOUBLE GG + HAS IN + 5+ letters + 2 vowels →
-digging, hugging, jogging; LENGTH 6 + LAST H + NO E + HAS CH → branch, church, launch. Before this
-pass a jelly could ask for 4+ letters + DOUBLE EE + J/Q/X/Z + 3 vowels (queens, freeze), and many
-"well-known" answers were generated junk (underer, waitings) that frequency data now rules out.
+The early foes stop at three rules, so the hardest stack a jelly can offer is FIRST O + LENGTH 6 +
+VOWELS 3 (26 answers: oceans, office, orange, option...). The depth-4 floors in `src/enemies.js`
+(`minKnown[3]`, `minDensity[3]`) only matter for a foe with `maxRules: 4`. Earlier, before the
+findability floor and the frequency-based tiers, a jelly could ask for 4+ letters + DOUBLE EE +
+J/Q/X/Z + 3 vowels (queens, freeze), and many "well-known" answers were generated junk (underer,
+waitings).
 
 ## Audio (`src/audio.js`)
 

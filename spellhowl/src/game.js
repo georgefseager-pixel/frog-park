@@ -75,13 +75,13 @@
     overlay().innerHTML = '';
     const p = el(`<div class="win panel"><h2>HOW TO PLAY</h2><ul class="howto">
       <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
-      <li>Each hit stacks a new rule (up to 4) and raises your multiplier. A word that obeys all 4 is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
+      <li>Each hit stacks a new rule (up to 3 for the critters around Petalbrook) and raises your multiplier. A word that obeys a full stack is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
       <li>Every word you land pushes the foe's <b>BITE</b> bar back. Longer, rarer words and deeper stacks push it further.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>gobble</b>. That word is gone for good.</li>
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
-      <li>The <b>BIND</b> bar fills as you hit: every word helps, and four-rule overloads, parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys four rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
+      <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe. <b>HINT</b> shows the first two letters of a good word.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -98,9 +98,9 @@
     elderLines: () => {
       const d = Save.data;
       if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the words are safe. Well done, Wren.'];
-      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: a queen bee who has been gobbling up our words instead of honey. She is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys four rules can bind even it.'];
+      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: a queen bee who has been gobbling up our words instead of honey. She is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys three rules can bind even it.'];
       if (d.defeated.includes('jelly')) return ['You calmed a jelly! Splendid.', 'East of the village is the Mossy Glade. The grumpy mushroom folk there are friends with the big one on Honey Hill.', 'Calm one of them down, and Bea will let you up the hill.'];
-      return ['Ah, Wren! Good morning! Mind the books, they bite. Well, nibble.', 'Something on Honey Hill has been eating our words. Every day the village forgets a few more.', 'Its little critters hide in the long grass. Beat them with words that obey their weak points.', 'Play well (four-rule words, parries, long words, rare words) and the BIND bar fills. Beat a critter with it full and you can bind it with one perfect word. It takes that word as its name!', 'Start with the jellies in Clover Meadow, south of the village. If you get bumped about, go home to your gran.'];
+      return ['Ah, Wren! Good morning! Mind the books, they bite. Well, nibble.', 'Something on Honey Hill has been eating our words. Every day the village forgets a few more.', 'Its little critters hide in the long grass. Beat them with words that obey their weak points.', 'Play well (three-rule words, parries, long words, rare words) and the BIND bar fills. Beat a critter with it full and you can bind it with one perfect word. It takes that word as its name!', 'Start with the jellies in Clover Meadow, south of the village. If you get bumped about, go home to your gran.'];
     },
   };
 
@@ -243,7 +243,7 @@
     Game.binding = null; Game.bindOutcome = null;
     UI.setHero(b.hp, b.maxHp); UI.setHints(b.hints); UI.setCharge(b.charge, false);
     document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
-    UI.setRules(b.stack.rules, b.stack.mult(), 0);
+    UI.setRules(b.stack.rules, b.stack.mult(), 0, b.stack.max);
     refreshWord();
     Game.paused = true;
     scene.transition(false, 0.7);
@@ -347,7 +347,7 @@
         break;
       }
       case 'rules': {
-        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx); refreshWord(); }
+        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx, b.stack.max); refreshWord(); }
         break;
       }
       case 'bindfill':
@@ -419,7 +419,7 @@
 
   /* ------------------------------ binding ------------------------------ */
   /* The ink was full when the foe fell: it is held in a rune circle and Wren gets ONE word that
-   * must obey four fresh rules. Typos and spent words do not use up the chance; a real word that
+   * must obey a fresh full stack of rules (three for the early foes). Typos and spent words do not use up the chance; a real word that
    * misses a rule does. */
   function startBinding() {
     const b = Game.battle, def = Game.def, e = scene.enemy;
@@ -428,7 +428,7 @@
     const profile = Object.assign({}, def, { menus: [['easy'], ['easy'], ['easy', 'medium'], ['medium']], semChance: [0.25, 0.2, 0.2, 0.2], reserve: 10 });
     const st = SH.rules.createStack(profile, b.rng);
     for (const w of b.stats.words) { const i = SH.lexicon.idx(w); if (i >= 0) st.used.add(i); }
-    st.growTo(4);
+    st.growTo(st.max);
     Game.binding = { stack: st, done: false };
     Game.typed = '';
     Game.mode = 'bind'; document.body.dataset.mode = 'bind';
@@ -436,11 +436,11 @@
     scene.binding = 1; scene.enrage = 0;
     audio.stop(); audio.sfx('bindstart');
     scene.showBanner('BIND IT!', 'over', 1.4);
-    UI.setRules(st.rules, st.mult(), -1);
+    UI.setRules(st.rules, st.mult(), -1, st.max);
     document.querySelector('.rules-head .hdr').textContent = 'BINDING · ONE WORD';
     UI.setCharge(1, false, true); $('charge-label').textContent = 'ONE TRY';
     refreshWord();
-    setTimeout(() => toast('ONE WORD THAT OBEYS ALL FOUR RULES', 'info', 2200), 900);
+    setTimeout(() => toast(`ONE WORD THAT OBEYS ALL ${['', '', 'TWO', 'THREE', 'FOUR'][st.max]} RULES`, 'info', 2200), 900);
   }
 
   function bindCast() {

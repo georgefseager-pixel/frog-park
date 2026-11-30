@@ -1,59 +1,56 @@
 
 jelly: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 90/45/26/16 and 0.0%/25.0%/12.0%/8.0%
-  depth 1:   95   219   1315     89.4%  89.4% 100.0%   (1052 stacks)
-  depth 2:   50    55    200     46.9%  86.5%  99.6%   (1052 stacks)
-  depth 3:   26    33     65     15.0%  29.1%  95.1%   (1052 stacks)
-  depth 4:   16    19     31      9.5%  16.1%  38.6%   (1000 stacks)
+  depth 1:   95   219   1315     89.4%  89.4% 100.0%   (1000 stacks)
+  depth 2:   50    55    204     46.9%  86.5%  99.6%   (1000 stacks)
+  depth 3:   26    33     65     15.0%  29.3%  95.1%   (1000 stacks)
   hardest stacks seen:
-    [16, 39.0%] LENGTH 5+ + LAST S + SWEET + VOWELS 3  ->  biscuits, cupcakes, preserves, brownies, candies, doughnuts, eclairs, jellies
-    [16, 25.4%] LENGTH 5 + DARK + NO E + VOWELS 2  ->  blood, alarm, awful, chaos, fatal, panic, ruins, toxic
     [26, 50.0%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
-    [16, 34.5%] FIRST T + LENGTH 5+ + HAS ST + VOWELS 2  ->  taste, testing, tested, testify, toast, twisted, tallest, tapestry
-    [16, 43.2%] LENGTH 5+ + FIRST N + LAST Y + VOWELS 2  ->  nearby, nearly, nobody, normally, namely, naughty, nicely, notably
-    [16, 47.7%] LENGTH 5+ + HAS AN + FIRST E + VOWELS 3  ->  exchange, elegant, elephant, enhance, enhanced, entrance, expanding, enchanted
-    [16, 32.0%] DOUBLE PP + LENGTH 5+ + LAST S + VOWELS 2  ->  apples, happens, peppers, puppets, rappers, supports, choppers, clippers
-    [16, 84.2%] LENGTH 5+ + DOUBLE GG + VOWELS 2 + HAS IN  ->  begging, digging, dragging, struggling, bragging, giggling, hugging, jogging
-    [16, 31.4%] LENGTH 6 + LAST H + NO E + HAS CH  ->  branch, church, launch, switch, clutch, attach, brunch, clinch
-    [16, 24.3%] DOUBLE CC + LENGTH 4+ + FIRST A + VOWELS 3  ->  accepted, accident, according, account, accepting, accessed, accompany, accomplish
     [26, 50.0%] FIRST O + LENGTH 6 + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
     [26, 50.0%] LENGTH 6 + FIRST O + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [26, 50.0%] LENGTH 6 + FIRST O + VOWELS 3  ->  oceans, office, online, opened, option, orange, origin, obtain
+    [50, 98.0%] FIRST U + LAST E  ->  ultimate, unable, unique, universe, unlike, update, use, unacceptable
+    [50, 100.0%] LAST S + DOUBLE PP  ->  appeals, appearances, appears, apples, applications, approaches, happens, opportunities
+    [50, 100.0%] DOUBLE SS + LAST N  ->  association, commission, depression, discussion, expression, mission, permission, session
+    [50, 100.0%] FIRST M + HAS OR  ->  major, majority, mayor, memory, minor, more, morning, motor
+    [29, 90.6%] LENGTH 5+ + VEGETABLE + LAST S  ->  beans, fries, greens, onions, peppers, potatoes, pumpkins, tomatoes
+    [51, 100.0%] LAST D + DOUBLE SS  ->  associated, expressed, issued, missed, passed, accessed, addressed, assembled
+    [51, 100.0%] DOUBLE PP + FIRST S  ->  shipping, shopping, stopped, supply, support, supported, supporting, suppose
+    [51, 100.0%] LENGTH 6 + LAST H  ->  branch, breath, church, enough, finish, fourth, growth, health
 
 moss: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 80/40/22/14 and 0.0%/20.0%/8.0%/5.0%
-  depth 1:   88   108    535     89.4%  97.4% 100.0%   (1042 stacks)
-  depth 2:   44    48    113     47.5%  82.4%  98.9%   (1042 stacks)
-  depth 3:   24    28     50     10.2%  22.5%  45.5%   (1042 stacks)
-  depth 4:   14    16     25      5.1%   9.9%  32.6%   (1000 stacks)
+  depth 1:   88   108    535     89.4%  97.4% 100.0%   (1000 stacks)
+  depth 2:   44    48    114     47.5%  82.4%  98.9%   (1000 stacks)
+  depth 3:   24    28     50     10.2%  22.6%  45.5%   (1000 stacks)
   hardest stacks seen:
-    [14, 45.9%] FIRST E + LENGTH 5+ + DOUBLE SS + LAST S  ->  express, expressions, effectiveness, embassies, emissions, endless, essays, excess
-    [14, 20.6%] DOUBLE LL + LENGTH 6 + NO E + VOWELS 1  ->  skills, chills, drills, grills, scroll, skulls, spills, wholly
-    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, plains, cavity, coasts, trough, atolls
-    [14, 37.8%] LENGTH 5+ + FIRST N + LAST Y + NO E  ->  nobody, normally, nasty, nationally, naturally, naughty, notably, nanny
-    [14, 20.9%] LENGTH 6 + FIRST W + VOWELS 2 + LAST D  ->  walked, wanted, worked, warned, washed, wasted, wicked, wished
-    [14, 13.6%] LAST S + FEELING + LENGTH 8 + VOWELS 3  ->  feelings, dislikes, offenses, passions, weakness, fearless, hopeless, impulses
-    [14, 13.8%] FIRST K + LENGTH 5+ + NO E + VOWELS 1  ->  kicks, kills, kinds, kings, known, knows, kindly, kitty
-    [14, 7.9%] FIRST P + LENGTH 6 + VOWELS 3 + LAST E  ->  people, police, palace, parade, pierce, pirate, plague, polite
-    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, hollow, plains, cavity, coasts, atolls
-    [14, 26.4%] FIRST D + LENGTH 5+ + HAS EA + LAST S  ->  deaths, defeats, diseases, dreams, deadlines, dealers, decreases, deacons
-    [14, 16.3%] CREATURE + LENGTH 6 + VOWELS 3 + LAST E  ->  beetle, canine, coyote, fleece, beagle, bovine, collie, doggie
-    [14, 31.1%] LANDSCAPE + LENGTH 6 + VOWELS 2 + NO E  ->  bottom, island, canyon, hollow, cavity, coasts, trough, atolls
+    [24, 52.2%] BRIGHT + LENGTH 5 + NO E  ->  faith, grand, happy, honor, laugh, lucky, proud, solid
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
+    [44, 100.0%] DOUBLE EE + LENGTH 4  ->  been, beer, deep, feed, feel, fees, feet, free
+    [44, 100.0%] LENGTH 6 + FIRST N  ->  nation, native, nature, nearby, nearly, needed, nobody, noises
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
+    [44, 100.0%] LAST H + LENGTH 4  ->  both, cash, each, fish, high, much, path, push
+    [44, 100.0%] LAST N + JOB  ->  captain, man, historian, musician, physician, surgeon, veteran, artisan
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
+    [44, 97.8%] LANDSCAPE + LENGTH 6  ->  bottom, fields, forest, island, spring, valley, canyon, cliffs
+    [44, 100.0%] BRIGHT + FIRST S  ->  safety, smile, solid, spring, star, success, successful, summer
 
 king: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors 70/35/18/12 and 0.0%/10.0%/5.0%/3.0%
-  depth 1:   88   126    982     89.4%  89.4% 100.0%   (1039 stacks)
-  depth 2:   38    41    149     11.0%  22.9%  94.4%   (1039 stacks)
-  depth 3:   19    22     41      5.0%   9.3%  39.8%   (1039 stacks)
-  depth 4:   12    14     23      3.0%   6.1%  23.1%   (1000 stacks)
+  depth 1:   88   126    982     89.4%  89.4% 100.0%   (1000 stacks)
+  depth 2:   38    41    149     11.0%  22.9%  94.2%   (1000 stacks)
+  depth 3:   19    22     41      5.0%   9.4%  40.0%   (1000 stacks)
   hardest stacks seen:
-    [12, 17.9%] FIRST O + LENGTH 7 + LAST S + VOWELS 3  ->  offices, options, origins, openers, outfits, outlets, octopus, opposes
-    [12, 41.4%] LENGTH 4+ + MAGIC + NO E + LAST S  ->  charms, illusions, rituals, wizards, mystics, potions, wands, broomsticks
-    [12, 14.5%] FIRST O + LENGTH 8 + VOWELS 3 + HAS ER  ->  offering, officers, observed, observer, ordering, observes, offender, overflow
-    [12, 10.2%] JOB + NO E + LENGTH 7 + LAST S  ->  artists, authors, doctors, cowboys, critics, knights, consuls, sailors
-    [12, 21.8%] FIRST V + LENGTH 6 + VOWELS 2 + LAST S  ->  visits, valves, vaults, vegans, verses, vocals, voters, vicars
-    [12, 18.5%] BRIGHT + NO E + LENGTH 8 + VOWELS 2  ->  charming, daylight, stunning, sunlight, bubbling, dazzling, fragrant, rattling
-    [12, 25.0%] MUSIC + NO E + LENGTH 5 + VOWELS 1  ->  grand, rocks, songs, drums, swing, traps, chant, chord
-    [12, 18.5%] BRIGHT + LENGTH 8 + NO E + VOWELS 2  ->  charming, daylight, stunning, sunlight, bubbling, dazzling, fragrant, rattling
-    [12, 5.9%] HAS AT + VOWELS 2 + LENGTH 8 + NO E  ->  platform, watching, catching, matching, attracts, battling, catalyst, chatting
-    [12, 25.0%] DOUBLE FF + NO E + LENGTH 7+ + LAST S  ->  affairs, officials, coffins, playoffs, affidavits, affiliations, cutoffs, handcuffs
-    [12, 10.2%] JOB + NO E + LENGTH 7 + LAST S  ->  artists, authors, doctors, cowboys, critics, knights, consuls, sailors
-    [12, 46.9%] LENGTH 4+ + FOOD + HAS SH + FIRST S  ->  shoulder, shrimp, squash, sushi, sashimi, shad, shank, shellfish
+    [28, 5.0%] DOUBLE SS + NO E + VOWELS 1  ->  boss, class, cross, glass, kiss, loss, mass, miss
+    [28, 5.1%] CREATURE + NO E + VOWELS 3  ->  animal, buffalo, monitor, survivors, cougar, gorilla, jaguar, octopus
+    [42, 5.1%] FIRST E + VOWELS 3 + FIRST = LAST  ->  empire, engine, ensure, entire, escape, estate, example, exchange
+    [19, 50.0%] FIRST N + LENGTH 8 + VOWELS 3  ->  narrator, necklace, neighbor, nickname, nonsense, nowadays, numbered, narrated
+    [19, 86.4%] LENGTH 5+ + GEM + LAST S  ->  corals, crystals, diamonds, necklaces, pearls, bracelets, earrings, jewels
+    [38, 100.0%] FIRST N + LENGTH 8  ->  national, negative, networks, normally, northern, numerous, narrator, necklace
+    [38, 89.9%] LENGTH 5+ + MAGIC  ->  familiar, magic, charm, crystal, curse, illusion, ritual, spell
+    [38, 100.0%] LENGTH 4 + DOUBLE OO  ->  book, cook, cool, door, food, foot, good, look
+    [38, 100.0%] LENGTH 4 + DOUBLE OO  ->  book, cook, cool, door, food, foot, good, look
+    [38, 89.9%] LENGTH 5+ + MAGIC  ->  familiar, magic, charm, crystal, curse, illusion, ritual, spell
+    [38, 100.0%] FIRST S + HAS CH  ->  schedule, scheme, school, search, speech, such, switch, sandwich
+    [38, 98.0%] FIRST T + HAS OU  ->  though, thought, thousand, through, throughout, touch, tough, tour
 
 OK: every stack keeps enough well-known words

@@ -2,7 +2,7 @@
 /* Logic tests for battle mechanics (pure module, no browser):
  *  - words of 8+ letters stun: state 'stunned', charge frozen, then back to idle
  *  - bites never change the rule stack
- *  - a word cast at depth 4 deals the ×2.5 overload bonus and resets the stack
+ *  - a word cast on a full stack (3 rules for the early foes, 4 by default) deals the ×2.5 overload bonus and resets the stack
  */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -56,18 +56,21 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     ok(b.stats.bites === 4 && after === before, `four bites in a row leave the rules exactly as they were (${b.stats.bites} bites)`);
   }
 
-  // --- four-rule overload
-  {
-    const b = mk(99);
-    for (let k = 0; k < 3; k++) b.cast(wordWhere(b, (x) => x.length <= 6));
-    ok(b.stack.rules.length === 4, 'stack reached 4 rules');
+  // --- full-stack overload: the early foes stop at three rules, later foes (default) at four
+  ok(SH.ENEMIES.every((e) => e.maxRules === 3), 'the jelly, spotcap and bee queen stack at most three rules');
+  for (const def of [wolf, Object.assign({}, wolf, { maxRules: undefined })]) {
+    const b = SH.battle.create(Object.assign({}, def, { hp: 99999 }), player, { rng: rngOf(99), on: () => {} });
+    const max = b.stack.max;
+    for (let k = 0; k < max - 1; k++) b.cast(wordWhere(b, (x) => x.length <= 6));
+    ok(b.stack.rules.length === max, `stack reached ${max} rules (maxRules ${def.maxRules ?? 'default'})`);
     const w = wordWhere(b, (x) => x.length <= 7);
     const la = SH.battle.longAt(b.stack);
-    const expect = SH.battle.damageFor(w, L.tier(L.idx(w)), 4, b.combo, false, la).dmg;
-    const base = SH.battle.damageFor(w, L.tier(L.idx(w)), 3, b.combo, false, la).dmg;
+    const expect = SH.battle.damageFor(w, L.tier(L.idx(w)), max, b.combo, false, la, max).dmg;
+    const base = SH.battle.damageFor(w, L.tier(L.idx(w)), max - 1, b.combo, false, la, max).dmg;
     const r = b.cast(w);
-    ok(r.overload && r.dmg === expect, `"${w}" at depth 4 = OVERLOAD for ${r.dmg} (same word at depth 3: ${base})`);
-    ok(Math.abs(r.dmg / base - (1.9 / 1.6) * SH.battle.OVERLOAD_MULT) < 0.1, `overload multiplier is ×${SH.battle.OVERLOAD_MULT}`);
+    ok(r.overload && r.dmg === expect, `"${w}" at depth ${max} = OVERLOAD for ${r.dmg} (same word at depth ${max - 1}: ${base})`);
+    const m = (d) => 1 + 0.3 * (d - 1);
+    ok(Math.abs(r.dmg / base - (m(max) / m(max - 1)) * SH.battle.OVERLOAD_MULT) < 0.1, `overload multiplier is ×${SH.battle.OVERLOAD_MULT}`);
     ok(b.stack.rules.length === 1, 'stack resets to one rule after an overload');
   }
 
@@ -106,8 +109,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     const common = (x) => x.length <= 6 && L.tiers[L.idx(x)] <= 3;   // short, common: no stun / rare bonus
     const r1 = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     ok(Math.abs(b.bind - (B.plain * r1.dmg) / (share * 2000)) < 1e-9 && b.bind > 0, `a plain first hit already helps (${(b.bind * 100).toFixed(1)}%)`);
-    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
-    b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
+    for (let k = 2; k < b.stack.max; k++) b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     const bind3 = b.bind;
     const r = b.cast(wordWhere(b, common) || wordWhere(b, (x) => x.length <= 6));
     ok(r.overload && Math.abs(b.bind - bind3 - r.dmg / (share * 2000)) < 1e-9, `an overload for ${r.dmg} on a 2000 HP foe adds its full share: ${((b.bind - bind3) * 100).toFixed(1)}% of the bar`);
@@ -120,7 +122,7 @@ const player = { maxHp: 500, hints: 3, parryBonus: 0 };
     b.bind = 1; b.charge = 1; run(b, 2.5);
     ok(b.bind === 1, 'once full, bites no longer drain it');
     const st = SH.rules.createStack(SH.enemyById('moss'), rngOf(3));
-    ok(st.growTo(4) === 4 && st.goodWords(3).length >= 3, `the binding screen gets a fair four-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
+    ok(st.growTo() === 3 && st.goodWords(3).length >= 3, `the binding screen gets a fair three-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
   }
 
   // --- connotation fields: clearly dark / bright words are accepted, and none is both

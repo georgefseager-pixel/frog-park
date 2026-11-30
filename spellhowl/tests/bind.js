@@ -1,7 +1,7 @@
 // node tests/bind.js <outdir>
 // Browser test of the binding flow on the built page (390x844):
-//  1. fill the bind bar, finish the foe -> the binding screen appears with four rules
-//  2. a typo does not use up the one chance; a valid four-rule word binds and names the species
+//  1. fill the bind bar, finish the foe -> the binding screen appears with a full stack (three rules)
+//  2. a typo does not use up the one chance; a valid full-stack word binds and names the species
 //  3. the foe's name is ??? before, and the binding word everywhere after (foe window, menu)
 //  4. a second run where the binding word misses a rule: the foe slips away, still a victory
 const { chromium } = require('playwright');
@@ -41,7 +41,7 @@ const path = require('path');
   await sleep(900);
   await p.screenshot({ path: path.join(out, 'bind_1_screen.png') });
   const rules = await p.evaluate(() => SH.game.Game.binding.stack.rules.length);
-  ok(rules === 4, 'binding screen offers a four-rule word');
+  ok(rules === 3, 'binding screen offers a three-rule word (the early foes stack three)');
 
   // a typo keeps the chance
   await p.evaluate(() => { for (const c of 'qzxqv') SH.game.onKey(c); SH.game.onKey('!'); });

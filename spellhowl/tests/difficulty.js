@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Rule-combination difficulty: for every foe, build thousands of rule stacks exactly as a fight does
- * (start with one rule; after each word lands, add a rule on top, up to four) and count, at every
+ * (start with one rule; after each word lands, add a rule on top, up to the foe's maxRules) and count, at every
  * depth, how many WELL-KNOWN words still satisfy the whole stack. Well-known = commonness tier <= 2
  * (roughly the 20,000 most used English words), and for a meaning rule (FOOD, COLOUR...) a clear
  * member of that field. A stack where only a couple of rare words fit is a failure. It also
@@ -49,7 +49,7 @@ function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) |
           worst.push({ n: a.common, de: a.density, d, s: slack(a.common, a.density, d), rules: st.rules.map(label).join(' + '), words: k.slice().sort((x, y) => L.tiers[x] - L.tiers[y]).slice(0, 8).map((i) => L.words[i]) });
           if (worst.length > 60) { worst.sort((x, y) => x.s - y.s); worst.length = 30; }
         }
-        if (d === 4) break;
+        if (d >= st.max) break;
         const pool = st.livePool().filter((i) => L.tiers[i] <= 2);
         const pick = pool.length ? pool[Math.floor(rng() * pool.length)] : st.livePool()[0];
         if (pick === undefined) break;
@@ -60,7 +60,7 @@ function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) |
     const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; };
     const pc = (x) => (x * 100).toFixed(1) + '%';
     console.log(`\n${enemy.id}: per stack depth — well-known answers (min / 5% / median) and findability (min / 5% / median); floors ${floor.join('/')} and ${dfloor.map(pc).join('/')}`);
-    per.forEach((a, d) => console.log(`  depth ${d + 1}: ${String(pct(a, 0)).padStart(4)} ${String(pct(a, 0.05)).padStart(5)} ${String(pct(a, 0.5)).padStart(6)}    ${pc(pct(dens[d], 0)).padStart(6)} ${pc(pct(dens[d], 0.05)).padStart(6)} ${pc(pct(dens[d], 0.5)).padStart(6)}   (${a.length} stacks)`));
+    per.forEach((a, d) => a.length && console.log(`  depth ${d + 1}: ${String(pct(a, 0)).padStart(4)} ${String(pct(a, 0.05)).padStart(5)} ${String(pct(a, 0.5)).padStart(6)}    ${pc(pct(dens[d], 0)).padStart(6)} ${pc(pct(dens[d], 0.05)).padStart(6)} ${pc(pct(dens[d], 0.5)).padStart(6)}   (${a.length} stacks)`));
     console.log('  hardest stacks seen:');
     for (const w of worst.slice(0, 12)) console.log(`    [${w.n}, ${pc(w.de)}] ${w.rules}  ->  ${w.words.join(', ')}`);
     if (below) { console.log(`  FAIL: ${below} stacks below the floor`); fails++; }

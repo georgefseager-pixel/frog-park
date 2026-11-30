@@ -29,7 +29,7 @@ one notices you (**!**) it hops after you and a battle starts on contact:
 
 Wren's HP carries over between battles; losing wakes you at home. Battles give EXP; each level adds
 +10 max HP. Species are **???** until you bind
-one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one four-rule word when it falls, and that word
+one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one word that obeys a full stack of rules (three, for the critters around Petalbrook) when it falls, and that word
 becomes its name. Progress (position, HP, flags, names) is saved in `localStorage`.
 
 ## Development

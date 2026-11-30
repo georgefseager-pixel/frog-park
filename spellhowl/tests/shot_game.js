@@ -44,7 +44,7 @@ const path = require('path');
     await p.evaluate(async () => {
       const g = SH.game, L = SH.lexicon, bt = g.Game.battle;
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (let k = 0; k < 4 && bt.stack.rules.length < 4; k++) { const i = bt.stack.goodWords(3)[0]; for (const c of L.words[i]) g.onKey(c); g.onKey('!'); await sleep(600); }
+      for (let k = 0; k < 4 && bt.stack.rules.length < bt.stack.max; k++) { const i = bt.stack.goodWords(3)[0]; for (const c of L.words[i]) g.onKey(c); g.onKey('!'); await sleep(600); }
       bt.charge = 0.2;
       const i = bt.stack.goodWords(3)[0] ?? bt.stack.livePool()[0]; for (const c of L.words[i]) g.onKey(c);
       await sleep(250);

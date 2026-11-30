@@ -146,7 +146,7 @@
 
   const ROMAN = ['I', 'II', 'III', 'IV'];
   /* rules: [{ text, sub, icon, sem }] bottom (oldest) first; newIdx marks the chip to animate */
-  UI.setRules = function (rules, mult, newIdx) {
+  UI.setRules = function (rules, mult, newIdx, max = 4) {
     const box = $('chips');
     box.innerHTML = '';
     rules.forEach((r, i) => {
@@ -161,8 +161,8 @@
       box.appendChild(c);
     });
     const pips = $('pips');
-    [...pips.children].forEach((p, i) => p.classList.toggle('on', i < rules.length));
-    pips.classList.toggle('full', rules.length >= 4);
+    [...pips.children].forEach((p, i) => { p.classList.toggle('on', i < rules.length); p.hidden = i >= max; });
+    pips.classList.toggle('full', rules.length >= max);
     $('mult').textContent = '×' + mult.toFixed(1);
   };
   /* per-chip live check against the typed word: true / false / null (no word) */
