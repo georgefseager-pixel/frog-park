@@ -75,7 +75,7 @@
     overlay().innerHTML = '';
     const p = el(`<div class="win panel"><h2>HOW TO PLAY</h2><ul class="howto">
       <li><b>WEAK POINTS</b> are word rules. Type a word that obeys <i>all</i> of them and CAST.</li>
-      <li>Each hit stacks a new rule (up to 3 for the critters around Petalbrook) and raises your multiplier. A word that obeys a full stack is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
+      <li>Each hit stacks a new rule (up to 3 for the critters around the village) and raises your multiplier. A word that obeys a full stack is an <b>OVERLOAD</b>: ×2.5 damage, a little healing, and the stack resets.</li>
       <li>Every word you land pushes the foe's <b>BITE</b> bar back. Longer, rarer words and deeper stacks push it further.</li>
       <li>Words of 8+ letters <b>STUN</b> the foe: its bite charge freezes for a moment.</li>
       <li>The foe charges (<b>BITE</b> bar), then winds up and shows the word it will <b>gobble</b>. That word is gone for good.</li>
@@ -98,6 +98,7 @@
     boundCount: () => Object.keys(Save.data.bound).length,
     boundNames: () => Object.values(Save.data.bound).map((b) => b.name),
     player: () => PN(),
+    town: () => Save.data.townName,
     name: (id) => npcName(id),
     npcName: (n) => (n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
     follower: () => Save.data.follower,
@@ -106,8 +107,8 @@
     leaveLine: () => (Save.data.flags.townNamed ? ['The professor is waiting at the lab.'] : [`Not yet. Professor ${titleCase(Save.data.names.elder || '')} asked me to name everyone in the village first.`]),
     elderLines: () => {
       const d = Save.data, P = PN(), gk = npcName('guard');
-      if (!d.flags.townNamed) return [`Go on, ${P}! Everyone in Petalbrook needs a name.`, `${townNamedCount()} of ${Object.keys(TOWNSFOLK).length} named so far. Come back when they all have one.`];
-      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', `That is how you know the names are safe. Well done, ${P}.`];
+      if (!d.flags.townNamed) return [`Go on, ${P}! Everyone in the village needs a name.`, `${townNamedCount()} of ${Object.keys(TOWNSFOLK).length} named so far. Come back when they all have one.`];
+      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', d.townName ? `That is how you know the names are safe in ${titleCase(d.townName)}. Well done, ${P}.` : `That is how you know the names are safe. Well done, ${P}.`];
       if (d.defeated.includes('moss')) return [`${gk} says she has opened the hill path for you.`, 'At the top waits the big one: a queen bee who has been gobbling up names instead of honey. She is ever so hungry.', 'Have a cup of tea at the inn first. And remember: a word that obeys three rules can bind even her.'];
       return ['The Mossy Glade is east of the village. Practise on the critters there.', 'Fill the BIND bar as you fight (every word helps; parries, long words and three-rule words help most), and when one falls you get one word to bind it.', 'And if one of your named friends fits the rules on screen, call it in!', `Then, Honey Hill. ${gk} guards the road north.`];
     },
@@ -678,7 +679,7 @@
     if (N.free && (NAME_BLOCK.has(w) || w.length < 2)) why = 'NOT THAT ONE · TRY ANOTHER';
     else if (!N.free && i < 0) why = 'NOT A WORD I KNOW · TRY ANOTHER';
     else if (fails.some(Boolean)) why = 'IT HAS TO FIT EVERY RULE';
-    else if (taken.includes(w)) why = 'SOMEONE ALREADY HAS THAT NAME';
+    else if (N.o.unique !== false && taken.includes(w)) why = 'SOMEONE ALREADY HAS THAT NAME';
     if (why) { audio.sfx('invalid'); UI.shakeWord(); UI.liveChips(fails.map((f) => !f), true); toast(why, '', 1500); return; }
     N.done = true;
     const name = w.toUpperCase();
@@ -697,6 +698,16 @@
   }
 
   /* ------------------------------ the intro ------------------------------ */
+  function plateSpot() {
+    const L = SH.story.look('blanket'), f = L.spr.build()[L.spr.anim.idle[0]];
+    let sx = 0, sy = 0, n = 0;
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+      const v = f.px[y * f.w + x]; if (!v) continue;
+      const c = SH.pal.RGB[v]; if (c[0] > 225 && c[1] > 225 && c[2] > 225) { sx += x; sy += y; n++; }
+    }
+    if (!n) return [0, -6];
+    return [Math.round(sx / n - L.cx), Math.round(sy / n - L.foot) + 4];
+  }
   async function playIntro() {
     setMode('story');
     audio.unlock(); audio.play('camp');
@@ -715,27 +726,35 @@
         'It soon became clear that this was no mere linguistic phenomenon.',
         'Without a name, things start to forget what they are.',
       ], { name: '???' });
-      // a little rabbit, a pink flower... and the Erasure
+      // a little rabbit, a picnic with a pink jelly on a plate... and the Erasure
       await D.fadeTo(prof, 0, 0.5);
-      const rabbit = D.add('rabbit', { x: 0.28, face: 'right', alpha: 0 });
-      const flower = D.add('flower', { x: 0.72, face: 'right', alpha: 0, bob: false });
-      await Promise.all([D.fadeTo(rabbit, 1, 0.5), D.fadeTo(flower, 1, 0.5)]);
+      const PIC = 0.68;
+      const blanket = D.add('blanket', { x: PIC, face: 'right', alpha: 0, bob: false, shadow: false, z: 0 });
+      // the pudding sits on the blanket's plate (found from the blanket art: its lightest pixels)
+      const plate = plateSpot();
+      const dessert = D.add('dessert', { x: PIC, dx: plate[0], dy: plate[1], face: 'right', alpha: 0, bob: false, shadow: false, z: 1 });
+      const rabbit = D.add('rabbit', { x: 0.1, face: 'right', alpha: 0, z: 2, scale: 0.62 });
+      await Promise.all([D.fadeTo(rabbit, 1, 0.5), D.fadeTo(blanket, 1, 0.5), D.fadeTo(dessert, 1, 0.5)]);
       await D.wait(0.5);
-      await D.hop(rabbit, 6, 0.35);
-      await D.walk(rabbit, 0.4, 0.7, 2);
-      await D.wait(0.5);
+      await D.walk(rabbit, 0.24, 0.9, 3);
+      await D.wait(0.4);
+      await D.hop(rabbit, 5, 0.3);
       rabbit.bubble = '?'; audio.sfx('notice');
-      await D.wait(1.6);
+      await D.wait(1.5);
       rabbit.bubble = null;
-      D.puff(0.56, -24, 18); D.flash(0.6);
+      await D.walk(rabbit, 0.34, 0.6, 2);
+      // one more hop... right into the pudding
+      const rx0 = rabbit.x;
+      await D.tween(0.45, (e) => { rabbit.x = rx0 + (PIC - rx0) * e; rabbit.lift = Math.sin(e * Math.PI) * 18 + e * (-plate[1]); });
+      D.puff(PIC, plate[1] - 14, 18); D.flash(0.6);
       await D.wait(0.25);
-      D.remove(rabbit); D.remove(flower);
-      const jelly = D.add('jelly', { x: 0.56, face: 'left', alpha: 1, fps: 8 });
+      D.remove(rabbit); D.remove(dessert);
+      const jelly = D.add('jelly', { x: PIC, dy: Math.min(-2, plate[1] + 4), face: 'left', alpha: 1, fps: 8, z: 3, scale: 0.8 });
       await D.wait(0.9);
       await D.hop(jelly, 12, 0.45);
       await D.wait(0.4);
       await D.say(['That is what becomes of a thing that forgets what it is.', 'Those creatures are all over the fields now. And every day, more of us forget.'], { name: '???' });
-      await D.fadeTo(jelly, 0, 0.5); D.remove(jelly);
+      await Promise.all([D.fadeTo(jelly, 0, 0.5), D.fadeTo(blanket, 0, 0.5)]); D.remove(jelly); D.remove(blanket);
       await D.fadeTo(prof, 1, 0.5);
       await D.say(['We need a hero. Someone who can...', '...', 'Someone who can remember their name, for a start. Or a name. Any name will do.', 'Just so long as you can make it your own.'], { name: '???' });
       // the hero walks in from the left
@@ -764,7 +783,8 @@
       await D.say([
         `${prName}. ${prName}! Professor ${titleCase(prName)}!`,
         'Oh, that has a ring to it. I feel more like myself already. Whoever that is.',
-        `Listen, ${d.player}. Everyone in Petalbrook has lost their name. Your gran, the beekeeper, the gardener, the baker and her boy, my assistant...`,
+        `Listen, ${d.player}. Everyone in the village has lost their name. Your gran, the beekeeper, the gardener, the baker and her boy, my assistant...`,
+        'Even the village itself. The sign on the green is as blank as a fresh page.',
         'Go and name them all. Every one of them.',
         'Then come back to the lab, and we will work out what to do next.',
       ], { name: npcName('elder') });
@@ -773,7 +793,7 @@
     d.flags.intro = true;
     Save.write();
     enterWorld('town', 18, 7, 'down');
-    setTimeout(() => say([`Right. Everyone in Petalbrook needs a name.`, 'Gran will be at the inn. The others must be about the village somewhere.'], { name: PN() }), 500);
+    setTimeout(() => say([`Right. Everyone in the village needs a name.`, 'Gran will be at the inn. The others must be about the village somewhere.'], { name: PN() }), 500);
   }
 
   /* talking to someone who has lost their name: the naming screen, then their thanks */
@@ -796,11 +816,57 @@
       say(T.after(name), { name, then: () => {
         if (left === 0 && !d.flags.townNamed) {
           d.flags.townNamed = true; Save.write();
-          audio.sfx('levelup'); toast('EVERYONE IN PETALBROOK HAS A NAME!', 'good', 2200);
+          audio.sfx('levelup'); toast('EVERYONE IN THE VILLAGE HAS A NAME!', 'good', 2200);
           setTimeout(() => say(['That is everyone!', `Time to go back to the lab and tell Professor ${titleCase(d.names.elder)}.`], { name: PN() }), 600);
         } else if (left > 0) toast(`${left} MORE TO NAME`, 'info', 1400);
       } });
     });
+  }
+
+  /* home from Honey Hill: the village gathers and asks you to name it, two words joined into one */
+  const placeRule = () => ({ kind: 'place', family: 'field', icon: 'field', sem: true, text: 'PLACE', sub: 'land or water: hill, brook...',
+    test: (w, i) => { const k = i ?? SH.lexicon.idx(w); return k >= 0 && ['land', 'water'].some((f) => SH.lexicon.fields[f].mask[k] > 0); } });
+  async function nameTheVillage() {
+    const d = Save.data;
+    if (d.townName || Game.villageScene) return;
+    Game.villageScene = true;
+    World.busy = true;
+    setMode('story');
+    let first = '', name = '';
+    await SH.story.play(async (D) => {
+      D.bg('meadow');
+      // everyone gathers on the green: the townsfolk at the back, the professor in front
+      const back = ['por_gran', 'por_bea', 'por_daisy', 'por_maple', 'por_pip', 'por_aide'].map((k, i) => D.add(k, { x: 0.36 + i * 0.115, dy: -7, scale: 0.62, face: 'left', z: i }));
+      const prof = D.add('por_prof', { x: 0.74, face: 'left', z: 10 });
+      const hero = D.add('hero', { x: 0.2, face: 'right', fps: 8, z: 11 });
+      await D.fadeIn(1.2);
+      for (const a of back) D.hop(a, 6, 0.3);
+      await D.say([
+        `${d.player}! You are back! And listen... the bees are humming again.`,
+        'Every name the queen swallowed came fluttering home over the hill. Every single one.',
+        'Well. Nearly every one.',
+        'The village never got its name back. The sign on the green is still as blank as the day it all began.',
+        'We have all talked it over, and we would like you to name it.',
+        'Two words, joined into one. That is how the old names were made. Something from the world around us, and the kind of place we are.',
+      ], { name: npcName('elder') });
+      D.hide();
+      first = await startNaming({ sprite: 'signpost', title: 'NAME THE VILLAGE · WORD 1 OF 2', rules: [natureRule()], theme: 'meadow', unique: false, prompt: 'FIRST: A NATURE WORD' });
+      setMode('story'); D.show(); D.hide();
+      const second = await startNaming({ sprite: 'signpost', title: `NAME THE VILLAGE · ${first} + ?`, rules: [placeRule()], theme: 'meadow', unique: false, prompt: 'THEN: A PLACE · LAND OR WATER' });
+      name = first + second;
+      d.townName = name; Save.write();
+      setMode('story'); D.show();
+      D.flash(0.8); audio.sfx('levelup');
+      for (const a of [...back, prof, hero]) D.hop(a, 12, 0.45);
+      D.sparkle(0.5, -60, 30); D.sparkle(0.25, -50, 20); D.sparkle(0.75, -50, 20);
+      await D.wait(0.6);
+      setTimeout(() => SH.audio && SH.audio.jingle('named'), 200);
+      await D.say([`${name}!`, `${titleCase(name)}. Oh, that is a proper village name. I can feel the place remembering itself.`, `Welcome home to ${titleCase(name)}, ${d.player}.`], { name: npcName('elder') });
+      await D.fadeOut(1.4);
+    });
+    Game.villageScene = false;
+    setWorldMode(); World.busy = false; playAreaMusic(World.map);
+    toast(name, 'info', 1800);
   }
 
   /* the lab, once everyone is named: the professor is under attack. The fight always ends in a
@@ -864,7 +930,8 @@
   }
 
   let lastArea = null;
-  function toastArea(m) { if (m.id !== lastArea && !m.interior) toast(m.name, 'info', 1400); lastArea = m.id; }
+  const townName = () => Save.data.townName || 'A VILLAGE WITH NO NAME';
+  function toastArea(m) { if (m.id !== lastArea && !m.interior) toast(m.id === 'town' ? townName() : m.name, 'info', 1400); lastArea = m.id; }
 
   function initPad() {
     const held = new Set();
@@ -912,7 +979,7 @@
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
     World.init($('scene'), $('stage'), {
       state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk,
-      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); labAmbush(m); },
+      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); labAmbush(m); if (m.id === 'town' && Save.data.flags.kingDown && !Save.data.townName) setTimeout(nameTheVillage, 400); },
     });
     const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());
     new ResizeObserver(resize).observe($('stage'));

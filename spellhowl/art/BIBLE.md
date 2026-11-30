@@ -28,7 +28,11 @@ the battle style so they stand beside Wren: Pixen, 96x96 (rabbit and flower 64x6
 `highly detailed`, transparent, seed 9 (5 for the rabbit and flower). Each prompt describes the
 same character as their map walker (hair, hat, clothes) plus something they hold (the professor's
 notebook, the innkeeper's teapot, the beekeeper's honey pot...), then `full body standing, kawaii,
-soft pastel colours`. Prompts in `art/prompts/p_*.json`; one frame each (`por_*` in the manifest),
+soft pastel colours`. The intro's picnic is two pieces (a checked blanket with an empty plate, 64x32, and a pink jelly
+pudding, 32x32, layered in code) so the pudding can vanish into the rabbit while the blanket stays;
+Pixen drew the pudding with a little face, which was painted out by hand (the dark eye and mouth
+pixels replaced by the jelly colour above them). The village signpost (64x64) stands in for a person
+when you name the village. Prompts in `art/prompts/p_*.json`; one frame each (`por_*` in the manifest),
 the breathing bob is done in code. Cost: about $0.007 each.
 
 ## 3. Overworld map

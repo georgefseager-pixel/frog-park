@@ -7,6 +7,8 @@
 //     naming screen (their own rule) -> they take the name; names are unique
 //  5. everyone named -> the lab: the professor is under attack -> the tutorial fight always ends in
 //     a binding (a missed binding word just tries again) -> the jelly follows you on the map
+//  6. the village has no name (a blank sign); home from Honey Hill, everyone gathers and you name it:
+//     a NATURE word + a PLACE word, joined (PETAL + BROOK -> PETALBROOK)
 const { chromium } = require('playwright');
 const path = require('path');
 const passCeremonies = require('./ceremony_helper');
@@ -163,6 +165,34 @@ const passCeremonies = require('./ceremony_helper');
   await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(500); await p.evaluate(() => { SH.world.input.dir = null; });
   await p.waitForTimeout(700);
   ok(await p.evaluate(() => SH.world.map.id === 'meadow'), 'the wild is open now');
+
+  // the village has no name: a blank sign... until you come home from Honey Hill
+  await p.evaluate(() => { SH.game.enterWorld('town', 9, 8, 'up'); SH.world.input.a = true; });
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => /wandered off/.test(document.getElementById('dlg-text').textContent + (SH.world.map.signs['9,7'](SH.world.hooks.state) || []).join(' '))), 'the village sign is blank: its letters have wandered off');
+  await closeDlg();
+  await p.evaluate(() => { const d = SH.game.Save.data; d.flags.kingDown = true; d.defeated.push('moss', 'king'); SH.game.enterWorld('hill', 10, 28, 'down'); });
+  await p.waitForTimeout(300);
+  await p.evaluate(() => SH.game.enterWorld('town', 11, 1, 'down'));
+  await p.waitForSelector('.story', { timeout: 4000 });
+  await p.waitForTimeout(1500);
+  await shot('10_village_gathers');
+  await storyTap(() => SH.game.Game.mode === 'name');
+  await p.waitForTimeout(400);
+  await type('teapot'); await p.evaluate(() => SH.game.onKey('!')); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => !SH.game.Game.naming.done), 'word 1 must be a nature word (TEAPOT is refused)');
+  await clear(); await type('petal'); await p.evaluate(() => SH.game.onKey('!'));
+  await p.waitForFunction(() => SH.game.Game.mode === 'name' && SH.game.Game.naming && !SH.game.Game.naming.done && /\+/.test(document.querySelector('.rules-head .hdr').textContent), null, { timeout: 6000 });
+  await p.waitForTimeout(400);
+  await type('brook');
+  await shot('11_name_village');
+  await p.evaluate(() => SH.game.onKey('!'));
+  await storyTap(() => SH.game.Game.mode === 'world');
+  await p.waitForTimeout(400);
+  await p.evaluate(() => { SH.world.x = 9; SH.world.y = 8; SH.world.dir = 'up'; SH.world.input.a = true; });
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => SH.game.Save.data.townName === 'PETALBROOK' && document.getElementById('dlg-text').textContent.length > 0 && SH.world.map.signs['9,7'](SH.world.hooks.state)[0] === 'PETALBROOK'), 'two words joined: the village is PETALBROOK, and its sign says so');
+  await closeDlg();
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'intro OK');

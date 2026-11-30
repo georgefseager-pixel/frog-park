@@ -21,9 +21,10 @@ bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 
 ## Structure
 Title → **the intro** (`src/story.js` scenes): the professor tells of the **Erasure**: names are
 vanishing, and without a name a thing forgets what it is (a rabbit and a pink flower forget, and
-become a jelly slime). He needs someone who can hold on to a name. **You name yourself** (any four
+become a jelly slime: a rabbit hops onto a pink jelly pudding at a picnic, and in a puff of smoke
+the two are one bunny slime). He needs someone who can hold on to a name. **You name yourself** (any four
 letters), then **name him** (a NATURE word: he becomes PROF. <NAME>), and he sends you to name
-everyone in Petalbrook.
+everyone in the village. The village itself has no name: its sign is blank.
 
 **Naming the townsfolk** (the first thing you do): talk to each of the six (the innkeeper, the
 beekeeper, the gardener, the baker and her boy, the lab assistant) and choose GIVE A NAME. The
@@ -37,13 +38,18 @@ first fight (a gentler jelly), and it always ends in a binding (a binding word t
 just tries again). The jelly is tamed, takes the binding word as its name, and **follows you on the
 map** from then on. The professor sends you east to practise, then north to Honey Hill.
 
-**Petalbrook**: the inn (the innkeeper's tea and a nap restore HP and save), the Word Lab, the
+**The village**: the inn (the innkeeper's tea and a nap restore HP and save), the Word Lab, the
 baker's cottage, a locked house with someone napping inside, villagers, signs, a mailbox, a lily
 pond. Outside the village are three wild areas where critters hide in the long grass; when one
 notices you (**!**) it hops after you and a battle starts on contact:
 - **Clover Meadow** (south): jellies
 - **Mossy Glade** (east): mossy slimes (and a jelly)
 - **Honey Hill** (north, the beekeeper opens the path once a mossy slime is beaten): the boss waits on top
+
+**Naming the village**: when you come home after the bee queen, everyone gathers on the green and
+asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE
+word (land or water). PETAL + BROOK makes PETALBROOK; MOSS + DALE, STAR + FORD... From then on the
+sign, the map and the professor use it.
 
 Your HP carries over between battles; losing wakes you at the inn. Battles give EXP; each level adds
 +10 max HP plus a perk (even levels: named friends hit 20% harder; odd levels from 3: a longer parry
@@ -70,7 +76,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
-| `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open |
+| `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |

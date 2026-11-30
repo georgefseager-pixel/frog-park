@@ -230,7 +230,8 @@
       W.hooks.say(W.boss.talk, { name: '???', then: () => { W.busy = true; W.hooks.battle(W.boss.enemy, { boss: W.boss.flag, theme: W.map.theme }); } });
       return;
     }
-    const sign = W.map.signs && W.map.signs[fx + ',' + fy];
+    let sign = W.map.signs && W.map.signs[fx + ',' + fy];
+    if (typeof sign === 'function') sign = sign(W.hooks.state);
     if (sign) { W.hooks.say(sign); return; }
     const b = buildingAt(fx, fy);
     if (b && b.latched) W.hooks.say(['The door is locked. A sign says: NAPPING. DO NOT KNOCK.']);

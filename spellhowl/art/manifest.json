@@ -496,11 +496,33 @@
    },
    "facing": 1
   },
-  "flower": {
+  "blanket": {
    "anim": {
     "idle": [
      [
-      "flower",
+      "blanket",
+      0
+     ]
+    ]
+   },
+   "facing": 1
+  },
+  "dessert": {
+   "anim": {
+    "idle": [
+     [
+      "dessert",
+      0
+     ]
+    ]
+   },
+   "facing": 1
+  },
+  "signpost": {
+   "anim": {
+    "idle": [
+     [
+      "signpost",
       0
      ]
     ]

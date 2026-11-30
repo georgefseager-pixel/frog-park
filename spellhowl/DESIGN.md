@@ -245,8 +245,9 @@ with a text card below. Tapping skips to the card; the card's button carries on.
   the ground line with a breathing bob, and a typed dialogue box with optional choices. The script
   is async: `say`, `wait`, `walk`, `hop`, `fadeTo`, `puff` (smoke), `sparkle`, `flash`, a `bubble`
   over a head (?), `fadeIn/Out`, and `hide/show` to step out to the naming screen and back.
-- **The Erasure**: the professor (no name: `???`) narrates; a rabbit looks at a pink flower, a
-  question mark, a puff of smoke, and the two are one jelly slime. "We need a hero..." and you walk in.
+- **The Erasure**: the professor (no name: `???`) narrates; a rabbit hops up to a picnic (a checked
+  blanket, a pink jelly pudding on a plate), wonders (?), leaps onto the pudding, a puff of smoke, and
+  the two are one bunny slime sitting on the blanket. "We need a hero..." and you walk in.
 - **Naming screen** (`startNaming`): `body[data-mode=name]` shows the battle HUD without the foe
   window, status bars, SWAP or FRIEND; the rules box is gold, CAST reads NAME. The person stands
   where a foe would (you alone, centred, when naming yourself). A name must fit every rule, be a
@@ -263,7 +264,13 @@ with a text card below. Tapping skips to the card; the card's button carries on.
   7–10 damage); its fight always ends in a binding, and a binding word that misses a rule just tries
   again. Afterwards the jelly is your follower (`save.follower`): it walks one tile behind you on the
   map (`world.setFollower`), and the professor sends you to the Mossy Glade, then Honey Hill.
-- Save: `player`, `names` {id: NAME}, `follower`, flags `intro`, `townNamed`, `ambushDone`.
+- **The village has no name** (map toast: A VILLAGE WITH NO NAME; the sign's letters have wandered
+  off). Home from Honey Hill (`kingDown`), entering the village starts a story scene: the townsfolk
+  gather behind the professor, and you name the village with two naming screens in a row (the blank
+  signpost stands where a person would): a NATURE word, then a PLACE word (land or water), joined
+  (`townName`). Everyone hops, and the sign, the map toast and the professor's lines use the name.
+- Save: `player`, `names` {id: NAME}, `townName`, `follower`, flags `intro`, `townNamed` (all the
+  townsfolk), `ambushDone`.
 
 ### Tuning (tests/bot.js, human-paced player models)
 

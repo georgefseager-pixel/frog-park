@@ -1,4 +1,4 @@
-/* Overworld maps: Petalbrook (the starting village), three interiors, and three wild areas
+/* Overworld maps: the village (no name until you give it one), three interiors, and three wild areas
  * (Clover Meadow, Mossy Glade, Honey Hill). Built with small drawing helpers so layouts stay
  * readable and editable.
  *
@@ -38,7 +38,7 @@
   }
   const rows = (m) => m.map((r) => r.join(''));
 
-  /* ============================ PETALBROOK (village) ============================ */
+  /* ============================ THE VILLAGE (named by the player at the end) ============================ */
   function town() {
     const W = 24, H = 20, m = grid(W, H, '.');
     // a grassy ledge to the north with one path up; round trees all round the rest
@@ -70,7 +70,7 @@
     rect(m, 6, 14, 3, 2, '~');
     rect(m, 1, 7, 2, 1, '-'); rect(m, 5, 7, 2, 1, '-');
     return {
-      id: 'town', name: 'PETALBROOK', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
+      id: 'town', name: 'THE VILLAGE', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
       buildings: [
         // footprints match the generated house art (art: SH.mapArt id); doors sit at the art's centre
         { x: 2, y: 3, w: 3, h: 4, roof: 'rose', door: 1, windows: [0, 2], icon: 'home', to: 'home', art: 'home' },
@@ -84,7 +84,7 @@
         { x: 11, y: 19, to: 'meadow', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: 19, to: 'meadow', tx: 15, ty: 1, dir: 'down' },
       ],
       signs: {
-        '9,7': ['PETALBROOK', 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'],
+        '9,7': (S) => (S.town() ? [`${S.town()}`, 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'] : ['The village sign.', 'There was a name on it once. The letters have all wandered off.']),
         '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the grumpy mushrooms.'],
         '14,18': ['SOUTH · CLOVER MEADOW', 'Long grass ahead!', 'Critters love to hide in it.'],
         '4,7': ['The inn\'s mailbox. There is a letter inside.', 'It is signed with a long, wobbly scribble. Whoever wrote it could not remember their own name.'],
