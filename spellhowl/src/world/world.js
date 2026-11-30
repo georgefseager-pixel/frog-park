@@ -129,6 +129,7 @@
     W.boss = m.boss && !S.flag(m.boss.flag) ? Object.assign({ gone: false }, m.boss) : null;
     W.lights = [];
     m.rows.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'F') W.lights.push([xx * T + 8, yy * T + 10, 30]); }));
+    W.setFollower(S.follower ? S.follower() : null);
     W.hooks.entered && W.hooks.entered(m);
   };
 
@@ -150,7 +151,9 @@
     if (r) { encounter(r); return; }
     // warps at the map edge (and the north gate)
     const wp = (W.map.warps || []).find((w) => w.x === nx && w.y === ny);
-    if (wp && wp.gate && !W.hooks.state.gateOpen()) { W.hooks.say(['Bea is blocking the path up the hill.']); return; }
+    if (wp && wp.gate && !W.hooks.state.gateOpen()) { W.hooks.say(['The beekeeper is blocking the path up the hill.']); return; }
+    // until the lab scene is over, the village is the whole world
+    if (wp && W.hooks.state.canLeave && !W.hooks.state.canLeave() && !SH.maps.get(wp.to).interior && wp.to !== 'town') { W.hooks.say(W.hooks.state.leaveLine(), { name: W.hooks.state.player() }); return; }
     if (!walkable(nx, ny)) {
       const b = buildingAt(nx, ny);
       if (b && b.latched && ny === b.y + b.h - 1 && nx === b.x + b.door) W.hooks.say(['The door is locked.', 'Someone inside is snoring very, very softly.']);
@@ -158,7 +161,20 @@
     }
     if (npcAt(nx, ny)) return;
     W.move = { fx: W.x, fy: W.y, tx: nx, ty: ny, t: 0 };
+    // a named friend trots one step behind
+    const f = W.follower;
+    // (on the same tile right after a door, it simply stays put and is one step behind)
+    if (f && (f.x !== W.x || f.y !== W.y)) { f.move = { fx: f.x, fy: f.y, tx: W.x, ty: W.y, t: 0 }; f.dir = W.x < f.x ? 'left' : W.x > f.x ? 'right' : f.dir; }
   }
+
+  /* the follower: a bound critter that walks one tile behind */
+  W.setFollower = function (id) {
+    if (!id) { W.follower = null; return; }
+    const [dx, dy] = DIRS[W.dir];
+    let x = W.x - dx, y = W.y - dy;
+    if (!W.map || !walkable(x, y, true) || npcAt(x, y)) { x = W.x; y = W.y; }
+    W.follower = { id, x, y, dir: W.dir === 'left' ? 'left' : 'right', move: null };
+  };
 
   function arrive() {
     const wp = (W.map.warps || []).find((w) => w.x === W.x && w.y === W.y);
@@ -205,8 +221,9 @@
     if (n) {
       n.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[W.dir];
       if (n.inn) { W.hooks.inn(n); return; }
+      if (W.hooks.npcTalk && W.hooks.npcTalk(n)) return;   // someone who has lost their name
       const lines = typeof n.talk === 'function' ? n.talk(W.hooks.state) : n.talk;
-      W.hooks.say(lines, { name: n.name });
+      W.hooks.say(lines, { name: W.hooks.state.npcName ? W.hooks.state.npcName(n) : n.name });
       return;
     }
     if (W.boss && !W.boss.gone && bossBlocks(fx, fy)) {
@@ -235,6 +252,8 @@
       if (inp.a) { inp.a = false; interact(); }
       else if (inp.dir) tryStep(inp.dir);
     } else inp.a = false;
+    const f = W.follower;
+    if (f && f.move) { f.move.t += dt / STEP; if (f.move.t >= 1) { f.x = f.move.tx; f.y = f.move.ty; f.move = null; } }
     // villagers potter about
     for (const n of W.npcs) {
       if (n.move) { n.move.t += dt / 0.3; if (n.move.t >= 1) { n.x = n.move.tx; n.y = n.move.ty; n.move = null; } continue; }
@@ -258,7 +277,7 @@
         if (r.move.t >= 1) { r.x = r.move.tx; r.y = r.move.ty; r.move = null; }
         continue;
       }
-      if (blocked) continue;
+      if (blocked || r.state === 'still') continue;
       const dist = Math.abs(r.x - W.x) + Math.abs(r.y - W.y);
       if (dist <= 1 && W.cooldown <= 0) { encounter(r); continue; }
       if (r.state === 'wander' && dist <= 4 && W.cooldown <= 0) { r.state = 'notice'; r.notice = 0.55; W.hooks.sfx && W.hooks.sfx('notice'); continue; }
@@ -307,7 +326,7 @@
     cy = MH <= VH ? Math.round((MH - VH) / 2) : Math.max(0, Math.min(MH - VH, cy));
     ctx.fillStyle = HEX(W.map.interior ? 'shade' : 'forest'); ctx.fillRect(0, 0, VW, VH);
     const x0 = Math.floor(cx / T) - 1, y0 = Math.floor(cy / T) - 1, x1 = Math.ceil((cx + VW) / T) + 1, y1 = Math.ceil((cy + VH) / T) + 2;
-    const objs = [];
+    const objs = [], f = W.follower;
     // the ground is one baked painting; only the moving bits are drawn per tile
     ctx.drawImage(W.groundCv, -cx, -cy);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -378,6 +397,16 @@
           ctx.fillStyle = HEX('white'); ctx.fillRect(bx - 3, by, 7, 9);
           ctx.fillStyle = HEX('cherry'); ctx.fillRect(bx, by + 1, 1, 5); ctx.fillRect(bx, by + 7, 1, 1);
         }
+      } });
+    }
+    if (f && !W.map.noFollower) {
+      const frames = miniFrames(f.id), fr = frames[Math.floor(W.t * 4) % frames.length];
+      const [ox, oy] = pos(f);
+      const img = f.dir === 'right' ? fr.right : fr.left;
+      const bob = f.move ? -Math.round(Math.sin(Math.min(1, f.move.t) * Math.PI) * 3) : (fr.own && Math.floor(W.t * 2.5) % 2 ? -1 : 0);
+      objs.push({ y: oy + T - 0.5, draw: () => {
+        shadow(ox + 8 - cx, oy + 14 - cy, Math.min(8, Math.round(fr.w / 3)), Math.round(ox / T), Math.round(oy / T));
+        ctx.drawImage(img, Math.round(ox + 8 - fr.w / 2 - cx), Math.round(oy + T + 1 - fr.h - cy + bob));
       } });
     }
     if (W.boss && !W.boss.gone) {

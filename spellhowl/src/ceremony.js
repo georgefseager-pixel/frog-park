@@ -279,7 +279,7 @@
           st.cardShown = true;
           const book = (o.book || []).map((b) => `<span class="${b.name ? 'named' : ''}${b.isNew ? ' new' : ''}">${b.name ? esc(b.name) : '???'}</span>`).join('');
           st.card.innerHTML = `<h2>${re ? '★ AN OLD FRIEND ★' : '★ A NEW NAME ★'}</h2>
-            <div class="cer-sub">${esc(o.species)} · ${re ? 'bound again with ' + esc(String(o.word).toUpperCase()) : 'named by Wren'}</div>
+            <div class="cer-sub">${esc(o.species)} · ${re ? 'bound again with ' + esc(String(o.word).toUpperCase()) : 'named by ' + esc(o.by || 'Wren')}</div>
             ${(o.lines || []).map((l) => `<p class="cer-line" data-text="${esc(l)}"></p>`).join('')}
             <div class="cer-book"><b>BOOK OF NAMES</b>${book}</div>
             <div class="opts"><button class="opt gold cer-go" disabled>${re ? 'HELLO AGAIN!' : 'LOVELY!'}</button></div>`;
@@ -395,11 +395,11 @@
           st.skipping = false;
           st.cardShown = true;
           const perks = (o.perks || []).map((p) => `<div class="row cer-perk"><span class="k">★ ${esc(p)}</span></div>`).join('');
-          st.card.innerHTML = `<h2>WREN IS NOW Lv ${o.to}!</h2>
+          st.card.innerHTML = `<h2>${esc(o.who || 'WREN')} IS NOW Lv ${o.to}!</h2>
             <div class="row"><span class="k">Max HP</span><span class="v"><span class="cer-count" data-from="${o.maxHpFrom}" data-to="${o.maxHpTo}">${o.maxHpFrom}</span> <small>(+${o.maxHpTo - o.maxHpFrom})</small></span></div>
             ${o.heal ? `<div class="row"><span class="k">HP restored</span><span class="v">+${o.heal}</span></div>` : ''}
             ${perks}
-            <p class="cer-line cer-quote" data-text="${esc('WREN: ' + o.quote)}"></p>
+            <p class="cer-line cer-quote" data-text="${esc((o.who || 'WREN') + ': ' + o.quote)}"></p>
             <div class="opts"><button class="opt gold cer-go" disabled>ONWARD!</button></div>`;
           st.card.hidden = false;
           const go = st.card.querySelector('.cer-go');

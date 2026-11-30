@@ -123,7 +123,7 @@
 
   S.layout = function () {
     // outside battle the menus cover the lower screen, so the world stands higher
-    S.L = S.bg.build(S.W, S.H, S.mode === 'battle' ? 0 : Math.round(S.H * (S.mode === 'title' ? 0.6 : 0.42)));
+    S.L = S.bg.build(S.W, S.H, S.mode === 'battle' || S.mode === 'name' ? 0 : Math.round(S.H * (S.mode === 'title' ? 0.6 : 0.42)));
     const g = S.L.ground;
     const h = S.hero, e = S.enemy;
     const heroCx = !e ? Math.round(S.W * (S.mode === 'camp' ? 0.36 : 0.5)) : Math.round(Math.max(S.W * 0.16, h.box.w / 2 + 6));

@@ -400,6 +400,112 @@
      ]
     ]
    }
+  },
+  "por_prof": {
+   "anim": {
+    "idle": [
+     [
+      "por_prof",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_gran": {
+   "anim": {
+    "idle": [
+     [
+      "por_gran",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_bea": {
+   "anim": {
+    "idle": [
+     [
+      "por_bea",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_daisy": {
+   "anim": {
+    "idle": [
+     [
+      "por_daisy",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_pip": {
+   "anim": {
+    "idle": [
+     [
+      "por_pip",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_maple": {
+   "anim": {
+    "idle": [
+     [
+      "por_maple",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "por_aide": {
+   "anim": {
+    "idle": [
+     [
+      "por_aide",
+      0
+     ]
+    ]
+   },
+   "facing": -1,
+   "portrait": true
+  },
+  "rabbit": {
+   "anim": {
+    "idle": [
+     [
+      "rabbit",
+      0
+     ]
+    ]
+   },
+   "facing": 1
+  },
+  "flower": {
+   "anim": {
+    "idle": [
+     [
+      "flower",
+      0
+     ]
+    ]
+   },
+   "facing": 1
   }
  },
  "people": {

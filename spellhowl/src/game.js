@@ -10,7 +10,7 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {} });
+  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {}, player: null, names: {}, follower: null });
   const Save = {
     data: fresh(),
     exists: false,
@@ -97,12 +97,19 @@
     flag: (f) => !!Save.data.flags[f],
     boundCount: () => Object.keys(Save.data.bound).length,
     boundNames: () => Object.values(Save.data.bound).map((b) => b.name),
+    player: () => PN(),
+    name: (id) => npcName(id),
+    npcName: (n) => (n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
+    follower: () => Save.data.follower,
+    // the wild is off limits until the lab scene is over
+    canLeave: () => !!Save.data.flags.ambushDone,
+    leaveLine: () => (Save.data.flags.townNamed ? ['The professor is waiting at the lab.'] : [`Not yet. Professor ${titleCase(Save.data.names.elder || '')} asked me to name everyone in the village first.`]),
     elderLines: () => {
-      const d = Save.data;
-      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', 'That is how you know the words are safe. Well done, Wren.'];
-      if (d.defeated.includes('moss')) return ['Bea says she has opened the hill path for you.', 'At the top waits the big one: a queen bee who has been gobbling up our words instead of honey. She is ever so hungry.', 'Have a cup of tea with your gran first. And remember: a word that obeys three rules can bind even it.'];
-      if (d.defeated.includes('jelly')) return ['You calmed a jelly! Splendid.', 'East of the village is the Mossy Glade. The grumpy mushroom folk there are friends with the big one on Honey Hill.', 'Calm one of them down, and Bea will let you up the hill.'];
-      return ['Ah, Wren! Good morning! Mind the books, they bite. Well, nibble.', 'Something on Honey Hill has been eating our words. Every day the village forgets a few more.', 'Its little critters hide in the long grass. Beat them with words that obey their weak points.', 'Play well (three-rule words, parries, long words, rare words) and the BIND bar fills. Beat a critter with it full and you can bind it with one perfect word. It takes that word as its name!', 'Start with the jellies in Clover Meadow, south of the village. If you get bumped about, go home to your gran.'];
+      const d = Save.data, P = PN(), gk = npcName('guard');
+      if (!d.flags.townNamed) return [`Go on, ${P}! Everyone in Petalbrook needs a name.`, `${townNamedCount()} of ${Object.keys(TOWNSFOLK).length} named so far. Come back when they all have one.`];
+      if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', `That is how you know the names are safe. Well done, ${P}.`];
+      if (d.defeated.includes('moss')) return [`${gk} says she has opened the hill path for you.`, 'At the top waits the big one: a queen bee who has been gobbling up names instead of honey. She is ever so hungry.', 'Have a cup of tea at the inn first. And remember: a word that obeys three rules can bind even her.'];
+      return ['The Mossy Glade is east of the village. Practise on the critters there.', 'Fill the BIND bar as you fight (every word helps; parries, long words and three-rule words help most), and when one falls you get one word to bind it.', 'And if one of your named friends fits the rules on screen, call it in!', `Then, Honey Hill. ${gk} guards the road north.`];
     },
   };
 
@@ -115,8 +122,16 @@
 
   function newGame() {
     Save.reset();
-    enterWorld('town', 3, 7, 'down');
-    setTimeout(() => say(['What a lovely morning in Petalbrook!', 'The flowers are out, the bees are busy... and someone has nibbled the end off the word "breakfast".', 'Prof. Fennel will know what is going on. The Word Lab is the house with the sky-blue roof, across the green.'], { name: 'WREN' }), 500);
+    if (q.has('skipintro')) {
+      // tests and debugging: the intro done, everyone named, the lab scene over
+      const d = Save.data;
+      Object.assign(d, { player: 'WREN', names: { elder: 'FENNEL', gran: 'COCOA', guard: 'HONEY', gardener: 'DAISY', child: 'MARBLES', mother: 'MUFFIN', aide: 'COMET' } });
+      Object.assign(d.flags, { intro: true, townNamed: true, ambushDone: true });
+      Save.write();
+      enterWorld('town', 3, 7, 'down');
+      return;
+    }
+    playIntro();
   }
   function continueGame() {
     const p = Save.data.pos || { map: 'town', x: 3, y: 7, dir: 'down' };
@@ -160,21 +175,23 @@
 
   function innRest(npc) {
     const d = Save.data;
+    if (npcTalk(npc)) return;
     say(['Hello, sweet pea!', d.hp < d.maxHp ? 'You look all bumped about. A cup of tea and a little nap?' : 'A cup of tea and a little nap? I will write down your adventure in my diary.'], {
-      name: npc.name,
+      name: npcName('gran'),
       choices: [
         { label: 'NAP <small>restores HP · saves</small>', fn: () => {
           d.hp = d.maxHp; savePos();
           World.fade = { t: 0, dur: 0.5, out: true, done: () => { audio.sfx('heal'); World.fade = { t: 0, dur: 0.6, out: false, done: null };
-            say([`You nap in the sunshine. HP fully restored (${d.maxHp}).`, 'Gran writes your adventure in her diary.'], { name: npc.name }); } };
+            say([`You nap in the sunshine. HP fully restored (${d.maxHp}).`, 'Gran writes your adventure in her diary.'], { name: npcName('gran') }); } };
         } },
-        { label: 'NOT NOW', fn: () => say(['Off you go then! The kettle is always on.'], { name: npc.name }) },
+        { label: 'NOT NOW', fn: () => say(['Off you go then! The kettle is always on.'], { name: npcName('gran') }) },
       ],
     });
   }
 
   function worldBattle(enemyId, info) {
-    const def = SH.enemyById(enemyId);
+    let def = SH.enemyById(enemyId);
+    if (info.tutorial) def = Object.assign({}, def, TUTORIAL_JELLY);
     Game.fromWorld = info; savePos();
     audio.sfx('notice');
     setTimeout(() => startBattle(def, info.theme), 250);
@@ -189,7 +206,7 @@
       enterWorld('home', 5, 4, 'down');
       World.busy = false; World.cooldown = 1;
       playAreaMusic(World.map);
-      setTimeout(() => say(['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down in the long grass and brought you home.', 'Your words are still yours, sweet pea. Try again when you are ready.'], { name: 'GRAN' }), 400);
+      setTimeout(() => say(['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down and brought you home to the inn.', 'Your words are still yours, sweet pea. Try again when you are ready.'], { name: npcName('gran') }), 400);
       return;
     }
     if (info.boss) d.flags[info.boss] = true;
@@ -200,7 +217,8 @@
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
     savePos();
-    if (info.boss) setTimeout(() => say(['The queen bee hiccups out every word she ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: 'WREN' }), 600);
+    if (info.boss) setTimeout(() => say(['The queen bee hiccups out every name she ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: PN() }), 600);
+    if (info.tutorial) afterAmbush();
   }
 
   /* the menu: HP, the creatures you have named, help, sound */
@@ -209,7 +227,7 @@
     const d = Save.data, need = expToNext(d.level);
     overlay().innerHTML = '';
     const p = el(`<div class="win panel"></div>`);
-    p.innerHTML = `<h2>WREN · Lv ${d.level}</h2>
+    p.innerHTML = `<h2>${PN()} · Lv ${d.level}</h2>
       <div class="row"><span class="k">HP</span><span class="v">${d.hp} / ${d.maxHp}</span></div>
       <div class="row"><span class="k">EXP to next level</span><span class="v">${d.exp} / ${need}</span></div>
       <div class="bar expbar"><i style="transform:scaleX(${Math.min(1, d.exp / need)})"></i></div>
@@ -241,6 +259,8 @@
     Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), palPower: d.palPower || 0, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
     const b = Game.battle;
     UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
+    $('hero-name').textContent = PN();
+    document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
     Game.binding = null; Game.bindOutcome = null;
     UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
@@ -278,6 +298,13 @@
   }
 
   function refreshWord() {
+    if (Game.naming) {
+      const N = Game.naming, w = Game.typed, i = SH.lexicon.idx(w);
+      const st = N.rules.map((r) => (w ? r.test(w, i >= 0 ? i : undefined) : null));
+      UI.setWord(w, w && st.every(Boolean) && (N.free || i >= 0) ? 'ok' : '');
+      UI.liveChips(st);
+      return;
+    }
     const b = Game.battle; if (!b) return;
     const stack = Game.binding ? Game.binding.stack : b.stack;
     const w = Game.typed;
@@ -451,7 +478,7 @@
 
   function victory() {
     if (Game.endT) return;
-    if (Game.battle && Game.battle.bind >= 1) { startBinding(); return; }
+    if (Game.battle && (Game.battle.bind >= 1 || (Game.fromWorld && Game.fromWorld.tutorial))) { startBinding(); return; }
     Game.endT = 0.01;
     const e = scene.enemy;
     UI.bubble(null);
@@ -515,13 +542,19 @@
         setTimeout(() => {
           const name = d.bound[def.id].name;
           SH.ceremony.naming({
-            actor: e, name, word: w, reunion: !first,
+            actor: e, name, word: w, reunion: !first, by: titleCase(PN()),
             species: def.name.replace(/\b\w+/g, (x) => x[0] + x.slice(1).toLowerCase()),
             lines: first ? SH.ceremony.namingLines(def, w) : [`${name} remembers you, and wiggles happily.`, `It keeps its name, but it liked "${w.toUpperCase()}" too.`],
             book: SH.ENEMIES.map((x) => ({ name: d.bound[x.id] && d.bound[x.id].name, isNew: first && x.id === def.id })),
           }).then(() => { scene.binding = 0; e.dissolve = 0; showResults(true); });
         }, 1300);
       });
+    } else if (Game.fromWorld && Game.fromWorld.tutorial) {
+      // the first binding always works out: a miss just tries again
+      B.done = false;
+      audio.sfx('invalid'); UI.shakeWord();
+      UI.liveChips(B.stack.rules.map((r, i) => !c.fails[i]), true);
+      toast('NOT QUITE · IT HAS TO FIT EVERY RULE · TRY AGAIN', '', 2000);
     } else {
       Game.bindOutcome = { bound: false, word: w };
       audio.sfx('crumble');
@@ -571,17 +604,248 @@
       const lu = Game.levelUp; Game.levelUp = null;
       if (!lu) return backToWorld(won);
       overlay().innerHTML = '';
-      SH.ceremony.levelUp(Object.assign({ actor: scene.hero }, lu)).then(() => backToWorld(won));
+      SH.ceremony.levelUp(Object.assign({ actor: scene.hero, who: PN() }, lu)).then(() => backToWorld(won));
     }));
     p.appendChild(opts);
     overlay().appendChild(p);
     Game.lastResult = { won, stats: s, exp };
   }
 
+  /* ------------------------------ names: you, the professor, the townsfolk ------------------------------ */
+  /* The Erasure has taken everyone's name. You give names back with words: each person has naming
+   * rules (their weak points, in a peaceful way) and the word you choose is theirs for good. */
+  const PN = () => Save.data.player || 'WREN';
+  function npcName(id) {
+    const n = Save.data.names && Save.data.names[id];
+    if (!n) return '???';
+    return id === 'elder' ? 'PROF. ' + n : n;
+  }
+  const mkRule = (kind, param) => { const A = SH.rules.ATOMS[kind]; return Object.assign(A.make(param), { kind, param, family: A.family, icon: A.icon }); };
+  const NATURE = ['tree', 'flower', 'bird', 'creature', 'bug', 'land', 'weather', 'water', 'fruit', 'vegetable', 'sealife', 'gem', 'space'];
+  const natureRule = () => ({ kind: 'nature', family: 'field', icon: 'field', sem: true, text: 'NATURE', sub: 'plants, animals, land, sky',
+    test: (w, i) => { const k = i ?? SH.lexicon.idx(w); return k >= 0 && NATURE.some((f) => SH.lexicon.fields[f] && SH.lexicon.fields[f].mask[k] > 0); } });
+  // what a name typed freely (your own) must never be
+  const NAME_BLOCK = new Set('fuck shit cunt twat wank piss slut whore nazi'.split(' '));
+  const titleCase = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
+  /* the townsfolk and how they want to be named (the professor is named in the intro) */
+  const TOWNSFOLK = {
+    gran: { sprite: 'por_gran', role: 'the innkeeper', rules: () => [mkRule('field', 'drink')], theme: 'meadow',
+      hello: ['Oh! There you are, sweet pea.', 'I was making the tea and I thought: who is making this tea? And I could not for the life of me say.', 'Would you... would you give your old gran a name? Something warm.'],
+      after: (n) => [`${n}! Oh, ${n}. That feels like a cup of something warm.`, 'Off you go, then. And come home when you are tired.'] },
+    guard: { sprite: 'por_bea', role: 'the beekeeper', rules: () => [mkRule('field', 'sweet')], theme: 'hill',
+      hello: ['Bzz... sorry, I keep going to say my name and getting a mouthful of nothing.', 'The bees have forgotten me too. They just hum at me, politely.', 'Something sweet, perhaps? I do love sweet things.'],
+      after: (n) => [`${n}! Bzzz! The bees are buzzing it already.`, 'I will mind the hill road. Something up there is not right.'] },
+    gardener: { sprite: 'por_daisy', role: 'the gardener', rules: () => [mkRule('field', 'flower')], theme: 'meadow',
+      hello: ['The flowers still know what they are. Most of them. Some have started to look a bit... blank.', 'And me? I have no idea what I am called.', 'A flower name would suit me, I think.'],
+      after: (n) => [`${n}! Like something blooming.`, 'I will go and tell every flower in the village what they are called, just in case.'] },
+    child: { sprite: 'por_pip', role: 'a little boy', rules: () => [mkRule('field', 'game')], theme: 'meadow',
+      hello: ['I forgot my name. Mum forgot it too. Nobody can shout me in for tea!', 'Can I be named after a game? Or a toy? Please please please.'],
+      after: (n) => [`${n}! I am ${n}! ${n} ${n} ${n}!`, 'Wait till everyone hears. I am going to shout it at the pond.'] },
+    mother: { sprite: 'por_maple', role: 'the baker', rules: () => [mkRule('field', 'food')], theme: 'meadow',
+      hello: ['I baked my bread this morning same as always, and when I went to write the label... nothing.', 'Not even my own name. My boy has forgotten his as well.', 'Something tasty would be nice. I am a baker, after all.'],
+      after: (n) => [`${n}. Oh, I like that. It smells like the oven on a cold day.`, 'Have you named my boy yet? He is the one by the pond, shouting.'] },
+    aide: { sprite: 'por_aide', role: 'the lab assistant', rules: () => [mkRule('field', 'space')], theme: 'meadow',
+      hello: ['I was writing up the Erasure notes and my own name fell off the page!', 'Scientifically speaking, that is very annoying.', 'Name me after something up in the sky? I love the stars.'],
+      after: (n) => [`${n}! That is a proper name. A shiny one.`, 'I will add it to the notes before it can wander off.'] },
+  };
+  const townNamedCount = () => Object.keys(TOWNSFOLK).filter((id) => Save.data.names[id]).length;
+
+  /* the naming screen: the battle layout without the fighting. The person stands where a foe would,
+   * their naming rules are on the chips, and NAME gives them the word. free = any letters (your own name). */
+  function startNaming(o) {
+    return new Promise((resolve) => {
+      Game.naming = { rules: o.rules, free: !!o.free, resolve, done: false, o };
+      Game.typed = '';
+      setMode('name');
+      scene.bg.theme = o.theme || 'meadow';
+      scene.setEnemy(o.sprite || null);
+      scene.hero.play('idle');
+      UI.setRules(o.rules, 1, -1, o.rules.length);
+      document.querySelector('.rules-head .hdr').textContent = o.title;
+      document.querySelector('.k-cast span').textContent = 'NAME';
+      refreshWord();
+      setTimeout(() => toast(o.prompt || 'TYPE A NAME THAT FITS · THEN NAME', 'info', 2400), 500);
+    });
+  }
+  function nameCast() {
+    const N = Game.naming;
+    if (!N || N.done || !Game.typed) return;
+    const w = Game.typed, i = SH.lexicon.idx(w);
+    const fails = N.rules.map((r) => !r.test(w, i >= 0 ? i : undefined));
+    const taken = [Save.data.player, ...Object.values(Save.data.names || {})].filter(Boolean).map((s) => s.toLowerCase());
+    let why = null;
+    if (N.free && (NAME_BLOCK.has(w) || w.length < 2)) why = 'NOT THAT ONE · TRY ANOTHER';
+    else if (!N.free && i < 0) why = 'NOT A WORD I KNOW · TRY ANOTHER';
+    else if (fails.some(Boolean)) why = 'IT HAS TO FIT EVERY RULE';
+    else if (taken.includes(w)) why = 'SOMEONE ALREADY HAS THAT NAME';
+    if (why) { audio.sfx('invalid'); UI.shakeWord(); UI.liveChips(fails.map((f) => !f), true); toast(why, '', 1500); return; }
+    N.done = true;
+    const name = w.toUpperCase();
+    Game.typed = ''; refreshWord();
+    audio.sfx('cast'); scene.hero.play('cast', { fps: 12, hold: 0.25 });
+    const land = () => {
+      audio.sfx('bindfull'); scene.flashScreen('pale', 0.2, 0.4);
+      const t = scene.enemy || scene.hero, [cx, cy] = t.center();
+      if (scene.enemy) scene.enemy.flashT = 0.2;
+      scene.burst(cx, cy, ['white', 'pink', 'blush', 'pale', 'gold'], 22, 70);
+      scene.showBanner(name, 'combo', 1.6);
+      setTimeout(() => { scene.hero.play('victory', { loop: true }); }, 300);
+      setTimeout(() => { document.querySelector('.k-cast span').textContent = 'CAST'; Game.naming = null; N.resolve(name); }, 1700);
+    };
+    if (scene.enemy) scene.castLetters(w, land); else setTimeout(land, 250);
+  }
+
+  /* ------------------------------ the intro ------------------------------ */
+  async function playIntro() {
+    setMode('story');
+    audio.unlock(); audio.play('camp');
+    const d = Save.data;
+    await SH.story.play(async (D) => {
+      D.bg('meadow');
+      const prof = D.add('por_prof', { x: 0.5, face: 'left' });
+      await D.fadeIn(1.2);
+      await D.say([
+        'Once, this was a wonderful world. Every flower, every pebble, every person had a name, and every name was loved.',
+        'But then, one day, something strange happened.',
+        'I sat down to sign a letter and realised... I did not know my own blasted name!',
+        'I looked through my notes. But my signature, once my pride and joy, now seemed nothing but a struggle.',
+        'Soon after, I realised it was not just me. Names were going missing. All over.',
+        'I began to study what we have taken to calling the Erasure. We called it other things, too, but I have forgotten those names as well.',
+        'It soon became clear that this was no mere linguistic phenomenon.',
+        'Without a name, things start to forget what they are.',
+      ], { name: '???' });
+      // a little rabbit, a pink flower... and the Erasure
+      await D.fadeTo(prof, 0, 0.5);
+      const rabbit = D.add('rabbit', { x: 0.28, face: 'right', alpha: 0 });
+      const flower = D.add('flower', { x: 0.72, face: 'right', alpha: 0, bob: false });
+      await Promise.all([D.fadeTo(rabbit, 1, 0.5), D.fadeTo(flower, 1, 0.5)]);
+      await D.wait(0.5);
+      await D.hop(rabbit, 6, 0.35);
+      await D.walk(rabbit, 0.4, 0.7, 2);
+      await D.wait(0.5);
+      rabbit.bubble = '?'; audio.sfx('notice');
+      await D.wait(1.6);
+      rabbit.bubble = null;
+      D.puff(0.56, -24, 18); D.flash(0.6);
+      await D.wait(0.25);
+      D.remove(rabbit); D.remove(flower);
+      const jelly = D.add('jelly', { x: 0.56, face: 'left', alpha: 1, fps: 8 });
+      await D.wait(0.9);
+      await D.hop(jelly, 12, 0.45);
+      await D.wait(0.4);
+      await D.say(['That is what becomes of a thing that forgets what it is.', 'Those creatures are all over the fields now. And every day, more of us forget.'], { name: '???' });
+      await D.fadeTo(jelly, 0, 0.5); D.remove(jelly);
+      await D.fadeTo(prof, 1, 0.5);
+      await D.say(['We need a hero. Someone who can...', '...', 'Someone who can remember their name, for a start. Or a name. Any name will do.', 'Just so long as you can make it your own.'], { name: '???' });
+      // the hero walks in from the left
+      await D.move(prof, 0.77, 0.6);
+      const hero = D.add('hero', { x: -0.2, face: 'right', fps: 8 });
+      await D.walk(hero, 0.24, 1.3, 5);
+      await D.hop(prof, 8, 0.35);
+      await D.say(['Oh! Hello there.', 'What do you say? Can you give it a go?'], { name: '???', choices: ['I CAN TRY!'] });
+      // name yourself: any four letters
+      D.hide();
+      d.player = await startNaming({ sprite: null, free: true, title: 'NAME YOURSELF', rules: [mkRule('lenExact', 4)], theme: 'meadow', prompt: 'ANY NAME · FOUR LETTERS' });
+      setMode('story'); D.show();
+      await D.hop(prof, 12, 0.4); D.sparkle(0.24, -40);
+      await D.say([
+        `${d.player}...? ${d.player}!`,
+        'Well, I never. It worked! I never thought that would work. I have been asking people all day!',
+        `You are the innkeeper's girl, are you not? From the inn by the green?`,
+        'Maybe you are the one who can save us from becoming like those monsters outside town.',
+        'Could you... could you name me?',
+      ], { name: '???' });
+      D.hide();
+      const prName = await startNaming({ sprite: 'por_prof', title: 'NAME THE PROFESSOR', rules: [natureRule()], theme: 'meadow', prompt: 'A NATURE WORD' });
+      d.names.elder = prName;
+      setMode('story'); D.show();
+      await D.hop(prof, 14, 0.4); D.sparkle(0.77, -50, 24);
+      await D.say([
+        `${prName}. ${prName}! Professor ${titleCase(prName)}!`,
+        'Oh, that has a ring to it. I feel more like myself already. Whoever that is.',
+        `Listen, ${d.player}. Everyone in Petalbrook has lost their name. Your gran, the beekeeper, the gardener, the baker and her boy, my assistant...`,
+        'Go and name them all. Every one of them.',
+        'Then come back to the lab, and we will work out what to do next.',
+      ], { name: npcName('elder') });
+      await D.fadeOut(1.4);
+    });
+    d.flags.intro = true;
+    Save.write();
+    enterWorld('town', 18, 7, 'down');
+    setTimeout(() => say([`Right. Everyone in Petalbrook needs a name.`, 'Gran will be at the inn. The others must be about the village somewhere.'], { name: PN() }), 500);
+  }
+
+  /* talking to someone who has lost their name: the naming screen, then their thanks */
+  function npcTalk(n) {
+    const d = Save.data, T = TOWNSFOLK[n.id];
+    if (!T || !d.flags.intro || d.names[n.id]) return false;
+    say(T.hello, { name: '???', choices: [
+      { label: 'GIVE A NAME', fn: () => nameNpc(n) },
+      { label: 'NOT YET', fn: () => {} },
+    ] });
+    return true;
+  }
+  function nameNpc(n) {
+    const d = Save.data, T = TOWNSFOLK[n.id];
+    savePos();
+    startNaming({ sprite: T.sprite, title: 'NAMING · ' + T.role.toUpperCase(), rules: T.rules(), theme: T.theme }).then((name) => {
+      d.names[n.id] = name; Save.write();
+      setWorldMode(); playAreaMusic(World.map);
+      const left = Object.keys(TOWNSFOLK).length - townNamedCount();
+      say(T.after(name), { name, then: () => {
+        if (left === 0 && !d.flags.townNamed) {
+          d.flags.townNamed = true; Save.write();
+          audio.sfx('levelup'); toast('EVERYONE IN PETALBROOK HAS A NAME!', 'good', 2200);
+          setTimeout(() => say(['That is everyone!', `Time to go back to the lab and tell Professor ${titleCase(d.names.elder)}.`], { name: PN() }), 600);
+        } else if (left > 0) toast(`${left} MORE TO NAME`, 'info', 1400);
+      } });
+    });
+  }
+
+  /* the lab, once everyone is named: the professor is under attack. The fight always ends in a
+   * binding (a missed binding word just tries again), and the critter becomes your follower. */
+  const TUTORIAL_JELLY = { hp: 240, interval: 11, enrageInterval: 9, bite: [7, 10] };
+  function labAmbush(m) {
+    const d = Save.data;
+    if (m.id !== 'lab' || !d.flags.townNamed || d.flags.ambushDone) return;
+    World.busy = true;
+    // the jelly, right by the professor
+    if (!World.roamers.find((r) => r.id === 'lab:ambush')) World.roamers.push({ enemy: 'jelly', x: 7, y: 3, hx: 7, hy: 3, dir: 'left', move: null, t: 99, state: 'still', notice: 0, gone: false, id: 'lab:ambush' });
+    setTimeout(() => say([
+      'HELP! Oh, help! One of those creatures got in!',
+      'It knocked over my tea and now it is eating my notes!',
+      `${PN()}! Quick! Hit it with words that fit its weak points. The rules, down at the bottom!`,
+    ], { name: npcName('elder'), then: () => worldBattle('jelly', { roamer: 'lab:ambush', theme: 'meadow', tutorial: true }) }), 700);
+  }
+  function afterAmbush() {
+    const d = Save.data, pet = d.bound.jelly ? d.bound.jelly.name : 'it';
+    d.flags.ambushDone = true; d.follower = 'jelly'; Save.write();
+    World.setFollower && World.setFollower('jelly');
+    setTimeout(() => say([
+      'Is it... is it gone?',
+      'No! It is still here! And it is... tame?',
+      `You named it. ${pet}. And now it is following you about like a puppy.`,
+      'Fascinating. A name does not just stop the forgetting. It makes a friend.',
+      'Right. This changes everything.',
+      'East of the village is the Mossy Glade. The critters there have forgotten what they are, too. Go and practise naming on them.',
+      'And then... Honey Hill, to the north. The beekeeper says something enormous up there is gobbling names faster than we can give them.',
+      `Save us, ${d.player}. You and ${pet}.`,
+    ], { name: npcName('elder') }), 600);
+  }
+
   /* ------------------------------ input ------------------------------ */
   function onKey(k) {
     audio.unlock();
     const b = Game.battle;
+    if (Game.mode === 'name' && Game.naming && !Game.naming.done) {
+      if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
+      else if (k === '!') return nameCast();
+      else if (k === '?' || k === '~') return;
+      else if (/^[a-z]$/.test(k) && Game.typed.length < 12) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
+      refreshWord();
+      return;
+    }
     if (Game.mode === 'bind' && Game.binding && !Game.binding.done) {
       if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
       else if (k === '!') return bindCast();
@@ -647,8 +911,8 @@
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
     World.init($('scene'), $('stage'), {
-      state: WorldState, say, talking, inn: innRest, battle: worldBattle,
-      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); },
+      state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk,
+      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); labAmbush(m); },
     });
     const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());
     new ResizeObserver(resize).observe($('stage'));

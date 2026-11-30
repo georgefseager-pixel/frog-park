@@ -337,3 +337,26 @@ body[data-mode="world"] #mute { display: none; }
 .cer-go:disabled { opacity: .45; }
 @keyframes cerIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cerOut { to { opacity: 0; } }
+
+/* ---------- story stage (src/story.js): full-screen scenes with a dialogue box ---------- */
+.story { position: absolute; inset: 0; z-index: 45; overflow: hidden; background: var(--ink); animation: cerIn .4s steps(4); }
+.story[hidden] { display: none; }
+.story canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+.story-box { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: calc(14px + var(--safe-b)); min-height: 112px; padding: 14px 12px 16px; }
+.story-box[hidden] { display: none; }
+.story-name { position: absolute; top: -15px; left: 10px; padding: 5px 9px; font-family: var(--hdr); font-size: 9px; color: var(--white); border-radius: 8px;
+  background: var(--rose); box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 var(--berry); text-shadow: 1px 1px 0 var(--berry); }
+.story-name[hidden] { display: none; }
+.story-text { font-size: 23px; line-height: 1.08; color: var(--ink); min-height: 50px; }
+.story-box.more .dlg-more { opacity: 1; animation: nudge .5s steps(2) infinite; }
+.story-choices { margin-top: 8px; }
+.story-choices:empty { display: none; }
+
+/* ---------- naming screen: the battle layout, peaceful (no foe window, bars, SWAP or FRIEND) ---------- */
+body[data-mode="name"] #hud { display: flex; }
+body[data-mode="name"] #status, body[data-mode="name"] .k-pal, body[data-mode="name"] .k-swap { visibility: hidden; }
+body[data-mode="name"] #status { display: none; }
+body[data-mode="name"] .mult, body[data-mode="name"] .pips { visibility: hidden; }
+body[data-mode="name"] #rules { border-image: none; border-color: var(--honey); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 0 12px var(--butter); }
+body[data-mode="name"] .rules-head .hdr { color: var(--orange); }
+body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }

@@ -20,6 +20,17 @@ scene** (big, expressive, side-on) and the **overworld map** (small, readable, o
 | Wren | 96×96 | side, 3/4, faces right (mirrored at import) | Pixen, then PixMiniMax clips |
 | Critters | 96×96 (boss 128×128) | side, faces the camera / Wren | Pixen, then PixMiniMax clips |
 
+### 2.1 Portraits (story scenes and the naming screen)
+
+The professor and the six townsfolk, plus the rabbit and the pink flower of the intro, are made in
+the battle style so they stand beside Wren: Pixen, 96x96 (rabbit and flower 64x64), `view: side`,
+`direction: south-west` (three-quarters, turned towards Wren), `single color black outline`,
+`highly detailed`, transparent, seed 9 (5 for the rabbit and flower). Each prompt describes the
+same character as their map walker (hair, hat, clothes) plus something they hold (the professor's
+notebook, the innkeeper's teapot, the beekeeper's honey pot...), then `full body standing, kawaii,
+soft pastel colours`. Prompts in `art/prompts/p_*.json`; one frame each (`por_*` in the manifest),
+the breathing bob is done in code. Cost: about $0.007 each.
+
 ## 3. Overworld map
 
 ### 3.1 Grid and camera (the rules that broke last time)

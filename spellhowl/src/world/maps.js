@@ -87,17 +87,17 @@
         '9,7': ['PETALBROOK', 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'],
         '21,8': ['EAST · MOSSY GLADE', 'Shady trees and soft, springy moss.', 'Mind the grumpy mushrooms.'],
         '14,18': ['SOUTH · CLOVER MEADOW', 'Long grass ahead!', 'Critters love to hide in it.'],
-        '4,7': ['Your mailbox. The little flag is up!', '"Wren! Come by the Word Lab when you wake up. Something is nibbling the words again. — Prof. Fennel"'],
+        '4,7': ['The inn\'s mailbox. There is a letter inside.', 'It is signed with a long, wobbly scribble. Whoever wrote it could not remember their own name.'],
       },
       npcs: [
-        { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'BEEKEEPER BEA', aside: [12, 2, 'left'],
+        { id: 'guard', look: 'keeper', x: 11, y: 2, dir: 'down', name: 'THE BEEKEEPER', aside: [12, 2, 'left'],
           talk: (S) => S.gateOpen()
             ? ['The glade has gone all quiet. Was that you? Brilliant!', 'Up you go, then. Mind the honey, it is everywhere.', 'And if the big one is as big as they say... a word with three rules might just bind it.']
-            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up words!', 'The grumpy mushrooms in the glade to the east are her little helpers. Calm one down and I will let you up.'] },
-        { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'DAISY',
+            : ['Bzz, careful! The bees on Honey Hill are all in a tizzy.', 'Our queen has gone all strange. She has stopped making honey and started gobbling up names!', 'The grumpy mushrooms in the glade to the east are her little helpers. Calm one down and I will let you up.'] },
+        { id: 'gardener', look: 'gardener', x: 13, y: 10, dir: 'left', wander: 2, name: 'THE GARDENER',
           talk: () => ['The jellies in the meadow love a big long word.', 'Eight letters or more and they go all dizzy and forget to bounce at you!', 'And if one hops at you mid-spell, finish the word. A parry stings it more than you.'] },
-        { id: 'child', look: 'kid', x: 8, y: 16, dir: 'down', wander: 1, name: 'PIP',
-          talk: (S) => S.boundCount() ? ['You BOUND one?! What did you name it?', `${S.boundNames()[0]}? That is a silly name. I love it!`] : ['Did you know critters have no names?', 'Prof. Fennel says if you bind one, you get to name it. With the word you bind it with!', 'I would name mine PUDDING.'] },
+        { id: 'child', look: 'kid', x: 8, y: 16, dir: 'down', wander: 1, name: 'THE BOY',
+          talk: (S) => S.boundCount() ? ['You BOUND one?! And it follows you about?!', `${S.boundNames()[0]}? That is a silly name. I love it!`] : ['The critters out in the fields have no names at all. That is why they are so cross.', `${S.name('elder')} says if you bind one, you get to name it. With the word you bind it with!`, 'I would name mine PUDDING.'] },
       ],
     };
   }
@@ -117,9 +117,9 @@
     m[2][7] = 'B'; m[3][7] = 'B'; m[2][8] = 'B'; m[3][8] = 'B';
     rect(m, 4, 5, 3, 2, 'R'); m[5][7] = 'b'; put(m, [[1, 6], [8, 6]], 'p');
     return {
-      id: 'home', name: 'HOME', rows: rows(m), interior: true, music: 'camp',
+      id: 'home', name: 'THE INN', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 4, y: 8, to: 'town', tx: 3, ty: 7, dir: 'down' }],
-      npcs: [{ id: 'gran', look: 'gran', x: 2, y: 2, dir: 'down', name: 'GRAN', inn: true }],
+      npcs: [{ id: 'gran', look: 'gran', x: 2, y: 2, dir: 'down', name: 'THE INNKEEPER', inn: true }],
       signs: { '1,1': ['The kettle is singing. It always is.'], '7,1': ['Sunshine, flowers, and a bee bumping into the glass.'] },
     };
   }
@@ -132,11 +132,11 @@
       id: 'lab', name: 'THE WORD LAB', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 6, y: 8, to: 'town', tx: 18, ty: 7, dir: 'down' }],
       npcs: [
-        { id: 'elder', look: 'prof', x: 6, y: 3, dir: 'down', name: 'PROF. FENNEL', talk: (S) => S.elderLines() },
-        { id: 'aide', look: 'aide', x: 9, y: 6, dir: 'left', wander: 1, name: 'SORREL',
-          talk: () => ['Every word you use in a battle is used up for good. No repeats!', 'And critters nibble words too. Watch what they mouth before they pounce.', 'Get bitten three times on the same rules and the newest rule crumbles away. Small mercies!'] },
+        { id: 'elder', look: 'prof', x: 6, y: 3, dir: 'down', name: 'THE PROFESSOR', talk: (S) => S.elderLines() },
+        { id: 'aide', look: 'aide', x: 9, y: 6, dir: 'left', wander: 1, name: 'THE ASSISTANT',
+          talk: (S) => ['Every word you use in a battle is used up for good. No repeats!', 'And critters gobble words too. Watch what they mouth before they pounce.', `If ${S.boundCount() ? S.boundNames()[0] : 'a named friend'} has a name that fits the rules on screen, call it in. Friends help!`] },
       ],
-      signs: { '3,1': ['Rows and rows of dictionaries. Some of the pages have little bite marks.'] },
+      signs: { '3,1': ['Rows and rows of notebooks, all about the Erasure. Some of the pages have little bite marks.'] },
     };
   }
   function cottage() {
@@ -145,8 +145,8 @@
     return {
       id: 'cottage', name: 'COTTAGE', rows: rows(m), interior: true, music: 'camp',
       warps: [{ x: 3, y: 6, to: 'town', tx: 3, ty: 17, dir: 'down' }],
-      npcs: [{ id: 'mother', look: 'mum', x: 4, y: 4, dir: 'left', name: 'MAPLE',
-        talk: () => ['Oh, Wren! Off on an adventure?', 'Pip keeps sneaking out to the pond. Kids!', 'If you get bumped about out there, go home to your gran. Her tea fixes everything.'] }],
+      npcs: [{ id: 'mother', look: 'mum', x: 4, y: 4, dir: 'left', name: 'THE BAKER',
+        talk: (S) => [`Oh, ${S.player()}! Off on an adventure?`, `${S.name('child')} keeps sneaking out to the pond. Kids!`, `If you get bumped about out there, go home to the inn. ${S.name('gran')}'s tea fixes everything.`] }],
     };
   }
 

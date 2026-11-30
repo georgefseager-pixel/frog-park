@@ -19,22 +19,42 @@ have named a critter, its icon lights up whenever its name fits every rule on sc
 bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 / ×2.5 / ×3.5).
 
 ## Structure
-Title → **Petalbrook**, a flowery village you walk around, starting outside Wren's front door: home
-(Gran's tea and a nap restore HP and save), the Word Lab (Prof. Fennel, your guide, and Sorrel),
-a neighbour's cottage, a locked house with someone napping inside, villagers, signs, a mailbox,
-a lily pond. Outside the village are three wild areas where critters hide in the long grass; when
-one notices you (**!**) it hops after you and a battle starts on contact:
+Title → **the intro** (`src/story.js` scenes): the professor tells of the **Erasure**: names are
+vanishing, and without a name a thing forgets what it is (a rabbit and a pink flower forget, and
+become a jelly slime). He needs someone who can hold on to a name. **You name yourself** (any four
+letters), then **name him** (a NATURE word: he becomes PROF. <NAME>), and he sends you to name
+everyone in Petalbrook.
+
+**Naming the townsfolk** (the first thing you do): talk to each of the six (the innkeeper, the
+beekeeper, the gardener, the baker and her boy, the lab assistant) and choose GIVE A NAME. The
+**naming screen** is the battle layout without the fighting: they stand where a foe would, their
+naming rule is the weak point (a DRINK for the innkeeper, something SWEET for the beekeeper, a
+FLOWER, a GAME or TOY, a FOOD, something in SPACE) and NAME gives them the word, for good. Names are
+unique. Until the lab scene is over, the village is the whole world.
+
+**The lab**: once everyone is named, the professor is found under attack by a jelly. It is your
+first fight (a gentler jelly), and it always ends in a binding (a binding word that misses a rule
+just tries again). The jelly is tamed, takes the binding word as its name, and **follows you on the
+map** from then on. The professor sends you east to practise, then north to Honey Hill.
+
+**Petalbrook**: the inn (the innkeeper's tea and a nap restore HP and save), the Word Lab, the
+baker's cottage, a locked house with someone napping inside, villagers, signs, a mailbox, a lily
+pond. Outside the village are three wild areas where critters hide in the long grass; when one
+notices you (**!**) it hops after you and a battle starts on contact:
 - **Clover Meadow** (south): jellies
 - **Mossy Glade** (east): mossy slimes (and a jelly)
-- **Honey Hill** (north, Bea opens the path once a mossy slime is beaten): the boss waits on top
+- **Honey Hill** (north, the beekeeper opens the path once a mossy slime is beaten): the boss waits on top
 
-Wren's HP carries over between battles; losing wakes you at home. Battles give EXP; each level adds
+Your HP carries over between battles; losing wakes you at the inn. Battles give EXP; each level adds
 +10 max HP plus a perk (even levels: named friends hit 20% harder; odd levels from 3: a longer parry
 window) and plays a short level-up scene. Species are **???** until you bind
 one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one word that obeys a full stack of rules (three, for the critters around Petalbrook) when it falls, and that word
 becomes its name in a naming ceremony (the critter reacts to the word you chose). Progress (position, HP, flags, names) is saved in `localStorage`.
 
 ## Development
+
+Add `?skipintro=1` to the URL and choose BEGIN to skip the opening (you are WREN, everyone is named, the lab scene is done); the older browser tests use it.
+
 ```sh
 bash data/fetch_data.sh && python3 data/build_lexicon.py   # word data (see data/README.md)
 python3 tools/build.py                                      # src/ -> index.html (single file)
@@ -50,6 +70,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
+| `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open |
 | `node tests/bind.js <dir>` | binding flow in the browser: ??? names, the one-chance screen, typo keeps the chance, the naming ceremony and its card, the level-up scene and its perk, the FRIEND button lighting up and helping once, slip-away |
 | `node tests/audio.js` | every song, SFX and jingle produces signal; mute is silent |
 | `node tests/shot_preview.js <dir>` | sprite preview page renders without errors |

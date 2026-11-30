@@ -238,6 +238,33 @@ with a text card below. Tapping skips to the card; the card's button carries on.
   Wren for that level. Perks (`ceremony.applyLevel`): every level +10 max HP; even levels named friends
   hit 20% harder (to +100%); odd levels from 3 a 0.1 s longer parry window (to +0.5 s).
 
+### The opening (`src/story.js`, `game.js` playIntro / TOWNSFOLK / labAmbush)
+
+- **Story stage** (`SH.story.play(async (D) => ...)`): a full-screen pixel canvas (integer-scaled,
+  ~3x, close-up) with a battle backdrop, sprite actors (portraits, critters, the hero) standing on
+  the ground line with a breathing bob, and a typed dialogue box with optional choices. The script
+  is async: `say`, `wait`, `walk`, `hop`, `fadeTo`, `puff` (smoke), `sparkle`, `flash`, a `bubble`
+  over a head (?), `fadeIn/Out`, and `hide/show` to step out to the naming screen and back.
+- **The Erasure**: the professor (no name: `???`) narrates; a rabbit looks at a pink flower, a
+  question mark, a puff of smoke, and the two are one jelly slime. "We need a hero..." and you walk in.
+- **Naming screen** (`startNaming`): `body[data-mode=name]` shows the battle HUD without the foe
+  window, status bars, SWAP or FRIEND; the rules box is gold, CAST reads NAME. The person stands
+  where a foe would (you alone, centred, when naming yourself). A name must fit every rule, be a
+  dictionary word (except your own: any letters, the obvious profanity refused) and be unique. On
+  NAME the letters fly into them, a burst, their name in lights, then the caller continues.
+- **You**: any four letters. **The professor**: a NATURE word (any of tree, flower, bird, creature,
+  bug, land, weather, water, fruit, vegetable, sea life, gem, space); he is then PROF. <NAME>.
+- **Townsfolk** (`TOWNSFOLK`): innkeeper DRINK, beekeeper SWEET, gardener FLOWER, the boy GAME/TOY,
+  the baker FOOD, the lab assistant SPACE. Each asks in their own words, and thanks you with theirs.
+  Unnamed people are `???` everywhere; named ones go by their name in dialogue and in each other's
+  lines. The wild stays closed (`canLeave`) until the lab scene is done.
+- **The lab ambush**: entering the lab once everyone is named puts a jelly by the professor; he
+  cries for help and the fight starts. The tutorial jelly is gentler (240 HP, a bite every 11 s,
+  7–10 damage); its fight always ends in a binding, and a binding word that misses a rule just tries
+  again. Afterwards the jelly is your follower (`save.follower`): it walks one tile behind you on the
+  map (`world.setFollower`), and the professor sends you to the Mossy Glade, then Honey Hill.
+- Save: `player`, `names` {id: NAME}, `follower`, flags `intro`, `townNamed`, `ambushDone`.
+
 ### Tuning (tests/bot.js, human-paced player models)
 
 Bots find words in the real dictionary, think for a time that grows with stack depth and shrinks

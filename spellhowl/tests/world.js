@@ -31,7 +31,8 @@ const path = require('path');
     }
   };
 
-  await p.goto('file://' + path.resolve(__dirname, '../index.html'));
+  // the intro has its own test (tests/intro.js): start with everyone named and the lab scene done
+  await p.goto('file://' + path.resolve(__dirname, '../index.html') + '?skipintro=1');
   await p.evaluate(() => localStorage.clear());
   await p.reload();
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
@@ -96,7 +97,7 @@ const path = require('path');
   await sleep(400);
   await p.evaluate(() => { SH.world.input.a = true; });
   await sleep(1200);
-  ok(await p.evaluate(() => document.getElementById('dlg-name').textContent === 'GRAN'), 'talked to Gran across the counter');
+  ok(await p.evaluate(() => document.getElementById('dlg-name').textContent === 'COCOA'), 'talked to the innkeeper (named COCOA) across the counter');
   await p.evaluate(() => SH.game.advanceDlg()); await sleep(200);
   await p.evaluate(() => SH.game.advanceDlg());
   await p.waitForSelector('.dlg-choices button', { timeout: 4000 }).catch(() => {});

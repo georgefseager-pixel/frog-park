@@ -17,7 +17,7 @@ const path = require('path');
   p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) reqs.push(r.url()); });
   const shot = (n) => p.screenshot({ path: path.join(out, n + '.png') });
 
-  await p.goto('file://' + path.resolve(__dirname, '../index.html'));
+  await p.goto('file://' + path.resolve(__dirname, '../index.html') + '?skipintro=1');
   await p.evaluate(() => localStorage.clear());
   await p.reload();
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
