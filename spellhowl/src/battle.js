@@ -5,7 +5,8 @@
  *   b.cast(word)          -> { ok, reason, ... } (emits 'hit' / 'invalid')
  *   b.swap()
  *   b.palFits(word)       -> does a named friend's word fit the current rules?
- *   b.assist(word)        -> once per fight: the friend bounds in and hits (emits 'assist')
+ *   b.assist(word)        -> once per fight: the friend bounds in and hits (emits 'assist'); its name
+ *                            counts as the word for the rules, so the stack grows (or overloads) as usual
  *
  * Monster states: idle (charging) -> windup (telegraph, shows the word it will devour) -> lunge
  * -> recover -> idle; a valid cast during windup parries -> stagger; a word of 8+ letters stuns
@@ -228,7 +229,6 @@
       const dmg = Math.min(Math.round(d.dmg * mult), Math.round(b.foeMax * ASSIST_CAP));
       const dealt = Math.min(dmg, b.foeHp);
       b.foeHp = Math.max(0, b.foeHp - dmg);
-      b.stack.used.add(i);   // it was said aloud: it cannot also be cast as an ordinary word
       const st = b.stats;
       st.damage += dmg; st.assist = { word: w, dmg, depth };
       if (!st.best || dmg > st.best.dmg) st.best = { word: w, dmg };
@@ -237,8 +237,15 @@
         if (b.pendingBurn) b.stack.burned.delete(L.idx(b.pendingBurn));
         b.pendingBurn = null; b.charge = 0.3; set('stagger');
       } else if (b.state === 'idle' || b.state === 'stunned' || b.state === 'stagger') b.charge = Math.max(0, b.charge - 0.2 * depth);
-      const res = { word: w, dmg, depth, mult, parry, foeHp: b.foeHp };
+      // its name was said aloud and fits the rules: the stack moves on just as for any word (a new rule,
+      // or at full depth an overload, which resets it and heals a little)
+      let heal = 0;
+      const growth = b.stack.advance(i);   // (also marks the name as spoken)
+      if (growth === 'overload') { st.overloads++; heal = Math.min(b.maxHp - b.hp, 12); b.hp += heal; }
+      st.maxDepth = Math.max(st.maxDepth, b.stack.rules.length);
+      const res = { word: w, dmg, depth, mult, parry, foeHp: b.foeHp, overload: growth === 'overload', heal };
       emit('assist', res);
+      emit('rules', { newIdx: b.stack.newIdx, overload: growth === 'overload' });
       addBind(dealt / ((def.bindShare ?? BIND.share) * b.foeMax), 'assist');
       if (!b.enraged && b.foeHp > 0 && b.foeHp / b.foeMax < def.enrageAt) { b.enraged = true; emit('enrage', {}); }
       if (b.foeHp <= 0) { set('won'); emit('won', {}); }

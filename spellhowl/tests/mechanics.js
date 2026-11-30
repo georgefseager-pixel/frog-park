@@ -97,7 +97,7 @@ const player = { maxHp: 500, parryBonus: 0 };
     const miss = L.words.find((w) => w.length >= 4 && !b1.palFits(w));
     ok(b1.assist(miss) === null && !b1.palUsed, `a name that misses a rule cannot be used ("${miss}")`);
     const hp0 = b1.foeHp, r1 = b1.assist(w1);
-    ok(r1 && b1.foeHp === hp0 - r1.dmg && b1.stack.rules.length === 1, `the friend hits for ${r1 && r1.dmg} (×${A[0]}) and leaves the rules as they were`);
+    ok(r1 && b1.foeHp === hp0 - r1.dmg && b1.stack.rules.length === 2, `the friend hits for ${r1 && r1.dmg} (×${A[0]}) and the rules move on, as for any word (1 -> ${b1.stack.rules.length})`);
     ok(b1.assist(w1) === null, 'only once per fight');
     ok(b1.stack.check(w1).reason === 'used', 'its name cannot also be cast as an ordinary word afterwards');
     // the same name, saved for a three-rule stack, hits much harder
@@ -106,8 +106,9 @@ const player = { maxHp: 500, parryBonus: 0 };
     const w3 = fit(b3);
     if (w3) {
       const la = SH.battle.longAt(b3.stack), raw = SH.battle.damageFor(w3, L.tier(L.idx(w3)), 3, 0, false, la, 99).dmg;
-      const r3 = b3.assist(w3);
+      const ov0 = b3.stats.overloads, r3 = b3.assist(w3);
       ok(r3.dmg === Math.min(Math.round(raw * A[2]), Math.round(b3.foeMax * SH.battle.ASSIST_CAP)) && r3.mult === A[2], `on three rules "${w3}" hits ×${A[2]}: ${r3.dmg}`);
+      ok(r3.overload && b3.stack.rules.length === 1 && b3.stats.overloads === ov0 + 1, 'and on a full stack it overloads it, like any word: the rules reset');
     }
     // capped at half the foe's HP; a friend in the wind-up parries
     const bc = SH.battle.create(Object.assign({}, wolf, { hp: 60 }), Object.assign({}, player, { palPower: 1 }), { rng: rngOf(31), on: () => {} });

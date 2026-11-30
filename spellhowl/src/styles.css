@@ -135,8 +135,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .key em { font-style: normal; position: absolute; top: 4px; right: 6px; font-size: 8px; color: var(--teal); }
 .k-pal { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 4px; font-size: 8px !important; overflow: hidden;
   background: linear-gradient(180deg, var(--paper) 0 60%, var(--cream) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--sand); }
-.k-pal .pal-ico { width: 30px; height: 30px; flex: 0 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; }
-.k-pal .pal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-pal .pal-ico { width: 40px; height: 40px; flex: 0 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+.k-pal .pal-name { display: none; }   /* just the friend: its name is the button's label, and flashes up in the fight */
+.k-pal[data-state="none"] { visibility: hidden; }
 .k-pal[data-state="idle"] .pal-ico { filter: brightness(0) opacity(.18); }
 .k-pal[data-state="used"] .pal-ico { filter: grayscale(1) opacity(.45); }
 .k-pal[data-state="ready"] { color: var(--berry); background: linear-gradient(180deg, var(--white) 0 20%, var(--blush) 20% 60%, var(--pink) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--rose); animation: palGlow 1s steps(2) infinite; }

@@ -220,15 +220,19 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 There is no HINT button. The bottom-left key is the FRIEND slot. Once a species is named, the game
 checks after every rule change whether any named critter's name obeys every rule on screen (it
 only has to fit the rules; spoken or gobbled status does not matter). If one does (longest name
-first), its map icon appears in the slot with its name, hopping and glowing. Tapping it
+first), its map sprite appears in the slot (no text: the name is the button's label and flashes up
+in the fight), hopping and glowing; when none fits it is a faint silhouette, and with no friend yet
+the slot is empty. Tapping it
 (`battle.assist`), once per fight:
 - a half-size copy of the critter hops in behind Wren, leaps into the foe and bounces away;
 - the hit is the name's own damage (length credited as for any word) × `ASSIST[rules − 1]`
   = ×1.5 / ×2.5 / ×3.5 (×4 on a four-rule foe), × (1 + friend power from levels), never more
-  than half the foe's max HP; no combo, no overload, and the rules stay as they were;
+  than half the foe's max HP; no combo. Its name counts as the word for the rules: the stack
+  advances as for any cast (a new rule; on a full stack an overload, which resets it and heals
+  a little, though the hit keeps the friend's own multiplier rather than the overload one);
 - in the foe's wind-up it parries (the word is saved); otherwise it knocks the bite charge back
   by 20% per rule; it fills BIND at the full rate; the name is then spent for this fight.
-After use the slot shows the critter greyed out, BUSY. The choice is when: a one-rule fit is
+After use the slot shows the critter greyed out. The choice is when: a one-rule fit is
 common (with one named critter its name fits at some point in about 45–70% of fights), a fit on
 two or three rules is rarer (5–34%), and worth more than twice as much.
 

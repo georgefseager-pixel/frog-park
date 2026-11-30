@@ -17,8 +17,9 @@ and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, he
 
 **Battle:** on-screen keyboard (or a physical one): letters, **DEL** (Backspace), **CAST** (Enter),
 **SWAP** (Tab) replaces the newest rule but speeds the foe up. **FRIEND** (?, bottom left): once you
-have named a critter, its icon lights up whenever its name fits every rule on screen; tap it and it
-bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 / ×2.5 / ×3.5).
+have named a critter, its little sprite lights up whenever its name fits every rule on screen; tap it
+and it bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 / ×2.5 / ×3.5).
+Its name counts as the word: the rules move on as usual (a new rule, or an overload on a full stack).
 
 ## Structure
 Title → **the intro** (`src/story.js` scenes): the professor tells of the **Erasure**: names are

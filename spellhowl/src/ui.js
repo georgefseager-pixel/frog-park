@@ -151,6 +151,7 @@
     btn.disabled = state !== 'ready';
     btn.dataset.state = state;
     $('pal-name').textContent = state === 'ready' ? name : state === 'used' ? 'BUSY' : state === 'none' ? '—' : 'FRIEND';
+    btn.setAttribute('aria-label', state === 'ready' ? 'call ' + String(name).toLowerCase() : state === 'used' ? 'friend: already helped' : state === 'none' ? 'no friend yet' : 'friend: name does not fit');
     if (key === palKey) return;
     const wasReady = palKey.endsWith('|ready');
     palKey = key;

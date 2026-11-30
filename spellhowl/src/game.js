@@ -82,7 +82,7 @@
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
-      <li><b>FRIENDS</b>: when a critter you have named has a name that fits every rule on screen, it appears in the bottom-left button. Tap it and it bounds in to help with a big hit, once per fight. The more rules its name fits, the harder it hits, so it can pay to wait.</li>
+      <li><b>FRIENDS</b>: when a critter you have named has a name that fits every rule on screen, it appears in the bottom-left button. Tap it and it bounds in to help with a big hit, once per fight, and its name counts as your word, so the rules move on. The more rules its name fits, the harder it hits, so it can pay to wait.</li>
       <li>Fights give EXP. Each new level adds 10 max HP and brings a perk: your friends hit harder, or you get a little longer to <b>PARRY</b>.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe.</li>
     </ul></div>`);
@@ -528,6 +528,12 @@
           scene.text(cx - 22, cy + 4, `FRIEND ×${(Math.round(data.mult * 10) / 10)}`, 'heal', { vy: -10, g: 0, life: 0.9 });
           if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
           UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
+          if (data.overload) {   // a friend's name at full depth overloads the stack like any word
+            scene.showBanner('OVERLOAD!', 'over', 1.0);
+            scene.flashScreen('vio3', 0.18, 0.35);
+            if (data.heal) { const [hx, hy] = h.center(); scene.text(hx, hy - 20, '+' + data.heal, 'heal'); audio.sfx('heal'); }
+            UI.setHero(b.hp, b.maxHp);
+          }
           if (b.state === 'won' && Game.pendingHits === 0) victory();
         });
         break;
