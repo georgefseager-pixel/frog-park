@@ -261,8 +261,9 @@ with a text card below. Tapping skips to the card; the card's button carries on.
 - **Level up** (after the results, before heading back out): a turning sunburst and a pillar of
   light; Wren floats up, swings her wand and strikes a pose as LEVEL UP! bounces in (fanfare);
   petals rise. The card counts MAX HP up, shows HP restored and the new perk, and types a line from
-  Wren for that level. Perks (`ceremony.applyLevel`): every level +10 max HP; even levels named friends
-  hit 20% harder (to +100%); odd levels from 3 a 0.1 s longer parry window (to +0.5 s).
+  Wren for that level. EXP to the next level is 80 + 50 per level (`expToNext`).
+  Perks (`ceremony.applyLevel`): every level +5 max HP; even levels palPower +0.1, so a theme word
+  goes ×1.5 → ×1.55 … ×2.0; odd levels from 3 a 0.05 s longer parry window (to +0.5 s).
 
 ### The opening (`src/story.js`, `game.js` playIntro / TOWNSFOLK / labAmbush)
 

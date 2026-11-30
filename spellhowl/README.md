@@ -86,9 +86,10 @@ asks you to name the village, the old way: two words joined into one, a NATURE w
 word (land or water). PETAL + BROOK makes PETALBROOK; MOSS + DALE, STAR + FORD... From then on the
 sign, the map and the professor use it.
 
-Your HP carries over between battles; losing wakes you at the inn. Battles give EXP; each level adds
-+10 max HP plus a perk (even levels: named friends hit 20% harder; odd levels from 3: a longer parry
-window) and plays a short level-up scene. Species are **???** until you bind
+Your HP carries over between battles; losing wakes you at the inn. Battles give EXP; levels come
+slowly (80 EXP for the first, 50 more for each after) and each adds +5 max HP plus a small perk (even
+levels: your spellkin's themes hit a little harder, ×1.5 → ×1.55 and on up to ×2.0; odd levels from 3: a
+0.05 s longer parry window) and plays a short level-up scene. Species are **???** until you bind
 one: fill the BIND bar by fighting (every word helps; overloads, parries, long and rare words help most), then land one word that obeys a full stack of rules (three, for the critters around Petalbrook) when it falls, and that word
 becomes its name in a naming ceremony (the critter reacts to the word you chose). Each species is bound once: after that a full BIND bar is bonus EXP. Stuck for a word on the binding screen? SKIP, and it is simply beaten. Progress (position, HP, flags, names) is saved in `localStorage`.
 

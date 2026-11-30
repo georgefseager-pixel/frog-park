@@ -103,6 +103,10 @@ nimbus
 norther
 northerly
 overcast
+pour
+poured
+pouring
+pours
 puddle
 puddles
 rain

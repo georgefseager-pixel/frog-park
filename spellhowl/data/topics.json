@@ -1,5 +1,5 @@
 {
- "_note": "Topical layer for the meaning fields: a field means 'anything to do with X', not only 'a kind of X'. words: hand-picked clear members (core). keys: words that, in a WordNet definition, mark a sense as being about this topic (those words join as looser members). See build_lexicon.py, 'topical layer'.",
+ "_note": "Topical layer for the meaning fields: a field means 'anything to do with X', not only 'a kind of X'. words: hand-picked clear members (core). keys: words that, in a WordNet definition, mark a sense as being about this topic (those words join as looser members). See build_lexicon.py, 'topical layer'. \"verbs\": WordNet verb senses (lemma.sense) whose more specific verbs join the field (flow.2 -> trickle, dribble, gush).",
  "plant": {
   "hint": "growing green things",
   "keys": [
@@ -93,7 +93,7 @@
    "fur",
    "furry"
   ],
-  "words": "animal animals beast beasts creature creatures critter critters pet pets wildlife mammal mammals reptile reptiles amphibian amphibians cub cubs pup pups puppy kitten foal calf lamb kid fawn joey litter herd herds pack packs flock pride paw paws hoof hooves claw claws tail tails fur furry fluffy whiskers mane horn horns antler antlers tusk tusks snout muzzle hide den dens lair burrow burrows warren kennel stable barn zoo farm fang fangs scales growl roar purr bark howl hibernate graze grazing pasture pastures hibernation",
+  "words": "animal animals beast beasts creature creatures critter critters pet pets wildlife mammal mammals reptile reptiles amphibian amphibians cub cubs pup pups puppy kitten foal calf lamb kid fawn joey litter herd herds pack packs flock pride paw paws hoof hooves claw claws tail tails fur furry fluffy whiskers mane horn horns antler antlers tusk tusks snout muzzle hide den dens lair burrow burrows warren kennel stable barn zoo farm fang fangs scales growl roar purr bark howl hibernate graze grazing pasture pastures hibernation spellkin",
   "drop": "costa crosses fingers finger chest teeth back backs neck necks body bodies palm palms organ moustache moustaches mustache mustaches limb limbs regions region ball balls"
  },
  "food": {
@@ -111,7 +111,12 @@
    "baked"
   ],
   "words": "food foods meal meals snack snacks dish dishes feast feasts picnic lunch dinner breakfast supper brunch tea dessert pudding treat treats bite nibble crumb crumbs leftovers recipe recipes cook cooking baking bake kitchen oven pantry larder menu plate bowl spoon fork tasty yummy delicious hungry appetite baker bakers bakery cookbook",
-  "drop": "fast hotel hotels can cans brick bricks slaughter caves beech nightclub nightclubs cabaret intake uptake gritty staples staple additive additives consumption condemnation starvation starved starving fasting"
+  "drop": "fast hotel hotels can cans brick bricks slaughter caves beech nightclub nightclubs cabaret intake uptake gritty staples staple additive additives consumption condemnation starvation starved starving fasting",
+  "verbs": [
+   "eat.1",
+   "eat.2",
+   "cook.3"
+  ]
  },
  "bodypart": {
   "hint": "a part of the body",
@@ -194,7 +199,11 @@
    "liquor"
   ],
   "words": "drink drinks beverage sip gulp slurp swig thirst thirsty cup cups mug mugs glass glasses bottle bottles jug teapot kettle flask straw sippy brew toast cheers refreshment",
-  "drop": "helping can cans caves serving cabaret nightclub nightclubs magnum bar"
+  "drop": "helping can cans caves serving cabaret nightclub nightclubs magnum bar",
+  "verbs": [
+   "drink.1",
+   "drink.2"
+  ]
  },
  "vehicle": {
   "hint": "something to ride or travel in",
@@ -237,7 +246,10 @@
    "rhythm"
   ],
   "words": "music musical musician musicians song songs tune tunes melody melodies harmony rhythm beat beats note notes chord chords lyric lyrics verse chorus band bands choir orchestra concert concerts gig stage singer singers sing singing hum humming whistle drum drums piano guitar violin flute trumpet harp bell bells record records album radio dance disco opera tempo tempo encore applause",
-  "drop": "stress stresses sections section copyright sharp accidental dominant rendering tutor tutors register registers"
+  "drop": "stress stresses sections section copyright sharp accidental dominant rendering tutor tutors register registers",
+  "verbs": [
+   "sing.2"
+  ]
  },
  "water": {
   "hint": "water and wet things",
@@ -255,7 +267,18 @@
    "swimming"
   ],
   "words": "water waters wet damp soggy soaked splash splashes splashing drip drips droplet drop drops puddle puddles pond ponds pool pools lake lakes river rivers stream streams brook brooks creek spring springs well wells waterfall waterfalls fountain fountains sea seas ocean oceans wave waves tide tides surf foam bubble bubbles ripple ripples current flood rain raindrop shower bath swim swimming dive diving float boat ice snow mist fog steam dew tap soak soaking drench drenched wade paddle",
-  "drop": "open opens ways exploitation kicking dashboards dashboard fender fenders rotary interchange interchanges roundabouts roundabout wand wands warmer sealing heater heaters boiler boilers elbow elbows"
+  "drop": "open opens ways exploitation kicking dashboards dashboard fender fenders rotary interchange interchanges roundabouts roundabout wand wands warmer sealing heater heaters boiler boilers elbow elbows centrifuge centrifugate ultracentrifuge regurgitate transfuse decant leach perfuse ret course gutter spin fin jet swatter baste salt shed sheds shedded",
+  "verbs": [
+   "flow.2",
+   "pour.1",
+   "pour.4",
+   "swim.1",
+   "wet.1",
+   "splash.1",
+   "splash.3",
+   "splash.7",
+   "drip.1"
+  ]
  },
  "fruit": {
   "hint": "fruit and berries",
@@ -415,8 +438,13 @@
    "meteorological",
    "climate"
   ],
-  "words": "weather rain rainy raindrop raindrops drizzle shower showers downpour puddle puddles umbrella snow snowy snowflake snowflakes snowman sleet hail frost frosty ice icy icicle icicles wind windy breeze breezy gale gust storm storms stormy thunder lightning cloud clouds cloudy fog foggy mist misty sun sunny sunshine sunlight sunbeam rainbow sky skies heat hot cold chilly warm cool dry wet damp humid season seasons spring summer autumn winter forecast hailstone hailstones",
-  "drop": "nova offshore rift rifts chops chop lowering dunes dune severity eroded erosion smoke smokes ceiling ceilings"
+  "words": "weather rain rainy raindrop raindrops drizzle shower showers downpour puddle puddles umbrella snow snowy snowflake snowflakes snowman sleet hail frost frosty ice icy icicle icicles wind windy breeze breezy gale gust storm storms stormy thunder lightning cloud clouds cloudy fog foggy mist misty sun sunny sunshine sunlight sunbeam rainbow sky skies heat hot cold chilly warm cool dry wet damp humid season seasons spring summer autumn winter forecast hailstone hailstones pour pouring poured downpour",
+  "drop": "nova offshore rift rifts chops chop lowering dunes dune severity eroded erosion smoke smokes ceiling ceilings",
+  "verbs": [
+   "rain.1",
+   "snow.1",
+   "pour.6"
+  ]
  },
  "land": {
   "hint": "land and landscape",
@@ -475,7 +503,10 @@
    "ballroom"
   ],
   "words": "dance dances dancing dancer dancers ballet ballerina twirl spin step steps leap hop skip shuffle sway groove move moves disco ball ballroom partner rhythm music stage tutu tiptoe pirouette",
-  "drop": "formal pas"
+  "drop": "formal pas",
+  "verbs": [
+   "dance.2"
+  ]
  },
  "game": {
   "hint": "games and toys",
@@ -517,7 +548,11 @@
    "acoustic"
   ],
   "words": "sound sounds noise noises noisy loud quiet silent silence hush echo echoes bang boom crash clang clatter thud thump buzz hum hiss pop crack snap click tick tock ding dong ring chime beep honk toot whistle squeak creak rattle rumble roar growl bark meow moo oink quack tweet chirp howl hoot whisper shout scream yell giggle laugh splash drip crunch music song voice",
-  "drop": "form forms films film movies movie mike pic pics keen intensity tears languages language piano multimedia fray melee vibes outcry ovation vowel vowels"
+  "drop": "form forms films film movies movie mike pic pics keen intensity tears languages language piano multimedia fray melee vibes outcry ovation vowel vowels",
+  "verbs": [
+   "sound.2",
+   "sound.3"
+  ]
  },
  "magic": {
   "hint": "magic and spells",
@@ -532,7 +567,7 @@
    "enchanted",
    "supernatural"
   ],
-  "words": "magic magical spell spells charm charms curse curses wand wands potion potions wizard wizards witch witches sorcerer sorcery enchant enchanted enchantment hex jinx abracadabra alchemy rune runes elixir amulet talisman cauldron broomstick crystal prophecy fortune trick tricks illusion conjure bewitch sparkle glitter fairy fairies wish wishes mystic mystical",
+  "words": "magic magical spell spells charm charms curse curses wand wands potion potions wizard wizards witch witches sorcerer sorcery enchant enchanted enchantment hex jinx abracadabra alchemy rune runes elixir amulet talisman cauldron broomstick crystal prophecy fortune trick tricks illusion conjure bewitch sparkle glitter fairy fairies wish wishes mystic mystical spellkin",
   "drop": "religions religion faith faiths divinity"
  }
 }

@@ -1187,6 +1187,7 @@ spat
 spats
 spawner
 spearfish
+spellkin
 spider
 spiders
 spitz

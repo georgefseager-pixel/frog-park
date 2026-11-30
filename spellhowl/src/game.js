@@ -27,7 +27,9 @@
     write() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Save.data)); Save.exists = true; } catch (e) { /* private mode etc. */ } },
     reset() { const m = Save.data.muted; Save.data = fresh(); Save.data.muted = m; Save.write(); },
   };
-  const expToNext = (lv) => 40 + 20 * (lv - 1);
+  // levels come slowly: 80 EXP for the first (a fight or two), 50 more for each one after
+  const expToNext = (lv) => 80 + 50 * (lv - 1);
+  const LEVEL_HP = 5;   // max HP per level (and healed on the spot)
   /* a species is ??? until first bound; the word that bound it becomes its name */
   const nameOf = (def) => (Save.data.bound && Save.data.bound[def.id] ? Save.data.bound[def.id].name : '???');
 
@@ -43,7 +45,7 @@
   const kinHp = (id) => { const k = Save.data.kin[id]; return k && k.hp != null ? Math.min(k.hp, kinMax(id)) : kinMax(id); };
   const setKinHp = (id, hp) => { (Save.data.kin[id] = Save.data.kin[id] || {}).hp = Math.max(0, Math.round(hp)); };
   const themeLabel = (f) => (f ? (SH.rules.FIELD_LABEL && SH.rules.FIELD_LABEL[f]) || f.toUpperCase() : '');
-  const themeMult = () => Math.round((1.5 + 0.5 * (Save.data.palPower || 0)) * 10) / 10;   // levels make themes stronger
+  const themeMult = () => Math.round((1.5 + 0.5 * (Save.data.palPower || 0)) * 100) / 100;   // levels make themes a little stronger
   function healAll() { const d = Save.data; d.hp = d.maxHp; d.kin = {}; }
   function joinParty(id) {
     const d = Save.data;
@@ -114,7 +116,7 @@
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>YOUR SPELLKIN</b> fight for you: up to three, in party order (change it on the bar under the map; the first one follows you). The one in front takes the bites. Each has a <b>★THEME</b>: words in it hit harder. If one faints, the next steps in; if all three faint, you fight alone. Naps at the inn heal everyone.</li>
       <li><b>⇄</b> (bottom left) tags in another spellkin, but the foe grows restless. A spellkin tagged in says its own name if that fits the rules and has not been said yet.</li>
-      <li>Fights give EXP. Each new level adds 10 max HP and brings a perk: your spellkin's themes hit harder, or you get a little longer to <b>PARRY</b>.</li>
+      <li>Fights give EXP. Levels come slowly. Each adds 5 max HP and brings a small perk: your spellkin's themes hit harder, or you get a little longer to <b>PARRY</b>.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -789,9 +791,9 @@
     d.exp += exp;
     let ups = 0;
     const lv0 = d.level, hp0 = d.maxHp, perks = [];
-    // each level makes Wren a little sturdier (+10 max HP, and that HP now) and brings a perk
-    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.maxHp += 10; ups++; perks.push(...SH.ceremony.applyLevel(d, d.level)); }
-    Game.levelUp = ups ? { from: lv0, to: d.level, maxHpFrom: hp0, maxHpTo: d.maxHp, heal: won ? 10 * ups : 0, perks, quote: SH.ceremony.quoteFor(d.level) } : null;
+    // each level makes Wren a little sturdier (+5 max HP, and that HP now) and brings a small perk
+    while (d.exp >= expToNext(d.level)) { d.exp -= expToNext(d.level); d.level++; d.maxHp += LEVEL_HP; ups++; perks.push(...SH.ceremony.applyLevel(d, d.level)); }
+    Game.levelUp = ups ? { from: lv0, to: d.level, maxHpFrom: hp0, maxHpTo: d.maxHp, heal: won ? LEVEL_HP * ups : 0, perks, quote: SH.ceremony.quoteFor(d.level) } : null;
     const firstWin = won && !d.defeated.includes(def.id);
     if (won) { if (firstWin) { d.defeated.push(def.id); d.loot.push(def.loot); } d.wins++; } else d.losses++;
     if (s.best && (!d.best || s.best.dmg > d.best.dmg)) d.best = s.best;
@@ -814,7 +816,7 @@
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
       <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · in reserve') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
-    if (won) { storeFighterHp(b.hp); d.hp = Math.min(d.maxHp, d.hp + 10 * ups); } else healAll();
+    if (won) { storeFighterHp(b.hp); d.hp = Math.min(d.maxHp, d.hp + LEVEL_HP * ups); } else healAll();
     Save.write();
     // a level up gets its own scene before Wren heads back out
     opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => {

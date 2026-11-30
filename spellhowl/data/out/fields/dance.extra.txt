@@ -18,6 +18,8 @@ ballsed
 ballses
 bandleader
 bandleaders
+bebop
+bebops
 bedhaya
 beguine
 beguines
@@ -29,6 +31,10 @@ boogaloos
 boogied
 boogieing
 boogying
+bop
+bopped
+bopping
+bops
 branle
 bransle
 bransles
@@ -46,6 +52,8 @@ cachua
 cachucha
 cachuchas
 cakewalk
+cakewalked
+cakewalking
 cakewalks
 carioca
 cariocas
@@ -170,6 +178,8 @@ jerks
 jigged
 jigging
 jitterbug
+jitterbugged
+jitterbugging
 jitterbugs
 jived
 jiving
@@ -218,6 +228,10 @@ merengues
 milonga
 moonwalk
 moonwalks
+mosh
+moshed
+moshes
+moshing
 moving
 movingly
 mudra
@@ -266,6 +280,8 @@ reeled
 reeling
 reelings
 rhumba
+rhumbaed
+rhumbaing
 rhumbas
 rigadoon
 rigadoons

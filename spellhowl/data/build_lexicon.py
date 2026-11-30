@@ -862,12 +862,46 @@ def add_extra(name, w):
         extra.add(w)
         for pl in inflections(w, {'n'}):
             if pl in INDEX and accepted.get(pl) == w and pl not in core: extra.add(pl)
+# verbs of a topic (topics.json "verbs": WordNet verb senses such as "flow.2", 'move along, of liquids'):
+# every more specific verb under one (trickle, dribble, gush, seep, ooze, spurt...) joins as a looser
+# member, with its verb forms (trickled, trickling), when that sense is one of the verb's two main ones
+# (so 'run' and 'waste', which flow also reaches, stay out)
+VERB_HYPO = defaultdict(set)
+for (p_, off), syn in SYN.items():
+    if p_ == 'v':
+        for sym, o2, p2 in syn['ptrs']:
+            if sym == '@' and p2 == 'v': VERB_HYPO[o2].add(off)
+def verbs_under(off):
+    out, todo = set(), [off]
+    while todo:
+        o = todo.pop()
+        if o in out: continue
+        out.add(o); todo.extend(VERB_HYPO[o])
+    return out
+VERB_MEMBERS = defaultdict(set)
+
 topic_stats = {}
 for name, T in TOPICS.items():
     if name not in FIELD_OUT: continue
     core, extra = FIELD_OUT[name]
     n0 = len(core) + len(extra)
     if T.get('hint'): FIELDS[name]['hint'] = T['hint']
+    for spec in T.get('verbs', []):
+        lem, _, sn = spec.partition('.')
+        offs = IDX['v'].get(lem, [])
+        assert sn.isdigit() and int(sn) <= len(offs), f'{name}: no verb sense {spec}'
+        under = verbs_under(offs[int(sn) - 1])
+        for o in under:
+            for v in SYN[('v', o)]['words']:
+                v = v.lower()
+                if '_' in v or '-' in v or v not in INDEX or v in core: continue
+                if not set(IDX['v'].get(v, [])[:2]) & under: continue   # only where it is what the verb mainly means
+                # and only when that verb meaning is a fair share of how the word is used (salt, jet, brown,
+                # down are mostly other things)
+                ss = senses(v)
+                tot = sum(x['tag'] for x in ss); here = sum(x['tag'] for x in ss if x['pos'] == 'v' and x['off'] in under)
+                if tot and here < 0.25 * tot: continue
+                extra.add(v); VERB_MEMBERS[name].add(v)
     for w in T.get('words', '').split():
         if w in INDEX: add_core(name, w)
     # meronyms of the roots (core when known) and of every member's main sense (extra; core when well known)
@@ -1105,10 +1139,12 @@ QUALITY_FIELDS = {'dark', 'bright', 'feeling', 'colour', 'sound', 'weather', 'sh
 # fields about doing things: their clear members' verb forms belong too (dance -> dancing, swim -> swimming)
 ACTIVITY_FIELDS = {'dance', 'sport', 'game', 'music'}
 
-def word_family(w, clear, noun_only=False, verbs=True):
+def word_family(w, clear, noun_only=False, verbs=True, verb_only=False):
     # plurals for every member; verb and comparative forms only for clear members where they fit (a loose
-    # GEM member like 'table' should not bring 'tabled', nor FOOD's 'ham' bring 'hammed')
+    # GEM member like 'table' should not bring 'tabled', nor FOOD's 'ham' bring 'hammed'). A verb that
+    # joined through a topic's verbs takes its verb forms only (trickled, trickling; not 'flushest')
     pos = WN_POS.get(w, {'n'})
+    if verb_only: return {f for f in inflections(w, {'v'}) if accepted.get(f) == w and f in INDEX}
     fam = {f for f in inflections(w, pos if clear and verbs else (pos & {'n'}) or {'n'}) if accepted.get(f) == w}
     # WordNet links only from the word's main sense, and only to words whose own main sense that is
     # (iridescent -> iridescence yes; stone -> stoner, clip -> clipper no)
@@ -1138,7 +1174,8 @@ for name, (core, extra) in FIELD_OUT.items():
     add = set()
     for w in core | extra:
         q = name in QUALITY_FIELDS
-        add |= word_family(w, w in core, noun_only=not q, verbs=q or name in ACTIVITY_FIELDS)
+        vm = w in VERB_MEMBERS[name]   # a verb that joined through the topic's verbs: its verb forms too
+        add |= word_family(w, w in core, noun_only=not q, verbs=q or name in ACTIVITY_FIELDS, verb_only=vm and w not in core)
     add -= core | extra
     add -= FAMILY_DROP.get(name, set())
     for f in add: extra.add(f)

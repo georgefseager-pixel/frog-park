@@ -46,6 +46,15 @@ Splitting words into compounds (bee+hive) and -er / -y forms were tried and drop
 menus and the NATURE rule (the union of the nature fields) used when naming the professor and the
 village. Each field's chip hint comes from `topics.json` (TREE: "trees and all about them").
 
+**Topic verbs.** A topic can name WordNet verb senses (`topics.json` "verbs", e.g. WATER: flow.2
+'move along, of liquids', pour, swim, wet, splash, drip; WEATHER: rain, snow; FOOD: eat, cook (by
+heating); DRINK: drink; SOUND: make a noise; MUSIC: sing; DANCE: dance). Every more specific verb
+under one joins as a looser member, with its verb forms: WATER gets trickle, dribble, gush, seep,
+ooze, spurt, moisten; FOOD fry, braise, gobble; MUSIC croon, warble, yodel. A verb only counts when
+that sense is one of its two main verb senses and makes up at least a quarter of how the word is used
+(tagged senses), so *run*, *salt*, *jet* and *down* stay out; per-field drop lists catch the rest
+(centrifuge, regurgitate). SPELLKIN, the game's own word, is in the dictionary (and MAGIC, CREATURE).
+
 **Word families: a field takes a member's variations.** After everything else, every field takes
 the family of each of its members as looser members (extra), one step only: if IRIDESCENT is BRIGHT,
 so are IRIDESCENCE and IRIDESCENTLY; WATER takes watery and oceanic, SPACE starry and cosmically,

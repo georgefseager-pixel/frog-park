@@ -418,13 +418,13 @@
     });
   }
 
-  /* what each level brings: +10 max HP always; even levels make your spellkin's themes stronger (palPower
-   * +0.2, to 1: a theme word goes from ×1.5 up to ×2.0), odd levels
+  /* what each level brings: +5 max HP always; even levels make your spellkin's themes a little stronger
+   * (palPower +0.1, to 1: a theme word goes from ×1.5 up to ×2.0 by level 20), odd levels
    * (from 3) a slightly longer parry window. Returns the perk texts and applies them to the save. */
   function applyLevel(d, level) {
     const perks = [];
-    if (level % 2 === 0 && (d.palPower || 0) < 1) { d.palPower = Math.round(((d.palPower || 0) + 0.2) * 10) / 10; perks.push(`Your spellkin's THEMES hit harder (×${Math.round((1.5 + 0.5 * d.palPower) * 10) / 10})`); }
-    else if (level % 2 === 1 && level >= 3 && (d.parry || 0) < 0.5) { d.parry = Math.round(((d.parry || 0) + 0.1) * 10) / 10; perks.push('A little longer to PARRY every bite'); }
+    if (level % 2 === 0 && (d.palPower || 0) < 1) { d.palPower = Math.round(((d.palPower || 0) + 0.1) * 10) / 10; perks.push(`Your spellkin's THEMES hit a little harder (×${Math.round((1.5 + 0.5 * d.palPower) * 100) / 100})`); }
+    else if (level % 2 === 1 && level >= 3 && (d.parry || 0) < 0.5) { d.parry = Math.round(((d.parry || 0) + 0.05) * 100) / 100; perks.push('A tiny bit longer to PARRY every bite'); }
     return perks;
   }
   const QUOTES = {

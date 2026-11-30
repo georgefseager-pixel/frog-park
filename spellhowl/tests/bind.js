@@ -38,6 +38,7 @@ const path = require('path');
   await p.waitForFunction(() => window.SH && SH.game && SH.game.ready);
   await sleep(700);
   ok(await p.evaluate(() => document.getElementById('foe-name').textContent) === '???', 'unbound foe is shown as ???');
+  await p.evaluate(() => { SH.game.Save.data.exp = 60; });   // levels come slowly: bank some EXP so this win levels up
   await finishWithFullInk();
   await p.waitForFunction(() => SH.game.Game.mode === 'bind', null, { timeout: 8000 });
   await sleep(900);
@@ -80,7 +81,7 @@ const path = require('path');
   await p.waitForSelector('.ceremony .cer-go:not([disabled])', { timeout: 15000 });
   await p.screenshot({ path: path.join(out, 'bind_4b_levelup.png') });
   const lv = await p.evaluate(() => ({ card: document.querySelector('.ceremony .cer-card').textContent, d: SH.game.Save.data }));
-  ok(lv.d.level === 2 && lv.card.includes('Lv 2') && lv.card.includes('THEMES') && lv.d.palPower === 0.2, `first win: the level-up scene shows Lv 2 and its perk (spellkin themes ×1.6)`);
+  ok(lv.d.level === 2 && lv.card.includes('Lv 2') && lv.card.includes('THEMES') && lv.d.palPower === 0.1 && lv.d.maxHp === 105, `the level-up scene shows Lv 2, +5 max HP and its small perk (spellkin themes ×1.55)`);
   await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
   await sleep(400);
   await p.evaluate(() => SH.game.showMenu());

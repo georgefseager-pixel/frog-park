@@ -83,6 +83,7 @@ sorcery
 sparkle
 sparkles
 spell
+spellkin
 spells
 summoning
 talisman

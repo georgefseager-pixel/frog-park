@@ -179196,6 +179196,7 @@ speller
 spellers
 spelling
 spellings
+spellkin
 spells
 spellwork
 speloean

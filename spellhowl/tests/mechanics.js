@@ -205,6 +205,14 @@ const player = { maxHp: 500, parryBonus: 0 };
       dark: 'gloomily gloominess sinisterly', bird: 'feathered feathery', dance: 'dancing danced twirling' };
     const missV = []; for (const [f, ws] of Object.entries(fam)) for (const w of ws.split(' ')) if (!inF(w, f)) missV.push(f + ':' + w);
     ok(!missV.length, 'fields take word families: BRIGHT has iridescent, iridescence, iridescently; WATER watery; FEELING happiness, happily...' + (missV.length ? ' — MISSING ' + missV.join(' ') : ''));
+    // topic verbs: WATER takes the verbs of liquid moving (flow -> trickle, dribble, gush...), FOOD eating and cooking...
+    const verbs = { water: 'trickle trickled trickling dribble gush seep ooze spurt pour splash moisten swim', weather: 'drizzle drizzling pour sprinkle',
+      food: 'eat gobble nibble fry roast bake poach', drink: 'sip gulp slurp guzzle quaff', sound: 'buzz rumble clatter chime', music: 'sing croon warble yodel', dance: 'waltz tango jive' };
+    const missVb = []; for (const [f, ws] of Object.entries(verbs)) for (const w of ws.split(' ')) if (!inF(w, f)) missVb.push(f + ':' + w);
+    ok(!missVb.length, 'topic verbs: WATER has trickle, dribble, gush, seep...; FOOD eat, fry; DRINK sip, gulp; MUSIC sing, croon' + (missVb.length ? ' — MISSING ' + missVb.join(' ') : ''));
+    const notVb = [['salt', 'water'], ['centrifuge', 'water'], ['regurgitate', 'water'], ['down', 'drink'], ['brown', 'food']].filter(([w, f]) => inF(w, f));
+    ok(!notVb.length, 'but not their drift: salt, centrifuge, regurgitate are not WATER; down is not DRINK' + (notVb.length ? ' — WRONGLY HAS ' + notVb.map((x) => x.join(':')).join(' ') : ''));
+    ok(L.idx('spellkin') >= 0 && inF('spellkin', 'magic') && inF('spellkin', 'creature'), 'SPELLKIN is a word (and MAGIC, and a CREATURE)');
     const D = SH.lexicon.fields.dark.mask, B = SH.lexicon.fields.bright.mask;
     let both = 0; for (let i = 0; i < D.length; i++) if (D[i] && B[i]) both++;
     ok(both === 0 && !inF('ominous', 'bright'), 'no word is both DARK and BRIGHT ("ominous" is not bright)');
