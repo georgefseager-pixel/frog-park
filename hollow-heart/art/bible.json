@@ -1003,7 +1003,8 @@
       "eyes_clause": true,
       "expressions": {
         "young": "Nervous young clerk",
-        "young_scared": "Terrified, clutching a small bundle to his chest"
+        "young_scared": "Frightened: worried eyebrows on his eye bumps, small open worried mouth",
+        "pose_bundle": "Change only his pose: he hugs a small bundle wrapped in a blanket to his chest with both arms. His head and face stay exactly as they are, unchanged"
       },
       "face_zone": [
         30,

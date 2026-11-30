@@ -8,6 +8,16 @@
   },
   "source": "art/raw/derive/agatha_derive_2.png"
  },
+ "chars/agatha/smile": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/agatha/smile_s100.png"
+ },
  "chars/agatha/still": {
   "approved": "2026-11-30",
   "forced": false,
@@ -17,6 +27,26 @@
    "G4_height": 1.0
   },
   "source": "art/raw/agatha/still_s100.png"
+ },
+ "chars/agatha/waking": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/agatha/waking_s100.png"
+ },
+ "chars/agatha/wise": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/agatha/wise_s100.png"
  },
  "chars/basset/gloomy": {
   "approved": "2026-11-30",
@@ -1131,6 +1161,16 @@
   },
   "source": "art/raw/tock/playing_s100.png"
  },
+ "chars/tock/whirr": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0022,
+   "G4_height": 0.989
+  },
+  "source": "art/raw/tock/whirr_s103.png"
+ },
  "chars/tortle/excited": {
   "approved": "2026-11-30",
   "forced": false,
@@ -1170,6 +1210,16 @@
   },
   "source": "art/raw/wadding/concerned_s100.png"
  },
+ "chars/wadding/cornered": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/cornered_s100.png"
+ },
  "chars/wadding/hum": {
   "approved": "2026-11-30",
   "forced": false,
@@ -1199,6 +1249,16 @@
   },
   "source": "art/raw/wadding/smile_teeth_s100.png"
  },
+ "chars/wadding/sweat": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0129,
+   "G4_height": 1.0
+  },
+  "source": "art/raw/wadding/sweat_s100.png"
+ },
  "chars/wadding/thinking": {
   "approved": "2026-11-30",
   "forced": false,
@@ -1208,6 +1268,26 @@
    "G4_height": 1.0
   },
   "source": "art/raw/wadding/thinking_s100.png"
+ },
+ "chars/wadding/unravel1": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.045
+  },
+  "source": "art/raw/wadding/unravel1_s100.png"
+ },
+ "chars/wadding/unravel2": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G4_height": 1.011
+  },
+  "source": "art/raw/wadding/unravel2_s100.png"
  },
  "chars/wolstan/angry": {
   "approved": "2026-11-30",
@@ -1246,5 +1326,31 @@
    "G2_drift": 0.0
   },
   "source": "art/raw/derive/young_friggle_derive_2.png"
+ },
+ "chars/young_friggle/pose_bundle": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/young_friggle/pose_bundle_composite.png"
+ },
+ "chars/young_friggle/young_scared": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "+5 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.006
+  },
+  "source": "art/raw/young_friggle/young_scared_s101.png"
  }
 }
