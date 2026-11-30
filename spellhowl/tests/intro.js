@@ -85,7 +85,7 @@ const passCeremonies = require('./ceremony_helper');
   await closeDlg();
 
   // the wild is closed until the lab scene
-  await p.evaluate(() => { SH.game.enterWorld('town', 11, 18, 'down'); });
+  await p.evaluate(() => { SH.game.enterWorld('town', 11, 20, 'down'); });
   await p.waitForTimeout(300);
   await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(260); await p.evaluate(() => { SH.world.input.dir = null; });
   await p.waitForTimeout(300);
@@ -160,7 +160,7 @@ const passCeremonies = require('./ceremony_helper');
   ok(fin.who === 'PROF. WILLOW', 'the professor is astonished, and sends you east, then north');
   await closeDlg();
   // the wild is open now
-  await p.evaluate(() => { SH.game.enterWorld('town', 11, 18, 'down'); });
+  await p.evaluate(() => { SH.game.enterWorld('town', 11, 20, 'down'); });
   await p.waitForTimeout(300);
   await p.evaluate(() => { SH.world.input.dir = 'down'; }); await p.waitForTimeout(500); await p.evaluate(() => { SH.world.input.dir = null; });
   await p.waitForTimeout(700);

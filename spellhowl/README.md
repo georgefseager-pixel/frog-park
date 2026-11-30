@@ -47,6 +47,7 @@ notices you (**!**) it hops after you and a battle starts on contact:
 - **Clover Meadow** (south): jellies
 - **Mossy Glade** (east): mossy slimes (and a jelly)
 - **Honey Hill** (north, the beekeeper opens the path once a mossy slime is beaten): the boss waits on top
+  (beat her without binding her and she zooms off to roam the Mossy Glade, back on every visit, until you bind her)
 
 **Naming the village**: when you come home after the bee queen, everyone gathers on the green and
 asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE

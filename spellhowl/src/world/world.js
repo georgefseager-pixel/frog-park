@@ -125,7 +125,8 @@
     if (guard && guard.aside && S.gateOpen()) { [guard.x, guard.y, guard.dir] = guard.aside; guard.hx = guard.x; guard.hy = guard.y; }
     W.roamers = [];
     let k = 0;
-    for (const spec of m.roamers || []) for (let i = 0; i < spec.n; i++) W.roamers.push(spawnRoamer(spec.enemy, k++));
+    const extra = S.extraRoamers ? S.extraRoamers(m.id) : [];
+    for (const spec of [...(m.roamers || []), ...extra]) for (let i = 0; i < spec.n; i++) W.roamers.push(spawnRoamer(spec.enemy, k++));
     W.boss = m.boss && !S.flag(m.boss.flag) ? Object.assign({ gone: false }, m.boss) : null;
     W.lights = [];
     m.rows.forEach((r, yy) => [...r].forEach((c, xx) => { if (c === 'F') W.lights.push([xx * T + 8, yy * T + 10, 30]); }));

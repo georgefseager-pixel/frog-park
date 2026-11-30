@@ -63,7 +63,7 @@ const path = require('path');
   await walk('down', 6);
   ok((await W()).map === 'town', 'left the lab back into town');
   await p.evaluate(() => { SH.game.enterWorld('town', 11, 16, 'down'); });
-  await walk('down', 4);
+  await walk('down', 6);
   const drift = await W();
   ok(drift.map === 'meadow', 'walked south into Clover Meadow');
   await sleep(600);
@@ -143,6 +143,21 @@ const path = require('path');
   await closeTalk();
   await p.waitForFunction(() => SH.game.Game.mode === 'battle', null, { timeout: 4000 }).catch(() => {});
   ok(await p.evaluate(() => SH.game.Game.mode === 'battle' && SH.game.Game.def.id === 'king'), 'speaking to the king on the hilltop starts the boss battle');
+
+  // the bee queen, beaten on the hill but not bound, roams the Mossy Glade; once bound, she is gone for good
+  const bees = await p.evaluate(() => {
+    const d = SH.game.Save.data; d.flags.kingDown = true; delete d.bound.king;
+    SH.game.enterWorld('glade', 1, 11, 'right');
+    const a = SH.world.roamers.filter((r) => r.enemy === 'king').length;
+    SH.game.enterWorld('town', 22, 9, 'left'); SH.game.enterWorld('glade', 1, 11, 'right');
+    const again = SH.world.roamers.filter((r) => r.enemy === 'king').length;
+    d.bound.king = { name: 'BUZZY', word: 'buzzy' };
+    SH.game.enterWorld('town', 22, 9, 'left'); SH.game.enterWorld('glade', 1, 11, 'right');
+    const after = SH.world.roamers.filter((r) => r.enemy === 'king').length;
+    delete d.bound.king; delete d.flags.kingDown;
+    return [a, again, after];
+  });
+  ok(bees[0] === 1 && bees[1] === 1 && bees[2] === 0, `an unbound bee queen roams the Mossy Glade (and comes back each visit: ${bees[0]}, ${bees[1]}); bound, she is gone (${bees[2]})`);
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'overworld OK');

@@ -102,6 +102,8 @@
     name: (id) => npcName(id),
     npcName: (n) => (n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
     follower: () => Save.data.follower,
+    // the bee queen, beaten on the hill but never bound, roams the Mossy Glade until you bind her
+    extraRoamers: (id) => (id === 'glade' && Save.data.flags.kingDown && !Save.data.bound.king ? [{ enemy: 'king', n: 1 }] : []),
     // the wild is off limits until the lab scene is over
     canLeave: () => !!Save.data.flags.ambushDone,
     leaveLine: () => (Save.data.flags.townNamed ? ['The professor is waiting at the lab.'] : [`Not yet. Professor ${titleCase(Save.data.names.elder || '')} asked me to name everyone in the village first.`]),
@@ -218,7 +220,13 @@
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
     savePos();
-    if (info.boss) setTimeout(() => say(['The queen bee hiccups out every name she ever swallowed.', 'They flutter back down the hill like butterflies.', 'Petalbrook will want to hear about this!'], { name: PN() }), 600);
+    if (info.boss) {
+      const q = d.bound.king;
+      // bound, she stays with you; beaten but unnamed, she buzzes off to bumble about the Mossy Glade
+      setTimeout(() => say(q
+        ? ['The queen hiccups out every name she ever swallowed.', 'They flutter down the hill like butterflies, home to the village.', `And ${q.name}? She settles on the brim of your hat, humming. She seems very pleased with her new name.`, 'The village will want to hear about this!']
+        : ['The queen hiccups out every name she ever swallowed.', 'They flutter down the hill like butterflies, home to the village.', 'The queen herself shakes off the dizziness, gives a cross little buzz, and zooms away east over the trees.', 'Something tells you she will be bumbling about the Mossy Glade from now on. Still without a name.', 'The village will want to hear about this!'], { name: PN() }), 600);
+    }
     if (info.tutorial) afterAmbush();
   }
 

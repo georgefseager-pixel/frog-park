@@ -40,16 +40,17 @@
 
   /* ============================ THE VILLAGE (named by the player at the end) ============================ */
   function town() {
-    const W = 24, H = 20, m = grid(W, H, '.');
-    // a grassy ledge to the north with one path up; round trees all round the rest
+    const W = 24, H = 22, m = grid(W, H, '.');
+    // a grassy ledge to the north with one path up; round trees down the sides; along the south edge a
+    // low hedge (tall trees there would hide the lane and the houses' doors), with open grass before it
     rect(m, 0, 0, W, 2, '#');
     for (let y = 0; y < H; y++) { m[y][0] = 'T'; m[y][W - 1] = 'T'; }
-    for (let x = 0; x < W; x++) m[H - 1][x] = 'T';
+    for (let x = 0; x < W; x++) m[H - 1][x] = 't';
     // the village green (a ring path round a flower bed), the hill road, the east road and the south road
     rect(m, 7, 6, 9, 6, '='); rect(m, 9, 8, 5, 2, '*');
     rect(m, 11, 0, 1, 6, '=');
     rect(m, 16, 9, 8, 2, '=');
-    rect(m, 11, 12, 2, 8, '=');
+    rect(m, 11, 12, 2, H - 12, '=');
     // lanes to the doors
     rect(m, 3, 7, 1, 2, '='); rect(m, 3, 8, 4, 1, '=');        // home
     rect(m, 18, 7, 1, 2, '='); rect(m, 16, 8, 3, 1, '=');      // the Word Lab
@@ -62,9 +63,9 @@
     // flower beds everywhere: by the doors, along the lanes, round the pond
     rect(m, 1, 9, 2, 2, '*'); rect(m, 4, 9, 3, 1, '*'); rect(m, 16, 7, 2, 1, '*'); rect(m, 19, 7, 3, 1, '*');
     rect(m, 13, 13, 3, 3, '*'); rect(m, 8, 13, 2, 3, '*'); rect(m, 2, 2, 3, 1, '*'); rect(m, 17, 11, 4, 1, '*');
-    put(m, [[6, 3], [13, 2], [14, 5], [20, 12], [22, 15], [9, 18], [1, 18]], '*');
+    put(m, [[6, 3], [13, 2], [14, 5], [20, 12], [22, 15], [9, 18], [1, 18], [3, 19], [7, 20], [17, 19], [20, 20], [15, 20]], '*');
     // trees, bushes, rocks, the lily pond and a picket fence round the home garden
-    put(m, [[8, 2], [9, 3], [14, 3], [15, 2], [22, 2], [1, 12], [5, 11], [22, 12], [17, 12], [8, 18], [16, 18], [21, 18], [6, 2]], 'T');
+    put(m, [[8, 2], [9, 3], [14, 3], [15, 2], [22, 2], [6, 2]], 'T');   // none near the house roofs or the south lane
     put(m, [[6, 9], [13, 4], [15, 4], [20, 7], [10, 16], [21, 11]], 't');
     put(m, [[5, 13], [18, 11], [4, 18]], 'o');
     rect(m, 6, 14, 3, 2, '~');
@@ -81,7 +82,7 @@
       warps: [
         { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: true },
         { x: 23, y: 9, to: 'glade', tx: 1, ty: 11, dir: 'right' }, { x: 23, y: 10, to: 'glade', tx: 1, ty: 12, dir: 'right' },
-        { x: 11, y: 19, to: 'meadow', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: 19, to: 'meadow', tx: 15, ty: 1, dir: 'down' },
+        { x: 11, y: H - 1, to: 'meadow', tx: 14, ty: 1, dir: 'down' }, { x: 12, y: H - 1, to: 'meadow', tx: 15, ty: 1, dir: 'down' },
       ],
       signs: {
         '9,7': (S) => (S.town() ? [`${S.town()}`, 'A little village where every flower has a name.', '(Someone has added in crayon: "and every critter wants one")'] : ['The village sign.', 'There was a name on it once. The letters have all wandered off.']),
@@ -162,7 +163,7 @@
     rect(m, 14, 0, 2, 3, '='); m[3][16] = 'S';
     return {
       id: 'meadow', name: 'CLOVER MEADOW', rows: rows(m), music: 'battle', theme: 'meadow', fx: 'butterflies',
-      warps: [{ x: 14, y: 0, to: 'town', tx: 11, ty: 18, dir: 'up' }, { x: 15, y: 0, to: 'town', tx: 12, ty: 18, dir: 'up' }],
+      warps: [{ x: 14, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 15, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
       roamers: [{ enemy: 'jelly', n: 3 }],
       signs: { '16,3': ['CLOVER MEADOW', 'Something wobbly is rustling in the long grass.'] },
     };
