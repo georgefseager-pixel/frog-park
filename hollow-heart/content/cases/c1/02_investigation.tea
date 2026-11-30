@@ -1,0 +1,522 @@
+# Case 1 investigation: the tea room, Buttonhole Lane, the Lockbox.
+# Hotspot rects are in stage pixels (320x240) and are fitted to the final backgrounds.
+
+== c1_tearoom_arrive
+@bg tearoom
+@music tension
+@show basset gloomy at left
+@show wadding hum at right
+> The Crumpet & Kettle. The chairs are still on the tables. Nobody has lit the stove.
+@profile add p_basset
+basset (gloomy): Mr. Fraggle. I wondered when you'd turn up. This is a crime scene, I'm afraid.
+friggle (bow): Good morning, Inspector. I'm sorry to intrude. Mrs. Crumpet tells us Pip has been arrested?
+basset (neutral): By my nose, he has. Caught red-pawed last night, standing over the Colonel with the Colonel's medal in his cap.
+@evidence add medal
+basset (gloomy): Open and shut, Mr. Fraggle. They always are, until somebody opens them.
+wadding (hum): ♪ …that's the way the money goes… ♪
+tiggle (surprised): Who's that, Brother?
+@profile add p_wadding
+wadding (neutral): Oh! Forgive me. I didn't see you there, little lamb.
+wadding (neutral): Dr. Ambrose Wadding, police Mender. I examined the poor Colonel last night. I've just come back to finish up.
+friggle (bow): Friggle Fraggle, Advocate. And my brother, Tiggle.
+wadding (concerned): A sad business, my dear lambs. A very sad business. Mind you don't touch anything.
+tiggle (determined): I won't touch. I'll LOOK. I'm the Clerk of the Scrapbook.
+wadding (smile_teeth): Then look carefully, little lamb. Things are not always what they seem.
+@profile add p_colonel
+@profile add p_crumpet
+@profile add p_pip
+friggle (determined): Tiggle, let's see what this room can tell us. Then we'll go and see Pip.
+@flag set c1_tearoom_open
+@investigate tearoom
+
+@location tearoom name="The Crumpet & Kettle" bg=tearoom music=investigate
+  examine booth    rect=212,96,92,96   -> c1_x_booth
+  examine teacup   rect=244,148,22,14  -> c1_x_teacup
+  examine teapot   rect=40,108,34,30   -> c1_x_teapot
+  examine curtains rect=128,24,72,96   -> c1_x_curtains
+  examine lamp     rect=92,20,26,40    -> c1_x_lamp
+  examine candle   rect=270,138,10,16  -> c1_x_candle
+  examine stove    rect=4,120,34,72    -> c1_x_stove
+  examine cupboard rect=86,118,30,70   -> c1_x_cupboard
+  examine pantry   rect=180,110,26,80  -> c1_x_pantry
+  examine book     rect=74,126,14,10   -> c1_x_book
+  examine cakes    rect=8,96,30,24     -> c1_x_cakes
+  button  b1       rect=300,20,8,8
+  button  b2       rect=150,200,8,8
+  button  b3       rect=60,60,8,8
+  person  basset   gloomy  topics=c1_basset_tea
+  person  wadding  neutral topics=c1_wadding
+  person  crumpet  worried topics=c1_crumpet
+  move    lane                     if=flag(c1_tearoom_done)
+  done has(teacup) and has(teapot) and has(gas_key) and has(grey_fur_1) -> c1_tearoom_done
+@end
+
+== c1_x_booth
+@cg c1_colonel_still
+> The Colonel sits slumped in his favourite corner booth, as he did every evening.
+> Only now he is just a toy. A walrus in a red coat, eyes dull as buttons.
+tiggle (sad): He used to give me a gold button for every puzzle I solved. He said I was "a sharp little sapper."
+friggle (sad): He was a kind old soul under all that moustache.
+friggle (thinking): (His coat is buttoned crookedly on the left side. That's where his heart would have been taken out.)
+@cg none
+
+== c1_x_teacup
+@if has(teacup)
+friggle (thinking): The Colonel's cup. Full to the brim, and cold as the Seams in January.
+@else
+tiggle (thinking): Brother, look. His teacup's full right to the top.
+friggle (thinking): Poured, but never touched. And stone cold, with a skin across the top.
+tiggle (surprised): The Colonel NEVER let his tea go cold. He said cold tea was "an insult to the Empire."
+friggle (determined): Then something stopped him before his first sip. Into the Scrapbook with it, Clerk.
+@evidence add teacup
+@endif
+
+== c1_x_teapot
+@if has(teapot)
+friggle (neutral): The teapot in its cosy. Mrs. Crumpet knits a mean cosy.
+@else
+friggle (thinking): The teapot's still in its cosy. Inspector, was it warm when you arrived?
+@show basset neutral at center
+basset (neutral): Warm as toast, Mr. Fraggle. I nearly helped myself.
+crumpet (neutral): My cosies keep a pot hot for two hours, dearie. I'm famous for it.
+tiggle (thinking): So the pot was warm… but the cup was cold.
+@evidence add teapot
+@endif
+
+== c1_x_curtains
+friggle (neutral): The lace curtains are drawn across the bay window.
+@if not flag(c1_curtains_asked)
+@flag set c1_curtains_asked
+crumpet (neutral): I draw them every night at eight, love, when I close. Same as I've done for twenty years.
+friggle (thinking): (With these drawn and the Fluff outside, nobody could see in. Or out.)
+@endif
+
+== c1_x_lamp
+friggle (neutral): A gas lamp. It's not lit.
+tiggle (thinking): None of them are. It's all a bit gloomy in here, Brother.
+
+== c1_x_candle
+friggle (thinking): A candle on the Colonel's table. Burned down about halfway, then blown out.
+tiggle (thinking): Somebody blew it out? Or did it go out by itself?
+friggle (neutral): Candles rarely tire of their own accord, Tiggle.
+
+== c1_x_stove
+tiggle (thinking): The big stove's cold. Like, COLD cold.
+crumpet (neutral): I let it go out at seven, dearie. No sense heating an empty shop.
+
+== c1_x_cupboard
+> The coal cupboard. Inside, a nest of old sacks and a moth-eaten blanket.
+tiggle (sad): This is where Pip sleeps. Mrs. Crumpet lets him, when it's cold out.
+friggle (sad): It's always cold out, for a newsmouse.
+friggle (thinking): There's a little hook on the cupboard door. For a cap, perhaps.
+
+== c1_x_pantry
+@if has(grey_fur_1)
+friggle (neutral): The pantry, and the ladder up to the roof hatch. Tiggle has been up it twice now.
+@else
+> Behind the counter, a narrow pantry. A ladder leads up to a little hatch in the roof.
+tiggle (excited): A secret ladder! Can I go up? I'm small, I'll fit!
+friggle (nervous): Carefully, Tiggle! Mind the jam.
+@hide all
+@sfx climb
+> Tiggle scrambles up the shelves, past the jam and the pickled onions, to the hatch.
+tiggle (surprised): Brother! The hatch isn't bolted! And there's something stuck on the edge of it…
+tiggle (thinking): It's fur. Grey, scratchy fur. Ew. It's not from anybody I know.
+@evidence add grey_fur_1
+@show basset gloomy at center
+basset (gloomy): Grey fur? Probably a rat, Master Tiggle. The Lint's full of them.
+tiggle (pout): Rats aren't THAT big, Inspector.
+friggle (thinking): (The hatch was left unbolted… Someone may have left this way.)
+@mystery open 3
+@endif
+
+== c1_x_book
+> An old recipe book lies open on the counter. One page has a line of gibberish written in faded ink:
+> D KHDUW NHSW ZDUP QHYHU VOHHSV IRUHYHU
+tiggle (surprised): Is that a secret code?!
+crumpet (neutral): Oh, that? That's just my sister's old scribble, dearie. She was always writing nonsense in my books.
+friggle (thinking): (Curious. Very curious.)
+@flag set c1_saw_cipher
+
+== c1_x_cakes
+tiggle (happy): The cake stand! It still has three sticky buns on it.
+friggle (neutral): It's a crime scene, Tiggle.
+tiggle (sad): …Two sticky buns.
+friggle (neutral): Tiggle.
+tiggle (pout): They were getting STALE, Brother. It was a rescue.
+
+== c1_tearoom_done
+@show friggle determined at left
+@show tiggle determined at right
+friggle (thinking): A full cold cup. A warm pot. No gaslight. A blown-out candle. And fur on the roof hatch.
+tiggle (thinking): It doesn't add up, Brother.
+friggle (determined): No. And when things don't add up, it's usually because someone has been doing the sums for us.
+friggle (neutral): Let's go and see what Buttonhole Lane is saying. Then the Lockbox, and Pip.
+@flag set c1_tearoom_done
+@investigate lane
+
+# ---------------- Talk: tea room ----------------
+@topics c1_basset_tea
+  "Last night"           -> c1_basset_night
+  "Why Pip?"             -> c1_basset_why
+  "Who found him?"       -> c1_basset_found
+  present grey_fur_1     -> c1_basset_pr_fur
+  present teacup         -> c1_basset_pr_teacup
+  present *              -> c1_basset_pr_any
+@end
+
+== c1_basset_night
+basset (neutral): A scream, a quarter to nine. A gentleman runs out shouting for the police. My constable's first in.
+basset (neutral): I arrive at a quarter past nine. The Colonel's Still in his booth. The mouse is standing over him.
+basset (sniff): And in the mouse's cap: the Colonel's medal. The {red}Golden Bobbin{/}. By my nose, that's a motive.
+friggle (thinking): Who was the gentleman shouting for the police?
+basset (neutral): The Colonel's nephew. Mr. Montague Plumage. He saw the whole thing. He's out on the Lane now, telling anyone who'll listen.
+@profile add p_montague
+
+== c1_basset_why
+basset (gloomy): He was here. He had the medal. He's a street mouse with no buttons to his name.
+friggle (determined): Being poor isn't a crime, Inspector.
+basset (gloomy): No. But it's often a reason for one. I take no pleasure in it, Mr. Fraggle.
+
+== c1_basset_found
+basset (neutral): Mr. Plumage says he heard a scream at a quarter to nine, ran in, and found the mouse with the body.
+basset (neutral): Well. With the Colonel. Begging your pardon, Mrs. Crumpet.
+crumpet (crying): …
+
+== c1_basset_pr_fur
+basset (gloomy): Rat, Mr. Fraggle. I'd stake my hat on it.
+tiggle (pout): A rat the size of a dog.
+basset (gloomy): The Lint grows them big.
+
+== c1_basset_pr_teacup
+basset (neutral): A cup of tea. What of it?
+friggle (thinking): It was never drunk, Inspector. Doesn't that strike you as odd?
+basset (gloomy): Lots of things strike me as odd, Mr. Fraggle. Mostly lamp posts, in the Fluff.
+
+== c1_basset_pr_any
+basset (gloomy): I'm not sure what you want me to say about that.
+
+@topics c1_wadding
+  "The Colonel"          -> c1_wad_colonel
+  "His heart"            -> c1_wad_heart
+  "Your report"          -> c1_wad_report
+  present grey_fur_1     -> c1_wad_pr_fur
+  present *              -> c1_wad_pr_any
+@end
+
+== c1_wad_colonel
+wadding (concerned): Stilled, I'm afraid. Someone unpicked the seam beneath his left flipper and took his heart.
+wadding (concerned): Then they sewed him up again. Badly. Great clumsy stitches, in blue thread.
+tiggle (scared): Does it… does it hurt? Being Stilled?
+wadding (neutral): No, little lamb. It's just like falling asleep. You mustn't worry about that.
+
+== c1_wad_heart
+tiggle (thinking): Can't we just find his heart and sew it back in?
+wadding (concerned): I wish we could, little lamb. But a heart taken out goes {red}cold by dawn{/}. Everyone knows that.
+wadding (concerned): And once it's cold, it can never go back. Not by any stitch in Londown.
+wadding (neutral): I keep a warming cabinet in my surgery, for medicines. Hearts, alas, are not medicines.
+tiggle (sad): …Oh.
+friggle (sad): (Tiggle has never seen a Stilling before. I'd hoped he never would.)
+
+== c1_wad_report
+wadding (neutral): My Mender's Report will be ready for court tomorrow, my dear lamb. Time of Stilling, method, all of it.
+wadding (thinking): I'll hand it to the court myself. I always do.
+
+== c1_wad_pr_fur
+wadding (thinking): Grey fur? How odd. {pause}A rat, I should think. The Lint's full of them.
+tiggle (pout): That's what Inspector Basset said.
+wadding (smile_teeth): Then two wise heads agree, little lamb.
+
+== c1_wad_pr_any
+wadding (neutral): I'm a doctor, little lamb, not a detective. I'm afraid that's beyond me.
+
+@topics c1_crumpet
+  "Are you all right?"   -> c1_cr_ok
+  "Last night"           -> c1_cr_night       if=solved(002)
+  "Pip"                  -> c1_cr_pip
+  "Your thimble"         -> c1_cr_thimble
+  "Anything to take your mind off it?" -> c1_cr_p003  if=solved(002)
+  present teacup         -> c1_cr_pr_teacup
+  present *              -> c1_cr_pr_any
+@end
+
+== c1_cr_ok
+@if solved(002)
+crumpet (neutral): I'm better for a sit-down and a puzzle, dearie. You're a good lad.
+@else
+crumpet (worried): All right? Oh, love, I can't think straight. Look at my teacups, all higgledy-piggledy on the wrong saucer…
+crumpet (crying): I can't settle to anything till they're put right. Would you help me, dearie?
+@puzzle 002
+crumpet (neutral): Oh, that's better. Seven moves, was it? You're cleverer than you look, and you look very clever.
+crumpet (neutral): Right. Ask me what you like, love. I'll help however I can.
+@endif
+
+== c1_cr_night
+crumpet (neutral): Same as every night, dearie. I closed at eight. Drew the curtains, lit the Colonel's candle…
+crumpet (neutral): And I turned the gas off at the main tap. I always do, so nobody burns the shop down.
+tiggle (thinking): Who else can turn the gas back on?
+crumpet (neutral): Nobody, love. There's only the one key, and it's on this chain round my neck. It never comes off.
+@evidence add gas_key
+crumpet (worried): Then I left the Colonel to finish his pot, gave Pip his blanket, and took my linctus and went to bed.
+friggle (thinking): Did the Colonel mention expecting anyone?
+crumpet (worried): He said his nephew might call about "a little matter of money." The Colonel didn't look pleased about it.
+
+== c1_cr_pip
+crumpet (crying): That mouse wouldn't hurt a fly. He brings me the paper every morning for nothing, and I give him a bun.
+crumpet (scolding): And he's a dreadful liar, too. Couldn't fib his way out of a paper bag. You'd know in a second if he'd done it.
+tiggle (determined): Then we'll prove he didn't!
+
+== c1_cr_thimble
+crumpet (neutral): This? My silver thimble. I never take it off. It was a present from my sister, years ago.
+tiggle (thinking): It's got a tiny number on it. A {red}3{/}.
+crumpet (cheerful): For luck, dearie. Everyone needs a bit of luck.
+@flag set c1_saw_thimble
+
+== c1_cr_p003
+crumpet (cheerful): Oh, go on then. Here's one my mother used to ask me.
+@puzzle 003
+crumpet (cheerful): Seven! Not bad, love. I never got past five myself.
+
+== c1_cr_pr_teacup
+crumpet (worried): That's the Colonel's cup. He never let a cup go cold. Not in thirty years.
+
+== c1_cr_pr_any
+crumpet (neutral): I'm not sure what you mean, dearie. Have a bun.
+
+# ---------------- Buttonhole Lane ----------------
+== c1_lane_enter
+@if not flag(c1_lane_seen)
+@flag set c1_lane_seen
+> Buttonhole Lane. The morning Fluff is thinning, and a crowd has gathered outside the tea room.
+@show montague smug at center
+montague (smug): …and THEN, I said to the constable, I said, "Do you know who I AM?"
+tiggle (thinking): Who's the bird with the enormous tail?
+friggle (neutral): That, I believe, is Mr. Montague Plumage. The Colonel's nephew, and our star witness.
+@endif
+
+@location lane name="Buttonhole Lane" bg=lane music=investigate enter=c1_lane_enter
+  examine bundle   rect=40,170,34,24   -> c1_x_bundle
+  examine teashop  rect=120,60,90,110  -> c1_x_teashop
+  examine lamp     rect=262,30,20,150  -> c1_x_lanelamp
+  examine sign     rect=210,40,40,20   -> c1_x_sign
+  button  b1       rect=20,30,8,8
+  button  b2       rect=290,200,8,8
+  person  montague smug    topics=c1_montague
+  person  gerald   neutral topics=c1_gerald
+  move    tearoom, lockbox
+  exit "Head home for the night" has(teacup) and has(teapot) and has(gas_key) and has(grey_fur_1) and has(daily_stitch_1) and flag(c1_heard_montague) and has(pip_cap) and has(scene_sketch) -> c1_day1_end
+@end
+
+== c1_x_bundle
+@if has(daily_stitch_1)
+tiggle (neutral): Pip's papers. I'll look after them till he's back.
+@else
+tiggle (sad): Brother… it's Pip's newspapers. He just left them here when they took him.
+friggle (sad): Last night's evening edition. Let's see. "STITCH IN TIME FOR QUEEN'S JUBILEE"… "COGWELL'S FACTORY TO EXPAND"…
+friggle (thinking): And the weather: {red}"THICK FLUFF TONIGHT! Visibility nil after 8 o'clock."{/}
+tiggle (thinking): Visibility nil. That means you can't see ANYTHING, right?
+friggle (neutral): It does. Into the Scrapbook, please.
+@evidence add daily_stitch_1
+@endif
+
+== c1_x_teashop
+friggle (neutral): The front of the Crumpet & Kettle. Its bay window looks right out onto the Lane.
+tiggle (thinking): With the curtains open, you can see right in. With them shut, you can't see anything at all.
+
+== c1_x_lanelamp
+tiggle (thinking): A gas lamp. They're all out now it's morning.
+friggle (neutral): Gerald will have been round with his pole at dawn.
+
+== c1_x_sign
+tiggle (happy): "The Crumpet & Kettle: Teas, Buns & Sympathy." That's the best sign on the whole street.
+
+@topics c1_montague
+  "What did you see?"    -> c1_mo_saw
+  "Your uncle"           -> c1_mo_uncle
+  "Where were you going?" -> c1_mo_going   if=flag(c1_heard_montague)
+  present daily_stitch_1 -> c1_mo_pr_paper
+  present p_montague     -> c1_mo_pr_self
+  present *              -> c1_mo_pr_any
+@end
+
+== c1_mo_saw
+montague (smug): EVERYTHING, Mr. Fraggle. I was taking my evening constitutional. Peacocks must be SEEN, you know.
+montague (neutral): I glanced in the window, and there was that dreadful mouse, leaping at my poor uncle like a wild thing.
+montague (smug): Plain as day! I shall tell the court every word of it tomorrow.
+friggle (thinking): Plain as day. At night. In the Fluff.
+montague (angry): Are you doubting me? Do you know who I AM?
+tiggle (neutral): You're the bird with the enormous tail.
+montague (shocked): I— {pause}well. Yes. Quite.
+@flag set c1_heard_montague
+@mystery open 2
+
+== c1_mo_uncle
+montague (nervous): Uncle Rupert was a dear old walrus. Generous to a fault. Well, generous to some.
+montague (nervous): We had a… little disagreement recently. About money. Nothing serious. Families!
+friggle (thinking): (A disagreement about money. And now Montague is his heir.)
+
+== c1_mo_going
+montague (nervous): Going? Nowhere! I was merely… strolling. Taking the air.
+tiggle (thinking): In the thick Fluff? After eight o'clock?
+montague (angry): A peacock goes where he pleases, small green thing!
+
+== c1_mo_pr_paper
+montague (nervous): The weather? Pfft. The Daily Stitch always exaggerates. It was hardly foggy at all.
+tiggle (thinking): Brother, Gerald the lamplighter says it was the worst Fluff in years.
+montague (angry): Then Gerald should get his spectacles mended!
+
+== c1_mo_pr_self
+montague (smug): Ah, yes. Myself. Magnificent, aren't I? Do look at the tail.
+friggle (neutral): (Iridescent blue-green feathers. Quite unmissable.)
+
+== c1_mo_pr_any
+montague (neutral): I'm a witness, not a pawnbroker. Put that away.
+
+@topics c1_gerald
+  "Last night's Fluff"   -> c1_ge_fluff
+  "A puzzle?"            -> c1_ge_puzzle
+@end
+
+== c1_ge_fluff
+gerald (squint): Ah — Mr. Fraggle. Ah — worst Fluff I've seen in twenty years. Couldn't see my own lamp from the bottom of the post.
+gerald (sad): Ah — and that poor Colonel. Always tipped his hat to me.
+
+== c1_ge_puzzle
+gerald (neutral): Ah — you're the puzzle gentleman! I've one that's had me stumped all week.
+@puzzle 006
+gerald (surprised): Ah — all five lit! I'll tell the lads at the lamplighters' hut.
+
+# ---------------- The Lockbox ----------------
+== c1_lockbox_enter
+@if not flag(c1_lockbox_seen)
+@flag set c1_lockbox_seen
+> Scotland Yarn. The Lockbox visiting room.
+@show pip scared at center
+pip (scared): Mr. Fraggle? Tiggle? 'Ow did you— wot are you doing 'ere?
+tiggle (determined): We're here to get you out, Pip!
+pip (crying): Nobody gets out of the Lockbox. Not a mouse like me. They'll send me to the Attic for sure.
+friggle (bow): Not if I have anything to say about it. And I generally do.
+@endif
+
+@location lockbox name="Scotland Yarn: The Lockbox" bg=lockbox music=investigate enter=c1_lockbox_enter
+  examine bars     rect=40,20,240,110  -> c1_x_bars
+  examine table    rect=90,150,140,40  -> c1_x_table
+  examine lamp     rect=148,4,24,30    -> c1_x_lockboxlamp
+  button  b1       rect=10,200,8,8
+  person  pip      scared  topics=c1_pip
+  person  basset   neutral topics=c1_basset_yard
+  move    lane
+  exit "Head home for the night" has(teacup) and has(teapot) and has(gas_key) and has(grey_fur_1) and has(daily_stitch_1) and flag(c1_heard_montague) and has(pip_cap) and has(scene_sketch) -> c1_day1_end
+@end
+
+== c1_x_bars
+tiggle (sad): The bars are really thick. Pip must feel so small in there.
+friggle (sad): Smaller than usual, which is saying something.
+
+== c1_x_table
+friggle (neutral): A plain wooden table. Someone has carved "INOSENT" into it.
+tiggle (thinking): They spelled it wrong.
+friggle (sad): I expect they were in a hurry.
+
+== c1_x_lockboxlamp
+tiggle (neutral): Just one oil lamp for the whole room. It's very dim.
+
+@topics c1_pip
+  "Trust me, Pip"        -> c1_pip_trust
+  "Last night"           -> c1_pip_night      if=solved(004)
+  "Your cap"             -> c1_pip_cap        if=solved(004)
+  "The scream"           -> c1_pip_scream     if=solved(004)
+  present medal          -> c1_pip_pr_medal
+  present grey_fur_1     -> c1_pip_pr_fur
+  present *              -> c1_pip_pr_any
+@end
+
+== c1_pip_trust
+@if solved(004)
+pip (neutral): I trust yer, Mr. Fraggle. You're all right. For a toff.
+@else
+pip (neutral): Trust a toff in a suit? 'Ow do I know you're even any good?
+pip (cheeky): Tell yer wot. Solve me paper puzzle. If you're clever enough for that, you're clever enough to get me out.
+@puzzle 004
+pip (excited): Seven! Blimey. Nobody ever gets that.
+pip (neutral): All right. I'll tell yer everything. Promise.
+@endif
+
+== c1_pip_night
+pip (neutral): Mrs. Crumpet let me in the back at a quarter to eight. I 'ung me cap on the cupboard door and went straight to sleep.
+pip (scared): Then summat went THUMP on the roof. Woke me right up.
+pip (scared): I come out the cupboard, and it's all dark, and the Colonel's just sat there not moving.
+pip (crying): I shook 'im and 'e was STILL, Mr. Fraggle. So I screamed. Then that peacock come running in, shouting.
+
+== c1_pip_cap
+pip (neutral): Me cap was on the cupboard 'andle all night. I never touched it till the copper put it on me 'ead.
+pip (angry): That medal was IN it when 'e did! I never put it there! I swear on me whiskers!
+tiggle (thinking): So somebody could have dropped the medal in Pip's cap while he was asleep.
+@evidence add pip_cap
+
+== c1_pip_scream
+pip (scared): That was me wot screamed. When I found 'im. Not before.
+friggle (thinking): Then the scream was the discovery, not the attack. (Montague said he heard a scream and came running…)
+
+== c1_pip_pr_medal
+pip (angry): Never seen it before last night! Well. I've seen it on the Colonel. 'E was always showing it off. But I never TOOK it.
+
+== c1_pip_pr_fur
+pip (scared): Ew. Wot's that? It smells like the docks at low tide.
+tiggle (thinking): It was on the roof hatch. Right where the thump came from.
+pip (scared): …Mr. Fraggle, I don't like that.
+
+== c1_pip_pr_any
+pip (neutral): Wot's that, then? Can't eat it, can't sell it.
+
+@topics c1_basset_yard
+  "Your crime scene sketch" -> c1_basset_sketch
+  "A matchstick puzzle?"    -> c1_basset_p005
+  "Medals"                  -> c1_basset_p007
+  present *                 -> c1_basset_pr_any
+@end
+
+== c1_basset_sketch
+@if has(scene_sketch)
+basset (neutral): You've got my sketch already, Mr. Fraggle. Mind you don't smudge it.
+@else
+basset (proud): I always make a sketch of the scene, exactly as I find it. Keeps the memory honest.
+basset (neutral): Here. Take a copy. It won't help your mouse, mind.
+@evidence add scene_sketch
+@endif
+
+== c1_basset_p005
+basset (gloomy): I've been staring at these matchsticks all night. The constable says the sum's wrong. I say it's right.
+basset (gloomy): The constable is, sadly, correct.
+@puzzle 005
+basset (proud): By my nose! You've a mind like a mousetrap, Mr. Fraggle.
+
+== c1_basset_p007
+basset (neutral): The Colonel's medal reminds me of an old case. A box of medals, one of them fake…
+@puzzle 007
+basset (neutral): Two weighings. That's what my old sergeant said. I never believed him.
+
+# ---------------- End of day 1 ----------------
+== c1_day1_end
+@bg lodgings night fade
+@music friggle
+@show friggle thinking at left
+@show tiggle sleepy at right
+> That evening. 22½ Buttonhole Lane.
+tiggle (sleepy): Brother? Do you think we can really get Pip out?
+friggle (thinking): I think the truth is on our side, Tiggle. And the truth is a stubborn sort of thing.
+friggle (smile): It tends to win in the end. It just likes to be fashionably late.
+@show crumpet neutral at center
+crumpet (neutral): I've brought you a cocoa each. And a little puzzle, to help you sleep.
+@puzzle 008
+crumpet (cheerful): There. Now bed, the pair of you. Big day tomorrow.
+@hide crumpet
+tiggle (sleepy): Night, Brother.
+friggle (neutral): Goodnight, Tiggle.
+@hide tiggle
+@fx flash
+@sfx fire
+@wait 300
+friggle (sad): (…)
+friggle (neutral): (Fur on a roof hatch. A tune in the fog. It's only a story, Friggle. Only a story.)
+@goto c1_trial_open

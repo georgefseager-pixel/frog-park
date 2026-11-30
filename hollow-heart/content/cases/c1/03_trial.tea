@@ -1,0 +1,539 @@
+# Case 1 trial
+
+== c1_trial_open
+@bg court_lobby fade
+@music court_lobby
+@title "The Old Bobbin" "Courtroom No. 3 · 10:00 am"
+@show pip scared at right
+@show friggle neutral at left
+pip (scared): Mr. Fraggle, me knees are knocking so loud I can't 'ear meself think.
+friggle (smile): Then let me do the thinking, Pip. You do the standing up straight.
+@show tiggle determined at center
+tiggle (determined): And I'll do the Scrapbook! I've got everything in it. Even a bun crumb. That was an accident.
+@teacups refill
+@save
+@court wide
+@sfx gavel3
+@music court_open
+> The Old Bobbin. Courtroom No. 3.
+@court judge hootleby neutral
+@profile add p_hootleby
+hootleby (neutral): Hoo—hm. Court is now in session for the trial of Mr. Pip Squeakly.
+hootleby (sleepy): Charged with the Stilling of Colonel Rupert Ruffleton, of the Queen's Own Toy Fusiliers.
+@court prosecution percival smug
+@profile add p_percival
+percival (smug): The Crown is ready, Your Honour. Ready, steady, and, may I say, magnificent.
+@court defence friggle bow
+friggle (bow): The defence is ready, Your Honour.
+@court prosecution percival neutral
+percival (neutral): Fraggle. I see you've brought your… mascot.
+@court defence tiggle pout
+tiggle (pout): I'm the CLERK. Of the SCRAPBOOK.
+percival (smug): Of course you are. Charming. Now, a word of advice, Fraggle, from one gentleman to another.
+@court prosecution percival point
+percival (point): A Pricklesworth never loses. Not even politely.
+@court defence friggle smile
+friggle (smile): Then I shall have to be twice as polite, Sir Percival.
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Sir Percival, your opening statement?
+@court prosecution percival neutral
+percival (neutral): Simple, Your Honour. Last night the Colonel took tea alone in the Crumpet & Kettle after closing.
+percival (smug): The accused, a street mouse, was hiding in the coal cupboard. He crept out, Stilled the Colonel, and pocketed his medal.
+percival (point): Ipso facto, et cetera, QED! The mouse is guilty in at least three dead languages!
+hootleby (surprised): Goodness. That does sound rather convincing.
+@court defence friggle nervous
+friggle (nervous): (It sounds convincing because nobody has asked it any questions yet.)
+@court prosecution percival smug
+percival (smug): The Crown calls Inspector Barnaby Basset of Scotland Yarn.
+@goto c1_t1_intro
+
+== c1_t1_intro
+@court witness basset neutral
+basset (neutral): Inspector Barnaby Basset. Scotland Yarn. Twenty years on the beat, and my nose has never been wrong.
+basset (gloomy): Well. Rarely.
+hootleby (neutral): Hoo—hm. Testify about the scene, please, Inspector.
+@testimony c1_t1
+
+@testimony c1_t1 witness=basset expr=neutral title="The Scene of the Crime"
+  s1: I arrived at the Crumpet & Kettle at a quarter past nine.
+      press -> c1_t1_p1
+  s2: The Colonel was slumped in his corner booth, Still.
+      press -> c1_t1_p2
+  s3: The mouse was standing over him, and the Colonel's medal was in his cap.
+      press -> c1_t1_p3
+  s4: The Colonel had plainly been enjoying his tea when he was attacked.
+      press -> c1_t1_p4
+      present teacup -> c1_t1_win
+  s5: So the deed was done just before I arrived.
+      press -> c1_t1_p5
+  wrong -> c1_t1_wrong
+  hunch -> c1_t1_hunch
+@end
+
+== c1_t1_p1
+@court defence friggle point
+friggle (point): Pardon me, Inspector. Who called you to the scene?
+@court witness basset neutral
+basset (neutral): Mr. Montague Plumage ran out shouting for help, and my constable on the beat answered. Then they sent for me.
+@court defence tiggle thinking
+tiggle (thinking): (Brother taught me: when you press a witness, you're not attacking. You're asking them to say more.)
+tiggle (thinking): (And when something they say doesn't match the Scrapbook, THAT'S when you present evidence.)
+
+== c1_t1_p2
+@court defence friggle neutral
+friggle (neutral): Was anything disturbed in the booth, Inspector?
+@court witness basset sniff
+basset (sniff): Nothing at all. His candle blown out, his teapot in its cosy, his cup on the table. All very neat.
+
+== c1_t1_p3
+@court defence friggle determined
+friggle (determined): Did you see Pip put the medal in his cap?
+@court witness basset gloomy
+basset (gloomy): No. But it was there all the same. Medals don't hop into caps by themselves, Mr. Fraggle.
+
+== c1_t1_p4
+@court defence friggle thinking
+friggle (thinking): Enjoying his tea, Inspector? How can you be sure?
+@court witness basset neutral
+basset (neutral): His cup was on the table in front of him. He'd sat down for a nice cup of tea, and the mouse sprang on him mid-sip.
+@court defence tiggle thinking
+tiggle (thinking): Brother… mid-sip? That doesn't sound right. We saw that cup.
+
+== c1_t1_p5
+@court witness basset neutral
+basset (neutral): The teapot was still warm when I arrived. So it can't have been long before.
+@court prosecution percival smug
+percival (smug): Elementary, Your Honour. Even a hedgehog could see it. Especially a hedgehog.
+
+== c1_t1_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. The Inspector says the Colonel was enjoying his tea. But was he? Remember his cup?
+
+== c1_t1_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I'm afraid I don't see what that has to do with anything, Mr. Fraggle.
+@court defence friggle nervous
+friggle (nervous): (I've rattled the court's confidence in me. I must be careful.)
+@if not flag(c1_first_wrong)
+@flag set c1_first_wrong
+@court defence tiggle scared
+tiggle (scared): Brother, a teacup broke! Look, on your table!
+friggle (nervous): Every mistake costs us a little of the court's patience, Tiggle. Five teacups' worth. Lose them all and…
+tiggle (scared): And?
+friggle (nervous): And we shall be asked to go and have a nice lie down. Permanently.
+@teacups +1
+friggle (neutral): (That one, the Judge has kindly overlooked. Next time he won't.)
+@endif
+
+== c1_t1_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (determined): Inspector, with the greatest respect, the Colonel was enjoying nothing of the kind.
+friggle (present): Observe: the Colonel's teacup. Full to the very brim. Not one sip taken.
+friggle (determined): And stone cold, with a skin across the top.
+@court witness basset surprised
+basset (surprised): A skin…?
+@court defence friggle determined
+friggle (determined): Tea takes a long while to grow a skin, Inspector. And yet the teapot, in its cosy, was still warm.
+friggle (point): The Colonel poured himself a cup and never drank it. Whatever happened to him happened long before a quarter past nine!
+@sfx gasp
+@court witness basset gloomy
+basset (gloomy): By my nose… I hadn't thought of that.
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm! Then when WAS the Colonel Stilled?
+@court prosecution percival sweat
+percival (sweat): Ahem. The Crown anticipated this… minor detail, Your Honour. The Mender's Report will settle it.
+percival (neutral): The Crown calls Dr. Ambrose Wadding, police Mender, to submit his report.
+@court witness wadding neutral
+@music wadding
+wadding (neutral): Good morning, Your Honour. Good morning, my dear lambs.
+wadding (concerned): My report on the poor Colonel. I examined him at twenty to ten last night.
+@evidence add mender_1
+wadding (thinking): In my professional opinion, he was Stilled {red}between a quarter past eight and a quarter to nine{/}.
+wadding (concerned): Before the mouse was found with him, you see. So I'm afraid the cup tells us nothing about who did it.
+wadding (hum): ♪ Hm-hm-hmm… ♪
+@court defence tiggle thinking
+tiggle (thinking): (He's humming again. What IS that song?)
+@court prosecution percival smug
+percival (smug): Thank you, Doctor. You see, Your Honour? Eight fifteen, eight forty-five, nine o'clock… it hardly matters!
+percival (point): The mouse was in that building ALL EVENING! Time is no friend of his!
+@court defence friggle nervous
+friggle (nervous): (He's right. Pip was there the whole time, asleep. Moving the time doesn't help Pip by itself.)
+@court prosecution percival smug
+percival (smug): And now, Your Honour, the Crown calls its star witness. A gentleman who saw the crime with his very own eyes.
+@goto c1_t2_intro
+
+== c1_t2_intro
+@court witness montague smug
+@music court_open
+montague (smug): Montague Plumage. Gentleman of leisure. Nephew of the late— the Stilled— Colonel Ruffleton.
+montague (smug): And possessor, as you can all see, of the finest tail in Londown.
+hootleby (smile): It is a very fine tail.
+montague (smug): Thank you, Your Honour. Do you know, I've always said you had excellent taste.
+@court defence tiggle pout
+tiggle (pout): (He's showing off.)
+@court witness montague neutral
+hootleby (neutral): Hoo—hm. Tell us what you saw, Mr. Plumage.
+@testimony c1_t2
+
+@testimony c1_t2 witness=montague expr=smug title="What I Saw"
+  s1: I was taking my evening constitutional down Buttonhole Lane at half past eight.
+      press -> c1_t2_p1
+  s2: As I passed the tea room, I glanced in through the window.
+      press -> c1_t2_p2
+  s3: By the bright gaslight I saw it, plain as day: that mouse, leaping at my poor uncle!
+      press -> c1_t2_p3
+      present gas_key -> c1_t2_win
+  s4: I rushed to the door, but the villain had already hidden himself.
+      press -> c1_t2_p4
+  s5: So I ran to fetch a constable at once.
+      press -> c1_t2_p5
+  wrong -> c1_t2_wrong
+  hunch -> c1_t2_hunch
+@end
+
+== c1_t2_p1
+@court defence friggle neutral
+friggle (neutral): A constitutional, Mr. Plumage? At half past eight, in the Fluff?
+@court witness montague smug
+montague (smug): Peacocks must be SEEN, Mr. Fraggle. And I needed a little air. Family matters weigh on a bird.
+
+== c1_t2_p2
+@court defence friggle thinking
+friggle (thinking): You just happened to glance in?
+@court witness montague neutral
+montague (neutral): One always glances into the Crumpet & Kettle. The buns, you know. Even a peacock enjoys a bun.
+@court defence tiggle happy
+tiggle (happy): That's true, actually.
+
+== c1_t2_p3
+@court defence friggle determined
+friggle (determined): By the bright gaslight, you say. You're certain of that?
+@court witness montague smug
+montague (smug): Bright as a summer's day. The whole room was lit up like a theatre.
+@court defence tiggle thinking
+tiggle (thinking): (Lit up? But we looked at the lamps… and Mrs. Crumpet told us about the gas…)
+
+== c1_t2_p4
+@court witness montague nervous
+montague (nervous): Hidden himself. In the… cupboard, presumably. Where vermin go.
+@court defence tiggle pout
+tiggle (pout): Pip's not vermin.
+
+== c1_t2_p5
+@court witness montague neutral
+montague (neutral): A constable was passing, by great good fortune. I seized him by the helmet.
+
+== c1_t2_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Gaslight? Who turns the gas off at the tea room every night?
+
+== c1_t2_wrong
+@court prosecution percival laugh
+percival (laugh): Ha! Fraggle is grasping at straws, Your Honour. Or at teacups.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. Please don't waste the court's time, Mr. Fraggle.
+
+== c1_t2_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (determined): Mr. Plumage, you say you saw the crime by gaslight. That's quite impossible.
+friggle (present): Mrs. Crumpet turns the gas off at the main tap at eight o'clock every night. And the only key never leaves her neck.
+friggle (point): There was no gaslight in that tea room after eight o'clock. Not a flicker!
+@sfx gasp
+@court witness montague shocked
+montague (shocked): I— well— that is to say—
+@court prosecution percival bristle
+percival (bristle): Objection! Mr. Plumage is a gentleman of leisure, not a lamplighter! A slip of the beak!
+@court witness montague nervous
+montague (nervous): Yes! A slip of the beak! I didn't say gaslight. I meant… {pause}CANDLELIGHT.
+montague (smug): My uncle's candle. On his table. That's how I saw. Obviously.
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Then please tell us again, Mr. Plumage. With the candle this time.
+@testimony c1_t3
+
+@testimony c1_t3 witness=montague expr=smug title="The Candle"
+  s1: There was a candle burning on my uncle's table.
+      press -> c1_t3_p1
+  s2: The curtains were wide open, and by the candle I could see right in.
+      press -> c1_t3_p2
+      present scene_sketch -> c1_t3_point
+  s3: The Fluff was as light as a feather that night.
+      press -> c1_t3_p3
+      present daily_stitch_1 -> c1_t3_win_fluff
+  s4: I would stake my tail on it.
+      press -> c1_t3_p4
+  wrong -> c1_t3_wrong
+  hunch -> c1_t3_hunch
+@end
+
+== c1_t3_p1
+@court witness montague neutral
+montague (neutral): A lovely tall candle. Uncle always liked his candle.
+@court defence friggle thinking
+friggle (thinking): (That much is true. It was blown out, not burned down.)
+
+== c1_t3_p2
+@court defence friggle determined
+friggle (determined): The curtains were open, Mr. Plumage?
+@court witness montague smug
+montague (smug): Wide open. Like a stage. I had a front-row seat.
+@court defence tiggle thinking
+tiggle (thinking): (Mrs. Crumpet said she draws them every night. And Inspector Basset drew the room just as he found it…)
+
+== c1_t3_p3
+@court witness montague smug
+montague (smug): Hardly any Fluff at all. A balmy evening. One could see clear to the end of the Lane.
+
+== c1_t3_p4
+@court witness montague smug
+montague (smug): And it's a very valuable tail, Mr. Fraggle.
+@court defence friggle neutral
+friggle (neutral): (I suspect he'll regret that.)
+
+== c1_t3_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Were the curtains really open? Inspector Basset drew a picture of the room. And the paper said something about the weather…
+
+== c1_t3_wrong
+@court prosecution percival smug
+percival (smug): Tsk, tsk, Fraggle. Your teacups are running low. As, I suspect, is your luck.
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. That has no bearing on the testimony, Mr. Fraggle.
+
+== c1_t3_point
+@court defence friggle point
+friggle (point): {big}I SAY!{/}
+friggle (present): Inspector Basset drew this sketch of the tea room exactly as he found it. Now, Mr. Plumage says the curtains were wide open.
+@point sketch_c1 "Point to what proves the curtains were not open." rect=118,18,94,112 -> c1_t3_win_curtains wrong=c1_t3_point_wrong
+
+== c1_t3_point_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I don't see what that part of the drawing proves, Mr. Fraggle.
+@court defence friggle nervous
+friggle (nervous): (Look at the sketch again, Friggle. What would show whether the window was open to view?)
+@point sketch_c1 "Point to what proves the curtains were not open." rect=118,18,94,112 -> c1_t3_win_curtains wrong=c1_t3_point_wrong
+
+== c1_t3_win_curtains
+@shake
+@music stop
+friggle (point): The curtains! Drawn shut, in the Inspector's own hand.
+friggle (determined): Mrs. Crumpet draws them at eight every night. They were still drawn when the police arrived.
+friggle (point): Through lace curtains, in the dark, you could not have seen a thing, Mr. Plumage!
+@goto c1_t3_crack
+
+== c1_t3_win_fluff
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Last night's Daily Stitch, Mr. Plumage: "THICK FLUFF TONIGHT! Visibility nil after eight o'clock."
+friggle (determined): The lamplighter calls it the worst Fluff in twenty years. Light as a feather? It was thick as a feather bolster!
+friggle (point): And through a fog like that, one candle behind a window would be nothing but a smudge!
+@goto c1_t3_crack
+
+== c1_t3_crack
+@sfx gasp
+@court witness montague shocked
+montague (shocked): Rrrk!
+@court prosecution percival sweat
+percival (sweat): Mr. Plumage! What exactly did you see?
+@court witness montague nervous
+montague (nervous): I… well… Very well! I didn't SEE it. Not as such.
+montague (angry): I HEARD it! A dreadful scream! And I went in, and there the little wretch was!
+@court judge hootleby surprised
+hootleby (surprised): Hoo—hm. Your story keeps changing, Mr. Plumage. Like a weathervane.
+@court defence friggle determined
+friggle (determined): (He's changing his story because the truth keeps getting in the way. One more push.)
+hootleby (stern): Tell us what you heard. And this time, the truth, please.
+@testimony c1_t4
+
+@testimony c1_t4 witness=montague expr=nervous title="What I Heard"
+  s1: At a quarter to nine I heard a dreadful scream.
+      press -> c1_t4_p1
+  s2: I dashed in through the front door, which was unlocked.
+      press -> c1_t4_p2
+  s3: There was that mouse, standing over my uncle in the dark.
+      press -> c1_t4_p3
+  s4: I never laid a feather on my uncle. Not one feather of me went near him!
+      press -> c1_t4_p4
+      present mender_1 -> c1_t4_win
+  s5: I left at once to fetch the police.
+      press -> c1_t4_p5
+  wrong -> c1_t4_wrong
+  hunch -> c1_t4_hunch
+@end
+
+== c1_t4_p1
+@court defence friggle thinking
+friggle (thinking): A scream at a quarter to nine. Did you know whose scream it was?
+@court witness montague neutral
+montague (neutral): My uncle's, naturally. His last cry.
+@court defence tiggle determined
+tiggle (determined): {big}No it wasn't!{/} Pip told us. The scream was HIM. When he woke up and FOUND the Colonel!
+@court defence friggle determined
+friggle (determined): The Mender says the Colonel was Stilled by a quarter to nine at the latest. That scream wasn't the attack. It was the discovery.
+@court witness montague nervous
+montague (nervous): Then… then it was the mouse's scream. What of it?
+@flag set c1_t4_scream
+
+== c1_t4_p2
+@court witness montague neutral
+montague (neutral): Unlocked. Uncle always left it on the latch for himself. Anyone could have walked in.
+@court defence friggle thinking
+friggle (thinking): (Anyone. Including someone he'd arranged to meet about "a little matter of money.")
+
+== c1_t4_p3
+@court witness montague neutral
+montague (neutral): In the pitch dark, with the medal in his cap.
+@court defence friggle thinking
+friggle (thinking): In the pitch dark, you could see the medal in his cap?
+@court witness montague nervous
+montague (nervous): I… had excellent night vision. As a youngster. Carrots.
+
+== c1_t4_p4
+@court defence friggle determined
+friggle (determined): Not one feather, Mr. Plumage? You're sure?
+@court witness montague angry
+montague (angry): I didn't touch him! I wouldn't! I've barely been near the old walrus in months!
+montague (smug): Not so much as a plume of me went near him. I'll swear it on my tail.
+@court defence tiggle thinking
+tiggle (thinking): (Feathers… Dr. Wadding's report said something about what was caught in the Colonel's stitches…)
+
+== c1_t4_p5
+@court witness montague neutral
+montague (neutral): As any responsible gentleman would.
+
+== c1_t4_hunch
+@court defence tiggle thinking
+tiggle (thinking): Psst, Brother. Read the Mender's Report again. What got caught in the Colonel's stitches?
+
+== c1_t4_wrong
+@court prosecution percival point
+percival (point): Fraggle flails, Your Honour! Like a fish on a fishmonger's slab!
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. That doesn't contradict anything, Mr. Fraggle.
+
+== c1_t4_win
+@court defence friggle point
+@shake
+@music stop
+friggle (point): {big}I SAY!{/}
+friggle (present): Not one feather of you went near him? Then explain this, Mr. Plumage. The Mender's Report.
+friggle (determined): Caught in the stitches of the Colonel's seam, the seam his attacker sewed shut, was a single loose fibre.
+friggle (point): {red}Blue-green. Iridescent. Not from the Colonel's own coat.{/}
+@sfx gasp
+@court witness montague shocked
+montague (shocked): …!
+@court prosecution percival bristle
+percival (bristle): Objection! Blue-green fibres? Half of Londown wears blue, Fraggle! It proves nothing!
+@court judge hootleby neutral
+hootleby (neutral): Hoo—hm. Sir Percival has a point, Mr. Fraggle. Can you say whose fibre it is?
+@court defence friggle determined
+friggle (determined): Certainly, Your Honour. Tiggle, the Scrapbook, please.
+@present "Who in this case has iridescent blue-green feathers?" accept=p_montague -> c1_t4_who wrong=c1_t4_who_wrong profiles
+
+== c1_t4_who_wrong
+@court judge hootleby stern
+hootleby (stern): Hoo—hm. I don't think so, Mr. Fraggle. Look again.
+@present "Who in this case has iridescent blue-green feathers?" accept=p_montague -> c1_t4_who wrong=c1_t4_who_wrong profiles
+
+== c1_t4_who
+@court defence friggle point
+friggle (point): The only toy in this case with an iridescent blue-green tail is standing in that witness box.
+friggle (determined): He told us himself: it is the finest tail in Londown.
+friggle (point): Mr. Montague Plumage! A feather of yours went right into your uncle's seam, when YOU sewed it shut!
+@shake
+@court witness montague break1
+@sfx feathers
+montague (break1): No… no, no, no… my FEATHERS…!
+@court prosecution percival shocked
+percival (shocked): Mr. Plumage, is this true?!
+@court witness montague break1
+montague (break1): It was the money! I owed everyone! The tailor, the hatter, the Rag & Bone Club…
+montague (break1): Uncle said he'd cut me out of his will in the morning! In the MORNING! What was I supposed to do?!
+@sfx feathers
+@shake
+montague (break2): …
+@music sad
+montague (break2): I went to see him at twenty past eight. He wouldn't listen. So I… I took his heart.
+montague (break2): I sewed him up and blew out his candle and dropped his medal in that sleeping mouse's cap.
+montague (break2): Then I heard someone stirring upstairs, so I went up through the pantry, out of the roof hatch…
+@court defence friggle thinking
+friggle (thinking): The roof hatch. Unbolted. (And the fur on its frame…)
+@court witness montague break2
+montague (break2): And that's when it happened. On the roof. In the Fluff.
+@music tension
+montague (break2): Something was waiting there. With SPRINGS for legs. And a grin like a broken music box.
+montague (break2): It plucked the heart right out of my wing. And it laughed. And then it was gone, bounding over the chimneys.
+@court defence tiggle scared
+tiggle (scared): W-what was it?
+@court witness montague break2
+montague (break2): I don't know! It was humming. Some silly nursery tune. I can still hear it…
+@court judge hootleby surprised
+hootleby (surprised): Hoo… hm.
+@court prosecution percival sweat
+percival (sweat): Spring-Heeled Jack-in-the-Box. The phantom the papers talk about. It's a children's story!
+@court defence friggle sad
+friggle (sad): (A story with fur, Sir Percival.)
+@mystery solve 1
+@goto c1_verdict
+
+== c1_verdict
+@court judge hootleby neutral
+@music stop
+hootleby (neutral): Hoo—hm. Well. I think it is clear what this court must do.
+hootleby (neutral): Mr. Montague Plumage will be taken into custody and tried for the Stilling of his uncle.
+hootleby (smile): And as for the defendant, Mr. Pip Squeakly…
+@title "NOT GUILTY" ""
+@sfx confetti
+@music victory
+@bg court_lobby fade
+@show pip excited at center
+@show tiggle happy at right
+@show friggle smile at left
+pip (excited): I'm FREE! I'm free, I'm free, I'm FREE! Extra! Extra! Mouse walks free!
+tiggle (excited): We did it, Pip! WE DID IT!
+pip (crying): Mr. Fraggle, I— I don't know 'ow to thank yer. I ain't got a button to me name.
+friggle (bow): No thanks needed, Pip. Though a morning paper on our doorstep wouldn't go amiss.
+pip (cheeky): Every morning for the rest of yer life, Mr. Fraggle. On the 'ouse.
+@show crumpet crying at center
+crumpet (crying): Oh, my lovely lads. Oh, come here, all of you.
+@hide crumpet
+@show wadding concerned at center
+@music wadding
+wadding (concerned): Well done, my dear lambs. Very well done indeed.
+friggle (bow): Thank you, Doctor. Your report made all the difference.
+wadding (concerned): Such a shame about the Colonel's heart, though. Out there in the Fluff all night…
+wadding (concerned): It'll be cold by dawn, I'm afraid. Long cold, by now. There's nothing anyone can do.
+tiggle (sad): …
+wadding (hum): ♪ …POP goes the weasel… ♪
+@hide wadding
+@music stop
+@bg lodgings evening fade
+@show tiggle thinking at right
+@show friggle neutral at left
+> That evening. 22½ Buttonhole Lane.
+tiggle (thinking): Brother? What's Spring-Heeled Jack?
+friggle (neutral): …
+@fx flash
+@sfx fire
+@wait 400
+friggle (sad): Just a story, Tiggle. Drink your tea.
+tiggle (thinking): …
+tiggle (thinking): (Brother's tea has gone cold. He hasn't taken a single sip.)
+@mystery open 4
+@case_end 1
+@goto c2_soon
+
+== c2_soon
+@bg title_skyline fade
+@music title
+> Thank you for playing Case 1 of Friggle Fraggle and the Hollow Heart.
+> Case 2, The Case of the Spring-Heeled Phantom, is being stitched together now.
+@title "To be continued…" ""
+@end

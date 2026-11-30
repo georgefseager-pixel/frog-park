@@ -1,0 +1,92 @@
+# Case 1: The Case of the Cold Teacup — prologue and morning at the lodgings
+
+== start
+@music stop
+@bg title_skyline night fade
+@cg prologue_jack
+@music jack_box
+> Londown. A quarter to nine at night.
+> The Fluff rolls in off the River Seams, thick as a feather bolster.
+> Somewhere above the chimney pots, a music box is playing.
+> ♪ Half a pound of tuppenny rice… half a pound of treacle… ♪
+@sfx spring
+> Something bounds from roof to roof on enormous coiled springs.
+> It stops on a chimney above Buttonhole Lane, and looks down at a lit window.
+> ♪ …that's the way the money goes… ♪
+@shake
+> ♪ POP! goes the weasel. ♪
+@music stop
+@cg none
+@bg none cut
+@wait 900
+@title "The Case of the Cold Teacup" "Case 1"
+@goto c1_lodgings_open
+
+== c1_lodgings_open
+@bg lodgings
+@music tiggle
+@show tiggle point at center
+> 22½ Buttonhole Lane. Seven o'clock the next morning.
+tiggle (point): {big}I SAY!{/}
+tiggle (point): I say!! {pause}I… {big}SAY!!!{/}
+tiggle (pout): Hmm. When Brother says it, the whole courtroom goes quiet.
+tiggle (pout): When I say it, next door's budgie says it back.
+@sfx door
+@show friggle tea at left
+@move tiggle right
+friggle (smile): Good morning, Tiggle. And whom are we objecting to at this hour?
+tiggle (excited): The mirror, Brother! It says I can't be an Advocate!
+friggle (neutral): Does it, indeed. And how did the mirror put its case?
+tiggle (sad): It showed me. I'm very small. And very fluffy. And very, VERY green.
+friggle (thinking): Three facts, plainly presented. A strong opening.
+friggle (smile): But an Advocate isn't measured in inches, Tiggle. Nor in fluff.
+tiggle (surprised): Then what's he measured in?
+friggle (bow): Manners first, then answers. The rest is merely paperwork.
+tiggle (thinking): Brother… why AM I fluffier than you?
+friggle (nervous): Ah. Well. Some of us are simply more… {pause}exuberantly stitched.
+tiggle (happy): Exuberantly! That's a good word. I'm writing it down!
+friggle (neutral): (Saved by vocabulary. Again.)
+tiggle (neutral): Brother, your pin's wonky.
+friggle (smile): It's meant to be wonky. You made it wonky.
+tiggle (pout): I was very little.
+friggle (smile): And I'd sooner go without my head than without it.
+friggle (present): Which reminds me. I have something for you.
+@item scrapbook
+@sfx item
+friggle (smile): Tiggle Taggle, I hereby appoint you {red}Clerk of the Scrapbook{/}.
+tiggle (excited): A REAL clerk?! With a REAL book? For REAL clues?!
+friggle (smile): Real clues, real evidence, and the occasional real sticky bun.
+friggle (neutral): Crumbs on the pages are discouraged. But expected.
+@item none
+@profile add p_friggle
+@profile add p_tiggle
+tiggle (proud): I won't let you down, Brother. Not ever.
+friggle (neutral): (He straightened a tie that was already straight. I wonder where he gets that from.)
+tiggle (thinking): Now I just need a tie as good as yours. Can I borrow one?
+friggle (neutral): The drawer at the back of the wardrobe. Mind, it's darker than the inside of a teapot back there.
+tiggle (thinking): Hmm. Brother, I've got a puzzle about that.
+friggle (smile): Splendid. A puzzle before breakfast is the best kind.
+@puzzle 001
+tiggle (happy): Got one! It's red! I'm practically— {pause}oh. It's longer than I am.
+friggle (smile): Perhaps the clip-on, for today.
+tiggle (proud): The clip-on's my favourite anyway. It's very serious.
+@sfx door_bang
+@show crumpet worried at center
+@music stop
+crumpet (worried): Mr. Fraggle! Oh, Mr. Fraggle, come quick!
+friggle (surprised): Mrs. Crumpet! Whatever is the matter?
+crumpet (crying): It's the Colonel, love. Downstairs. In my tea room.
+crumpet (crying): He's… he's gone {red}Still{/}.
+@shake
+@music sad
+tiggle (scared): Still…?
+crumpet (crying): And there's a policeman in my shop, and they've taken our Pip. They say HE did it!
+friggle (shocked): Pip? Little Pip Squeakly?
+crumpet (crying): I've been asleep all night, dearie. That linctus Dr. Wadding gave me for my cough… I slept like a log.
+crumpet (worried): I came down to open up, and there's a constable sat in the booth, and the Colonel…
+friggle (sad): We came in late by the back stairs, after the Puzzle Society dinner. We didn't hear a thing.
+friggle (determined): …Tiggle. Fetch the Scrapbook.
+tiggle (determined): Already got it, Brother.
+@mystery open 1
+@flag set c1_started
+@goto c1_tearoom_arrive

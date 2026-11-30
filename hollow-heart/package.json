@@ -1,0 +1,27 @@
+{
+  "name": "hollow-heart",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "content": "tsx tools/content/build.ts",
+    "dev": "npm run content && vite",
+    "build": "npm run content && tsc --noEmit && vite build",
+    "test": "vitest run",
+    "verify": "tsx tools/puzzles/verify.ts",
+    "bot": "tsx tools/bot/run.ts",
+    "shots": "node tools/shots/tour.mjs shots",
+    "check": "npm run content && tsc --noEmit && vitest run && tsx tools/bot/run.ts && tsx tools/bot/run.ts --wrong"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  }
+}
