@@ -216,7 +216,7 @@
           nameless: {
             sight: 5, team: ['frog', 'snail'], portrait: 'por_fisher', rules: [['field', 'water']], prompt: 'A WATER WORD · HE WAS A FISHERMAN',
             hello: (P) => ['...', 'Don\'t. Don\'t say it. Whatever you were about to call me.', 'I gave my name to the river years ago. Lighter that way. Nothing for the queen to eat. Nothing to lose.', 'And here you come, handing names out like sweets. Somebody ought to stop you.', 'Up you get, you two.'],
-            next: ['He taps his rod on a puddle, twice. Something slurps up out of it.'],
+            shout: ['Up you get, you two!', 'Your turn, slowcoach.'],   // in the fight, as he sends out each one
             beaten: (P) => ['...both of them. Well.', 'Funny. All the while you were fighting, I kept almost hearing it. My name. Like a fish nibbling at the line.', 'Go on, then. If you are so set on it.'],
             after: (n, P) => [`${n}...`, 'Oh. Oh, there I am.', 'I remember the boat. I remember the river had a name too, and I used to say it every morning, like hello.', `Thank you, ${P}. Mind how you go. There are more of us out past the water, and they will not be as glad to see you.`],
           } },

@@ -366,17 +366,22 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   the meadow use the `rain` backdrop: a heavy bank of lilac clouds, puddles on the grass, rain.
 - **The Nameless** (trainer battles). A map NPC with a `nameless` block: `sight` (tiles it watches
   in the direction it faces, stopped by anything solid), `team` (enemy ids, fought in order),
-  `portrait`, `rules` (the naming rule, e.g. `[['field', 'water']]`), `prompt`, and its lines (`hello`,
-  `next`, `beaten`, `after`). Unnamed, it is drawn through `SH.smudge` (palette.js: a sideways box blur
-  washed to a cool grey, no canvas filters needed); stepping into its sight (checked each time Wren
-  finishes a step) or talking to it sets off the challenge: a ! for 0.9 s, it walks up to Wren, then
-  `hooks.nameless` (game.js) plays the hello and chains `worldBattle(team[i], { trainer, slot, team })`.
-  In those fights the BIND row is hidden and victory never binds; after each win `backToWorld` plays
-  `next` and starts the next one, with HP carried over from the results. After the last, the naming
-  screen shows the portrait with `actor.blur = 1` (scene.js crossfades the sprite with its smudge);
-  a name that fits lifts it to 0 over 1.6 s. The name is saved in `Save.data.nameless[id]`; it is the
-  NPC's name from then on, its `talk` lines take over, and it never challenges again. Losing sends
-  Wren home as usual, and the Nameless one starts from the top next time.
+  `portrait`, `rules` (the naming rule, e.g. `[['field', 'water']]`), `prompt`, `shout` (one line per
+  spellkin, said in the fight as it is sent out) and its lines (`hello`, `beaten`, `after`). Unnamed,
+  it is drawn through `SH.sketch` (palette.js: the outline kept as pencil lines, shadows as light
+  hatching, the rest bare paper, by brightness; no canvas filters). Stepping into its sight (checked
+  each time Wren finishes a step) or talking to it sets off the challenge: a ! for 0.9 s, it walks up
+  to Wren, then `hooks.nameless` (game.js) plays the hello and starts the fight. The fight opens with
+  the portrait (sketched) as the foe, `NAMELESS` and team pips in the foe panel and its shout in a
+  bubble; it slides out and the spellkin slides in (`trainerIntro`). When a spellkin falls and more
+  are left, `chainNext` starts the next one in place (`startBattle(def, theme, chained)`: no screen
+  transition, the music keeps going, Wren's HP carried over), with the portrait stepping back in to
+  send it. EXP and stats add up in `Game.chain` for one results screen. The BIND row is hidden and
+  victory never binds. Afterwards the naming screen shows the portrait with `actor.sketch = 1`;
+  scene.js draws the top part sketched and the rest coloured, and a name that fits brings it to 0
+  over 1.6 s, so the colour floods up from the feet. The name is saved in `Save.data.nameless[id]`;
+  it is the NPC's name from then on, its `talk` lines take over, and it never challenges again.
+  Losing sends Wren home as usual, and the Nameless one starts from the top next time.
 - Progression: the gardener stands on the south road until the bee queen is beaten (`southOpen`), then
   steps aside and potters about the green: Drizzle Dell is the post-queen area. Gates are warps with
   `gate: '<state check>'` and `by: '<npc id>'` (bumping one plays that villager's lines); a gatekeeper

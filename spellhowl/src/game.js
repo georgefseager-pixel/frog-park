@@ -225,8 +225,7 @@
       playAreaMusic(World.map);
       World.busy = true;
       const n = World.npcs.find((q) => q.id === info.trainer);
-      if (info.slot + 1 < info.team.length) setTimeout(() => say(n.nameless.next, { name: 'NAMELESS', then: () => namelessBattle(n, info.slot + 1) }), 400);
-      else setTimeout(() => namelessBeaten(n), 400);
+      setTimeout(() => namelessBeaten(n), 400);
       return;
     }
     setWorldMode();
@@ -270,19 +269,22 @@
   /* ------------------------------ battle ------------------------------ */
   function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-  function startBattle(def, theme) {
+  function startBattle(def, theme, chained) {
     Game.def = def;
     Game.menuOpen = false; closeDlg();
     setMode('battle');
-    audio.unlock(); audio.enraged = false; audio.stop(); audio.sfx('transition');
-    scene.setEnemy(def.sprite, theme || def.theme);
+    audio.unlock(); audio.enraged = false;
+    if (!chained) { audio.stop(); audio.sfx('transition'); }
+    const tr = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld : null;
+    scene.setEnemy(tr ? tr.portrait : def.sprite, theme || def.theme);
+    if (tr) scene.enemy.sketch = 1;
     scene.hero.play('idle');
     const d = Save.data;
     const seed = q.has('seed') ? +q.get('seed') : ((Date.now() ^ 0x5bd1e995) >>> 0);
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
     Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), palPower: d.palPower || 0, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
     const b = Game.battle;
-    UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
+    UI.setFoe(tr ? 'NAMELESS' : nameOf(def), 1, tr ? 'TEAM ' + '●'.repeat(tr.team.length - tr.slot) + '○'.repeat(tr.slot) : 'Lv ' + def.level, false);
     $('hero-name').textContent = PN();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
@@ -297,14 +299,60 @@
     UI.setRules(b.stack.rules, b.stack.mult(), 0, b.stack.max);
     refreshWord();
     Game.paused = true;
-    scene.transition(false, 0.7);
+    if (!chained) scene.transition(false, 0.7);
     const fast = q.has('fast');
-    const tr = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld : null;
-    setTimeout(() => toast(tr ? `THE NAMELESS SENDS OUT ${nameOf(def)}! (${tr.slot + 1} OF ${tr.team.length})` : nameOf(def) + ' APPEARS!', 'info', tr ? 1800 : 1300), fast ? 0 : 350);
-    setTimeout(() => {
+    const fight = () => {
       if (Game.battle !== b) return;
-      scene.showBanner('FIGHT!', 'combo', 0.8); audio.play('battle'); Game.paused = false;
-    }, fast ? 50 : 1500);
+      scene.showBanner('FIGHT!', 'combo', 0.8); if (!chained) audio.play('battle'); Game.paused = false;
+    };
+    if (tr) return trainerIntro(tr, def, theme || def.theme, b, fight, chained);
+    setTimeout(() => toast(nameOf(def) + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
+    setTimeout(fight, fast ? 50 : 1500);
+  }
+
+  /* a Nameless one stands in the fight first (still an uncoloured sketch), calls out, then pulls
+   * back out of the scene and their spellkin bounds in. Between spellkin they step back in. */
+  function trainerIntro(tr, def, theme, b, fight, chained) {
+    const e = scene.enemy, ok = () => Game.battle === b;
+    const say = () => { const [cx] = e.center(); return scene.toCss(cx - 8, e.y + e.dy + e.box.y0 - 6); };
+    if (chained) { e.dx = 80; scene.tween(e, 'dx', 0, 0.35, (k) => 1 - (1 - k) * (1 - k)); }
+    setTimeout(() => { if (ok()) { UI.bubble(tr.shout[tr.slot] || '...', ...say(), 'say'); audio.sfx('notice'); } }, chained ? 450 : 1000);
+    setTimeout(() => {
+      if (!ok()) return;
+      UI.bubble(null);
+      scene.tween(e, 'dx', 100, 0.4, (k) => k * k, () => setTimeout(() => {
+        if (!ok()) return;
+        scene.setEnemy(def.sprite, theme);
+        const f = scene.enemy; f.dx = 70;
+        scene.tween(f, 'dx', 0, 0.35, (k) => 1 - (1 - k) * (1 - k));
+        setTimeout(() => { if (ok()) scene.burst(...f.center(), ['white', 'ice', 'sky', 'pink'], 18, 70); }, 300);
+        audio.sfx('select');
+        UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
+        toast(`THE NAMELESS SENDS OUT ${nameOf(def)}! (${tr.slot + 1} OF ${tr.team.length})`, 'info', 1600);
+        setTimeout(fight, 1000);
+      }, 0));
+    }, chained ? 1700 : 2600);
+  }
+
+  /* the fights in a Nameless one's challenge run as one: what each earned is added up for one results screen */
+  function mergeStats(a, s) {
+    if (!a) return Object.assign({}, s, { burned: [...s.burned], words: [...s.words] });
+    return Object.assign({}, a, {
+      damage: a.damage + s.damage, longest: s.longest.length > a.longest.length ? s.longest : a.longest, maxDepth: Math.max(a.maxDepth, s.maxDepth),
+      parries: a.parries + s.parries, overloads: a.overloads + s.overloads, best: !a.best || (s.best && s.best.dmg > a.best.dmg) ? s.best : a.best,
+      casts: a.casts + s.casts, misses: a.misses + s.misses, bites: a.bites + s.bites, stuns: a.stuns + s.stuns,
+      burned: [...a.burned, ...s.burned], words: [...a.words, ...s.words], time: a.time + s.time, swaps: a.swaps + s.swaps,
+    });
+  }
+  function chainNext() {
+    const b = Game.battle, info = Game.fromWorld, d = Save.data, def = Game.def;
+    const C = Game.chain || (Game.chain = { exp: 0, stats: null, defs: [] });
+    C.exp += def.exp + 5 * b.stats.parries + 5 * b.stats.overloads;
+    C.stats = mergeStats(C.stats, b.stats);
+    C.defs.push(def);
+    d.hp = Math.max(1, b.hp);
+    info.slot++;
+    startBattle(SH.enemyById(info.team[info.slot]), info.theme, true);
   }
 
   /* the FRIEND slot: the named critter (longest name first) whose name fits every rule right now */
@@ -515,6 +563,14 @@
     if (Game.endT) return;
     const tutorial = Game.fromWorld && Game.fromWorld.tutorial, owned = Game.fromWorld && Game.fromWorld.trainer;
     const full = !owned && Game.battle && Game.battle.bind >= 1;   // someone else's spellkin can't be bound
+    if (owned && Game.fromWorld.slot + 1 < Game.fromWorld.team.length) {
+      // no break: this one fades, the Nameless one steps back in and sends out the next
+      Game.endT = 0.01; UI.bubble(null);
+      const e = scene.enemy;
+      setTimeout(() => { e.dissolve = 0; audio.sfx('dissolve'); }, 250);
+      setTimeout(() => { if (Game.mode === 'battle') chainNext(); }, 1500);
+      return;
+    }
     // a species is bound once: a full bar against a kind you have already named is bonus EXP instead
     if (Game.battle && ((full && !Save.data.bound[Game.def.id]) || tutorial)) { startBinding(); return; }
     if (full) { Game.bindBonus = true; setTimeout(() => scene.showBanner('BIND BONUS!', 'over', 1.2), 1500); }
@@ -622,10 +678,13 @@
 
   /* ------------------------------ results ------------------------------ */
   function showResults(won) {
-    const b = Game.battle, def = Game.def, s = b.stats, d = Save.data;
-    Game.battle = null; Game.binding = null;
+    const b = Game.battle, def = Game.def, d = Save.data, C = Game.chain;
+    const s = C ? mergeStats(C.stats, b.stats) : b.stats;
+    Game.battle = null; Game.binding = null; Game.chain = null;
     const bonus = won && Game.bindBonus ? Math.round(def.exp * 0.5) : 0;   // a full BIND bar against a species already named
-    const exp = (won ? def.exp + 5 * s.parries + 5 * s.overloads : Math.round(def.exp * 0.25)) + bonus;
+    const exp = (won ? def.exp + 5 * b.stats.parries + 5 * b.stats.overloads : Math.round(def.exp * 0.25)) + bonus + (C ? C.exp : 0);
+    // spellkin already beaten earlier in a Nameless one's challenge count as beaten
+    if (C) for (const x of C.defs) if (!d.defeated.includes(x.id)) { d.defeated.push(x.id); d.loot.push(x.loot); }
     d.exp += exp;
     let ups = 0;
     const lv0 = d.level, hp0 = d.maxHp, perks = [];
@@ -640,7 +699,8 @@
     const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
     const p = el(`<div class="win panel"></div>`);
     const bo = Game.bindOutcome;
-    p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? (bo && bo.bound ? 'BOUND · ' : 'VICTORY · ') + nameOf(def) : 'DEFEAT · ' + nameOf(def)}</h2>
+    const foe = Game.fromWorld && Game.fromWorld.trainer ? 'THE NAMELESS' : nameOf(def);
+    p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? (bo && bo.bound ? 'BOUND · ' : 'VICTORY · ') + foe : 'DEFEAT · ' + foe}</h2>
       <div class="row"><span class="k">Damage dealt</span><span class="v">${s.damage}</span></div>
       <div class="row"><span class="k">Best word</span><span class="v gold">${s.best ? s.best.word.toUpperCase() + ' · ' + s.best.dmg : '—'}</span></div>
       <div class="row"><span class="k">Longest word</span><span class="v">${s.longest ? s.longest.toUpperCase() : '—'}</span></div>
@@ -650,7 +710,7 @@
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'it belongs to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
     Save.write();
@@ -715,7 +775,7 @@
       setMode('name');
       scene.bg.theme = o.theme || 'meadow';
       scene.setEnemy(o.sprite || null, o.theme);
-      if (scene.enemy) scene.enemy.blur = o.blur ? 1 : 0;
+      if (scene.enemy) scene.enemy.sketch = o.sketch ? 1 : 0;
       scene.hero.play('idle');
       UI.setRules(o.rules, 1, -1, o.rules.length);
       document.querySelector('.rules-head .hdr').textContent = o.title;
@@ -747,10 +807,10 @@
       scene.burst(cx, cy, ['white', 'pink', 'blush', 'pale', 'gold'], 22, 70);
       scene.showBanner(name, 'combo', 1.6);
       setTimeout(() => { scene.hero.play('victory', { loop: true }); }, 300);
-      const e = scene.enemy, restore = N.o.blur && e;
-      if (restore) {   // the smudge lifts: they come back into focus, line by line
+      const e = scene.enemy, restore = N.o.sketch && e;
+      if (restore) {   // the colour comes back: it floods up through them from the feet
         const t0 = performance.now();
-        const tick = () => { const k = Math.min(1, (performance.now() - t0) / 1600); e.blur = 1 - k * k * (3 - 2 * k); if (k < 1) requestAnimationFrame(tick); else { scene.burst(...e.center(), ['white', 'butter', 'gold', 'sky'], 30, 90); audio.sfx('levelup'); } };
+        const tick = () => { const k = Math.min(1, (performance.now() - t0) / 1600); e.sketch = 1 - k * k * (3 - 2 * k); if (k < 1) requestAnimationFrame(tick); else { scene.burst(...e.center(), ['white', 'butter', 'gold', 'sky'], 30, 90); audio.sfx('levelup'); } };
         setTimeout(tick, 400);
       }
       setTimeout(() => { document.querySelector('.k-cast span').textContent = 'CAST'; Game.naming = null; N.resolve(name); }, restore ? 3200 : 1700);
@@ -899,13 +959,15 @@
     say(n.nameless.hello(PN()), { name: 'NAMELESS', then: () => namelessBattle(n, 0) });
   }
   function namelessBattle(n, slot) {
-    worldBattle(n.nameless.team[slot], { trainer: n.id, slot, team: n.nameless.team, theme: World.map.theme });
+    const N = n.nameless;
+    Game.chain = null;
+    worldBattle(N.team[slot], { trainer: n.id, slot, team: N.team, theme: World.map.theme, portrait: N.portrait, shout: N.shout });
   }
   function namelessBeaten(n) {
     const d = Save.data, N = n.nameless;
     say(N.beaten(PN()), { name: 'NAMELESS', then: () => {
       savePos();
-      startNaming({ sprite: N.portrait, blur: true, title: 'NAMING · THE NAMELESS', rules: N.rules.map(([k, p]) => mkRule(k, p)), theme: World.map.theme, prompt: N.prompt }).then((name) => {
+      startNaming({ sprite: N.portrait, sketch: true, title: 'NAMING · THE NAMELESS', rules: N.rules.map(([k, p]) => mkRule(k, p)), theme: World.map.theme, prompt: N.prompt }).then((name) => {
         (d.nameless = d.nameless || {})[n.id] = name; Save.write();
         setWorldMode(); playAreaMusic(World.map);
         say(N.after(name, PN()), { name, then: () => { World.busy = false; World.cooldown = 2; } });

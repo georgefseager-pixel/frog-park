@@ -21,6 +21,16 @@ const path = require('path');
   const dlg = () => p.evaluate(() => ({ open: !document.getElementById('dialog').hidden, who: document.getElementById('dlg-name').textContent, text: document.getElementById('dlg-text').textContent }));
   const closeTalk = async () => { for (let k = 0; k < 16 && (await dlg()).open; k++) { await p.evaluate(() => SH.game.advanceDlg()); await sleep(80); } };
   const fisher = () => p.evaluate(() => { const n = SH.world.npcs.find((q) => q.id === 'fisher'); return n && { x: n.x, y: n.y, alert: n.alert, named: SH.world.hooks.state.namelessName('fisher') }; });
+  // win the current spellkin quickly (in the middle of a challenge it is straight on to the next)
+  const winOne = async () => {
+    await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 10000 });
+    const info = await p.evaluate(() => ({ id: SH.game.Game.def.id, bindHidden: document.querySelector('.bind-row').style.visibility === 'hidden', hp0: SH.game.Game.battle.hp }));
+    await p.evaluate(() => { const bt = SH.game.Game.battle; bt.hp = Math.max(1, bt.hp - 9); bt.foeHp = 1; bt.bind = 1; const L = SH.lexicon; const i = bt.stack.goodWords(3)[0] ?? bt.stack.livePool()[0]; for (const c of L.words[i]) SH.game.onKey(c); SH.game.onKey('!'); });
+    await p.waitForFunction(() => SH.game.Game.endT > 0 || SH.game.Game.mode !== 'battle', null, { timeout: 10000 });
+    info.bound = await p.evaluate(() => SH.game.Game.mode === 'bind');
+    info.hpEnd = await p.evaluate(() => SH.game.Game.battle && SH.game.Game.battle.hp);
+    return info;
+  };
   const winFight = async () => {
     await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
     const info = await p.evaluate(() => ({ id: SH.game.Game.def.id, bindHidden: document.querySelector('.bind-row').style.visibility === 'hidden', hp: SH.game.Game.battle.hp }));
@@ -67,18 +77,28 @@ const path = require('path');
   await shot('3_challenge');
   await closeTalk();
 
-  // two spellkin, back to back
-  const a = await winFight();
-  ok(a.id === 'frog' && a.bindHidden && !a.bound, 'he sends out a PUDDLE FROG: no BIND bar, and no binding even with it full');
-  ok(/belongs to the Nameless/.test(a.results), 'the results say it belongs to the Nameless');
-  const mid = await dlg();
-  ok(mid.open && mid.who === 'NAMELESS', 'straight after, he calls up the next one');
-  const hpBefore = await p.evaluate(() => SH.game.Save.data.hp);
-  await closeTalk();
-  const bsec = await p.evaluate(() => new Promise((r) => { const t = setInterval(() => { if (SH.game.Game.mode === 'battle' && SH.game.Game.battle) { clearInterval(t); r(SH.game.Game.battle.hp); } }, 50); }));
-  ok(bsec === hpBefore, `no rest between: the second fight starts with the HP the first left (${bsec})`);
-  const c = await winFight();
-  ok(c.id === 'snail' && c.bindHidden, 'then a TEACUP SNAIL');
+  // one continuous fight: he stands in it first, then sends out a frog; when it falls, straight on to a snail
+  await p.waitForFunction(() => SH.game.Game.mode === 'battle', null, { timeout: 8000 });
+  await sleep(1300);
+  const intro = await p.evaluate(() => ({ key: SH.game.scene.enemy.key, sketch: SH.game.scene.enemy.sketch, foe: document.getElementById('foe-name').textContent, bubble: !document.getElementById('bubble').hidden && document.getElementById('bubble-word').textContent }));
+  ok(intro.key === 'por_fisher' && intro.sketch === 1 && intro.foe === 'NAMELESS' && /UP YOU GET/.test(intro.bubble), `the fight opens with him in it, uncoloured, calling out: "${intro.bubble}"`);
+  await shot('3b_in_fight');
+  const a = await winOne();
+  ok(a.id === 'frog' && a.bindHidden && !a.bound, 'then he pulls back and sends out a PUDDLE FROG: no BIND bar, no binding even with it full');
+  await p.waitForFunction(() => SH.game.Game.def.id === 'snail', null, { timeout: 6000 }).catch(() => {});
+  const mid = await p.evaluate(() => ({ mode: SH.game.Game.mode, key: SH.game.scene.enemy.key, hp: SH.game.Game.battle && SH.game.Game.battle.hp }));
+  ok(mid.mode === 'battle' && mid.key === 'por_fisher', 'no break: the frog fades and he steps straight back in, still in the fight');
+  await sleep(900);
+  await shot('3c_next');
+  const c = await winOne();
+  ok(c.id === 'snail' && c.hp0 === mid.hp && c.hp0 === a.hpEnd, `the TEACUP SNAIL next, with Wren's HP carried over (${a.hpEnd} -> ${c.hp0})`);
+  await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
+  await sleep(400);
+  const res = await p.evaluate(() => document.querySelector('.panel').textContent);
+  ok(/THE NAMELESS/.test(res) && /belong to the Nameless/.test(res), 'one results screen for the whole challenge');
+  await p.click('text=CONTINUE');
+  await passCeremonies(p, { until: () => SH.game.Game.mode === 'world' });
+  await sleep(700);
 
   // beaten: he lets you name him
   const bt = await dlg();
@@ -86,7 +106,7 @@ const path = require('path');
   await closeTalk();
   await p.waitForFunction(() => SH.game.Game.mode === 'name', null, { timeout: 6000 });
   await sleep(500);
-  ok(await p.evaluate(() => SH.game.scene.enemy && SH.game.scene.enemy.blur === 1), 'on the naming screen he is still a smudge');
+  ok(await p.evaluate(() => SH.game.scene.enemy && SH.game.scene.enemy.sketch === 1), "on the naming screen he is still an uncoloured sketch");
   await shot('4_naming');
   for (const k of 'teapot') await p.evaluate((k) => SH.game.onKey(k), k);
   await p.evaluate(() => SH.game.onKey('!')); await sleep(300);
@@ -97,7 +117,7 @@ const path = require('path');
   await sleep(1400);
   await shot('5_restoring');
   await p.waitForFunction(() => SH.game.Game.mode === 'world', null, { timeout: 8000 });
-  ok(await p.evaluate(() => SH.game.scene.enemy && SH.game.scene.enemy.blur === 0), 'the smudge lifts: he comes back into focus');
+  ok(await p.evaluate(() => SH.game.scene.enemy && SH.game.scene.enemy.sketch === 0), "the colour floods back into him");
   await sleep(300);
   const named = await dlg();
   ok(named.who === 'RIVER' && (await fisher()).named === 'RIVER', 'he thanks Wren as RIVER, and keeps the name');

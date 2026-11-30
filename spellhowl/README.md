@@ -61,13 +61,15 @@ notices you (**!**) it hops after you and a battle starts on contact:
     bites often (every 6.4 s) but light (6–9), with a short wind-up, so there is less time to think
 
 **The Nameless**: people who gave their names up, so the Erasure would have nothing left to take.
-They look rubbed out: a blurred, greyed smudge of a person. Each one watches a line in front of
-them; step into it and a **!** pops up, they walk up to you, and they send out the spellkin they keep,
-one after another with no rest between (someone else's spellkin can't be bound, so there is no BIND
-bar). Beat them all and you give the Nameless one a name, under their own rule: the smudge lifts on
-the naming screen and they come back into focus, and from then on they are themselves. Lose, and
-they will be waiting to try again. The first is an old fisherman at the end of Drizzle Dell, by the
-flooded stream, with a Puddle Frog and a Teacup Snail (name him with a WATER word).
+They look like a pencil drawing nobody coloured in: outlines and bare paper. Each one watches a line
+in front of them; step into it and a **!** pops up and they walk up to you. Then one continuous
+fight: they stand in it themselves, call out, and pull back to send out a spellkin; when it falls they
+step straight back in and send out the next. Someone else's spellkin can't be bound (no BIND bar), Wren's
+HP carries on from one to the next, and there is one results screen at the end. Beat them all and
+you give the Nameless one a name, under their own rule: the colour floods back up through them, and
+from then on they are themselves. Lose, and they will be waiting to try again. The first is an old
+fisherman at the end of Drizzle Dell, by the flooded stream, with a Puddle Frog and a Teacup Snail
+(name him with a WATER word).
 
 **Naming the village**: when you come home after the bee queen, everyone gathers on the green and
 asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE
@@ -98,7 +100,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/difficulty.js 1000` | builds 1,000 rule stacks per foe the way fights do; at each depth counts well-known answers (top ~18k forms, or known clear members under a meaning rule) and measures findability (answers ÷ what the stack's best one or two cue rules bring to mind); prints the hardest stacks with answers; fails if any stack drops below the foe's `minKnown` / `minDensity` floors |
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
-| `node tests/nameless.js <dir>` | the Nameless fisherman: blurred on the map, spots Wren (!) and walks up, frog then snail with no rest between, no BIND bar or binding, then naming him (a water word; TEAPOT refused) lifts the blur; he never challenges again |
+| `node tests/nameless.js <dir>` | the Nameless fisherman: an uncoloured sketch on the map, spots Wren (!) and walks up; one continuous fight (he calls out, sends a frog, steps back in, sends a snail; HP carries over; no BIND bar or binding; one results screen); naming him (a water word; TEAPOT refused) colours him back in; he never challenges again |
 | `node tests/route.js` | Drizzle Dell's branching route: everything reachable; a careful player must pass within notice range of 3 of its 6 long-grass patches and can avoid the other 3 |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |

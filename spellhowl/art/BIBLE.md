@@ -109,8 +109,9 @@ Portrait: Pixen 96x96, `p_fisher.json` (an old fisherman, grey beard, yellow rai
 green boots, a rod with a float), same settings as the townsfolk portraits. Map walker: Pixen 32x32
 front view (`mv_fisher`), `/rotate` at 32x32 to east and north (`mrv_fisher_*`; the endpoint only
 takes 16/32/64/128 canvases), each `/resize`d to 24 (`mr_fisher*`), then 8-frame PixMiniMax walks
-down / right / up (`w2_fisher_*`). Left is mirrored. The rubbed-out look of the Nameless is not art:
-`SH.smudge` makes it in code from the normal sprite, so restoring someone is just a crossfade.
+down / right / up (`w2_fisher_*`). Left is mirrored. The uncoloured look of the Nameless is not art:
+`SH.sketch` makes it in code from the normal sprite (outline as pencil, shadows hatched, the rest
+bare paper), so restoring someone is a wipe from the sketch to the real sprite.
 About $0.08 in all.
 
 ### 3.5 Critters on the map

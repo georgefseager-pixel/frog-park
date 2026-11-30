@@ -445,9 +445,7 @@
       if (pf.art) { objs.push({ y: oy + T, draw: () => {
         shadow(ox + 8 - cx, oy + 14 - cy, 6, Math.round(ox / T), Math.round(oy / T));
         const img = fr[i], dx = Math.round(ox + 8 - img.width / 2 - cx), dy = Math.round(oy + 16 - img.height - cy);
-        if (o.nameless && unnamed(o)) {   // rubbed out: a smudge of a person, wavering slightly
-          ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(SH.smudge(img), dx - 2 + Math.round(Math.sin(W.t * 2.5)), dy - 2); ctx.restore();
-        } else ctx.drawImage(img, dx, dy);
+        ctx.drawImage(o.nameless && unnamed(o) ? SH.sketch(img) : img, dx, dy);   // the Nameless: an uncoloured pencil drawing
         if (o.alert > 0) {
           const bx = Math.round(ox + 8 - cx), by = dy - 12;
           ctx.fillStyle = HEX('ink'); ctx.fillRect(bx - 4, by - 1, 9, 11);

@@ -276,10 +276,11 @@
     if (a.spr.hover) y -= a.spr.hover + Math.round(Math.sin(S.t * 2.4) * 2);   // fliers float above their shadow
     if (a.jitter) x += (Math.floor(S.t * 30) % 2) * a.jitter;
     if (a.dissolve >= 0) { drawDissolve(ctx, a, k, x, y); return; }
-    if (a.blur > 0) {   // a Nameless: rubbed out, coming back into focus as a.blur falls to 0
-      const sm = SH.smudge(a.img[k]), wob = Math.round(Math.sin(S.t * 3) * a.blur);
-      ctx.save(); ctx.globalAlpha = 1 - a.blur; ctx.drawImage(a.img[k], x, y);
-      ctx.globalAlpha = a.blur; ctx.drawImage(sm, x - 2 + wob, y - 2); ctx.restore();
+    if (a.sketch > 0) {   // a Nameless: an uncoloured pencil drawing; as a.sketch falls to 0 the colour floods up from the feet
+      const img = a.img[k], w = img.width, h = img.height, cut = Math.round(h * a.sketch);
+      ctx.drawImage(SH.sketch(img), 0, 0, w, cut, x, y, w, cut);
+      if (cut < h) ctx.drawImage(img, 0, cut, w, h - cut, x, y + cut, w, h - cut);
+      if (a.sketch < 1 && Math.random() < 0.6) S.parts.push({ x: x + Math.random() * w, y: y + cut, vx: (Math.random() - 0.5) * 20, vy: -10 - Math.random() * 20, g: 10, life: 0.6, t: 0, colors: ['white', 'butter', 'pink', 'sky'], size: 1 });
       return;
     }
     ctx.drawImage(a.img[k], x, y);

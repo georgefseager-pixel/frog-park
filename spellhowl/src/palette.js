@@ -88,33 +88,27 @@
 
   SH.pal = { HEX, RGB, IDX, RAMPS, COLORS, ALIASES, c: (n) => IDX[n] };
 
-  /* SH.smudge(canvas) -> a rubbed-out copy, 2 px bigger on every side (draw it at x-2, y-2): a soft
-   * blur smeared sideways, the colours washed to a cool grey. The look of the Nameless, who have
-   * given up their names. Cached per source canvas. */
-  const smudged = new WeakMap();
-  SH.smudge = function (src) {
-    if (smudged.has(src)) return smudged.get(src);
-    const w = src.width, h = src.height, W = w + 4, H = h + 4;
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.drawImage(src, 2, 2);
-    const s = x.getImageData(0, 0, W, H).data, o = x.createImageData(W, H), d = o.data;
-    for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
-      let r = 0, g = 0, b = 0, a = 0, n = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
-        const xx = X + dx, yy = y + dy; n++;
-        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-        const i = (yy * W + xx) * 4, al = s[i + 3] / 255;
-        r += s[i] * al; g += s[i + 1] * al; b += s[i + 2] * al; a += al;
-      }
-      const i = (y * W + X) * 4;
-      if (a < 0.02) continue;
-      r /= a; g /= a; b /= a;
-      const grey = r * 0.3 + g * 0.55 + b * 0.15;   // washed out, with a cool lilac-grey cast
-      d[i] = grey * 0.72 + r * 0.18 + 14; d[i + 1] = grey * 0.72 + g * 0.18 + 10; d[i + 2] = grey * 0.72 + b * 0.18 + 34;
-      d[i + 3] = Math.min(255, (a / n) * 255 * 1.5);
+  /* SH.sketch(canvas) -> an uncoloured copy, the same size: the look of the Nameless, who gave their
+   * names up. Like a pencil drawing nobody finished: the dark outline stays as pencil lines, the
+   * shadows become light hatching, everything else is bare paper. Naming them colours them back in.
+   * Cached per source canvas. */
+  const sketched = new WeakMap();
+  SH.sketch = function (src) {
+    if (sketched.has(src)) return sketched.get(src);
+    const w = src.width, h = src.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+    const im = x.getImageData(0, 0, w, h), d = im.data;
+    const PENCIL = [92, 82, 108], HATCH = [196, 190, 206], LIGHT = [226, 222, 232], PAPER = [250, 247, 240];
+    for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+      const i = (y * w + X) * 4;
+      if (d[i + 3] < 100) { d[i + 3] = 0; continue; }
+      const lum = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+      const c2 = lum < 62 ? PENCIL : lum < 120 ? ((X + y) & 1 ? HATCH : LIGHT) : lum < 170 ? ((X + y) % 4 === 0 ? HATCH : PAPER) : PAPER;
+      d[i] = c2[0]; d[i + 1] = c2[1]; d[i + 2] = c2[2]; d[i + 3] = 255;
     }
-    x.putImageData(o, 0, 0);
-    smudged.set(src, c);
+    x.putImageData(im, 0, 0);
+    sketched.set(src, c);
     return c;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
