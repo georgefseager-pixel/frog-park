@@ -231,7 +231,7 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   shows `★FIELD` by the fighter's name; while typing, a word in the field shows a `★ FIELD ×1.5` badge
   and its tiles glow; on the hit the theme pops above the fighter. Results count theme words.
 - **Fainting**: `opts.onFaint` (battle.js) is called when a bite drops the fighter to 0: game.js marks
-  it fainted and returns the next healthy one in party order, or Wren (with her saved HP), or nothing
+  it fainted and returns the next healthy one in party order, or Wren (at Wren's saved HP), or nothing
   (Wren was the fighter: the fight is lost). The fainted one slumps and dissolves, and the next hops in.
 - **Tag in** (⇄, bottom left, replacing the old FRIEND key): shows the bench's sprites; one candidate
   swaps directly, two open a picker. `b.tagIn(hp, maxHp, true)` bumps the bite bar +0.25 like SWAP.
