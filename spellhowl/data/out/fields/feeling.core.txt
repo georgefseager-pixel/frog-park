@@ -147,6 +147,7 @@ crazies
 crazy
 creeps
 cross
+crosses
 curiosity
 curious
 cynical

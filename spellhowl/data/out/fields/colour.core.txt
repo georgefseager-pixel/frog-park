@@ -41,6 +41,7 @@ bluish
 blush
 blushes
 bone
+bright
 bronze
 bronzes
 brown
@@ -82,6 +83,12 @@ cocoa
 coffee
 coffees
 color
+colorful
+colors
+colour
+coloured
+colourful
+colours
 complexion
 copper
 coppers
@@ -89,6 +96,8 @@ coral
 corals
 cornflower
 cornflowers
+crayon
+crayons
 cream
 creams
 crimson
@@ -96,11 +105,14 @@ cyan
 cyans
 dandelion
 dandelions
+dark
 denim
 denims
 drab
 dun
 duns
+dye
+dyes
 ebony
 ecru
 ecrus
@@ -147,6 +159,8 @@ lavender
 lavenders
 lemon
 lemons
+light
+lights
 lilac
 lilacs
 lime
@@ -187,6 +201,10 @@ orange
 oranges
 orchid
 orchids
+paint
+paints
+pale
+pales
 parchment
 pastel
 pastels
@@ -196,6 +214,8 @@ pearl
 pearls
 periwinkle
 periwinkles
+pigment
+pigments
 pink
 pinks
 pistachio
@@ -216,6 +236,7 @@ red
 reds
 rose
 roses
+rosy
 rouge
 rubies
 ruby
@@ -237,10 +258,13 @@ scarlet
 scarlets
 sepia
 sepias
+shade
+shades
 sienna
 siennas
 silver
 silvers
+silvery
 skies
 sky
 slate
@@ -271,6 +295,8 @@ tint
 tints
 tomato
 tomatoes
+tone
+tones
 topaz
 turquoise
 umber
@@ -279,6 +305,7 @@ vermilion
 vermillion
 violet
 violets
+vivid
 watermelon
 watermelons
 wheat

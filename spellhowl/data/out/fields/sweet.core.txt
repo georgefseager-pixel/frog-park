@@ -2,6 +2,10 @@ afters
 ambrosia
 baba
 babka
+bake
+bakeries
+bakery
+bakes
 baklava
 beignet
 biscuit
@@ -31,7 +35,6 @@ compote
 confectionery
 conserves
 cookie
-cookies
 crumble
 crumbles
 crumpet
@@ -60,6 +63,8 @@ fudges
 gateau
 gateaus
 gingerbread
+glaze
+glazes
 gum
 gumdrop
 gumdrops
@@ -141,9 +146,14 @@ suckers
 sugar
 sugarplum
 sugars
+sugary
 sundae
 sundaes
 sweet
+sweetener
+sweeteners
+sweetie
+sweeties
 sweetmeat
 sweets
 syrup
@@ -159,9 +169,13 @@ tortilla
 tortillas
 treacle
 treacles
+treat
+treats
 trifle
 trifles
 truffle
 truffles
 waffle
 waffles
+wrapper
+wrappers

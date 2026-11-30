@@ -31,6 +31,8 @@ anteater
 anteaters
 antelope
 antelopes
+antler
+antlers
 ants
 apar
 apatosaurus
@@ -59,8 +61,12 @@ bandicoot
 bandicoots
 barbet
 barbu
+bark
+barks
+barn
 barnacle
 barnacles
+barns
 barracuda
 barracudas
 basenji
@@ -157,6 +163,8 @@ bumblebees
 bunnies
 bunny
 burro
+burrow
+burrows
 bustard
 butterflies
 butterfly
@@ -234,6 +242,8 @@ cicada
 cichlid
 civet
 clam
+claw
+claws
 clumber
 coati
 cob
@@ -330,6 +340,8 @@ daws
 deathwatch
 decapod
 deer
+den
+dens
 dhole
 diamondback
 diamondbacks
@@ -397,6 +409,10 @@ erne
 escolar
 falcon
 falcons
+fang
+fangs
+farm
+farms
 fawn
 fawns
 feeders
@@ -427,6 +443,9 @@ flea
 fleas
 fledgling
 fleece
+flock
+flocks
+fluffy
 fluke
 flukes
 fly
@@ -443,6 +462,9 @@ foxhound
 frog
 frogs
 fulmar
+fur
+furry
+furs
 gamecock
 gamecocks
 gander
@@ -488,6 +510,9 @@ grackle
 grampus
 grasshopper
 grasshoppers
+graze
+grazes
+grazing
 grebe
 grey
 greyhound
@@ -498,6 +523,8 @@ groundfish
 groundhog
 groundhogs
 grouse
+growl
+growls
 grub
 grubs
 grunt
@@ -536,10 +563,16 @@ hen
 hens
 herbivore
 herbivores
+herd
+herds
 heron
 herons
 herring
 herrings
+hibernate
+hibernation
+hide
+hides
 hind
 hinds
 hippo
@@ -549,13 +582,18 @@ hog
 hogs
 honeybee
 honeybees
+hoof
+hoofs
 hookworm
 hoopoe
+hooves
 hopper
 hoppers
+horn
 hornbill
 hornet
 hornets
+horns
 horse
 horseback
 horsefly
@@ -564,6 +602,8 @@ horses
 hound
 hounds
 housefly
+howl
+howls
 humankind
 hummingbird
 hummingbirds
@@ -604,11 +644,14 @@ jays
 jellyfish
 jennet
 jerboa
+joey
 junco
 kangaroo
 kangaroos
 katydid
 kea
+kennel
+kennels
 kestrel
 kestrels
 kiang
@@ -640,6 +683,7 @@ ladybird
 ladybirds
 ladybug
 ladybugs
+lair
 lamb
 lambs
 lamprey
@@ -668,6 +712,8 @@ lioness
 lionesses
 lionfish
 lions
+litter
+litters
 livestock
 liza
 lizard
@@ -720,6 +766,8 @@ man
 manatee
 manatees
 mandrill
+mane
+manes
 mans
 mantid
 mantis
@@ -807,6 +855,7 @@ mustang
 mustangs
 mutt
 mutts
+muzzle
 myna
 mynah
 nag
@@ -863,7 +912,9 @@ paca
 pacer
 pacers
 pachyderm
+pack
 packhorse
+packs
 palfrey
 palomino
 panda
@@ -878,7 +929,11 @@ parrotfish
 parrots
 partridge
 pasang
+pasture
+pastures
 patas
+paw
+paws
 peacock
 peacocks
 peafowl
@@ -910,6 +965,7 @@ pigs
 pika
 pikas
 pinche
+pinches
 pinscher
 pintado
 pintail
@@ -949,6 +1005,8 @@ poultry
 prancer
 praya
 preys
+pride
+prides
 primate
 primates
 pronghorn
@@ -968,6 +1026,8 @@ pupa
 puppies
 puppy
 pups
+purr
+purrs
 python
 pythons
 quagga
@@ -1003,7 +1063,6 @@ redshank
 redstart
 redwing
 reeve
-reeves
 reindeer
 remora
 reptile
@@ -1019,6 +1078,8 @@ rhinoceroses
 rhinos
 ridley
 roadrunner
+roar
+roars
 robin
 robins
 rodent
@@ -1045,6 +1106,7 @@ saury
 sawfish
 sawfly
 scad
+scales
 scallop
 scallops
 scarab
@@ -1140,7 +1202,9 @@ squid
 squids
 squirrel
 squirrels
+stable
 stablemate
+stables
 stag
 stags
 stallion
@@ -1184,6 +1248,8 @@ swifts
 swine
 tadpole
 tadpoles
+tail
+tails
 taipan
 taira
 takin
@@ -1294,6 +1360,7 @@ wallaby
 walrus
 walruses
 wapiti
+warren
 warthog
 wasp
 wasps
@@ -1310,6 +1377,7 @@ whales
 wheatear
 whippet
 whippoorwill
+whiskers
 whitefly
 whitetail
 whooper
@@ -1354,4 +1422,6 @@ youngs
 zebra
 zebras
 zebu
+zoo
 zooplankton
+zoos

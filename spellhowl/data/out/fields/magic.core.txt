@@ -26,6 +26,7 @@ curses
 elixir
 elixirs
 enchant
+enchanted
 enchanter
 enchanters
 enchantment
@@ -33,12 +34,16 @@ enchantments
 enchantress
 enchantresses
 enchants
+fairies
+fairy
 familiar
 familiars
 fortune
 fortunes
 glamour
 glamours
+glitter
+glitters
 grimoire
 grimoires
 hex
@@ -52,9 +57,11 @@ jinxes
 juju
 mage
 magic
+magical
 magics
 mojo
 mystic
+mystical
 mystics
 necromancy
 oracle
@@ -73,6 +80,8 @@ sorceress
 sorceresses
 sorceries
 sorcery
+sparkle
+sparkles
 spell
 spells
 summoning
@@ -84,6 +93,8 @@ wand
 wands
 warlock
 warlocks
+wish
+wishes
 witch
 witchcraft
 witchery

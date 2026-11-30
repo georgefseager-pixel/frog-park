@@ -22,6 +22,8 @@ cone
 cones
 conformation
 conformations
+corner
+corners
 corrugation
 crack
 cracks
@@ -31,6 +33,7 @@ crescents
 crevice
 crevices
 cross
+crosses
 cube
 cubes
 curve
@@ -132,11 +135,17 @@ rhombuses
 ring
 rouleau
 roulette
+round
+rounds
 rut
 ruts
 sawtooth
 sectors
 semicircle
+shape
+shapes
+side
+sides
 sphere
 spheres
 spiral

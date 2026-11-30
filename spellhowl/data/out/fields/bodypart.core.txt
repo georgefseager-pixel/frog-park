@@ -28,6 +28,7 @@ arista
 arm
 armpit
 armpits
+arms
 arse
 arteries
 artery
@@ -83,6 +84,8 @@ brainstem
 breast
 breastbone
 breasts
+breath
+breaths
 bronchus
 brow
 brows
@@ -314,6 +317,7 @@ hairs
 hallux
 hamate
 hand
+hands
 hangnail
 haunch
 head
@@ -374,6 +378,7 @@ laps
 larynx
 leaflets
 leg
+legs
 levator
 lids
 lien
@@ -537,6 +542,8 @@ prothorax
 psoas
 pubes
 pubis
+pulse
+pulses
 puss
 pussies
 pussy
@@ -615,6 +622,7 @@ stylet
 sucker
 suckers
 sulcus
+sweat
 synapse
 synapses
 tail
@@ -699,6 +707,7 @@ vaginas
 vagus
 valves
 vas
+vases
 vein
 veins
 vena

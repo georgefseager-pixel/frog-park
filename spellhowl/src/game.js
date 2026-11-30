@@ -651,7 +651,7 @@
     return id === 'elder' ? 'PROF. ' + n : n;
   }
   const mkRule = (kind, param) => { const A = SH.rules.ATOMS[kind]; return Object.assign(A.make(param), { kind, param, family: A.family, icon: A.icon }); };
-  const NATURE = ['tree', 'flower', 'bird', 'creature', 'bug', 'land', 'weather', 'water', 'fruit', 'vegetable', 'sealife', 'gem', 'space'];
+  const NATURE = ['plant', 'tree', 'flower', 'bird', 'creature', 'bug', 'land', 'weather', 'water', 'fruit', 'vegetable', 'sealife', 'gem', 'space'];
   const natureRule = () => ({ kind: 'nature', family: 'field', icon: 'field', sem: true, text: 'NATURE', sub: 'plants, animals, land, sky',
     test: (w, i) => { const k = i ?? SH.lexicon.idx(w); return k >= 0 && NATURE.some((f) => SH.lexicon.fields[f] && SH.lexicon.fields[f].mask[k] > 0); } });
   // what a name typed freely (your own) must never be

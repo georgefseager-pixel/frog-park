@@ -1,10 +1,13 @@
 accompaniment
 accompaniments
 accordion
+album
+albums
 ambient
 anthem
 anthems
 antiphon
+applause
 aria
 arias
 arietta
@@ -26,6 +29,7 @@ basses
 bassoon
 bassoons
 beat
+beats
 bebop
 bell
 belling
@@ -79,6 +83,8 @@ countries
 country
 cymbal
 cymbals
+dance
+dances
 diapason
 dirge
 disco
@@ -100,6 +106,7 @@ dulcimer
 electro
 electronica
 emo
+encore
 etude
 etudes
 euphonium
@@ -114,6 +121,8 @@ folk
 folksong
 freestyle
 gamba
+gig
+gigs
 glitch
 glitches
 glockenspiel
@@ -142,6 +151,8 @@ hornpipe
 horns
 house
 houses
+hum
+humming
 hymn
 hymns
 introit
@@ -161,6 +172,7 @@ lute
 lutes
 lyre
 lyres
+lyric
 lyrics
 mandolin
 mandolins
@@ -172,6 +184,11 @@ melody
 metalcore
 motet
 musette
+music
+musical
+musicals
+musician
+musicians
 nocturne
 nocturnes
 note
@@ -213,12 +230,16 @@ pops
 psaltery
 punk
 quintet
+radio
+radios
 ragtime
 rap
 raps
 recitative
+record
 recorder
 recorders
+records
 reggae
 requiem
 rhythm
@@ -239,6 +260,11 @@ serenades
 serpent
 serpents
 shamisen
+sing
+singer
+singers
+singing
+sings
 sitar
 skiffle
 solo
@@ -251,6 +277,8 @@ song
 songs
 sousaphone
 spinet
+stage
+stages
 strain
 strains
 suites
@@ -265,6 +293,7 @@ tabor
 tambourine
 tambourines
 techno
+tempo
 theremin
 threnody
 timpani
@@ -297,6 +326,8 @@ viola
 violin
 violins
 violoncello
+whistle
+whistles
 woodwind
 xylophone
 zill

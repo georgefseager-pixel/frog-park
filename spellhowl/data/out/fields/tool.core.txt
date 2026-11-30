@@ -13,6 +13,8 @@ beater
 beaters
 beetle
 beetles
+blade
+blades
 blender
 bolt
 bolts
@@ -66,9 +68,12 @@ fork
 forks
 funnel
 funnels
+gadget
+gadgets
 gaff
 gaffs
 gavel
+glue
 gouge
 gouges
 grapple
@@ -83,6 +88,8 @@ hacksaw
 hacksaws
 hammer
 hammers
+handle
+handles
 handsaw
 hatchet
 hatchets
@@ -95,6 +102,8 @@ juicer
 juicers
 kettle
 kettles
+kit
+kits
 knife
 knives
 ladder
@@ -125,6 +134,7 @@ needle
 needles
 nut
 nutcracker
+nuts
 paddle
 paddles
 paintbrush
@@ -137,7 +147,6 @@ pestle
 pick
 pickax
 pickaxe
-pickaxes
 picks
 pin
 pincer
@@ -161,6 +170,8 @@ razor
 razors
 rod
 rods
+rope
+ropes
 rounder
 ruler
 rulers
@@ -189,6 +200,8 @@ secateurs
 shaver
 shavers
 shears
+shed
+sheds
 shovel
 shovels
 sickle
@@ -214,6 +227,7 @@ spuds
 steamer
 steamers
 straightedge
+string
 switchblade
 tap
 tape
@@ -221,6 +235,8 @@ tapes
 threader
 tongs
 tool
+toolbox
+toolkit
 tools
 toothpick
 toothpicks
@@ -235,6 +251,12 @@ vices
 wheelbarrow
 wheelbarrows
 whisk
+wire
+wires
 wok
+workbench
+workbenches
+workshop
+workshops
 wrench
 wrenches

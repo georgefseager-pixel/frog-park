@@ -576,7 +576,9 @@ brutalities
 brutality
 brutally
 brute
+bruter
 brutes
+brutest
 brutishly
 bugaboo
 bugbear
@@ -669,6 +671,7 @@ cataclysms
 catacombs
 catastrophes
 cattier
+catties
 cattiest
 cattiness
 cattinesses
@@ -915,8 +918,6 @@ cramming
 crams
 cranky
 crap
-craped
-craping
 crapped
 crappier
 crappiest
@@ -3562,7 +3563,6 @@ moodinesses
 moody
 mope
 mopey
-moping
 morbidities
 morbidity
 morbidly
@@ -3908,6 +3908,7 @@ painfulness
 painfulnesses
 paining
 pale
+paled
 palely
 paleness
 palenesses
@@ -4045,7 +4046,6 @@ pillory
 pillorying
 pinched
 pip
-piped
 pipped
 pipping
 pips
@@ -4788,7 +4788,6 @@ shame
 shamed
 shameful
 shames
-shaming
 sheer
 sheered
 sheerer
@@ -5084,14 +5083,12 @@ spirit
 spiritless
 spiritual
 spirituals
-spited
 spitefuller
 spitefullest
 spitefully
 spitefulness
 spitefulnesses
 spites
-spiting
 spleen
 splenetic
 spoilt
@@ -5993,11 +5990,9 @@ wannest
 wanning
 wans
 war
-wared
 warfare
 warfares
 wariness
-waring
 wark
 warn
 warned

@@ -145,9 +145,9 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 ## Rules and combat (as built)
 
 - **Atoms** (`src/rules.js`): first letter, last letter, length exact / at least, vowel count, double
-  letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (36 fields
-  built from WordNet, Wiktionary topic categories and thesaurus pages, CC0 word lists and hand
-  curation, + dark / bright connotation; see `data/README.md`). Chips show a short label plus the parameter in a gold plate.
+  letter (DOUBLE LL means LL), letter pair (no doubled pairs, so the two never overlap), no E, same first and last letter, uses J/Q/X/Z, semantic field (37 topical fields,
+  'anything to do with X': built from WordNet, Wiktionary topic categories and thesaurus pages, CC0
+  word lists, hand topic lists and curation, + dark / bright connotation; see `data/README.md`). Chips show a short label plus the parameter in a gold plate.
 - **Stacking**: each hit adds a rule up to the foe's `maxRules` (3 for the early foes — jelly,
   spotcap, bee queen — and 4 by default for later ones), multiplier `1 + 0.3 × (depth − 1)`; a word
   cast on a full stack is an OVERLOAD (×2.5, +12 HP) and the stack resets to one rule. A rule family never repeats in a

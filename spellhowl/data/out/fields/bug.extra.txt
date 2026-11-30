@@ -1,3 +1,5 @@
+aardwolf
+aardwolves
 acalyptrate
 acanaloniid
 acanthocephalan
@@ -25,6 +27,7 @@ acrocerid
 acrolepiine
 acrolophid
 actinotrich
+aculea
 adderbolt
 adelgid
 adelgids
@@ -62,6 +65,7 @@ aleyrodid
 alkermes
 alticine
 alucitid
+alula
 alydid
 amaurobiid
 amaurobioid
@@ -151,6 +155,7 @@ apocritan
 apoditrysian
 apollo
 apollos
+appendicularia
 apterate
 arachnidan
 arachnidial
@@ -162,6 +167,8 @@ araneomorph
 archaeid
 archaeognathan
 archeocrypticid
+archerfish
+archerfishes
 archiannelid
 archiborborine
 archipine
@@ -170,6 +177,8 @@ archipsocid
 archostematan
 arctiid
 arctiine
+areola
+areolas
 argasid
 argid
 argus
@@ -229,6 +238,8 @@ beemageddon
 beemaster
 beepocalypse
 beetfly
+beetled
+beetling
 beetworm
 belid
 belostomatid
@@ -267,10 +278,13 @@ blowflies
 blowie
 bluebottle
 bluebottles
+blueing
+blueish
 bluestreak
 bluet
 bluetail
 bluets
+bluing
 bob
 bobowler
 bobs
@@ -332,12 +346,16 @@ buprestids
 burnet
 burnets
 buthid
+butterflying
+buzzed
 buzzie
 buzzies
 byrrhid
 byrrhoid
 byturid
 cabbagehead
+cabbageworm
+cabbageworms
 cadbait
 caddid
 caddis
@@ -361,6 +379,8 @@ calopterygid
 calopterygoid
 calopyterygid
 calosoma
+calypter
+calypters
 camillid
 camoati
 camponotine
@@ -390,6 +410,8 @@ carposinid
 cascader
 casebearer
 casebearers
+caseworm
+caseworms
 cassidine
 cassidoid
 castniid
@@ -409,6 +431,8 @@ ceraphronid
 ceratophyllid
 ceratopogonid
 ceratozetid
+cercaria
+cercarias
 cercomegistid
 cercopid
 cercus
@@ -441,6 +465,7 @@ chat
 chats
 checkerspot
 cheesehopper
+chelicera
 chelisochid
 chermesid
 chermid
@@ -510,6 +535,7 @@ clerids
 clipshear
 clubtail
 clusiid
+clypeus
 cnephasiine
 cob
 cobs
@@ -555,6 +581,8 @@ coot
 cooties
 coots
 coppe
+coppered
+coppering
 coprid
 copromorphid
 coprophagan
@@ -586,6 +614,8 @@ cranefly
 crawler
 crawlers
 crescentspot
+cricketed
+cricketing
 cropduster
 crotonbug
 crotonbugs
@@ -612,6 +642,7 @@ curculionoid
 curculios
 curtonotid
 cuterebrid
+cuticula
 cutworm
 cutworms
 cybaeid
@@ -716,7 +747,9 @@ drake
 drakes
 drepanid
 drilid
+droned
 dronefly
+droning
 dropwing
 dropworm
 drosophilas
@@ -766,6 +799,7 @@ elaters
 elenchid
 elipsocid
 elmid
+elytron
 embiopteran
 emmets
 empidid
@@ -883,8 +917,12 @@ flutterer
 flutterers
 flyblow
 flyblows
+flycatcher
+flycatchers
 footganger
 forcepstail
+forewing
+forewings
 forficulid
 forktail
 forkytail
@@ -973,6 +1011,8 @@ greenflies
 greenfly
 greenhead
 greenheads
+gregarine
+gregarines
 grenadier
 grenadiers
 greyback
@@ -1006,6 +1046,8 @@ halid
 halids
 halimococcid
 haliplid
+haltere
+halteres
 halticine
 hamadryad
 hamadryads
@@ -1071,6 +1113,7 @@ hispine
 histerid
 histiostigmatid
 histiostomatid
+hiving
 holcorpid
 holometabola
 holometabolan
@@ -1136,7 +1179,11 @@ inchworm
 inchworms
 incurvariid
 inocelliid
+insectivore
+insectivores
 insectivory
+instar
+instars
 ironomyiid
 ischnurid
 isopter
@@ -1236,6 +1283,7 @@ lepidopterans
 lepidopteron
 lepidotrich
 lepismatid
+leptocephalus
 leptocerid
 leptohyphid
 leptolycine
@@ -1425,6 +1473,8 @@ mordellid
 morpho
 morphos
 mousie
+mouthpart
+mouthparts
 mufflehead
 multipede
 muryan
@@ -1488,6 +1538,8 @@ nepid
 nepomorphan
 nepticulid
 neriid
+nested
+nesting
 neuropteran
 neuropterans
 neuropterid
@@ -1521,6 +1573,8 @@ notopod
 nuc
 nulliparous
 numberwing
+nuthatch
+nuthatches
 nycteribiid
 nymph
 nymphalid
@@ -1589,6 +1643,8 @@ orthoteliine
 orussid
 osmylid
 otopheidomenid
+ovipositor
+ovipositors
 owl
 owlet
 owlets
@@ -1641,6 +1697,11 @@ pauropodid
 pauropods
 paussid
 paussine
+peacocked
+peacocking
+peacockish
+peckerwood
+peckerwoods
 pediciid
 pedicular
 pediculid
@@ -1724,6 +1785,7 @@ pissants
 planaria
 planarians
 planarias
+planula
 platycnemidid
 platygastrid
 platygastroid
@@ -1785,6 +1847,8 @@ prostigmatid
 prostomid
 protagrypnine
 proterhinid
+prothorax
+prothoraxes
 protodonatoid
 protoneurid
 prototheorid
@@ -1894,6 +1958,8 @@ ringtails
 riodinid
 ripiphorid
 riverdamsel
+roached
+roaching
 roeslerstammiid
 roller
 rollers
@@ -2007,6 +2073,9 @@ seraphim
 seraphims
 serica
 sericostomatid
+sericteries
+sericterium
+serictery
 serricorn
 serricornin
 serritermitid
@@ -2027,6 +2096,7 @@ sialids
 sicariid
 sierolomorphid
 signiphorid
+silk
 silkmoth
 silkworm
 silkworms
@@ -2057,9 +2127,14 @@ skipjacks
 slavemaker
 slavemaking
 slimwing
+slugged
+slugging
+sluggish
 slugworm
 smaridid
 smicronychine
+snailed
+snailing
 snakeflies
 snakefly
 snapper
@@ -2088,8 +2163,11 @@ sphexish
 sphindid
 sphingid
 sphingids
+spidered
 spideress
 spideret
+spidering
+spiderish
 spiderlet
 spiderling
 spidey
@@ -2134,6 +2212,7 @@ sticktight
 sticktights
 stictococcid
 stigmellid
+stinging
 stinkbug
 stinkbugs
 stiphidiid
@@ -2156,6 +2235,8 @@ superfly
 superworm
 swampdragon
 swampwatcher
+swarmed
+swarming
 swift
 swifts
 swiftwing
@@ -2247,6 +2328,8 @@ thysanopteran
 thysanopteron
 thysanuran
 thysanurans
+ticked
+ticking
 tickspider
 tiger
 tigers
@@ -2327,6 +2410,8 @@ tumblebugs
 tumbledung
 tungiasis
 tungid
+tunicate
+tunicates
 turnus
 tussah
 tussahs
@@ -2353,6 +2438,10 @@ underwings
 unicoloniality
 uraniid
 urfly
+urochord
+urochordate
+urochordates
+urochords
 urodid
 uropodid
 uropodoid
@@ -2378,8 +2467,12 @@ viceroy
 viceroys
 vinegaroon
 vinegarroon
+vitellus
+vitelluses
 walkingstick
 walkingsticks
+warble
+warbles
 waterbug
 waxworm
 waxworms
@@ -2403,18 +2496,26 @@ whitetip
 wiggler
 wigglers
 willowfly
+wing
 wireworm
 wireworms
 wolf
 wolfs
 wolves
+woodborer
+woodborers
+woodpecker
+woodpeckers
 woodwasp
 woodwasps
 woodworms
 worker
 workers
+wormed
 wormil
 wormils
+worming
+wormish
 wormlion
 xenid
 xenobiosis

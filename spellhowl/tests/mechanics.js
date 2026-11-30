@@ -156,6 +156,17 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(st.growTo() === 3 && st.goodWords(3).length >= 3, `the binding screen gets a fair three-rule stack (${st.rules.map((r) => r.text + ' ' + (r.hl || r.sub || '')).join(' + ')})`);
   }
 
+  // --- meaning fields are topical: 'anything to do with X', not only 'a kind of X'
+  {
+    const inF = (w, f) => L.idx(w) >= 0 && L.fields[f].mask[L.idx(w)] > 0;
+    const want = { tree: 'leaf leaves bark branch twig acorn trunk root sap forest wood log stump canopy pinecone timber oak', plant: 'leaf grass moss fern seed stem vine ivy weed herb bush petal thorn', flower: 'petal stem pollen nectar bouquet bud bloom vase', bird: 'feather wing beak nest egg flock chirp perch', weather: 'umbrella puddle rainbow sunny frost breeze', space: 'rocket orbit astronaut telescope crater' };
+    const miss = [];
+    for (const [f, ws] of Object.entries(want)) for (const w of ws.split(' ')) if (!inF(w, f)) miss.push(f + ':' + w);
+    ok(!miss.length, 'topical fields: TREE takes leaf, bark, acorn, forest...; PLANT, FLOWER, BIRD, WEATHER, SPACE their parts and things' + (miss.length ? ' — MISSING ' + miss.join(' ') : ''));
+    const wrong = [['university', 'bodypart'], ['hotel', 'food'], ['spoon', 'shape'], ['treasurer', 'gem'], ['stirring', 'gem']].filter(([w, f]) => inF(w, f));
+    ok(!wrong.length, 'and not the drift: university is not a body part, a hotel not food...' + (wrong.length ? ' — WRONGLY HAS ' + wrong.map((x) => x.join(':')).join(' ') : ''));
+  }
+
   // --- the dictionary: Scrabble-style (real words incl. modern ones; no names, brands, places; only obvious slurs/profanity out)
   {
     const has = (w) => L.idx(w) >= 0;

@@ -1,0 +1,538 @@
+{
+ "_note": "Topical layer for the meaning fields: a field means 'anything to do with X', not only 'a kind of X'. words: hand-picked clear members (core). keys: words that, in a WordNet definition, mark a sense as being about this topic (those words join as looser members). See build_lexicon.py, 'topical layer'.",
+ "plant": {
+  "hint": "growing green things",
+  "keys": [
+   "plant",
+   "plants",
+   "herb",
+   "herbs",
+   "shrub",
+   "shrubs",
+   "foliage",
+   "botanical",
+   "fern",
+   "ferns",
+   "moss",
+   "mosses",
+   "grass",
+   "grasses",
+   "vine",
+   "vines",
+   "leaf",
+   "leaves"
+  ],
+  "words": "plant plants leaf leaves leafy grass grassy moss mossy fern ferns ivy vine vines weed weeds herb herbs shrub shrubs bush bushes hedge hedges seed seeds seedling sprout sprouts shoot shoots stem stems stalk stalks root roots bud buds bloom blossom petal petals pollen thorn thorns bramble brambles bracken clover cactus cacti reed reeds rush rushes bamboo algae lichen fungus fungi mushroom mushrooms toadstool flower flowers tree trees sapling twig twigs branch bulb bulbs sap nectar meadow garden greenery foliage vegetation flora compost soil seedpod pod pods thistle nettle nettles dandelion daisy clover lily heather hay straw thatch turf lawn sod frond fronds tendril creeper ivy greenhouse greenhouses flowerpot flowerpots potting prairie botany gardener gardeners gardening planting watering",
+  "drop": "meat meats cheese cheeses key keys stone stones flag flags box boxes button buttons escape escapes cup cups paper charity charities chess cod tuna tequila wax rocket rockets brake galaxy galaxies cosmos corona torch torches clocks style styles simple sang mate"
+ },
+ "tree": {
+  "hint": "trees and all about them",
+  "keys": [
+   "tree",
+   "trees",
+   "timber",
+   "forest",
+   "forests",
+   "arboreal",
+   "conifer",
+   "coniferous",
+   "deciduous",
+   "orchard",
+   "woody",
+   "bark"
+  ],
+  "words": "tree trees leaf leaves leafy branch branches bough boughs twig twigs limb limbs trunk trunks bark root roots stump stumps log logs wood woods wooden woody timber lumber plank planks sap resin acorn acorns conifer cone cones pinecone pinecones needle needles nut nuts conker conkers seed sapling saplings seedling forest forests woodland woodlands grove groves orchard orchards copse thicket jungle canopy crown knot knothole hollow rings treehouse treetop treetops evergreen deciduous shade shady nest nests blossom catkin catkins sycamore oak pine birch willow maple elm ash beech cedar fir spruce yew holly palm bonsai arbor arboretum lumberjack woodcutter axe sawdust kindling firewood driftwood squirrel squirrels woodpecker woodpeckers owl owls rainforest rainforests foliage splinter splinters cork pulp chestnut chestnuts walnut walnuts",
+  "drop": "field fields kernels kernel raspberries raspberry herbs herb silva meat meats slash slashes lobe lobes"
+ },
+ "flower": {
+  "hint": "flowers and their parts",
+  "keys": [
+   "flower",
+   "flowers",
+   "flowering",
+   "blossom",
+   "blossoms",
+   "petal",
+   "petals",
+   "floral",
+   "bouquet"
+  ],
+  "words": "flower flowers bloom blooms blooming blossom blossoms bud buds petal petals stem stems pollen nectar sepal stamen bouquet bouquets posy posies garland wreath corsage buttonhole vase bulb bulbs seed seeds garden gardens meadow wildflower wildflowers florist floral flowery fragrant scent perfume bee bees butterfly rose daisy tulip lily poppy violet pansy orchid iris lilac lavender bluebell buttercup dandelion daffodil sunflower marigold carnation peony jasmine blossom thorn thorns",
+  "drop": "falls glad wheat medics medic almonds almond cauliflower broccoli clocks kernel kernels pokes poke hops hop thrift meat meats cheese cheeses galaxy galaxies indigo soy"
+ },
+ "bird": {
+  "hint": "birds and all things birdy",
+  "keys": [
+   "bird",
+   "birds",
+   "avian",
+   "feather",
+   "feathers",
+   "feathered",
+   "plumage",
+   "beak",
+   "beaks"
+  ],
+  "words": "bird birds birdie birdy chick chicks fledgling fledglings nestling hatchling egg eggs nest nests feather feathers plume plumes plumage down wing wings beak beaks bill claw claws talon talons tail perch perches flock flocks birdsong song chirp chirps tweet tweets twitter cheep coo hoot quack honk caw squawk warble trill birdhouse birdbath birdcage aviary roost roosts migrate migration flight fly flying hatch hatched preen eggshell eggshells wingspan feathered birdwatching"
+ },
+ "creature": {
+  "hint": "beasts and animal things",
+  "keys": [
+   "animal",
+   "animals",
+   "mammal",
+   "mammals",
+   "beast",
+   "beasts",
+   "livestock",
+   "zoology",
+   "hoof",
+   "hooves",
+   "paw",
+   "paws",
+   "fur",
+   "furry"
+  ],
+  "words": "animal animals beast beasts creature creatures critter critters pet pets wildlife mammal mammals reptile reptiles amphibian amphibians cub cubs pup pups puppy kitten foal calf lamb kid fawn joey litter herd herds pack packs flock pride paw paws hoof hooves claw claws tail tails fur furry fluffy whiskers mane horn horns antler antlers tusk tusks snout muzzle hide den dens lair burrow burrows warren kennel stable barn zoo farm fang fangs scales growl roar purr bark howl hibernate graze grazing pasture pastures hibernation",
+  "drop": "costa crosses fingers finger chest teeth back backs neck necks body bodies palm palms organ moustache moustaches mustache mustaches limb limbs regions region ball balls"
+ },
+ "food": {
+  "hint": "something to eat",
+  "keys": [
+   "food",
+   "foods",
+   "dish",
+   "meal",
+   "meals",
+   "edible",
+   "cuisine",
+   "cooking",
+   "cooked",
+   "baked"
+  ],
+  "words": "food foods meal meals snack snacks dish dishes feast feasts picnic lunch dinner breakfast supper brunch tea dessert pudding treat treats bite nibble crumb crumbs leftovers recipe recipes cook cooking baking bake kitchen oven pantry larder menu plate bowl spoon fork tasty yummy delicious hungry appetite baker bakers bakery cookbook",
+  "drop": "fast hotel hotels can cans brick bricks slaughter caves beech nightclub nightclubs cabaret intake uptake gritty staples staple additive additives consumption condemnation starvation starved starving fasting"
+ },
+ "bodypart": {
+  "hint": "a part of the body",
+  "keys": [
+   "anatomy",
+   "anatomical",
+   "limb",
+   "limbs",
+   "bone",
+   "bones",
+   "muscle",
+   "muscles"
+  ],
+  "words": "body head face eye eyes ear ears nose mouth lip lips tongue tooth teeth chin cheek cheeks jaw neck throat shoulder shoulders arm arms elbow wrist hand hands finger fingers thumb nail nails palm fist chest belly tummy stomach back spine hip hips leg legs knee knees ankle foot feet toe toes heel skin hair beard brow eyebrow eyelash forehead temple scalp skull brain heart lung lungs liver kidney bone bones muscle muscles blood vein veins rib ribs waist thigh shin calf bottom navel freckle freckles dimple pulse sweat breath",
+  "drop": "lenses"
+ },
+ "colour": {
+  "hint": "a hue or shade",
+  "keys": [
+   "color",
+   "colour",
+   "hue",
+   "hues",
+   "tint",
+   "pigment",
+   "dye"
+  ],
+  "words": "colour colours color colors hue hues shade shades tint tints tone pigment dye paint paints crayon crayons rainbow rainbows bright pale pastel vivid dark light golden silvery rosy coloured colorful colourful",
+  "drop": "does suit suits shot shots checked spotted"
+ },
+ "weapon": {
+  "hint": "for battle or the hunt",
+  "keys": [
+   "weapon",
+   "weapons",
+   "armor",
+   "armour",
+   "combat",
+   "warfare"
+  ],
+  "words": "weapon weapons sword swords blade blades dagger knife spear lance axe arrow arrows bow quiver shield shields armour armor helmet sheath scabbard hilt ammo bullet bullets cannon cannonball gun guns catapult sling slingshot club mace staff wand battle fight war warrior knight soldier archer duel"
+ },
+ "clothing": {
+  "hint": "something worn",
+  "keys": [
+   "garment",
+   "garments",
+   "clothing",
+   "clothes",
+   "worn",
+   "apparel",
+   "fabric",
+   "cloth"
+  ],
+  "words": "clothes clothing garment garments outfit outfits costume costumes uniform wardrobe fabric cloth cotton wool silk linen leather denim lace velvet button buttons zip zipper pocket pockets sleeve sleeves collar hem hood laces lace thread stitch needle sew tailor wear worn dressed",
+  "drop": "flag flags facing banner banners carpet carpets curtains curtain towels towel locker lockers tape tapes pins pin sails sail canvas sole condoms condom dresser dressers cot cots hardcover frontal boutique boutiques suitcase suitcases weed metallic screening screenings rep reps"
+ },
+ "building": {
+  "hint": "walls and a roof",
+  "keys": [
+   "building",
+   "buildings",
+   "house",
+   "houses",
+   "dwelling",
+   "architecture",
+   "roof"
+  ],
+  "words": "building buildings house houses home homes room rooms wall walls roof roofs door doors window windows floor floors ceiling stairs staircase step steps chimney porch attic cellar basement hall hallway corridor kitchen bedroom bathroom gate gates fence garden yard brick bricks stone mortar beam beams pillar column tower towers spire dome arch balcony doorway threshold street village town city builder architect",
+  "drop": "product products john johns plant plants works merchandise overlay overlays motif motifs heat heats facing line lines"
+ },
+ "drink": {
+  "hint": "something to drink",
+  "keys": [
+   "drink",
+   "drinks",
+   "beverage",
+   "beverages",
+   "brewed",
+   "liquor"
+  ],
+  "words": "drink drinks beverage sip gulp slurp swig thirst thirsty cup cups mug mugs glass glasses bottle bottles jug teapot kettle flask straw sippy brew toast cheers refreshment",
+  "drop": "helping can cans caves serving cabaret nightclub nightclubs magnum bar"
+ },
+ "vehicle": {
+  "hint": "something to ride or travel in",
+  "keys": [
+   "vehicle",
+   "vehicles",
+   "transport",
+   "transportation",
+   "aircraft",
+   "boat",
+   "boats",
+   "vessel"
+  ],
+  "words": "vehicle vehicles car cars wheel wheels tyre tire tyres tires engine motor brake brakes horn seat seats driver drive ride rides journey trip road roads track tracks rail rails station garage fuel petrol ticket passenger passengers pilot captain sail sails oar oars anchor deck port harbour harbor runway wing wings propeller",
+  "drop": "limited bowl local locals bottle bottles buckets bucket jars jar pan pans stocks basins basin bath baths container containers pot pots relocation spraying crucible boilers boiler countdown fore tin tins tub tubs well wells"
+ },
+ "metal": {
+  "hint": "metals and metalwork",
+  "keys": [
+   "metal",
+   "metals",
+   "metallic",
+   "alloy",
+   "ore",
+   "smelting"
+  ],
+  "words": "metal metals metallic alloy ore ingot nugget nuggets wire foil coin coins blacksmith smith forge anvil smelt rust rusty shiny polish chain chains nail nails bolt bolts tin can",
+  "drop": "leading window windows salt salts stopping concentrates concentrate poker vibes digs pave paves matte die dies spring springs pressing"
+ },
+ "music": {
+  "hint": "music and making it",
+  "keys": [
+   "music",
+   "musical",
+   "song",
+   "songs",
+   "melody",
+   "tune",
+   "singing",
+   "rhythm"
+  ],
+  "words": "music musical musician musicians song songs tune tunes melody melodies harmony rhythm beat beats note notes chord chords lyric lyrics verse chorus band bands choir orchestra concert concerts gig stage singer singers sing singing hum humming whistle drum drums piano guitar violin flute trumpet harp bell bells record records album radio dance disco opera tempo tempo encore applause",
+  "drop": "stress stresses sections section copyright sharp accidental dominant rendering tutor tutors register registers"
+ },
+ "water": {
+  "hint": "water and wet things",
+  "keys": [
+   "water",
+   "waters",
+   "aquatic",
+   "river",
+   "rivers",
+   "lake",
+   "lakes",
+   "stream",
+   "streams",
+   "sea",
+   "swimming"
+  ],
+  "words": "water waters wet damp soggy soaked splash splashes splashing drip drips droplet drop drops puddle puddles pond ponds pool pools lake lakes river rivers stream streams brook brooks creek spring springs well wells waterfall waterfalls fountain fountains sea seas ocean oceans wave waves tide tides surf foam bubble bubbles ripple ripples current flood rain raindrop shower bath swim swimming dive diving float boat ice snow mist fog steam dew tap soak soaking drench drenched wade paddle",
+  "drop": "open opens ways exploitation kicking dashboards dashboard fender fenders rotary interchange interchanges roundabouts roundabout wand wands warmer sealing heater heaters boiler boilers elbow elbows"
+ },
+ "fruit": {
+  "hint": "fruit and berries",
+  "keys": [
+   "fruit",
+   "fruits",
+   "berry",
+   "berries",
+   "citrus",
+   "orchard"
+  ],
+  "words": "fruit fruits fruity berry berries orchard orchards pip pips stone stones seed seeds peel rind skin core juice juicy ripe pulp jam jelly smoothie pie tart basket bowl harvest",
+  "drop": "crosses candy clocks ling brandy gin mixer mixers cooler danish phosphate phosphates"
+ },
+ "tool": {
+  "hint": "a tool or gadget",
+  "keys": [
+   "tool",
+   "tools",
+   "implement",
+   "implements",
+   "utensil",
+   "utensils"
+  ],
+  "words": "tool tools toolbox toolkit gadget gadgets kit workshop workbench shed handle blade nail nails screw screws bolt bolts nut nuts tape glue string rope wire",
+  "drop": "stitches stitch"
+ },
+ "furniture": {
+  "hint": "furniture and furnishings",
+  "keys": [
+   "furniture",
+   "furnishing",
+   "furnishings"
+  ],
+  "words": "furniture chair chairs table tables desk desks sofa sofas couch bench benches stool stools bed beds cot crib cradle bunk wardrobe cupboard cupboards dresser drawer drawers shelf shelves bookcase cabinet armchair recliner ottoman footstool beanbag hammock mirror lamp lamps rug rugs carpet carpets cushion cushions pillow pillows mattress quilt blanket curtain curtains"
+ },
+ "gem": {
+  "hint": "gems and jewellery",
+  "keys": [
+   "gem",
+   "gems",
+   "gemstone",
+   "jewel",
+   "jewels",
+   "jewelry",
+   "jewellery"
+  ],
+  "words": "gem gems gemstone gemstones jewel jewels jewellery jewelry crystal crystals treasure treasures ring rings necklace necklaces bracelet bracelets brooch earring earrings crown crowns tiara pendant locket sparkle sparkly glitter shiny facet carat",
+  "drop": "boutique boutiques matrix"
+ },
+ "myth": {
+  "hint": "myths, legends and fairy tales",
+  "keys": [
+   "myth",
+   "myths",
+   "mythology",
+   "mythical",
+   "legend",
+   "legendary",
+   "folklore",
+   "fairy"
+  ],
+  "words": "myth myths legend legends fable fables folklore fairytale fairytales tale tales saga quest hero heroes heroine monster monsters giant giants troll trolls dragon dragons unicorn unicorns fairy fairies elf elves goblin goblins gnome gnomes ogre ogres witch wizard spell curse castle kingdom princess prince knight treasure"
+ },
+ "bug": {
+  "hint": "bugs and creepy-crawlies",
+  "keys": [
+   "insect",
+   "insects",
+   "bug",
+   "bugs",
+   "arachnid",
+   "spider",
+   "spiders",
+   "larva",
+   "larvae",
+   "entomology"
+  ],
+  "words": "bug bugs insect insects beetle beetles creepy crawly critter wings antenna antennae feeler sting stinger buzz buzzing hive hives honeycomb nest web webs cobweb cocoon chrysalis larva larvae grub grubs egg eggs swarm colony anthill molehill beehive beehives",
+  "drop": "bot bots costa sparrow sparrows"
+ },
+ "sealife": {
+  "hint": "life in the sea",
+  "keys": [
+   "marine",
+   "fish",
+   "fishes",
+   "saltwater",
+   "ocean"
+  ],
+  "words": "fish fishes sea seas ocean oceans reef reefs coral shell shells seashell seashells fin fins gill gills scale scales tentacle tentacles claw claws pearl pearls seaweed kelp tide tides wave waves school shoal net nets aquarium beach rockpool fishbowl fishing fisherman",
+  "drop": "soup steak steaks meat meats ridley"
+ },
+ "vegetable": {
+  "hint": "vegetables and greens",
+  "keys": [
+   "vegetable",
+   "vegetables",
+   "veg",
+   "greens",
+   "salad"
+  ],
+  "words": "vegetable vegetables veg veggie veggies greens salad salads crop crops harvest allotment garden patch root roots leaf leaves pod pods soup stew",
+  "drop": "curry barks bark broth blanc stuffing jelly docks dock produces"
+ },
+ "sweet": {
+  "hint": "sweets and treats",
+  "keys": [
+   "sweet",
+   "sweets",
+   "candy",
+   "candies",
+   "dessert",
+   "desserts",
+   "confection",
+   "confectionery",
+   "chocolate"
+  ],
+  "words": "sweet sweets sweetie sweeties treat treats candy candies sugar sugary sweetener syrup honey icing frosting sprinkles glaze dessert desserts pudding puddings cake cakes bake bakery wrapper",
+  "drop": "apple apples pear pears melon melons strawberries strawberry blackberry blackberries flour tuck tucks sherry port ports banana bananas pineapple pineapples watermelon watermelons blueberry blueberries tonic tonics"
+ },
+ "sport": {
+  "hint": "sports and games of skill",
+  "keys": [
+   "sport",
+   "sports",
+   "athletic",
+   "athletics"
+  ],
+  "words": "sport sports game games team teams match matches race races goal goals score scores ball balls bat bats racket net nets pitch court field track stadium referee coach captain player players win wins trophy trophies medal medals champion cup league kick throw catch jump run running swim swimming training",
+  "drop": "tough save saves meets meet"
+ },
+ "job": {
+  "hint": "jobs and work",
+  "keys": [
+   "occupation",
+   "occupations",
+   "profession",
+   "professions",
+   "employment"
+  ],
+  "words": "job jobs work worker workers trade trades career careers boss employee staff wage wages office shop shift task tasks uniform tools",
+  "drop": "terminator biz bearers bearer bookings booking applicants applicant annexation retirement"
+ },
+ "weather": {
+  "hint": "weather and sky",
+  "keys": [
+   "weather",
+   "rain",
+   "snow",
+   "wind",
+   "winds",
+   "storm",
+   "storms",
+   "cloud",
+   "clouds",
+   "meteorological",
+   "climate"
+  ],
+  "words": "weather rain rainy raindrop raindrops drizzle shower showers downpour puddle puddles umbrella snow snowy snowflake snowflakes snowman sleet hail frost frosty ice icy icicle icicles wind windy breeze breezy gale gust storm storms stormy thunder lightning cloud clouds cloudy fog foggy mist misty sun sunny sunshine sunlight sunbeam rainbow sky skies heat hot cold chilly warm cool dry wet damp humid season seasons spring summer autumn winter forecast hailstone hailstones",
+  "drop": "nova offshore rift rifts chops chop lowering dunes dune severity eroded erosion smoke smokes ceiling ceilings"
+ },
+ "land": {
+  "hint": "land and landscape",
+  "keys": [
+   "land",
+   "landscape",
+   "terrain",
+   "hill",
+   "hills",
+   "mountain",
+   "mountains",
+   "valley",
+   "valleys",
+   "geography"
+  ],
+  "words": "land landscape ground earth soil dirt mud sand pebble pebbles rock rocks stone stones boulder boulders hill hills mountain mountains valley valleys meadow meadows field fields forest woods jungle desert beach coast shore cliff cliffs cave caves island islands lake river plain prairie moor heath marsh swamp bog glen dale ridge peak summit volcano canyon gorge plateau tundra glacier dune dunes cove bay path trail countryside",
+  "drop": "site sites area areas open opens flat common commons col premises manure lot neck necks"
+ },
+ "space": {
+  "hint": "space and the sky at night",
+  "keys": [
+   "planet",
+   "planets",
+   "star",
+   "stars",
+   "astronomy",
+   "astronomical",
+   "orbit",
+   "galaxy",
+   "celestial",
+   "moon"
+  ],
+  "words": "space star stars starry sun moon moons planet planets comet comets asteroid asteroids meteor meteors meteorite galaxy galaxies universe cosmos cosmic nebula orbit orbits rocket rockets astronaut astronauts alien aliens satellite satellites telescope eclipse constellation constellations sky night stardust spaceship spacecraft gravity crater craters lunar solar starlight moonlight",
+  "drop": "canal canals maria mare mares volcano volcanoes"
+ },
+ "shape": {
+  "hint": "shapes and forms",
+  "keys": [
+   "shape",
+   "shaped",
+   "geometry",
+   "geometric",
+   "polygon"
+  ],
+  "words": "shape shapes circle circles square squares triangle triangles rectangle oval diamond star heart cube sphere cone cylinder pyramid prism hexagon pentagon octagon crescent spiral ring line lines curve curves dot dots point arrow cross zigzag wedge arc ellipse oblong round angle corner edge side",
+  "drop": "key keys spoon spoons pills pill shoe consistency basins basin resilience hopper hoppers lenses carvings carving toby grand stone stones spring springs"
+ },
+ "dance": {
+  "hint": "dancing",
+  "keys": [
+   "dance",
+   "dancing",
+   "dancer",
+   "dances",
+   "ballet",
+   "ballroom"
+  ],
+  "words": "dance dances dancing dancer dancers ballet ballerina twirl spin step steps leap hop skip shuffle sway groove move moves disco ball ballroom partner rhythm music stage tutu tiptoe pirouette",
+  "drop": "formal pas"
+ },
+ "game": {
+  "hint": "games and toys",
+  "keys": [
+   "toy",
+   "toys",
+   "puzzle",
+   "puzzles",
+   "plaything"
+  ],
+  "words": "game games toy toys play playing player players puzzle puzzles riddle quiz doll dolls teddy kite kites ball balls balloon balloons block blocks dice cards card board marbles skittles hopscotch tag yoyo spinning top swing swings slide seesaw sandpit playground fun win prize",
+  "drop": "revoke"
+ },
+ "family": {
+  "hint": "family and home",
+  "keys": [
+   "family",
+   "relative",
+   "relatives",
+   "parent",
+   "parents",
+   "offspring",
+   "sibling",
+   "kin"
+  ],
+  "words": "family families home relative relatives parent parents mum mom mummy mother dad daddy father brother sister sibling son daughter baby babies child children kid kids twin twins grandma granny gran nan nana grandpa grandad grandfather grandmother aunt auntie uncle cousin cousins nephew niece husband wife spouse wedding household kin hug hugs love toddler toddlers newborn",
+  "drop": "status tier tiers shade multiplication relocation incest abduction abductions sheikh propagation grade grades level levels rank ranks"
+ },
+ "sound": {
+  "hint": "a sound or noise",
+  "keys": [
+   "sound",
+   "sounds",
+   "noise",
+   "noises",
+   "noisy",
+   "loud",
+   "audible",
+   "acoustic"
+  ],
+  "words": "sound sounds noise noises noisy loud quiet silent silence hush echo echoes bang boom crash clang clatter thud thump buzz hum hiss pop crack snap click tick tock ding dong ring chime beep honk toot whistle squeak creak rattle rumble roar growl bark meow moo oink quack tweet chirp howl hoot whisper shout scream yell giggle laugh splash drip crunch music song voice",
+  "drop": "form forms films film movies movie mike pic pics keen intensity tears languages language piano multimedia fray melee vibes outcry ovation vowel vowels"
+ },
+ "magic": {
+  "hint": "magic and spells",
+  "keys": [
+   "magic",
+   "magical",
+   "spell",
+   "spells",
+   "witch",
+   "wizard",
+   "sorcery",
+   "enchanted",
+   "supernatural"
+  ],
+  "words": "magic magical spell spells charm charms curse curses wand wands potion potions wizard wizards witch witches sorcerer sorcery enchant enchanted enchantment hex jinx abracadabra alchemy rune runes elixir amulet talisman cauldron broomstick crystal prophecy fortune trick tricks illusion conjure bewitch sparkle glitter fairy fairies wish wishes mystic mystical",
+  "drop": "religions religion faith faiths divinity"
+ }
+}

@@ -60,6 +60,7 @@ FIELDS = {
     'drink':     dict(roots=[('beverage', 1), ('alcohol', 1)], hint='something to drink'),
     'bird':      dict(roots=[('bird', 1)], hint='feathered flier'),
     'tree':      dict(roots=[('tree', 1)], hint='trunk and crown'),
+    'plant':     dict(roots=[('plant', 2)], hint='growing green things', all_extra=True),   # WordNet's species are many and obscure
     'flower':    dict(roots=[('flower', 1), ('flower', 2)], hint='bloom or blossom'),
     'feeling':   dict(roots=[('feeling', 1), ('emotion', 1)], lex='noun.feeling', hint='of the heart'),
     'vehicle':   dict(roots=[('vehicle', 1), ('craft', 2)], hint='it carries you'),
@@ -646,6 +647,8 @@ for name, spec in FIELDS.items():
                 lexmatch = True
         if best is None and not lexmatch:
             continue
+        if spec.get('all_extra') and (best is None or best['rank'] > 1):
+            continue   # a looser field: only words whose main sense belongs to it
         t = TIER[INDEX[w]]
         prominent = False
         if best is not None:
@@ -659,7 +662,7 @@ for name, spec in FIELDS.items():
                 if name != 'colour' and noun_tag * 4 < other_tag and best['tag'] < 3:
                     prominent = False
         known = t <= 3 or (t == 4 and len(ss) <= 2)
-        if prominent and known:
+        if prominent and known and not spec.get('all_extra'):
             core.add(w)
         else:
             extra.add(w)
@@ -747,7 +750,7 @@ for w in ('doubt', 'happy', 'sad', 'angry', 'afraid', 'lonely', 'curious', 'trus
 LEX_OK = {
     'creature': {'noun.animal'}, 'food': {'noun.food', 'noun.plant'}, 'bodypart': {'noun.body', 'noun.animal'},
     'colour': {'noun.attribute', 'adj.all'}, 'weapon': {'noun.artifact'}, 'clothing': {'noun.artifact'},
-    'building': {'noun.artifact', 'noun.location'}, 'drink': {'noun.food'}, 'bird': {'noun.animal'}, 'tree': {'noun.plant'},
+    'building': {'noun.artifact', 'noun.location'}, 'drink': {'noun.food'}, 'bird': {'noun.animal'}, 'tree': {'noun.plant'}, 'plant': {'noun.plant'},
     'flower': {'noun.plant'}, 'feeling': {'noun.feeling', 'noun.state', 'noun.attribute', 'noun.cognition', 'adj.all', 'verb.emotion'},
     'vehicle': {'noun.artifact'}, 'metal': {'noun.substance', 'noun.artifact'}, 'music': {'noun.artifact', 'noun.communication', 'noun.act', 'noun.attribute'},
     'water': {'noun.object', 'noun.location', 'noun.substance', 'noun.phenomenon', 'noun.artifact'}, 'fruit': {'noun.food', 'noun.plant'},
@@ -799,6 +802,107 @@ for name, c in CUR.items():
                 if pl in INDEX and accepted.get(pl) == w: core.add(pl); extra.discard(pl)
         else:
             print(f'  curation: {w!r} ({name}) not in dictionary')
+
+# ---------------------------------------------------------------------------------------------
+# Topical layer (data/topics.json). A field means 'anything to do with X', not only 'a kind of X':
+# TREE takes leaf, bark, branch, acorn and forest as well as oak and pine. Three sources:
+#   1. hand-picked topic words  -> clear members (core)
+#   2. WordNet meronyms (parts, substances, members) of the field's roots and of its members: a
+#      tree's trunk and crown, a bird's wing and beak, a flower's petal  -> core when known, else extra
+#   3. senses whose WordNet definition mentions the topic ('acorn: fruit of the oak tree', 'bark:
+#      tough covering of the woody stems ... of trees')  -> looser members (extra)
+# ---------------------------------------------------------------------------------------------
+TOPICS = {k: v for k, v in json.load(open(os.path.join(HERE, 'topics.json'))).items() if not k.startswith('_')}
+# broad kinds of word a topic may also take, beyond the field's own (LEX_OK): the stuff and places of trees,
+# the bodies of animals, the qualities of weather...
+TOPIC_LEX = {
+    'tree': {'noun.substance', 'noun.object', 'noun.location'}, 'plant': {'noun.substance', 'noun.object', 'noun.location', 'noun.food'},
+    'flower': {'noun.substance'}, 'bird': {'noun.body', 'noun.artifact'}, 'creature': {'noun.body', 'noun.group', 'noun.location'},
+    'bug': {'noun.body', 'noun.artifact', 'noun.group'}, 'sealife': {'noun.body', 'noun.object', 'noun.location'},
+    'bodypart': {'noun.substance'}, 'food': {'noun.artifact', 'noun.act', 'adj.all'}, 'drink': {'noun.artifact', 'noun.substance'},
+    'water': {'noun.act', 'adj.all'}, 'weather': {'noun.object', 'noun.time'}, 'land': {'noun.substance'},
+    'space': {'noun.phenomenon', 'noun.artifact', 'noun.location', 'adj.pert'}, 'music': {'noun.person', 'noun.event'},
+    'sport': {'noun.artifact', 'noun.person', 'noun.event', 'noun.location'}, 'game': {'noun.person'}, 'dance': {'noun.person', 'noun.event'},
+    'magic': {'noun.act', 'noun.artifact', 'noun.person', 'noun.cognition'}, 'myth': {'noun.artifact', 'noun.communication'},
+    'job': {'noun.act', 'noun.artifact'}, 'family': {'noun.group', 'noun.state', 'noun.act'}, 'gem': {'noun.artifact'},
+    'metal': {'noun.artifact'}, 'vehicle': {'noun.act', 'noun.person'}, 'clothing': {'noun.substance', 'noun.artifact'},
+    'colour': {'noun.substance', 'noun.artifact'}, 'sound': {'noun.artifact'}, 'shape': {'noun.object'}, 'sweet': {'noun.artifact'},
+    'fruit': {'noun.food', 'noun.plant'}, 'vegetable': {'noun.food', 'noun.plant'},
+}
+LIVING = {'tree', 'plant', 'flower', 'fruit', 'vegetable', 'bird', 'creature', 'bug', 'sealife'}
+# for a few topics the field's own kinds are too wide for these looser passes
+TOPIC_LEX_ONLY = {
+    'bodypart': {'noun.body'}, 'creature': {'noun.animal', 'noun.body'}, 'bird': {'noun.animal', 'noun.body'},
+    'water': {'noun.object', 'noun.location', 'noun.phenomenon', 'noun.artifact', 'noun.act'},
+    'tree': {'noun.plant', 'noun.object', 'noun.location', 'noun.substance'}, 'flower': {'noun.plant'},
+}
+GLOSS_WORDS = {}
+for key, syn in SYN.items():
+    GLOSS_WORDS[key] = set(re.findall(r'[a-z]+', syn['gloss'].split(';')[0].lower()))
+MERO = ('%p', '%s', '%m')
+def add_core(name, w):
+    core, extra = FIELD_OUT[name]
+    if w in INDEX:
+        core.add(w); extra.discard(w)
+        for pl in inflections(w, {'n'}):
+            if pl in INDEX and accepted.get(pl) == w and TIER[INDEX[pl]] <= 3: core.add(pl); extra.discard(pl)
+def add_extra(name, w):
+    core, extra = FIELD_OUT[name]
+    if w in INDEX and w not in core:
+        extra.add(w)
+        for pl in inflections(w, {'n'}):
+            if pl in INDEX and accepted.get(pl) == w and pl not in core: extra.add(pl)
+topic_stats = {}
+for name, T in TOPICS.items():
+    if name not in FIELD_OUT: continue
+    core, extra = FIELD_OUT[name]
+    n0 = len(core) + len(extra)
+    if T.get('hint'): FIELDS[name]['hint'] = T['hint']
+    for w in T.get('words', '').split():
+        if w in INDEX: add_core(name, w)
+    # meronyms of the roots (core when known) and of every member's main sense (extra; core when well known)
+    roots = {root_offset(l, s_) for l, s_ in FIELDS[name]['roots']} if name in FIELDS else set()
+    # members' parts only for living things (an oak's acorn, a pine's cone, a fish's fin); for made
+    # things they drift (a coat's arm, a car's bottle-holder)
+    members = [w for w in core if w in WN_LOWER][:4000] if name in LIVING else []
+    sources = [(('n', r), True) for r in roots]
+    for w in members:
+        offs = IDX['n'].get(w, [])
+        if offs: sources.append((('n', offs[0]), False))
+    # only words of the right broad kind (lexicographer file) for the topic: 'university' ('a body of
+    # faculty') is not a body part, 'ruler' ('a stick of wood') is not about trees
+    topic_lex = TOPIC_LEX_ONLY.get(name) or (LEX_OK.get(name, set()) | TOPIC_LEX.get(name, set()))
+    for key, from_root in sources:
+        for sym, o2, p2 in SYN[key]['ptrs']:
+            if sym not in MERO or p2 != 'n': continue
+            for lem in SYN[('n', o2)]['words']:
+                if lem != lem.lower() or '_' in lem or lem not in INDEX: continue
+                # only when that part is what the word mainly means ('cone' yes; 'key', a winged fruit, no)
+                if SYN[('n', o2)]['lex'] in topic_lex and IDX['n'].get(lem, [None])[0] == o2: add_extra(name, lem)
+    # definitions that mention the topic: only a word's main sense, so a stray minor sense does not count
+    keys = set(T.get('keys', []))
+    if keys:
+        for (p_, off), syn in SYN.items():
+            if p_ not in ('n', 'a') or syn['lex'] not in topic_lex or not (GLOSS_WORDS[(p_, off)] & keys): continue
+            for lem in syn['words']:
+                if lem != lem.lower() or '_' in lem or lem not in INDEX: continue
+                offs = IDX[p_].get(lem, [])
+                if off in offs[:1]: add_extra(name, lem)
+    # derived forms of clear members, as looser members: blossoming, feathered, rooted
+    # (splitting words into compounds was tried and dropped: 'stir'+'ring', 'fee'+'ling' made it noise)
+    core_now = {w for w in core if len(w) >= 4 and TIER[INDEX[w]] <= 2}
+    for w in WORDS:
+        if w in core or w in extra or len(w) < 6: continue
+        # (-er and -y forms were tried and dropped: treasurer, sander, banker, treaty)
+        for suf, back in (('ing', ''), ('ing', 'e'), ('ed', ''), ('ed', 'e'), ('ish', '')):
+            if w.endswith(suf):
+                st = w[:-len(suf)] + back
+                if st in core_now or (len(st) >= 5 and st[-1] == st[-2] and st[:-1] in core_now):
+                    extra.add(w); break
+    for w in T.get('drop', '').split():
+        core.discard(w); extra.discard(w)
+    topic_stats[name] = len(core) + len(extra) - n0
+print('  topical layer: ' + ', '.join(f'{k} +{v}' for k, v in topic_stats.items()))
 
 afinn = {}
 for line in read_lines(os.path.join(RAW, 'AFINN-en-165.txt')):

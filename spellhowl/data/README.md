@@ -24,10 +24,27 @@ adjectives WordNet links to feeling nouns (happiness → happy), plus main-sense
 adjective seeds, since WordNet files many feelings outside `noun.feeling` and has no feeling
 adjectives there at all.
 
-Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, flower,
+Fields: creature, food, bodypart, colour, weapon, clothing, building, drink, bird, tree, plant, flower,
 feeling, vehicle, metal, music, water, fruit, tool, furniture, gem, myth, bug, sealife, vegetable,
 sweet, sport, job, weather, land, space, shape, dance, game, family, sound, magic, plus the
 connotation fields dark and bright.
+
+**Fields are topical: "anything to do with X", not only "a kind of X".** TREE takes leaf, bark,
+branch, acorn, sap and forest as well as oak and pine; BIRD takes wing, beak, nest and flock. On top
+of the kinds-of sources below, a topical layer (`topics.json`, applied last) adds:
+1. hand-picked topic words for every field: clear members (core);
+2. WordNet part, substance and member meronyms of each field's roots (a tree's trunk and crown), and
+   for living things also of each member (an oak's acorn, a fish's fin), but only where that part is
+   the word's main sense and of a fitting broad kind (lexicographer file): looser members (extra);
+3. words whose main sense's WordNet definition mentions the topic (unambiguous keywords per field:
+   tree, timber, conifer...; never generic ones like *body* or *device*), again only of a fitting kind:
+   extra;
+4. -ing / -ed / -ish forms of clear members (blossoming, feathered): extra;
+5. a short per-field drop list for what still drifts (a hotel is not FOOD, a spoon not a SHAPE).
+Splitting words into compounds (bee+hive) and -er / -y forms were tried and dropped: too much noise
+(stir+ring, treasurer). A new field, PLANT (leaf, grass, moss, seed, vine...), joins the battle
+menus and the NATURE rule (the union of the nature fields) used when naming the professor and the
+village. Each field's chip hint comes from `topics.json` (TREE: "trees and all about them").
 
 **Coverage, erring on inclusion.** Each field is the union of: WordNet (hypernym roots per field,
 broadened with roots such as tune, ice, mercantile establishment), Wiktionary topic categories

@@ -421,6 +421,8 @@ bewitchingly
 bid
 bidder
 bidders
+bided
+biding
 bids
 bigheaded
 bighearted
@@ -604,9 +606,7 @@ burbliest
 burbling
 burbly
 buss
-bussed
 busses
-bussing
 buttonlike
 buttony
 butty
@@ -1570,8 +1570,10 @@ fight
 fighter
 fighters
 fights
+fined
 finest
 finests
+fining
 fireball
 fireplace
 fireplaces
@@ -1704,6 +1706,7 @@ frothinesses
 froths
 fulfill
 fulfilled
+fulfilling
 fulfillment
 fulfillments
 fulfills
@@ -2100,7 +2103,6 @@ honors
 honoured
 honouring
 hoorays
-hoped
 hopefully
 hopefulnesses
 hopefuls
@@ -2495,6 +2497,7 @@ liveliest
 liveliness
 livelinesses
 lives
+livest
 loaded
 loftier
 loftiest
@@ -2811,7 +2814,6 @@ okayed
 okaying
 okays
 one
-oner
 ones
 opalescent
 opaline
@@ -2868,7 +2870,6 @@ pacifying
 pal
 paladin
 paladins
-paled
 palled
 pallier
 palliest
@@ -3684,7 +3685,6 @@ sinless
 sinlessness
 sinlessnesses
 sinuous
-skied
 skies
 skilful
 skillful
@@ -4160,6 +4160,8 @@ tolerant
 tonic
 tonics
 top
+toped
+toping
 topping
 toppingly
 tops
@@ -4429,8 +4431,6 @@ windinesses
 windless
 winds
 windy
-wined
-wining
 wink
 winked
 winkle

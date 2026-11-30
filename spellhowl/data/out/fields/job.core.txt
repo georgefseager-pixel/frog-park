@@ -81,6 +81,8 @@ bombardier
 bookbinder
 bookkeeper
 bookkeepers
+boss
+bosses
 bosun
 bricklayer
 bricklayers
@@ -99,7 +101,9 @@ captain
 captains
 cardiologist
 cardiologists
+career
 careerist
+careers
 caregiver
 caregivers
 caretaker
@@ -165,6 +169,7 @@ consul
 consuls
 conveyancer
 cook
+cookies
 cooks
 cooky
 copilot
@@ -248,6 +253,8 @@ electrician
 electricians
 embalmer
 embryologist
+employee
+employees
 endocrinologist
 engineer
 engineers
@@ -377,6 +384,8 @@ jeweler
 jewelers
 jeweller
 jewellers
+job
+jobs
 joiner
 joiners
 journeyman
@@ -473,9 +482,11 @@ nutritionist
 nutritionists
 obstetrician
 obstetricians
+office
 officeholder
 officer
 officers
+offices
 official
 officials
 oncologist
@@ -573,6 +584,7 @@ prosecutor
 prosecutors
 prospector
 prospectors
+proves
 psychiatrist
 psychiatrists
 psychoanalyst
@@ -658,7 +670,11 @@ setter
 setters
 shepherd
 shepherds
+shift
+shifts
 shipwright
+shop
+shops
 shrink
 shrinks
 singer
@@ -682,8 +698,10 @@ specialists
 spotter
 spotters
 sprog
+staff
 staffer
 staffers
+staffs
 steerer
 steward
 stewardess
@@ -702,6 +720,8 @@ surgeons
 tailor
 tailors
 tanner
+task
+tasks
 taxidermist
 taxman
 teacher
@@ -716,8 +736,11 @@ therapist
 therapists
 tinker
 tinsmith
+tools
 tracker
 trackers
+trade
+trades
 translator
 translators
 trapper
@@ -743,6 +766,8 @@ umpire
 umpires
 undertaker
 undertakers
+uniform
+uniforms
 upholsterer
 urologist
 urologists
@@ -762,6 +787,8 @@ vicars
 vizier
 volunteer
 volunteers
+wage
+wages
 wainwright
 waiter
 waiters
@@ -784,6 +811,7 @@ wizard
 wizards
 woodcarver
 woodworker
+work
 worker
 workers
 workman

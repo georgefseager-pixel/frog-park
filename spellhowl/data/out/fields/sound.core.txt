@@ -114,6 +114,7 @@ hubbub
 hum
 humming
 hums
+hush
 hushing
 jingle
 jingles
@@ -122,6 +123,7 @@ knocking
 knocks
 laugh
 laughs
+loud
 meow
 meows
 mew
@@ -130,11 +132,13 @@ moos
 murmur
 murmuring
 murmurs
+music
 muttering
 neigh
 neighs
 noise
 noises
+noisy
 oink
 oinks
 patter
@@ -156,6 +160,7 @@ purrs
 quack
 quacks
 quaver
+quiet
 racket
 rackets
 rale
@@ -186,10 +191,17 @@ shout
 shouts
 shriek
 shrieks
+silence
+silences
+silent
 slam
 slams
 snap
 snaps
+song
+songs
+sound
+sounds
 spatter
 spattering
 splash
@@ -236,6 +248,8 @@ tweets
 twitter
 uproar
 vibrato
+voice
+voices
 whack
 whir
 whirring
