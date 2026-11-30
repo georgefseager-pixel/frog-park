@@ -24,7 +24,12 @@ def balance():
 
 def call(endpoint, payload, tag, outdir="."):
     t0 = time.time()
-    res = _req("POST", endpoint, payload)
+    for attempt in range(8):
+        try:
+            res = _req("POST", endpoint, payload); break
+        except RuntimeError as e:
+            if str(e).startswith("429") and attempt < 7: time.sleep(10 + 5 * attempt); continue
+            raise
     job = res.get("background_job_id")
     if job:
         while True:

@@ -485,3 +485,25 @@ tools/pixellab/
   post.py    # cleanup, baseline, palette lock, composites, metadata
   sheet.py   # contact sheets
 ```
+
+## 13. Lessons from the style lock (M1, Nov 2026)
+
+What actually works, learned the hard way. These override anything above that disagrees.
+
+- **Anchor:** Friggle = `pixen` text generation, seed 59 (`art/raw/friggle/A_pixen_59.png` → `art/approved/friggle/master.png`).
+  Tiggle = edit of a first derivation (`tiggle_new_c`) with "brighter, more vivid lime, softly fluffy" (`tiggle_fluff_8`).
+- **The frog-eye problem is real and frequent.** Asked for an expression, the edit model often draws a *second* pair
+  of eyes mid-face, or moves the eyes down off the bumps. You spotted the first case; the gates now catch all of them.
+- **Prompt wording that keeps eyes on the bumps:** describe changes to "the eyes on his head-bumps", and for faces that
+  need eyelid changes: *"Do not add any eyes: only the eyelids of his existing eyes on top of his head …"*.
+- **Poses are two steps.** Step 1: *"Change only his pose: … His head and face stay exactly as they are, unchanged."*
+  Step 2 (if the face must change): a face edit on the step-1 result (`gen_expr.py --base … --as …`).
+- **Frog face gates** (in `post.py`, zones measured per frog in `bible.json`):
+  G3_face (white eye-whites or a mirrored pair of dark pupils in the face zone), G3_band (new ink between the
+  eyes and the mouth, beyond what the master has there: the nostrils), G3_eyes (each bump still holds an eye,
+  centred within 6–7 px of the master's).
+- **Review at 3× or more, head close-ups.** A 2× full-body sheet hid the first double-eyes. A gate failure is only
+  ever overridden after a zoomed-in look, and the reason goes in the manifest.
+- **Tiny artefacts** (a stray mark or two) are erased locally by resampling neighbouring fur, never redrawn by hand.
+- **Dropped:** Friggle's desk-slam pose (every candidate drew its own desk, clashing with the court bench): a slam is
+  the point pose plus a screen shake. Tiggle's sleepy (every candidate drew a second pair of closed eyes).

@@ -1,0 +1,331 @@
+{
+ "chars/friggle/bow": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/bow_s103.png"
+ },
+ "chars/friggle/determined": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0003,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 0.994
+  },
+  "source": "art/raw/friggle/determined_s101.png"
+ },
+ "chars/friggle/laugh": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0077,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/laugh_s104.png"
+ },
+ "chars/friggle/nervous": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0179,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.092
+  },
+  "source": "art/raw/friggle/nervous_s101.png"
+ },
+ "chars/friggle/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0064
+  },
+  "source": "art/raw/friggle/A_pixen_59.png"
+ },
+ "chars/friggle/point": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/determined_s102.png"
+ },
+ "chars/friggle/present": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "-12 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/pose_present_s102.png"
+ },
+ "chars/friggle/sad": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 0.988
+  },
+  "source": "art/raw/friggle/sad_s102.png"
+ },
+ "chars/friggle/shocked": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0084,
+   "G4_height": 1.061
+  },
+  "source": "art/raw/friggle/T_A_pixen_59_shocked.png"
+ },
+ "chars/friggle/smile": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/smile_s101.png"
+ },
+ "chars/friggle/surprised": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/surprised_s100.png"
+ },
+ "chars/friggle/tea": {
+  "approved": "2026-11-30",
+  "forced": true,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0025,
+   "G3_face": "white blob(s) below the eyes [(39, 90)]",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/tea_s102.png"
+ },
+ "chars/friggle/thinking": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/friggle/thinking_s101.png"
+ },
+ "chars/tiggle/crying": {
+  "approved": "2026-11-30",
+  "forced": true,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0633,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.038
+  },
+  "source": "art/raw/tiggle/crying_s100.png"
+ },
+ "chars/tiggle/determined": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/determined_s103.png"
+ },
+ "chars/tiggle/happy": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0292,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/happy_s100.png"
+ },
+ "chars/tiggle/neutral": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0
+  },
+  "source": "art/raw/m1/tiggle_fluff_8.png"
+ },
+ "chars/tiggle/pose_excited": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0011,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 0.985
+  },
+  "source": "art/raw/tiggle/pose_excited_s100.png"
+ },
+ "chars/tiggle/pose_fib": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0035,
+   "G3_band": "-6 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.03
+  },
+  "source": "art/raw/tiggle/pose_fib_s101.png"
+ },
+ "chars/tiggle/pose_point": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0015,
+   "G3_band": "+6 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/pose_point_s101.png"
+ },
+ "chars/tiggle/pose_proud": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.001,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/pose_proud_s103.png"
+ },
+ "chars/tiggle/pout": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.012,
+   "G3_band": "+3 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/pout_s100.png"
+ },
+ "chars/tiggle/sad": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0059,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/sad_s100.png"
+ },
+ "chars/tiggle/scared": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0002,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.038
+  },
+  "source": "art/raw/tiggle/scared_s103.png"
+ },
+ "chars/tiggle/sleepy": {
+  "approved": "2026-11-30",
+  "forced": true,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0017,
+   "G3_band": "+78 dark px between eyes and mouth",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/sleepy_s100.png"
+ },
+ "chars/tiggle/surprised": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0039,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.008
+  },
+  "source": "art/raw/tiggle/surprised_s103.png"
+ },
+ "chars/tiggle/thinking": {
+  "approved": "2026-11-30",
+  "forced": false,
+  "gates": {
+   "G1_size": true,
+   "G2_drift": 0.0009,
+   "G3_band": "+0 dark px between eyes and mouth",
+   "G3_eyes": "ok",
+   "G3_face": "ok",
+   "G4_height": 1.0
+  },
+  "source": "art/raw/tiggle/thinking_s100.png"
+ }
+}

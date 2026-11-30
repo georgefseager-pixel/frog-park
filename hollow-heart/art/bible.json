@@ -10,7 +10,7 @@
     "style_suffix_character": "STYLE: charming storybook pixel art, chibi proportions with a big round head and small soft body, expressive face, clean dark plum outline, soft 3-tone cel shading, warm light from the upper left, plush fabric texture, visible stitched seams, no background",
     "style_suffix_background": "STYLE: cosy painterly pixel art, rich but slightly muted colours, soft warm light, gentle shading, no characters, no text",
     "style_suffix_item": "STYLE: cute pixel art, clean dark plum outline, soft cel shading, warm light from upper left",
-    "frog_eyes_clause": ", eyes stay on top of his head on the bumps",
+    "frog_eyes_clause": ". His ONLY eyes are the two big round eyes on the bumps on top of his head (any eyebrows go on those bumps). Never draw eyes on his face",
     "edit_template": "{expression}. Keep everything else exactly the same: same character, same {outfit_short}, same colours, same size and proportions{eyes_clause}.",
     "derive_template": "Turn him into a {species} plush toy: {identity_short}, wearing {outfit_short}. Same cute chibi style, same pose, same size and outline. {extra}",
     "background_template": "{description}. Straight-on front view like a stage set, centred, clear empty floor space in the middle foreground for characters to stand. Victorian 1880s, lit by {lighting}. {style}",
@@ -111,20 +111,49 @@
       ],
       "expressions": {
         "neutral": "Calm, polite expression with a gentle closed wavy smile",
-        "smile": "Warm happy expression: eyes curved into happy arcs, wavy smile wider",
-        "laugh": "Laughing politely: eyes squeezed shut in happy arcs, mouth open in a wavy laugh, one hand raised to his mouth",
-        "thinking": "Thinking pose: one hand raised to his chin, eyelids half-lowered, thoughtful small smile",
-        "surprised": "Surprised: eyes wide, brows raised high above his eyes, small round open mouth",
-        "shocked": "Utterly shocked: eyes huge with tiny pupils, mouth wide open, both hands raised, a sweat drop flying off his head",
-        "nervous": "Nervous: a big sweat drop on his head, wobbly uncertain smile, one hand tugging his collar",
-        "determined": "Determined expression: eyelids lowered, brows angled down over his eyes, wavy smile pressed into a firm line",
-        "point": "Dramatic pose: right arm thrust forward pointing a finger at the viewer, left hand gripping his lapel, determined frown",
-        "present": "Presenting evidence: holding a sheet of paper up towards the viewer with one hand, confident smile",
-        "slam": "Slamming both hands down on a desk in front of him, leaning forward, intense determined look",
-        "sad": "Sad: eyes downcast with drooping lids, brows tilted up in the middle, wavy smile turned into a small frown",
-        "bow": "Polite gentleman's bow: bending forward at the waist, one hand on his chest, eyes closed",
-        "tea": "Sipping from a small teacup held in both hands, eyes closed contentedly"
-      }
+        "smile": "Warm happy expression: the eyes on his head-bumps curve into happy closed arcs, and his one wavy stitched smile grows a little wider. Nothing else on his face",
+        "laugh": "Laughing politely: the eyes on his head-bumps squeezed shut in happy arcs, mouth open in a wavy laugh, one hand raised to his mouth",
+        "thinking": "Thinking pose: one hand raised to his chin, the eyes on his head-bumps half-lidded, a thoughtful small smile",
+        "surprised": "Surprised: the eyes on his head-bumps wide, small eyebrows raised on the bumps, a small round open mouth",
+        "shocked": "Utterly shocked: the eyes on his head-bumps huge with tiny pupils, mouth wide open, both hands raised, a sweat drop flying off his head",
+        "nervous": "Nervous: a big sweat drop on his head, the eyes on his head-bumps darting sideways, a wobbly uncertain smile, one hand tugging his collar",
+        "determined": "Determined: the eyes on his head-bumps narrow, small eyebrows angled down on the bumps, his wavy smile pressed into a firm line",
+        "point": "Dramatic pose: right arm thrust forward pointing a finger at the viewer, left hand gripping his lapel. His face stays exactly the same as before, except his wavy smile becomes a firm determined line",
+        "present": "Holding a sheet of paper up towards the viewer with one hand. His face stays exactly the same as before, with a confident smile",
+        "slam": "Slamming both hands flat on a desk in front of him, leaning forward. His face stays exactly the same as before, except his wavy smile becomes a firm determined line",
+        "sad": "Sad: the eyes on his head-bumps downcast with drooping lids, his wavy smile turned into a small frown",
+        "bow": "Polite gentleman's bow: bending forward at the waist, one hand on his chest, the eyes on his head-bumps closed contentedly",
+        "tea": "Holding a small teacup to his mouth with both hands. His face stays exactly the same as before",
+        "pose_point": "Change only his pose: right arm thrust forward pointing a finger at the viewer, left hand gripping his lapel. His head and face stay exactly as they are, unchanged",
+        "pose_present": "Change only his pose: he holds a sheet of paper up beside him with one hand. His head and face stay exactly as they are, unchanged",
+        "pose_slam": "Change only his pose: both hands slammed flat on a desk in front of him, leaning forward slightly. His head and face stay exactly as they are, unchanged"
+      },
+      "face_zone": [
+        30,
+        54,
+        130,
+        92
+      ],
+      "eye_boxes": [
+        [
+          36,
+          24,
+          64,
+          54
+        ],
+        [
+          94,
+          24,
+          124,
+          54
+        ]
+      ],
+      "brow_band": [
+        50,
+        58,
+        110,
+        65
+      ]
     },
     "tiggle": {
       "name": "Tiggle Taggle",
@@ -188,21 +217,47 @@
         "sad"
       ],
       "expressions": {
-        "neutral": "Bright curious expression, straight smile",
-        "happy": "Very happy: eyes curved into happy arcs, big open grin",
-        "excited": "Excited: both arms thrown up in the air, eyes sparkling, mouth wide open in a cheer",
-        "thinking": "Copying a grown-up thinking pose: one hand on his chin, eyes squinted, trying to look clever",
-        "surprised": "Surprised: eyes wide, small round open mouth, arms out to the sides",
-        "scared": "Scared: eyes wide and wobbly, mouth a wavering line, hands clutched together under his chin",
-        "pout": "Pouting: cheeks puffed, eyes narrowed, arms folded",
-        "crying": "Crying: big tears streaming from his eyes, mouth open in a wail",
-        "determined": "Determined: brows down over his eyes, mouth set firm, fists clenched at his sides",
-        "point": "Trying to look grand: one arm pointing forward at the viewer, chin up, squeaky determined face",
-        "fib": "Huge triumphant full-body point at the viewer, leaning into it, mouth wide open shouting, fur standing on end",
-        "proud": "Proudly straightening his little black tie with both hands, chest puffed out, eyes closed, smug smile",
-        "sad": "Sad: eyes downcast, mouth turned down, shoulders slumped",
-        "sleepy": "Sleepy: eyes half closed, a small yawn, rubbing one eye"
-      }
+        "neutral": "Bright curious expression",
+        "happy": "Very happy: the eyes on his head-bumps curve into happy closed arcs, his one smile grows into a big open grin",
+        "thinking": "Thinking: one hand raised to his chin. Do not add any eyes: only the eyelids of his existing eyes on top of his head lower into a squint",
+        "surprised": "Surprised: the eyes on his head-bumps wide, his mouth a small round O",
+        "scared": "Scared: the eyes on his head-bumps wide and wobbly, his mouth a wavering line, hands clutched together under his chin",
+        "pout": "Pouting: arms folded, cheeks puffed, mouth pushed into a small pout. Do not add any eyes: only the eyelids of his existing eyes on top of his head lower crossly",
+        "crying": "Crying: big tears streaming down from the eyes on his head-bumps, his mouth open in a wail",
+        "determined": "Determined: the eyes on his head-bumps narrowed with small eyebrows angled down on the bumps, his mouth set firm",
+        "sad": "Sad: his mouth turned down into a frown. Do not add any eyes: only the eyelids of his existing eyes on top of his head droop sadly",
+        "sleepy": "Sleepy: the eyes on his head-bumps half closed, a small yawn",
+        "pose_excited": "Change only his pose: both arms thrown up in the air in excitement. His head and face stay exactly as they are, unchanged",
+        "pose_point": "Change only his pose: one arm stretched out pointing a finger at the viewer, chin up. His head and face stay exactly as they are, unchanged",
+        "pose_fib": "Change only his pose: a huge triumphant full-body point at the viewer, leaning forward into it, his fur fluffed up. His head and face stay exactly as they are, unchanged",
+        "pose_proud": "Change only his pose: straightening his little black tie with both hands, chest puffed out. His head and face stay exactly as they are, unchanged"
+      },
+      "face_zone": [
+        22,
+        50,
+        106,
+        66
+      ],
+      "eye_boxes": [
+        [
+          24,
+          24,
+          52,
+          52
+        ],
+        [
+          74,
+          24,
+          103,
+          52
+        ]
+      ],
+      "brow_band": [
+        38,
+        53,
+        92,
+        62
+      ]
     },
     "percival": {
       "name": "Sir Percival Pricklesworth",
