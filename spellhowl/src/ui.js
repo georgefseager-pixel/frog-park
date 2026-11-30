@@ -145,24 +145,91 @@
   /* the FRIEND slot (bottom left): a named critter whose name fits the rules right now.
    * state: 'none' (nobody named yet), 'idle' (nobody fits), 'ready', 'used' */
   let palKey = '';
-  UI.setPal = function (id, name, state) {
-    const btn = document.querySelector('.k-pal');
-    const key = id + '|' + state;
-    btn.disabled = state !== 'ready';
-    btn.dataset.state = state;
-    $('pal-name').textContent = state === 'ready' ? name : state === 'used' ? 'BUSY' : state === 'none' ? '—' : 'FRIEND';
-    btn.setAttribute('aria-label', state === 'ready' ? 'call ' + String(name).toLowerCase() : state === 'used' ? 'friend: already helped' : state === 'none' ? 'no friend yet' : 'friend: name does not fit');
-    if (key === palKey) return;
-    const wasReady = palKey.endsWith('|ready');
-    palKey = key;
-    const c = $('pal-ico'), x = c.getContext('2d');
-    x.clearRect(0, 0, c.width, c.height);
-    const art = id && SH.mapArt && SH.mapArt['critter_' + id];
-    if (art && state !== 'none') {
-      c.width = art.w; c.height = art.h;
-      const img = x.createImageData(art.w, art.h); img.data.set(SH.rig.toRGBA(art)); x.putImageData(img, 0, 0);
+  // a spellkin's little map sprite as a canvas
+  function kinIcon(id, cls) {
+    const c = document.createElement('canvas'); c.className = cls || 'kin-ico';
+    const art = SH.mapArt && SH.mapArt['critter_' + id];
+    if (art) { c.width = art.w; c.height = art.h; const x = c.getContext('2d'), img = x.createImageData(art.w, art.h); img.data.set(SH.rig.toRGBA(art)); x.putImageData(img, 0, 0); }
+    return c;
+  }
+  UI.kinIcon = kinIcon;
+  /* the fighter's theme, next to its name: words in it power it up */
+  UI.setTheme = function (label, mult) {
+    const t = $('hero-theme');
+    t.hidden = !label;
+    t.textContent = label ? `★${label}` : '';
+    t.title = label ? `${label} words hit ×${mult}` : '';
+  };
+  /* while typing: this word fits the theme */
+  UI.wordTheme = function (label) {
+    const t = $('word-theme');
+    t.hidden = !label; t.textContent = label ? `★ ${label}` : '';
+    $('word').classList.toggle('themed', !!label);
+  };
+  /* the swap key: who could be tagged in */
+  let kinKey = '';
+  UI.setKin = function (list) {
+    const btn = document.querySelector('.k-kin'), box = $('kin-icos');
+    btn.dataset.state = list.length ? 'ready' : 'none';
+    btn.setAttribute('aria-label', list.length ? 'swap in ' + list.map((k) => k.name.toLowerCase()).join(' or ') : 'no one to swap in');
+    const key = list.map((k) => k.id).join(',');
+    if (key === kinKey) return;
+    kinKey = key; box.innerHTML = '';
+    for (const k of list) box.appendChild(kinIcon(k.id));
+    if (!list.length) UI.swapMenu(null);
+  };
+  /* pick who to tag in, when there are two */
+  UI.swapMenu = function (list, pick) {
+    const m = $('swapmenu');
+    if (!list) { m.hidden = true; m.innerHTML = ''; return; }
+    m.innerHTML = '<div class="sm-head">TAG IN WHO? <small>the foe grows restless</small></div>';
+    for (const k of list) {
+      const b = document.createElement('button'); b.className = 'sm-opt';
+      b.appendChild(kinIcon(k.id));
+      const t = document.createElement('span'); t.className = 'sm-txt';
+      t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+      b.appendChild(t);
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); UI.swapMenu(null); pick(k.id); });
+      m.appendChild(b);
     }
-    if (state === 'ready' && !wasReady) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    const x = document.createElement('button'); x.className = 'sm-x'; x.textContent = '✕';
+    x.addEventListener('click', (ev) => { ev.stopPropagation(); UI.swapMenu(null); });
+    m.appendChild(x);
+    m.hidden = false;
+  };
+  /* the overworld party bar: three slots (the first follows you); reserves show while one is picked */
+  UI.party = function (slots, pick, reserves, onSlot, onReserve) {
+    const bar = $('partybar');
+    bar.innerHTML = '';
+    const row = document.createElement('div'); row.className = 'pb-row';
+    slots.forEach((k, i) => {
+      const b = document.createElement('button');
+      b.className = 'pb-slot' + (k ? '' : ' empty') + (pick === i ? ' picked' : '') + (k && k.hp <= 0 ? ' fainted' : '');
+      if (k) {
+        b.appendChild(kinIcon(k.id));
+        const t = document.createElement('span'); t.className = 'pb-txt';
+        t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+        b.appendChild(t);
+        if (i === 0) { const f = document.createElement('em'); f.className = 'pb-lead'; f.textContent = 'LEAD'; b.appendChild(f); }
+        b.setAttribute('aria-label', `${k.name}, ${k.theme}, ${k.hp} of ${k.max} HP` + (i === 0 ? ', leads' : ''));
+      } else { b.textContent = '—'; b.setAttribute('aria-label', 'empty slot'); }
+      b.addEventListener('click', () => onSlot(i));
+      row.appendChild(b);
+    });
+    bar.appendChild(row);
+    if (pick != null) {
+      const r = document.createElement('div'); r.className = 'pb-res';
+      r.innerHTML = reserves.length ? '<span>SWAP WITH ANOTHER SLOT, OR:</span>' : '<span>TAP ANOTHER SLOT TO SWAP PLACES</span>';
+      for (const k of reserves) {
+        const b = document.createElement('button'); b.className = 'pb-reserve';
+        b.appendChild(kinIcon(k.id));
+        b.setAttribute('aria-label', `swap in ${k.name}`);
+        b.addEventListener('click', () => onReserve(k.id));
+        r.appendChild(b);
+      }
+      bar.appendChild(r);
+    }
+    bar.hidden = !slots.some(Boolean);
   };
 
   const ROMAN = ['I', 'II', 'III', 'IV'];

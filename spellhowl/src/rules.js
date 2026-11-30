@@ -376,5 +376,5 @@
     return st;
   }
 
-  SH.rules = { createStack, ATOMS, MENUS, FIELDS };
+  SH.rules = { createStack, ATOMS, MENUS, FIELDS, FIELD_LABEL };
 })(typeof window !== 'undefined' ? window : globalThis);

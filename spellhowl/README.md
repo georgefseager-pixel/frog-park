@@ -16,10 +16,19 @@ to parry.
 and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, help and sound.
 
 **Battle:** on-screen keyboard (or a physical one): letters, **DEL** (Backspace), **CAST** (Enter),
-**SWAP** (Tab) replaces the newest rule but speeds the foe up. **FRIEND** (?, bottom left): once you
-have named a critter, its little sprite lights up whenever its name fits every rule on screen; tap it
-and it bounds in for one big hit per fight, bigger the more rules its name fits (×1.5 / ×2.5 / ×3.5).
-Its name counts as the word: the rules move on as usual (a new rule, or an overload on a full stack).
+**SWAP** (Tab) replaces the newest rule but speeds the foe up. **⇄** (?, bottom left) tags in another
+spellkin from your party (pick from a little menu when there are two), and also rouses the foe.
+
+**Your spellkin fight for you.** Every critter you bind joins your party (up to three; more wait in
+reserve). The first healthy one stands in front of Wren and takes the bites, with its own HP (a share
+of Wren's: the jelly half, the snail 60%, the moth 45%...), kept between fights until a nap at the inn.
+Each has a **★THEME**, shown by its name in the status window: a word in that field hits ×1.5 (more as
+Wren levels up), and the word shows a ★ badge while you type it. Jelly ★SWEET, Spotcap ★PLANT,
+Lanternmoth ★BRIGHT, Teacup Snail ★DRINK, Puddle Frog ★WATER, Bee Queen ★FLOWER. When one faints the
+next steps in; when all have fainted, Wren fights alone; when Wren falls, home to the inn. A spellkin
+tagged in (by ⇄ or after a faint, not at the start) says its own name if it fits the rules and has
+not been said yet: a free word. On the map, the party bar under the screen shows all three; tap one
+and then another to swap their places (or a reserve to swap it in). The first one follows you about.
 
 ## Structure
 Title → **the intro** (`src/story.js` scenes): the professor tells of the **Erasure**: names are
@@ -102,6 +111,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/mechanics.js` | stun, rules untouched by bites, length judged against the rules, pushback, overload, bind meter, double-letter rules, binding stacks |
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/nameless.js <dir>` | the Nameless fisherman: an uncoloured sketch on the map, spots Wren (!) and walks up; one continuous fight (he calls out, sends a frog, steps back in, sends a snail; HP carries over; no BIND bar or binding; one results screen); naming him (a water word; TEAPOT refused) colours him back in; he never challenges again |
+| `node tests/party.js <dir>` | the party: the bar (lead follows you, tap-to-swap, reserves), the lead fights with its ★theme (badge while typing, ×1.5 hit), ⇄ tags in from a menu and rouses the foe, the tagged-in one says its fitting name, faints hand over down the party to Wren alone, Wren falling sends everyone to the inn healed, a win keeps the fighter's HP |
 | `node tests/route.js` | Drizzle Dell's branching route: everything reachable; a careful player must pass within notice range of 3 of its 6 long-grass patches and can avoid the other 3 |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |

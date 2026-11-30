@@ -38,6 +38,7 @@
     <div id="status" class="win win-thin">
       <div class="stat">
         <span id="hero-name" class="hdr small">WREN</span>
+        <span id="hero-theme" class="theme-chip" hidden></span>
         <div class="bar hero-hp"><i id="hero-hp-fill"></i></div>
         <span id="hero-hp-num" class="num">100</span>
       </div>
@@ -47,19 +48,22 @@
       </div>
     </div>
 
-    <div id="word" class="word" aria-live="polite"><span class="caret"></span></div>
+    <div class="word-wrap"><div id="word" class="word" aria-live="polite"><span class="caret"></span></div><span id="word-theme" class="word-theme" hidden></span></div>
+    <div id="swapmenu" class="swapmenu" hidden></div>
 
     <div id="kb" class="kb" aria-label="keyboard">
       <div class="kb-row" data-row="QWERTYUIOP"></div>
       <div class="kb-row" data-row="ASDFGHJKL"></div>
       <div class="kb-row" data-row="ZXCVBNM<"></div>
       <div class="kb-row act">
-        <button class="key k-act k-pal" data-k="?" disabled aria-label="friend"><canvas id="pal-ico" class="pal-ico" width="24" height="24"></canvas><span id="pal-name" class="pal-name">FRIEND</span></button>
+        <button class="key k-act k-kin" data-k="?" aria-label="swap spellkin"><span id="kin-icos" class="kin-icos"></span><span class="kin-arrows">⇄</span></button>
         <button class="key k-act k-swap" data-k="~"><span>SWAP</span></button>
         <button class="key k-act k-cast" data-k="!"><span>CAST</span></button>
       </div>
     </div>
   </div>
+  <!-- overworld: the party (tap one, then another, to swap places; the first follows you) -->
+  <div id="partybar" class="partybar"></div>
   <!-- overworld controls -->
   <div id="pad" class="pad">
     <div class="dpad">

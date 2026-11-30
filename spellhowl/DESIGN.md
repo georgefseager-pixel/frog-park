@@ -215,26 +215,33 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Foes** (`src/enemies.js`): jelly 330 HP / bite every 9.5 s (7.0 enraged) / 10–14; spotcap 370 /
   9.0 (6.6) / 10–14; bee queen 440 / 8.5 (6.2) / 11–15. Windups 1.3 / 1.2 / 1.1 s.
 
-### Friends (bound critters in battle)
+### The party (your spellkin fight for you)
 
-There is no HINT button. The bottom-left key is the FRIEND slot. Once a species is named, the game
-checks after every rule change whether any named critter's name obeys every rule on screen (it
-only has to fit the rules; spoken or gobbled status does not matter). If one does (longest name
-first), its map sprite appears in the slot (no text: the name is the button's label and flashes up
-in the fight), hopping and glowing; when none fits it is a faint silhouette, and with no friend yet
-the slot is empty. Tapping it
-(`battle.assist`), once per fight:
-- a half-size copy of the critter hops in behind Wren, leaps into the foe and bounces away;
-- the hit is the name's own damage (length credited as for any word) × `ASSIST[rules − 1]`
-  = ×1.5 / ×2.5 / ×3.5 (×4 on a four-rule foe), × (1 + friend power from levels), never more
-  than half the foe's max HP; no combo. Its name counts as the word for the rules: the stack
-  advances as for any cast (a new rule; on a full stack an overload, which resets it and heals
-  a little, though the hit keeps the friend's own multiplier rather than the overload one);
-- in the foe's wind-up it parries (the word is saved); otherwise it knocks the bite charge back
-  by 20% per rule; it fills BIND at the full rate; the name is then spent for this fight.
-After use the slot shows the critter greyed out. The choice is when: a one-rule fit is
-common (with one named critter its name fits at some point in about 45–70% of fights), a fit on
-two or three rules is rarer (5–34%), and worth more than twice as much.
+- `Save.data.party`: up to three bound species, in order; the first is the map follower. Newly bound
+  species join if there is room, else wait in reserve. `Save.data.kin[id].hp`: each one's HP, kept
+  between fights; max HP is `kin.hp` (enemies.js) × Wren's max HP (jelly 0.5, Spotcap 0.6, Bee Queen
+  0.7, Lanternmoth 0.45, snail 0.6, frog 0.5), so they grow as Wren levels. A nap at the inn, or
+  waking there after a loss, heals everyone. Older saves get the follower first, then the rest.
+- In a fight the first healthy one is the fighter (`Game.active`): `scene.setHero(id)` puts its
+  battle rig on the left, mirrored to face the foe (Wren's animations map to its own: cast → lunge,
+  hurt → recoil, down → stagger). The battle object's hp/maxHp are the fighter's. With no healthy
+  spellkin, Wren fights as before.
+- **Theme**: `kin.theme` is a semantic field. `b.setTheme(field, mult)`; a cast word in that field
+  does ×mult damage (1.5, +0.1 per even level up to 2.0: the old friend-power perk). The status window
+  shows `★FIELD` by the fighter's name; while typing, a word in the field shows a `★ FIELD ×1.5` badge
+  and its tiles glow; on the hit the theme pops above the fighter. Results count theme words.
+- **Fainting**: `opts.onFaint` (battle.js) is called when a bite drops the fighter to 0: game.js marks
+  it fainted and returns the next healthy one in party order, or Wren (with her saved HP), or nothing
+  (Wren was the fighter: the fight is lost). The fainted one slumps and dissolves, and the next hops in.
+- **Tag in** (⇄, bottom left, replacing the old FRIEND key): shows the bench's sprites; one candidate
+  swaps directly, two open a picker. `b.tagIn(hp, maxHp, true)` bumps the bite bar +0.25 like SWAP.
+  The outgoing fighter's HP is saved. A spellkin tagged in (by ⇄ or after a faint, never at the start)
+  says its own name as a free cast if `stack.check(name)` passes (it fits every rule and has not
+  been spoken or gobbled): normal damage, theme, combo and rule progression. Typing in progress is kept.
+- **Overworld bar** (`#partybar`, above the pad): three slots with sprite, name, ★theme, HP and a LEAD
+  tag; tap one, then another, to swap places (the follower follows the new lead); with a slot picked,
+  reserves appear and can be swapped in.
+- The old FRIEND assist (`b.assist`, ASSIST multipliers, the leaping half-size critter) is gone.
 
 ### Ceremonies (`src/ceremony.js`)
 

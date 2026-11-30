@@ -10,12 +10,19 @@
 
   /* ------------------------------ save ------------------------------ */
   const SAVE_KEY = 'spellhowl.save.v1';
-  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {}, player: null, names: {}, nameless: {}, follower: null });
+  const fresh = () => ({ level: 1, exp: 0, maxHp: 100, palPower: 0, parry: 0, defeated: [], best: null, muted: false, wins: 0, losses: 0, loot: [], bound: {}, hp: 100, pos: null, flags: {}, player: null, names: {}, nameless: {}, follower: null, party: [], kin: {} });
   const Save = {
     data: fresh(),
     exists: false,
     load() {
       try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { Save.data = Object.assign(fresh(), JSON.parse(raw)); Save.exists = true; } } catch (e) { /* storage unavailable */ }
+      // older saves: the party is the follower first, then the other named critters (up to three)
+      const d = Save.data;
+      if (!Array.isArray(d.party) || (!d.party.length && Object.keys(d.bound || {}).length)) {
+        const ids = Object.keys(d.bound || {});
+        d.party = [...new Set([d.follower, ...ids].filter((id) => id && d.bound[id]))].slice(0, 3);
+      }
+      d.kin = d.kin || {};
     },
     write() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(Save.data)); Save.exists = true; } catch (e) { /* private mode etc. */ } },
     reset() { const m = Save.data.muted; Save.data = fresh(); Save.data.muted = m; Save.write(); },
@@ -23,6 +30,29 @@
   const expToNext = (lv) => 40 + 20 * (lv - 1);
   /* a species is ??? until first bound; the word that bound it becomes its name */
   const nameOf = (def) => (Save.data.bound && Save.data.bound[def.id] ? Save.data.bound[def.id].name : '???');
+
+  /* ------------------------------ the party ------------------------------ */
+  /* Up to three named spellkin fight for you, in order; the first follows you about. Each has a
+   * theme (a word in that field powers it up) and its own HP, a share of Wren's max HP, kept between
+   * fights until a nap at the inn. When all three have fainted, Wren fights alone. */
+  const KIN = (id) => (SH.enemyById(id) || {}).kin || { theme: null, hp: 0.5 };
+  const party = () => (Save.data.party || []).filter((id) => Save.data.bound[id]);
+  const reserves = () => SH.ENEMIES.map((e) => e.id).filter((id) => Save.data.bound[id] && !party().includes(id));
+  const kinName = (id) => Save.data.bound[id].name;
+  const kinMax = (id) => Math.max(10, Math.round(Save.data.maxHp * KIN(id).hp));
+  const kinHp = (id) => { const k = Save.data.kin[id]; return k && k.hp != null ? Math.min(k.hp, kinMax(id)) : kinMax(id); };
+  const setKinHp = (id, hp) => { (Save.data.kin[id] = Save.data.kin[id] || {}).hp = Math.max(0, Math.round(hp)); };
+  const themeLabel = (f) => (f ? (SH.rules.FIELD_LABEL && SH.rules.FIELD_LABEL[f]) || f.toUpperCase() : '');
+  const themeMult = () => Math.round((1.5 + 0.5 * (Save.data.palPower || 0)) * 10) / 10;   // levels make themes stronger
+  function healAll() { const d = Save.data; d.hp = d.maxHp; d.kin = {}; }
+  function joinParty(id) {
+    const d = Save.data;
+    d.party = party();
+    if (d.party.includes(id)) return true;
+    if (d.party.length < 3) { d.party.push(id); syncFollower(); return true; }
+    return false;   // in reserve: swap it in from the party bar
+  }
+  function syncFollower() { const d = Save.data; d.follower = party()[0] || null; if (World.setFollower && World.map) World.setFollower(d.follower); }
 
   /* ------------------------------ state ------------------------------ */
   const Game = { mode: 'title', battle: null, def: null, typed: '', paused: false, pendingHits: 0, endT: 0, lastResult: null, speed: 1 };
@@ -56,7 +86,7 @@
   /* ------------------------------ title ------------------------------ */
   function showTitle() {
     setMode('title');
-    scene.bg.theme = 'meadow'; scene.setEnemy(null); scene.hero.play('idle');
+    scene.bg.theme = 'meadow'; scene.setEnemy(null); scene.setHero(null);
     const o = overlay();
     o.appendChild(el(`<div class="logo"><h1>SPELLKIN</h1><div class="sub">WORDS · CRITTERS · FRIENDS</div></div>`));
     const box = el(`<div class="opts"></div>`);
@@ -82,8 +112,9 @@
       <li>Cast during the windup to <b>PARRY</b>: ×1.5 damage and the bite is cancelled.</li>
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
-      <li><b>FRIENDS</b>: when a critter you have named has a name that fits every rule on screen, it appears in the bottom-left button. Tap it and it bounds in to help with a big hit, once per fight, and its name counts as your word, so the rules move on. The more rules its name fits, the harder it hits, so it can pay to wait.</li>
-      <li>Fights give EXP. Each new level adds 10 max HP and brings a perk: your friends hit harder, or you get a little longer to <b>PARRY</b>.</li>
+      <li><b>YOUR SPELLKIN</b> fight for you: up to three, in party order (change it on the bar under the map; the first one follows you). The one in front takes the bites. Each has a <b>★THEME</b>: words in it hit harder. If one faints, the next steps in; if all three faint, you fight alone. Naps at the inn heal everyone.</li>
+      <li><b>⇄</b> (bottom left) tags in another spellkin, but the foe grows restless. A spellkin tagged in says its own name if that fits the rules and has not been said yet.</li>
+      <li>Fights give EXP. Each new level adds 10 max HP and brings a perk: your spellkin's themes hit harder, or you get a little longer to <b>PARRY</b>.</li>
       <li><b>SWAP</b> changes the newest rule but rouses the foe.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
@@ -106,7 +137,7 @@
     npcName: (n) => (n.nameless ? (Save.data.nameless || {})[n.id] || 'NAMELESS' : n.id in TOWNSFOLK || n.id === 'elder' ? npcName(n.id) : n.name),
     // the Nameless: people who gave their names up. Beat their spellkin and name them to bring them back
     namelessName: (id) => (Save.data.nameless || {})[id] || null,
-    follower: () => Save.data.follower,
+    follower: () => party()[0] || null,
     // the bee queen, beaten on the hill but never bound, roams the Mossy Glade until you bind her
     extraRoamers: (id) => (id === 'glade' && Save.data.flags.kingDown && !Save.data.bound.king ? [{ enemy: 'king', n: 1 }] : []),
     // the wild is off limits until the lab scene is over
@@ -117,12 +148,36 @@
       if (!d.flags.townNamed) return [`Go on, ${P}! Everyone in the village needs a name.`, `${townNamedCount()} of ${Object.keys(TOWNSFOLK).length} named so far. Come back when they all have one.`];
       if (d.flags.kingDown) return ['You did it! Honey Hill is quiet, and the bees are back to work.', 'Listen: the children are making up words again. Silly ones.', d.townName ? `That is how you know the names are safe in ${titleCase(d.townName)}. Well done, ${P}.` : `That is how you know the names are safe. Well done, ${P}.`, `Oh, and ${npcName('gardener')} has opened the south road. Drizzle Dell is a soggy place, but you are ready for it now.`];
       if (d.defeated.includes('moss')) return [`${gk} says she has opened the hill path for you.`, 'At the top waits the big one: a queen bee who has been gobbling up names instead of honey. She is ever so hungry.', 'Have a cup of tea at the inn first. And remember: a word that obeys three rules can bind even her.'];
-      return ['The Mossy Glade is east of the village. Practise on the critters there.', 'Fill the BIND bar as you fight (every word helps; parries, long words and three-rule words help most), and when one falls you get one word to bind it.', 'And if one of your named friends fits the rules on screen, call it in!', `Then, Honey Hill. ${gk} guards the road north.`];
+      return ['The Mossy Glade is east of the village. Practise on the critters there.', 'Fill the BIND bar as you fight (every word helps; parries, long words and three-rule words help most), and when one falls you get one word to bind it.', 'Your named spellkin fight for you now. Each loves a theme: use words from it and they hit harder!', `Then, Honey Hill. ${gk} guards the road north.`];
     },
   };
 
+  /* the party bar under the map: tap one spellkin, then another to swap their places (or a reserve
+   * to swap it in). The first one follows you about. */
+  let partyPick = null;
+  function renderParty() {
+    const d = Save.data, ids = party();
+    UI.party(
+      [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) } : null; }),
+      partyPick, partyPick != null ? reserves().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme) })) : [],
+      (i) => {   // a party slot
+        if (!ids[i] && partyPick == null) return;
+        if (partyPick == null) { partyPick = i; audio.sfx('select'); }
+        else if (partyPick === i) partyPick = null;
+        else if (ids[i] && ids[partyPick]) { [ids[i], ids[partyPick]] = [ids[partyPick], ids[i]]; d.party = ids; partyPick = null; audio.sfx('swap'); syncFollower(); Save.write(); }
+        else partyPick = null;
+        renderParty();
+      },
+      (id) => {   // a reserve, swapped into the picked slot
+        if (partyPick == null) return;
+        if (ids[partyPick]) ids[partyPick] = id; else ids.push(id);
+        d.party = ids.slice(0, 3); partyPick = null; audio.sfx('swap'); syncFollower(); Save.write(); renderParty();
+      });
+  }
+
   function setWorldMode() {
     Game.mode = 'world'; document.body.dataset.mode = 'world'; scene.mode = 'world';
+    partyPick = null; renderParty();
     overlay().innerHTML = ''; UI.bubble(null); toast(null);
     requestAnimationFrame(() => World.resize($('scene'), $('stage')));
   }
@@ -135,6 +190,11 @@
       const d = Save.data;
       Object.assign(d, { player: 'WREN', names: { elder: 'FENNEL', gran: 'COCOA', guard: 'HONEY', gardener: 'DAISY', child: 'MARBLES', mother: 'MUFFIN', aide: 'COMET' } });
       Object.assign(d.flags, { intro: true, townNamed: true, ambushDone: true });
+      // ?party=jelly:bubble,frog:river binds those species with those names, in that order
+      for (const pair of (q.get('party') || '').split(',').filter(Boolean)) {
+        const [id, word] = pair.split(':');
+        if (SH.enemyById(id) && word) { d.bound[id] = { name: word.toUpperCase(), word }; joinParty(id); }
+      }
       Save.write();
       enterWorld('town', 3, 7, 'down');
       return;
@@ -188,9 +248,9 @@
       name: npcName('gran'),
       choices: [
         { label: 'NAP <small>restores HP · saves</small>', fn: () => {
-          d.hp = d.maxHp; savePos();
+          healAll(); savePos();
           World.fade = { t: 0, dur: 0.5, out: true, done: () => { audio.sfx('heal'); World.fade = { t: 0, dur: 0.6, out: false, done: null };
-            say([`You nap in the sunshine. HP fully restored (${d.maxHp}).`, 'Gran writes your adventure in her diary.'], { name: npcName('gran') }); } };
+            say([`You nap in the sunshine. Everyone's HP is fully restored.`, 'Gran writes your adventure in her diary.'], { name: npcName('gran') }); } };
         } },
         { label: 'NOT NOW', fn: () => say(['Off you go then! The kettle is always on.'], { name: npcName('gran') }) },
       ],
@@ -210,7 +270,7 @@
     Game.fromWorld = null;
     const d = Save.data;
     if (!won) {
-      d.hp = d.maxHp;
+      healAll();
       enterWorld('home', 5, 4, 'down');
       World.busy = false; World.cooldown = 1;
       playAreaMusic(World.map);
@@ -230,6 +290,7 @@
     }
     setWorldMode();
     if (!World.map || World.map.id !== p.map) World.enter(p.map, p.x, p.y, p.dir);
+    syncFollower();
     World.resolveEncounter(info.roamer, true);
     if (info.boss && World.boss) World.boss.gone = true;
     playAreaMusic(World.map);
@@ -278,14 +339,17 @@
     const tr = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld : null;
     scene.setEnemy(tr ? tr.portrait : def.sprite, theme || def.theme);
     if (tr) scene.enemy.sketch = 1;
-    scene.hero.play('idle');
+    // who fights: the first spellkin in the party with HP left (a chained fight keeps whoever is out)
+    if (!chained) Game.active = party().find((id) => kinHp(id) > 0) || null;
+    const act = Game.active;
+    scene.setHero(act);
     const d = Save.data;
     const seed = q.has('seed') ? +q.get('seed') : ((Date.now() ^ 0x5bd1e995) >>> 0);
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
-    Game.battle = SH.battle.create(def, { maxHp: d.maxHp, hp: Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), palPower: d.palPower || 0, parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent });
+    Game.battle = SH.battle.create(def, { maxHp: act ? kinMax(act) : d.maxHp, hp: act ? kinHp(act) : Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent, onFaint });
     const b = Game.battle;
     UI.setFoe(tr ? 'NAMELESS' : nameOf(def), 1, tr ? 'TEAM ' + '●'.repeat(tr.team.length - tr.slot) + '○'.repeat(tr.slot) : 'Lv ' + def.level, false);
-    $('hero-name').textContent = PN();
+    fighterUI();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
     const owned = Game.fromWorld && Game.fromWorld.trainer;
@@ -294,7 +358,7 @@
     // SWAP is SKIP on the binding screen; back to SWAP for the fight
     document.querySelector('.k-swap span').textContent = 'SWAP'; document.querySelector('.k-swap').style.visibility = '';
     UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
-    refreshPal();
+    refreshKin();
     document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
     UI.setRules(b.stack.rules, b.stack.mult(), 0, b.stack.max);
     refreshWord();
@@ -306,7 +370,7 @@
       scene.showBanner('FIGHT!', 'combo', 0.8); if (!chained) audio.play('battle'); Game.paused = false;
     };
     if (tr) return trainerIntro(tr, def, theme || def.theme, b, fight, chained);
-    setTimeout(() => toast(nameOf(def) + ' APPEARS!', 'info', 1300), fast ? 0 : 350);
+    setTimeout(() => toast(nameOf(def) + ' APPEARS!' + (act ? ` · GO, ${kinName(act)}!` : ''), 'info', 1300), fast ? 0 : 350);
     setTimeout(fight, fast ? 50 : 1500);
   }
 
@@ -342,6 +406,7 @@
       parries: a.parries + s.parries, overloads: a.overloads + s.overloads, best: !a.best || (s.best && s.best.dmg > a.best.dmg) ? s.best : a.best,
       casts: a.casts + s.casts, misses: a.misses + s.misses, bites: a.bites + s.bites, stuns: a.stuns + s.stuns,
       burned: [...a.burned, ...s.burned], words: [...a.words, ...s.words], time: a.time + s.time, swaps: a.swaps + s.swaps,
+      themed: (a.themed || 0) + (s.themed || 0), tags: (a.tags || 0) + (s.tags || 0),
     });
   }
   function chainNext() {
@@ -350,28 +415,74 @@
     C.exp += def.exp + 5 * b.stats.parries + 5 * b.stats.overloads;
     C.stats = mergeStats(C.stats, b.stats);
     C.defs.push(def);
-    d.hp = Math.max(1, b.hp);
+    storeFighterHp(b.hp);
     info.slot++;
     startBattle(SH.enemyById(info.team[info.slot]), info.theme, true);
   }
 
-  /* the FRIEND slot: the named critter (longest name first) whose name fits every rule right now */
-  function palFor(b) {
-    const d = Save.data;
-    const named = SH.ENEMIES.filter((e) => d.bound[e.id]).map((e) => ({ id: e.id, name: d.bound[e.id].name, word: d.bound[e.id].word }));
-    if (!named.length) return { state: 'none' };
-    if (b.palUsed) return Object.assign({}, b.palUsedBy || named[0], { state: 'used' });
-    const fit = named.filter((n) => b.palFits(n.word)).sort((x, y) => y.word.length - x.word.length)[0];
-    return Object.assign({}, fit || named[0], { state: fit ? 'ready' : 'idle' });
+  /* ------------------------------ the party in battle ------------------------------ */
+  // the fighter's name, HP and theme in the status window, and its theme on the battle maths
+  function fighterUI() {
+    const b = Game.battle, act = Game.active;
+    $('hero-name').textContent = act ? kinName(act) : PN();
+    UI.setTheme(act ? themeLabel(KIN(act).theme) : null, act ? themeMult() : 0);
+    if (b) { b.setTheme(act ? KIN(act).theme : null, themeMult()); UI.setHero(b.hp, b.maxHp); }
   }
-  function refreshPal() {
-    const b = Game.battle; if (!b) return;
-    const p = palFor(b);
-    const before = Game.palState;
-    Game.palState = p.state;
-    UI.setPal(p.id, p.name, p.state);
-    if (p.state === 'ready' && before !== 'ready' && Game.mode === 'battle') audio.sfx('notice');
-    Game.pal = p;
+  function storeFighterHp(hp) { if (Game.active) setKinHp(Game.active, hp); else Save.data.hp = Math.max(1, Math.round(hp)); }
+  // the others who could step in now (none once Wren is fighting alone)
+  const bench = () => (Game.active ? party().filter((id) => id !== Game.active && kinHp(id) > 0) : []);
+  function refreshKin() {
+    UI.setKin(Game.mode === 'battle' && Game.battle ? bench().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })) : []);
+  }
+  // a bite drops the fighter: the next in the party steps in, then Wren, then the fight is lost
+  function onFaint() {
+    const d = Save.data, cur = Game.active;
+    if (!cur) return null;
+    setKinHp(cur, 0);
+    const next = party().find((id) => id !== cur && kinHp(id) > 0) || null;
+    Game.fainted = cur; Game.active = next;
+    return next ? { hp: kinHp(next), maxHp: kinMax(next) } : { hp: Math.max(1, Math.min(d.maxHp, d.hp)), maxHp: d.maxHp };
+  }
+  // someone new steps in: a hop in from the left, a banner, the new theme; a spellkin tagged in says
+  // its own name if it fits the rules and has not been said yet
+  function sendIn(id) {
+    const b = Game.battle;
+    scene.setHero(id);
+    const h = scene.hero; h.dx = -36;
+    scene.tween(h, 'dx', 0, 0.35, (k) => 1 - (1 - k) * (1 - k));
+    setTimeout(() => { const [hx, hy] = h.center(); scene.burst(hx, hy, ['white', 'pink', 'blush', 'pale'], 14, 60); }, 300);
+    scene.showBanner(id ? `GO, ${kinName(id)}!` : `${PN()} STEPS UP!`, 'combo', 1.0);
+    audio.sfx('select');
+    fighterUI(); refreshKin(); refreshWord();
+    if (id && b) setTimeout(() => tagInSay(id), 800);
+  }
+  function tagInSay(id) {
+    const b = Game.battle;
+    if (!b || Game.active !== id || b.state === 'won' || b.state === 'lost') return;
+    const w = Save.data.bound[id].word;
+    if (!b.stack.check(w).ok) return;
+    const [hx, hy] = scene.hero.center();
+    scene.text(hx + 6, hy - 30, kinName(id) + '!', 'combo', { vy: -14, g: 0, life: 1.1 });
+    const keep = Game.typed;
+    Game.autoSay = true;
+    b.cast(w);
+    Game.autoSay = false;
+    Game.typed = keep; refreshWord();
+  }
+  // the swap key: tag in someone from the bench (picked from a little menu when there are two)
+  function openSwap() {
+    const b = Game.battle, ids = bench();
+    if (!ids.length) { audio.sfx('invalid'); toast(Game.active ? 'NO ONE ELSE CAN FIGHT' : party().length ? 'EVERYONE ELSE HAS FAINTED' : 'BIND A SPELLKIN TO FIGHT FOR YOU', '', 1300); return; }
+    if (ids.length === 1) return tagIn(ids[0]);
+    UI.swapMenu(ids.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })), tagIn);
+  }
+  function tagIn(id) {
+    const b = Game.battle;
+    if (!b || !Game.active || b.state === 'won' || b.state === 'lost' || Game.mode !== 'battle') return;
+    setKinHp(Game.active, b.hp);
+    Game.active = id;
+    b.tagIn(kinHp(id), kinMax(id), true);
+    sendIn(id);
   }
 
   function refreshWord() {
@@ -387,6 +498,9 @@
     const w = Game.typed;
     const c = w ? stack.check(w) : null;
     UI.setWord(w, c && c.ok ? 'ok' : '');
+    // while typing: does this word fit the fighter's theme? (it would power it up)
+    const th = !Game.binding && Game.active && KIN(Game.active).theme, i = w ? SH.lexicon.idx(w) : -1;
+    UI.wordTheme(th && i >= 0 && SH.lexicon.fields[th] && SH.lexicon.fields[th].mask[i] > 0 ? `${themeLabel(th)} ×${themeMult()}` : null);
     UI.liveChips(stack.rules.map((r, i) => (w ? !c.fails[i] : null)));
   }
 
@@ -426,11 +540,11 @@
         audio.sfx('bite');
         scene.stop(4); scene.shake(4, 0.3); scene.flashScreen('crim1', 0.1, 0.16);
         h.flashT = 0.2;
-        if (b.hp <= 0) h.play('down', { loop: true }); else h.play('hurt', { fps: 6, hold: 0.25 });
+        if (data.hp <= 0) h.play('down', { loop: true }); else h.play('hurt', { fps: 6, hold: 0.25 });
         const [hx, hy] = h.center();
         scene.text(hx, hy - 16, String(data.dmg), 'hurt');
         scene.burst(hx + 4, hy, ['white', 'blush', 'pink', 'rose'], 10, 60);
-        UI.setHero(b.hp, b.maxHp);
+        UI.setHero(data.hp, b.maxHp);
         if (data.word && Game.typed === data.word) toast('GOBBLED!', '', 900);
         setTimeout(() => UI.bubble(null), 200);
         scene.tween(e, 'dx', 0, 0.4, (k) => 1 - (1 - k) * (1 - k), () => { if (b.state !== 'won') e.play('idle'); });
@@ -438,7 +552,7 @@
         break;
       }
       case 'hit': {
-        Game.typed = ''; refreshWord();
+        if (!Game.autoSay) { Game.typed = ''; refreshWord(); }
         audio.sfx('cast');
         h.play('cast', { fps: 12, hold: 0.18 });
         if (data.parry) {
@@ -467,6 +581,11 @@
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
           UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
+          if (data.themed) {   // a word in the fighter's theme: it powers up
+            const [hx, hy] = h.center();
+            scene.text(hx + 4, hy - 26, `${themeLabel(data.themed)} ×${data.themeMult}`, 'heal', { vy: -12, g: 0, life: 1.0 });
+            scene.burst(hx, hy, ['white', 'butter', 'gold', 'pink'], 10, 50);
+          }
           if (data.overload) {
             scene.showBanner('OVERLOAD!', 'over', 1.0);
             scene.flashScreen('vio3', 0.18, 0.35);
@@ -479,7 +598,7 @@
         break;
       }
       case 'rules': {
-        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx, b.stack.max); refreshWord(); refreshPal(); }
+        if (Game.battle === b) { UI.setRules(b.stack.rules, b.stack.mult(), data.newIdx, b.stack.max); refreshWord(); refreshKin(); }
         break;
       }
       case 'bindfill':
@@ -507,43 +626,18 @@
         scene.showBanner('SWAP', 'over', 0.6);
         toast('THE FOE GROWS RESTLESS', 'info', 1000);
         break;
-      case 'assist': {
-        // the friend bounds in: its name in lights, a leap, and a big bump
-        const pal = Game.pal || {};
-        b.palUsedBy = pal;
-        refreshPal();
-        audio.sfx('notice');
-        const [hx, hy] = h.center();
-        scene.text(hx + 14, hy - 28, (pal.name || data.word.toUpperCase()) + '!', 'combo', { vy: -16, g: 0, life: 1.1 });
-        if (data.parry) { e.jitter = 0; e.play('stagger'); UI.bubble(null); scene.showBanner('PARRY!', 'parry'); audio.sfx('parry'); }
-        Game.pendingHits++;
-        scene.assist(pal.id, () => {
-          Game.pendingHits--;
-          const [cx, cy] = e.center();
-          scene.stop(5); scene.shake(data.depth >= 3 ? 5 : 3, 0.3);
-          e.flashT = 0.2;
-          audio.sfx('impact', 6); if (data.depth >= 2) audio.sfx('overload');
-          scene.burst(cx, cy, ['white', 'pink', 'blush', 'rose'], 20, 85);
-          scene.text(cx, cy - 18, String(data.dmg), 'crit', { size: 16 });
-          scene.text(cx - 22, cy + 4, `FRIEND ×${(Math.round(data.mult * 10) / 10)}`, 'heal', { vy: -10, g: 0, life: 0.9 });
-          if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
-          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
-          if (data.overload) {   // a friend's name at full depth overloads the stack like any word
-            scene.showBanner('OVERLOAD!', 'over', 1.0);
-            scene.flashScreen('vio3', 0.18, 0.35);
-            if (data.heal) { const [hx, hy] = h.center(); scene.text(hx, hy - 20, '+' + data.heal, 'heal'); audio.sfx('heal'); }
-            UI.setHero(b.hp, b.maxHp);
-          }
-          if (b.state === 'won' && Game.pendingHits === 0) victory();
-        });
+      case 'faint': {
+        // the fighter is out: it slumps and fades, and the next one steps in
+        const who = Game.fainted, old = h;
+        Game.paused = true; UI.bubble(null);
+        const [hx, hy] = old.center();
+        scene.text(hx, hy - 30, `${kinName(who)} FAINTED`, 'hurt', { vy: -10, g: 0, life: 1.2 });
+        setTimeout(() => { old.dissolve = 0; audio.sfx('dissolve'); }, 450);
+        setTimeout(() => { if (Game.battle !== b) return; sendIn(Game.active); Game.paused = false; }, 1500);
         break;
       }
-        break;
-      case 'enrage':
-        audio.sfx('enrage'); audio.enraged = true;
-        scene.enrage = 1; scene.shake(3, 0.5);
-        scene.showBanner('GRUMPY!', 'burn', 1.0);
-        UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, 'GRUMPY', true);
+      case 'tagin':
+        if (data.cost) toast('THE FOE GROWS RESTLESS', 'info', 1000);
         break;
       case 'lost':
         Game.endT = 0.01;
@@ -632,7 +726,7 @@
     Game.typed = ''; refreshWord();
     if (c.ok) {
       const first = !d.bound[def.id];
-      if (first) d.bound[def.id] = { name: w.toUpperCase(), word: w };
+      if (first) { d.bound[def.id] = { name: w.toUpperCase(), word: w }; Game.joined = joinParty(def.id); }
       Game.bindOutcome = { bound: true, word: w, name: d.bound[def.id].name, named: first };
       Save.write();
       audio.sfx('cast'); scene.hero.play('cast', { fps: 12, hold: 0.25 });
@@ -684,6 +778,7 @@
 
   /* ------------------------------ results ------------------------------ */
   function showResults(won) {
+    UI.swapMenu(null);
     const b = Game.battle, def = Game.def, d = Save.data, C = Game.chain;
     const s = C ? mergeStats(C.stats, b.stats) : b.stats;
     Game.battle = null; Game.binding = null; Game.chain = null;
@@ -712,19 +807,21 @@
       <div class="row"><span class="k">Longest word</span><span class="v">${s.longest ? s.longest.toUpperCase() : '—'}</span></div>
       <div class="row"><span class="k">Max stack depth</span><span class="v">${s.maxDepth}</span></div>
       <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
+      ${s.themed ? `<div class="row"><span class="k">Theme words</span><span class="v gold">${s.themed}</span></div>` : ''}
       <div class="row"><span class="k">Words spoken · gobbled</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · in reserve') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
-    d.hp = won ? Math.min(d.maxHp, Math.max(1, b.hp) + 10 * ups) : d.maxHp;
+    if (won) { storeFighterHp(b.hp); d.hp = Math.min(d.maxHp, d.hp + 10 * ups); } else healAll();
     Save.write();
     // a level up gets its own scene before Wren heads back out
     opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => {
       const lu = Game.levelUp; Game.levelUp = null;
       if (!lu) return backToWorld(won);
       overlay().innerHTML = '';
+      scene.setHero(null);   // levelling up is Wren's
       SH.ceremony.levelUp(Object.assign({ actor: scene.hero, who: PN() }, lu)).then(() => backToWorld(won));
     }));
     p.appendChild(opts);
@@ -780,6 +877,7 @@
       Game.typed = '';
       setMode('name');
       scene.bg.theme = o.theme || 'meadow';
+      scene.setHero(null);   // Wren does the naming
       scene.setEnemy(o.sprite || null, o.theme);
       if (scene.enemy) scene.enemy.sketch = o.sketch ? 1 : 0;
       scene.hero.play('idle');
@@ -1044,8 +1142,7 @@
   }
   function afterAmbush() {
     const d = Save.data, pet = d.bound.jelly ? d.bound.jelly.name : 'it';
-    d.flags.ambushDone = true; d.follower = 'jelly'; Save.write();
-    World.setFollower && World.setFollower('jelly');
+    d.flags.ambushDone = true; joinParty('jelly'); syncFollower(); Save.write();
     setTimeout(() => say([
       'Is it... is it gone?',
       'No! It is still here! And it is... tame?',
@@ -1082,7 +1179,7 @@
     if (Game.mode !== 'battle' || !b || Game.paused || b.state === 'won' || b.state === 'lost') return;
     if (k === '<') { Game.typed = Game.typed.slice(0, -1); audio.sfx('del'); }
     else if (k === '!') { if (Game.typed) b.cast(Game.typed); return; }
-    else if (k === '?') { const p = Game.pal; if (!p || p.state !== 'ready' || !b.assist(p.word)) { audio.sfx('invalid'); toast(p && p.state === 'used' ? 'YOUR FRIEND HAS ALREADY HELPED' : p && p.state === 'none' ? 'BIND A CRITTER TO MAKE A FRIEND' : 'NO FRIEND FITS THESE RULES', '', 1200); } return; }
+    else if (k === '?') { openSwap(); return; }
     else if (k === '~') { b.swap(); return; }
     else if (/^[a-z]$/.test(k) && Game.typed.length < 15) { Game.typed += k; audio.sfx('key', k.charCodeAt(0)); }
     refreshWord();
@@ -1162,7 +1259,7 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, World, onKey, refreshPal, startBattle, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, refreshKin, startBattle, party, kinHp, kinMax, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

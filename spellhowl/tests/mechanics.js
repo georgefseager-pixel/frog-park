@@ -87,36 +87,29 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(L4('internationalization', 5, 4) <= 0.6, 'pushback is capped at 60% of the bar');
   }
 
-  // --- friend assist: a named critter whose name fits every rule, once per fight, bigger on deeper stacks
+  // --- your spellkin: a theme that powers up words in it; fainting hands over to the next; tagging in costs
   {
-    const A = SH.battle.ASSIST;
-    const fit = (b) => L.words.find((w) => w.length >= 5 && w.length <= 7 && L.tiers[L.idx(w)] <= 2 && b.palFits(w));
-    const b1 = mk(31);
-    const w1 = fit(b1);
-    ok(w1 && b1.palFits(w1) && !b1.palFits('zzzzqx'), `a name fits only when it obeys every rule ("${w1}")`);
-    const miss = L.words.find((w) => w.length >= 4 && !b1.palFits(w));
-    ok(b1.assist(miss) === null && !b1.palUsed, `a name that misses a rule cannot be used ("${miss}")`);
-    const hp0 = b1.foeHp, r1 = b1.assist(w1);
-    ok(r1 && b1.foeHp === hp0 - r1.dmg && b1.stack.rules.length === 2, `the friend hits for ${r1 && r1.dmg} (×${A[0]}) and the rules move on, as for any word (1 -> ${b1.stack.rules.length})`);
-    ok(b1.assist(w1) === null, 'only once per fight');
-    ok(b1.stack.check(w1).reason === 'used', 'its name cannot also be cast as an ordinary word afterwards');
-    // the same name, saved for a three-rule stack, hits much harder
-    const b3 = mk(31);
-    for (let k = 0; k < 2; k++) b3.cast(wordWhere(b3, (x) => x.length <= 6));
-    const w3 = fit(b3);
-    if (w3) {
-      const la = SH.battle.longAt(b3.stack), raw = SH.battle.damageFor(w3, L.tier(L.idx(w3)), 3, 0, false, la, 99).dmg;
-      const ov0 = b3.stats.overloads, r3 = b3.assist(w3);
-      ok(r3.dmg === Math.min(Math.round(raw * A[2]), Math.round(b3.foeMax * SH.battle.ASSIST_CAP)) && r3.mult === A[2], `on three rules "${w3}" hits ×${A[2]}: ${r3.dmg}`);
-      ok(r3.overload && b3.stack.rules.length === 1 && b3.stats.overloads === ov0 + 1, 'and on a full stack it overloads it, like any word: the rules reset');
-    }
-    // capped at half the foe's HP; a friend in the wind-up parries
-    const bc = SH.battle.create(Object.assign({}, wolf, { hp: 60 }), Object.assign({}, player, { palPower: 1 }), { rng: rngOf(31), on: () => {} });
-    const wc = fit(bc); const rc = bc.assist(wc);
-    ok(rc.dmg <= 30, `never more than half the foe's HP in one hit (${rc.dmg} of 60)`);
-    const bp = mk(32); bp.charge = 1; run(bp, 0.05);
-    const wp = fit(bp);
-    ok(bp.state === 'windup' && bp.assist(wp).parry && bp.state === 'stagger', 'used during the wind-up it parries the bite');
+    const L = SH.lexicon;
+    // theme: a word in the fighter's field hits ×mult (and the same word without a theme does not)
+    const bt = mk(41), bn = mk(41);
+    bt.setTheme('food', 1.5);
+    const fw = L.words.find((w) => w.length >= 4 && w.length <= 6 && L.tiers[L.idx(w)] <= 2 && L.fields.food.mask[L.idx(w)] > 0 && bt.stack.check(w).ok && bn.stack.check(w).ok);
+    if (fw) {
+      const rt = bt.cast(fw), rn = bn.cast(fw);
+      ok(rt.themed === 'food' && rt.dmg === Math.round(rn.dmg * 1.5) && !rn.themed, `a FOOD spellkin: "${fw}" (a food word) hits ×1.5 (${rn.dmg} -> ${rt.dmg})`);
+    } else ok(false, 'found a food word that fits the first rule');
+    // fainting: the next fighter steps in with its own HP; with none left, the fight is lost
+    const queue = [{ hp: 30, maxHp: 50 }];
+    let faints = 0;
+    const bf = SH.battle.create(wolf, Object.assign({}, player, { hp: 5, maxHp: 40 }), { rng: rngOf(42), on: (t) => { if (t === 'faint') faints++; }, onFaint: () => queue.shift() || null });
+    run(bf, 30);
+    ok(faints === 1 && bf.maxHp === 50, `a bite that drops the fighter hands over to the next (${faints} faint, now ${bf.maxHp} max HP)`);
+    run(bf, 120);
+    ok(bf.state === 'lost' && faints === 1, 'and when no one is left, the fight is lost');
+    // tagging in: the new fighter's HP, and the foe's bite bar jumps (like SWAP)
+    const bs = mk(43); bs.charge = 0.3;
+    bs.tagIn(22, 60, true);
+    ok(bs.hp === 22 && bs.maxHp === 60 && Math.abs(bs.charge - 0.55) < 1e-9, `a tag-in swaps the fighter in (22/60 HP) and rouses the foe (bite bar 0.30 -> ${bs.charge.toFixed(2)})`);
   }
 
   // --- the lanternmoth's flare: a parry fills BIND twice as fast as against other foes
