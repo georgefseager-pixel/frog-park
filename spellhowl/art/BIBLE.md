@@ -122,6 +122,12 @@ same settings as the other portraits. Map walker: Pixen 32 front (`mv_rival`), `
 north, `/resize` to 24, then 8-frame PixMiniMax *run* cycles (`w2_rival_*`), since he only ever
 runs. About $0.08.
 
+### 2.6 The City Gate
+
+`map-objects` (96×96 and 96×64, low top-down, front straight on): a gatehouse with two round
+sandstone towers with blue roofs and pennants, a shut arched wooden gate and a blank name board
+(`obj_citygate`); a stretch of crenellated sandstone wall with ivy and flower boxes (`obj_citywall`).
+
 ### 3.5 Critters on the map
 
 Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in

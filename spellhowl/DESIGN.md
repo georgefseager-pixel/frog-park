@@ -408,9 +408,19 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   (world.js): `hooks.onStep(x, y)` for story triggers, `addNpc`/`removeNpc`, `npcWalk(n, waypoints,
   speed, done)`, per-person `speed`, an approach's `onReach` instead of a challenge, `jolt()` (camera
   shake), `W.alert` (a ! over Wren), and a latched building's text as a function of the state.
+- **Drizzle Dell's end and the City Gate** (maps.js `meadow`, `crossing`): the last stretch narrows
+  to a one-tile causeway (13,45 → 13,47) over the stream; the fisherman stands at 11,45 looking right
+  (sight 4), so every way onto it is in his line. The causeway warps to `crossing`, 20×16: the road
+  down the west side (a hedge keeps you out of the city), a square before the wall, and the gatehouse
+  (PixelLab map-object, a building whose door is `latched` with the shut-gate lines); two wall pieces
+  and two village houses as rooftops behind it are door-less props; inside the walls is `X`.
+- **Debug starts** (game.js `DEBUG_STARTS`, `showDebug`, `debugStart`): a title-screen button; each
+  start resets the save and sets flags, the bound spellkin (fixed names: BUBBLE, MOSSY, GLOW, PUDDLE,
+  TEACUP) at given levels, the party order, beaten species, Wren's level (perks applied), the village
+  name, named Nameless, and where to stand.
 - **RAZZ** (game.js `RIVAL`, `rivalCheck` / `rivalBump` / `rivalNamed` / `rivalAfter`): on the first step
-  onto the south road (x 11–12, y ≥ 17) with `kingDown` and not `rivalMet`, he spawns by the sleepy
-  house door and runs at Wren (speed 0.13), knocks Wren back a tile, the naming choice turns into his
+  onto the south road (x 11–12, y ≥ 17) with `kingDown` and not `rivalMet`, he spawns by the door of
+  his house (moved beside the south road, 14–18 × 13–16, so it is on screen) and runs at Wren (speed 0.13), knocks Wren back a tile, the naming choice turns into his
   self-introduction, then a two-spellkin fight (Spotcap BONK, Lanternmoth KABOOM). After a win he runs
   round Wren and out of the south exit and is removed; after a loss Gran mentions him at the inn.
   Flags: `rivalMet` (set when the scene starts, so it plays once), `rivalBeaten`.

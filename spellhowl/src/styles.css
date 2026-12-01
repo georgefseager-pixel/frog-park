@@ -393,3 +393,6 @@ body[data-mode="name"] .mult, body[data-mode="name"] .pips { visibility: hidden;
 body[data-mode="name"] #rules { border-image: none; border-color: var(--honey); border-radius: 6px; box-shadow: 0 0 0 2px var(--ink), 0 0 12px var(--butter); }
 body[data-mode="name"] .rules-head .hdr { color: var(--orange); }
 body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }
+
+/* the small debug button on the title screen */
+.debug-btn { position: absolute; right: 10px; bottom: calc(10px + var(--safe-b)); font-family: var(--hdr); font-size: 7px; color: var(--shade); background: var(--paper); padding: 5px 7px; border-radius: 4px; box-shadow: 0 0 0 2px var(--lavender); opacity: .8; }

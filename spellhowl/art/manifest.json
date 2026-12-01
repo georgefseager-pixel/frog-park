@@ -1155,7 +1155,9 @@
     "telescope": "obj_telescope_0",
     "critter_moth": "map_critter_moth",
     "critter_snail": "map_critter_snail",
-    "critter_frog": "map_critter_frog"
+    "critter_frog": "map_critter_frog",
+    "citygate": "obj_citygate_0",
+    "citywall": "obj_citywall_0"
   },
   "tilesets": {
     "path": {

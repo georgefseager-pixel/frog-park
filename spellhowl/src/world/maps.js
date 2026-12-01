@@ -55,14 +55,14 @@
     rect(m, 3, 7, 1, 2, '='); rect(m, 3, 8, 4, 1, '=');        // home
     rect(m, 18, 7, 1, 2, '='); rect(m, 16, 8, 3, 1, '=');      // the Word Lab
     rect(m, 3, 17, 8, 1, '=');                                 // cottage
-    rect(m, 13, 17, 7, 1, '=');                                // the sleepy house
+    rect(m, 13, 17, 4, 1, '=');                                // RAZZ's house (next to the south road)
     // lanterns on the green, signs, the mailbox
     put(m, [[7, 6], [15, 6], [7, 11], [15, 11]], 'L');
     put(m, [[9, 7]], 'S'); put(m, [[21, 8]], 'S'); put(m, [[14, 18]], 'S');
     put(m, [[4, 7]], 'm');
     // flower beds everywhere: by the doors, along the lanes, round the pond
     rect(m, 1, 9, 2, 2, '*'); rect(m, 4, 9, 3, 1, '*'); rect(m, 16, 7, 2, 1, '*'); rect(m, 19, 7, 3, 1, '*');
-    rect(m, 13, 13, 3, 3, '*'); rect(m, 8, 13, 2, 3, '*'); rect(m, 2, 2, 3, 1, '*'); rect(m, 17, 11, 4, 1, '*');
+    rect(m, 20, 13, 3, 3, '*'); rect(m, 8, 13, 2, 3, '*'); rect(m, 2, 2, 3, 1, '*'); rect(m, 17, 11, 4, 1, '*');
     put(m, [[6, 3], [13, 2], [14, 5], [20, 12], [22, 15], [9, 18], [1, 18], [3, 19], [7, 20], [17, 19], [20, 20], [15, 20]], '*');
     // trees, bushes, rocks, the lily pond and a picket fence round the home garden
     put(m, [[8, 2], [9, 3], [14, 3], [15, 2], [22, 2], [6, 2]], 'T');   // none near the house roofs or the south lane
@@ -78,7 +78,7 @@
         { x: 16, y: 2, w: 5, h: 5, roof: 'sky', door: 2, windows: [0, 4], icon: 'book', to: 'lab', art: 'lab' },
         { x: 1, y: 13, w: 5, h: 4, roof: 'mint', door: 2, windows: [0, 4], icon: 'leaf', to: 'cottage', art: 'cottage' },
         // RAZZ's house: he sleeps in until you first head south after the bee queen, then bursts out
-        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], art: 'sleepy',
+        { x: 14, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], art: 'sleepy',
           latched: (S) => (S.flag('rivalMet') ? ['The door is shut. Someone has scrawled across it in fat black marker:', 'GONE NAMING STUFF. BACK NEVER. — RAZZ'] : ['The door is locked.', 'Someone inside is snoring very, very loudly.', 'A sign says: NAPPING. DO NOT KNOCK. (The sign has been signed. Twice.)']) },
       ],
       warps: [
@@ -206,17 +206,23 @@
       else if (edge && h > 0.74) m[y][x] = '*';
     }
     put(m, [[XE, 9], [XW, 22], [9, 17], [17, 29], [XE, 36]], 'u');   // and a few right on the trail
-    m[3][15] = 'S'; m[44][16] = 'S';
+    // the way on: a causeway over the stream, one tile wide, reached only past the fisherman's gaze
+    // (he stands at 11,45 looking along row 45; the causeway starts at 13,45)
+    for (let x = 9; x <= 17; x++) m[45][x] = 'T';
+    m[45][11] = '.'; m[45][12] = '.'; m[45][13] = '='; m[45][14] = '.'; m[45][15] = 'S';
+    m[46][13] = '='; m[47][13] = '=';
+    m[3][15] = 'S';
     return {
       id: 'meadow', name: 'DRIZZLE DELL', rows: rows(m), music: 'battle', theme: 'rain', fx: 'rain',
-      warps: [{ x: 12, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 13, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' }],
+      warps: [{ x: 12, y: 0, to: 'town', tx: 11, ty: 20, dir: 'up' }, { x: 13, y: 0, to: 'town', tx: 12, ty: 20, dir: 'up' },
+        { x: 13, y: 47, to: 'crossing', tx: 2, ty: 1, dir: 'down' }],
       roamers: [{ enemy: 'frog', n: 3 }, { enemy: 'snail', n: 3 }, { enemy: 'moss', n: 2 }],
       npcs: [
         // the first of the Nameless: an old fisherman by the flooded stream, watching the trail
-        { id: 'fisher', look: 'fisher', x: 13, y: 45, dir: 'up', name: 'NAMELESS',
+        { id: 'fisher', look: 'fisher', x: 11, y: 45, dir: 'right', name: 'NAMELESS',
           talk: (S) => [`${S.namelessName('fisher')} hums to himself as he fishes. The rain does not seem to bother him any more.`, 'Folk out past the stream gave their names away too. Some have been without for so long they have started to... change.', 'Mind the one with the grey umbrella.'],
           nameless: {
-            sight: 5, team: ['frog', 'snail'], portrait: 'por_fisher', rules: [['field', 'water']], prompt: 'A WATER WORD · HE WAS A FISHERMAN',
+            sight: 4, team: ['frog', 'snail'], portrait: 'por_fisher', rules: [['field', 'water']], prompt: 'A WATER WORD · HE WAS A FISHERMAN',
             hello: (P) => ['...', 'Don\'t. Don\'t say it. Whatever you were about to call me.', 'I gave my name to the river years ago. Lighter that way. Nothing for the queen to eat. Nothing to lose.', 'And here you come, handing names out like sweets. Somebody ought to stop you.', 'Up you get, you two.'],
             shout: ['Up you get, you two!', 'Your turn, slowcoach.'],   // in the fight, as he sends out each one
             beaten: (P) => ['...both of them. Well.', 'Funny. All the while you were fighting, I kept almost hearing it. My name. Like a fish nibbling at the line.', 'Go on, then. If you are so set on it.'],
@@ -225,7 +231,38 @@
       ],
       signs: {
         '15,3': ['DRIZZLE DELL', 'It has been raining here for days and days.', 'The trail splits up ahead. Something is splashing in the long grass. Something else is slurping.'],
-        '16,44': ['The stream has burst its banks. The trail goes on across the water...', 'but not today.', '(On the far bank, under a grey umbrella, someone is watching you.)'],
+        '15,45': ['SOUTH · OVER THE CAUSEWAY · THE CITY', 'The stream has burst its banks, but the old stone causeway still stands.', '(The rain seems to stop at the water.)'],
+      },
+    };
+  }
+  function crossing() {
+    // The road from Drizzle Dell comes in at the top left, skirts down the west side of the city wall
+    // and opens into a little square before the gate (which faces the camera, so you walk up into it).
+    // Rooftops peek over the wall. The gate is shut: the city is for later.
+    const W = 20, H = 16, m = grid(W, H, '.');
+    border(m, 'T', [[2, 0]]);
+    rect(m, 3, 1, 1, 8, 't');                                  // a hedge between the road and the city
+    rect(m, 4, 1, 15, 7, 'X');                                 // inside the walls: out of bounds
+    rect(m, 2, 0, 1, 12, '=');                                 // the road down
+    rect(m, 2, 11, 16, 2, '=');                                // the square
+    rect(m, 11, 9, 1, 2, '=');                                 // up to the gate
+    put(m, [[7, 10], [15, 10], [5, 13], [17, 13]], 'L');
+    rect(m, 13, 13, 3, 1, '*'); rect(m, 7, 13, 3, 1, '*'); put(m, [[1, 4], [1, 9], [18, 10], [4, 10], [17, 9]], '*');
+    put(m, [[1, 2], [1, 7], [18, 14], [1, 14]], 't');
+    m[10][5] = 'S';
+    return {
+      id: 'crossing', name: 'THE CITY GATE', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
+      buildings: [
+        // rooftops beyond the wall (props: no doors)
+        { x: 4, y: 4, w: 4, h: 3, art: 'home' }, { x: 13, y: 3, w: 5, h: 4, art: 'cottage' },
+        // the wall and the gatehouse in its middle (the gate is the door)
+        { x: 3, y: 8, w: 6, h: 1, art: 'citywall' }, { x: 14, y: 8, w: 6, h: 1, art: 'citywall' },
+        { x: 9, y: 6, w: 5, h: 3, door: 2, art: 'citygate',
+          latched: (S) => ['The great gate of the city is shut fast.', 'The board above the arch is blank. The city has lost its name too.', 'Someone has scrawled across the gate in fat black marker: RAZZ WAS HERE FIRST.', '(The way into the city is not open yet.)'] },
+      ],
+      warps: [{ x: 2, y: 0, to: 'meadow', tx: 13, ty: 46, dir: 'up' }],
+      signs: {
+        '5,10': ['THE CITY', 'Once the biggest town for miles. Now nobody can remember what it is called.', '(Under the wall, someone with a grey umbrella is watching you. When you look again, they are gone.)'],
       },
     };
   }
@@ -268,7 +305,7 @@
     };
   }
 
-  const BUILDERS = { town, home, lab, cottage, meadow, glade, hill };
+  const BUILDERS = { town, home, lab, cottage, meadow, crossing, glade, hill };
   const cache = {};
   SH.maps = { get: (id) => cache[id] || (cache[id] = BUILDERS[id]()), ids: Object.keys(BUILDERS) };
 })(typeof window !== 'undefined' ? window : globalThis);

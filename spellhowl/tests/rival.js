@@ -24,16 +24,14 @@ const path = require('path');
   const advanceAll = async () => { for (let k = 0; k < 20 && (await dlg()).open && !(await G(() => document.querySelectorAll('#dlg-choices button').length)); k++) { await G(() => SH.game.advanceDlg()); await sleep(70); } };
   // everything said in the current dialogue, line by line (skipping the typewriter), stopping at choices
   const readAll = async () => {
-    let all = '', who = '';
-    for (let k = 0; k < 20 && (await dlg()).open; k++) {
-      await G(() => { const t = document.getElementById('dlg-text'); SH.game.advanceDlg(); });   // finish typing
-      const d = await dlg(); all += ' ' + d.text; who = who || d.who;
-      if (await G(() => document.querySelectorAll('#dlg-choices button').length)) break;
-      await G(() => SH.game.advanceDlg()); await sleep(50);
-    }
-    return { text: all, who };
+    await p.waitForFunction(() => SH.game.dlg().lines, null, { timeout: 5000 }).catch(() => {});
+    const d = await G(() => SH.game.dlg());
+    const all = (d.lines || []).join(' '), who = d.name || '';
+    // then click through to the end (or to its choices)
+    for (let k = 0; k < 40 && (await G(() => !!SH.game.dlg().lines)) && !(await G(() => document.querySelectorAll('#dlg-choices button').length)); k++) { await G(() => SH.game.advanceDlg()); await sleep(40); }
+    return { text: ' ' + all, who };
   };
-  const sleepyDoor = () => G(() => { const W = SH.world; W.x = 19; W.y = 17; W.dir = 'up'; W.move = null; W.input.a = true; });
+  const sleepyDoor = () => G(() => { const W = SH.world; W.x = 16; W.y = 17; W.dir = 'up'; W.move = null; W.input.a = true; });
 
   await p.goto('file://' + path.resolve(__dirname, '../index.html') + '?skipintro=1&party=jelly:bubble,frog:river');
   await G(() => localStorage.clear());

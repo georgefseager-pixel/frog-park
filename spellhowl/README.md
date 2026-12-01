@@ -70,7 +70,11 @@ notices you (**!**) it hops after you and a battle starts on contact:
   splash through, rain in the battles too. It is a branching route down through dripping woods: two trails,
   west and east, joined by crossings. Long grass blocks one side or the other on each stretch, so a
   careful path avoids some of it, but not all (the way in, a stretch where both sides are overgrown,
-  and the way out to the flooded stream). No jellies here: spotcaps who love the wet, and two new critters:
+  and the way out to the flooded stream). The only way on is an old stone causeway over the stream,
+  and the Nameless fisherman stands right beside it: you cannot cross without him seeing you.
+- **The City Gate** (south of Drizzle Dell, over the causeway): the road skirts the city wall to a
+  little square before the gatehouse. The gate is shut and the board over it is blank (the city has
+  lost its name too), with RAZZ's scrawl across it. The city itself is for later. No jellies here: spotcaps who love the wet, and two new critters:
   - the **Teacup Snail**, which crawled into a picnic teacup to keep dry. It crawls slowly on the
     map and bites rarely (every 13.5 s) but hard (16–21), with a long 2.2 s wind-up that is easy to parry
   - the **Puddle Frog**, which sat in a puddle so long it forgot it wasn't one. It hops high and
@@ -94,6 +98,11 @@ and named his own spellkin: BONK the Spotcap and KABOOM the Lanternmoth. He want
 continuous fight, like the Nameless, but he is in full colour and his spellkin go by his names). Win
 or lose, he tears off south to name everything first, and is not seen again for now; his door has a
 note on it.
+
+**Debug starts**: the title screen's small DEBUG button starts a fresh save at a point in the story
+(the lab ambush; the Mossy Glade with 1 spellkin; Honey Hill with 2; after the bee queen with 3, RAZZ
+next; Drizzle Dell with 3 plus 1 in storage; at the fisherman; at the city gate with 3 plus 2 in
+storage), with the right flags, named and levelled spellkin and Wren's level.
 
 **Naming the village**: when you come home after the bee queen, everyone gathers on the green and
 asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE
@@ -127,6 +136,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/nameless.js <dir>` | the Nameless fisherman: an uncoloured sketch on the map, spots Wren (!) and walks up; one continuous fight (he calls out, sends a frog, steps back in, sends a snail; HP carries over; no BIND bar or binding; one results screen); naming him (a water word; TEAPOT refused) colours him back in; he never challenges again |
 | `node tests/party.js <dir>` | the party: the bar (lead follows you, tap-to-swap, reserves), the lead fights with its ★theme (badge while typing, ×1.5 hit), KIN tags in from a menu and rouses the foe, the tagged-in one says its fitting name, faints hand over down the party to Wren alone, Wren falling sends everyone to the inn healed, a win keeps the fighter's HP |
+| `node tests/debug.js <dir>` | every DEBUG start loads its map with the right party, levels and story flags, without errors |
 | `node tests/rival.js <dir>` | RAZZ: the sleepy house locked and snoring; after the bee queen, heading south he bursts out and slams into Wren; he named himself; the fight opens with him (full colour, no BIND), then BONK and KABOOM by his names; one results screen; he runs off south; his note on the door; he never comes back |
 | `node tests/route.js` | Drizzle Dell's branching route: everything reachable; a careful player must pass within notice range of 3 of its 6 long-grass patches and can avoid the other 3 |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |

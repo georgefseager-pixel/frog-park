@@ -109,6 +109,48 @@
     }
     box.appendChild(button('opt', `HOW TO PLAY`, showHowTo));
     o.appendChild(box);
+    o.appendChild(button('debug-btn', 'DEBUG ▸', showDebug));
+  }
+
+  /* ------------------------------ debug: start at points in the story ------------------------------ */
+  // each start: flags, who is bound (species -> level), the party order, Wren's level, where to stand
+  const DEBUG_KIN = { jelly: 'bubble', moss: 'mossy', moth: 'glow', frog: 'puddle', snail: 'teacup' };
+  const DEBUG_STARTS = [
+    { label: 'The lab ambush', sub: 'everyone named · no spellkin yet', flags: {}, kin: {}, lv: 1, at: ['lab', 6, 7, 'up'] },
+    { label: 'Mossy Glade', sub: '1 spellkin · BUBBLE Lv3', flags: { ambushDone: true }, kin: { jelly: 3 }, lv: 1, at: ['town', 21, 9, 'right'] },
+    { label: 'Honey Hill', sub: '2 spellkin · the path is open', flags: { ambushDone: true }, kin: { jelly: 4, moss: 7 }, lv: 2, defeated: ['jelly', 'moss'], at: ['town', 11, 3, 'up'] },
+    { label: 'After the bee queen', sub: '3 spellkin · RAZZ is next, on the south road', flags: { ambushDone: true, kingDown: true }, kin: { jelly: 5, moss: 8, moth: 5 }, lv: 3, defeated: ['jelly', 'moss', 'moth', 'king'], town: 'PETALBROOK', at: ['town', 12, 14, 'down'] },
+    { label: 'Drizzle Dell', sub: '3 spellkin + 1 in storage · RAZZ beaten', flags: { ambushDone: true, kingDown: true, rivalMet: true, rivalBeaten: true }, kin: { jelly: 6, moth: 6, frog: 5, moss: 8 }, party: ['jelly', 'moth', 'frog'], lv: 4, defeated: ['jelly', 'moss', 'moth', 'king', 'frog'], town: 'PETALBROOK', at: ['meadow', 12, 1, 'down'] },
+    { label: 'The fisherman', sub: 'the end of Drizzle Dell, by the causeway', flags: { ambushDone: true, kingDown: true, rivalMet: true, rivalBeaten: true }, kin: { jelly: 6, moth: 6, frog: 6, moss: 8 }, party: ['jelly', 'moth', 'frog'], lv: 4, defeated: ['jelly', 'moss', 'moth', 'king', 'frog'], town: 'PETALBROOK', at: ['meadow', 13, 41, 'down'] },
+    { label: 'The city gate', sub: '3 spellkin + 2 in storage · the fisherman named', flags: { ambushDone: true, kingDown: true, rivalMet: true, rivalBeaten: true }, kin: { jelly: 7, moth: 7, frog: 7, moss: 8, snail: 6 }, party: ['jelly', 'moth', 'frog'], lv: 5, defeated: ['jelly', 'moss', 'moth', 'king', 'frog', 'snail'], town: 'PETALBROOK', nameless: { fisher: 'RIVER' }, at: ['crossing', 2, 1, 'down'] },
+  ];
+  function showDebug() {
+    overlay().innerHTML = '';
+    const p = el(`<div class="win panel"><h2>DEBUG · START AT…</h2><p class="dim">Starts a fresh save at that point in the story (this replaces your current save).</p></div>`);
+    const opts = el(`<div class="opts"></div>`);
+    for (const st of DEBUG_STARTS) opts.appendChild(button('opt', `${st.label} <small>${st.sub}</small>`, () => debugStart(st)));
+    opts.appendChild(button('opt gold', 'BACK', showTitle));
+    p.appendChild(opts);
+    overlay().appendChild(p);
+  }
+  function debugStart(st) {
+    Save.reset();
+    const d = Save.data;
+    Object.assign(d, { player: 'WREN', names: { elder: 'FENNEL', gran: 'COCOA', guard: 'HONEY', gardener: 'DAISY', child: 'MARBLES', mother: 'MUFFIN', aide: 'COMET' } });
+    Object.assign(d.flags, { intro: true, townNamed: true }, st.flags);
+    for (let lv = 2; lv <= st.lv; lv++) { d.level = lv; d.maxHp += LEVEL_HP; SH.ceremony.applyLevel(d, lv); }
+    d.hp = d.maxHp;
+    for (const [id, lv] of Object.entries(st.kin)) { d.bound[id] = { name: DEBUG_KIN[id].toUpperCase(), word: DEBUG_KIN[id] }; d.kin[id] = { level: lv, exp: 0 }; }
+    d.party = (st.party || Object.keys(st.kin)).slice(0, 3);
+    d.follower = d.party[0] || null;
+    d.defeated = (st.defeated || []).slice(); d.loot = d.defeated.map((id) => SH.enemyById(id).loot);
+    d.townName = st.town || null;
+    d.nameless = Object.assign({}, st.nameless || {});
+    Save.write();
+    overlay().innerHTML = '';
+    enterWorld(...st.at);
+    playAreaMusic(World.map);
+    toast('DEBUG · ' + st.label.toUpperCase(), 'info', 1600);
   }
 
   function showHowTo() {
@@ -1128,7 +1170,7 @@
     d.flags.rivalMet = true; Save.write();
     World.busy = true; World.input.dir = null; World.move = null;
     audio.sfx('door');
-    const n = World.addNpc({ id: 'rival', look: 'rival', x: 19, y: 17, dir: 'left', name: '???', speed: 0.13, onReach: rivalBump });
+    const n = World.addNpc({ id: 'rival', look: 'rival', x: 16, y: 17, dir: 'left', name: '???', speed: 0.13, onReach: rivalBump });
     World.alert = 0.8;   // Wren: !
     setTimeout(() => { World.approach = n; n.alert = 0; }, 450);
   }
@@ -1347,7 +1389,7 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, World, onKey, refreshKin, startBattle, party, kinHp, kinMax, kinLevel, kinNext, themeMult, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, dlg: () => ({ lines: Dlg.lines, i: Dlg.i, name: Dlg.opts && Dlg.opts.name }), refreshKin, startBattle, party, kinHp, kinMax, kinLevel, kinNext, themeMult, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);
