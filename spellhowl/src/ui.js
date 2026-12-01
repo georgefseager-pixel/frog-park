@@ -153,13 +153,20 @@
     return c;
   }
   UI.kinIcon = kinIcon;
+  // a sprite with its level in a round badge on the corner
+  function kinPic(id, lv) {
+    const w = document.createElement('span'); w.className = 'kin-pic';
+    w.appendChild(kinIcon(id));
+    if (lv) { const b = document.createElement('em'); b.className = 'lv-badge'; b.textContent = lv; w.appendChild(b); }
+    return w;
+  }
   /* the fighter's theme, next to its name: words in it power it up */
   UI.setTheme = function (label, mult, lv) {
     const t = $('hero-theme'), l = $('hero-lv');
     t.hidden = !label;
     t.textContent = label ? `★${label}` : '';
     t.title = label ? `${label} words hit ×${mult}` : '';
-    l.hidden = !lv; l.textContent = lv ? 'Lv' + lv : '';
+    l.hidden = !lv; l.textContent = lv ? String(lv) : ''; l.title = lv ? 'Level ' + lv : '';
   };
   /* while typing: this word fits the theme */
   UI.wordTheme = function (label) {
@@ -186,9 +193,9 @@
     m.innerHTML = '<div class="sm-head">TAG IN WHO? <small>the foe grows restless</small></div>';
     for (const k of list) {
       const b = document.createElement('button'); b.className = 'sm-opt';
-      b.appendChild(kinIcon(k.id));
+      b.appendChild(kinPic(k.id, k.lv));
       const t = document.createElement('span'); t.className = 'sm-txt';
-      t.innerHTML = `<b>${k.name} <small>Lv${k.lv}</small></b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+      t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
       b.appendChild(t);
       b.addEventListener('click', (ev) => { ev.stopPropagation(); UI.swapMenu(null); pick(k.id); });
       m.appendChild(b);
@@ -207,12 +214,12 @@
       const b = document.createElement('button');
       b.className = 'pb-slot' + (k ? '' : ' empty') + (pick === i ? ' picked' : '') + (k && k.hp <= 0 ? ' fainted' : '');
       if (k) {
-        b.appendChild(kinIcon(k.id));
+        b.appendChild(kinPic(k.id, k.lv));
         const t = document.createElement('span'); t.className = 'pb-txt';
-        t.innerHTML = `<b>${k.name} <small>Lv${k.lv}</small></b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+        t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
         b.appendChild(t);
         if (i === 0) { const f = document.createElement('em'); f.className = 'pb-lead'; f.textContent = 'LEAD'; b.appendChild(f); }
-        b.setAttribute('aria-label', `${k.name}, ${k.theme}, ${k.hp} of ${k.max} HP` + (i === 0 ? ', leads' : ''));
+        b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}, ${k.hp} of ${k.max} HP` + (i === 0 ? ', leads' : ''));
       } else { b.textContent = '—'; b.setAttribute('aria-label', 'empty slot'); }
       b.addEventListener('click', () => onSlot(i));
       row.appendChild(b);
@@ -223,8 +230,8 @@
       if (note) { const n = document.createElement('span'); n.textContent = note; r.appendChild(n); }
       for (const k of reserves) {
         const b = document.createElement('button'); b.className = 'pb-reserve';
-        b.appendChild(kinIcon(k.id));
-        b.setAttribute('aria-label', `swap in ${k.name} from storage`);
+        b.appendChild(kinPic(k.id, k.lv));
+        b.setAttribute('aria-label', `swap in ${k.name}, level ${k.lv}, from storage`);
         b.addEventListener('click', () => onReserve(k.id));
         r.appendChild(b);
       }

@@ -218,7 +218,7 @@
       : stored.length ? 'SWAP WITH ANOTHER SLOT, OR FROM STORAGE:' : 'TAP ANOTHER SLOT TO SWAP PLACES';
     UI.party(
       [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) } : null; }),
-      partyPick, partyPick != null && safe ? stored.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme) })) : [],
+      partyPick, partyPick != null && safe ? stored.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), lv: kinLevel(id) })) : [],
       (i) => {   // a party slot
         if (!ids[i] && partyPick == null) return;
         if (partyPick == null) { partyPick = i; audio.sfx('select'); }

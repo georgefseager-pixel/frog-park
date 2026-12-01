@@ -66,7 +66,7 @@ const path = require('path');
   const f0 = await G(() => ({ active: SH.game.Game.active, key: SH.game.scene.hero.key, name: document.getElementById('hero-name').textContent, theme: document.getElementById('hero-theme').textContent, hp: SH.game.Game.battle.hp, max: SH.game.Game.battle.maxHp, wren: SH.game.Save.data.maxHp }));
   ok(f0.active === 'jelly' && f0.key === 'jelly' && f0.name === 'BUBBLE' && /SWEET/.test(f0.theme), `BUBBLE fights in front, showing its theme: ${f0.theme}`);
   const lvInfo = await G(() => ({ lv: SH.game.kinLevel('jelly'), lvTag: document.getElementById('hero-lv').textContent, moth: [SH.game.kinLevel('moth'), SH.game.kinMax('moth'), SH.game.themeMult('moth')], jelly: SH.game.themeMult('jelly') }));
-  ok(f0.max === 27 && lvInfo.lv === 3 && lvInfo.lvTag === 'Lv3', `with its own level and HP: the jelly starts at its species' Lv 3 (${f0.hp}/${f0.max} HP), shown as ${lvInfo.lvTag}`);
+  ok(f0.max === 27 && lvInfo.lv === 3 && lvInfo.lvTag === '3', `with its own level and HP: the jelly starts at its species' Lv 3 (${f0.hp}/${f0.max} HP), shown as a level badge: ${lvInfo.lvTag}`);
   ok(lvInfo.moth[0] === 5 && lvInfo.moth[1] > 0 && lvInfo.moth[2] > lvInfo.jelly, `a later catch is stronger: the Lanternmoth starts at Lv 5, its theme ×${lvInfo.moth[2]} to the jelly's ×${lvInfo.jelly}`);
   // a sweet word: the badge while typing, then a stronger hit
   const sweet = await G(() => {   // a one-rule stack a common sweet word obeys
