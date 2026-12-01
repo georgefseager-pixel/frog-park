@@ -63,7 +63,7 @@ const path = require('path');
   await p.click('.km-card >> nth=2'); await sleep(150);
   await shot('2b_menu');
   await p.click('.km-tile >> nth=0'); await sleep(200);
-  ok(await G(() => SH.game.Save.data.party.join(',') === 'jelly,frog,snail' && document.querySelector('.km-tile b').textContent === 'GLOW'), 'tap a party spellkin, then one in the box: they swap (TEACAKE in, GLOW to the box)');
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'jelly,frog,snail' && document.querySelector('.km-tile b span').textContent === 'GLOW'), 'tap a party spellkin, then one in the box: they swap (TEACAKE in, GLOW to the box)');
   await p.click('.km-card >> nth=2'); await p.click('text=MAKE LEAD'); await sleep(200);
   ok(await G(() => SH.game.Save.data.party[0] === 'snail'), 'MAKE LEAD puts it first');
   await p.click('.km-card >> nth=1'); await p.click('text=SEND TO BOX'); await sleep(200);

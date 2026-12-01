@@ -151,7 +151,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .lv-tag, .lv-badge { font-family: var(--hdr); font-size: 9px; line-height: 1; color: var(--white); background: var(--grape); min-width: 18px; height: 18px; padding: 0 3px;
   display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; box-shadow: 0 0 0 2px var(--ink); text-shadow: 1px 1px 0 var(--ink); white-space: nowrap; }
 .lv-tag[hidden] { display: none; }
-.lv-badge { position: absolute; left: -3px; bottom: -3px; z-index: 1; }
+.lv-badge { font-size: 8px; min-width: 15px; height: 15px; padding: 0 2px; flex: 0 0 auto; box-shadow: 0 0 0 1.5px var(--ink); font-style: normal; }
+b.kn { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+b.kn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kin-pic { position: relative; flex: 0 0 auto; display: block; }
 .word-theme { position: absolute; right: 2px; top: -6px; font-family: var(--hdr); font-size: 8px; color: var(--ink); background: var(--lemon); padding: 2px 4px; border-radius: 3px; box-shadow: 0 0 0 1px var(--ink); animation: palPop .3s steps(3); }
 .word.themed .tile { box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 var(--honey), 0 0 0 4px var(--lemon); }
@@ -449,3 +451,13 @@ body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }
 .pb-box { font-family: var(--hdr); font-size: 8px; padding: 8px 10px; min-height: 32px; background: var(--white); color: var(--grape); box-shadow: 0 0 0 2px var(--ink); border-radius: 5px; }
 
 .panel.still, .panel.still * { animation: none !important; }
+
+i.kt { display: flex; align-items: center; gap: 4px; min-width: 0; }
+i.kt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* narrow cards: a slightly smaller sprite so the level and theme fit beside it */
+.km-card .kin-ico, .pb-slot .kin-ico { width: 32px; height: 32px; }
+.km-card, .pb-slot { gap: 3px; }
+@media (min-width: 380px) { .km-card .kin-ico, .pb-slot .kin-ico { width: 36px; height: 36px; } }
+
+.kbar { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.kbar u { flex: 1; min-width: 0; }

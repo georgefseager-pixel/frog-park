@@ -154,12 +154,21 @@
   }
   UI.kinIcon = kinIcon;
   // a sprite with its level in a round badge on the corner
-  function kinPic(id, lv) {
+  // the sprite on its own: nothing drawn over it (the level sits beside the name instead)
+  function kinPic(id) {
     const w = document.createElement('span'); w.className = 'kin-pic';
     w.appendChild(kinIcon(id));
-    if (lv) { const b = document.createElement('em'); b.className = 'lv-badge'; b.textContent = lv; w.appendChild(b); }
     return w;
   }
+  // a name with its level badge in front: the badge never shrinks, only the name is shortened
+  const lvName = (name, lv) => `<b class="kn">${lv ? `<em class="lv-badge">${lv}</em>` : ''}<span>${name}</span></b>`;
+  UI.lvName = lvName;
+  // the theme line with the level badge in front of it (in narrow cards the name gets the full width)
+  const lvTheme = (theme, lv) => `<i class="kt">${lv ? `<em class="lv-badge">${lv}</em>` : ''}<span>★${theme}</span></i>`;
+  UI.lvTheme = lvTheme;
+  // name; theme; then the level badge beside the HP bar (every line gets the card's full width)
+  const kinLines = (k) => `<b>${k.name}</b><i>★${k.theme}</i><span class="kbar">${k.lv ? `<em class="lv-badge">${k.lv}</em>` : ''}<u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u></span>`;
+  UI.kinLines = kinLines;
   /* the fighter's theme, next to its name: words in it power it up */
   UI.setTheme = function (label, mult, lv) {
     const t = $('hero-theme'), l = $('hero-lv');
@@ -195,7 +204,7 @@
       const b = document.createElement('button'); b.className = 'sm-opt';
       b.appendChild(kinPic(k.id, k.lv));
       const t = document.createElement('span'); t.className = 'sm-txt';
-      t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+      t.innerHTML = kinLines(k);
       b.appendChild(t);
       b.addEventListener('click', (ev) => { ev.stopPropagation(); UI.swapMenu(null); pick(k.id); });
       m.appendChild(b);
@@ -217,7 +226,7 @@
       if (k) {
         b.appendChild(kinPic(k.id, k.lv));
         const t = document.createElement('span'); t.className = 'pb-txt';
-        t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+        t.innerHTML = kinLines(k);
         b.appendChild(t);
         if (i === 0) { const f = document.createElement('em'); f.className = 'pb-lead'; f.textContent = 'LEAD'; b.appendChild(f); }
         b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}, ${k.hp} of ${k.max} HP` + (i === 0 ? ', leads' : ''));

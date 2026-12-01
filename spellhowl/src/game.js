@@ -294,7 +294,7 @@
       if (id) {
         const k = kinInfo(id);
         b.appendChild(UI.kinPic(id, k.lv));
-        b.appendChild(el(`<span class="km-txt"><b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u></span>`));
+        b.appendChild(el(`<span class="km-txt">${UI.kinLines(k)}</span>`));
         if (i === 0) b.appendChild(el(`<em class="pb-lead">LEAD</em>`));
         b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}` + (i === 0 ? ', leads' : ''));
       } else { b.textContent = '—'; b.setAttribute('aria-label', 'empty party slot'); }
@@ -332,7 +332,7 @@
       const b = document.createElement('button');
       b.className = 'km-tile' + (isSel(it) ? ' picked' : '');
       b.appendChild(UI.kinPic(id, k.lv));
-      b.appendChild(el(`<b>${k.name}</b>`));
+      b.appendChild(el(UI.lvName(k.name, k.lv)));
       b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}, in the box`);
       b.addEventListener('click', () => tap(it));
       grid.appendChild(b);

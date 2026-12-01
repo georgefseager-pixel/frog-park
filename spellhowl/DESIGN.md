@@ -249,7 +249,7 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   any interior): there the bar notes how many are stored, and with a slot picked they appear and can
   be swapped in. Out in the wild, picking a slot says storage is town-only.
 - **The SPELLKIN screen** (game.js `showKinMenu`): from MENU, or the party bar's SPELLKIN BOX button
-  (shown in safe places when anything is boxed). Party cards (sprite with level badge, name, theme, HP),
+  (shown in safe places when anything is boxed). Party cards (sprite; name; theme; level badge beside the HP bar),
   a detail strip for the picked one (species, level, theme multiplier, HP, EXP, and its actions), and
   the box as a CSS grid (auto-fill 76px tiles, scrolls past 40vh, sort CAUGHT / LEVEL / NAME / THEME;
   caught order is the order of `Save.data.bound`). Tap-tap swaps (`kinMove`): party↔party anywhere,
