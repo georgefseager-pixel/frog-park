@@ -109,7 +109,7 @@
     }
     box.appendChild(button('opt', `HOW TO PLAY`, showHowTo));
     o.appendChild(box);
-    o.appendChild(button('debug-btn', 'DEBUG ▸', showDebug));
+    o.appendChild(button('debug-btn', 'DEBUG >', showDebug));
   }
 
   /* ------------------------------ debug: start at points in the story ------------------------------ */
@@ -212,13 +212,10 @@
   const safeHere = () => !!(World.map && (World.map.interior || World.map.safe));
   function renderParty() {
     const d = Save.data, ids = party(), stored = reserves(), safe = safeHere();
-    const note = partyPick == null
-      ? (stored.length && safe ? `STORAGE: ${stored.length} · TAP A SLOT TO SWAP ONE IN` : '')
-      : stored.length && !safe ? `TAP ANOTHER SLOT TO SWAP PLACES · STORAGE (${stored.length}) ONLY IN TOWN`
-      : stored.length ? 'SWAP WITH ANOTHER SLOT, OR FROM STORAGE:' : 'TAP ANOTHER SLOT TO SWAP PLACES';
+    const note = partyPick != null ? 'TAP ANOTHER SLOT TO SWAP PLACES' : '';
     UI.party(
       [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) } : null; }),
-      partyPick, partyPick != null && safe ? stored.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), lv: kinLevel(id) })) : [],
+      partyPick, [],
       (i) => {   // a party slot
         if (!ids[i] && partyPick == null) return;
         if (partyPick == null) { partyPick = i; audio.sfx('select'); }
@@ -231,7 +228,121 @@
         if (partyPick == null || !safeHere()) return;
         if (ids[partyPick]) ids[partyPick] = id; else ids.push(id);
         d.party = ids.slice(0, 3); partyPick = null; audio.sfx('swap'); syncFollower(); Save.write(); renderParty();
-      }, note);
+      }, note, safe && stored.length ? { label: `SPELLKIN BOX (${stored.length}) >`, fn: () => showKinMenu('bar') } : null);
+  }
+
+  /* ------------------------------ the SPELLKIN menu: party and box ------------------------------ */
+  /* Your party of three across the top, everyone else in the box below (a scrolling grid, sortable).
+   * Tap one, then another, to swap them; or use the buttons for the one picked. Reordering the party
+   * works anywhere; anything that moves a spellkin in or out of the box only somewhere safe. At least
+   * one spellkin always stays in the party. */
+  const KIN_SORTS = ['CAUGHT', 'LEVEL', 'NAME', 'THEME'];
+  let kinSel = null, kinSort = 0, kinFrom = 'menu';
+  function kinInfo(id) {
+    const def = SH.enemyById(id), r = kinRec(id);
+    return { id, name: kinName(id), species: titleCase(def.name), theme: themeLabel(KIN(id).theme), mult: themeMult(id), lv: kinLevel(id), hp: kinHp(id), max: kinMax(id), exp: r.exp || 0, next: kinNext(kinLevel(id)) };
+  }
+  function boxIds() {
+    const caught = Object.keys(Save.data.bound);
+    const ids = reserves().slice().sort((a, b) => caught.indexOf(a) - caught.indexOf(b));
+    const by = KIN_SORTS[kinSort];
+    if (by === 'LEVEL') ids.sort((a, b) => kinLevel(b) - kinLevel(a));
+    if (by === 'NAME') ids.sort((a, b) => kinName(a).localeCompare(kinName(b)));
+    if (by === 'THEME') ids.sort((a, b) => themeLabel(KIN(a).theme).localeCompare(themeLabel(KIN(b).theme)));
+    return ids;
+  }
+  function kinMove(a, b) {   // a, b: { where: 'party' | 'box', i?, id? }
+    const d = Save.data, ids = party(), safe = safeHere();
+    const inParty = (x) => x.where === 'party';
+    if (inParty(a) && inParty(b)) {
+      if (ids[a.i] && ids[b.i]) [ids[a.i], ids[b.i]] = [ids[b.i], ids[a.i]];
+      else return false;
+    } else {
+      if (!safe) { audio.sfx('invalid'); toast('THE BOX ONLY OPENS IN TOWN', '', 1400); return false; }
+      const p = inParty(a) ? a : b, x = inParty(a) ? b : a;
+      if (x.where !== 'box') return false;
+      if (ids[p.i]) ids[p.i] = x.id; else ids.push(x.id);
+    }
+    d.party = ids.filter(Boolean).slice(0, 3);
+    audio.sfx('swap'); syncFollower(); Save.write();
+    return true;
+  }
+  function showKinMenu(from) {
+    const again = !from && !!overlay().querySelector('.kinmenu');   // a redraw after a tap: no entrance animation
+    if (from) kinFrom = from;
+    Game.menuOpen = true;
+    const d = Save.data, ids = party(), box = boxIds(), safe = safeHere();
+    const scroll = again ? overlay().querySelector('.km-box').scrollTop : 0;
+    overlay().innerHTML = '';
+    const p = el(`<div class="win panel kinmenu${again ? ' still' : ''}"></div>`);
+    p.appendChild(el(`<h2>SPELLKIN <small>${Object.keys(d.bound).length} named</small></h2>`));
+    const tap = (it) => {
+      if (!kinSel) kinSel = it;
+      else if (kinSel.where === it.where && (kinSel.i === it.i && kinSel.id === it.id)) kinSel = null;
+      else if (kinSel.where === 'box' && it.where === 'box') kinSel = it;
+      else { kinMove(kinSel, it); kinSel = null; }
+      showKinMenu();
+    };
+    const isSel = (it) => kinSel && kinSel.where === it.where && kinSel.i === it.i && kinSel.id === it.id;
+    // the party
+    p.appendChild(el(`<div class="km-head">PARTY <small>the first one leads and follows you</small></div>`));
+    const row = el(`<div class="km-party"></div>`);
+    [0, 1, 2].forEach((i) => {
+      const id = ids[i], it = { where: 'party', i, id: undefined };
+      const b = document.createElement('button');
+      b.className = 'km-card' + (id ? '' : ' empty') + (isSel(it) ? ' picked' : '') + (id && kinHp(id) <= 0 ? ' fainted' : '');
+      if (id) {
+        const k = kinInfo(id);
+        b.appendChild(UI.kinPic(id, k.lv));
+        b.appendChild(el(`<span class="km-txt"><b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u></span>`));
+        if (i === 0) b.appendChild(el(`<em class="pb-lead">LEAD</em>`));
+        b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}` + (i === 0 ? ', leads' : ''));
+      } else { b.textContent = '—'; b.setAttribute('aria-label', 'empty party slot'); }
+      b.addEventListener('click', () => (id || kinSel ? tap(it) : null));
+      row.appendChild(b);
+    });
+    p.appendChild(row);
+    // the picked one, and what can be done with it
+    const selId = kinSel && (kinSel.where === 'party' ? ids[kinSel.i] : kinSel.id);
+    const detail = el(`<div class="km-detail"></div>`);
+    if (selId) {
+      const k = kinInfo(selId);
+      detail.appendChild(UI.kinPic(selId, k.lv));
+      detail.appendChild(el(`<div class="km-dtxt"><b>${k.name}</b><span>${k.species} · Lv ${k.lv}</span><span>★${k.theme} words ×${k.mult}</span><span>HP ${k.hp} / ${k.max} · EXP ${k.exp} / ${k.next}</span></div>`));
+      const acts = el(`<div class="km-acts"></div>`);
+      if (kinSel.where === 'party') {
+        if (kinSel.i > 0) acts.appendChild(button('opt small', 'MAKE LEAD', () => { kinMove({ where: 'party', i: 0 }, kinSel); kinSel = null; showKinMenu(); }));
+        if (ids.length > 1) acts.appendChild(button('opt small', safe ? 'SEND TO BOX' : 'SEND TO BOX <small>in town</small>', () => {
+          if (!safe) { audio.sfx('invalid'); toast('THE BOX ONLY OPENS IN TOWN', '', 1400); return; }
+          d.party = ids.filter((_, j) => j !== kinSel.i); kinSel = null; audio.sfx('swap'); syncFollower(); Save.write(); showKinMenu();
+        }));
+      } else if (ids.length < 3) acts.appendChild(button('opt small', safe ? 'ADD TO PARTY' : 'ADD TO PARTY <small>in town</small>', () => kinMove({ where: 'party', i: ids.length }, kinSel) && ((kinSel = null), showKinMenu())));
+      detail.appendChild(acts);
+    } else detail.appendChild(el(`<p class="dim">Tap a spellkin to see it. Tap one, then another, to swap them.${safe ? '' : ' (The box only opens in town: out here you can reorder your party.)'}</p>`));
+    p.appendChild(detail);
+    // the box
+    const head = el(`<div class="km-head">BOX <small>${box.length} stored${safe ? '' : ' · opens in town'}</small></div>`);
+    const sortB = button('km-sort', `SORT: ${KIN_SORTS[kinSort]}`, () => { kinSort = (kinSort + 1) % KIN_SORTS.length; showKinMenu(); });
+    head.appendChild(sortB);
+    p.appendChild(head);
+    const grid = el(`<div class="km-box${safe ? '' : ' shut'}"></div>`);
+    if (!box.length) grid.appendChild(el(`<p class="dim">Nobody in the box yet. Spellkin you bind with a full party wait here.</p>`));
+    for (const id of box) {
+      const k = kinInfo(id), it = { where: 'box', id };
+      const b = document.createElement('button');
+      b.className = 'km-tile' + (isSel(it) ? ' picked' : '');
+      b.appendChild(UI.kinPic(id, k.lv));
+      b.appendChild(el(`<b>${k.name}</b>`));
+      b.setAttribute('aria-label', `${k.name}, level ${k.lv}, ${k.theme}, in the box`);
+      b.addEventListener('click', () => tap(it));
+      grid.appendChild(b);
+    }
+    p.appendChild(grid);
+    const opts = el(`<div class="opts"></div>`);
+    opts.appendChild(button('opt gold', 'DONE', () => { kinSel = null; if (kinFrom === 'bar') { closeMenu(); renderParty(); } else showMenu(); }));
+    p.appendChild(opts);
+    overlay().appendChild(p);
+    if (scroll) grid.scrollTop = scroll;   // (the box keeps its scroll position as you tap)
   }
 
   function setWorldMode() {
@@ -381,6 +492,7 @@
       ${d.loot.length ? `<p class="dim">Pack: ${d.loot.join(' · ')}</p>` : ''}`;
     const opts = el(`<div class="opts"></div>`);
     opts.appendChild(button('opt gold', 'BACK TO ADVENTURE', closeMenu));
+    if (Object.keys(d.bound).length) opts.appendChild(button('opt', `SPELLKIN <small>party &amp; box · ${Object.keys(d.bound).length}</small>`, () => showKinMenu('menu')));
     opts.appendChild(button('opt', 'HOW TO PLAY', () => { showHowTo(); }));
     opts.appendChild(button('opt', d.muted ? 'SOUND: OFF' : 'SOUND: ON', () => { d.muted = !d.muted; audio.setMuted(d.muted); UI.setMuted(d.muted); Save.write(); showMenu(); }));
     opts.appendChild(button('opt', 'SAVE & QUIT TO TITLE', () => { closeMenu(); savePos(); showTitle(); }));
@@ -1389,7 +1501,7 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, World, onKey, dlg: () => ({ lines: Dlg.lines, i: Dlg.i, name: Dlg.opts && Dlg.opts.name }), refreshKin, startBattle, party, kinHp, kinMax, kinLevel, kinNext, themeMult, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, showKinMenu, closeMenu, dlg: () => ({ lines: Dlg.lines, i: Dlg.i, name: Dlg.opts && Dlg.opts.name }), refreshKin, startBattle, party, kinHp, kinMax, kinLevel, kinNext, themeMult, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -20,7 +20,12 @@ and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, he
 spellkin from your party (pick from a little menu when there are two), and also rouses the foe.
 
 **Your spellkin fight for you.** Every critter you bind joins your party (up to three; more go to
-storage, and can be swapped in only somewhere safe: the village or indoors). The first healthy one stands in front of Wren and takes the bites, with its own HP, kept
+the box). **MENU > SPELLKIN** (or the SPELLKIN BOX button on the party bar in the village) opens the
+party-and-box screen: your three across the top, everyone else in a scrolling, sortable grid
+(caught, level, name, theme), and the details of the one you tap (species, level, theme power, HP,
+EXP) with MAKE LEAD / SEND TO BOX / ADD TO PARTY. Tap one, then another, to swap them. The party can
+be reordered anywhere; the box only opens somewhere safe (the village or indoors); one spellkin
+always stays in the party. The first healthy one stands in front of Wren and takes the bites, with its own HP, kept
 between fights until a nap at the inn. Each spellkin has its **own level**, starting at its species'
 level (jelly 3, frog 4, moth and snail 5, Spotcap 7, Bee Queen 12), so a later catch is a stronger
 one: HP is 15 + 4 per level, times the species' build (jelly ×1, snail ×1.2, moth ×0.9, queen ×1.4: the
@@ -33,8 +38,7 @@ Lanternmoth ★BRIGHT, Teacup Snail ★DRINK, Puddle Frog ★WATER, Bee Queen �
 next steps in; when all have fainted, Wren fights alone; when Wren falls, home to the inn. A spellkin
 tagged in (by KIN or after a faint, not at the start) says its own name if it fits the rules and has
 not been said yet: a free word. On the map, the party bar under the screen shows all three; tap one
-and then another to swap their places, anywhere; in the village or indoors, a spellkin from storage
-can be swapped in too. The first one follows you about.
+and then another to swap their places, anywhere. The first one follows you about.
 
 ## Structure
 Title → **the intro** (`src/story.js` scenes): the professor tells of the **Erasure**: names are

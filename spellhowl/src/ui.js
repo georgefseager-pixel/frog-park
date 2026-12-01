@@ -206,7 +206,8 @@
     m.hidden = false;
   };
   /* the overworld party bar: three slots (the first follows you); reserves show while one is picked */
-  UI.party = function (slots, pick, reserves, onSlot, onReserve, note) {
+  UI.kinPic = kinPic;
+  UI.party = function (slots, pick, reserves, onSlot, onReserve, note, boxBtn) {
     const bar = $('partybar');
     bar.innerHTML = '';
     const row = document.createElement('div'); row.className = 'pb-row';
@@ -225,9 +226,10 @@
       row.appendChild(b);
     });
     bar.appendChild(row);
-    if (note || reserves.length) {
+    if (note || reserves.length || boxBtn) {
       const r = document.createElement('div'); r.className = 'pb-res';
       if (note) { const n = document.createElement('span'); n.textContent = note; r.appendChild(n); }
+      if (boxBtn && !note) { const bb = document.createElement('button'); bb.className = 'pb-box'; bb.textContent = boxBtn.label; bb.addEventListener('click', boxBtn.fn); r.appendChild(bb); }
       for (const k of reserves) {
         const b = document.createElement('button'); b.className = 'pb-reserve';
         b.appendChild(kinPic(k.id, k.lv));

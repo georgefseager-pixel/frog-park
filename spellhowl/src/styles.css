@@ -411,3 +411,41 @@ body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }
 .pb-txt i { font-size: 7px; }
 .swapmenu { min-width: 214px; }
 .swapmenu .sm-head { padding-right: 40px; }
+
+/* the SPELLKIN menu: party cards, the picked one's details, the box grid */
+.kinmenu { display: flex; flex-direction: column; gap: 8px; max-height: calc(100% - 16px); overflow: hidden; }
+.kinmenu h2 small { font-size: 8px; color: var(--shade); margin-left: 6px; }
+.km-head { display: flex; align-items: center; gap: 6px; font-family: var(--hdr); font-size: 9px; color: var(--berry); }
+.km-head small { flex: 1; font-size: 7px; color: var(--shade); }
+.km-party { display: flex; gap: 6px; }
+.km-card, .km-tile { position: relative; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 6px; text-align: left; min-height: 56px;
+  background: linear-gradient(180deg, var(--white) 0 60%, var(--cloud) 60%); box-shadow: 0 0 0 2px var(--ink); border-radius: 6px; }
+.km-card { flex: 1; min-width: 0; }
+.km-card.empty { justify-content: center; color: var(--lavender); background: var(--cloud); box-shadow: 0 0 0 2px var(--lavender); }
+.km-card.picked, .km-tile.picked { background: linear-gradient(180deg, var(--butter) 0 60%, var(--lemon) 60%); transform: translateY(-2px); }
+.km-card.fainted .kin-ico { filter: grayscale(1) opacity(.5); }
+.km-card .kin-ico, .km-tile .kin-ico, .km-detail .kin-ico { width: 36px; height: 36px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.km-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.km-txt b { font-family: var(--hdr); font-size: 8px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-txt i { font-family: var(--hdr); font-size: 7px; font-style: normal; color: var(--rust); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-txt u { display: block; height: 5px; width: 100%; background: var(--shade); box-shadow: 0 0 0 1px var(--ink); }
+.km-txt s { display: block; height: 100%; background: var(--grass); transform-origin: left; text-decoration: none; }
+.km-detail { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 64px; padding: 6px 8px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--lavender); border-radius: 6px; }
+.km-detail .kin-ico { width: 44px; height: 44px; }
+.km-detail p { margin: 0; font-size: 15px; }
+.km-dtxt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 140px; }
+.km-dtxt b { font-family: var(--hdr); font-size: 10px; color: var(--ink); }
+.km-dtxt span { font-family: var(--body); font-size: 16px; color: var(--shade); line-height: 1; }
+.km-acts { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 100%; }
+.km-acts .opt { flex: 1; min-height: 40px; font-size: 9px; padding: 8px 10px; }
+.km-acts .opt small { font-size: 7px; }
+.km-sort { font-family: var(--hdr); font-size: 8px; padding: 6px 8px; background: var(--white); box-shadow: 0 0 0 2px var(--ink); border-radius: 5px; color: var(--grape); min-height: 30px; }
+.km-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; overflow-y: auto; min-height: 72px; max-height: 40vh; padding: 4px 2px 6px; }
+.km-box.shut .km-tile { opacity: .6; }
+.km-box p { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.km-tile { flex-direction: column; justify-content: center; gap: 3px; padding: 6px 4px; }
+.km-tile b { font-family: var(--hdr); font-size: 7px; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the party bar's way into the box (in town) */
+.pb-box { font-family: var(--hdr); font-size: 8px; padding: 8px 10px; min-height: 32px; background: var(--white); color: var(--grape); box-shadow: 0 0 0 2px var(--ink); border-radius: 5px; }
+
+.panel.still, .panel.still * { animation: none !important; }

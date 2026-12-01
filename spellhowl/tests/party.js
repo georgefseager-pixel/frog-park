@@ -41,23 +41,42 @@ const path = require('path');
   await p.click('.pb-slot >> nth=0'); await p.click('.pb-slot >> nth=1'); await sleep(200);
   const sw = await G(() => ({ party: SH.game.Save.data.party.join(','), follower: SH.world.follower && SH.world.follower.id }));
   ok(sw.party === 'frog,jelly,moth' && sw.follower === 'frog', 'tap one, then another: they swap places, and the new lead follows (' + sw.party + ')');
-  // a fourth spellkin waits in storage; out in the wild it can't be swapped in...
-  await G(() => { SH.game.Save.data.bound.snail = { name: 'TEACAKE', word: 'teacake' }; SH.game.Save.data.flags.kingDown = true; SH.game.Save.data.townName = 'TESTVALE'; SH.game.enterWorld('meadow', 12, 1, 'down'); SH.world.roamers.forEach((r) => { r.gone = true; }); });
+  // ---- the SPELLKIN menu: party and box. A fourth spellkin waits in the box.
+  await G(() => { const d = SH.game.Save.data; d.bound.snail = { name: 'TEACAKE', word: 'teacake' }; d.flags.kingDown = true; d.flags.rivalMet = true; d.townName = 'TESTVALE'; SH.game.enterWorld('meadow', 12, 1, 'down'); SH.world.roamers.forEach((r) => { r.gone = true; }); });
   await sleep(300);
-  await p.click('.pb-slot >> nth=2'); await sleep(150);
-  const wild = await G(() => ({ n: document.querySelectorAll('.pb-reserve').length, note: document.querySelector('.pb-res') && document.querySelector('.pb-res').textContent }));
-  ok(wild.n === 0 && /ONLY IN TOWN/.test(wild.note), `out in Drizzle Dell, storage stays shut: "${wild.note}"`);
+  ok(await G(() => !document.querySelector('.pb-box')), 'out in Drizzle Dell, the party bar offers no box');
+  await G(() => SH.game.showKinMenu('menu')); await sleep(300);
+  const wildMenu = await G(() => ({ cards: document.querySelectorAll('.km-card').length, tiles: document.querySelectorAll('.km-tile').length, head: document.querySelector('.kinmenu').textContent }));
+  ok(wildMenu.cards === 3 && wildMenu.tiles === 1 && /opens in town/.test(wildMenu.head), 'MENU > SPELLKIN in the wild: the party, and the box (marked "opens in town")');
+  await p.click('.km-card >> nth=2'); await p.click('.km-tile >> nth=0'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'frog,jelly,moth'), 'swapping with the box out here is refused');
   await shot('2a_wild');
-  await p.click('.pb-slot >> nth=2'); await sleep(100);
-  // ...but in the village (or indoors) it can
-  await G(() => SH.game.enterWorld('town', 3, 7, 'down'));
+  await p.click('.km-card >> nth=1'); await p.click('.km-card >> nth=0'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'jelly,frog,moth' && SH.world.follower.id === 'jelly'), 'but the party can be reordered anywhere (and the new lead follows)');
+  await p.click('text=DONE'); await sleep(200);
+  await G(() => SH.game.closeMenu && SH.game.closeMenu());
+  // in the village: the party bar opens the box, and stored spellkin can come and go
+  await G(() => { SH.game.Game.menuOpen = false; SH.game.enterWorld('town', 3, 7, 'down'); });
   await sleep(300);
-  ok(await G(() => /STORAGE: 1/.test(document.querySelector('.pb-res') && document.querySelector('.pb-res').textContent)), 'in the village, the bar says what is in storage');
-  await p.click('.pb-slot >> nth=2'); await sleep(150);
-  ok(await G(() => document.querySelectorAll('.pb-reserve').length === 1), 'with a slot picked, the spellkin in storage shows');
-  await shot('2_reserve');
-  await p.click('.pb-reserve'); await sleep(150);
-  ok(await G(() => SH.game.Save.data.party.join(',') === 'frog,jelly,snail'), 'tapping it swaps it into that slot (and the one it replaces goes to storage)');
+  ok(await G(() => /SPELLKIN BOX \(1\)/.test((document.querySelector('.pb-box') || {}).textContent || '')), 'in the village, the party bar has a SPELLKIN BOX button');
+  await p.click('.pb-box'); await sleep(300);
+  await p.click('.km-card >> nth=2'); await sleep(150);
+  await shot('2b_menu');
+  await p.click('.km-tile >> nth=0'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'jelly,frog,snail' && document.querySelector('.km-tile b').textContent === 'GLOW'), 'tap a party spellkin, then one in the box: they swap (TEACAKE in, GLOW to the box)');
+  await p.click('.km-card >> nth=2'); await p.click('text=MAKE LEAD'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party[0] === 'snail'), 'MAKE LEAD puts it first');
+  await p.click('.km-card >> nth=1'); await p.click('text=SEND TO BOX'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'snail,jelly' && document.querySelectorAll('.km-tile').length === 2), 'SEND TO BOX moves it out of the party');
+  await p.click('text=SORT: CAUGHT'); await sleep(150);
+  ok(await G(() => /SORT: LEVEL/.test(document.querySelector('.km-sort').textContent)), 'the box can be sorted (caught, level, name, theme)');
+  await p.click('.km-tile >> nth=0'); await p.click('text=ADD TO PARTY'); await sleep(200);
+  ok(await G(() => SH.game.Save.data.party.length === 3), 'ADD TO PARTY fills the empty slot');
+  // at least one always stays
+  await G(() => { SH.game.Save.data.party = ['snail']; SH.game.showKinMenu(); }); await sleep(200);
+  await p.click('.km-card >> nth=0'); await sleep(150);
+  ok(await G(() => !/SEND TO BOX/.test(document.querySelector('.km-acts').textContent)), 'the last spellkin in the party cannot be sent away');
+  await p.click('text=DONE'); await sleep(200);
   await G(() => { const d = SH.game.Save.data; d.party = ['jelly', 'frog', 'moth']; delete d.bound.snail; SH.game.renderParty(); });
 
   // ---- a fight: the lead stands in front with its theme
