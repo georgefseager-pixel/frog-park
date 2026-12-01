@@ -205,15 +205,18 @@ def parse_data(pos_file, pos_tag):
             words.append(lemma)
             i += 2
         pcnt = int(t[i]); i += 1
-        ptrs, der = [], []
+        ptrs, der, pert = [], [], []
         for _ in range(pcnt):
             ptrs.append((t[i], t[i + 1], t[i + 2]))
             # word-level derivational / pertainym links (source word -> target word), e.g.
             # iridescent -> iridescence: kept so a field can take a member's word family
             if t[i] in ('+', '\\') and t[i + 3] != '0000':
                 der.append((int(t[i + 3][:2], 16), (t[i + 2].replace('s', 'a'), t[i + 1]), int(t[i + 3][2:], 16)))
+            # an adjective 'relating to' a noun (marine -> sea, avian -> bird): kept to find it from the noun
+            if t[i] == '\\' and pos_tag == 'a' and t[i + 2] == 'n' and t[i + 3] != '0000':
+                pert.append((int(t[i + 3][:2], 16), t[i + 1], int(t[i + 3][2:], 16)))
             i += 4
-        syn[off] = dict(lex=LEXNAMES[lexfn], words=words, ptrs=ptrs, der=der, gloss=gloss.strip(), pos=pos_tag)
+        syn[off] = dict(lex=LEXNAMES[lexfn], words=words, ptrs=ptrs, der=der, pert=pert, gloss=gloss.strip(), pos=pos_tag)
     return syn
 
 print('Parsing WordNet 3.1 ...')
@@ -1119,6 +1122,16 @@ for (p_, off), syn in SYN.items():
         if p_ == 'r' and p2 == 'a' and (p2, o2) in SYN and si <= len(syn['words']) and ti <= len(SYN[(p2, o2)]['words']):
             PERT_OF[SYN[(p2, o2)]['words'][ti - 1].lower()].add(syn['words'][si - 1].lower())
 
+# noun word -> adjectives that mean 'relating to' its main sense (sea -> marine, maritime; bird -> avian;
+# moon -> lunar), only where that is the adjective's own main sense
+PERT_ADJ = defaultdict(set)
+for (p_, off), syn in SYN.items():
+    if p_ != 'a': continue
+    for si, o2, ti in syn['pert']:
+        if ('n', o2) not in SYN or si > len(syn['words']) or ti > len(SYN[('n', o2)]['words']): continue
+        adj = syn['words'][si - 1].lower(); noun = SYN[('n', o2)]['words'][ti - 1].lower()
+        if IDX['n'].get(noun, [None])[0] == o2 and IDX['a'].get(adj, [None])[0] == off: PERT_ADJ[noun].add(adj)
+
 def suffix_family(w, clear):
     out = set()
     pos = WN_POS.get(w, set())
@@ -1161,6 +1174,7 @@ def word_family(w, clear, noun_only=False, verbs=True, verb_only=False):
                     # verb -> noun, which mostly make people and things (stone -> stoner, jewel -> jeweler)
                     if (p_, p2) not in FAMILY_LINKS: continue
                     if IDX[p2].get(t, [None])[0] == o2: fam.add(t)
+    if clear: fam |= PERT_ADJ.get(w, set())   # a clear member's 'relating to' adjectives (sea -> marine)
     if not noun_only or not (WN_POS.get(w, set()) & {'n', 'v'}):   # (mere, a lake, is not 'merely')
         fam |= PERT_OF.get(w, set()) | suffix_family(w, clear)
     return {f for f in fam if f != w and f == f.lower() and '_' not in f and f in INDEX}
@@ -1177,7 +1191,7 @@ for name, (core, extra) in FIELD_OUT.items():
         vm = w in VERB_MEMBERS[name]   # a verb that joined through the topic's verbs: its verb forms too
         add |= word_family(w, w in core, noun_only=not q, verbs=q or name in ACTIVITY_FIELDS, verb_only=vm and w not in core)
     add -= core | extra
-    add -= FAMILY_DROP.get(name, set())
+    add -= FAMILY_DROP.get(name, set()) | set(TOPICS.get(name, {}).get('drop', '').split())
     for f in add: extra.add(f)
     fam_stats[name] = len(add)
 # dark and bright never share a word: a family member that lands in both goes to neither, unless a

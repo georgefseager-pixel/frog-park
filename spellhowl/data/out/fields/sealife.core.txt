@@ -11,6 +11,7 @@ anglerfish
 anglers
 aquarium
 aquariums
+aquatic
 argentine
 barbu
 barnacle
@@ -166,6 +167,8 @@ manatees
 manta
 mantas
 margate
+marine
+marines
 marlin
 marlins
 menhaden
@@ -190,6 +193,7 @@ nets
 nudibranch
 oarfish
 ocean
+oceanic
 oceans
 octopus
 octopuses
@@ -333,6 +337,8 @@ tuna
 tunas
 turtle
 turtles
+undersea
+underwater
 urchin
 urchins
 vaquita

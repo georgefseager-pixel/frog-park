@@ -4,6 +4,7 @@ acclivity
 adret
 ait
 aits
+alpine
 anabranch
 anabranches
 anthills
@@ -13,6 +14,7 @@ archipelagic
 archipelago
 archipelagoes
 archipelagos
+arenicolous
 aretes
 arroyos
 ascent
@@ -220,6 +222,7 @@ fjords
 floes
 floodplain
 floodplains
+fluvial
 folium
 foliums
 forelands
@@ -273,12 +276,14 @@ gulches
 gulf
 gulfs
 guyots
+hadal
 harbor
 harbors
 harbour
 harbours
 head
 heads
+heathlike
 hilled
 hilling
 hillman
@@ -312,6 +317,7 @@ inlet
 inlets
 inselberg
 inselbergs
+insular
 intervale
 islanded
 islanding
@@ -340,6 +346,7 @@ kloofs
 kopjes
 koppie
 koppies
+lacustrine
 lagoon
 lagoons
 lakefronts
@@ -398,13 +405,16 @@ monadnock
 monadnocks
 monocline
 monoclines
+montane
 monticle
+moorish
 moorland
 moorlands
 moraine
 moraines
 morass
 morasses
+moresque
 morfa
 mott
 motts
@@ -536,6 +546,7 @@ ridging
 rill
 rills
 rindle
+riparian
 rise
 rises
 riverbend

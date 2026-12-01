@@ -215,6 +215,7 @@ anticipates
 anticipating
 antics
 anxieties
+anxiolytic
 anxious
 anxiously
 anxiousness
@@ -3060,6 +3061,8 @@ gullibility
 gullible
 gullibly
 gut
+haematic
+haemic
 haggard
 haggardly
 haggardness
@@ -3179,6 +3182,8 @@ hells
 helpless
 helplessly
 helplessness
+hematic
+hemic
 hemicrania
 hepatotoxic
 hepatotoxin
@@ -4706,6 +4711,7 @@ ossicle
 ossicles
 ossicular
 ossiculum
+ossiferous
 osteal
 ostracize
 ostracized

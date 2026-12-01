@@ -29,6 +29,7 @@ affinity
 afloat
 airborne
 alabasters
+alabastrine
 albeit
 albous
 algae
@@ -41,6 +42,7 @@ amaranthine
 ambers
 ambit
 ambits
+amethystine
 amethysts
 amphibia
 amphibian
@@ -62,9 +64,12 @@ aqueduct
 aqueducts
 archil
 archils
+arenicolous
 argaman
 argamannu
 argent
+argentic
+argentous
 argents
 aroma
 aromas
@@ -304,6 +309,7 @@ celeries
 celery
 celeste
 celestes
+celestial
 celestine
 cement
 cements
@@ -459,6 +465,7 @@ cudbear
 cudbears
 cupreous
 cupric
+cuprous
 custard
 custards
 damask
@@ -657,6 +664,7 @@ golder
 goldest
 grapefruit
 grapefruits
+grapelike
 grapey
 grapy
 grass
@@ -1017,6 +1025,8 @@ orcein
 orceins
 orchil
 orchils
+ossiferous
+osteal
 overtake
 overtakes
 oxblood
@@ -1088,6 +1098,7 @@ perses
 petrol
 petrols
 philomot
+photic
 piccolo
 piccolos
 piceous
@@ -1284,6 +1295,7 @@ sanguineness
 sanguineous
 sanguines
 sanguinity
+sapphirine
 sea
 seaborne
 seafoam

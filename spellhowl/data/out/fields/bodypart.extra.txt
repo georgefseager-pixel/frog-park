@@ -2,6 +2,7 @@ abaecin
 abdomens
 abdominal
 abdominals
+abdominovesical
 abducens
 abducent
 abductin
@@ -10,6 +11,7 @@ abductors
 abomasal
 abomasum
 acanthion
+acentric
 acetabular
 acetabulums
 achatin
@@ -17,6 +19,7 @@ achromatin
 achromatinic
 acidopore
 acinus
+acrocentric
 acrogranin
 acromions
 acropsin
@@ -52,6 +55,7 @@ adracalin
 adrenal
 adrenalines
 adrenals
+adrenergic
 adrenodoxin
 adseverin
 adventitia
@@ -98,6 +102,7 @@ allografts
 allophycocyanin
 alveolate
 alveolus
+alvine
 amanitin
 amanitins
 amastin
@@ -152,7 +157,9 @@ anlages
 annexa
 annexal
 anoctamin
+anoperineal
 anophelin
+anorectal
 antagonist
 antagonistic
 antagonists
@@ -230,7 +237,9 @@ archenterons
 archipallium
 arcuses
 areal
+areolar
 areolas
+areolate
 arfaptin
 argifin
 argipressin
@@ -244,6 +253,7 @@ arterial
 arteriolar
 arteriole
 arterioles
+arteriovenous
 arthroderm
 arthrofactin
 arthromere
@@ -292,6 +302,7 @@ attic
 attics
 attractin
 auracyanin
+aural
 auricles
 auricula
 auriculare
@@ -408,6 +419,7 @@ biliprotein
 billed
 billing
 billings
+binocular
 bioorgan
 biwisi
 blackhead
@@ -496,6 +508,7 @@ boyclit
 boycock
 boydick
 bozack
+brachial
 brachialis
 brachioradialis
 bradavidin
@@ -539,6 +552,7 @@ bryodin
 buboes
 bubonic
 bubos
+buccal
 buccinator
 buccinators
 buccula
@@ -589,6 +603,7 @@ cakeholes
 calamus
 calaxin
 calbindin
+calcaneal
 calcimedin
 calcin
 calcipressin
@@ -668,6 +683,7 @@ carcinolectin
 cardias
 cardiokine
 cardiomyosin
+cardiopulmonary
 cardiotin
 carina
 carinas
@@ -736,6 +752,7 @@ centrosomes
 centrosomic
 centrosomin
 centrums
+cephalic
 ceras
 cercus
 cere
@@ -744,6 +761,8 @@ cerebellums
 cereblon
 cerebrocuprein
 cerebroprotein
+cerebrospinal
+cerebrovascular
 cerebrums
 ceres
 ceruloplasmin
@@ -897,6 +916,7 @@ cobblers
 coccygeal
 coccyxes
 cochaperone
+cochlear
 cochleas
 cochlin
 cockache
@@ -939,6 +959,7 @@ collenchyma
 collenchymas
 colonic
 colons
+colorectal
 colostrum
 colostrums
 colpocoxite
@@ -1121,6 +1142,7 @@ cuspidal
 cuspids
 cusps
 cutaneal
+cutaneous
 cuticula
 cuticular
 cuticulin
@@ -1183,6 +1205,7 @@ dendrite
 dendrites
 dendritic
 dendroaspin
+dental
 denticle
 denticles
 dentin
@@ -1289,6 +1312,7 @@ ducted
 ductin
 ducting
 ductings
+ductless
 ductule
 ductules
 dug
@@ -1351,6 +1375,8 @@ enations
 encapsulin
 encephalon
 encephalopsin
+endermatic
+endermic
 endite
 endites
 endoblast
@@ -1384,6 +1410,7 @@ endoskeletons
 endosteum
 endosulfine
 endothelial
+endovenous
 endplates
 energid
 energids
@@ -1512,6 +1539,7 @@ femcock
 femdick
 femoral
 femurs
+fenestral
 ferlin
 fermitin
 ferredoxin
@@ -1699,9 +1727,11 @@ gasdermin
 gaskins
 gaster
 gasters
+gastric
 gastrin
 gastrins
 gastrocnemius
+gastroduodenal
 gastrokine
 gastrotropin
 gelonin
@@ -1714,6 +1744,7 @@ genic
 genioglossus
 geniohyoid
 geniohyoideus
+genital
 gephyrin
 germ
 germin
@@ -1840,6 +1871,9 @@ gullets
 gustducin
 gynosome
 gypsobelum
+gyral
+haematic
+haemic
 haircut
 haircuts
 hairdo
@@ -1900,8 +1934,10 @@ heeling
 heelings
 hemagglutinin
 hemagglutinins
+hematic
 hemelipoprotein
 hemeprotein
+hemic
 hemicentin
 hemiptericin
 hemisphere
@@ -1917,6 +1953,7 @@ hemonectin
 hemopexin
 hen
 hens
+hepatic
 hepatocuprein
 hepatogenesis
 hepatopancreas
@@ -1938,6 +1975,7 @@ hexamerin
 hexastatin
 hiatus
 hiatuses
+hidrotic
 hilar
 hilum
 hilus
@@ -1970,6 +2008,7 @@ honker
 honkers
 hooded
 hooding
+hooflike
 hoohaa
 hoohah
 hoohar
@@ -2055,6 +2094,7 @@ index
 indexes
 indicaxanthin
 indolicidin
+inframaxillary
 infundibulum
 inguen
 inguinal
@@ -2090,10 +2130,18 @@ intersectin
 interstice
 interstices
 interstitial
+intervertebral
 intestinal
 intima
 intimal
 intimas
+intracerebral
+intracutaneous
+intradermal
+intradermic
+intramuscular
+intrapulmonary
+intravenous
 introitus
 invasin
 inversin
@@ -2179,6 +2227,7 @@ kukujiao
 kype
 kypes
 labia
+labial
 labiaplasty
 labioplasty
 labrum
@@ -2211,6 +2260,7 @@ laminas
 landmark
 landmarks
 langer
+laniary
 lanjiao
 lanthipeptide
 lanugo
@@ -2240,7 +2290,6 @@ leiomodin
 leishporin
 lemniscus
 lens
-lenses
 lentiginous
 lentigo
 leptin
@@ -2266,6 +2315,7 @@ lifeblood
 lifebloods
 limbachalcone
 limbed
+limbic
 limbing
 limbuses
 limnonectin
@@ -2293,6 +2343,8 @@ livery
 livetin
 livin
 lobar
+lobate
+lobated
 lobing
 lobopod
 lobular
@@ -2370,10 +2422,12 @@ mammilla
 mammotropin
 mandibula
 mandibular
+mandibulate
 mannoprotein
 manparts
 mantle
 mantles
+manual
 manubrium
 manubriums
 manyplies
@@ -2404,10 +2458,13 @@ maxillaries
 maxillas
 maxilliped
 maxillipeds
+maxillodental
+maxillofacial
 meatstick
 meatuses
 mediotergite
 medulla
+medullary
 medullas
 megacolon
 megakaryocyte
@@ -2586,6 +2643,7 @@ mouthed
 mouthing
 mouthpart
 mouthparts
+mucocutaneous
 mucopeptide
 mucopeptides
 mucoperlin
@@ -2607,8 +2665,10 @@ murinoglobulin
 muscleblind
 muscled
 muscling
+muscular
 musculature
 musculatures
+musculoskeletal
 muskelin
 mustache
 mustaches
@@ -2731,6 +2791,7 @@ neurolemma
 neuroleukin
 neuroligin
 neuromacin
+neuromuscular
 neuron
 neuronal
 neuronatin
@@ -2824,6 +2885,7 @@ occiputs
 occludin
 occlusor
 octopamine
+ocular
 olecranons
 olfactomedin
 oligodendrocyte
@@ -2852,6 +2914,8 @@ ootid
 ootids
 opening
 openings
+operculate
+operculated
 operculums
 operon
 operons
@@ -2881,6 +2945,8 @@ ossicle
 ossicles
 ossicular
 ossiculum
+ossiferous
+osteal
 osteoactivin
 osteoblast
 osteoblasts
@@ -2898,6 +2964,7 @@ ostiole
 ostioles
 ostracum
 ostreolysin
+otic
 otoancorin
 otoconin
 otoferlin
@@ -3011,6 +3078,7 @@ peanits
 pearlies
 pearlin
 pearly
+pectineal
 pectoralis
 pectorals
 pedipalp
@@ -3033,6 +3101,7 @@ penaeidin
 pendrin
 penetratin
 penial
+penile
 penised
 pennon
 pennons
@@ -3041,13 +3110,16 @@ pentaspanin
 pentraxin
 peptidoglycan
 peptidoglycans
+percutaneous
 pereion
 pereions
 pereiopod
 pereiopods
 perforin
+perianal
 periaxin
 pericam
+pericardiac
 pericardial
 pericardin
 perichondrium
@@ -3061,6 +3133,7 @@ periostracum
 periphallic
 peripherin
 periphilin
+perirhinal
 peristomes
 perithelial
 perithelium
@@ -3073,6 +3146,7 @@ perm
 permanent
 permanents
 perms
+peroneal
 peroneus
 peropsin
 peroxidasin
@@ -3251,6 +3325,7 @@ pons
 ponytail
 ponytails
 poplit
+popliteal
 poriferous
 porin
 poring
@@ -3262,6 +3337,7 @@ postcava
 postcavas
 posterior
 posteriors
+postganglionic
 postgonite
 postpetiole
 pot
@@ -3270,6 +3346,7 @@ pots
 pouch
 pouches
 prealbumin
+preanal
 preatrium
 precava
 precordial
@@ -3388,6 +3465,8 @@ pterygoideus
 pubic
 pudendal
 pudendum
+pulmonary
+pulmonic
 pulp
 pulps
 pulpy
@@ -3462,6 +3541,7 @@ recessive
 recessives
 recoverin
 rectal
+rectosigmoid
 rectrix
 rectums
 redoxin
@@ -3473,6 +3553,7 @@ relaxin
 relaxins
 remains
 remorin
+renal
 renule
 respiratorium
 retes
@@ -3491,6 +3572,7 @@ rhamphotheca
 rhaphe
 rhaphes
 rhicadhesin
+rhinal
 rhinencephalon
 rhinencephalons
 rhinion
@@ -3580,6 +3662,7 @@ scaphognathite
 scapinin
 scapular
 scapulas
+scapulohumeral
 schizogastry
 schnoz
 schnozes
@@ -3863,6 +3946,7 @@ stiparin
 stirrup
 stirrups
 stoma
+stomachal
 stomached
 stomaches
 stomachic
@@ -3887,7 +3971,11 @@ styloglossus
 stylohyoid
 stylohyoideus
 stylopharyngeus
+subclavian
 subclavius
+subcortical
+subcutaneous
+sublingual
 submaxilla
 submaxillas
 submucosa
@@ -3899,6 +3987,7 @@ suckered
 suckering
 sudor
 sudors
+sulcate
 sulfakinin
 sulfotyrosine
 superaquaporin
@@ -4000,6 +4089,7 @@ telencephalon
 telencephalons
 telethonin
 telluroprotein
+telocentric
 telocollagen
 telomere
 telomeres
@@ -4044,6 +4134,7 @@ thionin
 thionins
 thiopeptide
 thioredoxin
+thoracic
 thoracomere
 thorax
 thoraxes
@@ -4127,6 +4218,7 @@ tracheal
 tracheas
 tract
 transcobalamin
+transcutaneous
 transducin
 transgelin
 transgene
@@ -4229,6 +4321,7 @@ underparts
 underwing
 underwings
 undulin
+ungual
 unguis
 ureters
 urethral
@@ -4245,6 +4338,7 @@ uropod
 uropods
 uropygium
 uropygiums
+uterine
 uterocalin
 uteroferrin
 uteruses
@@ -4258,6 +4352,8 @@ uveas
 uveous
 uvular
 uvulas
+vacuolate
+vacuolated
 vacuoles
 vacuolin
 vadge
@@ -4325,6 +4421,7 @@ vertebras
 vesalianum
 vesical
 vesicas
+vesicular
 vessel
 vestibule
 vestibules
@@ -4341,6 +4438,7 @@ virilizer
 viroceptor
 virokine
 viroplasmin
+visceral
 viscumin
 viscus
 vitals
@@ -4351,10 +4449,12 @@ vitellin
 vitellins
 vivapain
 vocalis
+volar
 volkensin
 vomer
 vomers
 vulval
+vulvar
 vulvas
 waisted
 waisting

@@ -283,6 +283,7 @@ consonants
 consonate
 cooed
 cooing
+corvine
 counterpoint
 counterpoints
 cracked
@@ -584,6 +585,7 @@ multimedias
 murmuration
 murmured
 murmurous
+musical
 musically
 musics
 mussitate

@@ -100,6 +100,7 @@ auklets
 auks
 avadavat
 avadavats
+avian
 aviaries
 avine
 avisaurid
@@ -335,6 +336,7 @@ casuariid
 catbirds
 cathartid
 cathartiform
+caudal
 cazique
 caziques
 cedarbird
@@ -464,6 +466,7 @@ coronet
 coronets
 corvid
 corvids
+corvine
 coscoroba
 cotinga
 cotingas
@@ -649,6 +652,7 @@ fairywren
 falconet
 falconets
 falconid
+falconine
 fallowchat
 fallowfinch
 faulcon

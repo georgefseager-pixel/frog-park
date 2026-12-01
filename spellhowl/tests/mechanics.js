@@ -212,6 +212,10 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(!missVb.length, 'topic verbs: WATER has trickle, dribble, gush, seep...; FOOD eat, fry; DRINK sip, gulp; MUSIC sing, croon' + (missVb.length ? ' — MISSING ' + missVb.join(' ') : ''));
     const notVb = [['salt', 'water'], ['centrifuge', 'water'], ['regurgitate', 'water'], ['down', 'drink'], ['brown', 'food']].filter(([w, f]) => inF(w, f));
     ok(!notVb.length, 'but not their drift: salt, centrifuge, regurgitate are not WATER; down is not DRINK' + (notVb.length ? ' — WRONGLY HAS ' + notVb.map((x) => x.join(':')).join(' ') : ''));
+    // 'relating to' adjectives join their noun's topic (sea -> marine, bird -> avian, moon -> lunar)
+    const rel = { water: 'oceanic marine maritime nautical aquatic underwater seafaring', sealife: 'marine oceanic', bird: 'avian', space: 'lunar solar celestial', flower: 'floral', creature: 'feline canine' };
+    const missRel = []; for (const [f, ws] of Object.entries(rel)) for (const w of ws.split(' ')) if (!inF(w, f)) missRel.push(f + ':' + w);
+    ok(!missRel.length, '"relating to" adjectives: WATER has oceanic, marine, maritime, nautical, aquatic; BIRD avian; SPACE lunar' + (missRel.length ? ' — MISSING ' + missRel.join(' ') : ''));
     ok(L.idx('spellkin') >= 0 && inF('spellkin', 'magic') && inF('spellkin', 'creature'), 'SPELLKIN is a word (and MAGIC, and a CREATURE)');
     const D = SH.lexicon.fields.dark.mask, B = SH.lexicon.fields.bright.mask;
     let both = 0; for (let i = 0; i < D.length; i++) if (D[i] && B[i]) both++;

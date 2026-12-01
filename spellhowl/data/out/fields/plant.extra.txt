@@ -1263,8 +1263,11 @@ flowering
 flowery
 foamflower
 foamflowers
+foliaceous
 foliaged
 foliages
+foliate
+foliated
 forage
 forages
 forestiera
@@ -1309,8 +1312,10 @@ fumewort
 fumitories
 fumitory
 fungal
+fungoid
 fungous
 funguses
+funguslike
 funicle
 funicles
 funiculus
@@ -2370,6 +2375,7 @@ peroxidase
 peroxidases
 persimmon
 persimmons
+petaloid
 petalous
 petiole
 petioles
@@ -3318,6 +3324,7 @@ vanillas
 veg
 vegetable
 vegetables
+vegetal
 vegetations
 veggie
 veggies

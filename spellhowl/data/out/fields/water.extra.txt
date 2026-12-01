@@ -26,6 +26,7 @@ aquatint
 aquatints
 aqueduct
 aqueducts
+aqueous
 aquicultural
 aquiculture
 aquicultures
@@ -252,6 +253,7 @@ effuses
 effusing
 embayments
 estuarial
+estuarine
 evaporometer
 exploitations
 falls
@@ -297,6 +299,7 @@ fluoridisation
 fluoridization
 flurries
 flurry
+fluvial
 foamed
 foaming
 fogbank
@@ -374,6 +377,7 @@ humidify
 humidifying
 hydrant
 hydrants
+hydraulic
 hydrofoil
 hydrofoils
 hydropathies
@@ -414,6 +418,7 @@ keelboats
 kickings
 kyle
 kyles
+lacustrine
 lagan
 lagans
 lagend
@@ -517,13 +522,14 @@ natation
 natations
 natatorium
 natatoriums
+nautically
+navally
 neaps
 ness
 nesses
 noria
 norias
 oasis
-oceanic
 offing
 offings
 oiler
@@ -551,6 +557,7 @@ paddlings
 paintball
 paintballs
 palaeolake
+pelagic
 pelter
 pelters
 peninsula
@@ -672,6 +679,7 @@ seaboard
 seaboards
 seacoast
 seacoasts
+seafarings
 sealings
 sealocked
 seaplane
@@ -854,6 +862,7 @@ teakettle
 teakettles
 tempera
 temperas
+thalassic
 thrash
 thrashes
 thundershower
@@ -870,6 +879,7 @@ tideways
 tiding
 towpath
 towpaths
+transoceanic
 tributaries
 tributary
 trickle
@@ -881,6 +891,7 @@ trollings
 tub
 tubs
 turlough
+underseas
 urceole
 vale
 vales

@@ -188,6 +188,7 @@ finocchio
 finocchios
 flageolet
 flageolets
+foliaceous
 frijol
 frijole
 frijoles
@@ -303,6 +304,7 @@ marrowed
 marrowing
 mashua
 matki
+medullary
 medusa
 medusas
 melluco
@@ -403,7 +405,6 @@ potpies
 pottage
 pottages
 produce
-produces
 pulse
 pulses
 purplette

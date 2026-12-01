@@ -28,6 +28,7 @@ beachballs
 beanos
 bezique
 beziques
+billiard
 black
 blackjack
 blackjacks

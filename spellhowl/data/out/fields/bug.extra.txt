@@ -146,6 +146,7 @@ aphidoid
 aphodiid
 aphodiine
 aphrophorid
+apian
 apid
 apimania
 apimanias
@@ -651,6 +652,7 @@ culicoid
 culicomorph
 cupedid
 cupric
+cuprous
 curculio
 curculionid
 curculionidous
@@ -947,6 +949,7 @@ forewings
 forficulid
 forktail
 forkytail
+formic
 formican
 formicarian
 formicarium
@@ -2250,6 +2253,7 @@ sticktights
 stictococcid
 stigmellid
 stinging
+stingless
 stinkbug
 stinkbugs
 stiphidiid

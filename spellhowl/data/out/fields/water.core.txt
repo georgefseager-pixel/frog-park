@@ -1,3 +1,4 @@
+aquatic
 backwater
 backwaters
 bath
@@ -87,16 +88,22 @@ lakes
 liman
 loch
 lough
+marine
+marines
+maritime
 marsh
 marshes
 meltwater
 millpond
 mist
 mists
+nautical
+naval
 neap
 neve
 neves
 ocean
+oceanic
 oceans
 paddle
 paddles
@@ -126,6 +133,8 @@ rivers
 rivulet
 saltwater
 sea
+seafaring
+seagoing
 seas
 seawater
 seltzer
@@ -173,6 +182,8 @@ torrent
 torrents
 tsunami
 tsunamis
+undersea
+underwater
 virga
 wade
 water

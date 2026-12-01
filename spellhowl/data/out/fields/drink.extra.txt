@@ -34,7 +34,9 @@ applejacks
 applerita
 appletini
 apricotini
+aquatic
 aquavits
+aqueous
 araks
 areki
 arracks
@@ -148,7 +150,6 @@ cassiri
 cassis
 cassises
 cauim
-caves
 caxiri
 cha
 chacha
@@ -333,6 +334,7 @@ horilka
 horsefeather
 huangjiu
 huffcap
+hydraulic
 hydromel
 hydromels
 hyson
@@ -387,6 +389,7 @@ labrador
 labradors
 lacing
 lacings
+lactic
 lagerita
 langkau
 lapacho

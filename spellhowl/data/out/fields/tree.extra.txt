@@ -537,6 +537,7 @@ catbriers
 catechu
 catechus
 cativo
+catkinate
 ceanothus
 ceanothuses
 cebil
@@ -950,8 +951,11 @@ foamflowers
 fogfruit
 fogfruits
 foldwing
+foliaceous
 foliaged
 foliages
+foliate
+foliated
 foose
 forested
 foresting
@@ -2140,8 +2144,10 @@ reinette
 relbun
 renneting
 resak
+resinated
 resined
 resining
+resinlike
 resinous
 resiny
 restharrow
@@ -2716,6 +2722,7 @@ vinals
 vinhatico
 virgalieu
 vitex
+volar
 wahoo
 wahoos
 wallaba

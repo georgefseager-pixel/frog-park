@@ -114,6 +114,7 @@ billets
 bioscope
 bioscopes
 birdshop
+bistroic
 bistros
 bivouacs
 bleachers
@@ -156,6 +157,7 @@ bughouse
 bughouses
 bulwark
 bulwarks
+bungaloid
 bunkered
 bunkering
 burdei
@@ -244,6 +246,7 @@ club
 clubhouses
 clubs
 coalhouse
+collegiate
 collieries
 colliery
 columned
@@ -371,6 +374,8 @@ duplexes
 dwellinghouse
 earthscraper
 eaves
+ecclesiastic
+ecclesiastical
 eidgah
 elevator
 elevators
@@ -704,6 +709,7 @@ multiplex
 multiplexes
 munition
 munitions
+mural
 musjid
 musjids
 mynchery
@@ -721,6 +727,7 @@ nightclub
 nightclubs
 nightspot
 nightspots
+nosocomial
 nuthouse
 nuthouses
 oilhouse
@@ -1050,6 +1057,7 @@ turdis
 turreted
 underframe
 upstairs
+urban
 vault
 vaulting
 vaultings

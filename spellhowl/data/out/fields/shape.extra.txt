@@ -48,7 +48,9 @@ arrowed
 arrowing
 articulation
 articulations
+asteriated
 asterisms
+astral
 astrodynamicist
 astroid
 asymptote
@@ -473,6 +475,7 @@ equators
 equilateral
 equilibrium
 equilibriums
+equinoctial
 equipoise
 equipoises
 equipotential
@@ -617,6 +620,7 @@ hexagrams
 hexahedron
 hexahedrons
 hexahex
+hexangular
 hexecontahedron
 hexoctahedron
 hip
@@ -696,6 +700,7 @@ ingot
 ingots
 intersection
 intersections
+interstellar
 intrados
 intradoses
 isogon
@@ -748,7 +753,6 @@ leg
 lemniscate
 lemniscates
 lens
-lenses
 lifeline
 lifelines
 lining
@@ -828,7 +832,9 @@ octachoron
 octacontagon
 octadecagon
 octadecahedron
+octagonal
 octahedrons
+octangular
 ogee
 ogees
 ogive
@@ -925,6 +931,7 @@ pointing
 pointings
 polyacron
 polychoron
+polygonal
 polyhedral
 polyhedroid
 polyhedrons
@@ -1130,6 +1137,7 @@ sidest
 siding
 sidings
 sigmate
+sigmoid
 sinuosities
 sinuosity
 sinuous
@@ -1214,6 +1222,7 @@ stereopurity
 stereospecific
 stomacher
 stomachers
+striate
 striations
 strophoid
 strophoids
@@ -1321,6 +1330,7 @@ triangled
 triangular
 triangularities
 triangularity
+triangulate
 tricorn
 tricorns
 tridecagon
@@ -1396,6 +1406,7 @@ whorl
 whorls
 wigwam
 wigwams
+wrinkleproof
 wrinkling
 zag
 zags

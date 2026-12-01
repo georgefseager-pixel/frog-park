@@ -123,6 +123,7 @@ cherub
 cherubs
 chickatrice
 chimeral
+chimeric
 chimerical
 chupacabras
 churel
@@ -216,6 +217,7 @@ eonian
 eons
 eoten
 epimacus
+equestrian
 ettin
 eudaemon
 eudaemonic
@@ -524,6 +526,7 @@ rougarou
 rusalka
 saint
 saintly
+salamandriform
 satori
 satoris
 satyr

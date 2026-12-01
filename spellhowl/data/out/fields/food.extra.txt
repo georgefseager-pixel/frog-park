@@ -143,6 +143,7 @@ appalam
 appam
 appetiser
 appetisers
+appetitive
 appetitost
 appetizer
 appetizers
@@ -852,7 +853,6 @@ cavatappi
 cavatelli
 caveach
 cavendishia
-caves
 caviare
 caviares
 caviars
@@ -2035,6 +2035,7 @@ granular
 granulose
 granuloses
 grapefruits
+grapelike
 grapey
 grapy
 grass
@@ -2188,6 +2189,7 @@ hemp
 hemps
 hen
 hens
+hepatic
 herbal
 herbed
 heroical
@@ -2383,6 +2385,7 @@ jointing
 jooks
 jorim
 jostaberry
+jugular
 juiced
 juicing
 juicy
@@ -2613,6 +2616,7 @@ kwanga
 kwati
 lacing
 lacings
+lactic
 laddu
 ladyfinger
 ladyfingers
@@ -2945,6 +2949,7 @@ medianoche
 medlar
 medlars
 medovik
+medullary
 medusa
 medusas
 mee
@@ -3586,6 +3591,7 @@ pirogi
 piroshki
 pirozhki
 pisanka
+piscine
 pistolette
 pistou
 pistous
@@ -3722,6 +3728,7 @@ powsowdie
 pozole
 pozoles
 prahok
+prandial
 precooked
 predaceous
 predaceousness
@@ -4556,6 +4563,7 @@ stuffie
 stuffings
 subgum
 subgums
+sublingual
 submarine
 submarines
 succade

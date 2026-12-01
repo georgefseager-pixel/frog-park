@@ -34,8 +34,10 @@ antimonies
 antimonious
 argent
 argentan
+argentic
 argentite
 argentites
+argentous
 argents
 argyle
 argyles
@@ -76,6 +78,7 @@ billons
 bimetal
 bimetals
 bismuthal
+bismuthic
 bismuths
 blacksmithing
 blacksmithings
@@ -111,6 +114,8 @@ cadmiums
 caesiums
 cage
 cages
+calcic
+calciferous
 californiums
 calk
 calkin
@@ -128,6 +133,7 @@ carbonylic
 carbonyls
 cartwheel
 cartwheels
+ceric
 ceriums
 cerous
 cesiums
@@ -137,6 +143,7 @@ chalcocite
 chalcocites
 chalcopyrite
 chalcopyrites
+chalybeate
 chalybite
 chelate
 chelates
@@ -191,6 +198,7 @@ cupels
 cupric
 cupronickel
 cupronickels
+cuprous
 curiums
 darmstadtium
 diestock
@@ -214,6 +222,7 @@ eurekas
 europiums
 fermium
 fermiums
+ferric
 ferroboron
 ferrocene
 ferrocenes
@@ -229,6 +238,7 @@ ferromolybdenum
 ferroniobium
 ferrotungsten
 ferrouranium
+ferrous
 ferrovanadium
 ferrule
 ferrules
@@ -300,6 +310,7 @@ hydrofoils
 indiums
 invar
 invars
+iridic
 iridiums
 iridosmine
 iridosmines
@@ -342,6 +353,7 @@ leaded
 leadings
 limonite
 limonites
+lithic
 livermorium
 lockbox
 lockboxes
@@ -392,6 +404,7 @@ molybdenums
 molybdocene
 monazite
 monazites
+monometallic
 morion
 morions
 moscovium
@@ -579,8 +592,10 @@ stabile
 stabiles
 stainless
 stainlesses
+stannic
 stannite
 stannites
+stannous
 steeled
 steeling
 stencil
@@ -634,6 +649,7 @@ tombak
 tombaks
 trampoline
 trampolines
+transuranic
 trivet
 trivets
 trowel
@@ -644,6 +660,7 @@ tungstens
 turnbuckle
 turnbuckles
 tutenag
+ungual
 ununbium
 ununbiums
 uraniums

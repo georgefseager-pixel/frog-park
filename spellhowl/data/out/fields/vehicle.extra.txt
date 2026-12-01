@@ -51,6 +51,7 @@ autogyros
 autoing
 automobiled
 automobiling
+automotive
 aviator
 aviators
 bac
@@ -1331,6 +1332,7 @@ unicycles
 unireme
 unloading
 urceole
+vascular
 vasoconstrictor
 vehicular
 velocipedes

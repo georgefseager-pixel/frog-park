@@ -70,6 +70,7 @@ antheral
 anthers
 anthurium
 anthuriums
+apian
 appendicula
 apricot
 apricots
@@ -1023,7 +1024,9 @@ palsywort
 palynivore
 pancratium
 pancratiums
+panicled
 panicles
+paniculate
 paperwhite
 paperwhites
 papilla
@@ -1060,6 +1063,7 @@ perigone
 perigonium
 periwinkle
 periwinkles
+petaloid
 petalous
 phacelia
 phal
@@ -1297,6 +1301,8 @@ segos
 segs
 senna
 sennas
+sepaline
+sepaloid
 serviceberries
 serviceberry
 sesbania
@@ -1524,6 +1530,8 @@ twinberry
 twinflower
 twinflowers
 umbellar
+umbellate
+umbelliform
 umbels
 umbrellawort
 valerians

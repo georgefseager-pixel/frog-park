@@ -69,6 +69,9 @@ FEELING happiness and happily. The family is:
   member counts by its noun sense only (current, a WATER word, does not bring *currency*);
 - -ness and -ly (gloomy → gloominess, gloomily), and -ent ↔ -ence, -ant ↔ -ance, -ic → -ically, for
   real adjectives, when the result is a dictionary word;
+- "relating to" adjectives of a clear noun member: WordNet links them only one way (marine → sea),
+  so the build reverses the link, where it is each word's main sense: sea → marine, ocean → oceanic,
+  bird → avian, moon → lunar, flower → floral, cat → feline, stomach → gastric;
 - minus a short hand list of what still drifts (`FAMILY_DROP`: *hurt* is a feeling, *injury* is not).
 Dark and bright still never share a word. The build pins `PYTHONHASHSEED`, so it is reproducible.
 

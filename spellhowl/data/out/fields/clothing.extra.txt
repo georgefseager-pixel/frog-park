@@ -379,6 +379,7 @@ coif
 coifs
 collared
 collaring
+collarless
 cologne
 colognes
 comfortwear
@@ -1583,6 +1584,7 @@ tenter
 tenterhook
 tenterhooks
 tenters
+textile
 threaded
 threading
 threads
@@ -1675,6 +1677,7 @@ velvets
 ventail
 ventails
 vested
+vestiary
 vesting
 vestings
 vestiture

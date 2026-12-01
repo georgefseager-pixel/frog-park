@@ -275,6 +275,7 @@ antipathetical
 antipathies
 antlophobia
 anuptaphobia
+anxiolytic
 anxiously
 anxiousness
 anxiousnesses
@@ -311,6 +312,7 @@ appetences
 appetencies
 appetency
 appetent
+appetitive
 appreciate
 appreciated
 appreciation
@@ -421,6 +423,7 @@ averse
 aversely
 averseness
 aversions
+aversive
 aviatophobia
 avidities
 avidness
@@ -1840,6 +1843,8 @@ fidgetiness
 fidgetinesses
 fidgets
 fidgety
+fiducial
+fiduciary
 fierce
 fiercely
 fierceness
@@ -4917,6 +4922,7 @@ tristesse
 tristful
 tristfulness
 tristfulnesses
+triumphal
 triumphant
 triumphantly
 triumphed

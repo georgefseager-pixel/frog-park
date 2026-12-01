@@ -18,6 +18,7 @@ ancestresses
 antediluvial
 antediluvian
 antediluvians
+antenuptial
 ascendant
 ascendants
 ascendent
@@ -153,6 +154,7 @@ fatherkin
 fatherkins
 fatherling
 fatherly
+filial
 filicide
 filicides
 firstborns
@@ -380,6 +382,7 @@ nannies
 nanny
 naunt
 neam
+neonatal
 neonates
 nephling
 nepotism
@@ -398,6 +401,7 @@ noona
 nuncle
 nuncles
 nunky
+nuptial
 nurseling
 nursling
 nurslings
@@ -438,6 +442,7 @@ parricides
 partner
 paterfamilias
 paterfamiliases
+paternal
 paters
 patrial
 patriarch
@@ -457,8 +462,11 @@ poppas
 popsy
 posterities
 posterity
+postnuptial
 preemies
+premarital
 premies
+prenuptial
 primipara
 primiparas
 primiparous
@@ -522,6 +530,7 @@ sisterson
 sistren
 sitty
 sonling
+spousal
 spoused
 spousing
 statuses

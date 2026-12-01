@@ -344,6 +344,7 @@ astounded
 astounding
 astoundingly
 astounds
+astral
 asylum
 asylums
 ataractic
@@ -2884,6 +2885,7 @@ interestedness
 interesting
 interestingly
 interestingness
+interstellar
 intimacies
 intimacy
 intimate
@@ -3346,6 +3348,7 @@ matches
 mate
 matey
 mateys
+matutinal
 maven
 mavens
 mavin
@@ -5480,6 +5483,7 @@ unfolding
 unfolds
 ungrudging
 ungrudgingly
+unitary
 unities
 unrestrained
 unrestrainedly

@@ -1345,6 +1345,7 @@ operettas
 ophicleide
 opuses
 orchestral
+orchestrated
 orchestrelle
 orchestrina
 orchestrion
@@ -1416,6 +1417,7 @@ performance
 performances
 performer
 performers
+philharmonic
 phonk
 phonofiddle
 phorminx
@@ -2082,6 +2084,7 @@ triad
 triads
 triangled
 triangular
+triangulate
 triccaballacca
 trichordo
 tricordia

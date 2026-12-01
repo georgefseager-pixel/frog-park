@@ -2345,7 +2345,6 @@ obaichthyid
 occy
 oceanfront
 oceanfronts
-oceanic
 ochlesid
 octopod
 octopodid
@@ -2563,6 +2562,7 @@ pediculates
 pedinid
 peekytoe
 pegasid
+pelagic
 pelagothuriid
 pelecypod
 pelecypodous
@@ -2690,6 +2690,7 @@ piranas
 piraputanga
 pirarucu
 pirarucus
+piscine
 pituriaspid
 placenticeratid
 placoderm
@@ -3608,6 +3609,7 @@ tetrasquillid
 tetrodon
 teuthid
 teuthis
+thalassic
 thalassinid
 thalassinidean
 thalassoceratid
@@ -3697,6 +3699,7 @@ trachyceratid
 trachypterid
 trahira
 tranatocetid
+transoceanic
 treefish
 treefishes
 trematomine
@@ -3789,6 +3792,7 @@ uaru
 ulua
 umbrid
 umbrine
+underseas
 unicornfish
 univalve
 univalves

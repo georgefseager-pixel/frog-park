@@ -38,6 +38,7 @@ biospheres
 blanet
 blazar
 blitzar
+celestial
 chromosphere
 chromospheres
 cislunar
@@ -83,8 +84,11 @@ giants
 gigantic
 global
 globe
+gravitative
 gravities
 heavens
+heliac
+heliacal
 heliometer
 heliometers
 hypergalaxy

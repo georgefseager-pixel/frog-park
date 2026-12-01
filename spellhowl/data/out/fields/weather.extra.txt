@@ -79,8 +79,10 @@ calming
 calmly
 calmness
 calmnesses
+caloric
 camanchaca
 catabatic
+celestial
 chemosphere
 chillier
 chilliest
@@ -267,6 +269,8 @@ geniality
 genially
 geostrophic
 geostrophically
+geothermal
+geothermic
 ghibli
 ghiblis
 glaze
@@ -303,6 +307,8 @@ heated
 heatedly
 heating
 heatings
+heliac
+heliacal
 high
 highly
 highs
@@ -370,6 +376,7 @@ lows
 lull
 lulls
 lunarist
+lunisolar
 macroburst
 macroclimate
 maumy
@@ -415,6 +422,7 @@ nippiness
 nippy
 nival
 niveous
+nonthermal
 noreaster
 northeaster
 northeasterly
@@ -622,6 +630,7 @@ softness
 softnesses
 solano
 solanos
+solar
 soup
 soups
 southeaster
@@ -702,6 +711,7 @@ thawings
 thermal
 thermally
 thermals
+thermic
 thunderboomer
 thunderclouds
 thundered

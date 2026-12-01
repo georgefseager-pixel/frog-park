@@ -407,6 +407,7 @@ biblioblogger
 bibliographer
 bibliographers
 bibliothec
+bibliothecarial
 biblist
 biblists
 biker
@@ -586,6 +587,7 @@ bumboater
 bunnies
 bunny
 bunnysuiter
+bureaucratic
 busboy
 busboys
 busgirl
@@ -1457,6 +1459,7 @@ epitomator
 epitomist
 epitomizer
 equerries
+equestrian
 eradicator
 eradicators
 erotologist
@@ -2930,6 +2933,7 @@ petrographers
 pewterer
 pewterers
 pharmaceutic
+pharmaceutical
 pharmacian
 pharmacologists
 pharmacopole
