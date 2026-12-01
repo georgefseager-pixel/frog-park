@@ -20,10 +20,15 @@ and advance text, **MENU** (Esc / M / X) for HP, the critters you have named, he
 spellkin from your party (pick from a little menu when there are two), and also rouses the foe.
 
 **Your spellkin fight for you.** Every critter you bind joins your party (up to three; more wait in
-reserve). The first healthy one stands in front of Wren and takes the bites, with its own HP (a share
-of Wren's: the jelly half, the snail 60%, the moth 45%...), kept between fights until a nap at the inn.
-Each has a **★THEME**, shown by its name in the status window: a word in that field hits ×1.5 (more as
-Wren levels up), and the word shows a ★ badge while you type it. Jelly ★SWEET, Spotcap ★PLANT,
+reserve). The first healthy one stands in front of Wren and takes the bites, with its own HP, kept
+between fights until a nap at the inn. Each spellkin has its **own level**, starting at its species'
+level (jelly 3, frog 4, moth and snail 5, Spotcap 7, Bee Queen 12), so a later catch is a stronger
+one: HP is 15 + 4 per level, times the species' build (jelly ×1, snail ×1.2, moth ×0.9, queen ×1.4: the
+jelly starts on 27, the queen on 88). Spellkin still standing after a win share its EXP, plus 5 for every
+theme word they said; their levels show on the party bar, in battle and in the KIN picker.
+Each has a **★THEME**, shown by its name in the status window: a word in that field hits ×1.4 + 0.03
+per level (the jelly ×1.49, the queen ×1.76; a little more as Wren levels up), and the word shows a ★
+badge while you type it. Jelly ★SWEET, Spotcap ★PLANT,
 Lanternmoth ★BRIGHT, Teacup Snail ★DRINK, Puddle Frog ★WATER, Bee Queen ★FLOWER. When one faints the
 next steps in; when all have fainted, Wren fights alone; when Wren falls, home to the inn. A spellkin
 tagged in (by KIN or after a faint, not at the start) says its own name if it fits the rules and has

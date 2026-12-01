@@ -154,11 +154,12 @@
   }
   UI.kinIcon = kinIcon;
   /* the fighter's theme, next to its name: words in it power it up */
-  UI.setTheme = function (label, mult) {
-    const t = $('hero-theme');
+  UI.setTheme = function (label, mult, lv) {
+    const t = $('hero-theme'), l = $('hero-lv');
     t.hidden = !label;
     t.textContent = label ? `★${label}` : '';
     t.title = label ? `${label} words hit ×${mult}` : '';
+    l.hidden = !lv; l.textContent = lv ? 'Lv' + lv : '';
   };
   /* while typing: this word fits the theme */
   UI.wordTheme = function (label) {
@@ -187,7 +188,7 @@
       const b = document.createElement('button'); b.className = 'sm-opt';
       b.appendChild(kinIcon(k.id));
       const t = document.createElement('span'); t.className = 'sm-txt';
-      t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+      t.innerHTML = `<b>${k.name} <small>Lv${k.lv}</small></b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
       b.appendChild(t);
       b.addEventListener('click', (ev) => { ev.stopPropagation(); UI.swapMenu(null); pick(k.id); });
       m.appendChild(b);
@@ -208,7 +209,7 @@
       if (k) {
         b.appendChild(kinIcon(k.id));
         const t = document.createElement('span'); t.className = 'pb-txt';
-        t.innerHTML = `<b>${k.name}</b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
+        t.innerHTML = `<b>${k.name} <small>Lv${k.lv}</small></b><i>★${k.theme}</i><u><s style="transform:scaleX(${Math.max(0, k.hp / k.max)})"></s></u>`;
         b.appendChild(t);
         if (i === 0) { const f = document.createElement('em'); f.className = 'pb-lead'; f.textContent = 'LEAD'; b.appendChild(f); }
         b.setAttribute('aria-label', `${k.name}, ${k.theme}, ${k.hp} of ${k.max} HP` + (i === 0 ? ', leads' : ''));

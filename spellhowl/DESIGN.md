@@ -218,16 +218,21 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 ### The party (your spellkin fight for you)
 
 - `Save.data.party`: up to three bound species, in order; the first is the map follower. Newly bound
-  species join if there is room, else wait in reserve. `Save.data.kin[id].hp`: each one's HP, kept
-  between fights; max HP is `kin.hp` (enemies.js) × Wren's max HP (jelly 0.5, Spotcap 0.6, Bee Queen
-  0.7, Lanternmoth 0.45, snail 0.6, frog 0.5), so they grow as Wren levels. A nap at the inn, or
-  waking there after a loss, heals everyone. Older saves get the follower first, then the rest.
+  species join if there is room, else wait in reserve. `Save.data.kin[id] = { level, exp, hp }`:
+  each spellkin's own level (starting at its species' `level`, so later catches are stronger), EXP
+  and HP (kept between fights). Max HP = (15 + 4 × level) × 2 × `kin.hp` (enemies.js: jelly 0.5,
+  Spotcap 0.6, Bee Queen 0.7, Lanternmoth 0.45, snail 0.6, frog 0.5): the jelly starts on 27, the queen
+  on 88. After a win, the spellkin that fought and are still standing (`Game.fought`) share the
+  fight's EXP equally, plus 5 per theme word each said (`Game.themeBy`); EXP to the next level is
+  40 + 20 × level; a level adds its new HP on the spot. The results list each one's EXP and level.
+  A nap at the inn, or waking there after a loss, heals everyone (levels stay). Older saves get the
+  follower first, then the rest, at their species' levels.
 - In a fight the first healthy one is the fighter (`Game.active`): `scene.setHero(id)` puts its
   battle rig on the left, mirrored to face the foe (Wren's animations map to its own: cast → lunge,
   hurt → recoil, down → stagger). The battle object's hp/maxHp are the fighter's. With no healthy
   spellkin, Wren fights as before.
 - **Theme**: `kin.theme` is a semantic field. `b.setTheme(field, mult)`; a cast word in that field
-  does ×mult damage (1.5, +0.1 per even level up to 2.0: the old friend-power perk). The status window
+  does ×mult damage: 1.4 + 0.03 × the spellkin's level, + 0.5 × palPower (Wren's even-level perk). The status window
   shows `★FIELD` by the fighter's name; while typing, a word in the field shows a `★ FIELD ×1.5` badge
   and its tiles glow; on the hit the theme pops above the fighter. Results count theme words.
 - **Fainting**: `opts.onFaint` (battle.js) is called when a bite drops the fighter to 0: game.js marks

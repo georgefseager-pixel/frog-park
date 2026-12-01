@@ -35,18 +35,25 @@
 
   /* ------------------------------ the party ------------------------------ */
   /* Up to three named spellkin fight for you, in order; the first follows you about. Each has a
-   * theme (a word in that field powers it up) and its own HP, a share of Wren's max HP, kept between
-   * fights until a nap at the inn. When all three have fainted, Wren fights alone. */
+   * theme (a word in that field powers it up), its own level (starting at its species' level, so a
+   * later catch is a stronger one) and its own HP, kept between fights until a nap at the inn.
+   * Spellkin still standing after a win share its EXP, plus a little for every theme word they said.
+   * When all three have fainted, Wren fights alone. */
   const KIN = (id) => (SH.enemyById(id) || {}).kin || { theme: null, hp: 0.5 };
   const party = () => (Save.data.party || []).filter((id) => Save.data.bound[id]);
   const reserves = () => SH.ENEMIES.map((e) => e.id).filter((id) => Save.data.bound[id] && !party().includes(id));
   const kinName = (id) => Save.data.bound[id].name;
-  const kinMax = (id) => Math.max(10, Math.round(Save.data.maxHp * KIN(id).hp));
-  const kinHp = (id) => { const k = Save.data.kin[id]; return k && k.hp != null ? Math.min(k.hp, kinMax(id)) : kinMax(id); };
-  const setKinHp = (id, hp) => { (Save.data.kin[id] = Save.data.kin[id] || {}).hp = Math.max(0, Math.round(hp)); };
+  const kinRec = (id) => Save.data.kin[id] || (Save.data.kin[id] = {});
+  const kinLevel = (id) => kinRec(id).level || (SH.enemyById(id) || {}).level || 1;
+  // HP: 15 + 4 per level, times the species' build (kin.hp: the jelly 0.5 -> x1, the queen 0.7 -> x1.4)
+  const kinMax = (id) => Math.max(10, Math.round((15 + 4 * kinLevel(id)) * KIN(id).hp * 2));
+  const kinHp = (id) => { const k = kinRec(id); return k.hp != null ? Math.min(k.hp, kinMax(id)) : kinMax(id); };
+  const setKinHp = (id, hp) => { kinRec(id).hp = Math.max(0, Math.round(hp)); };
+  const kinNext = (lv) => 40 + 20 * lv;   // EXP to its next level
   const themeLabel = (f) => (f ? (SH.rules.FIELD_LABEL && SH.rules.FIELD_LABEL[f]) || f.toUpperCase() : '');
-  const themeMult = () => Math.round((1.5 + 0.5 * (Save.data.palPower || 0)) * 100) / 100;   // levels make themes a little stronger
-  function healAll() { const d = Save.data; d.hp = d.maxHp; d.kin = {}; }
+  // theme power: x1.4 + 0.03 per spellkin level, plus a little from Wren's even levels
+  const themeMult = (id) => Math.round((1.4 + 0.03 * (id ? kinLevel(id) : 3) + 0.5 * (Save.data.palPower || 0)) * 100) / 100;
+  function healAll() { const d = Save.data; d.hp = d.maxHp; for (const id in d.kin) d.kin[id].hp = null; }   // (levels stay)
   function joinParty(id) {
     const d = Save.data;
     d.party = party();
@@ -160,7 +167,7 @@
   function renderParty() {
     const d = Save.data, ids = party();
     UI.party(
-      [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) } : null; }),
+      [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) } : null; }),
       partyPick, partyPick != null ? reserves().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme) })) : [],
       (i) => {   // a party slot
         if (!ids[i] && partyPick == null) return;
@@ -195,7 +202,7 @@
       // ?party=jelly:bubble,frog:river binds those species with those names, in that order
       for (const pair of (q.get('party') || '').split(',').filter(Boolean)) {
         const [id, word] = pair.split(':');
-        if (SH.enemyById(id) && word) { d.bound[id] = { name: word.toUpperCase(), word }; joinParty(id); }
+        if (SH.enemyById(id) && word) { d.bound[id] = { name: word.toUpperCase(), word }; d.kin[id] = { level: SH.enemyById(id).level, exp: 0 }; joinParty(id); }
       }
       Save.write();
       enterWorld('town', 3, 7, 'down');
@@ -342,7 +349,7 @@
     scene.setEnemy(tr ? tr.portrait : def.sprite, theme || def.theme);
     if (tr) scene.enemy.sketch = 1;
     // who fights: the first spellkin in the party with HP left (a chained fight keeps whoever is out)
-    if (!chained) Game.active = party().find((id) => kinHp(id) > 0) || null;
+    if (!chained) { Game.active = party().find((id) => kinHp(id) > 0) || null; Game.fought = new Set(); Game.themeBy = {}; }
     const act = Game.active;
     scene.setHero(act);
     const d = Save.data;
@@ -427,14 +434,15 @@
   function fighterUI() {
     const b = Game.battle, act = Game.active;
     $('hero-name').textContent = act ? kinName(act) : PN();
-    UI.setTheme(act ? themeLabel(KIN(act).theme) : null, act ? themeMult() : 0);
-    if (b) { b.setTheme(act ? KIN(act).theme : null, themeMult()); UI.setHero(b.hp, b.maxHp); }
+    UI.setTheme(act ? themeLabel(KIN(act).theme) : null, act ? themeMult(act) : 0, act ? kinLevel(act) : null);
+    if (b) { b.setTheme(act ? KIN(act).theme : null, themeMult(act)); UI.setHero(b.hp, b.maxHp); }
+    if (act && Game.fought) Game.fought.add(act);
   }
   function storeFighterHp(hp) { if (Game.active) setKinHp(Game.active, hp); else Save.data.hp = Math.max(1, Math.round(hp)); }
   // the others who could step in now (none once Wren is fighting alone)
   const bench = () => (Game.active ? party().filter((id) => id !== Game.active && kinHp(id) > 0) : []);
   function refreshKin() {
-    UI.setKin(Game.mode === 'battle' && Game.battle ? bench().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })) : [], party().length > 0);
+    UI.setKin(Game.mode === 'battle' && Game.battle ? bench().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) })) : [], party().length > 0);
   }
   // a bite drops the fighter: the next in the party steps in, then Wren, then the fight is lost
   function onFaint() {
@@ -476,7 +484,7 @@
     const b = Game.battle, ids = bench();
     if (!ids.length) { audio.sfx('invalid'); toast(Game.active ? 'NO ONE ELSE CAN FIGHT' : party().length ? 'EVERYONE ELSE HAS FAINTED' : 'BIND A SPELLKIN TO FIGHT FOR YOU', '', 1300); return; }
     if (ids.length === 1) return tagIn(ids[0]);
-    UI.swapMenu(ids.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })), tagIn);
+    UI.swapMenu(ids.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) })), tagIn);
   }
   function tagIn(id) {
     const b = Game.battle;
@@ -502,7 +510,7 @@
     UI.setWord(w, c && c.ok ? 'ok' : '');
     // while typing: does this word fit the fighter's theme? (it would power it up)
     const th = !Game.binding && Game.active && KIN(Game.active).theme, i = w ? SH.lexicon.idx(w) : -1;
-    UI.wordTheme(th && i >= 0 && SH.lexicon.fields[th] && SH.lexicon.fields[th].mask[i] > 0 ? `${themeLabel(th)} ×${themeMult()}` : null);
+    UI.wordTheme(th && i >= 0 && SH.lexicon.fields[th] && SH.lexicon.fields[th].mask[i] > 0 ? `${themeLabel(th)} ×${themeMult(Game.active)}` : null);
     UI.liveChips(stack.rules.map((r, i) => (w ? !c.fails[i] : null)));
   }
 
@@ -583,6 +591,7 @@
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
           UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
+          if (data.themed && Game.active) Game.themeBy[Game.active] = (Game.themeBy[Game.active] || 0) + 1;
           if (data.themed) {   // a word in the fighter's theme: it powers up
             const [hx, hy] = h.center();
             scene.text(hx + 4, hy - 26, `${themeLabel(data.themed)} ×${data.themeMult}`, 'heal', { vy: -12, g: 0, life: 1.0 });
@@ -728,7 +737,7 @@
     Game.typed = ''; refreshWord();
     if (c.ok) {
       const first = !d.bound[def.id];
-      if (first) { d.bound[def.id] = { name: w.toUpperCase(), word: w }; Game.joined = joinParty(def.id); }
+      if (first) { d.bound[def.id] = { name: w.toUpperCase(), word: w }; d.kin[def.id] = { level: def.level, exp: 0 }; Game.joined = joinParty(def.id); }
       Game.bindOutcome = { bound: true, word: w, name: d.bound[def.id].name, named: first };
       Save.write();
       audio.sfx('cast'); scene.hero.play('cast', { fps: 12, hold: 0.25 });
@@ -798,6 +807,21 @@
     if (won) { if (firstWin) { d.defeated.push(def.id); d.loot.push(def.loot); } d.wins++; } else d.losses++;
     if (s.best && (!d.best || s.best.dmg > d.best.dmg)) d.best = s.best;
     Save.write();
+    if (won) { storeFighterHp(b.hp); d.hp = Math.min(d.maxHp, d.hp + LEVEL_HP * ups); } else healAll();
+    // spellkin still standing share the EXP, plus 5 for every theme word each said; levels heal the HP they add
+    const kinRows = [];
+    if (won && Game.fought) {
+      const standing = [...Game.fought].filter((id) => d.bound[id] && kinHp(id) > 0);
+      for (const id of standing) {
+        const r = kinRec(id), gain = Math.round(exp / standing.length) + 5 * ((Game.themeBy || {})[id] || 0);
+        const lv0 = kinLevel(id), max0 = kinMax(id);
+        r.level = lv0; r.exp = (r.exp || 0) + gain;
+        while (r.exp >= kinNext(r.level)) { r.exp -= kinNext(r.level); r.level++; }
+        if (r.level > lv0) setKinHp(id, kinHp(id) + (kinMax(id) - max0));
+        kinRows.push(`<div class="row"><span class="k">${kinName(id)}</span><span class="v ${r.level > lv0 ? 'gold' : ''}">+${gain} EXP · ${r.level > lv0 ? `Lv ${r.level}!` : `Lv ${r.level}`}</span></div>`);
+      }
+    }
+    Save.write();
     setMode('results');
     const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
     const p = el(`<div class="win panel"></div>`);
@@ -810,13 +834,13 @@
       <div class="row"><span class="k">Max stack depth</span><span class="v">${s.maxDepth}</span></div>
       <div class="row"><span class="k">Parries · Overloads</span><span class="v">${s.parries} · ${s.overloads}</span></div>
       ${s.themed ? `<div class="row"><span class="k">Theme words</span><span class="v gold">${s.themed}</span></div>` : ''}
+      ${kinRows.join('')}
       <div class="row"><span class="k">Words spoken · gobbled</span><span class="v">${s.casts} · ${s.burned.length}</span></div>
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
       <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · in reserve') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
-    if (won) { storeFighterHp(b.hp); d.hp = Math.min(d.maxHp, d.hp + LEVEL_HP * ups); } else healAll();
     Save.write();
     // a level up gets its own scene before Wren heads back out
     opts.appendChild(button('opt gold', won ? 'CONTINUE' : 'WAKE UP', () => {
@@ -1261,7 +1285,7 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-    SH.game = { Game, Save, scene, UI, World, onKey, refreshKin, startBattle, party, kinHp, kinMax, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
+    SH.game = { Game, Save, scene, UI, World, onKey, refreshKin, startBattle, party, kinHp, kinMax, kinLevel, kinNext, themeMult, tagIn, renderParty, showMenu, showTitle, showResults, newGame, continueGame, enterWorld, say, advanceDlg, ready: true };
   }
   boot().catch((e) => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#fff;position:fixed;inset:0;z-index:99">${e.stack || e}</pre>`); });
 })(typeof window !== 'undefined' ? window : globalThis);

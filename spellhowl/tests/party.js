@@ -55,7 +55,9 @@ const path = require('path');
   await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
   const f0 = await G(() => ({ active: SH.game.Game.active, key: SH.game.scene.hero.key, name: document.getElementById('hero-name').textContent, theme: document.getElementById('hero-theme').textContent, hp: SH.game.Game.battle.hp, max: SH.game.Game.battle.maxHp, wren: SH.game.Save.data.maxHp }));
   ok(f0.active === 'jelly' && f0.key === 'jelly' && f0.name === 'BUBBLE' && /SWEET/.test(f0.theme), `BUBBLE fights in front, showing its theme: ${f0.theme}`);
-  ok(f0.max === Math.round(f0.wren * 0.5), `with its own HP (${f0.hp}/${f0.max})`);
+  const lvInfo = await G(() => ({ lv: SH.game.kinLevel('jelly'), lvTag: document.getElementById('hero-lv').textContent, moth: [SH.game.kinLevel('moth'), SH.game.kinMax('moth'), SH.game.themeMult('moth')], jelly: SH.game.themeMult('jelly') }));
+  ok(f0.max === 27 && lvInfo.lv === 3 && lvInfo.lvTag === 'Lv3', `with its own level and HP: the jelly starts at its species' Lv 3 (${f0.hp}/${f0.max} HP), shown as ${lvInfo.lvTag}`);
+  ok(lvInfo.moth[0] === 5 && lvInfo.moth[1] > 0 && lvInfo.moth[2] > lvInfo.jelly, `a later catch is stronger: the Lanternmoth starts at Lv 5, its theme ×${lvInfo.moth[2]} to the jelly's ×${lvInfo.jelly}`);
   // a sweet word: the badge while typing, then a stronger hit
   const sweet = await G(() => {   // a one-rule stack a common sweet word obeys
     const bt = SH.game.Game.battle, L = SH.lexicon, A = SH.rules.ATOMS; bt.charge = 0;
@@ -123,7 +125,9 @@ const path = require('path');
   const home = await G(() => ({ map: SH.world.map.id, kin: ['jelly', 'frog', 'moth'].map((id) => SH.game.kinHp(id) === SH.game.kinMax(id)), hp: SH.game.Save.data.hp === SH.game.Save.data.maxHp }));
   ok(home.map === 'home' && home.kin.every(Boolean) && home.hp, 'when Wren falls: home to the inn, with everyone healed');
 
-  // ---- a win keeps the fighter's HP for next time
+  // ---- a win keeps the fighter's HP for next time, and the spellkin standing share the EXP (and level up)
+  await G(() => { const r = SH.game.Save.data.kin.jelly; r.level = 3; r.exp = SH.game.kinNext(3) - 5; });
+  const maxBefore = await G(() => SH.game.kinMax('jelly'));
   await G(() => SH.world.hooks.battle('jelly', { theme: 'meadow' }));
   await p.waitForFunction(() => SH.game.Game.mode === 'battle' && !SH.game.Game.paused, null, { timeout: 8000 });
   const hpStart = await G(() => SH.game.Game.battle.hp);
@@ -131,7 +135,9 @@ const path = require('path');
   await p.waitForFunction(() => ['results', 'bind'].includes(SH.game.Game.mode), null, { timeout: 10000 });
   await passCeremonies(p, { until: () => SH.game.Game.mode === 'results' });
   const kept = await G(() => ({ jelly: SH.game.kinHp('jelly'), max: SH.game.kinMax('jelly'), wren: SH.game.Save.data.hp, wmax: SH.game.Save.data.maxHp }));
-  ok(kept.jelly === hpStart - 7, `after a win BUBBLE keeps its HP (${hpStart} -> ${kept.jelly}) for next time`);
+  const grow = await G(() => ({ lv: SH.game.kinLevel('jelly'), max: SH.game.kinMax('jelly'), text: document.getElementById('overlay').textContent }));
+  ok(grow.lv === 4 && /BUBBLE\s*\+\d+ EXP · Lv 4!/.test(grow.text) && grow.max > maxBefore, `BUBBLE earns EXP from the win and reaches Lv 4 (max HP ${maxBefore} -> ${grow.max})`);
+  ok(kept.jelly === hpStart - 7 + (grow.max - maxBefore), `after a win BUBBLE keeps its HP for next time (${hpStart} -7, +${grow.max - maxBefore} from the level: ${kept.jelly})`);
 
   ok(!errs.length, errs.length ? 'console errors: ' + errs.join(' | ') : 'no console errors');
   console.log(fails ? `${fails} FAILED` : 'party OK');
