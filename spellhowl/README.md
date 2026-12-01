@@ -87,6 +87,14 @@ from then on they are themselves. Lose, and they will be waiting to try again. T
 fisherman at the end of Drizzle Dell, by the flooded stream, with a Puddle Frog and a Teacup Snail
 (name him with a WATER word).
 
+**RAZZ, the rival**: a loud, rude, cheerful troublemaker who sleeps in the locked house with the
+NAPPING sign. The first time you head down the south road after the bee queen, he bursts out and
+slams into you. You go to give him a name, but he named himself (RAZZ: to tease), and he has bound
+and named his own spellkin: BONK the Spotcap and KABOOM the Lanternmoth. He wants a battle (one
+continuous fight, like the Nameless, but he is in full colour and his spellkin go by his names). Win
+or lose, he tears off south to name everything first, and is not seen again for now; his door has a
+note on it.
+
 **Naming the village**: when you come home after the bee queen, everyone gathers on the green and
 asks you to name the village, the old way: two words joined into one, a NATURE word and then a PLACE
 word (land or water). PETAL + BROOK makes PETALBROOK; MOSS + DALE, STAR + FORD... From then on the
@@ -119,6 +127,7 @@ python3 tools/build.py                                      # src/ -> index.html
 | `node tests/dpad.js` | presses every on-screen D-pad button twice with real touch input: Wren moves the right way each time and no button shifts |
 | `node tests/nameless.js <dir>` | the Nameless fisherman: an uncoloured sketch on the map, spots Wren (!) and walks up; one continuous fight (he calls out, sends a frog, steps back in, sends a snail; HP carries over; no BIND bar or binding; one results screen); naming him (a water word; TEAPOT refused) colours him back in; he never challenges again |
 | `node tests/party.js <dir>` | the party: the bar (lead follows you, tap-to-swap, reserves), the lead fights with its ★theme (badge while typing, ×1.5 hit), KIN tags in from a menu and rouses the foe, the tagged-in one says its fitting name, faints hand over down the party to Wren alone, Wren falling sends everyone to the inn healed, a win keeps the fighter's HP |
+| `node tests/rival.js <dir>` | RAZZ: the sleepy house locked and snoring; after the bee queen, heading south he bursts out and slams into Wren; he named himself; the fight opens with him (full colour, no BIND), then BONK and KABOOM by his names; one results screen; he runs off south; his note on the door; he never comes back |
 | `node tests/route.js` | Drizzle Dell's branching route: everything reachable; a careful player must pass within notice range of 3 of its 6 long-grass patches and can avoid the other 3 |
 | `node tests/world.js <dir>` | overworld walkthrough: village, a door, Prof. Fennel, the meadow, a roaming jelly starts a battle, return, menu, a nap at Gran's (40 → full HP), the hill path, the boss |
 | `node tests/intro.js <dir>` | the opening end to end: the professor's story and the rabbit, naming yourself (four letters; three refused) and the professor (NATURE; a non-nature word refused), the wild closed, naming all six townsfolk through their naming screens (a taken name refused), the lab ambush, the tutorial binding (a miss retries), the jelly following you, the wild open, the blank village sign, and naming the village after the bee queen (two words joined; word 1 must be nature) |

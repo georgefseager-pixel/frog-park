@@ -32,6 +32,8 @@
   const LEVEL_HP = 5;   // max HP per level (and healed on the spot)
   /* a species is ??? until first bound; the word that bound it becomes its name */
   const nameOf = (def) => (Save.data.bound && Save.data.bound[def.id] ? Save.data.bound[def.id].name : '???');
+  // in a trainer's fight, their spellkin go by the names they gave them
+  const foeName = (def) => { const t = Game.fromWorld; return t && t.trainer && t.names && t.names[t.slot] ? t.names[t.slot] : nameOf(def); };
 
   /* ------------------------------ the party ------------------------------ */
   /* Up to three named spellkin fight for you, in order; the first follows you about. Each has a
@@ -289,7 +291,10 @@
       enterWorld('home', 5, 4, 'down');
       World.busy = false; World.cooldown = 1;
       playAreaMusic(World.map);
-      setTimeout(() => say(['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down and brought you home to the inn.', 'Your words are still yours, sweet pea. Try again when you are ready.'], { name: npcName('gran') }), 400);
+      const razz = info.trainer === 'rival';
+      setTimeout(() => say(razz
+        ? ['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down and brought you home to the inn.', 'That noisy boy from the sleepy house went tearing off south, whooping his head off. Something about naming everything first.', 'Never you mind him, sweet pea. Your words are still yours.']
+        : ['...the smell of toast. The kettle, singing.', 'Gran found you having a lie-down and brought you home to the inn.', 'Your words are still yours, sweet pea. Try again when you are ready.'], { name: npcName('gran') }), 400);
       return;
     }
     if (info.boss) d.flags[info.boss] = true;
@@ -300,7 +305,7 @@
       playAreaMusic(World.map);
       World.busy = true;
       const n = World.npcs.find((q) => q.id === info.trainer);
-      setTimeout(() => namelessBeaten(n), 400);
+      setTimeout(() => (info.after ? info.after(n) : namelessBeaten(n)), 400);
       return;
     }
     setWorldMode();
@@ -353,7 +358,7 @@
     if (!chained) { audio.stop(); audio.sfx('transition'); }
     const tr = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld : null;
     scene.setEnemy(tr ? tr.portrait : def.sprite, theme || def.theme);
-    if (tr) scene.enemy.sketch = 1;
+    if (tr) scene.enemy.sketch = tr.sketch === false ? 0 : 1;
     // who fights: the first spellkin in the party with HP left (a chained fight keeps whoever is out)
     if (!chained) { Game.active = party().find((id) => kinHp(id) > 0) || null; Game.fought = new Set(); Game.themeBy = {}; }
     const act = Game.active;
@@ -363,7 +368,7 @@
     Game.typed = ''; Game.pendingHits = 0; Game.endT = 0;
     Game.battle = SH.battle.create(def, { maxHp: act ? kinMax(act) : d.maxHp, hp: act ? kinHp(act) : Math.max(1, Math.min(d.maxHp, d.hp || d.maxHp)), parryBonus: d.parry }, { rng: mulberry(seed), on: onEvent, onFaint });
     const b = Game.battle;
-    UI.setFoe(tr ? 'NAMELESS' : nameOf(def), 1, tr ? 'TEAM ' + '●'.repeat(tr.team.length - tr.slot) + '○'.repeat(tr.slot) : 'Lv ' + def.level, false);
+    UI.setFoe(tr ? tr.title || 'NAMELESS' : nameOf(def), 1, tr ? 'TEAM ' + '●'.repeat(tr.team.length - tr.slot) + '○'.repeat(tr.slot) : 'Lv ' + def.level, false);
     fighterUI();
     document.querySelector('.k-cast span').textContent = 'CAST';
     UI.setBind(0);
@@ -406,8 +411,8 @@
         scene.tween(f, 'dx', 0, 0.35, (k) => 1 - (1 - k) * (1 - k));
         setTimeout(() => { if (ok()) scene.burst(...f.center(), ['white', 'ice', 'sky', 'pink'], 18, 70); }, 300);
         audio.sfx('select');
-        UI.setFoe(nameOf(def), 1, 'Lv ' + def.level, false);
-        toast(`THE NAMELESS SENDS OUT ${nameOf(def)}! (${tr.slot + 1} OF ${tr.team.length})`, 'info', 1600);
+        UI.setFoe(foeName(def), 1, 'Lv ' + def.level, false);
+        toast(`${tr.title || 'THE NAMELESS'} SENDS OUT ${foeName(def)}! (${tr.slot + 1} OF ${tr.team.length})`, 'info', 1600);
         setTimeout(fight, 1000);
       }, 0));
     }, chained ? 1700 : 2600);
@@ -596,7 +601,7 @@
           if (data.push >= 0.08) UI.pushCharge();
           if (data.stun && b.state === 'stunned') showStun(b.stunDur - b.stateT);
           else if (!data.parry && e.anim === 'idle') e.play('recoil', { fps: 8, hold: 0.15 });
-          UI.setFoe(nameOf(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
+          UI.setFoe(foeName(Game.def), b.foeHp / b.foeMax, b.enraged ? 'GRUMPY' : 'Lv ' + Game.def.level, b.enraged);
           if (data.themed && Game.active) Game.themeBy[Game.active] = (Game.themeBy[Game.active] || 0) + 1;
           if (data.themed) {   // a word in the fighter's theme: it powers up
             const [hx, hy] = h.center();
@@ -832,7 +837,7 @@
     const mins = Math.floor(s.time / 60), secs = Math.round(s.time % 60);
     const p = el(`<div class="win panel"></div>`);
     const bo = Game.bindOutcome;
-    const foe = Game.fromWorld && Game.fromWorld.trainer ? 'THE NAMELESS' : nameOf(def);
+    const foe = Game.fromWorld && Game.fromWorld.trainer ? Game.fromWorld.title || 'THE NAMELESS' : nameOf(def);
     p.innerHTML = `<h2 class="${won ? '' : 'bad'}">${won ? (bo && bo.bound ? 'BOUND · ' : 'VICTORY · ') + foe : 'DEFEAT · ' + foe}</h2>
       <div class="row"><span class="k">Damage dealt</span><span class="v">${s.damage}</span></div>
       <div class="row"><span class="k">Best word</span><span class="v gold">${s.best ? s.best.word.toUpperCase() + ' · ' + s.best.dmg : '—'}</span></div>
@@ -845,7 +850,7 @@
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · sent to storage') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to ' + (Game.fromWorld.title || 'the Nameless') : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · sent to storage') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     Save.write();
     // a level up gets its own scene before Wren heads back out
@@ -1111,6 +1116,57 @@
     } });
   }
 
+  /* ------------------------------ RAZZ, the rival ------------------------------ */
+  /* A loud, rude, cheerful troublemaker who sleeps in the house with the NAPPING sign. The first time
+   * Wren heads down the south road after the bee queen, he bursts out and slams into Wren. He named
+   * himself (RAZZ) and bound his own spellkin, and he wants a battle. Win or lose, he runs off south
+   * to name everything first, and is not seen again for now. */
+  const RIVAL = { team: ['moss', 'moth'], names: ['BONK', 'KABOOM'], shout: ['Get stompin\', BONK!', 'Light \'em up, KABOOM!'] };
+  function rivalCheck(x, y) {
+    const d = Save.data;
+    if (World.map.id !== 'town' || !d.flags.kingDown || d.flags.rivalMet || (x !== 11 && x !== 12) || y < 17) return;
+    d.flags.rivalMet = true; Save.write();
+    World.busy = true; World.input.dir = null; World.move = null;
+    audio.sfx('door');
+    const n = World.addNpc({ id: 'rival', look: 'rival', x: 19, y: 17, dir: 'left', name: '???', speed: 0.13, onReach: rivalBump });
+    World.alert = 0.8;   // Wren: !
+    setTimeout(() => { World.approach = n; n.alert = 0; }, 450);
+  }
+  function rivalBump(n) {
+    const W = World, dx = Math.sign(W.x - n.x), dy = dx ? 0 : Math.sign(W.y - n.y);
+    W.jolt(0.35); audio.sfx('bite');
+    // Wren is knocked back a step (if there is room, and not out of the village)
+    const tx = W.x + dx, ty = W.y + dy, row = W.map.rows[ty];
+    if (row && ty < W.map.rows.length - 1 && '.*=\"'.includes(row[tx])) { W.x = tx; W.y = ty; }
+    W.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[n.dir];
+    const P = PN();
+    setTimeout(() => say(['OOF! Watch it, slowpoke!', 'Some of us have places to BE.', '...Huh. Hang on. I know you. You\'re the one going round naming everybody. The professor\'s little helper.'], { name: '???', then: () =>
+      say(['(Wait... someone in the village you never met? You must have missed one!)'], { name: P, choices: [
+        { label: 'GIVE A NAME', fn: () => rivalNamed(n) },
+        { label: 'WHO ARE YOU?', fn: () => rivalNamed(n) },
+      ] }) }), 450);
+  }
+  function rivalNamed(n) {
+    say(['Pfft! HA! Name ME? Nice try.', 'Did it myself, didn\'t I. Wrote it on my own forehead so it couldn\'t wander off.', 'RAZZ. R-A-Z-Z. Means to tease. Fits like a glove.'], { name: '???', then: () => {
+      n.name = 'RAZZ';
+      say(['And while you were off fussing with bees, I was busy.', 'Bound my own spellkin. Named \'em myself, too. Proper names. Not soppy ones.', 'So. Wanna find out who\'s better? Course you do. BATTLE!'], { name: 'RAZZ', then: () => {
+        Game.chain = null;
+        worldBattle(RIVAL.team[0], { trainer: 'rival', slot: 0, team: RIVAL.team, names: RIVAL.names, shout: RIVAL.shout, title: 'RAZZ', portrait: 'por_rival', sketch: false, theme: World.map.theme, after: rivalAfter });
+      } });
+    } });
+  }
+  function rivalAfter(n) {
+    const d = Save.data;
+    d.flags.rivalBeaten = true; Save.write();
+    say(['WHAT? No way. NO WAY.', 'You got lucky, that\'s all. BONK had a cold. KABOOM was... thinking.', 'Whatever! I\'m off south. Gonna name every single thing down there before you even get a look in!', 'Later, slowpoke!'], { name: 'RAZZ', then: () => {
+      // he tears off down the south road (round Wren) and out of the village
+      const W = World, col = W.x === 12 ? 11 : 12;
+      const path = n.x === W.x ? [[col, n.y], [col, 21]] : [[n.x, Math.min(20, W.y + 1)], [col, Math.min(20, W.y + 1)], [col, 21]];
+      audio.sfx('select');
+      W.npcWalk(n, path, 0.11, () => { W.removeNpc('rival'); W.busy = false; W.cooldown = 1; });
+    } });
+  }
+
   /* home from Honey Hill: the village gathers and asks you to name it, two words joined into one */
   const placeRule = () => ({ kind: 'place', family: 'field', icon: 'field', sem: true, text: 'PLACE', sub: 'land or water: hill, brook...',
     test: (w, i) => { const k = i ?? SH.lexicon.idx(w); return k >= 0 && ['land', 'water'].some((f) => SH.lexicon.fields[f].mask[k] > 0); } });
@@ -1266,7 +1322,7 @@
     window.addEventListener('keydown', () => audio.unlock(), { once: true });
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
     World.init($('scene'), $('stage'), {
-      state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk, nameless: namelessChallenge,
+      state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk, nameless: namelessChallenge, onStep: rivalCheck,
       sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); partyPick = null; renderParty(); labAmbush(m); if (m.id === 'town' && Save.data.flags.kingDown && !Save.data.townName) setTimeout(nameTheVillage, 400); },
     });
     const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());

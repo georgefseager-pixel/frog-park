@@ -77,7 +77,9 @@
         { x: 2, y: 3, w: 3, h: 4, roof: 'rose', door: 1, windows: [0, 2], icon: 'home', to: 'home', art: 'home' },
         { x: 16, y: 2, w: 5, h: 5, roof: 'sky', door: 2, windows: [0, 4], icon: 'book', to: 'lab', art: 'lab' },
         { x: 1, y: 13, w: 5, h: 4, roof: 'mint', door: 2, windows: [0, 4], icon: 'leaf', to: 'cottage', art: 'cottage' },
-        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], latched: true, art: 'sleepy' },
+        // RAZZ's house: he sleeps in until you first head south after the bee queen, then bursts out
+        { x: 17, y: 13, w: 5, h: 4, roof: 'lilac', door: 2, windows: [4], art: 'sleepy',
+          latched: (S) => (S.flag('rivalMet') ? ['The door is shut. Someone has scrawled across it in fat black marker:', 'GONE NAMING STUFF. BACK NEVER. — RAZZ'] : ['The door is locked.', 'Someone inside is snoring very, very loudly.', 'A sign says: NAPPING. DO NOT KNOCK. (The sign has been signed. Twice.)']) },
       ],
       warps: [
         { x: 11, y: 0, to: 'hill', tx: 10, ty: 28, dir: 'up', gate: 'gateOpen' },

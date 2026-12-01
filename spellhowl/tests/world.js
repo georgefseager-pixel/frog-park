@@ -66,7 +66,7 @@ const path = require('path');
   await walk('down', 6);
   ok((await W()).map === 'town', 'the gardener keeps the south road shut before the bee queen is beaten');
   await closeTalk();
-  await p.evaluate(() => { SH.game.Save.data.flags.kingDown = true; SH.game.Save.data.townName = 'TESTVALE'; SH.game.enterWorld('town', 11, 16, 'down'); });
+  await p.evaluate(() => { SH.game.Save.data.flags.kingDown = true; SH.game.Save.data.flags.rivalMet = true; SH.game.Save.data.townName = 'TESTVALE'; SH.game.enterWorld('town', 11, 16, 'down'); });   // (RAZZ has his own test)
   await walk('down', 6);
   const drift = await W();
   ok(drift.map === 'meadow', 'once she is, walked south into Drizzle Dell');

@@ -838,6 +838,18 @@
       },
       "facing": -1,
       "portrait": true
+    },
+    "por_rival": {
+      "anim": {
+        "idle": [
+          [
+            "por_rival",
+            0
+          ]
+        ]
+      },
+      "facing": -1,
+      "portrait": true
     }
   },
   "people": {
@@ -1087,6 +1099,43 @@
           "map_fisher_up_6",
           "map_fisher_up_7",
           "map_fisher_up_8"
+        ]
+      }
+    },
+    "rival": {
+      "dirs": {
+        "down": [
+          "map_rival_down_0",
+          "map_rival_down_1",
+          "map_rival_down_2",
+          "map_rival_down_3",
+          "map_rival_down_4",
+          "map_rival_down_5",
+          "map_rival_down_6",
+          "map_rival_down_7",
+          "map_rival_down_8"
+        ],
+        "right": [
+          "map_rival_right_0",
+          "map_rival_right_1",
+          "map_rival_right_2",
+          "map_rival_right_3",
+          "map_rival_right_4",
+          "map_rival_right_5",
+          "map_rival_right_6",
+          "map_rival_right_7",
+          "map_rival_right_8"
+        ],
+        "up": [
+          "map_rival_up_0",
+          "map_rival_up_1",
+          "map_rival_up_2",
+          "map_rival_up_3",
+          "map_rival_up_4",
+          "map_rival_up_5",
+          "map_rival_up_6",
+          "map_rival_up_7",
+          "map_rival_up_8"
         ]
       }
     }

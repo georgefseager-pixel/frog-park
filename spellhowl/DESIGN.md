@@ -401,6 +401,19 @@ victory and defeat jingles. Audio unlocks on the first gesture; mute is saved.
   over 1.6 s, so the colour floods up from the feet. The name is saved in `Save.data.nameless[id]`;
   it is the NPC's name from then on, its `talk` lines take over, and it never challenges again.
   Losing sends Wren home as usual, and the Nameless one starts from the top next time.
+- **Trainers in general**: a challenge's battle info can carry `title` (the foe window name in the
+  fight's opening, e.g. RAZZ; NAMELESS by default), `names` (what the trainer calls each spellkin:
+  shown in the foe window and the send-out toast), `sketch: false` (a named person in full colour) and
+  `after(n)` (called after the last win, instead of the Nameless naming). Overworld scripting
+  (world.js): `hooks.onStep(x, y)` for story triggers, `addNpc`/`removeNpc`, `npcWalk(n, waypoints,
+  speed, done)`, per-person `speed`, an approach's `onReach` instead of a challenge, `jolt()` (camera
+  shake), `W.alert` (a ! over Wren), and a latched building's text as a function of the state.
+- **RAZZ** (game.js `RIVAL`, `rivalCheck` / `rivalBump` / `rivalNamed` / `rivalAfter`): on the first step
+  onto the south road (x 11–12, y ≥ 17) with `kingDown` and not `rivalMet`, he spawns by the sleepy
+  house door and runs at Wren (speed 0.13), knocks Wren back a tile, the naming choice turns into his
+  self-introduction, then a two-spellkin fight (Spotcap BONK, Lanternmoth KABOOM). After a win he runs
+  round Wren and out of the south exit and is removed; after a loss Gran mentions him at the inn.
+  Flags: `rivalMet` (set when the scene starts, so it plays once), `rivalBeaten`.
 - Progression: the gardener stands on the south road until the bee queen is beaten (`southOpen`), then
   steps aside and potters about the green: Drizzle Dell is the post-queen area. Gates are warps with
   `gate: '<state check>'` and `by: '<npc id>'` (bumping one plays that villager's lines); a gatekeeper

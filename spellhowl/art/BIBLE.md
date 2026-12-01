@@ -114,6 +114,14 @@ down / right / up (`w2_fisher_*`). Left is mirrored. The uncoloured look of the 
 bare paper), so restoring someone is a wipe from the sketch to the real sprite.
 About $0.08 in all.
 
+### 2.5 RAZZ, the rival
+
+Portrait `p_rival.json` (a cheeky troublemaker boy, messy spiky teal hair, a plaster on his cheek, a
+cocky grin, an orange hoodie covered in marker doodles, denim shorts, red sneakers, a fat marker pen),
+same settings as the other portraits. Map walker: Pixen 32 front (`mv_rival`), `/rotate` east and
+north, `/resize` to 24, then 8-frame PixMiniMax *run* cycles (`w2_rival_*`), since he only ever
+runs. About $0.08.
+
 ### 3.5 Critters on the map
 
 Made from the approved battle sprite with `/resize`, at most halving per step, to the canvas in

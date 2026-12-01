@@ -164,7 +164,7 @@
     if (wp && W.hooks.state.canLeave && !W.hooks.state.canLeave() && !SH.maps.get(wp.to).interior && wp.to !== 'town') { W.hooks.say(W.hooks.state.leaveLine(), { name: W.hooks.state.player() }); return; }
     if (!walkable(nx, ny)) {
       const b = buildingAt(nx, ny);
-      if (b && b.latched && ny === b.y + b.h - 1 && nx === b.x + b.door) W.hooks.say(['The door is locked.', 'Someone inside is snoring very, very softly.']);
+      if (b && b.latched && ny === b.y + b.h - 1 && nx === b.x + b.door) W.hooks.say(typeof b.latched === 'function' ? b.latched(W.hooks.state) : ['The door is locked.', 'Someone inside is snoring very, very softly.']);
       return;
     }
     if (npcAt(nx, ny)) return;
@@ -189,8 +189,24 @@
     const b = buildingAt(W.x, W.y);
     if (b && b.to) { const dest = SH.maps.get(b.to); const exit = dest.warps[0]; warpTo(b.to, exit.x, exit.y - 1, 'up'); return; }
     if (wp) { warpTo(wp.to, wp.tx, wp.ty, wp.dir); return; }
-    spotted();
+    if (spotted()) return;
+    if (W.hooks.onStep) W.hooks.onStep(W.x, W.y);   // story triggers (the rival)
   }
+
+  /* ---------------- scripting: people who come and go, scripted walks, a jolt ---------------- */
+  W.addNpc = function (n) { const m = Object.assign({ hx: n.x, hy: n.y, t: 0, move: null }, n); W.npcs.push(m); return m; };
+  W.removeNpc = function (id) { const i = W.npcs.findIndex((n) => n.id === id); if (i >= 0) W.npcs.splice(i, 1); };
+  // walk n through waypoints (each reached x first, then y), then done()
+  W.npcWalk = function (n, pts, speed, done) { n.walk = { pts: pts.slice(), done }; if (speed) n.speed = speed; };
+  function walkStep(n) {
+    const wk = n.walk, p = wk.pts[0];
+    if (!p) { n.walk = null; if (wk.done) wk.done(n); return; }
+    if (n.x === p[0] && n.y === p[1]) { wk.pts.shift(); return walkStep(n); }
+    const sx = Math.sign(p[0] - n.x), sy = sx ? 0 : Math.sign(p[1] - n.y);
+    n.dir = sx > 0 ? 'right' : sx < 0 ? 'left' : sy > 0 ? 'down' : 'up';
+    n.move = { fx: n.x, fy: n.y, tx: n.x + sx, ty: n.y + sy, t: 0 };
+  }
+  W.jolt = function (dur) { W.shakeT = dur || 0.3; };
 
   /* ---------------- the Nameless: they watch a line in front of them, like any good rival ----------------
    * Step into a Nameless one's line of sight (up to n.sight tiles, until something solid is in the
@@ -224,7 +240,7 @@
       n.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
       W.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[n.dir];
       W.approach = null;
-      W.hooks.nameless(n);
+      if (n.onReach) { const f = n.onReach; n.onReach = null; f(n); } else W.hooks.nameless(n);
       return;
     }
     const sx = Math.sign(dx), sy = dx ? 0 : Math.sign(dy);
@@ -284,13 +300,15 @@
     if (typeof sign === 'function') sign = sign(W.hooks.state);
     if (sign) { W.hooks.say(sign); return; }
     const b = buildingAt(fx, fy);
-    if (b && b.latched) W.hooks.say(['The door is locked. A sign says: NAPPING. DO NOT KNOCK.']);
+    if (b && b.latched) W.hooks.say(typeof b.latched === 'function' ? b.latched(W.hooks.state) : ['The door is locked. A sign says: NAPPING. DO NOT KNOCK.']);
   }
 
   /* ---------------- update ---------------- */
   W.update = function (dt) {
     W.t += dt;
     if (W.cooldown > 0) W.cooldown -= dt;
+    if (W.shakeT > 0) W.shakeT -= dt;
+    if (W.alert > 0) W.alert -= dt;
     if (W.fade) { W.fade.t += dt; if (W.fade.t >= W.fade.dur) { const d = W.fade.done; W.fade = null; d && d(); } }
     const inp = W.input;
     const blocked = W.busy || W.hooks.talking();
@@ -308,7 +326,8 @@
     if (W.approach) approachStep(dt);
     // villagers potter about
     for (const n of W.npcs) {
-      if (n.move) { n.move.t += dt / 0.3; if (n.move.t >= 1) { n.x = n.move.tx; n.y = n.move.ty; n.move = null; } continue; }
+      if (n.move) { n.move.t += dt / (n.speed || 0.3); if (n.move.t >= 1) { n.x = n.move.tx; n.y = n.move.ty; n.move = null; } continue; }
+      if (n.walk) { walkStep(n); continue; }
       if (!n.wander || W.hooks.talking()) continue;
       n.t -= dt;
       if (n.t <= 0) {
@@ -377,6 +396,7 @@
     let cx = Math.round(px + 8 - VW / 2), cy = Math.round(py + 8 - VH / 2);
     cx = MW <= VW ? Math.round((MW - VW) / 2) : Math.max(0, Math.min(MW - VW, cx));
     cy = MH <= VH ? Math.round((MH - VH) / 2) : Math.max(0, Math.min(MH - VH, cy));
+    if (W.shakeT > 0) { cx += Math.round((Math.random() - 0.5) * 6); cy += Math.round((Math.random() - 0.5) * 4); }
     ctx.fillStyle = HEX(W.map.interior ? 'shade' : 'forest'); ctx.fillRect(0, 0, VW, VH);
     const x0 = Math.floor(cx / T) - 1, y0 = Math.floor(cy / T) - 1, x1 = Math.ceil((cx + VW) / T) + 1, y1 = Math.ceil((cy + VH) / T) + 2;
     const objs = [], f = W.follower;

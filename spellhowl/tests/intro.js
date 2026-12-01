@@ -203,7 +203,8 @@ const passCeremonies = require('./ceremony_helper');
   await p.waitForTimeout(500);
   ok(await p.evaluate(() => SH.game.Save.data.townName === 'PETALBROOK' && document.getElementById('dlg-text').textContent.length > 0 && SH.world.map.signs['9,7'](SH.world.hooks.state)[0] === 'PETALBROOK'), 'two words joined: the village is PETALBROOK, and its sign says so');
   await closeDlg();
-  // with the bee queen beaten, the gardener steps aside and the south road opens
+  // with the bee queen beaten, the gardener steps aside and the south road opens (RAZZ has his own test)
+  await p.evaluate(() => { SH.game.Save.data.flags.rivalMet = true; });
   const open = await southTry();
   ok(open.map === 'meadow', 'after the bee queen, the south road opens into Drizzle Dell');
   await p.waitForTimeout(300);
