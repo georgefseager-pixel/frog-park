@@ -59,7 +59,7 @@
       /* ---------------- drawing ---------------- */
       function frame(now) {
         if (dead) return;
-        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // the first frame can be stamped before last
         if (!paused) {
           t += dt;
           for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const e = (w.ease || ease)(clamp01(w.t / w.dur)); w.step(e); if (w.t >= w.dur) { tweens.splice(i, 1); w.done && w.done(); } }

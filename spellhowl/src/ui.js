@@ -312,6 +312,13 @@
     b.className = 'bubble' + (mode ? ' ' + mode : '');
     b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px';
     b.hidden = false;
+    // keep it on screen: slide the bubble in from the edge, and the tail back to the speaker
+    const pw = b.parentElement ? b.parentElement.clientWidth : 0, w = b.offsetWidth;
+    if (pw && w) {
+      const cx = Math.min(Math.max(x, w / 2 + 6), pw - w / 2 - 6);
+      b.style.left = Math.round(cx) + 'px';
+      b.style.setProperty('--tail', Math.round(Math.min(Math.max(x - cx, -0.6 * w + 10), 0.4 * w - 14)) + 'px');
+    }
   };
   UI.setMuted = (m) => $('mute').classList.toggle('off', m);
 

@@ -46,7 +46,7 @@
     let last = performance.now();
     const tick = (now) => {
       if (st.dead) return;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // the first frame can be stamped before last
       st.t += dt;
       frame(dt);
       requestAnimationFrame(tick);

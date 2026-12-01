@@ -127,7 +127,7 @@
   function showDebug() {
     overlay().innerHTML = '';
     const p = el(`<div class="win panel"><h2>DEBUG · START AT…</h2><p class="dim">Starts a fresh save at that point in the story (this replaces your current save).</p></div>`);
-    const opts = el(`<div class="opts"></div>`);
+    const opts = el(`<div class="opts stacked"></div>`);
     for (const st of DEBUG_STARTS) opts.appendChild(button('opt', `${st.label} <small>${st.sub}</small>`, () => debugStart(st)));
     opts.appendChild(button('opt gold', 'BACK', showTitle));
     p.appendChild(opts);

@@ -137,7 +137,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .key.k-del { flex: 1.6 1 0; max-width: 84px; font-size: 10px; background: linear-gradient(180deg, var(--cloud) 0 60%, var(--ice) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--sky); }
 .kb-row.act .key { max-width: none; font-size: 11px; gap: 0; }
 .key em { font-style: normal; position: absolute; top: 4px; right: 6px; font-size: 8px; color: var(--teal); }
-.k-kin { display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 4px; overflow: hidden;
+.k-kin { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px; overflow: hidden;
   background: linear-gradient(180deg, var(--white) 0 20%, var(--blush) 20% 60%, var(--pink) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--rose); }
 .k-kin .kin-icos { display: flex; align-items: flex-end; }
 .k-kin .kin-ico { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; }
@@ -201,11 +201,11 @@ body[data-mode="world"] .partybar:not([hidden]) { display: flex; flex-direction:
 .bubble {
   position: absolute; z-index: 4; transform: translate(-50%, -100%);
   padding: 4px 9px 4px; background: var(--white); color: var(--ink); border-radius: 8px;
-  font-family: var(--hdr); font-size: 10px; letter-spacing: 1px;
+  font-family: var(--hdr); font-size: 10px; letter-spacing: 1px; line-height: 1.3; width: max-content; max-width: 190px; text-align: center;
   box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px #2b1d2f44;
   animation: bubbleIn .18s steps(3);
 }
-.bubble::after { content: ''; position: absolute; left: 60%; bottom: -8px; border: 4px solid transparent; border-top: 4px solid var(--white); border-left: 4px solid var(--white); }
+.bubble::after { content: ''; position: absolute; left: calc(60% + var(--tail, 0px)); bottom: -8px; border: 4px solid transparent; border-top: 4px solid var(--white); border-left: 4px solid var(--white); }
 .bubble.eat { background: var(--pink); color: var(--white); text-shadow: 1px 1px 0 var(--berry); }
 .bubble.eat::after { border-top-color: var(--pink); border-left-color: var(--pink); }
 .bubble.parried { background: var(--mint); text-decoration: line-through; }
@@ -267,6 +267,8 @@ body[data-mode="battle"] .overlay:empty { display: none; }
   background: linear-gradient(180deg, var(--white) 0 60%, var(--cloud) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--lavender);
 }
 .opt small { font-family: var(--body); font-size: 18px; color: var(--shade); letter-spacing: 0; }
+.opts.stacked .opt:not(.gold) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 42px; padding-top: 6px; padding-bottom: 7px; }
+.opts.stacked .opt small { font-size: 16px; line-height: 1.1; }
 .opt::before { content: ''; position: absolute; left: 9px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 7px solid var(--rose); opacity: 0; }
 .opt:hover::before, .opt:focus-visible::before, .opt.sel::before { opacity: 1; animation: nudge .5s steps(2) infinite; }
 .opt:active { transform: translateY(2px); }
@@ -408,7 +410,7 @@ body[data-mode="name"] .rules-head .hdr { color: var(--orange); }
 body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }
 
 /* the small debug button on the title screen */
-.debug-btn { position: absolute; right: 8px; top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 5; font-family: var(--hdr); font-size: 8px; color: var(--shade); background: var(--paper); padding: 8px 10px; border-radius: 5px; box-shadow: 0 0 0 2px var(--lavender); opacity: .85; }
+.debug-btn { align-self: center; margin-top: -2px; font-family: var(--hdr); font-size: 8px; color: var(--shade); background: var(--paper); padding: 8px 10px; border-radius: 5px; box-shadow: 0 0 0 2px var(--lavender); opacity: .85; }
 /* the party bar's text: names get the room (the level lives on the sprite) */
 .pb-slot { gap: 4px; padding: 4px 4px 4px 5px; }
 .pb-slot .kin-ico { width: 36px; height: 36px; }
@@ -422,7 +424,7 @@ body[data-mode="story"] #hud, body[data-mode="story"] #foe { display: none; }
 .kinmenu h2 small { font-size: 8px; color: var(--shade); margin-left: 6px; }
 .km-head { display: flex; align-items: center; gap: 6px; font-family: var(--hdr); font-size: 9px; color: var(--berry); }
 .km-head small { flex: 1; font-size: 7px; color: var(--shade); }
-.km-party { display: flex; gap: 6px; }
+.km-party { display: flex; gap: 6px; padding-top: 5px; }
 .km-card, .km-tile { position: relative; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 6px; text-align: left; min-height: 56px;
   background: linear-gradient(180deg, var(--white) 0 60%, var(--cloud) 60%); box-shadow: 0 0 0 2px var(--ink); border-radius: 6px; }
 .km-card { flex: 1; min-width: 0; }
