@@ -1448,6 +1448,11 @@
     $('btn-a').addEventListener('pointerdown', (e) => { e.preventDefault(); A(); });
     $('btn-b').addEventListener('pointerdown', (e) => { e.preventDefault(); B(); });
     $('dialog').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) { e.preventDefault(); advanceDlg(); } });
+    // iPhone: holding a finger on the controls must not bring up the text magnifier. Cancelling the
+    // pointer event is not enough in Safari; the touch itself has to be cancelled (the controls run on
+    // pointer events, which still fire). The dialogue's choice buttons keep their normal taps.
+    const holdNoLoupe = (el) => el && el.addEventListener('touchstart', (e) => { if (!e.target.closest('.dlg-choices button')) e.preventDefault(); }, { passive: false });
+    holdNoLoupe($('pad')); holdNoLoupe($('kb')); holdNoLoupe($('dialog'));
     const KEYDIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
     window.addEventListener('keydown', (e) => {
       if (Game.mode !== 'world') return;
