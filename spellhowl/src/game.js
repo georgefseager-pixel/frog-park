@@ -115,9 +115,9 @@
       <li>Long words, rare words and J Q X Z hit harder. Every word works once per battle.</li>
       <li>The <b>BIND</b> bar fills as you hit: every word helps, and overloads (a word that obeys a full stack of rules), parries, 8+ letter words and rare words help most. Longer words hit harder, but when the rules keep words short (LENGTH 5, VOWELS 1) a word as long as they allow counts as LONG, so short-word rules never cost you damage or binding. If it is full when the foe falls, you get one word that obeys a full stack of rules to <b>BIND</b> it. The word you first bind a kind of foe with becomes its name.</li>
       <li><b>YOUR SPELLKIN</b> fight for you: up to three, in party order (change it on the bar under the map; the first one follows you). The one in front takes the bites. Each has a <b>★THEME</b>: words in it hit harder. If one faints, the next steps in; if all three faint, you fight alone. Naps at the inn heal everyone.</li>
-      <li><b>⇄</b> (bottom left) tags in another spellkin, but the foe grows restless. A spellkin tagged in says its own name if that fits the rules and has not been said yet.</li>
+      <li><b>KIN</b> (bottom left) tags in another spellkin, but the foe grows restless. A spellkin tagged in says its own name if that fits the rules and has not been said yet.</li>
       <li>Fights give EXP. Levels come slowly. Each adds 5 max HP and brings a small perk: your spellkin's themes hit harder, or you get a little longer to <b>PARRY</b>.</li>
-      <li><b>SWAP</b> changes the newest rule but rouses the foe.</li>
+      <li><b>REROLL</b> changes the newest rule but rouses the foe.</li>
     </ul></div>`);
     p.appendChild(button('opt gold', 'BACK', () => (back === 'world' ? showMenu() : showTitle())));
     overlay().appendChild(p);
@@ -357,8 +357,8 @@
     const owned = Game.fromWorld && Game.fromWorld.trainer;
     document.querySelector('.bind-row').style.visibility = owned ? 'hidden' : '';
     Game.binding = null; Game.bindOutcome = null; Game.bindBonus = false; Game.flareTold = false;
-    // SWAP is SKIP on the binding screen; back to SWAP for the fight
-    document.querySelector('.k-swap span').textContent = 'SWAP'; document.querySelector('.k-swap').style.visibility = '';
+    // REROLL is SKIP on the binding screen; back to REROLL for the fight
+    document.querySelector('.k-swap span').textContent = 'REROLL'; document.querySelector('.k-swap').style.visibility = '';
     UI.setHero(b.hp, b.maxHp); UI.setCharge(b.charge, false);
     refreshKin();
     document.querySelector('.rules-head .hdr').textContent = 'WEAK POINTS';
@@ -434,7 +434,7 @@
   // the others who could step in now (none once Wren is fighting alone)
   const bench = () => (Game.active ? party().filter((id) => id !== Game.active && kinHp(id) > 0) : []);
   function refreshKin() {
-    UI.setKin(Game.mode === 'battle' && Game.battle ? bench().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })) : []);
+    UI.setKin(Game.mode === 'battle' && Game.battle ? bench().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id) })) : [], party().length > 0);
   }
   // a bite drops the fighter: the next in the party steps in, then Wren, then the fight is lost
   function onFaint() {
@@ -625,7 +625,7 @@
         break;
       case 'swap':
         audio.sfx('swap');
-        scene.showBanner('SWAP', 'over', 0.6);
+        scene.showBanner('REROLL', 'over', 0.6);
         toast('THE FOE GROWS RESTLESS', 'info', 1000);
         break;
       case 'faint': {

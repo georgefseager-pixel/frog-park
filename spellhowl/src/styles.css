@@ -139,8 +139,11 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .k-kin .kin-icos { display: flex; align-items: flex-end; }
 .k-kin .kin-ico { width: 32px; height: 32px; image-rendering: pixelated; image-rendering: crisp-edges; }
 .k-kin .kin-icos .kin-ico + .kin-ico { margin-left: -10px; }
-.k-kin .kin-arrows { font-family: var(--hdr); font-size: 12px; color: var(--berry); }
+.k-kin .kin-lbl { font-family: var(--hdr); font-size: 11px; color: var(--berry); }
+.k-kin .kin-ico { width: 26px; height: 26px; }
 .k-kin[data-state="none"] { visibility: hidden; }
+.k-kin[data-state="empty"] { background: linear-gradient(180deg, var(--paper) 0 60%, var(--cream) 60%); box-shadow: 0 0 0 2px var(--ink), inset 0 -4px 0 var(--sand); }
+.k-kin[data-state="empty"] .kin-lbl { color: var(--sand); }
 /* the fighter's theme */
 .theme-chip { font-family: var(--hdr); font-size: 7px; color: var(--ink); background: var(--lemon); padding: 2px 4px; border-radius: 3px; box-shadow: 0 0 0 1px var(--ink); white-space: nowrap; }
 .word-wrap { position: relative; }

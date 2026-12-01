@@ -5,7 +5,7 @@
  *   b.cast(word)          -> { ok, reason, ... } (emits 'hit' / 'invalid')
  *   b.swap()
  *   b.setTheme(field, mult) the fighter's theme: a word in that field hits mult times harder
- *   b.tagIn(hp, maxHp, cost) another fighter steps in (a voluntary swap rouses the foe, like SWAP)
+ *   b.tagIn(hp, maxHp, cost) another fighter steps in (a voluntary swap rouses the foe, like REROLL)
  *   opts.onFaint()        called when a bite drops the fighter to 0: return { hp, maxHp } for the
  *                         next one to step in (emits 'faint'), or nothing, and the fight is lost
  *
@@ -207,7 +207,7 @@
       return res;
     };
 
-    /* SWAP: a new top rule, but the monster's charge surges */
+    /* REROLL (b.swap): a new top rule, but the monster's charge surges */
     b.swap = function () {
       if (b.state === 'won' || b.state === 'lost') return false;
       b.stack.swap();
@@ -219,7 +219,7 @@
     };
 
     b.setTheme = function (field, mult) { b.theme = field ? { field, mult } : null; };
-    /* another fighter steps in; a voluntary swap rouses the foe, like SWAP */
+    /* another fighter steps in; a voluntary swap rouses the foe, like REROLL */
     b.tagIn = function (hp, maxHp, cost) {
       if (b.state === 'won' || b.state === 'lost') return false;
       b.hp = hp; b.maxHp = maxHp; b.combo = 0;

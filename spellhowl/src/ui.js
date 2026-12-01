@@ -168,9 +168,9 @@
   };
   /* the swap key: who could be tagged in */
   let kinKey = '';
-  UI.setKin = function (list) {
+  UI.setKin = function (list, hasParty) {
     const btn = document.querySelector('.k-kin'), box = $('kin-icos');
-    btn.dataset.state = list.length ? 'ready' : 'none';
+    btn.dataset.state = list.length ? 'ready' : hasParty ? 'empty' : 'none';
     btn.setAttribute('aria-label', list.length ? 'swap in ' + list.map((k) => k.name.toLowerCase()).join(' or ') : 'no one to swap in');
     const key = list.map((k) => k.id).join(',');
     if (key === kinKey) return;

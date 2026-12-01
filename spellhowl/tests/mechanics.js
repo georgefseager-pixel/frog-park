@@ -106,7 +106,7 @@ const player = { maxHp: 500, parryBonus: 0 };
     ok(faints === 1 && bf.maxHp === 50, `a bite that drops the fighter hands over to the next (${faints} faint, now ${bf.maxHp} max HP)`);
     run(bf, 120);
     ok(bf.state === 'lost' && faints === 1, 'and when no one is left, the fight is lost');
-    // tagging in: the new fighter's HP, and the foe's bite bar jumps (like SWAP)
+    // tagging in: the new fighter's HP, and the foe's bite bar jumps (like REROLL)
     const bs = mk(43); bs.charge = 0.3;
     bs.tagIn(22, 60, true);
     ok(bs.hp === 22 && bs.maxHp === 60 && Math.abs(bs.charge - 0.55) < 1e-9, `a tag-in swaps the fighter in (22/60 HP) and rouses the foe (bite bar 0.30 -> ${bs.charge.toFixed(2)})`);

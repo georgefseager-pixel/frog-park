@@ -189,7 +189,7 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   slips away; the fight is still won).
 - **Once per species**: a species is bound once. A full bar against a kind you have already named
   skips the binding and pays a **BIND BONUS** of +50% EXP instead (the toast says BONUS EXP).
-- **SKIP**: the binding screen's SWAP key becomes SKIP: no word comes to mind, and the critter is
+- **SKIP**: the binding screen's REROLL key becomes SKIP: no word comes to mind, and the critter is
   simply beaten as usual (results: "skipped"). Not offered in the lab tutorial, whose binding is the point.
 - **Names**: every species is `???` until first bound; the word that first bound it becomes its
   name everywhere (foe window, camp, results), stored in the save as `bound[id]`.
@@ -233,9 +233,9 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 - **Fainting**: `opts.onFaint` (battle.js) is called when a bite drops the fighter to 0: game.js marks
   it fainted and returns the next healthy one in party order, or Wren (at Wren's saved HP), or nothing
   (Wren was the fighter: the fight is lost). The fainted one slumps and dissolves, and the next hops in.
-- **Tag in** (⇄, bottom left, replacing the old FRIEND key): shows the bench's sprites; one candidate
-  swaps directly, two open a picker. `b.tagIn(hp, maxHp, true)` bumps the bite bar +0.25 like SWAP.
-  The outgoing fighter's HP is saved. A spellkin tagged in (by ⇄ or after a faint, never at the start)
+- **Tag in** (KIN, bottom left, replacing the old FRIEND key): shows the bench's sprites; one candidate
+  swaps directly, two open a picker. `b.tagIn(hp, maxHp, true)` bumps the bite bar +0.25 like REROLL.
+  The outgoing fighter's HP is saved. A spellkin tagged in (by KIN or after a faint, never at the start)
   says its own name as a free cast if `stack.check(name)` passes (it fits every rule and has not
   been spoken or gobbled): normal damage, theme, combo and rule progression. Typing in progress is kept.
 - **Overworld bar** (`#partybar`, above the pad): three slots with sprite, name, ★theme, HP and a LEAD
@@ -276,7 +276,7 @@ with a text card below. Tapping skips to the card; the card's button carries on.
   blanket, a pink jelly pudding on a plate), wonders (?), leaps onto the pudding, a puff of smoke, and
   the two are one bunny slime sitting on the blanket. "We need a hero..." and you walk in.
 - **Naming screen** (`startNaming`): `body[data-mode=name]` shows the battle HUD without the foe
-  window, status bars, SWAP or FRIEND; the rules box is gold, CAST reads NAME. The person stands
+  window, status bars, REROLL or KIN; the rules box is gold, CAST reads NAME. The person stands
   where a foe would (you alone, centred, when naming yourself). A name must fit every rule, be a
   dictionary word (except your own: any letters, the obvious profanity refused) and be unique. On
   NAME the letters fly into them, a burst, their name in lights, then the caller continues.

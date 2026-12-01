@@ -4,7 +4,7 @@
 //    follower changes); with a slot picked, a reserve can be swapped in
 //  - in battle the first healthy one stands in front: its name, HP and ★THEME in the status window;
 //    a word in its theme hits harder (badge while typing, x1.5 on the hit)
-//  - ⇄ tags in another (picked from a menu when there are two) and rouses the foe; one tagged in
+//  - KIN tags in another (picked from a menu when there are two) and rouses the foe; one tagged in
 //    says its own name when that fits the rules and has not been said
 //  - a bite that drops one sends in the next; when all have fainted Wren steps up; when Wren falls,
 //    home to the inn, where everyone is healed
@@ -83,7 +83,7 @@ const path = require('path');
     bt.stack.pool = SH.lexicon.words.map((_, i) => i).filter((i) => SH.lexicon.words[i][0] === 'r');
   });
   await p.click('.k-kin'); await sleep(250);
-  ok(await G(() => !document.getElementById('swapmenu').hidden && document.querySelectorAll('.sm-opt').length === 2), 'the ⇄ key: pick who to tag in (two on the bench)');
+  ok(await G(() => !document.getElementById('swapmenu').hidden && document.querySelectorAll('.sm-opt').length === 2), 'the KIN key: pick who to tag in (two on the bench)');
   await shot('4_swapmenu');
   const casts0 = await G(() => SH.game.Game.battle.stats.casts);
   await p.click('.sm-opt >> nth=0');
@@ -112,7 +112,7 @@ const path = require('path');
   await p.waitForFunction(() => SH.game.Game.active === null, null, { timeout: 8000 });
   await sleep(1800);
   const alone = await G(() => ({ key: SH.game.scene.hero.key, name: document.getElementById('hero-name').textContent, themeHidden: document.getElementById('hero-theme').hidden, hp: SH.game.Game.battle.hp, kinBtn: document.querySelector('.k-kin').dataset.state }));
-  ok(alone.key === 'hero' && alone.name === 'WREN' && alone.themeHidden && alone.kinBtn === 'none', `all three fainted: WREN steps up, alone (${alone.hp} HP, no theme, nothing to tag in)`);
+  ok(alone.key === 'hero' && alone.name === 'WREN' && alone.themeHidden && alone.kinBtn === 'empty', `all three fainted: WREN steps up, alone (${alone.hp} HP, no theme, nothing to tag in)`);
   await shot('6_alone');
   await faintNow();
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });

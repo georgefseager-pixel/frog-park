@@ -112,7 +112,7 @@ const path = require('path');
   await finishWithFullInk();
   await p.waitForFunction(() => SH.game.Game.mode === 'bind', null, { timeout: 8000 });
   await sleep(600);
-  ok(await p.evaluate(() => document.querySelector('.k-swap span').textContent === 'SKIP' && getComputedStyle(document.querySelector('.k-swap')).visibility === 'visible'), 'the binding screen offers SKIP (in place of SWAP)');
+  ok(await p.evaluate(() => document.querySelector('.k-swap span').textContent === 'SKIP' && getComputedStyle(document.querySelector('.k-swap')).visibility === 'visible'), 'the binding screen offers SKIP (in place of REROLL)');
   await p.screenshot({ path: path.join(out, 'bind_7_skip.png') });
   await p.click('.k-swap');
   await p.waitForFunction(() => SH.game.Game.mode === 'results', null, { timeout: 10000 });
