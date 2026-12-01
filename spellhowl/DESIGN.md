@@ -218,7 +218,7 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
 ### The party (your spellkin fight for you)
 
 - `Save.data.party`: up to three bound species, in order; the first is the map follower. Newly bound
-  species join if there is room, else wait in reserve. `Save.data.kin[id] = { level, exp, hp }`:
+  species join if there is room, else go to storage (swapped in only in safe places, see below). `Save.data.kin[id] = { level, exp, hp }`:
   each spellkin's own level (starting at its species' `level`, so later catches are stronger), EXP
   and HP (kept between fights). Max HP = (15 + 4 × level) × 2 × `kin.hp` (enemies.js: jelly 0.5,
   Spotcap 0.6, Bee Queen 0.7, Lanternmoth 0.45, snail 0.6, frog 0.5): the jelly starts on 27, the queen
@@ -244,8 +244,10 @@ shafts, mushrooms, fireflies), `hill` (golden hour, lavender distance, honey lig
   says its own name as a free cast if `stack.check(name)` passes (it fits every rule and has not
   been spoken or gobbled): normal damage, theme, combo and rule progression. Typing in progress is kept.
 - **Overworld bar** (`#partybar`, above the pad): three slots with sprite, name, ★theme, HP and a LEAD
-  tag; tap one, then another, to swap places (the follower follows the new lead); with a slot picked,
-  reserves appear and can be swapped in.
+  tag; tap one, then another, to swap places (anywhere; the follower follows the new lead). Spellkin
+  beyond three are in storage, which opens only where it is safe (`map.safe`, set on the village, or
+  any interior): there the bar notes how many are stored, and with a slot picked they appear and can
+  be swapped in. Out in the wild, picking a slot says storage is town-only.
 - The old FRIEND assist (`b.assist`, ASSIST multipliers, the leaping half-size critter) is gone.
 
 ### Ceremonies (`src/ceremony.js`)

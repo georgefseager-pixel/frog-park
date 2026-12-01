@@ -161,14 +161,20 @@
     },
   };
 
-  /* the party bar under the map: tap one spellkin, then another to swap their places (or a reserve
-   * to swap it in). The first one follows you about. */
+  /* the party bar under the map: tap one spellkin, then another to swap their places (anywhere). The
+   * first one follows you about. Spellkin in storage (more than three bound) can only be swapped in
+   * somewhere safe: the village and indoors. */
   let partyPick = null;
+  const safeHere = () => !!(World.map && (World.map.interior || World.map.safe));
   function renderParty() {
-    const d = Save.data, ids = party();
+    const d = Save.data, ids = party(), stored = reserves(), safe = safeHere();
+    const note = partyPick == null
+      ? (stored.length && safe ? `STORAGE: ${stored.length} · TAP A SLOT TO SWAP ONE IN` : '')
+      : stored.length && !safe ? `TAP ANOTHER SLOT TO SWAP PLACES · STORAGE (${stored.length}) ONLY IN TOWN`
+      : stored.length ? 'SWAP WITH ANOTHER SLOT, OR FROM STORAGE:' : 'TAP ANOTHER SLOT TO SWAP PLACES';
     UI.party(
       [0, 1, 2].map((i) => { const id = ids[i]; return id ? { id, name: kinName(id), theme: themeLabel(KIN(id).theme), hp: kinHp(id), max: kinMax(id), lv: kinLevel(id) } : null; }),
-      partyPick, partyPick != null ? reserves().map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme) })) : [],
+      partyPick, partyPick != null && safe ? stored.map((id) => ({ id, name: kinName(id), theme: themeLabel(KIN(id).theme) })) : [],
       (i) => {   // a party slot
         if (!ids[i] && partyPick == null) return;
         if (partyPick == null) { partyPick = i; audio.sfx('select'); }
@@ -177,11 +183,11 @@
         else partyPick = null;
         renderParty();
       },
-      (id) => {   // a reserve, swapped into the picked slot
-        if (partyPick == null) return;
+      (id) => {   // from storage into the picked slot (somewhere safe only)
+        if (partyPick == null || !safeHere()) return;
         if (ids[partyPick]) ids[partyPick] = id; else ids.push(id);
         d.party = ids.slice(0, 3); partyPick = null; audio.sfx('swap'); syncFollower(); Save.write(); renderParty();
-      });
+      }, note);
   }
 
   function setWorldMode() {
@@ -839,7 +845,7 @@
       <div class="row"><span class="k">Time</span><span class="v">${mins}:${String(secs).padStart(2, '0')}</span></div>
       <div class="row"><span class="k">EXP</span><span class="v gold">+${exp}${ups ? ' · LEVEL UP!' : ''}</span></div>
       ${firstWin ? `<div class="row"><span class="k">Loot</span><span class="v gold">★ ${def.loot.toUpperCase()}</span></div>` : ''}
-      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · in reserve') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
+      <div class="row"><span class="k">Binding</span><span class="v ${(bo && bo.bound) || bonus ? 'gold' : ''}">${Game.fromWorld && Game.fromWorld.trainer ? 'they belong to the Nameless' : bonus ? `BIND BONUS +${bonus} EXP` : !bo ? (won ? (d.bound[def.id] ? 'already named' : 'bar not full') : '—') : bo.bound ? (bo.named ? 'BOUND · named ' + bo.name + (Game.joined ? ' · joins your party' : ' · sent to storage') : 'BOUND with ' + bo.word.toUpperCase()) : bo.skipped ? 'skipped' : 'slipped away'}</span></div>`;
     const opts = el(`<div class="opts"></div>`);
     Save.write();
     // a level up gets its own scene before Wren heads back out
@@ -1261,7 +1267,7 @@
     document.addEventListener('visibilitychange', () => { Game.hiddenPause = document.hidden; });
     World.init($('scene'), $('stage'), {
       state: WorldState, say, talking, inn: innRest, battle: worldBattle, npcTalk, nameless: namelessChallenge,
-      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); labAmbush(m); if (m.id === 'town' && Save.data.flags.kingDown && !Save.data.townName) setTimeout(nameTheVillage, 400); },
+      sfx: (n) => audio.sfx(n), entered: (m) => { playAreaMusic(m); toastArea(m); partyPick = null; renderParty(); labAmbush(m); if (m.id === 'town' && Save.data.flags.kingDown && !Save.data.townName) setTimeout(nameTheVillage, 400); },
     });
     const resize = () => (Game.mode === 'world' ? World.resize($('scene'), $('stage')) : scene.resize());
     new ResizeObserver(resize).observe($('stage'));

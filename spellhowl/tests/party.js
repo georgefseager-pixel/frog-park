@@ -41,13 +41,23 @@ const path = require('path');
   await p.click('.pb-slot >> nth=0'); await p.click('.pb-slot >> nth=1'); await sleep(200);
   const sw = await G(() => ({ party: SH.game.Save.data.party.join(','), follower: SH.world.follower && SH.world.follower.id }));
   ok(sw.party === 'frog,jelly,moth' && sw.follower === 'frog', 'tap one, then another: they swap places, and the new lead follows (' + sw.party + ')');
-  // a fourth spellkin waits in reserve; with a slot picked it can be swapped in
-  await G(() => { SH.game.Save.data.bound.snail = { name: 'TEACAKE', word: 'teacake' }; SH.game.renderParty(); });
+  // a fourth spellkin waits in storage; out in the wild it can't be swapped in...
+  await G(() => { SH.game.Save.data.bound.snail = { name: 'TEACAKE', word: 'teacake' }; SH.game.Save.data.flags.kingDown = true; SH.game.Save.data.townName = 'TESTVALE'; SH.game.enterWorld('meadow', 12, 1, 'down'); SH.world.roamers.forEach((r) => { r.gone = true; }); });
+  await sleep(300);
   await p.click('.pb-slot >> nth=2'); await sleep(150);
-  ok(await G(() => document.querySelectorAll('.pb-reserve').length === 1), 'with a slot picked, the reserve shows');
+  const wild = await G(() => ({ n: document.querySelectorAll('.pb-reserve').length, note: document.querySelector('.pb-res') && document.querySelector('.pb-res').textContent }));
+  ok(wild.n === 0 && /ONLY IN TOWN/.test(wild.note), `out in Drizzle Dell, storage stays shut: "${wild.note}"`);
+  await shot('2a_wild');
+  await p.click('.pb-slot >> nth=2'); await sleep(100);
+  // ...but in the village (or indoors) it can
+  await G(() => SH.game.enterWorld('town', 3, 7, 'down'));
+  await sleep(300);
+  ok(await G(() => /STORAGE: 1/.test(document.querySelector('.pb-res') && document.querySelector('.pb-res').textContent)), 'in the village, the bar says what is in storage');
+  await p.click('.pb-slot >> nth=2'); await sleep(150);
+  ok(await G(() => document.querySelectorAll('.pb-reserve').length === 1), 'with a slot picked, the spellkin in storage shows');
   await shot('2_reserve');
   await p.click('.pb-reserve'); await sleep(150);
-  ok(await G(() => SH.game.Save.data.party.join(',') === 'frog,jelly,snail'), 'tapping the reserve swaps it into that slot');
+  ok(await G(() => SH.game.Save.data.party.join(',') === 'frog,jelly,snail'), 'tapping it swaps it into that slot (and the one it replaces goes to storage)');
   await G(() => { const d = SH.game.Save.data; d.party = ['jelly', 'frog', 'moth']; delete d.bound.snail; SH.game.renderParty(); });
 
   // ---- a fight: the lead stands in front with its theme

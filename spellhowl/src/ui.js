@@ -199,7 +199,7 @@
     m.hidden = false;
   };
   /* the overworld party bar: three slots (the first follows you); reserves show while one is picked */
-  UI.party = function (slots, pick, reserves, onSlot, onReserve) {
+  UI.party = function (slots, pick, reserves, onSlot, onReserve, note) {
     const bar = $('partybar');
     bar.innerHTML = '';
     const row = document.createElement('div'); row.className = 'pb-row';
@@ -218,13 +218,13 @@
       row.appendChild(b);
     });
     bar.appendChild(row);
-    if (pick != null) {
+    if (note || reserves.length) {
       const r = document.createElement('div'); r.className = 'pb-res';
-      r.innerHTML = reserves.length ? '<span>SWAP WITH ANOTHER SLOT, OR:</span>' : '<span>TAP ANOTHER SLOT TO SWAP PLACES</span>';
+      if (note) { const n = document.createElement('span'); n.textContent = note; r.appendChild(n); }
       for (const k of reserves) {
         const b = document.createElement('button'); b.className = 'pb-reserve';
         b.appendChild(kinIcon(k.id));
-        b.setAttribute('aria-label', `swap in ${k.name}`);
+        b.setAttribute('aria-label', `swap in ${k.name} from storage`);
         b.addEventListener('click', () => onReserve(k.id));
         r.appendChild(b);
       }

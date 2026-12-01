@@ -71,7 +71,7 @@
     rect(m, 6, 14, 3, 2, '~');
     rect(m, 1, 7, 2, 1, '-'); rect(m, 5, 7, 2, 1, '-');
     return {
-      id: 'town', name: 'THE VILLAGE', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals',
+      id: 'town', name: 'THE VILLAGE', rows: rows(m), music: 'camp', theme: 'meadow', fx: 'petals', safe: true,   // (spellkin storage works here)
       buildings: [
         // footprints match the generated house art (art: SH.mapArt id); doors sit at the art's centre
         { x: 2, y: 3, w: 3, h: 4, roof: 'rose', door: 1, windows: [0, 2], icon: 'home', to: 'home', art: 'home' },
