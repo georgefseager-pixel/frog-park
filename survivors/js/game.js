@@ -24,7 +24,8 @@ const Game = {
       state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
       weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
     });
-    G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0 };
+    G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0,
+      yellT: rand(6, 10), yell: -1 }; // Rae shouts her name now and then (yell = seconds since she started, -1 = quiet)
     this.computeStats();
     G.player.hp = G.player.maxHp;
     G.weapons.push(Weapons.create(kit.weapon, 0));
@@ -86,6 +87,8 @@ const Game = {
     Enemies.updateShots(dt);
     Pickups.update(dt);
     FX.update(dt);
+    if (p.yell >= 0) { p.yell += dt; if (p.yell > YELL_TIME) p.yell = -1; }
+    else if ((p.yellT -= dt) <= 0) { p.yell = 0; p.yellT = rand(35, 60); Sfx.yell(); }
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
 
     if (G.state !== 'play') return; // died this frame
@@ -221,6 +224,31 @@ function drawBackground() {
     ctx.drawImage(tiles[h < 4 ? 0 : h < 6 ? 1 : 2], tx * S, ty * S, S + 0.5, S + 0.5);
   }
 }
+// "RAE!" pops up over her head letter by letter, shakes with the effort, floats up and fades.
+const YELL_TIME = 1.7, YELL_PX = 3.2; // seconds on screen; world units per font pixel
+function drawYell() {
+  const p = G.player, t = p.yell;
+  if (t < 0 || !Sprites.yell) return;
+  const L = Sprites.yell, gap = -0.6 * YELL_PX; // outlines overlap a touch
+  const total = L.reduce((n, c) => n + c.width * YELL_PX, 0) + gap * (L.length - 1);
+  let x = p.x - total / 2;
+  const baseY = p.y - 40 - t * 10, fade = Math.min(1, (YELL_TIME - t) / 0.35);
+  ctx.imageSmoothingEnabled = false;
+  L.forEach((c, i) => {
+    const lt = t - i * 0.07, w = c.width * YELL_PX, h = c.height * YELL_PX;
+    if (lt > 0) {
+      const pop = lt < 0.1 ? lt / 0.1 * 1.35 : lt < 0.22 ? 1.35 - (lt - 0.1) / 0.12 * 0.35 : 1; // overshoot, then settle
+      const shake = t < 0.6 ? (1 - t / 0.6) * 1.6 : 0;
+      const jx = Math.sin(t * 55 + i * 2) * shake, jy = Math.cos(t * 47 + i * 3) * shake - Math.max(0, Math.sin(lt * 9)) * (lt < 0.35 ? 4 : 0);
+      ctx.save(); ctx.globalAlpha = fade;
+      ctx.translate(x + w / 2 + jx, baseY + jy); ctx.rotate((i % 2 ? 1 : -1) * 0.08); ctx.scale(pop, pop);
+      ctx.drawImage(c, -w / 2, -h, w, h); ctx.restore();
+    }
+    x += w + gap;
+  });
+  ctx.imageSmoothingEnabled = true;
+}
+
 function drawPlayer() {
   const p = G.player;
   // soft shadow under her feet
@@ -293,6 +321,7 @@ function draw() {
   Weapons.drawAir(ctx);
   Enemies.drawShots(ctx);
   FX.draw(ctx);
+  drawYell();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawScreenOverlay();
 }
@@ -318,7 +347,7 @@ function frame(now) {
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
 Sprites.build();
-Sprites.loadRae();
+Sprites.buildYell(); Sprites.loadRae();
 Sprites.loadEnemyArt();
 buildTiles();
 Input.init(canvas);

@@ -56,5 +56,6 @@ const Sfx = {
   zap() { if (this.throttle('zap', 80)) { this.noise(0.15, 0.15, 6000); this.tone(1200, 0.12, 'sawtooth', 0.06, 200); } },
   warn() { this.tone(110, 0.6, 'sawtooth', 0.15, 80); this.tone(116, 0.6, 'sawtooth', 0.15, 84, 0.05); },
   die() { this.tone(300, 1.2, 'sawtooth', 0.2, 40); },
+  yell() { this.tone(560, 0.07, 'square', 0.06, 760); this.tone(760, 0.16, 'square', 0.06, 620, 0.07); },
   win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.15, 0, i * 0.12)); },
 };

@@ -268,6 +268,27 @@ const Sprites = {
     }
   },
   // Rae's sprite sheet (plus a white copy for hit flashes). Until it loads, a plain circle stands in.
+  // Rae's yell: chunky pixel letters, each its own little canvas (1 canvas pixel = 1 font pixel)
+  buildYell() {
+    const FONT = {
+      R: ['11110', '11011', '11011', '11110', '11110', '11011', '11011'],
+      A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
+      E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
+      '!': ['11', '11', '11', '11', '11', '00', '11'],
+    };
+    const rows = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
+    this.yell = 'RAE!'.split('').map(ch => {
+      const gl = FONT[ch], w = gl[0].length, h = gl.length;
+      const c = document.createElement('canvas'); c.width = w + 3; c.height = h + 3; // 1px outline + 1px drop shadow
+      const g = c.getContext('2d');
+      const each = fn => gl.forEach((row, y) => row.split('').forEach((b, x) => { if (b === '1') fn(x + 1, y + 1, y); }));
+      g.fillStyle = '#5a2a12'; // shadow, then outline
+      each((x, y) => g.fillRect(x + 1, y + 2, 1, 1));
+      each((x, y) => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(x + dx, y + dy, 1, 1); });
+      each((x, y, r) => { g.fillStyle = rows[r]; g.fillRect(x, y, 1, 1); });
+      return c;
+    });
+  },
   loadRae() {
     const img = new Image();
     img.onload = () => {

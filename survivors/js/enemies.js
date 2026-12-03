@@ -244,7 +244,7 @@ const Spawner = {
   event(ev) {
     const p = G.player, v = G.view;
     if (ev.type === 'elite') Enemies.spawn(ev.enemy);
-    else if (ev.type === 'boss') { Enemies.spawn(ev.enemy); UI.banner(ENEMIES[ev.enemy].name + ' approaches!'); Sfx.warn(); }
+    else if (ev.type === 'boss') { Enemies.spawn(ev.enemy); UI.banner(ENEMIES[ev.enemy].name + ' approaches!'); Sfx.warn(); G.player.yellT = Math.min(G.player.yellT, 1.2); }
     else if (ev.type === 'ring') {
       const R = Math.max(v.hw, v.hh) + 40;
       for (let i = 0; i < ev.count; i++) {

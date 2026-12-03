@@ -37,14 +37,16 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 
 ## Rae Rabbit
 Rae is the hero. She walks in 8 directions with an 8-frame walk cycle, and stands still facing
-the last way she moved. Before each run you pick her starting weapon, each with a small perk:
+the last way she moved. Every 35 to 60 seconds (and when a boss turns up) she yells her own
+name: a big pixel-letter **RAE!** pops up over her head with a little squeaky shout
+(`drawYell` in `js/game.js`). Before each run you pick her starting weapon, each with a small perk:
 
 | Starting weapon | Perk |
 |---|---|
-| Cleaver Slash | +1 armor, +20 health |
-| Spark Bolt | weapons fire 10% faster |
-| Throwing Knives | 15% faster movement |
-| Thorn Aura | heals 0.4/s, +10% area |
+| Pillow Fight | +1 armor, +20 health |
+| Button Blaster | weapons fire 10% faster |
+| Carrot Darts | 15% faster movement |
+| Cuddle Zone | heals 0.4/s, +10% area |
 
 ### Her art
 `art/rae.png` was made with PixelLab's API from a written description (not the photo):
