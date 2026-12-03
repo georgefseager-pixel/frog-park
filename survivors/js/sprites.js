@@ -107,7 +107,7 @@ const SHAPES = {
 };
 
 const Sprites = {
-  enemy: {}, enemyFlash: {}, enemyL: {}, enemyFlashL: {}, player: null, gem: [], pickup: {}, proj: {},
+  enemy: {}, enemyFlash: {}, shot: {}, enemyL: {}, enemyFlashL: {}, player: null, gem: [], pickup: {}, proj: {},
   build() {
     for (const id in ENEMIES) {
       const d = ENEMIES[id], size = d.r * (d.shape === 'bat' ? 3.6 : 3);
@@ -161,6 +161,18 @@ const Sprites = {
       g.fillStyle = '#b8a4ff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
       g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-3, -3, 3, 0, TAU); g.fill();
+    });
+    this.shot.mint = makeSprite(22, g => { // peppermint swirl sweet
+      g.fillStyle = '#fff'; g.strokeStyle = '#7a1020'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill();
+      g.fillStyle = '#e0253a';
+      for (let i = 0; i < 6; i += 2) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 8, i * TAU / 6, (i + 1) * TAU / 6); g.closePath(); g.fill(); }
+      g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.stroke();
+    });
+    this.shot.water = makeSprite(20, g => { // a blob of water, pointing the way it flies
+      g.fillStyle = '#7fd6ff'; g.strokeStyle = '#1f6fa8'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(0, -6, -6, 0); g.quadraticCurveTo(0, 6, 8, 0); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(2, -1.5, 1.6, 0, TAU); g.fill();
     });
     this.proj.flask = makeSprite(20, g => {
       g.fillStyle = '#8fe37a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;

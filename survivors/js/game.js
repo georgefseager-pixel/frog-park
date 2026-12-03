@@ -4,7 +4,7 @@
 const G = {
   state: 'title', time: 0, kills: 0, level: 1, xp: 0, xpNext: 5, pendingLv: 0,
   player: null, stats: null, kit: null,
-  weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [],
+  weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
   grid: new Grid(48, 72), view: { hw: 400, hh: 300 }, settings: { numbers: true },
 };
 
@@ -22,7 +22,7 @@ const Game = {
   start(kit) {
     Object.assign(G, {
       state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
-      weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [],
+      weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
     });
     G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0 };
     this.computeStats();
@@ -83,6 +83,7 @@ const Game = {
     Spawner.update(dt);
     Weapons.update(dt);
     Enemies.update(dt);
+    Enemies.updateShots(dt);
     Pickups.update(dt);
     FX.update(dt);
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
@@ -290,6 +291,7 @@ function draw() {
   Enemies.draw(ctx);
   drawPlayer();
   Weapons.drawAir(ctx);
+  Enemies.drawShots(ctx);
   FX.draw(ctx);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawScreenOverlay();

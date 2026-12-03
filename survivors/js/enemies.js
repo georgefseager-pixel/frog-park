@@ -3,6 +3,7 @@
 // Also the small visual effects they make (damage numbers, death puffs).
 
 let nextEnemyId = 1;
+const RAINBOW = ['#e2463f', '#f39a2b', '#f6d743', '#55b85a', '#3d8fe0', '#8d5bd1'];
 
 const Enemies = {
   spawn(type, x, y, extra) {
@@ -69,7 +70,22 @@ const Enemies = {
         dx /= d; dy /= d;
         let sp = e.speed;
         if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
-        if (e.def.boss) sp = this.bossMove(e, dt, dx, dy);
+        if (e.def.spit && !e.def.boss && d < e.def.spit.range && (e.spits || 0) < 4) { // Mermiggle keeps her distance for a few spits, then closes in
+          if (d < e.def.spit.keep) { dx = -dx; dy = -dy; }
+          else if (d < e.def.spit.keep + 50) { const s = Math.sin(e.phase) > 0 ? 1 : -1; const ox = -dy * s, oy = dx * s; dx = ox; dy = oy; sp *= 0.6; }
+        }
+        if (e.def.spit) this.spit(e, dt, d);
+        if (e.def.boss) {
+          sp = this.bossMove(e, dt, dx, dy);
+          if (e.def.boss === 'march' && e.charge <= 0) { // Rhubarb marches in straight lines
+            if (Math.abs(p.x - e.x) > Math.abs(p.y - e.y)) { dx = Math.sign(p.x - e.x); dy = 0; } else { dx = 0; dy = Math.sign(p.y - e.y); }
+          }
+          if (e.def.boss === 'summon' && (e.callT = (e.callT ?? 4) - dt) <= 0) { // Friggle Fraggle calls in his staff
+            e.callT = rand(6, 8);
+            for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; Enemies.spawn('tiggle', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); }
+            UI.banner('Friggle Fraggle calls his staff!');
+          }
+        }
         if (e.def.sleepy) { // Tilly stops for a drowsy moment now and then
           if (e.nap > 0) { e.nap -= dt; sp = 0; }
           else if ((e.napT -= dt) <= 0) { e.nap = rand(0.8, 1.4); e.napT = rand(3, 6); }
@@ -97,6 +113,36 @@ const Enemies = {
       if (dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg);
     }
     G.enemies = G.enemies.filter(e => !e.dead);
+  },
+
+  // Spitting frogs: Mermiggle's water blobs, Peppermint's fans of peppermint sweets.
+  spit(e, dt, d) {
+    const s = e.def.spit;
+    if ((e.spitT = (e.spitT ?? rand(0.5, s.every)) - dt) > 0 || d > s.range || e.charge > 0) return;
+    e.spitT = s.every * rand(0.85, 1.15);
+    e.spits = (e.spits || 0) + 1;
+    const p = G.player, base = Math.atan2(p.y - e.y, p.x - e.x), n = s.fan || 1;
+    for (let i = 0; i < n; i++) {
+      const a = base + (i - (n - 1) / 2) * 0.28;
+      G.eprojs.push({ x: e.x, y: e.y - e.r * 0.6, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.kind === 'mint' ? 9 : 7,
+        dmg: s.dmg, kind: s.kind, life: 4, rot: 0 });
+    }
+  },
+  updateShots(dt) {
+    const p = G.player;
+    for (const b of G.eprojs) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.rot += dt * 8;
+      const rr = b.r + p.r * 0.7;
+      if (dist2(b.x, b.y, p.x, p.y) < rr * rr) { b.life = 0; Game.hurtPlayer(b.dmg); }
+    }
+    G.eprojs = G.eprojs.filter(b => b.life > 0);
+  },
+  drawShots(ctx) {
+    for (const b of G.eprojs) {
+      const spr = Sprites.shot[b.kind], s = spr.size;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.kind === 'mint' ? b.rot : Math.atan2(b.vy, b.vx));
+      ctx.drawImage(spr, -s / 2, -s / 2, s, s); ctx.restore();
+    }
   },
 
   // Bosses walk at you, stop to wind up (flashing), then charge.
@@ -132,6 +178,16 @@ const Enemies = {
         const lift = d.float ? 14 + Math.sin(t * 4 + e.phase) * 4 : a.hop ? Math.abs(Math.sin(t * 7 + e.phase)) * 6 : 0;
         ctx.fillStyle = 'rgba(0,0,0,.25)';
         ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.8, e.r * (d.float ? 0.7 : 1), e.r * 0.32, 0, 0, TAU); ctx.fill();
+        if (d.rainbow) { // Fig leaves a short rainbow streak
+          const mx = e.straight ? e.straight.vx : p.x - e.x, my = e.straight ? e.straight.vy : p.y - e.y, ml = Math.hypot(mx, my) || 1;
+          const ux = mx / ml, uy = my / ml, cols = RAINBOW;
+          ctx.lineWidth = 2.2; ctx.globalAlpha = 0.7;
+          for (let i = 0; i < cols.length; i++) {
+            const o = (i - 2.5) * 2.2, bx = e.x - uy * o, by = e.y - 6 + ux * o;
+            ctx.strokeStyle = cols[i]; ctx.beginPath(); ctx.moveTo(bx - ux * 6, by - uy * 6); ctx.lineTo(bx - ux * 30, by - uy * 30); ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
         const footY = d.float ? c * 0.75 : a.footY;
         ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2, e.y + e.r * 0.8 - footY * a.scale - lift, s, s);
       } else {
@@ -141,7 +197,8 @@ const Enemies = {
         ctx.drawImage(spr, e.x - w / 2, e.y - h / 2 - sz * bob * 0.5, w, h);
       }
       if (d.elite || d.boss) {
-        const bw = e.r * 2, by = e.y - e.r * 1.5 - 8;
+        const a = d.art, bw = e.r * 2;
+        const by = A && a.top !== undefined ? e.y + e.r * 0.8 - (a.footY - a.top) * a.scale - 10 : e.y - e.r * 1.5 - 8; // just above the head
         ctx.fillStyle = '#000a'; ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 6);
         ctx.fillStyle = d.boss ? '#ff3355' : '#ffd166'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
@@ -186,15 +243,15 @@ const Spawner = {
   },
   event(ev) {
     const p = G.player, v = G.view;
-    if (ev.type === 'elite') Enemies.spawn('elite');
-    else if (ev.type === 'boss') { Enemies.spawn('boss'); UI.banner('A boss approaches!'); Sfx.warn(); }
+    if (ev.type === 'elite') Enemies.spawn(ev.enemy);
+    else if (ev.type === 'boss') { Enemies.spawn(ev.enemy); UI.banner(ENEMIES[ev.enemy].name + ' approaches!'); Sfx.warn(); }
     else if (ev.type === 'ring') {
       const R = Math.max(v.hw, v.hh) + 40;
       for (let i = 0; i < ev.count; i++) {
         const a = i / ev.count * TAU;
         Enemies.spawn(ev.enemy, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R);
       }
-      UI.banner('Surrounded!');
+      UI.banner(ev.enemy === 'chriggle' ? 'Carol singers! Surrounded!' : 'Surrounded!');
     } else if (ev.type === 'swarm') {
       const a = rand(0, TAU), cx = Math.cos(a), cy = Math.sin(a);
       const R = Math.hypot(v.hw, v.hh) + 40, sp = 170;

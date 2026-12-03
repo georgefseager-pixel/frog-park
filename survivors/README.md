@@ -5,8 +5,8 @@ Lilypad Park game in the folder above. Plain HTML5 canvas + JavaScript, no depen
 offline.
 
 **Theme:** Rae Rabbit, a well-loved plush bunny, fighting off an army of plush frogs. Rae and
-the first four frogs are pixel art from PixelLab (see below); the rest of the enemies, the
-weapons, pickups and sounds are still placeholders.
+all twelve frogs are pixel art from PixelLab (see below); the weapons, pickups and sounds are
+still placeholders.
 
 ## How to play it
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
@@ -24,10 +24,13 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
   them to pull them in. Fill the bar to **level up** and pick one of 3 upgrades (sometimes 4):
   a new weapon, a new passive item, or a level for one you already have.
 - Up to **6 weapons** (max level 8) and **6 passive items** (max level 5).
-- **Elites** (big gold brutes, every minute from 2:00) and **bosses** (5:00, 10:00, 14:00) drop
-  a **treasure chest**, which levels up things you already have. A yellow arrow at the edge of the
-  screen points to chests you can't see. Bosses stop, flash, and then charge at you.
-- **Events:** swarms fly straight across the screen; rings of enemies spawn all around you.
+- **Elites** (Cino, every minute from 2:00) and **bosses** (Rhubarb at 5:00, Peppermint at
+  10:00, Friggle Fraggle at 14:00) drop a **treasure chest**, which levels up things you already
+  have. A yellow arrow at the edge of the screen points to chests you can't see. Bosses stop,
+  flash, and then charge at you, and each has a trick of their own (see the frogs below).
+- **Events:** swarms fly straight across the screen; rings of carol singers spawn all around you
+  and close in.
+- Some frogs shoot back (water spit, peppermint sweets). A bomb pickup clears those too.
 - **Floor pickups** (rare drops): heart (+30 health), magnet (pulls in every gem), bomb (kills
   everything on screen).
 - Enemies that fall far behind get moved back to the edge of the screen, so the pressure stays on.
@@ -69,18 +72,33 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 | **Frighead** | just a floating lime-green frog head | fast and fragile, weaves through the air; comes in swarms that sweep across the screen |
 | **Fraggle Friggle** | charcoal grey with glowing red eyes, skeleton onesie with a little red heart | sturdier, from 2:00; creeps with its arms up and a toothy chomp |
 | **Tilly Tealbottom** | big sky-blue frog in a fluffy dressing gown | slow and tanky, from 3:00; sleepwalks with her arms out and stops now and then for a drowsy moment |
+| **Fig** | rainbow-striped fur | fast, from 4:00; leaves a rainbow streak; takes over the swarms from 8:45 |
+| **Mermiggle Mermaggle** | sparkly lime green, sequinned mermaid tail | the first frog that shoots, from 5:00; hangs back and spits water, then closes in after four spits |
+| **Princess** | bubblegum pink, gingham pyjamas | a sturdier regular, from 7:00; skips towards you |
+| **Chriggle Chraggle** | dark teal with confetti polka dots, Christmas jumper | the "Surrounded!" event: rings of carol singers that close in from every side |
+| **Cino** | latte-art swirls of caramel, coffee and cream | the elite, every minute from 2:00; tough, struts about, drops a treasure chest |
+| **Rhubarb** | pink spotted frog in a royal guard's red tunic | boss at 5:00; marches in stiff straight lines, then stamps and charges |
+| **Peppermint** | gingerbread with icing and a teal scarf | boss at 10:00; throws fans of spinning peppermint sweets |
+| **Friggle Fraggle** | sage green, navy business suit and red tie; the main frog | final boss at 14:00; keeps calling in Tiggle Taggles as his office staff, and charges |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
 
-Still placeholders, planned: **Fig** (rainbow, fast; replaces the cyan wisp), **Cino** (latte-themed
-golden swirl frog; the elite), and the bosses **Rhubarb** (royal guard, 5:00), **Peppermint**
-(gingerbread, 10:00) and **Friggle Fraggle** (the main frog, in a suit; the final boss at 14:00).
-Later: **Chriggle Chraggle** (Christmas jumper), **Princess** (pink pyjamas) and
-**Mermiggle Mermaggle** (sparkly lime green, mermaid tail).
+PixelLab character ids (Frighead is a single image):
 
-PixelLab character ids: Tiggle Taggle `e3c2eac7-d9c4-481c-871f-3c1b108b9c62`, Fraggle Friggle
-`55c4149c-6ce4-4760-af62-3f3479ea4e42`, Tilly Tealbottom `9d2d6670-5ac7-4d40-8ea0-702157a50d1d`
-(Frighead is a single image). Sheet layout and sizes: `art` on each frog in `js/data.js`.
+| Frog | Character id |
+|---|---|
+| Tiggle Taggle | `e3c2eac7-d9c4-481c-871f-3c1b108b9c62` |
+| Fraggle Friggle | `55c4149c-6ce4-4760-af62-3f3479ea4e42` |
+| Tilly Tealbottom | `9d2d6670-5ac7-4d40-8ea0-702157a50d1d` |
+| Fig | `d38de69c-2de5-4d79-ba5d-6754e03f245d` |
+| Cino | `7ac0c30b-6c63-4642-81ee-c42f19649bc9` |
+| Chriggle Chraggle | `1c5e7409-dd0b-448b-a6eb-c1a15bf0e0b5` |
+| Princess | `63c200f7-0acb-43e9-8bdc-9c934f6d656a` |
+| Mermiggle Mermaggle | `f34e6791-3500-49f1-90ac-915a07740cc7` |
+| Rhubarb | `55c2ebaf-c7fc-46ce-b027-b7878f65cab9` |
+| Peppermint | `44256da4-2da7-43d1-bc5b-101cb1c45dd3` |
+| Friggle Fraggle | `f6cf65b7-5e91-4630-bb4b-1a381e151648` |
+ Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons
 Spark Bolt (shoots the nearest enemy), Throwing Knives (thrown the way you're moving),

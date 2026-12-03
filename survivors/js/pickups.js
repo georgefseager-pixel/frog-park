@@ -48,6 +48,7 @@ const Pickups = {
         if (e.dead || Math.abs(e.x - p.x) > v.hw || Math.abs(e.y - p.y) > v.hh) continue;
         if (e.def.boss || e.def.elite) Enemies.hit(e, 300, null, 0, 0, 0); else Enemies.kill(e);
       }
+      G.eprojs = [];
       G.fx.push({ kind: 'boom', x: p.x, y: p.y, r: Math.hypot(v.hw, v.hh), t: 0, life: 0.5 });
       UI.flash(); Sfx.boom();
     } else if (it.kind === 'chest') Game.openChest();

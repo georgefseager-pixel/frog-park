@@ -91,42 +91,59 @@ const KITS = [
 // scale = world units per sprite pixel. Enemies without art use the placeholder `shape`.
 const ENEMIES = {
   tiggle:   { name: 'Tiggle Taggle',    hp: 8,  speed: 50, dmg: 6,  r: 11, xp: 1, color: '#8fcf4a', shape: 'blob',
-              art: { src: 'art/tiggle.png', frames: 8, fps: 12, scale: 0.75, footY: 58, hop: true } },
+              art: { src: 'art/tiggle.png', frames: 8, fps: 12, scale: 0.75, top: 11, footY: 58, hop: true } },
   frighead: { name: 'Frighead',         hp: 5,  speed: 88, dmg: 4,  r: 10, xp: 1, color: '#8fcf4a', shape: 'bat', wobble: true, float: true,
               art: { src: 'art/frighead.png', frames: 0, scale: 0.6 } },
   fraggle:  { name: 'Fraggle Friggle',  hp: 18, speed: 60, dmg: 8,  r: 13, xp: 2, color: '#4a4a4a', shape: 'skull',
-              art: { src: 'art/fraggle.png', frames: 8, fps: 10, scale: 0.6, footY: 77 } },
+              art: { src: 'art/fraggle.png', frames: 8, fps: 10, scale: 0.6, top: 13, footY: 77 } },
   tilly:    { name: 'Tilly Tealbottom', hp: 55, speed: 38, dmg: 12, r: 18, xp: 3, color: '#4cc3d6', shape: 'brute', kb: 0.5, sleepy: true,
-              art: { src: 'art/tilly.png', frames: 8, fps: 7, scale: 0.85, footY: 72 } },
-  wisp:  { hp: 30,   speed: 76, dmg: 10, r: 12, xp: 2,   color: '#4fc3d9', shape: 'wisp' },
-  elite: { hp: 400,  speed: 52, dmg: 18, r: 30, xp: 40,  color: '#e0b030', shape: 'brute', kb: 0.15, elite: true },
-  boss:  { hp: 3000, speed: 60, dmg: 28, r: 46, xp: 150, color: '#c22a4a', shape: 'boss',  kb: 0,    boss: true },
+              art: { src: 'art/tilly.png', frames: 8, fps: 7, scale: 0.85, top: 12, footY: 72 } },
+  fig:       { name: 'Fig',               hp: 30, speed: 80, dmg: 10, r: 12, xp: 2, color: '#e2463f', shape: 'wisp', rainbow: true,
+               art: { src: 'art/fig.png', frames: 8, fps: 14, scale: 0.6, top: 12, footY: 72 } },
+  princess:  { name: 'Princess',          hp: 45, speed: 56, dmg: 10, r: 14, xp: 3, color: '#ff7fbf', shape: 'blob',
+               art: { src: 'art/princess.png', frames: 8, fps: 10, scale: 0.65, top: 15, footY: 78 } },
+  mermiggle: { name: 'Mermiggle Mermaggle', hp: 28, speed: 48, dmg: 8, r: 14, xp: 3, color: '#8fdc4a', shape: 'blob',
+               spit: { range: 330, keep: 175, every: 2.6, speed: 170, dmg: 7, kind: 'water' },
+               art: { src: 'art/mermiggle.png', frames: 8, fps: 9, scale: 0.65, top: 12, footY: 68 } },
+  chriggle:  { name: 'Chriggle Chraggle', hp: 22, speed: 52, dmg: 8,  r: 13, xp: 2, color: '#1f6f6a', shape: 'blob',
+               art: { src: 'art/chriggle.png', frames: 8, fps: 10, scale: 0.62, top: 13, footY: 74 } },
+  // The elite: every minute from 2:00, drops a treasure chest
+  cino:      { name: 'Cino',              hp: 400, speed: 52, dmg: 18, r: 28, xp: 40, color: '#c98a4b', shape: 'brute', kb: 0.15, elite: true,
+               art: { src: 'art/cino.png', frames: 8, fps: 8, scale: 1.0, top: 13, footY: 71 } },
+  // Bosses (5:00, 10:00, 14:00): walk at you, wind up (flashing), then charge, plus a trick each
+  rhubarb:    { name: 'Rhubarb',        hp: 3000, speed: 64, dmg: 28, r: 40, xp: 150, color: '#e0457b', shape: 'boss', kb: 0, boss: 'march',
+                art: { src: 'art/rhubarb.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 112 } },
+  peppermint: { name: 'Peppermint',     hp: 4000, speed: 56, dmg: 28, r: 40, xp: 150, color: '#b8743a', shape: 'boss', kb: 0, boss: 'throw',
+                spit: { range: 520, every: 2.4, speed: 190, dmg: 12, kind: 'mint', fan: 5 },
+                art: { src: 'art/peppermint.png', frames: 8, fps: 8, scale: 0.95, top: 18, footY: 105 } },
+  friggle:    { name: 'Friggle Fraggle', hp: 5500, speed: 60, dmg: 32, r: 42, xp: 200, color: '#6f9a5a', shape: 'boss', kb: 0, boss: 'summon',
+                art: { src: 'art/friggle.png', frames: 8, fps: 8, scale: 1.0, top: 20, footY: 109 } },
 };
 for (const id in ENEMIES) ENEMIES[id].id = id;
 
 // ---------- Wave schedule ----------
 // From time t (seconds): which enemies spawn (weighted), how many per second, and the minimum on screen.
 const WAVES = [
-  { t: 0,   types: { tiggle: 1 },                       rate: 0.7, min: 10 },
-  { t: 30,  types: { tiggle: 3, frighead: 1 },               rate: 1.2, min: 18 },
-  { t: 60,  types: { tiggle: 2, frighead: 2 },               rate: 1.8, min: 30 },
-  { t: 120, types: { tiggle: 2, frighead: 1, fraggle: 2 },     rate: 3.0, min: 50 },
-  { t: 180, types: { fraggle: 3, frighead: 2, tilly: 1 },    rate: 3.6, min: 70 },
-  { t: 240, types: { fraggle: 2, tilly: 1, wisp: 1 },   rate: 4.2, min: 90 },
-  { t: 300, types: { tilly: 2, wisp: 2, frighead: 2 },     rate: 5.0, min: 110 },
-  { t: 420, types: { wisp: 2, tilly: 2, fraggle: 2 },   rate: 6.0, min: 140 },
-  { t: 540, types: { wisp: 3, tilly: 3, frighead: 2 },     rate: 7.0, min: 170 },
-  { t: 660, types: { wisp: 3, tilly: 4, fraggle: 2 },   rate: 8.0, min: 200 },
-  { t: 780, types: { wisp: 4, tilly: 4, frighead: 3 },     rate: 9.5, min: 240 },
-];
+  { t: 0,   types: { tiggle: 1 },                                   rate: 0.7, min: 10 },
+  { t: 30,  types: { tiggle: 3, frighead: 1 },                      rate: 1.2, min: 18 },
+  { t: 60,  types: { tiggle: 2, frighead: 2 },                      rate: 1.8, min: 30 },
+  { t: 120, types: { tiggle: 2, frighead: 1, fraggle: 2 },          rate: 3.0, min: 50 },
+  { t: 180, types: { fraggle: 3, frighead: 2, tilly: 1 },           rate: 3.6, min: 70 },
+  { t: 240, types: { fraggle: 2, tilly: 1, fig: 1 },                rate: 4.2, min: 90 },
+  { t: 300, types: { tilly: 2, fig: 2, frighead: 2, mermiggle: 1 }, rate: 5.0, min: 110 },
+  { t: 420, types: { fig: 2, tilly: 2, princess: 2, mermiggle: 1 }, rate: 6.0, min: 140 },
+  { t: 540, types: { fig: 3, princess: 3, tilly: 2, mermiggle: 1 }, rate: 7.0, min: 170 },
+  { t: 660, types: { fig: 3, princess: 3, tilly: 3, fraggle: 2, mermiggle: 1 }, rate: 8.0, min: 200 },
+  { t: 780, types: { fig: 4, princess: 4, tilly: 3, mermiggle: 2 }, rate: 9.5, min: 240 },
+]
 
 // One-off events: swarms fly straight across the screen, rings close in around you,
 // elites and bosses drop treasure chests.
 const EVENTS = [];
-for (let t = 120; t < 900; t += 60) if (t % 300) EVENTS.push({ t, type: 'elite' });
-for (let t = 75; t < 900; t += 150) EVENTS.push({ t, type: 'swarm', enemy: t < 400 ? 'frighead' : 'wisp', count: 30 + Math.floor(t / 15) });
-for (let t = 150; t < 900; t += 150) EVENTS.push({ t, type: 'ring', enemy: t < 300 ? 'tiggle' : t < 600 ? 'fraggle' : 'tilly', count: 32 + Math.floor(t / 20) });
-EVENTS.push({ t: 300, type: 'boss' }, { t: 600, type: 'boss' }, { t: 840, type: 'boss' });
+for (let t = 120; t < 900; t += 60) if (t % 300) EVENTS.push({ t, type: 'elite', enemy: 'cino' });
+for (let t = 75; t < 900; t += 150) EVENTS.push({ t, type: 'swarm', enemy: t < 400 ? 'frighead' : 'fig', count: 30 + Math.floor(t / 15) });
+for (let t = 150; t < 900; t += 150) EVENTS.push({ t, type: 'ring', enemy: 'chriggle', count: 32 + Math.floor(t / 20) }); // carol singers close in
+EVENTS.push({ t: 300, type: 'boss', enemy: 'rhubarb' }, { t: 600, type: 'boss', enemy: 'peppermint' }, { t: 840, type: 'boss', enemy: 'friggle' });
 EVENTS.sort((a, b) => a.t - b.t);
 
 const WIN_TIME = 900;      // survive 15 minutes
