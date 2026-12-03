@@ -137,15 +137,15 @@ const COSTUMES = [
   { id: 'w_astro', char: 'willow', name: 'Astronaut Willow', short: 'Astronaut', src: 'art/willow_astro.png',
     look: 'A puffy white space suit and a bubble helmet.', weapon: 'storm', bonus: { cooldown: -0.08 }, perk: 'Weapons fire 8% faster.' },
   // ---- Flopsy Flora
-  { id: 'f_dress', char: 'flopsy', soon: true, name: 'Flopsy Flora', short: 'Crochet', src: 'art/flopsy.png',
+  { id: 'f_dress', char: 'flopsy', name: 'Flopsy Flora', short: 'Crochet', src: 'art/flopsy.png',
     look: 'Her handmade crochet dress: pink top, frilly blue skirt.', weapon: 'wool', bonus: { duration: 0.15 }, perk: 'Effects last 15% longer.' },
-  { id: 'f_bare', char: 'flopsy', soon: true, name: 'Just Flopsy', short: 'Fluffy', src: 'art/flopsy_bare.png',
+  { id: 'f_bare', char: 'flopsy', name: 'Just Flopsy', short: 'Fluffy', src: 'art/flopsy_bare.png',
     look: 'No clothes. Just fluff and flowery feet.', weapon: 'knife', bonus: { speed: 0.12 }, perk: '12% faster movement.' },
-  { id: 'f_straw', char: 'flopsy', soon: true, name: 'Strawberry Flopsy', short: 'Strawberry', src: 'art/flopsy_straw.png',
+  { id: 'f_straw', char: 'flopsy', name: 'Strawberry Flopsy', short: 'Strawberry', src: 'art/flopsy_straw.png',
     look: 'A round strawberry dress and a leafy bonnet.', weapon: 'bolt', bonus: { maxHp: 20 }, perk: '+20 health.' },
-  { id: 'f_bee', char: 'flopsy', soon: true, name: 'Bumble Flopsy', short: 'Bee', src: 'art/flopsy_bee.png',
+  { id: 'f_bee', char: 'flopsy', name: 'Bumble Flopsy', short: 'Bee', src: 'art/flopsy_bee.png',
     look: 'A fuzzy stripy bee suit, wings and bobbly antennae.', weapon: 'orbit', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },
-  { id: 'f_rain', char: 'flopsy', soon: true, name: 'Puddle Flopsy', short: 'Rainy Day', src: 'art/flopsy_rain.png',
+  { id: 'f_rain', char: 'flopsy', name: 'Puddle Flopsy', short: 'Rainy Day', src: 'art/flopsy_rain.png',
     look: "A yellow raincoat, sou'wester and red wellies.", weapon: 'pool', bonus: { area: 0.15 }, perk: '+15% area.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';

@@ -131,6 +131,7 @@ nervous little thing that bites back (`CHARACTERS.flopsy` in `js/data.js`):
 
 Her art is made the same way as Willow's: a written description to `create-character-v3`
 (seed 7070), outfits as states of that character, the template walk. Sheets are `art/flopsy*.png`.
+PixelLab character id `fbdd02dd-4bd7-4db8-83f5-83f20a7aa8dc`.
 
 ## The frogs
 Inspired by a real collection of plush frogs. All drawn with PixelLab from written descriptions,
