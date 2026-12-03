@@ -13,6 +13,7 @@ const UI = {
     try { this.selKit = clamp(parseInt(localStorage.getItem('surv.costume') || '0', 10) || 0, 0, COSTUMES.length - 1); } catch (_) {}
     this.buildChars();
     this.showBest();
+    this.titleTick();
     $('startBtn').onclick = () => { Sfx.init(); Game.start(COSTUMES[this.selKit]); };
     $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit]); };
     $('menuBtn').onclick = () => { if (this.guard()) Game.toTitle(); };
@@ -50,15 +51,49 @@ const UI = {
       `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${c.perk}</span></div></div>`;
     this.drawPortrait();
   },
-  drawPortrait() {
+  // Title scene: Rae in her chosen outfit, with two frogs creeping in from the sides.
+  drawPortrait(t = 0) {
     const cv = $('portrait'), look = Sprites.costumes && Sprites.costumes[COSTUMES[this.selKit].id];
     if (!cv) return;
-    const g = cv.getContext('2d'), c = RAE.cell;
-    cv.width = c * 2; cv.height = c * 2;
-    g.clearRect(0, 0, cv.width, cv.height);
-    if (!look) return;
+    const g = cv.getContext('2d'), c = RAE.cell, W = cv.width = 336, H = cv.height = 168, feet = 150;
+    g.clearRect(0, 0, W, H);
     g.imageSmoothingEnabled = false;
-    g.drawImage(look.img, 0, 0, c, c, 0, 0, c * 2, c * 2);
+    const art = Sprites.enemyArt || {};
+    const frog = (id, x, scale, flip, hop) => {
+      const A = art[id], a = ENEMIES[id].art; if (!A) return;
+      const s = a.cell * scale, col = flip ? a.cols - 1 : 0;
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, feet, s * 0.22, s * 0.06, 0, 0, TAU); g.fill();
+      g.drawImage(flip ? A.flip : A.img, col * a.cell, 0, a.cell, a.cell, x - s / 2, feet - a.footY * scale - hop, s, s);
+    };
+    frog('tiggle', 52, 1.5, false, Math.abs(Math.sin(t * 3.2)) * 7);
+    frog('fig', 284, 1.15, true, Math.abs(Math.sin(t * 3.2 + 1.3)) * 5);
+    if (look) {
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, feet, 34, 9, 0, 0, TAU); g.fill();
+      g.drawImage(look.img, 0, 0, c, c, W / 2 - c, feet - 71 * 2, c * 2, c * 2);
+    }
+  },
+  // The logo: RAE RABBIT sits still; FROGPOCALYPSE wobbles in a slow wave. Redrawn every frame on the title screen.
+  drawLogo(t) {
+    const put = (id, letters, scale, wave) => {
+      const cv = $(id); if (!cv || !letters) return;
+      const gap = -1, h = Math.max(...letters.map(l => l ? l.height : 0)) + 2;
+      const w = letters.reduce((n, l) => n + (l ? l.width + gap : 3), 0) - gap;
+      if (cv.width !== w) { cv.width = w; cv.height = h; cv.style.width = w * scale + 'px'; }
+      const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
+      let x = 0;
+      letters.forEach((l, i) => {
+        if (!l) { x += 3; return; }
+        const bob = wave ? Math.round(Math.sin(t * 3 - i * 0.55) + 1) : 1;
+        g.drawImage(l, x, 2 - bob); x += l.width + gap;
+      });
+    };
+    put('logo1', Sprites.logo1, 5, false);
+    put('logo2', Sprites.logo2, 4, true);
+  },
+  titleTick() {
+    const t = performance.now() / 1000;
+    if (!$('title').classList.contains('hidden')) { this.drawLogo(t); this.drawPortrait(t); }
+    requestAnimationFrame(() => this.titleTick());
   },
   showBest() {
     let best = null;

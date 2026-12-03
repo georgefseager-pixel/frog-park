@@ -1,4 +1,6 @@
-# Rae Rabbit vs the Frogs (working title)
+# Rae Rabbit: Frogpocalypse
+
+*A Shameless Rip-Off of Vampire Survivors for Rosie*
 
 A mobile-first "survivors"-style game (bullet-heaven / horde survival), separate from the
 Lilypad Park game in the folder above. Plain HTML5 canvas + JavaScript, no dependencies, works

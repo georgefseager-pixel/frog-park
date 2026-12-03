@@ -190,6 +190,26 @@ const TOY_ICONS = {
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
 };
 
+// Chunky 7-pixel-tall font for the logo and Rae's yell
+const PIXEL_FONT = {
+  A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
+  B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
+  C: ['01111', '11000', '11000', '11000', '11000', '11000', '01111'],
+  E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
+  F: ['11111', '11000', '11000', '11110', '11000', '11000', '11000'],
+  G: ['01111', '11000', '11000', '11011', '11011', '11011', '01111'],
+  I: ['11', '11', '11', '11', '11', '11', '11'],
+  L: ['11000', '11000', '11000', '11000', '11000', '11000', '11111'],
+  O: ['01110', '11011', '11011', '11011', '11011', '11011', '01110'],
+  P: ['11110', '11011', '11011', '11110', '11000', '11000', '11000'],
+  R: ['11110', '11011', '11011', '11110', '11110', '11011', '11011'],
+  S: ['01111', '11000', '11000', '01110', '00011', '00011', '11110'],
+  T: ['111111', '001100', '001100', '001100', '001100', '001100', '001100'],
+  Y: ['110011', '110011', '110011', '011110', '001100', '001100', '001100'],
+  '!': ['11', '11', '11', '11', '11', '00', '11'],
+};
+const YELLOW_ROWS = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
+
 const Sprites = {
   enemy: {}, enemyFlash: {}, shot: {}, enemyL: {}, enemyFlashL: {}, player: null, gem: [], pickup: {}, proj: {},
   build() {
@@ -266,19 +286,40 @@ const Sprites = {
         const flash = whiteOf(img);
         a.cell = img.height; a.cols = Math.round(img.width / img.height);
         this.enemyArt[id] = { img, flip: flipOf(img), flash, flashFlip: flipOf(flash) };
+        UI.drawPortrait();
       };
       img.src = a.src;
     }
   },
+  // Title logo: same chunky pixel letters as the yell. One small canvas per letter (1 canvas px = 1 font px).
+  pixelWord(word, rows, outline, drips) {
+    return word.split('').map((ch, i) => {
+      if (ch === ' ') return null;
+      const gl = PIXEL_FONT[ch], w = gl[0].length, h = gl.length, dr = drips ? drips[i] || 0 : 0;
+      const c = document.createElement('canvas'); c.width = w + 3; c.height = h + 3 + dr;
+      const g = c.getContext('2d'), px = [];
+      gl.forEach((row, y) => row.split('').forEach((b, x) => { if (b === '1') px.push([x + 1, y + 1, y]); }));
+      if (dr) { // slime dripping off the bottom of the letter
+        const dx = gl[h - 1].indexOf('1') + 1 + (i % 2);
+        for (let k = 1; k <= dr; k++) px.push([dx, h + k, h - 1]);
+      }
+      g.fillStyle = outline;
+      for (const [x, y] of px) g.fillRect(x + 1, y + 2, 1, 1); // drop shadow
+      for (const [x, y] of px) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(x + dx, y + dy, 1, 1);
+      for (const [x, y, r] of px) { g.fillStyle = rows[Math.min(r, rows.length - 1)]; g.fillRect(x, y, 1, 1); }
+      g.fillStyle = 'rgba(255,255,255,.55)'; // a glint on the top-left of each letter
+      const first = gl[0].indexOf('1'); g.fillRect(first + 1, 1, 1, 1);
+      return c;
+    });
+  },
+  buildLogo() {
+    this.logo1 = this.pixelWord('RAE RABBIT', YELLOW_ROWS, '#5a2a12');
+    this.logo2 = this.pixelWord('FROGPOCALYPSE', ['#eaffb5', '#c6f26c', '#9fe04c', '#7cc93b', '#5dae2f', '#438f26', '#2f7420'], '#12290a',
+      [0, 2, 0, 3, 0, 1, 0, 2, 0, 0, 3, 0, 1]);
+  },
   // Rae's yell: chunky pixel letters, each its own little canvas (1 canvas pixel = 1 font pixel)
   buildYell() {
-    const FONT = {
-      R: ['11110', '11011', '11011', '11110', '11110', '11011', '11011'],
-      A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
-      E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
-      '!': ['11', '11', '11', '11', '11', '00', '11'],
-    };
-    const rows = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
+    const FONT = PIXEL_FONT, rows = YELLOW_ROWS;
     this.yell = 'RAE!'.split('').map(ch => {
       const gl = FONT[ch], w = gl[0].length, h = gl.length;
       const c = document.createElement('canvas'); c.width = w + 3; c.height = h + 3; // 1px outline + 1px drop shadow

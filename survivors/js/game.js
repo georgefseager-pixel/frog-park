@@ -348,7 +348,7 @@ function frame(now) {
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
 Sprites.build();
-Sprites.buildYell(); Sprites.loadCostumes();
+Sprites.buildYell(); Sprites.buildLogo(); Sprites.loadCostumes();
 Sprites.loadEnemyArt();
 buildTiles();
 Input.init(canvas);
