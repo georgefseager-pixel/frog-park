@@ -11,10 +11,11 @@ const Enemies = {
     const t = G.time / 60;
     let hp = d.hp * (1 + t * 0.3);
     if (d.elite || d.boss) hp = d.hp * (1 + G.time / 600) * (1 + G.level * 0.03);
+    if (G.grumpy) hp *= GRUMPY.hp;
     if (x === undefined) { const p = edgePoint(d.r); x = p.x; y = p.y; }
     const e = {
       id: nextEnemyId++, def: d, type, x, y, r: d.r, hp, maxHp: hp,
-      speed: d.speed * rand(0.92, 1.08), dmg: d.dmg, kx: 0, ky: 0, flash: 0, dead: false,
+      speed: d.speed * rand(0.92, 1.08) * (G.grumpy ? GRUMPY.speed : 1), dmg: d.dmg * (G.grumpy ? GRUMPY.dmg : 1), kx: 0, ky: 0, flash: 0, dead: false,
       face: 1, phase: Math.random() * TAU, hitT: new Float32Array(MAX_WEAPONS).fill(-99),
       straight: null, life: 0, bossT: 4, charge: 0, cdx: 0, cdy: 0, napT: rand(2, 6), nap: 0,
     };
@@ -42,12 +43,14 @@ const Enemies = {
     Pickups.gem(e.x, e.y, e.def.xp);
     if (e.def.elite || e.def.boss) {
       Pickups.drop('chest', e.x, e.y);
-      if (e.def.boss) { Pickups.gem(e.x + 20, e.y, 50); Pickups.drop('heal', e.x - 20, e.y); }
+      Pickups.button(e.x, e.y + 16, e.def.boss ? 30 : 5);
+      if (e.def.boss) { Pickups.gem(e.x + 20, e.y, 50); Pickups.drop('heal', e.x - 20, e.y); G.run.beat[e.type] = true; }
     } else {
       const r = Math.random();
       if (r < 0.006) Pickups.drop('heal', e.x, e.y);
       else if (r < 0.008) Pickups.drop('magnet', e.x, e.y);
       else if (r < 0.0095) Pickups.drop('bomb', e.x, e.y);
+      else if (r < 0.03) Pickups.button(e.x, e.y, 1); // a shiny button
     }
     FX.puff(e.x, e.y, e.def.color, e.def.boss ? 30 : e.def.elite ? 16 : 5);
     Sfx.kill();
@@ -76,6 +79,8 @@ const Enemies = {
         const d = Math.hypot(dx, dy) || 1;
         dx /= d; dy /= d;
         let sp = e.speed;
+        if (e.slowT > 0) { e.slowT -= dt; sp *= e.slowK; }  // asleep (Duvet Day) or tangled (Cat's Cradle)
+        if (e.plaster && e.plaster.freeze) sp = 0;          // Plaster Cast
         if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
         if (e.def.spit && !e.def.boss && d < e.def.spit.range && (e.spits || 0) < 4) { // Mermiggle keeps her distance for a few spits, then closes in
           if (d < e.def.spit.keep) { dx = -dx; dy = -dy; }
@@ -205,7 +210,20 @@ const Enemies = {
       }
       if (e.plaster) {
         const ps = Sprites.proj.plaster, pz = ps.size * 0.7;
-        ctx.save(); ctx.translate(e.x, e.y - e.r * 0.7); ctx.rotate(e.plaster.rot); ctx.drawImage(ps, -pz / 2, -pz / 2, pz, pz); ctx.restore();
+        ctx.save(); ctx.translate(e.x, e.y - e.r * 0.7); ctx.rotate(e.plaster.rot); ctx.drawImage(ps, -pz / 2, -pz / 2, pz, pz);
+        if (e.plaster.freeze) { ctx.rotate(1.5); ctx.drawImage(ps, -pz / 2, -pz / 2 + 6, pz, pz); ctx.rotate(-2.4); ctx.drawImage(ps, -pz / 2, -pz / 2 - 6, pz, pz); } // Plaster Cast
+        ctx.restore();
+      }
+      if (e.slowT > 0) { // Duvet Day: zzz / Cat's Cradle: tangled in yarn
+        if (e.zz) {
+          ctx.fillStyle = '#e6f0ff'; ctx.strokeStyle = '#1b2a4a'; ctx.lineWidth = 3; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+          const zy = e.y - e.r * 1.4 - (G.time * 14 % 10);
+          ctx.strokeText('z', e.x + 8, zy); ctx.fillText('z', e.x + 8, zy);
+          ctx.strokeText('Z', e.x + 15, zy - 9); ctx.fillText('Z', e.x + 15, zy - 9);
+        } else {
+          ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r * 1.05, e.r * 0.45, 0.5, 0, TAU); ctx.ellipse(e.x, e.y - 2, e.r * 0.9, e.r * 0.5, -0.6, 0, TAU); ctx.stroke();
+        }
       }
       if (d.elite || d.boss) {
         const a = d.art, bw = e.r * 2;

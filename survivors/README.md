@@ -37,6 +37,86 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
   everything on screen).
 - Enemies that fall far behind get moved back to the edge of the screen, so the pressure stays on.
 
+## Progress between runs
+Everything below is saved in the browser (localStorage), so it carries over from run to run on the same device.
+
+- **Shiny buttons** are the currency. Frogs sometimes drop one, elites drop 5, bosses drop 30, and every
+  chest has a few. You also get 2 per minute survived and 25 for surviving all 15 minutes.
+- **Sewing Box** (from the title screen): spend buttons on permanent upgrades. Each rank costs more
+  than the last. "Refund everything" gives all the buttons back so you can try a different build.
+
+  | Upgrade | Per rank | Ranks | First rank costs |
+  |---|---|---|---|
+  | Extra Stuffing | +10 max health | 5 | 40 |
+  | Grumpy Face | +5% damage | 5 | 60 |
+  | Patches | 1 less damage per hit | 3 | 120 |
+  | Cup of Cocoa | +0.1 health per second | 5 | 50 |
+  | Sugar Rush | weapons fire 2.5% more often | 4 | 90 |
+  | Long Ears | +5% weapon area | 4 | 60 |
+  | Bunny Hop | +4% move speed | 4 | 50 |
+  | Bedtime Story | weapon effects last 8% longer | 3 | 70 |
+  | Fridge Magnet | +15% pickup range | 4 | 40 |
+  | Gold Star | +4% experience | 5 | 70 |
+  | Piggy Bank | +10% shiny buttons | 5 | 50 |
+  | Lucky Clover | more 4-card level-ups and 3-prize chests | 3 | 80 |
+  | Shake the Box | +1 re-roll of the level-up cards per run | 3 | 100 |
+  | Second Wind | once per run, pop back up at half health | 1 | 600 |
+  | Double Trouble | +1 projectile for every weapon | 1 | 900 |
+
+- **Outfits are earned.** Rae starts with First-Aid, Party and Just Rae. Willow appears once any outfit of
+  hers is unlocked (Dr Willow: survive 5 minutes), and Flopsy the same way (Flopsy Flora: survive
+  10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
+  Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
+- **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
+  and lifetime stats. It also has a **"Dress-up mode"** switch that unlocks every outfit at once (for
+  playing without the grind), and a button to wipe all progress.
+
+  | Outfit | How to earn it |
+  |---|---|
+  | Boss Rae | beat Rhubarb (5:00 boss) |
+  | Clown Rae | 2,500 frogs, all runs together |
+  | PJ Rae | play 5 runs |
+  | Fairy Rae | get Wishing Stars to max level |
+  | Frog Rae | survive all 15 minutes |
+  | Dr Willow | survive 5 minutes |
+  | Just Willow | 3 runs as Willow |
+  | Teacher Willow | level 30 as Willow |
+  | Gardener Willow | 15 chests, all runs together |
+  | Astronaut Willow | evolve any toy |
+  | Chef Willow | 20 healing hearts, all runs together |
+  | Detective Willow | beat Peppermint (10:00 boss) |
+  | Super Willow | survive all 15 minutes as Willow |
+  | Flopsy (dress) | survive 10 minutes |
+  | Just Flopsy | 3 runs as Flopsy |
+  | Strawberry Flopsy | 1,000 shiny buttons, all runs together |
+  | Bumble Flopsy | knock 300 frogs flying with "THIS FLOPSY!" |
+  | Puddle Flopsy | get Bubble Bath to max level |
+  | Princess Flopsy | beat Friggle Fraggle (14:00 boss) |
+  | Pirate Flopsy | evolve 3 different toys |
+  | Snowy Flopsy | survive all 15 minutes as Flopsy |
+
+- **Toy evolutions.** Get a toy to max level while you carry its partner passive, then open a treasure
+  chest after 5:00: the chest turns it into a super version (gold ★ slot in the HUD). Level-up cards show
+  a toy's partner.
+
+  | Toy + partner | Becomes | What changes |
+  |---|---|---|
+  | Button Blaster + Double Trouble | Button Storm | buttons burst out in a ring, nonstop |
+  | Carrot Darts + Bunny Hop | Carrot Stampede | carrots fly forwards and backwards, through everything |
+  | Pillow Fight + Bedtime Story | Duvet Day | giant duvet on both sides; frogs it hits fall asleep |
+  | Pom-Pom Parade + Sugar Rush | Pom-Pom Carnival | the pom-poms never stop |
+  | Cuddle Zone + Extra Stuffing | Group Hug | huge, and heals you a little per squish |
+  | Paper Planes + Long Ears | Jumbo Jets | enormous planes that plough through crowds |
+  | Wishing Stars + Gold Star | Shooting Stars | a whole shower of stars |
+  | Bubble Bath + Cup of Cocoa | Hot Tub | stand in a tub to heal |
+  | Sticking Plasters + Patches | Plaster Cast | frogs get stuck in plaster and can't move |
+  | Ball of Wool + Fridge Magnet | Cat's Cradle | bounces much further and tangles frogs up |
+
+- **Grumpy Mode** (appears on the title screen after your first 15-minute win): frogs have 60% more
+  health, are 10% faster and hit 30% harder, and you get 50% more buttons.
+- **Re-roll** (Shake the Box) adds a button to the level-up screen. **Second Wind** knocks nearby frogs
+  back when it saves you.
+
 ## Rae Rabbit
 Rae is the hero. She walks in 8 directions with an 8-frame walk cycle, and stands still facing
 the last way she moved. Every 35 to 60 seconds (and when a boss turns up) she yells her own
@@ -211,12 +291,13 @@ events, the 15-minute win time, the enemy cap (420), and the XP curve.
 Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 
 ## Files
-- `js/data.js`: all the numbers (see above)
+- `js/data.js`: all the numbers (see above), plus evolutions, Sewing Box upgrades and outfit unlock rules
+- `js/save.js`: saved progress: buttons, upgrades, lifetime stats, unlocked outfits
 - `js/game.js`: game state, main loop, player, levelling, drawing the world
 - `js/weapons.js`: what each weapon does, projectiles and damage zones
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
-- `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens
+- `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
 - `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
 - `art/`: PixelLab sprite sheets for Rae and the frogs
 - `js/input.js`: touch joystick, keyboard, gamepad

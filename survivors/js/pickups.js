@@ -10,6 +10,12 @@ const Pickups = {
     G.gems.push({ x: x + rand(-4, 4), y: y + rand(-4, 4), v, fly: false, sp: 0 });
   },
   drop(kind, x, y) { G.items.push({ kind, x, y, t: Math.random() * 5, fly: false, sp: 0 }); },
+  // Shiny buttons (the currency kept between runs). Too many on the floor: add to one that's already there.
+  button(x, y, v) {
+    const lying = G.items.filter(it => it.kind === 'button' && !it.fly);
+    if (lying.length >= 120) { lying[Math.floor(Math.random() * lying.length)].v += v; return; }
+    G.items.push({ kind: 'button', x: x + rand(-6, 6), y: y + rand(-6, 6), v, t: Math.random() * 5, fly: false, sp: 0 });
+  },
 
   update(dt) {
     const p = G.player, mag = 60 * G.stats.magnet, mag2 = mag * mag, grab = p.r + 6;
@@ -40,7 +46,8 @@ const Pickups = {
 
   collect(it) {
     const p = G.player;
-    if (it.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 30); Sfx.pick(); FX.puff(p.x, p.y, '#ff4d6d', 10); }
+    if (it.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 30); Sfx.pick(); FX.puff(p.x, p.y, '#ff4d6d', 10); G.run.hearts++; }
+    else if (it.kind === 'button') { Game.earn(it.v); Sfx.coin(); }
     else if (it.kind === 'magnet') { for (const g of G.gems) { g.fly = true; g.sp = Math.max(g.sp, 200); } Sfx.pick(); }
     else if (it.kind === 'bomb') {
       const v = G.view;
@@ -63,7 +70,7 @@ const Pickups = {
     }
     for (const it of G.items) {
       if (Math.abs(it.x - p.x) > v.hw + 30 || Math.abs(it.y - p.y) > v.hh + 30) continue;
-      const spr = Sprites.pickup[it.kind], s = spr.size, bob = Math.sin(it.t * 4) * 3;
+      const spr = it.kind === 'button' && it.v >= 5 ? Sprites.pickup.bigButton : Sprites.pickup[it.kind], s = spr.size, bob = Math.sin(it.t * 4) * 3;
       if (it.kind === 'chest') {
         ctx.fillStyle = `rgba(255,209,102,${0.25 + 0.15 * Math.sin(it.t * 5)})`;
         ctx.beginPath(); ctx.arc(it.x, it.y, 26, 0, TAU); ctx.fill();

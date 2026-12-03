@@ -24,6 +24,7 @@
       <div id="hudright">
         <button id="pauseBtn" aria-label="Pause">❚❚</button>
         <div id="kills">☠ 0</div>
+        <div id="btns"></div>
       </div>
     </div>
   </div>
@@ -43,12 +44,39 @@
       <div id="heroes"></div>
       <div id="chars"></div>
       <div id="charInfo"></div>
+      <button id="grumpyBtn" class="small hidden"></button>
       <button id="startBtn" class="big">Start</button>
       <div id="best"></div>
+      <div class="row menu">
+        <button id="shopBtn" class="small">🧵 Sewing Box</button>
+        <button id="bookBtn" class="small">⭐ Sticker Book</button>
+      </div>
       <div class="row">
         <button id="muteBtn" class="small">Sound: on</button>
       </div>
       <p class="hint">Drag anywhere to move. Weapons fire on their own.<br>Collect gems, level up, survive 15 minutes.</p>
+    </div>
+  </div>
+
+  <!-- Sewing Box: permanent upgrades -->
+  <div id="shop" class="screen hidden">
+    <div class="panel">
+      <h2 class="glow">Sewing Box</h2>
+      <p class="blurb">Spend shiny buttons on upgrades that last forever. Frogs drop them, chests are full of them, and you keep every one, even when the frogs win.</p>
+      <div id="shopWallet" class="wallet"></div>
+      <div id="shopList"></div>
+      <button id="shopBack" class="big">Done</button>
+      <button id="refundBtn" class="small">Refund everything</button>
+    </div>
+  </div>
+
+  <!-- Sticker Book: unlocks, toy evolutions, lifetime stats -->
+  <div id="book" class="screen hidden">
+    <div class="panel">
+      <h2 class="glow">Sticker Book</h2>
+      <div id="bookTabs"></div>
+      <div id="bookBody"></div>
+      <button id="bookBack" class="big">Done</button>
     </div>
   </div>
 
@@ -57,6 +85,7 @@
     <div class="panel">
       <h2 class="glow">Level up!</h2>
       <div id="cards"></div>
+      <button id="rerollBtn" class="small hidden"></button>
     </div>
   </div>
 
@@ -65,6 +94,7 @@
     <div class="panel">
       <h2 class="glow">Treasure!</h2>
       <div id="chestItems"></div>
+      <div id="chestBtns" class="earn"></div>
       <button id="chestBtn" class="big">Collect</button>
     </div>
   </div>
@@ -87,6 +117,8 @@
     <div class="panel">
       <h2 id="overTitle">You died</h2>
       <div id="overStats"></div>
+      <div id="overEarn" class="earn"></div>
+      <div id="overUnlocks"></div>
       <div id="overDmg"></div>
       <button id="againBtn" class="big">Play again</button>
       <button id="menuBtn" class="small">Main menu</button>
@@ -97,6 +129,7 @@
   <script src="js/audio.js"></script>
   <script src="js/input.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/save.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/weapons.js"></script>
   <script src="js/enemies.js"></script>

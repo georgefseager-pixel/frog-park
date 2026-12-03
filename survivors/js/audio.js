@@ -49,6 +49,7 @@ const Sfx = {
   },
   hurt() { if (this.throttle('hurt', 120)) this.tone(160, 0.18, 'square', 0.18, 60); },
   levelUp() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.18, 'square', 0.12, 0, i * 0.07)); },
+  coin() { this.tone(1320, 0.06, 'square', 0.05); this.tone(1760, 0.08, 'square', 0.05, 0, 0.05); },
   chest() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.14, 0, i * 0.08)); },
   pick() { this.tone(880, 0.12, 'triangle', 0.15, 1320); },
   boom() { this.noise(0.5, 0.35, 900); this.tone(90, 0.5, 'sine', 0.3, 30); },

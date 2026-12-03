@@ -12,6 +12,7 @@ const Weapons = {
   refresh(w) {
     const b = Object.assign({}, w.def.base);
     for (let i = 0; i < w.level - 1; i++) for (const k in w.def.levels[i]) b[k] += w.def.levels[i][k];
+    if (w.evo) for (const k in w.evo.add) b[k] += w.evo.add[k];
     const S = G.stats;
     w.s = {
       damage: b.damage * S.might,
@@ -23,6 +24,13 @@ const Weapons = {
       duration: b.duration * S.duration,
       knockback: b.knockback,
     };
+  },
+  // A maxed toy + its partner passive, out of a chest: it becomes its evolved form for the rest of the run.
+  evolve(w) {
+    w.evo = EVOS[w.id]; this.refresh(w);
+    G.run.evolved[w.id] = true;
+    if (w.evo.forever) w.activeT = 1e9;
+    FX.puff(G.player.x, G.player.y, '#ffd166', 30);
   },
   update(dt) {
     for (const w of G.weapons) {
@@ -83,6 +91,7 @@ const Weapons = {
     for (const f of G.fx) {
       f.t += dt;
       if (f.kind === 'pool') {
+        if (f.heal && dist2(f.x, f.y, G.player.x, G.player.y) < f.r * f.r) { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + f.heal * dt); }
         f.tick -= dt;
         if (f.tick <= 0) {
           f.tick += 0.4;
@@ -114,8 +123,8 @@ const Weapons = {
     }
     for (const w of G.weapons) if (w.id === 'aura') { // Cuddle Zone: a soft pink ring of hearts
       const p = G.player, r = auraRadius(w), pulse = 1 + Math.sin(G.time * 5) * 0.03;
-      ctx.fillStyle = 'rgba(255,140,190,0.12)';
-      ctx.strokeStyle = 'rgba(255,175,215,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([5, 7]);
+      ctx.fillStyle = w.evo ? 'rgba(255,90,150,0.18)' : 'rgba(255,140,190,0.12)'; // Group Hug: deeper pink
+      ctx.strokeStyle = w.evo ? 'rgba(255,210,120,0.8)' : 'rgba(255,175,215,0.6)'; ctx.lineWidth = w.evo ? 3 : 2; ctx.setLineDash([5, 7]);
       ctx.beginPath(); ctx.arc(p.x, p.y, r * pulse, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
       const spr = Sprites.proj.heart, n = Math.max(5, Math.round(r / 14)), sz = spr.size;
       for (let i = 0; i < n; i++) {
@@ -149,7 +158,7 @@ const Weapons = {
       if (f.kind === 'slash') {
         ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.side, 1);
         ctx.globalAlpha = 1 - k * k;
-        ctx.fillStyle = '#fdf3ff'; ctx.strokeStyle = '#c3a8e0'; ctx.lineWidth = 2;
+        ctx.fillStyle = f.duvet ? '#d9e8ff' : '#fdf3ff'; ctx.strokeStyle = f.duvet ? '#6f8fd0' : '#c3a8e0'; ctx.lineWidth = 2; // Duvet Day: a starry blue duvet
         ctx.beginPath();
         ctx.ellipse(f.w * 0.5, 0, f.w * 0.5, f.h * 0.5, 0, Math.PI * 1.05, Math.PI * 1.95 + k * 0.6);
         ctx.ellipse(f.w * 0.5, f.h * 0.15, f.w * 0.45, f.h * 0.25, 0, Math.PI * 1.95 + k * 0.6, Math.PI * 1.05, true);
@@ -200,15 +209,19 @@ const Weapons = {
 };
 
 // Damage everything within radius r of (x, y). kb: knockback strength (pushes away from the centre).
-function areaDamage(x, y, r, dmg, w, kb) {
+function areaDamage(x, y, r, dmg, w, kb) { // returns how many it hit
+  let n = 0;
   G.grid.query(x, y, r + 50, e => {
     const rr = r + e.r * 0.5;
     const d2 = dist2(x, y, e.x, e.y);
     if (d2 > rr * rr) return false;
     const d = Math.sqrt(d2) || 1;
-    Enemies.hit(e, dmg, w, (e.x - x) / d, (e.y - y) / d, kb);
+    if (dmg > 0) Enemies.hit(e, dmg, w, (e.x - x) / d, (e.y - y) / d, kb);
+    else if (!e.straight) { const k = kb * (e.def.kb !== undefined ? e.def.kb : 1); e.kx += (e.x - x) / d * 260 * k; e.ky += (e.y - y) / d * 260 * k; }
+    n++;
     return false;
   });
+  return n;
 }
 function auraRadius(w) { return 55 * w.s.area; }
 function orbitPositions(w) {
@@ -234,18 +247,22 @@ const TYPES = {
   bolt: {
     burstGap: 0.08,
     fire(w) {
+      if (w.evo) { w.burst = w.s.amount; w.burstT = 0; w.angle += 0.37; return; } // Button Storm: a spinning ring
       const targets = nearestEnemies(w.s.amount, 520);
       if (!targets.length) return false;
       w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
     },
     shot(w, i) {
       const p = G.player;
-      let t = w.targets[i % w.targets.length];
-      if (!t || t.dead) t = nearestEnemies(1, 600)[0];
       let dx, dy;
-      if (t) { dx = t.x - p.x; dy = t.y - p.y; } else { dx = p.faceX; dy = p.faceY; }
+      if (w.evo) { const a = w.angle + i * TAU / w.s.amount; dx = Math.cos(a); dy = Math.sin(a); }
+      else {
+        let t = w.targets[i % w.targets.length];
+        if (!t || t.dead) t = nearestEnemies(1, 600)[0];
+        if (t) { dx = t.x - p.x; dy = t.y - p.y; } else { dx = p.faceX; dy = p.faceY; }
+      }
       const l = Math.hypot(dx, dy) || 1, sp = 380 * w.s.speed;
-      Weapons.spawnProj({ w, spr: 'button' + randInt(0, 4), x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 9,
+      Weapons.spawnProj({ w, spr: 'button' + (w.evo ? i % 5 : randInt(0, 4)), x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 9,
         dmg: w.s.damage, pierce: w.s.pierce, life: w.s.duration });
     },
   },
@@ -264,7 +281,7 @@ const TYPES = {
       const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1, sp = 330 * w.s.speed;
       Weapons.spawnProj({ w, spr: 'plaster', x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 10,
         dmg: w.s.damage, pierce: w.s.pierce, life: 1.6,
-        onHit: e => { e.plaster = { t: w.s.duration, k: 0.5, dmg: w.s.damage * 0.5, w, rot: rand(-0.7, 0.7) }; } });
+        onHit: e => { e.plaster = { t: w.s.duration, k: 0.5, dmg: w.s.damage * 0.5, w, rot: rand(-0.7, 0.7), freeze: !!w.evo && !e.def.boss && !e.def.elite }; } });
     },
   },
   wool: {
@@ -283,6 +300,7 @@ const TYPES = {
       Weapons.spawnProj({ w, spr: 'wool' + c, x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 8 * w.s.area, scale: w.s.area, spin: 8,
         dmg: w.s.damage, pierce: w.s.pierce, life: 1.4, trail: [], trailCol: WOOL_PAL[c][0], hitDead: true,
         onHit(e) { // bounce on to the nearest frog it hasn't hit yet
+          if (w.evo && !e.dead && !e.def.boss) { e.slowT = w.evo.tangle; e.slowK = 0.35; e.zz = false; } // Cat's Cradle: tangled up
           let best = null, bd = 230 * 230;
           G.grid.query(e.x, e.y, 230, o => {
             if (o === e || o.dead || this.hits.includes(o.id)) return false;
@@ -299,8 +317,8 @@ const TYPES = {
   knife: {
     burstGap: 0.07,
     fire(w) { w.burst = w.s.amount; w.burstT = 0; },
-    shot(w) {
-      const p = G.player, fx = p.faceX, fy = p.faceY, off = rand(-10, 10), sp = 620 * w.s.speed;
+    shot(w, i) {
+      const p = G.player, back = w.evo && i % 2 ? -1 : 1, fx = p.faceX * back, fy = p.faceY * back, off = rand(-10, 10), sp = 620 * w.s.speed;
       Weapons.spawnProj({ w, spr: 'carrot', x: p.x - fy * off, y: p.y + fx * off, vx: fx * sp, vy: fy * sp, r: 6 * w.s.area, scale: w.s.area,
         rot: Math.atan2(fy, fx), dmg: w.s.damage, pierce: w.s.pierce, life: 0.9 * w.s.duration });
     },
@@ -309,18 +327,22 @@ const TYPES = {
     burstGap: 0.14,
     fire(w) { w.burst = w.s.amount; w.burstT = 0; w.side = G.player.faceX >= 0 ? 1 : -1; },
     shot(w, i) {
+      const sleepy = w.evo && w.evo.sleep;
       const p = G.player, side = i % 2 ? -w.side : w.side;
       const len = 150 * w.s.area, h = 46 * w.s.area, y = p.y - Math.floor(i / 2) * 26;
-      G.fx.push({ kind: 'slash', x: p.x + side * 6, y, w: len, h, side, t: 0, life: 0.2 });
+      G.fx.push({ kind: 'slash', x: p.x + side * 6, y, w: len, h, side, t: 0, life: 0.2, duvet: !!w.evo });
       G.grid.query(p.x + side * len / 2, y, len / 2 + 50, e => {
         const dx = (e.x - p.x) * side;
-        if (dx > -e.r && dx < len + e.r && Math.abs(e.y - y) < h / 2 + e.r) Enemies.hit(e, w.s.damage, w, side, 0);
+        if (dx > -e.r && dx < len + e.r && Math.abs(e.y - y) < h / 2 + e.r) {
+          Enemies.hit(e, w.s.damage, w, side, 0);
+          if (sleepy && !e.dead && !e.def.boss) { e.slowT = sleepy; e.slowK = 0.12; e.zz = true; } // nods off
+        }
         return false;
       });
     },
   },
   orbit: {
-    fire(w) { w.activeT = w.s.duration; w.timer = w.s.duration; },
+    fire(w) { w.activeT = w.evo ? 1e9 : w.s.duration; w.timer = w.s.duration; },
     tick(w, dt) {
       if (w.activeT <= 0) return;
       w.activeT -= dt;
@@ -340,7 +362,8 @@ const TYPES = {
   },
   aura: {
     fire(w) {
-      areaDamage(G.player.x, G.player.y, auraRadius(w), w.s.damage, w, w.s.knockback);
+      const n = areaDamage(G.player.x, G.player.y, auraRadius(w), w.s.damage, w, w.s.knockback);
+      if (w.evo && n) { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + Math.min(2, n * w.evo.lifesteal)); } // Group Hug
     },
   },
   axe: {
@@ -369,16 +392,17 @@ const TYPES = {
   pool: {
     burstGap: 0.12,
     fire(w) { w.burst = w.s.amount; w.burstT = 0; },
-    shot(w) {
+    shot(w, i) {
       const p = G.player;
       const near = nearestEnemies(8, 280);
       let tx, ty;
-      if (near.length) { const e = pick(near); tx = e.x; ty = e.y; }
+      if (w.evo && i === 0) { tx = p.x + rand(-20, 20); ty = p.y + rand(-20, 20); } // Hot Tub: one lands right by her
+      else if (near.length) { const e = pick(near); tx = e.x; ty = e.y; }
       else { const a = rand(0, TAU), d = rand(40, 160); tx = p.x + Math.cos(a) * d; ty = p.y + Math.sin(a) * d; }
       const T = 0.4;
       Weapons.spawnProj({ w, spr: 'bottle', x: p.x, y: p.y, vx: (tx - p.x) / T, vy: (ty - p.y) / T - 300 * T, grav: 600,
         spin: 12, life: T, noHit: true,
-        onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration, seed: rand(0, 10) }) });
+        onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration, seed: rand(0, 10), heal: w.evo ? w.evo.heal : 0 }) });
     },
   },
 };

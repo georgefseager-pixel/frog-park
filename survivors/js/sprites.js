@@ -273,6 +273,13 @@ const Sprites = {
       g.strokeStyle = '#c8a060'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, -6); g.quadraticCurveTo(8, -12, 12, -10); g.stroke();
       g.fillStyle = '#ffd166'; g.beginPath(); g.arc(12, -10, 2.5, 0, TAU); g.fill();
     });
+    // shiny buttons: the gold one is worth 5 or more
+    this.pickup.button = makeSprite(20, g => { g.scale(0.85, 0.85); TOY.button(g, ['#ffe27a', '#b8862a']); });
+    this.pickup.bigButton = makeSprite(30, g => {
+      g.fillStyle = 'rgba(255,230,120,.35)'; g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.fill();
+      g.scale(1.15, 1.15); TOY.button(g, ['#ffd23f', '#a8700f']);
+    });
+    this.buttonIcon = this.pickup.button.toDataURL();
     this.pickup.chest = makeSprite(40, g => {
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 12, 16, 5, 0, 0, TAU); g.fill();
       g.fillStyle = '#8b5a2b'; g.strokeStyle = '#3d2410'; g.lineWidth = 2;

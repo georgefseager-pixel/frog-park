@@ -243,3 +243,68 @@ const STAT_TEXT = {
 function describeLevel(delta) {
   return Object.keys(delta).map(k => STAT_TEXT[k](delta[k])).join(', ');
 }
+
+// ---------- Progression ----------
+// Toy evolutions: a toy at max level + its partner passive, then a treasure chest from 5:00 on.
+// add: extra weapon stats on top of max level. The other fields switch on special behaviour in weapons.js.
+const EVO_AFTER = 300;
+const EVOS = {
+  bolt:    { name: 'Button Storm',     with: 'multi',  desc: 'Buttons burst out in every direction, nonstop.', add: { damage: 10, amount: 4, pierce: 2 }, ring: true },
+  knife:   { name: 'Carrot Stampede',  with: 'swift',  desc: 'Carrots fly forwards and backwards, through everything.', add: { damage: 10, amount: 2, pierce: 4 }, back: true },
+  slash:   { name: 'Duvet Day',        with: 'linger', desc: 'A giant duvet whump on both sides. Frogs it hits nod off.', add: { damage: 20, area: 0.4, amount: 1 }, sleep: 2.5 },
+  orbit:   { name: 'Pom-Pom Carnival', with: 'haste',  desc: 'Pom-poms that never stop parading.', add: { damage: 15, amount: 2, area: 0.3 }, forever: true },
+  aura:    { name: 'Group Hug',        with: 'maxhp',  desc: 'A huge hug. Every squish gives you a little health back.', add: { damage: 6, area: 0.5 }, lifesteal: 0.1 },
+  axe:     { name: 'Jumbo Jets',       with: 'reach',  desc: 'Enormous paper jets that plough through crowds.', add: { damage: 30, amount: 1, pierce: 10, area: 0.6 } },
+  storm:   { name: 'Shooting Stars',   with: 'wisdom', desc: 'A whole shower of wishing stars.', add: { damage: 15, amount: 4, area: 0.3, cooldown: -0.8 } },
+  pool:    { name: 'Hot Tub',          with: 'regen',  desc: 'Bubbly hot tubs. Stand in one to heal.', add: { damage: 8, area: 0.5, duration: 1.5 }, heal: 4 },
+  plaster: { name: 'Plaster Cast',     with: 'armor',  desc: 'Frogs get wrapped up in plaster and can\'t move.', add: { damage: 4, amount: 2, duration: 1 }, freeze: true },
+  wool:    { name: "Cat's Cradle",     with: 'magnet', desc: 'Yarn that bounces on and on, tangling every frog it touches.', add: { damage: 8, amount: 1, pierce: 6 }, tangle: 2 },
+};
+for (const id in EVOS) EVOS[id].id = id;
+
+// Toys that join the level-up pool only once their bunny is unlocked
+const WEAPON_UNLOCK = { plaster: 'w_doctor', wool: 'f_dress' };
+
+// The Sewing Box: permanent upgrades bought with shiny buttons. Rank n costs cost * n.
+const UPGRADES = [
+  { id: 'maxHp',    name: 'Extra Stuffing', icon: '🧸', max: 5, cost: 40,  per: { maxHp: 10 },      desc: '+10 max health' },
+  { id: 'might',    name: 'Grumpy Face',    icon: '😤', max: 5, cost: 60,  per: { might: 0.05 },    desc: '+5% damage' },
+  { id: 'armor',    name: 'Patches',        icon: '🧵', max: 3, cost: 120, per: { armor: 1 },       desc: 'Take 1 less damage per hit' },
+  { id: 'recovery', name: 'Cup of Cocoa',   icon: '☕', max: 5, cost: 50,  per: { recovery: 0.1 },  desc: 'Heal 0.1 health per second' },
+  { id: 'cooldown', name: 'Sugar Rush',     icon: '🍭', max: 4, cost: 90,  per: { cooldown: -0.025 }, desc: 'Weapons fire 2.5% more often' },
+  { id: 'area',     name: 'Long Ears',      icon: '🐰', max: 4, cost: 60,  per: { area: 0.05 },     desc: '+5% weapon area' },
+  { id: 'speed',    name: 'Bunny Hop',      icon: '🐇', max: 4, cost: 50,  per: { speed: 0.04 },    desc: '+4% move speed' },
+  { id: 'duration', name: 'Bedtime Story',  icon: '📚', max: 3, cost: 70,  per: { duration: 0.08 }, desc: 'Weapon effects last 8% longer' },
+  { id: 'magnet',   name: 'Fridge Magnet',  icon: '🧲', max: 4, cost: 40,  per: { magnet: 0.15 },   desc: '+15% pickup range' },
+  { id: 'growth',   name: 'Gold Star',      icon: '⭐', max: 5, cost: 70,  per: { growth: 0.04 },   desc: '+4% experience' },
+  { id: 'greed',    name: 'Piggy Bank',     icon: '🐷', max: 5, cost: 50,  per: { greed: 0.1 },     desc: '+10% shiny buttons' },
+  { id: 'luck',     name: 'Lucky Clover',   icon: '🍀', max: 3, cost: 80,  per: { luck: 0.1 },      desc: 'More 4-card level-ups and 3-prize chests' },
+  { id: 'reroll',   name: 'Shake the Box',  icon: '🎲', max: 3, cost: 100, per: { reroll: 1 },      desc: '+1 re-roll of the level-up cards each run' },
+  { id: 'revive',   name: 'Second Wind',    icon: '💖', max: 1, cost: 600, per: { revive: 1 },      desc: 'Once a run, pop back up at half health' },
+  { id: 'amount',   name: 'Double Trouble', icon: '✌️', max: 1, cost: 900, per: { amount: 1 },      desc: '+1 projectile for every weapon' },
+];
+
+// How each outfit is earned (st = lifetime stats, see save.js). Outfits without a rule start unlocked.
+const UNLOCKS = {
+  suit:        ['Beat Rhubarb, the 5:00 boss.',                 st => st.beat.rhubarb],
+  clown:       ['Make 2,500 frogs vanish (all runs together).', st => st.kills >= 2500],
+  pjs:         ['Play 5 runs.',                                  st => st.runs >= 5],
+  fairy:       ['Get Wishing Stars to max level.',               st => st.maxed.storm],
+  frog:        ['Survive all 15 minutes.',                       st => st.winsAny >= 1],
+  w_doctor:    ['Survive 5 minutes with any bunny.',             st => st.bestTime >= 300],
+  w_bare:      ['Play 3 runs as Willow.',                        st => (st.runsAs.willow || 0) >= 3],
+  w_teacher:   ['Reach level 30 as Willow.',                     st => (st.bestLevel.willow || 0) >= 30],
+  w_garden:    ['Open 15 treasure chests (all runs together).',  st => st.chests >= 15],
+  w_astro:     ['Evolve any toy.',                               st => Object.keys(st.evolved).length >= 1],
+  w_chef:      ['Pick up 20 healing hearts (all runs together).', st => st.hearts >= 20],
+  w_detective: ['Beat Peppermint, the 10:00 boss.',              st => st.beat.peppermint],
+  w_hero:      ['Survive all 15 minutes as Willow.',             st => (st.wins.willow || 0) >= 1],
+  f_dress:     ['Survive 10 minutes with any bunny.',            st => st.bestTime >= 600],
+  f_bare:      ['Play 3 runs as Flopsy.',                        st => (st.runsAs.flopsy || 0) >= 3],
+  f_straw:     ['Collect 1,000 shiny buttons (all runs together).', st => st.buttons >= 1000],
+  f_bee:       ["Knock 300 frogs flying with Flopsy's yell.",    st => st.flops >= 300],
+  f_rain:      ['Get Bubble Bath to max level.',                 st => st.maxed.pool],
+  f_princess:  ['Beat Friggle Fraggle, the 14:00 boss.',         st => st.beat.friggle],
+  f_pirate:    ['Evolve 3 different toys.',                      st => Object.keys(st.evolved).length >= 3],
+  f_winter:    ['Survive all 15 minutes as Flopsy.',             st => (st.wins.flopsy || 0) >= 1],
+};

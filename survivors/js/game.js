@@ -8,7 +8,8 @@ const G = {
   grid: new Grid(48, 72), view: { hw: 400, hh: 300 }, settings: { numbers: true },
 };
 
-const BASE_STATS = { maxHp: 100, speed: 1, might: 1, area: 1, cooldown: 1, amount: 0, duration: 1, magnet: 1, recovery: 0, armor: 0, growth: 1 };
+const BASE_STATS = { maxHp: 100, speed: 1, might: 1, area: 1, cooldown: 1, amount: 0, duration: 1, magnet: 1, recovery: 0, armor: 0, growth: 1, greed: 1, luck: 0 };
+const GRUMPY = { hp: 1.6, speed: 1.1, dmg: 1.3, buttons: 1.5 }; // Grumpy Mode: tougher frogs, more buttons
 const PLAYER_SPEED = 140;
 
 const canvas = $('game');
@@ -26,6 +27,11 @@ const Game = {
     });
     const CH = CHARACTERS[kit.char];
     G.hero = CH;
+    // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
+    G.run = { char: kit.char, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {} };
+    G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
+    const up = Save.bonus();
+    G.rerolls = up.reroll || 0; G.revives = up.revive || 0;
     G.player = { x: 0, y: 0, r: CH.r, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0,
       // the hero shouts now and then (yell = seconds since they started, -1 = quiet; checkT = Willow's check-up cooldown)
       yellT: rand(6, 10), yell: -1, yellText: '', checkT: 0 };
@@ -54,6 +60,8 @@ const Game = {
     const s = Object.assign({}, BASE_STATS);
     for (const k in G.hero.bonus) s[k] += G.hero.bonus[k];
     for (const k in G.kit.bonus) s[k] += G.kit.bonus[k];
+    const up = Save.bonus();
+    for (const k in up) if (k in s) s[k] += up[k];
     for (const q of G.passives) for (const k in q.def.per) s[k] += q.def.per[k] * q.level;
     s.cooldown = Math.max(0.3, s.cooldown);
     G.stats = s;
@@ -115,7 +123,7 @@ const Game = {
     }
     if (CH.yellBlast) { // Flopsy's yell knocks frogs flying (and stings a bit, more as she levels up)
       const B = CH.yellBlast;
-      areaDamage(p.x, p.y, B.r, (4 + G.level) * G.stats.might, null, B.kb);
+      G.run.flops += areaDamage(p.x, p.y, B.r, (4 + G.level) * G.stats.might, null, B.kb);
       G.fx.push({ kind: 'flop', x: p.x, y: p.y, r: B.r, t: 0, life: 0.45 });
       shake = Math.max(shake, 4);
     }
@@ -132,6 +140,13 @@ const Game = {
     p.hp -= d; p.iframes = G.hero.iframes || 0.45; shake = 6;
     Sfx.hurt();
     if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
+    if (p.hp <= 0 && G.revives > 0) { // Second Wind: pop back up and shove everything away
+      G.revives--; p.hp = p.maxHp * 0.5; p.iframes = 2.5;
+      areaDamage(p.x, p.y, 220, 0, null, 4);
+      G.fx.push({ kind: 'flop', x: p.x, y: p.y, r: 220, t: 0, life: 0.6 });
+      FX.puff(p.x, p.y, '#ff7fb0', 24); UI.banner('Second Wind!'); Sfx.levelUp();
+      return;
+    }
     if (p.hp <= 0) { p.hp = 0; this.die(false); }
   },
 
@@ -147,7 +162,7 @@ const Game = {
     for (const w of G.weapons) if (w.level < w.def.max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, wt: 1.4 });
     for (const q of G.passives) if (q.level < q.def.max) pool.push({ kind: 'passive', id: q.id, level: q.level + 1, wt: 1 });
     if (!upgradesOnly) {
-      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
+      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && Save.weaponAvailable(id)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
       if (G.passives.length < MAX_PASSIVES) for (const id in PASSIVES) if (!ownP.has(id)) pool.push({ kind: 'passive', id, level: 1, wt: 0.8 });
     }
     const out = [];
@@ -163,7 +178,10 @@ const Game = {
   apply(ch) {
     if (ch.kind === 'weapon') {
       const w = G.weapons.find(x => x.id === ch.id);
-      if (w) { w.level++; Weapons.refresh(w); } else G.weapons.push(Weapons.create(ch.id, G.weapons.length));
+      if (w) { w.level++; Weapons.refresh(w); if (w.level >= w.def.max) G.run.maxed[w.id] = true; }
+      else G.weapons.push(Weapons.create(ch.id, G.weapons.length));
+    } else if (ch.kind === 'evo') {
+      Weapons.evolve(G.weapons.find(x => x.id === ch.id));
     } else if (ch.kind === 'passive') {
       const q = G.passives.find(x => x.id === ch.id);
       if (q) q.level++; else G.passives.push({ id: ch.id, def: PASSIVES[ch.id], level: 1 });
@@ -176,7 +194,12 @@ const Game = {
     G.state = 'levelup';
     Input.release();
     Sfx.levelUp();
-    UI.showLevelUp(this.rollChoices(Math.random() < 0.1 ? 4 : 3));
+    UI.showLevelUp(this.rollChoices(Math.random() < 0.1 + G.stats.luck ? 4 : 3));
+  },
+  reroll() {
+    if (G.state !== 'levelup' || G.rerolls <= 0) return;
+    G.rerolls--; Sfx.pick();
+    UI.showLevelUp(this.rollChoices(Math.random() < 0.1 + G.stats.luck ? 4 : 3));
   },
   choose(ch) {
     if (G.state !== 'levelup') return;
@@ -190,11 +213,22 @@ const Game = {
     G.state = 'chest';
     Input.release();
     Sfx.chest();
-    const count = Math.random() < 0.15 ? 3 : 1, got = [];
-    for (let i = 0; i < count; i++) { const ch = this.rollChoices(1, true)[0]; this.apply(ch); got.push(ch); }
-    UI.showChest(got);
+    G.run.chests++;
+    const count = Math.random() < 0.15 + G.stats.luck ? 3 : 1, got = [];
+    // a maxed toy whose partner passive you carry evolves (from 5:00 on)
+    const evo = G.time >= EVO_AFTER && G.weapons.find(w => !w.evo && EVOS[w.id] && w.level >= w.def.max && G.passives.some(q => q.id === EVOS[w.id].with));
+    if (evo) { const ch = { kind: 'evo', id: evo.id }; this.apply(ch); got.push(ch); }
+    for (let i = got.length; i < count; i++) { const ch = this.rollChoices(1, true)[0]; this.apply(ch); got.push(ch); }
+    const btn = this.earn(randInt(4, 10));
+    UI.showChest(got, btn);
   },
   closeChest() { if (G.state === 'chest') this.resume(); },
+  // Shiny buttons: Piggy Bank and Grumpy Mode multiply them. Returns how many were added.
+  earn(n) {
+    const v = n * G.stats.greed * (G.grumpy ? GRUMPY.buttons : 1);
+    G.run.buttons += v;
+    return Math.round(v);
+  },
 
   // ---------- pause / end ----------
   resume() { G.state = 'play'; UI.closeAll(); lastT = performance.now(); },
@@ -213,7 +247,11 @@ const Game = {
       isBest = G.time > 5;
       if (isBest) try { localStorage.setItem('surv.best', JSON.stringify({ time: G.time, kills: G.kills, level: G.level })); } catch (_) {}
     }
-    UI.showOver(win, isBest);
+    // pay out (2 buttons a minute survived, 25 for surviving it all) and fold the run into the lifetime stats
+    const bonus = this.earn(Math.floor(G.time / 60) * 2 + (win ? 25 : 0));
+    Object.assign(G.run, { time: G.time, kills: G.kills, level: G.level, win: !!win, buttons: Math.round(G.run.buttons) });
+    const fresh = Save.endRun(G.run);
+    UI.showOver(win, isBest, G.run.buttons, bonus, fresh);
   },
 };
 
@@ -380,6 +418,7 @@ function frame(now) {
 
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
+Save.load();
 Sprites.build();
 Sprites.buildYell(); Sprites.buildLogo(); Sprites.loadCostumes();
 Sprites.loadEnemyArt();

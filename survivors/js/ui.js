@@ -5,17 +5,27 @@ const $ = id => document.getElementById(id);
 
 // Weapons have drawn toy icons (see TOY_ICONS); passives use emoji.
 const iconHTML = (d, cls = '') => d.img ? `<img class="wimg ${cls}" src="${d.img}" alt="">` : d.icon;
+const btnIcon = () => `<img class="bicon" src="${Sprites.buttonIcon}" alt="buttons">`;
+const wName = w => w.evo ? w.evo.name : w.def.name; // a weapon instance's name (evolved or not)
+const fmtN = n => Math.floor(n).toLocaleString();
 
 const UI = {
   selKit: 0, hudCache: {}, bannerT: null, openedAt: 0,
 
   init() {
     try { this.selKit = Math.max(0, COSTUMES.findIndex(c => c.id === localStorage.getItem('surv.costume'))); } catch (_) {}
+    if (!Save.isUnlocked(COSTUMES[this.selKit])) this.selKit = 0;
     this.buildChars();
     this.showBest();
     this.titleTick();
-    $('startBtn').onclick = () => { Sfx.init(); Game.start(COSTUMES[this.selKit]); };
+    $('startBtn').onclick = () => { if (!Save.isUnlocked(COSTUMES[this.selKit])) return; Sfx.init(); Game.start(COSTUMES[this.selKit]); };
     $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit]); };
+    $('shopBtn').onclick = () => { Sfx.init(); this.buildShop(); this.open('shop'); };
+    $('bookBtn').onclick = () => { Sfx.init(); this.bookTab = 'outfits'; this.buildBook(); this.open('book'); };
+    $('shopBack').onclick = $('bookBack').onclick = () => { this.buildChars(); this.showBest(); this.open('title'); };
+    $('refundBtn').onclick = () => { Save.refundAll(); Sfx.pick(); this.buildShop(); };
+    $('rerollBtn').onclick = () => { if (this.guard()) Game.reroll(); };
+    $('grumpyBtn').onclick = () => { Save.d.grumpy = !Save.d.grumpy; Save.write(); Sfx.pick(); this.showBest(); };
     $('menuBtn').onclick = () => { if (this.guard()) Game.toTitle(); };
     $('pauseBtn').onclick = () => Game.togglePause();
     $('resumeBtn').onclick = () => Game.togglePause();
@@ -27,41 +37,54 @@ const UI = {
   },
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
-  open(id) { for (const s of ['title', 'levelup', 'chest', 'pause', 'over']) $(s).classList.toggle('hidden', s !== id); this.openedAt = performance.now(); },
+  open(id) { for (const s of ['title', 'levelup', 'chest', 'pause', 'over', 'shop', 'book']) $(s).classList.toggle('hidden', s !== id); this.openedAt = performance.now(); },
   closeAll() { this.open(null); },
   syncMute() { for (const b of [$('muteBtn'), $('muteBtn2')]) b.textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on'); },
 
+  // An outfit's standing sprite on a small canvas; locked outfits are a dark silhouette.
+  costumeCanvas(c, size = 64) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    cv.style.width = cv.style.height = size + 'px';
+    const look = Sprites.costumes && Sprites.costumes[c.id];
+    if (look) {
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(look.img, 10, 6, 64, 64, 0, 0, 64, 64);
+      if (!Save.isUnlocked(c)) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#10160e'; g.fillRect(0, 0, 64, 64); }
+    }
+    return cv;
+  },
   // Picker: a tab per hero, a tile per outfit of that hero, then the chosen outfit's details.
   buildChars() {
     const box = $('chars'); if (!box) return;
-    const cur = COSTUMES[this.selKit], hero = CHARACTERS[cur.char];
+    const cur = COSTUMES[this.selKit], hero = CHARACTERS[cur.char], open = Save.isUnlocked(cur);
     const tabs = $('heroes'); tabs.innerHTML = '';
     for (const id in CHARACTERS) {
       const mine = COSTUMES.map((c, i) => [c, i]).filter(([c]) => c.char === id);
       if (!mine.length) continue;
       const b = document.createElement('button');
-      b.className = 'hero' + (id === cur.char ? ' sel' : '');
-      b.textContent = CHARACTERS[id].name;
-      b.onclick = () => { if (id !== cur.char) this.pick(mine[0][1]); };
+      b.className = 'hero' + (id === cur.char ? ' sel' : '') + (Save.heroUnlocked(id) ? '' : ' locked');
+      b.textContent = (Save.heroUnlocked(id) ? '' : '🔒 ') + CHARACTERS[id].name;
+      b.onclick = () => { if (id !== cur.char) this.pick((mine.find(([c]) => Save.isUnlocked(c)) || mine[0])[1]); };
       tabs.appendChild(b);
     }
     box.innerHTML = '';
     COSTUMES.forEach((c, i) => {
       if (c.char !== cur.char) return;
-      const b = document.createElement('button');
-      b.className = 'char' + (i === this.selKit ? ' sel' : '');
-      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
-      const look = Sprites.costumes && Sprites.costumes[c.id];
-      if (look) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(look.img, 10, 6, 64, 64, 0, 0, 64, 64); }
-      b.appendChild(cv);
-      const n = document.createElement('b'); n.textContent = c.short; b.appendChild(n);
+      const b = document.createElement('button'), ok = Save.isUnlocked(c);
+      b.className = 'char' + (i === this.selKit ? ' sel' : '') + (ok ? '' : ' locked');
+      b.appendChild(this.costumeCanvas(c, 56));
+      const n = document.createElement('b'); n.textContent = ok ? c.short : '🔒'; b.appendChild(n);
       b.onclick = () => this.pick(i);
       box.appendChild(b);
     });
     const w = WEAPONS[cur.weapon];
-    $('charInfo').innerHTML = `<b>${cur.name}</b><span>${cur.look}</span>` +
-      `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
-      `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`;
+    $('charInfo').innerHTML = open
+      ? `<b>${cur.name}</b><span>${cur.look}</span>` +
+        `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
+        `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`
+      : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.name}</b><span class="how">To unlock: ${UNLOCKS[cur.id][0]}</span>` +
+        `<p class="heroNote">Earn outfits by playing. The Sticker Book shows them all.</p>`;
+    const st = $('startBtn');
+    st.disabled = !open; st.textContent = open ? 'Start' : 'Locked';
     this.drawPortrait();
   },
   pick(i) {
@@ -88,7 +111,14 @@ const UI = {
     if (look) {
       g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, feet, 34, 9, 0, 0, TAU); g.fill();
       const k = 2 * CHARACTERS[COSTUMES[this.selKit].char].scale / 0.8; // Willow is drawn smaller than Rae
-      g.drawImage(look.img, 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
+      if (Save.isUnlocked(COSTUMES[this.selKit])) g.drawImage(look.img, 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
+      else { // a mystery silhouette with a question mark
+        const t = this.sil || (this.sil = document.createElement('canvas')); t.width = t.height = c;
+        const h = t.getContext('2d'); h.clearRect(0, 0, c, c); h.drawImage(look.img, 0, 0, c, c, 0, 0, c, c);
+        h.globalCompositeOperation = 'source-atop'; h.fillStyle = '#0b100a'; h.fillRect(0, 0, c, c); h.globalCompositeOperation = 'source-over';
+        g.drawImage(t, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
+        g.fillStyle = '#ffd166'; g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText('?', W / 2, feet - 52 * k / 2);
+      }
     }
   },
   // The logo: RAE RABBIT sits still; FROGPOCALYPSE wobbles in a slow wave. Redrawn every frame on the title screen.
@@ -117,7 +147,12 @@ const UI = {
   showBest() {
     let best = null;
     try { best = JSON.parse(localStorage.getItem('surv.best') || 'null'); } catch (_) {}
-    $('best').textContent = best ? `Best: survived ${fmtTime(best.time)} · level ${best.level} · ${best.kills} kills` : '';
+    $('best').innerHTML = `<span class="wallet">${btnIcon()} ${fmtN(Save.d.buttons)}</span>` +
+      (best ? `<br>Best: survived ${fmtTime(best.time)} · level ${best.level} · ${best.kills} kills` : '');
+    const gb = $('grumpyBtn'), canGrumpy = Save.d.st.winsAny > 0; // Grumpy Mode opens up once you've survived 15 minutes
+    gb.classList.toggle('hidden', !canGrumpy);
+    gb.classList.toggle('on', canGrumpy && Save.d.grumpy);
+    gb.innerHTML = `😤 Grumpy Mode: <b>${Save.d.grumpy ? 'ON' : 'off'}</b> <small>(tougher frogs, ×1.5 buttons)</small>`;
   },
 
   hud() {
@@ -128,10 +163,12 @@ const UI = {
     const tm = fmtTime(G.time);
     if (c.tm !== tm) { $('timer').textContent = tm; c.tm = tm; }
     if (c.k !== G.kills) { $('kills').textContent = '☠ ' + G.kills; c.k = G.kills; }
-    const inv = G.weapons.map(w => w.id + w.level).join() + '|' + G.passives.map(q => q.id + q.level).join();
+    const bn = Math.floor(G.run.buttons);
+    if (c.bn !== bn) { $('btns').innerHTML = btnIcon() + ' ' + bn; c.bn = bn; }
+    const inv = G.weapons.map(w => w.id + w.level + (w.evo ? 'e' : '')).join() + '|' + G.passives.map(q => q.id + q.level).join();
     if (c.inv !== inv) {
       c.inv = inv;
-      $('wslots').innerHTML = G.weapons.map(w => `<div class="slot">${iconHTML(w.def)}<i>${w.level >= w.def.max ? 'MAX' : w.level}</i></div>`).join('');
+      $('wslots').innerHTML = G.weapons.map(w => `<div class="slot${w.evo ? ' evo' : ''}">${iconHTML(w.def)}<i>${w.evo ? '★' : w.level >= w.def.max ? 'MAX' : w.level}</i></div>`).join('');
       $('pslots').innerHTML = G.passives.map(q => `<div class="slot passive">${q.def.icon}<i>${q.level}</i></div>`).join('');
     }
   },
@@ -142,12 +179,19 @@ const UI = {
       const d = WEAPONS[ch.id]; icon = iconHTML(d); name = d.name;
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = ch.level === 1 ? d.desc : describeLevel(d.levels[ch.level - 2]);
+      const e = EVOS[ch.id];
+      if (e) desc += `<i class="pair">Max it + ${PASSIVES[e.with].icon} ${PASSIVES[e.with].name} → evolves</i>`;
+    } else if (ch.kind === 'evo') {
+      const e = EVOS[ch.id]; icon = iconHTML(WEAPONS[ch.id]); name = e.name; cls = 'evo';
+      tag = '<span class="tag evo">EVOLVED!</span>'; desc = e.desc;
     } else if (ch.kind === 'passive') {
       const d = PASSIVES[ch.id]; icon = d.icon; name = d.name;
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = d.desc;
+      const partner = G.weapons.find(w => !w.evo && EVOS[w.id] && EVOS[w.id].with === ch.id);
+      if (partner) desc += `<i class="pair">Partner for ${partner.def.name}: max it to evolve</i>`;
     } else if (ch.kind === 'heal') { icon = '🍪'; name = 'Cookie'; tag = ''; desc = 'Restore 40 health.'; }
-    return `<div class="ic">${icon}</div><div><b>${name}</b>${tag}<p>${desc}</p></div>`;
+    return `<div class="ic${cls === 'evo' ? ' evo' : ''}">${icon}</div><div><b>${name}</b>${tag}<p>${desc}</p></div>`;
   },
   showLevelUp(choices) {
     const box = $('cards'); box.innerHTML = '';
@@ -158,24 +202,106 @@ const UI = {
       b.onclick = () => { if (this.guard()) Game.choose(ch); };
       box.appendChild(b);
     }
+    const rb = $('rerollBtn');
+    rb.classList.toggle('hidden', !(G.rerolls > 0));
+    rb.textContent = `🎲 Shake the box (${G.rerolls} left)`;
     this.open('levelup');
   },
-  showChest(items) {
+  showChest(items, buttons) {
     $('chestItems').innerHTML = items.map(ch => `<div class="card ${ch.kind}">${this.cardHTML(ch)}</div>`).join('');
+    $('chestBtns').innerHTML = buttons ? `+${buttons} ${btnIcon()} shiny buttons` : '';
     this.open('chest');
   },
   invHTML(withDmg) {
-    const rows = G.weapons.map(w => `<div><span>${iconHTML(w.def, 'inl')} ${w.def.name} <small>LV ${w.level}</small></span><span>${withDmg ? Math.round(w.dmgDone).toLocaleString() + ' dmg' : ''}</span></div>`);
+    const rows = G.weapons.map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${withDmg ? Math.round(w.dmgDone).toLocaleString() + ' dmg' : ''}</span></div>`);
     return rows.concat(G.passives.map(q => `<div><span>${q.def.icon} ${q.def.name} <small>LV ${q.level}</small></span><span></span></div>`)).join('');
   },
   showPause() { $('pauseInv').innerHTML = this.invHTML(true); this.open('pause'); },
-  showOver(win, best) {
+  showOver(win, best, buttons = 0, bonus = 0, fresh = []) {
     $('overTitle').textContent = win ? 'You survived!' : 'You died';
-    $('overStats').innerHTML = `Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` + (best ? '<br><b>New best!</b>' : '');
+    $('overStats').innerHTML = `Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` +
+      (G.grumpy ? ' · 😤 Grumpy' : '') + (best ? '<br><b>New best!</b>' : '');
+    $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
+      `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
+    const ub = $('overUnlocks'); ub.innerHTML = '';
+    if (fresh.length) {
+      ub.innerHTML = `<h3>New outfit${fresh.length > 1 ? 's' : ''} unlocked!</h3>`;
+      const row = document.createElement('div'); row.className = 'unl';
+      for (const c of fresh) { const d = document.createElement('div'); d.appendChild(this.costumeCanvas(c, 56)); d.insertAdjacentHTML('beforeend', `<b>${c.name}</b>`); row.appendChild(d); }
+      ub.appendChild(row);
+      setTimeout(() => Sfx.levelUp(), 400);
+    }
     $('overDmg').innerHTML = G.weapons.slice().sort((a, b) => b.dmgDone - a.dmgDone)
-      .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${w.def.name} <small>LV ${w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
+      .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
     this.open('over');
   },
+  // ---------- Sewing Box ----------
+  buildShop() {
+    $('shopWallet').innerHTML = `${btnIcon()} ${fmtN(Save.d.buttons)}`;
+    const box = $('shopList'); box.innerHTML = '';
+    for (const u of UPGRADES) {
+      const r = Save.rank(u.id), maxed = r >= u.max, price = Save.price(u), afford = Save.d.buttons >= price;
+      const b = document.createElement('button');
+      b.className = 'up' + (maxed ? ' maxed' : afford ? '' : ' poor');
+      b.innerHTML = `<div class="ic">${u.icon}</div><div class="mid"><b>${u.name}</b><p>${u.desc}</p>` +
+        `<div class="pips">${'<i class="on"></i>'.repeat(r)}${'<i></i>'.repeat(u.max - r)}</div></div>` +
+        `<div class="price">${maxed ? 'MAX' : btnIcon() + ' ' + fmtN(price)}</div>`;
+      b.onclick = () => { if (Save.buy(u)) { Sfx.chest(); this.buildShop(); } else Sfx.hurt(); };
+      box.appendChild(b);
+    }
+  },
+
+  // ---------- Sticker Book ----------
+  bookTab: 'outfits',
+  buildBook() {
+    const tabs = $('bookTabs'); tabs.innerHTML = '';
+    for (const [id, label] of [['outfits', 'Outfits'], ['toys', 'Toy box'], ['stats', 'Stats']]) {
+      const b = document.createElement('button'); b.className = 'hero' + (this.bookTab === id ? ' sel' : ''); b.textContent = label;
+      b.onclick = () => { this.bookTab = id; Sfx.pick(); this.buildBook(); };
+      tabs.appendChild(b);
+    }
+    const body = $('bookBody'); body.innerHTML = '';
+    const st = Save.d.st;
+    if (this.bookTab === 'outfits') {
+      const got = COSTUMES.filter(c => Save.isUnlocked(c)).length;
+      body.insertAdjacentHTML('beforeend', `<p class="blurb">${got} of ${COSTUMES.length} outfits. Play to earn the rest.</p>`);
+      for (const id in CHARACTERS) {
+        body.insertAdjacentHTML('beforeend', `<h3>${CHARACTERS[id].name}</h3>`);
+        const grid = document.createElement('div'); grid.className = 'stickers';
+        for (const c of COSTUMES.filter(c => c.char === id)) {
+          const ok = Save.isUnlocked(c), d = document.createElement('div');
+          d.className = 'sticker' + (ok ? '' : ' locked');
+          d.appendChild(this.costumeCanvas(c, 52));
+          d.insertAdjacentHTML('beforeend', ok ? `<b>${c.name}</b>` : `<b>🔒 ???</b><small>${UNLOCKS[c.id][0]}</small>`);
+          grid.appendChild(d);
+        }
+        body.appendChild(grid);
+      }
+      const t = document.createElement('button'); t.className = 'small';
+      t.textContent = Save.d.unlockAll ? '✅ Dress-up mode: every outfit open' : 'Dress-up mode: open every outfit now';
+      t.onclick = () => { Save.d.unlockAll = !Save.d.unlockAll; Save.write(); Sfx.pick(); this.buildBook(); };
+      body.appendChild(t);
+    } else if (this.bookTab === 'toys') {
+      const n = Object.keys(st.evolved).length;
+      body.insertAdjacentHTML('beforeend', `<p class="blurb">Max out a toy while carrying its partner, then open a treasure chest after 5:00. ${n} of ${Object.keys(EVOS).length} evolved so far.</p>`);
+      for (const id in EVOS) {
+        const e = EVOS[id], w = WEAPONS[id], q = PASSIVES[e.with], done = st.evolved[id];
+        body.insertAdjacentHTML('beforeend', `<div class="recipe${done ? ' done' : ''}">` +
+          `<div class="kicon">${iconHTML(w)}</div><span>+</span><div class="kicon">${q.icon}</div><span>→</span>` +
+          `<div class="r"><b>${done ? e.name : '???'}</b><small>${w.name} + ${q.name}${done ? '<br>' + e.desc : ''}</small></div></div>`);
+      }
+    } else {
+      const bosses = ['rhubarb', 'peppermint', 'friggle'].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');
+      const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)],
+        ['Full 15 minutes', fmtN(st.winsAny)], ['Treasure chests', fmtN(st.chests)], ['Shiny buttons found', fmtN(st.buttons)],
+        ['Healing hearts', fmtN(st.hearts)], ["Frogs knocked flying by Flopsy", fmtN(st.flops)], ['Bosses beaten', bosses]];
+      body.insertAdjacentHTML('beforeend', `<div class="stats">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`);
+      const r = document.createElement('button'); r.className = 'small danger'; r.textContent = 'Start over (wipe all progress)';
+      r.onclick = () => { if (confirm('Wipe all buttons, upgrades and unlocked outfits?')) { Save.reset(); this.selKit = 0; this.buildBook(); } };
+      body.appendChild(r);
+    }
+  },
+
   banner(text) {
     const b = $('banner'); b.textContent = text; b.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => b.classList.remove('show'), 2200);
