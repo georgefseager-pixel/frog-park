@@ -132,9 +132,9 @@ const COSTUMES = [
     look: 'No clothes. Just grey fleece.', weapon: 'aura', bonus: { area: 0.15 }, perk: '+15% area.' },
   { id: 'w_teacher', char: 'willow', name: 'Miss Willow', short: 'Teacher', src: 'art/willow_teacher.png',
     look: 'Cardigan, glasses and a pile of marking.', weapon: 'axe', bonus: { growth: 0.2 }, perk: '+20% experience.' },
-  { id: 'w_garden', char: 'willow', soon: true, name: 'Gardener Willow', short: 'Gardener', src: 'art/willow_garden.png',
+  { id: 'w_garden', char: 'willow', name: 'Gardener Willow', short: 'Gardener', src: 'art/willow_garden.png',
     look: 'Dungarees, a floppy sun hat and wellies.', weapon: 'knife', bonus: { magnet: 0.3 }, perk: '+30% pickup range.' },
-  { id: 'w_astro', char: 'willow', soon: true, name: 'Astronaut Willow', short: 'Astronaut', src: 'art/willow_astro.png',
+  { id: 'w_astro', char: 'willow', name: 'Astronaut Willow', short: 'Astronaut', src: 'art/willow_astro.png',
     look: 'A puffy white space suit and a bubble helmet.', weapon: 'storm', bonus: { cooldown: -0.08 }, perk: 'Weapons fire 8% faster.' },
   // ---- Flopsy Flora
   { id: 'f_dress', char: 'flopsy', soon: true, name: 'Flopsy Flora', short: 'Crochet', src: 'art/flopsy.png',
