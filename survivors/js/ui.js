@@ -4,14 +4,14 @@
 const $ = id => document.getElementById(id);
 
 const UI = {
-  selChar: 0, hudCache: {}, bannerT: null, openedAt: 0,
+  selKit: 0, hudCache: {}, bannerT: null, openedAt: 0,
 
   init() {
-    try { this.selChar = clamp(parseInt(localStorage.getItem('surv.char') || '0', 10) || 0, 0, CHARACTERS.length - 1); } catch (_) {}
+    try { this.selKit = clamp(parseInt(localStorage.getItem('surv.kit') || '0', 10) || 0, 0, KITS.length - 1); } catch (_) {}
     this.buildChars();
     this.showBest();
-    $('startBtn').onclick = () => { Sfx.init(); Game.start(CHARACTERS[this.selChar]); };
-    $('againBtn').onclick = () => { if (this.guard()) Game.start(CHARACTERS[this.selChar]); };
+    $('startBtn').onclick = () => { Sfx.init(); Game.start(KITS[this.selKit]); };
+    $('againBtn').onclick = () => { if (this.guard()) Game.start(KITS[this.selKit]); };
     $('menuBtn').onclick = () => { if (this.guard()) Game.toTitle(); };
     $('pauseBtn').onclick = () => Game.togglePause();
     $('resumeBtn').onclick = () => Game.togglePause();
@@ -29,13 +29,23 @@ const UI = {
 
   buildChars() {
     const box = $('chars'); box.innerHTML = '';
-    CHARACTERS.forEach((c, i) => {
-      const b = document.createElement('button');
-      b.className = 'char' + (i === this.selChar ? ' sel' : '');
-      b.innerHTML = `<div class="dot" style="background:${c.color}"></div><div><b>${c.name} ${WEAPONS[c.weapon].icon}</b><span>${c.desc}</span></div>`;
-      b.onclick = () => { this.selChar = i; try { localStorage.setItem('surv.char', i); } catch (_) {} this.buildChars(); };
+    KITS.forEach((kit, i) => {
+      const w = WEAPONS[kit.weapon], b = document.createElement('button');
+      b.className = 'char' + (i === this.selKit ? ' sel' : '');
+      b.innerHTML = `<div class="kicon">${w.icon}</div><div><b>${w.name}</b><span>${kit.desc}</span></div>`;
+      b.onclick = () => { this.selKit = i; try { localStorage.setItem('surv.kit', i); } catch (_) {} this.buildChars(); };
       box.appendChild(b);
     });
+  },
+  // Rae, facing the player, big and crisp on the title screen
+  drawPortrait() {
+    const cv = $('portrait'), img = Sprites.rae;
+    if (!cv || !img) return;
+    const g = cv.getContext('2d'), c = RAE.cell;
+    cv.width = c * 2; cv.height = c * 2;
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.drawImage(img, 0, 0, c, c, 0, 0, c * 2, c * 2);
   },
   showBest() {
     let best = null;

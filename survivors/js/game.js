@@ -3,7 +3,7 @@
 
 const G = {
   state: 'title', time: 0, kills: 0, level: 1, xp: 0, xpNext: 5, pendingLv: 0,
-  player: null, stats: null, char: null,
+  player: null, stats: null, kit: null,
   weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [],
   grid: new Grid(48, 72), view: { hw: 400, hh: 300 }, settings: { numbers: true },
 };
@@ -19,16 +19,15 @@ let shake = 0;
 const Game = {
   get state() { return G.state; },
 
-  start(char) {
+  start(kit) {
     Object.assign(G, {
-      state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, char,
+      state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
       weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [],
     });
-    G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0 };
-    Sprites.buildPlayer(char.color);
+    G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0 };
     this.computeStats();
     G.player.hp = G.player.maxHp;
-    G.weapons.push(Weapons.create(char.weapon, 0));
+    G.weapons.push(Weapons.create(kit.weapon, 0));
     Spawner.reset();
     Input.release();
     UI.hudCache = {};
@@ -49,7 +48,7 @@ const Game = {
 
   computeStats() {
     const s = Object.assign({}, BASE_STATS);
-    for (const k in G.char.bonus) s[k] += G.char.bonus[k];
+    for (const k in G.kit.bonus) s[k] += G.kit.bonus[k];
     for (const q of G.passives) for (const k in q.def.per) s[k] += q.def.per[k] * q.level;
     s.cooldown = Math.max(0.3, s.cooldown);
     G.stats = s;
@@ -72,7 +71,10 @@ const Game = {
       p.x += d.x * sp * dt; p.y += d.y * sp * dt;
       const l = Math.hypot(d.x, d.y);
       p.faceX = d.x / l; p.faceY = d.y / l;
-      p.walkT += dt * 12 * l;
+      p.walkT += dt * RAE.walkFps * Math.max(0.5, l);
+      // pick one of Rae's 8 facing directions (row in her sprite sheet)
+      const k = Math.round(Math.atan2(p.faceY, p.faceX) / (Math.PI / 4));
+      p.dirRow = (2 - k + 8) % 8;
     }
     if (p.iframes > 0) p.iframes -= dt;
     if (S.recovery > 0) p.hp = Math.min(p.maxHp, p.hp + S.recovery * dt);
@@ -218,15 +220,23 @@ function drawBackground() {
 }
 function drawPlayer() {
   const p = G.player;
-  const hurt = p.iframes > 0.3;
-  const left = p.faceX < 0;
-  const spr = hurt ? (left ? Sprites.playerFlashL : Sprites.playerFlash) : (left ? Sprites.playerL : Sprites.player);
-  const s = spr.size, bob = p.moving ? Math.abs(Math.sin(p.walkT)) * 3 : 0;
+  // soft shadow under her feet
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 17, 15, 5, 0, 0, TAU); ctx.fill();
   ctx.globalAlpha = p.iframes > 0 && Math.floor(p.iframes * 20) % 2 === 0 ? 0.6 : 1;
-  ctx.drawImage(spr, p.x - s / 2, p.y - s / 2 - bob, s, s);
+  if (Sprites.rae) {
+    const sheet = p.iframes > 0.3 ? Sprites.raeFlash : Sprites.rae;
+    const c = RAE.cell, col = p.moving ? 1 + (Math.floor(p.walkT) % RAE.walkFrames) : 0;
+    const s = c * RAE.scale;
+    ctx.imageSmoothingEnabled = false; // keep the pixel art crisp
+    ctx.drawImage(sheet, col * c, p.dirRow * c, c, c, p.x - s / 2, p.y - s / 2 - RAE.liftY, s, s);
+    ctx.imageSmoothingEnabled = true;
+  } else {
+    ctx.fillStyle = '#c9a27a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+  }
   ctx.globalAlpha = 1;
   // health bar
-  const bw = 34, by = p.y + p.r + 10;
+  const bw = 34, by = p.y + 24;
   ctx.fillStyle = '#000b'; ctx.fillRect(p.x - bw / 2 - 1, by - 1, bw + 2, 6);
   const k = p.hp / p.maxHp;
   ctx.fillStyle = k > 0.5 ? '#5fd36b' : k > 0.25 ? '#ffd166' : '#ff4d4d';
@@ -304,6 +314,7 @@ function frame(now) {
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
 Sprites.build();
+Sprites.loadRae();
 buildTiles();
 Input.init(canvas);
 UI.init();

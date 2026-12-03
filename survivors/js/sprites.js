@@ -158,18 +158,20 @@ const Sprites = {
       g.beginPath(); g.arc(0, 2, 6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ccc'; g.fillRect(-2, -7, 4, 5);
     });
   },
-  buildPlayer(col) {
-    const r = 14;
-    this.player = makeSprite(44, g => {
-      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, r * 1.05, r * 0.95, r * 0.32, 0, 0, TAU); g.fill();
-      g.fillStyle = shade(col, -0.25); g.beginPath(); g.ellipse(-r * 0.4, r * 0.85, 5, 4, 0, 0, TAU); g.ellipse(r * 0.4, r * 0.85, 5, 4, 0, 0, TAU); g.fill();
-      g.fillStyle = col; g.strokeStyle = '#0b0f0a'; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = '#ffe3c4'; g.beginPath(); g.ellipse(r * 0.3, -r * 0.15, r * 0.55, r * 0.45, 0, 0, TAU); g.fill();
-      g.fillStyle = '#111'; g.beginPath(); g.arc(r * 0.15, -r * 0.2, 2, 0, TAU); g.arc(r * 0.55, -r * 0.2, 2, 0, TAU); g.fill();
-    });
-    this.playerFlash = flashOf(this.player);
-    this.playerL = flipOf(this.player);
-    this.playerFlashL = flipOf(this.playerFlash);
+  // Rae's sprite sheet (plus a white copy for hit flashes). Until it loads, a plain circle stands in.
+  loadRae() {
+    const img = new Image();
+    img.onload = () => {
+      this.rae = img;
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      this.raeFlash = c;
+      UI.drawPortrait();
+    };
+    img.src = RAE.src;
   },
 };

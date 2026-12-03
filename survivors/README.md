@@ -1,8 +1,11 @@
-# Survivors (working title)
+# Rae Rabbit vs the Frogs (working title)
 
 A mobile-first "survivors"-style game (bullet-heaven / horde survival), separate from the
 Lilypad Park game in the folder above. Plain HTML5 canvas + JavaScript, no dependencies, works
-offline. **All art and sound are placeholders**: theme still to be decided.
+offline.
+
+**Theme:** Rae Rabbit, a well-loved plush bunny, fighting off the frogs. Rae is pixel art from
+PixelLab (see below); the enemies, weapons, pickups and sounds are still placeholders.
 
 ## How to play it
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
@@ -28,13 +31,29 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
   everything on screen).
 - Enemies that fall far behind get moved back to the edge of the screen, so the pressure stays on.
 
-## Survivors
-| | Starting weapon | Bonus |
-|---|---|---|
-| Knight | Cleaver Slash | +1 armor, +20 health |
-| Mage | Spark Bolt | weapons fire 10% faster |
-| Ranger | Throwing Knives | 15% faster movement |
-| Druid | Thorn Aura | heals 0.4/s, +10% area |
+## Rae Rabbit
+Rae is the hero. She walks in 8 directions with an 8-frame walk cycle, and stands still facing
+the last way she moved. Before each run you pick her starting weapon, each with a small perk:
+
+| Starting weapon | Perk |
+|---|---|
+| Cleaver Slash | +1 armor, +20 health |
+| Spark Bolt | weapons fire 10% faster |
+| Throwing Knives | 15% faster movement |
+| Thorn Aura | heals 0.4/s, +10% area |
+
+### Her art
+`art/rae.png` was made with PixelLab's API from a written description (not the photo):
+*a small, soft, well-loved plush toy bunny standing upright; fuzzy light brown, sandy-beige fur;
+very large, wide, rounded floppy ears with pale dusty-pink insides; tiny black beady eyes set wide
+apart; a small soft peach-pink nose and no mouth; round head, chubby body, short stubby arms and
+legs; a short-sleeved black t-shirt with a small bright red cross on the chest.*
+Created with `create-character-v3` (64x64, low top-down view, 8 directions, seed 4242), then
+animated with the `walking` template action (v3, 8 frames per direction). The sheet is a grid of
+84x84 cells: one row per direction (south, south-east, east, north-east, north, north-west, west,
+south-west), column 0 standing, columns 1-8 the walk cycle. Size, frame rate and placement are in
+`RAE` in `js/data.js`. The PixelLab character id is `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so
+more animations (idle, hurt, attack) can be added to the same character later.
 
 ## Weapons
 Spark Bolt (shoots the nearest enemy), Throwing Knives (thrown the way you're moving),
@@ -49,7 +68,7 @@ Attractor (pickup range), Wisdom (experience).
 
 ## Tuning
 Everything numeric is in `js/data.js`: weapon stats and what each level adds, passives,
-characters, enemy stats, the wave table (which enemies, how many per second, minimum on screen),
+Rae's starting kits, enemy stats, the wave table (which enemies, how many per second, minimum on screen),
 events, the 15-minute win time, the enemy cap (420), and the XP curve.
 
 Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
@@ -61,7 +80,8 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
 - `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens
-- `js/sprites.js`: the placeholder art (drawn in code, cached as images)
+- `js/sprites.js`: loads Rae's sprite sheet; the other placeholder art is drawn in code and cached as images
+- `art/rae.png`: Rae's sprite sheet (PixelLab)
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks

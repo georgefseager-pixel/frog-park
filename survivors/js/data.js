@@ -66,12 +66,22 @@ for (const id in PASSIVES) PASSIVES[id].id = id;
 
 const MAX_WEAPONS = 6, MAX_PASSIVES = 6;
 
-// ---------- Characters ----------
-const CHARACTERS = [
-  { id: 'knight', name: 'Knight', color: '#4a7bd1', weapon: 'slash', bonus: { armor: 1, maxHp: 20 }, desc: 'Cleaver Slash. Tough: +1 armor, +20 health.' },
-  { id: 'mage',   name: 'Mage',   color: '#b05ad1', weapon: 'bolt',  bonus: { cooldown: -0.1 },       desc: 'Spark Bolt. Weapons fire 10% faster.' },
-  { id: 'ranger', name: 'Ranger', color: '#4fae5a', weapon: 'knife', bonus: { speed: 0.15 },          desc: 'Throwing Knives. 15% faster on foot.' },
-  { id: 'druid',  name: 'Druid',  color: '#c9a13b', weapon: 'aura',  bonus: { recovery: 0.4, area: 0.1 }, desc: 'Thorn Aura. Slowly heals, +10% area.' },
+// ---------- Rae Rabbit ----------
+// Pixel art from PixelLab: art/rae.png is a grid of 84x84 cells, one row per direction
+// (in RAE.dirs order), column 0 = standing still, columns 1-8 = the walk cycle.
+const RAE = {
+  src: 'art/rae.png', cell: 84, walkFrames: 8, walkFps: 10,
+  dirs: ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'],
+  scale: 0.8,   // world units per sprite pixel (she's about 50 units tall)
+  liftY: 6,     // draw the sprite this far up so her feet sit on the player's position
+};
+
+// Starting kits: Rae picks one weapon to start the run with, each with a small perk.
+const KITS = [
+  { weapon: 'slash', bonus: { armor: 1, maxHp: 20 },     desc: 'Tough: +1 armor, +20 health.' },
+  { weapon: 'bolt',  bonus: { cooldown: -0.1 },          desc: 'Weapons fire 10% faster.' },
+  { weapon: 'knife', bonus: { speed: 0.15 },             desc: '15% faster on foot.' },
+  { weapon: 'aura',  bonus: { recovery: 0.4, area: 0.1 }, desc: 'Slowly heals, +10% area.' },
 ];
 
 // ---------- Enemies ----------
