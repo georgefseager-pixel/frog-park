@@ -67,7 +67,7 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 |---|---|---|
 | **Tiggle Taggle** | small, bright lime green, little dark grey tie | the basic fodder; hops in from the start |
 | **Frighead** | just a floating lime-green frog head | fast and fragile, weaves through the air; comes in swarms that sweep across the screen |
-| **Fraggle Friggle** | charcoal grey, skeleton onesie with a little red heart | sturdier, from 2:00; creeps with its arms up and a toothy chomp |
+| **Fraggle Friggle** | charcoal grey with glowing red eyes, skeleton onesie with a little red heart | sturdier, from 2:00; creeps with its arms up and a toothy chomp |
 | **Tilly Tealbottom** | big sky-blue frog in a fluffy dressing gown | slow and tanky, from 3:00; sleepwalks with her arms out and stops now and then for a drowsy moment |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
