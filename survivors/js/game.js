@@ -194,11 +194,13 @@ function buildTiles() {
     const c = document.createElement('canvas'); c.width = c.height = S * k;
     const g = c.getContext('2d'); g.scale(k, k);
     g.fillStyle = '#3b5a2c'; g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 14; i++) { // soft patches, drawn wrapped so tiles join seamlessly
+    seed = 7; // every variant shares the same patches (wrapped), so neighbouring tiles join seamlessly
+    for (let i = 0; i < 14; i++) {
       g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,200,.04)';
       const x = rnd() * S, y = rnd() * S, rx = 20 + rnd() * 40, ry = 14 + rnd() * 30, a = rnd() * 3;
       for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, TAU); g.fill(); }
     }
+    seed = 100 + v * 977; // tufts, stones and flowers differ per variant
     g.strokeStyle = '#4f7a3a'; g.lineWidth = 1.5;
     for (let i = 0; i < 40; i++) { // grass tufts
       const x = rnd() * S, y = rnd() * S;
@@ -315,6 +317,7 @@ window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
 Sprites.build();
 Sprites.loadRae();
+Sprites.loadEnemyArt();
 buildTiles();
 Input.init(canvas);
 UI.init();

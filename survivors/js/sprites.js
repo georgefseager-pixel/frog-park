@@ -22,6 +22,15 @@ function flashOf(spr) { // white silhouette for hit flashes
   c.size = spr.size;
   return c;
 }
+function whiteOf(img) { // white silhouette of an image (hit flash)
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 function flipOf(spr) { // mirrored copy, so sprites can face left without save/restore per draw
   const c = document.createElement('canvas');
   c.width = spr.width; c.height = spr.height;
@@ -158,18 +167,28 @@ const Sprites = {
       g.beginPath(); g.arc(0, 2, 6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ccc'; g.fillRect(-2, -7, 4, 5);
     });
   },
+  // Frog sprite sheets from PixelLab. Each gets a mirrored copy (for moving left) and white
+  // copies for hit flashes. Until a sheet loads, that frog uses its placeholder shape.
+  loadEnemyArt() {
+    this.enemyArt = {};
+    for (const id in ENEMIES) {
+      const a = ENEMIES[id].art;
+      if (!a) continue;
+      const img = new Image();
+      img.onload = () => {
+        const flash = whiteOf(img);
+        a.cell = img.height; a.cols = Math.round(img.width / img.height);
+        this.enemyArt[id] = { img, flip: flipOf(img), flash, flashFlip: flipOf(flash) };
+      };
+      img.src = a.src;
+    }
+  },
   // Rae's sprite sheet (plus a white copy for hit flashes). Until it loads, a plain circle stands in.
   loadRae() {
     const img = new Image();
     img.onload = () => {
       this.rae = img;
-      const c = document.createElement('canvas');
-      c.width = img.width; c.height = img.height;
-      const g = c.getContext('2d');
-      g.drawImage(img, 0, 0);
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-      this.raeFlash = c;
+      this.raeFlash = whiteOf(img);
       UI.drawPortrait();
     };
     img.src = RAE.src;

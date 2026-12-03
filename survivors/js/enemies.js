@@ -15,7 +15,7 @@ const Enemies = {
       id: nextEnemyId++, def: d, type, x, y, r: d.r, hp, maxHp: hp,
       speed: d.speed * rand(0.92, 1.08), dmg: d.dmg, kx: 0, ky: 0, flash: 0, dead: false,
       face: 1, phase: Math.random() * TAU, hitT: new Float32Array(MAX_WEAPONS).fill(-99),
-      straight: null, life: 0, bossT: 4, charge: 0, cdx: 0, cdy: 0,
+      straight: null, life: 0, bossT: 4, charge: 0, cdx: 0, cdy: 0, napT: rand(2, 6), nap: 0,
     };
     if (extra) Object.assign(e, extra);
     G.enemies.push(e);
@@ -70,6 +70,10 @@ const Enemies = {
         let sp = e.speed;
         if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
         if (e.def.boss) sp = this.bossMove(e, dt, dx, dy);
+        if (e.def.sleepy) { // Tilly stops for a drowsy moment now and then
+          if (e.nap > 0) { e.nap -= dt; sp = 0; }
+          else if ((e.napT -= dt) <= 0) { e.nap = rand(0.8, 1.4); e.napT = rand(3, 6); }
+        }
         if (e.charge > 0) { e.x += e.cdx * dt; e.y += e.cdy * dt; }
         else { e.x += dx * sp * dt; e.y += dy * sp * dt; }
         e.x += e.kx * dt; e.y += e.ky * dt;
@@ -108,20 +112,41 @@ const Enemies = {
   },
 
   draw(ctx) {
-    const v = G.view, p = G.player, t = G.time;
+    const v = G.view, p = G.player, t = G.time, art = Sprites.enemyArt || {};
+    G.enemies.sort((a, b) => a.y - b.y); // nearer the bottom of the screen draws in front
+    ctx.imageSmoothingEnabled = false;
     for (const e of G.enemies) {
       if (Math.abs(e.x - p.x) > v.hw + 60 || Math.abs(e.y - p.y) > v.hh + 60) continue;
-      const fl = e.flash > 0;
-      const spr = e.face < 0 ? (fl ? Sprites.enemyFlashL : Sprites.enemyL)[e.type] : (fl ? Sprites.enemyFlash : Sprites.enemy)[e.type];
-      const sz = spr.size, bob = Math.sin(t * 10 + e.phase) * 0.06;
-      const w = sz * (1 - bob), h = sz * (1 + bob);
-      ctx.drawImage(spr, e.x - w / 2, e.y - h / 2 - sz * bob * 0.5, w, h);
-      if (e.def.elite || e.def.boss) {
+      const fl = e.flash > 0, A = art[e.type], d = e.def;
+      if (A) {
+        const a = d.art, c = a.cell, s = c * a.scale;
+        let col = 0;
+        if (a.frames && e.nap <= 0) { // ping-pong through the move frames
+          const n = Math.floor(t * a.fps + e.phase * 3) % (2 * a.frames - 2);
+          col = 1 + (n < a.frames ? n : 2 * a.frames - 2 - n);
+        }
+        const left = e.face < 0;
+        const sheet = left ? (fl ? A.flashFlip : A.flip) : (fl ? A.flash : A.img);
+        if (left) col = a.cols - 1 - col;
+        // shadow, then the frog standing on it (Frighead floats and bobs above its shadow)
+        const lift = d.float ? 14 + Math.sin(t * 4 + e.phase) * 4 : a.hop ? Math.abs(Math.sin(t * 7 + e.phase)) * 6 : 0;
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.8, e.r * (d.float ? 0.7 : 1), e.r * 0.32, 0, 0, TAU); ctx.fill();
+        const footY = d.float ? c * 0.75 : a.footY;
+        ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2, e.y + e.r * 0.8 - footY * a.scale - lift, s, s);
+      } else {
+        const spr = e.face < 0 ? (fl ? Sprites.enemyFlashL : Sprites.enemyL)[e.type] : (fl ? Sprites.enemyFlash : Sprites.enemy)[e.type];
+        const sz = spr.size, bob = Math.sin(t * 10 + e.phase) * 0.06;
+        const w = sz * (1 - bob), h = sz * (1 + bob);
+        ctx.drawImage(spr, e.x - w / 2, e.y - h / 2 - sz * bob * 0.5, w, h);
+      }
+      if (d.elite || d.boss) {
         const bw = e.r * 2, by = e.y - e.r * 1.5 - 8;
         ctx.fillStyle = '#000a'; ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 6);
-        ctx.fillStyle = e.def.boss ? '#ff3355' : '#ffd166'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
+        ctx.fillStyle = d.boss ? '#ff3355' : '#ffd166'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
     }
+    ctx.imageSmoothingEnabled = true;
   },
 };
 
@@ -193,7 +218,7 @@ const FX = {
   puff(x, y, col, n) {
     for (let i = 0; i < n && G.parts.length < 220; i++) {
       const a = rand(0, TAU), s = rand(30, 140);
-      G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(0.25, 0.5), col, size: rand(2, 5) });
+      G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(0.25, 0.5), col: i % 2 ? '#f6f1e4' : col, size: rand(2, 5) }); // fur and stuffing
     }
   },
   update(dt) {

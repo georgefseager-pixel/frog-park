@@ -84,13 +84,20 @@ const KITS = [
   { weapon: 'aura',  bonus: { recovery: 0.4, area: 0.1 }, desc: 'Slowly heals, +10% area.' },
 ];
 
-// ---------- Enemies ----------
+// ---------- Enemies: the frogs ----------
 // hp scales up over time (see Enemies.spawn). xp = value of the gem dropped.
+// art: PixelLab sprite sheet, one row of cells: column 0 standing, then the move frames (facing
+// right; mirrored in code when moving left), played forwards then backwards. footY = the pixel row of the feet in a cell,
+// scale = world units per sprite pixel. Enemies without art use the placeholder `shape`.
 const ENEMIES = {
-  blob:  { hp: 8,    speed: 50, dmg: 6,  r: 12, xp: 1,   color: '#6abf4b', shape: 'blob' },
-  bat:   { hp: 5,    speed: 88, dmg: 4,  r: 9,  xp: 1,   color: '#8a5cc2', shape: 'bat', wobble: true },
-  skull: { hp: 18,   speed: 60, dmg: 8,  r: 13, xp: 2,   color: '#ddd6c1', shape: 'skull' },
-  brute: { hp: 55,   speed: 38, dmg: 12, r: 20, xp: 3,   color: '#c2603d', shape: 'brute', kb: 0.5 },
+  tiggle:   { name: 'Tiggle Taggle',    hp: 8,  speed: 50, dmg: 6,  r: 11, xp: 1, color: '#8fcf4a', shape: 'blob',
+              art: { src: 'art/tiggle.png', frames: 8, fps: 12, scale: 0.75, footY: 58, hop: true } },
+  frighead: { name: 'Frighead',         hp: 5,  speed: 88, dmg: 4,  r: 10, xp: 1, color: '#8fcf4a', shape: 'bat', wobble: true, float: true,
+              art: { src: 'art/frighead.png', frames: 0, scale: 0.6 } },
+  fraggle:  { name: 'Fraggle Friggle',  hp: 18, speed: 60, dmg: 8,  r: 13, xp: 2, color: '#4a4a4a', shape: 'skull',
+              art: { src: 'art/fraggle.png', frames: 8, fps: 10, scale: 0.6, footY: 77 } },
+  tilly:    { name: 'Tilly Tealbottom', hp: 55, speed: 38, dmg: 12, r: 18, xp: 3, color: '#4cc3d6', shape: 'brute', kb: 0.5, sleepy: true,
+              art: { src: 'art/tilly.png', frames: 8, fps: 7, scale: 0.85, footY: 72 } },
   wisp:  { hp: 30,   speed: 76, dmg: 10, r: 12, xp: 2,   color: '#4fc3d9', shape: 'wisp' },
   elite: { hp: 400,  speed: 52, dmg: 18, r: 30, xp: 40,  color: '#e0b030', shape: 'brute', kb: 0.15, elite: true },
   boss:  { hp: 3000, speed: 60, dmg: 28, r: 46, xp: 150, color: '#c22a4a', shape: 'boss',  kb: 0,    boss: true },
@@ -100,25 +107,25 @@ for (const id in ENEMIES) ENEMIES[id].id = id;
 // ---------- Wave schedule ----------
 // From time t (seconds): which enemies spawn (weighted), how many per second, and the minimum on screen.
 const WAVES = [
-  { t: 0,   types: { blob: 1 },                       rate: 0.7, min: 10 },
-  { t: 30,  types: { blob: 3, bat: 1 },               rate: 1.2, min: 18 },
-  { t: 60,  types: { blob: 2, bat: 2 },               rate: 1.8, min: 30 },
-  { t: 120, types: { blob: 2, bat: 1, skull: 2 },     rate: 3.0, min: 50 },
-  { t: 180, types: { skull: 3, bat: 2, brute: 1 },    rate: 3.6, min: 70 },
-  { t: 240, types: { skull: 2, brute: 1, wisp: 1 },   rate: 4.2, min: 90 },
-  { t: 300, types: { brute: 2, wisp: 2, bat: 2 },     rate: 5.0, min: 110 },
-  { t: 420, types: { wisp: 2, brute: 2, skull: 2 },   rate: 6.0, min: 140 },
-  { t: 540, types: { wisp: 3, brute: 3, bat: 2 },     rate: 7.0, min: 170 },
-  { t: 660, types: { wisp: 3, brute: 4, skull: 2 },   rate: 8.0, min: 200 },
-  { t: 780, types: { wisp: 4, brute: 4, bat: 3 },     rate: 9.5, min: 240 },
+  { t: 0,   types: { tiggle: 1 },                       rate: 0.7, min: 10 },
+  { t: 30,  types: { tiggle: 3, frighead: 1 },               rate: 1.2, min: 18 },
+  { t: 60,  types: { tiggle: 2, frighead: 2 },               rate: 1.8, min: 30 },
+  { t: 120, types: { tiggle: 2, frighead: 1, fraggle: 2 },     rate: 3.0, min: 50 },
+  { t: 180, types: { fraggle: 3, frighead: 2, tilly: 1 },    rate: 3.6, min: 70 },
+  { t: 240, types: { fraggle: 2, tilly: 1, wisp: 1 },   rate: 4.2, min: 90 },
+  { t: 300, types: { tilly: 2, wisp: 2, frighead: 2 },     rate: 5.0, min: 110 },
+  { t: 420, types: { wisp: 2, tilly: 2, fraggle: 2 },   rate: 6.0, min: 140 },
+  { t: 540, types: { wisp: 3, tilly: 3, frighead: 2 },     rate: 7.0, min: 170 },
+  { t: 660, types: { wisp: 3, tilly: 4, fraggle: 2 },   rate: 8.0, min: 200 },
+  { t: 780, types: { wisp: 4, tilly: 4, frighead: 3 },     rate: 9.5, min: 240 },
 ];
 
 // One-off events: swarms fly straight across the screen, rings close in around you,
 // elites and bosses drop treasure chests.
 const EVENTS = [];
 for (let t = 120; t < 900; t += 60) if (t % 300) EVENTS.push({ t, type: 'elite' });
-for (let t = 75; t < 900; t += 150) EVENTS.push({ t, type: 'swarm', enemy: t < 400 ? 'bat' : 'wisp', count: 30 + Math.floor(t / 15) });
-for (let t = 150; t < 900; t += 150) EVENTS.push({ t, type: 'ring', enemy: t < 300 ? 'blob' : t < 600 ? 'skull' : 'brute', count: 32 + Math.floor(t / 20) });
+for (let t = 75; t < 900; t += 150) EVENTS.push({ t, type: 'swarm', enemy: t < 400 ? 'frighead' : 'wisp', count: 30 + Math.floor(t / 15) });
+for (let t = 150; t < 900; t += 150) EVENTS.push({ t, type: 'ring', enemy: t < 300 ? 'tiggle' : t < 600 ? 'fraggle' : 'tilly', count: 32 + Math.floor(t / 20) });
 EVENTS.push({ t: 300, type: 'boss' }, { t: 600, type: 'boss' }, { t: 840, type: 'boss' });
 EVENTS.sort((a, b) => a.t - b.t);
 

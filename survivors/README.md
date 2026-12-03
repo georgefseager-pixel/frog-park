@@ -4,8 +4,9 @@ A mobile-first "survivors"-style game (bullet-heaven / horde survival), separate
 Lilypad Park game in the folder above. Plain HTML5 canvas + JavaScript, no dependencies, works
 offline.
 
-**Theme:** Rae Rabbit, a well-loved plush bunny, fighting off the frogs. Rae is pixel art from
-PixelLab (see below); the enemies, weapons, pickups and sounds are still placeholders.
+**Theme:** Rae Rabbit, a well-loved plush bunny, fighting off an army of plush frogs. Rae and
+the first four frogs are pixel art from PixelLab (see below); the rest of the enemies, the
+weapons, pickups and sounds are still placeholders.
 
 ## How to play it
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
@@ -55,6 +56,32 @@ south-west), column 0 standing, columns 1-8 the walk cycle. Size, frame rate and
 `RAE` in `js/data.js`. The PixelLab character id is `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so
 more animations (idle, hurt, attack) can be added to the same character later.
 
+## The frogs
+Inspired by a real collection of plush frogs. All drawn with PixelLab from written descriptions,
+sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
+bead eyes on two round bumps on top of its head, two tiny stitched nostrils, a wide stitched
+smile, short stubby arms, short legs with big flat rounded feet*. Each has one move animation
+(south-east view, played forwards then backwards, mirrored when moving left).
+
+| Frog | Look | In the game |
+|---|---|---|
+| **Tiggle Taggle** | small, bright lime green, little dark grey tie | the basic fodder; hops in from the start |
+| **Frighead** | just a floating lime-green frog head | fast and fragile, weaves through the air; comes in swarms that sweep across the screen |
+| **Fraggle Friggle** | charcoal grey, skeleton onesie with a little red heart | sturdier, from 2:00; creeps with its arms up and a toothy chomp |
+| **Tilly Tealbottom** | big sky-blue frog in a fluffy dressing gown | slow and tanky, from 3:00; sleepwalks with her arms out and stops now and then for a drowsy moment |
+
+When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
+
+Still placeholders, planned: **Fig** (rainbow, fast; replaces the cyan wisp), **Cino** (latte-themed
+golden swirl frog; the elite), and the bosses **Rhubarb** (royal guard, 5:00), **Peppermint**
+(gingerbread, 10:00) and **Friggle Fraggle** (the main frog, in a suit; the final boss at 14:00).
+Later: **Chriggle Chraggle** (Christmas jumper), **Princess** (pink pyjamas) and
+**Mermiggle Mermaggle** (sparkly lime green, mermaid tail).
+
+PixelLab character ids: Tiggle Taggle `e3c2eac7-d9c4-481c-871f-3c1b108b9c62`, Fraggle Friggle
+`55c4149c-6ce4-4760-af62-3f3479ea4e42`, Tilly Tealbottom `9d2d6670-5ac7-4d40-8ea0-702157a50d1d`
+(Frighead is a single image). Sheet layout and sizes: `art` on each frog in `js/data.js`.
+
 ## Weapons
 Spark Bolt (shoots the nearest enemy), Throwing Knives (thrown the way you're moving),
 Cleaver Slash (side slash through everything), Orbit Stones (circle around you for a few
@@ -80,8 +107,8 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
 - `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens
-- `js/sprites.js`: loads Rae's sprite sheet; the other placeholder art is drawn in code and cached as images
-- `art/rae.png`: Rae's sprite sheet (PixelLab)
+- `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
+- `art/`: PixelLab sprite sheets for Rae and the frogs
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks
