@@ -1,0 +1,73 @@
+'use strict';
+// Experience gems and floor pickups (heal, magnet, bomb, treasure chest).
+
+const Pickups = {
+  gem(x, y, v) {
+    if (G.gems.length >= 350) { // too many on the floor: fold the value into an existing gem
+      G.gems[Math.floor(Math.random() * G.gems.length)].v += v;
+      return;
+    }
+    G.gems.push({ x: x + rand(-4, 4), y: y + rand(-4, 4), v, fly: false, sp: 0 });
+  },
+  drop(kind, x, y) { G.items.push({ kind, x, y, t: Math.random() * 5, fly: false, sp: 0 }); },
+
+  update(dt) {
+    const p = G.player, mag = 60 * G.stats.magnet, mag2 = mag * mag, grab = p.r + 6;
+    for (const g of G.gems) {
+      const d2 = dist2(g.x, g.y, p.x, p.y);
+      if (!g.fly && d2 < mag2) { g.fly = true; g.sp = -110; }
+      if (!g.fly) continue;
+      g.sp += 1500 * dt;
+      const d = Math.sqrt(d2) || 1, step = Math.min(g.sp * dt, d);
+      g.x += (p.x - g.x) / d * step; g.y += (p.y - g.y) / d * step;
+      if (d < grab) { g.dead = true; Game.addXp(g.v); Sfx.gem(); }
+    }
+    G.gems = G.gems.filter(g => !g.dead);
+
+    for (const it of G.items) {
+      it.t += dt;
+      const d2 = dist2(it.x, it.y, p.x, p.y);
+      if (!it.fly && it.kind !== 'chest' && d2 < mag2) { it.fly = true; it.sp = -80; }
+      if (it.fly) {
+        it.sp += 1200 * dt;
+        const d = Math.sqrt(d2) || 1, step = Math.min(it.sp * dt, d);
+        it.x += (p.x - it.x) / d * step; it.y += (p.y - it.y) / d * step;
+      }
+      if (d2 < (p.r + 16) * (p.r + 16)) { it.dead = true; this.collect(it); }
+    }
+    G.items = G.items.filter(it => !it.dead);
+  },
+
+  collect(it) {
+    const p = G.player;
+    if (it.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 30); Sfx.pick(); FX.puff(p.x, p.y, '#ff4d6d', 10); }
+    else if (it.kind === 'magnet') { for (const g of G.gems) { g.fly = true; g.sp = Math.max(g.sp, 200); } Sfx.pick(); }
+    else if (it.kind === 'bomb') {
+      const v = G.view;
+      for (const e of G.enemies) {
+        if (e.dead || Math.abs(e.x - p.x) > v.hw || Math.abs(e.y - p.y) > v.hh) continue;
+        if (e.def.boss || e.def.elite) Enemies.hit(e, 300, null, 0, 0, 0); else Enemies.kill(e);
+      }
+      G.fx.push({ kind: 'boom', x: p.x, y: p.y, r: Math.hypot(v.hw, v.hh), t: 0, life: 0.5 });
+      UI.flash(); Sfx.boom();
+    } else if (it.kind === 'chest') Game.openChest();
+  },
+
+  draw(ctx) {
+    const v = G.view, p = G.player;
+    for (const g of G.gems) {
+      if (Math.abs(g.x - p.x) > v.hw + 20 || Math.abs(g.y - p.y) > v.hh + 20) continue;
+      const spr = Sprites.gem[g.v < 5 ? 0 : g.v < 25 ? 1 : 2], s = spr.size * (g.v >= 25 ? 1.3 : 1);
+      ctx.drawImage(spr, g.x - s / 2, g.y - s / 2, s, s);
+    }
+    for (const it of G.items) {
+      if (Math.abs(it.x - p.x) > v.hw + 30 || Math.abs(it.y - p.y) > v.hh + 30) continue;
+      const spr = Sprites.pickup[it.kind], s = spr.size, bob = Math.sin(it.t * 4) * 3;
+      if (it.kind === 'chest') {
+        ctx.fillStyle = `rgba(255,209,102,${0.25 + 0.15 * Math.sin(it.t * 5)})`;
+        ctx.beginPath(); ctx.arc(it.x, it.y, 26, 0, TAU); ctx.fill();
+      }
+      ctx.drawImage(spr, it.x - s / 2, it.y - s / 2 + bob, s, s);
+    }
+  },
+};

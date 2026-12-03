@@ -1,0 +1,175 @@
+'use strict';
+// Placeholder art, drawn once into offscreen canvases and then stamped with drawImage (fast).
+const SPR_SCALE = 2; // render sprites at 2x for crispness on high-dpi phones
+
+function makeSprite(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = Math.ceil(size * SPR_SCALE);
+  const g = c.getContext('2d');
+  g.scale(SPR_SCALE, SPR_SCALE);
+  g.translate(size / 2, size / 2);
+  draw(g);
+  c.size = size;
+  return c;
+}
+function flashOf(spr) { // white silhouette for hit flashes
+  const c = document.createElement('canvas');
+  c.width = spr.width; c.height = spr.height;
+  const g = c.getContext('2d');
+  g.drawImage(spr, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  c.size = spr.size;
+  return c;
+}
+function flipOf(spr) { // mirrored copy, so sprites can face left without save/restore per draw
+  const c = document.createElement('canvas');
+  c.width = spr.width; c.height = spr.height;
+  const g = c.getContext('2d');
+  g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(spr, 0, 0);
+  c.size = spr.size;
+  return c;
+}
+function eyes(g, x, y, gap, r, pupil = '#111', white = '#fff') {
+  for (const s of [-1, 1]) {
+    g.fillStyle = white; g.beginPath(); g.arc(x + s * gap, y, r, 0, TAU); g.fill();
+    g.fillStyle = pupil; g.beginPath(); g.arc(x + s * gap + r * 0.35, y, r * 0.55, 0, TAU); g.fill();
+  }
+}
+function shade(hex, amt) { // darken (amt<0) / lighten (amt>0) a #rrggbb colour
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => clamp(Math.round(v + amt * 255), 0, 255);
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+
+const SHAPES = {
+  blob(g, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, r * 0.85, r, r * 0.3, 0, 0, TAU); g.fill();
+    g.fillStyle = col; g.strokeStyle = shade(col, -0.35); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-r, r * 0.8); g.quadraticCurveTo(-r * 1.05, -r, 0, -r); g.quadraticCurveTo(r * 1.05, -r, r, r * 0.8); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-r * 0.4, -r * 0.45, r * 0.25, r * 0.15, -0.5, 0, TAU); g.fill();
+    eyes(g, r * 0.1, -r * 0.05, r * 0.32, r * 0.22);
+  },
+  bat(g, r, col) {
+    g.fillStyle = shade(col, -0.15);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * 0.4, -r * 0.2); g.lineTo(s * r * 1.6, -r * 0.8); g.lineTo(s * r * 1.3, r * 0.1); g.lineTo(s * r * 1.0, -r * 0.05); g.lineTo(s * r * 0.7, r * 0.4); g.closePath(); g.fill(); }
+    g.fillStyle = col; g.beginPath(); g.arc(0, 0, r * 0.75, 0, TAU); g.fill();
+    g.fillStyle = '#ff4a4a'; g.beginPath(); g.arc(-r * 0.25, -r * 0.1, r * 0.16, 0, TAU); g.arc(r * 0.25, -r * 0.1, r * 0.16, 0, TAU); g.fill();
+  },
+  skull(g, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, r * 0.95, r * 0.8, r * 0.25, 0, 0, TAU); g.fill();
+    g.fillStyle = col; g.strokeStyle = shade(col, -0.4); g.lineWidth = 2;
+    g.beginPath(); g.arc(0, -r * 0.15, r * 0.85, 0, TAU); g.fill(); g.stroke();
+    g.fillRect(-r * 0.45, r * 0.4, r * 0.9, r * 0.45); g.strokeRect(-r * 0.45, r * 0.4, r * 0.9, r * 0.45);
+    g.fillStyle = '#1a1a1a';
+    g.beginPath(); g.arc(-r * 0.32, -r * 0.15, r * 0.22, 0, TAU); g.arc(r * 0.32, -r * 0.15, r * 0.22, 0, TAU); g.fill();
+    g.fillRect(-r * 0.05, r * 0.15, r * 0.1, r * 0.15);
+    for (let i = -1; i <= 1; i++) g.fillRect(i * r * 0.22 - 1, r * 0.45, 2, r * 0.35);
+  },
+  brute(g, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, r * 0.9, r, r * 0.3, 0, 0, TAU); g.fill();
+    g.fillStyle = shade(col, 0.25);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * 0.5, -r * 0.7); g.lineTo(s * r * 0.85, -r * 1.25); g.lineTo(s * r * 0.85, -r * 0.55); g.fill(); }
+    g.fillStyle = col; g.strokeStyle = shade(col, -0.35); g.lineWidth = 2.5;
+    g.beginPath(); g.roundRect(-r * 0.9, -r * 0.8, r * 1.8, r * 1.65, r * 0.45); g.fill(); g.stroke();
+    eyes(g, r * 0.1, -r * 0.15, r * 0.35, r * 0.2, '#111', '#ffe9a8');
+    g.strokeStyle = '#111'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(-r * 0.55, -r * 0.5); g.lineTo(-r * 0.1, -r * 0.35); g.moveTo(r * 0.75, -r * 0.5); g.lineTo(r * 0.3, -r * 0.35); g.stroke();
+    g.fillStyle = '#3a1410'; g.fillRect(-r * 0.35, r * 0.3, r * 0.8, r * 0.18);
+  },
+  wisp(g, r, col) {
+    const grd = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.5);
+    grd.addColorStop(0, 'rgba(255,255,255,.9)'); grd.addColorStop(0.4, col); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.beginPath(); g.arc(0, 0, r * 1.5, 0, TAU); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-r * 0.7, 0); g.quadraticCurveTo(-r * 1.4, r * 0.6, -r * 1.5, r * 1.1); g.quadraticCurveTo(-r * 0.5, r * 0.9, 0, r * 0.6); g.fill();
+    g.fillStyle = '#123'; g.beginPath(); g.arc(-r * 0.05, -r * 0.1, r * 0.15, 0, TAU); g.arc(r * 0.4, -r * 0.1, r * 0.15, 0, TAU); g.fill();
+  },
+  boss(g, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, r * 0.9, r, r * 0.3, 0, 0, TAU); g.fill();
+    g.fillStyle = '#f0e0c0';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * 0.35, -r * 0.6); g.quadraticCurveTo(s * r * 1.1, -r * 0.9, s * r * 0.9, -r * 1.35); g.quadraticCurveTo(s * r * 0.7, -r * 0.8, s * r * 0.15, -r * 0.7); g.fill(); }
+    g.fillStyle = col; g.strokeStyle = shade(col, -0.4); g.lineWidth = 3;
+    g.beginPath(); g.arc(0, 0, r * 0.85, 0, TAU); g.fill(); g.stroke();
+    eyes(g, r * 0.1, -r * 0.15, r * 0.35, r * 0.22, '#111', '#ffdf3a');
+    g.fillStyle = '#2a0610'; g.beginPath(); g.ellipse(r * 0.1, r * 0.35, r * 0.45, r * 0.2, 0, 0, TAU); g.fill();
+    g.fillStyle = '#fff';
+    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(r * (0.1 + i * 0.16) - 4, r * 0.2); g.lineTo(r * (0.1 + i * 0.16) + 4, r * 0.2); g.lineTo(r * (0.1 + i * 0.16), r * 0.34); g.fill(); }
+  },
+};
+
+const Sprites = {
+  enemy: {}, enemyFlash: {}, enemyL: {}, enemyFlashL: {}, player: null, gem: [], pickup: {}, proj: {},
+  build() {
+    for (const id in ENEMIES) {
+      const d = ENEMIES[id], size = d.r * (d.shape === 'bat' ? 3.6 : 3);
+      this.enemy[id] = makeSprite(size, g => SHAPES[d.shape](g, d.r, d.color));
+      this.enemyFlash[id] = flashOf(this.enemy[id]);
+      this.enemyL[id] = flipOf(this.enemy[id]);
+      this.enemyFlashL[id] = flipOf(this.enemyFlash[id]);
+    }
+    this.gem = ['#5aa9ff', '#5fd36b', '#ff5a6a'].map(col => makeSprite(18, g => {
+      g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 0); g.lineTo(0, 7); g.lineTo(-5, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(0, -5); g.lineTo(2.5, -0.5); g.lineTo(0, 0); g.fill();
+    }));
+    this.pickup.heal = makeSprite(30, g => { // heart
+      g.fillStyle = '#ff4d6d'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, 9); g.bezierCurveTo(-14, -1, -8, -13, 0, -5); g.bezierCurveTo(8, -13, 14, -1, 0, 9); g.fill(); g.stroke();
+    });
+    this.pickup.magnet = makeSprite(30, g => {
+      g.lineWidth = 6; g.strokeStyle = '#d83a3a'; g.beginPath(); g.arc(0, -1, 8, Math.PI, 0); g.stroke();
+      g.beginPath(); g.moveTo(-8, -1); g.lineTo(-8, 7); g.moveTo(8, -1); g.lineTo(8, 7); g.stroke();
+      g.strokeStyle = '#ddd'; g.beginPath(); g.moveTo(-8, 5); g.lineTo(-8, 10); g.moveTo(8, 5); g.lineTo(8, 10); g.stroke();
+    });
+    this.pickup.bomb = makeSprite(30, g => {
+      g.fillStyle = '#222'; g.strokeStyle = '#aaa'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 2, 9, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = '#c8a060'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, -6); g.quadraticCurveTo(8, -12, 12, -10); g.stroke();
+      g.fillStyle = '#ffd166'; g.beginPath(); g.arc(12, -10, 2.5, 0, TAU); g.fill();
+    });
+    this.pickup.chest = makeSprite(40, g => {
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 12, 16, 5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#8b5a2b'; g.strokeStyle = '#3d2410'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(-14, -8, 28, 20, 3); g.fill(); g.stroke();
+      g.fillStyle = '#a86e36'; g.beginPath(); g.roundRect(-14, -14, 28, 9, [6, 6, 0, 0]); g.fill(); g.stroke();
+      g.fillStyle = '#ffd166'; g.fillRect(-14, -6, 28, 3); g.fillRect(-3, -8, 6, 8);
+    });
+    this.proj.bolt = makeSprite(24, g => {
+      const grd = g.createRadialGradient(0, 0, 0, 0, 0, 10);
+      grd.addColorStop(0, '#fff'); grd.addColorStop(0.35, '#9fe0ff'); grd.addColorStop(1, 'rgba(60,140,255,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill();
+    });
+    this.proj.knife = makeSprite(26, g => {
+      g.fillStyle = '#e8eef5'; g.strokeStyle = '#6b7785'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(11, 0); g.lineTo(-2, -3); g.lineTo(-2, 3); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#7a4a22'; g.fillRect(-9, -2, 7, 4);
+    });
+    this.proj.axe = makeSprite(34, g => {
+      g.fillStyle = '#7a4a22'; g.fillRect(-2, -13, 4, 26);
+      g.fillStyle = '#cfd6de'; g.strokeStyle = '#555'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(2, -11); g.quadraticCurveTo(15, -10, 13, 2); g.quadraticCurveTo(8, -3, 2, -2); g.closePath(); g.fill(); g.stroke();
+    });
+    this.proj.stone = makeSprite(26, g => {
+      g.fillStyle = '#b8a4ff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-3, -3, 3, 0, TAU); g.fill();
+    });
+    this.proj.flask = makeSprite(20, g => {
+      g.fillStyle = '#8fe37a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, 2, 6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ccc'; g.fillRect(-2, -7, 4, 5);
+    });
+  },
+  buildPlayer(col) {
+    const r = 14;
+    this.player = makeSprite(44, g => {
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, r * 1.05, r * 0.95, r * 0.32, 0, 0, TAU); g.fill();
+      g.fillStyle = shade(col, -0.25); g.beginPath(); g.ellipse(-r * 0.4, r * 0.85, 5, 4, 0, 0, TAU); g.ellipse(r * 0.4, r * 0.85, 5, 4, 0, 0, TAU); g.fill();
+      g.fillStyle = col; g.strokeStyle = '#0b0f0a'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#ffe3c4'; g.beginPath(); g.ellipse(r * 0.3, -r * 0.15, r * 0.55, r * 0.45, 0, 0, TAU); g.fill();
+      g.fillStyle = '#111'; g.beginPath(); g.arc(r * 0.15, -r * 0.2, 2, 0, TAU); g.arc(r * 0.55, -r * 0.2, 2, 0, TAU); g.fill();
+    });
+    this.playerFlash = flashOf(this.player);
+    this.playerL = flipOf(this.player);
+    this.playerFlashL = flipOf(this.playerFlash);
+  },
+};

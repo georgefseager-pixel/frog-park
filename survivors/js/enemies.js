@@ -1,0 +1,220 @@
+'use strict';
+// Enemies: spawning (waves + events), chasing, crowding, taking damage and dying.
+// Also the small visual effects they make (damage numbers, death puffs).
+
+let nextEnemyId = 1;
+
+const Enemies = {
+  spawn(type, x, y, extra) {
+    const d = ENEMIES[type];
+    const t = G.time / 60;
+    let hp = d.hp * (1 + t * 0.3);
+    if (d.elite || d.boss) hp = d.hp * (1 + G.time / 600) * (1 + G.level * 0.03);
+    if (x === undefined) { const p = edgePoint(d.r); x = p.x; y = p.y; }
+    const e = {
+      id: nextEnemyId++, def: d, type, x, y, r: d.r, hp, maxHp: hp,
+      speed: d.speed * rand(0.92, 1.08), dmg: d.dmg, kx: 0, ky: 0, flash: 0, dead: false,
+      face: 1, phase: Math.random() * TAU, hitT: new Float32Array(MAX_WEAPONS).fill(-99),
+      straight: null, life: 0, bossT: 4, charge: 0, cdx: 0, cdy: 0,
+    };
+    if (extra) Object.assign(e, extra);
+    G.enemies.push(e);
+    return e;
+  },
+
+  hit(e, dmg, w, nx, ny, kbOverride) {
+    if (e.dead) return;
+    dmg *= rand(0.9, 1.1);
+    e.hp -= dmg; e.flash = 0.1;
+    if (w) w.dmgDone += dmg;
+    const kb = (kbOverride !== undefined ? kbOverride : (w ? w.s.knockback : 1)) * (e.def.kb !== undefined ? e.def.kb : 1);
+    if (kb > 0 && !e.straight) { e.kx += nx * 260 * kb; e.ky += ny * 260 * kb; }
+    FX.number(e.x, e.y - e.r, dmg);
+    Sfx.hit();
+    if (e.hp <= 0) this.kill(e);
+  },
+
+  kill(e, silent) {
+    e.dead = true;
+    if (silent) return;
+    G.kills++;
+    Pickups.gem(e.x, e.y, e.def.xp);
+    if (e.def.elite || e.def.boss) {
+      Pickups.drop('chest', e.x, e.y);
+      if (e.def.boss) { Pickups.gem(e.x + 20, e.y, 50); Pickups.drop('heal', e.x - 20, e.y); }
+    } else {
+      const r = Math.random();
+      if (r < 0.006) Pickups.drop('heal', e.x, e.y);
+      else if (r < 0.008) Pickups.drop('magnet', e.x, e.y);
+      else if (r < 0.0095) Pickups.drop('bomb', e.x, e.y);
+    }
+    FX.puff(e.x, e.y, e.def.color, e.def.boss ? 30 : e.def.elite ? 16 : 5);
+    Sfx.kill();
+  },
+
+  update(dt) {
+    const p = G.player, v = G.view;
+    const farR = Math.max(v.hw, v.hh) * 1.8 + 120;
+    const decay = Math.exp(-9 * dt);
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (e.flash > 0) e.flash -= dt;
+      if (e.straight) { // swarm members fly straight across and leave
+        e.x += e.straight.vx * dt; e.y += e.straight.vy * dt;
+        e.life -= dt;
+        if (e.life <= 0) { this.kill(e, true); continue; }
+      } else {
+        let dx = p.x - e.x, dy = p.y - e.y;
+        const d = Math.hypot(dx, dy) || 1;
+        dx /= d; dy /= d;
+        let sp = e.speed;
+        if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
+        if (e.def.boss) sp = this.bossMove(e, dt, dx, dy);
+        if (e.charge > 0) { e.x += e.cdx * dt; e.y += e.cdy * dt; }
+        else { e.x += dx * sp * dt; e.y += dy * sp * dt; }
+        e.x += e.kx * dt; e.y += e.ky * dt;
+        e.kx *= decay; e.ky *= decay;
+        // anything that falls far behind gets moved back to the edge of the screen
+        if (d > farR) { const q = edgePoint(e.r); e.x = q.x; e.y = q.y; }
+      }
+      e.face = p.x < e.x ? -1 : 1;
+      // keep the crowd from stacking on one spot
+      let n = 0;
+      G.grid.query(e.x, e.y, e.r * 2, o => {
+        if (o === e) return false;
+        const mx = e.x - o.x, my = e.y - o.y, min = (e.r + o.r) * 0.85, d2 = mx * mx + my * my;
+        if (d2 >= min * min) return false;
+        const dd = Math.sqrt(d2) || 0.01, push = (min - dd) / dd * (o.r / (e.r + o.r)) * (e.def.boss ? 0.1 : 0.6);
+        e.x += mx * push; e.y += my * push;
+        return ++n >= 6;
+      });
+      // touching the player
+      const rr = e.r * 0.85 + p.r * 0.8;
+      if (dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg);
+    }
+    G.enemies = G.enemies.filter(e => !e.dead);
+  },
+
+  // Bosses walk at you, stop to wind up (flashing), then charge.
+  bossMove(e, dt, dx, dy) {
+    if (e.charge > 0) { e.charge -= dt; return 0; }
+    e.bossT -= dt;
+    if (e.bossT < 0.8) {
+      if (Math.floor(e.bossT * 10) % 2 === 0) e.flash = 0.05;
+      if (e.bossT <= 0) { e.bossT = rand(4, 6); e.charge = 0.8; e.cdx = dx * e.speed * 4; e.cdy = dy * e.speed * 4; }
+      return 0;
+    }
+    return e.speed;
+  },
+
+  draw(ctx) {
+    const v = G.view, p = G.player, t = G.time;
+    for (const e of G.enemies) {
+      if (Math.abs(e.x - p.x) > v.hw + 60 || Math.abs(e.y - p.y) > v.hh + 60) continue;
+      const fl = e.flash > 0;
+      const spr = e.face < 0 ? (fl ? Sprites.enemyFlashL : Sprites.enemyL)[e.type] : (fl ? Sprites.enemyFlash : Sprites.enemy)[e.type];
+      const sz = spr.size, bob = Math.sin(t * 10 + e.phase) * 0.06;
+      const w = sz * (1 - bob), h = sz * (1 + bob);
+      ctx.drawImage(spr, e.x - w / 2, e.y - h / 2 - sz * bob * 0.5, w, h);
+      if (e.def.elite || e.def.boss) {
+        const bw = e.r * 2, by = e.y - e.r * 1.5 - 8;
+        ctx.fillStyle = '#000a'; ctx.fillRect(e.x - bw / 2 - 1, by - 1, bw + 2, 6);
+        ctx.fillStyle = e.def.boss ? '#ff3355' : '#ffd166'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
+      }
+    }
+  },
+};
+
+// A random point just outside the visible area, around the player.
+function edgePoint(r) {
+  const v = G.view, p = G.player, m = 30 + r;
+  const w = v.hw + m, h = v.hh + m;
+  const per = 4 * (w + h);
+  let s = Math.random() * per;
+  if (s < 2 * w) return { x: p.x - w + s, y: p.y - h };
+  s -= 2 * w;
+  if (s < 2 * w) return { x: p.x - w + s, y: p.y + h };
+  s -= 2 * w;
+  if (s < 2 * h) return { x: p.x - w, y: p.y - h + s };
+  s -= 2 * h;
+  return { x: p.x + w, y: p.y - h + s };
+}
+
+// ---------- Spawner ----------
+const Spawner = {
+  acc: 0, evIdx: 0,
+  reset() { this.acc = 0; this.evIdx = 0; },
+  wave() {
+    let w = WAVES[0];
+    for (const x of WAVES) if (G.time >= x.t) w = x;
+    return w;
+  },
+  update(dt) {
+    const wave = this.wave();
+    this.acc += wave.rate * dt;
+    let n = Math.floor(this.acc);
+    this.acc -= n;
+    const alive = G.enemies.length;
+    if (alive < wave.min) n = Math.max(n, Math.min(8, wave.min - alive));
+    for (let i = 0; i < n && G.enemies.length < MAX_ENEMIES; i++) Enemies.spawn(weightedPick(wave.types));
+    while (this.evIdx < EVENTS.length && EVENTS[this.evIdx].t <= G.time) this.event(EVENTS[this.evIdx++]);
+  },
+  event(ev) {
+    const p = G.player, v = G.view;
+    if (ev.type === 'elite') Enemies.spawn('elite');
+    else if (ev.type === 'boss') { Enemies.spawn('boss'); UI.banner('A boss approaches!'); Sfx.warn(); }
+    else if (ev.type === 'ring') {
+      const R = Math.max(v.hw, v.hh) + 40;
+      for (let i = 0; i < ev.count; i++) {
+        const a = i / ev.count * TAU;
+        Enemies.spawn(ev.enemy, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R);
+      }
+      UI.banner('Surrounded!');
+    } else if (ev.type === 'swarm') {
+      const a = rand(0, TAU), cx = Math.cos(a), cy = Math.sin(a);
+      const R = Math.hypot(v.hw, v.hh) + 40, sp = 170;
+      for (let i = 0; i < ev.count; i++) {
+        const off = rand(-260, 260), back = rand(0, 160);
+        const x = p.x - cx * (R + back) - cy * off, y = p.y - cy * (R + back) + cx * off;
+        Enemies.spawn(ev.enemy, x, y, { straight: { vx: cx * sp, vy: cy * sp }, life: (2 * R + 200) / sp });
+      }
+      UI.banner('Here they come!');
+    }
+  },
+};
+
+// ---------- Visual effects ----------
+const FX = {
+  number(x, y, v) {
+    if (!G.settings.numbers) return;
+    if (G.nums.length > 70) G.nums.shift();
+    G.nums.push({ x: x + rand(-6, 6), y, v: Math.max(1, Math.round(v)), t: 0 });
+  },
+  puff(x, y, col, n) {
+    for (let i = 0; i < n && G.parts.length < 220; i++) {
+      const a = rand(0, TAU), s = rand(30, 140);
+      G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, life: rand(0.25, 0.5), col, size: rand(2, 5) });
+    }
+  },
+  update(dt) {
+    for (const n of G.nums) { n.t += dt; n.y -= 30 * dt; }
+    G.nums = G.nums.filter(n => n.t < 0.6);
+    const k = Math.exp(-4 * dt);
+    for (const q of G.parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= k; q.vy *= k; }
+    G.parts = G.parts.filter(q => q.t < q.life);
+  },
+  draw(ctx) {
+    for (const q of G.parts) {
+      ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col;
+      ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const n of G.nums) {
+      ctx.globalAlpha = n.t < 0.4 ? 1 : 1 - (n.t - 0.4) / 0.2;
+      ctx.fillStyle = '#000'; ctx.fillText(n.v, n.x + 1, n.y + 1);
+      ctx.fillStyle = '#fff'; ctx.fillText(n.v, n.x, n.y);
+    }
+    ctx.globalAlpha = 1;
+  },
+};
