@@ -93,7 +93,10 @@ const COSTUMES = [
   { id: 'pjs', soon: true, name: 'Sleepy Rae', short: 'Sleepy', src: 'art/rae_pjs.png',
     look: 'Starry pyjamas and a floppy nightcap.', weapon: 'slash', bonus: { armor: 1, maxHp: 20 }, perk: '+1 armor, +20 health.' },
   { id: 'fairy', soon: true, name: 'Fairy Rae', short: 'Fairy', src: 'art/rae_fairy.png',
-    look: 'Sparkly wings and a frilly tutu.', weapon: 'storm', bonus: { might: 0.1 }, perk: '+10% damage.' },].filter(c => !c.soon); // soon = art not made yet
+    look: 'Sparkly wings and a frilly tutu.', weapon: 'storm', bonus: { might: 0.1 }, perk: '+10% damage.' },
+  { id: 'frog', soon: true, name: 'Froggy Rae', short: 'Froggy', src: 'art/rae_frog.png',
+    look: 'A frog onesie, to blend in with the enemy. It does not work.', weapon: 'pool', bonus: { magnet: 0.4 }, perk: '+40% pickup range (long frog tongue).' },
+].filter(c => !c.soon); // soon = art not made yet
 
 // ---------- Enemies: the frogs ----------
 // hp scales up over time (see Enemies.spawn). xp = value of the gem dropped.
