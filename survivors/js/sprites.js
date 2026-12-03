@@ -106,6 +106,87 @@ const SHAPES = {
   },
 };
 
+// ---------- Rae's toy-box weapons ----------
+// Each takes a canvas context centred on the toy, about 24 units across.
+const TOY_PAL = [ // [fill, outline]
+  ['#ff8fb8', '#b8436f'], ['#ffd25e', '#b8862a'], ['#8fe0c0', '#3f9b7a'], ['#b9a2ff', '#6d55c0'], ['#7fc8ff', '#3478b0'],
+];
+const TOY = {
+  button(g, [f, e]) { // a sewing button
+    g.fillStyle = f; g.strokeStyle = e; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.stroke();
+    g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, 6, 0, TAU); g.stroke(); g.globalAlpha = 1;
+    g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(-2.3, -2.3); g.lineTo(2.3, 2.3); g.moveTo(2.3, -2.3); g.lineTo(-2.3, 2.3); g.stroke();
+    g.fillStyle = e; for (const [x, y] of [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3]]) { g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill(); }
+  },
+  carrot(g) { // pointing right
+    g.fillStyle = '#4fbf4a'; g.strokeStyle = '#2a7a2a'; g.lineWidth = 1.1;
+    for (const a of [-0.5, 0, 0.5]) { g.save(); g.translate(-6, 0); g.rotate(Math.PI + a); g.beginPath(); g.ellipse(4.5, 0, 5, 1.8, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
+    g.fillStyle = '#ff9a3c'; g.strokeStyle = '#b85a14'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(13, 0); g.quadraticCurveTo(2, -5.5, -6, -4.2); g.quadraticCurveTo(-8, 0, -6, 4.2); g.quadraticCurveTo(2, 5.5, 13, 0); g.fill(); g.stroke();
+    g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -3.5); g.lineTo(1, -1.5); g.moveTo(4, 2.8); g.lineTo(6, 1); g.moveTo(-3, 3.5); g.lineTo(-1.5, 2); g.stroke();
+  },
+  pom(g, [f, e]) { // fluffy yarn pom-pom
+    for (const [col, r] of [[e, 4.2], [f, 3.4]]) {
+      g.fillStyle = col;
+      for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; g.beginPath(); g.arc(Math.cos(a) * 7.5, Math.sin(a) * 7.5, r, 0, TAU); g.fill(); }
+    }
+    g.fillStyle = f; g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill();
+    g.strokeStyle = e; g.globalAlpha = 0.45; g.lineWidth = 1;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; g.beginPath(); g.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); g.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(-3.5, -3.5, 2.6, 0, TAU); g.fill();
+  },
+  block(g, [f, e], letter) { // wooden alphabet block
+    g.fillStyle = '#f3dcb0'; g.strokeStyle = '#8a6236'; g.lineWidth = 1.6;
+    g.beginPath(); g.roundRect(-10, -10, 20, 20, 3); g.fill(); g.stroke();
+    g.strokeStyle = f; g.lineWidth = 2.4; g.beginPath(); g.roundRect(-7, -7, 14, 14, 2); g.stroke();
+    g.fillStyle = e; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 0, 1);
+  },
+  star(g) { // a sleepy little star with a face
+    g.fillStyle = '#ffe066'; g.strokeStyle = '#c98a12'; g.lineWidth = 1.6; g.lineJoin = 'round';
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 11; g.lineTo(Math.cos(a) * r, Math.sin(a) * r + 1); }
+    g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#6b4510'; g.lineWidth = 1.1; g.lineCap = 'round';
+    g.beginPath(); g.arc(-2.6, 1, 1.2, 0, Math.PI); g.moveTo(3.8, 1); g.arc(2.6, 1, 1.2, 0, Math.PI); g.stroke(); // closed, happy eyes
+    g.fillStyle = 'rgba(255,120,150,.6)'; g.beginPath(); g.arc(-4.5, 3.3, 1.3, 0, TAU); g.arc(4.5, 3.3, 1.3, 0, TAU); g.fill();
+  },
+  bottle(g) { // bubble bath bottle
+    g.fillStyle = '#8fe0ff'; g.strokeStyle = '#3478b0'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(-3, -10, 6, 4, 1); g.fill(); g.stroke();
+    g.fillStyle = '#ff9ccf'; g.strokeStyle = '#b0447f'; g.lineWidth = 1.4;
+    g.beginPath(); g.roundRect(-6.5, -6, 13, 15, 4); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 2, 3.2, 0, TAU); g.fill();
+    g.strokeStyle = '#8fd0f0'; g.lineWidth = 1; g.beginPath(); g.arc(0, 2, 3.2, 0, TAU); g.stroke();
+  },
+  heart(g, f, e) {
+    g.fillStyle = f; g.strokeStyle = e; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(0, 9); g.bezierCurveTo(-12, 1, -9, -10, 0, -4); g.bezierCurveTo(9, -10, 12, 1, 0, 9); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(-4.5, -3, 1.8, 0, TAU); g.fill();
+  },
+  feather(g) {
+    g.fillStyle = '#fffaf5'; g.strokeStyle = '#c9b8d8'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(1, 0, 7, 3, 0, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-8, 0); g.lineTo(7, 0); g.stroke();
+  },
+  pillow(g) {
+    g.fillStyle = '#fdf3ff'; g.strokeStyle = '#a98cc8'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-11, -7); g.quadraticCurveTo(0, -4, 11, -7); g.quadraticCurveTo(8, 0, 11, 7); g.quadraticCurveTo(0, 4, -11, 7); g.quadraticCurveTo(-8, 0, -11, -7); g.fill(); g.stroke();
+    g.setLineDash([2, 2]); g.strokeStyle = '#d6bfe8'; g.beginPath(); g.roundRect(-7, -3.5, 14, 7, 2); g.stroke(); g.setLineDash([]);
+  },
+};
+// Card / HUD icons for each weapon
+const TOY_ICONS = {
+  bolt: g => { g.save(); g.translate(-4, 3); TOY.button(g, TOY_PAL[0]); g.restore(); g.save(); g.translate(5, -4); g.scale(0.75, 0.75); TOY.button(g, TOY_PAL[4]); g.restore(); },
+  knife: g => { g.rotate(-0.6); TOY.carrot(g); },
+  slash: g => { g.rotate(-0.15); g.scale(1.15, 1.15); TOY.pillow(g); g.save(); g.translate(8, -9); g.rotate(-0.6); g.scale(0.55, 0.55); TOY.feather(g); g.restore(); },
+  orbit: g => { for (const [x, y, i] of [[-6, 5, 0], [6, 5, 2], [0, -5, 1]]) { g.save(); g.translate(x, y); g.scale(0.6, 0.6); TOY.pom(g, TOY_PAL[i]); g.restore(); } },
+  aura: g => TOY.heart(g, '#ff7fb0', '#c2477a'),
+  axe: g => { g.rotate(-0.2); TOY.block(g, TOY_PAL[0], 'A'); },
+  storm: g => TOY.star(g),
+  pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
+};
+
 const Sprites = {
   enemy: {}, enemyFlash: {}, shot: {}, enemyL: {}, enemyFlashL: {}, player: null, gem: [], pickup: {}, proj: {},
   build() {
@@ -142,26 +223,21 @@ const Sprites = {
       g.fillStyle = '#a86e36'; g.beginPath(); g.roundRect(-14, -14, 28, 9, [6, 6, 0, 0]); g.fill(); g.stroke();
       g.fillStyle = '#ffd166'; g.fillRect(-14, -6, 28, 3); g.fillRect(-3, -8, 6, 8);
     });
-    this.proj.bolt = makeSprite(24, g => {
-      const grd = g.createRadialGradient(0, 0, 0, 0, 0, 10);
-      grd.addColorStop(0, '#fff'); grd.addColorStop(0.35, '#9fe0ff'); grd.addColorStop(1, 'rgba(60,140,255,0)');
-      g.fillStyle = grd; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill();
+    // Rae's toy-box weapons (drawn by TOY below; the same drawings make the card icons)
+    TOY_PAL.forEach((c, i) => {
+      this.proj['button' + i] = makeSprite(24, g => TOY.button(g, c));
+      this.proj['pom' + i] = makeSprite(28, g => TOY.pom(g, c));
     });
-    this.proj.knife = makeSprite(26, g => {
-      g.fillStyle = '#e8eef5'; g.strokeStyle = '#6b7785'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(11, 0); g.lineTo(-2, -3); g.lineTo(-2, 3); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#7a4a22'; g.fillRect(-9, -2, 7, 4);
-    });
-    this.proj.axe = makeSprite(34, g => {
-      g.fillStyle = '#7a4a22'; g.fillRect(-2, -13, 4, 26);
-      g.fillStyle = '#cfd6de'; g.strokeStyle = '#555'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(2, -11); g.quadraticCurveTo(15, -10, 13, 2); g.quadraticCurveTo(8, -3, 2, -2); g.closePath(); g.fill(); g.stroke();
-    });
-    this.proj.stone = makeSprite(26, g => {
-      g.fillStyle = '#b8a4ff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
-      g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-3, -3, 3, 0, TAU); g.fill();
-    });
+    'ABC'.split('').forEach((l, i) => { this.proj['block' + i] = makeSprite(30, g => TOY.block(g, TOY_PAL[i], l)); });
+    this.proj.carrot = makeSprite(30, g => TOY.carrot(g));
+    this.proj.bottle = makeSprite(24, g => TOY.bottle(g));
+    this.proj.star = makeSprite(30, g => TOY.star(g));
+    this.proj.heart = makeSprite(14, g => { g.scale(0.6, 0.6); TOY.heart(g, '#ff7fb0', '#c2477a'); });
+    this.proj.feather = makeSprite(18, g => TOY.feather(g));
+    for (const id in TOY_ICONS) {
+      const c = makeSprite(30, g => TOY_ICONS[id](g));
+      if (WEAPONS[id]) WEAPONS[id].img = c.toDataURL();
+    }
     this.shot.mint = makeSprite(22, g => { // peppermint swirl sweet
       g.fillStyle = '#fff'; g.strokeStyle = '#7a1020'; g.lineWidth = 1.2;
       g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill();
@@ -173,10 +249,6 @@ const Sprites = {
       g.fillStyle = '#7fd6ff'; g.strokeStyle = '#1f6fa8'; g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(0, -6, -6, 0); g.quadraticCurveTo(0, 6, 8, 0); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(2, -1.5, 1.6, 0, TAU); g.fill();
-    });
-    this.proj.flask = makeSprite(20, g => {
-      g.fillStyle = '#8fe37a'; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(0, 2, 6, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#ccc'; g.fillRect(-2, -7, 4, 5);
     });
   },
   // Frog sprite sheets from PixelLab. Each gets a mirrored copy (for moving left) and white

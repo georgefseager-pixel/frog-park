@@ -5,8 +5,8 @@ Lilypad Park game in the folder above. Plain HTML5 canvas + JavaScript, no depen
 offline.
 
 **Theme:** Rae Rabbit, a well-loved plush bunny, fighting off an army of plush frogs. Rae and
-all twelve frogs are pixel art from PixelLab (see below); the weapons, pickups and sounds are
-still placeholders.
+all twelve frogs are pixel art from PixelLab (see below); the floor pickups and sounds are still
+placeholders.
 
 ## How to play it
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
@@ -88,7 +88,7 @@ PixelLab character ids (Frighead is a single image):
 | Frog | Character id |
 |---|---|
 | Tiggle Taggle | `e3c2eac7-d9c4-481c-871f-3c1b108b9c62` |
-| Fraggle Friggle | `55c4149c-6ce4-4760-af62-3f3479ea4e42` |
+| Fraggle Friggle | `5538866f-d596-477f-8581-879ee0d62f8f` |
 | Tilly Tealbottom | `9d2d6670-5ac7-4d40-8ea0-702157a50d1d` |
 | Fig | `d38de69c-2de5-4d79-ba5d-6754e03f245d` |
 | Cino | `7ac0c30b-6c63-4642-81ee-c42f19649bc9` |
@@ -101,15 +101,25 @@ PixelLab character ids (Frighead is a single image):
  Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons
-Spark Bolt (shoots the nearest enemy), Throwing Knives (thrown the way you're moving),
-Cleaver Slash (side slash through everything), Orbit Stones (circle around you for a few
-seconds), Thorn Aura (constant damage field), Hurl Axe (big arcs, passes through several enemies),
-Storm Call (lightning on random enemies on screen), Acid Flask (damaging pools).
+Rae fights with whatever is in the toy box. All drawn in code (`TOY` in `js/sprites.js`); the
+same drawings are the icons on the cards and in the HUD.
+
+| Weapon | What it does |
+|---|---|
+| **Pillow Fight** | a fluffy pillow whump to the side, through everything, feathers flying |
+| **Button Blaster** | pings coloured sewing buttons at the nearest frog |
+| **Carrot Darts** | flings carrots the way Rae is moving |
+| **Pom-Pom Parade** | fluffy pom-poms circle Rae for a few seconds |
+| **Cuddle Zone** | a pink ring of hearts; frogs inside keep getting squished |
+| **ABC Blocks** | wooden alphabet blocks lobbed high, bonking through several frogs |
+| **Wishing Stars** | sleepy little stars fall on random frogs on screen and burst |
+| **Bubble Bath** | lobs bottles of bubble bath that leave bubbly puddles |
 
 ## Passive items
-Power (damage), Plating (armor), Vitality (max health), Regrowth (healing), Haste (cooldowns),
-Reach (area), Swiftness (move speed), Persistence (duration), Multishot (+1 projectile),
-Attractor (pickup range), Wisdom (experience).
+Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),
+Sugar Rush (cooldowns), Long Ears (area), Bunny Hop (move speed), Bedtime Story (duration),
+Double Trouble (+1 projectile), Fridge Magnet (pickup range), Gold Star (experience).
+The heal option when everything is maxed is a Cookie.
 
 ## Tuning
 Everything numeric is in `js/data.js`: weapon stats and what each level adds, passives,

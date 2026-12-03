@@ -6,42 +6,42 @@
 // area / speed are multipliers (1 = normal, so area: 0.2 means +20%); duration is in seconds.
 const WEAPONS = {
   bolt: {
-    name: 'Spark Bolt', icon: '⚡', desc: 'Fires at the nearest enemy.',
+    name: 'Button Blaster', icon: '🔘', desc: 'Pings spare sewing buttons at the nearest frog.',
     base: { damage: 10, cooldown: 1.1, amount: 1, area: 1, speed: 1, pierce: 1, duration: 1.6, knockback: 1 },
     levels: [{ amount: 1 }, { cooldown: -0.2 }, { amount: 1 }, { damage: 10 }, { amount: 1 }, { pierce: 1 }, { damage: 10 }],
   },
   knife: {
-    name: 'Throwing Knives', icon: '🗡️', desc: 'Fast blades thrown the way you are moving.',
+    name: 'Carrot Darts', icon: '🥕', desc: 'Flings carrots the way Rae is hopping.',
     base: { damage: 7, cooldown: 0.9, amount: 1, area: 1, speed: 1, pierce: 1, duration: 1, knockback: 0.5 },
     levels: [{ amount: 1 }, { amount: 1, damage: 5 }, { amount: 1 }, { pierce: 1 }, { amount: 1 }, { amount: 1, damage: 5 }, { pierce: 1 }],
   },
   slash: {
-    name: 'Cleaver Slash', icon: '⚔️', desc: 'Slashes to your side, through everything in the way.',
+    name: 'Pillow Fight', icon: '🛏️', desc: 'A big fluffy pillow whump to the side. Feathers everywhere.',
     base: { damage: 12, cooldown: 1.35, amount: 1, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 1 },
     levels: [{ amount: 1 }, { damage: 5 }, { damage: 5, area: 0.1 }, { damage: 5 }, { damage: 5, area: 0.1 }, { damage: 5 }, { damage: 5 }],
   },
   orbit: {
-    name: 'Orbit Stones', icon: '🌀', desc: 'Stones circle around you for a while.',
+    name: 'Pom-Pom Parade', icon: '🧶', desc: 'Fluffy pom-poms bounce in circles around Rae.',
     base: { damage: 10, cooldown: 3, amount: 1, area: 1, speed: 1, pierce: 999, duration: 3, knockback: 1.5 },
     levels: [{ amount: 1 }, { speed: 0.3, area: 0.25 }, { duration: 0.5, damage: 10 }, { amount: 1 }, { speed: 0.3, area: 0.25 }, { duration: 0.5, damage: 10 }, { amount: 1 }],
   },
   aura: {
-    name: 'Thorn Aura', icon: '🌵', desc: 'Hurts enemies near you, over and over.',
+    name: 'Cuddle Zone', icon: '💗', desc: 'Too much love. Frogs that come close get squished, over and over.',
     base: { damage: 5, cooldown: 0.75, amount: 1, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 0.35 },
     levels: [{ area: 0.2 }, { damage: 2 }, { cooldown: -0.1, damage: 1 }, { area: 0.2 }, { damage: 2 }, { area: 0.2 }, { damage: 3 }],
   },
   axe: {
-    name: 'Hurl Axe', icon: '🪓', desc: 'Thrown high in an arc, cutting through crowds.',
+    name: 'ABC Blocks', icon: '🧱', desc: 'Wooden toy blocks lobbed high, bonking through crowds.',
     base: { damage: 20, cooldown: 2.2, amount: 1, area: 1, speed: 1, pierce: 3, duration: 3, knockback: 1 },
     levels: [{ amount: 1 }, { damage: 20 }, { pierce: 2 }, { amount: 1 }, { damage: 20 }, { pierce: 2 }, { damage: 20 }],
   },
   storm: {
-    name: 'Storm Call', icon: '🌩️', desc: 'Lightning strikes random enemies on screen.',
+    name: 'Wishing Stars', icon: '🌟', desc: 'Sleepy little stars drop out of the sky onto random frogs.',
     base: { damage: 15, cooldown: 2.6, amount: 2, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 0 },
     levels: [{ amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }],
   },
   pool: {
-    name: 'Acid Flask', icon: '🧪', desc: 'Leaves a pool that hurts everything standing in it.',
+    name: 'Bubble Bath', icon: '🫧', desc: 'Lobs bubble bath. Frogs hate bath time.',
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
     levels: [{ amount: 1, area: 0.2 }, { damage: 5, duration: 0.5 }, { amount: 1, area: 0.2 }, { damage: 5, duration: 0.3 }, { amount: 1, area: 0.2 }, { damage: 5, duration: 0.3 }, { damage: 5 }],
   },
@@ -50,17 +50,17 @@ for (const id in WEAPONS) { WEAPONS[id].id = id; WEAPONS[id].max = WEAPONS[id].l
 
 // ---------- Passive items ----------
 const PASSIVES = {
-  might:    { name: 'Power',       icon: '💪', max: 5, per: { might: 0.1 },     desc: '+10% damage' },
-  armor:    { name: 'Plating',     icon: '🛡️', max: 5, per: { armor: 1 },       desc: 'Take 1 less damage per hit' },
-  maxhp:    { name: 'Vitality',    icon: '❤️', max: 5, per: { maxHp: 20 },      desc: '+20 max health' },
-  regen:    { name: 'Regrowth',    icon: '💚', max: 5, per: { recovery: 0.3 },  desc: 'Heal 0.3 health per second' },
-  haste:    { name: 'Haste',       icon: '⏱️', max: 5, per: { cooldown: -0.08 }, desc: 'Weapons fire 8% more often' },
-  reach:    { name: 'Reach',       icon: '⭕', max: 5, per: { area: 0.1 },      desc: '+10% weapon area' },
-  swift:    { name: 'Swiftness',   icon: '👟', max: 5, per: { speed: 0.1 },     desc: '+10% move speed' },
-  linger:   { name: 'Persistence', icon: '⏳', max: 5, per: { duration: 0.15 }, desc: 'Weapon effects last 15% longer' },
-  multi:    { name: 'Multishot',   icon: '➕', max: 2, per: { amount: 1 },      desc: '+1 projectile for every weapon' },
-  magnet:   { name: 'Attractor',   icon: '🧲', max: 5, per: { magnet: 0.4 },    desc: '+40% pickup range' },
-  wisdom:   { name: 'Wisdom',      icon: '📖', max: 5, per: { growth: 0.1 },    desc: '+10% experience' },
+  might:    { name: 'Grumpy Face',    icon: '😤', max: 5, per: { might: 0.1 },     desc: '+10% damage' },
+  armor:    { name: 'Patches',        icon: '🩹', max: 5, per: { armor: 1 },       desc: 'Take 1 less damage per hit' },
+  maxhp:    { name: 'Extra Stuffing', icon: '🧸', max: 5, per: { maxHp: 20 },      desc: '+20 max health' },
+  regen:    { name: 'Cup of Cocoa',   icon: '☕', max: 5, per: { recovery: 0.3 },  desc: 'Heal 0.3 health per second' },
+  haste:    { name: 'Sugar Rush',     icon: '🍭', max: 5, per: { cooldown: -0.08 }, desc: 'Weapons fire 8% more often' },
+  reach:    { name: 'Long Ears',      icon: '🐰', max: 5, per: { area: 0.1 },      desc: '+10% weapon area' },
+  swift:    { name: 'Bunny Hop',      icon: '🐇', max: 5, per: { speed: 0.1 },     desc: '+10% move speed' },
+  linger:   { name: 'Bedtime Story',  icon: '📚', max: 5, per: { duration: 0.15 }, desc: 'Weapon effects last 15% longer' },
+  multi:    { name: 'Double Trouble', icon: '✌️', max: 2, per: { amount: 1 },      desc: '+1 projectile for every weapon' },
+  magnet:   { name: 'Fridge Magnet',  icon: '🧲', max: 5, per: { magnet: 0.4 },    desc: '+40% pickup range' },
+  wisdom:   { name: 'Gold Star',      icon: '⭐', max: 5, per: { growth: 0.1 },    desc: '+10% experience' },
 };
 for (const id in PASSIVES) PASSIVES[id].id = id;
 
@@ -95,7 +95,7 @@ const ENEMIES = {
   frighead: { name: 'Frighead',         hp: 5,  speed: 88, dmg: 4,  r: 10, xp: 1, color: '#8fcf4a', shape: 'bat', wobble: true, float: true,
               art: { src: 'art/frighead.png', frames: 0, scale: 0.6 } },
   fraggle:  { name: 'Fraggle Friggle',  hp: 18, speed: 60, dmg: 8,  r: 13, xp: 2, color: '#4a4a4a', shape: 'skull',
-              art: { src: 'art/fraggle.png', frames: 8, fps: 10, scale: 0.6, top: 13, footY: 77 } },
+              art: { src: 'art/fraggle.png', frames: 8, fps: 10, scale: 0.6, top: 13, footY: 75 } },
   tilly:    { name: 'Tilly Tealbottom', hp: 55, speed: 38, dmg: 12, r: 18, xp: 3, color: '#4cc3d6', shape: 'brute', kb: 0.5, sleepy: true,
               art: { src: 'art/tilly.png', frames: 8, fps: 7, scale: 0.85, top: 12, footY: 72 } },
   fig:       { name: 'Fig',               hp: 30, speed: 80, dmg: 10, r: 12, xp: 2, color: '#e2463f', shape: 'wisp', rainbow: true,

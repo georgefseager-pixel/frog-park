@@ -3,6 +3,9 @@
 
 const $ = id => document.getElementById(id);
 
+// Weapons have drawn toy icons (see TOY_ICONS); passives use emoji.
+const iconHTML = (d, cls = '') => d.img ? `<img class="wimg ${cls}" src="${d.img}" alt="">` : d.icon;
+
 const UI = {
   selKit: 0, hudCache: {}, bannerT: null, openedAt: 0,
 
@@ -32,7 +35,7 @@ const UI = {
     KITS.forEach((kit, i) => {
       const w = WEAPONS[kit.weapon], b = document.createElement('button');
       b.className = 'char' + (i === this.selKit ? ' sel' : '');
-      b.innerHTML = `<div class="kicon">${w.icon}</div><div><b>${w.name}</b><span>${kit.desc}</span></div>`;
+      b.innerHTML = `<div class="kicon">${iconHTML(w)}</div><div><b>${w.name}</b><span>${kit.desc}</span></div>`;
       b.onclick = () => { this.selKit = i; try { localStorage.setItem('surv.kit', i); } catch (_) {} this.buildChars(); };
       box.appendChild(b);
     });
@@ -64,7 +67,7 @@ const UI = {
     const inv = G.weapons.map(w => w.id + w.level).join() + '|' + G.passives.map(q => q.id + q.level).join();
     if (c.inv !== inv) {
       c.inv = inv;
-      $('wslots').innerHTML = G.weapons.map(w => `<div class="slot">${w.def.icon}<i>${w.level >= w.def.max ? 'MAX' : w.level}</i></div>`).join('');
+      $('wslots').innerHTML = G.weapons.map(w => `<div class="slot">${iconHTML(w.def)}<i>${w.level >= w.def.max ? 'MAX' : w.level}</i></div>`).join('');
       $('pslots').innerHTML = G.passives.map(q => `<div class="slot passive">${q.def.icon}<i>${q.level}</i></div>`).join('');
     }
   },
@@ -72,14 +75,14 @@ const UI = {
   cardHTML(ch) {
     let icon, name, tag, desc, cls = ch.kind;
     if (ch.kind === 'weapon') {
-      const d = WEAPONS[ch.id]; icon = d.icon; name = d.name;
+      const d = WEAPONS[ch.id]; icon = iconHTML(d); name = d.name;
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = ch.level === 1 ? d.desc : describeLevel(d.levels[ch.level - 2]);
     } else if (ch.kind === 'passive') {
       const d = PASSIVES[ch.id]; icon = d.icon; name = d.name;
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = d.desc;
-    } else if (ch.kind === 'heal') { icon = '🍖'; name = 'Snack'; tag = ''; desc = 'Restore 40 health.'; }
+    } else if (ch.kind === 'heal') { icon = '🍪'; name = 'Cookie'; tag = ''; desc = 'Restore 40 health.'; }
     return `<div class="ic">${icon}</div><div><b>${name}</b>${tag}<p>${desc}</p></div>`;
   },
   showLevelUp(choices) {
@@ -98,7 +101,7 @@ const UI = {
     this.open('chest');
   },
   invHTML(withDmg) {
-    const rows = G.weapons.map(w => `<div><span>${w.def.icon} ${w.def.name} <small>LV ${w.level}</small></span><span>${withDmg ? Math.round(w.dmgDone).toLocaleString() + ' dmg' : ''}</span></div>`);
+    const rows = G.weapons.map(w => `<div><span>${iconHTML(w.def, 'inl')} ${w.def.name} <small>LV ${w.level}</small></span><span>${withDmg ? Math.round(w.dmgDone).toLocaleString() + ' dmg' : ''}</span></div>`);
     return rows.concat(G.passives.map(q => `<div><span>${q.def.icon} ${q.def.name} <small>LV ${q.level}</small></span><span></span></div>`)).join('');
   },
   showPause() { $('pauseInv').innerHTML = this.invHTML(true); this.open('pause'); },
@@ -106,7 +109,7 @@ const UI = {
     $('overTitle').textContent = win ? 'You survived!' : 'You died';
     $('overStats').innerHTML = `Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` + (best ? '<br><b>New best!</b>' : '');
     $('overDmg').innerHTML = G.weapons.slice().sort((a, b) => b.dmgDone - a.dmgDone)
-      .map(w => `<div><span>${w.def.icon} ${w.def.name} <small>LV ${w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
+      .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${w.def.name} <small>LV ${w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
     this.open('over');
   },
   banner(text) {

@@ -92,20 +92,34 @@ const Weapons = {
   },
 
   drawGround(ctx) {
-    for (const f of G.fx) {
+    for (const f of G.fx) { // bubble bath puddles
       if (f.kind !== 'pool') continue;
       const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.15);
-      ctx.globalAlpha = 0.55 * fade;
-      ctx.fillStyle = '#7bdc5a';
-      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.92 + 0.08 * Math.sin(f.t * 8)), 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.8 * fade; ctx.strokeStyle = '#c8ff9a'; ctx.lineWidth = 2; ctx.stroke();
+      const r = f.r * (0.94 + 0.06 * Math.sin(f.t * 6));
+      ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = '#bfe3ff';
+      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#ffd1ec';
+      ctx.beginPath(); ctx.arc(f.x - r * 0.2, f.y - r * 0.15, r * 0.55, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + f.seed, d = r * (0.15 + 0.7 * ((j * 0.37 + f.seed) % 1));
+        const br = (2.5 + (j % 3) * 2) * (0.85 + 0.15 * Math.sin(f.t * 4 + j));
+        const bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.8 - Math.sin(f.t * 3 + j) * 2;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx - br * 0.35, by - br * 0.35, br * 0.25, 0, TAU); ctx.fill();
+      }
       ctx.globalAlpha = 1;
     }
-    for (const w of G.weapons) if (w.id === 'aura') {
-      const r = auraRadius(w), pulse = 1 + Math.sin(G.time * 5) * 0.03;
-      ctx.fillStyle = 'rgba(170,255,140,0.13)';
-      ctx.strokeStyle = 'rgba(200,255,170,0.45)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(G.player.x, G.player.y, r * pulse, 0, TAU); ctx.fill(); ctx.stroke();
+    for (const w of G.weapons) if (w.id === 'aura') { // Cuddle Zone: a soft pink ring of hearts
+      const p = G.player, r = auraRadius(w), pulse = 1 + Math.sin(G.time * 5) * 0.03;
+      ctx.fillStyle = 'rgba(255,140,190,0.12)';
+      ctx.strokeStyle = 'rgba(255,175,215,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([5, 7]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * pulse, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      const spr = Sprites.proj.heart, n = Math.max(5, Math.round(r / 14)), sz = spr.size;
+      for (let i = 0; i < n; i++) {
+        const a = G.time * 0.7 + i * TAU / n, bob = Math.sin(G.time * 4 + i) * 2;
+        ctx.drawImage(spr, p.x + Math.cos(a) * r * pulse - sz / 2, p.y + Math.sin(a) * r * pulse - sz / 2 + bob, sz, sz);
+      }
     }
   },
   drawAir(ctx) {
@@ -117,29 +131,52 @@ const Weapons = {
       ctx.restore();
     }
     for (const w of G.weapons) if (w.id === 'orbit' && w.activeT > 0) {
-      const spr = Sprites.proj.stone, sz = spr.size * w.s.area;
-      for (const o of orbitPositions(w)) ctx.drawImage(spr, o.x - sz / 2, o.y - sz / 2, sz, sz);
+      orbitPositions(w).forEach((o, i) => {
+        const spr = Sprites.proj['pom' + (i % 5)], sz = spr.size * w.s.area * (1 + Math.sin(G.time * 9 + i) * 0.06);
+        ctx.drawImage(spr, o.x - sz / 2, o.y - sz / 2, sz, sz);
+      });
     }
     for (const f of G.fx) {
       const k = f.t / f.life;
       if (f.kind === 'slash') {
         ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.side, 1);
-        ctx.globalAlpha = 1 - k;
-        ctx.fillStyle = '#fff';
+        ctx.globalAlpha = 1 - k * k;
+        ctx.fillStyle = '#fdf3ff'; ctx.strokeStyle = '#c3a8e0'; ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(f.w * 0.5, 0, f.w * 0.5, f.h * 0.5, 0, Math.PI * 1.05, Math.PI * 1.95 + k * 0.6);
         ctx.ellipse(f.w * 0.5, f.h * 0.15, f.w * 0.45, f.h * 0.25, 0, Math.PI * 1.95 + k * 0.6, Math.PI * 1.05, true);
-        ctx.fill();
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = '#e2cdf2'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(f.w * 0.5, f.h * 0.04, f.w * 0.46, f.h * 0.38, 0, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke(); ctx.setLineDash([]);
+        const fs = Sprites.proj.feather, fz = fs.size;
+        for (let j = 0; j < 4; j++) { // feathers fly out and drift
+          ctx.save(); ctx.translate(f.w * (0.25 + j * 0.2), -f.h * (0.35 + 0.1 * (j % 2)) - k * (14 + j * 6) + k * k * 20);
+          ctx.rotate(j * 1.3 + k * (j % 2 ? 3 : -3)); ctx.drawImage(fs, -fz / 2, -fz / 2, fz, fz); ctx.restore();
+        }
         ctx.restore(); ctx.globalAlpha = 1;
-      } else if (f.kind === 'strike') {
-        ctx.globalAlpha = 1 - k;
-        ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(f.pts[0], f.pts[1]);
-        for (let i = 2; i < f.pts.length; i += 2) ctx.lineTo(f.pts[i], f.pts[i + 1]);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(160,210,255,.5)';
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.6), 0, TAU); ctx.fill();
-        ctx.globalAlpha = 1;
+      } else if (f.kind === 'strike') { // a wishing star drops in, then bursts into little stars
+        const fall = Math.min(1, k / 0.3), cx = f.sx + (f.x - f.sx) * fall, cy = f.sy + (f.y - f.sy) * fall;
+        const spr = Sprites.proj.star;
+        ctx.lineCap = 'round';
+        for (const [col, lw] of [['rgba(255,150,205,', 8], ['rgba(255,250,200,', 3.5]]) { // pink glow, bright core
+          ctx.strokeStyle = col + (0.95 * (1 - k)) + ')'; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(cx - (f.x - f.sx) * 0.4, cy - (f.y - f.sy) * 0.4); ctx.lineTo(cx, cy); ctx.stroke();
+        }
+        if (fall < 1) ctx.drawImage(spr, cx - spr.size / 2, cy - spr.size / 2, spr.size, spr.size);
+        else {
+          const kk = (k - 0.3) / 0.7;
+          ctx.globalAlpha = 0.4 * (1 - kk); ctx.fillStyle = '#fff2a8';
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.6 + kk * 0.6), 0, TAU); ctx.fill();
+          ctx.globalAlpha = 1 - kk;
+          const big = spr.size * (1 + kk * 0.3);
+          ctx.drawImage(spr, f.x - big / 2, f.y - big / 2, big, big);
+          const sm = spr.size * 0.45;
+          for (let i = 0; i < 6; i++) {
+            const a = i * TAU / 6 + 0.3, d = f.r * (0.3 + kk * 0.9);
+            ctx.drawImage(spr, f.x + Math.cos(a) * d - sm / 2, f.y + Math.sin(a) * d - sm / 2, sm, sm);
+          }
+          ctx.globalAlpha = 1;
+        }
       } else if (f.kind === 'boom') {
         ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#fff';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
@@ -194,7 +231,7 @@ const TYPES = {
       let dx, dy;
       if (t) { dx = t.x - p.x; dy = t.y - p.y; } else { dx = p.faceX; dy = p.faceY; }
       const l = Math.hypot(dx, dy) || 1, sp = 380 * w.s.speed;
-      Weapons.spawnProj({ w, spr: 'bolt', x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area,
+      Weapons.spawnProj({ w, spr: 'button' + randInt(0, 4), x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 9,
         dmg: w.s.damage, pierce: w.s.pierce, life: w.s.duration });
     },
   },
@@ -203,7 +240,7 @@ const TYPES = {
     fire(w) { w.burst = w.s.amount; w.burstT = 0; },
     shot(w) {
       const p = G.player, fx = p.faceX, fy = p.faceY, off = rand(-10, 10), sp = 620 * w.s.speed;
-      Weapons.spawnProj({ w, spr: 'knife', x: p.x - fy * off, y: p.y + fx * off, vx: fx * sp, vy: fy * sp, r: 6 * w.s.area, scale: w.s.area,
+      Weapons.spawnProj({ w, spr: 'carrot', x: p.x - fy * off, y: p.y + fx * off, vx: fx * sp, vy: fy * sp, r: 6 * w.s.area, scale: w.s.area,
         rot: Math.atan2(fy, fx), dmg: w.s.damage, pierce: w.s.pierce, life: 0.9 * w.s.duration });
     },
   },
@@ -251,8 +288,8 @@ const TYPES = {
     shot(w, i) {
       const p = G.player, sp = w.s.speed;
       const dir = i % 2 ? -1 : 1;
-      Weapons.spawnProj({ w, spr: 'axe', x: p.x, y: p.y, vx: (dir * (40 + i * 30) + rand(-30, 30)) * sp, vy: -470 * sp, grav: 760 * sp * sp,
-        r: 12 * w.s.area, scale: w.s.area, spin: 10 * dir, dmg: w.s.damage, pierce: w.s.pierce, life: 2.2 });
+      Weapons.spawnProj({ w, spr: 'block' + (i % 3), x: p.x, y: p.y, vx: (dir * (40 + i * 30) + rand(-30, 30)) * sp, vy: -470 * sp, grav: 760 * sp * sp,
+        r: 12 * w.s.area, scale: w.s.area, spin: 7 * dir, dmg: w.s.damage, pierce: w.s.pierce, life: 2.2 });
     },
   },
   storm: {
@@ -261,15 +298,11 @@ const TYPES = {
       if (!cand.length) return false;
       for (let i = 0; i < w.s.amount && cand.length; i++) {
         const e = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
-        const r = 38 * w.s.area, pts = [];
-        let x = e.x + rand(-30, 30), y = e.y - v.hh - 40;
-        const steps = 7;
-        for (let s = 0; s <= steps; s++) { pts.push(x, y); x = e.x + (s < steps - 1 ? rand(-22, 22) : 0); y += (e.y - y) / (steps - s); }
-        pts.push(e.x, e.y);
-        G.fx.push({ kind: 'strike', x: e.x, y: e.y, r, pts, t: 0, life: 0.22 });
+        const r = 38 * w.s.area;
+        G.fx.push({ kind: 'strike', x: e.x, y: e.y, r, sx: e.x + rand(-90, 90), sy: e.y - 260, t: 0, life: 0.5 });
         areaDamage(e.x, e.y, r, w.s.damage, w, 0);
       }
-      Sfx.zap();
+      Sfx.twinkle();
     },
   },
   pool: {
@@ -282,9 +315,9 @@ const TYPES = {
       if (near.length) { const e = pick(near); tx = e.x; ty = e.y; }
       else { const a = rand(0, TAU), d = rand(40, 160); tx = p.x + Math.cos(a) * d; ty = p.y + Math.sin(a) * d; }
       const T = 0.4;
-      Weapons.spawnProj({ w, spr: 'flask', x: p.x, y: p.y, vx: (tx - p.x) / T, vy: (ty - p.y) / T - 300 * T, grav: 600,
+      Weapons.spawnProj({ w, spr: 'bottle', x: p.x, y: p.y, vx: (tx - p.x) / T, vy: (ty - p.y) / T - 300 * T, grav: 600,
         spin: 12, life: T, noHit: true,
-        onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration }) });
+        onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration, seed: rand(0, 10) }) });
     },
   },
 };

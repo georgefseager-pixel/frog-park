@@ -104,3 +104,5 @@ button.small {
 #pauseInv div, #overDmg div { display: flex; justify-content: space-between; padding: 3px 0; }
 #overStats { font-size: 16px; margin-bottom: 10px; line-height: 1.6; }
 #overStats b { color: #ffd166; }
+.wimg { width: 86%; height: 86%; object-fit: contain; display: block; }
+.wimg.inl { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; }

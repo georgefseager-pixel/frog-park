@@ -52,6 +52,7 @@ const Sfx = {
   chest() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.25, 'triangle', 0.14, 0, i * 0.08)); },
   pick() { this.tone(880, 0.12, 'triangle', 0.15, 1320); },
   boom() { this.noise(0.5, 0.35, 900); this.tone(90, 0.5, 'sine', 0.3, 30); },
+  twinkle() { if (this.throttle('twinkle', 80)) { this.tone(1320, 0.09, 'triangle', 0.07, 1760); this.tone(1980, 0.16, 'sine', 0.05, 2640, 0.06); } },
   zap() { if (this.throttle('zap', 80)) { this.noise(0.15, 0.15, 6000); this.tone(1200, 0.12, 'sawtooth', 0.06, 200); } },
   warn() { this.tone(110, 0.6, 'sawtooth', 0.15, 80); this.tone(116, 0.6, 'sawtooth', 0.15, 84, 0.05); },
   die() { this.tone(300, 1.2, 'sawtooth', 0.2, 40); },
