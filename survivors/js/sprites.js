@@ -111,6 +111,7 @@ const SHAPES = {
 const TOY_PAL = [ // [fill, outline]
   ['#ff8fb8', '#b8436f'], ['#ffd25e', '#b8862a'], ['#8fe0c0', '#3f9b7a'], ['#b9a2ff', '#6d55c0'], ['#7fc8ff', '#3478b0'],
 ];
+const WOOL_PAL = [TOY_PAL[0], TOY_PAL[4], TOY_PAL[3]]; // Flopsy's dress colours: pink, blue, lilac
 const TOY = {
   button(g, [f, e]) { // a sewing button
     g.fillStyle = f; g.strokeStyle = e; g.lineWidth = 1.6;
@@ -174,6 +175,16 @@ const TOY = {
     g.fillStyle = '#fbe9da'; g.beginPath(); g.roundRect(-4, -3.2, 8, 6.4, 1.5); g.fill();
     g.fillStyle = '#c99570'; for (const x of [-8, -6.3, 6.3, 8]) for (const y of [-1.3, 1.3]) g.fillRect(x - 0.4, y - 0.4, 0.8, 0.8);
   },
+  yarn(g, [f, e]) { // a ball of wool
+    g.fillStyle = f; g.strokeStyle = e; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.stroke();
+    g.save(); g.beginPath(); g.arc(0, 0, 8.3, 0, TAU); g.clip();
+    g.lineWidth = 1.1; g.globalAlpha = 0.75;
+    for (let i = -3; i <= 3; i++) { g.beginPath(); g.ellipse(i * 2.6, 0, 3, 11, 0.6, 0, TAU); g.stroke(); }
+    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(-10, i * 3.4 - 3); g.quadraticCurveTo(0, i * 3.4 + 3, 10, i * 3.4 - 1); g.stroke(); }
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-3.5, -4, 2.2, 0, TAU); g.fill();
+  },
   feather(g) {
     g.fillStyle = '#fffaf5'; g.strokeStyle = '#c9b8d8'; g.lineWidth = 1;
     g.beginPath(); g.ellipse(1, 0, 7, 3, 0, 0, TAU); g.fill(); g.stroke();
@@ -195,6 +206,12 @@ const TOY_ICONS = {
   plaster: g => { g.save(); g.translate(-2, 2); TOY.plaster(g); g.restore(); g.save(); g.translate(2, -1); g.rotate(1.4); TOY.plaster(g); g.restore(); },
   axe: g => { g.rotate(-0.45); TOY.plane(g); g.rotate(0.45); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-13, 6); g.lineTo(-7, 6); g.moveTo(-12, 10); g.lineTo(-4, 10); g.stroke(); },
   storm: g => TOY.star(g),
+  wool: g => {
+    g.strokeStyle = '#ff8fb8'; g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(4, 6); g.bezierCurveTo(10, 14, 14, 2, 13, -6); g.stroke();
+    g.save(); g.translate(-2, -1); TOY.yarn(g, TOY_PAL[0]); g.restore();
+    g.strokeStyle = '#c9a26b'; g.lineWidth = 2; g.beginPath(); g.moveTo(-12, 10); g.lineTo(6, -11); g.moveTo(-7, 12); g.lineTo(9, -8); g.stroke();
+  },
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
 };
 
@@ -223,6 +240,8 @@ const PIXEL_FONT = {
   '!': ['11', '11', '11', '11', '11', '00', '11'],
 };
 const MINT_ROWS = ['#f2fffb', '#cdf7ee', '#a4eede', '#7cdccc', '#5ac4b7', '#40a89e', '#2e8a83']; // Willow's yells
+const PINK_ROWS = ['#fff0f7', '#ffd3e8', '#ffb3d6', '#ff93c4', '#ff76b2', '#f25c9e', '#d9458a']; // Flopsy's yells
+const YELL_STYLE = { willow: [MINT_ROWS, '#0f3d3a'], flopsy: [PINK_ROWS, '#5a1838'] }; // everyone else: Rae's yellow
 const YELLOW_ROWS = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
 
 const Sprites = {
@@ -268,6 +287,7 @@ const Sprites = {
     });
     this.proj.plane = makeSprite(30, g => TOY.plane(g));
     this.proj.plaster = makeSprite(26, g => TOY.plaster(g));
+    WOOL_PAL.forEach((c, i) => { this.proj['wool' + i] = makeSprite(24, g => TOY.yarn(g, c)); });
     this.proj.carrot = makeSprite(30, g => TOY.carrot(g));
     this.proj.bottle = makeSprite(24, g => TOY.bottle(g));
     this.proj.star = makeSprite(30, g => TOY.star(g));
@@ -337,7 +357,7 @@ const Sprites = {
   buildYell() {
     this.yells = {};
     for (const id in CHARACTERS) for (const w of CHARACTERS[id].yells)
-      this.yells[w] = id === 'willow' ? this.pixelWord(w, MINT_ROWS, '#0f3d3a') : this.pixelWord(w, YELLOW_ROWS, '#5a2a12');
+      this.yells[w] = this.pixelWord(w, ...(YELL_STYLE[id] || [YELLOW_ROWS, '#5a2a12']));
   },
   // Rae's outfit sheets (plus white copies for hit flashes). Until one loads, a plain circle stands in.
   loadCostumes() {

@@ -107,6 +107,31 @@ Created with `create-character-v3` (64x64, seed 5150); the other outfits are sta
 character, the same way as Rae's. Same sheet layout as Rae (`art/willow*.png`). She is drawn at
 `scale: 0.7` (Rae is 0.8). PixelLab character id `4384f688-eb15-4269-830f-1895d9852202`.
 
+## Flopsy Flora
+The smallest bunny: sandy-beige and a bit worn, with a cream muzzle, a pink stitched nose and
+mouth, and blue floral cotton inside her long floppy ears and on her feet. She plays like a
+nervous little thing that bites back (`CHARACTERS.flopsy` in `js/data.js`):
+
+- **Tiny.** 70 health and the smallest hitbox; drawn at `scale: 0.6`.
+- **Long ears.** +30% pickup range.
+- **THIS FLOPSY!** Every 20 to 32 seconds she yells, in pink pixel letters, and the yell is a
+  shockwave that knocks every frog within 130px flying (with a little damage that grows as she
+  levels up).
+- **Panic yell.** When 9 or more frogs crowd within 70px of her she yells right away (at most
+  every 14 seconds), so getting swarmed blows the swarm away.
+- **Floppy.** When hit she flops over, so she gets 0.9s of invulnerability instead of 0.45s.
+
+| Outfit | Look | Starting weapon | Perk |
+|---|---|---|---|
+| Flopsy Flora | her handmade crochet dress: pink top, frilly blue skirt, pink knickers (default) | Ball of Wool | effects last 15% longer |
+| Just Flopsy | no clothes, just fluff and flowery feet | Carrot Darts | 12% faster movement |
+| Strawberry Flopsy | a round red strawberry dress and a leafy bonnet | Button Blaster | +20 health |
+| Bumble Flopsy | a fuzzy striped bee suit, little wings, bobbly antennae | Pom-Pom Parade | weapons fire 10% faster |
+| Puddle Flopsy | a yellow raincoat and sou'wester, red wellies | Bubble Bath | +15% area |
+
+Her art is made the same way as Willow's: a written description to `create-character-v3`
+(seed 7070), outfits as states of that character, the template walk. Sheets are `art/flopsy*.png`.
+
 ## The frogs
 Inspired by a real collection of plush frogs. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
@@ -163,6 +188,7 @@ same drawings are the icons on the cards and in the HUD.
 | **Wishing Stars** | sleepy little stars fall on random frogs on screen and burst |
 | **Bubble Bath** | lobs bottles of bubble bath that leave bubbly puddles |
 | **Sticking Plasters** | slaps plasters on the nearest frogs; they keep stinging for a few seconds |
+| **Ball of Wool** | a ball of wool that bounces from frog to frog, unravelling a strand of yarn behind it |
 
 ## Passive items
 Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),

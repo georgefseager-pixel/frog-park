@@ -61,6 +61,7 @@ const Weapons = {
       p.vy += p.grav * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.rot = p.faceVel ? Math.atan2(p.vy, p.vx) : p.rot + p.spin * dt;
+      if (p.trail) { p.trail.push(p.x, p.y); if (p.trail.length > 28) p.trail.splice(0, 2); }
       p.life -= dt;
       if (p.life <= 0) { p.dead = true; if (p.onEnd) p.onEnd(p); continue; }
       if (p.noHit) continue;
@@ -70,7 +71,7 @@ const Weapons = {
         p.hits.push(e.id);
         const sp = Math.hypot(p.vx, p.vy) || 1;
         Enemies.hit(e, p.dmg, p.w, p.vx / sp, p.vy / sp);
-        if (p.onHit && !e.dead) p.onHit(e);
+        if (p.onHit && (!e.dead || p.hitDead)) p.onHit(e);
         if (--p.pierce <= 0) { p.dead = true; return true; }
         return false;
       });
@@ -125,6 +126,12 @@ const Weapons = {
   },
   drawAir(ctx) {
     for (const p of G.projs) {
+      if (p.trail && p.trail.length > 3) { // the strand of wool unravelling behind the ball
+        ctx.strokeStyle = p.trailCol; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(p.trail[0], p.trail[1]);
+        for (let j = 2; j < p.trail.length; j += 2) ctx.lineTo(p.trail[j], p.trail[j + 1] + Math.sin(j + G.time * 12) * 1.2);
+        ctx.stroke();
+      }
       const spr = Sprites.proj[p.spr];
       const sz = spr.size * (p.scale || 1);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
@@ -155,6 +162,12 @@ const Weapons = {
           ctx.rotate(j * 1.3 + k * (j % 2 ? 3 : -3)); ctx.drawImage(fs, -fz / 2, -fz / 2, fz, fz); ctx.restore();
         }
         ctx.restore(); ctx.globalAlpha = 1;
+      } else if (f.kind === 'flop') { // Flopsy's yell: a pink shockwave
+        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = '#ff93c4'; ctx.lineWidth = 6 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.25 + 0.75 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.1 + 0.75 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if (f.kind === 'strike') { // a wishing star drops in, then bursts into little stars
         const fall = Math.min(1, k / 0.3), cx = f.sx + (f.x - f.sx) * fall, cy = f.sy + (f.y - f.sy) * fall;
         const spr = Sprites.proj.star;
@@ -252,6 +265,35 @@ const TYPES = {
       Weapons.spawnProj({ w, spr: 'plaster', x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 10,
         dmg: w.s.damage, pierce: w.s.pierce, life: 1.6,
         onHit: e => { e.plaster = { t: w.s.duration, k: 0.5, dmg: w.s.damage * 0.5, w, rot: rand(-0.7, 0.7) }; } });
+    },
+  },
+  wool: {
+    burstGap: 0.12,
+    fire(w) {
+      const targets = nearestEnemies(w.s.amount, 460);
+      if (!targets.length) return false;
+      w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead) t = nearestEnemies(1, 500)[0];
+      if (!t) return;
+      const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1, sp = 340 * w.s.speed, c = i % WOOL_PAL.length;
+      Weapons.spawnProj({ w, spr: 'wool' + c, x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 8 * w.s.area, scale: w.s.area, spin: 8,
+        dmg: w.s.damage, pierce: w.s.pierce, life: 1.4, trail: [], trailCol: WOOL_PAL[c][0], hitDead: true,
+        onHit(e) { // bounce on to the nearest frog it hasn't hit yet
+          let best = null, bd = 230 * 230;
+          G.grid.query(e.x, e.y, 230, o => {
+            if (o === e || o.dead || this.hits.includes(o.id)) return false;
+            const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+            return false;
+          });
+          if (!best) { this.pierce = 1; return; } // nothing to bounce to: stop here
+          const ex = best.x - e.x, ey = best.y - e.y, el = Math.hypot(ex, ey) || 1;
+          this.vx = ex / el * sp; this.vy = ey / el * sp; this.x = e.x; this.y = e.y;
+          this.life = Math.max(this.life, 0.9);
+        } });
     },
   },
   knife: {

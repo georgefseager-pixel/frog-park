@@ -45,6 +45,11 @@ const WEAPONS = {
     base: { damage: 4, cooldown: 1.2, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3, knockback: 0.3 },
     levels: [{ amount: 1 }, { damage: 3 }, { duration: 1 }, { amount: 1 }, { damage: 3 }, { cooldown: -0.2, amount: 1 }, { damage: 4 }],
   },
+  wool: { // Flopsy's: a ball of wool that bounces from frog to frog, unravelling as it goes
+    name: 'Ball of Wool', icon: '🧶', desc: 'A ball of wool that bounces from frog to frog, trailing yarn.',
+    base: { damage: 9, cooldown: 1.6, amount: 1, area: 1, speed: 1, pierce: 3, duration: 1, knockback: 0.5 },
+    levels: [{ pierce: 1 }, { damage: 4 }, { amount: 1 }, { pierce: 2 }, { damage: 5 }, { cooldown: -0.3 }, { amount: 1, pierce: 1 }],
+  },
   pool: {
     name: 'Bubble Bath', icon: '🫧', desc: 'Lobs bubble bath. Frogs hate bath time.',
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
@@ -92,6 +97,12 @@ const CHARACTERS = {
     yellHeal: 0.12,                  // every yell heals 12% of her max health
     checkup: { below: 0.35, every: 20 }, // and she yells right away when badly hurt (at most every 20s)
     blurb: 'Smaller, quicker and more fragile (80 health, +12% speed). Every yell patches her up a bit.' },
+  flopsy: { name: 'Flopsy', r: 9, scale: 0.6, liftY: 4, bonus: { maxHp: -30, magnet: 0.3 }, pitch: 1.65,
+    yells: ['THIS FLOPSY!'], yellEvery: [20, 32],
+    yellBlast: { r: 130, kb: 2.2 },   // her yell is so loud it knocks frogs flying
+    crowd: { n: 9, r: 70, every: 14 }, // and she yells right away when frogs crowd in (at most every 14s)
+    iframes: 0.9,                      // she flops over when hit, so it takes frogs a moment to find her again
+    blurb: 'The smallest bunny: 70 health and a tiny hitbox, with long ears that grab gems from further away. Her yell knocks frogs flying, and she yells when they crowd her.' },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -125,6 +136,17 @@ const COSTUMES = [
     look: 'Dungarees, a floppy sun hat and wellies.', weapon: 'knife', bonus: { magnet: 0.3 }, perk: '+30% pickup range.' },
   { id: 'w_astro', char: 'willow', soon: true, name: 'Astronaut Willow', short: 'Astronaut', src: 'art/willow_astro.png',
     look: 'A puffy white space suit and a bubble helmet.', weapon: 'storm', bonus: { cooldown: -0.08 }, perk: 'Weapons fire 8% faster.' },
+  // ---- Flopsy Flora
+  { id: 'f_dress', char: 'flopsy', soon: true, name: 'Flopsy Flora', short: 'Crochet', src: 'art/flopsy.png',
+    look: 'Her handmade crochet dress: pink top, frilly blue skirt.', weapon: 'wool', bonus: { duration: 0.15 }, perk: 'Effects last 15% longer.' },
+  { id: 'f_bare', char: 'flopsy', soon: true, name: 'Just Flopsy', short: 'Fluffy', src: 'art/flopsy_bare.png',
+    look: 'No clothes. Just fluff and flowery feet.', weapon: 'knife', bonus: { speed: 0.12 }, perk: '12% faster movement.' },
+  { id: 'f_straw', char: 'flopsy', soon: true, name: 'Strawberry Flopsy', short: 'Strawberry', src: 'art/flopsy_straw.png',
+    look: 'A round strawberry dress and a leafy bonnet.', weapon: 'bolt', bonus: { maxHp: 20 }, perk: '+20 health.' },
+  { id: 'f_bee', char: 'flopsy', soon: true, name: 'Bumble Flopsy', short: 'Bee', src: 'art/flopsy_bee.png',
+    look: 'A fuzzy stripy bee suit, wings and bobbly antennae.', weapon: 'orbit', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },
+  { id: 'f_rain', char: 'flopsy', soon: true, name: 'Puddle Flopsy', short: 'Rainy Day', src: 'art/flopsy_rain.png',
+    look: "A yellow raincoat, sou'wester and red wellies.", weapon: 'pool', bonus: { area: 0.15 }, perk: '+15% area.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 

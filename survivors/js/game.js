@@ -96,6 +96,7 @@ const Game = {
     if (p.yell >= 0) { p.yell += dt; if (p.yell > yellTime(p.yellText)) p.yell = -1; }
     else if ((p.yellT -= dt) <= 0) this.yell();
     else if (CH.checkup && p.checkT <= 0 && p.hp < p.maxHp * CH.checkup.below) { p.checkT = CH.checkup.every; this.yell(); } // "I'm a doctor!"
+    else if (CH.crowd && p.checkT <= 0 && this.crowded(CH.crowd)) { p.checkT = CH.crowd.every; this.yell(); } // "THIS FLOPSY!"
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
 
     if (G.state !== 'play') return; // died this frame
@@ -112,12 +113,23 @@ const Game = {
       const h = Math.min(p.maxHp - p.hp, p.maxHp * CH.yellHeal);
       p.hp += h; FX.puff(p.x, p.y, '#ff7fb0', 12);
     }
+    if (CH.yellBlast) { // Flopsy's yell knocks frogs flying (and stings a bit, more as she levels up)
+      const B = CH.yellBlast;
+      areaDamage(p.x, p.y, B.r, (4 + G.level) * G.stats.might, null, B.kb);
+      G.fx.push({ kind: 'flop', x: p.x, y: p.y, r: B.r, t: 0, life: 0.45 });
+      shake = Math.max(shake, 4);
+    }
+  },
+  crowded(c) {
+    const p = G.player; let n = 0;
+    G.grid.query(p.x, p.y, c.r, e => { if (!e.dead && dist2(p.x, p.y, e.x, e.y) < c.r * c.r) n++; return n >= c.n; });
+    return n >= c.n;
   },
   hurtPlayer(dmg) {
     const p = G.player;
     if (p.iframes > 0 || G.state !== 'play') return;
     const d = Math.max(1, dmg - G.stats.armor);
-    p.hp -= d; p.iframes = 0.45; shake = 6;
+    p.hp -= d; p.iframes = G.hero.iframes || 0.45; shake = 6;
     Sfx.hurt();
     if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
     if (p.hp <= 0) { p.hp = 0; this.die(false); }
