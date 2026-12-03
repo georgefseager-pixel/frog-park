@@ -96,6 +96,9 @@ differently (`CHARACTERS` in `js/data.js`):
 | Miss Willow | mustard cardigan, tartan skirt, round glasses, an apple | Paper Planes | +20% experience |
 | Gardener Willow | denim dungarees, a straw sun hat with a daisy, green wellies | Carrot Darts | +30% pickup range |
 | Astronaut Willow | puffy white space suit and a bubble helmet | Wishing Stars | weapons fire 8% faster |
+| Chef Willow | tall chef's hat, white jacket, a wooden spoon | Pom-Pom Parade | +25 health |
+| Detective Willow | deerstalker, tweed cape, magnifying glass | Button Blaster | +10% damage |
+| Super Willow | purple suit with a gold star, red cape, mask | Pillow Fight | +1 armor |
 
 ### Her art
 Made with PixelLab from a written description, not the photo: *a small, slender plush toy bunny,
@@ -128,6 +131,9 @@ nervous little thing that bites back (`CHARACTERS.flopsy` in `js/data.js`):
 | Strawberry Flopsy | a round red strawberry dress and a leafy bonnet | Button Blaster | +20 health |
 | Bumble Flopsy | a fuzzy striped bee suit, little wings, bobbly antennae | Pom-Pom Parade | weapons fire 10% faster |
 | Puddle Flopsy | a yellow raincoat and sou'wester, red wellies | Bubble Bath | +15% area |
+| Princess Flopsy | a puffy pink ball gown and a tiny golden tiara | Wishing Stars | +10% damage |
+| Pirate Flopsy | a stripy top, red bandana and eyepatch | Paper Planes | +15% experience |
+| Snowy Flopsy | a chunky jumper, bobble hat, long scarf and mittens | Cuddle Zone | +1 armor |
 
 Her art is made the same way as Willow's: a written description to `create-character-v3`
 (seed 7070), outfits as states of that character, the template walk. Sheets are `art/flopsy*.png`.
