@@ -46,17 +46,19 @@ a small perk (`COSTUMES` in `js/data.js`):
 |---|---|---|---|---|
 | First-Aid Rae | her black tee with a red cross | Cuddle Zone | heals 0.4/s, +10% area | done |
 | Party Rae | pink polka-dot party dress | Button Blaster | weapons fire 10% faster | done |
-| Just Rae | no clothes, just fluff | Carrot Darts | 15% faster movement | to do |
-| Boss Rae | blue suit and red tie like Friggle Fraggle | Paper Planes | +15% experience | to do |
-| Clown Rae | white face paint, red nose, pom-pom buttons | Pom-Pom Parade | effects last 20% longer | to do |
-| Sleepy Rae | starry pyjamas and a nightcap | Pillow Fight | +1 armor, +20 health | to do |
-| Fairy Rae | sparkly wings and a tutu | Wishing Stars | +10% damage | to do |
+| Just Rae | no clothes, just fluff | Carrot Darts | 15% faster movement | done |
+| Boss Rae | blue suit and red tie like Friggle Fraggle | Paper Planes | +15% experience | done |
+| Clown Rae | white face paint, red nose, pom-pom buttons | Pom-Pom Parade | effects last 20% longer | done |
+| Sleepy Rae | pale-blue pyjamas and a nightcap | Pillow Fight | +1 armor, +20 health | done |
+| Fairy Rae | sparkly wings, a tutu and a star wand | Wishing Stars | +10% damage | done |
+| Froggy Rae | a frog onesie, to blend in (it doesn't work) | Bubble Bath | +40% pickup range | done |
 
-Outfits marked `soon: true` stay hidden until their sprite sheet exists. Each outfit is a PixelLab
+An outfit marked `soon: true` stays hidden until its sprite sheet exists. Each outfit is a PixelLab
 "state" of Rae's character (`create-character-state` with a written description of the new
 clothes), so it is the same bunny in all 8 directions, then given the same template walk
 (`template_action: walking`) facing south, south-east, east, north-east and north; the other
-three directions are mirrored. About $0.13 of PixelLab credit per outfit.
+three directions are mirrored. About $0.13 of PixelLab credit per outfit. All outfits are states of Rae's character
+`12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so they download together from that group.
 
 ### Her art
 `art/rae.png` was made with PixelLab's API from a written description (not the photo):
