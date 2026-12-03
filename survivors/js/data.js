@@ -82,7 +82,7 @@ const RAE = {
 const COSTUMES = [
   { id: 'firstaid', name: 'First-Aid Rae', short: 'First Aid', src: 'art/rae.png',
     look: 'Her trusty black tee with a little red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
-  { id: 'dress', soon: true, name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
+  { id: 'dress', name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
     look: 'A pink polka-dot party dress.', weapon: 'bolt', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },
   { id: 'bare', soon: true, name: 'Just Rae', short: 'Just Rae', src: 'art/rae_bare.png',
     look: 'No clothes. Just fluff.', weapon: 'knife', bonus: { speed: 0.15 }, perk: '15% faster on her feet.' },

@@ -39,14 +39,24 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 Rae is the hero. She walks in 8 directions with an 8-frame walk cycle, and stands still facing
 the last way she moved. Every 35 to 60 seconds (and when a boss turns up) she yells her own
 name: a big pixel-letter **RAE!** pops up over her head with a little squeaky shout
-(`drawYell` in `js/game.js`). Before each run you pick her starting weapon, each with a small perk:
+(`drawYell` in `js/game.js`). Before each run you pick her **outfit**. Each one comes with a starting weapon that suits it and
+a small perk (`COSTUMES` in `js/data.js`):
 
-| Starting weapon | Perk |
-|---|---|
-| Pillow Fight | +1 armor, +20 health |
-| Button Blaster | weapons fire 10% faster |
-| Carrot Darts | 15% faster movement |
-| Cuddle Zone | heals 0.4/s, +10% area |
+| Outfit | Look | Starting weapon | Perk | Art |
+|---|---|---|---|---|
+| First-Aid Rae | her black tee with a red cross | Cuddle Zone | heals 0.4/s, +10% area | done |
+| Party Rae | pink polka-dot party dress | Button Blaster | weapons fire 10% faster | done |
+| Just Rae | no clothes, just fluff | Carrot Darts | 15% faster movement | to do |
+| Boss Rae | blue suit and red tie like Friggle Fraggle | Paper Planes | +15% experience | to do |
+| Clown Rae | white face paint, red nose, pom-pom buttons | Pom-Pom Parade | effects last 20% longer | to do |
+| Sleepy Rae | starry pyjamas and a nightcap | Pillow Fight | +1 armor, +20 health | to do |
+| Fairy Rae | sparkly wings and a tutu | Wishing Stars | +10% damage | to do |
+
+Outfits marked `soon: true` stay hidden until their sprite sheet exists. Each outfit is a PixelLab
+"state" of Rae's character (`create-character-state` with a written description of the new
+clothes), so it is the same bunny in all 8 directions, then given the same template walk
+(`template_action: walking`) facing south, south-east, east, north-east and north; the other
+three directions are mirrored. About $0.13 of PixelLab credit per outfit.
 
 ### Her art
 `art/rae.png` was made with PixelLab's API from a written description (not the photo):
@@ -113,7 +123,7 @@ same drawings are the icons on the cards and in the HUD.
 | **Carrot Darts** | flings carrots the way Rae is moving |
 | **Pom-Pom Parade** | fluffy pom-poms circle Rae for a few seconds |
 | **Cuddle Zone** | a pink ring of hearts; frogs inside keep getting squished |
-| **ABC Blocks** | wooden alphabet blocks lobbed high, bonking through several frogs |
+| **Paper Planes** | folded notepaper planes looped high over the crowd, swooping through several frogs |
 | **Wishing Stars** | sleepy little stars fall on random frogs on screen and burst |
 | **Bubble Bath** | lobs bottles of bubble bath that leave bubbly puddles |
 
