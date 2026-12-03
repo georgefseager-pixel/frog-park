@@ -70,6 +70,7 @@ const Weapons = {
         p.hits.push(e.id);
         const sp = Math.hypot(p.vx, p.vy) || 1;
         Enemies.hit(e, p.dmg, p.w, p.vx / sp, p.vy / sp);
+        if (p.onHit && !e.dead) p.onHit(e);
         if (--p.pierce <= 0) { p.dead = true; return true; }
         return false;
       });
@@ -233,6 +234,24 @@ const TYPES = {
       const l = Math.hypot(dx, dy) || 1, sp = 380 * w.s.speed;
       Weapons.spawnProj({ w, spr: 'button' + randInt(0, 4), x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 9,
         dmg: w.s.damage, pierce: w.s.pierce, life: w.s.duration });
+    },
+  },
+  plaster: {
+    burstGap: 0.09,
+    fire(w) {
+      const targets = nearestEnemies(w.s.amount, 480);
+      if (!targets.length) return false;
+      w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead) t = nearestEnemies(1, 520)[0];
+      if (!t) return;
+      const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1, sp = 330 * w.s.speed;
+      Weapons.spawnProj({ w, spr: 'plaster', x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 10,
+        dmg: w.s.damage, pierce: w.s.pierce, life: 1.6,
+        onHit: e => { e.plaster = { t: w.s.duration, k: 0.5, dmg: w.s.damage * 0.5, w, rot: rand(-0.7, 0.7) }; } });
     },
   },
   knife: {

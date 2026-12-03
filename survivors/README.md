@@ -75,6 +75,38 @@ south-west), column 0 standing, columns 1-8 the walk cycle. Size, frame rate and
 `RAE` in `js/data.js`. The PixelLab character id is `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so
 more animations (idle, hurt, attack) can be added to the same character later.
 
+## Willow
+Willow is the second bunny: a pale grey fleece rabbit, a bit smaller and slimmer than Rae, and a
+doctor (she'll tell you). Pick her with the **Rae | Willow** tabs on the title screen. She plays
+differently (`CHARACTERS` in `js/data.js`):
+
+- **Smaller and quicker.** 80 health instead of 100, 12% faster, and a smaller hitbox, so she
+  slips through gaps Rae can't.
+- **Yells more, and it helps.** Every 25 to 40 seconds she shouts one of *I'M A DOCTOR!*,
+  *PAGING DR WILLOW!*, *DOCTOR'S ORDERS!* or *SAY AHH!* in mint pixel letters, and each yell
+  heals her 12% of her max health.
+- **Check-ups.** When she drops below 35% health she yells straight away (at most once every
+  20 seconds), so a yell often lands just when she needs it.
+- Her voice is a higher squeak than Rae's.
+
+| Outfit | Look | Starting weapon | Perk |
+|---|---|---|---|
+| Dr Willow | a crisp white lab coat (her default) | Sticking Plasters | heals 0.2/s |
+| Just Willow | no clothes, just grey fleece | Cuddle Zone | +15% area |
+| Miss Willow | mustard cardigan, tartan skirt, round glasses, an apple | Paper Planes | +20% experience |
+| Gardener Willow | denim dungarees, a straw sun hat with a daisy, green wellies | Carrot Darts | +30% pickup range |
+| Astronaut Willow | puffy white space suit and a bubble helmet | Wishing Stars | weapons fire 8% faster |
+
+### Her art
+Made with PixelLab from a written description, not the photo: *a small, slender plush toy bunny,
+a little thinner and daintier than a chubby bunny; soft shaggy curly fleece in pale grey with a
+faint cool sage-blue tint; very long wide floppy ears with pale cream-pink insides; tiny black
+stitched oval eyes, a small black stitched triangle nose and no mouth; slim body, short legs with
+cream-pink pads on her soles; a crisp white doctor's lab coat, open at the front, a bit long on her.*
+Created with `create-character-v3` (64x64, seed 5150); the other outfits are states of that
+character, the same way as Rae's. Same sheet layout as Rae (`art/willow*.png`). She is drawn at
+`scale: 0.7` (Rae is 0.8). PixelLab character id `4384f688-eb15-4269-830f-1895d9852202`.
+
 ## The frogs
 Inspired by a real collection of plush frogs. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
@@ -117,7 +149,7 @@ PixelLab character ids (Frighead is a single image):
  Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons
-Rae fights with whatever is in the toy box. All drawn in code (`TOY` in `js/sprites.js`); the
+The bunnies fight with whatever is in the toy box. All drawn in code (`TOY` in `js/sprites.js`); the
 same drawings are the icons on the cards and in the HUD.
 
 | Weapon | What it does |
@@ -130,6 +162,7 @@ same drawings are the icons on the cards and in the HUD.
 | **Paper Planes** | folded notepaper planes looped high over the crowd, swooping through several frogs |
 | **Wishing Stars** | sleepy little stars fall on random frogs on screen and burst |
 | **Bubble Bath** | lobs bottles of bubble bath that leave bubbly puddles |
+| **Sticking Plasters** | slaps plasters on the nearest frogs; they keep stinging for a few seconds |
 
 ## Passive items
 Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),

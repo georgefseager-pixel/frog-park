@@ -40,6 +40,11 @@ const WEAPONS = {
     base: { damage: 15, cooldown: 2.6, amount: 2, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 0 },
     levels: [{ amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }, { area: 0.25, damage: 10 }, { amount: 1 }],
   },
+  plaster: { // Dr Willow's: plasters that stick to a frog and keep stinging
+    name: 'Sticking Plasters', icon: '🩹', desc: 'Slaps sticking plasters on frogs. They sting, and keep on stinging.',
+    base: { damage: 4, cooldown: 1.2, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3, knockback: 0.3 },
+    levels: [{ amount: 1 }, { damage: 3 }, { duration: 1 }, { amount: 1 }, { damage: 3 }, { cooldown: -0.2, amount: 1 }, { damage: 4 }],
+  },
   pool: {
     name: 'Bubble Bath', icon: '🫧', desc: 'Lobs bubble bath. Frogs hate bath time.',
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
@@ -51,7 +56,7 @@ for (const id in WEAPONS) { WEAPONS[id].id = id; WEAPONS[id].max = WEAPONS[id].l
 // ---------- Passive items ----------
 const PASSIVES = {
   might:    { name: 'Grumpy Face',    icon: '😤', max: 5, per: { might: 0.1 },     desc: '+10% damage' },
-  armor:    { name: 'Patches',        icon: '🩹', max: 5, per: { armor: 1 },       desc: 'Take 1 less damage per hit' },
+  armor:    { name: 'Patches',        icon: '🧵', max: 5, per: { armor: 1 },       desc: 'Take 1 less damage per hit' },
   maxhp:    { name: 'Extra Stuffing', icon: '🧸', max: 5, per: { maxHp: 20 },      desc: '+20 max health' },
   regen:    { name: 'Cup of Cocoa',   icon: '☕', max: 5, per: { recovery: 0.3 },  desc: 'Heal 0.3 health per second' },
   haste:    { name: 'Sugar Rush',     icon: '🍭', max: 5, per: { cooldown: -0.08 }, desc: 'Weapons fire 8% more often' },
@@ -77,9 +82,22 @@ const RAE = {
 };
 
 // Starting kits: Rae picks one weapon to start the run with, each with a small perk.
+// The two heroes. bonus adds to the base stats (100 health, speed 1, ...); r = hit radius;
+// scale = world units per sprite pixel. yells = what pops up over their head now and then.
+const CHARACTERS = {
+  rae: { name: 'Rae', r: 14, scale: 0.8, liftY: 6, bonus: {}, yells: ['RAE!'], yellEvery: [35, 60], pitch: 1,
+    blurb: 'A sturdy, steady bunny. Very loud.' },
+  willow: { name: 'Willow', r: 11, scale: 0.7, liftY: 5, bonus: { maxHp: -20, speed: 0.12 }, pitch: 1.3,
+    yells: ["I'M A DOCTOR!", 'PAGING DR WILLOW!', "DOCTOR'S ORDERS!", 'SAY AHH!'], yellEvery: [25, 40],
+    yellHeal: 0.12,                  // every yell heals 12% of her max health
+    checkup: { below: 0.35, every: 20 }, // and she yells right away when badly hurt (at most every 20s)
+    blurb: 'Smaller, quicker and more fragile (80 health, +12% speed). Every yell patches her up a bit.' },
+};
+
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
 // weapon = the starting weapon that suits the outfit; bonus = a small stat perk (same keys as passives).
 const COSTUMES = [
+  // ---- Rae
   { id: 'firstaid', name: 'First-Aid Rae', short: 'First Aid', src: 'art/rae.png',
     look: 'Her trusty black tee with a little red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
   { id: 'dress', name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
@@ -96,7 +114,19 @@ const COSTUMES = [
     look: 'Sparkly wings and a frilly tutu.', weapon: 'storm', bonus: { might: 0.1 }, perk: '+10% damage.' },
   { id: 'frog', name: 'Froggy Rae', short: 'Froggy', src: 'art/rae_frog.png',
     look: 'A frog onesie, to blend in with the enemy. It does not work.', weapon: 'pool', bonus: { magnet: 0.4 }, perk: '+40% pickup range (long frog tongue).' },
+  // ---- Willow
+  { id: 'w_doctor', char: 'willow', soon: true, name: 'Dr Willow', short: 'Doctor', src: 'art/willow.png',
+    look: "A crisp white lab coat. She's a doctor, she'll have you know.", weapon: 'plaster', bonus: { recovery: 0.2 }, perk: 'Heals 0.2/s.' },
+  { id: 'w_bare', char: 'willow', soon: true, name: 'Just Willow', short: 'Fluffy', src: 'art/willow_bare.png',
+    look: 'No clothes. Just grey fleece.', weapon: 'aura', bonus: { area: 0.15 }, perk: '+15% area.' },
+  { id: 'w_teacher', char: 'willow', soon: true, name: 'Miss Willow', short: 'Teacher', src: 'art/willow_teacher.png',
+    look: 'Cardigan, glasses and a pile of marking.', weapon: 'axe', bonus: { growth: 0.2 }, perk: '+20% experience.' },
+  { id: 'w_garden', char: 'willow', soon: true, name: 'Gardener Willow', short: 'Gardener', src: 'art/willow_garden.png',
+    look: 'Dungarees, a floppy sun hat and wellies.', weapon: 'knife', bonus: { magnet: 0.3 }, perk: '+30% pickup range.' },
+  { id: 'w_astro', char: 'willow', soon: true, name: 'Astronaut Willow', short: 'Astronaut', src: 'art/willow_astro.png',
+    look: 'A puffy white space suit and a bubble helmet.', weapon: 'storm', bonus: { cooldown: -0.08 }, perk: 'Weapons fire 8% faster.' },
 ].filter(c => !c.soon); // soon = art not made yet
+for (const c of COSTUMES) c.char = c.char || 'rae';
 
 // ---------- Enemies: the frogs ----------
 // hp scales up over time (see Enemies.spawn). xp = value of the gem dropped.

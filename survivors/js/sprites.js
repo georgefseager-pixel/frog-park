@@ -167,6 +167,13 @@ const TOY = {
     g.beginPath(); g.moveTo(0, 9); g.bezierCurveTo(-12, 1, -9, -10, 0, -4); g.bezierCurveTo(9, -10, 12, 1, 0, 9); g.fill(); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(-4.5, -3, 1.8, 0, TAU); g.fill();
   },
+  plaster(g) { // sticking plaster, diagonal
+    g.rotate(-0.7);
+    g.fillStyle = '#f2c8a2'; g.strokeStyle = '#a8724a'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(-11, -4.5, 22, 9, 4.5); g.fill(); g.stroke();
+    g.fillStyle = '#fbe9da'; g.beginPath(); g.roundRect(-4, -3.2, 8, 6.4, 1.5); g.fill();
+    g.fillStyle = '#c99570'; for (const x of [-8, -6.3, 6.3, 8]) for (const y of [-1.3, 1.3]) g.fillRect(x - 0.4, y - 0.4, 0.8, 0.8);
+  },
   feather(g) {
     g.fillStyle = '#fffaf5'; g.strokeStyle = '#c9b8d8'; g.lineWidth = 1;
     g.beginPath(); g.ellipse(1, 0, 7, 3, 0, 0, TAU); g.fill(); g.stroke();
@@ -185,6 +192,7 @@ const TOY_ICONS = {
   slash: g => { g.rotate(-0.15); g.scale(1.15, 1.15); TOY.pillow(g); g.save(); g.translate(8, -9); g.rotate(-0.6); g.scale(0.55, 0.55); TOY.feather(g); g.restore(); },
   orbit: g => { for (const [x, y, i] of [[-6, 5, 0], [6, 5, 2], [0, -5, 1]]) { g.save(); g.translate(x, y); g.scale(0.6, 0.6); TOY.pom(g, TOY_PAL[i]); g.restore(); } },
   aura: g => TOY.heart(g, '#ff7fb0', '#c2477a'),
+  plaster: g => { g.save(); g.translate(-2, 2); TOY.plaster(g); g.restore(); g.save(); g.translate(2, -1); g.rotate(1.4); TOY.plaster(g); g.restore(); },
   axe: g => { g.rotate(-0.45); TOY.plane(g); g.rotate(0.45); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-13, 6); g.lineTo(-7, 6); g.moveTo(-12, 10); g.lineTo(-4, 10); g.stroke(); },
   storm: g => TOY.star(g),
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
@@ -195,19 +203,26 @@ const PIXEL_FONT = {
   A: ['01110', '11011', '11011', '11111', '11011', '11011', '11011'],
   B: ['11110', '11011', '11011', '11110', '11011', '11011', '11110'],
   C: ['01111', '11000', '11000', '11000', '11000', '11000', '01111'],
+  D: ['11110', '11011', '11011', '11011', '11011', '11011', '11110'],
   E: ['11111', '11000', '11000', '11110', '11000', '11000', '11111'],
   F: ['11111', '11000', '11000', '11110', '11000', '11000', '11000'],
   G: ['01111', '11000', '11000', '11011', '11011', '11011', '01111'],
+  H: ['11011', '11011', '11011', '11111', '11011', '11011', '11011'],
   I: ['11', '11', '11', '11', '11', '11', '11'],
   L: ['11000', '11000', '11000', '11000', '11000', '11000', '11111'],
+  M: ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011'],
+  N: ['110011', '111011', '111111', '110111', '110011', '110011', '110011'],
   O: ['01110', '11011', '11011', '11011', '11011', '11011', '01110'],
   P: ['11110', '11011', '11011', '11110', '11000', '11000', '11000'],
   R: ['11110', '11011', '11011', '11110', '11110', '11011', '11011'],
   S: ['01111', '11000', '11000', '01110', '00011', '00011', '11110'],
   T: ['111111', '001100', '001100', '001100', '001100', '001100', '001100'],
+  W: ['1100011', '1100011', '1100011', '1101011', '1111111', '1110111', '1100011'],
   Y: ['110011', '110011', '110011', '011110', '001100', '001100', '001100'],
+  "'": ['11', '11', '01', '00', '00', '00', '00'],
   '!': ['11', '11', '11', '11', '11', '00', '11'],
 };
+const MINT_ROWS = ['#f2fffb', '#cdf7ee', '#a4eede', '#7cdccc', '#5ac4b7', '#40a89e', '#2e8a83']; // Willow's yells
 const YELLOW_ROWS = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
 
 const Sprites = {
@@ -252,6 +267,7 @@ const Sprites = {
       this.proj['pom' + i] = makeSprite(28, g => TOY.pom(g, c));
     });
     this.proj.plane = makeSprite(30, g => TOY.plane(g));
+    this.proj.plaster = makeSprite(26, g => TOY.plaster(g));
     this.proj.carrot = makeSprite(30, g => TOY.carrot(g));
     this.proj.bottle = makeSprite(24, g => TOY.bottle(g));
     this.proj.star = makeSprite(30, g => TOY.star(g));
@@ -317,20 +333,11 @@ const Sprites = {
     this.logo2 = this.pixelWord('FROGPOCALYPSE', ['#eaffb5', '#c6f26c', '#9fe04c', '#7cc93b', '#5dae2f', '#438f26', '#2f7420'], '#12290a',
       [0, 2, 0, 3, 0, 1, 0, 2, 0, 0, 3, 0, 1]);
   },
-  // Rae's yell: chunky pixel letters, each its own little canvas (1 canvas pixel = 1 font pixel)
+  // Yells: every phrase each hero can shout, as chunky pixel letters
   buildYell() {
-    const FONT = PIXEL_FONT, rows = YELLOW_ROWS;
-    this.yell = 'RAE!'.split('').map(ch => {
-      const gl = FONT[ch], w = gl[0].length, h = gl.length;
-      const c = document.createElement('canvas'); c.width = w + 3; c.height = h + 3; // 1px outline + 1px drop shadow
-      const g = c.getContext('2d');
-      const each = fn => gl.forEach((row, y) => row.split('').forEach((b, x) => { if (b === '1') fn(x + 1, y + 1, y); }));
-      g.fillStyle = '#5a2a12'; // shadow, then outline
-      each((x, y) => g.fillRect(x + 1, y + 2, 1, 1));
-      each((x, y) => { for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(x + dx, y + dy, 1, 1); });
-      each((x, y, r) => { g.fillStyle = rows[r]; g.fillRect(x, y, 1, 1); });
-      return c;
-    });
+    this.yells = {};
+    for (const id in CHARACTERS) for (const w of CHARACTERS[id].yells)
+      this.yells[w] = id === 'willow' ? this.pixelWord(w, MINT_ROWS, '#0f3d3a') : this.pixelWord(w, YELLOW_ROWS, '#5a2a12');
   },
   // Rae's outfit sheets (plus white copies for hit flashes). Until one loads, a plain circle stands in.
   loadCostumes() {

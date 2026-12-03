@@ -24,8 +24,11 @@ const Game = {
       state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
       weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
     });
-    G.player = { x: 0, y: 0, r: 14, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0,
-      yellT: rand(6, 10), yell: -1 }; // Rae shouts her name now and then (yell = seconds since she started, -1 = quiet)
+    const CH = CHARACTERS[kit.char];
+    G.hero = CH;
+    G.player = { x: 0, y: 0, r: CH.r, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0,
+      // the hero shouts now and then (yell = seconds since they started, -1 = quiet; checkT = Willow's check-up cooldown)
+      yellT: rand(6, 10), yell: -1, yellText: '', checkT: 0 };
     this.computeStats();
     G.player.hp = G.player.maxHp;
     G.weapons.push(Weapons.create(kit.weapon, 0));
@@ -49,6 +52,7 @@ const Game = {
 
   computeStats() {
     const s = Object.assign({}, BASE_STATS);
+    for (const k in G.hero.bonus) s[k] += G.hero.bonus[k];
     for (const k in G.kit.bonus) s[k] += G.kit.bonus[k];
     for (const q of G.passives) for (const k in q.def.per) s[k] += q.def.per[k] * q.level;
     s.cooldown = Math.max(0.3, s.cooldown);
@@ -87,8 +91,11 @@ const Game = {
     Enemies.updateShots(dt);
     Pickups.update(dt);
     FX.update(dt);
-    if (p.yell >= 0) { p.yell += dt; if (p.yell > YELL_TIME) p.yell = -1; }
-    else if ((p.yellT -= dt) <= 0) { p.yell = 0; p.yellT = rand(35, 60); Sfx.yell(); }
+    const CH = G.hero;
+    if (p.checkT > 0) p.checkT -= dt;
+    if (p.yell >= 0) { p.yell += dt; if (p.yell > yellTime(p.yellText)) p.yell = -1; }
+    else if ((p.yellT -= dt) <= 0) this.yell();
+    else if (CH.checkup && p.checkT <= 0 && p.hp < p.maxHp * CH.checkup.below) { p.checkT = CH.checkup.every; this.yell(); } // "I'm a doctor!"
     if (shake > 0) shake = Math.max(0, shake - dt * 30);
 
     if (G.state !== 'play') return; // died this frame
@@ -96,6 +103,16 @@ const Game = {
     if (G.pendingLv > 0) this.openLevelUp();
   },
 
+  // The hero shouts. Willow's yells also patch her up.
+  yell() {
+    const p = G.player, CH = G.hero;
+    p.yell = 0; p.yellText = pick(CH.yells); p.yellT = rand(CH.yellEvery[0], CH.yellEvery[1]);
+    Sfx.yell(CH.pitch, p.yellText.length);
+    if (CH.yellHeal && p.hp < p.maxHp) {
+      const h = Math.min(p.maxHp - p.hp, p.maxHp * CH.yellHeal);
+      p.hp += h; FX.puff(p.x, p.y, '#ff7fb0', 12);
+    }
+  },
   hurtPlayer(dmg) {
     const p = G.player;
     if (p.iframes > 0 || G.state !== 'play') return;
@@ -225,17 +242,20 @@ function drawBackground() {
   }
 }
 // "RAE!" pops up over her head letter by letter, shakes with the effort, floats up and fades.
-const YELL_TIME = 1.7, YELL_PX = 3.2; // seconds on screen; world units per font pixel
+const YELL_PX = 3.2, YELL_MAX_W = 230; // world units per font pixel; widest a yell may be
+const yellTime = text => 1.5 + text.length * 0.04; // seconds on screen
 function drawYell() {
-  const p = G.player, t = p.yell;
-  if (t < 0 || !Sprites.yell) return;
-  const L = Sprites.yell, gap = -0.6 * YELL_PX; // outlines overlap a touch
-  const total = L.reduce((n, c) => n + c.width * YELL_PX, 0) + gap * (L.length - 1);
-  let x = p.x - total / 2;
-  const baseY = p.y - 40 - t * 10, fade = Math.min(1, (YELL_TIME - t) / 0.35);
+  const p = G.player, t = p.yell, L = Sprites.yells && Sprites.yells[p.yellText];
+  if (t < 0 || !L) return;
+  const span = L.reduce((n, c) => n + (c ? c.width - 0.6 : 3), 0);
+  const px = Math.min(YELL_PX, YELL_MAX_W / span), gap = -0.6 * px; // outlines overlap a touch
+  const step = Math.min(0.07, 0.6 / L.length), T = yellTime(p.yellText);
+  let x = p.x - span * px / 2;
+  const baseY = p.y - G.hero.scale * 50 - t * 10, fade = Math.min(1, (T - t) / 0.35);
   ctx.imageSmoothingEnabled = false;
   L.forEach((c, i) => {
-    const lt = t - i * 0.07, w = c.width * YELL_PX, h = c.height * YELL_PX;
+    if (!c) { x += 3 * px; return; } // space
+    const lt = t - i * step, w = c.width * px, h = c.height * px;
     if (lt > 0) {
       const pop = lt < 0.1 ? lt / 0.1 * 1.35 : lt < 0.22 ? 1.35 - (lt - 0.1) / 0.12 * 0.35 : 1; // overshoot, then settle
       const shake = t < 0.6 ? (1 - t / 0.6) * 1.6 : 0;
@@ -253,15 +273,16 @@ function drawPlayer() {
   const p = G.player;
   // soft shadow under her feet
   ctx.fillStyle = 'rgba(0,0,0,.28)';
-  ctx.beginPath(); ctx.ellipse(p.x, p.y + 17, 15, 5, 0, 0, TAU); ctx.fill();
+  const k0 = G.hero.scale / 0.8;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 17 * k0, 15 * k0, 5 * k0, 0, 0, TAU); ctx.fill();
   ctx.globalAlpha = p.iframes > 0 && Math.floor(p.iframes * 20) % 2 === 0 ? 0.6 : 1;
   const look = Sprites.costumes[G.kit.id];
   if (look) {
     const sheet = p.iframes > 0.3 ? look.flash : look.img;
     const c = RAE.cell, col = p.moving ? 1 + (Math.floor(p.walkT) % RAE.walkFrames) : 0;
-    const s = c * RAE.scale;
+    const s = c * G.hero.scale;
     ctx.imageSmoothingEnabled = false; // keep the pixel art crisp
-    ctx.drawImage(sheet, col * c, p.dirRow * c, c, c, p.x - s / 2, p.y - s / 2 - RAE.liftY, s, s);
+    ctx.drawImage(sheet, col * c, p.dirRow * c, c, c, p.x - s / 2, p.y - s / 2 - G.hero.liftY, s, s);
     ctx.imageSmoothingEnabled = true;
   } else {
     ctx.fillStyle = '#c9a27a'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();

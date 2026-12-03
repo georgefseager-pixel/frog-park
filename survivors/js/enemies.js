@@ -60,6 +60,13 @@ const Enemies = {
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (e.flash > 0) e.flash -= dt;
+      if (e.plaster) { // a stuck-on plaster keeps stinging
+        const pl = e.plaster;
+        pl.t -= dt;
+        if ((pl.k -= dt) <= 0) { pl.k += 0.5; Enemies.hit(e, pl.dmg, pl.w, 0, 0, 0); }
+        if (pl.t <= 0) e.plaster = null;
+        if (e.dead) continue;
+      }
       if (e.straight) { // swarm members fly straight across and leave
         e.x += e.straight.vx * dt; e.y += e.straight.vy * dt;
         e.life -= dt;
@@ -195,6 +202,10 @@ const Enemies = {
         const sz = spr.size, bob = Math.sin(t * 10 + e.phase) * 0.06;
         const w = sz * (1 - bob), h = sz * (1 + bob);
         ctx.drawImage(spr, e.x - w / 2, e.y - h / 2 - sz * bob * 0.5, w, h);
+      }
+      if (e.plaster) {
+        const ps = Sprites.proj.plaster, pz = ps.size * 0.7;
+        ctx.save(); ctx.translate(e.x, e.y - e.r * 0.7); ctx.rotate(e.plaster.rot); ctx.drawImage(ps, -pz / 2, -pz / 2, pz, pz); ctx.restore();
       }
       if (d.elite || d.boss) {
         const a = d.art, bw = e.r * 2;

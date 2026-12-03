@@ -10,7 +10,7 @@ const UI = {
   selKit: 0, hudCache: {}, bannerT: null, openedAt: 0,
 
   init() {
-    try { this.selKit = clamp(parseInt(localStorage.getItem('surv.costume') || '0', 10) || 0, 0, COSTUMES.length - 1); } catch (_) {}
+    try { this.selKit = Math.max(0, COSTUMES.findIndex(c => c.id === localStorage.getItem('surv.costume'))); } catch (_) {}
     this.buildChars();
     this.showBest();
     this.titleTick();
@@ -31,11 +31,23 @@ const UI = {
   closeAll() { this.open(null); },
   syncMute() { for (const b of [$('muteBtn'), $('muteBtn2')]) b.textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on'); },
 
-  // Outfit picker: a tile per costume, then the chosen one's details and its starting weapon.
+  // Picker: a tab per hero, a tile per outfit of that hero, then the chosen outfit's details.
   buildChars() {
     const box = $('chars'); if (!box) return;
+    const cur = COSTUMES[this.selKit], hero = CHARACTERS[cur.char];
+    const tabs = $('heroes'); tabs.innerHTML = '';
+    for (const id in CHARACTERS) {
+      const mine = COSTUMES.map((c, i) => [c, i]).filter(([c]) => c.char === id);
+      if (!mine.length) continue;
+      const b = document.createElement('button');
+      b.className = 'hero' + (id === cur.char ? ' sel' : '');
+      b.textContent = CHARACTERS[id].name;
+      b.onclick = () => { if (id !== cur.char) this.pick(mine[0][1]); };
+      tabs.appendChild(b);
+    }
     box.innerHTML = '';
     COSTUMES.forEach((c, i) => {
+      if (c.char !== cur.char) return;
       const b = document.createElement('button');
       b.className = 'char' + (i === this.selKit ? ' sel' : '');
       const cv = document.createElement('canvas'); cv.width = cv.height = 64;
@@ -43,13 +55,19 @@ const UI = {
       if (look) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(look.img, 10, 6, 64, 64, 0, 0, 64, 64); }
       b.appendChild(cv);
       const n = document.createElement('b'); n.textContent = c.short; b.appendChild(n);
-      b.onclick = () => { this.selKit = i; try { localStorage.setItem('surv.costume', i); } catch (_) {} Sfx.pick(); this.buildChars(); };
+      b.onclick = () => this.pick(i);
       box.appendChild(b);
     });
-    const c = COSTUMES[this.selKit], w = WEAPONS[c.weapon];
-    $('charInfo').innerHTML = `<b>${c.name}</b><span>${c.look}</span>` +
-      `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${c.perk}</span></div></div>`;
+    const w = WEAPONS[cur.weapon];
+    $('charInfo').innerHTML = `<b>${cur.name}</b><span>${cur.look}</span>` +
+      `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
+      `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`;
     this.drawPortrait();
+  },
+  pick(i) {
+    this.selKit = i;
+    try { localStorage.setItem('surv.costume', COSTUMES[i].id); } catch (_) {}
+    Sfx.pick(); this.buildChars();
   },
   // Title scene: Rae in her chosen outfit, with two frogs creeping in from the sides.
   drawPortrait(t = 0) {
@@ -69,7 +87,8 @@ const UI = {
     frog('fig', 284, 1.15, true, Math.abs(Math.sin(t * 3.2 + 1.3)) * 5);
     if (look) {
       g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, feet, 34, 9, 0, 0, TAU); g.fill();
-      g.drawImage(look.img, 0, 0, c, c, W / 2 - c, feet - 71 * 2, c * 2, c * 2);
+      const k = 2 * CHARACTERS[COSTUMES[this.selKit].char].scale / 0.8; // Willow is drawn smaller than Rae
+      g.drawImage(look.img, 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
     }
   },
   // The logo: RAE RABBIT sits still; FROGPOCALYPSE wobbles in a slow wave. Redrawn every frame on the title screen.
