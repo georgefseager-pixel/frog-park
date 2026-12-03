@@ -255,8 +255,9 @@ function drawPlayer() {
   ctx.fillStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.ellipse(p.x, p.y + 17, 15, 5, 0, 0, TAU); ctx.fill();
   ctx.globalAlpha = p.iframes > 0 && Math.floor(p.iframes * 20) % 2 === 0 ? 0.6 : 1;
-  if (Sprites.rae) {
-    const sheet = p.iframes > 0.3 ? Sprites.raeFlash : Sprites.rae;
+  const look = Sprites.costumes[G.kit.id];
+  if (look) {
+    const sheet = p.iframes > 0.3 ? look.flash : look.img;
     const c = RAE.cell, col = p.moving ? 1 + (Math.floor(p.walkT) % RAE.walkFrames) : 0;
     const s = c * RAE.scale;
     ctx.imageSmoothingEnabled = false; // keep the pixel art crisp
@@ -347,7 +348,7 @@ function frame(now) {
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
 Sprites.build();
-Sprites.buildYell(); Sprites.loadRae();
+Sprites.buildYell(); Sprites.loadCostumes();
 Sprites.loadEnemyArt();
 buildTiles();
 Input.init(canvas);

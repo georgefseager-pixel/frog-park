@@ -10,11 +10,11 @@ const UI = {
   selKit: 0, hudCache: {}, bannerT: null, openedAt: 0,
 
   init() {
-    try { this.selKit = clamp(parseInt(localStorage.getItem('surv.kit') || '0', 10) || 0, 0, KITS.length - 1); } catch (_) {}
+    try { this.selKit = clamp(parseInt(localStorage.getItem('surv.costume') || '0', 10) || 0, 0, COSTUMES.length - 1); } catch (_) {}
     this.buildChars();
     this.showBest();
-    $('startBtn').onclick = () => { Sfx.init(); Game.start(KITS[this.selKit]); };
-    $('againBtn').onclick = () => { if (this.guard()) Game.start(KITS[this.selKit]); };
+    $('startBtn').onclick = () => { Sfx.init(); Game.start(COSTUMES[this.selKit]); };
+    $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit]); };
     $('menuBtn').onclick = () => { if (this.guard()) Game.toTitle(); };
     $('pauseBtn').onclick = () => Game.togglePause();
     $('resumeBtn').onclick = () => Game.togglePause();
@@ -30,25 +30,35 @@ const UI = {
   closeAll() { this.open(null); },
   syncMute() { for (const b of [$('muteBtn'), $('muteBtn2')]) b.textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on'); },
 
+  // Outfit picker: a tile per costume, then the chosen one's details and its starting weapon.
   buildChars() {
-    const box = $('chars'); box.innerHTML = '';
-    KITS.forEach((kit, i) => {
-      const w = WEAPONS[kit.weapon], b = document.createElement('button');
+    const box = $('chars'); if (!box) return;
+    box.innerHTML = '';
+    COSTUMES.forEach((c, i) => {
+      const b = document.createElement('button');
       b.className = 'char' + (i === this.selKit ? ' sel' : '');
-      b.innerHTML = `<div class="kicon">${iconHTML(w)}</div><div><b>${w.name}</b><span>${kit.desc}</span></div>`;
-      b.onclick = () => { this.selKit = i; try { localStorage.setItem('surv.kit', i); } catch (_) {} this.buildChars(); };
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      const look = Sprites.costumes && Sprites.costumes[c.id];
+      if (look) { const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(look.img, 10, 6, 64, 64, 0, 0, 64, 64); }
+      b.appendChild(cv);
+      const n = document.createElement('b'); n.textContent = c.short; b.appendChild(n);
+      b.onclick = () => { this.selKit = i; try { localStorage.setItem('surv.costume', i); } catch (_) {} Sfx.pick(); this.buildChars(); };
       box.appendChild(b);
     });
+    const c = COSTUMES[this.selKit], w = WEAPONS[c.weapon];
+    $('charInfo').innerHTML = `<b>${c.name}</b><span>${c.look}</span>` +
+      `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${c.perk}</span></div></div>`;
+    this.drawPortrait();
   },
-  // Rae, facing the player, big and crisp on the title screen
   drawPortrait() {
-    const cv = $('portrait'), img = Sprites.rae;
-    if (!cv || !img) return;
+    const cv = $('portrait'), look = Sprites.costumes && Sprites.costumes[COSTUMES[this.selKit].id];
+    if (!cv) return;
     const g = cv.getContext('2d'), c = RAE.cell;
     cv.width = c * 2; cv.height = c * 2;
-    g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, cv.width, cv.height);
-    g.drawImage(img, 0, 0, c, c, 0, 0, c * 2, c * 2);
+    if (!look) return;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(look.img, 0, 0, c, c, 0, 0, c * 2, c * 2);
   },
   showBest() {
     let best = null;

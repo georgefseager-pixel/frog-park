@@ -60,7 +60,7 @@ const Weapons = {
       if (p.dead) continue;
       p.vy += p.grav * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.rot += p.spin * dt;
+      p.rot = p.faceVel ? Math.atan2(p.vy, p.vx) : p.rot + p.spin * dt;
       p.life -= dt;
       if (p.life <= 0) { p.dead = true; if (p.onEnd) p.onEnd(p); continue; }
       if (p.noHit) continue;
@@ -288,7 +288,7 @@ const TYPES = {
     shot(w, i) {
       const p = G.player, sp = w.s.speed;
       const dir = i % 2 ? -1 : 1;
-      Weapons.spawnProj({ w, spr: 'block' + (i % 3), x: p.x, y: p.y, vx: (dir * (40 + i * 30) + rand(-30, 30)) * sp, vy: -470 * sp, grav: 760 * sp * sp,
+      Weapons.spawnProj({ w, spr: 'plane', faceVel: true, x: p.x, y: p.y, vx: (dir * (40 + i * 30) + rand(-30, 30)) * sp, vy: -470 * sp, grav: 760 * sp * sp,
         r: 12 * w.s.area, scale: w.s.area, spin: 7 * dir, dmg: w.s.damage, pierce: w.s.pierce, life: 2.2 });
     },
   },

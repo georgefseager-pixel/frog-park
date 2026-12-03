@@ -136,11 +136,14 @@ const TOY = {
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; g.beginPath(); g.moveTo(Math.cos(a) * 2, Math.sin(a) * 2); g.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); g.stroke(); }
     g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(-3.5, -3.5, 2.6, 0, TAU); g.fill();
   },
-  block(g, [f, e], letter) { // wooden alphabet block
-    g.fillStyle = '#f3dcb0'; g.strokeStyle = '#8a6236'; g.lineWidth = 1.6;
-    g.beginPath(); g.roundRect(-10, -10, 20, 20, 3); g.fill(); g.stroke();
-    g.strokeStyle = f; g.lineWidth = 2.4; g.beginPath(); g.roundRect(-7, -7, 14, 14, 2); g.stroke();
-    g.fillStyle = e; g.font = 'bold 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 0, 1);
+  plane(g) { // folded paper plane (lined notepaper), pointing right
+    g.lineJoin = 'round'; g.strokeStyle = '#5a6b85'; g.lineWidth = 1.2;
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-11, -8); g.lineTo(-6, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#dfe8f5'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-6, 0); g.lineTo(-11, 7); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#c3d1e6'; g.beginPath(); g.moveTo(13, 0); g.lineTo(-6, 0); g.lineTo(-8, 3.5); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(110,160,230,.7)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(-7, -5.2); g.lineTo(3, -1.6); g.moveTo(-4, -2.8); g.lineTo(5, -0.9); g.stroke();
+    g.strokeStyle = 'rgba(230,90,110,.7)'; g.beginPath(); g.moveTo(-9, -6.6); g.lineTo(-5.5, -1.5); g.stroke();
   },
   star(g) { // a sleepy little star with a face
     g.fillStyle = '#ffe066'; g.strokeStyle = '#c98a12'; g.lineWidth = 1.6; g.lineJoin = 'round';
@@ -182,7 +185,7 @@ const TOY_ICONS = {
   slash: g => { g.rotate(-0.15); g.scale(1.15, 1.15); TOY.pillow(g); g.save(); g.translate(8, -9); g.rotate(-0.6); g.scale(0.55, 0.55); TOY.feather(g); g.restore(); },
   orbit: g => { for (const [x, y, i] of [[-6, 5, 0], [6, 5, 2], [0, -5, 1]]) { g.save(); g.translate(x, y); g.scale(0.6, 0.6); TOY.pom(g, TOY_PAL[i]); g.restore(); } },
   aura: g => TOY.heart(g, '#ff7fb0', '#c2477a'),
-  axe: g => { g.rotate(-0.2); TOY.block(g, TOY_PAL[0], 'A'); },
+  axe: g => { g.rotate(-0.45); TOY.plane(g); g.rotate(0.45); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-13, 6); g.lineTo(-7, 6); g.moveTo(-12, 10); g.lineTo(-4, 10); g.stroke(); },
   storm: g => TOY.star(g),
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
 };
@@ -228,7 +231,7 @@ const Sprites = {
       this.proj['button' + i] = makeSprite(24, g => TOY.button(g, c));
       this.proj['pom' + i] = makeSprite(28, g => TOY.pom(g, c));
     });
-    'ABC'.split('').forEach((l, i) => { this.proj['block' + i] = makeSprite(30, g => TOY.block(g, TOY_PAL[i], l)); });
+    this.proj.plane = makeSprite(30, g => TOY.plane(g));
     this.proj.carrot = makeSprite(30, g => TOY.carrot(g));
     this.proj.bottle = makeSprite(24, g => TOY.bottle(g));
     this.proj.star = makeSprite(30, g => TOY.star(g));
@@ -267,7 +270,6 @@ const Sprites = {
       img.src = a.src;
     }
   },
-  // Rae's sprite sheet (plus a white copy for hit flashes). Until it loads, a plain circle stands in.
   // Rae's yell: chunky pixel letters, each its own little canvas (1 canvas pixel = 1 font pixel)
   buildYell() {
     const FONT = {
@@ -289,13 +291,13 @@ const Sprites = {
       return c;
     });
   },
-  loadRae() {
-    const img = new Image();
-    img.onload = () => {
-      this.rae = img;
-      this.raeFlash = whiteOf(img);
-      UI.drawPortrait();
-    };
-    img.src = RAE.src;
+  // Rae's outfit sheets (plus white copies for hit flashes). Until one loads, a plain circle stands in.
+  loadCostumes() {
+    this.costumes = {};
+    for (const c of COSTUMES) {
+      const img = new Image();
+      img.onload = () => { this.costumes[c.id] = { img, flash: whiteOf(img) }; UI.buildChars(); };
+      img.src = c.src;
+    }
   },
 };

@@ -31,7 +31,7 @@ const WEAPONS = {
     levels: [{ area: 0.2 }, { damage: 2 }, { cooldown: -0.1, damage: 1 }, { area: 0.2 }, { damage: 2 }, { area: 0.2 }, { damage: 3 }],
   },
   axe: {
-    name: 'ABC Blocks', icon: '🧱', desc: 'Wooden toy blocks lobbed high, bonking through crowds.',
+    name: 'Paper Planes', icon: '✈️', desc: 'Folds paper planes and loops them high over the crowd.',
     base: { damage: 20, cooldown: 2.2, amount: 1, area: 1, speed: 1, pierce: 3, duration: 3, knockback: 1 },
     levels: [{ amount: 1 }, { damage: 20 }, { pierce: 2 }, { amount: 1 }, { damage: 20 }, { pierce: 2 }, { damage: 20 }],
   },
@@ -70,19 +70,30 @@ const MAX_WEAPONS = 6, MAX_PASSIVES = 6;
 // Pixel art from PixelLab: art/rae.png is a grid of 84x84 cells, one row per direction
 // (in RAE.dirs order), column 0 = standing still, columns 1-8 = the walk cycle.
 const RAE = {
-  src: 'art/rae.png', cell: 84, walkFrames: 8, walkFps: 10,
+  cell: 84, walkFrames: 8, walkFps: 10,
   dirs: ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'],
   scale: 0.8,   // world units per sprite pixel (she's about 50 units tall)
   liftY: 6,     // draw the sprite this far up so her feet sit on the player's position
 };
 
 // Starting kits: Rae picks one weapon to start the run with, each with a small perk.
-const KITS = [
-  { weapon: 'slash', bonus: { armor: 1, maxHp: 20 },     desc: 'Tough: +1 armor, +20 health.' },
-  { weapon: 'bolt',  bonus: { cooldown: -0.1 },          desc: 'Weapons fire 10% faster.' },
-  { weapon: 'knife', bonus: { speed: 0.15 },             desc: '15% faster on foot.' },
-  { weapon: 'aura',  bonus: { recovery: 0.4, area: 0.1 }, desc: 'Slowly heals, +10% area.' },
-];
+// Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
+// weapon = the starting weapon that suits the outfit; bonus = a small stat perk (same keys as passives).
+const COSTUMES = [
+  { id: 'firstaid', name: 'First-Aid Rae', short: 'First Aid', src: 'art/rae.png',
+    look: 'Her trusty black tee with a little red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
+  { id: 'dress', soon: true, name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
+    look: 'A pink polka-dot party dress.', weapon: 'bolt', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },
+  { id: 'bare', soon: true, name: 'Just Rae', short: 'Just Rae', src: 'art/rae_bare.png',
+    look: 'No clothes. Just fluff.', weapon: 'knife', bonus: { speed: 0.15 }, perk: '15% faster on her feet.' },
+  { id: 'suit', soon: true, name: 'Boss Rae', short: 'Boss', src: 'art/rae_suit.png',
+    look: "A smart blue suit and red tie, just like Friggle Fraggle's.", weapon: 'axe', bonus: { growth: 0.15 }, perk: '+15% experience.' },
+  { id: 'clown', soon: true, name: 'Clown Rae', short: 'Clown', src: 'art/rae_clown.png',
+    look: 'White face paint, a red nose and big pom-pom buttons.', weapon: 'orbit', bonus: { duration: 0.2 }, perk: 'Weapon effects last 20% longer.' },
+  { id: 'pjs', soon: true, name: 'Sleepy Rae', short: 'Sleepy', src: 'art/rae_pjs.png',
+    look: 'Starry pyjamas and a floppy nightcap.', weapon: 'slash', bonus: { armor: 1, maxHp: 20 }, perk: '+1 armor, +20 health.' },
+  { id: 'fairy', soon: true, name: 'Fairy Rae', short: 'Fairy', src: 'art/rae_fairy.png',
+    look: 'Sparkly wings and a frilly tutu.', weapon: 'storm', bonus: { might: 0.1 }, perk: '+10% damage.' },].filter(c => !c.soon); // soon = art not made yet
 
 // ---------- Enemies: the frogs ----------
 // hp scales up over time (see Enemies.spawn). xp = value of the gem dropped.
