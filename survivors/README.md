@@ -26,8 +26,8 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
   them to pull them in. Fill the bar to **level up** and pick one of 3 upgrades (sometimes 4):
   a new weapon, a new passive item, or a level for one you already have.
 - Up to **6 weapons** (max level 8) and **6 passive items** (max level 5).
-- **Elites** (Cino, every minute from 2:00) and **bosses** (Rhubarb at 5:00, Peppermint at
-  10:00, Friggle Fraggle at 14:00) drop a **treasure chest**, which levels up things you already
+- **Elites** (every minute from 2:00) and **bosses** (at 5:00, 10:00 and 14:00; which ones depends on
+  the stage) drop a **treasure chest**, which levels up things you already
   have. A yellow arrow at the edge of the screen points to chests you can't see. Bosses stop,
   flash, and then charge at you, and each has a trick of their own (see the frogs below).
 - **Events:** swarms fly straight across the screen; rings of carol singers spawn all around you
@@ -36,6 +36,28 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 - **Floor pickups** (rare drops): heart (+30 health), magnet (pulls in every gem), bomb (kills
   everything on screen).
 - Enemies that fall far behind get moved back to the edge of the screen, so the pressure stays on.
+
+## Stages
+Pick where to play under **Where to?** on the title screen. Every stage runs at the same pace (frogs per
+second and minimum on screen climb the same way, `PACE` in `js/data.js`), but each has its own frogs,
+elite, swarms, surround event, bosses, floor and furniture (`STAGES` in `js/data.js`).
+
+The furniture is giant: you're a toy, so chairs, tables and beds tower over you. You can walk under
+them. Furniture is drawn over the top of everything, and fades to see-through while you're underneath,
+so frogs can lurk under the bed until you go in after them. Rugs, mats and flower beds lie on the
+floor. The map is endless; furniture and rugs are placed per 820-unit chunk from a hash of its position
+(`js/world.js`), so the same spot always has the same things. Floors are drawn in code.
+
+| Stage | Unlock | Frogs | Elite | Swarms / surround | Bosses (5:00, 10:00, 14:00) | Furniture |
+|---|---|---|---|---|---|---|
+| 🏠 **The House** | from the start | Tiggle Taggle, Frighead, Fraggle Friggle, Tilly, Fig, Sockle, Mermiggle, Princess | Cino | Frighead then Fig swarms; Chriggle carol singers | Rhubarb, Peppermint, Friggle Fraggle (calls Tiggle Taggles) | armchair, dining table and chair, bed, footstool, coffee table; braided and patterned rugs |
+| 🌷 **The Garden** | survive 5:00 in the House | Tiggle Taggle, Buzzle, Toadstool, Shelly, Fig, Mermiggle | Gnorman | Buzzle then Fig swarms; Toadstool fairy rings | Rhubarb, Prickles, Queen Lilypad (calls Buzzles) | bench, parasol table, deckchair, wheelbarrow, flowerpot, bird bath; flower beds, stepping stones |
+| 🍳 **The Kitchen** | survive 5:00 in the Garden | Crumbs, Sprinkles, Teabag, Jammy, Princess | Big Muffin | Sprinkles swarms; rings of Crumbs | Peppermint, Mrs Teapot (fans of hot tea), Chef Frogbert (calls Crumbs) | kitchen table and chair, bar stool, high chair, cat bowl; rag rugs, spilled flour |
+| 🛁 **Bath Time** | survive 5:00 in the Kitchen | Duckle, Bubbles, Sponge, Mermiggle, Tilly | Sudsy | Duckle races; Bubbles rings | Captain Quack, Admiral Splash (fans of soap bubbles), Friggle Fraggle (calls Duckles) | clawfoot bath, bath stool, towel rail, laundry basket, rubber duck; bath mats, puddles |
+
+New frog tricks: **Shelly**, **Jammy** and **Sponge** shrug off part of every hit (30%, 30%, 25%);
+**Duckle** zooms along in bursts; **Bubbles** pops into two Little Bubbles when beaten.
+The Sticker Book's Dress-up mode opens every stage too. Lifetime stats track your best time in each stage.
 
 ## Progress between runs
 Everything below is saved in the browser (localStorage), so it carries over from run to run on the same device.
@@ -227,7 +249,7 @@ Her art is made the same way as Willow's: a written description to `create-chara
 PixelLab character id `fbdd02dd-4bd7-4db8-83f5-83f20a7aa8dc`.
 
 ## The frogs
-Inspired by a real collection of plush frogs. All drawn with PixelLab from written descriptions,
+The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
 bead eyes on two round bumps on top of its head, two tiny stitched nostrils, a wide stitched
 smile, short stubby arms, short legs with big flat rounded feet*. Each has one move animation
@@ -246,7 +268,27 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 | **Cino** | latte-art swirls of caramel, coffee and cream | the elite, every minute from 2:00; tough, struts about, drops a treasure chest |
 | **Rhubarb** | pink spotted frog in a royal guard's red tunic | boss at 5:00; marches in stiff straight lines, then stamps and charges |
 | **Peppermint** | gingerbread with icing and a teal scarf | boss at 10:00; throws fans of spinning peppermint sweets |
-| **Friggle Fraggle** | sage green, navy business suit and red tie; the main frog | final boss at 14:00; keeps calling in Tiggle Taggles as his office staff, and charges |
+| **Friggle Fraggle** | sage green, navy business suit and red tie; the main frog | final boss at 14:00 in the House (calls in Tiggle Taggles as his office staff) and at Bath Time (calls in Duckles), and charges |
+| **Sockle** | lime green, inside a red-and-white stripy sock up to its tummy | House from 4:00; sack-race hops |
+| **Buzzle** | bumblebee stripes, little see-through wings and pom-pom antennae | Garden; fast and fragile, flies, comes in swarms |
+| **Toadstool** | moss green with a red spotted mushroom cap | Garden from 2:00; the fairy rings that close in around you |
+| **Shelly** | olive green, carrying a snail shell like a backpack | Garden from 3:00; slow, shrugs off 30% of every hit |
+| **Gnorman** | a garden gnome: pointy red hat, white beard, blue tunic | Garden elite; drops a treasure chest |
+| **Prickles** | in a hedgehog costume with a spiky hood and cape | Garden boss at 10:00; marches and charges |
+| **Queen Lilypad** | emerald green with a gold crown and a cape of lily pads and water lilies | Garden final boss at 14:00; calls in Buzzles |
+| **Crumbs** | a digestive biscuit with a bite out of its head | Kitchen from the start; quick fodder, and the rings that close in |
+| **Sprinkles** | bubblegum pink, wearing a sprinkled ring doughnut like a swim ring | Kitchen; very fast, comes in swarms |
+| **Teabag** | milky-tea brown with a teabag hat and tag | Kitchen from 2:00 |
+| **Jammy** | strawberry red, standing in a jam jar with a gingham lid | Kitchen from 3:00; slow, shrugs off 30% of every hit |
+| **Big Muffin** | a blueberry muffin in a pink paper case | Kitchen elite; drops a treasure chest |
+| **Mrs Teapot** | a flowery china teapot hat and a frilly apron | Kitchen boss at 10:00; throws fans of hot tea |
+| **Chef Frogbert** | chef's hat and jacket, curly moustache, rolling pin | Kitchen final boss at 14:00; calls in Crumbs |
+| **Duckle** | pale aqua with a rubber-duck swim ring | Bath from the start; zooms across the wet floor in bursts, and races across in swarms |
+| **Bubbles** | lilac, covered in soap bubbles | Bath from 0:30; pops into two Little Bubbles; the rings that close in |
+| **Sponge** | a square yellow bath sponge with a green scrubby back | Bath from 3:00; slow, shrugs off 25% of every hit |
+| **Sudsy** | sky blue under heaps of bath foam, pink shower cap, back scrubber | Bath elite; drops a treasure chest |
+| **Captain Quack** | a giant rubber duck costume and a captain's hat | Bath boss at 5:00; marches and charges |
+| **Admiral Splash** | sea blue in an admiral's coat with gold epaulettes | Bath boss at 10:00; fires fans of soap bubbles |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
 
@@ -265,6 +307,26 @@ PixelLab character ids (Frighead is a single image):
 | Rhubarb | `55c2ebaf-c7fc-46ce-b027-b7878f65cab9` |
 | Peppermint | `44256da4-2da7-43d1-bc5b-101cb1c45dd3` |
 | Friggle Fraggle | `f6cf65b7-5e91-4630-bb4b-1a381e151648` |
+| Sockle | `9aebe53e-aece-4d55-a47e-888eec0c76a1` |
+| Buzzle | `c3abd007-8143-46f3-b49a-875724291942` |
+| Toadstool | `636327de-8b66-49bb-b656-914c915b15c2` |
+| Shelly | `079aa720-bf53-47ac-b9de-e0abd0aa0c35` |
+| Gnorman | `ce86cc8b-79d5-43d1-8894-1d998f41ba2c` |
+| Prickles | `dbd5e29a-b369-433b-a9e2-316ad61af2d2` |
+| Queen Lilypad | `5ca059e4-48c5-4626-a169-c653e56671b7` |
+| Crumbs | `78b0027d-955e-4015-a038-723cddd3a28b` |
+| Sprinkles | `c90f8280-9355-4ef6-b428-3b5da54c98d1` |
+| Teabag | `b6213d34-3875-4944-9161-983dbc30c6bd` |
+| Jammy | `412623e8-df83-4f4f-82f0-d53513144cbf` |
+| Big Muffin | `e226942b-75ba-41e2-a5c4-44b068431616` |
+| Mrs Teapot | `b06f98c3-0f0a-463d-8f2c-f032f06f896a` |
+| Chef Frogbert | `3e934f87-e3cd-465f-ae6f-48642ed4f5b3` |
+| Duckle | `01119a70-312c-4636-afe5-2bf509cac51d` |
+| Bubbles | `19db5db5-e5a8-4a07-87f1-60f2b5a9719e` |
+| Sponge | `887bbb46-ec2c-4549-8c1c-0241594443d4` |
+| Sudsy | `a4a60615-9607-484d-9599-ca0f9f25bd1e` |
+| Captain Quack | `0dedcf02-4cdb-4768-ab75-710cd94ab598` |
+| Admiral Splash | `fc9608a0-87be-4e1f-9606-2d1b8cd09d98` |
  Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons
@@ -300,13 +362,14 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 ## Files
 - `js/data.js`: all the numbers (see above), plus evolutions, Sewing Box upgrades, outfit unlock rules and the Frog Book
 - `js/save.js`: saved progress: buttons, upgrades, lifetime stats, unlocked outfits, frogs spotted
-- `js/game.js`: game state, main loop, player, levelling, drawing the world
+- `js/game.js`: game state, main loop, player, levelling, drawing
+- `js/world.js`: each stage's floor (drawn in code), rugs and mats, and the giant furniture you walk under
 - `js/weapons.js`: what each weapon does, projectiles and damage zones
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
 - `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
 - `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
-- `art/`: PixelLab sprite sheets for Rae and the frogs
+- `art/`: PixelLab sprite sheets for the bunnies and the frogs; `art/props/`: PixelLab furniture
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks

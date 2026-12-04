@@ -5,7 +5,7 @@
 const SAVE_KEY = 'surv.save';
 const freshStats = () => ({
   runs: 0, kills: 0, chests: 0, buttons: 0, hearts: 0, flops: 0, bestTime: 0, winsAny: 0,
-  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {},
+  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {},
 });
 
 const Save = {
@@ -25,6 +25,7 @@ const Save = {
     d.st = Object.assign(freshStats(), d.st);
     d.up = d.up || {}; d.unlocked = d.unlocked || {};
     for (const b in d.st.beat) d.st.seen[b] = true; // bosses beaten before the Frog Book existed
+    if (d.st.bestStage.house === undefined) d.st.bestStage.house = d.st.bestTime; // every run before stages was in the House
     this.d = d;
     this.checkUnlocks();
     this.write();
@@ -45,6 +46,9 @@ const Save = {
     }
     return fresh;
   },
+
+  // ---- stages ----
+  stageUnlocked(id) { const u = STAGES[id].unlock; return this.d.unlockAll || !u || u[1](this.d.st); },
 
   // ---- Sewing Box ----
   rank(id) { return this.d.up[id] || 0; },
@@ -82,7 +86,8 @@ const Save = {
     st.runsAs[ch] = (st.runsAs[ch] || 0) + 1;
     st.bestLevel[ch] = Math.max(st.bestLevel[ch] || 0, run.level);
     st.bestAs[ch] = Math.max(st.bestAs[ch] || 0, run.time);
-    if (run.win) { st.winsAny++; st.wins[ch] = (st.wins[ch] || 0) + 1; }
+    st.bestStage[run.stage] = Math.max(st.bestStage[run.stage] || 0, run.time);
+    if (run.win) { st.winsAny++; st.wins[ch] = (st.wins[ch] || 0) + 1; st.winsStage[run.stage] = (st.winsStage[run.stage] || 0) + 1; }
     for (const k in run.killsBy) st.killsBy[k] = (st.killsBy[k] || 0) + run.killsBy[k];
     Object.assign(st.beat, run.beat); Object.assign(st.maxed, run.maxed); Object.assign(st.evolved, run.evolved);
     const fresh = this.checkUnlocks();

@@ -195,34 +195,160 @@ const ENEMIES = {
                 spit: { range: 520, every: 2.4, speed: 190, dmg: 12, kind: 'mint', fan: 5 },
                 art: { src: 'art/peppermint.png', frames: 8, fps: 8, scale: 0.95, top: 18, footY: 105 } },
   friggle:    { name: 'Friggle Fraggle', hp: 5500, speed: 60, dmg: 32, r: 42, xp: 200, color: '#6f9a5a', shape: 'boss', kb: 0, boss: 'summon',
+                summon: 'tiggle', summonText: 'Friggle Fraggle calls his staff!',
                 art: { src: 'art/friggle.png', frames: 8, fps: 8, scale: 1.0, top: 20, footY: 109 } },
+
+  // ----- frogs from the other stages -----
+  // armor: fraction of damage shrugged off. skid: zooms along in bursts. split: pops into two of these when beaten.
+  // book: which Frog Book page a frog counts towards (if not its own).
+  sockle:    { name: 'Sockle',            hp: 14, speed: 58, dmg: 7,  r: 12, xp: 2, color: '#d94848', shape: 'blob',
+               art: { src: 'art/sockle.png', frames: 8, fps: 10, scale: 0.62, hop: true, top: 12, footY: 72 } },
+  buzzle:    { name: 'Buzzle',            hp: 6,  speed: 90, dmg: 5,  r: 10, xp: 1, color: '#f2c230', shape: 'bat', wobble: true, float: true,
+               art: { src: 'art/buzzle.png', frames: 8, fps: 16, scale: 0.55, top: 14, footY: 75 } },
+  shelly:    { name: 'Shelly',            hp: 60, speed: 32, dmg: 12, r: 16, xp: 3, color: '#8a6a3c', shape: 'brute', kb: 0.4, armor: 0.3,
+               art: { src: 'art/shelly.png', frames: 8, fps: 6, scale: 0.75, top: 13, footY: 71 } },
+  toadstool: { name: 'Toadstool',         hp: 20, speed: 55, dmg: 8,  r: 13, xp: 2, color: '#d8423a', shape: 'blob',
+               art: { src: 'art/toadstool.png', frames: 8, fps: 10, scale: 0.62, top: 12, footY: 72 } },
+  crumbs:    { name: 'Crumbs',            hp: 7,  speed: 72, dmg: 5,  r: 10, xp: 1, color: '#c98f4a', shape: 'blob',
+               art: { src: 'art/crumbs.png', frames: 8, fps: 14, scale: 0.55, top: 12, footY: 68 } },
+  sprinkles: { name: 'Sprinkles',         hp: 6,  speed: 92, dmg: 5,  r: 10, xp: 1, color: '#ff8fc8', shape: 'blob',
+               art: { src: 'art/sprinkles.png', frames: 8, fps: 14, scale: 0.55, top: 14, footY: 78 } },
+  teabag:    { name: 'Teabag',            hp: 20, speed: 54, dmg: 8,  r: 13, xp: 2, color: '#8a5a34', shape: 'blob',
+               art: { src: 'art/teabag.png', frames: 8, fps: 10, scale: 0.62, top: 14, footY: 75 } },
+  jammy:     { name: 'Jammy',             hp: 55, speed: 36, dmg: 12, r: 17, xp: 3, color: '#c8283c', shape: 'brute', kb: 0.5, armor: 0.3,
+               art: { src: 'art/jammy.png', frames: 8, fps: 7, scale: 0.75, top: 14, footY: 75 } },
+  duckle:    { name: 'Duckle',            hp: 12, speed: 66, dmg: 6,  r: 12, xp: 1, color: '#f6d743', shape: 'blob', skid: true,
+               art: { src: 'art/duckle.png', frames: 8, fps: 12, scale: 0.6, top: 12, footY: 72 } },
+  bubbles:   { name: 'Bubbles',           hp: 18, speed: 50, dmg: 7,  r: 13, xp: 2, color: '#c9b8f0', shape: 'blob', split: 'bubblet',
+               art: { src: 'art/bubbles.png', frames: 8, fps: 10, scale: 0.62, hop: true, top: 13, footY: 71 } },
+  bubblet:   { name: 'Little Bubbles',    hp: 5,  speed: 72, dmg: 4,  r: 8,  xp: 1, color: '#c9b8f0', shape: 'blob', book: 'bubbles',
+               art: { src: 'art/bubbles.png', frames: 8, fps: 14, scale: 0.38, hop: true, top: 13, footY: 71 } },
+  sponge:    { name: 'Sponge',            hp: 70, speed: 33, dmg: 12, r: 17, xp: 3, color: '#f3d34a', shape: 'brute', kb: 0.4, armor: 0.25,
+               art: { src: 'art/sponge.png', frames: 8, fps: 7, scale: 0.75, top: 13, footY: 72 } },
+  // stage elites
+  gnorman:   { name: 'Gnorman',           hp: 420, speed: 50, dmg: 18, r: 28, xp: 40, color: '#d23b3b', shape: 'brute', kb: 0.15, elite: true,
+               art: { src: 'art/gnorman.png', frames: 8, fps: 8, scale: 0.82, top: 18, footY: 92 } },
+  muffin:    { name: 'Big Muffin',        hp: 420, speed: 50, dmg: 18, r: 28, xp: 40, color: '#8a5ad0', shape: 'brute', kb: 0.15, elite: true,
+               art: { src: 'art/muffin.png', frames: 8, fps: 8, scale: 0.82, top: 16, footY: 92 } },
+  sudsy:     { name: 'Sudsy',             hp: 420, speed: 50, dmg: 18, r: 28, xp: 40, color: '#bfe4ff', shape: 'brute', kb: 0.15, elite: true,
+               art: { src: 'art/sudsy.png', frames: 8, fps: 8, scale: 0.82, top: 16, footY: 95 } },
+  // stage bosses
+  prickles:  { name: 'Prickles',          hp: 4000, speed: 62, dmg: 28, r: 40, xp: 150, color: '#8a5a2b', shape: 'boss', kb: 0, boss: 'march',
+               art: { src: 'art/prickles.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 109 } },
+  lilypad:   { name: 'Queen Lilypad',     hp: 5500, speed: 58, dmg: 32, r: 42, xp: 200, color: '#2f8a4a', shape: 'boss', kb: 0, boss: 'summon',
+               summon: 'buzzle', summonText: 'Queen Lilypad calls her bees!',
+               art: { src: 'art/lilypad.png', frames: 8, fps: 8, scale: 1.0, top: 19, footY: 108 } },
+  teapot:    { name: 'Mrs Teapot',        hp: 4000, speed: 56, dmg: 28, r: 40, xp: 150, color: '#7aa0d8', shape: 'boss', kb: 0, boss: 'throw',
+               spit: { range: 520, every: 2.2, speed: 200, dmg: 12, kind: 'tea', fan: 5 },
+               art: { src: 'art/teapot.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 112 } },
+  chef:      { name: 'Chef Frogbert',     hp: 5500, speed: 60, dmg: 32, r: 42, xp: 200, color: '#f2f2f2', shape: 'boss', kb: 0, boss: 'summon',
+               summon: 'crumbs', summonText: 'Chef Frogbert calls for more biscuits!',
+               art: { src: 'art/chef.png', frames: 8, fps: 8, scale: 1.0, top: 21, footY: 112 } },
+  quack:     { name: 'Captain Quack',     hp: 3000, speed: 64, dmg: 28, r: 40, xp: 150, color: '#f6d743', shape: 'boss', kb: 0, boss: 'march',
+               art: { src: 'art/quack.png', frames: 8, fps: 8, scale: 0.95, top: 20, footY: 112 } },
+  splash:    { name: 'Admiral Splash',    hp: 4000, speed: 56, dmg: 28, r: 40, xp: 150, color: '#3d6fa8', shape: 'boss', kb: 0, boss: 'throw',
+               spit: { range: 520, every: 2.4, speed: 180, dmg: 12, kind: 'bubble', fan: 6 },
+               art: { src: 'art/splash.png', frames: 8, fps: 8, scale: 0.95, top: 20, footY: 109 } },
 };
 for (const id in ENEMIES) ENEMIES[id].id = id;
 
-// ---------- Wave schedule ----------
-// From time t (seconds): which enemies spawn (weighted), how many per second, and the minimum on screen.
-const WAVES = [
-  { t: 0,   types: { tiggle: 1 },                                   rate: 0.7, min: 10 },
-  { t: 30,  types: { tiggle: 3, frighead: 1 },                      rate: 1.2, min: 18 },
-  { t: 60,  types: { tiggle: 2, frighead: 2 },                      rate: 1.8, min: 30 },
-  { t: 120, types: { tiggle: 2, frighead: 1, fraggle: 2 },          rate: 3.0, min: 50 },
-  { t: 180, types: { fraggle: 3, frighead: 2, tilly: 1 },           rate: 3.6, min: 70 },
-  { t: 240, types: { fraggle: 2, tilly: 1, fig: 1 },                rate: 4.2, min: 90 },
-  { t: 300, types: { tilly: 2, fig: 2, frighead: 2, mermiggle: 1 }, rate: 5.0, min: 110 },
-  { t: 420, types: { fig: 2, tilly: 2, princess: 2, mermiggle: 1 }, rate: 6.0, min: 140 },
-  { t: 540, types: { fig: 3, princess: 3, tilly: 2, mermiggle: 1 }, rate: 7.0, min: 170 },
-  { t: 660, types: { fig: 3, princess: 3, tilly: 3, fraggle: 2, mermiggle: 1 }, rate: 8.0, min: 200 },
-  { t: 780, types: { fig: 4, princess: 4, tilly: 3, mermiggle: 2 }, rate: 9.5, min: 240 },
-]
+// Furniture art (PixelLab map objects), listed in full so the one-file build can inline them
+const PROP_ART = {
+  armchair: 'art/props/armchair.png',
+  bath_stool: 'art/props/bath_stool.png',
+  bathtub: 'art/props/bathtub.png',
+  bed: 'art/props/bed.png',
+  birdbath: 'art/props/birdbath.png',
+  cat_bowl: 'art/props/cat_bowl.png',
+  coffee_table: 'art/props/coffee_table.png',
+  deckchair: 'art/props/deckchair.png',
+  dining_chair: 'art/props/dining_chair.png',
+  dining_table: 'art/props/dining_table.png',
+  flowerpot: 'art/props/flowerpot.png',
+  footstool: 'art/props/footstool.png',
+  garden_bench: 'art/props/garden_bench.png',
+  highchair: 'art/props/highchair.png',
+  kitchen_chair: 'art/props/kitchen_chair.png',
+  kitchen_table: 'art/props/kitchen_table.png',
+  laundry_basket: 'art/props/laundry_basket.png',
+  picnic_table: 'art/props/picnic_table.png',
+  rubber_duck: 'art/props/rubber_duck.png',
+  stool: 'art/props/stool.png',
+  towel_rail: 'art/props/towel_rail.png',
+  wheelbarrow: 'art/props/wheelbarrow.png',
+};
 
-// One-off events: swarms fly straight across the screen, rings close in around you,
-// elites and bosses drop treasure chests.
-const EVENTS = [];
-for (let t = 120; t < 900; t += 60) if (t % 300) EVENTS.push({ t, type: 'elite', enemy: 'cino' });
-for (let t = 75; t < 900; t += 150) EVENTS.push({ t, type: 'swarm', enemy: t < 400 ? 'frighead' : 'fig', count: 30 + Math.floor(t / 15) });
-for (let t = 150; t < 900; t += 150) EVENTS.push({ t, type: 'ring', enemy: 'chriggle', count: 32 + Math.floor(t / 20) }); // carol singers close in
-EVENTS.push({ t: 300, type: 'boss', enemy: 'rhubarb' }, { t: 600, type: 'boss', enemy: 'peppermint' }, { t: 840, type: 'boss', enemy: 'friggle' });
-EVENTS.sort((a, b) => a.t - b.t);
+// ---------- Stages ----------
+// Every stage shares the same pace (how many frogs per second, and the minimum on screen, from time t)
+// but has its own frogs, elite, swarms, rings, bosses, floor and furniture.
+const PACE = [[0, 0.7, 10], [30, 1.2, 18], [60, 1.8, 30], [120, 3.0, 50], [180, 3.6, 70], [240, 4.2, 90],
+  [300, 5.0, 110], [420, 6.0, 140], [540, 7.0, 170], [660, 8.0, 200], [780, 9.5, 240]];
+// props: furniture images in art/props; s = world size per image pixel; under = you can walk underneath it
+const STAGES = {
+  house: {
+    name: 'The House', icon: '🏠', floor: 'house',
+    blurb: 'Giant chairs, tables and beds to scurry under.',
+    types: [{ tiggle: 1 }, { tiggle: 3, frighead: 1 }, { tiggle: 2, frighead: 2 }, { tiggle: 2, frighead: 1, fraggle: 2 },
+      { fraggle: 3, frighead: 2, tilly: 1 }, { fraggle: 2, tilly: 1, fig: 1, sockle: 1 }, { tilly: 2, fig: 2, frighead: 2, mermiggle: 1, sockle: 2 },
+      { fig: 2, tilly: 2, princess: 1.75, mermiggle: 1, sockle: 1 }, { fig: 3, princess: 2.75, tilly: 2, mermiggle: 1, sockle: 2 },
+      { fig: 3, princess: 2.75, tilly: 3, fraggle: 2, mermiggle: 1, sockle: 1 }, { fig: 4, princess: 3.75, tilly: 3, mermiggle: 2, sockle: 2 }],
+    elite: 'cino', swarm: ['frighead', 'fig'], swarmText: 'Here they come!', ring: 'chriggle', ringText: 'Carol singers! Surrounded!',
+    bosses: ['rhubarb', 'peppermint', 'friggle'],
+    props: [{ id: 'armchair', s: 1.25, under: true }, { id: 'dining_table', s: 1.25, under: true }, { id: 'dining_chair', s: 1.25, under: true },
+      { id: 'bed', s: 1.35, under: true }, { id: 'footstool', s: 1.3, under: true }, { id: 'coffee_table', s: 1.3, under: true }],
+  },
+  garden: {
+    name: 'The Garden', icon: '🌷', floor: 'grass',
+    blurb: 'Bees, snails and toadstools. Mind the fairy rings.',
+    unlock: ['Survive 5 minutes in the House.', st => (st.bestStage.house || 0) >= 300],
+    types: [{ tiggle: 1 }, { tiggle: 3, buzzle: 1 }, { tiggle: 2, buzzle: 2 }, { tiggle: 2, buzzle: 1, toadstool: 2 },
+      { toadstool: 3, buzzle: 2, shelly: 1 }, { toadstool: 2, shelly: 1, fig: 1 }, { shelly: 2, fig: 2, buzzle: 2, mermiggle: 1 },
+      { fig: 2, shelly: 2, toadstool: 2, mermiggle: 1 }, { fig: 3, toadstool: 3, shelly: 2, mermiggle: 1 },
+      { fig: 3, toadstool: 3, shelly: 3, buzzle: 2, mermiggle: 1 }, { fig: 4, toadstool: 4, shelly: 3, mermiggle: 2 }],
+    elite: 'gnorman', swarm: ['buzzle', 'fig'], swarmText: 'Buzz buzz!', ring: 'toadstool', ringText: 'Fairy ring! Surrounded!',
+    bosses: ['rhubarb', 'prickles', 'lilypad'],
+    props: [{ id: 'garden_bench', s: 1.25, under: true }, { id: 'picnic_table', s: 1.25, under: true }, { id: 'deckchair', s: 1.25, under: true },
+      { id: 'wheelbarrow', s: 1.3, under: true }, { id: 'flowerpot', s: 1.3 }, { id: 'birdbath', s: 1.3 }],
+  },
+  kitchen: {
+    name: 'The Kitchen', icon: '🍳', floor: 'kitchen',
+    blurb: 'Biscuits, jam and a lot of tea. Something smells delicious.',
+    unlock: ['Survive 5 minutes in the Garden.', st => (st.bestStage.garden || 0) >= 300],
+    types: [{ crumbs: 1 }, { crumbs: 2.75, sprinkles: 1 }, { crumbs: 1.75, sprinkles: 2 }, { crumbs: 1.75, sprinkles: 0.9, teabag: 2 },
+      { teabag: 3, sprinkles: 1.75, jammy: 1 }, { teabag: 2, jammy: 1, crumbs: 2 }, { jammy: 2, teabag: 2, sprinkles: 1.75, princess: 1 },
+      { princess: 1.75, jammy: 2, teabag: 2, crumbs: 2 }, { princess: 2.75, jammy: 2, teabag: 3, crumbs: 2 },
+      { princess: 2.75, jammy: 3, teabag: 3, sprinkles: 2 }, { princess: 3.75, jammy: 3, teabag: 4, crumbs: 2 }],
+    elite: 'muffin', swarm: ['sprinkles', 'sprinkles'], swarmText: 'Sugar rush!', ring: 'crumbs', ringText: 'Crumbs everywhere! Surrounded!',
+    bosses: ['peppermint', 'teapot', 'chef'],
+    props: [{ id: 'kitchen_table', s: 1.25, under: true }, { id: 'kitchen_chair', s: 1.25, under: true }, { id: 'stool', s: 1.25, under: true },
+      { id: 'highchair', s: 1.25, under: true }, { id: 'cat_bowl', s: 1.3 }],
+  },
+  bath: {
+    name: 'Bath Time', icon: '🛁', floor: 'bath',
+    blurb: 'Bubbles that pop into more bubbles, and an admiral in charge.',
+    unlock: ['Survive 5 minutes in the Kitchen.', st => (st.bestStage.kitchen || 0) >= 300],
+    types: [{ duckle: 1 }, { duckle: 3, bubbles: 1 }, { duckle: 2, bubbles: 2 }, { duckle: 2, bubbles: 1.75, mermiggle: 1 },
+      { bubbles: 2.75, duckle: 2, sponge: 1 }, { bubbles: 1.75, sponge: 1, mermiggle: 1, tilly: 1 }, { sponge: 2, tilly: 2, duckle: 2, mermiggle: 1 },
+      { tilly: 2, sponge: 2, bubbles: 1.75, mermiggle: 2 }, { tilly: 3, sponge: 2, bubbles: 2.75, mermiggle: 1 },
+      { tilly: 3, sponge: 3, bubbles: 2.75, duckle: 2, mermiggle: 1 }, { tilly: 4, sponge: 3, bubbles: 3.75, mermiggle: 2 }],
+    elite: 'sudsy', swarm: ['duckle', 'duckle'], swarmText: 'Rubber duck race!', ring: 'bubbles', ringText: 'Bubble trouble! Surrounded!',
+    bosses: ['quack', 'splash', 'friggle'], summon: { friggle: 'duckle' },
+    props: [{ id: 'bathtub', s: 1.35, under: true }, { id: 'bath_stool', s: 1.3, under: true }, { id: 'towel_rail', s: 1.25, under: true },
+      { id: 'laundry_basket', s: 1.3 }, { id: 'rubber_duck', s: 1.2 }],
+  },
+};
+const BOSS_TIMES = [300, 600, 840];
+for (const id in STAGES) {
+  const S = STAGES[id]; S.id = id;
+  S.waves = PACE.map(([t, rate, min], i) => ({ t, rate, min, types: S.types[i] }));
+  // One-off events: swarms fly straight across the screen, rings close in around you, elites and bosses drop treasure chests.
+  const ev = S.events = [];
+  for (let t = 120; t < 900; t += 60) if (t % 300) ev.push({ t, type: 'elite', enemy: S.elite });
+  for (let t = 75; t < 900; t += 150) ev.push({ t, type: 'swarm', enemy: t < 400 ? S.swarm[0] : S.swarm[1], count: 30 + Math.floor(t / 15) });
+  for (let t = 150; t < 900; t += 150) ev.push({ t, type: 'ring', enemy: S.ring, count: 32 + Math.floor(t / 20) });
+  S.bosses.forEach((b, i) => ev.push({ t: BOSS_TIMES[i], type: 'boss', enemy: b, summon: S.summon && S.summon[b] }));
+  ev.sort((a, b) => a.t - b.t);
+}
 
 const WIN_TIME = 900;      // survive 15 minutes
 const MAX_ENEMIES = 420;   // keeps phones happy
@@ -311,21 +437,61 @@ const UNLOCKS = {
 
 // ---------- Frog Book (bestiary) ----------
 // Each frog's page fills in the first time you defeat one. Stars for defeating more of them (all runs together).
-// Listed in the order they turn up. `when` is shown even before they're spotted, as a hint.
+// Grouped by the stage they're first met in; where they turn up is worked out from STAGES (frogWhere).
 const BESTIARY = [
-  { id: 'tiggle',     when: 'from the start',        bio: 'Always in a hurry, never sure where to. Wears his little tie to everything, including bed.' },
-  { id: 'frighead',   when: 'swarms from 1:15',      bio: 'Just a head. Nobody knows where the rest of him went, and he would rather not talk about it.' },
-  { id: 'fraggle',    when: 'from 2:00',             bio: 'Dresses up as a skeleton every day, not just at Halloween. The little red heart is real, and it is enormous.' },
-  { id: 'cino',       when: 'every minute from 2:00', bio: 'Smells like a coffee shop. Struts about like he owns the park. Guards a treasure chest.' },
-  { id: 'chriggle',   when: 'carol rings from 2:30', bio: 'Knows every word to every carol and will sing all of them at you, from every side, at once.' },
-  { id: 'tilly',      when: 'from 3:00',             bio: 'Fast asleep in her dressing gown. Sleepwalks with her arms out and sometimes stops for a little snooze.' },
-  { id: 'fig',        when: 'from 4:00',             bio: 'The fastest frog in the park. Leaves a rainbow behind him wherever he goes.' },
-  { id: 'rhubarb',    when: 'boss at 5:00',          bio: 'Takes his royal guard duty very seriously. Marches in perfectly straight lines, then stamps and charges.' },
-  { id: 'mermiggle',  when: 'from 5:00',             bio: 'Sparkly, sequinned and a bit of a show-off. Keeps her distance and spits water, then comes for a closer look.' },
-  { id: 'princess',   when: 'from 7:00',             bio: 'Royalty, in gingham pyjamas. Skips everywhere because walking is for peasants.' },
-  { id: 'peppermint', when: 'boss at 10:00',         bio: 'Baked fresh, iced by hand. Throws fans of spinning peppermint sweets and never runs out.' },
-  { id: 'friggle',    when: 'final boss at 14:00',   bio: 'The big frog in charge of the whole Frogpocalypse. Calls in Tiggle Taggles from the office whenever things get tricky.' },
+  { id: 'tiggle',     bio: 'Always in a hurry, never sure where to. Wears his little tie to everything, including bed.' },
+  { id: 'frighead',   bio: 'Just a head. Nobody knows where the rest of him went, and he would rather not talk about it.' },
+  { id: 'fraggle',    bio: 'Dresses up as a skeleton every day, not just at Halloween. The little red heart is real, and it is enormous.' },
+  { id: 'cino',       bio: 'Smells like a coffee shop. Struts about like he owns the place. Guards a treasure chest.' },
+  { id: 'chriggle',   bio: 'Knows every word to every carol and will sing all of them at you, from every side, at once.' },
+  { id: 'tilly',      bio: 'Fast asleep in her dressing gown. Sleepwalks with her arms out and sometimes stops for a little snooze.' },
+  { id: 'fig',        bio: 'The fastest frog around. Leaves a rainbow behind him wherever he goes.' },
+  { id: 'sockle',     bio: 'Lives in the odd sock that went missing from the wash. Hops everywhere, because the sock goes all the way up.' },
+  { id: 'rhubarb',    bio: 'Takes his royal guard duty very seriously. Marches in perfectly straight lines, then stamps and charges.' },
+  { id: 'mermiggle',  bio: 'Sparkly, sequinned and a bit of a show-off. Keeps her distance and spits water, then comes for a closer look.' },
+  { id: 'princess',   bio: 'Royalty, in gingham pyjamas. Skips everywhere because walking is for peasants.' },
+  { id: 'peppermint', bio: 'Baked fresh, iced by hand. Throws fans of spinning peppermint sweets and never runs out.' },
+  { id: 'friggle',    bio: 'The big frog in charge of the whole Frogpocalypse. Calls for backup whenever things get tricky.' },
+  { id: 'buzzle',     bio: 'Half frog, half bumblebee, all buzz. Arrives in clouds and has never once made any honey.' },
+  { id: 'toadstool',  bio: 'Grew overnight in the flower bed. Likes to stand in circles with his friends, especially around you.' },
+  { id: 'shelly',     bio: 'Carries her house on her back. Slow, but the shell takes a lot of the hits.' },
+  { id: 'gnorman',    bio: 'Was a garden ornament for years. Got tired of fishing. Guards a treasure chest now instead.' },
+  { id: 'prickles',   bio: 'Wears a hedgehog costume all year round. Marches in straight lines and charges, prickles first.' },
+  { id: 'lilypad',    bio: 'Queen of the pond and everything around it. Calls in her bees when she needs a hand.' },
+  { id: 'crumbs',     bio: 'Fell out of the biscuit tin and never went back. Leaves a trail of crumbs wherever he scurries.' },
+  { id: 'sprinkles',  bio: 'Ate the sprinkles straight off the doughnut, then wore the doughnut. Has not stopped running since.' },
+  { id: 'teabag',     bio: 'Terribly polite. Says sorry every time he bumps into you, and then bumps into you again.' },
+  { id: 'jammy',      bio: 'Lives in a jam jar. Very sticky. The glass jar keeps a lot of the hits off.' },
+  { id: 'muffin',     bio: 'Fresh out of the oven and very proud of his blueberries. Guards a treasure chest.' },
+  { id: 'teapot',     bio: 'Always says the kettle has just boiled. Throws hot tea about the place, which is very bad manners.' },
+  { id: 'chef',       bio: 'Runs the kitchen and shouts a lot. Calls in fresh biscuits whenever he is losing.' },
+  { id: 'duckle',     bio: 'Never takes off the rubber ring. Skids across the wet floor in sudden zooms.' },
+  { id: 'bubbles',    bio: 'Made of soap and good intentions. Pop him and you get two smaller Bubbles.' },
+  { id: 'sponge',     bio: 'Soaks up water, bath foam and quite a lot of damage. Squelches when he walks.' },
+  { id: 'sudsy',      bio: 'Had far too much bubble bath. Waves the back scrubber about. Guards a treasure chest.' },
+  { id: 'quack',      bio: 'Not a duck. Will be very upset if you say he is a duck. Marches and charges.' },
+  { id: 'splash',     bio: 'Commands the bath tub fleet, which is one toy boat. Fires broadsides of soap bubbles.' },
 ];
+// The first stage a frog turns up in (the Frog Book groups pages by it)
+function frogHome(id) {
+  for (const sid in STAGES) { const S = STAGES[sid]; if (S.bosses.includes(id) || S.elite === id || S.events.some(e => e.enemy === id) || S.waves.some(w => w.types[id])) return S; }
+  return STAGES.house;
+}
+// Where (and when) a frog turns up, worked out from the stages
+function frogWhere(id) {
+  const out = [], d = ENEMIES[id];
+  for (const sid in STAGES) {
+    const S = STAGES[sid], name = S.name.replace(/^The /, '');
+    const bi = S.bosses.indexOf(id);
+    if (bi >= 0) { out.push(`${name} boss at ${fmtTime(BOSS_TIMES[bi])}`); continue; }
+    if (S.elite === id) { out.push(`${name}, every minute from 2:00`); continue; }
+    let t = Infinity;
+    for (const w of S.waves) if (w.types[id]) { t = w.t; break; }
+    for (const e of S.events) if (e.enemy === id) { t = Math.min(t, e.t); break; }
+    if (t < Infinity) out.push(t ? `${name} from ${fmtTime(t)}` : `${name} from the start`);
+  }
+  return out.join(' · ') || (d.split ? '' : 'somewhere');
+}
 // Defeats needed for each of a frog's three stars
 const BESTIARY_STARS = { normal: [10, 100, 1000], elite: [1, 10, 50], boss: [1, 3, 10] };
 const BESTIARY_FIND_BONUS = 10; // shiny buttons for spotting a new frog

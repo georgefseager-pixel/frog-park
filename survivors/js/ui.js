@@ -15,11 +15,13 @@ const UI = {
   init() {
     try { this.selKit = Math.max(0, COSTUMES.findIndex(c => c.id === localStorage.getItem('surv.costume'))); } catch (_) {}
     if (!Save.isUnlocked(COSTUMES[this.selKit])) this.selKit = 0;
+    try { this.selStage = localStorage.getItem('surv.stage') || 'house'; } catch (_) {}
+    if (!STAGES[this.selStage] || !Save.stageUnlocked(this.selStage)) this.selStage = 'house';
     this.buildChars();
     this.showBest();
     this.titleTick();
-    $('startBtn').onclick = () => { if (!Save.isUnlocked(COSTUMES[this.selKit])) return; Sfx.init(); Game.start(COSTUMES[this.selKit]); };
-    $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit]); };
+    $('startBtn').onclick = () => { if (!Save.isUnlocked(COSTUMES[this.selKit]) || !Save.stageUnlocked(this.selStage)) return; Sfx.init(); Game.start(COSTUMES[this.selKit], this.selStage); };
+    $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit], this.selStage); };
     $('shopBtn').onclick = () => { Sfx.init(); this.buildShop(); this.open('shop'); };
     $('bookBtn').onclick = () => { Sfx.init(); this.bookTab = 'outfits'; this.buildBook(); this.open('book'); };
     $('shopBack').onclick = $('bookBack').onclick = () => { this.buildChars(); this.showBest(); this.open('title'); };
@@ -137,9 +139,26 @@ const UI = {
         `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`
       : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.name}</b><span class="how">To unlock: ${UNLOCKS[cur.id][0]}</span>` +
         `<p class="heroNote">Earn outfits by playing. The Sticker Book shows them all.</p>`;
-    const st = $('startBtn');
-    st.disabled = !open; st.textContent = open ? 'Start' : 'Locked';
+    this.buildStages();
+    const st = $('startBtn'), go = open && Save.stageUnlocked(this.selStage);
+    st.disabled = !go; st.textContent = go ? 'Start' : 'Locked';
     this.drawPortrait();
+  },
+  // Where to play: a button per stage, then the chosen stage's details (or how to unlock it).
+  buildStages() {
+    const box = $('stages'); if (!box) return;
+    box.innerHTML = '';
+    for (const id in STAGES) {
+      const S = STAGES[id], ok = Save.stageUnlocked(id), b = document.createElement('button');
+      b.className = 'stage' + (id === this.selStage ? ' sel' : '') + (ok ? '' : ' locked');
+      b.innerHTML = `<i>${ok ? S.icon : '🔒'}</i><b>${S.name.replace(/^The /, '')}</b>`;
+      b.onclick = () => { this.selStage = id; try { localStorage.setItem('surv.stage', id); } catch (_) {} Sfx.pick(); this.buildChars(); };
+      box.appendChild(b);
+    }
+    const S = STAGES[this.selStage], best = Save.d.st.bestStage[S.id] || 0;
+    $('stageInfo').innerHTML = Save.stageUnlocked(S.id)
+      ? `<b>${S.icon} ${S.name}</b> <span>${S.blurb}${best ? ` Best: ${fmtTime(best)}.` : ''}</span>`
+      : `<b>🔒 ${S.name}</b> <span class="how">To unlock: ${S.unlock[0]}</span>`;
   },
   pick(i) {
     this.selKit = i;
@@ -273,7 +292,7 @@ const UI = {
   showPause() { $('pauseInv').innerHTML = this.invHTML(true); this.open('pause'); },
   showOver(win, best, buttons = 0, bonus = 0, fresh = []) {
     $('overTitle').textContent = win ? 'You survived!' : 'You died';
-    $('overStats').innerHTML = `Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` +
+    $('overStats').innerHTML = `${G.stage.icon} ${G.stage.name} · Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` +
       (G.grumpy ? ' · 😤 Grumpy' : '') + (best ? '<br><b>New best!</b>' : '');
     $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
       `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
@@ -283,6 +302,10 @@ const UI = {
       const row = document.createElement('div'); row.className = 'unl';
       for (const c of fresh) { const d = document.createElement('div'); d.appendChild(this.costumeCanvas(c, 56)); d.insertAdjacentHTML('beforeend', `<b>${c.name}</b>`); row.appendChild(d); }
       ub.appendChild(row);
+      setTimeout(() => Sfx.levelUp(), 400);
+    }
+    for (const id of (G.run && G.run.newStages) || []) {
+      ub.insertAdjacentHTML('beforeend', `<h3>New stage unlocked!</h3><p class="newStage">${STAGES[id].icon} <b>${STAGES[id].name}</b><br><small>${STAGES[id].blurb}</small></p>`);
       setTimeout(() => Sfx.levelUp(), 400);
     }
     const sp = (G.run && G.run.spotted) || [];
@@ -339,7 +362,7 @@ const UI = {
         body.appendChild(grid);
       }
       const t = document.createElement('button'); t.className = 'small';
-      t.textContent = Save.d.unlockAll ? '✅ Dress-up mode: every outfit open' : 'Dress-up mode: open every outfit now';
+      t.textContent = Save.d.unlockAll ? '✅ Dress-up mode: every outfit and stage open' : 'Dress-up mode: open every outfit and stage now';
       t.onclick = () => { Save.d.unlockAll = !Save.d.unlockAll; Save.write(); Sfx.pick(); this.buildBook(); };
       body.appendChild(t);
     } else if (this.bookTab === 'toys') {
@@ -356,7 +379,10 @@ const UI = {
       const stars = BESTIARY.reduce((n, f) => n + frogStars(f.id, st.killsBy[f.id] || 0), 0);
       body.insertAdjacentHTML('beforeend', `<p class="blurb">${seen} of ${BESTIARY.length} frogs spotted · ${stars} of ${BESTIARY.length * 3} ★. ` +
         `Defeat a frog to fill in its page (+${BESTIARY_FIND_BONUS} ${btnIcon()} the first time), and keep going for stars.</p>`);
+      let group = null;
       for (const f of BESTIARY) {
+        const home = frogHome(f.id);
+        if (home !== group) { group = home; body.insertAdjacentHTML('beforeend', `<h3>${home.icon} ${home.name}</h3>`); }
         const e = ENEMIES[f.id], ok = !!st.seen[f.id], n = st.killsBy[f.id] || 0, d = document.createElement('div');
         d.className = 'frog' + (ok ? '' : ' locked') + (e.boss ? ' boss' : e.elite ? ' elite' : '');
         d.appendChild(this.frogCanvas(f.id, 64, !ok));
@@ -365,16 +391,16 @@ const UI = {
           const speed = e.speed < 45 ? 'slow' : e.speed < 62 ? 'steady' : e.speed < 85 ? 'quick' : 'zoomy';
           const tag = e.boss ? '<em>BOSS</em>' : e.elite ? '<em>ELITE</em>' : '';
           d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>${e.name}</b>${tag}<span class="stars">${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i></span></div>` +
-            `<p>${f.bio}</p><div class="chips"><span>❤️ ${fmtN(e.hp)}</span><span>💨 ${speed}</span><span>💥 ${e.dmg}</span><span>🕑 ${f.when}</span></div>` +
+            `<p>${f.bio}</p><div class="chips"><span>❤️ ${fmtN(e.hp)}</span><span>💨 ${speed}</span><span>💥 ${e.dmg}</span><span>📍 ${frogWhere(f.id)}</span></div>` +
             `<small>Defeated <b>${fmtN(n)}</b>${next ? ` · next ★ at ${fmtN(next)}` : ' · all stars!'}</small></div>`);
         } else {
-          d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>???</b></div><p>Not spotted yet. Turns up ${f.when}.</p></div>`);
+          d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>???</b></div><p>Not spotted yet. Turns up: ${frogWhere(f.id)}.</p></div>`);
         }
         body.appendChild(d);
       }
     } else {
-      const bosses = ['rhubarb', 'peppermint', 'friggle'].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');
-      const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)],
+      const bosses = [...new Set(Object.values(STAGES).flatMap(S => S.bosses))].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');
+      const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)], ...Object.values(STAGES).map(S => [`Best in ${S.name}`, fmtTime(st.bestStage[S.id] || 0)]),
         ['Full 15 minutes', fmtN(st.winsAny)], ['Treasure chests', fmtN(st.chests)], ['Shiny buttons found', fmtN(st.buttons)],
         ['Healing hearts', fmtN(st.hearts)], ["Frogs knocked flying by Flopsy", fmtN(st.flops)], ['Bosses beaten', bosses]];
       body.insertAdjacentHTML('beforeend', `<div class="stats">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`);

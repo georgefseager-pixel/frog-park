@@ -27,6 +27,7 @@ const Enemies = {
   hit(e, dmg, w, nx, ny, kbOverride) {
     if (e.dead) return;
     dmg *= rand(0.9, 1.1);
+    if (e.def.armor) dmg *= 1 - e.def.armor; // Shelly's shell, Jammy's jar, Sponge's sponginess
     e.hp -= dmg; e.flash = 0.1;
     if (w) w.dmgDone += dmg;
     const kb = (kbOverride !== undefined ? kbOverride : (w ? w.s.knockback : 1)) * (e.def.kb !== undefined ? e.def.kb : 1);
@@ -40,10 +41,15 @@ const Enemies = {
     e.dead = true;
     if (silent) return;
     G.kills++;
-    G.run.killsBy[e.type] = (G.run.killsBy[e.type] || 0) + 1;
-    if (Save.spot(e.type)) { // a frog we've never beaten before: into the Frog Book it goes
-      G.run.spotted.push(e.type);
-      UI.spotted(e.type, Game.earn(BESTIARY_FIND_BONUS));
+    const book = e.def.book || e.type; // Little Bubbles count towards Bubbles' page
+    G.run.killsBy[book] = (G.run.killsBy[book] || 0) + 1;
+    if (Save.spot(book)) { // a frog we've never beaten before: into the Frog Book it goes
+      G.run.spotted.push(book);
+      UI.spotted(book, Game.earn(BESTIARY_FIND_BONUS));
+    }
+    if (e.def.split) for (const s of [-1, 1]) { // Bubbles pops into two smaller Bubbles
+      if (G.enemies.length >= MAX_ENEMIES) break;
+      Enemies.spawn(e.def.split, e.x + s * 10, e.y + rand(-4, 4), { kx: s * 160, ky: rand(-60, 60) });
     }
     Pickups.gem(e.x, e.y, e.def.xp);
     if (e.def.elite || e.def.boss) {
@@ -86,6 +92,7 @@ const Enemies = {
         let sp = e.speed;
         if (e.slowT > 0) { e.slowT -= dt; sp *= e.slowK; }  // asleep (Duvet Day) or tangled (Cat's Cradle)
         if (e.plaster && e.plaster.freeze) sp = 0;          // Plaster Cast
+        if (e.def.skid) sp *= 0.3 + 1.5 * Math.max(0, Math.sin(G.time * 2.6 + e.phase)); // Duckle zooms across the wet floor in spurts
         if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
         if (e.def.spit && !e.def.boss && d < e.def.spit.range && (e.spits || 0) < 4) { // Mermiggle keeps her distance for a few spits, then closes in
           if (d < e.def.spit.keep) { dx = -dx; dy = -dy; }
@@ -97,10 +104,11 @@ const Enemies = {
           if (e.def.boss === 'march' && e.charge <= 0) { // Rhubarb marches in straight lines
             if (Math.abs(p.x - e.x) > Math.abs(p.y - e.y)) { dx = Math.sign(p.x - e.x); dy = 0; } else { dx = 0; dy = Math.sign(p.y - e.y); }
           }
-          if (e.def.boss === 'summon' && (e.callT = (e.callT ?? 4) - dt) <= 0) { // Friggle Fraggle calls in his staff
+          if (e.def.boss === 'summon' && (e.callT = (e.callT ?? 4) - dt) <= 0) { // calls in backup (Friggle Fraggle's office staff, the Queen's bees...)
             e.callT = rand(6, 8);
-            for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; Enemies.spawn('tiggle', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); }
-            UI.banner('Friggle Fraggle calls his staff!');
+            const who = e.summon || e.def.summon || 'tiggle';
+            for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; Enemies.spawn(who, e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); }
+            UI.banner(e.def.summonText || e.def.name + ' calls for help!');
           }
         }
         if (e.def.sleepy) { // Tilly stops for a drowsy moment now and then
@@ -261,8 +269,9 @@ const Spawner = {
   acc: 0, evIdx: 0,
   reset() { this.acc = 0; this.evIdx = 0; },
   wave() {
-    let w = WAVES[0];
-    for (const x of WAVES) if (G.time >= x.t) w = x;
+    const W = G.stage.waves;
+    let w = W[0];
+    for (const x of W) if (G.time >= x.t) w = x;
     return w;
   },
   update(dt) {
@@ -273,19 +282,20 @@ const Spawner = {
     const alive = G.enemies.length;
     if (alive < wave.min) n = Math.max(n, Math.min(8, wave.min - alive));
     for (let i = 0; i < n && G.enemies.length < MAX_ENEMIES; i++) Enemies.spawn(weightedPick(wave.types));
-    while (this.evIdx < EVENTS.length && EVENTS[this.evIdx].t <= G.time) this.event(EVENTS[this.evIdx++]);
+    const E = G.stage.events;
+    while (this.evIdx < E.length && E[this.evIdx].t <= G.time) this.event(E[this.evIdx++]);
   },
   event(ev) {
     const p = G.player, v = G.view;
     if (ev.type === 'elite') Enemies.spawn(ev.enemy);
-    else if (ev.type === 'boss') { Enemies.spawn(ev.enemy); UI.banner(ENEMIES[ev.enemy].name + ' approaches!'); Sfx.warn(); G.player.yellT = Math.min(G.player.yellT, 1.2); }
+    else if (ev.type === 'boss') { Enemies.spawn(ev.enemy, undefined, undefined, ev.summon ? { summon: ev.summon } : null); UI.banner(ENEMIES[ev.enemy].name + ' approaches!'); Sfx.warn(); G.player.yellT = Math.min(G.player.yellT, 1.2); }
     else if (ev.type === 'ring') {
       const R = Math.max(v.hw, v.hh) + 40;
       for (let i = 0; i < ev.count; i++) {
         const a = i / ev.count * TAU;
         Enemies.spawn(ev.enemy, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R);
       }
-      UI.banner(ev.enemy === 'chriggle' ? 'Carol singers! Surrounded!' : 'Surrounded!');
+      UI.banner(G.stage.ringText || 'Surrounded!');
     } else if (ev.type === 'swarm') {
       const a = rand(0, TAU), cx = Math.cos(a), cy = Math.sin(a);
       const R = Math.hypot(v.hw, v.hh) + 40, sp = 170;
@@ -294,7 +304,7 @@ const Spawner = {
         const x = p.x - cx * (R + back) - cy * off, y = p.y - cy * (R + back) + cx * off;
         Enemies.spawn(ev.enemy, x, y, { straight: { vx: cx * sp, vy: cy * sp }, life: (2 * R + 200) / sp });
       }
-      UI.banner('Here they come!');
+      UI.banner(G.stage.swarmText || 'Here they come!');
     }
   },
 };

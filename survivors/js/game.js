@@ -20,15 +20,16 @@ let shake = 0;
 const Game = {
   get state() { return G.state; },
 
-  start(kit) {
+  start(kit, stage) {
     Object.assign(G, {
       state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
       weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
     });
     const CH = CHARACTERS[kit.char];
     G.hero = CH;
+    G.stage = STAGES[stage] || STAGES.house;
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
+    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;
@@ -41,12 +42,13 @@ const Game = {
     Spawner.reset();
     Input.release();
     UI.hudCache = {};
+    UI.spotQ = []; // Frog Book pop-ups never carry over from a previous run
     UI.closeAll();
     $('hud').classList.remove('hidden');
     resize();
     // Debug / testing helpers: ?t=300 starts 5 minutes in
     const t = parseFloat(new URLSearchParams(location.search).get('t'));
-    if (t > 0) { G.time = t; Spawner.evIdx = EVENTS.findIndex(e => e.t >= t); if (Spawner.evIdx < 0) Spawner.evIdx = EVENTS.length; }
+    if (t > 0) { G.time = t; Spawner.evIdx = G.stage.events.findIndex(e => e.t >= t); if (Spawner.evIdx < 0) Spawner.evIdx = G.stage.events.length; }
   },
 
   toTitle() {
@@ -250,47 +252,14 @@ const Game = {
     // pay out (2 buttons a minute survived, 25 for surviving it all) and fold the run into the lifetime stats
     const bonus = this.earn(Math.floor(G.time / 60) * 2 + (win ? 25 : 0));
     Object.assign(G.run, { time: G.time, kills: G.kills, level: G.level, win: !!win, buttons: Math.round(G.run.buttons) });
+    const lockedBefore = Object.keys(STAGES).filter(id => !Save.stageUnlocked(id));
     const fresh = Save.endRun(G.run);
+    G.run.newStages = lockedBefore.filter(id => Save.stageUnlocked(id));
     UI.showOver(win, isBest, G.run.buttons, bonus, fresh);
   },
 };
 
 // ---------- drawing ----------
-const tiles = [];
-function buildTiles() {
-  const S = 256, k = 2;
-  let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let v = 0; v < 3; v++) {
-    const c = document.createElement('canvas'); c.width = c.height = S * k;
-    const g = c.getContext('2d'); g.scale(k, k);
-    g.fillStyle = '#3b5a2c'; g.fillRect(0, 0, S, S);
-    seed = 7; // every variant shares the same patches (wrapped), so neighbouring tiles join seamlessly
-    for (let i = 0; i < 14; i++) {
-      g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,200,.04)';
-      const x = rnd() * S, y = rnd() * S, rx = 20 + rnd() * 40, ry = 14 + rnd() * 30, a = rnd() * 3;
-      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, TAU); g.fill(); }
-    }
-    seed = 100 + v * 977; // tufts, stones and flowers differ per variant
-    g.strokeStyle = '#4f7a3a'; g.lineWidth = 1.5;
-    for (let i = 0; i < 40; i++) { // grass tufts
-      const x = rnd() * S, y = rnd() * S;
-      g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 4, y - 5); g.moveTo(x, y); g.lineTo(x, y - 7); g.moveTo(x + 3, y); g.lineTo(x + 4, y - 5); g.stroke();
-    }
-    for (let i = 0; i < 4; i++) { g.fillStyle = '#6b6f62'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 3 + rnd() * 3, 2 + rnd() * 2, 0, 0, TAU); g.fill(); }
-    for (let i = 0; i < (v === 2 ? 10 : 3); i++) { g.fillStyle = ['#f3e37c', '#f2f2f2', '#e98ab0'][i % 3]; g.beginPath(); g.arc(rnd() * S, rnd() * S, 2, 0, TAU); g.fill(); }
-    tiles.push(c);
-  }
-}
-function drawBackground() {
-  const S = 256, v = G.view, p = G.player;
-  const x0 = Math.floor((p.x - v.hw) / S), x1 = Math.floor((p.x + v.hw) / S);
-  const y0 = Math.floor((p.y - v.hh) / S), y1 = Math.floor((p.y + v.hh) / S);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const h = Math.abs((tx * 73856093) ^ (ty * 19349663)) % 7;
-    ctx.drawImage(tiles[h < 4 ? 0 : h < 6 ? 1 : 2], tx * S, ty * S, S + 0.5, S + 0.5);
-  }
-}
 // "RAE!" pops up over her head letter by letter, shakes with the effort, floats up and fades.
 const YELL_PX = 3.2, YELL_MAX_W = 230; // world units per font pixel; widest a yell may be
 const yellTime = text => 1.5 + text.length * 0.04; // seconds on screen
@@ -385,11 +354,12 @@ function draw() {
   const p = G.player;
   const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
   ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, DPR * (W / 2 - p.x * ZOOM + sx), DPR * (H / 2 - p.y * ZOOM + sy));
-  drawBackground();
+  World.drawFloor(ctx);
   Weapons.drawGround(ctx);
   Pickups.draw(ctx);
   Enemies.draw(ctx);
   drawPlayer();
+  World.drawProps(ctx); // giant furniture over the top (see-through while you're under it)
   Weapons.drawAir(ctx);
   Enemies.drawShots(ctx);
   FX.draw(ctx);
@@ -422,7 +392,7 @@ Save.load();
 Sprites.build();
 Sprites.buildYell(); Sprites.buildLogo(); Sprites.loadCostumes();
 Sprites.loadEnemyArt();
-buildTiles();
+World.build();
 Input.init(canvas);
 UI.init();
 resize();

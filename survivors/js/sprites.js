@@ -316,6 +316,17 @@ const Sprites = {
       g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(0, -6, -6, 0); g.quadraticCurveTo(0, 6, 8, 0); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(2, -1.5, 1.6, 0, TAU); g.fill();
     });
+    this.shot.tea = makeSprite(20, g => { // a splash of tea
+      g.fillStyle = '#b07a45'; g.strokeStyle = '#5a3418'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(0, -6, -6, 0); g.quadraticCurveTo(0, 6, 8, 0); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,240,220,.7)'; g.beginPath(); g.arc(2, -1.5, 1.6, 0, TAU); g.fill();
+    });
+    this.shot.bubble = makeSprite(22, g => { // a soap bubble
+      g.fillStyle = 'rgba(200,225,255,.35)'; g.strokeStyle = '#9fd0ff'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,170,230,.8)'; g.beginPath(); g.arc(0, 0, 6.5, 2.2, 3.6); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(-3, -3, 2, 0, TAU); g.fill();
+    });
   },
   // Frog sprite sheets from PixelLab. Each gets a mirrored copy (for moving left) and white
   // copies for hit flashes. Until a sheet loads, that frog uses its placeholder shape.
