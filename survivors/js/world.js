@@ -7,7 +7,7 @@ const TILE = 256;   // floor tile size (world units)
 const CHUNK = 820;  // furniture and rugs are placed one chunk at a time
 
 const World = {
-  floors: {}, decor: {}, props: {}, fade: new Map(),
+  floors: {}, decor: {}, props: {}, fade: new Map(), cache: new Map(), near: [],
 
   build() {
     for (const id of ['grass', 'house', 'kitchen', 'bath']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
@@ -18,7 +18,7 @@ const World = {
       bath: [bathMat('#f6b3cf'), bathMat('#9fd8f0'), puddle()],
     };
     this.images = {};
-    for (const sid in STAGES) for (const p of STAGES[sid].props) {
+    for (const sid in STAGES) for (const p of STAGES[sid].props.concat(STAGES[sid].bits || [])) {
       if (this.images[p.id]) continue;
       const img = new Image(); img.src = PROP_ART[p.id];
       this.images[p.id] = img;
@@ -95,10 +95,13 @@ const World = {
     s = s % 2147483646 + 1;
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   },
-  // Everything in one chunk: maybe a rug / mat, maybe a piece of furniture.
-  chunk(cx, cy) {
-    const st = G.stage, rnd = this.chunkRnd(cx, cy, st.id.length * 131 + st.id.charCodeAt(0));
-    const out = { decor: null, prop: null };
+  // Everything in one chunk: maybe a rug / mat, maybe a piece of furniture, and a few solid things dotted about.
+  chunk(cx, cy, st = G.stage) {
+    const key = st.id + cx + ',' + cy, hit = this.cache.get(key);
+    if (hit) return hit;
+    const rnd = this.chunkRnd(cx, cy, st.id.length * 131 + st.id.charCodeAt(0));
+    const out = { decor: null, prop: null, bits: [] };
+    let ok = true; // only remember chunks whose pictures had all loaded
     const dec = this.decor[st.floor === 'grass' ? 'grass' : st.id];
     if (dec && rnd() < 0.45) out.decor = { img: dec[Math.floor(rnd() * dec.length)], x: cx * CHUNK + rnd() * CHUNK, y: cy * CHUNK + rnd() * CHUNK };
     if (rnd() < 0.62) {
@@ -107,10 +110,62 @@ const World = {
         const w = img.naturalWidth * p.s, h = img.naturalHeight * p.s;
         const mx = Math.max(0, (CHUNK - w) / 2 - 20), my = Math.max(0, (CHUNK - h) / 2 - 20);
         const x = cx * CHUNK + CHUNK / 2 + (rnd() * 2 - 1) * mx, y = cy * CHUNK + CHUNK / 2 + (rnd() * 2 - 1) * my;
-        out.prop = { def: p, img, x, y, w, h, key: cx + ',' + cy };
+        out.prop = this.thing(p, img, x, y, cx + ',' + cy);
+      } else ok = false;
+    }
+    const bits = st.bits || [], n = rnd() < 0.75 ? (rnd() < 0.45 ? 2 : 1) : 0;
+    for (let i = 0; i < n && bits.length; i++) {
+      const b = bits[Math.floor(rnd() * bits.length)], img = this.images[b.id];
+      const x = cx * CHUNK + 90 + rnd() * (CHUNK - 180), y = cy * CHUNK + 90 + rnd() * (CHUNK - 180);
+      if (!(img && img.complete && img.naturalWidth)) { ok = false; continue; }
+      const w = img.naturalWidth * b.s, h = img.naturalHeight * b.s, q = out.prop;
+      if (Math.hypot(x, y) < 260) continue; // keep the start clear
+      if (q && Math.abs(x - q.x) < (q.w + w) / 2 + 30 && Math.abs(y - q.y) < (q.h + h) / 2 + 30) continue; // not on top of the furniture
+      if (out.bits.some(o => Math.abs(x - o.x) < (o.w + w) / 2 + 40 && Math.abs(y - o.y) < (o.h + h) / 2 + 20)) continue;
+      out.bits.push(this.thing(b, img, x, y, cx + ',' + cy + ':' + i));
+    }
+    out.things = (out.prop ? [out.prop] : []).concat(out.bits);
+    if (ok) { if (this.cache.size > 400) this.cache.clear(); this.cache.set(key, out); }
+    return out;
+  },
+  // A placed piece of furniture: its picture, where it is, and its solid parts (in world units).
+  thing(def, img, x, y, key) {
+    const w = img.naturalWidth * def.s, h = img.naturalHeight * def.s, x0 = x - w / 2, y0 = y - h / 2;
+    const solids = (PROP_SOLID[def.id] || []).map(([fx, fy, r]) => ({ x: x0 + fx * w, y: y0 + fy * h, r: r * def.s }));
+    const q = { def, img, x, y, w, h, key, solids, stand: !def.under };
+    q.base = Math.max(y0 + h * 0.6, ...solids.map(s => s.y)); // where it meets the floor, for drawing in front of / behind things
+    q.bx0 = Math.min(...solids.map(s => s.x - s.r)); q.bx1 = Math.max(...solids.map(s => s.x + s.r));
+    q.by0 = Math.min(...solids.map(s => s.y - s.r)); q.by1 = Math.max(...solids.map(s => s.y + s.r));
+    return q;
+  },
+  // Gather the furniture near the player once a frame, for bumping into.
+  prepare() {
+    const p = G.player, v = G.view, m = 500, out = [];
+    for (let cy = Math.floor((p.y - v.hh - m) / CHUNK); cy <= Math.floor((p.y + v.hh + m) / CHUNK); cy++)
+      for (let cx = Math.floor((p.x - v.hw - m) / CHUNK); cx <= Math.floor((p.x + v.hw + m) / CHUNK); cx++)
+        for (const q of this.chunk(cx, cy).things) if (q.solids.length) out.push(q);
+    this.near = out;
+  },
+  // Push something out of any solid part it's standing in. footDy: how far below its position its feet are;
+  // rad: how wide its feet are. With a target, it also slides round the obstacle towards it instead of sticking.
+  push(o, footDy, rad, target) {
+    const fx = o.x, fy = o.y + footDy;
+    for (const q of this.near) {
+      if (fx < q.bx0 - rad || fx > q.bx1 + rad || fy < q.by0 - rad || fy > q.by1 + rad) continue;
+      for (const s of q.solids) {
+        let dx = o.x - s.x, dy = o.y + footDy - s.y;
+        const min = s.r + rad, d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2) || 0.01, over = min - d;
+        dx /= d; dy /= d;
+        o.x += dx * over; o.y += dy * over;
+        if (target) {
+          let tx = -dy, ty = dx;
+          if (tx * (target.x - o.x) + ty * (target.y - o.y) < 0) { tx = -tx; ty = -ty; }
+          o.x += tx * over * 0.8; o.y += ty * over * 0.8;
+        }
       }
     }
-    return out;
   },
   visibleChunks() {
     const v = G.view, p = G.player, m = 340;
@@ -133,10 +188,14 @@ const World = {
     }
     this.vis = this.visibleChunks();
     for (const c of this.vis) if (c.decor) { const d = c.decor, im = d.img; ctx.drawImage(im, d.x - im.size / 2, d.y - im.size * im.ratio / 2, im.size, im.size * im.ratio); }
-    for (const c of this.vis) {
-      const q = c.prop; if (!q) continue;
-      ctx.fillStyle = q.def.under ? 'rgba(0,0,0,.26)' : 'rgba(0,0,0,.2)';
-      ctx.beginPath(); ctx.ellipse(q.x, q.y + q.h * 0.34, q.w * 0.44, q.h * 0.15, 0, 0, TAU); ctx.fill();
+    for (const c of this.vis) for (const q of c.things) {
+      if (q.stand) { // a tight shadow round the base
+        const rx = (q.bx1 - q.bx0) / 2 + 8;
+        ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse((q.bx0 + q.bx1) / 2, q.base, rx, rx * 0.36, 0, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,.26)';
+        ctx.beginPath(); ctx.ellipse(q.x, q.y + q.h * 0.34, q.w * 0.44, q.h * 0.15, 0, 0, TAU); ctx.fill();
+      }
     }
   },
   // Furniture goes over the top of everything, and turns see-through while you're underneath (or just behind) it.
@@ -144,8 +203,8 @@ const World = {
     const p = G.player, seen = new Set();
     ctx.imageSmoothingEnabled = false;
     for (const c of this.vis || []) {
-      const q = c.prop; if (!q) continue;
-      seen.add(q.key);
+      for (const t of c.things) seen.add(t.key);
+      const q = c.prop; if (!q || q.stand) continue;
       const under = p.x > q.x - q.w * 0.4 && p.x < q.x + q.w * 0.4 && p.y > q.y - q.h * 0.42 && p.y < q.y + q.h * 0.45;
       let a = this.fade.has(q.key) ? this.fade.get(q.key) : 1;
       a += ((under ? 0.32 : 1) - a) * 0.15;
@@ -155,6 +214,19 @@ const World = {
     }
     ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
     if (this.fade.size > 60) for (const k of this.fade.keys()) if (!seen.has(k)) this.fade.delete(k);
+  },
+  // Things you can't walk under stand among the frogs, drawn in order of where they meet the floor.
+  standing() { const out = []; for (const c of this.vis || []) for (const q of c.things) if (q.stand) out.push(q); return out; },
+  // One standing thing; it goes see-through while you're hidden behind it.
+  drawStanding(ctx, q) {
+    const p = G.player, feet = p.y + 17 * G.hero.scale / 0.8;
+    const behind = feet < q.base && feet > q.y - q.h / 2 + 20 && Math.abs(p.x - q.x) < q.w * 0.42;
+    let a = this.fade.has(q.key) ? this.fade.get(q.key) : 1;
+    a += ((behind ? 0.45 : 1) - a) * 0.15;
+    this.fade.set(q.key, a);
+    ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(q.img, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h);
+    ctx.globalAlpha = 1;
   },
 };
 

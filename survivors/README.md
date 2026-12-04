@@ -53,9 +53,18 @@ second and minimum on screen climb the same way, `PACE` in `js/data.js`), but ea
 elite, swarms, surround event, bosses, floor and furniture (`STAGES` in `js/data.js`).
 
 The furniture is giant: you're a toy, so chairs, tables and beds tower over you. You can walk under
-them. Furniture is drawn over the top of everything, and fades to see-through while you're underneath,
-so frogs can lurk under the bed until you go in after them. Rugs, mats and flower beds lie on the
-floor. The map is endless; furniture and rugs are placed per 820-unit chunk from a hash of its position
+them, between the legs: the legs themselves are solid, for you and for the frogs (frogs slide round
+them towards you). Furniture is drawn over the top of everything, and fades to see-through while you're
+underneath, so frogs can lurk under the bed until you go in after them.
+
+Each stage also has solid things dotted about that you can't walk under or through (`bits` in
+`STAGES`): toy blocks, piles of books and a houseplant in the House; boulders, tree stumps and a
+watering can in the Garden; flour sacks, saucepans and a pedal bin in the Kitchen; shampoo bottles,
+toilet rolls and a bucket of bath toys at Bath Time. The flowerpot, bird bath, cat bowl, laundry
+basket and rubber duck are solid too. These stand among the frogs: whatever is lower on the screen
+is drawn in front, and they fade while you're hidden behind them. Each picture's solid parts (legs
+or base, where they meet the floor) are listed in `PROP_SOLID` in `js/data.js`. The start of a run
+is always kept clear. Rugs, mats and flower beds lie on the floor. The map is endless; furniture and rugs are placed per 820-unit chunk from a hash of its position
 (`js/world.js`), so the same spot always has the same things. Floors are drawn in code.
 
 | Stage | Unlock | Frogs | Elite | Swarms / surround | Bosses (5:00, 10:00, 14:00) | Furniture |
@@ -379,7 +388,7 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
 - `js/ui.js`: home screen (its moving background and chase), Get ready, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
 - `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
-- `art/`: PixelLab sprite sheets for the bunnies and the frogs; `art/props/`: PixelLab furniture
+- `art/`: PixelLab sprite sheets for the bunnies and the frogs; `art/props/`: PixelLab furniture and solid things
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks

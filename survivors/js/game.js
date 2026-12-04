@@ -78,6 +78,7 @@ const Game = {
   update(dt) {
     G.time += dt;
     const p = G.player, S = G.stats;
+    World.prepare(); // the furniture near you, for bumping into
 
     // player movement
     const d = Input.dir();
@@ -85,6 +86,7 @@ const Game = {
     if (p.moving) {
       const sp = PLAYER_SPEED * S.speed;
       p.x += d.x * sp * dt; p.y += d.y * sp * dt;
+      World.push(p, 17 * G.hero.scale / 0.8, 8 * G.hero.scale / 0.8, { x: p.x + d.x * 100, y: p.y + d.y * 100 }); // furniture legs and solid things block the way (she slides round them)
       const l = Math.hypot(d.x, d.y);
       p.faceX = d.x / l; p.faceY = d.y / l;
       p.walkT += dt * RAE.walkFps * Math.max(0.5, l);
@@ -358,8 +360,11 @@ function draw() {
   World.drawFloor(ctx);
   Weapons.drawGround(ctx);
   Pickups.draw(ctx);
-  Enemies.draw(ctx);
-  drawPlayer();
+  // frogs, the bunny and the solid things all stand on the floor: whoever is lower on screen is drawn in front
+  const stand = World.standing().map(q => ({ y: q.base, draw: () => World.drawStanding(ctx, q) }));
+  stand.push({ y: p.y + 17 * G.hero.scale / 0.8, draw: drawPlayer });
+  stand.sort((a, b) => a.y - b.y);
+  Enemies.draw(ctx, stand);
   World.drawProps(ctx); // giant furniture over the top (see-through while you're under it)
   Weapons.drawAir(ctx);
   Enemies.drawShots(ctx);

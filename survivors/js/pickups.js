@@ -9,7 +9,7 @@ const Pickups = {
     }
     G.gems.push({ x: x + rand(-4, 4), y: y + rand(-4, 4), v, fly: false, sp: 0 });
   },
-  drop(kind, x, y) { G.items.push({ kind, x, y, t: Math.random() * 5, fly: false, sp: 0 }); },
+  drop(kind, x, y) { const it = { kind, x, y, t: Math.random() * 5, fly: false, sp: 0 }; World.push(it, 0, 16); G.items.push(it); }, // never inside a solid thing
   // Shiny buttons (the currency kept between runs). Too many on the floor: add to one that's already there.
   button(x, y, v) {
     const lying = G.items.filter(it => it.kind === 'button' && !it.fly);

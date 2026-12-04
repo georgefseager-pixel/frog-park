@@ -133,6 +133,7 @@ const Enemies = {
         e.x += mx * push; e.y += my * push;
         return ++n >= 6;
       });
+      if (!e.straight && !e.def.float) World.push(e, e.r * 0.8, e.r * 0.55, p); // around furniture legs, not through them
       // touching the player
       const rr = e.r * 0.85 + p.r * 0.8;
       if (dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg);
@@ -182,12 +183,16 @@ const Enemies = {
     return e.speed;
   },
 
-  draw(ctx) {
+  // extras: other things standing on the floor (the bunny, solid furniture), as { y: where they touch the floor, draw }, sorted
+  draw(ctx, extras = []) {
     const v = G.view, p = G.player, t = G.time, art = Sprites.enemyArt || {};
-    G.enemies.sort((a, b) => a.y - b.y); // nearer the bottom of the screen draws in front
+    G.enemies.sort((a, b) => a.y + a.r * 0.8 - b.y - b.r * 0.8); // nearer the bottom of the screen draws in front
+    let j = 0;
+    const upTo = y => { while (j < extras.length && extras[j].y <= y) extras[j++].draw(); ctx.imageSmoothingEnabled = false; };
     ctx.imageSmoothingEnabled = false;
     for (const e of G.enemies) {
       if (Math.abs(e.x - p.x) > v.hw + 60 || Math.abs(e.y - p.y) > v.hh + 60) continue;
+      upTo(e.y + e.r * 0.8);
       const fl = e.flash > 0, A = art[e.type], d = e.def;
       if (A) {
         const a = d.art, c = a.cell, s = c * a.scale;
@@ -245,6 +250,7 @@ const Enemies = {
         ctx.fillStyle = d.boss ? '#ff3355' : '#ffd166'; ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
     }
+    upTo(Infinity);
     ctx.imageSmoothingEnabled = true;
   },
 };

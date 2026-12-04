@@ -278,7 +278,7 @@ const UI = {
         const rnd = World.chunkRnd(cx, cy, 977 + S.id.charCodeAt(0));
         if (dec.length && rnd() < 0.3) { const im = dec[Math.floor(rnd() * dec.length)]; g.drawImage(im, cx * SC + rnd() * SC - im.size / 2, cy * SC + rnd() * SC - im.size * im.ratio / 2, im.size, im.size * im.ratio); }
         if (rnd() < 0.72) {
-          const p = S.props[Math.floor(rnd() * S.props.length)], img = World.images[p.id];
+          const all = S.props.concat(S.bits || []), p = all[Math.floor(rnd() * all.length)], img = World.images[p.id];
           if (img && img.complete && img.naturalWidth) items.push({ img, w: img.naturalWidth * p.s, h: img.naturalHeight * p.s, x: cx * SC + (0.2 + rnd() * 0.6) * SC, y: cy * SC + (0.2 + rnd() * 0.6) * SC });
         }
       }
