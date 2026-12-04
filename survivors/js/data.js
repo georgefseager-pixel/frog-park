@@ -110,6 +110,8 @@ const CHARACTERS = {
     blurb: 'The smallest bunny: 70 health and a tiny hitbox, with long ears that grab gems from further away. Her yell knocks frogs flying, and she yells when they crowd her.' },
   rosie: { name: 'Rosie', r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
     blurb: 'Always starts with Smitten, her own love hearts, and each outfit changes how the hearts work. Smitten frogs ignore her and pick on other frogs instead.' },
+  george: { name: 'George', r: 14, scale: 0.84, liftY: 6, bonus: {}, yells: ['GEORGE!'], yellEvery: [35, 60], pitch: 0.85,
+    blurb: 'A pale green plush bunny with floppy ears, shaggy hair, black-rimmed glasses and his moth jumper. His own weapon is on its way.' },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -186,6 +188,9 @@ const COSTUMES = [
   { id: 'r_fancy', char: 'rosie', name: 'Fancy Rosie', short: 'Fancy', src: 'art/rosie_fancy.png', love: 'dazzle',
     look: 'A glitzy sequinned party dress and a sparkly necklace.', weapon: 'love', bonus: {},
     perk: 'Dazzling: every heart bounces on to two more frogs, but the charm fades a bit sooner.' },
+  // ---- George
+  { id: 'g_moth', char: 'george', name: 'George', short: 'George', src: 'art/george.png',
+    look: 'His moth jumper, light blue jeans, white trainers and his quiff.', weapon: 'bolt', bonus: { might: 0.1 }, perk: '+10% damage.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 

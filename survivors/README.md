@@ -325,6 +325,23 @@ sleeveless over-robe, a wide coral-pink sash, a big green comma-shaped magatama 
 red hair also gathered into a small round bun on top of her head, and simple sandals*) and repeated
 that she's the same bunny, with the same fur, ears, bob and glasses.
 
+## George
+The fifth bunny: a pale green plush bunny with floppy ears, shaggy light-brown hair, black-rimmed
+glasses and his moth jumper (`CHARACTERS.george` in `js/data.js`). He's unlocked from the start and
+yells *GEORGE!* in green pixel letters every 35 to 60 seconds, in a lower voice than the others. His
+own weapon, a counterpart to Rosie's Smitten, is still to come. Until then he starts with Button
+Blaster.
+
+| Outfit | Look | Starting weapon | Perk |
+|---|---|---|---|
+| George | moth jumper, light blue jeans, white trainers (default) | Button Blaster (placeholder) | +10% damage |
+
+### His art
+Made with PixelLab from a written description, not the photo: *George, a small cute plush toy bunny standing upright, chubby little body, soft fluffy plush fur in a pale pastel mint green, tall upright ears with pale pink insides, small shiny black eyes. He has short, slightly messy light-brown hair with dark-blonde tones that covers the top of his head and is brushed upward and swept back off his forehead, lying close to his head between his ears and short at the sides, like a short textured crop. He wears rectangular glasses with thick black top rims and thin lower rims, and has a big friendly smile. He wears a cosy knitted crew-neck jumper in dusky reddish-brown, patterned all over with big bright orange and dark brown moths with spread wings, a pale cream t-shirt collar peeking out at the neck, light-wash blue jeans and white trainers. Short stubby arms and legs.* Created with
+`create-character-v3` (64x64, low top-down view, seed 9393, picked from three), then animated with
+the `walking` template (seed 4242); same sheet layout as Rae (`art/george.png`), drawn at
+`scale: 0.84`. PixelLab character id `995b6165-ccfd-4399-aeb8-615cda9bb7f0`.
+
 ## The frogs
 The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
