@@ -15,8 +15,18 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 (e.g. GitHub Pages); then "Add to Home Screen" runs it full screen.
 
 **Live copy:** https://georgefseager-pixel.github.io/frog-park/frogpocalypse/ (GitHub Pages, from the
-`frogpocalypse/` folder on the `gh-pages` branch, next to the other game there). To update it, copy `index.html`,
-`style.css`, `manifest.json`, `js/`, `art/` and the `icons/*.png` files into that folder on `gh-pages` and push.
+`frogpocalypse/` folder on the `gh-pages` branch, next to the other game there). To update it, check out `gh-pages`
+(a worktree is easiest), run `python3 deploy.py <that checkout>/frogpocalypse`, then commit and push. `deploy.py`
+replaces the folder with `index.html`, `style.css`, `manifest.json`, `js/`, `art/` and the `icons/*.png` files, and stamps
+them with a build id (the UTC time): in `js/version.js` (`BUILD`, which is `'dev'` in the repo), in a `version.json`
+next to `index.html`, and as `?v=<build>` on every script, the stylesheet and the art, so no cache can serve half
+an update.
+
+**Updates.** The live copy checks `version.json` when it opens, every 10 minutes and whenever it's brought back
+on screen. When there's a newer build it says *Update ready!* (with *Update now* and *Later*), but only on the home
+screen or the results screen, never in the middle of a run. *Update now* reloads the page; progress is in the
+phone's browser storage, so nothing is lost. *Later* waits until the game is next opened. A copy without a build id
+(the repo, the one-file build) never checks (`checkUpdate` / `maybeUpdate` in `js/ui.js`).
 On an iPhone: open the link in Safari, tap Share, then "Add to Home Screen". On Android: open it in Chrome, tap ⋮,
 then "Add to Home screen" (or "Install app"). It opens full screen with the app icon, and progress is saved on the phone.
 
@@ -35,6 +45,9 @@ inline.
 - **Attack:** automatic. Every weapon fires on its own timer.
 - **Pause:** the ❚❚ button (or Esc / P). The game also pauses if you switch apps.
 - **Goal:** survive 15 minutes.
+- **Secret code:** the first time you beat a stage, a pop-up gives you a code, **Rae Rulez**. There's nowhere to enter
+  it in this game; it's for another one. It's shown once (a player who had already won sees it once on the home
+  screen), and afterwards it's listed in the Sticker Book's Stats (`secretCode` in `js/ui.js`, `codeShown` in the save).
 
 ### The menus
 - **Home screen:** the chosen stage drifts by behind the logo, furniture and all, while a chase runs
@@ -563,3 +576,5 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks
+- `js/version.js`: the build id (`'dev'` here; stamped by `deploy.py` in the live copy)
+- `deploy.py`: copies the game into the live copy's folder, stamped with a new build id

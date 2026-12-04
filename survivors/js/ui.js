@@ -44,6 +44,10 @@ const UI = {
     for (const b of [$('muteBtn'), $('muteBtn2')]) b.onclick = () => { Sfx.init(); Sfx.setMuted(!Sfx.muted); this.syncMute(); try { localStorage.setItem('surv.muted', Sfx.muted ? '1' : ''); } catch (_) {} };
     try { Sfx.muted = !!localStorage.getItem('surv.muted'); } catch (_) {}
     this.syncMute();
+    // the live copy looks for a newer version on launch, every 10 minutes and whenever it's brought back up
+    setTimeout(() => this.checkUpdate(), 1500);
+    setInterval(() => this.checkUpdate(), 10 * 60e3);
+    setTimeout(() => this.secretCode(), 900); // players who'd already won before the code existed
   },
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
@@ -509,6 +513,7 @@ const UI = {
     $('overDmg').innerHTML = G.weapons.slice().sort((a, b) => b.dmgDone - a.dmgDone)
       .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
     this.open('over');
+    setTimeout(() => { if (G.state === 'over') this.menuPops(); }, win ? 2200 : 600);
   },
   // ---------- Sewing Box ----------
   buildShop() {
@@ -607,11 +612,65 @@ const UI = {
       const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)], ...Object.values(STAGES).map(S => [`Best in ${S.name}`, fmtTime(st.bestStage[S.id] || 0)]),
         ['Full 15 minutes', fmtN(st.winsAny)], ['Treasure chests', fmtN(st.chests)], ['Shiny buttons found', fmtN(st.buttons)],
         ['Healing hearts', fmtN(st.hearts)], ["Frogs knocked flying by Flopsy", fmtN(st.flops)], ['Bosses beaten', bosses]];
+      if (Save.d.codeShown) rows.push(['Secret code', '🤫 Rae Rulez']);
       body.insertAdjacentHTML('beforeend', `<div class="stats">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`);
       const r = document.createElement('button'); r.className = 'small danger'; r.textContent = 'Start over (wipe all progress)';
       r.onclick = () => { if (confirm('Wipe all buttons, upgrades and unlocked outfits?')) { Save.reset(); this.selKit = 0; this.buildBook(); } };
       body.appendChild(r);
     }
+  },
+
+  // ---------- Pop-ups over any screen (one at a time, queued) ----------
+  popQ: [],
+  popup(html, buttons) {
+    this.popQ.push([html, buttons]);
+    if (this.popQ.length === 1) this.showPopup();
+  },
+  showPopup() {
+    const [html, buttons] = this.popQ[0];
+    $('popupBody').innerHTML = html;
+    const row = $('popupBtns'); row.innerHTML = '';
+    for (const [label, cls, fn] of buttons) {
+      const b = document.createElement('button'); b.className = cls; b.textContent = label;
+      b.onclick = () => {
+        if (performance.now() - this.popAt < 450) return; // a stray tap from the screen underneath
+        Sfx.init(); Sfx.pick(); $('popup').classList.add('hidden'); this.popQ.shift();
+        if (fn) fn();
+        if (this.popQ.length) this.showPopup();
+      };
+      row.appendChild(b);
+    }
+    $('popup').classList.remove('hidden');
+    this.popAt = performance.now();
+  },
+  // Pop-ups wait for a menu or the results screen, never mid-fight
+  inMenu() { return G.state === 'title' || G.state === 'over'; },
+  // Between runs: anything that was waiting
+  menuPops() { this.secretCode(); this.maybeUpdate(); },
+
+  // ---------- The secret code: shown once, the first time any stage is beaten. It's for another game. ----------
+  secretCode() {
+    if (Save.d.codeShown || !Save.d.st.winsAny || !this.inMenu()) return;
+    Save.d.codeShown = true; Save.write();
+    Sfx.twinkle();
+    this.popup(`<h3 class="popTitle">A secret code for you:</h3><div class="code">Rae Rulez</div>` +
+      `<p class="popText">But there's nowhere to enter it.<br><i>Not here, anyway...</i></p>`, [['OK', 'big', null]]);
+  },
+
+  // ---------- New versions: the live copy compares its build with version.json and offers a reload between runs ----------
+  checkUpdate() {
+    if (BUILD === 'dev' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(v => { if (v && typeof v.build === 'string' && v.build > BUILD) { this.newBuild = v.build; this.maybeUpdate(); } })
+      .catch(() => {});
+  },
+  maybeUpdate() {
+    if (!this.newBuild || this.askedBuild === this.newBuild || !this.inMenu()) return;
+    this.askedBuild = this.newBuild; // "Later" means later: ask again next time the game is opened
+    Sfx.twinkle();
+    this.popup(`<h3 class="popTitle">✨ Update ready! ✨</h3><p class="popText">A new version of the game is here.<br><small>Your buttons, outfits and Frog Book are all kept.</small></p>`,
+      [['Update now', 'big', () => location.replace(location.pathname + '?v=' + this.newBuild)], ['Later', 'small', null]]);
   },
 
   banner(text) {
