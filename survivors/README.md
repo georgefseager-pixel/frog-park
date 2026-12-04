@@ -111,6 +111,11 @@ Everything below is saved in the browser (localStorage), so it carries over from
   hers is unlocked (Dr Willow: survive 5 minutes), and Flopsy the same way (Flopsy Flora: survive
   10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
   Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
+- **Secret bunnies.** Rosie and George are rare, big rewards (`secret: true` in `CHARACTERS`). Until they're
+  found, their tabs read "🔒 ???", the Get Ready screen calls them "a secret bunny", and their other outfits'
+  goals just say "Find this secret bunny first" so nothing gives their names away. Rosie appears when you fill
+  in every page of the Frog Book; George when you've survived all 15 minutes in every stage. Finding one gets a
+  big "✨ New bunny! ✨" card on the results screen with a fanfare, and they're picked ready for the next run.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
   the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
   debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it
@@ -140,11 +145,13 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Princess Flopsy | beat Friggle Fraggle (14:00 boss) |
   | Pirate Flopsy | evolve 3 different toys |
   | Snowy Flopsy | survive all 15 minutes as Flopsy |
+  | Rosie (a secret bunny) | fill in every page of the Frog Book |
   | Goth Rosie | charm 300 frogs with Smitten (all runs together) |
   | Sleepy Rosie | play 3 runs as Rosie |
   | Miss Rosie | reach level 30 as Rosie |
   | Cosplay Rosie | evolve Smitten |
   | Fancy Rosie | survive all 15 minutes as Rosie |
+  | George (a secret bunny) | survive all 15 minutes in every stage |
   | Comfy George | play 3 runs as George |
   | Sleepy George | spook 300 frogs with Spooked (all runs together) |
   | Work George | reach level 30 as George |
@@ -286,8 +293,8 @@ PixelLab character id `fbdd02dd-4bd7-4db8-83f5-83f20a7aa8dc`.
 
 ## Rosie
 The fourth bunny, and the girl the game is for: a cream plush bunny with her red bob, pink
-glasses and her favourite band tee. She's unlocked from the start (`CHARACTERS.rosie` in
-`js/data.js`) and yells *ROSIE!* in cherry-pink pixel letters every 35 to 60 seconds.
+glasses and her favourite band tee. She's a secret bunny, found by filling in every page of the
+Frog Book (`CHARACTERS.rosie` in `js/data.js`), and yells *ROSIE!* in cherry-pink pixel letters every 35 to 60 seconds.
 
 **Smitten** is her own weapon, and only she ever gets it (`only: 'rosie'` keeps it out of
 everyone else's level-ups). She throws love hearts at the nearest frogs that aren't smitten yet. A
@@ -335,8 +342,8 @@ that she's the same bunny, with the same fur, ears, bob and glasses.
 
 ## George
 The fifth bunny: a pale green plush bunny with floppy ears, shaggy light-brown hair, black-rimmed
-glasses and his moth jumper (`CHARACTERS.george` in `js/data.js`). He's unlocked from the start and
-yells *GEORGE!* in green pixel letters every 35 to 60 seconds, in a lower voice than the others.
+glasses and his moth jumper (`CHARACTERS.george` in `js/data.js`). He's a secret bunny, found by surviving all
+15 minutes in every stage, and yells *GEORGE!* in green pixel letters every 35 to 60 seconds, in a lower voice than the others.
 
 **Spooked** is his own weapon, the counterpart to Rosie's Smitten, and only he ever gets it. Where
 her hearts make frogs fall in love, his death's-head moths (from his jumper) scare them silly. Moths

@@ -140,6 +140,15 @@ button:disabled, button.big:disabled { filter: grayscale(1); opacity: .55; }
 .earn { margin: 6px 0 10px; font-size: 16px; font-weight: 800; color: #ffe27a; line-height: 1.5; }
 .earn small { font-weight: 500; opacity: .75; color: #f3f0e6; }
 #overUnlocks h3 { color: #ffd166; margin: 4px 0 6px; font-size: 17px; }
+.newBunny { margin: 4px auto 12px; padding: 12px 14px 14px; max-width: 320px; border-radius: 18px; text-align: center;
+  background: radial-gradient(circle at 50% 40%, rgba(255,214,102,.35), rgba(255,214,102,0) 70%), rgba(0,0,0,.35);
+  border: 2px solid #ffd166; box-shadow: 0 0 26px rgba(255,209,102,.5); animation: bunnyPop .7s cubic-bezier(.2,1.6,.4,1) .3s both; }
+.newBunny h3 { color: #ffd166; margin: 0 0 2px; font-size: 20px; letter-spacing: .5px; }
+.newBunny canvas { display: block; margin: 0 auto; image-rendering: pixelated; animation: bunnyBob 1.1s ease-in-out infinite alternate; }
+.newBunny b { display: block; font-size: 24px; color: #fff; }
+.newBunny small { display: block; margin-top: 4px; opacity: .85; font-size: 13px; line-height: 1.35; }
+@keyframes bunnyPop { from { transform: scale(.3); opacity: 0; } }
+@keyframes bunnyBob { to { transform: translateY(-6px); } }
 .unl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
 .unl > div { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; border-radius: 12px;
   background: rgba(255,209,102,.14); border: 2px solid #ffd166; animation: pop .5s ease-out; }

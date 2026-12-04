@@ -113,9 +113,9 @@ const CHARACTERS = {
     crowd: { n: 9, r: 70, every: 14 }, // and she yells right away when frogs crowd in (at most every 14s)
     iframes: 0.9,                      // she flops over when hit, so it takes frogs a moment to find her again
     blurb: 'The smallest bunny: 70 health and a tiny hitbox, with long ears that grab gems from further away. Her yell knocks frogs flying, and she yells when they crowd her.' },
-  rosie: { name: 'Rosie', r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
+  rosie: { name: 'Rosie', secret: true, r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
     blurb: 'Always starts with Smitten, her own love hearts, and each outfit changes how the hearts work. Smitten frogs ignore her and pick on other frogs instead.' },
-  george: { name: 'George', r: 14, scale: 0.84, liftY: 6, bonus: {}, yells: ['GEORGE!'], yellEvery: [35, 60], pitch: 0.85,
+  george: { name: 'George', secret: true, r: 14, scale: 0.84, liftY: 6, bonus: {}, yells: ['GEORGE!'], yellEvery: [35, 60], pitch: 0.85,
     blurb: "Always starts with Spooked, his own death's-head moths. Where Rosie's frogs fall in love, George's panic and flee, bowling over other frogs." },
 };
 
@@ -547,6 +547,9 @@ const UNLOCKS = {
   f_princess:  ['Beat Friggle Fraggle, the 14:00 boss.',         st => st.beat.friggle],
   f_pirate:    ['Evolve 3 different toys.',                      st => Object.keys(st.evolved).length >= 3],
   f_winter:    ['Survive all 15 minutes as Flopsy.',             st => (st.wins.flopsy || 0) >= 1],
+  // Rosie and George are secret bunnies (`secret` in CHARACTERS): big, rare rewards, and nameless until found
+  r_tee:       ['Fill in every page of the Frog Book.',          st => BESTIARY.every(b => st.seen[b.id])],
+  g_moth:      ['Survive all 15 minutes in every stage.',        st => Object.keys(STAGES).every(id => (st.winsStage[id] || 0) >= 1)],
   r_goth:      ['Charm 300 frogs with Smitten (all runs together).', st => st.charms >= 300],
   r_sleepy:    ['Play 3 runs as Rosie.',                         st => (st.runsAs.rosie || 0) >= 3],
   r_teacher:   ['Reach level 30 as Rosie.',                      st => (st.bestLevel.rosie || 0) >= 30],

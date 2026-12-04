@@ -6,6 +6,10 @@ const $ = id => document.getElementById(id);
 // Weapons have drawn toy icons (see TOY_ICONS); passives use emoji.
 const DEBUG_PW = 46494600; // hash of the debug password (see README)
 const pwHash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h; };
+// A secret bunny (Rosie, George) keeps their name hidden until found, and so do the goals that would give it away.
+const heroName = id => CHARACTERS[id].secret && !Save.heroUnlocked(id) ? '???' : CHARACTERS[id].name;
+const unlockText = c => CHARACTERS[c.char].secret && !Save.heroUnlocked(c.char) && c !== COSTUMES.find(o => o.char === c.char)
+  ? 'Find this secret bunny first.' : UNLOCKS[c.id][0];
 const iconHTML = (d, cls = '') => d.img ? `<img class="wimg ${cls}" src="${d.img}" alt="">` : d.icon;
 const btnIcon = () => `<img class="bicon" src="${Sprites.buttonIcon}" alt="buttons">`;
 const wName = w => w.evo ? w.evo.name : w.def.name; // a weapon instance's name (evolved or not)
@@ -126,7 +130,7 @@ const UI = {
       if (!mine.length) continue;
       const b = document.createElement('button');
       b.className = 'hero' + (id === cur.char ? ' sel' : '') + (Save.heroUnlocked(id) ? '' : ' locked');
-      b.textContent = (Save.heroUnlocked(id) ? '' : '🔒 ') + CHARACTERS[id].name;
+      b.textContent = Save.heroUnlocked(id) ? CHARACTERS[id].name : '🔒 ' + heroName(id);
       b.onclick = () => { if (id !== cur.char) this.pick((mine.find(([c]) => Save.isUnlocked(c)) || mine[0])[1]); };
       tabs.appendChild(b);
     }
@@ -145,8 +149,8 @@ const UI = {
       ? `<b>${cur.name}</b><span>${cur.look}</span>` +
         `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
         `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`
-      : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.name}</b><span class="how">To unlock: ${UNLOCKS[cur.id][0]}</span>` +
-        `<p class="heroNote">Earn outfits by playing. The Sticker Book shows them all.</p>`;
+      : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.secret ? 'A secret bunny' : hero.name}</b><span class="how">To unlock: ${unlockText(cur)}</span>` +
+        `<p class="heroNote">${hero.secret && !Save.heroUnlocked(cur.char) ? 'A rare bunny with a toy all of their own. Only the most dedicated players will find them.' : 'Earn outfits by playing. The Sticker Book shows them all.'}</p>`;
     this.buildStages();
     const st = $('startBtn'), go = open && Save.stageUnlocked(this.selStage);
     st.disabled = !go; st.textContent = go ? 'Start' : 'Locked';
@@ -469,8 +473,19 @@ const UI = {
     $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
       `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
     const ub = $('overUnlocks'); ub.innerHTML = '';
+    // a whole new bunny (their first outfit): the big reveal, and they're picked for next time
+    for (const c of fresh.filter(c => COSTUMES.every(o => o.char !== c.char || o === c || !Save.d.unlocked[o.id] || fresh.includes(o)) && c === COSTUMES.find(o => o.char === c.char))) {
+      const h = CHARACTERS[c.char], card = document.createElement('div'); card.className = 'newBunny';
+      card.innerHTML = `<h3>✨ New bunny! ✨</h3>`;
+      card.appendChild(this.costumeCanvas(c, 128));
+      card.insertAdjacentHTML('beforeend', `<b>${h.name}</b><small>${h.blurb}</small>`);
+      ub.appendChild(card);
+      this.selKit = COSTUMES.indexOf(c);
+      setTimeout(() => { Sfx.chest(); Sfx.win(); }, 500);
+      fresh = fresh.filter(o => o !== c);
+    }
     if (fresh.length) {
-      ub.innerHTML = `<h3>New outfit${fresh.length > 1 ? 's' : ''} unlocked!</h3>`;
+      ub.insertAdjacentHTML('beforeend', `<h3>New outfit${fresh.length > 1 ? 's' : ''} unlocked!</h3>`);
       const row = document.createElement('div'); row.className = 'unl';
       for (const c of fresh) { const d = document.createElement('div'); d.appendChild(this.costumeCanvas(c, 56)); d.insertAdjacentHTML('beforeend', `<b>${c.name}</b>`); row.appendChild(d); }
       ub.appendChild(row);
@@ -522,13 +537,13 @@ const UI = {
       const got = COSTUMES.filter(c => Save.isUnlocked(c)).length;
       body.insertAdjacentHTML('beforeend', `<p class="blurb">${got} of ${COSTUMES.length} outfits. Play to earn the rest.</p>`);
       for (const id in CHARACTERS) {
-        body.insertAdjacentHTML('beforeend', `<h3>${CHARACTERS[id].name}</h3>`);
+        body.insertAdjacentHTML('beforeend', `<h3>${Save.heroUnlocked(id) ? CHARACTERS[id].name : heroName(id)}</h3>`);
         const grid = document.createElement('div'); grid.className = 'stickers';
         for (const c of COSTUMES.filter(c => c.char === id)) {
           const ok = Save.isUnlocked(c), d = document.createElement('div');
           d.className = 'sticker' + (ok ? '' : ' locked');
           d.appendChild(this.costumeCanvas(c, 52));
-          d.insertAdjacentHTML('beforeend', ok ? `<b>${c.name}</b>` : `<b>🔒 ???</b><small>${UNLOCKS[c.id][0]}</small>`);
+          d.insertAdjacentHTML('beforeend', ok ? `<b>${c.name}</b>` : `<b>🔒 ???</b><small>${unlockText(c)}</small>`);
           grid.appendChild(d);
         }
         body.appendChild(grid);
