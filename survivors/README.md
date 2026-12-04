@@ -145,6 +145,11 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Miss Rosie | reach level 30 as Rosie |
   | Cosplay Rosie | evolve Smitten |
   | Fancy Rosie | survive all 15 minutes as Rosie |
+  | Comfy George | play 3 runs as George |
+  | Sleepy George | spook 300 frogs with Spooked (all runs together) |
+  | Work George | reach level 30 as George |
+  | Fancy George | evolve Spooked |
+  | Super George | survive all 15 minutes as George |
 
 - **Toy evolutions.** Get a toy to max level while you carry its partner passive, then open a treasure
   chest after 5:00: the chest turns it into a super version (gold ★ slot in the HUD). Level-up cards show
@@ -347,15 +352,31 @@ crashes into, for half as long.
 In 5-minute autopilot tests with only his starting weapon he does clearly better than Rae's Cuddle
 Zone and a little worse than Rosie's Smitten.
 
-| Outfit | Look | Starting weapon | Perk |
+Every George outfit starts with Spooked and changes how the moths work (`fear` on each outfit in
+`COSTUMES`, read by `fearMode()` in `js/weapons.js`):
+
+| Outfit | Look | Moths | Perk |
 |---|---|---|---|
-| George | moth jumper, light blue jeans, white trainers (default) | Spooked | spooked frogs crash into other frogs; +10% damage |
+| George | moth jumper, light blue jeans, white trainers (default) | spooked frogs crash into other frogs | +10% damage |
+| Comfy George | loose light green tee, baggy green shorts | **Comfort zone:** every frog he spooks gives him 2 health back | +20 health |
+| Sleepy George | green boxers, no glasses | **Bleary-eyed:** his moths flutter off any old way with no aiming, but there are twice as many | |
+| Work George | navy suit and red tie like Friggle Fraggle's | **You're fired:** a spooked frog that runs off the screen is gone for good ("FIRED!"), leaving its gem just inside the edge (not elites) | |
+| Fancy George | big fluffy white jumper, brown chinos | **Moths love wool:** they circle him for a moment first, spooking any frog that comes close, then fly off | |
+| Super George | blue suit, red cape, red boots, a G on his chest | **Super strength:** spooked frogs are flung away like cannonballs (scared 20% less long), bowling over everything in their path and hitting harder while they fly | |
+
+In 5-minute tests Comfy kills the least but heals the most, and Work and Superhero hit hardest.
 
 ### His art
 Made with PixelLab from a written description, not the photo: *George, a small cute plush toy bunny standing upright, chubby little body, soft fluffy plush fur in a pale pastel mint green, tall upright ears with pale pink insides, small shiny black eyes. He has short, slightly messy light-brown hair with dark-blonde tones that covers the top of his head and is brushed upward and swept back off his forehead, lying close to his head between his ears and short at the sides, like a short textured crop. He wears rectangular glasses with thick black top rims and thin lower rims, and has a big friendly smile. He wears a cosy knitted crew-neck jumper in dusky reddish-brown, patterned all over with big bright orange and dark brown moths with spread wings, a pale cream t-shirt collar peeking out at the neck, light-wash blue jeans and white trainers. Short stubby arms and legs.* Created with
 `create-character-v3` (64x64, low top-down view, seed 9393, picked from three), then animated with
 the `walking` template (seed 4242); same sheet layout as Rae (`art/george.png`), drawn at
 `scale: 0.84`. PixelLab character id `995b6165-ccfd-4399-aeb8-615cda9bb7f0`.
+
+His outfits are states of that character (`create-character-state`, seeds 201 to 205, template walk at
+seed 4242): `art/george_comfy.png`, `george_sleepy.png`, `george_work.png`, `george_fancy.png` and
+`george_hero.png`. Each edit describes only the new clothes and repeats that he's the same bunny (fur,
+ears, hair and glasses; Sleepy's says no glasses). Super George's costume is a Superman-style blue
+suit, red cape and boots, with his own G badge on the chest.
 
 ## The frogs
 The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,

@@ -211,6 +211,11 @@ const Weapons = {
           }
           ctx.globalAlpha = 1;
         }
+      } else if (f.kind === 'word') { // a word that pops up and floats away (FIRED!)
+        ctx.globalAlpha = 1 - k * k; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#1b2a4a'; ctx.fillStyle = f.col;
+        ctx.strokeText(f.text, f.x, f.y - k * 24); ctx.fillText(f.text, f.x, f.y - k * 24);
+        ctx.globalAlpha = 1;
       } else if (f.kind === 'lullaby') { // a soft pink puff
         ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = '#ffd6ec';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.sqrt(k)), 0, TAU); ctx.fill();
@@ -260,10 +265,23 @@ function orbitPositions(w) {
 // ---------- Spooked (George's moths) ----------
 // A spooked frog has e.spook seconds left: it runs away from George (Enemies.spooked), can't hurt him, and crashes into
 // other frogs, hurting both and knocking the other one back. His other toys still hit it. Fright Night spreads the fear.
+// Each George outfit changes how it works (`fear` on the outfit): crash (the moth jumper), cosy (Comfy: each scare heals him a
+// little), fired (Work: a frog that runs off the screen is gone for good), fling (Superhero: frogs are flung away like
+// cannonballs), orbit (Fancy: moths circle him first), bleary (Sleepy: no glasses, so twice the moths, flying any old way).
+const FEAR_TIME = { fling: 0.8 };
+const fearMode = () => (G.kit && G.kit.fear) || 'crash';
 function spookFrog(e, w, spread) {
   if (e.dead || e.def.boss || e.straight) return; // bosses aren't scared of a moth; swarms fly straight past
-  const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1);
-  if (!(e.spook > 0)) { G.run.spooks++; e.crashT = 0.15; Sfx.eek(); }
+  const mode = fearMode();
+  const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1) * (FEAR_TIME[mode] || 1);
+  if (!(e.spook > 0)) {
+    G.run.spooks++; e.crashT = 0.15; Sfx.eek();
+    if (mode === 'cosy') { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + 2); }
+    if (mode === 'fling') { // super strength: sent flying straight away from him
+      const p = G.player, dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) || 1, k = e.def.elite ? 0.5 : 1;
+      e.flx = dx / l * 460 * k; e.fly = dy / l * 460 * k;
+    }
+  }
   e.spook = Math.max(e.spook || 0, t); e.spookW = w; e.spookSpread = !!(w.evo && !spread);
   e.flapT = rand(0, 6);
 }
@@ -503,20 +521,32 @@ const TYPES = {
     fire(w) {
       const t = nearestEnemies(12, 420).filter(e => !(e.spook > 0) && !e.straight);
       if (!t.length) return false;
-      w.targets = t; w.burst = w.s.amount; w.burstT = 0; Sfx.flutter();
+      w.targets = t; w.burst = w.s.amount * (fearMode() === 'bleary' ? 2 : 1); w.burstT = 0; Sfx.flutter();
     },
     shot(w, i) {
-      const p = G.player;
-      let t = w.targets[i % w.targets.length];
-      if (!t || t.dead || t.spook > 0) t = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
-      if (!t) return;
-      const sp = 300 * w.s.speed, a0 = Math.atan2(t.y - p.y, t.x - p.x) + rand(-0.9, 0.9); // set off at a slant, then home in
+      const p = G.player, mode = fearMode(), blind = mode === 'bleary', ring = mode === 'orbit';
+      let t = blind ? null : w.targets[i % w.targets.length];
+      if (!blind && (!t || t.dead || t.spook > 0)) t = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
+      if (!blind && !t) return;
+      const sp = 300 * w.s.speed;
+      // set off at a slant, then home in (Sleepy George can't see without his glasses: any old way, no homing)
+      const a0 = blind ? rand(0, TAU) : Math.atan2(t.y - p.y, t.x - p.x) + rand(-0.9, 0.9);
       Weapons.spawnProj({ w, spr: 'moth', x: p.x, y: p.y - 10, vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, r: 8 * w.s.area, scale: w.s.area,
-        faceVel: true, flap: rand(0, 6), dmg: w.s.damage, pierce: w.s.pierce, life: 2, target: t, wob: rand(0, 6),
-        update(q, dt) { // flutter: steer towards the frog, with a wobble
-          if (!q.target || q.target.dead) q.target = nearestEnemies(1, 300)[0];
-          const T = q.target; q.wob += dt * 9;
+        faceVel: true, flap: rand(0, 6), dmg: w.s.damage, pierce: w.s.pierce, life: ring ? 3.4 : blind ? 1.6 : 2, target: t, wob: rand(0, 6),
+        circle: ring ? 1.4 : 0, ang: a0,
+        update(q, dt) {
+          if (q.circle > 0) { // Fancy George: the moths can't resist his fluffy jumper and circle him first
+            q.circle -= dt; q.ang += 3.2 * dt;
+            const R = 46 * w.s.area, cx = p.x + Math.cos(q.ang) * R, cy = p.y - 8 + Math.sin(q.ang) * R * 0.8;
+            q.vx = -Math.sin(q.ang) * R * 3.2; q.vy = Math.cos(q.ang) * R * 2.56;
+            q.x = cx - q.vx * dt; q.y = cy - q.vy * dt;
+            if (q.circle <= 0) q.target = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
+            return;
+          }
+          if (!blind && (!q.target || q.target.dead)) q.target = nearestEnemies(1, 300)[0];
+          const T = blind ? null : q.target; q.wob += dt * 9;
           let dx = Math.cos(q.wob) * 0.6, dy = Math.sin(q.wob * 1.3) * 0.6;
+          if (blind) { dx += q.vx / sp * 2; dy += q.vy / sp * 2; } // keeps going roughly the way it set off
           if (T) { const tx = T.x - q.x, ty = T.y - q.y, l = Math.hypot(tx, ty) || 1; dx += tx / l * 2; dy += ty / l * 2; }
           const k = Math.min(1, dt * 6), l = Math.hypot(dx, dy) || 1;
           q.vx += (dx / l * sp - q.vx) * k; q.vy += (dy / l * sp - q.vy) * k;

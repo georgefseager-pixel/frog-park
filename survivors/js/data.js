@@ -195,8 +195,23 @@ const COSTUMES = [
     perk: 'Dazzling: every heart bounces on to two more frogs, but the charm fades a bit sooner.' },
   // ---- George
   { id: 'g_moth', char: 'george', name: 'George', short: 'George', src: 'art/george.png',
-    look: 'His moth jumper, light blue jeans, white trainers and his shaggy hair.', weapon: 'moth', bonus: { might: 0.1 },
+    look: 'His moth jumper, light blue jeans, white trainers and his shaggy hair.', weapon: 'moth', bonus: { might: 0.1 }, fear: 'crash',
     perk: 'Spooked frogs crash into other frogs. +10% damage.' },
+  { id: 'g_comfy', char: 'george', name: 'Comfy George', short: 'Comfy', src: 'art/george_comfy.png', fear: 'cosy',
+    look: 'A loose light green tee and baggy green shorts. Feet up.', weapon: 'moth', bonus: { maxHp: 20 },
+    perk: 'Comfort zone: every frog he spooks gives him 2 health back. +20 health.' },
+  { id: 'g_sleepy', char: 'george', name: 'Sleepy George', short: 'Sleepy', src: 'art/george_sleepy.png', fear: 'bleary',
+    look: 'Green boxers and nothing else. Not even his glasses.', weapon: 'moth', bonus: {},
+    perk: "Bleary-eyed: he can't see without his glasses, so his moths flutter off any old way, but there are twice as many." },
+  { id: 'g_work', char: 'george', name: 'Work George', short: 'Work', src: 'art/george_work.png', fear: 'fired',
+    look: "A navy suit and red tie, just like Friggle Fraggle's.", weapon: 'moth', bonus: {},
+    perk: "You're fired: a spooked frog that runs off the screen is gone for good (and leaves its gem behind)." },
+  { id: 'g_fancy', char: 'george', name: 'Fancy George', short: 'Fancy', src: 'art/george_fancy.png', fear: 'orbit',
+    look: 'A big fluffy white jumper and brown chinos.', weapon: 'moth', bonus: {},
+    perk: "Moths love wool: they circle his fluffy jumper first, spooking any frog that comes close, then fly off." },
+  { id: 'g_hero', char: 'george', name: 'Super George', short: 'Superhero', src: 'art/george_hero.png', fear: 'fling',
+    look: 'Blue suit, red cape, red boots and a big G on his chest.', weapon: 'moth', bonus: {},
+    perk: 'Super strength: spooked frogs are flung away like cannonballs, bowling over everything in their path.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 
@@ -537,6 +552,11 @@ const UNLOCKS = {
   r_teacher:   ['Reach level 30 as Rosie.',                      st => (st.bestLevel.rosie || 0) >= 30],
   r_cosplay:   ['Evolve Smitten.',                               st => !!st.evolved.love],
   r_fancy:     ['Survive all 15 minutes as Rosie.',              st => (st.wins.rosie || 0) >= 1],
+  g_comfy:     ['Play 3 runs as George.',                        st => (st.runsAs.george || 0) >= 3],
+  g_sleepy:    ['Spook 300 frogs with Spooked (all runs together).', st => st.spooks >= 300],
+  g_work:      ['Reach level 30 as George.',                     st => (st.bestLevel.george || 0) >= 30],
+  g_fancy:     ['Evolve Spooked.',                               st => !!st.evolved.moth],
+  g_hero:      ['Survive all 15 minutes as George.',             st => (st.wins.george || 0) >= 1],
 };
 
 // ---------- Frog Book (bestiary) ----------

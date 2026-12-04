@@ -208,24 +208,38 @@ const Enemies = {
     const w = e.spookW;
     e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
     if ((e.spook -= dt) <= 0) { e.spook = 0; return; }
-    let dx = e.x - p.x, dy = e.y - p.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-    const zig = Math.sin(G.time * 9 + e.phase * 5) * 0.55, sp = Math.max(80, e.speed * 1.7);
-    const mx = dx - dy * zig, my = dy + dx * zig, ml = Math.hypot(mx, my) || 1;
-    e.x += mx / ml * sp * dt; e.y += my / ml * sp * dt;
-    if (Math.abs(mx) > 0.1) e.face = mx < 0 ? -1 : 1;
+    const mode = fearMode(), v = G.view;
+    if (mode === 'fling') { // Super George: flying like a cannonball, slowing down
+      const f = Math.exp(-2.2 * dt); e.x += e.flx * dt; e.y += e.fly * dt; e.flx *= f; e.fly *= f;
+      if (Math.abs(e.flx) > 5) e.face = e.flx < 0 ? -1 : 1;
+    } else {
+      let dx = e.x - p.x, dy = e.y - p.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const zig = Math.sin(G.time * 9 + e.phase * 5) * 0.55, sp = Math.max(80, e.speed * 1.7);
+      const mx = dx - dy * zig, my = dy + dx * zig, ml = Math.hypot(mx, my) || 1;
+      e.x += mx / ml * sp * dt; e.y += my / ml * sp * dt;
+      if (Math.abs(mx) > 0.1) e.face = mx < 0 ? -1 : 1;
+    }
+    if (mode === 'fired' && !e.def.elite && (Math.abs(e.x - p.x) > v.hw + 8 || Math.abs(e.y - p.y) > v.hh + 8)) {
+      // Work George: it ran off the screen in a panic, so it's fired. Its gem lands just inside the edge.
+      e.x = clamp(e.x, p.x - v.hw + 16, p.x + v.hw - 16); e.y = clamp(e.y, p.y - v.hh + 16, p.y + v.hh - 16);
+      G.fx.push({ kind: 'word', text: 'FIRED!', col: '#ff6b6b', x: clamp(e.x, p.x - v.hw + 30, p.x + v.hw - 30), y: Math.max(e.y - e.r, p.y - v.hh + 50), t: 0, life: 0.9 });
+      this.kill(e);
+      return;
+    }
     if ((e.crashT -= dt) > 0) return;
+    const fast = mode === 'fling' && Math.hypot(e.flx, e.fly) > 60;
     let n = 0;
     G.grid.query(e.x, e.y, e.r + 50, o => {
       if (o === e || o.dead || o.spook > 0) return false;
       const rr = (e.r + o.r) * 0.95, ox = o.x - e.x, oy = o.y - e.y, d2 = ox * ox + oy * oy;
       if (d2 > rr * rr) return false;
       const l = Math.sqrt(d2) || 1;
-      Enemies.hit(o, w.s.damage * 1.6, w, ox / l, oy / l, 1.5); // bowled over
+      Enemies.hit(o, w.s.damage * (fast ? 2.4 : 1.6), w, ox / l, oy / l, fast ? 2.2 : 1.5); // bowled over (by a cannonball frog, harder)
       if (e.spookSpread) spookFrog(o, w, true);       // Fright Night: fear is catching
       Enemies.hit(e, w.s.damage * 0.5, w, -ox / l, -oy / l, 0);
-      return e.dead || ++n >= 3;
+      return e.dead || ++n >= (fast ? 5 : 3);
     });
-    if (n) e.crashT = 0.25;
+    if (n) e.crashT = fast ? 0.08 : 0.25;
   },
 
   // Spitting frogs: Mermiggle's water blobs, Peppermint's fans of peppermint sweets.
