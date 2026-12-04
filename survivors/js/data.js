@@ -11,7 +11,7 @@ const WEAPONS = {
     levels: [{ amount: 1 }, { cooldown: -0.2 }, { amount: 1 }, { damage: 10 }, { amount: 1 }, { pierce: 1 }, { damage: 10 }],
   },
   knife: {
-    name: 'Carrot Darts', icon: '🥕', desc: 'Flings carrots the way Rae is hopping.',
+    name: 'Carrot Darts', icon: '🥕', desc: 'Flings carrots the way you are hopping.',
     base: { damage: 7, cooldown: 0.9, amount: 1, area: 1, speed: 1, pierce: 1, duration: 1, knockback: 0.5 },
     levels: [{ amount: 1 }, { amount: 1, damage: 5 }, { amount: 1 }, { pierce: 1 }, { amount: 1 }, { amount: 1, damage: 5 }, { pierce: 1 }],
   },
@@ -21,7 +21,7 @@ const WEAPONS = {
     levels: [{ amount: 1 }, { damage: 5 }, { damage: 5, area: 0.1 }, { damage: 5 }, { damage: 5, area: 0.1 }, { damage: 5 }, { damage: 5 }],
   },
   orbit: {
-    name: 'Pom-Pom Parade', icon: '🧶', desc: 'Fluffy pom-poms bounce in circles around Rae.',
+    name: 'Pom-Pom Parade', icon: '🧶', desc: 'Fluffy pom-poms bounce in circles around you.',
     base: { damage: 10, cooldown: 3, amount: 1, area: 1, speed: 1, pierce: 999, duration: 3, knockback: 1.5 },
     levels: [{ amount: 1 }, { speed: 0.3, area: 0.25 }, { duration: 0.5, damage: 10 }, { amount: 1 }, { speed: 0.3, area: 0.25 }, { duration: 0.5, damage: 10 }, { amount: 1 }],
   },
@@ -51,12 +51,12 @@ const WEAPONS = {
     levels: [{ pierce: 1 }, { damage: 4 }, { amount: 1 }, { pierce: 2 }, { damage: 5 }, { cooldown: -0.3 }, { amount: 1, pierce: 1 }],
   },
   love: { // Rosie's own: hearts that make frogs fall for her (only she gets it; each of her outfits changes how it works)
-    name: 'Smitten', icon: '💘', only: 'rosie', desc: 'Throws love hearts. A frog it hits is smitten for a while and fights on her side.',
+    name: 'Smitten', icon: '💘', only: 'rosie', desc: 'Throws love hearts. A frog it hits is smitten for a while and fights on your side.',
     base: { damage: 6, cooldown: 1.5, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3.5, knockback: 0 },
     levels: [{ amount: 1 }, { duration: 0.5, damage: 2 }, { amount: 1 }, { cooldown: -0.25 }, { damage: 3, duration: 0.5 }, { amount: 1 }, { damage: 4, duration: 1 }],
   },
   moth: { // George's own, the counterpart to Smitten: death's-head moths that scare frogs silly
-    name: 'Spooked', icon: '🦋', only: 'george', desc: "Lets loose death's-head moths. A frog a moth lands on panics and runs away from him, crashing into other frogs.",
+    name: 'Spooked', icon: '🦋', only: 'george', desc: "Lets loose death's-head moths. A frog a moth lands on panics and runs away from you, crashing into other frogs.",
     base: { damage: 8, cooldown: 1.5, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3, knockback: 0 },
     levels: [{ amount: 1 }, { duration: 0.4, damage: 2 }, { amount: 1 }, { cooldown: -0.25 }, { damage: 3, duration: 0.4 }, { amount: 1 }, { damage: 4, duration: 0.6 }],
   },

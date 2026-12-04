@@ -467,8 +467,8 @@ same drawings are the icons on the cards and in the HUD.
 |---|---|
 | **Pillow Fight** | a fluffy pillow whump to the side, through everything, feathers flying |
 | **Button Blaster** | pings coloured sewing buttons at the nearest frog |
-| **Carrot Darts** | flings carrots the way Rae is moving |
-| **Pom-Pom Parade** | fluffy pom-poms circle Rae for a few seconds |
+| **Carrot Darts** | flings carrots the way you're moving |
+| **Pom-Pom Parade** | fluffy pom-poms circle you for a few seconds |
 | **Cuddle Zone** | a pink ring of hearts; frogs inside keep getting squished |
 | **Paper Planes** | folded notepaper planes looped high over the crowd, swooping through several frogs |
 | **Wishing Stars** | sleepy little stars fall on random frogs on screen and burst |
