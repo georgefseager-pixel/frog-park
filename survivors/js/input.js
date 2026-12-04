@@ -32,7 +32,7 @@ const Input = {
     // cancel the drag). Swallowing the raw touch events stops that; the pointer events above still arrive.
     const swallow = e => { if (e.cancelable) e.preventDefault(); };
     for (const t of ['touchstart', 'touchmove', 'touchend']) canvas.addEventListener(t, swallow, { passive: false });
-    document.addEventListener('selectstart', e => e.preventDefault()); // nothing in the game is meant to be selected
+    document.addEventListener('selectstart', e => { if (!(e.target instanceof Element && e.target.closest('input'))) e.preventDefault(); }); // nothing but the password box is meant to be selected
     document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch-zooming the page
   },
   release() { this.joy.active = false; this.joy.id = -1; },

@@ -4,6 +4,8 @@
 const $ = id => document.getElementById(id);
 
 // Weapons have drawn toy icons (see TOY_ICONS); passives use emoji.
+const DEBUG_PW = 46494600; // hash of the debug password (see README)
+const pwHash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h; };
 const iconHTML = (d, cls = '') => d.img ? `<img class="wimg ${cls}" src="${d.img}" alt="">` : d.icon;
 const btnIcon = () => `<img class="bicon" src="${Sprites.buttonIcon}" alt="buttons">`;
 const wName = w => w.evo ? w.evo.name : w.def.name; // a weapon instance's name (evolved or not)
@@ -538,10 +540,23 @@ const UI = {
         }
         body.appendChild(grid);
       }
-      const t = document.createElement('button'); t.className = 'small';
-      t.textContent = Save.d.unlockAll ? '✅ Dress-up mode: every outfit and stage open' : 'Dress-up mode: open every outfit and stage now';
-      t.onclick = () => { Save.d.unlockAll = !Save.d.unlockAll; Save.write(); Sfx.pick(); this.buildBook(); };
-      body.appendChild(t);
+      // Debug: unlock every bunny, outfit and stage, behind a password (turning it back off needs none)
+      if (Save.d.unlockAll) {
+        const t = document.createElement('button'); t.className = 'small';
+        t.textContent = '✅ Debug: everything unlocked (tap to turn off)';
+        t.onclick = () => { Save.d.unlockAll = false; Save.write(); Sfx.pick(); this.buildBook(); };
+        body.appendChild(t);
+      } else {
+        const f = document.createElement('form'); f.className = 'debugPw';
+        f.innerHTML = '<input type="password" placeholder="Debug password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="small">Unlock all</button>';
+        f.onsubmit = ev => {
+          ev.preventDefault();
+          const inp = f.querySelector('input');
+          if (pwHash(inp.value.trim().toLowerCase()) === DEBUG_PW) { Save.d.unlockAll = true; Save.write(); Sfx.chest(); this.buildBook(); }
+          else { inp.value = ''; inp.placeholder = 'Nope!'; f.classList.remove('nope'); void f.offsetWidth; f.classList.add('nope'); Sfx.hurt(); }
+        };
+        body.appendChild(f);
+      }
     } else if (this.bookTab === 'toys') {
       const n = Object.keys(st.evolved).length;
       body.insertAdjacentHTML('beforeend', `<p class="blurb">Max out a toy while carrying its partner, then open a treasure chest after 5:00. ${n} of ${Object.keys(EVOS).length} evolved so far.</p>`);

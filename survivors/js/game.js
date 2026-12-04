@@ -29,7 +29,7 @@ const Game = {
     G.hero = CH;
     G.stage = STAGES[stage] || STAGES.house;
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
+    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;

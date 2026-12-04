@@ -4,7 +4,7 @@
 
 const SAVE_KEY = 'surv.save';
 const freshStats = () => ({
-  runs: 0, kills: 0, chests: 0, buttons: 0, hearts: 0, flops: 0, charms: 0, bestTime: 0, winsAny: 0,
+  runs: 0, kills: 0, chests: 0, buttons: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, bestTime: 0, winsAny: 0,
   beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {},
 });
 
@@ -80,7 +80,7 @@ const Save = {
   // ---- end of a run: fold its numbers into the lifetime stats, pay out, unlock things ----
   endRun(run) {
     const st = this.d.st, ch = run.char;
-    st.runs++; st.kills += run.kills; st.chests += run.chests; st.hearts += run.hearts; st.flops += run.flops; st.charms += run.charms || 0;
+    st.runs++; st.kills += run.kills; st.chests += run.chests; st.hearts += run.hearts; st.flops += run.flops; st.charms += run.charms || 0; st.spooks += run.spooks || 0;
     st.buttons += run.buttons; this.d.buttons += run.buttons;
     st.bestTime = Math.max(st.bestTime, run.time);
     st.runsAs[ch] = (st.runsAs[ch] || 0) + 1;

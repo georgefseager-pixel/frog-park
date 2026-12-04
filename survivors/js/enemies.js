@@ -95,6 +95,9 @@ const Enemies = {
       } else if (e.charm > 0) {
         this.charmed(e, dt, p, decay);
         if (e.dead) continue;
+      } else if (e.spook > 0) {
+        this.spooked(e, dt, p, decay);
+        if (e.dead) continue;
       } else {
         let dx = p.x - e.x, dy = p.y - e.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -132,7 +135,7 @@ const Enemies = {
         // anything that falls far behind gets moved back to the edge of the screen
         if (d > farR) { const q = edgePoint(e.r); e.x = q.x; e.y = q.y; }
       }
-      if (!(e.charm > 0)) e.face = p.x < e.x ? -1 : 1;
+      if (!(e.charm > 0) && !(e.spook > 0)) e.face = p.x < e.x ? -1 : 1;
       // keep the crowd from stacking on one spot
       let n = 0;
       G.grid.query(e.x, e.y, e.r * 2, o => {
@@ -150,7 +153,7 @@ const Enemies = {
       }
       // touching the player
       const rr = e.r * 0.85 + p.r * 0.8;
-      if (!(e.charm > 0) && dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg); // smitten frogs leave her be
+      if (!(e.charm > 0) && !(e.spook > 0) && dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg); // smitten or spooked frogs leave the bunny be
     }
     G.enemies = G.enemies.filter(e => !e.dead);
   },
@@ -198,6 +201,31 @@ const Enemies = {
       return e.dead || ++n >= 2;
     });
     if (n) e.biteT = 0.5;
+  },
+
+  // A frog spooked by George's moths runs away from him, zigzagging in a panic, and crashes into other frogs.
+  spooked(e, dt, p, decay) {
+    const w = e.spookW;
+    e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
+    if ((e.spook -= dt) <= 0) { e.spook = 0; return; }
+    let dx = e.x - p.x, dy = e.y - p.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const zig = Math.sin(G.time * 9 + e.phase * 5) * 0.55, sp = Math.max(80, e.speed * 1.7);
+    const mx = dx - dy * zig, my = dy + dx * zig, ml = Math.hypot(mx, my) || 1;
+    e.x += mx / ml * sp * dt; e.y += my / ml * sp * dt;
+    if (Math.abs(mx) > 0.1) e.face = mx < 0 ? -1 : 1;
+    if ((e.crashT -= dt) > 0) return;
+    let n = 0;
+    G.grid.query(e.x, e.y, e.r + 50, o => {
+      if (o === e || o.dead || o.spook > 0) return false;
+      const rr = (e.r + o.r) * 0.95, ox = o.x - e.x, oy = o.y - e.y, d2 = ox * ox + oy * oy;
+      if (d2 > rr * rr) return false;
+      const l = Math.sqrt(d2) || 1;
+      Enemies.hit(o, w.s.damage * 1.6, w, ox / l, oy / l, 1.5); // bowled over
+      if (e.spookSpread) spookFrog(o, w, true);       // Fright Night: fear is catching
+      Enemies.hit(e, w.s.damage * 0.5, w, -ox / l, -oy / l, 0);
+      return e.dead || ++n >= 3;
+    });
+    if (n) e.crashT = 0.25;
   },
 
   // Spitting frogs: Mermiggle's water blobs, Peppermint's fans of peppermint sweets.
@@ -305,6 +333,17 @@ const Enemies = {
           ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r * 1.05, e.r * 0.45, 0.5, 0, TAU); ctx.ellipse(e.x, e.y - 2, e.r * 0.9, e.r * 0.5, -0.6, 0, TAU); ctx.stroke();
         }
+      }
+      if (e.spook > 0) { // a moth flapping on its head and a panicky '!'
+        const a = d.art, top = (A && a.top !== undefined ? e.y + e.r * 0.8 - (a.footY - a.top) * a.scale : e.y - e.r * 1.3) - (d.elite ? 14 : 4);
+        if (e.spook > 0.6 || Math.floor(G.time * 8) % 2) {
+          const ms = Sprites.proj.moth, mz = ms.size;
+          ctx.save(); ctx.translate(e.x - 3, top); ctx.rotate(-Math.PI / 2); ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(G.time * 14 + e.flapT)));
+          ctx.drawImage(ms, -mz / 2, -mz / 2, mz, mz); ctx.restore();
+        }
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1408'; ctx.lineWidth = 3; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+        const jy = top - 10 - Math.abs(Math.sin(G.time * 12 + e.phase)) * 3;
+        ctx.strokeText('!', e.x + 9, jy); ctx.fillText('!', e.x + 9, jy);
       }
       if (e.charm > 0) { // a little heart over its head (zzz for Sleepy Rosie's), blinking as the charm runs out
         const a = d.art, top = (A && a.top !== undefined ? e.y + e.r * 0.8 - (a.footY - a.top) * a.scale : e.y - e.r * 1.3) - (d.elite ? 18 : 8);

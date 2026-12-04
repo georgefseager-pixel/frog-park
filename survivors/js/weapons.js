@@ -66,6 +66,7 @@ const Weapons = {
     for (let i = 0; i < projs.length; i++) {
       const p = projs[i];
       if (p.dead) continue;
+      if (p.update) p.update(p, dt);
       p.vy += p.grav * dt;
       p.x += p.vx * dt; p.y += p.vy * dt;
       p.rot = p.faceVel ? Math.atan2(p.vy, p.vx) : p.rot + p.spin * dt;
@@ -145,6 +146,7 @@ const Weapons = {
       const spr = Sprites.proj[p.spr];
       const sz = spr.size * (p.scale || 1);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.flap) ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(G.time * 22 + p.flap))); // George's moths flap
       ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
       ctx.restore();
       if (p.sparkle) { // Fancy Rosie's hearts glitter
@@ -255,6 +257,17 @@ function orbitPositions(w) {
   }
   return out;
 }
+// ---------- Spooked (George's moths) ----------
+// A spooked frog has e.spook seconds left: it runs away from George (Enemies.spooked), can't hurt him, and crashes into
+// other frogs, hurting both and knocking the other one back. His other toys still hit it. Fright Night spreads the fear.
+function spookFrog(e, w, spread) {
+  if (e.dead || e.def.boss || e.straight) return; // bosses aren't scared of a moth; swarms fly straight past
+  const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1);
+  if (!(e.spook > 0)) { G.run.spooks++; e.crashT = 0.15; Sfx.eek(); }
+  e.spook = Math.max(e.spook || 0, t); e.spookW = w; e.spookSpread = !!(w.evo && !spread);
+  e.flapT = rand(0, 6);
+}
+
 // ---------- Smitten (Rosie's hearts) ----------
 // A smitten frog has e.charm seconds left. In most outfits it's an ally (e.ally): it ignores Rosie, goes for other
 // frogs and the rest of her toys leave it alone (Enemies.charmed moves it). Sleepy Rosie's hearts just send frogs to sleep.
@@ -483,6 +496,32 @@ const TYPES = {
           const ex = best.x - e.x, ey = best.y - e.y, el = Math.hypot(ex, ey) || 1;
           this.vx = ex / el * sp; this.vy = ey / el * sp; this.x = e.x; this.y = e.y; this.life = Math.max(this.life, 0.9);
         } });
+    },
+  },
+  moth: { // Spooked: moths flutter off towards the nearest frogs that aren't scared yet
+    burstGap: 0.14,
+    fire(w) {
+      const t = nearestEnemies(12, 420).filter(e => !(e.spook > 0) && !e.straight);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0; Sfx.flutter();
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead || t.spook > 0) t = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
+      if (!t) return;
+      const sp = 300 * w.s.speed, a0 = Math.atan2(t.y - p.y, t.x - p.x) + rand(-0.9, 0.9); // set off at a slant, then home in
+      Weapons.spawnProj({ w, spr: 'moth', x: p.x, y: p.y - 10, vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, r: 8 * w.s.area, scale: w.s.area,
+        faceVel: true, flap: rand(0, 6), dmg: w.s.damage, pierce: w.s.pierce, life: 2, target: t, wob: rand(0, 6),
+        update(q, dt) { // flutter: steer towards the frog, with a wobble
+          if (!q.target || q.target.dead) q.target = nearestEnemies(1, 300)[0];
+          const T = q.target; q.wob += dt * 9;
+          let dx = Math.cos(q.wob) * 0.6, dy = Math.sin(q.wob * 1.3) * 0.6;
+          if (T) { const tx = T.x - q.x, ty = T.y - q.y, l = Math.hypot(tx, ty) || 1; dx += tx / l * 2; dy += ty / l * 2; }
+          const k = Math.min(1, dt * 6), l = Math.hypot(dx, dy) || 1;
+          q.vx += (dx / l * sp - q.vx) * k; q.vy += (dy / l * sp - q.vy) * k;
+        },
+        onHit: e => spookFrog(e, w) });
     },
   },
   pool: {

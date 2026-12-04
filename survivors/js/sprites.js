@@ -185,6 +185,22 @@ const TOY = {
     g.restore();
     g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(-3.5, -4, 2.2, 0, TAU); g.fill();
   },
+  moth(g) { // a death's-head moth seen from above, head pointing right: brown forewings with orange bands, orange hindwings
+    g.lineJoin = 'round'; g.lineWidth = 1.1; g.strokeStyle = '#2a1408';
+    for (const s of [-1, 1]) {
+      g.fillStyle = '#f07a2a'; // hindwings
+      g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(-9, s * 9, -3, s * 10); g.quadraticCurveTo(1, s * 6, 1, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#5a3520'; // forewings
+      g.beginPath(); g.moveTo(3, s * 1); g.quadraticCurveTo(0, s * 12, -7, s * 12); g.quadraticCurveTo(-6, s * 6, -3, s * 1); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#ff9a3c'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(1, s * 4); g.quadraticCurveTo(-3, s * 7, -6, s * 10); g.stroke();
+      g.strokeStyle = '#2a1408'; g.lineWidth = 1.1;
+    }
+    g.fillStyle = '#3a2216'; g.beginPath(); g.ellipse(-1, 0, 7, 2.6, 0, 0, TAU); g.fill(); g.stroke(); // body
+    g.fillStyle = '#f2d38a'; g.beginPath(); g.arc(3, 0, 2, 0, TAU); g.fill(); // the pale skull mark
+    g.fillStyle = '#2a1408'; g.fillRect(2.3, -0.9, 0.8, 0.8); g.fillRect(2.3, 0.2, 0.8, 0.8);
+    g.strokeStyle = '#3a2216'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(6, -1); g.lineTo(9, -3.5); g.moveTo(6, 1); g.lineTo(9, 3.5); g.stroke(); // antennae
+  },
   feather(g) {
     g.fillStyle = '#fffaf5'; g.strokeStyle = '#c9b8d8'; g.lineWidth = 1;
     g.beginPath(); g.ellipse(1, 0, 7, 3, 0, 0, TAU); g.fill(); g.stroke();
@@ -219,6 +235,7 @@ const TOY_ICONS = {
     g.fillStyle = '#d9d9e8'; g.beginPath(); g.moveTo(14, -10); g.lineTo(9, -9); g.lineTo(12, -6); g.closePath(); g.fill();
     g.strokeStyle = '#ffd1e0'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-13, 9); g.lineTo(-15, 5); g.moveTo(-11, 8); g.lineTo(-13, 4); g.stroke();
   },
+  moth: g => { g.rotate(-0.5); g.scale(1.1, 1.1); TOY.moth(g); },
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
 };
 
@@ -320,6 +337,7 @@ const Sprites = {
     this.proj.loveSpirit = makeSprite(24, g => { g.globalAlpha = 0.75; TOY.heart(g, '#e6dcff', '#9a7bd8'); g.globalAlpha = 1; g.fillStyle = '#5ed38a'; g.beginPath(); g.arc(0, 1, 2.6, 0, TAU); g.fill(); });
     this.proj.mark = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#ff4f7e', '#a3173d'); });
     this.proj.markGoth = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#2a1c33', '#c58cf0'); });
+    this.proj.moth = makeSprite(26, g => TOY.moth(g)); // George's death's-head moth, head to the right
     for (const [k, x0] of [['heartL', -14], ['heartR', 0]]) // the two halves of a broken heart
       this.proj[k] = makeSprite(18, g => { g.save(); g.beginPath(); g.rect(x0, -14, 14, 28); g.clip(); g.scale(0.75, 0.75); TOY.heart(g, '#2a1c33', '#9b4dd6'); g.restore(); });
     for (const id in TOY_ICONS) {

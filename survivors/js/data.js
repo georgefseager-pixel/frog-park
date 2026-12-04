@@ -55,6 +55,11 @@ const WEAPONS = {
     base: { damage: 6, cooldown: 1.5, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3.5, knockback: 0 },
     levels: [{ amount: 1 }, { duration: 0.5, damage: 2 }, { amount: 1 }, { cooldown: -0.25 }, { damage: 3, duration: 0.5 }, { amount: 1 }, { damage: 4, duration: 1 }],
   },
+  moth: { // George's own, the counterpart to Smitten: death's-head moths that scare frogs silly
+    name: 'Spooked', icon: '🦋', only: 'george', desc: "Lets loose death's-head moths. A frog a moth lands on panics and runs away from him, crashing into other frogs.",
+    base: { damage: 8, cooldown: 1.5, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3, knockback: 0 },
+    levels: [{ amount: 1 }, { duration: 0.4, damage: 2 }, { amount: 1 }, { cooldown: -0.25 }, { damage: 3, duration: 0.4 }, { amount: 1 }, { damage: 4, duration: 0.6 }],
+  },
   pool: {
     name: 'Bubble Bath', icon: '🫧', desc: 'Lobs bubble bath. Frogs hate bath time.',
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
@@ -111,7 +116,7 @@ const CHARACTERS = {
   rosie: { name: 'Rosie', r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
     blurb: 'Always starts with Smitten, her own love hearts, and each outfit changes how the hearts work. Smitten frogs ignore her and pick on other frogs instead.' },
   george: { name: 'George', r: 14, scale: 0.84, liftY: 6, bonus: {}, yells: ['GEORGE!'], yellEvery: [35, 60], pitch: 0.85,
-    blurb: 'A pale green plush bunny with floppy ears, shaggy hair, black-rimmed glasses and his moth jumper. His own weapon is on its way.' },
+    blurb: "Always starts with Spooked, his own death's-head moths. Where Rosie's frogs fall in love, George's panic and flee, bowling over other frogs." },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -190,7 +195,8 @@ const COSTUMES = [
     perk: 'Dazzling: every heart bounces on to two more frogs, but the charm fades a bit sooner.' },
   // ---- George
   { id: 'g_moth', char: 'george', name: 'George', short: 'George', src: 'art/george.png',
-    look: 'His moth jumper, light blue jeans, white trainers and his quiff.', weapon: 'bolt', bonus: { might: 0.1 }, perk: '+10% damage.' },
+    look: 'His moth jumper, light blue jeans, white trainers and his shaggy hair.', weapon: 'moth', bonus: { might: 0.1 },
+    perk: 'Spooked frogs crash into other frogs. +10% damage.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 
@@ -476,6 +482,7 @@ const EVOS = {
   pool:    { name: 'Hot Tub',          with: 'regen',  desc: 'Bubbly hot tubs. Stand in one to heal.', add: { damage: 8, area: 0.5, duration: 1.5 }, heal: 4 },
   plaster: { name: 'Plaster Cast',     with: 'armor',  desc: 'Frogs get wrapped up in plaster and can\'t move.', add: { damage: 4, amount: 2, duration: 1 }, freeze: true },
   love:    { name: 'Head Over Heels',  with: 'might',  desc: 'A shower of hearts. Charms last longer and smitten frogs fight twice as hard.', add: { damage: 6, amount: 2, duration: 2 }, devoted: 2 },
+  moth:    { name: 'Fright Night',     with: 'linger', desc: 'Clouds of moths, and fear is catching: a spooked frog spooks every frog it crashes into.', add: { damage: 5, amount: 2, duration: 1 }, spread: 0.5 },
   wool:    { name: "Cat's Cradle",     with: 'magnet', desc: 'Yarn that bounces on and on, tangling every frog it touches.', add: { damage: 8, amount: 1, pierce: 6 }, tangle: 2 },
 };
 for (const id in EVOS) EVOS[id].id = id;

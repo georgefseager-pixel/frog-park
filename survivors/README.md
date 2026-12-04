@@ -79,7 +79,7 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 
 New frog tricks: **Shelly**, **Jammy** and **Sponge** shrug off part of every hit (30%, 30%, 25%);
 **Duckle** zooms along in bursts; **Bubbles** pops into two Little Bubbles when beaten.
-The Sticker Book's Dress-up mode opens every stage too. Lifetime stats track your best time in each stage.
+The Sticker Book's debug unlock opens every stage too. Lifetime stats track your best time in each stage.
 
 ## Progress between runs
 Everything below is saved in the browser (localStorage), so it carries over from run to run on the same device.
@@ -112,8 +112,10 @@ Everything below is saved in the browser (localStorage), so it carries over from
   10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
   Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
-  the Frog Book, and lifetime stats. It also has a **"Dress-up mode"** switch that unlocks every outfit at once (for
-  playing without the grind), and a button to wipe all progress.
+  the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
+  debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it
+  back off. Only a hash of the password is in the code (`DEBUG_PW` / `pwHash` in `js/ui.js`). There's also a
+  button to wipe all progress.
 
   | Outfit | How to earn it |
   |---|---|
@@ -161,6 +163,7 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Sticking Plasters + Patches | Plaster Cast | frogs get stuck in plaster and can't move |
   | Ball of Wool + Fridge Magnet | Cat's Cradle | bounces much further and tangles frogs up |
   | Smitten + Grumpy Face | Head Over Heels | more hearts, longer charms, smitten frogs fight twice as hard |
+  | Spooked + Bedtime Story | Fright Night | more moths, and a spooked frog spooks every frog it crashes into |
 
 - **Frog Book** (the "Frogs" tab of the Sticker Book): a page for each of the 12 frogs, in the order
   they turn up. Each starts as a silhouette with a hint of when it appears. The first time you defeat
@@ -328,13 +331,25 @@ that she's the same bunny, with the same fur, ears, bob and glasses.
 ## George
 The fifth bunny: a pale green plush bunny with floppy ears, shaggy light-brown hair, black-rimmed
 glasses and his moth jumper (`CHARACTERS.george` in `js/data.js`). He's unlocked from the start and
-yells *GEORGE!* in green pixel letters every 35 to 60 seconds, in a lower voice than the others. His
-own weapon, a counterpart to Rosie's Smitten, is still to come. Until then he starts with Button
-Blaster.
+yells *GEORGE!* in green pixel letters every 35 to 60 seconds, in a lower voice than the others.
+
+**Spooked** is his own weapon, the counterpart to Rosie's Smitten, and only he ever gets it. Where
+her hearts make frogs fall in love, his death's-head moths (from his jumper) scare them silly. Moths
+flutter out at a slant and home in on the nearest frogs that aren't scared yet. A frog a moth lands
+on is *spooked* for 3 seconds (longer as it levels up; elites 40% as long; bosses and swarms just take
+the hit). It gets a flapping moth on its head and a panicky "!", runs away from George in a zigzag
+and can't hurt him. Every frog it crashes into gets hurt and knocked flying, and the spooked frog
+takes a knock too. Unlike Rosie's smitten frogs, his other toys still hit a spooked frog. The code is
+`spookFrog` in `js/weapons.js` and `Enemies.spooked`. Its evolution, **Fright Night** (with Bedtime
+Story), adds more moths, and the fear is catching: a frog spooked by a moth spooks every frog it
+crashes into, for half as long.
+
+In 5-minute autopilot tests with only his starting weapon he does clearly better than Rae's Cuddle
+Zone and a little worse than Rosie's Smitten.
 
 | Outfit | Look | Starting weapon | Perk |
 |---|---|---|---|
-| George | moth jumper, light blue jeans, white trainers (default) | Button Blaster (placeholder) | +10% damage |
+| George | moth jumper, light blue jeans, white trainers (default) | Spooked | spooked frogs crash into other frogs; +10% damage |
 
 ### His art
 Made with PixelLab from a written description, not the photo: *George, a small cute plush toy bunny standing upright, chubby little body, soft fluffy plush fur in a pale pastel mint green, tall upright ears with pale pink insides, small shiny black eyes. He has short, slightly messy light-brown hair with dark-blonde tones that covers the top of his head and is brushed upward and swept back off his forehead, lying close to his head between his ears and short at the sides, like a short textured crop. He wears rectangular glasses with thick black top rims and thin lower rims, and has a big friendly smile. He wears a cosy knitted crew-neck jumper in dusky reddish-brown, patterned all over with big bright orange and dark brown moths with spread wings, a pale cream t-shirt collar peeking out at the neck, light-wash blue jeans and white trainers. Short stubby arms and legs.* Created with
@@ -440,6 +455,7 @@ same drawings are the icons on the cards and in the HUD.
 | **Sticking Plasters** | slaps plasters on the nearest frogs; they keep stinging for a few seconds |
 | **Ball of Wool** | a ball of wool that bounces from frog to frog, unravelling a strand of yarn behind it |
 | **Smitten** | Rosie only: love hearts that make frogs fight on her side for a while (see Rosie) |
+| **Spooked** | George only: death's-head moths that make frogs panic, run away and crash into other frogs (see George) |
 
 ## Passive items
 Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),

@@ -168,6 +168,11 @@ button.danger { margin-top: 14px; color: #ff9a9a; border-color: #ff9a9a55; }
 #bookBody { text-align: left; }
 #bookBody h3 { font-size: 16px; color: #ffd166; margin: 10px 0 6px; }
 #bookBody > button.small { display: block; margin: 14px auto 0; }
+.debugPw { display: flex; gap: 8px; justify-content: center; margin: 18px auto 0; max-width: 320px; }
+.debugPw input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 2px solid rgba(255,255,255,.15);
+  background: rgba(0,0,0,.35); color: #fff; font: inherit; font-size: 16px; -webkit-user-select: text; user-select: text; }
+.debugPw.nope { animation: nope .35s; }
+@keyframes nope { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .sticker { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 6px 3px;
   border-radius: 12px; background: rgba(255,255,255,.07); border: 2px dashed rgba(255,255,255,.12); }
