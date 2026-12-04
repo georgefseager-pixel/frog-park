@@ -20,6 +20,16 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 - **Pause:** the ❚❚ button (or Esc / P). The game also pauses if you switch apps.
 - **Goal:** survive 15 minutes.
 
+### The menus
+- **Home screen:** the chosen stage drifts by behind the logo, furniture and all, while a chase runs
+  across the middle: a line of that stage's frogs after your bunny, and every fourth time round your
+  bunny chasing them. Frogs you haven't met yet are dark shapes. Chips show how far you've got
+  (outfits, Frog Book, stages, best time). Buttons: **Play**, **Sewing Box**, **Sticker Book**; your
+  shiny buttons and the sound switch sit at the top.
+- **Get ready** (after Play): a picture of your bunny on the chosen stage's floor with two of its
+  frogs, the bunny and outfit picker, **Where to?** stage cards, Grumpy Mode, and **Start** pinned
+  to the bottom of the screen.
+
 ## The loop
 - Enemies pour in from just off-screen, more and tougher as time goes on. Your weapons fire on their own.
 - Killed enemies drop **experience gems** (blue → green → red as they get bigger). Walk near
@@ -38,7 +48,7 @@ Open `index.html` in a browser (phone or desktop). On a phone it's best served f
 - Enemies that fall far behind get moved back to the edge of the screen, so the pressure stays on.
 
 ## Stages
-Pick where to play under **Where to?** on the title screen. Every stage runs at the same pace (frogs per
+Pick where to play under **Where to?** on the Get ready screen. Every stage runs at the same pace (frogs per
 second and minimum on screen climb the same way, `PACE` in `js/data.js`), but each has its own frogs,
 elite, swarms, surround event, bosses, floor and furniture (`STAGES` in `js/data.js`).
 
@@ -141,7 +151,7 @@ Everything below is saved in the browser (localStorage), so it carries over from
   run. Each frog also earns up to 3 stars for how many you've defeated across all runs: 10 / 100 / 1,000
   for regular frogs, 1 / 10 / 50 for Cino, and 1 / 3 / 10 for bosses. Bios and star counts are
   `BESTIARY` and `BESTIARY_STARS` in `js/data.js`.
-- **Grumpy Mode** (appears on the title screen after your first 15-minute win): frogs have 60% more
+- **Grumpy Mode** (appears on the Get ready screen after your first 15-minute win): frogs have 60% more
   health, are 10% faster and hit 30% harder, and you get 50% more buttons.
 - **Re-roll** (Shake the Box) adds a button to the level-up screen. **Second Wind** knocks nearby frogs
   back when it saves you.
@@ -186,7 +196,7 @@ more animations (idle, hurt, attack) can be added to the same character later.
 
 ## Willow
 Willow is the second bunny: a pale grey fleece rabbit, a bit smaller and slimmer than Rae, and a
-doctor (she'll tell you). Pick her with the **Rae | Willow** tabs on the title screen. She plays
+doctor (she'll tell you). Pick her with the **Rae | Willow** tabs on the Get ready screen. She plays
 differently (`CHARACTERS` in `js/data.js`):
 
 - **Smaller and quicker.** 80 health instead of 100, 12% faster, and a smaller hitbox, so she
@@ -367,7 +377,7 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/weapons.js`: what each weapon does, projectiles and damage zones
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects
 - `js/pickups.js`: experience gems, hearts, magnets, bombs, chests
-- `js/ui.js`: menus, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
+- `js/ui.js`: home screen (its moving background and chase), Get ready, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
 - `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
 - `art/`: PixelLab sprite sheets for the bunnies and the frogs; `art/props/`: PixelLab furniture
 - `js/input.js`: touch joystick, keyboard, gamepad

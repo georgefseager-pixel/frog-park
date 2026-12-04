@@ -32,33 +32,54 @@
   <div id="spot"></div>
   <div id="flash"></div>
 
-  <!-- Title + character select -->
+  <!-- The moving picture behind the menus: the chosen stage scrolling by, with a chase across the middle -->
+  <canvas id="scene"></canvas>
+
+  <!-- Home screen -->
   <div id="title" class="screen">
-    <div class="panel">
+    <div class="home">
+      <div class="topbar">
+        <span id="homeWallet" class="wallet"></span>
+        <button id="muteBtn" class="icon" aria-label="Sound on or off">🔊</button>
+      </div>
       <h1 class="logo" aria-label="Rae Rabbit: Frogpocalypse">
         <canvas id="logo1"></canvas>
         <canvas id="logo2"></canvas>
       </h1>
       <p class="sub">A Shameless Rip-Off of Vampire Survivors<br><span class="rosie">for Rosie <i>♥</i></span></p>
-      <canvas id="portrait" width="336" height="168" aria-label="Rae, with two frogs creeping up on her"></canvas>
-      <h2>Pick your bunny</h2>
-      <div id="heroes"></div>
-      <div id="chars"></div>
-      <div id="charInfo"></div>
-      <h2 class="where">Where to?</h2>
-      <div id="stages"></div>
-      <div id="stageInfo"></div>
-      <button id="grumpyBtn" class="small hidden"></button>
-      <button id="startBtn" class="big">Start</button>
+      <div id="paradeSpot"></div>
       <div id="best"></div>
+      <button id="playBtn" class="big play">▶&nbsp; Play</button>
       <div class="row menu">
         <button id="shopBtn" class="small">🧵 Sewing Box</button>
         <button id="bookBtn" class="small">⭐ Sticker Book</button>
       </div>
-      <div class="row">
-        <button id="muteBtn" class="small">Sound: on</button>
+    </div>
+  </div>
+
+  <!-- Get ready: pick a bunny, an outfit and a stage -->
+  <div id="setup" class="screen hidden">
+    <div class="setupWrap">
+      <div class="setupHead">
+        <button id="setupBack" class="icon" aria-label="Back">‹</button>
+        <h2>Get ready!</h2>
+        <span id="setupWallet" class="wallet"></span>
       </div>
-      <p class="hint">Drag anywhere to move. Weapons fire on their own.<br>Collect gems, level up, survive 15 minutes.</p>
+      <div class="setupScroll">
+        <div class="panel">
+          <canvas id="portrait" width="336" height="168" aria-label="Your bunny, with two frogs creeping up"></canvas>
+          <h2>Pick your bunny</h2>
+          <div id="heroes"></div>
+          <div id="chars"></div>
+          <div id="charInfo"></div>
+          <h2 class="where">Where to?</h2>
+          <div id="stages"></div>
+          <div id="stageInfo"></div>
+          <button id="grumpyBtn" class="small hidden"></button>
+          <p class="hint">Drag anywhere to move. Weapons fire on their own.<br>Collect gems, level up, survive 15 minutes.</p>
+        </div>
+      </div>
+      <div class="startbar"><button id="startBtn" class="big">Start</button></div>
     </div>
   </div>
 

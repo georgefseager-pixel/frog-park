@@ -287,6 +287,7 @@ const PACE = [[0, 0.7, 10], [30, 1.2, 18], [60, 1.8, 30], [120, 3.0, 50], [180, 
 const STAGES = {
   house: {
     name: 'The House', icon: '🏠', floor: 'house',
+    poster: ['tiggle', 'fig'], // the two frogs on the Get Ready picture
     blurb: 'Giant chairs, tables and beds to scurry under.',
     types: [{ tiggle: 1 }, { tiggle: 3, frighead: 1 }, { tiggle: 2, frighead: 2 }, { tiggle: 2, frighead: 1, fraggle: 2 },
       { fraggle: 3, frighead: 2, tilly: 1 }, { fraggle: 2, tilly: 1, fig: 1, sockle: 1 }, { tilly: 2, fig: 2, frighead: 2, mermiggle: 1, sockle: 2 },
@@ -299,6 +300,7 @@ const STAGES = {
   },
   garden: {
     name: 'The Garden', icon: '🌷', floor: 'grass',
+    poster: ['buzzle', 'toadstool'],
     blurb: 'Bees, snails and toadstools. Mind the fairy rings.',
     unlock: ['Survive 5 minutes in the House.', st => (st.bestStage.house || 0) >= 300],
     types: [{ tiggle: 1 }, { tiggle: 3, buzzle: 1 }, { tiggle: 2, buzzle: 2 }, { tiggle: 2, buzzle: 1, toadstool: 2 },
@@ -312,6 +314,7 @@ const STAGES = {
   },
   kitchen: {
     name: 'The Kitchen', icon: '🍳', floor: 'kitchen',
+    poster: ['crumbs', 'jammy'],
     blurb: 'Biscuits, jam and a lot of tea. Something smells delicious.',
     unlock: ['Survive 5 minutes in the Garden.', st => (st.bestStage.garden || 0) >= 300],
     types: [{ crumbs: 1 }, { crumbs: 2.75, sprinkles: 1 }, { crumbs: 1.75, sprinkles: 2 }, { crumbs: 1.75, sprinkles: 0.9, teabag: 2 },
@@ -325,6 +328,7 @@ const STAGES = {
   },
   bath: {
     name: 'Bath Time', icon: '🛁', floor: 'bath',
+    poster: ['duckle', 'bubbles'],
     blurb: 'Bubbles that pop into more bubbles, and an admiral in charge.',
     unlock: ['Survive 5 minutes in the Kitchen.', st => (st.bestStage.kitchen || 0) >= 300],
     types: [{ duckle: 1 }, { duckle: 3, bubbles: 1 }, { duckle: 2, bubbles: 2 }, { duckle: 2, bubbles: 1.75, mermiggle: 1 },

@@ -24,6 +24,8 @@ const UI = {
     $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit], this.selStage); };
     $('shopBtn').onclick = () => { Sfx.init(); this.buildShop(); this.open('shop'); };
     $('bookBtn').onclick = () => { Sfx.init(); this.bookTab = 'outfits'; this.buildBook(); this.open('book'); };
+    $('playBtn').onclick = () => { Sfx.init(); Sfx.pick(); this.buildChars(); this.open('setup'); };
+    $('setupBack').onclick = () => { Sfx.pick(); this.showBest(); this.open('title'); };
     $('shopBack').onclick = $('bookBack').onclick = () => { this.buildChars(); this.showBest(); this.open('title'); };
     $('refundBtn').onclick = () => { Save.refundAll(); Sfx.pick(); this.buildShop(); };
     $('rerollBtn').onclick = () => { if (this.guard()) Game.reroll(); };
@@ -40,13 +42,17 @@ const UI = {
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
   open(id) {
-    for (const s of ['title', 'levelup', 'chest', 'pause', 'over', 'shop', 'book']) $(s).classList.toggle('hidden', s !== id);
+    for (const s of ['title', 'setup', 'levelup', 'chest', 'pause', 'over', 'shop', 'book']) $(s).classList.toggle('hidden', s !== id);
+    $('scene').classList.toggle('hidden', !['title', 'setup', 'shop', 'book'].includes(id)); // the menus get the moving picture behind them
     this.openedAt = performance.now();
     $('spot').classList.toggle('under', !!id); // Frog Book pop-ups only show over the fight itself
     if (id && id !== 'levelup' && id !== 'chest' && id !== 'pause') { this.spotQ = []; } // run over: the results screen lists them
   },
   closeAll() { this.open(null); },
-  syncMute() { for (const b of [$('muteBtn'), $('muteBtn2')]) b.textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on'); },
+  syncMute() {
+    $('muteBtn').textContent = Sfx.muted ? '🔇' : '🔊';
+    $('muteBtn2').textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on');
+  },
 
   // An outfit's standing sprite on a small canvas; locked outfits are a dark silhouette.
   costumeCanvas(c, size = 64) {
@@ -144,55 +150,215 @@ const UI = {
     st.disabled = !go; st.textContent = go ? 'Start' : 'Locked';
     this.drawPortrait();
   },
-  // Where to play: a button per stage, then the chosen stage's details (or how to unlock it).
+  // Where to play: a card per stage with a little picture of it, then the chosen stage's details (or how to unlock it).
   buildStages() {
     const box = $('stages'); if (!box) return;
     box.innerHTML = '';
+    let ready = true;
     for (const id in STAGES) {
       const S = STAGES[id], ok = Save.stageUnlocked(id), b = document.createElement('button');
       b.className = 'stage' + (id === this.selStage ? ' sel' : '') + (ok ? '' : ' locked');
-      b.innerHTML = `<i>${ok ? S.icon : '🔒'}</i><b>${S.name.replace(/^The /, '')}</b>`;
+      const cv = document.createElement('canvas');
+      if (!this.drawThumb(cv, S, ok)) ready = false;
+      b.appendChild(cv);
+      b.insertAdjacentHTML('beforeend', `<i>${ok ? '' : '🔒'}</i><b>${S.name.replace(/^The /, '')}</b>`);
       b.onclick = () => { this.selStage = id; try { localStorage.setItem('surv.stage', id); } catch (_) {} Sfx.pick(); this.buildChars(); };
       box.appendChild(b);
     }
+    this.thumbsReady = ready; // furniture pictures still loading: titleTick draws them again shortly
     const S = STAGES[this.selStage], best = Save.d.st.bestStage[S.id] || 0;
     $('stageInfo').innerHTML = Save.stageUnlocked(S.id)
       ? `<b>${S.icon} ${S.name}</b> <span>${S.blurb}${best ? ` Best: ${fmtTime(best)}.` : ''}</span>`
       : `<b>🔒 ${S.name}</b> <span class="how">To unlock: ${S.unlock[0]}</span>`;
+  },
+  // A stage card's picture: its floor with its signature piece of furniture. Returns false if the furniture hasn't loaded yet.
+  drawThumb(cv, S, ok) {
+    const W = cv.width = 100, H = cv.height = 60, g = cv.getContext('2d'), tile = World.floors[S.floor] && World.floors[S.floor][0];
+    g.imageSmoothingEnabled = false;
+    if (tile) g.drawImage(tile, 0, 0, 512, 307, 0, 0, W, H);
+    const p = S.props[0], img = World.images && World.images[p.id], loaded = !!(img && img.complete && img.naturalWidth);
+    if (loaded) {
+      const k = Math.min(52 / img.naturalHeight, 70 / img.naturalWidth), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(W * 0.62, H - 8, w * 0.42, 5, 0, 0, TAU); g.fill();
+      g.drawImage(img, W * 0.62 - w / 2, H - 4 - h, w, h);
+    }
+    if (!ok) { g.fillStyle = 'rgba(8,12,7,.7)'; g.fillRect(0, 0, W, H); }
+    return loaded;
   },
   pick(i) {
     this.selKit = i;
     try { localStorage.setItem('surv.costume', COSTUMES[i].id); } catch (_) {}
     Sfx.pick(); this.buildChars();
   },
-  // Title scene: Rae in her chosen outfit, with two frogs creeping in from the sides.
+  // Get Ready picture: the chosen bunny standing on the chosen stage's floor, with two of that stage's frogs creeping in.
   drawPortrait(t = 0) {
-    const cv = $('portrait'), look = Sprites.costumes && Sprites.costumes[COSTUMES[this.selKit].id];
+    const cv = $('portrait'), kit = COSTUMES[this.selKit], look = Sprites.costumes && Sprites.costumes[kit.id];
     if (!cv) return;
-    const g = cv.getContext('2d'), c = RAE.cell, W = cv.width = 336, H = cv.height = 168, feet = 150;
+    const g = cv.getContext('2d'), c = RAE.cell, W = 336, H = 168, feet = 146, S = STAGES[this.selStage] || STAGES.house;
+    if (cv.width !== W) { cv.width = W; cv.height = H; }
     g.clearRect(0, 0, W, H);
+    g.save();
+    g.beginPath(); g.roundRect(1, 1, W - 2, H - 2, 18); g.clip();
+    const tile = World.floors[S.floor] && World.floors[S.floor][0], ts = 420, off = (t * 14) % ts; // the floor slides slowly by
+    if (tile) for (let x = -off; x < W; x += ts) for (let y = -60; y < H; y += ts) g.drawImage(tile, x, y, ts + 0.5, ts + 0.5);
+    const vg = g.createRadialGradient(W / 2, H * 0.62, 30, W / 2, H * 0.62, W * 0.62); // a soft spotlight on the bunny
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
     g.imageSmoothingEnabled = false;
-    const art = Sprites.enemyArt || {};
-    const frog = (id, x, scale, flip, hop) => {
-      const A = art[id], a = ENEMIES[id].art; if (!A) return;
-      const s = a.cell * scale, col = flip ? a.cols - 1 : 0;
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x, feet, s * 0.22, s * 0.06, 0, 0, TAU); g.fill();
-      g.drawImage(flip ? A.flip : A.img, col * a.cell, 0, a.cell, a.cell, x - s / 2, feet - a.footY * scale - hop, s, s);
-    };
-    frog('tiggle', 52, 1.5, false, Math.abs(Math.sin(t * 3.2)) * 7);
-    frog('fig', 284, 1.15, true, Math.abs(Math.sin(t * 3.2 + 1.3)) * 5);
+    const [f1, f2] = S.poster || ['tiggle', 'fig'];
+    this.frogAt(g, f1, 56, feet, 1.5, false, t, 0, !this.frogKnown(f1, S), Math.abs(Math.sin(t * 3.2)) * 7, 0);
+    this.frogAt(g, f2, 282, feet, 1.25, true, t, 1.3, !this.frogKnown(f2, S), Math.abs(Math.sin(t * 3.2 + 1.3)) * 5, 0);
     if (look) {
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(W / 2, feet, 34, 9, 0, 0, TAU); g.fill();
-      const k = 2 * CHARACTERS[COSTUMES[this.selKit].char].scale / 0.8; // Willow is drawn smaller than Rae
-      if (Save.isUnlocked(COSTUMES[this.selKit])) g.drawImage(look.img, 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(W / 2, feet, 34, 9, 0, 0, TAU); g.fill();
+      const k = 2 * CHARACTERS[kit.char].scale / 0.8; // Willow is drawn smaller than Rae
+      if (Save.isUnlocked(kit)) g.drawImage(look.img, 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
       else { // a mystery silhouette with a question mark
-        const t = this.sil || (this.sil = document.createElement('canvas')); t.width = t.height = c;
-        const h = t.getContext('2d'); h.clearRect(0, 0, c, c); h.drawImage(look.img, 0, 0, c, c, 0, 0, c, c);
-        h.globalCompositeOperation = 'source-atop'; h.fillStyle = '#0b100a'; h.fillRect(0, 0, c, c); h.globalCompositeOperation = 'source-over';
-        g.drawImage(t, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
+        g.drawImage(this.darkOf('kit:' + kit.id, look.img), 0, 0, c, c, W / 2 - c * k / 2, feet - 71 * k, c * k, c * k);
         g.fillStyle = '#ffd166'; g.font = 'bold 34px system-ui'; g.textAlign = 'center'; g.fillText('?', W / 2, feet - 52 * k / 2);
       }
     }
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.beginPath(); g.roundRect(1, 1, W - 2, H - 2, 18); g.stroke();
+    g.font = 'bold 15px system-ui'; g.textAlign = 'left'; // where you're off to, top left
+    const label = `${S.icon} ${S.name}`, lw = g.measureText(label).width + 20;
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(10, 10, lw, 26, 13); g.fill();
+    g.fillStyle = Save.stageUnlocked(S.id) ? '#ffd166' : 'rgba(255,255,255,.6)'; g.fillText(label, 20, 28);
+  },
+  // Frogs you haven't met yet show up as dark shapes, except each stage's very first frog.
+  frogKnown(id, S) { return Save.d.unlockAll || !!Save.d.st.seen[id] || (S && id in S.types[0]); },
+  // A dark silhouette copy of a sprite sheet (cached by key).
+  darkOf(key, img) {
+    this.darks = this.darks || {};
+    let d = this.darks[key];
+    if (!d && img && img.width) {
+      d = document.createElement('canvas'); d.width = img.width; d.height = img.height;
+      const g = d.getContext('2d'); g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#0d130b'; g.fillRect(0, 0, d.width, d.height);
+      this.darks[key] = d;
+    }
+    return d || img;
+  },
+  // One frog, walking, with its feet at (x, feet). k = pixels per world unit.
+  frogAt(g, id, x, feet, k, left, t, phase, dark, hop = null, shadow = 0.25) {
+    const art = Sprites.enemyArt || {}, A = art[id], d = ENEMIES[id]; if (!A || !d) return;
+    const a = d.art, c = a.cell, s = c * a.scale * k;
+    let col = 0;
+    if (a.frames) { const n = Math.floor(t * a.fps + phase * 3) % (2 * a.frames - 2); col = 1 + (n < a.frames ? n : 2 * a.frames - 2 - n); }
+    if (left) col = a.cols - 1 - col;
+    let sheet = left ? A.flip : A.img;
+    if (dark) sheet = this.darkOf(id + (left ? ':l' : ':r'), sheet);
+    const lift = hop !== null ? hop : (d.float ? (14 + Math.sin(t * 4 + phase) * 4) * k : a.hop ? Math.abs(Math.sin(t * 7 + phase)) * 6 * k : 0);
+    if (shadow) { g.fillStyle = `rgba(0,0,0,${shadow})`; g.beginPath(); g.ellipse(x, feet, d.r * k * (d.float ? 0.7 : 1), d.r * 0.32 * k, 0, 0, TAU); g.fill(); }
+    const footY = d.float ? c * 0.75 : a.footY;
+    g.drawImage(sheet, col * c, 0, c, c, x - s / 2, feet - footY * a.scale * k - lift, s, s);
+  },
+
+  // ---------- the moving picture behind the menus ----------
+  // The chosen stage drifts by, furniture and all, while a chase runs across the middle of the home screen:
+  // frogs after the bunny, and now and then the bunny after the frogs.
+  drawScene(t) {
+    const cv = $('scene'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'), S = STAGES[this.selStage] || STAGES.house, tiles = World.floors[S.floor];
+    const base = clamp(Math.min(W, H) / 460, 0.7, 2.4), K = base * 0.95; // pixels per world unit
+    const camX = Math.sin(t * 0.04) * 260, camY = -t * 18, hw = W / 2 / K, hh = H / 2 / K;
+    g.setTransform(dpr * K, 0, 0, dpr * K, dpr * (W / 2 - camX * K), dpr * (H / 2 - camY * K));
+    g.imageSmoothingEnabled = false;
+    if (tiles) {
+      const x0 = Math.floor((camX - hw) / TILE), x1 = Math.floor((camX + hw) / TILE), y0 = Math.floor((camY - hh) / TILE), y1 = Math.floor((camY + hh) / TILE);
+      for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+        const h = Math.abs((tx * 73856093) ^ (ty * 19349663)) % 7;
+        g.drawImage(tiles[h < 4 ? 0 : h < 6 ? 1 : 2], tx * TILE, ty * TILE, TILE + 0.5, TILE + 0.5);
+      }
+    }
+    // furniture packed a bit closer than in a run, so there's always something going by
+    const SC = 560, m = 300, dec = World.decor[S.floor === 'grass' ? 'grass' : S.id] || [], items = [];
+    for (let cy = Math.floor((camY - hh - m) / SC); cy <= Math.floor((camY + hh + m) / SC); cy++)
+      for (let cx = Math.floor((camX - hw - m) / SC); cx <= Math.floor((camX + hw + m) / SC); cx++) {
+        const rnd = World.chunkRnd(cx, cy, 977 + S.id.charCodeAt(0));
+        if (dec.length && rnd() < 0.3) { const im = dec[Math.floor(rnd() * dec.length)]; g.drawImage(im, cx * SC + rnd() * SC - im.size / 2, cy * SC + rnd() * SC - im.size * im.ratio / 2, im.size, im.size * im.ratio); }
+        if (rnd() < 0.72) {
+          const p = S.props[Math.floor(rnd() * S.props.length)], img = World.images[p.id];
+          if (img && img.complete && img.naturalWidth) items.push({ img, w: img.naturalWidth * p.s, h: img.naturalHeight * p.s, x: cx * SC + (0.2 + rnd() * 0.6) * SC, y: cy * SC + (0.2 + rnd() * 0.6) * SC });
+        }
+      }
+    items.sort((p, q) => p.y - q.y);
+    for (const q of items) { g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(q.x, q.y + q.h * 0.34, q.w * 0.44, q.h * 0.15, 0, 0, TAU); g.fill(); }
+    for (const q of items) g.drawImage(q.img, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h);
+    // shade the top and bottom so the logo and buttons stand out
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let gr = g.createLinearGradient(0, 0, 0, H * 0.4);
+    gr.addColorStop(0, 'rgba(10,14,9,.88)'); gr.addColorStop(1, 'rgba(10,14,9,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.4);
+    gr = g.createLinearGradient(0, H * 0.55, 0, H);
+    gr.addColorStop(0, 'rgba(10,14,9,0)'); gr.addColorStop(1, 'rgba(10,14,9,.92)');
+    g.fillStyle = gr; g.fillRect(0, H * 0.55, W, H * 0.45);
+    if (!$('title').classList.contains('hidden')) this.drawParade(g, t, W, H, base * 1.7, S); // the chase is drawn closer up than the floor
+  },
+  // Who's in the chase this time round: a few of the stage's frogs, sometimes with its elite or a boss bringing up the rear.
+  paradeCast(S, n) {
+    const key = S.id + n;
+    if (this.cast && this.cast.key === key) return this.cast.list;
+    let seed = (n * 7919 + S.id.length * 101) % 2147483646 + 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    rnd(); rnd();
+    const roster = [...new Set(S.types.flatMap(o => Object.keys(o)))];
+    const list = [];
+    const k = 3 + Math.floor(rnd() * 3);
+    for (let i = 0; i < k; i++) list.push(roster[Math.floor(rnd() * Math.min(roster.length, 3 + n))]);
+    if (n % 5 === 4) list.push(S.bosses[Math.floor(n / 5) % S.bosses.length]);
+    else if (n % 3 === 2) list.push(S.elite);
+    this.cast = { key, list };
+    return list;
+  },
+  drawParade(g, t, W, H, k, S) {
+    const spot = $('paradeSpot').getBoundingClientRect();
+    const feet = spot.height > 40 ? spot.top + spot.height * 0.66 : H * 0.55;
+    const T = 16, n = Math.floor(t / T), u = (t % T) / T, dir = n % 2 ? -1 : 1, turned = n % 4 === 3; // every fourth run, the bunny does the chasing
+    const kit = Save.isUnlocked(COSTUMES[this.selKit]) ? COSTUMES[this.selKit]
+      : COSTUMES.find(c => c.char === COSTUMES[this.selKit].char && Save.isUnlocked(c)) || COSTUMES[0];
+    const hero = CHARACTERS[kit.char], frogs = this.paradeCast(S, n);
+    // line everyone up nose to tail, then slide the whole line across the screen
+    const actors = [{ bunny: true, w: 46 * hero.scale / 0.8 * k }].concat(frogs.map(id => ({ id, w: ENEMIES[id].r * 2.3 * k })));
+    if (turned) actors.push(actors.shift()); // the tables turn: frogs in front, fleeing, and the bunny after them
+    let off = 0;
+    actors.forEach((a, i) => { if (i) off += actors[i - 1].w / 2 + a.w / 2 + 12 * k; a.off = off; });
+    const L = off + 120, lead = dir > 0 ? -60 + u * (W + L) : W + 60 - u * (W + L);
+    const left = dir < 0;
+    actors.forEach((a, i) => { a.x = lead - dir * a.off + Math.sin(t * 1.7 + i * 1.9) * 6 * k; a.y = feet + Math.sin(t * 1.1 + i * 2.3) * 5 * k; });
+    actors.slice().sort((p, q) => p.y - q.y).forEach(a => {
+      if (a.bunny) this.bunnyAt(g, kit, a.x, a.y, k, left, t);
+      else this.frogAt(g, a.id, a.x, a.y, k, left, t, a.off * 0.01, !this.frogKnown(a.id, S));
+    });
+    const b = actors.find(a => a.bunny), yt = u * T - T * 0.42; // she shouts once per run, mid-screen
+    if (b && yt > 0 && yt < 2) this.paradeYell(g, hero.yells[n % hero.yells.length], b.x, b.y - 62 * hero.scale / 0.8 * k, yt, k);
+  },
+  bunnyAt(g, kit, x, feet, k, left, t) {
+    const look = Sprites.costumes && Sprites.costumes[kit.id], hero = CHARACTERS[kit.char]; if (!look) return;
+    const c = RAE.cell, s = c * hero.scale * k, k0 = hero.scale / 0.8;
+    const col = 1 + Math.floor(t * RAE.walkFps * 1.3) % RAE.walkFrames, row = left ? 6 : 2;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, feet, 15 * k0 * k, 5 * k0 * k, 0, 0, TAU); g.fill();
+    g.drawImage(look.img, col * c, row * c, c, c, x - s / 2, feet - 71 * hero.scale * k, s, s);
+  },
+  // Her shout, popping in letter by letter like it does in a run.
+  paradeYell(g, text, cx, baseY, t, k) {
+    const L = Sprites.yells && Sprites.yells[text]; if (!L) return;
+    const span = L.reduce((n, c) => n + (c ? c.width - 0.6 : 3), 0);
+    const px = Math.min(3 * k, (innerWidth - 30) / span), gap = -0.6 * px, step = Math.min(0.07, 0.6 / L.length);
+    let x = Math.max(15, Math.min(innerWidth - 15 - span * px, cx - span * px / 2));
+    const fade = Math.min(1, (2 - t) / 0.35), y = baseY - t * 10 * k;
+    L.forEach((c, i) => {
+      if (!c) { x += 3 * px; return; }
+      const lt = t - i * step, w = c.width * px, h = c.height * px;
+      if (lt > 0) {
+        const pop = lt < 0.1 ? lt / 0.1 * 1.35 : lt < 0.22 ? 1.35 - (lt - 0.1) / 0.12 * 0.35 : 1, sh = t < 0.6 ? (1 - t / 0.6) * 1.6 : 0;
+        g.save(); g.globalAlpha = fade;
+        g.translate(x + w / 2 + Math.sin(t * 55 + i * 2) * sh, y + Math.cos(t * 47 + i * 3) * sh);
+        g.rotate((i % 2 ? 1 : -1) * 0.08); g.scale(pop, pop);
+        g.drawImage(c, -w / 2, -h, w, h); g.restore();
+      }
+      x += w + gap;
+    });
   },
   // The logo: RAE RABBIT sits still; FROGPOCALYPSE wobbles in a slow wave. Redrawn every frame on the title screen.
   drawLogo(t) {
@@ -214,15 +380,26 @@ const UI = {
   },
   titleTick() {
     const t = performance.now() / 1000;
-    if (!$('title').classList.contains('hidden')) { this.drawLogo(t); this.drawPortrait(t); }
+    if (!$('scene').classList.contains('hidden')) this.drawScene(t);
+    if (!$('title').classList.contains('hidden')) this.drawLogo(t);
+    if (!$('setup').classList.contains('hidden')) {
+      this.drawPortrait(t);
+      if (!this.thumbsReady && t - (this.thumbT || 0) > 0.5) { this.thumbT = t; this.buildStages(); } // furniture pictures arriving
+    }
     requestAnimationFrame(() => this.titleTick());
   },
+  // Home screen: wallet, and how far you've got (outfits, Frog Book, stages, best time). Get Ready: wallet and Grumpy Mode.
   showBest() {
-    let best = null;
-    try { best = JSON.parse(localStorage.getItem('surv.best') || 'null'); } catch (_) {}
-    $('best').innerHTML = `<span class="wallet">${btnIcon()} ${fmtN(Save.d.buttons)}</span>` +
-      (best ? `<br>Best: survived ${fmtTime(best.time)} · level ${best.level} · ${best.kills} kills` : '');
-    const gb = $('grumpyBtn'), canGrumpy = Save.d.st.winsAny > 0; // Grumpy Mode opens up once you've survived 15 minutes
+    const st = Save.d.st, wallet = `${btnIcon()} ${fmtN(Save.d.buttons)}`;
+    $('homeWallet').innerHTML = $('setupWallet').innerHTML = wallet;
+    const chip = (icon, have, of, label) => `<span class="chip${have >= of ? ' full' : ''}" title="${label}">${icon} ${have}<small>/${of}</small></span>`;
+    const ids = Object.keys(STAGES), best = Math.max(0, ...ids.map(id => st.bestStage[id] || 0));
+    $('best').innerHTML =
+      chip('👗', COSTUMES.filter(c => Save.isUnlocked(c)).length, COSTUMES.length, 'Outfits') +
+      chip('🐸', BESTIARY.filter(b => st.seen[b.id]).length, BESTIARY.length, 'Frog Book') +
+      chip('🗺️', ids.filter(id => Save.stageUnlocked(id)).length, ids.length, 'Stages') +
+      (best ? `<span class="chip" title="Best time">⏱️ ${fmtTime(best)}</span>` : '');
+    const gb = $('grumpyBtn'), canGrumpy = st.winsAny > 0; // Grumpy Mode opens up once you've survived 15 minutes
     gb.classList.toggle('hidden', !canGrumpy);
     gb.classList.toggle('on', canGrumpy && Save.d.grumpy);
     gb.innerHTML = `😤 Grumpy Mode: <b>${Save.d.grumpy ? 'ON' : 'off'}</b> <small>(tougher frogs, ×1.5 buttons)</small>`;

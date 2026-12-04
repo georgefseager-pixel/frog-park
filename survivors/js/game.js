@@ -54,6 +54,7 @@ const Game = {
   toTitle() {
     G.state = 'title';
     $('hud').classList.add('hidden');
+    UI.buildChars();
     UI.showBest();
     UI.open('title');
   },
