@@ -14,14 +14,15 @@ placeholders.
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
 (e.g. GitHub Pages); then "Add to Home Screen" runs it full screen.
 
-**App icon.** Rae in her Support Bear tee, standing in a dashed gold Cuddle Zone ring on dark night grass,
-with a Tiggle Taggle creeping up from the bottom right; the browser-tab icon is just her face, so it still
-reads at 32 pixels. Built from the game's own sprite sheets, pixels kept crisp, by `python3 icons/make_icon.py icons`:
-`icon-192.png` and `icon-512.png` (in `manifest.json`, for Android and desktop installs), `icon-maskable-512.png`
-(the same picture with extra space round it, so Android's circle and squircle masks don't cut anything off),
-`apple-touch-icon.png` (180x180, no transparency, for iPhone and iPad "Add to Home Screen") and
-`favicon-32.png` / `favicon-64.png` for the browser tab. The one-file build carries the favicons and the
-Apple icon inline.
+**App icon.** A close-up of Rae, glaring and fed up, with a smug frog sitting on her head between her floppy ears and
+the Frogpocalypse piling up below her, against a golden glow on night green. It's a 128x128 pixel-art portrait made
+with PixelLab's image generator from a written description, using the game's own Rae and Tiggle Taggle sprites as
+references (`icons/rae-icon-128.png`). `python3 icons/make_icon.py icons` makes every size from it: `icon-192.png`
+and `icon-512.png` (in `manifest.json`, for Android and desktop installs; 512 is exactly 4x, pixel for pixel),
+`icon-maskable-512.png` (full bleed; her face sits well inside Android's safe circle), `apple-touch-icon.png`
+(180x180, no transparency, for iPhone and iPad "Add to Home Screen") and `favicon-32.png` / `favicon-64.png`, which
+zoom in on her face so it still reads in a browser tab. The one-file build carries the favicons and the Apple icon
+inline.
 
 - **Move:** drag anywhere on the screen (a joystick appears under your thumb). Keyboard: WASD /
   arrows. A gamepad's left stick also works.
@@ -552,7 +553,7 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `js/ui.js`: home screen (its moving background and chase), Get ready, HUD, level-up cards, chest, pause and results screens, Sewing Box, Sticker Book
 - `js/sprites.js`: loads Rae's and the frogs' sprite sheets; the remaining placeholder art is drawn in code and cached as images
 - `art/`: PixelLab sprite sheets for the bunnies and the frogs; `art/props/`: PixelLab furniture and solid things
-- `icons/`: the app icon (see below), made by `icons/make_icon.py` from the game's own sprites
+- `icons/`: the app icon (see How to play it), every size made by `icons/make_icon.py` from `icons/rae-icon-128.png`
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks
