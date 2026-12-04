@@ -111,11 +111,14 @@ Everything below is saved in the browser (localStorage), so it carries over from
   hers is unlocked (Dr Willow: survive 5 minutes), and Flopsy the same way (Flopsy Flora: survive
   10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
   Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
+- **New bunny reveal.** Whenever a run unlocks a whole new bunny (Willow, Flopsy, Rosie or George — whichever of
+  their outfits comes first), the results screen shows a big "✨ New bunny! ✨" card with their sprite, name and
+  what makes them special, plays a fanfare, and picks them ready for the next run. New outfits for a bunny you
+  already have just get the smaller "New outfit unlocked!" row.
 - **Secret bunnies.** Rosie and George are rare, big rewards (`secret: true` in `CHARACTERS`). Until they're
   found, their tabs read "🔒 ???", the Get Ready screen calls them "a secret bunny", and their other outfits'
   goals just say "Find this secret bunny first" so nothing gives their names away. Rosie appears when you fill
-  in every page of the Frog Book; George when you've survived all 15 minutes in every stage. Finding one gets a
-  big "✨ New bunny! ✨" card on the results screen with a fanfare, and they're picked ready for the next run.
+  in every page of the Frog Book; George when you've survived all 15 minutes in every stage.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
   the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
   debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it

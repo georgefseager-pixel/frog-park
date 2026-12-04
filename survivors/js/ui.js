@@ -473,8 +473,12 @@ const UI = {
     $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
       `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
     const ub = $('overUnlocks'); ub.innerHTML = '';
-    // a whole new bunny (their first outfit): the big reveal, and they're picked for next time
-    for (const c of fresh.filter(c => COSTUMES.every(o => o.char !== c.char || o === c || !Save.d.unlocked[o.id] || fresh.includes(o)) && c === COSTUMES.find(o => o.char === c.char))) {
+    // a whole new bunny (no outfit of theirs was earned before this run, whichever one came first):
+    // the big reveal, and they're picked for next time. Rae is never new (her first outfits are free).
+    const isNew = ch => COSTUMES.every(o => o.char !== ch || (UNLOCKS[o.id] && (!Save.d.unlocked[o.id] || fresh.includes(o))));
+    const newBunnies = [...new Set(fresh.map(c => c.char))].filter(isNew)
+      .map(ch => fresh.find(c => c.char === ch && c === COSTUMES.find(o => o.char === ch)) || fresh.find(c => c.char === ch));
+    for (const c of newBunnies) {
       const h = CHARACTERS[c.char], card = document.createElement('div'); card.className = 'newBunny';
       card.innerHTML = `<h3>✨ New bunny! ✨</h3>`;
       card.appendChild(this.costumeCanvas(c, 128));
