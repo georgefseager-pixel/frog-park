@@ -549,7 +549,7 @@ const UI = {
         const e = EVOS[id], w = WEAPONS[id], q = PASSIVES[e.with], done = st.evolved[id];
         body.insertAdjacentHTML('beforeend', `<div class="recipe${done ? ' done' : ''}">` +
           `<div class="kicon">${iconHTML(w)}</div><span>+</span><div class="kicon">${q.icon}</div><span>→</span>` +
-          `<div class="r"><b>${done ? e.name : '???'}</b><small>${w.name} + ${q.name}${done ? '<br>' + e.desc : ''}</small></div></div>`);
+          `<div class="r"><b>${done ? e.name : '???'}</b><small>${w.name} + ${q.name}${w.only ? ` (${CHARACTERS[w.only].name} only)` : ''}${done ? '<br>' + e.desc : ''}</small></div></div>`);
       }
     } else if (this.bookTab === 'frogs') {
       const seen = BESTIARY.filter(f => st.seen[f.id]).length;

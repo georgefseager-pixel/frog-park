@@ -74,11 +74,12 @@ const Weapons = {
       if (p.life <= 0) { p.dead = true; if (p.onEnd) p.onEnd(p); continue; }
       if (p.noHit) continue;
       G.grid.query(p.x, p.y, p.r + 50, e => {
+        if (e.ally) return false; // a smitten frog is on Rosie's side
         const rr = p.r + e.r;
         if (dist2(p.x, p.y, e.x, e.y) > rr * rr || p.hits.includes(e.id)) return false;
         p.hits.push(e.id);
         const sp = Math.hypot(p.vx, p.vy) || 1;
-        Enemies.hit(e, p.dmg, p.w, p.vx / sp, p.vy / sp);
+        if (p.dmg > 0) Enemies.hit(e, p.dmg, p.w, p.vx / sp, p.vy / sp);
         if (p.onHit && (!e.dead || p.hitDead)) p.onHit(e);
         if (--p.pierce <= 0) { p.dead = true; return true; }
         return false;
@@ -146,6 +147,14 @@ const Weapons = {
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
       ctx.restore();
+      if (p.sparkle) { // Fancy Rosie's hearts glitter
+        ctx.fillStyle = '#fff';
+        for (let j = 0; j < 3; j++) {
+          const a = G.time * 5 + j * 2.1, d = sz * 0.55, g = 1.5 + 1.5 * Math.abs(Math.sin(G.time * 9 + j * 1.7));
+          const gx = p.x + Math.cos(a) * d, gy = p.y + Math.sin(a) * d;
+          ctx.fillRect(gx - g, gy - 0.5, g * 2, 1); ctx.fillRect(gx - 0.5, gy - g, 1, g * 2);
+        }
+      }
     }
     for (const w of G.weapons) if (w.id === 'orbit' && w.activeT > 0) {
       orbitPositions(w).forEach((o, i) => {
@@ -200,6 +209,20 @@ const Weapons = {
           }
           ctx.globalAlpha = 1;
         }
+      } else if (f.kind === 'lullaby') { // a soft pink puff
+        ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = '#ffd6ec';
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.sqrt(k)), 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.sqrt(k)), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'heartbreak') { // Goth Rosie: a broken heart goes bang
+        ctx.globalAlpha = 0.85 * (1 - k); ctx.strokeStyle = '#9b4dd6'; ctx.lineWidth = 5 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.2 + 0.8 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        const L = Sprites.proj.heartL, R = Sprites.proj.heartR, hz = L.size * 1.3, sp = 22 * k;
+        ctx.globalAlpha = 1 - k * k;
+        ctx.save(); ctx.translate(f.x - sp, f.y - 6 + 30 * k * k); ctx.rotate(-0.6 * k); ctx.drawImage(L, -hz / 2, -hz / 2, hz, hz); ctx.restore();
+        ctx.save(); ctx.translate(f.x + sp, f.y - 6 + 30 * k * k); ctx.rotate(0.6 * k); ctx.drawImage(R, -hz / 2, -hz / 2, hz, hz); ctx.restore();
+        ctx.globalAlpha = 1;
       } else if (f.kind === 'boom') {
         ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#fff';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
@@ -232,10 +255,46 @@ function orbitPositions(w) {
   }
   return out;
 }
+// ---------- Smitten (Rosie's hearts) ----------
+// A smitten frog has e.charm seconds left. In most outfits it's an ally (e.ally): it ignores Rosie, goes for other
+// frogs and the rest of her toys leave it alone (Enemies.charmed moves it). Sleepy Rosie's hearts just send frogs to sleep.
+const LOVE_SPR = { fight: 'love', break: 'loveGoth', sleep: 'loveSleep', line: 'love', spirit: 'love', dazzle: 'loveFancy' };
+const LOVE_TIME = { sleep: 2, break: 0.7, dazzle: 0.75 }; // how long a charm lasts, compared with the base outfit
+const loveMode = () => (G.kit && G.kit.love) || 'fight';
+function charmFrog(e, w, mode = loveMode()) {
+  if (e.dead || e.def.boss || e.straight) return; // bosses are too proud; swarms fly straight past
+  let t = w.s.duration * (LOVE_TIME[mode] || 1) * (e.def.elite ? 0.4 : 1);
+  if (!(e.charm > 0)) { e.charmT0 = G.time; G.run.charms++; e.biteT = 0.2; e.foe = null; Sfx.smooch(); }
+  e.charm = Math.max(e.charm || 0, t); e.charmW = w; e.charmMode = mode; e.ally = mode !== 'sleep';
+  e.kx = e.ky = 0;
+}
+function uncharmFrog(e) {
+  const w = e.charmW, mode = e.charmMode;
+  e.charm = 0; e.ally = false; e.foe = null; e.lead = null;
+  if (mode === 'break' && !e.dead) { // Goth Rosie: the heart breaks with a bang (the frog itself included)
+    const r = 62 * w.s.area;
+    G.fx.push({ kind: 'heartbreak', x: e.x, y: e.y - e.r * 0.4, r, t: 0, life: 0.5 });
+    areaDamage(e.x, e.y, r, w.s.damage * 2 * (w.evo ? w.evo.devoted : 1), w, 0.8);
+    Sfx.heartbreak();
+  }
+}
+// Cosplay Rosie: a smitten frog's spirit floats out when it's defeated and charms the next frog
+function loveSpirit(e) {
+  const w = e.charmW;
+  let best = null, bd = 320 * 320;
+  for (const o of G.enemies) {
+    if (o.dead || o === e || o.charm > 0 || o.straight || o.def.boss) continue;
+    const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+  }
+  if (!best) return;
+  const dx = best.x - e.x, dy = best.y - e.y, l = Math.hypot(dx, dy) || 1, sp = 190;
+  Weapons.spawnProj({ w, spr: 'loveSpirit', x: e.x, y: e.y - e.r, vx: dx / l * sp, vy: dy / l * sp, r: 9, life: 2, pierce: 1, dmg: 0,
+    trail: [], trailCol: 'rgba(190,160,255,.55)', onHit: o => charmFrog(o, w, 'spirit') });
+}
 function nearestEnemies(n, range) {
   const p = G.player, r2 = range * range, list = [];
   for (const e of G.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.ally) continue;
     const d = dist2(p.x, p.y, e.x, e.y);
     if (d < r2) list.push({ e, d });
   }
@@ -378,7 +437,7 @@ const TYPES = {
   },
   storm: {
     fire(w) {
-      const v = G.view, cand = G.enemies.filter(e => !e.dead && Math.abs(e.x - G.player.x) < v.hw && Math.abs(e.y - G.player.y) < v.hh);
+      const v = G.view, cand = G.enemies.filter(e => !e.dead && !e.ally && Math.abs(e.x - G.player.x) < v.hw && Math.abs(e.y - G.player.y) < v.hh);
       if (!cand.length) return false;
       for (let i = 0; i < w.s.amount && cand.length; i++) {
         const e = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
@@ -387,6 +446,43 @@ const TYPES = {
         areaDamage(e.x, e.y, r, w.s.damage, w, 0);
       }
       Sfx.twinkle();
+    },
+  },
+  love: { // Smitten: hearts at the nearest frogs that aren't smitten yet
+    burstGap: 0.12,
+    fire(w) {
+      const t = nearestEnemies(12, 440).filter(e => !(e.charm > 0) && !e.straight);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player, mode = loveMode();
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead || t.charm > 0) t = nearestEnemies(12, 480).find(e => !(e.charm > 0) && !e.straight);
+      if (!t) return;
+      const sy = p.y - 8, dx = t.x - p.x, dy = t.y - sy, l = Math.hypot(dx, dy) || 1, sp = 300 * w.s.speed;
+      const dazzle = mode === 'dazzle';
+      Weapons.spawnProj({ w, spr: LOVE_SPR[mode], x: p.x, y: sy, vx: dx / l * sp, vy: dy / l * sp, r: 8 * w.s.area, scale: w.s.area,
+        dmg: w.s.damage, pierce: w.s.pierce + (dazzle ? 2 : 0), life: 1.6, hitDead: dazzle, sparkle: dazzle,
+        onHit(e) {
+          charmFrog(e, w);
+          if (mode === 'sleep') { // Sleepy Rosie: the heart bursts into a sleepy puff
+            const r = 42 * w.s.area;
+            G.fx.push({ kind: 'lullaby', x: e.x, y: e.y, r, t: 0, life: 0.5 });
+            G.grid.query(e.x, e.y, r + 30, o => { if (o !== e && dist2(e.x, e.y, o.x, o.y) < (r + o.r * 0.5) ** 2) charmFrog(o, w); return false; });
+            areaDamage(e.x, e.y, r, w.s.damage, w, 0);
+          }
+          if (!dazzle) return;
+          let best = null, bd = 220 * 220; // Fancy Rosie: bounce on to the next frog that isn't smitten yet
+          G.grid.query(e.x, e.y, 220, o => {
+            if (o === e || o.dead || o.charm > 0 || o.straight || this.hits.includes(o.id)) return false;
+            const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+            return false;
+          });
+          if (!best) { this.pierce = 1; return; }
+          const ex = best.x - e.x, ey = best.y - e.y, el = Math.hypot(ex, ey) || 1;
+          this.vx = ex / el * sp; this.vy = ey / el * sp; this.x = e.x; this.y = e.y; this.life = Math.max(this.life, 0.9);
+        } });
     },
   },
   pool: {

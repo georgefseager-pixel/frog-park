@@ -25,9 +25,10 @@ const Enemies = {
   },
 
   hit(e, dmg, w, nx, ny, kbOverride) {
-    if (e.dead) return;
+    if (e.dead || (e.ally && w)) return; // Rosie's toys never hurt a frog that's on her side
     dmg *= rand(0.9, 1.1);
     if (e.def.armor) dmg *= 1 - e.def.armor; // Shelly's shell, Jammy's jar, Sponge's sponginess
+    if (e.charm > 0 && e.charmMode === 'sleep') dmg *= 1.5; // Sleepy Rosie's frogs are fast asleep and can't dodge
     e.hp -= dmg; e.flash = 0.1;
     if (w) w.dmgDone += dmg;
     const kb = (kbOverride !== undefined ? kbOverride : (w ? w.s.knockback : 1)) * (e.def.kb !== undefined ? e.def.kb : 1);
@@ -39,6 +40,7 @@ const Enemies = {
 
   kill(e, silent) {
     e.dead = true;
+    if (e.charm > 0) { if (e.charmMode === 'spirit' && !silent) loveSpirit(e); e.charm = 0; e.ally = false; }
     if (silent) return;
     G.kills++;
     const book = e.def.book || e.type; // Little Bubbles count towards Bubbles' page
@@ -71,6 +73,10 @@ const Enemies = {
     const p = G.player, v = G.view;
     const farR = Math.max(v.hw, v.hh) * 1.8 + 120;
     const decay = Math.exp(-9 * dt);
+    if (loveMode() === 'line') { // Miss Rosie's line: each smitten frog follows the one charmed before it
+      let prev = null;
+      for (const e of G.enemies.filter(e => e.charm > 0 && !e.dead).sort((a, b) => a.charmT0 - b.charmT0)) { e.lead = prev; prev = e; }
+    }
     for (const e of G.enemies) {
       if (e.dead) continue;
       if (e.flash > 0) e.flash -= dt;
@@ -86,6 +92,9 @@ const Enemies = {
         e.x += e.straight.vx * dt; e.y += e.straight.vy * dt;
         e.life -= dt;
         if (e.life <= 0) { this.kill(e, true); continue; }
+      } else if (e.charm > 0) {
+        this.charmed(e, dt, p, decay);
+        if (e.dead) continue;
       } else {
         let dx = p.x - e.x, dy = p.y - e.y;
         const d = Math.hypot(dx, dy) || 1;
@@ -123,7 +132,7 @@ const Enemies = {
         // anything that falls far behind gets moved back to the edge of the screen
         if (d > farR) { const q = edgePoint(e.r); e.x = q.x; e.y = q.y; }
       }
-      e.face = p.x < e.x ? -1 : 1;
+      if (!(e.charm > 0)) e.face = p.x < e.x ? -1 : 1;
       // keep the crowd from stacking on one spot
       let n = 0;
       G.grid.query(e.x, e.y, e.r * 2, o => {
@@ -141,9 +150,54 @@ const Enemies = {
       }
       // touching the player
       const rr = e.r * 0.85 + p.r * 0.8;
-      if (dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg);
+      if (!(e.charm > 0) && dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg); // smitten frogs leave her be
     }
     G.enemies = G.enemies.filter(e => !e.dead);
+  },
+
+  // A frog smitten by Rosie's hearts: it goes for the nearest other frog (or, for Miss Rosie, follows her in a line)
+  // and the two hurt each other when they bump. Sleepy Rosie's frogs just sleep it off.
+  charmed(e, dt, p, decay) {
+    const w = e.charmW, mode = e.charmMode;
+    e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
+    if ((e.charm -= dt) <= 0) { uncharmFrog(e); return; }
+    if (mode === 'sleep') return;
+    let tx, ty, gap = 0, sp = Math.max(55, e.speed * 1.3);
+    if (mode === 'line') {
+      const L = e.lead;
+      if (L && !L.dead && L.charm > 0) { tx = L.x; ty = L.y; gap = (L.r + e.r) * 0.95; }
+      else { const b = p.r + e.r + 6; tx = p.x - p.faceX * b; ty = p.y - p.faceY * b; }
+      sp = Math.max(sp, 210);
+    } else {
+      if ((e.pickT = (e.pickT || 0) - dt) <= 0 || !e.foe || e.foe.dead || e.foe.ally) {
+        e.pickT = 0.4; e.foe = null; let bd = 250 * 250;
+        G.grid.query(e.x, e.y, 250, o => {
+          if (o === e || o.dead || o.ally || o.straight) return false;
+          const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; e.foe = o; }
+          return false;
+        });
+      }
+      if (e.foe && dist2(e.x, e.y, p.x, p.y) < 340 * 340) { tx = e.foe.x; ty = e.foe.y; }
+      else { tx = p.x; ty = p.y; gap = 60; } // nothing to pick on: stay near her
+    }
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1;
+    if (d > gap) {
+      const step = Math.min(d - gap, sp * dt); e.x += dx / d * step; e.y += dy / d * step;
+      if (Math.abs(dx) > 2) e.face = dx < 0 ? -1 : 1;
+    }
+    if ((e.biteT -= dt) > 0) return;
+    let n = 0;
+    const dmg = w.s.damage * (w.evo ? w.evo.devoted : 1);
+    G.grid.query(e.x, e.y, e.r + 50, o => {
+      if (o === e || o.dead || o.ally) return false;
+      const rr = (e.r + o.r) * 0.95, mx = o.x - e.x, my = o.y - e.y, d2 = mx * mx + my * my;
+      if (d2 > rr * rr) return false;
+      const l = Math.sqrt(d2) || 1;
+      Enemies.hit(o, dmg, w, mx / l, my / l, 0.5);
+      Enemies.hit(e, o.dmg * 0.35, null, -mx / l, -my / l, 0);
+      return e.dead || ++n >= 2;
+    });
+    if (n) e.biteT = 0.5;
   },
 
   // Spitting frogs: Mermiggle's water blobs, Peppermint's fans of peppermint sweets.
@@ -213,6 +267,10 @@ const Enemies = {
         const lift = d.float ? 14 + Math.sin(t * 4 + e.phase) * 4 : a.hop ? Math.abs(Math.sin(t * 7 + e.phase)) * 6 : 0;
         ctx.fillStyle = 'rgba(0,0,0,.25)';
         ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.8, e.r * (d.float ? 0.7 : 1), e.r * 0.32, 0, 0, TAU); ctx.fill();
+        if (e.ally) { // smitten: a pink ring round its feet
+          ctx.strokeStyle = e.charmMode === 'break' ? 'rgba(170,90,230,.9)' : 'rgba(255,110,170,.9)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.8, e.r * 1.15, e.r * 0.42, 0, 0, TAU); ctx.stroke();
+        }
         if (d.rainbow) { // Fig leaves a short rainbow streak
           const mx = e.straight ? e.straight.vx : p.x - e.x, my = e.straight ? e.straight.vy : p.y - e.y, ml = Math.hypot(mx, my) || 1;
           const ux = mx / ml, uy = my / ml, cols = RAINBOW;
@@ -246,6 +304,18 @@ const Enemies = {
         } else {
           ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r * 1.05, e.r * 0.45, 0.5, 0, TAU); ctx.ellipse(e.x, e.y - 2, e.r * 0.9, e.r * 0.5, -0.6, 0, TAU); ctx.stroke();
+        }
+      }
+      if (e.charm > 0) { // a little heart over its head (zzz for Sleepy Rosie's), blinking as the charm runs out
+        const a = d.art, top = (A && a.top !== undefined ? e.y + e.r * 0.8 - (a.footY - a.top) * a.scale : e.y - e.r * 1.3) - (d.elite ? 18 : 8);
+        if (e.charmMode === 'sleep') {
+          ctx.fillStyle = '#ffd6ec'; ctx.strokeStyle = '#5a1838'; ctx.lineWidth = 3; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+          const zy = top - (G.time * 14 % 10);
+          ctx.strokeText('z', e.x + 6, zy); ctx.fillText('z', e.x + 6, zy);
+          ctx.strokeText('Z', e.x + 13, zy - 9); ctx.fillText('Z', e.x + 13, zy - 9);
+        } else if (e.charm > 0.8 || Math.floor(G.time * 8) % 2) {
+          const hs = Sprites.proj[e.charmMode === 'break' ? 'markGoth' : 'mark'], hz = hs.size * (1 + Math.sin(G.time * 8 + e.phase) * 0.12);
+          ctx.drawImage(hs, e.x - hz / 2, top - hz / 2 - Math.abs(Math.sin(G.time * 4 + e.phase)) * 3, hz, hz);
         }
       }
       if (d.elite || d.boss) {

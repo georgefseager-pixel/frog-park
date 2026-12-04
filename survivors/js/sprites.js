@@ -212,6 +212,13 @@ const TOY_ICONS = {
     g.save(); g.translate(-2, -1); TOY.yarn(g, TOY_PAL[0]); g.restore();
     g.strokeStyle = '#c9a26b'; g.lineWidth = 2; g.beginPath(); g.moveTo(-12, 10); g.lineTo(6, -11); g.moveTo(-7, 12); g.lineTo(9, -8); g.stroke();
   },
+  love: g => { // a heart with an arrow through it
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = 1.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(-13, 9); g.lineTo(13, -9); g.stroke();
+    TOY.heart(g, '#ff4f7e', '#a3173d');
+    g.strokeStyle = '#8a5a2b'; g.beginPath(); g.moveTo(5, -3.4); g.lineTo(13, -9); g.stroke();
+    g.fillStyle = '#d9d9e8'; g.beginPath(); g.moveTo(14, -10); g.lineTo(9, -9); g.lineTo(12, -6); g.closePath(); g.fill();
+    g.strokeStyle = '#ffd1e0'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-13, 9); g.lineTo(-15, 5); g.moveTo(-11, 8); g.lineTo(-13, 4); g.stroke();
+  },
   pool: g => { TOY.bottle(g); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(8, -8, 3, 0, TAU); g.moveTo(11.5, -2); g.arc(10, -2, 1.5, 0, TAU); g.stroke(); },
 };
 
@@ -301,6 +308,19 @@ const Sprites = {
     this.proj.star = makeSprite(30, g => TOY.star(g));
     this.proj.heart = makeSprite(14, g => { g.scale(0.6, 0.6); TOY.heart(g, '#ff7fb0', '#c2477a'); });
     this.proj.feather = makeSprite(18, g => TOY.feather(g));
+    // Smitten: a love heart for each of Rosie's outfits, and the little hearts over smitten frogs
+    this.proj.love = makeSprite(22, g => TOY.heart(g, '#ff4f7e', '#a3173d'));
+    this.proj.loveGoth = makeSprite(22, g => TOY.heart(g, '#2a1c33', '#9b4dd6'));
+    this.proj.loveSleep = makeSprite(22, g => { TOY.heart(g, '#ffc2df', '#d97aa8'); g.fillStyle = '#fff'; g.font = 'bold 8px system-ui'; g.textAlign = 'center'; g.fillText('z', 3, 4); });
+    this.proj.loveFancy = makeSprite(22, g => {
+      TOY.heart(g, '#ffb38a', '#c0567a');
+      g.fillStyle = 'rgba(255,240,200,.9)'; g.beginPath(); g.moveTo(0, 6); g.lineTo(-5, 0); g.lineTo(0, -2); g.lineTo(5, 0); g.closePath(); g.fill(); // a jewel cut
+    });
+    this.proj.loveSpirit = makeSprite(24, g => { g.globalAlpha = 0.75; TOY.heart(g, '#e6dcff', '#9a7bd8'); g.globalAlpha = 1; g.fillStyle = '#5ed38a'; g.beginPath(); g.arc(0, 1, 2.6, 0, TAU); g.fill(); });
+    this.proj.mark = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#ff4f7e', '#a3173d'); });
+    this.proj.markGoth = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#2a1c33', '#c58cf0'); });
+    for (const [k, x0] of [['heartL', -14], ['heartR', 0]]) // the two halves of a broken heart
+      this.proj[k] = makeSprite(18, g => { g.save(); g.beginPath(); g.rect(x0, -14, 14, 28); g.clip(); g.scale(0.75, 0.75); TOY.heart(g, '#2a1c33', '#9b4dd6'); g.restore(); });
     for (const id in TOY_ICONS) {
       const c = makeSprite(30, g => TOY_ICONS[id](g));
       if (WEAPONS[id]) WEAPONS[id].img = c.toDataURL();

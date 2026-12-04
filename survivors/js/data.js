@@ -50,6 +50,11 @@ const WEAPONS = {
     base: { damage: 9, cooldown: 1.6, amount: 1, area: 1, speed: 1, pierce: 3, duration: 1, knockback: 0.5 },
     levels: [{ pierce: 1 }, { damage: 4 }, { amount: 1 }, { pierce: 2 }, { damage: 5 }, { cooldown: -0.3 }, { amount: 1, pierce: 1 }],
   },
+  love: { // Rosie's own: hearts that make frogs fall for her (only she gets it; each of her outfits changes how it works)
+    name: 'Smitten', icon: '💘', only: 'rosie', desc: 'Throws love hearts. A frog it hits is smitten for a while and fights on her side.',
+    base: { damage: 6, cooldown: 1.5, amount: 1, area: 1, speed: 1, pierce: 1, duration: 3.5, knockback: 0 },
+    levels: [{ amount: 1 }, { duration: 0.5, damage: 2 }, { amount: 1 }, { cooldown: -0.25 }, { damage: 3, duration: 0.5 }, { amount: 1 }, { damage: 4, duration: 1 }],
+  },
   pool: {
     name: 'Bubble Bath', icon: '🫧', desc: 'Lobs bubble bath. Frogs hate bath time.',
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
@@ -104,7 +109,7 @@ const CHARACTERS = {
     iframes: 0.9,                      // she flops over when hit, so it takes frogs a moment to find her again
     blurb: 'The smallest bunny: 70 health and a tiny hitbox, with long ears that grab gems from further away. Her yell knocks frogs flying, and she yells when they crowd her.' },
   rosie: { name: 'Rosie', r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
-    blurb: 'The girl herself, as a cream plush bunny: red bob, pink glasses and her favourite band tee.' },
+    blurb: 'Always starts with Smitten, her own love hearts, and each outfit changes how the hearts work. Smitten frogs ignore her and pick on other frogs instead.' },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -162,8 +167,25 @@ const COSTUMES = [
   { id: 'f_winter', char: 'flopsy', name: 'Snowy Flopsy', short: 'Winter', src: 'art/flopsy_winter.png',
     look: 'A chunky jumper, a bobble hat, a long scarf and mittens.', weapon: 'aura', bonus: { armor: 1 }, perk: '+1 armor (very well padded).' },
   // ---- Rosie
-  { id: 'r_tee', char: 'rosie', name: 'Rosie', short: 'Rosie', src: 'art/rosie.png',
-    look: 'Her favourite faded band tee, her red bob and her pink glasses.', weapon: 'aura', bonus: { growth: 0.1 }, perk: '+10% experience.' },
+  // Every Rosie outfit starts with Smitten; `love` is how her hearts work in it (see charmFrog in weapons.js).
+  { id: 'r_tee', char: 'rosie', name: 'Rosie', short: 'Rosie', src: 'art/rosie.png', love: 'fight',
+    look: 'Her favourite faded band tee, her red bob and her pink glasses.', weapon: 'love', bonus: { growth: 0.1 },
+    perk: 'Smitten frogs fight other frogs for her. +10% experience.' },
+  { id: 'r_goth', char: 'rosie', name: 'Goth Rosie', short: 'Goth', src: 'art/rosie_goth.png', love: 'break',
+    look: 'Black lace, a velvet choker, stripy tights and very big boots.', weapon: 'love', bonus: {},
+    perk: "Heartbreaker: charms are shorter, but when one wears off the frog's heart breaks with a bang that hurts every frog nearby." },
+  { id: 'r_sleepy', char: 'rosie', name: 'Sleepy Rosie', short: 'Sleepy', src: 'art/rosie_sleepy.png', love: 'sleep',
+    look: 'An enormous fluffy pink oodie. Part jumper, part blanket, all day.', weapon: 'love', bonus: {},
+    perk: "Sweet dreams: her hearts burst into a sleepy puff that hurts every frog in it. They nod off for twice as long, can't hurt her, and take 50% more damage." },
+  { id: 'r_teacher', char: 'rosie', name: 'Miss Rosie', short: 'Teacher', src: 'art/rosie_teacher.png', love: 'line',
+    look: 'A cosy lilac cardigan, a pleated skirt and her school lanyard.', weapon: 'love', bonus: {},
+    perk: 'School trip: smitten frogs line up behind her and follow her everywhere, barging any frog in the way.' },
+  { id: 'r_cosplay', char: 'rosie', name: 'Cosplay Rosie', short: 'Cosplay', src: 'art/rosie_cosplay.png', love: 'spirit',
+    look: "Maya Fey's spirit medium robes and magatama, from Phoenix Wright.", weapon: 'love', bonus: {},
+    perk: 'Channelling: when a smitten frog is defeated, its spirit floats out and charms the next frog.' },
+  { id: 'r_fancy', char: 'rosie', name: 'Fancy Rosie', short: 'Fancy', src: 'art/rosie_fancy.png', love: 'dazzle',
+    look: 'A glitzy sequinned party dress and a sparkly necklace.', weapon: 'love', bonus: {},
+    perk: 'Dazzling: every heart bounces on to two more frogs, but the charm fades a bit sooner.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 
@@ -448,6 +470,7 @@ const EVOS = {
   storm:   { name: 'Shooting Stars',   with: 'wisdom', desc: 'A whole shower of wishing stars.', add: { damage: 15, amount: 4, area: 0.3, cooldown: -0.8 } },
   pool:    { name: 'Hot Tub',          with: 'regen',  desc: 'Bubbly hot tubs. Stand in one to heal.', add: { damage: 8, area: 0.5, duration: 1.5 }, heal: 4 },
   plaster: { name: 'Plaster Cast',     with: 'armor',  desc: 'Frogs get wrapped up in plaster and can\'t move.', add: { damage: 4, amount: 2, duration: 1 }, freeze: true },
+  love:    { name: 'Head Over Heels',  with: 'might',  desc: 'A shower of hearts. Charms last longer and smitten frogs fight twice as hard.', add: { damage: 6, amount: 2, duration: 2 }, devoted: 2 },
   wool:    { name: "Cat's Cradle",     with: 'magnet', desc: 'Yarn that bounces on and on, tangling every frog it touches.', add: { damage: 8, amount: 1, pierce: 6 }, tangle: 2 },
 };
 for (const id in EVOS) EVOS[id].id = id;
@@ -497,6 +520,11 @@ const UNLOCKS = {
   f_princess:  ['Beat Friggle Fraggle, the 14:00 boss.',         st => st.beat.friggle],
   f_pirate:    ['Evolve 3 different toys.',                      st => Object.keys(st.evolved).length >= 3],
   f_winter:    ['Survive all 15 minutes as Flopsy.',             st => (st.wins.flopsy || 0) >= 1],
+  r_goth:      ['Charm 300 frogs with Smitten (all runs together).', st => st.charms >= 300],
+  r_sleepy:    ['Play 3 runs as Rosie.',                         st => (st.runsAs.rosie || 0) >= 3],
+  r_teacher:   ['Reach level 30 as Rosie.',                      st => (st.bestLevel.rosie || 0) >= 30],
+  r_cosplay:   ['Evolve Smitten.',                               st => !!st.evolved.love],
+  r_fancy:     ['Survive all 15 minutes as Rosie.',              st => (st.wins.rosie || 0) >= 1],
 };
 
 // ---------- Frog Book (bestiary) ----------

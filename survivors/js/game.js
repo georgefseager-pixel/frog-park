@@ -29,7 +29,7 @@ const Game = {
     G.hero = CH;
     G.stage = STAGES[stage] || STAGES.house;
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
+    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;
@@ -167,7 +167,7 @@ const Game = {
     for (const w of G.weapons) if (w.level < w.def.max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, wt: 1.4 });
     for (const q of G.passives) if (q.level < q.def.max) pool.push({ kind: 'passive', id: q.id, level: q.level + 1, wt: 1 });
     if (!upgradesOnly) {
-      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && Save.weaponAvailable(id)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
+      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && Save.weaponAvailable(id) && (!WEAPONS[id].only || WEAPONS[id].only === G.kit.char)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
       if (G.passives.length < MAX_PASSIVES) for (const id in PASSIVES) if (!ownP.has(id)) pool.push({ kind: 'passive', id, level: 1, wt: 0.8 });
     }
     const out = [];

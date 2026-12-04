@@ -54,6 +54,8 @@ const Sfx = {
   pick() { this.tone(880, 0.12, 'triangle', 0.15, 1320); },
   boom() { this.noise(0.5, 0.35, 900); this.tone(90, 0.5, 'sine', 0.3, 30); },
   twinkle() { if (this.throttle('twinkle', 80)) { this.tone(1320, 0.09, 'triangle', 0.07, 1760); this.tone(1980, 0.16, 'sine', 0.05, 2640, 0.06); } },
+  smooch() { if (this.throttle('smooch', 90)) { this.tone(900, 0.06, 'sine', 0.08, 1400); this.tone(1400, 0.1, 'sine', 0.06, 1800, 0.05); } },
+  heartbreak() { if (this.throttle('heartbreak', 90)) { this.noise(0.12, 0.14, 1500); this.tone(500, 0.2, 'triangle', 0.08, 180); } },
   zap() { if (this.throttle('zap', 80)) { this.noise(0.15, 0.15, 6000); this.tone(1200, 0.12, 'sawtooth', 0.06, 200); } },
   warn() { this.tone(110, 0.6, 'sawtooth', 0.15, 80); this.tone(116, 0.6, 'sawtooth', 0.15, 84, 0.05); },
   die() { this.tone(300, 1.2, 'sawtooth', 0.2, 40); },

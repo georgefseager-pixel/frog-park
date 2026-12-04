@@ -138,6 +138,11 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Princess Flopsy | beat Friggle Fraggle (14:00 boss) |
   | Pirate Flopsy | evolve 3 different toys |
   | Snowy Flopsy | survive all 15 minutes as Flopsy |
+  | Goth Rosie | charm 300 frogs with Smitten (all runs together) |
+  | Sleepy Rosie | play 3 runs as Rosie |
+  | Miss Rosie | reach level 30 as Rosie |
+  | Cosplay Rosie | evolve Smitten |
+  | Fancy Rosie | survive all 15 minutes as Rosie |
 
 - **Toy evolutions.** Get a toy to max level while you carry its partner passive, then open a treasure
   chest after 5:00: the chest turns it into a super version (gold ★ slot in the HUD). Level-up cards show
@@ -155,6 +160,7 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Bubble Bath + Cup of Cocoa | Hot Tub | stand in a tub to heal |
   | Sticking Plasters + Patches | Plaster Cast | frogs get stuck in plaster and can't move |
   | Ball of Wool + Fridge Magnet | Cat's Cradle | bounces much further and tangles frogs up |
+  | Smitten + Grumpy Face | Head Over Heels | more hearts, longer charms, smitten frogs fight twice as hard |
 
 - **Frog Book** (the "Frogs" tab of the Sticker Book): a page for each of the 12 frogs, in the order
   they turn up. Each starts as a silhouette with a hint of when it appears. The first time you defeat
@@ -273,13 +279,31 @@ PixelLab character id `fbdd02dd-4bd7-4db8-83f5-83f20a7aa8dc`.
 ## Rosie
 The fourth bunny, and the girl the game is for: a cream plush bunny with her red bob, pink
 glasses and her favourite band tee. She's unlocked from the start (`CHARACTERS.rosie` in
-`js/data.js`). For now she has only her base outfit and no special mechanics yet beyond her yell,
-*ROSIE!*, in cherry-pink pixel letters every 35 to 60 seconds. Her own love-themed weapon is
-still to come; until then she starts with Cuddle Zone.
+`js/data.js`) and yells *ROSIE!* in cherry-pink pixel letters every 35 to 60 seconds.
 
-| Outfit | Look | Starting weapon | Perk |
+**Smitten** is her own weapon, and only she ever gets it (`only: 'rosie'` keeps it out of
+everyone else's level-ups). She throws love hearts at the nearest frogs that aren't smitten yet. A
+frog a heart hits is *smitten* for a few seconds (3.5s, longer as it levels up; elites 40% as long;
+bosses and swarms just take the damage). A smitten frog gets a pink ring round its feet and a heart
+over its head that blinks as the charm runs out. It ignores Rosie and goes for the nearest other
+frog. When they bump, both get hurt, the smitten one much less. Her other toys leave smitten frogs
+alone. Its evolution is **Head Over Heels** (with Grumpy Face).
+
+Every Rosie outfit starts with Smitten and changes how the hearts work (`love` on each outfit in
+`COSTUMES`; the code is `charmFrog` / `uncharmFrog` in `js/weapons.js` and `Enemies.charmed`):
+
+| Outfit | Look | Hearts | Perk |
 |---|---|---|---|
-| Rosie | faded band tee, red bob, pink glasses (default) | Cuddle Zone (placeholder) | +10% experience |
+| Rosie | faded band tee, red bob, pink glasses (default) | red | smitten frogs fight other frogs; +10% experience |
+| Goth Rosie | black lace dress, velvet choker, stripy tights, platform boots | black | **Heartbreaker:** charms are 30% shorter, but when one wears off the frog's heart breaks with a bang that hurts every frog nearby (itself included) |
+| Sleepy Rosie | an enormous fluffy pink oodie | pale pink | **Sweet dreams:** hearts burst into a sleepy puff that hurts every frog in it and sends them to sleep for twice as long. Sleeping frogs can't hurt her and take 50% more damage, but don't fight |
+| Miss Rosie | lilac cardigan, pleated skirt, school lanyard | red | **School trip:** smitten frogs line up behind her and follow her everywhere, barging any frog in the way |
+| Cosplay Rosie | Maya Fey's spirit medium robes, magatama and hair bun | red | **Channelling:** when a smitten frog is defeated its spirit floats out (a ghostly heart) and charms the next frog |
+| Fancy Rosie | glitzy rose-gold sequinned party dress, sparkly necklace | glittery jewel | **Dazzling:** every heart bounces on to two more frogs, but charms are 25% shorter |
+
+In autopilot tests over 5 minutes with only her starting weapon, every outfit beats First-Aid Rae's
+Cuddle Zone. Sleepy Rosie is the gentlest (she controls the crowd rather than killing it), and
+Goth, Cosplay and Fancy hit hardest.
 
 ### Her art
 Made with PixelLab from a written description, not the photo: *Rosie, a small cute plush toy
@@ -292,6 +316,14 @@ skeleton print on the front and rolled-up short sleeves. Short stubby arms and l
 pads.* Created with `create-character-v3` (64x64, low top-down view, seed 8080), then animated
 with the `walking` template (seed 4242); same sheet layout as Rae (`art/rosie.png`), drawn at
 `scale: 0.78`. PixelLab character id `a067caae-fa0b-45e9-94c1-d9a290cb39e8`.
+
+Her outfits are states of that character (`create-character-state`, seeds 101 to 105, each with the
+template walk at seed 4242): `art/rosie_goth.png`, `rosie_sleepy.png`, `rosie_teacher.png`,
+`rosie_cosplay.png` and `rosie_fancy.png`. Each edit described only the clothes (for example,
+Cosplay: *a knee-length lavender-purple wrap-front robe with wide sleeves under a darker violet
+sleeveless over-robe, a wide coral-pink sash, a big green comma-shaped magatama bead on a cord, her
+red hair also gathered into a small round bun on top of her head, and simple sandals*) and repeated
+that she's the same bunny, with the same fur, ears, bob and glasses.
 
 ## The frogs
 The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
@@ -390,6 +422,7 @@ same drawings are the icons on the cards and in the HUD.
 | **Bubble Bath** | lobs bottles of bubble bath that leave bubbly puddles |
 | **Sticking Plasters** | slaps plasters on the nearest frogs; they keep stinging for a few seconds |
 | **Ball of Wool** | a ball of wool that bounces from frog to frog, unravelling a strand of yarn behind it |
+| **Smitten** | Rosie only: love hearts that make frogs fight on her side for a while (see Rosie) |
 
 ## Passive items
 Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),
