@@ -1,4 +1,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* No text selection, magnifier or long-press menu anywhere (on iPhone a held finger would otherwise bring them up) */
+* { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img, canvas { -webkit-user-drag: none; }
 html, body {
   width: 100%; height: 100%; overflow: hidden;
   background: #1b2418; color: #f3f0e6;

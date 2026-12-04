@@ -28,6 +28,12 @@ const Input = {
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
+    // iPhone: a held or dragged finger otherwise starts a text selection and pops up the magnifier (and can
+    // cancel the drag). Swallowing the raw touch events stops that; the pointer events above still arrive.
+    const swallow = e => { if (e.cancelable) e.preventDefault(); };
+    for (const t of ['touchstart', 'touchmove', 'touchend']) canvas.addEventListener(t, swallow, { passive: false });
+    document.addEventListener('selectstart', e => e.preventDefault()); // nothing in the game is meant to be selected
+    document.addEventListener('gesturestart', e => e.preventDefault()); // no pinch-zooming the page
   },
   release() { this.joy.active = false; this.joy.id = -1; },
 
