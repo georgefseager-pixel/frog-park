@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Rae Rabbit">
   <title>Rae Rabbit: Frogpocalypse</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261204192554">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -153,17 +153,26 @@
     </div>
   </div>
 
-  <script src="js/util.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/save.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/weapons.js"></script>
-  <script src="js/enemies.js"></script>
-  <script src="js/pickups.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/game.js"></script>
+  <!-- Pop-ups over any screen: the secret code, a new version -->
+  <div id="popup" class="screen hidden">
+    <div class="panel popPanel">
+      <div id="popupBody"></div>
+      <div id="popupBtns"></div>
+    </div>
+  </div>
+
+  <script src="js/version.js?v=20261204192554"></script>
+  <script src="js/util.js?v=20261204192554"></script>
+  <script src="js/audio.js?v=20261204192554"></script>
+  <script src="js/input.js?v=20261204192554"></script>
+  <script src="js/data.js?v=20261204192554"></script>
+  <script src="js/save.js?v=20261204192554"></script>
+  <script src="js/sprites.js?v=20261204192554"></script>
+  <script src="js/world.js?v=20261204192554"></script>
+  <script src="js/weapons.js?v=20261204192554"></script>
+  <script src="js/enemies.js?v=20261204192554"></script>
+  <script src="js/pickups.js?v=20261204192554"></script>
+  <script src="js/ui.js?v=20261204192554"></script>
+  <script src="js/game.js?v=20261204192554"></script>
 </body>
 </html>

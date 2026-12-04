@@ -57,6 +57,7 @@ const Game = {
     UI.buildChars();
     UI.showBest();
     UI.open('title');
+    UI.menuPops();
   },
 
   computeStats() {
@@ -418,7 +419,10 @@ function frame(now) {
 }
 
 window.addEventListener('resize', resize);
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') Game.togglePause(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (G.state === 'play') Game.togglePause(); }
+  else UI.checkUpdate(); // back on the home screen app: has a new version come out?
+});
 Save.load();
 Sprites.build();
 Sprites.buildYell(); Sprites.buildLogo(); Sprites.loadCostumes();
