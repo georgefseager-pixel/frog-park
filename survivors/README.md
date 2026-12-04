@@ -203,7 +203,7 @@ Created with `create-character-v3` (64x64, low top-down view, 8 directions, seed
 animated with the `walking` template action (v3, 8 frames per direction). The sheet is a grid of
 84x84 cells: one row per direction (south, south-east, east, north-east, north, north-west, west,
 south-west), column 0 standing, columns 1-8 the walk cycle. Size, frame rate and placement are in
-`RAE` in `js/data.js`. The PixelLab character id is `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so
+`RAE` in `js/data.js`. The red cross on her tee was afterwards redrawn pixel by pixel in every frame: bigger (6x6 pixels, arms 2 pixels thick) and in the middle of her shirt in the front views, a narrow cross at the front of her chest side on, none on her back. The PixelLab character id is `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so
 more animations (idle, hurt, attack) can be added to the same character later.
 
 ## Willow

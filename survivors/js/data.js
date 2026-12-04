@@ -110,7 +110,7 @@ const CHARACTERS = {
 const COSTUMES = [
   // ---- Rae
   { id: 'firstaid', name: 'First-Aid Rae', short: 'First Aid', src: 'art/rae.png',
-    look: 'Her trusty black tee with a little red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
+    look: 'Her trusty black tee with a big red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
   { id: 'dress', name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
     look: 'A pink polka-dot party dress.', weapon: 'bolt', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },
   { id: 'bare', name: 'Just Rae', short: 'Just Rae', src: 'art/rae_bare.png',
