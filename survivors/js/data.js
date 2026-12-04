@@ -584,6 +584,7 @@ const UPGRADES = [
 ];
 
 // How each outfit is earned (st = lifetime stats, see save.js). Outfits without a rule start unlocked.
+const CORE_STAGES = ['house', 'garden', 'kitchen', 'bath']; // the first four stages (not the Graveyard)
 const UNLOCKS = {
   suit:        ['Beat Rhubarb, the 5:00 boss.',                 st => st.beat.rhubarb],
   clown:       ['Make 2,500 frogs vanish (all runs together).', st => st.kills >= 2500],
@@ -607,8 +608,9 @@ const UNLOCKS = {
   f_pirate:    ['Evolve 3 different toys.',                      st => Object.keys(st.evolved).length >= 3],
   f_winter:    ['Survive all 15 minutes as Flopsy.',             st => (st.wins.flopsy || 0) >= 1],
   // Rosie and George are secret bunnies (`secret` in CHARACTERS): big, rare rewards, and nameless until found
-  r_tee:       ['Fill in every page of the Frog Book.',          st => BESTIARY.every(b => st.seen[b.id])],
-  g_moth:      ['Survive all 15 minutes in every stage.',        st => Object.keys(STAGES).every(id => (st.winsStage[id] || 0) >= 1)],
+  // (both leave out the Graveyard and Gecko: the first four stages are enough)
+  r_tee:       ['Fill in every Frog Book page from the House, Garden, Kitchen and Bath Time.', st => BESTIARY.every(b => !CORE_STAGES.includes(frogHome(b.id).id) || st.seen[b.id])],
+  g_moth:      ['Survive all 15 minutes in the House, Garden, Kitchen and Bath Time.', st => CORE_STAGES.every(id => (st.winsStage[id] || 0) >= 1)],
   r_goth:      ['Charm 300 frogs with Smitten (all runs together).', st => st.charms >= 300],
   r_sleepy:    ['Play 3 runs as Rosie.',                         st => (st.runsAs.rosie || 0) >= 3],
   r_teacher:   ['Reach level 30 as Rosie.',                      st => (st.bestLevel.rosie || 0) >= 30],
