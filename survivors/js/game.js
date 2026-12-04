@@ -341,6 +341,7 @@ function drawScreenOverlay() {
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     ctx.beginPath(); ctx.arc(j.ox + dx, j.oy + dy, 20, 0, TAU); ctx.fill();
   }
+  if (G.state === 'play' || G.state === 'paused') drawGeckoHint();
   // red edges when low on health
   const k = p.hp / p.maxHp;
   if (k < 0.35) {
@@ -349,6 +350,29 @@ function drawScreenOverlay() {
     grd.addColorStop(0, 'rgba(255,0,0,0)'); grd.addColorStop(1, `rgba(200,0,0,${a})`);
     ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
   }
+}
+// The Graveyard is at night: dark round the edges, a little light round the bunny, lamps and pumpkins glowing.
+function drawNight(p) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(12,18,48,.2)'; ctx.fillRect(0, 0, W, H);
+  const r0 = Math.min(W, H) * 0.3, r1 = Math.hypot(W, H) * 0.55;
+  const gr = ctx.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, r1);
+  gr.addColorStop(0, 'rgba(6,10,30,0)'); gr.addColorStop(1, 'rgba(6,10,30,.62)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  World.drawGlows(ctx);
+}
+// Gecko, somewhere off the screen: a little arrow at the edge pointing his way
+function drawGeckoHint() {
+  const e = G.enemies.find(o => o.def.shy && !o.dead); if (!e) return;
+  const p = G.player, sx = W / 2 + (e.x - p.x) * ZOOM, sy = H / 2 + (e.y - p.y) * ZOOM, m = 34;
+  if (sx > 0 && sx < W && sy > 0 && sy < H) return;
+  const a = Math.atan2(sy - H / 2, sx - W / 2), x = clamp(sx, m, W - m), y = clamp(sy, m + 50, H - m), bob = Math.sin(G.time * 5) * 3;
+  ctx.save(); ctx.translate(x + Math.cos(a) * bob, y + Math.sin(a) * bob);
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, TAU); ctx.fill();
+  ctx.font = '18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👀', 0, 1);
+  ctx.rotate(a); ctx.fillStyle = '#9fe8d8'; ctx.beginPath(); ctx.moveTo(27, 0); ctx.lineTo(19, -6); ctx.lineTo(19, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -369,6 +393,7 @@ function draw() {
   Weapons.drawAir(ctx);
   Enemies.drawShots(ctx);
   FX.draw(ctx);
+  if (G.stage.night) drawNight(p);
   drawYell();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawScreenOverlay();

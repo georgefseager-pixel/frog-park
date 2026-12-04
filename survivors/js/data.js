@@ -302,8 +302,36 @@ const ENEMIES = {
   splash:    { name: 'Admiral Splash',    hp: 4000, speed: 56, dmg: 28, r: 40, xp: 150, color: '#3d6fa8', shape: 'boss', kb: 0, boss: 'throw',
                spit: { range: 520, every: 2.4, speed: 180, dmg: 12, kind: 'bubble', fan: 6 },
                art: { src: 'art/splash.png', frames: 8, fps: 8, scale: 0.95, top: 20, footY: 109 } },
+
+  // ----- the Graveyard (the hardest stage) -----
+  // revive: beaten the first time, it falls into a heap and gets back up after reviveT seconds with that share of its
+  // health, unless you smash the heap first. ghost: fades out now and then, and your toys go straight through it.
+  skelefrog: { name: 'Skelefrog',         hp: 10, speed: 58, dmg: 7,  r: 12, xp: 2, color: '#e8e0c8', shape: 'skull', revive: 0.4, reviveT: 2.2,
+               art: { src: 'art/skelefrog.png', frames: 8, fps: 10, scale: 0.62, top: 13, footY: 75 } },
+  boogle:    { name: 'Boogle',            hp: 16, speed: 66, dmg: 7,  r: 12, xp: 2, color: '#cfe6ff', shape: 'wisp', float: true, ghost: true,
+               art: { src: 'art/boogle.png', frames: 8, fps: 9, scale: 0.62, top: 14, footY: 68 } },
+  mumble:    { name: 'Mumble',            hp: 70, speed: 34, dmg: 13, r: 17, xp: 3, color: '#d8cfb0', shape: 'brute', kb: 0.4, armor: 0.25,
+               art: { src: 'art/mumble.png', frames: 8, fps: 7, scale: 0.75, top: 13, footY: 75 } },
+  digby:     { name: 'Digby',             hp: 460, speed: 50, dmg: 20, r: 28, xp: 40, color: '#4f6a3a', shape: 'brute', kb: 0.15, elite: true,
+               art: { src: 'art/digby.png', frames: 8, fps: 8, scale: 0.82, top: 17, footY: 96 } },
+  jack:      { name: "Jack O'Hopper",     hp: 3600, speed: 66, dmg: 30, r: 40, xp: 150, color: '#f08a24', shape: 'boss', kb: 0, boss: 'march',
+               art: { src: 'art/jack.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 112 } },
+  frogula:   { name: 'Count Frogula',     hp: 4800, speed: 58, dmg: 30, r: 40, xp: 150, color: '#8a9a8a', shape: 'boss', kb: 0, boss: 'throw',
+               spit: { range: 540, every: 2.0, speed: 210, dmg: 13, kind: 'bat', fan: 7 },
+               art: { src: 'art/frogula.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 109 } },
+  zombiggle: { name: 'Zombiggle',         hp: 6000, speed: 54, dmg: 34, r: 42, xp: 200, color: '#7d8f5a', shape: 'boss', kb: 0, boss: 'summon',
+               summon: 'skelefrog', summonText: 'Zombiggle raises the dead!', revive: 0.4, reviveT: 3, reviveText: "Zombiggle won't stay down!",
+               art: { src: 'art/zombiggle.png', frames: 8, fps: 7, scale: 1.0, top: 21, footY: 112 } },
+
+  // ----- Gecko: very shy, never fights. Turns up now and then in any stage, looking around; runs off when you get close.
+  // Catch him and he drops a pile of shiny buttons. (idle: the first column of his looking-around frames)
+  gecko:     { name: 'Gecko',             hp: 90, speed: 175, dmg: 0, r: 12, xp: 10, color: '#8fd8c8', shape: 'blob', shy: true, kb: 0.6,
+               where: 'Anywhere, very rarely',
+               art: { src: 'art/gecko.png', frames: 8, fps: 16, scale: 0.62, idle: 9, idleFps: 6, top: 13, footY: 68 } },
 };
 for (const id in ENEMIES) ENEMIES[id].id = id;
+// Gecko: the chance he turns up in a run, and how long he stays if you never find him
+const GECKO = { chance: 0.25, from: 60, to: 720, stay: 50, buttons: 60, near: 200 };
 
 // Furniture art (PixelLab map objects), listed in full so the one-file build can inline them
 const PROP_ART = {
@@ -341,6 +369,14 @@ const PROP_ART = {
   tree_stump: 'art/props/tree_stump.png',
   watering_can: 'art/props/watering_can.png',
   wheelbarrow: 'art/props/wheelbarrow.png',
+  gravestone: 'art/props/gravestone.png',
+  cross_grave: 'art/props/cross_grave.png',
+  pumpkin: 'art/props/pumpkin.png',
+  dead_tree: 'art/props/dead_tree.png',
+  stone_bench: 'art/props/stone_bench.png',
+  crypt: 'art/props/crypt.png',
+  lamp_post: 'art/props/lamp_post.png',
+  coffin: 'art/props/coffin.png',
 };
 // The solid parts of each piece of furniture, measured on its picture in pixels, where they meet the floor:
 // [x, y, r] is a leg (a small circle), [x, y, rx, ry] is a base (an ellipse). Tables and chairs are solid only at
@@ -380,6 +416,14 @@ const PROP_SOLID = {
   tree_stump: [[95, 150, 52, 22]],
   watering_can: [[132, 141, 50, 21]],
   wheelbarrow: [[207, 195, 28, 10], [108, 220, 9]],
+  gravestone: [[69, 156, 54, 13]],
+  cross_grave: [[72, 186, 50, 11]],
+  pumpkin: [[72, 112, 64, 17]],
+  dead_tree: [[140, 334, 26, 10]],
+  stone_bench: [[32, 84, 20, 6], [248, 84, 20, 6]],
+  crypt: [[127, 232, 104, 22]],
+  lamp_post: [[28, 286, 12, 5]],
+  coffin: [[108, 128, 100, 32]],
 };
 
 // ---------- Stages ----------
@@ -447,6 +491,21 @@ const STAGES = {
     bits: [{ id: 'shampoo_bottle', s: 1.2 }, { id: 'toilet_rolls', s: 1.15 }, { id: 'bath_bucket', s: 1.15 }],
     props: [{ id: 'bathtub', s: 1.35, under: true }, { id: 'bath_stool', s: 1.3, under: true }, { id: 'towel_rail', s: 1.25, under: true },
       { id: 'laundry_basket', s: 1.3 }, { id: 'rubber_duck', s: 1.2 }],
+  },
+  graveyard: {
+    name: 'The Graveyard', icon: '🪦', floor: 'grave', night: true,
+    hard: { hp: 1.35, dmg: 1.25, rate: 1.15 }, // the hardest stage: tougher frogs that hit harder, and more of them
+    poster: ['skelefrog', 'boogle'],
+    blurb: 'The hardest stage. Bones that get back up, see-through ghosts, and Zombiggle.',
+    unlock: ['Survive 10 minutes at Bath Time.', st => (st.bestStage.bath || 0) >= 600],
+    types: [{ skelefrog: 1 }, { skelefrog: 3, frighead: 1 }, { skelefrog: 2, frighead: 2, boogle: 1 }, { skelefrog: 2, boogle: 2, fraggle: 2 },
+      { fraggle: 3, boogle: 2, mumble: 1 }, { fraggle: 2, mumble: 1, skelefrog: 2, boogle: 1 }, { mumble: 2, boogle: 2, fraggle: 2, skelefrog: 2 },
+      { mumble: 2, boogle: 2, skelefrog: 3, fraggle: 2 }, { mumble: 3, boogle: 3, skelefrog: 3, fraggle: 2 },
+      { mumble: 3, boogle: 3, skelefrog: 4, fraggle: 3 }, { mumble: 4, boogle: 4, skelefrog: 4, fraggle: 2 }],
+    elite: 'digby', swarm: ['frighead', 'boogle'], swarmText: 'Whoooooo!', ring: 'skelefrog', ringText: "They're rising! Surrounded!",
+    bosses: ['jack', 'frogula', 'zombiggle'],
+    bits: [{ id: 'gravestone', s: 1.15 }, { id: 'cross_grave', s: 1.15 }, { id: 'pumpkin', s: 1.0 }],
+    props: [{ id: 'crypt', s: 1.3 }, { id: 'stone_bench', s: 1.8, under: true }, { id: 'dead_tree', s: 1.3 }, { id: 'lamp_post', s: 1.2 }, { id: 'coffin', s: 1.2 }],
   },
 };
 const BOSS_TIMES = [300, 600, 840];
@@ -598,9 +657,19 @@ const BESTIARY = [
   { id: 'sudsy',      bio: 'Had far too much bubble bath. Waves the back scrubber about. Guards a treasure chest.' },
   { id: 'quack',      bio: 'Not a duck. Will be very upset if you say he is a duck. Marches and charges.' },
   { id: 'splash',     bio: 'Commands the bath tub fleet, which is one toy boat. Fires broadsides of soap bubbles.' },
+  { id: 'skelefrog',  bio: 'All bones and no stuffing. Falls to bits when you beat him, then pulls himself back together, unless you smash the pile first.' },
+  { id: 'boogle',     bio: 'A very small ghost who says boo a lot. Fades away now and then, and your toys go straight through him.' },
+  { id: 'mumble',     bio: 'Wrapped up for a long nap and still grumpy about being woken. The bandages soak up a lot of the hits.' },
+  { id: 'digby',      bio: 'Digs holes all night and fills them in again in the morning. Grumbles constantly. Guards a treasure chest.' },
+  { id: 'jack',       bio: 'Carved his own pumpkin and is very proud of it. Marches in straight lines and charges, grinning.' },
+  { id: 'frogula',    bio: 'Has not seen the sun for three hundred years and is very pale about it. Throws swarms of bats.' },
+  { id: 'zombiggle',  bio: 'Stitched back together more times than anyone can count. Raises skeletons from the ground, and will not stay down.' },
+  { id: 'gecko',      bio: 'Very shy. Looks around nervously and runs off if you get too close. Nobody knows where he keeps finding all those buttons.' },
 ];
 // The first stage a frog turns up in (the Frog Book groups pages by it)
+const SHY_HOME = { icon: '👀', name: 'Somewhere' };
 function frogHome(id) {
+  if (ENEMIES[id].shy) return SHY_HOME; // Gecko could be anywhere
   for (const sid in STAGES) { const S = STAGES[sid]; if (S.bosses.includes(id) || S.elite === id || S.events.some(e => e.enemy === id) || S.waves.some(w => w.types[id])) return S; }
   return STAGES.house;
 }
@@ -617,9 +686,10 @@ function frogWhere(id) {
     for (const e of S.events) if (e.enemy === id) { t = Math.min(t, e.t); break; }
     if (t < Infinity) out.push(t ? `${name} from ${fmtTime(t)}` : `${name} from the start`);
   }
-  return out.join(' · ') || (d.split ? '' : 'somewhere');
+  return d.where || out.join(' · ') || (d.split ? '' : 'somewhere');
 }
 // Defeats needed for each of a frog's three stars
 const BESTIARY_STARS = { normal: [10, 100, 1000], elite: [1, 10, 50], boss: [1, 3, 10] };
 const BESTIARY_FIND_BONUS = 10; // shiny buttons for spotting a new frog
-const frogStars = (id, n) => (BESTIARY_STARS[ENEMIES[id].boss ? 'boss' : ENEMIES[id].elite ? 'elite' : 'normal']).filter(k => n >= k).length;
+const starKind = e => e.boss || e.shy ? 'boss' : e.elite ? 'elite' : 'normal'; // Gecko is as rare as a boss
+const frogStars = (id, n) => BESTIARY_STARS[starKind(ENEMIES[id])].filter(k => n >= k).length;

@@ -361,6 +361,16 @@ const Sprites = {
       g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(0, -6, -6, 0); g.quadraticCurveTo(0, 6, 8, 0); g.fill(); g.stroke();
       g.fillStyle = 'rgba(255,240,220,.7)'; g.beginPath(); g.arc(2, -1.5, 1.6, 0, TAU); g.fill();
     });
+    this.shot.bat = makeSprite(24, g => { // Count Frogula's bat, facing the way it flies
+      g.fillStyle = '#2a2230'; g.strokeStyle = '#0d0a10'; g.lineWidth = 1;
+      for (const s of [-1, 1]) { // two scalloped wings
+        g.beginPath(); g.moveTo(1, 0); g.lineTo(-2, s * 10); g.quadraticCurveTo(-4, s * 6, -7, s * 8); g.quadraticCurveTo(-7, s * 4, -10, s * 4);
+        g.quadraticCurveTo(-5, s * 2, -3, 0); g.closePath(); g.fill(); g.stroke();
+      }
+      g.beginPath(); g.ellipse(0, 0, 5, 3.4, 0, 0, TAU); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(3, -2.5); g.lineTo(5, -5); g.lineTo(4.6, -1.5); g.moveTo(3, 2.5); g.lineTo(5, 5); g.lineTo(4.6, 1.5); g.fill(); // ears
+      g.fillStyle = '#ff4a5a'; g.fillRect(2, -1.6, 1.4, 1.2); g.fillRect(2, 0.4, 1.4, 1.2); // red eyes
+    });
     this.shot.bubble = makeSprite(22, g => { // a soap bubble
       g.fillStyle = 'rgba(200,225,255,.35)'; g.strokeStyle = '#9fd0ff'; g.lineWidth = 1.4;
       g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.stroke();

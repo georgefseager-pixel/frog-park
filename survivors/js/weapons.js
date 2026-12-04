@@ -75,7 +75,7 @@ const Weapons = {
       if (p.life <= 0) { p.dead = true; if (p.onEnd) p.onEnd(p); continue; }
       if (p.noHit) continue;
       G.grid.query(p.x, p.y, p.r + 50, e => {
-        if (e.ally) return false; // a smitten frog is on Rosie's side
+        if (e.ally || e.ghostOut) return false; // a smitten frog is on Rosie's side; a faded-out ghost isn't really there
         const rr = p.r + e.r;
         if (dist2(p.x, p.y, e.x, e.y) > rr * rr || p.hits.includes(e.id)) return false;
         p.hits.push(e.id);
@@ -271,7 +271,7 @@ function orbitPositions(w) {
 const FEAR_TIME = { fling: 0.8 };
 const fearMode = () => (G.kit && G.kit.fear) || 'crash';
 function spookFrog(e, w, spread) {
-  if (e.dead || e.def.boss || e.straight) return; // bosses aren't scared of a moth; swarms fly straight past
+  if (e.dead || e.def.boss || e.straight || e.def.shy || e.down > 0) return; // bosses aren't scared of a moth; swarms fly straight past; Gecko is scared enough
   const mode = fearMode();
   const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1) * (FEAR_TIME[mode] || 1);
   if (!(e.spook > 0)) {
@@ -293,7 +293,7 @@ const LOVE_SPR = { fight: 'love', break: 'loveGoth', sleep: 'loveSleep', line: '
 const LOVE_TIME = { sleep: 2, break: 0.7, dazzle: 0.75 }; // how long a charm lasts, compared with the base outfit
 const loveMode = () => (G.kit && G.kit.love) || 'fight';
 function charmFrog(e, w, mode = loveMode()) {
-  if (e.dead || e.def.boss || e.straight) return; // bosses are too proud; swarms fly straight past
+  if (e.dead || e.def.boss || e.straight || e.def.shy || e.down > 0) return; // bosses are too proud; swarms fly straight past; Gecko is far too shy
   let t = w.s.duration * (LOVE_TIME[mode] || 1) * (e.def.elite ? 0.4 : 1);
   if (!(e.charm > 0)) { e.charmT0 = G.time; G.run.charms++; e.biteT = 0.2; e.foe = null; Sfx.smooch(); }
   e.charm = Math.max(e.charm || 0, t); e.charmW = w; e.charmMode = mode; e.ally = mode !== 'sleep';
@@ -325,7 +325,7 @@ function loveSpirit(e) {
 function nearestEnemies(n, range) {
   const p = G.player, r2 = range * range, list = [];
   for (const e of G.enemies) {
-    if (e.dead || e.ally) continue;
+    if (e.dead || e.ally || e.ghostOut) continue;
     const d = dist2(p.x, p.y, e.x, e.y);
     if (d < r2) list.push({ e, d });
   }
@@ -468,7 +468,7 @@ const TYPES = {
   },
   storm: {
     fire(w) {
-      const v = G.view, cand = G.enemies.filter(e => !e.dead && !e.ally && Math.abs(e.x - G.player.x) < v.hw && Math.abs(e.y - G.player.y) < v.hh);
+      const v = G.view, cand = G.enemies.filter(e => !e.dead && !e.ally && !e.ghostOut && Math.abs(e.x - G.player.x) < v.hw && Math.abs(e.y - G.player.y) < v.hh);
       if (!cand.length) return false;
       for (let i = 0; i < w.s.amount && cand.length; i++) {
         const e = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];

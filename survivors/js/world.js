@@ -10,12 +10,13 @@ const World = {
   floors: {}, decor: {}, props: {}, fade: new Map(), cache: new Map(), near: [],
 
   build() {
-    for (const id of ['grass', 'house', 'kitchen', 'bath']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
+    for (const id of ['grass', 'house', 'kitchen', 'bath', 'grave']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
     this.decor = {
       house: [rugOval('#b5523b', '#e8c07a'), rugRect('#3f5f8f', '#d9c48a', '#a33b3b'), rugOval('#6d8f5a', '#efe2b8'), rugRect('#8a3f6a', '#f0d9a8', '#3b6b8a')],
       grass: [flowerBed(), steppingStones(), flowerBed(1)],
       kitchen: [ragRug(), flourSpill()],
       bath: [bathMat('#f6b3cf'), bathMat('#9fd8f0'), puddle()],
+      graveyard: [graveMound(), leafPile(), graveMound(1), mistPatch()],
     };
     this.images = {};
     for (const sid in STAGES) for (const p of STAGES[sid].props.concat(STAGES[sid].bits || [])) {
@@ -74,6 +75,25 @@ const World = {
       g.fillStyle = 'rgba(0,0,0,.08)';
       for (let i = 0; i <= S / Q; i++) { g.fillRect(i * Q - 0.5, 0, 1, S); g.fillRect(0, i * Q - 0.5, S, 1); }
       if (v === 2) { g.fillStyle = 'rgba(120,60,30,.18)'; g.beginPath(); g.ellipse(90, 150, 14, 8, 0.4, 0, TAU); g.fill(); } // a tea stain
+    } else if (kind === 'grave') { // long grass at night, dead leaves, little stones
+      g.fillStyle = '#26361f'; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 14; i++) { // shared patches (wrapped), so neighbouring tiles join up
+        g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.09)' : 'rgba(170,200,255,.035)';
+        const x = rnd() * S, y = rnd() * S, rx = 20 + rnd() * 40, ry = 14 + rnd() * 30, a = rnd() * 3;
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, TAU); g.fill(); }
+      }
+      seed = 500 + v * 977;
+      g.strokeStyle = '#34482a'; g.lineWidth = 1.5;
+      for (let i = 0; i < 46; i++) {
+        const x = rnd() * S, y = rnd() * S;
+        g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 5, y - 6); g.moveTo(x, y); g.lineTo(x + 1, y - 8); g.moveTo(x + 3, y); g.lineTo(x + 5, y - 5); g.stroke();
+      }
+      for (let i = 0; i < 9 + v * 4; i++) { // fallen leaves
+        g.fillStyle = ['#7a4a22', '#8f5a1f', '#5e3a1c', '#9a6a2a'][Math.floor(rnd() * 4)];
+        g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 3 + rnd() * 2, 1.6 + rnd(), rnd() * 3, 0, TAU); g.fill();
+      }
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#55584f'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 3 + rnd() * 3, 2 + rnd() * 2, 0, 0, TAU); g.fill(); }
+      if (v === 2) for (let i = 0; i < 5; i++) { g.fillStyle = '#c9c2e0'; g.beginPath(); g.arc(rnd() * S, rnd() * S, 1.6, 0, TAU); g.fill(); } // little pale flowers
     } else if (kind === 'bath') { // small square wall-and-floor tiles
       const Q = 28;
       reseed(400 + v * 37);
@@ -232,6 +252,19 @@ const World = {
     ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
     if (this.fade.size > 60) for (const k of this.fade.keys()) if (!seen.has(k)) this.fade.delete(k);
   },
+  // The Graveyard at night: warm pools of light round the lamp posts and pumpkins (drawn after the dark)
+  drawGlows(ctx) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const c of this.vis || []) for (const q of c.things) {
+      const id = q.def.id; if (id !== 'lamp_post' && id !== 'pumpkin') continue;
+      const lamp = id === 'lamp_post', x = q.x, y = lamp ? q.y - q.h * 0.4 : q.y, R = lamp ? 150 : 80;
+      const fl = 0.9 + 0.1 * Math.sin(G.time * (lamp ? 3 : 9) + q.x);
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, R);
+      gr.addColorStop(0, `rgba(255,190,90,${0.4 * fl})`); gr.addColorStop(1, 'rgba(255,170,60,0)');
+      ctx.fillStyle = gr; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  },
   // Things you can't walk under stand among the frogs, drawn in order of where they meet the floor.
   standing() { const out = []; for (const c of this.vis || []) for (const q of c.things) if (q.stand) out.push(q); return out; },
   // One standing thing; it goes see-through while you're hidden behind it.
@@ -330,5 +363,43 @@ function puddle() {
     g.beginPath(); g.ellipse(0, 0, 90, 44, 0.1, 0, TAU); g.fill();
     g.beginPath(); g.ellipse(60, 22, 40, 22, 0.3, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-30, -12, 26, 6, 0.1, 0, TAU); g.fill();
+  });
+}
+function graveMound(alt) { // a freshly dug grave: a mound of earth with a little wooden cross or flowers
+  return decorCanvas(200, 150, g => {
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(2, 8, 74, 40, 0, 0, TAU); g.fill();
+    g.fillStyle = '#3e2c1d'; g.beginPath(); g.ellipse(0, 4, 72, 38, 0, 0, TAU); g.fill();
+    g.fillStyle = '#4f3824'; g.beginPath(); g.ellipse(-4, -2, 60, 28, 0, 0, TAU); g.fill();
+    let s = alt ? 11 : 4; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 16; i++) { g.fillStyle = r() < 0.5 ? '#5f4630' : '#33241a'; g.beginPath(); g.ellipse((r() - 0.5) * 110, (r() - 0.5) * 50, 3 + r() * 4, 2 + r() * 2, 0, 0, TAU); g.fill(); }
+    if (alt) { // a few flowers left on top
+      for (const [x, y, c] of [[-10, -4, '#e98ab0'], [4, 2, '#f2f2f2'], [16, -6, '#c06bd6']]) {
+        g.strokeStyle = '#3f6b2c'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 14, y + 10); g.stroke();
+        g.fillStyle = c; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 3, y + Math.sin(k * 1.26) * 3, 2.4, 0, TAU); g.fill(); }
+      }
+    } else { // a little wooden cross stuck in the end
+      g.fillStyle = '#6b4a2a'; g.fillRect(-52, -30, 6, 34); g.fillRect(-60, -22, 22, 6);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-46, -30, 2, 34);
+    }
+  });
+}
+function leafPile() {
+  return decorCanvas(220, 140, g => {
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const cols = ['#7a4a22', '#9a5a1f', '#b0702a', '#5e3a1c', '#8a3a1c'];
+    for (let i = 0; i < 70; i++) {
+      const a = r() * TAU, d = Math.sqrt(r()), x = Math.cos(a) * d * 90, y = Math.sin(a) * d * 52;
+      g.fillStyle = cols[Math.floor(r() * cols.length)]; g.beginPath(); g.ellipse(x, y, 5 + r() * 3, 2.5 + r() * 1.5, r() * 3, 0, TAU); g.fill();
+    }
+  });
+}
+function mistPatch() { // a low wisp of ground mist
+  return decorCanvas(300, 160, g => {
+    for (let i = 0; i < 9; i++) {
+      const x = (i - 4) * 28 + Math.sin(i * 2.1) * 10, y = Math.cos(i * 1.7) * 18, rad = 40 + (i % 3) * 12;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(200,215,240,.16)'); gr.addColorStop(1, 'rgba(200,215,240,0)');
+      g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rad, rad * 0.55, 0, 0, TAU); g.fill();
+    }
   });
 }

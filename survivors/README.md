@@ -76,6 +76,21 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 | 🌷 **The Garden** | survive 5:00 in the House | Tiggle Taggle, Buzzle, Toadstool, Shelly, Fig, Mermiggle | Gnorman | Buzzle then Fig swarms; Toadstool fairy rings | Rhubarb, Prickles, Queen Lilypad (calls Buzzles) | bench, parasol table, deckchair, wheelbarrow, flowerpot, bird bath; flower beds, stepping stones |
 | 🍳 **The Kitchen** | survive 5:00 in the Garden | Crumbs, Sprinkles, Teabag, Jammy, Princess | Big Muffin | Sprinkles swarms; rings of Crumbs | Peppermint, Mrs Teapot (fans of hot tea), Chef Frogbert (calls Crumbs) | kitchen table and chair, bar stool, high chair, cat bowl; rag rugs, spilled flour |
 | 🛁 **Bath Time** | survive 5:00 in the Kitchen | Duckle, Bubbles, Sponge, Mermiggle, Tilly | Sudsy | Duckle races; Bubbles rings | Captain Quack, Admiral Splash (fans of soap bubbles), Friggle Fraggle (calls Duckles) | clawfoot bath, bath stool, towel rail, laundry basket, rubber duck; bath mats, puddles |
+| 🪦 **The Graveyard** | survive 10:00 at Bath Time | Skelefrog, Boogle, Mumble, Fraggle Friggle, Frighead | Digby | Frighead then Boogle swarms; Skelefrogs rising all round you | Jack O'Hopper, Count Frogula (fans of bats), Zombiggle (raises Skelefrogs, and gets back up once) | stone crypt, stone bench, dead tree, lamp post, coffin; gravestones, celtic crosses, jack-o'-lanterns; dug graves, leaf piles, ground mist |
+
+**The Graveyard is the hardest stage** (`hard` in its `STAGES` entry): every frog has 35% more health and hits
+25% harder, and 15% more of them turn up. It's night there (`night: true`): the edges of the screen are dark,
+with a pool of light round the bunny and warm glows round the lamp posts and pumpkins. Skelefrogs and
+Zombiggle (`revive` on the frog) fall into a heap the first time they're beaten and pull themselves back
+together a couple of seconds later with part of their health, unless you smash the heap first. Boogles (`ghost`)
+fade out now and then, and while they're faded your toys pass straight through them.
+
+**Gecko** (`gecko` in `ENEMIES`, `GECKO` in `js/data.js`) is a shy tie-dye frog who never fights. In about one run in
+four, at some point between 1:00 and 12:00, in any stage, he turns up just off the screen ("Psst... someone shy is
+nearby 👀") and a little 👀 arrow at the edge of the screen points his way. He stands about looking around. Get
+close (or hit him) and he runs for it, faster than you, in bursts, stopping to catch his breath (little sweat
+drops) between them. Get far enough away from him and he's gone; nobody finds him within 50 seconds and he
+slips off. Catch him and he bursts into 60 shiny buttons. He can't be charmed or spooked.
 
 New frog tricks: **Shelly**, **Jammy** and **Sponge** shrug off part of every hit (30%, 30%, 25%);
 **Duckle** zooms along in bursts; **Bubbles** pops into two Little Bubbles when beaten.
@@ -389,7 +404,7 @@ ears, hair and glasses; Sleepy's says no glasses). Super George's costume is a S
 suit, red cape and boots, with his own G badge on the chest.
 
 ## The frogs
-The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
+The first twelve, Zombiggle and Gecko were inspired by a real collection of plush frogs (Gecko's colours were described in words from a photo; the photo was never sent anywhere); the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
 bead eyes on two round bumps on top of its head, two tiny stitched nostrils, a wide stitched
 smile, short stubby arms, short legs with big flat rounded feet*. Each has one move animation
@@ -429,6 +444,14 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 | **Sudsy** | sky blue under heaps of bath foam, pink shower cap, back scrubber | Bath elite; drops a treasure chest |
 | **Captain Quack** | a giant rubber duck costume and a captain's hat | Bath boss at 5:00; marches and charges |
 | **Admiral Splash** | sea blue in an admiral's coat with gold epaulettes | Bath boss at 10:00; fires fans of soap bubbles |
+| **Skelefrog** | a bone-white frog skeleton | Graveyard from the start; falls into a heap when beaten and gets back up once; rises in rings all round you |
+| **Boogle** | a little bedsheet ghost frog, pale blue | Graveyard from 1:00; floats, see-through, fades out now and then so your toys pass through; comes in swarms |
+| **Mumble** | wrapped in bandages, olive fur peeking out | Graveyard from 4:00; slow, shrugs off 25% of every hit |
+| **Digby** | a gravedigger: flat cap, waistcoat, spade and lantern | Graveyard elite; drops a treasure chest |
+| **Jack O'Hopper** | orange, wearing a glowing jack-o'-lantern | Graveyard boss at 5:00; marches and charges |
+| **Count Frogula** | a pale vampire frog: widow's peak, fangs, red-lined cape, bow tie | Graveyard boss at 10:00; throws fans of bats |
+| **Zombiggle** | a stitched-up patchwork zombie frog in a torn purple suit | Graveyard final boss at 14:00; raises Skelefrogs, and won't stay down the first time |
+| **Gecko** | pastel tie-dye: mint, aqua and lavender, with purple feet and mouth | very rare, any stage; never fights, runs away, drops 60 shiny buttons |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
 
@@ -467,6 +490,14 @@ PixelLab character ids (Frighead is a single image):
 | Sudsy | `a4a60615-9607-484d-9599-ca0f9f25bd1e` |
 | Captain Quack | `0dedcf02-4cdb-4768-ab75-710cd94ab598` |
 | Admiral Splash | `fc9608a0-87be-4e1f-9606-2d1b8cd09d98` |
+| Skelefrog | `43ffad57-a0c1-4367-be08-ee1298d9d382` |
+| Boogle | `9630d05a-1b1d-4998-8f74-4b61886a8194` |
+| Mumble | `28bc4781-a5ce-4a46-b35c-1f178513a1f1` |
+| Digby | `d2db8d14-8324-4506-92c1-c031ec6857e0` |
+| Jack O'Hopper | `3c40bd08-f27e-41dc-84f0-4bf4ee4ce4ae` |
+| Count Frogula | `477a5425-3c97-4fef-a991-26ea0e4a74fb` |
+| Zombiggle | `5ac89b27-2b34-4a5c-b3a1-350fca3a2fa7` |
+| Gecko | `f6792510-da1f-4907-8207-983f5d919e5e` |
  Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons

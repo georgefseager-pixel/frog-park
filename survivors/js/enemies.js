@@ -12,20 +12,24 @@ const Enemies = {
     let hp = d.hp * (1 + t * 0.3);
     if (d.elite || d.boss) hp = d.hp * (1 + G.time / 600) * (1 + G.level * 0.03);
     if (G.grumpy) hp *= GRUMPY.hp;
+    const H = G.stage.hard; // the Graveyard: tougher frogs that hit harder
+    if (H) hp *= H.hp;
     if (x === undefined) { const p = edgePoint(d.r); x = p.x; y = p.y; }
     const e = {
       id: nextEnemyId++, def: d, type, x, y, r: d.r, hp, maxHp: hp,
-      speed: d.speed * rand(0.92, 1.08) * (G.grumpy ? GRUMPY.speed : 1), dmg: d.dmg * (G.grumpy ? GRUMPY.dmg : 1), kx: 0, ky: 0, flash: 0, dead: false,
+      speed: d.speed * rand(0.92, 1.08) * (G.grumpy ? GRUMPY.speed : 1), dmg: d.dmg * (G.grumpy ? GRUMPY.dmg : 1) * (H ? H.dmg : 1), kx: 0, ky: 0, flash: 0, dead: false,
       face: 1, phase: Math.random() * TAU, hitT: new Float32Array(MAX_WEAPONS).fill(-99),
       straight: null, life: 0, bossT: 4, charge: 0, cdx: 0, cdy: 0, napT: rand(2, 6), nap: 0,
     };
+    if (d.ghost) e.ghostT = rand(1.5, 4);
     if (extra) Object.assign(e, extra);
     G.enemies.push(e);
     return e;
   },
 
   hit(e, dmg, w, nx, ny, kbOverride) {
-    if (e.dead || (e.ally && w)) return; // Rosie's toys never hurt a frog that's on her side
+    if (e.dead || (e.ally && w) || e.ghostOut) return; // Rosie's toys never hurt a frog that's on her side; faded-out ghosts can't be touched
+    if (e.def.shy) { e.seen = true; if (e.shy === 'idle') { e.shy = 'run'; e.shyT = 2.6; } } // startled (but too puffed out to run while panting)
     dmg *= rand(0.9, 1.1);
     if (e.def.armor) dmg *= 1 - e.def.armor; // Shelly's shell, Jammy's jar, Sponge's sponginess
     if (e.charm > 0 && e.charmMode === 'sleep') dmg *= 1.5; // Sleepy Rosie's frogs are fast asleep and can't dodge
@@ -39,6 +43,15 @@ const Enemies = {
   },
 
   kill(e, silent) {
+    if (e.def.revive && !e.revived && !silent && !e.straight) { // Skelefrog / Zombiggle: falls in a heap, then gets back up
+      e.revived = true; e.down = e.def.reviveT; e.maxHp *= e.def.revive; e.hp = e.maxHp;
+      e.charge = 0; e.kx = e.ky = 0;
+      if (e.charm > 0) uncharmFrog(e);
+      e.spook = 0;
+      FX.puff(e.x, e.y, e.def.color, e.def.boss ? 18 : 4); Sfx.rattle();
+      if (e.def.reviveText) { UI.banner(e.def.reviveText); Sfx.warn(); }
+      return;
+    }
     e.dead = true;
     if (e.charm > 0) { if (e.charmMode === 'spirit' && !silent) loveSpirit(e); e.charm = 0; e.ally = false; }
     if (silent) return;
@@ -54,7 +67,11 @@ const Enemies = {
       Enemies.spawn(e.def.split, e.x + s * 10, e.y + rand(-4, 4), { kx: s * 160, ky: rand(-60, 60) });
     }
     Pickups.gem(e.x, e.y, e.def.xp);
-    if (e.def.elite || e.def.boss) {
+    if (e.def.shy) { // Gecko: a shower of shiny buttons
+      const n = 12;
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + rand(-0.2, 0.2), r = rand(18, 46); Pickups.button(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, Math.round(GECKO.buttons / n)); }
+      UI.banner('You caught Gecko! Buttons everywhere!'); Sfx.chest();
+    } else if (e.def.elite || e.def.boss) {
       Pickups.drop('chest', e.x, e.y);
       Pickups.button(e.x, e.y + 16, e.def.boss ? 30 : 5);
       if (e.def.boss) { Pickups.gem(e.x + 20, e.y, 50); Pickups.drop('heal', e.x - 20, e.y); G.run.beat[e.type] = true; }
@@ -88,6 +105,15 @@ const Enemies = {
         if (e.dead) continue;
       }
       const ox = e.x, oy = e.y; // to replay this frame's movement past any furniture
+      if (e.def.ghost) { // Boogle fades out for a moment now and then
+        if ((e.ghostT -= dt) <= 0) { e.ghostOut = !e.ghostOut; e.ghostT = e.ghostOut ? rand(1.2, 1.8) : rand(2.5, 4.5); }
+      }
+      if (e.down > 0) { // in a heap on the floor, pulling itself back together
+        e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
+        if ((e.down -= dt) <= 0) { e.down = 0; FX.puff(e.x, e.y, e.def.color, 3); }
+        continue;
+      }
+      if (e.def.shy) { this.shy(e, dt, p, decay, farR); if (!e.dead) this.unstick(e, ox, oy, p); continue; }
       if (e.straight) { // swarm members fly straight across and leave
         e.x += e.straight.vx * dt; e.y += e.straight.vy * dt;
         e.life -= dt;
@@ -146,16 +172,43 @@ const Enemies = {
         e.x += mx * push; e.y += my * push;
         return ++n >= 6;
       });
-      if (!e.straight && !e.def.float) { // around furniture legs, not through them
-        const mx = e.x - ox, my = e.y - oy;
-        if (mx * mx + my * my > 200 * 200) World.push(e, e.r * 0.8, e.r * 0.55, p); // moved back to the edge of the screen
-        else { e.x = ox; e.y = oy; World.move(e, mx, my, e.r * 0.8, e.r * 0.55, p); }
-      }
+      if (!e.straight && !e.def.float) this.unstick(e, ox, oy, p);
       // touching the player
       const rr = e.r * 0.85 + p.r * 0.8;
-      if (!(e.charm > 0) && !(e.spook > 0) && dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg); // smitten or spooked frogs leave the bunny be
+      if (!(e.charm > 0) && !(e.spook > 0) && e.dmg > 0 && dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg); // smitten or spooked frogs leave the bunny be
     }
     G.enemies = G.enemies.filter(e => !e.dead);
+  },
+  // around furniture legs, not through them
+  unstick(e, ox, oy, p) {
+    const mx = e.x - ox, my = e.y - oy;
+    if (mx * mx + my * my > 200 * 200) World.push(e, e.r * 0.8, e.r * 0.55, p); // moved back to the edge of the screen
+    else { e.x = ox; e.y = oy; World.move(e, mx, my, e.r * 0.8, e.r * 0.55, p); }
+  },
+
+  // Gecko never fights. He stands about looking around until you come close (or hit him), then runs for it in bursts,
+  // stopping to catch his breath. If he gets well away, or nobody finds him for a while, he's gone.
+  shy(e, dt, p, decay, farR) {
+    e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
+    let dx = e.x - p.x, dy = e.y - p.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const v = G.view, onScreen = Math.abs(e.x - p.x) < v.hw && Math.abs(e.y - p.y) < v.hh;
+    if (onScreen && !e.seen) { e.seen = true; UI.banner('Gecko! Shh, he\'s very shy...'); }
+    e.stay -= dt;
+    if ((e.seen ? d > farR : e.stay <= 0)) { // got away
+      e.dead = true;
+      if (e.seen) UI.banner('Gecko got away!');
+      return;
+    }
+    if (e.shy === 'run') {
+      if ((e.shyT -= dt) <= 0) { e.shy = 'pant'; e.shyT = rand(1.1, 1.6); return; }
+      const wig = Math.sin(G.time * 5 + e.phase * 4) * 0.45, mx = dx - dy * wig, my = dy + dx * wig, ml = Math.hypot(mx, my) || 1;
+      e.x += mx / ml * e.speed * dt; e.y += my / ml * e.speed * dt;
+      e.face = mx < 0 ? -1 : 1;
+    } else {
+      if (e.shy === 'pant' && (e.shyT -= dt) <= 0) e.shy = 'idle';
+      if (e.shy !== 'pant' && d < GECKO.near) { e.shy = 'run'; e.shyT = rand(2.2, 3); Sfx.eek(); return; }
+      if ((e.lookT = (e.lookT || 0) - dt) <= 0) { e.lookT = rand(0.8, 1.8); e.face = -e.face; } // looking about
+    }
   },
 
   // A frog smitten by Rosie's hearts: it goes for the nearest other frog (or, for Miss Rosie, follows her in a line)
@@ -298,7 +351,10 @@ const Enemies = {
       if (A) {
         const a = d.art, c = a.cell, s = c * a.scale;
         let col = 0;
-        if (a.frames && e.nap <= 0) { // ping-pong through the move frames
+        if (a.idle && e.shy !== 'run') { // Gecko standing about, looking around
+          const n = Math.floor(t * a.idleFps + e.phase * 3) % (2 * a.frames - 2);
+          col = a.idle + (n < a.frames ? n : 2 * a.frames - 2 - n);
+        } else if (a.frames && e.nap <= 0 && !(e.down > 0)) { // ping-pong through the move frames
           const n = Math.floor(t * a.fps + e.phase * 3) % (2 * a.frames - 2);
           col = 1 + (n < a.frames ? n : 2 * a.frames - 2 - n);
         }
@@ -323,8 +379,19 @@ const Enemies = {
           }
           ctx.globalAlpha = 1;
         }
-        const footY = d.float ? c * 0.75 : a.footY;
-        ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2, e.y + e.r * 0.8 - footY * a.scale - lift, s, s);
+        const footY = d.float ? c * 0.75 : a.footY, fy = e.y + e.r * 0.8;
+        if (d.ghost) ctx.globalAlpha = e.ghostOut ? 0.22 : 0.85; // Boogle is a bit see-through, and very see-through when faded out
+        if (e.down > 0) { // a heap on the floor, rattling as it pulls itself back up
+          const up = Math.max(0, 1 - e.down / 0.6), jig = e.down < 0.6 ? Math.sin(t * 60) * 1.5 : 0;
+          ctx.save(); ctx.translate(e.x + jig, fy); ctx.scale(1.2 - 0.2 * up, 0.34 + 0.66 * up * up);
+          ctx.drawImage(sheet, col * c, 0, c, c, -s / 2, -footY * a.scale, s, s); ctx.restore();
+        } else ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2, fy - footY * a.scale - lift, s, s);
+        ctx.globalAlpha = 1;
+        if (d.shy && e.shy === 'pant') { // puffed out: little sweat drops
+          ctx.fillStyle = '#bfe8ff';
+          for (const k of [-1, 1]) { const q = (t * 2 + (k + 1) * 0.25) % 1; ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(e.x + k * (8 + q * 6), fy - footY * a.scale * 0.95 + q * 8, 2.2, 0, TAU); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        }
       } else {
         const spr = e.face < 0 ? (fl ? Sprites.enemyFlashL : Sprites.enemyL)[e.type] : (fl ? Sprites.enemyFlash : Sprites.enemy)[e.type];
         const sz = spr.size, bob = Math.sin(t * 10 + e.phase) * 0.06;
@@ -401,7 +468,7 @@ function edgePoint(r) {
 // ---------- Spawner ----------
 const Spawner = {
   acc: 0, evIdx: 0,
-  reset() { this.acc = 0; this.evIdx = 0; },
+  reset() { this.acc = 0; this.evIdx = 0; this.geckoAt = Math.random() < GECKO.chance ? rand(GECKO.from, GECKO.to) : Infinity; },
   wave() {
     const W = G.stage.waves;
     let w = W[0];
@@ -409,15 +476,24 @@ const Spawner = {
     return w;
   },
   update(dt) {
-    const wave = this.wave();
-    this.acc += wave.rate * dt;
+    const wave = this.wave(), H = G.stage.hard;
+    this.acc += wave.rate * (H ? H.rate : 1) * dt;
     let n = Math.floor(this.acc);
     this.acc -= n;
     const alive = G.enemies.length;
-    if (alive < wave.min) n = Math.max(n, Math.min(8, wave.min - alive));
+    const min = wave.min * (H ? H.rate : 1);
+    if (alive < min) n = Math.max(n, Math.min(8, Math.ceil(min - alive)));
     for (let i = 0; i < n && G.enemies.length < MAX_ENEMIES; i++) Enemies.spawn(weightedPick(wave.types));
+    if (G.time >= this.geckoAt) { this.geckoAt = Infinity; this.gecko(); }
     const E = G.stage.events;
     while (this.evIdx < E.length && E[this.evIdx].t <= G.time) this.event(E[this.evIdx++]);
+  },
+  // Gecko turns up a little way off the screen, somewhere clear, and waits there looking about.
+  gecko() {
+    const p = G.player, v = G.view, a = rand(0, TAU), R = Math.hypot(v.hw, v.hh) + 60;
+    const e = Enemies.spawn('gecko', p.x + Math.cos(a) * R, p.y + Math.sin(a) * R, { shy: 'idle', stay: GECKO.stay, seen: false });
+    World.push(e, e.r * 0.8, e.r * 0.55, p);
+    UI.banner('Psst... someone shy is nearby 👀'); Sfx.twinkle();
   },
   event(ev) {
     const p = G.player, v = G.view;

@@ -591,7 +591,7 @@ const UI = {
         d.className = 'frog' + (ok ? '' : ' locked') + (e.boss ? ' boss' : e.elite ? ' elite' : '');
         d.appendChild(this.frogCanvas(f.id, 64, !ok));
         if (ok) {
-          const k = frogStars(f.id, n), steps = BESTIARY_STARS[e.boss ? 'boss' : e.elite ? 'elite' : 'normal'], next = steps[k];
+          const k = frogStars(f.id, n), steps = BESTIARY_STARS[starKind(e)], next = steps[k];
           const speed = e.speed < 45 ? 'slow' : e.speed < 62 ? 'steady' : e.speed < 85 ? 'quick' : 'zoomy';
           const tag = e.boss ? '<em>BOSS</em>' : e.elite ? '<em>ELITE</em>' : '';
           d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>${e.name}</b>${tag}<span class="stars">${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i></span></div>` +

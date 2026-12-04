@@ -57,6 +57,7 @@ const Sfx = {
   smooch() { if (this.throttle('smooch', 90)) { this.tone(900, 0.06, 'sine', 0.08, 1400); this.tone(1400, 0.1, 'sine', 0.06, 1800, 0.05); } },
   heartbreak() { if (this.throttle('heartbreak', 90)) { this.noise(0.12, 0.14, 1500); this.tone(500, 0.2, 'triangle', 0.08, 180); } },
   eek() { if (this.throttle('eek', 110)) { this.tone(1500, 0.05, 'square', 0.04, 2200); this.tone(2000, 0.07, 'square', 0.03, 2600, 0.05); } },
+  rattle() { if (this.throttle('rattle', 90)) { this.noise(0.04, 0.1, 4200); this.noise(0.04, 0.08, 3200, 0.06); this.noise(0.05, 0.07, 2600, 0.12); } },
   flutter() { if (this.throttle('flutter', 120)) this.noise(0.08, 0.05, 900); },
   zap() { if (this.throttle('zap', 80)) { this.noise(0.15, 0.15, 6000); this.tone(1200, 0.12, 'sawtooth', 0.06, 200); } },
   warn() { this.tone(110, 0.6, 'sawtooth', 0.15, 80); this.tone(116, 0.6, 'sawtooth', 0.15, 84, 0.05); },
