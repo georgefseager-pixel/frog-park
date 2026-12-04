@@ -14,6 +14,12 @@ placeholders.
 Open `index.html` in a browser (phone or desktop). On a phone it's best served from a web host
 (e.g. GitHub Pages); then "Add to Home Screen" runs it full screen.
 
+**Live copy:** https://georgefseager-pixel.github.io/frog-park/frogpocalypse/ (GitHub Pages, from the
+`frogpocalypse/` folder on the `gh-pages` branch, next to the other game there). To update it, copy `index.html`,
+`style.css`, `manifest.json`, `js/`, `art/` and the `icons/*.png` files into that folder on `gh-pages` and push.
+On an iPhone: open the link in Safari, tap Share, then "Add to Home Screen". On Android: open it in Chrome, tap ⋮,
+then "Add to Home screen" (or "Install app"). It opens full screen with the app icon, and progress is saved on the phone.
+
 **App icon.** A close-up of Rae, glaring and fed up, with a smug frog sitting on her head between her floppy ears and
 the Frogpocalypse piling up below her, against a golden glow on night green. It's a 128x128 pixel-art portrait made
 with PixelLab's image generator from a written description, using the game's own Rae and Tiggle Taggle sprites as
