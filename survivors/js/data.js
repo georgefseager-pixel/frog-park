@@ -103,6 +103,8 @@ const CHARACTERS = {
     crowd: { n: 9, r: 70, every: 14 }, // and she yells right away when frogs crowd in (at most every 14s)
     iframes: 0.9,                      // she flops over when hit, so it takes frogs a moment to find her again
     blurb: 'The smallest bunny: 70 health and a tiny hitbox, with long ears that grab gems from further away. Her yell knocks frogs flying, and she yells when they crowd her.' },
+  rosie: { name: 'Rosie', r: 13, scale: 0.78, liftY: 6, bonus: {}, yells: ['ROSIE!'], yellEvery: [35, 60], pitch: 1.15,
+    blurb: 'The girl herself, as a cream plush bunny: red bob, pink glasses and her favourite band tee.' },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -159,6 +161,9 @@ const COSTUMES = [
     look: 'A stripy top, a red bandana and an eyepatch.', weapon: 'axe', bonus: { growth: 0.15 }, perk: '+15% experience (treasure!).' },
   { id: 'f_winter', char: 'flopsy', name: 'Snowy Flopsy', short: 'Winter', src: 'art/flopsy_winter.png',
     look: 'A chunky jumper, a bobble hat, a long scarf and mittens.', weapon: 'aura', bonus: { armor: 1 }, perk: '+1 armor (very well padded).' },
+  // ---- Rosie
+  { id: 'r_tee', char: 'rosie', name: 'Rosie', short: 'Rosie', src: 'art/rosie.png',
+    look: 'Her favourite faded band tee, her red bob and her pink glasses.', weapon: 'aura', bonus: { growth: 0.1 }, perk: '+10% experience.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 

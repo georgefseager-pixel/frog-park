@@ -270,6 +270,29 @@ Her art is made the same way as Willow's: a written description to `create-chara
 (seed 7070), outfits as states of that character, the template walk. Sheets are `art/flopsy*.png`.
 PixelLab character id `fbdd02dd-4bd7-4db8-83f5-83f20a7aa8dc`.
 
+## Rosie
+The fourth bunny, and the girl the game is for: a cream plush bunny with her red bob, pink
+glasses and her favourite band tee. She's unlocked from the start (`CHARACTERS.rosie` in
+`js/data.js`). For now she has only her base outfit and no special mechanics yet beyond her yell,
+*ROSIE!*, in cherry-pink pixel letters every 35 to 60 seconds. Her own love-themed weapon is
+still to come; until then she starts with Cuddle Zone.
+
+| Outfit | Look | Starting weapon | Perk |
+|---|---|---|---|
+| Rosie | faded band tee, red bob, pink glasses (default) | Cuddle Zone (placeholder) | +10% experience |
+
+### Her art
+Made with PixelLab from a written description, not the photo: *Rosie, a small cute plush toy
+bunny standing upright, chubby little body, soft creamy-white fluffy plush fur, long wide floppy
+ears with pale pink insides hanging down either side of her hair, small shiny black eyes. She has
+a short, choppy, shoulder-length bob of dark cherry-red hair with a straight fringe across her
+forehead, big round glasses with clear pale-pink frames, rosy cheeks and a big happy open-mouthed
+smile. She wears an oversized, faded charcoal-grey band t-shirt with a pale pinkish-white grungy
+skeleton print on the front and rolled-up short sleeves. Short stubby arms and legs with cream foot
+pads.* Created with `create-character-v3` (64x64, low top-down view, seed 8080), then animated
+with the `walking` template (seed 4242); same sheet layout as Rae (`art/rosie.png`), drawn at
+`scale: 0.78`. PixelLab character id `a067caae-fa0b-45e9-94c1-d9a290cb39e8`.
+
 ## The frogs
 The first twelve were inspired by a real collection of plush frogs; the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black

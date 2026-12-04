@@ -241,7 +241,8 @@ const PIXEL_FONT = {
 };
 const MINT_ROWS = ['#f2fffb', '#cdf7ee', '#a4eede', '#7cdccc', '#5ac4b7', '#40a89e', '#2e8a83']; // Willow's yells
 const PINK_ROWS = ['#fff0f7', '#ffd3e8', '#ffb3d6', '#ff93c4', '#ff76b2', '#f25c9e', '#d9458a']; // Flopsy's yells
-const YELL_STYLE = { willow: [MINT_ROWS, '#0f3d3a'], flopsy: [PINK_ROWS, '#5a1838'] }; // everyone else: Rae's yellow
+const CHERRY_ROWS = ['#ffe3ea', '#ffb8c8', '#ff8aa2', '#f45a78', '#de3a5b', '#c02545', '#9c1834']; // Rosie's yells, like her hair
+const YELL_STYLE = { willow: [MINT_ROWS, '#0f3d3a'], flopsy: [PINK_ROWS, '#5a1838'], rosie: [CHERRY_ROWS, '#4a0c1b'] }; // everyone else: Rae's yellow
 const YELLOW_ROWS = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
 
 const Sprites = {
