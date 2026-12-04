@@ -273,20 +273,13 @@ const UI = {
         g.drawImage(tiles[h < 4 ? 0 : h < 6 ? 1 : 2], tx * TILE, ty * TILE, TILE + 0.5, TILE + 0.5);
       }
     }
-    // furniture packed a bit closer than in a run, so there's always something going by
-    const SC = 560, m = 300, dec = World.decor[S.floor === 'grass' ? 'grass' : S.id] || [], items = [];
+    // just the floor and its flat rugs: no furniture, since the chase runs straight across the scene
+    const SC = 460, m = 300, dec = World.decor[S.floor === 'grass' ? 'grass' : S.id] || [];
     for (let cy = Math.floor((camY - hh - m) / SC); cy <= Math.floor((camY + hh + m) / SC); cy++)
       for (let cx = Math.floor((camX - hw - m) / SC); cx <= Math.floor((camX + hw + m) / SC); cx++) {
         const rnd = World.chunkRnd(cx, cy, 977 + S.id.charCodeAt(0));
-        if (dec.length && rnd() < 0.3) { const im = dec[Math.floor(rnd() * dec.length)]; g.drawImage(im, cx * SC + rnd() * SC - im.size / 2, cy * SC + rnd() * SC - im.size * im.ratio / 2, im.size, im.size * im.ratio); }
-        if (rnd() < 0.72) {
-          const all = S.props.concat(S.bits || []), p = all[Math.floor(rnd() * all.length)], img = World.images[p.id];
-          if (img && img.complete && img.naturalWidth) items.push({ img, w: img.naturalWidth * p.s, h: img.naturalHeight * p.s, x: cx * SC + (0.2 + rnd() * 0.6) * SC, y: cy * SC + (0.2 + rnd() * 0.6) * SC });
-        }
+        if (dec.length && rnd() < 0.5) { const im = dec[Math.floor(rnd() * dec.length)]; g.drawImage(im, cx * SC + rnd() * SC - im.size / 2, cy * SC + rnd() * SC - im.size * im.ratio / 2, im.size, im.size * im.ratio); }
       }
-    items.sort((p, q) => p.y - q.y);
-    for (const q of items) { g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(q.x, q.y + q.h * 0.34, q.w * 0.44, q.h * 0.15, 0, 0, TAU); g.fill(); }
-    for (const q of items) g.drawImage(q.img, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h);
     // shade the top and bottom so the logo and buttons stand out
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     let gr = g.createLinearGradient(0, 0, 0, H * 0.4);
