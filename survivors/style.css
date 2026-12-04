@@ -194,3 +194,34 @@ button.danger { margin-top: 14px; color: #ff9a9a; border-color: #ff9a9a55; }
 .ic.evo { box-shadow: 0 0 10px #ffd166; }
 .card .pair { display: block; font-style: normal; font-size: 11px; color: #ffd166; opacity: .85; margin-top: 3px; }
 #rerollBtn { margin-top: 12px; }
+
+/* Frog Book */
+#bookTabs .hero { font-size: 15px; }
+.frog { display: flex; gap: 8px; align-items: flex-start; padding: 8px; margin-bottom: 6px; border-radius: 12px;
+  background: rgba(0,0,0,.3); border: 1px solid #ffffff14; }
+.frog canvas { flex: none; image-rendering: pixelated; background: radial-gradient(circle at 50% 70%, #ffffff14, transparent 70%); border-radius: 10px; }
+.frog .r { flex: 1; min-width: 0; }
+.frog .top { display: flex; align-items: center; gap: 6px; }
+.frog .top b { font-size: 15px; color: #ffd166; }
+.frog .top em { font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: #e0457b; color: #fff; }
+.frog.elite .top em { background: #c98a4b; }
+.frog .stars { margin-left: auto; color: #ffd166; font-size: 15px; letter-spacing: 1px; white-space: nowrap; }
+.frog .stars i { font-style: normal; opacity: .2; }
+.frog p { font-size: 12px; opacity: .8; line-height: 1.35; margin: 3px 0 5px; }
+.frog .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.frog .chips span { font-size: 11px; padding: 2px 6px; border-radius: 8px; background: #ffffff12; }
+.frog small { font-size: 12px; opacity: .75; }
+.frog small b { color: #ffd166; }
+.frog.locked { border-style: dashed; }
+.frog.locked .top b { color: rgba(255,255,255,.5); }
+.frog.boss:not(.locked) { border-color: #e0457b66; }
+#spot { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 96px); transform: translate(-50%, -20px);
+  display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 16px; pointer-events: none;
+  background: rgba(20,26,18,.92); border: 2px solid #ffd166; box-shadow: 0 4px 14px rgba(0,0,0,.5);
+  opacity: 0; transition: opacity .3s, transform .3s; z-index: 5; white-space: nowrap; }
+#spot.show { opacity: 1; transform: translate(-50%, 0); }
+#spot.under { visibility: hidden; }
+#spot canvas { image-rendering: pixelated; }
+#spot small { display: block; font-size: 11px; opacity: .8; }
+#spot b { font-size: 16px; color: #ffd166; }
+#spot .plus { font-weight: 800; color: #ffe27a; font-size: 14px; }

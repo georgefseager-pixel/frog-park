@@ -37,7 +37,12 @@ const UI = {
   },
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
-  open(id) { for (const s of ['title', 'levelup', 'chest', 'pause', 'over', 'shop', 'book']) $(s).classList.toggle('hidden', s !== id); this.openedAt = performance.now(); },
+  open(id) {
+    for (const s of ['title', 'levelup', 'chest', 'pause', 'over', 'shop', 'book']) $(s).classList.toggle('hidden', s !== id);
+    this.openedAt = performance.now();
+    $('spot').classList.toggle('under', !!id); // Frog Book pop-ups only show over the fight itself
+    if (id && id !== 'levelup' && id !== 'chest' && id !== 'pause') { this.spotQ = []; } // run over: the results screen lists them
+  },
   closeAll() { this.open(null); },
   syncMute() { for (const b of [$('muteBtn'), $('muteBtn2')]) b.textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on'); },
 
@@ -51,6 +56,55 @@ const UI = {
       if (!Save.isUnlocked(c)) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#10160e'; g.fillRect(0, 0, 64, 64); }
     }
     return cv;
+  },
+  // A frog's first walking frame, trimmed and fitted to a square; unspotted frogs are a silhouette.
+  frogCanvas(id, size = 64, dark = false) {
+    const cv = document.createElement('canvas'), S = cv.width = cv.height = 96;
+    cv.style.width = cv.style.height = size + 'px';
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const A = Sprites.enemyArt && Sprites.enemyArt[id], a = ENEMIES[id].art;
+    let img, sx = 0, sy = 0, sw, sh;
+    if (A) {
+      img = A.img; sw = sh = a.cell;
+      const b = this.frogBox(id, A.img, a.cell);
+      if (b) [sx, sy, sw, sh] = b;
+    } else { img = Sprites.enemy[id]; sw = img.width; sh = img.height; }
+    const k = Math.min(S / sw, S / sh) * 0.92, w = sw * k, h = sh * k;
+    g.drawImage(img, sx, sy, sw, sh, (S - w) / 2, S - h - 2, w, h);
+    if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#10160e'; g.fillRect(0, 0, S, S); }
+    return cv;
+  },
+  // Bounding box of the visible pixels in a frog's first frame (cached). Fails quietly where the canvas can't be read.
+  frogBox(id, img, cell) {
+    this.boxes = this.boxes || {};
+    if (id in this.boxes) return this.boxes[id];
+    let box = null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = cell;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, cell, cell, 0, 0, cell, cell);
+      const px = g.getImageData(0, 0, cell, cell).data;
+      let x0 = cell, y0 = cell, x1 = -1, y1 = -1;
+      for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) if (px[(y * cell + x) * 4 + 3] > 20) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      if (x1 >= 0) box = [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
+    } catch (_) {}
+    return (this.boxes[id] = box);
+  },
+  // In-run pop-up when a frog joins the Frog Book. Several at once queue up.
+  spotted(id, btns) {
+    (this.spotQ = this.spotQ || []).push([id, btns]);
+    if (!this.spotBusy) this.nextSpot();
+  },
+  nextSpot() {
+    const el = $('spot'), item = this.spotQ.shift();
+    if (!item) { this.spotBusy = false; return; }
+    this.spotBusy = true;
+    const [id, btns] = item;
+    el.innerHTML = ''; el.appendChild(this.frogCanvas(id, 44));
+    el.insertAdjacentHTML('beforeend', `<div><small>📖 New in the Frog Book!</small><b>${ENEMIES[id].name}</b></div><span class="plus">+${btns} ${btnIcon()}</span>`);
+    el.classList.add('show'); Sfx.coin();
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextSpot(), 350); }, 2600);
   },
   // Picker: a tab per hero, a tile per outfit of that hero, then the chosen outfit's details.
   buildChars() {
@@ -231,6 +285,13 @@ const UI = {
       ub.appendChild(row);
       setTimeout(() => Sfx.levelUp(), 400);
     }
+    const sp = (G.run && G.run.spotted) || [];
+    if (sp.length) {
+      ub.insertAdjacentHTML('beforeend', `<h3>New in the Frog Book</h3>`);
+      const row = document.createElement('div'); row.className = 'unl';
+      for (const id of sp) { const d = document.createElement('div'); d.appendChild(this.frogCanvas(id, 56)); d.insertAdjacentHTML('beforeend', `<b>${ENEMIES[id].name}</b>`); row.appendChild(d); }
+      ub.appendChild(row);
+    }
     $('overDmg').innerHTML = G.weapons.slice().sort((a, b) => b.dmgDone - a.dmgDone)
       .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
     this.open('over');
@@ -255,7 +316,7 @@ const UI = {
   bookTab: 'outfits',
   buildBook() {
     const tabs = $('bookTabs'); tabs.innerHTML = '';
-    for (const [id, label] of [['outfits', 'Outfits'], ['toys', 'Toy box'], ['stats', 'Stats']]) {
+    for (const [id, label] of [['outfits', 'Outfits'], ['toys', 'Toy box'], ['frogs', 'Frogs'], ['stats', 'Stats']]) {
       const b = document.createElement('button'); b.className = 'hero' + (this.bookTab === id ? ' sel' : ''); b.textContent = label;
       b.onclick = () => { this.bookTab = id; Sfx.pick(); this.buildBook(); };
       tabs.appendChild(b);
@@ -289,6 +350,27 @@ const UI = {
         body.insertAdjacentHTML('beforeend', `<div class="recipe${done ? ' done' : ''}">` +
           `<div class="kicon">${iconHTML(w)}</div><span>+</span><div class="kicon">${q.icon}</div><span>→</span>` +
           `<div class="r"><b>${done ? e.name : '???'}</b><small>${w.name} + ${q.name}${done ? '<br>' + e.desc : ''}</small></div></div>`);
+      }
+    } else if (this.bookTab === 'frogs') {
+      const seen = BESTIARY.filter(f => st.seen[f.id]).length;
+      const stars = BESTIARY.reduce((n, f) => n + frogStars(f.id, st.killsBy[f.id] || 0), 0);
+      body.insertAdjacentHTML('beforeend', `<p class="blurb">${seen} of ${BESTIARY.length} frogs spotted · ${stars} of ${BESTIARY.length * 3} ★. ` +
+        `Defeat a frog to fill in its page (+${BESTIARY_FIND_BONUS} ${btnIcon()} the first time), and keep going for stars.</p>`);
+      for (const f of BESTIARY) {
+        const e = ENEMIES[f.id], ok = !!st.seen[f.id], n = st.killsBy[f.id] || 0, d = document.createElement('div');
+        d.className = 'frog' + (ok ? '' : ' locked') + (e.boss ? ' boss' : e.elite ? ' elite' : '');
+        d.appendChild(this.frogCanvas(f.id, 64, !ok));
+        if (ok) {
+          const k = frogStars(f.id, n), steps = BESTIARY_STARS[e.boss ? 'boss' : e.elite ? 'elite' : 'normal'], next = steps[k];
+          const speed = e.speed < 45 ? 'slow' : e.speed < 62 ? 'steady' : e.speed < 85 ? 'quick' : 'zoomy';
+          const tag = e.boss ? '<em>BOSS</em>' : e.elite ? '<em>ELITE</em>' : '';
+          d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>${e.name}</b>${tag}<span class="stars">${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i></span></div>` +
+            `<p>${f.bio}</p><div class="chips"><span>❤️ ${fmtN(e.hp)}</span><span>💨 ${speed}</span><span>💥 ${e.dmg}</span><span>🕑 ${f.when}</span></div>` +
+            `<small>Defeated <b>${fmtN(n)}</b>${next ? ` · next ★ at ${fmtN(next)}` : ' · all stars!'}</small></div>`);
+        } else {
+          d.insertAdjacentHTML('beforeend', `<div class="r"><div class="top"><b>???</b></div><p>Not spotted yet. Turns up ${f.when}.</p></div>`);
+        }
+        body.appendChild(d);
       }
     } else {
       const bosses = ['rhubarb', 'peppermint', 'friggle'].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');

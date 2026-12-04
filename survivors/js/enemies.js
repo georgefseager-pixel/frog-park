@@ -40,6 +40,11 @@ const Enemies = {
     e.dead = true;
     if (silent) return;
     G.kills++;
+    G.run.killsBy[e.type] = (G.run.killsBy[e.type] || 0) + 1;
+    if (Save.spot(e.type)) { // a frog we've never beaten before: into the Frog Book it goes
+      G.run.spotted.push(e.type);
+      UI.spotted(e.type, Game.earn(BESTIARY_FIND_BONUS));
+    }
     Pickups.gem(e.x, e.y, e.def.xp);
     if (e.def.elite || e.def.boss) {
       Pickups.drop('chest', e.x, e.y);

@@ -68,7 +68,7 @@ Everything below is saved in the browser (localStorage), so it carries over from
   10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
   Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
-  and lifetime stats. It also has a **"Dress-up mode"** switch that unlocks every outfit at once (for
+  the Frog Book, and lifetime stats. It also has a **"Dress-up mode"** switch that unlocks every outfit at once (for
   playing without the grind), and a button to wipe all progress.
 
   | Outfit | How to earn it |
@@ -112,6 +112,13 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Sticking Plasters + Patches | Plaster Cast | frogs get stuck in plaster and can't move |
   | Ball of Wool + Fridge Magnet | Cat's Cradle | bounces much further and tangles frogs up |
 
+- **Frog Book** (the "Frogs" tab of the Sticker Book): a page for each of the 12 frogs, in the order
+  they turn up. Each starts as a silhouette with a hint of when it appears. The first time you defeat
+  one, a pop-up says it's new in the Frog Book (+10 shiny buttons) and its page fills in with its picture, a
+  short bio, health, speed, bite and when it shows up. The results screen lists any new frogs from that
+  run. Each frog also earns up to 3 stars for how many you've defeated across all runs: 10 / 100 / 1,000
+  for regular frogs, 1 / 10 / 50 for Cino, and 1 / 3 / 10 for bosses. Bios and star counts are
+  `BESTIARY` and `BESTIARY_STARS` in `js/data.js`.
 - **Grumpy Mode** (appears on the title screen after your first 15-minute win): frogs have 60% more
   health, are 10% faster and hit 30% harder, and you get 50% more buttons.
 - **Re-roll** (Shake the Box) adds a button to the level-up screen. **Second Wind** knocks nearby frogs
@@ -291,8 +298,8 @@ events, the 15-minute win time, the enemy cap (420), and the XP curve.
 Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 
 ## Files
-- `js/data.js`: all the numbers (see above), plus evolutions, Sewing Box upgrades and outfit unlock rules
-- `js/save.js`: saved progress: buttons, upgrades, lifetime stats, unlocked outfits
+- `js/data.js`: all the numbers (see above), plus evolutions, Sewing Box upgrades, outfit unlock rules and the Frog Book
+- `js/save.js`: saved progress: buttons, upgrades, lifetime stats, unlocked outfits, frogs spotted
 - `js/game.js`: game state, main loop, player, levelling, drawing the world
 - `js/weapons.js`: what each weapon does, projectiles and damage zones
 - `js/enemies.js`: spawning (waves and events), chasing, crowding, damage, bosses, hit effects

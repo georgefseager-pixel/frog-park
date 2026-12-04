@@ -28,7 +28,7 @@ const Game = {
     const CH = CHARACTERS[kit.char];
     G.hero = CH;
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {} };
+    G.run = { char: kit.char, buttons: 0, chests: 0, hearts: 0, flops: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;

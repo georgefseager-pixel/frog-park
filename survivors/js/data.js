@@ -308,3 +308,25 @@ const UNLOCKS = {
   f_pirate:    ['Evolve 3 different toys.',                      st => Object.keys(st.evolved).length >= 3],
   f_winter:    ['Survive all 15 minutes as Flopsy.',             st => (st.wins.flopsy || 0) >= 1],
 };
+
+// ---------- Frog Book (bestiary) ----------
+// Each frog's page fills in the first time you defeat one. Stars for defeating more of them (all runs together).
+// Listed in the order they turn up. `when` is shown even before they're spotted, as a hint.
+const BESTIARY = [
+  { id: 'tiggle',     when: 'from the start',        bio: 'Always in a hurry, never sure where to. Wears his little tie to everything, including bed.' },
+  { id: 'frighead',   when: 'swarms from 1:15',      bio: 'Just a head. Nobody knows where the rest of him went, and he would rather not talk about it.' },
+  { id: 'fraggle',    when: 'from 2:00',             bio: 'Dresses up as a skeleton every day, not just at Halloween. The little red heart is real, and it is enormous.' },
+  { id: 'cino',       when: 'every minute from 2:00', bio: 'Smells like a coffee shop. Struts about like he owns the park. Guards a treasure chest.' },
+  { id: 'chriggle',   when: 'carol rings from 2:30', bio: 'Knows every word to every carol and will sing all of them at you, from every side, at once.' },
+  { id: 'tilly',      when: 'from 3:00',             bio: 'Fast asleep in her dressing gown. Sleepwalks with her arms out and sometimes stops for a little snooze.' },
+  { id: 'fig',        when: 'from 4:00',             bio: 'The fastest frog in the park. Leaves a rainbow behind him wherever he goes.' },
+  { id: 'rhubarb',    when: 'boss at 5:00',          bio: 'Takes his royal guard duty very seriously. Marches in perfectly straight lines, then stamps and charges.' },
+  { id: 'mermiggle',  when: 'from 5:00',             bio: 'Sparkly, sequinned and a bit of a show-off. Keeps her distance and spits water, then comes for a closer look.' },
+  { id: 'princess',   when: 'from 7:00',             bio: 'Royalty, in gingham pyjamas. Skips everywhere because walking is for peasants.' },
+  { id: 'peppermint', when: 'boss at 10:00',         bio: 'Baked fresh, iced by hand. Throws fans of spinning peppermint sweets and never runs out.' },
+  { id: 'friggle',    when: 'final boss at 14:00',   bio: 'The big frog in charge of the whole Frogpocalypse. Calls in Tiggle Taggles from the office whenever things get tricky.' },
+];
+// Defeats needed for each of a frog's three stars
+const BESTIARY_STARS = { normal: [10, 100, 1000], elite: [1, 10, 50], boss: [1, 3, 10] };
+const BESTIARY_FIND_BONUS = 10; // shiny buttons for spotting a new frog
+const frogStars = (id, n) => (BESTIARY_STARS[ENEMIES[id].boss ? 'boss' : ENEMIES[id].elite ? 'elite' : 'normal']).filter(k => n >= k).length;
