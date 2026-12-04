@@ -131,11 +131,11 @@ const World = {
   // A placed piece of furniture: its picture, where it is, and its solid parts (in world units).
   thing(def, img, x, y, key) {
     const w = img.naturalWidth * def.s, h = img.naturalHeight * def.s, x0 = x - w / 2, y0 = y - h / 2;
-    const solids = (PROP_SOLID[def.id] || []).map(([fx, fy, r]) => ({ x: x0 + fx * w, y: y0 + fy * h, r: r * def.s }));
+    const k = def.s, solids = (PROP_SOLID[def.id] || []).map(([px, py, rx, ry = rx]) => ({ x: x0 + px * k, y: y0 + py * k, rx: rx * k, ry: ry * k }));
     const q = { def, img, x, y, w, h, key, solids, stand: !def.under };
     q.base = Math.max(y0 + h * 0.6, ...solids.map(s => s.y)); // where it meets the floor, for drawing in front of / behind things
-    q.bx0 = Math.min(...solids.map(s => s.x - s.r)); q.bx1 = Math.max(...solids.map(s => s.x + s.r));
-    q.by0 = Math.min(...solids.map(s => s.y - s.r)); q.by1 = Math.max(...solids.map(s => s.y + s.r));
+    q.bx0 = Math.min(...solids.map(s => s.x - s.rx)); q.bx1 = Math.max(...solids.map(s => s.x + s.rx));
+    q.by0 = Math.min(...solids.map(s => s.y - s.ry)); q.by1 = Math.max(...solids.map(s => s.y + s.ry));
     return q;
   },
   // Gather the furniture near the player once a frame, for bumping into.
@@ -146,26 +146,43 @@ const World = {
         for (const q of this.chunk(cx, cy).things) if (q.solids.length) out.push(q);
     this.near = out;
   },
-  // Push something out of any solid part it's standing in. footDy: how far below its position its feet are;
-  // rad: how wide its feet are. With a target, it also slides round the obstacle towards it instead of sticking.
+  // Move something by (mx, my) without passing through anything solid. Long moves (a hard knockback, a slow frame)
+  // go in small steps, so nothing can skip over a thin leg. footDy: how far below its position its feet are;
+  // rad: how wide its feet are. With a target, it slides round obstacles towards it instead of sticking.
+  move(o, mx, my, footDy, rad, target) {
+    const n = Math.min(40, Math.ceil(Math.hypot(mx, my) / 5)) || 1; // steps of 5 units at most (thinner than any leg)
+    for (let i = 0; i < n; i++) { o.x += mx / n; o.y += my / n; this.push(o, footDy, rad, target); }
+  },
+  // Push something out of any solid part its feet are in (a few passes, in case one push lands it in another).
   push(o, footDy, rad, target) {
-    const fx = o.x, fy = o.y + footDy;
-    for (const q of this.near) {
-      if (fx < q.bx0 - rad || fx > q.bx1 + rad || fy < q.by0 - rad || fy > q.by1 + rad) continue;
-      for (const s of q.solids) {
-        let dx = o.x - s.x, dy = o.y + footDy - s.y;
-        const min = s.r + rad, d2 = dx * dx + dy * dy;
-        if (d2 >= min * min) continue;
-        const d = Math.sqrt(d2) || 0.01, over = min - d;
-        dx /= d; dy /= d;
-        o.x += dx * over; o.y += dy * over;
-        if (target) {
-          let tx = -dy, ty = dx;
-          if (tx * (target.x - o.x) + ty * (target.y - o.y) < 0) { tx = -tx; ty = -ty; }
-          o.x += tx * over * 0.8; o.y += ty * over * 0.8;
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      const fx = o.x, fy = o.y + footDy;
+      for (const q of this.near) {
+        if (fx < q.bx0 - rad || fx > q.bx1 + rad || fy < q.by0 - rad || fy > q.by1 + rad) continue;
+        for (const s of q.solids) {
+          const RX = s.rx + rad, RY = s.ry + rad;
+          let dx = o.x - s.x, dy = o.y + footDy - s.y;
+          let d2 = (dx / RX) ** 2 + (dy / RY) ** 2;
+          if (d2 >= 1) continue;
+          if (d2 < 1e-6) { dx = 0; dy = 0.01; d2 = (dy / RY) ** 2; } // dead centre: out the front
+          const k = 1 / Math.sqrt(d2); // scale out to the edge of the (widened) shape
+          const ox = s.x + dx * k - o.x, oy = s.y + dy * k - footDy - o.y;
+          o.x += ox; o.y += oy; moved = true;
+          if (target) { // slide along the edge, whichever way is towards the target
+            let nx = dx / (RX * RX), ny = dy / (RY * RY);
+            const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+            let tx = -ny, ty = nx;
+            if (tx * (target.x - o.x) + ty * (target.y - o.y) < 0) { tx = -tx; ty = -ty; }
+            const sl = Math.hypot(ox, oy) * 0.5;
+            o.x += tx * sl; o.y += ty * sl;
+          }
         }
       }
+      if (!moved) break;
     }
+    // sliding can nudge it back in at the very end; one last plain push settles it
+    if (target) this.push(o, footDy, rad);
   },
   visibleChunks() {
     const v = G.view, p = G.player, m = 340;

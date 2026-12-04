@@ -81,6 +81,7 @@ const Enemies = {
         if (pl.t <= 0) e.plaster = null;
         if (e.dead) continue;
       }
+      const ox = e.x, oy = e.y; // to replay this frame's movement past any furniture
       if (e.straight) { // swarm members fly straight across and leave
         e.x += e.straight.vx * dt; e.y += e.straight.vy * dt;
         e.life -= dt;
@@ -133,7 +134,11 @@ const Enemies = {
         e.x += mx * push; e.y += my * push;
         return ++n >= 6;
       });
-      if (!e.straight && !e.def.float) World.push(e, e.r * 0.8, e.r * 0.55, p); // around furniture legs, not through them
+      if (!e.straight && !e.def.float) { // around furniture legs, not through them
+        const mx = e.x - ox, my = e.y - oy;
+        if (mx * mx + my * my > 200 * 200) World.push(e, e.r * 0.8, e.r * 0.55, p); // moved back to the edge of the screen
+        else { e.x = ox; e.y = oy; World.move(e, mx, my, e.r * 0.8, e.r * 0.55, p); }
+      }
       // touching the player
       const rr = e.r * 0.85 + p.r * 0.8;
       if (dist2(e.x, e.y, p.x, p.y) < rr * rr) Game.hurtPlayer(e.dmg);

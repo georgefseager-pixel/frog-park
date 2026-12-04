@@ -85,8 +85,8 @@ const Game = {
     p.moving = d.x !== 0 || d.y !== 0;
     if (p.moving) {
       const sp = PLAYER_SPEED * S.speed;
-      p.x += d.x * sp * dt; p.y += d.y * sp * dt;
-      World.push(p, 17 * G.hero.scale / 0.8, 8 * G.hero.scale / 0.8, { x: p.x + d.x * 100, y: p.y + d.y * 100 }); // furniture legs and solid things block the way (she slides round them)
+      // furniture legs and solid things block the way: walk into one at an angle and she slides along it
+      World.move(p, d.x * sp * dt, d.y * sp * dt, 17 * G.hero.scale / 0.8, 8 * G.hero.scale / 0.8);
       const l = Math.hypot(d.x, d.y);
       p.faceX = d.x / l; p.faceY = d.y / l;
       p.walkT += dt * RAE.walkFps * Math.max(0.5, l);

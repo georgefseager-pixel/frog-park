@@ -62,8 +62,11 @@ Each stage also has solid things dotted about that you can't walk under or throu
 watering can in the Garden; flour sacks, saucepans and a pedal bin in the Kitchen; shampoo bottles,
 toilet rolls and a bucket of bath toys at Bath Time. The flowerpot, bird bath, cat bowl, laundry
 basket and rubber duck are solid too. These stand among the frogs: whatever is lower on the screen
-is drawn in front, and they fade while you're hidden behind them. Each picture's solid parts (legs
-or base, where they meet the floor) are listed in `PROP_SOLID` in `js/data.js`. The start of a run
+is drawn in front, and they fade while you're hidden behind them. Each picture's solid parts are
+listed in `PROP_SOLID` in `js/data.js`, measured on the picture in pixels where they meet the floor: a
+small circle per leg (the bottom of each visible leg) and an ellipse for each solid base. Movement is
+done in steps of at most 5 units, so a hard knockback or a slow frame can't skip anyone over a thin
+leg; walking into something at an angle slides you along it, and frogs slide round towards you. The start of a run
 is always kept clear. Rugs, mats and flower beds lie on the floor. The map is endless; furniture and rugs are placed per 820-unit chunk from a hash of its position
 (`js/world.js`), so the same spot always has the same things. Floors are drawn in code.
 
