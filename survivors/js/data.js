@@ -123,7 +123,7 @@ const CHARACTERS = {
 // weapon = the starting weapon that suits the outfit; bonus = a small stat perk (same keys as passives).
 const COSTUMES = [
   // ---- Rae
-  { id: 'firstaid', name: 'First-Aid Rae', short: 'First Aid', src: 'art/rae.png',
+  { id: 'firstaid', name: 'Support Bear Rae', short: 'Support Bear', src: 'art/rae.png',
     look: 'Her trusty black tee with a big red cross.', weapon: 'aura', bonus: { recovery: 0.4, area: 0.1 }, perk: 'Slowly heals, +10% area.' },
   { id: 'dress', name: 'Party Rae', short: 'Party', src: 'art/rae_dress.png',
     look: 'A pink polka-dot party dress.', weapon: 'bolt', bonus: { cooldown: -0.1 }, perk: 'Weapons fire 10% faster.' },

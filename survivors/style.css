@@ -93,7 +93,7 @@ button.small {
 }
 .char.sel { border-color: #ffd166; background: rgba(255,209,102,.14); }
 .char canvas { width: 56px; height: 56px; image-rendering: pixelated; }
-.char b { font-size: 12px; white-space: nowrap; }
+.char b { font-size: clamp(10px, 3.1vw, 12px); white-space: nowrap; }
 #charInfo { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.3); text-align: left; min-height: 112px; }
 #charInfo > b { display: block; font-size: 17px; color: #ffd166; }
 #charInfo > span { display: block; font-size: 13px; opacity: .8; margin-top: 2px; }

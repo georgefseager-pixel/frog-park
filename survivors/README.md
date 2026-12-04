@@ -107,7 +107,7 @@ Everything below is saved in the browser (localStorage), so it carries over from
   | Second Wind | once per run, pop back up at half health | 1 | 600 |
   | Double Trouble | +1 projectile for every weapon | 1 | 900 |
 
-- **Outfits are earned.** Rae starts with First-Aid, Party and Just Rae. Willow appears once any outfit of
+- **Outfits are earned.** Rae starts with Support Bear, Party and Just Rae. Willow appears once any outfit of
   hers is unlocked (Dr Willow: survive 5 minutes), and Flopsy the same way (Flopsy Flora: survive
   10 minutes). Locked outfits show as silhouettes with the goal underneath. Willow's Sticking Plasters and
   Flopsy's Ball of Wool only turn up in level-up cards once Dr Willow / Flopsy Flora are unlocked.
@@ -201,7 +201,7 @@ a small perk (`COSTUMES` in `js/data.js`):
 
 | Outfit | Look | Starting weapon | Perk | Art |
 |---|---|---|---|---|
-| First-Aid Rae | her black tee with a red cross | Cuddle Zone | heals 0.4/s, +10% area | done |
+| Support Bear Rae | her black tee with a red cross | Cuddle Zone | heals 0.4/s, +10% area | done |
 | Party Rae | pink polka-dot party dress | Button Blaster | weapons fire 10% faster | done |
 | Just Rae | no clothes, just fluff | Carrot Darts | 15% faster movement | done |
 | Boss Rae | blue suit and red tie like Friggle Fraggle | Paper Planes | +15% experience | done |
@@ -319,7 +319,7 @@ Every Rosie outfit starts with Smitten and changes how the hearts work (`love` o
 | Cosplay Rosie | Maya Fey's spirit medium robes, magatama and hair bun | red | **Channelling:** when a smitten frog is defeated its spirit floats out (a ghostly heart) and charms the next frog |
 | Fancy Rosie | glitzy rose-gold sequinned party dress, sparkly necklace | glittery jewel | **Dazzling:** every heart bounces on to two more frogs, but charms are 25% shorter |
 
-In autopilot tests over 5 minutes with only her starting weapon, every outfit beats First-Aid Rae's
+In autopilot tests over 5 minutes with only her starting weapon, every outfit beats Support Bear Rae's
 Cuddle Zone. Sleepy Rosie is the gentlest (she controls the crowd rather than killing it), and
 Goth, Cosplay and Fancy hit hardest.
 
