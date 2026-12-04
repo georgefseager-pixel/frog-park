@@ -1,0 +1,573 @@
+'use strict';
+// Weapon behaviours. Each weapon instance: { id, def, level, slot, timer, s (current stats), dmgDone }.
+// Projectiles live in G.projs, short-lived visuals / zones in G.fx.
+
+const Weapons = {
+  create(id, slot) {
+    const w = { id, def: WEAPONS[id], level: 1, slot, timer: 0.3, s: null, dmgDone: 0, burst: 0, burstT: 0, activeT: 0, angle: 0, side: 1 };
+    this.refresh(w);
+    return w;
+  },
+  // Recompute a weapon's stats from its level and the player's passives.
+  refresh(w) {
+    const b = Object.assign({}, w.def.base);
+    for (let i = 0; i < w.level - 1; i++) for (const k in w.def.levels[i]) b[k] += w.def.levels[i][k];
+    if (w.evo) for (const k in w.evo.add) b[k] += w.evo.add[k];
+    const S = G.stats;
+    w.s = {
+      damage: b.damage * S.might,
+      cooldown: Math.max(0.15, b.cooldown * S.cooldown),
+      amount: b.amount + S.amount,
+      area: b.area * S.area,
+      speed: b.speed,
+      pierce: b.pierce,
+      duration: b.duration * S.duration,
+      knockback: b.knockback,
+    };
+  },
+  // A maxed toy + its partner passive, out of a chest: it becomes its evolved form for the rest of the run.
+  evolve(w) {
+    w.evo = EVOS[w.id]; this.refresh(w);
+    G.run.evolved[w.id] = true;
+    if (w.evo.forever) w.activeT = 1e9;
+    FX.puff(G.player.x, G.player.y, '#ffd166', 30);
+  },
+  update(dt) {
+    for (const w of G.weapons) {
+      const T = TYPES[w.id];
+      if (T.tick) T.tick(w, dt);
+      if (T.fire) {
+        w.timer -= dt;
+        if (w.timer <= 0) {
+          if (T.fire(w) === false) w.timer = 0.15; // nothing to shoot at yet
+          else w.timer = Math.max(0.05, w.timer + w.s.cooldown);
+        }
+      }
+      if (w.burst > 0) {
+        w.burstT -= dt;
+        while (w.burst > 0 && w.burstT <= 0) {
+          T.shot(w, w.s.amount - w.burst);
+          w.burst--; w.burstT += T.burstGap;
+        }
+      }
+    }
+    this.updateProjs(dt);
+    this.updateFx(dt);
+  },
+
+  // ---------- projectiles ----------
+  spawnProj(o) {
+    const p = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, r: 6, life: 1, pierce: 1, rot: 0, spin: 0, grav: 0, hits: [], dead: false }, o);
+    G.projs.push(p);
+    return p;
+  },
+  updateProjs(dt) {
+    const projs = G.projs;
+    for (let i = 0; i < projs.length; i++) {
+      const p = projs[i];
+      if (p.dead) continue;
+      if (p.update) p.update(p, dt);
+      p.vy += p.grav * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.rot = p.faceVel ? Math.atan2(p.vy, p.vx) : p.rot + p.spin * dt;
+      if (p.trail) { p.trail.push(p.x, p.y); if (p.trail.length > 28) p.trail.splice(0, 2); }
+      p.life -= dt;
+      if (p.life <= 0) { p.dead = true; if (p.onEnd) p.onEnd(p); continue; }
+      if (p.noHit) continue;
+      G.grid.query(p.x, p.y, p.r + 50, e => {
+        if (e.ally || e.ghostOut) return false; // a smitten frog is on Rosie's side; a faded-out ghost isn't really there
+        const rr = p.r + e.r;
+        if (dist2(p.x, p.y, e.x, e.y) > rr * rr || p.hits.includes(e.id)) return false;
+        p.hits.push(e.id);
+        const sp = Math.hypot(p.vx, p.vy) || 1;
+        if (p.dmg > 0) Enemies.hit(e, p.dmg, p.w, p.vx / sp, p.vy / sp);
+        if (p.onHit && (!e.dead || p.hitDead)) p.onHit(e);
+        if (--p.pierce <= 0) { p.dead = true; return true; }
+        return false;
+      });
+    }
+    G.projs = projs.filter(p => !p.dead);
+  },
+  // ---------- effects / damage zones ----------
+  updateFx(dt) {
+    for (const f of G.fx) {
+      f.t += dt;
+      if (f.kind === 'pool') {
+        if (f.heal && dist2(f.x, f.y, G.player.x, G.player.y) < f.r * f.r) { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + f.heal * dt); }
+        f.tick -= dt;
+        if (f.tick <= 0) {
+          f.tick += 0.4;
+          areaDamage(f.x, f.y, f.r, f.dmg, f.w, 0);
+        }
+      }
+    }
+    G.fx = G.fx.filter(f => f.t < f.life);
+  },
+
+  drawGround(ctx) {
+    for (const f of G.fx) { // bubble bath puddles
+      if (f.kind !== 'pool') continue;
+      const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.15);
+      const r = f.r * (0.94 + 0.06 * Math.sin(f.t * 6));
+      ctx.globalAlpha = 0.5 * fade; ctx.fillStyle = '#bfe3ff';
+      ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#ffd1ec';
+      ctx.beginPath(); ctx.arc(f.x - r * 0.2, f.y - r * 0.15, r * 0.55, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4;
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2.4 + f.seed, d = r * (0.15 + 0.7 * ((j * 0.37 + f.seed) % 1));
+        const br = (2.5 + (j % 3) * 2) * (0.85 + 0.15 * Math.sin(f.t * 4 + j));
+        const bx = f.x + Math.cos(a) * d, by = f.y + Math.sin(a) * d * 0.8 - Math.sin(f.t * 3 + j) * 2;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx - br * 0.35, by - br * 0.35, br * 0.25, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (const w of G.weapons) if (w.id === 'aura') { // Cuddle Zone: a soft pink ring of hearts
+      const p = G.player, r = auraRadius(w), pulse = 1 + Math.sin(G.time * 5) * 0.03;
+      ctx.fillStyle = w.evo ? 'rgba(255,90,150,0.18)' : 'rgba(255,140,190,0.12)'; // Group Hug: deeper pink
+      ctx.strokeStyle = w.evo ? 'rgba(255,210,120,0.8)' : 'rgba(255,175,215,0.6)'; ctx.lineWidth = w.evo ? 3 : 2; ctx.setLineDash([5, 7]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * pulse, 0, TAU); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      const spr = Sprites.proj.heart, n = Math.max(5, Math.round(r / 14)), sz = spr.size;
+      for (let i = 0; i < n; i++) {
+        const a = G.time * 0.7 + i * TAU / n, bob = Math.sin(G.time * 4 + i) * 2;
+        ctx.drawImage(spr, p.x + Math.cos(a) * r * pulse - sz / 2, p.y + Math.sin(a) * r * pulse - sz / 2 + bob, sz, sz);
+      }
+    }
+  },
+  drawAir(ctx) {
+    for (const p of G.projs) {
+      if (p.trail && p.trail.length > 3) { // the strand of wool unravelling behind the ball
+        ctx.strokeStyle = p.trailCol; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(p.trail[0], p.trail[1]);
+        for (let j = 2; j < p.trail.length; j += 2) ctx.lineTo(p.trail[j], p.trail[j + 1] + Math.sin(j + G.time * 12) * 1.2);
+        ctx.stroke();
+      }
+      const spr = Sprites.proj[p.spr];
+      const sz = spr.size * (p.scale || 1);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      if (p.flap) ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(G.time * 22 + p.flap))); // George's moths flap
+      ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+      if (p.sparkle) { // Fancy Rosie's hearts glitter
+        ctx.fillStyle = '#fff';
+        for (let j = 0; j < 3; j++) {
+          const a = G.time * 5 + j * 2.1, d = sz * 0.55, g = 1.5 + 1.5 * Math.abs(Math.sin(G.time * 9 + j * 1.7));
+          const gx = p.x + Math.cos(a) * d, gy = p.y + Math.sin(a) * d;
+          ctx.fillRect(gx - g, gy - 0.5, g * 2, 1); ctx.fillRect(gx - 0.5, gy - g, 1, g * 2);
+        }
+      }
+    }
+    for (const w of G.weapons) if (w.id === 'orbit' && w.activeT > 0) {
+      orbitPositions(w).forEach((o, i) => {
+        const spr = Sprites.proj['pom' + (i % 5)], sz = spr.size * w.s.area * (1 + Math.sin(G.time * 9 + i) * 0.06);
+        ctx.drawImage(spr, o.x - sz / 2, o.y - sz / 2, sz, sz);
+      });
+    }
+    for (const f of G.fx) {
+      const k = f.t / f.life;
+      if (f.kind === 'slash') {
+        ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.side, 1);
+        ctx.globalAlpha = 1 - k * k;
+        ctx.fillStyle = f.duvet ? '#d9e8ff' : '#fdf3ff'; ctx.strokeStyle = f.duvet ? '#6f8fd0' : '#c3a8e0'; ctx.lineWidth = 2; // Duvet Day: a starry blue duvet
+        ctx.beginPath();
+        ctx.ellipse(f.w * 0.5, 0, f.w * 0.5, f.h * 0.5, 0, Math.PI * 1.05, Math.PI * 1.95 + k * 0.6);
+        ctx.ellipse(f.w * 0.5, f.h * 0.15, f.w * 0.45, f.h * 0.25, 0, Math.PI * 1.95 + k * 0.6, Math.PI * 1.05, true);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = '#e2cdf2'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(f.w * 0.5, f.h * 0.04, f.w * 0.46, f.h * 0.38, 0, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke(); ctx.setLineDash([]);
+        const fs = Sprites.proj.feather, fz = fs.size;
+        for (let j = 0; j < 4; j++) { // feathers fly out and drift
+          ctx.save(); ctx.translate(f.w * (0.25 + j * 0.2), -f.h * (0.35 + 0.1 * (j % 2)) - k * (14 + j * 6) + k * k * 20);
+          ctx.rotate(j * 1.3 + k * (j % 2 ? 3 : -3)); ctx.drawImage(fs, -fz / 2, -fz / 2, fz, fz); ctx.restore();
+        }
+        ctx.restore(); ctx.globalAlpha = 1;
+      } else if (f.kind === 'flop') { // Flopsy's yell: a pink shockwave
+        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = '#ff93c4'; ctx.lineWidth = 6 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.25 + 0.75 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.1 + 0.75 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'strike') { // a wishing star drops in, then bursts into little stars
+        const fall = Math.min(1, k / 0.3), cx = f.sx + (f.x - f.sx) * fall, cy = f.sy + (f.y - f.sy) * fall;
+        const spr = Sprites.proj.star;
+        ctx.lineCap = 'round';
+        for (const [col, lw] of [['rgba(255,150,205,', 8], ['rgba(255,250,200,', 3.5]]) { // pink glow, bright core
+          ctx.strokeStyle = col + (0.95 * (1 - k)) + ')'; ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(cx - (f.x - f.sx) * 0.4, cy - (f.y - f.sy) * 0.4); ctx.lineTo(cx, cy); ctx.stroke();
+        }
+        if (fall < 1) ctx.drawImage(spr, cx - spr.size / 2, cy - spr.size / 2, spr.size, spr.size);
+        else {
+          const kk = (k - 0.3) / 0.7;
+          ctx.globalAlpha = 0.4 * (1 - kk); ctx.fillStyle = '#fff2a8';
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.6 + kk * 0.6), 0, TAU); ctx.fill();
+          ctx.globalAlpha = 1 - kk;
+          const big = spr.size * (1 + kk * 0.3);
+          ctx.drawImage(spr, f.x - big / 2, f.y - big / 2, big, big);
+          const sm = spr.size * 0.45;
+          for (let i = 0; i < 6; i++) {
+            const a = i * TAU / 6 + 0.3, d = f.r * (0.3 + kk * 0.9);
+            ctx.drawImage(spr, f.x + Math.cos(a) * d - sm / 2, f.y + Math.sin(a) * d - sm / 2, sm, sm);
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else if (f.kind === 'word') { // a word that pops up and floats away (FIRED!)
+        ctx.globalAlpha = 1 - k * k; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#1b2a4a'; ctx.fillStyle = f.col;
+        ctx.strokeText(f.text, f.x, f.y - k * 24); ctx.fillText(f.text, f.x, f.y - k * 24);
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'lullaby') { // a soft pink puff
+        ctx.globalAlpha = 0.45 * (1 - k); ctx.fillStyle = '#ffd6ec';
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.sqrt(k)), 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + 0.5 * Math.sqrt(k)), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'heartbreak') { // Goth Rosie: a broken heart goes bang
+        ctx.globalAlpha = 0.85 * (1 - k); ctx.strokeStyle = '#9b4dd6'; ctx.lineWidth = 5 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.2 + 0.8 * Math.sqrt(k)), 0, TAU); ctx.stroke();
+        const L = Sprites.proj.heartL, R = Sprites.proj.heartR, hz = L.size * 1.3, sp = 22 * k;
+        ctx.globalAlpha = 1 - k * k;
+        ctx.save(); ctx.translate(f.x - sp, f.y - 6 + 30 * k * k); ctx.rotate(-0.6 * k); ctx.drawImage(L, -hz / 2, -hz / 2, hz, hz); ctx.restore();
+        ctx.save(); ctx.translate(f.x + sp, f.y - 6 + 30 * k * k); ctx.rotate(0.6 * k); ctx.drawImage(R, -hz / 2, -hz / 2, hz, hz); ctx.restore();
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'boom') {
+        ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+  },
+};
+
+// Damage everything within radius r of (x, y). kb: knockback strength (pushes away from the centre).
+function areaDamage(x, y, r, dmg, w, kb) { // returns how many it hit
+  let n = 0;
+  G.grid.query(x, y, r + 50, e => {
+    const rr = r + e.r * 0.5;
+    const d2 = dist2(x, y, e.x, e.y);
+    if (d2 > rr * rr) return false;
+    const d = Math.sqrt(d2) || 1;
+    if (dmg > 0) Enemies.hit(e, dmg, w, (e.x - x) / d, (e.y - y) / d, kb);
+    else if (!e.straight) { const k = kb * (e.def.kb !== undefined ? e.def.kb : 1); e.kx += (e.x - x) / d * 260 * k; e.ky += (e.y - y) / d * 260 * k; }
+    n++;
+    return false;
+  });
+  return n;
+}
+function auraRadius(w) { return 55 * w.s.area; }
+function orbitPositions(w) {
+  const n = w.s.amount, R = 72 * w.s.area, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = w.angle + i * TAU / n;
+    out.push({ x: G.player.x + Math.cos(a) * R, y: G.player.y + Math.sin(a) * R });
+  }
+  return out;
+}
+// ---------- Spooked (George's moths) ----------
+// A spooked frog has e.spook seconds left: it runs away from George (Enemies.spooked), can't hurt him, and crashes into
+// other frogs, hurting both and knocking the other one back. His other toys still hit it. Fright Night spreads the fear.
+// Each George outfit changes how it works (`fear` on the outfit): crash (the moth jumper), cosy (Comfy: each scare heals him a
+// little), fired (Work: a frog that runs off the screen is gone for good), fling (Superhero: frogs are flung away like
+// cannonballs), orbit (Fancy: moths circle him first), bleary (Sleepy: no glasses, so twice the moths, flying any old way).
+const FEAR_TIME = { fling: 0.8 };
+const fearMode = () => (G.kit && G.kit.fear) || 'crash';
+function spookFrog(e, w, spread) {
+  if (e.dead || e.def.boss || e.straight || e.def.shy || e.down > 0) return; // bosses aren't scared of a moth; swarms fly straight past; Gecko is scared enough
+  const mode = fearMode();
+  const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1) * (FEAR_TIME[mode] || 1);
+  if (!(e.spook > 0)) {
+    G.run.spooks++; e.crashT = 0.15; Sfx.eek();
+    if (mode === 'cosy') { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + 2); }
+    if (mode === 'fling') { // super strength: sent flying straight away from him
+      const p = G.player, dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) || 1, k = e.def.elite ? 0.5 : 1;
+      e.flx = dx / l * 460 * k; e.fly = dy / l * 460 * k;
+    }
+  }
+  e.spook = Math.max(e.spook || 0, t); e.spookW = w; e.spookSpread = !!(w.evo && !spread);
+  e.flapT = rand(0, 6);
+}
+
+// ---------- Smitten (Rosie's hearts) ----------
+// A smitten frog has e.charm seconds left. In most outfits it's an ally (e.ally): it ignores Rosie, goes for other
+// frogs and the rest of her toys leave it alone (Enemies.charmed moves it). Sleepy Rosie's hearts just send frogs to sleep.
+const LOVE_SPR = { fight: 'love', break: 'loveGoth', sleep: 'loveSleep', line: 'love', spirit: 'love', dazzle: 'loveFancy' };
+const LOVE_TIME = { sleep: 2, break: 0.7, dazzle: 0.75 }; // how long a charm lasts, compared with the base outfit
+const loveMode = () => (G.kit && G.kit.love) || 'fight';
+function charmFrog(e, w, mode = loveMode()) {
+  if (e.dead || e.def.boss || e.straight || e.def.shy || e.down > 0) return; // bosses are too proud; swarms fly straight past; Gecko is far too shy
+  let t = w.s.duration * (LOVE_TIME[mode] || 1) * (e.def.elite ? 0.4 : 1);
+  if (!(e.charm > 0)) { e.charmT0 = G.time; G.run.charms++; e.biteT = 0.2; e.foe = null; Sfx.smooch(); }
+  e.charm = Math.max(e.charm || 0, t); e.charmW = w; e.charmMode = mode; e.ally = mode !== 'sleep';
+  e.kx = e.ky = 0;
+}
+function uncharmFrog(e) {
+  const w = e.charmW, mode = e.charmMode;
+  e.charm = 0; e.ally = false; e.foe = null; e.lead = null;
+  if (mode === 'break' && !e.dead) { // Goth Rosie: the heart breaks with a bang (the frog itself included)
+    const r = 62 * w.s.area;
+    G.fx.push({ kind: 'heartbreak', x: e.x, y: e.y - e.r * 0.4, r, t: 0, life: 0.5 });
+    areaDamage(e.x, e.y, r, w.s.damage * 2 * (w.evo ? w.evo.devoted : 1), w, 0.8);
+    Sfx.heartbreak();
+  }
+}
+// Cosplay Rosie: a smitten frog's spirit floats out when it's defeated and charms the next frog
+function loveSpirit(e) {
+  const w = e.charmW;
+  let best = null, bd = 320 * 320;
+  for (const o of G.enemies) {
+    if (o.dead || o === e || o.charm > 0 || o.straight || o.def.boss) continue;
+    const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+  }
+  if (!best) return;
+  const dx = best.x - e.x, dy = best.y - e.y, l = Math.hypot(dx, dy) || 1, sp = 190;
+  Weapons.spawnProj({ w, spr: 'loveSpirit', x: e.x, y: e.y - e.r, vx: dx / l * sp, vy: dy / l * sp, r: 9, life: 2, pierce: 1, dmg: 0,
+    trail: [], trailCol: 'rgba(190,160,255,.55)', onHit: o => charmFrog(o, w, 'spirit') });
+}
+function nearestEnemies(n, range) {
+  const p = G.player, r2 = range * range, list = [];
+  for (const e of G.enemies) {
+    if (e.dead || e.ally || e.ghostOut) continue;
+    const d = dist2(p.x, p.y, e.x, e.y);
+    if (d < r2) list.push({ e, d });
+  }
+  list.sort((a, b) => a.d - b.d);
+  return list.slice(0, n).map(o => o.e);
+}
+
+const TYPES = {
+  bolt: {
+    burstGap: 0.08,
+    fire(w) {
+      if (w.evo) { w.burst = w.s.amount; w.burstT = 0; w.angle += 0.37; return; } // Button Storm: a spinning ring
+      const targets = nearestEnemies(w.s.amount, 520);
+      if (!targets.length) return false;
+      w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player;
+      let dx, dy;
+      if (w.evo) { const a = w.angle + i * TAU / w.s.amount; dx = Math.cos(a); dy = Math.sin(a); }
+      else {
+        let t = w.targets[i % w.targets.length];
+        if (!t || t.dead) t = nearestEnemies(1, 600)[0];
+        if (t) { dx = t.x - p.x; dy = t.y - p.y; } else { dx = p.faceX; dy = p.faceY; }
+      }
+      const l = Math.hypot(dx, dy) || 1, sp = 380 * w.s.speed;
+      Weapons.spawnProj({ w, spr: 'button' + (w.evo ? i % 5 : randInt(0, 4)), x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 9,
+        dmg: w.s.damage, pierce: w.s.pierce, life: w.s.duration });
+    },
+  },
+  plaster: {
+    burstGap: 0.09,
+    fire(w) {
+      const targets = nearestEnemies(w.s.amount, 480);
+      if (!targets.length) return false;
+      w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead) t = nearestEnemies(1, 520)[0];
+      if (!t) return;
+      const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1, sp = 330 * w.s.speed;
+      Weapons.spawnProj({ w, spr: 'plaster', x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 7 * w.s.area, scale: w.s.area, spin: 10,
+        dmg: w.s.damage, pierce: w.s.pierce, life: 1.6,
+        onHit: e => { e.plaster = { t: w.s.duration, k: 0.5, dmg: w.s.damage * 0.5, w, rot: rand(-0.7, 0.7), freeze: !!w.evo && !e.def.boss && !e.def.elite }; } });
+    },
+  },
+  wool: {
+    burstGap: 0.12,
+    fire(w) {
+      const targets = nearestEnemies(w.s.amount, 460);
+      if (!targets.length) return false;
+      w.targets = targets; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead) t = nearestEnemies(1, 500)[0];
+      if (!t) return;
+      const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1, sp = 340 * w.s.speed, c = i % WOOL_PAL.length;
+      Weapons.spawnProj({ w, spr: 'wool' + c, x: p.x, y: p.y, vx: dx / l * sp, vy: dy / l * sp, r: 8 * w.s.area, scale: w.s.area, spin: 8,
+        dmg: w.s.damage, pierce: w.s.pierce, life: 1.4, trail: [], trailCol: WOOL_PAL[c][0], hitDead: true,
+        onHit(e) { // bounce on to the nearest frog it hasn't hit yet
+          if (w.evo && !e.dead && !e.def.boss) { e.slowT = w.evo.tangle; e.slowK = 0.35; e.zz = false; } // Cat's Cradle: tangled up
+          let best = null, bd = 230 * 230;
+          G.grid.query(e.x, e.y, 230, o => {
+            if (o === e || o.dead || this.hits.includes(o.id)) return false;
+            const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+            return false;
+          });
+          if (!best) { this.pierce = 1; return; } // nothing to bounce to: stop here
+          const ex = best.x - e.x, ey = best.y - e.y, el = Math.hypot(ex, ey) || 1;
+          this.vx = ex / el * sp; this.vy = ey / el * sp; this.x = e.x; this.y = e.y;
+          this.life = Math.max(this.life, 0.9);
+        } });
+    },
+  },
+  knife: {
+    burstGap: 0.07,
+    fire(w) { w.burst = w.s.amount; w.burstT = 0; },
+    shot(w, i) {
+      const p = G.player, back = w.evo && i % 2 ? -1 : 1, fx = p.faceX * back, fy = p.faceY * back, off = rand(-10, 10), sp = 620 * w.s.speed;
+      Weapons.spawnProj({ w, spr: 'carrot', x: p.x - fy * off, y: p.y + fx * off, vx: fx * sp, vy: fy * sp, r: 6 * w.s.area, scale: w.s.area,
+        rot: Math.atan2(fy, fx), dmg: w.s.damage, pierce: w.s.pierce, life: 0.9 * w.s.duration });
+    },
+  },
+  slash: {
+    burstGap: 0.14,
+    fire(w) { w.burst = w.s.amount; w.burstT = 0; w.side = G.player.faceX >= 0 ? 1 : -1; },
+    shot(w, i) {
+      const sleepy = w.evo && w.evo.sleep;
+      const p = G.player, side = i % 2 ? -w.side : w.side;
+      const len = 150 * w.s.area, h = 46 * w.s.area, y = p.y - Math.floor(i / 2) * 26;
+      G.fx.push({ kind: 'slash', x: p.x + side * 6, y, w: len, h, side, t: 0, life: 0.2, duvet: !!w.evo });
+      G.grid.query(p.x + side * len / 2, y, len / 2 + 50, e => {
+        const dx = (e.x - p.x) * side;
+        if (dx > -e.r && dx < len + e.r && Math.abs(e.y - y) < h / 2 + e.r) {
+          Enemies.hit(e, w.s.damage, w, side, 0);
+          if (sleepy && !e.dead && !e.def.boss) { e.slowT = sleepy; e.slowK = 0.12; e.zz = true; } // nods off
+        }
+        return false;
+      });
+    },
+  },
+  orbit: {
+    fire(w) { w.activeT = w.evo ? 1e9 : w.s.duration; w.timer = w.s.duration; },
+    tick(w, dt) {
+      if (w.activeT <= 0) return;
+      w.activeT -= dt;
+      w.angle += 3.4 * w.s.speed * dt;
+      const hitR = 11 * w.s.area;
+      for (const o of orbitPositions(w)) {
+        G.grid.query(o.x, o.y, hitR + 50, e => {
+          const rr = hitR + e.r;
+          if (dist2(o.x, o.y, e.x, e.y) > rr * rr || G.time - e.hitT[w.slot] < 0.45) return false;
+          e.hitT[w.slot] = G.time;
+          const dx = e.x - G.player.x, dy = e.y - G.player.y, l = Math.hypot(dx, dy) || 1;
+          Enemies.hit(e, w.s.damage, w, dx / l, dy / l);
+          return false;
+        });
+      }
+    },
+  },
+  aura: {
+    fire(w) {
+      const n = areaDamage(G.player.x, G.player.y, auraRadius(w), w.s.damage, w, w.s.knockback);
+      if (w.evo && n) { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + Math.min(2, n * w.evo.lifesteal)); } // Group Hug
+    },
+  },
+  axe: {
+    burstGap: 0.1,
+    fire(w) { w.burst = w.s.amount; w.burstT = 0; },
+    shot(w, i) {
+      const p = G.player, sp = w.s.speed;
+      const dir = i % 2 ? -1 : 1;
+      Weapons.spawnProj({ w, spr: 'plane', faceVel: true, x: p.x, y: p.y, vx: (dir * (40 + i * 30) + rand(-30, 30)) * sp, vy: -470 * sp, grav: 760 * sp * sp,
+        r: 12 * w.s.area, scale: w.s.area, spin: 7 * dir, dmg: w.s.damage, pierce: w.s.pierce, life: 2.2 });
+    },
+  },
+  storm: {
+    fire(w) {
+      const v = G.view, cand = G.enemies.filter(e => !e.dead && !e.ally && !e.ghostOut && Math.abs(e.x - G.player.x) < v.hw && Math.abs(e.y - G.player.y) < v.hh);
+      if (!cand.length) return false;
+      for (let i = 0; i < w.s.amount && cand.length; i++) {
+        const e = cand.splice(Math.floor(Math.random() * cand.length), 1)[0];
+        const r = 38 * w.s.area;
+        G.fx.push({ kind: 'strike', x: e.x, y: e.y, r, sx: e.x + rand(-90, 90), sy: e.y - 260, t: 0, life: 0.5 });
+        areaDamage(e.x, e.y, r, w.s.damage, w, 0);
+      }
+      Sfx.twinkle();
+    },
+  },
+  love: { // Smitten: hearts at the nearest frogs that aren't smitten yet
+    burstGap: 0.12,
+    fire(w) {
+      const t = nearestEnemies(12, 440).filter(e => !(e.charm > 0) && !e.straight);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player, mode = loveMode();
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead || t.charm > 0) t = nearestEnemies(12, 480).find(e => !(e.charm > 0) && !e.straight);
+      if (!t) return;
+      const sy = p.y - 8, dx = t.x - p.x, dy = t.y - sy, l = Math.hypot(dx, dy) || 1, sp = 300 * w.s.speed;
+      const dazzle = mode === 'dazzle';
+      Weapons.spawnProj({ w, spr: LOVE_SPR[mode], x: p.x, y: sy, vx: dx / l * sp, vy: dy / l * sp, r: 8 * w.s.area, scale: w.s.area,
+        dmg: w.s.damage, pierce: w.s.pierce + (dazzle ? 2 : 0), life: 1.6, hitDead: dazzle, sparkle: dazzle,
+        onHit(e) {
+          charmFrog(e, w);
+          if (mode === 'sleep') { // Sleepy Rosie: the heart bursts into a sleepy puff
+            const r = 42 * w.s.area;
+            G.fx.push({ kind: 'lullaby', x: e.x, y: e.y, r, t: 0, life: 0.5 });
+            G.grid.query(e.x, e.y, r + 30, o => { if (o !== e && dist2(e.x, e.y, o.x, o.y) < (r + o.r * 0.5) ** 2) charmFrog(o, w); return false; });
+            areaDamage(e.x, e.y, r, w.s.damage, w, 0);
+          }
+          if (!dazzle) return;
+          let best = null, bd = 220 * 220; // Fancy Rosie: bounce on to the next frog that isn't smitten yet
+          G.grid.query(e.x, e.y, 220, o => {
+            if (o === e || o.dead || o.charm > 0 || o.straight || this.hits.includes(o.id)) return false;
+            const d = dist2(e.x, e.y, o.x, o.y); if (d < bd) { bd = d; best = o; }
+            return false;
+          });
+          if (!best) { this.pierce = 1; return; }
+          const ex = best.x - e.x, ey = best.y - e.y, el = Math.hypot(ex, ey) || 1;
+          this.vx = ex / el * sp; this.vy = ey / el * sp; this.x = e.x; this.y = e.y; this.life = Math.max(this.life, 0.9);
+        } });
+    },
+  },
+  moth: { // Spooked: moths flutter off towards the nearest frogs that aren't scared yet
+    burstGap: 0.14,
+    fire(w) {
+      const t = nearestEnemies(12, 420).filter(e => !(e.spook > 0) && !e.straight);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount * (fearMode() === 'bleary' ? 2 : 1); w.burstT = 0; Sfx.flutter();
+    },
+    shot(w, i) {
+      const p = G.player, mode = fearMode(), blind = mode === 'bleary', ring = mode === 'orbit';
+      let t = blind ? null : w.targets[i % w.targets.length];
+      if (!blind && (!t || t.dead || t.spook > 0)) t = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
+      if (!blind && !t) return;
+      const sp = 300 * w.s.speed;
+      // set off at a slant, then home in (Sleepy George can't see without his glasses: any old way, no homing)
+      const a0 = blind ? rand(0, TAU) : Math.atan2(t.y - p.y, t.x - p.x) + rand(-0.9, 0.9);
+      Weapons.spawnProj({ w, spr: 'moth', x: p.x, y: p.y - 10, vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, r: 8 * w.s.area, scale: w.s.area,
+        faceVel: true, flap: rand(0, 6), dmg: w.s.damage, pierce: w.s.pierce, life: ring ? 3.4 : blind ? 1.6 : 2, target: t, wob: rand(0, 6),
+        circle: ring ? 1.4 : 0, ang: a0,
+        update(q, dt) {
+          if (q.circle > 0) { // Fancy George: the moths can't resist his fluffy jumper and circle him first
+            q.circle -= dt; q.ang += 3.2 * dt;
+            const R = 46 * w.s.area, cx = p.x + Math.cos(q.ang) * R, cy = p.y - 8 + Math.sin(q.ang) * R * 0.8;
+            q.vx = -Math.sin(q.ang) * R * 3.2; q.vy = Math.cos(q.ang) * R * 2.56;
+            q.x = cx - q.vx * dt; q.y = cy - q.vy * dt;
+            if (q.circle <= 0) q.target = nearestEnemies(12, 460).find(e => !(e.spook > 0) && !e.straight);
+            return;
+          }
+          if (!blind && (!q.target || q.target.dead)) q.target = nearestEnemies(1, 300)[0];
+          const T = blind ? null : q.target; q.wob += dt * 9;
+          let dx = Math.cos(q.wob) * 0.6, dy = Math.sin(q.wob * 1.3) * 0.6;
+          if (blind) { dx += q.vx / sp * 2; dy += q.vy / sp * 2; } // keeps going roughly the way it set off
+          if (T) { const tx = T.x - q.x, ty = T.y - q.y, l = Math.hypot(tx, ty) || 1; dx += tx / l * 2; dy += ty / l * 2; }
+          const k = Math.min(1, dt * 6), l = Math.hypot(dx, dy) || 1;
+          q.vx += (dx / l * sp - q.vx) * k; q.vy += (dy / l * sp - q.vy) * k;
+        },
+        onHit: e => spookFrog(e, w) });
+    },
+  },
+  pool: {
+    burstGap: 0.12,
+    fire(w) { w.burst = w.s.amount; w.burstT = 0; },
+    shot(w, i) {
+      const p = G.player;
+      const near = nearestEnemies(8, 280);
+      let tx, ty;
+      if (w.evo && i === 0) { tx = p.x + rand(-20, 20); ty = p.y + rand(-20, 20); } // Hot Tub: one lands right by her
+      else if (near.length) { const e = pick(near); tx = e.x; ty = e.y; }
+      else { const a = rand(0, TAU), d = rand(40, 160); tx = p.x + Math.cos(a) * d; ty = p.y + Math.sin(a) * d; }
+      const T = 0.4;
+      Weapons.spawnProj({ w, spr: 'bottle', x: p.x, y: p.y, vx: (tx - p.x) / T, vy: (ty - p.y) / T - 300 * T, grav: 600,
+        spin: 12, life: T, noHit: true,
+        onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration, seed: rand(0, 10), heal: w.evo ? w.evo.heal : 0 }) });
+    },
+  },
+};
