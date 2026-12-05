@@ -403,7 +403,7 @@ function draw() {
   Weapons.drawAir(ctx);
   Enemies.drawShots(ctx);
   FX.draw(ctx);
-  if (G.stage.night) drawNight(p);
+  if (G.stage.night) { drawNight(p); Pickups.drawGlow(ctx); }
   drawYell();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawScreenOverlay();
@@ -419,12 +419,13 @@ function resize() {
 
 let lastT = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000);
+  requestAnimationFrame(frame); // asked for first, so one bad frame can never stop the game
+  // never negative: right after a menu closes, the frame's timestamp can be a little before the moment play resumed
+  const dt = clamp((now - lastT) / 1000, 0, 0.05);
   lastT = now;
   if (G.state === 'play') Game.update(dt);
   draw();
   if (G.state !== 'title') UI.hud();
-  requestAnimationFrame(frame);
 }
 
 window.addEventListener('resize', resize);
