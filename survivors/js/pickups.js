@@ -78,4 +78,30 @@ const Pickups = {
       ctx.drawImage(spr, it.x - s / 2, it.y - s / 2 + bob, s, s);
     }
   },
+  // At night (the Graveyard) everything on the floor glows, so it isn't lost in the dark: a soft halo,
+  // then the pickup again on top of the darkness at full brightness
+  drawGlow(ctx) {
+    const v = G.view, p = G.player;
+    if (!this.halos) {
+      const halo = rgb => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+        const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.35, `rgba(${rgb},.35)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; };
+      this.halos = { gem: [halo('90,169,255'), halo('95,211,107'), halo('255,90,106')], heal: halo('255,110,140'), magnet: halo('255,120,120'),
+        bomb: halo('255,200,120'), button: halo('255,214,102'), chest: halo('255,209,102') };
+    }
+    const pulse = 0.85 + 0.15 * Math.sin(G.time * 4);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * pulse;
+    for (const g of G.gems) {
+      if (Math.abs(g.x - p.x) > v.hw + 20 || Math.abs(g.y - p.y) > v.hh + 20) continue;
+      const tier = g.v < 5 ? 0 : g.v < 25 ? 1 : 2, s = 30 + tier * 8;
+      ctx.drawImage(this.halos.gem[tier], g.x - s / 2, g.y - s / 2, s, s);
+    }
+    for (const it of G.items) {
+      if (Math.abs(it.x - p.x) > v.hw + 30 || Math.abs(it.y - p.y) > v.hh + 30) continue;
+      const h = this.halos[it.kind] || this.halos.button, s = it.kind === 'chest' ? 90 : 60;
+      ctx.drawImage(h, it.x - s / 2, it.y - s / 2, s, s);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    this.draw(ctx);
+  },
 };

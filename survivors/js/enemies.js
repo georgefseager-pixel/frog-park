@@ -363,7 +363,9 @@ const Enemies = {
           col = 1 + (n < a.frames ? n : 2 * a.frames - 2 - n);
         }
         const left = e.face < 0;
-        const sheet = left ? (fl ? A.flashFlip : A.flip) : (fl ? A.flash : A.img);
+        // a hit turns the frog white for a moment; at night (where a solid white frog strobes against the dark) it's a tint instead
+        const soft = fl && G.stage.night, base = left ? A.flip : A.img, white = left ? A.flashFlip : A.flash;
+        const sheet = fl && !soft ? white : base;
         if (left) col = a.cols - 1 - col;
         // shadow, then the frog standing on it (Frighead floats and bobs above its shadow)
         const lift = d.float ? 14 + Math.sin(t * 4 + e.phase) * 4 : a.hop ? Math.abs(Math.sin(t * 7 + e.phase)) * 6 : 0;
@@ -389,11 +391,15 @@ const Enemies = {
           const ga = e.ghostA ?? 0.85, out = (0.85 - ga) / 0.65;
           ctx.globalAlpha = ga; wav = Math.sin(t * 9 + e.phase * 5) * 3 * out;
         }
-        if (e.down > 0) { // a heap on the floor, rattling as it pulls itself back up
-          const up = Math.max(0, 1 - e.down / 0.6), jig = e.down < 0.6 ? Math.sin(t * 60) * 1.5 : 0;
-          ctx.save(); ctx.translate(e.x + jig, fy); ctx.scale(1.2 - 0.2 * up, 0.34 + 0.66 * up * up);
-          ctx.drawImage(sheet, col * c, 0, c, c, -s / 2, -footY * a.scale, s, s); ctx.restore();
-        } else ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2 + wav, fy - footY * a.scale - lift, s, s);
+        const a0 = ctx.globalAlpha;
+        for (const img of soft ? [sheet, white] : [sheet]) {
+          if (img === white && soft) ctx.globalAlpha = a0 * 0.4;
+          if (e.down > 0) { // a heap on the floor, rattling as it pulls itself back up
+            const up = Math.max(0, 1 - e.down / 0.6), jig = e.down < 0.6 ? Math.sin(t * 60) * 1.5 : 0;
+            ctx.save(); ctx.translate(e.x + jig, fy); ctx.scale(1.2 - 0.2 * up, 0.34 + 0.66 * up * up);
+            ctx.drawImage(img, col * c, 0, c, c, -s / 2, -footY * a.scale, s, s); ctx.restore();
+          } else ctx.drawImage(img, col * c, 0, c, c, e.x - s / 2 + wav, fy - footY * a.scale - lift, s, s);
+        }
         ctx.globalAlpha = 1;
         if (d.shy && e.shy === 'pant') { // puffed out: little sweat drops
           ctx.fillStyle = '#bfe8ff';

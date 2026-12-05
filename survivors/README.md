@@ -109,7 +109,9 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 
 **The Graveyard is the hardest stage** (`hard` in its `STAGES` entry): every frog has 35% more health and hits
 25% harder, and 15% more of them turn up. It's night there (`night: true`): the edges of the screen are dark,
-with a pool of light round the bunny and warm glows round the lamp posts and pumpkins. Skelefrogs and
+with a pool of light round the bunny and warm glows round the lamp posts and pumpkins. Gems, hearts, buttons and
+everything else on the floor glow in the dark and sit on top of it, so they're never lost (`Pickups.drawGlow`), and a
+hit tints a frog white instead of turning it solid white, which strobed against the dark. Skelefrogs and
 Zombiggle (`revive` on the frog) fall into a heap the first time they're beaten and pull themselves back
 together a couple of seconds later with part of their health, unless you smash the heap first. Boogles (`ghost`)
 fade out now and then (gradually, with a wisp of mist, wavering while they're gone), and while they're faded your
