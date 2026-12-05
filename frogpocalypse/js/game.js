@@ -44,6 +44,7 @@ const Game = {
     UI.hudCache = {};
     UI.spotQ = []; // Frog Book pop-ups never carry over from a previous run
     UI.closeAll();
+    Music.play(G.stage.id in SONGS ? G.stage.id : 'house', 0, true); Music.duck(null); G.musicT = 0;
     $('hud').classList.remove('hidden');
     resize();
     // Debug / testing helpers: ?t=300 starts 5 minutes in
@@ -58,6 +59,7 @@ const Game = {
     UI.showBest();
     UI.open('title');
     UI.menuPops();
+    Music.play('title', 3, true);
   },
 
   computeStats() {
@@ -105,6 +107,11 @@ const Game = {
     Enemies.updateShots(dt);
     Pickups.update(dt);
     FX.update(dt);
+    if ((G.musicT -= dt) <= 0) { // the band follows the run: how far in, and which boss (if any) is about
+      G.musicT = 0.5;
+      const boss = G.enemies.find(e => e.def.boss && !e.dead);
+      Music.update(G.time, boss ? Math.max(0, G.stage.bosses.indexOf(boss.type)) : -1);
+    }
     const CH = G.hero;
     if (p.checkT > 0) p.checkT -= dt;
     if (p.yell >= 0) { p.yell += dt; if (p.yell > yellTime(p.yellText)) p.yell = -1; }
@@ -237,9 +244,9 @@ const Game = {
   },
 
   // ---------- pause / end ----------
-  resume() { G.state = 'play'; UI.closeAll(); lastT = performance.now(); },
+  resume() { G.state = 'play'; UI.closeAll(); Music.duck(null); lastT = performance.now(); },
   togglePause() {
-    if (G.state === 'play') { G.state = 'paused'; Input.release(); UI.showPause(); }
+    if (G.state === 'play') { G.state = 'paused'; Input.release(); UI.showPause(); Music.duck('pause'); }
     else if (G.state === 'paused') this.resume();
   },
   die(win, quit) {
@@ -247,6 +254,7 @@ const Game = {
     G.state = 'over';
     Input.release();
     if (win) Sfx.win(); else if (!quit) Sfx.die();
+    Music.stop(win ? 0.15 : 1.2); Music.duck(null);
     let best = null, isBest = false;
     try { best = JSON.parse(localStorage.getItem('surv.best') || 'null'); } catch (_) {}
     if (!best || G.time > best.time || (Math.floor(G.time) === Math.floor(best.time) && G.kills > best.kills)) {
@@ -420,9 +428,11 @@ function frame(now) {
 
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (G.state === 'play') Game.togglePause(); }
-  else UI.checkUpdate(); // back on the home screen app: has a new version come out?
+  if (document.hidden) { if (G.state === 'play') Game.togglePause(); if (Sfx.ctx) Sfx.ctx.suspend(); } // no music in the background
+  else { if (Sfx.ctx) Sfx.ctx.resume(); UI.checkUpdate(); } // back on the home screen app: has a new version come out?
 });
+// Browsers only play sound after a tap, so the first one anywhere starts the music
+for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => { Sfx.init(); Music.wake(); }, { passive: true });
 Save.load();
 Sprites.build();
 Sprites.buildYell(); Sprites.buildLogo(); Sprites.loadCostumes();
@@ -430,5 +440,6 @@ Sprites.loadEnemyArt();
 World.build();
 Input.init(canvas);
 UI.init();
+Music.play('title', 3);
 resize();
 requestAnimationFrame(frame);
