@@ -388,6 +388,7 @@ function draw() {
   ctx.fillStyle = '#1b2418'; ctx.fillRect(0, 0, W, H);
   if (!G.player || G.state === 'title') return;
   const p = G.player;
+  if (G.state !== 'play') shake = 0; // a hit just as a menu pops up (level-up, chest, pause) mustn't leave the screen shaking behind it
   const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
   ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, DPR * (W / 2 - p.x * ZOOM + sx), DPR * (H / 2 - p.y * ZOOM + sy));
   World.drawFloor(ctx);
