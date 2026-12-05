@@ -42,7 +42,8 @@ const UI = {
     $('quitBtn').onclick = () => Game.die(false, true);
     $('chestBtn').onclick = () => { if (this.guard()) Game.closeChest(); };
     for (const b of [$('muteBtn'), $('muteBtn2')]) b.onclick = () => { Sfx.init(); Sfx.setMuted(!Sfx.muted); this.syncMute(); try { localStorage.setItem('surv.muted', Sfx.muted ? '1' : ''); } catch (_) {} };
-    try { Sfx.muted = !!localStorage.getItem('surv.muted'); } catch (_) {}
+    for (const b of [$('musicBtn'), $('musicBtn2')]) b.onclick = () => { Sfx.init(); Music.setOn(!Music.on); Music.wake(); this.syncMute(); };
+    try { Sfx.muted = !!localStorage.getItem('surv.muted'); Music.on = localStorage.getItem('surv.music') !== 'off'; } catch (_) {}
     this.syncMute();
     // the live copy looks for a newer version on launch, every 10 minutes and whenever it's brought back up
     setTimeout(() => this.checkUpdate(), 1500);
@@ -62,6 +63,8 @@ const UI = {
   syncMute() {
     $('muteBtn').textContent = Sfx.muted ? '🔇' : '🔊';
     $('muteBtn2').textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on');
+    $('musicBtn').classList.toggle('off', !Music.on || Sfx.muted);
+    $('musicBtn2').textContent = 'Music: ' + (Music.on ? 'on' : 'off');
   },
 
   // An outfit's standing sprite on a small canvas; locked outfits are a dark silhouette.
@@ -458,12 +461,12 @@ const UI = {
     const rb = $('rerollBtn');
     rb.classList.toggle('hidden', !(G.rerolls > 0));
     rb.textContent = `🎲 Shake the box (${G.rerolls} left)`;
-    this.open('levelup');
+    this.open('levelup'); Music.duck('soft');
   },
   showChest(items, buttons) {
     $('chestItems').innerHTML = items.map(ch => `<div class="card ${ch.kind}">${this.cardHTML(ch)}</div>`).join('');
     $('chestBtns').innerHTML = buttons ? `+${buttons} ${btnIcon()} shiny buttons` : '';
-    this.open('chest');
+    this.open('chest'); Music.duck('soft');
   },
   invHTML(withDmg) {
     const rows = G.weapons.map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${withDmg ? Math.round(w.dmgDone).toLocaleString() + ' dmg' : ''}</span></div>`);
@@ -514,6 +517,7 @@ const UI = {
       .map(w => `<div><span>${iconHTML(w.def, 'inl')} ${wName(w)} <small>${w.evo ? '★' : 'LV ' + w.level}</small></span><span>${Math.round(w.dmgDone).toLocaleString()} dmg</span></div>`).join('');
     this.open('over');
     setTimeout(() => { if (G.state === 'over') this.menuPops(); }, win ? 2200 : 600);
+    setTimeout(() => { if (G.state === 'over') Music.play('title', 1, true); }, win ? 2600 : 1800);
   },
   // ---------- Sewing Box ----------
   buildShop() {

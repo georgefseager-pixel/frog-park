@@ -505,7 +505,7 @@ const Spawner = {
         const a = i / ev.count * TAU;
         Enemies.spawn(ev.enemy, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R);
       }
-      UI.banner(G.stage.ringText || 'Surrounded!');
+      UI.banner(G.stage.ringText || 'Surrounded!'); Music.fill();
     } else if (ev.type === 'swarm') {
       const a = rand(0, TAU), cx = Math.cos(a), cy = Math.sin(a);
       const R = Math.hypot(v.hw, v.hh) + 40, sp = 170;
@@ -514,7 +514,7 @@ const Spawner = {
         const x = p.x - cx * (R + back) - cy * off, y = p.y - cy * (R + back) + cx * off;
         Enemies.spawn(ev.enemy, x, y, { straight: { vx: cx * sp, vy: cy * sp }, life: (2 * R + 200) / sp });
       }
-      UI.banner(G.stage.swarmText || 'Here they come!');
+      UI.banner(G.stage.swarmText || 'Here they come!'); Music.fill();
     }
   },
 };

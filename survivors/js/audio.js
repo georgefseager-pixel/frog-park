@@ -15,7 +15,7 @@ const Sfx = {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   },
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.35; },
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.35; Music.sync(); },
   throttle(name, ms) {
     const now = performance.now();
     if (this.last[name] && now - this.last[name] < ms) return false;

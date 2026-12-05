@@ -125,6 +125,35 @@ New frog tricks: **Shelly**, **Jammy** and **Sponge** shrug off part of every hi
 **Duckle** zooms along in bursts; **Bubbles** pops into two Little Bubbles when beaten.
 The Sticker Book's debug unlock opens every stage too. Lifetime stats track your best time in each stage.
 
+## Music
+
+All the music is made in code by a little chiptune band (`js/music.js`, WebAudio, no music files): NES-style pulse
+waves for the tune, a thin pulse for the arpeggio, a triangle bass, a soft sawtooth pad, and drums made from noise
+and pitch drops. A song is a few bars of chords (`prog`), a bassline, an arpeggio pattern and a tune written as scale
+degrees in 8th notes, plus a drum groove (`SONGS` and `GROOVES`). Each has its own key, scale, tempo and feel:
+
+| Song | Where | Feel |
+|---|---|---|
+| Rae Rabbit | home screen (and quietly on the results screen) | C major, bouncy, the main theme |
+| Tiptoe House | The House | F major, swung and sneaky |
+| Sunny Side Up | The Garden | G major, four-on-the-floor dance |
+| Kitchen Funk | The Kitchen | D dorian, slow, swung funk |
+| Bubble Trouble | Bath Time | B♭ lydian, bubbly and dreamy |
+| Graveyard Shuffle | The Graveyard | A harmonic minor, spooky, with an organ pad |
+| Big Frog | every boss | E phrygian, a galloping fast riff, moved into the stage's key |
+
+**It builds as the run goes on** (`MUSIC_LEVELS`): for the first 40 seconds just the bass, a heartbeat kick and a
+held chord; then hats, snare and the arpeggio; from 2:00 the tune; after the first boss, fills, open hats and a
+harmony a third under the tune; from 10:00 a key change up a whole step and busier hats; and for the last two minutes
+it's faster, the tune jumps up an octave and there's a crash every four bars. The tempo also creeps up a little across
+the whole run. Every third eight bars the tune drops out and the arpeggio takes over, so it doesn't wear thin.
+When a boss turns up the Big Frog theme takes over (faster for each boss) until it's beaten. Swarms and surrounds get
+a drum fill. Changes always wait for the next bar line, so they land on the beat. Pausing muffles it, level-ups and
+chests soften it, losing fades it out, and it stops when the app is in the background.
+
+The 🎵 button on the home screen (and *Music* in the pause menu) turns the music off and on, separately from the
+sound effects; 🔊 mutes everything. Browsers only allow sound after a tap, so the music starts with the first one.
+
 ## Progress between runs
 Everything below is saved in the browser (localStorage), so it carries over from run to run on the same device.
 
@@ -575,6 +604,7 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 - `icons/`: the app icon (see How to play it), every size made by `icons/make_icon.py` from `icons/rae-icon-128.png`
 - `js/input.js`: touch joystick, keyboard, gamepad
 - `js/audio.js`: placeholder sound effects (made in code)
+- `js/music.js`: the music: songs, the sequencer and the instruments (all made in code)
 - `js/util.js`: helpers and the spatial grid used for fast collision checks
 - `js/version.js`: the build id (`'dev'` here; stamped by `deploy.py` in the live copy)
 - `deploy.py`: copies the game into the live copy's folder, stamped with a new build id
