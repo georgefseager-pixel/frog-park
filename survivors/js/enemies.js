@@ -106,7 +106,11 @@ const Enemies = {
       }
       const ox = e.x, oy = e.y; // to replay this frame's movement past any furniture
       if (e.def.ghost) { // Boogle fades out for a moment now and then
-        if ((e.ghostT -= dt) <= 0) { e.ghostOut = !e.ghostOut; e.ghostT = e.ghostOut ? rand(1.2, 1.8) : rand(2.5, 4.5); }
+        if ((e.ghostT -= dt) <= 0) {
+          e.ghostOut = !e.ghostOut; e.ghostT = e.ghostOut ? rand(1.2, 1.8) : rand(2.5, 4.5);
+          FX.puff(e.x, e.y - 14, '#e4f1ff', 4); // a wisp of mist as he slips away (and back)
+        }
+        e.ghostA = (e.ghostA ?? 0.85) + ((e.ghostOut ? 0.2 : 0.85) - (e.ghostA ?? 0.85)) * Math.min(1, dt * 7); // fades, never snaps
       }
       if (e.down > 0) { // in a heap on the floor, pulling itself back together
         e.x += e.kx * dt; e.y += e.ky * dt; e.kx *= decay; e.ky *= decay;
@@ -380,12 +384,16 @@ const Enemies = {
           ctx.globalAlpha = 1;
         }
         const footY = d.float ? c * 0.75 : a.footY, fy = e.y + e.r * 0.8;
-        if (d.ghost) ctx.globalAlpha = e.ghostOut ? 0.22 : 0.85; // Boogle is a bit see-through, and very see-through when faded out
+        let wav = 0;
+        if (d.ghost) { // Boogle is a bit see-through, and fades right out now and then, wavering like a ghost while he's gone
+          const ga = e.ghostA ?? 0.85, out = (0.85 - ga) / 0.65;
+          ctx.globalAlpha = ga; wav = Math.sin(t * 9 + e.phase * 5) * 3 * out;
+        }
         if (e.down > 0) { // a heap on the floor, rattling as it pulls itself back up
           const up = Math.max(0, 1 - e.down / 0.6), jig = e.down < 0.6 ? Math.sin(t * 60) * 1.5 : 0;
           ctx.save(); ctx.translate(e.x + jig, fy); ctx.scale(1.2 - 0.2 * up, 0.34 + 0.66 * up * up);
           ctx.drawImage(sheet, col * c, 0, c, c, -s / 2, -footY * a.scale, s, s); ctx.restore();
-        } else ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2, fy - footY * a.scale - lift, s, s);
+        } else ctx.drawImage(sheet, col * c, 0, c, c, e.x - s / 2 + wav, fy - footY * a.scale - lift, s, s);
         ctx.globalAlpha = 1;
         if (d.shy && e.shy === 'pant') { // puffed out: little sweat drops
           ctx.fillStyle = '#bfe8ff';

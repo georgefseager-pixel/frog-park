@@ -112,7 +112,8 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 with a pool of light round the bunny and warm glows round the lamp posts and pumpkins. Skelefrogs and
 Zombiggle (`revive` on the frog) fall into a heap the first time they're beaten and pull themselves back
 together a couple of seconds later with part of their health, unless you smash the heap first. Boogles (`ghost`)
-fade out now and then, and while they're faded your toys pass straight through them.
+fade out now and then (gradually, with a wisp of mist, wavering while they're gone), and while they're faded your
+toys pass straight through them.
 
 **Gecko** (`gecko` in `ENEMIES`, `GECKO` in `js/data.js`) is a shy tie-dye frog who never fights. In about one run in
 four, at some point between 1:00 and 12:00, in any stage, he turns up just off the screen ("Psst... someone shy is
