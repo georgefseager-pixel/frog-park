@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Godsworn Academy</title>
+<meta name="claude:search" content="Godsworn Academy is a gothic life-sim role-playing game for phones, in early development. You walk a robed student around a walled academy courtyard in third person with a touch joystick, examine statues, doors and notices, and watch the day turn to night. Low-poly 3D with a dark, candle-lit look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Godsworn">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- In-game interface -->
+<div id="hud" class="hidden">
+  <div id="clock">
+    <div id="clock-day">Day 1</div>
+    <div id="clock-time">16:00 · Afternoon</div>
+    <div id="clock-place">The Cloister Quad</div>
+  </div>
+  <button id="btn-menu" class="round" aria-label="Menu">&#9776;</button>
+  <div id="stick"><div id="stick-knob"></div></div>
+  <button id="btn-act" class="hidden"><span id="act-label">Examine</span></button>
+  <div id="hint" class="hidden"></div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Text card: examining things, the arrival scene, later all dialogue -->
+<div id="card" class="hidden">
+  <div id="card-title"></div>
+  <div id="card-text"></div>
+  <div id="card-next">&#9662;</div>
+</div>
+
+<!-- Title screen -->
+<div id="title" class="screen">
+  <div class="crest">&#10013;</div>
+  <h1>Godsworn<br><span>Academy</span></h1>
+  <p class="motto">Unseen is unjudged</p>
+  <div class="buttons">
+    <button id="btn-continue" class="hidden">Continue</button>
+    <button id="btn-begin">Begin the year</button>
+  </div>
+  <p class="small" id="title-note">Phase 1 &middot; Walk the grounds</p>
+</div>
+
+<!-- Pause menu -->
+<div id="menu" class="screen hidden">
+  <h2>Paused</h2>
+  <div class="buttons">
+    <button id="btn-resume">Resume</button>
+    <button id="btn-quality">Graphics: auto</button>
+    <button id="btn-full">Full screen</button>
+    <button id="btn-restart">Start the year again</button>
+  </div>
+  <p class="small" id="menu-note"></p>
+</div>
+
+<div id="fade"></div>
+<div id="error" class="hidden"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/protagonist.js"></script>
+<script src="js/core.js"></script>
+<script src="js/input.js"></script>
+<script src="js/build.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

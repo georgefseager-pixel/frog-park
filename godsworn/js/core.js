@@ -1,0 +1,117 @@
+// ============================================================
+// core.js — the game's namespace, random numbers, saved state, the clock
+// ============================================================
+// Everything hangs off the global GW. Later phases add to GW.state (the
+// cast, bonds, standing...) and everything in it is saved.
+
+const GW = {};
+
+// ---------- Seeded random numbers ----------
+// The whole year is dealt from one seed, so a run can be replayed or shared.
+GW.rng = function (seed) {
+  let s = seed >>> 0;
+  const next = () => {            // mulberry32
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  next.range = (a, b) => a + (b - a) * next();
+  next.int = (a, b) => Math.floor(next.range(a, b + 1));
+  next.pick = (list) => list[Math.floor(next() * list.length)];
+  return next;
+};
+
+// ---------- Small maths helpers ----------
+GW.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+GW.lerp = (a, b, t) => a + (b - a) * t;
+GW.smooth = (t) => t * t * (3 - 2 * t);
+// shortest way round from angle a to angle b
+GW.angleDelta = (a, b) => {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+};
+// frame-rate independent easing: how far to move towards a target this frame
+GW.ease = (rate, dt) => 1 - Math.exp(-rate * dt);
+
+// ---------- Saved state ----------
+GW.SAVE_KEY = "godsworn.save.v1";
+GW.newState = function () {
+  return {
+    version: 1,
+    seed: (Math.random() * 0xffffffff) >>> 0,
+    day: 1,
+    minutes: 16 * 60,            // minutes since midnight; you arrive mid-afternoon
+    place: "quad",
+    player: { x: 0, z: 17, yaw: Math.PI },   // just inside the gate, facing the hall
+    arrived: false,              // has the arrival scene played
+    seen: {},                    // things examined
+    settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
+  };
+};
+GW.state = GW.newState();
+GW.hasSave = function () {
+  try { return !!localStorage.getItem(GW.SAVE_KEY); } catch (e) { return false; }
+};
+GW.save = function () {
+  try { localStorage.setItem(GW.SAVE_KEY, JSON.stringify(GW.state)); } catch (e) { /* private mode: play on unsaved */ }
+};
+GW.load = function () {
+  try {
+    const raw = localStorage.getItem(GW.SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1) return false;
+    const fresh = GW.newState();
+    GW.state = Object.assign(fresh, data);
+    GW.state.settings = Object.assign(GW.newState().settings, data.settings || {});
+    return true;
+  } catch (e) { return false; }
+};
+GW.wipe = function () {
+  try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* nothing to wipe */ }
+  const settings = GW.state.settings;
+  GW.state = GW.newState();
+  GW.state.settings = settings;
+};
+
+// ---------- The clock ----------
+// The Academy runs on bells. Each bell starts a block of the day; later
+// phases hang the timetable (classes, meals, curfew) on these blocks.
+GW.BELLS = [
+  { at: 5 * 60, name: "Dawn", toll: "The dawn bell", note: "Curfew lifts." },
+  { at: 7 * 60, name: "Morning", toll: "The morning bell", note: "Classes begin." },
+  { at: 12 * 60, name: "Midday", toll: "The midday bell", note: "The hall is open." },
+  { at: 14 * 60, name: "Afternoon", toll: "The afternoon bell", note: "Back to your lessons." },
+  { at: 18 * 60, name: "Dusk", toll: "The dusk bell", note: "The braziers are lit." },
+  { at: 20 * 60, name: "Evening", toll: "The evening bell", note: "Your time is your own." },
+  { at: 22 * 60, name: "Curfew", toll: "The curfew bell", note: "The proctors stop counting who is where." },
+];
+GW.GAME_MINUTES_PER_SECOND = 1.5;   // one academy day lasts 16 real minutes (for now)
+
+GW.clock = {
+  blockIndex(minutes) {
+    let idx = GW.BELLS.length - 1;                 // before dawn it is still last night's curfew
+    for (let i = 0; i < GW.BELLS.length; i++) if (minutes >= GW.BELLS[i].at) idx = i;
+    return idx;
+  },
+  block() { return GW.BELLS[this.blockIndex(GW.state.minutes)]; },
+  hours() { return GW.state.minutes / 60; },
+  label() {
+    const m = Math.floor(GW.state.minutes);
+    const hh = String(Math.floor(m / 60)).padStart(2, "0"), mm = String(m % 60).padStart(2, "0");
+    return hh + ":" + mm + " · " + this.block().name;
+  },
+  // Move time on. Returns the bell that just rang, if one did.
+  advance(dtSeconds) {
+    const st = GW.state;
+    const before = this.blockIndex(st.minutes);
+    st.minutes += dtSeconds * GW.GAME_MINUTES_PER_SECOND;
+    if (st.minutes >= 24 * 60) { st.minutes -= 24 * 60; st.day += 1; }
+    const after = this.blockIndex(st.minutes);
+    return after !== before ? GW.BELLS[after] : null;
+  },
+};

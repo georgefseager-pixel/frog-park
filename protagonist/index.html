@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Protagonist — model viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #120d0a; overflow: hidden; }
+  canvas { display: block; }
+  #hint { position: fixed; left: 16px; bottom: 12px; color: #a08a72; font: 14px Georgia, serif; }
+</style>
+</head>
+<body>
+<div id="hint">Drag to turn · scroll to zoom · 1 full body · 2 three-quarter · 3 portrait · 4 back</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="../godsworn/js/protagonist.js"></script>
+<script>
+// Moody torch-lit stage: dark warm background, orange torch key, cool rim.
+const params = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{
+  // vertical gradient backdrop
+  const c = document.createElement("canvas"); c.width = 2; c.height = 256;
+  const g = c.getContext("2d");
+  const grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, "#1a1410"); grd.addColorStop(0.6, "#2c2119"); grd.addColorStop(1, "#140f0c");
+  g.fillStyle = grd; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c);
+  scene.background = t;
+}
+scene.add(new THREE.HemisphereLight(0x9aa2b4, 0x3a2c22, 0.5));
+const key = new THREE.DirectionalLight(0xfff0e6, 0.6);
+key.position.set(1.5, 3, 3);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -1.5; key.shadow.camera.right = 1.5;
+key.shadow.camera.top = 2.2; key.shadow.camera.bottom = -0.5;
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.01;
+scene.add(key);
+const torch = new THREE.PointLight(0xff9a45, 0.7, 6, 2);
+torch.position.set(1.6, 1.9, -0.6);
+scene.add(torch);
+const rim = new THREE.DirectionalLight(0x8fa6d8, 0.55);
+rim.position.set(-2.5, 2, -2);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xd8c0b0, 0.25);
+fill.position.set(-2, 1.4, 2.5);
+scene.add(fill);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24),
+  new THREE.MeshStandardMaterial({ color: 0x3a2d23, roughness: 1, flatShading: true }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const hero = makeProtagonist();
+scene.add(hero);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 50);
+const VIEWS = {
+  full:     { yaw: 0,    target: [0, 0.92, 0], dist: 4.1 },
+  three:    { yaw: 0.6,  target: [0, 0.95, 0], dist: 4.0 },
+  // close-ups use a longer lens so the face isn't distorted by perspective
+  portrait: { yaw: 0.22, target: [0, 1.6, 0], dist: 2.3, fov: 16 },
+  side:     { yaw: 1.35, target: [0, 1.62, 0], dist: 2.1, fov: 16 },
+  ref:      { yaw: -0.06, target: [0, 1.7, 0], dist: 1.75, fov: 14 },   // framed like the reference picture
+  back:     { yaw: Math.PI, target: [0, 0.95, 0], dist: 4.1 },
+};
+let view = Object.assign({}, VIEWS[params.get("view")] || VIEWS.full);
+function place() {
+  const [tx, ty, tz] = view.target;
+  camera.position.set(tx + Math.sin(view.yaw) * view.dist, ty + view.dist * 0.04, tz + Math.cos(view.yaw) * view.dist);
+  camera.lookAt(tx, ty, tz);
+  camera.fov = view.fov || 30; camera.updateProjectionMatrix();
+}
+place();
+
+let drag = null;
+addEventListener("pointerdown", e => drag = e.clientX);
+addEventListener("pointerup", () => drag = null);
+addEventListener("pointermove", e => {
+  if (drag === null) return;
+  view.yaw -= (e.clientX - drag) * 0.01; drag = e.clientX; place();
+});
+addEventListener("wheel", e => { view.dist = Math.min(8, Math.max(0.6, view.dist * (1 + e.deltaY * 0.001))); place(); });
+addEventListener("keydown", e => {
+  const k = { "1": "full", "2": "three", "3": "portrait", "4": "back" }[e.key];
+  if (k) { view = Object.assign({}, VIEWS[k]); place(); }
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+if (params.has("hidehint")) document.getElementById("hint").remove();
+</script>
+</body>
+</html>

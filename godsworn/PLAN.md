@@ -1,0 +1,135 @@
+# Godsworn Academy — game plan
+
+A gothic life-sim RPG for mobile. You are a first-year at Godsworn Academy, where the heirs of
+the great houses are sent to be made fit to rule. The Academy teaches statecraft, the blade and
+the gods. It also lets its students kill each other, so long as nobody sees.
+
+Somewhere between a life sim (a school full of people with their own days and opinions), a
+schoolyard brawler (classes, cliques, fights, getting away with things) and a deadly-academy
+romance (bonds that can save you or get you killed).
+
+## The one-line promise
+**One year. Forty students. Make friends, make enemies, fall in love, and still be alive at
+graduation.** Every year plays out differently.
+
+## Pillars
+1. **A living school.** Everyone has a timetable, a room, a temper and a goal. The school
+   carries on whether or not you are watching.
+2. **Bonds are the game.** Friends vouch for you, lie for you and guard your door. Rivals
+   plot. Lovers know your secrets. Every relationship is a tool and a risk.
+3. **Unseen is unjudged.** Killing is forbidden; being *caught* is what's punished. Murder is
+   a puzzle of opportunity, witnesses, evidence and alibi, and the other students play it too.
+4. **No two years alike.** The cast, their houses, secrets and grudges are dealt fresh from a
+   seed each run. Stories come from the systems, nudged by a deck of events.
+
+## Decisions I've made (change any of these)
+| Decision | Choice | Why |
+|---|---|---|
+| Platform | Phones only. Plays in the phone's browser and installs to the home screen; no desktop version | No app-store step while we iterate; same tech as the frog park game |
+| Tech | Three.js, plain JavaScript, no build step | Matches the repo; opens straight from a file or any static host |
+| Look | Low-poly 3D with painted faces, like the protagonist model | Already established |
+| Camera | Third person, drag to look, floating joystick to move | Reads well on a phone, shows off the characters |
+| Who the students are | Adults: heirs are sworn at twenty | The game has killing and romance; nobody in it is a child |
+| Session shape | One academy day ≈ 5–10 minutes of play; a year ≈ 30–40 days in three terms | Fits mobile sessions, a full run is a few evenings |
+| Tone | Grim, dry, a little funny. Violence is sharp and has consequences, not gore | Bully's mischief with real stakes |
+
+## Core loop (the target)
+```
+ Morning bell → class (build a skill, sit next to someone)
+ Midday       → free time (talk, scheme, snoop, train)
+ Afternoon    → class or trial
+ Evening      → free time (feasts, trysts, pacts, ambushes)
+ Curfew       → sneak out or sleep. Things happen in the night.
+ ...and the Standing board is redrawn. Someone is missing at breakfast.
+```
+
+## Systems (what each one is, in a sentence)
+- **Student**: house, patron god, skills (Blade, Guile, Lore, Grace, Nerve), traits, a secret, an ambition.
+- **Bond** (between any two people): Affinity, Trust, Fear, Attraction, plus what each remembers of the other.
+- **Timetable**: bells divide the day; classes, meals and curfew put people in places.
+- **Standing**: the ranking of the year. Classes, duels, trials and reputation move it. The bottom is culled.
+- **Violence**: sanctioned duels (public, ranked) and unsanctioned killing (private, risky).
+- **Suspicion**: witnesses, evidence and gossip feed the proctors' investigation; alibis and framing push back.
+- **Director**: a deck of events with conditions (a betrayal needs a trusted friend with a motive) that keeps each term eventful.
+
+## The phases
+Each phase ends with something you can play and react to.
+
+### Phase 0 — The protagonist ✅
+Low-poly protagonist model and viewer (`protagonist/`).
+
+### Phase 1 — Walk the grounds ✅ (this delivery)
+The foundation everything else stands on.
+- Phone-first shell: touch joystick, drag-look with a camera that follows by itself, pinch zoom
+- Phone plumbing: automatic graphics level, install to home screen, offline play, screen kept awake
+- The Cloister Quad: a walkable gothic courtyard (hall, cloisters, gate, statue, braziers)
+- The protagonist walking and running, with collision
+- A running clock with bells, and light that moves from afternoon through dusk to night
+- Things to examine (the first scraps of the world's story), a title screen and an arrival scene
+- Saved progress (where you are, what time it is, what you've seen)
+
+*You judge:* does it feel like the place? Does it control well on your phone?
+
+### Phase 2 — The cast
+- Student generator: names, houses, looks (hair, colouring, robe trim), traits, from a seed
+- Students in the quad: standing, wandering, turning to look at you
+- Talk to them: dialogue screen with portraits and a few choices
+- First bond values (Affinity), and a journal page listing who you've met
+- Character performance: the welding that got the protagonist down to 26 pieces, applied to every student, plus drawing distant students more cheaply
+
+*You judge:* do the students read as different people at a glance?
+
+### Phase 3 — The school day
+- Timetable and bells that actually move people between places
+- New places: great hall, classroom, dormitory (your room, sleep, save), library, training yard
+- Classes as short activities that raise skills (one simple mini-game per skill)
+- Curfew, proctors on patrol, and being out of bounds
+- The Standing board
+
+*You judge:* is a day fun on its own, before any blood?
+
+### Phase 4 — Bonds
+- Social actions: chat, flatter, confide, gift, mock, threaten, flirt; results depend on traits
+- Students remember what you did, and tell each other
+- Friends, rivals, cliques; students form bonds with each other, not just with you
+- Favours: ask a friend to vouch, distract, keep watch
+
+*You judge:* do people feel like they have opinions?
+
+### Phase 5 — Blood
+- Duelling: a quick, readable stance-and-timing duel built for thumbs
+- Unsanctioned killing: isolate, strike, hide the evidence; poison and "accidents" from class skills
+- Witnesses, evidence, proctor investigations, the suspicion meter, alibis and framing
+- Students kill each other too, and may come for you
+- Being caught: trial, and the end of your year
+
+*You judge:* is getting away with it tense? Is being hunted frightening?
+
+### Phase 6 — Hearts and knives
+- Romance arcs (any student, any gender), jealousy, and lovers as allies or liabilities
+- Secrets: every student has one; learning it is leverage
+- Pacts and betrayals: allies with motives can turn; so can you
+- The Director's event deck: feasts, trials, ambushes, confessions, funerals
+
+*You judge:* does a run tell a story you'd retell?
+
+### Phase 7 — The year
+- Character creation: name, house, look, patron god
+- Three terms with trials at the end of each, culls, and graduation
+- Endings that reflect what you did and who's left
+- New year, new seed: a different cast and different grudges
+
+### Phase 8 — Feel
+- Art pass on the academy, interiors, weather, crows
+- Sound: bells, footsteps, a score; a voice-like mumble for dialogue
+- Tutorial woven into the first day; interface polish
+
+### Phase 9 — Ship
+- Performance and battery on real phones; install-to-home-screen and offline play
+- Balance, playtests, save migration
+- Optional: wrap for the app stores
+
+## How I'll work
+- One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
+- I'll make the design calls and write them down here; you overrule whatever you like.
+- This file is the plan of record: I'll tick phases off and adjust it as we learn.
