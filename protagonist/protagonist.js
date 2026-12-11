@@ -17,7 +17,7 @@
 // Needs the global THREE (r149, loaded from the CDN like the rest of the game).
 
 const ProtagonistColors = {
-  skin: 0xf1dccb,
+  skin: 0xf0e0d6,
   skinShade: 0xd9b8a4,
   hair: 0x46352c,
   hairLight: 0x6a5244,
@@ -28,7 +28,7 @@ const ProtagonistColors = {
   liningDark: 0x2c3550,
   kimono: 0x9da1a6,
   kimonoDark: 0x7d8186,
-  underCollar: 0xe4e2dd,
+  underCollar: 0xcfcdc9,
   trousers: 0x232a3d,
   boots: 0x3a2a20,
   gold: 0xc9a35a,
@@ -92,7 +92,7 @@ function makeProtagonist(opts) {
   const pelvis = new THREE.Group(); pelvis.position.y = 0.9; root.add(pelvis);
   const spine = new THREE.Group(); spine.position.y = 0.1; pelvis.add(spine);
   const neck = new THREE.Group(); neck.position.set(0, 0.47, 0.005); spine.add(neck);
-  const head = new THREE.Group(); head.position.set(0, 0.18, 0.012); neck.add(head);
+  const head = new THREE.Group(); head.position.set(0, 0.235, 0.012); neck.add(head);
 
   // ---------------------------------------------------------------
   // Head: a hand-built angular mesh. Horizontal cross-sections from crown to
@@ -121,19 +121,25 @@ function makeProtagonist(opts) {
       [0.055, -0.3, 0.75],     // 8 side R
     ];
     const tris = [0, 1, 7, 0, 7, 3, 0, 3, 8, 0, 8, 2, 1, 4, 7, 7, 4, 3, 2, 8, 5, 8, 3, 5, 4, 6, 3, 3, 6, 5];
-    const pos = [];
-    for (const i of tris) pos.push(...v[i]);
+    const pos = [], col = [];
+    const skinC = new THREE.Color(0xf0e0d6), pinkC = new THREE.Color(0xe7b0a6);
+    for (const i of tris) {
+      pos.push(...v[i]);
+      const c = i === 3 ? pinkC : (i === 7 || i === 8 || i === 6) ? skinC.clone().lerp(pinkC, 0.6) : skinC;
+      col.push(c.r, c.g, c.b);
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     protagonistAutoSmooth(g, 80);
-    const nose = add(head, g, new THREE.MeshStandardMaterial({ color: 0xeed3c2, roughness: 0.8 }));
+    const nose = add(head, g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
     nose.scale.setScalar(HS);
   }
   // Ears (mostly hidden under the hair)
   for (const s of [-1, 1]) {
     const ear = add(head, new THREE.SphereGeometry(1, 5, 4), M.skinFlat);
     ear.scale.set(0.05 * HS, 0.2 * HS, 0.12 * HS);
-    ear.position.set(s * 0.78 * HS, -0.15 * HS, -0.1 * HS);
+    ear.position.set(s * 0.71 * HS, -0.15 * HS, -0.1 * HS);
     ear.rotation.y = s * 0.4;
   }
 
@@ -216,38 +222,40 @@ function makeProtagonist(opts) {
   // Mirror helper for the side and back locks (sx flips left/right)
   const mx = (pts, sx) => pts.map(a => [a[0] * sx, a[1], a[2]]);
 
-  // Crown: big locks rising from the hairline and sweeping up and back,
-  // peaking a little right of centre
-  hairLock([[0.02, 0.78, 0.62], [0.1, 1.2, 0.55], [0.2, 1.52, 0.3], [0.3, 1.7, 0.08]], 0.62, 0.2);
-  hairLock([[-0.28, 0.8, 0.56], [-0.38, 1.18, 0.42], [-0.3, 1.45, 0.15], [-0.14, 1.56, -0.05]], 0.58, 0.2);
-  hairLock([[0.36, 0.8, 0.5], [0.6, 1.12, 0.36], [0.76, 1.3, 0.12], [0.96, 1.36, -0.04]], 0.55, 0.19);
-  hairLock([[-0.52, 0.76, 0.42], [-0.76, 1.02, 0.28], [-0.94, 1.12, 0.06], [-1.08, 1.06, -0.08]], 0.52, 0.18);
-  hairLock([[0.02, 1.08, 0.05], [0.06, 1.42, -0.28], [0.0, 1.46, -0.62]], 0.62, 0.2);
-  hairLock([[0.42, 1.0, -0.18], [0.68, 1.22, -0.44], [0.78, 1.2, -0.74]], 0.6, 0.2);
-  hairLock([[-0.42, 1.0, -0.18], [-0.66, 1.2, -0.46], [-0.72, 1.14, -0.78]], 0.6, 0.2);
-  // Fringe: locks arcing forward off the crown and hanging into V points
-  hairLock([[-0.04, 1.02, 0.5], [-0.1, 0.86, 0.86], [-0.12, 0.5, 0.9], [-0.05, 0.12, 0.83]], 0.44, 0.15);
-  hairLock([[0.24, 0.98, 0.52], [0.32, 0.8, 0.84], [0.36, 0.5, 0.86], [0.43, 0.27, 0.78]], 0.42, 0.15);
-  hairLock([[-0.4, 0.96, 0.48], [-0.48, 0.78, 0.78], [-0.52, 0.48, 0.8], [-0.44, 0.25, 0.72]], 0.42, 0.15);
-  hairLock([[0.52, 0.92, 0.42], [0.66, 0.72, 0.68], [0.73, 0.42, 0.68], [0.8, 0.16, 0.6]], 0.42, 0.15);
-  hairLock([[-0.62, 0.86, 0.38], [-0.76, 0.64, 0.6], [-0.82, 0.34, 0.58], [-0.86, 0.08, 0.5]], 0.42, 0.15);
-  // Sides: down past the cheekbones, tips flicking out and up
+  // Crown: big locks rising from the hairline and sweeping up and back to
+  // jagged peaks, the tallest a little right of centre
+  hairLock([[0.04, 0.8, 0.6], [0.12, 1.28, 0.52], [0.22, 1.68, 0.28], [0.34, 1.95, 0.06]], 0.64, 0.2);
+  hairLock([[-0.26, 0.82, 0.55], [-0.36, 1.25, 0.4], [-0.3, 1.58, 0.14], [-0.18, 1.78, -0.08]], 0.6, 0.2);
+  hairLock([[0.38, 0.82, 0.48], [0.62, 1.18, 0.34], [0.82, 1.45, 0.1], [1.02, 1.62, -0.06]], 0.56, 0.19);
+  hairLock([[-0.52, 0.78, 0.42], [-0.78, 1.08, 0.28], [-0.98, 1.28, 0.06], [-1.14, 1.36, -0.08]], 0.54, 0.18);
+  hairLock([[0.02, 1.08, 0.05], [0.06, 1.5, -0.28], [0.0, 1.64, -0.6]], 0.64, 0.2);
+  hairLock([[0.42, 1.0, -0.18], [0.7, 1.3, -0.44], [0.84, 1.42, -0.72]], 0.6, 0.2);
+  hairLock([[-0.42, 1.0, -0.18], [-0.68, 1.26, -0.46], [-0.8, 1.34, -0.76]], 0.6, 0.2);
+  // Fringe: parted in the middle into an M, sweeping out to the temples and
+  // showing the forehead, with one thin lock curling into the centre
+  hairLock([[0.08, 1.02, 0.55], [0.13, 0.86, 0.86], [0.12, 0.6, 0.86], [0.04, 0.4, 0.8]], 0.24, 0.12);
+  hairLock([[0.15, 1.0, 0.6], [0.42, 0.88, 0.8], [0.66, 0.62, 0.74], [0.8, 0.3, 0.6]], 0.46, 0.15);
+  hairLock([[-0.12, 1.0, 0.6], [-0.4, 0.86, 0.8], [-0.64, 0.6, 0.74], [-0.8, 0.28, 0.58]], 0.46, 0.15);
+  hairLock([[0.55, 0.95, 0.42], [0.78, 0.72, 0.6], [0.9, 0.42, 0.52], [0.96, 0.14, 0.42]], 0.42, 0.15);
+  hairLock([[-0.5, 0.95, 0.45], [-0.74, 0.72, 0.62], [-0.88, 0.42, 0.55], [-0.95, 0.12, 0.45]], 0.42, 0.15);
+  // Sides: flaring out at the temples and curling outward by the ears
   for (const sx of [-1, 1]) {
-    hairLock(mx([[0.78, 0.72, 0.36], [0.97, 0.2, 0.44], [1.0, -0.25, 0.38], [1.26, -0.44, 0.3]], sx), 0.46, 0.16);
-    hairLock(mx([[0.86, 0.62, 0.0], [1.05, 0.05, 0.04], [1.06, -0.4, -0.02], [1.32, -0.6, -0.08]], sx), 0.54, 0.17);
-    hairLock(mx([[0.76, 0.56, -0.45], [0.97, 0.06, -0.46], [0.97, -0.4, -0.42], [1.12, -0.72, -0.44]], sx), 0.52, 0.17);
+    hairLock(mx([[0.82, 0.85, 0.2], [1.08, 0.74, 0.25], [1.3, 0.8, 0.14]], sx), 0.4, 0.15);
+    hairLock(mx([[0.8, 0.7, 0.3], [1.02, 0.3, 0.36], [1.12, -0.05, 0.3], [1.38, -0.2, 0.22]], sx), 0.48, 0.16);
+    hairLock(mx([[0.86, 0.6, -0.05], [1.08, 0.15, 0.0], [1.12, -0.25, -0.04], [1.4, -0.42, -0.1]], sx), 0.54, 0.17);
+    hairLock(mx([[0.76, 0.56, -0.48], [0.98, 0.1, -0.5], [1.0, -0.3, -0.46], [1.2, -0.5, -0.5]], sx), 0.52, 0.17);
   }
   // Back: layered down to the nape, flicking out
-  hairLock([[0, 0.72, -0.92], [0, 0.2, -1.06], [0, -0.36, -0.96], [0.04, -0.72, -1.06]], 0.58, 0.18);
+  hairLock([[0, 0.72, -0.92], [0, 0.2, -1.06], [0, -0.25, -0.98], [0.04, -0.52, -1.08]], 0.58, 0.18);
   for (const sx of [-1, 1]) {
-    hairLock(mx([[0.42, 0.72, -0.86], [0.5, 0.16, -0.98], [0.52, -0.34, -0.88], [0.64, -0.66, -0.96]], sx), 0.56, 0.18);
-    hairLock(mx([[0.62, 0.9, -0.58], [0.82, 0.4, -0.72], [0.86, -0.1, -0.7], [0.98, -0.5, -0.74]], sx), 0.52, 0.17);
+    hairLock(mx([[0.42, 0.72, -0.86], [0.5, 0.16, -0.98], [0.52, -0.26, -0.9], [0.64, -0.5, -0.98]], sx), 0.56, 0.18);
+    hairLock(mx([[0.62, 0.9, -0.58], [0.82, 0.4, -0.72], [0.88, -0.05, -0.7], [1.02, -0.4, -0.76]], sx), 0.52, 0.17);
   }
 
   // ---------------------------------------------------------------
   // Neck
   // ---------------------------------------------------------------
-  add(neck, new THREE.CylinderGeometry(0.028, 0.034, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xdcc0ad, roughness: 0.8 }), 0, 0.06, -0.008);
+  add(neck, new THREE.CylinderGeometry(0.027, 0.034, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xdcc8bf, roughness: 0.8 }), 0, 0.06, -0.008);
 
   // ---------------------------------------------------------------
   // Torso: kimono, collars, over-robe, mantle, clasps
@@ -258,8 +266,12 @@ function makeProtagonist(opts) {
   const shoulders = add(spine, new THREE.SphereGeometry(0.16, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), M.kimono, 0, 0.42, 0);
   shoulders.scale.set(1.0, 0.4, 0.55);
   shoulders.material = M.robeEdge;
+  // kimono sloping up from the shoulders to the neck (no flat shelf)
+  const slopeGeo = new THREE.CylinderGeometry(0.044, 0.155, 0.08, 10, 1, true);
+  slopeGeo.scale(1, 1, 0.68);
+  add(spine, slopeGeo, M.kimono, 0, 0.49, 0);
   // white under-collar ring round the base of the neck
-  add(spine, new THREE.CylinderGeometry(0.047, 0.06, 0.06, 9, 1, true), mat(C.underCollar, { side: THREE.DoubleSide }), 0, 0.49, 0.008);
+  add(spine, new THREE.CylinderGeometry(0.034, 0.046, 0.07, 9, 1, true, 0.5, Math.PI * 2 - 1.0), mat(C.underCollar, { side: THREE.DoubleSide }), 0, 0.52, 0.0);
   // Sash at the waist
   const sashGeo = new THREE.CylinderGeometry(0.138, 0.135, 0.075, 10);
   sashGeo.scale(1, 1, 0.72);
@@ -272,10 +284,29 @@ function makeProtagonist(opts) {
   // Cross-collar: white under-collar, then grey kimono overlap (left over right)
   const zf = 0.104; // chest front surface
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  strip(spine, v3(-0.05, 0.48, 0.055), v3(0.004, 0.28, zf + 0.006), 0.04, 0.012, M.underCollar);
-  strip(spine, v3(0.05, 0.48, 0.055), v3(-0.004, 0.28, zf + 0.006), 0.04, 0.012, M.underCollar);
-  strip(spine, v3(-0.08, 0.47, 0.06), v3(0.0, 0.25, zf + 0.012), 0.05, 0.014, M.kimonoDark);
-  strip(spine, v3(0.08, 0.47, 0.065), v3(-0.07, 0.06, zf + 0.016), 0.032, 0.012, M.kimonoDark);
+  // Collar bands as smooth cloth ribbons hugging the neck slope and chest
+  const ribbon = (pts, w, material) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(a[0], a[1], a[2])));
+    const N = 12, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const pt = curve.getPoint(i / N), tan = curve.getTangent(i / N);
+      const out = new THREE.Vector3(pt.x, 0, pt.z / 0.68).normalize();
+      const side = new THREE.Vector3().crossVectors(tan, out).normalize().multiplyScalar(w / 2);
+      pos.push(pt.x + side.x, pt.y + side.y, pt.z + side.z, pt.x - side.x, pt.y - side.y, pt.z - side.z);
+      if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return add(spine, g, material);
+  };
+  const ds = c => mat(c, { side: THREE.DoubleSide });
+  for (const s of [-1, 1]) {
+    ribbon([[s * 0.036, 0.535, 0.028], [s * 0.034, 0.5, 0.062], [s * 0.022, 0.455, 0.108], [0, 0.36, 0.113]], 0.028, ds(C.underCollar));
+  }
+  ribbon([[-0.054, 0.53, 0.034], [-0.052, 0.49, 0.076], [-0.036, 0.45, 0.114], [0.004, 0.33, 0.119]], 0.034, ds(C.kimono));
+  ribbon([[0.054, 0.53, 0.036], [0.052, 0.49, 0.078], [0.036, 0.45, 0.116], [-0.03, 0.3, 0.121], [-0.075, 0.08, 0.119]], 0.034, ds(C.kimonoDark));
 
   // Over-robe: an open-front flared coat with a slate-blue lining
   const robeLen = 1.08;
@@ -305,17 +336,17 @@ function makeProtagonist(opts) {
     strip(spine, v3(s * 0.103, 0.44, 0.128), v3(s * 0.21, robeY - robeLen / 2 + 0.03, 0.245), 0.005, 0.024, M.goldDark);
   }
   // Stand collar
-  const collarGeo = new THREE.CylinderGeometry(0.07, 0.09, 0.09, 10, 1, true, 0.5, Math.PI * 2 - 1.0);
+  const collarGeo = new THREE.CylinderGeometry(0.062, 0.085, 0.12, 10, 1, true, 0.75, Math.PI * 2 - 1.5);
   collarGeo.scale(1, 1, 0.9);
-  add(spine, collarGeo, mat(C.robe, { side: THREE.DoubleSide }), 0, 0.5, -0.005);
+  add(spine, collarGeo, mat(C.robe, { side: THREE.DoubleSide }), 0, 0.5, -0.008);
   // Little gold pins on the collar points
   for (const s of [-1, 1]) {
-    const pin = add(spine, new THREE.BoxGeometry(0.016, 0.016, 0.006), M.gold, s * 0.058, 0.515, 0.062);
+    const pin = add(spine, new THREE.BoxGeometry(0.014, 0.014, 0.006), M.gold, s * 0.056, 0.53, 0.04);
     pin.rotation.z = Math.PI / 4;
-    pin.rotation.y = s * 0.5;
-    const pin2 = add(spine, new THREE.BoxGeometry(0.012, 0.012, 0.006), M.gold, s * 0.085, 0.44, 0.09);
+    pin.rotation.y = s * 0.8;
+    const pin2 = add(spine, new THREE.BoxGeometry(0.014, 0.014, 0.006), M.gold, s * 0.068, 0.49, 0.054);
     pin2.rotation.z = Math.PI / 4;
-    pin2.rotation.y = s * 0.6;
+    pin2.rotation.y = s * 0.7;
   }
   // Mantle / folded hood over the shoulders (slate blue)
   const mantleGeo = new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 3, true, 0.8, Math.PI * 2 - 1.6);
@@ -337,25 +368,25 @@ function makeProtagonist(opts) {
   const claspY = 0.24;
   const claspPos = [];
   for (const s of [-1, 1]) {
-    const cx = s * 0.125, cz = 0.145;
+    const cx = s * 0.13, cz = 0.15;
     const g = new THREE.Group();
     g.position.set(cx, claspY, cz);
     g.rotation.set(0.05, s * 0.32, s * 0.15);
     spine.add(g);
-    const plate = add(g, new THREE.CylinderGeometry(0.042, 0.042, 0.012, 6), M.gold);
+    const plate = add(g, new THREE.CylinderGeometry(0.054, 0.054, 0.014, 6), M.gold);
     plate.rotation.x = Math.PI / 2;
-    const inset = add(g, new THREE.CylinderGeometry(0.03, 0.03, 0.014, 6), M.gem, 0, 0, 0.002);
+    const inset = add(g, new THREE.CylinderGeometry(0.039, 0.039, 0.016, 6), M.gem, 0, 0, 0.002);
     inset.rotation.x = Math.PI / 2;
     // a chevron glyph in the middle
-    strip(g, v3(-0.012, 0.012, 0.011), v3(0.01, 0, 0.011), 0.007, 0.004, M.gold);
-    strip(g, v3(-0.012, -0.012, 0.011), v3(0.01, 0, 0.011), 0.007, 0.004, M.gold);
+    strip(g, v3(-0.016, 0.016, 0.012), v3(0.013, 0, 0.012), 0.009, 0.005, M.gold);
+    strip(g, v3(-0.016, -0.016, 0.012), v3(0.013, 0, 0.012), 0.009, 0.005, M.gold);
     // points on the hexagon corners
     for (let k = 0; k < 6; k++) {
       const a = k * Math.PI / 3 + Math.PI / 6;
-      const pt = add(g, new THREE.ConeGeometry(0.008, 0.018, 4), M.gold, Math.cos(a) * 0.048, Math.sin(a) * 0.048, 0);
+      const pt = add(g, new THREE.ConeGeometry(0.009, 0.02, 4), M.gold, Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0);
       pt.rotation.z = a - Math.PI / 2;
     }
-    claspPos.push(new THREE.Vector3(cx - s * 0.035, claspY - 0.01, cz + 0.01));
+    claspPos.push(new THREE.Vector3(cx - s * 0.05, claspY - 0.012, cz + 0.012));
     // Red cord hanging below with a gold tassel
     const cTop = v3(cx + s * 0.01, claspY - 0.035, cz - 0.005);
     const cBot = v3(cx + s * 0.03, claspY - 0.22, cz + 0.012);
@@ -366,14 +397,14 @@ function makeProtagonist(opts) {
   {
     // jagged chain: zig-zag of short flat gold links sagging between the clasps
     const a = claspPos[0], b = claspPos[1];
-    const n = 9;
+    const n = 11;
     let prev = a.clone();
     for (let i = 1; i <= n; i++) {
       const t = i / n;
       const pt = a.clone().lerp(b, t);
-      pt.y -= Math.sin(t * Math.PI) * 0.045 + (i % 2 ? 0.012 : -0.004);
+      pt.y -= Math.sin(t * Math.PI) * 0.04 + (i % 2 ? 0.016 : -0.006);
       pt.z += Math.sin(t * Math.PI) * 0.035;
-      strip(spine, prev, pt, 0.01, 0.006, M.gold, 0.6);
+      strip(spine, prev, pt, 0.016, 0.008, M.gold, 0.5);
       prev = pt;
     }
   }
@@ -478,19 +509,19 @@ const PROTAGONIST_HEAD_ROWS = [
   [-0.52, [[0, 0.74], [0.2, 0.69], [0.44, 0.55], [0.65, 0.28], [0.71, 0.0], [0.62, -0.3], [0.34, -0.5], [0, -0.55]]],  // hollow
   [-0.82, [[0, 0.69], [0.17, 0.64], [0.35, 0.5], [0.51, 0.26], [0.56, 0.02], [0.48, -0.18], [0.27, -0.3], [0, -0.34]]],// mouth
   [-1.06, [[0, 0.61], [0.13, 0.56], [0.25, 0.42], [0.35, 0.22], [0.37, 0.02], [0.31, -0.1], [0.17, -0.18], [0, -0.2]]],// jaw
-  [-1.28, [[0, 0.55], [0.1, 0.51], [0.17, 0.4], [0.16, 0.21], [0.15, 0.06], [0.12, -0.02], [0.06, -0.06], [0, -0.08]]],// chin
+  [-1.24, [[0, 0.55], [0.085, 0.51], [0.14, 0.4], [0.13, 0.21], [0.12, 0.06], [0.1, -0.02], [0.05, -0.06], [0, -0.08]]],// chin
 ];
 
 function makeProtagonistHeadGeometry() {
-  const XS = 0.92; // overall width
-  const LOW = 0.84; // squash the lower face (eyes to chin)
+  const XS = 0.86; // overall width (narrow face)
+  const LOW = 0.78; // squash the lower face (eyes to chin)
   const rings = PROTAGONIST_HEAD_ROWS.map(([y, half]) => {
     const yy = y < 0 ? y * LOW : y;
     const ring = half.map(([x, z]) => [x * XS, yy, z]);
     for (let i = half.length - 2; i >= 1; i--) ring.push([-half[i][0] * XS, yy, half[i][1]]);
     return ring; // front centre, round the +X side to the back, back round the -X side
   });
-  const top = [0, 1.12, -0.1], bottom = [0, -1.33 * LOW, 0.3];
+  const top = [0, 1.12, -0.1], bottom = [0, -1.34 * LOW, 0.36];
   const n = rings[0].length;
   const tris = [];
   for (let r = 0; r < rings.length - 1; r++) {
@@ -613,64 +644,72 @@ function makeProtagonistFaceTexture() {
     g.restore();
   };
 
-  g.fillStyle = "#f2ddcc";
+  g.fillStyle = "#f1e3da";
   g.fillRect(0, 0, S, S);
   // hairline shadow
   const top = g.createLinearGradient(0, P(0, 0.75)[1], 0, P(0, 0.35)[1]);
-  top.addColorStop(0, "rgba(120,80,60,0.45)");
-  top.addColorStop(1, "rgba(120,80,60,0)");
+  top.addColorStop(0, "rgba(100,72,64,0.4)");
+  top.addColorStop(1, "rgba(100,72,64,0)");
   g.fillStyle = top; g.fillRect(0, 0, S, P(0, 0.35)[1]);
-  // cheek warmth, soft shading under the cheekbones, nose-tip pink
-  blob(-0.45, -0.3, 0.2, 0.12, "225,150,140", 0.2);
-  blob(0.45, -0.3, 0.2, 0.12, "225,150,140", 0.2);
-  blob(-0.5, -0.5, 0.16, 0.16, "190,140,125", 0.15);
-  blob(0.5, -0.5, 0.16, 0.16, "190,140,125", 0.15);
-  blob(0, -0.34, 0.07, 0.05, "220,135,120", 0.4);
+  // faint cheek flush, cool grey shading under the cheekbones, a few freckles
+  blob(-0.42, -0.28, 0.18, 0.1, "220,160,155", 0.14);
+  blob(0.42, -0.28, 0.18, 0.1, "220,160,155", 0.14);
+  blob(-0.5, -0.5, 0.16, 0.18, "160,135,132", 0.2);
+  blob(0.5, -0.5, 0.16, 0.18, "160,135,132", 0.2);
+  g.fillStyle = "rgba(160,110,95,0.22)";
+  [[-0.22, -0.2], [-0.3, -0.26], [-0.17, -0.28], [-0.38, -0.21], [0.22, -0.21], [0.31, -0.27], [0.18, -0.29], [0.38, -0.22], [-0.26, -0.33], [0.27, -0.34]]
+    .forEach(([x, y]) => { const [fx, fy] = P(x, y); g.beginPath(); g.arc(fx, fy, 2.2, 0, Math.PI * 2); g.fill(); });
 
   for (const s of [-1, 1]) {
-    const ex = s * 0.3, ey = -0.02;
-    // deep sockets and tired under-eye shadows
-    blob(ex, ey + 0.02, 0.26, 0.17, "150,95,90", 0.3);
-    blob(ex + s * 0.02, ey - 0.12, 0.17, 0.08, "120,70,75", 0.45);
-    blob(s * 0.13, ey + 0.02, 0.08, 0.1, "150,100,95", 0.3);
+    const ey = -0.02;
+    // smoky shadow all round the eye: dark circles below, a dusky lid above,
+    // deepest at the outer corner
+    blob(s * 0.3, ey, 0.26, 0.15, "130,82,82", 0.32);
+    blob(s * 0.32, ey - 0.12, 0.21, 0.08, "100,62,72", 0.55);
+    blob(s * 0.45, ey - 0.03, 0.09, 0.08, "95,55,58", 0.4);
+    blob(s * 0.3, ey + 0.065, 0.2, 0.06, "140,88,85", 0.4);
+    blob(s * 0.14, ey + 0.01, 0.06, 0.08, "150,95,95", 0.3);
 
-    // almond eye, heavy-lidded: inner corner low, outer corner tapered
-    const inner = [s * 0.12, ey - 0.01], outer = [s * 0.49, ey - 0.025];
-    const upperLid = [inner, [s * 0.19, ey + 0.07], [s * 0.33, ey + 0.088], [s * 0.45, ey + 0.045], outer];
-    const lowerLid = [outer, [s * 0.4, ey - 0.08], [s * 0.26, ey - 0.088], [s * 0.16, ey - 0.05], inner];
+    // heavy-lidded almond eye: flat upper lid, outer corner drooping
+    const inner = [s * 0.12, ey - 0.005], outer = [s * 0.53, ey - 0.06];
+    const upperLid = [inner, [s * 0.19, ey + 0.052], [s * 0.33, ey + 0.062], [s * 0.46, ey + 0.025], outer];
+    const lowerLid = [outer, [s * 0.44, ey - 0.088], [s * 0.3, ey - 0.1], [s * 0.18, ey - 0.065], inner];
     const eyeShape = upperLid.concat(lowerLid.slice(1, -1));
-    g.fillStyle = "#e7e2dc";
+    g.fillStyle = "#e4dedb";
     path(eyeShape, true); g.fill();
     g.save();
     path(eyeShape, true); g.clip();
-    const [ix, iy] = P(s * 0.29, ey - 0.008);
-    const ir = 0.088 * U;
+    const [ix, iy] = P(s * 0.31, ey - 0.042);
+    const ir = 0.094 * U;
     const ig = g.createRadialGradient(ix, iy, ir * 0.2, ix, iy, ir);
-    ig.addColorStop(0, "#a5b5c0"); ig.addColorStop(0.55, "#71848f"); ig.addColorStop(1, "#3a4652");
+    ig.addColorStop(0, "#a9b8c2"); ig.addColorStop(0.55, "#6f808b"); ig.addColorStop(1, "#38434d");
     g.fillStyle = ig;
     g.beginPath(); g.arc(ix, iy, ir, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#1c1f24";
-    g.beginPath(); g.arc(ix, iy, ir * 0.38, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "rgba(255,255,255,0.9)";
-    g.beginPath(); g.arc(ix + ir * 0.35, iy - ir * 0.28, ir * 0.15, 0, Math.PI * 2); g.fill();
-    const ty = P(0, ey + 0.095)[1];
-    const lg = g.createLinearGradient(0, ty, 0, ty + ir * 1.1);
-    lg.addColorStop(0, "rgba(60,35,30,0.85)"); lg.addColorStop(1, "rgba(60,35,30,0)");
-    g.fillStyle = lg; g.fillRect(ix - ir * 3, ty, ir * 6, ir * 1.1);
+    g.beginPath(); g.arc(ix, iy, ir * 0.36, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.beginPath(); g.arc(ix + ir * 0.3, iy - ir * 0.15, ir * 0.13, 0, Math.PI * 2); g.fill();
+    // the lid's shadow across the top of the eye
+    const ty = P(0, ey + 0.075)[1];
+    const lg = g.createLinearGradient(0, ty, 0, ty + ir * 1.0);
+    lg.addColorStop(0, "rgba(45,28,26,0.92)"); lg.addColorStop(1, "rgba(50,30,28,0)");
+    g.fillStyle = lg; g.fillRect(ix - ir * 3, ty, ir * 6, ir * 1.0);
     g.restore();
     g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = "#2a1a16"; g.lineWidth = 5;
+    // thick liner along the upper lid
+    g.strokeStyle = "#22150f"; g.lineWidth = 9;
     curve(upperLid); g.stroke();
-    g.strokeStyle = "rgba(110,65,55,0.65)"; g.lineWidth = 3;
-    curve([[s * 0.16, ey + 0.05], [s * 0.24, ey + 0.11], [s * 0.38, ey + 0.11], [s * 0.46, ey + 0.06]]); g.stroke();
-    g.strokeStyle = "rgba(110,70,62,0.45)"; g.lineWidth = 2.5;
-    curve([[s * 0.44, ey - 0.035], [s * 0.37, ey - 0.07], [s * 0.26, ey - 0.075], [s * 0.18, ey - 0.045]]); g.stroke();
+    // lid crease, softer lower lash line
+    g.strokeStyle = "rgba(105,62,55,0.5)"; g.lineWidth = 3;
+    curve([[s * 0.16, ey + 0.09], [s * 0.3, ey + 0.13], [s * 0.48, ey + 0.08]]); g.stroke();
+    g.strokeStyle = "rgba(90,55,52,0.55)"; g.lineWidth = 3;
+    curve([[s * 0.5, ey - 0.06], [s * 0.41, ey - 0.093], [s * 0.28, ey - 0.103], [s * 0.18, ey - 0.07]]); g.stroke();
 
-    // brows: thick, low and angled down to the nose (a scowl)
-    g.fillStyle = "#3f2a1f";
+    // brows: thick and low, inner ends pulled down into a scowl, arched outside
+    g.fillStyle = "#35241a";
     path([
-      [s * 0.08, ey + 0.16], [s * 0.24, ey + 0.23], [s * 0.4, ey + 0.255], [s * 0.53, ey + 0.21],
-      [s * 0.51, ey + 0.19], [s * 0.39, ey + 0.2], [s * 0.24, ey + 0.175], [s * 0.1, ey + 0.12],
+      [s * 0.06, ey + 0.14], [s * 0.2, ey + 0.21], [s * 0.37, ey + 0.255], [s * 0.52, ey + 0.235], [s * 0.6, ey + 0.18],
+      [s * 0.56, ey + 0.175], [s * 0.38, ey + 0.208], [s * 0.21, ey + 0.168], [s * 0.08, ey + 0.105],
     ], true);
     g.fill();
   }
@@ -684,18 +723,18 @@ function makeProtagonistFaceTexture() {
     const [nx, ny] = P(s * 0.045, -0.395);
     g.beginPath(); g.ellipse(nx, ny, 5, 3, s * 0.3, 0, Math.PI * 2); g.fill();
   }
-  // mouth: small, flat, slightly downturned
-  const my = -0.66;
-  g.fillStyle = "rgba(200,125,115,0.75)";
-  curve([[-0.14, my - 0.005], [-0.07, my - 0.055], [0.07, my - 0.055], [0.14, my - 0.005], [0, my - 0.02]], true);
+  // mouth: small, pale and closed, a slight pout to the lower lip
+  const my = -0.67;
+  g.fillStyle = "rgba(205,140,135,0.55)";
+  curve([[-0.11, my], [-0.05, my - 0.05], [0.05, my - 0.05], [0.11, my], [0, my - 0.015]], true);
   g.fill();
-  g.strokeStyle = "#7a3f3a"; g.lineWidth = 4;
-  curve([[-0.15, my - 0.015], [-0.08, my + 0.008], [0, my + 0.004], [0.08, my + 0.008], [0.15, my - 0.015]]);
+  g.fillStyle = "rgba(195,125,120,0.6)";
+  curve([[-0.1, my + 0.004], [-0.04, my + 0.035], [0, my + 0.025], [0.04, my + 0.035], [0.1, my + 0.004], [0, my]], true);
+  g.fill();
+  g.strokeStyle = "#9a5a55"; g.lineWidth = 3;
+  curve([[-0.11, my - 0.008], [-0.06, my + 0.006], [0, my + 0.002], [0.06, my + 0.006], [0.11, my - 0.008]]);
   g.stroke();
-  g.fillStyle = "rgba(210,140,125,0.6)";
-  curve([[-0.1, my + 0.008], [-0.04, my + 0.04], [0, my + 0.03], [0.04, my + 0.04], [0.1, my + 0.008], [0, my]], true);
-  g.fill();
-  blob(0, my - 0.11, 0.08, 0.04, "170,110,100", 0.3);
+  blob(0, my - 0.1, 0.07, 0.035, "160,115,110", 0.25);
 
   return new THREE.CanvasTexture(cv);
 }
