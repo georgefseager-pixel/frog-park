@@ -197,5 +197,71 @@ GW.build = (function () {
     });
   }
 
-  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex };
+  // ---------- Welding a character ----------
+  // A character model is built from a hundred-odd little meshes, which is far
+  // too many for a phone to draw (and every student will be one of these).
+  // This welds them down to a few meshes per moving joint: plain coloured
+  // parts become one vertex-coloured mesh; textured or glowing parts are
+  // welded with others that share their material.
+  function mergeRig(root, joints) {
+    const keep = new Set(joints); keep.add(root);
+    root.updateMatrixWorld(true);
+    const meshes = [];
+    root.traverse(o => { if (o.isMesh) meshes.push(o); });
+    const buckets = new Map();
+    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), c = new THREE.Color();
+    for (const m of meshes) {
+      let joint = m.parent;
+      while (!keep.has(joint)) joint = joint.parent;
+      const mat = m.material;
+      const special = mat.map || mat.emissiveMap || mat.transparent || (mat.emissive && mat.emissive.getHex() !== 0);
+      const kind = special ? mat.uuid : ["plain", mat.side, mat.flatShading ? 1 : 0, mat.metalness > 0.3 ? 1 : 0].join(":");
+      const key = joint.uuid + "|" + kind + "|" + (m.receiveShadow ? 1 : 0) + (m.castShadow ? 1 : 0);
+      let b = buckets.get(key);
+      if (!b) { b = { joint, mat, special, parts: [], receive: m.receiveShadow, cast: m.castShadow }; buckets.set(key, b); }
+      rel.copy(inv.copy(joint.matrixWorld).invert()).multiply(m.matrixWorld);
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(rel);
+      b.parts.push({ g, color: special ? null : mat.color });
+    }
+    for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
+    let count = 0;
+    for (const b of buckets.values()) {
+      let n = 0;
+      for (const p of b.parts) n += p.g.attributes.position.count;
+      const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
+      let o = 0;
+      for (const p of b.parts) {
+        const a = p.g.attributes, k = a.position.count;
+        pos.set(a.position.array, o * 3);
+        if (a.normal) nrm.set(a.normal.array, o * 3);
+        if (a.uv) uv.set(a.uv.array, o * 2);
+        for (let i = 0; i < k; i++) {
+          if (a.color) c.fromBufferAttribute(a.color, i); else c.setRGB(1, 1, 1);
+          if (p.color) c.multiply(p.color);
+          col[(o + i) * 3] = c.r; col[(o + i) * 3 + 1] = c.g; col[(o + i) * 3 + 2] = c.b;
+        }
+        o += k;
+        p.g.dispose();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      let material = b.mat;
+      if (!b.special) {
+        material = new THREE.MeshStandardMaterial({
+          vertexColors: true, flatShading: b.mat.flatShading, side: b.mat.side,
+          roughness: b.mat.metalness > 0.3 ? 0.45 : 0.82, metalness: b.mat.metalness > 0.3 ? 0.55 : 0,
+        });
+      } else if (!material.vertexColors) g.deleteAttribute("color");
+      const mesh = new THREE.Mesh(g, material);
+      mesh.castShadow = b.cast; mesh.receiveShadow = b.receive;
+      b.joint.add(mesh);
+      count++;
+    }
+    return count;
+  }
+
+  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex, mergeRig };
 })();

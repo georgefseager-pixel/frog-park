@@ -4,7 +4,7 @@
 // GW.player: where you are, which way you face, walking and running with a
 //            simple procedural animation on the model's joints.
 // GW.cam:    a third-person camera that orbits the player. Drag to turn it,
-//            pinch or scroll to zoom. It stays inside the courtyard walls.
+//            pinch to zoom. It stays inside the courtyard walls.
 
 GW.player = (function () {
   const api = { pos: new THREE.Vector3(0, 0, 17), yaw: Math.PI, speed: 0, radius: 0.35 };
@@ -20,6 +20,7 @@ GW.player = (function () {
     for (const k of ["pelvis", "spine", "neck", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"]) {
       base[k] = J[k].rotation.clone();
     }
+    api.meshCount = GW.build.mergeRig(model, Object.keys(base).map(k => J[k]));
     model.traverse(o => {
       if (o.isMesh && o.material.emissive && o.material.emissive.getHex() !== 0) glow.push({ m: o.material, i: o.material.emissiveIntensity });
     });
@@ -86,6 +87,7 @@ GW.player = (function () {
 GW.cam = (function () {
   const api = { yaw: 0, pitch: 0.24, dist: 5.4, target: new THREE.Vector3(0, 1.45, 17) };
   const off = new THREE.Vector3(), want = new THREE.Vector3();
+  let sinceLook = 9;
 
   api.snap = function () {
     api.yaw = GW.player.yaw + Math.PI;           // behind the player
@@ -94,6 +96,13 @@ GW.cam = (function () {
 
   api.update = function (dt, camera) {
     const [dx, dy] = GW.input.takeLook();
+    // Left alone, the camera drifts round behind you as you walk, so the
+    // game can be played with one thumb. Any look-drag takes over for a while.
+    sinceLook = (dx || dy) ? 0 : sinceLook + dt;
+    if (sinceLook > 1.4 && GW.player.speed > 0.6) {
+      const d = GW.angleDelta(api.yaw, GW.player.yaw + Math.PI);
+      if (Math.abs(d) < 2.5) api.yaw += d * GW.ease(0.75, dt);   // but not when you run towards it
+    }
     api.yaw -= dx * 0.0055;
     api.pitch = GW.clamp(api.pitch + dy * 0.004, -0.08, 1.15);
     api.dist = GW.clamp(api.dist * GW.input.takeZoom(), 2.2, 11);

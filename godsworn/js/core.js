@@ -49,7 +49,7 @@ GW.newState = function () {
     player: { x: 0, z: 17, yaw: Math.PI },   // just inside the gate, facing the hall
     arrived: false,              // has the arrival scene played
     seen: {},                    // things examined
-    settings: { shadows: true },
+    settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
   };
 };
 GW.state = GW.newState();

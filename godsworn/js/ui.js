@@ -14,12 +14,13 @@ GW.ui = (function () {
   api.init = function () {
     for (const id of ["hud", "clock-day", "clock-time", "clock-place", "btn-menu", "btn-act", "act-label", "hint", "toast",
       "card", "card-title", "card-text", "card-next", "title", "btn-begin", "btn-continue", "menu", "btn-resume",
-      "btn-shadows", "btn-restart", "menu-note", "fade", "error"]) el[id] = $(id);
-    el["btn-act"].addEventListener("click", () => GW.input.pressAct());
-    el["btn-menu"].addEventListener("click", () => GW.input.pressMenu());
-    el["card"].addEventListener("click", () => api.cardTap());
-    // during a full-screen scene, a tap anywhere moves it on
-    $("view").addEventListener("click", () => { if (card && card.scene) api.cardTap(); });
+      "btn-quality", "btn-full", "btn-restart", "menu-note", "title-note", "fade", "error"]) el[id] = $(id);
+    // Buttons answer the moment they're touched (and still work while
+    // another thumb is holding the joystick, which "click" does not on iOS)
+    const press = (id, fn) => el[id].addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fn(); });
+    press("btn-act", () => { GW.input.pressAct(); api.buzz(12); });
+    press("btn-menu", () => GW.input.pressMenu());
+    press("card", () => api.cardTap());
   };
   api.el = (id) => el[id];
   api.show = (id, on) => el[id].classList.toggle("hidden", !on);
@@ -87,6 +88,9 @@ GW.ui = (function () {
     }
     el["card-next"].style.visibility = card.shown >= line.length ? "visible" : "hidden";
   };
+
+  // a little kick from the phone, where it can
+  api.buzz = function (pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* no haptics */ } };
 
   api.error = function (msg) { el["error"].textContent = msg; api.show("error", true); };
   return api;

@@ -25,7 +25,7 @@ graduation.** Every year plays out differently.
 ## Decisions I've made (change any of these)
 | Decision | Choice | Why |
 |---|---|---|
-| Platform | Mobile web first (plays in the phone's browser, installable later); also runs on desktop | No app-store step while we iterate; same tech as the frog park game |
+| Platform | Phones only. Plays in the phone's browser and installs to the home screen; no desktop version | No app-store step while we iterate; same tech as the frog park game |
 | Tech | Three.js, plain JavaScript, no build step | Matches the repo; opens straight from a file or any static host |
 | Look | Low-poly 3D with painted faces, like the protagonist model | Already established |
 | Camera | Third person, drag to look, floating joystick to move | Reads well on a phone, shows off the characters |
@@ -60,7 +60,8 @@ Low-poly protagonist model and viewer (`protagonist/`).
 
 ### Phase 1 — Walk the grounds ✅ (this delivery)
 The foundation everything else stands on.
-- Mobile-ready shell: touch joystick, drag-look, pinch zoom; keyboard and mouse on desktop
+- Phone-first shell: touch joystick, drag-look with a camera that follows by itself, pinch zoom
+- Phone plumbing: automatic graphics level, install to home screen, offline play, screen kept awake
 - The Cloister Quad: a walkable gothic courtyard (hall, cloisters, gate, statue, braziers)
 - The protagonist walking and running, with collision
 - A running clock with bells, and light that moves from afternoon through dusk to night
@@ -74,7 +75,7 @@ The foundation everything else stands on.
 - Students in the quad: standing, wandering, turning to look at you
 - Talk to them: dialogue screen with portraits and a few choices
 - First bond values (Affinity), and a journal page listing who you've met
-- Character performance: merge each student into a few draw calls so forty fit on a phone
+- Character performance: the welding that got the protagonist down to 26 pieces, applied to every student, plus drawing distant students more cheaply
 
 *You judge:* do the students read as different people at a glance?
 

@@ -1,10 +1,13 @@
 // ============================================================
-// input.js — touch, mouse and keyboard, boiled down to a few numbers
+// input.js — touch controls, boiled down to a few numbers
 // ============================================================
-// Phone:    left half of the screen = floating joystick (push gently to
-//           walk, fully to run); drag anywhere else to look; pinch to zoom.
-// Desktop:  WASD / arrows to move (hold Shift to walk), drag the mouse to
-//           look, wheel to zoom, E / Space / Enter to act, Esc for the menu.
+// The game is played on a phone:
+//   left half of the screen   a floating joystick (push gently to walk,
+//                             fully to run); it appears under your thumb
+//   anywhere else             drag to look around, pinch to zoom
+//   a quick tap               moves text on
+// Buttons (act, menu) are ordinary on-screen buttons and call pressAct /
+// pressMenu themselves.
 //
 // The rest of the game only reads GW.input:
 //   moveX, moveY   -1..1 (right, forward), length 0..1
@@ -12,10 +15,14 @@
 //   takeZoom()     zoom factor since last asked (1 = none)
 //   takeAct()      was "act" pressed since last asked
 //   takeMenu()     was "menu" pressed since last asked
+//   takeTap()      was the screen tapped since last asked
+//
+// (A keyboard and mouse also work, only so the game can be tested without
+// a phone in hand: WASD, drag, wheel, E, Esc.)
 
 GW.input = (function () {
   const api = { moveX: 0, moveY: 0, usedTouch: false };
-  let lookX = 0, lookY = 0, zoom = 1, act = false, menu = false;
+  let lookX = 0, lookY = 0, zoom = 1, act = false, menu = false, tap = false;
   const keys = new Set();
   const pointers = new Map();     // pointerId -> { role, x, y }
   let stick = null;               // { id, cx, cy, x, y }
@@ -27,10 +34,11 @@ GW.input = (function () {
   api.takeZoom = () => { const z = zoom; zoom = 1; return z; };
   api.takeAct = () => { const a = act; act = false; return a; };
   api.takeMenu = () => { const m = menu; menu = false; return m; };
+  api.takeTap = () => { const t = tap; tap = false; return t; };
   api.pressAct = () => { act = true; };
   api.pressMenu = () => { menu = true; };
   api.clear = () => {
-    lookX = lookY = 0; zoom = 1; act = false; menu = false;
+    lookX = lookY = 0; zoom = 1; act = false; menu = false; tap = false;
     keys.clear(); pointers.clear(); stick = null; showStick();
   };
 
@@ -53,7 +61,7 @@ GW.input = (function () {
       pointers.set(e.pointerId, { role: "stick", x: e.clientX, y: e.clientY });
       showStick();
     } else {
-      pointers.set(e.pointerId, { role: "look", x: e.clientX, y: e.clientY });
+      pointers.set(e.pointerId, { role: "look", x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
       const lp = lookPointers();
       if (lp.length === 2) pinchDist = Math.hypot(lp[0].x - lp[1].x, lp[0].y - lp[1].y);
     }
@@ -89,6 +97,7 @@ GW.input = (function () {
     if (!p) return;
     pointers.delete(e.pointerId);
     if (p.role === "stick") { stick = null; showStick(); }
+    else if (e.type === "pointerup" && performance.now() - p.t0 < 320 && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 14) tap = true;
     pinchDist = 0;
   }
 
@@ -101,6 +110,9 @@ GW.input = (function () {
     canvas.addEventListener("pointercancel", up);
     canvas.addEventListener("wheel", e => { zoom *= 1 + GW.clamp(e.deltaY, -200, 200) * 0.001; e.preventDefault(); }, { passive: false });
     addEventListener("contextmenu", e => e.preventDefault());
+    // stop the browser's own gestures (page zoom, rubber-banding, double-tap zoom)
+    for (const ev of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+    document.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     addEventListener("keydown", e => {
       if (e.repeat) return;
       keys.add(e.code);

@@ -2,22 +2,26 @@
 // main.js — start-up, the game loop, and the flow between screens
 // ============================================================
 // Modes:  title -> arrival (the opening cards) -> play <-> card / menu
+//
+// Phone housekeeping lives here too: picking a graphics level the phone can
+// hold, keeping the screen awake, full screen, surviving being put in a
+// pocket, and (when served from a website) installing for offline play.
+//
 // Test shortcuts (for development): add ?skip to the address to jump
-// straight into play, ?hour=21 to set the time.
+// straight into play, ?hour=21 to set the time, ?q=high or ?q=low to pin
+// the graphics level.
 
 (function () {
-  addEventListener("error", e => GW.ui && GW.ui.error && document.getElementById("error") && GW.ui.error("Error: " + e.message));
-  if (typeof THREE === "undefined") {
-    document.getElementById("error").textContent = "Couldn't load the 3D library. Check your internet connection and reload.";
-    document.getElementById("error").classList.remove("hidden");
-    return;
-  }
+  const showError = (msg) => { const e = document.getElementById("error"); e.textContent = msg; e.classList.remove("hidden"); };
+  addEventListener("error", e => showError("Something went wrong: " + e.message));
+  if (typeof THREE === "undefined") { showError("The game's files didn't all load. Check your connection and reload."); return; }
 
   const params = new URLSearchParams(location.search);
   const canvas = document.getElementById("view");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch (e) { showError("This browser can't show 3D graphics (WebGL is switched off or unsupported)."); return; }
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 700);
@@ -28,7 +32,9 @@
     camera.updateProjectionMatrix();
   }
   addEventListener("resize", resize);
-  resize();
+  addEventListener("orientationchange", () => setTimeout(resize, 250));
+  if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+  canvas.addEventListener("webglcontextlost", e => e.preventDefault());
 
   GW.ui.init();
   GW.input.init(canvas);
@@ -36,8 +42,8 @@
   GW.world.build(scene);
   GW.player.build(scene);
   GW.scene = scene; GW.camera = camera; GW.renderer = renderer;
-
   GW.player.place(GW.state.player.x, GW.state.player.z, GW.state.player.yaw);
+
   let mode = "title";
   let time = 0, saveTimer = 0, nearest = null;
   GW.mode = () => mode;
@@ -50,13 +56,83 @@
     "Make friends. Choose them carefully.",
   ];
 
+  // ---------- Graphics level ----------
+  // "auto" starts sharp and steps down until the phone holds a steady frame
+  // rate. If stepping down doesn't help (the phone is capping the frame rate
+  // itself, as low-power mode does), it steps back up and leaves it alone.
+  const LEVELS = [
+    { ratio: 2, shadows: true }, { ratio: 1.5, shadows: true }, { ratio: 1.2, shadows: true },
+    { ratio: 1, shadows: false }, { ratio: 0.8, shadows: false },
+  ];
+  const quality = { level: 0, frames: 0, span: 0, warm: 0, before: 0, checking: false, settled: false };
+  GW.quality = quality;
+  function applyLevel(i) {
+    quality.level = GW.clamp(i, 0, LEVELS.length - 1);
+    const L = LEVELS[quality.level];
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, L.ratio));
+    resize();
+    if (renderer.shadowMap.enabled !== L.shadows) {
+      renderer.shadowMap.enabled = L.shadows; GW.sky.sun.castShadow = L.shadows;
+      scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+    }
+  }
   function applySettings() {
-    const on = GW.state.settings.shadows;
-    renderer.shadowMap.enabled = on; GW.sky.sun.castShadow = on;
-    GW.ui.el("btn-shadows").textContent = "Shadows: " + (on ? "on" : "off");
-    scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+    const q = params.get("q") || GW.state.settings.quality || "auto";
+    quality.settled = q !== "auto"; quality.checking = false; quality.frames = 0; quality.span = 0; quality.warm = 0;
+    applyLevel(q === "high" ? 0 : q === "low" ? 3 : (GW.state.settings.autoLevel || 0));
+    GW.ui.el("btn-quality").textContent = "Graphics: " + q;
+  }
+  function watchFrameRate(rawDt) {
+    if (quality.settled) return;
+    quality.warm += rawDt;
+    if (quality.warm < 2.5) return;                // let the first frames (shader warm-up) go by
+    quality.frames++; quality.span += rawDt;
+    if (quality.span < 1.6) return;
+    const fps = quality.frames / quality.span;
+    quality.frames = 0; quality.span = 0;
+    if (quality.checking) {
+      quality.checking = false;
+      if (fps < quality.before * 1.12) { applyLevel(quality.level - 1); quality.settled = true; }
+      GW.state.settings.autoLevel = quality.level;
+      if (quality.settled) return;
+    }
+    quality.slow = fps < 41 ? (quality.slow || 0) + 1 : 0;
+    if (quality.slow >= 2 && quality.level < LEVELS.length - 1) {   // two slow spells in a row, not one hiccup
+      quality.before = fps; quality.checking = true; quality.warm = 2.0; quality.slow = 0;
+      applyLevel(quality.level + 1);
+    } else if (!quality.slow) GW.state.settings.autoLevel = quality.level;
   }
 
+  // ---------- Phone housekeeping ----------
+  let wakeLock = null;
+  async function stayAwake() {
+    try { if (navigator.wakeLock && !document.hidden) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { /* not allowed: fine */ }
+  }
+  const fullEl = document.documentElement;
+  const canFull = !!(fullEl.requestFullscreen || fullEl.webkitRequestFullscreen);
+  function goFull() {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const p = fullEl.requestFullscreen ? fullEl.requestFullscreen({ navigationUI: "hide" }) : fullEl.webkitRequestFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) { /* refused: play in the page */ }
+  }
+  function leaveFull() {
+    try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* wasn't full screen */ }
+  }
+  const onPhone = matchMedia("(pointer: coarse)").matches;
+  const standalone = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+  let framed = true;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  GW.ui.show("btn-full", canFull);
+  if (!canFull && !standalone && !framed && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    GW.ui.el("title-note").textContent = "For full screen: Share → Add to Home Screen";
+  }
+  if ("serviceWorker" in navigator && location.protocol === "https:" && !framed) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});   // offline play once installed
+  }
+
+  // ---------- Flow ----------
   function enterPlay() {
     const p = GW.state.player;
     GW.player.place(p.x, p.z, p.yaw);
@@ -64,14 +140,17 @@
     GW.input.clear();
     GW.ui.show("title", false); GW.ui.show("menu", false); GW.ui.show("hud", true);
     mode = "play";
+    stayAwake();
   }
   function begin() {
+    if (onPhone) goFull();
     GW.wipe();
     GW.ui.fade(true);
     setTimeout(() => {
       GW.ui.show("title", false);
       const p = GW.state.player;
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
+      GW.input.clear();
       mode = "arrival";
       GW.ui.openCard("", ARRIVAL, {
         scene: true,
@@ -79,15 +158,15 @@
           GW.state.arrived = true; GW.save();
           GW.ui.fade(false);
           enterPlay();
-          GW.ui.hint(GW.input.usedTouch
-            ? "Drag on the left to walk (push further to run). Drag on the right to look around."
-            : "WASD to move (Shift to walk). Drag the mouse to look. E to examine things.", 9);
+          GW.ui.hint("Drag on the left to walk; push further to run.\nDrag on the right to look around.", 10);
         },
       });
     }, 900);
   }
   function resume() {
+    if (onPhone) goFull();
     GW.load();
+    applySettings();
     GW.ui.fade(true);
     setTimeout(() => { enterPlay(); GW.ui.fade(false); }, 500);
   }
@@ -95,6 +174,7 @@
     mode = "menu";
     GW.ui.el("menu-note").textContent = "Day " + GW.state.day + " · " + GW.clock.label();
     GW.ui.show("menu", true);
+    remember();
   }
   function closeMenu() { GW.ui.show("menu", false); GW.input.clear(); mode = "play"; }
   function remember() {
@@ -106,12 +186,22 @@
   GW.ui.el("btn-begin").addEventListener("click", begin);
   GW.ui.el("btn-continue").addEventListener("click", resume);
   GW.ui.el("btn-resume").addEventListener("click", closeMenu);
-  GW.ui.el("btn-shadows").addEventListener("click", () => {
-    GW.state.settings.shadows = !GW.state.settings.shadows; applySettings(); GW.save();
+  GW.ui.el("btn-quality").addEventListener("click", () => {
+    const order = ["auto", "high", "low"];
+    GW.state.settings.quality = order[(order.indexOf(GW.state.settings.quality || "auto") + 1) % order.length];
+    if (GW.state.settings.quality === "auto") GW.state.settings.autoLevel = 0;
+    applySettings(); GW.save();
+  });
+  GW.ui.el("btn-full").addEventListener("click", () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
   });
   GW.ui.el("btn-restart").addEventListener("click", () => { GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload(); });
-  addEventListener("visibilitychange", () => { if (document.hidden && (mode === "play" || mode === "card")) remember(); });
-  addEventListener("pagehide", () => { if (mode === "play" || mode === "card") remember(); });
+  const inGame = () => mode === "play" || mode === "card" || mode === "menu";
+  addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (inGame()) remember(); } else if (inGame()) stayAwake();
+  });
+  addEventListener("pagehide", () => { if (inGame()) remember(); });
+  canvas.addEventListener("webglcontextrestored", () => scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }));
 
   if (GW.hasSave()) {
     GW.load();                                   // so the title shows the saved hour's light
@@ -124,21 +214,23 @@
   // ---------- The loop ----------
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const raw = (now - last) / 1000;
+    const dt = Math.min(0.05, raw);
     last = now; time += dt;
     GW.input.update();
 
     if (mode === "title") {
       GW.player.update(dt, 0, 0, 0);
       GW.cam.title(time, camera);
-      GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu();
+      GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeTap();
     } else if (mode === "arrival") {
-      if (GW.input.takeAct()) GW.ui.cardTap();
+      if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
     } else if (mode === "play") {
+      if (raw < 0.5) watchFrameRate(raw);
       const bell = GW.clock.advance(dt);
-      if (bell) GW.ui.toast(bell.toll, bell.note);
+      if (bell) { GW.ui.toast(bell.toll, bell.note); GW.ui.buzz([40, 90, 40]); }
       GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
       GW.cam.update(dt, camera);
 
@@ -149,6 +241,7 @@
         if (d < it.r && d < best) { best = d; nearest = it; }
       }
       GW.ui.setAct(nearest ? nearest.label : null);
+      GW.input.takeTap();
       if (GW.input.takeAct() && nearest) {
         const it = nearest;
         mode = "card"; GW.ui.setAct(null);
@@ -159,13 +252,13 @@
       if (saveTimer > 8) { saveTimer = 0; remember(); }
       GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z));
     } else if (mode === "card") {
-      if (GW.input.takeAct()) GW.ui.cardTap();
+      if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.input.takeMenu();
       GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
     } else if (mode === "menu") {
       if (GW.input.takeMenu()) closeMenu();
-      GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom();
+      GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
     }
 
     GW.ui.update(dt);

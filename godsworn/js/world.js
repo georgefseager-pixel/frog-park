@@ -41,7 +41,7 @@ GW.world = (function () {
     const flagTex = B.flagTexture(rand);
     flagTex.repeat.set(40, 40);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160),
-      new THREE.MeshStandardMaterial({ map: flagTex, color: 0x77747c, roughness: 1 }));
+      new THREE.MeshLambertMaterial({ map: flagTex, color: 0x77747c }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
 
@@ -278,7 +278,7 @@ GW.world = (function () {
       P.box(3.0, 0.3, 1.0, x, 0.15, z, 0x3a3940, { ry });
       P.box(2.4, 3.4, 0.5, x, 2.0, z, 0x1d1d21, { ry, jitter: 0 });
       const face = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.0),
-        new THREE.MeshStandardMaterial({ map: B.tallyTexture(rand), roughness: 0.8 }));
+        new THREE.MeshLambertMaterial({ map: B.tallyTexture(rand) }));
       face.position.set(x + Math.sin(ry) * 0.26, 2.05, z + Math.cos(ry) * 0.26);
       face.rotation.y = ry;
       scene.add(face);
@@ -314,8 +314,8 @@ GW.world = (function () {
 
     // ---------- Weld and add ----------
     const stoneTex = B.stoneTexture(rand);
-    scene.add(S.build(new THREE.MeshStandardMaterial({ map: stoneTex, vertexColors: true, flatShading: true, roughness: 0.95 }), 2));
-    scene.add(P.build(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 })));
+    scene.add(S.build(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, flatShading: true }), 2));
+    scene.add(P.build(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
     api.glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const glass = new THREE.Mesh(G.geometry(), api.glassMat);
     scene.add(glass);
