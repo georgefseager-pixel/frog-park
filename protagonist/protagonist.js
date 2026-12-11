@@ -11,8 +11,8 @@
 //
 // makeProtagonist() returns a THREE.Group, feet at y = 0, facing +Z, about
 // 1.75 m tall. Joints you can turn (for animation later), all in
-// group.userData: neck, head, shoulderL, shoulderR, elbowL, elbowR,
-// hipL, hipR, kneeL, kneeR, spine.
+// group.userData: pelvis, spine, neck, head, shoulderL, shoulderR, elbowL,
+// elbowR, hipL, hipR, kneeL, kneeR.
 //
 // Needs the global THREE (r149, loaded from the CDN like the rest of the game).
 
@@ -495,7 +495,7 @@ function makeProtagonist(opts) {
   RL.hip.rotation.z = -0.035;
 
   root.userData = {
-    spine, neck, head, hair,
+    pelvis, spine, neck, head, hair,
     shoulderL: L.shoulder, shoulderR: R.shoulder, elbowL: L.elbow, elbowR: R.elbow,
     hipL: LL.hip, hipR: RL.hip, kneeL: LL.knee, kneeR: RL.knee,
   };
