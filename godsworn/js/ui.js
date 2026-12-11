@@ -17,7 +17,7 @@ GW.ui = (function () {
       "btn-quality", "btn-full", "btn-restart", "menu-note", "title-note", "fade", "error"]) el[id] = $(id);
     // Buttons answer the moment they're touched (and still work while
     // another thumb is holding the joystick, which "click" does not on iOS)
-    const press = (id, fn) => el[id].addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fn(); });
+    const press = (id, fn) => el[id].addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => { e.preventDefault(); e.stopPropagation(); fn(); });
     press("btn-act", () => { GW.input.pressAct(); api.buzz(12); });
     press("btn-menu", () => GW.input.pressMenu());
     press("card", () => api.cardTap());

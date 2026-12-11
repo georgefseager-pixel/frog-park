@@ -104,10 +104,22 @@ GW.input = (function () {
   api.init = function (canvasEl) {
     canvas = canvasEl;
     stickEl = document.getElementById("stick"); knobEl = document.getElementById("stick-knob");
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
+    if (window.PointerEvent) {
+      canvas.addEventListener("pointerdown", down);
+      canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+    } else {
+      // very old iPhones only have touch events: pass each finger through as if it were a pointer
+      const each = (fn, type) => e => {
+        e.preventDefault();
+        for (const t of e.changedTouches) fn({ pointerId: t.identifier, pointerType: "touch", clientX: t.clientX, clientY: t.clientY, type });
+      };
+      canvas.addEventListener("touchstart", each(down, "pointerdown"), { passive: false });
+      canvas.addEventListener("touchmove", each(move, "pointermove"), { passive: false });
+      canvas.addEventListener("touchend", each(up, "pointerup"), { passive: false });
+      canvas.addEventListener("touchcancel", each(up, "pointercancel"), { passive: false });
+    }
     canvas.addEventListener("wheel", e => { zoom *= 1 + GW.clamp(e.deltaY, -200, 200) * 0.001; e.preventDefault(); }, { passive: false });
     addEventListener("contextmenu", e => e.preventDefault());
     // stop the browser's own gestures (page zoom, rubber-banding, double-tap zoom)

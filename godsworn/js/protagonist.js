@@ -729,14 +729,20 @@ function makeProtagonistFaceTexture() {
       g.closePath();
     };
     // dusky upper lid: everything between the lash line and the brow
+    // Soft-edged shading. Canvas blur filters are missing on older iPhones,
+    // so each shape is drawn off to the side and only its blurred shadow
+    // lands on the picture; that works everywhere.
+    const FAR = 20000;
     g.save();
-    g.filter = `blur(${Math.round(0.018 * K)}px)`;
-    g.fillStyle = "rgba(78,52,50,0.6)";
+    g.shadowBlur = Math.round(0.018 * K) * 2; g.shadowOffsetX = FAR;
+    g.translate(-FAR, 0);
+    g.fillStyle = "#000";
+    g.shadowColor = "rgba(78,52,50,0.6)";
     curve([inner, [s * 0.27, ey + 0.012], [s * 0.42, ey + 0.046], [s * 0.57, ey + 0.046], outer, [s * 0.72, ey + 0.08],
       [s * 0.6, ey + 0.16], [s * 0.42, ey + 0.16], [s * 0.26, ey + 0.09], [s * 0.15, ey + 0.0]], true);
     g.fill();
     // dark crescent under the eye
-    g.fillStyle = "rgba(84,56,60,0.5)";
+    g.shadowColor = "rgba(84,56,60,0.5)";
     curve([[s * 0.2, ey - 0.075], [s * 0.3, ey - 0.095], [s * 0.45, ey - 0.105], [s * 0.6, ey - 0.085], [s * 0.67, ey - 0.03],
       [s * 0.62, ey - 0.14], [s * 0.45, ey - 0.17], [s * 0.28, ey - 0.15]], true);
     g.fill();
