@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212212211';
+window.LW_BUILD = '20261212215833';
 </script>
 <script>
 window.__A = [];
@@ -1434,6 +1434,19 @@ function __main() {
 var DATA = (function () {
 // Loveopolis World battle prototype: all game data.
 // Rules follow the Game Design Bible. Names are working names.
+
+// Phones (iOS Safari above all) can throw away a canvas's pixels while the app sits in the background, and every sprite
+// here is drawn once into a canvas and kept. Any canvas that reports losing its context raises this flag; world.js checks
+// it, and a few sentinels, when the page comes back, and reloads the art if anything was lost.
+const CVLOST = { hit: false };
+try {
+  const ce = Document.prototype.createElement;
+  Document.prototype.createElement = function (t, o) {
+    const el = ce.call(this, t, o);
+    if (typeof t === 'string' && t.toLowerCase() === 'canvas') el.addEventListener('contextlost', () => { CVLOST.hit = true; });
+    return el;
+  };
+} catch (err) { /* old browsers: the sentinels still work */ }
 
 const SIGILS = {
   airborne:     { name: 'Airborne', short: 'AIR', text: 'Attacks the scale directly, ignoring the opposite card, unless that card has Reach.' },
@@ -1672,13 +1685,13 @@ const LIST = [
   // Bobo, the giant dumpling under the sand north of the toad village: won by laying his memory to rest (never in a pack).
   // PLACEHOLDER and mine: his stats and Bun Split. The Little Bobos he leaves behind are made in battle.
   c('bobo', 'Bobo', 'neutral', 'L', P(2), 2, 4, [], { prize: 'mem_bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, a Little Bobo (1/1) pops out into each empty lane beside him.' }),
-  c('bobo_mini', 'Little Bobo', 'neutral', 'T', P(0), 1, 1, [], { art: 'bobo', artK: 0.55 }),
+  c('bobo_mini', 'Little Bobo', 'neutral', 'T', P(0), 1, 1, [], { dexOff: true, art: 'bobo', artK: 0.55 }),
   // ...and the Bobos who come out of the sand at Rosie (story only): every card in his game is a Bobo.
-  c('bobo_e', 'Bobo', 'neutral', 'F', P(0), 2, 4, [], { story: true, art: 'bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, Little Bobos pop out beside him.' }),
-  c('bobo_big', 'Big Bobo', 'neutral', 'F', P(0), 2, 7, ['rooted'], { story: true, art: 'bobo', artK: 1.2 }),
+  c('bobo_e', 'Bobo', 'neutral', 'F', P(0), 2, 4, [], { dexOff: true, story: true, art: 'bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, Little Bobos pop out beside him.' }),
+  c('bobo_big', 'Big Bobo', 'neutral', 'F', P(0), 2, 7, ['rooted'], { dexOff: true, story: true, art: 'bobo', artK: 1.2 }),
   // Spored Willow as a boss (story only): she cuddles back.
   c('willow_boss', 'Spored Willow', 'rabbit', 'F', P(0), 2, 9, ['sporecast'], { story: true, onTurn: 'willowheal', text: 'Bad Medicine: at the end of each enemy turn, she heals every other enemy card by 1.' }),
-  c('bobo_steam', 'Steamy Bobo', 'neutral', 'F', P(0), 1, 3, ['thorns'], { story: true, art: 'bobo', artK: 0.75, text: 'Fresh out of the steamer: too hot to touch.' }),
+  c('bobo_steam', 'Steamy Bobo', 'neutral', 'F', P(0), 1, 3, ['thorns'], { dexOff: true, story: true, art: 'bobo', artK: 0.75, text: 'Fresh out of the steamer: too hot to touch.' }),
 
   // ---------- Fungus (enemy-only) ----------
   c('husk', 'Husk', 'fungus', 'F', P(0), 1, 2),
@@ -1997,9 +2010,9 @@ const PUZZLES = [
     hint: 'On turn 1 the best move is no move at all.' },
 ];
 
-return {SIGILS, TERRAIN, CARDS, FACTIONS, SIDE_DECKS, HEARTS_MAX, LEADERS, STARTERS, ENEMIES, STORY_STARTERS, storyEased, PUZZLE_TIERS, PUZZLES};
+return {CVLOST, SIGILS, TERRAIN, CARDS, FACTIONS, SIDE_DECKS, HEARTS_MAX, LEADERS, STARTERS, ENEMIES, STORY_STARTERS, storyEased, PUZZLE_TIERS, PUZZLES};
 })();
-var SIGILS = DATA.SIGILS, TERRAIN = DATA.TERRAIN, CARDS = DATA.CARDS, FACTIONS = DATA.FACTIONS, SIDE_DECKS = DATA.SIDE_DECKS, HEARTS_MAX = DATA.HEARTS_MAX, LEADERS = DATA.LEADERS, STARTERS = DATA.STARTERS, ENEMIES = DATA.ENEMIES, STORY_STARTERS = DATA.STORY_STARTERS, storyEased = DATA.storyEased, PUZZLE_TIERS = DATA.PUZZLE_TIERS, PUZZLES = DATA.PUZZLES;
+var CVLOST = DATA.CVLOST, SIGILS = DATA.SIGILS, TERRAIN = DATA.TERRAIN, CARDS = DATA.CARDS, FACTIONS = DATA.FACTIONS, SIDE_DECKS = DATA.SIDE_DECKS, HEARTS_MAX = DATA.HEARTS_MAX, LEADERS = DATA.LEADERS, STARTERS = DATA.STARTERS, ENEMIES = DATA.ENEMIES, STORY_STARTERS = DATA.STORY_STARTERS, storyEased = DATA.storyEased, PUZZLE_TIERS = DATA.PUZZLE_TIERS, PUZZLES = DATA.PUZZLES;
 
 var SP = (function () {
 // Placeholder pixel art drawn in code. It only sets the mood: final art will come from PixelLab.
@@ -6829,7 +6842,7 @@ function wblocked(x, y, self) {
   }
   if (self === null) return false;   // static check only (pathfinding)
   for (const e of W.ents) {
-    if (e === self || e.hidden || e.ghost || !e.solid) continue;
+    if (e === self || e.hidden || e.bench || e.ghost || !e.solid) continue;   // a pal on the bench isn't drawn, so mustn't block either
     if (((x - e.x) / 10) ** 2 + ((y - e.y - 3) / 7) ** 2 < 1) return true;
   }
   return false;
@@ -7302,7 +7315,7 @@ function walkTo(e, x, y, opts = {}) {
     // sidestep people: push away from anyone close, and veer right of anyone in the way
     let ax = 0, ay = 0, ahead = null;
     for (const o of W.ents) {
-      if (o === e || o.hidden || o.alpha <= 0.05 || o.ghost) continue;
+      if (o === e || o.hidden || o.bench || o.alpha <= 0.05 || o.ghost) continue;
       const ox = e.x - o.x, oy = (e.y - o.y) * 1.4, od = Math.hypot(ox, oy);
       if (od < 0.01 || od > 28) continue;
       const k = (28 - od) / 28; ax += ox / od * k; ay += oy / od * k;
@@ -7396,6 +7409,49 @@ function audioUnlock() {
 document.addEventListener('pointerdown', () => { audioUnlock(); musicTick(); }, { capture: true });
 // a phone locked or switched away: hush, and pick up again on return
 document.addEventListener('visibilitychange', () => { try { if (!wac) return; if (document.hidden) wac.suspend(); else wac.resume(); } catch (e) { /* ignore */ } });
+
+// ---------- lost canvases ----------
+// Seen on George's iPhone: back from another app, some sprites drew as nothing (the desert tents and toads, Tandy & Maus),
+// though the game itself was fine. iOS can drop a canvas's pixels under memory pressure while the page is hidden. So: a few
+// sentinel canvases with a known red pixel, and, as the page is hidden, a note of which of the canvases on screen have
+// something drawn in them. Back again: if a sentinel has gone blank, a context was reported lost, or two or more of the
+// noted canvases are now empty, the art is rebuilt by reloading and continuing from the save (where Rosie stood, if the
+// story allows), at the first quiet moment: never mid-scene or mid-game.
+const CVS = [];
+for (const opt of [undefined, { willReadFrequently: true }]) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d', opt); if (g) { g.fillStyle = '#ff0000'; g.fillRect(0, 0, 8, 8); CVS.push(c); } }
+const cvBlank = c => {
+  try { const g = c.getContext('2d'); if (!g || !c.width || !c.height) return false; const d = g.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 3; i < d.length; i += 16) if (d[i]) return false; return true; } catch (err) { return false; }
+};
+function cvOnScreen() {
+  const out = new Set(), add = v => { if (v instanceof HTMLCanvasElement && v.width * v.height <= 300000) out.add(v); };
+  for (const p of W.props || []) if (!p.hide) add(p.img);
+  for (const e of W.ents || []) { if (e.big) add(e.big); const a = e.art; if (a) for (const k of Object.keys(a)) { const v = a[k]; if (Array.isArray(v)) v.forEach(add); else add(v); } }
+  return [...out].slice(0, 48);
+}
+let cvNoted = [];
+function cvLost() {
+  if (CVLOST.hit) return true;
+  for (const c of CVS) { const g = c.getContext('2d'); if (!g) return (CVLOST.hit = true); try { if (!g.getImageData(4, 4, 1, 1).data[3]) return (CVLOST.hit = true); } catch (err) { /* tainted: can't tell */ } }
+  if (cvNoted.filter(cvBlank).length >= 2) return (CVLOST.hit = true);
+  return false;
+}
+function cvRecover() {
+  if (!CVLOST.hit || cvRecover.went) return;
+  const quiet = W.on && !W.title && !W.busy && W.control && !W.menu && !W.talking && W.rosie && !document.querySelector('#koneko, #kaabibook, #gacha');
+  if (!quiet) return;
+  cvRecover.went = true;
+  try { sessionStorage.setItem('lw-resume', JSON.stringify({ map: W.map, x: Math.round(W.rosie.x), y: Math.round(W.rosie.y), t: Date.now() })); } catch (err) { /* reload anyway */ }
+  try { if (typeof ssave === 'function') ssave(); if (typeof save === 'function') save(); } catch (err) { /* the last save stands */ }
+  location.reload();
+}
+document.addEventListener('visibilitychange', () => {
+  try {
+    if (document.hidden) { cvNoted = cvOnScreen().filter(c => !cvBlank(c)); return; }
+    cvLost();
+  } catch (err) { /* never stop the game for this */ }
+});
+setInterval(() => { try { if (!document.hidden) { if (!CVLOST.hit && CVS.some(c => { const g = c.getContext('2d'); return !g; })) CVLOST.hit = true; cvRecover(); } } catch (err) { /* ignore */ } }, 1500);
 const soundOn = () => cfg.sound !== false;
 function blip(f, d, vol = 0.05, type = 'square') {
   if (!soundOn() || !wac) return;
@@ -8506,8 +8562,20 @@ function showTitle() {
     if (k === 'practice') { worldHide(); renderSetup(); return; }
     if (k.startsWith('dbg:')) { debugStart(k.slice(4)); return; }
     if (k === 'new') { SV = SV0(); ssave(); runFrom('new'); }
-    else { SV = sv; sporeBackfill(); duckyFix(); runFrom(SV.step); }
+    else { SV = sv; sporeBackfill(); duckyFix(); runFrom(SV.step).then(resumeSpot).catch(err => console.error(err)); }
   };
+  // reloaded to redraw lost art (world.js, cvRecover): straight back in
+  let rs = null; try { rs = JSON.parse(sessionStorage.getItem('lw-resume') || 'null'); } catch (err) { /* none */ }
+  if (rs && go && Date.now() - rs.t < 120000) { const b = WD.title.querySelector('[data-w="continue"]'); if (b) setTimeout(() => b.click(), 60); }
+  else { try { sessionStorage.removeItem('lw-resume'); } catch (err) { /* none */ } }
+}
+// after a reload for lost art: if the story put her back on the same map, and the spot is clear, stand Rosie where she was
+function resumeSpot() {
+  let rs = null; try { rs = JSON.parse(sessionStorage.getItem('lw-resume') || 'null'); sessionStorage.removeItem('lw-resume'); } catch (err) { return; }
+  const ro = W.rosie;
+  if (!rs || !ro || W.map !== rs.map || W.busy || !W.control || wblocked(rs.x, rs.y, null)) return;
+  ro.x = rs.x; ro.y = rs.y; ro.trail = [];
+  [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.x = rs.x + (i % 2 ? -8 : 8); e.y = rs.y + 10 + i * 3; e.trail = []; } });
 }
 // The save slots, each with where its story has got to, who has joined and its gold. Tapping one plays it.
 function slotInfo(k) {
@@ -12962,7 +13030,9 @@ async function enterLab(from) {
   const x0 = wake ? L.cot[0] + 24 : from === 'door' ? L.door[0] : 400, y0 = wake ? L.cot[1] + 1 : from === 'door' ? L.door[1] + 14 : 860;
   makeRosie(x0, y0);
   const ro = W.rosie; ro.dir = 0;
-  [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.x = x0 + (i % 2 ? -1 : 1) * (10 + i * 3); e.y = y0 - 8 - (i % 3) * 5; e.dir = 0; e.trail = []; } });
+  // in through the front door, the others come in behind her (in front, she'd walk into them and wedge on the door frame)
+  const dr = from === 'door';
+  [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.x = x0 + (i % 2 ? -1 : 1) * (dr ? 6 + (i % 3) * 4 : 10 + i * 3); e.y = dr ? y0 + 12 + i * 5 : y0 - 8 - (i % 3) * 5; e.dir = 0; e.trail = []; } });
   labGates(); labWebs(); makeLabFolk(); labLooks();
   W.exits = [{ test: (x, y) => W.labDoor && y > L.rooms.lobby[3] + 24, go: leaveLab }];
   const token = {}; W.labRun = token; let bt = 0;
@@ -13031,15 +13101,20 @@ async function sceneLabWake() {
     { who: 'A voice, far off', t: 'Unhand me, you fungal ruffians!', noFace: true },
     { who: 'Another voice', t: 'RAE STOMP! RAE STOMP EVERYTHING!', noFace: true, shake: 1 },
     R('scared', 'The spored! They\'ve found the lab!')]);
-  SV.labIn = true; SV.labSaved = []; SV.labPrev = Object.assign({}, storyLoad().leaderBy); ssave();
+  SV.labPrev = Object.assign({}, storyLoad().leaderBy); SV.labIn = true; SV.labSaved = []; ssave();   // who led what, read before the decks lock (locked, they read as nobody)
   // one of them comes in
-  const [hx, hy] = [L.halls[0][0] + 4, L.halls[0][1] + 22];
+  // in through the hall from the lobby and up the side of the ward to where Willow stood, as she backs off behind the cot
+  // (it stops clear of the bench, and high enough that the talk box doesn't hide it)
+  const [hx, hy] = [L.halls[0][0] + 4, L.halls[0][1] + 22], inW = [[L.halls[0][2] + 10, hy + 10], [L.halls[0][2] + 8, cy + 16]], stop = [cx - 58, cy - 8];
   const sp = mkEnt({ id: 'burst', kind: 'npc', name: 'Spored Hare', sp: 'rabbit', x: hx - 30, y: hy, art: villagerArt('rabbit', 'cocoa', 'purple'), pos: 1, speed: 120, scripted: true, solid: false });
   W.ents.push(sp);
   playMusic('boss');
-  await camTo((ro.x + hx) / 2, cy + 64, 600);
-  await walkTo(sp, ro.x - 56, ro.y + 6, { speed: 150, direct: true });
-  sp.jitter = 2; faceTo(sp, ro); faceTo(ro, sp); faceTo(wl, sp); W.shake = 1;
+  const back = walkTo(wl, cx, cy - 28, { speed: 110, direct: true }).then(() => walkTo(wl, cx + 42, cy - 16, { speed: 110, direct: true }));
+  await camTo(cx - 20, cy + 40, 600);
+  for (const [x, y] of inW) await walkTo(sp, x, y, { speed: 150, direct: true });
+  await walkTo(sp, stop[0], stop[1], { speed: 150, direct: true });
+  await back;
+  hop(sp, 8); sp.jitter = 2; faceTo(sp, ro); faceTo(ro, sp); faceTo(wl, sp); W.shake = 1;
   await say([V(sp, 'pos', 'Sick bay closed. Everybody out. Everybody SPORED.', { foe: true })]);
   sp.jitter = 0;
   await say([WL('Rosie. You play cards, I am told. Very well. I happen to be an expert at cards. I read a book about them.'),
@@ -13063,7 +13138,8 @@ async function sceneLabWake() {
   sp.flash = 1; sp.flashCol = '#fff6e4'; wburst(sp.x, sp.y - 24, 'heart', 12, 0.8);
   await setPossessed(sp, false, 900);
   await say([V(sp, 'alarm', 'Wh-what? Where am I? Is this a hospital?'), WL('A laboratory. Same thing, but cleverer. Off you go home, now. Plenty of rest.'), V(sp, 'happy', 'Thank you, Doctor!')]);
-  await walkTo(sp, hx - 30, hy, { speed: 140, direct: true }); W.ents = W.ents.filter(e => e !== sp);
+  for (const [x, y] of inW.slice().reverse().concat([[hx - 30, hy]])) await walkTo(sp, x, y, { speed: 140, direct: true });
+  W.ents = W.ents.filter(e => e !== sp);
   // the others: gone
   await walkTo(ro, L.halls[0][2] + 6, (L.halls[0][1] + L.halls[0][3]) / 2, { speed: 100, direct: true });
   await Promise.all([walkTo(ro, 400, 840, { speed: 100 }), walkTo(wl, 430, 830, { speed: 100 })]);
@@ -13294,6 +13370,19 @@ async function sceneWillowCured(sw) {
   { const Ld = storyLoad(); if (!Ld.leaderBy.rabbit || Ld.leaderBy.rabbit === 'rabbit_warden') Ld.leaderBy.rabbit = 'rabbit_champion'; }
   ssave(); partySync(false);
   await say([{ who: 'Spored Willow', t: 'A spored Doctor Willow can now turn up in Spore packs, for the Rabbit deck.', noFace: true }]);
+  // the spores gone from the glen, Chef Kaabi pops out of hiding by his cart straight away (PLACEHOLDER line, mine)
+  if (WART.kaabi && !W.ents.some(e => e.id === 'kaabi')) {
+    placeKaabi();
+    const k = W.ents.find(e => e.id === 'kaabi');
+    if (k) {
+      k.alpha = 0;
+      await camTo(k.x, k.y - 24, 800);
+      wburst(k.x, k.y - 24, 'spark', 16, 0.9); blip(523, 0.1, 0.04, 'triangle'); setTimeout(() => blip(784, 0.14, 0.04, 'triangle'), 110);
+      await tween(450, t => { k.alpha = t; });
+      hop(k, 12); emote(k, '!', 900);
+      await say([KB('Is it safe to come out? It is! The spores have gone! Come and say hello, everybody!')]);
+    }
+  }
   party.forEach(e => { e.trail = []; });
   await camTo(ro.x, ro.y - 20, 700); camFree();
   ro.trail = []; W.follow = true; W.control = true;
@@ -13901,13 +13990,14 @@ async function sceneMemory() {
 function debugSave(k) {
   const order = CHECKPOINTS.map(c => c.k), at = order.indexOf(k), past = x => at >= order.indexOf(x);
   const sv = SV0(); sv.step = k;
-  let gold = 0; const packs = { frog: 0, rabbit: 0, ultra: 0 };
+  let gold = 0; const packs = { frog: 0, rabbit: 0, mouse: 0, ultra: 0, spore: 0 };
   const lv = id => (ENEMIES[id] && ENEMIES[id].level) || 'Normal';
   const win = (level, mode, f) => {
     const g = REWARD.gold[level] || 30, pc = REWARD.packChance;
     if (mode === 'gold') gold += g;
     else if (mode === 'pack') packs[f || 'frog']++;
-    else { gold += g * (1 - pc); if (f) packs[f] += pc; else { packs.frog += pc / 2; packs.rabbit += pc / 2; } }
+    // a pack won is for the deck played: with no deck named, spread over every deck Rosie has by then (the Mouse deck too)
+    else { gold += g * (1 - pc); if (f) packs[f] += pc; else sv.decks.forEach(d => { packs[d] += pc / sv.decks.length; }); }
   };
   const either = () => (sv.decks.includes('rabbit') ? null : 'frog');
   if (past('fungus')) { sv.tutorial = true; win(lv('tutorial'), 'gold'); }
@@ -13964,6 +14054,7 @@ function debugSave(k) {
   if (past('ducky')) {   // every catch landed (its four packs are not counted here: they'd be opened by now), and the boss
     Object.assign(sv, { fished: CATCHES.length, fishTip: true, bubbleSeen: true, duckySeen: true, ducky: true, ocean: true, step: 'beach' });
     BEACH_FOLK.forEach(f => { sv.wild.push(f.id); win(lv(f.deck), null, null); });
+    for (const c of CATCHES) if (c.pack) packs[c.pack]++;   // what she fished up: a Frog, a Rabbit, a Mouse and an Ultra Rare pack
     sv.clean.push('beach');
     win(lv('ducky_boss'), null, null);
   }
@@ -13982,12 +14073,14 @@ function debugSave(k) {
     Object.assign(sv, { konekoMet: true, visited: ['desert'], bobo: true, step: 'glen' });
     win(lv('bobo_fight'), null, null);
   }
-  return { sv, purse: Math.max(0, Math.round(gold / 5) * 5), packs: { frog: Math.round(packs.frog), rabbit: Math.round(packs.rabbit), mouse: 0, ultra: packs.ultra } };
+  const out = {}; for (const f of Object.keys(packs)) { const n = Math.round(packs[f]); if (n > 0) out[f] = n; }
+  return { sv, purse: Math.max(0, Math.round(gold / 5) * 5), packs: out };
 }
 function debugList() {
   return CHECKPOINTS.map(c => {
-    const d = debugSave(c.k), pk = [d.packs.frog ? `${d.packs.frog} Frog` : '', d.packs.rabbit ? `${d.packs.rabbit} Rabbit` : '', d.packs.ultra ? `${d.packs.ultra} Ultra Rare` : ''].filter(Boolean).join(', ');
-    return `<button class="btn sm dbg-pt" data-w="dbg:${c.k}"><b>${esc(c.t)}</b><small>${esc(c.d)}<br>${d.purse} gold${pk ? ' · ' + pk + ' pack' + (d.packs.frog + d.packs.rabbit + d.packs.ultra > 1 ? 's' : '') : ''}</small></button>`;
+    const d = debugSave(c.k), P = d.packs, n = Object.values(P).reduce((a, b) => a + b, 0);
+    const pk = ['frog', 'rabbit', 'mouse', 'ultra', 'spore'].filter(f => P[f]).map(f => `${P[f]} ${KIND[f]}`).join(', ');
+    return `<button class="btn sm dbg-pt" data-w="dbg:${c.k}"><b>${esc(c.t)}</b><small>${esc(c.d)}<br>${d.purse} gold${pk ? ' · ' + pk + ' pack' + (n > 1 ? 's' : '') : ''}</small></button>`;
   }).join('') + '<button class="btn sm" data-w="dbgBack">← Back</button>';
 }
 // ---------- Koneko, the cat bus: fast travel ----------
@@ -14650,7 +14743,8 @@ const FNAME = { frog: 'Frogs', rabbit: 'Rabbits', mouse: 'Mice', neutral: 'Wild 
 const dexGroup = d => d.spore ? 'spore' : d.faction;
 const DEX_RANK = { L: 0, R: 1, C: 2, T: 3 };
 const dexRank = d => d.unique ? 0 : (DEX_RANK[d.rarity] != null ? DEX_RANK[d.rarity] : 2);
-const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f).map((d, i) => [d, i])
+// dexOff: cards only the enemy plays (Bobo's own Bobos, Little Bobos included): only the Unique Bobo is listed
+const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f && !d.dexOff).map((d, i) => [d, i])
   .sort((a, b) => dexRank(a[0]) - dexRank(b[0]) || a[1] - b[1]).map(x => x[0]));
 const dexGot = id => !!owned(id) || (SV.load && Object.values(SV.load.sideBy || {}).includes(id) && SV.decks.includes(CARDS[id].faction));
 const dexSeen = id => dexGot(id) || !!(cfg.seen && (cfg.seen[id] || (CARDS[id].spore && CARDS[id].art && cfg.seen[CARDS[id].art])));
