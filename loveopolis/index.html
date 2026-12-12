@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212215833';
+window.LW_BUILD = '20261212223729';
 </script>
 <script>
 window.__A = [];
@@ -4800,7 +4800,9 @@ function setMap(name) {
   if (!MAPS[name]) { if (WOODS[name]) buildWoods(name); else if (CAVES[name]) buildCave(name); else if (name === 'city') buildCity(); else if (name === 'mountain') buildMountain(); else if (name === 'east') buildEast(); else if (name === 'field') buildField(); else if (name === 'beach') buildBeach(); else if (name === 'far') buildFar(); else if (name === 'desert') buildDesert(); else if (name === 'temple') buildTemple(); else if (name === 'lab') buildLab(); }
   const m = MAPS[name];
   W.map = name; MW = m.w; MH = m.h; GW = MW / TS; GH = MH / TS;
-  ground = m.ground; groundF = m.groundF; W.props = m.props; W.solids = m.solids;
+  ground = m.ground; groundF = m.groundF; W.props = m.props;
+  if (m.solids.some(s => s.kn)) m.solids = m.solids.filter(s => !s.kn);   // Koneko's spot: put back each visit while he is parked here, never left over (a new game)
+  W.solids = m.solids;
   W.bounds = m.bounds; W.gaps = m.gaps; W.walk = m.walk; W.bg = m.bg; W.exits = []; W.dim = m.dim || 0;
   W.sporeL = m.sporeL || null; W.cleanL = m.cleanL || null; W.spore = m.sporeL ? 1 : 0; W.dark = m.dark || 0;
   W.looks = []; W.wheat = m.wheat || null; W.sea = m.sea || null; W.tapHook = null; W.storm = null;
@@ -7955,7 +7957,17 @@ const SV0 = () => ({ step: 'new', saved: [], wild: [], decks: ['frog'], load: nu
   unlocks: { leaders: [], sides: ['tadpole'] } });
 let SV = SV0();
 function sload() { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); return v && v.step ? Object.assign(SV0(), v) : null; } catch (err) { return null; } }
-function ssave() { try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (err) { /* storage unavailable */ } }
+// reach: the furthest point of the story so far (step is only where she is, and goes back when she revisits an early map)
+const REACH = ['new', 'town', 'fungus', 'end', 'north', 'forest', 'friggle', 'deep', 'burrow', 'rae', 'city', 'tandy', 'mountain', 'fraggle', 'east', 'chupi', 'field', 'flopsy', 'beach', 'ducky', 'far', 'desert', 'toads', 'temple', 'flute', 'glen', 'lab'];
+function reachOf(sv) {
+  let r = sv.reach || sv.step;
+  const up = k => { if (REACH.indexOf(k) > REACH.indexOf(r)) r = k; };
+  up(sv.step);
+  if (sv.tandy) up('tandy'); if (sv.fraggle) up('fraggle'); if (sv.chupi) up('chupi'); if (sv.flopsy) up('flopsy');
+  if (sv.ocean) up('ducky'); if (sv.flute) up('flute'); if (sv.glenSeen) up('glen'); if (sv.labIn || sv.willow) up('lab');
+  return r;
+}
+function ssave() { try { SV.reach = reachOf(SV); localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (err) { /* storage unavailable */ } }
 
 const ROSIE_SPEED = 110;   // how fast Rosie walks at full tilt (was 92)
 
@@ -8561,7 +8573,7 @@ function showTitle() {
     WD.title.classList.remove('on', 'dbg-on'); W.title = false; W.busy = 0;
     if (k === 'practice') { worldHide(); renderSetup(); return; }
     if (k.startsWith('dbg:')) { debugStart(k.slice(4)); return; }
-    if (k === 'new') { SV = SV0(); ssave(); runFrom('new'); }
+    if (k === 'new') { SV = SV0(); SV.sporeBack = true; ssave(); runFrom('new'); }
     else { SV = sv; sporeBackfill(); duckyFix(); runFrom(SV.step).then(resumeSpot).catch(err => console.error(err)); }
   };
   // reloaded to redraw lost art (world.js, cvRecover): straight back in
@@ -8582,7 +8594,7 @@ function slotInfo(k) {
   let sv = null, c = null;
   try { sv = JSON.parse(localStorage.getItem(slotKey('lw-story-1', k)) || 'null'); c = JSON.parse(localStorage.getItem(slotKey('lw-battle-proto-1', k)) || 'null'); } catch (err) { /* unreadable: shown as empty */ }
   if (!sv || !sv.step || sv.step === 'new') return 'Empty';
-  const cp = CHECKPOINTS.find(x => x.k === sv.step), pals = ['friggle', 'rae', 'tandy', 'fraggle', 'chupi', 'flopsy', 'ratty', 'gecko'].filter(x => sv[x]).length;
+  const r = reachOf(sv), cp = r === 'lab' ? { t: sv.willowBoss ? 'Willow is cured' : 'Willow\'s lab' } : CHECKPOINTS.find(x => x.k === r), pals = ['friggle', 'rae', 'tandy', 'fraggle', 'chupi', 'flopsy', 'ratty', 'gecko', 'willow'].filter(x => sv[x]).length;
   return `${cp ? cp.t : 'In progress'} · ${pals} ${pals === 1 ? 'friend' : 'friends'} · ${(c && c.purse) || 0} gold`;
 }
 function slotsHTML() {
@@ -8742,7 +8754,7 @@ const chatCount = {};
 async function talkFolk(e) {
   const phase = W.fung > 0.5 ? 'fungus' : SV.step;
   if (phase === 'fungus') return talkFungus(e);
-  if (LATE.includes(phase)) { hop(e, 5); return say([V(e, 'happy', LUCK[e.id])]); }
+  if (LATE.includes(phase)) { hop(e, 5); const far = REACH.indexOf(reachOf(SV)) >= REACH.indexOf('city'); return say([V(e, 'happy', (far && HOME[e.id]) || LUCK[e.id])]); }
   if (e.id === 'white') return talkWhite(e);
   const sets = TALKS[e.id](e), n = chatCount[e.id] || 0; chatCount[e.id] = n + 1;
   hop(e, 5);
@@ -9057,6 +9069,16 @@ const LUCK = {
   mouse: 'You\'re the bravest person I know, Rosie. You\'ll find him.',
   yfrog: 'Wrap up warm out there! I\'d lend you my scarf, but... no. No, I couldn\'t.',
   gmouse: 'I\'m saving George\'s slice of cake for when you bring him home.',
+};
+// Home again, once she has been as far as the Big Cheese (no more 'the forest path starts past the town hall').
+// PLACEHOLDER and mine: every line here.
+const HOME = {
+  white: 'Back already? Good. Are my rabbits behaving themselves for you?',
+  gfrog: 'Rosie\'s home! Any sign of George? ...Not yet. You\'ll find him.',
+  bunny: 'Every time you come home, the story gets longer. I\'m going to need a bigger book!',
+  mouse: 'You came back to see us! We think about you every day, you know.',
+  yfrog: 'Welcome home! Sit by the tree a while before you go off again.',
+  gmouse: 'George\'s slice of cake is still here. Waiting, like the rest of us.',
 };
 async function lookTreeLate() { await say([R('sad', 'The lights are back on. I wish George could see them.')]); }
 // Rosie on her own, with Friggle behind her once he has joined, and Rae behind him.
@@ -10049,6 +10071,7 @@ async function enterCity(where) {
   if (W.buddy6) { W.buddy6.x = gx; W.buddy6.y = gy + 6; W.buddy6.hidden = true; }
   if (W.buddy7) { W.buddy7.x = gx; W.buddy7.y = gy + 6; W.buddy7.hidden = true; }
   if (W.buddy8) { W.buddy8.x = gx; W.buddy8.y = gy + 6; W.buddy8.hidden = true; }
+  if (W.buddy9) { W.buddy9.x = gx; W.buddy9.y = gy + 6; W.buddy9.hidden = true; }
   makeCityFolk();
   if (!SV.citySeen) { await sceneCity(); return; }
   placeSwiss(); cityExits(); cityLooks();
@@ -10073,6 +10096,10 @@ async function enterCity(where) {
     [ro, W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.hidden = false; e.x = sx; e.y = CITY.h - 22 + i * 4; e.dir = 4; e.trail = []; } });
     await fade(0, 700);
     await walkTo(ro, sx, CITY.h - 84, { speed: 80, direct: true });
+  } else if (where === 'koneko') {   // off Koneko's back, just below where he parks (not up out of the sewer)
+    const [kx, ky] = konekoSpot(konekoStop('city')), ro = W.rosie;
+    [ro, W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.hidden = false; e.x = kx + (i ? (i % 2 ? -1 : 1) * (22 + Math.floor((i - 1) / 2) * 17) : 0); e.y = ky + (i ? 30 + ((i - 1) % 2) * 4 : 46); e.dir = 4; e.trail = []; } });
+    await fade(0, 700);
   } else {
     await fade(0, 700);
     await climbOut();
@@ -10135,10 +10162,10 @@ async function sceneCity() {
     R('surprised', 'Oh! Um, well, I don\'t know if we-')]);
   const paid = Math.min(50, cfg.purse || 0);
   cfg.purse = (cfg.purse || 0) - paid; save();
+  if (!SV.decks.includes('mouse')) SV.decks = SV.decks.concat(['mouse']);
+  SV.step = 'city'; SV.citySeen = true; ssave();   // paid and the deck hers in one go (a reload in between used to charge her twice)
   sfx('coin'); wburst(ro.x, ro.y - 30, 'gold', 14, 0.9); hop(sw, 8);
   await say([SW('happy', 'Ka-ching! Now THAT is cheddar. Enjoy the deck! Gotta bounce!')]);
-  if (!SV.decks.includes('mouse')) SV.decks = SV.decks.concat(['mouse']);
-  SV.step = 'city'; SV.citySeen = true; ssave();
   wburst(ro.x, ro.y - 30, 'spark', 16, 0.9);
   // off he scurries, round the cheese and in behind his stall
   camTo(CITY.swissSpot[0], CITY.swissSpot[1] + 20, 1600);
@@ -11404,6 +11431,14 @@ async function enterBeach(from) {
       R('think', 'Maybe I should check it out.')]);
     await camTo(ro.x, ro.y - 20, 1200); camFree();
   }
+  if (SV.ducky && !SV.ocean) {   // reloaded after freeing Ducky but before George came: play his visit now, so the ride opens
+    const lx = B.look[0], ly = beachShore(lx) + 13;
+    const party = [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].filter(e => e && !e.bench);
+    await Promise.all([walkTo(ro, lx, ly, { speed: 80 }), ...party.map((e, i) => walkTo(e, lx + [-30, 34, -56, 62, -80, 88, 0, 20, -20][i], ly + 22 + (i % 2) * 8, { speed: 88 }).then(() => { e.dir = 3; e.moving = false; }))]);
+    ro.dir = 3;
+    await sceneOcean(W.ents.find(e => e.id === 'ducky'));
+    W.busy = 0; return;
+  }
   ro.trail = []; W.follow = true; W.control = true;
   setObjective(objectiveNow());
   W.busy = 0;
@@ -12564,7 +12599,8 @@ async function templeCollapse(e, won) {
 // ---- the last chamber
 async function lookSarco() {
   const T = TEMPLE, ro = W.rosie, fr = W.buddy, ra = W.buddy2, [sx, sy] = T.sarco, prop = W.props.find(p => p.sarco);
-  if (SV.zombiggle) { await say([R('think', SV.flute ? 'Empty. Sleep well, Pharaoh. Sorry about the nap.' : 'Empty...')]); return; }
+  if (SV.zombiggle && !SV.flute) return findFlute();
+  if (SV.zombiggle) { await say([R('think', 'Empty. Sleep well, Pharaoh. Sorry about the nap.')]); return; }
   W.control = false; W.follow = false; setObjective('');
   let boss = folk('zombiggle'), gk = folk('geckotomb');
   const party = partyNow();
@@ -12646,7 +12682,12 @@ async function lookSarco() {
   await say([R('surprised', 'Gecko...? Oh, not AGAIN.'),
     fr ? FR('alarm', 'Gone! That frog could vanish out of a locked box. He very nearly has.') : null,
     R('think', 'Where did he go this time?')]);
-  // the flute
+  await findFlute();
+}
+// the flute, in the empty sarcophagus (its own step, so a reload after the boss still finds it)
+async function findFlute() {
+  const ro = W.rosie, fr = W.buddy, [sx, sy] = TEMPLE.sarco, party = partyNow();
+  W.control = false; W.follow = false; setObjective('');
   await walkTo(ro, sx, sy + 12, { speed: 60, direct: true }); ro.dir = 4;
   await say([R('think', 'Hang on. He left something behind. No... this was in here all along.')]);
   wburst(sx, sy - 30, 'spark', 22, 1); wburst(sx, sy - 30, 'gold', 12, 0.8);
@@ -12889,6 +12930,7 @@ ENEMIES.mem_willow = Object.assign({}, ENEMIES.willow_fight, { name: 'Memory: Sp
 
 // Coming up the road: the glen. In from the desert (south), out of the lab (its door), or back from the road north.
 async function enterGlen(from) {
+  if (from === 'load' && SV.glenSeen && !SV.labIn && !SV.labOut) return enterLab('wake');   // reloaded while her friends were carrying her up the road
   W.busy = 1; W.control = false; W.mini = null;
   WD.fade.style.transition = 'none'; WD.fade.style.background = '#000'; WD.fade.style.opacity = 1;
   setMap('glen'); W.fung = 0; W.weather = null; W.flakes = []; W.spore = SV.willowBoss ? 0 : 1;
@@ -13101,7 +13143,7 @@ async function sceneLabWake() {
     { who: 'A voice, far off', t: 'Unhand me, you fungal ruffians!', noFace: true },
     { who: 'Another voice', t: 'RAE STOMP! RAE STOMP EVERYTHING!', noFace: true, shake: 1 },
     R('scared', 'The spored! They\'ve found the lab!')]);
-  SV.labPrev = Object.assign({}, storyLoad().leaderBy); SV.labIn = true; SV.labSaved = []; ssave();   // who led what, read before the decks lock (locked, they read as nobody)
+  if (!SV.labIn) { SV.labPrev = Object.assign({}, storyLoad().leaderBy); SV.labIn = true; SV.labSaved = []; ssave(); }   // (a replay after a reload keeps the first read)   // who led what, read before the decks lock (locked, they read as nobody)
   // one of them comes in
   // in through the hall from the lobby and up the side of the ward to where Willow stood, as she backs off behind the cot
   // (it stops clear of the bench, and high enough that the talk box doesn't hide it)
@@ -13523,15 +13565,18 @@ async function wakeMemory(M) {
     await tween(1300, k => { ents.forEach((e, i) => { e.alpha = 1 - k; e.y = y0[i] - 24 * k; }); });
     W.ents = W.ents.filter(e => !ents.includes(e)); M.live = null;
     W.looks = (W.looks || []).filter(l => l.key !== M.id);
+    // the prizes go in with the memory, in one go, so a reload part-way through the scene can't lose them
+    if (M.gift) { cfg.collection = Object.assign({}, cfg.collection, { [M.gift]: 1 }); markSeen(M.gift); save(); }
+    if (M.card) SV.zombiCard = true;
     SV.mems = (SV.mems || []).concat([M.id]); ssave();
     playMusic(areaSong());
-    if (M.card) { await say(M.after()); SV.zombiCard = true; ssave(); await cardReveal(M.card, { title: 'A Unique card!' }); }
+    if (M.card) { await say(M.after()); await cardReveal(M.card, { title: 'A Unique card!' }); }
     else if (!SV.sporeGot) {   // the first Spore pack: say what it is
       SV.sporeGot = true; ssave();
       await say([{ who: 'A Spore pack', t: 'Laid to rest, the memory left a Spore pack behind. Spore cards fit any deck, like Wild cards, and their Spores land on the enemy\'s cards: three Spores and an enemy card wilts away. Open it from the menu, under Packs.', noFace: true }]);
     }
     await say((M.card ? [] : M.after()).concat([{ who: 'A memory rests', t: memsLeft() ? `${memsLeft()} more ${memsLeft() > 1 ? 'memories wait' : 'memory waits'} to be woken, in places Rosie has been.` : 'Every memory the flute can find is at rest.', noFace: true }]));
-    if (M.gift) { cfg.collection = Object.assign({}, cfg.collection, { [M.gift]: 1 }); markSeen(M.gift); save(); await cardReveal(M.gift, { title: 'A Unique card!', line: M.giftLine }); }
+    if (M.gift) { await cardReveal(M.gift, { title: 'A Unique card!', line: M.giftLine }); }
   } else {
     await say([R('worried', 'It\'s fading back into a shadow...'), R('determined', 'It\'ll still be here. I can play the flute again whenever I\'m ready.')]);
     ents.forEach(e => { e.flicker = true; });
@@ -13551,7 +13596,7 @@ function memoryObjective() {
   if (W.map === 'glen' && !SV.labOut) return 'Follow the road north';
   if (W.map === 'glen' && !SV.willowBoss) return 'Bring Doctor Willow back to herself';
   if (!SV.konekoMet && (W.map === 'desert' || W.map === 'temple')) return 'Head back to the toad village';
-  if (W.map === 'desert' && !SV.bobo && SV.konekoMet && !MEMORIES.some(m => m.map === 'desert' && !memDone(m) && SV[m.need])) return 'Something hums under the whirlpool of sand, north of the village. Play the flute by it';
+  if (W.map === 'desert' && !SV.bobo && SV.konekoMet && !MEMORIES.some(m => m.map === 'desert' && !memDone(m) && SV[m.need])) return 'Something hums under the whirlpool north of the village: play the flute there';
   const K = kaabiObjective(); if (K) return K;
   // nothing here about the memories or the pond: those are for Rosie to find (George's call)
   return SV.willowBoss ? 'The road north climbs on past Doctor Willow\'s lab, toward the tower' : SV.bobo ? (W.map === 'desert' ? 'The way north is open: follow the arrow past where Bobo slept' : 'Head north, past where Bobo slept') : 'The tower waits, far to the north, past the toad village.';
@@ -13662,6 +13707,7 @@ async function kaabiCook(e) {
     wburst(sx + 10, sy - 60, 'heart', 16, 1.1); W.shake = 1; sfx('rare');
     await say([KB(`Ta-da! ${D.dish}!`), R('love', 'Mmm! That\'s the best thing I\'ve eaten in ages.'), KB('Of course it is! I made it with love. And this, for the cook\'s helper.')]);
     const p = D.prize;
+    S.n++; S.on = false; S.got = false; ssave();   // the round is done before the prize is handed over, so a reload can't pay it twice
     if (p.side) {
       if (!SV.unlocks.sides.includes(p.side)) SV.unlocks.sides = SV.unlocks.sides.concat([p.side]);
       ssave();
@@ -13669,13 +13715,13 @@ async function kaabiCook(e) {
         { who: 'New side deck!', t: `Chef Kaabi taught you the ${CARDS[p.side].name} side deck for the Rabbit deck. Pick it under Change loadout before a game, or in the menu.`, noFace: true }]);
     } else {
       const gold = p.gold + (p.ultra && !ultraOffer() ? 250 : 0);
+      cfg.purse = (cfg.purse || 0) + gold; save();
       if (p.ultra && ultraOffer()) { giveUltra(); await say([{ who: 'A prize!', t: 'Chef Kaabi gave you an Ultra Rare card pack! There is a single Unique card inside. Open it from the menu.', noFace: true }]); }
       else if (p.spore) { giveSpore(); await say([{ who: 'A prize!', t: 'Chef Kaabi gave you a Spore card pack! Open it from the menu.', noFace: true }]); }
       else if (p.pack) { cfg.packs = Object.assign({}, cfg.packs); cfg.packs[p.pack] = (cfg.packs[p.pack] || 0) + 1; save(); await say([{ who: 'A prize!', t: `Chef Kaabi gave you a ${KIND[p.pack]} card pack! Open it from the menu.`, noFace: true }]); }
-      cfg.purse = (cfg.purse || 0) + gold; save(); sfx('coin');
+      sfx('coin');
       await say([{ who: 'A prize!', t: `And ${gold} gold!`, noFace: true }]);
     }
-    S.n++; S.on = false; S.got = false; ssave();
     await say([KB(kbCur() ? 'Come and look at my recipe book whenever you\'re ready for the next one!' : 'That\'s every recipe in my book! Rosie, you\'re the best kitchen helper a chef could wish for.')]);
   } finally { W.control = true; unbusy(); setObjective(objectiveNow()); }
 }
@@ -13989,7 +14035,7 @@ async function sceneMemory() {
 // Packs from fights she could play with either deck are split between Frog and Rabbit. Every chest on the way is opened.
 function debugSave(k) {
   const order = CHECKPOINTS.map(c => c.k), at = order.indexOf(k), past = x => at >= order.indexOf(x);
-  const sv = SV0(); sv.step = k;
+  const sv = SV0(); sv.step = k; sv.sporeBack = true;
   let gold = 0; const packs = { frog: 0, rabbit: 0, mouse: 0, ultra: 0, spore: 0 };
   const lv = id => (ENEMIES[id] && ENEMIES[id].level) || 'Normal';
   const win = (level, mode, f) => {
@@ -14089,7 +14135,7 @@ function debugList() {
 const KONEKO_BG = '#ffe2b0';
 const KONEKO_STOPS = [   // only the settlements, and the far beach (spot: where Koneko parks; picked so no path is cut off)
   { id: 'town', name: 'Loveopolis', note: 'Home. The square, by the big tree.', at: [304, 392], spot: [424, 452], go: () => enterTownLate('square') },
-  { id: 'city', name: 'The Big Cheese', note: 'The city of mice, by the cheese statue.', at: [450, 768], spot: [546, 724], go: () => enterCity('grate') },
+  { id: 'city', name: 'The Big Cheese', note: 'The city of mice, by the cheese statue.', at: [450, 768], spot: [546, 724], go: () => enterCity('koneko') },
   { id: 'far', name: 'The far beach', note: 'Across the sea, where Ducky waits.', at: [240, 473], spot: [196, 384], go: () => enterFar('load') },
   { id: 'desert', name: 'The toad village', note: 'Tents, toads and the Trial of the Sands.', at: [1040, 452], spot: [1136, 568], go: () => enterDesert('load') },
 ];
@@ -14888,10 +14934,10 @@ function edTile(f, id, base) {
 }
 const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join('');
 function pmEdit() {
-  const f = SV.load.deck, base = deckBase(f), extra = storyDeck(f).length - base.length;
-  const pal = f === 'frog' && SV.friggle ? 'Friggle Fraggle' : f === 'rabbit' ? andList([SV.rae ? 'Rae' : '', SV.flopsy ? 'Flopsy Flora' : '', SV.willow ? 'Doctor Willow' : ''].filter(Boolean)) || null : f === 'mouse' ? [SV.tandy ? 'Tandy & Maus' : '', SV.ratty ? 'Ratty' : '', SV.chupi ? 'Chupi' : ''].filter(Boolean).join(', ') || null : null;
+  const f = SV.load.deck, base = deckBase(f);
+  const pals = storyDeck(f).slice(base.length).map(id => CARDS[id].name), pal = pals.length ? andList(pals) : null;   // the friends who come with the deck, named from the deck itself
   return `<div class="pm-top"><button class="pm-back" data-p="deck" aria-label="Back">←</button><h2>${esc(FACTIONS[f].name)} deck</h2><span class="ed-n"><b>${base.length}</b><small>/${DECK_MAX}</small></span></div>
-    <section class="pm-card"><p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out. A deck holds ${DECK_MIN} to ${DECK_MAX} cards.${pal && extra ? ` ${pal} ${extra > 1 || (f === 'mouse' && SV.tandy) ? 'are' : 'is'} always in it, on top of these.` : ''}</p>
+    <section class="pm-card"><p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out. A deck holds ${DECK_MIN} to ${DECK_MAX} cards.${pal ? ` ${pal} ${pals.length > 1 || /&| and /.test(pal) ? 'are' : 'is'} always in it, on top of these.` : ''}</p>
       <div class="ed-grid">${edIds(f).map(id => edTile(f, id, base)).join('')}</div></section>
     <footer class="pm-ft"><button class="btn sm" data-p="edReset">Back to the deck I started with</button></footer>`;
 }
