@@ -89,11 +89,18 @@ GW.journal = (function () {
       fill.style.left = (v < 0 ? 50 + v * 50 : 50) + "%"; fill.style.width = Math.abs(v) * 50 + "%";
       fill.className = v < 0 ? "neg" : "pos";
       bar.appendChild(fill); info.appendChild(bar);
+      const more = [];
+      if (b.trust >= 4) more.push("Trusts you"); else if (b.trust <= -3) more.push("Doesn't trust you");
+      if (b.fear >= 4) more.push("Afraid of you");
+      if (b.attr >= 3 && b.aff >= 0) more.push(b.attr >= 6 ? "Drawn to you" : "Taken with you");
+      if (GW.bonds.willing(st, b)) more.push("Would do you a favour");
+      if (more.length) info.appendChild(h("div", "more", more.join(" · ")));
     } else info.appendChild(h("div", "feel", "Not met"));
     const tags = h("div", "tags");
     for (let i = 0; i < 2; i++) tags.appendChild(h("span", b.known[i] ? "tag" : "tag unknown", b.known[i] ? cap(b.known[i]) : "?"));
     info.appendChild(tags);
     for (const n of b.notes) info.appendChild(h("div", "note", n));
+    for (const m of (b.mem || []).slice(-3).reverse()) info.appendChild(h("div", "mem", "Day " + m.day + " · " + m.text));
     card.appendChild(info);
     return card;
   }
@@ -103,6 +110,15 @@ GW.journal = (function () {
     body.innerHTML = ""; queue = [];
     for (const b of document.querySelectorAll("#journal .tabs button")) b.classList.toggle("on", b.getAttribute("data-tab") === tab);
     const bonds = GW.state.bonds;
+    if (tab === "heard") {
+      const news = GW.bonds.news(8);
+      if (news.length) {
+        const box = h("div", "news");
+        box.appendChild(h("div", "nhead", "Talk at breakfast"));
+        for (const n of news) box.appendChild(h("div", "nline", "Day " + n.day + " · " + n.text));
+        body.appendChild(box);
+      }
+    }
     if (tab === "people" || tab === "heard") {
       const met = tab === "people";
       const list = GW.cast.students.filter(st => bonds[st.id] && !!bonds[st.id].met === met && (met || bonds[st.id].known.length || bonds[st.id].notes.length));
@@ -152,12 +168,22 @@ GW.journal = (function () {
       skills.appendChild(row);
     }
     me.appendChild(skills);
+    const rep = GW.bonds.reputation();
+    me.appendChild(h("div", "rep", rep.words.length ? "They say you are " + rep.words.join(", ").replace(/, ([^,]*)$/, " and $1") + "." : "The year hasn't made up its mind about you yet."));
+    const pockets = [];
+    if (st.items.cake) pockets.push(st.items.cake + " honey cake" + (st.items.cake > 1 ? "s" : ""));
+    if (st.items.book) pockets.push(st.items.book + " library book" + (st.items.book > 1 ? "s" : ""));
+    if (pockets.length) me.appendChild(h("div", "week", "In your pockets: " + pockets.join(", ") + "."));
+    for (const k in GW.bonds.FAVOURS) {
+      const f = GW.bonds.favour(k);
+      if (f) me.appendChild(h("div", "week", GW.cast.byId[f.id].first + " has promised: " + GW.bonds.FAVOURS[k].label.toLowerCase().replace(/\bme\b/g, "you").replace(/i'm/g, "you're") + "."));
+    }
     // this week's lessons
     const days = h("div", "week");
     for (let d = st.day; d < st.day + 3; d++) {
       const parts = [S.B.morning, S.B.afternoon].map(b => {
         const l = S.myLesson(d, b), a = S.attended(d, b);
-        return S.SUBJECT[l].name + (a === "absent" ? " (absent)" : a === "late" ? " (late)" : a === "excused" ? " (before you came)" : a ? " ✓" : "");
+        return S.SUBJECT[l].name + (a === "absent" ? " (absent)" : a === "late" ? " (late)" : a === "excused" ? " (before you came)" : a === "covered" ? " (covered for)" : a ? " ✓" : "");
       });
       days.appendChild(h("div", "wk", (d === st.day ? "Today" : d === st.day + 1 ? "Tomorrow" : "Day " + d) + ": " + parts.join(", then ")));
     }

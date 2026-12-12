@@ -265,3 +265,12 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
   #game-buttons button { min-height: 42px; padding: 6px 10px; font-size: 16px; }
   #seen { top: calc(10px + var(--safe-t)); }
 }
+
+/* ---------- Phase 4: bonds ---------- */
+.person .more { font-size: 14px; color: var(--gold); margin-top: -2px; margin-bottom: 4px; }
+.person .mem { margin-top: 3px; font-size: 14px; color: var(--bone-dim); }
+.news { margin: 6px 2px 12px; padding: 8px 10px; border: 1px solid rgba(201, 163, 90, 0.3); background: rgba(201, 163, 90, 0.06); }
+.news .nhead { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+.news .nline { font-size: 15px; line-height: 1.35; margin: 3px 0; }
+.me .rep { margin-top: 8px; font-size: 16px; font-style: italic; }
+#talk-choices button { min-height: 46px; }

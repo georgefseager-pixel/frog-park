@@ -216,6 +216,12 @@
       R.finish();
       api.R = R;
       exit(api, "quad", "quad", "hall", 0, Z1, 0, Z1 - 1.6, "Go out to the quad");
+      // honey cakes at the end of the east table, at mealtimes
+      P.box(0.62, 0.04, 0.4, 4, 0.82, 11.55, 0x8a8a90, { jitter: 0 });
+      for (const [dx, dz] of [[-0.15, -0.08], [0.1, -0.06], [-0.05, 0.1], [0.16, 0.09]]) P.box(0.12, 0.07, 0.12, 4 + dx, 0.875, 11.55 + dz, 0xc08a40, { jitter: 0.01 });
+      thing(api, "cakes", 4, 12.85, 1.15, () => GW.day.mealtime() ? "Take a honey cake" : "Examine", "Honey cakes", [
+        "A platter of honey cakes, the one thing the Academy's kitchen does well. Between meals it's empty, and a kitchen boy guards the crumbs.",
+      ], "cake");
 
       // seats: both sides of every table, facing in
       const seats = api.spots.meal = [];
@@ -327,7 +333,8 @@
       exit(api, "quad", "quad", "library", X1, 0, X1 - 1.5, 0, "Go out to the quad");
       api.spots.free = seats.concat([-6.15, -3.65, 3.65, 6.15].flatMap(z => [{ kind: "browse", x: -3, z, fx: -3, fz: z - Math.sign(z) * 3 }, { kind: "browse", x: 2.5, z, fx: 2.5, fz: z + Math.sign(z) * 3 }]));
       api.staff = { posts: [{ x: 6.4, z: -3.8, fx: 6.4, fz: 0 }] };
-      thing(api, "overdue", 6.4, -2.0, 1.3, "Examine", "The librarian's ledger", [
+      thing(api, "borrow", 7.25, -2.0, 1.0, "Borrow a book", "", [], "book");
+      thing(api, "overdue", 5.6, -2.0, 1.0, "Examine", "The librarian's ledger", [
         "A ledger of who has borrowed what. Most of the year has borrowed something from Poisons & Remedies.",
         "Two lines have been scratched out so hard the nib went through the page.",
       ]);

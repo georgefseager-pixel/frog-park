@@ -55,6 +55,7 @@
   // this hour. show: a place to show (behind the title) instead of yours
   function populate(show) {
     GW.cast.generate(GW.state.seed);
+    GW.bonds.init();
     GW.school.replaySkills();
     GW.journal.forget();
     GW.people.forget();
@@ -202,13 +203,14 @@
     remember();
   }
   function closeMenu() { GW.ui.show("menu", false); GW.input.clear(); mode = "play"; }
-  function talkTo(a) {
+  function talkTo(a, opener) {
     mode = "talk"; GW.ui.setAct(null);
     GW.people.clearBubbles();
     GW.ui.show("hud", false);
-    GW.talk.start(a);
+    GW.talk.start(a, opener);
   }
-  GW.talk.onEnd = () => { mode = "play"; GW.input.clear(); GW.ui.show("hud", true); remember(); };
+  GW.people.onApproach = (a, kind) => { if (mode === "play") talkTo(a, kind); };
+  GW.talk.onEnd = () => { mode = "play"; GW.input.clear(); GW.ui.show("hud", true); GW.people.cooldown(40); remember(); };
   GW.ui.el("btn-journal").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
     e.preventDefault(); e.stopPropagation();
     if (mode !== "play") return;

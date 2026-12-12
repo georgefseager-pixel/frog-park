@@ -216,3 +216,162 @@ GW.lines = {
     down: ["{first} didn't like that.", "{first} will remember that."],
   },
 };
+
+// ============================================================
+// Bonds (Phase 4): what you can say and do to people, and what they say back
+// ============================================================
+Object.assign(GW.lines, {
+  // How each personality takes each kind of approach (−2 … +2)
+  acts: {
+    proud:     { flatter: 2, confide: 0, mock: -2, threaten: -2, flirt: 0 },
+    cruel:     { flatter: 0, confide: -1, mock: 1, threaten: -1, flirt: 0 },
+    kind:      { flatter: 0, confide: 2, mock: -2, threaten: -2, flirt: 1 },
+    cunning:   { flatter: -1, confide: 1, mock: 0, threaten: -1, flirt: 0 },
+    cheerful:  { flatter: 1, confide: 1, mock: 0, threaten: -2, flirt: 2 },
+    timid:     { flatter: 1, confide: 1, mock: -2, threaten: -2, flirt: -1 },
+    ambitious: { flatter: 1, confide: 0, mock: -1, threaten: -1, flirt: 0 },
+    pious:     { flatter: -1, confide: 2, mock: -2, threaten: -1, flirt: -2 },
+    reckless:  { flatter: 0, confide: 0, mock: 1, threaten: 0, flirt: 2 },
+    bookish:   { flatter: 0, confide: 1, mock: -1, threaten: -1, flirt: -1 },
+    charming:  { flatter: 1, confide: 0, mock: 0, threaten: -1, flirt: 2 },
+    brooding:  { flatter: -2, confide: 2, mock: 0, threaten: 0, flirt: 0 },
+    honest:    { flatter: -2, confide: 2, mock: -1, threaten: -1, flirt: 0 },
+    watchful:  { flatter: -1, confide: 1, mock: -1, threaten: 0, flirt: -1 },
+  },
+  // ...and each kind of gift
+  gifts: {
+    cake: { name: "a honey cake", say: "You hold out the honey cake from the hall, wrapped in a napkin. “Saved you one.”",
+      likes: { cheerful: 2, kind: 1, reckless: 1, timid: 1, proud: -1, cruel: -1 } },
+    book: { name: "a library book", say: "You hand over the book from the library. “I thought of you when I saw it.”",
+      likes: { bookish: 3, watchful: 1, pious: 1, cunning: 1, brooding: 1, reckless: -1, cheerful: -1 } },
+  },
+  you: {
+    flatter: ["“You handled the master better than anyone this morning. Everyone noticed.”", "“If I had to bet on one heir in this year, it would be you.”", "“Your house is lucky. I mean that.”"],
+    confide: ["“The truth? House Halloran is nearly broke. My father sold the horses to send me here.”", "“My father gave me a knife at the gate. ‘For the year,’ he said. I haven't decided what he meant.”", "“I don't sleep. I lie there and count the doors between mine and the stairs.”"],
+    mock: ["“Did your house pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”"],
+    threaten: ["You step in close, close enough to be heard by no one else. “Cross me and nobody will ever find out what happened to you.”", "“Walls are thin here. Stairs are steep. Remember that.”", "You don't say anything at all. You just smile, and keep smiling."],
+    flirt: ["“You know you're the only interesting thing in this whole cursed place?”", "You hold their eye a beat too long. “Sit with me at supper.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”"],
+  },
+  // How they take it
+  take: {
+    flatter: {
+      good: ["Well. You've better taste than your house suggests.", "Ha. Go on, then. Say it again.", "That's… kind. Thank you, Halloran."],
+      ok: ["Mm. Perhaps.", "Everyone says that. But thank you.", "You want something. Fine. I'll pretend you don't."],
+      bad: ["Save it, Halloran. I can smell it from here.", "Flattery. How very Aurel of you.", "Don't. It doesn't suit you."],
+    },
+    confide: {
+      good: ["…Thank you for telling me. It stays with me.", "I'll keep that. Here's one back, then: I'm frightened too.", "That took nerve. I won't forget it."],
+      ok: ["I see. Well. It's safe with me.", "Hm. That's more than I needed, but all right.", "Why are you telling me this?"],
+      bad: ["How very interesting.", "Careful who you tell things to here, Halloran.", "I'll remember that. I remember everything."],
+    },
+    gift: {
+      good: ["For me? Oh— I'll treasure it. Or eat it. Both.", "You remembered. Nobody here remembers anything.", "That's… thank you. Really."],
+      ok: ["Thank you, Halloran.", "That's thoughtful.", "Hm. Thank you."],
+      bad: ["Is that meant to be a gift?", "Keep it. I don't take things from Hallorans.", "You'll have to do better than that."],
+    },
+    mock: {
+      laugh: ["Ha! Oh, you're vicious. I like it.", "Ha. That's fair, actually.", "Oh, go on, that's good."],
+      hurt: ["…Right.", "Why would you say that?", "You'll be sorry for that, Halloran."],
+      fury: ["Say that again. I dare you.", "You'll regret that. Ask anyone who's tried.", "My house will hear of this."],
+    },
+    threaten: {
+      cowed: ["I— all right. All right.", "I didn't mean anything by it, Halloran.", "…Understood."],
+      defy: ["Is that meant to frighten me? Try harder.", "Ha! You? Go and practise on the dummies.", "Brave, for a Halloran. Stupid, but brave."],
+    },
+    flirt: {
+      good: ["…You're trouble, Halloran. Ask me again tomorrow.", "Oh, are you? Well. Sit by me, then.", "Stop it. No— don't stop it."],
+      ok: ["Ha. Smooth.", "You're bold, I'll give you that.", "Mm. We'll see."],
+      bad: ["Not a chance.", "Is that how they court in Halloran? No wonder you're poor.", "Please don't."],
+      none: ["You're sweet, Halloran. But no. Not like that.", "I'm flattered. Truly. But no."],
+      spoken: ["I'm— spoken for. Don't ask who.", "Don't. There's someone. I can't say who."],
+    },
+  },
+  // Asking a favour
+  favour: {
+    ask: {
+      vouch: "“If the proctors ever catch me out after curfew, would you say I was with you?”",
+      cover: "“If I'm not at the next lesson, would you answer my name at roll call?”",
+      watch: "“I need to be out tonight after the bell. Would you keep watch for proctors?”",
+    },
+    yes: ["For you? Of course.", "Consider it done.", "You'd do the same for me. Wouldn't you?"],
+    yesFear: ["…Yes. Fine. Whatever you want.", "I'll do it. Just— don't look at me like that.", "All right. All right."],
+    no: ["No. Ask someone who owes you.", "Why would I stick my neck out for you?", "Not a chance, Halloran."],
+    later: ["I've done enough for you this week, Halloran.", "Ask me again in a few days."],
+  },
+  memFavour: { vouch: "Vouched for you to the proctors.", cover: "Answered your name at roll call.", watch: "Kept watch for you after curfew." },
+  memLetDown: { vouch: "Promised to vouch for you. Didn't.", cover: "Promised to cover for you. Didn't.", watch: "Promised to keep watch. Never came." },
+  noteLetDown: "Let you down on day {day}.",
+  noteJealous: "Knows you flirted with {o}. Did not like it.",
+
+  // When students come up to you
+  opener: {
+    taunt: [
+      "Look, it's the fifth Halloran. Did your house sell the horses to pay for that robe?",
+      "Halloran! Still alive? The book's running against you, you know.",
+      "Is it true the Hallorans eat off tin plates now? Asking for a friend.",
+      "Out of my way, Halloran. Or don't. I'd enjoy that more.",
+      "Somebody said you cried in the bath. I said that couldn't be true. Hallorans can't afford baths.",
+    ],
+    invite: [
+      "Halloran! Come and sit with us. We were just saying how dull it is without you.",
+      "There you are. I kept you a seat. Don't make a thing of it.",
+      "Halloran. Walk with me a minute? I want to tell you something.",
+    ],
+    court: [
+      "Halloran. I was… I was hoping I'd run into you.",
+      "You again. I keep finding you. I've stopped pretending it's an accident.",
+      "Sit with me at supper tonight? Unless you've had a better offer.",
+    ],
+    appease: [
+      "Halloran. I— I brought you something. No hard feelings? About before?",
+      "Halloran. I've been meaning to say: whatever I said, I didn't mean it.",
+    ],
+  },
+  answer: {   // how you answer a taunt
+    laugh: { label: "Laugh it off", say: "You laugh, properly, as if it's the best thing you've heard all week." },
+    wit:   { label: "Answer in kind", say: "“At least my house paid for my place. Who paid for yours?”" },
+    menace:{ label: "Step in close", say: "You step in close, until they have to look up to meet your eye. You don't say anything." },
+    walk:  { label: "Walk away", say: "You let it go, and walk on." },
+  },
+  answerTake: {
+    laughWin: ["…Well. Fine.", "Hm. Thick skin, for a Halloran.", "Laugh all you like."],
+    laughLose: ["See? Even you know it's true.", "Laughing doesn't make it less true.", "Ha. Pathetic."],
+    witWin: ["…That's— that's not— shut up, Halloran.", "Very funny. Very funny.", "You'll pay for that."],
+    witLose: ["Is that the best your house could teach you?", "Ha. Try again in a year. If you're here.", "Was that meant to sting?"],
+    menaceWin: ["I— it was a joke, Halloran. A joke.", "All right. All right. Steady.", "…Fine. I'm going."],
+    menaceLose: ["Ha! Is that it?", "Go on, then. Do something.", "You're shaking, Halloran."],
+    walk: ["Run along, then.", "That's right. Walk away.", "Ha."],
+  },
+  invited: ["It's good to have someone to sit with. Here, take this; I took two from the hall.", "I heard something you'll want to know.", "Nothing. I just wanted the company."],
+
+  // When someone has heard about something you did
+  heard: {
+    mock: { up: ["I heard what you said to {o}. Vicious. I approve.", "Word is you took {o} apart in front of everyone. Good."], down: ["I heard what you said to {o}. That was low, Halloran.", "{o} is my friend. You'll keep {their} name out of your mouth."] },
+    threaten: { up: ["They say you put the fear into {o}. About time someone did.", "I heard about you and {o}. Remind me never to annoy you."], down: ["You threatened {o}? You're no better than the rest of them.", "Stay away from {o}, Halloran. I mean it."] },
+    gift: { up: ["I heard you were kind to {o}. That's rarer than it should be, here.", "{o} told me what you did. Thank you."], down: ["Buying friends, Halloran? {o} of all people."] },
+    flirt: { down: ["I know what you said to {o}. I know.", "Stay away from {o}. You don't know what you're walking into."] },
+    secret: { down: ["Is it true what they're saying? About your house's money?", "I hear the Hallorans are counting their coppers. Interesting."] },
+    stoodUp: { up: ["I heard you faced down {o}. Nicely done.", "Everyone's talking about you and {o}. In a good way, mostly."], down: ["You made {o} look a fool. {they} won't forget it."] },
+    humbled: { down: ["I heard {o} had a go at you, and you just took it.", "You let {o} talk to you like that? Really?"] },
+    favour: { up: ["{o} says you can be counted on. Can you?"] },
+  },
+
+  // The news at breakfast
+  news: {
+    scene: ["{a} went for {b} at supper. It nearly came to blows.", "{a} humiliated {b} in the hall, in front of everyone.", "{a} tipped a jug of wine over {b}. Nobody laughed. Then everyone did."],
+    friends: ["{a} and {b} are suddenly inseparable.", "{a} and {b} have become thick as thieves.", "{a} has taken up with {b}. They're never apart now."],
+    fallOut: ["{a} and {b} have fallen out. Nobody will say why.", "{a} and {b} aren't speaking any more.", "Something's broken between {a} and {b}."],
+    rivals: ["{a} and {b} are at each other's throats.", "There's bad blood between {a} and {b} now.", "{a} has started keeping a list. {b} is on it."],
+    truce: ["{a} and {b} seem to have buried the hatchet. For now.", "{a} and {b} were seen sharing a table. Peacefully."],
+    lovers: ["{a} was seen crying in the cloister. {b} walked straight past.", "Whatever was going on between {a} and {b}, it isn't any more."],
+  },
+  barkFeel: {
+    fond: ["Halloran!", "There you are.", "Sit with us later?", "Save me a seat."],
+    hostile: ["Look who it is.", "Keep walking, Halloran.", "Tch.", "Smell that? Halloran."],
+    afraid: ["…", "Halloran.", "Sorry— sorry.", "I didn't see you there."],
+    drawn: ["Oh— hello.", "Halloran.", "Supper tonight?", "There you are."],
+  },
+  helloAfraid: ["W-what is it, Halloran?", "Halloran. What do you need?", "I haven't said anything to anyone. I swear."],
+  noteLeaked: "Told others what you confided in them.",
+  newsLeak: "Someone has been repeating things Halloran said in confidence.",
+});
