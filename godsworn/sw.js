@@ -2,11 +2,12 @@
 // and plays with no signal. It answers from the copy first and quietly
 // fetches a fresh one in the background, so an update shows up the next
 // time the game is opened.
-const CACHE = "godsworn-v1";
+const CACHE = "godsworn-v2";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
-  "lib/three.min.js", "js/protagonist.js", "js/core.js", "js/input.js", "js/build.js",
-  "js/world.js", "js/sky.js", "js/player.js", "js/ui.js", "js/main.js",
+  "lib/three.min.js", "js/character.js", "js/core.js", "js/input.js", "js/build.js",
+  "js/world.js", "js/sky.js", "js/anim.js", "js/player.js", "js/cast.js", "js/lines.js",
+  "js/people.js", "js/talk.js", "js/journal.js", "js/ui.js", "js/main.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 self.addEventListener("install", e => {

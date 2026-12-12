@@ -358,7 +358,27 @@ GW.world = (function () {
       "Three straw dummies, hacked half to pieces by generations of nervous first-years.",
       "One of them still has a knife in it. A real one, not a practice blade. You decide to leave it exactly where it is. For now.",
     ]);
+
+    // ---------- Where students go ----------
+    // doors: where students come and go. in: the step just inside the quad.
+    api.doors = [
+      { id: "hall", x: 0, z: -20.4, inX: 0, inZ: -17.2 },
+      { id: "dorm", x: 25.6, z: 0, inX: 20.4, inZ: 0 },
+      { id: "library", x: -25.6, z: 0, inX: -20.4, inZ: 0 },
+    ];
+    // spots: where they stand about. chat: a group circles it. Others hold
+    // one person, facing a point (fx, fz).
+    const spot = (kind, x, z, fx, fz) => api.spots.push({ kind, x, z, fx, fz });
+    for (const [x, z] of [[-8.6, 0], [8.6, 0], [-14.5, -6], [14.5, -5], [-14, 6.5], [6.5, -8.5], [-5.5, -8.5], [-16, -16.5],
+      [16.5, -17], [5.5, 14.5], [-2.5, 15], [-18, 11], [18.5, 4.5], [-18.5, -2.5], [0, -13.5], [10.5, -15]]) spot("chat", x, z, x, z);
+    for (const z of [-14, -7, 7, 13]) { spot("lean", 20.7, z, 0, z); spot("lean", -20.7, z, 0, z); }
+    spot("read", 5.2, -11.7, 5.2, -14); spot("read", 4.2, -11.8, 5.2, -14);
+    spot("pray", 0, 4.6, 0, 0); spot("pray", 3.3, -4.7, 0, 0); spot("pray", -4.6, 1, 0, 0);
+    spot("tally", -6.6, 10.6, -7.5, 11.5);
+    for (const [x, z] of [[9.5, 9.5], [12.5, 11], [15.5, 9.5]]) spot("spar", x, z - 1.15, x, z);
+    spot("watch", 12.5, 6.6, 12.5, 10);
   };
+  api.spots = [];
 
   // Push a walker (a circle on the ground) out of anything solid
   api.resolve = function (pos, radius) {

@@ -124,7 +124,10 @@ GW.input = (function () {
     addEventListener("contextmenu", e => e.preventDefault());
     // stop the browser's own gestures (page zoom, rubber-banding, double-tap zoom)
     for (const ev of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
-    document.addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    // nothing on the page scrolls or bounces, except the journal's pages
+    document.addEventListener("touchmove", e => {
+      if (e.cancelable && !(e.target.closest && e.target.closest(".scroll"))) e.preventDefault();
+    }, { passive: false });
     addEventListener("keydown", e => {
       if (e.repeat) return;
       keys.add(e.code);

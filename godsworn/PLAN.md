@@ -31,6 +31,8 @@ graduation.** Every year plays out differently.
 | Camera | Third person, drag to look, floating joystick to move | Reads well on a phone, shows off the characters |
 | Who the students are | Adults: heirs are sworn at twenty | The game has killing and romance; nobody in it is a child |
 | Session shape | One academy day ≈ 5–10 minutes of play; a year ≈ 30–40 days in three terms | Fits mobile sessions, a full run is a few evenings |
+| The houses | Eight great houses each send five heirs-in-contention; one from each goes home as heir. You are the fifth Halloran | Your sharpest rivals share your name, so ambition starts at home |
+| How students address you | By your house name, "Halloran" | Noble manners; and it saves naming the protagonist until there's a creation screen |
 | Tone | Grim, dry, a little funny. Violence is sharp and has consequences, not gore | Bully's mischief with real stakes |
 
 ## Core loop (the target)
@@ -58,7 +60,7 @@ Each phase ends with something you can play and react to.
 ### Phase 0 — The protagonist ✅
 Low-poly protagonist model and viewer (`protagonist/`).
 
-### Phase 1 — Walk the grounds ✅ (this delivery)
+### Phase 1 — Walk the grounds ✅
 The foundation everything else stands on.
 - Phone-first shell: touch joystick, drag-look with a camera that follows by itself, pinch zoom
 - Phone plumbing: automatic graphics level, install to home screen, offline play, screen kept awake
@@ -70,12 +72,12 @@ The foundation everything else stands on.
 
 *You judge:* does it feel like the place? Does it control well on your phone?
 
-### Phase 2 — The cast
+### Phase 2 — The cast ✅ (this delivery)
 - Student generator: names, houses, looks (hair, colouring, robe trim), traits, from a seed
 - Students in the quad: standing, wandering, turning to look at you
-- Talk to them: dialogue screen with portraits and a few choices
+- Talk to them: dialogue with a few choices (the camera comes round over your shoulder; portraits live in the journal)
 - First bond values (Affinity), and a journal page listing who you've met
-- Character performance: the welding that got the protagonist down to 26 pieces, applied to every student, plus drawing distant students more cheaply
+- Character performance: every character welded into three skinned meshes, models built one per frame and reused, no shadows from distant students
 
 *You judge:* do the students read as different people at a glance?
 

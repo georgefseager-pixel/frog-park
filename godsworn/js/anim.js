@@ -1,0 +1,112 @@
+// ============================================================
+// anim.js — moving a character's joints: walking, running, idling, looking
+// ============================================================
+// Everyone (the player and every student) is posed by the same code:
+//   const a = GW.anim.create(model);          once
+//   const bob = GW.anim.update(a, dt, speed, { pose, lookYaw, lookPitch, gesture });
+// speed is metres per second along the ground; the gait follows it. When
+// standing still the character settles into an idle pose:
+//   stand   weight on one leg, breathing
+//   behind  hands clasped behind the back
+//   cross   arms folded
+//   spar    practising cuts at a training dummy
+// lookYaw / lookPitch turn the head and neck (radians, relative to the body).
+// gesture (0..1) lifts a hand while talking. update() returns how far to
+// raise the body this frame (the bob of each step).
+
+GW.anim = (function () {
+  const JOINTS = ["pelvis", "spine", "neck", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"];
+  const WALK = 1.75, RUN = 4.5;
+  // idle poses: extra rotation [x, y, z] on top of the rest pose, per joint
+  const POSES = {
+    stand: {},
+    behind: { shoulderL: [0.34, 0, -0.1], shoulderR: [0.34, 0, 0.1], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], spine: [-0.03, 0, 0] },
+    cross: { shoulderL: [-0.32, -0.75, -0.08], shoulderR: [-0.32, 0.75, 0.08], elbowL: [-1.75, 0, 0], elbowR: [-1.75, 0, 0], spine: [-0.03, 0, 0], head: [0.04, 0, 0] },
+    spar: { shoulderR: [-0.3, 0, 0], elbowR: [-0.6, 0, 0], hipL: [-0.25, 0, 0], hipR: [0.2, 0, 0], kneeL: [0.25, 0, 0], spine: [0.08, 0, 0] },
+  };
+
+  function create(model) {
+    const J = model.userData;
+    const a = { J, base: {}, phase: 0, move: 0, run: 0, t: Math.random() * 20, w: {}, lookY: 0, lookX: 0, gest: 0, cut: 0 };
+    for (const k of JOINTS) a.base[k] = J[k].rotation.clone();
+    for (const p in POSES) a.w[p] = p === "stand" ? 1 : 0;
+    return a;
+  }
+
+  function update(a, dt, speed, o) {
+    o = o || {};
+    const J = a.J, base = a.base, ease = GW.ease, lerp = GW.lerp;
+    const moving = speed > 0.15;
+    a.move = lerp(a.move, moving ? 1 : 0, ease(9, dt));
+    a.run = lerp(a.run, GW.clamp((speed - WALK) / (RUN - WALK), 0, 1), ease(7, dt));
+    a.t += dt;
+    if (moving) a.phase += speed * lerp(4.4, 2.5, a.run) * dt;
+    else a.phase = lerp(a.phase, Math.round(a.phase / Math.PI) * Math.PI, ease(8, dt));   // settle with feet together
+
+    const want = o.pose && POSES[o.pose] ? o.pose : "stand";
+    for (const p in a.w) a.w[p] = lerp(a.w[p], p === want ? 1 : 0, ease(4, dt));
+    a.lookY = lerp(a.lookY, GW.clamp(o.lookYaw || 0, -1.15, 1.15), ease(4.5, dt));
+    a.lookX = lerp(a.lookX, GW.clamp(o.lookPitch || 0, -0.4, 0.4), ease(4.5, dt));
+    a.gest = lerp(a.gest, o.gesture || 0, ease(3, dt));
+
+    const A = lerp(0.4, 0.72, a.run) * a.move;
+    const s = Math.sin(a.phase), c = Math.cos(a.phase);
+    const still = 1 - a.move;
+    const off = {};
+    for (const k of JOINTS) off[k] = [0, 0, 0];
+    const addTo = (k, x, y, z) => { off[k][0] += x || 0; off[k][1] += y || 0; off[k][2] += z || 0; };
+
+    // the gait
+    addTo("hipL", -s * A); addTo("hipR", s * A);
+    addTo("kneeL", Math.max(0, c) * A * 1.5 + 0.06 * a.move); addTo("kneeR", Math.max(0, -c) * A * 1.5 + 0.06 * a.move);
+    const armA = A * lerp(0.75, 1.0, a.run);
+    addTo("shoulderL", s * armA); addTo("shoulderR", -s * armA);
+    const bend = 0.12 * a.move + 0.75 * a.run;
+    addTo("elbowL", -bend - Math.max(0, -s) * armA * 0.5); addTo("elbowR", -bend - Math.max(0, s) * armA * 0.5);
+    const breath = Math.sin(a.t * 1.5);
+    addTo("spine", 0.03 * a.move + 0.13 * a.run + breath * 0.012, s * 0.07 * a.move);
+    addTo("pelvis", 0, -s * 0.05 * a.move, c * 0.02 * a.move);
+    addTo("neck", -0.05 * a.run - breath * 0.008);
+    addTo("head", -0.05 * a.run, -s * 0.03 * a.move);
+
+    // idle poses, faded in only while standing
+    for (const p in POSES) {
+      const w = a.w[p] * still;
+      if (w < 0.001) continue;
+      for (const k in POSES[p]) { const v = POSES[p][k]; addTo(k, v[0] * w, v[1] * w, v[2] * w); }
+    }
+    // sparring: a slow cut, recover, cut
+    const sw = a.w.spar * still;
+    if (sw > 0.01) {
+      a.cut += dt;
+      const cyc = (a.cut % 2.6) / 2.6;
+      const k = cyc < 0.35 ? GW.smooth(cyc / 0.35) : cyc < 0.5 ? 1 - GW.smooth((cyc - 0.35) / 0.15) : 0;   // wind up, strike
+      addTo("shoulderR", (-1.9 * k + 0.9 * (cyc >= 0.35 && cyc < 0.5 ? 1 - k : 0)) * sw, 0, -0.5 * k * sw);
+      addTo("elbowR", -0.5 * k * sw);
+      addTo("spine", 0, 0.25 * k * sw);
+    }
+    // idle drift of the head, and looking at things
+    addTo("neck", a.lookX * 0.4, Math.sin(a.t * 0.43) * 0.07 * still * (1 - Math.min(1, Math.abs(a.lookY) * 3)) + a.lookY * 0.4);
+    addTo("head", a.lookX * 0.6, Math.sin(a.t * 0.31 + 1) * 0.05 * still + a.lookY * 0.6);
+    // a talking hand
+    if (a.gest > 0.01) {
+      const g = a.gest * still;
+      addTo("shoulderR", -0.35 * g, 0, 0.05 * g);
+      addTo("elbowR", (-0.95 + Math.sin(a.t * 2.3) * 0.18) * g);
+      addTo("head", Math.sin(a.t * 3.1) * 0.03 * g);
+    }
+
+    for (const k of JOINTS) J[k].rotation.set(base[k].x + off[k][0], base[k].y + off[k][1], base[k].z + off[k][2]);
+    return Math.abs(c) * (0.018 + 0.03 * a.run) * a.move - 0.012 * a.move;
+  }
+
+  // Build a character ready to animate and draw: welded into skinned meshes
+  function build(look) {
+    const model = makeCharacter(look);
+    const J = model.userData;
+    GW.build.skinRig(model, JOINTS.map(k => J[k]));
+    return model;
+  }
+
+  return { JOINTS, WALK, RUN, create, update, build };
+})();

@@ -1,0 +1,145 @@
+// ============================================================
+// journal.js — your journal: the people you've met, those you've heard of, the houses
+// ============================================================
+// Opened from the book button. Everything in it comes from GW.state.bonds
+// (talk.js): how each person feels about you, what you've learnt about them,
+// and what others have said. Portraits are drawn from the 3D models into
+// little pictures, one per frame, so opening the journal never stalls.
+
+GW.journal = (function () {
+  const api = { open: false };
+  let el = {}, tab = "people", portraits = new Map(), queue = [];
+  let pScene, pCam, target, pixels, canvas2d;
+
+  api.init = function () {
+    for (const id of ["journal", "journal-body", "btn-journal", "btn-journal-close"]) el[id] = document.getElementById(id);
+    const press = (node, fn) => node.addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => { e.preventDefault(); e.stopPropagation(); fn(e); });
+    press(el["btn-journal-close"], () => api.close());
+    for (const b of document.querySelectorAll("#journal .tabs button")) press(b, () => { tab = b.getAttribute("data-tab"); render(); });
+  };
+
+  // ---------- Portraits ----------
+  const PW = 120, PH = 150;
+  function setupPortraits() {
+    pScene = new THREE.Scene();
+    pScene.add(new THREE.HemisphereLight(0xe6e9ff, 0x4a3a30, 0.75));
+    const key = new THREE.DirectionalLight(0xffeedd, 0.85); key.position.set(1.5, 2.5, 3); pScene.add(key);
+    pCam = new THREE.PerspectiveCamera(13, PW / PH, 0.1, 20);
+    target = new THREE.WebGLRenderTarget(PW * 2, PH * 2);
+    pixels = new Uint8Array(PW * 2 * PH * 2 * 4);
+    canvas2d = document.createElement("canvas"); canvas2d.width = PW * 2; canvas2d.height = PH * 2;
+  }
+  function drawPortrait(id) {
+    if (!pScene) setupPortraits();
+    const model = GW.people.model(id);
+    const parent = model.parent, pos = model.position.clone(), rot = model.rotation.y, vis = model.visible;
+    const fm = model.userData.faceMat, glow = fm.emissiveIntensity;
+    pScene.add(model);
+    model.position.set(0, 0, 0); model.rotation.y = -0.18; model.visible = true;
+    fm.emissiveIntensity = 0.34;
+    const h = 1.55 * model.scale.y;
+    pCam.position.set(0.12, h + 0.06, 2.6); pCam.lookAt(0, h, 0);
+    const R = GW.renderer, clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
+    R.setRenderTarget(target); R.setClearColor(0x000000, 0); R.clear();
+    R.render(pScene, pCam);
+    R.readRenderTargetPixels(target, 0, 0, PW * 2, PH * 2, pixels);
+    R.setRenderTarget(null); R.setClearColor(clear, alpha);
+    pScene.remove(model);
+    if (parent) parent.add(model);
+    model.position.copy(pos); model.rotation.y = rot; model.visible = vis; fm.emissiveIntensity = glow;
+    // the picture comes out upside down
+    const g = canvas2d.getContext("2d"), img = g.createImageData(PW * 2, PH * 2), row = PW * 2 * 4;
+    for (let y = 0; y < PH * 2; y++) img.data.set(pixels.subarray((PH * 2 - 1 - y) * row, (PH * 2 - y) * row), y * row);
+    g.putImageData(img, 0, 0);
+    const url = canvas2d.toDataURL("image/png");
+    portraits.set(id, url);
+    return url;
+  }
+  // one portrait per frame while the journal is open
+  api.update = function () {
+    if (!api.open || !queue.length) return;
+    const id = queue.shift();
+    const url = portraits.get(id) || drawPortrait(id);
+    for (const img of el["journal-body"].querySelectorAll('[data-portrait="' + id + '"]')) { img.style.backgroundImage = "url(" + url + ")"; img.classList.add("drawn"); }
+  };
+
+  // ---------- Pages ----------
+  const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function personCard(st, b, met) {
+    const house = GW.cast.house(st);
+    const card = h("div", "person");
+    const pic = h("div", "portrait");
+    pic.style.borderColor = house.css;
+    pic.style.background = "linear-gradient(180deg, rgba(255,255,255,0.04), " + house.css + "33)";
+    if (met) {
+      pic.setAttribute("data-portrait", st.id);
+      if (portraits.has(st.id)) { pic.style.backgroundImage = "url(" + portraits.get(st.id) + ")"; pic.classList.add("drawn"); } else queue.push(st.id);
+    } else pic.appendChild(h("span", "initial", st.first.charAt(0)));
+    card.appendChild(pic);
+    const info = h("div", "info");
+    const name = h("div", "name", st.full); name.style.color = house.css;
+    info.appendChild(name);
+    if (met) {
+      info.appendChild(h("div", "feel", GW.lines.affinityWord(b.aff)));
+      const bar = h("div", "bar"), fill = h("i");
+      const v = b.aff / 10;
+      fill.style.left = (v < 0 ? 50 + v * 50 : 50) + "%"; fill.style.width = Math.abs(v) * 50 + "%";
+      fill.className = v < 0 ? "neg" : "pos";
+      bar.appendChild(fill); info.appendChild(bar);
+    } else info.appendChild(h("div", "feel", "Not met"));
+    const tags = h("div", "tags");
+    for (let i = 0; i < 2; i++) tags.appendChild(h("span", b.known[i] ? "tag" : "tag unknown", b.known[i] ? cap(b.known[i]) : "?"));
+    info.appendChild(tags);
+    for (const n of b.notes) info.appendChild(h("div", "note", n));
+    card.appendChild(info);
+    return card;
+  }
+
+  function render() {
+    const body = el["journal-body"];
+    body.innerHTML = ""; queue = [];
+    for (const b of document.querySelectorAll("#journal .tabs button")) b.classList.toggle("on", b.getAttribute("data-tab") === tab);
+    const bonds = GW.state.bonds;
+    if (tab === "people" || tab === "heard") {
+      const met = tab === "people";
+      const list = GW.cast.students.filter(st => bonds[st.id] && !!bonds[st.id].met === met && (met || bonds[st.id].known.length || bonds[st.id].notes.length));
+      if (met) list.sort((p, q) => (bonds[q.id].metDay || 0) - (bonds[p.id].metDay || 0) || bonds[q.id].aff - bonds[p.id].aff);
+      if (!list.length) body.appendChild(h("p", "empty", met
+        ? "You haven't spoken to anyone yet. Walk up to a student and press Talk."
+        : "Nobody has told you anything about anyone. Ask around."));
+      for (const st of list) body.appendChild(personCard(st, bonds[st.id], met));
+    } else {
+      const sworn = GW.cast.students.length + 1;
+      body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year. One from each house goes home as heir."));
+      for (const house of GW.cast.HOUSES) {
+        const card = h("div", "house");
+        card.style.borderLeftColor = house.css;
+        const name = h("div", "name", house.name + (house.id === GW.cast.PLAYER_HOUSE ? " · your house" : ""));
+        name.style.color = house.css;
+        card.appendChild(name);
+        card.appendChild(h("div", "motto", "“" + house.motto + "”"));
+        card.appendChild(h("div", "about", house.about));
+        const members = GW.cast.students.filter(st => st.house === house.id);
+        const met = members.filter(st => bonds[st.id] && bonds[st.id].met).length;
+        card.appendChild(h("div", "count", "Met " + met + " of " + members.length + (house.id === GW.cast.PLAYER_HOUSE ? " (and you)" : "")));
+        body.appendChild(card);
+      }
+    }
+    body.scrollTop = 0;
+  }
+
+  api.show = function () {
+    api.open = true;
+    GW.ui.show("journal", true);
+    render();
+  };
+  api.close = function () {
+    api.open = false; queue = [];
+    GW.ui.show("journal", false);
+    if (api.onClose) api.onClose();
+  };
+  api.forget = function () { portraits.clear(); };      // a new year: new faces
+  return api;
+})();

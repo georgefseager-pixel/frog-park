@@ -30,6 +30,27 @@ run time, so it works anywhere that serves web pages:
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
 
+## What's in Phase 2 — the cast
+- **Thirty-nine other first-years**, dealt from the year's seed: eight houses (Halloran,
+  Ashgrave, Morrow, Thornwick, Corvane, Aurel, Pell, Rook), five heirs-in-contention from each
+  (you are the fifth Halloran). Each student has a name, a house, two personalities out of
+  fourteen, a face, hair, colouring and build of their own, friends, rivals and sometimes a
+  secret sweetheart. A new year deals a new cast.
+- **Students in the quad**: a different handful out at each bell. Friends stand in circles
+  talking and take turns; loners lean on the cloister piers, read the notices, pray at the
+  statue, hack at the dummies or wander. At each bell some leave by the hall, dormitory or
+  library doors and others come out. They step out of your way, turn their heads to watch you,
+  and turn to face you if you linger. They say things as you pass.
+- **Talking**: walk up to someone and press **Talk**. Introduce yourself one of four ways
+  (each personality likes some and hates others), then ask about them, about the others,
+  about the Academy, or pass the time. Each works once a day per person.
+- **Affinity**: what each student thinks of you, from −10 to +10.
+- **The journal** (the button by the menu): everyone you've met with a portrait, how they
+  feel about you, what you've learnt about them; people you've only heard of; the houses.
+- **Performance**: each character is welded into three skinned meshes (from about 130
+  pieces), models are built one per frame and kept for reuse, and distant students throw no
+  shadows. A full quad of twelve students draws in about 45 calls.
+
 ## What's in Phase 1
 - **The Cloister Quad**: the Great Hall with its rose window and towers, cloister walks on
   both sides, the gatehouse, the statue of the Unseeing ringed by braziers, four dead lawns,
@@ -53,10 +74,16 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/build.js` | Tools for building low-poly architecture and merging it into a few meshes; painted textures |
 | `js/world.js` | The Cloister Quad: geometry, collision, place names, things to examine |
 | `js/sky.js` | Sky, sun, moon, stars and the light at each hour |
-| `js/player.js` | The protagonist's movement and animation; the follow camera |
+| `js/character.js` | Builds any character from a "look" (skin, hair, eyes, face, house colours, build); paints faces. The protagonist is the default look (also shown by the viewer in `../protagonist/`) |
+| `js/anim.js` | Walking, running, idle poses, looking and gesturing, for everyone |
+| `js/player.js` | The protagonist's movement; the follow camera |
+| `js/cast.js` | The houses, and dealing out the year's students from the seed |
+| `js/lines.js` | Everything the students say |
+| `js/people.js` | Students in the quad: who is out at each bell, where they stand, walking, barks |
+| `js/talk.js` | Conversations, and Affinity |
+| `js/journal.js` | The journal, and portraits drawn from the models |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
-| `js/protagonist.js` | The protagonist model (also shown by the viewer in `../protagonist/`) |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Install to home screen and offline play |
 
