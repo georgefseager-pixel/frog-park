@@ -1,0 +1,207 @@
+// ============================================================
+// schedule.js — the school day: lessons, meals, curfew, and the Standing
+// ============================================================
+// The year is taught in two sections of four houses. Yours (Halloran,
+// Ashgrave, Morrow, Thornwick) follows a five-day round of lessons, a
+// morning and an afternoon each day; the other section has the same
+// lessons the other way round, so the two never need the same room.
+//
+//   Swordcraft  (Blade)  the training ground in the quad
+//   Histories   (Lore)   the schoolroom
+//   Ciphers     (Guile)  the schoolroom
+//   Courtesy    (Grace)  the Great Hall
+//   The Vigil   (Nerve)  round the statue in the quad
+//
+// Meals are in the hall at dawn, midday and dusk. After the curfew bell
+// you belong in your room; anywhere else is out of bounds.
+//
+// The Standing is the ranking of the whole year, by merit: lessons done
+// well earn it, lateness, absence and being caught out of bounds cost it.
+// The board is redrawn every dawn.
+
+GW.school = (function () {
+  const api = {};
+  const B = { dawn: 0, morning: 1, midday: 2, afternoon: 3, dusk: 4, evening: 5, curfew: 6 };
+  api.B = B;
+  api.SUBJECT = {
+    blade: { name: "Swordcraft", skill: "Blade", place: "quad", act: "drill", master: "the Master-at-Arms", join: "Join the drill" },
+    lore: { name: "Histories", skill: "Lore", place: "school", act: "desk", master: "Master Orrin", join: "Take your seat" },
+    guile: { name: "Ciphers", skill: "Guile", place: "school", act: "desk", master: "Mistress Sallow", join: "Take your seat" },
+    grace: { name: "Courtesy", skill: "Grace", place: "hall", act: "grace", master: "the Dancing Master", join: "Take your place" },
+    nerve: { name: "The Vigil", skill: "Nerve", place: "quad", act: "vigil", master: "the Warden", join: "Join the vigil" },
+  };
+  api.SKILL_NAMES = { blade: "Blade", lore: "Lore", grace: "Grace", guile: "Guile", nerve: "Nerve" };
+  const ROUND = [["lore", "blade"], ["grace", "nerve"], ["guile", "blade"], ["lore", "grace"], ["nerve", "guile"]];
+  api.ROUND = ROUND;
+  api.PLACE_NAMES = { quad: "the quad", hall: "the Great Hall", school: "the schoolroom", library: "the library", dorm: "the dormitory", room: "your room" };
+  api.LATE = 30;        // minutes after the bell you can still arrive on time
+  api.SHUT = 120;       // after this you're not let in at all
+
+  // which lesson a section has (null outside lesson blocks)
+  api.lesson = function (day, block, section) {
+    if (block !== B.morning && block !== B.afternoon) return null;
+    const pair = ROUND[(day - 1) % ROUND.length];
+    const i = block === B.morning ? 0 : 1;
+    return section === "B" ? pair[1 - i] : pair[i];
+  };
+  api.myLesson = (day, block) => api.lesson(day, block, "A");
+
+  // ---------- Where everyone is ----------
+  const PLAN = {   // free blocks: [place, activity, weight]
+    0: [["quad", "free", 35], ["hall", "meal", 25], ["dorm", "free", 15], ["room", "", 25]],
+    2: [["hall", "meal", 62], ["quad", "free", 27], ["library", "free", 11]],
+    4: [["hall", "meal", 58], ["quad", "free", 30], ["library", "free", 12]],
+    5: [["quad", "free", 34], ["library", "free", 15], ["dorm", "free", 18], ["hall", "free", 10], ["room", "", 23]],
+  };
+  const pickW = (r, list) => {
+    let t = 0; for (const e of list) t += e[2];
+    let x = r() * t;
+    for (const e of list) { x -= e[2]; if (x <= 0) return e; }
+    return list[list.length - 1];
+  };
+  // where a student is at a block: { place, act }. Friends keep together in free time.
+  api.where = function (st, day, block) {
+    const seed = GW.cast.seed;
+    if (block === B.curfew) {
+      // a few are out after curfew every night, up to no good
+      const r = GW.rng((seed ^ (day * 7741 + st.id * 13)) >>> 0);
+      return r() < (st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.16 : 0.05) ? { place: "quad", act: "free" } : { place: "room", act: "" };
+    }
+    const lesson = api.lesson(day, block, st.section);
+    if (lesson) {
+      const r = GW.rng((seed ^ (day * 104729 + block * 7919 + st.id * 31)) >>> 0);
+      const truant = r() < (st.traits.indexOf("reckless") >= 0 ? 0.14 : st.traits.indexOf("timid") >= 0 || st.traits.indexOf("bookish") >= 0 ? 0.01 : 0.04);
+      if (truant) return r() < 0.6 ? { place: "quad", act: "free" } : { place: "library", act: "free" };
+      const sub = api.SUBJECT[lesson];
+      return { place: sub.place, act: sub.act, lesson };
+    }
+    const g = GW.cast.groupOf[st.id];
+    const r = GW.rng((seed ^ (day * 15485863 + block * 7919 + g * 131)) >>> 0);
+    const e = pickW(r, PLAN[block]);
+    return { place: e[0], act: e[1] };
+  };
+  // everyone in a place at a block: [{ id, act, lesson }]
+  api.present = function (place, day, block) {
+    const out = [];
+    for (const st of GW.cast.students) {
+      const w = api.where(st, day, block);
+      if (w.place === place) out.push({ id: st.id, act: w.act, lesson: w.lesson });
+    }
+    return out;
+  };
+
+  // ---------- Doors ----------
+  api.isOpen = function (place, minutes) {
+    const block = GW.clock.blockIndex(minutes), day = GW.state.day;
+    if (place === "quad" || place === "dorm" || place === "room") return true;
+    if (block === B.curfew) return false;
+    const lessons = [api.lesson(day, block, "A"), api.lesson(day, block, "B")].filter(Boolean);
+    if (place === "school") return lessons.some(l => api.SUBJECT[l].place === "school");
+    if (place === "hall") return !lessons.length || lessons.some(l => api.SUBJECT[l].place === "hall");
+    if (place === "library") return true;
+    return true;
+  };
+  api.outOfBounds = (place, minutes) => GW.clock.blockIndex(minutes) === B.curfew && place !== "dorm" && place !== "room";
+
+  // ---------- Your lessons ----------
+  const key = (day, block) => day + ":" + block;
+  api.attended = (day, block) => GW.state.attend[key(day, block)];
+  // what you should be doing now or next, for the line under the clock
+  api.task = function () {
+    const m = GW.state.minutes, day = GW.state.day, block = GW.clock.blockIndex(m);
+    const now = api.myLesson(day, block);
+    if (now && !api.attended(day, block)) {
+      const since = m - GW.BELLS[block].at, sub = api.SUBJECT[now];
+      if (since <= api.SHUT) return { lesson: now, place: sub.place, text: sub.name + " · " + api.PLACE_NAMES[sub.place] + (since > api.LATE ? " · late!" : " · now"), urgent: true };
+    }
+    if (block === B.curfew) return { place: "room", text: "Curfew · be in your room", urgent: true };
+    // the next lesson today
+    for (const b of [B.morning, B.afternoon]) {
+      if (b <= block) continue;
+      const l = api.myLesson(day, b);
+      if (l) return { text: "Next: " + api.SUBJECT[l].name + " at the " + GW.BELLS[b].name.toLowerCase() + " bell", place: null };
+    }
+    if (block === B.dusk || block === B.midday || block === B.dawn) return { text: "The hall is serving", place: null };
+    return { text: "Your time is your own", place: null };
+  };
+
+  // the result of a lesson you took: score 0..1. Returns { gain, merit }
+  api.finishLesson = function (subject, score, late) {
+    const s = GW.state, k = key(s.day, GW.clock.blockIndex(s.minutes));
+    const gain = Math.round(2 + score * 6) - (late ? 1 : 0);
+    const merit = Math.round(score * 10) + (late ? -2 : 2);
+    s.skills[subject] = Math.min(100, s.skills[subject] + gain);
+    s.merit += merit;
+    s.attend[k] = late ? "late" : "done";
+    return { gain, merit };
+  };
+  api.practise = function (skill, score) {
+    const gain = Math.round(1 + score * 2.5);
+    GW.state.skills[skill] = Math.min(100, GW.state.skills[skill] + gain);
+    return gain;
+  };
+  // after the bell: did you miss the lesson that just ended?
+  api.checkMissed = function (day, block) {
+    const l = api.myLesson(day, block);
+    if (!l || api.attended(day, block)) return null;
+    GW.state.attend[key(day, block)] = "absent";
+    GW.state.merit -= 5;
+    return api.SUBJECT[l];
+  };
+
+  // ---------- The Standing ----------
+  // how a student did in a lesson: their skill, the day's luck, their temper
+  function npcScore(st, subject, r) {
+    const base = st.skills[subject] / 40;
+    return GW.clamp(base * 0.7 + r() * 0.55 - 0.05, 0, 1);
+  }
+  // Settle every day up to (not including) today, then redraw the board
+  api.tally = function () {
+    const s = GW.state;
+    while (s.tallied < s.day - 1) {
+      const d = ++s.tallied;
+      for (const st of GW.cast.students) {
+        for (const b of [B.morning, B.afternoon]) {
+          const l = api.lesson(d, b, st.section);
+          const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
+          if (api.where(st, d, b).lesson) {
+            const sc = npcScore(st, l, r);
+            s.merits[st.id] = (s.merits[st.id] || 0) + Math.round(sc * 10) + 2;
+            st.skills[l] += Math.round(2 + sc * 5);
+          } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
+        }
+      }
+      // and any lessons of yours that day that were never settled
+      for (const b of [B.morning, B.afternoon]) api.checkMissed(d, b);
+    }
+    api.redraw();
+  };
+  api.redraw = function () {
+    const s = GW.state;
+    // movement is against the last dawn's board (the first day's, when nobody
+    // had earned anything yet, counts for nothing)
+    let prev = {};
+    if (s.board.day === s.day) prev = s.board.prev || {};
+    else if (s.board.day > 1) (s.board.order || []).forEach((id, i) => { prev[id] = i + 1; });
+    const rows = GW.cast.students.map(st => ({ id: st.id, merit: s.merits[st.id] || 0 }));
+    rows.push({ id: "me", merit: s.merit });
+    rows.sort((a, b) => b.merit - a.merit || (a.id === "me" ? 1 : b.id === "me" ? -1 : a.id - b.id));
+    s.board = { day: s.day, order: rows.map(r => r.id), merit: rows.map(r => r.merit), prev };
+  };
+  api.myRank = function () {
+    const o = GW.state.board.order || [];
+    return o.indexOf("me") + 1;
+  };
+  // your skills and the others' grow through the year; NPC skills are
+  // regrown from the seed each load, then the days they've had are replayed
+  api.replaySkills = function () {
+    for (let d = 1; d <= GW.state.tallied; d++) {
+      for (const st of GW.cast.students) for (const b of [B.morning, B.afternoon]) {
+        const l = api.lesson(d, b, st.section);
+        const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
+        if (api.where(st, d, b).lesson) st.skills[l] += Math.round(2 + npcScore(st, l, r) * 5);
+      }
+    }
+  };
+  return api;
+})();

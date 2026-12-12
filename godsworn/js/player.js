@@ -52,8 +52,16 @@ GW.player = (function () {
     pose(dt);
   };
 
+  // hold a pose in a lesson: sat at a desk, on the drill line... (null to stand)
+  api.hold = function (poseName, spot) {
+    api.held = poseName ? { pose: poseName, seatY: spot && spot.sitY } : null;
+    if (spot) { api.pos.set(spot.x, GW.world.heightAt(spot.x, spot.z), spot.z); api.yaw = Math.atan2(spot.fx - spot.x, spot.fz - spot.z); api.speed = 0; }
+  };
+  api.idle = function (dt) { api.speed = 0; pose(dt); };
+
   function pose(dt) {
-    const bob = GW.anim.update(rig, dt, api.speed);
+    const h = api.held;
+    const bob = GW.anim.update(rig, dt, api.speed, h ? { pose: h.pose, seatY: h.seatY, gesture: h.pose === "spar" ? 0 : 0 } : undefined);
     model.position.set(api.pos.x, api.pos.y + bob, api.pos.z);
     model.rotation.y = api.yaw;
   }
@@ -65,7 +73,7 @@ GW.player = (function () {
 
 GW.cam = (function () {
   const api = { yaw: 0, pitch: 0.24, dist: 5.4, target: new THREE.Vector3(0, 1.45, 17) };
-  const off = new THREE.Vector3(), want = new THREE.Vector3();
+  const off = new THREE.Vector3(), want = new THREE.Vector3(), look = new THREE.Vector3();
   let sinceLook = 9;
 
   api.snap = function () {
@@ -88,6 +96,20 @@ GW.cam = (function () {
 
     want.copy(GW.player.pos); want.y += 1.45;
     api.target.lerp(want, GW.ease(12, dt));
+    // a room too small to follow you round in: watch from a high corner
+    const F = GW.world.current.fixedCam;
+    if (F) {
+      // it slides along the end wall to keep you in the middle of the picture
+      const b = GW.world.cameraBounds;
+      const railX = GW.clamp(GW.lerp(F.x, api.target.x, 0.85), b.minX + 0.25, b.maxX - 0.25);
+      const fresh = Math.abs(camera.position.z - F.z) > 0.01 || Math.abs(camera.position.y - F.y) > 0.01;   // just came in
+      camera.position.set(fresh ? railX : GW.lerp(camera.position.x, railX, GW.ease(5, dt)), F.y, F.z);
+      look.copy(api.target); look.y -= 0.45;
+      look.x = GW.lerp(look.x, F.lookX, 0.3); look.z = GW.lerp(look.z, F.lookZ, 0.3);
+      camera.lookAt(look);
+      api.yaw = Math.atan2(F.x - GW.player.pos.x, F.z - GW.player.pos.z);   // so the stick still means what it shows
+      return;
+    }
     off.set(Math.sin(api.yaw) * Math.cos(api.pitch), Math.sin(api.pitch), Math.cos(api.yaw) * Math.cos(api.pitch));
 
     // Don't let the camera pass through the outer walls: pull it in instead
@@ -98,9 +120,20 @@ GW.cam = (function () {
     if (off.z > 1e-4) d = Math.min(d, (b.maxZ - api.target.z) / off.z);
     if (off.z < -1e-4) d = Math.min(d, (b.minZ - api.target.z) / off.z);
     if (off.y < -1e-4) d = Math.min(d, (0.35 - api.target.y) / off.y);    // nor through the floor
+    if (off.y > 1e-4 && b.maxY) d = Math.min(d, (b.maxY - api.target.y) / off.y);   // nor the ceiling
     d = Math.max(0.9, d);
     camera.position.copy(api.target).addScaledVector(off, d);
-    camera.lookAt(api.target);
+    // boxed in (a narrow corridor, a small room): rise and look down over
+    // the shoulder rather than sit inside your own head
+    const short = api.dist - d;
+    if (short > 0.4) {
+      const k = Math.min(short, 3);
+      camera.position.y = Math.min((b.maxY || 60) - 0.12, camera.position.y + k * 0.3);
+      camera.position.x = GW.clamp(camera.position.x + Math.cos(api.yaw) * k * 0.08, b.minX + 0.15, b.maxX - 0.15);
+      camera.position.z = GW.clamp(camera.position.z - Math.sin(api.yaw) * k * 0.08, b.minZ + 0.15, b.maxZ - 0.15);
+      look.copy(api.target); look.x -= off.x * k * 0.5; look.z -= off.z * k * 0.5; look.y -= k * 0.15;
+      camera.lookAt(look);
+    } else camera.lookAt(api.target);
   };
 
   // A slow turn around the statue, behind the title

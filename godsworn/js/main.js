@@ -2,14 +2,16 @@
 // main.js — start-up, the game loop, and the flow between screens
 // ============================================================
 // Modes:  title -> arrival (the opening cards) -> play <-> card / talk / journal / menu
+//         / lesson (a mini-game) / busy (behind a fade)
+// The school day itself (doors, lessons, sleep, curfew) is in day.js.
 //
 // Phone housekeeping lives here too: picking a graphics level the phone can
 // hold, keeping the screen awake, full screen, surviving being put in a
 // pocket, and (when served from a website) installing for offline play.
 //
 // Test shortcuts (for development): add ?skip to the address to jump
-// straight into play, ?hour=21 to set the time, ?q=high or ?q=low to pin
-// the graphics level.
+// straight into play, ?hour=21 to set the time, ?day=3 the day, ?place=hall
+// where you start, ?q=high or ?q=low to pin the graphics level.
 
 (function () {
   const showError = (msg) => { const e = document.getElementById("error"); e.textContent = msg; e.classList.remove("hidden"); };
@@ -42,21 +44,32 @@
   GW.world.build(scene);
   GW.player.build(scene);
   GW.people.init(scene);
+  GW.staff.init(scene);
   GW.talk.init();
   GW.journal.init();
+  GW.games.init();
+  GW.day.init();
   GW.scene = scene; GW.camera = camera; GW.renderer = renderer;
   const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4();
-  // the year's students, dealt from the save's seed, out where they should be at this hour
-  function populate() {
+  // the year's students, dealt from the save's seed, where they should be at
+  // this hour. show: a place to show (behind the title) instead of yours
+  function populate(show) {
     GW.cast.generate(GW.state.seed);
+    GW.school.replaySkills();
     GW.journal.forget();
-    GW.people.reset();
+    GW.people.forget();
+    const dorm = GW.world.places.dorm;
+    if (dorm && dorm.group) dorm.paintPlates();
+    const mine = GW.state.place;
+    GW.day.arrive(show || mine);
+    GW.state.place = mine;
+    GW.school.tally();
   }
-  GW.player.place(GW.state.player.x, GW.state.player.z, GW.state.player.yaw);
 
   let mode = "title";
-  let time = 0, saveTimer = 0, nearest = null, nearestPerson = null;
+  let time = 0, saveTimer = 0, nearest = null, nearestPerson = null, joinable = null;
   GW.mode = () => mode;
+  GW.setMode = (m) => { mode = m; };
 
   const ARRIVAL = [
     "The carriage does not wait. By the time you turn around, the gate is already coming down.",
@@ -158,6 +171,7 @@
     GW.ui.fade(true);
     setTimeout(() => {
       GW.ui.show("title", false);
+      if (params.has("hour")) GW.state.minutes = parseFloat(params.get("hour")) * 60;
       populate();
       const p = GW.state.player;
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
@@ -179,7 +193,7 @@
     GW.load();
     applySettings();
     GW.ui.fade(true);
-    setTimeout(() => { populate(); enterPlay(); GW.ui.fade(false); }, 500);
+    setTimeout(() => { populate(); enterPlay(); GW.ui.fade(false); }, 600);
   }
   function openMenu() {
     mode = "menu";
@@ -203,9 +217,11 @@
   GW.journal.onClose = () => { mode = "play"; GW.input.clear(); };
   function remember() {
     const st = GW.state.player;
-    st.x = GW.player.pos.x; st.z = GW.player.pos.z; st.yaw = GW.player.yaw;
+    if (!GW.player.held) { st.x = GW.player.pos.x; st.z = GW.player.pos.z; st.yaw = GW.player.yaw; }
+    GW.state.place = GW.world.current.id;
     GW.save();
   }
+  GW.remember = remember;
 
   GW.ui.el("btn-begin").addEventListener("click", begin);
   GW.ui.el("btn-continue").addEventListener("click", resume);
@@ -220,7 +236,7 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
   });
   GW.ui.el("btn-restart").addEventListener("click", () => { GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload(); });
-  const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal";
+  const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal" || mode === "lesson";
   addEventListener("visibilitychange", () => {
     if (document.hidden) { if (inGame()) remember(); } else if (inGame()) stayAwake();
   });
@@ -233,8 +249,14 @@
   }
   applySettings();
   if (params.has("hour")) GW.state.minutes = parseFloat(params.get("hour")) * 60;
-  populate();                                    // students about the quad, behind the title too
-  if (params.has("skip")) { GW.state.arrived = true; enterPlay(); }
+  if (params.has("day")) GW.state.day = parseInt(params.get("day"), 10);
+  if (params.has("skip")) {
+    GW.state.arrived = true;
+    if (params.has("place")) GW.state.place = params.get("place");
+    populate();
+    if (params.has("place")) { const d = GW.world.current.doors[0]; GW.player.place(d.inX, d.inZ, Math.atan2(d.inX - d.x, d.inZ - d.z)); remember(); }
+    enterPlay();
+  } else populate("quad");                       // students about the quad, behind the title
 
   // ---------- The loop ----------
   let last = performance.now();
@@ -255,38 +277,46 @@
     } else if (mode === "play") {
       if (raw < 0.5) watchFrameRate(raw);
       const bell = GW.clock.advance(dt);
-      if (bell) { GW.ui.toast(bell.toll, bell.note); GW.ui.buzz([40, 90, 40]); }
+      if (bell) GW.day.onBell(bell);
       GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
       GW.cam.update(dt, camera);
 
-      // who's close enough to talk to? what's close enough to examine?
-      nearestPerson = GW.people.nearest(GW.player.pos, GW.player.yaw, 2.3);
+      // a lesson to join? someone to talk to? something to examine?
+      joinable = GW.day.joinable(GW.player.pos);
+      nearestPerson = joinable ? null : GW.people.nearest(GW.player.pos, GW.player.yaw, 2.3);
       nearest = null; let best = 1e9;
-      if (!nearestPerson) for (const it of GW.world.interactables) {
+      if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
         if (d < it.r && d < best) { best = d; nearest = it; }
       }
       const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
-      GW.ui.setAct(nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? nearest.label : null);
+      GW.ui.setAct(joinable ? joinable.label : nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? GW.day.label(nearest) : null);
       GW.input.takeTap();
       const act = GW.input.takeAct();
-      if (act && nearestPerson) talkTo(nearestPerson);
-      else if (act && nearest) {
-        const it = nearest;
-        mode = "card"; GW.ui.setAct(null);
-        GW.ui.openCard(it.title, it.lines, { onEnd: () => { GW.state.seen[it.id] = true; mode = "play"; GW.input.clear(); remember(); } });
-      }
-      if (GW.input.takeMenu()) openMenu();
+      if (act && joinable) { GW.ui.setAct(null); GW.day.startLesson(joinable.lesson); }
+      else if (act && nearestPerson) talkTo(nearestPerson);
+      else if (act && nearest) { GW.ui.setAct(null); GW.day.use(nearest); remember(); }
+      if (GW.input.takeMenu() && mode === "play") openMenu();
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; remember(); }
       GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z));
     } else if (mode === "card") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.input.takeMenu();
-      GW.player.update(dt, 0, 0, GW.cam.yaw);
+      if (GW.player.held) GW.player.idle(dt); else GW.player.update(dt, 0, 0, GW.cam.yaw);
+      GW.cam.update(dt, camera);
+    } else if (mode === "lesson") {
+      GW.games.update(dt);
+      GW.input.takeTap(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
+      GW.player.idle(dt);
+      GW.cam.update(dt, camera);
+    } else if (mode === "busy") {
+      GW.input.takeTap(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
+      if (GW.player.held) GW.player.idle(dt); else GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
     } else if (mode === "talk") {
-      GW.clock.advance(dt);
+      const bell = GW.clock.advance(dt);
+      if (bell) GW.day.onBell(bell);
       if (GW.input.takeTap() | GW.input.takeAct()) GW.talk.tap();
       GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
       const a = GW.talk.active;
@@ -305,13 +335,16 @@
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       GW.people.update(dt, time, GW.player, camera, frustum);
+      if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
     }
+    if (mode !== "title" && mode !== "arrival") GW.day.update(dt, camera);
     GW.ui.update(dt);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
     GW.world.update(dt, time, GW.sky.night);
     GW.player.setGlow(1 - 0.6 * GW.sky.night);
     GW.people.setGlow(1 - 0.6 * GW.sky.night);
+    GW.staff.setGlow(1 - 0.6 * GW.sky.night);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }

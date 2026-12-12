@@ -23,7 +23,7 @@ GW.ui = (function () {
     press("card", () => api.cardTap());
   };
   api.el = (id) => el[id];
-  api.show = (id, on) => el[id].classList.toggle("hidden", !on);
+  api.show = (id, on) => (el[id] || (el[id] = $(id))).classList.toggle("hidden", !on);
 
   // ---------- HUD ----------
   let lastTime = "", lastPlace = "", lastDay = "";

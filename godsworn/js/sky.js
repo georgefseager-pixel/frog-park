@@ -7,7 +7,7 @@
 // like windows and braziers, key off it).
 
 GW.sky = (function () {
-  const api = { night: 0 };
+  const api = { night: 0, indoor: false };
   // hour, zenith colour, horizon / fog colour, sun colour, sun strength, sky-light strength, night
   const KEYS = [
     [0.0, 0x070916, 0x10121f, 0x7f97d6, 0.34, 0.42, 1],
@@ -68,6 +68,13 @@ GW.sky = (function () {
     scene.add(moon);
   };
 
+  // Indoors: no sky, no sun; a dim warm fill that still brightens by day
+  // (through the windows), and the room's own candles and fires.
+  api.setIndoor = function (on) {
+    api.indoor = on;
+    dome.visible = stars.visible = moon.visible = !on;
+  };
+
   // focus: the point the shadows should be centred on (the player)
   api.update = function (hours, focus, camera) {
     let i = 0;
@@ -99,6 +106,18 @@ GW.sky = (function () {
     moon.position.copy(camera.position).addScaledVector(moonDir, 270);
     moon.lookAt(camera.position);
     moon.material.opacity = GW.clamp(api.night * 1.5 - 0.5, 0, 1);
+
+    if (api.indoor) {
+      const day = 1 - api.night;
+      sun.intensity = 0;
+      hemi.intensity = 0.4 + 0.24 * day;
+      hemi.color.setHex(0xb8b4c0).lerp(cA.setHex(0x8a7a6a), api.night);
+      hemi.groundColor.setHex(0x3a2c22);
+      scene.fog.color.setHex(0x0c0a0d); scene.fog.near = 16; scene.fog.far = 60;
+    } else {
+      hemi.groundColor.setHex(0x2c2622);
+      scene.fog.near = 26; scene.fog.far = 165;
+    }
   };
   return api;
 })();

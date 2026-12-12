@@ -23,12 +23,26 @@ GW.anim = (function () {
     behind: { shoulderL: [0.34, 0, -0.1], shoulderR: [0.34, 0, 0.1], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], spine: [-0.03, 0, 0] },
     cross: { shoulderL: [-0.32, -0.75, -0.08], shoulderR: [-0.32, 0.75, 0.08], elbowL: [-1.75, 0, 0], elbowR: [-1.75, 0, 0], spine: [-0.03, 0, 0], head: [0.04, 0, 0] },
     spar: { shoulderR: [-0.3, 0, 0], elbowR: [-0.6, 0, 0], hipL: [-0.25, 0, 0], hipR: [0.2, 0, 0], kneeL: [0.25, 0, 0], spine: [0.08, 0, 0] },
+    // seated: thighs forward, shins down, hands in the lap
+    sit: { hipL: [-1.52, 0, 0.06], hipR: [-1.52, 0, -0.06], kneeL: [1.5, 0, 0], kneeR: [1.5, 0, 0], spine: [0.04, 0, 0],
+      shoulderL: [-0.3, 0, 0.05], shoulderR: [-0.3, 0, -0.05], elbowL: [-0.75, 0, 0], elbowR: [-0.75, 0, 0] },
+    // seated at a desk or table, forearms on it
+    write: { hipL: [-1.52, 0, 0.06], hipR: [-1.52, 0, -0.06], kneeL: [1.5, 0, 0], kneeR: [1.5, 0, 0], spine: [0.18, 0, 0], head: [0.12, 0, 0],
+      shoulderL: [-0.55, -0.15, -0.12], shoulderR: [-0.55, 0.15, 0.12], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0] },
+    // a courtly bow, a hand to the heart
+    bow: { spine: [0.5, 0, 0], neck: [0.1, 0, 0], head: [0.15, 0, 0], shoulderR: [-0.5, 0.2, 0.3], elbowR: [-1.6, 0, 0], shoulderL: [0.25, 0, -0.1] },
   };
+  const SEATED = ["sit", "write"];
 
   function create(model) {
     const J = model.userData;
     const a = { J, base: {}, phase: 0, move: 0, run: 0, t: Math.random() * 20, w: {}, lookY: 0, lookX: 0, gest: 0, cut: 0 };
     for (const k of JOINTS) a.base[k] = J[k].rotation.clone();
+    // how high the hips are when standing (to lower them onto a seat)
+    const pos = model.position.clone(), rot = model.rotation.y;
+    model.position.set(0, 0, 0); model.rotation.y = 0; model.updateMatrixWorld(true);
+    a.hipY = J.hipL.getWorldPosition(new THREE.Vector3()).y;
+    model.position.copy(pos); model.rotation.y = rot; model.updateMatrixWorld(true);
     for (const p in POSES) a.w[p] = p === "stand" ? 1 : 0;
     return a;
   }
@@ -97,7 +111,11 @@ GW.anim = (function () {
     }
 
     for (const k of JOINTS) J[k].rotation.set(base[k].x + off[k][0], base[k].y + off[k][1], base[k].z + off[k][2]);
-    return Math.abs(c) * (0.018 + 0.03 * a.run) * a.move - 0.012 * a.move;
+    // sitting: lower the body until the hips rest on the seat
+    let seated = 0;
+    for (const p of SEATED) seated += a.w[p];
+    const drop = seated * still * Math.max(0, a.hipY - ((o.seatY || 0.47) + 0.07));
+    return Math.abs(c) * (0.018 + 0.03 * a.run) * a.move - 0.012 * a.move - drop;
   }
 
   // Build a character ready to animate and draw: welded into skinned meshes
