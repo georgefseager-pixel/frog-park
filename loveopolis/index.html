@@ -1185,9 +1185,22 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .w-title.space>.tstars{position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;pointer-events:none}
 .w-title.space h1{font-size:min(60px,14.5vw);line-height:.95;letter-spacing:.04em}
 .w-title.space h1 span{font-size:min(56px,13.5vw);letter-spacing:.12em}
-.wl .w-title .tplanet{position:relative;inset:auto;display:block;flex:none;width:min(76vw,38vh,380px);height:min(76vw,38vh,380px);image-rendering:pixelated;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+.wl .w-title .tpwrap{position:relative;flex:none;width:min(76vw,38vh,380px);height:min(76vw,38vh,380px)}
+.wl .w-title .tplanet{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   filter:drop-shadow(0 0 22px rgba(140,110,255,.35))}
-.wl .w-title.dbg-on .tplanet{display:none}
+.wl .w-title.dbg-on .tpwrap{display:none}
+.w-title .tbubs{position:absolute;inset:0;pointer-events:none}
+/* a speech bubble with a villager's face, its tail pointing at the spot on the planet */
+.w-title .tbub{position:absolute;width:clamp(52px,16vw,68px);height:clamp(48px,14.6vw,62px);margin-top:-5px;background:#fff;border:2px solid #2a1f3d;border-radius:12px;
+  box-shadow:0 2px 0 rgba(42,31,61,.35);transform-origin:50% calc(100% + 7px);will-change:transform,opacity}
+.w-title .tbub::after{content:'';position:absolute;left:50%;bottom:-7px;width:8px;height:8px;margin-left:-5px;background:inherit;border:2px solid #2a1f3d;border-top:0;border-left:0;transform:rotate(45deg)}
+.w-title .tbub i{position:absolute;inset:2px;border-radius:9px;background-size:128% auto;background-position:50% 30%;background-repeat:no-repeat;image-rendering:pixelated}
+.w-title .tbub.f-frog i{background-size:122% auto;background-position:50% 0%}   /* a frog's eyes sit on top of its head */
+.w-title .tbub.f-mouse i{background-size:118% auto;background-position:50% 8%}
+.w-title .tbub.f-uniq i{background-size:112% auto;background-position:50% 20%}
+.w-title .tbub.f-whole i{background-size:100% auto;background-position:50% 45%}
+.w-title .tbub.spored{background:#d8c2f0;border-color:#3a1f58;box-shadow:0 0 8px rgba(90,255,210,.55),0 2px 0 rgba(42,31,61,.35)}
+.w-title .tbub.spored::after{border-color:#3a1f58}
 
 </style>
 </head>
@@ -1195,7 +1208,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212143049';
+window.LW_BUILD = '20261212144005';
 </script>
 <script>
 window.__A = [];
@@ -7406,6 +7419,7 @@ function bootWorld() {
 // one side with a ragged edge), wrapped onto a sphere every frame, lit from the upper left. Tap it for a burst of spin.
 const PLN = { tex: null, cl: null, px: null, rim: null, rot: 0, spin: 0, raf: 0, t: 0, stars: null };
 const PTW = 256, PTH = 128, PSZ = 128;
+const PLN_TILT = 0.38, PLN_R = PSZ / 2 - 6;
 function plNoise(seed) {
   const P = new Uint8Array(512), V = new Float32Array(256); let sd = seed;
   const rnd = () => (sd = (sd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
@@ -7427,25 +7441,27 @@ function plBuild() {
   const SEA = C('#183a78 #22549e #3478c2 #58a6dc'), LAND = C('#e9d28e #6cbb4e #4a9a3c #2f7434 #7d6a58 #a79584'), ICE = C('#e6f0fa #ffffff');
   const FSEA = C('#2a1f5c #3a2a78 #4c3592'), FLAND = C('#5a2f7c #74409a #8f52b8 #ad6ad0'), CAP = C('#e88ae0 #ffb8f0');
   const tex = new Uint32Array(PTW * PTH), cl = new Uint8Array(PTW * PTH);
+  const clean = [], spored = [];   // land to put the little speech bubbles on, either side of the fungus line
   for (let v = 0; v < PTH; v++) for (let u = 0; u < PTW; u++) {
     const lon = u / PTW * Math.PI * 2, lat = (0.5 - (v + 0.5) / PTH) * Math.PI;
     const x = Math.cos(lat) * Math.cos(lon), y = Math.sin(lat), z = Math.cos(lat) * Math.sin(lon);
     const e = N(x * 1.9, y * 1.9, z * 1.9, 5), k = v * PTW + u;
     const ice = Math.abs(lat) > 1.2 + (N2(x * 3, y * 3, z * 3, 3) - 0.5) * 0.5;
     // the fungus: everything on the far side of a ragged line, centred on longitude 180
-    const fz = -x + 0.15 * y + (N3(x * 2.2, y * 2.2, z * 2.2, 4) - 0.5) * 1.1 > 0.02;
+    const fs = -x + 0.15 * y + (N3(x * 2.2, y * 2.2, z * 2.2, 4) - 0.5) * 1.1, fz = fs > 0.02;
     let c;
     if (ice) c = ICE[(e * 10 | 0) % 2 ? 0 : 1];
     else if (e < 0.5) c = fz ? FSEA[e < 0.4 ? 0 : e < 0.47 ? 1 : 2] : SEA[e < 0.38 ? 0 : e < 0.45 ? 1 : e < 0.485 ? 2 : 3];
     else if (fz) { const sp = N2(x * 9, y * 9, z * 9, 2); c = sp > 0.66 ? CAP[sp > 0.72 ? 1 : 0] : FLAND[e < 0.53 ? 0 : e < 0.58 ? 1 : e < 0.64 ? 2 : 3]; }
     else c = LAND[e < 0.515 ? 0 : e < 0.56 ? 1 : e < 0.6 ? 2 : e < 0.65 ? 3 : e < 0.7 ? 4 : 5];
     tex[k] = c;
+    if (!ice && e >= 0.5 && Math.abs(lat) < 0.95 && Math.abs(fs - 0.02) > 0.12) (fz ? spored : clean).push([lon, lat]);   // not right on the edge
     const cv = N2(x * 2.6 + 9, y * 4.2, z * 2.6, 4);   // clouds: streaky, stretched along the latitudes
     cl[k] = cv > 0.6 ? 2 : cv > 0.56 ? 1 : 0;
   }
-  PLN.tex = tex; PLN.cl = cl;
+  PLN.tex = tex; PLN.cl = cl; PLN.sites = [clean, spored];
   // the sphere, worked out once: for each pixel, where on the map it looks, and how lit it is
-  const R = PSZ / 2 - 6, tilt = 0.38, ct = Math.cos(tilt), st = Math.sin(tilt), Lx = -0.55, Ly = -0.5, Lz = 0.67, px = [], rim = [];
+  const R = PSZ / 2 - 6, tilt = PLN_TILT, ct = Math.cos(tilt), st = Math.sin(tilt), Lx = -0.55, Ly = -0.5, Lz = 0.67, px = [], rim = [];
   for (let y = 0; y < PSZ; y++) for (let x = 0; x < PSZ; x++) {
     const nx = (x + 0.5 - PSZ / 2) / R, ny = (y + 0.5 - PSZ / 2) / R, d2 = nx * nx + ny * ny;
     if (d2 > 1) { const d = Math.sqrt(d2); if (d < 1 + 4 / R) rim.push([y * PSZ + x, (1 + 4 / R - d) / (4 / R), Math.max(0, -(nx * Lx + ny * Ly) / d)]); continue; }
@@ -7457,15 +7473,86 @@ function plBuild() {
   }
   PLN.px = px; PLN.rim = rim;
 }
+// Where a spot on the map is now, as the planet turns: a fraction across and down the planet's square, and how far it faces us.
+function plWhere(lon, lat) {
+  const vl = lon - PLN.rot, ct = Math.cos(PLN_TILT), st = Math.sin(PLN_TILT);
+  const y2 = -Math.sin(lat), nx = Math.cos(lat) * Math.sin(vl), z2 = Math.cos(lat) * Math.cos(vl);
+  const ny = y2 * ct + z2 * st, nz = -y2 * st + z2 * ct;
+  return [(PSZ / 2 + nx * PLN_R) / PSZ, (PSZ / 2 + ny * PLN_R) / PSZ, nz];
+}
+// A little speech bubble pops up from a spot on the land, holding a villager's face; it turns with the planet and fades.
+// On the fungus side the face is a spored one.
+const PL_FACES = [['rabbit', 'white', 'red'], ['rabbit', 'cocoa', null], ['rabbit', 'grey', 'green'], ['frog', null, 'red'], ['frog', 'yellow', 'purple'],
+  ['frog', null, 'gold'], ['mouse', null, 'pink'], ['mouse', 'grey', 'gold'], ['mouse', 'white', 'orange']];
+// Now and then, one of the story's own: only those this save has met, so the title never gives anything away.
+let PL_WHOLE = [];   // portraits that fill their frame, shown whole rather than zoomed onto the face
+function plUniques(sv) {
+  const f = k => WFACES[k], tm = () => tmArt(), c = [f('happy'), f('love'), f('laugh'), f('g_smile'), f('g_grin'), f('g_laugh')], s = [];
+  const has = k => sv && sv[k];
+  if (sv && sv.step && sv.step !== 'new') s.push(f('gp_menace'), f('gp_smirk'));
+  if (has('friggle')) c.push(f('friggle'), f('friggle_alarm'));
+  if (has('rae')) { c.push(f('rae')); s.push(f('rae_beast')); }
+  if (has('tandy')) c.push(tm().tandy.faces.happy, tm().maus.faces.happy, tm().tandy.faces.alarm, tm().maus.faces.alarm);
+  if (has('tandyMet')) c.push(f('data'));
+  if (has('fraggle')) c.push(f('fraggle'), f('fraggle_alarm'));
+  if (has('chupi')) { c.push(f('chupi')); s.push(f('chupi_beast')); }
+  if (has('flopsy')) c.push(f('flopsy'), f('flopsy_alarm'));
+  if (has('ducky')) { c.push(f('ducky')); s.push(f('ducky_beast')); }
+  if (has('ratty')) c.push(f('ratty'), f('ratty_alarm'));
+  if (has('gecko')) c.push(f('gecko'), f('gecko_alarm'));
+  if (has('zombiggle')) s.push(f('zombiggle'));
+  PL_WHOLE = [f('ducky'), f('ducky_beast'), f('chupi_beast')];
+  return [c.filter(Boolean), s.filter(Boolean)];
+}
+function plBubble(box) {
+  for (let tries = 0; tries < 30; tries++) {
+    const sp = Math.random() < 0.5 ? 1 : 0, list = PLN.sites[sp];
+    if (!list.length) continue;
+    const [lon, lat] = list[Math.floor(Math.random() * list.length)], [, , nz] = plWhere(lon, lat);
+    if (nz < 0.45) continue;   // only where it's well round the front, so it has time to be seen
+    if (PLN.bubs.some(b => { const w = plWhere(b.lon, b.lat), h = plWhere(lon, lat); return Math.hypot(w[0] - h[0], w[1] - h[1]) < 0.22; })) continue;
+    const U = PLN.uniq[sp], pick = l => l[Math.floor(Math.random() * l.length)];
+    let cls, url;
+    if (U.length && (Math.random() < 0.1 || PLN.forceUniq)) { url = pick(U); cls = PL_WHOLE.includes(url) ? 'f-uniq f-whole' : 'f-uniq'; }   // rarely, someone from the story
+    else {
+      const [s, fur, cloth] = pick(PL_FACES), art = villagerArt(s, fur, cloth);
+      cls = 'f-' + s; url = sp ? art.faces.pos : Math.random() < 0.3 ? art.faces.alarm : art.faces.happy;   // now and then the other face
+    }
+    if (url && url.src) url = url.src;
+    const el = document.createElement('div');
+    el.className = 'tbub ' + cls + (sp ? ' spored' : '');
+    el.innerHTML = `<i style="background-image:url(${url})"></i>`;
+    box.appendChild(el);
+    PLN.bubs.push({ el, lon, lat, age: 0, life: 2.6 + Math.random() * 1.2 });
+    return;
+  }
+}
+function plBubbles(box, dt) {
+  PLN.nextBub -= dt;
+  if (PLN.nextBub <= 0 && PLN.bubs.length < 4) { plBubble(box); PLN.nextBub = 0.7 + Math.random() * 1.1; }
+  PLN.bubs = PLN.bubs.filter(b => {
+    b.age += dt;
+    const [fx, fy, nz] = plWhere(b.lon, b.lat), out = b.age > b.life ? (b.age - b.life) / 0.5 : 0;
+    if (out >= 1 || nz < -0.05) { b.el.remove(); return false; }
+    const pop = Math.min(1, b.age / 0.28), sc = pop < 1 ? 1.18 * Math.sin(pop * Math.PI / 2) - 0.18 * pop * pop : 1;   // a quick pop with a little overshoot
+    const edge = Math.min(1, Math.max(0, (nz - 0.02) / 0.25));   // fading as it turns away round the edge
+    b.el.style.left = (fx * 100).toFixed(2) + '%'; b.el.style.top = (fy * 100).toFixed(2) + '%';
+    b.el.style.opacity = ((1 - out) * edge).toFixed(3);
+    b.el.style.transform = `translate(-50%,-100%) scale(${(Math.max(0, sc) * (0.75 + 0.25 * nz)).toFixed(3)})`;
+    return true;
+  });
+}
 function planetStart(cv) {
   if (!PLN.tex) plBuild();
   const g = cv.getContext('2d'), img = g.createImageData(PSZ, PSZ), out = new Uint32Array(img.data.buffer);
   const sky = WD.title.querySelector('.tstars'), sg = sky && sky.getContext('2d');
   let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   PLN.stars = Array.from({ length: 140 }, () => [rnd(), rnd(), rnd(), rnd() * 6.28, rnd() < 0.12]);
+  PLN.uniq = plUniques(PLN.sv);
+  const bubBox = cv.parentElement.querySelector('.tbubs'); PLN.bubs = []; PLN.nextBub = 0.6; if (bubBox) bubBox.innerHTML = '';
   cv.onpointerdown = () => {   // a flick: a burst of spin that winds down again
     PLN.spin = Math.min(16, PLN.spin + 6); blip(330 + Math.random() * 120, 0.12, 0.04, 'triangle'); buzz(8);
-    cv.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    cv.parentElement.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
   };
   let last = performance.now();
   cancelAnimationFrame(PLN.raf);
@@ -7484,6 +7571,7 @@ function planetStart(cv) {
     }
     for (const [i, a, lit] of PLN.rim) out[i] = (Math.round(255 * a * (0.25 + 0.75 * lit)) << 24) | (255 << 16) | (200 << 8) | 140;   // a thin blue haze of air
     g.putImageData(img, 0, 0);
+    if (bubBox) plBubbles(bubBox, dt);
     if (sg && sky.clientWidth > 0) {   // sized here, as the title is still hidden when this starts
       const sw = Math.round(sky.clientWidth / 3), sh2 = Math.round(sky.clientHeight / 3);
       if (sky.width !== sw || sky.height !== sh2) { sky.width = sw; sky.height = sh2; }
@@ -7512,13 +7600,13 @@ function showTitle() {
   const end = sv && sv.step === 'rae', go = sv && sv.step !== 'new';
   setMap('town'); W.george = null; W.buddy = null;
   WD.title.innerHTML = `<canvas class="tstars"></canvas><div class="tt"><h1>LOVEOPOLIS<span>WORLD</span></h1></div>
-    <canvas class="tplanet" width="${PSZ}" height="${PSZ}" aria-label="Loveopolis, turning in space"></canvas>
+    <div class="tpwrap"><canvas class="tplanet" width="${PSZ}" height="${PSZ}" aria-label="Loveopolis, turning in space"></canvas><div class="tbubs"></div></div>
     <div class="tbtns">${go ? '<button class="btn go" data-w="continue">Continue</button>' : ''}
     <button class="btn ${go ? '' : 'go'}" data-w="new">${go ? 'New game' : 'Start'}</button>
     <button class="btn" data-w="practice">Battle practice</button>${DEBUG_MENU ? '<button class="btn sm dbg" data-w="debug">Debug: start from...</button>' : ''}</div>
     ${end ? '<p class="tnote">To be continued...</p>' : ''}
     <button class="tslot" data-w="slots">Save slot ${SLOT} · change</button><div class="tupd"></div>`;
-  WD.title.classList.add('space');
+  WD.title.classList.add('space'); PLN.sv = sv;
   checkUpdate(); planetStart(WD.title.querySelector('.tplanet'));
   WD.title.classList.remove('dbg-on'); WD.title.classList.add('on');
   WD.title.onclick = async ev => {
