@@ -1186,7 +1186,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .w-title.space h1{font-size:min(60px,14.5vw);line-height:.95;letter-spacing:.04em}
 .w-title.space h1 span{font-size:min(56px,13.5vw);letter-spacing:.12em}
 .wl .w-title .tpwrap{position:relative;flex:none;width:min(76vw,38vh,380px);height:min(76vw,38vh,380px)}
-.wl .w-title .tplanet{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+.wl .w-title .tplanet{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
   filter:drop-shadow(0 0 22px rgba(140,110,255,.35))}
 .wl .w-title.dbg-on .tpwrap{display:none}
 .w-title .tbubs{position:absolute;inset:0;pointer-events:none}
@@ -1229,6 +1229,14 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
   .w-title.space .tbtns .btn.dbg{min-height:36px;font-size:16px}
   .w-title.space .tslot{font-size:15px;padding:4px 14px}
 }
+/* the title: bigger, each letter swaying in a slow wave along the words */
+.w-title.space h1{animation:none;font-size:min(74px,17.5vw);line-height:.95;letter-spacing:.04em}
+.w-title.space h1 .tl1{display:block;color:#fff;font-size:1em;white-space:nowrap}
+.w-title.space h1 .tl2{display:block;color:var(--you);font-size:.92em;letter-spacing:.12em;white-space:nowrap;margin-top:.04em}
+.w-title.space h1 em{display:inline-block;font-style:normal;animation:tsway 2.6s ease-in-out infinite;animation-delay:calc(var(--d) * .13s - 4s);transform-origin:50% 70%}
+@keyframes tsway{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-7px) rotate(5deg)}}
+@media (max-height:740px){.w-title.space h1{font-size:min(62px,15.5vw)}}
+@media (prefers-reduced-motion:reduce){.w-title.space h1 em{animation:none}}
 
 </style>
 </head>
@@ -1236,7 +1244,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212145129';
+window.LW_BUILD = '20261212145556';
 </script>
 <script>
 window.__A = [];
@@ -7491,24 +7499,35 @@ function plBuild() {
   }
   PLN.tex = tex; PLN.cl = cl; PLN.sites = [clean, spored];
   // the sphere, worked out once: for each pixel, where on the map it looks, and how lit it is
-  const R = PSZ / 2 - 6, tilt = PLN_TILT, ct = Math.cos(tilt), st = Math.sin(tilt), Lx = -0.55, Ly = -0.5, Lz = 0.67, px = [], rim = [];
+  const R = PSZ / 2 - 6, Lx = -0.55, Ly = -0.5, Lz = 0.67, px = [], rim = [];
   for (let y = 0; y < PSZ; y++) for (let x = 0; x < PSZ; x++) {
     const nx = (x + 0.5 - PSZ / 2) / R, ny = (y + 0.5 - PSZ / 2) / R, d2 = nx * nx + ny * ny;
     if (d2 > 1) { const d = Math.sqrt(d2); if (d < 1 + 4 / R) rim.push([y * PSZ + x, (1 + 4 / R - d) / (4 / R), Math.max(0, -(nx * Lx + ny * Ly) / d)]); continue; }
-    const nz = Math.sqrt(1 - d2), y2 = ny * ct - nz * st, z2 = ny * st + nz * ct;
-    const lat = Math.asin(Math.max(-1, Math.min(1, -y2))), lon = Math.atan2(nx, z2);
+    const nz = Math.sqrt(1 - d2);
     const l = nx * Lx + ny * Ly + nz * Lz + (((x ^ y) & 1) ? 0.05 : -0.05);   // a checker of dither at each band's edge
     const sh = l > 0.62 ? 1.08 : l > 0.32 ? 0.94 : l > 0.06 ? 0.76 : l > -0.2 ? 0.52 : 0.34;
-    px.push([y * PSZ + x, Math.min(PTH - 1, Math.floor((0.5 - lat / Math.PI) * PTH)), (lon / (Math.PI * 2) + 1) * PTW, sh]);
+    px.push([y * PSZ + x, nx, -ny, nz, sh]);   // the surface's direction here (x right, y up, z towards us), and its light
   }
   PLN.px = px; PLN.rim = rim;
 }
 // Where a spot on the map is now, as the planet turns: a fraction across and down the planet's square, and how far it faces us.
 function plWhere(lon, lat) {
-  const vl = lon - PLN.rot, ct = Math.cos(PLN_TILT), st = Math.sin(PLN_TILT);
-  const y2 = -Math.sin(lat), nx = Math.cos(lat) * Math.sin(vl), z2 = Math.cos(lat) * Math.cos(vl);
-  const ny = y2 * ct + z2 * st, nz = -y2 * st + z2 * ct;
-  return [(PSZ / 2 + nx * PLN_R) / PSZ, (PSZ / 2 + ny * PLN_R) / PSZ, nz];
+  const M = PLN.M, bx = Math.cos(lat) * Math.cos(lon), by = Math.sin(lat), bz = Math.cos(lat) * Math.sin(lon);
+  const vx = M[0] * bx + M[1] * by + M[2] * bz, vy = M[3] * bx + M[4] * by + M[5] * bz, vz = M[6] * bx + M[7] * by + M[8] * bz;
+  return [(PSZ / 2 + vx * PLN_R) / PSZ, (PSZ / 2 - vy * PLN_R) / PSZ, vz, vx, vy];
+}
+// The planet's turn is kept as a rotation (map to view), turned a little every frame about its spin axis, which a swipe can change.
+function plTurn(ax, ay, az, a) {
+  const c = Math.cos(a), sn = Math.sin(a), t = 1 - c, M = PLN.M;
+  const R = [t * ax * ax + c, t * ax * ay - sn * az, t * ax * az + sn * ay, t * ax * ay + sn * az, t * ay * ay + c, t * ay * az - sn * ax, t * ax * az - sn * ay, t * ay * az + sn * ax, t * az * az + c];
+  const N = new Array(9);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) N[r * 3 + k] = R[r * 3] * M[k] + R[r * 3 + 1] * M[3 + k] + R[r * 3 + 2] * M[6 + k];
+  // keep it a true rotation as the rounding piles up: straighten the columns
+  const col = k => [N[k], N[3 + k], N[6 + k]], set = (k, v) => { N[k] = v[0]; N[3 + k] = v[1]; N[6 + k] = v[2]; };
+  const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const a0 = nrm(col(0)); let a1 = col(1); const d = a0[0] * a1[0] + a0[1] * a1[1] + a0[2] * a1[2]; a1 = nrm([a1[0] - d * a0[0], a1[1] - d * a0[1], a1[2] - d * a0[2]]);
+  set(0, a0); set(1, a1); set(2, [a0[1] * a1[2] - a0[2] * a1[1], a0[2] * a1[0] - a0[0] * a1[2], a0[0] * a1[1] - a0[1] * a1[0]]);
+  PLN.M = N;
 }
 // A little speech bubble pops up from a spot on the land, holding a villager's face; it turns with the planet and fades.
 // On the fungus side the face is a spored one.
@@ -7538,9 +7557,9 @@ function plBubble(box) {
   for (let tries = 0; tries < 30; tries++) {
     const sp = Math.random() < 0.5 ? 1 : 0, list = PLN.sites[sp];
     if (!list.length) continue;
-    const [lon, lat] = list[Math.floor(Math.random() * list.length)], [fx, , nz] = plWhere(lon, lat);
+    const [lon, lat] = list[Math.floor(Math.random() * list.length)], [, , nz, vx, vy] = plWhere(lon, lat), A = PLN.axis;
     // only where it's well round the front, so it has time to be seen; spinning fast, on the side turning towards us, so it rides across
-    if (PLN.spin > 1 ? fx < 0.55 || nz < 0.1 : nz < 0.45) continue;
+    if (PLN.spin > 1 ? A[0] * vy - A[1] * vx < 0.15 || nz < 0.1 : nz < 0.45) continue;
     if (PLN.bubs.some(b => { const w = plWhere(b.lon, b.lat), h = plWhere(lon, lat); return Math.hypot(w[0] - h[0], w[1] - h[1]) < 0.22; })) continue;
     const U = PLN.uniq[sp], pick = l => l[Math.floor(Math.random() * l.length)];
     let cls, url, n = 0;
@@ -7588,20 +7607,49 @@ function planetStart(cv) {
   PLN.stars = Array.from({ length: 140 }, () => [rnd(), rnd(), rnd(), rnd() * 6.28, rnd() < 0.12]);
   PLN.uniq = plUniques(PLN.sv);
   const bubBox = cv.parentElement.querySelector('.tbubs'); PLN.bubs = []; PLN.nextBub = 0.6; PLN.burst = 0; PLN.lastFace = null; if (bubBox) bubBox.innerHTML = '';
-  cv.onpointerdown = () => {   // a flick: a burst of spin that winds down again
+  if (!PLN.M) { const t = PLN_TILT; PLN.M = [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)]; PLN.axis = [0, -Math.cos(t), -Math.sin(t)]; }   // north tipped towards us, turning right to left
+  const tap = () => {   // a tap: a burst of spin that winds down again, and a flurry of chatter
     PLN.spin = Math.min(16, PLN.spin + 6); PLN.burst = Math.min(12, (PLN.burst || 0) + 6); PLN.nextBub = Math.min(PLN.nextBub, 0.05); blip(330 + Math.random() * 120, 0.12, 0.04, 'triangle'); buzz(8);
     cv.parentElement.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+  };
+  // a drag turns the planet under the finger; let go and it keeps spinning that way, about a new axis
+  let drag = null;
+  cv.onpointerdown = ev => { drag = { x: ev.clientX, y: ev.clientY, t0: performance.now(), moved: 0, vx: 0, vy: 0, lt: performance.now() }; try { cv.setPointerCapture(ev.pointerId); } catch (err) { /* fine without */ } };
+  cv.onpointermove = ev => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y, now = performance.now(), d = Math.hypot(dx, dy);
+    drag.x = ev.clientX; drag.y = ev.clientY; drag.moved += d;
+    if (!d) return;
+    const rad = cv.clientWidth / 2 * (PLN_R / (PSZ / 2)), dtm = Math.max(8, now - drag.lt) / 1000;
+    plTurn(dy / d, dx / d, 0, d / rad);   // the front of the planet follows the finger
+    const k = Math.min(1, dtm / 0.08); drag.vx += (dx / dtm - drag.vx) * k; drag.vy += (dy / dtm - drag.vy) * k; drag.lt = now;
+    if (drag.moved > 10) { PLN.dragging = true; PLN.spin = 0; }
+  };
+  cv.onpointerup = cv.onpointercancel = ev => {
+    if (!drag) return;
+    const dd = drag; drag = null; PLN.dragging = false;
+    if (dd.moved <= 10) { if (ev.type === 'pointerup') tap(); return; }
+    const sp = Math.hypot(dd.vx, dd.vy), rad = cv.clientWidth / 2 * (PLN_R / (PSZ / 2));
+    if (performance.now() - dd.lt > 120 || sp < 30) { PLN.axis = [dd.vy / (sp || 1), dd.vx / (sp || 1), 0]; return; }   // held still before letting go: it just carries on gently that way
+    PLN.axis = [dd.vy / sp, dd.vx / sp, 0];
+    PLN.spin = Math.min(16, Math.max(0, sp / rad - 0.22));
+    if (sp / rad > 3) { PLN.burst = Math.min(12, (PLN.burst || 0) + 4); PLN.nextBub = Math.min(PLN.nextBub, 0.1); blip(300 + Math.random() * 100, 0.1, 0.035, 'triangle'); buzz(6); }
   };
   let last = performance.now();
   cancelAnimationFrame(PLN.raf);
   const frame = now => {
     if (!W.title || !cv.isConnected) { PLN.raf = 0; return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now; PLN.t += dt;
-    PLN.spin *= Math.exp(-1.1 * dt); PLN.rot += (0.22 + PLN.spin) * dt;
-    const off = PLN.rot / (Math.PI * 2) * PTW, offc = off * 1.18 + PLN.t * 2, T = PLN.tex, Cl = PLN.cl;
+    PLN.spin *= Math.exp(-1.1 * dt);
+    if (!PLN.dragging) plTurn(PLN.axis[0], PLN.axis[1], PLN.axis[2], (0.22 + PLN.spin) * dt);
+    const T = PLN.tex, Cl = PLN.cl, M = PLN.M, drift = Math.floor(PLN.t * 3), TAU = Math.PI * 2;
     out.fill(0);
-    for (const [i, v, u0, sh] of PLN.px) {
-      const r = v * PTW, u = ((Math.floor(u0 + off) % PTW) + PTW) % PTW, uc = ((Math.floor(u0 + offc) % PTW) + PTW) % PTW;
+    for (const [i, nx, ny, nz, sh] of PLN.px) {
+      // which spot of the map faces this way now (the view turned back by the planet's rotation)
+      const bx = M[0] * nx + M[3] * ny + M[6] * nz, by = M[1] * nx + M[4] * ny + M[7] * nz, bz = M[2] * nx + M[5] * ny + M[8] * nz;
+      const v = Math.min(PTH - 1, Math.max(0, Math.floor((0.5 - Math.asin(Math.max(-1, Math.min(1, by))) / Math.PI) * PTH)));
+      const u0 = Math.floor((Math.atan2(bz, bx) / TAU + 1) * PTW);
+      const r = v * PTW, u = u0 % PTW, uc = (u0 + drift) % PTW;
       let c = T[r + u]; const k = Cl[r + uc];
       if (k === 2) c = 0xfff4f0ee; else if (k === 1 && ((i + (i >> 7)) & 1)) c = 0xffe8dcd8;
       const s = sh;
@@ -7626,6 +7674,8 @@ function planetStart(cv) {
   };
   PLN.raf = requestAnimationFrame(frame);
 }
+// The title, one letter at a time, so each can sway a moment after the one before it.
+const titleLetters = (w, cls, d0) => `<span class="${cls}" aria-hidden="true">${[...w].map((ch, i) => `<em style="--d:${d0 + i}">${ch}</em>`).join('')}</span>`;
 function showTitle() {
   const sv = sload();
   worldShow(); stopMusic();
@@ -7637,7 +7687,7 @@ function showTitle() {
   W.title = true;
   const end = sv && sv.step === 'rae', go = sv && sv.step !== 'new';
   setMap('town'); W.george = null; W.buddy = null;
-  WD.title.innerHTML = `<canvas class="tstars"></canvas><div class="tt"><h1>LOVEOPOLIS<span>WORLD</span></h1></div>
+  WD.title.innerHTML = `<canvas class="tstars"></canvas><div class="tt"><h1 aria-label="Loveopolis World">${titleLetters('LOVEOPOLIS', 'tl1', 0)}${titleLetters('WORLD', 'tl2', 10)}</h1></div>
     <div class="tpwrap"><canvas class="tplanet" width="${PSZ}" height="${PSZ}" aria-label="Loveopolis, turning in space"></canvas><div class="tbubs"></div></div>
     <div class="tbtns">${go ? '<button class="btn go" data-w="continue">Continue</button>' : ''}
     <button class="btn ${go ? '' : 'go'}" data-w="new">${go ? 'New game' : 'Start'}</button>
