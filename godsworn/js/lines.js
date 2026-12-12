@@ -346,14 +346,14 @@ Object.assign(GW.lines, {
 
   // When someone has heard about something you did
   heard: {
-    mock: { up: ["I heard what you said to {o}. Vicious. I approve.", "Word is you took {o} apart in front of everyone. Good."], down: ["I heard what you said to {o}. That was low, Halloran.", "{o} is my friend. You'll keep {their} name out of your mouth."] },
-    threaten: { up: ["They say you put the fear into {o}. About time someone did.", "I heard about you and {o}. Remind me never to annoy you."], down: ["You threatened {o}? You're no better than the rest of them.", "Stay away from {o}, Halloran. I mean it."] },
+    mock: { up: ["I heard what you said to {o}. Vicious. I approve.", "Word is you took {o} apart in front of everyone. Good."], down: ["I heard what you said to {o}. That was low, Halloran.", "Picking on {o}? Is that what passes for wit in your house?"], close: ["{o} is my friend. You'll keep {their} name out of your mouth.", "I heard what you said to {o}. Say it to me, if you're so brave."] },
+    threaten: { up: ["They say you put the fear into {o}. About time someone did.", "I heard about you and {o}. Remind me never to annoy you."], down: ["You threatened {o}? You're no better than the rest of them.", "Threatening {o}. Charming. Is that how Hallorans make friends?"], close: ["Stay away from {o}, Halloran. I mean it.", "Touch {o} and you'll answer to me."] },
     gift: { up: ["I heard you were kind to {o}. That's rarer than it should be, here.", "{o} told me what you did. Thank you."], down: ["Buying friends, Halloran? {o} of all people."] },
     flirt: { down: ["I know what you said to {o}. I know.", "Stay away from {o}. You don't know what you're walking into."] },
-    secret: { down: ["Is it true what they're saying? About your house's money?", "I hear the Hallorans are counting their coppers. Interesting."] },
+    secret: { down: ["Is it true what they're saying? About your house's money?", "Is it true your father gave you a knife at the gate? What's it for, Halloran?", "I hear you don't sleep. Counting the doors, is it? How many are there?"] },
     stoodUp: { up: ["I heard you faced down {o}. Nicely done.", "Everyone's talking about you and {o}. In a good way, mostly."], down: ["You made {o} look a fool. {they} won't forget it."] },
     humbled: { down: ["I heard {o} had a go at you, and you just took it.", "You let {o} talk to you like that? Really?"] },
-    favour: { up: ["{o} says you can be counted on. Can you?"] },
+    favour: { up: ["{o} stuck {their} neck out for you, I hear. Look after {them}.", "{ofirst} speaks well of you. That's not nothing, here."] },
   },
 
   // The news at breakfast
@@ -373,5 +373,20 @@ Object.assign(GW.lines, {
   },
   helloAfraid: ["W-what is it, Halloran?", "Halloran. What do you need?", "I haven't said anything to anyone. I swear."],
   noteLeaked: "Told others what you confided in them.",
-  newsLeak: "Someone has been repeating things Halloran said in confidence.",
+  // the same lines from one of your own house
+  kin: {
+    "Is that how they greet people in Halloran? No wonder you're poor.": "And you call yourself a Halloran. Gods help the family.",
+    "Is that how they court in Halloran? No wonder you're poor.": "Is that how you court? No wonder the family's dying out.",
+    "Keep it. I don't take things from Hallorans.": "Keep it. I don't need charity from my own house.",
+    "Gods, you're grim. Smile, someone might kill you.": "Gods, you're grim. Smile, cousin, one of us might kill you.",
+    "Is that it? Gods, the Hallorans really are running dry.": "Is that it? Gods, the family really is running dry.",
+    "Ah. A Halloran. I'd heard there'd be one more of you this year. {full}.": "Ah. The fifth of us. I'd heard there'd be one more this year. {full}, as if you didn't know.",
+    "{full}. And you're the new Halloran. Your cousins look worried. I like that.": "{full}. Your cousin, for my sins. The others look worried about you. I like that.",
+    "So you're the Halloran. {full}. I like to meet the competition early.": "So you're the fifth of us. {full}. Only one Halloran goes home heir, cousin. I like to meet the competition early.",
+    "Is it true the Hallorans eat off tin plates now? Asking for a friend.": "Mother writes that you were always the weak one. She's usually right.",
+    "Somebody said you cried in the bath. I said that couldn't be true. Hallorans can't afford baths.": "Only one of us goes home heir, cousin. It won't be you.",
+    "Look, it's the fifth Halloran. Did your house sell the horses to pay for that robe?": "Look, it's the fifth of us. Did they sell the last horse to pay for that robe?",
+    "Brave, for a Halloran. Stupid, but brave.": "Brave, cousin. Stupid, but brave.",
+  },
+  newsLeak: ["Word is going round that House Halloran is nearly broke. Someone Halloran trusted has been talking.", "They're saying Halloran was given a knife at the gate, ‘for the year’. Someone has been repeating confidences.", "They're saying Halloran lies awake counting the doors. Someone has been repeating confidences."],
 });

@@ -93,7 +93,7 @@ GW.journal = (function () {
       if (b.trust >= 4) more.push("Trusts you"); else if (b.trust <= -3) more.push("Doesn't trust you");
       if (b.fear >= 4) more.push("Afraid of you");
       if (b.attr >= 3 && b.aff >= 0) more.push(b.attr >= 6 ? "Drawn to you" : "Taken with you");
-      if (GW.bonds.willing(st, b)) more.push("Would do you a favour");
+      if (GW.bonds.willing(st, b)) more.push(b.favourDay && GW.state.day - b.favourDay < 3 ? "Did you a favour lately" : "Would do you a favour");
       if (more.length) info.appendChild(h("div", "more", more.join(" · ")));
     } else info.appendChild(h("div", "feel", "Not met"));
     const tags = h("div", "tags");
@@ -156,7 +156,7 @@ GW.journal = (function () {
     const me = h("div", "me");
     const rank = order.indexOf("me") + 1;
     me.appendChild(h("div", "name", "You, of Halloran"));
-    me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn : "Unranked") + " · " + st.merit + " merit"));
+    me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn + " at dawn" : "Unranked") + " · " + st.merit + " merit now"));
     const skills = h("div", "skills");
     for (const k of GW.cast.SKILLS) {
       const row = h("div", "skill");

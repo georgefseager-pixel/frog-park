@@ -76,7 +76,9 @@ GW.games = (function () {
     score = GW.clamp(s, 0, 1);
     phase = "result";
     const word = score >= 0.85 ? "Excellent." : score >= 0.6 ? "Well done." : score >= 0.35 ? "Adequate." : "Poor.";
-    const remark = score >= 0.85 ? "The master's mask tilts. You think it might be approval." : score >= 0.6 ? "The master moves on without comment, which is praise here."
+    const remark = opts.practice ? (score >= 0.85 ? "The dummy's straw is coming out in handfuls." : score >= 0.6 ? "Not bad. The dummy would agree, if it could."
+      : score >= 0.35 ? "Your arms ache more than the dummy does." : "The dummy wins, on points.")
+      : score >= 0.85 ? "The master's mask tilts. You think it might be approval." : score >= 0.6 ? "The master moves on without comment, which is praise here."
       : score >= 0.35 ? "“Again tomorrow,” says the master, to no one in particular." : "Somebody behind you laughs, and does not stop when the master looks round.";
     text(word + " " + remark);
     tapLock = performance.now() + 600;

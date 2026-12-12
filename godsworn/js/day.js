@@ -42,6 +42,7 @@ GW.day = (function () {
     GW.ui.fade(true);
     setTimeout(() => {
       work();
+      if (GW.remember) GW.remember();      // so a save never pairs one place with another's position
       GW.ui.fade(false);
       GW.input.clear();
       if (after) after(); else setMode("play");
@@ -118,10 +119,14 @@ GW.day = (function () {
       const bell = GW.clock.advance(step / GW.GAME_MINUTES_PER_SECOND);
       if (bell) { api.onBell(bell, true); rang = bell; }
     }
+    // rounding can leave us a hair short of a bell: ring it
+    const before = GW.clock.blockIndex(st.minutes);
     st.minutes = target;
+    const after = GW.clock.blockIndex(target);
+    if (after !== before) { rang = GW.BELLS[after]; api.onBell(rang, true); }
     return rang;
   };
-  const withBell = (note, bell) => note + (bell ? " · " + bell.toll + ": " + bell.note : "");
+  const withBell = (note, bell) => [note + (bell ? " · " + bell.toll + ": " + bell.note : "")].concat(api.takeSkipped()).join(" ");
 
   // ---------- Bells ----------
   api.onBell = function (bell, quiet) {
@@ -141,25 +146,46 @@ GW.day = (function () {
       if (f && f.fail) { const c = GW.bonds.call("watch"); notes.push(c.st.first + " promised to keep watch, and isn't there. You're on your own tonight."); }
       else if (f) notes.push(GW.cast.byId[f.id].first + " is out in the quad, keeping watch for you.");
     }
-    if (block === B.dawn && GW.bonds.favour("watch") && !GW.bonds.favour("watch").fail) GW.bonds.call("watch");
+    if (block === B.dawn) {
+      const f = GW.bonds.favour("watch");
+      if (f && !f.fail && st.wentOut === f.day) GW.bonds.call("watch");     // they kept watch, and you needed it
+      else if (f) GW.bonds.drop("watch");
+    }
     if (block === B.dawn) {
       S().tally();
       notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.cast.students.length + 1) + ".");
     }
     const lesson = S().myLesson(st.day, block);
     if (lesson) { const sub = S().SUBJECT[lesson]; notes.push(sub.name + ", in " + S().PLACE_NAMES[sub.place] + "."); }
-    if (block === B.curfew && ["hall", "library", "school"].indexOf(GW.world.current.id) >= 0 && !quiet) {
-      // the rooms are cleared at curfew
-      const from = GW.world.current.id;
-      setTimeout(() => {
-        setMode("card");
-        GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { onEnd: () => behindFade(() => api.arrive("quad", from, null)) });
-      }, 300);
-    }
+    if (block === B.curfew) api.clearRooms(quiet ? 900 : 300);
     if (!quiet) { GW.ui.toast(bell.toll, notes.length ? notes.join(" ") : bell.note); GW.ui.buzz([40, 90, 40]); }
-    else if (missed) GW.ui.toast(missed.cover && missed.cover.kept ? "Covered" : "Absent", coverNote(missed));
+    else {
+      // time skipped past this bell: keep what mattered for whoever skipped it to tell you
+      if (missed) skipped.push(coverNote(missed));
+      for (const n of notes) if (/keep watch|keeping watch/.test(n)) skipped.push(n);
+    }
     GW.save();
   };
+  // the rooms are cleared at curfew: once you're done with whatever you're doing
+  const SHUT_AT_NIGHT = ["hall", "library", "school"];
+  let clearing = false;
+  api.clearRooms = function (delay) {
+    if (clearing) return;
+    clearing = true;
+    const go = () => {
+      const here = GW.world.current.id;
+      if (SHUT_AT_NIGHT.indexOf(here) < 0 || GW.clock.blockIndex(GW.state.minutes) !== S().B.curfew) { clearing = false; return; }
+      if (GW.mode() === "talk" && GW.talk.active) GW.talk.end();
+      if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);
+      clearing = false;
+      setMode("card");
+      GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { onEnd: () => behindFade(() => api.arrive("quad", here, null)) });
+    };
+    setTimeout(go, delay || 0);
+  };
+  // notes from bells that rang while time was skipped
+  let skipped = [];
+  api.takeSkipped = function () { const s = skipped; skipped = []; return s; };
   const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   api.ordinal = ordinal;
 
@@ -205,7 +231,7 @@ GW.day = (function () {
           ], { onEnd: () => behindFade(() => {
             GW.player.hold(null);
             api.skipTo(next.at);
-            GW.ui.toast(next.toll, next.note);
+            GW.ui.toast(next.toll, [next.note].concat(api.takeSkipped()).join(" "));
             api.arrive(GW.world.current.id);
             GW.player.place(GW.player.pos.x, GW.player.pos.z, GW.player.yaw);
           }) });
@@ -232,16 +258,21 @@ GW.day = (function () {
       GW.ui.openCard("Day " + GW.state.day, [
         GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep like the dead, which here is not a figure of speech.",
         "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.cast.students.length + 1) + ".",
-      ].concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
+      ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
   function study() {
+    const st = GW.state;
+    if (GW.clock.hours() >= 21) return card("The library", ["Proctor Vane is snuffing the candles. “We close at the curfew bell, Halloran. Not long now.”"]);
+    if (st.studied !== st.day) { st.studied = st.day; st.studyHours = 0; }
+    const gain = st.studyHours < 2 ? 2 : 1;      // the third hour of a day sinks in less
+    st.studyHours++;
     let bell = null;
     behindFade(() => {
-      bell = api.skipTo((GW.state.minutes + 60) % 1440);
-      GW.state.skills.lore = Math.min(100, GW.state.skills.lore + 2);
+      bell = api.skipTo((st.minutes + 60) % 1440);
+      st.skills.lore = Math.min(100, st.skills.lore + gain);
       api.arrive(GW.world.current.id);
-    }, () => { setMode("play"); GW.ui.toast("An hour with the histories", withBell("+2 Lore (now " + GW.state.skills.lore + ")", bell)); GW.save(); });
+    }, () => { setMode("play"); GW.ui.toast("An hour with the histories", withBell("+" + gain + " Lore (now " + st.skills.lore + ")" + (gain < 2 ? ", your eyes are tiring" : ""), bell)); GW.save(); });
   }
   function practise() {
     if (GW.clock.blockIndex(GW.state.minutes) === S().B.curfew) {

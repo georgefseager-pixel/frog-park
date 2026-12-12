@@ -139,10 +139,10 @@ GW.bonds = (function () {
       const A = cast.byId[a], Bs = cast.byId[b];
       const say = (set, w) => news.push({ w, text: r.pick(GW.lines.news[set]).replace("{a}", A.full).replace("{b}", Bs.full), ids: [a, b] });
       if (!rel && v >= 6) { setRel(a, b, "friend"); join(a, b); say("friends", 2); }
-      else if (rel === "friend" && v <= 1) { setRel(a, b, v <= -6 ? "rival" : null); part(a, b); say("fallOut", 3); }
+      else if (rel === "friend" && v <= 1) { setRel(a, b, v <= -6 ? "rival" : null); part(a, b); say("fallOut", 3); renote(a, b, "Friends with ", "Fell out with "); }
       else if (!rel && v <= -6) { setRel(a, b, "rival"); say("rivals", 2); }
-      else if (rel === "rival" && v >= -1) { setRel(a, b, null); say("truce", 1); }
-      else if (rel === "sweetheart" && v <= 1) { setRel(a, b, null); say("lovers", 2); }
+      else if (rel === "rival" && v >= -1) { setRel(a, b, null); say("truce", 1); renote(a, b, "Rivals with ", "Made peace with "); }
+      else if (rel === "sweetheart" && v <= 1) { setRel(a, b, null); say("lovers", 2); renote(a, b, "Secretly in love with ", "Was in love with "); }
     }
     news.sort((p, q) => q.w - p.w);
     for (const n of news.slice(0, 4)) s.news.push({ day: d + 1, text: n.text, ids: n.ids });
@@ -152,6 +152,15 @@ GW.bonds = (function () {
     for (const id in GW.state.bonds) { const bd = GW.state.bonds[id]; if (bd.fear > 0) bd.fear = Math.max(0, bd.fear - 1); }
     regroup();
   };
+  // what you'd written about the two of them is out of date now
+  function renote(a, b, was, now) {
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const bd = GW.state.bonds[x];
+      if (!bd || !bd.notes) continue;
+      const old = was + GW.cast.byId[y].full + ".", i = bd.notes.indexOf(old);
+      if (i >= 0) bd.notes[i] = now + GW.cast.byId[y].full + ".";
+    }
+  }
   // friends keep together: a new friendship pulls two small groups into one
   function join(a, b) {
     const g = S().groups, ga = g.find(x => x.indexOf(a) >= 0), gb = g.find(x => x.indexOf(b) >= 0);
@@ -183,8 +192,8 @@ GW.bonds = (function () {
     return { deed, seen };
   };
   // something you told someone in private. leak: they'll pass it on
-  api.secret = function (id, leak) {
-    const s = S(), deed = { id: s.nextDeed++, day: GW.state.day, kind: "secret", t: id, known: [id], leak: !!leak };
+  api.secret = function (id, leak, which) {
+    const s = S(), deed = { id: s.nextDeed++, day: GW.state.day, kind: "secret", t: id, known: [id], leak: !!leak, which: which || 0 };
     s.deeds.push(deed);
     return deed;
   };
@@ -214,7 +223,7 @@ GW.bonds = (function () {
       b.fear = GW.clamp((b.fear || 0) + fear, 0, 10);
       b.trust = GW.clamp((b.trust || 0) + trust, -10, 10);
       const H = GW.lines.heard[deed.kind];
-      if (h !== deed.t && H && H[d > 0 ? "up" : "down"]) b.remark = { id: deed.id, up: d > 0 };   // they'll mention it
+      if (h !== deed.t && H && H[d > 0 ? "up" : "down"]) b.remark = { id: deed.id, up: d > 0, close };   // they'll mention it
     }
     if (deed.kind === "flirt" && rel === "sweetheart" && b.met) api.note(h, GW.lines.noteJealous.replace("{o}", GW.cast.byId[deed.t].full));
     return d;
@@ -238,7 +247,8 @@ GW.bonds = (function () {
             if (deed.kind === "secret" && k === deed.t && !deed.out) {
               deed.out = true;
               api.note(k, GW.lines.noteLeaked);
-              S().news.push({ day: GW.state.day, text: GW.lines.newsLeak, ids: [k] });
+              const L = GW.lines.newsLeak;
+              S().news.push({ day: GW.state.day + 1, text: L[(deed.which || 0) % L.length], ids: [k] });
             }
           }
         }
@@ -278,10 +288,10 @@ GW.bonds = (function () {
   };
   // which favours they could do now
   api.favoursFrom = function (st) {
-    const out = [], m = GW.state.minutes, f = S().favours;
-    if (!f.vouch) out.push("vouch");
-    if (!f.cover && st.section === "A") out.push("cover");
-    if (!f.watch && m >= 5 * 60 && m < 22 * 60) out.push("watch");
+    const out = [], m = GW.state.minutes;
+    if (!api.favour("vouch")) out.push("vouch");
+    if (!api.favour("cover") && st.section === "A") out.push("cover");
+    if (!api.favour("watch") && m >= 5 * 60 && m < 22 * 60) out.push("watch");
     return out;
   };
   // they've said yes: will they actually do it? Decided now, found out later
@@ -301,20 +311,26 @@ GW.bonds = (function () {
     if (!f) return null;
     const d = GW.state.day, m = GW.state.minutes;
     if (kind === "watch") {
-      const tonight = (d === f.day && m >= 22 * 60) || (d === f.day + 1 && m < 5 * 60) || (d === f.day && m < 22 * 60);
+      const blk = GW.clock.blockIndex(m);
+      const tonight = d === f.day || (d === f.day + 1 && (blk === GW.school.B.curfew || blk === GW.school.B.dawn));
       if (!tonight) { delete S().favours[kind]; return null; }
       return f;
     }
     if (d > f.until) { delete S().favours[kind]; return null; }
     return f;
   };
+  api.drop = function (kind) { delete S().favours[kind]; };
   // use it up: returns { st, kept } or null
   api.call = function (kind) {
     const f = api.favour(kind);
     if (!f) return null;
     delete S().favours[kind];
     const st = GW.cast.byId[f.id], kept = !f.fail;
-    if (kept) { api.remember(f.id, GW.lines.memFavour[kind]); GW.talk.bond(f.id).trust = GW.clamp((GW.talk.bond(f.id).trust || 0) + 1, -10, 10); }
+    if (kept) {
+      api.remember(f.id, GW.lines.memFavour[kind]); GW.talk.bond(f.id).trust = GW.clamp((GW.talk.bond(f.id).trust || 0) + 1, -10, 10);
+      const s = S();
+      s.deeds.push({ id: s.nextDeed++, day: GW.state.day, kind: "favour", t: f.id, known: [f.id] });
+    }
     else { api.remember(f.id, GW.lines.memLetDown[kind]); api.note(f.id, GW.lines.noteLetDown.replace("{day}", GW.state.day)); }
     return { st, kept };
   };
@@ -331,7 +347,7 @@ GW.bonds = (function () {
     for (const d of S().deeds) {
       const n = d.known.length;
       if (d.kind === "mock" || d.kind === "threaten") count.cruel += n;
-      if (d.kind === "gift" || d.kind === "favour") count.kind += n;
+      if (d.kind === "gift") count.kind += n;
       if (d.kind === "stoodUp") count.bold += n;
       if (d.kind === "humbled") count.meek += n;
     }

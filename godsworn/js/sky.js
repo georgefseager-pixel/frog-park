@@ -73,6 +73,9 @@ GW.sky = (function () {
   api.setIndoor = function (on) {
     api.indoor = on;
     dome.visible = stars.visible = moon.visible = !on;
+    // no sun indoors, so no need to draw its shadows each frame (the lights
+    // themselves stay as they are, so no shaders need rebuilding)
+    if (GW.renderer) { GW.renderer.shadowMap.autoUpdate = !on; GW.renderer.shadowMap.needsUpdate = true; }
   };
 
   // focus: the point the shadows should be centred on (the player)

@@ -165,8 +165,11 @@
     GW.ui.show("title", false); GW.ui.show("menu", false); GW.ui.show("hud", true);
     mode = "play";
     stayAwake();
+    GW.day.clearRooms(1500);       // came back to a room that shut at curfew while you were away
   }
+  let starting = false;            // Begin and Continue only once, however fast the taps
   function begin() {
+    if (starting) return; starting = true;
     if (onPhone) goFull();
     GW.wipe();
     GW.ui.fade(true);
@@ -190,6 +193,7 @@
     }, 900);
   }
   function resume() {
+    if (starting) return; starting = true;
     if (onPhone) goFull();
     GW.load();
     applySettings();
@@ -198,6 +202,7 @@
   }
   function openMenu() {
     mode = "menu";
+    GW.ui.show("hint", false);
     GW.ui.el("menu-note").textContent = "Day " + GW.state.day + " · " + GW.clock.label();
     GW.ui.show("menu", true);
     remember();
@@ -214,7 +219,7 @@
   GW.ui.el("btn-journal").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
     e.preventDefault(); e.stopPropagation();
     if (mode !== "play") return;
-    mode = "journal"; GW.journal.show(); remember();
+    mode = "journal"; GW.ui.show("hint", false); GW.journal.show(); remember();
   });
   GW.journal.onClose = () => { mode = "play"; GW.input.clear(); };
   function remember() {
@@ -237,7 +242,18 @@
   GW.ui.el("btn-full").addEventListener("click", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
   });
-  GW.ui.el("btn-restart").addEventListener("click", () => { GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload(); });
+  // starting again wipes the year: ask twice
+  let restartArmed = 0;
+  GW.ui.el("btn-restart").addEventListener("click", () => {
+    const b = GW.ui.el("btn-restart");
+    if (performance.now() - restartArmed > 4000) {
+      restartArmed = performance.now();
+      const was = b.textContent; b.textContent = "Tap again to lose this year";
+      setTimeout(() => { b.textContent = was; }, 4000);
+      return;
+    }
+    GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload();
+  });
   const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal" || mode === "lesson";
   addEventListener("visibilitychange", () => {
     if (document.hidden) { if (inGame()) remember(); } else if (inGame()) stayAwake();
@@ -256,7 +272,7 @@
     GW.state.arrived = true;
     if (params.has("place")) GW.state.place = params.get("place");
     populate();
-    if (params.has("place")) { const d = GW.world.current.doors[0]; GW.player.place(d.inX, d.inZ, Math.atan2(d.inX - d.x, d.inZ - d.z)); remember(); }
+    if (params.has("place")) { const d = GW.world.current.doors[0]; GW.player.place(d.inX, d.inZ, d.face !== undefined ? d.face : Math.atan2(d.inX - d.x, d.inZ - d.z)); remember(); }
     enterPlay();
   } else populate("quad");                       // students about the quad, behind the title
 

@@ -55,7 +55,9 @@ GW.input = (function () {
     const touch = e.pointerType !== "mouse";
     if (touch) api.usedTouch = true;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointers can't be captured */ }
-    const inStickZone = touch && !stick && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.22;
+    // the stick only while you can walk: anywhere else a touch is a tap to read on
+    const walking = !GW.mode || GW.mode() === "play";
+    const inStickZone = touch && walking && !stick && e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.22;
     if (inStickZone) {
       stick = { id: e.pointerId, cx: e.clientX, cy: e.clientY, x: 0, y: 0 };
       pointers.set(e.pointerId, { role: "stick", x: e.clientX, y: e.clientY });
@@ -135,7 +137,10 @@ GW.input = (function () {
       if (e.code === "Escape" || e.code === "KeyP") menu = true;
     });
     addEventListener("keyup", e => keys.delete(e.code));
-    addEventListener("blur", () => { keys.clear(); });
+    // a finger lifted while the phone was away (app switch, a call, turning it) never says so: forget them all
+    addEventListener("blur", api.clear);
+    addEventListener("orientationchange", api.clear);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) api.clear(); });
   };
 
   // Work out this frame's movement from the stick or the keys
