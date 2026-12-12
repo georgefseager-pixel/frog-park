@@ -1199,6 +1199,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .w-title .tbub.f-mouse i{background-size:118% auto;background-position:50% 8%}
 .w-title .tbub.f-uniq i{background-size:112% auto;background-position:50% 20%}
 .w-title .tbub.f-whole i{background-size:100% auto;background-position:50% 45%}
+.w-title .tbub.f-chupib i{background-size:112% auto;background-position:35% 85%}   /* beast Chupi's face sits low in his picture */
 .w-title .tbub.spored{background:#d8c2f0;border-color:#3a1f58;box-shadow:0 0 8px rgba(90,255,210,.55),0 2px 0 rgba(42,31,61,.35)}
 .w-title .tbub.spored::after{border-color:#3a1f58}
 
@@ -1208,7 +1209,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212144005';
+window.LW_BUILD = '20261212144259';
 </script>
 <script>
 window.__A = [];
@@ -2907,9 +2908,9 @@ function dealDamage(s, t, amount, src) {
   if (src && hasSigil(s, src, 'deathtouch') && !hasSigil(s, t, 'rooted')) t.hp = Math.min(t.hp, 0);
   if (src && src.side === 'e' && t.side === 'p' && hasSigil(s, src, 'sporecast')) t.spores += 1;
   fx(s, 'hit', t.uid, { n: amount });
-  if (t.hp <= 0 && t.sigils.includes('rise')) {
-    // Rise Again: knocked out once, he gets straight back up, unwrapped and at full health
-    t.sigils = t.sigils.filter(x => x !== 'rise'); t.hp = t.maxHp; t.spores = 0;
+  if (t.hp <= 0 && !t.riseUsed && hasSigil(s, t, 'rise')) {
+    // Rise Again: knocked out once, he gets straight back up, unwrapped and at full health (a Copycat beside him can too)
+    t.sigils = t.sigils.filter(x => x !== 'rise'); t.riseUsed = true; t.hp = t.maxHp; t.spores = 0;
     log(s, `${cardName(t)} rises again!`); fx(s, 'rise', t.uid);
     return { killed: false, overkill: 0 };
   }
@@ -2921,6 +2922,8 @@ function gainHearts(s, n) { if (s.p.moves.length && !s.puzzle) s.p.hearts = Math
 function killCard(s, c, { sacrificed = false } = {}) {
   const row = rowArr(s, c.row), lane = c.lane, p = s.p;
   if (row[lane] !== c) return;
+  // what it can do as it falls, worked out while it is still in its lane: a Copycat's borrowed abilities count too
+  const sg = sigilsOf(s, c), has = x => sg.includes(x);
   row[lane] = null;
   const wasRow = c.row;
   c.row = null;
@@ -2934,12 +2937,12 @@ function killCard(s, c, { sacrificed = false } = {}) {
       for (const k of p.board) if (k && k.def.passive === 'offering') k.permAtk += 1;
     }
     if (c.def.faction === 'rabbit' && s.terrain[lane] === 'warren') drawSide(s, true);
-    if (hasSigil(s, c, 'parting_shot') && s.e.board[lane]) dealDamage(s, s.e.board[lane], 2, null);
+    if (has('parting_shot') && s.e.board[lane]) dealDamage(s, s.e.board[lane], 2, null);
     if (!sacrificed && p.leader === 'rabbit_sage' && p.ranTurn !== s.turn && !s.puzzle) {
       // Flopsy Flora leading: the first of Rosie's cards knocked out each turn runs back to her hand
       p.ranTurn = s.turn; addToHand(s, freshCopy(s, c));
       log(s, `${c.def.name} runs back to your hand (Flopsy).`);
-    } else if (c.sigils.includes('undying') && !c.undyingUsed) {
+    } else if (has('undying') && !c.undyingUsed) {
       const n = freshCopy(s, c);
       n.sigils = n.sigils.filter(x => x !== 'undying'); n.undyingUsed = true;
       if (c.def.onUndyingReturn === 'scrap3') p.scraps += 3;
@@ -2956,11 +2959,11 @@ function killCard(s, c, { sacrificed = false } = {}) {
       if (p.leader === 'mouse_sage') p.scraps += 1;
       const opp = p.board[lane];
       if (opp && hasSigil(s, opp, 'scavenge')) p.scraps += 1;
-      if (hasSigil(s, c, 'spore_burst')) for (const a of [lane - 1, lane, lane + 1]) if (inLane(a) && p.board[a]) { p.board[a].spores += 1; fx(s, 'spore', p.board[a].uid); }
-      if (hasSigil(s, c, 'parting_shot') && p.board[lane]) dealDamage(s, p.board[lane], 2, null);
+      if (has('spore_burst')) for (const a of [lane - 1, lane, lane + 1]) if (inLane(a) && p.board[a]) { p.board[a].spores += 1; fx(s, 'spore', p.board[a].uid); }
+      if (has('parting_shot') && p.board[lane]) dealDamage(s, p.board[lane], 2, null);
     }
-    if (c.sigils.includes('regrow')) s.e.regrow.push({ spec: (c.infected ? 'inf:' : '') + c.id, lane, wait: 2 });
-    if (c.sigils.includes('undying') && !c.undyingUsed && !s.e.queue[lane]) {
+    if (has('regrow')) s.e.regrow.push({ spec: (c.infected ? 'inf:' : '') + c.id, lane, wait: 2 });
+    if (has('undying') && !c.undyingUsed && !s.e.queue[lane]) {
       const n = freshCopy(s, c); n.sigils = n.sigils.filter(x => x !== 'undying'); n.undyingUsed = true; placeQueue(s, n, lane);
     }
   }
@@ -7513,7 +7516,7 @@ function plBubble(box) {
     if (PLN.bubs.some(b => { const w = plWhere(b.lon, b.lat), h = plWhere(lon, lat); return Math.hypot(w[0] - h[0], w[1] - h[1]) < 0.22; })) continue;
     const U = PLN.uniq[sp], pick = l => l[Math.floor(Math.random() * l.length)];
     let cls, url;
-    if (U.length && (Math.random() < 0.1 || PLN.forceUniq)) { url = pick(U); cls = PL_WHOLE.includes(url) ? 'f-uniq f-whole' : 'f-uniq'; }   // rarely, someone from the story
+    if (U.length && (Math.random() < 0.1 || PLN.forceUniq)) { url = pick(U); cls = 'f-uniq' + (PL_WHOLE.includes(url) ? ' f-whole' : '') + (url === WFACES.chupi_beast ? ' f-chupib' : ''); }   // rarely, someone from the story
     else {
       const [s, fur, cloth] = pick(PL_FACES), art = villagerArt(s, fur, cloth);
       cls = 'f-' + s; url = sp ? art.faces.pos : Math.random() < 0.3 ? art.faces.alarm : art.faces.happy;   // now and then the other face
