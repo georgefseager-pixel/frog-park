@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212210910';
+window.LW_BUILD = '20261212212211';
 </script>
 <script>
 window.__A = [];
@@ -6190,6 +6190,36 @@ function desertWhirl(k) {
   g.putImageData(im, 0, 0);
   return (WHIRL[k] = c);
 }
+// The way north, once Bobo has gone: a trail of packed sand and flat stones up to the top edge, a pennant post either side
+// of the gap, and a pink arrow bobbing over it (all drawn here, once).
+let NORTH_ART = null;
+function desertNorthArt() {
+  if (NORTH_ART) return NORTH_ART;
+  const W0 = 76, H0 = 214, t = mkCanvas(W0, H0), g = t.getContext('2d'), im = g.createImageData(W0, H0), d = im.data;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < H0; y++) {
+    const cx = W0 / 2 + Math.sin(y / 34) * 5, hw = 22 + Math.sin(y / 21) * 3;
+    for (let x = 0; x < W0; x++) {
+      const e = Math.abs(x - cx) / hw; if (e > 1) continue;
+      const fade = Math.min(1, (H0 - y) / 26), o = (y * W0 + x) * 4, dith = (x + y) & 1 ? 5 : 0;
+      d[o] = 196 - dith; d[o + 1] = 152 - dith; d[o + 2] = 84 - dith; d[o + 3] = Math.round((e > 0.82 ? 120 : 220) * fade);
+    }
+  }
+  g.putImageData(im, 0, 0);
+  for (let y = 14; y < H0 - 20; y += 22) {   // stepping stones
+    const cx = W0 / 2 + Math.sin(y / 34) * 5 + (rnd() - 0.5) * 16, w = 10 + Math.round(rnd() * 5);
+    px(g, cx - w / 2, y + 1, '#8c7a62', w, 6); px(g, cx - w / 2 + 1, y, '#c9b89a', w - 2, 5); px(g, cx - w / 2 + 2, y + 1, '#ddd0b4', w - 5, 2);
+  }
+  // a post with a pink pennant
+  const p = mkCanvas(20, 40), q = p.getContext('2d');
+  px(q, 3, 6, '#5a3a22', 4, 32); px(q, 4, 6, '#8a5a34', 2, 31); px(q, 2, 36, '#5a3a22', 6, 3);
+  px(q, 7, 7, '#7a2140', 12, 10); px(q, 7, 8, '#ff7fa8', 10, 8); px(q, 7, 8, '#ffc2d6', 10, 2); px(q, 17, 10, '#ff7fa8', 2, 4);
+  // the arrow: a fat pink chevron pointing north, outlined
+  const a = mkCanvas(40, 38), r = a.getContext('2d');
+  const tri = (c, x0, y0, s) => { r.fillStyle = c; r.beginPath(); r.moveTo(x0, y0); r.lineTo(x0 + s, y0 + s); r.lineTo(x0 + s * 0.55, y0 + s); r.lineTo(x0 + s * 0.55, y0 + s * 1.6); r.lineTo(x0 - s * 0.55, y0 + s * 1.6); r.lineTo(x0 - s * 0.55, y0 + s); r.lineTo(x0 - s, y0 + s); r.closePath(); r.fill(); };
+  tri('#5a1830', 20, 1, 19); tri('#ff7fa8', 20, 5, 15); tri('#ffd0df', 20, 9, 6);
+  return (NORTH_ART = { trail: t, post: p, arrow: a });
+}
 // The sandstorm, over everything: a haze that thickens with the wind, and sand streaking across the screen the way it blows.
 function drawStorm() {
   const S = W.storm, c = wctx, k = Math.min(1, S.k / 0.72);   // she is stopped dead at about 0.72: by then it is at its thickest
@@ -8445,14 +8475,13 @@ function showTitle() {
   W.cam.lock = { x: 300, y: 330 };
   WD.obj.innerHTML = ''; WD.mb.classList.remove('show');
   W.title = true;
-  const end = sv && sv.step === 'rae', go = sv && sv.step !== 'new';
+  const go = sv && sv.step !== 'new';
   setMap('town'); W.george = null; W.buddy = null;
   WD.title.innerHTML = `<canvas class="tstars"></canvas><div class="tt"><h1 aria-label="Loveopolis World">${titleLetters('LOVEOPOLIS', 'tl1', 0)}${titleLetters('WORLD', 'tl2', 10)}</h1></div>
     <div class="tpwrap"><canvas class="tplanet" width="${PSZ}" height="${PSZ}" aria-label="Loveopolis, turning in space"></canvas><div class="tbubs"></div></div>
     <div class="tbtns">${go ? '<button class="btn go" data-w="continue">Continue</button>' : ''}
     <button class="btn ${go ? '' : 'go'}" data-w="new">${go ? 'New game' : 'Start'}</button>
     <button class="btn" data-w="practice">Battle practice</button>${DEBUG_MENU ? '<button class="btn sm dbg" data-w="debug">Debug: start from...</button>' : ''}</div>
-    ${end ? '<p class="tnote">To be continued...</p>' : ''}
     <button class="tslot" data-w="slots">Save slot ${SLOT} · Change</button><div class="tupd"></div>`;
   WD.title.classList.add('space'); PLN.sv = sv;
   checkUpdate(); planetStart(WD.title.querySelector('.tplanet'));
@@ -9338,10 +9367,9 @@ function objectiveNow() {
   if (SV.citySeen) {
     if (SV.tandyMet && !SV.tandy) return 'Help Maus: beat the robot by the cheese statue';
     if (W.map === 'temple') return SV.flute ? 'Climb the stairs, back out of the temple' : SV.sarco ? 'Beat Zombiggle Zombaggle, in the last chamber' : (SV.temple || 0) >= 3 ? 'Find Gecko, in the last chamber' : 'Get past the keepers of the three doors';
-    if (W.map === 'desert' && SV.memory) return 'To be continued... Try the flute in places you have been';
     if (W.map === 'desert' && SV.geckoRan) return 'Follow Gecko\'s footprints west, to the ancient temple';
     if (W.map === 'desert' && SV.toadsSeen) return 'Talk to Gecko, behind a tent in the toads\' village';
-    if (W.map === 'desert') return !SV.toadsSeen ? 'Follow Gecko\'s footprints across the desert' : toadsLeft() ? 'The toads\' village: to be continued... (' + toadsLeft() + (toadsLeft() > 1 ? ' toads are' : ' toad is') + ' still under the sand)' : 'The toads\' village: to be continued...';
+    if (W.map === 'desert') return !SV.toadsSeen ? 'Follow Gecko\'s footprints across the desert' : toadsLeft() ? 'The toads\' village: ' + toadsLeft() + (toadsLeft() > 1 ? ' toads are' : ' toad is') + ' still under the sand' : 'The toads\' village';
     if (W.map === 'far') return SV.toadsSeen ? 'The desert is north; Ducky can take you home' : 'Take the road north';
     if (W.map === 'beach') return SV.ocean ? (SV.crossed ? 'Ducky can take you across the ocean whenever you like' : 'Finish up here, then hop on Ducky to cross the ocean') : SV.duckySeen && !SV.ducky ? 'Free Ducky, out in the bay' : allThree() && !SV.ducky ? 'Something big is bubbling out in the bay' : fishLeft() ? 'The water is bubbling at the end of the jetty' : 'Nothing left to catch: try the other roads out of the Big Cheese';
     if (SV.ocean) return SV.crossed ? 'Ducky is waiting at the beach, west of the Big Cheese' : 'Finish up, then ride Ducky across the ocean from the beach';
@@ -9355,7 +9383,7 @@ function objectiveNow() {
   if (SV.rae) return 'Climb the ladder at the back of the den';
   if (SV.raeTaken) return 'Rescue Rae, deep in the burrow';
   if (SV.raeTold) return cleared('deep') ? 'Find Rae in the old rabbit burrow' : 'Find Rae at the burrow, up north';
-  if (SV.friggle) return 'To be continued...';
+  if (SV.friggle) return 'Explore the forest with Friggle Fraggle';
   return 'Help Friggle Fraggle, at the top of the forest';
 }
 // Spored folk on patrol in the deep woods and the burrow. Names and lines written to fit.
@@ -12602,6 +12630,21 @@ function boboSetup() {
       return false;
     });
   }
+  W.props = W.props.filter(p => !p.northWay); MAPS.desert.props = W.props;
+  if (SV.bobo) {   // the way north: a trail, two pennant posts at the gap, and a bobbing arrow, so it can't be missed
+    const A = desertNorthArt(), gx = (D.gate[0] + D.gate[1]) / 2;
+    W.props.push({ img: A.trail, fimg: A.trail, x: gx, y: 212, ox: A.trail.width >> 1, oy: A.trail.height, flat: true, northWay: true });
+    W.props.push({ img: A.post, fimg: A.post, x: D.gate[0] + 12, y: 112, ox: 5, oy: 38, northWay: true });
+    W.props.push({ img: A.post, fimg: A.post, x: D.gate[1] - 12, y: 112, ox: 5, oy: 38, northWay: true });
+    const arrow = { img: A.arrow, fimg: A.arrow, x: gx, y: 136, ox: 20, oy: 46, northWay: true, t: 0 };
+    W.props.push(arrow);
+    const tok = W.desert && W.desert.run;
+    task(dt => {
+      if (W.map !== 'desert' || !W.desert || W.desert.run !== tok) return true;
+      arrow.t += dt; arrow.oy = 46 + Math.round(Math.abs(Math.sin(arrow.t * 3)) * 7);
+      return false;
+    });
+  }
   NAV.blk = null;
   W.exits.push({ bobo: true, test: (x, y) => SV.bobo && y < 14 && x > D.gate[0] && x < D.gate[1], go: northGo });
 }
@@ -12682,7 +12725,8 @@ async function sceneBobo() {
   SV.bobo = true; ssave();
   boboSetup();
   W.shake = 2; wburst(wx, wy, 'dust', 40, 1.4);
-  await say([{ who: 'The way north', t: 'The sand settles, smooth and still. The way north is open.', noFace: true }]);
+  await camTo((DESERT.gate[0] + DESERT.gate[1]) / 2, 120, 700);
+  await say([{ who: 'The way north', t: 'The sand settles, smooth and still. The way north is open: follow the arrow, off the top of the desert.', noFace: true }]);
   await camTo(ro.x, ro.y - 20, 600); camFree();
   ro.trail = []; party.forEach(e => { e.trail = []; }); W.follow = true; W.control = true; setObjective(objectiveNow());
 }
@@ -12704,7 +12748,7 @@ async function northGo() {
 // His parting gift: Willow is spored, and is a boss. Beaten, she is herself again and the road goes on; Spored Willow
 // turns up in Spore packs, and after Rosie has been somewhere else, she is a memory to play again.
 // PLACEHOLDER, all mine: every line, the keepers and their decks, the spored rabbit who bursts in, Willow's cards, passive
-// and moves, the lab's layout, wings and chests, the cure machine, and the To be continued card.
+// and moves, the lab's layout, wings and chests, the cure machine, and where the road north stops for now.
 const WILLOW_BG = '#e8eef6';
 // Willow's own sprite in the world (art/willow_ow.py), spored the townsfolk's way with her eye pixels found offline
 // (art/willow_spored.py). Without it, a light grey villager rabbit in a white coat, with glasses drawn round her eyes.
@@ -12811,17 +12855,18 @@ async function lookLabDoor() {
   if (!SV.willowBoss) { await say([R('determined', 'Not now. Willow needs me.')]); return; }
   await say([R('think', 'Doctor Willow\'s lab. The door\'s open: I can go back in whenever I like.')]);
 }
-// the road on north: as far as the story goes, for now
+// the road on north: as far as the story goes, for now. No card: Rosie stops, looks up the road, and steps back.
+// PLACEHOLDER lines (mine) until the next chapter.
 async function glenNorthGo() {
-  const ro = W.rosie, party = partyNow(), x = GLEN.north;
-  W.control = false;
-  await fade(1, 700);
-  await storyCard(['Past Doctor Willow\'s lab, the road climbs on north through the trees, toward the tower and its purple cloud.', 'To be continued...']);
-  WD.card.classList.remove('on');
-  ro.x = x; ro.y = 60; ro.dir = 0; ro.trail = [];
-  party.forEach((e, i) => { e.x = x + (i % 2 ? -1 : 1) * (12 + i * 3); e.y = 46 - (i % 3) * 6; e.trail = []; });
-  await fade(0, 700);
-  W.control = true;
+  const ro = W.rosie, x = GLEN.north;
+  W.control = false; W.busy++;
+  try {
+    ro.moving = false; ro.dir = 0;
+    await say([R('think', 'The tower is up there somewhere, past all those trees. George is waiting for me.'),
+      R('determined', 'Not yet, though. When I go up there, I want to be ready for him.')]);
+    await walkTo(ro, x, 70, { speed: 80, direct: true });
+    ro.trail = [];
+  } finally { unbusy(); W.control = true; }
 }
 
 // ---- the collapse
@@ -13420,7 +13465,7 @@ function memoryObjective() {
   if (W.map === 'desert' && !SV.bobo && SV.konekoMet && !MEMORIES.some(m => m.map === 'desert' && !memDone(m) && SV[m.need])) return 'Something hums under the whirlpool of sand, north of the village. Play the flute by it';
   const K = kaabiObjective(); if (K) return K;
   // nothing here about the memories or the pond: those are for Rosie to find (George's call)
-  return SV.willowBoss ? 'The road north is open, past Doctor Willow\'s lab: to be continued...' : SV.bobo ? 'The way north is open, past where Bobo slept: to be continued...' : 'The tower waits, far to the north, past the toad village.';
+  return SV.willowBoss ? 'The road north climbs on past Doctor Willow\'s lab, toward the tower' : SV.bobo ? (W.map === 'desert' ? 'The way north is open: follow the arrow past where Bobo slept' : 'Head north, past where Bobo slept') : 'The tower waits, far to the north, past the toad village.';
 }
 
 // ---------- Chef Kaabi: the ingredient hunt ----------
