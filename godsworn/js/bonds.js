@@ -56,6 +56,7 @@ GW.bonds = (function () {
     return P[k];
   };
   api.rel = (a, b) => S().rel[key(a, b)] || null;
+  api.breakUp = function (a, b) { if (api.rel(a, b) === "sweetheart") { setRel(a, b, null); S().pairs[key(a, b)] = Math.min(api.pair(a, b), 0); } };
   function setRel(a, b, kind) {
     const k = key(a, b);
     if (kind) S().rel[k] = kind; else delete S().rel[k];
@@ -150,6 +151,16 @@ GW.bonds = (function () {
     s.simDay = d;
     // and between you and them: fear fades
     for (const id in GW.state.bonds) { const bd = GW.state.bonds[id]; if (bd.fear > 0) bd.fear = Math.max(0, bd.fear - 1); }
+    // new sweethearts: two who've grown very close, and could be drawn to each other at all
+    for (const k in before) {
+      const [a, b] = k.split(":").map(Number), A = cast.byId[a], Bs = cast.byId[b];
+      if (s.rel[k] !== "friend" || s.pairs[k] < 8 || A.dead || Bs.dead || !api.taste(A) || !api.taste(Bs)) continue;
+      if (A.relations.some(x => x.kind === "sweetheart") || Bs.relations.some(x => x.kind === "sweetheart") || r() > 0.2) continue;
+      if (GW.hearts && (GW.hearts.lover() === a || GW.hearts.lover() === b)) continue;
+      setRel(a, b, "sweetheart");
+      s.news.push({ day: d + 1, text: r.pick(GW.lines.news.couple).replace("{a}", A.full).replace("{b}", Bs.full), ids: [a, b] });
+    }
+    if (GW.hearts) GW.hearts.simulate(d);
     GW.blood.simulate(d);
     regroup();
   };
@@ -222,6 +233,10 @@ GW.bonds = (function () {
       case "duelWon": d = close ? -1 : foe ? 2 : has(st, "proud") || has(st, "reckless") || has(st, "ambitious") ? 1 : 0; fear = has(st, "timid") ? 1 : 0; break;
       case "duelLost": d = close ? 0 : has(st, "cruel") || has(st, "proud") ? -1 : has(st, "kind") ? 1 : 0; break;
       case "accused": d = close ? -3 : foe ? 1 : has(st, "honest") ? -1 : 0; trust = close ? -2 : 0; break;
+      case "exposed": d = close ? -3 : foe ? 1 : has(st, "kind") || has(st, "honest") ? -1 : has(st, "cruel") || has(st, "cunning") ? 1 : 0; trust = close ? -2 : -1; break;
+      case "betrayed": d = close ? -3 : has(st, "cunning") || has(st, "cruel") ? 0 : -1; trust = -2; break;
+      case "informed": d = close ? -4 : has(st, "honest") || has(st, "pious") ? 1 : has(st, "cunning") ? -1 : 0; trust = close ? -2 : 0; break;
+      case "rescued": d = close ? 3 : foe ? -2 : has(st, "kind") || has(st, "honest") ? 1 : 0; break;
     }
     if (d || fear || trust) {
       b.aff = GW.clamp(b.aff + d, -10, 10);
@@ -231,6 +246,7 @@ GW.bonds = (function () {
       if (h !== deed.t && H && H[d > 0 ? "up" : "down"]) b.remark = { id: deed.id, up: d > 0, close };   // they'll mention it
     }
     if (deed.kind === "flirt" && rel === "sweetheart" && b.met) api.note(h, GW.lines.noteJealous.replace("{o}", GW.cast.byId[deed.t].full));
+    if (GW.hearts) GW.hearts.heard(h, deed);
     return d;
   };
   // at every bell, word gets round: each who knows may tell a friend
@@ -287,6 +303,8 @@ GW.bonds = (function () {
   };
   api.willing = function (st, b) {
     if (!b.met) return null;
+    const tie = GW.hearts && GW.hearts.tie(st.id);         // your lover, someone sworn to you, someone under your thumb
+    if (tie) return tie;
     if (b.aff >= 5 && (b.trust || 0) >= 2) return "friend";
     if ((b.fear || 0) >= 6) return "fear";
     return null;
@@ -303,6 +321,9 @@ GW.bonds = (function () {
   api.grant = function (kind, st, how) {
     const b = GW.talk.bond(st.id);
     let p = (b.trust || 0) >= 4 ? 0.96 : b.aff >= 7 ? 0.88 : how === "fear" ? 0.6 : 0.78;
+    if (how === "lover") p = GW.state.hearts.jealous >= 2 ? 0.6 : 0.95;
+    else if (how === "pact") p = 0.92;
+    else if (how === "lever") p = 0.8;
     if (has(st, "cunning")) p -= 0.15;
     if (has(st, "honest") || has(st, "kind")) p += 0.08;
     const fail = Math.random() > p;

@@ -86,6 +86,7 @@ GW.journal = (function () {
     if (rec) {
       card.classList.add("dead");
       info.appendChild(h("div", "feel", rec.how === "hanged" ? "† Hanged at dawn, day " + rec.day
+        : rec.how === "expelled" ? "Sent home in disgrace, day " + rec.day
         : rec.found ? "† Dead · day " + rec.day + (mine ? " · by your hand" : "")
         : mine ? "† Dead · by your hand · not yet found" : "Not seen since day " + rec.day));
     } else if (met) {
@@ -102,6 +103,10 @@ GW.journal = (function () {
       if (GW.bonds.willing(st, b)) more.push(b.favourDay && GW.state.day - b.favourDay < 3 ? "Did you a favour lately" : "Would do you a favour");
       if (more.length) info.appendChild(h("div", "more", more.join(" · ")));
     } else info.appendChild(h("div", "feel", "Not met"));
+    const ties = GW.hearts.tieLines(st.id);
+    if (ties.length) info.appendChild(h("div", "ties", ties.join(" · ")));
+    const secret = GW.hearts.known(st.id);
+    if (secret) info.appendChild(h("div", "secret", (secret.exposed ? "Their secret (out now): " : "Their secret: ") + GW.hearts.tell(st.id)));
     if (rec && met) {
       const more = [];
       if (b.trust >= 4) more.push("Trusted you");
@@ -111,7 +116,8 @@ GW.journal = (function () {
     const tags = h("div", "tags");
     for (let i = 0; i < 2; i++) tags.appendChild(h("span", b.known[i] ? "tag" : "tag unknown", b.known[i] ? cap(b.known[i]) : "?"));
     info.appendChild(tags);
-    for (const n of b.notes) info.appendChild(h("div", "note", n));
+    const HL = GW.lines.hearts, said = [HL.notePact, HL.noteLover, HL.noteLever, HL.noteEx];     // shown above, as ties
+    for (const n of b.notes) if (!(secret && n.indexOf("Secret: ") === 0) && !(ties.length && said.indexOf(n) >= 0)) info.appendChild(h("div", "note", n));
     for (const m of (b.mem || []).slice(-3).reverse()) info.appendChild(h("div", "mem", "Day " + m.day + " · " + m.text));
     card.appendChild(info);
     return card;
@@ -159,6 +165,16 @@ GW.journal = (function () {
       }
     }
     body.scrollTop = 0;
+  }
+
+  // ---------- Hearts: lovers, oaths, and what you hold over people ----------
+  function hearts(body) {
+    const lines = GW.hearts.summary();
+    if (!lines.length) return;
+    const box = h("div", "bloodbox heartsbox");
+    box.appendChild(h("div", "nhead", "Hearts and knives"));
+    for (const t of lines) box.appendChild(h("div", "wk", t));
+    body.appendChild(box);
   }
 
   // ---------- Blood: what the proctors might know, and who might come for you ----------
@@ -237,6 +253,7 @@ GW.journal = (function () {
     me.appendChild(days);
     body.appendChild(me);
     blood(body);
+    hearts(body);
     body.appendChild(h("p", "lead", "The board in the quad, as drawn at dawn on day " + (board.day || st.day) + ". Merit is won in lessons and lost to lateness, absence and the proctors."));
     const bonds = st.bonds, prev = board.prev || {};
     order.forEach((id, i) => {

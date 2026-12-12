@@ -356,11 +356,17 @@ Object.assign(GW.lines, {
     duelWon: { up: ["I heard you put {o} down in the ring. Three touches!", "Everyone's talking about you and {o} in the ring."], down: ["You humiliated {o} in front of everyone. Was that necessary?"], close: ["You think beating {o} in the ring makes you something? Try me."] },
     duelLost: { up: ["{o} beat you in the ring, I hear. Still, you showed up. That's more than most."], down: ["{o} put you on the flagstones, they say. In front of everyone."] },
     accused: { up: ["You named {o} at the inquest. Good. Somebody had to."], down: ["You pointed at {o}. In front of the Provost. Do you know what they do to people?"], close: ["You named {o}. {o}! I will never forgive you for that."] },
+    lovers: { up: ["You and {o}? Finally. Half the year had money on it.", "I saw you with {o}. Don't look like that, I think it's lovely."], down: ["You and {o}. Of course. Of course it's {o}.", "Walking out with {o}, I hear. I hope you know what you're doing."], close: ["{o} is my friend. If you hurt {them}, Halloran, I'll know."] },
+    exposed: { up: ["You told everyone about {o}. Cold. Effective, but cold.", "Somebody had to say it about {o}. I'm glad it was you."], down: ["You told the whole year about {o}. Who does that?", "What you did to {o}. I won't be telling you anything, Halloran."], close: ["You ruined {o}. {o}! Get away from me."] },
+    betrayed: { up: ["I heard you cut {o} loose. Sensible. Oaths are for poets."], down: ["You broke your oath to {o}. I'll remember that, if I'm ever tempted to swear one with you."], close: ["You swore to {o} and then you broke it. Don't ever speak to me again."] },
+    informed: { up: ["You turned {o} in. Good. Somebody had to.", "You went to the proctors about {o}. That took nerve."], down: ["You sold {o} to the proctors. Remind me never to tell you anything.", "An informer. I didn't have you down as one, Halloran."], close: ["{o} hangs because of you. Do you sleep?"] },
+    rescued: { up: ["I heard you pulled {o} out of a fight. That was decent of you.", "{ofirst} says you stepped in for {them}. Not many here would."], down: ["You stuck your nose into {o}'s business, I hear. It won't be thanked."] },
     favour: { up: ["{o} stuck {their} neck out for you, I hear. Look after {them}.", "{ofirst} speaks well of you. That's not nothing, here."] },
   },
 
   // The news at breakfast
   news: {
+    couple: ["{a} and {b} have started walking out together.", "{a} and {b} were seen by the lake after dark. Holding hands, apparently.", "{a} has eyes for nobody but {b} now. Everyone's noticed."],
     scene: ["{a} went for {b} at supper. It nearly came to blows.", "{a} humiliated {b} in the hall, in front of everyone.", "{a} tipped a jug of wine over {b}. Nobody laughed. Then everyone did."],
     friends: ["{a} and {b} are suddenly inseparable.", "{a} and {b} have become thick as thieves.", "{a} has taken up with {b}. They're never apart now."],
     fallOut: ["{a} and {b} have fallen out. Nobody will say why.", "{a} and {b} aren't speaking any more.", "Something's broken between {a} and {b}."],
@@ -414,6 +420,23 @@ GW.lines.blood = {
   botched: "{v} is stronger than you thought. A shove, a tearing sleeve, and {v} is away across the flagstones, holding an arm that's bleeding through the cloth.",
   botchedQuiet: "{v} doesn't shout. {v} looks back once, white, and you understand that {v} will never tell anyone. Not while you're alive.",
   botchedLoud: "{v} is shouting before {v} reaches the cloister. You have until the next bell, at most.",
+  // accidents
+  fallHow: "Wait for the moment their weight is on the edge. Tap while the mark is in the gold, three times, before you miss three.",
+  fell: [
+    "A hand between the shoulders, a misstep in the dark, and {v} goes down the Great Hall steps all the way to the bottom. Then nothing.",
+    "{v} turns to say something, and you push. The steps do the rest. They are very old steps, and very hard.",
+  ],
+  fellUnseen: "Nobody saw. There's no blood on you, and no knife. Anyone can fall in the dark.",
+  fallBotched: "{v} catches the rail, and your wrist, and for a long moment you're both on the edge. Then {v} wrenches free and runs, white, back towards the lights.",
+  ringTouch: "{s} lowers their blade. Yours doesn't stop.",
+  ringClean: "It looks like the worst kind of luck: a slip, a lunge one heartbeat too late, a blunted point through a gap it shouldn't have found. {s} is dead before the Master-at-Arms reaches the ring. Nobody in the crowd says anything. Most of them believe it.",
+  ringSeen: "Everyone saw. {s} had already lowered their blade, and you didn't stop, and the crowd goes very quiet. The Master-at-Arms looks at you over the body and doesn't need to say anything.",
+  stepsAsk: "“Walk with me a moment. You can see the whole sky from the top of the hall steps.”",
+  stepsYes: ["All right. A moment.", "Why not.", "If you like."],
+  stepsNo: ["With you? In the dark? No.", "I'm not going anywhere with you, Halloran."],
+  stepsTop: "At the top of the steps, the quad is a well of shadow below you. They lean out to look.",
+  stepsStars: "You look at the stars together for a while. It's almost pleasant.",
+  ruledAccident: "The death of {v} has been ruled an accident.",
   // poison
   herbals: ["Poisons & Remedies: three shelves, mostly remedies, and a great many marginal notes in a great many hands. Someone has pressed a sprig of nightshade in the index for convenience."],
   brewLore: "The receipts are beyond you. More hours with the histories first. (Lore 16)",
@@ -446,6 +469,8 @@ GW.lines.blood = {
     knife: "{v} was found dead in {place}. Stabbed.",
     hidden: "{v} was found hidden in {place}, days dead.",
     poison: "{v} didn't wake up this morning. They're saying it was poison.",
+    fall: "{v} was found at the foot of the Great Hall steps, neck broken.",
+    ring: "{v} died in the ring. The blades were blunted. It shouldn't have been possible.",
   },
   hangedNews: "{s} was hanged at dawn for the death of {v}.",
   duelNews: ["{a} beat {b} in the ring, three touches to none.", "{a} put {b} on the flagstones in the ring.", "{a} and {b} fought in the ring. {a} won, and made sure everyone saw."],
@@ -476,6 +501,13 @@ GW.lines.blood = {
     npcSeen: "{w} saw them do it.",
     planted: "A knife was found under their door.",
     youPointed: "Halloran named them.",
+    fallAccident: "It could have been a fall. Those steps are treacherous in the dark.",
+    ringAccident: "Half the ring swears it was a slip.",
+    ring: "It was your blade.",
+    feast: "Someone saw you near the high table's cups at the feast.",
+    betrayed: "{s} has told the proctors everything you told them.",
+    faltered: "You couldn't get through a eulogy for {v}. People noticed.",
+    staffRing: "The Master-at-Arms saw you strike {v} after the bout was over.",
   },
   // the inquest
   inquest: {
@@ -483,12 +515,15 @@ GW.lines.blood = {
     call: "The bell rings out of turn, and the year is called to the Great Hall. The Provost stands at the high table, mask in hand for once, so you can see how tired he is.",
     open: {
       knife: "{v}, of House {house}, was found dead in {place}, killed {day}. One of you did it. The proctors have questions, and you will answer them.",
+      fall: "{v}, of House {house}, was found at the foot of the Great Hall steps, killed {day}. Perhaps they fell. Perhaps they didn't. The proctors have questions, and you will answer them.",
+      ring: "{v}, of House {house}, died in the ring {day}, on a blunted blade. The Academy permits duels. It does not permit accidents it hasn't approved. The proctors have questions.",
       poison: "{v}, of House {house}, was found dead in bed this morning. Poisoned, {day}. One of you did it. The proctors have questions, and you will answer them.",
     },
     know: "When it's your turn, the proctor reads from a slate:",
+    favour: "And in your favour:",
     nothing: "When it's your turn, the proctor glances at a slate, finds nothing beside your name, and moves on.",
     askAlibi: "“I was with {f}. Ask them.”",
-    alibiKept: "“Halloran was with me. All evening. I'd swear to it.”",
+    alibiKept: "“Halloran was with me. The whole time. I'd swear to it.”",
     alibiFailed: "“With me? No. I don't know where Halloran was.”",
     silence: "You say nothing. You let the silence do the work.",
     confess: "“It was me.” It's out before you know you're going to say it.",
@@ -498,6 +533,7 @@ GW.lines.blood = {
     turnToYou: "The Provost puts the mask back on. “Halloran. You'll come with us.”",
     taken: "“{s}. Stand up.” Two proctors take {s} by the arms. {s} is still protesting at the door.",
     openWatching: "“The case remains open.” The Provost looks at no one in particular, which in this hall means you.",
+    misadventure: "“Misadventure.” The Provost doesn't sound as if he believes it, but the word goes in the book, and the book is what matters.",
     unsolved: "“The case remains open.” The year files out in silence. By supper, someone has made a joke about it.",
   },
   // the trial
@@ -548,4 +584,246 @@ GW.lines.blood = {
   ringOpen: "The Master-at-Arms chalks a circle on the flagstones and hands you each a blunted blade. A crowd gathers faster than seems possible. {s} rolls their shoulders, and doesn't take their eyes off you.",
   duelWon: "Three touches. {s} stays down a moment longer than necessary. The crowd remembers that, too.",
   duelLost: "Three touches against you. {s} offers you a hand up, which is worse.",
+};
+
+// ============================================================
+// Phase 6: hearts (lovers, secrets, pacts)
+// ============================================================
+// {first}/{full}/{house}/{their}/{them}/{Their} are the person spoken of;
+// {o}/{ofirst} is someone else (a victim, a rival)
+GW.lines.hearts = {
+  // every student has one. tell: what you know (third person). own: in their
+  // own words. note: for the journal. expose: the breakfast news when it's out.
+  // found: what you turn up in their room.
+  secrets: {
+    debt: {
+      tell: "{first}'s family is drowning in debt. House {house} pays the fees with borrowed money, and the lenders are getting impatient.",
+      own: "“My family's ruined. Everyone thinks we're rich. We're not. The fees are borrowed, every coin, and if I don't come out of here with a patron, the lenders take the house.”",
+      note: "Family drowning in debt",
+      expose: "Everyone knows now: {full}'s family is bankrupt. The fees are borrowed. Someone saw the lender's letters.",
+      found: "Under the mattress: a bundle of lender's letters, each angrier than the last. House {house} owes money all over the city.",
+    },
+    cheat: {
+      tell: "{first} cheats. Bought answers, copied papers. {Their} marks aren't {their} own.",
+      own: "“I can't do it. The lore, the sums, any of it. I pay a third-year for answers. I've paid since the first week.”",
+      note: "Cheats at lessons",
+      expose: "{full} has been buying answers from a third-year since the first week. The masters have been told.",
+      found: "In the desk: a sheaf of answers in someone else's hand, for papers that haven't been set yet.",
+    },
+    sick: {
+      tell: "{first} is ill. A wasting sickness, hidden from the masters. It's getting worse.",
+      own: "“I'm sick. I've been sick since before I came. It's in the blood. If they knew, they'd send me home to die.”",
+      note: "Hiding a sickness",
+      expose: "{full} is sick. Coughing blood, they say. The masters are asking why nobody told them.",
+      found: "", // never found by searching
+    },
+    bastard: {
+      tell: "{first} isn't {house} blood at all. A bastard, passed off as a lawful child to get {them} through the gate.",
+      own: "“My mother lied to get me in. I'm not my father's. Nobody here knows. If the house finds out, I'm nobody.”",
+      note: "Not of {house} blood",
+      expose: "{full} isn't {house} blood at all. A bastard, smuggled in on a lie. House {house} is furious.",
+      found: "",
+    },
+    theft: {
+      tell: "{first} is the thief. The missing rings, the purse from the hall. All {first}.",
+      own: "“The things that go missing. That's me. I don't even want them. I just take them.”",
+      note: "The thief in the dormitory",
+      expose: "The dormitory thief is {full}. They found the rings, the purse, all of it.",
+      found: "Wrapped in a stocking at the back of the trunk: three rings, a silver pin and a purse you've seen on someone else's belt.",
+    },
+    faith: {
+      tell: "{first} prays to a god the Academy has burned. A small idol, kept hidden, and a prayer every night.",
+      own: "“I pray to the old god. The one they burned. My grandmother taught me. I can't stop. I won't.”",
+      note: "Worships a forbidden god",
+      expose: "{full} keeps an idol of the burned god. The Chaplain has been told. There will be penance.",
+      found: "Wrapped in cloth, under a loose board: a little idol of the burned god, worn smooth by hands.",
+    },
+    letters: {
+      tell: "{first} writes letters to a rival house. Everything that happens here, every name. {first} is a spy.",
+      own: "“I write to them. Another house. They paid for my place here, and they want to know everything. I didn't have a choice.”",
+      note: "Spying for another house",
+      expose: "{full} is a spy. Letters to another house, every week, full of names. The Provost has them now.",
+      found: "Behind the washstand: drafts of letters to another house. Your own name is in one of them.",
+    },
+    killed: {
+      tell: "{first} has killed before. A stable boy, at home, a year before the Academy. The family paid for silence.",
+      own: "“I killed someone. Before I came. A stable boy. It was an accident, I think. My father paid his mother, and we never spoke of it.”",
+      note: "Killed a boy before coming here",
+      expose: "{full} killed a stable boy before ever coming here, and {their} family bought the silence. Everyone knows now.",
+      found: "",
+    },
+    murder: {
+      tell: "{first} killed {o}. You know it for certain.",
+      own: "“I did something. Here, this year. I can't say it. Don't make me say it.”",
+      note: "A killer, this year",
+      expose: "{full} killed {o}. It's out. The proctors came for {them} before breakfast.",
+      found: "",
+    },
+    assault: {
+      tell: "{first} beat {o} half senseless in the dark, and nobody did anything. You watched.",
+      own: "“I've got a temper. Sometimes I hurt people. I don't always remember doing it.”",
+      note: "Beats people in the dark",
+      expose: "{full} beat {o} senseless in the dark. Everyone knows now. The masters are asking questions.",
+      found: "",
+    },
+  },
+
+  // walking out with someone
+  ask: ["You've thought about how to say it all day. It comes out simpler than any of the versions. “Walk out with me. Properly.”", "“I keep finding reasons to be where you are. I'd like to stop needing reasons.”", "“Would you walk out with me? You can say no. I'd rather you didn't.”"],
+  askSpoken: ["“I'm spoken for. You know I am.” But {first} doesn't look away as quickly as {first} should.", "“There's someone else. You must know that.”", "“Don't. I'm with someone. Don't make this harder.”"],
+  askNotYet: ["“I don't know you well enough yet. Ask me again. Not soon. But again.”", "“You're... I don't know. Let me think about it.”", "A long look. “Not yet.”"],
+  askYes: ["A breath. Then a smile you haven't seen on that face before. “Yes. Gods, yes. I thought you'd never ask.”", "“Yes.” Quiet, as if saying it louder might break it.", "“I was beginning to think I'd have to ask you.”"],
+  noteSpoken: "Turned you down: spoken for",
+  memRobbed: "You took {first} from them.",
+  noteRobbed: "Lost {first} to you",
+  newsLeft: "{full} has left {o} for Halloran. {o} took it badly.",
+  memLovers: "You asked them to walk out with you, and they said yes.",
+  noteLover: "Walking out with you",
+  newsLovers: "{full} and Halloran are walking out together. Half the year saw it coming.",
+  alone: ["You find a corner of the cloister nobody uses. For a while nobody is anybody's house.", "The bell tower stairs, between bells. It's cold, and neither of you cares.", "Behind the boathouse, where the lake laps the stones. You don't talk much."],
+  aloneSay: ["“I wish it could be like this all the time.”", "“Don't go yet. Five more minutes.”", "“When this is over. The year, I mean. Will you still want this?”"],
+  endIt: ["“This is over. I'm sorry.”", "You don't make a speech of it. “I can't do this any more.”", "“We're done. Don't make it harder.”"],
+  leaves: ["“Fine. Go, then.”", "“I hope it was worth it. I hope they're worth it.”", "“Don't. Don't say anything else. Just go.”"],
+  memSpurned: { left: "You left them for someone else.", ended: "You ended it with them.", jealous: "You made a fool of them with others, and they left you.", exposed: "You told the year their secret. They were your lover." },
+  noteEx: "Your former lover",
+  newsSplit: "{full} and Halloran are finished. {full} was seen crying in the cloister.",
+  newsSoldYou: "{full} has been talking about Halloran. Everything Halloran told {them} in confidence.",
+  noteJealous: "Has heard about your flirting",
+  noteEnvy: "Jealous of you and {first}",
+  jealous: ["“I heard about you. With someone else. Did you think I wouldn't?”", "“Everyone's laughing at me. Do you know that? Because of you.”", "“Who were you with? Don't lie to me. I'll know.”"],
+  forgiven: ["“...All right. All right. I believe you.” {first} doesn't quite, but wants to.", "A long breath. “Don't make me feel like that again.”"],
+  notForgiven: ["“Don't. Just don't.” {first} won't look at you.", "“I don't believe you. I don't think I can.”"],
+  swearNothing: "“It meant nothing. You're the one I want. Only you.”",
+  deny: "“Whoever told you that is lying. I was nowhere near anyone.”",
+
+  // pacts
+  swearAsk: "“Swear with me. A real oath. Your secrets for mine, and we stand together whatever this year does.”",
+  swearNo: ["“An oath? With a Halloran? We're in the same house, which means we're competing for the same thing. No.”", "“I don't swear oaths. Not to anyone. Nothing personal.”", "A thin smile. “I'd rather keep my options open.”"],
+  swearYes: ["“Yes. I've been waiting for someone to ask.”", "“All right. On my blood.”", "A long look. Then a hand held out. “Done.”"],
+  swearRite: "You each cut a thumb on the same knife and press them together. It's childish. It doesn't feel childish. Then, because that's the price, you trade secrets.",
+  memPact: "You swore a pact with them, on blood.",
+  notePact: "Sworn to you, on blood",
+  memBroken: "You broke your oath to them.",
+  noteBroken: "No longer sworn to you",
+  breakSay: "“The oath's done. I'm sorry. I can't carry it any more.”",
+  breakReact: ["“You swore. On blood. You swore.”", "{first} goes white. “Remember this, when you need someone.”", "“I knew it. I knew a Halloran would.”"],
+  memAskDone: "You did what they asked of you.",
+  askDoneSub: "You did what you were asked.",
+  memAskFailed: "You didn't do what they asked.",
+  newsPactOver: "{full} has been saying Halloran is no friend of theirs any more.",
+
+  // leverage
+  hint: "You lower your voice. “I know about you, {first}.”",
+  memLever: "You held their secret over them.",
+  noteLever: "Under your thumb",
+  leverYes: ["{first} goes very still. “What do you want?”", "“Please. Don't. I'll do whatever you want.”", "A long silence. “...What do you want from me?”"],
+  leverNo: ["“Say it, then. Go on. See who believes a Halloran.”", "{first} laughs, a little too loud. “You've got nothing.”", "“Do your worst. I'm not afraid of you.”"],
+  sayIt: "You say it loud enough for the corridor to hear, {first}.",
+  exposedReact: ["“How could you? How could you?”", "“You... everyone heard. Everyone.” {first}'s voice cracks.", "“I'll never forgive you for this. Never. Do you understand?”"],
+  spreadSay: "“Have you heard?” You lean in.",
+  spreadUp: ["“No! {ofirst}? Really?” Delighted. It'll be round the year by supper.", "“I always knew there was something about {ofirst}.”"],
+  spreadDown: ["“Why are you telling me this? What did {ofirst} ever do to you?”", "“That's a cruel thing to say about {ofirst}, Halloran. True or not.”"],
+  memExposed: "You told the whole year their secret.",
+  newsExpelled: "{full} has been sent home in disgrace. {Their} trunk went down the hill before breakfast.",
+
+  // gossip and searching
+  gossipIntro: ["A glance over the shoulder. “Can you keep a secret? About {full}?”", "“You didn't hear this from me. {full}…”", "“I probably shouldn't say. But {full}…”"],
+  searchAsk: "Whose room? You'd have twenty minutes, if nobody comes.",
+  searchIn: "You slip into {first}'s room and ease the door shut.",
+  searchNothing: "Nothing. Clothes, books, a letter from home about the weather. {first} is either innocent or careful.",
+  searchSeen: "On the way out you almost walk into someone. They don't say anything. They don't need to. By supper, {first} knows. −3 merit.",
+  memSearched: "You went through their things.",
+
+  // when someone sells you
+  memBetrayed: "They sold you out.",
+  noteBetrayed: "Betrayed you",
+  newsTestified: "{full} was seen going into the proctors' office, and staying there a long time.",
+  newsSold: "{full} has been repeating things Halloran said in confidence.",
+  askLine: { humble: "wants {full} humbled", kill: "wants {full} dead", expose: "wants {full}'s secret out" },
+
+  // the journal
+  sumLover: "You're walking out with {full}.",
+  sumJealous: "You're walking out with {full}, who has heard things.",
+  sumPact: "{full} is sworn to you.",
+  sumAsk: "{first}",
+  sumLever: "{full} is under your thumb.",
+  sumSecrets: "You hold {n} secret{s}.",
+};
+
+// ============================================================
+// Phase 6: the Director's cards
+// ============================================================
+GW.lines.director = {
+  // feasts
+  feasts: ["The Founders' Feast", "The Feast of Lanterns", "The Ember Supper", "The Feast of Knives", "The Tally Feast", "The Feast of the Drowned"],
+  feastOpen: "Long tables, candles in their hundreds, and wine the Academy pretends it doesn't serve. The Provost raises a cup to the year, and to the names on the Stone. Then the noise comes up like a tide.",
+  toastHouse: "You stand on the bench and raise your cup. “Halloran!” Your house takes it up, banging the tables.",
+  toastHouseAfter: "The masters at the high table notice. One of them almost smiles.",
+  toastFriend: "You raise your cup across the table. “To {first}.”",
+  toastNews: "Halloran toasted {full} at the feast, in front of the whole hall.",
+  toastReply: ["{first} flushes, and raises a cup back.", "“Idiot,” {first} says, and grins.", "{first} drinks, and doesn't take {their} eyes off you."],
+  laced: "A cup goes past on a tray, bound for {first}. Your hand passes over it. Nobody sees. Probably nobody sees.",
+  headDown: "You eat, you drink a little, you watch. Feasts are where people show who they are.",
+  feastNews: "candles, wine and a fight in the kitchens.",
+
+  // the Provost's trials
+  trials: {
+    blade: { name: "A trial of the blade", open: "A ring of rope in the quad, and the Master-at-Arms with a pole. “Who will stand against me? Three breaths without being knocked down.”", win: "Three breaths. On your feet. The year roars.", lose: "Flat on your back before the second breath. Somebody laughs." },
+    lore: { name: "A trial of lore", open: "The Archivist reads from a cracked tablet: three riddles from the first age. “Answer, and be remembered. Fail, and be remembered.”", win: "You answer all three. The Archivist nods, once.", lose: "The second riddle beats you. The silence is long." },
+    grace: { name: "A trial of grace", open: "The Provost wants a speech: why your house deserves its place. The year is watching.", win: "They're on their feet by the end. Even the other houses.", lose: "You stumble halfway through and never quite recover." },
+    guile: { name: "A trial of guile", open: "A coin, a cup and the Master of Games. “Find it. Or hide it, so I can't.”", win: "The Master of Games looks under every cup twice. Then laughs.", lose: "The Master of Games finds it in a heartbeat, and doesn't even look pleased." },
+    nerve: { name: "A trial of nerve", open: "The bell tower parapet, and a plank laid out over the drop. “Walk to the end. Turn round. Walk back.”", win: "To the end and back, without looking down. Without looking away.", lose: "Two steps out you stop, and can't make your legs go on." },
+  },
+  trialHide: "You stay in the crowd. Someone else gets the cheers, and the merits.",
+
+  // funerals
+  funeralOpen: "The year stands around the Tally Stone. {full}'s name is freshly cut, the stone dust still pale. The Chaplain asks if anyone will speak.",
+  falter: "You step forward and open your mouth, and nothing comes. You can see {first}'s face, the last time you saw it. You can't stop seeing it. You step back, and people look.",
+  eulogy: "You speak about {first} as if you'd known {them} for years. By the end, {first}'s friends are crying, and one of them takes your hand.",
+  eulogyFlat: "You say something about {first}. It's not wrong, exactly. It's just not enough.",
+  back: "You stand at the back and say nothing. The wind takes most of the Chaplain's words.",
+  leave: "You leave before the end. Someone notices.",
+  funeralNews: "The year buried {full} at the Tally Stone.",
+
+  // confessions
+  confessMurder: ["“I have to tell someone. It was me. {ofirst}. I didn't mean to. I did. I don't know.” {first}'s hands won't stop shaking.", "“You're the only one I trust. I killed {ofirst}.” {first} says it very calmly, which is worse.", "{first} is waiting in the cloister. “It was me. With {ofirst}. I need you to know, and I need you to say nothing.”"],
+  keepIt: "“I'll say nothing.” And you won't. Probably.",
+  informed: "You go to the proctors' office and tell them about {first}. They come for {first} before supper.",
+  informedNews: "{full} has been taken for the death of {o}. Someone informed.",
+  protect: "“I'll keep you safe. I swear it.” {first} grips your hand hard enough to hurt.",
+
+  // a letter under the door
+  letter: ["Folded small and pushed under your door: “I can't say this to your face, so I'm writing it. I think about you more than I should. {first}.”", "A letter in careful handwriting: “If you ever wanted to walk out with someone, I'd walk. Anywhere. {first}.”", "Under your door, in a hand you don't recognise at first: “I wish I were braver. {full}.”"],
+  letterAfter: "You fold it up again. Then again, smaller.",
+  noteLetter: "Wrote you a love letter",
+
+  // a sworn friend asks
+  askKill: ["{first} finds you somewhere quiet. “{o}. I want {ofirst} gone. I mean gone. You're sworn to me.”", "“You said we stand together. Then stand with me. {ofirst} has to die.”"],
+  askHumble: ["“{o} has been making my life a misery. I want {ofirst} put in their place. You're sworn.”", "“I need {ofirst} brought down a peg. Publicly. You know how.”"],
+  askYes: "“Consider it done.” It sounds easier than it will be.",
+  askRefused: ["“I see. I'll remember this.”", "“I thought an oath meant something to you.”", "A long look. “Fine.”"],
+
+  // a witness's price
+  priceOpen: ["“I saw you. With {ofirst}. I haven't told anyone. Yet.” {first} lets that sit. “I want something for it.”", "{first} falls into step beside you. “About {ofirst}. I know what I saw. What's it worth to you?”"],
+  pricePaid: ["“A pleasure doing business.”", "“Good. Then I saw nothing.”"],
+  priceCowed: ["{first} goes pale. “I never saw anything. I never said anything.”", "“All right. All right! Forget I asked.”"],
+  priceDefied: ["“Wrong answer.” {first} turns on {their} heel. You know where {first} is going.", "“You don't scare me. The proctors will hear about this.”"],
+  priceSecret: "You lean in close. “And I know about you.”",
+
+  // pillow talk
+  pillow: ["“Can I tell you something about {o}?” {first} whispers, head on your shoulder.", "{first} is in a mood for gossip tonight. “You won't believe what I heard about {o}.”", "“Promise you won't tell anyone,” {first} murmurs. “It's about {o}.”"],
+
+  // a brawl in the dark
+  brawlOpen: ["Behind the stables, after the evening bell, {full} has {o} against the wall and is hitting {ofirst}. Nobody else is here.", "A noise in the cloister: {full} and {o}. It's not a fight. {ofirst} is losing too badly for it to be a fight."],
+  brawlWon: "You put yourself between them. {first} swings once, misses, and thinks better of it. {ofirst} looks at you like you've hung the moon.",
+  brawlLost: "You get between them and take a fist meant for {ofirst}. {first} runs, but you're bleeding. {ofirst} helps you up.",
+  brawlNews: "{full} was found beaten half senseless behind the stables. {o} is being very careful not to look anyone in the eye.",
+  brawlWatched: "You watch from the dark. You learn something about {first}. You learn something about yourself, too.",
+  brawlLeft: "You walk away. Whatever happens, it happens without you.",
+  memRescued: "You stepped in when they were being beaten.",
+  memStopped: "You stopped them in a fight.",
+
+  // betrayals
+  betrayedTestified: "{full} has been to the proctors. Everything you told {them}, and everything {first} guessed. They'll be calling the bell again soon.",
+  betrayedSold: "{full} has been talking. The secrets you traded in confidence are all round the year. People look at you differently at supper.",
 };

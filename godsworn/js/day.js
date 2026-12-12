@@ -85,6 +85,7 @@ GW.day = (function () {
     if (it.action === "wash") return wash();
     if (it.action === "brew") return brew();
     if (it.action === "plant") return plant();
+    if (it.action === "search") return search();
     if (it.body !== undefined && GW.blood.hideSpot(it.body)) return GW.blood.hide(it.body);
     setMode("card");
     GW.ui.openCard(it.title, it.lines, { onEnd: () => {
@@ -149,6 +150,28 @@ GW.day = (function () {
     } })).concat([{ label: "Not yet", small: true, fn: () => T.closeScene() }])));
   }
 
+  // whose rooms are empty now (and not searched today)
+  function emptyRooms() {
+    const P = GW.world.current, here = GW.player.pos, st = GW.state, blk = GW.clock.blockIndex(st.minutes);
+    if (P.id !== "dorm" || blk === S().B.curfew || blk === S().B.dawn) return [];
+    const done = (GW.state.hearts.searched = GW.state.hearts.searched || {});
+    return GW.cast.students.filter(s => !s.dead && P.roomDoor && P.roomDoor(s.id) && done[s.id] !== st.day && ["dorm", "room"].indexOf(S().where(s, st.day, blk).place) < 0)
+      .map(s => ({ st: s, d: P.roomDoor(s.id) })).sort((p, q) => Math.abs(p.d.z - here.z) - Math.abs(q.d.z - here.z)).slice(0, 5);
+  }
+  api.canSearch = () => emptyRooms().length > 0;
+  function search() {
+    const near = emptyRooms();
+    if (!near.length) { setMode("play"); return; }
+    const T = GW.talk;
+    T.scene({});
+    T.say(null, GW.lines.hearts.searchAsk, () => T.offer(near.map(n => ({ label: n.st.full + "'s room", fn: () => {
+      T.closeScene();
+      GW.state.hearts.searched[n.st.id] = GW.state.day;
+      let bell = null, lines = null;
+      behindFade(() => { lines = GW.hearts.search(n.st.id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card("", lines.concat(bell ? [withBell("Twenty minutes gone.", bell)] : [])));
+    } })).concat([{ label: "Not now", small: true, fn: () => T.closeScene() }])));
+  }
+
   // ---------- Time ----------
   // run the clock forward to a time (minutes since midnight), ringing every bell on the way
   api.skipTo = function (target) {
@@ -184,6 +207,8 @@ GW.day = (function () {
     GW.bonds.spread();
     // witnesses make up their minds, bodies are found, the poisoned die in the night
     GW.blood.onBell(block);
+    // and whatever else the year has in store
+    GW.director.onBell(block);
     // a friend keeping watch tonight, or not
     if (block === B.curfew) {
       const f = GW.bonds.favour("watch");
