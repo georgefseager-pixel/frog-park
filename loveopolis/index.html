@@ -1244,7 +1244,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212151001';
+window.LW_BUILD = '20261212152008';
 </script>
 <script>
 window.__A = [];
@@ -2437,6 +2437,19 @@ const SFX = {
   fanfare: () => { [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('square', f, f, i === 6 ? 0.55 : 0.11, 0.15, i * 0.08));
     [2093, 2637, 3136, 4186].forEach((f, i) => tone('triangle', f, f, 0.45, 0.09, 0.62 + i * 0.07)); },
   win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone('square', f, f, i === 6 ? 0.4 : 0.12, 0.16, i * 0.1)),
+  // spores puff onto a card: a soft wet squelch
+  spore: () => { noise(0.18, 0.3, 420, 2, 0, 160); tone('sine', 300, 140, 0.16, 0.12); },
+  heal: () => [880, 1109, 1319].forEach((f, i) => tone('sine', f, f * 1.01, 0.22, 0.12, i * 0.05)),
+  growl: () => { tone('sawtooth', 95, 70, 0.32, 0.14); noise(0.3, 0.22, 260, 1.5); },
+  // a card is stolen away: a swish that rises
+  taken: () => { noise(0.3, 0.3, 500, 1, 0, 3200); tone('triangle', 330, 660, 0.25, 0.1, 0.05); },
+  phase: () => { tone('sine', 90, 40, 0.5, 0.5); noise(0.4, 0.4, 180, 0.8); tone('sawtooth', 147, 139, 0.6, 0.08, 0.05); tone('sawtooth', 208, 196, 0.6, 0.06, 0.05); },
+  // the boss falls: a heavy thud, then a short bright rise
+  bossDown: () => { tone('sine', 110, 35, 0.6, 0.6); noise(0.5, 0.5, 200, 0.7);
+    [392, 523, 659, 784].forEach((f, i) => tone('square', f, f, i === 3 ? 0.4 : 0.1, 0.13, 0.35 + i * 0.08)); },
+  // a boss steps up: two low stabs and a rising swell
+  bossIn: () => { [0, 0.22].forEach(at => { tone('sawtooth', 110, 104, 0.2, 0.16, at); tone('sine', 70, 45, 0.25, 0.4, at); noise(0.15, 0.3, 300, 1, at); });
+    tone('sawtooth', 220, 440, 0.6, 0.08, 0.45); },
   lose: () => [392, 370, 349, 262].forEach((f, i) => tone('triangle', f, f, i === 3 ? 0.5 : 0.22, 0.22, i * 0.22)),
 };
 function sfx(name) { try { if (SFX[name]) SFX[name](); } catch (err) { /* audio is optional */ } }
@@ -3495,6 +3508,10 @@ function startBattle() {
   s.fx.length = 0;
   prevHand = new Set(s.p.hand.map(c => c.uid));
   refreshUI(); sync();
+  // the music for this fight: a thinking tune for puzzles, a fiercer one for bosses and memories
+  const boss = !pz && s.e && s.e.def && (/^Boss/.test(s.e.def.level || '') || !!s.boss);
+  if (typeof playMusic === 'function' && story) playMusic(pz ? 'puzzle' : boss ? 'boss' : 'battle');
+  if (boss && !pz) { sfx('bossIn'); buzz([30, 60, 30]); }
   if (!pz) banner('Battle start!');
   else if (!story.begun) { story.begun = true; banner(s.puzzle.turns > 1 ? `Win in ${s.puzzle.turns} turns!` : 'Win this turn!'); }
   else sfx('draw');
@@ -3775,9 +3792,9 @@ async function play() {
     if (f.type === 'attack' && el) { lunge(el); await sleep(D() * 0.55); }
     else if (f.type === 'hit' && el) { if (el.classList.contains('foe')) { ui.st.dmg += f.n; ui.st.big = Math.max(ui.st.big, f.n); } flash(el); num(el, '-' + f.n, f.n >= 3 ? 'dmg big' : 'dmg'); shake(f.n >= 3 ? 3 : 1.5); await sleep(f.n >= 3 ? 90 : 45); }
     else if (f.type === 'block' && el) { sfx('block'); num(el, 'Blocked', 'blk'); burst(el, '#9fd8ff', 8, 0.6); }
-    else if (f.type === 'spore' && el) burst(el, '#b07ce0', 6, 0.5);
-    else if (f.type === 'heal' && el) { num(el, '+' + f.n, 'heal'); burst(el, '#ff9ec4', 6, 0.5); }
-    else if (f.type === 'buff' && el) { num(el, 'Grr! +1', 'blk'); burst(el, '#ff6a4a', 8, 0.6); }   // Pandad's Bad Temper
+    else if (f.type === 'spore' && el) sfx('spore'), burst(el, '#b07ce0', 6, 0.5);
+    else if (f.type === 'heal' && el) { sfx('heal'); num(el, '+' + f.n, 'heal'); burst(el, '#ff9ec4', 6, 0.5); }
+    else if (f.type === 'buff' && el) { sfx('growl'); num(el, 'Grr! +1', 'blk'); burst(el, '#ff6a4a', 8, 0.6); }   // Pandad's Bad Temper
     else if (f.type === 'rise' && el) { sfx('foe'); num(el, 'Rises!', 'blk'); burst(el, '#f4ca4c', 14, 0.9); shake(3); banner('He rises again!', 'foe'); await sleep(D()); }
     else if (f.type === 'scale') { if (f.by === 'p') ui.st.push += f.n; await orb(el, f); }
     else if (f.type === 'rig') { banner('It won\'t budge...', 'foe'); sfx('block'); await sleep(D()); }
@@ -3786,10 +3803,10 @@ async function play() {
     else if (f.type === 'bossHold') {   // the scale is full but the boss is still up: say so once per round of blows
       if (!held && !s.result) { held = true; renderScale(); banner('The boss still stands!', 'foe'); sfx('block'); goalNudge(1); await sleep(D()); }
     }
-    else if (f.type === 'bossDown') { if (!s.result) { renderScale(); banner(`${s.boss.name} is down!`); goalNudge(0); await sleep(D() * 0.8); } }
-    else if (f.type === 'phase') { ui.noKills = true; banner(`Phase ${s.e.phaseIdx + 1}`, 'foe'); }
+    else if (f.type === 'bossDown') { if (!s.result) { renderScale(); sfx('bossDown'); shake(4); banner(`${s.boss.name} is down!`); goalNudge(0); await sleep(D() * 0.8); } }
+    else if (f.type === 'phase') { ui.noKills = true; sfx('phase'); shake(3); banner(`Phase ${s.e.phaseIdx + 1}`, 'foe'); }
     else if (f.type === 'transform') after.push(f);
-    else if (f.type === 'taken') { taken.add(f.uid); ui.st.lost++; if (el) num(el, 'Taken!', 'loss'); }
+    else if (f.type === 'taken') { taken.add(f.uid); ui.st.lost++; sfx('taken'); if (el) num(el, 'Taken!', 'loss'); }
   }
   if (list.length) await sleep(D() * 0.4);
   if (G && s.terrain.join() !== G.terrainKey) layout();
@@ -4025,7 +4042,7 @@ function renderOver() {
   if (!o) return;
   if (s.result && story && story.rigged) {
     if (o.dataset.k === 'rig') return;
-    o.dataset.k = 'rig'; sfx('lose'); buzz(120);
+    o.dataset.k = 'rig'; if (typeof stopMusic === 'function') stopMusic(); sfx('lose'); buzz(120);
     o.innerHTML = '<div class="ov rig"><p>...</p></div>';
     setTimeout(() => storyEnd('lose'), 2600);
     return;
@@ -4034,7 +4051,7 @@ function renderOver() {
     if (o.dataset.k === 'res') return;   // already showing: do not restart the reveal
     const win = s.result === 'win';
     if (!ui.cheered) {
-      ui.cheered = true; sfx(win ? 'win' : 'lose'); if (win) confetti(46); buzz(win ? [20, 40, 20] : 80);
+      ui.cheered = true; if (typeof stopMusic === 'function') stopMusic(); sfx(win ? 'win' : 'lose'); if (win) confetti(46); buzz(win ? [20, 40, 20] : 80);
       if (s.puzzle) { if (win) story.onSolve(); else story.misses = (story.misses || 0) + 1; }
       else if (win) ui.reward = rollReward();
     }
@@ -6820,9 +6837,20 @@ function mixHex(a, b, k) {
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * k).toString(16).padStart(2, '0')).join('');
 }
 
-// ---------- audio: a soft music box, and blips ----------
-let wac = null, musicGain = null, music = null;
-function audioUnlock() { try { wac = wac || new (window.AudioContext || window.webkitAudioContext)(); if (wac.state === 'suspended') wac.resume(); } catch (e) { /* no audio */ } }
+// ---------- audio: the music (melody, chords, bass and drums, all synthesised as it plays) and blips ----------
+// Every tune here is written for this game except "town", which is "We Wish You a Merry Christmas" (traditional).
+let wac = null, music = null, noiseBuf = null;
+function audioUnlock() {
+  try {
+    wac = wac || new (window.AudioContext || window.webkitAudioContext)();
+    if (wac.state === 'suspended') wac.resume();
+    if (!noiseBuf) { noiseBuf = wac.createBuffer(1, wac.sampleRate, wac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  } catch (e) { /* no audio */ }
+}
+// the first touch anywhere wakes the sound (browsers keep it asleep till then), so the title's tune can start
+document.addEventListener('pointerdown', () => { audioUnlock(); musicTick(); }, { capture: true });
+// a phone locked or switched away: hush, and pick up again on return
+document.addEventListener('visibilitychange', () => { try { if (!wac) return; if (document.hidden) wac.suspend(); else wac.resume(); } catch (e) { /* ignore */ } });
 const soundOn = () => cfg.sound !== false;
 function blip(f, d, vol = 0.05, type = 'square') {
   if (!soundOn() || !wac) return;
@@ -6830,7 +6858,15 @@ function blip(f, d, vol = 0.05, type = 'square') {
     o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(wac.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) { /* ignore */ }
 }
 const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
-// "We Wish You a Merry Christmas" (traditional) as a music box in 3/4; and a slow minor drone for the spored town.
+const NN = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const accOf = a => (a === '#' ? 1 : a === 'b' ? -1 : 0);
+function midiOf(t) { const m = /^([A-G])([#b]?)(-?\d)$/.exec(t); if (!m) throw new Error('Bad note ' + t); return 12 * (+m[3] + 1) + NN[m[1]] + accOf(m[2]); }
+// "E5:.5 G5 r:2": notes with their length in beats (1 if left off); r is a rest
+function seqOf(str) { return str.trim().split(/\s+/).map(tok => { const [n, d] = tok.split(':'); return [n === 'r' ? 0 : midiOf(n), d ? parseFloat(d) : 1]; }); }
+const CQ = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6], sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9] };
+function chordOf(s) { const m = /^([A-G])([#b]?)(.*)$/.exec(s); return { root: NN[m[1]] + accOf(m[2]), iv: CQ[m[3]] || CQ[''] }; }
+
+// The old tunes: a melody and a bass line, as before.
 const SONGS = {
   town: { bpm: 132, wave: 'triangle', vol: 0.05, notes: [
     [67, 1], [72, 1], [72, 0.5], [74, 0.5], [72, 0.5], [71, 0.5], [69, 1], [69, 1], [69, 1], [74, 1], [74, 0.5], [76, 0.5], [74, 0.5], [72, 0.5], [71, 1], [67, 1],
@@ -6846,37 +6882,192 @@ const SONGS = {
     bass: [[38, 4], [34, 4], [36, 4], [33, 4]] },
   sad: { bpm: 66, wave: 'triangle', vol: 0.045, notes: [[64, 1], [67, 1], [72, 2], [71, 1], [67, 1], [69, 3], [0, 1], [65, 1], [69, 1], [72, 2], [71, 1], [67, 1], [67, 3], [0, 1]],
     bass: [[48, 4], [45, 4], [41, 4], [43, 4]] },
+
+  // The new ones: a melody over a chord chart (one chord a bar; "A,B" splits a bar), and the chart drives the bass, the
+  // arpeggios and pads. Drums are one bar of steps: x a hit, o a long (open) hi-hat, . nothing.
+  title: { bpm: 72, bar: 4, lead: 'sine', vol: 0.05, echo: 0.42,
+    chords: 'Fmaj7 Em7 Dm7 Cmaj7 Bbmaj7 Am7 Gm7 C',
+    mel: 'A5:1.5 G5:.5 E5:2  G5 B5 D6:2  C6:1.5 A5:.5 F5:2  E5 G5 B5:2  D6:1.5 C6:.5 A5:2  C6 E6 G5:2  F5 A5 Bb5 D6  E6:3 r',
+    arp: { style: 'updown', step: 0.5, oct: 4, wave: 'triangle', vol: 0.018 }, pad: { vol: 0.014 }, bass: 'root' },
+  battle: { bpm: 144, bar: 4, lead: 'square', vol: 0.03,
+    chords: 'Am F G Em Am F G E  Dm G C Am Dm E Am E',
+    mel: 'A4:.5 C5:.5 E5 A5 G5:.5 E5:.5  F5 E5:.5 C5:.5 A4 C5  D5:.5 E5:.5 G5 B5 A5:.5 G5:.5  E5:2 B4 r ' +
+         'A4:.5 C5:.5 E5 A5 B5:.5 C6:.5  A5 G5:.5 F5:.5 E5 F5  G5 B5:.5 D6:.5 C6 B5  G#5:2 E5 r ' +
+         'F5 A5 D6:1.5 C6:.5  B5 G5 D5:2  E5:.5 G5:.5 C6 E6 D6:.5 C6:.5  A5:3 r ' +
+         'D6 C6:.5 A5:.5 F5 A5  G#5 B5 E6:2  C6 B5:.5 A5:.5 E5 C5  B4 D5 E5 G#5',
+    arp: { style: 'up', step: 0.25, oct: 4, wave: 'square', vol: 0.009 }, bass: 'pulse', bassVol: 0.05,
+    drums: { k: 'x...x...', s: '..x...x.', h: 'xxxxxxxo', vol: 1 } },
+  boss: { bpm: 152, bar: 4, lead: 'sawtooth', vol: 0.022,
+    chords: 'Dm Bb C A Dm Bb Gm A  Gm Dm Bb A Gm Dm E A',
+    mel: 'D5:.5 D5:.5 F5:.5 A5:.5 D6 C6:.5 A5:.5  Bb5:1.5 A5:.5 F5 D5  E5:.5 G5:.5 C6 Bb5:.5 A5:.5 G5  A5 C#6 E6 C#6 ' +
+         'D6 A5:.5 F5:.5 D5 F5  F5:.5 Bb5:.5 D6 C6 Bb5  G5 Bb5 D6:.5 C6:.5 Bb5  A5:2 E5 C#5 ' +
+         'G5:.5 G5:.5 Bb5 D6 G5  F5 A5 D6:2  D6:.5 C6:.5 Bb5:.5 A5:.5 G5 F5  E5 A5 C#6:2 ' +
+         'Bb5 A5:.5 G5:.5 D6 Bb5  A5 F5 D5 A5  G#5 B5 D6 E6  C#6:2 A5 E5',
+    arp: { style: 'updown', step: 0.25, oct: 4, wave: 'square', vol: 0.01 }, bass: 'oct', bassVol: 0.055,
+    drums: { k: 'x..xx..x', s: '..x...x.', h: 'xxxxxxxx', vol: 1.15 } },
+  puzzle: { bpm: 104, bar: 4, lead: 'triangle', vol: 0.034,
+    chords: 'Dm7 G7 Cmaj7 Am7 Dm7 G7 Em7 A7',
+    mel: 'F5 A5 C6 A5  B5 G5 F5:2  E5 G5 B5 G5  A5:2 E5:2  D6 C6 A5 F5  G5 B5 D6:2  E6 D6 B5 G5  C#6:2 A5:2',
+    arp: { style: 'broken', step: 0.5, oct: 4, wave: 'triangle', vol: 0.016 }, bass: 'roof', drums: { h: 'x.x.x.x.', vol: 0.5 } },
+  city: { bpm: 118, bar: 4, lead: 'square', vol: 0.022, swing: 0.17,
+    chords: 'Cmaj7 Am7 Dm7 G7 Em7 A7 Dm7 G7',
+    mel: 'E5:.5 G5:.5 B5 A5:.5 G5:.5 E5  C5:.5 E5:.5 G5 r A5  F5:.5 A5:.5 C6 B5:.5 A5:.5 F5  G5:1.5 F5:.5 D5 B4 ' +
+         'G5:.5 B5:.5 D6 C6:.5 B5:.5 G5  C#6 A5:.5 G5:.5 E5 C#5  D5:.5 F5:.5 A5:.5 C6:.5 B5 A5  G5 F5:.5 D5:.5 C5:2',
+    arp: { style: 'stab', oct: 4, wave: 'triangle', vol: 0.016 }, bass: 'walk',
+    drums: { k: 'x...x...', s: '..x...x.', h: 'x.xxx.xx', vol: 0.55 } },
+  mountain: { bpm: 84, bar: 4, lead: 'triangle', vol: 0.044, echo: 0.36,
+    chords: 'G D Em C G D C D',
+    mel: 'D5 G5 B5:2  A5:1.5 F#5:.5 D5:2  E5 G5 B5 D6  C6:3 B5  B5:1.5 A5:.5 G5:2  F#5 A5 D6:2  E6 D6 C6 B5  A5:3 r',
+    arp: { style: 'up', step: 0.5, oct: 4, wave: 'triangle', vol: 0.016 }, pad: { vol: 0.012 }, bass: 'root' },
+  hills: { bpm: 120, bar: 4, lead: 'square', vol: 0.024,
+    chords: 'C F C G Am F G C',
+    mel: 'E5:.5 G5:.5 C6 G5 E5  F5:.5 A5:.5 C6 A5 F5  G5 E5:.5 G5:.5 C6 E6  D6:2 B5 G5  A5:.5 C6:.5 E6 D6 C6  A5 C6 F5 A5  G5:.5 A5:.5 B5 D6 B5  C6:3 r',
+    arp: { style: 'broken', step: 0.5, oct: 4, wave: 'triangle', vol: 0.016 }, bass: 'roof',
+    drums: { k: 'x...x...', h: '..x...x.', vol: 0.6 } },
+  beach: { bpm: 100, bar: 4, lead: 'triangle', vol: 0.042, swing: 0.1,
+    chords: 'F Bb F C Dm Bb C F',
+    mel: 'C5:.5 F5:.5 A5 G5:.5 F5:.5 A5  D6 C6:.5 Bb5:.5 F5:2  A5:.5 C6:.5 F6 E6:.5 D6:.5 C6  G5:2 E5 C5  F5:.5 A5:.5 D6 C6 A5  Bb5 D6 F6 D6  C6 Bb5:.5 A5:.5 G5 E5  F5:3 r',
+    arp: { style: 'stab', oct: 4, wave: 'square', vol: 0.008, off: true }, bass: 'roof',
+    drums: { k: 'x.....x.', h: 'xxxxxxxx', vol: 0.45 } },
+  sea: { bpm: 132, bar: 3, lead: 'square', vol: 0.026,
+    chords: 'Dm Dm C C Dm Dm A A Dm Dm F C Dm A Dm Dm',
+    mel: 'A4 D5 D5  D5:.5 E5:.5 F5 D5  E5 C5 C5  C5:.5 D5:.5 E5 C5  F5 A5 A5  A5:.5 G5:.5 F5 D5  E5 C#5 E5  A5:2 r ' +
+         'D6 C6 A5  F5 A5 D6  C6 A5 F5  G5 E5 C5  D5 F5 A5  G5 E5 C#5  D5:2 A4  D5:2 r',
+    arp: { style: 'stab', oct: 4, wave: 'triangle', vol: 0.016 }, bass: 'waltz',
+    drums: { k: 'x.....', h: '..x.x.', vol: 0.7 } },
+  desert: { bpm: 96, bar: 4, lead: 'triangle', vol: 0.044, echo: 0.31,
+    chords: 'E F E Dm E F Dm E',
+    mel: 'E5:.5 F5:.5 G#5 A5:.5 G#5:.5 F5  F5 A5 C6 B5:.5 A5:.5  G#5:1.5 F5:.5 E5:2  D5:.5 F5:.5 A5 G#5 F5  ' +
+         'B5 C6:.5 B5:.5 A5:.5 G#5:.5 F5  A5 G#5:.5 F5:.5 E5 F5  D5 F5 G#5 A5  E5:3 r',
+    arp: { style: 'drone', oct: 3, wave: 'sawtooth', vol: 0.006 }, bass: 'root',
+    drums: { t: 'x..x..x.', k: 'x.......', h: '....x...', vol: 0.7 } },
+  temple: { bpm: 60, bar: 4, lead: 'triangle', vol: 0.04, echo: 0.5,
+    chords: 'Cm Ab Fm G Cm Ab Db G',
+    mel: 'G5:2 Eb5:2  C6:2 Ab5:2  F5 Ab5 C6:2  B5:3 r  Eb6:2 D6 C6  Eb5:2 C5:2  F5 Ab5 Db6:2  B4:2 D5 G5',
+    pad: { vol: 0.02 }, bass: 'root', drums: { k: 'x.x.....', vol: 0.6 } },
+  memory: { bpm: 68, bar: 4, lead: 'sine', vol: 0.05, echo: 0.44,
+    chords: 'Am Fmaj7 C G Am Fmaj7 Dm E',
+    mel: 'E5:2 A5:2  G5 A5 E5:2  E5 G5 C6:2  B5:2 D5:2  C6:1.5 B5:.5 A5:2  A5 G5 E5:2  F5 E5 D5:2  G#5:3 r',
+    arp: { style: 'up', step: 0.5, oct: 5, wave: 'sine', vol: 0.013 }, pad: { vol: 0.012 } },
 };
+
+// A song, ready to play: a list of parts, each a loop of [what, beats] events.
+const songCache = {};
+function songOf(name) {
+  if (songCache[name]) return songCache[name];
+  const S = SONGS[name], parts = [];
+  if (S.notes) {   // the old kind
+    parts.push({ ev: S.notes, wave: S.wave, vol: S.vol, env: 'box' }, { ev: S.bass, wave: 'sine', vol: S.vol * 0.7, env: 'box' });
+    return (songCache[name] = { bpm: S.bpm, parts, mix: 1 });
+  }
+  const bar = S.bar || 4, bars = [];
+  for (const tok of S.chords.trim().split(/\s+/)) { const cs = tok.split(','); cs.forEach(c => bars.push({ ch: chordOf(c), len: bar / cs.length })); }
+  parts.push({ ev: seqOf(S.mel), wave: S.lead, vol: S.vol, env: 'lead', echo: S.echo });
+  const bass = [], bv = S.bassVol || 0.055;
+  if (S.bass) for (const { ch, len } of bars) {
+    const r = 36 + ch.root, fifth = r + 7, third = r + ch.iv[1];
+    if (S.bass === 'root') bass.push([r, len]);
+    else if (S.bass === 'pulse') for (let b = 0; b < len; b += 0.5) bass.push([r, 0.5]);
+    else if (S.bass === 'oct') for (let b = 0, k = 0; b < len; b += 0.5, k++) bass.push([k % 2 ? r + 12 : r, 0.5]);
+    else if (S.bass === 'roof') for (let b = 0, k = 0; b < len; b += 1, k++) bass.push([k % 2 ? fifth - 12 : r, 1]);
+    else if (S.bass === 'walk') { const w = [r, third, fifth, r + 10 > fifth ? fifth + 2 : r + 9]; for (let b = 0; b < len; b++) bass.push([w[b % 4], 1]); }
+    else if (S.bass === 'waltz') { bass.push([r, 1]); for (let b = 1; b < len; b++) bass.push([0, 1]); }
+  }
+  if (bass.length) parts.push({ ev: bass, wave: 'triangle', vol: bv, env: 'bass' });
+  if (S.arp) {
+    const A = S.arp, ev = [];
+    for (const { ch, len } of bars) {
+      const base = 12 * (A.oct + 1) + ch.root, tones = ch.iv.map(i => base + i);
+      if (A.style === 'stab') for (let b = 0; b < len; b++) ev.push([(b % 2 === 1) !== !!A.off && !(A.off && b % 1) ? tones : 0, 1]);
+      else if (A.style === 'drone') ev.push([[base, base + 7], len]);
+      else {
+        const ord = A.style === 'updown' ? tones.concat(tones.slice(1, -1).reverse()) : A.style === 'broken' ? [tones[0], tones[2] || tones[1], tones[1], tones[2] || tones[1]] : tones.concat([base + 12]);
+        for (let b = 0, k = 0; b < len - 1e-6; b += A.step, k++) ev.push([ord[k % ord.length], A.step]);
+      }
+    }
+    // beach-style stabs land on the off-beats instead
+    if (A.style === 'stab' && A.off) { ev.length = 0; for (const { ch, len } of bars) { const base = 12 * (A.oct + 1) + ch.root; for (let b = 0; b < len; b += 1) { ev.push([0, 0.5]); ev.push([ch.iv.map(i => base + i), 0.5]); } } }
+    parts.push({ ev, wave: A.wave, vol: A.vol, env: A.style === 'stab' ? 'stab' : A.style === 'drone' ? 'pad' : 'pluck' });
+  }
+  if (S.pad) parts.push({ ev: bars.map(({ ch, len }) => [ch.iv.map(i => 60 + ch.root + i), len]), wave: 'sine', vol: S.pad.vol, env: 'pad' });
+  if (S.drums) {
+    const D = S.drums, steps = bar * 2, ev = [];
+    for (let i = 0; i < steps; i++) ev.push([{ k: D.k && D.k[i] === 'x', s: D.s && D.s[i] === 'x', h: D.h && D.h[i] !== '.' && D.h[i], t: D.t && D.t[i] === 'x' }, 0.5]);
+    parts.push({ ev, drums: true, vol: D.vol || 1 });
+  }
+  return (songCache[name] = { bpm: S.bpm, swing: S.swing || 0, parts, mix: 0.6 });   // fuller tunes, so a little quieter overall
+}
+// how long each part of a song is, in beats (they should all match): for checking a tune as it's written
+function songLengths(name) { return songOf(name).parts.map(p => p.ev.reduce((a, e) => a + e[1], 0)); }
+
 function playMusic(name) {
   if (music && music.name === name) return;
   stopMusic();
-  if (!name) return;
-  music = { name, t: 0, i: 0, bi: 0, bt: 0, next: 0, bnext: 0 };
+  if (!name || !SONGS[name]) return;
+  music = { name, st: null, g: null };
+  musicTick();
 }
-function stopMusic() { music = null; }
+function stopMusic() {
+  if (music && music.g && wac) { const g = music.g, t = wac.currentTime; try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.35); setTimeout(() => { try { g.disconnect(); } catch (e) { /* gone */ } }, 900); } catch (e) { /* ignore */ } }
+  music = null;
+}
+// the tune for wherever Rosie is now
+function areaSong() {
+  const m = W.map;
+  if (m === 'town') return W.fung > 0.5 ? 'spore' : 'town';
+  return { forest: 'forest', deep: 'forest', burrow: 'burrow', den: 'burrow', city: 'city', mountain: 'mountain', east: 'hills', field: 'hills',
+    beach: 'beach', far: 'beach', desert: 'desert', temple: 'temple' }[m] || 'town';
+}
+// Schedules the next stretch of notes. Runs on its own timer, so music carries on in battles and on the title too.
 function musicTick() {
-  if (!music || !wac || !soundOn() || !W.on) return;
-  const S = SONGS[music.name], beat = 60 / S.bpm, now = wac.currentTime;
-  if (!music.next) { music.next = now + 0.1; music.bnext = now + 0.1; }
-  while (music.next < now + 0.25) {
-    const [n, d] = S.notes[music.i % S.notes.length];
-    if (n) mbNote(NOTE(n), music.next, d * beat, S.wave, S.vol);
-    music.next += d * beat; music.i++;
-  }
-  while (music.bnext < now + 0.25) {
-    const [n, d] = S.bass[music.bi % S.bass.length];
-    mbNote(NOTE(n), music.bnext, d * beat, 'sine', S.vol * 0.7);
-    music.bnext += d * beat; music.bi++;
-  }
+  if (!music || !wac || !soundOn() || wac.state !== 'running') return;
+  musicFill(wac, music, wac.currentTime + 0.3);
 }
-function mbNote(f, t, d, wave, vol) {
+function musicFill(ac, M, until) {
+  const S = songOf(M.name), beat = 60 / S.bpm;
+  if (!M.g) { M.g = ac.createGain(); M.g.gain.value = S.mix; M.g.connect(ac.destination); }
+  if (!M.st) { const t0 = ac.currentTime + 0.08; M.st = S.parts.map(() => ({ i: 0, next: t0, pos: 0 })); }
+  S.parts.forEach((P, k) => {
+    const st = M.st[k];
+    while (st.next < until) {
+      const [n, d] = P.ev[st.i % P.ev.length], len = d * beat;
+      const t = st.next + (S.swing && Math.abs((st.pos % 1) - 0.5) < 1e-6 ? S.swing * beat : 0);
+      if (P.drums) drumHit(ac, M.g, n, t, P.vol);
+      else if (n) for (const m of [].concat(n)) {
+        voice(ac, M.g, NOTE(m), t, len, P.wave, P.vol, P.env);
+        if (P.echo) voice(ac, M.g, NOTE(m), t + P.echo * beat * 0.75, len, P.wave, P.vol * 0.32, P.env);
+      }
+      st.next += len; st.pos += d; st.i++;
+    }
+  });
+}
+function voice(ac, out, f, t, d, wave, vol, env) {
   try {
-    const o = wac.createOscillator(), g = wac.createGain();
+    const o = ac.createOscillator(), g = ac.createGain(), G = g.gain;
     o.type = wave; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.25, d * 1.4));
-    o.connect(g); g.connect(wac.destination); o.start(t); o.stop(t + Math.max(0.3, d * 1.5));
+    let end;
+    if (env === 'box') { G.setValueAtTime(0.0001, t); G.exponentialRampToValueAtTime(vol, t + 0.02); end = t + Math.max(0.25, d * 1.4); G.exponentialRampToValueAtTime(0.0001, end); }
+    else if (env === 'pad') { const a = Math.min(0.5, d * 0.35); G.setValueAtTime(0, t); G.linearRampToValueAtTime(vol, t + a); G.setValueAtTime(vol, t + d * 0.85); end = t + d + 0.35; G.linearRampToValueAtTime(0, end); }
+    else if (env === 'pluck' || env === 'stab') { G.setValueAtTime(0.0001, t); G.exponentialRampToValueAtTime(vol, t + 0.006); end = t + Math.min(env === 'stab' ? 0.18 : 0.45, Math.max(0.12, d * 1.6)); G.exponentialRampToValueAtTime(0.0001, end); }
+    else if (env === 'bass') { G.setValueAtTime(0.0001, t); G.exponentialRampToValueAtTime(vol, t + 0.01); G.setValueAtTime(vol * 0.8, t + Math.max(0.02, d * 0.75)); end = t + d * 0.95; G.exponentialRampToValueAtTime(0.0001, end); }
+    else { G.setValueAtTime(0.0001, t); G.exponentialRampToValueAtTime(vol, t + 0.015); G.exponentialRampToValueAtTime(vol * 0.7, t + 0.12); G.setValueAtTime(vol * 0.7, t + Math.max(0.13, d * 0.85)); end = t + d + 0.12; G.exponentialRampToValueAtTime(0.0001, end); }
+    o.connect(g); g.connect(out); o.start(t); o.stop(end + 0.05);
   } catch (e) { /* ignore */ }
 }
+function drumHit(ac, out, h, t, v) {
+  try {
+    if (h.k) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      g.gain.setValueAtTime(0.16 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.22); }
+    if (h.t) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.14);
+      g.gain.setValueAtTime(0.09 * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2); }
+    const nz = (dur, vol, type, freq) => { if (!noiseBuf) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02); };
+    if (h.s) nz(0.14, 0.07 * v, 'bandpass', 1800);
+    if (h.h) nz(h.h === 'o' ? 0.16 : 0.035, 0.022 * v, 'highpass', 7000);
+  } catch (e) { /* ignore */ }
+}
+setInterval(musicTick, 70);
 
 // ---------- main loop ----------
 let wlast = 0, wraf = 0, wmoved = false;
@@ -7138,6 +7329,15 @@ async function wipe(into) {
   if (into) { el.classList.add('close'); blip(196, 0.25, 0.05, 'sawtooth'); blip(147, 0.4, 0.04, 'sawtooth'); await wsleep(560); }
   else { el.classList.add('open'); await wsleep(520); el.classList.remove('open'); }
 }
+// for checking a tune offline: renders a few seconds of it and gives back how loud it is (RMS and peak)
+async function musicRender(name, sec = 8) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ac = new OAC(1, 22050 * sec, 22050);
+  noiseBuf = noiseBuf || (() => { const b = ac.createBuffer(1, 22050, 22050), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
+  const M = { name, st: null, g: null }; musicFill(ac, M, sec);
+  const d = (await ac.startRendering()).getChannelData(0);
+  let s = 0, pk = 0; for (let i = 0; i < d.length; i++) { s += d[i] * d[i]; pk = Math.max(pk, Math.abs(d[i])); }
+  return { rms: Math.sqrt(s / d.length), peak: pk };
+}
 
 // Loveopolis World, the first sequence: Christmas Eve in Loveopolis. Plot from George; incidental lines written to fit it.
 // Concatenated after world.js in the same scope as ui.js.
@@ -7236,8 +7436,7 @@ function storyLoad() {
 }
 async function fight(o) {
   W.busy++;
-  const song = music && music.name;
-  stopMusic();
+  const song = music && music.name;   // the map's tune plays on through the deck screen; the game brings its own
   await wipe(true);
   worldHide();
   // Before every game: pick a deck and, if she likes, change the loadout.
@@ -7253,7 +7452,7 @@ async function fight(o) {
   WD.wipe.classList.remove('close');
   wipe(false);
   // the map's music stopped for the game: bring it back (a scene that wants another tune sets it next)
-  if (song && !o.rigged) playMusic(song);
+  if (song && !o.rigged) playMusic(song); else stopMusic();
   unbusy();
   return res;
 }
@@ -7708,7 +7907,7 @@ function planetStart(cv) {
 const titleLetters = (w, cls, d0) => `<span class="${cls}" aria-hidden="true">${[...w].map((ch, i) => `<em style="--d:${d0 + i}">${ch}</em>`).join('')}</span>`;
 function showTitle() {
   const sv = sload();
-  worldShow(); stopMusic();
+  worldShow(); playMusic('title');
   W.busy = 1; W.control = false; W.fung = 0; W.weather = null; W.flakes = []; W.dim = 0;
   makeFolk('home'); W.rosie = null; W.george = null;
   W.ents = W.ents.filter(e => e.kind === 'npc');
@@ -9187,7 +9386,7 @@ async function enterCity(where) {
   makeCityFolk();
   if (!SV.citySeen) { await sceneCity(); return; }
   placeSwiss(); cityExits(); cityLooks();
-  playMusic('town'); camFree();
+  playMusic(areaSong()); camFree();
   if (where === 'north') {   // back down the road from the mountain
     const [nx] = CITY.exits.north, ro = W.rosie;
     [ro, W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8].forEach((e, i) => { if (e) { e.hidden = false; e.x = nx; e.y = 22 - i * 4; e.dir = 0; e.trail = []; } });
@@ -9246,7 +9445,7 @@ async function sceneCity() {
   const ro = W.rosie, fr = W.buddy, ra = W.buddy2, [gx, gy] = CITY.grate;
   W.follow = false; setObjective('');
   for (const e of W.ents) if (e.commute) e.commute.wait = 0.1 + Math.random() * 0.6;
-  playMusic('town');
+  playMusic(areaSong());
   camTo(gx, gy - 40, 10);
   await fade(0, 900);
   await climbOut();
@@ -9582,7 +9781,7 @@ async function enterMountain(where) {
   mountExits();
   if (!W.gateOpen) W.looks.push({ key: 'gate', x: 240, y: M.tiers[M.gate].y + 12, r: 30, h: 44, label: 'Look', look: lookGate });
   if (SV.step !== 'mountain') { SV.step = 'mountain'; ssave(); }
-  playMusic('forest'); camFree();
+  playMusic(areaSong()); camFree();
   await fade(0, 800);
   await Promise.all([walkTo(W.rosie, x0, y0 - 56, { speed: 70, direct: true }), W.buddy ? walkTo(W.buddy, x0 + 5, y0 - 30, { speed: 70, direct: true }) : null]);
   if (!SV.mountSeen) await sceneMountArrive();
@@ -9726,9 +9925,9 @@ async function sceneSummit() {
   }
   const res = await fight({ enemy: 'fraggle_boss', canFlee: true, fleeLabel: 'Back off for now',
     note: { face: WA.f_friggle, bg: FRIGGLE_BG, t: 'Do take care, Rosie. He loves to copy: every card he plays is one from your own deck. Though it\'s the oddest thing. I can\'t see a single spore on any of them.' } });
-  if (res !== 'win') { playMusic('forest'); return backOff([R('worried', 'He knows all my cards... I need a moment to think.')]); }
+  if (res !== 'win') { playMusic(areaSong()); return backOff([R('worried', 'He knows all my cards... I need a moment to think.')]); }
   // ---- and that was a trick too
-  playMusic('forest');
+  playMusic(areaSong());
   fg.jitter = 0; fg.flash = 1; fg.flashCol = '#fff6e4'; wburst(fg.x, fg.y - 24, 'spark', 22, 1);
   blip(784, 0.15, 0.04, 'triangle'); setTimeout(() => blip(1047, 0.15, 0.04, 'triangle'), 120); setTimeout(() => blip(1568, 0.3, 0.04, 'triangle'), 240);
   await wsleep(700);
@@ -9879,7 +10078,7 @@ async function enterEast() {
   const token = W.east.run;
   task(dt => { if (W.map !== 'east' || !W.east || W.east.run !== token) return true; eastTick(dt); return false; });
   SV.step = 'east'; ssave();
-  playMusic('forest'); camFree();
+  playMusic(areaSong()); camFree();
   await fade(0, 800);
   await walkTo(W.rosie, x0 + 34, y0, { speed: 70, direct: true });
   if (!SV.eastSeen) await sceneEastArrive();
@@ -10045,7 +10244,7 @@ async function sceneChupi() {
   }
   const res = await fight({ enemy: 'chupi_boss', canFlee: true, fleeLabel: 'Back off for now',
     note: { face: WA.f_friggle, bg: FRIGGLE_BG, t: 'I can see him from here, Rosie! He will not keep still: he hops along a lane after every attack. Think about where he will be, not where he is.' } });
-  if (res !== 'win') { playMusic('forest'); W.shake = 2; return backOff([R('worried', 'He\'s so quick... I need a moment to think.')]); }
+  if (res !== 'win') { playMusic(areaSong()); W.shake = 2; return backOff([R('worried', 'He\'s so quick... I need a moment to think.')]); }
   // ---- the spores let go: of Chupi, of the hill and of the mice at the bottom of it
   beast.flash = 1; beast.flashCol = '#fff6e4';
   blip(784, 0.15, 0.04, 'triangle'); setTimeout(() => blip(1047, 0.15, 0.04, 'triangle'), 120); setTimeout(() => blip(1568, 0.3, 0.04, 'triangle'), 240);
@@ -10061,7 +10260,7 @@ async function sceneChupi() {
   await Promise.all([tween(900, k => { beast.scale = 1 - k * 0.6; beast.alpha = 1 - k; ch.alpha = k; }), tween(2600, k => { W.spore = 1 - k; }), ...mice.map(m => setPossessed(m, false, 1800))]);
   W.spore = 0; W.ents = W.ents.filter(e => e !== beast);
   mice.forEach(m => { m.z = 0; m.dir = 0; });
-  playMusic('forest');
+  playMusic(areaSong());
   await wsleep(500);
   emote(ch, '...');
   await say([CH('Hee...?'), R('love', 'There you are. It\'s all right, Chupi. The spores have gone.')]);
@@ -10300,7 +10499,7 @@ async function enterField(where) {
   const token = W.field.run;
   task(dt => { if (W.map !== 'field' || !W.field || W.field.run !== token) return true; fieldTick(dt); return false; });
   SV.step = 'field'; ssave();
-  playMusic('forest'); camFree();
+  playMusic(areaSong()); camFree();
   await fade(0, 800);
   if (rope) { const ro = W.rosie; ro.alpha = 0; blip(196, 0.12, 0.05, 'square'); await tween(450, k => { ro.alpha = k; }); await walkTo(ro, x0, y0 - 22, { speed: 70, direct: true }); }
   else await walkTo(W.rosie, x0, 84, { speed: 80, direct: true });
@@ -10515,7 +10714,7 @@ async function enterBeach(from) {
   else if (SV.duckySeen) { const [bx, by] = beastAt(); W.ents.push(makeDuckyBeast(bx, by)); }
   beachLooks();
   SV.step = 'beach'; ssave();
-  playMusic('town'); camFree();
+  playMusic(areaSong()); camFree();
   await fade(0, 800);
   if (!sea) await walkTo(W.rosie, B.w - 86, y0, { speed: 80, direct: true });
   const ro = W.rosie, fr = W.buddy, ra = W.buddy2;
@@ -10707,7 +10906,7 @@ async function sceneDucky() {
   }
   const res = await fight({ enemy: 'ducky_boss', canFlee: true, fleeLabel: 'Back off for now',
     note: { face: WA.f_friggle, bg: FRIGGLE_BG, t: 'Do be careful, Rosie! He bites twice every turn, and he is far too big to be moved by anything. Keep something sturdy in front of those teeth, and wear him down.' } });
-  if (res !== 'win') { playMusic('town'); W.shake = 2; return backOff([R('worried', 'Those teeth... I need a moment to think.')]); }
+  if (res !== 'win') { playMusic(areaSong()); W.shake = 2; return backOff([R('worried', 'Those teeth... I need a moment to think.')]); }
   // ---- the spores let go of him. He is exactly as big as he was.
   beast.flash = 1; beast.flashCol = '#fff6e4';
   blip(784, 0.15, 0.04, 'triangle'); setTimeout(() => blip(1047, 0.15, 0.04, 'triangle'), 120); setTimeout(() => blip(1568, 0.3, 0.04, 'triangle'), 240);
@@ -10719,7 +10918,7 @@ async function sceneDucky() {
   await tween(1300, k => { beast.alpha = 1 - k; dk.alpha = k; });
   W.ents = W.ents.filter(e => e !== beast);
   beachLooks();
-  playMusic('town');
+  playMusic(areaSong());
   await wsleep(500);
   emote(dk, '...');
   await say([DK('Quack?'), R('love', 'There you are! It\'s all right. The spores have gone.')]);
@@ -10779,7 +10978,7 @@ async function sceneOcean(dk) {
     fr ? FR('happy', 'A capital idea. Though might I suggest we finish up here first? There is no telling when we shall be back this way.') : R('think', 'We should finish up here first, though. There\'s no telling when we\'ll be back this way.'),
     R('determined', 'You\'re right. We\'ll finish up here, and then we go. Wherever you\'ve gone, George, I\'m coming.')]);
   SV.ocean = true; ssave();
-  playMusic('town');
+  playMusic(areaSong());
   if (dk) { const x0 = dk.x, y0 = dk.y; await tween(1100, k => { dk.x = x0 + (B.duck[0] - x0) * k; dk.y = y0 + (B.duck[1] - y0) * k; }, easeInOut); hop(dk, 6); }   // he paddles in to the shore, ready when she is
   beachLooks(); camFree(); ro.trail = []; party.forEach(e => { e.trail = []; });
   W.follow = true; W.control = true;
@@ -11009,7 +11208,7 @@ async function crossOcean(dir, skip) {
     WD.act.classList.remove('show'); W.near = null;
     const p = oceanGame(dir);
     setObjective('Dodge the pirate ships! Hold the left or right side of the screen to steer.');
-    playMusic('town');
+    playMusic('sea');
     await fade(0, 600);
     res = await p;
     await fade(1, 600);
@@ -11034,7 +11233,7 @@ async function enterFar(from) {
   W.looks = [duckyLook(dk, ly, { key: 'ducky', label: 'Ride', look: duckyRide })];
   W.exits = [{ test: (x, y) => y < 12, go: farNorth }];
   SV.step = 'far'; ssave();
-  playMusic('town'); camFree();
+  playMusic(areaSong()); camFree();
   await fade(0, 800);
   if (nth) await walkTo(ro, 240, 70, { speed: 80, direct: true });
   if (from === 'lost') await say([R('worried', 'Right back where we started. Sorry, Ducky. We\'ll get past them next time.'), DK('Quack.')]);
@@ -11360,7 +11559,7 @@ async function toadAmbush(q) {
     ro.x = sx; ro.y = sy; ro.dir = 4; ro.trail = [];
     [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8].forEach((b, i) => { if (b) { b.x = sx + (i % 2 ? -1 : 1) * (10 + i * 3); b.y = sy + 14 + i * 5; b.dir = 4; b.trail = []; } });
     if (W.storm) W.storm.k = 0;
-    camFree(); playMusic('forest');
+    camFree(); playMusic(areaSong());
     await fade(0, 800);
     await say([R('worried', 'Right back at the edge of the desert. We\'ll have to follow the footprints again.')]);
   }
@@ -11392,7 +11591,7 @@ async function enterDesert(from) {
   W.exits = [{ test: (x, y) => y > D.h - 4, go: async () => { await fade(1, 500); await enterFar('north'); } },
     { test: (x, y) => Math.abs(x - D.temple[0]) < 15 && y < D.temple[1] - 4 && y > D.temple[1] - 30, go: templeDoor }];
   SV.step = 'desert'; ssave();
-  playMusic('forest'); camFree();
+  playMusic(areaSong()); camFree();
   if (mem) { await sceneMemory(); return; }
   if (!SV.desertSeen) { await sceneDesert(); return; }
   await fade(0, 800);
@@ -11449,7 +11648,7 @@ async function sceneDesert() {
 async function sceneToads() {
   const D = DESERT, ro = W.rosie, fr = W.buddy, ra = W.buddy2, el = folk('tv1'), sw = folk('swiss'), data = folk('puzzler'), gk = folk('geckohome');
   W.control = false; W.follow = false; ro.moving = false; setObjective('');
-  playMusic('town');
+  playMusic(areaSong());
   await walkTo(ro, 1024, 446, { speed: 80, direct: true }); ro.dir = 4;
   await camTo(D.village[0], D.village[1] + 40, 1500);
   await say([R('surprised', 'Tents! And a pond! And not a breath of wind!')]);
@@ -11625,7 +11824,7 @@ async function enterTemple(from) {
   });
   W.exits = [{ test: (x, y) => y > T.h - 8, go: leaveTemple }];
   SV.step = 'temple'; ssave();
-  playMusic('burrow'); camFree();
+  playMusic(areaSong()); camFree();
   setObjective('');
   if (!SV.templeSeen) camTo(x0, T.h + 60, 10);
   await fade(0, 800);
@@ -11751,7 +11950,7 @@ async function lookSarco() {
   const res = await fight({ enemy: 'zombiggle_boss', canFlee: true, fleeLabel: 'Back off for now',
     note: { face: WA.f_friggle, bg: FRIGGLE_BG, t: 'Do take care, Rosie! Those wrappings will turn aside the first blow. And they do say a mummy never stays down the first time...' } });
   if (res !== 'win') {
-    playMusic('burrow'); W.shake = 2;
+    playMusic(areaSong()); W.shake = 2;
     await say([R('worried', 'He just gets back up... I need a moment to think.')]);
     await walkTo(ro, sx, sy + 120, { speed: 90, direct: true });
     camFree(); ro.trail = []; party.forEach(e => { e.trail = []; }); W.follow = true; W.control = true; setObjective(objectiveNow());
@@ -11767,7 +11966,7 @@ async function lookSarco() {
   W.ents = W.ents.filter(e => e !== boss);
   if (gk) W.ents = W.ents.filter(e => e !== gk);   // and while nobody was looking...
   SV.zombiggle = true; ssave();
-  playMusic('town');
+  playMusic(areaSong());
   await wsleep(400);
   [ro].concat(party).forEach((e, i) => setTimeout(() => { hop(e, 10); emote(e, 'heart', 900); }, i * 90));
   await say([R('laugh', 'We did it! Goodnight, Your Majesty!'),
@@ -11907,7 +12106,7 @@ async function wakeMemory(M) {
     W.ents = W.ents.filter(e => !ents.includes(e)); M.live = null;
     W.looks = (W.looks || []).filter(l => l.key !== M.id);
     SV.mems = (SV.mems || []).concat([M.id]); ssave();
-    playMusic('town');
+    playMusic(areaSong());
     if (M.card) { await say(M.after()); SV.zombiCard = true; ssave(); await cardReveal(M.card, { title: 'A Unique card!' }); }
     await say((M.card ? [] : M.after()).concat([{ who: 'A memory rests', t: memsLeft() ? `${memsLeft()} more ${memsLeft() > 1 ? 'memories wait' : 'memory waits'} to be woken, in places Rosie has been.` : 'Every memory the flute can find is at rest.', noFace: true }]));
   } else {
@@ -12061,7 +12260,7 @@ async function sceneMemory() {
   tween(2600, k => { M.shade = 1 - k; M.a = 0.42 + 0.46 * k; });
   await playFlute();
   M.shade = 0; ge.flash = 0.7; ge.flashCol = '#cfe8ff'; wburst(ge.x, ge.y - 30, 'spark', 22, 1);
-  playMusic('sad');
+  playMusic('memory');
   [ro].concat(party).forEach(e => emote(e, '!', 700));
   await say([R('surprised', 'GEORGE!')]);
   await walkTo(ro, tx - 10, ty + 110, { speed: 120, direct: true }); ro.dir = 0;
@@ -12110,7 +12309,7 @@ async function sceneMemory() {
     fr ? FR('happy', 'Then the tower it is. Though I wonder, Rosie... is that the only memory lying about?') : R('think', 'I wonder... is that the only memory lying about?'),
     W.buddy4 ? FGG('happy', 'There may be other places to play that flute. Back the way we have come, perhaps?') : fr ? FR('happy', 'There may be other places to play that flute. Back the way we have come, perhaps?') : R('think', 'There may be other places to play it. Back the way I came, perhaps?'),
     R('think', 'Maybe. I\'ll keep it close.')]);
-  playMusic('forest');
+  playMusic(areaSong());
   await say([{ who: 'The ancient flute', t: 'Your flute unlocks new content throughout the world. Places you have already been may have memories of their own to wake.', noFace: true },
     { who: 'The ancient flute', t: 'You may want to prepare before venturing north.', noFace: true },
     { who: 'The ancient flute', t: 'You now have a button to play it: the ♪ under the menu button.', noFace: true }]);
@@ -12222,7 +12421,7 @@ function debugStart(k) {
   runFrom(k);
 }
 
-window.LW = { cardReveal: (i, o) => cardReveal(i, o), MEMORIES, memoryHere, fluteButton: () => fluteButton(), placePondGecko, get POND_GECKO() { return POND_GECKO; }, enterDen: w => enterDen(w), enterTemple2: f => enterTemple(f), TRIALS, openTrials: a => openTrials(a), get TS() { return TRS; }, makeChief, TEMPLE, TEMPLE_GUARDS, enterTemple: f => enterTemple(f), sceneMemory: () => sceneMemory(), playFlute: n => playFlute(n), towerShot: f => towerShot(f), picture, towerPicture, DESERT, DESERT_TOADS, desertOff, enterDesert: f => enterDesert(f), OCEAN, PIRATES, oceanGame: d => oceanGame(d), get mini() { return W.mini; }, crossOcean: (d, s) => crossOcean(d, s), enterFar: f => enterFar(f), FAR, farShore, enterBeach: f => enterBeach(f), BEACH, beachShore, CATCHES, FISH_RULES, BEACH_FOLK, goFish: () => goFish(), sceneDucky: () => sceneDucky(), enterField: w => enterField(w), FIELD, FLOPSY_RULES, wheatIn, sceneFlopsyCatch: () => sceneFlopsyCatch(), partySync, PALS, EAST, EAST_RULES, enterEast: () => enterEast(), eastWalk, boulderHit: b => boulderHit(b), sceneChupi: () => sceneChupi(), dataPrizes: () => dataPrizes(), dataUnlocks: () => dataUnlocks(), puzzleOpen: i => puzzleOpen(i), talkPuzzler: e => talkPuzzler(e), W, MOUNT, NAV, wblocked, enterMountain, tunnel, villagerArt, say, sceneTandy: d => sceneTandy(d), tmArt: () => tmArt(), get SV() { return SV; }, DT: (t, o) => DT(t, o), get DATA_LINES() { return DATA_LINES; }, dataChat: () => dataChat(), openPuzzles: (at, why) => openPuzzles(at, why), playPuzzle: i => playPuzzle(i), get PZ() { return PZ; }, PUZZLES, swissToStall, placeSwiss, walkTo, setMap, MAPS, enterCity, CITY, cityRoad, openShop: () => openShop(), gold: n => { cfg.purse = n; save(); }, get SH() { return SH; }, enterForest, enterTownLate, sceneFarewell, FOREST, fpathX, DEEP, dpathX, CAVES, enterDeep, enterBurrow, enterDen, cleared, storyDeck, storyLeader, debugSave, debugStart, FOLK, fight, TOWN, doorOf, findPath, wblocked, tutorialCoach, allCardIds: () => Object.keys(CARDS).filter(id => !["T"].includes(CARDS[id].rarity)),
+window.LW = { SONGS, songLengths, songOf, areaSong, get music() { return music && music.name; }, musicRender: (n, sec) => musicRender(n, sec), cardReveal: (i, o) => cardReveal(i, o), MEMORIES, memoryHere, fluteButton: () => fluteButton(), placePondGecko, get POND_GECKO() { return POND_GECKO; }, enterDen: w => enterDen(w), enterTemple2: f => enterTemple(f), TRIALS, openTrials: a => openTrials(a), get TS() { return TRS; }, makeChief, TEMPLE, TEMPLE_GUARDS, enterTemple: f => enterTemple(f), sceneMemory: () => sceneMemory(), playFlute: n => playFlute(n), towerShot: f => towerShot(f), picture, towerPicture, DESERT, DESERT_TOADS, desertOff, enterDesert: f => enterDesert(f), OCEAN, PIRATES, oceanGame: d => oceanGame(d), get mini() { return W.mini; }, crossOcean: (d, s) => crossOcean(d, s), enterFar: f => enterFar(f), FAR, farShore, enterBeach: f => enterBeach(f), BEACH, beachShore, CATCHES, FISH_RULES, BEACH_FOLK, goFish: () => goFish(), sceneDucky: () => sceneDucky(), enterField: w => enterField(w), FIELD, FLOPSY_RULES, wheatIn, sceneFlopsyCatch: () => sceneFlopsyCatch(), partySync, PALS, EAST, EAST_RULES, enterEast: () => enterEast(), eastWalk, boulderHit: b => boulderHit(b), sceneChupi: () => sceneChupi(), dataPrizes: () => dataPrizes(), dataUnlocks: () => dataUnlocks(), puzzleOpen: i => puzzleOpen(i), talkPuzzler: e => talkPuzzler(e), W, MOUNT, NAV, wblocked, enterMountain, tunnel, villagerArt, say, sceneTandy: d => sceneTandy(d), tmArt: () => tmArt(), get SV() { return SV; }, DT: (t, o) => DT(t, o), get DATA_LINES() { return DATA_LINES; }, dataChat: () => dataChat(), openPuzzles: (at, why) => openPuzzles(at, why), playPuzzle: i => playPuzzle(i), get PZ() { return PZ; }, PUZZLES, swissToStall, placeSwiss, walkTo, setMap, MAPS, enterCity, CITY, cityRoad, openShop: () => openShop(), gold: n => { cfg.purse = n; save(); }, get SH() { return SH; }, enterForest, enterTownLate, sceneFarewell, FOREST, fpathX, DEEP, dpathX, CAVES, enterDeep, enterBurrow, enterDen, cleared, storyDeck, storyLeader, debugSave, debugStart, FOLK, fight, TOWN, doorOf, findPath, wblocked, tutorialCoach, allCardIds: () => Object.keys(CARDS).filter(id => !["T"].includes(CARDS[id].rarity)),
   // test hook: lay cards out big for a close look
   showCards(ids, z = 3) { let h = document.getElementById('cardsheet'); if (!h) { h = document.createElement('div'); h.id = 'cardsheet'; document.body.appendChild(h); }
     h.style.cssText = 'position:fixed;inset:0;z-index:999;background:#3b2a55;display:flex;flex-wrap:wrap;gap:' + (12 * z) + 'px;padding:' + (14 * z) + 'px;align-content:flex-start';
@@ -12905,7 +13104,7 @@ function pmClick(ev) {
     case 'pickLeader': if (!LEADERS[v] || !SV.unlocks.leaders.includes(v)) return; SV.load.leaderBy[LEADERS[v].faction] = v; ssave(); sfx('select'); partySync(true); return pmRefresh();
     case 'dexPick': sfx('tap'); return dexDetail(v);
     case 'dbgAll': dbgOwnAll(); sfx('select'); return pmRefresh();
-    case 'sound': cfg.sound = cfg.sound === false; setSound(cfg.sound); save(); if (cfg.sound === false) stopMusic(); else playMusic(W.fung > 0.5 ? 'spore' : 'town'); sfx('tap'); return pmRefresh();
+    case 'sound': cfg.sound = cfg.sound === false; setSound(cfg.sound); save(); if (cfg.sound === false) stopMusic(); else playMusic(areaSong()); sfx('tap'); return pmRefresh();
     case 'quit': ssave(); closePause(); W.menu = false; return showTitle();
   }
 }
