@@ -30,6 +30,34 @@ run time, so it works anywhere that serves web pages:
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
 
+## Polish pass (after Phase 4)
+A sweep for bugs and rough edges across the whole game:
+- **Camera indoors.** Just inside a door or with a wall at your back, the camera now climbs and
+  looks over your shoulder into the room, instead of filling the screen with the back of your
+  head. It never ends up inside a wall.
+- **Controls.** A tap anywhere reads on, including the lower left where the stick lives (the
+  stick only appears when you can walk). The stick lets go if the phone is turned, locked or
+  switched away mid-drag. Begin and Continue can't fire twice, and *Start the year again*
+  asks for a second tap.
+- **Curfew.** The bell no longer strands you in a half-closed conversation; the proctor waits
+  until you've finished. Studying late, or reopening the game, no longer lets you stay in a
+  shut room all night. Reading a card or talking freezes the proctors' suspicion instead of
+  wiping it.
+- **Time skips** (study, practice, sleep, a lesson) always ring the bells they pass and tell
+  you what happened, absences and favours included.
+- **Favours.** A friend who kept watch is thanked only if you were actually out; a favour that
+  ran out no longer stops anyone offering it again; people you're on good terms with can be
+  asked and say no, or "not again so soon".
+- **Gossip.** Friends of the person you wronged speak as friends, and strangers don't claim to
+  be. A leaked confidence is about what you actually said, and makes the next morning's talk.
+  Your notes are updated when two people fall out. Fellow Hallorans call you *cousin* and don't
+  sneer at their own house.
+- **The Standing** is only redrawn at dawn, and the journal says which figure is which. The
+  other students' skills stop at 100, as yours do. Study tires after two hours a day.
+- **Fixes:** a rare crash when many students were on screen; the corner turrets of the quad
+  can no longer be walked into; panels and menus fit (and scroll) on the smallest phones; the
+  offline copy is replaced whole when the game updates, never half old and half new.
+
 ## What's in Phase 4 — bonds
 - **More to say.** Once you've met someone: *Ask…* (about them, the others, the Academy),
   *Be friendly…* (pass the time, flatter, confide in them, give a gift), *Be cruel…* (mock,

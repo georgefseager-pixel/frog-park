@@ -136,7 +136,7 @@ GW.people = (function () {
     // forget the least recently seen when too many are kept
     while (models.size > MAX_MODELS) {
       let oldest = null, t = Infinity;
-      for (const [k, v] of models) if (!v.model.parent && v.used < t) { t = v.used; oldest = k; }
+      for (const [k, v] of models) if (k !== id && !v.model.parent && v.used < t) { t = v.used; oldest = k; }
       if (oldest === null) break;
       GW.build.disposeRig(models.get(oldest).model); models.delete(oldest);
     }
@@ -442,7 +442,7 @@ GW.people = (function () {
     const b = GW.state.bonds[a.id], L = GW.lines, met = b && b.met;
     const set = !met ? L.barkUnmet : b.fear >= 5 ? L.barkFeel.afraid : b.aff <= -4 ? L.barkFeel.hostile
       : b.attr >= 5 ? L.barkFeel.drawn : b.aff >= 6 ? L.barkFeel.fond : L.bark[a.st.traits[0]];
-    const line = a.r.pick(set);
+    const line = GW.talk.voice(a.r.pick(set), a.st);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
   }

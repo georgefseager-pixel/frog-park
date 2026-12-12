@@ -174,6 +174,7 @@ GW.world.register((function () {
       for (const z of [-22.6, 22.7]) {                                             // corner turrets
         S.add(new THREE.CylinderGeometry(2.3, 2.4, 12.5, 8), s * 27, 6.25, z, COL.stone);
         S.add(new THREE.ConeGeometry(2.8, 4.4, 8), s * 27, 14.7, z, COL.slate);
+        addCircle(s * 27, z, 2.45);
       }
     }
     addBox(-40, 40, 22.1, 40);

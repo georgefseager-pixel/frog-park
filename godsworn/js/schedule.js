@@ -162,7 +162,9 @@ GW.school = (function () {
   // Settle every day up to (not including) today, then redraw the board
   api.tally = function () {
     const s = GW.state;
+    let moved = false;
     while (s.tallied < s.day - 1) {
+      moved = true;
       const d = ++s.tallied;
       for (const st of GW.cast.students) {
         for (const b of [B.morning, B.afternoon]) {
@@ -171,7 +173,7 @@ GW.school = (function () {
           if (api.where(st, d, b).lesson) {
             const sc = npcScore(st, l, r);
             s.merits[st.id] = (s.merits[st.id] || 0) + Math.round(sc * 10) + 2;
-            st.skills[l] += Math.round(2 + sc * 5);
+            st.skills[l] = Math.min(100, st.skills[l] + Math.round(2 + sc * 5));
           } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
         }
       }
@@ -180,7 +182,8 @@ GW.school = (function () {
       // how the students got on with each other that day
       GW.bonds.simulateDay(d);
     }
-    api.redraw();
+    // the board is only redrawn at dawn (or when a save from before it is opened)
+    if (moved || !s.board || s.board.day !== s.day) api.redraw();
   };
   api.redraw = function () {
     const s = GW.state;
@@ -205,7 +208,7 @@ GW.school = (function () {
       for (const st of GW.cast.students) for (const b of [B.morning, B.afternoon]) {
         const l = api.lesson(d, b, st.section);
         const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
-        if (api.where(st, d, b).lesson) st.skills[l] += Math.round(2 + npcScore(st, l, r) * 5);
+        if (api.where(st, d, b).lesson) st.skills[l] = Math.min(100, st.skills[l] + Math.round(2 + npcScore(st, l, r) * 5));
       }
     }
   };

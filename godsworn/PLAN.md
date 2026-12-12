@@ -106,7 +106,7 @@ Decisions made on the way:
 
 *You judge:* is a day fun on its own, before any blood?
 
-### Phase 4 — Bonds ✅ (this delivery)
+### Phase 4 — Bonds ✅
 - Social actions: chat, flatter, confide, gift, mock, threaten, flirt; results depend on traits
 - Students remember what you did, and tell each other
 - Friends, rivals, cliques; students form bonds with each other, not just with you
@@ -137,6 +137,10 @@ Decisions made on the way:
   Phase 6.
 
 *You judge:* do people feel like they have opinions?
+
+### Polish pass ✅
+A bug and rough-edge sweep before Phase 5: indoor camera, touch edge cases, curfew and
+time-skip logic, favours and gossip, small-screen layout, offline updates. Details in the README.
 
 ### Phase 5 — Blood
 - Duelling: a quick, readable stance-and-timing duel built for thumbs

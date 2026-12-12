@@ -110,31 +110,48 @@ GW.cam = (function () {
       api.yaw = Math.atan2(F.x - GW.player.pos.x, F.z - GW.player.pos.z);   // so the stick still means what it shows
       return;
     }
-    off.set(Math.sin(api.yaw) * Math.cos(api.pitch), Math.sin(api.pitch), Math.cos(api.yaw) * Math.cos(api.pitch));
-
-    // Don't let the camera pass through the outer walls: pull it in instead
+    // Boxed in (a narrow corridor, just inside a door): rather than sit inside
+    // your own head, the camera climbs and looks down over your shoulder. It
+    // tries steeper angles and takes the one that lets it stand furthest back.
     const b = GW.world.cameraBounds;
-    let d = api.dist;
-    if (off.x > 1e-4) d = Math.min(d, (b.maxX - api.target.x) / off.x);
-    if (off.x < -1e-4) d = Math.min(d, (b.minX - api.target.x) / off.x);
-    if (off.z > 1e-4) d = Math.min(d, (b.maxZ - api.target.z) / off.z);
-    if (off.z < -1e-4) d = Math.min(d, (b.minZ - api.target.z) / off.z);
-    if (off.y < -1e-4) d = Math.min(d, (0.35 - api.target.y) / off.y);    // nor through the floor
-    if (off.y > 1e-4 && b.maxY) d = Math.min(d, (b.maxY - api.target.y) / off.y);   // nor the ceiling
-    d = Math.max(0.9, d);
+    let best = api.pitch, bestScore = -1e9, bestD = reach(api.pitch, b);
+    if (bestD < api.dist - 0.3) {
+      for (let p = api.pitch; p <= Math.max(api.pitch, 0.78); p += 0.05) {
+        const d = reach(p, b), score = Math.min(d, api.dist) - (p - api.pitch) * 2.2;
+        if (score > bestScore) { bestScore = score; best = p; }
+      }
+    }
+    lift = GW.lerp(lift, best - api.pitch, GW.ease(lift < best - api.pitch ? 6 : 2.5, dt));
+    const pitch = api.pitch + lift;
+    const d = Math.max(0.9, reach(pitch, b));
     camera.position.copy(api.target).addScaledVector(off, d);
-    // boxed in (a narrow corridor, a small room): rise and look down over
-    // the shoulder rather than sit inside your own head
     const short = api.dist - d;
+    look.copy(api.target);
     if (short > 0.4) {
+      // still cramped: rise a little and look ahead of you rather than at the back of your head
       const k = Math.min(short, 3);
-      camera.position.y = Math.min((b.maxY || 60) - 0.12, camera.position.y + k * 0.3);
-      camera.position.x = GW.clamp(camera.position.x + Math.cos(api.yaw) * k * 0.08, b.minX + 0.15, b.maxX - 0.15);
-      camera.position.z = GW.clamp(camera.position.z - Math.sin(api.yaw) * k * 0.08, b.minZ + 0.15, b.maxZ - 0.15);
-      look.copy(api.target); look.x -= off.x * k * 0.5; look.z -= off.z * k * 0.5; look.y -= k * 0.15;
-      camera.lookAt(look);
-    } else camera.lookAt(api.target);
+      camera.position.y = Math.min((b.maxY || 60) - 0.12, camera.position.y + k * 0.28);
+      look.x -= off.x * k * 0.6; look.z -= off.z * k * 0.6; look.y -= k * 0.12;
+    }
+    // never inside a wall, however close you stand to it
+    camera.position.x = GW.clamp(camera.position.x, b.minX, b.maxX);
+    camera.position.z = GW.clamp(camera.position.z, b.minZ, b.maxZ);
+    camera.lookAt(look);
   };
+  let lift = 0;
+  // how far back the camera can stand at this pitch without leaving the room (sets `off`)
+  function reach(pitch, b) {
+    off.set(Math.sin(api.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(api.yaw) * Math.cos(pitch));
+    let d = api.dist;
+    const t = api.target;
+    if (off.x > 1e-4) d = Math.min(d, (b.maxX - t.x) / off.x);
+    if (off.x < -1e-4) d = Math.min(d, (b.minX - t.x) / off.x);
+    if (off.z > 1e-4) d = Math.min(d, (b.maxZ - t.z) / off.z);
+    if (off.z < -1e-4) d = Math.min(d, (b.minZ - t.z) / off.z);
+    if (off.y < -1e-4) d = Math.min(d, (0.35 - t.y) / off.y);    // nor through the floor
+    if (off.y > 1e-4 && b.maxY) d = Math.min(d, (b.maxY - t.y) / off.y);   // nor the ceiling
+    return d;
+  }
 
   // A slow turn around the statue, behind the title
   api.title = function (time, camera) {

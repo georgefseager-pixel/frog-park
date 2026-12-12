@@ -176,7 +176,8 @@ GW.staff = (function () {
   api.update = function (dt, time, player, camera) {
     const b = GW.clock.blockIndex(GW.state.minutes);
     if (b !== block || GW.state.day !== day) api.reset();
-    const out = GW.school.outOfBounds(GW.world.current.id, GW.state.minutes) && GW.mode() === "play";
+    const oob = GW.school.outOfBounds(GW.world.current.id, GW.state.minutes), out = oob && GW.mode() === "play";
+    if (out) GW.state.wentOut = GW.state.minutes >= 22 * 60 ? GW.state.day : GW.state.day - 1;   // which night you were out
     let seenBy = null, rate = 0;
     for (const a of api.actors) {
       let pose = a.plan.pose, look = null, gesture = 0;
@@ -215,7 +216,8 @@ GW.staff = (function () {
       if (close && api.whistle <= 0) { api.whistle = 18; GW.ui.toast(watcher.st.first + " whistles, low", "A lantern, coming your way."); GW.ui.buzz(30); }
       rate *= 0.6;
     }
-    // how sure they are that someone's out of bed
+    // how sure they are that someone's out of bed (held still while you're reading or talking)
+    if (oob && !out) return null;
     if (seenBy) {
       api.suspicion = Math.min(1, api.suspicion + dt * rate * 0.55);
       if (api.suspicion > 0.35) { api.chasing = true; api.chaser = seenBy; }
@@ -223,7 +225,7 @@ GW.staff = (function () {
       api.suspicion = Math.max(0, api.suspicion - dt * 0.22);
       if (api.suspicion === 0) api.chasing = false;
     }
-    if (!out) { api.suspicion = 0; api.chasing = false; }
+    if (!oob) { api.suspicion = 0; api.chasing = false; }
     if (api.chasing && api.chaser && Math.hypot(api.chaser.pos.x - player.pos.x, api.chaser.pos.z - player.pos.z) < 1.0) api.suspicion = 1;
     return api.suspicion >= 1 ? "caught" : null;
   };
