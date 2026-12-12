@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212215407';
+window.LW_BUILD = '20261212215833';
 </script>
 <script>
 window.__A = [];
@@ -1685,13 +1685,13 @@ const LIST = [
   // Bobo, the giant dumpling under the sand north of the toad village: won by laying his memory to rest (never in a pack).
   // PLACEHOLDER and mine: his stats and Bun Split. The Little Bobos he leaves behind are made in battle.
   c('bobo', 'Bobo', 'neutral', 'L', P(2), 2, 4, [], { prize: 'mem_bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, a Little Bobo (1/1) pops out into each empty lane beside him.' }),
-  c('bobo_mini', 'Little Bobo', 'neutral', 'T', P(0), 1, 1, [], { art: 'bobo', artK: 0.55 }),
+  c('bobo_mini', 'Little Bobo', 'neutral', 'T', P(0), 1, 1, [], { dexOff: true, art: 'bobo', artK: 0.55 }),
   // ...and the Bobos who come out of the sand at Rosie (story only): every card in his game is a Bobo.
-  c('bobo_e', 'Bobo', 'neutral', 'F', P(0), 2, 4, [], { story: true, art: 'bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, Little Bobos pop out beside him.' }),
-  c('bobo_big', 'Big Bobo', 'neutral', 'F', P(0), 2, 7, ['rooted'], { story: true, art: 'bobo', artK: 1.2 }),
+  c('bobo_e', 'Bobo', 'neutral', 'F', P(0), 2, 4, [], { dexOff: true, story: true, art: 'bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, Little Bobos pop out beside him.' }),
+  c('bobo_big', 'Big Bobo', 'neutral', 'F', P(0), 2, 7, ['rooted'], { dexOff: true, story: true, art: 'bobo', artK: 1.2 }),
   // Spored Willow as a boss (story only): she cuddles back.
   c('willow_boss', 'Spored Willow', 'rabbit', 'F', P(0), 2, 9, ['sporecast'], { story: true, onTurn: 'willowheal', text: 'Bad Medicine: at the end of each enemy turn, she heals every other enemy card by 1.' }),
-  c('bobo_steam', 'Steamy Bobo', 'neutral', 'F', P(0), 1, 3, ['thorns'], { story: true, art: 'bobo', artK: 0.75, text: 'Fresh out of the steamer: too hot to touch.' }),
+  c('bobo_steam', 'Steamy Bobo', 'neutral', 'F', P(0), 1, 3, ['thorns'], { dexOff: true, story: true, art: 'bobo', artK: 0.75, text: 'Fresh out of the steamer: too hot to touch.' }),
 
   // ---------- Fungus (enemy-only) ----------
   c('husk', 'Husk', 'fungus', 'F', P(0), 1, 2),
@@ -13990,13 +13990,14 @@ async function sceneMemory() {
 function debugSave(k) {
   const order = CHECKPOINTS.map(c => c.k), at = order.indexOf(k), past = x => at >= order.indexOf(x);
   const sv = SV0(); sv.step = k;
-  let gold = 0; const packs = { frog: 0, rabbit: 0, ultra: 0 };
+  let gold = 0; const packs = { frog: 0, rabbit: 0, mouse: 0, ultra: 0, spore: 0 };
   const lv = id => (ENEMIES[id] && ENEMIES[id].level) || 'Normal';
   const win = (level, mode, f) => {
     const g = REWARD.gold[level] || 30, pc = REWARD.packChance;
     if (mode === 'gold') gold += g;
     else if (mode === 'pack') packs[f || 'frog']++;
-    else { gold += g * (1 - pc); if (f) packs[f] += pc; else { packs.frog += pc / 2; packs.rabbit += pc / 2; } }
+    // a pack won is for the deck played: with no deck named, spread over every deck Rosie has by then (the Mouse deck too)
+    else { gold += g * (1 - pc); if (f) packs[f] += pc; else sv.decks.forEach(d => { packs[d] += pc / sv.decks.length; }); }
   };
   const either = () => (sv.decks.includes('rabbit') ? null : 'frog');
   if (past('fungus')) { sv.tutorial = true; win(lv('tutorial'), 'gold'); }
@@ -14053,6 +14054,7 @@ function debugSave(k) {
   if (past('ducky')) {   // every catch landed (its four packs are not counted here: they'd be opened by now), and the boss
     Object.assign(sv, { fished: CATCHES.length, fishTip: true, bubbleSeen: true, duckySeen: true, ducky: true, ocean: true, step: 'beach' });
     BEACH_FOLK.forEach(f => { sv.wild.push(f.id); win(lv(f.deck), null, null); });
+    for (const c of CATCHES) if (c.pack) packs[c.pack]++;   // what she fished up: a Frog, a Rabbit, a Mouse and an Ultra Rare pack
     sv.clean.push('beach');
     win(lv('ducky_boss'), null, null);
   }
@@ -14071,12 +14073,14 @@ function debugSave(k) {
     Object.assign(sv, { konekoMet: true, visited: ['desert'], bobo: true, step: 'glen' });
     win(lv('bobo_fight'), null, null);
   }
-  return { sv, purse: Math.max(0, Math.round(gold / 5) * 5), packs: { frog: Math.round(packs.frog), rabbit: Math.round(packs.rabbit), mouse: 0, ultra: packs.ultra } };
+  const out = {}; for (const f of Object.keys(packs)) { const n = Math.round(packs[f]); if (n > 0) out[f] = n; }
+  return { sv, purse: Math.max(0, Math.round(gold / 5) * 5), packs: out };
 }
 function debugList() {
   return CHECKPOINTS.map(c => {
-    const d = debugSave(c.k), pk = [d.packs.frog ? `${d.packs.frog} Frog` : '', d.packs.rabbit ? `${d.packs.rabbit} Rabbit` : '', d.packs.ultra ? `${d.packs.ultra} Ultra Rare` : ''].filter(Boolean).join(', ');
-    return `<button class="btn sm dbg-pt" data-w="dbg:${c.k}"><b>${esc(c.t)}</b><small>${esc(c.d)}<br>${d.purse} gold${pk ? ' · ' + pk + ' pack' + (d.packs.frog + d.packs.rabbit + d.packs.ultra > 1 ? 's' : '') : ''}</small></button>`;
+    const d = debugSave(c.k), P = d.packs, n = Object.values(P).reduce((a, b) => a + b, 0);
+    const pk = ['frog', 'rabbit', 'mouse', 'ultra', 'spore'].filter(f => P[f]).map(f => `${P[f]} ${KIND[f]}`).join(', ');
+    return `<button class="btn sm dbg-pt" data-w="dbg:${c.k}"><b>${esc(c.t)}</b><small>${esc(c.d)}<br>${d.purse} gold${pk ? ' · ' + pk + ' pack' + (n > 1 ? 's' : '') : ''}</small></button>`;
   }).join('') + '<button class="btn sm" data-w="dbgBack">← Back</button>';
 }
 // ---------- Koneko, the cat bus: fast travel ----------
@@ -14739,7 +14743,8 @@ const FNAME = { frog: 'Frogs', rabbit: 'Rabbits', mouse: 'Mice', neutral: 'Wild 
 const dexGroup = d => d.spore ? 'spore' : d.faction;
 const DEX_RANK = { L: 0, R: 1, C: 2, T: 3 };
 const dexRank = d => d.unique ? 0 : (DEX_RANK[d.rarity] != null ? DEX_RANK[d.rarity] : 2);
-const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f).map((d, i) => [d, i])
+// dexOff: cards only the enemy plays (Bobo's own Bobos, Little Bobos included): only the Unique Bobo is listed
+const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f && !d.dexOff).map((d, i) => [d, i])
   .sort((a, b) => dexRank(a[0]) - dexRank(b[0]) || a[1] - b[1]).map(x => x[0]));
 const dexGot = id => !!owned(id) || (SV.load && Object.values(SV.load.sideBy || {}).includes(id) && SV.decks.includes(CARDS[id].faction));
 const dexSeen = id => dexGot(id) || !!(cfg.seen && (cfg.seen[id] || (CARDS[id].spore && CARDS[id].art && cfg.seen[CARDS[id].art])));
