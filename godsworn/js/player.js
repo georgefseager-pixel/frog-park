@@ -8,19 +8,14 @@
 
 GW.player = (function () {
   const api = { pos: new THREE.Vector3(0, 0, 17), yaw: Math.PI, speed: 0, radius: 0.35 };
-  const WALK = 1.75, RUN = 4.5;          // metres per second
-  let model, J;
-  const base = {};                       // each joint's resting rotation
+  const WALK = GW.anim.WALK, RUN = GW.anim.RUN;          // metres per second
+  let model, rig;
   const glow = [];                       // materials that carry their own light (the painted face)
-  let phase = 0, moveBlend = 0, runBlend = 0, idleT = 0;
 
   api.build = function (scene) {
-    model = makeProtagonist();
-    J = model.userData;
-    for (const k of ["pelvis", "spine", "neck", "head", "shoulderL", "shoulderR", "elbowL", "elbowR", "hipL", "hipR", "kneeL", "kneeR"]) {
-      base[k] = J[k].rotation.clone();
-    }
-    api.meshCount = GW.build.mergeRig(model, Object.keys(base).map(k => J[k]));
+    model = GW.anim.build({});
+    rig = GW.anim.create(model);
+    api.meshCount = model.userData.meshes.length;
     model.traverse(o => {
       if (o.isMesh && o.material.emissive && o.material.emissive.getHex() !== 0) glow.push({ m: o.material, i: o.material.emissiveIntensity });
     });
@@ -48,34 +43,18 @@ GW.player = (function () {
       GW.world.resolve(api.pos, api.radius);
     }
     api.pos.y = GW.lerp(api.pos.y, GW.world.heightAt(api.pos.x, api.pos.z), GW.ease(14, dt));
-    animate(dt);
+    pose(dt);
+  };
+  // turn on the spot to face a point (when talking to someone)
+  api.face = function (dt, x, z) {
+    api.yaw += GW.angleDelta(api.yaw, Math.atan2(x - api.pos.x, z - api.pos.z)) * GW.ease(7, dt);
+    api.speed = GW.lerp(api.speed, 0, GW.ease(12, dt));
+    pose(dt);
   };
 
-  function animate(dt) {
-    const moving = api.speed > 0.15;
-    moveBlend = GW.lerp(moveBlend, moving ? 1 : 0, GW.ease(9, dt));
-    runBlend = GW.lerp(runBlend, GW.clamp((api.speed - WALK) / (RUN - WALK), 0, 1), GW.ease(7, dt));
-    idleT += dt;
-    if (moving) phase += api.speed * GW.lerp(4.4, 2.5, runBlend) * dt;
-    else phase = GW.lerp(phase, Math.round(phase / Math.PI) * Math.PI, GW.ease(8, dt));   // settle with feet together
-
-    const A = GW.lerp(0.4, 0.72, runBlend) * moveBlend;
-    const s = Math.sin(phase), c = Math.cos(phase);
-    const set = (k, x, y, z) => { J[k].rotation.set(base[k].x + (x || 0), base[k].y + (y || 0), base[k].z + (z || 0)); };
-    set("hipL", -s * A); set("hipR", s * A);
-    set("kneeL", Math.max(0, c) * A * 1.5 + 0.06 * moveBlend); set("kneeR", Math.max(0, -c) * A * 1.5 + 0.06 * moveBlend);
-    const armA = A * GW.lerp(0.75, 1.0, runBlend);
-    set("shoulderL", s * armA); set("shoulderR", -s * armA);
-    const bend = 0.12 * moveBlend + 0.75 * runBlend;
-    set("elbowL", -bend - Math.max(0, -s) * armA * 0.5); set("elbowR", -bend - Math.max(0, s) * armA * 0.5);
-    const breath = Math.sin(idleT * 1.5);
-    set("spine", 0.03 * moveBlend + 0.13 * runBlend + breath * 0.012, s * 0.07 * moveBlend);
-    set("pelvis", 0, -s * 0.05 * moveBlend, c * 0.02 * moveBlend);
-    set("neck", -0.05 * runBlend - breath * 0.008, Math.sin(idleT * 0.43) * 0.07 * (1 - moveBlend));
-    set("head", -0.05 * runBlend, -s * 0.03 * moveBlend + Math.sin(idleT * 0.31 + 1) * 0.06 * (1 - moveBlend));
-
-    const bob = Math.abs(c) * (0.018 + 0.03 * runBlend) * moveBlend;
-    model.position.set(api.pos.x, api.pos.y + bob - 0.012 * moveBlend, api.pos.z);
+  function pose(dt) {
+    const bob = GW.anim.update(rig, dt, api.speed);
+    model.position.set(api.pos.x, api.pos.y + bob, api.pos.z);
     model.rotation.y = api.yaw;
   }
 

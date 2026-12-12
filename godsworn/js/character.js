@@ -1,20 +1,41 @@
 // ============================================================
-// protagonist.js — the young mage protagonist (fantasy game)
+// character.js — the low-poly people of Godsworn Academy
 // ============================================================
 // A stylised low-poly character in a painterly "faceted 3D" look: chunky,
-// angular brown hair built from flat-shaded shards, a pale narrow face with a
-// hand-painted texture (heavy-lidded grey-blue eyes, dark under-eye shadows,
-// a sullen frown), a long neck, and layered robes: white under-collar, grey
-// cross-wrapped kimono, a dark open over-robe with a stand collar, a slate-blue
-// hood/mantle over the shoulders, gold hexagonal clasps joined by a jagged gold
-// chain, red cords with gold tassels, wide sleeves with gold cuff trim.
+// angular hair built from flat-shaded shards, a narrow face with a
+// hand-painted texture, a long neck, and the Academy's layered robes: white
+// under-collar, grey cross-wrapped kimono, a dark open over-robe with a stand
+// collar, a mantle over the shoulders in house colours, hexagonal clasps
+// joined by a jagged chain, cords with tassels, wide sleeves with cuff trim.
 //
-// makeProtagonist() returns a THREE.Group, feet at y = 0, facing +Z, about
-// 1.75 m tall. Joints you can turn (for animation later), all in
-// group.userData: pelvis, spine, neck, head, shoulderL, shoulderR, elbowL,
-// elbowR, hipL, hipR, kneeL, kneeR.
+// makeCharacter(look) builds anyone: `look` (see CHARACTER_LOOK) sets skin,
+// hair colour and style, eyes, brows, mouth, marks, build and house colours.
+// makeProtagonist() is the player, whose look is the defaults.
 //
-// Needs the global THREE (r149, loaded from the CDN like the rest of the game).
+// Returns a THREE.Group, feet at y = 0, facing +Z, about 1.75 m tall.
+// Joints you can turn, all in group.userData: pelvis, spine, neck, head,
+// shoulderL, shoulderR, elbowL, elbowR, hipL, hipR, kneeL, kneeR; also
+// faceMat and hairMat.
+//
+// Needs the global THREE (r149).
+
+// Everything that varies from person to person. These defaults are the
+// protagonist; the cast generator deals out the rest.
+const CHARACTER_LOOK = {
+  skin: "#e2d6c8",                    // face paint base; hands and neck follow it
+  hair: "#46352c", hairStyle: "tousled", hairFlip: false, peaks: 1,
+  eye: ["#8d989d", "#59646a", "#2e3438", "#1e2225"],   // iris, centre to rim
+  open: 0,                            // 0 heavy-lidded .. 1 wide awake
+  smoke: 1, tired: 1, wing: 1,        // shadow round the eyes, under them, liner wing
+  browLift: 0, browInner: 0, browThick: 1,
+  mouth: [0, 0], full: 1, jaw: 1,     // mouth corners (viewer's left, right), lower lip, jaw width
+  freckles: 0, mole: null, scar: null, flush: 0, fringeShade: 1,
+  lining: 0x3c4868, liningDark: 0x2c3550,            // house colours
+  metal: [0xc9a35a, 0x8d6c34], gem: 0x3a2140, cord: 0x7d2a2a, sash: 0x232a3d,
+  lower: "trousers",                  // or "skirt" (long pleated hakama)
+  height: 1, width: 1,
+  faceSize: 2048, seed: 7,
+};
 
 const ProtagonistColors = {
   skin: 0xf0e0d6,
@@ -37,9 +58,16 @@ const ProtagonistColors = {
   cord: 0x7d2a2a,
 };
 
-function makeProtagonist(opts) {
-  opts = opts || {};
-  const C = ProtagonistColors;
+function makeProtagonist() { return makeCharacter({}); }
+
+function makeCharacter(look) {
+  const L = Object.assign({}, CHARACTER_LOOK, look || {});
+  const skinBase = new THREE.Color(L.skin);
+  const tint = (c, r, g, b) => new THREE.Color(Math.min(1, c.r * r), Math.min(1, c.g * g), Math.min(1, c.b * b)).getHex();
+  const C = Object.assign({}, ProtagonistColors, {
+    skin: tint(skinBase, 1.06, 1.047, 1.07),
+    lining: L.lining, liningDark: L.liningDark, gold: L.metal[0], goldDark: L.metal[1], gem: L.gem, cord: L.cord,
+  });
   const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign(
     { color, flatShading: true, roughness: 0.85, metalness: 0 }, extra || {}));
   const M = {
@@ -65,7 +93,7 @@ function makeProtagonist(opts) {
   };
 
   const root = new THREE.Group();
-  root.name = "Protagonist";
+  root.name = "Character";
   const add = (parent, geo, material, x, y, z) => {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x || 0, y || 0, z || 0);
@@ -102,8 +130,8 @@ function makeProtagonist(opts) {
   // models it softly, and it takes no cast shadows from the hair.
   // ---------------------------------------------------------------
   const HS = 0.13; // head scale (head units -> metres); eyes at y = 0
-  const headGeo = makeProtagonistHeadGeometry();
-  const faceTex = makeProtagonistFaceTexture();
+  const headGeo = makeProtagonistHeadGeometry(L.jaw);
+  const faceTex = makeCharacterFaceTexture(L);
   const faceMat = new THREE.MeshStandardMaterial({
     map: faceTex, color: 0xb4b4b4, emissive: 0xffffff, emissiveMap: faceTex, emissiveIntensity: 0.34, roughness: 0.9,
   });
@@ -125,19 +153,19 @@ function makeProtagonist(opts) {
       [0.055, -0.35, 0.752],   // 8 side R
     ];
     const tris = [0, 1, 7, 0, 7, 3, 0, 3, 8, 0, 8, 2, 1, 4, 7, 7, 4, 3, 2, 8, 5, 8, 3, 5, 4, 6, 3, 3, 6, 5];
-    const pos = [], col = [];
-    const skinC = new THREE.Color(0xe2d6c8), peach = new THREE.Color(0xcf9c88);
-    const mix = [0.1, 0.15, 0.15, 0.9, 0.75, 0.75, 1, 0.6, 0.6];
+    // painted by the face texture (front-projected like the face, which
+    // has a peach flush where the nose sits)
+    const pos = [], uv = [];
+    const { span, yMin } = PROTAGONIST_FACE_UV;
     for (const i of tris) {
       pos.push(...v[i]);
-      const c = skinC.clone().lerp(peach, mix[i]);
-      col.push(c.r, c.g, c.b);
+      uv.push(0.5 + v[i][0] / span, (v[i][1] - yMin) / span);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     protagonistAutoSmooth(g, 80);
-    const nose = add(head, g, new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xb4b4b4, emissive: 0x4c4138, roughness: 0.9 }));
+    const nose = add(head, g, faceMat);
     nose.scale.setScalar(HS);
     nose.receiveShadow = false;
   }
@@ -162,8 +190,10 @@ function makeProtagonist(opts) {
   const hair = new THREE.Group();
   hair.scale.setScalar(HS);
   head.add(hair);
-  const hairTex = makeProtagonistHairTexture();
-  const hairMat = new THREE.MeshStandardMaterial({ map: hairTex, vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
+  const hairTex = characterHairTexture();
+  const hairCol = new THREE.Color(L.hair).multiplyScalar(1 / 0.8);
+  hairCol.r = Math.min(1, hairCol.r); hairCol.g = Math.min(1, hairCol.g); hairCol.b = Math.min(1, hairCol.b);
+  const hairMat = new THREE.MeshStandardMaterial({ map: hairTex, color: hairCol, vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide });
   {
     // Base shell over the skull (pushed inside the head at the face)
     const g = new THREE.SphereGeometry(1, 12, 9);
@@ -186,8 +216,14 @@ function makeProtagonist(opts) {
   // pts: the plate's centre line (head units); w: full width; o.face: which
   // way its flat side looks (default: outward from the head); o.widths: width
   // multiplier at each point (default: leaf shape ending in a point)
+  const mirror = L.hairFlip ? -1 : 1;     // a mirrored style is a different-looking person
   const plate = (pts, w, o) => {
-    o = o || {};
+    o = Object.assign({}, o || {});
+    if (mirror < 0) {
+      pts = pts.map(a => [-a[0], a[1], a[2]]);
+      if (o.face) o.face = [-o.face[0], o.face[1], o.face[2]];
+      o.flip = o.flip ? 0 : 1;
+    }
     const P3 = pts.map(a => new THREE.Vector3(a[0], a[1], a[2]));
     const n = P3.length;
     const widths = o.widths || P3.map((_, i) => i === 0 ? 0.75 : i === n - 1 ? 0 : i === n - 2 && n > 3 ? 0.8 : 1);
@@ -231,40 +267,85 @@ function makeProtagonist(opts) {
     return add(hair, g, hairMat);
   };
 
-  // --- Front: the wall of hair rising off the parting to two jagged peaks
-  plate([[0.12, 0.86, 0.62], [-0.04, 1.3, 0.52], [-0.15, 1.72, 0.36]], 0.62, { face: [0, 0.35, 1] });
-  plate([[0.0, 0.9, 0.6], [-0.35, 1.15, 0.5], [-0.62, 1.1, 0.4], [-0.82, 0.9, 0.28]], 0.5, { face: [-0.2, 0.4, 1], flip: 1 });
-  plate([[0.22, 0.88, 0.6], [0.4, 1.18, 0.5], [0.53, 1.42, 0.36]], 0.46, { face: [0.1, 0.35, 1], flip: 1 });
-  plate([[0.3, 0.9, 0.56], [0.62, 1.06, 0.44], [0.9, 0.9, 0.3], [1.1, 0.66, 0.16]], 0.46, { face: [0.3, 0.4, 1] });
-  // --- Fringe: big curtain sweeping left, thin zig-zag strand, right curtain
-  plate([[0.14, 0.92, 0.66], [-0.3, 0.68, 0.76], [-0.76, 0.46, 0.62], [-1.24, 0.46, 0.34]], 0.6, { face: [-0.15, 0.2, 1] });
-  plate([[0.2, 0.88, 0.7], [0.3, 0.62, 0.76], [0.16, 0.5, 0.76], [0.4, 0.27, 0.72]], 0.16, { face: [0, 0, 1], widths: [0.9, 1, 0.8, 0] });
-  plate([[0.4, 0.94, 0.62], [0.62, 0.72, 0.7], [0.74, 0.46, 0.62], [0.74, 0.2, 0.54]], 0.56, { face: [0.2, 0.1, 1], flip: 1 });
-  // --- Curls flicking out beside the cheeks (viewer's left, then right)
-  plate([[-0.8, 0.7, 0.3], [-1.1, 0.5, 0.24], [-1.3, 0.3, 0.14]], 0.4, { face: [-0.6, 0.2, 1], flip: 1 });
-  plate([[-0.74, 0.46, 0.42], [-0.98, 0.16, 0.42], [-1.22, -0.04, 0.34], [-1.48, -0.12, 0.22]], 0.4, { face: [-0.5, 0, 1] });
-  plate([[-0.78, 0.22, 0.36], [-0.96, -0.16, 0.38], [-1.08, -0.42, 0.32], [-1.2, -0.55, 0.24]], 0.4, { face: [-0.5, 0, 1], flip: 1 });
-  plate([[-0.72, -0.02, 0.3], [-0.86, -0.42, 0.34], [-0.84, -0.76, 0.28]], 0.32, { face: [-0.4, 0, 1] });
-  plate([[0.8, 0.6, 0.36], [1.0, 0.4, 0.34], [1.23, 0.16, 0.24]], 0.4, { face: [0.5, 0, 1] });
-  plate([[0.8, 0.32, 0.34], [1.0, -0.04, 0.34], [1.2, -0.28, 0.28], [1.38, -0.34, 0.18]], 0.4, { face: [0.5, 0, 1], flip: 1 });
-  plate([[0.76, -0.04, 0.28], [0.92, -0.44, 0.3], [0.98, -0.78, 0.24]], 0.32, { face: [0.4, 0, 1] });
-  // --- Volume: sides over the ears, the top and the back (facing outward)
-  for (const sx of [-1, 1]) {
-    const f = sx < 0 ? 1 : 0;
-    plate([[sx * 0.9, 0.75, 0.05], [sx * 1.05, 0.3, 0.0], [sx * 1.08, -0.15, -0.02], [sx * 1.25, -0.45, -0.08]], 0.55, { flip: f });
-    plate([[sx * 0.85, 0.7, -0.4], [sx * 1.0, 0.25, -0.45], [sx * 1.02, -0.2, -0.45], [sx * 1.18, -0.5, -0.5]], 0.55, { flip: 1 - f });
-    plate([[sx * 0.45, 1.1, 0.2], [sx * 0.8, 1.18, -0.05], [sx * 1.0, 0.98, -0.25]], 0.5, { flip: f });
-    plate([[sx * 0.35, 1.1, -0.1], [sx * 0.6, 1.3, -0.4], [sx * 0.7, 1.25, -0.75]], 0.55, { flip: 1 - f });
-    plate([[sx * 0.45, 0.8, -0.85], [sx * 0.52, 0.2, -1.0], [sx * 0.55, -0.25, -0.92], [sx * 0.68, -0.5, -1.0]], 0.58, { flip: f });
-    plate([[sx * 0.7, 0.95, -0.55], [sx * 0.88, 0.45, -0.72], [sx * 0.92, -0.05, -0.72], [sx * 1.05, -0.4, -0.78]], 0.55, { flip: 1 - f });
+  // Each style is a set of plates. "tousled" is the protagonist's.
+  const pk = (pts) => pts.map(([x, y, z]) => [x, y > 0.86 ? 0.86 + (y - 0.86) * L.peaks : y, z]);
+  const tousledFront = () => {
+    // the wall of hair rising off the parting to two jagged peaks
+    plate(pk([[0.12, 0.86, 0.62], [-0.04, 1.3, 0.52], [-0.15, 1.72, 0.36]]), 0.62, { face: [0, 0.35, 1] });
+    plate(pk([[0.0, 0.9, 0.6], [-0.35, 1.15, 0.5], [-0.62, 1.1, 0.4], [-0.82, 0.9, 0.28]]), 0.5, { face: [-0.2, 0.4, 1], flip: 1 });
+    plate(pk([[0.22, 0.88, 0.6], [0.4, 1.18, 0.5], [0.53, 1.42, 0.36]]), 0.46, { face: [0.1, 0.35, 1], flip: 1 });
+    plate(pk([[0.3, 0.9, 0.56], [0.62, 1.06, 0.44], [0.9, 0.9, 0.3], [1.1, 0.66, 0.16]]), 0.46, { face: [0.3, 0.4, 1] });
+    // fringe: big curtain sweeping left, thin zig-zag strand, right curtain
+    plate([[0.14, 0.92, 0.66], [-0.3, 0.68, 0.76], [-0.76, 0.46, 0.62], [-1.24, 0.46, 0.34]], 0.6, { face: [-0.15, 0.2, 1] });
+    plate([[0.2, 0.88, 0.7], [0.3, 0.62, 0.76], [0.16, 0.5, 0.76], [0.4, 0.27, 0.72]], 0.16, { face: [0, 0, 1], widths: [0.9, 1, 0.8, 0] });
+    plate([[0.4, 0.94, 0.62], [0.62, 0.72, 0.7], [0.74, 0.46, 0.62], [0.74, 0.2, 0.54]], 0.56, { face: [0.2, 0.1, 1], flip: 1 });
+  };
+  const curls = () => {
+    // curls flicking out beside the cheeks (viewer's left, then right)
+    plate([[-0.8, 0.7, 0.3], [-1.1, 0.5, 0.24], [-1.3, 0.3, 0.14]], 0.4, { face: [-0.6, 0.2, 1], flip: 1 });
+    plate([[-0.74, 0.46, 0.42], [-0.98, 0.16, 0.42], [-1.22, -0.04, 0.34], [-1.48, -0.12, 0.22]], 0.4, { face: [-0.5, 0, 1] });
+    plate([[-0.78, 0.22, 0.36], [-0.96, -0.16, 0.38], [-1.08, -0.42, 0.32], [-1.2, -0.55, 0.24]], 0.4, { face: [-0.5, 0, 1], flip: 1 });
+    plate([[-0.72, -0.02, 0.3], [-0.86, -0.42, 0.34], [-0.84, -0.76, 0.28]], 0.32, { face: [-0.4, 0, 1] });
+    plate([[0.8, 0.6, 0.36], [1.0, 0.4, 0.34], [1.23, 0.16, 0.24]], 0.4, { face: [0.5, 0, 1] });
+    plate([[0.8, 0.32, 0.34], [1.0, -0.04, 0.34], [1.2, -0.28, 0.28], [1.38, -0.34, 0.18]], 0.4, { face: [0.5, 0, 1], flip: 1 });
+    plate([[0.76, -0.04, 0.28], [0.92, -0.44, 0.3], [0.98, -0.78, 0.24]], 0.32, { face: [0.4, 0, 1] });
+  };
+  // volume over the ears, the top and the back (facing outward); k < 1 cuts it shorter
+  const volume = (k) => {
+    const cut = (pts) => pts.map(([x, y, z]) => [x, y < 0.3 ? 0.3 + (y - 0.3) * k : y, z]);
+    for (const sx of [-1, 1]) {
+      const f = sx < 0 ? 1 : 0;
+      plate(cut([[sx * 0.9, 0.75, 0.05], [sx * 1.05, 0.3, 0.0], [sx * 1.08, -0.15, -0.02], [sx * 1.25, -0.45, -0.08]]), 0.55, { flip: f });
+      plate(cut([[sx * 0.85, 0.7, -0.4], [sx * 1.0, 0.25, -0.45], [sx * 1.02, -0.2, -0.45], [sx * 1.18, -0.5, -0.5]]), 0.55, { flip: 1 - f });
+      plate([[sx * 0.45, 1.1, 0.2], [sx * 0.8, 1.18, -0.05], [sx * 1.0, 0.98, -0.25]], 0.5, { flip: f });
+      plate([[sx * 0.35, 1.1, -0.1], [sx * 0.6, 1.3, -0.4], [sx * 0.7, 1.25, -0.75]], 0.55, { flip: 1 - f });
+      plate(cut([[sx * 0.45, 0.8, -0.85], [sx * 0.52, 0.2, -1.0], [sx * 0.55, -0.25, -0.92], [sx * 0.68, -0.5, -1.0]]), 0.58, { flip: f });
+      plate(cut([[sx * 0.7, 0.95, -0.55], [sx * 0.88, 0.45, -0.72], [sx * 0.92, -0.05, -0.72], [sx * 1.05, -0.4, -0.78]]), 0.55, { flip: 1 - f });
+    }
+    plate([[0, 1.12, 0.1], [-0.1, 1.45, -0.2], [-0.05, 1.5, -0.55]], 0.6);
+    plate(cut([[0, 0.8, -0.95], [0, 0.25, -1.1], [0, -0.25, -1.02], [0.04, -0.55, -1.12]]), 0.6);
+  };
+  // combed straight back from the hairline, one strand escaping
+  const sweptTop = () => {
+    for (const x of [-0.56, -0.2, 0.18, 0.54]) {
+      plate([[x * 0.9, 0.86, 0.62], [x, 1.2, 0.36], [x * 1.05, 1.3, -0.1], [x * 1.05, 1.1, -0.62], [x, 0.62, -0.96]], 0.5, { flip: x < 0 ? 1 : 0 });
+    }
+    plate([[0.3, 0.92, 0.66], [0.42, 0.66, 0.76], [0.34, 0.4, 0.76]], 0.14, { face: [0, 0, 1], widths: [0.9, 1, 0] });
+  };
+  const style = L.hairStyle;
+  if (style === "swept") {
+    sweptTop(); volume(0.85);
+  } else if (style === "crop") {
+    // short and neat: a row of little points along the hairline
+    for (const [x, len] of [[-0.62, 0.2], [-0.32, 0.27], [0, 0.22], [0.3, 0.3], [0.6, 0.2]]) {
+      plate([[x, 0.98, 0.58], [x * 1.08 + 0.06, 0.98 - len, 0.7]], 0.44, { face: [x * 0.4, 0.3, 1] });
+    }
+    volume(0.45);
+  } else if (style === "long") {
+    // parted in the middle, curtains framing the face, falling to the shoulders
+    for (const sx of [-1, 1]) {
+      const f = sx < 0 ? 1 : 0;
+      plate([[sx * 0.04, 1.0, 0.64], [sx * 0.45, 0.8, 0.74], [sx * 0.78, 0.34, 0.62], [sx * 0.9, -0.4, 0.46], [sx * 0.95, -1.3, 0.3], [sx * 0.98, -2.0, 0.18]],
+        0.55, { face: [sx * 0.35, 0.15, 1], flip: f, widths: [0.75, 1, 1, 1, 0.9, 0] });
+      plate([[sx * 0.95, 0.7, 0.0], [sx * 1.1, -0.1, -0.08], [sx * 1.15, -1.1, -0.14], [sx * 1.15, -2.1, -0.2]], 0.62, { flip: 1 - f });
+      plate([[sx * 0.55, 0.85, -0.85], [sx * 0.62, -0.2, -1.06], [sx * 0.64, -1.2, -1.06], [sx * 0.62, -2.2, -0.98]], 0.64, { flip: f });
+    }
+    plate([[0, 0.8, -0.95], [0, -0.2, -1.12], [0, -1.2, -1.1], [0, -2.25, -1.0]], 0.64);
+    volume(1);
+  } else if (style === "tail") {
+    // swept back and tied
+    sweptTop(); volume(0.5);
+    plate([[0, 0.55, -1.02], [0.02, 0.2, -1.3], [0.05, -0.5, -1.44], [0.02, -1.4, -1.38], [0, -2.0, -1.26]], 0.44, { face: [0, 0, -1] });
+    plate([[0, 0.5, -1.0], [-0.08, 0.1, -1.26], [-0.1, -0.7, -1.34], [-0.06, -1.6, -1.26]], 0.32, { face: [-0.3, 0, -1], flip: 1 });
+    add(hair, new THREE.BoxGeometry(0.3, 0.14, 0.24), mat(L.cord), 0, 0.42, -1.12);
+  } else {
+    tousledFront(); curls(); volume(1);
   }
-  plate([[0, 1.12, 0.1], [-0.1, 1.45, -0.2], [-0.05, 1.5, -0.55]], 0.6);
-  plate([[0, 0.8, -0.95], [0, 0.25, -1.1], [0, -0.25, -1.02], [0.04, -0.55, -1.12]], 0.6);
 
   // ---------------------------------------------------------------
   // Neck
   // ---------------------------------------------------------------
-  add(neck, new THREE.CylinderGeometry(0.027, 0.034, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xdcc8bf, roughness: 0.8 }), 0, 0.06, -0.008);
+  add(neck, new THREE.CylinderGeometry(0.027, 0.034, 0.24, 8), new THREE.MeshStandardMaterial({ color: tint(skinBase, 0.973, 0.935, 0.955), roughness: 0.8 }), 0, 0.06, -0.008);
 
   // ---------------------------------------------------------------
   // Torso: kimono, collars, over-robe, mantle, clasps
@@ -284,11 +365,18 @@ function makeProtagonist(opts) {
   // Sash at the waist
   const sashGeo = new THREE.CylinderGeometry(0.138, 0.135, 0.075, 10);
   sashGeo.scale(1, 1, 0.72);
-  add(spine, sashGeo, M.trousers, 0, 0.02, 0);
-  // Kimono skirt down to the knee (under the robe)
-  const skirtGeo = new THREE.CylinderGeometry(0.135, 0.19, 0.42, 10, 1, true);
-  skirtGeo.scale(1, 1, 0.75);
-  const skirt = add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, -0.13, 0);
+  add(spine, sashGeo, mat(L.sash), 0, 0.02, 0);
+  if (L.lower === "skirt") {
+    // long pleated hakama, nearly to the ankle
+    const hk = new THREE.CylinderGeometry(0.14, 0.27, 0.78, 12, 1, true);
+    hk.scale(1, 1, 0.78);
+    add(pelvis, hk, mat(C.trousers, { side: THREE.DoubleSide }), 0, -0.36, 0);
+  } else {
+    // kimono skirt down to the knee (under the robe)
+    const skirtGeo = new THREE.CylinderGeometry(0.135, 0.19, 0.42, 10, 1, true);
+    skirtGeo.scale(1, 1, 0.75);
+    add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, -0.13, 0);
+  }
 
   // Cross-collar: white under-collar, then grey kimono overlap (left over right)
   const zf = 0.104; // chest front surface
@@ -459,7 +547,7 @@ function makeProtagonist(opts) {
     thumb.rotation.z = s * 0.4;
     return { shoulder, elbow };
   };
-  const L = arm(1), R = arm(-1);
+  const L_ = arm(1), R_ = arm(-1);
 
   // ---------------------------------------------------------------
   // Legs: dark trousers and boots
@@ -494,9 +582,21 @@ function makeProtagonist(opts) {
   LL.hip.rotation.z = 0.02;
   RL.hip.rotation.z = -0.035;
 
+  // Build: broader or narrower through the body, taller or shorter overall
+  if (L.width !== 1) {
+    const joints = new Set([neck, L_.shoulder, R_.shoulder]);
+    for (const c of spine.children.concat(pelvis.children)) {
+      if (joints.has(c) || c === spine || c === LL.hip || c === RL.hip) continue;
+      c.position.x *= L.width; c.scale.x *= L.width;
+    }
+    L_.shoulder.position.x *= L.width; R_.shoulder.position.x *= L.width;
+  }
+  root.scale.setScalar(L.height);
+
   root.userData = {
+    faceMat, hairMat, look: L,
     pelvis, spine, neck, head, hair,
-    shoulderL: L.shoulder, shoulderR: R.shoulder, elbowL: L.elbow, elbowR: R.elbow,
+    shoulderL: L_.shoulder, shoulderR: R_.shoulder, elbowL: L_.elbow, elbowR: R_.elbow,
     hipL: LL.hip, hipR: RL.hip, kneeL: LL.knee, kneeR: RL.knee,
   };
   return root;
@@ -524,8 +624,11 @@ const PROTAGONIST_HEAD_ROWS = [
 ];
 const PROTAGONIST_FACE_UV = { span: 2.5, yMin: -1.35 }; // head units across the texture, and its bottom edge
 
-function makeProtagonistHeadGeometry() {
+function makeProtagonistHeadGeometry(jaw) {
+  jaw = jaw || 1;
   const rings = PROTAGONIST_HEAD_ROWS.map(([y, half]) => {
+    const k = y < -0.3 ? 1 + (jaw - 1) * Math.min(1, (-0.3 - y) / 0.6) : 1;   // broader or finer below the cheeks
+    half = half.map(([x, z]) => [x * k, z]);
     const ring = half.map(([x, z]) => [x, y, z]);
     for (let i = half.length - 2; i >= 1; i--) ring.push([-half[i][0], y, half[i][1]]);
     return ring; // front centre, round the +X side to the back, back round the -X side
@@ -617,45 +720,51 @@ function protagonistAutoSmooth(g, deg) {
 // Streaked hair texture: lighter and darker strands running along each
 // plate (v runs root to tip), like brushed or carved wood.
 // ------------------------------------------------------------------
-function makeProtagonistHairTexture() {
+// Grey, so one texture serves every hair colour (the material tints it).
+let CHARACTER_HAIR_TEX = null;
+function characterHairTexture() {
+  if (CHARACTER_HAIR_TEX) return CHARACTER_HAIR_TEX;
   const W = 256, H = 256;
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
-  g.fillStyle = "#46332a";
+  g.fillStyle = "#d0d0d0";
   g.fillRect(0, 0, W, H);
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 46; i++) {
     const x = rnd() * W, w = 2 + rnd() * 9;
-    g.fillStyle = rnd() < 0.55 ? `rgba(34,23,18,${0.25 + rnd() * 0.45})` : `rgba(150,116,94,${0.2 + rnd() * 0.4})`;
+    g.fillStyle = rnd() < 0.55 ? `rgba(70,70,70,${0.25 + rnd() * 0.45})` : `rgba(255,255,255,${0.2 + rnd() * 0.4})`;
     g.fillRect(x, 0, w, H);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  CHARACTER_HAIR_TEX = tex;
   return tex;
 }
 
 // ------------------------------------------------------------------
 // Hand-painted face texture, front-projected at one scale both ways
 // (PROTAGONIST_FACE_UV). All coordinates below are head units: x right,
-// y up, eyes at y = 0. Measured off the concept: wide-set, half-shut eyes
-// under thick liner and heavy dusky shadow, low scowling brows that nearly
-// touch them, only a hint of nose, a small downturned mouth.
+// y up, eyes at y = 0. The defaults paint the protagonist: wide-set,
+// half-shut eyes under thick liner and heavy dusky shadow, low scowling
+// brows that nearly touch them, only a hint of nose, a small downturned
+// mouth. Shading is laid on by multiplying, so it darkens any skin tone in
+// proportion; lips and nose are tinted from the skin.
 // ------------------------------------------------------------------
-function makeProtagonistFaceTexture() {
-  const S = 2048;
+function makeCharacterFaceTexture(look, size) {
+  const L = Object.assign({}, CHARACTER_LOOK, look || {});
+  const S = size || L.faceSize;
   const cv = document.createElement("canvas");
   cv.width = S; cv.height = S;
   const g = cv.getContext("2d");
   const { span, yMin } = PROTAGONIST_FACE_UV;
   const K = S / span; // pixels per head unit
   const P = (x, y) => [(0.5 + x / span) * S, (1 - (y - yMin) / span) * S];
-  const path = (pts, close) => {
-    g.beginPath();
-    pts.forEach((p, i) => { const [cx, cy] = P(p[0], p[1]); i ? g.lineTo(cx, cy) : g.moveTo(cx, cy); });
-    if (close) g.closePath();
-  };
+  const sk = new THREE.Color(L.skin);
+  const skinRGB = (r, gg, b, a) => `rgba(${Math.round(Math.min(255, sk.r * 255 * r))},${Math.round(Math.min(255, sk.g * 255 * gg))},${Math.round(Math.min(255, sk.b * 255 * b))},${a})`;
+  let seed = (L.seed * 9301 + 49297) % 233280 || 1;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // smooth curve: starts and ends on the first/last point, rounds the rest
   const curve = (pts, close) => {
     const q = pts.map(p => P(p[0], p[1]));
@@ -677,6 +786,7 @@ function makeProtagonistFaceTexture() {
     }
   };
   const blob = (x, y, rx, ry, rgb, alpha) => {
+    if (alpha <= 0.005) return;
     const [cx, cy] = P(x, y);
     g.save();
     g.translate(cx, cy); g.scale(1, ry / rx);
@@ -689,93 +799,116 @@ function makeProtagonistFaceTexture() {
     g.restore();
   };
   const disc = (x, y, r, fill) => { const [cx, cy] = P(x, y); g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r * K, 0, Math.PI * 2); g.fill(); };
+  const shade = (on) => { g.globalCompositeOperation = on ? "multiply" : "source-over"; };
 
-  // --- skin: pale, slightly cool
-  g.fillStyle = "#e2d6c8";
+  // --- skin
+  g.fillStyle = "#" + sk.getHexString();
   g.fillRect(0, 0, S, S);
+  shade(true);
   // shadow cast by the fringe
-  const top = g.createLinearGradient(0, P(0, 0.95)[1], 0, P(0, 0.42)[1]);
-  top.addColorStop(0, "rgba(70,50,46,0.55)");
-  top.addColorStop(1, "rgba(70,50,46,0)");
-  g.fillStyle = top; g.fillRect(0, 0, S, P(0, 0.42)[1]);
+  if (L.fringeShade > 0) {
+    const top = g.createLinearGradient(0, P(0, 0.95)[1], 0, P(0, 0.42)[1]);
+    top.addColorStop(0, `rgba(70,50,46,${0.55 * L.fringeShade})`);
+    top.addColorStop(1, "rgba(70,50,46,0)");
+    g.fillStyle = top; g.fillRect(0, 0, S, P(0, 0.42)[1]);
+  }
   // soft modelling: under the cheekbones, round the mouth and chin
   blob(-0.5, -0.5, 0.2, 0.26, "150,124,124", 0.2);
   blob(0.5, -0.5, 0.2, 0.26, "150,124,124", 0.2);
   blob(0, -0.84, 0.16, 0.07, "150,118,116", 0.3);
   blob(0, -0.5, 0.07, 0.07, "170,128,122", 0.22);
+  if (L.flush) { blob(-0.48, -0.36, 0.2, 0.13, "225,120,120", 0.3 * L.flush); blob(0.48, -0.36, 0.2, 0.13, "225,120,120", 0.3 * L.flush); }
+  shade(false);
+  // the nose tip's peach flush (the nose mesh is painted from this spot)
+  blob(0, -0.395, 0.095, 0.085, skinRGB(0.9, 0.68, 0.6, 1).slice(5, -3), 0.95);
+  if (L.freckles) {
+    shade(true);
+    const n = Math.round(70 * L.freckles);
+    for (let i = 0; i < n; i++) {
+      const x = (rnd() - 0.5) * 1.15, y = -0.12 - rnd() * 0.42 - Math.abs(x) * 0.15;
+      if (Math.abs(x) < 0.07 && y < -0.3) continue;
+      disc(x, y, 0.006 + rnd() * 0.009, `rgba(160,104,80,${0.22 + rnd() * 0.3})`);
+    }
+    shade(false);
+  }
 
+  const lo = 0.035 * L.open;              // how much higher the upper lid sits
   for (const s of [-1, 1]) {
     const ey = -0.03;
-    // --- heavy dusky shadow all round the eye
-    blob(s * 0.42, ey + 0.08, 0.38, 0.22, "98,66,64", 0.62);
-    blob(s * 0.42, ey - 0.14, 0.32, 0.13, "92,62,68", 0.62);
-    blob(s * 0.15, ey - 0.02, 0.11, 0.18, "105,72,70", 0.5);
-    blob(s * 0.66, ey - 0.02, 0.11, 0.13, "88,58,58", 0.5);
+    shade(true);
+    // --- dusky shadow all round the eye
+    blob(s * 0.42, ey + 0.08, 0.38, 0.22, "98,66,64", 0.62 * L.smoke);
+    blob(s * 0.42, ey - 0.14, 0.32, 0.13, "92,62,68", 0.62 * L.tired);
+    blob(s * 0.15, ey - 0.02, 0.11, 0.18, "105,72,70", 0.5 * L.smoke);
+    blob(s * 0.66, ey - 0.02, 0.11, 0.13, "88,58,58", 0.5 * L.smoke);
 
-    // --- the eye: wide, half shut, upper lid dropping to the inner corner
-    const inner = [s * 0.17, ey - 0.05], outer = [s * 0.66, ey + 0.02];
-    const upper = [inner, [s * 0.27, ey + 0.012], [s * 0.42, ey + 0.046], [s * 0.57, ey + 0.046], outer];
+    // --- the eye: wide, upper lid dropping to the inner corner
+    const inner = [s * 0.17, ey - 0.05 + lo * 0.2], outer = [s * 0.66, ey + 0.02 + lo * 0.4];
+    const upper = [inner, [s * 0.27, ey + 0.012 + lo], [s * 0.42, ey + 0.046 + lo], [s * 0.57, ey + 0.046 + lo], outer];
     const lower = [outer, [s * 0.58, ey - 0.066], [s * 0.42, ey - 0.086], [s * 0.27, ey - 0.08], inner];
     const eyeShape = () => {
       const q = upper.concat(lower.slice(1)).map(p => P(p[0], p[1]));
       g.beginPath();
       g.moveTo(q[0][0], q[0][1]);
-      // upper lid
       g.bezierCurveTo(q[1][0], q[1][1], q[2][0], q[2][1], (q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2);
       g.quadraticCurveTo(q[3][0], q[3][1], q[4][0], q[4][1]);
-      // lower lid
       g.quadraticCurveTo(q[5][0], q[5][1], (q[5][0] + q[6][0]) / 2, (q[5][1] + q[6][1]) / 2);
       g.bezierCurveTo(q[6][0], q[6][1], q[7][0], q[7][1], q[8][0], q[8][1]);
       g.closePath();
     };
-    // dusky upper lid: everything between the lash line and the brow
     // Soft-edged shading. Canvas blur filters are missing on older iPhones,
     // so each shape is drawn off to the side and only its blurred shadow
     // lands on the picture; that works everywhere.
     const FAR = 20000;
     g.save();
-    g.shadowBlur = Math.round(0.018 * K) * 2; g.shadowOffsetX = FAR;
+    g.shadowBlur = Math.max(1, Math.round(0.018 * K)) * 2; g.shadowOffsetX = FAR;
     g.translate(-FAR, 0);
     g.fillStyle = "#000";
-    g.shadowColor = "rgba(78,52,50,0.6)";
-    curve([inner, [s * 0.27, ey + 0.012], [s * 0.42, ey + 0.046], [s * 0.57, ey + 0.046], outer, [s * 0.72, ey + 0.08],
-      [s * 0.6, ey + 0.16], [s * 0.42, ey + 0.16], [s * 0.26, ey + 0.09], [s * 0.15, ey + 0.0]], true);
+    // dusky upper lid: everything between the lash line and the brow
+    g.shadowColor = `rgba(78,52,50,${0.6 * L.smoke})`;
+    curve([inner, upper[1], upper[2], upper[3], outer, [s * 0.72, ey + 0.08 + lo],
+      [s * 0.6, ey + 0.16 + lo], [s * 0.42, ey + 0.16 + lo], [s * 0.26, ey + 0.09 + lo], [s * 0.15, ey + 0.0]], true);
     g.fill();
     // dark crescent under the eye
-    g.shadowColor = "rgba(84,56,60,0.5)";
+    g.shadowColor = `rgba(84,56,60,${0.5 * L.tired})`;
     curve([[s * 0.2, ey - 0.075], [s * 0.3, ey - 0.095], [s * 0.45, ey - 0.105], [s * 0.6, ey - 0.085], [s * 0.67, ey - 0.03],
       [s * 0.62, ey - 0.14], [s * 0.45, ey - 0.17], [s * 0.28, ey - 0.15]], true);
     g.fill();
     g.restore();
-    g.fillStyle = "#b9b0ab";
+    shade(false);
+    const white = new THREE.Color(0xb9b0ab).lerp(sk, 0.18);
+    g.fillStyle = "#" + white.getHexString();
     eyeShape(); g.fill();
     g.save();
     eyeShape(); g.clip();
     // iris fills most of the opening; the lid cuts its top off
-    const ix = s * 0.4, iy = ey - 0.004, ir = 0.092;
+    const ix = s * 0.4, iy = ey - 0.004 + lo * 0.4, ir = 0.092;
     const [cx, cy] = P(ix, iy);
     const ig = g.createRadialGradient(cx, cy + ir * K * 0.25, ir * K * 0.15, cx, cy, ir * K);
-    ig.addColorStop(0, "#8d989d"); ig.addColorStop(0.6, "#59646a"); ig.addColorStop(0.92, "#2e3438"); ig.addColorStop(1, "#1e2225");
+    ig.addColorStop(0, L.eye[0]); ig.addColorStop(0.6, L.eye[1]); ig.addColorStop(0.92, L.eye[2]); ig.addColorStop(1, L.eye[3]);
     g.fillStyle = ig;
     g.beginPath(); g.arc(cx, cy, ir * K, 0, Math.PI * 2); g.fill();
     disc(ix, iy, 0.046, "#15171a");
     disc(ix + 0.035, iy + 0.012, 0.012, "rgba(255,255,255,0.7)");
     // the lid's shadow over the top of the eyeball
-    const ty = P(0, ey + 0.052)[1];
+    const ty = P(0, ey + 0.052 + lo)[1];
     const lg = g.createLinearGradient(0, ty, 0, ty + 0.11 * K);
-    lg.addColorStop(0, "rgba(38,24,24,0.95)"); lg.addColorStop(0.5, "rgba(38,24,24,0.55)"); lg.addColorStop(1, "rgba(38,24,24,0)");
+    lg.addColorStop(0, "rgba(38,24,24,0.95)"); lg.addColorStop(0.5, `rgba(38,24,24,${0.3 + 0.25 * (1 - L.open)})`); lg.addColorStop(1, "rgba(38,24,24,0)");
     g.fillStyle = lg; g.fillRect(cx - 0.4 * K, ty, 0.8 * K, 0.11 * K);
-    // and a little shade at each corner
+    shade(true);
     blob(inner[0], inner[1], 0.07, 0.07, "70,45,45", 0.5);
     blob(outer[0], outer[1], 0.08, 0.07, "60,40,40", 0.55);
+    shade(false);
     g.restore();
 
-    // --- thick upper liner: thin at the inner corner, heavy outside, short wing
+    // --- upper liner: thin at the inner corner, heavier outside, a wing
     g.fillStyle = "#1e1412";
     {
+      const w = L.wing;
       const lash = [
-        inner, [s * 0.27, ey + 0.022], [s * 0.42, ey + 0.058], [s * 0.57, ey + 0.058], [s * 0.67, ey + 0.03], [s * 0.725, ey + 0.04],
-        [s * 0.68, ey - 0.005], [s * 0.6, ey + 0.014], [s * 0.57, ey + 0.02], [s * 0.42, ey + 0.018], [s * 0.28, ey - 0.012],
+        inner, [s * 0.27, ey + 0.022 + lo], [s * 0.42, ey + 0.058 + lo], [s * 0.57, ey + 0.058 + lo], [s * 0.67, ey + 0.03 + lo * 0.5],
+        [s * (0.67 + 0.055 * w), ey + 0.03 + 0.012 * w + lo * 0.5],
+        [s * 0.68, ey - 0.005 + lo * 0.4], [s * 0.6, ey + 0.014 + lo], [s * 0.57, ey + 0.02 + lo], [s * 0.42, ey + 0.018 + lo], [s * 0.28, ey - 0.012 + lo * 0.6],
       ];
       curve(lash, true); g.fill();
     }
@@ -786,32 +919,57 @@ function makeProtagonistFaceTexture() {
     g.strokeStyle = "rgba(90,58,58,0.45)"; g.lineWidth = 0.008 * K;
     curve([[s * 0.3, ey - 0.085], [s * 0.22, ey - 0.075], [s * 0.17, ey - 0.05]]); g.stroke();
 
-    // --- brows: thick, inner ends dragged low over the eyes, arched outside
-    g.fillStyle = "#2c1f19";
-    curve([
-      [s * 0.07, 0.07], [s * 0.2, 0.135], [s * 0.42, 0.205], [s * 0.6, 0.215], [s * 0.74, 0.16],
-      [s * 0.71, 0.135], [s * 0.58, 0.14], [s * 0.42, 0.125], [s * 0.26, 0.055], [s * 0.11, -0.015],
-    ], true);
+    // --- brows: inner ends low over the eyes unless lifted, arched outside
+    const bl = (x, y) => [s * x, y + L.browLift + L.browInner * Math.max(0, 1 - x / 0.62)];
+    const topLine = [[0.07, 0.07], [0.2, 0.135], [0.42, 0.205], [0.6, 0.215], [0.74, 0.16]];
+    const botLine = [[0.71, 0.135], [0.58, 0.14], [0.42, 0.125], [0.26, 0.055], [0.11, -0.015]];
+    const tAt = (x) => { // top line's height at x, for thinning the brow toward it
+      for (let i = 0; i < topLine.length - 1; i++) {
+        const [x0, y0] = topLine[i], [x1, y1] = topLine[i + 1];
+        if (x >= x0 && x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+      }
+      return x < 0.07 ? 0.07 : 0.16;
+    };
+    g.fillStyle = L.brow || "#2c1f19";
+    curve(topLine.map(([x, y]) => bl(x, y)).concat(botLine.map(([x, y]) => bl(x, tAt(x) + (y - tAt(x)) * L.browThick))), true);
     g.fill();
   }
-  // frown shadow between the brows
-  blob(0, 0.1, 0.09, 0.12, "120,84,82", 0.3);
-  // --- mouth: small, closed, corners pulled down; fuller lower lip
-  const my = -0.66;
-  g.fillStyle = "rgba(150,104,96,0.8)";   // upper lip
-  curve([[-0.15, my - 0.02], [-0.07, my + 0.028], [-0.02, my + 0.02], [0, my + 0.012], [0.02, my + 0.02], [0.07, my + 0.028], [0.15, my - 0.02],
-    [0.07, my - 0.004], [0, my - 0.008], [-0.07, my - 0.004]], true);
+  // frown shadow between the brows (less of it when the brows are lifted)
+  shade(true);
+  blob(0, 0.1, 0.09, 0.12, "120,84,82", 0.3 * Math.max(0, 1 - L.browInner * 8));
+  shade(false);
+
+  // --- marks
+  if (L.mole) disc(L.mole[0], L.mole[1], 0.018, skinRGB(0.35, 0.25, 0.22, 0.85));
+  if (L.scar) {
+    const [x0, y0, x1, y1] = L.scar === "brow" ? [0.52, 0.36, 0.36, -0.02] : [0.36, -0.28, 0.62, -0.64];
+    g.lineCap = "round";
+    g.strokeStyle = skinRGB(0.72, 0.6, 0.58, 0.55); g.lineWidth = 0.034 * K;
+    curve([[x0, y0], [(x0 + x1) / 2 + 0.02, (y0 + y1) / 2], [x1, y1]]); g.stroke();
+    g.strokeStyle = skinRGB(1.12, 1.02, 1.0, 0.95); g.lineWidth = 0.016 * K;
+    curve([[x0, y0], [(x0 + x1) / 2 + 0.02, (y0 + y1) / 2], [x1, y1]]); g.stroke();
+  }
+
+  // --- mouth: small and closed; corners down (protagonist) or lifted
+  const my = -0.66, [cl, cr] = L.mouth, f = L.full;
+  const c = (x, y) => [x, y + (x < 0 ? cl : cr) * Math.min(1, Math.abs(x) / 0.14)];
+  g.fillStyle = skinRGB(0.664, 0.486, 0.48, 0.8);   // upper lip
+  curve([c(-0.15, my - 0.02), c(-0.07, my + 0.028), c(-0.02, my + 0.02), [0, my + 0.012], c(0.02, my + 0.02), c(0.07, my + 0.028), c(0.15, my - 0.02),
+    c(0.07, my - 0.004), [0, my - 0.008], c(-0.07, my - 0.004)], true);
   g.fill();
-  g.fillStyle = "rgba(186,140,128,0.75)";  // lower lip
-  curve([[-0.135, my - 0.018], [-0.07, my - 0.006], [0, my - 0.01], [0.07, my - 0.006], [0.135, my - 0.018], [0.075, my - 0.058], [0, my - 0.066], [-0.075, my - 0.058]], true);
+  g.fillStyle = skinRGB(0.823, 0.654, 0.64, 0.75);  // lower lip
+  curve([c(-0.135, my - 0.018), c(-0.07, my - 0.006), [0, my - 0.01], c(0.07, my - 0.006), c(0.135, my - 0.018),
+    c(0.075, my - 0.006 - 0.052 * f), [0, my - 0.01 - 0.056 * f], c(-0.075, my - 0.006 - 0.052 * f)], true);
   g.fill();
-  g.strokeStyle = "#6a3c3a"; g.lineWidth = 0.011 * K;
-  curve([[-0.155, my - 0.026], [-0.08, my - 0.004], [0, my - 0.009], [0.08, my - 0.004], [0.155, my - 0.026]]);
+  g.strokeStyle = skinRGB(0.47, 0.28, 0.29, 1); g.lineWidth = 0.011 * K;
+  curve([c(-0.155, my - 0.026), c(-0.08, my - 0.004), [0, my - 0.009], c(0.08, my - 0.004), c(0.155, my - 0.026)]);
   g.stroke();
+  shade(true);
   blob(0, my - 0.1, 0.1, 0.035, "150,112,110", 0.3);
+  shade(false);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 8;
   return tex;
 }
-if (typeof module !== "undefined") module.exports = { makeProtagonist, ProtagonistColors };
+if (typeof module !== "undefined") module.exports = { makeCharacter, makeProtagonist, makeCharacterFaceTexture, CHARACTER_LOOK, ProtagonistColors };

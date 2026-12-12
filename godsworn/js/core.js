@@ -49,6 +49,8 @@ GW.newState = function () {
     player: { x: 0, z: 17, yaw: Math.PI },   // just inside the gate, facing the hall
     arrived: false,              // has the arrival scene played
     seen: {},                    // things examined
+    bonds: {},                   // what each student thinks of you, and what you know of them (talk.js)
+    rumours: [],                 // rumours heard about the Academy
     settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
   };
 };

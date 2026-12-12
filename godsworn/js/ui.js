@@ -14,7 +14,7 @@ GW.ui = (function () {
   api.init = function () {
     for (const id of ["hud", "clock-day", "clock-time", "clock-place", "btn-menu", "btn-act", "act-label", "hint", "toast",
       "card", "card-title", "card-text", "card-next", "title", "btn-begin", "btn-continue", "menu", "btn-resume",
-      "btn-quality", "btn-full", "btn-restart", "menu-note", "title-note", "fade", "error"]) el[id] = $(id);
+      "btn-quality", "btn-full", "btn-restart", "menu-note", "title-note", "fade", "error", "btn-journal", "talk", "journal"]) el[id] = $(id);
     // Buttons answer the moment they're touched (and still work while
     // another thumb is holding the joystick, which "click" does not on iOS)
     const press = (id, fn) => el[id].addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => { e.preventDefault(); e.stopPropagation(); fn(); });
@@ -47,6 +47,7 @@ GW.ui = (function () {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el["toast"].classList.remove("on"), 4200);
   };
+  api.toastOn = () => el["toast"].classList.contains("on");
   api.hint = function (text, seconds) {
     el["hint"].textContent = text; api.show("hint", true);
     clearTimeout(hintTimer);

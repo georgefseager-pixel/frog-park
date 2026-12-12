@@ -198,70 +198,130 @@ GW.build = (function () {
   }
 
   // ---------- Welding a character ----------
-  // A character model is built from a hundred-odd little meshes, which is far
-  // too many for a phone to draw (and every student will be one of these).
-  // This welds them down to a few meshes per moving joint: plain coloured
-  // parts become one vertex-coloured mesh; textured or glowing parts are
-  // welded with others that share their material.
-  function mergeRig(root, joints) {
-    const keep = new Set(joints); keep.add(root);
+  // A character is built from about a hundred and thirty little meshes,
+  // far too many for a phone to draw a crowd of. skinRig welds them into
+  // three skinned meshes (body, face, hair) that the joints still move:
+  // each vertex is tied to the joint its piece hung from. Every joint
+  // group becomes a bone, so code that turns joints keeps working.
+  const flipWinding = (g) => {
+    for (const name of ["position", "normal", "uv", "color"]) {
+      const a = g.attributes[name];
+      if (!a) continue;
+      const k = a.itemSize, arr = a.array;
+      for (let t = 0; t < a.count; t += 3) {
+        for (let j = 0; j < k; j++) {
+          const i1 = (t + 1) * k + j, i2 = (t + 2) * k + j, tmp = arr[i1];
+          arr[i1] = arr[i2]; arr[i2] = tmp;
+        }
+      }
+    }
+    const n = g.attributes.normal;
+    if (n) for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i];
+  };
+  const flatNormals = (g) => {
+    const p = g.attributes.position.array, n = new Float32Array(p.length);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let i = 0; i < p.length; i += 9) {
+      a.fromArray(p, i); b.fromArray(p, i + 3); c.fromArray(p, i + 6);
+      b.sub(a); c.sub(a); b.cross(c).normalize();
+      for (let k = 0; k < 3; k++) b.toArray(n, i + k * 3);
+    }
+    g.setAttribute("normal", new THREE.BufferAttribute(n, 3));
+  };
+
+  function skinRig(root, joints, o) {
+    o = o || {};
+    const bones = [root].concat(joints);
+    const boneIndex = new Map(bones.map((b, i) => [b, i]));
+    const faceMat = root.userData.faceMat, hairMat = root.userData.hairMat;
     root.updateMatrixWorld(true);
+    const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
     const meshes = [];
-    root.traverse(o => { if (o.isMesh) meshes.push(o); });
-    const buckets = new Map();
-    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), c = new THREE.Color();
+    root.traverse(m => { if (m.isMesh) meshes.push(m); });
+    const buckets = { body: [], face: [], hair: [] };
+    const rel = new THREE.Matrix4(), col = new THREE.Color();
     for (const m of meshes) {
       let joint = m.parent;
-      while (!keep.has(joint)) joint = joint.parent;
+      while (!boneIndex.has(joint)) joint = joint.parent;
       const mat = m.material;
-      const special = mat.map || mat.emissiveMap || mat.transparent || (mat.emissive && mat.emissive.getHex() !== 0);
-      const kind = special ? mat.uuid : ["plain", mat.side, mat.flatShading ? 1 : 0, mat.metalness > 0.3 ? 1 : 0].join(":");
-      const key = joint.uuid + "|" + kind + "|" + (m.receiveShadow ? 1 : 0) + (m.castShadow ? 1 : 0);
-      let b = buckets.get(key);
-      if (!b) { b = { joint, mat, special, parts: [], receive: m.receiveShadow, cast: m.castShadow }; buckets.set(key, b); }
-      rel.copy(inv.copy(joint.matrixWorld).invert()).multiply(m.matrixWorld);
-      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(rel);
-      b.parts.push({ g, color: special ? null : mat.color });
-    }
-    for (const m of meshes) { m.parent.remove(m); m.geometry.dispose(); }
-    let count = 0;
-    for (const b of buckets.values()) {
-      let n = 0;
-      for (const p of b.parts) n += p.g.attributes.position.count;
-      const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-      let o = 0;
-      for (const p of b.parts) {
-        const a = p.g.attributes, k = a.position.count;
-        pos.set(a.position.array, o * 3);
-        if (a.normal) nrm.set(a.normal.array, o * 3);
-        if (a.uv) uv.set(a.uv.array, o * 2);
-        for (let i = 0; i < k; i++) {
-          if (a.color) c.fromBufferAttribute(a.color, i); else c.setRGB(1, 1, 1);
-          if (p.color) c.multiply(p.color);
-          col[(o + i) * 3] = c.r; col[(o + i) * 3 + 1] = c.g; col[(o + i) * 3 + 2] = c.b;
+      const kind = mat === faceMat ? "face" : mat === hairMat ? "hair" : "body";
+      let g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone());
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.applyMatrix4(rel.multiplyMatrices(rootInv, m.matrixWorld));
+      if (kind === "body" && mat.flatShading) flatNormals(g);
+      if (kind === "body") {
+        // plain parts: their colour goes into the vertices
+        const n = g.attributes.position.count, c = new Float32Array(n * 3), vc = g.attributes.color;
+        for (let i = 0; i < n; i++) {
+          if (vc) col.fromBufferAttribute(vc, i); else col.setRGB(1, 1, 1);
+          col.multiply(mat.color);
+          c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b;
         }
-        o += k;
+        g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+      }
+      const parts = [];
+      if (kind === "body" && mat.side === THREE.BackSide) { flipWinding(g); parts.push(g); }
+      else if (kind === "body" && mat.side === THREE.DoubleSide) { const h = g.clone(); flipWinding(h); parts.push(g, h); }
+      else parts.push(g);
+      for (const part of parts) buckets[kind].push({ g: part, bone: boneIndex.get(joint) });
+      m.geometry.dispose();
+      if (kind === "body") mat.dispose();
+    }
+    for (const m of meshes) m.parent.remove(m);
+
+    const skeleton = new THREE.Skeleton(bones);
+    const out = [];
+    for (const kind of ["body", "face", "hair"]) {
+      const list = buckets[kind];
+      if (!list.length) continue;
+      let n = 0;
+      for (const p of list) n += p.g.attributes.position.count;
+      const withUV = kind !== "body", withColor = kind !== "face";
+      const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+      const uv = withUV ? new Float32Array(n * 2) : null, colr = withColor ? new Float32Array(n * 3) : null;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      let o2 = 0;
+      for (const p of list) {
+        const a = p.g.attributes, k = a.position.count;
+        pos.set(a.position.array, o2 * 3);
+        nrm.set(a.normal.array, o2 * 3);
+        if (uv && a.uv) uv.set(a.uv.array, o2 * 2);
+        if (colr) { if (a.color) colr.set(a.color.array, o2 * 3); else colr.fill(1, o2 * 3, (o2 + k) * 3); }
+        for (let i = 0; i < k; i++) { si[(o2 + i) * 4] = p.bone; sw[(o2 + i) * 4] = 1; }
+        o2 += k;
         p.g.dispose();
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
-      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-      let material = b.mat;
-      if (!b.special) {
-        material = new THREE.MeshStandardMaterial({
-          vertexColors: true, flatShading: b.mat.flatShading, side: b.mat.side,
-          roughness: b.mat.metalness > 0.3 ? 0.45 : 0.82, metalness: b.mat.metalness > 0.3 ? 0.55 : 0,
-        });
-      } else if (!material.vertexColors) g.deleteAttribute("color");
-      const mesh = new THREE.Mesh(g, material);
-      mesh.castShadow = b.cast; mesh.receiveShadow = b.receive;
-      b.joint.add(mesh);
-      count++;
+      if (uv) g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (colr) g.setAttribute("color", new THREE.BufferAttribute(colr, 3));
+      g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+      g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+      g.computeBoundingSphere();
+      g.boundingSphere.radius += 0.35;             // room for swinging arms
+      const material = kind === "face" ? faceMat : kind === "hair" ? hairMat
+        : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+      const mesh = new THREE.SkinnedMesh(g, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = kind !== "face";          // hair shouldn't throw shadow on the painted face
+      root.add(mesh);
+      out.push(mesh);
     }
-    return count;
+    root.updateMatrixWorld(true);
+    for (const mesh of out) mesh.bind(skeleton);
+    root.userData.meshes = out;
+    return out.length;
   }
 
-  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex, mergeRig };
+  // Free a welded character's memory (its own geometry, materials, face texture)
+  function disposeRig(root) {
+    for (const m of root.userData.meshes || []) {
+      m.geometry.dispose();
+      if (m.material.map && m.material.map !== root.userData.hairMat.map) m.material.map.dispose();
+      m.material.dispose();
+    }
+  }
+
+  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex, skinRig, disposeRig };
 })();

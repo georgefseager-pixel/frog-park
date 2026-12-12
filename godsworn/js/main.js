@@ -1,7 +1,7 @@
 // ============================================================
 // main.js — start-up, the game loop, and the flow between screens
 // ============================================================
-// Modes:  title -> arrival (the opening cards) -> play <-> card / menu
+// Modes:  title -> arrival (the opening cards) -> play <-> card / talk / journal / menu
 //
 // Phone housekeeping lives here too: picking a graphics level the phone can
 // hold, keeping the screen awake, full screen, surviving being put in a
@@ -41,11 +41,21 @@
   GW.sky.build(scene);
   GW.world.build(scene);
   GW.player.build(scene);
+  GW.people.init(scene);
+  GW.talk.init();
+  GW.journal.init();
   GW.scene = scene; GW.camera = camera; GW.renderer = renderer;
+  const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4();
+  // the year's students, dealt from the save's seed, out where they should be at this hour
+  function populate() {
+    GW.cast.generate(GW.state.seed);
+    GW.journal.forget();
+    GW.people.reset();
+  }
   GW.player.place(GW.state.player.x, GW.state.player.z, GW.state.player.yaw);
 
   let mode = "title";
-  let time = 0, saveTimer = 0, nearest = null;
+  let time = 0, saveTimer = 0, nearest = null, nearestPerson = null;
   GW.mode = () => mode;
 
   const ARRIVAL = [
@@ -148,6 +158,7 @@
     GW.ui.fade(true);
     setTimeout(() => {
       GW.ui.show("title", false);
+      populate();
       const p = GW.state.player;
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
       GW.input.clear();
@@ -168,7 +179,7 @@
     GW.load();
     applySettings();
     GW.ui.fade(true);
-    setTimeout(() => { enterPlay(); GW.ui.fade(false); }, 500);
+    setTimeout(() => { populate(); enterPlay(); GW.ui.fade(false); }, 500);
   }
   function openMenu() {
     mode = "menu";
@@ -177,6 +188,19 @@
     remember();
   }
   function closeMenu() { GW.ui.show("menu", false); GW.input.clear(); mode = "play"; }
+  function talkTo(a) {
+    mode = "talk"; GW.ui.setAct(null);
+    GW.people.clearBubbles();
+    GW.ui.show("hud", false);
+    GW.talk.start(a);
+  }
+  GW.talk.onEnd = () => { mode = "play"; GW.input.clear(); GW.ui.show("hud", true); remember(); };
+  GW.ui.el("btn-journal").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (mode !== "play") return;
+    mode = "journal"; GW.journal.show(); remember();
+  });
+  GW.journal.onClose = () => { mode = "play"; GW.input.clear(); };
   function remember() {
     const st = GW.state.player;
     st.x = GW.player.pos.x; st.z = GW.player.pos.z; st.yaw = GW.player.yaw;
@@ -196,7 +220,7 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
   });
   GW.ui.el("btn-restart").addEventListener("click", () => { GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload(); });
-  const inGame = () => mode === "play" || mode === "card" || mode === "menu";
+  const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal";
   addEventListener("visibilitychange", () => {
     if (document.hidden) { if (inGame()) remember(); } else if (inGame()) stayAwake();
   });
@@ -209,6 +233,7 @@
   }
   applySettings();
   if (params.has("hour")) GW.state.minutes = parseFloat(params.get("hour")) * 60;
+  populate();                                    // students about the quad, behind the title too
   if (params.has("skip")) { GW.state.arrived = true; enterPlay(); }
 
   // ---------- The loop ----------
@@ -234,15 +259,19 @@
       GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
       GW.cam.update(dt, camera);
 
-      // what's close enough to examine?
+      // who's close enough to talk to? what's close enough to examine?
+      nearestPerson = GW.people.nearest(GW.player.pos, GW.player.yaw, 2.3);
       nearest = null; let best = 1e9;
-      for (const it of GW.world.interactables) {
+      if (!nearestPerson) for (const it of GW.world.interactables) {
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
         if (d < it.r && d < best) { best = d; nearest = it; }
       }
-      GW.ui.setAct(nearest ? nearest.label : null);
+      const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
+      GW.ui.setAct(nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? nearest.label : null);
       GW.input.takeTap();
-      if (GW.input.takeAct() && nearest) {
+      const act = GW.input.takeAct();
+      if (act && nearestPerson) talkTo(nearestPerson);
+      else if (act && nearest) {
         const it = nearest;
         mode = "card"; GW.ui.setAct(null);
         GW.ui.openCard(it.title, it.lines, { onEnd: () => { GW.state.seen[it.id] = true; mode = "play"; GW.input.clear(); remember(); } });
@@ -256,16 +285,33 @@
       GW.input.takeMenu();
       GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
+    } else if (mode === "talk") {
+      GW.clock.advance(dt);
+      if (GW.input.takeTap() | GW.input.takeAct()) GW.talk.tap();
+      GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
+      const a = GW.talk.active;
+      if (a) GW.player.face(dt, a.pos.x, a.pos.z);
+      GW.talk.update(dt, camera);
+    } else if (mode === "journal") {
+      GW.journal.update();
+      if (GW.input.takeMenu()) GW.journal.close();
+      GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
     } else if (mode === "menu") {
       if (GW.input.takeMenu()) closeMenu();
       GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
     }
 
+    if (mode !== "menu" && mode !== "journal") {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      GW.people.update(dt, time, GW.player, camera, frustum);
+    }
     GW.ui.update(dt);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
     GW.world.update(dt, time, GW.sky.night);
     GW.player.setGlow(1 - 0.6 * GW.sky.night);
+    GW.people.setGlow(1 - 0.6 * GW.sky.night);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }

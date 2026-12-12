@@ -1,0 +1,201 @@
+// ============================================================
+// cast.js — the forty first-years, dealt from the year's seed
+// ============================================================
+// Eight great houses each send five candidates. Only one from each house
+// goes home as its heir, so your sharpest rivals share your name.
+// You are the fifth Halloran.
+//
+// GW.cast.generate(seed) fills:
+//   GW.cast.students   39 people: { id, first, house, gender, traits, look, pace, ... }
+//   GW.cast.groups     cliques of friends who keep together (arrays of ids)
+// Each student also has relations to others: friend, rival, sweetheart.
+
+GW.cast = (function () {
+  const api = { students: [], groups: [], byId: {} };
+
+  const METALS = {
+    gold: [0xc9a35a, 0x8d6c34], silver: [0xb8bcc4, 0x7a7e88], bronze: [0xa8783f, 0x6e4c24],
+    copper: [0xb87150, 0x7a4129], iron: [0x6d6f75, 0x404248],
+  };
+  // skin tones, palest to deepest; hair colours; eye colours (iris centre to rim)
+  const SKIN = ["#e8ddd2", "#e2d6c8", "#e4cbbb", "#d8bba2", "#c6a88a", "#ad8a68", "#8c6a50", "#674a38"];
+  const HAIR = {
+    black: "#1d1819", darkBrown: "#2e2320", brown: "#46352c", chestnut: "#5a3524", auburn: "#6e3220",
+    ginger: "#9a5230", darkBlond: "#8a7048", blond: "#b89d68", platinum: "#cfc6b4", ash: "#7d776f",
+  };
+  const EYES = {
+    grey: ["#8d989d", "#59646a", "#2e3438", "#1e2225"], blue: ["#9ab3cc", "#4f6f93", "#2a3c55", "#1a2230"],
+    green: ["#9fb08a", "#5c7150", "#33402c", "#1d241a"], hazel: ["#b39a6a", "#7a6540", "#45381f", "#241d10"],
+    brown: ["#8a6a50", "#5a4030", "#33241a", "#1c140e"], amber: ["#d8aa55", "#a1702a", "#5a3c14", "#2a1c0a"],
+    dark: ["#4c3c34", "#30241e", "#1c1512", "#100c0a"], violet: ["#a495b8", "#6c5a86", "#3c3050", "#211a2c"],
+  };
+
+  // weights: skin index weights, hair weights, eye weights
+  api.HOUSES = [
+    { id: "halloran", name: "Halloran", motto: "Steady hands.", lining: 0x3c4868, dark: 0x2c3550, metal: "gold", gem: 0x3a2140, cord: 0x7d2a2a, sash: 0x232a3d,
+      css: "#6f82b4", about: "Your house. Steady, honest, and lately rather poor, which the others have noticed.",
+      skin: [2, 3, 2, 2, 1, 1, 1, 0], hair: { brown: 3, darkBrown: 3, chestnut: 2, black: 1, auburn: 1 }, eye: { grey: 3, blue: 2, brown: 2, hazel: 1 } },
+    { id: "ashgrave", name: "Ashgrave", motto: "We endure.", lining: 0x4a4d55, dark: 0x33353b, metal: "silver", gem: 0x20242a, cord: 0x2c2c30, sash: 0x1c1c20,
+      css: "#9aa0ab", about: "Old, cold and patient. They held the northern passes while the others were still herding goats, and have never let anyone forget it.",
+      skin: [4, 3, 1, 0, 0, 0, 0, 0], hair: { black: 4, ash: 2, platinum: 2, darkBrown: 1 }, eye: { grey: 4, blue: 2, violet: 1 } },
+    { id: "morrow", name: "Morrow", motto: "Blood remembers.", lining: 0x6e2430, dark: 0x4c1820, metal: "gold", gem: 0x3a0f14, cord: 0x2a1414, sash: 0x3a1418,
+      css: "#c4525f", about: "Soldiers and duellists. A Morrow never forgets a slight, and never lets one go unanswered.",
+      skin: [1, 2, 3, 2, 1, 1, 0, 0], hair: { auburn: 3, chestnut: 2, darkBrown: 2, ginger: 2, black: 1 }, eye: { brown: 2, hazel: 2, green: 2, grey: 1 } },
+    { id: "thornwick", name: "Thornwick", motto: "Patience has teeth.", lining: 0x3a5a3a, dark: 0x284028, metal: "bronze", gem: 0x1c2e1a, cord: 0x5a5a24, sash: 0x24301e,
+      css: "#78a66e", about: "Poisoners, physicians and gardeners, which they insist are the same trade.",
+      skin: [1, 1, 2, 2, 2, 1, 1, 0], hair: { darkBrown: 3, brown: 2, chestnut: 2, darkBlond: 1, black: 1 }, eye: { green: 4, hazel: 2, brown: 1 } },
+    { id: "corvane", name: "Corvane", motto: "Seen, not heard.", lining: 0x4f3866, dark: 0x37264a, metal: "silver", gem: 0x2a1838, cord: 0x3a2850, sash: 0x241a30,
+      css: "#a283c9", about: "Spymasters to three dead kings. Nobody has ever caught a Corvane lying, which is exactly what worries people.",
+      skin: [3, 2, 1, 1, 1, 0, 0, 0], hair: { black: 5, darkBrown: 2, ash: 1 }, eye: { dark: 2, violet: 2, grey: 2, brown: 1 } },
+    { id: "aurel", name: "Aurel", motto: "Let them look.", lining: 0x8a6a2a, dark: 0x604818, metal: "gold", gem: 0x5a1a1a, cord: 0x7a3a1a, sash: 0x4a3410,
+      css: "#d4aa52", about: "The richest of the eight, and the most beautiful, if you ask them. Everyone does.",
+      skin: [0, 1, 1, 2, 3, 2, 1, 1], hair: { blond: 4, darkBlond: 2, platinum: 1, chestnut: 1, brown: 1 }, eye: { amber: 3, hazel: 2, brown: 2, blue: 1 } },
+    { id: "pell", name: "Pell", motto: "By tide and toll.", lining: 0x2f5f63, dark: 0x1f4245, metal: "copper", gem: 0x13302f, cord: 0xb46a45, sash: 0x183236,
+      css: "#5fa8ad", about: "Merchant blood that bought its way into the peerage two generations ago. The others haven't forgiven them for it, or for being right about money.",
+      skin: [0, 0, 1, 1, 2, 3, 3, 3], hair: { black: 4, darkBrown: 3, brown: 1 }, eye: { brown: 3, dark: 3, hazel: 1, amber: 1 } },
+    { id: "rook", name: "Rook", motto: "Nothing given.", lining: 0x7a3f24, dark: 0x552a16, metal: "iron", gem: 0x1a1a1a, cord: 0x2a1a12, sash: 0x2e1a10,
+      css: "#cc7a52", about: "Bandits made lords by a desperate queen. They still keep the manners of the road.",
+      skin: [1, 1, 2, 2, 2, 2, 1, 1], hair: { ginger: 2, auburn: 2, darkBrown: 2, black: 2, darkBlond: 1, ash: 1 }, eye: { hazel: 2, green: 2, brown: 2, grey: 1 } },
+  ];
+  api.HOUSE = {};
+  for (const h of api.HOUSES) api.HOUSE[h.id] = h;
+  api.PLAYER_HOUSE = "halloran";
+
+  // personalities: each student has two, the first louder than the second
+  api.TRAITS = ["proud", "cruel", "kind", "cunning", "cheerful", "timid", "ambitious", "pious",
+    "reckless", "bookish", "charming", "brooding", "honest", "watchful"];
+
+  const NAMES = {
+    f: ["Isolde", "Maren", "Odile", "Seraphine", "Vesna", "Liesel", "Corisande", "Amarante", "Catrin", "Delphine", "Elowen",
+      "Fenna", "Ginevra", "Hester", "Ilse", "Jessamy", "Katell", "Lisbet", "Mireille", "Nerys", "Ottilie", "Rosalind",
+      "Sabine", "Tamsin", "Valeska", "Yvaine", "Zelie", "Aveline", "Briony", "Cressida", "Dagny", "Emmeline", "Imogen", "Ondine"],
+    m: ["Aldric", "Bastian", "Cassian", "Dorian", "Edric", "Florian", "Gideon", "Ivo", "Jareth", "Kester", "Lucan",
+      "Matthias", "Osric", "Percival", "Rafe", "Severin", "Tobias", "Ulric", "Valentin", "Wystan", "Alaric", "Benedikt",
+      "Corin", "Emeric", "Gareth", "Hadrian", "Leopold", "Magnus", "Roderick", "Silas", "Thaddeus", "Viktor", "Anselm"],
+    n: ["Ash", "Ellery", "Hollis", "Linden", "Perrin", "Quinn", "Rowan", "Sorrel", "Wren", "Ira", "Arden", "Sable"],
+  };
+  api.PRONOUNS = {
+    f: { they: "she", them: "her", their: "her" },
+    m: { they: "he", them: "him", their: "his" },
+    n: { they: "they", them: "them", their: "their" },
+  };
+
+  const pickW = (r, weights) => {           // weights: { key: weight } or [w0, w1, ...]
+    const keys = Object.keys(weights);
+    let total = 0;
+    for (const k of keys) total += weights[k];
+    let x = r() * total;
+    for (const k of keys) { x -= weights[k]; if (x <= 0) return Array.isArray(weights) ? +k : k; }
+    return Array.isArray(weights) ? keys.length - 1 : keys[keys.length - 1];
+  };
+  const shuffle = (r, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function makeLook(r, house, gender, traits) {
+    const has = (t) => traits.indexOf(t) >= 0;
+    const fem = gender === "f", masc = gender === "m";
+    const hairName = pickW(r, house.hair);
+    const style = pickW(r, fem ? { long: 4, tail: 2.5, tousled: 1.5, swept: 1, crop: 1 }
+      : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5 }
+        : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2 });
+    let corner = [r.range(-0.004, 0.01), 0];
+    corner[1] = corner[0] + r.range(-0.004, 0.004);
+    if (has("cheerful") || has("charming") || has("kind")) corner = [0.024 + r() * 0.012, 0.024 + r() * 0.012];
+    if (has("cruel") || has("cunning")) corner = r() < 0.5 ? [0.034, 0.002] : [0.002, 0.034];      // a smirk
+    if (has("brooding") || has("proud")) corner = [-0.006, -0.006];
+    const look = {
+      skin: SKIN[pickW(r, house.skin)],
+      hair: HAIR[hairName], hairStyle: style, hairFlip: r() < 0.5, peaks: r.range(0.55, 1.05),
+      eye: EYES[pickW(r, house.eye)],
+      open: GW.clamp(r.range(0.2, 0.9) + (has("timid") || has("cheerful") ? 0.25 : 0) - (has("brooding") || has("cruel") ? 0.25 : 0), 0, 1),
+      smoke: r.range(0.2, 0.75) + (has("brooding") ? 0.25 : 0), tired: r.range(0.2, 0.7) + (has("bookish") || has("watchful") ? 0.25 : 0),
+      wing: fem ? r.range(0.4, 1) : r.range(0, 0.35),
+      browLift: r.range(-0.01, 0.03), browInner: (has("kind") || has("timid") ? 0.05 : 0) - (has("cruel") || has("brooding") || has("proud") ? 0.0 : -0.02),
+      browThick: fem ? r.range(0.6, 0.85) : r.range(0.95, 1.3),
+      mouth: corner, full: fem ? r.range(1.1, 1.35) : r.range(0.85, 1.05), jaw: fem ? r.range(0.9, 0.99) : r.range(1.0, 1.12),
+      freckles: (hairName === "ginger" || hairName === "auburn" ? 0.45 : 0.08) > r() ? r.range(0.5, 1) : 0,
+      mole: r() < 0.15 ? [(r() < 0.5 ? -1 : 1) * r.range(0.25, 0.55), r.range(-0.75, -0.3)] : null,
+      scar: r() < (has("reckless") || has("cruel") || house.id === "morrow" || house.id === "rook" ? 0.28 : 0.06) ? (r() < 0.5 ? "brow" : "cheek") : null,
+      flush: r() < 0.3 ? r.range(0.4, 1) : 0,
+      fringeShade: style === "tousled" || style === "long" ? r.range(0.6, 1) : 0.25,
+      lining: house.lining, liningDark: house.dark, metal: METALS[house.metal], gem: house.gem, cord: house.cord, sash: house.sash,
+      lower: r() < (fem ? 0.55 : masc ? 0.12 : 0.35) ? "skirt" : "trousers",
+      height: fem ? r.range(0.93, 1.0) : masc ? r.range(0.98, 1.06) : r.range(0.94, 1.03),
+      width: fem ? r.range(0.9, 0.98) : masc ? r.range(1.0, 1.1) : r.range(0.93, 1.03),
+      faceSize: 512, seed: Math.floor(r() * 100000),
+    };
+    // brows take the hair colour, darker
+    const b = new THREE.Color(look.hair).multiplyScalar(hairName === "platinum" || hairName === "blond" ? 0.7 : 0.63);
+    look.brow = "#" + b.getHexString();
+    return look;
+  }
+
+  api.generate = function (seed) {
+    const r = GW.rng((seed ^ 0x5bd1e995) >>> 0);
+    const students = [], used = new Set();
+    let id = 0;
+    for (const house of api.HOUSES) {
+      const n = house.id === api.PLAYER_HOUSE ? 4 : 5;
+      for (let k = 0; k < n; k++) {
+        const gender = r() < 0.06 ? "n" : r() < 0.5 ? "f" : "m";
+        let first;
+        do { first = r.pick(NAMES[gender]); } while (used.has(first));
+        used.add(first);
+        const t1 = r.pick(api.TRAITS);
+        let t2;
+        do { t2 = r.pick(api.TRAITS); } while (t2 === t1 || (t1 === "kind" && t2 === "cruel") || (t1 === "cruel" && t2 === "kind")
+          || (t1 === "timid" && t2 === "reckless") || (t1 === "reckless" && t2 === "timid"));
+        const traits = [t1, t2];
+        const st = {
+          id: id++, first, house: house.id, gender, traits, relations: [],
+          pace: r.range(1.15, 1.45) * (traits.indexOf("reckless") >= 0 ? 1.12 : 1) * (traits.indexOf("timid") >= 0 ? 0.92 : 1),
+          idle: r.pick(traits.indexOf("watchful") >= 0 || traits.indexOf("proud") >= 0 ? ["behind", "cross"] : traits.indexOf("brooding") >= 0 ? ["cross", "cross", "stand"] : ["stand", "stand", "behind", "cross"]),
+          selfLine: Math.floor(r() * 2), rumour: Math.floor(r() * 1000),
+        };
+        st.look = makeLook(r, house, gender, traits);
+        st.full = first + " " + house.name;
+        students.push(st);
+      }
+    }
+    // relations: a few friendships (they form cliques), rivalries, and secret sweethearts
+    const relate = (a, b, kind) => {
+      if (a === b || a.relations.some(x => x.id === b.id)) return false;
+      a.relations.push({ id: b.id, kind }); b.relations.push({ id: a.id, kind });
+      return true;
+    };
+    const order = shuffle(r, students.slice());
+    const groups = [];
+    const inGroup = new Set();
+    for (const st of order) {
+      if (inGroup.has(st.id)) continue;
+      const size = pickW(r, [0, 3, 4, 3]);                 // a lone wolf, a pair, or three
+      const g = [st.id]; inGroup.add(st.id);
+      for (const other of order) {
+        if (g.length >= size) break;
+        if (inGroup.has(other.id)) continue;
+        // friends tend to be from the same house, or from houses that get on
+        if (other.house !== st.house && r() < 0.45) continue;
+        g.push(other.id); inGroup.add(other.id);
+      }
+      for (let i = 1; i < g.length; i++) relate(students[g[0]], students[g[i]], "friend");
+      if (g.length === 3) relate(students[g[1]], students[g[2]], "friend");
+      groups.push(g);
+    }
+    for (let k = 0; k < 14; k++) {
+      const a = r.pick(students), b = r.pick(students);
+      if (a.house === b.house || r() < 0.5) relate(a, b, "rival");        // house-mates make the bitterest rivals
+    }
+    for (let k = 0; k < 5; k++) {
+      const a = r.pick(students), b = r.pick(students);
+      if (a.house !== b.house && a.relations.every(x => x.kind !== "sweetheart") && b.relations.every(x => x.kind !== "sweetheart")) relate(a, b, "sweetheart");
+    }
+    api.students = students;
+    api.groups = groups;
+    api.byId = {};
+    for (const st of students) api.byId[st.id] = st;
+    api.seed = seed;
+  };
+
+  api.house = (st) => api.HOUSE[st.house];
+  api.pronoun = (st) => api.PRONOUNS[st.gender];
+  return api;
+})();
