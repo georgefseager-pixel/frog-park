@@ -1412,6 +1412,9 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .kbm .kb-rc.locked{filter:saturate(.4);background:repeating-linear-gradient(45deg,#f3ece4 0 10px,#ebe2d8 10px 20px)}
 .kbm .kb-rc.locked .kb-no{filter:grayscale(1)}
 .kbm .kb-rc.locked .tx b{color:#8a7a6a}
+/* debug: auto-win battles, on the pause menu (hidden with DEBUG_MENU) */
+.pm .pm-ft .btn.dbg{opacity:.8;font-size:18px}
+.pm .pm-ft .btn.dbg.on{opacity:1;background:#ffd866 !important;box-shadow:0 0 0 3px #e0a020 inset !important}
 
 </style>
 </head>
@@ -1419,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212204337';
+window.LW_BUILD = '20261212210910';
 </script>
 <script>
 window.__A = [];
@@ -3808,6 +3811,8 @@ function startBattle() {
   if (!pz) banner('Battle start!');
   else if (!story.begun) { story.begun = true; banner(s.puzzle.turns > 1 ? `Win in ${s.puzzle.turns} turns!` : 'Win this turn!'); }
   else sfx('draw');
+  // debug (pause menu): story battles win themselves a moment after they start, with the usual rewards
+  if (story && !pz && cfg.autoWin && typeof DEBUG_MENU !== 'undefined' && DEBUG_MENU) { const me = s; setTimeout(() => { if (s === me && !s.result) { s.result = 'win'; s.scale = 5; refreshUI(); } }, 1200); }
 }
 function buildBattle() {
   document.body.classList.add('in-battle');
@@ -7741,7 +7746,7 @@ function wdraw() {
   if (W.wheat) drawWheatFx(cx, cy);
   if (W.sea) (W.sea.far ? drawFarSea : drawSea)(cx, cy);
   const items = [];
-  for (const p of W.props) if (!p.hide && p.x - p.ox < cx + WVW + 4 && p.x - p.ox + p.img.width > cx - 4 && p.y - p.oy < cy + WVH + 4 && p.y > cy - 4) items.push({ y: p.flat ? -1e9 : p.y, d: () => drawProp(p) });
+  for (const p of W.props) if (!p.hide && p.x - p.ox < cx + WVW + 4 && p.x - p.ox + p.img.width > cx - 4 && p.y - p.oy < cy + WVH + 4 && p.y - p.oy + p.img.height > cy - 4) items.push({ y: p.flat ? -1e9 : p.y, d: () => drawProp(p) });
   for (const e of W.ents) {
     const inW = W.wheat && !e.hidden && !e.bench && wheatIn(e.x, e.y);
     if (inW && e.low) { if (e.peek) items.push({ y: e.y + 1, d: () => e.peek(c, e) }); continue; }   // small folk in the wheat can't be seen: only the wheat moving
@@ -14697,6 +14702,7 @@ function pmHome() {
     <footer class="pm-ft">
       <button class="btn go resume" data-p="close">Back to Loveopolis</button>
       <div class="pm-row"><button class="btn sm" data-p="sound">${cfg.sound !== false ? 'Sound on' : 'Sound off'}</button><button class="btn sm" data-p="quit">Save and quit</button></div>
+      ${DEBUG_MENU ? `<div class="pm-row"><button class="btn sm dbg ${cfg.autoWin ? 'on' : ''}" data-p="autoWin">${cfg.autoWin ? 'Debug: auto-win battles is ON' : 'Debug: auto-win battles'}</button></div>` : ''}
     </footer>`;
 }
 
@@ -14867,6 +14873,7 @@ function pmClick(ev) {
     case 'dexPick': sfx('tap'); return dexDetail(v);
     case 'dexJump': { sfx('tap'); const t = PM.host.querySelector('#dxs-' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     case 'dbgAll': dbgOwnAll(); sfx('select'); return pmRefresh();
+    case 'autoWin': cfg.autoWin = !cfg.autoWin; save(); sfx(cfg.autoWin ? 'select' : 'deselect'); return pmRefresh();   // debug: every story battle wins itself (not puzzles)
     case 'sound': cfg.sound = cfg.sound === false; setSound(cfg.sound); save(); if (cfg.sound === false) stopMusic(); else playMusic(areaSong()); sfx('tap'); return pmRefresh();
     case 'quit': ssave(); closePause(); W.menu = false; return showTitle();
   }
