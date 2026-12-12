@@ -1,75 +1,100 @@
 // ============================================================
-// people.js — students in the quad: who is about, where they stand, how they move
+// people.js — the students in the place you're in: where they stand, sit, walk
 // ============================================================
-// Each bell, a different handful of the cast is out in the quad. Friends
-// come out together and stand in a circle talking; loners lean on the
-// cloister piers, read the notices, pray at the statue or hack at the
-// training dummies. When the bell rings, some head off through a door and
-// others come out of one.
+// schedule.js says where every student is at every bell; this file looks
+// after the ones in the same place as you. In free time friends stand in a
+// circle talking, or sit together at table; loners lean, read, pray, spar
+// or wander. In lessons they take the desks, the drill lines, the vigil
+// ring. When the bell rings, those who are due elsewhere head for the door
+// that leads there, and others come in.
 //
-// Who is where is dealt from the year's seed, the day and the bell, so the
-// same hour of the same day always looks the same.
-//
-//   GW.people.reset()            place everyone for the current hour, at once
+//   GW.people.reset()            everyone for this place and hour, placed at once
 //   GW.people.update(dt, ...)    every frame
 //   GW.people.nearest(pos, r)    the closest student you could talk to
-//   GW.people.actors             who is out in the quad right now
+//   GW.people.actors             who is here right now
 
 GW.people = (function () {
   const api = { actors: [], talking: null };
-  // how many students are out at each bell (dawn, morning, midday, afternoon, dusk, evening, curfew)
-  const COUNT = [4, 6, 12, 9, 12, 11, 3];
-  const MAX_MODELS = 18;                       // built characters kept in memory
-  const models = new Map();                    // student id -> { model, used }
+  const MAX_MODELS = 30;                       // built characters kept in memory
+  const models = new Map();                    // student id -> { model, used, glow }
   const buildQueue = [];
-  let scene, block = -1, day = -1, labels, barkCooldown = 4, groupBarkCooldown = 8;
+  let scene, block = -1, day = -1, here = null, labels, barkCooldown = 4, groupBarkCooldown = 8;
   const tmp = new THREE.Vector3();
+  const POSE = { spar: "spar", drill: "spar", pray: "behind", read: "behind", tally: "behind", vigil: "behind", browse: "behind", watch: "cross", desk: "write", seat: "sit", grace: "stand" };
 
   api.init = function (s) {
     scene = s;
     labels = document.getElementById("labels");
   };
 
-  // ---------- Who is out, and where ----------
+  // ---------- Who is here, and where they go ----------
   function plan(dayN, blockN) {
-    const r = GW.rng((GW.cast.seed ^ (dayN * 7919 + blockN * 104729)) >>> 0);
-    const groups = GW.cast.groups.slice();
-    for (let i = groups.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [groups[i], groups[j]] = [groups[j], groups[i]]; }
-    const want = COUNT[blockN];
-    const chats = GW.world.spots.filter(s => s.kind === "chat").sort(() => r() - 0.5);
-    const singles = GW.world.spots.filter(s => s.kind !== "chat").sort(() => r() - 0.5);
-    const used = new Set(), out = new Map();
-    let n = 0;
-    for (const g of groups) {
-      if (n + g.length > want) continue;
-      // a group of friends that's split up today: just take some of them
-      let members = g;
-      if (g.length > 1 && r() < 0.25) members = g.slice(0, Math.max(1, g.length - 1));
-      if (members.length > 1) {
-        const sp = chats.find(s => !used.has(s));
-        if (!sp) continue;
-        used.add(sp);
-        const turn = r() * Math.PI * 2;
-        members.forEach((id, k) => out.set(id, { spot: sp, slot: k, of: members.length, turn }));
+    const P = GW.world.current;
+    const r = GW.rng((GW.cast.seed ^ (dayN * 7919 + blockN * 104729 + P.id.length * 31)) >>> 0);
+    const present = GW.school.present(P.id, dayN, blockN);
+    const out = new Map();
+    const byAct = {};
+    for (const p of present) (byAct[p.act] = byAct[p.act] || []).push(p);
+    const shuffled = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+    for (const act in byAct) {
+      const people = byAct[act];
+      const spots = P.spots[act] || P.spots.free || [];
+      if (act === "free" || act === "meal") {
+        // keep friends together: a circle if there's one free, or a run of seats
+        const chats = shuffled(spots.filter(s => s.kind === "chat"));
+        const seats = spots.filter(s => s.seat);
+        const singles = shuffled(spots.filter(s => !s.seat && s.kind !== "chat"));
+        const taken = new Set();
+        const groups = new Map();
+        for (const p of people) { const g = GW.cast.groupOf[p.id]; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p.id); }
+        const seatRun = (n) => {
+          for (let tries = 0; tries < 30; tries++) {
+            const start = Math.floor(r() * Math.max(1, seats.length - n));
+            let ok = true;
+            for (let k = 0; k < n; k++) if (!seats[start + k] || taken.has(seats[start + k]) || Math.abs(seats[start + k].x - seats[start].x) > 0.01) ok = false;
+            if (ok) return seats.slice(start, start + n);
+          }
+          return null;
+        };
+        for (const members of shuffled([...groups.values()])) {
+          if (act === "meal" || (seats.length && (!chats.length || r() < 0.5))) {
+            const run = seatRun(members.length);
+            if (run) { members.forEach((id, k) => { taken.add(run[k]); out.set(id, { spot: run[k], slot: 0, of: 1 }); }); continue; }
+          }
+          if (members.length > 1) {
+            const sp = chats.find(s => !taken.has(s));
+            if (sp) {
+              taken.add(sp);
+              const turn = r() * Math.PI * 2;
+              members.forEach((id, k) => out.set(id, { spot: sp, slot: k, of: members.length, turn }));
+              continue;
+            }
+          }
+          for (const id of members) {
+            const st = GW.cast.byId[id];
+            const has = (t) => st.traits.indexOf(t) >= 0;
+            const like = has("bookish") ? ["read", "browse"] : has("pious") ? ["pray"] : has("reckless") || has("ambitious") || has("cruel") ? ["spar"]
+              : has("watchful") ? ["watch", "lean"] : has("brooding") ? ["lean", "tally"] : [];
+            let sp = singles.find(s => !taken.has(s) && like.indexOf(s.kind) >= 0);
+            if (!sp && P.id === "quad" && r() < 0.35) { out.set(id, { stroll: true }); continue; }
+            if (!sp) sp = singles.find(s => !taken.has(s));
+            if (!sp) { const run = seatRun(1); if (run) sp = run[0]; }
+            if (!sp) continue;
+            taken.add(sp);
+            out.set(id, { spot: sp, slot: 0, of: 1 });
+          }
+        }
       } else {
-        const st = GW.cast.byId[members[0]];
-        const has = (t) => st.traits.indexOf(t) >= 0;
-        const like = has("bookish") ? ["read"] : has("pious") ? ["pray"] : has("reckless") || has("ambitious") || has("cruel") ? ["spar"]
-          : has("watchful") ? ["watch", "lean"] : has("brooding") ? ["lean", "tally"] : [];
-        let sp = singles.find(s => !used.has(s) && like.indexOf(s.kind) >= 0);
-        if (!sp && r() < 0.35) { out.set(members[0], { stroll: true }); n++; continue; }
-        if (!sp) sp = singles.find(s => !used.has(s) && (s.kind === "lean" || s.kind === "tally" || s.kind === "watch"));
-        if (!sp) continue;
-        used.add(sp);
-        out.set(members[0], { spot: sp, slot: 0, of: 1 });
+        // a lesson: one place each, in order
+        const list = spots.slice();
+        shuffled(people).forEach((p, k) => { if (list[k]) out.set(p.id, { spot: list[k], slot: 0, of: 1, lesson: p.lesson }); });
       }
-      n += members.length;
-      if (n >= want) break;
     }
     return out;
   }
   // where in a spot someone stands, and what they face
-  function place(a) {
+  function spotPoint(a) {
     const p = a.plan;
     if (p.stroll) return strollPoint(a);
     const s = p.spot;
@@ -77,21 +102,27 @@ GW.people = (function () {
       const ang = p.turn + p.slot / p.of * Math.PI * 2, rad = 0.72 + 0.12 * p.of;
       return { x: s.x + Math.sin(ang) * rad, z: s.z + Math.cos(ang) * rad, fx: s.x, fz: s.z };
     }
-    return { x: s.x, z: s.z, fx: s.fx, fz: s.fz };
+    return { x: s.x, z: s.z, fx: s.fx, fz: s.fz, seat: s.seat, sitY: s.sitY };
   }
   function strollPoint(a) {
     for (let k = 0; k < 20; k++) {
       const x = (a.r() - 0.5) * 38, z = (a.r() - 0.5) * 34;
-      if (Math.hypot(x, z) < 5 || (x > 7 && x < 18 && z > 7 && z < 16)) continue;
+      if (Math.hypot(x, z) < 5 || (x > 7 && x < 18 && z > 4 && z < 16)) continue;
       tmp.set(x, 0, z); GW.world.resolve(tmp, 0.6);
       if (Math.abs(tmp.x - x) + Math.abs(tmp.z - z) < 0.01) return { x, z, fx: x + a.r() - 0.5, fz: z + a.r() - 0.5 };
     }
     return { x: -8, z: 0, fx: -8, fz: 1 };
   }
+  // the door someone takes to get to a place (from here)
+  function doorTo(placeId, a) {
+    const P = GW.world.current, doors = P.doors;
+    if (P.id === "dorm" && placeId === "room" && P.roomDoor) { const d = P.roomDoor(a.id); if (d) return d; }
+    return doors.find(d => d.to === placeId) || doors.find(d => d.to === "quad") || doors.find(d => d.to === "dorm") || doors[0];
+  }
 
   // ---------- Building and keeping models ----------
   function modelFor(id) {
-    let m = models.get(id);
+    const m = models.get(id);
     if (m) { m.used = performance.now(); return m.model; }
     return null;
   }
@@ -101,22 +132,28 @@ GW.people = (function () {
     const face = model.userData.faceMat;
     models.set(id, { model, used: performance.now(), glow: face.emissiveIntensity });
     // forget the least recently seen when too many are kept
-    if (models.size > MAX_MODELS) {
+    while (models.size > MAX_MODELS) {
       let oldest = null, t = Infinity;
       for (const [k, v] of models) if (!v.model.parent && v.used < t) { t = v.used; oldest = k; }
-      if (oldest !== null) { GW.build.disposeRig(models.get(oldest).model); models.delete(oldest); }
+      if (oldest === null) break;
+      GW.build.disposeRig(models.get(oldest).model); models.delete(oldest);
     }
     return model;
   }
-  // Build a model now (for portraits) without putting it in the quad
+  // Build a model now (for portraits) without putting it anywhere
   api.model = function (id) { return modelFor(id) || build(id); };
+  api.forget = function () {
+    for (const a of api.actors.slice()) removeActor(a);
+    for (const [, v] of models) GW.build.disposeRig(v.model);
+    models.clear();
+  };
 
   function addActor(id, p, at) {
     const st = GW.cast.byId[id];
     const a = {
       id, st, plan: p, pos: new THREE.Vector3(at.x, 0, at.z), yaw: at.yaw || 0, speed: 0, path: [], goal: null,
-      model: null, rig: null, state: "idle", leaving: false, wait: 0, lookYaw: 0, lookPitch: 0, turnTo: null,
-      near: 0, barkAt: -99, stuck: 0, stuckPos: new THREE.Vector3(at.x, 0, at.z), gesture: 0, visible: true, shadowFar: false,
+      model: null, rig: null, state: "idle", leaving: false, wait: 0, lookYaw: 0, lookPitch: 0,
+      near: 0, barkAt: -99, stuck: 0, stuckPos: new THREE.Vector3(at.x, 0, at.z), seated: false, shadowFar: false,
       r: GW.rng((GW.cast.seed + id * 31 + day * 97 + block) >>> 0),
     };
     api.actors.push(a);
@@ -126,6 +163,7 @@ GW.people = (function () {
   function attach(a) {
     a.model = modelFor(a.id) || build(a.id);
     a.rig = GW.anim.create(a.model);
+    if (a.seated) { for (const p in a.rig.w) a.rig.w[p] = 0; a.rig.w[a.plan.spot.kind === "desk" ? "write" : "sit"] = 1; }
     a.glowBase = models.get(a.id).glow;
     scene.add(a.model);
     a.model.position.copy(a.pos);
@@ -133,90 +171,79 @@ GW.people = (function () {
   }
   function removeActor(a) {
     if (a.model) scene.remove(a.model);
-    if (a.label) { a.label.remove(); a.label = null; }
-    api.actors.splice(api.actors.indexOf(a), 1);
+    if (a.bubble) { a.bubble.remove(); a.bubble = null; }
+    const i = api.actors.indexOf(a);
+    if (i >= 0) api.actors.splice(i, 1);
     const q = buildQueue.indexOf(a);
     if (q >= 0) buildQueue.splice(q, 1);
   }
+  api.pending = () => buildQueue.length;
+  // build everyone waiting, now (behind a fade)
+  api.buildAll = function (budgetMs) {
+    const t0 = performance.now();
+    while (buildQueue.length && performance.now() - t0 < (budgetMs || 1e9)) attach(buildQueue.shift());
+  };
 
   // ---------- Walking ----------
   const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  // A route that goes round the statue rather than through it
-  function route(from, to) {
-    const out = [];
-    const dx = to.x - from.x, dz = to.z - from.z, L2 = dx * dx + dz * dz;
-    const t = L2 > 0 ? GW.clamp(-(from.x * dx + from.z * dz) / L2, 0, 1) : 0;
-    const cx = from.x + dx * t, cz = from.z + dz * t, d = Math.hypot(cx, cz);
-    if (d < 4.1 && t > 0.02 && t < 0.98) {
-      let nx = cx, nz = cz;
-      if (d < 0.01) { nx = -dz; nz = dx; }
-      const k = 4.7 / Math.hypot(nx, nz);
-      out.push({ x: nx * k, z: nz * k });
-    }
-    out.push({ x: to.x, z: to.z });
-    return out;
-  }
-  function walkTo(a, x, z, then) {
-    a.path = route(a.pos, { x, z });
-    a.state = "walk";
-    a.then = then || null;
-  }
-  function headFor(a, where) {          // where: { x, z, fx, fz }
+  function headFor(a, where) {          // where: { x, z, fx, fz, seat }
     a.goal = where;
-    walkTo(a, where.x, where.z);
+    a.seated = false;
+    a.path = GW.world.route(a.pos, where);
+    a.state = "walk";
   }
-  function leave(a) {
-    a.leaving = true;
-    let door = GW.world.doors[0], best = 1e9;
-    for (const d of GW.world.doors) { const k = near(a.pos, { x: d.inX, z: d.inZ }); if (k < best) { best = k; door = d; } }
-    a.path = route(a.pos, { x: door.inX, z: door.inZ });
+  function leave(a, toPlace) {
+    a.leaving = true; a.seated = false;
+    const door = doorTo(toPlace, a);
+    a.path = GW.world.route(a.pos, { x: door.inX, z: door.inZ });
     a.path.push({ x: door.x, z: door.z });
     a.state = "walk";
   }
 
-  // ---------- The bell changes who is out ----------
-  function doorFor(r, blockN) {
-    const d = GW.world.doors;
-    if (blockN === 2) return r() < 0.7 ? d[0] : r.pick(d);           // out of the hall after eating
-    if (blockN === 0 || blockN >= 5) return r() < 0.7 ? d[1] : r.pick(d);   // out of the dormitory
-    return r.pick(d);
-  }
-  function shuffleOut(blockN) {
+  // ---------- The bell changes who is here ----------
+  function shuffle(blockN) {
     const next = plan(day, blockN);
     const r = GW.rng((GW.cast.seed + day * 13 + blockN * 7) >>> 0);
+    const P = GW.world.current;
     for (const a of api.actors.slice()) {
+      const dest = GW.school.where(a.st, day, blockN).place;
       if (a === api.talking) {           // finish the conversation first
-        if (next.has(a.id)) { a.plan = next.get(a.id); a.goal = place(a); a.moveSoon = true; } else a.leaveSoon = true;
+        if (next.has(a.id)) { a.plan = next.get(a.id); a.goal = spotPoint(a); a.moveSoon = true; } else { a.leaveSoon = dest; }
         a.wait = 2; continue;
       }
-      if (!next.has(a.id)) { if (!a.leaving) { a.wait = r() * 4; a.state = "idle"; a.leaveSoon = true; } continue; }
+      if (!next.has(a.id)) { if (!a.leaving) { a.wait = r() * 5; a.state = "idle"; a.leaveSoon = dest; } continue; }
       a.plan = next.get(a.id);
-      a.leaving = false; a.leaveSoon = false;
-      a.wait = r() * 3;
-      a.goal = place(a); a.state = "idle"; a.moveSoon = true;
+      a.leaving = false; a.leaveSoon = null;
+      a.wait = r() * 4;
+      a.goal = spotPoint(a); a.state = "idle"; a.moveSoon = true;
     }
     for (const [id, p] of next) {
       if (api.actors.some(a => a.id === id)) continue;
-      const door = doorFor(r, blockN);
+      const st = GW.cast.byId[id];
+      const from = GW.school.where(st, blockN === 0 ? day - 1 : day, (blockN + 6) % 7).place;
+      const door = doorTo(from, { id });
       const a = addActor(id, p, { x: door.x, z: door.z, yaw: Math.atan2(door.inX - door.x, door.inZ - door.z) });
-      a.hidden = r() * 6;           // stagger the arrivals
-      a.goal = place(a);
-      a.path = [{ x: door.inX, z: door.inZ }].concat(route({ x: door.inX, z: door.inZ }, a.goal));
+      a.hidden = r() * 7;                // stagger the arrivals
+      a.goal = spotPoint(a);
+      a.path = [{ x: door.inX, z: door.inZ }].concat(GW.world.route({ x: door.inX, z: door.inZ }, a.goal));
       a.state = "walk";
     }
+    if (P.id) here = P.id;
   }
 
-  // Everyone for this hour, standing where they should be (after loading or a new year)
+  // Everyone for this place and hour, already where they should be
   api.reset = function () {
     for (const a of api.actors.slice()) removeActor(a);
     api.talking = null;
+    here = GW.world.current.id;
     day = GW.state.day; block = GW.clock.blockIndex(GW.state.minutes);
     for (const [id, p] of plan(day, block)) {
       const a = addActor(id, p, { x: 0, z: 0 });
-      const at = place(a);
+      const at = spotPoint(a);
       a.goal = at;
       a.pos.set(at.x, GW.world.heightAt(at.x, at.z), at.z);
       a.yaw = Math.atan2(at.fx - at.x, at.fz - at.z);
+      a.seated = !!at.seat;
       a.wait = a.r() * 6;
     }
   };
@@ -225,24 +252,25 @@ GW.people = (function () {
   api.update = function (dt, time, player, camera, frustum) {
     // a new bell: the crowd shuffles
     const b = GW.clock.blockIndex(GW.state.minutes);
-    if (b !== block || GW.state.day !== day) { block = b; day = GW.state.day; shuffleOut(b); }
+    if (b !== block || GW.state.day !== day) { block = b; day = GW.state.day; shuffle(b); }
     // build at most one new model a frame, the nearest first
     if (buildQueue.length) {
       buildQueue.sort((p, q) => near(p.pos, player.pos) - near(q.pos, player.pos));
       attach(buildQueue.shift());
     }
     barkCooldown -= dt; groupBarkCooldown -= dt;
-    const still = player.speed < 0.3;
+    const still = player.speed < 0.3, playing = GW.mode() === "play";
 
     for (const a of api.actors.slice()) {
       if (a.hidden > 0) { a.hidden -= dt; if (a.model) a.model.visible = false; continue; }
       const dp = near(a.pos, player.pos);
       let lookAt = null, pose = a.st.idle, gesture = 0;
+      const kind = a.plan.spot && a.plan.spot.kind;
 
       if (a === api.talking) {
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
-        turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
-        lookAt = player.pos; pose = "stand"; gesture = a.talkGesture || 0;
+        if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
+        lookAt = player.pos; pose = a.seated ? "sit" : "stand"; gesture = a.seated ? 0 : a.talkGesture || 0;
       } else if (a.state === "walk") {
         const tgt = a.path[0];
         const dx = tgt.x - a.pos.x, dz = tgt.z - a.pos.z, d = Math.hypot(dx, dz);
@@ -251,6 +279,7 @@ GW.people = (function () {
           if (!a.path.length) {
             if (a.leaving) { removeActor(a); continue; }
             a.state = "idle"; a.wait = a.plan.stroll ? 4 + a.r() * 8 : 0;
+            if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
           }
         } else {
           const pace = a.st.pace * (a.leaving ? 1.1 : 1);
@@ -261,7 +290,7 @@ GW.people = (function () {
           // stuck on something? step sideways and try again
           a.stuck += dt;
           if (a.stuck > 1.2) {
-            if (near(a.pos, a.stuckPos) < 0.35) {
+            if (near(a.pos, a.stuckPos) < 0.35 && !(a.goal && a.goal.seat && near(a.pos, a.goal) < 1.8)) {
               const side = a.r() < 0.5 ? 1 : -1;
               a.path.unshift({ x: a.pos.x + Math.cos(a.yaw) * 1.6 * side - Math.sin(a.yaw) * 0.6, z: a.pos.z - Math.sin(a.yaw) * 1.6 * side - Math.cos(a.yaw) * 0.6 });
             }
@@ -270,30 +299,30 @@ GW.people = (function () {
         }
         if (dp < 6) lookAt = player.pos;
       } else {
-        // idle: stand at the spot, face the right way, now and then do what the spot is for
+        // idle: at the spot, facing the right way; now and then something changes
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         a.wait -= dt;
         if (a.wait <= 0) {
-          if (a.leaveSoon) { a.leaveSoon = false; leave(a); }
+          if (a.leaveSoon) { const to = a.leaveSoon; a.leaveSoon = null; leave(a, to); }
           else if (a.moveSoon) { a.moveSoon = false; headFor(a, a.goal); }
-          else if (a.plan.stroll) headFor(a, place(a));
+          else if (a.plan.stroll) headFor(a, spotPoint(a));
           else if (a.goal && near(a.pos, a.goal) > 0.6) headFor(a, a.goal);
           else a.wait = 3 + a.r() * 5;
         }
         const g = a.goal;
-        const kind = a.plan.spot && a.plan.spot.kind;
-        if (kind === "spar") pose = "spar";
-        else if (kind === "pray") pose = "behind";
-        else if (kind === "read" || kind === "tally") pose = "behind";
-        // a student close by who has nothing better to do turns to look at you
-        if (dp < 2.4 && still && kind !== "spar") {
+        if (a.seated) pose = kind === "desk" ? "write" : "sit";
+        else if (POSE[kind]) pose = POSE[kind];
+        if (kind === "grace") pose = Math.floor(time / 3.2 + a.plan.spot.x) % 3 === 0 ? "bow" : "stand";
+        const busy = kind === "spar" || kind === "drill" || kind === "desk" || kind === "vigil" || kind === "grace";
+        // a student close by with nothing better to do turns to look at you
+        if (dp < 2.4 && still && !busy && !a.seated) {
           a.near += dt;
           if (a.near > 0.6) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 3);
           lookAt = player.pos;
         } else {
           a.near = 0;
-          if (g) turn(a, Math.atan2(g.fx - a.pos.x, g.fz - a.pos.z), dt, 3);
-          if (dp < 7) lookAt = player.pos;
+          if (g) turn(a, Math.atan2(g.fx - a.pos.x, g.fz - a.pos.z), dt, a.seated ? 8 : 3);
+          if (dp < 7 && !busy) lookAt = player.pos;
           // in a group: take turns talking, and look at whoever is
           if (a.plan.of > 1) {
             const speaker = Math.floor((time + a.plan.turn * 3) / 4.5) % a.plan.of;
@@ -302,12 +331,17 @@ GW.people = (function () {
               const other = api.actors.find(o => o.plan.spot === a.plan.spot && o.plan.slot === speaker);
               if (other) lookAt = other.pos;
             }
+          } else if (a.seated && kind !== "desk") {
+            // at table: talk to the people either side
+            const side = Math.floor(time / 5 + a.id) % 3;
+            if (side < 2) lookAt = { x: a.pos.x, z: a.pos.z + (side ? 1 : -1) };
+            if (side === 0 && (a.id + Math.floor(time / 5)) % 2) gesture = 0.5;
           }
         }
         // a remark as you pass
-        if (dp < 3.2 && a.model && GW.mode() === "play" && barkCooldown <= 0 && time - a.barkAt > 45 && a.r() < dt * 1.5) bark(a, time);
+        if (dp < 3.2 && a.model && playing && !busy && barkCooldown <= 0 && time - a.barkAt > 45 && a.r() < dt * 1.5) bark(a, time);
       }
-      if (a.plan.of > 1 && dp < 9 && dp > 3 && GW.mode() === "play" && groupBarkCooldown <= 0 && a.state === "idle" && a.r() < dt * 0.3) {
+      if (a.plan.of > 1 && dp < 9 && dp > 3 && playing && groupBarkCooldown <= 0 && a.state === "idle" && a.r() < dt * 0.3) {
         say(a, a.r.pick(GW.lines.groupBark), 3.2, true);
         groupBarkCooldown = 14;
       }
@@ -316,8 +350,8 @@ GW.people = (function () {
       if (lookAt) {
         const want = GW.angleDelta(a.yaw, Math.atan2(lookAt.x - a.pos.x, lookAt.z - a.pos.z));
         a.lookYaw = Math.abs(want) < 1.9 ? want : 0;
-        a.lookPitch = lookAt === player.pos ? GW.clamp((a.model ? a.model.scale.y : 1) - 1, -0.2, 0.2) : 0;
-      } else { a.lookYaw = 0; a.lookPitch = 0; }
+        a.lookPitch = lookAt === player.pos ? GW.clamp((a.model ? a.model.scale.y : 1) - 1 + (a.seated ? -0.25 : 0), -0.3, 0.2) : 0;
+      } else { a.lookYaw = 0; a.lookPitch = kind === "desk" ? 0.3 : 0; }
       a.poseNow = pose; a.gestureNow = gesture;
       if (a.model) a.model.visible = true;
     }
@@ -326,10 +360,10 @@ GW.people = (function () {
     const all = api.actors;
     for (let i = 0; i < all.length; i++) {
       const a = all[i];
-      if (a.hidden > 0) continue;
+      if (a.hidden > 0 || a.seated) continue;
       for (let j = i + 1; j < all.length; j++) {
         const b = all[j];
-        if (b.hidden > 0) continue;
+        if (b.hidden > 0 || b.seated) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = 0.62;
         if (d < min && d > 1e-4) {
           const push = (min - d) / 2 / d;
@@ -338,9 +372,10 @@ GW.people = (function () {
       }
       const dx = a.pos.x - player.pos.x, dz = a.pos.z - player.pos.z, d = Math.hypot(dx, dz), min = 0.66;
       if (d < min && d > 1e-4 && a !== api.talking) { a.pos.x += dx / d * (min - d); a.pos.z += dz / d * (min - d); }
-      if (!a.leaving || a.path.length > 1) GW.world.resolve(a.pos, 0.3);
-      a.pos.y = GW.lerp(a.pos.y, GW.world.heightAt(a.pos.x, a.pos.z), GW.ease(14, dt));
+      const slipping = a.goal && a.goal.seat && near(a.pos, a.goal) < 1.8;    // edging along a bench to a seat
+      if ((!a.leaving || a.path.length > 1) && !slipping) GW.world.resolve(a.pos, 0.3);
     }
+    for (const a of all) a.pos.y = GW.lerp(a.pos.y, GW.world.heightAt(a.pos.x, a.pos.z), GW.ease(14, dt));
 
     // pose and draw; far away students throw no shadow and move less often
     for (const a of all) {
@@ -350,14 +385,14 @@ GW.people = (function () {
       const seen = frustum.containsPoint(tmp) || dist < 3;
       a.skip = (a.skip || 0) + dt;
       if (seen && (dist < 16 || a.skip > 0.05)) {
-        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow });
+        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.goal && a.goal.sitY });
         a.skip = 0;
         a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
         a.model.rotation.y = a.yaw;
       }
-      const far = dist > 20;
+      const far = dist > 20 || GW.sky.indoor;
       if (far !== a.shadowFar) { a.shadowFar = far; for (const m of a.model.userData.meshes) m.castShadow = !far; }
-      if (a.bubble) placeLabel(a, a.bubble, camera, 2.05);
+      if (a.bubble) placeLabel(a, a.bubble, camera, a.seated ? 1.6 : 2.05);
     }
   };
   function turn(a, want, dt, rate) { a.yaw += GW.angleDelta(a.yaw, want) * GW.ease(rate, dt); }
@@ -368,13 +403,12 @@ GW.people = (function () {
     if (!a.bubble) { a.bubble = document.createElement("div"); a.bubble.className = "bubble"; labels.appendChild(a.bubble); }
     a.bubble.textContent = text;
     a.bubble.classList.toggle("faint", !!faint);
-    a.bubble.style.display = "";
     clearTimeout(a.bubbleTimer);
     a.bubbleTimer = setTimeout(() => { if (a.bubble) { a.bubble.remove(); a.bubble = null; } }, seconds * 1000);
   }
   api.say = say;
   function bark(a, time) {
-    const met = GW.talk && GW.talk.bond(a.id).met;
+    const met = GW.talk && GW.state.bonds[a.id] && GW.state.bonds[a.id].met;
     const line = met ? a.r.pick(GW.lines.bark[a.st.traits[0]]) : a.r.pick(GW.lines.barkUnmet);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
@@ -402,6 +436,8 @@ GW.people = (function () {
     }
     return best;
   };
+  // is this student busy at a lesson right now?
+  api.busy = (a) => !!(a.plan && a.plan.lesson);
 
   // Faces glow a little less in the dark, as the player's does
   api.setGlow = function (k) {

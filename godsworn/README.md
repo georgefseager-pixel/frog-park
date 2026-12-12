@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 1: Walk the grounds**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 3: The school day**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -15,11 +15,11 @@ It's a phone game: touch only, upright or sideways.
 | Move | Drag on the left half of the screen. A joystick appears under your thumb: push gently to walk, fully to run |
 | Look | Drag anywhere else. Left alone, the camera swings round behind you as you walk, so one thumb is enough |
 | Zoom | Pinch |
-| Examine | The button that appears bottom right |
+| Talk, examine, go through a door, take your seat | The button that appears bottom right |
 | Read on | Tap anywhere |
 | Menu | ☰ top right (graphics level, full screen, start again) |
 
-Progress saves by itself (where you are, the time, what you've read).
+Progress saves by itself (where you are, the time, what you've read, your skills and merit).
 
 **Getting it onto a phone.** The game is a folder of plain files with nothing to download at
 run time, so it works anywhere that serves web pages:
@@ -29,6 +29,29 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 3 — the school day
+- **The day runs on bells.** Dawn, morning lessons, midday meal, afternoon lessons, supper at
+  dusk, your own evening, then curfew. The line under the clock always says where you ought to
+  be, and a gold mark hangs over the way there.
+- **Six places**: the quad, the Great Hall (long tables, the high table on its dais), the
+  schoolroom, the library, the dormitory corridor with a door for every first-year (their names
+  on the plates), and your own room. Doors are barred when a place is shut.
+- **Everyone moves.** At each bell the students get up and go where their timetable, their
+  friends or their temper sends them: they file out of one door and in at another, sit down at
+  desks and at supper, line up for drill. A few skip lessons; a few are out after curfew.
+- **Five lessons, five mini-games**, each about a minute and kinder as your skill grows:
+  *Swordcraft* (parry the master's cuts), *Histories* (answer before the sand runs out),
+  *Ciphers* (follow the seal under the cups), *Courtesy* (repeat the master's forms), *The Vigil*
+  (keep a candle flame steady through the night's frights). Do well for skill and merit;
+  arrive late and lose some; miss it and lose more.
+- **Free time**: study in the library, practise at the dummies, talk, or wander.
+- **Curfew**: after the curfew bell you belong in your room. Masked proctors walk the quad with
+  lanterns; the eye at the top of the screen fills while one has seen you. Fill it and you're
+  marched back to your room and docked merit. The statue hides you.
+- **Sleep** in your own bed to skip to dawn. Each dawn the Standing board is redrawn.
+- **The Standing**: everyone in the year ranked by merit, with who rose and who fell,
+  on the notice board in the quad and in the journal, with your skills and the week's lessons.
 
 ## What's in Phase 2 — the cast
 - **Thirty-nine other first-years**, dealt from the year's seed: eight houses (Halloran,
@@ -72,21 +95,28 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/core.js` | Seeded random numbers, the saved game state, the clock and its bells |
 | `js/input.js` | Touch turned into "move, look, zoom, act, tap" |
 | `js/build.js` | Tools for building low-poly architecture and merging it into a few meshes; painted textures |
-| `js/world.js` | The Cloister Quad: geometry, collision, place names, things to examine |
+| `js/world.js` | The places, and moving between them: only the one you are in is in the scene; collision; routes for walkers |
+| `js/quad.js` | The Cloister Quad: geometry, doors, things to examine, where people stand |
+| `js/interiors.js` | The Great Hall, the schoolroom, the library, the dormitory corridor and your room |
 | `js/sky.js` | Sky, sun, moon, stars and the light at each hour |
 | `js/character.js` | Builds any character from a "look" (skin, hair, eyes, face, house colours, build); paints faces. The protagonist is the default look (also shown by the viewer in `../protagonist/`) |
 | `js/anim.js` | Walking, running, idle poses, looking and gesturing, for everyone |
 | `js/player.js` | The protagonist's movement; the follow camera |
 | `js/cast.js` | The houses, and dealing out the year's students from the seed |
 | `js/lines.js` | Everything the students say |
-| `js/people.js` | Students in the quad: who is out at each bell, where they stand, walking, barks |
+| `js/schedule.js` | The timetable, where every student is at each bell, doors open and shut, merit and the Standing |
+| `js/people.js` | Students in the place you're in: seats, desks and circles, coming and going at the bells, barks |
+| `js/staff.js` | The masked masters and proctors; patrols, lanterns, and being seen after curfew |
 | `js/talk.js` | Conversations, and Affinity |
-| `js/journal.js` | The journal, and portraits drawn from the models |
+| `js/journal.js` | The journal (people, rumours, the Standing, the houses), and portraits drawn from the models |
+| `js/games.js` | The five lesson mini-games |
+| `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Install to home screen and offline play |
 
 For testing: add `?skip` to the address to jump straight into play, `?hour=21` to set the time,
+`?day=3` the day, `?place=hall` where to start,
 and `?q=high` or `?q=low` to pin the graphics level. A keyboard and mouse also work (WASD, drag,
 E, Esc), purely so the game can be tested without a phone in hand.

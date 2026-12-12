@@ -45,12 +45,18 @@ GW.newState = function () {
     seed: (Math.random() * 0xffffffff) >>> 0,
     day: 1,
     minutes: 16 * 60,            // minutes since midnight; you arrive mid-afternoon
-    place: "quad",
     player: { x: 0, z: 17, yaw: Math.PI },   // just inside the gate, facing the hall
     arrived: false,              // has the arrival scene played
     seen: {},                    // things examined
     bonds: {},                   // what each student thinks of you, and what you know of them (talk.js)
     rumours: [],                 // rumours heard about the Academy
+    skills: { blade: 10, lore: 10, grace: 10, guile: 10, nerve: 14 },   // out of 100 (Hallorans have steady hands)
+    merit: 0,                    // your merit; the Standing ranks everyone by it
+    merits: {},                  // everyone else's, settled each dawn
+    tallied: 0,                  // the last day settled
+    board: {},                   // the Standing board as last drawn
+    attend: { "1:1": "excused", "1:3": "excused" },   // lessons: "day:block" -> done / late / absent (you arrive after the first day's)
+    place: "quad",               // where you are
     settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
   };
 };
@@ -70,6 +76,10 @@ GW.load = function () {
     const fresh = GW.newState();
     GW.state = Object.assign(fresh, data);
     GW.state.settings = Object.assign(GW.newState().settings, data.settings || {});
+    if (!data.skills) {            // a save from before lessons: nothing to answer for yet
+      GW.state.tallied = Math.max(0, GW.state.day - 1);
+      for (const b of [1, 3]) GW.state.attend[GW.state.day + ":" + b] = "excused";
+    }
     return true;
   } catch (e) { return false; }
 };
@@ -84,13 +94,13 @@ GW.wipe = function () {
 // The Academy runs on bells. Each bell starts a block of the day; later
 // phases hang the timetable (classes, meals, curfew) on these blocks.
 GW.BELLS = [
-  { at: 5 * 60, name: "Dawn", toll: "The dawn bell", note: "Curfew lifts." },
+  { at: 5 * 60, name: "Dawn", toll: "The dawn bell", note: "Curfew lifts. The Standing is redrawn." },
   { at: 7 * 60, name: "Morning", toll: "The morning bell", note: "Classes begin." },
   { at: 12 * 60, name: "Midday", toll: "The midday bell", note: "The hall is open." },
-  { at: 14 * 60, name: "Afternoon", toll: "The afternoon bell", note: "Back to your lessons." },
-  { at: 18 * 60, name: "Dusk", toll: "The dusk bell", note: "The braziers are lit." },
+  { at: 14 * 60, name: "Afternoon", toll: "The afternoon bell", note: "Afternoon lessons." },
+  { at: 18 * 60, name: "Dusk", toll: "The dusk bell", note: "Supper in the hall. The braziers are lit." },
   { at: 20 * 60, name: "Evening", toll: "The evening bell", note: "Your time is your own." },
-  { at: 22 * 60, name: "Curfew", toll: "The curfew bell", note: "The proctors stop counting who is where." },
+  { at: 22 * 60, name: "Curfew", toll: "The curfew bell", note: "Be in your room. The proctors walk the quad." },
 ];
 GW.GAME_MINUTES_PER_SECOND = 1.5;   // one academy day lasts 16 real minutes (for now)
 

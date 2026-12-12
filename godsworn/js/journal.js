@@ -1,5 +1,6 @@
 // ============================================================
-// journal.js — your journal: the people you've met, those you've heard of, the houses
+// journal.js — your journal: the people you've met, those you've heard of,
+// the Standing, the houses
 // ============================================================
 // Opened from the book button. Everything in it comes from GW.state.bonds
 // (talk.js): how each person feels about you, what you've learnt about them,
@@ -110,6 +111,8 @@ GW.journal = (function () {
         ? "You haven't spoken to anyone yet. Walk up to a student and press Talk."
         : "Nobody has told you anything about anyone. Ask around."));
       for (const st of list) body.appendChild(personCard(st, bonds[st.id], met));
+    } else if (tab === "standing") {
+      standing(body);
     } else {
       const sworn = GW.cast.students.length + 1;
       body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year. One from each house goes home as heir."));
@@ -130,7 +133,58 @@ GW.journal = (function () {
     body.scrollTop = 0;
   }
 
-  api.show = function () {
+  // ---------- The Standing: you, then the whole year by merit ----------
+  function standing(body) {
+    const st = GW.state, S = GW.school, board = st.board || {};
+    const order = board.order || [], sworn = GW.cast.students.length + 1;
+    const me = h("div", "me");
+    const rank = order.indexOf("me") + 1;
+    me.appendChild(h("div", "name", "You, of Halloran"));
+    me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn : "Unranked") + " · " + st.merit + " merit"));
+    const skills = h("div", "skills");
+    for (const k of GW.cast.SKILLS) {
+      const row = h("div", "skill");
+      row.appendChild(h("span", "sk", S.SKILL_NAMES[k]));
+      const bar = h("div", "sbar"), fill = h("i");
+      fill.style.width = Math.min(100, st.skills[k]) + "%";
+      bar.appendChild(fill); row.appendChild(bar);
+      row.appendChild(h("span", "sv", String(st.skills[k])));
+      skills.appendChild(row);
+    }
+    me.appendChild(skills);
+    // this week's lessons
+    const days = h("div", "week");
+    for (let d = st.day; d < st.day + 3; d++) {
+      const parts = [S.B.morning, S.B.afternoon].map(b => {
+        const l = S.myLesson(d, b), a = S.attended(d, b);
+        return S.SUBJECT[l].name + (a === "absent" ? " (absent)" : a === "late" ? " (late)" : a === "excused" ? " (before you came)" : a ? " ✓" : "");
+      });
+      days.appendChild(h("div", "wk", (d === st.day ? "Today" : d === st.day + 1 ? "Tomorrow" : "Day " + d) + ": " + parts.join(", then ")));
+    }
+    me.appendChild(days);
+    body.appendChild(me);
+    body.appendChild(h("p", "lead", "The board in the quad, as drawn at dawn on day " + (board.day || st.day) + ". Merit is won in lessons and lost to lateness, absence and the proctors."));
+    const bonds = st.bonds, prev = board.prev || {};
+    order.forEach((id, i) => {
+      const row = h("div", "rank" + (id === "me" ? " mine" : ""));
+      row.appendChild(h("span", "no", String(i + 1)));
+      let name, color;
+      if (id === "me") { name = "You, of Halloran"; color = GW.cast.HOUSES.find(x => x.id === GW.cast.PLAYER_HOUSE).css; }
+      else { const p = GW.cast.byId[id]; name = p.full; color = GW.cast.house(p).css; }
+      const n = h("span", "who", name); n.style.color = color;
+      if (id !== "me" && !(bonds[id] && bonds[id].met)) n.classList.add("stranger");
+      row.appendChild(n);
+      const was = prev[id];
+      const mv = h("span", "mv", !was ? "" : was > i + 1 ? "▲" + (was - i - 1) : was < i + 1 ? "▼" + (i + 1 - was) : "");
+      if (was && was > i + 1) mv.classList.add("up"); else if (was && was < i + 1) mv.classList.add("down");
+      row.appendChild(mv);
+      row.appendChild(h("span", "mer", String(board.merit[i])));
+      body.appendChild(row);
+    });
+  }
+
+  api.show = function (which) {
+    if (which) tab = which;
     api.open = true;
     GW.ui.show("journal", true);
     render();

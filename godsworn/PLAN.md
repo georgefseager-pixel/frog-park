@@ -72,7 +72,7 @@ The foundation everything else stands on.
 
 *You judge:* does it feel like the place? Does it control well on your phone?
 
-### Phase 2 — The cast ✅ (this delivery)
+### Phase 2 — The cast ✅
 - Student generator: names, houses, looks (hair, colouring, robe trim), traits, from a seed
 - Students in the quad: standing, wandering, turning to look at you
 - Talk to them: dialogue with a few choices (the camera comes round over your shoulder; portraits live in the journal)
@@ -81,12 +81,28 @@ The foundation everything else stands on.
 
 *You judge:* do the students read as different people at a glance?
 
-### Phase 3 — The school day
+### Phase 3 — The school day ✅ (this delivery)
 - Timetable and bells that actually move people between places
-- New places: great hall, classroom, dormitory (your room, sleep, save), library, training yard
-- Classes as short activities that raise skills (one simple mini-game per skill)
+- New places: great hall, schoolroom, dormitory corridor and your own room (sleep), library; the training ground is in the quad
+- Classes as short activities that raise skills (one mini-game per skill)
 - Curfew, proctors on patrol, and being out of bounds
 - The Standing board
+
+Decisions made on the way:
+- **Two sections.** The year is taught as two sections of four houses (yours: Halloran, Ashgrave,
+  Morrow, Thornwick), which take the same five-day round of lessons in the opposite order, so a
+  lesson never has forty people in it and rooms are never double-booked.
+- **Masters and proctors are masked**, so the staff never need faces and read as one faceless
+  institution.
+- **A lesson is one mini-game, then time jumps to the next bell.** Sitting through four hours
+  in real time would be dead play; a lesson is about a minute.
+- **Merit** is the currency of the Standing: earned in lessons, lost to lateness (half an hour's
+  grace), absence (doors shut two hours after the bell) and getting caught. The others' merit is
+  settled from their skills each dawn, so the board moves overnight.
+- **Free time is spent, not waited out**: studying in the library is an hour, practice at the
+  dummies half an hour, sleep runs to dawn.
+- Only the place you are in is built into the scene, and every place carries exactly four
+  lights, so going through a door never stalls the phone rebuilding shaders.
 
 *You judge:* is a day fun on its own, before any blood?
 

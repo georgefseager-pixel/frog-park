@@ -57,6 +57,17 @@ GW.cast = (function () {
       css: "#cc7a52", about: "Bandits made lords by a desperate queen. They still keep the manners of the road.",
       skin: [1, 1, 2, 2, 2, 2, 1, 1], hair: { ginger: 2, auburn: 2, darkBrown: 2, black: 2, darkBlond: 1, ash: 1 }, eye: { hazel: 2, green: 2, brown: 2, grey: 1 } },
   ];
+  // what each house is good at (a head start in one skill)
+  const HOUSE_SKILL = { halloran: "nerve", ashgrave: "nerve", morrow: "blade", thornwick: "lore", corvane: "guile", aurel: "grace", pell: "guile", rook: "blade" };
+  for (const h of api.HOUSES) h.skill = HOUSE_SKILL[h.id];
+  api.SKILLS = ["blade", "lore", "grace", "guile", "nerve"];
+  const TRAIT_SKILL = {
+    proud: { grace: 3 }, cruel: { blade: 3, nerve: 2 }, kind: { grace: 2 }, cunning: { guile: 5 }, cheerful: { grace: 2 },
+    timid: { nerve: -4, lore: 3 }, ambitious: { blade: 2, lore: 2 }, pious: { nerve: 3 }, reckless: { blade: 4, nerve: 2, lore: -2 },
+    bookish: { lore: 6, blade: -2 }, charming: { grace: 5 }, brooding: { nerve: 3 }, honest: { guile: -3, nerve: 2 }, watchful: { guile: 3, lore: 1 },
+  };
+  // the year is taught in two sections of four houses; you are in the first
+  api.SECTION_A = ["halloran", "ashgrave", "morrow", "thornwick"];
   api.HOUSE = {};
   for (const h of api.HOUSES) api.HOUSE[h.id] = h;
   api.PLAYER_HOUSE = "halloran";
@@ -152,6 +163,12 @@ GW.cast = (function () {
           selfLine: Math.floor(r() * 2), rumour: Math.floor(r() * 1000),
         };
         st.look = makeLook(r, house, gender, traits);
+        // skills, out of 100: a house's habits, a personality's, and luck
+        const sk = {};
+        for (const k of api.SKILLS) sk[k] = 8 + Math.floor(r() * 8) + (house.skill === k ? 6 : 0);
+        for (const t of traits) for (const k in (TRAIT_SKILL[t] || {})) sk[k] += TRAIT_SKILL[t][k];
+        st.skills = sk;
+        st.section = api.SECTION_A.indexOf(house.id) >= 0 ? "A" : "B";
         st.full = first + " " + house.name;
         students.push(st);
       }
@@ -190,6 +207,8 @@ GW.cast = (function () {
     }
     api.students = students;
     api.groups = groups;
+    api.groupOf = {};
+    groups.forEach((g, i) => { for (const id of g) api.groupOf[id] = i; });
     api.byId = {};
     for (const st of students) api.byId[st.id] = st;
     api.seed = seed;
