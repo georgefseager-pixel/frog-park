@@ -167,7 +167,7 @@ GW.talk = (function () {
 
     const b = api.bond(a.id);
     done(b, "");
-    if (opener) return openers[opener](a);
+    if (opener) return (openers[opener] || GW.hearts.openers[opener])(a);
     if (!b.met) return meet(a);
     if (b.aff <= -8 && b.fear < 5) return speak(a, r.pick(GW.lines.refuse), end);
     if (!options(a).length) return speak(a, r.pick(GW.lines.tired), end);
@@ -178,7 +178,7 @@ GW.talk = (function () {
   function grief(a, next) {
     const b = api.bond(a.id), st = a.st;
     b.grieved = b.grieved || [];
-    const lost = st.relations.find(x => (x.kind === "friend" || x.kind === "sweetheart") && GW.blood.isDead(x.id) && b.grieved.indexOf(x.id) < 0);
+    const lost = st.relations.find(x => (x.kind === "friend" || x.kind === "sweetheart") && GW.blood.isDead(x.id) && GW.cast.byId[x.id].dead.how !== "expelled" && b.grieved.indexOf(x.id) < 0);
     if (!lost) return next();
     b.grieved.push(lost.id);
     const o = GW.cast.byId[lost.id], rec = o.dead;
@@ -247,13 +247,15 @@ GW.talk = (function () {
     if (GW.blood.canFall()) cruel.push({ label: "Walk them to the hall steps", fn: () => steps(a) });
     const flirtOk = !done(b, "flirt") && b.aff >= 0;
     // a favour: friends and the frightened say yes; anyone you're on good terms with can be asked
-    const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3);
+    const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3) && how !== "lover" && how !== "pact" && how !== "lever";
     const favours = (how || b.aff >= 2) && !done(b, "favour") ? GW.bonds.favoursFrom(st) : [];
-    return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling };
+    const H = GW.hearts.options(a);
+    kind.push(...H.kind); cruel.push(...H.cruel);
+    return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling, top: H.top };
   }
   function options(a) {
     const g = groups(a);
-    return [].concat(g.ask, g.kind, g.cruel, g.flirtOk ? [1] : [], g.favours);
+    return [].concat(g.ask, g.kind, g.cruel, g.flirtOk ? [1] : [], g.favours, g.top);
   }
   function sub(a, list) {
     choose(list.concat([{ label: "Back", small: true, fn: () => menu(a) }]));
@@ -266,6 +268,7 @@ GW.talk = (function () {
     if (g.cruel.length) opts.push({ label: "Be cruel…", fn: () => sub(a, g.cruel) });
     if (g.flirtOk) opts.push({ label: "Flirt", fn: () => flirt(a) });
     if (g.favours.length) opts.push({ label: "Ask a favour…", fn: () => sub(a, g.favours.map(k => ({ label: GW.bonds.FAVOURS[k].label, fn: () => g.how ? favour(a, k, g.how) : refused(a, k, g.cooling) }))) });
+    opts.push(...g.top);
     opts.push({ label: "Take your leave", small: true, fn: () => speak(a, r.pick(GW.lines.bye), end) });
     choose(opts);
   }
@@ -526,6 +529,8 @@ GW.talk = (function () {
   api.wants = function (a) {        // would this student come up to you, and why?
     const b = api.bond(a.id), st = a.st, has = (t) => st.traits.indexOf(t) >= 0;
     if (GW.blood.hunting(a)) return "ambush";
+    const hw = GW.hearts.wants(a);
+    if (hw) return hw;
     if (b.approached === GW.state.day || b.day === GW.state.day && Object.keys(b.asked).length) return null;
     if (b.met && b.fear >= 6) return "appease";
     if (b.met && b.attr >= 5 && b.aff >= 2) return "court";
@@ -543,7 +548,7 @@ GW.talk = (function () {
     if (next && b.aff < 2 && (st.traits[0] === "timid" || st.traits[0] === "watchful" || st.traits[0] === "brooding") && b.known.length >= 1) {
       return speak(a, r.pick(GW.lines.selfDone), () => menu(a));
     }
-    if (!next) return speak(a, r.pick(GW.lines.selfDone), () => menu(a));
+    if (!next) { if (GW.hearts.ownSecret(a, () => menu(a))) return; return speak(a, r.pick(GW.lines.selfDone), () => menu(a)); }
     speak(a, GW.lines.self[next][st.selfLine % 2], () => {
       learn(a.id, next);
       GW.ui.toast("You learn " + st.first + " is " + next + ".", "Written in your journal");
@@ -558,6 +563,7 @@ GW.talk = (function () {
     const st = a.st, b = api.bond(a.id);
     b.asked.others = true;
     if (b.aff <= -3) return speak(a, r.pick(GW.lines.gossip.none), () => menu(a));
+    if (GW.hearts.gossipSecret(a, () => menu(a))) return;
     const G = GW.lines.gossip;
     // what can they tell you? their friends and rivals first, then other people's business
     const told = b.told || (b.told = []);
@@ -704,5 +710,7 @@ GW.talk = (function () {
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   };
+  // for hearts.js and director.js, which add to what you can say
+  api.kit = { speak, choose, shift, check, menu, back, end, mark, done, fill, note, learn, rng: () => r };
   return api;
 })();

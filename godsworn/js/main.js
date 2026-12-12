@@ -57,6 +57,8 @@
     GW.cast.generate(GW.state.seed);
     GW.bonds.init();
     GW.blood.init();
+    GW.hearts.init();
+    GW.director.init();
     GW.school.replaySkills();
     GW.journal.forget();
     GW.people.forget();
@@ -358,7 +360,7 @@
       GW.people.update(dt, time, GW.player, camera, frustum);
       if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
     }
-    if (mode !== "title" && mode !== "arrival" && mode !== "ended") { GW.day.update(dt, camera); GW.blood.update(dt); }
+    if (mode !== "title" && mode !== "arrival" && mode !== "ended") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
     GW.ui.update(dt);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);

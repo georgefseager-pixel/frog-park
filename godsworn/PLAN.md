@@ -187,11 +187,51 @@ Decisions made on the way:
 
 *You judge:* is getting away with it tense? Is being hunted frightening?
 
-### Phase 6 — Hearts and knives
+### Phase 6 — Hearts and knives ✅
 - Romance arcs (any student, any gender), jealousy, and lovers as allies or liabilities
 - Secrets: every student has one; learning it is leverage
 - Pacts and betrayals: allies with motives can turn; so can you
 - The Director's event deck: feasts, trials, ambushes, confessions, funerals
+
+Decisions made on the way:
+- **One lover at a time.** Anyone strongly drawn to you (attraction 6+, warmth 4+, and to whom
+  you could be drawn at all) can be asked to walk out with you. Someone already spoken for
+  usually says no, but not always, and their old sweetheart doesn't forget it. A lover does
+  favours without the usual cooldown, swears you were together at an inquest, tells you other
+  people's secrets in bed, and is a small good word at the Tribunal.
+- **Jealousy is a counter, not a mood.** Every flirt your lover hears about adds one. At two
+  they come to have it out with you (Grace to swear it meant nothing, Guile to deny it), they
+  stop swearing for you, and they start to look like a betrayer. At five they leave. A lover
+  you leave or shame becomes an ex, and if you'd traded secrets, everyone hears them.
+- **Every student has one secret**, dealt from the year's seed and weighted towards the small
+  ones: debt, cheating, a hidden sickness, bastardy, theft, a forbidden god, spying for another
+  house, a killing before the Academy. Some can be found by searching their room in the
+  dormitory while they're out (twenty minutes, Guile, and a chance of being seen). Others only
+  come from people: gossip from the loose-tongued, a confidence from someone who trusts you,
+  a pact, a lover. Watching a beating, or hearing a confession, gives you worse ones.
+- **A secret is used two ways.** Hint at it (Guile against their Nerve, harder the worse the
+  secret) and they're under your thumb: frightened, obliging, and they'll swear for you. Or say
+  it out loud (or spread it to someone else) and it's the breakfast news: their merit falls,
+  and the worst (spying, an old killing) get them sent home. A murder said aloud hangs them.
+- **Pacts are sworn on blood, and you trade secrets.** At most two. A sworn friend does
+  favours, swears for you, and now and then asks something back: humble a rival, or (the cruel
+  and the ambitious) kill one, by a day. Do it and they're in your debt. Refuse twice, or let
+  the day pass, and the oath is over.
+- **Betrayal has motives you can read.** Each night, those tied to you weigh it: ambition (more
+  so in your own house), cunning, low trust, jealousy, asks you refused, and above all whether
+  you killed someone they loved and they suspect it. Honest and kind people rarely turn. A
+  betrayer with something on you goes to the proctors, and your latest case is opened again;
+  one without just tells the year your secrets. You can break an oath too; people hear.
+- **The Director deals cards at the bells**, from what's true now, and plays them when you're
+  free. Fixed: a feast every sixth day at dusk (toast your house or a friend, or lace a cup), the
+  Provost's trial at midday every fifth day (a skill on show, for merit), and a funeral at the
+  Tally Stone the day after a body is found (speaking for your own victim takes Nerve, and
+  faltering is evidence). Drawn, with cooldowns: a love letter under your door, a sworn friend's
+  ask, a silent witness wanting their price, pillow talk, a confession (a killer's, or someone's
+  secret), a beating in the dark (step in, watch, or walk away). Ambushes stay with Blood.
+- **The journal keeps count.** People cards show your ties (lover, sworn, under your thumb,
+  betrayed you, knows your secrets) and the secret you hold; the Standing has a *Hearts and
+  knives* box with what's owed and by when.
 
 *You judge:* does a run tell a story you'd retell?
 

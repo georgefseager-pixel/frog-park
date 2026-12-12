@@ -295,5 +295,9 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 .bloodbox { margin: 10px 0 4px; padding: 8px 10px 10px; border-left: 2px solid var(--blood); background: rgba(142, 31, 38, 0.12); font-size: 15px; font-style: italic; color: var(--bone-dim); line-height: 1.4; }
 .bloodbox .nhead { font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; font-size: 12px; color: #e0626a; margin-bottom: 4px; }
 .bloodbox .skill { font-style: normal; } .sbar.heat i { background: linear-gradient(90deg, #c9a35a, #b8323b); }
+.heartsbox { border-left-color: #b0577e; background: rgba(176, 87, 126, 0.1); }
+.heartsbox .nhead { color: #e08fb2; }
+.person .ties { font-size: 13px; letter-spacing: 0.04em; color: #e08fb2; margin-top: 3px; }
+.person .secret { font-size: 14px; font-style: italic; color: #d9b36a; margin-top: 3px; line-height: 1.35; }
 .me .rep { margin-top: 8px; font-size: 16px; font-style: italic; }
 

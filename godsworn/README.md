@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 5: Blood**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 6: Hearts and knives**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -29,6 +29,26 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 6 — hearts and knives
+Everyone wants something, and everyone is hiding something.
+- **Lovers**: someone drawn to you can be asked to walk out with you (it's among the choices at
+  the bottom of a conversation). Steal moments alone; toast them at a feast. They'll do you
+  favours, swear for you at an inquest and tell you other people's secrets. They also hear
+  about every flirt, and a jealous lover comes to have it out with you.
+- **Secrets**: every student has one. Learn it from gossip, a confidence, a lover, a pact, a
+  confession, or by searching their room in the dormitory while they're out (*Search a room…*
+  in the dormitory corridor). Then **hint at what you know** to put them under your thumb,
+  or **say it out loud** (or spread it) and let the year do the rest. The worst secrets get
+  people sent home.
+- **Pacts**: swear an oath on blood with a friend who trusts you, and trade secrets. They'll
+  swear for you and do you favours; now and then they'll ask something back, by a day.
+- **Betrayal**: the ambitious, the cunning, the jealous and the wronged may sell you: to the
+  proctors (your latest case opens again), or to the year (your secrets get out).
+- **Events**: feasts every sixth day, the Provost's trials, funerals at the Tally Stone, love
+  letters, confessions, a witness wanting their price, a beating in the dark.
+- The **journal** shows your ties and the secrets you hold on each person's card, and a
+  *Hearts and knives* box on the Standing page.
 
 ## What's in Phase 5 — blood
 The Academy doesn't mind killing. It minds being made a fool of.
@@ -196,6 +216,8 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/journal.js` | The journal (people, rumours, the Standing, the houses), and portraits drawn from the models |
 | `js/games.js` | The five lesson mini-games, the duel and the struggle |
 | `js/blood.js` | Deaths, bodies, blood and the knife, poison, witnesses and evidence, inquests and the Tribunal, the others' killings, being hunted, duels, endings |
+| `js/hearts.js` | Lovers and jealousy, everyone's secret, leverage and exposure, pacts and their asks, betrayal |
+| `js/director.js` | The event deck: feasts, trials, funerals, letters, confessions, prices, pillow talk, brawls |
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |

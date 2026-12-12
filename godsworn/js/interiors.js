@@ -393,6 +393,8 @@
       // with a bloody knife in your sleeve, any door will take it
       thing(api, "plant", 0, -7, 3.5, () => GW.blood && GW.blood.canPlant() ? "Slip the knife under someone's door" : null, "", [], "plant");
       api.doors[api.doors.length - 1].face = 0;     // come in looking down the corridor, towards your door
+      // while they're out: someone else's room
+      thing(api, "search", 0, 7, 3.5, () => GW.day && GW.day.canSearch() ? "Search a room…" : null, "", [], "search");
       exit(api, "mine", "room", "dorm", X1, MINE.z, X1 - 1.0, MINE.z, "Your room", 1.0);
       api.doors[api.doors.length - 1].face = Math.PI;   // back out of your room, facing down the corridor to the quad
       const free = api.spots.free = [];
