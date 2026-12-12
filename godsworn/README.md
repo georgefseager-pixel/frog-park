@@ -36,6 +36,9 @@ The Academy doesn't mind killing. It minds being made a fool of.
   cruel things you can do in a conversation; it tells you who could see. Then a short struggle
   (tap in the gold, three times before you miss three). If it goes wrong they get away, and
   they'll talk unless they love you or fear you more than the rope.
+- **Accidents**: after dark, walk someone to the top of the Great Hall steps (Nerve). Or, after
+  winning a duel, one touch too many (Blade): the crowd decides what it saw. An accident leaves
+  no blood, and an inquest that finds little against you rules it misadventure.
 - **Poison**: with Lore 16 the herbals in the library give you one vial at a time; lace a honey
   cake and give it. They don't wake up.
 - **Hiding it**: a body near a dark corner can be dragged into it ("Hide the body"); one in the

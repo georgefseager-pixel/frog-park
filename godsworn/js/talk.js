@@ -244,6 +244,7 @@ GW.talk = (function () {
     if (!done(b, "threaten")) cruel.push({ label: "Threaten", fn: () => threaten(a) });
     if (!done(b, "duel") && GW.blood.canDuel(st)) cruel.push({ label: "Challenge to a duel", fn: () => challenge(a) });
     if (GW.state.blood.knife === "carried") cruel.push({ label: "Draw your knife", fn: () => knife(a) });
+    if (GW.blood.canFall()) cruel.push({ label: "Walk them to the hall steps", fn: () => steps(a) });
     const flirtOk = !done(b, "flirt") && b.aff >= 0;
     // a favour: friends and the frightened say yes; anyone you're on good terms with can be asked
     const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3);
@@ -384,6 +385,16 @@ GW.talk = (function () {
       }
       speak(a, r.pick(GW.lines.blood.duelYes), () => { end(); GW.blood.duel(a, false); });
     });
+  }
+  function steps(a) {
+    const b = api.bond(a.id);
+    if (b.aff <= -5) return speak(null, GW.lines.blood.stepsAsk, () => speak(a, r.pick(GW.lines.blood.stepsNo), back(a)));
+    const w = GW.blood.watchers([a.id]);
+    const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
+    speak(null, GW.lines.blood.stepsAsk, () => speak(a, r.pick(GW.lines.blood.stepsYes), () => speak(null, GW.lines.blood.stepsTop + " " + seen, () => choose([
+      { label: "Push", fn: () => { end(); GW.blood.fall(a); } },
+      { label: "Just look at the stars", small: true, fn: () => speak(null, GW.lines.blood.stepsStars, () => { shift(a, 1); menu(a); }) },
+    ]))));
   }
   function knife(a) {
     const w = GW.blood.watchers([a.id]);

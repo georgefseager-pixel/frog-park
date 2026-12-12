@@ -150,11 +150,12 @@ time-skip logic, favours and gossip, small-screen layout, offline updates. Detai
 - Being caught: trial, and the end of your year
 
 Decisions made on the way:
-- **Two ways to kill, for now: your father's knife and poison.** The knife lives in your trunk
-  until you take it; the poison is brewed from the library's herbals once your Lore is 16, one
-  vial at a time and no more than once every three days, and given in a honey cake. "Accidents"
-  (a push on the bell-tower stair, a "slip" in Swordcraft) are left for later: two methods with
-  clear rules read better than four fuzzy ones.
+- **Four ways to kill, each from a skill.** Your father's knife (Blade and Nerve, in a struggle;
+  it leaves blood). Poison (Lore 16 brews one vial from the library herbals, at most once every
+  three days; given in a honey cake, they die in the night). A fall (Nerve): after dark, walk
+  someone to the top of the Great Hall steps and push. No blood, no weapon, and an inquest that
+  may call it misadventure. One touch too many (Blade): after winning a duel, don't stop. The
+  whole ring is watching; your Blade against theirs decides whether they saw a slip or a murder.
 - **A kill is a struggle, not a button.** A short timing game, your Blade and Nerve against
   theirs, and their fear of you counts for you. Lose it and they get away, bleeding and knowing,
   and they'll go to the proctors unless they love or fear you too much to.
