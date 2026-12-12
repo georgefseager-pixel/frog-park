@@ -630,17 +630,75 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .dk-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:30px 16px;padding:14px 0 18px}
 .dc{position:relative}
 .dc>em{position:absolute;left:50%;bottom:-36px;translate:-50% 0;font:22px/1 var(--fd);font-style:normal;color:var(--ink2)}
-.dex-sum{display:grid;grid-template-columns:repeat(3,auto 1fr);align-items:baseline;gap:4px;text-align:left}
+/* ---- Unit Dex ---- */
+.dex-sum{display:grid;gap:8px}
 .dex-dbg{display:grid;gap:6px;justify-items:center;text-align:center}.dex-dbg small{font-size:17px;color:var(--ink2)}
-.dex-sum b{font:36px/1 var(--fd);color:#e0507f;text-align:right}.dex-sum small{font-size:20px;color:var(--ink2)}
+.ds-n{display:grid;grid-template-columns:repeat(3,auto 1fr);align-items:baseline;gap:4px}
+.ds-n b{font:38px/1 var(--fd);color:#e0507f;text-align:right}.ds-n b.sn{color:#b07fd8}.ds-n b.al{color:var(--ink2)}
+.ds-n small{font-size:20px;color:var(--ink2)}
+.ds-bar,.dxs-bar{position:relative;height:12px;border-radius:6px;background:#efe0c8;box-shadow:inset 0 2px 0 rgba(43,29,58,.14),0 0 0 2px #fff;overflow:hidden}
+.ds-bar i,.dxs-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.ds-bar .s,.dxs-bar .s{background:repeating-linear-gradient(-45deg,#dcc5f2 0 5px,#e9dbf7 5px 10px)}
+.ds-bar .g{background:linear-gradient(#ff9dbd,#e0507f);box-shadow:inset 0 2px 0 rgba(255,255,255,.45)}
+.ds-x{display:flex;gap:8px;flex-wrap:wrap}
+.ds-x span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 4px 7px;border-radius:12px;font-size:19px;line-height:1}
+.ds-x b{font:22px/1 var(--fd)}
+.ds-x .u{background:linear-gradient(#fff4c4,#ffe08a);box-shadow:inset 0 0 0 2px #e7b53c;color:#7a4a12}
+.ds-x .p{background:linear-gradient(#f3eaff,#e0ccfa);box-shadow:inset 0 0 0 2px #b28be0;color:#4b2a74}
+.ico{width:18px;height:18px;flex:none;image-rendering:pixelated;shape-rendering:crispEdges}
+.ds-jump{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px 4px}
+.ds-jump button{flex:1 0 auto;padding:5px 8px 6px;border-radius:12px;font:20px/1 var(--fd);color:#fff;text-shadow:0 2px 0 rgba(43,29,58,.3);box-shadow:inset 0 -3px 0 rgba(43,29,58,.2),0 2px 0 rgba(43,29,58,.15)}
+.ds-jump button:active{translate:0 2px;box-shadow:inset 0 -1px 0 rgba(43,29,58,.2)}
+.j-frog,.dxs-frog{--fc:#4fae5f}.j-rabbit,.dxs-rabbit{--fc:#d98a5a}.j-mouse,.dxs-mouse{--fc:#7f8cad}.j-neutral,.dxs-neutral{--fc:#c79a2e}.j-spore,.dxs-spore{--fc:#9b6fd6}
+.ds-jump button{background:var(--fc)}
+.dxs{scroll-margin-top:70px}
+.dxs h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--fc)}
+.dxs h3 .spr-i{flex:none;border-radius:50%;background-color:#fff;box-shadow:0 0 0 3px var(--fc)}
+.dxs h3 .spr-i.q{display:grid;place-items:center;font:24px var(--fd);color:var(--fc)}
+.dxs h3 .t{text-shadow:0 2px 0 #fff}
+.dxs h3 small{margin-left:auto;font-size:18px;white-space:nowrap}.dxs h3 small b{font:22px var(--fd);color:#e0507f}
+.dxs-bar{height:9px;margin:0 2px 4px}.dxs-bar .g{background:var(--fc);box-shadow:inset 0 2px 0 rgba(255,255,255,.4)}
+.dx-band{display:flex;align-items:center;gap:6px;margin:10px 0 5px;font:21px/1 var(--fd);color:var(--ink2);letter-spacing:.03em}
+.dx-band::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,rgba(110,86,132,.25),transparent)}
+.dx-band.b-u{color:#b07a1c}.dx-band .ico{width:16px;height:16px}
 .dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
-.dx{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;border-radius:10px;background:#fff8ec;box-shadow:inset 0 0 0 3px #f0e0c8;color:var(--ink)}
-.dx span:not(.spr-i){font-size:15px;line-height:1;text-align:center;min-height:30px;display:flex;align-items:center}
-.dx.un{background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 3px rgba(110,86,132,.15)}
-.dx.un span:not(.spr-i){color:rgba(43,29,58,.4)}
+.dx{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;border-radius:10px;background:#fff8ec;box-shadow:inset 0 0 0 3px #f0e0c8;color:var(--ink);isolation:isolate}
+.dx .nm{font-size:15px;line-height:1;text-align:center;min-height:30px;display:flex;align-items:center}
 .dx.got{box-shadow:inset 0 0 0 3px #ffb1c8}
-.dx .ht{position:absolute;right:4px;top:4px;width:14px;height:14px;background:var(--u-heart) 0 0/100% 100%;image-rendering:pixelated}
+.dx.rr{background:linear-gradient(#fff8ec 60%,#eef4ff)}.dx.rr.got{box-shadow:inset 0 0 0 3px #ffb1c8,inset 0 -4px 0 3px #cfdcf7}
+.dx .ht{position:absolute;right:4px;top:4px;width:14px;height:14px;background:var(--u-heart) 0 0/100% 100%;image-rendering:pixelated;z-index:2}
+.dx .bdg{position:absolute;left:3px;top:3px;display:flex;gap:1px;z-index:2}.dx .bdg .ico{width:16px;height:16px;filter:drop-shadow(0 1px 0 #fff)}
+/* Unique: gold foil with a sheen that sweeps across now and then */
+.dx.uq{background:radial-gradient(ellipse 80% 55% at 50% 38%,#fffbe6,rgba(255,251,230,0) 70%),linear-gradient(160deg,#fff1b8,#ffd978 55%,#f5c25a);box-shadow:inset 0 0 0 3px #e7b53c,inset 0 0 0 5px #fff3c2}
+.dx.uq.got{box-shadow:inset 0 0 0 3px #e7a12c,inset 0 0 0 5px #fff3c2,0 0 0 2px #ffb1c8}
+.dx.uq .nm{color:#6b3f0c}
+.dx.uq:not(.un)::after{content:"";position:absolute;inset:-20% -60%;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);translate:-100% 0;animation:dxShine 5.5s ease-in-out infinite}
+.dx.uq:nth-child(3n+2)::after{animation-delay:1.8s}.dx.uq:nth-child(3n)::after{animation-delay:3.6s}
+@keyframes dxShine{0%,62%{translate:-100% 0}100%{translate:100% 0}}
+/* Spored: lilac, with spores drifting up behind the creature */
+.dx.spd{background:radial-gradient(ellipse 80% 40% at 50% 85%,rgba(155,111,214,.28),transparent 70%),linear-gradient(#f4ecff,#e2d1fa);box-shadow:inset 0 0 0 3px #c4a3ee}
+.dx.spd.got{box-shadow:inset 0 0 0 3px #a676e3,0 0 0 2px #ffb1c8}
+.dx.spd .nm{color:#4b2a74}
+.dx.spd:not(.un)::before{content:"";position:absolute;inset:0 0 -40px;z-index:-1;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle 2.5px at 18% 30%,#b98ae8 98%,transparent),radial-gradient(circle 2px at 78% 18%,#cfa8f5 98%,transparent),radial-gradient(circle 3px at 65% 62%,#a676e3 98%,transparent),radial-gradient(circle 2px at 30% 80%,#cfa8f5 98%,transparent),radial-gradient(circle 2.5px at 88% 88%,#b98ae8 98%,transparent);
+  background-size:100% 40px;animation:dxSpore 4s linear infinite}
+@keyframes dxSpore{to{translate:0 -40px}}
+.dx.uq.spd{background:radial-gradient(ellipse 80% 40% at 50% 85%,rgba(155,111,214,.3),transparent 70%),linear-gradient(160deg,#f4ecff,#e6d4fb 55%,#ffe7a6);box-shadow:inset 0 0 0 3px #e7b53c,inset 0 0 0 5px #efe2ff}
+.dx.uq.spd.got{box-shadow:inset 0 0 0 3px #e7a12c,inset 0 0 0 5px #efe2ff,0 0 0 2px #ffb1c8}
+/* Not seen yet: a silhouette, though a Unique or Spored slot still shows its colour as a tease */
+.dx.un{background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 3px rgba(110,86,132,.15)}
+.dx.un .nm{color:rgba(43,29,58,.4)}
+.dx.un.uq{background:rgba(255,236,170,.4);box-shadow:inset 0 0 0 3px rgba(231,181,60,.45)}
+.dx.un.spd{background:rgba(226,209,250,.45);box-shadow:inset 0 0 0 3px rgba(166,118,227,.35)}
+.dx.un .bdg{opacity:.55;filter:grayscale(.3)}
 .dx:active{scale:.95}
+@media (prefers-reduced-motion:reduce){.dx.uq::after,.dx.spd::before{animation:none}}
+/* Dex detail: a tag above the card for Uniques and Spored cards, and where the card comes from */
+.pm-dd .dd-tag{display:flex;justify-content:center;gap:6px;margin:-4px 0 -4px}
+.pm-dd .dd-tag span{display:inline-flex;align-items:center;gap:5px;padding:4px 12px 5px 8px;border-radius:12px;font:22px/1 var(--fd)}
+.pm-dd .dd-tag .u{background:linear-gradient(#fff4c4,#ffd978);box-shadow:inset 0 0 0 2px #e7b53c;color:#7a4a12}
+.pm-dd .dd-tag .p{background:linear-gradient(#f3eaff,#dcc5f7);box-shadow:inset 0 0 0 2px #b28be0;color:#4b2a74}
+.pm-dd p.from{margin:-2px 0 10px;font-size:18px;color:var(--ink2)}
 .pm-ov{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(43,29,58,.45);animation:gaIn .2s}
 .pm-ov.out{opacity:0;transition:opacity .2s}
 .pm-dd{width:min(88vw,360px);text-align:center;border-style:solid;border-color:transparent;border-width:16px;border-image:var(--u-panel) 8 fill / 16px stretch;image-rendering:pixelated;animation:gsIn .35s cubic-bezier(.2,1.5,.4,1)}
@@ -1248,7 +1306,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212160201';
+window.LW_BUILD = '20261212161532';
 </script>
 <script>
 window.__A = [];
@@ -12993,11 +13051,28 @@ function summary() {
 // Concatenated after packs.js (same scope as ui.js, world.js and story.js).
 
 let PM = null;
-const FACTION_ORDER = ['frog', 'rabbit', 'mouse', 'neutral', 'spore', 'fungus'];
-const FNAME = { frog: 'Frogs', rabbit: 'Rabbits', mouse: 'Mice', neutral: 'Wild creatures', spore: 'Spore cards', fungus: 'The Fungus' };
-const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => d.faction === f));
+const FACTION_ORDER = ['frog', 'rabbit', 'mouse', 'neutral', 'spore'];
+const FNAME = { frog: 'Frogs', rabbit: 'Rabbits', mouse: 'Mice', neutral: 'Wild creatures', spore: 'Spored' };
+// The dex has no Fungus section: the Spore cards are the Fungus folk on Rosie's side, so every Spore card (the spored
+// Uniques too, whatever deck they play in) sits in one Spored section, and meeting a Fungus foe in battle counts as
+// seeing its Spore card. Within a section: Uniques first, then Rares, Commons, and cards made in battle last.
+const dexGroup = d => d.spore ? 'spore' : d.faction;
+const DEX_RANK = { L: 0, R: 1, C: 2, T: 3 };
+const dexRank = d => d.unique ? 0 : (DEX_RANK[d.rarity] != null ? DEX_RANK[d.rarity] : 2);
+const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f).map((d, i) => [d, i])
+  .sort((a, b) => dexRank(a[0]) - dexRank(b[0]) || a[1] - b[1]).map(x => x[0]));
 const dexGot = id => !!owned(id) || (SV.load && Object.values(SV.load.sideBy || {}).includes(id) && SV.decks.includes(CARDS[id].faction));
-const dexSeen = id => dexGot(id) || !!(cfg.seen && cfg.seen[id]);
+const dexSeen = id => dexGot(id) || !!(cfg.seen && (cfg.seen[id] || (CARDS[id].spore && CARDS[id].art && cfg.seen[CARDS[id].art])));
+// Little pixel badges (drawn as SVG squares so they stay crisp): a gold star for Uniques, a spotted toadstool for Spored.
+const pixSvg = (rows, pal) => {
+  const by = {};
+  rows.forEach((r, y) => [...r].forEach((c, x) => { if (pal[c]) by[c] = (by[c] || '') + `M${x} ${y}h1v1h-1z`; }));
+  return `<svg class="ico" viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${Object.keys(by).map(c => `<path fill="${pal[c]}" d="${by[c]}"/>`).join('')}</svg>`;
+};
+const ICON_STAR = pixSvg(['.....o.....', '....oyo....', '....oyo....', '...oyyyo...', 'ooooyyyoooo', 'oyyyyWyyyyo', '.oyyyyyyyo.', '..oyyyyyo..', '..oyyoyyo..', '.oyyo.oyyo.', '.ooo...ooo.'],
+  { o: '#7a4a12', y: '#ffcf3a', W: '#fff6c0' });
+const ICON_SPORE = pixSvg(['...ooooo...', '.oocccWcoo.', 'occWcccccco', 'occcccccWco', 'ooooooooooo', '...ossso...', '...ossso...', '...ooooo...'],
+  { o: '#3e2360', c: '#a46ee0', W: '#f6eeff', s: '#efe3d0' });
 const sprite = (def, box, cls = '') => `<span class="spr-i ${cls}" style="width:${box}px;height:${box}px;${sheet(def, false, box, box, 0.06, 0.9)}"></span>`;
 
 function openPause(o = {}) {
@@ -13053,7 +13128,7 @@ function pmHome() {
   const hearts = freed === null ? '' : `<p class="freed">${FOLK.map((f, i) => `<i class="${i < freed ? 'on' : ''}"></i>`).join('')}</p>`;
   // the partner beside Rosie: George, then nobody, then the Leader of the deck she has out
   const pal = pmPal();
-  const dexIcons = all.filter(d => dexSeen(d.id)).slice(-3);
+  const sn = all.filter(d => dexSeen(d.id)), dexIcons = [...sn.filter(d => d.unique && !d.spore).slice(-3), ...sn.filter(d => !d.unique && !d.spore).slice(-3), ...sn.filter(d => d.spore)].slice(0, 3).reverse();
   while (dexIcons.length < 3) dexIcons.unshift(null);
   return `<header class="pm-hd">
       <div class="pm-duo"><span class="pf" style="background-image:url(${WFACES.smile})"></span>${pal ? `<i class="hrt"></i>${pal.f.map((f, i) => { const bg = pal.bgs ? pal.bgs[i] : pal.bg; return `<span class="pf g ${pal.c || ''}" style="background-image:url(${f})${bg ? ';background-color:' + bg : ''}"></span>`; }).join('')}` : ''}</div>
@@ -13157,17 +13232,32 @@ function edSync(id) {
 // ---------- unit dex ----------
 function pmDex() {
   const all = dexList(), seen = all.filter(d => dexSeen(d.id)).length, got = all.filter(d => dexGot(d.id)).length;
+  const pc = n => Math.round(100 * n / Math.max(1, all.length));
+  const uq = all.filter(d => d.unique && !d.spore), sp = all.filter(d => d.spore);
+  const tile = d => {
+    const sn = dexSeen(d.id), gt = dexGot(d.id), cls = ['dx', sn ? '' : 'un', gt ? 'got' : '', d.unique ? 'uq' : '', d.spore ? 'spd' : '', d.rarity === 'R' && !d.unique ? 'rr' : ''].join(' ');
+    const badges = (d.unique ? ICON_STAR : '') + (d.spore ? ICON_SPORE : '');
+    return `<button class="${cls}" data-p="dexPick" data-v="${d.id}" aria-label="${sn ? esc(d.name) + (d.unique ? ', Unique' : '') + (d.spore ? ', Spored' : '') : 'Not seen yet'}">${sprite(d, d.unique ? 56 : 52, sn ? '' : 'sil')}
+      <span class="nm">${sn ? esc(d.name) : '&#63;&#63;&#63;'}</span>${badges ? `<i class="bdg">${badges}</i>` : ''}${gt ? '<i class="ht"></i>' : ''}</button>`;
+  };
+  const band = (label, list, k) => list.length ? `<div class="dx-band ${k}">${label}</div><div class="dex">${list.map(tile).join('')}</div>` : '';
   return `<div class="pm-top"><button class="pm-back" data-p="home" aria-label="Back">←</button><h2>Unit Dex</h2></div>
-    <section class="pm-card dex-sum"><b>${seen}</b><small>seen</small><b>${got}</b><small>got</small><b>${all.length}</b><small>in all</small></section>
+    <section class="pm-card dex-sum">
+      <div class="ds-n"><b>${got}</b><small>got</small><b class="sn">${seen}</b><small>seen</small><b class="al">${all.length}</b><small>in all</small></div>
+      <div class="ds-bar" role="img" aria-label="${got} got and ${seen} seen of ${all.length}"><i class="s" style="width:${pc(seen)}%"></i><i class="g" style="width:${pc(got)}%"></i></div>
+      <div class="ds-x"><span class="u">${ICON_STAR}Uniques <b>${uq.filter(d => dexGot(d.id)).length}/${uq.length}</b></span><span class="p">${ICON_SPORE}Spored <b>${sp.filter(d => dexGot(d.id)).length}/${sp.length}</b></span></div>
+      <nav class="ds-jump">${FACTION_ORDER.map(f => `<button class="j-${f}" data-p="dexJump" data-v="${f}">${f === 'neutral' ? 'Wild' : FNAME[f]}</button>`).join('')}</nav>
+    </section>
     ${DEBUG_MENU ? `<section class="pm-card dex-dbg"><button class="btn sm dbg" data-p="dbgAll">${cfg.dbgAll ? 'Debug: back to my own cards' : 'Debug: see and own every card'}</button>
       <small>${cfg.dbgAll ? 'Every card is seen and owned. Cards from packs opened while this is on are lost when you go back.' : 'Marks every card as seen and gives Rosie as many of each as a deck can hold.'}</small></section>` : ''}
     ${FACTION_ORDER.map(f => {
-      const list = all.filter(d => d.faction === f);
-      return `<section class="pm-card"><h3>${FNAME[f]} <small>${list.filter(d => dexSeen(d.id)).length}/${list.length}</small></h3><div class="dex">${list.map(d => {
-        const sn = dexSeen(d.id), gt = dexGot(d.id);
-        return `<button class="dx ${sn ? '' : 'un'} ${gt ? 'got' : ''}" data-p="dexPick" data-v="${d.id}" aria-label="${sn ? esc(d.name) : 'Not seen yet'}">${sprite(d, 52, sn ? '' : 'sil')}
-          <span>${sn ? esc(d.name) : '&#63;&#63;&#63;'}</span>${gt ? '<i class="ht"></i>' : ''}</button>`;
-      }).join('')}</div></section>`;
+      const list = all.filter(d => dexGroup(d) === f), ns = list.filter(d => dexSeen(d.id)).length, ng = list.filter(d => dexGot(d.id)).length;
+      const icon = list.find(d => !d.unique && dexSeen(d.id)) || list.find(d => dexSeen(d.id));
+      return `<section class="pm-card dxs dxs-${f}" id="dxs-${f}"><h3>${icon ? sprite(icon, 36) : '<span class="spr-i q">?</span>'}<span class="t">${FNAME[f]}</span>
+          <small><b>${ng}</b> got · ${ns}/${list.length} seen</small></h3>
+        <div class="dxs-bar"><i class="s" style="width:${Math.round(100 * ns / list.length)}%"></i><i class="g" style="width:${Math.round(100 * ng / list.length)}%"></i></div>
+        ${band(ICON_STAR + 'Uniques', list.filter(d => d.unique), 'b-u')}${band('Cards', list.filter(d => !d.unique && d.rarity !== 'T'), 'b-c')}${band('Made in battle', list.filter(d => !d.unique && d.rarity === 'T'), 'b-t')}
+      </section>`;
     }).join('')}`;
 }
 // Debug, on the Unit Dex (hidden with DEBUG_MENU): every card seen, and every collectible card owned (2 of a Common, 1 of a
@@ -13185,12 +13275,20 @@ function dbgOwnAll() {
   }
   save();
 }
+// Where a card comes from, for the dex detail.
+function dexFrom(d) {
+  if (d.rarity === 'T') return 'Made in battle by other cards.';
+  if (d.story) return 'Joins Rosie on her journey.';
+  if (d.spore) return 'From Spore packs.' + (d.faction !== 'spore' && FNAME[d.faction] ? ` Plays in ${KIND[d.faction]} decks only.` : '');
+  if (d.faction === 'neutral') return d.unique ? 'A very rare find in any card pack, or in an Ultra Rare pack.' : 'Wanders into any card pack now and then.';
+  return d.unique ? `A very rare find in ${KIND[d.faction]} packs, or in an Ultra Rare pack.` : `From ${KIND[d.faction] || ''} packs.`;
+}
 function dexDetail(id) {
   const d = CARDS[id], sn = dexSeen(id), gt = dexGot(id), n = (cfg.collection && cfg.collection[id]) || 0;
   const ov = document.createElement('div');
   ov.className = 'pm-ov';
-  ov.innerHTML = sn ? `<div class="pm-dd" role="dialog" aria-label="${esc(d.name)}"><div class="big">${bigCardHTML(d)}</div>
-      <p class="st">${gt ? `Got${n ? ` ×${n} from packs` : ''}` : 'Seen, not got yet'}</p><button class="btn go" data-p="ddClose">Lovely</button></div>`
+  ov.innerHTML = sn ? `<div class="pm-dd ${d.unique ? 'uq' : ''} ${d.spore ? 'spd' : ''}" role="dialog" aria-label="${esc(d.name)}">${d.unique || d.spore ? `<div class="dd-tag">${d.unique ? `<span class="u">${ICON_STAR}Unique</span>` : ''}${d.spore ? `<span class="p">${ICON_SPORE}Spored</span>` : ''}</div>` : ''}<div class="big">${bigCardHTML(d)}</div>
+      <p class="st">${gt ? `Got${n ? ` ×${n} from packs` : ''}` : 'Seen, not got yet'}</p><p class="from">${dexFrom(d)}</p><button class="btn go" data-p="ddClose">Lovely</button></div>`
     : `<div class="pm-dd"><div class="big sil">${sprite(d, 120, 'sil')}</div><h3>&#63;&#63;&#63;</h3><p>Not seen yet. Keep playing and it will turn up!</p><button class="btn go" data-p="ddClose">OK</button></div>`;
   PM.host.appendChild(ov); fitCards(ov);
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-p="ddClose"]')) { sfx('tap'); ov.classList.add('out'); setTimeout(() => ov.remove(), 200); } });
@@ -13212,6 +13310,7 @@ function pmClick(ev) {
     case 'pickDeck': SV.load.deck = v; ssave(); sfx('select'); return pmRefresh();
     case 'pickLeader': if (!LEADERS[v] || !SV.unlocks.leaders.includes(v)) return; SV.load.leaderBy[LEADERS[v].faction] = v; ssave(); sfx('select'); partySync(true); return pmRefresh();
     case 'dexPick': sfx('tap'); return dexDetail(v);
+    case 'dexJump': { sfx('tap'); const t = PM.host.querySelector('#dxs-' + v); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     case 'dbgAll': dbgOwnAll(); sfx('select'); return pmRefresh();
     case 'sound': cfg.sound = cfg.sound === false; setSound(cfg.sound); save(); if (cfg.sound === false) stopMusic(); else playMusic(areaSong()); sfx('tap'); return pmRefresh();
     case 'quit': ssave(); closePause(); W.menu = false; return showTitle();
