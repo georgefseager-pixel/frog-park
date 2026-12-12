@@ -1419,7 +1419,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212203743';
+window.LW_BUILD = '20261212204337';
 </script>
 <script>
 window.__A = [];
@@ -13325,8 +13325,9 @@ const MEMORIES = [
       BB('Bobo? Bobo? BOBO!', { shake: 2 }),
       R('determined', 'Let\'s play him a song he\'ll remember!')],
     after: () => [R('happy', 'Sleep tight, Bobo. Sweet dumpling dreams.')] },
-  { id: 'mem_willow', map: 'glen', at: [240, 300], need: 'willowMem', later: true, title: 'the clearing outside Doctor Willow\'s lab',
-    make: () => [WART.willow_beast ? { name: 'Spored Willow?', x: 240, y: 300, big: WART.willow_beast, foot: WART.willow_beast.height - 6 } : { name: 'Spored Willow?', sp: 'rabbit', x: 240, y: 300, art: willowArt(), pos: 1, dir: 4 }],
+  // off to the east side, in the grass between the lab and the road north: clear of Kaabi's cart and the road south
+  { id: 'mem_willow', map: 'glen', at: [384, 214], need: 'willowMem', later: true, title: 'the clearing outside Doctor Willow\'s lab',
+    make: () => [WART.willow_beast ? { name: 'Spored Willow?', x: 384, y: 214, big: WART.willow_beast, foot: WART.willow_beast.height - 6 } : { name: 'Spored Willow?', sp: 'rabbit', x: 384, y: 214, art: willowArt(), pos: 1, dir: 4 }],
     before: () => [R('surprised', 'Willow... the way she was after George\'s parting gift.'),
       W.buddy9 && !W.buddy9.bench ? WL('Fascinating. A memory of me. I look dreadful. Is my coat really that creased?') : null,
       WLS('Next patient... please. Prescription: SPORES.', { shake: 1 }),
