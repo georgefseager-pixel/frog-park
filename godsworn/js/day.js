@@ -77,6 +77,8 @@ GW.day = (function () {
     if (it.action === "study") return study();
     if (it.action === "practise" && GW.state.seen.yard) return practise();
     if (it.action === "standing" && GW.state.seen.notices) return GW.day.openStanding();
+    if (it.action === "cake" && api.mealtime()) return takeCake();
+    if (it.action === "book") return borrowBook();
     setMode("card");
     GW.ui.openCard(it.title, it.lines, { onEnd: () => {
       GW.state.seen[it.id] = true; setMode("play"); GW.input.clear(); GW.save();
@@ -84,6 +86,25 @@ GW.day = (function () {
     } });
   };
   api.openStanding = function () { setMode("journal"); GW.journal.show("standing"); };
+
+  // ---------- Things to give ----------
+  api.mealtime = () => { const b = GW.clock.blockIndex(GW.state.minutes); return b === S().B.dawn || b === S().B.midday || b === S().B.dusk; };
+  function card(title, lines) { setMode("card"); GW.ui.openCard(title, lines, { onEnd: () => { setMode("play"); GW.input.clear(); GW.save(); } }); }
+  function takeCake() {
+    const st = GW.state, k = st.day + ":" + GW.clock.blockIndex(st.minutes);
+    if (st.cakeAt === k) return card("Honey cakes", ["The kitchen boy is watching you now. One a meal, his look says."]);
+    if (st.items.cake >= 3) return card("Honey cakes", ["Your pockets are already sticky with three. Give some away first."]);
+    st.cakeAt = k; st.items.cake++;
+    GW.ui.toast("A honey cake", "To give to someone (" + st.items.cake + " now)");
+    GW.save();
+  }
+  function borrowBook() {
+    const st = GW.state;
+    if (st.borrowed === st.day) return card("The library", ["Proctor Vane looks at you, then at the ledger, then at you again. One book a day."]);
+    if (st.items.book >= 2) return card("The library", ["“Return what you have first, Halloran.” Or give them away; the ledger doesn't say to whom."]);
+    st.borrowed = st.day; st.items.book++;
+    card("The library", ["You sign the ledger under a long column of names. Proctor Vane stamps a slim book of verse and slides it across without a word.", "Something to give to someone who'd like it."]);
+  }
 
   // ---------- Time ----------
   // run the clock forward to a time (minutes since midnight), ringing every bell on the way
@@ -109,7 +130,18 @@ GW.day = (function () {
     // the lesson that just ended: were you there?
     const prev = (block + 6) % 7;
     const missed = S().checkMissed(st.day, prev);
-    if (missed) notes.push("Absent from " + missed.name + ". −5 merit.");
+    const coverNote = (m) => m.cover && m.cover.kept ? m.cover.st.first + " answered your name at " + m.name + "." :
+      (m.cover ? m.cover.st.first + " didn't cover for you. " : "") + "Absent from " + m.name + ". −5 merit.";
+    if (missed) notes.push(coverNote(missed));
+    // the year talks: what you've done goes round a little further at every bell
+    GW.bonds.spread();
+    // a friend keeping watch tonight, or not
+    if (block === B.curfew) {
+      const f = GW.bonds.favour("watch");
+      if (f && f.fail) { const c = GW.bonds.call("watch"); notes.push(c.st.first + " promised to keep watch, and isn't there. You're on your own tonight."); }
+      else if (f) notes.push(GW.cast.byId[f.id].first + " is out in the quad, keeping watch for you.");
+    }
+    if (block === B.dawn && GW.bonds.favour("watch") && !GW.bonds.favour("watch").fail) GW.bonds.call("watch");
     if (block === B.dawn) {
       S().tally();
       notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.cast.students.length + 1) + ".");
@@ -125,7 +157,7 @@ GW.day = (function () {
       }, 300);
     }
     if (!quiet) { GW.ui.toast(bell.toll, notes.length ? notes.join(" ") : bell.note); GW.ui.buzz([40, 90, 40]); }
-    else if (missed) GW.ui.toast("Absent", "From " + missed.name + ". −5 merit.");
+    else if (missed) GW.ui.toast(missed.cover && missed.cover.kept ? "Covered" : "Absent", coverNote(missed));
     GW.save();
   };
   const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
@@ -200,7 +232,7 @@ GW.day = (function () {
       GW.ui.openCard("Day " + GW.state.day, [
         GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep like the dead, which here is not a figure of speech.",
         "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.cast.students.length + 1) + ".",
-      ], { onEnd: () => { setMode("play"); GW.save(); } });
+      ].concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
   function study() {
@@ -236,12 +268,19 @@ GW.day = (function () {
     setMode("card");
     GW.ui.setAct(null);
     GW.ui.buzz([80, 60, 80]);
-    GW.state.merit -= 8;
-    GW.ui.openCard("Caught", [
-      "A lantern swings up into your face.",
-      "“Out of bounds, Halloran.” The mask doesn't move when it speaks. “Noted.” −8 merit.",
-      "You are walked back to your room and the door is shut on you.",
-    ], { onEnd: () => behindFade(() => { api.arrive("room"); GW.player.place(-0.5, 1.6, Math.PI); GW.cam.snap(); }) });
+    const v = GW.bonds.call("vouch");
+    const lines = ["A lantern swings up into your face."];
+    if (v && v.kept) {
+      lines.push("“Out of bounds, Halloran.” Before you can answer, " + v.st.full + " is there, sleepy and cross: you were with them, they lost track of the time, it won't happen again.",
+        "The mask looks from one of you to the other for a long moment. “Bed. Both of you.” Nothing is noted.");
+    } else {
+      GW.state.merit -= 8;
+      if (v) lines.push("“Out of bounds, Halloran.” You give " + v.st.first + "'s name. They fetch " + v.st.first + ", who has never seen you after curfew in " + (v.st.gender === "f" ? "her" : v.st.gender === "m" ? "his" : "their") + " life.",
+        "“Noted.” −8 merit.");
+      else lines.push("“Out of bounds, Halloran.” The mask doesn't move when it speaks. “Noted.” −8 merit.");
+    }
+    lines.push("You are walked back to your room and the door is shut on you.");
+    GW.ui.openCard("Caught", lines, { onEnd: () => behindFade(() => { api.arrive("room"); GW.player.place(-0.5, 1.6, Math.PI); GW.cam.snap(); }) });
   };
 
   // ---------- Each frame: the task line, the marker, the eye ----------

@@ -81,7 +81,7 @@ The foundation everything else stands on.
 
 *You judge:* do the students read as different people at a glance?
 
-### Phase 3 — The school day ✅ (this delivery)
+### Phase 3 — The school day ✅
 - Timetable and bells that actually move people between places
 - New places: great hall, schoolroom, dormitory corridor and your own room (sleep), library; the training ground is in the quad
 - Classes as short activities that raise skills (one mini-game per skill)
@@ -106,11 +106,35 @@ Decisions made on the way:
 
 *You judge:* is a day fun on its own, before any blood?
 
-### Phase 4 — Bonds
+### Phase 4 — Bonds ✅ (this delivery)
 - Social actions: chat, flatter, confide, gift, mock, threaten, flirt; results depend on traits
 - Students remember what you did, and tell each other
 - Friends, rivals, cliques; students form bonds with each other, not just with you
 - Favours: ask a friend to vouch, distract, keep watch
+
+Decisions made on the way:
+- **Four feelings, not one.** Each student holds Affinity, Trust, Fear and Attraction towards you.
+  Fear fades a night at a time; the others only move when something happens.
+- **Your skills matter in conversation.** Flattery and flirting are Grace, a cutting answer is
+  Guile, a threat is Nerve, each against theirs; the result says what you rolled against.
+- **Deeds are public, words are private.** A gift, a cruel word, a threat or how you answer a
+  taunt is seen by everyone within a few strides and talked about at every bell; each listener
+  takes it according to whose friend they are and what they're like. Flattery and confidences
+  stay private, unless you confided in someone who'd sell you.
+- **"Distract" became "answer for me at roll call"**: a friend in your section covers one missed
+  lesson. With *vouch* (if you're caught after curfew) and *keep watch* (a whistle when a
+  lantern comes your way, and the proctors grow sure of you more slowly) that's three favours.
+  Whether a friend keeps their word is decided when they promise, by how much they trust you;
+  someone doing it out of fear is the least reliable.
+- **Students come to you**: rivals and the cruel to taunt you in public (laugh it off, answer
+  in kind, step in close, or walk away), friends to ask you over, admirers to court you, the
+  frightened to make peace.
+- **The students' own web is simulated a day at a time**: who spent time with whom, and how
+  their temperaments sit together. Friendships pull small cliques together, falling-outs split
+  them, and the changes are the talk of breakfast. Kept slow enough that a year has a shape:
+  roughly fifteen new friendships and fifteen new rivalries in the first twenty days.
+- Romance beyond flirting (courting, jealousy with consequences, being someone's) waits for
+  Phase 6.
 
 *You judge:* do people feel like they have opinions?
 

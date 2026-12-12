@@ -207,6 +207,14 @@ GW.staff = (function () {
       a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
       a.model.rotation.y = a.yaw;
     }
+    // a friend keeping watch: a whistle when a lantern comes your way, and they draw some of the looking
+    const watcher = out && GW.bonds.watcher(GW.state.day, b) != null && GW.people.actors.find(x => x.id === GW.bonds.watcher(GW.state.day, b) && !(x.hidden > 0));
+    if (watcher) {
+      api.whistle = (api.whistle || 0) - dt;
+      const close = api.actors.find(x => x.plan.patrol !== undefined && Math.hypot(x.pos.x - player.pos.x, x.pos.z - player.pos.z) < 11);
+      if (close && api.whistle <= 0) { api.whistle = 18; GW.ui.toast(watcher.st.first + " whistles, low", "A lantern, coming your way."); GW.ui.buzz(30); }
+      rate *= 0.6;
+    }
     // how sure they are that someone's out of bed
     if (seenBy) {
       api.suspicion = Math.min(1, api.suspicion + dt * rate * 0.55);

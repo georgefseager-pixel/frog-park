@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 3: The school day**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 4: Bonds**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -29,6 +29,32 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 4 — bonds
+- **More to say.** Once you've met someone: *Ask…* (about them, the others, the Academy),
+  *Be friendly…* (pass the time, flatter, confide in them, give a gift), *Be cruel…* (mock,
+  threaten), *Flirt*, and *Ask a favour…*. Each works once a day per person, and how it lands
+  depends on their two personalities, and on your Grace, Guile or Nerve against theirs.
+- **Four feelings.** Every student holds Affinity, Trust, Fear and Attraction towards you. Their
+  greetings, the things they call out as you pass, and whether they'll talk to you at all follow
+  from those.
+- **They remember, and they talk.** What you do in front of people is seen by everyone nearby
+  and passed on to their friends at every bell. A friend of someone you mocked will tell you
+  exactly what they think of it; their rival might thank you. A confidence told to the wrong
+  person gets out.
+- **They come to you.** Rivals and the cruel taunt you in public (laugh it off, answer in kind,
+  step in close, or walk away, and everyone watching remembers which); friends ask you over;
+  admirers seek you out; people you've frightened try to make peace.
+- **Gifts**: honey cakes from the end of the east table in the hall at mealtimes, books from the
+  library desk. Different people like different things.
+- **Favours**: a friend who trusts you (or someone afraid of you) will vouch for you if you're
+  caught after curfew, answer your name at roll call, or keep watch for proctors tonight. They
+  may not keep their word.
+- **The year's own web.** The students spend their days together and form friendships, fall
+  out, make rivals and break up, a little each day. Cliques grow and split, and so who walks
+  with whom changes. The news is in your journal (and on your lips at breakfast).
+- **The journal** now shows how far each person trusts, fears or is drawn to you, what passed
+  between you, the talk at breakfast, what the year says about you, and what's in your pockets.
 
 ## What's in Phase 3 — the school day
 - **The day runs on bells.** Dawn, morning lessons, midday meal, afternoon lessons, supper at
@@ -107,7 +133,8 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/schedule.js` | The timetable, where every student is at each bell, doors open and shut, merit and the Standing |
 | `js/people.js` | Students in the place you're in: seats, desks and circles, coming and going at the bells, barks |
 | `js/staff.js` | The masked masters and proctors; patrols, lanterns, and being seen after curfew |
-| `js/talk.js` | Conversations, and Affinity |
+| `js/talk.js` | Conversations: everything you can say and do to someone, and students coming up to you |
+| `js/bonds.js` | Trust, fear and attraction; the students' web of friends and rivals, day by day; gossip about your deeds; favours; the news; your reputation |
 | `js/journal.js` | The journal (people, rumours, the Standing, the houses), and portraits drawn from the models |
 | `js/games.js` | The five lesson mini-games |
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |

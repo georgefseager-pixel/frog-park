@@ -63,6 +63,7 @@ GW.school = (function () {
   api.where = function (st, day, block) {
     const seed = GW.cast.seed;
     if (block === B.curfew) {
+      if (GW.bonds.watcher(day, block) === st.id) return { place: "quad", act: "free" };   // keeping watch for you
       // a few are out after curfew every night, up to no good
       const r = GW.rng((seed ^ (day * 7741 + st.id * 13)) >>> 0);
       return r() < (st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.16 : 0.05) ? { place: "quad", act: "free" } : { place: "room", act: "" };
@@ -144,9 +145,12 @@ GW.school = (function () {
   api.checkMissed = function (day, block) {
     const l = api.myLesson(day, block);
     if (!l || api.attended(day, block)) return null;
+    // a friend answering your name at roll call
+    const cover = GW.bonds.call("cover");
+    if (cover && cover.kept) { GW.state.attend[key(day, block)] = "covered"; return Object.assign({ cover }, api.SUBJECT[l]); }
     GW.state.attend[key(day, block)] = "absent";
     GW.state.merit -= 5;
-    return api.SUBJECT[l];
+    return Object.assign({ cover }, api.SUBJECT[l]);
   };
 
   // ---------- The Standing ----------
@@ -173,6 +177,8 @@ GW.school = (function () {
       }
       // and any lessons of yours that day that were never settled
       for (const b of [B.morning, B.afternoon]) api.checkMissed(d, b);
+      // how the students got on with each other that day
+      GW.bonds.simulateDay(d);
     }
     api.redraw();
   };

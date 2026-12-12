@@ -19,6 +19,8 @@ GW.people = (function () {
   const models = new Map();                    // student id -> { model, used, glow }
   const buildQueue = [];
   let scene, block = -1, day = -1, here = null, labels, barkCooldown = 4, groupBarkCooldown = 8;
+  let approachTimer = 8, approachCooldown = 20;      // students coming up to you of their own accord
+  api.cooldown = (s) => { approachCooldown = Math.max(approachCooldown, s); };
   const tmp = new THREE.Vector3();
   const POSE = { spar: "spar", drill: "spar", pray: "behind", read: "behind", tally: "behind", vigil: "behind", browse: "behind", watch: "cross", desk: "write", seat: "sit", grace: "stand" };
 
@@ -260,6 +262,20 @@ GW.people = (function () {
     }
     barkCooldown -= dt; groupBarkCooldown -= dt;
     const still = player.speed < 0.3, playing = GW.mode() === "play";
+    // now and then, someone with strong feelings about you comes over
+    approachTimer -= dt; if (playing) approachCooldown -= dt;
+    if (approachTimer <= 0) {
+      approachTimer = 5;
+      if (playing && approachCooldown <= 0 && b !== GW.school.B.curfew && !api.actors.some(a => a.approach)) {
+        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !api.busy(a) && a.state !== "walk"
+          && near(a.pos, player.pos) < 15 && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a));
+        if (can.length && Math.random() < 0.4) {
+          const a = can[Math.floor(Math.random() * can.length)];
+          a.approach = GW.talk.wants(a); a.approachT = 0; a.seated = false; a.path = [];
+          approachCooldown = 70;
+        }
+      }
+    }
 
     for (const a of api.actors.slice()) {
       if (a.hidden > 0) { a.hidden -= dt; if (a.model) a.model.visible = false; continue; }
@@ -271,6 +287,21 @@ GW.people = (function () {
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
         lookAt = player.pos; pose = a.seated ? "sit" : "stand"; gesture = a.seated ? 0 : a.talkGesture || 0;
+      } else if (a.approach) {
+        // coming over to you
+        const dx = player.pos.x - a.pos.x, dz = player.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+        a.approachT += dt;
+        if (d < 1.5 && playing) {
+          const k = a.approach; a.approach = null; a.wait = 2; a.state = "idle";
+          if (api.onApproach) api.onApproach(a, k);
+        } else if (a.approachT > 25) { a.approach = null; a.wait = 0.5; a.state = "idle"; }
+        else if (playing) {
+          a.speed = GW.lerp(a.speed, a.st.pace * 1.05, GW.ease(5, dt));
+          turn(a, Math.atan2(dx, dz), dt, 8);
+          const step = Math.min(d - 1.2, a.speed * dt);
+          if (step > 0) { a.pos.x += Math.sin(a.yaw) * step; a.pos.z += Math.cos(a.yaw) * step; }
+        } else a.speed = GW.lerp(a.speed, 0, GW.ease(8, dt));
+        lookAt = player.pos;
       } else if (a.state === "walk") {
         const tgt = a.path[0];
         const dx = tgt.x - a.pos.x, dz = tgt.z - a.pos.z, d = Math.hypot(dx, dz);
@@ -408,8 +439,10 @@ GW.people = (function () {
   }
   api.say = say;
   function bark(a, time) {
-    const met = GW.talk && GW.state.bonds[a.id] && GW.state.bonds[a.id].met;
-    const line = met ? a.r.pick(GW.lines.bark[a.st.traits[0]]) : a.r.pick(GW.lines.barkUnmet);
+    const b = GW.state.bonds[a.id], L = GW.lines, met = b && b.met;
+    const set = !met ? L.barkUnmet : b.fear >= 5 ? L.barkFeel.afraid : b.aff <= -4 ? L.barkFeel.hostile
+      : b.attr >= 5 ? L.barkFeel.drawn : b.aff >= 6 ? L.barkFeel.fond : L.bark[a.st.traits[0]];
+    const line = a.r.pick(set);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
   }

@@ -57,6 +57,8 @@ GW.newState = function () {
     board: {},                   // the Standing board as last drawn
     attend: { "1:1": "excused", "1:3": "excused" },   // lessons: "day:block" -> done / late / absent (you arrive after the first day's)
     place: "quad",               // where you are
+    items: { cake: 0, book: 0 }, // things to give (honey cakes from the hall, books from the library)
+    borrowed: 0,                 // the day you last borrowed a book
     settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
   };
 };
@@ -76,6 +78,7 @@ GW.load = function () {
     const fresh = GW.newState();
     GW.state = Object.assign(fresh, data);
     GW.state.settings = Object.assign(GW.newState().settings, data.settings || {});
+    GW.state.items = Object.assign(GW.newState().items, data.items || {});
     if (!data.skills) {            // a save from before lessons: nothing to answer for yet
       GW.state.tallied = Math.max(0, GW.state.day - 1);
       for (const b of [1, 3]) GW.state.attend[GW.state.day + ":" + b] = "excused";
