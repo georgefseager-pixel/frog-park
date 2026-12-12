@@ -142,12 +142,47 @@ Decisions made on the way:
 A bug and rough-edge sweep before Phase 5: indoor camera, touch edge cases, curfew and
 time-skip logic, favours and gossip, small-screen layout, offline updates. Details in the README.
 
-### Phase 5 — Blood
+### Phase 5 — Blood ✅
 - Duelling: a quick, readable stance-and-timing duel built for thumbs
 - Unsanctioned killing: isolate, strike, hide the evidence; poison and "accidents" from class skills
 - Witnesses, evidence, proctor investigations, the suspicion meter, alibis and framing
 - Students kill each other too, and may come for you
 - Being caught: trial, and the end of your year
+
+Decisions made on the way:
+- **Two ways to kill, for now: your father's knife and poison.** The knife lives in your trunk
+  until you take it; the poison is brewed from the library's herbals once your Lore is 16, one
+  vial at a time and no more than once every three days, and given in a honey cake. "Accidents"
+  (a push on the bell-tower stair, a "slip" in Swordcraft) are left for later: two methods with
+  clear rules read better than four fuzzy ones.
+- **A kill is a struggle, not a button.** A short timing game, your Blade and Nerve against
+  theirs, and their fear of you counts for you. Lose it and they get away, bleeding and knowing,
+  and they'll go to the proctors unless they love or fear you too much to.
+- **Anyone within fifteen strides is a witness** (and a master within sixteen ends it on the
+  spot). Witnesses decide at the next bell whether to talk: friends who trust you, and those who
+  are terrified of you, stay quiet, and their silence is noted in the journal.
+- **Evidence is a list you can read.** At the inquest the Provost reads out what the proctors
+  have against you, and every item is a thing you did: being seen there, being out after curfew,
+  blood on your sleeves (seen by anyone who came close before you washed), the bloody knife in
+  your trunk, the cake you were seen giving, the bad blood between you. Being in a lesson in
+  front of a master is the best alibi there is; a friend who promised to vouch is the next best.
+- **Framing**: name someone at the inquest (a Guile roll; the evidence against them helps), or
+  slide the bloody knife under their door before the inquest sits.
+- **The suspicion meter is the inquest's arithmetic**, shown in the journal and as a red line
+  under the clock. Sixty is the line: above it, and above everyone else, you go before the
+  Tribunal. A student above sixty is hanged at dawn.
+- **There's time between the deed and the hall.** An inquest is called at least forty minutes
+  after a death is discovered, never at night, and the clock stops while it sits. Hide the body
+  and it may lie for days (each dawn there's a small chance it's found).
+- **The others kill too**, rarely (at most one death in four days, from the third day; about one a week), and only
+  those whose hatred has gone far enough; someone may have seen it, and then the guilty hang.
+  Someone who hates you enough may come for you instead: alone, out of sight, any time, curfew
+  included. A friend may warn you who. Lose that fight and you wake in the infirmary; lose the
+  second and your year is over.
+- **Duels are the legal way to hurt someone**: three touches in a chalk ring in the quad, before
+  a crowd. Parry the cut as the ring closes, watch for feints, and riposte when they're open.
+  Win and it's +5 merit and a reputation; the proud and the reckless will challenge you.
+- **Every ending is final.** Hanged, confessed or killed, the save is wiped and a new year begins.
 
 *You judge:* is getting away with it tense? Is being hunted frightening?
 

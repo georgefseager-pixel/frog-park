@@ -102,7 +102,7 @@ GW.bonds = (function () {
       const at = {};
       for (const st of cast.students) {
         const w = GW.school.where(st, d, blk);
-        if (w.place === "room") continue;
+        if (w.place === "room" || w.place === "gone") continue;
         (at[w.place] = at[w.place] || []).push(st);
       }
       for (const place in at) {
@@ -124,11 +124,11 @@ GW.bonds = (function () {
     }
     // a scene at supper: someone with a temper goes for a rival in public
     const news = [];
-    const bullies = cast.students.filter(st => (has(st, "cruel") || has(st, "proud") || has(st, "reckless")) && st.relations.some(x => x.kind === "rival"));
+    const bullies = cast.students.filter(st => !st.dead && (has(st, "cruel") || has(st, "proud") || has(st, "reckless")) && st.relations.some(x => x.kind === "rival" && !GW.cast.byId[x.id].dead));
     const lately = s.news.slice(-8).map(n => (n.ids || []).join(":"));
     const fresh = bullies.filter(a => !lately.some(k => k.split(":")[0] == a.id));
     if (fresh.length && r() < 0.7) {
-      const a = r.pick(fresh), b = cast.byId[r.pick(a.relations.filter(x => x.kind === "rival")).id];
+      const a = r.pick(fresh), b = cast.byId[r.pick(a.relations.filter(x => x.kind === "rival" && !GW.cast.byId[x.id].dead)).id];
       touch(a.id, b.id);
       s.pairs[key(a.id, b.id)] = GW.clamp(api.pair(a.id, b.id) - 2, -10, 10);
       news.push({ w: 1, text: r.pick(GW.lines.news.scene).replace("{a}", a.full).replace("{b}", b.full), ids: [a.id, b.id] });
@@ -150,6 +150,7 @@ GW.bonds = (function () {
     s.simDay = d;
     // and between you and them: fear fades
     for (const id in GW.state.bonds) { const bd = GW.state.bonds[id]; if (bd.fear > 0) bd.fear = Math.max(0, bd.fear - 1); }
+    GW.blood.simulate(d);
     regroup();
   };
   // what you'd written about the two of them is out of date now
@@ -186,6 +187,7 @@ GW.bonds = (function () {
       if (a.id === target || a.hidden > 0 || !a.model || a.leaving) continue;
       if (Math.hypot(a.pos.x - GW.player.pos.x, a.pos.z - GW.player.pos.z) < 10) { deed.known.push(a.id); seen.push(a.id); }
     }
+    if (seen.length) deed.saw = seen.slice();       // who was actually there
     s.deeds.push(deed);
     if (s.deeds.length > 80) s.deeds.splice(0, s.deeds.length - 80);
     for (const id of seen) api.hear(id, deed, true);
@@ -217,6 +219,9 @@ GW.bonds = (function () {
       case "stoodUp": d = foe ? 2 : close ? -1 : has(st, "cruel") || has(st, "proud") || has(st, "reckless") ? 1 : has(st, "kind") ? 0 : 1; break;
       case "humbled": d = has(st, "cruel") || has(st, "proud") || has(st, "ambitious") ? -1 : 0; break;
       case "favour": d = close ? 1 : 0; break;
+      case "duelWon": d = close ? -1 : foe ? 2 : has(st, "proud") || has(st, "reckless") || has(st, "ambitious") ? 1 : 0; fear = has(st, "timid") ? 1 : 0; break;
+      case "duelLost": d = close ? 0 : has(st, "cruel") || has(st, "proud") ? -1 : has(st, "kind") ? 1 : 0; break;
+      case "accused": d = close ? -3 : foe ? 1 : has(st, "honest") ? -1 : 0; trust = close ? -2 : 0; break;
     }
     if (d || fear || trust) {
       b.aff = GW.clamp(b.aff + d, -10, 10);

@@ -334,6 +334,7 @@
       api.spots.free = seats.concat([-6.15, -3.65, 3.65, 6.15].flatMap(z => [{ kind: "browse", x: -3, z, fx: -3, fz: z - Math.sign(z) * 3 }, { kind: "browse", x: 2.5, z, fx: 2.5, fz: z + Math.sign(z) * 3 }]));
       api.staff = { posts: [{ x: 6.4, z: -3.8, fx: 6.4, fz: 0 }] };
       thing(api, "borrow", 7.25, -2.0, 1.0, "Borrow a book", "", [], "book");
+      thing(api, "herbals", -6.6, -6.15, 1.2, () => GW.blood && GW.blood.canBrew() ? "Copy out a receipt" : "Read the herbals", "Poisons & Remedies", [], "brew");
       thing(api, "overdue", 5.6, -2.0, 1.0, "Examine", "The librarian's ledger", [
         "A ledger of who has borrowed what. Most of the year has borrowed something from Poisons & Remedies.",
         "Two lines have been scratched out so hard the nib went through the page.",
@@ -389,6 +390,8 @@
       R.finish();
       api.R = R;
       exit(api, "quad", "quad", "dorm", X0, 0, X0 + 1.2, 0, "Go out to the quad");
+      // with a bloody knife in your sleeve, any door will take it
+      thing(api, "plant", 0, -7, 3.5, () => GW.blood && GW.blood.canPlant() ? "Slip the knife under someone's door" : null, "", [], "plant");
       api.doors[api.doors.length - 1].face = 0;     // come in looking down the corridor, towards your door
       exit(api, "mine", "room", "dorm", X1, MINE.z, X1 - 1.0, MINE.z, "Your room", 1.0);
       api.doors[api.doors.length - 1].face = Math.PI;   // back out of your room, facing down the corridor to the quad
@@ -464,10 +467,15 @@
       exit(api, "dorm", "dorm", "mine", X0, 2.6, X0 + 1.0, 2.6, "Out to the corridor", 1.1);
       api.doors[api.doors.length - 1].face = Math.PI * 0.85;
       thing(api, "bed", 1.0, -1.8, 1.4, "Sleep", "", [], "sleep");
-      thing(api, "trunk", 1.0, -0.2, 1.1, "Open your trunk", "Your trunk", [
+      // a washstand by the door
+      P.box(0.5, 0.8, 0.45, -2.05, 0.4, 0.9, COL.woodDark); P.box(0.46, 0.08, 0.4, -2.05, 0.84, 0.9, 0xb8b0a0, { jitter: 0 });
+      P.box(0.34, 0.06, 0.3, -2.05, 0.9, 0.9, 0x6a7680, { jitter: 0 });
+      R.solid(-2.4, -1.75, 0.6, 1.2);
+      thing(api, "wash", -1.5, 0.9, 1.0, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off" : "Wash", "", [], "wash");
+      thing(api, "trunk", 1.0, -0.2, 1.1, () => !GW.state.blood ? "Open your trunk" : GW.state.blood.knife === "trunk" ? "Take the knife from your trunk" : GW.state.blood.knife === "carried" ? "Put the knife back in your trunk" : "Open your trunk", "Your trunk", [
         "Three shirts, a winter cloak, the good boots, a letter from your mother you haven't opened.",
         "And, wrapped in an old Halloran pennant at the very bottom, the knife your father gave you at the gate. “For the year,” he said. Nothing else.",
-      ]);
+      ], "trunk");
       thing(api, "desk", -1.4, -1.6, 1.1, "Sit at the desk", "Your desk", [
         "A candle, a quill, paper with the Academy's crest. Everything you write here goes out through the porter's lodge, and the porter reads everything.",
         "You write that you have arrived safely. It is technically true.",

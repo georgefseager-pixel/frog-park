@@ -26,6 +26,7 @@
     <div id="clock-time">16:00 · Afternoon</div>
     <div id="clock-place">The Cloister Quad</div>
     <div id="clock-task"></div>
+    <div id="clock-warn" class="hidden"></div>
   </div>
   <div id="seen" class="hidden"><span class="eye">&#9673;</span><div class="track"><div id="seen-fill"></div></div></div>
   <button id="btn-menu" class="round" aria-label="Menu">&#9776;</button>
@@ -80,7 +81,7 @@
     <button id="btn-continue" class="hidden">Continue</button>
     <button id="btn-begin">Begin the year</button>
   </div>
-  <p class="small" id="title-note">Phase 4.1 &middot; Bonds, polished</p>
+  <p class="small" id="title-note">Phase 5 &middot; Blood</p>
 </div>
 
 <!-- Pause menu -->
@@ -93,6 +94,14 @@
     <button id="btn-restart">Start the year again</button>
   </div>
   <p class="small" id="menu-note"></p>
+</div>
+
+<!-- The end of your year -->
+<div id="ending" class="screen hidden scroll">
+  <div class="crest">&#10013;</div>
+  <h2 id="end-title">Hanged</h2>
+  <p id="end-text"></p>
+  <div class="buttons"><button id="btn-newyear">Begin a new year</button></div>
 </div>
 
 <div id="fade"></div>
@@ -112,6 +121,7 @@
 <script src="js/cast.js"></script>
 <script src="js/lines.js"></script>
 <script src="js/bonds.js"></script>
+<script src="js/blood.js"></script>
 <script src="js/schedule.js"></script>
 <script src="js/people.js"></script>
 <script src="js/staff.js"></script>

@@ -67,20 +67,24 @@ GW.games = (function () {
     GW.ui.show("game", true);
     size();
     game = K.make(o);
-    text(K.how);
+    text(o.how || K.how);
     tapLock = performance.now() + 400;
-    buttons([{ label: o.practice ? "Begin" : "Begin the lesson", fn: () => { phase = "play"; text(""); buttons([]); if (game.begin) game.begin(); } }]);
+    buttons([{ label: o.begin || K.begin || (o.practice ? "Begin" : "Begin the lesson"), fn: () => { phase = "play"; text(""); buttons([]); if (game.begin) game.begin(); } }]);
     api.active = kind;
   };
   function finish(s) {
     score = GW.clamp(s, 0, 1);
     phase = "result";
+    if (game.result) return after(game.result(score));
     const word = score >= 0.85 ? "Excellent." : score >= 0.6 ? "Well done." : score >= 0.35 ? "Adequate." : "Poor.";
     const remark = opts.practice ? (score >= 0.85 ? "The dummy's straw is coming out in handfuls." : score >= 0.6 ? "Not bad. The dummy would agree, if it could."
       : score >= 0.35 ? "Your arms ache more than the dummy does." : "The dummy wins, on points.")
       : score >= 0.85 ? "The master's mask tilts. You think it might be approval." : score >= 0.6 ? "The master moves on without comment, which is praise here."
       : score >= 0.35 ? "“Again tomorrow,” says the master, to no one in particular." : "Somebody behind you laughs, and does not stop when the master looks round.";
-    text(word + " " + remark);
+    after(word + " " + remark);
+  }
+  function after(t) {
+    text(t);
     tapLock = performance.now() + 600;
     buttons([{ label: "Continue", fn: () => { GW.ui.show("game", false); api.active = null; const f = opts.onDone; game = null; if (f) f(score); } }]);
   }
@@ -443,6 +447,171 @@ GW.games = (function () {
           if (msgT > 0) { msgT -= dt; g.globalAlpha = Math.min(1, msgT); label(msg, W / 2, H * 0.24, 19, BONE); g.globalAlpha = 1; }
           label(Math.round(inside / Math.max(t, 0.01) * 100) + "% still", W / 2, H * 0.94, 16, "rgba(230,220,203,0.7)");
         },
+      };
+    },
+  };
+  // ============================================================
+  // The duel: three touches, in the ring
+  // ============================================================
+  // Their blade comes from the left, the right or above (a ring closes on
+  // the mark: tap that side as it meets). Good swordsmen feint: the mark
+  // jumps to another side halfway. A clean parry opens them up: tap the
+  // gold ring on their chest before it closes to land a touch. Now and then
+  // they overreach, and a ring opens on its own. First to three.
+  KINDS.duel = {
+    title: "The duel", begin: "En garde",
+    how: "Parry as in the drill: tap left, right or the top middle as the ring closes on the mark. Watch for feints.\nA clean parry opens them up: tap the gold ring on their chest before it closes. First to three touches.",
+    make(o) {
+      const sk = o.skill / 100, foe = GW.clamp(o.foe, 5, 100) / 100;
+      const perfect = 0.09 + sk * 0.05, good = 0.2 + sk * 0.08;
+      const r = GW.rng(Math.floor(Math.random() * 1e9));
+      let now = 0, me = 0, them = 0, hurt = 0, over = false;
+      let cut = null, open = null, nextAt = 1.4;
+      const sides = ["left", "right", "high"];
+      const where = (side) => side === "left" ? [W * 0.2, H * 0.5] : side === "right" ? [W * 0.8, H * 0.5] : [W * 0.5, H * 0.24];
+      const chest = () => [W * 0.5, H * 0.58];
+      const newCut = () => {
+        const lead = GW.lerp(1.1, 0.6, foe) * (0.95 + r() * 0.15);
+        const side = r.pick(sides);
+        const feint = r() < 0.1 + foe * 0.35 ? r.pick(sides.filter(s => s !== side)) : null;
+        cut = { at: now + lead, lead, side, feint, switched: false };
+      };
+      const touch = (mine, text, x, y) => {
+        if (mine) { me++; flash(text || "Touch!", x, y, GOLD); GW.ui.buzz([20, 40, 20]); }
+        else { them++; hurt = 0.4; flash(text || "Touched!", x, y, BLOOD); GW.ui.buzz(90); }
+        cut = null; open = null; nextAt = now + 0.9 + r() * 0.5;
+        if (me >= 3 || them >= 3) { over = true; setTimeout(() => finish(me > them ? 1 : 0), 900); }
+      };
+      return {
+        down(x, y) {
+          if (over) return;
+          if (open) {
+            const [cx, cy] = open.x !== undefined ? [open.x, open.y] : chest();
+            const R0 = Math.min(W, H) * 0.09;
+            if (Math.hypot(x - cx, y - cy) < R0 * 1.6) touch(true, open.over ? "Caught them reaching!" : "Riposte!", cx, cy);
+            return;
+          }
+          if (!cut || cut.at - now > cut.lead) return;
+          const side = y < H * 0.36 && x > W * 0.3 && x < W * 0.7 ? "high" : x < W / 2 ? "left" : "right";
+          const err = Math.abs(now - cut.at), [px, py] = where(cut.side);
+          if (side !== cut.side || err > good) return touch(false, side !== cut.side ? (cut.switched ? "Feint!" : "Wrong side!") : "Too " + (now < cut.at ? "early" : "late") + "!", px, py);
+          const clean = err <= perfect;
+          flash(clean ? "Clean parry!" : "Parried", px, py, clean ? GOLD : BONE); GW.ui.buzz(15);
+          cut = null;
+          if (clean || r() < 0.35) open = { until: now + (clean ? 0.55 + sk * 0.4 : 0.4 + sk * 0.25), dur: clean ? 0.55 + sk * 0.4 : 0.4 + sk * 0.25 };
+          else nextAt = now + 0.6 + r() * 0.4;
+        },
+        draw(dt, phase) {
+          now += dt;
+          const R0 = Math.min(W, H) * 0.075;
+          // them: a figure in their house's colour
+          const robe = g.createLinearGradient(0, H * 0.44, 0, H * 0.9);
+          robe.addColorStop(0, "#2a2228"); robe.addColorStop(0.5, "#1a1519"); robe.addColorStop(1, "rgba(16,13,18,0)");
+          g.fillStyle = robe;
+          g.beginPath(); g.moveTo(W * 0.35, H * 0.9); g.lineTo(W * 0.65, H * 0.9); g.lineTo(W * 0.58, H * 0.45); g.lineTo(W * 0.42, H * 0.45); g.fill();
+          g.fillStyle = o.foeColor || "#5a4a50";                    // their house, at the collar and down the front
+          g.beginPath(); g.moveTo(W * 0.42, H * 0.45); g.lineTo(W * 0.58, H * 0.45); g.lineTo(W * 0.52, H * 0.53); g.lineTo(W * 0.48, H * 0.53); g.fill();
+          g.fillRect(W * 0.49, H * 0.53, W * 0.02, H * 0.22);
+          g.strokeStyle = "#b9b2a6"; g.lineWidth = 3;                // the blade, held across
+          g.beginPath(); g.moveTo(W * 0.6, H * 0.62); g.lineTo(W * 0.78, H * 0.38); g.stroke();
+          circle(W * 0.5, H * 0.37, Math.min(W, H) * 0.06, "#8d8070", 2, "#d9c9b0");
+          if (hurt > 0) { g.fillStyle = "rgba(140,20,30," + hurt + ")"; g.fillRect(0, 0, W, H); hurt -= dt; }
+          for (const s of sides) { const [x, y] = where(s); circle(x, y, R0, "rgba(201,163,90,0.3)", 2); }
+          // the score
+          for (let i = 0; i < 3; i++) {
+            circle(W * 0.5 - 70 + i * 22, H * 0.06, 7, GOLD, 2, i < me ? GOLD : null);
+            circle(W * 0.5 + 26 + i * 22, H * 0.06, 7, BLOOD, 2, i < them ? BLOOD : null);
+          }
+          label("You", W * 0.5 - 92, H * 0.06, 15, GOLD, "right"); label(o.foeName || "Them", W * 0.5 + 92, H * 0.06, 15, BLOOD, "left");
+          if (phase === "play" && !over) {
+            if (!cut && !open && now >= nextAt) {
+              // sometimes they overreach instead of cutting
+              if (r() < 0.22) open = { over: true, until: now + 0.5 + sk * 0.2, dur: 0.5 + sk * 0.2, x: W * (0.3 + r() * 0.4), y: H * (0.45 + r() * 0.3) };
+              else newCut();
+            }
+            if (open) {
+              const [cx, cy] = open.x !== undefined ? [open.x, open.y] : chest();
+              const k = Math.max(0, (open.until - now) / open.dur);
+              circle(cx, cy, Math.min(W, H) * 0.09 * (0.5 + k), GOLD, 4, "rgba(201,163,90,0.18)");
+              if (now > open.until) { open = null; nextAt = now + 0.5; flash("They recover", cx, cy, BONE); }
+            }
+            if (cut) {
+              const left = cut.at - now;
+              if (cut.feint && !cut.switched && left < cut.lead * 0.55) { cut.switched = true; cut.from = cut.side; cut.side = cut.feint; }
+              const [x, y] = where(cut.side);
+              if (left < -good) touch(false, "Touched!", x, y);
+              else if (left <= cut.lead) {
+                const k = Math.max(0, left / cut.lead);
+                if (cut.from && cut.switched) { const [fx, fy] = where(cut.from); circle(fx, fy, R0 * 1.3, "rgba(230,220,203,0.15)", 2); }
+                circle(x, y, R0, GOLD, 3, "rgba(201,163,90,0.12)");
+                circle(x, y, R0 * (1 + k * 2.4), BONE, 2.5);
+              }
+            }
+          }
+          drawFlashes(dt);
+        },
+        result: (s) => s >= 0.5 ? "Three touches. The ring is yours." : "Three touches against you. The Master-at-Arms lowers the staff.",
+      };
+    },
+  };
+
+  // ============================================================
+  // The struggle: a knife, close up
+  // ============================================================
+  // A mark swings across the bar; tap while it's in the gold. Three times
+  // before you miss three, and it's over one way or the other. Your Blade
+  // and Nerve against theirs set how wide the gold is and how fast the mark.
+  KINDS.struggle = {
+    title: "The struggle", begin: "Now",
+    how: "Tap while the mark is in the gold. Three times, before you miss three.",
+    make(o) {
+      const edge = (o.mine - o.theirs) / 160;
+      let zone = GW.clamp(0.22 + edge, 0.09, 0.4), speed = GW.clamp(0.8 + o.theirs / 110 - edge, 0.6, 1.8);
+      const r = GW.rng(Math.floor(Math.random() * 1e9));
+      let pos = 0, dir = 1, at = 0.3 + r() * (0.4 - zone), hits = 0, miss = 0, idle = 0, beat = 0, done = false;
+      const D = o.defend;
+      const hitText = D ? ["You twist free!", "An elbow, hard!", "You get the blade away!"] : ["You close the distance", "A hand over their mouth", "Now"];
+      const missText = D ? ["The blade grazes you", "They pin your arm", "Their hand at your throat"] : ["They twist away", "They shove you back", "They nearly scream"];
+      const end = (won) => { done = true; setTimeout(() => finish(won ? 1 : 0), 700); };
+      return {
+        down() {
+          if (done) return;
+          idle = 0;
+          const bx = W * 0.1 + pos * W * 0.8;
+          if (pos >= at && pos <= at + zone) {
+            flash(hitText[Math.min(hits, 2)], bx, H * 0.42, GOLD); GW.ui.buzz([15, 25, 15]); hits++;
+            zone = Math.max(0.07, zone * 0.85); at = 0.05 + r() * (0.9 - zone);
+            if (hits >= 3) end(true);
+          } else {
+            flash(missText[Math.min(miss, 2)], bx, H * 0.42, BLOOD); GW.ui.buzz(80); miss++;
+            if (miss >= 3) end(false);
+          }
+          speed *= 1.08;
+        },
+        draw(dt, phase) {
+          beat += dt;
+          // the dark, closing in, with your heart
+          const pulse = 0.18 + 0.1 * Math.max(0, Math.sin(beat * (6 + miss * 2)));
+          const grad = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.7);
+          grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(110,10,20," + pulse + ")");
+          g.fillStyle = grad; g.fillRect(0, 0, W, H);
+          if (phase === "play" && !done) {
+            pos += dir * speed * dt;
+            if (pos > 1) { pos = 1; dir = -1; } if (pos < 0) { pos = 0; dir = 1; }
+            idle += dt;
+            if (idle > 3.2) { idle = 0; miss++; flash(D ? "You freeze" : "You hesitate", W / 2, H * 0.42, BLOOD); if (miss >= 3) end(false); }
+          }
+          const y = H * 0.58, x0 = W * 0.1, w = W * 0.8;
+          g.fillStyle = "rgba(230,220,203,0.12)"; g.fillRect(x0, y - 9, w, 18);
+          g.fillStyle = "rgba(201,163,90,0.75)"; g.fillRect(x0 + at * w, y - 9, zone * w, 18);
+          g.fillStyle = BONE; g.fillRect(x0 + pos * w - 3, y - 22, 6, 44);
+          for (let i = 0; i < 3; i++) {
+            circle(W * 0.5 - 70 + i * 22, H * 0.2, 8, GOLD, 2, i < hits ? GOLD : null);
+            circle(W * 0.5 + 26 + i * 22, H * 0.2, 8, BLOOD, 2, i < miss ? BLOOD : null);
+          }
+          drawFlashes(dt);
+        },
+        result: (s) => D ? (s >= 0.5 ? "You throw them off." : "The ground comes up to meet you.") : (s >= 0.5 ? "It's over." : "They tear free."),
       };
     },
   };

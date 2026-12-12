@@ -62,6 +62,7 @@ GW.school = (function () {
   // where a student is at a block: { place, act }. Friends keep together in free time.
   api.where = function (st, day, block) {
     const seed = GW.cast.seed;
+    if (st.dead && (day > st.dead.day || (day === st.dead.day && block > st.dead.block))) return { place: "gone", act: "" };
     if (block === B.curfew) {
       if (GW.bonds.watcher(day, block) === st.id) return { place: "quad", act: "free" };   // keeping watch for you
       // a few are out after curfew every night, up to no good
@@ -167,6 +168,7 @@ GW.school = (function () {
       moved = true;
       const d = ++s.tallied;
       for (const st of GW.cast.students) {
+        if (st.dead && st.dead.day < d) continue;
         for (const b of [B.morning, B.afternoon]) {
           const l = api.lesson(d, b, st.section);
           const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
@@ -192,7 +194,7 @@ GW.school = (function () {
     let prev = {};
     if (s.board.day === s.day) prev = s.board.prev || {};
     else if (s.board.day > 1) (s.board.order || []).forEach((id, i) => { prev[id] = i + 1; });
-    const rows = GW.cast.students.map(st => ({ id: st.id, merit: s.merits[st.id] || 0 }));
+    const rows = GW.cast.students.filter(st => !st.dead).map(st => ({ id: st.id, merit: s.merits[st.id] || 0 }));
     rows.push({ id: "me", merit: s.merit });
     rows.sort((a, b) => b.merit - a.merit || (a.id === "me" ? 1 : b.id === "me" ? -1 : a.id - b.id));
     s.board = { day: s.day, order: rows.map(r => r.id), merit: rows.map(r => r.merit), prev };

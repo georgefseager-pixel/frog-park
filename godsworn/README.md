@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 4: Bonds**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 5: Blood**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -29,6 +29,33 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 5 — blood
+The Academy doesn't mind killing. It minds being made a fool of.
+- **Your father's knife** is in your trunk. Take it, and **Draw your knife** appears among the
+  cruel things you can do in a conversation; it tells you who could see. Then a short struggle
+  (tap in the gold, three times before you miss three). If it goes wrong they get away, and
+  they'll talk unless they love you or fear you more than the rope.
+- **Poison**: with Lore 16 the herbals in the library give you one vial at a time; lace a honey
+  cake and give it. They don't wake up.
+- **Hiding it**: a body near a dark corner can be dragged into it ("Hide the body"); one in the
+  open is found by the next person to come by. Blood on your sleeves is seen by anyone who comes
+  close until you wash at the basin in your room. A bloody knife left in your trunk is evidence;
+  slide it under someone else's door instead.
+- **The inquest**: a bell out of turn calls the year to the Great Hall. The Provost reads out the
+  evidence against you, and you can ask a friend who promised to vouch to speak for you, point
+  at someone else, keep quiet, or confess. Suspicion over sixty takes you before the Tribunal;
+  a student over sixty is hanged.
+- **The Tribunal**: plead innocence, blame the likeliest suspect, or confess. Grace and Guile
+  help. Being found ends the year.
+- **The others** kill each other now and then, and the inquests are called the same way. One of
+  them may come for you, alone and in the dark; a friend may warn you who. Fight or run.
+- **Duels**: challenge someone (or be challenged) to three touches in the ring. Parry the
+  incoming cut at the side the ring closes on, watch for feints, then tap the gold on their chest
+  to riposte.
+- The **journal** marks the dead, and the Standing page has a *Blood* box: suspicion, open
+  cases, what you're carrying, and who means you harm. A red line under the clock warns you when
+  someone could notice.
 
 ## Polish pass (after Phase 4)
 A sweep for bugs and rough edges across the whole game:
@@ -164,7 +191,8 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/talk.js` | Conversations: everything you can say and do to someone, and students coming up to you |
 | `js/bonds.js` | Trust, fear and attraction; the students' web of friends and rivals, day by day; gossip about your deeds; favours; the news; your reputation |
 | `js/journal.js` | The journal (people, rumours, the Standing, the houses), and portraits drawn from the models |
-| `js/games.js` | The five lesson mini-games |
+| `js/games.js` | The five lesson mini-games, the duel and the struggle |
+| `js/blood.js` | Deaths, bodies, blood and the knife, poison, witnesses and evidence, inquests and the Tribunal, the others' killings, being hunted, duels, endings |
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |

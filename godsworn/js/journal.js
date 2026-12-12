@@ -82,7 +82,13 @@ GW.journal = (function () {
     const info = h("div", "info");
     const name = h("div", "name", st.full); name.style.color = house.css;
     info.appendChild(name);
-    if (met) {
+    const rec = st.dead, mine = rec && rec.by === "me";
+    if (rec) {
+      card.classList.add("dead");
+      info.appendChild(h("div", "feel", rec.how === "hanged" ? "† Hanged at dawn, day " + rec.day
+        : rec.found ? "† Dead · day " + rec.day + (mine ? " · by your hand" : "")
+        : mine ? "† Dead · by your hand · not yet found" : "Not seen since day " + rec.day));
+    } else if (met) {
       info.appendChild(h("div", "feel", GW.lines.affinityWord(b.aff)));
       const bar = h("div", "bar"), fill = h("i");
       const v = b.aff / 10;
@@ -96,6 +102,12 @@ GW.journal = (function () {
       if (GW.bonds.willing(st, b)) more.push(b.favourDay && GW.state.day - b.favourDay < 3 ? "Did you a favour lately" : "Would do you a favour");
       if (more.length) info.appendChild(h("div", "more", more.join(" · ")));
     } else info.appendChild(h("div", "feel", "Not met"));
+    if (rec && met) {
+      const more = [];
+      if (b.trust >= 4) more.push("Trusted you");
+      if (b.aff >= 6) more.push("Was fond of you"); else if (b.aff <= -6) more.push("Hated you");
+      if (more.length) info.appendChild(h("div", "more", more.join(" · ")));
+    }
     const tags = h("div", "tags");
     for (let i = 0; i < 2; i++) tags.appendChild(h("span", b.known[i] ? "tag" : "tag unknown", b.known[i] ? cap(b.known[i]) : "?"));
     info.appendChild(tags);
@@ -130,8 +142,8 @@ GW.journal = (function () {
     } else if (tab === "standing") {
       standing(body);
     } else {
-      const sworn = GW.cast.students.length + 1;
-      body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year. One from each house goes home as heir."));
+      const sworn = GW.cast.students.length + 1, left = GW.blood.alive().length + 1;
+      body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year" + (left < sworn ? ", " + left + " still living" : "") + ". One from each house goes home as heir."));
       for (const house of GW.cast.HOUSES) {
         const card = h("div", "house");
         card.style.borderLeftColor = house.css;
@@ -141,18 +153,53 @@ GW.journal = (function () {
         card.appendChild(h("div", "motto", "“" + house.motto + "”"));
         card.appendChild(h("div", "about", house.about));
         const members = GW.cast.students.filter(st => st.house === house.id);
-        const met = members.filter(st => bonds[st.id] && bonds[st.id].met).length;
-        card.appendChild(h("div", "count", "Met " + met + " of " + members.length + (house.id === GW.cast.PLAYER_HOUSE ? " (and you)" : "")));
+        const met = members.filter(st => bonds[st.id] && bonds[st.id].met).length, gone = members.filter(st => st.dead && (st.dead.found || st.dead.by === "me")).length;
+        card.appendChild(h("div", "count", "Met " + met + " of " + members.length + (house.id === GW.cast.PLAYER_HOUSE ? " (and you)" : "") + (gone ? " · " + gone + " dead" : "")));
         body.appendChild(card);
       }
     }
     body.scrollTop = 0;
   }
 
+  // ---------- Blood: what the proctors might know, and who might come for you ----------
+  function blood(body) {
+    const s = GW.state.blood, B = GW.blood;
+    if (!s) return;
+    const open = s.cases.filter(c => c.found && !c.closed);
+    const mine = s.cases.filter(c => c.by === "me");
+    const lines = [];
+    if (s.knife === "carried") lines.push(s.knifeBloody ? "Your father's knife is up your sleeve, and it isn't clean." : "Your father's knife is up your sleeve.");
+    else if (s.knifeBloody) lines.push("The knife in your trunk is still bloody.");
+    if (s.knife === "planted") lines.push("Your father's knife is under someone else's door.");
+    if (s.bloody) lines.push("There's blood on your sleeves.");
+    if (s.poison) lines.push(s.poison + " vial" + (s.poison > 1 ? "s" : "") + " of something clear, wrapped in a stocking.");
+    if (s.wounds) lines.push("A stitched wound in your side that pulls when you run.");
+    if (s.warned && s.intent) lines.push(GW.cast.byId[s.warned.by].first + " warned you: " + GW.cast.byId[s.intent.id].full + " means you harm.");
+    if (!open.length && !mine.length && !lines.length) return;
+    const box = h("div", "bloodbox");
+    box.appendChild(h("div", "nhead", "Blood"));
+    if (open.length || mine.length) {
+      const heat = B.heat();
+      const row = h("div", "skill");
+      row.appendChild(h("span", "sk", "Suspicion"));
+      const bar = h("div", "sbar heat"), fill = h("i");
+      fill.style.width = Math.min(100, Math.max(0, heat)) + "%";
+      bar.appendChild(fill); row.appendChild(bar);
+      row.appendChild(h("span", "sv", heat >= 60 ? "Grave" : heat >= 30 ? "Some" : heat > 0 ? "Little" : "None"));
+      box.appendChild(row);
+    }
+    for (const c of open) {
+      const v = GW.cast.byId[c.victim];
+      box.appendChild(h("div", "wk", "The death of " + v.full + " (day " + c.day + ") is still open."));
+    }
+    for (const t of lines) box.appendChild(h("div", "wk", t));
+    body.appendChild(box);
+  }
+
   // ---------- The Standing: you, then the whole year by merit ----------
   function standing(body) {
     const st = GW.state, S = GW.school, board = st.board || {};
-    const order = board.order || [], sworn = GW.cast.students.length + 1;
+    const order = board.order || [], sworn = order.length || GW.blood.alive().length + 1;
     const me = h("div", "me");
     const rank = order.indexOf("me") + 1;
     me.appendChild(h("div", "name", "You, of Halloran"));
@@ -189,6 +236,7 @@ GW.journal = (function () {
     }
     me.appendChild(days);
     body.appendChild(me);
+    blood(body);
     body.appendChild(h("p", "lead", "The board in the quad, as drawn at dawn on day " + (board.day || st.day) + ". Merit is won in lessons and lost to lateness, absence and the proctors."));
     const bonds = st.bonds, prev = board.prev || {};
     order.forEach((id, i) => {

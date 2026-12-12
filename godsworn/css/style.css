@@ -34,6 +34,8 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
 #clock-day { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
 #clock-time { font-size: 21px; line-height: 1.15; white-space: nowrap; }
 #clock-place { font-size: 14px; font-style: italic; color: var(--bone-dim); }
+#clock-warn { font-size: 13px; font-style: italic; color: #e0626a; text-shadow: 0 0 8px rgba(142, 31, 38, 0.9), 0 1px 2px #000; margin-top: 2px; animation: warnpulse 2.4s ease-in-out infinite; }
+@keyframes warnpulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
 .round {
   width: 50px; height: 50px; border-radius: 50%; border: 1px solid rgba(201, 163, 90, 0.55);
   background: var(--panel); font-size: 20px; line-height: 1;
@@ -100,6 +102,11 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
 #title { background: linear-gradient(180deg, rgba(13, 11, 15, 0.82), rgba(13, 11, 15, 0.5) 46%, rgba(13, 11, 15, 0) 62%, rgba(13, 11, 15, 0.55)); }
 @media (orientation: portrait) { #title { justify-content: flex-start; padding-top: 11vh; } }
 #menu { background: rgba(13, 11, 15, 0.84); justify-content: flex-start; }
+#ending { z-index: 6; background: radial-gradient(ellipse at 50% 45%, rgba(40, 8, 12, 0.88), rgba(8, 5, 7, 0.98) 72%); justify-content: flex-start; }
+#ending > :first-child { margin-top: auto; } #ending > :last-child { margin-bottom: auto; }
+#ending h2 { font-weight: 500; font-size: 40px; letter-spacing: 0.14em; text-transform: uppercase; margin: 6px 0 14px; color: #e8dcc8; text-shadow: 0 0 24px rgba(142, 31, 38, 0.9); }
+#ending p { max-width: 30em; font-size: 17px; line-height: 1.55; font-style: italic; color: var(--bone-dim); white-space: pre-line; }
+#ending .crest { font-size: 44px; }
 #menu > :first-child { margin-top: auto; } #menu > :last-child { margin-bottom: auto; }   /* centred, but scrolls from the top when too tall */
 .crest { color: var(--blood); font-size: 34px; text-shadow: 0 0 18px rgba(142, 31, 38, 0.8); }
 h1 {
@@ -284,5 +291,9 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 .news { margin: 6px 2px 12px; padding: 8px 10px; border: 1px solid rgba(201, 163, 90, 0.3); background: rgba(201, 163, 90, 0.06); }
 .news .nhead { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
 .news .nline { font-size: 15px; line-height: 1.35; margin: 3px 0; }
+.person.dead { opacity: 0.62; } .person.dead .portrait { filter: grayscale(1) brightness(0.7); } .person.dead .feel { color: #c0565d; font-style: italic; }
+.bloodbox { margin: 10px 0 4px; padding: 8px 10px 10px; border-left: 2px solid var(--blood); background: rgba(142, 31, 38, 0.12); font-size: 15px; font-style: italic; color: var(--bone-dim); line-height: 1.4; }
+.bloodbox .nhead { font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; font-size: 12px; color: #e0626a; margin-bottom: 4px; }
+.bloodbox .skill { font-style: normal; } .sbar.heat i { background: linear-gradient(90deg, #c9a35a, #b8323b); }
 .me .rep { margin-top: 8px; font-size: 16px; font-style: italic; }
 
