@@ -266,10 +266,15 @@ GW.people = (function () {
     approachTimer -= dt; if (playing) approachCooldown -= dt;
     if (approachTimer <= 0) {
       approachTimer = 5;
-      if (playing && approachCooldown <= 0 && b !== GW.school.B.curfew && !api.actors.some(a => a.approach)) {
-        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !api.busy(a) && a.state !== "walk"
-          && near(a.pos, player.pos) < 15 && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a));
-        if (can.length && Math.random() < 0.4) {
+      if (playing && approachCooldown <= 0 && !api.actors.some(a => a.approach)) {
+        const curfew = b === GW.school.B.curfew;
+        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !api.busy(a) && (a.state !== "walk" || GW.blood.hunting(a))
+          && near(a.pos, player.pos) < (GW.blood.hunting(a) ? 22 : 15) && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a) && (!curfew || GW.talk.wants(a) === "ambush"));
+        const hunter = can.find(a => GW.talk.wants(a) === "ambush");
+        if (hunter && Math.random() < 0.6) {
+          hunter.approach = "ambush"; hunter.approachT = 0; hunter.seated = false; hunter.path = [];
+          approachCooldown = 70;
+        } else if (can.length && !curfew && Math.random() < 0.4) {
           const a = can[Math.floor(Math.random() * can.length)];
           a.approach = GW.talk.wants(a); a.approachT = 0; a.seated = false; a.path = [];
           approachCooldown = 70;
@@ -471,6 +476,8 @@ GW.people = (function () {
   };
   // is this student busy at a lesson right now?
   api.busy = (a) => !!(a.plan && a.plan.lesson);
+  // gone from the scene at once (dead, or taken away)
+  api.remove = function (id) { const a = api.actors.find(x => x.id === id); if (a) removeActor(a); };
 
   // Faces glow a little less in the dark, as the player's does
   api.setGlow = function (k) {

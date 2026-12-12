@@ -56,6 +56,7 @@
   function populate(show) {
     GW.cast.generate(GW.state.seed);
     GW.bonds.init();
+    GW.blood.init();
     GW.school.replaySkills();
     GW.journal.forget();
     GW.people.forget();
@@ -231,6 +232,7 @@
   GW.remember = remember;
 
   GW.ui.el("btn-begin").addEventListener("click", begin);
+  GW.ui.el("btn-newyear").addEventListener("click", () => { GW.wipe(); location.reload(); });
   GW.ui.el("btn-continue").addEventListener("click", resume);
   GW.ui.el("btn-resume").addEventListener("click", closeMenu);
   GW.ui.el("btn-quality").addEventListener("click", () => {
@@ -305,7 +307,8 @@
       nearest = null; let best = 1e9;
       if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
-        if (d < it.r && d < best) { best = d; nearest = it; }
+        const k = it.body ? d - 2 : d;        // a body at your feet comes before the furniture
+        if (d < it.r && k < best) { best = k; nearest = it; }
       }
       const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
       GW.ui.setAct(joinable ? joinable.label : nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? GW.day.label(nearest) : null);
@@ -333,7 +336,7 @@
       if (GW.player.held) GW.player.idle(dt); else GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
     } else if (mode === "talk") {
-      const bell = GW.clock.advance(dt);
+      const bell = GW.talk.inScene() ? null : GW.clock.advance(dt);       // the inquest and the tribunal stop the clock
       if (bell) GW.day.onBell(bell);
       if (GW.input.takeTap() | GW.input.takeAct()) GW.talk.tap();
       GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
@@ -355,7 +358,7 @@
       GW.people.update(dt, time, GW.player, camera, frustum);
       if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
     }
-    if (mode !== "title" && mode !== "arrival") GW.day.update(dt, camera);
+    if (mode !== "title" && mode !== "arrival" && mode !== "ended") { GW.day.update(dt, camera); GW.blood.update(dt); }
     GW.ui.update(dt);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);

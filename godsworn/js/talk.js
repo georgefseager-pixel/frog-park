@@ -28,7 +28,7 @@ GW.talk = (function () {
   // how each house feels about Halloran before you've said a word
   const HOUSE_START = { halloran: 0, ashgrave: 0, morrow: -1, thornwick: 0, corvane: 0, aurel: -1, pell: 1, rook: 0 };
   const STYLES = ["courteous", "charming", "blunt", "cold"];
-  let el = {}, line = null, choices = null, onTap = null, r = Math.random;
+  let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), want = new THREE.Vector3();
 
   api.init = function () {
@@ -115,14 +115,15 @@ GW.talk = (function () {
   // ---------- The panel ----------
   // speak: show a line from them (who = actor) or you (who = null), then call next on a tap
   function speak(who, text, next) {
-    const a = api.active;
-    el["talk-name"].textContent = who ? who.st.full : "You";
-    el["talk-name"].style.color = who ? GW.cast.house(who.st).css : "";
-    el["talk-house"].textContent = who ? "House " + GW.cast.house(who.st).name : "";
+    const named = who && who.title;     // someone who isn't in front of you: the Provost, a tribunal
+    el["talk-name"].textContent = who ? (named ? who.title : who.st.full) : "You";
+    el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
+    el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
     el["talk-text"].classList.toggle("you", !who);
-    if (who) text = api.voice(text, who.st);
-    // lines run on by themselves into what comes next, except a goodbye, which waits for a tap
-    line = { text, shown: 0, who, auto: next !== end, wait: who ? 0.3 : 0.5 + text.length / 45 };
+    if (who && who.st) text = api.voice(text, who.st);
+    // lines run on by themselves into what comes next, except a goodbye (or anything said at an
+    // inquest), which waits for a tap
+    line = { text, shown: 0, who, auto: next !== end && !named && !scene, wait: who ? 0.3 : 0.5 + text.length / 45 };
     el["talk-text"].textContent = "";
     clearChoices();
     onTap = next;
@@ -171,8 +172,26 @@ GW.talk = (function () {
     if (b.aff <= -8 && b.fear < 5) return speak(a, r.pick(GW.lines.refuse), end);
     if (!options(a).length) return speak(a, r.pick(GW.lines.tired), end);
     const band = b.aff <= -6 ? "hate" : b.aff <= -2 ? "cold" : b.aff <= 2 ? "plain" : b.aff <= 6 ? "warm" : "close";
-    speak(a, r.pick(b.fear >= 5 ? GW.lines.helloAfraid : GW.lines.hello[band]), () => remark(a, () => menu(a)));
+    speak(a, r.pick(b.fear >= 5 ? GW.lines.helloAfraid : GW.lines.hello[band]), () => grief(a, () => warn(a, () => remark(a, () => menu(a)))));
   };
+  // a friend of theirs is dead: they'll say so, and maybe to your face
+  function grief(a, next) {
+    const b = api.bond(a.id), st = a.st;
+    b.grieved = b.grieved || [];
+    const lost = st.relations.find(x => (x.kind === "friend" || x.kind === "sweetheart") && GW.blood.isDead(x.id) && b.grieved.indexOf(x.id) < 0);
+    if (!lost) return next();
+    b.grieved.push(lost.id);
+    const o = GW.cast.byId[lost.id], rec = o.dead;
+    const blame = rec && rec.caseId && GW.blood.caseOf(rec.caseId) && GW.blood.score(GW.blood.caseOf(rec.caseId), "me") >= 40;
+    if (blame) { b.aff = GW.clamp(b.aff - 3, -10, 10); b.trust = GW.clamp((b.trust || 0) - 2, -10, 10); }
+    speak(a, fill(r.pick(GW.lines.blood.grief[blame ? "blame" : rec.how === "hanged" ? "hanged" : "plain"]), st, o), next);
+  }
+  // someone means you harm, and this one heard about it
+  function warn(a, next) {
+    const w = GW.blood.warning(a);
+    if (!w) return next();
+    speak(a, w, () => { GW.ui.toast("A warning", "Written in your journal"); next(); });
+  }
   // something they've heard about you, said the first time you talk after
   function remark(a, next) {
     const b = api.bond(a.id), R = b.remark;
@@ -220,8 +239,11 @@ GW.talk = (function () {
     if (!done(b, "flatter")) kind.push({ label: "Flatter", fn: () => flatter(a) });
     if (!done(b, "confide")) kind.push({ label: "Confide in them", fn: () => confide(a) });
     if (!done(b, "gift")) for (const g in GW.lines.gifts) if (items[g] > 0) kind.push({ label: "Give " + GW.lines.gifts[g].name, fn: () => gift(a, g) });
+    if (!done(b, "gift") && items.cake > 0 && GW.state.blood.poison > 0) kind.push({ label: "Give a honey cake (laced)", fn: () => gift(a, "cake", true) });
     if (!done(b, "mock")) cruel.push({ label: "Mock", fn: () => mock(a) });
     if (!done(b, "threaten")) cruel.push({ label: "Threaten", fn: () => threaten(a) });
+    if (!done(b, "duel") && GW.blood.canDuel(st)) cruel.push({ label: "Challenge to a duel", fn: () => challenge(a) });
+    if (GW.state.blood.knife === "carried") cruel.push({ label: "Draw your knife", fn: () => knife(a) });
     const flirtOk = !done(b, "flirt") && b.aff >= 0;
     // a favour: friends and the frightened say yes; anyone you're on good terms with can be asked
     const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3);
@@ -278,16 +300,19 @@ GW.talk = (function () {
       back(a)();
     }));
   }
-  function gift(a, g) {
-    const st = a.st, G = GW.lines.gifts[g];
+  function gift(a, g, laced) {
+    const st = a.st, G = GW.lines.gifts[g], b = api.bond(a.id);
     mark(a, "gift");
+    // nobody eats what an enemy hands them
+    if (laced && b.aff <= -3) return speak(null, G.say, () => speak(a, r.pick(GW.lines.blood.refuseFood), back(a)));
     GW.state.items[g]--;
+    if (laced) GW.blood.poisonCake(a.id);
     const like = (G.likes[st.traits[0]] || 0) + 0.6 * (G.likes[st.traits[1]] || 0);
     const d = GW.clamp(Math.round(1 + like), -1, 3);
     speak(null, G.say, () => speak(a, r.pick(GW.lines.take.gift[d >= 2 ? "good" : d >= 1 ? "ok" : "bad"]), () => {
       shift(a, d, d > 0 ? { trust: 1 } : null);
       GW.bonds.remember(a.id, "You gave them " + G.name + ".");
-      GW.bonds.record("gift", a.id);
+      GW.bonds.record("gift", a.id).deed.what = g;
       back(a)();
     }));
   }
@@ -346,6 +371,29 @@ GW.talk = (function () {
     }));
   }
 
+  // ---------- Blood ----------
+  function challenge(a) {
+    const st = a.st, b = api.bond(a.id), has = (t) => st.traits.indexOf(t) >= 0;
+    mark(a, "duel");
+    const yes = has("proud") || has("reckless") || has("cruel") || has("ambitious") || (!has("timid") && (st.skills.blade >= GW.state.skills.blade || r() < 0.5));
+    speak(null, r.pick(GW.lines.blood.challenge), () => {
+      if (!yes) {
+        b.fear = GW.clamp((b.fear || 0) + 1, 0, 10); b.aff = GW.clamp(b.aff - 1, -10, 10);
+        GW.bonds.remember(a.id, "Wouldn't face you in the ring.");
+        return speak(a, r.pick(GW.lines.blood.duelNo), back(a));
+      }
+      speak(a, r.pick(GW.lines.blood.duelYes), () => { end(); GW.blood.duel(a, false); });
+    });
+  }
+  function knife(a) {
+    const w = GW.blood.watchers([a.id]);
+    const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
+    speak(null, GW.lines.blood.drawKnife + " " + seen, () => choose([
+      { label: "Do it", fn: () => { end(); GW.blood.attack(a); } },
+      { label: "Not here. Not now.", small: true, fn: () => menu(a) },
+    ]));
+  }
+
   function refused(a, kind, cooling) {
     mark(a, "favour");
     speak(null, GW.lines.favour.ask[kind], () => speak(a, r.pick(cooling ? GW.lines.favour.later : GW.lines.favour.no), () => {
@@ -356,6 +404,30 @@ GW.talk = (function () {
 
   // ---------- When they come to you ----------
   const openers = {
+    challenge(a) {
+      const b = api.bond(a.id);
+      b.approached = GW.state.day;
+      speak(a, r.pick(GW.lines.blood.challenged), () => choose([
+        { label: "Accept", fn: () => speak(null, "“Name the hour.” “Now.”", () => { end(); GW.blood.duel(a, true); }) },
+        { label: "Decline", small: true, fn: () => speak(null, "“Not today.”", () => {
+          GW.blood.duelDeclined(a.st);
+          GW.bonds.record("humbled", a.id);
+          GW.bonds.remember(a.id, "Challenged you. You wouldn't fight.");
+          speak(a, r.pick(GW.lines.answerTake.walk), end);
+        }) },
+      ]));
+    },
+    ambush(a) {
+      const st = a.st, A = GW.lines.blood.ambush;
+      speak(a, r.pick(A.open), () => choose([
+        { label: "Fight", fn: () => { end(); fightBack(a); } },
+        { label: "Run", fn: () => {
+          const away = r() < 0.35 + GW.state.skills.nerve / 200;
+          speak(null, away ? A.ranAway : A.caught, () => { end(); if (!away) fightBack(a); else if (GW.state.blood.intent) GW.state.blood.intent.from = GW.state.day + 1; });
+        } },
+      ]));
+      void st;
+    },
     taunt(a) {
       const st = a.st, b = api.bond(a.id);
       b.approached = GW.state.day;
@@ -413,12 +485,41 @@ GW.talk = (function () {
       });
     },
   };
+  // someone came for you: the struggle, then what you do with them
+  function fightBack(a) {
+    const st = a.st, me = GW.state.skills, A = GW.lines.blood.ambush;
+    GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
+    GW.games.start("struggle", {
+      defend: true, mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 + 6,
+      title: "In the dark", sub: st.full, how: A.how,
+      onDone: (score) => {
+        GW.ui.show("hud", true);
+        if (score >= 0.5) {
+          GW.setMode("talk"); GW.ui.show("hud", false);
+          api.active = a; GW.people.talking = a; GW.ui.show("talk", true);
+          speak(null, A.won.replace(/\{h\}/g, st.first), () => choose([
+            { label: "Let them run", fn: () => speak(null, GW.blood.ambushed(a, true, false), end) },
+            { label: "Finish it", fn: () => speak(null, GW.blood.ambushed(a, true, true), end) },
+          ]));
+        } else {
+          const t = GW.blood.ambushed(a, false);
+          if (GW.state.blood.wounds >= 2) return GW.blood.end("killed", null, st);
+          GW.setMode("card");
+          GW.ui.openCard("", A.lost.map(x => x.replace(/\{h\}/g, st.first)), { onEnd: () => GW.blood.infirmary() });
+          void t;
+        }
+      },
+    });
+  }
+
   api.wants = function (a) {        // would this student come up to you, and why?
     const b = api.bond(a.id), st = a.st, has = (t) => st.traits.indexOf(t) >= 0;
+    if (GW.blood.hunting(a)) return "ambush";
     if (b.approached === GW.state.day || b.day === GW.state.day && Object.keys(b.asked).length) return null;
     if (b.met && b.fear >= 6) return "appease";
     if (b.met && b.attr >= 5 && b.aff >= 2) return "court";
     if (b.met && b.aff >= 6) return "invite";
+    if (b.met && b.aff <= -5 && (b.fear || 0) < 3 && (has("proud") || has("reckless") || has("ambitious") || has("cruel")) && GW.blood.canDuel(st) && GW.clock.blockIndex(GW.state.minutes) !== GW.school.B.curfew) return "challenge";
     if (b.aff <= -4 || ((has("cruel") || has("proud")) && b.aff <= 0) || (st.house === GW.cast.PLAYER_HOUSE && has("ambitious") && b.aff <= 1)) return b.fear >= 4 ? null : "taunt";
     return null;
   };
@@ -451,13 +552,13 @@ GW.talk = (function () {
     const told = b.told || (b.told = []);
     const options = [];
     for (const rel of st.relations) {
-      if (told.indexOf(rel.id) >= 0) continue;
+      if (told.indexOf(rel.id) >= 0 || GW.blood.isDead(rel.id)) continue;
       if (rel.kind === "sweetheart" && b.aff < 4) continue;
       if (rel.kind === "rival" && b.aff < 0) continue;
       options.push({ kind: rel.kind, o: GW.cast.byId[rel.id] });
     }
     if (!options.length || r() < 0.3) {
-      const others = GW.cast.students.filter(o => o.id !== st.id && told.indexOf("t" + o.id) < 0);
+      const others = GW.cast.students.filter(o => o.id !== st.id && !o.dead && told.indexOf("t" + o.id) < 0);
       const o = r.pick(others);
       const houseOk = o && o.house !== st.house && o.house !== GW.cast.PLAYER_HOUSE;
       if (o) options.unshift({ kind: r() < 0.7 || !houseOk ? "trait" : "house", o });
@@ -540,10 +641,27 @@ GW.talk = (function () {
   }
   api.end = end;
 
+  // ---------- Scenes: a conversation with no one in front of you (an inquest, a trial) ----------
+  api.scene = function (o) {
+    GW.setMode("talk"); GW.ui.setAct(null); GW.ui.show("hud", false); GW.people.clearBubbles();
+    api.active = null; scene = true; sceneEnd = o && o.onEnd;
+    GW.ui.show("talk", true);
+  };
+  api.say = (who, text, next) => speak(who, text, next);       // who: { title, sub, css } or null for you
+  api.offer = (options) => choose(options);
+  api.inScene = () => scene;
+  api.closeScene = function () {
+    scene = false; line = null; onTap = null; clearChoices();
+    GW.ui.show("talk", false);
+    GW.setMode("play"); GW.ui.show("hud", true); GW.input.clear();
+    const f = sceneEnd; sceneEnd = null;
+    if (f) f();
+  };
+
   // ---------- Each frame while talking ----------
   api.update = function (dt, camera) {
     const a = api.active;
-    if (!a) return;
+    if (!a && !scene) return;
     if (line && line.shown < line.text.length) {
       line.shown = Math.min(line.text.length, line.shown + dt * 70);
       el["talk-text"].textContent = line.text.slice(0, Math.floor(line.shown));
@@ -553,8 +671,9 @@ GW.talk = (function () {
       line.wait -= dt;
       if (line.wait <= 0) { const f = onTap; onTap = null; f(); }
     }
-    a.talkGesture = typing && line.who ? 1 : 0;
     el["talk-next"].style.visibility = !typing && onTap && !(line && line.auto) ? "visible" : "hidden";
+    if (!a) return;
+    a.talkGesture = typing && line.who ? 1 : 0;
 
     // the camera: over your shoulder, their face in the upper part of the screen
     const p = GW.player.pos, q = a.pos;

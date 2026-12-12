@@ -22,7 +22,7 @@ GW.ui = (function () {
     press("btn-menu", () => GW.input.pressMenu());
     press("card", () => api.cardTap());
   };
-  api.el = (id) => el[id];
+  api.el = (id) => el[id] || (el[id] = $(id));
   api.show = (id, on) => (el[id] || (el[id] = $(id))).classList.toggle("hidden", !on);
 
   // ---------- HUD ----------
