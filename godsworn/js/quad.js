@@ -22,6 +22,7 @@ GW.world.register((function () {
     moss: 0x29311f, bark: 0x231c1a, straw: 0x9b8550, parchment: 0xcdbf9f, flag: 0x4b4850,
   };
 
+  const WELL = [-15, -11.5], FOUNT = [0, -3.3];
   const addBox = (minX, maxX, minZ, maxZ) => boxes.push({ minX, maxX, minZ, maxZ });
   const addCircle = (x, z, r) => circles.push({ x, z, r });
 
@@ -349,145 +350,163 @@ GW.world.register((function () {
     for (const x of [-18.6, 15.2, 18.8]) ivy(x, "n", -21.5, rand.range(5, 8), 1.2);
     for (const x of [-13.4, 13.4]) ivy(x, "n", -21.47, rand.range(3, 4.5), 0.8);
 
-    // ---------- Signs: which door is which, at a glance ----------
-    // Over each door a painted board with the name on it; either side a long banner
-    // in that door's own colour, with its badge; a lantern of the same colour for the
-    // dark; and a finger-post by the statue. All the paint is one texture, one mesh.
+    // ---------- Door names, cut in the stone ----------
+    // Over each door a plain stone tablet, set into the wall, with the name cut into
+    // it and the door's emblem (cup, key, quill, book) carved at either end; beside
+    // the door, at head height, a small worn bronze plate saying the same. All the
+    // cutting is one canvas texture on lit quads, so it dims with the day.
     {
       const PLACES = [
-        { id: "hall", name: "GREAT HALL", col: "#8c2424", glow: 0xff4a38, badge: "cup" },
-        { id: "dorm", name: "DORMITORY", col: "#274c8c", glow: 0x4f8cff, badge: "key" },
-        { id: "school", name: "SCHOOLROOM", col: "#b98a1c", glow: 0xffb830, badge: "quill" },
-        { id: "library", name: "LIBRARY", col: "#22703f", glow: 0x3fe07a, badge: "book" },
+        { name: "THE GREAT HALL", badge: "cup" },
+        { name: "DORMITORY", badge: "key" },
+        { name: "SCHOOLROOM", badge: "quill" },
+        { name: "LIBRARY", badge: "book" },
       ];
-      const DOOR_AT = { hall: [0, -20.4], dorm: [25.6, 0], school: [25.6, -12], library: [-25.6, 0] };
-      const TS = 1024, INK = "#15100c", PAPER = "#d8cba8", CREAM = "#efe6cc";
-      const signCell = i => [0, i * 208, 768, 208];
-      const bannerCell = i => [768 + (i % 2) * 128, (i >> 1) * 512, 128, 512];
-      const armCell = i => [(i % 2) * 384, 832 + (i >> 1) * 96, 384, 96];
-      const badge = (g, kind, cx, cy, u, fill, ink) => {
-        g.save(); g.translate(cx, cy); g.scale(u, u);
-        g.fillStyle = g.strokeStyle = fill; g.lineCap = "round"; g.lineJoin = "round";
+      const TS = 1024, mottle = GW.rng(5150);       // its own dice, so the rest of the court comes out as before
+      const tabletCell = i => [0, i * 160, 1024, 160];
+      const plateCell = i => [(i % 2) * 512, 640 + (i >> 1) * 192, 512, 192];
+      const emblem = (g, kind, cx, cy, u) => {
+        g.save(); g.translate(cx, cy); g.scale(u, u); g.lineCap = "round"; g.lineJoin = "round";
         if (kind === "cup") {
           g.beginPath(); g.moveTo(-0.8, -0.95); g.lineTo(0.8, -0.95); g.quadraticCurveTo(0.8, 0.2, 0, 0.3); g.quadraticCurveTo(-0.8, 0.2, -0.8, -0.95); g.fill();
           g.fillRect(-0.12, 0.2, 0.24, 0.6); g.fillRect(-0.6, 0.78, 1.2, 0.2);
         } else if (kind === "key") {
-          g.lineWidth = 0.24; g.beginPath(); g.arc(0, -0.6, 0.38, 0, 6.3); g.stroke();
+          g.lineWidth = 0.26; g.beginPath(); g.arc(0, -0.58, 0.36, 0, 6.3); g.stroke();
           g.fillRect(-0.12, -0.25, 0.24, 1.3); g.fillRect(0.1, 0.5, 0.46, 0.2); g.fillRect(0.1, 0.84, 0.34, 0.2);
         } else if (kind === "quill") {
           g.rotate(0.55);
-          g.beginPath(); g.moveTo(0, -1.1); g.quadraticCurveTo(0.6, -0.5, 0.3, 0.45); g.lineTo(0, 0.6); g.lineTo(-0.3, 0.45); g.quadraticCurveTo(-0.6, -0.5, 0, -1.1); g.fill();
-          g.lineWidth = 0.12; g.beginPath(); g.moveTo(0, 0.4); g.lineTo(0, 1.15); g.stroke();
-          g.strokeStyle = ink; g.lineWidth = 0.07; g.beginPath(); g.moveTo(0, -0.8); g.lineTo(0, 0.55); g.stroke();
+          g.beginPath(); g.moveTo(0, -1.1); g.quadraticCurveTo(0.62, -0.5, 0.3, 0.45); g.lineTo(0, 0.6); g.lineTo(-0.3, 0.45); g.quadraticCurveTo(-0.62, -0.5, 0, -1.1); g.fill();
+          g.lineWidth = 0.14; g.beginPath(); g.moveTo(0, 0.4); g.lineTo(0, 1.15); g.stroke();
         } else {
           for (const s of [-1, 1]) {
-            g.beginPath(); g.moveTo(0, -0.5); g.quadraticCurveTo(s * 0.5, -0.85, s * 1.0, -0.6); g.lineTo(s * 1.0, 0.55);
-            g.quadraticCurveTo(s * 0.5, 0.3, 0, 0.65); g.closePath(); g.fill();
+            g.beginPath(); g.moveTo(s * 0.06, -0.5); g.quadraticCurveTo(s * 0.5, -0.85, s * 1.0, -0.6); g.lineTo(s * 1.0, 0.55);
+            g.quadraticCurveTo(s * 0.5, 0.3, s * 0.06, 0.65); g.closePath(); g.fill();
           }
-          g.strokeStyle = ink; g.lineWidth = 0.09; g.beginPath(); g.moveTo(0, -0.5); g.lineTo(0, 0.65); g.stroke();
-          g.lineWidth = 0.06;
-          for (const s of [-1, 1]) for (const y of [-0.3, 0, 0.3]) { g.beginPath(); g.moveTo(s * 0.22, y); g.quadraticCurveTo(s * 0.5, y - 0.14, s * 0.8, y - 0.05); g.stroke(); }
         }
         g.restore();
       };
-      const lettering = (g, text, cx, cy, maxW, px) => {
-        g.font = "bold " + px + "px Georgia, 'Times New Roman', serif";
-        g.textAlign = "center"; g.textBaseline = "middle";
-        const w = g.measureText(text).width;
-        g.save(); g.translate(cx, cy); g.scale(Math.min(1.12, maxW / w), 1);     // squeeze the long names, never the height
-        g.fillStyle = g.strokeStyle = INK; g.lineWidth = px * 0.035; g.lineJoin = "round";
-        g.strokeText(text, 0, px * 0.04); g.fillText(text, 0, px * 0.04);
+      // letters spaced out by hand (canvas letter-spacing is not everywhere)
+      const spaced = (g, text, cx, cy, px, track, maxW, weight) => {
+        g.font = (weight || "600") + " " + px + "px Georgia, 'Times New Roman', serif";
+        g.textAlign = "left"; g.textBaseline = "middle";
+        const ws = [...text].map(c => g.measureText(c).width), total = ws.reduce((a, b) => a + b, 0) + track * (text.length - 1);
+        const k = Math.min(1, maxW / total);
+        g.save(); g.translate(cx, cy); g.scale(k, 1);
+        let x = -total / 2;
+        [...text].forEach((c, j) => { g.fillText(c, x, 0); x += ws[j] + track; });
         g.restore();
+      };
+      // cut into the stone: a dark groove, its lower lip catching the light
+      const incise = (g, draw) => {
+        g.fillStyle = g.strokeStyle = "rgba(236,228,214,0.30)"; g.save(); g.translate(0, 3); draw(); g.restore();
+        g.fillStyle = g.strokeStyle = "rgba(22,19,24,0.62)"; draw();
+      };
+      // standing proud of it: shadowed below, lit above
+      const relief = (g, draw) => {
+        g.fillStyle = g.strokeStyle = "rgba(14,12,16,0.5)"; g.save(); g.translate(3, 4); draw(); g.restore();
+        g.fillStyle = g.strokeStyle = "rgba(240,234,222,0.35)"; g.save(); g.translate(-1.5, -2); draw(); g.restore();
+        g.fillStyle = g.strokeStyle = "rgba(150,144,138,0.9)"; draw();
       };
       const tex = B.canvasTex(TS, (g) => {
+        g.clearRect(0, 0, TS, TS);
         PLACES.forEach((p, i) => {
-          // the board over the door
-          let [x, y, w, h] = signCell(i);
-          g.fillStyle = INK; g.fillRect(x, y, w, h);
-          g.fillStyle = PAPER; g.fillRect(x + 8, y + 8, w - 16, h - 16);
-          g.fillStyle = p.col; g.fillRect(x + 8, y + 8, w - 16, 22); g.fillRect(x + 8, y + h - 30, w - 16, 22);
-          g.fillRect(x + 8, y + 8, 22, h - 16); g.fillRect(x + w - 30, y + 8, 22, h - 16);
-          lettering(g, p.name, x + w / 2, y + h / 2, w - 100, 124);
-          // the banner
-          [x, y, w, h] = bannerCell(i);
-          g.fillStyle = p.col;
-          g.beginPath(); g.moveTo(x + 3, y); g.lineTo(x + w - 3, y); g.lineTo(x + w - 3, y + h - 3); g.lineTo(x + w / 2, y + h - 70); g.lineTo(x + 3, y + h - 3); g.closePath(); g.fill();
-          g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x + 3, y, 9, h - 12); g.fillRect(x + w - 12, y, 9, h - 12);
-          g.fillStyle = CREAM; g.fillRect(x + 3, y + 26, w - 6, 9); g.fillRect(x + 3, y + 330, w - 6, 9);
-          badge(g, p.badge, x + w / 2, y + 180, 46, CREAM, p.col);
-          // the arm of the finger-post
-          [x, y, w, h] = armCell(i);
-          g.fillStyle = INK; g.fillRect(x, y, w, h);
-          g.fillStyle = PAPER; g.fillRect(x + 4, y + 4, w - 8, h - 8);
-          g.fillStyle = p.col; g.fillRect(x + 4, y + 4, w - 8, 11); g.fillRect(x + 4, y + h - 15, w - 8, 11);
-          lettering(g, p.name, x + w / 2, y + h / 2, w - 36, 56);
+          // the tablet: a ruled border, the name, a roundel at each end
+          let [x, y, w, h] = tabletCell(i);
+          incise(g, () => { g.lineWidth = 4; g.strokeRect(x + 14, y + 14, w - 28, h - 28); });
+          for (const ex of [x + 82, x + w - 82]) {
+            incise(g, () => { g.lineWidth = 4; g.beginPath(); g.arc(ex, y + h / 2, 52, 0, 6.3); g.stroke(); });
+            relief(g, () => emblem(g, p.badge, ex, y + h / 2 + 2, 34));
+          }
+          incise(g, () => spaced(g, p.name, x + w / 2, y + h / 2 + 4, 84, 16, w - 330));
+          // the bronze plate: dark, green in the hollows, the raised letters rubbed bright
+          [x, y, w, h] = plateCell(i);
+          g.fillStyle = "#2c2a20"; g.fillRect(x, y, w, h);
+          g.fillStyle = "#4a4631"; g.fillRect(x + 6, y + 6, w - 12, h - 12);
+          g.fillStyle = "#38362a"; g.fillRect(x + 18, y + 18, w - 36, h - 36);
+          for (let k = 0; k < 140; k++) {
+            g.fillStyle = k % 3 ? "rgba(70,104,86,0.16)" : "rgba(20,18,14,0.18)";
+            g.beginPath(); g.arc(x + 10 + mottle() * (w - 20), y + 10 + mottle() * (h - 20), 3 + mottle() * 12, 0, 6.3); g.fill();
+          }
+          for (const [dx, dy] of [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]]) {
+            g.fillStyle = "#6e6444"; g.beginPath(); g.arc(x + dx, y + dy, 5, 0, 6.3); g.fill();
+          }
+          const tx = x + 112, ty = y + h / 2;
+          g.fillStyle = "rgba(10,9,6,0.7)"; emblem(g, p.badge, x + 62 + 2, ty + 3, 30);
+          g.fillStyle = "#a8945f"; emblem(g, p.badge, x + 62, ty, 30);
+          g.fillStyle = "rgba(10,9,6,0.7)"; spaced(g, p.name.replace("THE ", ""), tx + (w - 130) / 2 + 2, ty + 6, 70, 6, w - 150, "bold");
+          g.fillStyle = "#ccb476"; spaced(g, p.name.replace("THE ", ""), tx + (w - 130) / 2, ty + 2, 70, 6, w - 150, "bold");
         });
       });
-      // upright painted faces: centre, the way they face (nx, nz), size, and their patch of the texture
-      const pos = [], uv = [];
+      // flat faces: centre, the way they face (nx, nz), size, and their patch of the texture
+      const pos = [], nor = [], uv = [];
       const face = (cx, cy, cz, nx, nz, w, h, cell) => {
         const rx = nz * w / 2, rz = -nx * w / 2, hy = h / 2;
-        const u0 = (cell[0] + 2) / TS, u1 = (cell[0] + cell[2] - 2) / TS, v1 = 1 - (cell[1] + 2) / TS, v0 = 1 - (cell[1] + cell[3] - 2) / TS;
+        const u0 = (cell[0] + 1) / TS, u1 = (cell[0] + cell[2] - 1) / TS, v1 = 1 - (cell[1] + 1) / TS, v0 = 1 - (cell[1] + cell[3] - 1) / TS;
         pos.push(cx - rx, cy - hy, cz - rz, cx + rx, cy - hy, cz + rz, cx + rx, cy + hy, cz + rz,
           cx - rx, cy - hy, cz - rz, cx + rx, cy + hy, cz + rz, cx - rx, cy + hy, cz - rz);
+        for (let k = 0; k < 6; k++) nor.push(nx, 0, nz);
         uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
       };
-      const lamps = [], lampCol = [];
-      const lamp = (x, y, z, i) => {
-        P.box(0.2, 0.3, 0.2, x, y, z, COL.iron, { jitter: 0 });
-        lamps.push(x, y - 0.05, z); const c = new THREE.Color(PLACES[i].glow); lampCol.push(c.r, c.g, c.b);
+      // a tablet: a slab of the wall's own stone, a hand's depth proud, the cutting on its face
+      const tablet = (cx, cy, cz, nx, nz, w, h, i) => {
+        const d = 0.14;
+        S.box(nz ? w : d, h, nz ? d : w, cx + nx * d / 2, cy, cz + nz * d / 2, COL.trim, { jitter: 0 });
+        face(cx + nx * (d + 0.006), cy, cz + nz * (d + 0.006), nx, nz, w, h, tabletCell(i));
       };
-      // the hall: a board over the great door, banners either side of it
-      face(0, 7.17, -21.04, 0, 1, 4.6, 1.25, signCell(0));
-      P.box(4.8, 1.4, 0.1, 0, 7.17, -21.1, COL.wood, { jitter: 0 });
-      for (const s of [-1, 1]) {
-        face(s * 3.6, 5.0, -21.38, 0, 1, 1.1, 4.4, bannerCell(0));
-        P.box(1.35, 0.07, 0.07, s * 3.6, 7.22, -21.4, COL.iron, { jitter: 0 });
-      }
-      lamp(0, 6.3, -20.95, 0);
-      // the cloister doors: the board hangs on the arcade over the door's arch, where the
-      // whole court can see it; a smaller one over the door itself, for those in the walk
+      const plate = (cx, cy, cz, nx, nz, i) => {
+        P.box(nz ? 1.04 : 0.03, 0.4, nz ? 0.03 : 1.04, cx + nx * 0.015, cy, cz + nz * 0.015, 0x2c2a20, { jitter: 0 });
+        face(cx + nx * 0.034, cy, cz + nz * 0.034, nx, nz, 1.0, 0.375, plateCell(i));
+      };
+      // the hall: the tablet between the arch of the great door and the string course
+      tablet(0, 7.38, -21.5, 0, 1, 3.6, 0.56, 0);
+      plate(3.25, 2.35, -21.5, 0, 1, 0);
+      // the cloister doors: the tablet over the door's bay of the arcade, facing the court,
+      // and the plate on the wall beside the door itself
       for (const [i, s, z] of [[1, 1, 0], [2, 1, -12], [3, -1, 0]]) {
-        face(s * 21.78, 5.45, z, -s, 0, 4.0, 1.08, signCell(i));
-        P.box(0.1, 1.2, 4.16, s * 21.84, 5.45, z, COL.wood, { jitter: 0 });
-        for (const k of [-1, 1]) {
-          face(s * 21.5, 3.1, z + k * 2, -s, 0, 0.85, 3.4, bannerCell(i));
-          P.box(0.07, 0.07, 1.05, s * 21.52, 4.82, z + k * 2, COL.iron, { jitter: 0 });
-          P.box(0.5, 0.05, 0.05, s * 21.76, 4.82, z + k * 2, COL.iron, { jitter: 0 });
-        }
-        lamp(s * 21.75, 4.3, z, i);
-        face(s * 26.4, 4.5, z, -s, 0, 2.4, 0.65, signCell(i));
-        P.box(0.06, 0.75, 2.52, s * 26.44, 4.5, z, COL.wood, { jitter: 0 });
-      }
-      // the finger-post, on the corner of the plaza south-west of the statue
-      {
-        const px = -4.9, pz = 4.9;
-        P.add(new THREE.CylinderGeometry(0.3, 0.36, 0.24, 6), px, 0.12, pz, 0x5d5a60);
-        P.limb(V(px, 0.2, pz), V(px, 3.55, pz), 0.1, 0.075, COL.woodLight, 5);
-        P.add(new THREE.ConeGeometry(0.13, 0.22, 4), px, 3.64, pz, COL.iron, { ry: Math.PI / 4 });
-        const heights = { hall: 3.18, dorm: 2.78, library: 2.78, school: 2.38 };
-        PLACES.forEach((p, i) => {
-          const d = DOOR_AT[p.id], L = Math.hypot(d[0] - px, d[1] - pz), dx = (d[0] - px) / L, dz = (d[1] - pz) / L;
-          const y = heights[p.id], ry = Math.atan2(-dz, dx), mx = px + dx * 0.8, mz = pz + dz * 0.8;
-          P.box(1.44, 0.36, 0.05, mx, y, mz, COL.wood, { ry, jitter: 0 });
-          P.box(0.255, 0.255, 0.05, px + dx * 1.52, y, pz + dz * 1.52, COL.wood, { ry, rz: Math.PI / 4, jitter: 0 });
-          for (const k of [-1, 1]) face(mx + k * dz * 0.028, y, mz - k * dx * 0.028, k * dz, -k * dx, 1.44, 0.36, armCell(i));
-        });
-        addCircle(px, pz, 0.28);
+        tablet(s * 22.0, 5.12, z, -s, 0, 3.0, 0.47, i);
+        plate(s * 26.5, 1.65, z + (i === 2 ? 1.75 : -2.05), -s, 0, i);
       }
       const sg = new THREE.BufferGeometry();
       sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      sg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
       sg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-      api.signMat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5 });       // unlit, so it reads after dark; dimmed in update()
-      scene.add(new THREE.Mesh(sg, api.signMat));
-      // the lanterns: one coloured halo each, one draw call
-      const lg = new THREE.BufferGeometry();
-      lg.setAttribute("position", new THREE.Float32BufferAttribute(lamps, 3));
-      lg.setAttribute("color", new THREE.Float32BufferAttribute(lampCol, 3));
-      api.signLamps = new THREE.Points(lg, new THREE.PointsMaterial({ map: B.glowTexture(), vertexColors: true, size: 3.4, sizeAttenuation: true,
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.2 }));
-      api.signLamps.frustumCulled = false; api.signLamps.renderOrder = 4;
-      scene.add(api.signLamps);
+      scene.add(new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+    }
+
+    // ---------- The old well (north-west lawn) ----------
+    // A low ring of stone, a rotten rope, black water a long way down. (No rand() here, and no
+    // colour jitter: the seeded sequence stays as it was for everything built after.)
+    {
+      const [wx, wz] = WELL;
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * Math.PI * 2;
+        S.box(0.46, 0.74, 0.26, wx + Math.sin(a) * 0.84, 0.37, wz + Math.cos(a) * 0.84, COL.stoneDark, { ry: a, jitter: 0 });
+        S.box(0.5, 0.1, 0.36, wx + Math.sin(a) * 0.86, 0.79, wz + Math.cos(a) * 0.86, COL.trim, { ry: a, jitter: 0 });
+      }
+      P.add(new THREE.CircleGeometry(0.72, 12), wx, 0.18, wz, 0x0b1013, { rx: -Math.PI / 2, jitter: 0 });     // the water, far down
+      for (const s of [-1, 1]) P.box(0.14, 2.1, 0.14, wx + s * 1.0, 1.05, wz, COL.woodLight, { jitter: 0 });
+      P.limb(V(wx - 1.08, 1.86, wz), V(wx + 1.08, 1.86, wz), 0.075, 0.075, COL.wood, 6);
+      P.box(0.05, 0.3, 0.05, wx + 1.14, 1.74, wz + 0.12, COL.iron, { jitter: 0 });                       // the winch handle
+      for (const s of [-1, 1]) P.box(2.5, 0.06, 0.85, wx, 2.28 + 0.0, wz + s * 0.36, COL.slate, { rx: s * 0.55, jitter: 0 });
+      P.box(0.025, 0.95, 0.025, wx, 1.38, wz, 0x7a6a48, { jitter: 0 });                                    // rope
+      P.add(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 8), wx, 0.98, wz, COL.wood, { jitter: 0 });         // bucket, hung
+      P.add(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 8), wx + 0.52, 0.96, wz + 0.62, COL.woodLight, { jitter: 0 });   // and one on the rim
+      addCircle(wx, wz, 1.08);
+    }
+
+    // ---------- The fountain at the Unseeing's back ----------
+    // A bronze spout from the plinth into a stone basin: the only water in the quad you can reach
+    {
+      const fz = FOUNT[1];
+      S.add(new THREE.CylinderGeometry(0.82, 0.88, 0.5, 14), 0, 0.25, fz, COL.trim, { jitter: 0 });
+      P.add(new THREE.CircleGeometry(0.7, 14), 0, 0.49, fz, 0x2e4652, { rx: -Math.PI / 2, jitter: 0 });
+      P.limb(V(0, 1.32, -1.05), V(0, 1.26, fz + 0.32), 0.07, 0.06, COL.bronze, 6);                         // the spout
+      P.add(new THREE.SphereGeometry(0.17, 7, 5), 0, 1.36, -1.08, COL.bronze, { jitter: 0 });              // a bronze mask on the drum
+      api.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.78, 6), new THREE.MeshBasicMaterial({ color: 0xa8c4cc, transparent: true, opacity: 0.55, depthWrite: false }));
+      api.stream.position.set(0, 0.88, fz + 0.32);
+      scene.add(api.stream);
+      addCircle(0, fz, 0.9);
     }
 
     // ---------- Weld and add ----------
@@ -567,6 +586,13 @@ GW.world.register((function () {
       "Closed. A slip of paper is wedged into the frame:",
       "“Poisons & Remedies, vol. II is OVERDUE. I know who has it, and I have told your table. — Proctor Vane”",
     ]);
+    thing("well", WELL[0], WELL[1] + 1.25, 1.5, "Look down the well", "The old well", [
+      "An old well, older than the cloister. The parapet only comes up to your thigh, and the stones on top have worked loose.",
+      "The rope is rotten. To reach the bucket you have to lean right out over the drop. The water is a long way down, and black.",
+      "Scratched into the coping: “D.H. fell here, 1701.” Someone has added: “fell”.",
+    ]);
+    thing("fountain", 0, FOUNT[1] - 1.15, 1.4, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off at the fountain" : "Wash at the fountain", "", []);
+    api.interactables[api.interactables.length - 1].action = "wash";
     thing("gate", 0, 20.0, 1.9, "Examine", "The Gate", [
       "The portcullis came down behind your carriage an hour ago. It goes up again in a year.",
       "Or sooner, the driver said, for the cart that takes the dead home.",
@@ -596,6 +622,7 @@ GW.world.register((function () {
     spot("read", 5.2, -11.7, 5.2, -14); spot("read", 4.2, -11.8, 5.2, -14);
     spot("pray", 0, 4.6, 0, 0); spot("pray", 3.3, -4.7, 0, 0); spot("pray", -4.6, 1, 0, 0);
     spot("tally", -6.6, 10.6, -7.5, 11.5);
+    spot("well", WELL[0], WELL[1] + 1.15, WELL[0], WELL[1]);
     for (const [x, z] of [[9.5, 9.5], [12.5, 11], [15.5, 9.5]]) spot("spar", x, z - 1.15, x, z);
     spot("watch", 12.5, 6.6, 12.5, 10);
     // the stone benches, three to a bench, facing the statue (get up off the front)
@@ -640,6 +667,7 @@ GW.world.register((function () {
     if (z < -17 && Math.abs(x) < 7) return "The Great Hall steps";
     if (z > 17 && Math.abs(x) < 7) return "The Gate";
     if (Math.hypot(x, z) < 7) return "The Unseeing";
+    if (Math.hypot(x - WELL[0], z - WELL[1]) < 3) return "The old well";
     if (x > 6 && z > 6) return "Training ground";
     return "The Cloister Quad";
   };
@@ -663,7 +691,9 @@ GW.world.register((function () {
   };
 
   const MIST = new THREE.Color(0xd0d4dc);
+  api.WELL = WELL; api.FOUNT = FOUNT;
   api.update = function (dt, time, night) {
+    if (api.stream) { api.stream.material.opacity = 0.45 + Math.sin(time * 9) * 0.08; api.stream.scale.x = api.stream.scale.z = 1 + Math.sin(time * 13) * 0.12; }
     for (const f of api.flames) {
       const p = f.userData.phase, k = 0.82 + 0.18 * Math.sin(time * 9 + p) + 0.1 * Math.sin(time * 23 + p * 2);
       f.scale.set(0.9 + 0.2 * Math.sin(time * 13 + p), k * 1.1, 0.9 + 0.2 * Math.cos(time * 11 + p));
@@ -676,9 +706,6 @@ GW.world.register((function () {
     }
     // haloes round the fires, brighter after dark
     api.halo.material.opacity = (0.12 + 0.55 * night) * flick;
-    // the door signs: painted boards by day, lantern-lit (not glowing) by night
-    api.signMat.color.setScalar(0.9 - 0.4 * night);
-    api.signLamps.material.opacity = 0.1 + 0.7 * night;
     // what the weather has left on the ground
     const W = GW.weather, now = W.now();
     const cover = W.cover || 0, wet = W.wet || 0;

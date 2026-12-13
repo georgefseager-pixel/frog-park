@@ -108,7 +108,7 @@ GW.who = (function () {
       if (b.fear >= 4) ties.push("Afraid of you");
       if (b.attr >= 3 && b.aff >= 0 && GW.hearts.lover() !== id) ties.push("Taken with you");
     }
-    if (GW.hearts.known(id)) ties.push("You know their secret");
+    if (GW.hearts.known(id)) ties.push("You know " + GW.say.pro(st).his + " secret");
     for (const x of st.relations || []) {
       if (ids.indexOf(x.id) >= 0 && x.id !== id && KIND[x.kind]) ties.push(KIND[x.kind] + " of " + GW.cast.byId[x.id].first);
     }

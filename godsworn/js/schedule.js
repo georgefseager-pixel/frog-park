@@ -133,6 +133,8 @@ GW.school = (function () {
       const since = m - GW.BELLS[block].at, sub = api.SUBJECT[now];
       if (since <= api.SHUT) return { lesson: now, place: sub.place, text: sub.name + " · " + api.PLACE_NAMES[sub.place] + (since > api.LATE ? " · late!" : " · now"), urgent: true };
     }
+    const called = GW.director && GW.director.calling && GW.director.calling();
+    if (called && block !== B.curfew) return called;
     if (block === B.curfew) return { place: "room", text: "Curfew · be in your room", urgent: true };
     if (GW.year.isTrial(day, block) && !GW.year.trialDone(day)) return { place: "quad", text: "The trial · the quad · now", urgent: true };
     // the next lesson today
@@ -152,7 +154,14 @@ GW.school = (function () {
   api.finishLesson = function (subject, score, late) {
     const s = GW.state, k = key(s.day, GW.clock.blockIndex(s.minutes));
     const gain = Math.round(2 + score * 6) - (late ? 1 : 0);
-    const merit = Math.round(score * 10) + (late ? -2 : 2);
+    let merit = Math.round(score * 10) + (late ? -2 : 2);
+    // bought answers (events.js): they help, unless the master notices the same answers twice
+    if (s.answers && s.answers.subject === subject) {
+      const seen = Math.random() < 0.3;
+      merit += seen ? -6 : 4;
+      GW.ui.toast(seen ? "−6 merit" : "+4 merit", seen ? "The master has seen those answers before, word for word" : "The bought answers were good");
+      s.answers = null;
+    }
     s.skills[subject] = Math.min(100, s.skills[subject] + gain);
     s.merit += merit;
     s.attend[k] = late ? "late" : "done";
@@ -224,6 +233,8 @@ GW.school = (function () {
       else if (x > (good ? 0.86 : 0.93)) { m = 4; why = "commended"; }
       else if (x > 0.985 - (has(st, "proud") || has(st, "ambitious") ? 0.03 : 0)) { m = 6; why = "prize"; }
       if (!m) continue;
+      // (commended or given a prize in a lesson they never sat? no: the good news needs a lesson that day)
+      if (m > 0 && ![B.morning, B.afternoon].some(bb => api.lesson(d, bb, st.section) && api.where(st, d, bb).lesson)) continue;
       s.merits[st.id] = (s.merits[st.id] || 0) + m;
       // the year hears about the worst and the best of it
       if (!told && (why === "caught" || why === "prize") && s.social && s.social.news && d === s.day) {

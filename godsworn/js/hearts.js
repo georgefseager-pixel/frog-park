@@ -26,7 +26,7 @@ GW.hearts = (function () {
   const by = (id) => GW.cast.byId[id];
   const alive = (id) => !!by(id) && !by(id).dead;
   const bond = (id) => GW.talk.bond(id);
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const pick = (a, st) => GW.say.pick(a, st);      // (only lines true here and now: see GW.say.when)
   const clamp = (v) => GW.clamp(v, -10, 10);
   const day = () => GW.state.day;
 
@@ -48,8 +48,8 @@ GW.hearts = (function () {
     const p = GW.cast.pronoun(st), h = GW.cast.house(st);
     let s = text.replace(/\{first\}/g, st.first).replace(/\{full\}/g, st.full).replace(/\{house\}/g, h.name)
       .replace(/\{their\}/g, p.their).replace(/\{them\}/g, p.them).replace(/\{Their\}/g, p.their.charAt(0).toUpperCase() + p.their.slice(1));
-    if (o) s = s.replace(/\{o\}/g, o.full).replace(/\{ofirst\}/g, o.first);
-    return s;
+    if (o) s = GW.say.gender(s.replace(/\{o\}/g, o.full).replace(/\{ofirst\}/g, o.first), o, "o");
+    return GW.say.gender(GW.say.names(s, st), st);
   }
   api.fill = fill;
   // what you know about someone, in a sentence
@@ -91,14 +91,14 @@ GW.hearts = (function () {
     const st = a.st, b = bond(a.id), s = S(), k = K();
     if (!b.met) return out;
     if (s.lover !== st.id && (b.attr || 0) >= 6 && b.aff >= 4 && GW.bonds.taste(st) && !k.done(b, "askout") && s.exes.indexOf(st.id) < 0)
-      out.top.push({ label: "Ask to court them", fn: () => askOut(a) });
+      out.top.push({ label: "Ask to court {him}", fn: () => askOut(a) });
     if (s.lover === st.id && !k.done(b, "alone")) out.top.push({ label: "Slip away together", fn: () => alone(a) });
     if (!s.pacts[st.id] && b.aff >= 5 && (b.trust || 0) >= 3 && Object.keys(s.pacts).length < 2 && !k.done(b, "pact"))
       out.top.push({ label: "Swear a pact of alliance", fn: () => swear(a) });
     const kn = s.known[st.id];
     if (kn && !kn.exposed) {
-      if (!s.levers[st.id] && !kn.defied && !k.done(b, "lever")) out.cruel.push({ label: "Hint that you know their secret", fn: () => lever(a) });
-      out.cruel.push({ label: "Confront them with their secret", fn: () => sayIt(a) });
+      if (!s.levers[st.id] && !kn.defied && !k.done(b, "lever")) out.cruel.push({ label: "Hint that you know {his} secret", fn: () => lever(a) });
+      out.cruel.push({ label: "Confront {him} with {his} secret", fn: () => sayIt(a) });
     }
     const others = Object.keys(s.known).map(Number).filter(id => id !== st.id && alive(id) && !s.known[id].exposed);
     if (others.length && !k.done(b, "spread")) out.cruel.push({ label: "Spread someone's secret…", fn: () => k.choose(others.sort((p, q) => (s.known[q].day || 0) - (s.known[p].day || 0)).slice(0, 5).map(id => ({ label: by(id).full, fn: () => spread(a, id) })).concat([{ label: "Back", small: true, fn: () => k.menu(a) }])) });
@@ -131,7 +131,7 @@ GW.hearts = (function () {
           GW.bonds.breakUp(st.id, ex.id);
           eb.aff = clamp(eb.aff - 5);
           if (has(ex, "cruel") || has(ex, "proud") || has(ex, "reckless")) eb.aff = Math.min(eb.aff, -7);
-          GW.bonds.remember(ex.id, fill(L().memRobbed, st));
+          GW.bonds.remember(ex.id, fill(L().memRobbed, st, ex));
           GW.bonds.note(ex.id, fill(L().noteRobbed, st));
           news(fill(L().newsLeft, st, ex), [st.id, ex.id]);
         }
@@ -220,7 +220,7 @@ GW.hearts = (function () {
     k.mark(a, "pact");
     k.speak(null, L().swearAsk, () => {
       const no = (st.house === GW.cast.PLAYER_HOUSE && has(st, "ambitious")) || (has(st, "cunning") && (b.trust || 0) < 5 && Math.random() < 0.5);
-      if (no) return k.speak(a, pick(L().swearNo), k.back(a));
+      if (no) return k.speak(a, pick(L().swearNo, st), k.back(a));
       k.speak(a, pick(L().swearYes), () => k.speak(null, L().swearRite, () => {
         s.pacts[st.id] = { day: day(), refused: 0, ask: null };
         s.mine[st.id] = true;
@@ -327,7 +327,7 @@ GW.hearts = (function () {
       else if (b.aff >= 2) d = 1;
       k.speak(a, fill(pick(d > 0 ? L().spreadUp : L().spreadDown), st, o), () => {
         if (d || trust) k.shift(a, d, trust ? { trust } : null);
-        GW.bonds.remember(a.id, d > 0 ? "You told them " + o.first + "'s secret. They enjoyed it." : d < 0 ? "You told them " + o.first + "'s secret. They thought less of you." : "You told them " + o.first + "'s secret.");
+        GW.bonds.remember(a.id, d > 0 ? "You told {him} " + o.first + "'s secret. {He} enjoyed it." : d < 0 ? "You told {him} " + o.first + "'s secret. {He} thought less of you." : "You told {him} " + o.first + "'s secret.");
         k.back(a)();
       });
     });

@@ -145,19 +145,21 @@ GW.blood = (function () {
   }
   api.caseOf = (id) => S().cases.find(c => c.id === id);
   const now = () => GW.state.day * 1440 + GW.state.minutes;
+  // found in bed this morning? (only said so when it's still the morning it was found)
+  const morning = (c) => c.foundDay === GW.state.day && (c.foundBlk == null ? GW.clock.blockIndex(GW.state.minutes) : c.foundBlk) <= B().morning && c.place === "room";
   // the death is found: the proctors will hold an inquest
   function found(c, how) {
     if (c.found) return;
-    c.found = true; c.foundDay = GW.state.day;
+    c.found = true; c.foundDay = GW.state.day; c.foundBlk = GW.clock.blockIndex(GW.state.minutes);
     const rec = S().dead[c.victim];
-    if (rec) rec.found = true;
+    if (rec) { rec.found = true; rec.foundDay = GW.state.day; }
     unprompt(c.victim);         // the body stays where it lies until you leave; it's out of your hands now
-    const st = GW.cast.byId[c.victim], text = GW.lines.blood.foundNews[c.how === "poison" || c.how === "fall" || c.how === "ring" ? c.how : rec && rec.hidden ? "hidden" : "knife"]
+    const st = GW.cast.byId[c.victim], text = GW.lines.blood.foundNews[c.how === "poison" && !morning(c) ? "poisonLate" : ["poison", "fall", "ring", "well", "case"].indexOf(c.how) >= 0 && GW.lines.blood.foundNews[c.how] ? c.how : rec && rec.hidden ? "hidden" : "knife"]
       .replace("{v}", st.full).replace("{place}", GW.school.PLACE_NAMES[c.place] || "the grounds");
     GW.state.social.news.push({ day: GW.state.day, text, ids: [c.victim] });
     // those close to the dead grieve, and look round for someone to blame
     for (const r of st.relations) {
-      if (r.kind === "friend" || r.kind === "sweetheart") GW.bonds.note(r.id, (r.kind === "friend" ? "Lost a friend: " : "Lost someone they loved: ") + st.full + ".");
+      if (r.kind === "friend" || r.kind === "sweetheart") GW.bonds.note(r.id, (r.kind === "friend" ? "Lost a friend: " : "Lost someone {he} loved: ") + st.full + ".");
     }
     if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 150 });      // time to hear of it, and do something
     if (GW.director) GW.director.funeral(c.victim, c.id);     // the proctors take a while to gather everyone
@@ -186,8 +188,8 @@ GW.blood = (function () {
     GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
     GW.player.hold(null);
     GW.games.start("struggle", {
-      mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - (GW.talk.bond(a.id).fear || 0) * 2 - (o.betray ? 7 : 0),
-      title: o.betray ? "The knife, and a friend's back" : "The knife", sub: st.full, how: L().attackHow,
+      mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - (GW.talk.bond(a.id).fear || 0) * 2 - (o.betray ? 7 : 0) - (o.weak || 0),
+      title: o.betray ? "The knife, and a friend's back" : "The knife", sub: st.full, st, how: L().attackHow,
       onDone: (score) => {
         GW.ui.show("hud", true);
         if (score >= 0.5) killed(a, w); else botched(a, w);
@@ -204,13 +206,13 @@ GW.blood = (function () {
     const c = open(id, rec, w.students);
     // they were last seen walking off with you
     if (a.lured && a.lured.day === GW.state.day) c.lured = a.lured.seen.filter(k => !api.isDead(k) && w.students.indexOf(k) < 0);
-    GW.bonds.remember(id, "You killed them.");
+    GW.bonds.remember(id, "You killed {him}.");
     showBody(id);
     // a master who sees it acts at once
     if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
     const lines = [L().killed[Math.floor(Math.random() * L().killed.length)].replace(/\{v\}/g, st.first)];
     if (w.staff) lines.push(L().staffSaw);
-    else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
+    else if (w.students.length) lines.push(GW.say.gender(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"), w.students.length === 1 ? GW.cast.byId[w.students[0]] : "x", "n"));
     else lines.push(L().unseen);
     lines.push(L().bloodHint);
     aftermath(rec, w, "", lines);
@@ -219,8 +221,8 @@ GW.blood = (function () {
     const st = a.st, b = GW.talk.bond(a.id);
     const was = b.fear || 0;
     b.aff = -10; b.trust = -10; b.fear = Math.min(10, was + 4);
-    GW.bonds.remember(a.id, "You tried to kill them.");
-    GW.bonds.note(a.id, "Knows you tried to kill them.");
+    GW.bonds.remember(a.id, "You tried to kill {him}.");
+    GW.bonds.note(a.id, "Knows you tried to kill {him}.");
     S().bloody = GW.state.day;
     // a failed attempt is a case without a body: they'll talk, unless they're too frightened
     const rec = { day: GW.state.day, block: GW.clock.blockIndex(GW.state.minutes), place: GW.world.current.id, how: "attempt", by: "me" };
@@ -230,7 +232,7 @@ GW.blood = (function () {
     else c.closed = true;
     a.leaving = true; a.approach = null;
     GW.setMode("card");
-    GW.ui.openCard("", [(first || L().botched).replace(/\{v\}/g, st.first), w.staff ? L().staffSaw : api.silent(a.id) ? L().botchedQuiet.replace(/\{v\}/g, st.first) : L().botchedLoud.replace(/\{v\}/g, st.first)],
+    GW.ui.openCard("", [GW.say.gender((first || L().botched).replace(/\{v\}/g, st.first), st, "v"), w.staff ? L().staffSaw : GW.say.gender((api.silent(a.id) ? L().botchedQuiet : L().botchedLoud).replace(/\{v\}/g, st.first), st, "v")],
       { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
   }
 
@@ -250,10 +252,10 @@ GW.blood = (function () {
       GW.fx.play("dread"); GW.fx.flash("#5a0a10", 0.7); GW.fx.shake(0.4); GW.fx.pulse();
       const c = open(id, rec, []);
       c.bedroom = { how: o.how, woke: !!o.awake, lover: GW.hearts.lover() === id };
-      GW.bonds.remember(id, "You killed them in their bed.");
-      const lines = [(o.awake ? L().bedFought : L().bedAsleep[Math.floor(Math.random() * L().bedAsleep.length)]).replace(/\{v\}/g, st.first)];
+      GW.bonds.remember(id, "You killed {him} in {his} bed.");
+      const lines = [GW.say.gender((o.awake ? L().bedFought : L().bedAsleep[Math.floor(Math.random() * L().bedAsleep.length)]).replace(/\{v\}/g, st.first), st, "v")];
       if (o.awake) lines.push(L().bedHeard);
-      lines.push(L().bedAfter.replace(/\{v\}/g, st.first), L().bloodHint);
+      lines.push(GW.say.gender(L().bedAfter.replace(/\{v\}/g, st.first), st, "v"), L().bloodHint);
       GW.setMode("card");
       GW.ui.openCard("", lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
     };
@@ -261,7 +263,7 @@ GW.blood = (function () {
     GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
     GW.games.start("struggle", {
       mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - 4 - (GW.talk.bond(id).fear || 0) * 2,
-      title: "In the dark", sub: st.full, how: L().attackHow,
+      title: "In the dark", sub: st.full, st, how: L().attackHow,
       onDone: (score) => { GW.ui.show("hud", true); if (score >= 0.5) finish(); else botched(fake, { students: [], staff: 0 }, L().bedBotched); },
     });
   };
@@ -279,7 +281,7 @@ GW.blood = (function () {
     GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
     GW.games.start("struggle", {
       mine: me.nerve, theirs: st.skills.nerve - (GW.talk.bond(a.id).fear || 0) * 2,
-      title: "The steps", sub: st.full, how: L().fallHow,
+      title: "The steps", sub: st.full, st, how: L().fallHow,
       onDone: (score) => {
         GW.ui.show("hud", true);
         if (score < 0.5) return botched(a, w, L().fallBotched);
@@ -288,13 +290,46 @@ GW.blood = (function () {
         if (!rec) { GW.setMode("play"); return; }
         const c = open(a.id, rec, w.students);
         c.accident = true;
-        GW.bonds.remember(a.id, "You pushed them down the hall steps.");
+        GW.bonds.remember(a.id, "You pushed {him} down the hall steps.");
         showBody(a.id);
         if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
         const lines = [L().fell[Math.floor(Math.random() * L().fell.length)].replace(/\{v\}/g, st.first)];
         if (w.staff) lines.push(L().staffSaw);
-        else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
+        else if (w.students.length) lines.push(GW.say.gender(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"), w.students.length === 1 ? GW.cast.byId[w.students[0]] : "x", "n"));
         else lines.push(L().fellUnseen);
+        aftermath(rec, w, "", lines);
+      },
+    });
+  };
+  // ---------- Accidents (accidents.js says where, and who's standing there) ----------
+  // o: { how, title, howText, at: {x, z} where the body lies, hidden (out of sight: in the well),
+  //      botched, fell (lines), unseen, memory }
+  api.accident = function (a, o) {
+    const st = a.st, me = GW.state.skills, w = api.watchers([a.id]);
+    const wasBloody = S().bloody;
+    GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null); GW.ui.setAlt(null);
+    GW.games.start("struggle", {
+      // their back is to you: it's your nerve, mostly, against how wary they are of you
+      mine: me.nerve + 4, theirs: st.skills.nerve - 4 + (GW.talk.bond(a.id).fear || 0) * 2 + (st.traits.indexOf("watchful") >= 0 ? 5 : 0),
+      title: o.title, sub: st.full, st, how: o.howText,
+      onDone: (score) => {
+        GW.ui.show("hud", true);
+        if (score < 0.5) { botched(a, w, o.botched); S().bloody = wasBloody; return; }
+        const place = GW.world.current.id;
+        const rec = die(a.id, o.how, "me", { place, x: o.at.x, z: o.at.z });
+        GW.people.remove(a.id);
+        if (!rec) { GW.setMode("play"); return; }
+        if (o.hidden) rec.hidden = true;
+        const c = open(a.id, rec, w.students);
+        c.accident = true;
+        GW.bonds.remember(a.id, o.memory);
+        if (!o.hidden) showBody(a.id);
+        if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
+        const fill = (t) => GW.say.gender(t.replace(/\{v\}/g, st.first), st, "v");
+        const lines = [fill(o.fell[Math.floor(Math.random() * o.fell.length)])];
+        if (w.staff) lines.push(L().staffSaw);
+        else if (w.students.length) lines.push(GW.say.gender(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"), w.students.length === 1 ? GW.cast.byId[w.students[0]] : "x", "n"));
+        else lines.push(fill(o.unseen));
         aftermath(rec, w, "", lines);
       },
     });
@@ -328,7 +363,7 @@ GW.blood = (function () {
     const list = (ids) => { const n = names(ids); return n.length <= 3 ? n.join(", ").replace(/, ([^,]*)$/, " and $1") : n.slice(0, 2).join(", ") + " and " + (n.length - 2) + " more"; };
     const parts = [];
     if (cr.slip.length) parts.push(list(cr.slip) + " would swear it was a slip");
-    if (cr.unsure.length) parts.push(list(cr.unsure) + (cr.unsure.length > 1 ? " aren't" : " isn't") + " sure what they'd say");
+    if (cr.unsure.length) parts.push(list(cr.unsure) + (cr.unsure.length > 1 ? " aren't sure what they'd say" : " isn't sure what " + GW.say.pro(GW.cast.byId[cr.unsure[0]]).he + "'d say"));
     if (cr.meant.length) parts.push(list(cr.meant) + " would say you meant it");
     return L().ringPreview.replace("{me}", GW.state.skills.blade).replace("{them}", st.skills.blade).replace(/\{s\}/g, st.first).replace("{word}", word)
       + "\n" + (parts.length ? "In the crowd: " + parts.join("; ") + "." : "Hardly anyone is watching.");
@@ -337,8 +372,8 @@ GW.blood = (function () {
     GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
     GW.games.start("struggle", {
       mine: GW.state.skills.blade, theirs: st.skills.blade,
-      title: "The last touch", sub: st.full, how: L().ringHow, begin: "Now",
-      hitText: ["A feint they don't read", "Inside their guard", "Now"], missText: ["Too obvious", "The Master-at-Arms looks over", "They step back"],
+      title: "The last touch", sub: st.full, st, how: L().ringHow, begin: "Now",
+      hitText: ["A feint {he} doesn't read", "Inside {his} guard", "Now"], missText: ["Too obvious", "The Master-at-Arms looks over", "{He} steps back"],
       winWord: "A slip", loseWord: "Seen",
       onDone: (score) => { GW.ui.show("hud", true); ringDone(a, st, score >= 0.5); },
     });
@@ -356,10 +391,10 @@ GW.blood = (function () {
       // the Master-at-Arms saw it: no inquest, no waiting
       c.staffSaw = true;
       for (const w of c.witnesses) { w.done = true; w.reported = true; w.stance = "tell"; w.toldDay = d; }
-      GW.bonds.remember(st.id, "You killed them in the ring, in front of everyone.");
+      GW.bonds.remember(st.id, "You killed {him} in the ring, in front of everyone.");
       found(c, "quiet");
       S().pending.push({ kind: "arrest", caseId: c.id, at: now() });
-      return aftermath(rec, { students: crowd }, "The ring", [L().ringSeen.replace(/\{s\}/g, st.first), "−3 merit."]);
+      return aftermath(rec, { students: crowd }, "The ring", [GW.say.gender(L().ringSeen.replace(/\{s\}/g, st.first), st, "s"), "−3 merit."]);
     }
     c.accident = true;
     for (const w of c.witnesses) {
@@ -455,7 +490,7 @@ GW.blood = (function () {
 
   // ---------- Bodies ----------
   const HIDES = {
-    quad: [{ x: -6.3, z: 14.3, name: "behind the Tally Stone" }, { x: -24.6, z: 19.2, name: "into the dark of the south-west cloister" }, { x: 24.6, z: -19.2, name: "under the north-east turret stair" }, { x: -24.6, z: -19.2, name: "behind the woodpile in the north-west cloister" }],
+    quad: [{ x: -6.3, z: 14.3, name: "behind the Tally Stone" }, { x: -24.6, z: 19.2, name: "into the dark of the south-west cloister" }, { x: 24.6, z: -19.2, name: "under the north-east turret stair" }, { x: -24.6, z: -19.2, name: "behind the woodpile in the north-west cloister" }, { x: -15, z: -11.5, name: "down the old well", well: true }],
     undercroft: [{ x: -3.1, z: -4.4, name: "behind the tuns" }, { x: 3.8, z: 4.6, name: "into the old ossuary niche" }],
     library: [{ x: -7.3, z: -10.3, name: "behind the last stack" }, { x: 7.3, z: 10.3, name: "behind the far shelves" }],
     hall: [{ x: 6.2, z: 15.2, name: "behind the screens by the kitchen passage" }],
@@ -511,6 +546,7 @@ GW.blood = (function () {
     GW.day.behindFade(() => {
       const rec = S().dead[id];
       rec.hidden = true; rec.x = h.x; rec.z = h.z;
+      if (h.well) rec.inWell = true;
       dropBody(id);
       S().bloody = GW.state.day;
       GW.day.skipTo((GW.state.minutes + 30) % 1440);
@@ -590,7 +626,7 @@ GW.blood = (function () {
     if (ok) { w.recanted = true; if (how === "threaten") b.fear = Math.min(10, (b.fear || 0) + 3); }
     else if (how === "threaten") { w.threatened = true; b.aff = GW.clamp(b.aff - 3, -10, 10); }
     else b.aff = GW.clamp(b.aff - 1, -10, 10);
-    GW.bonds.remember(id, ok ? "Took back what they told the proctors, because you asked." : how === "threaten" ? "You threatened them to keep quiet." : "You asked them to lie for you. They wouldn't.");
+    GW.bonds.remember(id, ok ? "Took back what {he} told the proctors, because you asked." : how === "threaten" ? "You threatened {him} to keep quiet." : "You asked {him} to lie for you. {He} wouldn't.");
     const R = L().recant, pick = (a) => a[Math.floor(Math.random() * a.length)];
     return { ok, say: ok ? pick(how === "threaten" ? R.scared : R.yes) : pick(how === "threaten" ? R.defy : R.no), odds: Math.round(p * 100) };
   };
@@ -629,7 +665,7 @@ GW.blood = (function () {
     if (block !== B().curfew) for (const id in s.dead) {
       const rec = s.dead[id], c = api.caseOf(rec.caseId);
       // (nobody goes down to the undercroft from one week to the next)
-      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall") && (rec.place !== "undercroft" || Math.random() < 0.2)) found(c);
+      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall" || rec.how === "case") && (rec.place !== "undercroft" || Math.random() < 0.2)) found(c);
     }
     if (block === B().dawn) {
       // last night's poison
@@ -644,7 +680,7 @@ GW.blood = (function () {
       // the hidden are found, sooner or later
       for (const id in s.dead) {
         const rec = s.dead[id], c = api.caseOf(rec.caseId);
-        if (c && !c.found && rec.hidden && Math.random() < 0.14) found(c);
+        if (c && !c.found && rec.hidden && Math.random() < (rec.how === "well" || rec.inWell ? 0.4 : 0.14)) found(c);        // (the well: the water tastes wrong)
       }
       // the one who means you harm may lose their nerve
       if (s.intent) {
@@ -715,7 +751,7 @@ GW.blood = (function () {
       let n = 0;
       const tells = c.witnesses.filter(w => w.reported && !w.recanted).length;
       for (const w of c.witnesses) {
-        const wn = GW.cast.byId[w.id].full, sub = (t) => t.replace("{w}", wn).replace("{v}", vn);
+        const wn = GW.cast.byId[w.id].full, sub = (t) => GW.say.genders(t.replace("{w}", wn).replace("{v}", vn), { w: GW.cast.byId[w.id], v: V });
         if (c.how === "ring" && c.accident) {
           // a death in the ring that looked like a slip: what each of the crowd will say
           if (w.reported && !w.recanted) add(w.stance === "hedge" ? (n++ ? 6 : 12) : (n++ ? 15 : 30) + (w.stance === "spite" ? 8 : 0), sub(L().ev[w.stance === "hedge" ? "ringUnsure" : "ringMeant"]));
@@ -746,9 +782,9 @@ GW.blood = (function () {
         if (B.woke) add(10, L().ev.bedNoise);
       }
       if (c.staffSaw) add(90, L().ev[c.how === "ring" ? "staffRing" : "staff"].replace("{v}", vn));
-      if (c.attempt) add(85, L().ev.attempt.replace("{v}", V.full));
+      if (c.attempt) add(85, GW.say.gender(L().ev.attempt.replace("{v}", V.full), V, "v"));
       const was = s.where[key(c.day, c.block)] || [];
-      if (c.accident) add(c.how === "ring" ? -22 : -20, L().ev[c.how === "ring" ? "ringAccident" : "fallAccident"]);
+      if (c.accident) add(c.how === "ring" ? -22 : -20, L().ev[c.how + "Accident"] || L().ev.fallAccident);
       if (c.masterDoubt) add(c.masterDoubt, L().ev[c.masterDoubt >= 30 ? "ringMasterSure" : c.masterDoubt >= 16 ? "ringMaster" : "ringMasterMild"]);
       if (c.how === "ring") add(10, L().ev.ring);
       else if (c.how !== "poison" && !c.bedroom && was.indexOf(c.place) >= 0) add(GW.year.boon("guile") ? 8 : 15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
@@ -778,7 +814,7 @@ GW.blood = (function () {
       if (c.alibi) add(c.alibi.kept ? -35 : 10, (c.alibi.kept ? L().ev.alibi : L().ev.noAlibi).replace("{f}", c.alibi.name));
       if (c.accused.me) add(c.accused.me, L().ev.pointed);
       if (c.feast) add(8, L().ev.feast);
-      for (const id of c.betrayed || []) add(35, L().ev.betrayed.replace("{s}", GW.cast.byId[id].full));
+      for (const id of c.betrayed || []) add(35, GW.say.gender(L().ev.betrayed.replace("{s}", GW.cast.byId[id].full), GW.cast.byId[id], "s"));
       if (c.faltered) add(12, L().ev.faltered.replace("{v}", vn));
       const rep = GW.bonds.reputation().words;
       if (rep.indexOf("dangerous") >= 0 || rep.indexOf("cruel") >= 0) add(6, L().ev.name);
@@ -794,9 +830,9 @@ GW.blood = (function () {
         if (w.place === c.place || (c.place === "dorm" && w.place === "room")) add(c.block === B().curfew && w.place === "quad" ? 18 : 10, L().ev.npcThere.replace("{place}", GW.school.PLACE_NAMES[c.place]));
         if (w.lesson) add(-35, L().ev.npcLesson);
       }
-      if (c.by === who) { add(14, L().ev.npcGuilty); if (c.npcWitness != null) add(55, L().ev.npcSeen.replace("{w}", GW.cast.byId[c.npcWitness].full)); }
-      if (s.planted && s.planted.id === who && s.planted.day >= c.day) add(55, L().ev.planted);
-      if (c.accused[who]) add(c.accused[who], L().ev.youPointed);
+      if (c.by === who) { add(14, L().ev.npcGuilty); if (c.npcWitness != null) add(55, GW.say.gender(L().ev.npcSeen.replace("{w}", GW.cast.byId[c.npcWitness].full), st)); }
+      if (s.planted && s.planted.id === who && s.planted.day >= c.day) add(55, GW.say.gender(L().ev.planted, st));
+      if (c.accused[who]) add(c.accused[who], GW.say.gender(L().ev.youPointed, st));
     }
     return out;
   };
@@ -823,7 +859,7 @@ GW.blood = (function () {
     decide(c);
     T.scene({ cast: [] });
     GW.court.open("inquest", c);
-    const opening = I.open[I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
+    const opening = I.open[c.how === "poison" && !morning(c) ? "poisonLate" : I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
     T.say(PROVOST, I.call, () => T.say(PROVOST, opening, () => witnesses(() => weigh())));
     // those who saw it, and those who'll lie for you, say so in person
     function witnesses(then) {
@@ -844,7 +880,7 @@ GW.blood = (function () {
         if (i >= say.length) return then();
         const [st, t] = say[i], hs = GW.cast.house(st);
         T.say({ title: st.full, sub: "House " + hs.name + " · a witness", css: hs.css },
-          t.replace(/\{v\}/g, V.first).replace(/\{place\}/g, placeName), () => next(i + 1));
+          GW.say.gender(t.replace(/\{v\}/g, V.first).replace(/\{place\}/g, placeName), V, "v"), () => next(i + 1));
       };
       T.say(PROVOST, L().witnessesCalled, () => next(0));
     }
@@ -862,7 +898,7 @@ GW.blood = (function () {
       if (v && !c.alibi) opts.push({ label: "Ask " + GW.cast.byId[v.id].first + " to speak for you", fn: () => {
         const r = GW.bonds.call("vouch");
         c.alibi = { id: r.st.id, name: r.st.full, kept: r.kept };
-        T.say(null, I.askAlibi.replace("{f}", r.st.first), () => T.say({ title: r.st.full, sub: "House " + GW.cast.house(r.st).name, css: GW.cast.house(r.st).css }, r.kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
+        T.say(null, GW.say.gender(I.askAlibi.replace("{f}", r.st.first), r.st, "f"), () => T.say({ title: r.st.full, sub: "House " + GW.cast.house(r.st).name, css: GW.cast.house(r.st).css }, r.kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
       } });
       // (only if there's anything against you to answer)
       if (!c.alibi && api.evidence(c, "me").some(e => e.w > 0)) for (const x of GW.hearts.swearers(c)) {
@@ -870,7 +906,7 @@ GW.blood = (function () {
         opts.push({ label: "Ask " + st.first + " to swear you were together", fn: () => {
           const kept = GW.hearts.swears(x, c);
           c.alibi = { id: st.id, name: st.full, kept };
-          T.say(null, I.askAlibi.replace("{f}", st.first), () => T.say({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css }, kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
+          T.say(null, GW.say.gender(I.askAlibi.replace("{f}", st.first), st, "f"), () => T.say({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css }, kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
         } });
       }
       if (!c.pointed) opts.push({ label: "Accuse someone else…", fn: () => point() });
@@ -894,8 +930,8 @@ GW.blood = (function () {
       if (ok) { c.accused[st.id] = 30; c.accused.me = -10; } else { c.accused.me = 12; }
       GW.bonds.record("accused", st.id);
       const b = GW.talk.bond(st.id); b.aff = GW.clamp(b.aff - 4, -10, 10); b.trust = GW.clamp((b.trust || 0) - 3, -10, 10);
-      GW.bonds.remember(st.id, "Accused them at the inquest into " + GW.cast.byId[c.victim].first + "'s death.");
-      T.say(null, I.accuse.replace("{s}", st.full), () => T.say(PROVOST, (ok ? I.accuseLands : I.accuseFails).replace("{s}", st.first) + "  (Guile " + mine + ")", () => choices()));
+      GW.bonds.remember(st.id, "Accused {him} at the inquest into " + GW.cast.byId[c.victim].first + "'s death.");
+      T.say(null, GW.say.gender(I.accuse.replace("{s}", st.full), st, "s"), () => T.say(PROVOST, (ok ? I.accuseLands : I.accuseFails).replace("{s}", st.first) + "  (Guile " + mine + ")", () => choices()));
       reweigh();
     }
     function verdict() {
@@ -1052,7 +1088,7 @@ GW.blood = (function () {
         if (!a.model || a.hidden > 0 || dist(a.pos, GW.player.pos) > 4.5) continue;
         if (s.seen.some(x => x.id === a.id && x.day === GW.state.day)) continue;
         s.seen.push({ id: a.id, day: GW.state.day });
-        if (performance.now() - toldBlood > 8000) { toldBlood = performance.now(); GW.ui.toast(a.st.first + " " + L().stares, L().staresSub); }
+        if (performance.now() - toldBlood > 8000) { toldBlood = performance.now(); GW.ui.toast(a.st.first + " " + L().stares, L().staresSub.replace(/^They've/, GW.say.pro(a.st).He + "'s")); }
       }
       for (const a of GW.staff.actors) {
         if (!a.model || dist(a.pos, GW.player.pos) > 5.5 || s.seen.some(x => x.staff && x.day === GW.state.day)) continue;
@@ -1099,7 +1135,7 @@ GW.blood = (function () {
     if (won) {
       const b = GW.talk.bond(a.id); b.fear = 9; b.aff = Math.min(b.aff, -6);
       s.intent = null;
-      GW.bonds.remember(a.id, "Came for you in the dark. You let them run.");
+      GW.bonds.remember(a.id, "Came for you in the dark. You let {him} run.");
       a.leaving = true;
       return L().letGo.replace(/\{h\}/g, st.first);
     }
@@ -1143,12 +1179,12 @@ GW.blood = (function () {
       GW.cam.snap(); GW.cam.yaw = Math.PI / 2 - 0.5; GW.cam.pitch = 0.2; GW.cam.dist = 4.4;
     }, () => {
       GW.setMode("card");
-      GW.ui.openCard("The ring", [L().ringOpen.replace("{s}", st.full)], { onEnd: () => {
+      GW.ui.openCard("The ring", [GW.say.gender(L().ringOpen.replace("{s}", st.full), st, "s")], { onEnd: () => {
         GW.setMode("lesson"); GW.ui.show("hud", false);
         GW.player.hold("spar");
         GW.cam.snap(); GW.cam.yaw = Math.PI / 2 - 0.5; GW.cam.pitch = 0.2; GW.cam.dist = 4.4;
         GW.games.start("duel", {
-          skill: GW.state.skills.blade, foe: st.skills.blade + (theyAsked ? 4 : 0), foeName: st.first, foeColor: GW.cast.house(st).css, title: "The duel", sub: st.full + " · to three touches",
+          skill: GW.state.skills.blade, foe: st.skills.blade + (theyAsked ? 4 : 0), foeName: st.first, st, foeColor: GW.cast.house(st).css, title: "The duel", sub: st.full + " · to three touches",
           onDone: (score) => { GW.player.hold(null); GW.ui.show("hud", true); duelResult(a, st, score >= 0.5); },
         });
       } });
@@ -1166,7 +1202,7 @@ GW.blood = (function () {
       GW.state.merit -= 2;
       b.fear = Math.max(0, (b.fear || 0) - 2);
     }
-    GW.bonds.remember(st.id, won ? "You beat them in the ring." : "They beat you in the ring.");
+    GW.bonds.remember(st.id, won ? "You beat {him} in the ring." : "{He} beat you in the ring.");
     // the whole quad saw it
     const r = GW.bonds.record(won ? "duelWon" : "duelLost", st.id);
     const crowd = GW.people.actors.filter(x => x.model && r.deed.known.indexOf(x.id) < 0 && x.id !== st.id).slice(0, 6);
@@ -1178,7 +1214,7 @@ GW.blood = (function () {
       T.offer([
         { label: "Lower your blade", fn: () => closeScene() },
         { label: "Make it look like an accident…", small: true, fn: () => T.say(null, api.ringPreview(st), () => T.offer([
-          { label: "Do it", fn: () => T.say(null, L().ringTouch.replace(/\{s\}/g, st.first), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
+          { label: "Do it", fn: () => T.say(null, GW.say.gender(L().ringTouch.replace(/\{s\}/g, st.first), st, "s"), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
           { label: "Lower your blade", fn: () => closeScene() },
         ])) },
       ]);

@@ -56,7 +56,7 @@ GW.games = (function () {
     }
     return el["game-buttons"].children;
   }
-  const text = (t) => { el["game-text"].textContent = t || ""; };
+  const text = (t) => { el["game-text"].textContent = GW.say.unbrace(t || "", opts && opts.st); };     // {he}: whoever you're up against
 
   const KINDS = {};
   api.start = function (kind, o) {
@@ -215,7 +215,7 @@ GW.games = (function () {
   };
   const flashes = [];
   const flash = (t, x, y, color, quiet) => {
-    flashes.push({ t, x, y, color, life: 0.9 });
+    flashes.push({ t: GW.say.unbrace(t, opts && opts.st), x, y, color, life: 0.9 });
     if (quiet) { streak = 0; return; }          // nothing won, nothing lost
     if (color === GOLD) hitGood(x, y, true);
     else if (color === BLOOD) hitBad(x, y);
@@ -567,7 +567,7 @@ GW.games = (function () {
   // ============================================================
   const LORE = [
     ["How many students are sworn each year?", "Forty", ["Thirty", "Fifty"]],
-    ["Who judges what is done unseen?", "No one", ["The Headmistress", "The proctors"]],
+    ["Who judges what is done unseen?", "No one", ["The Provost", "The proctors"]],
     ["At which bell must every first-year be in their room?", "The curfew bell", ["The evening bell", "The dusk bell"]],
     ["How many heirs-in-contention does each great house send?", "Five", ["Three", "Eight"]],
     ["How many go home from each house as heir?", "One", ["Two", "As many as live"]],
@@ -953,7 +953,7 @@ GW.games = (function () {
   // they overreach, and a ring opens on its own. First to three.
   KINDS.duel = {
     title: "The duel", begin: "En garde",
-    how: "Parry as in the drill: tap left, right or the top middle as the ring closes on the mark. Watch for feints.\nA clean parry opens them up: tap the gold ring on their chest before it closes. First to three touches.",
+    how: "Parry as in the drill: tap left, right or the top middle as the ring closes on the mark. Watch for feints.\nA clean parry opens {him} up: tap the gold ring on {his} chest before it closes. First to three touches.",
     make(o) {
       const sk = o.skill / 100, foe = GW.clamp(o.foe, 5, 100) / 100;
       const perfect = 0.09 + sk * 0.05, good = 0.2 + sk * 0.08;
@@ -981,7 +981,7 @@ GW.games = (function () {
           if (open) {
             const [cx, cy] = open.x !== undefined ? [open.x, open.y] : chest();
             const R0 = Math.min(W, H) * 0.09;
-            if (Math.hypot(x - cx, y - cy) < R0 * 1.6) touch(true, open.over ? "Caught them reaching!" : "Riposte!", cx, cy);
+            if (Math.hypot(x - cx, y - cy) < R0 * 1.6) touch(true, open.over ? "Caught {him} reaching!" : "Riposte!", cx, cy);
             return;
           }
           if (!cut || cut.at - now > cut.lead) return;
@@ -1031,7 +1031,7 @@ GW.games = (function () {
               circle(cx, cy, RR * (0.5 + k), GOLD, 4, "rgba(201,163,90,0.18)");
               g.strokeStyle = "rgba(255,240,200,0.8)"; g.lineWidth = 1.5;
               for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + T * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * RR * 0.25, cy + Math.sin(a) * RR * 0.25); g.lineTo(cx + Math.cos(a) * RR * 0.5, cy + Math.sin(a) * RR * 0.5); g.stroke(); }
-              if (now > open.until) { open = null; nextAt = now + 0.5; flash("They recover", cx, cy, BONE, true); }
+              if (now > open.until) { open = null; nextAt = now + 0.5; flash("{He} recovers", cx, cy, BONE, true); }
             }
             if (cut) {
               const left = cut.at - now;
@@ -1069,8 +1069,8 @@ GW.games = (function () {
       const r = GW.rng(Math.floor(Math.random() * 1e9));
       let pos = 0, dir = 1, at = 0.3 + r() * (0.4 - zone), hits = 0, miss = 0, idle = 0, beat = 0, done = false;
       const D = o.defend;
-      const hitText = o.hitText || (D ? ["You twist free!", "An elbow, hard!", "You get the blade away!"] : ["You close the distance", "A hand over their mouth", "Now"]);
-      const missText = o.missText || (D ? ["The blade grazes you", "They pin your arm", "Their hand at your throat"] : ["They twist away", "They shove you back", "They nearly scream"]);
+      const hitText = o.hitText || (D ? ["You twist free!", "An elbow, hard!", "You get the blade away!"] : ["You close the distance", "A hand over {his} mouth", "Now"]);
+      const missText = o.missText || (D ? ["The blade grazes you", "{He} pins your arm", "{His} hand at your throat"] : ["{He} twists away", "{He} shoves you back", "{He} nearly screams"]);
       const end = (won) => { done = true; setTimeout(() => finish(won ? 1 : 0), 700); };
       return {
         down() {
@@ -1126,7 +1126,7 @@ GW.games = (function () {
           g.stroke();
           drawFlashes(dt);
         },
-        result: (s) => D ? (s >= 0.5 ? "You throw them off." : "The ground comes up to meet you.") : (s >= 0.5 ? "It's over." : "They tear free."),
+        result: (s) => D ? (s >= 0.5 ? "You throw {him} off." : "The ground comes up to meet you.") : (s >= 0.5 ? "It's over." : "{He} tears free."),
       };
     },
   };

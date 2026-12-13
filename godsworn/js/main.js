@@ -480,6 +480,9 @@
       let alt = null;
       if (seated) [label, alt] = GW.seat.labels(nearestPerson, nearest && GW.day.label(nearest));
       else if (seatNear) { const sit = GW.day.mealtime() && GW.world.current.id === "hall" ? "Sit and eat" : "Sit"; if (label) alt = sit; else label = sit; }
+      // someone standing where an accident could happen to them (accidents.js)
+      const acc = seated ? null : GW.accidents.prompt();
+      if (acc) { if (label && !alt) alt = acc.label; else if (!label) label = acc.label; }
       GW.ui.setAct(label); GW.ui.setAlt(alt);
       GW.input.takeTap();
       const act = GW.input.takeAct(), altAct = GW.input.takeAlt();
@@ -490,6 +493,7 @@
       else if (doLabel === "Sit a while") GW.seat.wait();
       else if (doLabel === "Stop waiting") GW.seat.waiting = false;
       else if (GW.seat.work && doLabel === GW.seat.work.stop) GW.seat.finish();
+      else if (acc && doLabel === acc.label) { GW.ui.setAct(null); GW.ui.setAlt(null); acc.fn(); }
       else if (doLabel === "Sit" || doLabel === "Sit and eat") { GW.seat.sit(seatNear); if (doLabel === "Sit and eat") setTimeout(() => { if (mode === "play") GW.seat.eat(); }, 700); }
       else if (joinable) { GW.ui.setAct(null); GW.ui.setAlt(null); GW.day.startLesson(joinable.lesson); }
       else if (nearestPerson) talkTo(nearestPerson);

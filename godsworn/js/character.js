@@ -242,7 +242,19 @@ function makeCharacter(look) {
       const e = 0.02;
       return new THREE.Vector3(-(faceZ(x + e, y) - faceZ(x - e, y)) / (2 * e), -(faceZ(x, y + e) - faceZ(x, y - e)) / (2 * e), 1).normalize();
     };
-    const onFace = (x, y, off) => new THREE.Vector3(x, y, faceZ(x, y)).addScaledVector(normalAt(x, y), off);
+    // what a rigid thing laid on the face must clear: the highest of the face round the point (the head
+    // mesh is faceted, so between its rows it can stand proud of the smooth height field), and the nose
+    const nz = Math.sqrt(L.nose || 1), nw = 0.11 * (L.nose || 1);
+    const clearZ = (x, y) => {
+      let z = -9;
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) z = Math.max(z, faceZ(x + i * 0.035, y + j * 0.035));
+      if (Math.abs(x) < nw + 0.04 && y < -0.15 && y > -0.5) {
+        const t = Math.max(0, 1 - Math.max(0, Math.abs(x) - 0.02) / nw), u = 1 - Math.abs(y + 0.36) / 0.16;
+        z = Math.max(z, 0.715 + (0.79 - 0.715) * nz * Math.max(0, Math.min(t, u)) + 0.01);
+      }
+      return z;
+    };
+    const onFace = (x, y, off) => new THREE.Vector3(x, y, clearZ(x, y)).addScaledVector(normalAt(x, y), off);
     // a ring of cloth or metal round a centre on the face: rIn(θ)..rOut(θ) (rIn null: filled)
     const facePlate = (cx, cy, rOut, rIn, off, material, n) => {
       n = n || 18;
@@ -290,7 +302,7 @@ function makeCharacter(look) {
       cordOver([side * (ex + 0.18), 0.05], [side * 0.76, 0.2], 0.035, 0.007, leather, 2);
     } else if (fw === "halfmask") {
       // one half of the face behind a mask of the house metal, from the brow to the cheekbone
-      facePlate(side * ex, 0.02, reach(0.34, 0.46, 0.6, 0.62, side), holeR, 0.05, mat(C.gold, { flatShading: false, metalness: 0.55, roughness: 0.4 }), 22);
+      facePlate(side * ex, 0.02, reach(0.34, 0.46, 0.54, 0.6, side), holeR, 0.05, mat(C.gold, { flatShading: false, metalness: 0.55, roughness: 0.4 }), 22);
     } else if (fw === "domino") {
       // a velvet mask across both eyes, its wings swept up
       const velvet = mat(L.faceCol != null ? L.faceCol : 0x1d1820, { roughness: 0.95, flatShading: false });

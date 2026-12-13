@@ -65,14 +65,14 @@ GW.court = (function () {
     cards.innerHTML = "";
     // everyone who says they saw it goes on one card
     const saw = [], rest = [];
-    let whom = "", sawW = 0;
+    let whom = "", sawW = 0, one = "they";
     for (const e of list) {
-      const m = e.w > 0 && /^(.+?) says they saw you kill (.+)\.$/.exec(e.text);
-      if (m) { saw.push(m[1]); whom = m[2]; sawW += e.w; } else if (e.w) rest.push(e);
+      const m = e.w > 0 && /^(.+?) says (they|he|she) saw you kill (.+)\.$/.exec(e.text);
+      if (m) { saw.push(m[1]); one = m[2]; whom = m[3]; sawW += e.w; } else if (e.w) rest.push(e);
     }
     if (saw.length) {
       const names = saw.length > 4 ? saw.slice(0, 3).join(", ") + " and " + (saw.length - 3) + " more" : saw.length > 1 ? saw.slice(0, -1).join(", ") + " and " + saw[saw.length - 1] : saw[0];
-      rest.push({ text: names + (saw.length > 1 ? " say" : " says") + " they saw you kill " + whom + ".", w: sawW, eyes: saw.length });
+      rest.push({ text: names + (saw.length > 1 ? " say they" : " says " + one) + " saw you kill " + whom + ".", w: sawW, eyes: saw.length });
     }
     const sorted = rest.sort((a, b) => b.w - a.w);
     sorted.forEach((e, i) => {

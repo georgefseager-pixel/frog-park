@@ -155,8 +155,11 @@ GW.day = (function () {
     card("Your trunk", [GW.blood.trunk()]);
   }
   function wash() {
+    // out in the open (the fountain), whoever is about sees what's in the water
+    const seen = GW.world.current.id === "quad" ? GW.accidents.washSeen() : null;
     const was = GW.blood.wash();
     if (!was) return card("", [BL().washClean]);
+    if (seen) return behindFade(() => { api.skipTo((GW.state.minutes + 15) % 1440); }, () => card("", [seen].concat(api.takeSkipped())));
     behindFade(() => { api.skipTo((GW.state.minutes + 15) % 1440); }, () => card("", [BL().washed].concat(api.takeSkipped())));
   }
   function brew() {
@@ -171,14 +174,23 @@ GW.day = (function () {
   // ---------- The doors along the dormitory corridor ----------
   // Each has a name on it. While its owner is out you can go through their things; while they're
   // in you can knock; after the bell you can listen. A bloody knife will go under any of them.
-  const inNow = (s) => { const blk = GW.clock.blockIndex(GW.state.minutes); return ["dorm", "room"].indexOf(S().where(s, GW.state.day, blk).place) >= 0; };
+  // in their room behind that door: their timetable has them there, and they aren't the one
+  // standing in the corridor in front of you (or walking at your side)
+  const inNow = (s) => {
+    const blk = GW.clock.blockIndex(GW.state.minutes);
+    if (s.dead || S().where(s, GW.state.day, blk).place !== "room") return false;
+    return !GW.people.actors.some(a => a.id === s.id && a.model && !(a.hidden > 0));
+  };
   const abroad = (s) => GW.blood.hunting && GW.people.actors.some(a => a.id === s.id && a.model && GW.blood.hunting(a));
   function roomState(id) {
     const s = GW.cast.byId[id], st = GW.state, blk = GW.clock.blockIndex(st.minutes), B = S().B;
     if (!s) return null;
     const night = blk === B.curfew || blk === B.dawn;
     // (dead in their bed, and nobody knows yet: the door is only a quiet door)
-    if (s.dead) return night && s.dead.inRoom && !s.dead.found ? "listen" : "dead";
+    // (dead in their bed, and nobody knows yet: the door is only a quiet door; dead somewhere
+    // else, and nobody knows yet: it's an empty room like any other)
+    if (s.dead && s.dead.found) return "dead";
+    if (s.dead && s.dead.inRoom) return night ? "listen" : "locked";
     if (night) return "listen";
     if (inNow(s)) return "knock";
     if ((st.hearts.searched = st.hearts.searched || {})[id] === st.day) return "done";
@@ -198,7 +210,7 @@ GW.day = (function () {
   function room(id) {
     const s = GW.cast.byId[id], k = roomState(id), D = GW.lines.say.door, T = GW.talk, b = T.bond(id);
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const pick = (list) => GW.say.pick(list, s);
     if (!s || !k) { setMode("play"); return; }
     if (GW.blood.canPlant() && !s.dead) {
       T.scene({});
@@ -207,7 +219,7 @@ GW.day = (function () {
         { label: "Not this door", small: true, fn: () => T.closeScene() },
       ]));
     }
-    if (k === "dead") return card(s.full, [sub(pick(D.dead))]);
+    if (k === "dead") return card(s.full, [sub(D.dead[GW.state.day > (s.dead.foundDay || s.dead.day) ? 0 : 1])]);
     if (k === "locked") return locked(id);
     if (k === "search") return search(id);
     if (k === "listen") return night(id);
@@ -236,7 +248,7 @@ GW.day = (function () {
   function night(id) {
     const s = GW.cast.byId[id], D = GW.lines.say.door, N = D.inside, T = GW.talk, st = GW.state;
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l) => GW.say.pick(l, s);
     if (s.dead) return card("", [sub(N.silent)]);
     const out = abroad(s) || !inNow(s);
     if (out && GW.clock.blockIndex(st.minutes) === S().B.curfew) GW.bonds.note(id, "Not in bed after curfew on day " + st.day + ".");
@@ -261,11 +273,11 @@ GW.day = (function () {
       if (w.staff) return T.say(null, D.nightSeen, () => { T.closeScene(); api.caught(); });
       if (Math.random() < pickOdds) return enter("picks");
       // fumbling at a lock at night wakes a light sleeper
-      if (!out && Math.random() < 0.3) { T.bond(id).noticed = st.day; GW.bonds.note(id, "Someone tried their lock in the night on day " + st.day + "."); return T.say(null, sub(N.pickWoke), () => T.closeScene()); }
+      if (!out && Math.random() < 0.3) { T.bond(id).noticed = st.day; GW.bonds.note(id, "Someone tried {his} lock in the night on day " + st.day + "."); return T.say(null, sub(N.pickWoke), () => T.closeScene()); }
       T.say(null, D.nightFail, () => T.closeScene());
     } });
     opts.push({ label: "Leave it", small: true, fn: () => T.closeScene() });
-    T.say(null, sub(pick(out ? D.empty : up ? D.asleep[t0] : t0 === "reckless" ? D.asleep.reckless : D.asleepAny)) + (up ? " " + N.stillUp : ""), () => opts.length > 1 ? T.offer(opts) : T.closeScene());
+    T.say(null, sub(pick(out ? D.empty : up ? D.asleep[t0] : t0 === "reckless" ? D.asleep.reckless : D.asleepAny)) + (up ? " " + sub(N.stillUp) : ""), () => opts.length > 1 ? T.offer(opts) : T.closeScene());
   }
   // ten minutes on your knees at a lock, without a fade
   function skipQuiet(mins) { api.skipTo((GW.state.minutes + mins) % 1440); }
@@ -273,7 +285,7 @@ GW.day = (function () {
   function inside(id, how, up) {
     const s = GW.cast.byId[id], N = GW.lines.say.door.inside, T = GW.talk, st = GW.state, b = T.bond(id);
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l) => GW.say.pick(l, s);
     const has = (t) => s.traits.indexOf(t) >= 0;
     const lover = GW.hearts.lover() === id;
     // how likely they are to stay asleep while you move about (and lower each time you push it)
@@ -282,7 +294,7 @@ GW.day = (function () {
     const stir = () => { const woke = Math.random() > sleep; sleep *= 0.8; return woke; };
     const menuIn = (first) => {
       const opts = [];
-      if ((st.hearts.searched || {})[id] !== st.day) opts.push({ label: "Go through their things by touch (20 min)", fn: () => {
+      if ((st.hearts.searched || {})[id] !== st.day) opts.push({ label: sub("Go through {his} things by touch (20 min)"), fn: () => {
         if (stir()) return woke();
         T.closeScene(); setMode("card"); search(id, sub(N.searchDark), true);
       } });
@@ -291,9 +303,9 @@ GW.day = (function () {
         const steady = Math.random() < GW.clamp(0.55 + (st.skills.nerve - 20) / 40, 0.25, 0.95);
         T.say(null, sub(pick(N.bedside)), () => { T.closeScene(); GW.blood.bedKill(id, { how, awake: !steady }); });
       } });
-      if (lover) opts.push({ label: "Wake them gently", fn: () => T.say(null, sub(N.loverWake), () => T.say(who, sub(pick(N.loverSay)), () => {
+      if (lover) opts.push({ label: sub("Wake {him} gently"), fn: () => T.say(null, sub(N.loverWake), () => T.say(who, sub(pick(N.loverSay)), () => {
         b.aff = GW.clamp(b.aff + 1, -10, 10); b.trust = GW.clamp((b.trust || 0) + 1, -10, 10);
-        GW.bonds.remember(id, "You came to their room in the night.");
+        GW.bonds.remember(id, "You came to {his} room in the night.");
         T.closeScene();
       })) });
       opts.push({ label: "Leave as quietly as you came", small: true, fn: () => { if (stir()) return woke(); T.say(null, N.left, () => T.closeScene()); } });
@@ -301,13 +313,13 @@ GW.day = (function () {
     };
     // they wake and see you standing there
     const woke = (already) => {
-      if (lover) return T.say(null, sub(N.loverWake), () => T.say(who, sub(pick(N.loverSay)), () => { b.aff = GW.clamp(b.aff + 1, -10, 10); GW.bonds.remember(id, "You came to their room in the night."); T.closeScene(); }));
+      if (lover) return T.say(null, sub(N.loverWake), () => T.say(who, sub(pick(N.loverSay)), () => { b.aff = GW.clamp(b.aff + 1, -10, 10); GW.bonds.remember(id, "You came to {his} room in the night."); T.closeScene(); }));
       T.scene({ cast: [id] });
       const ask = () => T.say(who, sub(pick(b.aff >= 4 ? N.wakeFriend : N.wakeSay)), () => T.offer([
         { label: "Talk your way out", fn: () => {
           const ok = st.skills.grace + Math.random() * 25 > s.skills.guile + 10 - Math.max(0, b.aff) * 2;
           T.say(null, N.excuse, () => T.say(who, sub(pick(ok ? N.excuseOk : N.excuseBad)), () => {
-            if (ok) { b.trust = GW.clamp((b.trust || 0) - 1, -10, 10); GW.bonds.note(id, "Found you in their room one night. Believed your excuse."); }
+            if (ok) { b.trust = GW.clamp((b.trust || 0) - 1, -10, 10); GW.bonds.note(id, "Found you in {his} room one night. Believed your excuse."); }
             else caughtIn();
             T.closeScene();
           }));
@@ -319,8 +331,8 @@ GW.day = (function () {
     };
     const caughtIn = () => {
       b.aff = GW.clamp(b.aff - 5, -10, 10); b.trust = GW.clamp((b.trust || 0) - 6, -10, 10); b.fear = GW.clamp((b.fear || 0) + 2, 0, 10);
-      GW.bonds.remember(id, "Woke to find you in their room at night.");
-      GW.bonds.note(id, "Found you in their room in the night, on day " + st.day + ".");
+      GW.bonds.remember(id, "Woke to find you in {his} room at night.");
+      GW.bonds.note(id, "Found you in {his} room in the night, on day " + st.day + ".");
       GW.bonds.record("thief", id);
       if (s.traits.indexOf("honest") >= 0 || s.traits.indexOf("proud") >= 0 || b.aff <= -6) { st.merit -= 6; GW.ui.toast("−6 merit", s.first + " went to the proctors"); }
     };
@@ -352,9 +364,9 @@ GW.day = (function () {
       if (w.students.length) {
         const wid = w.students[0], ws = GW.cast.byId[wid], b = T.bond(id);
         b.aff = GW.clamp(b.aff - 3, -10, 10); b.trust = GW.clamp((b.trust || 0) - 4, -10, 10);
-        GW.bonds.remember(id, ws.first + " saw you at their lock.");
+        GW.bonds.remember(id, ws.first + " saw you at {his} lock.");
         GW.bonds.record("thief", id);
-        GW.bonds.note(id, "Knows you tried their door on day " + st.day + ". " + ws.first + " told them.");
+        GW.bonds.note(id, "Knows you tried {his} door on day " + st.day + ". " + ws.first + " told {him}.");
         told = D.pickSeen.replace("{w}", ws.first);
         st.picksKnown = true;
       }
@@ -431,7 +443,7 @@ GW.day = (function () {
     if (block === B.dawn) S().tally();
     // the terms: a trial on the last afternoon, the cull (or graduation) at the dawn after
     GW.year.onBell(block);
-    if (block === B.dawn) notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
+    if (block === B.dawn && st.day >= 3) notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
     const sky = GW.weather.forecast(block === B.dawn ? "dawn" : block === B.curfew ? "curfew" : "");
     if (sky) notes.push(sky);
     const lesson = S().myLesson(st.day, block);
@@ -543,7 +555,8 @@ GW.day = (function () {
       GW.fx.dayBanner(); GW.fx.play("bell", { n: 2 });
       GW.ui.openCard("Day " + GW.state.day, [
         GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep heavily, and don't hear the bell until its second toll.",
-        "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.state.board.order || []).length + ".",
+        GW.state.day >= 3 ? "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.state.board.order || []).length + "."
+          : "The dawn bell. The notice board has the year's names on it in a column, and nothing else yet. The first lessons are today.",
       ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
@@ -578,7 +591,7 @@ GW.day = (function () {
   // waits, and you go on reading afterwards), or null
   function studyEvent() {
     const E = GW.lines.say.study, T = GW.talk, live = GW.cast.students.filter(s => !s.dead);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l, st) => GW.say.pick(l, st);
     const scene = (lines, after) => () => {
       T.scene({});
       const step = (i) => i < lines.length ? T.say(null, lines[i], () => step(i + 1)) : (after ? after() : T.closeScene());
@@ -586,14 +599,11 @@ GW.day = (function () {
     };
     const deck = [];
     // two voices behind the stacks: you learn how things stand between them
-    const pairs = [];
-    for (const s of live) for (const rel of s.relations) {
-      const o = GW.cast.byId[rel.id];
-      if (o && !o.dead && s.id < o.id && T.bond(s.id).notes.every(n => n.indexOf(o.full) < 0)) pairs.push([s, o, rel.kind]);
-    }
+    // (two who are both in the library with you)
+    const pairs = GW.say.overhearPairs();
     if (pairs.length) deck.push(() => {
       const [s, o, kind] = pick(pairs), word = kind === "sweetheart" ? "Secretly in love with " : kind === "friend" ? "Friends with " : "Rivals with ";
-      return scene([E.overhear[kind].replace(/\{a\}/g, s.first).replace(/\{b\}/g, o.first)], () => {
+      return scene([GW.say.overheard(kind, s, o)], () => {
         GW.bonds.note(s.id, word + o.full + "."); GW.bonds.note(o.id, word + s.full + ".");
         GW.ui.toast("Overheard", s.first + " and " + o.first + ": written in your journal");
         T.closeScene();
@@ -613,7 +623,7 @@ GW.day = (function () {
     }));
     // a friend leaves a note on your page; an enemy sweeps your books to the floor
     const friend = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff >= 3), foe = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff <= -3 && (T.bond(s.id).fear || 0) < 5);
-    if (friend.length) deck.push(() => { const s = pick(friend), b = T.bond(s.id); return scene([GW.say.sub(pick(E.note), s)], () => { b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.bonds.remember(s.id, "Left you a note in the library."); T.closeScene(); }); });
+    if (friend.length) deck.push(() => { const s = pick(friend), b = T.bond(s.id); return scene([GW.say.sub(pick(E.note, s), s)], () => { b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.bonds.remember(s.id, "Left you a note in the library."); T.closeScene(); }); });
     if (foe.length) deck.push(() => {
       const s = pick(foe), b = T.bond(s.id), who = { title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id: s.id };
       return () => {
@@ -625,7 +635,7 @@ GW.day = (function () {
             T.say(null, GW.say.sub(ok ? E.sweepWin : E.sweepLose, s), () => {
               if (ok) { b.fear = GW.clamp((b.fear || 0) + 2, 0, 10); GW.ui.toast(s.first + " backs off", "Afraid of you"); }
               else { GW.state.merit -= 1; GW.ui.toast("−1 merit", "Noise in the library"); }
-              GW.bonds.remember(s.id, ok ? "Knocked your books down. You stood up, and they left." : "Knocked your books down. The Archivist blamed you.");
+              GW.bonds.remember(s.id, ok ? "Knocked your books down. You stood up, and {he} left." : "Knocked your books down. The Archivist blamed you.");
               T.closeScene();
             });
           } },
@@ -665,7 +675,7 @@ GW.day = (function () {
     const v = GW.bonds.call("vouch");
     const lines = ["A lantern swings up into your face."];
     if (v && v.kept) {
-      lines.push("“Out of bounds, " + GW.year.houseName() + ".” Before you can answer, " + v.st.full + " is there, sleepy and cross: you were with them, they lost track of the time, it won't happen again.",
+      lines.push("“Out of bounds, " + GW.year.houseName() + ".” Before you can answer, " + v.st.full + " is there, sleepy and cross: you were with " + GW.say.pro(v.st).him + ", " + GW.say.pro(v.st).he + " lost track of the time, it won't happen again.",
         "The mask looks from one of you to the other for a long moment. “Bed. Both of you.” Nothing is noted.");
     } else {
       GW.state.merit -= 8;

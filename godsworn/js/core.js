@@ -19,7 +19,12 @@ GW.rng = function (seed) {
   };
   next.range = (a, b) => a + (b - a) * next();
   next.int = (a, b) => Math.floor(next.range(a, b + 1));
-  next.pick = (list) => list[Math.floor(next() * list.length)];
+  // (a line that's only true sometimes, «so marked», is left out when it isn't: see GW.say.pool;
+  // st: who says it, if not whoever you're talking to)
+  next.pick = (list, st) => {
+    if (GW.say && GW.say.pool && Array.isArray(list)) list = GW.say.pool(list, st);
+    return list[Math.floor(next() * list.length)];
+  };
   return next;
 };
 

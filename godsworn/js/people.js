@@ -26,7 +26,7 @@ GW.people = (function () {
   api.satDown = () => { if (clockT - lastJoin > 90) { approachCooldown = Math.min(approachCooldown, 6); approachTimer = Math.min(approachTimer, 3); } };
   const tmp = new THREE.Vector3();
   const FIRES = [[3.3, 3.3], [-3.3, 3.3], [3.3, -3.3], [-3.3, -3.3], [5.6, -18.7], [-5.6, -18.7], [3.5, 20.2], [-3.5, 20.2]];     // the braziers in the quad
-  const POSE = { spar: "spar", drill: "spar", pray: "pray", read: "read", tally: "read", vigil: "behind", browse: "read", watch: "watch", lean: "lean", desk: "write", seat: "sit", grace: "stand" };
+  const POSE = { spar: "spar", drill: "spar", pray: "pray", read: "read", tally: "read", vigil: "behind", browse: "read", watch: "watch", well: "watch", lean: "lean", desk: "write", seat: "sit", grace: "stand" };
 
   api.init = function (s) {
     scene = s;
@@ -83,7 +83,7 @@ GW.people = (function () {
             const st = GW.cast.byId[id];
             const has = (t) => st.traits.indexOf(t) >= 0;
             const like = has("bookish") ? ["read", "browse"] : has("pious") ? ["pray"] : has("reckless") || has("ambitious") || has("cruel") ? ["spar"]
-              : has("watchful") ? ["watch", "lean"] : has("brooding") ? ["lean", "tally"] : [];
+              : has("watchful") ? ["watch", "lean", "well"] : has("brooding") ? ["well", "lean", "tally"] : has("cheerful") || has("timid") ? ["well"] : [];
             let sp = singles.find(s => !taken.has(s) && like.indexOf(s.kind) >= 0);
             if (!sp && P.id === "quad" && r() < 0.18) { out.set(id, { stroll: true }); continue; }
             if (!sp && seats.length && r() < 0.4) { const run = seatRun(1); if (run) sp = run[0]; }
@@ -231,8 +231,9 @@ GW.people = (function () {
   api.follow = function (a, minutes) {
     const now = GW.state.day * 1440 + GW.state.minutes, b = GW.clock.blockIndex(GW.state.minutes), next = GW.BELLS[b + 1];
     const until = Math.min(now + minutes, next ? GW.state.day * 1440 + next.at + 2 : now + minutes);
-    api.following = { id: a.id, until };
-    a.follow = true; a.followUntil = until; a.seated = false; a.path = []; a.state = "idle"; a.join = null; a.approach = null; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.apBest = undefined;
+    const bell = !!next && GW.state.day * 1440 + next.at + 2 <= now + minutes;      // (does the bell end it, or the time they had?)
+    api.following = { id: a.id, until, bell };
+    a.follow = true; a.followUntil = until; a.followBell = bell; a.seated = false; a.path = []; a.state = "idle"; a.join = null; a.approach = null; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.apBest = undefined;
   };
   api.release = function (a) {
     api.following = null;
@@ -249,7 +250,7 @@ GW.people = (function () {
     const p = GW.player.pos, y = GW.player.yaw;
     const a = api.stage(F.id, p.x - Math.sin(y) * 1.1 + Math.cos(y) * 0.5, p.z - Math.cos(y) * 1.1 - Math.sin(y) * 0.5, y);
     GW.world.resolve(a.pos, 0.3);
-    a.staged = null; a.follow = true; a.followUntil = F.until; a.lured = { day: GW.state.day, seen: F.seen || [] };
+    a.staged = null; a.follow = true; a.followUntil = F.until; a.followBell = !!F.bell; a.lured = { day: GW.state.day, seen: F.seen || [] };
   };
   // and back to their evening: their own place here, or out of the door
   api.unstage = function (id) {
@@ -413,7 +414,19 @@ GW.people = (function () {
       // you're sitting down: someone may come and take the seat beside you, and talk
       const seatBy = playing && GW.seat.current && approachCooldown <= 0 && !api.actors.some(a => a.approach || a.join) ? GW.seat.beside() : null;
       let joined = false;
-      if (seatBy && Math.random() < 0.7) {
+      // whoever is already sitting next to you may turn and start talking
+      if (playing && GW.seat.current && approachCooldown <= 0 && !GW.seat.work && !api.actors.some(a => a.approach || a.join)) {
+        const by = api.actors.filter(a => a.model && a.seated && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && !a.follow
+          && near(a.pos, player.pos) < 1.7 && GW.talk.wants(a) !== "ambush" && GW.talk.bond(a.id).turned !== GW.state.day && (GW.talk.wants(a) || GW.talk.mightJoin(a)));
+        if (by.length && Math.random() < 0.55) {
+          const a = by[Math.floor(Math.random() * by.length)];
+          const k = GW.talk.wants(a) || (GW.talk.bond(a.id).met ? "chat" : "introduce");
+          GW.talk.bond(a.id).turned = GW.state.day; GW.talk.bond(a.id).approached = GW.state.day;
+          approachCooldown = 60; joined = true; lastJoin = time;
+          if (api.onApproach) api.onApproach(a, k);
+        }
+      }
+      if (!joined && seatBy && Math.random() < 0.7) {
         const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && a.state !== "walk" && !a.returnAt
           && near(a.pos, player.pos) < 16 && near(a.pos, player.pos) > 1.2 && GW.talk.wants(a) !== "ambush" && (GW.talk.wants(a) || GW.talk.mightJoin(a)));
         if (can.length) {
@@ -503,7 +516,7 @@ GW.people = (function () {
         const dx = player.pos.x - a.pos.x, dz = player.pos.z - a.pos.z, d = Math.hypot(dx, dz);
         a.seated = false;
         if (playing && GW.state.day * 1440 + GW.state.minutes > a.followUntil) {
-          say(a, a.r.pick(GW.lines.say.walk.leave), 3); api.release(a);
+          say(a, a.r.pick(a.followBell ? GW.lines.say.walk.leaveBell : GW.lines.say.walk.leave, a.st), 3); api.release(a);
         } else if (d > 1.9 && playing) {
           a.speed = GW.lerp(a.speed, Math.min(4.6, Math.max(a.st.pace * 1.15, player.speed * 1.05 + (d > 4 ? 1.2 : 0))), GW.ease(5, dt));
           if (!(a.apBest < d + 0.05)) { a.apBest = d; a.apStall = 0; } else a.apStall = (a.apStall || 0) + dt;
@@ -790,7 +803,7 @@ GW.people = (function () {
   function say(a, text, seconds, faint) {
     if (!a.model) return;
     if (!a.bubble) { a.bubble = document.createElement("div"); a.bubble.className = "bubble"; labels.appendChild(a.bubble); }
-    a.bubble.textContent = text;
+    a.bubble.textContent = GW.say.unbrace(text, a.st);
     a.bubble.classList.toggle("faint", !!faint);
     clearTimeout(a.bubbleTimer);
     a.bubbleTimer = setTimeout(() => { if (a.bubble) { a.bubble.remove(); a.bubble = null; } }, seconds * 1000);
@@ -798,9 +811,9 @@ GW.people = (function () {
   api.say = say;
   function bark(a, time) {
     const b = GW.state.bonds[a.id], L = GW.lines, met = b && b.met;
-    const set = !met ? L.barkUnmet : b.fear >= 5 ? L.barkFeel.afraid : b.aff <= -4 ? L.barkFeel.hostile
+    const set = !met ? (a.st.house === GW.cast.PLAYER_HOUSE ? L.barkUnmetKin : L.barkUnmet) : b.fear >= 5 ? L.barkFeel.afraid : b.aff <= -4 ? L.barkFeel.hostile
       : b.attr >= 5 ? L.barkFeel.drawn : b.aff >= 6 ? L.barkFeel.fond : L.bark[a.st.traits[0]];
-    const line = GW.talk.voice(a.r.pick(set), a.st);
+    const line = GW.talk.voice(a.r.pick(set, a.st), a.st);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
   }
@@ -812,7 +825,7 @@ GW.people = (function () {
     GW.fx.play("bump"); GW.fx.shake(0.06);
     const b = GW.state.bonds[a.id];
     const set = b && b.aff >= 5 ? GW.lines.bumpFond : b && b.aff <= -3 ? GW.lines.bumpHostile : GW.lines.bump;
-    say(a, GW.talk.voice(a.r.pick(set), a.st), 2.2);
+    say(a, GW.talk.voice(a.r.pick(set, a.st), a.st), 2.2);
     GW.player.speed *= 0.3;
     if (a.rig) GW.anim.play(a.rig, "stumble");
   }
@@ -855,7 +868,7 @@ GW.people = (function () {
       a.state = "idle"; a.path = []; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.returnAt = 0;
       a.panic = { t: 0, at: { x: at.x, z: at.z }, kind, delay: 0.15 + d * 0.03 + a.r() * 0.4,
         hold: kind === "flee" ? 1.2 + a.r() * 1.2 : kind === "freeze" ? 2.6 + a.r() * 2 : 4 + a.r() * 3,
-        line: a.r() < (kind === "stare" ? 0.5 : 0.85) ? a.r.pick(L[kind]).replace("{h}", GW.year.houseName()) : null };
+        line: a.r() < (kind === "stare" ? 0.5 : 0.85) ? GW.say.gender(a.r.pick(L[kind]).replace("{h}", GW.year.houseName()), GW.cast.students.find(s => s.dead === at), "v") : null };
     }
   };
   api.remove = function (id) { const a = api.actors.find(x => x.id === id); if (a) removeActor(a); };

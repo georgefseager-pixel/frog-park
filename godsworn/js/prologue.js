@@ -194,9 +194,9 @@ GW.prologue = (function () {
         if (c.ok) won(skill, win, more); else lost(lose);
       };
       T().offer([
-        { label: P.smile.label + skill("grace"), fn: () => T().say(null, fill(P.smile.say), () => tryIt("grace", P.smile.win, P.smile.lose)) },
-        { label: P.cut.label + skill("guile"), fn: () => T().say(null, fill(P.cut.say), () => tryIt("guile", P.cut.win, P.cut.lose)) },
-        { label: P.stare.label + skill("nerve"), fn: () => T().say(null, fill(P.stare.say), () => tryIt("nerve", P.stare.win, P.stare.lose, { fear: 2 })) },
+        { label: fill(P.smile.label) + skill("grace"), fn: () => T().say(null, fill(P.smile.say), () => tryIt("grace", P.smile.win, P.smile.lose)) },
+        { label: fill(P.cut.label) + skill("guile"), fn: () => T().say(null, fill(P.cut.say), () => tryIt("guile", P.cut.win, P.cut.lose)) },
+        { label: fill(P.stare.label) + skill("nerve"), fn: () => T().say(null, fill(P.stare.say), () => tryIt("nerve", P.stare.win, P.stare.lose, { fear: 2 })) },
         { label: P.let.label, small: true, fn: () => T().say(null, fill(P.let.say), () => { rb.aff = GW.clamp(rb.aff - 1, -10, 10); GW.bonds.remember(R.id, P.memLet); defend("let"); }) },
       ]);
     })));
