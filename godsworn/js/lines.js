@@ -205,6 +205,20 @@ GW.lines = {
   },
   barkUnmet: ["Who's that?", "The new Halloran.", "That's the fifth one, isn't it?", "Don't stare.", "Hm."],
   // walked into
+  // someone comes and sits by you
+  sitBy: ["Mind if I sit?", "This one free?", "Shove up.", "Room for one more?", "Anyone sitting here? Good.", "May I?"],
+  // at table: what's on your plate, and what the people beside you say about it
+  meal: {
+    dawn: [["Porridge, and salt", "Grey, hot, and gone before the bell"], ["Bread and dripping", "Yesterday's loaf. Today's dripping, you hope"],
+      ["Oatcakes and small beer", "Small beer at dawn: the Academy's one mercy"], ["Eggs, of a sort", "Nobody asks what laid them"]],
+    midday: [["Mutton stew", "More turnip than mutton"], ["Pease pottage", "Thick enough to stand a spoon in"],
+      ["Bread, cheese, an apple", "The apple is the best thing you've eaten in days"], ["Eel pie", "You try not to think about the eel"]],
+    dusk: [["Roast fowl, and gravy", "Someone's house paid for this. Not yours"], ["Barley broth and black bread", "It warms you through, at least"],
+      ["Venison, for once", "The high table had the best of it. You have the rest"], ["Fish, on a fast day", "Grey fish, in grey sauce"]],
+    talk: ["Pass the salt.", "Don't eat the green bits.", "Is that all you're having?", "They water the beer. I'd swear to it.",
+      "Mutton again.", "Eat. You look half-starved.", "You'll want that, before Swordcraft.", "Mind the gravy, it bites.",
+      "I'd kill for a honey cake.", "Same as yesterday. Same as tomorrow."],
+  },
   bump: ["Watch it.", "Mind yourself, Halloran.", "Do you mind?", "Excuse you.", "There's room enough to go round.", "Oi.", "Eyes up.", "Careful."],
   bumpFond: ["Steady.", "In a hurry?", "Hello to you too.", "Careful, you."],
   bumpHostile: ["Touch me again and see.", "Walk into me again, Halloran. Go on.", "Get off.", "Mind where you put yourself."],

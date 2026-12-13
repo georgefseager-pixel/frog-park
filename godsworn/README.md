@@ -48,6 +48,28 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Sitting down, and a quality-of-life pass (second playtest)
+
+- **Sit anywhere there's a seat** (`js/seat.js`): the hall benches, the library chairs, the schoolroom desks and the
+  stone benches in the quad. Walk up to a free one and a **Sit** button appears (a small second button above the main
+  one, so it never fights with *Talk*). Push the stick to get up again.
+- **Eat at mealtimes.** At breakfast, dinner and supper in the hall the button reads **Sit and eat**: a plate of
+  something (porridge, eel pie, venison if the high table left any), and whoever's beside you passes remarks.
+- **Sit a while** lets the hour go by quickly until the next bell, or until you touch anything.
+- **People come and sit by you.** While you're sitting, someone who likes you, wants something from you, or means
+  to needle you may take the seat next to yours ("Mind if I sit?") and start a conversation. They stay a while
+  afterwards before going back to what they were doing. The conversation camera frames the two of you from across
+  the table.
+- Students sit on the quad benches in their free time too, alone or two and three together.
+- **Conversations wait for you.** A line stays up until you tap; only the run into a set of choices carries on by
+  itself. The ▸ shows whenever a tap will move things on.
+- **The dormitory has a door to the quad**: a tall arched door with a lamp over it. Students walk to the
+  door and go through it, rather than into the wall; arrivals come in through it too.
+- **The objective marker** stays put: off screen it sits on the nearest edge and points the way (it used to jump to
+  the top-left corner when its bobbing animation overrode its position).
+- Toasts that arrive mid-conversation appear at the top of the screen, clear of the face you're talking to.
+  A nameplate gives way to anyone else's speech bubble.
+
 ## The first day, and a feel pass (after the playtest)
 
 The first five minutes were a walk round an empty afternoon. Now:
@@ -360,6 +382,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
+| `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
 | `js/prologue.js` | The guided first day: the cousin at the gate, the note, the welcome supper (rival, ally, the cup), meeting the year |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |

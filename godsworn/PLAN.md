@@ -325,6 +325,15 @@ After the first real playtest ("everyone was sparring", "I wasn't impressed by f
 - Readable toasts, fair checks on the first night, a lighter lesson overlay.
 - Creation keeps its scroll; uncanny and green hair.
 
+### Second playtest pass ✅
+After "conversations don't wait", "people go through the dorm wall", "I can't stay seated and eat":
+- Lines wait for a tap.
+- Sit at any bench, table or desk; eat at mealtimes; sit a while.
+- Students come and sit by you and talk; they use the quad benches too.
+- A real door out of the dormitory, which students use.
+- A steady objective marker that points from the screen edge.
+- Toasts and nameplates kept clear of faces and speech.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

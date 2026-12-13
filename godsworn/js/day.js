@@ -430,9 +430,19 @@ GW.day = (function () {
     const m = el.marker;
     if (api.target && playing) {
       proj.set(api.target.x, api.target.y, api.target.z).project(camera);
-      const on = proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.1;
-      m.style.visibility = on ? "visible" : "hidden";
-      if (on) m.style.transform = "translate(" + Math.round((proj.x + 1) / 2 * innerWidth) + "px," + Math.round((1 - proj.y) / 2 * innerHeight) + "px) translate(-50%,-50%)";
+      let x = proj.x, y = proj.y;
+      if (proj.z > 1) { x = -x; y = -y; }                     // behind you: the projection comes out mirrored
+      const on = proj.z < 1 && Math.abs(x) < 0.94 && Math.abs(y) < 0.94;
+      if (!on) {
+        // off screen: sit on the edge, pointing the way
+        const k = 0.9 / Math.max(Math.abs(x), Math.abs(y), 1e-3);
+        x *= k; y *= k;
+        y = Math.min(y, 0.55);                                // below the clock and the buttons
+        m.style.rotate = Math.round(Math.atan2(-proj.y * (proj.z > 1 ? -1 : 1), proj.x * (proj.z > 1 ? -1 : 1)) * 180 / Math.PI - 90) + "deg";
+      } else m.style.rotate = "0deg";
+      m.classList.toggle("edge", !on);
+      m.style.visibility = "visible";
+      m.style.translate = Math.round((x + 1) / 2 * innerWidth) + "px " + Math.round((1 - y) / 2 * innerHeight) + "px";
     } else m.style.visibility = "hidden";
     // the proctors' eye
     const oob = S().outOfBounds(GW.world.current.id, GW.state.minutes) && playing;

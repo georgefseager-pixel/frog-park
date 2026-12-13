@@ -26,7 +26,7 @@
 GW.talk = (function () {
   const api = { active: null };
   const STYLES = ["courteous", "charming", "blunt", "cold"];
-  let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null;
+  let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null, autoing = false;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), want = new THREE.Vector3();
 
   api.init = function () {
@@ -115,22 +115,31 @@ GW.talk = (function () {
     if (st.house !== GW.cast.PLAYER_HOUSE) return text;
     const K = GW.lines.kin;
     if (K[text]) return K[text];
-    return text.replace(name, (m, pre) => pre ? m : "cousin")
+    // (but not their own surname: "Wystan Halloran" stays a name)
+    return text.replace(name, (m, pre, at, all) => pre || /[A-Z][a-z]+ $/.test(all.slice(Math.max(0, at - 16), at)) ? m : "cousin")
       .replace(/(^|[.!?…]\s+|“)cousin/g, (m, pre) => pre + "Cousin");
   };
 
   // ---------- The panel ----------
   // speak: show a line from them (who = actor) or you (who = null), then call next on a tap
   function speak(who, text, next) {
+    // a line runs on by itself only into choices (which appear under it). If what follows is
+    // another line, this one stays until you tap, so there's time to read it
+    if (autoing && line) {
+      autoing = false;
+      line.auto = false;
+      onTap = () => speak(who, text, next);
+      return;
+    }
     const named = who && who.title;     // someone who isn't in front of you: the Provost, a tribunal
     el["talk-name"].textContent = who ? (named ? who.title : who.st.full) : "You";
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
     el["talk-text"].classList.toggle("you", !who);
     if (who && who.st) text = api.voice(text, who.st);
-    // lines run on by themselves into what comes next, except a goodbye (or anything said at an
-    // inquest), which waits for a tap
-    line = { text, shown: 0, who, auto: next !== end && !named && !scene, wait: who ? 0.3 : 0.5 + text.length / 45 };
+    // lines run on by themselves into choices, but not into a goodbye (or anything said at an
+    // inquest, or in a scene), which waits for a tap
+    line = { text, shown: 0, who, auto: next !== end && !named && !scene, wait: 0.35 };
     el["talk-text"].textContent = "";
     clearChoices();
     onTap = next;
@@ -548,6 +557,14 @@ GW.talk = (function () {
     return null;
   };
 
+  // would they come and sit by you, with nothing in particular to say?
+  api.mightJoin = function (a) {
+    const b = api.bond(a.id), st = a.st, has = (t) => st.traits.indexOf(t) >= 0;
+    if (b.approached === GW.state.day || (b.day === GW.state.day && Object.keys(b.asked).length) || (b.fear || 0) >= 5) return false;
+    if (!b.met) return has("cheerful") || has("charming") || has("kind") || has("reckless") || (has("ambitious") && st.house !== GW.cast.PLAYER_HOUSE);
+    return b.aff >= 1 && options(a).length > 0;
+  };
+
   function askSelf(a) {
     const st = a.st, b = api.bond(a.id);
     b.asked.self = true;
@@ -661,6 +678,7 @@ GW.talk = (function () {
     GW.cam.yaw = Math.atan2(c.x - p.x, c.z - p.z);
     GW.cam.dist = GW.clamp(Math.hypot(c.x - p.x, c.z - p.z) + 1.5, 2.2, 7);
     GW.cam.pitch = 0.2;
+    if (GW.seat.current) { GW.cam.snap(); GW.cam.dist = 4.2; GW.cam.pitch = 0.3; }      // still sat: back over your shoulder
     GW.save();
     if (api.onEnd) api.onEnd();
   }
@@ -697,14 +715,14 @@ GW.talk = (function () {
     const typing = line && line.shown < line.text.length;
     if (line && !typing && line.auto && onTap) {
       line.wait -= dt;
-      if (line.wait <= 0) { const f = onTap; onTap = null; f(); }
+      if (line.wait <= 0) { const f = onTap; onTap = null; autoing = true; try { f(); } finally { autoing = false; } }
     }
-    el["talk-next"].style.visibility = !typing && onTap && !(line && line.auto) ? "visible" : "hidden";
+    el["talk-next"].style.visibility = !typing && onTap ? "visible" : "hidden";
     if (!a) return;
     a.talkGesture = typing && line.who ? 1 : 0;
 
     // step back to a speaking distance if you're nose to nose (the camera can't see past you)
-    {
+    if (!GW.player.held && !a.seated) {
       const p = GW.player.pos, ex = p.x - a.pos.x, ez = p.z - a.pos.z, ed = Math.hypot(ex, ez);
       if (ed < 1.15 && ed > 1e-3) { const k = (1.15 - ed) * GW.ease(5, dt); p.x += ex / ed * k; p.z += ez / ed * k; GW.world.resolve(p, GW.player.radius); }
     }
@@ -712,16 +730,25 @@ GW.talk = (function () {
     const p = GW.player.pos, q = a.pos;
     let dx = q.x - p.x, dz = q.z - p.z;
     const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    const h = 1.56 * (a.model.scale.y || 1);
+    const h = 1.56 * (a.model.scale.y || 1) - (a.seated ? 0.46 : 0), sat = GW.player.held && GW.player.held.seatY ? 0.42 : 0;
     const tall = camera.aspect < 1;
     // (dz, -dx) points to your left as you face them: stand back and to that side
     const back = tall ? 2.3 : 1.7, side = tall ? 0.95 : 0.8;
-    want.set(p.x - dx * back + dz * side, p.y + 1.66, p.z - dz * back - dx * side);
+    want.set(p.x - dx * back + dz * side, p.y + 1.66 - sat, p.z - dz * back - dx * side);
+    const S = GW.seat.current;
+    if (S && a.seated) {
+      // sat side by side: look back at the two of you from across the board (or from in front of the bench)
+      let fx = S.fx - S.x, fz = S.fz - S.z; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+      if (S.rise === "front") want.set(p.x * 0.4 + q.x * 0.6 + fx * 2.3, p.y + 1.5, p.z * 0.4 + q.z * 0.6 + fz * 2.3);
+      // at a table (candles and plates in the way): from behind the bench, over your far shoulder
+      else want.set(p.x - fx * 1.0 - dx * 1.15, p.y + 1.55, p.z - fz * 1.0 - dz * 1.15);
+    }
     camPos.lerp(want, GW.ease(4, dt));
     // upright phone: aim a little to your side of their face, so they stand clear of
     // your shoulder. Sideways: aim past them, so they stand on the left, clear of the panel
     const aim = tall ? -0.32 : 0.62;               // along screen-right, (−dz, dx)
-    want.set(q.x - dz * aim, q.y + h - (tall ? 0.5 : 0.2), q.z + dx * aim);
+    if (S && a.seated) want.set(q.x * 0.75 + p.x * 0.25, q.y + h - (tall ? 0.5 : 0.2), q.z * 0.75 + p.z * 0.25);
+    else want.set(q.x - dz * aim, q.y + h - (tall ? 0.5 : 0.2), q.z + dx * aim);
     camLook.lerp(want, GW.ease(5, dt));
     camera.position.copy(camPos);
     camera.lookAt(camLook);

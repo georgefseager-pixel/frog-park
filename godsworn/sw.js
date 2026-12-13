@@ -5,13 +5,13 @@
 // then waits: the game offers it ("A new version is ready"), and only when
 // the player says yes does it take over, the page reloads, and the old copy
 // is thrown away. The very first install takes over at once.
-const CACHE = "godsworn-v15";
+const CACHE = "godsworn-v16";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
   "lib/three.min.js", "js/character.js", "js/core.js", "js/fx.js", "js/music.js", "js/input.js", "js/build.js",
   "js/world.js", "js/quad.js", "js/interiors.js", "js/sky.js", "js/weather.js", "js/crows.js", "js/anim.js", "js/player.js",
   "js/cast.js", "js/lines.js", "js/bonds.js", "js/blood.js", "js/schedule.js", "js/people.js", "js/staff.js", "js/talk.js", "js/hearts.js", "js/director.js", "js/prologue.js", "js/year.js", "js/create.js",
-  "js/journal.js", "js/games.js", "js/day.js", "js/ui.js", "js/tutor.js", "js/main.js",
+  "js/journal.js", "js/games.js", "js/day.js", "js/seat.js", "js/ui.js", "js/tutor.js", "js/main.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon-64.png",
 ];
 self.addEventListener("install", e => {

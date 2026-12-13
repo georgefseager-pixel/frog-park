@@ -22,7 +22,7 @@
 
 GW.input = (function () {
   const api = { moveX: 0, moveY: 0, usedTouch: false };
-  let lookX = 0, lookY = 0, zoom = 1, act = false, menu = false, tap = false;
+  let lookX = 0, lookY = 0, zoom = 1, act = false, alt = false, menu = false, tap = false;
   const keys = new Set();
   const pointers = new Map();     // pointerId -> { role, x, y }
   let stick = null;               // { id, cx, cy, x, y }
@@ -33,12 +33,15 @@ GW.input = (function () {
   api.takeLook = () => { const r = [lookX, lookY]; lookX = lookY = 0; return r; };
   api.takeZoom = () => { const z = zoom; zoom = 1; return z; };
   api.takeAct = () => { const a = act; act = false; return a; };
+  api.takeAlt = () => { const a = alt; alt = false; return a; };
   api.takeMenu = () => { const m = menu; menu = false; return m; };
   api.takeTap = () => { const t = tap; tap = false; return t; };
   api.pressAct = () => { act = true; };
+  api.pressAlt = () => { alt = true; };
+  api.anyTouch = () => pointers.size > 0;
   api.pressMenu = () => { menu = true; };
   api.clear = () => {
-    lookX = lookY = 0; zoom = 1; act = false; menu = false; tap = false;
+    lookX = lookY = 0; zoom = 1; act = false; alt = false; menu = false; tap = false;
     keys.clear(); pointers.clear(); stick = null; showStick();
   };
 

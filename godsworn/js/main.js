@@ -291,7 +291,7 @@
   }
   function closeMenu() { GW.ui.show("menu", false); GW.input.clear(); mode = "play"; }
   function talkTo(a, opener) {
-    mode = "talk"; GW.ui.setAct(null);
+    mode = "talk"; GW.ui.setAct(null); GW.ui.setAlt(null); GW.seat.waiting = false;
     GW.people.clearBubbles();
     GW.ui.show("hud", false);
     GW.talk.start(a, opener);
@@ -420,9 +420,13 @@
       camera.lookAt(0, 4.6 + up * 0.8, 0);
     } else if (mode === "play") {
       if (raw < 0.5 && !GW.state.settings.saver) watchFrameRate(raw);      // a held 30 isn't a slow phone
-      const bell = GW.clock.advance(dt);
-      if (bell) GW.day.onBell(bell);
-      GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
+      // sat a while: the hour goes by faster, until you touch anything
+      if (GW.seat.waiting && (GW.input.moveX || GW.input.moveY || GW.input.anyTouch())) GW.seat.waiting = false;
+      const bell = GW.clock.advance(dt * GW.seat.rate());
+      if (bell) { GW.day.onBell(bell); GW.seat.waiting = false; }
+      const seated = GW.seat.update(dt, Math.hypot(GW.input.moveX, GW.input.moveY));
+      if (seated) GW.player.idle(dt);
+      else GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
       GW.cam.update(dt, camera);
       if (glide > 0) {             // from the arrival's sweep down to over your shoulder
         glide = Math.max(0, glide - dt);
@@ -432,22 +436,35 @@
       }
 
       // a lesson to join? someone to talk to? something to examine?
-      joinable = GW.day.joinable(GW.player.pos);
-      nearestPerson = joinable ? null : GW.people.nearest(GW.player.pos, GW.player.yaw, 2.3);
+      joinable = seated ? null : GW.day.joinable(GW.player.pos);
+      nearestPerson = joinable ? null : GW.people.nearest(GW.player.pos, GW.player.yaw, seated ? 2.0 : 2.3);
       GW.people.focus = nearestPerson;
       nearest = null; let best = 1e9;
       if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
+        if (seated && it.action !== "study") continue;        // sat down, you can still open a book
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
         const k = it.body != null ? d - 2 : d;        // a body at your feet comes before the furniture
         if (d < it.r && k < best) { best = k; nearest = it; }
       }
       const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
-      GW.ui.setAct(joinable ? joinable.label : nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? GW.day.label(nearest) : null);
+      const seatNear = seated ? null : GW.seat.near(GW.player.pos);
+      let label = joinable ? joinable.label : nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? GW.day.label(nearest) : null;
+      let alt = null;
+      if (seated) [label, alt] = GW.seat.labels(nearestPerson, nearest && GW.day.label(nearest));
+      else if (seatNear) { const sit = GW.day.mealtime() && GW.world.current.id === "hall" ? "Sit and eat" : "Sit"; if (label) alt = sit; else label = sit; }
+      GW.ui.setAct(label); GW.ui.setAlt(alt);
       GW.input.takeTap();
-      const act = GW.input.takeAct();
-      if (act && joinable) { GW.ui.setAct(null); GW.day.startLesson(joinable.lesson); }
-      else if (act && nearestPerson) talkTo(nearestPerson);
-      else if (act && nearest) { GW.ui.setAct(null); GW.day.use(nearest); remember(); }
+      const act = GW.input.takeAct(), altAct = GW.input.takeAlt();
+      const doLabel = act ? label : altAct ? alt : null;
+      if (!doLabel) { /* nothing pressed */ }
+      else if (doLabel === "Stand up") GW.seat.stand();
+      else if (doLabel === "Eat") GW.seat.eat();
+      else if (doLabel === "Sit a while") GW.seat.wait();
+      else if (doLabel === "Stop waiting") GW.seat.waiting = false;
+      else if (doLabel === "Sit" || doLabel === "Sit and eat") { GW.seat.sit(seatNear); if (doLabel === "Sit and eat") setTimeout(() => { if (mode === "play") GW.seat.eat(); }, 700); }
+      else if (joinable) { GW.ui.setAct(null); GW.ui.setAlt(null); GW.day.startLesson(joinable.lesson); }
+      else if (nearestPerson) talkTo(nearestPerson);
+      else if (nearest) { GW.ui.setAct(null); GW.day.use(nearest); remember(); }
       if (GW.input.takeMenu() && mode === "play") openMenu();
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; remember(); }
@@ -473,7 +490,8 @@
       if (GW.input.takeTap() | GW.input.takeAct()) GW.talk.tap();
       GW.input.takeMenu(); GW.input.takeLook(); GW.input.takeZoom();
       const a = GW.talk.active;
-      if (a) GW.player.face(dt, a.pos.x, a.pos.z);
+      if (a && !GW.player.held) GW.player.face(dt, a.pos.x, a.pos.z);
+      else GW.player.idle(dt);
       GW.talk.update(dt, camera);
     } else if (mode === "journal") {
       GW.journal.update();
