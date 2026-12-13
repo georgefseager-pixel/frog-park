@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Godsworn Academy</title>
+<meta name="claude:search" content="Godsworn Academy is a gothic life-sim role-playing game for phones, in early development. You walk a robed student around a walled academy in third person with a touch joystick: the cloister quad, the great hall, the schoolroom, the library and the dormitory. Bells move everyone between lessons and meals; lessons are short touch mini-games that raise your skills, merit ranks you on the Standing board, and masked proctors patrol after curfew. Meet the other students of eight rival noble houses and befriend, flatter, confide in, gift, mock, threaten or flirt with them; they remember, gossip about what you did, form friendships and rivalries among themselves, approach you on their own, and do you favours if they like or fear you. A journal tracks who likes you and the year's news. Low-poly 3D with a dark, candle-lit look.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Godsworn">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+
+<!-- In-game interface -->
+<div id="hud" class="hidden">
+  <div id="clock">
+    <div id="clock-day">Day 1</div>
+    <div id="clock-time">16:00 · Afternoon</div>
+    <div id="clock-place">The Cloister Quad</div>
+    <div id="clock-task"></div>
+    <div id="clock-warn" class="hidden"></div>
+  </div>
+  <div id="seen" class="hidden"><span class="eye">&#9673;</span><div class="track"><div id="seen-fill"></div></div></div>
+  <button id="btn-menu" class="round" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  <button id="btn-journal" class="round" aria-label="Journal"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 4.5c0-.8.7-1.5 1.5-1.5H19v15.5H6.6c-.9 0-1.6.7-1.6 1.5s.7 1.5 1.6 1.5H19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3v7l2-1.4 2 1.4V3" fill="currentColor" opacity="0.85"/></svg></button>
+  <div id="stick"><div id="stick-knob"></div></div>
+  <button id="btn-act" class="hidden"><span id="act-label">Examine</span></button>
+  <button id="btn-alt" class="hidden">Sit</button>
+  <div id="hint" class="hidden"></div>
+</div>
+
+<div id="marker">&#9660;</div>
+<div id="toast"></div>
+
+<!-- Text card: examining things, the arrival scene, later all dialogue -->
+<div id="update" class="hidden">
+  <div class="up-text">A new version of the Academy is ready.</div>
+  <div class="up-sub">Your year is saved first.</div>
+  <div class="up-row"><button id="btn-update">Update now</button><button id="btn-update-later" class="later">Later</button></div>
+</div>
+<div id="scrim" class="hidden"></div>
+<div id="card" class="hidden">
+  <div id="card-title"></div>
+  <div id="card-text"></div>
+  <div id="card-next">&#9662;</div>
+</div>
+
+<!-- Talking to someone -->
+<div id="who" class="hidden"></div>
+<!-- An inquest or trial sitting -->
+<div id="court" class="hidden"></div>
+<div id="talk" class="hidden scroll">
+  <div id="talk-head"><span id="talk-name"></span><span id="talk-house"></span></div>
+  <div id="talk-text"></div>
+  <div id="talk-next">&#9662;</div>
+  <div id="talk-choices"></div>
+</div>
+
+<!-- The journal -->
+<div id="journal" class="screen hidden">
+  <div class="jhead">
+    <h2>Journal</h2>
+    <button id="btn-journal-close" class="round" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="tabs"><button data-tab="people" class="on">People</button><button data-tab="heard">Heard</button><button data-tab="standing">Standing</button><button data-tab="houses">Houses</button></div>
+  <div id="journal-body" class="scroll"></div>
+</div>
+
+<!-- A lesson: one of the mini-games -->
+<div id="game" class="hidden">
+  <div class="ghead"><div id="game-title"></div><div id="game-sub"></div></div>
+  <canvas id="game-canvas"></canvas>
+  <div id="game-text"></div>
+  <div id="game-buttons"></div>
+</div>
+
+<!-- Title screen -->
+<div id="title" class="screen scroll">
+  <div class="crest">&#10013;</div>
+  <h1>Godsworn<br><span>Academy</span></h1>
+  <p class="motto">Unseen is unjudged</p>
+  <div class="buttons">
+    <button id="btn-continue" class="hidden">Continue</button>
+    <button id="btn-begin">Begin the year</button>
+  </div>
+  <p class="small" id="title-note">Phase 9 &middot; Ship</p>
+  <div id="chronicle" class="hidden"></div>
+</div>
+
+<!-- At the gate: who you are -->
+<div id="create" class="hidden">
+  <div class="cpanel">
+    <div class="ctabs"><button data-step="name" class="on">Name</button><button data-step="house">House</button><button data-step="look">Look</button><button data-step="god">God</button></div>
+    <div id="create-body" class="scroll"></div>
+    <div class="cfoot"><div id="create-sum"></div><button id="btn-gate">Next</button></div>
+  </div>
+</div>
+
+<!-- Pause menu -->
+<div id="menu" class="screen hidden scroll">
+  <div class="mpanel">
+    <div class="mcrest">&#10016;</div>
+    <h2>Paused</h2>
+    <p id="menu-note"></p>
+    <div id="menu-me"></div>
+    <button id="btn-resume" class="mprime">Resume</button>
+    <div class="mlabel">Settings</div>
+    <div class="mgrid">
+      <button id="btn-quality">Graphics</button>
+      <button id="btn-sound">Sound</button>
+      <button id="btn-music">Music</button>
+      <button id="btn-tips">Tips</button>
+      <button id="btn-saver">Battery saver</button>
+      <button id="btn-full"><span class="tn">Full screen</span><span class="tv">&#8599;</span></button>
+    </div>
+    <button id="btn-restart" class="mdanger">Start the year again</button>
+  </div>
+</div>
+
+<!-- The end of your year -->
+<div id="ending" class="screen hidden scroll">
+  <div class="crest">&#10013;</div>
+  <h2 id="end-title">Hanged</h2>
+  <p id="end-text"></p>
+  <div class="buttons"><button id="btn-newyear">Begin a new year</button></div>
+</div>
+
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="pops"></div>
+<div id="banner"></div>
+<div id="fade"></div>
+<div id="error" class="hidden"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/character.js"></script>
+<script src="js/core.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/music.js"></script>
+<script src="js/input.js"></script>
+<script src="js/build.js"></script>
+<script src="js/world.js"></script>
+<script src="js/quad.js"></script>
+<script src="js/interiors.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/crows.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/player.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/lines.js"></script>
+<script src="js/bonds.js"></script>
+<script src="js/blood.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/people.js"></script>
+<script src="js/staff.js"></script>
+<script src="js/say.js"></script>
+<script src="js/idle.js"></script>
+<script src="js/talk.js"></script>
+<script src="js/hearts.js"></script>
+<script src="js/director.js"></script>
+<script src="js/prologue.js"></script>
+<script src="js/year.js"></script>
+<script src="js/create.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/games.js"></script>
+<script src="js/day.js"></script>
+<script src="js/seat.js"></script>
+<script src="js/who.js"></script>
+<script src="js/court.js"></script>
+<script src="js/now.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tutor.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

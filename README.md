@@ -191,3 +191,10 @@ beginning (fresh litter, quotas reset).
 - `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1, 2 and 3)
 - `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
+
+---
+
+## Also in this repository
+- **`godsworn/`** — *Godsworn Academy*, a gothic life-sim RPG for mobile, in development.
+  See [godsworn/README.md](godsworn/README.md) and the plan in [godsworn/PLAN.md](godsworn/PLAN.md).
+- **`protagonist/`** — the low-poly protagonist model for it, with a viewer.
