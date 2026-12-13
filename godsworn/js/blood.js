@@ -186,7 +186,7 @@ GW.blood = (function () {
     GW.bonds.remember(id, "You killed them.");
     showBody(id);
     // a master who sees it acts at once
-    if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() + 10 }); }
+    if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
     const lines = [L().killed[Math.floor(Math.random() * L().killed.length)].replace(/\{v\}/g, st.first)];
     if (w.staff) lines.push(L().staffSaw);
     else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
@@ -205,11 +205,11 @@ GW.blood = (function () {
     const rec = { day: GW.state.day, block: GW.clock.blockIndex(GW.state.minutes), place: GW.world.current.id, how: "attempt", by: "me" };
     const c = open(a.id, rec, w.students);
     c.attempt = true; c.found = true; c.foundDay = GW.state.day;
-    if (w.staff || !api.silent(a.id)) S().pending.push({ kind: "arrest", caseId: c.id, at: now() + (w.staff ? 10 : 45) });
+    if (w.staff || !api.silent(a.id)) S().pending.push({ kind: "arrest", caseId: c.id, at: now() + (w.staff ? 0 : 45) });
     else c.closed = true;
     a.leaving = true; a.approach = null;
     GW.setMode("card");
-    GW.ui.openCard("", [(first || L().botched).replace(/\{v\}/g, st.first), api.silent(a.id) && !w.staff ? L().botchedQuiet.replace(/\{v\}/g, st.first) : L().botchedLoud.replace(/\{v\}/g, st.first)],
+    GW.ui.openCard("", [(first || L().botched).replace(/\{v\}/g, st.first), w.staff ? L().staffSaw : api.silent(a.id) ? L().botchedQuiet.replace(/\{v\}/g, st.first) : L().botchedLoud.replace(/\{v\}/g, st.first)],
       { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
   }
 
@@ -237,7 +237,7 @@ GW.blood = (function () {
         c.accident = true;
         GW.bonds.remember(a.id, "You pushed them down the hall steps.");
         showBody(a.id);
-        if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() + 10 }); }
+        if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
         const lines = [L().fell[Math.floor(Math.random() * L().fell.length)].replace(/\{v\}/g, st.first)];
         if (w.staff) lines.push(L().staffSaw);
         else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
@@ -246,21 +246,80 @@ GW.blood = (function () {
       },
     });
   };
-  // after a duel you've won: one touch too many. The whole ring saw; your Blade decides what they saw.
+  // after a duel you've won: one touch too many. You get one exchange to make it look like a slip
+  // (your Blade against theirs sets how forgiving it is), and the ring saw it: what each of them says
+  // they saw depends on how they feel about you, and about the dead.
+  function ringCrowd(st) {
+    const out = { slip: [], unsure: [], meant: [] };
+    for (const x of GW.people.actors) {
+      if (!x.model || x.id === st.id || x.hidden > 0 || x.leaving || Math.hypot(x.pos.x - GW.player.pos.x, x.pos.z - GW.player.pos.z) > 22) continue;
+      const k = api.stance(x.id, st.id);
+      (k === "lie" || k === "silent" || k === "afraid" ? out.slip : k === "hedge" ? out.unsure : out.meant).push(x.id);
+    }
+    return out;
+  }
+  const ringEdge = (st) => (GW.state.skills.blade - st.skills.blade) / 160;
+  api.ringPreview = function (st) {
+    const z = 0.22 + ringEdge(st), word = z >= 0.28 ? "forgiving" : z >= 0.17 ? "fair" : "tight";
+    const cr = ringCrowd(st), names = (ids) => ids.map(id => GW.cast.byId[id].first);
+    const list = (ids) => { const n = names(ids); return n.length <= 3 ? n.join(", ").replace(/, ([^,]*)$/, " and $1") : n.slice(0, 2).join(", ") + " and " + (n.length - 2) + " more"; };
+    const parts = [];
+    if (cr.slip.length) parts.push(list(cr.slip) + " would swear it was a slip");
+    if (cr.unsure.length) parts.push(list(cr.unsure) + (cr.unsure.length > 1 ? " aren't" : " isn't") + " sure what they'd say");
+    if (cr.meant.length) parts.push(list(cr.meant) + " would say you meant it");
+    return L().ringPreview.replace("{me}", GW.state.skills.blade).replace("{them}", st.skills.blade).replace(/\{s\}/g, st.first).replace("{word}", word)
+      + "\n" + (parts.length ? "In the crowd: " + parts.join("; ") + "." : "Hardly anyone is watching.");
+  };
   function ringAccident(a, st) {
-    const me = GW.state.skills.blade, p = GW.clamp(0.25 + (me - st.skills.blade) / 90 + me / 220, 0.1, 0.9), clean = Math.random() < p;
-    const crowd = GW.people.actors.filter(x => x.model && x.id !== st.id && !(x.hidden > 0)).map(x => x.id);
-    const rec = die(st.id, "ring", "me", { place: "quad", x: a.pos.x, z: a.pos.z });
+    GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
+    GW.games.start("struggle", {
+      mine: GW.state.skills.blade, theirs: st.skills.blade,
+      title: "The last touch", sub: st.full, how: L().ringHow, begin: "Now",
+      hitText: ["A feint they don't read", "Inside their guard", "Now"], missText: ["Too obvious", "The Master-at-Arms looks over", "They step back"],
+      winWord: "A slip", loseWord: "Seen",
+      onDone: (score) => { GW.ui.show("hud", true); ringDone(a, st, score >= 0.5); },
+    });
+  }
+  function ringDone(a, st, clean) {
+    const cr = ringCrowd(st), crowd = cr.slip.concat(cr.unsure, cr.meant);
+    const P = GW.player.pos, rec = die(st.id, "ring", "me", { place: "quad", x: P.x + Math.sin(GW.player.yaw) * 1.3, z: P.z + Math.cos(GW.player.yaw) * 1.3 });   // in front of you, in the ring
     GW.people.remove(st.id);
-    if (!rec) return;
-    const c = open(st.id, rec, clean ? [] : crowd.slice(0, 4));
-    c.accident = clean; c.crowd = crowd.length;
-    if (!clean) { c.staffSaw = true; for (const w of c.witnesses) { w.done = true; w.reported = true; } }     // the Master-at-Arms, and the whole ring
-    GW.bonds.remember(st.id, clean ? "Died in the ring with you. An accident, they said." : "You killed them in the ring, in front of everyone.");
+    if (!rec) { GW.setMode("play"); return; }
+    const c = open(st.id, rec, crowd.slice(0, 8));
+    c.crowd = crowd.length;
     GW.state.merit -= 3;
-    found(c, clean ? undefined : "quiet");
-    if (!clean) S().pending.push({ kind: "arrest", caseId: c.id, at: now() + 10 });
-    aftermath(rec, { students: crowd }, "The ring", [(clean ? L().ringClean : L().ringSeen).replace(/\{s\}/g, st.first), "Blade " + me + " against " + st.skills.blade + ". −3 merit."]);
+    const fn = (id) => GW.cast.byId[id].first, d = GW.state.day;
+    if (!clean) {
+      // the Master-at-Arms saw it: no inquest, no waiting
+      c.staffSaw = true;
+      for (const w of c.witnesses) { w.done = true; w.reported = true; w.stance = "tell"; w.toldDay = d; }
+      GW.bonds.remember(st.id, "You killed them in the ring, in front of everyone.");
+      found(c, "quiet");
+      S().pending.push({ kind: "arrest", caseId: c.id, at: now() });
+      return aftermath(rec, { students: crowd }, "The ring", [L().ringSeen.replace(/\{s\}/g, st.first), "−3 merit."]);
+    }
+    c.accident = true;
+    for (const w of c.witnesses) {
+      const k = api.stance(w.id, st.id);
+      w.done = true; w.stance = k;
+      if (k === "lie") { w.lie = true; GW.bonds.note(w.id, L().noteSwore.replace("{v}", st.first)); }
+      else if (k === "silent" || k === "afraid") w.silent = true;
+      else { w.reported = true; w.toldDay = d; if (k === "hedge") GW.bonds.note(w.id, L().noteUnsure.replace("{v}", st.first)); else GW.bonds.note(w.id, L().noteMeant.replace("{v}", st.first)); }
+    }
+    GW.bonds.remember(st.id, "Died in the ring with you. An accident, they said.");
+    found(c);
+    const lines = [L().ringClean.replace(/\{s\}/g, st.first)];
+    const meant = c.witnesses.filter(w => w.reported && w.stance !== "hedge").map(w => fn(w.id)), unsure = c.witnesses.filter(w => w.stance === "hedge").map(w => fn(w.id));
+    const slip = c.witnesses.filter(w => w.lie || w.silent).map(w => fn(w.id));
+    const and = (n) => n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0];
+    const said = [];
+    if (slip.length) said.push(and(slip) + (slip.length > 1 ? " say" : " says") + " it was a slip");
+    if (unsure.length) said.push(and(unsure) + (unsure.length > 1 ? " aren't" : " isn't") + " sure");
+    if (meant.length) said.push(and(meant) + (meant.length > 1 ? " are" : " is") + " telling people you meant it");
+    if (said.length) lines.push(said.join("; ") + ".");
+    lines.push(L().ringNext + (meant.length ? " " + L().ringTalk.replace("{w}", meant.length > 1 ? and(meant) : meant[0]) : ""));
+    lines.push("−3 merit.");
+    aftermath(rec, { students: crowd }, "The ring", lines);
   }
 
   // ---------- Poison ----------
@@ -443,7 +502,7 @@ GW.blood = (function () {
     if (due(c)) return L().status.told.replace("{w} has", t.who + (/ others?$/.test(t.who) ? " have" : " has"));
     // nobody's told, but one of yours has been found: an inquest all the same
     const f = S().cases.find(c => c.by === "me" && c.found && due(c));
-    return f ? L().status.inquest.replace("{v}", GW.cast.byId[f.victim].first) : "";
+    return f ? L().status[f.how === "ring" ? "ring" : "inquest"].replace("{v}", GW.cast.byId[f.victim].first) : "";
   };
   // you, to someone who told: take it back. Plead (they like you enough?) or frighten them (are they frightened enough?)
   api.recantable = function (id) {
@@ -588,6 +647,14 @@ GW.blood = (function () {
       const tells = c.witnesses.filter(w => w.reported && !w.recanted).length;
       for (const w of c.witnesses) {
         const wn = GW.cast.byId[w.id].full, sub = (t) => t.replace("{w}", wn).replace("{v}", vn);
+        if (c.how === "ring" && c.accident) {
+          // a death in the ring that looked like a slip: what each of the crowd will say
+          if (w.reported && !w.recanted) add(w.stance === "hedge" ? (n++ ? 6 : 12) : (n++ ? 15 : 30) + (w.stance === "spite" ? 8 : 0), sub(L().ev[w.stance === "hedge" ? "ringUnsure" : "ringMeant"]));
+          else if (w.recanted) add(4, sub(L().ev.recanted));
+          else if (w.lie && !api.isDead(w.id)) add(-10, sub(L().ev.ringSwears));
+          if (w.threatened) add(20, sub(L().ev.threatened));
+          continue;
+        }
         if (w.reported && !w.recanted) {
           if (w.stance === "hedge") add(n++ ? 15 : 30, sub(L().ev.hedge));
           else { add(n++ ? 35 : 75, sub(L().ev.witness)); if (w.stance === "spite") add(12, sub(L().ev.spite)); }
@@ -680,7 +747,7 @@ GW.blood = (function () {
     // those who saw it, and those who'll lie for you, say so in person
     function witnesses(then) {
       if (c.by !== "me") return then();
-      const Ty = L().testify, pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const Ty = c.how === "ring" && c.accident ? L().testifyRing : L().testify, pick = (a) => a[Math.floor(Math.random() * a.length)];
       const tells = c.witnesses.filter(w => w.reported && !w.recanted).length;
       const say = [];
       for (const w of c.witnesses) {
@@ -812,6 +879,7 @@ GW.blood = (function () {
       const mine = api.score(c, "me"), sk = GW.state.skills;
       let p = GW.clamp((100 - mine) / 90 + (sk.grace - 20) / 160 + GW.hearts.character(), 0.05, 0.85);           // the chance they let you go
       if (blamed) p = GW.clamp(p + (api.score(c, blamed.st.id) - 30) / 150 + (sk.guile - 20) / 200, 0.05, 0.85);
+      if (c.staffSaw) p = Math.min(p, 0.02);             // a master saw it with their own eyes: next to no chance
       if (Math.random() < p) {
         c.closed = true; c.verdict = blamed ? blamed.st.id : "acquitted";
         if (blamed) hang(blamed.st, c);
@@ -827,7 +895,7 @@ GW.blood = (function () {
   // arrested: a witness went to the proctors, or a master saw it
   function arrest(c) {
     GW.setMode("card");
-    GW.ui.openCard("", [L().arrest], { onEnd: () => trial(c) });
+    GW.ui.openCard("", [c.staffSaw ? L().arrestNow : L().arrest], { onEnd: () => trial(c) });
   }
   function closeScene() { GW.talk.closeScene(); GW.court.close(); api.heat(); GW.save(); }
   // a scene reached its end: it won't be played again
@@ -996,7 +1064,10 @@ GW.blood = (function () {
       if (!won) return closeScene();
       T.offer([
         { label: "Lower your blade", fn: () => closeScene() },
-        { label: "Make it look like an accident (Blade)", small: true, fn: () => T.say(null, L().ringTouch.replace(/\{s\}/g, st.first), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
+        { label: "Make it look like an accident…", small: true, fn: () => T.say(null, api.ringPreview(st), () => T.offer([
+          { label: "Do it", fn: () => T.say(null, L().ringTouch.replace(/\{s\}/g, st.first), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
+          { label: "Lower your blade", fn: () => closeScene() },
+        ])) },
       ]);
     });
   }

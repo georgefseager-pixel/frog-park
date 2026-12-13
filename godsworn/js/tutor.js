@@ -33,7 +33,7 @@ GW.tutor = (function () {
       when: () => GW.state.arrived, until: () => moved > 5, last: 14 },
     { id: "task", text: "Your next duty is always written here. Follow the ▼ marker to find the way.", target: "clock-task", after: "walk",
       when: () => !!$("clock-task").textContent, last: 8 },
-    { id: "now", text: "Lost track? Tap the clock: what's next, what's hanging over you, and who's looking for you.", target: "clock", after: "task",
+    { id: "now", text: "Lost track? Tap the clock: what's next, what's hanging over you, and who's looking for you.", target: "clock", after: "journal",
       when: () => GW.mode() === "play", until: () => S().done.nowOpened, last: 10 },
     { id: "talk", text: "Someone to talk to. Tap here.\nFriends will speak for you; enemies talk about you.", target: "btn-act",
       when: () => /^Talk/.test(GW.ui.act() || ""), until: () => S().done.talked, last: 12 },
