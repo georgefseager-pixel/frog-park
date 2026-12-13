@@ -86,6 +86,13 @@ another of the cast carries «w:key» and is only said while that one is in the 
 In a group, the portrait in the talk panel is always the one you're talking to (dimmed while
 someone else speaks).
 
+### Endings that go somewhere
+
+A duel no longer stops dead: whoever you fought has their say (sore or fair if you beat them,
+gloating or gracious if they beat you), the ring breaks up, and the screen fades on ten minutes
+passing. Events that send you off (going to the proctors, leaving a funeral early, walking away
+from a fight) fade out and skip the time it took, so it feels like you went.
+
 ### Hoods
 
 A hood worn up closes over the crown, and whatever hair would show through is pressed in under

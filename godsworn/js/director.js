@@ -29,6 +29,8 @@ GW.director = (function () {
   // whoever was put in front of you for this, back to their evening
   let staged = [];
   function done() { T().closeScene(); for (const id of staged) GW.people.unstage(id); staged = []; GW.save(); }
+  // an ending that walks you off somewhere: the scene closes, the screen fades, and the time it took passes
+  const away = (mins) => () => { done(); GW.day.behindFade(() => GW.day.skipTo((GW.state.minutes + mins) % 1440)); };
   // someone comes to find you: behind a short fade they're there, a step in front of you
   const spot = new THREE.Vector3();
   // who: the one who comes to you, or [them, and whoever they speak of] (shown as cards too)
@@ -311,7 +313,7 @@ GW.director = (function () {
             T().say(null, fill(g.ok ? L().eulogy : L().eulogyFlat, V) + "  (" + g.text + ")", done);
           } },
           { label: "Stand at the back", fn: () => T().say(null, fill(L().back, V), done) },
-          { label: "Leave early", small: true, fn: () => { for (const id of friends) bond(id).aff = clamp(bond(id).aff - 1); T().say(null, fill(L().leave, V), done); } },
+          { label: "Leave early", small: true, fn: () => { for (const id of friends) bond(id).aff = clamp(bond(id).aff - 1); T().say(null, fill(L().leave, V), away(10)); } },
         ]));
       }, 12);
       news(fill(L().funeralNews, V), [V.id]);
@@ -336,7 +338,7 @@ GW.director = (function () {
           GW.state.merit += 4;
           GW.bonds.record("informed", st.id);
           news(fill(L().informedNews, st, V), [st.id]);
-          T().say(null, fill(L().informed, st) + "  +4 merit.", done);
+          T().say(null, fill(L().informed, st) + "  +4 merit.", away(30));
         } },
         { label: fill("Swear to keep {him} safe", st), small: true, fn: () => {
           GW.hearts.learn(st.id, "confessed", "murder", { caseId: x.caseId });
@@ -476,7 +478,7 @@ GW.director = (function () {
           news(fill(L().brawlNews, Bv, A), [A.id, Bv.id]);
           T().say(null, fill(L().brawlWatched, A, Bv), done);
         } },
-        { label: "Walk away", small: true, fn: () => T().say(null, L().brawlLeft, done) },
+        { label: "Walk away", small: true, fn: () => T().say(null, L().brawlLeft, away(10)) },
       ]));
   }
   Object.assign(CARDS, {

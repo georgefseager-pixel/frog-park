@@ -721,6 +721,18 @@ GW.lines.blood = {
   ringOpen: "The Master-at-Arms chalks a circle on the flagstones and hands you each a blunted blade. Half the year is round you before the chalk is dry. {s} rolls {s:his} shoulders, and doesn't take {s:his} eyes off you.",
   duelWon: "Three touches. {s} is slow getting up, and the whole crowd watches it.",
   duelLost: "Three touches against you. {s} offers you a hand up, and everyone watches you take it.",
+  // what they say once it's over (won: you beat them; lost: they beat you), and the ring breaking up
+  duelAfter: {
+    sore: ["That was luck. Everyone saw it was luck.", "Enjoy it. You won't do it twice.", "I slipped. Remember that, when you tell it."],
+    fair: ["Well fought. I mean it. Where did you learn that low guard?", "Fairly done, {you}. Next time I'll be ready for it.", "Ha. You've a quicker wrist than I thought."],
+    plain: ["…Three touches. Fine.", "We're done, then.", "Hm. I'll remember that feint."],
+    gloat: ["Up you get. Slowly, so they can all see.", "Was that your best? Tell me it wasn't your best.", "I'll help you up once, {you}. Don't make me do it again."],
+    gracious: ["You nearly had me on the second. Truly.", "No shame in it. Come and drink something; your hands are shaking.", "Good bout. Ask me for a rematch when you like."],
+  },
+  duelDisperse: {
+    won: "The crowd breaks up into twos and threes, already telling it. Somebody claps you on the back. Your arm aches for an hour after.",
+    lost: "The crowd drifts off, telling it their own way. You sit on the step a while, until your hands stop shaking.",
+  },
 };
 
 // ============================================================
