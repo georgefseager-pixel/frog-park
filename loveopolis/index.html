@@ -1464,6 +1464,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .prep details.cards{display:block}
 .prep details.cards > summary{width:100%}
 .prep details.cards .dk-stats{margin-top:6px}
+.j-ld{--fc:#e0507f}
 
 </style>
 </head>
@@ -1471,7 +1472,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261213090649';
+window.LW_BUILD = '20261213091506';
 </script>
 <script>
 window.__A = [];
@@ -3685,7 +3686,7 @@ function deckProblems(list) {
   if (list.length < 20) out.push(`Needs at least 20 cards (has ${list.length}).`);
   if (list.length > 30) out.push(`At most 30 cards (has ${list.length}).`);
   for (const id of Object.keys(counts)) if (counts[id] > LIMIT[CARDS[id].rarity]) out.push(`Too many copies of ${CARDS[id].name}.`);
-  if (Object.keys(counts).filter(id => CARDS[id].rarity === 'L').length > 2) out.push('At most 2 Unique cards.');
+  if (Object.keys(counts).filter(id => CARDS[id].rarity === 'L').length > 3) out.push('At most 3 Unique cards.');
   return out;
 }
 const chosenDeck = () => (cfg.deckMode === 'custom' ? cfg.custom[cfg.faction] : STARTERS[cfg.faction]);
@@ -3729,7 +3730,7 @@ function renderSetup() {
   const counts = {}; for (const id of list) counts[id] = (counts[id] || 0) + 1;
   const editor = cfg.deckMode !== 'custom' ? `<p class="dim small">${Object.keys(counts).map(id => esc(CARDS[id].name) + ' ×' + counts[id]).join(', ')}</p>` : `
     <p>${list.length} cards. ${probs.length ? `<span class="warn">${probs.map(esc).join(' ')}</span>` : '<span class="ok">Ready.</span>'}</p>
-    <p class="dim small">20 to 30 cards. Up to 2 of a Common, 1 of a Rare or Unique, at most 2 Uniques. Every card is unlocked here.</p>
+    <p class="dim small">20 to 30 cards. Up to 2 of a Common, 1 of a Rare or Unique, at most 3 Uniques. Every card is unlocked here.</p>
     <div class="rowb"><button class="btn sm" data-act="deckReset">Copy starter</button><button class="btn sm" data-act="deckClear">Clear</button></div>
     <div class="dl">${pool(f).map(d => {
       const n = counts[d.id] || 0;
@@ -8170,7 +8171,7 @@ function storyLeader(f) {
 const movesLine = L => L.moves.map(m => `${m.name} (${m.cost})`).join(' and ');
 // The cards in one of Rosie's story decks: her own build of it once she has changed it (the deck editor in menu.js), else
 // the faction's story starter (or full starter); plus Friggle and Rae once they've joined.
-const DECK_MIN = 20, DECK_MAX = 30;
+const DECK_MIN = 20, DECK_MAX = 30, UNIQUE_MAX = 3;   // Uniques to a deck, the Leaders' own cards included
 function starterOf(f) { return STORY_STARTERS[f] || STARTERS[f]; }
 function countIn(list, id) { let n = 0; for (const x of list) if (x === id) n++; return n; }
 // How many copies of a card Rosie has for a deck (the starter's own, plus her collection from packs and the shop), and how
@@ -8185,13 +8186,30 @@ function deckBase(f) {
   for (const id of c) {
     const d = CARDS[id];
     if (!d || d.story || (d.faction !== f && d.faction !== 'neutral' && d.faction !== 'spore' && !st.includes(id)) || (n[id] || 0) >= deckCap(f, id)) continue;
-    if (d.rarity === 'L' && !n[id]) { if (leg >= 2) continue; leg++; }
+    if (d.rarity === 'L' && !n[id]) { if (leg >= UNIQUE_MAX) continue; leg++; }
     n[id] = (n[id] || 0) + 1; out.push(id);
   }
   return out.length >= DECK_MIN && out.length <= DECK_MAX ? out : st;
 }
-function storyDeck(f) {
-  const base = deckBase(f);
+// The Leaders' own cards. Each is a Unique, and counts towards the deck's three, but sits on top of the 20 to 30 cards she
+// builds. When a Leader joins, their card goes in if the deck has room for another Unique; Rosie can take it out, or put
+// it in later, in the deck editor. SV.pals[f] = { in: the ones in, seen: the ones already offered a place }.
+const uniqBase = f => new Set(deckBase(f).filter(id => CARDS[id].rarity === 'L')).size;
+function palsIn(f) {
+  const pals = deckPals(f), st = (SV.pals && SV.pals[f]) || { in: [], seen: [] }, inn = st.in.slice(), seen = st.seen.slice(), bu = uniqBase(f);
+  let ch = false;
+  const act = () => inn.filter(id => pals.includes(id));
+  for (const id of pals) if (!seen.includes(id)) { seen.push(id); ch = true; if (bu + act().length < UNIQUE_MAX) inn.push(id); }
+  for (let a = act(); bu + a.length > UNIQUE_MAX; a = act()) { inn.splice(inn.lastIndexOf(a[a.length - 1]), 1); ch = true; }
+  if (ch) { SV.pals = Object.assign({}, SV.pals); SV.pals[f] = { in: inn, seen }; }
+  return act();
+}
+function storyDeck(f) { return deckBase(f).concat(palsIn(f)); }
+// Said when a Leader joins: whether their card made it into the deck.
+const palCardLine = (id, f) => palsIn(f).includes(id) ? `${CARDS[id].name}'s own card, one of a kind, is in the ${FACTIONS[f].name} deck too.`
+  : `${CARDS[id].name}'s own card, one of a kind, is yours too. The ${FACTIONS[f].name} deck already has ${UNIQUE_MAX} Uniques, so swap it in from the Deck menu if you like.`;
+function deckPals(f) {
+  const base = [];
   return f === 'frog' ? base.concat(SV.friggle ? ['friggle_fraggle'] : [], SV.fraggle ? ['fraggle_friggle'] : [], SV.gecko ? ['gecko'] : [], SV.zombiCard ? ['zombiggle_frog'] : []) : f === 'rabbit' ? base.concat(SV.rae && !leaderLocked('rabbit_warden') ? ['rae_rabbit'] : [], SV.flopsy && !leaderLocked('rabbit_sage') ? ['flopsy_flora'] : [], SV.willow && !leaderLocked('rabbit_champion') ? ['willow'] : []) : f === 'mouse' ? base.concat(SV.tandy || W.tmHelp ? ['tandy_maus'] : [], SV.ratty ? ['ratty'] : [], SV.chupi ? ['chupi'] : []) : base;
 }
 
@@ -9505,7 +9523,7 @@ async function sceneFriggle() {
   hop(fr, 8); wburst(fr.x, fr.y - 30, 'heart', 10, 0.8); wburst(fr.x, fr.y - 30, 'spark', 16, 0.9);
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   await cardReveal('friggle_fraggle', { title: 'Friggle Fraggle joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Friggle Fraggle joined!', t: 'He leads the Frog deck in every game: with him beside you, there are Hearts to spend again, on his own moves. He\'s in the Frog deck as a card, too.', noFace: true },
+  await say([{ who: 'Friggle Fraggle joined!', t: 'He leads the Frog deck in every game: with him beside you, there are Hearts to spend again, on his own moves. ' + palCardLine('friggle_fraggle', 'frog'), noFace: true },
     FR('happy', 'Lead the way, Rosie. I\'ll be right behind you.')]);
   fr.kind = 'buddy'; fr.scripted = false; fr.jitter = 0; W.buddy = fr; partySync(true);
   W.exits = W.exits.filter(x => x.go !== sceneFriggle);
@@ -9943,7 +9961,7 @@ async function sceneRaeBoss() {
   hop(rae, 10); wburst(rae.x, rae.y - 30, 'heart', 10, 0.8); wburst(rae.x, rae.y - 30, 'spark', 16, 0.9);
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   await cardReveal('rae_rabbit', { title: 'Rae joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Rae joined!', t: 'She leads the Rabbit deck in every game, with moves of her own to spend Hearts on. She\'s in the Rabbit deck as a card, too.', noFace: true },
+  await say([{ who: 'Rae joined!', t: 'She leads the Rabbit deck in every game, with moves of her own to spend Hearts on. ' + palCardLine('rae_rabbit', 'rabbit'), noFace: true },
     RA('RAE!', { shake: 2 })]);
   // Friggle's theory, and George
   if (fr) { faceTo(fr, ro); faceTo(ro, fr); }
@@ -10460,7 +10478,7 @@ async function sceneDataWon() {
   hop(pair, 10); wburst(pair.x, pair.y - 24, 'heart', 10, 0.8); wburst(pair.x, pair.y - 24, 'spark', 16, 0.9);
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   await cardReveal('tandy_maus', { title: 'Tandy & Maus joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Tandy & Maus joined!', t: 'A Leader for the Mouse deck, with moves of their own to spend Hearts on. They\'re in the Mouse deck as a card, too.', noFace: true }, palTip('mouse_warden')]);
+  await say([{ who: 'Tandy & Maus joined!', t: 'A Leader for the Mouse deck, with moves of their own to spend Hearts on. ' + palCardLine('tandy_maus', 'mouse'), noFace: true }, palTip('mouse_warden')]);
   // Data, now with nobody to scan
   faceTo(ro, data); await hop(data, 8);
   await say([DT('Wait! Rosie! Before you go. I\'ve missed you [INTEGER ERROR] much! And that\'s a lot!'),
@@ -10736,7 +10754,7 @@ async function sceneSummit() {
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   const L = LEADERS.frog_sage;
   await cardReveal('fraggle_friggle', { title: 'Fraggle Friggle joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Fraggle Friggle joined!', t: `A second Leader for the Frog deck: choose him or Friggle Fraggle before a game. ${L.passive} His moves: ${movesLine(L)}. He's in the Frog deck as a card, too.`, noFace: true }, palTip('frog_sage'),
+  await say([{ who: 'Fraggle Friggle joined!', t: `A second Leader for the Frog deck: choose him or Friggle Fraggle before a game. ${L.passive} His moves: ${movesLine(L)}. ${palCardLine('fraggle_friggle', 'frog')}`, noFace: true }, palTip('frog_sage'),
     R('think', 'Fraggle, has anyone else been up here? Somebody tall, covered in spores, in a hurry?'),
     FGG('happy', 'Up here? Only the frogs. And me. And me, being other people.'),
     fr ? FR('happy', 'Then George didn\'t come this way, Rosie. Back down to the Big Cheese, and we shall try another road.') : null,
@@ -11080,7 +11098,7 @@ async function sceneChupi() {
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   const L = LEADERS.mouse_champion;
   await cardReveal('chupi', { title: 'Chupi joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Chupi joined!', t: `A new Leader for the Mouse deck: choose him before a game. ${L.passive} His moves: ${movesLine(L)}. His own card, one of a kind, is in the Mouse deck too.`, noFace: true }, palTip('mouse_champion'),
+  await say([{ who: 'Chupi joined!', t: `A new Leader for the Mouse deck: choose him before a game. ${L.passive} His moves: ${movesLine(L)}. ${palCardLine('chupi', 'mouse')}`, noFace: true }, palTip('mouse_champion'),
     R('determined', 'Back down to the Big Cheese, everyone. There are other roads to try.')]);
   ch.kind = 'buddy'; ch.scripted = false; ch.talk = chupiChat; W.buddy5 = ch; partySync(true);
   camFree(); ro.trail = []; party.forEach(e => { e.trail = []; });
@@ -11400,7 +11418,7 @@ async function sceneFlopsyJoin(fl) {
   blip(659, 0.12, 0.04, 'triangle'); setTimeout(() => blip(784, 0.12, 0.04, 'triangle'), 120); setTimeout(() => blip(1047, 0.3, 0.04, 'triangle'), 240);
   const L = LEADERS.rabbit_sage;
   await cardReveal('flopsy_flora', { title: 'Flopsy Flora joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Flopsy Flora joined!', t: `A new Leader for the Rabbit deck: choose her before a game. ${L.passive} Her moves: ${movesLine(L)}. Her own card, one of a kind, is in the Rabbit deck too.`, noFace: true }, palTip('rabbit_sage')]);
+  await say([{ who: 'Flopsy Flora joined!', t: `A new Leader for the Rabbit deck: choose her before a game. ${L.passive} Her moves: ${movesLine(L)}. ${palCardLine('flopsy_flora', 'rabbit')}`, noFace: true }, palTip('rabbit_sage')]);
   fl.kind = 'buddy'; fl.scripted = false; fl.talk = flopsyChat; W.buddy7 = fl; partySync(true);
   camFree(); ro.trail = []; party.forEach(e => { e.trail = []; });
   W.follow = true; W.control = true;
@@ -13274,7 +13292,7 @@ async function sceneLabWake() {
   wburst(wl.x, wl.y - 24, 'spark', 18, 0.9); blip(784, 0.12, 0.04, 'triangle'); setTimeout(() => blip(1175, 0.25, 0.04, 'triangle'), 120);
   await cardReveal('willow', { title: 'Doctor Willow joined!' });
   const LW = LEADERS.rabbit_champion;
-  await say([{ who: 'Doctor Willow joined!', t: `A new Leader for the Rabbit deck. ${LW.passive} Her moves: ${movesLine(LW)}. Her own card, one of a kind, is in the Rabbit deck too.`, noFace: true },
+  await say([{ who: 'Doctor Willow joined!', t: `A new Leader for the Rabbit deck. ${LW.passive} Her moves: ${movesLine(LW)}. ${palCardLine('willow', 'rabbit')}`, noFace: true },
     { who: 'Lost friends', t: 'Your other friends are somewhere in the lab. Until you find them, they can\'t lead, and the Frog and Mouse decks can\'t be played. For now: the Rabbit deck, with Doctor Willow.', noFace: true }]);
   // the fight: no running from this one
   for (;;) {
@@ -14003,7 +14021,7 @@ async function talkPondGecko(g) {
   ssave();
   const L = LEADERS.frog_champion;
   await cardReveal('gecko', { title: 'Gecko joined!' });   // the same show as pulling a Unique from a pack
-  await say([{ who: 'Gecko joined!', t: `The last Leader for the Frog deck: choose him before a game. ${L.passive} His moves: ${movesLine(L)}. His own card, one of a kind, is in the Frog deck too.`, noFace: true }, palTip('frog_champion')]);
+  await say([{ who: 'Gecko joined!', t: `The last Leader for the Frog deck: choose him before a game. ${L.passive} His moves: ${movesLine(L)}. ${palCardLine('gecko', 'frog')}`, noFace: true }, palTip('frog_champion')]);
   W.ents = W.ents.filter(e => e !== g);
   W.buddy8 = makeGeckoPal(g.x, g.y); W.buddy8.dir = g.dir; W.ents.push(W.buddy8); partySync(false);
   camFree(); ro.trail = []; party.forEach(e => { e.trail = []; }); W.follow = true; W.control = true; setObjective(objectiveNow());
@@ -14509,7 +14527,7 @@ function rollSpore() {
 function giveSpore() { cfg.packs = Object.assign({}, cfg.packs); const before = cfg.packs.spore || 0; cfg.packs.spore = before + 1; save(); return before; }
 const packCount = f => (cfg.packs && cfg.packs[f]) || 0;
 // the cards in her story decks count as owned already
-const owned = id => (cfg.collection && cfg.collection[id]) || (packFactions().some(f => starterOf(f).includes(id) || storyDeck(f).includes(id)) ? 1 : 0);
+const owned = id => (cfg.collection && cfg.collection[id]) || (packFactions().some(f => starterOf(f).includes(id) || deckPals(f).includes(id)) ? 1 : 0);
 // Packs come in the decks Rosie has: Frog from the start, Rabbit once the White Rabbit gives her that deck.
 function packFactions() {
   const d = (SV && Array.isArray(SV.decks) ? SV.decks : ['frog']).filter(f => PACKS[f]);
@@ -15047,13 +15065,13 @@ function pmDeck() {
       ${deckStats(f, deck)}
       ${DK_BANDS.map(([k]) => { const ids = Object.keys(counts).filter(id => dkBand(CARDS[id]) === k).sort((a, b) => CARDS[a].cost.n - CARDS[b].cost.n || CARDS[a].name.localeCompare(CARDS[b].name));
         return ids.length ? `<div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small>${ids.reduce((n, id) => n + counts[id], 0)}</small></div><div class="dk-cards">${ids.map(id => `<div class="dc">${packCardHTML(CARDS[id])}<em>×${counts[id]}</em></div>`).join('')}</div>` : ''; }).join('')}
-      ${edSpare(f) ? `<div class="ed-go"><button class="btn go" data-p="edit">Change cards</button><small>${edSpare(f)} spare ${edSpare(f) === 1 ? 'card' : 'cards'} you could add</small></div>`
+      ${edSpare(f) || deckPals(f).length ? `<div class="ed-go"><button class="btn go" data-p="edit">Change cards</button><small>${edSpare(f) ? `${edSpare(f)} spare ${edSpare(f) === 1 ? 'card' : 'cards'} you could add` : 'Take Leader cards out, or put them back'}</small></div>`
         : `<p class="dim small">New ${esc(FACTIONS[f].name)} cards from packs can be added to this deck here.</p>`}</section>`;
 }
 
-// The parts of a deck, in the order the deck pages show them: Uniques first (two to a deck), then the deck's own cards,
+// The parts of a deck, in the order the deck pages show them: Uniques first (three to a deck), then the deck's own cards,
 // the Wild ones and the Spored ones.
-const DK_BANDS = [['s', 'Always in'], ['u', 'Uniques'], ['c', null], ['w', 'Wild'], ['p', 'Spored']];
+const DK_BANDS = [['s', 'Leader cards'], ['u', 'Uniques'], ['c', null], ['w', 'Wild'], ['p', 'Spored']];
 const dkBand = d => d.story ? 's' : d.unique ? 'u' : d.spore ? 'p' : d.faction === 'neutral' ? 'w' : 'c';
 const dkBandName = (k, f) => k === 'c' ? `${FACTIONS[f].name} cards` : DK_BANDS.find(b => b[0] === k)[1];
 const dkBandIcon = k => k === 'u' ? ICON_STAR : k === 'p' ? ICON_SPORE : '';
@@ -15062,8 +15080,8 @@ function deckStats(f, list) {
   const cs = list.map(id => CARDS[id].cost.n), bins = [0, 0, 0, 0, 0];
   for (const c of cs) bins[Math.min(4, c)]++;
   const top = Math.max(1, ...bins), avg = cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : 0;
-  const uq = new Set(list.filter(id => CARDS[id].unique && !CARDS[id].story)).size, sp = list.filter(id => CARDS[id].spore).length;
-  return `<div class="dk-stats"><div class="ds-x col"><span class="u">${ICON_STAR}Uniques <b>${uq}/2</b></span>${sp ? `<span class="p">${ICON_SPORE}Spored <b>${sp}</b></span>` : ''}<span class="a">Average cost <b>${avg.toFixed(1)}</b></span></div>
+  const uq = new Set(list.filter(id => CARDS[id].rarity === 'L')).size, sp = list.filter(id => CARDS[id].spore).length;
+  return `<div class="dk-stats"><div class="ds-x col"><span class="u">${ICON_STAR}Uniques <b>${uq}/${UNIQUE_MAX}</b></span>${sp ? `<span class="p">${ICON_SPORE}Spored <b>${sp}</b></span>` : ''}<span class="a">Average cost <b>${avg.toFixed(1)}</b></span></div>
     <div class="dk-curve" role="img" aria-label="Cards by cost: ${bins.map((n, i) => `${n} at ${i}${i === 4 ? ' or more' : ''}`).join(', ')}"><small>Cards by cost</small>
       <div class="cv">${bins.map((n, i) => `<span><em>${n || ''}</em><i style="height:${n ? 4 + Math.round(40 * n / top) : 3}px"></i><b>${i === 4 ? '4+' : i}</b></span>`).join('')}</div></div></div>`;
 }
@@ -15076,7 +15094,7 @@ function dkFound(k) {
 
 // ---------- changing the cards in a deck ----------
 // Every card Rosie has for this deck, with a little counter each: + puts a copy in, − takes one out. The rules live in
-// story.js (deckCap, deckBase): 20 to 30 cards, 2 of a Common, 1 of a Rare or Unique, 2 Uniques at most.
+// story.js (deckCap, deckBase): 20 to 30 cards, 2 of a Common, 1 of a Rare or Unique, 3 Uniques at most, the Leaders' own cards included.
 function edIds(f) {
   const st = starterOf(f);
   return Object.keys(CARDS).filter(id => !CARDS[id].story && deckHave(f, id) > 0 && (CARDS[id].faction === f || isWildish(CARDS[id]) || st.includes(id)))
@@ -15084,8 +15102,12 @@ function edIds(f) {
 }
 // copies she has that could still go in
 function edSpare(f) { const base = deckBase(f); return edIds(f).reduce((n, id) => n + Math.max(0, deckCap(f, id) - countIn(base, id)), 0); }
+const edN = (f, id, base) => CARDS[id].story ? (palsIn(f).includes(id) ? 1 : 0) : countIn(base, id);
+const edUniq = f => new Set(storyDeck(f).filter(x => CARDS[x].rarity === 'L')).size;
+const UNIQ_FULL = `${UNIQUE_MAX} Unique cards to a deck, Leaders' cards included. Take one out first.`;
+const edCap = (f, id) => CARDS[id].story ? 1 : deckCap(f, id);
 function edTile(f, id, base) {
-  const n = countIn(base, id), cap = deckCap(f, id), isNew = !starterOf(f).includes(id);
+  const n = edN(f, id, base), cap = edCap(f, id), isNew = !CARDS[id].story && !starterOf(f).includes(id);
   return `<div class="ed ${n ? 'in' : ''}" data-id="${id}"><button class="dc" data-p="dexPick" data-v="${id}" aria-label="${esc(CARDS[id].name)}">${packCardHTML(CARDS[id])}${isNew ? '<i class="nw">New</i>' : ''}</button>
     <div class="ed-step"><button data-p="edSub" data-v="${id}" aria-label="Take one out" ${n ? '' : 'disabled'}>−</button><b>${n}<small>/${cap}</small></b><button data-p="edAdd" data-v="${id}" aria-label="Put one in" ${n < cap ? '' : 'disabled'}>+</button></div></div>`;
 }
@@ -15100,23 +15122,31 @@ function edSum(f) {
 }
 function pmEdit() {
   const f = SV.load.deck, base = deckBase(f), ids = edIds(f);
-  const pals = storyDeck(f).slice(base.length).map(id => CARDS[id].name), pal = pals.length ? andList(pals) : null;   // the friends who come with the deck, named from the deck itself
-  const bands = DK_BANDS.map(([k]) => [k, ids.filter(id => dkBand(CARDS[id]) === k)]).filter(b => b[1].length);
+  const pals = deckPals(f), all = pals.concat(ids);
+  const bands = DK_BANDS.map(([k]) => [k, all.filter(id => dkBand(CARDS[id]) === k)]).filter(b => b[1].length);
   return `<div class="pm-top"><button class="pm-back" data-p="deck" aria-label="Back">←</button><h2>${esc(FACTIONS[f].name)} deck</h2><span class="ed-n"><b>${base.length}</b><small>/${DECK_MAX}</small></span></div>
     <section class="pm-card dex-sum ed-sum"><div class="es-live">${edSum(f)}</div>
-      ${bands.length > 1 ? `<nav class="ds-jump">${bands.map(([k]) => `<button class="j-${k === 'c' ? f : k === 'w' ? 'neutral' : k === 'p' ? 'spore' : 'uq'}" data-p="dexJump" data-v="ed-${k}">${dkBandName(k, f)}</button>`).join('')}</nav>` : ''}
-      <p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out.${pal ? ` ${pal} ${pals.length > 1 || /&| and /.test(pal) ? 'are' : 'is'} always in it, on top of these.` : ''} Tap a card to see it big.</p></section>
-    ${bands.map(([k, list]) => `<section class="pm-card dxs eds eds-${k}" id="dxs-ed-${k}"><div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small class="eds-n">${edBandN(base, list)}</small></div>
+      ${bands.length > 1 ? `<nav class="ds-jump">${bands.map(([k]) => `<button class="j-${k === 'c' ? f : k === 'w' ? 'neutral' : k === 'p' ? 'spore' : k === 's' ? 'ld' : 'uq'}" data-p="dexJump" data-v="ed-${k}">${dkBandName(k, f)}</button>`).join('')}</nav>` : ''}
+      <p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out.${pals.length ? ` Leader cards go on top of the 30, but count as Uniques: ${UNIQUE_MAX} to a deck.` : ''} Tap a card to see it big.</p></section>
+    ${bands.map(([k, list]) => `<section class="pm-card dxs eds eds-${k}" id="dxs-ed-${k}"><div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small class="eds-n">${edBandN(f, base, list)}</small></div>
       <div class="ed-grid">${list.map(id => edTile(f, id, base)).join('')}</div></section>`).join('')}
     <footer class="pm-ft"><button class="btn sm" data-p="edReset">Back to the deck I started with</button></footer>`;
 }
-const edBandN = (base, list) => `<b>${list.reduce((n, id) => n + countIn(base, id), 0)}</b> in`;
+const edBandN = (f, base, list) => `<b>${list.reduce((n, id) => n + edN(f, id, base), 0)}</b> in`;
 function edChange(id, by) {
-  const f = SV.load.deck, base = deckBase(f).slice(), n = countIn(base, id);
+  const f = SV.load.deck;
+  if (CARDS[id].story) {   // a Leader's own card: in or out
+    const on = palsIn(f).includes(id), st = (SV.pals && SV.pals[f]) || { in: [], seen: [] };
+    if (by > 0) { if (on) return; if (edUniq(f) >= UNIQUE_MAX) return toast(UNIQ_FULL); st.in = st.in.concat(id); }
+    else { if (!on) return; st.in = st.in.filter(x => x !== id); }
+    SV.pals = Object.assign({}, SV.pals); SV.pals[f] = { in: st.in, seen: st.seen };
+    ssave(); sfx(by > 0 ? 'select' : 'deselect'); return edSync(id);
+  }
+  const base = deckBase(f).slice(), n = countIn(base, id);
   if (by > 0) {
     if (n >= deckCap(f, id)) return toast(deckHave(f, id) > n ? `Only ${n} of ${CARDS[id].name} to a deck.` : 'That\'s every copy you have.');
     if (base.length >= DECK_MAX) return toast(`A deck holds ${DECK_MAX} cards at most. Take one out first.`);
-    if (CARDS[id].rarity === 'L' && !n && new Set(base.filter(x => CARDS[x].rarity === 'L')).size >= 2) return toast('Two Unique cards to a deck. Take one out first.');
+    if (CARDS[id].rarity === 'L' && !n && edUniq(f) >= UNIQUE_MAX) return toast(UNIQ_FULL);
     base.push(id);
   } else {
     if (!n) return;
@@ -15134,9 +15164,9 @@ function edSync(id) {
   const f = SV.load.deck, base = deckBase(f), page = PM.host.querySelector('.pm-page:last-child');
   const nEl = page.querySelector('.ed-n b'); if (nEl) { nEl.textContent = base.length; boing(nEl, 0.4); }
   const sum = page.querySelector('.es-live'); if (sum) sum.innerHTML = edSum(f);
-  page.querySelectorAll('.eds').forEach(sec => { const n = sec.querySelector('.eds-n'); if (n) n.innerHTML = edBandN(base, [...sec.querySelectorAll('.ed')].map(e => e.dataset.id)); });
+  page.querySelectorAll('.eds').forEach(sec => { const n = sec.querySelector('.eds-n'); if (n) n.innerHTML = edBandN(f, base, [...sec.querySelectorAll('.ed')].map(e => e.dataset.id)); });
   page.querySelectorAll('.ed').forEach(el => {
-    const k = el.dataset.id, n = countIn(base, k), cap = deckCap(f, k);
+    const k = el.dataset.id, n = edN(f, k, base), cap = edCap(f, k);
     el.classList.toggle('in', n > 0);
     el.querySelector('.ed-step b').innerHTML = `${n}<small>/${cap}</small>`;
     el.querySelector('[data-p="edSub"]').disabled = !n; el.querySelector('[data-p="edAdd"]').disabled = n >= cap;
@@ -15223,7 +15253,7 @@ function pmClick(ev) {
     case 'dex': case 'edit': sfx('select'); boing(b, 0.3); return pmShow(k, 1);
     case 'edAdd': return edChange(v, 1);
     case 'edSub': return edChange(v, -1);
-    case 'edReset': SV.custom = Object.assign({}, SV.custom); delete SV.custom[SV.load.deck]; ssave(); sfx('deselect'); return pmRefresh();
+    case 'edReset': SV.custom = Object.assign({}, SV.custom); delete SV.custom[SV.load.deck]; SV.pals = Object.assign({}, SV.pals); delete SV.pals[SV.load.deck]; ssave(); sfx('deselect'); return pmRefresh();
     case 'packs': sfx('select'); boing(b, 0.3); return openPacks();
     case 'pickDeck': if (deckLocked(v)) return sfx('deny'); SV.load.deck = v; ssave(); sfx('select'); return pmRefresh();
     case 'pickLeader': if (!LEADERS[v] || !SV.unlocks.leaders.includes(v) || leaderLocked(v)) return; SV.load.leaderBy[LEADERS[v].faction] = v; ssave(); sfx('select'); partySync(true); return pmRefresh();
@@ -15569,7 +15599,7 @@ function shopRender() {
     <section class="pm-card sh-gold"><i class="coin"></i><b>${gold}</b><small>gold</small></section>
     <section class="pm-card sh-boss"><h3>The boss himself <small>one of a kind</small></h3>
       <div class="sh-row"><span class="pf" style="background-image:url(${WA.f_ratty})"></span>
-        <span class="tx"><b>Ratty</b><small>${SV.ratty ? 'On your team: a Leader for the Mouse deck, and a card in it' : 'A second Leader for the Mouse deck, and his own card in it'}</small></span>
+        <span class="tx"><b>Ratty</b><small>${SV.ratty ? 'On your team: a Leader for the Mouse deck, and his own card for it' : 'A second Leader for the Mouse deck, and his own card for it'}</small></span>
         ${SV.ratty ? '<em>Hired!</em>' : `<button class="btn sm buy" data-s="ratty" ${gold < PRICE.ratty ? 'disabled' : ''}>${PRICE.ratty} gold</button>`}</div>
       <p class="dim small">${leaderBlurb(LEADERS.mouse_sage)}</p></section>
     <section class="pm-card"><h3>Card packs <small>5 cards each</small></h3>
