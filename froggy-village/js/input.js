@@ -37,6 +37,19 @@ export class Input {
     for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
       document.addEventListener(type, (e) => e.preventDefault());
     }
+    // If the page does end up zoomed in somehow, it snaps back once the fingers lift.
+    const unzoom = () => {
+      const vv = window.visualViewport;
+      if (!vv || vv.scale <= 1.01) return;
+      const meta = document.getElementById('viewport');
+      if (!meta) return;
+      const was = meta.getAttribute('content');
+      meta.setAttribute('content', was.replace('maximum-scale=1', 'maximum-scale=1.01'));
+      requestAnimationFrame(() => meta.setAttribute('content', was));
+      window.scrollTo(0, 0);
+    };
+    document.addEventListener('touchend', (e) => { if (!e.touches.length) setTimeout(unzoom, 50); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(unzoom, 300));
     // Cards that are taller than the screen still scroll with a finger.
     document.addEventListener('touchmove', (e) => {
       const sheet = e.target.closest && e.target.closest('#sheet');
