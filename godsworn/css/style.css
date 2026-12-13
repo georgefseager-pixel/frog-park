@@ -794,3 +794,24 @@ body.court-on #toast.intalk { top: auto; bottom: 46vh; }
   #now .nbody { column-count: 2; column-gap: 14px; }
   #now .nsec { break-inside: avoid; margin-top: 8px; }
 }
+
+/* Painted plates (plates.js): full-bleed on an upright phone, a tall panel on a wide screen */
+#plate { z-index: 5; position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; background: #07060a; overflow: hidden; }
+#plate.on { opacity: 1; }
+#plate .pbg, #plate .pimg { position: absolute; inset: 0; background-repeat: no-repeat; }
+#plate .pbg { display: none; background-size: cover; background-position: center; filter: blur(22px) brightness(0.55) saturate(0.8); transform: scale(1.1); }
+#plate .pimg { background-size: cover; background-position: center top; animation: platedrift 26s ease-out both; }
+#plate.on .pimg { animation-name: platedrift; }
+#plate::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,6,10,0.35) 0%, rgba(7,6,10,0) 16%, rgba(7,6,10,0) 52%, rgba(7,6,10,0.82) 78%, rgba(7,6,10,0.95) 100%); }
+@keyframes platedrift { from { transform: scale(1.06); } to { transform: scale(1); } }
+@media (min-aspect-ratio: 3/4) {
+  #plate .pbg { display: block; }
+  #plate .pimg { left: 50%; right: auto; width: calc(100vh * 2 / 3); transform-origin: 50% 40%; margin-left: calc(-100vh / 3); background-size: contain; box-shadow: 0 0 60px 30px rgba(7,6,10,0.6); }
+}
+@media (prefers-reduced-motion: reduce) { #plate .pimg { animation: none; } }
+
+/* the title over its painting (the academy on its crag), the title in its open sky */
+#title { background: linear-gradient(180deg, rgba(13, 11, 15, 0.55), rgba(13, 11, 15, 0.15) 40%, rgba(13, 11, 15, 0.25) 62%, rgba(13, 11, 15, 0.85)), url(../art/plates/title.webp) center top / cover no-repeat, #07060a; }
+@media (min-aspect-ratio: 3/4) {
+  #title { background: linear-gradient(180deg, rgba(13, 11, 15, 0.5), rgba(13, 11, 15, 0.1) 45%, rgba(13, 11, 15, 0.8)), url(../art/plates/title.webp) center 30% / cover no-repeat, #07060a; }
+}

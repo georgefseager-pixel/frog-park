@@ -1176,6 +1176,7 @@ GW.talk = (function () {
     api.active = null; scene = true; sceneEnd = o && o.onEnd;
     // someone there in front of you (an event staged in the world): the camera frames them
     sceneWith = o && o.with && o.with.model ? o.with : null;
+    if (o && o.plate && !sceneWith && GW.plates) GW.plates.show(o.plate);     // a painting, unless it's staged in front of you
     if (sceneWith) {
       camPos.copy(GW.camera.position);
       camLook.copy(GW.camera.getWorldDirection(want).multiplyScalar(4).add(GW.camera.position));
@@ -1194,6 +1195,7 @@ GW.talk = (function () {
       sceneWith.talkGesture = 0;
     }
     scene = false; sceneWith = null; line = null; onTap = null; clearChoices(); GW.who.clear();
+    if (GW.plates) GW.plates.hide();
     GW.ui.show("talk", false);
     GW.setMode("play"); GW.ui.show("hud", true); GW.input.clear();
     const f = sceneEnd; sceneEnd = null;

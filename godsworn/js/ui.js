@@ -81,7 +81,8 @@ GW.ui = (function () {
   // lines: an array of strings, shown one at a time. scene: centred on a dark screen.
   api.openCard = function (title, lines, o) {
     o = o || {};
-    card = { lines, i: 0, shown: 0, onEnd: o.onEnd, scene: !!o.scene, st: o.st };
+    card = { lines, i: 0, shown: 0, onEnd: o.onEnd, scene: !!o.scene, st: o.st, plate: !!o.plate };
+    if (o.plate && GW.plates) GW.plates.show(o.plate);
     el["card"].classList.toggle("scene", !!o.scene);
     el["card-title"].textContent = title || "";
     api.show("card-title", !!title);
@@ -97,6 +98,7 @@ GW.ui = (function () {
     GW.fx.play("page");
     if (card.i >= card.lines.length) {
       const end = card.onEnd;
+      if (card.plate && GW.plates && !(GW.talk && GW.talk.inScene())) GW.plates.hide();
       card = null; api.show("card", false);
       if (end) end();
       return;

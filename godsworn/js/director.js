@@ -247,7 +247,7 @@ GW.director = (function () {
     feast() {
       const name = L().feasts[Math.floor(GW.state.day / 6) % L().feasts.length];
       go("hall", 1.6, 2, Math.PI, () => {
-        T().scene({});
+        T().scene({ plate: "feast" });
         const STEWARD = { title: name, sub: "the Great Hall, at dusk", css: "#c9a35a" };
         T().say(STEWARD, L().feastOpen, () => {
           const H = GW.state.hearts;
@@ -279,7 +279,7 @@ GW.director = (function () {
     trial() {
       const k = GW.cast.SKILLS[Math.floor(GW.state.day / 5) % GW.cast.SKILLS.length], TR = L().trials[k];
       go("quad", -2, 6, Math.PI, () => {
-        T().scene({});
+        T().scene({ plate: "provost" });
         const PROVOST = { title: "The Provost's trial", sub: TR.name, css: "#c9a35a" };
         T().say(PROVOST, TR.open, () => T().offer([
           { label: "Step forward (" + GW.school.SKILL_NAMES[k] + ")", fn: () => {
@@ -297,7 +297,7 @@ GW.director = (function () {
       const V = by(f.victim), c = GW.blood.caseOf(f.caseId), mine = V.dead && V.dead.by === "me";
       const friends = V.relations.filter(x => (x.kind === "friend" || x.kind === "sweetheart") && alive(x.id)).map(x => x.id);
       go("quad", -4.2, 10.4, Math.PI * 0.85, () => {
-        T().scene({ cast: [V.id] });
+        T().scene({ cast: [V.id], plate: "funeral" });
         const CHAPLAIN = { title: "The Chaplain", sub: "at the Tally Stone", css: "#9a8f80" };
         T().say(CHAPLAIN, fill(L().funeralOpen, V), () => T().offer([
           { label: "Speak for " + V.first + " (Grace)", fn: () => {
@@ -354,7 +354,7 @@ GW.director = (function () {
       b.wrote = GW.state.day; b.attr = Math.min(10, (b.attr || 0) + 1);
       GW.bonds.note(st.id, L().noteLetter);
       GW.setMode("card");
-      GW.ui.openCard("A letter", [fill(pick(L().letter), st), L().letterAfter], { onEnd: () => { GW.setMode("play"); GW.save(); } });
+      GW.ui.openCard("A letter", [fill(pick(L().letter), st), L().letterAfter], { plate: "letter", onEnd: () => { GW.setMode("play"); GW.save(); } });
     },
     // a sworn friend wants something
     ask() {
@@ -484,7 +484,7 @@ GW.director = (function () {
     betrayal(d) {
       const st = by(d.id);
       GW.setMode("card");
-      GW.ui.openCard("Betrayed", [fill(d.testified ? L().betrayedTestified : L().betrayedSold, st)], { onEnd: () => { GW.setMode("play"); GW.save(); } });
+      GW.ui.openCard("Betrayed", [fill(d.testified ? L().betrayedTestified : L().betrayedSold, st)], { plate: "betrayed", onEnd: () => { GW.setMode("play"); GW.save(); } });
     },
   });
   api.CARDS = CARDS;

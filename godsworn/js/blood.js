@@ -167,7 +167,7 @@ GW.blood = (function () {
 
   // what follows a death in front of people: they see it (and show it) before the card comes up
   function aftermath(at, w, title, lines) {
-    const done = () => { GW.setMode("card"); GW.ui.openCard(title, lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } }); };
+    const done = () => { GW.setMode("card"); GW.ui.openCard(title, lines, { plate: "death", onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } }); };
     const near = GW.people.actors.some(a => a.model && !(a.hidden > 0) && Math.hypot(a.pos.x - at.x, a.pos.z - at.z) < 24);
     if (!near || (w && w.quiet && !w.students.length && !w.staff)) return done();       // tucked away, and nobody near enough to know
     GW.people.react(at, w ? w.students : []);
@@ -857,7 +857,7 @@ GW.blood = (function () {
     const V = GW.cast.byId[c.victim], T = GW.talk, I = L().inquest;
     const placeName = GW.school.PLACE_NAMES[c.place] || "the grounds";
     decide(c);
-    T.scene({ cast: [] });
+    T.scene({ cast: [], plate: "inquest" });
     GW.court.open("inquest", c);
     const opening = I.open[c.how === "poison" && !morning(c) ? "poisonLate" : I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
     T.say(PROVOST, I.call, () => T.say(PROVOST, opening, () => witnesses(() => weigh())));
@@ -944,6 +944,7 @@ GW.blood = (function () {
         T.say(PROVOST, I.turnToYou, () => { closeScene(); trial(c); });
       } else if (top && top.score >= 60) {
         hang(top.st, c);
+        if (GW.plates) GW.plates.show("hanged");
         GW.court.stamp(top.st.first + " taken", "free");
         T.say(PROVOST, I.taken.replace(/\{s\}/g, top.st.full), () => { c.closed = true; c.verdict = top.st.id; closeScene(); });
       } else if (c.accident && mine < 45) {
@@ -999,7 +1000,7 @@ GW.blood = (function () {
   }
   function trial(c) {
     const T = GW.talk, R = L().trial;
-    T.scene({ cast: [] });
+    T.scene({ cast: [], plate: "trial" });
     GW.court.open("trial", c);
     GW.court.evidence(api.evidence(c, "me"));
     const ev = api.evidence(c, "me").filter(e => e.w > 0);
@@ -1033,7 +1034,7 @@ GW.blood = (function () {
   // arrested: a witness went to the proctors, or a master saw it
   function arrest(c) {
     GW.setMode("card");
-    GW.ui.openCard("", [c.staffSaw ? L().arrestNow : L().arrest], { onEnd: () => trial(c) });
+    GW.ui.openCard("", [c.staffSaw ? L().arrestNow : L().arrest], { plate: "caught", onEnd: () => trial(c) });
   }
   function closeScene() {
     for (const x of GW.people.actors) if (x.duelling) { x.duelling = false; GW.people.unstage(x.id); }
@@ -1153,7 +1154,7 @@ GW.blood = (function () {
       GW.player.place(0.2, -1.2, Math.PI);
     }, () => {
       GW.setMode("card");
-      GW.ui.openCard("The infirmary", L().infirmary.concat(GW.day.takeSkipped()), { onEnd: () => { GW.setMode("play"); GW.save(); } });
+      GW.ui.openCard("The infirmary", L().infirmary.concat(GW.day.takeSkipped()), { plate: "infirmary", onEnd: () => { GW.setMode("play"); GW.save(); } });
     });
   };
 
@@ -1179,7 +1180,7 @@ GW.blood = (function () {
       GW.cam.snap(); GW.cam.yaw = Math.PI / 2 - 0.5; GW.cam.pitch = 0.2; GW.cam.dist = 4.4;
     }, () => {
       GW.setMode("card");
-      GW.ui.openCard("The ring", [GW.say.gender(L().ringOpen.replace("{s}", st.full), st, "s")], { onEnd: () => {
+      GW.ui.openCard("The ring", [GW.say.gender(L().ringOpen.replace("{s}", st.full), st, "s")], { plate: "duel", onEnd: () => {
         GW.setMode("lesson"); GW.ui.show("hud", false);
         GW.player.hold("spar");
         GW.cam.snap(); GW.cam.yaw = Math.PI / 2 - 0.5; GW.cam.pitch = 0.2; GW.cam.dist = 4.4;
@@ -1208,7 +1209,7 @@ GW.blood = (function () {
     const crowd = GW.people.actors.filter(x => x.model && r.deed.known.indexOf(x.id) < 0 && x.id !== st.id).slice(0, 6);
     for (const x of crowd) { r.deed.known.push(x.id); GW.bonds.hear(x.id, r.deed, true); }
     const T = GW.talk;
-    T.scene({ cast: [st.id] });
+    T.scene({ cast: [st.id], plate: "duel" });
     T.say(null, (won ? L().duelWon : L().duelLost).replace(/\{s\}/g, st.first) + (won ? "  +" + (GW.year.boon("blade") ? 10 : 5) + " merit." : "  −2 merit."), () => {
       if (!won) return closeScene();
       T.offer([

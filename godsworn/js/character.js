@@ -1402,9 +1402,12 @@ function makeCharacterFaceTexture(look, size) {
   const disc = (x, y, r, fill) => { const [cx, cy] = P(x, y); g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r * K, 0, Math.PI * 2); g.fill(); };
   const shade = (on) => { g.globalCompositeOperation = on ? "multiply" : "source-over"; };
 
-  // --- skin
+  // --- skin (or a painted face under it all: then only the eyes are drawn here, over it, so their
+  // colour and their place stay the character's own)
+  const painted = L.facePaint && (L.facePaint.width || L.facePaint.naturalWidth) ? L.facePaint : null;
   g.fillStyle = "#" + sk.getHexString();
   g.fillRect(0, 0, S, S);
+  if (painted) g.drawImage(painted, 0, 0, S, S);
   shade(true);
   // shadow cast by the fringe
   if (L.fringeShade > 0) {
@@ -1414,6 +1417,7 @@ function makeCharacterFaceTexture(look, size) {
     g.fillStyle = top; g.fillRect(0, 0, S, P(0, 0.42)[1]);
   }
   // soft modelling: under the cheekbones, round the mouth and chin
+  if (!painted) {
   blob(-0.5, -0.5, 0.2, 0.26, "150,124,124", 0.2);
   blob(0.5, -0.5, 0.2, 0.26, "150,124,124", 0.2);
   blob(0, -0.84, 0.16, 0.07, "150,118,116", 0.3);
@@ -1432,6 +1436,7 @@ function makeCharacterFaceTexture(look, size) {
     }
     shade(false);
   }
+  }
 
   const lo = 0.035 * L.open;              // how much higher the upper lid sits
   const eS = L.eyeSize || 1, eSet = L.eyeSet || 0, eTilt = L.eyeTilt || 0;
@@ -1442,11 +1447,13 @@ function makeCharacterFaceTexture(look, size) {
       P = (x, y) => { const dx = x - ecx, dy = y - ey; return P0(ecx + s * eSet + dx * eS, ey + dy * eS + eTilt * (s * dx) / 0.25); };
     }
     shade(true);
+    if (!painted) {
     // --- dusky shadow all round the eye
     blob(s * 0.42, ey + 0.08, 0.38, 0.22, "98,66,64", 0.62 * L.smoke);
     blob(s * 0.42, ey - 0.14, 0.32, 0.13, "92,62,68", 0.62 * L.tired);
     blob(s * 0.15, ey - 0.02, 0.11, 0.18, "105,72,70", 0.5 * L.smoke);
     blob(s * 0.66, ey - 0.02, 0.11, 0.13, "88,58,58", 0.5 * L.smoke);
+    }
 
     // --- the eye: wide, upper lid dropping to the inner corner
     const inner = [s * 0.17, ey - 0.05 + lo * 0.2], outer = [s * 0.66, ey + 0.02 + lo * 0.4];
@@ -1465,6 +1472,7 @@ function makeCharacterFaceTexture(look, size) {
     // Soft-edged shading. Canvas blur filters are missing on older iPhones,
     // so each shape is drawn off to the side and only its blurred shadow
     // lands on the picture; that works everywhere.
+    if (!painted) {
     const FAR = 20000;
     g.save();
     g.shadowBlur = Math.max(1, Math.round(0.018 * K)) * 2; g.shadowOffsetX = FAR;
@@ -1481,6 +1489,7 @@ function makeCharacterFaceTexture(look, size) {
       [s * 0.62, ey - 0.14], [s * 0.45, ey - 0.17], [s * 0.28, ey - 0.15]], true);
     g.fill();
     g.restore();
+    }
     shade(false);
     const white = new THREE.Color(0xb9b0ab).lerp(sk, 0.18);
     g.fillStyle = "#" + white.getHexString();
@@ -1527,6 +1536,7 @@ function makeCharacterFaceTexture(look, size) {
 
     // --- brows: inner ends low over the eyes unless lifted, arched outside (more or less)
     P = (x, y) => P0(x + s * eSet * 0.7, y + (eS - 1) * 0.07);
+    if (!painted) {
     const arch = (x) => ((L.arch || 1) - 1) * 0.09 * Math.sin(Math.PI * GW_clamp01((x - 0.07) / 0.67));
     const bl = (x, y) => [s * x, y + arch(x) + L.browLift + L.browInner * Math.max(0, 1 - x / 0.62)];
     const topLine = [[0.07, 0.07], [0.2, 0.135], [0.42, 0.205], [0.6, 0.215], [0.74, 0.16]];
@@ -1541,8 +1551,10 @@ function makeCharacterFaceTexture(look, size) {
     g.fillStyle = L.brow || "#2c1f19";
     curve(topLine.map(([x, y]) => bl(x, y)).concat(botLine.map(([x, y]) => bl(x, tAt(x) + (y - tAt(x)) * L.browThick))), true);
     g.fill();
+    }
     P = P0;
   }
+  if (!painted) {
   // frown shadow between the brows (less of it when the brows are lifted)
   shade(true);
   blob(0, 0.1, 0.09, 0.12, "120,84,82", 0.3 * Math.max(0, 1 - L.browInner * 8));
@@ -1578,6 +1590,7 @@ function makeCharacterFaceTexture(look, size) {
   blob(0, my - 0.1, 0.1, 0.035, "150,112,110", 0.3);
   shade(false);
 
+  }
   const tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 8;
   return tex;

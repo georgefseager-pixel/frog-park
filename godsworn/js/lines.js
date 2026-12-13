@@ -171,7 +171,7 @@ GW.lines = {
     "«d2»If you hear singing from the chapel at night, stay out. A boy in my dormitory went in and he hasn't slept since.",
   ],
   smallReact: {
-    good: ["Ha. Yes, just so.", "I knew I liked you.", "You're better company than I expected.", "Oh, that's good. I'm stealing that.", "Ha! Don't make me laugh in here, they'll think we're plotting.", "That's the most sense anyone's made all week.", "See, this is why I talk to you."],
+    good: ["Ha. Yes, just so.", "I knew I liked you.", "You're better company than I expected.", "Oh, that's good. I'm stealing that.", "Ha! Don't make me laugh in here, they'll think we're plotting.", "That's the most sense anyone's made since I got here.", "See, this is why I talk to you."],
     ok:   ["Hm. Maybe.", "I suppose.", "Mm.", "If you say so.", "Could be.", "That's one way of looking at it.", "Mm-hm."],
     bad:  ["Gods, never mind.", "Forget I said anything.", "You're hard work, Halloran.", "...Right.", "Why do I bother.", "Well, that's charming.", "I'll keep my thoughts to myself, then."],
   },

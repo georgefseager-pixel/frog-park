@@ -272,7 +272,7 @@
       GW.ui.fade(false); GW.ui.show("scrim", true);
       GW.fx.play("door"); setTimeout(() => GW.fx.play("bell", { n: 1, f: 147 }), 700);
       GW.ui.openCard("", cards, {
-        scene: true,
+        scene: true, plate: "arrival",
         onEnd: () => {
           GW.state.arrived = true; GW.save();
           GW.ui.show("scrim", false);
