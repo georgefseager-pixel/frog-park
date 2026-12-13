@@ -1,9 +1,11 @@
 // Service worker: keeps a copy of the game on the phone so it opens instantly
 // and plays with no signal. Each release has its own cache, filled whole
 // from the network when it installs, so a phone never mixes files from two
-// versions. A new release (a new CACHE name) is picked up the next time the
-// game is opened, and the old copy is then thrown away.
-const CACHE = "godsworn-v14";
+// versions. A new release (a new CACHE name) downloads in the background and
+// then waits: the game offers it ("A new version is ready"), and only when
+// the player says yes does it take over, the page reloads, and the old copy
+// is thrown away. The very first install takes over at once.
+const CACHE = "godsworn-v15";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
   "lib/three.min.js", "js/character.js", "js/core.js", "js/fx.js", "js/music.js", "js/input.js", "js/build.js",
@@ -14,8 +16,12 @@ const FILES = [
 ];
 self.addEventListener("install", e => {
   // straight from the network, past the browser's own cache, so the new copy is all new
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => {
+    if (!self.registration.active) return self.skipWaiting();      // nothing older running: no need to ask
+  }));
 });
+// the game says yes to the new version
+self.addEventListener("message", e => { if (e.data === "update") self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

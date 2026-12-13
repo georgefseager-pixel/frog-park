@@ -39,6 +39,15 @@ straight from the website) and an Xcode project for the App Store. Apple reviews
 apps more strictly than Google; the game's offline play and full-screen touch controls are
 what they look for.
 
+## Update prompt
+
+When a new version is published, the game downloads it in the background (it checks on opening, whenever you come back to it, and every half hour). Then it asks: **"A new version of the Academy is ready."**
+- **Update now** saves your year, swaps in the new version and reloads. The title screen then says "Updated to the latest version"; tap Continue.
+- If you're in the middle of a lesson, a conversation or a scene, it waits until you've finished.
+- **Later** puts it off for twenty minutes, or until you next open the game.
+
+The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
+
 ## The first day, and a feel pass (after the playtest)
 
 The first five minutes were a walk round an empty afternoon. Now:
