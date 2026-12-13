@@ -99,17 +99,46 @@ test('a tossed frog tumbles, flops on the grass and then gets back up', () => {
   assert.equal(f.state, 'idle');
   assert.ok(f.limp > 0.9, 'it starts out flopped on the grass');
   run(sim, 1);
-  assert.ok(f.x > 300, `it only got to x = ${f.x}`);
+  assert.ok(f.x > 280, `it only got to x = ${f.x}`);
   assert.ok(f.limp < 0.05, 'it has finished picking itself up');
   assert.ok(height(f, HEAD) > height(f, HIPL) + 15, 'it is standing up again');
   assert.ok(sim.drainEvents().some((e) => e.type === 'bounce'));
+});
+
+test('a tossed frog bounces back up off the grass', () => {
+  // Just after it first lands, the body as a whole is on its way back up.
+  const torso = (f) => (height(f, HIPL) + height(f, HIPR) + height(f, 1) + height(f, 2)) / 4;
+  for (const seed of [21, 22, 23, 24, 25, 26]) {
+    const sim = new Sim(seed);
+    const f = sim.frogs[0];
+    sim.world.ponds.forEach((p) => { p.cx = -5000; });
+    sim.grab(f.id, 200, 300, 118);
+    run(sim, 0.5);
+    sim.drainEvents();
+    sim.release(700, 500, true);
+    let sinceLanding = -1, before = 0, up = 0, peak = 0, steps = 0;
+    while (f.state === 'air' && steps++ < 600) {
+      before = torso(f);
+      sim.update(DT);
+      if (sinceLanding < 0 && sim.drainEvents().some((e) => e.type === 'bounce')) sinceLanding = 0;
+      if (sinceLanding >= 0) {
+        if (sinceLanding++ === 4) up = (torso(f) - before) / DT;
+        peak = Math.max(peak, torso(f));
+      }
+    }
+    assert.ok(sinceLanding > 4, `seed ${seed}: it never landed`);
+    assert.ok(up > 90, `seed ${seed}: it left the ground at only ${up.toFixed(0)}`);
+    assert.ok(peak < 70, `seed ${seed}: it bounced far too high, ${peak.toFixed(0)}`);
+    assert.ok(steps < 360, `seed ${seed}: it took ${steps} steps to come to rest`);
+    assertSane(sim);
+  }
 });
 
 test('a toss into the pond makes a splash and a happy swimmer', () => {
   const sim = new Sim(12);
   const f = sim.frogs[1];
   const pond = sim.world.ponds[0];
-  sim.grab(f.id, pond.cx - 380, pond.cy, 90);
+  sim.grab(f.id, pond.cx - 340, pond.cy, 90);
   run(sim, 0.4);
   sim.drainEvents();
   sim.release(560, 0, true);
@@ -124,7 +153,7 @@ test('a fast flat toss skips across the water', () => {
   const sim = new Sim(13);
   const f = sim.frogs[2];
   const pond = sim.world.ponds[0];
-  sim.grab(f.id, 100, pond.cy, 40);
+  sim.grab(f.id, 140, pond.cy, 40);
   run(sim, 0.4);
   sim.drainEvents();
   sim.release(900, 0, true);

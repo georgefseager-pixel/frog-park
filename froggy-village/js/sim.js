@@ -5,11 +5,16 @@ import {
   BOUNDS, PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt,
 } from './world.js';
 import {
-  GRAVITY, UNIT, TORSO_Z, HEAD, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragFace, torsoFrame, bodyVelocity,
+  GRAVITY, UNIT, TORSO_Z, HEAD, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity,
 } from './ragdoll.js';
 
-const TOSS_SCALE = 0.8;
-const TOSS_MAX = 1150;
+// How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
+const TOSS_SCALE = 0.41;
+const TOSS_MAX = 620;
+const HARD_TOSS = 500; // faster than this and the frog lands dizzy
+const REBOUND = 0.3;   // how much of its falling speed a frog keeps when it bounces off the grass
+const REBOUND_MAX = 200;
+const REBOUND_KEEP = 0.8;  // each bounce also scrubs off some of its speed along the ground
 const TAU = Math.PI * 2;
 
 const NAMES = [
@@ -73,7 +78,7 @@ export class Sim {
         pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
         pad: -1, padZ: 0,
         grip: HEAD, hx: 0, hy: 0, hz: 0,
-        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false,
+        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0,
         sit: false, wave: 0,
         sq: 0, sqV: 0, blink: rng.range(1, 4), croakT: 0, joy: 0, tag: 0, age: rng.range(0, 10),
         rag: null,
@@ -125,15 +130,15 @@ export class Sim {
     f.bounces = 0;
     this.syncRoot(f);
     if (toss) {
-      // The frog leaves a little slower than the finger, so a flick stays on the meadow.
+      // The frog leaves a good deal slower than the finger, so a flick stays on screen.
       vx *= TOSS_SCALE; vy *= TOSS_SCALE;
       let speed = Math.hypot(vx, vy);
       if (speed > TOSS_MAX) { vx *= TOSS_MAX / speed; vy *= TOSS_MAX / speed; speed = TOSS_MAX; }
-      const vz = clamp(240 + speed * 0.42 + Math.max(0, -vy) * 0.1, 300, 780);
+      const vz = clamp(220 + speed * 0.4 + Math.max(0, -vy) * 0.1, 280, 560);
       ragThrow(f.rag, vx, vy, vz, clamp(speed * 0.011, 2.5, 11));
       f.state = 'air';
       f.airT = 0; f.restT = 0; f.hitCool = 0; f.wallCool = 0;
-      f.hard = speed > 940;
+      f.hard = speed > HARD_TOSS;
       this.emit('toss', { id: f.id, x: f.x, y: f.y, speed, pitch: f.pitch });
     } else {
       // It comes down under the finger, on the ring, however it was swinging.
@@ -451,6 +456,7 @@ export class Sim {
 
   updateAir(f, dt) {
     const rng = this.rng;
+    const fall = -bodyVelocity(f.rag).z; // how fast the body as a whole is coming down
     const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS });
     const t = this.syncRoot(f);
     f.airT += dt;
@@ -462,7 +468,7 @@ export class Sim {
     if (pond && t.cz < 10 && v.z < 0) {
       const impact = -v.z;
       const pi = pond.id === 0 ? padAt(this.world, t.cx, t.cy, 0.95) : -1;
-      if (pi >= 0 && this.world.pads[pi].occupant === null && speed < 430) {
+      if (pi >= 0 && this.world.pads[pi].occupant === null && speed < 260) {
         this.mountPad(f, pi, clamp(impact * 0.004, 0.6, 3));
         f.limp = 0.6;
         f.sqV += impact * 0.004;
@@ -470,7 +476,7 @@ export class Sim {
         this.emit('padland', { id: f.id, x: f.x, y: f.y });
         return;
       }
-      if (speed > 600 && f.skips < 3) {
+      if (speed > 330 && f.skips < 3) {
         // Fast and flat: skip across the water like a stone.
         f.skips++;
         ragBounceUp(f.rag, impact * 0.32 + 130, 0.72);
@@ -495,6 +501,12 @@ export class Sim {
       f.hitCool = 0.14;
       f.bounces++;
       f.sqV += clamp(res.impact * 0.005, 0.8, 4); // splat
+      // The soft limbs soak up most of a landing, so the body is given its bounce here.
+      if (fall > 150) {
+        f.rebV = Math.min(fall * REBOUND, REBOUND_MAX);
+        f.rebT = 0.05;
+        ragLift(f.rag, 0, REBOUND_KEEP);
+      }
       this.emit('bounce', { id: f.id, x: f.x, y: f.y, n: f.bounces, strength: clamp(res.impact / 800, 0.2, 1) });
       // Landing on a frog on the grass pops it into the air.
       for (const o of this.frogs) {
@@ -509,6 +521,14 @@ export class Sim {
         ragThrow(o.rag, nx * 150 + v.x * 0.3, ny * 110 + v.y * 0.3, 340 + res.impact * 0.18, 6 * (nx >= 0 ? 1 : -1), 0);
         this.emit('bump', { id: o.id, x: o.x, y: o.y, pitch: o.pitch });
       }
+    }
+
+    // For a moment after it lands the body is held to its rebound speed, so the
+    // parts that reach the ground a step later do not swallow the bounce.
+    if (f.rebT > 0) {
+      f.rebT -= dt;
+      const up = f.rebV - bodyVelocity(f.rag).z;
+      if (up > 0) ragLift(f.rag, up);
     }
 
     // Once it has stopped flopping about, it picks itself up.
