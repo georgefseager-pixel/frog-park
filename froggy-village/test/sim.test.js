@@ -304,11 +304,12 @@ test('a frog set down beside another leaves it standing', () => {
   run(sim, 0.3);
   carry(sim, 440, 800, 118 * a.size);
   sim.release(0, 0, false);
-  const { tumbled, events } = watch(sim, 3);
-  assert.equal(tumbled.size, 0);
-  assert.ok(!events.some((e) => e.type === 'knock'));
-  assert.equal(b.state, 'idle');
+  const first = watch(sim, 0.6);
   assert.ok(Math.abs(a.x - 440) < 3 && Math.abs(a.y - 800) < 3, 'it lands where it was let go');
+  const { tumbled, events } = watch(sim, 2.4);
+  assert.equal(tumbled.size + first.tumbled.size, 0);
+  assert.ok(![...first.events, ...events].some((e) => e.type === 'knock'));
+  assert.equal(b.state, 'idle');
 });
 
 test('a frog swung hard on the finger knocks over one it hits, but a slow carry does not', () => {

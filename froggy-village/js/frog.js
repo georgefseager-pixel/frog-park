@@ -348,7 +348,8 @@ export class FrogView {
 
     // The face.
     const surprised = f.state === 'held' || f.state === 'air';
-    const look = f.blink < 0 ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
+    const sleeping = f.state === 'act' && f.act && f.act.type === 'sleep';
+    const look = f.blink < 0 || sleeping ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
     for (const eye of this.eyes) {
       eye.open.visible = look === 'open';
       eye.half.visible = look === 'half';

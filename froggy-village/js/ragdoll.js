@@ -78,6 +78,27 @@ function localPose(f) {
     set(FOOTL, -11.5, 13, 6); set(FOOTR, 11.5, 13, 6);
     set(HANDL, -15, 6.5, 13.5); set(HANDR, 15, 6.5, 13.5);
     if (f.wave > 0) set(HANDR, 17 + Math.sin(t * 13) * 3, 3, 29);
+  } else if (st === 'act' && f.act && f.act.type === 'sleep') {
+    // Curled up asleep: sitting, with the head nodding forward.
+    set(HEAD, 0, 4, 31 + breath * 1.2);
+    set(SHL, -9, 1, 19); set(SHR, 9, 1, 19);
+    set(HIPL, -7, -3, 8.5); set(HIPR, 7, -3, 8.5);
+    set(FOOTL, -11.5, 13, 6); set(FOOTR, 11.5, 13, 6);
+    set(HANDL, -13, 8, 11); set(HANDR, 13, 8, 11);
+  } else if (st === 'act' && f.act) {
+    const kind = f.act.type;
+    if (kind === 'eat') {
+      // Both hands to the mouth, munching.
+      const m = Math.sin(t * 14);
+      set(HANDL, -6, 11, 34 + m * 1.5); set(HANDR, 6, 11, 34 - m * 1.5);
+      local[HEAD * 3 + 2] += m * 1.2;
+    } else {
+      // Working: the arms swing up and down in turn, with a little bob.
+      const w = Math.sin(t * (kind === 'build' ? 11 : 7.5));
+      set(HANDL, -16, 7, 26 + w * 11); set(HANDR, 16, 7, 26 - w * 11);
+      local[HEAD * 3 + 2] += Math.abs(w) * 1.5;
+      local[HEAD * 3 + 1] += 2;
+    }
   } else {
     const up = st === 'hop' && f.z > 1 ? Math.min(1, f.z / 14) : st === 'drop' ? 1 : 0;
     local[HEAD * 3 + 2] += breath * 0.6;
@@ -170,6 +191,7 @@ function rod(p, a, b, len, k, wa, wb) {
 //   o.ground (x, y) => height of the ground there
 //   o.bounds the box the frog must stay inside
 //   o.drag   how much speed is kept each step
+//   o.boxes  [{ x0, y0, x1, y1, h }] buildings the body cannot pass through
 // Returns how hard the body hit the ground, whether it hit the edge, how fast its
 // fastest point is moving, and whether the head or torso is resting on the ground.
 export function ragStep(rag, dt, o) {
@@ -195,7 +217,8 @@ export function ragStep(rag, dt, o) {
   }
   const w = (i) => (i === pin ? 0 : INV_MASS[i]);
   const b = o.bounds;
-  let wall = false;
+  const boxes = o.boxes;
+  let wall = false, box = -1, roof = false;
 
   for (let iter = 0; iter < 6; iter++) {
     for (const [a, c, len, k] of rag.rods) {
@@ -230,6 +253,23 @@ export function ragStep(rag, dt, o) {
       else if (pred[j] > b.maxX) { pred[j] = b.maxX; wall = true; }
       if (pred[j + 1] < b.minY) { pred[j + 1] = b.minY; wall = true; }
       else if (pred[j + 1] > b.maxY) { pred[j + 1] = b.maxY; wall = true; }
+      if (boxes) {
+        const r = radius[i];
+        for (let q = 0; q < boxes.length; q++) {
+          const B = boxes[q];
+          const x = pred[j], y = pred[j + 1], z = pred[j + 2];
+          if (x <= B.x0 - r || x >= B.x1 + r || y <= B.y0 - r || y >= B.y1 + r || z >= B.h + r) continue;
+          // Pushed out through whichever face is nearest: a wall, or the roof.
+          const left = x - (B.x0 - r), right = B.x1 + r - x, back = y - (B.y0 - r), front = B.y1 + r - y, top = B.h + r - z;
+          const m = Math.min(left, right, back, front, top);
+          if (m === top) { pred[j + 2] = B.h + r; touching[i] = 2; if (i <= HIPR) roof = true; }
+          else if (m === left) pred[j] = B.x0 - r;
+          else if (m === right) pred[j] = B.x1 + r;
+          else if (m === back) pred[j + 1] = B.y0 - r;
+          else pred[j + 1] = B.y1 + r;
+          if (i <= HIPR) box = q;
+        }
+      }
       const floor = o.ground(pred[j], pred[j + 1]) + radius[i];
       if (pred[j + 2] < floor) { pred[j + 2] = floor; touching[i] = 1; }
     }
@@ -246,13 +286,13 @@ export function ragStep(rag, dt, o) {
         vel[j + 2] = Math.max(vel[j + 2], -preVz[i] * BOUNCE[i]);
         if (i <= HIPR) impact = Math.max(impact, -preVz[i]);
       }
-      if (i <= HIPR) grounded = true;
+      if (i <= HIPR && touching[i] === 1) grounded = true;
       vel[j] *= 0.74; vel[j + 1] *= 0.74;
     }
     pos[j] = pred[j]; pos[j + 1] = pred[j + 1]; pos[j + 2] = pred[j + 2];
     maxSpeed = Math.max(maxSpeed, Math.hypot(vel[j], vel[j + 1], vel[j + 2]));
   }
-  return { impact, wall, maxSpeed, grounded };
+  return { impact, wall, maxSpeed, grounded, box, roof };
 }
 
 // The middle of the body and which way it faces, read off the shoulders and hips.

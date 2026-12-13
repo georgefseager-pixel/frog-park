@@ -1,4 +1,5 @@
-// The rules of the toy: how frogs wander, swim, get carried, fly and land.
+// The rules of the game: how frogs wander, swim, get carried, fly and land, and how
+// the town around them keeps time, builds and feeds itself.
 // Nothing in here draws or touches the page, so it can run in a test.
 import { makeRng, clamp, lerp } from './rng.js';
 import {
@@ -7,6 +8,10 @@ import {
 import {
   GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
+import {
+  KINDS, DAY, NIGHT_AT, WORK_TO, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
+} from './town.js';
+import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving } from './life.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -36,15 +41,26 @@ const COATS = [
 ];
 
 export class Sim {
-  constructor(seed = 1) {
+  // `saved` is a game written by save(); without it a new camp is founded.
+  constructor(seed = 1, saved = null) {
+    this.seed = seed;
     this.rng = makeRng(seed);
     this.world = makeWorld(makeRng(seed ^ 0x9e3779b9));
     this.frogs = [];
     this.events = [];
     this.time = 0;
     this.held = null;
+    this.boxes = [];
     this.ground = (x, y) => groundAt(this.world, x, y);
-    this.spawnFrogs(6);
+    this.town = makeTown();
+    if (saved) {
+      this.restore(saved);
+    } else {
+      // The camp starts with its stump, just above where the frogs gather.
+      addBuilding(this.town, 'stump', 9, 6, true);
+      this.spawnFrogs(6);
+    }
+    this.refreshBoxes();
   }
 
   emit(type, data = {}) {
@@ -72,26 +88,40 @@ export class Sim {
         y: pond.cy - 425 + Math.floor(i / 3) * 105 + rng.range(-20, 20),
       });
       const dir = rng.range(-0.5, 0.5);
-      const f = {
+      this.addFrog({
         id: i, name,
         hue: coat.h + rng.range(-5, 5), sat: coat.s, light: coat.l,
         pattern: rng.pick(['plain', 'spots', 'plain', 'freckles']),
         size: rng.range(0.92, 1.1), pitch: rng.range(0.82, 1.25),
-        // Where the frog stands, how high its feet are, and which way it faces (0 = towards the camera).
-        x: spot.x, y: spot.y, z: 0, dir, dirGoal: dir,
-        state: 'idle', t: rng.range(0.3, 2.5),
-        hop: null, target: null,
-        pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
-        pad: -1, padZ: 0,
-        grip: HEAD, hx: 0, hy: 0, hz: 0,
-        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0, knockT: 0, propped: null,
-        sit: false, wave: 0,
-        sq: 0, sqV: 0, blink: rng.range(1, 4), croakT: 0, joy: 0, tag: 0, age: rng.range(0, 10),
-        rag: null,
-      };
-      f.rag = makeRag(f);
-      this.frogs.push(f);
+        x: spot.x, y: spot.y, dir,
+        t: rng.range(0.3, 2.5), blink: rng.range(1, 4), age: rng.range(0, 10),
+        ...newLife(rng, this.town.day),
+      });
     }
+  }
+
+  // Makes a frog from the things that are its own (who it is, where it is, how it
+  // feels), filling in everything about what it is doing this instant.
+  addFrog(own) {
+    const f = {
+      // Where the frog stands, how high its feet are, and which way it faces (0 = towards the camera).
+      z: 0, dirGoal: own.dir,
+      state: 'idle', t: 1,
+      hop: null, target: null,
+      pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
+      pad: -1, padZ: 0,
+      grip: HEAD, hx: 0, hy: 0, hz: 0,
+      vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0, knockT: 0, propped: null,
+      thrown: false, hitBox: null,
+      sit: false, wave: 0,
+      sq: 0, sqV: 0, blink: 2, croakT: 0, joy: 0, tag: 0, age: 0,
+      errand: null, act: null, errandT: 0, dodge: 0, path: null,
+      rag: null,
+      ...own,
+    };
+    f.rag = makeRag(f);
+    this.frogs.push(f);
+    return f;
   }
 
   frogById(id) {
@@ -103,8 +133,9 @@ export class Sim {
   // Take hold of a frog by one of its body points, and carry that point to (x, y, z).
   grab(id, x, y, z, grip = HEAD) {
     const f = this.frogs[id];
-    if (!f || this.held) return false;
+    if (!f || this.held || f.state === 'inside') return false;
     this.leavePad(f);
+    f.act = null; f.errand = null; f.path = null;
     f.state = 'held';
     f.grip = grip;
     f.hx = x; f.hy = y; f.hz = z;
@@ -127,13 +158,16 @@ export class Sim {
   }
 
   // Let go. With `toss`, the frog flies off as a ragdoll at the given ground speed.
-  // Without it, the frog drops straight down and lands on its feet.
-  release(vx = 0, vy = 0, toss = false) {
+  // Without it, the frog drops straight down and lands on its feet. `tap` means the
+  // finger only touched it and let go, which never gives it to a building.
+  release(vx = 0, vy = 0, toss = false, tap = false) {
     const f = this.held;
     if (!f) return;
     this.held = null;
     f.skips = 0;
     f.bounces = 0;
+    f.hitBox = null;
+    f.thrown = toss;
     this.syncRoot(f);
     if (toss) {
       // The frog leaves a good deal slower than the finger, so a flick stays on screen.
@@ -147,14 +181,27 @@ export class Sim {
       f.hard = speed > HARD_TOSS;
       this.emit('toss', { id: f.id, x: f.x, y: f.y, speed, pitch: f.pitch });
     } else {
-      // It comes down under the finger, on the ring, however it was swinging.
-      f.state = 'drop';
-      f.x = f.hx; f.y = f.hy;
+      // Let go over a building: the frog is given to it (a job, a bed, a site to work on).
+      const b = tap ? null : buildingAt(this.town, f.hx, f.hy);
+      if (b) this.useBuilding(f, b);
       f.vz = 0;
-      f.limp = 0.75;
       f.hard = false;
-      this.faceFromBody(f);
-      f.dirGoal = this.rng.range(-0.5, 0.5);
+      if (b && b.built && KINDS[b.kind].solid) {
+        // It cannot land on a roof, so it hops down to the door.
+        const d = spot(b, 'door', f.id % 3);
+        f.state = 'hop';
+        f.target = { x: d.x, y: d.y };
+        f.hop = { sx: f.x, sy: f.y, tx: d.x, ty: d.y, t: 0, dur: 0.45, h: 24, z0: f.z, crouched: true };
+        f.limp = 0.4;
+        f.dirGoal = 0;
+      } else {
+        // It comes down under the finger, on the ring, however it was swinging.
+        f.state = 'drop';
+        f.x = f.hx; f.y = f.hy;
+        f.limp = 0.75;
+        this.faceFromBody(f);
+        f.dirGoal = this.rng.range(-0.5, 0.5);
+      }
       this.emit('drop', { id: f.id });
     }
   }
@@ -173,6 +220,7 @@ export class Sim {
 
   update(dt) {
     this.time += dt;
+    this.tick(dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;
@@ -182,9 +230,29 @@ export class Sim {
     this.separate(dt);
   }
 
+  // The town's clock: day turns to night and back.
+  tick(dt) {
+    const town = this.town;
+    const before = dayFrac(town);
+    town.clock += dt;
+    if (before < NIGHT_AT && dayFrac(town) >= NIGHT_AT) this.emit('dusk', { day: town.day });
+    if (town.clock >= DAY) {
+      town.clock -= DAY;
+      town.day++;
+      // Flies with no larder to keep them go off overnight.
+      let kept = 0;
+      for (const b of town.buildings) if (b.built && b.kind === 'larder') kept += KINDS.larder.flies;
+      const spoiled = Math.ceil(Math.max(0, town.flies - kept) * 0.25);
+      town.flies -= spoiled;
+      this.emit('dawn', { day: town.day, spoiled });
+    }
+  }
+
   updateFrog(f, dt) {
     const rng = this.rng;
     f.age += dt;
+    updateNeeds(this, f, dt);
+    if (f.errand && (f.errandT += dt) > 40) f.errand = null; // it cannot get there: think again
     f.blink -= dt;
     if (f.blink < -0.13) f.blink = rng.range(1.4, 5);
     if (f.croakT > 0) f.croakT -= dt;
@@ -222,14 +290,18 @@ export class Sim {
         f.t -= dt;
         if (f.t <= 0) { f.state = 'idle'; f.t = rng.range(0.6, 1.6); }
         break;
+      case 'act': updateAct(this, f, dt); break;
+      case 'inside': updateInside(this, f, dt); return;
     }
     if (f.state !== 'held' && f.state !== 'air') ragPose(f, dt);
   }
 
   decide(f) {
     const rng = this.rng;
-    const r = rng();
     f.sit = false;
+    // Things that need doing come first; otherwise the frog pleases itself.
+    if (plan(this, f)) return;
+    const r = rng();
     if (r < 0.6) {
       this.startWander(f);
     } else if (r < 0.82) {
@@ -257,35 +329,64 @@ export class Sim {
       const p = rng.chance(0.8) ? this.world.ponds[0] : this.world.ponds[1];
       target = pondEdge(p, rng.range(0, TAU), rng.range(0.2, 0.8));
     } else {
+      // As the day winds down, frogs drift back towards the stump.
+      const stump = dayFrac(this.town) >= WORK_TO ? this.town.buildings.find((b) => b.kind === 'stump') : null;
+      const from = stump && rng.chance(0.7) ? { x: rect(stump).mx, y: rect(stump).y1 + 70 } : f;
+      const reach = from === f ? 300 : 150;
       for (let i = 0; i < 8 && !target; i++) {
-        const a = rng.range(0, TAU), d = rng.range(80, 300);
-        const x = f.x + Math.cos(a) * d, y = f.y + Math.sin(a) * d * 0.8;
-        if (x > BOUNDS.minX && x < BOUNDS.maxX && y > BOUNDS.minY && y < BOUNDS.maxY) target = { x, y };
+        const a = rng.range(0, TAU), d = rng.range(from === f ? 80 : 20, reach);
+        const x = from.x + Math.cos(a) * d, y = from.y + Math.sin(a) * d * 0.8;
+        if (x > BOUNDS.minX && x < BOUNDS.maxX && y > BOUNDS.minY && y < BOUNDS.maxY && !wallAt(this.town, x, y, 22)) target = { x, y };
       }
       if (!target) target = { x: lerp(f.x, 500, 0.3), y: lerp(f.y, 900, 0.3) };
     }
     f.target = clampToBounds(target);
+    f.path = null;
     this.nextHop(f);
   }
 
   nextHop(f, delay) {
     const rng = this.rng;
-    const dx = f.target.x - f.x, dy = f.target.y - f.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 10) {
+    if (f.errand) {
+      // On an errand the frog keeps heading for its spot, whatever knocked it off course.
+      if (Math.hypot(f.errand.x - f.x, f.errand.y - f.y) < 12) { f.hop = null; f.path = null; arrive(this, f); return; }
+      if (!f.target || f.target.x !== f.errand.x || f.target.y !== f.errand.y) { f.target = { x: f.errand.x, y: f.errand.y }; f.path = null; }
+    }
+    if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < 10) {
       // Arrived: turn back to face the camera.
       f.state = 'idle';
       f.t = rng.range(0.8, 3);
       f.dirGoal = rng.range(-0.5, 0.5);
-      f.hop = null;
+      f.hop = null; f.path = null;
       return;
     }
-    const len = Math.min(d, rng.range(46, 66));
+    // Work out the way there, round any buildings, and head for the next corner of it.
+    if (!f.path) f.path = findPath(this.town, this.world, f, f.target);
+    while (f.path.length > 1 && Math.hypot(f.path[0].x - f.x, f.path[0].y - f.y) < 16) f.path.shift();
+    const next = f.path[0] || f.target;
+    const dx = next.x - f.x, dy = next.y - f.y;
+    const d = Math.hypot(dx, dy) || 1;
+    let len = Math.min(d, rng.range(46, 66));
+    const ux = dx / d, uy = dy / d;
+    if (wallAt(this.town, f.x + ux * len, f.y + uy * len)) {
+      // Something has been built in the way since the route was worked out.
+      f.path = null;
+      len *= 0.5;
+      if ((f.dodge = (f.dodge || 0) + 1) > 3 || wallAt(this.town, f.x + ux * len, f.y + uy * len)) {
+        // No way through: give up and think again.
+        f.errand = null; f.dodge = 0; f.hop = null;
+        f.state = 'idle';
+        f.t = rng.range(0.5, 1.5);
+        return;
+      }
+    }
+    // A starving frog drags its feet.
+    const wait = (delay ?? rng.range(0.14, 0.34)) * (isStarving(f) ? 2.2 : 1);
     f.hop = {
-      sx: f.x, sy: f.y, tx: f.x + (dx / d) * len, ty: f.y + (dy / d) * len,
-      t: -(delay ?? rng.range(0.14, 0.34)), dur: 0.34, h: rng.range(20, 30), crouched: false,
+      sx: f.x, sy: f.y, tx: f.x + ux * len, ty: f.y + uy * len,
+      t: -wait, dur: 0.34, h: rng.range(20, 30), crouched: false,
     };
-    f.dirGoal = Math.atan2(dx, dy);
+    f.dirGoal = Math.atan2(ux, uy);
     f.state = 'hop';
   }
 
@@ -300,7 +401,7 @@ export class Sim {
     const u = Math.min(1, h.t / h.dur);
     f.x = lerp(h.sx, h.tx, u);
     f.y = lerp(h.sy, h.ty, u);
-    f.z = 4 * h.h * u * (1 - u);
+    f.z = (h.z0 || 0) * (1 - u) + 4 * h.h * u * (1 - u);
     if (u >= 1) {
       f.z = 0;
       f.sqV += 2.4;
@@ -327,6 +428,7 @@ export class Sim {
     f.dunk = dunk;
     f.ripT = 0.4;
     f.hop = null;
+    f.act = null;
     f.dirGoal = rng.range(-0.5, 0.5);
   }
 
@@ -341,13 +443,19 @@ export class Sim {
       f.ripT = rng.range(0.8, 1.4);
     }
 
-    if (f.t <= 0 && !f.leaving) {
+    if (f.errand && !f.leaving) {
+      // Somewhere to be: swim straight across to the shore nearest it.
+      f.leaving = true;
+      f.padGoal = -1;
+      f.swimTarget = pondEdge(p, pondAngle(p, f.errand.x, f.errand.y), 1.08);
+    } else if (f.t <= 0 && !f.leaving) {
       // Time to get out: paddle to the nearest bit of shore.
       f.leaving = true;
       f.padGoal = -1;
       let th = pondAngle(p, f.x, f.y);
       if (Math.hypot(f.x - p.cx, f.y - p.cy) < 8) th = rng.range(0, TAU);
-      f.swimTarget = pondEdge(p, th, 1.0);
+      // Aim a little past the water's edge, so it is sure to reach the bank.
+      f.swimTarget = pondEdge(p, th, 1.08);
     }
 
     if (f.leaving && pondDepth(p, f.x, f.y) < 0.05) {
@@ -356,6 +464,7 @@ export class Sim {
       f.pond = null;
       f.swimTarget = null;
       f.target = out;
+      f.path = null;
       this.emit('shake', { x: f.x, y: f.y });
       this.nextHop(f, 0.12);
       return;
@@ -456,7 +565,7 @@ export class Sim {
     // grass does not fling it up and over the finger.
     f.airT += dt;
     ragStep(f.rag, dt, {
-      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, drag: f.airT < 0.35 ? 0.86 : 0.985,
+      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, boxes: this.boxes, drag: f.airT < 0.35 ? 0.86 : 0.985,
     });
     this.syncRoot(f);
     f.tag = 0.6;
@@ -464,7 +573,7 @@ export class Sim {
 
   updateAir(f, dt) {
     const fall = -bodyVelocity(f.rag).z; // how fast the body as a whole is coming down
-    const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS });
+    const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS, boxes: this.boxes });
     const t = this.syncRoot(f);
     f.airT += dt;
     const v = bodyVelocity(f.rag);
@@ -480,6 +589,7 @@ export class Sim {
         f.limp = 0.6;
         f.sqV += impact * 0.004;
         f.joy = 2;
+        f.fun = 0.2;
         this.emit('padland', { id: f.id, x: f.x, y: f.y });
         return;
       }
@@ -492,6 +602,7 @@ export class Sim {
       }
       this.emit('splash', { id: f.id, x: t.cx, y: t.cy, strength: clamp(impact / 620, 0.5, 1.3), small: false });
       f.joy = 2;
+      f.fun = 0.2; // a splash in the pond cheers a frog up for a while
       this.emit('joy', { id: f.id });
       this.faceFromBody(f);
       this.enterSwim(f, pond, 0.5);
@@ -502,6 +613,23 @@ export class Sim {
     if (res.wall && f.wallCool <= 0) {
       f.wallCool = 0.3;
       this.emit('bonk', { x: f.x, y: f.y, z: t.cz });
+    }
+
+    if (res.box >= 0) {
+      const b = buildingById(this.town, this.boxes[res.box].id);
+      if (b) {
+        // Thrown at a building: it is given to that building, and bounces off the wall.
+        if (f.thrown && f.hitBox !== b.id) { f.hitBox = b.id; this.useBuilding(f, b); }
+        if (f.wallCool <= 0) { f.wallCool = 0.3; this.emit('thud', { x: f.x, y: f.y, strength: 0.5 }); }
+        // Nothing rests on a roof: it slides off towards the nearest edge.
+        if (res.roof) {
+          const r = rect(b);
+          let dx = f.x - r.mx, dy = f.y - r.my + 12;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.5) { dx /= d; dy /= d; } else { dx = 0; dy = 1; }
+          for (let i = 0; i < N; i++) { f.rag.vel[i * 3] += dx * 520 * dt; f.rag.vel[i * 3 + 1] += dy * 520 * dt; }
+        }
+      }
     }
 
     if (res.impact > 200 && f.hitCool <= 0) {
@@ -544,6 +672,15 @@ export class Sim {
     const rng = this.rng;
     this.syncRoot(f);
     f.z = 0;
+    const b = buildingAt(this.town, f.x, f.y);
+    if (b && b.built && KINDS[b.kind].solid) {
+      const out = this.clearSpot(f.x, f.y);
+      f.x = out.x; f.y = out.y;
+    } else if (b && f.thrown && f.hitBox !== b.id) {
+      // Thrown into an open plot or a building site: it is given to that.
+      this.useBuilding(f, b);
+    }
+    f.thrown = false;
     this.faceFromBody(f);
     f.dirGoal = rng.range(-0.5, 0.5);
     f.limp = 1;
@@ -581,12 +718,209 @@ export class Sim {
     this.emit('thud', { x: f.x, y: f.y, strength: 0.3 });
   }
 
+  // ---- the town ----
+
+  buildingAt(x, y, pad = 0) {
+    return buildingAt(this.town, x, y, pad);
+  }
+
+  // The walls ragdolls bounce off: finished solid buildings, a little inside their plots.
+  refreshBoxes() {
+    this.boxes = this.town.buildings.filter((b) => b.built && KINDS[b.kind].solid).map((b) => {
+      const r = rect(b);
+      return { id: b.id, x0: r.x0 + 12, y0: r.y0 + 12, x1: r.x1 - 12, y1: r.y1 - 10, h: KINDS[b.kind].tall * 0.82 };
+    });
+  }
+
+  // The nearest place to (x, y) that is inside the meadow and not inside a building.
+  clearSpot(x, y) {
+    const pt = clampToBounds({ x, y });
+    const b = wallAt(this.town, pt.x, pt.y, 14);
+    if (!b) return pt;
+    const r = rect(b);
+    // Out through the front if there is room, otherwise the nearest side.
+    const front = { x: clamp(pt.x, r.x0, r.x1), y: r.y1 + 18 };
+    if (front.y < BOUNDS.maxY && !wallAt(this.town, front.x, front.y, 14)) return front;
+    return clampToBounds({ x: pt.x < r.mx ? r.x0 - 18 : r.x1 + 18, y: pt.y });
+  }
+
+  // Marks out a new building. It costs its reeds at once and then has to be built.
+  place(kind, cx, cy) {
+    const check = canPlace(this.town, this.world, kind, cx, cy);
+    if (!check.ok) return null;
+    this.town.reeds -= KINDS[kind].cost;
+    const b = addBuilding(this.town, kind, cx, cy, KINDS[kind].work === 0);
+    const r = rect(b);
+    this.emit('placed', { b: b.id, kind, x: r.mx, y: r.my });
+    if (b.built) this.finish(b);
+    return b;
+  }
+
+  // The last of the work is done.
+  finish(b) {
+    b.built = true;
+    b.progress = 1;
+    this.refreshBoxes();
+    for (const f of this.frogs) {
+      if (f.site === b.id) f.site = null;
+      // Anyone standing where the walls have just gone up steps outside.
+      if (KINDS[b.kind].solid && f.state !== 'held' && f.state !== 'air' && f.state !== 'inside' && wallAt(this.town, f.x, f.y, 6) === b) {
+        const out = this.clearSpot(f.x, f.y);
+        if (f.state === 'act') this.idle(f, 0.2);
+        f.hop = null; f.errand = null;
+        if (f.state === 'hop') { f.state = 'idle'; f.t = 0.2; f.z = 0; }
+        f.x = out.x; f.y = out.y;
+      }
+    }
+    const r = rect(b);
+    this.emit('built', { b: b.id, kind: b.kind, x: r.mx, y: r.my });
+  }
+
+  // Takes a building away. Half its reeds come back, or all of them if it was never finished.
+  remove(id) {
+    const town = this.town;
+    const b = buildingById(town, id);
+    if (!b || b.kind === 'stump') return false;
+    const r = rect(b);
+    for (const f of this.frogs) {
+      if (f.job === id) f.job = null;
+      if (f.site === id) f.site = null;
+      if (f.home === id) {
+        f.home = null;
+        if (f.state === 'inside') this.comeOut(f, b);
+      }
+      if (f.errand && f.errand.b === id) f.errand = null;
+    }
+    town.buildings.splice(town.buildings.indexOf(b), 1);
+    const back = b.built ? Math.floor(KINDS[b.kind].cost / 2) : KINDS[b.kind].cost;
+    town.reeds = Math.min(capacity(town, 'reeds'), town.reeds + back);
+    town.flies = Math.min(capacity(town, 'flies'), town.flies);
+    this.refreshBoxes();
+    this.emit('removed', { b: id, kind: b.kind, x: r.mx, y: r.my });
+    return true;
+  }
+
+  // Gives a frog to a building: a job at a farm, a bed in a house, a hand on a building site.
+  // Returns what happened: 'job', 'home', 'build', 'same' (it was already there), 'full' or 'none'.
+  useBuilding(f, b, quiet = false) {
+    const r = rect(b);
+    const what = this.wouldAccept(f, b);
+    if (what === 'build') {
+      f.site = b.id;
+    } else if (what === 'job') {
+      this.quitJob(f);
+      b.workers.push(f.id);
+      f.job = b.id;
+      f.site = null;
+    } else if (what === 'home') {
+      this.leaveHome(f);
+      b.residents.push(f.id);
+      f.home = b.id;
+    }
+    if (!quiet && what !== 'none') {
+      this.emit(what === 'full' ? 'full' : 'assign', { id: f.id, b: b.id, kind: b.kind, role: what, x: r.mx, y: r.my });
+    }
+    return what;
+  }
+
+  // What dropping this frog on this building would do, without doing it.
+  wouldAccept(f, b) {
+    const k = KINDS[b.kind];
+    if (!b.built) return 'build';
+    if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= k.jobs ? 'full' : 'job';
+    if (k.beds) return f.home === b.id ? 'same' : b.residents.length >= k.beds ? 'full' : 'home';
+    return 'none';
+  }
+
+  quitJob(f) {
+    const b = f.job !== null ? buildingById(this.town, f.job) : null;
+    if (b) b.workers = b.workers.filter((id) => id !== f.id);
+    f.job = null;
+  }
+
+  leaveHome(f) {
+    const b = f.home !== null ? buildingById(this.town, f.home) : null;
+    if (b) b.residents = b.residents.filter((id) => id !== f.id);
+    f.home = null;
+  }
+
+  // The frog stops where it is and gets on with something: eating, working, sleeping.
+  startAct(f, act, face = null) {
+    f.state = 'act';
+    f.act = act;
+    f.hop = null; f.target = null; f.errand = null;
+    f.z = 0;
+    f.sit = false;
+    f.dirGoal = face ? Math.atan2(face.x - f.x, face.y - f.y) : this.rng.range(-0.5, 0.5);
+    if (act.type === 'sleep') f.sqV += 1.2;
+  }
+
+  // Back to standing about, with a moment before it decides what to do next.
+  idle(f, wait) {
+    f.state = 'idle';
+    f.act = null;
+    f.t = wait;
+  }
+
+  goInside(f, b) {
+    f.state = 'inside';
+    f.act = null; f.hop = null; f.target = null;
+    f.z = 0;
+    this.emit('bed', { id: f.id, b: b.id });
+  }
+
+  comeOut(f, b) {
+    if (b) { const d = spot(b, 'door', f.id % 3); f.x = d.x; f.y = d.y; }
+    f.z = 0;
+    f.dirGoal = 0;
+    f.sqV += 2;
+    this.idle(f, this.rng.range(0.3, 1.2));
+    this.emit('wake', { id: f.id, x: f.x, y: f.y });
+  }
+
+  // ---- saving ----
+
+  // Everything needed to carry on later. A frog caught in mid-air or in the hand is
+  // written down as standing where it was.
+  save() {
+    const t = this.town;
+    return {
+      v: 1, seed: this.seed, rng: this.rng.getState(), time: this.time,
+      town: {
+        day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, nextId: t.nextId,
+        buildings: t.buildings.map((b) => ({ ...b, workers: [...b.workers], residents: [...b.residents] })),
+      },
+      frogs: this.frogs.map((f) => ({
+        id: f.id, name: f.name, hue: f.hue, sat: f.sat, light: f.light, pattern: f.pattern, size: f.size, pitch: f.pitch,
+        x: f.x, y: f.y, dir: f.dir, inside: f.state === 'inside',
+        food: f.food, rest: f.rest, mood: f.mood, fun: f.fun, job: f.job, home: f.home, site: f.site, rough: f.rough,
+        skill: { ...f.skill }, born: f.born,
+      })),
+    };
+  }
+
+  restore(data) {
+    const t = this.town;
+    Object.assign(t, {
+      day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
+      buildings: data.town.buildings.map((b) => ({ ...b, workers: [...b.workers], residents: [...b.residents] })),
+    });
+    this.time = data.time || 0;
+    this.rng.setState(data.rng);
+    for (const o of data.frogs) {
+      const { inside, ...own } = o;
+      const f = this.addFrog({ ...newLife(this.rng, t.day), ...own, skill: { ...own.skill }, blink: this.rng.range(1, 4), age: this.rng.range(0, 10) });
+      if (inside && buildingById(t, f.home)) f.state = 'inside';
+    }
+    this.rng.setState(data.rng);
+  }
+
   // ---- frogs bumping into each other ----
 
   // Which frogs have bodies out on the meadow that others can hit.
   // Swimmers are low in the water and out of the way.
   touchable(f) {
-    return f.state !== 'swim';
+    return f.state !== 'swim' && f.state !== 'inside';
   }
 
   // A frog that is a loose ragdoll, flying, flopping or dangling from the finger.
@@ -603,6 +937,7 @@ export class Sim {
     f.airT = 0; f.restT = 0; f.hitCool = 0.12; f.wallCool = 0;
     f.skips = 0; f.bounces = 0; f.hard = false; f.rebT = 0;
     f.limp = 0; f.sit = false; f.wave = 0;
+    f.act = null; f.errand = null; f.path = null; f.thrown = false; f.hitBox = null;
   }
 
   collide() {

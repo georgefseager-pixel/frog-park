@@ -103,7 +103,7 @@ Mood and urgent needs show as small icons above a frog's head: a smile or frown,
 Frogs fall in love without help, and the player can speed it up by dropping one frog onto another.
 
 - **Falling in love.** Two single, unrelated adults can fall for each other when they spend time together and both are in a decent mood. Workmates and neighbours pair up most often.
-- **Matchmaking.** Dropping one frog on another introduces them. Some pairs click and some do not, and a mismatch ends in a comic slap. Traits hint at who suits whom.
+- **Matchmaking.** Setting one frog down beside another introduces them. Dropping it right on top just knocks them both over. Some pairs click and some do not, and a mismatch ends in a comic slap. Traits hint at who suits whom.
 - **Courtship.** A courting frog croaks a serenade at the pond at dusk and brings gifts of flies.
 - **Couples.** A couple moves into one house and both get a mood bonus while the other is alive.
 - **Babies.** A happy, fed couple lays 1 to 3 eggs in a nursery pond in spring and summer. Each nursery pond holds a fixed number of eggs and tadpoles, so ponds and housing set the population limit.
@@ -377,6 +377,26 @@ The game is built in seven steps, and each step ends with something playable on 
 5. **Rabbits.** Raids with warnings, the four rabbit types, hedges, watchtowers, guards, snares, the alarm bell, flicking, damage and repair. *Done when:* a raid is tense, readable and survivable.
 6. **Shape.** Town sizes and unlocks, the first ten minutes, milestones, the frog book, collapse and rebuilding, and a balancing pass by machine. *Done when:* a new player can start cold and play for an hour without help.
 7. **Polish.** Final art, sound and music, phone buzz, home-screen install, save export, and speed checks on real phones. *Done when:* it is ready to hand to friends.
+
+**Where the build is.** Steps 1 and 2 are done. Step 2 settled these starting values and rules, all open to tuning:
+
+- **The grid.** Squares are a twentieth of the meadow's width, so it is 20 squares across and 36 deep. A house, larder or reed bed takes 2 by 2 squares and a bug farm 3 by 2. Buildings cannot go on water or off the meadow, and houses, larders and the stump need a clear patch in front for their door.
+- **The camp starts with** the town stump, 6 frogs, 12 flies and 40 reeds, early on day 1. The stump holds 15 flies and 40 reeds.
+
+| Building | Cost in reeds | Building time | What it does |
+| --- | --- | --- | --- |
+| Bug farm | 8 | 28 frog-seconds | 2 bug catchers, each makes a fly every 17 seconds |
+| Reed bed | 5 | 20 frog-seconds | 2 reed cutters, each cuts a reed every 13 seconds |
+| Mushroom house | 10 | 36 frog-seconds | Beds for 2 |
+| Larder | 12 | 36 frog-seconds | Holds 40 more flies and stops them spoiling |
+
+- **Building.** Placing a plan costs its reeds at once. Up to four frogs with no job build it, and dropping a frog on a plan sends it to help. Removing a building gives back half its reeds, or all of them if it was never finished.
+- **Work.** Frogs work from just after dawn until late afternoon. A frog works faster when it is happy and its skill grows, one level for every 5 minutes on the job, each level 25% faster. A starving frog works at half speed. Work stops when the store is full.
+- **Food.** A frog goes from full to empty in 6 minutes, eats when it is under half full, and a meal is one fly. Without a larder, a quarter of the town's flies spoil each night.
+- **Sleep.** At dusk every frog heads to bed. A frog with no home moves into any free bed by itself; with none free it sleeps on the grass, which rests it less well and lowers its mood. A frog that is very tired naps wherever it is.
+- **Mood** drifts towards a target set by food, rest, a home and fun such as tossing and swimming.
+- **Saving** happens at dawn, after every change the player makes, every 30 seconds of play, and when the game is put away.
+- **Thrown frogs** that hit a building are given to it, then bounce off. A gentle drop does the same without the bump. A tap never gives a frog a job.
 
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 

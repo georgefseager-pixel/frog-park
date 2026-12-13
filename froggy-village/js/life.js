@@ -1,0 +1,269 @@
+// A frog's day: getting hungry and tired, and deciding where to go and what to do there.
+// Nothing here draws or touches the page.
+import { clamp } from './rng.js';
+import {
+  KINDS, dayFrac, isBedtime, isWorkTime, WORK_TO, rect, spot, buildingById, capacity,
+} from './town.js';
+
+const HUNGRY = 0.55;     // a frog goes to eat when its food drops below this
+const MEAL = 0.45;       // how much one fly fills it up
+const STARVING = 0.06;
+const FOOD_TIME = 360;   // seconds from full to empty
+const REST_TIME = 230;   // seconds awake from fresh to worn out
+const BED_SLEEP = 50;    // seconds asleep in a bed to be fresh again
+const ROUGH_SLEEP = 75;  // sleeping outside is slower
+const LEVEL_TIME = 300;  // seconds of work to gain a skill level
+export const MAX_LEVEL = 5;
+const BUILDERS = 4;      // how many frogs can work on one building site at once
+
+// What each new frog starts with.
+export function newLife(rng, day) {
+  return {
+    food: rng.range(0.6, 0.85), rest: rng.range(0.8, 1), mood: 0.6, fun: 0,
+    job: null, home: null, site: null, rough: false, skill: {},
+    born: day - rng.int(12, 26),
+    errand: null, act: null, errandT: 0, dodge: 0,
+  };
+}
+
+export const asleep = (f) => f.state === 'inside' || (f.state === 'act' && f.act.type === 'sleep');
+export const skillLevel = (f, kind) => Math.min(MAX_LEVEL, 1 + Math.floor((f.skill[kind] || 0) / LEVEL_TIME));
+export const isStarving = (f) => f.food < STARVING;
+
+// How fast this frog works: happy, fed and practised frogs are quicker.
+export function workRate(f, kind) {
+  return (0.6 + 0.5 * f.mood) * (isStarving(f) ? 0.5 : 1) * (1 + 0.25 * (skillLevel(f, kind) - 1));
+}
+
+export function moodWord(f) {
+  return f.mood > 0.7 ? 'Happy' : f.mood > 0.45 ? 'Fine' : f.mood > 0.25 ? 'Glum' : 'Miserable';
+}
+
+// The one thing a frog most wants the player to notice, for the icon over its head.
+export function worry(f) {
+  if (asleep(f)) return 'sleep';
+  if (f.food < 0.3) return 'hungry';
+  if (f.rest < 0.12) return 'tired';
+  if (f.mood < 0.25) return 'sad';
+  return null;
+}
+
+export function updateNeeds(sim, f, dt) {
+  const sleeping = asleep(f);
+  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1));
+  if (!sleeping) f.rest = Math.max(0, f.rest - dt / REST_TIME);
+  if (f.fun > 0) f.fun = Math.max(0, f.fun - dt / 120);
+  const home = f.home !== null && buildingById(sim.town, f.home);
+  let want = 0.45 + f.fun;
+  want += f.food > 0.35 ? 0.2 : isStarving(f) ? -0.3 : 0;
+  want += home ? 0.15 : 0;
+  want += f.rough ? -0.15 : 0;
+  want += f.rest > 0.3 ? 0.1 : -0.1;
+  f.mood += (clamp(want, 0, 1) - f.mood) * Math.min(1, dt / 40);
+}
+
+// ---- deciding what to do ----
+
+function go(sim, f, type, b, at) {
+  f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null };
+  f.errandT = 0;
+  f.dodge = 0;
+  f.sit = false;
+  f.target = { x: at.x, y: at.y };
+  f.path = null;
+  sim.nextHop(f, 0.1);
+}
+
+const near = (f, list) => {
+  let best = null, bestD = Infinity;
+  for (const b of list) {
+    const r = rect(b);
+    const d = Math.hypot(r.mx - f.x, r.my - f.y);
+    if (d < bestD) { best = b; bestD = d; }
+  }
+  return best;
+};
+
+// How many frogs are already building, or on their way to build, at this site.
+function buildersAt(sim, b, except) {
+  let n = 0;
+  for (const o of sim.frogs) {
+    if (o === except) continue;
+    if ((o.errand && o.errand.type === 'build' && o.errand.b === b.id) || (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id)) n++;
+  }
+  return n;
+}
+
+function freeBuildSlot(sim, b, f) {
+  const used = new Set();
+  for (const o of sim.frogs) {
+    if (o === f) continue;
+    if (o.errand && o.errand.type === 'build' && o.errand.b === b.id) used.add(o.errand.slot);
+    if (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id) used.add(o.act.slot);
+  }
+  for (let s = 0; s < BUILDERS; s++) if (!used.has(s)) return s;
+  return -1;
+}
+
+// Picks the frog's next errand and sets it going. Returns false when the frog has
+// nothing it needs to do, and is free to wander, croak or sit.
+export function plan(sim, f) {
+  const town = sim.town;
+  const rng = sim.rng;
+
+  // Night: home to bed, or failing that, a patch of grass near the stump.
+  if (isBedtime(town)) {
+    let home = f.home !== null ? buildingById(town, f.home) : null;
+    if (!home || !home.built) {
+      f.home = null;
+      // A frog with no bed takes any that is free.
+      home = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds));
+      if (home) sim.useBuilding(f, home, true);
+    }
+    if (home) { go(sim, f, 'bed', home, spot(home, 'door', f.id)); return true; }
+    const stump = town.buildings.find((b) => b.kind === 'stump');
+    if (stump) {
+      const r = rect(stump);
+      if (Math.hypot(f.x - r.mx, f.y - (r.y1 + 60)) > 150) {
+        go(sim, f, 'rough', null, sim.clearSpot(r.mx + rng.range(-110, 110), r.y1 + rng.range(30, 110)));
+        return true;
+      }
+    }
+    sim.startAct(f, { type: 'sleep', nap: false });
+    return true;
+  }
+
+  // Worn out in the daytime: nap on the spot.
+  if (f.rest < 0.08) { sim.startAct(f, { type: 'sleep', nap: true }); return true; }
+
+  // Hungry, and there is something to eat.
+  if (f.food < HUNGRY && town.flies > 0) {
+    const store = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].flies));
+    if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
+  }
+
+  // Sent to a building site by the player: stay on it until it is finished.
+  if (f.site !== null) {
+    const site = buildingById(town, f.site);
+    if (site && !site.built) {
+      const slot = freeBuildSlot(sim, site, f);
+      if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot)); f.errand.slot = slot; return true; }
+    } else f.site = null;
+  }
+
+  if (isWorkTime(town)) {
+    const job = f.job !== null ? buildingById(town, f.job) : null;
+    if (job && job.built) {
+      const slot = Math.max(0, job.workers.indexOf(f.id));
+      go(sim, f, 'work', job, spot(job, 'work', slot));
+      return true;
+    }
+    if (!job) {
+      f.job = null;
+      // Idle hands help: frogs with no job pitch in at the nearest building site.
+      const sites = town.buildings.filter((b) => !b.built && buildersAt(sim, b, f) < BUILDERS);
+      const site = near(f, sites);
+      if (site) {
+        const slot = freeBuildSlot(sim, site, f);
+        if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot)); f.errand.slot = slot; return true; }
+      }
+    }
+  }
+  return false;
+}
+
+// The frog has reached the place its errand was taking it.
+export function arrive(sim, f) {
+  const e = f.errand;
+  f.errand = null;
+  f.dodge = 0;
+  const b = e.b !== null ? buildingById(sim.town, e.b) : null;
+  const stay = (act) => { sim.startAct(f, act, e.face); };
+  switch (e.type) {
+    case 'eat':
+      if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
+      break;
+    case 'work':
+      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)) });
+      break;
+    case 'build':
+      if (b && !b.built) return stay({ type: 'build', b: b.id, slot: e.slot });
+      break;
+    case 'bed':
+      if (b && b.built && f.home === b.id && isBedtime(sim.town)) return sim.goInside(f, b);
+      break;
+    case 'rough':
+      return stay({ type: 'sleep', nap: false });
+    default:
+  }
+  sim.idle(f, 0.3);
+}
+
+// A frog standing at its spot, getting on with something.
+export function updateAct(sim, f, dt) {
+  const town = sim.town, a = f.act;
+  const b = a.b !== undefined ? buildingById(town, a.b) : null;
+  switch (a.type) {
+    case 'eat':
+      a.t -= dt;
+      if (a.t > 0) return;
+      if (town.flies > 0) {
+        town.flies--;
+        f.food = Math.min(1, f.food + MEAL);
+        f.sqV += 1.2;
+        sim.emit('eat', { id: f.id, x: f.x, y: f.y });
+      }
+      break;
+    case 'work': {
+      if (!b || !b.built || f.job !== b.id) break;
+      const k = KINDS[b.kind];
+      if (!isWorkTime(town) || f.rest < 0.08 || (f.food < 0.3 && town.flies > 0)) break;
+      f.skill[b.kind] = (f.skill[b.kind] || 0) + dt;
+      b.make += (dt * workRate(f, b.kind)) / k.every;
+      if (b.make >= 1) {
+        if (town[k.makes] < capacity(town, k.makes)) {
+          town[k.makes]++;
+          b.make -= 1;
+          b.stalled = false;
+          f.sqV += 1;
+          sim.emit('produce', { what: k.makes, b: b.id, id: f.id, x: f.x, y: f.y });
+        } else {
+          // Nowhere to put it.
+          b.make = 1;
+          b.stalled = true;
+        }
+      }
+      return;
+    }
+    case 'build': {
+      if (!b || b.built) break;
+      if (f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && town.flies > 0)) break;
+      // A site the player dropped the frog on keeps it past the end of the working day, until dusk.
+      if (f.site !== b.id && dayFrac(town) >= WORK_TO) break;
+      b.progress += (dt * workRate(f, 'build')) / KINDS[b.kind].work;
+      f.skill.build = (f.skill.build || 0) + dt;
+      if (b.progress >= 1) sim.finish(b);
+      return;
+    }
+    case 'sleep':
+      f.rest = Math.min(1, f.rest + dt / ROUGH_SLEEP);
+      if (a.nap ? f.rest > 0.5 : (!isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
+        if (!a.nap) f.rough = true;
+        break;
+      }
+      return;
+    default:
+  }
+  sim.idle(f, sim.rng.range(0.2, 0.6));
+}
+
+// Tucked up indoors for the night.
+export function updateInside(sim, f, dt) {
+  const town = sim.town;
+  const home = buildingById(town, f.home);
+  f.rest = Math.min(1, f.rest + dt / BED_SLEEP);
+  if (!home || !home.built || (!isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
+    f.rough = false;
+    sim.comeOut(f, home);
+  }
+}
