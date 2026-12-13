@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 8: Feel**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 9: Ship**, the last of the plan.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -17,7 +17,7 @@ It's a phone game: touch only, upright or sideways.
 | Zoom | Pinch |
 | Talk, examine, go through a door, take your seat | The button that appears bottom right |
 | Read on | Tap anywhere |
-| Menu | ☰ top right (graphics level, sound, music, tips, full screen, start again) |
+| Menu | ☰ top right (graphics level, sound, music, tips, battery saver, full screen, start again) |
 
 Progress saves by itself (where you are, the time, what you've read, your skills and merit).
 
@@ -28,7 +28,40 @@ run time, so it works anywhere that serves web pages:
   Screen**. Installed, it opens full screen like any other game and plays with no signal.
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
-phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+phone holds a steady frame rate. The menu can pin it to *high* or *low*. **Battery saver**
+holds the game to 30 frames a second.
+
+**Putting it in the app stores** (optional, and it needs your developer accounts): the game is
+already an installable web app with a full icon set (`icons/icon-1024.png` is the store icon),
+so the simplest route is [PWABuilder](https://www.pwabuilder.com): give it the game's address
+and it packages an Android app for Google Play (a Trusted Web Activity, so updates still come
+straight from the website) and an Xcode project for the App Store. Apple reviews wrapped web
+apps more strictly than Google; the game's offline play and full-screen touch controls are
+what they look for.
+
+## What's in Phase 9 — ship
+<img src="icons/icon-512.png" width="160" align="right" alt="The app icon: the faceless statue of the Unseeing, haloed by the rose window">
+
+- **An app icon**, rendered from the game itself: the faceless bronze hood of the Unseeing,
+  haloed by the Great Hall's rose window at night. A full set: 1024 for the stores, 512 and 192,
+  maskable versions for Android's shaped icons, the iPhone home-screen icon, favicons.
+- **Balance.** Simulated years showed the cull was close to impossible to survive: the other
+  students' scores ran up towards perfect by the second term. Now the year averages about 0.4
+  at the start and 0.55 at the end, each student has a lasting drive (some work, some coast),
+  and the field spreads out. Averaging *poor* in lessons gets you culled by the second term;
+  *adequate* keeps you mid-table; *excellent* puts you at the top. Skipping lessons still costs
+  about ten merit a time.
+- **Battery**: the world is drawn four times a second behind the journal and twelve behind the
+  menu (both pause the game), and the *Battery saver* option holds play to 30 frames a second.
+  Sound already stops when you leave the app.
+- **Saves you can't lose**: the game saves the moment you leave the app (a phone may close it
+  in the background), keeps a second copy from the start of each day that it falls back on if
+  the save is ever damaged, and carries a version number with a step for each change, so a
+  year begun in an older build opens in a newer one.
+- **Checked**: offline play with the network cut (all 44 files cached, icons included); 30 draw
+  calls and 23k triangles in the busiest scene; about 0.1 ms of game logic per frame; a whole
+  year's save is under 30 KB. The statue's face is a void again (the bronze showed through), and
+  crows sit properly on its shoulders.
 
 ## What's in Phase 8 — feel
 The Academy now has weather, birds, a score and a voice, and it teaches you itself.

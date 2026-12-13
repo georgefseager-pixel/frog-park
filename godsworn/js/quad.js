@@ -189,7 +189,7 @@ GW.world.register((function () {
     P.add(new THREE.SphereGeometry(0.64, 7, 5), 0, 5.12, 0, COL.bronze, { sx: 1.15, sy: 0.62, sz: 0.85 });
     P.add(new THREE.SphereGeometry(0.44, 7, 6), 0, 5.72, 0.02, COL.bronze, { sy: 1.18, sz: 1.08 });   // hood
     P.add(new THREE.ConeGeometry(0.3, 0.5, 5), 0, 6.3, -0.1, COL.bronze, { rx: -0.5 });
-    P.add(new THREE.CircleGeometry(0.27, 7), 0, 5.68, 0.445, 0x040405, { sy: 1.3, jitter: 0 });       // no face
+    P.add(new THREE.CircleGeometry(0.27, 7), 0, 5.68, 0.508, 0x040405, { sy: 1.3, jitter: 0 });       // no face
     for (const s of [-1, 1]) {
       P.limb(V(s * 0.6, 5.0, 0.1), V(s * 0.42, 4.45, 0.45), 0.2, 0.16, COL.bronze, 5);
       P.limb(V(s * 0.42, 4.45, 0.45), V(s * 0.06, 4.38, 0.62), 0.15, 0.1, COL.bronze, 5);

@@ -42,6 +42,7 @@ GW.SAVE_KEY = "godsworn.save.v1";
 GW.newState = function () {
   return {
     version: 1,
+    schema: 9,                   // what's saved has changed over time: see MIGRATE
     seed: (Math.random() * 0xffffffff) >>> 0,
     day: 1,
     minutes: 16 * 60,            // minutes since midnight; you arrive mid-afternoon
@@ -66,17 +67,41 @@ GW.newState = function () {
 };
 GW.state = GW.newState();
 GW.hasSave = function () {
-  try { return !!localStorage.getItem(GW.SAVE_KEY); } catch (e) { return false; }
+  try { return !!(localStorage.getItem(GW.SAVE_KEY) || localStorage.getItem(GW.SAVE_KEY + ".bak")); } catch (e) { return false; }
 };
+// Saving: the year, and once a day a second copy, so a save that's cut off
+// half-written (a phone killing the app mid-save) can't lose the year.
+let backedUp = -1;
 GW.save = function () {
-  try { localStorage.setItem(GW.SAVE_KEY, JSON.stringify(GW.state)); } catch (e) { /* private mode: play on unsaved */ }
+  try {
+    const json = JSON.stringify(GW.state);
+    localStorage.setItem(GW.SAVE_KEY, json);
+    if (GW.state.day !== backedUp && GW.state.arrived) { localStorage.setItem(GW.SAVE_KEY + ".bak", json); backedUp = GW.state.day; }
+  } catch (e) { /* private mode or full: play on unsaved */ }
 };
+// Each change to what's saved gets a step here, so an old year opens in a new
+// build: SCHEMA is the latest, and a save carries the one it was made under.
+GW.SCHEMA = 9;
+const MIGRATE = {
+  // up to Phase 8 nothing needed more than the defaults filled in below; tips
+  // (Phase 8) hold back for a year already past its first day (tutor.js)
+  9(d) { d.settings = d.settings || {}; if (d.settings.saver == null) d.settings.saver = false; },
+};
+function readSave(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data && data.version === 1 && typeof data.day === "number" ? data : null;
+  } catch (e) { return null; }
+}
 GW.load = function () {
   try {
-    const raw = localStorage.getItem(GW.SAVE_KEY);
-    if (!raw) return false;
-    const data = JSON.parse(raw);
-    if (!data || data.version !== 1) return false;
+    let data = readSave(GW.SAVE_KEY);
+    if (!data) { data = readSave(GW.SAVE_KEY + ".bak"); if (data) console.warn("The save was damaged; opened yesterday's copy"); }
+    if (!data) return false;
+    for (let v = (data.schema || 1) + 1; v <= GW.SCHEMA; v++) if (MIGRATE[v]) MIGRATE[v](data);
+    data.schema = GW.SCHEMA;
     const fresh = GW.newState();
     GW.state = Object.assign(fresh, data);
     GW.state.settings = Object.assign(GW.newState().settings, data.settings || {});
@@ -89,7 +114,8 @@ GW.load = function () {
   } catch (e) { return false; }
 };
 GW.wipe = function () {
-  try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* nothing to wipe */ }
+  try { localStorage.removeItem(GW.SAVE_KEY); localStorage.removeItem(GW.SAVE_KEY + ".bak"); } catch (e) { /* nothing to wipe */ }
+  backedUp = -1;
   const settings = GW.state.settings;
   GW.state = GW.newState();
   GW.state.settings = settings;

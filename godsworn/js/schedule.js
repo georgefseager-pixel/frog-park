@@ -160,10 +160,18 @@ GW.school = (function () {
 
   // ---------- The Standing ----------
   // how a student did in a lesson: their skill, the day's luck, their temper
+  // Balanced (Phase 9) so that a player who does about as well as an "adequate"
+  // verdict sits mid-table, the cull takes those who do poorly or stay away,
+  // and nobody has to be perfect: the year averages about 0.4 at the start
+  // and 0.55 by the end, spread by talent and the day's luck.
+  // drive: some students work, some coast, all year (from the seed, so it
+  // spreads the Standing out rather than bunching everyone in the middle)
+  const drive = (st) => st.drive != null ? st.drive : (st.drive = (GW.rng((GW.cast.seed ^ (st.id * 7919 + 13)) >>> 0)() - 0.5) * 0.36);
   function npcScore(st, subject, r) {
-    const base = st.skills[subject] / 40;
-    return GW.clamp(base * 0.7 + r() * 0.55 - 0.05, 0, 1);
+    return GW.clamp(0.28 + st.skills[subject] / 100 * 0.6 + drive(st) + (r() - 0.5) * 0.4, 0, 1);
   }
+  const npcGrowth = (sc) => Math.round(1.5 + sc * 3.5);
+  api.npcScore = npcScore;
   // Settle every day up to (not including) today, then redraw the board
   api.tally = function () {
     const s = GW.state;
@@ -180,7 +188,7 @@ GW.school = (function () {
           if (api.where(st, d, b).lesson) {
             const sc = npcScore(st, l, r);
             s.merits[st.id] = (s.merits[st.id] || 0) + Math.round(sc * 10) + 2;
-            st.skills[l] = Math.min(100, st.skills[l] + Math.round(2 + sc * 5));
+            st.skills[l] = Math.min(100, st.skills[l] + npcGrowth(sc));
           } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
         }
       }
@@ -217,7 +225,7 @@ GW.school = (function () {
       for (const st of GW.cast.students) for (const b of [B.morning, B.afternoon]) {
         const l = api.lesson(d, b, st.section);
         const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
-        if (api.where(st, d, b).lesson) st.skills[l] = Math.min(100, st.skills[l] + Math.round(2 + npcScore(st, l, r) * 5));
+        if (api.where(st, d, b).lesson) st.skills[l] = Math.min(100, st.skills[l] + npcGrowth(npcScore(st, l, r)));
       }
     }
   };

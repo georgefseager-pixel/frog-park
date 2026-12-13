@@ -30,7 +30,7 @@ GW.crows = (function () {
   for (const s of [-1, 1]) for (const i of [1, 3, 4, 7, 9]) perch(s * 21.82, 4.55, -22 + 4 * i, "mid");               // cloister buttresses
   for (const [x, z, h] of [[12.5, -10.5, 3.6], [-11, -12.5, 4.2], [-14.5, 14, 3.4], [16.5, 15.5, 3.9]]) perch(x, h + 0.02, z, "mid");   // dead trees
   for (const [x, z] of [[9, 3.6], [9, -3.6], [-9, 3.6], [-9, -3.6]]) perch(x - 0.6, 0.58, z, "low");                  // bench seats
-  for (const s of [-1, 1]) perch(s * 0.56, 5.5, 0.0, "mid");                                                           // the Unseeing's shoulders
+  for (const s of [-1, 1]) perch(s * 0.42, 5.2, 0.3, "mid");                                                          // the Unseeing's shoulders
   for (const [x, z] of [[10, 8], [15, 6], [7, 15], [-12, 9], [-6, 16], [-15, 5], [11, -14], [16, -7], [-9, -16], [-16, -10]]) perch(x, 0.03, z, "ground");   // the lawns
 
   // ---------- the bird ----------

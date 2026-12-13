@@ -305,10 +305,16 @@ Decisions made on the way:
 - Tutorial: ten contextual tips on the first day, each pointing at its control and shown once;
   Tips on/off
 
-### Phase 9 — Ship
-- Performance and battery on real phones; install-to-home-screen and offline play
-- Balance, playtests, save migration
-- Optional: wrap for the app stores
+### Phase 9 — Ship ✅
+- App icon rendered from the game (the Unseeing, haloed by the rose window); full icon set
+- Balance from simulated years: NPC lesson and trial scores recalibrated, a lasting drive per
+  student; the score you need is now a gentle slope, not a cliff
+- Battery: frame caps behind the journal and menu, Battery saver (30 fps)
+- Saves: written on leaving the app, a daily backup copy, schema numbers with migrations
+- Offline and install checked; performance measured (draw calls, triangles, logic time, save size)
+- App stores: documented (PWABuilder); needs the owner's developer accounts
+- Still worth doing with real people: playtests on real phones (only a person can tell whether
+  the mini-games feel fair, and only a real phone shows the true frame rate and battery drain)
 
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
