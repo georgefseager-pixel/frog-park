@@ -39,7 +39,13 @@ GW.anim = (function () {
   function create(model) {
     const J = model.userData;
     const a = { J, base: {}, phase: 0, move: 0, run: 0, t: Math.random() * 20, w: {}, lookY: 0, lookX: 0, gest: 0, cut: 0 };
-    for (const k of JOINTS) a.base[k] = J[k].rotation.clone();
+    // the rest pose is the one the model was built in, not whatever it was last left doing:
+    // models are kept and used again, and one last seen sitting would otherwise "rest" with its legs folded
+    const rest = J.restPose || (J.restPose = {});
+    for (const k of JOINTS) {
+      if (rest[k]) J[k].rotation.copy(rest[k]); else rest[k] = J[k].rotation.clone();
+      a.base[k] = rest[k].clone();
+    }
     // how high the hips are when standing (to lower them onto a seat)
     const pos = model.position.clone(), rot = model.rotation.y;
     model.position.set(0, 0, 0); model.rotation.y = 0; model.updateMatrixWorld(true);
