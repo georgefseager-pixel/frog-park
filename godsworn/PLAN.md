@@ -360,6 +360,11 @@ After "can characters who like you lie for you?", "being called to trial felt ar
 - Strangers introduce themselves; more approaches; much more everyday dialogue.
 - Stand up for events; crowds gather for the trial and funerals; fast-forward for everyone.
 
+### Seventh playtest pass ✅
+After "there's a lot to keep track of; make the UI more user friendly":
+- A "Now" sheet behind the clock (next duty, dangers with advice, who's looking for you, standing favours, the day's bells, what's coming).
+- The clock shows the worst danger and a "+N" count; name tags lead with your tie to the person; a tip points at the clock.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

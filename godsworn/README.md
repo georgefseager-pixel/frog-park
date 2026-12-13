@@ -48,6 +48,23 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## The day at a glance (seventh playtest)
+- **Tap the clock.** The clock now has a ▾, and tapping it pauses the game and opens a single sheet that answers "what am I supposed to be doing?":
+  - **Now:** your next duty, what to do about it ("Follow the ▼ marker to the schoolroom… on time until 07:30", or how long until the doors shut if you're late), and when the next bell rings.
+  - **Hanging over you:** every danger, each with advice:
+    - blood on you, or a bloody knife up your sleeve;
+    - who has talked to the proctors, when the inquest sits, and who to find before then;
+    - witnesses still making up their minds;
+    - the proctors' interest, and anyone who means you harm;
+    - what a sworn friend asked of you and by when, and a jealous lover.
+  - **Looking for you:** who would come up to you, and why (wants your company, sweet on you, wants to fight, wants to make peace, a real enemy with something to say), and where they probably are. In the first fortnight, it also says how many of the year you haven't met yet.
+  - **On your side:** favours that are standing: who'll vouch for you, answer at roll call, or keep watch tonight.
+  - **Today's bells:** the whole day, with your lessons and where they are. Each is marked now, done, late, covered or missed.
+  - **Coming:** the next trial and the cull, and where you stand against the cull line.
+- **A tidier clock.** It shows only the worst thing hanging over you, with a "+2" badge if there's more.
+- **Name tags say what matters.** Over the person you're facing, the tag leads with what they are to you, then how they feel: "Your lover · fond of you", "Saw what you did · wary", "Told the proctors", "Sworn to you", "Means you harm".
+- A first-day tip points at the clock.
+
 ## Allegiances at the inquest, people who come to you, and events that get you up (sixth playtest)
 - **Who saw it matters.** Each witness to a killing makes up their mind by the next bell, by how they feel about you and about the dead:
   - Too frightened of you: they say nothing.
@@ -461,6 +478,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
+| `js/now.js` | The day at a glance: tap the clock for what's next, what's hanging over you, who's looking for you, the day's bells and what's coming |
 | `js/court.js` | The court: the case, the balance and the verdict at the top of the screen during an inquest or trial |
 | `js/who.js` | Who's who: profile cards at the top of the screen for the people in a conversation or an event |
 | `js/prologue.js` | The guided first day: the cousin at the gate, the note, the welcome supper (rival, ally, the cup), meeting the year |

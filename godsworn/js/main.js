@@ -211,7 +211,7 @@
       try { sessionStorage.setItem("gw-updated", "1"); } catch (e) { /* fine */ }
       location.reload();
     });
-    const safe = () => mode === "title" || mode === "play" || mode === "menu" || mode === "journal" || mode === "ended";
+    const safe = () => mode === "title" || mode === "play" || mode === "menu" || mode === "journal" || mode === "now" || mode === "ended";
     const apply = () => {
       if (!waiting) return;
       if (!safe()) { setTimeout(apply, 1000); return; }      // finish the lesson or conversation first
@@ -324,6 +324,14 @@
     mode = "journal"; GW.ui.show("hint", false); GW.journal.show(); remember(); GW.fx.play("page");
   });
   GW.journal.onClose = () => { mode = "play"; GW.input.clear(); };
+  // the clock: tap it for the day at a glance
+  GW.ui.el("clock").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
+    e.preventDefault(); e.stopPropagation();
+    if (mode !== "play") return;
+    mode = "now"; GW.ui.show("hint", false); GW.now.show(); remember();
+    GW.tutor.note("nowOpened");
+  });
+  GW.now.onClose = () => { mode = "play"; GW.input.clear(); };
   function remember() {
     const st = GW.state.player;
     if (!GW.player.held) { st.x = GW.player.pos.x; st.z = GW.player.pos.z; st.yaw = GW.player.yaw; }
@@ -377,7 +385,7 @@
     }
     GW.wipe(); try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ } location.reload();
   });
-  const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal" || mode === "lesson";
+  const inGame = () => mode === "play" || mode === "card" || mode === "menu" || mode === "talk" || mode === "journal" || mode === "now" || mode === "lesson";
   addEventListener("visibilitychange", () => {
     if (document.hidden) { if (inGame()) remember(); } else if (inGame()) stayAwake();
   });
@@ -407,7 +415,7 @@
   // drawing; the menu pauses everything; and the battery saver holds the game
   // to 30 frames a second.
   let lastStep = 0;
-  const frameCap = () => mode === "journal" ? 4 : mode === "menu" ? 12 : GW.state.settings.saver ? 30 : 0;
+  const frameCap = () => mode === "journal" || mode === "now" ? 4 : mode === "menu" ? 12 : GW.state.settings.saver ? 30 : 0;
   function frame(now) {
     requestAnimationFrame(frame);          // first: whatever goes wrong below, the next frame still comes
     const cap = frameCap();
@@ -517,12 +525,15 @@
       GW.journal.update();
       if (GW.input.takeMenu()) GW.journal.close();
       GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
+    } else if (mode === "now") {
+      if (GW.input.takeMenu()) GW.now.close();
+      GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
     } else if (mode === "menu") {
       if (GW.input.takeMenu()) closeMenu();
       GW.input.takeAct(); GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeTap();
     }
 
-    if (mode !== "menu" && mode !== "journal") {
+    if (mode !== "menu" && mode !== "journal" && mode !== "now") {
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       // while you sit a while, everyone else goes by in fast-forward too (in steps, so nobody walks through a wall)

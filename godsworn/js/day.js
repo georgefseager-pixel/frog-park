@@ -10,7 +10,7 @@
 
 GW.day = (function () {
   const api = {};
-  let el = {}, taskT = 0, lastTask = "", oobHinted = false;
+  let el = {}, taskT = 0, lastTask = "", lastWarn = "", oobHinted = false;
   const setMode = (m) => GW.setMode(m);
   const S = () => GW.school;
 
@@ -413,9 +413,14 @@ GW.day = (function () {
       if (t.text !== lastTask) { el["clock-task"].textContent = t.text; lastTask = t.text; }
       el["clock-task"].classList.toggle("urgent", !!t.urgent);
       // what's hanging over you
-      const bl = GW.state.blood, W = GW.lines.blood.status;
-      const warn = !bl ? "" : bl.bloody ? W.blood : GW.blood.toldLine() || (bl.knifeBloody && bl.knife === "carried" ? W.knife : bl.suspicion >= 30 ? W.heat : bl.warned && bl.intent ? W.hunted : "");
-      if (el["clock-warn"].textContent !== warn) { el["clock-warn"].textContent = warn; GW.ui.show("clock-warn", !!warn); }
+      // (the worst of it; the rest is a tap on the clock away)
+      const ds = GW.now.dangers(), warn = ds.length ? ds[0][0] : "", key = warn + "|" + ds.length;
+      if (key !== lastWarn) {
+        lastWarn = key;
+        const w = el["clock-warn"]; w.textContent = warn;
+        if (ds.length > 1) { const m = document.createElement("span"); m.className = "more"; m.textContent = "+" + (ds.length - 1); w.appendChild(m); }
+        GW.ui.show("clock-warn", !!warn);
+      }
       api.target = null;
       const P = GW.world.current;
       if (t.place && t.place !== P.id) {
