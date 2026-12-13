@@ -81,9 +81,10 @@ in `art/` (plates, faces, house crests).
 
 A first hand-designed student, as a mock-up of a fixed cast: Sabine Aurel takes the place of a dealt
 Aurel student every year, with her look fixed (gold half-mask, hers alone), her own description, and
-an anime-style drawn portrait (`art/portraits/`, the bust keyed out of a flat background). The
-portrait stands on the talk panel while she speaks (dimmed while you answer), and shows on her
-journal card and her card at the top of a talk. Friendships, secrets and fates are still dealt.
+a drawn portrait in a gothic graphic-novel style (`art/portraits/`, ink line over muted colour, the
+bust keyed out of a flat background). `GW.roster.frame` sets it in a gold-edged frame over her house
+colour with the house crest faint behind: in the corner of the talk panel (dimmed while you answer),
+on her card at the top of a talk, and on her journal card. Friendships, secrets and fates are still dealt.
 
 ### Your own words vary too (`mine.js`)
 
