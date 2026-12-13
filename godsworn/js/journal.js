@@ -57,7 +57,9 @@ GW.journal = (function () {
     return url;
   }
   api.cached = (id) => portraits.get(id);
-  api.portrait = (id) => portraits.get(id) || drawPortrait(id);
+  // a painted portrait if they have one (roster.js), else a picture of them as they stand
+  const art = (id) => { const st = GW.cast.byId && GW.cast.byId[id]; return st && st.portrait; };
+  api.portrait = (id) => art(id) || portraits.get(id) || drawPortrait(id);
   // one portrait per frame while the journal is open
   api.update = function () {
     if (!api.open || !queue.length) return;
@@ -78,12 +80,14 @@ GW.journal = (function () {
     pic.style.background = "linear-gradient(180deg, rgba(255,255,255,0.04), " + house.css + "33)";
     if (met) {
       pic.setAttribute("data-portrait", st.id);
-      if (portraits.has(st.id)) { pic.style.backgroundImage = "url(" + portraits.get(st.id) + ")"; pic.classList.add("drawn"); } else queue.push(st.id);
+      if (st.portrait) { pic.style.backgroundImage = "url(" + st.portrait + ")"; pic.classList.add("drawn", "painted"); }
+      else if (portraits.has(st.id)) { pic.style.backgroundImage = "url(" + portraits.get(st.id) + ")"; pic.classList.add("drawn"); } else queue.push(st.id);
     } else pic.appendChild(h("span", "initial", st.first.charAt(0)));
     card.appendChild(pic);
     const info = h("div", "info");
     const name = h("div", "name", st.full); name.style.color = house.css; name.appendChild(GW.cast.markEl(st.gender));
     info.appendChild(name);
+    if (met && st.about) info.appendChild(h("div", "about", st.about));
     const rec = st.dead, mine = rec && rec.by === "me";
     if (rec) {
       // (nobody knows yet, you included, unless it was you: just someone not seen about)

@@ -27,7 +27,10 @@ GW.ui = (function () {
     press("card", () => api.cardTap());
   };
   api.el = (id) => el[id] || (el[id] = $(id));
-  api.show = (id, on) => (el[id] || (el[id] = $(id))).classList.toggle("hidden", !on);
+  api.show = (id, on) => {
+    (el[id] || (el[id] = $(id))).classList.toggle("hidden", !on);
+    if (id === "talk" && !on) (el["talk-portrait"] || (el["talk-portrait"] = $("talk-portrait"))).classList.add("hidden");     // the portrait goes with the panel
+  };
 
   // ---------- HUD ----------
   let lastTime = "", lastPlace = "", lastDay = "";
