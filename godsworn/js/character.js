@@ -603,6 +603,7 @@ function makeCharacter(look) {
     add(parent || hair, g.clone(), mat(colIn, { side: THREE.BackSide }));
   };
   const hatCol = L.hatCol != null ? L.hatCol : C.lining;
+  const hoodCol = L.hatCol != null ? L.hatCol : L.mantle !== "none" && L.mantleCol != null ? L.mantleCol : C.lining;
   const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
   const trim = L.hatTrim != null ? mat(L.hatTrim) : M.gold;
   const CROWN = [[0, 0.62, -0.2], [0.95, 0.62, 1.0]];          // the hair is pressed inside this under a hat
@@ -659,10 +660,28 @@ function makeCharacter(look) {
     add(band, new THREE.OctahedronGeometry(0.13, 0), mat(hatCol !== C.lining ? C.lining : C.underCollar), 0.95 * mirror, 0.32, 0.6).scale.z = 0.5;   // a cockade
   } else if (hat === "hood") {
     // the hood worn up, in the mantle's colour (or the hat's, over no mantle), its point falling back
-    const hc = L.hatCol != null ? L.hatCol : L.mantle !== "none" && L.mantleCol != null ? L.mantleCol : C.lining;
-    tuck([0, 0.3, -0.22], [1.07, 1.2, 1.07], -1.1, 0.3);
-    cowl([[1.52, 0, 0.3, -0.45], [1.42, 0.5, 0.3, -0.25], [1.22, 0.92, 0.36, -0.08], [0.88, 1.14, 0.58, 0], [0.4, 1.21, 0.86, 0],
-      [-0.2, 1.21, 0.98, 0], [-0.8, 1.17, 1.0, 0], [-1.3, 1.24, 0.86, -0.02], [-1.78, 1.46, 0.72, -0.06]], -0.22, hc, shade(hc, 0.45));
+    const hc = hoodCol;
+    tuck([0, 0.3, -0.22], [1.0, 1.12, 1.0], -1.1, 0.3);
+    // and below that, whatever hangs down (long hair, a braid, a tail) is gathered in under the cloth:
+    // pressed inside a column narrower than the hood, and drawn up short of its hem
+    for (const m of hair.children) {
+      if (!m.isMesh) continue;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const w = 1 - smoothstep(-0.2, 0.5, y);
+        if (w <= 0) continue;
+        const dz = z + 0.22, d = Math.hypot(x, dz), lim = 0.98;
+        if (d > lim) { const k = 1 / (1 + (d / lim - 1) * w); x *= k; z = -0.22 + dz * k; }
+        if (y < -1.3) y = -1.3 + (y + 1.3) * 0.25;
+        p.setXYZ(i, x, y, z);
+      }
+      p.needsUpdate = true; m.geometry.computeVertexNormals();
+    }
+    // closed over the crown, the face opening arching up to the brow
+    cowl([[1.52, 0, 0, -0.45], [1.42, 0.5, 0, -0.25], [1.22, 0.92, 0, -0.08], [1.02, 1.1, 0.3, -0.02], [0.8, 1.16, 0.62, 0], [0.4, 1.21, 0.86, 0],
+      [-0.2, 1.21, 0.98, 0], [-0.8, 1.17, 1.0, 0], [-1.3, 1.12, 0.95, -0.04], [-1.75, 0.98, 0.95, -0.1]], -0.22, hc, shade(hc, 0.45));
+    // (below the jaw it goes into the capelet over the shoulders, which hangs from the body, not the head)
   } else if (hat === "coif") {
     // a close linen coif over the crown and the ears, the hair escaping below
     tuck([0, 0.3, -0.18], [0.95, 0.92, 0.94], -0.55, 0.3);
@@ -867,10 +886,11 @@ function makeCharacter(look) {
   // from the neck and full over the shoulders, so the round tops of the sleeves stay under it
   // (a half-cape is the same over one shoulder only, from the breast round to just past the spine)
   const halfCape = L.mantle === "half", capeSide = L.mantleSide < 0 ? -1 : 1;
-  const mantleGeo = halfCape ? new THREE.CylinderGeometry(0.115, 0.24, 0.24, 8, 6, true, capeSide > 0 ? 0.3 : Math.PI - 0.5, Math.PI + 0.2)
-    : new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 6, true, 0.8, Math.PI * 2 - 1.6);
   const mantleCol = L.mantleCol != null ? L.mantleCol : C.lining;
   const mantleDark = L.mantleCol != null ? new THREE.Color(L.mantleCol).multiplyScalar(0.72).getHex() : C.liningDark;
+  const mantleShape = half => {
+  const mantleGeo = half ? new THREE.CylinderGeometry(0.115, 0.24, 0.24, 8, 6, true, capeSide > 0 ? 0.3 : Math.PI - 0.5, Math.PI + 0.2)
+    : new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 6, true, 0.8, Math.PI * 2 - 1.6);
   {
     const p = mantleGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -883,7 +903,11 @@ function makeCharacter(look) {
     }
     mantleGeo.computeVertexNormals();
   }
-  if (L.mantle !== "none") add(spine, mantleGeo, mat(mantleCol, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
+  return mantleGeo;
+  };
+  if (L.mantle !== "none") add(spine, mantleShape(halfCape), mat(mantleCol, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
+  // a hood worn up comes down over the shoulders as a capelet of its own cloth (over a half-cape, or none)
+  if (L.hat === "hood" && (L.mantle === "none" || halfCape)) add(spine, mantleShape(false), mat(hoodCol, { side: THREE.DoubleSide }), 0, 0.412, -0.01).scale.setScalar(1.02);
   if (L.mantle === "cape" || L.mantle === "cloak" || halfCape) {
     // a cape: the mantle, and a drape from under it down the back, narrow enough to hang between the arms
     // (a cloak is the same, down to the calf; a half-cape's falls aslant, longest behind its own shoulder)

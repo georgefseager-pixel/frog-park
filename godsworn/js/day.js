@@ -15,7 +15,12 @@ GW.day = (function () {
   const S = () => GW.school;
 
   api.init = function () {
-    for (const id of ["clock-task", "clock-warn", "marker", "seen", "seen-fill"]) el[id] = document.getElementById(id);
+    for (const id of ["clock-task", "clock-warn", "marker", "seen", "seen-fill", "btn-knife"]) el[id] = document.getElementById(id);
+    el["btn-knife"].addEventListener("click", () => {
+      const b = GW.state.blood;
+      if (b && b.knife === "carried") GW.ui.toast(b.knifeBloody ? "Your father's knife is up your sleeve, and it isn't clean." : "Your father's knife is up your sleeve.",
+        b.knifeBloody ? "Wash it at a basin or the cistern, or be rid of it. A proctor who catches you with it like this won't forget." : "If a proctor catches you out of bounds, they'll find it, and it'll cost you merit.");
+    });
   };
 
   // ---------- Places ----------
@@ -740,6 +745,10 @@ GW.day = (function () {
       m.style.visibility = "visible";
       m.style.translate = Math.round((x + 1) / 2 * innerWidth) + "px " + Math.round((1 - y) / 2 * innerHeight) + "px";
     } else m.style.visibility = "hidden";
+    // your knife, when it's on you
+    const kb = GW.state.blood, armed = !!kb && kb.knife === "carried" && playing;
+    el["btn-knife"].classList.toggle("hidden", !armed);
+    if (armed) el["btn-knife"].classList.toggle("bloody", !!kb.knifeBloody);
     // the proctors' eye
     const oob = S().outOfBounds(GW.world.current.id, GW.state.minutes) && playing;
     el.seen.classList.toggle("hidden", !oob);

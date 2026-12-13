@@ -77,6 +77,14 @@ graduation and more. The house crests head each house in the mirror and are cut 
 dormitory door (`art/crests/etched.webp`, an atlas of all eight baked as carved stone). Art lives
 in `art/` (plates, faces, house crests).
 
+### Hoods
+
+A hood worn up closes over the crown, and whatever hair would show through is pressed in under
+it: inside the cloth at the top, and gathered short and narrow below, so long hair, braids and
+tails don't hang out under the hem. It stops at the jaw; from there a capelet of the same cloth
+hangs from the shoulders (the body, not the head), so it covers boxy shoulders and doesn't swing
+through them when the head turns.
+
 ### Characters designed by hand (`roster.js`)
 
 The cast is fixed: forty students designed by hand, five to a house, each with a name, traits, a
@@ -454,6 +462,8 @@ The Academy doesn't mind killing. It minds being made a fool of.
   cruel things you can do in a conversation; it tells you who could see. Then a short struggle
   (tap in the gold, three times before you miss three). If it goes wrong they get away, and
   they'll talk unless they love you or fear you more than the rope.
+  While it's on you a small dagger shows under the menu button (red and pulsing once it's bloody);
+  tap it for where it is and what being caught with it would cost.
 - **Accidents**: after
   winning a duel, one touch too many (Blade): the crowd decides what it saw. An accident leaves
   no blood, and an inquest that finds little against you rules it misadventure.
