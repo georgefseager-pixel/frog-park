@@ -18,6 +18,7 @@ GW.create = (function () {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   function randomName() {
     const N = GW.cast.NAMES, pool = N.f.concat(N.m, N.n);
+    // not one the year's cast is likely to have: the classmates are dealt after you choose, and skip your name
     return pick(pool);
   }
 
@@ -46,12 +47,13 @@ GW.create = (function () {
   function finish() {
     const n = (document.getElementById("cname") || {}).value;
     if (n !== undefined) me.first = clean(n) || me.first;
+    if (!me.first || me.first.length < 2) me.first = randomName();
     GW.ui.show("create", false);
     GW.camera.clearViewOffset();
     const done = onDone; onDone = null;
     done(JSON.parse(JSON.stringify(me)));
   }
-  const clean = (s) => String(s || "").replace(/[^\p{L}\p{M}' -]/gu, "").trim().slice(0, 14);
+  const clean = (s) => { const v = String(s || "").replace(/[^\p{L}\p{M}' -]/gu, "").trim().slice(0, 14); return v.charAt(0).toUpperCase() + v.slice(1); };
 
   // ---------- The panel ----------
   function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -148,6 +150,7 @@ GW.create = (function () {
 
   // ---------- The view: you, turning slowly, in the gateway ----------
   api.update = function (dt, camera) {
+    if (!onDone) return;                  // through the gate: the arrival has the camera now
     const [dx] = GW.input.takeLook();
     GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeTap();
     spin = dx ? spin + dx * 0.012 : spin + dt * 0.25;

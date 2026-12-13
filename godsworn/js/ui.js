@@ -18,7 +18,10 @@ GW.ui = (function () {
     // Buttons answer the moment they're touched (and still work while
     // another thumb is holding the joystick, which "click" does not on iOS)
     const press = (id, fn) => el[id].addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => { e.preventDefault(); e.stopPropagation(); fn(); });
-    press("btn-act", () => { GW.input.pressAct(); api.buzz(12); });
+    press("btn-act", () => {
+      GW.input.pressAct(); api.buzz(12); GW.fx.play("tap");
+      const b = el["btn-act"]; b.classList.remove("press"); void b.offsetWidth; b.classList.add("press");
+    });
     press("btn-menu", () => GW.input.pressMenu());
     press("card", () => api.cardTap());
   };
@@ -35,14 +38,19 @@ GW.ui = (function () {
   let lastAct = null;
   api.setAct = function (label) {
     if (label === lastAct) return;
+    const was = lastAct;
     lastAct = label;
     api.show("btn-act", !!label);
-    if (label) el["act-label"].textContent = label;
+    if (label) {
+      el["act-label"].textContent = label;
+      if (!was) { const b = el["btn-act"]; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+    }
   };
   api.toast = function (text, note) {
     el["toast"].innerHTML = "";
     el["toast"].append(text);
     if (note) { const s = document.createElement("small"); s.textContent = note; el["toast"].append(s); }
+    el["toast"].classList.remove("on"); void el["toast"].offsetWidth;
     el["toast"].classList.add("on");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el["toast"].classList.remove("on"), 4200);
@@ -72,6 +80,7 @@ GW.ui = (function () {
     const line = card.lines[card.i];
     if (card.shown < line.length) { card.shown = line.length; el["card-text"].textContent = line; return; }
     card.i++;
+    GW.fx.play("page");
     if (card.i >= card.lines.length) {
       const end = card.onEnd;
       card = null; api.show("card", false);

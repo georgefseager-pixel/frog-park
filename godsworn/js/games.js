@@ -61,6 +61,7 @@ GW.games = (function () {
   const KINDS = {};
   api.start = function (kind, o) {
     opts = o; phase = "intro"; score = 0;
+    sparks.length = 0; gshake = 0; stop = 0; streak = 0; stamp = null; flashes.length = 0;
     const K = KINDS[kind];
     el["game-title"].textContent = o.title || K.title;
     el["game-sub"].textContent = o.sub || "";
@@ -75,6 +76,7 @@ GW.games = (function () {
   function finish(s) {
     score = GW.clamp(s, 0, 1);
     phase = "result";
+    stampIt(score);
     if (game.result) return after(game.result(score));
     const word = score >= 0.85 ? "Excellent." : score >= 0.6 ? "Well done." : score >= 0.35 ? "Adequate." : "Poor.";
     const remark = opts.practice ? (score >= 0.85 ? "The dummy's straw is coming out in handfuls." : score >= 0.6 ? "Not bad. The dummy would agree, if it could."
@@ -92,8 +94,93 @@ GW.games = (function () {
     if (!api.active) return;
     if (cv.clientWidth !== W || cv.clientHeight !== H) size();
     g.clearRect(0, 0, W, H);
-    if (game && game.draw) game.draw(phase === "play" ? dt : 0, phase);
+    let gdt = phase === "play" ? dt : 0;
+    if (stop > 0) { stop -= dt; gdt = 0; }              // a beat of stillness when a blow lands
+    gshake = Math.max(0, gshake - dt * 2.4);
+    g.save();
+    if (gshake > 0) { const k = gshake * gshake * 18; g.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
+    if (game && game.draw) game.draw(gdt, phase);
+    drawSparks(dt);
+    g.restore();
+    drawStreak(dt);
+    drawStamp(dt);
   };
+
+  // ---------- juice: sparks, shake, a beat of stillness, the streak, the stamp ----------
+  const sparks = [];
+  let gshake = 0, stop = 0, streak = 0, streakT = 0, stamp = null;
+  const fighting = () => api.active === "blade" || api.active === "duel" || api.active === "struggle";
+  function burst(x, y, color, n, speed) {
+    for (let i = 0; i < n && sparks.length < 160; i++) {
+      const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.85);
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.35, life: 0.45 + Math.random() * 0.45, color, w: 1.2 + Math.random() * 1.8 });
+    }
+  }
+  function drawSparks(dt) {
+    g.lineCap = "round";
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.life -= dt;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      p.vy += 700 * dt; p.vx *= 1 - 1.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = Math.min(1, p.life * 2.2); g.strokeStyle = p.color; g.lineWidth = p.w;
+      g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+  // good, bad or middling: sound, sparks and a shove, whatever the game
+  function hitGood(x, y, big) {
+    streak++; streakT = 1;
+    burst(x, y, GOLD, big ? 26 : 16, big ? 380 : 300);
+    if (fighting()) { GW.fx.play(api.active === "struggle" ? "hit" : "clang"); stop = Math.max(stop, 0.045); gshake = Math.max(gshake, 0.22); }
+    else GW.fx.play(streak >= 3 ? "great" : "good");
+  }
+  function hitBad(x, y) {
+    streak = 0;
+    burst(x, y, BLOOD, 14, 240);
+    gshake = 0.62; stop = Math.max(stop, 0.08);
+    GW.fx.play(fighting() ? "hurt" : "bad");
+    if (fighting()) GW.fx.pulse();
+  }
+  api.hitGood = hitGood; api.hitBad = hitBad;
+  function drawStreak(dt) {
+    if (phase !== "play" || streak < 3) return;
+    streakT = Math.max(0, streakT - dt);
+    const s = 1 + streakT * streakT * 0.7;
+    g.save(); g.translate(W - 16, 26); g.scale(s, s);
+    g.font = "italic 22px " + getComputedStyle(document.body).fontFamily;
+    g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = GOLD; g.shadowColor = "rgba(201,163,90,0.8)"; g.shadowBlur = 10 * streakT;
+    g.fillText("×" + streak + " in a row", 0, 0);
+    g.restore();
+  }
+  function stampIt(sc) {
+    const k = api.active;
+    let word, tone;
+    if (k === "duel") { word = sc >= 0.5 ? "Victory" : "Defeat"; tone = sc >= 0.5 ? "great" : "bad"; }
+    else if (k === "struggle") { word = sc >= 0.5 ? "Free" : "Overpowered"; tone = sc >= 0.5 ? "great" : "dread"; }
+    else { word = sc >= 0.85 ? "Excellent" : sc >= 0.6 ? "Well done" : sc >= 0.35 ? "Adequate" : "Poor"; tone = sc >= 0.85 ? "great" : sc >= 0.6 ? "good" : sc >= 0.35 ? null : "bad"; }
+    stamp = { word, t: 0, color: tone === "great" ? GOLD : tone === "good" ? BONE : tone ? BLOOD : "#a89e90", tone, landed: false, great: tone === "great" };
+    streak = 0;
+  }
+  function drawStamp(dt) {
+    if (!stamp || phase !== "result") return;
+    stamp.t += dt;
+    const a = Math.min(1, stamp.t / 0.2), e = 1 - Math.pow(1 - a, 3), sc = 2.3 - 1.3 * e;
+    if (!stamp.landed && a >= 1) {
+      stamp.landed = true; gshake = 0.35;
+      GW.fx.play("stamp"); if (stamp.tone) GW.fx.play(stamp.tone);
+      if (stamp.great) { burst(W / 2, H * 0.45, GOLD, 40, 420); GW.fx.flash("rgba(201,163,90,0.9)", 0.18); }
+      GW.ui.buzz(stamp.great ? [20, 40, 20] : 25);
+    }
+    g.save();
+    g.globalAlpha = a * 0.55; g.fillStyle = "#000"; g.fillRect(0, H * 0.45 - 46, W, 92);
+    g.globalAlpha = a; g.translate(W / 2, H * 0.45); g.rotate(-0.05); g.scale(sc, sc);
+    g.font = "500 " + Math.min(56, W / 7) + "px " + getComputedStyle(document.body).fontFamily;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = stamp.color; g.shadowBlur = stamp.great ? 24 : 10;
+    g.fillStyle = stamp.color; g.fillText(stamp.word.toUpperCase(), 0, 0);
+    g.restore();
+  }
 
   // ---------- drawing helpers ----------
   const GOLD = "#c9a35a", BONE = "#e6dccb", BLOOD = "#b3343c";
@@ -108,12 +195,17 @@ GW.games = (function () {
     g.fillText(t, x, y);
   };
   const flashes = [];
-  const flash = (t, x, y, color) => flashes.push({ t, x, y, color, life: 0.9 });
+  const flash = (t, x, y, color) => {
+    flashes.push({ t, x, y, color, life: 0.9 });
+    if (color === GOLD) hitGood(x, y, true);
+    else if (color === BLOOD) hitBad(x, y);
+    else hitGood(x, y, false);
+  };
   const drawFlashes = (dt) => {
     for (const f of flashes.slice()) {
       f.life -= dt || 0.016;
       if (f.life <= 0) { flashes.splice(flashes.indexOf(f), 1); continue; }
-      g.globalAlpha = Math.min(1, f.life * 2); label(f.t, f.x, f.y - (0.9 - f.life) * 30, 26, f.color); g.globalAlpha = 1;
+      g.globalAlpha = Math.min(1, f.life * 2); label(f.t, f.x, f.y - (0.9 - f.life) * 30, Math.round(26 * (1 + Math.max(0, f.life - 0.72) * 3.5)), f.color); g.globalAlpha = 1;
     }
   };
 
@@ -234,6 +326,7 @@ GW.games = (function () {
           node.classList.add(ok ? "right" : "wrong");
           if (!ok) for (const b of el["game-buttons"].children) if (b.textContent === right) b.classList.add("right");
           GW.ui.buzz(ok ? 15 : 60);
+          if (ok) hitGood(W / 2, H * 0.5, true); else hitBad(W / 2, H * 0.5);
           setTimeout(next, 900);
         } })));
       };
@@ -246,7 +339,7 @@ GW.games = (function () {
             if (left <= 0) {
               answered = true;
               for (const b of el["game-buttons"].children) if (b.textContent === order[i][1]) b.classList.add("right");
-              GW.ui.buzz(60);
+              GW.ui.buzz(60); hitBad(W / 2, H * 0.5);
               setTimeout(next, 1000);
             }
           }
@@ -271,7 +364,7 @@ GW.games = (function () {
       const r = GW.rng(Math.floor(Math.random() * 1e9));
       let round = 0, seq = [], show = -1, showT = 0, input = 0, total = 0, max = 0, nodes = null, state = "show";
       for (const L of lens) max += L;
-      const light = (k, on) => { if (nodes && nodes[k]) nodes[k].classList.toggle("lit", on); };
+      const light = (k, on) => { if (nodes && nodes[k]) nodes[k].classList.toggle("lit", on); if (on) GW.fx.play("note", { k }); };
       const startRound = () => {
         if (round >= lens.length) { finish(total / max); return; }
         seq = []; for (let k = 0; k < lens[round]; k++) seq.push(Math.floor(r() * 4));
@@ -286,9 +379,9 @@ GW.games = (function () {
             light(k, true); setTimeout(() => light(k, false), 180);
             if (k === seq[input]) {
               input++; total++;
-              if (input >= seq.length) { state = "wait"; text("Correct."); round++; setTimeout(startRound, 900); }
+              if (input >= seq.length) { state = "wait"; text("Correct."); round++; hitGood(W / 2, H * 0.4, true); setTimeout(startRound, 900); }
             } else {
-              state = "wait"; GW.ui.buzz(60);
+              state = "wait"; GW.ui.buzz(60); hitBad(W / 2, H * 0.4);
               text("Wrong form. The master sighs through the mask."); round++; setTimeout(startRound, 1200);
             }
           } })));
@@ -347,6 +440,7 @@ GW.games = (function () {
           if (ok) total++;
           text(ok ? "There it is." : "Empty. Mistress Sallow turns over the right one without looking.");
           GW.ui.buzz(ok ? 15 : 60);
+          if (ok) hitGood(x, H * 0.5, true); else hitBad(x, H * 0.5);
         },
         draw(dt, phase) {
           const n = cups.length, base = H * 0.58, cw = Math.min(W / (n + 1), 100);
@@ -419,7 +513,7 @@ GW.games = (function () {
             vel += (r() - 0.5) * 1.6 * dt + -drift * 0.15 * dt;
             vel *= 0.995;
             fright -= dt;
-            if (fright <= 0) { msg = r.pick(FRIGHTS); msgT = 2.2; vel += (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.25); shake = 0.4; fright = 2.6 + r() * 2.4; GW.ui.buzz(40); }
+            if (fright <= 0) { msg = r.pick(FRIGHTS); msgT = 2.2; vel += (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.25); shake = 0.4; fright = 2.6 + r() * 2.4; GW.ui.buzz(40); GW.fx.play("whoosh"); }
             drift += vel * dt;
             if (Math.abs(drift - ctrl) < band) inside += dt;
             if (t >= dur) { finish(inside / dur * 1.08); return; }

@@ -276,6 +276,16 @@ Decisions made on the way:
 
 *You judge:* does a whole year feel like a story with a shape, and do you want to play another?
 
+### Juice and polish pass ✅
+- A sound synth in code (bells, steps, doors, chimes, steel, dread), with an on/off switch; the
+  sound and score of Phase 8 build on it
+- Feedback for every number that moves (merit, skills, rank), camera shake, flashes, a day banner
+- Mini-games: sparks, hit-stop, streaks, a stamped verdict; interface motion throughout
+- Bug fixes from three code reviews: year flow (interrupted endings and trials come back after a
+  reload, the creation camera, culled students lingering, Begin no longer wipes the old year until
+  you're through the gate), the social game (pillow talk with a lover who's gone, favours and gossip
+  from the dead, confessions that repeated, pact asks for targets who left), and the school day
+
 ### Phase 8 — Feel
 - Art pass on the academy, interiors, weather, crows
 - Sound: bells, footsteps, a score; a voice-like mumble for dialogue

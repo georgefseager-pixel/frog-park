@@ -30,6 +30,23 @@ run time, so it works anywhere that serves web pages:
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
 
+## Juice and polish (after Phase 7)
+The game now answers back.
+- **Sound**, all made on the phone as it plays (no sound files): the Academy's bronze bell at every
+  hour (three strokes at curfew), footsteps on gravel and stone, doors, the page turning, steel on
+  steel in the duel, chimes for a right answer, a low swell when something terrible happens, and
+  a warm chord when someone is drawn to you. *Sound: on/off* is in the menu.
+- **Rewards you can see**: merit, skills and your place in the Standing float up when they change
+  (*+5 merit*, *Lore +1*, *▲ 3 · 12th in the Standing*), and the clock glints.
+- **Lessons hit harder**: sparks on a clean parry, a shove and a beat of stillness when you're
+  struck, a streak counter, a note for each courtesy, and the master's verdict stamped across
+  the screen at the end.
+- **The camera** shakes at the bell, at a body, at being caught, and widens a little when you run.
+- **A new day** is announced across the middle of the screen, with the term and the days to the
+  trial. Panels rise into place, choices arrive one after another, buttons give under the thumb,
+  and the ending reads itself out a line at a time.
+- Phones set to reduce motion get the quiet version.
+
 ## What's in Phase 7 — the year
 One year: thirty days, three terms, forty heirs, eight houses, eight seats.
 - **Make yourself at the gate**: a name, one of the eight houses (your cousins are its other
@@ -213,6 +230,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | File | What it does |
 |---|---|
 | `js/core.js` | Seeded random numbers, the saved game state, the clock and its bells |
+| `js/fx.js` | Juice: the sound synth (bells, steps, chimes, clangs), camera shake, flashes, floating rewards, the day banner |
 | `js/input.js` | Touch turned into "move, look, zoom, act, tap" |
 | `js/build.js` | Tools for building low-poly architecture and merging it into a few meshes; painted textures |
 | `js/world.js` | The places, and moving between them: only the one you are in is in the scene; collision; routes for walkers |

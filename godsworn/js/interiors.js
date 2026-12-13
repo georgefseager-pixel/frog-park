@@ -8,6 +8,8 @@
 // windows that brighten and darken with the hour, candles, and four lights.
 
 (function () {
+  // your house's colour (built when you first walk in, after you've chosen it)
+  const mine = () => { const H = GW.cast.HOUSE && GW.cast.HOUSE[GW.state.me ? GW.state.me.house : "halloran"]; return H ? H.lining : 0x3c4868; };
   const B = GW.build;
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const COL = {
@@ -271,7 +273,7 @@
       }
       // the player's desk: the back row, right; the rest are for the others
       api.playerDesk = desks.splice(desks.length - 1, 1)[0];
-      P.box(0.3, 0.06, 0.06, api.playerDesk.x, 0.79, api.playerDesk.z - 0.5, 0x3c4868, { jitter: 0 });   // a Halloran blue ribbon on it
+      P.box(0.3, 0.06, 0.06, api.playerDesk.x, 0.79, api.playerDesk.z - 0.5, mine(), { jitter: 0 });   // a ribbon in your house's colour on it
       // lectern, slate, the master's chair
       P.box(0.7, 1.15, 0.5, 0, 0.58, -6.6, COL.wood); P.box(0.8, 0.06, 0.6, 0, 1.2, -6.6, COL.woodLight, { rx: -0.25 });
       R.solid(-0.45, 0.45, -6.9, -6.3);
@@ -448,7 +450,7 @@
       // bed against the east wall
       P.box(1.1, 0.4, 2.1, 1.75, 0.2, -1.8, COL.woodDark);
       P.box(1.0, 0.16, 2.0, 1.75, 0.48, -1.8, 0xb8b0a0);
-      P.box(1.02, 0.12, 1.3, 1.75, 0.6, -1.45, 0x3c4868, { jitter: 0.02 });     // a Halloran blanket
+      P.box(1.02, 0.12, 1.3, 1.75, 0.6, -1.45, mine(), { jitter: 0.02 });     // a blanket in your house's colour
       P.box(0.7, 0.12, 0.35, 1.75, 0.62, -2.55, 0xd8d0c0);
       P.box(1.1, 0.9, 0.08, 1.75, 0.45, -2.88, COL.woodDark);
       R.solid(1.15, 2.4, -2.9, -0.7);

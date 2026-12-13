@@ -103,6 +103,7 @@ GW.blood = (function () {
     const blk = where.block !== undefined ? where.block : GW.clock.blockIndex(GW.state.minutes);
     const rec = { day: where.day || GW.state.day, block: blk, place: where.place, x: where.x || 0, z: where.z || 0, how, by, hidden: false, found: false };
     S().dead[id] = rec; st.dead = rec;
+    if (GW.hearts && GW.state.hearts) GW.hearts.prune();      // a lover, a sworn friend, a lever: gone with them
     return rec;
   }
   // a case for the proctors: one per death
@@ -153,6 +154,7 @@ GW.blood = (function () {
     const rec = die(id, "knife", "me", { place: GW.world.current.id, x: a.pos.x, z: a.pos.z });
     GW.people.remove(id);
     S().bloody = GW.state.day; S().knifeBloody = true;
+    GW.fx.play("dread"); GW.fx.flash("#5a0a10", 0.7); GW.fx.shake(0.5); GW.fx.pulse();
     const c = open(id, rec, w.students);
     GW.bonds.remember(id, "You killed them.");
     showBody(id);
@@ -654,6 +656,7 @@ GW.blood = (function () {
     const from = GW.world.current.id;
     GW.ui.toast(L().inquest.bell, "");
     GW.ui.buzz([120, 80, 120]);
+    GW.fx.play("bell", { n: 3, f: 147 });
     GW.day.behindFade(() => {
       if (from !== "hall") GW.day.arrive("hall", from, null);
       GW.player.place(1.6, -6, Math.PI); GW.cam.snap();
@@ -689,6 +692,7 @@ GW.blood = (function () {
         GW.state.merit -= 10;
         T.say(TRIBUNAL, blamed ? R.blamedFree.replace(/\{s\}/g, blamed.st.full) : R.acquitted, () => closeScene());
       } else {
+        GW.fx.play("stamp"); GW.fx.shake(0.4);
         T.say(TRIBUNAL, R.guilty, () => { closeScene(); api.end("hanged", c); });
       }
     }
@@ -737,6 +741,7 @@ GW.blood = (function () {
       if (by) {
         GW.ui.toast(L().scream, (by.st ? by.st.first : "A proctor") + " " + L().screamBy);
         GW.ui.buzz([60, 40, 60]);
+        GW.fx.play("dread"); GW.fx.shake(0.3); GW.fx.pulse();
         found(c);
       }
     }

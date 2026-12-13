@@ -39,6 +39,7 @@
   canvas.addEventListener("webglcontextlost", e => e.preventDefault());
 
   GW.ui.init();
+  GW.fx.init();
   GW.input.init(canvas);
   GW.sky.build(scene);
   GW.world.build(scene);
@@ -72,6 +73,7 @@
     GW.day.arrive(show || mine);
     GW.state.place = mine;
     GW.school.tally();
+    GW.year.resume();                      // a trial or an ending that was showing when the phone was put away
   }
 
   let mode = "title";
@@ -112,6 +114,7 @@
     quality.settled = q !== "auto"; quality.checking = false; quality.frames = 0; quality.span = 0; quality.warm = 0;
     applyLevel(q === "high" ? 0 : q === "low" ? 3 : (GW.state.settings.autoLevel || 0));
     GW.ui.el("btn-quality").textContent = "Graphics: " + q;
+    GW.ui.el("btn-sound").textContent = "Sound: " + (GW.fx.soundOn() ? "on" : "off");
   }
   function watchFrameRate(rawDt) {
     if (quality.settled) return;
@@ -178,10 +181,10 @@
   function begin() {
     if (starting) return; starting = true;
     if (onPhone) goFull();
-    GW.wipe();
     GW.ui.show("title", false);
-    // at the gate: who you are
+    // at the gate: who you are. The old year is only wiped once you go through it
     GW.create.open((me) => {
+      GW.wipe();
       GW.state.me = me;
       GW.state.skills = GW.year.startSkills(me);
       arrive();
@@ -200,6 +203,8 @@
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
       GW.input.clear();
       mode = "arrival";
+      camera.clearViewOffset();
+      GW.fx.play("door"); setTimeout(() => GW.fx.play("bell", { n: 1, f: 147 }), 700);
       GW.ui.openCard("", cards, {
         scene: true,
         onEnd: () => {
@@ -238,7 +243,7 @@
   GW.ui.el("btn-journal").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
     e.preventDefault(); e.stopPropagation();
     if (mode !== "play") return;
-    mode = "journal"; GW.ui.show("hint", false); GW.journal.show(); remember();
+    mode = "journal"; GW.ui.show("hint", false); GW.journal.show(); remember(); GW.fx.play("page");
   });
   GW.journal.onClose = () => { mode = "play"; GW.input.clear(); };
   function remember() {
@@ -258,6 +263,10 @@
     GW.state.settings.quality = order[(order.indexOf(GW.state.settings.quality || "auto") + 1) % order.length];
     if (GW.state.settings.quality === "auto") GW.state.settings.autoLevel = 0;
     applySettings(); GW.save();
+  });
+  GW.ui.el("btn-sound").addEventListener("click", () => {
+    GW.fx.setSound(!GW.fx.soundOn()); applySettings(); GW.save();
+    GW.fx.play("good");
   });
   GW.ui.el("btn-full").addEventListener("click", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
@@ -380,13 +389,16 @@
     }
     if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
     GW.ui.update(dt);
+    GW.fx.update(dt, mode);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
     GW.world.update(dt, time, GW.sky.night);
     GW.player.setGlow(1 - 0.6 * GW.sky.night);
     GW.people.setGlow(1 - 0.6 * GW.sky.night);
     GW.staff.setGlow(1 - 0.6 * GW.sky.night);
+    GW.fx.apply(camera, dt, mode === "play" && GW.player.speed > 3);
     renderer.render(scene, camera);
+    GW.fx.restore(camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

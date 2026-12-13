@@ -150,7 +150,8 @@ GW.journal = (function () {
       standing(body);
     } else {
       const sworn = GW.cast.students.length + 1, left = GW.blood.alive().length + 1;
-      body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year" + (left < sworn ? ", " + left + " still living" : "") + ". One from each house goes home as heir."));
+      const home = GW.cast.students.filter(st => st.dead && GW.blood.sentHome(st.dead)).length, dead = sworn - left - home;
+      body.appendChild(h("p", "lead", "Eight houses, five heirs-in-contention each. " + sworn + " sworn this year" + (left < sworn ? ", " + left + " still here" + (dead ? " (" + dead + " dead" + (home ? ", " + home + " sent home" : "") + ")" : home ? " (" + home + " sent home)" : "") : "") + ". One from each house goes home as heir."));
       for (const house of GW.cast.HOUSES) {
         const card = h("div", "house");
         card.style.borderLeftColor = house.css;
@@ -160,8 +161,9 @@ GW.journal = (function () {
         card.appendChild(h("div", "motto", "“" + house.motto + "”"));
         card.appendChild(h("div", "about", house.about));
         const members = GW.cast.students.filter(st => st.house === house.id);
-        const met = members.filter(st => bonds[st.id] && bonds[st.id].met).length, gone = members.filter(st => st.dead && (st.dead.found || st.dead.by === "me")).length;
-        card.appendChild(h("div", "count", "Met " + met + " of " + members.length + (house.id === GW.cast.PLAYER_HOUSE ? " (and you)" : "") + (gone ? " · " + gone + " dead" : "")));
+        const met = members.filter(st => bonds[st.id] && bonds[st.id].met).length, gone = members.filter(st => st.dead && !GW.blood.sentHome(st.dead) && (st.dead.found || st.dead.by === "me")).length,
+          home = members.filter(st => st.dead && GW.blood.sentHome(st.dead)).length;
+        card.appendChild(h("div", "count", "Met " + met + " of " + members.length + (house.id === GW.cast.PLAYER_HOUSE ? " (and you)" : "") + (gone ? " · " + gone + " dead" : "") + (home ? " · " + home + " sent home" : "")));
         body.appendChild(card);
       }
     }
