@@ -140,12 +140,13 @@ export class UI {
     const job = f.job !== null ? buildingById(town, f.job) : null;
     const home = f.home !== null ? buildingById(town, f.home) : null;
     const age = Math.max(0, town.day - f.born);
+    const freeBed = town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds);
     const jobText = job ? `${KINDS[job.kind].job}, level ${skillLevel(f, job.kind)}` : 'No job. Helps with building';
     return `${this.head(f.name, `<button class="round" type="button" data-do="rename" aria-label="Rename">${icon('i-pencil')}</button>`)}
       <p class="sub">Adult, ${age} days old. ${esc(doing(sim, f))}.</p>
       <dl class="rows">
         <dt>Job</dt><dd ${job ? '' : 'class="wide"'}>${jobText}</dd>${job ? '<dd><button class="btn" type="button" data-do="quit">Leave job</button></dd>' : ''}
-        <dt>Home</dt><dd class="wide">${home ? KINDS[home.kind].name : 'None. Sleeps on the grass'}</dd>
+        <dt>Home</dt><dd class="wide">${home ? KINDS[home.kind].name : freeBed ? 'None yet. It will take a free bed tonight' : 'None. Sleeps on the grass'}</dd>
         <dt>Food</dt><dd class="wide">${meter(f.food)}</dd>
         <dt>Rest</dt><dd class="wide">${meter(f.rest)}</dd>
         <dt>Mood</dt><dd>${meter(f.mood)}</dd><dd>${moodWord(f)}</dd>
@@ -196,12 +197,14 @@ export class UI {
 
   toast(text) {
     const box = $('toasts');
+    // The same news twice in a row is only shown once.
+    if (box.lastElementChild && box.lastElementChild.textContent === text) return;
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
     box.append(el);
-    while (box.children.length > 3) box.firstElementChild.remove();
-    setTimeout(() => el.remove(), 3300);
+    while (box.children.length > 2) box.firstElementChild.remove();
+    setTimeout(() => el.remove(), 3100);
   }
 
   // The bar at the bottom while a building is being placed.
@@ -232,7 +235,8 @@ export class UI {
     if (!has('reeds', false)) return 'Now build a reed bed, for more reeds';
     if (has('reeds') && !staffed('reeds')) return 'Drop a frog on the reed bed';
     const beds = bedCount(town) + town.buildings.filter((b) => b.kind === 'house' && !b.built).length * 2;
-    if (beds < sim.frogs.length) return `Build mushroom houses: ${sim.frogs.length - beds} frogs have no bed`;
+    const need = sim.frogs.length - beds;
+    if (need > 0) return need === 1 ? 'One frog has no bed: build a house' : `${need} frogs have no bed: build houses`;
     if (!has('larder', false)) return 'Build a larder so flies stop spoiling';
     if (town.flies === 0 && sim.frogs.some((f) => f.food < 0.3 && !asleep(f))) return 'The frogs are hungry: put more of them on the bug farm';
     return null;

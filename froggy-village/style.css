@@ -272,43 +272,48 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 #speed svg { width: 19px; height: 19px; }
 #speed button[aria-pressed="true"] { color: #fff; background: #5cae5a; }
 
+/* News, in short-lived bubbles under the top bar, out of the way of the town. */
 #toasts {
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 62px);
-  left: 12px;
-  right: 140px;
+  top: calc(env(safe-area-inset-top, 0px) + 108px);
+  left: 16px;
+  right: 16px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
   pointer-events: none;
 }
 .toast {
-  padding: 6px 12px 7px;
+  max-width: 100%;
+  padding: 6px 14px 7px;
   font-size: 13px;
   font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
   color: var(--ink);
   background: var(--paper);
   border-radius: 14px;
   box-shadow: var(--lip);
-  animation: toast 3.2s ease forwards;
+  animation: toast 3s ease forwards;
 }
 @keyframes toast {
-  from { opacity: 0; translate: -8px 0; }
+  from { opacity: 0; translate: 0 -6px; }
   8% { opacity: 1; translate: 0 0; }
   85% { opacity: 1; }
   to { opacity: 0; }
 }
 
+/* Centred in the room left beside the build button. */
 #hint {
   position: absolute;
-  left: 50%;
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 88px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
-  transform: translate(-50%, 12px);
-  margin: 0;
-  padding: 10px 18px 11px;
-  width: max-content;
-  max-width: calc(100% - 180px);
+  transform: translateY(12px);
+  margin: 0 auto;
+  padding: 10px 16px 11px;
+  width: fit-content;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
@@ -324,7 +329,7 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 
 #hint.show {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: none;
 }
 
 /* Choosing where a building goes. */

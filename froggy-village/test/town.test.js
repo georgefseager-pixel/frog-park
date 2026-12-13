@@ -165,6 +165,8 @@ test('a thrown frog that hits a building is given to it and bounces off', () => 
   until(sim, 200, () => house.built, 'the house being built');
   const f = sim.frogs[0];
   const r = rect(house);
+  // Everyone else stands well out of the way, so the throw cannot bowl one of them over instead.
+  sim.frogs.slice(1).forEach((o, i) => { o.state = 'idle'; o.t = 60; o.hop = null; o.errand = null; o.act = null; o.x = 700 + i * 40; o.y = 300; });
   // Stand the frog to one side and throw it at the wall.
   sim.grab(f.id, f.x, f.y, 118);
   run(sim, 0.2);

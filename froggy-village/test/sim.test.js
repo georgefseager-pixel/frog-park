@@ -376,3 +376,85 @@ test('a frog thrown into a crowd makes a mess that settles down again', () => {
     assert.ok(sim.frogs.every((f) => f.state !== 'air'), `seed ${seed}: still tumbling after eight seconds`);
   }
 });
+
+// Puts a frog swimming at a spot in the big pond and keeps it there for a while.
+function swimAt(sim, f, x, y) {
+  const pond = sim.world.ponds[0];
+  sim.leavePad(f);
+  sim.enterSwim(f, pond, 0);
+  f.x = x; f.y = y;
+  f.t = 999; f.swimTarget = null; f.swimPause = 999;
+}
+
+test('a frog dropped on a swimmer sends them both tumbling into the water', () => {
+  for (const seed of [1, 2, 3]) {
+    const sim = new Sim(seed);
+    const [a, b] = sim.frogs;
+    const pond = sim.world.ponds[0];
+    // Somewhere in open water, clear of the lily pads.
+    let x = pond.cx, y = pond.cy + 120;
+    for (let k = 0; sim.world.pads.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + 50) && k < 50; k++) x += 15;
+    swimAt(sim, b, x, y);
+    run(sim, 0.5);
+    sim.grab(a.id, a.x, a.y, 118);
+    carry(sim, x, y, 118);
+    sim.drainEvents();
+    sim.release(0, 0, false);
+    const { tumbled, events } = watch(sim, 3);
+    assert.ok(tumbled.has(b.id), `seed ${seed}: the swimmer was knocked`);
+    assert.ok(events.some((e) => e.type === 'knock' && e.id === b.id));
+    run(sim, 6);
+    assert.ok(['swim', 'pad', 'idle', 'hop'].includes(b.state), `seed ${seed}: it carries on (${b.state})`);
+  }
+});
+
+test('frogs do not walk or swim through each other', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const sim = new Sim(seed);
+    let close = 0, frames = 0;
+    for (let i = 0; i < 60 * 240; i++) {
+      sim.update(DT);
+      sim.drainEvents();
+      const fs = sim.frogs.filter((f) => ['idle', 'hop', 'act', 'dizzy', 'swim', 'pad'].includes(f.state));
+      for (let p = 0; p < fs.length; p++) {
+        for (let q = p + 1; q < fs.length; q++) {
+          frames++;
+          if (Math.hypot(fs[p].x - fs[q].x, fs[p].y - fs[q].y) < 14.5 * (fs[p].size + fs[q].size) * 0.6) close++;
+        }
+      }
+    }
+    assert.equal(close, 0, `seed ${seed}: two frogs were inside each other`);
+  }
+  // Two frogs sent straight at each other's spot get past without merging.
+  const sim = arrange(5, [[300, 600], [460, 600]]);
+  const [a, b] = sim.frogs;
+  a.target = { x: 460, y: 600 }; b.target = { x: 300, y: 600 };
+  sim.nextHop(a, 0); sim.nextHop(b, 0);
+  let nearest = Infinity;
+  for (let i = 0; i < 60 * 4; i++) { sim.update(DT); nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.y - b.y)); }
+  assert.ok(nearest > 14.5 * (a.size + b.size) * 0.7, `they came within ${nearest.toFixed(1)}`);
+});
+
+test('swimmers go round lily pads rather than under them', () => {
+  const sim = new Sim(3);
+  const pond = sim.world.ponds[0];
+  const f = sim.frogs[0];
+  let under = 0, swimming = 0;
+  for (const pad of sim.world.pads) {
+    // Start on one side of the pad and send the frog to the far side.
+    const ang = Math.atan2(pad.y - pond.cy, pad.x - pond.cx);
+    const ox = Math.cos(ang + Math.PI / 2), oy = Math.sin(ang + Math.PI / 2);
+    swimAt(sim, f, pad.x - ox * (pad.r + 30), pad.y - oy * (pad.r + 30));
+    f.swimTarget = { x: pad.x + ox * (pad.r + 30), y: pad.y + oy * (pad.r + 30) };
+    f.padGoal = -1;
+    for (let i = 0; i < 60 * 5 && f.swimTarget; i++) {
+      sim.update(DT);
+      if (f.state !== 'swim') break;
+      swimming++;
+      if (Math.hypot(f.x - pad.x, f.y - pad.y) < pad.r) under++;
+    }
+    assert.ok(Math.hypot(f.x - (pad.x + ox * (pad.r + 30)), f.y - (pad.y + oy * (pad.r + 30))) < 20 || !f.swimTarget, 'it got to the far side');
+  }
+  assert.ok(swimming > 100);
+  assert.equal(under, 0, 'it never swam under a pad');
+});

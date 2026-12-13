@@ -114,7 +114,7 @@ function lookAt(x, y) {
 
 let chosenFrog = null;
 const act = {
-  speed: (s) => { setSpeed(s); sound.unlock(); },
+  speed: (s) => { setSpeed(s); sound.unlock(); ui.hud(speed); hudT = 0; },
   pick: (kind) => startPlacing(kind),
   placeOk: () => {
     if (!plan) return;
@@ -147,6 +147,12 @@ const act = {
   },
 };
 const ui = new UI(sim, act);
+// Every button answers with a soft pop.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('button')) return;
+  sound.unlock();
+  sound.tick();
+});
 
 // ---- hints ----
 
@@ -168,6 +174,7 @@ function updateHint(dt) {
   if (hintWait > 0) { hintWait -= dt; setHint(''); return; }
   let text = '';
   if (plan) text = '';
+  else if (speed === 0) text = 'Paused. Tap play to carry on';
   else if (!saved && hintStep < firstHints.length && sim.time < 75) text = firstHints[hintStep][1];
   else text = ui.advice() || '';
   setHint(text);

@@ -227,7 +227,7 @@ export class Sim {
     }
     for (const f of this.frogs) this.updateFrog(f, dt);
     this.collide();
-    this.separate(dt);
+    this.separate();
   }
 
   // The town's clock: day turns to night and back.
@@ -349,10 +349,13 @@ export class Sim {
     const rng = this.rng;
     if (f.errand) {
       // On an errand the frog keeps heading for its spot, whatever knocked it off course.
-      if (Math.hypot(f.errand.x - f.x, f.errand.y - f.y) < 12) { f.hop = null; f.path = null; arrive(this, f); return; }
+      const left = Math.hypot(f.errand.x - f.x, f.errand.y - f.y);
+      // Close enough, or as close as it can get with another frog in the way.
+      if (left < 12 || (left < 34 && this.crowded(f, f.errand.x, f.errand.y))) { f.hop = null; f.path = null; arrive(this, f); return; }
       if (!f.target || f.target.x !== f.errand.x || f.target.y !== f.errand.y) { f.target = { x: f.errand.x, y: f.errand.y }; f.path = null; }
     }
-    if (Math.hypot(f.target.x - f.x, f.target.y - f.y) < 10) {
+    const togo = Math.hypot(f.target.x - f.x, f.target.y - f.y);
+    if (togo < 10 || (togo < 34 && this.crowded(f, f.target.x, f.target.y))) {
       // Arrived: turn back to face the camera.
       f.state = 'idle';
       f.t = rng.range(0.8, 3);
@@ -436,6 +439,8 @@ export class Sim {
     const rng = this.rng;
     const p = f.pond;
     if (f.dunk > 0) f.dunk -= dt;
+    // Nudged out from under any lily pad it has drifted beneath.
+    if (f.padGoal < 0) this.pushOffPads(f, dt);
     f.t -= dt;
     f.ripT -= dt;
     if (f.ripT <= 0) {
@@ -480,7 +485,11 @@ export class Sim {
         f.swimTarget = { x: pad.x, y: pad.y };
       } else {
         f.padGoal = -1;
-        f.swimTarget = pondEdge(p, rng.range(0, TAU), rng.range(0.15, 0.75));
+        // Somewhere out in the open water, not under a lily pad.
+        for (let tries = 0; tries < 8; tries++) {
+          f.swimTarget = pondEdge(p, rng.range(0, TAU), rng.range(0.15, 0.75));
+          if (!this.padNear(f, f.swimTarget.x, f.swimTarget.y, 6)) break;
+        }
       }
     }
 
@@ -488,9 +497,11 @@ export class Sim {
     const d = Math.hypot(dx, dy);
     const speed = f.leaving ? 48 : 27;
     if (d > 5) {
-      f.x += (dx / d) * speed * dt;
-      f.y += (dy / d) * speed * dt;
-      f.dirGoal = Math.atan2(dx, dy);
+      const way = this.steerRoundPads(f, dx / d, dy / d, d);
+      f.x += way.x * speed * dt;
+      f.y += way.y * speed * dt;
+      this.keepOffPads(f);
+      f.dirGoal = Math.atan2(way.x, way.y);
     } else if (f.padGoal >= 0) {
       const pad = this.world.pads[f.padGoal];
       if (pad.occupant === null) this.mountPad(f, f.padGoal, 1.2);
@@ -500,6 +511,62 @@ export class Sim {
       f.swimPause = rng.range(0.6, 2.4);
       f.dirGoal = rng.range(-0.5, 0.5);
     }
+  }
+
+  // How close a swimmer may come to the middle of a lily pad.
+  padRoom(f, pad) {
+    return pad.r + 10 * f.size;
+  }
+
+  // A lily pad (other than the one it is heading for) that this spot is under.
+  padNear(f, x, y, extra = 0) {
+    return this.world.pads.find((pad, i) => i !== f.padGoal && Math.hypot(pad.x - x, pad.y - y) < this.padRoom(f, pad) + extra) || null;
+  }
+
+  // Bends a swimmer's heading so it goes round any lily pad in its way.
+  steerRoundPads(f, ux, uy, dist) {
+    let wx = ux, wy = uy;
+    this.world.pads.forEach((pad, i) => {
+      if (i === f.padGoal) return;
+      const room = this.padRoom(f, pad) + 4;
+      const rx = pad.x - f.x, ry = pad.y - f.y;
+      const ahead = rx * ux + ry * uy;
+      if (ahead < -room * 0.5 || ahead > Math.min(dist, 70) + room) return;
+      // How far the pad's middle is from the frog's straight line.
+      let px = rx - ux * ahead, py = ry - uy * ahead;
+      let off = Math.hypot(px, py);
+      if (off >= room) return;
+      if (off < 0.5) { px = -uy * (f.id % 2 ? 1 : -1); py = ux * (f.id % 2 ? 1 : -1); off = 1; }
+      // Turn away from the pad, harder the closer it is.
+      const k = 2.2 * (1 - off / room);
+      wx -= (px / off) * k; wy -= (py / off) * k;
+    });
+    const l = Math.hypot(wx, wy) || 1;
+    return { x: wx / l, y: wy / l };
+  }
+
+  // Paddles gently out from under a lily pad (after the pad it was heading for was taken).
+  pushOffPads(f, dt) {
+    for (const pad of this.world.pads) {
+      const room = this.padRoom(f, pad);
+      const dx = f.x - pad.x, dy = f.y - pad.y, d = Math.hypot(dx, dy);
+      if (d >= room) continue;
+      const ux = d > 0.5 ? dx / d : 1, uy = d > 0.5 ? dy / d : 0;
+      const step = Math.min(room - d, 40 * dt);
+      f.x += ux * step; f.y += uy * step;
+    }
+  }
+
+  // Never actually under a pad: slides the swimmer out to its edge.
+  keepOffPads(f) {
+    this.world.pads.forEach((pad, i) => {
+      if (i === f.padGoal) return;
+      const room = this.padRoom(f, pad);
+      const dx = f.x - pad.x, dy = f.y - pad.y, d = Math.hypot(dx, dy);
+      if (d >= room || d < 0.01) return;
+      f.x = pad.x + (dx / d) * room;
+      f.y = pad.y + (dy / d) * room;
+    });
   }
 
   mountPad(f, i, kick) {
@@ -538,7 +605,7 @@ export class Sim {
     if (f.t <= 0) {
       const side = rng.chance(0.5) ? 1 : -1;
       this.leavePad(f);
-      f.x += side * (pad.r + 8);
+      f.x += side * (pad.r + 12 * f.size);
       this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
       this.enterSwim(f, this.world.ponds[0], 0.25);
     }
@@ -917,10 +984,9 @@ export class Sim {
 
   // ---- frogs bumping into each other ----
 
-  // Which frogs have bodies out on the meadow that others can hit.
-  // Swimmers are low in the water and out of the way.
+  // Which frogs have bodies out in the meadow or the water that others can hit.
   touchable(f) {
-    return f.state !== 'swim' && f.state !== 'inside';
+    return f.state !== 'inside';
   }
 
   // A frog that is a loose ragdoll, flying, flopping or dangling from the finger.
@@ -1099,28 +1165,79 @@ export class Sim {
     }
   }
 
-  // Frogs standing on top of each other shuffle apart.
-  separate(dt) {
+  // How much room a frog's body takes up, as a circle on the ground or the water.
+  bodyRadius(f) {
+    return SPACE * f.size;
+  }
+
+  // Frogs going about their day keep out of each other's way: two bodies never pass
+  // through each other, on the grass or in the water. A frog that is working gives way
+  // less, and one sitting on a lily pad not at all.
+  separate() {
     const fs = this.frogs;
+    const give = (f) => (f.state === 'pad' ? 0 : f.state === 'act' ? 0.25 : 1);
     for (let i = 0; i < fs.length; i++) {
       const a = fs[i];
-      if (a.state !== 'idle' && a.state !== 'dizzy') continue;
+      if (!WALKING.has(a.state)) continue;
       for (let j = i + 1; j < fs.length; j++) {
         const b = fs[j];
-        if (b.state !== 'idle' && b.state !== 'dizzy') continue;
+        if (!WALKING.has(b.state)) continue;
+        const r = this.bodyRadius(a) + this.bodyRadius(b);
         const dx = b.x - a.x, dy = b.y - a.y;
+        if (Math.abs(dx) > r || Math.abs(dy) > r) continue;
         const d = Math.hypot(dx, dy);
-        if (d > 34) continue;
-        const nx = d > 0.5 ? dx / d : 1, ny = d > 0.5 ? dy / d : 0;
-        const push = 26 * dt;
-        a.x = clamp(a.x - nx * push, BOUNDS.minX, BOUNDS.maxX);
-        a.y = clamp(a.y - ny * push, BOUNDS.minY, BOUNDS.maxY);
-        b.x = clamp(b.x + nx * push, BOUNDS.minX, BOUNDS.maxX);
-        b.y = clamp(b.y + ny * push, BOUNDS.minY, BOUNDS.maxY);
+        if (d >= r) continue;
+        const ga = give(a), gb = give(b);
+        if (ga + gb === 0) continue;
+        let nx, ny;
+        if (d > 0.5) { nx = dx / d; ny = dy / d; } else { const t = (a.id - b.id) * 2.4; nx = Math.cos(t); ny = Math.sin(t); }
+        const push = (r - d) * 0.6 / (ga + gb);
+        this.shove(a, -nx * push * ga, -ny * push * ga);
+        this.shove(b, nx * push * gb, ny * push * gb);
+        // A frog on the move steps round the other one rather than pushing it along.
+        for (const [m, o, k] of [[a, b, -1], [b, a, 1]]) {
+          // k says which way the a-to-b line points from this frog: -1 towards the other, 1 away.
+          if (m.state !== 'hop' && m.state !== 'swim') continue;
+          const goal = m.state === 'hop' ? m.hop && { x: m.hop.tx - m.hop.sx, y: m.hop.ty - m.hop.sy } : m.swimTarget && { x: m.swimTarget.x - m.x, y: m.swimTarget.y - m.y };
+          if (!goal) continue;
+          // Heading into the other frog: slide off to whichever side is nearer.
+          if ((goal.x * nx + goal.y * ny) * -k <= 0) continue;
+          const side = goal.x * ny - goal.y * nx >= 0 ? 1 : -1;
+          const slide = (r - d) * 0.35 * (o.state === 'pad' ? 1.5 : 1);
+          this.shove(m, ny * side * slide, -nx * side * slide);
+        }
       }
     }
   }
+
+  // Moves a frog that is standing, walking or swimming, without putting it in a wall,
+  // off the meadow or (for a swimmer) out of its pond.
+  shove(f, dx, dy) {
+    if (!dx && !dy) return;
+    const x = clamp(f.x + dx, BOUNDS.minX, BOUNDS.maxX), y = clamp(f.y + dy, BOUNDS.minY, BOUNDS.maxY);
+    if (f.state === 'swim') {
+      if (f.pond && !f.leaving && pondDepth(f.pond, x, y) < 0.04) return;
+    } else if (wallAt(this.town, x, y, 8) && !wallAt(this.town, f.x, f.y, 8)) {
+      return;
+    }
+    const mx = x - f.x, my = y - f.y;
+    f.x = x; f.y = y;
+    if (f.state === 'hop' && f.hop) {
+      // Shift the whole hop, or the frog would snap back onto its old line.
+      f.hop.sx += mx; f.hop.sy += my; f.hop.tx += mx; f.hop.ty += my;
+    }
+  }
+
+  // Is a spot already taken by another frog's body?
+  crowded(f, x, y) {
+    return this.frogs.some((o) => o !== f && WALKING.has(o.state) && o.state !== 'hop'
+      && Math.hypot(o.x - x, o.y - y) < this.bodyRadius(o) + this.bodyRadius(f) * 0.8);
+  }
 }
+
+// The states in which a frog is on its feet or swimming, and takes up room.
+const WALKING = new Set(['idle', 'hop', 'act', 'dizzy', 'swim', 'pad']);
+const SPACE = 14.5; // the radius of a frog's body, before its size
 
 function wrapAngle(a) {
   a %= TAU;
