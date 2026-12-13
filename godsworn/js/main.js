@@ -42,7 +42,9 @@
   GW.fx.init();
   GW.input.init(canvas);
   GW.sky.build(scene);
+  GW.weather.build(scene);
   GW.world.build(scene);
+  GW.crows.build(scene);
   GW.player.build(scene);
   GW.people.init(scene);
   GW.staff.init(scene);
@@ -360,7 +362,8 @@
       if (GW.input.takeMenu() && mode === "play") openMenu();
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; remember(); }
-      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z));
+      const sky = GW.weather.word();
+      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z) + (sky ? " · " + sky : ""));
     } else if (mode === "card") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.input.takeMenu();
@@ -404,7 +407,9 @@
     GW.music.update(dt, mode);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
+    GW.weather.update(dt, camera, mode);
     GW.world.update(dt, time, GW.sky.night);
+    GW.crows.update(dt, time);
     GW.player.setGlow(1 - 0.6 * GW.sky.night);
     GW.people.setGlow(1 - 0.6 * GW.sky.night);
     GW.staff.setGlow(1 - 0.6 * GW.sky.night);

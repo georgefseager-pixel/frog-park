@@ -165,11 +165,12 @@ GW.staff = (function () {
   };
   api.sees = function (a, p, range) {
     const dx = p.x - a.pos.x, dz = p.z - a.pos.z, d = Math.hypot(dx, dz);
-    if (d > (range || 10)) return 0;
+    if (d > (range || 10) * GW.weather.sight()) return 0;      // fog and rain hide you
     const off = Math.abs(GW.angleDelta(a.yaw, Math.atan2(dx, dz)));
     if (d > 2.2 && off > 0.95) return 0;
     if (blockedByStatue(a, p)) return 0;
-    return d < 4 ? 1.7 : d < 7 ? 1.0 : 0.6;        // how fast they grow sure
+    const far = d / GW.weather.sight();
+    return far < 4 ? 1.7 : far < 7 ? 1.0 : 0.6;        // how fast they grow sure
   };
 
   // ---------- Each frame ----------

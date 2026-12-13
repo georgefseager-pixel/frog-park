@@ -134,6 +134,20 @@ GW.fx = (function () {
     // a great door, or a stamp on parchment
     door(t) { hiss(t, 0.35, 0.05, "bandpass", 300, 3, { to: 180, attack: 0.05, verb: 0.5 }); tone("sine", 70, t + 0.28, 0.25, 0.2, { to: 45, verb: 0.4 }); },
     stamp(t) { tone("sine", 120, t, 0.18, 0.22, { to: 60 }); hiss(t, 0.06, 0.1, "lowpass", 2000, 1, { verb: 0.3 }); },
+    // a crow: a harsh, falling caw (o.n of them), and wings going up
+    caw(t, o) {
+      const v = o.v == null ? 1 : o.v, f = 640 * (o.f || 1);
+      for (let k = 0; k < (o.n || 1); k++) {
+        const s = t + k * 0.34;
+        tone("sawtooth", f, s, 0.24, 0.045 * v, { to: f * 0.68, attack: 0.02, verb: 0.7 });
+        tone("square", f * 1.9, s, 0.18, 0.01 * v, { to: f * 1.3, attack: 0.02, verb: 0.5 });
+        hiss(s, 0.2, 0.03 * v, "bandpass", 1500, 3, { attack: 0.02, verb: 0.5 });
+      }
+    },
+    flap(t, o) {
+      const v = o.v == null ? 1 : o.v;
+      for (let k = 0; k < 5; k++) hiss(t + k * 0.085, 0.07, 0.07 * v * (1 - k * 0.12), "lowpass", 700, 1, { attack: 0.015 });
+    },
     // feet: gravel outside, stone within
     step(t, o) {
       const inside = o && o.inside;
