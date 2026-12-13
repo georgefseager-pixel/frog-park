@@ -538,7 +538,7 @@ GW.talk = (function () {
     b.picksAsked = true;
     const sly = st.traits.indexOf("cunning") >= 0 || st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("watchful") >= 0 || st.traits.indexOf("cruel") >= 0;
     speak(null, P.ask, () => {
-      if (sly && b.aff >= 3 && b.trust >= 1) { GW.state.picks = true; return speak(a, r.pick(P.give), () => { GW.ui.toast("Lock picks", "Locked doors can be tried, with enough Guile"); back(a)(); }); }
+      if (sly && b.aff >= 3 && b.trust >= 1) { GW.state.picks = true; GW.state.picksKnown = true; return speak(a, r.pick(P.give), () => { GW.ui.toast("Lock picks", "Locked doors can be tried, with enough Guile"); back(a)(); }); }
       if (sly) return speak(a, r.pick(P.teach), back(a));
       speak(a, r.pick(P.no), () => { if (st.traits.indexOf("honest") >= 0 || st.traits.indexOf("pious") >= 0) shift(a, 0, { trust: -1 }); back(a)(); });
     });
