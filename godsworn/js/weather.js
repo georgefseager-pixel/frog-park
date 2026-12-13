@@ -28,7 +28,8 @@ GW.weather = (function () {
   const forced = new URLSearchParams(location.search).get("weather");
 
   // ---------- the day's weather ----------
-  let dayOf = -1, plan = null;
+  let dayOf = -1, plan = null, snap = false;
+  api.cover = 0; api.wet = 0;
   const key = () => GW.state.seed + ":" + GW.state.day;
   function dealt(day) {
     if (forced && KINDS.includes(forced)) return { kind: forced, from: 0, to: 24, amount: 1 };
@@ -166,10 +167,15 @@ GW.weather = (function () {
       const first = dayOf === -1;
       dayOf = key(); plan = dealt(s.day);
       aim(GW.clock.hours());
-      if (first) Object.assign(cur, want);       // no fading in on a load
+      if (first) { Object.assign(cur, want); snap = true; }      // no fading in on a load
     }
     aim(GW.clock.hours());
     drift(dt);
+    // what lies on the ground: snow gathers and melts slowly, rain dries slowly
+    const sett = (v, to, up, down) => v + GW.clamp(to - v, -down * dt, up * dt);
+    if (snap) { api.cover = Math.min(1, cur.snow * 1.4); api.wet = Math.min(1, cur.rain * 1.4); snap = false; }
+    api.cover = sett(api.cover, Math.min(1, cur.snow * 1.4), 0.02, 0.006);
+    api.wet = sett(api.wet, Math.min(1, cur.rain * 1.4 + cur.snow * 0.2 * (1 - api.cover)), 0.05, 0.01);
     const indoor = GW.sky.indoor, t = performance.now() / 1000;
     const low = GW.quality && GW.quality.level >= 3;
 

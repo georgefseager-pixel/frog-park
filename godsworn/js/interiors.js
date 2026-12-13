@@ -43,7 +43,7 @@
     const S = new B.Builder(rand), P = new B.Builder(rand), G = new B.Builder(rand), F = new B.Builder(rand);
     const { x0, x1, z0, z1, h } = o;
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, T = 0.6;
-    const R = { S, P, G, F, rand, lights: [], api };
+    const R = { S, P, G, F, rand, lights: [], api, haloes: [], bigHaloes: [] };
     // floor
     const tex = o.floor === "wood" ? plankTexture(rand) : B.flagTexture(rand);
     tex.repeat.set(w / (o.floor === "wood" ? 3 : 4), d / (o.floor === "wood" ? 3 : 4));
@@ -97,6 +97,7 @@
       s = s || 1;
       P.add(new THREE.CylinderGeometry(0.03 * s, 0.035 * s, 0.22 * s, 5), x, y + 0.11 * s, z, 0xe8dcc0, { jitter: 0.03 });
       F.add(new THREE.ConeGeometry(0.03 * s, 0.1 * s, 4), x, y + 0.27 * s, z, rand.pick(flameColors), { jitter: 0 });
+      R.haloes.push([x, y + 0.28 * s, z]);
     };
     R.candelabrum = function (x, y, z) {
       P.limb(V(x, y, z), V(x, y + 0.35, z), 0.025, 0.02, COL.iron, 4);
@@ -139,6 +140,16 @@
       R.glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
       group.add(new THREE.Mesh(G.geometry(), R.glassMat));
       group.add(new THREE.Mesh(F.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true })));
+      // a halo round every flame, and dust turning in the light from the windows
+      if (R.haloes.length) group.add(R.halo = B.glows(R.haloes, 0.5, 0xffa860));
+      if (R.bigHaloes.length) group.add(R.bigHalo = B.glows(R.bigHaloes, 2.6, 0xff8a3a));
+      if (o.dust) {
+        const pts = [], r2 = GW.rng(o.seed + 7);
+        for (let i = 0; i < 140; i++) pts.push([x0 + 0.6 + r2() * (w - 1.2), 0.5 + r2() * (h - 1.5), z0 + 0.6 + r2() * (d - 1.2)]);
+        R.dust = B.glows(pts, 0.05, 0xfff0d0);
+        R.dustHome = R.dust.geometry.attributes.position.array.slice();
+        group.add(R.dust);
+      }
     };
     // daylight in the windows, flicker in the lights
     R.update = function (dt, time, night) {
@@ -146,6 +157,22 @@
       R.glassMat.color.setRGB(g * 0.92, g * 0.96, g * (1.0 + 0.2 * night));
       const flick = 0.92 + 0.08 * Math.sin(time * 9.7) + 0.04 * Math.sin(time * 23.3);
       R.lights.forEach((l, i) => { l.intensity = l.userData.base * (flick + 0.04 * Math.sin(time * 13 + i * 2)) * (1 + 0.25 * night); });
+      if (R.halo) R.halo.material.opacity = (0.5 + 0.35 * night) * flick;
+      if (R.bigHalo) R.bigHalo.material.opacity = (0.3 + 0.25 * night) * flick;
+      if (R.dust) {
+        // motes drift and turn, seen only while the daylight comes in
+        R.dust.material.opacity = 0.75 * (1 - night);
+        if (R.dust.material.opacity > 0.02) {
+          const a = R.dust.geometry.attributes.position, h0 = R.dustHome;
+          for (let i = 0; i < a.count; i++) {
+            const k = i * 3, p = i * 1.7;
+            a.array[k] = h0[k] + Math.sin(time * 0.13 + p) * 0.5;
+            a.array[k + 1] = h0[k + 1] + Math.sin(time * 0.09 + p * 1.3) * 0.35;
+            a.array[k + 2] = h0[k + 2] + Math.cos(time * 0.11 + p) * 0.5;
+          }
+          a.needsUpdate = true;
+        }
+      }
     };
     return R;
   }
@@ -164,7 +191,7 @@
     const X0 = -7, X1 = 7, Z0 = -16, Z1 = 16, H = 11;
     const TABLES = [-4, 0, 4];
     api.build = function (group) {
-      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "stone", seed: 31 });
+      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "stone", seed: 31, dust: true });
       const { S, P } = R;
       // the dais and the high table
       S.box(14, 0.4, 4.2, 0, 0.2, -13.9, COL.stoneDark);
@@ -212,6 +239,7 @@
         P.add(new THREE.CylinderGeometry(0.42, 0.22, 0.32, 7), x, 1.05, -11.2, COL.iron);
         P.limb(V(x, 0, -11.2), V(x, 0.95, -11.2), 0.05, 0.04, COL.iron, 4);
         R.F.add(new THREE.ConeGeometry(0.3, 0.7, 5), x, 1.5, -11.2, 0xff8a30, { jitter: 0 });
+        R.bigHaloes.push([x, 1.6, -11.2]);
         api.circles.push({ x, z: -11.2, r: 0.45 });
       }
       R.light(0, 5, -11.5, 1.5, 20); R.light(-3, 4.5, -1, 1.1, 16); R.light(3, 4.5, 6, 1.1, 16); R.light(0, 5, 13.5, 1.0, 16);
@@ -258,7 +286,7 @@
     const X0 = -7, X1 = 7, Z0 = -9, Z1 = 9, H = 6;
     const COLS = [-4.5, -1.5, 1.5, 4.5], ROWS = [-3.6, -1.6, 0.4, 2.4, 4.4];
     api.build = function (group) {
-      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "wood", wall: 0x8a8278, seed: 41 });
+      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "wood", wall: 0x8a8278, seed: 41, dust: true });
       const { P } = R;
       const desks = api.spots.desk = [];
       for (const z of ROWS) for (const x of COLS) {
@@ -304,7 +332,7 @@
     const api = { id: "library", name: "The Library", indoor: true };
     const X0 = -8, X1 = 8, Z0 = -11, Z1 = 11, H = 8;
     api.build = function (group) {
-      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "wood", seed: 51 });
+      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "wood", seed: 51, dust: true });
       const { P } = R;
       for (const z of [-9.9, -7.4, -4.9, 4.9, 7.4, 9.9]) { R.shelf(-4.3, z, 6.4, 2.9, true); R.shelf(4.3, z, 6.4, 2.9, true); }
       const seats = [];
