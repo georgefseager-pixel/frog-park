@@ -1,0 +1,380 @@
+# Frog town: game design document
+
+13 December 2026
+
+## Vision and pillars
+
+Frog town is a phone city-builder where you run a town of 20 to 60 named frogs with one finger. You build the town, pick frogs up, toss them about, and drop them onto buildings to give them jobs. The frogs live whole lives: they are born, fall in love, have babies, get sick and die. Rabbits raid the town, and frogs die defending it. "Frog town" is a working title.
+
+The game is Animal Crossing in look and Clash of Clans in pressure, with a streak of dark comedy.
+
+**Five pillars.** Every feature should serve at least one of these.
+
+1. **One finger does everything.** Jobs, healing, matchmaking, defence and play all run through pick up, toss and drop.
+2. **Every frog is someone.** Each frog has a name, a colour, traits, a family and a history. The town is small enough to know them all.
+3. **Cute, with teeth.** The town is soft and cheerful. Death is frequent, slapstick and bloodless: a frog flips over with Xs for eyes.
+4. **Always something to juggle.** Food, water, health, mood, babies and rabbits pull in different directions. No town is ever solved.
+5. **It respects your time.** The town pauses when the app is closed. There are no wait timers.
+
+**What the game is not.**
+
+- No attacking: the player defends against rabbits and never raids them.
+- No other players: no multiplayer, no leaderboards.
+- No progress while away: nothing happens to the town when the app is closed.
+- No crowds: the town tops out at about 60 frogs, never hundreds of anonymous units.
+
+**A typical session** lasts 5 to 15 minutes, which is about one in-game season. In that time the player might place two buildings, reassign a few workers, rush a sick frog to the clinic, introduce a couple, and fight off a raid.
+
+## The finger
+
+The player has one finger, and a raid, a sick frog and a hungry nursery can all want it at once. That shortage is the heart of the game.
+
+| Gesture | What it does |
+| --- | --- |
+| Tap a frog | Opens its card: name, age, job, mood, needs, family |
+| Press and hold a frog | Picks it up. It dangles with its legs kicking |
+| Let go gently | Drops the frog where the finger is |
+| Let go with a flick | Tosses the frog. It arcs, lands and bounces |
+| Drop a frog on a building | Gives it a job there, or uses the building: a clinic treats it, a house becomes its home |
+| Drop a frog on another frog | Introduces them. They may become friends or fall in love |
+| Toss a frog at a rabbit | Stuns the rabbit and leaves the frog dizzy |
+| Flick a rabbit | Knocks it back. Small rabbits can be flung right out of town |
+| Drop a dead frog on the graveyard | Buries it |
+| Drag on empty ground | Moves the camera. Pinch to zoom |
+| Tap the build button | Opens the build menu. Drag a building onto the map |
+
+**Rules for handling frogs**
+
+- **Tossing is fun for healthy adults.** A toss never hurts a healthy adult or froglet. Landing in a pond gives a mood boost.
+- **Fragile frogs mind.** Elders and sick frogs get dizzy when tossed and lose a little mood and health.
+- **Water babies stay put.** Eggs and tadpoles cannot be picked up.
+- **A held frog is safe and idle.** Nothing can hurt a frog in the hand, but it does no work there.
+- **Frogs have their own will.** A frog with no job wanders, eats, sleeps and socialises unprompted. A frog with a job keeps it until the player moves it.
+- **Buildings answer back.** While a frog is held, buildings with a free job light up and show how well that frog suits the work. A full building bounces the frog off.
+
+## Frogs
+
+A frog lives about 80 in-game days, which is roughly five hours of play. All numbers in this document are starting values to tune during playtesting.
+
+**Life cycle**
+
+1. **Egg, 1 day.** Laid in a nursery pond. Cannot be moved.
+2. **Tadpole, 3 days.** Lives in the nursery pond and needs feeding by a nursery minder.
+3. **Froglet, 6 days.** Lives on land, plays, and goes to school if there is one. Too young to work.
+4. **Adult, about 50 days.** Works, falls in love and has babies.
+5. **Elder, about 20 days.** Works slowly and cannot guard, but teaches well and cheers up frogs nearby. Dies of old age between day 70 and day 90.
+
+**Identity.** Each frog has a name, a colour, a pattern and two traits. Names come from a list of silly names, and the player can rename any frog.
+
+| Trait | Effect |
+| --- | --- |
+| Brave | Fights well as a guard. Does not run from rabbits, which can get it killed |
+| Timid | Runs first in a raid and survives more often. Poor guard |
+| Hard worker | Works faster |
+| Lazy | Naps on the job, but is easier to keep happy |
+| Romantic | Falls in love quickly. Grieves longer |
+| Glutton | Eats more. Extra happy when food is plentiful |
+| Hardy | Rarely gets sick |
+| Sickly | Catches illness easily |
+| Clumsy | Has occasional accidents at work. Gets dizzy when tossed |
+| Cheerful | Lifts the mood of frogs nearby |
+| Grumpy | Lowers the mood of frogs nearby. Good guard |
+| Brainy | Learns skills faster. Good nurse or teacher |
+
+**Inheritance.** A baby takes one trait from a parent and one at random. Its colour falls between its parents' colours with a little drift, and its pattern comes from either parent. About 1 baby in 30 is a mutation: an unexpected colour or a rare kind such as golden, albino or glass frog. The first settlers are all greens and yellows, so pinks, purples and reds take generations or newcomers. A frog book records every colour, pattern and rare kind the town has ever had.
+
+**Needs**
+
+| Need | Met by | If ignored |
+| --- | --- | --- |
+| Food | Flies from bug farms, kept in the larder | Slow and unhappy, then starves after about 2 days |
+| Moisture | Ponds, rain, wells | Skin dries out and health drains. Deadly in a drought |
+| Rest | A bed in a house | Sleeps rough: lower mood, more illness, can freeze in winter |
+| Health | Clean water, enough food, the clinic | Illness worsens and can kill |
+| Mood | Friends, love, fun buildings, decorations, a toss into the pond | Works slowly and will not pair up. At rock bottom the frog packs a bundle and leaves town |
+
+Mood and urgent needs show as small icons above a frog's head: a smile or frown, a fly, a water drop, a thermometer, a heart. Exact values appear only on the frog's card.
+
+## Love, families and babies
+
+Frogs fall in love without help, and the player can speed it up by dropping one frog onto another.
+
+- **Falling in love.** Two single, unrelated adults can fall for each other when they spend time together and both are in a decent mood. Workmates and neighbours pair up most often.
+- **Matchmaking.** Dropping one frog on another introduces them. Some pairs click and some do not, and a mismatch ends in a comic slap. Traits hint at who suits whom.
+- **Courtship.** A courting frog croaks a serenade at the pond at dusk and brings gifts of flies.
+- **Couples.** A couple moves into one house and both get a mood bonus while the other is alive.
+- **Babies.** A happy, fed couple lays 1 to 3 eggs in a nursery pond in spring and summer. Each nursery pond holds a fixed number of eggs and tadpoles, so ponds and housing set the population limit.
+- **Family.** Every frog's card shows its parents, partner and children. Close relatives never pair up.
+- **Grief.** When a frog dies, its partner, children and friends grieve for several days and visit the grave. A widowed frog may pair up again later.
+- **Orphans.** A froglet with no living parent is taken in by an elder or the school.
+- **Newcomers.** Wandering frogs arrive at the edge of town when the town is happy and has free beds. They bring new colours and traits.
+
+Rivals, jealousy and break-ups are left for after the first version.
+
+## Sickness and death
+
+Every illness has a cause the player can fix, and every death leaves a mark on the town.
+
+| Illness | Cause | Effect | Cure |
+| --- | --- | --- | --- |
+| Sniffles | Cold nights, sleeping rough, winter | Slow work. Spreads mildly | A day of rest at home or in the clinic |
+| Bad tummy | Spoiled food from an overfull larder | Cannot work | Clinic |
+| Dry skin | Too long away from water | Health drains steadily | Get the frog to water |
+| Pond rot | Dirty or overcrowded ponds | Health drains. Spreads through shared water | Clinic, and clean the pond |
+| Hopping cough | Arrives with a newcomer or a raid | Spreads fast. Deadly to elders and froglets | Quarantine and clinic |
+
+**How sickness plays**
+
+- **It shows.** A sick frog turns pale, wobbles, and has a thermometer in its mouth.
+- **It spreads.** Contagious illness passes between frogs that share a building or stand close together.
+- **The player acts.** Dropping a sick frog on the clinic treats it. Dropping it far from others slows the spread.
+- **The clinic has limits.** It needs a nurse, herbs and a free bed. In an outbreak the player chooses who gets treated first.
+- **Left alone, it is a gamble.** A hardy frog may recover untreated. Others get worse and die.
+
+**Ways to die:** old age, starvation, drying out, illness, freezing, rabbits, and work accidents.
+
+**How death looks.** The frog flips onto its back with its legs in the air and Xs for eyes. A small ghost puffs upward to a squeaky jingle. There is no blood. The comedy is in the moment, and the sadness comes afterwards from the family and the grave.
+
+**After a death**
+
+- **The body stays where it fell.** An undertaker or idle frog carries it to the graveyard, or the player drops it there.
+- **Bodies left lying cause harm.** They lower the mood of passers-by, and after a day they spread illness.
+- **Tossing the dead is allowed.** Any frog that sees it is horrified and loses mood.
+- **Each grave is personal.** It carries the frog's name, its dates and a generated epitaph, for example "Here lies Pip. Brave. Too brave."
+- **Skills die with the frog.** Losing a master worker leaves a real gap.
+- **The town remembers.** A chronicle logs every birth, pairing, death and raid.
+
+## Jobs and skills
+
+An adult frog gets a job when the player drops it on a building with a free place.
+
+| Job | Building | What the frog does | Suited traits |
+| --- | --- | --- | --- |
+| Bug catcher | Bug farm | Produces flies, the town's food | Hard worker |
+| Reed cutter | Reed bed | Produces reeds for building | Hard worker |
+| Pebble digger | Pebble pit | Produces pebbles for defences and sturdier buildings | Hard worker, hardy |
+| Herbalist | Herb garden | Grows herbs for the clinic | Brainy |
+| Builder | Builder's yard | Constructs and repairs buildings | Hard worker |
+| Pond keeper | Any pond | Keeps water clean and fetches water in a drought | Hardy |
+| Nursery minder | Nursery pond | Feeds tadpoles and watches the eggs | Cheerful |
+| Teacher | School | Teaches froglets so they start adult life with a skill | Brainy, elders |
+| Nurse | Clinic | Treats sick and injured frogs | Brainy, hardy |
+| Entertainer | Bandstand, fly café | Raises the mood of frogs nearby | Cheerful |
+| Guard | Watchtower, guard post | Spots raids early and fights rabbits | Brave, grumpy |
+| Undertaker | Graveyard | Collects the dead and digs graves | Grumpy |
+
+**How jobs work**
+
+- **Places are limited.** Each building has 1 to 3 jobs, and upgrades add more.
+- **Skill grows with time.** A frog has a skill level from 1 to 5 in each job it has done. A level 5 master works twice as fast as a level 1 beginner.
+- **Moving a frog has a cost.** A frog in a new job starts at its own level for that job, often level 1.
+- **Elders pass skills on.** An elder dropped on the school teaches its best skill to the froglets.
+- **Idle hands still help.** Adults with no job haul materials, carry the dead and help builders slowly.
+- **Frogs keep a routine.** They wake, eat, work, eat, gather at dusk and sleep. Guards take turns on night watch.
+
+## Town, buildings and resources
+
+The town sits in a meadow with a stream, a little larger than two phone screens, ringed by woods where the rabbits live. Buildings go on a grid. The player drags one from the build menu, and builder frogs construct it from stored materials.
+
+**Four resources**
+
+| Resource | Comes from | Used for |
+| --- | --- | --- |
+| Flies | Bug farms | Food for every frog and tadpole |
+| Reeds | Reed beds | Most buildings and repairs |
+| Pebbles | Pebble pits | Defences, sturdier buildings, ammunition for watchtowers |
+| Herbs | Herb gardens | Medicine at the clinic |
+
+**Buildings**
+
+| Group | Building | Purpose |
+| --- | --- | --- |
+| Centre | Town stump | The starting building. Small store. Upgrading it moves the town up a size |
+| Homes | Mushroom house | Beds for 2 frogs, or 4 once upgraded |
+| Food | Bug farm | Produces flies |
+| Food | Larder | Stores flies and stops them spoiling. The rabbits' main target |
+| Water | Pond | Moisture and fun. Gets dirty with use |
+| Water | Nursery pond | Holds eggs and tadpoles |
+| Water | Well | Moisture during droughts and freezes |
+| Materials | Reed bed, pebble pit, herb garden | Produce reeds, pebbles and herbs |
+| Materials | Storehouse | Raises how much the town can hold |
+| Materials | Builder's yard | Base for builders |
+| Care | Clinic | Treats the sick and injured |
+| Care | School | Teaches froglets |
+| Care | Graveyard | Holds graves. Needs more plots as the town ages |
+| Fun | Bandstand, fly café, diving board | Raise mood nearby |
+| Fun | Decorations | Flowers, lanterns and benches give a small mood lift nearby |
+| Defence | Hedge and gate | Slow rabbits down |
+| Defence | Watchtower | Early warning. A guard on top throws pebbles |
+| Defence | Guard post | Base for guards on the ground |
+| Defence | Snare | Holds one rabbit for a while |
+| Defence | Alarm bell | Sends frogs with no guard duty running for houses and ponds |
+
+**Town sizes.** New buildings unlock as the population grows and the town stump is upgraded.
+
+| Size | Frogs | Unlocks |
+| --- | --- | --- |
+| Camp | 6 at the start | Houses, bug farm, pond, nursery pond, reed bed, larder |
+| Hamlet | 12 | Clinic, herb garden, graveyard, builder's yard, hedges, alarm bell |
+| Village | 25 | School, pebble pit, watchtower, guard post, well, bandstand |
+| Town | 40 | Fly café, snares, upgrades for every building, decorations in full |
+
+## Time, seasons and weather
+
+One in-game day lasts 4 minutes, a season lasts 5 days, and a year lasts 20 days, which is 80 minutes of play.
+
+- **Day and night.** Each day is 3 minutes of light and 1 minute of dark. Frogs sleep at night while guards keep watch.
+- **Speed.** The player can pause, play at normal speed, or play at double speed. While paused the player can read cards and place building plans but cannot move frogs.
+- **Closed means paused.** When the app is closed or in the background, the town stops exactly where it was. Nothing is gained or lost while away.
+
+| Season | What happens |
+| --- | --- |
+| Spring | Rain is frequent. Eggs are laid, herbs grow, and newcomers arrive |
+| Summer | Flies are plentiful and a second round of eggs is laid. Droughts and heatwaves are a risk |
+| Autumn | Flies dwindle. It is the last chance to fill the larder. Raids pick up |
+| Winter | No flies, so the town lives off the larder. Ponds freeze, no eggs are laid, and frogs work slowly. Rabbits are hungriest and raids are largest |
+
+| Weather | Effect |
+| --- | --- |
+| Rain | Tops up ponds, meets moisture needs everywhere, lifts mood |
+| Drought | Ponds shrink. Wells and pond keepers become vital |
+| Heatwave | Frogs dry out faster |
+| Storm | Damages buildings. Lightning can strike an unlucky frog |
+| Fog | Raids are spotted later |
+| Snow | Frogs outdoors get cold faster |
+
+## Rabbits and defence
+
+Rabbits raid the town for its food, and they kill frogs that get in the way. They are two to three times the size of a frog, fluffy, blank-eyed and unstoppable-looking. A rabbit kills by stomping: the frog goes flat, with Xs for eyes.
+
+**How a raid runs**
+
+1. **Warning.** Distant thumping starts and a scout appears on the hill about a day ahead. A staffed watchtower gives earlier warning and shows the direction and size of the raid.
+2. **Arrival.** The rabbits come out of the woods on one side of the map, usually at dusk.
+3. **The raid.** They head for the larder and bug farms. They chew through hedges, smash buildings in their path, and stomp frogs they meet.
+4. **Retreat.** They leave once each has grabbed a load of food, once enough of them are beaten, or at dawn.
+5. **Aftermath.** The town repairs buildings, carries the injured to the clinic, buries the dead and grieves.
+
+| Rabbit | Behaviour | How to stop it |
+| --- | --- | --- |
+| Scout | Small and fast. Steals a little food | One flick sends it out of town |
+| Raider | The standard rabbit. Stomps and steals | Guards, snares, or several flicks |
+| Bruiser | Huge. Smashes hedges and buildings. Cannot be flicked away | Guards and watchtowers. A poke only stuns it |
+| Digger | Tunnels under hedges and pops up inside town | Guards placed inside the walls |
+
+**Defences**
+
+- **Hedges and gates** slow rabbits down and steer them towards the defenders.
+- **Watchtowers** warn early, and the guard on top throws pebbles.
+- **Guard frogs** fight with reed spears. Skill and traits matter, and guards can die.
+- **Snares** hold one rabbit each for a while.
+- **The alarm bell** sends other frogs into houses and ponds. Rabbits cannot swim, so ponds are safe. Houses can be smashed.
+- **The finger** flicks rabbits, plucks frogs out of danger, moves guards to where they are needed, and throws frogs at rabbits to stun them.
+
+Beaten rabbits get Xs for eyes too, and the others drag them home.
+
+**Pacing**
+
+- **Year one is gentle.** A lone scout arrives in the first autumn as a lesson. The first true raid comes in the first winter.
+- **Raids scale with success.** Raid size grows with the town's size and how full the larder is.
+- **Frequency.** About one raid a season at hamlet size, rising to two at town size, with extra raids in winter.
+- **Fair losses.** A prepared town should lose little. An unprepared town should lose a few frogs and most of its larder, but not everything.
+
+## Losing, rebuilding and progression
+
+There is no game-over screen. A town that collapses becomes ruins, and the player rebuilds on top of them.
+
+**Collapse and rebuilding**
+
+- **Collapse.** If the last adult frog dies, the town falls quiet and the chronicle closes that chapter.
+- **What remains.** Ruined buildings and the graveyard stay on the map. The frog book and the chronicle are kept.
+- **A new start.** A few days later a wandering pair arrives and adopts any surviving froglets. Ruins cost less to repair than new buildings cost to build.
+- **The record shows it.** The chronicle counts how many times the town has been founded.
+
+**What the player works towards**
+
+- **A bigger town.** The town grows from a camp of 6 frogs to a town of up to 60, unlocking buildings on the way.
+- **The frog book.** Collecting every colour, pattern and rare kind takes many generations of matchmaking.
+- **Milestones.** A list of goals gives direction, for example: survive the first winter, raise a golden frog, see a frog die of old age, house three generations of one family.
+- **The chronicle.** The town's written history is a reward in itself.
+
+The game has no ending. A town can run for as long as the player keeps it alive.
+
+**The first ten minutes** teach the game by doing: place a house, drop a frog on the bug farm, toss a frog into the pond, introduce a couple, and see the first eggs.
+
+## Look, sound and feel
+
+The game is 2D, soft and rounded, with pastel colours and a slightly tilted top-down view so buildings show their fronts.
+
+**Look**
+
+- **Frogs** are round blobs with big eyes and tiny limbs. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
+- **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
+- **Rabbits** are fluffy and cute with blank, unblinking eyes.
+- **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.
+
+**Dark comedy rules**
+
+- Deaths are quick, slapstick and bloodless.
+- The game never lingers on suffering. A sick frog looks sorry for itself, not in agony.
+- The sadness is real but comes afterwards: a partner at the grave, an empty bed, an epitaph.
+
+**Sound**
+
+- **Voices.** Frogs speak in croaks and squeaks, pitched by age and size.
+- **Music.** Light, plucky tunes that change with the season, and drums when a raid is coming.
+- **The evening chorus.** Happy frogs sing at dusk. A fuller chorus means a happier town, so the player can hear how things are going.
+- **Touch.** The phone buzzes lightly on pick-up and landing where it supports that.
+
+**Screen layout**
+
+- **Portrait, one-handed.** The game is held upright and played with a thumb or finger.
+- **Top strip:** season and day, the four resources, population, overall mood.
+- **Bottom strip:** build button, speed control, and alerts. Tapping an alert jumps to the frog or building that needs attention.
+- **Frog card:** slides up from the bottom when a frog is tapped.
+- **Few words.** Icons above heads and buildings carry most of the information.
+
+## Platform, tech and saving
+
+Frog town is a browser game that plays on a phone and can be added to the home screen, where it opens full-screen with its own icon.
+
+- **Where it runs.** Any modern phone browser. It also works on a computer with a mouse.
+- **Works offline.** Once loaded, the game needs no connection.
+- **No server.** There are no accounts and nothing is sent anywhere.
+- **Saving.** The town saves to the phone automatically every in-game day and whenever the player leaves.
+- **Backup.** The player can export the save as a file and import it again. Browser storage can be wiped, so this matters.
+- **Where the code lives.** Its own folder in the frog-park repository.
+
+**Technical approach**
+
+- **Drawing.** A 2D canvas, either through a small rendering library or drawn directly. The choice is made at the start of the build.
+- **Simulation apart from drawing.** The town's rules run on a fixed tick, separate from what is drawn. Pause and double speed fall out of this for free.
+- **Balancing by machine.** Because the rules run without graphics, a test can play hundreds of in-game years in seconds to check that towns neither always die nor always thrive.
+- **Performance target.** 60 frogs, 15 rabbits and 80 buildings running smoothly on a mid-range phone.
+
+## Build plan
+
+The game is built in seven steps, and each step ends with something playable on a phone. The first step proves the finger is fun before any town exists.
+
+1. **Toy.** A meadow with a pond and 6 wandering frogs. Pick up, toss and drop feel great. Camera pan and zoom work. *Done when:* tossing frogs is fun for five minutes with nothing else to do.
+2. **Town.** Build menu, grid, flies and reeds, houses, bug farm, larder, jobs by dropping, hunger, sleep, day and night, the frog card, saving. *Done when:* a camp of 6 can be kept fed and housed.
+3. **Lives.** Ageing, love, matchmaking, eggs to tadpoles to froglets, inherited colours and traits, death from old age and hunger, the graveyard, grief, the chronicle. *Done when:* a town runs for three generations.
+4. **Trouble.** Moisture, illness and the clinic, seasons, weather, winter, and unhappy frogs leaving town. *Done when:* a careless player loses frogs in the first winter and a careful one does not.
+5. **Rabbits.** Raids with warnings, the four rabbit types, hedges, watchtowers, guards, snares, the alarm bell, flicking, damage and repair. *Done when:* a raid is tense, readable and survivable.
+6. **Shape.** Town sizes and unlocks, the first ten minutes, milestones, the frog book, collapse and rebuilding, and a balancing pass by machine. *Done when:* a new player can start cold and play for an hour without help.
+7. **Polish.** Final art, sound and music, phone buzz, home-screen install, save export, and speed checks on real phones. *Done when:* it is ready to hand to friends.
+
+**Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
+
+## Open questions
+
+These are undecided. Each has a starting assumption that the rest of this document uses.
+
+- [ ] **The name.** "Frog town" is a placeholder. Candidates: Croakwell, Ribbit Hollow, Pondside.
+- [ ] **Art route.** Smooth shapes drawn in code, or pixel-art sprites? Assumed: smooth shapes, which scale cleanly and are quick to change.
+- [ ] **Can a toss kill?** Assumed: no. Elders and sick frogs only get dizzy. A lethal toss would suit the dark comedy but could punish playing with the main toy.
+- [ ] **Do rabbits die?** Assumed: beaten rabbits get Xs for eyes and are dragged home, and it is left unsaid.
+- [ ] **Frog lifespan.** Assumed: about 80 in-game days, five hours of play. Shorter lives mean more generations and more funerals.
+- [ ] **Acting while paused.** Assumed: the player can plan buildings but cannot move frogs.
+- [ ] **Money.** Assumed: free, with no adverts and nothing to buy.
+- [ ] **Portrait or landscape.** Assumed: portrait, for one-handed play.
