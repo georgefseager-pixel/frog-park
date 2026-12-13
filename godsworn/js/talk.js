@@ -123,8 +123,7 @@ GW.talk = (function () {
   // ---------- The panel ----------
   // speak: show a line from them (who = actor) or you (who = null), then call next on a tap
   function speak(who, text, next) {
-    // a line runs on by itself only into choices (which appear under it). If what follows is
-    // another line, this one stays until you tap, so there's time to read it
+    // (lines never run on by themselves now; this only catches a line queued from inside another)
     if (autoing && line) {
       autoing = false;
       line.auto = false;
@@ -141,7 +140,8 @@ GW.talk = (function () {
     if (who && who.st) text = api.voice(text, who.st);
     // lines run on by themselves into choices, but not into a goodbye (or anything said at an
     // inquest, or in a scene), which waits for a tap
-    line = { text, shown: 0, who, auto: next !== end && !named && !scene, wait: 0.35 };
+    // every line waits for a tap, choices included: nothing moves on until you've read it
+    line = { text, shown: 0, who, auto: false, wait: 0.35 };
     el["talk-text"].textContent = "";
     clearChoices();
     onTap = next;

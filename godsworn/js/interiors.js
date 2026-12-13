@@ -418,7 +418,6 @@
       R.door("w", 0, 1.4, 2.6, COL.woodDark);
       P.box(0.12, 0.3, 0.12, X0 + 0.08, 3.05, 0, COL.iron); R.candle(X0 + 0.14, 3.2, 0, 1.2);
       R.window("n", 0, 1.4, 1.0, 1.9); R.window("s", 0, 1.4, 1.0, 1.9);
-      P.box(1.2, 0.05, 0.06, 0, 0.9, 0, COL.woodDark);
       R.light(-1, 3, -12, 1.0, 10); R.light(-1, 3, -4, 1.0, 10); R.light(-1, 3, 4, 1.0, 10); R.light(-1, 3, 12, 1.0, 10);
       R.finish();
       api.R = R;

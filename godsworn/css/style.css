@@ -42,6 +42,7 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
 }
 #btn-menu { position: absolute; top: calc(10px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
 #btn-journal { position: absolute; top: calc(10px + var(--safe-t)); right: calc(72px + var(--safe-r)); font-size: 22px; color: var(--gold); }
+#btn-journal svg { display: block; margin: auto; }
 
 #stick {
   position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;

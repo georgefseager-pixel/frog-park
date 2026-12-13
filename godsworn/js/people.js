@@ -84,7 +84,7 @@ GW.people = (function () {
             const like = has("bookish") ? ["read", "browse"] : has("pious") ? ["pray"] : has("reckless") || has("ambitious") || has("cruel") ? ["spar"]
               : has("watchful") ? ["watch", "lean"] : has("brooding") ? ["lean", "tally"] : [];
             let sp = singles.find(s => !taken.has(s) && like.indexOf(s.kind) >= 0);
-            if (!sp && P.id === "quad" && r() < 0.35) { out.set(id, { stroll: true }); continue; }
+            if (!sp && P.id === "quad" && r() < 0.18) { out.set(id, { stroll: true }); continue; }
             if (!sp && seats.length && r() < 0.4) { const run = seatRun(1); if (run) sp = run[0]; }
             if (!sp) sp = singles.find(s => !taken.has(s));
             if (!sp) { const run = seatRun(1); if (run) sp = run[0]; }
@@ -112,14 +112,28 @@ GW.people = (function () {
     }
     return { x: s.x, z: s.z, fx: s.fx, fz: s.fz, seat: s.seat, sitY: s.sitY };
   }
+  // somewhere to wander to: not far, in the open, and with nothing in the way on the walk there
   function strollPoint(a) {
-    for (let k = 0; k < 20; k++) {
-      const x = (a.r() - 0.5) * 38, z = (a.r() - 0.5) * 34;
-      if (Math.hypot(x, z) < 5 || (x > 7 && x < 18 && z > 4 && z < 16)) continue;
+    const from = a.pos;
+    for (let k = 0; k < 24; k++) {
+      const ang = a.r() * Math.PI * 2, dist = 4 + a.r() * 8;
+      const x = from.x + Math.sin(ang) * dist, z = from.z + Math.cos(ang) * dist;
+      if (Math.abs(x) > 19 || Math.abs(z) > 17 || Math.hypot(x, z) < 5 || (x > 7 && x < 18 && z > 4 && z < 16)) continue;
       tmp.set(x, 0, z); GW.world.resolve(tmp, 0.6);
-      if (Math.abs(tmp.x - x) + Math.abs(tmp.z - z) < 0.01) return { x, z, fx: x + a.r() - 0.5, fz: z + a.r() - 0.5 };
+      if (Math.abs(tmp.x - x) + Math.abs(tmp.z - z) < 0.01 && clearLine(from, { x, z }, 0.4)) return { x, z, fx: x + Math.sin(ang), fz: z + Math.cos(ang) };
     }
-    return { x: -8, z: 0, fx: -8, fz: 1 };
+    return { x: from.x, z: from.z, fx: from.x + Math.sin(a.yaw), fz: from.z + Math.cos(a.yaw) };
+  }
+  // can someone walk straight from p to q without bumping into anything?
+  const probe = new THREE.Vector3();
+  function clearLine(p, q, r) {
+    const d = Math.hypot(q.x - p.x, q.z - p.z), n = Math.max(1, Math.ceil(d / 0.35));
+    for (let i = 1; i < n; i++) {
+      const t = i / n, x = p.x + (q.x - p.x) * t, z = p.z + (q.z - p.z) * t;
+      probe.set(x, 0, z); GW.world.resolve(probe, r);
+      if (Math.abs(probe.x - x) + Math.abs(probe.z - z) > 0.03) return false;
+    }
+    return true;
   }
   // the door someone takes to get to a place (from here)
   function doorTo(placeId, a) {
@@ -232,9 +246,10 @@ GW.people = (function () {
       const p = path[i], prev = i ? path[i - 1] : from, q = path[i + 1];
       const dx = q.x - prev.x, dz = q.z - prev.z, d = Math.hypot(dx, dz) || 1;
       const side = (a.lane || 0) + (a.r() - 0.5) * 0.8;
-      const w = { x: p.x - dz / d * side, z: p.z + dx / d * side };
+      const w = new THREE.Vector3(p.x - dz / d * side, 0, p.z + dx / d * side);
       GW.world.resolve(w, 0.36);         // not into a table or a wall
-      path[i] = w;
+      // only if the way there and on from there is still clear (never round the wrong side of a doorway)
+      if (clearLine(prev, w, 0.3) && clearLine(w, q, 0.3)) path[i] = { x: w.x, z: w.z };
     }
     return path;
   }
@@ -438,7 +453,7 @@ GW.people = (function () {
               if (a.exitDoor && near(a.pos, player.pos) < 9) GW.fx.play("door");
               continue;
             }
-            a.state = "idle"; a.wait = a.plan.stroll ? 4 + a.r() * 8 : 0; a.walkPace = 0; a.lane = 0;
+            a.state = "idle"; a.wait = a.plan.stroll ? 8 + a.r() * 14 : 0; a.walkPace = 0; a.lane = 0; a.stuckN = 0;
             if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
             if (a.join && a.seated) say(a, a.r.pick(GW.lines.sitBy), 2.6);
           }
@@ -453,9 +468,21 @@ GW.people = (function () {
           a.stuck += dt;
           if (a.stuck > 1.2) {
             if (near(a.pos, a.stuckPos) < 0.35 && !(a.goal && a.goal.seat && near(a.pos, a.goal) < 1.8)) {
-              const side = a.r() < 0.5 ? 1 : -1;
-              a.path.unshift({ x: a.pos.x + Math.cos(a.yaw) * 1.6 * side - Math.sin(a.yaw) * 0.6, z: a.pos.z - Math.sin(a.yaw) * 1.6 * side - Math.cos(a.yaw) * 0.6 });
-            }
+              a.stuckN = (a.stuckN || 0) + 1;
+              if (a.stuckN > 2) {
+                // tried and failed: don't keep walking into it. Give up on this leg (or stop here)
+                a.stuckN = 0; a.path.shift();
+                if (!a.path.length) { if (a.leaving) { a.state = "exit"; a.exitT = 0.45; a.speed = 0; continue; } a.state = "idle"; a.wait = 2 + a.r() * 4; a.goal = { x: a.pos.x, z: a.pos.z, fx: a.pos.x + Math.sin(a.yaw), fz: a.pos.z + Math.cos(a.yaw) }; }
+              } else {
+                // step to whichever side is open, then try again
+                const tgt = a.path[0];
+                for (const side of a.r() < 0.5 ? [1, -1] : [-1, 1]) {
+                  const sx = a.pos.x + Math.cos(a.yaw) * 1.2 * side - Math.sin(a.yaw) * 0.4, sz = a.pos.z - Math.sin(a.yaw) * 1.2 * side - Math.cos(a.yaw) * 0.4;
+                  probe.set(sx, 0, sz); GW.world.resolve(probe, 0.36);
+                  if (clearLine(a.pos, probe, 0.3) && clearLine(probe, tgt, 0.3)) { a.path.unshift({ x: probe.x, z: probe.z }); break; }
+                }
+              }
+            } else a.stuckN = 0;
             a.stuck = 0; a.stuckPos.copy(a.pos);
           }
         }
@@ -480,7 +507,7 @@ GW.people = (function () {
           if (a.leaveSoon) { const to = a.leaveSoon; a.leaveSoon = null; leave(a, to); }
           else if (a.moveSoon) { a.moveSoon = false; headFor(a, a.goal); }
           else if (a.plan.stroll) headFor(a, spotPoint(a));
-          else if (a.goal && near(a.pos, a.goal) > 0.6) headFor(a, a.goal);
+          else if (a.goal && near(a.pos, a.goal) > 1.1) headFor(a, a.goal);       // jostled well off their spot
           else a.wait = 3 + a.r() * 5;
         }
         const g = a.goal;
@@ -539,6 +566,7 @@ GW.people = (function () {
       for (let j = i + 1; j < all.length; j++) {
         const b = all[j];
         if (b.hidden > 0 || b.seated || b.staged) continue;
+        if (a.leaving && b.leaving && a.path.length <= 2 && b.path.length <= 2) continue;     // filing through a door together
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = 0.62;
         if (d < min && d > 1e-4) {
           const push = (min - d) / 2 / d;
