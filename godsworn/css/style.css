@@ -217,7 +217,8 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
   flex: none; width: 84px; height: 105px; margin-right: 12px; border: 1px solid; border-radius: 4px;
   background-size: cover !important; background-position: center !important; display: flex; align-items: center; justify-content: center;
 }
-.portrait.framed { background-size: cover, auto, 92%, auto !important; background-position: center top, center, center 30%, center !important; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 -16px 20px -12px rgba(0, 0, 0, 0.6); }
+.framed { background-size: 190% auto, auto, auto !important; background-position: center 30%, center, center !important; }
+.portrait.framed { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 -16px 20px -12px rgba(0, 0, 0, 0.6); }
 .person .about { font-size: 13.5px; font-style: italic; color: var(--bone-dim); line-height: 1.3; margin: 2px 0 4px; }
 .portrait .initial { font-size: 38px; color: rgba(230, 220, 203, 0.35); }
 .person .info { flex: 1; min-width: 0; }
@@ -537,7 +538,6 @@ button:active { transform: scale(0.96); }
   flex: none; width: 42px; height: 52px; margin-right: 8px; border: 1px solid; border-radius: 3px;
   background: rgba(255, 255, 255, 0.04) center / cover no-repeat; display: flex; align-items: center; justify-content: center;
 }
-.wpic.framed { background-size: 190% auto, auto, 92%, auto !important; background-position: center 30%, center, center 30%, center !important; }
 .wpic .initial { font-size: 22px; color: rgba(230, 220, 203, 0.35); }
 .wpic.drawn .initial { display: none; }
 .winfo { flex: 1; min-width: 0; line-height: 1.22; }

@@ -86,7 +86,7 @@ the place of one from your house, a different one each game. Every one of the fo
 a drawn portrait in a gothic graphic-novel style (`art/portraits/<key>.webp`, ink line over muted
 colour, drawn from a close-up of the model, the
 bust keyed out of a flat background). `GW.roster.frame` sets it in a gold-edged frame over their house
-colour with the house crest faint behind: in the corner of the talk panel (dimmed while you answer),
+colour, zoomed in on the face: in the corner of the talk panel (dimmed while you answer),
 on their card at the top of a talk, and on their journal card. Friendships, secrets and fates are still dealt.
 
 ### Your own words vary too (`mine.js`)
