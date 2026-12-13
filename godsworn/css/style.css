@@ -44,6 +44,9 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
 #btn-menu { position: absolute; top: calc(10px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
 #btn-journal { position: absolute; top: calc(10px + var(--safe-t)); right: calc(72px + var(--safe-r)); font-size: 22px; color: var(--gold); }
 .round svg { display: block; flex: none; }
+/* your father's knife, when it's on you: a reminder that a search would find it */
+#btn-knife { position: absolute; top: calc(70px + var(--safe-t)); right: calc(17px + var(--safe-r)); width: 40px; height: 40px; color: var(--bone-dim); border-color: rgba(230, 220, 203, 0.3); }
+#btn-knife.bloody { color: #e0584f; border-color: rgba(194, 69, 63, 0.8); box-shadow: 0 0 10px rgba(142, 31, 38, 0.7); animation: warnpulse 2.4s ease-in-out infinite; }
 
 #stick {
   position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%;
