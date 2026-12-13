@@ -1,0 +1,311 @@
+// Each frog's body is nine points: head, two shoulders, two hips, two hands, two feet.
+// When a frog is walking about, the points are steered towards a pose and wobble a
+// little on springs. When it is carried or thrown, the springs let go and the points
+// become a ragdoll held together by rods, falling under gravity and hitting the ground.
+//
+// Positions use meadow coordinates: x across, y down the screen (towards the camera),
+// z up from the grass. No drawing happens here.
+
+export const HEAD = 0, SHL = 1, SHR = 2, HIPL = 3, HIPR = 4, HANDL = 5, HANDR = 6, FOOTL = 7, FOOTR = 8;
+export const N = 9;
+// The pose numbers below are in "frog units"; this turns them into meadow units.
+export const UNIT = 1.1;
+export const TORSO_Z = 19;
+export const GRAVITY = 1900;
+
+const RADIUS = [15, 8, 8, 9, 9, 5, 5, 5, 5];
+const INV_MASS = [0.35, 0.5, 0.5, 0.4, 0.4, 1.6, 1.6, 1.1, 1.1];
+const BOUNCE = [0.5, 0.42, 0.42, 0.42, 0.42, 0.3, 0.3, 0.3, 0.3];
+// Spring stiffness and damping for each point when it is following a pose.
+const SPRING = [[420, 28], [620, 38], [620, 38], [620, 38], [620, 38], [240, 17], [240, 17], [520, 34], [520, 34]];
+
+// Standing still: [across, forward, up] for each point.
+const STAND = [
+  [0, 0, 43], [-9, 0, 27], [9, 0, 27], [-7, 0, 11], [7, 0, 11],
+  [-18.5, 1, 15], [18.5, 1, 15], [-8.5, 4, 4], [8.5, 4, 4],
+];
+
+// Rods that hold the ragdoll together: [point, point, length or null for "as standing", stiffness].
+const RODS = [
+  [SHL, SHR, null, 1], [HIPL, HIPR, null, 1], [SHL, HIPL, null, 1], [SHR, HIPR, null, 1],
+  [SHL, HIPR, null, 1], [SHR, HIPL, null, 1],
+  [HEAD, SHL, null, 1], [HEAD, SHR, null, 1], [HEAD, HIPL, null, 0.7], [HEAD, HIPR, null, 0.7],
+  [SHL, HANDL, 15, 1], [SHR, HANDR, 15, 1], [HIPL, FOOTL, 13, 1], [HIPR, FOOTR, 13, 1],
+];
+// Pairs that may not get closer than this, so limbs do not fold through the body.
+const GAPS = [
+  [HANDL, HIPL, 9], [HANDR, HIPR, 9], [HANDL, HIPR, 13], [HANDR, HIPL, 13],
+  [HANDL, HEAD, 18], [HANDR, HEAD, 18], [HANDL, HANDR, 12],
+  [FOOTL, FOOTR, 10], [FOOTL, SHL, 18], [FOOTR, SHR, 18], [FOOTL, HEAD, 26], [FOOTR, HEAD, 26],
+  [FOOTL, HIPR, 11], [FOOTR, HIPL, 11],
+];
+
+const local = new Float64Array(N * 3);
+
+// Fills `local` with the pose for the frog's current state and returns how far
+// the whole body is raised or sunk, in frog units.
+function localPose(f) {
+  for (let i = 0; i < N; i++) {
+    local[i * 3] = STAND[i][0]; local[i * 3 + 1] = STAND[i][1]; local[i * 3 + 2] = STAND[i][2];
+  }
+  const set = (i, x, y, z) => { local[i * 3] = x; local[i * 3 + 1] = y; local[i * 3 + 2] = z; };
+  const t = f.age;
+  const breath = Math.sin(t * 2.3);
+  const st = f.state;
+  let lift = 0;
+
+  if (st === 'swim') {
+    // Only the head and paddling hands break the surface.
+    const dunk = f.dunk > 0 ? Math.sin(Math.PI * Math.min(1, f.dunk / 0.5)) * 26 : 0;
+    lift = -37 - dunk + Math.sin(t * 2.6) * 1.2;
+    const pd = Math.sin(t * 5);
+    set(HANDL, -23 - pd * 2, 6 + pd * 3, 35);
+    set(HANDR, 23 + pd * 2, 6 - pd * 3, 35);
+    set(FOOTL, -8, -7 + pd * 3, 1);
+    set(FOOTR, 8, -7 - pd * 3, 1);
+  } else if (st === 'pad' || (st === 'idle' && f.sit)) {
+    // Sitting like a soft toy: legs out in front, soles showing.
+    set(HEAD, 0, 0, 35 + breath * 0.5);
+    set(SHL, -9, 0, 20); set(SHR, 9, 0, 20);
+    set(HIPL, -7, -3, 8.5); set(HIPR, 7, -3, 8.5);
+    set(FOOTL, -11.5, 13, 6); set(FOOTR, 11.5, 13, 6);
+    set(HANDL, -16.5, 8, 11); set(HANDR, 16.5, 8, 11);
+    if (f.wave > 0) set(HANDR, 26 + Math.sin(t * 13) * 4, 3, 39);
+  } else {
+    const up = st === 'hop' && f.z > 1 ? Math.min(1, f.z / 14) : st === 'drop' ? 1 : 0;
+    local[HEAD * 3 + 2] += breath * 0.6;
+    set(HANDL, -18.5 - up * 6, 1, 15 + up * 15);
+    set(HANDR, 18.5 + up * 6, 1, 15 + up * 15);
+    local[FOOTL * 3 + 2] -= up * 1.5;
+    local[FOOTR * 3 + 2] -= up * 1.5;
+    if (st === 'idle' && f.joy > 0) {
+      const w = Math.sin(t * 16) * 2.5;
+      set(HANDL, -25, 2, 50 + w); set(HANDR, 25, 2, 50 - w);
+    } else if (st === 'idle' && f.wave > 0) {
+      set(HANDR, 26 + Math.sin(t * 13) * 4, 2, 48);
+    }
+    if (st === 'dizzy') {
+      const sw = Math.sin(t * 6) * 4;
+      local[HEAD * 3] += sw;
+      local[SHL * 3] += sw * 0.5; local[SHR * 3] += sw * 0.5;
+    }
+  }
+  // Squash and stretch.
+  const wide = 1 + f.sq * 0.5, tall = 1 - f.sq;
+  for (let i = 0; i < N; i++) { local[i * 3] *= wide; local[i * 3 + 1] *= wide; local[i * 3 + 2] *= tall; }
+  return lift;
+}
+
+// Works out where each point should be in the meadow for the frog's pose.
+function poseTargets(f, out) {
+  const lift = localPose(f);
+  const s = f.size * UNIT;
+  const c = Math.cos(f.dir), sn = Math.sin(f.dir);
+  const baseZ = f.z + (f.state === 'pad' ? f.padZ : 0) + lift * s;
+  for (let i = 0; i < N; i++) {
+    const lx = local[i * 3] * s, ly = local[i * 3 + 1] * s, lz = local[i * 3 + 2] * s;
+    out[i * 3] = f.x + lx * c + ly * sn;
+    out[i * 3 + 1] = f.y - lx * sn + ly * c;
+    out[i * 3 + 2] = baseZ + lz;
+  }
+}
+
+export function makeRag(f) {
+  const s = f.size * UNIT;
+  const rag = {
+    pos: new Float64Array(N * 3), vel: new Float64Array(N * 3), pred: new Float64Array(N * 3),
+    goal: new Float64Array(N * 3), prevGoal: new Float64Array(N * 3),
+    radius: RADIUS.map((r) => r * s),
+    rods: RODS.map(([a, b, len, k]) => {
+      const d = len ?? Math.hypot(STAND[a][0] - STAND[b][0], STAND[a][1] - STAND[b][1], STAND[a][2] - STAND[b][2]);
+      return [a, b, d * s, k];
+    }),
+    gaps: GAPS.map(([a, b, d]) => [a, b, d * s]),
+    preVz: new Float64Array(N), touching: new Uint8Array(N),
+  };
+  poseTargets(f, rag.goal);
+  rag.pos.set(rag.goal);
+  rag.prevGoal.set(rag.goal);
+  return rag;
+}
+
+// Walking, sitting, swimming: steer the points towards the pose. `limp` near 1
+// means the frog has just flopped and is only starting to pick itself up.
+export function ragPose(f, dt) {
+  const rag = f.rag;
+  const { pos, vel, goal, prevGoal } = rag;
+  prevGoal.set(goal);
+  poseTargets(f, goal);
+  const pull = (1 - f.limp) * (1 - f.limp);
+  for (let i = 0; i < N; i++) {
+    const [k, c] = SPRING[i];
+    for (let a = 0; a < 3; a++) {
+      const j = i * 3 + a;
+      const goalVel = (goal[j] - prevGoal[j]) / dt;
+      vel[j] += ((goal[j] - pos[j]) * k * pull - (vel[j] - goalVel * pull) * c) * dt;
+      pos[j] += vel[j] * dt;
+    }
+  }
+}
+
+function rod(p, a, b, len, k, wa, wb) {
+  const ax = a * 3, bx = b * 3;
+  const dx = p[bx] - p[ax], dy = p[bx + 1] - p[ax + 1], dz = p[bx + 2] - p[ax + 2];
+  const d = Math.hypot(dx, dy, dz);
+  if (d < 1e-6 || wa + wb === 0) return;
+  const m = ((d - len) / d) * k / (wa + wb);
+  p[ax] += dx * m * wa; p[ax + 1] += dy * m * wa; p[ax + 2] += dz * m * wa;
+  p[bx] -= dx * m * wb; p[bx + 1] -= dy * m * wb; p[bx + 2] -= dz * m * wb;
+}
+
+// Carried or thrown: one step of ragdoll physics.
+//   o.pin    { i, x, y, z } keeps one point at the finger
+//   o.ground (x, y) => height of the ground there
+//   o.bounds the box the frog must stay inside
+//   o.drag   how much speed is kept each step
+// Returns how hard the body hit the ground, whether it hit the edge, how fast its
+// fastest point is moving, and whether the head or torso is resting on the ground.
+export function ragStep(rag, dt, o) {
+  const { pos, vel, pred, radius, preVz, touching } = rag;
+  const pin = o.pin ? o.pin.i : -1;
+  const drag = o.drag ?? 0.999;
+  for (let i = 0; i < N; i++) {
+    const j = i * 3;
+    vel[j] *= drag; vel[j + 1] *= drag; vel[j + 2] = vel[j + 2] * drag - GRAVITY * dt;
+    preVz[i] = vel[j + 2];
+    touching[i] = 0;
+    pred[j] = pos[j] + vel[j] * dt;
+    pred[j + 1] = pos[j + 1] + vel[j + 1] * dt;
+    pred[j + 2] = pos[j + 2] + vel[j + 2] * dt;
+  }
+  if (pin >= 0) {
+    // The gripped point hurries to the finger, but not instantly, so a grab is a pluck not a teleport.
+    const j = pin * 3;
+    let dx = (o.pin.x - pos[j]) * 0.34, dy = (o.pin.y - pos[j + 1]) * 0.34, dz = (o.pin.z - pos[j + 2]) * 0.34;
+    const d = Math.hypot(dx, dy, dz), max = 70;
+    if (d > max) { dx *= max / d; dy *= max / d; dz *= max / d; }
+    pred[j] = pos[j] + dx; pred[j + 1] = pos[j + 1] + dy; pred[j + 2] = pos[j + 2] + dz;
+  }
+  const w = (i) => (i === pin ? 0 : INV_MASS[i]);
+  const b = o.bounds;
+  let wall = false;
+
+  for (let iter = 0; iter < 6; iter++) {
+    for (const [a, c, len, k] of rag.rods) rod(pred, a, c, len, k, w(a), w(c));
+    for (const [a, c, min] of rag.gaps) {
+      const ax = a * 3, cx = c * 3;
+      if (Math.hypot(pred[cx] - pred[ax], pred[cx + 1] - pred[ax + 1], pred[cx + 2] - pred[ax + 2]) < min) {
+        rod(pred, a, c, min, 0.6, w(a), w(c));
+      }
+    }
+    // Keep the head from lolling too far forward or back off the shoulders.
+    const t = torsoFrame(pred);
+    const hx = pred[0] - t.sx, hy = pred[1] - t.sy, hz = pred[2] - t.sz;
+    const off = hx * t.fx + hy * t.fy + hz * t.fz;
+    if (pin !== HEAD) { pred[0] -= t.fx * off * 0.35; pred[1] -= t.fy * off * 0.35; pred[2] -= t.fz * off * 0.35; }
+    for (let i = SHL; i <= HIPR; i++) {
+      if (i === pin) continue;
+      pred[i * 3] += t.fx * off * 0.05; pred[i * 3 + 1] += t.fy * off * 0.05; pred[i * 3 + 2] += t.fz * off * 0.05;
+    }
+
+    for (let i = 0; i < N; i++) {
+      if (i === pin) continue;
+      const j = i * 3;
+      if (pred[j] < b.minX) { pred[j] = b.minX; wall = true; }
+      else if (pred[j] > b.maxX) { pred[j] = b.maxX; wall = true; }
+      if (pred[j + 1] < b.minY) { pred[j + 1] = b.minY; wall = true; }
+      else if (pred[j + 1] > b.maxY) { pred[j + 1] = b.maxY; wall = true; }
+      const floor = o.ground(pred[j], pred[j + 1]) + radius[i];
+      if (pred[j + 2] < floor) { pred[j + 2] = floor; touching[i] = 1; }
+    }
+  }
+
+  let impact = 0, maxSpeed = 0, grounded = false;
+  for (let i = 0; i < N; i++) {
+    const j = i * 3;
+    vel[j] = (pred[j] - pos[j]) / dt;
+    vel[j + 1] = (pred[j + 1] - pos[j + 1]) / dt;
+    vel[j + 2] = (pred[j + 2] - pos[j + 2]) / dt;
+    if (touching[i]) {
+      if (preVz[i] < -90) {
+        vel[j + 2] = Math.max(vel[j + 2], -preVz[i] * BOUNCE[i]);
+        if (i <= HIPR) impact = Math.max(impact, -preVz[i]);
+      }
+      if (i <= HIPR) grounded = true;
+      vel[j] *= 0.74; vel[j + 1] *= 0.74;
+    }
+    pos[j] = pred[j]; pos[j + 1] = pred[j + 1]; pos[j + 2] = pred[j + 2];
+    maxSpeed = Math.max(maxSpeed, Math.hypot(vel[j], vel[j + 1], vel[j + 2]));
+  }
+  return { impact, wall, maxSpeed, grounded };
+}
+
+// The middle of the body and which way it faces, read off the shoulders and hips.
+// (cx,cy,cz) centre, (sx,sy,sz) between the shoulders, (ux..) up, (rx..) across, (fx..) forward.
+export function torsoFrame(p) {
+  const sx = (p[3] + p[6]) / 2, sy = (p[4] + p[7]) / 2, sz = (p[5] + p[8]) / 2;
+  const hx = (p[9] + p[12]) / 2, hy = (p[10] + p[13]) / 2, hz = (p[11] + p[14]) / 2;
+  let ux = sx - hx, uy = sy - hy, uz = sz - hz;
+  let d = Math.hypot(ux, uy, uz) || 1;
+  ux /= d; uy /= d; uz /= d;
+  let rx = p[6] - p[3], ry = p[7] - p[4], rz = p[8] - p[5];
+  d = Math.hypot(rx, ry, rz) || 1;
+  rx /= d; ry /= d; rz /= d;
+  // Forward is up x across in these coordinates (y runs towards the camera).
+  const fx = uy * rz - uz * ry, fy = uz * rx - ux * rz, fz = ux * ry - uy * rx;
+  return { cx: (sx + hx) / 2, cy: (sy + hy) / 2, cz: (sz + hz) / 2, sx, sy, sz, ux, uy, uz, rx, ry, rz, fx, fy, fz };
+}
+
+// The average velocity of the head and torso.
+export function bodyVelocity(rag) {
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i <= HIPR; i++) { x += rag.vel[i * 3]; y += rag.vel[i * 3 + 1]; z += rag.vel[i * 3 + 2]; }
+  return { x: x / 5, y: y / 5, z: z / 5 };
+}
+
+// Sends the whole body off at a velocity, tumbling head over heels in the direction of travel.
+export function ragThrow(rag, vx, vy, vz, tumble, keep = 0.3) {
+  const { pos, vel } = rag;
+  const t = torsoFrame(pos);
+  const sp = Math.hypot(vx, vy) || 1;
+  const wx = (-vy / sp) * tumble, wy = (vx / sp) * tumble;
+  for (let i = 0; i < N; i++) {
+    const j = i * 3;
+    const rx = pos[j] - t.cx, ry = pos[j + 1] - t.cy, rz = pos[j + 2] - t.cz;
+    vel[j] = vel[j] * keep + vx + wy * rz;
+    vel[j + 1] = vel[j + 1] * keep + vy - wx * rz;
+    vel[j + 2] = vel[j + 2] * keep + vz + wx * ry - wy * rx;
+  }
+}
+
+// Changes the body's vertical speed, as when skipping off water.
+export function ragBounceUp(rag, vz, slow) {
+  for (let i = 0; i < N; i++) {
+    rag.vel[i * 3] *= slow; rag.vel[i * 3 + 1] *= slow;
+    rag.vel[i * 3 + 2] = vz;
+  }
+}
+
+// While a frog dangles from the finger, gently twist it round so its face shows.
+// This sets how fast the body turns about the finger, so it cannot wind itself up.
+export function ragFace(rag, pin, dt) {
+  const { pos, vel } = rag;
+  const t = torsoFrame(pos);
+  if (Math.hypot(t.fx, t.fy) < 0.3) return;
+  const px = pos[pin * 3], py = pos[pin * 3 + 1];
+  let spin = 0, inertia = 0;
+  for (let i = 0; i < N; i++) {
+    const rx = pos[i * 3] - px, ry = pos[i * 3 + 1] - py;
+    spin += rx * vel[i * 3 + 1] - ry * vel[i * 3];
+    inertia += rx * rx + ry * ry;
+  }
+  if (inertia < 1) return;
+  const want = Math.max(-5, Math.min(5, Math.atan2(t.fx, t.fy) * 5));
+  const change = (want - spin / inertia) * Math.min(1, dt * 10);
+  for (let i = 0; i < N; i++) {
+    if (i === pin) continue;
+    const j = i * 3;
+    vel[j] -= change * (pos[j + 1] - py);
+    vel[j + 1] += change * (pos[j] - px);
+  }
+}

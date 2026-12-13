@@ -41,6 +41,30 @@ body {
   cursor: grab;
 }
 
+/* Name tags that float over frogs. */
+#tags {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  padding: 3px 10px 4px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #3d6b46;
+  background: linear-gradient(#fffef6, #f4f0d8);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgba(40, 80, 50, 0.22);
+  will-change: transform;
+}
+
 #hud {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 10px);

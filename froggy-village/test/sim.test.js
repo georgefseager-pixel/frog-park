@@ -2,19 +2,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
-import { BOUNDS, pondAt } from '../js/world.js';
+import { BOUNDS, POND_DEPTH, pondAt } from '../js/world.js';
+import { HEAD, HIPL, HIPR, FOOTL } from '../js/ragdoll.js';
 
 const DT = 1 / 60;
 const run = (sim, seconds) => { for (let i = 0; i < seconds * 60; i++) sim.update(DT); };
 
 function assertSane(sim) {
   for (const f of sim.frogs) {
-    for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'sq', 'rot']) assert.ok(Number.isFinite(f[k]), `${f.name}.${k} is ${f[k]}`);
+    for (const k of ['x', 'y', 'z', 'sq', 'dir', 'limp']) assert.ok(Number.isFinite(f[k]), `${f.name}.${k} is ${f[k]}`);
     assert.ok(f.x >= BOUNDS.minX - 1 && f.x <= BOUNDS.maxX + 1, `${f.name} x out of bounds: ${f.x}`);
     assert.ok(f.y >= BOUNDS.minY - 1 && f.y <= BOUNDS.maxY + 1, `${f.name} y out of bounds: ${f.y}`);
     assert.ok(f.z >= -0.001, `${f.name} is underground: ${f.z}`);
+    // Every point of the body is a real number and has not fallen through the world.
+    const { pos, vel } = f.rag;
+    for (let i = 0; i < pos.length; i++) {
+      assert.ok(Number.isFinite(pos[i]) && Number.isFinite(vel[i]), `${f.name} body point ${i} is ${pos[i]} moving ${vel[i]}`);
+      if (i % 3 === 2) assert.ok(pos[i] > -POND_DEPTH - 80 && pos[i] < 2500, `${f.name} body height is ${pos[i]}`);
+    }
   }
 }
+
+const height = (f, i) => f.rag.pos[i * 3 + 2];
 
 test('six frogs with different names start on dry land', () => {
   const sim = new Sim(7);
@@ -40,26 +49,62 @@ test('frogs wander for ten minutes without leaving the meadow', () => {
   }
 });
 
-test('a gentle drop on grass lands where it was let go', () => {
+test('a carried frog dangles from wherever it is gripped', () => {
+  const sim = new Sim(10);
+  const f = sim.frogs[0];
+  assert.ok(sim.grab(f.id, 200, 300, 90, HEAD));
+  run(sim, 1);
+  assert.equal(f.state, 'held');
+  assert.ok(Math.abs(height(f, HEAD) - 90) < 3, `head held at ${height(f, HEAD)}`);
+  assert.ok(height(f, HIPL) < height(f, HEAD) - 15 && height(f, HIPR) < height(f, HEAD) - 15, 'the body hangs below the head');
+  assert.ok(height(f, HIPL) > 5, 'the frog is lifted clear of the grass');
+  sim.release(0, 0, false);
+  run(sim, 1.5);
+  assert.ok(sim.grab(f.id, 200, 300, 90, FOOTL));
+  run(sim, 1);
+  assert.ok(height(f, HEAD) < height(f, FOOTL) - 15, 'held by a foot, it hangs upside down');
+  assertSane(sim);
+});
+
+test('a gentle drop on grass lands on its feet where it was let go', () => {
   const sim = new Sim(11);
   const f = sim.frogs[0];
-  assert.ok(sim.grab(f.id, 200, 300, 60));
-  sim.moveHeld(200, 300);
-  run(sim, 0.5);
-  assert.equal(f.state, 'held');
-  assert.ok(Math.abs(f.z - 60) < 2, `lifted to ${f.z}`);
+  assert.ok(sim.grab(f.id, 200, 300, 90));
+  run(sim, 0.6);
   sim.release(0, 0, false);
-  run(sim, 1.2);
-  assert.notEqual(f.state, 'air');
-  assert.ok(Math.hypot(f.x - 200, f.y - 300) < 2);
+  run(sim, 1.5);
+  assert.equal(f.state, 'idle');
+  assert.ok(Math.hypot(f.x - 200, f.y - 300) < 2, `landed at ${f.x}, ${f.y}`);
   assert.equal(f.z, 0);
+  assert.ok(height(f, HEAD) > height(f, HIPL) + 15, 'it is standing up');
+});
+
+test('a tossed frog tumbles, flops on the grass and then gets back up', () => {
+  const sim = new Sim(21);
+  const f = sim.frogs[0];
+  sim.grab(f.id, 200, 300, 90);
+  run(sim, 0.4);
+  sim.drainEvents();
+  sim.release(500, 120, true);
+  let lowest = Infinity, flew = 0;
+  for (let i = 0; i < 360; i++) {
+    sim.update(DT);
+    if (f.state === 'air') { flew++; lowest = Math.min(lowest, height(f, HEAD)); }
+  }
+  assert.ok(flew > 20, `only flew for ${flew} steps`);
+  assert.ok(lowest < 25, `the head never came near the ground: ${lowest}`);
+  assert.equal(f.state, 'idle');
+  assert.ok(f.x > 300, `it only got to x = ${f.x}`);
+  assert.ok(f.limp < 0.05, 'it has finished picking itself up');
+  assert.ok(height(f, HEAD) > height(f, HIPL) + 15, 'it is standing up again');
+  assert.ok(sim.drainEvents().some((e) => e.type === 'bounce'));
 });
 
 test('a toss into the pond makes a splash and a happy swimmer', () => {
   const sim = new Sim(12);
   const f = sim.frogs[1];
   const pond = sim.world.ponds[0];
-  sim.grab(f.id, pond.cx - 380, pond.cy, 60);
+  sim.grab(f.id, pond.cx - 380, pond.cy, 90);
   run(sim, 0.4);
   sim.drainEvents();
   sim.release(560, 0, true);
@@ -87,12 +132,12 @@ test('a fast flat toss skips across the water', () => {
 test('a hard toss bounces off the edge, lands, and leaves the frog dizzy', () => {
   const sim = new Sim(14);
   const f = sim.frogs[3];
-  sim.grab(f.id, 200, 300, 60);
+  sim.grab(f.id, 200, 300, 90);
   run(sim, 0.4);
   sim.drainEvents();
   sim.release(-1400, -300, true);
   let sawDizzy = false;
-  for (let i = 0; i < 300; i++) { sim.update(DT); if (f.state === 'dizzy') sawDizzy = true; assertSane(sim); }
+  for (let i = 0; i < 420; i++) { sim.update(DT); if (f.state === 'dizzy') sawDizzy = true; assertSane(sim); }
   const types = sim.drainEvents().map((e) => e.type);
   assert.ok(types.includes('bonk'), `events were ${types}`);
   assert.ok(types.includes('bounce'));
@@ -102,12 +147,12 @@ test('a hard toss bounces off the edge, lands, and leaves the frog dizzy', () =>
 
 test('only one frog can be held, and a held frog can be caught again mid-air', () => {
   const sim = new Sim(15);
-  assert.ok(sim.grab(0, 300, 300, 60));
-  assert.equal(sim.grab(1, 300, 300, 60), false);
+  assert.ok(sim.grab(0, 300, 300, 90));
+  assert.equal(sim.grab(1, 300, 300, 90), false);
   sim.release(300, 0, true);
   run(sim, 0.1);
   assert.equal(sim.frogs[0].state, 'air');
-  assert.ok(sim.grab(0, 320, 300, 60));
+  assert.ok(sim.grab(0, 320, 300, 90));
   assert.equal(sim.frogs[0].state, 'held');
 });
 
@@ -115,13 +160,13 @@ test('landing on a lily pad frees it again when the frog is picked up', () => {
   const sim = new Sim(16);
   const pad = sim.world.pads[0];
   const f = sim.frogs[4];
-  sim.grab(f.id, pad.x, pad.y, 60);
-  run(sim, 0.4);
+  sim.grab(f.id, pad.x, pad.y, 90);
+  run(sim, 0.6);
   sim.release(0, 0, false);
   run(sim, 1);
   assert.equal(f.state, 'pad');
   assert.equal(pad.occupant, f.id);
-  sim.grab(f.id, pad.x, pad.y, 60);
+  sim.grab(f.id, pad.x, pad.y, 90);
   assert.equal(pad.occupant, null);
 });
 
@@ -130,9 +175,9 @@ test('thousands of random grabs and tosses never break the toy', () => {
   const rng = sim.rng;
   for (let i = 0; i < 3000; i++) {
     const f = sim.frogs[Math.floor(rng() * 6)];
-    if (sim.grab(f.id, rng.range(0, 1000), rng.range(0, 1800), 60)) {
+    if (sim.grab(f.id, rng.range(0, 1000), rng.range(0, 1800), rng.range(40, 110), rng.int(0, 8))) {
       run(sim, rng.range(0.02, 0.4));
-      sim.moveHeld(rng.range(-200, 1200), rng.range(-200, 2000));
+      sim.moveHeld(rng.range(-200, 1200), rng.range(-200, 2000), rng.range(40, 110));
       run(sim, rng.range(0.02, 0.3));
       const toss = rng.chance(0.7);
       sim.release(rng.range(-2500, 2500), rng.range(-2500, 2500), toss);

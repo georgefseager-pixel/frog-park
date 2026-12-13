@@ -32,9 +32,9 @@ The player has one finger, and a raid, a sick frog and a hungry nursery can all 
 | Gesture | What it does |
 | --- | --- |
 | Tap a frog | Opens its card: name, age, job, mood, needs, family |
-| Press and hold a frog | Picks it up. It dangles with its legs kicking |
-| Let go gently | Drops the frog where the finger is |
-| Let go with a flick | Tosses the frog. It arcs, lands and bounces |
+| Press and hold a frog | Picks it up. It dangles from wherever it was grabbed: head, hand or foot |
+| Let go gently | Drops the frog where the finger is. It lands on its feet |
+| Let go with a flick | Tosses the frog. It tumbles through the air as a ragdoll, flops, bounces, and picks itself up |
 | Drop a frog on a building | Gives it a job there, or uses the building: a clinic treats it, a house becomes its home |
 | Drop a frog on another frog | Introduces them. They may become friends or fall in love |
 | Toss a frog at a rabbit | Stuns the rabbit and leaves the frog dizzy |
@@ -310,12 +310,13 @@ The game has no ending. A town can run for as long as the player keeps it alive.
 
 ## Look, sound and feel
 
-The game is 2D, soft and rounded, with a glossy, toy-like finish in the spirit of Animal Crossing. The view is top-down and slightly tilted so buildings show their fronts.
+The game is 3D, soft and rounded, with a glossy, toy-like finish in the spirit of Animal Crossing. The camera looks down at the town from a fixed tilt, so buildings show their fronts and roofs. The player can pan and zoom but not rotate.
 
 **Look**
 
-- **Finish.** Everything is drawn as smooth shapes, not pixel art. Soft gradients, bright highlights and gentle shadows make the world look polished and a little wet. Colours are pastel.
-- **Frogs** stand upright like soft toys: a big head with bead eyes on top and a wide smile, a small round body, stubby arms with mitten hands, and big three-toed feet. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
+- **Finish.** Everything is a smooth, rounded 3D model, like a vinyl toy. Bright highlights and soft blob shadows make the world look polished and a little wet. Colours are bright pastels.
+- **Frogs** stand upright like soft toys: a big head with bead eyes on top and a wide smile, a small round body, stubby arms with mitten hands, and big three-toed feet. They squash and stretch when they hop and land. Each colour reads clearly at a glance.
+- **Ragdolls.** A frog that is carried or thrown goes limp. Its head, body, arms and legs swing, tumble and flop under their own weight, then it gets back on its feet. This is what makes tossing fun, so it gets the most tuning.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.
 - **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.
@@ -355,7 +356,8 @@ Froggy Village is a browser game that plays on a phone and can be added to the h
 
 **Technical approach**
 
-- **Drawing.** Everything is drawn directly on a 2D canvas, with no libraries and no build step.
+- **Drawing.** The game is drawn in 3D with WebGL, using the Three.js library. A copy of the library ships in the game's own folder, so there is still no build step and nothing is fetched from another site.
+- **Ragdoll physics.** Each frog's body is nine points joined by rods. The game runs this itself in a few hundred lines, with no physics library.
 - **Simulation apart from drawing.** The town's rules run on a fixed tick, separate from what is drawn. Pause and double speed fall out of this for free.
 - **Balancing by machine.** Because the rules run without graphics, a test can play hundreds of in-game years in seconds to check that towns neither always die nor always thrive.
 - **Performance target.** 60 frogs, 15 rabbits and 80 buildings running smoothly on a mid-range phone.

@@ -1,667 +1,789 @@
-// Draws the meadow, the ponds, the scenery, the frogs and the little effects on top.
-import { W, H, PAD_FLAT, pondAt, pondEdge, padAt } from './world.js';
-import { drawFrog, star, FROG_SCALE, FROG_EYES, FROG_TOP } from './frog-art.js';
+// Draws the meadow in 3D: ground, ponds, lily pads, scenery, frogs and effects.
+// Meadow positions (x across, y towards the camera, z up) become scene positions (x, z, y).
+import * as THREE from '../lib/three.module.min.js';
+import { W, H, WATER_Z, POND_DEPTH, PAD_Z, pondEdge, pondAt } from './world.js';
+import { FOV } from './camera.js';
+import { merge, mat, ball, flat, outline } from './geo.js';
+import { FrogView } from './frog.js';
+import { makeRng, clamp } from './rng.js';
+import { UNIT } from './ragdoll.js';
 
 const TAU = Math.PI * 2;
+// The painted part of the ground. Beyond it the ground is plain dark green.
+const TX0 = -300, TX1 = W + 300, TY0 = -400, TY1 = H + 300;
+const POND_STEPS = 96;
 
-function ell(ctx, x, y, rx, ry, rot = 0) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, rot, 0, TAU);
+const lambert = (o) => new THREE.MeshLambertMaterial(o);
+
+function canvasOf(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
 }
 
-// A smooth closed outline of a pond at a given scale.
-function blob(p, scale, n = 72) {
+function textureOf(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// A small picture used for a floating effect, drawn once.
+function sprite64(draw) {
+  const c = canvasOf(64, 64);
+  const g = c.getContext('2d');
+  g.translate(32, 32);
+  draw(g);
+  return textureOf(c);
+}
+
+function pondPoints(p, scale) {
   const pts = [];
-  for (let i = 0; i < n; i++) pts.push(pondEdge(p, (i / n) * TAU, scale));
-  const path = new Path2D();
-  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const start = mid(pts[n - 1], pts[0]);
-  path.moveTo(start.x, start.y);
-  for (let i = 0; i < n; i++) {
-    const m = mid(pts[i], pts[(i + 1) % n]);
-    path.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
-  }
-  path.closePath();
-  return path;
+  for (let i = 0; i < POND_STEPS; i++) pts.push(pondEdge(p, (i / POND_STEPS) * TAU, scale));
+  return pts;
 }
-
-const PETALS = ['#ffffff', '#ffc4de', '#fff2a8', '#dccbff'];
-const CENTRES = ['#ffd24a', '#ff86ad', '#ffab3d', '#ffd24a'];
 
 export class Renderer {
   constructor(canvas, sim, cam) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
     this.sim = sim;
     this.cam = cam;
-    this.dpr = 1;
     this.time = 0;
-    this.fx = [];
-    this.ripples = [];
-    this.ponds = sim.world.ponds.map((p) => ({
-      p, rim: blob(p, 1.09), sand: blob(p, 1.055), wet: blob(p, 1.022),
-      water: blob(p, 1), mid: blob(p, 0.74), deep: blob(p, 0.46),
-    }));
-    this.butterflies = [
-      { hx: 250, hy: 420, a: 1.0, b: 1.3, ph: 0.3, col: '#ffb3d1', col2: '#ff7fb0' },
-      { hx: 760, hy: 1260, a: 0.8, b: 1.1, ph: 2.1, col: '#fff0a0', col2: '#ffc93c' },
-      { hx: 700, hy: 520, a: 1.2, b: 0.9, ph: 4.2, col: '#c9d8ff', col2: '#8fa8ff' },
-    ];
+    this.rng = makeRng(20240607);
+
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x2f6f43);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 50, 9000);
+
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9fd08a, 1.8));
+    const sun = new THREE.DirectionalLight(0xfff3d8, 2.3);
+    sun.position.set(-0.55, 1, 0.5);
+    this.scene.add(sun);
+    const rim = new THREE.DirectionalLight(0xd8f4ff, 0.7);
+    rim.position.set(0.7, 0.5, -0.6);
+    this.scene.add(rim);
+
+    this.buildSky();
+    this.buildGround();
+    this.buildPonds();
+    this.buildPads();
+    this.buildScenery();
+    this.buildFrogs();
+    this.buildEffects();
+    this.buildButterflies();
   }
 
-  resize() {
-    const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    this.canvas.width = Math.max(1, Math.round(r.width * this.dpr));
-    this.canvas.height = Math.max(1, Math.round(r.height * this.dpr));
-    this.cam.resize(r.width, r.height);
-  }
+  // ---- building the scene ----
 
-  // ---------------------------------------------------------------- effects
-
-  ripple(x, y, size = 1, delay = 0) {
-    const pond = pondAt(this.sim.world, x, y);
-    if (!pond) return;
-    this.ripples.push({ x, y, pond: pond.id, life: -delay, ttl: 1.1 + size * 0.5, max: 26 + 44 * size, w: 1.2 + size });
-  }
-
-  splash(x, y, strength, small) {
-    const n = small ? 6 : Math.round(10 + 14 * strength);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * TAU, sp = (30 + Math.random() * 120) * (small ? 0.5 : strength);
-      this.fx.push({
-        kind: 'drop', x, y, z: 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55,
-        vz: (170 + Math.random() * 260) * Math.sqrt(small ? 0.35 : strength), g: 900,
-        r: 1.5 + Math.random() * 2.3, life: 0, ttl: 2,
-      });
+  // Nothing above the meadow is ever seen directly, but glossy things reflect it:
+  // a pale sky with a couple of bright patches, like a toy under studio lights.
+  buildSky() {
+    const env = new THREE.Scene();
+    const dome = new THREE.SphereGeometry(60, 24, 16);
+    const pos = dome.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const top = new THREE.Color(0xdff1ff), mid = new THREE.Color(0xf4fbe6), low = new THREE.Color(0x5fae55), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const h = pos.getY(i) / 60;
+      if (h > 0) c.copy(mid).lerp(top, h); else c.copy(mid).lerp(low, Math.min(1, -h * 2.5));
+      col.set([c.r, c.g, c.b], i * 3);
     }
-    this.ripple(x, y, small ? 0.5 : strength, 0);
-    this.ripple(x, y, small ? 0.4 : strength * 0.8, 0.16);
-    if (!small) this.ripple(x, y, strength * 0.6, 0.34);
+    dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    env.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    const lamp = (x, y, z, size, power) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power * 0.94) }));
+      m.position.set(x, y, z);
+      env.add(m);
+    };
+    lamp(-28, 42, 24, 11, 9);
+    lamp(30, 30, 30, 7, 5);
+    lamp(10, 46, -30, 9, 4);
+    const pm = new THREE.PMREMGenerator(this.gl);
+    this.scene.environment = pm.fromScene(env, 0.03).texture;
+    this.scene.environmentIntensity = 0.32;
+    pm.dispose();
+  }
+
+  buildGround() {
+    const world = this.sim.world, rng = this.rng;
+    const cw = 1024, ch = 1600;
+    const c = canvasOf(cw, ch);
+    const g = c.getContext('2d');
+    g.fillStyle = '#2f6f43';
+    g.fillRect(0, 0, cw, ch);
+    g.setTransform(cw / (TX1 - TX0), 0, 0, ch / (TY1 - TY0), (-TX0 * cw) / (TX1 - TX0), (-TY0 * ch) / (TY1 - TY0));
+
+    // The meadow, fading softly into the darker woods around it.
+    const soft = (color, grow, blur) => {
+      g.fillStyle = color;
+      g.shadowColor = color;
+      g.shadowBlur = blur;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(-grow, -grow, W + grow * 2, H + grow * 2, 120 + grow);
+      else g.rect(-grow, -grow, W + grow * 2, H + grow * 2);
+      g.fill();
+      g.shadowBlur = 0;
+    };
+    soft('#3d8a49', 130, 50);
+    soft('#58a94f', 40, 40);
+    soft('#74c556', -30, 34);
+
+    // Lighter and darker patches.
+    for (const p of world.patches) {
+      g.save();
+      g.translate(p.x, p.y);
+      g.scale(p.rx * 1.3, p.ry * 1.9);
+      const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      grad.addColorStop(0, p.light ? 'rgba(170,232,110,0.32)' : 'rgba(70,160,70,0.26)');
+      grad.addColorStop(1, p.light ? 'rgba(170,232,110,0)' : 'rgba(70,160,70,0)');
+      g.fillStyle = grad;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+    // Little flecks, so the grass is not one flat colour.
+    g.lineCap = 'round';
+    g.lineWidth = 1.7;
+    for (let i = 0; i < 2600; i++) {
+      const x = rng.range(10, W - 10), y = rng.range(10, H - 10);
+      g.strokeStyle = rng.chance(0.5) ? 'rgba(215,250,150,0.22)' : 'rgba(60,150,66,0.2)';
+      g.beginPath();
+      g.moveTo(x - 2.4, y - 3);
+      g.lineTo(x, y);
+      g.lineTo(x + 2.4, y - 3);
+      g.stroke();
+    }
+    // Soft shadows under the scenery.
+    const shade = (x, y, r, a) => {
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(20,70,40,${a})`);
+      grad.addColorStop(0.6, `rgba(20,70,40,${a * 0.7})`);
+      grad.addColorStop(1, 'rgba(20,70,40,0)');
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    for (const p of world.props) {
+      if (p.type === 'tree') shade(p.x + 6, p.y + 4, 50 * p.s, 0.4);
+      else if (p.type === 'bush') shade(p.x + 3, p.y + 2, 28 * p.s, 0.36);
+      else if (p.type === 'mushroom') shade(p.x + 1, p.y + 1, 10 * p.s, 0.34);
+      else if (p.type === 'pebble') shade(p.x + 1, p.y + 1, 9 * p.s, 0.3);
+      else if (p.type === 'reed') shade(p.x, p.y, 9, 0.22);
+    }
+    // A sandy rim around each pond.
+    g.lineJoin = 'round';
+    for (const p of world.ponds) {
+      const pts = pondPoints(p, 1);
+      g.beginPath();
+      pts.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+      g.closePath();
+      for (const [width, color] of [[46, 'rgba(240,226,170,0.3)'], [30, 'rgba(240,226,170,0.75)'], [20, '#efe0aa'], [7, '#e0cd92']]) {
+        g.lineWidth = width;
+        g.strokeStyle = color;
+        g.stroke();
+      }
+    }
+
+    const map = textureOf(c);
+    map.anisotropy = Math.min(8, this.gl.capabilities.getMaxAnisotropy());
+
+    const far = 3200;
+    const shape = new THREE.Shape([
+      new THREE.Vector2(-far, -far), new THREE.Vector2(W + far, -far),
+      new THREE.Vector2(W + far, H + far), new THREE.Vector2(-far, H + far),
+    ]);
+    for (const p of world.ponds) shape.holes.push(new THREE.Path(pondPoints(p, 1).map((q) => new THREE.Vector2(q.x, q.y))));
+    const geo = flat(shape, 0);
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, (pos.getX(i) - TX0) / (TX1 - TX0), 1 - (pos.getZ(i) - TY0) / (TY1 - TY0));
+    }
+    this.scene.add(new THREE.Mesh(geo, lambert({ map })));
+  }
+
+  buildPonds() {
+    // Wavy pale lines that drift slowly across the water.
+    const c = canvasOf(256, 256);
+    const g = c.getContext('2d');
+    g.fillStyle = '#43b9d6';
+    g.fillRect(0, 0, 256, 256);
+    g.lineCap = 'round';
+    const rng = this.rng;
+    for (let i = 0; i < 30; i++) {
+      const x = rng.range(0, 256), y = rng.range(0, 256), len = rng.range(18, 46), bend = rng.range(-5, 5);
+      g.strokeStyle = `rgba(215,250,255,${rng.range(0.25, 0.5)})`;
+      g.lineWidth = rng.range(2.2, 4.2);
+      for (const ox of [-256, 0, 256]) {
+        for (const oy of [-256, 0, 256]) {
+          g.beginPath();
+          g.moveTo(x + ox - len / 2, y + oy);
+          g.quadraticCurveTo(x + ox, y + oy + bend, x + ox + len / 2, y + oy);
+          g.stroke();
+        }
+      }
+    }
+    this.waterMap = textureOf(c);
+    this.waterMap.wrapS = this.waterMap.wrapT = THREE.RepeatWrapping;
+    const waterMat = new THREE.MeshStandardMaterial({
+      map: this.waterMap, transparent: true, opacity: 0.8, roughness: 0.16, depthWrite: false, envMapIntensity: 0.5,
+    });
+    const bankMat = lambert({ vertexColors: true, side: THREE.DoubleSide });
+    const bedMat = lambert({ color: 0x2b8f9e });
+    const sand = new THREE.Color(0xe9d9a2), deep = new THREE.Color(0x2f93a0);
+
+    for (const p of this.sim.world.ponds) {
+      const top = pondPoints(p, 1), low = pondPoints(p, 0.86);
+      // The sloping bank.
+      const n = POND_STEPS;
+      const pos = new Float32Array(n * 6), col = new Float32Array(n * 6), idx = [];
+      for (let i = 0; i < n; i++) {
+        pos.set([top[i].x, 0, top[i].y, low[i].x, -POND_DEPTH, low[i].y], i * 6);
+        col.set([sand.r, sand.g, sand.b, deep.r, deep.g, deep.b], i * 6);
+        const a = i * 2, b = ((i + 1) % n) * 2;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+      const bank = new THREE.BufferGeometry();
+      bank.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      bank.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      bank.setIndex(idx);
+      bank.computeVertexNormals();
+      this.scene.add(new THREE.Mesh(bank, bankMat));
+      this.scene.add(new THREE.Mesh(flat(outline(low), -POND_DEPTH), bedMat));
+
+      const water = flat(outline(top), WATER_Z);
+      const wp = water.attributes.position, uv = water.attributes.uv;
+      for (let i = 0; i < wp.count; i++) uv.setXY(i, wp.getX(i) / 240, wp.getZ(i) / 240);
+      const mesh = new THREE.Mesh(water, waterMat);
+      mesh.renderOrder = 1;
+      this.scene.add(mesh);
+    }
+  }
+
+  buildPads() {
+    const leaf = new THREE.Shape();
+    leaf.moveTo(0, 0);
+    leaf.absarc(0, 0, 1, 0.3, TAU - 0.3, false);
+    leaf.lineTo(0, 0);
+    const top = flat(leaf, 0, 30);
+    const under = flat(leaf, -0.7, 30);
+    const topMat = lambert({ color: 0x62c468 }), underMat = lambert({ color: 0x3f9d50 });
+
+    // A lotus: a ring of pink petals round a yellow middle.
+    const parts = [ball(2, 0, 3, 0, 1, 1, 1, { color: 0xffd84a })];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU;
+      parts.push({ g: new THREE.SphereGeometry(1, 10, 8), m: mat(Math.sin(a) * 4.2, 2.6, Math.cos(a) * 4.2, 2.5, 1.1, 4.8, -0.5, a), color: 0xff9fc6 });
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.4;
+      parts.push({ g: new THREE.SphereGeometry(1, 10, 8), m: mat(Math.sin(a) * 2.2, 3.6, Math.cos(a) * 2.2, 1.9, 0.9, 3.6, -1.0, a), color: 0xffd3e4 });
+    }
+    const lotus = merge(parts);
+    const lotusMat = lambert({ vertexColors: true });
+
+    this.pads = this.sim.world.pads.map((pad) => {
+      const group = new THREE.Group();
+      const a = new THREE.Mesh(top, topMat), b = new THREE.Mesh(under, underMat);
+      a.scale.set(pad.r, 1, pad.r);
+      b.scale.set(pad.r * 1.05, 1, pad.r * 1.05);
+      group.add(a, b);
+      if (pad.flower) {
+        const f = new THREE.Mesh(lotus, lotusMat);
+        f.position.set(-pad.r * 0.74, 0, 0);
+        group.add(f);
+      }
+      group.rotation.y = pad.rot;
+      group.position.set(pad.x, PAD_Z, pad.y);
+      this.scene.add(group);
+      return group;
+    });
+  }
+
+  // Many copies of one model, each with its own place, size and tint.
+  instances(geo, material, items) {
+    if (!items.length) return null;
+    const mesh = new THREE.InstancedMesh(geo, material, items.length);
+    const o = new THREE.Object3D(), c = new THREE.Color();
+    items.forEach((it, i) => {
+      o.position.set(it.x, it.h ?? 0, it.y);
+      o.rotation.set(0, it.rot ?? 0, 0);
+      o.scale.set(it.s, it.s * (it.tall ?? 1), it.s);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+      if (it.color !== undefined) mesh.setColorAt(i, c.set(it.color));
+    });
+    this.scene.add(mesh);
+    return mesh;
+  }
+
+  buildScenery() {
+    const rng = this.rng;
+    const by = { tuft: [], flower: [], mushroom: [], pebble: [], reed: [], bush: [], tree: [] };
+    for (const p of this.sim.world.props) {
+      // Trees along the near edge would hide the meadow behind them, so they become bushes.
+      const type = p.type === 'tree' && p.y > H - 110 ? 'bush' : p.type;
+      by[type].push({ ...p, rot: p.seed * TAU });
+    }
+    // More woods beyond the fence of bushes, so the view never runs out of scenery.
+    for (let y = -70; y > -450; y -= 120) {
+      for (let x = -380; x < W + 380; x += 120) by.tree.push({ x: x + rng.range(-28, 28), y: y + rng.range(-24, 24), s: rng.range(1, 1.45), seed: rng() });
+    }
+    for (const side of [-1, 1]) {
+      for (let col = 0; col < 3; col++) {
+        for (let y = -40; y < H + 60; y += 120) {
+          const x = side < 0 ? -95 - col * 120 : W + 95 + col * 120;
+          by.tree.push({ x: x + rng.range(-28, 28), y: y + rng.range(-26, 26), s: rng.range(0.95, 1.3), seed: rng() });
+        }
+      }
+    }
+    for (let x = -300; x < W + 300; x += 60) {
+      by.bush.push({ x: x + rng.range(-14, 14), y: H + 46 + rng.range(-10, 10), s: rng.range(1, 1.4), seed: rng() });
+    }
+
+    const green = (it, a, b) => new THREE.Color(a).lerp(new THREE.Color(b), it.seed);
+
+    // Grass tufts.
+    const blade = (lean, turn, h) => ({ g: new THREE.ConeGeometry(2.1, h, 5), m: mat(Math.sin(turn) * 2.4, h / 2 - 0.5, Math.cos(turn) * 2.4, 1, 1, 1, lean, turn) });
+    this.instances(merge([blade(0.1, 0, 13), blade(0.42, 2.2, 10), blade(0.42, 4.3, 11)]), lambert({}),
+      by.tuft.map((p) => ({ ...p, rot: p.seed * TAU, color: green(p, 0x58b84c, 0x8fda62) })));
+
+    // Flowers: tinted petals, and a stem and middle that are not tinted.
+    const petals = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      petals.push({ g: new THREE.SphereGeometry(1, 6, 4), m: mat(Math.sin(a) * 2.6, 10.6, Math.cos(a) * 2.6, 2.3, 1.1, 2.3) });
+    }
+    const petalColors = [0xffffff, 0xff9ec4, 0xffd84a, 0xb9a2ff];
+    this.instances(merge(petals), lambert({}), by.flower.map((p) => ({ ...p, color: petalColors[p.color] })));
+    this.instances(merge([
+      { g: new THREE.CylinderGeometry(0.6, 0.7, 10, 5), m: mat(0, 5, 0), color: 0x4f9d47 },
+      ball(1.9, 0, 11.1, 0, 1, 0.8, 1, { color: 0xffb93c, w: 8, h: 6 }),
+      { g: new THREE.SphereGeometry(1, 6, 5), m: mat(2.6, 3.4, 0, 2.6, 0.5, 1.3, 0, 0, 0.4), color: 0x58ad4c },
+    ]), lambert({ vertexColors: true }), by.flower.map((p) => ({ ...p, color: p.color === 2 ? 0xfff1e0 : 0xffffff })));
+
+    // Mushrooms.
+    this.instances(new THREE.SphereGeometry(7.6, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 5.5, 0), lambert({}),
+      by.mushroom.map((p) => ({ ...p, color: p.color ? 0xdca561 : 0xea5a4c })));
+    const dots = [{ g: new THREE.CylinderGeometry(2.5, 3.3, 7, 8), m: mat(0, 3.5, 0), color: 0xfff3da }];
+    for (const [x, y, z, r] of [[0, 10.6, 0, 1.5], [4.2, 8.6, 1.5, 1.2], [-3.6, 8.9, 2.6, 1.3], [-1.4, 8.7, -4.4, 1.2], [3, 8.2, -4, 1]]) {
+      dots.push(ball(r, x, y, z, 1, 0.6, 1, { color: 0xffffff, w: 8, h: 6 }));
+    }
+    this.instances(merge(dots), lambert({ vertexColors: true }), by.mushroom.map((p) => ({ ...p, color: undefined })));
+
+    // Pebbles.
+    this.instances(new THREE.IcosahedronGeometry(6, 1).scale(1, 0.55, 0.8).translate(0, 1.6, 0), lambert({}),
+      by.pebble.map((p) => ({ ...p, color: new THREE.Color(0xa9aaa6).lerp(new THREE.Color(0xd3d0c4), p.seed) })));
+
+    // Cattails.
+    const reed = [];
+    for (const [x, z, h, lean, turn] of [[0, 0, 56, 0.05, 0], [5, 3, 44, 0.16, 1.4], [-4, 4, 50, 0.13, 4.2]]) {
+      reed.push({ g: new THREE.CylinderGeometry(0.8, 1.1, h, 5).translate(0, h / 2, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x5fa34c });
+      reed.push({ g: new THREE.CapsuleGeometry(2.5, 8, 3, 8).translate(0, h - 9, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x8a5632 });
+      reed.push({ g: new THREE.SphereGeometry(1, 6, 5), m: mat(x + 5 * Math.sin(turn), 9, z + 5 * Math.cos(turn), 1.6, 9, 0.8, 0.5, turn), color: 0x6cb555 });
+    }
+    this.instances(merge(reed), lambert({ vertexColors: true }), by.reed);
+
+    // Bushes.
+    const lump = { w: 8, h: 6 };
+    this.instances(merge([ball(17, 0, 11, 0, 1, 0.9, 1, lump), ball(12, -14, 8, 3, 1, 0.9, 1, lump), ball(11.5, 13, 7.5, -2, 1, 0.9, 1, lump), ball(9, 3, 6, 11, 1, 0.9, 1, lump)]),
+      lambert({}), by.bush.map((p) => ({ ...p, color: green(p, 0x3f9d4c, 0x55b558) })));
+
+    // Trees: a trunk and a cloud of leaves.
+    this.instances(new THREE.CylinderGeometry(6.5, 9.5, 50, 8).translate(0, 25, 0), lambert({ color: 0x9a6a3e }), by.tree);
+    this.instances(merge([ball(37, 0, 78, 0, 1, 0.92, 1, lump), ball(25, -24, 62, 8, 1, 0.9, 1, lump), ball(25, 23, 60, -7, 1, 0.9, 1, lump), ball(22, 2, 58, 22, 1, 0.9, 1, lump)]),
+      lambert({}), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
+  }
+
+  buildFrogs() {
+    const blob = canvasOf(64, 64);
+    const g = blob.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const shadowMap = textureOf(blob);
+    const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+    this.tagBox = document.getElementById('tags');
+    this.frogs = this.sim.frogs.map((f) => {
+      const view = new FrogView(f, this.scene);
+      const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
+        map: shadowMap, color: 0x0d3a1e, transparent: true, opacity: 0.3, depthWrite: false,
+      }));
+      shadow.renderOrder = 2;
+      this.scene.add(shadow);
+      let tag = null;
+      if (this.tagBox) {
+        tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.textContent = f.name;
+        this.tagBox.append(tag);
+      }
+      return { f, view, shadow, tag, shown: false };
+    });
+
+    // A ring on the ground showing where a carried frog will come down.
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.78, 1, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    this.ring.renderOrder = 3;
+    this.ring.visible = false;
+    this.scene.add(this.ring);
+  }
+
+  buildEffects() {
+    const heart = (g) => {
+      g.beginPath();
+      g.moveTo(0, 20);
+      g.bezierCurveTo(-34, -4, -18, -30, 0, -12);
+      g.bezierCurveTo(18, -30, 34, -4, 0, 20);
+    };
+    this.maps = {
+      puff: sprite64((g) => {
+        const grad = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+        grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+        grad.addColorStop(0.6, 'rgba(255,255,255,0.6)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = grad;
+        g.fillRect(-32, -32, 64, 64);
+      }),
+      heart: sprite64((g) => {
+        heart(g);
+        g.fillStyle = '#ff6f9c';
+        g.fill();
+        g.lineWidth = 4;
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+      }),
+      star: sprite64((g) => {
+        g.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 ? 12 : 27, a = (i / 10) * TAU - Math.PI / 2;
+          g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        g.closePath();
+        g.lineJoin = 'round';
+        g.fillStyle = '#ffe14a';
+        g.fill();
+        g.lineWidth = 4;
+        g.strokeStyle = '#fff8cf';
+        g.stroke();
+      }),
+      leaf: sprite64((g) => {
+        g.rotate(0.6);
+        g.beginPath();
+        g.ellipse(0, 0, 26, 12, 0, 0, TAU);
+        g.fillStyle = '#54b257';
+        g.fill();
+        g.strokeStyle = '#3c9449';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(-22, 0);
+        g.lineTo(22, 0);
+        g.stroke();
+      }),
+    };
+
+    // Floating pictures: dust, hearts, stars and leaves.
+    this.bits = [];
+    for (let i = 0; i < 56; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.maps.puff, transparent: true, depthWrite: false }));
+      sprite.visible = false;
+      sprite.renderOrder = 5;
+      this.scene.add(sprite);
+      this.bits.push({ sprite, life: 0 });
+    }
+    this.nextBit = 0;
+
+    // Water droplets.
+    this.drops = [];
+    for (let i = 0; i < 96; i++) this.drops.push({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 1 });
+    this.dropMesh = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd9f6fc, roughness: 0.2 }),
+      this.drops.length,
+    );
+    this.dropMesh.frustumCulled = false;
+    this.scene.add(this.dropMesh);
+    this.nextDrop = 0;
+
+    // Rings spreading on the water.
+    const ringGeo = new THREE.RingGeometry(0.86, 1, 44).rotateX(-Math.PI / 2);
+    this.ripples = [];
+    for (let i = 0; i < 20; i++) {
+      const mesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+      mesh.visible = false;
+      mesh.renderOrder = 3;
+      this.scene.add(mesh);
+      this.ripples.push({ mesh, t: 0, dur: 0, r0: 0, r1: 0, wait: 0 });
+    }
+    this.nextRipple = 0;
+
+    // Stars that circle a dizzy frog's head.
+    this.dizzy = [];
+    for (let i = 0; i < 9; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.maps.star, transparent: true, depthWrite: false }));
+      sprite.scale.setScalar(9);
+      sprite.visible = false;
+      sprite.renderOrder = 5;
+      this.scene.add(sprite);
+      this.dizzy.push(sprite);
+    }
+    this.scratch = new THREE.Object3D();
+  }
+
+  buildButterflies() {
+    const wing = new THREE.Shape();
+    wing.moveTo(0, -1.5);
+    wing.quadraticCurveTo(7, -7, 7.5, -1);
+    wing.quadraticCurveTo(7.5, 3, 4.5, 3.2);
+    wing.quadraticCurveTo(6, 6.5, 2.5, 6.5);
+    wing.quadraticCurveTo(0.5, 5, 0, 2);
+    const geo = flat(wing, 0);
+    this.butterflies = [0xffffff, 0xffe36a, 0xa9d8ff].map((color, i) => {
+      const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+      const group = new THREE.Group();
+      const a = new THREE.Mesh(geo, material), b = new THREE.Mesh(geo, material);
+      b.scale.x = -1;
+      group.add(a, b);
+      this.scene.add(group);
+      return { group, a, b, phase: i * 2.1, cx: 220 + i * 280, cy: 380 + i * 520 };
+    });
+  }
+
+  // ---- effects the game asks for (positions are in meadow coordinates) ----
+
+  bit(map, x, y, z, o = {}) {
+    const b = this.bits[this.nextBit];
+    this.nextBit = (this.nextBit + 1) % this.bits.length;
+    Object.assign(b, {
+      x, y, z, vx: 0, vy: 0, vz: 0, g: 0, slow: 0, life: 0.8, s0: 10, s1: 10, alpha: 1, wait: 0, turn: 0, ...o,
+    });
+    b.max = b.life;
+    b.sprite.material.map = map;
+    b.sprite.material.color.set(o.color ?? 0xffffff);
+    b.sprite.material.rotation = this.rng.range(-0.4, 0.4);
+    b.sprite.visible = false;
   }
 
   dust(x, y, strength) {
-    const n = Math.round(3 + strength * 5);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + Math.random() * 0.6, sp = 30 + Math.random() * 50 * (0.5 + strength);
-      this.fx.push({
-        kind: 'dust', x, y, z: 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.45, vz: 14, g: 0,
-        r: 4 + Math.random() * 4 * (0.5 + strength), life: 0, ttl: 0.45 + Math.random() * 0.2,
+    const rng = this.rng;
+    const z = pondAt(this.sim.world, x, y) ? WATER_Z : 0;
+    for (let i = 0; i < 6; i++) {
+      const a = rng.range(0, TAU), sp = rng.range(30, 70) * (0.5 + strength);
+      this.bit(this.maps.puff, x, y, z + 4, {
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rng.range(8, 30), slow: 3, life: rng.range(0.35, 0.6),
+        s0: 7 + strength * 6, s1: 20 + strength * 14, alpha: 0.7, color: 0xf6f1d6,
       });
     }
   }
 
-  hearts(x, y, n = 3) {
+  splash(x, y, strength, small) {
+    const rng = this.rng;
+    const n = small ? 6 : 24;
+    if (!small) {
+      for (let i = 0; i < 5; i++) {
+        const a = rng.range(0, TAU);
+        this.bit(this.maps.puff, x + Math.cos(a) * 8, y + Math.sin(a) * 8, WATER_Z + 6, {
+          vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, vz: rng.range(40, 110), g: 260, slow: 2, life: rng.range(0.35, 0.55),
+          s0: 12, s1: 30 + strength * 10, alpha: 0.85,
+        });
+      }
+    }
     for (let i = 0; i < n; i++) {
-      this.fx.push({
-        kind: 'heart', x: x + (Math.random() - 0.5) * 26, y, z: 40 + Math.random() * 10,
-        vx: (Math.random() - 0.5) * 14, vy: 0, vz: 34 + Math.random() * 16, g: 0,
-        r: 5 + Math.random() * 2.5, life: -i * 0.16, ttl: 1.3, ph: Math.random() * 6,
+      const d = this.drops[this.nextDrop];
+      this.nextDrop = (this.nextDrop + 1) % this.drops.length;
+      const a = rng.range(0, TAU), sp = rng.range(30, 120) * (0.5 + strength * 0.7);
+      d.x = x + Math.cos(a) * 6; d.y = y + Math.sin(a) * 6; d.z = WATER_Z + 2;
+      d.vx = Math.cos(a) * sp; d.vy = Math.sin(a) * sp; d.vz = rng.range(170, 380) * (0.45 + strength * 0.6);
+      d.r = rng.range(1.6, 3.2) * (small ? 0.8 : 1.35);
+      d.life = 1.6;
+    }
+    this.ripple(x, y, small ? 0.8 : 1.5 + strength * 0.5);
+    if (!small) this.ripple(x, y, 2.3 + strength * 0.5, 0.16);
+  }
+
+  ripple(x, y, size, wait = 0) {
+    const r = this.ripples[this.nextRipple];
+    this.nextRipple = (this.nextRipple + 1) % this.ripples.length;
+    r.t = 0; r.wait = wait; r.dur = 0.9 + size * 0.35; r.r0 = 8 + size * 4; r.r1 = 26 + size * 30;
+    r.mesh.position.set(x, WATER_Z + 0.25, y);
+    r.mesh.visible = false;
+  }
+
+  stars(x, y) {
+    const rng = this.rng;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU + rng.range(-0.3, 0.3);
+      this.bit(this.maps.star, x, y, 30, {
+        vx: Math.cos(a) * 80, vy: Math.sin(a) * 50, vz: rng.range(120, 220), g: 420, life: rng.range(0.6, 0.9), s0: 14, s1: 6, turn: rng.range(-5, 5),
       });
     }
   }
 
-  stars(x, y, n = 7) {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + Math.random() * 0.5, sp = 60 + Math.random() * 60;
-      this.fx.push({
-        kind: 'star', x, y, z: 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: 90 + Math.random() * 90, g: 260,
-        r: 3.5 + Math.random() * 3, life: 0, ttl: 0.75 + Math.random() * 0.3,
+  hearts(x, y) {
+    const rng = this.rng;
+    for (let i = 0; i < 3; i++) {
+      this.bit(this.maps.heart, x + rng.range(-14, 14), y, 62 + rng.range(-4, 8), {
+        vx: rng.range(-10, 10), vz: rng.range(26, 40), life: 1.25, s0: 9, s1: 15, wait: i * 0.16,
       });
     }
   }
 
   leaves(x, y, z) {
+    const rng = this.rng;
     for (let i = 0; i < 7; i++) {
-      const a = Math.random() * TAU, sp = 40 + Math.random() * 90;
-      this.fx.push({
-        kind: 'leaf', x, y, z: z + 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: 60 + Math.random() * 140, g: 420,
-        r: 3 + Math.random() * 2.5, life: 0, ttl: 1.1, rot: Math.random() * 6, rv: (Math.random() - 0.5) * 14,
-        col: Math.random() < 0.5 ? '#4fae62' : '#7fd07a',
+      this.bit(this.maps.leaf, x + rng.range(-12, 12), y + rng.range(-8, 8), z + rng.range(10, 40), {
+        vx: rng.range(-70, 70), vy: rng.range(-40, 40), vz: rng.range(60, 170), g: 330, slow: 1.4, life: rng.range(0.8, 1.2),
+        s0: 13, s1: 10, turn: rng.range(-6, 6),
       });
     }
   }
 
-  updateFx(dt) {
-    for (const p of this.fx) {
-      p.life += dt;
-      if (p.life < 0) continue;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      p.vz -= p.g * dt;
-      if (p.rv) p.rot += p.rv * dt;
-      if (p.kind === 'drop' && p.z < 0) p.life = p.ttl + 1;
-      if (p.kind === 'leaf' && p.z < 0) { p.z = 0; p.vx = p.vy = p.vz = 0; p.rv = 0; }
-    }
-    this.fx = this.fx.filter((p) => p.life < p.ttl);
-    for (const r of this.ripples) r.life += dt;
-    this.ripples = this.ripples.filter((r) => r.life < r.ttl);
+  // ---- every frame ----
+
+  resize() {
+    const r = this.canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.gl.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.cam.resize(w, h);
   }
 
-  // ------------------------------------------------------------------ frame
-
-  draw(dt, pointerWorld) {
+  draw(dt) {
     this.time += dt;
-    this.updateFx(dt);
-    const { ctx, cam, dpr } = this;
-    const z = cam.zoom;
+    const t = this.time, cam = this.cam, world = this.sim.world;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#3f8a52';
-    ctx.fillRect(0, 0, cam.vw, cam.vh);
-    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * (cam.vw / 2 - cam.x * z), dpr * (cam.vh / 2 - cam.y * z));
+    const e = cam.eye, dist = cam.dist;
+    this.camera.position.set(e.x, e.z, e.y);
+    this.camera.lookAt(cam.x, 0, cam.y);
+    this.camera.near = dist * 0.25;
+    this.camera.far = dist * 3 + 2500;
+    this.camera.updateProjectionMatrix();
 
-    const hw = cam.vw / 2 / z, hh = cam.vh / 2 / z;
-    const view = { x0: cam.x - hw - 130, x1: cam.x + hw + 130, y0: cam.y - hh - 40, y1: cam.y + hh + 190 };
+    this.waterMap.offset.set(t * 0.011, t * 0.006);
 
-    this.drawGround(view);
-    this.drawPonds();
-    this.drawShadows();
-    this.drawSprites(view, pointerWorld);
-    this.drawButterflies();
-    this.drawFx();
+    world.pads.forEach((pad, i) => {
+      const g = this.pads[i];
+      g.position.y = PAD_Z + pad.bob * 2.5;
+      g.rotation.x = Math.sin(t * 0.9 + pad.phase) * 0.025 + pad.bobV * 0.02;
+      g.rotation.z = Math.cos(t * 0.7 + pad.phase) * 0.025;
+    });
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.drawTags();
-  }
+    let dizzyUsed = 0;
+    for (const v of this.frogs) {
+      const f = v.f, view = v.view;
+      view.update(f);
 
-  drawGround(view) {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(0, 0, W, H, 96);
-    ctx.fillStyle = '#b7e585';
-    ctx.fill();
-    ctx.clip();
-    for (const p of this.sim.world.patches) {
-      if (p.x + p.rx < view.x0 || p.x - p.rx > view.x1 || p.y + p.ry < view.y0 || p.y - p.ry > view.y1) continue;
-      ctx.fillStyle = p.light ? 'rgba(212,243,158,0.55)' : 'rgba(150,212,112,0.38)';
-      ell(ctx, p.x, p.y, p.rx, p.ry);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
+      // The blob shadow sits on whatever is underneath: grass, water or a lily pad.
+      const s = f.size * UNIT;
+      const overWater = pondAt(world, view.cx, view.cy);
+      const floor = f.state === 'pad' ? f.padZ + 0.4 : overWater ? WATER_Z + 0.3 : 0.35;
+      const up = Math.max(0, view.cz - floor - 19 * s);
+      const size = (f.state === 'swim' ? 44 : 40) * s * (1 - clamp(up / 300, 0, 0.45));
+      v.shadow.position.set(view.cx, floor, view.cy);
+      v.shadow.scale.set(size, 1, size);
+      v.shadow.material.opacity = (f.state === 'swim' ? 0.16 : 0.34) * (1 - clamp(up / 260, 0, 0.6));
 
-  drawPonds() {
-    const ctx = this.ctx, t = this.time;
-    for (const { p, rim, sand, wet, water, mid, deep } of this.ponds) {
-      ctx.fillStyle = 'rgba(126,190,96,0.5)';
-      ctx.fill(rim);
-      ctx.fillStyle = '#f4e8bd';
-      ctx.fill(sand);
-      ctx.fillStyle = '#e6d6a0';
-      ctx.fill(wet);
-      const g = ctx.createLinearGradient(0, p.cy - p.ry, 0, p.cy + p.ry);
-      g.addColorStop(0, '#aaeeee');
-      g.addColorStop(1, '#58c8e0');
-      ctx.fillStyle = g;
-      ctx.fill(water);
-
-      ctx.save();
-      ctx.clip(water);
-      ctx.fillStyle = 'rgba(46,160,208,0.2)';
-      ctx.fill(mid);
-      ctx.fillStyle = 'rgba(40,138,200,0.2)';
-      ctx.fill(deep);
-      // A broad sheen and some drifting glints make the water look wet.
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ell(ctx, p.cx - p.rx * 0.28, p.cy - p.ry * 0.5, p.rx * 0.5, p.ry * 0.2, -0.18);
-      ctx.fill();
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 2.2;
-      const glints = p.id === 0 ? 12 : 4;
-      for (let i = 0; i < glints; i++) {
-        const gx = p.cx + Math.sin(i * 12.9898) * p.rx * 0.78 + Math.sin(t * 0.35 + i) * 9;
-        const gy = p.cy + Math.cos(i * 78.233) * p.ry * 0.78;
-        const len = 7 + (i % 3) * 4;
-        ctx.strokeStyle = `rgba(255,255,255,${0.28 + 0.24 * Math.sin(t * 1.3 + i * 2.1)})`;
-        ctx.beginPath();
-        ctx.moveTo(gx - len, gy);
-        ctx.lineTo(gx + len, gy);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 5;
-      ctx.stroke(water);
-
-      for (const r of this.ripples) {
-        if (r.pond !== p.id || r.life < 0) continue;
-        const u = r.life / r.ttl;
-        const rad = 6 + r.max * (1 - (1 - u) * (1 - u));
-        ctx.strokeStyle = `rgba(255,255,255,${0.75 * (1 - u)})`;
-        ctx.lineWidth = r.w * (1 - u * 0.6);
-        ell(ctx, r.x, r.y, rad, rad * 0.45);
-        ctx.stroke();
-      }
-      if (p.id === 0) this.drawPads();
-      ctx.restore();
-    }
-  }
-
-  drawPads() {
-    const ctx = this.ctx, t = this.time;
-    for (const pad of this.sim.world.pads) {
-      const y = pad.y + pad.bob * 2.5;
-      ctx.fillStyle = 'rgba(20,96,130,0.22)';
-      ell(ctx, pad.x + 2, y + 4, pad.r, pad.r * PAD_FLAT);
-      ctx.fill();
-
-      ctx.save();
-      ctx.translate(pad.x, y);
-      ctx.scale(1 + pad.bob * 0.015, PAD_FLAT * (1 - pad.bob * 0.02));
-      ctx.rotate(pad.rot + Math.sin(t * 0.4 + pad.phase) * 0.06);
-      const g = ctx.createRadialGradient(-pad.r * 0.3, -pad.r * 0.4, 2, 0, 0, pad.r);
-      g.addColorStop(0, '#8fdd82');
-      g.addColorStop(1, '#46aa5e');
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, pad.r, 0.24, TAU - 0.24);
-      ctx.closePath();
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#2f8d4e';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(47,141,78,0.35)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 1; i < 7; i++) {
-        const a = 0.24 + (i / 7) * (TAU - 0.48);
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * pad.r * 0.82, Math.sin(a) * pad.r * 0.82);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.ellipse(pad.x, y, pad.r * 0.78, pad.r * PAD_FLAT * 0.78, 0, Math.PI * 1.08, Math.PI * 1.42);
-      ctx.stroke();
-
-      if (pad.flower) {
-        const fx = pad.x + pad.r * 0.48, fy = y - pad.r * 0.12;
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * TAU;
-          ctx.fillStyle = i % 2 ? '#ffb4d2' : '#ff8fbd';
-          ell(ctx, fx + Math.cos(a) * 4.6, fy + Math.sin(a) * 2.9, 4.4, 2.9, a);
-          ctx.fill();
+      if (f.state === 'dizzy') {
+        for (let k = 0; k < 3 && dizzyUsed < this.dizzy.length; k++) {
+          const a = t * 5 + (k / 3) * TAU;
+          const sp = this.dizzy[dizzyUsed++];
+          sp.position.set(view.topX + Math.cos(a) * 15 * s, view.topZ + 3, view.topY + Math.sin(a) * 9 * s);
+          sp.visible = true;
         }
-        ctx.fillStyle = '#ffe17a';
-        ell(ctx, fx, fy - 0.6, 2.7, 2);
-        ctx.fill();
       }
-    }
-  }
 
-  padBob(f) {
-    return f.state === 'pad' && f.pad >= 0 ? this.sim.world.pads[f.pad].bob * 2.5 : 0;
-  }
-
-  drawShadows() {
-    const ctx = this.ctx;
-    for (const f of this.sim.frogs) {
-      if (f.state === 'swim') continue;
-      const k = 1 / (1 + f.z / 150);
-      ctx.fillStyle = `rgba(28,72,44,${0.05 + 0.19 * k})`;
-      ell(ctx, f.x, f.y + 1.5 + this.padBob(f), 18.5 * f.size * k, 6.2 * f.size * k);
-      ctx.fill();
-    }
-    const h = this.sim.held;
-    if (h) {
-      // A ring on the ground shows where the frog will come down.
-      const world = this.sim.world;
-      const pond = pondAt(world, h.x, h.y);
-      const pi = pond && pond.id === 0 ? padAt(world, h.x, h.y, 0.95) : -1;
-      const onPad = pi >= 0 && world.pads[pi].occupant === null;
-      const col = onPad ? '255,226,110' : pond ? '255,255,255' : '255,255,255';
-      ctx.fillStyle = `rgba(${col},${pond ? 0.2 : 0.14})`;
-      ell(ctx, h.x, h.y + 1.5, 27, 10.5);
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${col},0.9)`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 5]);
-      ctx.lineDashOffset = -this.time * 22;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  }
-
-  lookFor(f, pointerWorld) {
-    if (f.state === 'held') return { x: 0, y: 0.75 };
-    if (f.state === 'air' && !f.gentle) return { x: Math.sign(f.vx) * 0.5, y: f.vz > 0 ? -0.6 : 0.6 };
-    let tx = null, ty = 0;
-    for (const o of this.sim.frogs) {
-      if (o === f || (o.state !== 'held' && o.state !== 'air')) continue;
-      if (Math.hypot(o.x - f.x, o.y - f.y) < 460) { tx = o.x; ty = o.y - o.z - 30; break; }
-    }
-    if (tx === null && pointerWorld && Math.hypot(pointerWorld.x - f.x, pointerWorld.y - f.y) < 260) {
-      tx = pointerWorld.x; ty = pointerWorld.y;
-    }
-    if (tx === null) return { x: f.face * 0.45, y: 0.12 };
-    const dx = tx - f.x, dy = ty - (f.y - f.z - FROG_EYES * FROG_SCALE * f.size);
-    const d = Math.hypot(dx, dy) || 1;
-    const k = Math.min(1, d / 40);
-    return { x: (dx / d) * k, y: (dy / d) * k };
-  }
-
-  drawSprites(view, pointerWorld) {
-    const ctx = this.ctx;
-    const props = this.sim.world.props;
-    const ground = [], above = [];
-    for (const f of this.sim.frogs) (f.state === 'held' || (f.state === 'air' && f.z > 55) ? above : ground).push(f);
-    ground.sort((a, b) => a.y - b.y);
-
-    // Props are already sorted top to bottom; find the first one in view.
-    let lo = 0, hi = props.length;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (props[m].y < view.y0) lo = m + 1; else hi = m;
-    }
-    let gi = 0;
-    const frogsUpTo = (y) => {
-      while (gi < ground.length && ground[gi].y <= y) {
-        const f = ground[gi++];
-        drawFrog(ctx, f, this.lookFor(f, pointerWorld), this.padBob(f));
-      }
-    };
-    for (let i = lo; i < props.length; i++) {
-      const p = props[i];
-      if (p.y > view.y1) break;
-      if (p.x < view.x0 || p.x > view.x1) continue;
-      frogsUpTo(p.y);
-      this.drawProp(p);
-    }
-    frogsUpTo(Infinity);
-    above.sort((a, b) => a.z - b.z);
-    for (const f of above) drawFrog(ctx, f, this.lookFor(f, pointerWorld));
-  }
-
-  drawProp(p) {
-    const ctx = this.ctx, t = this.time;
-    const sway = Math.sin(t * 1.4 + p.seed * 40);
-    const { x, y, s } = p;
-    switch (p.type) {
-      case 'tuft': {
-        ctx.fillStyle = p.seed < 0.5 ? '#8bcd62' : '#9bd670';
-        ctx.beginPath();
-        for (let i = -1; i <= 1; i++) {
-          const bx = x + i * 3.2, tip = sway * 1.3 + i * 3.4;
-          ctx.moveTo(bx - 1.7, y);
-          ctx.quadraticCurveTo(bx + tip * 0.4, y - 8 * s, bx + tip, y - (12 + (i === 0 ? 3 : 0)) * s);
-          ctx.quadraticCurveTo(bx + tip * 0.5 + 1.2, y - 6 * s, bx + 1.7, y);
+      if (v.tag) {
+        const show = f.tag > 0;
+        if (show) {
+          const p = cam.toScreen(view.topX, view.topY, view.topZ + 5);
+          v.tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+          v.tag.style.opacity = Math.min(1, f.tag * 3).toFixed(2);
         }
-        ctx.fill();
-        break;
-      }
-      case 'flower': {
-        const hx = x + sway * 1.2, hy = y - 11 * s;
-        ctx.strokeStyle = '#6fba55';
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x, y - 6 * s, hx, hy);
-        ctx.stroke();
-        ctx.fillStyle = PETALS[p.color];
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * TAU + p.seed * 6;
-          ell(ctx, hx + Math.cos(a) * 3.3 * s, hy + Math.sin(a) * 2.9 * s, 2.9 * s, 2.9 * s);
-          ctx.fill();
+        if (show !== v.shown) {
+          v.tag.style.display = show ? 'block' : 'none';
+          v.shown = show;
         }
-        ctx.fillStyle = CENTRES[p.color];
-        ell(ctx, hx, hy, 2.2 * s, 2.1 * s);
-        ctx.fill();
-        break;
       }
-      case 'mushroom': {
-        ctx.fillStyle = 'rgba(28,72,44,0.16)';
-        ell(ctx, x, y + 1, 11 * s, 3.6 * s);
-        ctx.fill();
-        ctx.fillStyle = '#fff3dc';
-        ctx.strokeStyle = 'rgba(150,110,80,0.5)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(x - 4.5 * s, y - 11 * s, 9 * s, 12 * s, 4 * s);
-        ctx.fill(); ctx.stroke();
-        const g = ctx.createLinearGradient(0, y - 25 * s, 0, y - 8 * s);
-        if (p.color === 0) { g.addColorStop(0, '#ff8177'); g.addColorStop(1, '#e2485a'); }
-        else { g.addColorStop(0, '#ffc266'); g.addColorStop(1, '#f08a3c'); }
-        ctx.beginPath();
-        ctx.moveTo(x - 12.5 * s, y - 9 * s);
-        ctx.bezierCurveTo(x - 13 * s, y - 27 * s, x + 13 * s, y - 27 * s, x + 12.5 * s, y - 9 * s);
-        ctx.quadraticCurveTo(x, y - 5.5 * s, x - 12.5 * s, y - 9 * s);
-        ctx.fillStyle = g;
-        ctx.fill();
-        ctx.strokeStyle = p.color === 0 ? 'rgba(150,40,60,0.55)' : 'rgba(170,90,30,0.55)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        for (const [dx, dy, r] of [[-5.5, -15, 2.3], [3.5, -18.5, 2.8], [7.5, -12.5, 1.7], [-1, -11.5, 1.4]]) {
-          ell(ctx, x + dx * s, y + dy * s, r * s, r * 0.8 * s);
-          ctx.fill();
-        }
-        ctx.fillStyle = 'rgba(255,255,255,0.4)';
-        ell(ctx, x - 6 * s, y - 20.5 * s, 4 * s, 1.6 * s, -0.5);
-        ctx.fill();
-        break;
+    }
+    for (let i = dizzyUsed; i < this.dizzy.length; i++) this.dizzy[i].visible = false;
+
+    const held = this.sim.held;
+    this.ring.visible = !!held;
+    if (held) {
+      const over = pondAt(world, held.hx, held.hy);
+      const size = 17 * held.size * (1 + Math.sin(t * 7) * 0.06);
+      this.ring.position.set(held.hx, over ? WATER_Z + 0.5 : 0.6, held.hy);
+      this.ring.scale.set(size, 1, size);
+    }
+
+    this.stepEffects(dt);
+    this.stepButterflies(t);
+    this.gl.render(this.scene, this.camera);
+  }
+
+  stepEffects(dt) {
+    for (const b of this.bits) {
+      if (b.life <= 0) continue;
+      if (b.wait > 0) { b.wait -= dt; continue; }
+      b.life -= dt;
+      if (b.life <= 0) { b.sprite.visible = false; continue; }
+      const k = Math.exp(-b.slow * dt);
+      b.vx *= k; b.vy *= k;
+      b.vz -= b.g * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      const u = 1 - b.life / b.max;
+      const size = b.s0 + (b.s1 - b.s0) * u;
+      b.sprite.position.set(b.x, b.z, b.y);
+      b.sprite.scale.set(size, size, 1);
+      b.sprite.material.opacity = b.alpha * Math.min(1, (1 - u) * 2.5);
+      b.sprite.material.rotation += b.turn * dt;
+      b.sprite.visible = true;
+    }
+
+    const o = this.scratch;
+    this.drops.forEach((d, i) => {
+      if (d.life > 0) {
+        d.life -= dt;
+        d.vz -= 900 * dt;
+        d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+        if (d.z < WATER_Z - 1 && d.vz < 0) d.life = 0;
       }
-      case 'pebble': {
-        ctx.fillStyle = 'rgba(28,72,44,0.15)';
-        ell(ctx, x + 1, y + 1, 8.5 * s, 3.4 * s);
-        ctx.fill();
-        const g = ctx.createLinearGradient(0, y - 9 * s, 0, y + 2);
-        g.addColorStop(0, '#dfe5ea');
-        g.addColorStop(1, '#a3afba');
-        ctx.fillStyle = g;
-        ell(ctx, x, y - 3.5 * s, 8 * s, 5.2 * s, p.seed - 0.5);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.6)';
-        ell(ctx, x - 2.5 * s, y - 5.8 * s, 2.6 * s, 1.1 * s, -0.4);
-        ctx.fill();
-        break;
-      }
-      case 'reed': {
-        ctx.lineCap = 'round';
-        for (let i = 0; i < p.n; i++) {
-          const bx = x + (i - (p.n - 1) / 2) * 6;
-          const h = (30 + ((p.seed * 97 + i * 31) % 14)) * s;
-          const tipX = bx + sway * 2.4 + (i - 1) * 2;
-          ctx.strokeStyle = '#69ad4e';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(bx, y);
-          ctx.quadraticCurveTo(bx, y - h * 0.6, tipX, y - h);
-          ctx.stroke();
-          ctx.strokeStyle = '#8c5a3a';
-          ctx.lineWidth = 5.2;
-          ctx.beginPath();
-          ctx.moveTo(tipX - sway * 0.3, y - h + 9 * s);
-          ctx.lineTo(tipX, y - h + 1);
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(tipX - 1.4 - sway * 0.3, y - h + 8 * s);
-          ctx.lineTo(tipX - 1.4, y - h + 2);
-          ctx.stroke();
-        }
-        ctx.fillStyle = '#7cc05a';
-        ctx.beginPath();
-        ctx.moveTo(x - 2, y);
-        ctx.quadraticCurveTo(x - 10 + sway, y - 14 * s, x - 14 + sway * 2, y - 20 * s);
-        ctx.quadraticCurveTo(x - 6 + sway, y - 10 * s, x + 2, y);
-        ctx.fill();
-        break;
-      }
-      case 'bush': {
-        const r = 30 * s;
-        ctx.fillStyle = 'rgba(20,60,36,0.22)';
-        ell(ctx, x, y + 2, r * 1.35, r * 0.34);
-        ctx.fill();
-        const lumps = [[-0.62, -0.5, 0.7], [0.62, -0.48, 0.72], [0, -0.82, 0.9]];
-        ctx.fillStyle = '#3d9853';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r, y + dy * r, r * k, r * k); ctx.fill(); }
-        ctx.fillStyle = '#56b565';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r - r * 0.08, y + dy * r - r * 0.1, r * k * 0.8, r * k * 0.78); ctx.fill(); }
-        ctx.fillStyle = '#7fd27c';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r - r * 0.2, y + dy * r - r * 0.26, r * k * 0.42, r * k * 0.34, -0.4); ctx.fill(); }
-        if (p.seed > 0.6) {
-          ctx.fillStyle = p.seed > 0.8 ? '#ff7f9f' : '#fff4b0';
-          for (const [dx, dy] of [[-0.5, -0.4], [0.3, -0.9], [0.7, -0.35], [0.05, -0.45]]) {
-            ell(ctx, x + dx * r, y + dy * r, 2.6, 2.6);
-            ctx.fill();
-          }
-        }
-        break;
-      }
-      case 'tree': {
-        const r = 44 * s;
-        ctx.fillStyle = 'rgba(20,60,36,0.22)';
-        ell(ctx, x, y + 2, r * 0.9, r * 0.24);
-        ctx.fill();
-        ctx.fillStyle = '#a27150';
-        ctx.beginPath();
-        ctx.roundRect(x - 7 * s, y - 34 * s, 14 * s, 36 * s, 5 * s);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
-        ctx.beginPath();
-        ctx.roundRect(x - 5 * s, y - 30 * s, 3.5 * s, 28 * s, 2 * s);
-        ctx.fill();
-        const cy = y - 34 * s - r * 0.78 + sway * 0.6;
-        const lumps = [[-0.55, 0.22, 0.66], [0.55, 0.22, 0.66], [0, -0.08, 1]];
-        ctx.fillStyle = '#358c53';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r, cy + dy * r, r * k, r * k * 0.94); ctx.fill(); }
-        ctx.fillStyle = '#48a862';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r - r * 0.07, cy + dy * r - r * 0.09, r * k * 0.82, r * k * 0.78); ctx.fill(); }
-        ctx.fillStyle = '#6cc779';
-        for (const [dx, dy, k] of lumps) { ell(ctx, x + dx * r - r * 0.2, cy + dy * r - r * 0.26, r * k * 0.44, r * k * 0.34, -0.4); ctx.fill(); }
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ell(ctx, x - r * 0.3, cy - r * 0.5, r * 0.22, r * 0.1, -0.5);
-        ctx.fill();
-        break;
-      }
+      o.position.set(d.x, d.z, d.y);
+      o.scale.setScalar(d.life > 0 ? d.r : 0);
+      o.updateMatrix();
+      this.dropMesh.setMatrixAt(i, o.matrix);
+    });
+    this.dropMesh.instanceMatrix.needsUpdate = true;
+
+    for (const r of this.ripples) {
+      if (r.dur <= 0) continue;
+      if (r.wait > 0) { r.wait -= dt; continue; }
+      r.t += dt;
+      const u = r.t / r.dur;
+      if (u >= 1) { r.dur = 0; r.mesh.visible = false; continue; }
+      const size = r.r0 + (r.r1 - r.r0) * (1 - (1 - u) * (1 - u));
+      r.mesh.scale.set(size, 1, size);
+      r.mesh.material.opacity = 0.6 * (1 - u);
+      r.mesh.visible = true;
     }
   }
 
-  drawButterflies() {
-    const ctx = this.ctx, t = this.time;
+  stepButterflies(t) {
     for (const b of this.butterflies) {
-      const x = b.hx + Math.sin(t * 0.5 * b.a + b.ph) * 95 + Math.sin(t * 1.3 + b.ph) * 22;
-      const y = b.hy + Math.cos(t * 0.4 * b.b + b.ph) * 64 + Math.cos(t * 1.1 + b.ph) * 14;
-      const z = 34 + Math.sin(t * 2 + b.ph) * 8;
-      const flap = 0.2 + 0.8 * Math.abs(Math.sin(t * 14 + b.ph));
-      ctx.fillStyle = 'rgba(28,72,44,0.12)';
-      ell(ctx, x, y, 5, 2);
-      ctx.fill();
-      for (const side of [-1, 1]) {
-        ctx.save();
-        ctx.translate(x, y - z);
-        ctx.scale(side * flap, 1);
-        ctx.fillStyle = b.col;
-        ell(ctx, 4.6, -2.4, 4.8, 5.6, 0.35);
-        ctx.fill();
-        ctx.fillStyle = b.col2;
-        ell(ctx, 3.6, 3.6, 3.2, 3.6, -0.2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.strokeStyle = '#5a4a44';
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x, y - z - 4);
-      ctx.lineTo(x, y - z + 4);
-      ctx.stroke();
-    }
-  }
-
-  drawFx() {
-    const ctx = this.ctx;
-    for (const p of this.fx) {
-      if (p.life < 0) continue;
-      const u = p.life / p.ttl;
-      const x = p.x, y = p.y - p.z;
-      switch (p.kind) {
-        case 'drop':
-          ctx.fillStyle = 'rgba(220,248,255,0.95)';
-          ctx.strokeStyle = 'rgba(70,170,214,0.55)';
-          ctx.lineWidth = 0.7;
-          ell(ctx, x, y, p.r, p.r * 1.15);
-          ctx.fill(); ctx.stroke();
-          break;
-        case 'dust':
-          ctx.fillStyle = `rgba(255,255,242,${0.7 * (1 - u)})`;
-          ell(ctx, x, y, p.r * (0.6 + u), p.r * (0.6 + u) * 0.8);
-          ctx.fill();
-          break;
-        case 'heart': {
-          const sc = p.r * Math.min(1, u * 6) * (u > 0.75 ? (1 - u) * 4 : 1);
-          const hx = x + Math.sin(p.life * 4 + p.ph) * 4;
-          ctx.save();
-          ctx.translate(hx, y);
-          ctx.scale(sc / 10, sc / 10);
-          ctx.beginPath();
-          ctx.moveTo(0, 8);
-          ctx.bezierCurveTo(-13, -1, -7.5, -11, 0, -4.5);
-          ctx.bezierCurveTo(7.5, -11, 13, -1, 0, 8);
-          ctx.fillStyle = '#ff6b90';
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.65)';
-          ell(ctx, -4.2, -4.2, 2.2, 1.4, -0.6);
-          ctx.fill();
-          ctx.restore();
-          break;
-        }
-        case 'star':
-          ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
-          star(ctx, x, y, p.r * (1 - u * 0.4), '#ffe066', '#f2a81d');
-          ctx.globalAlpha = 1;
-          break;
-        case 'leaf':
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(p.rot);
-          ctx.globalAlpha = Math.min(1, (1 - u) * 3);
-          ctx.fillStyle = p.col;
-          ell(ctx, 0, 0, p.r * 1.5, p.r * 0.7);
-          ctx.fill();
-          ctx.restore();
-          ctx.globalAlpha = 1;
-          break;
-      }
-    }
-  }
-
-  // Name labels are drawn in screen space so they stay readable at any zoom.
-  drawTags() {
-    const ctx = this.ctx, cam = this.cam;
-    ctx.font = '700 14px ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const f of this.sim.frogs) {
-      if (f.tag <= 0) continue;
-      const a = Math.min(1, f.tag * 4);
-      const top = (f.state === 'swim' ? 40 : FROG_TOP + 4) * FROG_SCALE;
-      const s = cam.toScreen(f.x, f.y - f.z - top * f.size);
-      const w = ctx.measureText(f.name).width + 20, h = 24;
-      const x = Math.max(w / 2 + 6, Math.min(cam.vw - w / 2 - 6, s.x));
-      const y = Math.max(h / 2 + 6, s.y - 8);
-      ctx.globalAlpha = a;
-      ctx.fillStyle = 'rgba(40,80,50,0.18)';
-      ctx.beginPath();
-      ctx.roundRect(x - w / 2, y - h / 2 + 2, w, h, 12);
-      ctx.fill();
-      ctx.fillStyle = '#fffdf3';
-      ctx.beginPath();
-      ctx.roundRect(x - w / 2, y - h / 2, w, h, 12);
-      ctx.fill();
-      ctx.fillStyle = '#3d6b46';
-      ctx.fillText(f.name, x, y + 0.5);
-      ctx.globalAlpha = 1;
+      const a = t * 0.23 + b.phase, c = t * 0.31 + b.phase * 1.7;
+      const x = b.cx + Math.sin(a) * 150 + Math.sin(c * 2.3) * 30;
+      const y = b.cy + Math.sin(c) * 190 + Math.cos(a * 2.1) * 30;
+      const dx = Math.cos(a) * 150 * 0.23, dy = Math.cos(c) * 190 * 0.31;
+      b.group.position.set(x, 46 + Math.sin(t * 2.3 + b.phase) * 9, y);
+      b.group.rotation.y = Math.atan2(dx, dy) + Math.PI;
+      const flap = Math.sin(t * 17 + b.phase) * 0.95;
+      b.a.rotation.z = flap;
+      b.b.rotation.z = -flap;
     }
   }
 }
