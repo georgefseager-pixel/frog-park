@@ -11,6 +11,8 @@ import { KINDS, CELL, DAY, rect, buildingAt } from './town.js';
 import { worry } from './life.js';
 import { lookKey } from './coats.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
+import { WeatherView, iceMaterial, ICE_Z } from './weather.js';
+import { seasonOf } from './seasons.js';
 
 const TAU = Math.PI * 2;
 // The painted part of the ground. Beyond it the ground is plain dark green.
@@ -102,6 +104,7 @@ export class Renderer {
     this.buildTown();
     this.buildEffects();
     this.buildButterflies();
+    this.weather = new WeatherView(this, this.seasonal);
   }
 
   // ---- building the scene ----
@@ -227,7 +230,10 @@ export class Renderer {
     for (let i = 0; i < pos.count; i++) {
       uv.setXY(i, (pos.getX(i) - TX0) / (TX1 - TX0), 1 - (pos.getZ(i) - TY0) / (TY1 - TY0));
     }
-    this.scene.add(new THREE.Mesh(geo, lambert({ map })));
+    const ground = new THREE.Mesh(geo, lambert({ map }));
+    this.scene.add(ground);
+    // The parts of the scene that change with the seasons and the weather.
+    this.seasonal = { ground, leaves: [], tufts: [], reeds: [], flowers: [], ice: [], pads: [], water: null };
   }
 
   buildPonds() {
@@ -256,6 +262,8 @@ export class Renderer {
     const waterMat = new THREE.MeshStandardMaterial({
       map: this.waterMap, transparent: true, opacity: 0.8, roughness: 0.16, depthWrite: false, envMapIntensity: 0.5,
     });
+    this.seasonal.water = waterMat;
+    const iceMat = iceMaterial();
     const bankMat = lambert({ vertexColors: true, side: THREE.DoubleSide });
     const bedMat = lambert({ color: 0x2b8f9e });
     const sand = new THREE.Color(0xe9d9a2), deep = new THREE.Color(0x2f93a0);
@@ -285,6 +293,16 @@ export class Renderer {
       const mesh = new THREE.Mesh(water, waterMat);
       mesh.renderOrder = 1;
       this.scene.add(mesh);
+
+      // The ice that covers it in winter.
+      const sheet = flat(outline(top), ICE_Z);
+      const ip = sheet.attributes.position, iuv = sheet.attributes.uv;
+      for (let i = 0; i < ip.count; i++) iuv.setXY(i, ip.getX(i) / 300, ip.getZ(i) / 300);
+      const ice = new THREE.Mesh(sheet, iceMat);
+      ice.renderOrder = 1;
+      ice.visible = false;
+      this.scene.add(ice);
+      this.seasonal.ice.push(ice);
     }
   }
 
@@ -324,6 +342,7 @@ export class Renderer {
       group.rotation.y = pad.rot;
       group.position.set(pad.x, PAD_Z, pad.y);
       this.scene.add(group);
+      this.seasonal.pads.push(group);
       return group;
     });
   }
@@ -398,7 +417,9 @@ export class Renderer {
 
     // Grass tufts.
     const blade = (lean, turn, h) => ({ g: new THREE.ConeGeometry(2.1, h, 5), m: mat(Math.sin(turn) * 2.4, h / 2 - 0.5, Math.cos(turn) * 2.4, 1, 1, 1, lean, turn) });
-    this.instances(merge([blade(0.1, 0, 13), blade(0.42, 2.2, 10), blade(0.42, 4.3, 11)]), lambert({}),
+    const S = this.seasonal;
+    const keep = (list, material) => { list.push(material); return material; };
+    this.instances(merge([blade(0.1, 0, 13), blade(0.42, 2.2, 10), blade(0.42, 4.3, 11)]), keep(S.tufts, lambert({})),
       by.tuft.map((p) => ({ ...p, rot: p.seed * TAU, color: green(p, 0x58b84c, 0x8fda62) })));
 
     // Flowers: tinted petals, and a stem and middle that are not tinted.
@@ -408,12 +429,12 @@ export class Renderer {
       petals.push({ g: new THREE.SphereGeometry(1, 6, 4), m: mat(Math.sin(a) * 2.6, 10.6, Math.cos(a) * 2.6, 2.3, 1.1, 2.3) });
     }
     const petalColors = [0xffffff, 0xff9ec4, 0xffd84a, 0xb9a2ff];
-    this.instances(merge(petals), lambert({}), by.flower.map((p) => ({ ...p, color: petalColors[p.color] })));
-    this.instances(merge([
+    S.flowers.push(this.instances(merge(petals), lambert({}), by.flower.map((p) => ({ ...p, color: petalColors[p.color] }))));
+    S.flowers.push(this.instances(merge([
       { g: new THREE.CylinderGeometry(0.6, 0.7, 10, 5), m: mat(0, 5, 0), color: 0x4f9d47 },
       ball(1.9, 0, 11.1, 0, 1, 0.8, 1, { color: 0xffb93c, w: 8, h: 6 }),
       { g: new THREE.SphereGeometry(1, 6, 5), m: mat(2.6, 3.4, 0, 2.6, 0.5, 1.3, 0, 0, 0.4), color: 0x58ad4c },
-    ]), lambert({ vertexColors: true }), by.flower.map((p) => ({ ...p, color: p.color === 2 ? 0xfff1e0 : 0xffffff })));
+    ]), lambert({ vertexColors: true }), by.flower.map((p) => ({ ...p, color: p.color === 2 ? 0xfff1e0 : 0xffffff }))));
 
     // Mushrooms.
     this.instances(new THREE.SphereGeometry(7.6, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1).translate(0, 5.5, 0), lambert({}),
@@ -435,17 +456,17 @@ export class Renderer {
       reed.push({ g: new THREE.CapsuleGeometry(2.5, 8, 3, 8).translate(0, h - 9, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x8a5632 });
       reed.push({ g: new THREE.SphereGeometry(1, 6, 5), m: mat(x + 5 * Math.sin(turn), 9, z + 5 * Math.cos(turn), 1.6, 9, 0.8, 0.5, turn), color: 0x6cb555 });
     }
-    this.instances(merge(reed), lambert({ vertexColors: true }), by.reed);
+    this.instances(merge(reed), keep(S.reeds, lambert({ vertexColors: true })), by.reed);
 
     // Bushes.
     const lump = { w: 8, h: 6 };
     this.instances(merge([ball(17, 0, 11, 0, 1, 0.9, 1, lump), ball(12, -14, 8, 3, 1, 0.9, 1, lump), ball(11.5, 13, 7.5, -2, 1, 0.9, 1, lump), ball(9, 3, 6, 11, 1, 0.9, 1, lump)]),
-      lambert({}), by.bush.map((p) => ({ ...p, color: green(p, 0x3f9d4c, 0x55b558) })));
+      keep(S.leaves, lambert({})), by.bush.map((p) => ({ ...p, color: green(p, 0x3f9d4c, 0x55b558) })));
 
     // Trees: a trunk and a cloud of leaves.
     this.instances(new THREE.CylinderGeometry(6.5, 9.5, 50, 8).translate(0, 25, 0), lambert({ color: 0x9a6a3e }), by.tree);
     this.instances(merge([ball(37, 0, 78, 0, 1, 0.92, 1, lump), ball(25, -24, 62, 8, 1, 0.9, 1, lump), ball(25, 23, 60, -7, 1, 0.9, 1, lump), ball(22, 2, 58, 22, 1, 0.9, 1, lump)]),
-      lambert({}), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
+      keep(S.leaves, lambert({})), by.tree.map((p) => ({ ...p, color: green(p, 0x38924a, 0x53b257) })));
   }
 
   buildFrogs() {
@@ -477,7 +498,7 @@ export class Renderer {
 
   // What a frog's model depends on: when this changes (it grows old, say) the model is made again.
   static lookOf(f) {
-    return `${lookKey(f)}:${f.stage === 'elder'}:${f.rare}`;
+    return `${lookKey(f)}:${f.stage === 'elder'}:${f.rare}:${!!f.ill && !f.dead}`;
   }
 
   // The model, shadow, name tag and sign for one frog.
@@ -553,10 +574,12 @@ export class Renderer {
     const town = this.sim.town;
     const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
     const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
-    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top' };
+    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf' };
     const hat = f.dead ? null : job ? HATS[job.kind] || 'bucket' : building ? 'hard' : null;
-    const tool = f.state === 'act' && f.act && !f.dead ? f.act.tool || null : null;
-    return [hat, tool];
+    // A frog that is leaving town carries its bundle on a stick.
+    let tool = f.dead ? null : f.away ? 'bundle' : f.state === 'act' && f.act ? f.act.tool || null : null;
+    if (tool === 'none') tool = null;
+    return [hat, tool, !!f.ill && !f.dead];
   }
 
   // Keeps one model per building, adding and removing them as the town changes.
@@ -583,8 +606,8 @@ export class Renderer {
         if (b === under) {
           glow = what === 'full' || what === 'young' ? 4 : what === 'none' ? 0 : 2;
           const k = KINDS[b.kind];
-          label = what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
-        } else if (what === 'build' || what === 'job' || what === 'home' || what === 'bury') glow = 1;
+          label = what === 'treat' ? `Treat here: ${KINDS[b.kind].ward - (b.patients || []).length} free` : what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (held.ward === b.id ? 'Being treated here' : k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
+        } else if (what === 'build' || what === 'job' || what === 'home' || what === 'bury' || what === 'treat') glow = 1;
       } else if (this.chosenBuilding === b.id) glow = 3;
       b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
       v.update(b, t, dt, glow, b.residents.map((id) => sim.frogs[id]).filter(Boolean), sim);
@@ -592,7 +615,8 @@ export class Renderer {
       // A little sign over it: how far along the building work is, who is asleep inside, a full store.
       let text = '';
       if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
-      else if (sim.frogs.some((f) => f.state === 'inside' && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
+      else if (sim.frogs.some((f) => f.state === 'inside' && f.ward === b.id)) text = '<span class="care">+</span>';
+      else if (sim.frogs.some((f) => f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
       else if (b.stalled && b.workers.length) text = '<span class="full">Store full</span>';
       if (text !== v.markText) { v.mark.innerHTML = text; v.markText = text; v.mark.style.display = text ? 'block' : 'none'; }
       if (text) {
@@ -895,6 +919,23 @@ export class Renderer {
     }
   }
 
+  // A bolt of lightning, and a scorched puff where it lands.
+  lightning(x, y) {
+    this.weather.strike(x, y);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      this.bit(this.maps.puff, x + Math.cos(a) * 8, y + Math.sin(a) * 6, 8, {
+        vx: Math.cos(a) * 60, vy: Math.sin(a) * 40, vz: 50, slow: 3, life: 0.8, s0: 12, s1: 34, alpha: 0.7, color: 0x4a4f5c,
+      });
+    }
+    this.stars(x, y);
+  }
+
+  // A little puff of breath from a coughing or sneezing frog.
+  puff(x, y, z = 26) {
+    this.bit(this.maps.puff, x, y + 6, z, { vy: 26, vz: 12, slow: 2, life: 0.6, s0: 5, s1: 16, alpha: 0.7 });
+  }
+
   leaves(x, y, z) {
     const rng = this.rng;
     for (let i = 0; i < 7; i++) {
@@ -929,6 +970,9 @@ export class Renderer {
 
     this.waterMap.offset.set(t * 0.011, t * 0.006);
     this.light(t);
+    this.weather.update(t, dt);
+    // Butterflies keep out of the rain and the cold.
+    if (this.weather.fall > 0.1 || seasonOf(this.sim.town.day) === 'winter') for (const b of this.butterflies) b.group.visible = false;
     this.syncTown(t, dt);
 
     world.pads.forEach((pad, i) => {
@@ -963,6 +1007,8 @@ export class Renderer {
       }
       view.dressUp(...this.outfit(f));
       view.update(f);
+      // Shivering with cold.
+      view.group.position.x = f.cold ? Math.sin(t * 55) * 0.8 : 0;
 
       // The blob shadow sits on whatever is underneath: grass, water or a lily pad.
       const s = f.size * UNIT;

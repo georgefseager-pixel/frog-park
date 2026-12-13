@@ -2,6 +2,8 @@
 // needs as reeds allow and gives every grown frog with nothing to do a job.
 import { KINDS, COLS, ROWS, canPlace, bedCount, rect } from '../js/town.js';
 import { grown } from '../js/lives.js';
+import { daysToWinter, isWinter } from '../js/seasons.js';
+import { wardFree } from '../js/health.js';
 
 const count = (t, kind) => t.buildings.filter((b) => b.kind === kind).length;
 
@@ -16,7 +18,14 @@ function wanted(sim) {
   if (!count(t, 'larder')) return 'larder';
   if (!count(t, 'nursery')) return 'nursery';
   if (!count(t, 'graveyard') && t.day >= 3) return 'graveyard';
-  if (count(t, 'farm') < Math.ceil(living.length / 6)) return 'farm';
+  if (!count(t, 'well') && t.day >= 4) return 'well';
+  if (!count(t, 'herbs') && t.day >= 5) return 'herbs';
+  if (!count(t, 'clinic') && t.day >= 6) return 'clinic';
+  // Winter is coming: larders enough to see everyone through five days with no flies.
+  const need = living.length * 5.5 + 8;
+  const stores = 15 + 40 * count(t, 'larder');
+  if (daysToWinter(t.day) <= 9 && stores < need) return 'larder';
+  if (count(t, 'farm') < Math.ceil(living.length / (daysToWinter(t.day) <= 8 ? 4 : 6)) && !isWinter(t)) return 'farm';
   if (count(t, 'reeds') < Math.ceil(living.length / 12)) return 'reeds';
   const yards = t.buildings.filter((b) => b.kind === 'graveyard');
   if (yards.length && yards.every((b) => (b.graves || []).length >= KINDS.graveyard.plots - 1)) return 'graveyard';
@@ -50,10 +59,36 @@ export function playerStep(sim) {
     const at = findSpot(sim, kind);
     if (at) sim.place(kind, at.cx, at.cy);
   }
+  // Plans nobody is building: send two frogs over, as a player would drop them there.
+  for (const site of t.buildings.filter((b) => !b.built)) {
+    const free = (f) => !f.dead && grown(f) && !f.ill && f.site === null && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air';
+    let hands = sim.frogs.filter((f) => f.site === site.id).length;
+    for (const f of sim.frogs.filter(free).sort((x, y) => (x.job === null ? 0 : 1) - (y.job === null ? 0 : 1))) {
+      if (hands >= 2) break;
+      if (sim.useBuilding(f, site, true) === 'build') hands++;
+    }
+  }
+  // The sick go to the clinic, the worst first.
+  const sick = sim.frogs.filter((f) => !f.dead && (f.ill || f.health < 0.45) && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air')
+    .sort((a, b) => a.health - b.health);
+  for (const f of sick) {
+    const clinic = t.buildings.find((x) => x.kind === 'clinic' && x.built && wardFree(x));
+    if (clinic) sim.useBuilding(f, clinic);
+  }
+  // Posts that cannot stand empty: if everyone is busy, a reed cutter or herbalist is moved over.
+  const urgent = t.buildings.filter((b) => b.built && !b.workers.length && (
+    (b.kind === 'graveyard' && sim.frogs.some((f) => f.state === 'dead'))
+    || (b.kind === 'nursery' && (b.brood || []).length)
+    || (b.kind === 'clinic' && (b.patients || []).length)));
+  for (const b of urgent) {
+    const spare = sim.frogs.find((f) => !f.dead && grown(f) && !f.ill && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air'
+      && (f.job === null || ['reeds', 'herbs'].includes(t.buildings.find((x) => x.id === f.job)?.kind)));
+    if (spare) sim.useBuilding(spare, b, true);
+  }
   // Jobs: undertaker and nursery minder first, then food, then reeds.
-  const order = ['graveyard', 'nursery', 'farm', 'reeds'];
+  const order = ['graveyard', 'nursery', 'farm', 'reeds', 'clinic', 'herbs'];
   for (const f of sim.frogs) {
-    if (f.dead || !grown(f) || f.job !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
+    if (f.dead || !grown(f) || f.job !== null || f.ill || f.ward !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of order) {
       const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < KINDS[k].jobs);
       if (b) { sim.useBuilding(f, b); break; }
@@ -62,3 +97,20 @@ export function playerStep(sim) {
 }
 
 export const middle = (b) => { const r = rect(b); return [r.mx, r.my]; };
+
+// A player who does the least they can: one farm, one reed bed, one house, and no more.
+export function carelessStep(sim) {
+  const t = sim.town;
+  const kind = !count(t, 'farm') ? 'farm' : !count(t, 'reeds') ? 'reeds' : !count(t, 'house') ? 'house' : null;
+  if (kind && t.reeds >= KINDS[kind].cost) {
+    const at = findSpot(sim, kind);
+    if (at) sim.place(kind, at.cx, at.cy);
+  }
+  for (const f of sim.frogs) {
+    if (f.dead || !grown(f) || f.job !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
+    for (const k of ['farm', 'reeds']) {
+      const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < KINDS[k].jobs);
+      if (b) { sim.useBuilding(f, b); break; }
+    }
+  }
+}

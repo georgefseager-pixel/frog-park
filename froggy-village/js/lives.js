@@ -1,6 +1,8 @@
 // A frog's whole life: growing up, falling in love, eggs and tadpoles, growing old,
 // dying and being remembered. Nothing here draws or touches the page.
 import { clamp } from './rng.js';
+import { season } from './seasons.js';
+import { DEATHS, catchIll } from './health.js';
 import { BOUNDS, pondAt, pondAngle, pondEdge } from './world.js';
 import { KINDS, DAY, dayFrac, rect, buildingById, bedCount } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
@@ -159,6 +161,8 @@ export function readyToLay(sim, f) {
   const p = sim.frogs[f.partner];
   if (!p || p.dead || p.stage !== 'adult' || (p.layT || 0) > 0) return false;
   if (f.mood < 0.5 || p.mood < 0.5 || f.food < 0.35 || p.food < 0.35) return false;
+  // Eggs are for spring and summer, and for the well.
+  if (!season(sim.town).lay || f.ill || p.ill) return false;
   return !tooCrowded(sim) && !!nurseryFor(sim, f);
 }
 
@@ -320,7 +324,13 @@ export function die(sim, f, cause) {
   sim.quitJob(f);
   sim.leaveHome(f);
   f.site = null; f.nest = null; f.bedPad = -1; f.padNap = false;
-  f.dead = { day: sim.town.day, cause, age: Math.floor(ageOf(sim, f)) };
+  if (f.ward !== null) {
+    const w = buildingById(sim.town, f.ward);
+    if (w && w.patients) w.patients = w.patients.filter((id) => id !== f.id);
+    f.ward = null;
+  }
+  f.ill = null; f.away = false; f.cold = false;
+  f.dead = { day: sim.town.day, at: today(sim.town), cause, age: Math.floor(ageOf(sim, f)) };
   f.stage = 'dead';
   f.state = 'dead';
   f.act = null; f.errand = null; f.hop = null; f.target = null; f.path = null; f.invite = null;
@@ -335,8 +345,7 @@ export function die(sim, f, cause) {
     if (p && !p.dead && p.partner === f.id) { p.partner = null; p.widowed = f.id; }
   }
   mourn(sim, f);
-  const words = cause === 'hunger' ? '{0} starved to death.' : `{0} died of old age, ${f.dead.age} days old.`;
-  record(sim, 'death', [f.id], words);
+  record(sim, 'death', [f.id], (DEATHS[cause] || DEATHS.old)(f));
   sim.emit('death', { id: f.id, x: f.x, y: f.y, cause });
 }
 
@@ -359,9 +368,13 @@ const LINES = {
   romantic: 'Loved, and was loved back.', glutton: 'Never said no to a fly.', hardy: 'Tough as old bark.', sickly: 'Sniffled bravely.',
   clumsy: 'Tripped over the finish line.', cheerful: 'Smiled to the very end.', grumpy: 'Still not impressed.', brainy: 'Knew a great deal about mud.',
 };
+const ENDINGS = {
+  hunger: ' Went hungry.', cold: ' Caught cold.', dry: ' Missed the rain.', lightning: ' Went out with a bang.', toss: ' Flew once too often.',
+  sniffles: ' Atchoo.', tummy: ' It was the fly.', rot: ' Mind the water.', cough: ' Coughed its last.',
+};
 export function epitaph(f) {
   const t = f.traits[f.id % f.traits.length];
-  const end = f.dead && f.dead.cause === 'hunger' ? ' Went hungry.' : '';
+  const end = (f.dead && ENDINGS[f.dead.cause]) || '';
   return `Here lies ${f.name}. ${LINES[t] || ''}${end}`;
 }
 
@@ -500,7 +513,9 @@ export function maybeNewcomer(sim) {
   if (!living.length) return null;
   const adults = living.filter(grown).length;
   const mood = living.reduce((s, f) => s + f.mood, 0) / living.length;
-  if (bedCount(sim.town) - adults < 1 || mood < 0.55 || tooCrowded(sim) || !rng.chance(0.3)) return null;
+  if (bedCount(sim.town) - adults < 1 || mood < 0.55 || tooCrowded(sim)) return null;
+  // Newcomers come mostly in spring, and never in winter.
+  if (!sim.luck.chance(season(sim.town).arrive)) return null;
   const { coat, ...look } = newCoat(rng);
   const at = sim.clearSpot(rng.range(BOUNDS.minX + 60, BOUNDS.maxX - 60), BOUNDS.maxY - 30);
   const size = rng.range(0.92, 1.1);
@@ -514,5 +529,7 @@ export function maybeNewcomer(sim) {
   f.tag = 4;
   record(sim, 'arrive', [f.id], '{0} wandered into town.');
   sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
+  // Now and then a stranger brings the hopping cough with it (never in the first days).
+  if (sim.town.day > 8) catchIll(sim, f, 'cough', 0.12);
   return f;
 }

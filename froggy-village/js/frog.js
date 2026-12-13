@@ -218,6 +218,8 @@ const HAT_AT = {
   hard: mat(0, 12, -7.2, 1.05, 1.15, 1.05, -0.7),
   top: mat(0, 12.4, -7.4, 1, 1.1, 1, -0.75),
   bonnet: mat(0, 12.2, -6.8, 1.05, 1.15, 1.05, -0.7),
+  nurse: mat(0, 12.4, -6.6, 1.05, 1.15, 1.05, -0.7),
+  leaf: mat(0, 12.2, -7.2, 1.05, 1.2, 1.05, -0.7),
 };
 function hatGeo(kind) {
   const p = [];
@@ -247,6 +249,20 @@ function hatGeo(kind) {
     p.push(cylP(7.05, 7.05, 1.6, 0, 1.8, 0, 0xff8fb1, 0, 0, 0, 22));
     p.push(ball(2.2, 6.6, 2.6, -2.4, 1, 0.7, 1.4, { color: 0xff8fb1 }));
     p.push(ball(2.2, 6.6, 2.6, 2.4, 1, 0.7, 1.4, { color: 0xff8fb1 }));
+  } else if (kind === 'nurse') {
+    // The nurse's white cap, with a red cross on the front.
+    p.push(cylP(7.4, 7.8, 1.4, 0, 0.7, 0, 0xffffff, 0, 0, 0, 24));
+    p.push(cylP(7, 7.4, 5, 0, 3.6, 0, 0xfdfdfd, 0, 0, 0, 24));
+    p.push(ball(7, 0, 6, 0, 1, 0.3, 1, { color: 0xffffff }));
+    p.push({ g: new THREE.BoxGeometry(5.4, 1.8, 1), m: mat(0, 3.8, 7.2), color: 0xe8574a });
+    p.push({ g: new THREE.BoxGeometry(1.8, 5, 1), m: mat(0, 3.8, 7.2), color: 0xe8574a });
+  } else if (kind === 'leaf') {
+    // The herbalist's hat: a broad green leaf with a sprig of flowers.
+    p.push(cylP(11, 12, 0.9, 0, 0.5, 0, 0x6cb555, 0, 0, 0, 12));
+    p.push(ball(6.4, 0, 1.2, 0, 1, 0.6, 1, { color: 0x58ad4c }));
+    p.push(cylP(0.5, 0.5, 6, 4, 5.5, -1, 0x4f9d47, 0, 0, -0.3, 6));
+    p.push(ball(1.7, 5, 8.6, -1, 1, 1, 1, { color: 0xb9a2ff }));
+    p.push(ball(1.4, 3, 7.2, 0.6, 1, 1, 1, { color: 0xffffff }));
   } else {
     // A builder's hard hat, bright orange with a ridge over the top.
     p.push(ball(6.6, 0, 0.6, 0, 1, 0.95, 1, { color: 0xffa531, w: 20, h: 12 }));
@@ -273,6 +289,12 @@ function toolGeo(kind) {
     p.push(cylP(1.2, 1.2, 9, 0, 3.5, 0, wood, 0, 0, 0, 8));
     const blade = new THREE.TorusGeometry(6.5, 1, 6, 18, Math.PI * 1.1);
     p.push({ g: blade, m: mat(0, 8, 6.5, 0.45, 1, 1, 0, Math.PI / 2), color: 0xdfe6ee });
+  } else if (kind === 'bundle') {
+    // Everything it owns, tied in a spotted cloth on the end of a stick.
+    p.push(cylP(0.8, 0.8, 30, 0, 12, 0, wood, 0, 0, 0, 8));
+    p.push(ball(6.5, 0, 26, -4.5, 1, 0.9, 1, { color: 0xe8574a }));
+    p.push(ball(2, 0, 31.5, -2.5, 1, 1, 1, { color: 0xe8574a }));
+    for (const [x, y, z] of [[4.5, 27, -2.5], [-4.2, 25, -2], [1, 22, -9.5], [-2, 30, -8]]) p.push(ball(1.5, x, y, z, 1, 1, 1, { color: 0xffffff }));
   } else {
     // A wooden mallet head on a stout handle.
     p.push(cylP(1, 1, 14, 0, 5, 0, wood, 0, 0, 0, 8));
@@ -281,6 +303,19 @@ function toolGeo(kind) {
     p.push({ g: new THREE.CylinderGeometry(2.8, 2.8, 1, 12), m: mat(0, 12.8, 3.6, 1, 1, 1, Math.PI / 2), color: 0x7d5434 });
   }
   return merge(p);
+}
+
+// A thermometer poking out of the corner of a sick frog's mouth.
+function thermoGeo(surf) {
+  const at = surf(new THREE.Vector3(...unit(...front(6.5, SMILE_Y - 0.6))), new THREE.Vector3());
+  const p = [];
+  p.push(cylP(0.75, 0.75, 9, 0, 4.5, 0, 0xffffff, 0, 0, 0, 8));
+  p.push(cylP(0.36, 0.36, 5.5, 0, 4.8, 0.5, 0xe8574a, 0, 0, 0, 6));
+  p.push(ball(1.35, 0, 9.4, 0, 1, 1, 1, { color: 0xe8574a }));
+  const g = merge(p);
+  // Sticking out forwards, up and to one side.
+  g.applyMatrix4(mat(at.x, at.y, at.z, 1, 1, 1, 1.15, 0, -0.5));
+  return g;
 }
 
 let shared = null;
@@ -309,9 +344,10 @@ function getShared() {
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
     tongueMat: std(0xff7d95, 0.32),
-    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet') },
+    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet'), nurse: hatGeo('nurse'), leaf: hatGeo('leaf') },
+    thermo: thermoGeo(surf),
     pinkEye: flush(std(0xe0607a, 0.1)),
-    tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer') },
+    tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer'), bundle: toolGeo('bundle') },
     kit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
   };
   return shared;
@@ -356,7 +392,9 @@ export class FrogView {
     const hsl = ([h, s, l]) => new THREE.Color().setHSL((((h % 360) + 360) % 360) / 360, s / 100, l / 100);
     const c = colours(f);
     // An elder's colours fade a little.
-    const age = f.stage === 'elder' ? ([h, sat, l]) => [h, sat * 0.6, l + (88 - l) * 0.3] : (x) => x;
+    // A sick frog goes pale and a little green about the gills.
+    const fade = f.stage === 'elder' ? ([h, sat, l]) => [h, sat * 0.6, l + (88 - l) * 0.3] : (x) => x;
+    const age = f.ill && !f.dead ? (x) => { const [h, sat, l] = fade(x); return [h + (95 - h) * 0.12, sat * 0.5, l + (90 - l) * 0.4]; } : fade;
     const skinC = hsl(age(c.skin));
     const palette = [skinC, hsl(age(c.belly)), hsl(age(c.mark)), new THREE.Color(0xff93a2)];
     // Rare frogs have a finish of their own: gold that shines, or glass you can see into.
@@ -395,6 +433,9 @@ export class FrogView {
     this.head.add(this.hat);
     this.tool = fixed(new THREE.Mesh(S.tools.net, S.kit));
     this.tool.visible = false;
+    this.thermo = new THREE.Mesh(S.thermo, S.kit);
+    this.thermo.visible = false;
+    this.head.add(this.thermo);
     this.dress = { hat: null, tool: null };
     this.own.sac = new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 });
     this.sac = new THREE.Mesh(S.ball, this.own.sac);
@@ -426,8 +467,9 @@ export class FrogView {
   }
 
   // What it wears and holds: { hat: 'straw' | 'bucket' | 'hard' | null, tool: 'net' | 'sickle' | 'hammer' | null }.
-  dressUp(hat, tool) {
+  dressUp(hat, tool, thermo = false) {
     const S = getShared();
+    this.thermo.visible = thermo;
     if (hat !== this.dress.hat) {
       this.dress.hat = hat;
       this.hat.visible = !!hat;

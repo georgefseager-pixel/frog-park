@@ -13,7 +13,7 @@ export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
 // solid: frogs walk round it and bounce off it.  tall: how high it stands.
 export const KINDS = {
   stump: {
-    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40,
+    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4,
     about: 'The heart of the camp. Holds a few flies and the reed pile.',
   },
   house: {
@@ -40,12 +40,24 @@ export const KINDS = {
     name: 'Graveyard', w: 3, h: 2, cost: 6, work: 24, solid: false, tall: 16, jobs: 1, every: 30, job: 'Undertaker', tool: 'sickle', plots: 8,
     about: 'A quiet place to rest. The undertaker carries the departed here, and families come to visit.',
   },
+  well: {
+    name: 'Well', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 40,
+    about: 'Clean water close to hand, whatever the weather: in a drought, and when the ponds freeze.',
+  },
+  herbs: {
+    name: 'Herb garden', w: 2, h: 2, cost: 6, work: 22, solid: false, tall: 14, jobs: 1, makes: 'herbs', every: 34, job: 'Herbalist', tool: 'sickle',
+    about: 'A herbalist grows herbs here for the clinic. Nothing grows in winter.',
+  },
+  clinic: {
+    name: 'Clinic', w: 2, h: 2, cost: 14, work: 40, solid: true, tall: 88, jobs: 1, every: 30, job: 'Nurse', tool: 'none', ward: 2, herbs: 8,
+    about: 'Drop a sick frog here and the nurse will treat it. Two beds. Most cures take a herb.',
+  },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard'];
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic'];
 
 export function makeTown() {
-  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, buildings: [], nextId: 1 };
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, taint: 0 };
 }
 
 // How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
