@@ -9,6 +9,7 @@ import { makeRng, clamp } from './rng.js';
 import { UNIT } from './ragdoll.js';
 import { KINDS, CELL, DAY, rect, buildingAt } from './town.js';
 import { worry } from './life.js';
+import { lookKey } from './coats.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
 
 const TAU = Math.PI * 2;
@@ -55,6 +56,8 @@ function socialIcon(a) {
     case 'dance': case 'duet': return 'note';
     case 'leapfrog': case 'chase': return a.lead ? 'laugh' : null;
     case 'squabble': return 'angry';
+    case 'court': return a.lead ? (a.t < 3.4 ? 'note' : 'heart') : a.t > 3.6 ? 'heart' : null;
+    case 'date': return a.t < 1.1 ? null : a.click ? 'heart' : 'angry';
     default: return null;
   }
 }
@@ -459,10 +462,30 @@ export class Renderer {
     const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
     this.tagBox = document.getElementById('tags');
-    this.frogs = this.sim.frogs.map((f) => {
+    this.shadowGeo = shadowGeo;
+    this.frogs = this.sim.frogs.map((f) => this.frogView(f));
+
+    // A ring on the ground showing where a carried frog will come down.
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.78, 1, 40).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    this.ring.renderOrder = 3;
+    this.ring.visible = false;
+    this.scene.add(this.ring);
+  }
+
+  // What a frog's model depends on: when this changes (it grows old, say) the model is made again.
+  static lookOf(f) {
+    return `${lookKey(f)}:${f.stage === 'elder'}:${f.rare}`;
+  }
+
+  // The model, shadow, name tag and sign for one frog.
+  frogView(f) {
+    {
       const view = new FrogView(f, this.scene);
-      const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({
-        map: shadowMap, color: 0x0d3a1e, transparent: true, opacity: 0.3, depthWrite: false,
+      const shadow = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({
+        map: this.shadowMap, color: 0x0d3a1e, transparent: true, opacity: 0.3, depthWrite: false,
       }));
       shadow.renderOrder = 2;
       this.scene.add(shadow);
@@ -475,17 +498,8 @@ export class Renderer {
         mark.className = 'mark';
         this.tagBox.append(tag, mark);
       }
-      return { f, view, shadow, tag, shown: false, mark, worry: null, name: f.name };
-    });
-
-    // A ring on the ground showing where a carried frog will come down.
-    this.ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.78, 1, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }),
-    );
-    this.ring.renderOrder = 3;
-    this.ring.visible = false;
-    this.scene.add(this.ring);
+      return { f, view, shadow, tag, shown: false, mark, worry: null, name: f.name, look: Renderer.lookOf(f) };
+    }
   }
 
   // ---- the town ----
@@ -539,8 +553,9 @@ export class Renderer {
     const town = this.sim.town;
     const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
     const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
-    const hat = job ? (job.kind === 'farm' ? 'straw' : 'bucket') : building ? 'hard' : null;
-    const tool = f.state === 'act' && f.act ? f.act.tool || null : null;
+    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top' };
+    const hat = f.dead ? null : job ? HATS[job.kind] || 'bucket' : building ? 'hard' : null;
+    const tool = f.state === 'act' && f.act && !f.dead ? f.act.tool || null : null;
     return [hat, tool];
   }
 
@@ -566,18 +581,18 @@ export class Renderer {
       if (held) {
         const what = sim.wouldAccept(held, b);
         if (b === under) {
-          glow = what === 'full' ? 4 : what === 'none' ? 0 : 2;
+          glow = what === 'full' || what === 'young' ? 4 : what === 'none' ? 0 : 2;
           const k = KINDS[b.kind];
-          label = what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
-        } else if (what === 'build' || what === 'job' || what === 'home') glow = 1;
+          label = what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
+        } else if (what === 'build' || what === 'job' || what === 'home' || what === 'bury') glow = 1;
       } else if (this.chosenBuilding === b.id) glow = 3;
       b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
-      v.update(b, t, dt, glow, b.residents.map((id) => sim.frogs[id]).filter(Boolean));
+      v.update(b, t, dt, glow, b.residents.map((id) => sim.frogs[id]).filter(Boolean), sim);
 
       // A little sign over it: how far along the building work is, who is asleep inside, a full store.
       let text = '';
       if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
-      else if (sim.frogs.some((f) => f.state === 'inside' && f.home === b.id)) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
+      else if (sim.frogs.some((f) => f.state === 'inside' && (f.home === b.id || f.nest === b.id))) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
       else if (b.stalled && b.workers.length) text = '<span class="full">Store full</span>';
       if (text !== v.markText) { v.mark.innerHTML = text; v.markText = text; v.mark.style.display = text ? 'block' : 'none'; }
       if (text) {
@@ -689,6 +704,24 @@ export class Renderer {
         g.lineWidth = 4;
         g.strokeStyle = '#fff8cf';
         g.stroke();
+      }),
+      ghost: sprite64((g) => {
+        // A sheet with a wavy hem, two dots for eyes and a little "o" of a mouth.
+        g.beginPath();
+        g.moveTo(-20, 24);
+        g.lineTo(-20, -4);
+        g.arc(0, -4, 20, Math.PI, 0);
+        g.lineTo(20, 24);
+        for (let i = 0; i < 4; i++) g.quadraticCurveTo(15 - i * 10, 16 + (i % 2) * 14, 10 - i * 10, 24);
+        g.closePath();
+        g.fillStyle = 'rgba(255,255,255,0.92)';
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = '#cfe6ff';
+        g.stroke();
+        g.fillStyle = '#3a3f4f';
+        for (const ex of [-7, 7]) { g.beginPath(); g.ellipse(ex, -6, 3, 4.5, 0, 0, TAU); g.fill(); }
+        g.beginPath(); g.ellipse(0, 6, 2.6, 3.4, 0, 0, TAU); g.fill();
       }),
       leaf: sprite64((g) => {
         g.rotate(0.6);
@@ -851,6 +884,17 @@ export class Renderer {
     }
   }
 
+  // A little ghost puffs up out of a frog that has died, wobbling as it rises.
+  spirit(x, y) {
+    this.bit(this.maps.ghost, x, y, 30, { vz: 38, slow: 0.5, life: 2.6, s0: 16, s1: 30, turn: 0 });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      this.bit(this.maps.puff, x + Math.cos(a) * 10, y + Math.sin(a) * 6, 14, {
+        vx: Math.cos(a) * 40, vy: Math.sin(a) * 25, vz: 30, slow: 3, life: 0.7, s0: 10, s1: 24, alpha: 0.8,
+      });
+    }
+  }
+
   leaves(x, y, z) {
     const rng = this.rng;
     for (let i = 0; i < 7; i++) {
@@ -894,11 +938,22 @@ export class Renderer {
       g.rotation.z = Math.cos(t * 0.7 + pad.phase) * 0.025;
     });
 
+    // Frogs hatched since the last frame, and frogs whose look has changed.
+    while (this.frogs.length < this.sim.frogs.length) this.frogs.push(this.frogView(this.sim.frogs[this.frogs.length]));
+    for (let i = 0; i < this.frogs.length; i++) {
+      const v = this.frogs[i];
+      if (v.f.state === 'gone' || Renderer.lookOf(v.f) === v.look) continue;
+      v.view.dispose(this.scene);
+      const fresh = new FrogView(v.f, this.scene);
+      v.view = fresh;
+      v.look = Renderer.lookOf(v.f);
+    }
+
     let dizzyUsed = 0;
     for (const v of this.frogs) {
       const f = v.f, view = v.view;
-      // A frog tucked up indoors is not drawn at all.
-      const indoors = f.state === 'inside';
+      // A frog tucked up indoors (or in its grave) is not drawn at all.
+      const indoors = f.state === 'inside' || f.state === 'gone';
       view.group.visible = !indoors;
       v.shadow.visible = !indoors;
       if (indoors) {
@@ -932,7 +987,10 @@ export class Renderer {
         if (v.name !== f.name) { v.name = f.name; v.tag.textContent = f.name; }
         // What it most needs, as a little sign over its head.
         // Or, while it is with another frog, what they are up to.
-        const w = f.state === 'held' || f.state === 'air' ? null : f.state === 'act' && f.act && f.act.type === 'social' ? socialIcon(f.act) : worry(f);
+        const w = f.dead || f.state === 'held' || f.state === 'air' ? null
+          : f.state === 'act' && f.act && f.act.type === 'social' ? socialIcon(f.act)
+            : f.state === 'act' && f.act && f.act.type === 'mourn' ? 'sad'
+              : f.state === 'act' && f.act && f.act.type === 'lay' ? 'heart' : worry(f);
         if (w !== v.worry) {
           v.worry = w;
           v.mark.style.display = w ? 'block' : 'none';
@@ -959,7 +1017,7 @@ export class Renderer {
     const held = this.sim.held;
     const chosen = !held && this.chosenFrog !== null ? this.sim.frogs[this.chosenFrog] : null;
     const onBuilding = held && buildingAt(this.sim.town, held.hx, held.hy);
-    this.ring.visible = (!!held && !onBuilding) || (!!chosen && chosen.state !== 'inside');
+    this.ring.visible = (!!held && !onBuilding) || (!!chosen && chosen.state !== 'inside' && chosen.state !== 'gone');
     if (held) {
       const over = pondAt(world, held.hx, held.hy);
       const size = 17 * held.size * (1 + Math.sin(t * 7) * 0.06);

@@ -59,7 +59,7 @@ function headGeo(pattern) {
 // A marking that lies on the head's surface instead of sticking out of it: an oval
 // patch of the surface itself, lifted a hair so it shows. `across` and `tall` are the
 // oval's half-sizes as angles. The patch is built around `origin` so it can be scaled.
-function patch(surf, dir, across, tall, lift, origin) {
+function patch(surf, dir, across, tall, lift, origin, turn = 0) {
   const e = new THREE.Vector3(...dir).normalize();
   const t1 = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), e).normalize();
   const t2 = new THREE.Vector3().crossVectors(e, t1);
@@ -67,7 +67,9 @@ function patch(surf, dir, across, tall, lift, origin) {
   const pos = [], idx = [];
   const d = new THREE.Vector3(), p = new THREE.Vector3();
   const put = (rho, phi) => {
-    d.copy(e).addScaledVector(t1, Math.cos(phi) * rho * across).addScaledVector(t2, Math.sin(phi) * rho * tall).normalize();
+    const u = Math.cos(phi) * rho * across, v = Math.sin(phi) * rho * tall;
+    const cu = Math.cos(turn), su = Math.sin(turn);
+    d.copy(e).addScaledVector(t1, u * cu - v * su).addScaledVector(t2, u * su + v * cu).normalize();
     surf(d, p);
     // Very slightly domed, so it catches the light like a bead without standing proud.
     p.multiplyScalar(1 + lift * (1 + 0.8 * (1 - rho * rho)));
@@ -127,6 +129,11 @@ function eyeGeo(surf, dir, open, origin) {
     parts.push({ g: patch(surf, glint, 0.055, 0.06, 0.022, origin), group: 1 });
   }
   return merge(parts);
+}
+
+// A cross for an eye: how a frog that has died looks, in a cartoon.
+function crossEyeGeo(surf, dir, origin) {
+  return merge([0.75, -0.75].map((turn) => ({ g: patch(surf, dir, 0.2, 0.035, 0.01, origin, turn), group: 0 })));
 }
 
 // The tongue: a soft rounded tab, wider at the tip, with a groove down the middle.
@@ -209,6 +216,8 @@ const HAT_AT = {
   straw: mat(0, 12.6, -6.6, 1.08, 1.2, 1.08, -0.7),
   bucket: mat(0, 12.2, -7.2, 1.05, 1.2, 1.05, -0.7),
   hard: mat(0, 12, -7.2, 1.05, 1.15, 1.05, -0.7),
+  top: mat(0, 12.4, -7.4, 1, 1.1, 1, -0.75),
+  bonnet: mat(0, 12.2, -6.8, 1.05, 1.15, 1.05, -0.7),
 };
 function hatGeo(kind) {
   const p = [];
@@ -226,6 +235,18 @@ function hatGeo(kind) {
     p.push(cylP(7, 7.25, 1.5, 0, 2.6, 0, 0x3f7a45, 0, 0, 0, 22));
     p.push(cylP(0.45, 0.45, 13, 5.6, 8, -1.5, 0x7aa34a, 0, 0, -0.42, 6));
     p.push(cylP(1.3, 1.3, 4.4, 8.4, 14, -1.5, 0x8a5d39, 0, 0, -0.42, 8));
+  } else if (kind === 'top') {
+    // The undertaker's tall black hat, with a purple band.
+    p.push(cylP(9.5, 9.5, 0.9, 0, 0.4, 0, 0x2b2c36, 0, 0, 0, 26));
+    p.push(cylP(5.8, 5.4, 11, 0, 6, 0, 0x34353f, 0, 0, 0, 22));
+    p.push(cylP(5.6, 5.6, 2, 0, 1.9, 0, 0x8a5bc4, 0, 0, 0, 22));
+  } else if (kind === 'bonnet') {
+    // The nursery minder's soft blue sun bonnet, with a ribbon bow.
+    p.push(cylP(9, 10.5, 1, 0, 0.6, 0, 0xbfe3ff, 0, 0, 0, 26));
+    p.push(ball(7, 0, 1, 0, 1, 0.75, 1, { color: 0xd6eeff }));
+    p.push(cylP(7.05, 7.05, 1.6, 0, 1.8, 0, 0xff8fb1, 0, 0, 0, 22));
+    p.push(ball(2.2, 6.6, 2.6, -2.4, 1, 0.7, 1.4, { color: 0xff8fb1 }));
+    p.push(ball(2.2, 6.6, 2.6, 2.4, 1, 0.7, 1.4, { color: 0xff8fb1 }));
   } else {
     // A builder's hard hat, bright orange with a ridge over the top.
     p.push(ball(6.6, 0, 0.6, 0, 1, 0.95, 1, { color: 0xffa531, w: 20, h: 12 }));
@@ -272,7 +293,7 @@ function getShared() {
   // Each eye comes in three shapes: open, half-closed (dizzy) and shut (blinking).
   const eyes = EYE_SPOT.map((dir) => {
     const origin = surf(new THREE.Vector3(...dir), new THREE.Vector3());
-    return { origin, open: eyeGeo(surf, dir, 1, origin), half: eyeGeo(surf, dir, 0.5, origin), shut: eyeGeo(surf, dir, 0.1, origin) };
+    return { origin, open: eyeGeo(surf, dir, 1, origin), half: eyeGeo(surf, dir, 0.5, origin), shut: eyeGeo(surf, dir, 0.1, origin), dead: crossEyeGeo(surf, dir, origin) };
   });
   shared = {
     heads, eyes,
@@ -288,7 +309,8 @@ function getShared() {
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
     tongueMat: std(0xff7d95, 0.32),
-    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard') },
+    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet') },
+    pinkEye: flush(std(0xe0607a, 0.1)),
     tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer') },
     kit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
   };
@@ -333,21 +355,28 @@ export class FrogView {
     const S = getShared();
     const hsl = ([h, s, l]) => new THREE.Color().setHSL((((h % 360) + 360) % 360) / 360, s / 100, l / 100);
     const c = colours(f);
-    const skinC = hsl(c.skin);
-    const palette = [skinC, hsl(c.belly), hsl(c.mark), new THREE.Color(0xff93a2)];
-    const skin = new THREE.MeshStandardMaterial({ color: skinC, roughness: 0.25 });
+    // An elder's colours fade a little.
+    const age = f.stage === 'elder' ? ([h, sat, l]) => [h, sat * 0.6, l + (88 - l) * 0.3] : (x) => x;
+    const skinC = hsl(age(c.skin));
+    const palette = [skinC, hsl(age(c.belly)), hsl(age(c.mark)), new THREE.Color(0xff93a2)];
+    // Rare frogs have a finish of their own: gold that shines, or glass you can see into.
+    const finish = f.rare === 'golden' ? { roughness: 0.16, metalness: 0.6 } : f.rare === 'glass' ? { roughness: 0.04, transparent: true, opacity: 0.58 } : { roughness: 0.25 };
+    const painted = f.rare === 'golden' || f.rare === 'glass' ? new THREE.MeshStandardMaterial({ vertexColors: true, ...finish }) : S.painted;
+    const skin = new THREE.MeshStandardMaterial({ color: skinC, ...finish });
+    this.own = { painted: painted === S.painted ? null : painted, skin, geos: [] };
     this.group = new THREE.Group();
     const fixed = (o) => { o.matrixAutoUpdate = false; this.group.add(o); return o; };
 
     this.head = fixed(new THREE.Group());
-    this.head.add(new THREE.Mesh(tinted(S.heads[f.pattern] ?? S.heads.plain, palette), S.painted));
+    const tint = (g) => { const t = tinted(g, palette); this.own.geos.push(t); return t; };
+    this.head.add(new THREE.Mesh(tint(S.heads[f.pattern] ?? S.heads.plain), painted));
     this.head.add(new THREE.Mesh(S.face, S.mouthMat));
     this.eyes = S.eyes.map((eye) => {
       const holder = new THREE.Group();
       holder.position.copy(eye.origin);
       const shapes = {};
-      for (const k of ['open', 'half', 'shut']) {
-        shapes[k] = new THREE.Mesh(eye[k], [S.black, S.white]);
+      for (const k of ['open', 'half', 'shut', 'dead']) {
+        shapes[k] = new THREE.Mesh(eye[k], [f.rare === 'albino' ? S.pinkEye : S.black, S.white]);
         holder.add(shapes[k]);
       }
       this.head.add(holder);
@@ -367,22 +396,33 @@ export class FrogView {
     this.tool = fixed(new THREE.Mesh(S.tools.net, S.kit));
     this.tool.visible = false;
     this.dress = { hat: null, tool: null };
-    this.sac = new THREE.Mesh(S.ball, new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 }));
+    this.own.sac = new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 });
+    this.sac = new THREE.Mesh(S.ball, this.own.sac);
     this.sac.position.set(0, -9.5, 8.2);
     this.head.add(this.sac);
 
-    this.body = fixed(new THREE.Mesh(tinted(S.bodies[f.pattern] ?? S.bodies.plain, palette), S.painted));
-    const footGeo = tinted(S.foot, palette);
+    this.body = fixed(new THREE.Mesh(tint(S.bodies[f.pattern] ?? S.bodies.plain), painted));
+    const footGeo = tint(S.foot);
     this.arms = [new Tube(skin), new Tube(skin)];
     this.legs = [new Tube(skin), new Tube(skin)];
     for (const t of [...this.arms, ...this.legs]) this.group.add(t.mesh);
     this.hands = [fixed(new THREE.Mesh(S.ball, skin)), fixed(new THREE.Mesh(S.ball, skin))];
-    this.feet = [fixed(new THREE.Mesh(footGeo, S.painted)), fixed(new THREE.Mesh(footGeo, S.painted))];
+    this.feet = [fixed(new THREE.Mesh(footGeo, painted)), fixed(new THREE.Mesh(footGeo, painted))];
     parent.add(this.group);
 
     // The middle of the body and the top of the head, in meadow coordinates.
     this.cx = f.x; this.cy = f.y; this.cz = 0;
     this.topX = f.x; this.topY = f.y; this.topZ = 0;
+  }
+
+  // Takes the model out of the scene and frees what was made for this frog alone.
+  dispose(parent) {
+    parent.remove(this.group);
+    for (const g of this.own.geos) g.dispose();
+    this.own.skin.dispose();
+    this.own.sac.dispose();
+    if (this.own.painted) this.own.painted.dispose();
+    for (const t of [...this.arms, ...this.legs]) t.mesh.geometry.dispose();
   }
 
   // What it wears and holds: { hat: 'straw' | 'bucket' | 'hard' | null, tool: 'net' | 'sickle' | 'hammer' | null }.
@@ -482,10 +522,11 @@ export class FrogView {
     }
 
     // The face.
-    const surprised = f.state === 'held' || f.state === 'air';
+    const surprised = !f.dead && (f.state === 'held' || f.state === 'air');
     const sleeping = (f.state === 'act' && f.act && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap);
-    const look = f.blink < 0 || sleeping ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
+    const look = f.dead ? 'dead' : f.blink < 0 || sleeping ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
     for (const eye of this.eyes) {
+      eye.dead.visible = look === 'dead';
       eye.open.visible = look === 'open';
       eye.half.visible = look === 'half';
       eye.shut.visible = look === 'shut';

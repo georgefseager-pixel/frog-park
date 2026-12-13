@@ -300,6 +300,8 @@ test('a frog dropped on top of another sends them both tumbling', () => {
 test('a frog set down beside another leaves it standing', () => {
   const sim = arrange(1, [[300, 500], [500, 800]]);
   const [a, b] = sim.frogs;
+  // Already a couple, so this is not a blind date (which can end in a slap).
+  a.partner = b.id; b.partner = a.id;
   sim.grab(a.id, 300, 500, 118);
   run(sim, 0.3);
   carry(sim, 440, 800, 118 * a.size);

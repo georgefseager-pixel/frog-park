@@ -32,9 +32,17 @@ export const KINDS = {
     name: 'Larder', w: 2, h: 2, cost: 12, work: 36, solid: true, tall: 80, flies: 40,
     about: 'Keeps 40 more flies and stops them spoiling.',
   },
+  nursery: {
+    name: 'Nursery pond', w: 2, h: 2, cost: 8, work: 26, solid: false, tall: 14, jobs: 1, every: 7, job: 'Nursery minder', tool: 'net', brood: 6,
+    about: 'Couples lay their eggs here. A minder feeds the tadpoles flies until they hop out as froglets.',
+  },
+  graveyard: {
+    name: 'Graveyard', w: 3, h: 2, cost: 6, work: 24, solid: false, tall: 16, jobs: 1, every: 30, job: 'Undertaker', tool: 'sickle', plots: 8,
+    about: 'A quiet place to rest. The undertaker carries the departed here, and families come to visit.',
+  },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder'];
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard'];
 
 export function makeTown() {
   return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, buildings: [], nextId: 1 };
@@ -198,7 +206,8 @@ export function findPath(town, world, from, to) {
   for (let cy = 0; cy < ROWS; cy++) {
     for (let cx = 0; cx < COLS; cx++) {
       const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) blocked[cy * COLS + cx] = 1;
+      // A square whose middle is only just past the edge still counts: frogs can hop along it.
+      if (x < BOUNDS.minX - 10 || x > BOUNDS.maxX + 10 || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 1;
     }
   }
   for (const b of town.buildings) {
@@ -243,7 +252,9 @@ export function findPath(town, world, from, to) {
   }
   if (prev[goal] < 0 && goal !== start) return [];
   const cells = [];
-  for (let i = goal; i !== start && i >= 0; i = prev[i]) cells.push({ x: ((i % COLS) + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL });
+  for (let i = goal; i !== start && i >= 0; i = prev[i]) {
+    cells.push({ x: clampInt(((i % COLS) + 0.5) * CELL, BOUNDS.minX, BOUNDS.maxX), y: clampInt((Math.floor(i / COLS) + 0.5) * CELL, BOUNDS.minY, BOUNDS.maxY) });
+  }
   cells.reverse();
   cells[cells.length - 1] = { x: to.x, y: to.y };
   // Cut the corners: from each point, head for the furthest one in plain sight.

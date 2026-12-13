@@ -63,6 +63,17 @@ function localPose(f) {
   const st = f.state;
   let lift = 0;
 
+  if (f.dead) {
+    // Flat on its back with its legs in the air, arms flopped out to the sides.
+    const tw = Math.max(0, Math.sin(t * 9)) * (Math.sin(t * 0.7 + f.id) > 0.93 ? 2.5 : 0); // the odd twitch
+    set(HEAD, 0, -20, 15);
+    set(SHL, -9, -8, 9); set(SHR, 9, -8, 9);
+    set(HIPL, -7, 5, 9); set(HIPR, 7, 5, 9);
+    set(HANDL, -19, -7, 8); set(HANDR, 19, -7, 8);
+    set(FOOTL, -8, 9, 27 + tw); set(FOOTR, 8, 9, 27 - tw);
+    return 0;
+  }
+
   if (st === 'swim') {
     // Only the head and paddling hands break the surface.
     const dunk = f.dunk > 0 ? Math.sin(Math.PI * Math.min(1, f.dunk / 0.5)) * 26 : 0;
@@ -96,6 +107,17 @@ function localPose(f) {
       local[HEAD * 3 + 2] += m * 1.2;
     } else if (kind === 'social') {
       lift += socialPose(f, t, set);
+    } else if (kind === 'mourn') {
+      // Head bowed, hands clasped.
+      set(HANDL, -6, 10, 18); set(HANDR, 6, 10, 18);
+      local[HEAD * 3 + 1] += 4; local[HEAD * 3 + 2] -= 3.5;
+    } else if (kind === 'lay') {
+      // Squatting low over the water's edge.
+      set(HEAD, 0, 2, 36 + breath * 0.5);
+      set(SHL, -9, 1, 21); set(SHR, 9, 1, 21);
+      set(HIPL, -8, -2, 9); set(HIPR, 8, -2, 9);
+      set(FOOTL, -12, 6, 4); set(FOOTR, 12, 6, 4);
+      set(HANDL, -12, 9, 10); set(HANDR, 12, 9, 10);
     } else if (f.act.tool === 'net') {
       // Sweeping a bug net to and fro over the plants, with a hop to catch one now and then.
       const c = t * 3.4, sw = Math.sin(c);
@@ -134,7 +156,10 @@ function localPose(f) {
     set(HANDR, 16.5 + up * 2, 1, 19.5 + up * 12);
     local[FOOTL * 3 + 2] -= up * 1.5;
     local[FOOTR * 3 + 2] -= up * 1.5;
-    if (st === 'idle' && f.joy > 0) {
+    if (f.carrying !== null && f.carrying !== undefined) {
+      // Holding the departed up over its head.
+      set(HANDL, -12, 2, 44); set(HANDR, 12, 2, 44);
+    } else if (st === 'idle' && f.joy > 0) {
       const w = Math.sin(t * 16) * 2.5;
       set(HANDL, -17.5, 2, 35 + w); set(HANDR, 17.5, 2, 35 - w);
     } else if (st === 'idle' && f.wave > 0) {
@@ -202,6 +227,34 @@ function socialPose(f, t, set) {
     // Hands clasped on the tummy, chin up to sing.
     set(HANDL, -7, 10, 19); set(HANDR, 7, 10, 19);
     head(0, -2, 1.5 + (f.croakT > 0 ? 1.5 : 0));
+  } else if (k === 'court') {
+    if (a.lead) {
+      if (a.t < 3.4) {
+        // Serenading: hands on heart, chin up.
+        set(HANDL, -7, 10, 22); set(HANDR, 7, 10, 22);
+        head(0, -2, 1.5 + (f.croakT > 0 ? 1.5 : 0));
+      } else {
+        // Holding out the gift.
+        set(HANDR, 8, 18, 26); set(HANDL, -14, 5, 20);
+        head(0, 2, 0);
+      }
+    } else {
+      // Bashful: hands behind its back, swaying.
+      set(HANDL, -9, -6, 16); set(HANDR, 9, -6, 16);
+      head(Math.sin(t * 3) * 2, 1, 0);
+    }
+  } else if (k === 'date') {
+    if (a.slap && !a.lead) {
+      // The swing of a slap, then the hand on the hip.
+      set(HANDR, -2, 18, 28); set(HANDL, -14, 4, 15);
+    } else if (a.click && a.t > 1.1) {
+      set(HANDL, -8, 12, 26); set(HANDR, 8, 12, 26);
+      head(0, 2, 1);
+    } else {
+      // Shy and awkward, eyes down.
+      set(HANDL, -6, 9, 16); set(HANDR, 6, 9, 16);
+      head(0, 2, -1.5);
+    }
   } else if (k === 'squabble') {
     // Fists shaking, leaning in.
     const g = Math.sin(t * 19);

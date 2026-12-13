@@ -4,6 +4,7 @@ import { clamp } from './rng.js';
 import { ragThrow } from './ragdoll.js';
 import { wallAt } from './town.js';
 import { pondAt } from './world.js';
+import { canPair, pairUp } from './lives.js';
 
 // ---- traits ----
 
@@ -12,7 +13,7 @@ export const TRAITS = {
   romantic: 'Romantic', glutton: 'Glutton', hardy: 'Hardy', sickly: 'Sickly',
   clumsy: 'Clumsy', cheerful: 'Cheerful', grumpy: 'Grumpy', brainy: 'Brainy',
 };
-const OPPOSITE = {
+export const OPPOSITE = {
   brave: 'timid', timid: 'brave', hardworker: 'lazy', lazy: 'hardworker',
   hardy: 'sickly', sickly: 'hardy', cheerful: 'grumpy', grumpy: 'cheerful',
 };
@@ -33,7 +34,7 @@ const FRIENDS = 0.4, FOES = -0.3;
 const key = (a, b) => (a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`);
 export const liking = (sim, a, b) => sim.bonds[key(a, b)] || 0;
 
-function changeLiking(sim, a, b, by) {
+export function changeLiking(sim, a, b, by) {
   const k = key(a, b), before = sim.bonds[k] || 0;
   const after = clamp(before + by, -1, 1);
   sim.bonds[k] = Math.round(after * 1000) / 1000;
@@ -44,7 +45,7 @@ function changeLiking(sim, a, b, by) {
 
 // Who this frog likes most and least, for its card.
 export function friendsOf(sim, f) {
-  const others = sim.frogs.filter((o) => o !== f).map((o) => ({ o, like: liking(sim, f, o) }));
+  const others = sim.frogs.filter((o) => o !== f && !o.dead).map((o) => ({ o, like: liking(sim, f, o) }));
   return {
     friends: others.filter((x) => x.like >= FRIENDS).sort((p, q) => q.like - p.like).map((x) => x.o),
     foes: others.filter((x) => x.like <= FOES).sort((p, q) => p.like - q.like).map((x) => x.o),
@@ -53,7 +54,7 @@ export function friendsOf(sim, f) {
 
 // How well two personalities go together, from -1 to 1. It never changes, so the same
 // pair tends to drift the same way however often they meet.
-function chemistry(a, b) {
+export function chemistry(a, b) {
   let c = 0;
   for (const t of a.traits || []) if (has(b, t)) c += 0.45;
   const pair = (x, y) => (has(a, x) && has(b, y)) || (has(a, y) && has(b, x));
@@ -79,6 +80,9 @@ const ACTS = {
   chase: { gap: 38, dur: [4, 6], fun: 0.14, like: 0.1 },
   duet: { gap: 38, dur: [3.6, 5.4], fun: 0.1, like: 0.1 },
   squabble: { gap: 34, dur: [2.8, 4], fun: -0.12, like: -0.2 },
+  // Love: a serenade and a gift of a fly, and the player's blind dates.
+  court: { gap: 34, dur: [6, 7], fun: 0.12, like: 0.1 },
+  date: { gap: 32, dur: [2.4, 2.4], fun: 0.04, like: 0 },
 };
 export const ACT_KINDS = Object.keys(ACTS);
 
@@ -100,6 +104,12 @@ export function choices(sim, a, b) {
     duet: pos(0.4 + 0.9 * A('romantic') + 0.3 * A('cheerful') + 0.3 * B('romantic') + like * 0.4),
     squabble: pos(0.12 + 1.4 * A('grumpy') + 0.6 * B('grumpy') + (like < -0.2 ? 1.5 - like * 2 : 0)
       + (a.food < 0.3 ? 0.6 : 0) + (a.rest < 0.2 ? 0.5 : 0) - 0.3 * A('cheerful') - 0.4 * A('timid') - (like > 0.5 ? 0.1 : 0)),
+    // Two single, unrelated grown-ups who like each other and are in good spirits may court.
+    // Romantics fall in love sooner.
+    court: like >= (A('romantic') ? 0.25 : 0.4) && a.mood > 0.45 && b.mood > 0.45 && canPair(sim, a, b)
+      ? 1.2 + 2 * A('romantic') + B('romantic') + like * 3
+      : 0,
+    date: 0,
   };
 }
 
@@ -129,7 +139,7 @@ export function maybeSocialise(sim, f) {
   const rng = sim.rng;
   if ((f.socialT || 0) > 0) return false;
   // A quick wave to a friend nearby, without stopping.
-  const near = sim.frogs.find((o) => o !== f && o.state !== 'inside' && Math.hypot(o.x - f.x, o.y - f.y) < 110 && liking(sim, f, o) > 0.2);
+  const near = sim.frogs.find((o) => o !== f && !o.dead && o.state !== 'inside' && Math.hypot(o.x - f.x, o.y - f.y) < 110 && liking(sim, f, o) > 0.2);
   if (near && rng.chance(0.25)) {
     f.wave = 1.6;
     f.dirGoal = Math.atan2(near.x - f.x, near.y - f.y);
@@ -147,6 +157,7 @@ export function maybeSocialise(sim, f) {
     // Friends seek each other out; grumps go looking for trouble with frogs they dislike.
     const like = liking(sim, f, o);
     let w = (1 + Math.max(-0.8, like * 1.5)) * (1.2 - d / REACH);
+    if (o.id === f.partner) w += 1.5;
     if (has(f, 'grumpy') && like < -0.2) w += 0.6;
     if (w <= 0) continue;
     options.push([o, w]);
@@ -230,6 +241,12 @@ export function begin(sim, f, o, kind) {
   const dur = rng.range(spec.dur[0], spec.dur[1]);
   const shared = { kind, t: 0, dur, gap: spec.gap * (f.size + o.size) / 2, step: 0, next: 0, talker: f.id };
   if (kind === 'chase' && !roomToRun(sim, f, o)) shared.kind = kind = 'chat';
+  if (kind === 'date') {
+    // Whether they click is down to how they get on, their natures and their spirits.
+    const p = clamp(0.35 + liking(sim, f, o) * 0.5 + chemistry(f, o) * 0.35 + 0.15 * (has(f, 'romantic') + has(o, 'romantic'))
+      + (Math.min(f.mood, o.mood) - 0.5) * 0.4, 0.1, 0.9);
+    shared.click = rng.chance(p);
+  }
   sim.startAct(f, { type: 'social', with: o.id, lead: true, ...shared }, o);
   sim.startAct(o, { type: 'social', with: f.id, lead: false, ...shared }, f);
   if (kind === 'leapfrog') {
@@ -345,6 +362,34 @@ export function updateSocial(sim, f, dt) {
         if (a.step % 2 === 0) sim.emit('note', { x: mid.x, y: mid.y });
       }
       break;
+    case 'court':
+      // A serenade, a gift of a fly, then a shy wait for an answer.
+      if (t < 3.2 && t >= a.next) {
+        a.next = t + 0.8;
+        sim.croak(f);
+        sim.emit('note', { x: mid.x, y: mid.y });
+      }
+      if (a.step === 0 && t > 3.6) {
+        a.step = 1;
+        a.gift = b.gift = sim.town.flies > 0;
+        if (a.gift) { sim.town.flies--; sim.emit('gift', { a: f.id, b: o.id, x: mid.x, y: mid.y }); }
+        o.sqV += 1.5;
+      }
+      break;
+    case 'date':
+      if (a.step === 0 && t > 1.1) {
+        a.step = 1;
+        if (a.click) {
+          f.sqV += 2; o.sqV += 2;
+          sim.emit('hug', { a: f.id, b: o.id, x: mid.x, y: mid.y });
+        } else {
+          // Not a match: a slap, and the matchmade frog reels.
+          a.slap = b.slap = true;
+          slap(sim, o, f);
+          return;
+        }
+      }
+      break;
     case 'squabble':
       f.z = Math.abs(Math.sin(t * 11)) * 2.5;
       o.z = Math.abs(Math.sin(t * 11 + 1)) * 2.5;
@@ -395,6 +440,12 @@ function finish(sim, f, o) {
     frog.z = 0;
   }
   if (a.kind === 'hug' && o.mood < 0.4) o.mood = Math.min(1, o.mood + 0.12); // a hug helps
+  if (a.kind === 'court') {
+    const p = clamp(0.3 + liking(sim, f, o) * 0.6 + 0.2 * has(f, 'romantic') + 0.1 * has(o, 'romantic') + (a.gift ? 0.1 : 0), 0.1, 0.9);
+    if (canPair(sim, f, o) && rng.chance(p)) pairUp(sim, f, o);
+    else sim.emit('shrug', { a: f.id, b: o.id, x: o.x, y: o.y });
+  }
+  if (a.kind === 'date' && a.click && canPair(sim, f, o)) pairUp(sim, f, o);
   if (a.kind === 'squabble') {
     // It may end in a shove from the crosser of the two, which sends the other flying.
     const bully = has(o, 'grumpy') && !has(f, 'grumpy') ? o : f, victim = bully === f ? o : f;
@@ -425,17 +476,32 @@ function finish(sim, f, o) {
   if (spec.fun >= 0.08) { f.joy = 1; o.joy = 1; }
 }
 
+// A slap across the chops: the slapped frog spins away and sits down dizzy.
+function slap(sim, by, f) {
+  const dx = f.x - by.x, dy = f.y - by.y, d = Math.hypot(dx, dy) || 1;
+  changeLiking(sim, f, by, -0.15);
+  by.socialT = f.socialT = 40;
+  sim.idle(by, 0.8);
+  by.sqV += 1.5;
+  sim.loosen(f);
+  f.knockT = 0.4;
+  f.hard = true;
+  ragThrow(f.rag, (dx / d) * 90, (dy / d) * 90, 150, 9, 0.3);
+  sim.emit('slap', { a: by.id, b: f.id, x: f.x, y: f.y, pitch: f.pitch });
+}
+
 // ---- other frogs' company ----
 
 // A cheerful frog nearby lifts the mood; a grumpy one drags it down.
 export function company(sim, f) {
   let k = 0;
   for (const o of sim.frogs) {
-    if (o === f || o.state === 'inside') continue;
+    if (o === f || o.dead || o.state === 'inside') continue;
     if (Math.abs(o.x - f.x) > 130 || Math.abs(o.y - f.y) > 130) continue;
     if (Math.hypot(o.x - f.x, o.y - f.y) > 130) continue;
     if (has(o, 'cheerful')) k += 0.05;
     if (has(o, 'grumpy')) k -= 0.05;
+    if (o.stage === 'elder') k += 0.03; // elders are a comfort to have about
   }
   return clamp(k, -0.1, 0.1);
 }
@@ -450,5 +516,6 @@ export function socialWords(sim, f) {
     chat: `Chatting with ${other.name}`, highfive: `High-fiving ${other.name}`, hug: `Hugging ${other.name}`,
     dance: `Dancing with ${other.name}`, leapfrog: `Playing leapfrog with ${other.name}`, chase: `Playing tag with ${other.name}`,
     duet: `Croaking a duet with ${other.name}`, squabble: `Squabbling with ${other.name}`,
+    court: a.lead ? `Courting ${other.name}` : `Being courted by ${other.name}`, date: `On a blind date with ${other.name}`,
   }[a.kind];
 }

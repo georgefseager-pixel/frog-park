@@ -50,6 +50,7 @@ export class Input {
     const cam = this.cam;
     let best = null, bestD = Infinity;
     for (const f of this.sim.frogs) {
+      if (f.state === 'inside' || f.state === 'gone') continue;
       const p = f.rag.pos;
       const reach = Math.max(30, 24 * f.size * UNIT * cam.zoom);
       const head = cam.toScreen(p[0], p[1], p[2]);
