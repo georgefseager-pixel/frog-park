@@ -1416,13 +1416,62 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 .pm .pm-ft .btn.dbg{opacity:.8;font-size:18px}
 .pm .pm-ft .btn.dbg.on{opacity:1;background:#ffd866 !important;box-shadow:0 0 0 3px #e0a020 inset !important}
 
+/* ---------- deck pages, in the Unit Dex's style ---------- */
+.dk-stats{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;margin:2px 0 4px}
+.ds-x.col{flex-direction:column;align-items:flex-start;gap:5px}
+.ds-x .a{background:linear-gradient(#fff,#f3e8f8);box-shadow:inset 0 0 0 2px #d6c3e6;color:var(--ink2)}
+.ds-x .a b{color:var(--ink)}
+.dk-curve{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dk-curve > small{font-size:16px;color:var(--ink2);text-align:center}
+.dk-curve .cv{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;height:74px;padding:0 2px}
+.dk-curve .cv span{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.dk-curve .cv i{display:block;width:100%;flex:none;border-radius:4px 4px 1px 1px;background:linear-gradient(#ff9dbd,#e0507f);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 2px 0 rgba(43,29,58,.15)}
+.dk-curve .cv span:has(em:empty) i{background:#efe0c8;box-shadow:inset 0 2px 0 rgba(43,29,58,.1)}
+.dk-curve .cv em{font:18px/1 var(--fd);font-style:normal;color:#c8506e;margin-bottom:1px}
+.dk-curve .cv b{font:17px/1 var(--fd);color:var(--ink2);margin-top:3px}
+.dx-band small{order:3;font:18px/1 var(--f);color:var(--ink2);margin-left:2px}
+.dx-band small b{font:20px/1 var(--fd);color:#e0507f}
+.dx-band.b-p{color:#7b55b8}
+.dk-got{grid-column:2;display:flex;align-items:center;gap:6px;margin-top:3px}
+.dk-got .dxs-bar{flex:1;height:8px;margin:0}
+.dk-got .dxs-bar .g{background:linear-gradient(#ff9dbd,#e0507f)}
+.dk-got em{font-style:normal;font-size:16px;color:var(--ink2);white-space:nowrap}
+.dk{grid-template-rows:auto auto auto;padding-bottom:2px}
+.dk .fan{grid-row:1/4}
+/* the editor */
+.ed-sum .es-top{display:flex;align-items:baseline;gap:10px}
+.es-n b{font:38px/1 var(--fd);color:#e0507f}.es-n small{font-size:20px;color:var(--ink2);margin-left:4px}
+.es-say{margin-left:auto;font:22px/1 var(--fd);color:var(--ink);text-align:right}
+.es-say small{display:block;font:16px/1.1 var(--f);color:var(--ink2)}
+.es-bar{overflow:visible}
+.es-bar .mn{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.55}
+.es-scale{position:relative;height:16px;margin-top:-4px}
+.es-scale small{position:absolute;left:var(--mn);translate:-50% 0;font-size:15px;color:var(--ink2);white-space:nowrap}
+.j-uq{--fc:#d9a32a}
+.ed-sum .ed-how{margin:2px 0 0;font-size:17px}
+.eds{scroll-margin-top:70px}
+.eds .dx-band{margin-top:0}
+.eds .ed-grid{padding-top:16px}
+/* the pack shelf: how much of this pack's cards are found */
+.ga-col{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:8px auto 0;padding:6px 12px 8px;width:min(86vw,360px);border-radius:12px;background:rgba(20,10,34,.55);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+.ga-col .t{font-size:18px;color:var(--cream)}.ga-col .t b{font:21px/1 var(--fd);color:#ffd36b;margin-left:3px}
+.ga-col .bar{flex:1 0 100%;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;order:3}
+.ga-col .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(#ffe48a,#f0b030)}
+.ga-col .u{display:inline-flex;align-items:center;gap:4px;font-size:16px;color:#ffe08a}.ga-col .u .ico{width:15px;height:15px}
+.dx-band.b-s{color:#4fae5f}
+.dk-curve .cv{height:auto}
+.ga-col .t b{display:inline;text-shadow:none}
+.prep details.cards{display:block}
+.prep details.cards > summary{width:100%}
+.prep details.cards .dk-stats{margin-top:6px}
+
 </style>
 </head>
 <body>
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261213084626';
+window.LW_BUILD = '20261213090649';
 </script>
 <script>
 window.__A = [];
@@ -3750,7 +3799,8 @@ function renderPrep() {
     ${note}
     <section class="win"><h2>Deck <small class="dim">${prep.decks.length === 1 ? 'your only deck, for now' : prep.decks.length + ' to choose from'}</small></h2>
       <div class="opts">${prep.decks.map(k => opt('pDeck', k, f === k, FACTIONS[k].name + ' · ' + FACTIONS[k].resource, esc(FACTIONS[k].blurb), pic(FACE[k]))).join('')}</div>
-      <details class="cards"><summary>See the ${sdeck.length} cards</summary><div class="dk-cards">${Object.keys(counts).map(id => `<div class="dc">${packCardHTML(CARDS[id])}<em>×${counts[id]}</em></div>`).join('')}</div></details></section>
+      <details class="cards"><summary>See the ${sdeck.length} cards</summary>${deckStats(f, sdeck)}${DK_BANDS.map(([k]) => { const ids = Object.keys(counts).filter(id => dkBand(CARDS[id]) === k).sort((a, c) => CARDS[a].cost.n - CARDS[c].cost.n || CARDS[a].name.localeCompare(CARDS[c].name));
+        return ids.length ? `<div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small>${ids.reduce((n, id) => n + counts[id], 0)}</small></div><div class="dk-cards">${ids.map(id => `<div class="dc">${packCardHTML(CARDS[id])}<em>×${counts[id]}</em></div>`).join('')}</div>` : ''; }).join('')}</details></section>
     ${change}
     <div class="startbar"><button class="btn go" data-act="pGo">Let's play!</button></div>
   </div>`;
@@ -12164,7 +12214,7 @@ function trialsRender() {
   const tab = (T, i) => {
     const en = ENEMIES[T.enemy], passed = trialPassed(i), open = trialOpen(i), edge = en.edge || 5;
     const facts = `<span class="ts-f"><i class="ts-hg"></i>${en.trial} turns</span><span class="ts-f"><i class="ts-sc"></i>tips at ${edge}</span>`;
-    if (!open) return `<section class="pm-card ts-tab locked"><span class="ts-no">${T.no}</span><div class="tx"><b>${esc(T.name)}</b><p class="ts-lock">Buried in sand. Pass Trial ${TRIALS[i - 1].no} to uncover it.</p></div></section>`;
+    if (!open) return `<section class="pm-card ts-tab locked"><span class="ts-no">${T.no}</span><div class="tx"><b>${esc(T.name)}</b><p class="ts-lock">Buried in sand. ${i ? `Pass Trial ${TRIALS[i - 1].no} to uncover it.` : 'Ask the toads about it.'}</p></div></section>`;
     return `<section class="pm-card ts-tab ${passed ? 'done' : ''} ${i === next ? 'next' : ''}"><span class="ts-no">${T.no}</span><div class="tx"><b>${esc(T.name)}</b>
       <div class="ts-fs">${facts}</div><p class="ts-what">${esc(T.what)}</p>
       <p class="ts-prize ${passed ? 'got' : ''}"><b>${passed ? 'Passed' : 'Reward'}</b>${passed ? `Again for ${TRIAL_AGAIN} gold` : esc(trialPrizeName(T))}</p></div>
@@ -14548,6 +14598,15 @@ function closePacks() {
   if (PM) { W.menu = true; pmRefresh(); } else { W.menu = false; W.cool = 0.6; }
 }
 
+// Under the pack on the shelf: how much of what this kind of pack holds she has found, as in the Unit Dex.
+function packFound(f) {
+  const all = dexList(), U = f === 'ultra';
+  const list = all.filter(d => d.rarity !== 'T' && !d.story && !d.prize && (U ? d.unique && !d.spore : f === 'spore' ? d.spore : d.faction === f && !d.spore));
+  if (!list.length) return '';
+  const ng = list.filter(d => dexGot(d.id)).length, uq = list.filter(d => d.unique), ug = uq.filter(d => dexGot(d.id)).length;
+  return `<div class="ga-col"><span class="t">${U ? 'Uniques' : `${KIND[f]} cards`} found <b>${ng}/${list.length}</b></span><i class="bar"><i style="width:${(100 * ng / list.length).toFixed(1)}%"></i></i>
+    ${!U && uq.length ? `<span class="u">${ICON_STAR}${ug < uq.length ? `${uq.length - ug} Unique${uq.length - ug > 1 ? 's' : ''} still out there` : 'Every Unique found!'}</span>` : ''}</div>`;
+}
 function shelf() {
   const n = packCount(GA.f), K = KIND[GA.f], fs = packKinds(), U = GA.f === 'ultra';
   GA.phase = 'shelf'; GA.host.classList.remove('sum'); GA.host.classList.toggle('uqpack', U);
@@ -14558,7 +14617,7 @@ function shelf() {
     ${tabs}<div class="ga-stage"><button class="ga-pack shelf ${n ? '' : 'none'}${U ? ' ultra' : ''}" data-g="open" aria-label="Open ${U ? 'an' : 'a'} ${K} pack" style="--pk:url(${PACKS[GA.f]})">
       <i class="ga-body"></i><i class="ga-lid"></i><span class="ga-n">×${n}</span></button></div>
     <div class="ga-cap"><b>${K} pack</b><small>${U ? (n ? 'One card inside: a Unique you don\'t have yet, from any deck. Tap to open!' : 'No Ultra Rare packs left. They are very hard to come by!')
-      : n ? `Five ${K} cards in every pack. Tap to open!` : `No ${K} packs yet. Win battles with the ${K} deck to earn them!`}</small></div>`;
+      : n ? `Five ${K} cards in every pack. Tap to open!` : `No ${K} packs yet. Win battles with the ${K} deck to earn them!`}</small>${packFound(GA.f)}</div>`;
   if (GA.tut && n) georgeBubble(GA.host, 'There it is! Tap the pack to open it.');
 }
 
@@ -14975,7 +15034,7 @@ function pmDeck() {
     <section class="pm-card"><h3>Your decks</h3>
       <div class="dk-list">${decksNow().map(k => `<button class="dk ${k === f ? 'on' : ''}" data-p="pickDeck" data-v="${k}">
         <span class="fan">${[...new Set(storyDeck(k))].slice(0, 3).map((id, i) => `<span class="mini" style="--i:${i}">${sprite(CARDS[id], 36)}</span>`).join('')}</span>
-        <b>${esc(FACTIONS[k].name)} deck</b><small>${esc(FACTIONS[k].resource)} · ${storyDeck(k).length} cards</small>${k === f ? '<i class="ck"></i>' : ''}</button>`).join('')}</div></section>
+        <b>${esc(FACTIONS[k].name)} deck</b><small>${esc(FACTIONS[k].resource)} · ${storyDeck(k).length} cards</small>${dkFound(k)}${k === f ? '<i class="ck"></i>' : ''}</button>`).join('')}</div></section>
     <section class="pm-card"><h3>Loadout</h3>
       ${lead ? `<div class="lo-row"><span class="lo-pic">${lead.face ? `<span class="lo-face" style="background-image:url(${WFACES[lead.face]})"></span>` : sprite(CARDS[lead.card || FACE[f]], 48)}</span><span><b>Leader · ${esc(lead.name)}</b><small>${lead.passive ? esc(lead.passive) : 'Right beside Rosie in every game.'}</small></span></div>
       <div class="lo-duo"><small>${esc(lead.name)}'s moves cost Hearts. The ring round the Leader's picture in battle fills when you hit their side of the bar or one of your cards is knocked out (up to ${HEARTS_MAX}).</small>
@@ -14985,9 +15044,34 @@ function pmDeck() {
       ${leaders.length > 1 || sides.length > 1 ? '<p class="dim small">You can change these on the screen before each game, too.</p>' : ''}
     </section>
     <section class="pm-card"><h3>Cards in this deck <small>${deck.length}</small></h3>
-      <div class="dk-cards">${Object.keys(counts).sort((a, b) => isWildish(CARDS[a]) - isWildish(CARDS[b]) || CARDS[a].cost.n - CARDS[b].cost.n || CARDS[a].name.localeCompare(CARDS[b].name)).map(id => `<div class="dc">${packCardHTML(CARDS[id])}<em>×${counts[id]}</em></div>`).join('')}</div>
+      ${deckStats(f, deck)}
+      ${DK_BANDS.map(([k]) => { const ids = Object.keys(counts).filter(id => dkBand(CARDS[id]) === k).sort((a, b) => CARDS[a].cost.n - CARDS[b].cost.n || CARDS[a].name.localeCompare(CARDS[b].name));
+        return ids.length ? `<div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small>${ids.reduce((n, id) => n + counts[id], 0)}</small></div><div class="dk-cards">${ids.map(id => `<div class="dc">${packCardHTML(CARDS[id])}<em>×${counts[id]}</em></div>`).join('')}</div>` : ''; }).join('')}
       ${edSpare(f) ? `<div class="ed-go"><button class="btn go" data-p="edit">Change cards</button><small>${edSpare(f)} spare ${edSpare(f) === 1 ? 'card' : 'cards'} you could add</small></div>`
         : `<p class="dim small">New ${esc(FACTIONS[f].name)} cards from packs can be added to this deck here.</p>`}</section>`;
+}
+
+// The parts of a deck, in the order the deck pages show them: Uniques first (two to a deck), then the deck's own cards,
+// the Wild ones and the Spored ones.
+const DK_BANDS = [['s', 'Always in'], ['u', 'Uniques'], ['c', null], ['w', 'Wild'], ['p', 'Spored']];
+const dkBand = d => d.story ? 's' : d.unique ? 'u' : d.spore ? 'p' : d.faction === 'neutral' ? 'w' : 'c';
+const dkBandName = (k, f) => k === 'c' ? `${FACTIONS[f].name} cards` : DK_BANDS.find(b => b[0] === k)[1];
+const dkBandIcon = k => k === 'u' ? ICON_STAR : k === 'p' ? ICON_SPORE : '';
+// How the deck is made up: Uniques, Spored, the average cost and a little bar chart of costs.
+function deckStats(f, list) {
+  const cs = list.map(id => CARDS[id].cost.n), bins = [0, 0, 0, 0, 0];
+  for (const c of cs) bins[Math.min(4, c)]++;
+  const top = Math.max(1, ...bins), avg = cs.length ? cs.reduce((a, b) => a + b, 0) / cs.length : 0;
+  const uq = new Set(list.filter(id => CARDS[id].unique && !CARDS[id].story)).size, sp = list.filter(id => CARDS[id].spore).length;
+  return `<div class="dk-stats"><div class="ds-x col"><span class="u">${ICON_STAR}Uniques <b>${uq}/2</b></span>${sp ? `<span class="p">${ICON_SPORE}Spored <b>${sp}</b></span>` : ''}<span class="a">Average cost <b>${avg.toFixed(1)}</b></span></div>
+    <div class="dk-curve" role="img" aria-label="Cards by cost: ${bins.map((n, i) => `${n} at ${i}${i === 4 ? ' or more' : ''}`).join(', ')}"><small>Cards by cost</small>
+      <div class="cv">${bins.map((n, i) => `<span><em>${n || ''}</em><i style="height:${n ? 4 + Math.round(40 * n / top) : 3}px"></i><b>${i === 4 ? '4+' : i}</b></span>`).join('')}</div></div></div>`;
+}
+
+// on each deck in the list: how many of that deck's cards she has found, as in the Unit Dex
+function dkFound(k) {
+  const list = dexList().filter(d => dexGroup(d) === k && d.rarity !== 'T' && !d.story), ng = list.filter(d => dexGot(d.id)).length;
+  return list.length ? `<span class="dk-got"><i class="dxs-bar"><i class="g" style="width:${Math.round(100 * ng / list.length)}%"></i></i><em>${ng}/${list.length} found</em></span>` : '';
 }
 
 // ---------- changing the cards in a deck ----------
@@ -15006,14 +15090,27 @@ function edTile(f, id, base) {
     <div class="ed-step"><button data-p="edSub" data-v="${id}" aria-label="Take one out" ${n ? '' : 'disabled'}>−</button><b>${n}<small>/${cap}</small></b><button data-p="edAdd" data-v="${id}" aria-label="Put one in" ${n < cap ? '' : 'disabled'}>+</button></div></div>`;
 }
 const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join('');
+// the summary at the top of the editor: how full the deck is, against the 20 to 30 it must hold, and what's in it
+function edSum(f) {
+  const base = deckBase(f), n = base.length, room = DECK_MAX - n;
+  return `<div class="es-top"><span class="es-n"><b>${n}</b><small>of ${DECK_MAX}</small></span><span class="es-say">${room ? `Room for ${room} more` : 'Full up!'}${n === DECK_MIN ? '<small>Can\'t go lower</small>' : ''}</span></div>
+    <div class="ds-bar es-bar" role="img" aria-label="${n} cards, ${DECK_MIN} to ${DECK_MAX} allowed"><i class="g" style="width:${(100 * n / DECK_MAX).toFixed(1)}%"></i><i class="mn" style="left:${(100 * DECK_MIN / DECK_MAX).toFixed(1)}%"></i></div>
+    <div class="es-scale" style="--mn:${(100 * DECK_MIN / DECK_MAX).toFixed(1)}%"><small>${DECK_MIN} at least</small></div>
+    ${deckStats(f, storyDeck(f))}`;
+}
 function pmEdit() {
-  const f = SV.load.deck, base = deckBase(f);
+  const f = SV.load.deck, base = deckBase(f), ids = edIds(f);
   const pals = storyDeck(f).slice(base.length).map(id => CARDS[id].name), pal = pals.length ? andList(pals) : null;   // the friends who come with the deck, named from the deck itself
+  const bands = DK_BANDS.map(([k]) => [k, ids.filter(id => dkBand(CARDS[id]) === k)]).filter(b => b[1].length);
   return `<div class="pm-top"><button class="pm-back" data-p="deck" aria-label="Back">←</button><h2>${esc(FACTIONS[f].name)} deck</h2><span class="ed-n"><b>${base.length}</b><small>/${DECK_MAX}</small></span></div>
-    <section class="pm-card"><p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out. A deck holds ${DECK_MIN} to ${DECK_MAX} cards.${pal ? ` ${pal} ${pals.length > 1 || /&| and /.test(pal) ? 'are' : 'is'} always in it, on top of these.` : ''}</p>
-      <div class="ed-grid">${edIds(f).map(id => edTile(f, id, base)).join('')}</div></section>
+    <section class="pm-card dex-sum ed-sum"><div class="es-live">${edSum(f)}</div>
+      ${bands.length > 1 ? `<nav class="ds-jump">${bands.map(([k]) => `<button class="j-${k === 'c' ? f : k === 'w' ? 'neutral' : k === 'p' ? 'spore' : 'uq'}" data-p="dexJump" data-v="ed-${k}">${dkBandName(k, f)}</button>`).join('')}</nav>` : ''}
+      <p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out.${pal ? ` ${pal} ${pals.length > 1 || /&| and /.test(pal) ? 'are' : 'is'} always in it, on top of these.` : ''} Tap a card to see it big.</p></section>
+    ${bands.map(([k, list]) => `<section class="pm-card dxs eds eds-${k}" id="dxs-ed-${k}"><div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small class="eds-n">${edBandN(base, list)}</small></div>
+      <div class="ed-grid">${list.map(id => edTile(f, id, base)).join('')}</div></section>`).join('')}
     <footer class="pm-ft"><button class="btn sm" data-p="edReset">Back to the deck I started with</button></footer>`;
 }
+const edBandN = (base, list) => `<b>${list.reduce((n, id) => n + countIn(base, id), 0)}</b> in`;
 function edChange(id, by) {
   const f = SV.load.deck, base = deckBase(f).slice(), n = countIn(base, id);
   if (by > 0) {
@@ -15036,6 +15133,8 @@ function edChange(id, by) {
 function edSync(id) {
   const f = SV.load.deck, base = deckBase(f), page = PM.host.querySelector('.pm-page:last-child');
   const nEl = page.querySelector('.ed-n b'); if (nEl) { nEl.textContent = base.length; boing(nEl, 0.4); }
+  const sum = page.querySelector('.es-live'); if (sum) sum.innerHTML = edSum(f);
+  page.querySelectorAll('.eds').forEach(sec => { const n = sec.querySelector('.eds-n'); if (n) n.innerHTML = edBandN(base, [...sec.querySelectorAll('.ed')].map(e => e.dataset.id)); });
   page.querySelectorAll('.ed').forEach(el => {
     const k = el.dataset.id, n = countIn(base, k), cap = deckCap(f, k);
     el.classList.toggle('in', n > 0);
