@@ -1217,8 +1217,7 @@ GW.blood = (function () {
         const tone = won ? (has(st, "proud") || has(st, "cruel") || bb.aff <= -3 ? "sore" : has(st, "kind") || has(st, "honest") || has(st, "cheerful") || bb.aff >= 3 ? "fair" : "plain")
           : (has(st, "cruel") || has(st, "proud") || bb.aff <= -3 ? "gloat" : has(st, "kind") || has(st, "charming") || bb.aff >= 3 ? "gracious" : "plain");
         const D = L().duelAfter[tone];
-        const own = GW.voices && st.roster && GW.voices[st.roster];
-        const line = own && own.mock && Math.random() < 0.35 ? (won ? own.mock.hurt : own.flatter.good)[0] : D[Math.floor(Math.random() * D.length)];
+        const line = D[Math.floor(Math.random() * D.length)];
         T.say({ st, id: st.id }, GW.say.sub(line, st), () => T.say(null, GW.say.gender(L().duelDisperse[won ? "won" : "lost"], st), () => {
           closeScene();
           GW.day.behindFade(() => GW.day.skipTo((GW.state.minutes + 10) % 1440));
