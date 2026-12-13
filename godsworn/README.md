@@ -73,7 +73,9 @@ colour, and matches the painting to their exact skin. Faces load in the backgrou
 stands in until then. In the mirror, "Another face" steps through the faces painted for your
 skin (the choice is kept in `look.painted`; `look.face` is still the face shape). Seventeen painted plates (tall, framed for an upright phone) sit behind the
 big moments: the arrival, the dawn board, feasts, trials, the inquest, deaths, duels, the cull,
-graduation and more. Art lives in `art/` (plates, faces, house crests).
+graduation and more. The house crests head each house in the mirror and are cut into the stone over every
+dormitory door (`art/crests/etched.webp`, an atlas of all eight baked as carved stone). Art lives
+in `art/` (plates, faces, house crests).
 
 ### Your own words vary too (`mine.js`)
 

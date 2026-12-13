@@ -359,6 +359,9 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 #create .copt { display: block; width: 100%; text-align: left; background: rgba(230, 220, 203, 0.04); border: 1px solid rgba(230, 220, 203, 0.1); border-left: 3px solid var(--gold); border-radius: 3px; padding: 9px 11px; margin: 0 0 7px; }
 #create .copt.on { background: rgba(201, 163, 90, 0.14); border-color: rgba(201, 163, 90, 0.6); }
 #create .cname { font-size: 19px; }
+#create .copt::after { content: ""; display: block; clear: both; }
+#create .copt .ccrest { float: right; width: 52px; height: auto; margin: 0 0 4px 10px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.6)); opacity: 0.8; transition: opacity 0.2s, transform 0.2s; }
+#create .copt.on .ccrest { opacity: 1; transform: scale(1.06); }
 #create .cmotto { font-size: 14px; font-style: italic; color: var(--bone-dim); }
 #create .cabout { font-size: 14px; line-height: 1.35; color: var(--bone-dim); margin-top: 3px; }
 #create .cboon { font-size: 13px; color: var(--gold); margin-top: 4px; line-height: 1.3; }

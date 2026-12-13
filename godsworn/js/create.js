@@ -107,6 +107,9 @@ GW.create = (function () {
     for (const H of GW.cast.HOUSES) {
       const b = h("button", "copt" + (me.house === H.id ? " on" : ""));
       b.style.borderLeftColor = H.css;
+      const crest = document.createElement("img");
+      crest.className = "ccrest"; crest.src = "art/crests/" + H.id + ".webp"; crest.alt = ""; crest.width = 201; crest.height = 256;
+      b.appendChild(crest);
       const t = h("div", "cname", H.name); t.style.color = H.css;
       b.appendChild(t);
       b.appendChild(h("div", "cmotto", "“" + H.motto + "”"));
