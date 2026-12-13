@@ -371,6 +371,12 @@ After "I don't understand the accident mechanic in duels, or how it relates to t
 - The ring accident: a preview in plain words, a played exchange instead of a hidden roll, the crowd taking sides by allegiance, testimony and evidence in the ring's own terms, and a card that says what happens next.
 - A master as witness means the tribunal at once.
 
+### Ninth playtest pass ✅
+- Clothing variety within house colours; many more animations; rest-pose fix for reused models.
+- `say.js`: varied and person-specific lines, per-student voice, cousins' roles, personal matters, context remarks.
+- Group conversations (bystanders, companions on approach, turn to, story); curfew options.
+- "Use them": walk away alone (and the lured kill), copy work, inform. Standing made live and competitive.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

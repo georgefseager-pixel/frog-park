@@ -48,6 +48,38 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Company, betrayal and a year full of different people (ninth playtest)
+
+- **Everyone looks different.** Ten cuts of dress (issued robe, house-colour robe, pale robe, belted gown, short coat and
+  boots, tunic, tabard, long cloak, half-cape, sleeveless robe) and a drawer of smaller things (fur collars, hoods, caps,
+  scarves, armbands, bracers, a pauldron, scroll cases, pouches). The house colour is always on them somewhere; where it
+  sits changes. Temperament leans the choice, and no two in a house dress alike. The creator has an Outfit row.
+- **Everyone moves.** Weight shifts and fidgets by temperament, yawns early and late, shivering in the rain, hands to a
+  brazier; eight ways of gesturing while talking, and listeners who nod, shake their heads and laugh; reading, praying,
+  leaning, eating, writing, watching and cheering; three sparring strokes; a lean into a start, a stumble when barged, a
+  frightened run; flinching, kneeling by a body, hands to the mouth; mourners at a funeral.
+- **Nothing is said the same way twice** (`js/say.js`). What you say when you flatter, mock, threaten or flirt comes from a
+  wide pool, and half the time it is about *them*: a trait you've learned, what they're best or worst at, where they stand
+  on the board, where the two of you are. A true thing lands harder, for better and worse. Their answers are wider too,
+  each temperament has turns of phrase of its own, and nobody repeats a line until the pool has gone round.
+- **Your cousins are four different people.** The heir apparent, the one who wants the house to stand together, the
+  eldest who gets the notes about you, and the stray who'd see the family rot. Each has a different word for you, a
+  different first meeting, and their own talk of home.
+- **Everyone has something on their mind.** A letter unopened, a missing signet, a proctor who follows them, a key with no
+  door. They let it slip; you can ask; over days, if they trust you, they tell you the rest.
+- **Where and when matters.** They notice the rain, the library hush, the grey at table, a death the day before. Out after
+  curfew together, you can agree you never saw each other, or hold it over them. A threat works better with nobody about.
+- **Conversations have company.** Whoever is standing with them is in it: they put a word in, they laugh or bristle at
+  what you say, a secret told in company travels, and you can turn to them or tell the lot of them a story. People who
+  come over to you sometimes bring a friend.
+- **What a friend is good for** ("Use them…"). Ask them to come away with you, alone: they follow you somewhere out of
+  sight, and there you can talk, ask what they're keeping from you, or use the knife on someone who never sees it coming.
+  Whoever watched you leave together will say so afterwards. Copy their work. Inform on them to the proctors: merit for
+  you, a marking-down for them, and with luck they never learn who it was.
+- **The Standing is a race.** Every student wins merit in lessons and loses it to lateness, truancy and the proctors, and
+  the board is chalked up after every lesson. A perfect record keeps you first by a hair; a middling one puts you mid-table.
+- **Fixed:** people who had been sitting kept folded legs when they stood up elsewhere.
+
 ## The ring, the crowd and the court (eighth playtest)
 - **"Make it look like an accident" explains itself.** After you win a duel, choosing it first tells you what you're about to do:
   - your Blade against theirs, and whether the timing will be forgiving, fair or tight;
@@ -498,6 +530,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
+| `js/say.js` | The words: varied lines for you and for them, what each student calls you, your cousins' places in the family, what's on each student's mind, where-and-when remarks, and what bystanders put in |
 | `js/now.js` | The day at a glance: tap the clock for what's next, what's hanging over you, who's looking for you, the day's bells and what's coming |
 | `js/court.js` | The court: the case, the balance and the verdict at the top of the screen during an inquest or trial |
 | `js/who.js` | Who's who: profile cards at the top of the screen for the people in a conversation or an event |

@@ -224,7 +224,7 @@ GW.journal = (function () {
     const me = h("div", "me");
     const rank = order.indexOf("me") + 1;
     me.appendChild(h("div", "name", "You, " + (GW.year.first() ? GW.year.first() + " " : "") + "of " + GW.year.houseName()));
-    me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn + " at dawn" : "Unranked") + " · " + st.merit + " merit now"));
+    me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn + " at the last bell" : "Unranked") + " · " + st.merit + " merit now"));
     const skills = h("div", "skills");
     for (const k of GW.cast.SKILLS) {
       const row = h("div", "skill");
@@ -261,7 +261,7 @@ GW.journal = (function () {
     body.appendChild(me);
     blood(body);
     hearts(body);
-    body.appendChild(h("p", "lead", "The board in the quad, as drawn at dawn on day " + (board.day || st.day) + ". Merit is won in lessons and lost to lateness, absence and the proctors."));
+    body.appendChild(h("p", "lead", "The board in the quad, chalked up after every lesson (day " + (board.day || st.day) + "). Everyone wins merit in lessons and loses it to lateness, absence and the proctors, you and they alike. The arrows are against this morning's dawn."));
     const bonds = st.bonds, prev = board.prev || {};
     order.forEach((id, i) => {
       const row = h("div", "rank" + (id === "me" ? " mine" : "") + (GW.year.term() < 3 && i >= order.length - GW.year.CULL ? " cull" : ""));

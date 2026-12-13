@@ -92,6 +92,8 @@ GW.year = (function () {
       else look[k] = (shape[k] !== undefined ? shape[k] : 1) * (F[k] !== undefined ? F[k] : 1);
     }
     if (l.specs === "round" || l.specs === "half") look.specs = l.specs;
+    // an outfit of your choosing (none: the robe as issued), without the odds and ends others add to theirs
+    if (l.outfit && C.CUTS.indexOf(l.outfit) >= 0) Object.assign(C.dressAs(look, l.outfit, H), { hat: null, pack: null, pauldron: null });
     return look;
   };
 

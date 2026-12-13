@@ -175,11 +175,61 @@ GW.school = (function () {
   // drive: some students work, some coast, all year (from the seed, so it
   // spreads the Standing out rather than bunching everyone in the middle)
   const drive = (st) => st.drive != null ? st.drive : (st.drive = (GW.rng((GW.cast.seed ^ (st.id * 7919 + 13)) >>> 0)() - 0.5) * 0.36);
+  // (Rebalanced after play: the lesson games are easy to do well in, so the year has to be good
+  // too. The middle of the year is "adequate to well done"; the best few are excellent most days,
+  // and being first means out-working them, not just turning up.)
   function npcScore(st, subject, r) {
-    return GW.clamp(0.28 + st.skills[subject] / 100 * 0.6 + drive(st) + (r() - 0.5) * 0.4, 0, 1);
+    return GW.clamp(0.47 + st.skills[subject] / 100 * 0.45 + drive(st) * 2.3 + (r() - 0.5) * 0.3, 0, 1);
   }
   const npcGrowth = (sc) => Math.round(1.5 + sc * 3.5);
   api.npcScore = npcScore;
+  const has = (st, t) => st.traits.indexOf(t) >= 0;
+  // One lesson block for everyone else: merit won in the lesson (or lost by staying away), and after
+  // the day's last lesson, whatever else they did with their day: commended, noted, caught out.
+  // Settled when the bell ends the lesson, so the board moves through the day as yours does.
+  function settleBlock(d, b) {
+    const s = GW.state, k = d + ":" + b;
+    s.settled = s.settled || {};
+    if (s.settled[k]) return;
+    s.settled[k] = true;
+    for (const kk in s.settled) if (+kk.split(":")[0] < d - 2) delete s.settled[kk];
+    let told = false;
+    for (const st of GW.cast.students) {
+      if (st.dead && (st.dead.day < d || (st.dead.day === d && st.dead.block <= b))) continue;
+      const l = api.lesson(d, b, st.section);
+      if (l) {
+        const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
+        if (api.where(st, d, b).lesson) {
+          const sc = npcScore(st, l, r);
+          s.merits[st.id] = (s.merits[st.id] || 0) + Math.round(sc * 10) + 2;
+          st.skills[l] = Math.min(100, st.skills[l] + npcGrowth(sc));
+        } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
+      }
+      if (b !== B.afternoon || d <= 1) continue;
+      // their own conduct, good and bad
+      const c = GW.rng((GW.cast.seed ^ (d * 15733 + st.id * 389 + 5)) >>> 0), x = c();
+      const wild = has(st, "reckless") || has(st, "cunning") || has(st, "cruel"), good = has(st, "kind") || has(st, "honest") || has(st, "pious") || has(st, "ambitious");
+      let m = 0, why = null;
+      if (x < (wild ? 0.11 : 0.04)) { m = -8; why = "caught"; }
+      else if (x < (wild ? 0.2 : 0.1)) { m = -3; why = "noted"; }
+      else if (x > (good ? 0.86 : 0.93)) { m = 4; why = "commended"; }
+      else if (x > 0.985 - (has(st, "proud") || has(st, "ambitious") ? 0.03 : 0)) { m = 6; why = "prize"; }
+      if (!m) continue;
+      s.merits[st.id] = (s.merits[st.id] || 0) + m;
+      // the year hears about the worst and the best of it
+      if (!told && (why === "caught" || why === "prize") && s.social && s.social.news && d === s.day) {
+        told = true;
+        const N = GW.lines.blood.conductNews[why];
+        s.social.news.push({ day: d, text: N[Math.floor(c() * N.length)].replace(/\{s\}/g, st.full), ids: [st.id] });
+      }
+    }
+  }
+  // the bell that ends a lesson: settle it for everyone, and chalk the board up again
+  api.afterLesson = function (d, b) {
+    if (b !== B.morning && b !== B.afternoon) return;
+    settleBlock(d, b);
+    api.redraw();
+  };
   // Settle every day up to (not including) today, then redraw the board
   api.tally = function () {
     const s = GW.state;
@@ -187,19 +237,7 @@ GW.school = (function () {
     while (s.tallied < s.day - 1) {
       moved = true;
       const d = ++s.tallied;
-      for (const st of GW.cast.students) {
-        if (st.dead && st.dead.day < d) continue;
-        for (const b of [B.morning, B.afternoon]) {
-          const l = api.lesson(d, b, st.section);
-          if (!l) continue;                                              // no lesson (the trial)
-          const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
-          if (api.where(st, d, b).lesson) {
-            const sc = npcScore(st, l, r);
-            s.merits[st.id] = (s.merits[st.id] || 0) + Math.round(sc * 10) + 2;
-            st.skills[l] = Math.min(100, st.skills[l] + npcGrowth(sc));
-          } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
-        }
-      }
+      for (const b of [B.morning, B.afternoon]) settleBlock(d, b);
       // the term's trial, if it fell that day
       if (GW.year.trialDay(d)) GW.year.npcTrial(d);
       // and any lessons of yours that day that were never settled
@@ -207,7 +245,7 @@ GW.school = (function () {
       // how the students got on with each other that day
       GW.bonds.simulateDay(d);
     }
-    // the board is only redrawn at dawn (or when a save from before it is opened)
+    // the board is redrawn at dawn (or when a save from before it is opened)
     if (moved || !s.board || s.board.day !== s.day) api.redraw();
   };
   api.redraw = function () {
@@ -229,9 +267,12 @@ GW.school = (function () {
   // your skills and the others' grow through the year; NPC skills are
   // regrown from the seed each load, then the days they've had are replayed
   api.replaySkills = function () {
-    for (let d = 1; d <= GW.state.tallied; d++) {
+    const live = GW.state.settled || {};
+    for (let d = 1; d <= GW.state.tallied + 1; d++) {
       for (const st of GW.cast.students) for (const b of [B.morning, B.afternoon]) {
+        if (d > GW.state.tallied && !live[d + ":" + b]) continue;       // today's, only if the bell has settled it
         const l = api.lesson(d, b, st.section);
+        if (!l) continue;
         const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
         if (api.where(st, d, b).lesson) st.skills[l] = Math.min(100, st.skills[l] + npcGrowth(npcScore(st, l, r)));
       }

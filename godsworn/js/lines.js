@@ -560,6 +560,11 @@ GW.lines.blood = {
   },
   witnessesCalled: "The Provost calls the witnesses forward, one at a time.",
 
+  // what the others get up to on their own account
+  conductNews: {
+    caught: ["{s} was caught out of bounds after curfew. Eight merit, gone before breakfast.", "A proctor brought {s} in by the collar last night. −8 on the board.", "{s} was found where students aren't meant to be. The board shows it."],
+    prize: ["{s} was commended before the whole class today. Six merit, and unbearable about it.", "A master read {s}'s work aloud as an example. +6 on the board.", "{s} took the day's prize. The board shows it."],
+  },
   // news
   foundNews: {
     knife: "{v} was found dead in {place}. Stabbed.",
@@ -573,6 +578,8 @@ GW.lines.blood = {
   // the proctors' slate (Halloran first, then others)
   ev: {
     witness: "{w} says they saw you kill {v}.",
+    lured: "{w} saw {v} walk off alone with you, alive. Nobody saw {v} alive after.",
+    luredUnseen: "Nobody saw {v} leave with anyone.",
     hedge: "{w} thinks they saw you near {v}, but won't swear to it.",
     spite: "{w} says you'd been following {v} for days.",
     recanted: "{w} went to the proctors, then took it back.",

@@ -35,6 +35,13 @@ const CHARACTER_LOOK = {
   specs: null, earring: null,         // spectacles ("round" | "half"), earrings ("stud" | "hoop")
   // what they wear over the uniform
   robeLen: 1, mantle: "hood", scarf: null, vest: null, clasp: "chain", kimono: null, gloves: false, sleeve: "bell", satchel: null,
+  // the cut and cloth of it. front: "open" | "closed" (a gown, or cut short a tunic) | "tabard"; mantle may also be
+  // "cloak" | "half"; sleeve may also be "fitted" | "rolled"; clasp may also be "buttons" | "none". Colours are null
+  // for the plain uniform: robe, robeEdge, mantleCol, sleeveCol, trousers, hose, and the trimmings (a colour, or null
+  // for none): facing, hemBand, cuff, armband, belt, bracer, pauldron, skirtBand, mark ("stripe" | "chevron" | "diamond", in markCol)
+  front: "open", robe: null, robeEdge: null, mantleCol: null, mantleSide: 1, collar: null, collarCol: null, sleeveCol: null,
+  facing: null, hemBand: null, cuff: null, armband: null, belt: null, bracer: null, pauldron: null, skirtBand: null,
+  mark: null, markCol: null, mantleTail: 0, trousers: null, hose: null, tallBoots: false, tunicLen: 1, hat: null, hatCol: null, pack: null,
   lining: 0x3c4868, liningDark: 0x2c3550,            // house colours
   metal: [0xc9a35a, 0x8d6c34], gem: 0x3a2140, cord: 0x7d2a2a, sash: 0x232a3d,
   lower: "trousers",                  // or "skirt" (long pleated hakama)
@@ -75,6 +82,9 @@ function makeCharacter(look) {
   });
   if (L.kimono != null) { C.kimono = L.kimono; C.kimonoDark = new THREE.Color(L.kimono).multiplyScalar(0.8).getHex(); }
   if (L.boots != null) C.boots = L.boots;
+  if (L.robe != null) { C.robe = L.robe; C.robeEdge = new THREE.Color(L.robe).multiplyScalar(0.68).getHex(); }
+  if (L.robeEdge != null) C.robeEdge = L.robeEdge;
+  if (L.trousers != null) C.trousers = L.trousers;
   const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign(
     { color, flatShading: true, roughness: 0.85, metalness: 0 }, extra || {}));
   const M = {
@@ -412,6 +422,25 @@ function makeCharacter(look) {
     tousledFront(); temples(); curls(); volume(1);
   }
 
+  // A soft cap worn aslant, or a ribbon bow at the back of the head (head units, like the hair)
+  if (L.hat === "cap") {
+    const hm = mat(L.hatCol != null ? L.hatCol : C.lining);
+    const cap = add(hair, new THREE.SphereGeometry(1, 8, 4), hm, 0.1 * mirror, 1.25, -0.2);
+    cap.scale.set(1.02, 0.4, 0.98); cap.rotation.set(0.1, 0, -0.2 * mirror);
+    add(hair, new THREE.CylinderGeometry(0.86, 0.9, 0.16, 8, 1, true), mat(new THREE.Color(hm.color).multiplyScalar(0.7).getHex(), { side: THREE.DoubleSide }), 0.02 * mirror, 1.0, -0.2).rotation.set(0.1, 0, -0.06 * mirror);
+    add(hair, new THREE.OctahedronGeometry(0.1, 0), M.gold, -0.62 * mirror, 1.12, 0.42);
+  } else if (L.hat === "bow") {
+    const hm = mat(L.hatCol != null ? L.hatCol : C.lining);
+    const at = style === "tail" ? [0.42, -1.2] : style === "braid" ? [0.62, -1.16] : [0.72, -1.14];
+    for (const sx of [-1, 1]) {
+      const wing = add(hair, new THREE.OctahedronGeometry(0.3, 0), hm, sx * 0.3, at[0] + 0.03, at[1] - 0.05);
+      wing.scale.set(1, 0.62, 0.3); wing.rotation.z = sx * 0.35;
+      const end = add(hair, new THREE.BoxGeometry(0.14, 0.5, 0.04), hm, sx * 0.14, at[0] - 0.3, at[1] - 0.06);
+      end.rotation.z = sx * 0.3;
+    }
+    add(hair, new THREE.BoxGeometry(0.16, 0.18, 0.14), hm, 0, at[0], at[1] - 0.06);
+  }
+
   // ---------------------------------------------------------------
   // Neck
   // ---------------------------------------------------------------
@@ -426,7 +455,7 @@ function makeCharacter(look) {
   const DRAPE = 0.6;          // how far the front of the robe and skirts follows the legs (see GW.build.skinRig)
   const shoulders = add(spine, new THREE.SphereGeometry(0.16, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), M.kimono, 0, 0.42, 0);
   shoulders.scale.set(1.0, 0.4, 0.55);
-  shoulders.material = M.robeEdge;
+  shoulders.material = L.front === "tabard" ? M.robe : M.robeEdge;
   // kimono sloping up from the shoulders to the neck (no flat shelf)
   const slopeGeo = new THREE.CylinderGeometry(0.044, 0.155, 0.08, 10, 1, true);
   slopeGeo.scale(1, 1, 0.68);
@@ -442,11 +471,18 @@ function makeCharacter(look) {
     const hk = new THREE.CylinderGeometry(0.14, 0.27, 0.78, 12, 1, true);
     hk.scale(1, 1, 0.78);
     add(pelvis, hk, mat(C.trousers, { side: THREE.DoubleSide }), 0, -0.36, 0).userData.drape = DRAPE;
+    if (L.skirtBand != null) {
+      // a band of colour above the hem
+      const hb = new THREE.CylinderGeometry(0.248, 0.262, 0.07, 12, 1, true);
+      hb.scale(1, 1, 0.78);
+      add(pelvis, hb, mat(L.skirtBand), 0, -0.665, 0).userData.drape = DRAPE;
+    }
   } else {
-    // kimono skirt down to the knee (under the robe)
-    const skirtGeo = new THREE.CylinderGeometry(0.135, 0.19, 0.42, 10, 1, true);
+    // kimono skirt down to the knee (under the robe), or shorter under a short coat
+    const sk = L.tunicLen || 1;
+    const skirtGeo = new THREE.CylinderGeometry(0.135, 0.135 + 0.055 * sk, 0.42 * sk, 10, 1, true);
     skirtGeo.scale(1, 1, 0.75);
-    add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, -0.13, 0).userData.drape = DRAPE;
+    add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, 0.08 - 0.21 * sk, 0).userData.drape = DRAPE;
   }
 
   // Cross-collar: white under-collar, then grey kimono overlap (left over right)
@@ -476,37 +512,96 @@ function makeCharacter(look) {
   ribbon([[-0.054, 0.53, 0.034], [-0.052, 0.49, 0.076], [-0.036, 0.45, 0.114], [0.004, 0.33, 0.119]], 0.034, ds(C.kimono));
   ribbon([[0.054, 0.53, 0.036], [0.052, 0.49, 0.078], [0.036, 0.45, 0.116], [-0.03, 0.3, 0.121], [-0.075, 0.08, 0.119]], 0.034, ds(C.kimonoDark));
 
-  // Over-robe: an open-front flared coat with a slate-blue lining
-  const robeLen = 1.08 * (L.robeLen || 1);
-  const robeGeo = new THREE.CylinderGeometry(0.175, 0.31, robeLen, 14, 8, true, 0.42, Math.PI * 2 - 0.84);
-  {
-    const p = robeGeo.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const t = (robeLen / 2 - y) / robeLen; // 0 at the top, 1 at the hem
-      const a = Math.atan2(x, z);
-      // front edges fall open more towards the hem
-      if (Math.abs(a) < 0.9 && z > 0) x += Math.sign(x) * 0.05 * t;
-      z *= 0.72 + 0.12 * t;
-      // a little hem zig-zag for a faceted cloth feel
-      if (t > 0.99) y += (Math.round(a * 4) % 2 === 0 ? 0.02 : -0.01);
-      p.setXYZ(i, x, y, z);
+  // Over-robe: an open-front flared coat with a slate-blue lining; or (L.front) closed down the
+  // front, a gown, or cut short a tunic; or only a tabard, a panel before and behind
+  const robeK = L.robeLen || 1, robeLen = 1.08 * robeK, front = L.front || "open";
+  const robeR = 0.175 + 0.135 * Math.min(1, robeK);           // a shorter coat flares less
+  const cinch = front === "tabard" ? 0.24 : front === "closed" && L.belt != null ? 0.15 : 0;   // drawn in by a belt
+  const TAU = Math.PI * 2;
+  // a point on the cloth: `a` round the body (0 in front), t from the collar (0) to the hem (1), `off` proud of it
+  const robePt = (a, t, off) => {
+    const y = 0.45 - t * robeLen;
+    let r = 0.175 + (robeR - 0.175) * t + (off || 0);
+    if (cinch) r *= 1 - cinch * Math.exp(-Math.pow((y - 0.03) / 0.11, 2));
+    let x = Math.sin(a) * r;
+    // an open robe's front edges fall open more towards the hem
+    if (front === "open" && Math.cos(a) > 0 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.9) x += Math.sign(x) * 0.05 * t;
+    return new THREE.Vector3(x, y, Math.cos(a) * r * (0.72 + 0.12 * t));
+  };
+  // a sheet of it, between two angles and two heights (zig: a little hem zig-zag for a faceted cloth feel)
+  const robeShell = (a0, a1, t0, t1, na, nt, off, zig) => {
+    const pos = [], idx = [];
+    for (let j = 0; j <= nt; j++) for (let i = 0; i <= na; i++) {
+      const p = robePt(a0 + (a1 - a0) * i / na, t0 + (t1 - t0) * j / nt, off);
+      pos.push(p.x, p.y + (zig && j === nt ? (i % 2 ? 0.02 : -0.01) : 0), p.z);
     }
-    robeGeo.computeVertexNormals();
+    for (let j = 0; j < nt; j++) for (let i = 0; i < na; i++) {
+      const a = j * (na + 1) + i, c = a + na + 1;
+      idx.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
+  const cloth = (g, material) => { const m = add(spine, g, material); m.userData.drape = DRAPE; return m; };
+  // the panels the garment is cut from: [from, to, facets]
+  const panels = front === "tabard" ? [[-0.95, 0.95, 4], [Math.PI - 0.95, Math.PI + 0.95, 4]]
+    : front === "closed" ? [[0, TAU, 14]] : [[0.42, TAU - 0.42, 14]];
+  for (const [a0, a1, na] of panels) {
+    const g = robeShell(a0, a1, 0, 1, na, 8, 0, true);
+    cloth(g, M.robe);
+    if (front === "closed") cloth(robeShell(a0, a1, 0.5, 1, na, 4, 0, true), M.lining);     // only the skirts' inside is ever seen
+    else cloth(g, M.lining);
+    if (L.hemBand != null) cloth(robeShell(a0, a1, 0.87, 1, na, 1, 0.006, true), mat(L.hemBand));
   }
-  const robeY = 0.45 - robeLen / 2;
-  add(spine, robeGeo, M.robe, 0, robeY, 0).userData.drape = DRAPE;
-  add(spine, robeGeo, M.lining, 0, robeY, 0).userData.drape = DRAPE;
-  // Robe front edges (dark facing with a thin gold piping)
-  for (const s of [-1, 1]) {
-    const top = v3(s * 0.08, 0.44, 0.12), bot = v3(s * 0.185, robeY - robeLen / 2 + 0.03, 0.24);
-    strip(spine, top, bot, 0.05, 0.02, M.robeEdge, 0, 8).userData.drape = DRAPE;
-    strip(spine, v3(s * 0.103, 0.44, 0.128), v3(s * 0.21, robeY - robeLen / 2 + 0.03, 0.245), 0.005, 0.024, M.goldDark, 0, 8).userData.drape = DRAPE;
+  if (front === "open") {
+    // Robe front edges (dark facing with a thin gold piping), or broad facings in a colour
+    const fw = L.facing != null ? 0.078 : 0.05, fm = L.facing != null ? mat(L.facing) : M.robeEdge;
+    for (const s of [-1, 1]) {
+      const top = robePt(s * 0.47, 0.01, 0.004), bot = robePt(s * 0.47, 0.975, 0.006);
+      if (L.facing != null) { top.x -= s * 0.012; bot.x -= s * 0.012; }
+      strip(spine, top, bot, fw, 0.02, fm, 0, 8).userData.drape = DRAPE;
+      top.x += s * (fw / 2 - 0.002); bot.x += s * (fw / 2); top.z += 0.006; bot.z += 0.004;
+      strip(spine, top, bot, 0.005, 0.024, M.goldDark, 0, 8).userData.drape = DRAPE;
+    }
+  } else if (front === "closed") {
+    // the placket down the front
+    cloth(robeShell(-0.1, 0.1, 0.03, 1, 1, 8, 0.006), L.facing != null ? mat(L.facing) : M.robeEdge);
+  }
+  // a mark on the back (and on a tabard's front): a stripe, a chevron or a lozenge
+  if (L.mark) {
+    const mm = mat(L.markCol != null ? L.markCol : C.lining);
+    const tOf = (y) => (0.45 - y) / robeLen;
+    for (const at of front === "tabard" ? [Math.PI, 0] : [Math.PI]) {
+      if (L.mark === "stripe") cloth(robeShell(at - 0.14, at + 0.14, tOf(0.2), 1, 1, 6, 0.008), mm);
+      else if (L.mark === "chevron") {
+        for (const s of [-1, 1]) for (const y of [0.17, 0.09]) strip(spine, robePt(at + s * 0.42, tOf(y), 0.012), robePt(at, tOf(y - 0.1), 0.012), 0.034, 0.008, mm);
+      } else {
+        const c = robePt(at, tOf(0.12), 0.011);
+        const dm = add(spine, new THREE.BoxGeometry(0.095, 0.095, 0.008), mm, c.x, c.y, c.z);
+        dm.rotation.z = Math.PI / 4; dm.scale.y = 1.25;
+      }
+    }
+  }
+  // a belt round a closed robe or a tabard, buckled in front
+  const beltT = (0.45 - 0.03) / robeLen;
+  if (L.belt != null && front !== "open") {
+    // (cut facet for facet like the cloth under it, and across a tabard's open sides)
+    const bm = mat(L.belt, { roughness: 0.7 });
+    for (const [a0, a1, na] of front === "tabard" ? panels.concat([[0.95, Math.PI - 0.95, 2], [Math.PI + 0.95, TAU - 0.95, 2]]) : panels) {
+      add(spine, robeShell(a0, a1, beltT - 0.024 / robeLen, beltT + 0.024 / robeLen, na, 1, 0.008), bm);
+    }
+    const b = robePt(0, beltT, 0.012);
+    add(spine, new THREE.BoxGeometry(0.044, 0.052, 0.012), M.gold, b.x, b.y, b.z);
   }
   // Stand collar
-  const collarGeo = new THREE.CylinderGeometry(0.062, 0.085, 0.12, 10, 1, true, 0.75, Math.PI * 2 - 1.5);
+  const highCollar = L.collar === "high";      // or a tall one, flaring up round the jaw
+  const collarGeo = highCollar ? new THREE.CylinderGeometry(0.1, 0.085, 0.2, 10, 1, true, 0.8, Math.PI * 2 - 1.6)
+    : new THREE.CylinderGeometry(0.062, 0.085, 0.12, 10, 1, true, 0.75, Math.PI * 2 - 1.5);
   collarGeo.scale(1, 1, 0.9);
-  add(spine, collarGeo, mat(C.robe, { side: THREE.DoubleSide }), 0, 0.5, -0.008);
+  add(spine, collarGeo, mat(highCollar && L.collarCol != null ? L.collarCol : C.robe, { side: THREE.DoubleSide }), 0, highCollar ? 0.54 : 0.5, -0.008);
   // Little gold pins on the collar points
   for (const s of [-1, 1]) {
     const pin = add(spine, new THREE.BoxGeometry(0.014, 0.014, 0.006), M.gold, s * 0.056, 0.53, 0.04);
@@ -518,36 +613,54 @@ function makeCharacter(look) {
   }
   // Mantle / folded hood over the shoulders (slate blue): a rounded capelet, rising steeply
   // from the neck and full over the shoulders, so the round tops of the sleeves stay under it
-  const mantleGeo = new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 6, true, 0.8, Math.PI * 2 - 1.6);
+  // (a half-cape is the same over one shoulder only, from the breast round to just past the spine)
+  const halfCape = L.mantle === "half", capeSide = L.mantleSide < 0 ? -1 : 1;
+  const mantleGeo = halfCape ? new THREE.CylinderGeometry(0.115, 0.24, 0.24, 8, 6, true, capeSide > 0 ? 0.3 : Math.PI - 0.5, Math.PI + 0.2)
+    : new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 6, true, 0.8, Math.PI * 2 - 1.6);
+  const mantleCol = L.mantleCol != null ? L.mantleCol : C.lining;
+  const mantleDark = L.mantleCol != null ? new THREE.Color(L.mantleCol).multiplyScalar(0.72).getHex() : C.liningDark;
   {
     const p = mantleGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const t = (0.12 - y) / 0.24;                                   // 0 at the neck, 1 at the hem
       const k = (0.14 + 0.142 * (1 - Math.pow(1 - t, 2.6))) / 1.12 / (0.115 + 0.125 * t);
-      const low = t > 0.5 ? (z < 0 ? -0.05 * (-z / 0.25) : 0.03 * (z / 0.25)) * (t - 0.5) * 2 : 0; // longer at the back
+      let low = t > 0.5 ? (z < 0 ? -0.05 * (-z / 0.25) : 0.03 * (z / 0.25)) * (t - 0.5) * 2 : 0; // longer at the back
+      if (L.mantleTail && z < 0 && t > 0.5) low -= L.mantleTail * 0.2 * Math.pow(Math.max(0, 1 - Math.abs(x) / 0.13), 1.5) * (t - 0.5) * 2;   // and down to a point
       p.setXYZ(i, x * k * 1.12, y + low, z * Math.sqrt(k) * 0.82);           // fuller at the sides than front and back
     }
     mantleGeo.computeVertexNormals();
   }
-  if (L.mantle !== "none") add(spine, mantleGeo, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
-  if (L.mantle === "cape") {
+  if (L.mantle !== "none") add(spine, mantleGeo, mat(mantleCol, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
+  if (L.mantle === "cape" || L.mantle === "cloak" || halfCape) {
     // a cape: the mantle, and a drape from under it down the back, narrow enough to hang between the arms
-    const cg = new THREE.CylinderGeometry(0.215, 0.29, 0.62, 8, 3, true, Math.PI - 0.62, 1.24);
+    // (a cloak is the same, down to the calf; a half-cape's falls aslant, longest behind its own shoulder)
+    const len = L.mantle === "cloak" ? 0.97 : 0.62, wide = L.mantle === "cloak" ? 0.68 : 0.62;
+    const cg = new THREE.CylinderGeometry(0.215, 0.215 + 0.075 * len / 0.62, len, 8, L.mantle === "cloak" ? 5 : 3, true, Math.PI - wide, wide * 2);
     {
       const p = cg.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        const t = (0.31 - p.getY(i)) / 0.62;
+        const t = (len / 2 - p.getY(i)) / len;
         p.setZ(i, p.getZ(i) * 0.8);
-        if (t > 0.99) p.setY(i, p.getY(i) + (i % 2 ? 0.015 : -0.01));
+        if (halfCape) p.setY(i, len / 2 - t * (0.24 + 0.5 * Math.min(1, Math.max(0, 0.5 + capeSide * p.getX(i) / 0.3))));
+        else if (t > 0.99) p.setY(i, p.getY(i) + (i % 2 ? 0.015 : -0.01));
       }
       cg.computeVertexNormals();
     }
-    add(spine, cg, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.05, -0.012);
+    add(spine, cg, mat(mantleCol, { side: THREE.DoubleSide }), 0, 0.36 - len / 2, -0.012);
   }
-  // Folded hood lump at the back of the neck (pushed back a little by a scarf)
-  if (L.mantle !== "none") {
-    const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), M.liningDark, 0, 0.49, L.scarf ? -0.14 : -0.11);
+  if (halfCape) {
+    // pinned at the breast
+    const pin = add(spine, new THREE.CylinderGeometry(0.03, 0.03, 0.012, 6), M.gold, capeSide * 0.062, 0.375, 0.132);
+    pin.rotation.x = Math.PI / 2 - 0.5;
+  }
+  if (L.collar === "fur") {
+    // a fur collar, in place of the hood
+    const fur = add(spine, new THREE.TorusGeometry(0.1, 0.045, 5, 9), mat(L.collarCol != null ? L.collarCol : 0x8a8072, { roughness: 1 }), 0, 0.465, -0.012);
+    fur.rotation.x = Math.PI / 2 - 0.3; fur.scale.set(1.3, 0.95, 1);
+  } else if (L.mantle !== "none" && !halfCape && !highCollar) {
+    // Folded hood lump at the back of the neck (pushed back a little by a scarf)
+    const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), mat(mantleDark), 0, 0.49, L.scarf ? -0.14 : -0.11);
     hood.scale.set(1.2, 0.6, 0.6);
   }
   // A waistcoat over the kimono, buttoned
@@ -563,8 +676,9 @@ function makeCharacter(look) {
     // round the outside of the stand collar, the ends over the kimono's crossed collar
     const ring = add(spine, new THREE.TorusGeometry(0.098, 0.024, 5, 14), sm, 0, 0.505, 0.0);
     ring.rotation.x = Math.PI / 2 - 0.15; ring.scale.set(1.08, 0.9, 1);
-    strip(spine, v3(-0.06, 0.465, 0.12), v3(-0.085, 0.22, 0.152), 0.052, 0.014, sm, 0.1);
-    strip(spine, v3(-0.036, 0.465, 0.126), v3(-0.048, 0.29, 0.146), 0.045, 0.014, sm, -0.1);
+    const fz = front === "open" ? 0 : 0.028;        // (further out over a closed front)
+    strip(spine, v3(-0.06, 0.465, 0.12), v3(-0.085, 0.22, 0.152 + fz), 0.052, 0.014, sm, 0.1);
+    strip(spine, v3(-0.036, 0.465, 0.126), v3(-0.048, 0.29, 0.146 + fz), 0.045, 0.014, sm, -0.1);
   }
 
   // Gold hexagonal clasps on each side of the chest, joined by a jagged chain
@@ -572,11 +686,15 @@ function makeCharacter(look) {
   const claspPos = [];
   if (L.clasp === "brooch") {
     // one brooch at the throat instead of the clasps and chain
-    const g = new THREE.Group(); g.position.set(L.scarf ? 0.03 : 0, 0.36, 0.13); spine.add(g);
+    const g = new THREE.Group(); g.position.set(L.scarf ? 0.03 : 0, 0.36, front === "open" ? 0.13 : robePt(0, 0.09 / robeLen, 0.01).z); spine.add(g);
     const pl = add(g, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 6), M.gold); pl.rotation.x = Math.PI / 2;
     const gm = add(g, new THREE.CylinderGeometry(0.024, 0.024, 0.014, 6), M.gem, 0, 0, 0.002); gm.rotation.x = Math.PI / 2;
   }
-  if (L.clasp === "cord") {
+  if (L.clasp === "buttons" && front === "closed") {
+    // a row of buttons down the placket
+    for (const y of [0.36, 0.28, 0.2, 0.12]) { const b = robePt(0, (0.45 - y) / robeLen, 0.014); add(spine, new THREE.SphereGeometry(0.011, 4, 3), M.gold, 0, y, b.z); }
+  }
+  if (L.clasp === "cord" && front === "open") {
     // a plain cord tied across the chest
     // a plain cord tied across the chest, over the robe's facings
     const cp = [v3(-0.15, 0.26, 0.115), v3(-0.128, 0.26, 0.162), v3(0, 0.262, 0.17), v3(0.128, 0.26, 0.162), v3(0.15, 0.26, 0.115)];
@@ -584,7 +702,7 @@ function makeCharacter(look) {
     strip(spine, v3(0.01, 0.255, 0.172), v3(-0.02, 0.15, 0.168), 0.012, 0.01, M.cord);
     strip(spine, v3(0.01, 0.255, 0.172), v3(0.04, 0.16, 0.168), 0.012, 0.01, M.cord);
   }
-  if (L.clasp === "chain" || !L.clasp) for (const s of [-1, 1]) {
+  if ((L.clasp === "chain" || !L.clasp) && front === "open") for (const s of [-1, 1]) {
     const cx = s * 0.13, cz = 0.15;
     const g = new THREE.Group();
     g.position.set(cx, claspY, cz);
@@ -630,47 +748,93 @@ function makeCharacter(look) {
   // (in front, where the wide sleeves never reach it)
   if (L.satchel) {
     const lm = mat(L.satchel, { roughness: 0.7 });
-    strip(spine, v3(0.072, 0.44, 0.122), v3(0.02, 0.3, 0.128), 0.026, 0.008, lm);
-    strip(spine, v3(0.02, 0.3, 0.128), v3(-0.075, 0.03, 0.126), 0.026, 0.008, lm);
-    const pouch = add(spine, new THREE.BoxGeometry(0.09, 0.1, 0.034), lm, -0.07, -0.05, 0.138);
-    pouch.rotation.x = -0.12;
-    const flap = add(spine, new THREE.BoxGeometry(0.094, 0.045, 0.038), mat(new THREE.Color(L.satchel).multiplyScalar(0.7).getHex()), -0.07, -0.015, 0.14);
-    flap.rotation.x = -0.12;
-    add(spine, new THREE.SphereGeometry(0.007, 4, 3), M.gold, -0.07, -0.035, 0.162);
+    const pg = new THREE.Group(); spine.add(pg);
+    if (front === "open") {
+      strip(spine, v3(0.072, 0.44, 0.122), v3(0.02, 0.3, 0.128), 0.026, 0.008, lm);
+      strip(spine, v3(0.02, 0.3, 0.128), v3(-0.075, 0.03, 0.126), 0.026, 0.008, lm);
+      pg.position.set(-0.07, -0.05, 0.138); pg.rotation.x = -0.12;
+    } else {
+      // over a closed front it hangs from the belt
+      pg.position.copy(robePt(-0.5, beltT + 0.07 / robeLen, 0.02)); pg.rotation.set(-0.1, -0.45, 0);
+    }
+    add(pg, new THREE.BoxGeometry(0.09, 0.1, 0.034), lm);
+    add(pg, new THREE.BoxGeometry(0.094, 0.045, 0.038), mat(new THREE.Color(L.satchel).multiplyScalar(0.7).getHex()), 0, 0.03, 0.002);
+    add(pg, new THREE.SphereGeometry(0.007, 4, 3), M.gold, 0, 0.012, 0.022);
+  }
+  // A scroll case slung across the back
+  if (L.pack) {
+    const lm = mat(L.pack, { roughness: 0.7 });
+    const sc = add(spine, new THREE.CylinderGeometry(0.034, 0.034, 0.44, 6), lm, 0, 0.21, -0.232);
+    sc.rotation.set(-0.08, 0, 0.62);
+    for (const e of [-1, 1]) {
+      const cap = add(spine, new THREE.CylinderGeometry(0.038, 0.038, 0.04, 6), M.goldDark, -e * 0.128, 0.21 + e * 0.18, -0.232 - e * 0.016);
+      cap.rotation.set(-0.08, 0, 0.62);
+    }
+    if (front === "open" && !L.satchel) strip(spine, v3(-0.072, 0.44, 0.122), v3(0.085, 0.05, 0.127), 0.024, 0.008, lm);
   }
 
   // ---------------------------------------------------------------
   // Arms: wide sleeves with gold cuff trim, low-poly hands
   // ---------------------------------------------------------------
   const glove = mat(0x241c18, { roughness: 0.55 });
+  const sleeveMat = L.sleeveCol != null ? mat(L.sleeveCol) : M.robe;
+  const pauldronSide = halfCape ? -capeSide : capeSide;
   const arm = (s) => {
     const shoulder = new THREE.Group();
     shoulder.position.set(s * 0.18, 0.4, -0.005);
     shoulder.rotation.z = s * 0.14;
     spine.add(shoulder);
     // upper sleeve
-    const up = add(shoulder, new THREE.CylinderGeometry(0.058, 0.075, 0.3, 8), M.robe, 0, -0.14, 0);
+    const up = add(shoulder, new THREE.CylinderGeometry(0.058, 0.075, 0.3, 8), sleeveMat, 0, -0.14, 0);
     up.scale.z = 0.9;
-    add(shoulder, new THREE.SphereGeometry(0.06, 8, 5), M.robe, 0, 0, 0).scale.set(1.05, 0.9, 1);
+    add(shoulder, new THREE.SphereGeometry(0.06, 8, 5), sleeveMat, 0, 0, 0).scale.set(1.05, 0.9, 1);
+    // a band of colour round the upper arm
+    if (L.armband != null) add(shoulder, new THREE.CylinderGeometry(0.0705, 0.0745, 0.05, 8, 1, true), mat(L.armband), 0, -0.19, 0).scale.z = 0.92;
+    // a shoulder guard, on one side
+    if (L.pauldron != null && s === pauldronSide) {
+      const pm = mat(L.pauldron, { roughness: 0.6 });
+      const cap = add(shoulder, new THREE.SphereGeometry(0.088, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), pm, s * 0.008, -0.005, 0);
+      cap.scale.set(1.1, 0.95, 1.2);
+      add(shoulder, new THREE.CylinderGeometry(0.086, 0.094, 0.06, 7, 1, true), mat(L.pauldron, { roughness: 0.6, side: THREE.DoubleSide }), s * 0.01, -0.05, 0).scale.z = 1.1;
+      add(shoulder, new THREE.SphereGeometry(0.014, 4, 3), M.gold, s * 0.1, -0.03, 0);
+    }
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.28, 0);
     elbow.rotation.x = -0.18;
     shoulder.add(elbow);
+    if (L.sleeve === "rolled") {
+      // rolled to the elbow: a bare forearm
+      add(elbow, new THREE.CylinderGeometry(0.071, 0.067, 0.07, 8), mat(C.kimono), 0, -0.02, 0);
+      add(elbow, new THREE.CylinderGeometry(0.038, 0.028, 0.27, 6), M.skinFlat, 0, -0.17, 0);
+    } else if (L.sleeve === "fitted") {
+      // close to the wrist, a band at the cuff, perhaps a leather bracer over it
+      add(elbow, new THREE.CylinderGeometry(0.066, 0.04, 0.3, 8), sleeveMat, 0, -0.14, 0);
+      add(elbow, new THREE.CylinderGeometry(0.046, 0.043, 0.045, 7), L.cuff != null ? mat(L.cuff) : M.goldDark, 0, -0.262, 0);
+      if (L.bracer != null) add(elbow, new THREE.CylinderGeometry(0.06, 0.048, 0.14, 7), mat(L.bracer, { roughness: 0.6 }), 0, -0.17, 0);
+    } else {
     // bell-shaped lower sleeve with blue lining and gold trim
     const narrow = L.sleeve === "narrow", cuffR = narrow ? 0.074 : 0.115;
     const lowGeo = new THREE.CylinderGeometry(0.068, cuffR, 0.3, 9, 1, true);
-    const low = add(elbow, lowGeo, M.robe, 0, -0.14, 0);
+    const low = add(elbow, lowGeo, sleeveMat, 0, -0.14, 0);
     add(elbow, lowGeo, M.lining, 0, -0.14, 0);
     low.rotation.x = 0.06;
+    const lw = narrow ? 0.074 / 0.115 : 1;
+    if (L.cuff != null) {
+      // a broad band of colour at the cuff
+      const cr = (y) => 0.068 + (cuffR - 0.068) * (y + 0.01) / -0.3 + 0.004;       // the sleeve's radius, a hair proud
+      const band = add(elbow, new THREE.CylinderGeometry(cr(-0.215), cr(-0.285), 0.07, 9, 1, true), mat(L.cuff, { side: THREE.DoubleSide }), 0, -0.251, 0.012);
+      band.rotation.x = 0.06;
+    } else {
     const trim = add(elbow, new THREE.CylinderGeometry(cuffR - 0.007, cuffR + 0.002, 0.03, 9, 1, true), mat(C.goldDark, { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }), 0, -0.26, 0.012);
     trim.rotation.x = 0.06;
     // a gold leaf motif on the outside of the sleeve
-    const lw = narrow ? 0.074 / 0.115 : 1;
     strip(elbow, v3(s * 0.082 * Math.max(lw, 0.85), -0.05, 0), v3(s * 0.112 * lw, -0.235, 0), 0.006, 0.016, M.gold);
     const leaf = add(elbow, new THREE.OctahedronGeometry(0.018, 0), M.gold, s * 0.103 * lw, -0.15, 0);
     leaf.scale.set(0.5, 1.4, 1.2);
+    }
     // inner kimono sleeve peeking out
     add(elbow, new THREE.CylinderGeometry(0.045, 0.05, 0.08, 7), M.kimono, 0, -0.27, 0);
+    }
     // hand
     const hand = new THREE.Group();
     hand.position.set(0, -0.32, 0.005);
@@ -697,14 +861,18 @@ function makeCharacter(look) {
     const knee = new THREE.Group();
     knee.position.y = -0.42;
     hip.add(knee);
-    add(knee, new THREE.CylinderGeometry(0.05, 0.044, 0.25, 7), M.trousers, 0, -0.1, 0);
+    if (L.tallBoots) {
+      // boots to the knee, the tops turned down
+      add(knee, new THREE.CylinderGeometry(0.057, 0.051, 0.25, 7), M.boots, 0, -0.1, 0);
+      add(knee, new THREE.CylinderGeometry(0.063, 0.06, 0.05, 7), M.boots, 0, -0.02, 0);
+    } else add(knee, new THREE.CylinderGeometry(0.05, 0.044, 0.25, 7), L.hose != null ? mat(L.hose) : M.trousers, 0, -0.1, 0);
     // boot shaft and foot
     add(knee, new THREE.CylinderGeometry(0.053, 0.05, 0.2, 7), M.boots, 0, -0.29, 0);
     const foot = add(knee, new THREE.BoxGeometry(0.085, 0.06, 0.19), M.boots, 0, -0.4, 0.04);
     const toe = add(knee, new THREE.CylinderGeometry(0.042, 0.042, 0.06, 6, 1, false, 0, Math.PI), M.boots, 0, -0.4, 0.135);
     toe.rotation.z = Math.PI / 2; toe.rotation.y = Math.PI / 2;
     foot.rotation.x = 0;
-    const cuff = add(knee, new THREE.CylinderGeometry(0.058, 0.056, 0.03, 7), M.robeEdge, 0, -0.19, 0);
+    if (!L.tallBoots) add(knee, new THREE.CylinderGeometry(0.058, 0.056, 0.03, 7), M.robeEdge, 0, -0.19, 0);
     const buckle = add(knee, new THREE.BoxGeometry(0.022, 0.02, 0.008), M.gold, s * 0.03, -0.31, 0.047);
     buckle.rotation.y = s * 0.5;
     return { hip, knee };

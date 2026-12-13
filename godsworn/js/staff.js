@@ -119,7 +119,7 @@ GW.staff = (function () {
       if (l && GW.school.SUBJECT[l].place === P.id && sp[LESSON_SPOT[l]]) out.push({ id: "m-" + l, spot: sp[LESSON_SPOT[l]], pose: l === "grace" ? "bow" : "behind", gesture: true });
     }
     if (P.id === "hall" && (b === B.dawn || b === B.midday || b === B.dusk) && sp.meal) {
-      ["m-lore", "m-guile", "m-grace", "m-nerve"].forEach((id, i) => out.push({ id, spot: sp.meal[i], pose: "sit" }));
+      ["m-lore", "m-guile", "m-grace", "m-nerve"].forEach((id, i) => out.push({ id, spot: sp.meal[i], pose: "eat" }));
     }
     if (b !== B.curfew && sp.posts) {
       const who = P.id === "library" ? ["lib"] : P.id === "quad" ? ["p1", "p2"] : ["p3"];
@@ -142,7 +142,8 @@ GW.staff = (function () {
       const a = { id: p.id, info: PEOPLE[p.id], model, rig: GW.anim.create(model), plan: p, pos: new THREE.Vector3(), yaw: 0, speed: 0, wp: p.patrol || 0, lookYaw: 0 };
       if (p.spot) { a.pos.set(p.spot.x, GW.world.heightAt(p.spot.x, p.spot.z), p.spot.z); a.yaw = Math.atan2(p.spot.fx - p.spot.x, p.spot.fz - p.spot.z); }
       else { const w = GW.world.current.staff.patrol[a.wp]; a.pos.set(w.x, 0, w.z); }
-      if (p.pose === "sit") { for (const k in a.rig.w) a.rig.w[k] = 0; a.rig.w.sit = 1; }
+      GW.anim.temper(a.rig, p.id.charAt(0) === "m" ? ["proud", "bookish"] : ["watchful", "proud"], p.id.length * 31 + p.id.charCodeAt(p.id.length - 1));
+      if (p.pose === "sit" || p.pose === "eat") { for (const k in a.rig.w) a.rig.w[k] = 0; a.rig.w[p.pose] = 1; }
       scene.add(model);
       api.actors.push(a);
     }
@@ -210,7 +211,7 @@ GW.staff = (function () {
         if (pd < 0.68 && pd > 1e-4) { player.pos.x += px / pd * (0.68 - pd); player.pos.z += pz / pd * (0.68 - pd); GW.world.resolve(player.pos, player.radius); }
       }
       const lookYaw = look ? GW.clamp(GW.angleDelta(a.yaw, Math.atan2(look.x - a.pos.x, look.z - a.pos.z)), -1.1, 1.1) : a.plan.patrol !== undefined ? a.lookYaw : 0;
-      const bob = GW.anim.update(a.rig, dt, a.speed, { pose, lookYaw, gesture, seatY: a.plan.spot && a.plan.spot.sitY });
+      const bob = GW.anim.update(a.rig, dt, a.speed, { pose, lookYaw, gesture, heading: a.yaw, seatY: a.plan.spot && a.plan.spot.sitY });
       a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
       a.model.rotation.y = a.yaw;
     }

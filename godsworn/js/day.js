@@ -207,6 +207,13 @@ GW.day = (function () {
     const coverNote = (m) => m.cover && m.cover.kept ? m.cover.st.first + " answered your name at " + m.name + "." :
       (m.cover ? m.cover.st.first + " didn't cover for you. " : "") + "Absent from " + m.name + ". −5 merit.";
     if (missed) notes.push(coverNote(missed));
+    // and how everyone else did in it: the board is chalked up again
+    if (prev === B.morning || prev === B.afternoon) {
+      const was = S().myRank();
+      S().afterLesson(st.day, prev);
+      const now = S().myRank(), n = (GW.state.board.order || []).length;
+      if (S().myLesson(st.day, prev) && now && st.day > 1) notes.push("The board is chalked up: you are " + ordinal(now) + " of " + n + (was && now < was ? ", up " + (was - now) : was && now > was ? ", down " + (now - was) : "") + ".");
+    }
     // the year talks: what you've done goes round a little further at every bell
     GW.bonds.spread();
     // witnesses make up their minds, bodies are found, the poisoned die in the night

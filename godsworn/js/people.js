@@ -25,7 +25,8 @@ GW.people = (function () {
   let lastJoin = -999, clockT = 0;
   api.satDown = () => { if (clockT - lastJoin > 90) { approachCooldown = Math.min(approachCooldown, 6); approachTimer = Math.min(approachTimer, 3); } };
   const tmp = new THREE.Vector3();
-  const POSE = { spar: "spar", drill: "spar", pray: "behind", read: "behind", tally: "behind", vigil: "behind", browse: "behind", watch: "cross", desk: "write", seat: "sit", grace: "stand" };
+  const FIRES = [[3.3, 3.3], [-3.3, 3.3], [3.3, -3.3], [-3.3, -3.3], [5.6, -18.7], [-5.6, -18.7], [3.5, 20.2], [-3.5, 20.2]];     // the braziers in the quad
+  const POSE = { spar: "spar", drill: "spar", pray: "pray", read: "read", tally: "read", vigil: "behind", browse: "read", watch: "watch", lean: "lean", desk: "write", seat: "sit", grace: "stand" };
 
   api.init = function (s) {
     scene = s;
@@ -193,6 +194,7 @@ GW.people = (function () {
   function attach(a) {
     a.model = modelFor(a.id) || build(a.id);
     a.rig = GW.anim.create(a.model);
+    GW.anim.temper(a.rig, a.st.traits, a.id);
     if (a.seated) { for (const p in a.rig.w) a.rig.w[p] = 0; a.rig.w[a.plan.spot.kind === "desk" ? "write" : "sit"] = 1; }
     a.glowBase = models.get(a.id).glow;
     scene.add(a.model);
@@ -315,7 +317,7 @@ GW.people = (function () {
     // friends go together: they set off within a moment of each other, side by side, at the slower one's pace
     const groups = new Map();
     for (const a of api.actors) {
-      if (a.staged || a === api.talking) continue;
+      if (a.staged || a === api.talking || (api.party && api.party.indexOf(a) >= 0)) continue;
       const key = a.leaveSoon ? "out:" + a.leaveSoon : a.fromDoor ? "in:" + a.fromDoor.id : a.moveSoon && a.plan.spot ? "to:" + a.plan.spot.x + "," + a.plan.spot.z : null;
       if (!key) continue;
       const k = GW.cast.groupOf[a.id] + "|" + key;
@@ -360,6 +362,13 @@ GW.people = (function () {
   // ---------- Each frame ----------
   api.update = function (dt, time, player, camera, frustum) {
     clockT = time;
+    // the weather and the hour, for how they stand about (see anim.js)
+    const sky = GW.sky.indoor ? "" : GW.weather.word(), hr = GW.state.minutes / 60, chill = sky === "Snow" || sky === "Storm" ? 1 : sky === "Rain" ? 0.6 : 0;
+    GW.anim.ambient.cold = chill; GW.anim.ambient.tired = hr < 7.5 || hr >= 21 ? 1 : 0;
+    const late = GW.state.minutes - GW.BELLS[GW.clock.blockIndex(GW.state.minutes)].at > GW.school.LATE;
+    const mealNow = here === "hall" && GW.day.mealtime();
+    let crowdN = 0;
+    for (const a of api.actors) if (a.staged) crowdN++;
     // a new bell: the crowd shuffles
     const b = GW.clock.blockIndex(GW.state.minutes);
     if (b !== block || GW.state.day !== day) { block = b; day = GW.state.day; shuffle(b); }
@@ -405,6 +414,12 @@ GW.people = (function () {
           a.approach = GW.talk.wants(a); a.approachT = 0; a.seated = false; a.path = [];
           GW.talk.bond(a.id).approached = GW.state.day;          // (once a day, whether or not you stop for them)
           approachCooldown = GW.state.day <= 5 ? 40 : 55;
+          // not always alone: a friend (or one of their house, standing with them) comes over at their shoulder
+          if (a.approach === "taunt" || a.approach === "invite" || a.approach === "introduce") {
+            const pal = api.actors.find(x => x !== a && x.model && !(x.hidden > 0) && !x.leaving && !x.staged && !x.panic && !api.busy(x) && !x.seated && x.state !== "walk" && !x.approach && !x.join
+              && near(x.pos, a.pos) < 7 && (a.st.relations.some(q => q.id === x.id && q.kind === "friend") || (x.st.house === a.st.house && near(x.pos, a.pos) < 3.5)));
+            if (pal && Math.random() < 0.75) { pal.approach = "with"; pal.with = a; pal.approachT = 0; pal.path = []; }
+          }
         }
       }
     }
@@ -412,7 +427,7 @@ GW.people = (function () {
     for (const a of api.actors.slice()) {
       if (a.hidden > 0) { a.hidden -= dt; if (a.model) a.model.visible = false; continue; }
       const dp = near(a.pos, player.pos);
-      let lookAt = null, pose = a.st.idle, gesture = 0;
+      let lookAt = null, pose = a.st.idle, gesture = 0, listen = 0, fear = 0;
       const kind = a.plan.spot && a.plan.spot.kind;
 
       if (a.staged) {
@@ -421,6 +436,13 @@ GW.people = (function () {
         turn(a, a.staged.yaw, dt, 10);
         pose = a.staged.pose; gesture = a.staged.gesture || a.talkGesture || 0;
         lookAt = a.staged.look || player.pos;
+        // one of a crowd stood round for something: at a funeral they mourn, at a trial they look on
+        if (pose === "stand" && crowdN > 3 && !gesture) {
+          const L = GW.state.director && GW.state.director.last, d = GW.state.day;
+          if (L && L.funeral === d && (L.trial !== d || hr >= 17)) { pose = "mourn"; lookAt = null; }
+          else if (L && L.trial === d) pose = a.id % 3 ? "watch" : "cheer";
+        }
+        listen = 1;
       } else if (a.panic && a.panic.phase !== "run") {
         // they saw it: a moment of horror, staring at it, then (most of them) they run
         const P = a.panic;
@@ -428,16 +450,40 @@ GW.people = (function () {
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         turn(a, Math.atan2(P.at.x - a.pos.x, P.at.z - a.pos.z), dt, P.t < 0.4 ? 14 : 5);
         lookAt = P.at;
-        pose = P.t < P.delay ? "stand" : P.kind === "stare" ? (P.t < P.delay + 1.2 ? "shock" : "cross") : "shock";
+        // a start; then the bold fold their arms and look, and the rest clap their hands to their mouths
+        // or throw them up, shaking, and edge back from it
+        const since = P.t - P.delay;
+        pose = since < 0 ? "stand" : P.kind === "stare" ? (since < 1.2 ? "shock" : a.id % 2 && Math.hypot(P.at.x - a.pos.x, P.at.z - a.pos.z) < 3.5 ? "kneel" : "cross") : P.kind === "freeze" || a.id % 2 ? (since < 0.5 ? "shock" : "aghast") : "shock";
+        if (since > 0 && !P.started && a.rig) { P.started = true; GW.anim.play(a.rig, "flinch"); }
+        if (since > 0.4 && P.kind !== "stare") {
+          fear = 1;
+          const d = Math.hypot(P.at.x - a.pos.x, P.at.z - a.pos.z) || 1, back = (P.kind === "freeze" ? 0.3 : 0.55) * dt;
+          a.pos.x -= (P.at.x - a.pos.x) / d * back; a.pos.z -= (P.at.z - a.pos.z) / d * back;
+        }
         if (P.t > P.delay && !P.said) { P.said = true; if (P.line) say(a, P.line, 3.2); }
         if (P.t > P.hold) {
           if (P.kind === "stare") { a.panic = null; a.state = "idle"; a.wait = 6 + a.r() * 6; }
           else { P.phase = "run"; a.walkPace = 3.6 + a.r() * 0.8; leave(a, GW.world.current.id === "quad" ? (a.r() < 0.5 ? "dorm" : "hall") : "quad"); }
         }
-      } else if (a === api.talking) {
+      } else if (a === api.talking || (api.party && api.party.indexOf(a) >= 0)) {
+        // (and whoever is standing with them: part of the conversation)
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
         lookAt = player.pos; pose = a.seated ? "sit" : "stand"; gesture = a.seated ? 0 : a.talkGesture || 0;
+        listen = 1;
+      } else if (a.approach === "with") {
+        // coming over at a friend's shoulder: a pace behind them and to one side
+        const L = a.with;
+        if (!L || !L.approach || !L.model || (a.approachT += dt) > 30) { a.approach = null; a.with = null; a.wait = 1.5; a.state = "idle"; }
+        else {
+          const ux = player.pos.x - L.pos.x, uz = player.pos.z - L.pos.z, ul = Math.hypot(ux, uz) || 1;
+          const tx = L.pos.x + uz / ul * 1.0 - ux / ul * 0.5, tz = L.pos.z - ux / ul * 1.0 - uz / ul * 0.5;
+          const dx = tx - a.pos.x, dz = tz - a.pos.z, d = Math.hypot(dx, dz);
+          a.speed = GW.lerp(a.speed, d > 0.3 ? a.st.pace * 1.1 : 0, GW.ease(5, dt));
+          if (d > 0.3) { turn(a, Math.atan2(dx, dz), dt, 8); const step = Math.min(d, a.speed * dt); a.pos.x += Math.sin(a.yaw) * step; a.pos.z += Math.cos(a.yaw) * step; }
+          else turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
+        }
+        lookAt = player.pos;
       } else if (a.approach) {
         // coming over to you
         const dx = player.pos.x - a.pos.x, dz = player.pos.z - a.pos.z, d = Math.hypot(dx, dz);
@@ -541,24 +587,35 @@ GW.people = (function () {
           else a.wait = 3 + a.r() * 5;
         }
         const g = a.goal;
-        if (a.seated) pose = kind === "desk" ? "write" : "sit";
+        if (a.seated) pose = kind === "desk" ? "write" : mealNow && kind === "seat" ? "eat" : "sit";
         else if (POSE[kind]) pose = POSE[kind];
+        else if (kind !== "grace" && (chill || hr >= 18) && here === "quad") {
+          // out in the cold or the dark: by a brazier they hold their hands to it; in the snow some hug themselves
+          let fire = null;
+          for (const f of FIRES) if (Math.abs(f[0] - a.pos.x) < 2.1 && Math.abs(f[1] - a.pos.z) < 2.1) fire = f;
+          if (fire) { pose = "warm"; turn(a, Math.atan2(fire[0] - a.pos.x, fire[1] - a.pos.z), dt, 4); }
+          else if (chill >= 1 && a.id % 3 === 0) pose = "cold";
+        }
         if (kind === "grace") pose = Math.floor(time / 3.2 + a.plan.spot.x) % 3 === 0 ? "bow" : "stand";
         const busy = kind === "spar" || kind === "drill" || kind === "desk" || kind === "vigil" || kind === "grace";
         // a student close by with nothing better to do turns to look at you
         if (dp < 2.4 && still && !busy && !a.seated) {
           a.near += dt;
-          if (a.near > 0.6) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 3);
+          if (a.near > 0.6) {
+            turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 3);
+            // and greets you, each in their own way (not every time you pass)
+            if (a.rig && !(time - a.greetAt < 45)) { a.greetAt = time; GW.anim.play(a.rig, "greet"); }
+          }
           lookAt = player.pos;
         } else {
           a.near = 0;
-          if (g) turn(a, Math.atan2(g.fx - a.pos.x, g.fz - a.pos.z), dt, a.seated ? 8 : 3);
+          if (g && pose !== "warm") turn(a, Math.atan2(g.fx - a.pos.x, g.fz - a.pos.z), dt, a.seated ? 8 : 3);
           if (dp < 7 && !busy) lookAt = player.pos;
           // in a group: take turns talking, and look at whoever is
           if (a.plan.of > 1) {
             const speaker = Math.floor((time + a.plan.turn * 3) / 4.5) % a.plan.of;
-            if (speaker === a.plan.slot) gesture = 0.8;
-            else if (dp >= 4) {
+            if (speaker === a.plan.slot) gesture = 0.8; else listen = 1;
+            if (speaker !== a.plan.slot && dp >= 4) {
               const other = api.actors.find(o => o.plan.spot === a.plan.spot && o.plan.slot === speaker);
               if (other) lookAt = other.pos;
             }
@@ -566,8 +623,13 @@ GW.people = (function () {
             // at table: talk to the people either side
             const side = Math.floor(time / 5 + a.id) % 3;
             if (side < 2) lookAt = { x: a.pos.x, z: a.pos.z + (side ? 1 : -1) };
-            if (side === 0 && (a.id + Math.floor(time / 5)) % 2) gesture = 0.5;
+            if (side === 0 && (a.id + Math.floor(time / 5)) % 2) gesture = 0.5; else if (side < 2) listen = 1;
           }
+        }
+        // a duel in the ring: those standing about turn to watch it, and some cheer
+        if (GW.games.active === "duel" && !busy && !a.seated && dp < 16) {
+          turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 4);
+          lookAt = player.pos; pose = a.id % 3 ? "cheer" : "watch"; gesture = 0;
         }
         // a remark as you pass
         if (dp < 3.2 && a.model && playing && !busy && barkCooldown <= 0 && time - a.barkAt > 45 && a.r() < dt * 1.5) bark(a, time);
@@ -584,7 +646,9 @@ GW.people = (function () {
         a.lookYaw = Math.abs(want) < 1.9 ? want : 0;
         a.lookPitch = lookAt === player.pos ? GW.clamp((a.model ? a.model.scale.y : 1) - 1 + (a.seated ? -0.25 : 0), -0.3, 0.2) : 0;
       } else { a.lookYaw = 0; a.lookPitch = kind === "desk" ? 0.3 : 0; }
-      a.poseNow = pose; a.gestureNow = gesture;
+      a.poseNow = pose; a.gestureNow = gesture; a.listenNow = listen;
+      a.fearNow = fear || (a.panic && a.panic.phase === "run" ? 1 : 0);
+      a.hurryNow = a.state === "walk" && late && a.plan.lesson && !a.seated ? 1 : 0;
       if (a.model) a.model.visible = true;
     }
 
@@ -626,7 +690,7 @@ GW.people = (function () {
       const seen = frustum.containsPoint(tmp) || dist < 3;
       a.skip = (a.skip || 0) + dt;
       if (seen && (dist < 16 || a.skip > 0.05)) {
-        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.seated && a.sitY != null ? a.sitY : a.goal && a.goal.sitY, gait: a.gait });
+        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, listen: a.listenNow, fear: a.fearNow, hurry: a.hurryNow, heading: a.yaw, seatY: a.seated && a.sitY != null ? a.sitY : a.goal && a.goal.sitY, gait: a.gait });
         a.skip = 0;
         a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
         a.model.rotation.y = a.yaw;
@@ -707,6 +771,7 @@ GW.people = (function () {
     const set = b && b.aff >= 5 ? GW.lines.bumpFond : b && b.aff <= -3 ? GW.lines.bumpHostile : GW.lines.bump;
     say(a, GW.talk.voice(a.r.pick(set), a.st), 2.2);
     GW.player.speed *= 0.3;
+    if (a.rig) GW.anim.play(a.rig, "stumble");
   }
   const proj = new THREE.Vector3();
   function placeLabel(a, el, camera, h) {
