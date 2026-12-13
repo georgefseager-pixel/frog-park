@@ -115,6 +115,7 @@
     applyLevel(q === "high" ? 0 : q === "low" ? 3 : (GW.state.settings.autoLevel || 0));
     GW.ui.el("btn-quality").textContent = "Graphics: " + q;
     GW.ui.el("btn-sound").textContent = "Sound: " + (GW.fx.soundOn() ? "on" : "off");
+    GW.ui.el("btn-music").textContent = "Music: " + (GW.music.musicOn() ? "on" : "off");
   }
   function watchFrameRate(rawDt) {
     if (quality.settled) return;
@@ -268,6 +269,9 @@
     GW.fx.setSound(!GW.fx.soundOn()); applySettings(); GW.save();
     GW.fx.play("good");
   });
+  GW.ui.el("btn-music").addEventListener("click", () => {
+    GW.music.setMusic(!GW.music.musicOn()); applySettings(); GW.save();
+  });
   GW.ui.el("btn-full").addEventListener("click", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
   });
@@ -397,6 +401,7 @@
     if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
     GW.ui.update(dt);
     GW.fx.update(dt, mode);
+    GW.music.update(dt, mode);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
     GW.world.update(dt, time, GW.sky.night);

@@ -55,6 +55,9 @@ GW.fx = (function () {
     if (master) master.gain.value = on ? 0.8 : 0;
   };
 
+  // for the score, the weather and the voices (music.js): the context and the shared buses
+  api.audio = () => (ctx && ctx.state === "running") ? { ctx, master, wet, noise } : null;
+
   // one voice: an oscillator with a quick attack and an exponential fall
   function tone(type, f, t0, dur, gain, o) {
     o = o || {};
