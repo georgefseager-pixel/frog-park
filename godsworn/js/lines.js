@@ -832,10 +832,10 @@ GW.lines.director = {
   pillow: ["“Can I tell you something about {o}?” {first} whispers, head on your shoulder.", "{first} is in a mood for gossip tonight. “You won't believe what I heard about {o}.”", "“Promise you won't tell anyone,” {first} murmurs. “It's about {o}.”"],
 
   // a brawl in the dark
-  brawlOpen: ["Behind the stables, after the evening bell, {full} has {o} against the wall and is hitting {ofirst}. Nobody else is here.", "A noise in the cloister: {full} and {o}. It's not a fight. {ofirst} is losing too badly for it to be a fight."],
+  brawlOpen: ["A shout from the cloister draws you round the corner. {full} has {o} against the wall and is hitting {ofirst}. Nobody else has come.", "A noise in the cloister: {full} and {o}, up against the wall. It's not a fight. {ofirst} is losing too badly for it to be a fight."],
   brawlWon: "You put yourself between them. {first} swings once, misses, and thinks better of it. {ofirst} looks at you like you've hung the moon.",
   brawlLost: "You get between them and take a fist meant for {ofirst}. {first} runs, but you're bleeding. {ofirst} helps you up.",
-  brawlNews: "{full} was found beaten half senseless behind the stables. {o} is being very careful not to look anyone in the eye.",
+  brawlNews: "{full} was found beaten half senseless in the cloister. {o} is being very careful not to look anyone in the eye.",
   brawlWatched: "You watch from the dark. You learn something about {first}. You learn something about yourself, too.",
   brawlLeft: "You walk away. Whatever happens, it happens without you.",
   memRescued: "You stepped in when they were being beaten.",

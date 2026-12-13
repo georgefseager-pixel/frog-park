@@ -334,6 +334,13 @@ After "conversations don't wait", "people go through the dorm wall", "I can't st
 - A steady objective marker that points from the screen edge.
 - Toasts and nameplates kept clear of faces and speech.
 
+### Third playtest pass ✅
+After "I was told about a fight I never saw", "they walk in a procession", "everyone has the same face":
+- Events stage their people in view, and the camera frames them.
+- Staggered departures, groups walking abreast, wandering paths, a gait for everyone.
+- Varied head shapes, painted faces, hairstyles (bob, braid), spectacles, earrings and clothes.
+- Face, hairstyle and spectacle choices in character creation; the tousled hair's temple gap closed.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

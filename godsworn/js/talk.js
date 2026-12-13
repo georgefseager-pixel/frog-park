@@ -26,7 +26,7 @@
 GW.talk = (function () {
   const api = { active: null };
   const STYLES = ["courteous", "charming", "blunt", "cold"];
-  let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null, autoing = false;
+  let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null, sceneWith = null, autoing = false;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), want = new THREE.Vector3();
 
   api.init = function () {
@@ -688,13 +688,25 @@ GW.talk = (function () {
   api.scene = function (o) {
     GW.setMode("talk"); GW.ui.setAct(null); GW.ui.show("hud", false); GW.people.clearBubbles();
     api.active = null; scene = true; sceneEnd = o && o.onEnd;
+    // someone there in front of you (an event staged in the world): the camera frames them
+    sceneWith = o && o.with && o.with.model ? o.with : null;
+    if (sceneWith) {
+      camPos.copy(GW.camera.position);
+      camLook.copy(GW.camera.getWorldDirection(want).multiplyScalar(4).add(GW.camera.position));
+    }
     GW.ui.show("talk", true);
   };
   api.say = (who, text, next) => speak(who, text, next);       // who: { title, sub, css } or null for you
   api.offer = (options) => choose(options);
   api.inScene = () => scene;
   api.closeScene = function () {
-    scene = false; line = null; onTap = null; clearChoices();
+    if (sceneWith) {
+      const p = GW.player.pos, c = GW.camera.position;
+      GW.cam.yaw = Math.atan2(c.x - p.x, c.z - p.z); GW.cam.pitch = 0.2;
+      GW.cam.dist = GW.clamp(Math.hypot(c.x - p.x, c.z - p.z) + 1.5, 2.2, 7);
+      sceneWith.talkGesture = 0;
+    }
+    scene = false; sceneWith = null; line = null; onTap = null; clearChoices();
     GW.ui.show("talk", false);
     GW.setMode("play"); GW.ui.show("hud", true); GW.input.clear();
     const f = sceneEnd; sceneEnd = null;
@@ -703,7 +715,7 @@ GW.talk = (function () {
 
   // ---------- Each frame while talking ----------
   api.update = function (dt, camera) {
-    const a = api.active;
+    const a = api.active || sceneWith;
     if (!a && !scene) return;
     if (line && line.shown < line.text.length) {
       const was = Math.floor(line.shown);

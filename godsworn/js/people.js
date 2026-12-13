@@ -164,6 +164,14 @@ GW.people = (function () {
       near: 0, barkAt: -99, stuck: 0, stuckPos: new THREE.Vector3(at.x, 0, at.z), seated: false, shadowFar: false,
       r: GW.rng((GW.cast.seed + id * 31 + day * 97 + block) >>> 0),
     };
+    // their own way of walking: brisk or ambling, arms swinging or held, head up or down
+    const g = GW.rng((GW.cast.seed + id * 977 + 13) >>> 0), has = (t) => st.traits.indexOf(t) >= 0;
+    a.gait = {
+      cadence: g.range(0.88, 1.12), swing: g.range(0.5, 1.25), sway: g.range(0.5, 1.8),
+      slouch: has("timid") || has("brooding") ? g.range(0.06, 0.14) : has("proud") ? -0.05 : g.range(-0.03, 0.05),
+      head: has("timid") ? 0.14 : has("brooding") ? 0.08 : has("proud") || has("ambitious") ? -0.06 : 0,
+      hands: (has("proud") || has("watchful") || has("pious")) && g() < 0.55 ? "behind" : has("bookish") && g() < 0.5 ? "cross" : g() < 0.08 ? "behind" : null,
+    };
     api.actors.push(a);
     buildQueue.push(a);
     return a;
@@ -186,6 +194,29 @@ GW.people = (function () {
     if (q >= 0) buildQueue.splice(q, 1);
   }
   api.pending = () => buildQueue.length;
+  // ---------- Set dressing for an event: someone put exactly here, doing exactly this ----------
+  api.stage = function (id, x, z, yaw, o) {
+    let a = api.actors.find(q => q.id === id);
+    if (!a) a = addActor(id, { spot: null, slot: 0, of: 1, staged: true }, { x, z, yaw });
+    a.pos.set(x, GW.world.heightAt(x, z), z); a.yaw = yaw;
+    a.staged = Object.assign({ yaw, pose: "stand", gesture: 0 }, o || {});
+    a.state = "idle"; a.hidden = 0; a.seated = false; a.path = []; a.join = null; a.returnAt = 0; a.approach = null;
+    a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.speed = 0;
+    if (a.bubble) { a.bubble.remove(); a.bubble = null; }
+    const q = buildQueue.indexOf(a);
+    if (q >= 0) { buildQueue.splice(q, 1); attach(a); }
+    return a;
+  };
+  api.actor = (id) => api.actors.find(q => q.id === id) || null;
+  // and back to their evening: their own place here, or out of the door
+  api.unstage = function (id) {
+    const a = api.actor(id);
+    if (!a || !a.staged) return;
+    a.staged = null; a.state = "idle"; a.wait = 1.2 + a.r() * 2.5;
+    if (a.plan.spot || a.plan.stroll) { a.goal = spotPoint(a); a.moveSoon = true; return; }
+    const dest = GW.school.where(a.st, day, block).place;
+    a.leaveSoon = dest !== here ? dest : here === "quad" ? "dorm" : "quad";
+  };
   // build everyone waiting, now (behind a fade)
   api.buildAll = function (budgetMs) {
     const t0 = performance.now();
@@ -194,10 +225,23 @@ GW.people = (function () {
 
   // ---------- Walking ----------
   const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  // Nobody walks exactly the line the last person did: bend the turns a little, and keep
+  // to your own side of a friend you're walking with (the last point, where you're going, stays put)
+  function wobble(a, path, from) {
+    for (let i = 0; i < path.length - 1; i++) {
+      const p = path[i], prev = i ? path[i - 1] : from, q = path[i + 1];
+      const dx = q.x - prev.x, dz = q.z - prev.z, d = Math.hypot(dx, dz) || 1;
+      const side = (a.lane || 0) + (a.r() - 0.5) * 0.8;
+      const w = { x: p.x - dz / d * side, z: p.z + dx / d * side };
+      GW.world.resolve(w, 0.36);         // not into a table or a wall
+      path[i] = w;
+    }
+    return path;
+  }
   function headFor(a, where) {          // where: { x, z, fx, fz, seat }
     a.goal = where;
     a.seated = false;
-    a.path = GW.world.route(a.pos, where);
+    a.path = wobble(a, GW.world.route(a.pos, where), a.pos);
     a.state = "walk";
   }
   // just in front of a door, on this side of it: where you stand to open it (not inside the wall)
@@ -208,7 +252,7 @@ GW.people = (function () {
   function leave(a, toPlace) {
     a.leaving = true; a.seated = false;
     const door = doorTo(toPlace, a);
-    a.path = GW.world.route(a.pos, { x: door.inX, z: door.inZ });
+    a.path = wobble(a, GW.world.route(a.pos, { x: door.inX, z: door.inZ }), a.pos);
     a.path.push(threshold(door));
     a.exitDoor = door;
     a.state = "walk";
@@ -221,15 +265,17 @@ GW.people = (function () {
     const P = GW.world.current;
     for (const a of api.actors.slice()) {
       const dest = GW.school.where(a.st, day, blockN).place;
-      a.join = null; a.returnAt = 0;
+      if (a.staged) continue;              // in the middle of something; they'll find their way after
+      a.join = null; a.returnAt = 0; a.lane = 0; a.walkPace = 0;
       if (a === api.talking) {           // finish the conversation first
         if (next.has(a.id)) { a.plan = next.get(a.id); a.goal = spotPoint(a); a.moveSoon = true; } else { a.leaveSoon = dest; }
         a.wait = 2; continue;
       }
-      if (!next.has(a.id)) { if (!a.leaving) { a.wait = r() * 5; a.state = "idle"; a.leaveSoon = dest; } continue; }
+      // not everyone gets up the moment the bell goes: some linger a good while
+      if (!next.has(a.id)) { if (!a.leaving) { a.wait = r() * r() * 14; a.state = "idle"; a.leaveSoon = dest; } continue; }
       a.plan = next.get(a.id);
       a.leaving = false; a.leaveSoon = null;
-      a.wait = r() * 4;
+      a.wait = r() * r() * 10;
       a.goal = spotPoint(a); a.state = "idle"; a.moveSoon = true;
     }
     for (const [id, p] of next) {
@@ -239,10 +285,35 @@ GW.people = (function () {
       const door = doorTo(from, { id });
       const t = threshold(door);
       const a = addActor(id, p, { x: t.x, z: t.z, yaw: Math.atan2(door.inX - door.x, door.inZ - door.z) });
-      a.hidden = r() * 7;                // stagger the arrivals
+      a.hidden = r() * 10;               // stagger the arrivals
+      a.fromDoor = door;
       a.goal = spotPoint(a);
-      a.path = [{ x: door.inX, z: door.inZ }].concat(GW.world.route({ x: door.inX, z: door.inZ }, a.goal));
       a.state = "walk";
+    }
+    // friends go together: they set off within a moment of each other, side by side, at the slower one's pace
+    const groups = new Map();
+    for (const a of api.actors) {
+      if (a.staged || a === api.talking) continue;
+      const key = a.leaveSoon ? "out:" + a.leaveSoon : a.fromDoor ? "in:" + a.fromDoor.id : a.moveSoon && a.plan.spot ? "to:" + a.plan.spot.x + "," + a.plan.spot.z : null;
+      if (!key) continue;
+      const k = GW.cast.groupOf[a.id] + "|" + key;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(a);
+    }
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      const lead = g[0], pace = Math.min(...g.map(a => a.st.pace)) * 0.98;
+      g.forEach((a, k) => {
+        a.lane = (k - (g.length - 1) / 2) * 0.62;
+        a.walkPace = pace;
+        if (a.fromDoor) a.hidden = lead.hidden + k * 0.45;
+        else a.wait = lead.wait + k * 0.3 + r() * 0.2;
+      });
+    }
+    for (const a of api.actors) {
+      if (!a.fromDoor) continue;
+      const door = a.fromDoor; a.fromDoor = null;
+      a.path = [{ x: door.inX, z: door.inZ }].concat(wobble(a, GW.world.route({ x: door.inX, z: door.inZ }, a.goal), { x: door.inX, z: door.inZ }));
     }
     if (P.id) here = P.id;
   }
@@ -285,7 +356,7 @@ GW.people = (function () {
       const seatBy = playing && GW.seat.current && approachCooldown <= 0 && !api.actors.some(a => a.approach || a.join) ? GW.seat.beside() : null;
       let joined = false;
       if (seatBy && Math.random() < 0.7) {
-        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !api.busy(a) && a.state !== "walk" && !a.returnAt
+        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && a.state !== "walk" && !a.returnAt
           && near(a.pos, player.pos) < 16 && near(a.pos, player.pos) > 1.2 && GW.talk.wants(a) !== "ambush" && (GW.talk.wants(a) || GW.talk.mightJoin(a)));
         if (can.length) {
           can.sort((p, q) => near(p.pos, player.pos) - near(q.pos, player.pos));
@@ -298,7 +369,7 @@ GW.people = (function () {
       }
       if (!joined && playing && approachCooldown <= 0 && !api.actors.some(a => a.approach || a.join)) {
         const curfew = b === GW.school.B.curfew;
-        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !api.busy(a) && (a.state !== "walk" || GW.blood.hunting(a))
+        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && (a.state !== "walk" || GW.blood.hunting(a))
           && near(a.pos, player.pos) < (GW.blood.hunting(a) ? 22 : 15) && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a) && (!curfew || GW.talk.wants(a) === "ambush"));
         const hunter = can.find(a => GW.talk.wants(a) === "ambush");
         if (hunter && Math.random() < 0.6) {
@@ -318,7 +389,13 @@ GW.people = (function () {
       let lookAt = null, pose = a.st.idle, gesture = 0;
       const kind = a.plan.spot && a.plan.spot.kind;
 
-      if (a === api.talking) {
+      if (a.staged) {
+        // held in place for an event
+        a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
+        turn(a, a.staged.yaw, dt, 10);
+        pose = a.staged.pose; gesture = a.staged.gesture || a.talkGesture || 0;
+        lookAt = a.staged.look || player.pos;
+      } else if (a === api.talking) {
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
         lookAt = player.pos; pose = a.seated ? "sit" : "stand"; gesture = a.seated ? 0 : a.talkGesture || 0;
@@ -361,12 +438,13 @@ GW.people = (function () {
               if (a.exitDoor && near(a.pos, player.pos) < 9) GW.fx.play("door");
               continue;
             }
-            a.state = "idle"; a.wait = a.plan.stroll ? 4 + a.r() * 8 : 0;
+            a.state = "idle"; a.wait = a.plan.stroll ? 4 + a.r() * 8 : 0; a.walkPace = 0; a.lane = 0;
             if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
             if (a.join && a.seated) say(a, a.r.pick(GW.lines.sitBy), 2.6);
           }
         } else {
-          const pace = a.st.pace * (a.leaving ? 1.1 : 1);
+          // their own pace (or the group's), never quite steady
+          const pace = (a.walkPace || a.st.pace) * (a.leaving ? 1.1 : 1) * (1 + 0.06 * Math.sin(time * 0.55 + a.id * 1.7));
           a.speed = GW.lerp(a.speed, pace, GW.ease(5, dt));
           turn(a, Math.atan2(dx, dz), dt, 8);
           const step = Math.min(d, a.speed * dt);
@@ -457,10 +535,10 @@ GW.people = (function () {
     const all = api.actors;
     for (let i = 0; i < all.length; i++) {
       const a = all[i];
-      if (a.hidden > 0 || a.seated) continue;
+      if (a.hidden > 0 || a.seated || a.staged) continue;
       for (let j = i + 1; j < all.length; j++) {
         const b = all[j];
-        if (b.hidden > 0 || b.seated) continue;
+        if (b.hidden > 0 || b.seated || b.staged) continue;
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = 0.62;
         if (d < min && d > 1e-4) {
           const push = (min - d) / 2 / d;
@@ -489,7 +567,7 @@ GW.people = (function () {
       const seen = frustum.containsPoint(tmp) || dist < 3;
       a.skip = (a.skip || 0) + dt;
       if (seen && (dist < 16 || a.skip > 0.05)) {
-        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.goal && a.goal.sitY });
+        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.goal && a.goal.sitY, gait: a.gait });
         a.skip = 0;
         a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
         a.model.rotation.y = a.yaw;

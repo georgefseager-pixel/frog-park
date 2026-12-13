@@ -64,7 +64,15 @@ GW.year = (function () {
     if (g) sk[g.skill] += 5;
     return sk;
   };
-  api.DEFAULT_LOOK = { skin: 1, hair: "brown", style: "tousled", eye: "grey", lower: "trousers", build: 1 };
+  api.DEFAULT_LOOK = { skin: 1, hair: "brown", style: "tousled", eye: "grey", lower: "trousers", build: 1, face: "fine", specs: "none" };
+  // face shapes for the creator: multipliers on the head and the painted face ("fine" is the face as first drawn)
+  api.FACES = {
+    fine: {},
+    sharp: { cheek: 0.9, chin: 0.85, chinLen: 1.1, nose: 0.95, noseLen: 1.08, eyeTilt: 0.035, arch: 1.35 },
+    strong: { cheek: 1.06, chin: 1.3, chinLen: 1.05, browW: 1.05, nose: 1.12, eyeSize: 0.92, arch: 0.8, mouthW: 1.08 },
+    soft: { cheek: 1.12, chin: 0.85, chinLen: 0.9, nose: 0.94, noseLen: 0.9, eyeSize: 1.1 },
+    long: { cheek: 0.95, chinLen: 1.14, noseLen: 1.14, eyeSet: -0.015, mouthW: 0.94 },
+  };
   api.BUILDS = [{ name: "Slight", h: 0.95, w: 0.93 }, { name: "Middling", h: 1, w: 1 }, { name: "Tall", h: 1.05, w: 1.07 }];
   // the model's look: your choices, in your house's colours
   api.lookFor = function (me) {
@@ -76,6 +84,8 @@ GW.year = (function () {
     look.skin = C.SKIN[l.skin] || C.SKIN[1]; look.hair = C.HAIR[l.hair] || C.HAIR.brown; look.hairStyle = l.style;
     look.eye = C.EYES[l.eye] || C.EYES.grey; look.lower = l.lower; look.height = b.h; look.width = b.w;
     look.brow = C.browFor(C.HAIR[l.hair] ? l.hair : "brown");
+    Object.assign(look, api.FACES[l.face] || {});
+    if (l.specs === "round" || l.specs === "half") look.specs = l.specs;
     return look;
   };
 

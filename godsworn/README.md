@@ -48,6 +48,24 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Events you can see, crowds that drift, and faces of their own (third playtest)
+
+- **Events happen in front of you.** When an event needs people, they're there: a fight in the cloister puts you
+  round the corner with the two of them against the wall, one pinning the other, before you choose; a confession,
+  a request or a price is made by someone standing in front of you, and the camera frames them. Afterwards they
+  go back to what they were doing. (`GW.people.stage` / `unstage`; `face()` and the brawl in `js/director.js`.)
+- **No more processions.** Students leave at different moments, walk at their own pace, and go in twos and threes
+  with friends side by side; paths wander a little instead of following one line. Each student has their own gait:
+  a quicker or slower step, more or less arm swing, a slouch or a straight back, a sway, and some walk with their
+  hands clasped behind them or arms folded.
+- **The tousled hair no longer shows scalp at the temples.**
+- **Faces of their own.** Every student's head is shaped differently (cheekbones, jaw width and length, brow, nose
+  size and length) and the painted face varies too (eye size, spacing and tilt, the arch of the brows, mouth width).
+  Some wear spectacles or earrings. Two new hairstyles: a **bob** and a **braid**.
+- **Clothes of their own.** Robe length, hood, cape or bare shoulders, the clasp (chain, brooch or cord), the colour
+  of the kimono beneath, narrow or bell sleeves, scarves, waistcoats, gloves, satchels and boots all vary.
+- **Character creation** has the new hairstyles, a **Face** row (Fine, Sharp, Strong, Soft, Long) and **Spectacles**.
+
 ## Sitting down, and a quality-of-life pass (second playtest)
 
 - **Sit anywhere there's a seat** (`js/seat.js`): the hall benches, the library chairs, the schoolroom desks and the

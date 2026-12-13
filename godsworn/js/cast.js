@@ -131,9 +131,9 @@ GW.cast = (function () {
     const has = (t) => traits.indexOf(t) >= 0;
     const fem = gender === "f", masc = gender === "m";
     const hairName = pickW(r, house.hair);
-    const style = pickW(r, fem ? { long: 4, tail: 2.5, tousled: 1.5, swept: 1, crop: 1 }
-      : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5 }
-        : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2 });
+    const style = pickW(r, fem ? { long: 3, tail: 2, tousled: 1.5, swept: 1, crop: 1, bob: 2.5, braid: 2 }
+      : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5, bob: 0.6, braid: 0.4 }
+        : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2, bob: 2, braid: 1.2 });
     let corner = [r.range(-0.004, 0.01), 0];
     corner[1] = corner[0] + r.range(-0.004, 0.004);
     if (has("cheerful") || has("charming") || has("kind")) corner = [0.024 + r() * 0.012, 0.024 + r() * 0.012];
@@ -161,6 +161,33 @@ GW.cast = (function () {
       faceSize: 512, seed: Math.floor(r() * 100000),
     };
     look.brow = browFor(hairName);
+    // the shape of the face, so no two look alike. (Its own stream of chance, seeded from this
+    // student's: so everything already dealt, names and natures, stays as it was in old saves.)
+    { const r = GW.rng((look.seed * 7919 + 101) >>> 0);
+    const tri = () => (r() + r() + r()) / 1.5 - 1;           // -1..1, mostly near the middle
+    Object.assign(look, {
+      cheek: 1 + tri() * 0.13, chin: (fem ? 0.9 : 1.1) + tri() * 0.35, chinLen: 1 + tri() * 0.15, browW: 1 + tri() * 0.07,
+      nose: (fem ? 0.92 : 1.06) + tri() * 0.25, noseLen: 1 + tri() * 0.18,
+      eyeSize: 1 + tri() * 0.15, eyeSet: tri() * 0.04, eyeTilt: tri() * 0.05 + (has("cunning") ? 0.02 : 0) - (has("timid") ? 0.015 : 0),
+      arch: 1 + tri() * 0.5 + (has("proud") || has("cruel") ? 0.25 : 0), mouthW: 1 + tri() * 0.17,
+      specs: has("bookish") && r() < 0.45 ? (r() < 0.6 ? "round" : "half") : r() < 0.05 ? "round" : null,
+      earring: r() < (fem ? 0.35 : 0.1) ? (r() < 0.6 ? "stud" : "hoop") : null,
+    });
+    // and what they've made of the uniform
+    const KIMONO = [0x9da1a6, 0xb8b2a6, 0x7c8088, 0xa89c8c, 0x8a9490, 0xc4bfb4, 0x6c6a70];
+    Object.assign(look, {
+      robeLen: r() < 0.25 ? r.range(0.62, 0.8) : r.range(0.9, 1.06),
+      mantle: pickW(r, { hood: 5, none: 2, cape: has("proud") || has("ambitious") ? 3 : 1.2 }),
+      clasp: pickW(r, { chain: 4, brooch: 2.5, cord: has("pious") || has("honest") ? 3 : 1.2 }),
+      kimono: KIMONO[Math.floor(r() * KIMONO.length)],
+      sleeve: r() < (has("reckless") || has("ambitious") ? 0.5 : 0.25) ? "narrow" : "bell",
+      scarf: r() < 0.22 ? (r() < 0.6 ? house.lining : [0x6a2020, 0x2a3a5a, 0x3a4a2a, 0x5a4a3a, 0xa08a6a][Math.floor(r() * 5)]) : null,
+      vest: r() < 0.25 ? [0x2a2420, 0x3a2a20, house.dark, 0x2a2a34][Math.floor(r() * 4)] : null,
+      gloves: (has("cruel") || has("proud") || has("watchful")) && r() < 0.35,
+      satchel: has("bookish") && r() < 0.6 || r() < 0.08 ? [0x5a3a22, 0x3a2a1e, 0x6a4a2a][Math.floor(r() * 3)] : null,
+      boots: [0x3a2a20, 0x241c18, 0x4a3424, 0x2a2420][Math.floor(r() * 4)],
+    });
+    }
     return look;
   }
 

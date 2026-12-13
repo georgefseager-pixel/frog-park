@@ -30,6 +30,11 @@ const CHARACTER_LOOK = {
   browLift: 0, browInner: 0, browThick: 1,
   mouth: [0, 0], full: 1, jaw: 1,     // mouth corners (viewer's left, right), lower lip, jaw width
   freckles: 0, mole: null, scar: null, flush: 0, fringeShade: 1,
+  // the shape of the face: cheekbones, chin (width, length), brow; nose; eyes (size, spacing, tilt); brow arch; mouth width
+  cheek: 1, chin: 1, chinLen: 1, browW: 1, nose: 1, noseLen: 1, eyeSize: 1, eyeSet: 0, eyeTilt: 0, arch: 1, mouthW: 1,
+  specs: null, earring: null,         // spectacles ("round" | "half"), earrings ("stud" | "hoop")
+  // what they wear over the uniform
+  robeLen: 1, mantle: "hood", scarf: null, vest: null, clasp: "chain", kimono: null, gloves: false, sleeve: "bell", satchel: null,
   lining: 0x3c4868, liningDark: 0x2c3550,            // house colours
   metal: [0xc9a35a, 0x8d6c34], gem: 0x3a2140, cord: 0x7d2a2a, sash: 0x232a3d,
   lower: "trousers",                  // or "skirt" (long pleated hakama)
@@ -68,6 +73,8 @@ function makeCharacter(look) {
     skin: tint(skinBase, 1.06, 1.047, 1.07),
     lining: L.lining, liningDark: L.liningDark, gold: L.metal[0], goldDark: L.metal[1], gem: L.gem, cord: L.cord,
   });
+  if (L.kimono != null) { C.kimono = L.kimono; C.kimonoDark = new THREE.Color(L.kimono).multiplyScalar(0.8).getHex(); }
+  if (L.boots != null) C.boots = L.boots;
   const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign(
     { color, flatShading: true, roughness: 0.85, metalness: 0 }, extra || {}));
   const M = {
@@ -114,6 +121,7 @@ function makeCharacter(look) {
     return m;
   };
 
+  const v3s = (x, y, z) => new THREE.Vector3(x * 0.13, y * 0.13, z * 0.13);    // head units, scaled
   // ---------------------------------------------------------------
   // Skeleton (groups you can rotate)
   // ---------------------------------------------------------------
@@ -130,7 +138,7 @@ function makeCharacter(look) {
   // models it softly, and it takes no cast shadows from the hair.
   // ---------------------------------------------------------------
   const HS = 0.13; // head scale (head units -> metres); eyes at y = 0
-  const headGeo = makeProtagonistHeadGeometry(L.jaw);
+  const headGeo = makeProtagonistHeadGeometry(L.jaw, L);
   const faceTex = makeCharacterFaceTexture(L);
   const faceMat = new THREE.MeshStandardMaterial({
     map: faceTex, color: 0xb4b4b4, emissive: 0xffffff, emissiveMap: faceTex, emissiveIntensity: 0.34, roughness: 0.9,
@@ -165,6 +173,8 @@ function makeCharacter(look) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     protagonistAutoSmooth(g, 80);
+    // a bigger or smaller nose, longer or shorter, grown from the top of the bridge
+    g.translate(0, 0.2, -0.725); g.scale(L.nose, L.nose * L.noseLen, Math.sqrt(L.nose)); g.translate(0, -0.2, 0.725);
     const nose = add(head, g, faceMat);
     nose.scale.setScalar(HS);
     nose.receiveShadow = false;
@@ -175,6 +185,27 @@ function makeCharacter(look) {
     ear.scale.set(0.05 * HS, 0.18 * HS, 0.11 * HS);
     ear.position.set(s * 0.72 * HS, -0.2 * HS, -0.08 * HS);
     ear.rotation.y = s * 0.4;
+  }
+  // Spectacles: wire rims (round, or half-moons) on a thin bridge, arms back to the ears
+  if (L.specs) {
+    const wire = mat(L.metal[1], { metalness: 0.6, roughness: 0.4 });
+    const set = L.eyeSet || 0, half = L.specs === "half";
+    for (const s of [-1, 1]) {
+      const rim = add(head, new THREE.TorusGeometry(0.17 * (L.eyeSize || 1), 0.016, 4, 14, half ? Math.PI : Math.PI * 2), wire,
+        s * (0.42 + set) * HS, (half ? -0.07 : -0.03) * HS, 0.8 * HS);
+      rim.scale.setScalar(HS);
+      if (half) rim.rotation.z = Math.PI;
+      strip(head, v3s(s * (0.6 + set), -0.0, 0.74), v3s(s * 0.74, -0.06, 0.05), 0.003, 0.003, wire);
+    }
+    strip(head, v3s(-0.25 - set, 0.02, 0.8), v3s(0.25 + set, 0.02, 0.8), 0.0035, 0.0035, wire);
+  }
+  if (L.earring) {
+    for (const s of [-1, 1]) {
+      if (L.earring === "hoop") {
+        const h = add(head, new THREE.TorusGeometry(0.065, 0.014, 4, 10), M.gold, s * 0.76 * HS, -0.46 * HS, -0.06 * HS);
+        h.scale.setScalar(HS); h.rotation.y = Math.PI / 2;
+      } else add(head, new THREE.SphereGeometry(0.035 * HS, 5, 4), M.gold, s * 0.77 * HS, -0.37 * HS, -0.05 * HS);
+    }
   }
 
   // ---------------------------------------------------------------
@@ -200,7 +231,10 @@ function makeCharacter(look) {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i) * 0.9, y = p.getY(i) * 0.9 + 0.28, z = p.getZ(i) * 0.98 - 0.14;
-      if (z > 0.1 && y < 0.8) z = 0.1;              // keep the face clear
+      // keep the face clear, but not the temples (above the eyes, out to the sides), where the
+      // scalp would otherwise show between the fringe and the hair over the ears
+      const temple = Math.abs(x) > 0.5 && y > 0.22;
+      if (y < 0.8 && z > (temple ? 0.1 + (Math.abs(x) - 0.5) * 0.9 : 0.1)) z = temple ? 0.1 + (Math.abs(x) - 0.5) * 0.9 : 0.1;
       if (z < -0.2 && y < -0.1) {                    // at the back, hang down over the nape
         y = -0.1 + (y + 0.1) * 1.9; x *= 0.86;
       } else if (y < -0.45) y = -0.45 + (y + 0.45) * 0.4;
@@ -280,6 +314,12 @@ function makeCharacter(look) {
     plate([[0.2, 0.88, 0.7], [0.3, 0.62, 0.76], [0.16, 0.5, 0.76], [0.4, 0.27, 0.72]], 0.16, { face: [0, 0, 1], widths: [0.9, 1, 0.8, 0] });
     plate([[0.4, 0.94, 0.62], [0.62, 0.72, 0.7], [0.74, 0.46, 0.62], [0.74, 0.2, 0.54]], 0.56, { face: [0.2, 0.1, 1], flip: 1 });
   };
+  // locks over the temples, between the fringe and the hair over the ears
+  const temples = () => {
+    for (const sx of [-1, 1]) {
+      plate([[sx * 0.55, 1.0, 0.5], [sx * 0.8, 0.7, 0.42], [sx * 0.9, 0.35, 0.3], [sx * 0.94, 0.02, 0.2]], 0.48, { face: [sx * 0.8, 0.2, 0.6], flip: sx < 0 ? 1 : 0 });
+    }
+  };
   const curls = () => {
     // curls flicking out beside the cheeks (viewer's left, then right)
     plate([[-0.8, 0.7, 0.3], [-1.1, 0.5, 0.24], [-1.3, 0.3, 0.14]], 0.4, { face: [-0.6, 0.2, 1], flip: 1 });
@@ -332,6 +372,36 @@ function makeCharacter(look) {
     }
     plate([[0, 0.8, -0.95], [0, -0.2, -1.12], [0, -1.2, -1.1], [0, -2.25, -1.0]], 0.64);
     volume(1);
+  } else if (style === "bob") {
+    // a blunt fringe and a straight cut at the jaw
+    for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) {
+      plate([[x * 0.85, 0.98, 0.6], [x, 0.66, 0.74], [x * 1.04, 0.36, 0.73]], 0.42, { face: [x * 0.5, 0.1, 1], widths: [0.85, 1, 0.95] });
+      // and the crown, smooth from the fringe back
+      plate([[x * 0.85, 0.92, 0.62], [x * 0.95, 1.22, 0.3], [x * 0.95, 1.28, -0.2], [x * 0.9, 1.05, -0.7]], 0.48, { flip: x < 0 ? 1 : 0, widths: [1, 1, 1, 0.6] });
+    }
+    for (const sx of [-1, 1]) {
+      const f = sx < 0 ? 1 : 0;
+      plate([[sx * 0.66, 0.9, 0.48], [sx * 0.88, 0.3, 0.44], [sx * 0.92, -0.4, 0.36], [sx * 0.9, -0.88, 0.3]], 0.5, { face: [sx * 0.6, 0, 1], flip: f, widths: [0.8, 1, 1, 0.9] });
+      plate([[sx * 0.92, 0.75, -0.1], [sx * 1.08, 0.0, -0.15], [sx * 1.08, -0.85, -0.2]], 0.66, { flip: 1 - f, widths: [0.8, 1, 0.95] });
+      plate([[sx * 0.55, 0.85, -0.85], [sx * 0.66, 0.0, -1.05], [sx * 0.66, -0.85, -1.0]], 0.66, { flip: f, widths: [0.8, 1, 0.95] });
+    }
+    plate([[0, 0.8, -0.95], [0, 0.0, -1.12], [0, -0.85, -1.08]], 0.66, { widths: [0.8, 1, 0.95] });
+    volume(0.9);
+  } else if (style === "braid") {
+    // drawn back hard, and one long braid down the back
+    sweptTop(); volume(0.45);
+    const tie = mat(L.cord);
+    let y = 0.45;
+    for (let k = 0; k < 9; k++) {
+      const r = 0.2 - k * 0.012;
+      const lump = add(hair, new THREE.SphereGeometry(r, 5, 4), hairMat, (k % 2 ? 0.05 : -0.05), y, -1.12 - Math.min(k, 3) * 0.05);
+      lump.scale.set(1, 1.35, 0.8); lump.rotation.set(0, k % 2 ? 0.5 : -0.5, k % 2 ? 0.35 : -0.35);
+      const cs = []; for (let i = 0; i < lump.geometry.attributes.position.count; i++) cs.push(0.85, 0.85, 0.85);
+      lump.geometry.setAttribute("color", new THREE.Float32BufferAttribute(cs, 3));
+      y -= r * 2.2;
+    }
+    add(hair, new THREE.BoxGeometry(0.16, 0.1, 0.16), tie, 0, y + 0.1, -1.28);
+    plate([[0, y + 0.05, -1.28], [0.04, y - 0.25, -1.3], [0, y - 0.45, -1.25]], 0.3, { face: [0, 0, -1] });
   } else if (style === "tail") {
     // swept back and tied
     sweptTop(); volume(0.5);
@@ -339,7 +409,7 @@ function makeCharacter(look) {
     plate([[0, 0.5, -1.0], [-0.08, 0.1, -1.26], [-0.1, -0.7, -1.34], [-0.06, -1.6, -1.26]], 0.32, { face: [-0.3, 0, -1], flip: 1 });
     add(hair, new THREE.BoxGeometry(0.3, 0.14, 0.24), mat(L.cord), 0, 0.42, -1.12);
   } else {
-    tousledFront(); curls(); volume(1);
+    tousledFront(); temples(); curls(); volume(1);
   }
 
   // ---------------------------------------------------------------
@@ -406,7 +476,7 @@ function makeCharacter(look) {
   ribbon([[0.054, 0.53, 0.036], [0.052, 0.49, 0.078], [0.036, 0.45, 0.116], [-0.03, 0.3, 0.121], [-0.075, 0.08, 0.119]], 0.034, ds(C.kimonoDark));
 
   // Over-robe: an open-front flared coat with a slate-blue lining
-  const robeLen = 1.08;
+  const robeLen = 1.08 * (L.robeLen || 1);
   const robeGeo = new THREE.CylinderGeometry(0.175, 0.31, robeLen, 14, 4, true, 0.42, Math.PI * 2 - 0.84);
   {
     const p = robeGeo.attributes.position;
@@ -456,15 +526,48 @@ function makeCharacter(look) {
     }
     mantleGeo.computeVertexNormals();
   }
-  add(spine, mantleGeo, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
+  if (L.mantle === "cape") {
+    // a longer shoulder cape, to the elbow
+    const cg = mantleGeo.clone(); cg.scale(1.05, 2.0, 1.05);
+    add(spine, cg, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.31, -0.01);
+  } else if (L.mantle !== "none") add(spine, mantleGeo, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
   // Folded hood lump at the back of the neck
-  const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), M.liningDark, 0, 0.49, -0.11);
-  hood.scale.set(1.2, 0.6, 0.6);
+  if (L.mantle !== "none") {
+    const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), M.liningDark, 0, 0.49, -0.11);
+    hood.scale.set(1.2, 0.6, 0.6);
+  }
+  // A waistcoat over the kimono, buttoned
+  if (L.vest) {
+    const vg = new THREE.CylinderGeometry(0.15, 0.14, 0.3, 10, 1, true, -0.95, 1.9);
+    vg.scale(1, 1, 0.74);
+    add(spine, vg, mat(L.vest, { side: THREE.DoubleSide }), 0, 0.2, 0.006);
+    for (const y of [0.3, 0.22, 0.14, 0.07]) add(spine, new THREE.SphereGeometry(0.009, 4, 3), M.gold, 0, y, 0.118);
+  }
+  // A scarf: wound once round the neck, the ends down the front
+  if (L.scarf) {
+    const sm = mat(L.scarf, { side: THREE.DoubleSide });
+    const ring = add(spine, new THREE.TorusGeometry(0.07, 0.03, 5, 12), sm, 0, 0.5, 0.005);
+    ring.rotation.x = Math.PI / 2 - 0.15; ring.scale.set(1.1, 0.9, 1);
+    strip(spine, v3(-0.045, 0.49, 0.085), v3(-0.07, 0.2, 0.135), 0.06, 0.016, sm, 0.1);
+    strip(spine, v3(-0.02, 0.48, 0.09), v3(-0.02, 0.27, 0.13), 0.055, 0.016, sm, -0.1);
+  }
 
   // Gold hexagonal clasps on each side of the chest, joined by a jagged chain
   const claspY = 0.24;
   const claspPos = [];
-  for (const s of [-1, 1]) {
+  if (L.clasp === "brooch") {
+    // one brooch at the throat instead of the clasps and chain
+    const g = new THREE.Group(); g.position.set(0, 0.36, 0.13); spine.add(g);
+    const pl = add(g, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 6), M.gold); pl.rotation.x = Math.PI / 2;
+    const gm = add(g, new THREE.CylinderGeometry(0.024, 0.024, 0.014, 6), M.gem, 0, 0, 0.002); gm.rotation.x = Math.PI / 2;
+  }
+  if (L.clasp === "cord") {
+    // a plain cord tied across the chest
+    strip(spine, v3(-0.13, 0.26, 0.14), v3(0.13, 0.26, 0.14), 0.014, 0.012, M.cord);
+    strip(spine, v3(0.01, 0.255, 0.15), v3(-0.02, 0.15, 0.15), 0.012, 0.01, M.cord);
+    strip(spine, v3(0.01, 0.255, 0.15), v3(0.04, 0.16, 0.15), 0.012, 0.01, M.cord);
+  }
+  if (L.clasp === "chain" || !L.clasp) for (const s of [-1, 1]) {
     const cx = s * 0.13, cz = 0.15;
     const g = new THREE.Group();
     g.position.set(cx, claspY, cz);
@@ -491,7 +594,7 @@ function makeCharacter(look) {
     add(spine, new THREE.SphereGeometry(0.012, 5, 4), M.gold, cBot.x, cBot.y, cBot.z);
     add(spine, new THREE.ConeGeometry(0.018, 0.07, 6), M.goldDark, cBot.x, cBot.y - 0.04, cBot.z).rotation.x = Math.PI;
   }
-  {
+  if (claspPos.length === 2) {
     // jagged chain: zig-zag of short flat gold links sagging between the clasps
     const a = claspPos[0], b = claspPos[1];
     const n = 11;
@@ -506,9 +609,20 @@ function makeCharacter(look) {
     }
   }
 
+  // A satchel on a strap across the body (books, mostly)
+  if (L.satchel) {
+    const lm = mat(L.satchel, { roughness: 0.7 });
+    strip(spine, v3(0.12, 0.43, 0.09), v3(-0.17, -0.06, 0.15), 0.032, 0.012, lm);
+    strip(spine, v3(0.12, 0.43, -0.09), v3(-0.19, -0.04, -0.06), 0.032, 0.012, lm);
+    const bag = add(spine, new THREE.BoxGeometry(0.07, 0.17, 0.22), lm, -0.22, -0.1, 0.03);
+    bag.rotation.z = 0.12;
+    add(spine, new THREE.BoxGeometry(0.075, 0.07, 0.225), mat(new THREE.Color(L.satchel).multiplyScalar(0.7).getHex()), -0.225, -0.04, 0.03).rotation.z = 0.12;
+  }
+
   // ---------------------------------------------------------------
   // Arms: wide sleeves with gold cuff trim, low-poly hands
   // ---------------------------------------------------------------
+  const glove = mat(0x241c18, { roughness: 0.55 });
   const arm = (s) => {
     const shoulder = new THREE.Group();
     shoulder.position.set(s * 0.18, 0.4, -0.005);
@@ -523,15 +637,17 @@ function makeCharacter(look) {
     elbow.rotation.x = -0.18;
     shoulder.add(elbow);
     // bell-shaped lower sleeve with blue lining and gold trim
-    const lowGeo = new THREE.CylinderGeometry(0.072, 0.115, 0.3, 9, 1, true);
+    const narrow = L.sleeve === "narrow", cuffR = narrow ? 0.074 : 0.115;
+    const lowGeo = new THREE.CylinderGeometry(0.068, cuffR, 0.3, 9, 1, true);
     const low = add(elbow, lowGeo, M.robe, 0, -0.14, 0);
     add(elbow, lowGeo, M.lining, 0, -0.14, 0);
     low.rotation.x = 0.06;
-    const trim = add(elbow, new THREE.CylinderGeometry(0.108, 0.117, 0.03, 9, 1, true), mat(C.goldDark, { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }), 0, -0.26, 0.012);
+    const trim = add(elbow, new THREE.CylinderGeometry(cuffR - 0.007, cuffR + 0.002, 0.03, 9, 1, true), mat(C.goldDark, { metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide }), 0, -0.26, 0.012);
     trim.rotation.x = 0.06;
     // a gold leaf motif on the outside of the sleeve
-    strip(elbow, v3(s * 0.088, -0.05, 0), v3(s * 0.112, -0.235, 0), 0.006, 0.016, M.gold);
-    const leaf = add(elbow, new THREE.OctahedronGeometry(0.018, 0), M.gold, s * 0.103, -0.15, 0);
+    const lw = narrow ? 0.074 / 0.115 : 1;
+    strip(elbow, v3(s * 0.082 * Math.max(lw, 0.85), -0.05, 0), v3(s * 0.112 * lw, -0.235, 0), 0.006, 0.016, M.gold);
+    const leaf = add(elbow, new THREE.OctahedronGeometry(0.018, 0), M.gold, s * 0.103 * lw, -0.15, 0);
     leaf.scale.set(0.5, 1.4, 1.2);
     // inner kimono sleeve peeking out
     add(elbow, new THREE.CylinderGeometry(0.045, 0.05, 0.08, 7), M.kimono, 0, -0.27, 0);
@@ -539,11 +655,12 @@ function makeCharacter(look) {
     const hand = new THREE.Group();
     hand.position.set(0, -0.32, 0.005);
     elbow.add(hand);
-    const palm = add(hand, new THREE.BoxGeometry(0.05, 0.075, 0.026), M.skinFlat, 0, -0.03, 0);
+    const handMat = L.gloves ? glove : M.skinFlat;
+    const palm = add(hand, new THREE.BoxGeometry(0.05, 0.075, 0.026), handMat, 0, -0.03, 0);
     palm.rotation.x = 0.1;
-    const fingers = add(hand, new THREE.BoxGeometry(0.046, 0.05, 0.022), M.skinFlat, 0, -0.085, 0.006);
+    const fingers = add(hand, new THREE.BoxGeometry(0.046, 0.05, 0.022), handMat, 0, -0.085, 0.006);
     fingers.rotation.x = 0.35;
-    const thumb = add(hand, new THREE.BoxGeometry(0.016, 0.045, 0.018), M.skinFlat, -s * 0.025, -0.035, 0.018);
+    const thumb = add(hand, new THREE.BoxGeometry(0.016, 0.045, 0.018), handMat, -s * 0.025, -0.035, 0.018);
     thumb.rotation.z = s * 0.4;
     return { shoulder, elbow };
   };
@@ -624,16 +741,27 @@ const PROTAGONIST_HEAD_ROWS = [
 ];
 const PROTAGONIST_FACE_UV = { span: 2.5, yMin: -1.35 }; // head units across the texture, and its bottom edge
 
-function makeProtagonistHeadGeometry(jaw) {
+function makeProtagonistHeadGeometry(jaw, shape) {
   jaw = jaw || 1;
+  const F = Object.assign({ cheek: 1, chin: 1, chinLen: 1, browW: 1 }, shape || {});
+  // a longer or shorter chin (below the mouth), and broader or finer cheekbones, chin and brow
+  const sy = (y) => y < -0.75 ? -0.75 + (y + 0.75) * F.chinLen : y;
+  const kx = (y) => {
+    let k = y < -0.3 ? 1 + (jaw - 1) * Math.min(1, (-0.3 - y) / 0.6) : 1;   // broader or finer below the cheeks
+    k *= 1 + (F.cheek - 1) * Math.max(0, 1 - Math.abs(y + 0.3) / 0.4);
+    if (y < -0.8) k *= 1 + (F.chin - 1) * Math.min(1, (-0.8 - y) / 0.24);
+    if (y > 0.15) k *= 1 + (F.browW - 1) * Math.min(1, (y - 0.15) / 0.5);
+    return k;
+  };
   const rings = PROTAGONIST_HEAD_ROWS.map(([y, half]) => {
-    const k = y < -0.3 ? 1 + (jaw - 1) * Math.min(1, (-0.3 - y) / 0.6) : 1;   // broader or finer below the cheeks
+    const k = kx(y);
     half = half.map(([x, z]) => [x * k, z]);
+    y = sy(y);
     const ring = half.map(([x, z]) => [x, y, z]);
     for (let i = half.length - 2; i >= 1; i--) ring.push([-half[i][0], y, half[i][1]]);
     return ring; // front centre, round the +X side to the back, back round the -X side
   });
-  const top = [0, 1.12, -0.1], bottom = [0, -1.12, 0.42];
+  const top = [0, 1.12, -0.1], bottom = [0, sy(-1.12), 0.42];
   const n = rings[0].length;
   const tris = [];
   for (let r = 0; r < rings.length - 1; r++) {
@@ -752,6 +880,7 @@ function characterHairTexture() {
 // mouth. Shading is laid on by multiplying, so it darkens any skin tone in
 // proportion; lips and nose are tinted from the skin.
 // ------------------------------------------------------------------
+const GW_clamp01 = (v) => Math.max(0, Math.min(1, v));
 function makeCharacterFaceTexture(look, size) {
   const L = Object.assign({}, CHARACTER_LOOK, look || {});
   const S = size || L.faceSize;
@@ -760,7 +889,8 @@ function makeCharacterFaceTexture(look, size) {
   const g = cv.getContext("2d");
   const { span, yMin } = PROTAGONIST_FACE_UV;
   const K = S / span; // pixels per head unit
-  const P = (x, y) => [(0.5 + x / span) * S, (1 - (y - yMin) / span) * S];
+  const P0 = (x, y) => [(0.5 + x / span) * S, (1 - (y - yMin) / span) * S];
+  let P = P0;            // (each eye is painted through its own mapping: bigger, wider set, tilted)
   const sk = new THREE.Color(L.skin);
   const skinRGB = (r, gg, b, a) => `rgba(${Math.round(Math.min(255, sk.r * 255 * r))},${Math.round(Math.min(255, sk.g * 255 * gg))},${Math.round(Math.min(255, sk.b * 255 * b))},${a})`;
   let seed = (L.seed * 9301 + 49297) % 233280 || 1;
@@ -833,8 +963,13 @@ function makeCharacterFaceTexture(look, size) {
   }
 
   const lo = 0.035 * L.open;              // how much higher the upper lid sits
+  const eS = L.eyeSize || 1, eSet = L.eyeSet || 0, eTilt = L.eyeTilt || 0;
   for (const s of [-1, 1]) {
     const ey = -0.03;
+    {
+      const ecx = s * 0.42;
+      P = (x, y) => { const dx = x - ecx, dy = y - ey; return P0(ecx + s * eSet + dx * eS, ey + dy * eS + eTilt * (s * dx) / 0.25); };
+    }
     shade(true);
     // --- dusky shadow all round the eye
     blob(s * 0.42, ey + 0.08, 0.38, 0.22, "98,66,64", 0.62 * L.smoke);
@@ -882,19 +1017,19 @@ function makeCharacterFaceTexture(look, size) {
     g.save();
     eyeShape(); g.clip();
     // iris fills most of the opening; the lid cuts its top off
-    const ix = s * 0.4, iy = ey - 0.004 + lo * 0.4, ir = 0.092;
+    const ix = s * 0.4, iy = ey - 0.004 + lo * 0.4, ir = 0.092 * eS;
     const [cx, cy] = P(ix, iy);
     const ig = g.createRadialGradient(cx, cy + ir * K * 0.25, ir * K * 0.15, cx, cy, ir * K);
     ig.addColorStop(0, L.eye[0]); ig.addColorStop(0.6, L.eye[1]); ig.addColorStop(0.92, L.eye[2]); ig.addColorStop(1, L.eye[3]);
     g.fillStyle = ig;
     g.beginPath(); g.arc(cx, cy, ir * K, 0, Math.PI * 2); g.fill();
-    disc(ix, iy, 0.046, "#15171a");
-    disc(ix + 0.035, iy + 0.012, 0.012, "rgba(255,255,255,0.7)");
+    disc(ix, iy, 0.046 * eS, "#15171a");
+    disc(ix + 0.035, iy + 0.012, 0.012 * eS, "rgba(255,255,255,0.7)");
     // the lid's shadow over the top of the eyeball
-    const ty = P(0, ey + 0.052 + lo)[1];
+    const ty = P(ix, ey + 0.052 + lo)[1];
     const lg = g.createLinearGradient(0, ty, 0, ty + 0.11 * K);
     lg.addColorStop(0, "rgba(38,24,24,0.95)"); lg.addColorStop(0.5, `rgba(38,24,24,${0.3 + 0.25 * (1 - L.open)})`); lg.addColorStop(1, "rgba(38,24,24,0)");
-    g.fillStyle = lg; g.fillRect(cx - 0.4 * K, ty, 0.8 * K, 0.11 * K);
+    g.fillStyle = lg; g.fillRect(cx - 0.4 * K, ty, 0.8 * K, 0.11 * K * eS);
     shade(true);
     blob(inner[0], inner[1], 0.07, 0.07, "70,45,45", 0.5);
     blob(outer[0], outer[1], 0.08, 0.07, "60,40,40", 0.55);
@@ -919,8 +1054,10 @@ function makeCharacterFaceTexture(look, size) {
     g.strokeStyle = "rgba(90,58,58,0.45)"; g.lineWidth = 0.008 * K;
     curve([[s * 0.3, ey - 0.085], [s * 0.22, ey - 0.075], [s * 0.17, ey - 0.05]]); g.stroke();
 
-    // --- brows: inner ends low over the eyes unless lifted, arched outside
-    const bl = (x, y) => [s * x, y + L.browLift + L.browInner * Math.max(0, 1 - x / 0.62)];
+    // --- brows: inner ends low over the eyes unless lifted, arched outside (more or less)
+    P = (x, y) => P0(x + s * eSet * 0.7, y + (eS - 1) * 0.07);
+    const arch = (x) => ((L.arch || 1) - 1) * 0.09 * Math.sin(Math.PI * GW_clamp01((x - 0.07) / 0.67));
+    const bl = (x, y) => [s * x, y + arch(x) + L.browLift + L.browInner * Math.max(0, 1 - x / 0.62)];
     const topLine = [[0.07, 0.07], [0.2, 0.135], [0.42, 0.205], [0.6, 0.215], [0.74, 0.16]];
     const botLine = [[0.71, 0.135], [0.58, 0.14], [0.42, 0.125], [0.26, 0.055], [0.11, -0.015]];
     const tAt = (x) => { // top line's height at x, for thinning the brow toward it
@@ -933,6 +1070,7 @@ function makeCharacterFaceTexture(look, size) {
     g.fillStyle = L.brow || "#2c1f19";
     curve(topLine.map(([x, y]) => bl(x, y)).concat(botLine.map(([x, y]) => bl(x, tAt(x) + (y - tAt(x)) * L.browThick))), true);
     g.fill();
+    P = P0;
   }
   // frown shadow between the brows (less of it when the brows are lifted)
   shade(true);
@@ -952,7 +1090,8 @@ function makeCharacterFaceTexture(look, size) {
 
   // --- mouth: small and closed; corners down (protagonist) or lifted
   const my = -0.66, [cl, cr] = L.mouth, f = L.full;
-  const c = (x, y) => [x, y + (x < 0 ? cl : cr) * Math.min(1, Math.abs(x) / 0.14)];
+  const mW = L.mouthW || 1;
+  const c = (x, y) => [x * mW, y + (x < 0 ? cl : cr) * Math.min(1, Math.abs(x) / 0.14)];
   g.fillStyle = skinRGB(0.664, 0.486, 0.48, 0.8);   // upper lip
   curve([c(-0.15, my - 0.02), c(-0.07, my + 0.028), c(-0.02, my + 0.02), [0, my + 0.012], c(0.02, my + 0.02), c(0.07, my + 0.028), c(0.15, my - 0.02),
     c(0.07, my - 0.004), [0, my - 0.008], c(-0.07, my - 0.004)], true);
