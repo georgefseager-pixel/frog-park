@@ -80,7 +80,7 @@ GW.journal = (function () {
     pic.style.background = "linear-gradient(180deg, rgba(255,255,255,0.04), " + house.css + "33)";
     if (met) {
       pic.setAttribute("data-portrait", st.id);
-      if (st.portrait) { pic.style.backgroundImage = "url(" + st.portrait + ")"; pic.classList.add("drawn", "painted"); }
+      if (st.portrait) GW.roster.frame(pic, st);
       else if (portraits.has(st.id)) { pic.style.backgroundImage = "url(" + portraits.get(st.id) + ")"; pic.classList.add("drawn"); } else queue.push(st.id);
     } else pic.appendChild(h("span", "initial", st.first.charAt(0)));
     card.appendChild(pic);

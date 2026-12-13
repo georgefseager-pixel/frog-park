@@ -68,7 +68,9 @@ GW.who = (function () {
     if (id == null || !box) return;
     const pic = box.querySelector('[data-id="' + id + '"] .wpic');
     if (pic && GW.journal.portrait) {
-      try { pic.style.backgroundImage = "url(" + GW.journal.portrait(id) + ")"; pic.classList.add("drawn"); } catch (e) { /* no portrait: the initial stays */ }
+      const st = GW.cast.byId[id];
+      if (st && st.portrait && GW.roster) GW.roster.frame(pic, st);
+      else try { pic.style.backgroundImage = "url(" + GW.journal.portrait(id) + ")"; pic.classList.add("drawn"); } catch (e) { /* no portrait: the initial stays */ }
     }
     if (pending.length) requestAnimationFrame(drawNext);
   }

@@ -140,15 +140,12 @@ GW.talk = (function () {
     if (gst) el["talk-name"].appendChild(GW.cast.markEl(gst.gender));
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
-    // a drawn portrait for those who have one (roster.js), standing on the panel; while you speak,
+    // a drawn portrait for those who have one (roster.js), framed in the corner of the panel; while you speak,
     // the one you're talking to stays, dimmed
     const pst = gst || (!who && api.active && api.active.st), art = pst && pst.portrait;
     el["talk-portrait"].classList.toggle("hidden", !art);
     el["talk-portrait"].classList.toggle("dim", !!art && !who);
-    if (art) {
-      el["talk-portrait"].style.backgroundImage = "url(" + art + ")";
-      requestAnimationFrame(() => { el["talk-portrait"].style.bottom = Math.max(0, innerHeight - el.talk.getBoundingClientRect().top - 1) + "px"; });
-    }
+    if (art) GW.roster.frame(el["talk-portrait"], pst);
     el["talk-text"].classList.toggle("you", !who);
     GW.who.refresh();             // how they feel may have moved since the last line
     if (who) GW.who.speak(who.st ? who.st.id : who.id, !scene); else GW.who.speak(null);
