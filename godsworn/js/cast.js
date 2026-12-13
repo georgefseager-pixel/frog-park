@@ -196,8 +196,149 @@ GW.cast = (function () {
       boots: [0x3a2a20, 0x241c18, 0x4a3424, 0x2a2420][Math.floor(r() * 4)],
     });
     }
+    // and how they wear it: a cut, a way of carrying the house's colour, and odds and ends
+    // (a stream of its own again, so nothing dealt before it changes)
+    dress(look, GW.rng((look.seed * 104729 + 3571) >>> 0), house, traits, fem);
     return look;
   }
+
+  // ---------- Dress ----------
+  // Everyone wears the house's colour, but no two wear it the same way. A cut sets the outline
+  // (long robe, short coat, gown, tunic, tabard, cloak, half-cape...) and where the colour goes
+  // (the mantle, the whole robe, the trimmings); then the cloth's shade, and the odds and ends.
+  const CLOTH = {
+    dark: [0x2b2522, 0x1e1e22, 0x343230, 0x3a2e26],
+    mid: [0x5a554e, 0x66584a, 0x504d4b, 0x6a6258],
+    pale: [0xb2aa9a, 0xc6c0b2, 0x9c968a, 0xa8a094],
+  };
+  const LEATHER = [0x5a3a22, 0x3a2a1e, 0x6a4a2a, 0x2a2420];
+  const FUR = [0x8a8072, 0xc8c2b6, 0x4a4038, 0x6e4a30, 0x2a2624];
+  const LEGS = [0x232a3d, 0x2a2622, 0x1e1e22, 0x3c3a36, 0x4a3a2c];
+  const BREECHES = [0xa89c84, 0x8c8676, 0xb8b0a0, 0x7a7468];
+  api.CUTS = ["robe", "houserobe", "coat", "gown", "tunic", "tabard", "cloak", "halfcape", "sleeveless", "pale"];
+  // which cuts a nature leans to
+  const LEAN = {
+    proud: ["houserobe", "gown", "cloak", "pale"], reckless: ["sleeveless", "coat", "tunic"], bookish: ["robe", "gown", "pale"],
+    pious: ["gown", "tabard", "pale"], ambitious: ["cloak", "halfcape", "coat"], cunning: ["halfcape", "cloak", "coat"],
+    watchful: ["halfcape", "robe", "tunic"], cheerful: ["houserobe", "tabard", "tunic"], charming: ["houserobe", "halfcape", "pale"],
+    timid: ["robe", "gown"], brooding: ["cloak", "robe", "sleeveless"], cruel: ["coat", "halfcape", "houserobe"],
+    kind: ["tunic", "pale", "tabard"], honest: ["tunic", "tabard", "sleeveless"],
+  };
+  let dealt = { all: {}, house: {} };          // what has been dealt this year, so the year is a mixture
+  function dress(look, r, house, traits, fem, cut) {
+    const has = (t) => traits.indexOf(t) >= 0, any = (...ts) => ts.some(has);
+    const pick = (a) => a[Math.floor(r() * a.length)];
+    if (!cut) {
+      const w = {};
+      for (const k of api.CUTS) w[k] = 1;
+      for (const t of traits) for (const k of LEAN[t] || []) w[k] *= 2.2;
+      // no two of a house in the same cut, and no cut on half the year
+      const mine = dealt.house[house.id] || (dealt.house[house.id] = {});
+      for (const k of api.CUTS) w[k] *= (mine[k] ? 0.02 : 1) / (1 + 1.5 * (dealt.all[k] || 0));
+      cut = pickW(r, w);
+      mine[cut] = 1; dealt.all[cut] = (dealt.all[cut] || 0) + 1;
+    }
+    const H = house.lining, D = house.dark, gold = METALS[house.metal][0];
+    const dark = pick(CLOTH.dark), mid = pick(CLOTH.mid), pale = pick(CLOTH.pale), leather = pick(LEATHER);
+    const neutral = (wd, wm, wp) => [dark, mid, pale][pickW(r, [wd, wm, wp])];
+    const style = look.hairStyle, scruffy = any("reckless"), fine = any("proud", "ambitious", "charming");
+    const o = { cut, front: "open" };
+    switch (cut) {
+      case "houserobe":                 // the whole robe in the house's colour
+        o.robe = H; o.robeEdge = D; o.robeLen = r.range(0.9, 1.06);
+        o.mantle = pickW(r, { none: 2, hood: 2, cape: 1 }); o.mantleCol = r() < 0.5 ? pale : dark;
+        if (r() < 0.6) o.facing = o.mantleCol;
+        if (r() < 0.5) o.cuff = o.mantleCol;
+        if (r() < 0.4) o.hemBand = r() < 0.5 ? gold : o.mantleCol;
+        break;
+      case "coat":                      // a short coat over breeches and boots
+        o.robeLen = r.range(0.52, 0.64); o.robe = r() < 0.35 ? D : neutral(3, 2, 0.5); o.mantle = "none"; o.sleeve = "fitted";
+        o.facing = H; o.cuff = H; o.tunicLen = 0.5; o.tallBoots = r() < 0.7;
+        if (o.robe !== D) o.armband = H;
+        if (r() < 0.45) { o.collar = "high"; o.collarCol = H; }
+        break;
+      case "gown":                      // closed down the front and belted, the colour in its trimmings
+        o.front = "closed"; o.robeLen = r.range(0.94, 1.05); o.robe = neutral(3, 2, 1.5);
+        o.belt = r() < 0.6 ? H : leather; o.hemBand = H; o.cuff = H; if (r() < 0.5) o.facing = D;
+        o.mantle = pickW(r, { hood: 1.2, none: 2, cape: 1 }); o.clasp = pickW(r, { buttons: 2, brooch: 1, none: scruffy ? 2 : 0.6 });
+        break;
+      case "tunic": {                   // a belted tunic to the thigh
+        const ours = r() < 0.55;
+        o.front = "closed"; o.robeLen = r.range(0.64, 0.74); o.robe = ours ? H : neutral(2, 2, 1.5); if (ours) o.robeEdge = D;
+        o.belt = leather; o.sleeve = pickW(r, { fitted: 2, rolled: scruffy ? 3 : 0.8, narrow: 1 });
+        if (ours) { o.mantle = "none"; if (r() < 0.5) o.hemBand = r() < 0.5 ? gold : pale; }
+        else { o.hemBand = H; o.cuff = H; o.mantle = r() < 0.4 ? "hood" : "none"; if (o.mantle === "none") o.armband = H; }
+        o.tallBoots = r() < 0.7; o.tunicLen = 0.6; o.clasp = pickW(r, { buttons: 1, none: 1 });
+        break;
+      }
+      case "tabard":                    // the house's colour before and behind, over shirtsleeves
+        o.front = "tabard"; o.robeLen = r.range(0.78, 0.94); o.robe = H; o.robeEdge = D; o.belt = leather;
+        o.hemBand = r() < 0.6 ? gold : pale; o.mark = pick(["stripe", "chevron", "diamond", null]); o.markCol = o.hemBand;
+        o.kimono = r() < 0.6 ? look.kimono : r() < 0.5 ? dark : mid; o.sleeveCol = o.kimono;
+        o.sleeve = pickW(r, { fitted: 2, rolled: scruffy ? 3 : 1, narrow: 1 });
+        o.mantle = "none"; o.clasp = "none"; o.tallBoots = r() < 0.5;
+        break;
+      case "cloak":                     // a long cloak in the colour, over plain clothes
+        o.mantle = "cloak"; o.robe = neutral(2, 2.5, 2);
+        o.robeLen = r() < 0.5 ? r.range(0.56, 0.7) : r.range(0.9, 1.04);
+        if (r() < 0.4) { o.front = "closed"; o.belt = leather; o.clasp = pickW(r, { buttons: 1, none: 1 }); }
+        if (o.robeLen < 0.8) { o.tunicLen = 0.6; o.tallBoots = r() < 0.6; }
+        if (r() < (house.id === "ashgrave" || house.id === "rook" || fine ? 0.6 : 0.3)) o.collar = "fur";
+        break;
+      case "halfcape":                  // a half-cape over one shoulder
+        o.mantle = "half"; o.mantleSide = r() < 0.5 ? -1 : 1; o.robe = neutral(3, 2, 0.6);
+        o.robeLen = r() < 0.6 ? r.range(0.55, 0.72) : r.range(0.9, 1.02);
+        if (r() < 0.35) { o.front = "closed"; o.belt = leather; o.clasp = pickW(r, { buttons: 1, none: 1 }); }
+        o.sleeve = r() < 0.6 ? "fitted" : "narrow";
+        if (o.robeLen < 0.8) { o.tunicLen = 0.6; o.tallBoots = r() < 0.7; }
+        break;
+      case "sleeveless":                // the robe without its sleeves, over shirtsleeves
+        o.sleeveCol = look.kimono; o.sleeve = pickW(r, { rolled: scruffy ? 4 : 1.5, fitted: 1.5, narrow: 1 });
+        o.robe = r() < 0.4 ? D : dark; o.robeLen = r.range(0.8, 1.04); o.facing = H; if (o.robe !== D) o.hemBand = H;
+        o.mantle = pickW(r, { none: 2, hood: 0.8 }); if (r() < 0.6) o.armband = H;
+        break;
+      case "pale":                      // undyed cloth, the colour at mantle, hem and cuff
+        o.robe = pale; o.robeEdge = mid; o.robeLen = r.range(0.9, 1.06); o.mantle = r() < 0.5 ? "hood" : "cape";
+        o.hemBand = H; o.cuff = H; if (r() < 0.6) o.facing = H;
+        break;
+      default:                          // the robe as issued: dark, the house's mantle over it
+        o.robe = r() < 0.6 ? dark : mid; o.robeLen = r.range(0.92, 1.06); o.mantle = r() < 0.55 ? "hood" : "cape";
+        if (r() < 0.4) o.hemBand = H;
+    }
+    const mantle = o.mantle, caped = mantle === "cape" || mantle === "cloak" || mantle === "half";
+    const ours = o.robe === H || o.robe === D;                    // the robe itself is the colour
+    // legs and feet
+    if (look.lower === "skirt") {
+      o.trousers = r() < 0.3 && !ours ? D : pick(LEGS.concat(CLOTH.mid));
+      if (r() < 0.45) o.skirtBand = o.trousers === D ? gold : H;
+      o.tallBoots = false;
+    } else o.trousers = o.tallBoots && r() < 0.6 ? pick(BREECHES) : pick(LEGS);
+    // odds and ends
+    let scarf = look.scarf;
+    if (!o.collar && mantle === "none" && !scarf && style !== "long" && style !== "bob" && r() < (any("cunning", "proud") ? 0.4 : 0.2)) {
+      o.collar = "high"; if (!ours && r() < 0.6) o.collarCol = H;
+    }
+    if (!o.collar && (mantle === "hood" || mantle === "cape") && r() < (house.id === "ashgrave" || house.id === "rook" ? 0.3 : 0.1)) o.collar = "fur";
+    if (o.collar === "fur") o.collarCol = pick(FUR);
+    if (o.collar) scarf = null;
+    if (mantle === "hood" && r() < 0.4) o.mantleTail = r.range(0.6, 1);        // the hood's point hanging down the back
+    if (!o.mark && cut !== "tabard" && !caped && r() < 0.4) { o.mark = pick(["stripe", "chevron", "diamond"]); o.markCol = ours ? (r() < 0.5 ? gold : pale) : H; }
+    if (!caped && style !== "long" && style !== "braid" && r() < (any("bookish", "watchful") ? 0.4 : 0.07)) { o.pack = leather; o.mark = null; }
+    if (o.armband == null && !ours && o.sleeveCol == null && r() < 0.18) o.armband = H;
+    if ((o.sleeve || look.sleeve) === "fitted" && r() < (any("reckless", "cruel") || house.skill === "blade" ? 0.5 : 0.2)) o.bracer = leather;
+    if ((mantle === "none" || mantle === "half") && r() < (any("reckless", "cruel") || house.skill === "blade" ? 0.3 : 0.06)) o.pauldron = r() < 0.6 ? leather : METALS[house.metal][1];
+    if (style !== "tousled" && r() < (any("bookish", "pious", "proud") ? 0.22 : 0.08)) { o.hat = "cap"; o.hatCol = r() < 0.7 ? H : dark; }
+    else if (fem && (style === "tail" || style === "braid" || style === "long" || style === "bob") && r() < (any("charming", "cheerful", "proud") ? 0.5 : 0.25)) { o.hat = "bow"; o.hatCol = H; }
+    if (look.satchel && o.front !== "open" && o.belt == null) o.belt = leather;
+    // whatever else, the colour must show: if it is only in the lining, a scarf and a band of it
+    if (!ours && (mantle === "none" || o.mantleCol != null) && o.facing !== H && o.hemBand !== H) {
+      o.armband = H; if (!o.collar) scarf = H;
+    }
+    o.scarf = scarf;
+    return Object.assign(look, o);
+  }
+  // a look dressed in a cut of your choosing (the same every time, for the one who chooses)
+  api.dressAs = (look, cut, house, traits) => dress(look, GW.rng(9173 + api.CUTS.indexOf(cut) * 131), house, traits || [], false, cut);
 
   // a patron god: most pray to the one who looks after what they're good at
   api.GODS = ["vael", "ismene", "sarth", "aune", "bellwarden"];
@@ -211,6 +352,7 @@ GW.cast = (function () {
   api.generate = function (seed) {
     const r = GW.rng((seed ^ 0x5bd1e995) >>> 0);
     const students = [], used = new Set();
+    dealt = { all: {}, house: {} };
     if (GW.state.me && GW.state.me.first) used.add(GW.state.me.first);     // nobody else in the year has your name
     let id = 0;
     for (const house of api.HOUSES) {

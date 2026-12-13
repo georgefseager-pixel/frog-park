@@ -17,6 +17,7 @@ GW.player = (function () {
     scene0 = scene;
     model = GW.anim.build(look || {});
     rig = GW.anim.create(model);
+    GW.anim.temper(rig, ["honest", "watchful"], 1);
     api.meshCount = model.userData.meshes.length;
     glow.length = 0;
     model.traverse(o => {
@@ -65,6 +66,9 @@ GW.player = (function () {
   api.face = function (dt, x, z) {
     api.yaw += GW.angleDelta(api.yaw, Math.atan2(x - api.pos.x, z - api.pos.z)) * GW.ease(7, dt);
     api.speed = GW.lerp(api.speed, 0, GW.ease(12, dt));
+    // turning to someone to speak: a greeting
+    if (sinceFace > 2.5 && !api.held) GW.anim.play(rig, "greet");
+    sinceFace = 0; facing = true;
     pose(dt);
   };
 
@@ -75,9 +79,16 @@ GW.player = (function () {
   };
   api.idle = function (dt) { api.speed = 0; pose(dt); };
 
+  const opts = { pose: "stand", seatY: undefined, heading: 0, listen: 0 };
+  let sinceFace = 9, facing = false;
   function pose(dt) {
     const h = api.held;
-    const bob = GW.anim.update(rig, dt, api.speed, h ? { pose: h.pose, seatY: h.seatY, gesture: h.pose === "spar" ? 0 : 0 } : undefined);
+    sinceFace += dt;
+    // seated in the hall at a mealtime: at the plate, not hands in the lap
+    opts.pose = !h ? "stand" : h.pose === "sit" && GW.world.current.id === "hall" && GW.day.mealtime() ? "eat" : h.pose;
+    opts.seatY = h ? h.seatY : undefined; opts.heading = api.yaw; opts.listen = facing ? 1 : 0;
+    facing = false;
+    const bob = GW.anim.update(rig, dt, api.speed, opts);
     model.position.set(api.pos.x, api.pos.y + bob, api.pos.z);
     model.rotation.y = api.yaw;
   }

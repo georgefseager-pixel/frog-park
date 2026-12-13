@@ -80,14 +80,15 @@ GW.blood = (function () {
 
   // ---------- Who can see you ----------
   // students and staff close enough to see what you do now (except those named)
-  api.watchers = function (except) {
+  api.hides = (place) => HIDES[place] || [];
+  api.watchers = function (except, range) {
     except = except || [];
     const p = GW.player.pos, out = { students: [], staff: 0 };
     for (const a of GW.people.actors) {
       if (!a.model || a.hidden > 0 || a.leaving || except.indexOf(a.id) >= 0) continue;
-      if (dist(a.pos, p) < 15) out.students.push(a.id);
+      if (dist(a.pos, p) < (range || 15)) out.students.push(a.id);
     }
-    for (const a of GW.staff.actors) if (a.model && a.model.visible !== false && dist(a.pos, p) < 16) out.staff++;
+    for (const a of GW.staff.actors) if (a.model && a.model.visible !== false && dist(a.pos, p) < (range ? range + 2 : 16)) out.staff++;
     return out;
   };
   // would this witness keep quiet about you?
@@ -152,7 +153,7 @@ GW.blood = (function () {
   function aftermath(at, w, title, lines) {
     const done = () => { GW.setMode("card"); GW.ui.openCard(title, lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } }); };
     const near = GW.people.actors.some(a => a.model && !(a.hidden > 0) && Math.hypot(a.pos.x - at.x, a.pos.z - at.z) < 24);
-    if (!near) return done();
+    if (!near || (w && w.quiet && !w.students.length && !w.staff)) return done();       // tucked away, and nobody near enough to know
     GW.people.react(at, w ? w.students : []);
     GW.setMode("busy");
     // the camera stands back so you can see them
@@ -162,13 +163,17 @@ GW.blood = (function () {
 
   // ---------- You, with the knife ----------
   // after "Do it" in a conversation: the struggle decides
-  api.attack = function (a) {
-    const st = a.st, me = GW.state.skills, w = api.watchers([a.id]);
+  // o.betray: they came away with you because they trusted you, and never see it coming;
+  // o.range: tucked away somewhere, only those close by can see
+  api.attack = function (a, o) {
+    o = o || {};
+    const st = a.st, me = GW.state.skills, w = api.watchers([a.id], o.range);
+    w.quiet = !!o.range;
     GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
     GW.player.hold(null);
     GW.games.start("struggle", {
-      mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - (GW.talk.bond(a.id).fear || 0) * 2,
-      title: "The knife", sub: st.full, how: L().attackHow,
+      mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - (GW.talk.bond(a.id).fear || 0) * 2 - (o.betray ? 7 : 0),
+      title: o.betray ? "The knife, and a friend's back" : "The knife", sub: st.full, how: L().attackHow,
       onDone: (score) => {
         GW.ui.show("hud", true);
         if (score >= 0.5) killed(a, w); else botched(a, w);
@@ -183,6 +188,8 @@ GW.blood = (function () {
     S().bloody = GW.state.day; S().knifeBloody = true;
     GW.fx.play("dread"); GW.fx.flash("#5a0a10", 0.7); GW.fx.shake(0.5); GW.fx.pulse();
     const c = open(id, rec, w.students);
+    // they were last seen walking off with you
+    if (a.lured && a.lured.day === GW.state.day) c.lured = a.lured.seen.filter(k => !api.isDead(k) && w.students.indexOf(k) < 0);
     GW.bonds.remember(id, "You killed them.");
     showBody(id);
     // a master who sees it acts at once
@@ -664,6 +671,11 @@ GW.blood = (function () {
         if (w.lie && !w.reported && !api.isDead(w.id)) {
           if (c.staffSaw || tells >= 2) add(12, sub(L().ev.lieFailed)); else add(tells ? -25 : -35, sub(L().ev.lie));
         }
+      }
+      if (c.lured) {
+        const live = c.lured.filter(k => !api.isDead(k) && api.stance(k, c.victim) !== "lie" && api.stance(k, c.victim) !== "afraid");
+        if (live.length) add(live.length > 1 ? 24 : 16, L().ev.lured.replace("{w}", live.length === 1 ? GW.cast.byId[live[0]].full : live.length + " people").replace(/\{v\}/g, vn));
+        else add(-6, L().ev.luredUnseen.replace(/\{v\}/g, vn));
       }
       if (c.staffSaw) add(90, L().ev[c.how === "ring" ? "staffRing" : "staff"].replace("{v}", vn));
       if (c.attempt) add(85, L().ev.attempt.replace("{v}", V.full));

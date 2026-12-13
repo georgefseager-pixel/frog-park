@@ -151,6 +151,8 @@ GW.create = (function () {
     words("Worn", [["tousled", "Tousled"], ["swept", "Swept"], ["crop", "Cropped"], ["tail", "Tied back"], ["long", "Long"], ["bob", "Bob"], ["braid", "Braided"]], "style");
     words("Face", [["fine", "Fine"], ["sharp", "Sharp"], ["strong", "Strong"], ["soft", "Soft"], ["long", "Long"]], "face");
     swatches("Eyes", Object.keys(C.EYES), (k) => "radial-gradient(circle, " + C.EYES[k][0] + " 20%, " + C.EYES[k][1] + " 60%, " + C.EYES[k][2] + ")", "eye");
+    words("Outfit", [[undefined, "As issued"], ["houserobe", "House robe"], ["pale", "Undyed robe"], ["gown", "Gown"], ["coat", "Short coat"], ["tunic", "Tunic"],
+      ["tabard", "Tabard"], ["cloak", "Cloak"], ["halfcape", "Half-cape"], ["sleeveless", "Sleeveless"]], "outfit");
     words("Dress", [["trousers", "Trousers"], ["skirt", "Hakama"]], "lower");
     words("Build", GW.year.BUILDS.map((b, i) => [i, b.name]), "build");
     words("Spectacles", [["none", "None"], ["round", "Round"], ["half", "Half-moon"]], "specs");
