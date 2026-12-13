@@ -1472,7 +1472,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261213091506';
+window.LW_BUILD = '20261213101914';
 </script>
 <script>
 window.__A = [];
@@ -8030,10 +8030,11 @@ const SKEY = slotKey('lw-story-1', SLOT);
 // step: new, town, fungus, end (George has gone), north (the way north is open), forest, friggle (Friggle has joined),
 // deep (the deep woods), burrow (the old rabbit burrow), rae (Rae has joined).
 // wild: the spored folk Rosie has freed. clean: the places whose spores have gone. chests: treasure chests opened.
-const SV0 = () => ({ step: 'new', saved: [], wild: [], decks: ['frog'], load: null, tutorial: false,
+const SV0 = () => ({ step: 'new', saved: [], wild: [], decks: ['frog'], load: null, tutorial: false, palRule: 1,
   unlocks: { leaders: [], sides: ['tadpole'] } });
 let SV = SV0();
-function sload() { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); return v && v.step ? Object.assign(SV0(), v) : null; } catch (err) { return null; } }
+// palRule 0: a save from before Leader cards counted towards the deck (see palSync)
+function sload() { try { const v = JSON.parse(localStorage.getItem(SKEY) || 'null'); return v && v.step ? Object.assign(SV0(), v, 'palRule' in v ? {} : { palRule: 0 }) : null; } catch (err) { return null; } }
 // reach: the furthest point of the story so far (step is only where she is, and goes back when she revisits an early map)
 const REACH = ['new', 'town', 'fungus', 'end', 'north', 'forest', 'friggle', 'deep', 'burrow', 'rae', 'city', 'tandy', 'mountain', 'fraggle', 'east', 'chupi', 'field', 'flopsy', 'beach', 'ducky', 'far', 'desert', 'toads', 'temple', 'flute', 'glen', 'lab'];
 function reachOf(sv) {
@@ -8176,41 +8177,60 @@ function starterOf(f) { return STORY_STARTERS[f] || STARTERS[f]; }
 function countIn(list, id) { let n = 0; for (const x of list) if (x === id) n++; return n; }
 // How many copies of a card Rosie has for a deck (the starter's own, plus her collection from packs and the shop), and how
 // many of them the deck may hold: 2 of a Common, 1 of a Rare or Unique, and always as many as the starter came with.
-function deckHave(f, id) { return countIn(starterOf(f), id) + ((cfg.collection && cfg.collection[id]) || 0); }
+function deckHave(f, id) { return CARDS[id].story ? (deckPals(f).includes(id) ? 1 : 0) : countIn(starterOf(f), id) + ((cfg.collection && cfg.collection[id]) || 0); }
 function deckCap(f, id) { return Math.min(deckHave(f, id), Math.max(LIMIT[CARDS[id].rarity] || 1, countIn(starterOf(f), id))); }
 // the part of a deck Rosie can change, kept legal whatever the save says
 function deckBase(f) {
   const st = starterOf(f), c = SV.custom && SV.custom[f];
   if (!Array.isArray(c)) return st;
-  const out = [], n = {}; let leg = 0;
+  const out = [], n = {}; let leg = 0, lk = 0;
   for (const id of c) {
+    if (CARDS[id] && CARDS[id].story && !deckPals(f).includes(id) && CARDS[id].faction === f) { lk++; continue; }   // a Leader held in the lab: keeps the place
     const d = CARDS[id];
-    if (!d || d.story || (d.faction !== f && d.faction !== 'neutral' && d.faction !== 'spore' && !st.includes(id)) || (n[id] || 0) >= deckCap(f, id)) continue;
+    if (!d || (d.story && !deckPals(f).includes(id)) || (d.faction !== f && d.faction !== 'neutral' && d.faction !== 'spore' && !st.includes(id)) || (n[id] || 0) >= deckCap(f, id)) continue;
     if (d.rarity === 'L' && !n[id]) { if (leg >= UNIQUE_MAX) continue; leg++; }
     n[id] = (n[id] || 0) + 1; out.push(id);
   }
-  return out.length >= DECK_MIN && out.length <= DECK_MAX ? out : st;
+  return out.length + lk >= DECK_MIN && out.length + lk <= DECK_MAX ? out : st;
 }
-// The Leaders' own cards. Each is a Unique, and counts towards the deck's three, but sits on top of the 20 to 30 cards she
-// builds. When a Leader joins, their card goes in if the deck has room for another Unique; Rosie can take it out, or put
-// it in later, in the deck editor. SV.pals[f] = { in: the ones in, seen: the ones already offered a place }.
-const uniqBase = f => new Set(deckBase(f).filter(id => CARDS[id].rarity === 'L')).size;
-function palsIn(f) {
-  const pals = deckPals(f), st = (SV.pals && SV.pals[f]) || { in: [], seen: [] }, inn = st.in.slice(), seen = st.seen.slice(), bu = uniqBase(f);
-  let ch = false;
-  const act = () => inn.filter(id => pals.includes(id));
-  for (const id of pals) if (!seen.includes(id)) { seen.push(id); ch = true; if (bu + act().length < UNIQUE_MAX) inn.push(id); }
-  for (let a = act(); bu + a.length > UNIQUE_MAX; a = act()) { inn.splice(inn.lastIndexOf(a[a.length - 1]), 1); ch = true; }
-  if (ch) { SV.pals = Object.assign({}, SV.pals); SV.pals[f] = { in: inn, seen }; }
-  return act();
+// Leader cards in her deck whose Leader is held for now (Rae and Flopsy, in Willow's lab): out of play, but kept in the save
+const lockedIn = f => ((SV.custom && SV.custom[f]) || []).filter(id => CARDS[id] && CARDS[id].story && CARDS[id].faction === f && !deckPals(f).includes(id));
+// The Leaders' own cards are cards like any other: they count towards the 20 to 30 and the three Uniques, and Rosie can
+// take them out or put them back in the deck editor. When a Leader joins, their card goes into the deck if it fits under
+// both limits. SV.palSeen[f]: the Leader cards already offered a place, so one she takes out stays out.
+const uniqIn = list => new Set(list.filter(id => CARDS[id].rarity === 'L')).size;
+function palSync(f) {
+  if (!SV.palRule) { SV.palRule = 1; for (const g of ['frog', 'rabbit', 'mouse']) palSync1(g, true); }
+  palSync1(f, false);
 }
-function storyDeck(f) { return deckBase(f).concat(palsIn(f)); }
+function palSync1(f, legacy) {
+  const pals = deckPals(f), old = SV.pals && SV.pals[f];   // SV.pals: the short-lived build where they sat on top of the deck
+  const seen = (SV.palSeen && SV.palSeen[f]) || (old && old.seen) || [];
+  if (!old && pals.every(id => seen.includes(id))) return;
+  // A save from before this rule (when Leader cards sat on top of the deck) keeps its Leader cards in: they push out pack
+  // Uniques, then her newest ordinary cards, to make room. From then on a new Leader's card goes in only if it fits.
+  const held = lockedIn(f), base = deckBase(f).slice(), now = seen.slice(), size = () => base.length + held.length;
+  const dropLast = test => { for (let i = base.length - 1; i >= 0; i--) if (test(CARDS[base[i]])) { base.splice(i, 1); return true; } return false; };
+  for (const id of pals) {
+    const want = old ? old.in.includes(id) || !old.seen.includes(id) : !seen.includes(id);
+    if (!now.includes(id)) now.push(id);
+    if (!want || base.includes(id)) continue;
+    if (legacy && uniqIn(base) >= UNIQUE_MAX) dropLast(d => d.rarity === 'L' && !d.story);
+    if (legacy && size() >= DECK_MAX) dropLast(d => d.rarity !== 'L' && !d.story);
+    if (size() < DECK_MAX && uniqIn(base.concat(held)) < UNIQUE_MAX) base.push(id);
+  }
+  SV.palSeen = Object.assign({}, SV.palSeen); SV.palSeen[f] = now;
+  if (old) { SV.pals = Object.assign({}, SV.pals); delete SV.pals[f]; }
+  if (base.join() !== deckBase(f).join()) { SV.custom = Object.assign({}, SV.custom); SV.custom[f] = base.concat(held); }
+}
+// Tandy & Maus lend a hand in the Data fight before they've joined: their card comes along for that one game.
+function storyDeck(f) { palSync(f); const b = deckBase(f); return f === 'mouse' && W.tmHelp && !SV.tandy && !b.includes('tandy_maus') ? b.concat('tandy_maus') : b; }
 // Said when a Leader joins: whether their card made it into the deck.
-const palCardLine = (id, f) => palsIn(f).includes(id) ? `${CARDS[id].name}'s own card, one of a kind, is in the ${FACTIONS[f].name} deck too.`
-  : `${CARDS[id].name}'s own card, one of a kind, is yours too. The ${FACTIONS[f].name} deck already has ${UNIQUE_MAX} Uniques, so swap it in from the Deck menu if you like.`;
+const palCardLine = (id, f) => storyDeck(f).includes(id) ? `${CARDS[id].name}'s own card, one of a kind, is in the ${FACTIONS[f].name} deck too.`
+  : `${CARDS[id].name}'s own card, one of a kind, is yours too. There's no room for it in the ${FACTIONS[f].name} deck right now (${DECK_MAX} cards and ${UNIQUE_MAX} Uniques at most), so swap it in from the Deck menu if you like.`;
 function deckPals(f) {
   const base = [];
-  return f === 'frog' ? base.concat(SV.friggle ? ['friggle_fraggle'] : [], SV.fraggle ? ['fraggle_friggle'] : [], SV.gecko ? ['gecko'] : [], SV.zombiCard ? ['zombiggle_frog'] : []) : f === 'rabbit' ? base.concat(SV.rae && !leaderLocked('rabbit_warden') ? ['rae_rabbit'] : [], SV.flopsy && !leaderLocked('rabbit_sage') ? ['flopsy_flora'] : [], SV.willow && !leaderLocked('rabbit_champion') ? ['willow'] : []) : f === 'mouse' ? base.concat(SV.tandy || W.tmHelp ? ['tandy_maus'] : [], SV.ratty ? ['ratty'] : [], SV.chupi ? ['chupi'] : []) : base;
+  return f === 'frog' ? base.concat(SV.friggle ? ['friggle_fraggle'] : [], SV.fraggle ? ['fraggle_friggle'] : [], SV.gecko ? ['gecko'] : [], SV.zombiCard ? ['zombiggle_frog'] : []) : f === 'rabbit' ? base.concat(SV.rae && !leaderLocked('rabbit_warden') ? ['rae_rabbit'] : [], SV.flopsy && !leaderLocked('rabbit_sage') ? ['flopsy_flora'] : [], SV.willow && !leaderLocked('rabbit_champion') ? ['willow'] : []) : f === 'mouse' ? base.concat(SV.tandy ? ['tandy_maus'] : [], SV.ratty ? ['ratty'] : [], SV.chupi ? ['chupi'] : []) : base;
 }
 
 // ---------- tutorial coach, drawn over the battle screen ----------
@@ -15097,15 +15117,15 @@ function dkFound(k) {
 // story.js (deckCap, deckBase): 20 to 30 cards, 2 of a Common, 1 of a Rare or Unique, 3 Uniques at most, the Leaders' own cards included.
 function edIds(f) {
   const st = starterOf(f);
-  return Object.keys(CARDS).filter(id => !CARDS[id].story && deckHave(f, id) > 0 && (CARDS[id].faction === f || isWildish(CARDS[id]) || st.includes(id)))
+  return Object.keys(CARDS).filter(id => (!CARDS[id].story || deckPals(f).includes(id)) && deckHave(f, id) > 0 && (CARDS[id].faction === f || isWildish(CARDS[id]) || st.includes(id)))
     .sort((a, b) => isWildish(CARDS[a]) - isWildish(CARDS[b]) || CARDS[a].cost.n - CARDS[b].cost.n || CARDS[a].name.localeCompare(CARDS[b].name));
 }
 // copies she has that could still go in
 function edSpare(f) { const base = deckBase(f); return edIds(f).reduce((n, id) => n + Math.max(0, deckCap(f, id) - countIn(base, id)), 0); }
-const edN = (f, id, base) => CARDS[id].story ? (palsIn(f).includes(id) ? 1 : 0) : countIn(base, id);
-const edUniq = f => new Set(storyDeck(f).filter(x => CARDS[x].rarity === 'L')).size;
+const edN = (f, id, base) => countIn(base, id);
+const edUniq = f => uniqIn(deckBase(f).concat(lockedIn(f)));
 const UNIQ_FULL = `${UNIQUE_MAX} Unique cards to a deck, Leaders' cards included. Take one out first.`;
-const edCap = (f, id) => CARDS[id].story ? 1 : deckCap(f, id);
+const edCap = (f, id) => deckCap(f, id);
 function edTile(f, id, base) {
   const n = edN(f, id, base), cap = edCap(f, id), isNew = !CARDS[id].story && !starterOf(f).includes(id);
   return `<div class="ed ${n ? 'in' : ''}" data-id="${id}"><button class="dc" data-p="dexPick" data-v="${id}" aria-label="${esc(CARDS[id].name)}">${packCardHTML(CARDS[id])}${isNew ? '<i class="nw">New</i>' : ''}</button>
@@ -15114,20 +15134,21 @@ function edTile(f, id, base) {
 const andList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a.join('');
 // the summary at the top of the editor: how full the deck is, against the 20 to 30 it must hold, and what's in it
 function edSum(f) {
-  const base = deckBase(f), n = base.length, room = DECK_MAX - n;
-  return `<div class="es-top"><span class="es-n"><b>${n}</b><small>of ${DECK_MAX}</small></span><span class="es-say">${room ? `Room for ${room} more` : 'Full up!'}${n === DECK_MIN ? '<small>Can\'t go lower</small>' : ''}</span></div>
+  const base = deckBase(f), held = lockedIn(f).length, n = base.length + held, room = DECK_MAX - n;
+  return `<div class="es-top"><span class="es-n"><b>${n}</b><small>of ${DECK_MAX}</small></span><span class="es-say">${room ? `Room for ${room} more` : 'Full up!'}${n === DECK_MIN ? '<small>Can\'t go lower</small>' : ''}${held ? `<small>${held} Leader card${held > 1 ? 's' : ''} away for now</small>` : ''}</span></div>
     <div class="ds-bar es-bar" role="img" aria-label="${n} cards, ${DECK_MIN} to ${DECK_MAX} allowed"><i class="g" style="width:${(100 * n / DECK_MAX).toFixed(1)}%"></i><i class="mn" style="left:${(100 * DECK_MIN / DECK_MAX).toFixed(1)}%"></i></div>
     <div class="es-scale" style="--mn:${(100 * DECK_MIN / DECK_MAX).toFixed(1)}%"><small>${DECK_MIN} at least</small></div>
     ${deckStats(f, storyDeck(f))}`;
 }
 function pmEdit() {
+  palSync(SV.load.deck);
   const f = SV.load.deck, base = deckBase(f), ids = edIds(f);
-  const pals = deckPals(f), all = pals.concat(ids);
+  const pals = deckPals(f), all = ids;
   const bands = DK_BANDS.map(([k]) => [k, all.filter(id => dkBand(CARDS[id]) === k)]).filter(b => b[1].length);
-  return `<div class="pm-top"><button class="pm-back" data-p="deck" aria-label="Back">←</button><h2>${esc(FACTIONS[f].name)} deck</h2><span class="ed-n"><b>${base.length}</b><small>/${DECK_MAX}</small></span></div>
+  return `<div class="pm-top"><button class="pm-back" data-p="deck" aria-label="Back">←</button><h2>${esc(FACTIONS[f].name)} deck</h2><span class="ed-n"><b>${base.length + lockedIn(f).length}</b><small>/${DECK_MAX}</small></span></div>
     <section class="pm-card dex-sum ed-sum"><div class="es-live">${edSum(f)}</div>
       ${bands.length > 1 ? `<nav class="ds-jump">${bands.map(([k]) => `<button class="j-${k === 'c' ? f : k === 'w' ? 'neutral' : k === 'p' ? 'spore' : k === 's' ? 'ld' : 'uq'}" data-p="dexJump" data-v="ed-${k}">${dkBandName(k, f)}</button>`).join('')}</nav>` : ''}
-      <p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out.${pals.length ? ` Leader cards go on top of the 30, but count as Uniques: ${UNIQUE_MAX} to a deck.` : ''} Tap a card to see it big.</p></section>
+      <p class="ed-how">Tap <b>+</b> to put a card in and <b>−</b> to take one out.${pals.length ? ` Leader cards count as Uniques: ${UNIQUE_MAX} to a deck.` : ''} Tap a card to see it big.</p></section>
     ${bands.map(([k, list]) => `<section class="pm-card dxs eds eds-${k}" id="dxs-ed-${k}"><div class="dx-band b-${k}">${dkBandIcon(k)}${dkBandName(k, f)}<small class="eds-n">${edBandN(f, base, list)}</small></div>
       <div class="ed-grid">${list.map(id => edTile(f, id, base)).join('')}</div></section>`).join('')}
     <footer class="pm-ft"><button class="btn sm" data-p="edReset">Back to the deck I started with</button></footer>`;
@@ -15135,34 +15156,27 @@ function pmEdit() {
 const edBandN = (f, base, list) => `<b>${list.reduce((n, id) => n + edN(f, id, base), 0)}</b> in`;
 function edChange(id, by) {
   const f = SV.load.deck;
-  if (CARDS[id].story) {   // a Leader's own card: in or out
-    const on = palsIn(f).includes(id), st = (SV.pals && SV.pals[f]) || { in: [], seen: [] };
-    if (by > 0) { if (on) return; if (edUniq(f) >= UNIQUE_MAX) return toast(UNIQ_FULL); st.in = st.in.concat(id); }
-    else { if (!on) return; st.in = st.in.filter(x => x !== id); }
-    SV.pals = Object.assign({}, SV.pals); SV.pals[f] = { in: st.in, seen: st.seen };
-    ssave(); sfx(by > 0 ? 'select' : 'deselect'); return edSync(id);
-  }
-  const base = deckBase(f).slice(), n = countIn(base, id);
+  const base = deckBase(f).slice(), n = countIn(base, id), held = lockedIn(f);   // held: Leader cards kept for later (see story.js)
   if (by > 0) {
     if (n >= deckCap(f, id)) return toast(deckHave(f, id) > n ? `Only ${n} of ${CARDS[id].name} to a deck.` : 'That\'s every copy you have.');
-    if (base.length >= DECK_MAX) return toast(`A deck holds ${DECK_MAX} cards at most. Take one out first.`);
+    if (base.length + held.length >= DECK_MAX) return toast(`A deck holds ${DECK_MAX} cards at most. Take one out first.`);
     if (CARDS[id].rarity === 'L' && !n && edUniq(f) >= UNIQUE_MAX) return toast(UNIQ_FULL);
     base.push(id);
   } else {
     if (!n) return;
-    if (base.length <= DECK_MIN) return toast(`A deck needs ${DECK_MIN} cards. Put another in first.`);
+    if (base.length + held.length <= DECK_MIN) return toast(`A deck needs ${DECK_MIN} cards. Put another in first.`);
     base.splice(base.lastIndexOf(id), 1);
   }
-  const st = starterOf(f), same = base.length === st.length && [...new Set(base)].every(x => countIn(base, x) === countIn(st, x));
+  const st = starterOf(f), same = !held.length && base.length === st.length && [...new Set(base)].every(x => countIn(base, x) === countIn(st, x));
   SV.custom = Object.assign({}, SV.custom);
-  if (same) delete SV.custom[f]; else SV.custom[f] = base;
+  if (same) delete SV.custom[f]; else SV.custom[f] = base.concat(held);
   ssave(); sfx(by > 0 ? 'select' : 'deselect');
   edSync(id);
 }
 // update the counters in place, so the page doesn't jump or flicker
 function edSync(id) {
   const f = SV.load.deck, base = deckBase(f), page = PM.host.querySelector('.pm-page:last-child');
-  const nEl = page.querySelector('.ed-n b'); if (nEl) { nEl.textContent = base.length; boing(nEl, 0.4); }
+  const nEl = page.querySelector('.ed-n b'); if (nEl) { nEl.textContent = base.length + lockedIn(f).length; boing(nEl, 0.4); }
   const sum = page.querySelector('.es-live'); if (sum) sum.innerHTML = edSum(f);
   page.querySelectorAll('.eds').forEach(sec => { const n = sec.querySelector('.eds-n'); if (n) n.innerHTML = edBandN(f, base, [...sec.querySelectorAll('.ed')].map(e => e.dataset.id)); });
   page.querySelectorAll('.ed').forEach(el => {
@@ -15253,7 +15267,7 @@ function pmClick(ev) {
     case 'dex': case 'edit': sfx('select'); boing(b, 0.3); return pmShow(k, 1);
     case 'edAdd': return edChange(v, 1);
     case 'edSub': return edChange(v, -1);
-    case 'edReset': SV.custom = Object.assign({}, SV.custom); delete SV.custom[SV.load.deck]; SV.pals = Object.assign({}, SV.pals); delete SV.pals[SV.load.deck]; ssave(); sfx('deselect'); return pmRefresh();
+    case 'edReset': SV.custom = Object.assign({}, SV.custom); delete SV.custom[SV.load.deck]; SV.palSeen = Object.assign({}, SV.palSeen); delete SV.palSeen[SV.load.deck]; palSync(SV.load.deck); ssave(); sfx('deselect'); return pmRefresh();
     case 'packs': sfx('select'); boing(b, 0.3); return openPacks();
     case 'pickDeck': if (deckLocked(v)) return sfx('deny'); SV.load.deck = v; ssave(); sfx('select'); return pmRefresh();
     case 'pickLeader': if (!LEADERS[v] || !SV.unlocks.leaders.includes(v) || leaderLocked(v)) return; SV.load.leaderBy[LEADERS[v].faction] = v; ssave(); sfx('select'); partySync(true); return pmRefresh();
