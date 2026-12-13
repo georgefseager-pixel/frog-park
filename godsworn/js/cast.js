@@ -23,7 +23,17 @@ GW.cast = (function () {
   const HAIR = {
     black: "#1d1819", darkBrown: "#2e2320", brown: "#46352c", chestnut: "#5a3524", auburn: "#6e3220",
     ginger: "#9a5230", darkBlond: "#8a7048", blond: "#b89d68", platinum: "#cfc6b4", ash: "#7d776f",
+    // the uncanny colours: god-touched, the year says, or dyed to look it
+    snow: "#eceae4", silver: "#b9c0cc", ice: "#9fd0ea", sky: "#4f9fe0", midnight: "#2d3d8e", violet: "#6c3fb0",
+    lavender: "#ae94dc", rose: "#e889b4", magenta: "#c02d86", crimson: "#a81f30", teal: "#21958f", mint: "#7fd3b2",
   };
+  const UNCANNY = ["snow", "silver", "ice", "sky", "midnight", "violet", "lavender", "rose", "magenta", "crimson", "teal", "mint"];
+  const PALE = { platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1 };
+  // brows take the hair colour, darker (pale and bright colours rather less so)
+  function browFor(hairName) {
+    const b = new THREE.Color(HAIR[hairName] || HAIR.brown).multiplyScalar(PALE[hairName] ? 0.72 : 0.63);
+    return "#" + b.getHexString();
+  }
   const EYES = {
     grey: ["#8d989d", "#59646a", "#2e3438", "#1e2225"], blue: ["#9ab3cc", "#4f6f93", "#2a3c55", "#1a2230"],
     green: ["#9fb08a", "#5c7150", "#33402c", "#1d241a"], hazel: ["#b39a6a", "#7a6540", "#45381f", "#241d10"],
@@ -84,7 +94,7 @@ GW.cast = (function () {
     "morrow:rook": -1, "thornwick:corvane": 1, "thornwick:aurel": -1, "aurel:pell": -1, "pell:rook": 1, "morrow:ashgrave": 1, "corvane:aurel": -1 };
   api.feeling = (a, b) => a === b ? 0 : FEELING[a + ":" + b] || FEELING[b + ":" + a] || 0;
   // the palettes, for choosing your own look
-  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS;
+  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS; api.UNCANNY = UNCANNY; api.browFor = browFor;
 
   // personalities: each student has two, the first louder than the second
   api.TRAITS = ["proud", "cruel", "kind", "cunning", "cheerful", "timid", "ambitious", "pious",
@@ -149,9 +159,7 @@ GW.cast = (function () {
       width: fem ? r.range(0.9, 0.98) : masc ? r.range(1.0, 1.1) : r.range(0.93, 1.03),
       faceSize: 512, seed: Math.floor(r() * 100000),
     };
-    // brows take the hair colour, darker
-    const b = new THREE.Color(look.hair).multiplyScalar(hairName === "platinum" || hairName === "blond" ? 0.7 : 0.63);
-    look.brow = "#" + b.getHexString();
+    look.brow = browFor(hairName);
     return look;
   }
 
@@ -188,6 +196,9 @@ GW.cast = (function () {
           selfLine: Math.floor(r() * 2), rumour: Math.floor(r() * 1000),
         };
         st.look = makeLook(r, house, gender, traits);
+        // about one in four wears an uncanny colour (its own stream, so the deal above is unchanged)
+        const ur = GW.rng((seed ^ (st.id * 40503 + 7717)) >>> 0);
+        if (ur() < 0.27) { const hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
         // skills, out of 100: a house's habits, a personality's, and luck
         const sk = {};
         for (const k of api.SKILLS) sk[k] = 8 + Math.floor(r() * 8) + (house.skill === k ? 6 : 0);

@@ -75,8 +75,7 @@ GW.year = (function () {
     const l = Object.assign({}, api.DEFAULT_LOOK, me.look), b = api.BUILDS[l.build] || api.BUILDS[1];
     look.skin = C.SKIN[l.skin] || C.SKIN[1]; look.hair = C.HAIR[l.hair] || C.HAIR.brown; look.hairStyle = l.style;
     look.eye = C.EYES[l.eye] || C.EYES.grey; look.lower = l.lower; look.height = b.h; look.width = b.w;
-    const br = new THREE.Color(look.hair).multiplyScalar(l.hair === "platinum" || l.hair === "blond" ? 0.7 : 0.63);
-    look.brow = "#" + br.getHexString();
+    look.brow = C.browFor(C.HAIR[l.hair] ? l.hair : "brown");
     return look;
   };
 

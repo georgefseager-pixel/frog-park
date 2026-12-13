@@ -40,6 +40,7 @@ GW.school = (function () {
   // which lesson a section has (null outside lesson blocks)
   api.lesson = function (day, block, section) {
     if (block !== B.morning && block !== B.afternoon) return null;
+    if (day <= 1) return null;                                   // the day everyone arrives: no lessons yet
     if (GW.year.isTrial(day, block)) return null;                // the last afternoon of a term: the trial
     const pair = ROUND[(day - 1) % ROUND.length];
     const i = block === B.morning ? 0 : 1;
@@ -54,6 +55,8 @@ GW.school = (function () {
     4: [["hall", "meal", 58], ["quad", "free", 30], ["library", "free", 12]],
     5: [["quad", "free", 34], ["library", "free", 15], ["dorm", "free", 18], ["hall", "free", 10], ["room", "", 23]],
   };
+  // the first afternoon: the year arriving, finding their rooms, looking about
+  PLAN[1] = PLAN[3] = [["quad", "free", 42], ["dorm", "free", 24], ["hall", "free", 14], ["library", "free", 8], ["room", "", 12]];
   const pickW = (r, list) => {
     let t = 0; for (const e of list) t += e[2];
     let x = r() * t;
@@ -127,6 +130,7 @@ GW.school = (function () {
       const l = api.myLesson(day, b);
       if (l) return { text: "Next: " + api.SUBJECT[l].name + " at the " + GW.BELLS[b].name.toLowerCase() + " bell", place: null };
     }
+    if (day <= 1 && block <= B.afternoon) return { text: "Settle in · lessons begin tomorrow", place: null };
     if (block === B.dusk || block === B.midday || block === B.dawn) return { text: "The hall is serving", place: null };
     return { text: "Your time is your own", place: null };
   };
