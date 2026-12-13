@@ -91,19 +91,19 @@ GW.hearts = (function () {
     const st = a.st, b = bond(a.id), s = S(), k = K();
     if (!b.met) return out;
     if (s.lover !== st.id && (b.attr || 0) >= 6 && b.aff >= 4 && GW.bonds.taste(st) && !k.done(b, "askout") && s.exes.indexOf(st.id) < 0)
-      out.top.push({ label: "Ask them to walk out with you", fn: () => askOut(a) });
-    if (s.lover === st.id && !k.done(b, "alone")) out.top.push({ label: "Steal a moment alone", fn: () => alone(a) });
+      out.top.push({ label: "Ask to court them", fn: () => askOut(a) });
+    if (s.lover === st.id && !k.done(b, "alone")) out.top.push({ label: "Slip away together", fn: () => alone(a) });
     if (!s.pacts[st.id] && b.aff >= 5 && (b.trust || 0) >= 3 && Object.keys(s.pacts).length < 2 && !k.done(b, "pact"))
-      out.top.push({ label: "Swear a pact", fn: () => swear(a) });
+      out.top.push({ label: "Swear a pact of alliance", fn: () => swear(a) });
     const kn = s.known[st.id];
     if (kn && !kn.exposed) {
-      if (!s.levers[st.id] && !kn.defied && !k.done(b, "lever")) out.cruel.push({ label: "Hint at what you know", fn: () => lever(a) });
-      out.cruel.push({ label: "Say their secret out loud", fn: () => sayIt(a) });
+      if (!s.levers[st.id] && !kn.defied && !k.done(b, "lever")) out.cruel.push({ label: "Hint that you know their secret", fn: () => lever(a) });
+      out.cruel.push({ label: "Confront them with their secret", fn: () => sayIt(a) });
     }
     const others = Object.keys(s.known).map(Number).filter(id => id !== st.id && alive(id) && !s.known[id].exposed);
-    if (others.length && !k.done(b, "spread")) out.cruel.push({ label: "Spread a secret…", fn: () => k.choose(others.sort((p, q) => (s.known[q].day || 0) - (s.known[p].day || 0)).slice(0, 5).map(id => ({ label: by(id).full, fn: () => spread(a, id) })).concat([{ label: "Back", small: true, fn: () => k.menu(a) }])) });
+    if (others.length && !k.done(b, "spread")) out.cruel.push({ label: "Spread someone's secret…", fn: () => k.choose(others.sort((p, q) => (s.known[q].day || 0) - (s.known[p].day || 0)).slice(0, 5).map(id => ({ label: by(id).full, fn: () => spread(a, id) })).concat([{ label: "Back", small: true, fn: () => k.menu(a) }])) });
     if (s.pacts[st.id]) out.cruel.push({ label: "Break the pact", fn: () => breakPact(a) });
-    if (s.lover === st.id) out.cruel.push({ label: "End it", fn: () => endIt(a) });
+    if (s.lover === st.id) out.cruel.push({ label: "Break it off", fn: () => endIt(a) });
     return out;
   };
   // would they come up to you about something?
@@ -209,7 +209,7 @@ GW.hearts = (function () {
       k.speak(a, pick(L().jealous), () => k.choose([
         { label: "Swear it meant nothing (Grace)", fn: () => { const c = k.check("grace", 10 + s.jealous * 4); k.speak(null, L().swearNothing, () => after(c.ok, c, "swear")); } },
         { label: "Deny everything (Guile)", fn: () => { const c = k.check("guile", 12 + s.jealous * 4); k.speak(null, L().deny, () => after(c.ok, c, "lie")); } },
-        { label: "End it", small: true, fn: () => endIt(a) },
+        { label: "Break it off", small: true, fn: () => endIt(a) },
       ]));
     },
   };

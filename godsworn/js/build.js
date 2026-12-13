@@ -240,6 +240,13 @@ GW.build = (function () {
     root.traverse(m => { if (m.isMesh) meshes.push(m); });
     const buckets = { body: [], face: [], hair: [] };
     const rel = new THREE.Matrix4(), col = new THREE.Color();
+    // cloth that drapes (the robe and skirts, marked userData.drape): its front, below the hips,
+    // follows the thighs and, below the knees, the shins, so it folds over the lap when they sit
+    // and moves with the legs when they walk, instead of the legs passing through it
+    const U = root.userData, legs = U.hipL && U.kneeL ? [[U.hipL, U.kneeL], [U.hipR, U.kneeR]].map(([h, k]) => ({
+      hip: boneIndex.get(h), knee: boneIndex.get(k), hy: h.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInv).y,
+      ky: k.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInv).y })) : null;
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (const m of meshes) {
       let joint = m.parent;
       while (!boneIndex.has(joint)) joint = joint.parent;
@@ -263,7 +270,7 @@ GW.build = (function () {
       if (kind === "body" && mat.side === THREE.BackSide) { flipWinding(g); parts.push(g); }
       else if (kind === "body" && mat.side === THREE.DoubleSide) { const h = g.clone(); flipWinding(h); parts.push(g, h); }
       else parts.push(g);
-      for (const part of parts) buckets[kind].push({ g: part, bone: boneIndex.get(joint) });
+      for (const part of parts) buckets[kind].push({ g: part, bone: boneIndex.get(joint), drape: legs && m.userData.drape });
       m.geometry.dispose();
       if (kind === "body") mat.dispose();
     }
@@ -288,6 +295,18 @@ GW.build = (function () {
         if (uv && a.uv) uv.set(a.uv.array, o2 * 2);
         if (colr) { if (a.color) colr.set(a.color.array, o2 * 3); else colr.fill(1, o2 * 3, (o2 + k) * 3); }
         for (let i = 0; i < k; i++) { si[(o2 + i) * 4] = p.bone; sw[(o2 + i) * 4] = 1; }
+        if (p.drape) {
+          const P = a.position.array;
+          for (let i = 0; i < k; i++) {
+            const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], j = (o2 + i) * 4;
+            const w = p.drape * sm(-0.03, 0.12, z) * sm(legs[0].hy + 0.04, legs[0].hy - 0.2, y);
+            if (w <= 0.001) continue;
+            const l = sm(-0.07, 0.07, x), below = (L) => y < L.ky - 0.02 ? L.knee : L.hip;
+            si[j + 1] = below(legs[0]); sw[j + 1] = w * l;
+            si[j + 2] = below(legs[1]); sw[j + 2] = w * (1 - l);
+            sw[j] = 1 - w;
+          }
+        }
         o2 += k;
         p.g.dispose();
       }

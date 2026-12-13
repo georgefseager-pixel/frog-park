@@ -457,6 +457,11 @@ GW.world.register((function () {
     spot("tally", -6.6, 10.6, -7.5, 11.5);
     for (const [x, z] of [[9.5, 9.5], [12.5, 11], [15.5, 9.5]]) spot("spar", x, z - 1.15, x, z);
     spot("watch", 12.5, 6.6, 12.5, 10);
+    // the stone benches, three to a bench, facing the statue (get up off the front)
+    [[9, 3.6], [9, -3.6], [-9, 3.6], [-9, -3.6]].forEach(([x, z], k) => {
+      const s = Math.sign(z);
+      for (const dx of [-0.66, 0, 0.66]) free.push({ kind: "seat", seat: true, bench: "q" + k, x: x + dx, z: z + s * 0.06, fx: x + dx, fz: 0, sitY: 0.58, rise: "front" });
+    });
     // Swordcraft: three ranks facing the dummies, the master in front of them
     const drill = api.spots.drill = [];
     for (const [z, n, x0] of [[5.3, 7, 8.6], [6.6, 6, 9.3], [7.9, 7, 8.6]]) {

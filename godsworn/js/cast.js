@@ -23,13 +23,21 @@ GW.cast = (function () {
   const HAIR = {
     black: "#1d1819", darkBrown: "#2e2320", brown: "#46352c", chestnut: "#5a3524", auburn: "#6e3220",
     ginger: "#9a5230", darkBlond: "#8a7048", blond: "#b89d68", platinum: "#cfc6b4", ash: "#7d776f",
+    raven: "#13161f", mahogany: "#4a1f1c", copper: "#a4492a", strawberry: "#b8714c", honey: "#a07836", sandy: "#a48c62",
+    steel: "#5c6068", white: "#dcdad4",
     // the uncanny colours: god-touched, the year says, or dyed to look it
     snow: "#eceae4", silver: "#b9c0cc", ice: "#9fd0ea", sky: "#4f9fe0", midnight: "#2d3d8e", violet: "#6c3fb0",
     lavender: "#ae94dc", rose: "#e889b4", magenta: "#c02d86", crimson: "#a81f30",
     forest: "#1d4a32", moss: "#4f6e2a", emerald: "#1f8a4c", jade: "#3fae7a", teal: "#21958f", mint: "#7fd3b2", seafoam: "#9ee0c8", lime: "#9fd04a",
+    gold: "#d9b13c", orange: "#de7524", coral: "#e8705e", scarlet: "#cc2c2a", wine: "#6a1a32", plum: "#5c2452",
+    lilac: "#c9aee8", blush: "#f2c2cf", peach: "#f0b48c", cobalt: "#2b58cc", indigo: "#3b2b7c", cyan: "#5ed6e0",
   };
+  // more of both, dealt from a stream of their own (so the colours already dealt in old saves mostly stay)
+  const UNCANNY2 = ["gold", "orange", "coral", "scarlet", "wine", "plum", "lilac", "blush", "peach", "cobalt", "indigo", "cyan"];
+  const SHADES = { black: ["raven"], darkBrown: ["mahogany"], brown: ["mahogany"], chestnut: ["copper", "mahogany"], auburn: ["copper"],
+    ginger: ["strawberry", "copper"], darkBlond: ["honey", "sandy"], blond: ["honey", "sandy"], platinum: ["white"], ash: ["steel"] };
   const UNCANNY = ["snow", "silver", "ice", "sky", "midnight", "violet", "lavender", "rose", "magenta", "crimson", "teal", "mint", "emerald", "jade", "lime", "moss", "forest", "seafoam"];
-  const PALE = { platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1, lime: 1, seafoam: 1, jade: 1 };
+  const PALE = { white: 1, sandy: 1, honey: 1, gold: 1, lilac: 1, blush: 1, peach: 1, cyan: 1, coral: 1, platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1, lime: 1, seafoam: 1, jade: 1 };
   // brows take the hair colour, darker (pale and bright colours rather less so)
   function browFor(hairName) {
     const b = new THREE.Color(HAIR[hairName] || HAIR.brown).multiplyScalar(PALE[hairName] ? 0.72 : 0.63);
@@ -95,7 +103,7 @@ GW.cast = (function () {
     "morrow:rook": -1, "thornwick:corvane": 1, "thornwick:aurel": -1, "aurel:pell": -1, "pell:rook": 1, "morrow:ashgrave": 1, "corvane:aurel": -1 };
   api.feeling = (a, b) => a === b ? 0 : FEELING[a + ":" + b] || FEELING[b + ":" + a] || 0;
   // the palettes, for choosing your own look
-  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS; api.UNCANNY = UNCANNY; api.browFor = browFor;
+  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS; api.UNCANNY = UNCANNY.concat(UNCANNY2); api.browFor = browFor;
 
   // personalities: each student has two, the first louder than the second
   api.TRAITS = ["proud", "cruel", "kind", "cunning", "cheerful", "timid", "ambitious", "pious",
@@ -131,9 +139,9 @@ GW.cast = (function () {
     const has = (t) => traits.indexOf(t) >= 0;
     const fem = gender === "f", masc = gender === "m";
     const hairName = pickW(r, house.hair);
-    const style = pickW(r, fem ? { long: 4, tail: 2.5, tousled: 1.5, swept: 1, crop: 1 }
-      : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5 }
-        : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2 });
+    const style = pickW(r, fem ? { long: 3, tail: 2, tousled: 1.5, swept: 1, crop: 1, bob: 2.5, braid: 2 }
+      : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5, bob: 0.6, braid: 0.4 }
+        : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2, bob: 2, braid: 1.2 });
     let corner = [r.range(-0.004, 0.01), 0];
     corner[1] = corner[0] + r.range(-0.004, 0.004);
     if (has("cheerful") || has("charming") || has("kind")) corner = [0.024 + r() * 0.012, 0.024 + r() * 0.012];
@@ -161,6 +169,33 @@ GW.cast = (function () {
       faceSize: 512, seed: Math.floor(r() * 100000),
     };
     look.brow = browFor(hairName);
+    // the shape of the face, so no two look alike. (Its own stream of chance, seeded from this
+    // student's: so everything already dealt, names and natures, stays as it was in old saves.)
+    { const r = GW.rng((look.seed * 7919 + 101) >>> 0);
+    const tri = () => (r() + r() + r()) / 1.5 - 1;           // -1..1, mostly near the middle
+    Object.assign(look, {
+      cheek: 1 + tri() * 0.13, chin: (fem ? 0.9 : 1.1) + tri() * 0.35, chinLen: 1 + tri() * 0.15, browW: 1 + tri() * 0.07,
+      nose: (fem ? 0.92 : 1.06) + tri() * 0.25, noseLen: 1 + tri() * 0.18,
+      eyeSize: 1 + tri() * 0.15, eyeSet: tri() * 0.04, eyeTilt: tri() * 0.05 + (has("cunning") ? 0.02 : 0) - (has("timid") ? 0.015 : 0),
+      arch: 1 + tri() * 0.5 + (has("proud") || has("cruel") ? 0.25 : 0), mouthW: 1 + tri() * 0.17,
+      specs: has("bookish") && r() < 0.45 ? (r() < 0.6 ? "round" : "half") : r() < 0.05 ? "round" : null,
+      earring: r() < (fem ? 0.35 : 0.1) ? (r() < 0.6 ? "stud" : "hoop") : null,
+    });
+    // and what they've made of the uniform
+    const KIMONO = [0x9da1a6, 0xb8b2a6, 0x7c8088, 0xa89c8c, 0x8a9490, 0xc4bfb4, 0x6c6a70];
+    Object.assign(look, {
+      robeLen: r() < 0.25 ? r.range(0.62, 0.8) : r.range(0.9, 1.06),
+      mantle: pickW(r, { hood: 5, none: 2, cape: has("proud") || has("ambitious") ? 3 : 1.2 }),
+      clasp: pickW(r, { chain: 4, brooch: 2.5, cord: has("pious") || has("honest") ? 3 : 1.2 }),
+      kimono: KIMONO[Math.floor(r() * KIMONO.length)],
+      sleeve: r() < (has("reckless") || has("ambitious") ? 0.5 : 0.25) ? "narrow" : "bell",
+      scarf: r() < 0.22 ? (r() < 0.6 ? house.lining : [0x6a2020, 0x2a3a5a, 0x3a4a2a, 0x5a4a3a, 0xa08a6a][Math.floor(r() * 5)]) : null,
+      vest: r() < 0.25 ? [0x2a2420, 0x3a2a20, house.dark, 0x2a2a34][Math.floor(r() * 4)] : null,
+      gloves: (has("cruel") || has("proud") || has("watchful")) && r() < 0.35,
+      satchel: has("bookish") && r() < 0.6 || r() < 0.08 ? [0x5a3a22, 0x3a2a1e, 0x6a4a2a][Math.floor(r() * 3)] : null,
+      boots: [0x3a2a20, 0x241c18, 0x4a3424, 0x2a2420][Math.floor(r() * 4)],
+    });
+    }
     return look;
   }
 
@@ -199,7 +234,11 @@ GW.cast = (function () {
         st.look = makeLook(r, house, gender, traits);
         // about one in four wears an uncanny colour (its own stream, so the deal above is unchanged)
         const ur = GW.rng((seed ^ (st.id * 40503 + 7717)) >>> 0);
-        if (ur() < 0.27) { const hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
+        let hn = null;
+        if (ur() < 0.27) { hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
+        const hr = GW.rng((seed ^ (st.id * 69069 + 4241)) >>> 0), was = hn || Object.keys(HAIR).find(k => HAIR[k] === st.look.hair);
+        const swap = hn ? (hr() < 0.45 ? hr.pick(UNCANNY2) : null) : SHADES[was] && hr() < 0.3 ? hr.pick(SHADES[was]) : null;
+        if (swap) { st.look.hair = HAIR[swap]; st.look.brow = browFor(swap); }
         // skills, out of 100: a house's habits, a personality's, and luck
         const sk = {};
         for (const k of api.SKILLS) sk[k] = 8 + Math.floor(r() * 8) + (house.skill === k ? 6 : 0);

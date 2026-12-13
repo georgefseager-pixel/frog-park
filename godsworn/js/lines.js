@@ -29,17 +29,17 @@ GW.lines = {
 
   // How you introduce yourself
   intro: {
-    courteous: { label: "Bow, and give your name properly", say: "A bow, the way your mother drilled it into you. “Halloran. An honour.”" },
-    charming:  { label: "Smile, and make it easy", say: "“Halloran. Though if we're going to be killing each other all year, you might as well call me something friendlier.”" },
-    blunt:     { label: "Just say it", say: "“Halloran.” You leave it at that." },
-    cold:      { label: "Look them over first", say: "You take your time looking them over before you answer. “Halloran.”" },
+    courteous: { label: "Bow and introduce yourself formally", say: "A bow, the way your mother drilled it into you. “Halloran. An honour.”" },
+    charming:  { label: "Introduce yourself with a joke", say: "“Halloran. Though if we're going to be killing each other all year, you might as well call me something friendlier.”" },
+    blunt:     { label: "Give your name and nothing more", say: "“Halloran.” You leave it at that." },
+    cold:      { label: "Size them up before answering", say: "You take your time looking them over before you answer. “Halloran.”" },
   },
   // Small talk: how you answer what they say
   reply: {
     courteous: "Agree, politely",
     charming:  "Make a joke of it",
     blunt:     "Say what you actually think",
-    cold:      "Shrug it off",
+    cold:      "Show you couldn't care less",
   },
 
   // First meeting: they speak first
@@ -205,6 +205,20 @@ GW.lines = {
   },
   barkUnmet: ["Who's that?", "The new Halloran.", "That's the fifth one, isn't it?", "Don't stare.", "Hm."],
   // walked into
+  // someone comes and sits by you
+  sitBy: ["Mind if I sit?", "This one free?", "Shove up.", "Room for one more?", "Anyone sitting here? Good.", "May I?"],
+  // at table: what's on your plate, and what the people beside you say about it
+  meal: {
+    dawn: [["Porridge, and salt", "Grey, hot, and gone before the bell"], ["Bread and dripping", "Yesterday's loaf. Today's dripping, you hope"],
+      ["Oatcakes and small beer", "Small beer at dawn: the Academy's one mercy"], ["Eggs, of a sort", "Nobody asks what laid them"]],
+    midday: [["Mutton stew", "More turnip than mutton"], ["Pease pottage", "Thick enough to stand a spoon in"],
+      ["Bread, cheese, an apple", "The apple is the best thing you've eaten in days"], ["Eel pie", "You try not to think about the eel"]],
+    dusk: [["Roast fowl, and gravy", "Someone's house paid for this. Not yours"], ["Barley broth and black bread", "It warms you through, at least"],
+      ["Venison, for once", "The high table had the best of it. You have the rest"], ["Fish, on a fast day", "Grey fish, in grey sauce"]],
+    talk: ["Pass the salt.", "Don't eat the green bits.", "Is that all you're having?", "They water the beer. I'd swear to it.",
+      "Mutton again.", "Eat. You look half-starved.", "You'll want that, before Swordcraft.", "Mind the gravy, it bites.",
+      "I'd kill for a honey cake.", "Same as yesterday. Same as tomorrow."],
+  },
   bump: ["Watch it.", "Mind yourself, Halloran.", "Do you mind?", "Excuse you.", "There's room enough to go round.", "Oi.", "Eyes up.", "Careful."],
   bumpFond: ["Steady.", "In a hurry?", "Hello to you too.", "Careful, you."],
   bumpHostile: ["Touch me again and see.", "Walk into me again, Halloran. Go on.", "Get off.", "Mind where you put yourself."],
@@ -333,8 +347,8 @@ Object.assign(GW.lines, {
   },
   answer: {   // how you answer a taunt
     laugh: { label: "Laugh it off", say: "You laugh, properly, as if it's the best thing you've heard all week." },
-    wit:   { label: "Answer in kind", say: "“At least my house paid for my place. Who paid for yours?”" },
-    menace:{ label: "Step in close", say: "You step in close, until they have to look up to meet your eye. You don't say anything." },
+    wit:   { label: "Insult them back", say: "“At least my house paid for my place. Who paid for yours?”" },
+    menace:{ label: "Step in close and stare them down", say: "You step in close, until they have to look up to meet your eye. You don't say anything." },
     walk:  { label: "Walk away", say: "You let it go, and walk on." },
   },
   answerTake: {
@@ -818,10 +832,10 @@ GW.lines.director = {
   pillow: ["“Can I tell you something about {o}?” {first} whispers, head on your shoulder.", "{first} is in a mood for gossip tonight. “You won't believe what I heard about {o}.”", "“Promise you won't tell anyone,” {first} murmurs. “It's about {o}.”"],
 
   // a brawl in the dark
-  brawlOpen: ["Behind the stables, after the evening bell, {full} has {o} against the wall and is hitting {ofirst}. Nobody else is here.", "A noise in the cloister: {full} and {o}. It's not a fight. {ofirst} is losing too badly for it to be a fight."],
+  brawlOpen: ["A shout from the cloister draws you round the corner. {full} has {o} against the wall and is hitting {ofirst}. Nobody else has come.", "A noise in the cloister: {full} and {o}, up against the wall. It's not a fight. {ofirst} is losing too badly for it to be a fight."],
   brawlWon: "You put yourself between them. {first} swings once, misses, and thinks better of it. {ofirst} looks at you like you've hung the moon.",
   brawlLost: "You get between them and take a fist meant for {ofirst}. {first} runs, but you're bleeding. {ofirst} helps you up.",
-  brawlNews: "{full} was found beaten half senseless behind the stables. {o} is being very careful not to look anyone in the eye.",
+  brawlNews: "{full} was found beaten half senseless in the cloister. {o} is being very careful not to look anyone in the eye.",
   brawlWatched: "You watch from the dark. You learn something about {first}. You learn something about yourself, too.",
   brawlLeft: "You walk away. Whatever happens, it happens without you.",
   memRescued: "You stepped in when they were being beaten.",
@@ -889,9 +903,9 @@ GW.lines.prologue = {
     welcome: {
       hello: "There you are. The fifth of us, and the last through the gate. I'm {first}. We'll be cousins all year, whatever else we turn out to be.",
       stakes: "You know how it goes. Five of us came; one goes home as heir. The rest go home as whatever's left of them. Or don't go home at all.",
-      warm: { label: "“Then let's not make it ugly.”", say: "“Then let's not make it ugly. Not this early, anyway.”", reply: "…I'd like that. I'd like that a great deal. Don't tell the others I said so.", mem: "Met you at the gate. You offered a truce." },
-      cool: { label: "“May the best of us win.”", say: "“May the best of us win.”", reply: "Oh, they will. Whoever that turns out to be.", mem: "Met you at the gate. You were careful." },
-      bold: { label: "“It'll be me.”", say: "“It'll be me. You might as well know now.”", reply: "Say that again in spring, if you're still here to say it.", mem: "Met you at the gate. You said you'd be heir." },
+      warm: { label: "Offer a truce: “Let's not make it ugly.”", say: "“Then let's not make it ugly. Not this early, anyway.”", reply: "…I'd like that. I'd like that a great deal. Don't tell the others I said so.", mem: "Met you at the gate. You offered a truce." },
+      cool: { label: "Stay guarded: “May the best of us win.”", say: "“May the best of us win.”", reply: "Oh, they will. Whoever that turns out to be.", mem: "Met you at the gate. You were careful." },
+      bold: { label: "Warn them off: “It'll be me.”", say: "“It'll be me. You might as well know now.”", reply: "Say that again in spring, if you're still here to say it.", mem: "Met you at the gate. You said you'd be heir." },
       where: "Find your room before the dusk bell. The dormitory door's in the east cloister, and yours has your name chalked on it. Then supper. The Provost speaks to the year tonight, and everyone will be watching who sits where.",
     },
     room: [
@@ -910,10 +924,10 @@ GW.lines.prologue = {
         "So that's the fifth Halloran. I heard they sold the horses to send you. Did they sell the plates as well, or are you eating off tin now?",
         "So that's the fifth Halloran. Five of you, and not one worth remembering. I'll learn your name at the funeral.",
       ],
-      smile: { label: "Smile, and turn it back on them", say: "You smile, as if {first} had said something charming. “You've been rehearsing that. It shows.”", win: "…Laugh, then. All of you. Go on.", lose: "Oh, look. It's trying." },
-      cut: { label: "Say something that cuts", say: "“Odd, how loud the ones at the bottom of the Standing always are. Oh, I forgot: there isn't one yet. Give it a week.”", win: "You'll keep. I promise you, you'll keep.", lose: "Was that meant to sting? Try again when you've had some practice." },
-      stare: { label: "Stand, and stare them down", say: "You put down your spoon, stand, and look at {first} until the whole table has gone quiet.", win: "…Sit down. Nobody's frightened of you.", lose: "Sit down, before you fall down." },
-      let: { label: "Let it go", say: "You keep your eyes on your plate. The laughter, when it comes, is not loud, but it is long." },
+      smile: { label: "Laugh it off and mock them back", say: "You smile, as if {first} had said something charming. “You've been rehearsing that. It shows.”", win: "…Laugh, then. All of you. Go on.", lose: "Oh, look. It's trying." },
+      cut: { label: "Insult them back", say: "“Odd, how loud the ones at the bottom of the Standing always are. Oh, I forgot: there isn't one yet. Give it a week.”", win: "You'll keep. I promise you, you'll keep.", lose: "Was that meant to sting? Try again when you've had some practice." },
+      stare: { label: "Stand up and stare them down", say: "You put down your spoon, stand, and look at {first} until the whole table has gone quiet.", win: "…Sit down. Nobody's frightened of you.", lose: "Sit down, before you fall down." },
+      let: { label: "Ignore it", say: "You keep your eyes on your plate. The laughter, when it comes, is not loud, but it is long." },
       laughWith: "The table laughs, and not at you. Somewhere down the bench, someone raises a cup in your direction.",
       defend: "Leave it, {ofirst}. It's the first night. Save some of it for the rest of the year.",
       defendAfter: "{ofirst} shrugs and turns away. Down the table, {first} catches your eye and gives you the smallest nod.",
@@ -924,7 +938,7 @@ GW.lines.prologue = {
       cup: "Later, a cup comes down the table to you, passed hand to hand. Wine, dark as ink. Nobody will say who poured it.",
       cupNote: "You think of the note on your pillow.",
       drink: { label: "Drink it", win: "You drink it down without a flicker. Brine: salt water, coloured. You set the cup down and ask, pleasantly, for another. The table goes quiet, and then somebody laughs: with you.", lose: "Brine. You choke on it, and spray half of it across the table. At the next table {first} raises a cup to you, and the hall roars." },
-      pass: { label: "Pass it to {first}", toast: "{first} is caught by their own trick", say: "You reach across and set the cup in front of {first}. “You look thirsty.” Half the hall is watching; there's nothing for it but to drink. Brine. The choking goes on for some time, and the hall decides the cup was meant for you, and that it serves them right." },
+      pass: { label: "Pass it to {first} instead", toast: "{first} is caught by their own trick", say: "You reach across and set the cup in front of {first}. “You look thirsty.” Half the hall is watching; there's nothing for it but to drink. Brine. The choking goes on for some time, and the hall decides the cup was meant for you, and that it serves them right." },
       pour: { label: "Pour it out under the table", say: "You tip it out under the bench, where nobody is looking. The gods judge only what they see." },
       after: "The Provost rises. The benches scrape back, and the year spills out into the evening, all talking at once.",
       noteRival: "Mocked your house in front of the whole hall on the first night.",

@@ -20,7 +20,7 @@ GW.anim = (function () {
   // idle poses: extra rotation [x, y, z] on top of the rest pose, per joint
   const POSES = {
     stand: {},
-    behind: { shoulderL: [0.34, 0, -0.1], shoulderR: [0.34, 0, 0.1], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], spine: [-0.03, 0, 0] },
+    behind: { shoulderL: [0.55, -1.35, 0.02], shoulderR: [0.55, 1.35, -0.02], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0], spine: [-0.03, 0, 0] },
     cross: { shoulderL: [-0.32, -0.75, -0.08], shoulderR: [-0.32, 0.75, 0.08], elbowL: [-1.75, 0, 0], elbowR: [-1.75, 0, 0], spine: [-0.03, 0, 0], head: [0.04, 0, 0] },
     spar: { shoulderR: [-0.3, 0, 0], elbowR: [-0.6, 0, 0], hipL: [-0.25, 0, 0], hipR: [0.2, 0, 0], kneeL: [0.25, 0, 0], spine: [0.08, 0, 0] },
     // seated: thighs forward, shins down, hands in the lap
@@ -54,7 +54,8 @@ GW.anim = (function () {
     a.move = lerp(a.move, moving ? 1 : 0, ease(9, dt));
     a.run = lerp(a.run, GW.clamp((speed - WALK) / (RUN - WALK), 0, 1), ease(7, dt));
     a.t += dt;
-    if (moving) a.phase += speed * lerp(4.4, 2.5, a.run) * dt;
+    const G = o.gait;                       // everyone walks a little differently
+    if (moving) a.phase += speed * lerp(4.4, 2.5, a.run) * dt * (G ? G.cadence : 1);
     else a.phase = lerp(a.phase, Math.round(a.phase / Math.PI) * Math.PI, ease(8, dt));   // settle with feet together
 
     const want = o.pose && POSES[o.pose] ? o.pose : "stand";
@@ -73,8 +74,16 @@ GW.anim = (function () {
     // the gait
     addTo("hipL", -s * A); addTo("hipR", s * A);
     addTo("kneeL", Math.max(0, c) * A * 1.5 + 0.06 * a.move); addTo("kneeR", Math.max(0, -c) * A * 1.5 + 0.06 * a.move);
-    const armA = A * lerp(0.75, 1.0, a.run);
+    // hands clasped behind, or arms folded: no swing while they walk (they let go to run)
+    const held = G && G.hands ? a.move * (1 - a.run) : 0;
+    const armA = A * lerp(0.75, 1.0, a.run) * (G ? lerp(G.swing, 1, a.run) : 1) * (1 - held * 0.9);
     addTo("shoulderL", s * armA); addTo("shoulderR", -s * armA);
+    if (held > 0.01) { const P = POSES[G.hands]; for (const k in P) addTo(k, P[k][0] * held, P[k][1] * held, P[k][2] * held); }
+    if (G) {
+      const w = a.move * (1 - a.run);
+      addTo("spine", G.slouch * w); addTo("head", G.head * w);
+      addTo("pelvis", 0, -s * 0.05 * (G.sway - 1) * a.move, c * 0.02 * (G.sway - 1) * a.move);
+    }
     const bend = 0.12 * a.move + 0.75 * a.run;
     addTo("elbowL", -bend - Math.max(0, -s) * armA * 0.5); addTo("elbowR", -bend - Math.max(0, s) * armA * 0.5);
     const breath = Math.sin(a.t * 1.5);

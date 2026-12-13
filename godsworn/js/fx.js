@@ -149,6 +149,8 @@ GW.fx = (function () {
       for (let k = 0; k < 5; k++) hiss(t + k * 0.085, 0.07, 0.07 * v * (1 - k * 0.12), "lowpass", 700, 1, { attack: 0.015 });
     },
     // shouldering into someone: cloth and a grunt of air
+    sit(t) { hiss(t, 0.16, 0.04, "lowpass", 520, 0.8); tone("sine", 96, t + 0.04, 0.14, 0.07, { to: 70 }); tone("triangle", 230, t + 0.02, 0.18, 0.015, { to: 205 }); },
+    eat(t) { [0, 0.22, 0.5, 0.9, 1.3].forEach((d, i) => { tone("triangle", 2300 + i * 170, t + d, 0.09, 0.025, { verb: 0.3 }); hiss(t + d, 0.04, 0.02, "highpass", 4200); }); },
     bump(t) { hiss(t, 0.14, 0.06, "lowpass", 380, 0.8); tone("sine", 82, t, 0.1, 0.05); },
     // feet: gravel outside, stone within
     step(t, o) {

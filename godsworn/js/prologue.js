@@ -161,7 +161,7 @@ GW.prologue = (function () {
     const R = rival(), D = defender(R.id), P = L().supper;
     s.rival = R.id; s.defender = D.id;
     const PROVOST = { title: "The Provost", sub: "the Great Hall, the first night", css: "#c9a35a" };
-    const sp = (st) => ({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css });
+    const sp = (st) => ({ id: st.id, title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css });
     const fill = (t, o) => K().fill(t, R, o);
     const rb = T().bond(R.id), db = T().bond(D.id);
     if (!rb.met) { rb.met = true; rb.metDay = 1; }

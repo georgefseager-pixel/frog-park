@@ -587,7 +587,7 @@ GW.blood = (function () {
     const V = GW.cast.byId[c.victim], T = GW.talk, I = L().inquest;
     const placeName = GW.school.PLACE_NAMES[c.place] || "the grounds";
     decide(c);
-    T.scene({});
+    T.scene({ cast: [V.id] });
     const opening = I.open[I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
     T.say(PROVOST, I.call, () => T.say(PROVOST, opening, () => weigh()));
     function weigh() {
@@ -613,7 +613,7 @@ GW.blood = (function () {
           T.say(null, I.askAlibi.replace("{f}", st.first), () => T.say({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css }, kept ? I.alibiKept : I.alibiFailed, () => choices()));
         } });
       }
-      if (!c.pointed) opts.push({ label: "Point at someone…", fn: () => point() });
+      if (!c.pointed) opts.push({ label: "Accuse someone else…", fn: () => point() });
       opts.push({ label: "Say nothing", fn: () => T.say(null, I.silence, () => verdict()) });
       opts.push({ label: "Confess", small: true, fn: () => T.say(null, I.confess, () => { closeScene(); api.end("confessed", c); }) });
       T.offer(opts);
@@ -677,7 +677,7 @@ GW.blood = (function () {
   }
   function trial(c) {
     const T = GW.talk, R = L().trial;
-    T.scene({});
+    T.scene({ cast: [c.victim] });
     const ev = api.evidence(c, "me").filter(e => e.w > 0);
     T.say(TRIBUNAL, R.open.replace("{v}", GW.cast.byId[c.victim].full), () => T.say(TRIBUNAL, R.evidence + "\n" + ev.map(e => "· " + e.text).join("\n"), () => plead()));
     function plead() {
@@ -869,12 +869,12 @@ GW.blood = (function () {
     const crowd = GW.people.actors.filter(x => x.model && r.deed.known.indexOf(x.id) < 0 && x.id !== st.id).slice(0, 6);
     for (const x of crowd) { r.deed.known.push(x.id); GW.bonds.hear(x.id, r.deed, true); }
     const T = GW.talk;
-    T.scene({});
+    T.scene({ cast: [st.id] });
     T.say(null, (won ? L().duelWon : L().duelLost).replace(/\{s\}/g, st.first) + (won ? "  +" + (GW.year.boon("blade") ? 10 : 5) + " merit." : "  −2 merit."), () => {
       if (!won) return closeScene();
       T.offer([
         { label: "Lower your blade", fn: () => closeScene() },
-        { label: "One touch too many (Blade)", small: true, fn: () => T.say(null, L().ringTouch.replace(/\{s\}/g, st.first), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
+        { label: "Make it look like an accident (Blade)", small: true, fn: () => T.say(null, L().ringTouch.replace(/\{s\}/g, st.first), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
       ]);
     });
   }

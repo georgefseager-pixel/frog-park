@@ -133,10 +133,12 @@ GW.create = (function () {
     };
     swatches("Skin", C.SKIN.map((_, i) => i), (i) => C.SKIN[i], "skin");
     swatches("Hair", Object.keys(C.HAIR), (k) => C.HAIR[k], "hair");
-    words("Worn", [["tousled", "Tousled"], ["swept", "Swept"], ["crop", "Cropped"], ["tail", "Tied back"], ["long", "Long"]], "style");
+    words("Worn", [["tousled", "Tousled"], ["swept", "Swept"], ["crop", "Cropped"], ["tail", "Tied back"], ["long", "Long"], ["bob", "Bob"], ["braid", "Braided"]], "style");
+    words("Face", [["fine", "Fine"], ["sharp", "Sharp"], ["strong", "Strong"], ["soft", "Soft"], ["long", "Long"]], "face");
     swatches("Eyes", Object.keys(C.EYES), (k) => "radial-gradient(circle, " + C.EYES[k][0] + " 20%, " + C.EYES[k][1] + " 60%, " + C.EYES[k][2] + ")", "eye");
     words("Dress", [["trousers", "Trousers"], ["skirt", "Hakama"]], "lower");
     words("Build", GW.year.BUILDS.map((b, i) => [i, b.name]), "build");
+    words("Spectacles", [["none", "None"], ["round", "Round"], ["half", "Half-moon"]], "specs");
   }
   function godStep(body) {
     for (const id in GW.year.GODS) {

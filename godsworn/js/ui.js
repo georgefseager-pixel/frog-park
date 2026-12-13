@@ -12,7 +12,7 @@ GW.ui = (function () {
   let toastTimer = 0, hintTimer = 0;
 
   api.init = function () {
-    for (const id of ["hud", "clock-day", "clock-time", "clock-place", "btn-menu", "btn-act", "act-label", "hint", "toast",
+    for (const id of ["hud", "clock-day", "clock-time", "clock-place", "btn-menu", "btn-act", "act-label", "btn-alt", "hint", "toast",
       "card", "card-title", "card-text", "card-next", "title", "btn-begin", "btn-continue", "menu", "btn-resume",
       "btn-quality", "btn-full", "btn-restart", "menu-note", "title-note", "fade", "scrim", "error", "btn-journal", "talk", "journal"]) el[id] = $(id);
     // Buttons answer the moment they're touched (and still work while
@@ -22,6 +22,7 @@ GW.ui = (function () {
       GW.input.pressAct(); api.buzz(12); GW.fx.play("tap");
       const b = el["btn-act"]; b.classList.remove("press"); void b.offsetWidth; b.classList.add("press");
     });
+    press("btn-alt", () => { GW.input.pressAlt(); api.buzz(10); GW.fx.play("tap"); });
     press("btn-menu", () => GW.input.pressMenu());
     press("card", () => api.cardTap());
   };
@@ -38,6 +39,7 @@ GW.ui = (function () {
   let lastAct = null;
   api.act = () => lastAct;
   api.setAct = function (label) {
+    if (!label) api.setAlt(null);
     if (label === lastAct) return;
     const was = lastAct;
     lastAct = label;
@@ -47,10 +49,20 @@ GW.ui = (function () {
       if (!was) { const b = el["btn-act"]; b.classList.remove("appear"); void b.offsetWidth; b.classList.add("appear"); }
     }
   };
+  // a second, smaller button above it: Sit, Eat, Stand up, Sit a while
+  let lastAlt = null;
+  api.setAlt = function (label) {
+    if (label === lastAlt) return;
+    lastAlt = label;
+    api.show("btn-alt", !!label);
+    if (label) el["btn-alt"].textContent = label;
+  };
   api.toast = function (text, note) {
     el["toast"].innerHTML = "";
     el["toast"].append(text);
     if (note) { const s = document.createElement("small"); s.textContent = note; el["toast"].append(s); }
+    // in a conversation, up out of the way of the face you're talking to
+    el["toast"].classList.toggle("intalk", !el["talk"].classList.contains("hidden"));
     el["toast"].classList.remove("on"); void el["toast"].offsetWidth;
     el["toast"].classList.add("on");
     clearTimeout(toastTimer);
