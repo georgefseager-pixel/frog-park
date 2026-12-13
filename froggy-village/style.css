@@ -446,3 +446,14 @@ body.placing #build-btn, body.placing #hint, body.sheet #build-btn, body.sheet #
   .mark svg, .zzz, #sheet, .store.bump { animation: none; }
 }
 
+
+/* A frog's face next to its name. */
+.who { white-space: nowrap; }
+.face {
+  width: 1.45em;
+  height: 1.45em;
+  margin: 0 0.18em 0 0;
+  vertical-align: -0.4em;
+  filter: drop-shadow(0 1px 0 rgba(40, 80, 50, 0.25));
+}
+h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-right: 0.3em; }

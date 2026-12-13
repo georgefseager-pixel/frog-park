@@ -12,6 +12,7 @@ import {
   KINDS, DAY, NIGHT_AT, WORK_TO, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
 } from './town.js';
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep } from './life.js';
+import { newCoat } from './coats.js';
 import { pickTraits, maybeSocialise, stillWaiting, invite, has } from './social.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
@@ -35,11 +36,6 @@ const NAMES = [
   'Hazel', 'Pickle', 'Biscuit', 'Fern', 'Wobble', 'Plum', 'Sprout', 'Gilbert', 'Mavis',
 ];
 
-// The first settlers are all greens and yellows.
-const COATS = [
-  { h: 104, s: 60, l: 47 }, { h: 128, s: 54, l: 44 }, { h: 86, s: 62, l: 48 },
-  { h: 152, s: 52, l: 43 }, { h: 70, s: 68, l: 50 }, { h: 52, s: 86, l: 56 },
-];
 
 export class Sim {
   // `saved` is a game written by save(); without it a new camp is founded.
@@ -82,11 +78,12 @@ export class Sim {
   spawnFrogs(n) {
     const rng = this.rng;
     const names = [...NAMES];
-    const coats = [...COATS];
+    const taken = [];
     const pond = this.world.ponds[0];
     for (let i = 0; i < n; i++) {
       const name = names.splice(Math.floor(rng() * names.length), 1)[0];
-      const coat = coats.length ? coats.splice(Math.floor(rng() * coats.length), 1)[0] : rng.pick(COATS);
+      const { coat, ...look } = newCoat(rng, taken);
+      taken.push(coat);
       // They start together on the grass just above the pond, in view when the game opens.
       const spot = clampToBounds({
         x: pond.cx - 115 + (i % 3) * 115 + rng.range(-22, 22),
@@ -95,8 +92,7 @@ export class Sim {
       const dir = rng.range(-0.5, 0.5);
       this.addFrog({
         id: i, name,
-        hue: coat.h + rng.range(-5, 5), sat: coat.s, light: coat.l,
-        pattern: rng.pick(['plain', 'spots', 'plain', 'freckles']),
+        ...look,
         size: rng.range(0.92, 1.1), pitch: rng.range(0.82, 1.25),
         x: spot.x, y: spot.y, dir,
         t: rng.range(0.3, 2.5), blink: rng.range(1, 4), age: rng.range(0, 10),
@@ -115,6 +111,7 @@ export class Sim {
       state: 'idle', t: 1,
       hop: null, target: null,
       pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
+      swimFor: null, swimBest: 0, stuckT: 0, stuckN: 0, detour: null, detourT: 0, ghostT: 0,
       pad: -1, padZ: 0,
       grip: HEAD, hx: 0, hy: 0, hz: 0,
       vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0, knockT: 0, propped: null,
@@ -451,8 +448,9 @@ export class Sim {
     const rng = this.rng;
     const p = f.pond;
     if (f.dunk > 0) f.dunk -= dt;
-    // Nudged out from under any lily pad it has drifted beneath.
-    if (f.padGoal < 0) this.pushOffPads(f, dt);
+    // Nudged out from under any lily pad it has drifted beneath (unless ducking under).
+    if (f.ghostT > 0) f.ghostT -= dt;
+    else if (f.padGoal < 0) this.pushOffPads(f, dt);
     f.t -= dt;
     f.ripT -= dt;
     if (f.ripT <= 0) {
@@ -505,14 +503,25 @@ export class Sim {
       }
     }
 
-    const dx = f.swimTarget.x - f.x, dy = f.swimTarget.y - f.y;
+    // Getting no closer (wedged between lily pads that leave no way through): go round.
+    const left = Math.hypot(f.swimTarget.x - f.x, f.swimTarget.y - f.y);
+    if (f.swimFor !== f.swimTarget) { f.swimFor = f.swimTarget; f.swimBest = left; f.stuckT = 0; f.stuckN = 0; f.detour = null; }
+    if (left < f.swimBest - 2) { f.swimBest = left; f.stuckT = 0; }
+    else if (!f.detour && left > 5 && (f.stuckT += dt) > 1.2) this.goRound(f);
+
+    const goal = f.detour || f.swimTarget;
+    const dx = goal.x - f.x, dy = goal.y - f.y;
     const d = Math.hypot(dx, dy);
     const speed = f.leaving ? 48 : 27;
-    if (d > 5) {
-      const way = this.steerRoundPads(f, dx / d, dy / d, d);
+    if (f.detour && (d < 8 || (f.detourT -= dt) <= 0)) {
+      f.detour = null;
+      f.stuckT = 0;
+      f.swimBest = left;
+    } else if (d > 5 || f.detour) {
+      const way = f.ghostT > 0 ? { x: dx / d, y: dy / d } : this.steerRoundPads(f, dx / d, dy / d, d);
       f.x += way.x * speed * dt;
       f.y += way.y * speed * dt;
-      this.keepOffPads(f);
+      if (!(f.ghostT > 0)) this.keepOffPads(f);
       f.dirGoal = Math.atan2(way.x, way.y);
     } else if (f.padGoal >= 0) {
       const pad = this.world.pads[f.padGoal];
@@ -523,6 +532,34 @@ export class Sim {
       f.swimPause = rng.range(0.6, 2.4);
       f.dirGoal = rng.range(-0.5, 0.5);
     }
+  }
+
+  // A swimmer that is stuck heads off to one side for a moment, to open water clear of
+  // the pads, before trying again. Turning the other way each time, it soon finds a way
+  // round. If there is none, it ducks under the pads for a moment.
+  goRound(f) {
+    const p = f.pond, t = f.swimTarget;
+    const base = Math.atan2(t.y - f.y, t.x - f.x);
+    const s = f.stuckN++ % 2 ? -1 : 1;
+    f.stuckT = 0;
+    if (f.stuckN <= 4) {
+      for (const turn of [1.57, 2.2, 1.0, 2.8]) {
+        for (const side of [s, -s]) {
+          for (const r of [75, 50]) {
+            const a = base + turn * side;
+            const x = f.x + Math.cos(a) * r, y = f.y + Math.sin(a) * r;
+            if (pondDepth(p, x, y) < 0.15) continue;
+            let clear = true;
+            for (const k of [0.4, 0.7, 1]) if (this.padNear(f, f.x + (x - f.x) * k, f.y + (y - f.y) * k, 2)) clear = false;
+            if (!clear) continue;
+            f.detour = { x, y };
+            f.detourT = 3;
+            return;
+          }
+        }
+      }
+    }
+    f.ghostT = 2;
   }
 
   // How close a swimmer may come to the middle of a lily pad.
@@ -999,7 +1036,7 @@ export class Sim {
         buildings: t.buildings.map((b) => ({ ...b, workers: [...b.workers], residents: [...b.residents] })),
       },
       frogs: this.frogs.map((f) => ({
-        id: f.id, name: f.name, hue: f.hue, sat: f.sat, light: f.light, pattern: f.pattern, size: f.size, pitch: f.pitch,
+        id: f.id, name: f.name, hue: f.hue, sat: f.sat, light: f.light, pattern: f.pattern, mark: f.mark, belly: f.belly, size: f.size, pitch: f.pitch,
         x: f.x, y: f.y, dir: f.dir, inside: f.state === 'inside',
         food: f.food, rest: f.rest, mood: f.mood, fun: f.fun, job: f.job, home: f.home, site: f.site, rough: f.rough,
         skill: { ...f.skill }, born: f.born, traits: [...f.traits],

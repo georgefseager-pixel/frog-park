@@ -314,7 +314,7 @@ function handle(e) {
         : e.role === 'home' ? `${f.name} moves into the ${k.name.toLowerCase()}`
         : e.role === 'build' ? `${f.name} helps build the ${k.name.toLowerCase()}`
         : '';
-      if (text) ui.toast(text);
+      if (text) ui.toast(text, [f]);
       if (e.role === 'job') did('job');
       saveSoon = 0.5;
       break;
@@ -375,11 +375,11 @@ function handle(e) {
     case 'friends':
       sound.sparkle();
       renderer.hearts(e.x, e.y);
-      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} are friends now`);
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} are friends now`, [sim.frogs[e.a], sim.frogs[e.b]]);
       saveSoon = 0.5;
       break;
     case 'fallout':
-      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} have fallen out`);
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} have fallen out`, [sim.frogs[e.a], sim.frogs[e.b]]);
       saveSoon = 0.5;
       break;
     case 'social':

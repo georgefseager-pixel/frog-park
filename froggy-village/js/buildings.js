@@ -3,6 +3,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { merge, mat, ball } from './geo.js';
 import { KINDS, CELL, rect } from './town.js';
+import { paintFace } from './faces.js';
+import { lookKey } from './coats.js';
 
 const TAU = Math.PI * 2;
 
@@ -201,47 +203,6 @@ export function setNight(night) {
 
 // ---- the name board outside a house ----
 
-// Paints a frog's face, the way it looks: its own colours and markings.
-function paintFace(g, cx, cy, r, f) {
-  const skin = `hsl(${f.hue}, ${f.sat}%, ${f.light}%)`;
-  const shade = `hsl(${f.hue}, ${f.sat}%, ${f.light * 0.78}%)`;
-  g.save();
-  g.lineWidth = r * 0.09;
-  g.strokeStyle = shade;
-  g.fillStyle = skin;
-  // The eye bumps, then the head over them.
-  for (const side of [-1, 1]) {
-    g.beginPath(); g.arc(cx + side * r * 0.52, cy - r * 0.55, r * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
-  }
-  g.beginPath(); g.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  for (const side of [-1, 1]) {
-    g.beginPath(); g.arc(cx + side * r * 0.52, cy - r * 0.55, r * 0.4, Math.PI * 1.05, Math.PI * 1.95); g.fill();
-  }
-  if (f.pattern === 'spots') {
-    g.fillStyle = shade;
-    for (const [x, y, k] of [[-0.45, -0.15, 0.13], [0.5, -0.05, 0.11], [0.1, -0.42, 0.1]]) { g.beginPath(); g.arc(cx + x * r, cy + y * r, k * r, 0, Math.PI * 2); g.fill(); }
-  } else if (f.pattern === 'freckles') {
-    g.fillStyle = shade;
-    for (const side of [-1, 1]) for (const [x, y] of [[0.5, 0.12], [0.64, 0.04], [0.56, 0.24]]) { g.beginPath(); g.arc(cx + side * x * r, cy + y * r, r * 0.045, 0, Math.PI * 2); g.fill(); }
-  }
-  // Eyes, with a glint.
-  for (const side of [-1, 1]) {
-    const ex = cx + side * r * 0.52, ey = cy - r * 0.55;
-    g.fillStyle = '#1a1d24';
-    g.beginPath(); g.ellipse(ex, ey, r * 0.2, r * 0.25, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#fff';
-    g.beginPath(); g.arc(ex - r * 0.06, ey - r * 0.09, r * 0.07, 0, Math.PI * 2); g.fill();
-  }
-  // Pink cheeks and a smile.
-  g.fillStyle = 'rgba(255, 130, 150, 0.55)';
-  for (const side of [-1, 1]) { g.beginPath(); g.ellipse(cx + side * r * 0.66, cy + r * 0.2, r * 0.17, r * 0.11, 0, 0, Math.PI * 2); g.fill(); }
-  g.strokeStyle = '#4a2f3a';
-  g.lineWidth = r * 0.08;
-  g.lineCap = 'round';
-  g.beginPath(); g.arc(cx, cy - r * 0.05, r * 0.42, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
-  g.restore();
-}
-
 // The board: up to two faces, and a dotted outline for a free bed.
 function paintBoard(g, w, h, faces, beds) {
   g.clearRect(0, 0, w, h);
@@ -294,7 +255,7 @@ class Sign {
 
   // `faces` are the frogs who live here; `beds` how many the house has.
   show(faces, beds) {
-    const key = faces.map((f) => `${f.id}:${f.hue}:${f.sat}:${f.light}:${f.pattern}`).join('|') + `/${beds}`;
+    const key = faces.map((f) => `${f.id}:${lookKey(f)}`).join('|') + `/${beds}`;
     if (key === this.key) return;
     this.key = key;
     paintBoard(this.canvas.getContext('2d'), this.canvas.width, this.canvas.height, faces, beds);
