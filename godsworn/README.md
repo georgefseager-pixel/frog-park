@@ -48,6 +48,21 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Events, continuity and he or she (eleventh playtest)
+
+- **Events wait for you.** The Provost's trial, funerals, feasts and the cloister fight no longer fetch you out of the Great Hall. The bell rings, a toast says where, and the line under the clock reads "The Provost's trial · the quad · now". Go there and it plays. Stay away and it happens without you: missing the trial costs 2 merit, missing a friend's funeral is remembered, and the fight becomes news.
+- **Join a fight.** When you find someone beating a rival in the dark, you can step in, watch, walk away, or **join in on the stronger side** (Blade). If your knife is on you, you can then **finish it**. The one you helped holds the victim down and isn't going to the proctors.
+- **More events** (`events.js`). Nine more can happen, each only when it makes sense: answers to your next written paper for sale, dares, a friend warning you about gossip, a dropped letter, a friend down with fever, dice in the cloister, an overheard plot, a homesick friend or cousin, and a gift left on your pillow. Events also come round more often.
+- **He or she.** One person is "he" or "she", never "they". They/them is kept for groups and for people nobody can name.
+- **Seated neighbours talk.** Whoever is sitting next to you on a bench or at table may turn and start a conversation.
+- **Signs.** The parchment boards, banners, lanterns and the finger-post in the quad are gone. Each door has its name carved into a stone tablet above it and a small bronze plate beside it.
+- **Continuity.**
+  - A door only answers if its owner is really in their room, not standing in the corridor or walking with you.
+  - Nobody grieves a death that hasn't been found.
+  - Nobody talks about rank before the first lessons have been marked.
+  - Lines that assume lessons already held, a different house from yours, or another hour are gated or reworded.
+- Removed: luring someone onto the hall steps (they're 60 cm high).
+
 ## Locks, quiet corners and a school that carries on (tenth playtest)
 
 - **Every door in the dormitory is its own door.** Walk up to a name: knock if they're in, listen at night, slide a knife

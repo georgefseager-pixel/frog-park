@@ -383,6 +383,12 @@ After "I don't understand the accident mechanic in duels, or how it relates to t
 - Truants. `idle.js`: events during study, meals, sitting, practice, desk. Opinion gaps (secrets told, inquest aftermath, thief/informer deeds).
 - Ring deaths go to an immediate inquest; duel staging; quad signage; more approaches; dialogue reworded plainer.
 
+### Eleventh playtest pass ✅
+- Placed events (trial, funeral, feast, brawl) call you and wait instead of teleporting; missing them has consequences.
+- Join the brawl, and finish it with the knife. `events.js` adds nine events through `GW.director.extend`.
+- He/she pronoun tokens throughout; seated neighbours start talk; carved door tablets replace signage.
+- Continuity pass from an audit: doors, unfound deaths, rank before lessons, lesson/kin/time-bound lines.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.
