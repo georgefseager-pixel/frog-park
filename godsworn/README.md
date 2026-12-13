@@ -63,6 +63,16 @@ The service worker no longer takes over on its own. A new release waits until th
   - Lines that assume lessons already held, a different house from yours, or another hour are gated or reworded.
 - Removed: luring someone onto the hall steps (they're 60 cm high).
 
+### Your own words vary too (`mine.js`)
+
+What you say yourself now comes from pools as deep as everyone else's: introductions in each
+style (18 jokes for a charming one), answers to taunts, gifts, picking sides, recanting, drawing a
+knife, accepting or refusing a duel. Lines know whether you're among kin, in a group, on the first
+day, at night or at a meal, and you never repeat any of your last three. About thirty lines that
+used to be a single fixed string (toasts, alibis, oaths, threats, favours) now read through
+`GW.say.vary()`, which hands back a different variant each time; it is re-installed whenever your
+house's name is swapped into the lines.
+
 ### Accidents, and somewhere to wash (`accidents.js`)
 - **Washing.**
   - The basin in your room now stands under the window where you can see it.
