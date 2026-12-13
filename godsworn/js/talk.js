@@ -734,7 +734,8 @@ GW.talk = (function () {
     const p = pref(st, "confide");
     const sly = (st.traits.indexOf("cunning") >= 0 || st.traits.indexOf("cruel") >= 0 || b.aff < 0) && st.traits.indexOf("honest") < 0;
     const band = sly && p < 1.5 ? "bad" : p >= 1.5 || (p >= 0.5 && b.aff >= 2) ? "good" : "ok";
-    speak(null, GW.lines.you.confide[i % GW.lines.you.confide.length], () => speak(a, GW.say.take("confide", band, a, r), () => {
+    const C = st.house === GW.cast.PLAYER_HOUSE && GW.lines.you.confideKin ? GW.lines.you.confideKin : GW.lines.you.confide;     // family already know the house is broke
+    speak(null, C[i % C.length], () => speak(a, GW.say.take("confide", band, a, r), () => {
       shift(a, band === "good" ? 1 : 0, { trust: band === "good" ? 2 : band === "ok" ? 1 : 0 });
       GW.bonds.remember(a.id, "You confided in {him}.");
       // a secret told to the wrong person gets out (and so does one told in company)
