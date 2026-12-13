@@ -185,10 +185,10 @@ export function arrive(sim, f) {
       if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
       break;
     case 'work':
-      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)) });
+      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle' });
       break;
     case 'build':
-      if (b && !b.built) return stay({ type: 'build', b: b.id, slot: e.slot });
+      if (b && !b.built) return stay({ type: 'build', b: b.id, slot: e.slot, tool: 'hammer' });
       break;
     case 'bed':
       if (b && b.built && f.home === b.id && isBedtime(sim.town)) return sim.goInside(f, b);

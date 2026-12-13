@@ -48,6 +48,8 @@ const GAPS = [
 const STRETCH = 1.4, SQUASH = 0.62;
 
 const local = new Float64Array(N * 3);
+const easeInOut = (x) => x * x * (3 - 2 * x);
+const easeIn = (x) => x * x;
 
 // Fills `local` with the pose for the frog's current state and returns how far
 // the whole body is raised or sunk, in frog units.
@@ -92,12 +94,36 @@ function localPose(f) {
       const m = Math.sin(t * 14);
       set(HANDL, -6, 11, 34 + m * 1.5); set(HANDR, 6, 11, 34 - m * 1.5);
       local[HEAD * 3 + 2] += m * 1.2;
+    } else if (f.act.tool === 'net') {
+      // Sweeping a bug net to and fro over the plants, with a hop to catch one now and then.
+      const c = t * 3.4, sw = Math.sin(c);
+      set(HANDR, 11 + sw * 5, 8, 29 + Math.cos(c * 2) * 2);
+      set(HANDL, -15, 5, 18);
+      local[HEAD * 3] += sw * 2.2;
+      local[SHL * 3 + 1] -= sw * 1.5; local[SHR * 3 + 1] += sw * 1.5;
+      const hp = (t + f.id * 0.7) % 2.8;
+      if (hp < 0.42) {
+        const u = hp / 0.42;
+        lift += Math.sin(u * Math.PI) * 8;
+        local[HANDR * 3 + 2] += Math.sin(u * Math.PI) * 4;
+      }
+    } else if (f.act.tool === 'sickle') {
+      // Bent over the reeds: the sickle comes up slowly and swishes down low.
+      const ph = (t * 1.35 + f.id * 0.3) % 1;
+      const u = ph < 0.7 ? easeInOut(ph / 0.7) : 1 - easeIn((ph - 0.7) / 0.3);
+      set(HANDR, 11 + u * 2, 9 - u * 3, 18 + u * 16);
+      set(HANDL, -10, 9, 19);
+      local[HEAD * 3 + 1] += 5 - u * 2;
+      local[HEAD * 3 + 2] -= 3 - u * 2;
+      local[SHL * 3 + 1] += 2; local[SHR * 3 + 1] += 2;
     } else {
-      // Working: the arms swing up and down in turn, with a little bob.
-      const w = Math.sin(t * (kind === 'build' ? 11 : 7.5));
-      set(HANDL, -16, 7, 26 + w * 11); set(HANDR, 16, 7, 26 - w * 11);
-      local[HEAD * 3 + 2] += Math.abs(w) * 1.5;
-      local[HEAD * 3 + 1] += 2;
+      // Hammering: lift, then a quick knock, with a nod on every blow.
+      const ph = (t * 2 + f.id * 0.4) % 1;
+      const u = ph < 0.62 ? easeInOut(ph / 0.62) : 1 - easeIn((ph - 0.62) / 0.38);
+      set(HANDR, 9 + u * 3, 10 - u * 5, 19 + u * 15);
+      set(HANDL, -7, 9, 19);
+      local[HEAD * 3 + 1] += 3;
+      local[HEAD * 3 + 2] -= (1 - u) * 1.5;
     }
   } else {
     const up = st === 'hop' && f.z > 1 ? Math.min(1, f.z / 14) : st === 'drop' ? 1 : 0;

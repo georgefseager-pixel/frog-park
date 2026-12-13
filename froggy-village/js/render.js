@@ -520,6 +520,17 @@ export class Renderer {
     }
   }
 
+  // A frog's work clothes: a hat for its job, or a hard hat while it helps build,
+  // and a tool in its hand while it is at work.
+  outfit(f) {
+    const town = this.sim.town;
+    const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
+    const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
+    const hat = job ? (job.kind === 'farm' ? 'straw' : 'bucket') : building ? 'hard' : null;
+    const tool = f.state === 'act' && f.act ? f.act.tool || null : null;
+    return [hat, tool];
+  }
+
   // Keeps one model per building, adding and removing them as the town changes.
   syncTown(t, dt) {
     const sim = this.sim, town = sim.town, cam = this.cam;
@@ -548,7 +559,7 @@ export class Renderer {
         } else if (what === 'build' || what === 'job' || what === 'home') glow = 1;
       } else if (this.chosenBuilding === b.id) glow = 3;
       b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
-      v.update(b, t, dt, glow);
+      v.update(b, t, dt, glow, b.residents.map((id) => sim.frogs[id]).filter(Boolean));
 
       // A little sign over it: how far along the building work is, who is asleep inside, a full store.
       let text = '';
@@ -882,6 +893,7 @@ export class Renderer {
         if (v.worry) { v.mark.style.display = 'none'; v.worry = null; }
         continue;
       }
+      view.dressUp(...this.outfit(f));
       view.update(f);
 
       // The blob shadow sits on whatever is underneath: grass, water or a lily pad.
