@@ -98,6 +98,7 @@ export class UI {
       case 'pick': this.act.pick(arg); break;
       case 'rename': this.act.rename(o.id); break;
       case 'quit': this.act.quitJob(o.id); break;
+      case 'fire': this.act.quitJob(Number(arg)); break;
       case 'find': this.act.find(o.id); break;
       case 'remove': if (sure('remove')) { this.act.remove(o.id); this.close(); } break;
       case 'sound': this.act.sound(); break;
@@ -186,7 +187,8 @@ export class UI {
     const town = this.sim.town, s = seasonOf(town.day), sky = weatherNow(town);
     const next = SEASONS[(SEASONS.indexOf(s) + 1) % 4];
     const left = SEASON_DAYS - dayOfSeason(town.day) + 1;
-    const about = { spring: 'Everything grows.', summer: 'Bugs are plentiful, and the sun is drying.', autumn: 'The harvest is thinning. Stock up for winter.', winter: 'Nothing grows and the ponds are frozen.' }[s];
+    const dry = inDrought(town) ? ` The drought ends ${town.dry <= 1 ? 'tomorrow' : `in ${town.dry} days`}. Till then the ponds are mud that barely wets a frog and can give it pond rot, and skin dries fast. A well is clean water.` : '';
+    const about = { spring: 'Everything grows.', summer: 'Bugs are plentiful, and the sun is drying.', autumn: 'The harvest is thinning. Stock up for winter.', winter: 'Nothing grows and the ponds are frozen.' }[s] + dry;
     return `<span>${cap1(s)}, day ${dayOfSeason(town.day)} of ${SEASON_DAYS}. ${sky === 'clear' ? '' : `${WEATHER[sky].name}. `}${about} ${cap1(next)} comes in ${left === 1 ? 'a day' : `${left} days`}.</span>`;
   }
 
@@ -302,7 +304,14 @@ export class UI {
     if (!b.built) {
       rows.push(`<dt>Building</dt><dd class="wide">${meter(Math.max(0.02, b.progress)).replace('low', '').replace('mid', '')}</dd>`);
     } else {
-      if (k.jobs) rows.push(`<dt>Workers</dt><dd class="wide">${names(b.workers)} (${b.workers.length} of ${k.jobs})</dd>`);
+      if (k.jobs) {
+        rows.push(`<dt>${k.jobs === 1 ? k.job : 'Workers'}</dt><dd class="wide">${b.workers.length ? `${b.workers.length} of ${k.jobs}` : `Nobody yet (room for ${k.jobs})`}</dd>`);
+        // Each worker, with a button to take it off the job.
+        for (const id of b.workers) {
+          const w = sim.frogs[id];
+          rows.push(`<dt class="small"></dt><dd>${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${id}">Take off job</button></dd>`);
+        }
+      }
       if (k.beds) rows.push(`<dt>Lives here</dt><dd class="wide">${names(b.residents)} (${b.residents.length} of ${k.beds})</dd>`);
       if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${k.flies}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
       if (k.reeds) rows.push(`<dt>Reeds</dt><dd class="wide">Holds ${k.reeds}. The town has ${town.reeds} of ${capacity(town, 'reeds')}</dd>`);

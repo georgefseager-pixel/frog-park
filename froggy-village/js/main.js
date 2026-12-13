@@ -521,7 +521,7 @@ function handle(e) {
       sound.weather(e.kind);
       const text = {
         rain: 'It is raining. The frogs love it', storm: 'A storm! Mind the lightning', fog: 'Fog rolls in',
-        heat: 'A heatwave. Frogs dry out fast', drought: 'Drought! The ponds are turning to mud', snow: 'It is snowing',
+        heat: 'A heatwave. Frogs dry out fast', drought: 'Drought! The ponds are mud for a few days. A well gives clean water', snow: 'It is snowing',
       }[e.kind];
       if (text) ui.toast(text);
       else if (e.was === 'drought') ui.toast('The drought has broken');

@@ -37,7 +37,12 @@ export class Input {
     for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
       document.addEventListener(type, (e) => e.preventDefault());
     }
-    document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    // Cards that are taller than the screen still scroll with a finger.
+    document.addEventListener('touchmove', (e) => {
+      const sheet = e.target.closest && e.target.closest('#sheet');
+      if (sheet && sheet.scrollHeight > sheet.clientHeight && e.touches.length === 1) return;
+      e.preventDefault();
+    }, { passive: false });
   }
 
   pos(e) {
