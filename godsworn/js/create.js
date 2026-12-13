@@ -149,7 +149,17 @@ GW.create = (function () {
     swatches("Skin", C.SKIN.map((_, i) => i), (i) => C.SKIN[i], "skin");
     swatches("Hair", Object.keys(C.HAIR), (k) => C.HAIR[k], "hair");
     words("Worn", [["tousled", "Tousled"], ["swept", "Swept"], ["crop", "Cropped"], ["tail", "Tied back"], ["long", "Long"], ["bob", "Bob"], ["braid", "Braided"]], "style");
-    words("Face", [["fine", "Fine"], ["sharp", "Sharp"], ["strong", "Strong"], ["soft", "Soft"], ["long", "Long"]], "face");
+    // the painted face itself: step through the faces painted for your skin
+    if (GW.faces) {
+      body.appendChild(h("div", "clabel", "Features"));
+      const row = h("div", "cwords");
+      const n = GW.faces.count(GW.year.lookFor(me), me.gender), i = ((L.faceSeed || 101) % Math.max(1, n)) + 1;
+      const b = h("button", "cw", "\u21bb Another face" + (n > 1 ? "  (" + i + " of " + n + ")" : ""));
+      b.addEventListener("click", () => { L.faceSeed = (L.faceSeed || 101) + 1; delete L.painted; dirty = true; render(true); });
+      row.appendChild(b);
+      body.appendChild(row);
+    }
+    words("Face shape", [["fine", "Fine"], ["sharp", "Sharp"], ["strong", "Strong"], ["soft", "Soft"], ["long", "Long"]], "face");
     swatches("Eyes", Object.keys(C.EYES), (k) => "radial-gradient(circle, " + C.EYES[k][0] + " 20%, " + C.EYES[k][1] + " 60%, " + C.EYES[k][2] + ")", "eye");
     words("Outfit", [[undefined, "As issued"], ["houserobe", "House robe"], ["pale", "Undyed robe"], ["gown", "Gown"], ["coat", "Short coat"], ["tunic", "Tunic"],
       ["tabard", "Tabard"], ["cloak", "Cloak"], ["halfcape", "Half-cape"], ["sleeveless", "Sleeveless"]], "outfit");

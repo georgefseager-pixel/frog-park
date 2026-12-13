@@ -96,7 +96,8 @@ GW.year = (function () {
     if (l.outfit && C.CUTS.indexOf(l.outfit) >= 0) Object.assign(C.dressAs(look, l.outfit, H), { hat: null, pack: null, pauldron: null });
     // and the hat, face piece and earrings you chose
     if (C.wear) C.wear(look, l, H);
-    if (GW.faces) { look.face = me.look.face; look.seed = me.look.faceSeed || 101; GW.faces.ensure(look, me.gender); GW.faces.load(look.face); }      // a painted face that suits your skin
+    // a painted face that suits your skin (look.face is the shape chosen above; the painting is kept in look.painted)
+    if (GW.faces) { look.face = me.look.painted; look.seed = me.look.faceSeed || 101; GW.faces.ensure(look, me.gender); me.look.painted = look.face; GW.faces.load(look.face); }
     return look;
   };
 
