@@ -473,7 +473,7 @@ GW.say = (function () {
         company: ["You say it softly, smiling, so the others see only the smile. “When they've gone, it'll just be you and me.”", "“Your friends can't walk you everywhere.”"],
         trait: {
           timid: ["You take one step toward {him}. “Shh. You know what I could do to you.”"],
-          proud: ["“Your name won't stop a blade, whatever your house told you.”"],
+          proud: ["«!kin»“Your name won't stop a blade, whatever your house told you.”", "«kin»“Our name won't stop a blade, cousin. Whatever they told you at home.”"],
           cruel: ["“You like frightening people. I'm not people. Try it on me and see what's left of you.”"],
           pious: ["“Pray, if you like. I'll wait. Then we'll see which of us the gods are watching.”"],
           cunning: ["“You're clever enough to know I'm not bluffing.”"],
@@ -774,10 +774,10 @@ GW.say = (function () {
       why: {
         plain: ["I couldn't face {lesson} today. They can dock me.", "{lesson} can go on without me for one afternoon.", "I'm meant to be in {lesson}. I know. Don't start."],
         reckless: ["{lesson}? I'd sooner take the merit loss. The air's better out here.", "They've marked me absent from {lesson} before. What's once more?", "If I sit through {lesson} once more I'll put a pen through my own hand."],
-        brooding: ["I didn't go to {lesson}. I don't see the point of any of it this week.", "{lesson}. No. Not today.", "Let them mark me absent. One of us dies before spring whatever my marks are."],
+        brooding: ["I didn't go to {lesson}. I don't see the point of any of it.", "{lesson}. No. Not today.", "Let them mark me absent. One of us dies before spring whatever my marks are."],
         cunning: ["Officially I'm in {lesson}. Someone is answering my name. You haven't seen me.", "You learn more out here during {lesson} than in it. Who goes where, when the masters are busy.", "I had business that wouldn't wait for {lesson}."],
         cruel: ["{lesson} bores me. Watching who else slinks out of it doesn't.", "I don't need {lesson}. I'm already better at it than everyone in there."],
-        proud: ["I've nothing left to learn in {lesson}. The master knows it too.", "A {house} doesn't need to be seen at every {lesson}."],
+        proud: ["I've nothing left to learn in {lesson}. The master knows it too.", "Nobody of House {house} needs to be seen at every {lesson}."],
         cheerful: ["«morn»I overslept, and then it seemed rude to walk into {lesson} halfway through.", "«!morn»I lost track of the hour, and then it seemed rude to walk into {lesson} halfway through.", "{lesson}! Is that now? Oh dear. Well, I'm here now."],
         charming: ["I told the master I was ill. I am, a little. Of {lesson}.", "Sit through {lesson} on a day like this? You can't ask it of me."],
         watchful: ["The quad is empty during {lesson}. I wanted to see who uses it.", "I'm not in {lesson}. Nor is the proctor who should be on the east door. I'd like to know where he goes."],

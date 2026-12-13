@@ -120,7 +120,7 @@ GW.talk = (function () {
     if (K[text]) return K[text];
     // (but not their own surname: "Wystan Halloran" stays a name). Each cousin has a word for you
     const Form = form.charAt(0).toUpperCase() + form.slice(1);
-    return text.replace(name, (m, pre, at, all) => pre || /[A-Z][a-z]+ $/.test(all.slice(Math.max(0, at - 16), at)) ? m : "\u0001")
+    return text.replace(name, (m, pre, at, all) => pre || /([A-Z][a-z]+|young) $/.test(all.slice(Math.max(0, at - 16), at)) ? m : "\u0001")
       .replace(/(^|[.!?…]\s+|“)\u0001/g, (m, pre) => pre + Form).replace(/\u0001/g, form).replace(/\b([Ll]ittle) little\b/g, "$1");     // (“little Halloran” is “little cousin” already)
   };
 
@@ -438,7 +438,7 @@ GW.talk = (function () {
     };
     const pick = () => choose(STYLES.slice().sort(() => r() - 0.5).map(style => ({
       label: GW.lines.intro[style].label,
-      fn: () => speak(null, GW.lines.intro[style].say, () => react(style, 0)),
+      fn: () => speak(null, GW.say.mine("intro." + style, a), () => react(style, 0)),
     })));
     if (b.met) return speak(a, r.pick(G.host).replace("{names}", names(others.map(x => x.st.first))), () => intros(0, pick));
     speak(a, GW.say.kinMeet(st) || fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st), () => intros(0, pick));
@@ -539,7 +539,7 @@ GW.talk = (function () {
     const st = a.st, b = api.bond(a.id), P = GW.lines.say.door.picks;
     b.picksAsked = true;
     const sly = st.traits.indexOf("cunning") >= 0 || st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("watchful") >= 0 || st.traits.indexOf("cruel") >= 0;
-    speak(null, P.ask, () => {
+    speak(null, GW.say.mine("picks", a), () => {
       if (sly && b.aff >= 3 && b.trust >= 1) { GW.state.picks = true; GW.state.picksKnown = true; return speak(a, r.pick(P.give), () => { GW.ui.toast("Lock picks", "Locked doors can be tried, with enough Guile"); back(a)(); }); }
       if (sly) return speak(a, r.pick(P.teach), back(a));
       speak(a, r.pick(P.no), () => { if (st.traits.indexOf("honest") >= 0 || st.traits.indexOf("pious") >= 0) shift(a, 0, { trust: -1 }); back(a)(); });
@@ -677,7 +677,7 @@ GW.talk = (function () {
   }
   function recant(a, how) {
     const R = GW.lines.blood.recant;
-    speak(null, how === "plead" ? R.pleaSay : R.threatSay, () => {
+    speak(null, GW.say.mine(how === "plead" ? "recant.plea" : "recant.threat", a), () => {
       const res = GW.blood.recant(a.id, how);
       if (!res) return menu(a);
       speak(a, res.say, () => {
@@ -747,7 +747,7 @@ GW.talk = (function () {
     const st = a.st, G = GW.lines.gifts[g], b = api.bond(a.id);
     mark(a, "gift");
     // nobody eats what an enemy hands them
-    if (laced && b.aff <= -3) return speak(null, G.say, () => speak(a, r.pick(GW.lines.blood.refuseFood), back(a)));
+    if (laced && b.aff <= -3) return speak(null, GW.say.mine("gift." + g, a), () => speak(a, r.pick(GW.lines.blood.refuseFood), back(a)));
     GW.state.items[g]--;
     if (laced) GW.blood.poisonCake(a.id);
     const like = (G.likes[st.traits[0]] || 0) + 0.6 * (G.likes[st.traits[1]] || 0);
@@ -756,7 +756,7 @@ GW.talk = (function () {
     GW.say.flags.knew = st.traits.some(t => b.known.indexOf(t) >= 0 && (G.likes[t] || 0) > 0);
     const took = r.pick(GW.lines.take.gift[d >= 2 ? "good" : d >= 1 ? "ok" : "bad"], st);
     GW.say.flags.knew = false;
-    speak(null, G.say, () => speak(a, took, () => {
+    speak(null, GW.say.mine("gift." + g, a), () => speak(a, took, () => {
       shift(a, d, d > 0 ? { trust: 1 } : null);
       GW.bonds.remember(a.id, "You gave {him} " + G.name + ".");
       GW.bonds.record("gift", a.id).deed.what = g;
@@ -841,7 +841,7 @@ GW.talk = (function () {
   function knife(a) {
     const w = GW.blood.watchers([a.id]);
     const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
-    speak(null, GW.lines.blood.drawKnife + " " + seen, () => choose([
+    speak(null, GW.say.mine("knife", a) + " " + seen, () => choose([
       { label: "Stab {him}", fn: () => { end(); GW.blood.attack(a, { betray: !!a.follow }); } },
       { label: "Put it away. Not here.", small: true, fn: () => menu(a) },
     ]));
@@ -913,8 +913,8 @@ GW.talk = (function () {
       const b = api.bond(a.id);
       b.approached = GW.state.day;
       speak(a, r.pick(GW.lines.blood.challenged), () => choose([
-        { label: "Accept the duel", fn: () => speak(null, "“Name the hour.” “Now.”", () => { end(); GW.blood.duel(a, true); }) },
-        { label: "Refuse the duel", small: true, fn: () => speak(null, "“Not today.”", () => {
+        { label: "Accept the duel", fn: () => speak(null, GW.say.mine("duel.accept", a), () => { end(); GW.blood.duel(a, true); }) },
+        { label: "Refuse the duel", small: true, fn: () => speak(null, GW.say.mine("duel.refuse", a), () => {
           GW.blood.duelDeclined(a.st);
           GW.bonds.record("humbled", a.id);
           GW.bonds.remember(a.id, "Challenged you. You wouldn't fight.");
@@ -948,10 +948,10 @@ GW.talk = (function () {
           speak(a, r.pick(T[kind + (win ? "Win" : "Lose")] || T.walk), end);
         };
         choose([
-          { label: A.laugh.label, fn: () => speak(null, A.laugh.say, () => { const c = check("grace", st.skills.guile); outcome(c.ok, "laugh", {}, c.text); }) },
-          { label: A.wit.label, fn: () => speak(null, A.wit.say, () => { const c = check("guile", st.skills.grace); outcome(c.ok, "wit", { aff: -1, fear: 1 }, c.text); }) },
-          { label: A.menace.label, fn: () => speak(null, A.menace.say, () => { const c = check("nerve", st.skills.nerve); outcome(c.ok, "menace", { fear: 3 }, c.text); }) },
-          { label: A.walk.label, small: true, fn: () => speak(null, A.walk.say, () => {
+          { label: A.laugh.label, fn: () => speak(null, GW.say.mine("answer.laugh", a), () => { const c = check("grace", st.skills.guile); outcome(c.ok, "laugh", {}, c.text); }) },
+          { label: A.wit.label, fn: () => speak(null, GW.say.mine("answer.wit", a), () => { const c = check("guile", st.skills.grace); outcome(c.ok, "wit", { aff: -1, fear: 1 }, c.text); }) },
+          { label: A.menace.label, fn: () => speak(null, GW.say.mine("answer.menace", a), () => { const c = check("nerve", st.skills.nerve); outcome(c.ok, "menace", { fear: 3 }, c.text); }) },
+          { label: A.walk.label, small: true, fn: () => speak(null, GW.say.mine("answer.walk", a), () => {
             GW.bonds.remember(a.id, "Taunted you. You walked away.");
             GW.bonds.record("humbled", a.id);
             speak(a, r.pick(T.walk), end);

@@ -250,7 +250,7 @@ GW.lines = {
       ["Venison, for once", "The high table had the best of it. You have the rest"], ["Fish, on a fast day", "Grey fish, in grey sauce"]],
     talk: ["Pass the salt.", "Don't eat the green bits.", "Is that all you're having?", "They water the beer. I'd swear to it.",
       "«!dawn»Mutton again.", "Eat. You look half-starved.", "You'll want that, if you've Swordcraft today.", "Mind the gravy, it bites.",
-      "I'd kill for a honey cake.", "Same as yesterday. Same as tomorrow."],
+      "I'd kill for a honey cake.", "«d2»Same as yesterday. Same as tomorrow."],
   },
   bump: ["Watch it.", "Mind yourself, Halloran.", "Do you mind?", "Excuse you.", "There's room enough to go round.", "Oi.", "Eyes up.", "Careful."],
   bumpFond: ["Steady.", "In a hurry?", "Hello to you too.", "Careful, you."],

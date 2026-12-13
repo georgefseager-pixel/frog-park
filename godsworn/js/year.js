@@ -121,6 +121,7 @@ GW.year = (function () {
     const fresh = clone(base, name);
     for (const k in fresh) GW.lines[k] = fresh[k];
     named = name;
+    if (GW.say.vary) GW.say.vary();          // (the fresh copies are plain strings again)
   }
 
   // ---------- Setting up a year (before the cast is dealt) ----------
