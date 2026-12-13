@@ -12,6 +12,7 @@ export const N = 9;
 export const UNIT = 1.1;
 export const TORSO_Z = 19;
 export const GRAVITY = 1900;
+export const ARM = 10.5, LEG = 13; // how long the limbs are when straight
 
 const RADIUS = [15, 8, 8, 9, 9, 5, 5, 5, 5];
 const INV_MASS = [0.35, 0.5, 0.5, 0.4, 0.4, 1.6, 1.6, 1.1, 1.1];
@@ -23,7 +24,7 @@ const SPRING = [[360, 15], [600, 30], [600, 30], [620, 36], [620, 36], [190, 9],
 // Standing still: [across, forward, up] for each point.
 const STAND = [
   [0, 0, 43], [-9, 0, 27], [9, 0, 27], [-7, 0, 11], [7, 0, 11],
-  [-18.5, 1, 15], [18.5, 1, 15], [-8.5, 4, 4], [8.5, 4, 4],
+  [-16.5, 1, 19.5], [16.5, 1, 19.5], [-8.5, 4, 4], [8.5, 4, 4],
 ];
 
 // Rods that hold the ragdoll together: [point, point, length or null for "as standing", stiffness].
@@ -33,7 +34,7 @@ const RODS = [
   [SHL, SHR, null, 0.5], [HIPL, HIPR, null, 0.5], [SHL, HIPL, null, 0.22], [SHR, HIPR, null, 0.22],
   [SHL, HIPR, null, 0.22], [SHR, HIPL, null, 0.22],
   [HEAD, SHL, null, 0.07], [HEAD, SHR, null, 0.07], [HEAD, HIPL, null, 0.05], [HEAD, HIPR, null, 0.05],
-  [SHL, HANDL, 15, 0.09], [SHR, HANDR, 15, 0.09], [HIPL, FOOTL, 13, 0.1], [HIPR, FOOTR, 13, 0.1],
+  [SHL, HANDL, ARM, 0.09], [SHR, HANDR, ARM, 0.09], [HIPL, FOOTL, LEG, 0.1], [HIPR, FOOTR, LEG, 0.1],
 ];
 // Pairs that may not get closer than this, so limbs do not fold through the body.
 const GAPS = [
@@ -65,8 +66,8 @@ function localPose(f) {
     const dunk = f.dunk > 0 ? Math.sin(Math.PI * Math.min(1, f.dunk / 0.5)) * 26 : 0;
     lift = -37 - dunk + Math.sin(t * 2.6) * 1.2;
     const pd = Math.sin(t * 5);
-    set(HANDL, -23 - pd * 2, 6 + pd * 3, 35);
-    set(HANDR, 23 + pd * 2, 6 - pd * 3, 35);
+    set(HANDL, -18.5 - pd * 2, 5 + pd * 3, 32);
+    set(HANDR, 18.5 + pd * 2, 5 - pd * 3, 32);
     set(FOOTL, -8, -7 + pd * 3, 1);
     set(FOOTR, 8, -7 - pd * 3, 1);
   } else if (st === 'pad' || (st === 'idle' && f.sit)) {
@@ -75,20 +76,20 @@ function localPose(f) {
     set(SHL, -9, 0, 20); set(SHR, 9, 0, 20);
     set(HIPL, -7, -3, 8.5); set(HIPR, 7, -3, 8.5);
     set(FOOTL, -11.5, 13, 6); set(FOOTR, 11.5, 13, 6);
-    set(HANDL, -16.5, 8, 11); set(HANDR, 16.5, 8, 11);
-    if (f.wave > 0) set(HANDR, 26 + Math.sin(t * 13) * 4, 3, 39);
+    set(HANDL, -15, 6.5, 13.5); set(HANDR, 15, 6.5, 13.5);
+    if (f.wave > 0) set(HANDR, 17 + Math.sin(t * 13) * 3, 3, 29);
   } else {
     const up = st === 'hop' && f.z > 1 ? Math.min(1, f.z / 14) : st === 'drop' ? 1 : 0;
     local[HEAD * 3 + 2] += breath * 0.6;
-    set(HANDL, -18.5 - up * 6, 1, 15 + up * 15);
-    set(HANDR, 18.5 + up * 6, 1, 15 + up * 15);
+    set(HANDL, -16.5 - up * 2, 1, 19.5 + up * 12);
+    set(HANDR, 16.5 + up * 2, 1, 19.5 + up * 12);
     local[FOOTL * 3 + 2] -= up * 1.5;
     local[FOOTR * 3 + 2] -= up * 1.5;
     if (st === 'idle' && f.joy > 0) {
       const w = Math.sin(t * 16) * 2.5;
-      set(HANDL, -25, 2, 50 + w); set(HANDR, 25, 2, 50 - w);
+      set(HANDL, -17.5, 2, 35 + w); set(HANDR, 17.5, 2, 35 - w);
     } else if (st === 'idle' && f.wave > 0) {
-      set(HANDR, 26 + Math.sin(t * 13) * 4, 2, 48);
+      set(HANDR, 18.5 + Math.sin(t * 13) * 3, 2, 35);
     }
     if (st === 'dizzy') {
       const sw = Math.sin(t * 6) * 4;

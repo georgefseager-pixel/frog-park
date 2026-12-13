@@ -316,7 +316,7 @@ The game is 3D, soft and rounded, with a glossy, toy-like finish in the spirit o
 
 - **Finish.** Everything is a smooth, rounded 3D model, like a vinyl toy. Bright highlights and soft blob shadows make the world look polished and a little wet. Colours are bright pastels.
 - **Frogs** stand upright like soft toys: a big head with bead eyes on top and a wide smile, a small round body, stubby arms with mitten hands, and big three-toed feet. They squash and stretch when they hop and land. Each colour reads clearly at a glance.
-- **Jelly.** Frogs are soft, not stiff. Their features are smooth: the eye bumps and toes swell gently out of the body, and the belly, blush and spots are painted on rather than stuck on. The body stretches thin when pulled and bulges when squashed, the arms and legs bend like noodles, and the head and hands wobble after every move. Body parts always stay joined.
+- **Jelly.** Frogs are soft, not stiff. Their features are smooth: two round eye nubs stand up from the top of the head and the toes swell out of the feet, but the eyes, smile, belly, blush and spots all lie flat on the surface rather than sticking out. Arms are short and chunky. The body stretches thin when pulled and bulges when squashed, the arms and legs bend like noodles, and the head and hands wobble after every move. Body parts always stay joined.
 - **Ragdolls.** A frog that is carried or thrown goes limp. Its head, body, arms and legs swing, stretch, tumble and flop under their own weight, then it gets back on its feet. This is what makes tossing fun, so it gets the most tuning.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.

@@ -52,7 +52,8 @@ test('frogs wander for ten minutes without leaving the meadow', () => {
 test('a carried frog dangles from wherever it is gripped', () => {
   const sim = new Sim(10);
   const f = sim.frogs[0];
-  assert.ok(sim.grab(f.id, 200, 300, 90, HEAD));
+  // As in the game, it is lifted straight up from where it stands.
+  assert.ok(sim.grab(f.id, f.x, f.y, 90, HEAD));
   run(sim, 1);
   assert.equal(f.state, 'held');
   assert.ok(Math.abs(height(f, HEAD) - 90) < 3, `head held at ${height(f, HEAD)}`);
@@ -60,7 +61,7 @@ test('a carried frog dangles from wherever it is gripped', () => {
   assert.ok(height(f, HIPL) > 5, 'the frog is lifted clear of the grass');
   sim.release(0, 0, false);
   run(sim, 1.5);
-  assert.ok(sim.grab(f.id, 200, 300, 90, FOOTL));
+  assert.ok(sim.grab(f.id, f.x, f.y, 90, FOOTL));
   run(sim, 1);
   assert.ok(height(f, HEAD) < height(f, FOOTL) - 15, 'held by a foot, it hangs upside down');
   assertSane(sim);

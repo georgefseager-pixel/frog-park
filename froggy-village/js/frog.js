@@ -5,14 +5,13 @@
 // frame from the nine body points in ragdoll.js.
 import * as THREE from '../lib/three.module.min.js';
 import { merge, blob, tinted, Tube } from './geo.js';
-import { HEAD, SHL, SHR, HIPL, HIPR, HANDL, HANDR, FOOTL, FOOTR, UNIT } from './ragdoll.js';
+import { HEAD, SHL, SHR, HIPL, HIPR, HANDL, HANDR, FOOTL, FOOTR, UNIT, ARM, LEG } from './ragdoll.js';
 
 // Half-sizes of the head, in frog units: across, up, front to back.
 const R = { x: 17, y: 13.5, z: 14.5 };
 const HEAD_TILT = 0.22; // the face is tipped up a little, towards the camera
 const SMILE_Y = -4.2;
 const BODY_HALF = 14.75; // half the body's height when standing
-const ARM = 15, LEG = 13; // how long the limbs are when straight
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -30,8 +29,9 @@ function front(x, y) {
   return [dx, dy, Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy))];
 }
 
-const EYE_BUMP = [unit(-0.5, 0.78, 0.26), unit(0.5, 0.78, 0.26)];
-const EYE_SPOT = [unit(-0.47, 0.62, 0.56), unit(0.47, 0.62, 0.56)];
+// The eye nubs stand up from the top of the head, and each eye lies on the front of its nub.
+const EYE_BUMP = [unit(-0.46, 0.86, 0.2), unit(0.46, 0.86, 0.2)];
+const EYE_SPOT = [unit(-0.45, 0.73, 0.5), unit(0.45, 0.73, 0.5)];
 const CHEEKS = [unit(...front(-12.2, -3.2)), unit(...front(12.2, -3.2))];
 const SPOTS = [[-0.5, 0.75, -0.3, 0.2], [0.45, 0.8, -0.45, 0.17], [0, 0.6, -0.8, 0.22], [-0.78, 0.3, -0.55, 0.16],
   [0.8, 0.25, -0.5, 0.18], [0.62, 0.1, -0.78, 0.14], [-0.3, 0.2, -0.93, 0.17]].map(([x, y, z, r]) => [...unit(x, y, z), r]);
@@ -40,12 +40,12 @@ for (const side of [-1, 1]) {
   for (const [x, y] of [[8.4, 1.2], [10.8, 0.2], [9.4, -1.3], [6.8, -0.3]]) FRECKLES.push([...unit(...front(side * x, y)), 0.055]);
 }
 
-// The head: a smooth lump with two gentle swellings for the eyes.
+// The head: a smooth lump with two round nubs on top for the eyes.
 function headGeo(pattern) {
   const marks = pattern === 'spots' ? SPOTS : pattern === 'freckles' ? FRECKLES : [];
   return blob({
     rx: R.x, ry: R.y, rz: R.z, w: 56, h: 36,
-    bumps: EYE_BUMP.map(([x, y, z]) => ({ x, y, z, amp: 0.2, sigma: 0.36 })),
+    bumps: EYE_BUMP.map(([x, y, z]) => ({ x, y, z, amp: 0.44, width: 0.56 })),
     paint: (d) => {
       let pink = 0, dark = 0;
       for (const c of CHEEKS) pink = Math.max(pink, 0.85 * (1 - smooth(0.1, 0.24, angle(d, c))));
@@ -55,36 +55,77 @@ function headGeo(pattern) {
   });
 }
 
-// The smile and nostrils: thin dark lines set into the surface. Materials: 0 mouth.
-function faceGeo(surf) {
-  const p = new THREE.Vector3(), d = new THREE.Vector3();
-  const at = (x, y, sink) => {
-    surf(d.set(...front(x, y)).normalize(), p);
-    return p.clone().multiplyScalar(1 - sink / p.length());
+// A marking that lies on the head's surface instead of sticking out of it: an oval
+// patch of the surface itself, lifted a hair so it shows. `across` and `tall` are the
+// oval's half-sizes as angles. The patch is built around `origin` so it can be scaled.
+function patch(surf, dir, across, tall, lift, origin) {
+  const e = new THREE.Vector3(...dir).normalize();
+  const t1 = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), e).normalize();
+  const t2 = new THREE.Vector3().crossVectors(e, t1);
+  const rings = 6, segs = 24;
+  const pos = [], idx = [];
+  const d = new THREE.Vector3(), p = new THREE.Vector3();
+  const put = (rho, phi) => {
+    d.copy(e).addScaledVector(t1, Math.cos(phi) * rho * across).addScaledVector(t2, Math.sin(phi) * rho * tall).normalize();
+    surf(d, p);
+    // Very slightly domed, so it catches the light like a bead without standing proud.
+    p.multiplyScalar(1 + lift * (1 + 0.8 * (1 - rho * rho)));
+    pos.push(p.x - origin.x, p.y - origin.y, p.z - origin.z);
   };
-  const pts = [];
-  for (let i = 0; i <= 14; i++) {
-    const x = -8 + (16 * i) / 14;
-    pts.push(at(x, SMILE_Y + 3.3 * (x / 8) ** 2, 0.2));
+  put(0, 0);
+  for (let r = 1; r <= rings; r++) for (let k = 0; k < segs; k++) put(r / rings, (k / segs) * Math.PI * 2);
+  for (let k = 0; k < segs; k++) idx.push(0, 1 + k, 1 + ((k + 1) % segs));
+  for (let r = 1; r < rings; r++) {
+    for (let k = 0; k < segs; k++) {
+      const a = 1 + (r - 1) * segs + k, b = 1 + (r - 1) * segs + ((k + 1) % segs), c = a + segs, f = b + segs;
+      idx.push(a, c, b, b, c, f);
+    }
   }
-  const parts = [{ g: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.5, 6, false) }];
-  for (const end of [pts[0], pts[14]]) {
-    parts.push({ g: new THREE.SphereGeometry(0.62, 8, 6), m: new THREE.Matrix4().makeTranslation(end.x, end.y, end.z) });
-  }
-  for (const side of [-1, 1]) {
-    const n = at(side * 2.2, 1.4, 0.25);
-    parts.push({ g: new THREE.SphereGeometry(0.55, 8, 6), m: new THREE.Matrix4().makeTranslation(n.x, n.y, n.z) });
-  }
-  return merge(parts);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
-// A bead eye: a shallow glossy dome with a small highlight. Materials: 0 black, 1 white.
-function eyeGeo() {
-  const m = (x, y, z, sx, sy, sz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+// The smile and nostrils, drawn flat on the face.
+function faceGeo(surf) {
+  const d = new THREE.Vector3(), p = new THREE.Vector3();
+  const at = (x, y) => surf(d.set(...front(x, y)).normalize(), p).multiplyScalar(1.006);
+  const pos = [], idx = [];
+  const n = 28;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = -8.4 + 16.8 * t;
+    const y = SMILE_Y + 3.3 * (x / 8) ** 2;
+    // The line is thickest in the middle and comes to rounded points at the corners.
+    const w = 0.62 * Math.sqrt(Math.max(0.03, Math.sin(Math.PI * t)));
+    for (const side of [1, -1]) {
+      const q = at(x, y + side * w);
+      pos.push(q.x, q.y, q.z);
+    }
+    if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  }
+  const smile = new THREE.BufferGeometry();
+  smile.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  smile.setIndex(idx);
+  smile.computeVertexNormals();
+  const zero = new THREE.Vector3();
   return merge([
-    { g: new THREE.SphereGeometry(1, 20, 14), m: m(0, 0, 0, 4, 4.3, 1.7), group: 0 },
-    { g: new THREE.SphereGeometry(1, 10, 8), m: m(-1.2, 1.5, 1.25, 1.05, 1.05, 0.45), group: 1 },
+    { g: smile },
+    { g: patch(surf, front(-2.2, 1.4), 0.036, 0.045, 0.006, zero) },
+    { g: patch(surf, front(2.2, 1.4), 0.036, 0.045, 0.006, zero) },
   ]);
+}
+
+// One eye, lying on the front of its nub: a glossy black oval and a small white glint.
+// `open` runs from 1 (wide) down to a thin closed line. Materials: 0 black, 1 white.
+function eyeGeo(surf, dir, open, origin) {
+  const parts = [{ g: patch(surf, dir, 0.2, 0.25 * open, 0.008, origin), group: 0 }];
+  if (open > 0.5) {
+    const glint = unit(dir[0] - 0.055, dir[1] + 0.085 * open, dir[2] + 0.03);
+    parts.push({ g: patch(surf, glint, 0.055, 0.06, 0.022, origin), group: 1 });
+  }
+  return merge(parts);
 }
 
 // The body: a pear, one unit tall each way, with the pale belly painted on the front.
@@ -122,39 +163,29 @@ let shared = null;
 function getShared() {
   if (shared) return shared;
   const std = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness });
+  const flush = (m, by = -2) => { m.polygonOffset = true; m.polygonOffsetFactor = by; m.polygonOffsetUnits = by; return m; };
   const heads = { plain: headGeo('plain'), spots: headGeo('spots'), freckles: headGeo('freckles') };
   const surf = heads.plain.userData.surf;
-  // Where each eye sits on the head, and which way it faces.
-  const eyes = EYE_SPOT.map(([x, y, z]) => {
-    const d = new THREE.Vector3(x, y, z), p = surf(d, new THREE.Vector3());
-    const e = 0.02, a = new THREE.Vector3(), b = new THREE.Vector3();
-    const t1 = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize();
-    const t2 = new THREE.Vector3().crossVectors(d, t1);
-    surf(d.clone().addScaledVector(t1, e).normalize(), a).sub(p);
-    surf(d.clone().addScaledVector(t2, e).normalize(), b).sub(p);
-    const n = a.cross(b).normalize();
-    if (n.dot(d) < 0) n.negate();
-    const across = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), n).normalize();
-    const up = new THREE.Vector3().crossVectors(n, across);
-    return {
-      position: p.addScaledVector(n, -0.45),
-      quaternion: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, n)),
-    };
+  // Each eye comes in three shapes: open, half-closed (dizzy) and shut (blinking).
+  const eyes = EYE_SPOT.map((dir) => {
+    const origin = surf(new THREE.Vector3(...dir), new THREE.Vector3());
+    return { origin, open: eyeGeo(surf, dir, 1, origin), half: eyeGeo(surf, dir, 0.5, origin), shut: eyeGeo(surf, dir, 0.1, origin) };
   });
-  const mouth = surf(new THREE.Vector3(...front(0, SMILE_Y + 0.5)).normalize(), new THREE.Vector3());
+  const mouthDir = front(0, SMILE_Y + 0.9);
+  const gasp = patch(surf, mouthDir, 0.19, 0.2, 0.01, new THREE.Vector3());
   shared = {
-    heads, eyes, mouth,
+    heads, eyes, gasp,
     face: faceGeo(surf),
-    eye: eyeGeo(),
     body: bodyGeo(),
     foot: footGeo(),
     ball: new THREE.SphereGeometry(1, 18, 14),
     // Head, body and feet are painted with each frog's own colours, so they share one glossy finish.
     painted: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
-    black: std(0x1a1d24, 0.1),
-    white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-    mouthMat: std(0x4a2f3a, 0.45),
-    inside: std(0x8a2f45, 0.5),
+    // Markings sit a hair above the skin; this stops the two flickering against each other.
+    black: flush(std(0x1a1d24, 0.1)),
+    white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
+    mouthMat: flush(std(0x4a2f3a, 0.45)),
+    inside: flush(std(0x8a2f45, 0.5), -4),
   };
   return shared;
 }
@@ -209,17 +240,19 @@ export class FrogView {
     this.head = fixed(new THREE.Group());
     this.head.add(new THREE.Mesh(tinted(S.heads[f.pattern] ?? S.heads.plain, palette), S.painted));
     this.head.add(new THREE.Mesh(S.face, S.mouthMat));
-    this.eyes = S.eyes.map((spot) => {
-      const eye = new THREE.Mesh(S.eye, [S.black, S.white]);
-      eye.position.copy(spot.position);
-      eye.quaternion.copy(spot.quaternion);
-      this.head.add(eye);
-      return eye;
+    this.eyes = S.eyes.map((eye) => {
+      const holder = new THREE.Group();
+      holder.position.copy(eye.origin);
+      const shapes = {};
+      for (const k of ['open', 'half', 'shut']) {
+        shapes[k] = new THREE.Mesh(eye[k], [S.black, S.white]);
+        holder.add(shapes[k]);
+      }
+      this.head.add(holder);
+      return { holder, ...shapes };
     });
     // An open mouth for surprise, and a throat that puffs out for a croak.
-    this.gasp = new THREE.Mesh(S.ball, S.inside);
-    this.gasp.position.copy(S.mouth).multiplyScalar(0.985);
-    this.gasp.scale.set(3.3, 2.8, 0.9);
+    this.gasp = new THREE.Mesh(S.gasp, S.inside);
     this.head.add(this.gasp);
     this.sac = new THREE.Mesh(S.ball, new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 }));
     this.sac.position.set(0, -9.5, 8.2);
@@ -281,25 +314,25 @@ export class FrogView {
 
       // Arm: rooted on the body's shoulder, bowing outwards when it is slack.
       const hand = pts[HANDL + k];
-      add(start, centre, across, side * 0.8 * bw);
+      add(start, centre, across, side * 0.66 * bw);
       add(start, start, up, 0.4 * half);
       add(bow, set(tmp, 0, 0, 0), across, side * 0.8);
       add(bow, bow, up, -0.3);
       add(bow, bow, fwd, -0.3);
-      this.noodle(this.arms[k], start, hand, ARM * s, bow, vel[HANDL + k], 3.5 * s, 3.1 * s, fwd);
+      this.noodle(this.arms[k], start, hand, ARM * s, bow, vel[HANDL + k], 4.9 * s, 4.5 * s, fwd);
       const end = this.arms[k].end;
       cross(fx, fwd, end);
       if (norm(fx) < 0.05) { cross(fx, up, end); norm(fx); }
       cross(fz, fx, end);
-      place(this.hands[k], hand, fx, end, fz, 4.9 * s, 5.5 * s, 4.5 * s);
+      place(this.hands[k], hand, fx, end, fz, 5.7 * s, 5.9 * s, 5.3 * s);
 
       // Leg: rooted under the body, with the knee bowing out and forwards.
       const foot = pts[FOOTL + k];
-      add(start, centre, across, side * 0.5 * bw);
-      add(start, start, up, -0.7 * half);
+      add(start, centre, across, side * 0.46 * bw);
+      add(start, start, up, -0.56 * half);
       add(bow, set(tmp, 0, 0, 0), across, side * 0.75);
       add(bow, bow, fwd, 0.65);
-      this.noodle(this.legs[k], start, foot, LEG * s, bow, vel[FOOTL + k], 4.7 * s, 4.1 * s, across);
+      this.noodle(this.legs[k], start, foot, LEG * s, bow, vel[FOOTL + k], 4.7 * s, 4.1 * s, across, 0.3);
 
       // A foot lies flat when the leg hangs below the body, and shows its sole when the leg sticks out in front.
       sub(leg, foot, start);
@@ -315,9 +348,13 @@ export class FrogView {
 
     // The face.
     const surprised = f.state === 'held' || f.state === 'air';
-    const open = f.blink < 0 ? 0.12 : f.state === 'dizzy' ? 0.55 : 1;
-    const big = surprised ? 1.12 : 1;
-    for (const eye of this.eyes) eye.scale.set(big, big * open, 1);
+    const look = f.blink < 0 ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
+    for (const eye of this.eyes) {
+      eye.open.visible = look === 'open';
+      eye.half.visible = look === 'half';
+      eye.shut.visible = look === 'shut';
+      eye.holder.scale.setScalar(surprised ? 1.1 : 1);
+    }
     this.gasp.visible = surprised;
     const croak = f.croakT > 0 ? Math.sin(Math.PI * Math.min(1, f.croakT / 0.75)) : 0;
     this.sac.visible = croak > 0.02;
@@ -329,7 +366,7 @@ export class FrogView {
 
   // Bends a limb from its root to its end. A limb with slack in it bows out to the
   // side, and a fast-moving end drags the middle along behind it.
-  noodle(tube, from, to, length, bowDir, endVel, r0, r1, ref) {
+  noodle(tube, from, to, length, bowDir, endVel, r0, r1, ref, endCap = 1) {
     sub(tmp, to, from);
     const d = Math.hypot(tmp[0], tmp[1], tmp[2]);
     const slack = Math.max(0, length - d);
@@ -341,6 +378,6 @@ export class FrogView {
     const speed = Math.hypot(lag[0], lag[1], lag[2]);
     const pull = Math.min(length * 0.45, speed * 0.016);
     if (speed > 1) add(ctrl, ctrl, lag, -pull / speed);
-    tube.bend(from, ctrl, to, r0, r1, ref);
+    tube.bend(from, ctrl, to, r0, r1, ref, endCap);
   }
 }

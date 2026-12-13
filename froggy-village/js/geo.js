@@ -88,7 +88,7 @@ export function outline(points) {
 
 // A rounded lump: a stretched ball with smooth bumps swelling out of it, so
 // features blend into the surface instead of sitting on top of it.
-//   bumps  [{ x, y, z, amp, sigma }]: direction, height (as a fraction) and spread (radians)
+//   bumps  [{ x, y, z, amp, sigma or width }]: direction, height (as a fraction) and spread (radians)
 //   shape  (point, direction) => void, for any further bending of the surface
 //   paint  (direction) => [skin, belly, dark, pink], how much of each colour is there
 export function blob({ rx, ry, rz, w = 32, h = 22, bumps = [], shape, paint }) {
@@ -102,7 +102,12 @@ export function blob({ rx, ry, rz, w = 32, h = 22, bumps = [], shape, paint }) {
     let r = 1;
     for (const b of bumps) {
       const th = Math.acos(Math.max(-1, Math.min(1, d.x * b.x + d.y * b.y + d.z * b.z)));
-      r += b.amp * Math.exp(-(th * th) / (2 * b.sigma * b.sigma));
+      if (b.width) {
+        // A nub: a rounded dome with a definite edge that still blends in at its base.
+        if (th < b.width) r += b.amp * (1 - (th / b.width) ** 2) ** 2;
+      } else {
+        r += b.amp * Math.exp(-(th * th) / (2 * b.sigma * b.sigma));
+      }
     }
     out.set(d.x * rx * r, d.y * ry * r, d.z * rz * r);
     if (shape) shape(out, d);
@@ -153,16 +158,19 @@ export function tinted(geo, palette) {
   return out;
 }
 
-// A bendy tube for an arm or leg. Its shape is recalculated every frame.
+// A bendy tube for an arm or leg, closed with a rounded cap at each end so there is
+// never a hole to see into. Its shape is recalculated every frame.
+const CAP = Math.SQRT1_2;
 export class Tube {
   constructor(material, rings = 7, sides = 9) {
     this.rings = rings;
     this.sides = sides;
-    const n = rings * sides;
+    // Two extra rings at each end make the caps.
+    const total = rings + 4, n = total * sides;
     this.pos = new Float32Array(n * 3);
     this.nor = new Float32Array(n * 3);
     const idx = [];
-    for (let i = 0; i < rings - 1; i++) {
+    for (let i = 0; i < total - 1; i++) {
       for (let j = 0; j < sides; j++) {
         const a = i * sides + j, b = i * sides + ((j + 1) % sides), c = a + sides, d = b + sides;
         idx.push(a, b, c, b, d, c);
@@ -175,21 +183,31 @@ export class Tube {
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
+    this.end = [0, 0, 1];
   }
 
   // Curves from s to e, pulled towards c. `ref` is any direction not along the tube.
-  // Returns nothing; the direction the tube is heading at its end is left in `this.end`.
-  bend(s, c, e, r0, r1, ref) {
+  // The direction the tube is heading at its far end is left in `this.end`.
+  // `endCap` flattens the far cap, for an end that is buried in something thin.
+  bend(s, c, e, r0, r1, ref, endCap = 1) {
     const { rings, sides, pos, nor } = this;
+    const total = rings + 4;
     let tx = 0, ty = 0, tz = 1;
-    for (let i = 0; i < rings; i++) {
-      const t = i / (rings - 1), u = 1 - t;
-      const px = u * u * s[0] + 2 * u * t * c[0] + t * t * e[0];
-      const py = u * u * s[1] + 2 * u * t * c[1] + t * t * e[1];
-      const pz = u * u * s[2] + 2 * u * t * c[2] + t * t * e[2];
-      let dx = u * (c[0] - s[0]) + t * (e[0] - c[0]);
-      let dy = u * (c[1] - s[1]) + t * (e[1] - c[1]);
-      let dz = u * (c[2] - s[2]) + t * (e[2] - c[2]);
+    for (let i = 0; i < total; i++) {
+      // Where along the tube this ring is, how far it is pushed out past the end
+      // (as a share of the radius), and how much it has shrunk towards the cap's tip.
+      const m = i - 2;
+      const t = Math.min(1, Math.max(0, m / (rings - 1)));
+      let out = 0, shrink = 1;
+      if (m < 0) { out = m === -2 ? -1 : -CAP; shrink = m === -2 ? 0 : CAP; }
+      else if (m > rings - 1) { out = (m === rings + 1 ? 1 : CAP) * endCap; shrink = m === rings + 1 ? 0 : CAP; }
+      const u = 1 - t;
+      let px = u * u * s[0] + 2 * u * t * c[0] + t * t * e[0];
+      let py = u * u * s[1] + 2 * u * t * c[1] + t * t * e[1];
+      let pz = u * u * s[2] + 2 * u * t * c[2] + t * t * e[2];
+      const dx = u * (c[0] - s[0]) + t * (e[0] - c[0]);
+      const dy = u * (c[1] - s[1]) + t * (e[1] - c[1]);
+      const dz = u * (c[2] - s[2]) + t * (e[2] - c[2]);
       let l = Math.hypot(dx, dy, dz);
       if (l > 1e-6) { tx = dx / l; ty = dy / l; tz = dz / l; }
       // Two directions square to the tube.
@@ -199,16 +217,18 @@ export class Tube {
       xx /= l; xy /= l; xz /= l;
       const yx = ty * xz - tz * xy, yy = tz * xx - tx * xz, yz = tx * xy - ty * xx;
       // A slight swell in the middle keeps it soft-looking.
-      const r = (r0 + (r1 - r0) * t) * (1 + 0.1 * Math.sin(Math.PI * t));
+      const full = (r0 + (r1 - r0) * t) * (1 + 0.1 * Math.sin(Math.PI * t));
+      const r = full * shrink;
+      px += tx * out * full; py += ty * out * full; pz += tz * out * full;
       for (let j = 0; j < sides; j++) {
         const a = (j / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
         const nx = xx * ca + yx * sa, ny = xy * ca + yy * sa, nz = xz * ca + yz * sa;
         const k = (i * sides + j) * 3;
         pos[k] = px + nx * r; pos[k + 1] = py + ny * r; pos[k + 2] = pz + nz * r;
-        nor[k] = nx; nor[k + 1] = ny; nor[k + 2] = nz;
+        nor[k] = nx * shrink + tx * out; nor[k + 1] = ny * shrink + ty * out; nor[k + 2] = nz * shrink + tz * out;
       }
     }
-    this.end = [tx, ty, tz];
+    this.end[0] = tx; this.end[1] = ty; this.end[2] = tz;
     const g = this.mesh.geometry;
     g.attributes.position.needsUpdate = true;
     g.attributes.normal.needsUpdate = true;
