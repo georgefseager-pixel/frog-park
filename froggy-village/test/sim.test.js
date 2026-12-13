@@ -223,3 +223,155 @@ test('thousands of random grabs and tosses never break the toy', () => {
     assert.equal(sim.world.pads.filter((p) => p.occupant !== null).length, onPads.length);
   }
 });
+
+// ---- frogs bumping into each other ----
+
+// A meadow with no ponds in the way and the frogs stood where the test wants them.
+function arrange(seed, spots, count = 6) {
+  const sim = new Sim(seed);
+  sim.world.ponds.forEach((p) => { p.cx = -5000; });
+  if (count !== 6) { sim.frogs.length = 0; sim.spawnFrogs(count); }
+  sim.frogs.forEach((f, i) => {
+    const [x, y] = spots[i] || [900, 1700 - i * 60];
+    f.state = 'idle'; f.t = 999; f.x = x; f.y = y; f.hop = null; f.target = null;
+  });
+  run(sim, 0.6);
+  sim.drainEvents();
+  return sim;
+}
+
+// Carries the held frog smoothly to a spot, as a finger would.
+function carry(sim, x, y, z, seconds = 0.7) {
+  const f = sim.held, x0 = f.hx, y0 = f.hy, steps = seconds * 60;
+  for (let i = 1; i <= steps; i++) {
+    sim.moveHeld(x0 + ((x - x0) * i) / steps, y0 + ((y - y0) * i) / steps, z);
+    sim.update(DT);
+  }
+  run(sim, 0.5);
+}
+
+// Runs the game on, noting which frogs tumbled and which events happened.
+function watch(sim, seconds) {
+  const tumbled = new Set(), events = [];
+  for (let i = 0; i < seconds * 60; i++) {
+    sim.update(DT);
+    events.push(...sim.drainEvents());
+    for (const f of sim.frogs) if (f.state === 'air') tumbled.add(f.id);
+  }
+  return { tumbled, events };
+}
+
+test('a thrown frog bowls over the frogs it lands among', () => {
+  for (const seed of [1, 2, 3]) {
+    const sim = arrange(seed, [[300, 500], [300, 620], [300, 680], [300, 740]]);
+    const [a, b] = sim.frogs;
+    sim.grab(a.id, 300, 500, 118);
+    run(sim, 0.5);
+    sim.release(0, 500, true);
+    const { tumbled, events } = watch(sim, 6);
+    const knocks = events.filter((e) => e.type === 'knock');
+    assert.ok(knocks.length >= 1, `seed ${seed}: nobody was knocked over`);
+    assert.ok(knocks.every((e) => tumbled.has(e.id)), 'a knocked frog tumbles');
+    assert.ok(tumbled.size >= 2, `seed ${seed}: only ${tumbled.size} frog tumbled`);
+    assert.ok(Math.hypot(b.x - 300, b.y - 620) > 5 || tumbled.has(2) || tumbled.has(3), 'something in the row was moved');
+    assert.ok(sim.frogs.every((f) => f.state !== 'air'), `seed ${seed}: someone is still tumbling after six seconds`);
+    assertSane(sim);
+  }
+});
+
+test('a frog dropped on top of another sends them both tumbling', () => {
+  for (const seed of [1, 2, 3, 4, 28]) {
+    const sim = arrange(seed, [[300, 500], [500, 800]]);
+    const [a, b] = sim.frogs;
+    sim.grab(a.id, 300, 500, 118);
+    run(sim, 0.3);
+    carry(sim, 500, 800, 118 * a.size);
+    assert.equal(b.state, 'idle', 'carrying a frog overhead leaves the one below alone');
+    sim.release(0, 0, false);
+    const { tumbled, events } = watch(sim, 5);
+    assert.ok(tumbled.has(a.id) && tumbled.has(b.id), `seed ${seed}: tumbled ${[...tumbled]}`);
+    assert.ok(events.some((e) => e.type === 'knock' && e.id === b.id), 'the frog underneath was knocked over');
+    assert.ok(a.state !== 'air' && b.state !== 'air', 'they both get up again');
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 25, 'they do not end up standing inside each other');
+    assertSane(sim);
+  }
+});
+
+test('a frog set down beside another leaves it standing', () => {
+  const sim = arrange(1, [[300, 500], [500, 800]]);
+  const [a, b] = sim.frogs;
+  sim.grab(a.id, 300, 500, 118);
+  run(sim, 0.3);
+  carry(sim, 440, 800, 118 * a.size);
+  sim.release(0, 0, false);
+  const { tumbled, events } = watch(sim, 3);
+  assert.equal(tumbled.size, 0);
+  assert.ok(!events.some((e) => e.type === 'knock'));
+  assert.equal(b.state, 'idle');
+  assert.ok(Math.abs(a.x - 440) < 3 && Math.abs(a.y - 800) < 3, 'it lands where it was let go');
+});
+
+test('a frog swung hard on the finger knocks over one it hits, but a slow carry does not', () => {
+  const swing = (speed) => {
+    const sim = arrange(5, [[300, 500], [500, 500]]);
+    const b = sim.frogs[1];
+    sim.grab(0, 300, 500, 118, FOOTL); // held by a foot, so its head hangs low
+    run(sim, 0.7);
+    let knocked = false;
+    for (let x = 300; x < 700; x += speed / 60) {
+      sim.moveHeld(x, 500, 118);
+      sim.update(DT);
+      if (b.state === 'air') knocked = true;
+    }
+    assertSane(sim);
+    return knocked;
+  };
+  assert.equal(swing(480), true);
+  assert.equal(swing(150), false);
+});
+
+test('a frog knocked off a lily pad leaves the pad free', () => {
+  const sim = new Sim(16);
+  const pad = sim.world.pads[0];
+  const [a, b] = [sim.frogs[4], sim.frogs[2]];
+  sim.grab(b.id, pad.x, pad.y, 90);
+  run(sim, 0.6);
+  sim.release(0, 0, false);
+  run(sim, 1);
+  assert.equal(b.state, 'pad');
+  sim.grab(a.id, a.x, a.y, 118);
+  run(sim, 0.3);
+  carry(sim, pad.x, pad.y, 118 * a.size);
+  assert.equal(b.state, 'pad');
+  sim.release(0, 0, false);
+  const { tumbled } = watch(sim, 4);
+  assert.ok(tumbled.has(b.id), 'the frog on the pad was knocked off');
+  for (const f of [a, b]) assert.ok(f.state === 'swim' || f.state === 'pad', `${f.name} ended ${f.state}`);
+  // Whoever is on a pad now, the pad knows about it, and nobody else is recorded.
+  sim.world.pads.forEach((p, i) => {
+    const sitter = sim.frogs.find((f) => f.state === 'pad' && f.pad === i);
+    assert.equal(p.occupant, sitter ? sitter.id : null);
+  });
+  assertSane(sim);
+});
+
+test('a frog thrown into a crowd makes a mess that settles down again', () => {
+  for (const seed of [1, 2]) {
+    const spots = [[500, 300]];
+    for (let k = 0; k < 25; k++) spots.push([500 + ((k % 5) - 2) * 45, 520 + Math.floor(k / 5) * 45]);
+    const sim = arrange(seed, spots, 26);
+    sim.grab(0, 500, 300, 118);
+    run(sim, 0.5);
+    sim.release(0, 1000, true);
+    const down = new Set();
+    for (let i = 0; i < 8 * 60; i++) {
+      sim.update(DT);
+      for (const f of sim.frogs) if (f.state === 'idle') f.t = 999; // nobody wanders off
+      for (const e of sim.drainEvents()) if (e.type === 'knock') down.add(e.id);
+      if (i % 20 === 0) assertSane(sim);
+    }
+    assert.ok(down.size >= 2, `seed ${seed}: only ${down.size} knocked over`);
+    assert.ok(down.size <= 20, `seed ${seed}: ${down.size} of 25 went over from one throw`);
+    assert.ok(sim.frogs.every((f) => f.state !== 'air'), `seed ${seed}: still tumbling after eight seconds`);
+  }
+});

@@ -36,7 +36,9 @@ The player has one finger, and a raid, a sick frog and a hungry nursery can all 
 | Let go gently | Drops the frog where the finger is. It lands on its feet |
 | Let go with a flick | Tosses the frog. It tumbles through the air as a ragdoll, flops, bounces, and picks itself up |
 | Drop a frog on a building | Gives it a job there, or uses the building: a clinic treats it, a house becomes its home |
-| Drop a frog on another frog | Introduces them. They may become friends or fall in love |
+| Set a frog down beside another frog | Introduces them. They may become friends or fall in love |
+| Drop a frog on top of another frog | Both go tumbling as ragdolls, then pick themselves up |
+| Toss a frog into other frogs | Bowls them over. Each frog it hits takes some of its speed and may knock into the next |
 | Toss a frog at a rabbit | Stuns the rabbit and leaves the frog dizzy |
 | Flick a rabbit | Knocks it back. Small rabbits can be flung right out of town |
 | Drop a dead frog on the graveyard | Buries it |
@@ -318,6 +320,7 @@ The game is 3D, soft and rounded, with a glossy, toy-like finish in the spirit o
 - **Frogs** stand upright like soft toys: a big head with bead eyes on top and a wide smile, a small round body, stubby arms with mitten hands, and big three-toed feet. They squash and stretch when they hop and land. Each colour reads clearly at a glance.
 - **Jelly.** Frogs are soft, not stiff. Their features are smooth: two round eye nubs stand up from the top of the head and the toes swell out of the feet, but the eyes, smile, belly, blush and spots all lie flat on the surface rather than sticking out. Arms are short and chunky. The body stretches thin when pulled and bulges when squashed, the arms and legs bend like noodles, and the head and hands wobble after every move. Body parts always stay joined.
 - **Ragdolls.** A frog that is carried or thrown goes limp. Its head, body, arms and legs swing, stretch, tumble and flop under their own weight, then it gets back on its feet. This is what makes tossing fun, so it gets the most tuning.
+- **Frogs are solid to each other.** A thrown frog bowls over the frogs it hits, and they can knock into more, with each hit weaker than the last so a pile-up dies down. A frog let go on top of another sends both tumbling. A frog swung hard on the finger knocks others over, but one carried past overhead does not. A frog knocked off a lily pad falls in the pond. Swimming frogs are out of the way and cannot be hit.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.
 - **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.

@@ -5,7 +5,7 @@ import {
   BOUNDS, PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt,
 } from './world.js';
 import {
-  GRAVITY, UNIT, TORSO_Z, HEAD, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity,
+  GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
@@ -15,6 +15,12 @@ const HARD_TOSS = 500; // faster than this and the frog lands dizzy
 const REBOUND = 0.3;   // how much of its falling speed a frog keeps when it bounces off the grass
 const REBOUND_MAX = 200;
 const REBOUND_KEEP = 0.8;  // each bounce also scrubs off some of its speed along the ground
+// Frogs bumping into each other.
+const KNOCK_SPEED = 150;      // a flying frog hitting a standing one faster than this bowls it over
+const KNOCK_SPEED_HELD = 300; // a frog swung on the finger has to be going faster still
+const KNOCK_SPEED_TOP = 80;   // but one coming down on top of another needs hardly any speed
+const ON_TOP = 0.55;          // how steeply a frog must come down on another to count as landing on it
+const SQUISH = 0.25;          // how bouncy frogs are against each other
 const TAU = Math.PI * 2;
 
 const NAMES = [
@@ -78,7 +84,7 @@ export class Sim {
         pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
         pad: -1, padZ: 0,
         grip: HEAD, hx: 0, hy: 0, hz: 0,
-        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0,
+        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false, rebV: 0, rebT: 0, knockT: 0, propped: null,
         sit: false, wave: 0,
         sq: 0, sqV: 0, blink: rng.range(1, 4), croakT: 0, joy: 0, tag: 0, age: rng.range(0, 10),
         rag: null,
@@ -172,6 +178,7 @@ export class Sim {
       pad.bob += pad.bobV * dt;
     }
     for (const f of this.frogs) this.updateFrog(f, dt);
+    this.collide();
     this.separate(dt);
   }
 
@@ -186,6 +193,7 @@ export class Sim {
     if (f.wave > 0) f.wave -= dt;
     if (f.hitCool > 0) f.hitCool -= dt;
     if (f.wallCool > 0) f.wallCool -= dt;
+    if (f.knockT > 0) f.knockT -= dt;
     if (f.state !== 'idle') f.sit = false;
     if (f.limp > 0) f.limp = Math.max(0, f.limp - dt * 2.2);
 
@@ -455,7 +463,6 @@ export class Sim {
   }
 
   updateAir(f, dt) {
-    const rng = this.rng;
     const fall = -bodyVelocity(f.rag).z; // how fast the body as a whole is coming down
     const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS });
     const t = this.syncRoot(f);
@@ -508,19 +515,6 @@ export class Sim {
         ragLift(f.rag, 0, REBOUND_KEEP);
       }
       this.emit('bounce', { id: f.id, x: f.x, y: f.y, n: f.bounces, strength: clamp(res.impact / 800, 0.2, 1) });
-      // Landing on a frog on the grass pops it into the air.
-      for (const o of this.frogs) {
-        if (o === f || (o.state !== 'idle' && o.state !== 'hop' && o.state !== 'dizzy')) continue;
-        const dx = o.x - f.x, dy = o.y - f.y;
-        const d = Math.hypot(dx, dy);
-        if (d > 38) continue;
-        const nx = d > 1 ? dx / d : rng.chance(0.5) ? 1 : -1, ny = d > 1 ? dy / d : 0;
-        o.state = 'air';
-        o.hop = null; o.target = null;
-        o.airT = 0; o.restT = 0; o.hitCool = 0.2; o.skips = 0; o.bounces = 1; o.hard = false; o.limp = 0;
-        ragThrow(o.rag, nx * 150 + v.x * 0.3, ny * 110 + v.y * 0.3, 340 + res.impact * 0.18, 6 * (nx >= 0 ? 1 : -1), 0);
-        this.emit('bump', { id: o.id, x: o.x, y: o.y, pitch: o.pitch });
-      }
     }
 
     // For a moment after it lands the body is held to its rebound speed, so the
@@ -531,8 +525,17 @@ export class Sim {
       if (up > 0) ragLift(f.rag, up);
     }
 
+    // Lying across another frog, it slowly slides off rather than staying balanced there.
+    if (f.propped) {
+      const o = f.propped;
+      let dx = f.x - o.x, dy = f.y - o.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 0.5) { dx /= d; dy /= d; } else { dx = f.id < o.id ? 1 : -1; dy = 0; }
+      for (let i = 0; i < N; i++) { f.rag.vel[i * 3] += dx * 260 * dt; f.rag.vel[i * 3 + 1] += dy * 260 * dt; }
+    }
+
     // Once it has stopped flopping about, it picks itself up.
-    const still = res.grounded && Math.hypot(v.x, v.y, v.z) < 45;
+    const still = res.grounded && !f.propped && Math.hypot(v.x, v.y, v.z) < 45;
     f.restT = still ? f.restT + dt : 0;
     if (f.restT > 0.22 || f.airT > 6) this.settle(f);
   }
@@ -576,6 +579,189 @@ export class Sim {
     f.state = 'idle';
     f.t = this.rng.range(0.8, 1.5);
     this.emit('thud', { x: f.x, y: f.y, strength: 0.3 });
+  }
+
+  // ---- frogs bumping into each other ----
+
+  // Which frogs have bodies out on the meadow that others can hit.
+  // Swimmers are low in the water and out of the way.
+  touchable(f) {
+    return f.state !== 'swim';
+  }
+
+  // A frog that is a loose ragdoll, flying, flopping or dangling from the finger.
+  loose(f) {
+    return f.state === 'air' || f.state === 'held';
+  }
+
+  // Turns a frog that was standing about (or dropping) into a tumbling ragdoll.
+  loosen(f) {
+    this.leavePad(f);
+    f.state = 'air';
+    f.hop = null; f.target = null;
+    f.pond = null; f.swimTarget = null; f.leaving = false; f.dunk = 0; f.padGoal = -1;
+    f.airT = 0; f.restT = 0; f.hitCool = 0.12; f.wallCool = 0;
+    f.skips = 0; f.bounces = 0; f.hard = false; f.rebT = 0;
+    f.limp = 0; f.sit = false; f.wave = 0;
+  }
+
+  collide() {
+    const fs = this.frogs;
+    for (const f of fs) f.propped = null;
+    for (let i = 0; i < fs.length; i++) {
+      for (let j = i + 1; j < fs.length; j++) {
+        const a = fs[i], b = fs[j];
+        if (!this.touchable(a) || !this.touchable(b)) continue;
+        // A frog let go on top of another is still falling on its feet; it tumbles when it touches.
+        const aDrop = a.state === 'drop', bDrop = b.state === 'drop';
+        if (!this.loose(a) && !this.loose(b) && !aDrop && !bDrop) continue;
+        const reach = 60 * (a.size + b.size);
+        if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
+        const c = this.contact(a, b);
+        if (!c) continue;
+        const fell = aDrop || bDrop;
+        if (fell) {
+          for (const f of [a, b]) {
+            if (f.state !== 'drop') continue;
+            this.loosen(f);
+            for (let k = 0; k < N; k++) f.rag.vel[k * 3 + 2] = Math.min(f.rag.vel[k * 3 + 2], f.vz);
+          }
+        }
+        const aLoose = this.loose(a), bLoose = this.loose(b);
+        if (aLoose !== bLoose) {
+          // A ragdoll running into a frog that is standing about.
+          const mover = aLoose ? a : b, still = aLoose ? b : a;
+          const s = aLoose ? 1 : -1; // turns the a->b normal into mover->still
+          const nx = c.nx * s, ny = c.ny * s, nz = c.nz * s;
+          const onTop = -nz > ON_TOP;
+          // A frog on the finger has to be swung into the other one bodily: its feet
+          // brushing a head as it is carried past do nothing.
+          const held = mover.state === 'held';
+          const speed = held ? (aLoose ? c.bodyA : c.bodyB) : c.speed;
+          const need = held ? KNOCK_SPEED_HELD : onTop ? KNOCK_SPEED_TOP : KNOCK_SPEED;
+          // A frog let go above another always takes it down with it.
+          if ((fell || speed > need) && still.knockT <= 0) this.knock(still, mover, nx, ny, nz, speed, fell || (onTop && !held));
+          else if (!onTop) {
+            // Just leaning on it: the standing frog shuffles out of the way.
+            const push = Math.min(c.depth * 0.5, 2.5), h = Math.hypot(nx, ny) || 1;
+            still.x = clamp(still.x + (nx / h) * push, BOUNDS.minX, BOUNDS.maxX);
+            still.y = clamp(still.y + (ny / h) * push, BOUNDS.minY, BOUNDS.maxY);
+          }
+        }
+        this.resolve(a, b);
+      }
+    }
+  }
+
+  // Looks for touching body points between two frogs, without moving anything.
+  // Returns the average push direction from a to b, the deepest overlap, and the
+  // fastest the two were closing on each other: with any part (`speed`), and with
+  // the head or trunk of a (`bodyA`) or of b (`bodyB`), not just a hand or foot.
+  contact(a, b) {
+    const pa = a.rag.pos, pb = b.rag.pos, va = a.rag.vel, vb = b.rag.vel;
+    const ra = a.rag.radius, rb = b.rag.radius;
+    let nx = 0, ny = 0, nz = 0, depth = 0, speed = 0, bodyA = 0, bodyB = 0, hits = 0;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const dx = pb[j * 3] - pa[i * 3], dy = pb[j * 3 + 1] - pa[i * 3 + 1], dz = pb[j * 3 + 2] - pa[i * 3 + 2];
+        const r = ra[i] + rb[j];
+        if (dx * dx + dy * dy + dz * dz >= r * r) continue;
+        const d = Math.hypot(dx, dy, dz) || 1;
+        const ux = dx / d, uy = dy / d, uz = dz / d;
+        const w = r - d;
+        nx += ux * w; ny += uy * w; nz += uz * w;
+        depth = Math.max(depth, w);
+        const closing = (va[i * 3] - vb[j * 3]) * ux + (va[i * 3 + 1] - vb[j * 3 + 1]) * uy + (va[i * 3 + 2] - vb[j * 3 + 2]) * uz;
+        speed = Math.max(speed, closing);
+        if (i <= HIPR) bodyA = Math.max(bodyA, closing);
+        if (j <= HIPR) bodyB = Math.max(bodyB, closing);
+        hits++;
+      }
+    }
+    if (!hits) return null;
+    const n = Math.hypot(nx, ny, nz) || 1;
+    return { nx: nx / n, ny: ny / n, nz: nz / n, depth, speed, bodyA, bodyB };
+  }
+
+  // Bowls a standing frog over: it goes flying, and the frog that hit it loses some of its speed.
+  knock(still, mover, nx, ny, nz, speed, onTop) {
+    const rng = this.rng;
+    const hv = bodyVelocity(mover.rag);
+    this.loosen(still);
+    still.knockT = 0.4;
+    still.hard = speed > 480;
+    still.sqV += 2.2;
+    let vx, vy, vz;
+    if (onTop) {
+      // Squashed from above: it crumples out sideways from under the frog that landed on it.
+      let dx = still.x - mover.x, dy = still.y - mover.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 2) { dx /= d; dy /= d; } else { const a = rng.range(0, TAU); dx = Math.cos(a); dy = Math.sin(a); }
+      vx = dx * 120 + hv.x * 0.3; vy = dy * 120 + hv.y * 0.3; vz = 90;
+      // and the one on top is bounced off the other way.
+      if (mover.state === 'air') {
+        ragThrow(mover.rag, -dx * 90 + hv.x * 0.5, -dy * 90 + hv.y * 0.5, 230, 4 * (dx >= 0 ? -1 : 1), 0.4);
+        mover.sqV += 2;
+      }
+    } else {
+      // Hit from the side: it takes a good share of the other frog's speed.
+      const h = Math.hypot(nx, ny) || 1;
+      vx = hv.x * 0.52 + (nx / h) * 50; vy = hv.y * 0.52 + (ny / h) * 50;
+      vz = clamp(110 + speed * 0.25, 130, 300);
+      if (mover.state === 'air') {
+        for (let i = 0; i < N; i++) { mover.rag.vel[i * 3] *= 0.55; mover.rag.vel[i * 3 + 1] *= 0.55; }
+      }
+    }
+    const sp = Math.hypot(vx, vy);
+    ragThrow(still.rag, vx, vy, vz, clamp(sp * 0.02, 3, 9), 0.2);
+    this.emit('knock', {
+      id: still.id, by: mover.id, x: (still.x + mover.x) / 2, y: (still.y + mover.y) / 2,
+      strength: clamp(speed / 500, 0.3, 1), pitch: still.pitch, onTop,
+    });
+  }
+
+  // Pushes overlapping body points apart and swaps their speeds along the push, like two
+  // squishy balls. Frogs standing about and the frog on the finger are not moved by this.
+  resolve(a, b) {
+    const aFree = a.state === 'air', bFree = b.state === 'air';
+    if (!aFree && !bFree) return;
+    const pa = a.rag.pos, pb = b.rag.pos, va = a.rag.vel, vb = b.rag.vel;
+    const ra = a.rag.radius, rb = b.rag.radius;
+    let bumped = 0;
+    for (let i = 0; i < N; i++) {
+      const wa = aFree ? INV_MASS[i] / a.size : 0;
+      for (let j = 0; j < N; j++) {
+        const ia = i * 3, jb = j * 3;
+        const dx = pb[jb] - pa[ia], dy = pb[jb + 1] - pa[ia + 1], dz = pb[jb + 2] - pa[ia + 2];
+        const r = ra[i] + rb[j];
+        if (dx * dx + dy * dy + dz * dz >= r * r) continue;
+        const wb = bFree ? INV_MASS[j] / b.size : 0;
+        const ws = wa + wb;
+        if (ws === 0) continue;
+        let d = Math.hypot(dx, dy, dz), ux, uy, uz;
+        if (d > 0.01) { ux = dx / d; uy = dy / d; uz = dz / d; } else { ux = 0; uy = 0; uz = 1; d = 0; }
+        const corr = (r - d) * 0.8;
+        pa[ia] -= ux * corr * wa / ws; pa[ia + 1] -= uy * corr * wa / ws; pa[ia + 2] -= uz * corr * wa / ws;
+        pb[jb] += ux * corr * wb / ws; pb[jb + 1] += uy * corr * wb / ws; pb[jb + 2] += uz * corr * wb / ws;
+        const vn = (vb[jb] - va[ia]) * ux + (vb[jb + 1] - va[ia + 1]) * uy + (vb[jb + 2] - va[ia + 2]) * uz;
+        if (vn < 0) {
+          const imp = (-(1 + SQUISH) * vn) / ws;
+          va[ia] -= ux * imp * wa; va[ia + 1] -= uy * imp * wa; va[ia + 2] -= uz * imp * wa;
+          vb[jb] += ux * imp * wb; vb[jb + 1] += uy * imp * wb; vb[jb + 2] += uz * imp * wb;
+          bumped = Math.max(bumped, -vn);
+        }
+        // Resting on top of the other frog's body.
+        if (i <= HIPR && j <= HIPR) { // head, shoulders and hips
+          if (uz < -0.5 && aFree) a.propped = b;
+          else if (uz > 0.5 && bFree) b.propped = a;
+        }
+      }
+    }
+    // Floppy bodies clonking together make a little squeak.
+    if (bumped > 220 && a.hitCool <= 0 && b.hitCool <= 0) {
+      a.hitCool = b.hitCool = 0.2;
+      this.emit('bump', { id: b.id, x: b.x, y: b.y, pitch: (a.pitch + b.pitch) * 0.6 });
+    }
   }
 
   // Frogs standing on top of each other shuffle apart.
