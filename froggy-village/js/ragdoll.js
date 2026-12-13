@@ -17,7 +17,8 @@ const RADIUS = [15, 8, 8, 9, 9, 5, 5, 5, 5];
 const INV_MASS = [0.35, 0.5, 0.5, 0.4, 0.4, 1.6, 1.6, 1.1, 1.1];
 const BOUNCE = [0.5, 0.42, 0.42, 0.42, 0.42, 0.3, 0.3, 0.3, 0.3];
 // Spring stiffness and damping for each point when it is following a pose.
-const SPRING = [[420, 28], [620, 38], [620, 38], [620, 38], [620, 38], [240, 17], [240, 17], [520, 34], [520, 34]];
+// The damping is kept low so the head and hands wobble like jelly after every move.
+const SPRING = [[360, 15], [600, 30], [600, 30], [620, 36], [620, 36], [190, 9], [190, 9], [520, 32], [520, 32]];
 
 // Standing still: [across, forward, up] for each point.
 const STAND = [
@@ -26,11 +27,13 @@ const STAND = [
 ];
 
 // Rods that hold the ragdoll together: [point, point, length or null for "as standing", stiffness].
+// Low stiffness makes a rod stretchy: the neck and limbs give like rubber when the frog is
+// swung or lands, and the torso gives a little, so the whole body reads as jelly.
 const RODS = [
-  [SHL, SHR, null, 1], [HIPL, HIPR, null, 1], [SHL, HIPL, null, 1], [SHR, HIPR, null, 1],
-  [SHL, HIPR, null, 1], [SHR, HIPL, null, 1],
-  [HEAD, SHL, null, 1], [HEAD, SHR, null, 1], [HEAD, HIPL, null, 0.7], [HEAD, HIPR, null, 0.7],
-  [SHL, HANDL, 15, 1], [SHR, HANDR, 15, 1], [HIPL, FOOTL, 13, 1], [HIPR, FOOTR, 13, 1],
+  [SHL, SHR, null, 0.5], [HIPL, HIPR, null, 0.5], [SHL, HIPL, null, 0.22], [SHR, HIPR, null, 0.22],
+  [SHL, HIPR, null, 0.22], [SHR, HIPL, null, 0.22],
+  [HEAD, SHL, null, 0.07], [HEAD, SHR, null, 0.07], [HEAD, HIPL, null, 0.05], [HEAD, HIPR, null, 0.05],
+  [SHL, HANDL, 15, 0.09], [SHR, HANDR, 15, 0.09], [HIPL, FOOTL, 13, 0.1], [HIPR, FOOTR, 13, 0.1],
 ];
 // Pairs that may not get closer than this, so limbs do not fold through the body.
 const GAPS = [
@@ -39,6 +42,9 @@ const GAPS = [
   [FOOTL, FOOTR, 10], [FOOTL, SHL, 18], [FOOTR, SHR, 18], [FOOTL, HEAD, 26], [FOOTR, HEAD, 26],
   [FOOTL, HIPR, 11], [FOOTR, HIPL, 11],
 ];
+
+// How far a stretchy rod may be pulled or squashed, as a share of its length.
+const STRETCH = 1.4, SQUASH = 0.62;
 
 const local = new Float64Array(N * 3);
 
@@ -191,7 +197,15 @@ export function ragStep(rag, dt, o) {
   let wall = false;
 
   for (let iter = 0; iter < 6; iter++) {
-    for (const [a, c, len, k] of rag.rods) rod(pred, a, c, len, k, w(a), w(c));
+    for (const [a, c, len, k] of rag.rods) {
+      rod(pred, a, c, len, k, w(a), w(c));
+      if (k < 1) {
+        // Stretchy, but only so far: past these limits a rod holds firm.
+        const d = Math.hypot(pred[c * 3] - pred[a * 3], pred[c * 3 + 1] - pred[a * 3 + 1], pred[c * 3 + 2] - pred[a * 3 + 2]);
+        if (d > len * STRETCH) rod(pred, a, c, len * STRETCH, 1, w(a), w(c));
+        else if (d < len * SQUASH) rod(pred, a, c, len * SQUASH, 1, w(a), w(c));
+      }
+    }
     for (const [a, c, min] of rag.gaps) {
       const ax = a * 3, cx = c * 3;
       if (Math.hypot(pred[cx] - pred[ax], pred[cx + 1] - pred[ax + 1], pred[cx + 2] - pred[ax + 2]) < min) {

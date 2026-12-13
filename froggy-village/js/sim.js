@@ -100,6 +100,8 @@ export class Sim {
     f.hop = null; f.target = null;
     f.pond = null; f.swimTarget = null; f.leaving = false; f.dunk = 0; f.padGoal = -1;
     f.limp = 0;
+    f.airT = 0;
+    f.sqV -= 2.6; // plucked up: a stretch, then a wobble
     this.held = f;
     this.emit('pickup', { id, x: f.x, y: f.y, pitch: f.pitch });
     return true;
@@ -437,8 +439,11 @@ export class Sim {
 
   updateHeld(f, dt) {
     ragFace(f.rag, f.grip, dt);
+    // For the first moment the body is heavily damped, so being plucked off the
+    // grass does not fling it up and over the finger.
+    f.airT += dt;
     ragStep(f.rag, dt, {
-      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, drag: 0.985,
+      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, drag: f.airT < 0.35 ? 0.86 : 0.985,
     });
     this.syncRoot(f);
     f.tag = 0.6;
@@ -489,6 +494,7 @@ export class Sim {
     if (res.impact > 200 && f.hitCool <= 0) {
       f.hitCool = 0.14;
       f.bounces++;
+      f.sqV += clamp(res.impact * 0.005, 0.8, 4); // splat
       this.emit('bounce', { id: f.id, x: f.x, y: f.y, n: f.bounces, strength: clamp(res.impact / 800, 0.2, 1) });
       // Landing on a frog on the grass pops it into the air.
       for (const o of this.frogs) {
