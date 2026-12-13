@@ -13,7 +13,7 @@
 GW.create = (function () {
   const api = {};
   const STEPS = ["name", "house", "look", "god"];
-  let el = {}, me = null, step = "name", onDone = null, spin = 0, dirty = false, wait = 0;
+  let el = {}, me = null, step = "name", onDone = null, spin = 0, turn = 0, still = 9, dirty = false, wait = 0;
 
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   function randomName() {
@@ -36,7 +36,7 @@ GW.create = (function () {
     onDone = done;
     me = { gender: Math.random() < 0.5 ? "f" : "m", house: "halloran", god: "bellwarden", look: Object.assign({}, GW.year.DEFAULT_LOOK) };
     me.first = randomName();
-    step = "name"; spin = 0;
+    step = "name"; spin = 0; turn = 0; still = 9;
     GW.setMode("create");
     GW.ui.show("create", true);
     GW.player.place(0, 17, Math.PI);
@@ -218,11 +218,13 @@ GW.create = (function () {
     if (!onDone) return;                  // through the gate: the arrival has the camera now
     const [dx] = GW.input.takeLook();
     GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeTap();
-    spin = dx ? spin + dx * 0.012 : spin + dt * 0.25;
+    // drag to turn yourself all the way round; left alone, you sway gently about the way you were left facing
+    if (dx) { turn += dx * 0.012; still = 0; } else still += dt;
+    if (still > 1.5) spin += dt * 0.25 * Math.min(1, still - 1.5);
     // rebuild the model a moment after the last change, not on every tap
     if (dirty) { wait += dt; if (wait > 0.12) { dirty = false; wait = 0; GW.player.rebuild(GW.year.lookFor(me)); } }
     const p = GW.player.pos;
-    GW.player.yaw = Math.PI + Math.sin(spin) * 0.9;
+    GW.player.yaw = Math.PI + turn + Math.sin(spin) * 0.9;
     GW.player.idle(dt);
     // the panel covers part of the screen, and a phone's notch or camera the top of it:
     // centre yourself in what's left, and stand the camera back if that's small
