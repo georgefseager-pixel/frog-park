@@ -481,7 +481,7 @@ GW.cast = (function () {
         st.look = makeLook(r, house, gender, traits);
         if (P) {
           st.look = P.fixed ? Object.assign({}, P.fixed, { faceSize: 512 }) : makeLook(GW.rng(hash(P.key)), house, P.g, traits, P.look);
-          st.roster = P.key; st.about = P.about; if (P.portrait) st.portrait = P.portrait;
+          st.roster = P.key; st.about = P.about; st.portrait = P.portrait || "art/portraits/" + P.key + ".webp";
         }
         // everyone is a young man or a young woman (the few dealt as neither keep their names and faces,
         // and are settled one way or the other from a stream of their own)

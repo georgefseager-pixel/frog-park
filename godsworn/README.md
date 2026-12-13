@@ -79,12 +79,15 @@ in `art/` (plates, faces, house crests).
 
 ### Characters designed by hand (`roster.js`)
 
-A first hand-designed student, as a mock-up of a fixed cast: Sabine Aurel takes the place of a dealt
-Aurel student every year, with her look fixed (gold half-mask, hers alone), her own description, and
-a drawn portrait in a gothic graphic-novel style (`art/portraits/`, ink line over muted colour, the
-bust keyed out of a flat background). `GW.roster.frame` sets it in a gold-edged frame over her house
+The cast is fixed: forty students designed by hand, five to a house, each with a name, traits, a
+look chosen from the wardrobe, a description, and one-of-a-kind items that are theirs alone (Sabine
+Aurel's gold half-mask, Lucan Morrow's eyepatch, Dorian Corvane's monocle). Your own student takes
+the place of one from your house, a different one each game. Every one of the forty has
+a drawn portrait in a gothic graphic-novel style (`art/portraits/<key>.webp`, ink line over muted
+colour, drawn from a close-up of the model, the
+bust keyed out of a flat background). `GW.roster.frame` sets it in a gold-edged frame over their house
 colour with the house crest faint behind: in the corner of the talk panel (dimmed while you answer),
-on her card at the top of a talk, and on her journal card. Friendships, secrets and fates are still dealt.
+on their card at the top of a talk, and on their journal card. Friendships, secrets and fates are still dealt.
 
 ### Your own words vary too (`mine.js`)
 
