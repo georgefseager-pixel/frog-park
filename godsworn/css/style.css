@@ -178,11 +178,11 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 }
 #talk-head { margin-bottom: 5px; }
 /* a painted portrait (roster.js), set into the corner of the panel */
-/* a drawn portrait (roster.js): the bust stands on the top edge of the talk panel, at its left */
-#talk-portrait { z-index: 6; position: fixed; left: calc(50% - min(47.5vw, 310px) + 4px); bottom: 200px; width: min(44vw, 210px); aspect-ratio: 2 / 3;
-  background: center bottom / contain no-repeat; pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
-  transition: filter 0.25s, opacity 0.25s; animation: fadeup 0.3s ease-out; }
-#talk-portrait.dim { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)) brightness(0.55) saturate(0.7); }
+/* a drawn portrait (roster.js): a framed miniature set into the corner of the talk panel */
+#talk-portrait { float: left; width: 92px; height: 116px; margin: 3px 14px 6px -4px; border: 1px solid var(--gold); border-radius: 3px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 -18px 22px -12px rgba(0, 0, 0, 0.6); transition: filter 0.25s; }
+#talk-portrait.dim { filter: brightness(0.5) saturate(0.6); }
+#talk::after { content: ""; display: block; clear: both; }
 #talk-portrait.hidden { display: none; }
 #talk-name { font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 #talk-house { margin-left: 10px; font-size: 13px; font-style: italic; color: var(--bone-dim); }
@@ -217,7 +217,7 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
   flex: none; width: 84px; height: 105px; margin-right: 12px; border: 1px solid; border-radius: 4px;
   background-size: cover !important; background-position: center !important; display: flex; align-items: center; justify-content: center;
 }
-.portrait.painted { background-position: center 12% !important; height: 126px; }
+.portrait.framed { background-size: cover, auto, 92%, auto !important; background-position: center top, center, center 30%, center !important; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 -16px 20px -12px rgba(0, 0, 0, 0.6); }
 .person .about { font-size: 13.5px; font-style: italic; color: var(--bone-dim); line-height: 1.3; margin: 2px 0 4px; }
 .portrait .initial { font-size: 38px; color: rgba(230, 220, 203, 0.35); }
 .person .info { flex: 1; min-width: 0; }

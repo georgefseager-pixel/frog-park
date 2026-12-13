@@ -17,6 +17,15 @@ GW.roster = (function () {
       unique: ["facewear"],
     },
   ];
+  // a portrait in its frame: the figure over their house's colour, the house crest faint behind them
+  api.frame = function (el, st) {
+    const H = GW.cast.house(st);
+    el.style.background = "url(" + st.portrait + ") center top / cover no-repeat, "
+      + "linear-gradient(180deg, rgba(18, 14, 18, 0.5), rgba(18, 14, 18, 0.78)), "
+      + "url(art/crests/" + H.id + ".webp) center 30% / 92% no-repeat, " + H.css;
+    el.style.borderColor = H.css;
+    el.classList.add("drawn", "framed");
+  };
   // after the deal: the first dealt student of each entry's house and gender becomes them
   api.apply = function (students) {
     const C = GW.cast, taken = new Set();
