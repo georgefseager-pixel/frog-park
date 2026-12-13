@@ -199,6 +199,8 @@ GW.cast = (function () {
     // and how they wear it: a cut, a way of carrying the house's colour, and odds and ends
     // (a stream of its own again, so nothing dealt before it changes)
     dress(look, GW.rng((look.seed * 104729 + 3571) >>> 0), house, traits, fem);
+    // and the things they put on over it: a hat, something over the face (a stream of its own)
+    accessorise(look, GW.rng((look.seed * 15485863 + 7919) >>> 0), house, traits, fem);
     return look;
   }
 
@@ -224,7 +226,7 @@ GW.cast = (function () {
     timid: ["robe", "gown"], brooding: ["cloak", "robe", "sleeveless"], cruel: ["coat", "halfcape", "houserobe"],
     kind: ["tunic", "pale", "tabard"], honest: ["tunic", "tabard", "sleeveless"],
   };
-  let dealt = { all: {}, house: {} };          // what has been dealt this year, so the year is a mixture
+  let dealt = { all: {}, house: {}, acc: {} };          // what has been dealt this year, so the year is a mixture
   function dress(look, r, house, traits, fem, cut) {
     const has = (t) => traits.indexOf(t) >= 0, any = (...ts) => ts.some(has);
     const pick = (a) => a[Math.floor(r() * a.length)];
@@ -327,8 +329,6 @@ GW.cast = (function () {
     if (o.armband == null && !ours && o.sleeveCol == null && r() < 0.18) o.armband = H;
     if ((o.sleeve || look.sleeve) === "fitted" && r() < (any("reckless", "cruel") || house.skill === "blade" ? 0.5 : 0.2)) o.bracer = leather;
     if ((mantle === "none" || mantle === "half") && r() < (any("reckless", "cruel") || house.skill === "blade" ? 0.3 : 0.06)) o.pauldron = r() < 0.6 ? leather : METALS[house.metal][1];
-    if (style !== "tousled" && r() < (any("bookish", "pious", "proud") ? 0.22 : 0.08)) { o.hat = "cap"; o.hatCol = r() < 0.7 ? H : dark; }
-    else if (fem && (style === "tail" || style === "braid" || style === "long" || style === "bob") && r() < (any("charming", "cheerful", "proud") ? 0.5 : 0.25)) { o.hat = "bow"; o.hatCol = H; }
     if (look.satchel && o.front !== "open" && o.belt == null) o.belt = leather;
     // whatever else, the colour must show: if it is only in the lining, a scarf and a band of it
     if (!ours && (mantle === "none" || o.mantleCol != null) && o.facing !== H && o.hemBand !== H) {
@@ -337,6 +337,89 @@ GW.cast = (function () {
     o.scarf = scarf;
     return Object.assign(look, o);
   }
+  // ---------- Hats and face pieces ----------
+  // Most wear nothing on their heads or faces; perhaps two in five wear one thing that marks
+  // them out (and a few two), each the sort of thing their nature runs to. What's been dealt
+  // is counted across the year, so it stays a mixture: not five eye patches.
+  api.HATS = ["cap", "biretta", "felt", "tricorn", "hood", "coif", "veil", "circlet", "bow"];
+  api.FACEWEAR = ["patch", "halfmask", "domino", "monocle", "pincenez"];
+  const HAT_LEAN = {
+    cap: { cheerful: 2, ambitious: 1.5, cunning: 1.5, honest: 1.5, kind: 1.5 },
+    biretta: { bookish: 3, pious: 2, watchful: 1.5, honest: 1.2 },
+    felt: { brooding: 2.5, cunning: 2, watchful: 2, honest: 1.5, reckless: 1.5 },
+    tricorn: { proud: 2.5, ambitious: 2.5, reckless: 2, cunning: 1.2 },
+    hood: { brooding: 3, watchful: 2.5, timid: 2.5, cunning: 2 },
+    coif: { pious: 3, kind: 2, timid: 1.5, honest: 1.5 },
+    veil: { pious: 2.5, brooding: 2.5, proud: 1.2 },
+    circlet: { proud: 2.5, charming: 2.5, ambitious: 1.5 },
+    bow: { charming: 2.5, cheerful: 3, kind: 1.5 },
+  };
+  const FACE_LEAN = {
+    patch: { reckless: 3, cruel: 3, brooding: 1.5 },
+    halfmask: { proud: 3, charming: 2.5, cunning: 2, ambitious: 1.5 },
+    domino: { charming: 2.5, cunning: 3, cheerful: 1.2 },
+    monocle: { proud: 2.5, ambitious: 2, bookish: 1.5, watchful: 1.2 },
+    pincenez: { bookish: 3, watchful: 1.5, pious: 1.5, timid: 1.2 },
+  };
+  // a weighted pick, leaning by nature and away from what the year already has plenty of
+  function lean(r, table, traits, tally, allow) {
+    const w = {};
+    for (const k in table) {
+      if (allow && !allow(k)) continue;
+      w[k] = 1;
+      for (const t of traits) w[k] *= table[k][t] || 1;
+      w[k] /= 1 + 2.5 * (tally[k] || 0);
+    }
+    const k = Object.keys(w).length ? pickW(r, w) : null;
+    if (k) tally[k] = (tally[k] || 0) + 1;
+    return k;
+  }
+  function accessorise(look, r, house, traits, fem) {
+    const has = (t) => traits.indexOf(t) >= 0, any = (...ts) => ts.some(has);
+    const tally = dealt.acc || (dealt.acc = {});
+    const H = house.lining, D = house.dark, style = look.hairStyle;
+    const DARK = [0x1e1c20, 0x2a2420, 0x25262c, 0x3a3230];
+    const pickR = (a) => a[Math.floor(r() * a.length)];
+    // a hat
+    const hatChance = 0.18 + (any("pious", "proud", "brooding", "charming", "bookish") ? 0.1 : 0);
+    if (r() < hatChance) {
+      const hat = lean(r, HAT_LEAN, traits, tally, (k) =>
+        (k !== "bow" || fem && style !== "crop" && style !== "swept") && (k !== "veil" || fem) && (k !== "circlet" || fem || any("proud", "charming")));
+      look.hat = hat; look.hatTrim = null;
+      if (hat === "cap") look.hatCol = r() < 0.6 ? H : pickR(DARK);
+      else if (hat === "biretta") look.hatCol = r() < 0.6 ? 0x1c1a1e : D;
+      else if (hat === "felt") { look.hatCol = r() < 0.7 ? pickR(DARK) : D; if (r() < 0.5) look.hatTrim = H; }
+      else if (hat === "tricorn") look.hatCol = r() < 0.75 ? pickR(DARK) : D;
+      else if (hat === "hood") look.hatCol = look.mantle !== "none" && look.mantle !== "half" ? null : r() < 0.6 ? H : pickR(DARK);
+      else if (hat === "coif") look.hatCol = pickR([0xd8d2c4, 0xcac4b6, 0xe0dcd2]);
+      else if (hat === "veil") look.hatCol = r() < 0.6 ? 0x18161a : D;
+      else if (hat === "bow") look.hatCol = r() < 0.7 ? H : pickR([0x18161a, 0xd8d2c4]);
+      else look.hatCol = null;
+    }
+    // something over the face (not over spectacles; seldom with a hat as well)
+    if (!look.specs && r() < (0.11 + (any("proud", "charming", "reckless", "cruel", "cunning") ? 0.08 : 0)) * (look.hat ? 0.4 : 1)) {
+      const fw = lean(r, FACE_LEAN, traits, tally);
+      look.facewear = fw; look.faceSide = r() < 0.5 ? 1 : -1;
+      if (fw === "domino") look.faceCol = r() < 0.6 ? 0x1d1820 : D;
+    }
+  }
+  // the hat, face piece and earrings chosen at the gate (the colours your house would have them in)
+  api.wear = function (look, choice, house) {
+    const H = house.lining;
+    const hat = api.HATS.indexOf(choice.hat) >= 0 ? choice.hat : null;
+    look.hat = hat; look.hatTrim = null;
+    look.hatCol = { cap: H, biretta: 0x1c1a1e, felt: 0x2a2420, tricorn: 0x1e1c20, coif: 0xd8d2c4, veil: 0x18161a, bow: H }[hat];
+    if (hat === "felt") look.hatTrim = H;
+    if (hat === "hood" && (look.mantle === "none" || look.mantle === "half")) look.hatCol = H;
+    if (look.hatCol === undefined) look.hatCol = null;
+    look.facewear = api.FACEWEAR.indexOf(choice.facewear) >= 0 ? choice.facewear : null;
+    look.faceSide = choice.faceSide < 0 ? -1 : 1;
+    look.faceCol = look.facewear === "domino" ? 0x1d1820 : null;
+    if (look.facewear) look.specs = null;
+    look.earring = ["stud", "hoop", "drop"].indexOf(choice.earring) >= 0 ? choice.earring : null;
+    return look;
+  };
+
   // a look dressed in a cut of your choosing (the same every time, for the one who chooses)
   api.dressAs = (look, cut, house, traits) => dress(look, GW.rng(9173 + api.CUTS.indexOf(cut) * 131), house, traits || [], false, cut);
 
@@ -352,7 +435,7 @@ GW.cast = (function () {
   api.generate = function (seed) {
     const r = GW.rng((seed ^ 0x5bd1e995) >>> 0);
     const students = [], used = new Set();
-    dealt = { all: {}, house: {} };
+    dealt = { all: {}, house: {}, acc: {} };
     if (GW.state.me && GW.state.me.first) used.add(GW.state.me.first);     // nobody else in the year has your name
     let id = 0;
     for (const house of api.HOUSES) {

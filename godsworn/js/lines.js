@@ -469,6 +469,11 @@ GW.lines.blood = {
     "Afterwards your hands won't stop shaking. You have to sit down on the ground next to {v}.",
   ],
   unseen: "Nobody saw, as far as you can tell.",
+  bedAsleep: ["{v} doesn't wake. One hand comes up off the blanket, and goes down again.", "{v} is asleep on their side, facing the wall. It's quick. The breathing stops, and the room is very quiet."],
+  bedFought: "{v} wakes and gets a hand to your wrist, and for a long moment you're both on the bed, the blanket round your legs. Then it's over.",
+  bedHeard: "There was noise. A door down the corridor opened and closed again. Someone heard something.",
+  bedAfter: "You pull the blanket up over {v}. They won't be missed until breakfast. You lock the door behind you.",
+  bedBotched: "{v} wakes with your hand on their throat, throws you off and is out of the door shouting before you're on your feet.",
   wereSeen: "{n} saw it. By the next bell they'll have made up their minds: the proctors, or silence. Those who love you might even lie for you; those who fear you might keep quiet.",
   staffSaw: "A lantern at the edge of your eye, and a mask turned your way. The proctor comes on at a walk.",
   bloodHint: "There's blood on your sleeves. Anyone who comes close will see it. There's a basin in your room.",
@@ -579,6 +584,10 @@ GW.lines.blood = {
   duelNews: ["{a} beat {b} in the ring, three touches to none.", "{a} put {b} on the flagstones in the ring.", "{a} and {b} fought in the ring. {a} won, and made sure everyone saw."],
   // the proctors' slate (Halloran first, then others)
   ev: {
+    bedPicks: "The lock on the victim's door has fresh scratches round it. Someone picked it.",
+    bedKey: "The door was locked when the body was found. Whoever did it had a key, or {v} let them in.",
+    bedLover: "The door was locked, and {v} had given a key to only one person.",
+    bedNoise: "The students on that corridor heard a struggle in the night.",
     witness: "{w} says they saw you kill {v}.",
     lured: "{w} saw {v} walk off alone with you, alive. Nobody saw {v} alive after.",
     luredUnseen: "Nobody saw {v} leave with anyone.",

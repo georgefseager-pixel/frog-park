@@ -234,6 +234,38 @@ GW.blood = (function () {
       { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
   }
 
+  // ---------- In their own bed ----------
+  // You let yourself into a room at night. Asleep, they're dead before they know it (if your
+  // nerve holds); awake, it's a struggle in the dark, and the corridor hears. Nobody sees: the
+  // case rests on how you got in, and on who the school thinks had a reason.
+  api.bedKill = function (id, o) {
+    const st = GW.cast.byId[id], me = GW.state.skills;
+    if (!st || st.dead) return;
+    const fake = { id, st, pos: { x: 0, z: 0 } };
+    const finish = () => {
+      const rec = die(id, "knife", "me", { place: "dorm", x: 0, z: 0 });
+      if (!rec) { GW.setMode("play"); return; }
+      rec.inRoom = true;
+      S().bloody = GW.state.day; S().knifeBloody = true;
+      GW.fx.play("dread"); GW.fx.flash("#5a0a10", 0.7); GW.fx.shake(0.4); GW.fx.pulse();
+      const c = open(id, rec, []);
+      c.bedroom = { how: o.how, woke: !!o.awake, lover: GW.hearts.lover() === id };
+      GW.bonds.remember(id, "You killed them in their bed.");
+      const lines = [(o.awake ? L().bedFought : L().bedAsleep[Math.floor(Math.random() * L().bedAsleep.length)]).replace(/\{v\}/g, st.first)];
+      if (o.awake) lines.push(L().bedHeard);
+      lines.push(L().bedAfter.replace(/\{v\}/g, st.first), L().bloodHint);
+      GW.setMode("card");
+      GW.ui.openCard("", lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
+    };
+    if (!o.awake) return finish();
+    GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null);
+    GW.games.start("struggle", {
+      mine: (me.blade + me.nerve) / 2, theirs: (st.skills.blade + st.skills.nerve) / 2 - 4 - (GW.talk.bond(id).fear || 0) * 2,
+      title: "In the dark", sub: st.full, how: L().attackHow,
+      onDone: (score) => { GW.ui.show("hud", true); if (score >= 0.5) finish(); else botched(fake, { students: [], staff: 0 }, L().bedBotched); },
+    });
+  };
+
   // ---------- Accidents ----------
   // The Great Hall steps, after dark: a push, and a fall that might be no one's fault.
   const STEPS = { x: 0, z: -19.4 }, FOOT = { x: 0.6, z: -16.6 };
@@ -433,14 +465,14 @@ GW.blood = (function () {
   };
   api.hideSpot = function (id) {
     const rec = S().dead[id];
-    if (!rec || rec.place !== GW.world.current.id) return null;
+    if (!rec || rec.inRoom || rec.place !== GW.world.current.id) return null;
     let best = null, bd = 1e9;
     for (const h of HIDES[rec.place] || []) { const d = dist(h, rec); if (d < bd) { bd = d; best = h; } }
     return best && bd < 16 ? best : null;
   };
   function showBody(id) {
     const rec = S().dead[id], st = GW.cast.byId[id];
-    if (!rec || bodies[id] || rec.hidden || rec.found || rec.how === "poison" || rec.place !== GW.world.current.id) return;
+    if (!rec || bodies[id] || rec.hidden || rec.inRoom || rec.found || rec.how === "poison" || rec.place !== GW.world.current.id) return;
     const m = GW.anim.build(st.look);
     m.rotation.order = "YXZ"; m.rotation.set(-Math.PI / 2, (rec.x * 7 + rec.z * 3) % 6.28, 0);    // on its back, any which way
     m.position.set(rec.x, GW.world.heightAt(rec.x, rec.z) + 0.16, rec.z);
@@ -707,13 +739,19 @@ GW.blood = (function () {
         if (live.length) add(live.length > 1 ? 24 : 16, L().ev.lured.replace("{w}", live.length === 1 ? GW.cast.byId[live[0]].full : live.length + " people").replace(/\{v\}/g, vn));
         else add(-6, L().ev.luredUnseen.replace(/\{v\}/g, vn));
       }
+      if (c.bedroom) {
+        const B = c.bedroom;
+        if (B.how === "picks") add(GW.state.picksKnown ? 14 : 6, L().ev.bedPicks);
+        else if (B.how === "key") add(B.lover ? 18 : 4, L().ev[B.lover ? "bedLover" : "bedKey"].replace(/\{v\}/g, vn));
+        if (B.woke) add(10, L().ev.bedNoise);
+      }
       if (c.staffSaw) add(90, L().ev[c.how === "ring" ? "staffRing" : "staff"].replace("{v}", vn));
       if (c.attempt) add(85, L().ev.attempt.replace("{v}", V.full));
       const was = s.where[key(c.day, c.block)] || [];
       if (c.accident) add(c.how === "ring" ? -22 : -20, L().ev[c.how === "ring" ? "ringAccident" : "fallAccident"]);
       if (c.masterDoubt) add(c.masterDoubt, L().ev[c.masterDoubt >= 30 ? "ringMasterSure" : c.masterDoubt >= 16 ? "ringMaster" : "ringMasterMild"]);
       if (c.how === "ring") add(10, L().ev.ring);
-      else if (c.how !== "poison" && was.indexOf(c.place) >= 0) add(GW.year.boon("guile") ? 8 : 15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
+      else if (c.how !== "poison" && !c.bedroom && was.indexOf(c.place) >= 0) add(GW.year.boon("guile") ? 8 : 15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
       if (c.block === B().curfew && GW.state.wentOut === c.day && c.how !== "poison") add(GW.year.boon("guile") ? 6 : 12, L().ev.out);
       const att = GW.state.attend[key(c.day, c.block)];
       if (att === "done" || att === "late") add(-40, L().ev.lesson);

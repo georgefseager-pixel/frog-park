@@ -155,7 +155,27 @@ GW.create = (function () {
       ["tabard", "Tabard"], ["cloak", "Cloak"], ["halfcape", "Half-cape"], ["sleeveless", "Sleeveless"]], "outfit");
     words("Dress", [["trousers", "Trousers"], ["skirt", "Hakama"]], "lower");
     words("Build", GW.year.BUILDS.map((b, i) => [i, b.name]), "build");
-    words("Spectacles", [["none", "None"], ["round", "Round"], ["half", "Half-moon"]], "specs");
+    words("Hat", [[undefined, "None"], ["cap", "Soft cap"], ["biretta", "Biretta"], ["felt", "Felt hat"], ["tricorn", "Tricorn"], ["hood", "Hood up"],
+      ["coif", "Coif"], ["veil", "Veil"], ["circlet", "Circlet"], ["bow", "Ribbon"]], "hat");
+    // spectacles, or something else over the eyes (one or the other)
+    {
+      body.appendChild(h("div", "clabel", "Over the eyes"));
+      const row = h("div", "cwords");
+      const now = L.facewear ? L.facewear + (L.facewear === "patch" ? ":" + (L.faceSide < 0 ? -1 : 1) : "") : (L.specs || "none");
+      for (const [key, text] of [["none", "Nothing"], ["round", "Spectacles"], ["half", "Half-moons"], ["pincenez", "Pince-nez"], ["monocle", "Monocle"],
+        ["patch:1", "Patch, left"], ["patch:-1", "Patch, right"], ["halfmask", "Half-mask"], ["domino", "Velvet mask"]]) {
+        const s = h("button", "cw" + (now === key ? " on" : ""), text);
+        s.addEventListener("click", () => {
+          const [fw, side] = key.split(":");
+          if (fw === "none" || fw === "round" || fw === "half") { L.specs = fw; delete L.facewear; delete L.faceSide; }
+          else { L.specs = "none"; L.facewear = fw; L.faceSide = side ? +side : 1; }
+          dirty = true; render(true);
+        });
+        row.appendChild(s);
+      }
+      body.appendChild(row);
+    }
+    words("Earrings", [[undefined, "None"], ["stud", "Studs"], ["hoop", "Hoops"], ["drop", "Drops"]], "earring");
   }
   function godStep(body) {
     for (const id in GW.year.GODS) {
