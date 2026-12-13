@@ -15,7 +15,7 @@ export const GRAVITY = 1900;
 export const ARM = 10.5, LEG = 13; // how long the limbs are when straight
 
 const RADIUS = [15, 8, 8, 9, 9, 5, 5, 5, 5];
-const INV_MASS = [0.35, 0.5, 0.5, 0.4, 0.4, 1.6, 1.6, 1.1, 1.1];
+export const INV_MASS = [0.35, 0.5, 0.5, 0.4, 0.4, 1.6, 1.6, 1.1, 1.1];
 const BOUNCE = [0.5, 0.42, 0.42, 0.42, 0.42, 0.3, 0.3, 0.3, 0.3];
 // Spring stiffness and damping for each point when it is following a pose.
 // The damping is kept low so the head and hands wobble like jelly after every move.

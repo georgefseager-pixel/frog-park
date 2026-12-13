@@ -117,6 +117,13 @@ function handle(e) {
     case 'bump':
       sound.squeak(e.pitch * 1.3);
       break;
+    case 'knock':
+      sound.thud(0.25 + e.strength * 0.4);
+      sound.squeak(e.pitch * (e.onTop ? 1.5 : 1.3));
+      renderer.dust(e.x, e.y, e.strength * 0.8);
+      if (e.strength > 0.7) renderer.stars(e.x, e.y);
+      buzz(12);
+      break;
     case 'dizzy':
       sound.wobble();
       break;
