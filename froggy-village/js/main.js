@@ -157,6 +157,11 @@ const act = {
   quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
+  raidNow: () => {
+    sound.unlock();
+    if (speed === 0) setSpeed(1);
+    if (!sim.raidNow()) ui.toast('A raid is already on');
+  },
   ringBell: () => { sound.unlock(); sim.ringBell(!sim.raid?.bell); },
   sound: () => { sound.unlock(); sound.setMuted(!sound.muted); },
   isMuted: () => sound.muted,
