@@ -427,8 +427,8 @@ GW.people = (function () {
       }
       if (!joined && playing && approachCooldown <= 0 && !api.actors.some(a => a.approach || a.join)) {
         const curfew = b === GW.school.B.curfew;
-        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && (a.state !== "walk" || GW.blood.hunting(a))
-          && near(a.pos, player.pos) < (GW.blood.hunting(a) ? 22 : 15) && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a) && (!curfew || GW.talk.wants(a) === "ambush"));
+        const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && !a.follow && !a.leaveSoon && !a.hurryNow
+          && near(a.pos, player.pos) < (GW.world.current.id === "quad" ? 24 : 18) && near(a.pos, player.pos) > 2.5 && GW.talk.wants(a) && (!curfew || GW.talk.wants(a) === "ambush"));
         const hunter = can.find(a => GW.talk.wants(a) === "ambush");
         if (hunter && Math.random() < 0.6) {
           hunter.approach = "ambush"; hunter.approachT = 0; hunter.seated = false; hunter.path = [];
@@ -535,7 +535,7 @@ GW.people = (function () {
           const k = a.approach; a.approach = null; a.wait = 2; a.state = "idle"; a.apBest = undefined;
           // an ambush with someone come by since is no ambush: not here, not now
           if (api.onApproach && !(k === "ambush" && !GW.blood.hunting(a))) api.onApproach(a, k);
-        } else if (a.approachT > 25) { a.approach = null; a.wait = 0.5; a.state = "idle"; a.apBest = undefined; }
+        } else if (a.approachT > 38) { a.approach = null; a.wait = 0.5; a.state = "idle"; a.apBest = undefined; }
         else if (playing) {
           a.speed = GW.lerp(a.speed, a.st.pace * 1.05, GW.ease(5, dt));
           // something in the way (the statue, a bench): if they stop getting closer, go round
