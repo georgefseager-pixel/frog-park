@@ -226,9 +226,10 @@ GW.talk = (function () {
     speak(a, fill(r.pick(set), a.st, GW.cast.byId[deed.t]), next);
   }
 
-  function meet(a) {
+  // first meeting; came: they walked up to you and introduced themselves
+  function meet(a, came) {
     const st = a.st, b = api.bond(a.id);
-    const greet = GW.lines.greet[st.traits[0]];
+    const greet = (came && GW.lines.introduce[st.traits[0]]) || GW.lines.greet[st.traits[0]];
     a.introduced = true;
     speak(a, fill(api.voice(greet[st.selfLine % greet.length], st), st), () => {
       const opts = STYLES.slice().sort(() => r() - 0.5).map(style => ({
@@ -273,7 +274,25 @@ GW.talk = (function () {
     const favours = (how || b.aff >= 2) && !done(b, "favour") ? GW.bonds.favoursFrom(st) : [];
     const H = GW.hearts.options(a);
     kind.push(...H.kind); cruel.push(...H.cruel);
-    return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling, top: H.top };
+    // they told the proctors about you, and the inquest hasn't sat yet: up front, where you'll see it
+    const top = H.top.slice();
+    if (GW.blood.recantable(a.id)) {
+      const R = GW.lines.blood.recant;
+      top.unshift({ label: R.plead, fn: () => recant(a, "plead") });
+      top.splice(1, 0, { label: R.threaten, fn: () => recant(a, "threaten") });
+    }
+    return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling, top };
+  }
+  function recant(a, how) {
+    const R = GW.lines.blood.recant;
+    speak(null, how === "plead" ? R.pleaSay : R.threatSay, () => {
+      const res = GW.blood.recant(a.id, how);
+      if (!res) return menu(a);
+      speak(a, res.say, () => {
+        GW.ui.toast(res.ok ? a.st.first + " will take it back" : a.st.first + " won't take it back", (how === "plead" ? "Grace" : "Blade and Nerve") + ": " + res.odds + "% chance" + (!res.ok && how === "threaten" ? ". They'll tell the proctors you threatened them." : ""));
+        GW.save(); menu(a);
+      });
+    });
   }
   function options(a) {
     const g = groups(a);
@@ -440,6 +459,7 @@ GW.talk = (function () {
 
   // ---------- When they come to you ----------
   const openers = {
+    introduce(a) { if (api.bond(a.id).met) return api.start(a); meet(a, true); },
     challenge(a) {
       const b = api.bond(a.id);
       b.approached = GW.state.day;
@@ -559,6 +579,11 @@ GW.talk = (function () {
     if (b.met && b.aff >= 6) return "invite";
     if (b.met && b.aff <= -5 && (b.fear || 0) < 3 && (has("proud") || has("reckless") || has("ambitious") || has("cruel")) && GW.blood.canDuel(st) && GW.clock.blockIndex(GW.state.minutes) !== GW.school.B.curfew) return "challenge";
     if (b.aff <= -4 || ((has("cruel") || has("proud")) && b.aff <= 0) || (st.house === GW.cast.PLAYER_HOUSE && has("ambitious") && b.aff <= 1)) return b.fear >= 4 ? null : "taunt";
+    // a stranger, in the first fortnight: the outgoing come and say who they are; the shy, now and then
+    if (!b.met && GW.state.day <= 14) {
+      const outgoing = has("cheerful") || has("charming") || has("kind") || has("reckless") || has("ambitious") || has("cunning") || has("proud") || has("pious");
+      if (outgoing || (st.id * 7 + GW.state.day) % 3 === 0) return "introduce";
+    }
     return null;
   };
 
@@ -736,7 +761,7 @@ GW.talk = (function () {
       if (line.wait <= 0) { const f = onTap; onTap = null; autoing = true; try { f(); } finally { autoing = false; } }
     }
     el["talk-next"].style.visibility = !typing && onTap ? "visible" : "hidden";
-    if (!a) return;
+    if (!a) { GW.cam.update(dt, camera); return; }        // a scene with no one in front of you: over your shoulder
     a.talkGesture = typing && line.who ? 1 : 0;
 
     // step back to a speaking distance if you're nose to nose (the camera can't see past you)

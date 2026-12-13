@@ -48,6 +48,40 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Allegiances at the inquest, people who come to you, and events that get you up (sixth playtest)
+- **Who saw it matters.** Each witness to a killing makes up their mind by the next bell, by how they feel about you and about the dead:
+  - Too frightened of you: they say nothing.
+  - They love you, or are sworn to you: they keep quiet and lie for you at the inquest ("Halloran was with me"). A lie only holds if no master saw it and at most one other person says otherwise.
+  - They like and trust you: they keep quiet.
+  - They like you a little: they tell, but won't swear to it, so it counts for less.
+  - They hate you, or loved the dead: they tell, and add what they can.
+- **You hear about it, and you get time.** When someone goes to the proctors, you're told who ("Vesna Morrow and 2 others have talked to the proctors"), and the line stays on your clock until the inquest sits. A found body gives about a hundred seconds of warning (never at night), not twenty-seven. Talk to a witness before then:
+  - "Ask them to take back what they told the proctors" works on liking, trust and Grace.
+  - "Frighten them into taking it back" works on fear, Blade and Nerve. Fail, and they tell the proctors you threatened them.
+  - Either way, you're shown your odds.
+- **The inquest hears them.** The Provost calls the witnesses forward, and each speaks in person: the ones who saw it, the unsure ones, the spiteful ones, the liars and the ones who took it back. Only then is the slate read. A master who saw it with their own eyes still means arrest, at once.
+- **People come to you.** In the first fortnight, strangers walk up and introduce themselves in their own words: the outgoing always, the shy now and then. Everyone approaches a little more often, more so in the first five days.
+- **More to say.** There are many more lines for greetings, goodbyes, refusals, small talk and its replies, sitting down beside you and "not now", so the same ones come round far less often.
+- **Events get you up.** If an event pulls you away while you're sitting, you stand up first. The Provost's trial and funerals gather the year in a crowd round the spot, and the camera pulls back so you can see them. Scenes with nobody in front of you keep the camera over your shoulder instead of leaving it behind.
+- **Fast-forward means everyone.** While you sit a while, everyone else moves at three times speed as well.
+
+## Court, crowds, lessons with style, and male or female (fifth playtest)
+- **Male or female.** Every student is one or the other, with ♀ or ♂ beside their name wherever it's shown: in talk, on the profile cards, in the journal. At the gate you choose which you are ("A young man" or "A young woman"); the name suggestions follow.
+- **Witnesses react to a killing.** Everyone within sight turns to the body with their hands up and says something. Then, by temperament, they stare on, stand frozen for a while, or bolt for the dorms and the hall. The card waits a beat with the camera pulled back so you can see it happen.
+- **Lessons with style.** Every mini-game now plays in a room of its own behind it: braziers in the ring, bookshelves for Histories, a chandelier for Courtesy, a lamp over the table for Ciphers, a chapel window for the Vigil. Embers, dust and ash drift through.
+  - Swordcraft and the duel have a real opponent. Their sword winds up and swings through the mark, leaving ghosts behind it. The mark glows as the blow comes, the ring turns gold at the moment to parry, and a parry leaves a bright slash.
+  - Histories runs on an hourglass. Courtesy blooms each form above the master's hands. The cups in Ciphers are metal, cast shadows and smear as they move. The Vigil's flame leans and gutters, the dark closes in when it does, and eyes open in it when something frightens you. The struggle is a blade with your heartbeat running underneath.
+  - Every game also gets shockwave rings, a red bloom when you're hurt, gold corner brackets, a "Begin" banner, diamond tally pips, a pulsing gold start button, and a "3 in a row" call-out.
+- **The court.** Inquests and trials now put the case at the top of the screen.
+  - The dead appear in a black frame. Evidence is laid out as cards, the ones against you sealed in red and the ones for you in gold, with witnesses gathered onto one card.
+  - A balance runs from "Unseen" to "Hanged", with you on it, the proctors' other suspect, and a red line marking the rope. It moves when an alibi or an accusation lands.
+  - The verdict is stamped across it: Guilty, Acquitted, Misadventure, Left open.
+- **Menus.** The pause menu is a framed panel.
+  - It shows your name and house, your standing, your merit and where you are.
+  - A big Resume button sits above a grid of settings, each with a lit on/off pill.
+  - It sits above banners, so the bell no longer shows through.
+  - The title has rising embers, a gilded, shimmering name and a gold start button. The journal's tabs and skill bars glow.
+
 ## Who's who, plainer choices, and clothes that fit (fourth playtest)
 
 - **Profile cards.** In a conversation, and whenever an event involves people (a fight in the cloister, a
@@ -427,6 +461,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
+| `js/court.js` | The court: the case, the balance and the verdict at the top of the screen during an inquest or trial |
 | `js/who.js` | Who's who: profile cards at the top of the screen for the people in a conversation or an event |
 | `js/prologue.js` | The guided first day: the cousin at the gate, the note, the welcome supper (rival, ally, the cup), meeting the year |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |

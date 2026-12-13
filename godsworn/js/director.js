@@ -109,13 +109,37 @@ GW.director = (function () {
     CARDS[q.kind](q.data);
   };
 
-  // a summons somewhere, behind a fade
-  function go(place, x, z, yaw, then) {
+  // a summons somewhere, behind a fade; with gather, the year stands round in a crowd
+  // facing whatever it is (a point a few steps in front of you)
+  function go(place, x, z, yaw, then, gather) {
     const from = GW.world.current.id;
     GW.day.behindFade(() => {
       if (from !== place) GW.day.arrive(place, from, null);
       GW.player.place(x, z, yaw); GW.cam.snap();
+      if (gather) crowd(x, z, yaw, gather);
     }, then);
+  }
+  function crowd(px, pz, yaw, n) {
+    const fx = px + Math.sin(yaw) * 3, fz = pz + Math.cos(yaw) * 3;          // the focus: three steps in front of you
+    const back = Math.atan2(px - fx, pz - fz);                              // from the focus, the way to you
+    const here = GW.people.actors.filter(a => a.model && !(a.hidden > 0) && !a.staged).map(a => a.id);
+    const pool = here.concat(GW.blood.alive().map(st => st.id).filter(id => here.indexOf(id) < 0));
+    const spot = new THREE.Vector3();
+    GW.cam.dist = Math.max(GW.cam.dist, 7); GW.cam.pitch = Math.max(GW.cam.pitch, 0.32);
+    let k = 0;
+    for (const id of pool) {
+      if (k >= n) break;
+      // two rows in an arc round the focus, across from you, so you see them over it
+      const row = k < 7 ? 0 : 1, i = row ? k - 7 : k, m = row ? 6 : 7;
+      const ang = back + Math.PI + (i - (m - 1) / 2) * (row ? 0.4 : 0.4);
+      const R = row ? 4.4 : 3.1;
+      spot.set(fx + Math.sin(ang) * R, 0, fz + Math.cos(ang) * R);
+      GW.world.resolve(spot, 0.3);
+      k++;
+      if (Math.hypot(spot.x - px, spot.z - pz) < 0.9) continue;
+      GW.people.stage(id, spot.x, spot.z, Math.atan2(fx - spot.x, fz - spot.z));
+      staged.push(id);
+    }
   }
 
   // ---------- Who could ----------
@@ -205,7 +229,7 @@ GW.director = (function () {
           } },
           { label: "Stay in the crowd", small: true, fn: () => T().say(null, L().trialHide, done) },
         ]));
-      });
+      }, 13);
     },
     // the day after a body is found
     funeral(f) {
@@ -228,7 +252,7 @@ GW.director = (function () {
           { label: "Stand at the back", fn: () => T().say(null, fill(L().back, V), done) },
           { label: "Leave early", small: true, fn: () => { for (const id of friends) bond(id).aff = clamp(bond(id).aff - 1); T().say(null, fill(L().leave, V), done); } },
         ]));
-      });
+      }, 12);
       news(fill(L().funeralNews, V), [V.id]);
     },
     // someone tells you what they did

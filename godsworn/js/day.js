@@ -42,7 +42,8 @@ GW.day = (function () {
     GW.ui.setAct(null);
     GW.ui.fade(true);
     setTimeout(() => {
-      try { work(); if (GW.remember) GW.remember(); }      // so a save never pairs one place with another's position
+      // whatever's happening, you're on your feet for it
+      try { if (GW.seat.current) GW.seat.stand(); work(); if (GW.remember) GW.remember(); }      // so a save never pairs one place with another's position
       finally {
         GW.ui.fade(false);
         GW.input.clear();
@@ -413,7 +414,7 @@ GW.day = (function () {
       el["clock-task"].classList.toggle("urgent", !!t.urgent);
       // what's hanging over you
       const bl = GW.state.blood, W = GW.lines.blood.status;
-      const warn = !bl ? "" : bl.bloody ? W.blood : bl.knifeBloody && bl.knife === "carried" ? W.knife : bl.suspicion >= 30 ? W.heat : bl.warned && bl.intent ? W.hunted : "";
+      const warn = !bl ? "" : bl.bloody ? W.blood : GW.blood.toldLine() || (bl.knifeBloody && bl.knife === "carried" ? W.knife : bl.suspicion >= 30 ? W.heat : bl.warned && bl.intent ? W.hunted : "");
       if (el["clock-warn"].textContent !== warn) { el["clock-warn"].textContent = warn; GW.ui.show("clock-warn", !!warn); }
       api.target = null;
       const P = GW.world.current;

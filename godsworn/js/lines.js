@@ -59,6 +59,23 @@ GW.lines = {
     honest:    ["{full}. I'll tell you now: I don't trust anyone here yet. Including you.", "{full}. You look nervous. That's sensible."],
     watchful:  ["You walked the long way round to get here. {full}.", "{full}. You've been looking at everyone. So have I."],
   },
+  // First meeting, when they come to you: they introduce themselves before you can
+  introduce: {
+    proud:     ["You. Halloran. I'm told it's customary to introduce oneself, so: {full}. Now you.", "I don't usually come to people. Consider it a courtesy. {full}."],
+    cruel:     ["Stop. Let me look at you. Yes, I thought so. {full}. I like to know my prey by name.", "You've been avoiding me. Clever. {full}. It won't help."],
+    kind:      ["Hello! Sorry, I've been meaning to come over since the gate. I'm {full}. Are you settling in?", "You looked like you could use a friendly face. {first}, of {house}. Hello."],
+    cunning:   ["Halloran. I thought I'd save you the trouble of finding out who I am. {full}.", "We haven't been introduced, which means someone's been careless. {full}."],
+    cheerful:  ["Right, you're the last one on my list! Hello! {full}. Don't run.", "Hello hello! {full}. I've decided we're going to be friends, so you might as well know my name."],
+    timid:     ["S-sorry. Hello. I'm {first}. {house}. I'm trying to say hello to people. You're the third. It's going badly.", "Um. Excuse me. I'm {full}. Someone said I should meet you. I don't know why."],
+    ambitious: ["Halloran. I make a point of meeting everyone in the first week. {full}. Remember it.", "There you are. {full}. I've heard things about you. Let's see if they're true."],
+    pious:     ["Peace on you, Halloran. I'm {full}. I pray for each of the new faces by name, so I needed yours.", "The Unseeing put you in my path. {full}. I don't believe in accidents."],
+    reckless:  ["Oi! Halloran! {full}. I bet Aurel a shilling I'd talk to you before supper. Say something.", "{full}. Want to see something stupid? Later, then. Hello."],
+    bookish:   ["Sorry to interrupt, I'm {full}. I'm making a list of everyone's houses and yours is the one I know least about.", "Halloran? {full}. I've a question about your family's charter, if you've a moment. Or later. Hello."],
+    charming:  ["I couldn't let another day go by without knowing your name. Mine's {full}.", "Hello, stranger. {full}. I've heard so little about you, and I'd like to fix that."],
+    brooding:  ["...They said I should talk to people. So. {full}.", "{first}. {house}. That's the introduction. I'm not good at this."],
+    honest:    ["I'll be plain: I don't know who you are and I'd rather know. {full}.", "{full}. I'm introducing myself because it's better than wondering about you."],
+    watchful:  ["You've walked past me four times today. {full}. Now we've met.", "I've been watching you. Not in a sinister way. Mostly. {full}."],
+  },
   react: {
     good: {
       proud:     ["At least one of you was raised properly.", "Manners. How rare. I may remember you."],
@@ -76,7 +93,7 @@ GW.lines = {
       honest:    ["Good. Say what you mean. Always.", "Plain speech. I can work with that."],
       watchful:  ["Careful, measured. I approve.", "Hm. You'll do."],
     },
-    ok: ["Hm. Well. Halloran, then.", "Right. Noted.", "So I see.", "Pleased to meet you. I think."],
+    ok: ["Hm. Well. Halloran, then.", "Right. Noted.", "So I see.", "Pleased to meet you. I think.", "Well. That's done, then.", "I'll make up my mind about you later.", "Hm. We'll see.", "Fair enough."],
     bad: {
       proud:     ["Is that how they greet people in Halloran? No wonder you're poor.", "How very… provincial."],
       cruel:     ["Oh, you'll break easily. I can tell.", "Tiresome. Run along."],
@@ -97,14 +114,14 @@ GW.lines = {
 
   // Meeting again: by how they feel about you
   hello: {
-    hate:   ["You've got some nerve.", "Walk away, Halloran.", "Oh, it's you. Wonderful."],
-    cold:   ["What.", "Halloran.", "Make it quick."],
-    plain:  ["Halloran.", "Oh, hello.", "You again. Fine.", "Yes?"],
-    warm:   ["Halloran! Good.", "There you are.", "I was hoping you'd come by."],
-    close:  ["There you are. Stay a while.", "Halloran. I saved you a lie or two.", "Good. I was getting bored of everyone else."],
+    hate:   ["You've got some nerve.", "Walk away, Halloran.", "Oh, it's you. Wonderful.", "Every time I think the day can't get worse.", "Say it and go.", "I can smell you from here, Halloran.", "Do you enjoy being hated? You must."],
+    cold:   ["What.", "Halloran.", "Make it quick.", "I'm busy.", "If this is about yesterday, I don't care.", "Hm. You.", "Is there something you want?"],
+    plain:  ["Halloran.", "Oh, hello.", "You again. Fine.", "Yes?", "Afternoon. Or whatever it is.", "Mm? Oh, Halloran.", "Still alive, then.", "What's the news?"],
+    warm:   ["Halloran! Good.", "There you are.", "I was hoping you'd come by.", "Oh, it's you. Good, I need someone sane.", "Halloran! Sit, sit.", "Just the person.", "You look tired. Good, so am I."],
+    close:  ["There you are. Stay a while.", "Halloran. I saved you a lie or two.", "Good. I was getting bored of everyone else.", "I was about to come and find you.", "Don't go anywhere. Not for a while.", "There's my favourite Halloran. Don't tell your cousins.", "You're late. I've been talking to the walls."],
   },
-  refuse: ["No. Go away.", "I've nothing to say to you, Halloran.", "Keep walking.", "Touch my sleeve again and lose the hand."],
-  bye:    ["Off you go, then.", "Watch your back, Halloran.", "Until the next bell.", "Don't die before supper."],
+  refuse: ["No. Go away.", "I've nothing to say to you, Halloran.", "Keep walking.", "Touch my sleeve again and lose the hand.", "Not a word. Not one.", "Find someone else to bother.", "I'd rather talk to the statue.", "Go on. Shoo."],
+  bye:    ["Off you go, then.", "Watch your back, Halloran.", "Until the next bell.", "Don't die before supper.", "Mind the proctors.", "Go on, then.", "Same time tomorrow, if we live.", "Try not to do anything interesting without me."],
 
   // Asking about them. First and second answers each reveal one trait.
   self: {
@@ -123,7 +140,7 @@ GW.lines = {
     honest:    ["I don't lie. It's not a virtue; I'm just bad at it.", "I'll tell you what I tell everyone: if you cross me, I'll say so to your face."],
     watchful:  ["I notice things. Who sits where, who leaves early. It passes the time.", "You've a scuff on your left boot from the carriage step. I notice things."],
   },
-  selfDone: ["I've told you enough about me for one day.", "Ask me again tomorrow. Maybe.", "That's all you're getting today, Halloran."],
+  selfDone: ["I've told you enough about me for one day.", "Ask me again tomorrow. Maybe.", "That's all you're getting today, Halloran.", "You've had your share of me. Your turn some time.", "No more. A person needs a few secrets here.", "Another day. I'm not a book."],
 
   // Passing the time: they start, you answer
   smalltalk: [
@@ -137,13 +154,25 @@ GW.lines = {
     "Do you think they hang you properly here? Or do they let you dangle?",
     "I tried to write home. The courier laughed at me.",
     "The food's terrible, the beds are worse and someone tried to stab me in the bath. I'm having a lovely time.",
+    "There's a stair in the east cloister that goes up and stops at a wall. Who builds a stair to a wall?",
+    "The Archivist knows everyone's name. Even ours. Even the ones who haven't spoken to him.",
+    "I dreamed I was on the Tally Stone last night. My name was spelled wrong. That was the worst part.",
+    "One of the proctors hums when he walks. Same tune every night. I almost like him.",
+    "I've been trying to work out who gets the cold bath every morning. It's a system. I'll crack it.",
+    "Have you noticed nobody sits under the clock in the hall? Nobody will say why.",
+    "My mother sent a cake. It came with a note: 'Don't share it.' I don't know if that was advice or a threat.",
+    "The crows know who feeds them. I've been feeding them. I'm building an army.",
+    "Someone carved a name in my desk. Someone from forty years ago. Same house as mine. I wonder if they made heir.",
+    "I can't decide if the Provost is tired or bored. Either is frightening, in a man like that.",
+    "They ring the dawn bell four minutes early. I've timed it. Four minutes. Every day.",
+    "If you hear singing from the chapel at night, don't go in. That's all I'll say.",
   ],
   smallReact: {
-    good: ["Ha. Yes. Exactly that.", "I knew I liked you.", "You're better company than I expected.", "Oh, that's good. I'm stealing that."],
-    ok:   ["Hm. Maybe.", "I suppose.", "Mm.", "If you say so."],
-    bad:  ["Gods, never mind.", "Forget I said anything.", "You're hard work, Halloran.", "...Right."],
+    good: ["Ha. Yes. Exactly that.", "I knew I liked you.", "You're better company than I expected.", "Oh, that's good. I'm stealing that.", "Ha! Don't make me laugh in here, they'll think we're plotting.", "That's the most sense anyone's made all week.", "See, this is why I talk to you."],
+    ok:   ["Hm. Maybe.", "I suppose.", "Mm.", "If you say so.", "Could be.", "That's one way of looking at it.", "Mm-hm."],
+    bad:  ["Gods, never mind.", "Forget I said anything.", "You're hard work, Halloran.", "...Right.", "Why do I bother.", "Charming. Truly.", "I'll keep my thoughts to myself, then."],
   },
-  tired: ["I've had enough talk for today, Halloran.", "Not now. Tomorrow.", "Go and bother someone else for a bit."],
+  tired: ["I've had enough talk for today, Halloran.", "Not now. Tomorrow.", "Go and bother someone else for a bit.", "I've no more words in me today.", "Talk tomorrow. I'm spent.", "Later, Halloran. I mean it kindly.", "Not now. My head's full."],
 
   // Asking about the others
   gossip: {
@@ -206,7 +235,7 @@ GW.lines = {
   barkUnmet: ["Who's that?", "The new Halloran.", "That's the fifth one, isn't it?", "Don't stare.", "Hm."],
   // walked into
   // someone comes and sits by you
-  sitBy: ["Mind if I sit?", "This one free?", "Shove up.", "Room for one more?", "Anyone sitting here? Good.", "May I?"],
+  sitBy: ["Mind if I sit?", "This one free?", "Shove up.", "Room for one more?", "Anyone sitting here? Good.", "May I?", "Move your elbow, Halloran.", "I'm sitting here. Don't argue.", "Is this taken? It is now.", "Budge up."],
   // at table: what's on your plate, and what the people beside you say about it
   meal: {
     dawn: [["Porridge, and salt", "Grey, hot, and gone before the bell"], ["Bread and dripping", "Yesterday's loaf. Today's dripping, you hope"],
@@ -398,7 +427,7 @@ Object.assign(GW.lines, {
     afraid: ["…", "Halloran.", "Sorry— sorry.", "I didn't see you there."],
     drawn: ["Oh— hello.", "Halloran.", "Supper tonight?", "There you are."],
   },
-  helloAfraid: ["W-what is it, Halloran?", "Halloran. What do you need?", "I haven't said anything to anyone. I swear."],
+  helloAfraid: ["W-what is it, Halloran?", "Halloran. What do you need?", "I haven't said anything to anyone. I swear.", "Whatever it is, yes.", "I— hello. I was just going.", "Please. Not here."],
   noteLeaked: "Told others what you confided in them.",
   // the same lines from one of your own house
   kin: {
@@ -438,7 +467,7 @@ GW.lines.blood = {
     "Afterwards your hands won't stop shaking. {v}'s are quite still.",
   ],
   unseen: "Nobody saw. You're almost sure nobody saw.",
-  wereSeen: "{n} saw it. They'll go to the proctors at the next bell, unless they love you or fear you more than the rope.",
+  wereSeen: "{n} saw it. By the next bell they'll have made up their minds: the proctors, or silence. Those who love you might even lie for you; those who fear you might keep quiet.",
   staffSaw: "A lantern, at the edge of your eye. A mask, turned your way. It doesn't hurry. It doesn't need to.",
   bloodHint: "There's blood on your sleeves. Anyone who comes close will see it. There's a basin in your room.",
   botched: "{v} is stronger than you thought. A shove, a tearing sleeve, and {v} is away across the flagstones, holding an arm that's bleeding through the cloth.",
@@ -487,7 +516,35 @@ GW.lines.blood = {
   caughtKnife: "They find the knife up your sleeve and take it back to your trunk. −3 merit.",
   caughtBloodyKnife: "They find the knife up your sleeve. They look at it for a long time. −6 merit, and something written down that isn't merit.",
   noteSawSilent: "Saw what you did. Has said nothing.",
-  status: { blood: "Blood on your sleeves", knife: "A bloody knife up your sleeve", heat: "The proctors are asking about you", hunted: "Someone means you harm" },
+  status: { blood: "Blood on your sleeves", knife: "A bloody knife up your sleeve", heat: "The proctors are asking about you", hunted: "Someone means you harm",
+    told: "{w} has talked to the proctors: an inquest is coming", inquest: "{v} has been found: an inquest is coming" },
+  // a witness makes up their mind, at the next bell
+  toldToast: ["{w} has gone to the proctors", "The Provost will call an inquest. Talk to {wfirst} before then, if you dare."],
+  toldNews: "{w} was seen going into the proctors' lodge, and came out pale.",
+  noteLied: "Saw what you did. Will lie for you.",
+  noteHedged: "Saw what you did. Told the proctors, but wasn't sure.",
+  // asking a witness to take it back
+  recant: {
+    plead: "Ask them to take back what they told the proctors",
+    threaten: "Frighten them into taking it back",
+    pleaSay: "“What you told the proctors. You were mistaken. It was dark, it was quick, you couldn't be sure. Could you?”",
+    threatSay: "You lean in close, so nobody else hears. “Go back to the lodge. Tell them you were wrong. Or I'll make sure you're right about me.”",
+    yes: ["...Fine. I'll tell them I was wrong. Don't make me regret it.", "I'll go back. I'll say I can't be sure. It's half true, anyway.", "All right. But we're even now, Halloran. More than even."],
+    scared: ["I— yes. Yes. I'll tell them. Just— yes.", "I didn't see anything. I never saw anything.", "I'll go now. Please."],
+    no: ["No. I know what I saw.", "Ask someone else to lie for you. Not me.", "I'm sorry. I can't. Not about this."],
+    defy: ["Threaten me again. Go on. I'll tell them that too.", "Is that what you said to them, before? I'm going straight to the lodge.", "You don't frighten me, Halloran. You disgust me."],
+  },
+  // what each witness says before the Provost, in person
+  testify: {
+    tell: ["I saw it. Halloran and {v}, in {place}. I saw the blade go in.", "It was Halloran. I was there. I'll swear to it.", "I saw Halloran do it. I haven't slept since."],
+    hedge: ["I... I think it was Halloran. It was quick. I couldn't swear to it.", "Someone in a Halloran cloak, near {v}. I didn't see a face. Not properly.", "I told the proctors what I thought I saw. Now I'm less sure."],
+    spite: ["I saw Halloran kill {v}, and I'll tell you more: they'd been following {v} for days.", "Halloran did it, and enjoyed it. I saw the look on their face.", "It was Halloran. Everyone knows what Halloran is. Now you do too."],
+    lie: ["Halloran was with me. The whole hour. I'd swear it on my house.", "Halloran? No. We were together, nowhere near {place}.", "Whoever told you that is mistaken. Halloran was with me."],
+    lieBad: ["H-Halloran was with me. The whole time. I think.", "We were together. In the— in the library. Or the cloister."],
+    recanted: ["I was wrong. I'm sorry. I didn't see what I said I saw.", "I've thought about it. I couldn't be sure. I take it back."],
+  },
+  witnessesCalled: "The Provost calls the witnesses forward, one at a time.",
+
   // news
   foundNews: {
     knife: "{v} was found dead in {place}. Stabbed.",
@@ -501,6 +558,12 @@ GW.lines.blood = {
   // the proctors' slate (Halloran first, then others)
   ev: {
     witness: "{w} says they saw you kill {v}.",
+    hedge: "{w} thinks they saw you near {v}, but won't swear to it.",
+    spite: "{w} says you'd been following {v} for days.",
+    recanted: "{w} went to the proctors, then took it back.",
+    threatened: "{w} says you threatened them to keep quiet.",
+    lie: "{w} swears you were with them, nowhere near {v}.",
+    lieFailed: "{w} swore you were with them. Nobody believed it.",
     staff: "A proctor saw you with {v}'s blood on your hands.",
     attempt: "{v} said you'd tried to kill them, before they died.",
     there: "You were seen about {place} at the time.",
@@ -563,7 +626,7 @@ GW.lines.blood = {
   // the trial
   trial: {
     open: "A small room, a long table, three masks and the Provost. “You are accused of the death of {v}. The Academy does not mind killing. It minds being made a fool of.”",
-    evidence: "The evidence:",
+    evidence: "The proctors lay the evidence out before the Tribunal, where everyone can see it, and then they wait for you.",
     innocent: "“I didn't do it.” You say it plainly, and you look each mask in the eye-holes.",
     blame: "“You want the one who did it? Ask {s}.”",
     confess: "“I did it.” The relief is the worst part.",

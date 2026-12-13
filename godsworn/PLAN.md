@@ -347,6 +347,19 @@ After "the choices are ambiguous", "I want to see at a glance who people are", "
 - Profile cards for everyone in a conversation or an event.
 - Mantle, cape, satchel, scarf and cord rebuilt so nothing passes through anything else; the robe and skirts drape over the lap and move with the legs.
 
+### Fifth playtest pass ✅
+After "the trial and menus could be more interesting", "witnesses don't react", "make the mini-games more visually interesting", "male or female, by their names":
+- Gender marks on every name, chosen at creation.
+- Witnesses stare, freeze or flee from a killing.
+- Every mini-game restyled: rooms, motion, rings, slashes, banners.
+- An inquest and trial board with evidence cards, a balance and a stamped verdict; a framed pause menu; a livelier title and journal.
+
+### Sixth playtest pass ✅
+After "can characters who like you lie for you?", "being called to trial felt arbitrary", "people should introduce themselves", "seated through an event", "the crowd doesn't speed up":
+- Witness stances (afraid / lie / silent / hedge / spite / tell), testimony in person, persuading or frightening a witness into recanting, a warning and time before the inquest.
+- Strangers introduce themselves; more approaches; much more everyday dialogue.
+- Stand up for events; crowds gather for the trial and funerals; fast-forward for everyone.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.
