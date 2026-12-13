@@ -267,8 +267,15 @@ GW.people = (function () {
   function leave(a, toPlace) {
     a.leaving = true; a.seated = false;
     const door = doorTo(toPlace, a);
-    a.path = wobble(a, GW.world.route(a.pos, { x: door.inX, z: door.inZ }), a.pos);
-    a.path.push(threshold(door));
+    // a wide door takes people abreast: each aims at their own part of it, not one spot everybody queues for
+    const wide = !(GW.world.current.id === "dorm" && toPlace === "room");
+    const ix = door.inX - door.x, iz = door.inZ - door.z, il = Math.hypot(ix, iz) || 1;
+    const off = wide ? (((a.id * 37) % 7) - 3) / 3 * 0.65 : 0, px = iz / il * off, pz = -ix / il * off;
+    const inner = { x: door.inX + px, z: door.inZ + pz };
+    GW.world.resolve(inner, 0.3);
+    a.path = wobble(a, GW.world.route(a.pos, inner), a.pos);
+    const th = threshold(door);
+    a.path.push({ x: th.x + px * 0.6, z: th.z + pz * 0.6 });
     a.exitDoor = door;
     a.state = "walk";
   }
@@ -345,7 +352,7 @@ GW.people = (function () {
       a.goal = at;
       a.pos.set(at.x, GW.world.heightAt(at.x, at.z), at.z);
       a.yaw = Math.atan2(at.fx - at.x, at.fz - at.z);
-      a.seated = !!at.seat;
+      a.seated = !!at.seat; a.sitY = at.sitY;
       a.wait = a.r() * 6;
     }
   };
@@ -461,6 +468,12 @@ GW.people = (function () {
         if (a.join && time - a.join.since > 25) { a.join = null; a.goal = spotPoint(a); headFor(a, a.goal); }
         const tgt = a.path[0];
         const dx = tgt.x - a.pos.x, dz = tgt.z - a.pos.z, d = Math.hypot(dx, dz);
+        // leaving, and at the door (near enough, in a crowd): through it, rather than waiting to stand on one spot
+        if (a.leaving && a.exitDoor && a.path.length <= 2 && near(a.pos, a.exitDoor) < 1.9) {
+          a.path.length = 0; a.state = "exit"; a.exitT = 0.3; a.speed = 0;
+          if (near(a.pos, player.pos) < 9) GW.fx.play("door");
+          continue;
+        }
         if (d < 0.25) {
           a.path.shift();
           if (!a.path.length) {
@@ -471,7 +484,7 @@ GW.people = (function () {
               continue;
             }
             a.state = "idle"; a.wait = a.plan.stroll ? 8 + a.r() * 14 : 0; a.walkPace = 0; a.lane = 0; a.stuckN = 0;
-            if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
+            if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.sitY = a.goal.sitY; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
             if (a.join && a.seated) say(a, a.r.pick(GW.lines.sitBy), 2.6);
           }
         } else {
@@ -579,11 +592,12 @@ GW.people = (function () {
     const all = api.actors;
     for (let i = 0; i < all.length; i++) {
       const a = all[i];
-      if (a.hidden > 0 || a.seated || a.staged) continue;
+      if (a.hidden > 0 || a.seated || a.staged || a.state === "exit") continue;      // (someone going through a door is no obstacle)
+      const aOut = a.leaving && a.exitDoor && (a.path.length <= 2 || near(a.pos, a.exitDoor) < 4.5);
       for (let j = i + 1; j < all.length; j++) {
         const b = all[j];
-        if (b.hidden > 0 || b.seated || b.staged) continue;
-        if (a.leaving && b.leaving && a.path.length <= 2 && b.path.length <= 2) continue;     // filing through a door together
+        if (b.hidden > 0 || b.seated || b.staged || b.state === "exit") continue;
+        if (aOut && b.leaving && b.exitDoor === a.exitDoor && (b.path.length <= 2 || near(b.pos, b.exitDoor) < 4.5)) continue;     // filing through a door together
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = 0.62;
         if (d < min && d > 1e-4) {
           const push = (min - d) / 2 / d;
@@ -612,7 +626,7 @@ GW.people = (function () {
       const seen = frustum.containsPoint(tmp) || dist < 3;
       a.skip = (a.skip || 0) + dt;
       if (seen && (dist < 16 || a.skip > 0.05)) {
-        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.goal && a.goal.sitY, gait: a.gait });
+        const bob = GW.anim.update(a.rig, a.skip, a.speed, { pose: a.poseNow, lookYaw: a.lookYaw, lookPitch: a.lookPitch, gesture: a.gestureNow, seatY: a.seated && a.sitY != null ? a.sitY : a.goal && a.goal.sitY, gait: a.gait });
         a.skip = 0;
         a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);
         a.model.rotation.y = a.yaw;

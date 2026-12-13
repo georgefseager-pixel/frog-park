@@ -32,7 +32,7 @@ GW.now = (function () {
     const head = mk("div", "nhead");
     head.appendChild(mk("div", "nday"));
     head.appendChild(mk("div", "ntime"));
-    const x = mk("button", "round"); x.id = "btn-now-close"; x.setAttribute("aria-label", "Close"); x.innerHTML = "&#10005;";
+    const x = mk("button", "round"); x.id = "btn-now-close"; x.setAttribute("aria-label", "Close"); x.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
     x.addEventListener("click", (e) => { e.stopPropagation(); api.close(); });
     head.appendChild(x);
     panel.appendChild(head);
