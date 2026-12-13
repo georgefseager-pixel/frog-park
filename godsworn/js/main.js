@@ -51,6 +51,7 @@
   GW.talk.init();
   GW.journal.init();
   GW.who.init();
+  GW.court.init();
   GW.games.init();
   GW.day.init();
   GW.year.init();
@@ -116,11 +117,18 @@
     const q = params.get("q") || GW.state.settings.quality || "auto";
     quality.settled = q !== "auto"; quality.checking = false; quality.frames = 0; quality.span = 0; quality.warm = 0;
     applyLevel(q === "high" ? 0 : q === "low" ? 3 : (GW.state.settings.autoLevel || 0));
-    GW.ui.el("btn-quality").textContent = "Graphics: " + q;
-    GW.ui.el("btn-sound").textContent = "Sound: " + (GW.fx.soundOn() ? "on" : "off");
-    GW.ui.el("btn-music").textContent = "Music: " + (GW.music.musicOn() ? "on" : "off");
-    GW.ui.el("btn-tips").textContent = "Tips: " + (GW.tutor.on() ? "on" : "off");
-    GW.ui.el("btn-saver").textContent = "Battery saver: " + (GW.state.settings.saver ? "on" : "off");
+    // each setting: its name, and a little lamp with its state
+    const tog = (id, name, val, on) => {
+      const b = GW.ui.el(id); b.textContent = "";
+      const n = document.createElement("span"); n.className = "tn"; n.textContent = name;
+      const v = document.createElement("span"); v.className = "tv " + (on ? "on" : "off"); v.textContent = val;
+      b.appendChild(n); b.appendChild(v); b.setAttribute("aria-label", name + ": " + val);
+    };
+    tog("btn-quality", "Graphics", q, true);
+    tog("btn-sound", "Sound", GW.fx.soundOn() ? "on" : "off", GW.fx.soundOn());
+    tog("btn-music", "Music", GW.music.musicOn() ? "on" : "off", GW.music.musicOn());
+    tog("btn-tips", "Tips", GW.tutor.on() ? "on" : "off", GW.tutor.on());
+    tog("btn-saver", "Battery saver", GW.state.settings.saver ? "on" : "off", GW.state.settings.saver);
   }
   function watchFrameRate(rawDt) {
     if (quality.settled) return;
@@ -286,7 +294,18 @@
   function openMenu() {
     mode = "menu";
     GW.ui.show("hint", false);
-    GW.ui.el("menu-note").textContent = "Day " + GW.state.day + " · " + GW.clock.label();
+    GW.ui.el("menu-note").textContent = "Day " + GW.state.day + " of 30 · " + GW.clock.label();
+    // who you are, and where you stand
+    const me = document.getElementById("menu-me"), board = GW.state.board || {}, order = board.order || [];
+    const rank = order.indexOf("me") + 1, sworn = order.length || 40, hs = GW.year.houseName();
+    me.textContent = "";
+    const nm = document.createElement("div"); nm.className = "mname"; nm.textContent = (GW.year.first() || "You") + " of " + hs; me.appendChild(nm);
+    const row = document.createElement("div"); row.className = "mstats";
+    for (const [k, v] of [["Standing", rank ? GW.day.ordinal(rank) + " of " + sworn : "Unranked"], ["Merit", String(GW.state.merit)], ["Where", (document.getElementById("clock-place").textContent || "").replace(/^The /, "")]]) {
+      const c = document.createElement("div"); const a = document.createElement("b"); a.textContent = v; const l = document.createElement("i"); l.textContent = k;
+      c.appendChild(a); c.appendChild(l); row.appendChild(c);
+    }
+    me.appendChild(row);
     GW.ui.show("menu", true);
     remember();
   }
@@ -506,8 +525,12 @@
     if (mode !== "menu" && mode !== "journal") {
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      GW.people.update(dt, time, GW.player, camera, frustum);
-      if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
+      // while you sit a while, everyone else goes by in fast-forward too (in steps, so nobody walks through a wall)
+      const ff = mode === "play" && GW.seat.waiting ? 3 : 1;
+      for (let k = 0; k < ff; k++) {
+        GW.people.update(dt, time + k * dt, GW.player, camera, frustum);
+        if (GW.staff.update(dt, time + k * dt, GW.player, camera) === "caught" && mode === "play") { GW.day.caught(); break; }
+      }
     }
     if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); GW.prologue.update(dt); }
     GW.ui.update(dt);

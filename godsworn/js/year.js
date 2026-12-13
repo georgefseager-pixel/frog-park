@@ -84,7 +84,13 @@ GW.year = (function () {
     look.skin = C.SKIN[l.skin] || C.SKIN[1]; look.hair = C.HAIR[l.hair] || C.HAIR.brown; look.hairStyle = l.style;
     look.eye = C.EYES[l.eye] || C.EYES.grey; look.lower = l.lower; look.height = b.h; look.width = b.w;
     look.brow = C.browFor(C.HAIR[l.hair] ? l.hair : "brown");
-    Object.assign(look, api.FACES[l.face] || {});
+    // a young woman: a finer jaw and brow, fuller lips (on top of the face shape chosen)
+    const F = me.gender === "f" ? { jaw: 0.94, full: 1.2, browThick: 0.78, chin: 0.9, browW: 0.97, mouthW: 0.96 } : {};
+    const shape = api.FACES[l.face] || {};
+    for (const k of new Set(Object.keys(F).concat(Object.keys(shape)))) {
+      if (k === "eyeSet" || k === "eyeTilt") look[k] = (shape[k] || 0) + (F[k] || 0);
+      else look[k] = (shape[k] !== undefined ? shape[k] : 1) * (F[k] !== undefined ? F[k] : 1);
+    }
     if (l.specs === "round" || l.specs === "half") look.specs = l.specs;
     return look;
   };

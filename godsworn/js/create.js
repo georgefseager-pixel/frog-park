@@ -17,7 +17,7 @@ GW.create = (function () {
 
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   function randomName() {
-    const N = GW.cast.NAMES, pool = N.f.concat(N.m, N.n);
+    const N = GW.cast.NAMES, g = me && me.gender, pool = (g === "f" ? N.f : g === "m" ? N.m : N.f.concat(N.m)).concat(N.n);
     // not one the year's cast is likely to have: the classmates are dealt after you choose, and skip your name
     return pick(pool);
   }
@@ -34,7 +34,8 @@ GW.create = (function () {
 
   api.open = function (done) {
     onDone = done;
-    me = { first: randomName(), house: "halloran", god: "bellwarden", look: Object.assign({}, GW.year.DEFAULT_LOOK) };
+    me = { gender: Math.random() < 0.5 ? "f" : "m", house: "halloran", god: "bellwarden", look: Object.assign({}, GW.year.DEFAULT_LOOK) };
+    me.first = randomName();
     step = "name"; spin = 0;
     GW.setMode("create");
     GW.ui.show("create", true);
@@ -70,7 +71,7 @@ GW.create = (function () {
   }
   function summary() {
     const H = GW.cast.HOUSE[me.house], g = GW.year.god(me.god), sk = GW.year.startSkills(me);
-    el["create-sum"].textContent = me.first + " " + H.name + (g ? " · sworn to " + g.name : "") + " · " +
+    el["create-sum"].textContent = me.first + " " + H.name + " " + GW.cast.mark(me.gender) + (g ? " · sworn to " + g.name : "") + " · " +
       GW.cast.SKILLS.map(k => GW.school.SKILL_NAMES[k] + " " + sk[k]).join(", ");
     el["create-sum"].style.color = H.css;
   }
@@ -86,6 +87,20 @@ GW.create = (function () {
     again.addEventListener("click", () => { me.first = randomName(); input.value = me.first; summary(); });
     row.appendChild(again);
     body.appendChild(row);
+    body.appendChild(h("div", "clabel", "You are"));
+    const gr = h("div", "cwords");
+    for (const [g, t] of [["m", "♂ A young man"], ["f", "♀ A young woman"]]) {
+      const b = h("button", "cw" + (me.gender === g ? " on" : ""), t);
+      b.addEventListener("click", () => {
+        if (me.gender === g) return;
+        me.gender = g;
+        // a name to match, unless you've written your own
+        const N = GW.cast.NAMES; if (N.f.concat(N.m).indexOf(me.first) >= 0 && N.n.indexOf(me.first) < 0) me.first = randomName();
+        dirty = true; render(true);
+      });
+      gr.appendChild(b);
+    }
+    body.appendChild(gr);
     body.appendChild(h("p", "cnote", "The year will call you by your house. Your name is for the people you let close: a lover, a sworn friend."));
   }
   function houseStep(body) {

@@ -32,7 +32,7 @@
   </div>
   <div id="seen" class="hidden"><span class="eye">&#9673;</span><div class="track"><div id="seen-fill"></div></div></div>
   <button id="btn-menu" class="round" aria-label="Menu">&#9776;</button>
-  <button id="btn-journal" class="round" aria-label="Journal">&#10086;</button>
+  <button id="btn-journal" class="round" aria-label="Journal"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 4.5c0-.8.7-1.5 1.5-1.5H19v15.5H6.6c-.9 0-1.6.7-1.6 1.5s.7 1.5 1.6 1.5H19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 4.5v15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3v7l2-1.4 2 1.4V3" fill="currentColor" opacity="0.85"/></svg></button>
   <div id="stick"><div id="stick-knob"></div></div>
   <button id="btn-act" class="hidden"><span id="act-label">Examine</span></button>
   <button id="btn-alt" class="hidden">Sit</button>
@@ -57,6 +57,8 @@
 
 <!-- Talking to someone -->
 <div id="who" class="hidden"></div>
+<!-- An inquest or trial sitting -->
+<div id="court" class="hidden"></div>
 <div id="talk" class="hidden scroll">
   <div id="talk-head"><span id="talk-name"></span><span id="talk-house"></span></div>
   <div id="talk-text"></div>
@@ -106,18 +108,23 @@
 
 <!-- Pause menu -->
 <div id="menu" class="screen hidden scroll">
-  <h2>Paused</h2>
-  <div class="buttons">
-    <button id="btn-resume">Resume</button>
-    <button id="btn-quality">Graphics: auto</button>
-    <button id="btn-sound">Sound: on</button>
-    <button id="btn-music">Music: on</button>
-    <button id="btn-tips">Tips: on</button>
-    <button id="btn-saver">Battery saver: off</button>
-    <button id="btn-full">Full screen</button>
-    <button id="btn-restart">Start the year again</button>
+  <div class="mpanel">
+    <div class="mcrest">&#10016;</div>
+    <h2>Paused</h2>
+    <p id="menu-note"></p>
+    <div id="menu-me"></div>
+    <button id="btn-resume" class="mprime">Resume</button>
+    <div class="mlabel">Settings</div>
+    <div class="mgrid">
+      <button id="btn-quality">Graphics</button>
+      <button id="btn-sound">Sound</button>
+      <button id="btn-music">Music</button>
+      <button id="btn-tips">Tips</button>
+      <button id="btn-saver">Battery saver</button>
+      <button id="btn-full"><span class="tn">Full screen</span><span class="tv">&#8599;</span></button>
+    </div>
+    <button id="btn-restart" class="mdanger">Start the year again</button>
   </div>
-  <p class="small" id="menu-note"></p>
 </div>
 
 <!-- The end of your year -->
@@ -168,6 +175,7 @@
 <script src="js/day.js"></script>
 <script src="js/seat.js"></script>
 <script src="js/who.js"></script>
+<script src="js/court.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/tutor.js"></script>
 <script src="js/main.js"></script>

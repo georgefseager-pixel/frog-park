@@ -22,6 +22,8 @@ GW.anim = (function () {
     stand: {},
     behind: { shoulderL: [0.55, -1.35, 0.02], shoulderR: [0.55, 1.35, -0.02], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0], spine: [-0.03, 0, 0] },
     cross: { shoulderL: [-0.32, -0.75, -0.08], shoulderR: [-0.32, 0.75, 0.08], elbowL: [-1.75, 0, 0], elbowR: [-1.75, 0, 0], spine: [-0.03, 0, 0], head: [0.04, 0, 0] },
+    // horror: hands flung up towards the face, leaning back from it
+    shock: { shoulderL: [-1.05, -0.35, -0.25], shoulderR: [-1.05, 0.35, 0.25], elbowL: [-1.7, 0, 0], elbowR: [-1.7, 0, 0], spine: [-0.12, 0, 0], neck: [-0.08, 0, 0] },
     spar: { shoulderR: [-0.3, 0, 0], elbowR: [-0.6, 0, 0], hipL: [-0.25, 0, 0], hipR: [0.2, 0, 0], kneeL: [0.25, 0, 0], spine: [0.08, 0, 0] },
     // seated: thighs forward, shins down, hands in the lap
     sit: { hipL: [-1.52, 0, 0.06], hipR: [-1.52, 0, -0.06], kneeL: [1.5, 0, 0], kneeR: [1.5, 0, 0], spine: [0.04, 0, 0],
