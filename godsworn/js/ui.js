@@ -43,7 +43,7 @@ GW.ui = (function () {
     api.show("btn-act", !!label);
     if (label) {
       el["act-label"].textContent = label;
-      if (!was) { const b = el["btn-act"]; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+      if (!was) { const b = el["btn-act"]; b.classList.remove("appear"); void b.offsetWidth; b.classList.add("appear"); }
     }
   };
   api.toast = function (text, note) {

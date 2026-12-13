@@ -3,7 +3,7 @@
 // from the network when it installs, so a phone never mixes files from two
 // versions. A new release (a new CACHE name) is picked up the next time the
 // game is opened, and the old copy is then thrown away.
-const CACHE = "godsworn-v9";
+const CACHE = "godsworn-v10";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
   "lib/three.min.js", "js/character.js", "js/core.js", "js/fx.js", "js/input.js", "js/build.js",
