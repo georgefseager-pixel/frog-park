@@ -29,6 +29,8 @@ GW.say = (function () {
   const bond = (id) => GW.talk.bond(id);
   const has = (st, t) => st.traits.indexOf(t) >= 0;
   const T = () => GW.lines.say;       // (read each time: year.js rewrites GW.lines for your house's name)
+  // one of the fixed cast's own lines (js/voices.js), or null
+  const V = (st) => (st && st.roster && GW.voices && GW.voices[st.roster]) || null;
 
   // ---------- When a line is true ----------
   // A line can begin with conditions in «guillemets», and is only said when all of them hold:
@@ -40,6 +42,7 @@ GW.say = (function () {
   //   «pme» (your house is) · «cousins» (you've living cousins, besides them)
   //   «held» «held:lore» «held2:lore» «heldWk:lore» (lessons you've sat, with them where they'd be)
   //   «am» (you sat this morning's lesson, and it's over) · «amWith» (and so did they, beside you)
+  //   «h:morrow» (neither they nor you are of that house) · «w:sabine» (that one of the fixed cast is in the year, alive)
   //   «?flag» (something the caller knows) · and «!x» for the opposite of any of them.
   // `st` is the student the line is said by (or to, when you say it); none means you.
   // Pickers (GW.say.pick, every rng's pick, fresh() here) leave out lines that aren't true, and
@@ -75,6 +78,7 @@ GW.say = (function () {
       return m[1] === "held" ? ds.length >= 1 : m[1] === "held2" ? ds.length >= 2 : ds.length >= 1 && day - ds[0] >= 7;
     }
     if (tok.indexOf("in:") === 0) return c.place === tok.slice(3);
+    if (tok.indexOf("w:") === 0) { const k = tok.slice(2); return !!GW.cast && GW.cast.students.some(s => s.roster === k && !s.dead); }
     if (tok.indexOf("h:") === 0) { const id = tok.slice(2); return st.house !== id && GW.cast.PLAYER_HOUSE !== id; }
     switch (tok) {
       case "dawn": return blk === B.dawn;
@@ -844,6 +848,8 @@ GW.say = (function () {
       tell: ["It wasn't a horse.", "My father did it. To teach me to keep my guard up. He said I'd thank him.", "Every bout I've won here, I've won because of it. I do keep my guard up. I hate that he was right."] },
   ];
   api.matter = function (st) {
+    const v = V(st);
+    if (v && v.matter) return v.matter;
     return MATTERS[(st.id * 7 + (GW.cast.seed % 97)) % MATTERS.length];
   };
   const mstate = (id) => S().matter[id] || (S().matter[id] = { seen: false, stage: 0, day: 0 });
@@ -881,7 +887,9 @@ GW.say = (function () {
     const st = a.st, tone = band === "hate" || band === "cold" ? "cold" : band === "plain" ? "plain" : "warm";
     const role = api.kin(st), roll = r();
     let pool, key;
+    const v = V(st);
     if (role && roll < 0.6) { pool = T().kin[role][tone]; key = "kh" + st.id + tone; }
+    else if (v && v.hello && v.hello[tone] && r() < 0.55) { pool = v.hello[tone]; key = "vh" + st.id + tone; }
     else if (roll < 0.75) { pool = T().hello[st.traits[r() < 0.7 ? 0 : 1]][tone]; key = "th" + st.id + tone; }
     else { pool = GW.lines.hello[band].concat(T().helloMore[band]); key = "gh" + band; }
     return api.sub(fresh(key, pool, r, st), st);
@@ -953,7 +961,8 @@ GW.say = (function () {
   // how they take it
   api.take = function (kind, band, a, r, apt) {
     const base = (GW.lines.take[kind] || {})[band] || [], more = (T().take[kind] || {})[band] || [];
-    const A = (T().take[kind] || {}).apt;
+    const A = (T().take[kind] || {}).apt, v = V(a.st), own = v && v[kind] && v[kind][band];
+    if (own && own.length && r() < 0.5) return api.sub(fresh("vt" + kind + band + a.id, own, r, a.st), a.st);
     if (apt && A && (kind === "flatter" ? band !== "bad" : band !== "laugh") && r() < 0.45) return api.sub(fresh("ta" + kind, A, r, a.st), a.st);
     return api.sub(fresh("t" + kind + band, base.concat(more), r, a.st), a.st);
   };
@@ -963,6 +972,8 @@ GW.say = (function () {
     const st = a.st, c = api.ctx(a), role = api.kin(st), roll = r();
     const hint = roll < 0.3 ? api.hint(a, r) : null;
     if (hint) return hint;
+    const v = V(st);
+    if (v && v.small && r() < (role ? 0.3 : 0.45)) return api.sub(fresh("vs" + st.id, v.small, r, st), st);
     if (role && roll < 0.65) return api.sub(fresh("ks" + st.id, T().kin[role].small, r, st), st);
     const X = T().small;
     // the board, as it really stands: who's top, and whether they were yesterday; whether they've dropped
@@ -986,6 +997,8 @@ GW.say = (function () {
   api.replyLabel = (style, r) => fresh("rl" + style, [GW.lines.reply[style]].concat(T().reply[style]), r);
   api.bye = function (a, r) {
     const c = api.ctx(a), b = bond(a.id), role = api.kin(a.st), roll = r();
+    const v = V(a.st);
+    if (v && v.bye && r() < 0.4 && !c.curfew) return api.sub(fresh("vb" + a.id, v.bye, r, a.st), a.st);
     if (role && roll < 0.5 && b.aff > -6) return api.sub(fresh("kb" + a.id, T().kin[role].bye, r, a.st), a.st);
     const pool = c.curfew ? T().bye.curfew : c.wet && roll < 0.5 ? T().bye.wet : roll < 0.45 ? GW.lines.bye : T().bye[b.aff <= -3 ? "cold" : b.aff >= 3 ? "warm" : "plain"];
     return api.sub(fresh("by" + (c.curfew ? "c" : ""), pool, r, a.st), a.st);

@@ -140,11 +140,12 @@ GW.talk = (function () {
     if (gst) el["talk-name"].appendChild(GW.cast.markEl(gst.gender));
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who && named ? who.sub || "" : "";      // (a student's surname is their house)
-    // a drawn portrait for those who have one (roster.js), framed in the corner of the panel; while you speak,
-    // the one you're talking to stays, dimmed
-    const pst = gst || (!who && api.active && api.active.st), art = pst && pst.portrait;
+    // a drawn portrait for those who have one (roster.js), framed in the corner of the panel: always the one
+    // you're talking to (dimmed while you, or anyone else in the group, speaks); in a scene, whoever speaks
+    const partner = !scene && api.active && api.active.st;
+    const pst = partner || gst, art = pst && pst.portrait;
     el["talk-portrait"].classList.toggle("hidden", !art);
-    el["talk-portrait"].classList.toggle("dim", !!art && !who);
+    el["talk-portrait"].classList.toggle("dim", !!art && !(gst && gst.id === pst.id));
     if (art) GW.roster.frame(el["talk-portrait"], pst);
     el["talk-text"].classList.toggle("you", !who);
     GW.who.refresh();             // how they feel may have moved since the last line
@@ -447,7 +448,8 @@ GW.talk = (function () {
       fn: () => speak(null, GW.say.mine("intro." + style, a), () => react(style, 0)),
     })));
     if (b.met) return speak(a, r.pick(G.host).replace("{names}", names(others.map(x => x.st.first))), () => intros(0, pick));
-    speak(a, GW.say.kinMeet(st) || fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st), () => intros(0, pick));
+    const own = GW.voices && st.roster && GW.voices[st.roster];
+    speak(a, GW.say.kinMeet(st) || (own && own.meet ? GW.say.sub(own.meet, st) : fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st)), () => intros(0, pick));
   }
 
   // ---------- What you can do ----------
