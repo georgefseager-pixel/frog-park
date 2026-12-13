@@ -77,6 +77,15 @@ graduation and more. The house crests head each house in the mirror and are cut 
 dormitory door (`art/crests/etched.webp`, an atlas of all eight baked as carved stone). Art lives
 in `art/` (plates, faces, house crests).
 
+### Their own voices (`voices.js`)
+
+Each of the forty has lines of their own, mixed in with the shared ones: how they introduce
+themselves, greetings warm, plain and cold, small talk, goodbyes, how they take flattery and
+mockery, and a secret of their own told over three days as they come to trust you. A line naming
+another of the cast carries «w:key» and is only said while that one is in the year and alive.
+In a group, the portrait in the talk panel is always the one you're talking to (dimmed while
+someone else speaks).
+
 ### Hoods
 
 A hood worn up closes over the crown, and whatever hair would show through is pressed in under
