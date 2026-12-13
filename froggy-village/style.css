@@ -215,7 +215,20 @@ svg { display: block; }
   border-radius: 3px;
 }
 
-button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+/* Safari gives buttons its own padding and look, which pushes an icon off the middle
+   of a small round button. Start every button from nothing. */
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* An icon button's picture sits dead centre, whatever the button's size. */
+.round, #speed button { position: relative; }
+.round > svg, #speed button > svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 
 .round {

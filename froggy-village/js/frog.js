@@ -4,7 +4,7 @@
 // tubes rooted on it, so the pieces can never come apart. Everything is placed each
 // frame from the nine body points in ragdoll.js.
 import * as THREE from '../lib/three.module.min.js';
-import { merge, blob, tinted, Tube } from './geo.js';
+import { merge, blob, tinted, Tube, mat, ball } from './geo.js';
 import { HEAD, SHL, SHR, HIPL, HIPR, HANDL, HANDR, FOOTL, FOOTR, UNIT, ARM, LEG } from './ragdoll.js';
 
 // Half-sizes of the head, in frog units: across, up, front to back.
@@ -188,6 +188,67 @@ function footGeo() {
   });
 }
 
+// ---- work clothes and tools ----
+
+const cylP = (rt, rb, h, x, y, z, color, rx = 0, ry = 0, rz = 0, seg = 18) => (
+  { g: new THREE.CylinderGeometry(rt, rb, h, seg), m: mat(x, y, z, 1, 1, 1, rx, ry, rz), color }
+);
+
+// Hats sit on the back of the head, behind the eyes, in head units (the head is 34 across).
+// Each is built round its own base, which is then put in place by HAT_AT.
+const HAT_AT = mat(0, 11.6, -5.2, 1, 1, 1, -0.42);
+function hatGeo(kind) {
+  const p = [];
+  if (kind === 'straw') {
+    // A bug catcher's sun hat: a wide straw brim and a red band.
+    p.push(cylP(12, 12, 0.9, 0, 0.4, 0, 0xf3d68c, 0, 0, 0, 28));
+    p.push(cylP(5.6, 7, 5.2, 0, 3, 0, 0xf6dc96, 0, 0, 0, 22));
+    p.push(ball(5.6, 0, 5.6, 0, 1, 0.42, 1, { color: 0xf6dc96 }));
+    p.push(cylP(7.15, 7.3, 1.7, 0, 1.7, 0, 0xe8574a, 0, 0, 0, 22));
+  } else if (kind === 'bucket') {
+    // A reed cutter's floppy green hat, with a cattail tucked in the band.
+    p.push(cylP(7.2, 10.5, 2.6, 0, 0.6, 0, 0x5f9e57, 0, 0, 0, 24));
+    p.push(cylP(5.8, 7.2, 5, 0, 4.2, 0, 0x6aad60, 0, 0, 0, 22));
+    p.push(ball(5.8, 0, 6.6, 0, 1, 0.35, 1, { color: 0x6aad60 }));
+    p.push(cylP(7, 7.25, 1.5, 0, 2.6, 0, 0x3f7a45, 0, 0, 0, 22));
+    p.push(cylP(0.45, 0.45, 13, 5.6, 8, -1.5, 0x7aa34a, 0, 0, -0.42, 6));
+    p.push(cylP(1.3, 1.3, 4.4, 8.4, 14, -1.5, 0x8a5d39, 0, 0, -0.42, 8));
+  } else {
+    // A builder's hard hat, bright orange with a ridge over the top.
+    p.push(ball(7.6, 0, 0.6, 0, 1, 0.82, 1, { color: 0xffa531, w: 20, h: 12 }));
+    p.push(cylP(9.2, 9.2, 0.9, 0, 0.6, 1.1, 0xff9a1f, 0, 0, 0, 24));
+    p.push({ g: new THREE.BoxGeometry(1.8, 1.6, 15.5), m: mat(0, 6.6, 0.4, 1, 1, 1, 0.08), color: 0xffb94d });
+  }
+  const g = merge(p);
+  g.applyMatrix4(HAT_AT);
+  return g;
+}
+
+// Tools are held in the right hand. The handle runs on from the arm (local +y), and
+// local +z is the side of the handle facing most nearly upwards.
+function toolGeo(kind) {
+  const p = [];
+  const wood = 0xc79a5e;
+  if (kind === 'net') {
+    // A long handle, a hoop lying flat and a bag hanging under it.
+    p.push(cylP(0.8, 0.8, 24, 0, 9, 0, wood, 0, 0, 0, 8));
+    p.push({ g: new THREE.TorusGeometry(6.5, 0.7, 6, 22), m: mat(0, 27.5, 0), color: 0xf4f1e4 });
+    p.push({ g: new THREE.ConeGeometry(6.2, 9, 14, 1, true), m: mat(0, 27.5, -4.5, 1, 1, 1, -Math.PI / 2), color: 0xdcefff });
+  } else if (kind === 'sickle') {
+    // A short grip and a curved blade hooking up and over.
+    p.push(cylP(1.2, 1.2, 9, 0, 3.5, 0, wood, 0, 0, 0, 8));
+    const blade = new THREE.TorusGeometry(6.5, 1, 6, 18, Math.PI * 1.1);
+    p.push({ g: blade, m: mat(0, 8, 6.5, 0.45, 1, 1, 0, Math.PI / 2), color: 0xdfe6ee });
+  } else {
+    // A wooden mallet head on a stout handle.
+    p.push(cylP(1, 1, 14, 0, 5, 0, wood, 0, 0, 0, 8));
+    p.push({ g: new THREE.CylinderGeometry(2.6, 2.6, 8, 12), m: mat(0, 12.8, 0, 1, 1, 1, Math.PI / 2), color: 0xa0704a });
+    p.push({ g: new THREE.CylinderGeometry(2.8, 2.8, 1, 12), m: mat(0, 12.8, -3.6, 1, 1, 1, Math.PI / 2), color: 0x7d5434 });
+    p.push({ g: new THREE.CylinderGeometry(2.8, 2.8, 1, 12), m: mat(0, 12.8, 3.6, 1, 1, 1, Math.PI / 2), color: 0x7d5434 });
+  }
+  return merge(p);
+}
+
 let shared = null;
 function getShared() {
   if (shared) return shared;
@@ -214,6 +275,9 @@ function getShared() {
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
     tongueMat: std(0xff7d95, 0.32),
+    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard') },
+    tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer') },
+    kit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
   };
   return shared;
 }
@@ -247,6 +311,7 @@ function place(o, p, x, y, z, sx, sy, sz) {
 // Scratch space, reused every frame.
 const pts = Array.from({ length: 9 }, V), vel = Array.from({ length: 9 }, V);
 const smid = V(), hmid = V(), up = V(), across = V(), fwd = V(), centre = V(), bodyVel = V();
+const SKY = set(V(), 0, 1, 0);
 const hUp = V(), hAcross = V(), hFwd = V(), tUp = V(), tFwd = V();
 const start = V(), ctrl = V(), bow = V(), lag = V(), leg = V(), fy = V(), fz = V(), fx = V(), tmp = V();
 
@@ -286,6 +351,13 @@ export class FrogView {
     this.tongueOut = 0;
     this.lick = 0;
     this.head.add(this.tongue);
+    // A hat for the frog's job, and the tool it holds while working.
+    this.hat = new THREE.Mesh(S.hats.straw, S.kit);
+    this.hat.visible = false;
+    this.head.add(this.hat);
+    this.tool = fixed(new THREE.Mesh(S.tools.net, S.kit));
+    this.tool.visible = false;
+    this.dress = { hat: null, tool: null };
     this.sac = new THREE.Mesh(S.ball, new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 }));
     this.sac.position.set(0, -9.5, 8.2);
     this.head.add(this.sac);
@@ -302,6 +374,21 @@ export class FrogView {
     // The middle of the body and the top of the head, in meadow coordinates.
     this.cx = f.x; this.cy = f.y; this.cz = 0;
     this.topX = f.x; this.topY = f.y; this.topZ = 0;
+  }
+
+  // What it wears and holds: { hat: 'straw' | 'bucket' | 'hard' | null, tool: 'net' | 'sickle' | 'hammer' | null }.
+  dressUp(hat, tool) {
+    const S = getShared();
+    if (hat !== this.dress.hat) {
+      this.dress.hat = hat;
+      this.hat.visible = !!hat;
+      if (hat) this.hat.geometry = S.hats[hat];
+    }
+    if (tool !== this.dress.tool) {
+      this.dress.tool = tool;
+      this.tool.visible = !!tool;
+      if (tool) this.tool.geometry = S.tools[tool];
+    }
   }
 
   update(f) {
@@ -357,6 +444,13 @@ export class FrogView {
       if (norm(fx) < 0.05) { cross(fx, up, end); norm(fx); }
       cross(fz, fx, end);
       place(this.hands[k], hand, fx, end, fz, 5.7 * s, 5.9 * s, 5.3 * s);
+      // The tool is gripped in the right fist, carrying on the line of the arm.
+      if (k === 1 && this.tool.visible) {
+        cross(fx, end, SKY);
+        if (norm(fx) < 0.1) { set(fx, across[0], across[1], across[2]); }
+        cross(fz, fx, end);
+        place(this.tool, hand, fx, end, fz, 1.35 * s, 1.35 * s, 1.35 * s);
+      }
 
       // Leg: rooted under the body, with the knee bowing out and forwards.
       const foot = pts[FOOTL + k];

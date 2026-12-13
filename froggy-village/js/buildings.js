@@ -199,6 +199,114 @@ export function setNight(night) {
   materials().glass.color.copy(dayGlass).lerp(nightGlass, night);
 }
 
+// ---- the name board outside a house ----
+
+// Paints a frog's face, the way it looks: its own colours and markings.
+function paintFace(g, cx, cy, r, f) {
+  const skin = `hsl(${f.hue}, ${f.sat}%, ${f.light}%)`;
+  const shade = `hsl(${f.hue}, ${f.sat}%, ${f.light * 0.78}%)`;
+  g.save();
+  g.lineWidth = r * 0.09;
+  g.strokeStyle = shade;
+  g.fillStyle = skin;
+  // The eye bumps, then the head over them.
+  for (const side of [-1, 1]) {
+    g.beginPath(); g.arc(cx + side * r * 0.52, cy - r * 0.55, r * 0.42, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  g.beginPath(); g.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  for (const side of [-1, 1]) {
+    g.beginPath(); g.arc(cx + side * r * 0.52, cy - r * 0.55, r * 0.4, Math.PI * 1.05, Math.PI * 1.95); g.fill();
+  }
+  if (f.pattern === 'spots') {
+    g.fillStyle = shade;
+    for (const [x, y, k] of [[-0.45, -0.15, 0.13], [0.5, -0.05, 0.11], [0.1, -0.42, 0.1]]) { g.beginPath(); g.arc(cx + x * r, cy + y * r, k * r, 0, Math.PI * 2); g.fill(); }
+  } else if (f.pattern === 'freckles') {
+    g.fillStyle = shade;
+    for (const side of [-1, 1]) for (const [x, y] of [[0.5, 0.12], [0.64, 0.04], [0.56, 0.24]]) { g.beginPath(); g.arc(cx + side * x * r, cy + y * r, r * 0.045, 0, Math.PI * 2); g.fill(); }
+  }
+  // Eyes, with a glint.
+  for (const side of [-1, 1]) {
+    const ex = cx + side * r * 0.52, ey = cy - r * 0.55;
+    g.fillStyle = '#1a1d24';
+    g.beginPath(); g.ellipse(ex, ey, r * 0.2, r * 0.25, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(ex - r * 0.06, ey - r * 0.09, r * 0.07, 0, Math.PI * 2); g.fill();
+  }
+  // Pink cheeks and a smile.
+  g.fillStyle = 'rgba(255, 130, 150, 0.55)';
+  for (const side of [-1, 1]) { g.beginPath(); g.ellipse(cx + side * r * 0.66, cy + r * 0.2, r * 0.17, r * 0.11, 0, 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = '#4a2f3a';
+  g.lineWidth = r * 0.08;
+  g.lineCap = 'round';
+  g.beginPath(); g.arc(cx, cy - r * 0.05, r * 0.42, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+  g.restore();
+}
+
+// The board: up to two faces, and a dotted outline for a free bed.
+function paintBoard(g, w, h, faces, beds) {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#8a5d39';
+  g.beginPath(); g.roundRect(0, 0, w, h, 22); g.fill();
+  g.fillStyle = '#f2d6a2';
+  g.beginPath(); g.roundRect(9, 9, w - 18, h - 18, 15); g.fill();
+  // Wood grain.
+  g.strokeStyle = 'rgba(168, 119, 75, 0.25)';
+  g.lineWidth = 3;
+  for (const y of [0.3, 0.55, 0.8]) { g.beginPath(); g.moveTo(22, h * y); g.bezierCurveTo(w * 0.4, h * y - 6, w * 0.6, h * y + 6, w - 22, h * y); g.stroke(); }
+  const r = h * 0.3;
+  for (let i = 0; i < beds; i++) {
+    const cx = w * (beds === 1 ? 0.5 : i === 0 ? 0.28 : 0.72), cy = h * 0.56;
+    if (faces[i]) paintFace(g, cx, cy, r, faces[i]);
+    else {
+      g.save();
+      g.setLineDash([9, 8]);
+      g.lineWidth = 4;
+      g.strokeStyle = 'rgba(138, 93, 57, 0.55)';
+      g.beginPath(); g.ellipse(cx, cy, r, r * 0.8, 0, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+  }
+}
+
+class Sign {
+  constructor(parent, x, z) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 256; this.canvas.height = 150;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 4;
+    const wood = new THREE.MeshLambertMaterial({ color: 0x8a5d39 });
+    this.group = new THREE.Group();
+    this.group.position.set(x, 0, z);
+    this.group.rotation.y = 0.28;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, 30, 8).translate(0, 15, 0), wood);
+    const board = new THREE.Group();
+    board.position.set(0, 31, 0);
+    board.rotation.x = -0.32; // leaning back a little, so it faces up at the camera
+    const back = new THREE.Mesh(new THREE.BoxGeometry(42, 24.6, 2.2), wood);
+    this.face = new THREE.Mesh(new THREE.PlaneGeometry(42, 24.8), new THREE.MeshLambertMaterial({ map: this.texture }));
+    this.face.position.z = 1.15;
+    board.add(back, this.face);
+    this.group.add(post, board);
+    parent.add(this.group);
+    this.key = null;
+  }
+
+  // `faces` are the frogs who live here; `beds` how many the house has.
+  show(faces, beds) {
+    const key = faces.map((f) => `${f.id}:${f.hue}:${f.sat}:${f.light}:${f.pattern}`).join('|') + `/${beds}`;
+    if (key === this.key) return;
+    this.key = key;
+    paintBoard(this.canvas.getContext('2d'), this.canvas.width, this.canvas.height, faces, beds);
+    this.texture.needsUpdate = true;
+  }
+
+  dispose() {
+    this.texture.dispose();
+    this.face.material.dispose();
+  }
+}
+
 // One building on the meadow.
 export class BuildingView {
   constructor(b, parent, shadowMap) {
@@ -245,6 +353,9 @@ export class BuildingView {
     this.ring.visible = false;
     this.group.add(this.ring);
 
+    // A house has a board out front with the faces of whoever lives there.
+    if (k.beds) this.sign = new Sign(this.group, -this.w / 2 + 8, this.d / 2 + 4);
+
     if (b.kind === 'farm') {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
@@ -256,10 +367,14 @@ export class BuildingView {
   }
 
   // glow: 0 none, 1 "a frog could go here", 2 "this is where it will go", 3 chosen, 4 "no room"
-  update(b, t, dt, glow) {
+  update(b, t, dt, glow, residents = []) {
     if (this.built !== null && b.built && !this.built) this.pop = 0.5;
     this.built = b.built;
     this.site.visible = !b.built;
+    if (this.sign) {
+      this.sign.group.visible = b.built;
+      if (b.built) this.sign.show(residents, KINDS[b.kind].beds);
+    }
     if (this.shadow) this.shadow.visible = b.built;
     let s = 1;
     if (!b.built) {
@@ -298,6 +413,7 @@ export class BuildingView {
     this.ring.material.dispose();
     if (this.shadow) this.shadow.material.dispose();
     if (this.flies) this.flies.geometry.dispose();
+    if (this.sign) this.sign.dispose();
   }
 }
 
