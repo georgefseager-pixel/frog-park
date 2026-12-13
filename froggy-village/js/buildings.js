@@ -260,7 +260,103 @@ function clinic() {
   return p;
 }
 
-const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic };
+// ---- against the rabbits ----
+
+// A bramble hedge: a row of dark green lumps with thorns and a few berries.
+function hedge() {
+  const p = [];
+  const greens = [0x3f8f3a, 0x4ea245, 0x367f33];
+  for (let i = 0; i < 7; i++) {
+    const x = -20 + (i % 4) * 13.5 + (i > 3 ? 6 : 0), z = i > 3 ? 8 : -6;
+    p.push(lump(13 - (i % 2) * 2, x, 13 + (i % 3) * 3, z, 1, 1.05, 1, greens[i % 3]));
+  }
+  p.push(lump(12, 0, 25, 0, 1.4, 0.8, 1, 0x47973f));
+  for (const [x, y, z] of [[-14, 22, 15], [9, 27, 13], [19, 16, 14], [-3, 31, 6], [-22, 12, 12]]) p.push(lump(2.4, x, y, z, 1, 1, 1, 0x7b2d5a));
+  for (const [x, y, z, rz] of [[-8, 20, 16, 0.6], [13, 12, 16, -0.5], [2, 30, 11, 0.2]]) {
+    p.push({ g: new THREE.ConeGeometry(1.4, 5, 5), m: mat(x, y, z, 1, 1, 1, Math.PI / 2.4, 0, rz), color: 0xe9e3c4 });
+  }
+  return p;
+}
+
+// A snare: a loop of plaited reed on a bent stick, pegged to the ground.
+function snare() {
+  const p = [];
+  const reed = 0xc9b06a, stick = 0x8a5d39;
+  p.push({ g: new THREE.TorusGeometry(14, 1.6, 6, 22), m: mat(0, 1.6, 2, 1, 1, 1, Math.PI / 2), color: reed });
+  p.push(cyl(1.6, 2, 26, -16, 11, -10, stick, 6, 0, 0, 0.35));
+  p.push(cyl(0.6, 0.6, 22, -8, 18, -4, reed, 5, 0.4, 0, -1.1));
+  for (const [x, z] of [[14, 2], [-14, 2], [0, 16], [0, -12]]) p.push(cyl(1.2, 0.5, 6, x, 2, z, stick, 5));
+  p.push(lump(3, -18, 2, -12, 1, 0.6, 1, 0x8e8b82));
+  return p;
+}
+
+// A guard post: a little sandy yard with a spear rack, a straw target and a flag.
+function guard() {
+  const p = [];
+  const wood = 0x9a6a3e, straw = 0xe8c862;
+  p.push(cyl(42, 44, 2, 0, 1, 2, 0xd8c08a, 22));
+  // The rack, with reed spears leaning in it.
+  p.push(box(40, 3, 3, -18, 20, -30, wood));
+  p.push(cyl(1.8, 2, 24, -36, 12, -30, wood, 6));
+  p.push(cyl(1.8, 2, 24, 0, 12, -30, wood, 6));
+  for (let i = 0; i < 4; i++) {
+    p.push(cyl(0.9, 0.9, 40, -30 + i * 8, 20, -27, 0xc9b06a, 5, -0.2, 0, 0.06 * (i - 1.5)));
+    p.push({ g: new THREE.ConeGeometry(2, 6, 5), m: mat(-30 + i * 8 + 0.06 * (i - 1.5) * -20, 41, -23, 1, 1, 1, -0.2), color: 0xd8d4c8 });
+  }
+  // A straw target on a post.
+  p.push(cyl(1.8, 2, 22, 26, 11, -22, wood, 6));
+  p.push(cyl(12, 12, 5, 26, 26, -22, straw, 16, Math.PI / 2));
+  p.push(cyl(7, 7, 5.4, 26, 26, -22, 0xe8574a, 16, Math.PI / 2));
+  p.push(cyl(2.6, 2.6, 5.8, 26, 26, -22, straw, 12, Math.PI / 2));
+  // A pennant on a tall pole.
+  p.push(cyl(1.4, 1.6, 56, 38, 28, 22, wood, 6));
+  p.push({ g: new THREE.ConeGeometry(7, 20, 3), m: mat(48, 49, 22, 1, 1, 0.2, 0, 0, Math.PI / 2), color: 0xe8574a });
+  return p;
+}
+
+// A watchtower: four stilts, a ladder, a lookout platform with a rail and a little roof.
+function tower() {
+  const p = [];
+  const wood = 0x9a6a3e, dark = 0x7a5236;
+  for (const [x, z] of [[-14, -12], [14, -12], [-14, 12], [14, 12]]) p.push(cyl(2.4, 3.2, 112, x, 56, z, wood, 7, 0, 0, x * -0.004));
+  p.push(box(36, 2.4, 2.4, 0, 46, -12, dark)); p.push(box(36, 2.4, 2.4, 0, 46, 12, dark));
+  p.push(box(2.4, 2.4, 28, -14, 70, 0, dark)); p.push(box(2.4, 2.4, 28, 14, 70, 0, dark));
+  // The ladder up the front.
+  p.push(cyl(1.2, 1.2, 108, -6, 54, 20, 0xc79a5e, 5, 0.12)); p.push(cyl(1.2, 1.2, 108, 6, 54, 20, 0xc79a5e, 5, 0.12));
+  for (let i = 0; i < 9; i++) p.push(cyl(0.9, 0.9, 12, 0, 8 + i * 11.5, 26 - i * 1.4, 0xc79a5e, 5, 0, 0, Math.PI / 2));
+  // The platform and its rail.
+  p.push(box(40, 4, 36, 0, 110, 0, 0xc79a5e));
+  for (const [x, z, w, d] of [[0, -17, 40, 2], [0, 17, 40, 2], [-19, 0, 2, 36], [19, 0, 2, 36]]) p.push(box(w, 9, d, x, 117, z, 0xd9b98a));
+  for (const [x, z] of [[-18, -16], [18, -16], [-18, 16], [18, 16]]) p.push(cyl(1.6, 1.6, 34, x, 127, z, wood, 6));
+  p.push({ g: new THREE.ConeGeometry(31, 16, 4), m: mat(0, 150, 0, 1, 1, 1, 0, Math.PI / 4), color: 0xe8574a });
+  // A pile of pebbles ready on the platform.
+  for (const [x, z] of [[10, -8], [13, -4], [8, -4], [11, -6]]) p.push(lump(2.6, x, 114, z, 1, 0.8, 1, 0x9c998f));
+  return p;
+}
+
+// The alarm bell: a brass bell hanging in a little wooden frame with a roof.
+function bell() {
+  const p = [];
+  const wood = 0x9a6a3e;
+  p.push(cyl(1.4, 1.4, 1, 0, 0, 0, wood, 4));
+  p.push(cyl(2.4, 3, 60, -14, 30, 0, wood, 7)); p.push(cyl(2.4, 3, 60, 14, 30, 0, wood, 7));
+  p.push(box(36, 4, 5, 0, 58, 0, 0x7a5236));
+  p.push({ g: new THREE.ConeGeometry(25, 14, 4), m: mat(0, 67, 0, 1, 1, 0.55, 0, Math.PI / 4), color: 0xe8574a });
+  p.push(lump(8, -14, 4, 0, 1, 0.4, 1, 0x8e8b82)); p.push(lump(8, 14, 4, 0, 1, 0.4, 1, 0x8e8b82));
+  p.push(cyl(0.7, 0.7, 20, 13, 30, 6, 0xf2e6c8, 4, 0.2));
+  return p;
+}
+
+// The bell itself swings, so it is a part of its own.
+export function bellGeo() {
+  return merge([
+    { g: new THREE.CylinderGeometry(5, 11, 15, 16, 1, true), m: mat(0, -9.5, 0), color: 0xf0c23c, group: 0 },
+    { g: new THREE.SphereGeometry(5, 12, 8, 0, TAU, 0, Math.PI / 2), m: mat(0, -2, 0), color: 0xf0c23c, group: 0 },
+    { g: new THREE.SphereGeometry(2.4, 8, 6), m: mat(0, -16, 0), color: 0x8a5d39, group: 0 },
+  ]);
+}
+
+const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -494,6 +590,26 @@ export class BuildingView {
     // A house has a board out front with the faces of whoever lives there.
     if (k.beds) this.sign = new Sign(this.group, -this.w / 2 + 8, this.d / 2 + 4);
 
+    if (b.kind === 'bell') {
+      this.bell = new THREE.Mesh(bellGeo(), S.paint);
+      this.bell.position.set(0, 56, 0);
+      this.model.add(this.bell);
+    }
+    if (b.kind === 'tower') {
+      // The lookout's head peeping over the rail when someone is up there.
+      const head = merge([
+        { g: new THREE.SphereGeometry(9, 14, 10), m: mat(0, 0, 0, 1, 0.8, 0.9), color: 0x6cc04a, group: 0 },
+        { g: new THREE.SphereGeometry(3.6, 10, 8), m: mat(-4.5, 5.5, 6, 1, 1, 1), color: 0xffffff, group: 0 },
+        { g: new THREE.SphereGeometry(3.6, 10, 8), m: mat(4.5, 5.5, 6, 1, 1, 1), color: 0xffffff, group: 0 },
+        { g: new THREE.SphereGeometry(1.8, 8, 6), m: mat(-4.5, 5.8, 8.8, 1, 1, 1), color: 0x1e1e24, group: 0 },
+        { g: new THREE.SphereGeometry(1.8, 8, 6), m: mat(4.5, 5.8, 8.8, 1, 1, 1), color: 0x1e1e24, group: 0 },
+        { g: new THREE.SphereGeometry(9.6, 14, 8, 0, TAU, 0, Math.PI / 2), m: mat(0, 2, 0, 1, 0.75, 1), color: 0xa8774b, group: 0 },
+      ]);
+      this.lookout = new THREE.Mesh(head, S.paint);
+      this.lookout.position.set(-4, 121, 4);
+      this.lookout.visible = false;
+      this.model.add(this.lookout);
+    }
     if (b.kind === 'farm') {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
@@ -526,6 +642,27 @@ export class BuildingView {
       s = 1 + Math.sin(u * Math.PI) * 0.16 * (1 - u);
     }
     this.model.scale.set(s, s * (b.built ? 1 : 0.9 + 0.1 * Math.sin(t * 9) * (b.busy ? 1 : 0)), s);
+    // Knocked down by rabbits: the wreck lies askew. A building being battered shakes.
+    this.model.rotation.z = !b.built && b.ruin ? 0.22 : 0;
+    this.model.rotation.x = !b.built && b.ruin ? -0.12 : 0;
+    if (b.built && (b.wear || 0) > 0) {
+      const hp = KINDS[b.kind].hp ?? 20;
+      if (b.wear !== this.lastWear) { this.shake = 0.25; this.lastWear = b.wear; }
+      if (this.shake > 0) { this.shake -= dt; this.model.position.x = Math.sin(t * 60) * 2.5 * Math.min(1, b.wear / hp + 0.3); }
+      else this.model.position.x = 0;
+      // A chewed hedge gets thinner.
+      if (b.kind === 'hedge') this.model.scale.multiplyScalar(1 - 0.45 * Math.min(1, b.wear / hp));
+    } else { this.model.position.x = 0; this.lastWear = 0; }
+    // A sprung snare's loop is pulled tight.
+    if (b.kind === 'snare') this.model.scale.x *= b.built && !b.armed ? 0.45 : 1;
+    if (this.bell) {
+      const ringing = sim && sim.raid && sim.raid.bell;
+      this.bell.rotation.z = ringing ? Math.sin(t * 9) * 0.5 : 0;
+    }
+    if (this.lookout) {
+      this.lookout.visible = !!(sim && b.built && sim.frogs.some((f) => f.state === 'inside' && f.post === b.id));
+      this.lookout.rotation.y = Math.sin(t * 0.7) * 0.8;
+    }
 
     this.ring.visible = glow > 0;
     if (glow) {

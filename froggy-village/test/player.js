@@ -21,6 +21,13 @@ function wanted(sim) {
   if (!count(t, 'well') && t.day >= 4) return 'well';
   if (!count(t, 'herbs') && t.day >= 5) return 'herbs';
   if (!count(t, 'clinic') && t.day >= 6) return 'clinic';
+  // Before the rabbits come: guards, a bell to hide everyone, a lookout and snares by the food.
+  if (!count(t, 'guard') && t.day >= 8) return 'guard';
+  if (!count(t, 'bell') && t.day >= 9) return 'bell';
+  if (!count(t, 'tower') && t.day >= 10) return 'tower';
+  if (count(t, 'snare') < 2 && t.day >= 11) return 'snare';
+  // A bigger town needs more guards.
+  if (t.day >= 11 && count(t, 'guard') < Math.ceil(living.length / 12)) return 'guard';
   // Winter is coming: larders enough to see everyone through five days with no flies.
   const need = living.length * 5.5 + 8;
   const stores = 15 + 40 * count(t, 'larder');
@@ -54,6 +61,8 @@ function findSpot(sim, kind) {
 
 export function playerStep(sim) {
   const t = sim.town;
+  // The rabbits are here: ring the bell.
+  if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
   const kind = wanted(sim);
   if (kind && t.reeds >= KINDS[kind].cost) {
     const at = findSpot(sim, kind);
@@ -80,13 +89,15 @@ export function playerStep(sim) {
     (b.kind === 'graveyard' && sim.frogs.some((f) => f.state === 'dead'))
     || (b.kind === 'nursery' && (b.brood || []).length)
     || (b.kind === 'clinic' && (b.patients || []).length)));
+  // Guards that have fallen are replaced.
+  if (t.day >= 10) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'guard' && b.workers.length < KINDS.guard.jobs));
   for (const b of urgent) {
     const spare = sim.frogs.find((f) => !f.dead && grown(f) && !f.ill && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air'
       && (f.job === null || ['reeds', 'herbs'].includes(t.buildings.find((x) => x.id === f.job)?.kind)));
     if (spare) sim.useBuilding(spare, b, true);
   }
   // Jobs: undertaker and nursery minder first, then food, then reeds.
-  const order = ['graveyard', 'nursery', 'farm', 'reeds', 'clinic', 'herbs'];
+  const order = ['graveyard', 'nursery', 'farm', 'guard', 'reeds', 'clinic', 'herbs', 'tower'];
   for (const f of sim.frogs) {
     if (f.dead || !grown(f) || f.job !== null || f.ill || f.ward !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of order) {

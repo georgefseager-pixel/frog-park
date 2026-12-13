@@ -17,11 +17,11 @@ export const KINDS = {
     about: 'The heart of the camp. Holds a few flies and the reed pile.',
   },
   house: {
-    name: 'Mushroom house', w: 2, h: 2, cost: 10, work: 36, solid: true, tall: 96, beds: 2,
+    name: 'Mushroom house', w: 2, h: 2, cost: 10, work: 36, solid: true, tall: 96, beds: 2, hp: 30,
     about: 'Beds for two frogs.',
   },
   farm: {
-    name: 'Bug farm', w: 3, h: 2, cost: 8, work: 28, solid: false, tall: 14, jobs: 2, makes: 'flies', every: 17, job: 'Bug catcher',
+    name: 'Bug farm', w: 3, h: 2, cost: 8, work: 28, solid: false, tall: 14, jobs: 2, makes: 'flies', every: 17, job: 'Bug catcher', hp: 10,
     about: 'Two bug catchers raise flies here. Flies are food.',
   },
   reeds: {
@@ -29,7 +29,7 @@ export const KINDS = {
     about: 'Two reed cutters grow reeds here. Reeds are for building.',
   },
   larder: {
-    name: 'Larder', w: 2, h: 2, cost: 12, work: 36, solid: true, tall: 80, flies: 40,
+    name: 'Larder', w: 2, h: 2, cost: 12, work: 36, solid: true, tall: 80, flies: 40, hp: 34,
     about: 'Keeps 40 more flies and stops them spoiling.',
   },
   nursery: {
@@ -41,7 +41,7 @@ export const KINDS = {
     about: 'A quiet place to rest. The undertaker carries the departed here, and families come to visit.',
   },
   well: {
-    name: 'Well', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 40,
+    name: 'Well', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 40, hp: 20,
     about: 'Clean water close to hand, whatever the weather: in a drought, and when the ponds freeze.',
   },
   herbs: {
@@ -49,12 +49,33 @@ export const KINDS = {
     about: 'A herbalist grows herbs here for the clinic. Nothing grows in winter.',
   },
   clinic: {
-    name: 'Clinic', w: 2, h: 2, cost: 14, work: 40, solid: true, tall: 88, jobs: 1, every: 30, job: 'Nurse', tool: 'none', ward: 2, herbs: 8,
+    name: 'Clinic', w: 2, h: 2, cost: 14, work: 40, solid: true, tall: 88, jobs: 1, every: 30, job: 'Nurse', tool: 'none', ward: 2, herbs: 8, hp: 30,
     about: 'Drop a sick frog here and the nurse will treat it. Two beds. Most cures take a herb.',
+  },
+  // ---- against the rabbits ----
+  hedge: {
+    name: 'Hedge', w: 1, h: 1, cost: 2, work: 7, solid: false, tall: 34, hp: 8, fence: true,
+    about: 'A thick bramble hedge. Frogs hop over it; rabbits have to chew through. Build them in a row.',
+  },
+  snare: {
+    name: 'Snare', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 10, trap: true, hp: 10,
+    about: 'Catches the first rabbit that steps in it and holds it for a while. Set again each dawn.',
+  },
+  guard: {
+    name: 'Guard post', w: 2, h: 2, cost: 8, work: 24, solid: false, tall: 30, jobs: 2, every: 30, job: 'Guard', tool: 'spear', hp: 14,
+    about: 'Two guards drill here with reed spears. When rabbits come, the guards fight them, day or night.',
+  },
+  tower: {
+    name: 'Watchtower', w: 1, h: 1, cost: 10, work: 30, solid: true, tall: 150, jobs: 1, every: 30, job: 'Lookout', tool: 'none', post: true, hp: 24,
+    about: 'A lookout up top spots a raid half a day sooner, sees where it will come from, and throws pebbles at rabbits.',
+  },
+  bell: {
+    name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
+    about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
   },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic'];
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'tower', 'bell'];
 
 export function makeTown() {
   return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, taint: 0 };
@@ -85,6 +106,8 @@ export function door(b) {
 // Where a frog stands to do something at a building.
 export function spot(b, what, slot = 0) {
   const r = rect(b);
+  // A lookout goes in at the watchtower's door and climbs up.
+  if (what === 'work' && KINDS[b.kind].post) what = 'door';
   if (what === 'work') {
     // In an open plot, one worker each side, facing in.
     const left = slot % 2 === 0;
@@ -194,6 +217,7 @@ export function squareFor(kind, x, y) {
 
 export function addBuilding(town, kind, cx, cy, built = false) {
   const b = { id: town.nextId++, kind, cx, cy, built, progress: built ? 1 : 0, workers: [], residents: [], make: 0, stalled: false };
+  if (KINDS[kind].trap) { b.armed = true; b.holding = null; }
   town.buildings.push(b);
   return b;
 }

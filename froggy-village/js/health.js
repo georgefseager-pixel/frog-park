@@ -57,6 +57,7 @@ export const DEATHS = {
   cough: () => '{0} died of the hopping cough.',
   lightning: () => '{0} was struck by lightning.',
   toss: () => '{0} did not survive being thrown.',
+  rabbit: () => '{0} was stomped by a rabbit.',
 };
 
 export const isIll = (f) => !!f.ill;

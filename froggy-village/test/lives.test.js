@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
 import { DAY, addBuilding, rect, buildingById } from '../js/town.js';
 import {
-  stageOf, ageOf, related, canPair, pairUp, readyToLay, layEggs, die, bury, inherit, GROWN_AT, HATCH_AT, ELDER_DAYS, isTadpole,
+  stageOf, ageOf, related, canPair, pairUp, readyToLay, layEggs, die, bury, inherit, GROWN_AT, HATCH_AT, ELDER_DAYS, isTadpole, today,
 } from '../js/lives.js';
 import { begin } from '../js/social.js';
 import { playerStep } from './player.js';
@@ -300,7 +300,7 @@ test('a town with a careful player runs for three generations', () => {
     assert.ok(lostTadpoles <= 1, `seed ${seed}: ${lostTadpoles} tadpoles lost`);
     assert.ok(moodSum / samples > 0.6, `seed ${seed}: mood ${(moodSum / samples).toFixed(2)}`);
     // The dead are laid to rest, not left lying about.
-    const lying = sim.frogs.filter((f) => f.state === 'dead' && sim.town.day - f.dead.day >= 1);
+    const lying = sim.frogs.filter((f) => f.state === 'dead' && today(sim.town) - f.dead.at >= 1);
     assert.equal(lying.length, 0, `seed ${seed}: ${lying.length} bodies left lying for a day or more`);
     for (const k of ['found', 'love', 'eggs', 'birth', 'death', 'grave']) assert.ok(sim.chronicle.some((c) => c.kind === k), `seed ${seed}: no ${k} in the chronicle`);
   }

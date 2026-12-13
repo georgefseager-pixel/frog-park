@@ -193,6 +193,59 @@ export class Sound {
     [784, 988, 1175, 1568].forEach((f, i) => this.tone({ type: 'triangle', f0: f * high, dur: 0.22, vol: 0.07, at: i * 0.09 }));
   }
 
+  // A rabbit drumming its foot on the ground, far off: two soft low beats.
+  drum(vol = 1) {
+    if (!this.ready || vol <= 0.02) return;
+    [0, 0.16].forEach((at) => {
+      this.tone({ f0: 92, f1: 48, dur: 0.14, vol: 0.32 * vol, at });
+      this.hiss({ f0: 300, f1: 120, dur: 0.06, vol: 0.12 * vol, at });
+    });
+  }
+
+  // The alarm bell: a bright clang with a long ring.
+  bell() {
+    if (!this.ready) return;
+    [0, 0.42].forEach((at) => {
+      this.tone({ type: 'triangle', f0: 1046, dur: 1.1, vol: 0.13, at });
+      this.tone({ f0: 2794, dur: 0.5, vol: 0.05, at });
+      this.tone({ f0: 1568, f1: 1550, dur: 0.9, vol: 0.06, at, vibrato: 6, vibRate: 7 });
+    });
+  }
+
+  // A heavy rabbit foot coming down.
+  stomp(strength = 1) {
+    if (!this.ready) return;
+    this.tone({ f0: 120, f1: 40, dur: 0.2, vol: 0.3 * strength + 0.08 });
+    this.hiss({ f0: 900, f1: 200, dur: 0.14, vol: 0.18 * strength });
+  }
+
+  // A rabbit's high little squeal.
+  squeal(pitch = 1) {
+    if (!this.ready) return;
+    this.tone({ type: 'triangle', f0: 1500 * pitch, f1: 2300 * pitch, dur: 0.12, vol: 0.08, vibrato: 60, vibRate: 30 });
+    this.tone({ type: 'triangle', f0: 2100 * pitch, f1: 1300 * pitch, dur: 0.16, vol: 0.07, at: 0.11 });
+  }
+
+  // Gnawing at wood or leaves.
+  chew() {
+    if (!this.ready) return;
+    [0, 0.07, 0.14].forEach((at) => this.hiss({ f0: 3200, f1: 2400, dur: 0.04, vol: 0.09, q: 3, at }));
+  }
+
+  // A building giving way.
+  crash() {
+    if (!this.ready) return;
+    this.hiss({ f0: 1800, f1: 160, dur: 0.6, vol: 0.4, q: 0.7 });
+    this.tone({ f0: 110, f1: 45, dur: 0.4, vol: 0.3 });
+    [0.1, 0.22, 0.31].forEach((at, i) => this.tone({ type: 'triangle', f0: 300 - i * 60, f1: 120, dur: 0.08, vol: 0.08, at }));
+  }
+
+  // A pebble hitting its mark.
+  tock() {
+    if (!this.ready) return;
+    this.tone({ type: 'triangle', f0: 900, f1: 500, dur: 0.05, vol: 0.12 });
+  }
+
   // "Rib-bit": two buzzy bursts, the second a little higher.
   croak(pitch = 1, vol = 1) {
     if (!this.ready || vol <= 0.02) return;

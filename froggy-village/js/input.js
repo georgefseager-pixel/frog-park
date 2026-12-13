@@ -1,6 +1,7 @@
 // Turns fingers (or a mouse) into picking up, tossing, panning and zooming,
 // and into dragging a building plan about while one is being placed.
 import { HEAD, HANDL, HANDR, FOOTL, FOOTR, UNIT } from './ragdoll.js';
+import { RABBITS } from './rabbits.js';
 
 const TOSS_SPEED = 330; // screen pixels a second; slower than this is a gentle drop
 const TAP_TIME = 0.22;
@@ -15,7 +16,7 @@ export class Input {
     this.cam = cam;
     this.hooks = hooks;
     this.pointers = new Map();
-    this.mode = 'none'; // none | frog | ghost | pan | pinch | wait
+    this.mode = 'none'; // none | frog | rabbit | ghost | pan | pinch | wait
     this.holder = null; // the pointer carrying a frog
     this.samples = [];
     this.pinch = null;
@@ -79,6 +80,21 @@ export class Input {
     return best;
   }
 
+  // Which rabbit, if any, is under this screen point? Returns it with how near the finger is.
+  rabbitAt(sx, sy) {
+    const cam = this.cam;
+    let best = null, bestD = Infinity;
+    for (const r of this.sim.rabbits) {
+      if (r.state === 'gone' || r.state === 'wait' || r.state === 'watch' || r.state === 'air') continue;
+      const size = RABBITS[r.kind].size;
+      const body = cam.toScreen(r.x, r.y, r.z + 14 * size);
+      const reach = Math.max(34, 20 * size * cam.zoom);
+      const d = Math.hypot(body.x - sx, body.y - sy);
+      if (d < reach && d < bestD) { best = r; bestD = d / reach; }
+    }
+    return best ? { r: best, d: bestD } : null;
+  }
+
   // Which part of the frog is nearest the finger: its head, a hand or a foot.
   gripAt(f, sx, sy) {
     if (f.state === 'swim') return HEAD;
@@ -106,7 +122,7 @@ export class Input {
     const rec = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, t0: e.timeStamp, moved: 0, type: e.pointerType };
     this.pointers.set(e.pointerId, rec);
 
-    if (this.mode === 'frog') return; // one finger, one frog
+    if (this.mode === 'frog' || this.mode === 'rabbit') return; // one finger, one frog
     if (this.pointers.size === 2) {
       this.startPinch();
       return;
@@ -126,7 +142,20 @@ export class Input {
         return;
       }
     }
-    const frog = ghost ? null : this.frogAt(p.x, p.y);
+    let frog = ghost ? null : this.frogAt(p.x, p.y);
+    // A rabbit under the finger: swipe across it to flick it away, tap it to stun it.
+    // (A frog right under the finger still comes first, so it can be plucked to safety.)
+    const bunny = ghost || (this.hooks.canGrab && !this.hooks.canGrab()) ? null : this.rabbitAt(p.x, p.y);
+    if (bunny && (!frog || bunny.d < 0.45)) {
+      frog = null;
+      this.mode = 'rabbit';
+      this.holder = rec;
+      rec.rabbit = bunny.r;
+      const w = this.cam.toWorld(p.x, p.y, 0);
+      this.samples = [{ t: e.timeStamp, x: w.x, y: w.y, sx: p.x, sy: p.y }];
+      this.cam.vx = this.cam.vy = 0;
+      return;
+    }
     // When frogs cannot be moved (the game is paused), a tap on one still opens its card.
     if (frog && this.hooks.canGrab && !this.hooks.canGrab()) rec.frog = frog;
     else if (frog) {
@@ -181,6 +210,9 @@ export class Input {
       const w = this.holdPoint(p);
       this.sim.moveHeld(w.x, w.y, this.liftZ);
       this.addSample(w, p, e.timeStamp);
+    } else if (this.mode === 'rabbit') {
+      if (rec !== this.holder) return;
+      this.addSample(cam.toWorld(p.x, p.y, 0), p, e.timeStamp);
     } else if (this.mode === 'ghost') {
       if (rec !== this.holder) return;
       this.hooks.onGhost?.(cam.toWorld(p.x + this.offsetX, p.y + this.offsetY, 0));
@@ -233,6 +265,27 @@ export class Input {
       this.sim.release(vx, vy, toss, tap);
       if (tap) { this.sim.poke(frog.id); this.hooks.onTapFrog?.(frog); }
       this.hooks.onRelease?.(frog, toss, tap);
+      this.holder = null;
+      this.mode = this.pointers.size ? 'wait' : 'none';
+      return;
+    }
+
+    if (this.mode === 'rabbit') {
+      if (rec !== this.holder) return;
+      const s = this.samples;
+      const last = s[s.length - 1];
+      let vx = 0, vy = 0, speed = 0;
+      if (s.length >= 2 && now - last.t < 120) {
+        const span = Math.max(0.016, (last.t - s[0].t) / 1000);
+        vx = (last.x - s[0].x) / span;
+        vy = (last.y - s[0].y) / span;
+        speed = Math.hypot(last.sx - s[0].sx, last.sy - s[0].sy) / span;
+      }
+      if (!cancelled && speed > TOSS_SPEED * 0.8) this.sim.flickRabbit(rec.rabbit.id, vx, vy);
+      else if (!cancelled && (now - rec.t0) / 1000 < 0.35 && rec.moved < TAP_MOVE * 2) {
+        this.sim.pokeRabbit(rec.rabbit.id);
+        this.hooks.onTapRabbit?.(rec.rabbit);
+      }
       this.holder = null;
       this.mode = this.pointers.size ? 'wait' : 'none';
       return;

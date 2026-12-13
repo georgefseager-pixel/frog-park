@@ -8,6 +8,7 @@ import {
   ageOf, grown, STAGE_WORDS, kidsOf, siblingsOf, epitaph, broodCount, isTadpole, plotCount, townSize, RARE,
 } from './lives.js';
 import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
+import { RABBITS, active, hasBell } from './rabbits.js';
 import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS } from './seasons.js';
 
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
@@ -15,7 +16,7 @@ const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 const HOW = {
   old: 'Died of old age', hunger: 'Starved', cold: 'Froze in the night', dry: 'Dried out', sniffles: 'Died of the sniffles',
   tummy: 'Died of a bad tummy', rot: 'Died of pond rot', cough: 'Died of the hopping cough', lightning: 'Struck by lightning',
-  toss: 'Did not survive being thrown',
+  toss: 'Did not survive being thrown', rabbit: 'Stomped by a rabbit',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -83,6 +84,7 @@ export class UI {
     for (const b of document.querySelectorAll('#speed button')) b.addEventListener('click', () => act.speed(Number(b.dataset.speed)));
     $('place-ok').addEventListener('click', () => act.placeOk());
     $('place-no').addEventListener('click', () => act.placeCancel());
+    $('bell-btn').addEventListener('click', () => act.ringBell());
     this.sheet.addEventListener('click', (e) => {
       const el = e.target.closest('[data-do]');
       if (el) this.press(el.dataset.do, el.dataset.arg);
@@ -302,7 +304,7 @@ export class UI {
     const names = (ids) => (ids.length ? ids.map((id) => named(sim.frogs[id], esc)).join(', ') : 'nobody yet');
     const rows = [];
     if (!b.built) {
-      rows.push(`<dt>Building</dt><dd class="wide">${meter(Math.max(0.02, b.progress)).replace('low', '').replace('mid', '')}</dd>`);
+      rows.push(`<dt>${b.ruin ? 'Rebuilding' : 'Building'}</dt><dd class="wide">${meter(Math.max(0.02, b.progress)).replace('low', '').replace('mid', '')}</dd>`);
     } else {
       if (k.jobs) {
         rows.push(`<dt>${k.jobs === 1 ? k.job : 'Workers'}</dt><dd class="wide">${b.workers.length ? `${b.workers.length} of ${k.jobs}` : `Nobody yet (room for ${k.jobs})`}</dd>`);
@@ -312,6 +314,8 @@ export class UI {
           rows.push(`<dt class="small"></dt><dd>${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${id}">Take off job</button></dd>`);
         }
       }
+      if (b.wear > 0) rows.push(`<dt>Damage</dt><dd class="wide">${meter(1 - b.wear / (k.hp ?? 20))}</dd>`);
+      if (k.trap) rows.push(`<dt>Snare</dt><dd class="wide">${b.holding !== null && b.holding !== undefined ? 'Holding a rabbit!' : b.armed ? 'Set' : 'Sprung. It is set again at dawn'}</dd>`);
       if (k.beds) rows.push(`<dt>Lives here</dt><dd class="wide">${names(b.residents)} (${b.residents.length} of ${k.beds})</dd>`);
       if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${k.flies}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
       if (k.reeds) rows.push(`<dt>Reeds</dt><dd class="wide">Holds ${k.reeds}. The town has ${town.reeds} of ${capacity(town, 'reeds')}</dd>`);
@@ -337,7 +341,14 @@ export class UI {
     }
     let tip = '';
     const winter = seasonOf(town.day) === 'winter';
-    if (!b.built) tip = 'Frogs with no job build it. Drop a frog here to send it to help.';
+    if (!b.built && b.ruin) tip = `Wrecked by rabbits. Frogs with no job${k.jobs ? ', and its own workers,' : ''} will rebuild it. Drop a frog here to send it to help.`;
+    else if (!b.built) tip = 'Frogs with no job build it. Drop a frog here to send it to help.';
+    else if (b.kind === 'guard' && b.workers.length < k.jobs) tip = 'Drop a frog here to make it a guard. Brave frogs fight best.';
+    else if (b.kind === 'guard') tip = 'When rabbits come, the guards go for any rabbit near the post. Carry a guard to where it is needed.';
+    else if (b.kind === 'tower' && !b.workers.length) tip = 'Drop a frog here to be the lookout.';
+    else if (b.kind === 'tower') tip = 'The lookout watches the woods and throws pebbles at rabbits in reach.';
+    else if (k.alarm) tip = 'When rabbits come, tap the bell button at the top of the screen.';
+    else if (k.fence) tip = 'Rabbits have to chew through hedges, which slows them down. Diggers tunnel under them, and bruisers barge through.';
     else if (k.ward && !b.workers.length) tip = 'There is no nurse. Drop a healthy frog here to be the nurse; drop a sick one to be treated.';
     else if (k.ward && town.herbs === 0 && patientsOf(b).map((id) => sim.frogs[id]).some((f) => f.ill && ILLS[f.ill.kind].herb)) tip = 'The clinic is out of herbs, so the cure is very slow. A herb garden grows them.';
     else if (k.ward) tip = 'Drop a sick or weak frog here to be treated.';
@@ -348,7 +359,8 @@ export class UI {
     else if (k.beds && b.residents.length < k.beds) tip = 'Frogs with no bed move in at night, or drop one here.';
     else if (k.brood && !b.workers.length && broodCount(b)) tip = 'Nobody is feeding the tadpoles! Drop a frog here to be the minder.';
     else if (k.plots && (b.graves || []).length >= plotCount(b)) tip = 'The graveyard is full. Build another.';
-    const remove = b.kind === 'stump' ? '' : `<button class="btn wide ${this.confirm === 'remove' ? 'warn' : ''}" type="button" data-do="remove">${this.confirm === 'remove' ? 'Really remove it?' : `Remove (gives back ${b.built ? Math.floor(k.cost / 2) : k.cost} reeds)`}</button>`;
+    const back = b.built || b.ruin ? Math.floor(k.cost / 2) : k.cost;
+    const remove = b.kind === 'stump' ? '' : `<button class="btn wide ${this.confirm === 'remove' ? 'warn' : ''}" type="button" data-do="remove">${this.confirm === 'remove' ? 'Really remove it?' : `Remove (gives back ${back} reeds)`}</button>`;
     return `${this.head(k.name)}<p class="sub">${k.about}</p><dl class="rows">${rows.join('')}</dl>${tip ? `<p>${tip}</p>` : ''}${remove}`;
   }
 
@@ -383,7 +395,38 @@ export class UI {
       $('clock').title = WEATHER[v] ? WEATHER[v].name : '';
     });
     set('frac', Math.round(frac * 100), (v) => { $('daybar').firstElementChild.style.left = `${v}%`; });
+    set('raid', this.raidLine(), (v) => {
+      const el = $('raid');
+      el.hidden = !v;
+      if (v) el.querySelector('span').textContent = v;
+    });
+    const raid = this.sim.raid;
+    const bell = raid && hasBell(this.sim) && (raid.warned || raid.stage === 'on') ? (raid.bell ? 'Stop the bell' : 'Ring the bell') : '';
+    set('bell', bell, (v) => {
+      const b = $('bell-btn');
+      b.hidden = !v;
+      b.querySelector('b').textContent = v;
+      b.classList.toggle('on', v === 'Stop the bell');
+    });
     set('speed', speed, (v) => { for (const b of document.querySelectorAll('#speed button')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === v)); });
+  }
+
+  // The banner while a raid is coming or under way.
+  raidLine() {
+    const sim = this.sim, raid = sim.raid, town = sim.town;
+    if (!raid || (!raid.warned && raid.stage !== 'on')) return '';
+    if (raid.stage === 'on') {
+      const n = sim.rabbits.filter((r) => active(r) && !r.leaving).length;
+      return n ? `Rabbit raid! ${n} ${n === 1 ? 'rabbit' : 'rabbits'} in town` : 'The rabbits are running off';
+    }
+    const when = town.day === raid.day ? 'this evening' : 'tomorrow evening';
+    if (raid.told) {
+      const kinds = {};
+      for (const k of raid.kinds) kinds[k] = (kinds[k] || 0) + 1;
+      const list = Object.entries(kinds).map(([k, n]) => `${n} ${RABBITS[k].name.toLowerCase()}${n > 1 ? 's' : ''}`).join(', ');
+      return `Lookout: ${list} from the ${raid.side}, ${when}`;
+    }
+    return `Thumping in the woods. Rabbits will raid ${when}`;
   }
 
   // `frogs` are frogs named in the text, in order: each name gets its face in front.
@@ -439,6 +482,20 @@ export class UI {
     if (need > 0) return need === 1 ? 'One frog has no bed: build a house' : `${need} frogs have no bed: build houses`;
     const living = sim.frogs.filter((f) => !f.dead);
     const winter = seasonOf(town.day) === 'winter';
+    const raid = sim.raid;
+    if (raid && raid.stage === 'on') {
+      if (hasBell(sim) && !raid.bell) return 'Rabbits! Ring the bell to hide the frogs';
+      if (sim.rabbits.some((r) => active(r) && !r.leaving)) return 'Swipe across a rabbit to flick it away. Tap one to stun it';
+    }
+    if (raid && raid.warned && raid.stage === 'coming') {
+      const guards = town.buildings.some((b) => b.kind === 'guard');
+      if (!guards) return 'Rabbits are coming! Build a guard post, hedges or snares';
+      if (has('guard') && !staffed('guard')) return 'Rabbits are coming! Drop frogs on the guard post';
+      if (!has('bell', false)) return 'Rabbits are coming. An alarm bell lets you hide the frogs';
+    }
+    const ruin = town.buildings.find((b) => b.ruin && !b.built);
+    if (ruin && !raid) return `Rabbits wrecked the ${KINDS[ruin.kind].name.toLowerCase()}. Drop frogs on it to rebuild`;
+    if (sim.rabbits.some((r) => r.state === 'dead') && !raid && !staffed('graveyard')) return 'Flick dead rabbits out of town, or an undertaker will drag them off';
     const leaving = living.find((f) => f.away);
     if (leaving) return `${leaving.name} is leaving! Cheer it up, quick: food, a bed, a friend`;
     const poorly = living.filter((f) => needsCare(f) && f.ward === null);
