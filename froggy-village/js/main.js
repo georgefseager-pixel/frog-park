@@ -770,6 +770,10 @@ function handle(e) {
     case 'scared':
       if (loudness(e.x, e.y) > 0.5 && Math.random() < 0.3) sound.squeak(1.6);
       break;
+    case 'liftRabbit':
+      sound.rustle();
+      buzz(8);
+      break;
     case 'dumped':
       sound.thud(0.4);
       break;

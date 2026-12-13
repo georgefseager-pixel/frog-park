@@ -229,3 +229,35 @@ test('a raid survives saving: the rabbits, the bell and the snares come back as 
   }
   assert.ok(runUntil(copy, 200, () => !copy.raid), 'the loaded raid plays out and ends');
 });
+
+test('a dead rabbit can be picked up, carried, dropped, thrown out or sunk in a pond', () => {
+  const sim = raidTonight(14, ['raider', 'raider']);
+  assert.ok(runUntil(sim, 10, () => sim.rabbits.filter(active).length === 2));
+  const [a, b] = sim.rabbits;
+  for (const r of [a, b]) { r.state = 'dead'; r.dead = sim.town.day; r.hop = null; r.z = 0; }
+  // Carried to the grass below the stump and put down: it lies where it was dropped.
+  const stump = rect(sim.town.buildings[0]);
+  const gx = stump.mx, gy = stump.y1 + 90;
+  assert.equal(sim.holdRabbit(a.id), true);
+  sim.carryRabbit(a.id, gx, gy, 90);
+  run(sim, 0.5);
+  assert.equal(a.state, 'dead');
+  assert.equal(Math.round(a.x), Math.round(gx));
+  sim.letGoRabbit(a.id, 0, 0, false);
+  assert.ok(runUntil(sim, 3, () => a.state !== 'air'));
+  assert.equal(a.state, 'dead');
+  assert.ok(Math.abs(a.x - gx) < 1 && Math.abs(a.y - gy) < 1);
+  // Thrown hard off the side of the meadow: gone.
+  sim.holdRabbit(a.id);
+  sim.carryRabbit(a.id, BOUNDS.minX + 40, 700, 90);
+  sim.letGoRabbit(a.id, -3000, 0, true);
+  assert.ok(runUntil(sim, 4, () => a.state !== 'air'));
+  assert.equal(a.state, 'gone');
+  // Dropped in a pond: it sinks.
+  const pond = sim.world.ponds[0];
+  sim.holdRabbit(b.id);
+  sim.carryRabbit(b.id, pond.cx, pond.cy, 90);
+  sim.letGoRabbit(b.id, 0, 0, false);
+  assert.ok(runUntil(sim, 3, () => b.state !== 'air'));
+  assert.equal(b.state, 'gone');
+});

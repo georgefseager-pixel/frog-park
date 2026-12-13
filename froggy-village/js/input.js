@@ -122,7 +122,7 @@ export class Input {
     const rec = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, t0: e.timeStamp, moved: 0, type: e.pointerType };
     this.pointers.set(e.pointerId, rec);
 
-    if (this.mode === 'frog' || this.mode === 'rabbit') return; // one finger, one frog
+    if (this.mode === 'frog' || this.mode === 'rabbit' || this.mode === 'body') return; // one finger, one frog
     if (this.pointers.size === 2) {
       this.startPinch();
       return;
@@ -148,6 +148,24 @@ export class Input {
     const bunny = ghost || (this.hooks.canGrab && !this.hooks.canGrab()) ? null : this.rabbitAt(p.x, p.y);
     if (bunny && (!frog || bunny.d < 0.45)) {
       frog = null;
+      // A dead rabbit is picked up and carried, like a frog.
+      if (bunny.r.state === 'dead') {
+        const r = bunny.r;
+        this.liftZ = (34 * RABBITS[r.kind].size + 24);
+        const above = this.cam.toScreen(r.x, r.y, this.liftZ);
+        this.offsetX = above.x - p.x;
+        this.offsetY = above.y - p.y;
+        if (this.sim.holdRabbit(r.id)) {
+          const w = this.holdPoint(p);
+          this.sim.carryRabbit(r.id, w.x, w.y, this.liftZ);
+          this.mode = 'body';
+          this.holder = rec;
+          rec.rabbit = r;
+          this.samples = [{ t: e.timeStamp, x: w.x, y: w.y, sx: p.x, sy: p.y }];
+          this.cam.vx = this.cam.vy = 0;
+          return;
+        }
+      }
       this.mode = 'rabbit';
       this.holder = rec;
       rec.rabbit = bunny.r;
@@ -213,6 +231,11 @@ export class Input {
     } else if (this.mode === 'rabbit') {
       if (rec !== this.holder) return;
       this.addSample(cam.toWorld(p.x, p.y, 0), p, e.timeStamp);
+    } else if (this.mode === 'body') {
+      if (rec !== this.holder) return;
+      const w = this.holdPoint(p);
+      this.sim.carryRabbit(rec.rabbit.id, w.x, w.y, this.liftZ);
+      this.addSample(w, p, e.timeStamp);
     } else if (this.mode === 'ghost') {
       if (rec !== this.holder) return;
       this.hooks.onGhost?.(cam.toWorld(p.x + this.offsetX, p.y + this.offsetY, 0));
@@ -265,6 +288,23 @@ export class Input {
       this.sim.release(vx, vy, toss, tap);
       if (tap) { this.sim.poke(frog.id); this.hooks.onTapFrog?.(frog); }
       this.hooks.onRelease?.(frog, toss, tap);
+      this.holder = null;
+      this.mode = this.pointers.size ? 'wait' : 'none';
+      return;
+    }
+
+    if (this.mode === 'body') {
+      if (rec !== this.holder) return;
+      const s = this.samples;
+      const last = s[s.length - 1];
+      let vx = 0, vy = 0, speed = 0;
+      if (s.length >= 2 && now - last.t < 90) {
+        const span = Math.max(0.016, (last.t - s[0].t) / 1000);
+        vx = (last.x - s[0].x) / span;
+        vy = (last.y - s[0].y) / span;
+        speed = Math.hypot(last.sx - s[0].sx, last.sy - s[0].sy) / span;
+      }
+      this.sim.letGoRabbit(rec.rabbit.id, vx, vy, !cancelled && speed > TOSS_SPEED);
       this.holder = null;
       this.mode = this.pointers.size ? 'wait' : 'none';
       return;

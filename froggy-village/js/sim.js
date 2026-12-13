@@ -22,7 +22,7 @@ import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
 } from './health.js';
 import {
-  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow,
+  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
@@ -259,6 +259,18 @@ export class Sim {
   // The finger on a rabbit: a flick sends it flying, a tap stuns it.
   flickRabbit(id, vx, vy) {
     return flick(this, id, vx, vy);
+  }
+
+  holdRabbit(id) {
+    return holdRabbit(this, id);
+  }
+
+  carryRabbit(id, x, y, z) {
+    carryRabbit(this, id, x, y, z);
+  }
+
+  letGoRabbit(id, vx, vy, toss) {
+    letGoRabbit(this, id, vx, vy, toss);
   }
 
   pokeRabbit(id) {
