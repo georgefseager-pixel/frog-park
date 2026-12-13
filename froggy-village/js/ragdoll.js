@@ -293,6 +293,15 @@ export function ragThrow(rag, vx, vy, vz, tumble, keep = 0.3) {
   }
 }
 
+// Pushes the whole body upward by the same amount, keeping its spin: the rebound off the ground.
+// `keep` is how much of its sideways speed survives the knock.
+export function ragLift(rag, dvz, keep = 1) {
+  for (let i = 0; i < N; i++) {
+    rag.vel[i * 3] *= keep; rag.vel[i * 3 + 1] *= keep;
+    rag.vel[i * 3 + 2] += dvz;
+  }
+}
+
 // Changes the body's vertical speed, as when skipping off water.
 export function ragBounceUp(rag, vz, slow) {
   for (let i = 0; i < N; i++) {
