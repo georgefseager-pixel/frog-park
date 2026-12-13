@@ -224,6 +224,33 @@ GW.people = (function () {
     return a;
   };
   api.actor = (id) => api.actors.find(q => q.id === id) || null;
+  // ---------- Someone walking with you ----------
+  // (they follow you about, and through doors, until `minutes` of the day have gone by, the next
+  // bell rings, or you send them back)
+  api.following = null;       // { id, until }
+  api.follow = function (a, minutes) {
+    const now = GW.state.day * 1440 + GW.state.minutes, b = GW.clock.blockIndex(GW.state.minutes), next = GW.BELLS[b + 1];
+    const until = Math.min(now + minutes, next ? GW.state.day * 1440 + next.at + 2 : now + minutes);
+    api.following = { id: a.id, until };
+    a.follow = true; a.followUntil = until; a.seated = false; a.path = []; a.state = "idle"; a.join = null; a.approach = null; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.apBest = undefined;
+  };
+  api.release = function (a) {
+    api.following = null;
+    if (!a) return;
+    a.follow = false; a.staged = { yaw: a.yaw, pose: "stand" };
+    api.unstage(a.id);
+  };
+  // you've come through a door: so have they
+  api.bring = function () {
+    const F = api.following;
+    if (!F) return;
+    const st = GW.cast.byId[F.id];
+    if (!st || st.dead || GW.state.day * 1440 + GW.state.minutes > F.until || GW.world.current.id === "room" && GW.hearts.tie(F.id) !== "lover") { api.following = null; return; }
+    const p = GW.player.pos, y = GW.player.yaw;
+    const a = api.stage(F.id, p.x - Math.sin(y) * 1.1 + Math.cos(y) * 0.5, p.z - Math.cos(y) * 1.1 - Math.sin(y) * 0.5, y);
+    GW.world.resolve(a.pos, 0.3);
+    a.staged = null; a.follow = true; a.followUntil = F.until; a.lured = { day: GW.state.day, seen: F.seen || [] };
+  };
   // and back to their evening: their own place here, or out of the door
   api.unstage = function (id) {
     const a = api.actor(id);
@@ -289,7 +316,7 @@ GW.people = (function () {
     const P = GW.world.current;
     for (const a of api.actors.slice()) {
       const dest = GW.school.where(a.st, day, blockN).place;
-      if (a.staged) continue;              // in the middle of something; they'll find their way after
+      if (a.staged || a.follow) continue;  // in the middle of something (or walking with you); they'll find their way after
       a.join = null; a.returnAt = 0; a.lane = 0; a.walkPace = 0;
       if (a === api.talking) {           // finish the conversation first
         if (next.has(a.id)) { a.plan = next.get(a.id); a.goal = spotPoint(a); a.moveSoon = true; } else { a.leaveSoon = dest; }
@@ -471,6 +498,22 @@ GW.people = (function () {
         if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
         lookAt = player.pos; pose = a.seated ? "sit" : "stand"; gesture = a.seated ? 0 : a.talkGesture || 0;
         listen = 1;
+      } else if (a.follow) {
+        // walking with you: a pace behind, wherever you go, until the bell (or you say otherwise)
+        const dx = player.pos.x - a.pos.x, dz = player.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+        a.seated = false;
+        if (playing && GW.state.day * 1440 + GW.state.minutes > a.followUntil) {
+          say(a, a.r.pick(GW.lines.say.walk.leave), 3); api.release(a);
+        } else if (d > 1.9 && playing) {
+          a.speed = GW.lerp(a.speed, Math.min(4.6, Math.max(a.st.pace * 1.15, player.speed * 1.05 + (d > 4 ? 1.2 : 0))), GW.ease(5, dt));
+          if (!(a.apBest < d + 0.05)) { a.apBest = d; a.apStall = 0; } else a.apStall = (a.apStall || 0) + dt;
+          if (a.apStall > 0.8 && !(a.apDetour > 0)) { a.apDetour = 1.2; a.apSide = a.r() < 0.5 ? 1 : -1; a.apStall = 0; a.apBest = undefined; }
+          a.apDetour = (a.apDetour || 0) - dt;
+          turn(a, Math.atan2(dx, dz) + (a.apDetour > 0 ? a.apSide * 1.1 : 0), dt, 8);
+          const step = Math.min(d - 1.5, a.speed * dt);
+          if (step > 0) { a.pos.x += Math.sin(a.yaw) * step; a.pos.z += Math.cos(a.yaw) * step; GW.world.resolve(a.pos, 0.3); }
+        } else { a.speed = GW.lerp(a.speed, 0, GW.ease(8, dt)); a.apBest = undefined; if (d < 3) turn(a, Math.atan2(dx, dz), dt, 4); }
+        lookAt = player.pos;
       } else if (a.approach === "with") {
         // coming over at a friend's shoulder: a pace behind them and to one side
         const L = a.with;

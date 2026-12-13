@@ -498,7 +498,7 @@
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; remember(); }
       const sky = GW.weather.word();
-      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z) + (sky ? " · " + sky : ""));
+      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z) + (GW.blood.nook(GW.player.pos) ? " · out of sight" : sky ? " · " + sky : ""));
     } else if (mode === "card") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.input.takeMenu();

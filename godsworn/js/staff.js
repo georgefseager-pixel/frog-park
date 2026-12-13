@@ -123,7 +123,9 @@ GW.staff = (function () {
     }
     if (b !== B.curfew && sp.posts) {
       const who = P.id === "library" ? ["lib"] : P.id === "quad" ? ["p1", "p2"] : ["p3"];
-      sp.posts.forEach((s, i) => { if (who[i] && !out.some(o => o.id === who[i])) out.push({ id: who[i], spot: s, pose: "behind" }); });
+      // (a proctor is not always at their post: some bells, nobody is watching the room at all)
+      const away = (i) => ((d * 31 + b * 17 + P.id.length * 7 + i * 13 + (GW.cast.seed % 11)) % 10) < 4;
+      sp.posts.forEach((s, i) => { if (who[i] && !away(i) && !out.some(o => o.id === who[i])) out.push({ id: who[i], spot: s, pose: "behind" }); });
     }
     if (b === B.curfew && P.id === "quad" && sp.patrol) {
       out.push({ id: "p1", patrol: 0, pose: "stand" }, { id: "p2", patrol: Math.floor(sp.patrol.length / 2), pose: "stand" });

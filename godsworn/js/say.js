@@ -459,24 +459,19 @@ GW.say = (function () {
 
     // ----- behind their backs -----
     walk: {
-      ask: ["“Walk with me a moment. Just us. There's something I can't say here.”", "“Come away from the others a moment. I need someone I can trust.”", "“Not here. Come with me; it won't take long.”"],
-      yes: ["Of course. Lead on.", "For you? Always. Where?", "All right. You've got me curious.", "If it's you asking."],
-      yesCurfew: ["Now? After the bell? …All right. For you.", "You'll get us both hanged. Go on, then."],
-      no: ["Alone, with you? I don't think so.", "Say it here or not at all.", "I don't know you well enough to follow you into the dark, {you}."],
-      there: "You lead {first} away from the others, talking of nothing, {where}. {first} follows without once looking back.",
-      seen: "{n} saw the two of you leave together.",
-      unseen: "No one saw you go.",
-      talk: ["You talk for a while, properly, the way nobody can in the hall. It's the nearest thing to peace you've had here.", "You ask after their family, and they tell you, and for a little while neither of you is an heir."],
-      tell: ["Since it's only us: watch {o}. I don't know what {they}'s planning, but it has your name in it.", "I'll tell you something I shouldn't. The proctors keep a second ledger. I've seen who's in it."],
-      knife: "{first} is still smiling when your hand finds the knife. {first} came here out of trust in you.",
-      note: "Went off alone with you.",
-    },
-    copy: {
-      ask: "You sit close, friendly, asking how they got on with the exercise. While they talk, you read their slate upside down.",
-      ok: "You have it all by the time they've finished explaining. {first} never notices. It will read very well in your hand.",
-      caught: ["…Are you copying that? You are. I thought you came over to talk to me.", "That's my work, {you}. I thought we were friends."],
-      master: "A cane comes down across the slate. A master has been standing behind you both for some time. Neither of you is believed.",
-      news: "{first} of House {house} and the fifth Halloran were both marked down for copying. Each blames the other.",
+      ask: ["“Walk with me a while? I'd like the company.”", "“Come with me a moment. I want a word away from the others.”", "“Have you a minute? Walk with me.”"],
+      yes: {
+        close: ["Of course. Where are we going?", "Gladly. Lead on.", "I was hoping you'd ask."],
+        friend: ["All right. I've a little while before the bell.", "If you like. Where to?", "Yes, why not. I could do with the air."],
+        afraid: ["I— yes. If you want me to.", "All right. All right, I'm coming."],
+      },
+      notYet: ["Not just now. Another day, maybe.", "I should stay here. Ask me again when we know each other better.", "I'd rather stay where the others are, if it's the same to you."],
+      no: ["With you? No.", "Say it here or not at all.", "I'm not going anywhere with you, {you}."],
+      dismiss: "“That's all. Go on back.”",
+      bye: ["Right. I'll see you at table.", "Was that it? All right.", "Until later, then."],
+      leave: ["That's the bell. I have to go.", "I've been long enough. I'll find you later.", "I should get back."],
+      tell: ["Since it's only us: watch {o}. I don't know what {they}'s planning, but your name is in it.", "I'll tell you something I shouldn't. The proctors keep a second ledger. I've seen who's in it."],
+      note: "Went walking with you.",
     },
     inform: {
       ask: "A word with the proctors, later, behind a closed door. They never ask how you know. They only write.",

@@ -29,6 +29,7 @@ GW.day = (function () {
       if (d) GW.player.place(d.inX, d.inZ, d.face !== undefined ? d.face : Math.atan2(d.inX - d.x, d.inZ - d.z));
     }
     GW.people.reset(); GW.people.buildAll(); GW.staff.reset();
+    GW.people.bring();
     if (GW.state.blood) GW.blood.enter();
     GW.cam.snap();
     if (S().outOfBounds(placeId, GW.state.minutes) && !oobHinted) {

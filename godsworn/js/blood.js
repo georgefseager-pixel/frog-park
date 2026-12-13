@@ -81,14 +81,27 @@ GW.blood = (function () {
   // ---------- Who can see you ----------
   // students and staff close enough to see what you do now (except those named)
   api.hides = (place) => HIDES[place] || [];
+  // Out of sight: tucked into one of the corners nobody looks into (the same ones you'd hide a
+  // body in). There, only someone close by can see what you do. Returns the corner, or null
+  api.nook = function (pos) {
+    for (const h of HIDES[GW.world.current.id] || []) if (dist(h, pos) < 3.4) return h;
+    return null;
+  };
   api.watchers = function (except, range) {
     except = except || [];
     const p = GW.player.pos, out = { students: [], staff: 0 };
+    const tucked = api.nook(p);
+    if (!range && tucked) range = 5.5;
     for (const a of GW.people.actors) {
       if (!a.model || a.hidden > 0 || a.leaving || except.indexOf(a.id) >= 0) continue;
       if (dist(a.pos, p) < (range || 15)) out.students.push(a.id);
     }
-    for (const a of GW.staff.actors) if (a.model && a.model.visible !== false && dist(a.pos, p) < (range ? range + 2 : 16)) out.staff++;
+    // a master sees you if you're close, or in front of them and not far (a turned back sees nothing)
+    for (const a of GW.staff.actors) {
+      if (!a.model || a.model.visible === false) continue;
+      const d = dist(a.pos, p);
+      if (d < (range ? Math.min(range, 4.5) : 4.5) || (d < (range ? range + 2 : 16) && GW.staff.sees(a, p, range ? range + 2 : 16) > 0)) out.staff++;
+    }
     return out;
   };
   // would this witness keep quiet about you?

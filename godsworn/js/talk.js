@@ -402,11 +402,12 @@ GW.talk = (function () {
     }
     // what a friend is good for
     const use = [];
-    const tie = GW.hearts.tie(a.id), trusts = b.aff >= 1 || (b.trust || 0) >= 2 || tie;
-    if (trusts && !done(b, "walk") && !a.seated && GW.blood.hides(cx.place).length && !GW.seat.current) use.push({ label: "Ask them to come away with you, alone", fn: () => walk(a) });
-    if (b.aff >= 2 && !done(b, "copy") && GW.state.copyDay !== GW.state.day && !cx.curfew) use.push({ label: "Copy their work", fn: () => copy(a) });
+    if (a.follow) {
+      top.unshift({ label: "“That's all. Go on back.”", fn: () => sendBack(a) });
+      if (cx.alone && !done(b, "press")) ask.push({ label: "Ask what they're keeping from you", fn: () => press(a) });
+    } else if (b.aff >= 1 && !done(b, "walk") && !a.seated && !GW.seat.current && !party.length) kind.push({ label: "Ask them to walk with you", fn: () => walk(a) });
     const why = informWhy(a);
-    if (why && !b.informed) use.push({ label: "Inform on them to the proctors", fn: () => inform(a, why) });
+    if (why && !b.informed) cruel.push({ label: "Inform on them to the proctors", fn: () => inform(a, why) });
     const turn = party.map(p => ({ label: "Turn to " + p.st.first, fn: () => turnTo(p) }));
     return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling, top, use, turn };
   }
@@ -433,40 +434,44 @@ GW.talk = (function () {
   }
 
   // ---------- What a friend is good for ----------
-  // Come away with me: somewhere nobody goes. What you do there is up to you
+  // Walk with me: they follow you, wherever you choose to go, until the next bell or until you
+  // send them back. What it's for is your affair: a quiet word, a kiss, a favour, or the other thing.
+  // A near-stranger won't; and after the bell only someone who trusts you a great deal will.
+  function willWalk(a) {
+    const b = api.bond(a.id), tie = GW.hearts.tie(a.id), trust = b.trust || 0, late = GW.say.ctx(a).curfew;
+    if (tie === "lover" || tie === "pact") return "close";
+    if (b.fear >= 6 && b.aff > -6) return "afraid";
+    if (late) return b.aff >= 6 && trust >= 4 ? "friend" : null;
+    if (b.aff >= 7 && trust >= 2) return "close";
+    if ((b.aff >= 4 && trust >= 2) || (b.aff >= 3 && trust >= 4)) return "friend";
+    return null;
+  }
   function walk(a) {
-    const st = a.st, b = api.bond(a.id), W = GW.lines.say.walk, cx = GW.say.ctx(a);
+    const st = a.st, W = GW.lines.say.walk, how = willWalk(a);
     mark(a, "walk");
-    const tie = GW.hearts.tie(a.id);
-    const willing = tie === "lover" || tie === "pact" || b.aff >= 4 || (b.trust || 0) >= 3 || (b.fear >= 6 && b.aff > -5);
-    if (!willing) return speak(null, r.pick(W.ask), () => speak(a, r.pick(W.no), back(a)));
-    // who watched you go?
+    if (!how) return speak(null, r.pick(W.ask), () => speak(a, r.pick(api.bond(a.id).aff >= 2 ? W.notYet : W.no), back(a)));
     const seen = GW.blood.watchers([a.id]).students;
-    const spots = GW.blood.hides(cx.place), others = GW.people.actors.filter(x => x !== a && x.model && !(x.hidden > 0));
-    let best = spots[0], bd = -1;
-    for (const h of spots) {
-      let d = 1e9;
-      for (const x of others) d = Math.min(d, Math.hypot(x.pos.x - h.x, x.pos.z - h.z));
-      if (d > bd) { bd = d; best = h; }
-    }
-    speak(null, r.pick(W.ask), () => speak(a, r.pick(cx.curfew ? W.yesCurfew : W.yes), () => {
+    speak(null, r.pick(W.ask), () => speak(a, r.pick(W.yes[how]), () => {
       end();
-      GW.setMode("busy");
-      GW.day.behindFade(() => {
-        const l = Math.hypot(best.x, best.z) || 1, ux = -best.x / l, uz = -best.z / l;
-        a.seated = false; a.path = []; a.state = "idle"; a.wait = 40; a.join = null; a.approach = null;
-        a.pos.x = best.x + ux * 0.7; a.pos.z = best.z + uz * 0.7;
-        GW.player.place(best.x + ux * 2.0, best.z + uz * 2.0, Math.atan2(-ux, -uz));
-        GW.world.resolve(GW.player.pos, GW.player.radius);
-        if (a.model) a.model.position.set(a.pos.x, GW.world.heightAt(a.pos.x, a.pos.z), a.pos.z);
-        GW.cam.snap && GW.cam.snap();
-        GW.day.skipTo((GW.state.minutes + 6) % 1440);
-      }, () => {
-        a.lured = { day: GW.state.day, seen: seen.slice(0, 6), where: best.name };
-        GW.setMode("talk"); GW.ui.show("hud", false); GW.ui.setAct(null);
-        api.start(a, "alone");
-      });
+      GW.people.follow(a, how === "close" ? 150 : 75);
+      a.lured = { day: GW.state.day, seen: seen.slice(0, 6) };
+      GW.people.following.seen = seen.slice(0, 6);
+      GW.bonds.note(a.id, W.note);
+      GW.ui.hint(st.first + " is walking with you. Lead the way.\nTalk to them to send them back.", 5);
     }));
+  }
+  function sendBack(a) {
+    speak(null, GW.lines.say.walk.dismiss, () => speak(a, r.pick(GW.lines.say.walk.bye), () => { GW.people.release(a); a.lured = null; end(); }));
+  }
+  // alone with you, and asked straight out: what are they not telling you?
+  function press(a) {
+    const st = a.st, b = api.bond(a.id), W = GW.lines.say.walk;
+    mark(a, "press");
+    if (GW.hearts.ownSecret(a, () => menu(a))) return;
+    if (GW.say.openUp(a)) return askMatter(a);
+    const rival = st.relations.find(x => x.kind === "rival" && !GW.blood.isDead(x.id));
+    if (rival && b.aff >= 2) return speak(a, fill(W.tell[0], st, GW.cast.byId[rival.id]), () => { shift(a, 0, { trust: 1 }); menu(a); });
+    speak(a, W.tell[1], () => { shift(a, 0, { trust: 1 }); menu(a); });
   }
   function informWhy(a) {
     const b = api.bond(a.id), kn = GW.hearts.known(a.id);
@@ -497,34 +502,6 @@ GW.talk = (function () {
       // (they don't know yet, either way: they'll hear by supper, or never)
       menu(a);
     }));
-  }
-  // read their slate while they talk
-  function copy(a) {
-    const st = a.st, b = api.bond(a.id), C = GW.lines.say.copy;
-    mark(a, "copy");
-    GW.state.copyDay = GW.state.day;
-    const c = check("guile", st.skills.guile + (st.traits.indexOf("watchful") >= 0 ? 5 : 0) - Math.min(4, b.trust || 0), "copy");
-    speak(null, C.ask, () => {
-      if (c.ok) return speak(null, fill(C.ok, st), () => {
-        const gain = 3 + (Math.max(st.skills.lore, st.skills.guile) > Math.max(GW.state.skills.lore, GW.state.skills.guile) ? 2 : 0);
-        GW.state.merit += gain; GW.school.redraw && GW.school.redraw();
-        GW.fx.play("coin"); GW.ui.toast("+" + gain + " merit", c.text);
-        GW.bonds.remember(a.id, "You copied their work. They never knew.");
-        back(a)();
-      });
-      if (GW.say.ctx(a).staff && Math.random() < 0.5) return speak(null, C.master, () => {
-        GW.state.merit -= 5; GW.state.merits[st.id] = (GW.state.merits[st.id] || 0) - 5; GW.school.redraw && GW.school.redraw();
-        shift(a, -3, { trust: -3 }, c.text + " · −5 merit each");
-        GW.state.social.news.push({ day: GW.state.day, text: fill(C.news, st), ids: [st.id] });
-        GW.bonds.remember(a.id, "You copied their work. A master caught you both.");
-        back(a)();
-      });
-      speak(a, r.pick(C.caught), () => {
-        shift(a, -2, { trust: -3 }, c.text);
-        GW.bonds.remember(a.id, "Caught you copying their work.");
-        back(a)();
-      });
-    });
   }
   function askMatter(a) {
     const res = GW.say.askMatter(a);
@@ -563,7 +540,7 @@ GW.talk = (function () {
     if (g.cruel.length) opts.push({ label: "Be cruel…", fn: () => sub(a, g.cruel) });
     if (g.flirtOk) opts.push({ label: "Flirt", fn: () => flirt(a) });
     if (g.favours.length) opts.push({ label: "Ask a favour…", fn: () => sub(a, g.favours.map(k => ({ label: GW.bonds.FAVOURS[k].label, fn: () => g.how ? favour(a, k, g.how) : refused(a, k, g.cooling) }))) });
-    if (g.use.length) opts.push({ label: "Use them…", fn: () => sub(a, g.use) });
+    opts.push(...g.use);
     opts.push(...g.top);
     opts.push(...g.turn);
     opts.push({ label: "Take your leave", small: true, fn: () => speak(a, GW.say.bye(a, r), end) });
@@ -709,7 +686,7 @@ GW.talk = (function () {
     const w = GW.blood.watchers([a.id]);
     const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
     speak(null, GW.lines.blood.drawKnife + " " + seen, () => choose([
-      { label: "Stab them", fn: () => { end(); GW.blood.attack(a); } },
+      { label: "Stab them", fn: () => { end(); GW.blood.attack(a, { betray: !!a.follow }); } },
       { label: "Put it away. Not here.", small: true, fn: () => menu(a) },
     ]));
   }
@@ -775,30 +752,6 @@ GW.talk = (function () {
         }) },
         { label: Q.no, small: true, fn: () => speak(a, r.pick(Q.refused), () => { shift(a, -1); GW.bonds.remember(a.id, "Asked you for a small thing. You said no."); menu(a); }) },
       ]));
-    },
-    // you asked them to come away with you, and they came
-    alone(a) {
-      const st = a.st, b = api.bond(a.id), W = GW.lines.say.walk, L = a.lured || { seen: [] };
-      const w = GW.blood.watchers([a.id], 6.5);
-      const left = L.seen.length ? W.seen.replace("{n}", L.seen.length === 1 ? GW.cast.byId[L.seen[0]].full : L.seen.length + " people") : W.unseen;
-      const here = w.staff ? GW.lines.blood.watchStaff : w.students.length ? "Even here, " + (w.students.length === 1 ? "someone" : w.students.length + " people") + " could see you." : "Here, there is no one at all.";
-      GW.bonds.note(a.id, W.note);
-      speak(null, fill(W.there.replace("{where}", L.where || "somewhere quiet"), st) + " " + left + " " + here, () => {
-        const opts = [];
-        if (GW.state.blood.knife === "carried") opts.push({ label: "Draw your knife", fn: () => speak(null, fill(W.knife, st), () => choose([
-          { label: "Stab them", fn: () => { end(); GW.blood.attack(a, { betray: true, range: 6.5 }); } },
-          { label: "Put it away", small: true, fn: () => menu(a) },
-        ])) });
-        opts.push({ label: "Ask what they're keeping from you", fn: () => {
-          if (GW.hearts.ownSecret(a, () => menu(a))) return;
-          if (GW.say.openUp(a)) return askMatter(a);
-          const rival = st.relations.find(x => x.kind === "rival" && !GW.blood.isDead(x.id));
-          if (rival && b.aff >= 2) return speak(a, fill(W.tell[0], st, GW.cast.byId[rival.id]), () => { shift(a, 0, { trust: 1 }); menu(a); });
-          speak(a, W.tell[1], () => { shift(a, 0, { trust: 1 }); menu(a); });
-        } });
-        opts.push({ label: "Just talk", fn: () => speak(null, r.pick(W.talk), () => { shift(a, 1, { trust: 1 }); GW.bonds.remember(a.id, "You went off alone and talked."); menu(a); }) });
-        choose(opts);
-      });
     },
     challenge(a) {
       const b = api.bond(a.id);
