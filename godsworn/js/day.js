@@ -476,7 +476,7 @@ GW.day = (function () {
       if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);     // the proctor waits until you've finished
       clearing = false;
       setMode("card");
-      GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { onEnd: () => behindFade(() => api.arrive("quad", here, null)) });
+      GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { plate: "caught", onEnd: () => behindFade(() => api.arrive("quad", here, null)) });
     };
     setTimeout(go, delay || 0);
   };
@@ -557,7 +557,7 @@ GW.day = (function () {
         GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep heavily, and don't hear the bell until its second toll.",
         GW.state.day >= 3 ? "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.state.board.order || []).length + "."
           : "The dawn bell. The notice board has the year's names on it in a column, and nothing else yet. The first lessons are today.",
-      ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
+      ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { plate: "dawn", onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
   // An hour with the histories: you take a desk and read, and the hour goes by in front of you.
@@ -689,7 +689,7 @@ GW.day = (function () {
       else { GW.state.merit -= 3; lines.push(BL().caughtKnife); }
     }
     lines.push("You are walked back to your room and the door is shut on you.");
-    GW.ui.openCard("Caught", lines, { onEnd: () => behindFade(() => { api.arrive("room"); GW.player.place(-0.5, 1.6, Math.PI); GW.cam.snap(); }) });
+    GW.ui.openCard("Caught", lines, { plate: "caught", onEnd: () => behindFade(() => { api.arrive("room"); GW.player.place(-0.5, 1.6, Math.PI); GW.cam.snap(); }) });
   };
 
   // ---------- Each frame: the task line, the marker, the eye ----------

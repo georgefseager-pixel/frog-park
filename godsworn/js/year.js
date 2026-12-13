@@ -266,7 +266,7 @@ GW.year = (function () {
       if (data.day !== GW.state.day || api.trialDone(data.day)) return;
       const t = api.term(data.day), sk = GW.state.skills;
       GW.director.go("quad", -1.2, 4.2, Math.PI, () => {
-        T.scene({});
+        T.scene({ plate: "provost" });
         const PROVOST = { title: ["The first trial", "The second trial", "The last trial"][t - 1], sub: cap(api.TERMS[t - 1]) + ", before the whole year", css: "#c9a35a" };
         T.say(PROVOST, L().trialOpen[t - 1].replace("{n}", cullWord()), () => T.offer(GW.cast.SKILLS.map(k => ({
           label: GW.school.SUBJECT[k].name + " (" + GW.school.SKILL_NAMES[k] + " " + sk[k] + ")",
@@ -284,13 +284,13 @@ GW.year = (function () {
       const rank = GW.school.myRank(), n = (GW.state.board.order || []).length, t = api.term(data.day + 1);
       GW.ui.openCard("The cull", [L().cullOpen, list(data.ids.map(id => by(id).full)) + ".",
         L().cullAfter.replace("{rank}", GW.day.ordinal(rank)).replace("{n}", n).replace("{term}", api.TERMS[t - 1])],
-        { onEnd: () => { GW.setMode("play"); GW.save(); } });
+        { plate: "cull", onEnd: () => { GW.setMode("play"); GW.save(); } });
     };
     C.culledYou = function (data) {
       GW.setMode("card");
       const others = data.ids.filter(id => id !== "me").map(id => by(id).full);
       GW.fx.play("dread"); GW.fx.shake(0.4); GW.fx.pulse();
-      GW.ui.openCard("The cull", [L().cullOpen, list(others.concat(["you"])) + ".", L().cullYou], { onEnd: () => api.finish("culled") });
+      GW.ui.openCard("The cull", [L().cullOpen, list(others.concat(["you"])) + ".", L().cullYou], { plate: "cull", onEnd: () => api.finish("culled") });
     };
     C.graduation = function () {
       const H = api.heirs(), mine = H[GW.cast.PLAYER_HOUSE] === "me";
@@ -301,7 +301,7 @@ GW.year = (function () {
       }
       GW.setMode("card");
       GW.fx.play("bell", { n: 2, f: 220 });
-      GW.ui.openCard("Graduation", lines, { onEnd: () => api.finish(mine ? "heir" : "spare") });
+      GW.ui.openCard("Graduation", lines, { plate: "graduation", onEnd: () => api.finish(mine ? "heir" : "spare") });
     };
   }
 
