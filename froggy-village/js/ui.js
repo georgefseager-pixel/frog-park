@@ -2,6 +2,7 @@
 // and asks `act` (in main.js) to change things; it holds no game rules of its own.
 import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById } from './town.js';
 import { moodWord, skillLevel, asleep } from './life.js';
+import { TRAITS, friendsOf, socialWords } from './social.js';
 
 const $ = (id) => document.getElementById(id);
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
@@ -23,6 +24,7 @@ export function doing(sim, f) {
     case 'swim': return 'Swimming';
     case 'pad': return 'Sitting on a lily pad';
     case 'act':
+      if (f.act.type === 'social') return socialWords(sim, f);
       if (f.act.type === 'sleep') return f.act.nap ? 'Having a nap' : 'Asleep on the grass';
       if (f.act.type === 'eat') return 'Eating';
       if (f.act.type === 'build') return 'Building';
@@ -30,6 +32,7 @@ export function doing(sim, f) {
     default:
   }
   if (f.errand) {
+    if (f.errand.type === 'social') return socialWords(sim, f);
     return { eat: 'Off to eat', work: 'Off to work', build: 'Off to help build', bed: 'Off to bed', rough: 'Looking for somewhere to sleep' }[f.errand.type] || 'On the move';
   }
   return f.sit ? 'Sitting down' : 'Pottering about';
@@ -141,6 +144,8 @@ export class UI {
     const home = f.home !== null ? buildingById(town, f.home) : null;
     const age = Math.max(0, town.day - f.born);
     const freeBed = town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds);
+    const { friends, foes } = friendsOf(sim, f);
+    const list = (frogs) => frogs.slice(0, 3).map((o) => esc(o.name)).join(', ') + (frogs.length > 3 ? ` and ${frogs.length - 3} more` : '');
     const jobText = job ? `${KINDS[job.kind].job}, level ${skillLevel(f, job.kind)}` : 'No job. Helps with building';
     return `${this.head(f.name, `<button class="round" type="button" data-do="rename" aria-label="Rename">${icon('i-pencil')}</button>`)}
       <p class="sub">Adult, ${age} days old. ${esc(doing(sim, f))}.</p>
@@ -150,6 +155,9 @@ export class UI {
         <dt>Food</dt><dd class="wide">${meter(f.food)}</dd>
         <dt>Rest</dt><dd class="wide">${meter(f.rest)}</dd>
         <dt>Mood</dt><dd>${meter(f.mood)}</dd><dd>${moodWord(f)}</dd>
+        <dt>Nature</dt><dd class="wide">${(f.traits || []).map((t) => TRAITS[t]).join(', ') || 'Easy-going'}</dd>
+        <dt>Friends</dt><dd class="wide">${list(friends) || 'None yet'}</dd>${foes.length ? `
+        <dt>Not keen on</dt><dd class="wide">${list(foes)}</dd>` : ''}
       </dl>`;
   }
 

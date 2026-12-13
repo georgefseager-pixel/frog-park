@@ -46,6 +46,19 @@ function pondPoints(p, scale) {
   return pts;
 }
 
+// The little picture over a frog's head while it spends time with another.
+function socialIcon(a) {
+  switch (a.kind) {
+    case 'chat': return a.talking ? 'chat' : null;
+    case 'hug': return a.t > 0.35 ? 'heart' : null;
+    case 'highfive': return a.t > 0.95 ? 'star' : null;
+    case 'dance': case 'duet': return 'note';
+    case 'leapfrog': case 'chase': return a.lead ? 'laugh' : null;
+    case 'squabble': return 'angry';
+    default: return null;
+  }
+}
+
 export class Renderer {
   constructor(canvas, sim, cam) {
     this.canvas = canvas;
@@ -918,7 +931,8 @@ export class Renderer {
       if (v.tag) {
         if (v.name !== f.name) { v.name = f.name; v.tag.textContent = f.name; }
         // What it most needs, as a little sign over its head.
-        const w = f.state === 'held' || f.state === 'air' ? null : worry(f);
+        // Or, while it is with another frog, what they are up to.
+        const w = f.state === 'held' || f.state === 'air' ? null : f.state === 'act' && f.act && f.act.type === 'social' ? socialIcon(f.act) : worry(f);
         if (w !== v.worry) {
           v.worry = w;
           v.mark.style.display = w ? 'block' : 'none';

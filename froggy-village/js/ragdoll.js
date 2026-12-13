@@ -94,6 +94,8 @@ function localPose(f) {
       const m = Math.sin(t * 14);
       set(HANDL, -6, 11, 34 + m * 1.5); set(HANDR, 6, 11, 34 - m * 1.5);
       local[HEAD * 3 + 2] += m * 1.2;
+    } else if (kind === 'social') {
+      lift += socialPose(f, t, set);
     } else if (f.act.tool === 'net') {
       // Sweeping a bug net to and fro over the plants, with a hop to catch one now and then.
       const c = t * 3.4, sw = Math.sin(c);
@@ -148,6 +150,65 @@ function localPose(f) {
   const wide = 1 + f.sq * 0.5, tall = 1 - f.sq;
   for (let i = 0; i < N; i++) { local[i * 3] *= wide; local[i * 3 + 1] *= wide; local[i * 3 + 2] *= tall; }
   return lift;
+}
+
+// Spending time with another frog. Returns how far to raise or sink the body.
+function socialPose(f, t, set) {
+  const a = f.act, k = a.kind;
+  const head = (dx, dy, dz) => { local[HEAD * 3] += dx; local[HEAD * 3 + 1] += dy; local[HEAD * 3 + 2] += dz; };
+  if (k === 'chat') {
+    if (a.talking) {
+      // Waving its hands about as it talks, head bobbing.
+      const g = Math.sin(t * 7.5);
+      set(HANDR, 15, 7, 24 + g * 4);
+      set(HANDL, -14, 5, 21 - g * 3);
+      head(0, 1, Math.abs(Math.sin(t * 9)) * 1.3);
+    } else {
+      // Listening: hands together, head tilted.
+      set(HANDL, -8, 9, 19); set(HANDR, 8, 9, 19);
+      head(2.5, 0, -0.5);
+    }
+  } else if (k === 'hug') {
+    set(HANDL, -8, 14, 26); set(HANDR, 8, 14, 26);
+    head(0, 3, -1);
+    local[SHL * 3 + 1] += 2; local[SHR * 3 + 1] += 2;
+  } else if (k === 'highfive') {
+    if (a.up) set(HANDR, 11, 10, 36); else set(HANDR, 15, 5, 25);
+    set(HANDL, -15, 3, 20);
+  } else if (k === 'dance') {
+    const g = Math.sin(t * 6.2);
+    set(HANDL, -16, 3, 31 + g * 5); set(HANDR, 16, 3, 31 - g * 5);
+    head(g * 2.5, 0, 0);
+    local[SHL * 3] += g * 1.2; local[SHR * 3] += g * 1.2;
+  } else if (k === 'leapfrog') {
+    if (a.crouch) {
+      // Bent over with hands on knees, for the other to vault.
+      set(HANDL, -9, 9, 11); set(HANDR, 9, 9, 11);
+      head(0, 5, -5);
+      local[SHL * 3 + 1] += 3; local[SHR * 3 + 1] += 3;
+      local[SHL * 3 + 2] -= 3; local[SHR * 3 + 2] -= 3;
+      return -3;
+    }
+    if (a.flying) {
+      // Arms flung up, legs tucked.
+      set(HANDL, -17, 2, 33); set(HANDR, 17, 2, 33);
+      local[FOOTL * 3 + 2] += 3; local[FOOTR * 3 + 2] += 3;
+    }
+  } else if (k === 'chase') {
+    const g = Math.sin(t * 14);
+    set(HANDL, -17, 2, 26 + g * 5); set(HANDR, 17, 2, 26 - g * 5);
+    head(0, 2, 0);
+  } else if (k === 'duet') {
+    // Hands clasped on the tummy, chin up to sing.
+    set(HANDL, -7, 10, 19); set(HANDR, 7, 10, 19);
+    head(0, -2, 1.5 + (f.croakT > 0 ? 1.5 : 0));
+  } else if (k === 'squabble') {
+    // Fists shaking, leaning in.
+    const g = Math.sin(t * 19);
+    set(HANDL, -14, 8, 27 + g * 4); set(HANDR, 14, 8, 27 - g * 4);
+    head(0, 4, -1);
+  }
+  return 0;
 }
 
 // Works out where each point should be in the meadow for the frog's pose.
