@@ -1211,12 +1211,25 @@ GW.blood = (function () {
     const T = GW.talk;
     T.scene({ cast: [st.id], plate: "duel" });
     T.say(null, (won ? L().duelWon : L().duelLost).replace(/\{s\}/g, st.first) + (won ? "  +" + (GW.year.boon("blade") ? 10 : 5) + " merit." : "  −2 merit."), () => {
-      if (!won) return closeScene();
+      // they have something to say about it, and the ring breaks up
+      const after = (sparedThem) => () => {
+        const bb = GW.talk.bond(st.id), t = st.traits[0], P = GW.say.pro(st);
+        const tone = won ? (has(st, "proud") || has(st, "cruel") || bb.aff <= -3 ? "sore" : has(st, "kind") || has(st, "honest") || has(st, "cheerful") || bb.aff >= 3 ? "fair" : "plain")
+          : (has(st, "cruel") || has(st, "proud") || bb.aff <= -3 ? "gloat" : has(st, "kind") || has(st, "charming") || bb.aff >= 3 ? "gracious" : "plain");
+        const D = L().duelAfter[tone];
+        const own = GW.voices && st.roster && GW.voices[st.roster];
+        const line = own && own.mock && Math.random() < 0.35 ? (won ? own.mock.hurt : own.flatter.good)[0] : D[Math.floor(Math.random() * D.length)];
+        T.say({ st, id: st.id }, GW.say.sub(line, st), () => T.say(null, GW.say.gender(L().duelDisperse[won ? "won" : "lost"], st), () => {
+          closeScene();
+          GW.day.behindFade(() => GW.day.skipTo((GW.state.minutes + 10) % 1440));
+        }));
+      };
+      if (!won) return after(false)();
       T.offer([
-        { label: "Lower your blade", fn: () => closeScene() },
+        { label: "Lower your blade", fn: after(true) },
         { label: "Make it look like an accident…", small: true, fn: () => T.say(null, api.ringPreview(st), () => T.offer([
           { label: "Do it", fn: () => T.say(null, GW.say.gender(L().ringTouch.replace(/\{s\}/g, st.first), st, "s"), () => { GW.talk.closeScene(); ringAccident(a, st); }) },
-          { label: "Lower your blade", fn: () => closeScene() },
+          { label: "Lower your blade", fn: after(true) },
         ])) },
       ]);
     });
