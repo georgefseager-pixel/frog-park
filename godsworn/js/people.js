@@ -625,11 +625,26 @@ GW.people = (function () {
   };
   // over whoever you'd talk to: their name and how they feel, or only their house if you haven't met
   let plate = null, plateFor = null, plateText = "";
+  // what matters most about them to you, then how they feel: "Your lover · fond of you", "Saw what you did · wary"
+  function plateNote(id, b) {
+    const out = [];
+    const tie = GW.hearts && GW.hearts.tieLines(id)[0];
+    if (tie) out.push(tie.split(" · ")[0]);
+    const bl = GW.state.blood;
+    if (bl) for (const c of bl.cases) {
+      if (c.by !== "me" || c.closed) continue;
+      const w = c.witnesses.find(w => w.id === id);
+      if (w) { out.push(w.reported && !w.recanted ? "Told the proctors" : "Saw what you did"); break; }
+    }
+    if (bl && bl.intent && bl.warned && bl.intent.id === id) out.push("Means you harm");
+    out.push(GW.lines.affinityWord(b.aff));
+    return out.slice(0, 2).join(" · ");
+  }
   function nameplate(a, camera) {
     if (!plate) { plate = document.createElement("div"); plate.className = "nameplate"; labels.appendChild(plate); }
     if (!a || !a.model || a.bubble) { if (plateFor) { plate.style.visibility = "hidden"; plateFor = null; } return; }
     const b = GW.state.bonds[a.id], H = GW.cast.house(a.st), met = b && b.met;
-    const text = met ? a.st.full + "|" + GW.lines.affinityWord(b.aff) : "House " + H.name + "|not yet met";
+    const text = met ? a.st.full + "|" + plateNote(a.id, b) : "House " + H.name + "|not yet met";
     if (a !== plateFor || text !== plateText) {
       const [top, sub] = text.split("|");
       plate.innerHTML = "";
