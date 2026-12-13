@@ -17,6 +17,8 @@ const REST_TIME = 230;   // seconds awake from fresh to worn out
 const BED_SLEEP = 50;    // seconds asleep in a bed to be fresh again
 export const ROUGH_SLEEP = 75;  // sleeping outside is slower
 const PAD_BED = 0.25;     // chance a frog with no bed sleeps on a lily pad rather than the grass
+const DOZE = [16, 30];    // seconds a daytime doze lasts
+const DOZE_GAP = [70, 110]; // seconds before the same frog dozes off again
 const LEVEL_TIME = 300;  // seconds of work to gain a skill level
 export const MAX_LEVEL = 5;
 const BUILDERS = 4;      // how many frogs can work on one building site at once
@@ -65,6 +67,7 @@ export function updateNeeds(sim, f, dt) {
   if (!sleeping) f.rest = Math.max(0, f.rest - dt / REST_TIME);
   if (f.fun > 0) f.fun = Math.max(0, f.fun - dt / 120);
   if (f.breakT > 0) f.breakT -= dt;
+  if (f.dozeT > 0) f.dozeT -= dt;
   const home = f.home !== null && buildingById(sim.town, f.home);
   let want = 0.45 + f.fun;
   want += f.food > 0.35 ? 0.2 : isStarving(f) ? -0.3 : 0;
@@ -115,14 +118,27 @@ function buildersAt(sim, b, except) {
   return n;
 }
 
+// A place at the site for this frog, or -1. Frogs the player sent there always get one:
+// they take over from a volunteer if they have to, and past that squeeze in at the back.
 function freeBuildSlot(sim, b, f) {
-  const used = new Set();
+  const used = new Map();
   for (const o of sim.frogs) {
     if (o === f) continue;
-    if (o.errand && o.errand.type === 'build' && o.errand.b === b.id) used.add(o.errand.slot);
-    if (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id) used.add(o.act.slot);
+    if (o.errand && o.errand.type === 'build' && o.errand.b === b.id) used.set(o.errand.slot, o);
+    if (o.state === 'act' && o.act.type === 'build' && o.act.b === b.id) used.set(o.act.slot, o);
   }
   for (let s = 0; s < BUILDERS; s++) if (!used.has(s)) return s;
+  if (f.site !== b.id) return -1;
+  for (let s = 0; s < BUILDERS; s++) {
+    const o = used.get(s);
+    if (o.site !== b.id) {
+      // The volunteer steps aside and finds something else to do.
+      if (o.state === 'act') sim.idle(o, 0.4);
+      else o.errand = null;
+      return s;
+    }
+  }
+  for (let s = BUILDERS; s < 2 * BUILDERS; s++) if (!used.has(s)) return s;
   return -1;
 }
 
@@ -176,6 +192,15 @@ export function plan(sim, f) {
   }
 
   const job = f.job !== null ? buildingById(town, f.job) : null;
+  // Sent to a building site by the player: stay on it until it is finished.
+  if (f.site !== null) {
+    const site = buildingById(town, f.site);
+    if (site && !site.built) {
+      const slot = freeBuildSlot(sim, site, f);
+      if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
+    } else f.site = null;
+  }
+
   // The undertaker fetches any body lying about and carries it to the graveyard.
   if (job && job.built && job.kind === 'graveyard' && undertake(sim, f, job)) return true;
   // In its own time: eggs to lay, or a grave to visit.
@@ -195,13 +220,11 @@ export function plan(sim, f) {
     }
   }
 
-  // Sent to a building site by the player: stay on it until it is finished.
-  if (f.site !== null) {
-    const site = buildingById(town, f.site);
-    if (site && !site.built) {
-      const slot = freeBuildSlot(sim, site, f);
-      if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
-    } else f.site = null;
+  // Lazy frogs (and elders, now and then) like a little doze in their own time.
+  if (spare && wantsDoze(sim, f)) {
+    f.dozeT = rng.range(...DOZE_GAP);
+    sim.startAct(f, { type: 'sleep', nap: true, doze: rng.range(...DOZE) });
+    return true;
   }
 
   if (isWorkTime(town) && grown(f)) {
@@ -224,6 +247,16 @@ export function plan(sim, f) {
     }
   }
   return false;
+}
+
+// A short nap in the daytime, taken for the pleasure of it rather than from being worn out.
+function wantsDoze(sim, f) {
+  // Not straight after a night's sleep: it has to have been up a while.
+  if (f.dozeT > 0 || f.rest > 0.8 || isBedtime(sim.town) || f.food < 0.35 || f.carrying !== null) return false;
+  const lazy = has(f, 'lazy'), old = f.stage === 'elder';
+  if (!lazy && !old) return false;
+  const p = (lazy ? 0.25 : 0) + (old ? 0.06 : 0) + (f.rest < 0.5 ? 0.08 : 0);
+  return sim.rng.chance(p);
 }
 
 // The frog has reached the place its errand was taking it.
@@ -357,6 +390,11 @@ export function updateAct(sim, f, dt) {
       break;
     case 'sleep':
       f.rest = Math.min(1, f.rest + dt / ROUGH_SLEEP);
+      if (a.doze !== undefined) {
+        if ((a.doze -= dt) > 0 && !isBedtime(town) && !(f.food < 0.25 && town.flies > 0)) return;
+        f.sqV += 1.2;
+        break;
+      }
       if (a.nap ? f.rest > 0.5 : (!isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
         if (!a.nap) f.rough = true;
         break;

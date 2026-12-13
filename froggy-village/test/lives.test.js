@@ -305,3 +305,25 @@ test('a town with a careful player runs for three generations', () => {
     for (const k of ['found', 'love', 'eggs', 'birth', 'death', 'grave']) assert.ok(sim.chronicle.some((c) => c.kind === k), `seed ${seed}: no ${k} in the chronicle`);
   }
 });
+
+test('lazy frogs take little naps in the daytime, and wake up again', () => {
+  const sim = new Sim(5);
+  const lazy = sim.frogs[0], keen = sim.frogs[1];
+  lazy.traits = ['lazy', 'cheerful'];
+  keen.traits = ['hardworker', 'cheerful'];
+  const dozes = new Map();
+  let longest = 0;
+  for (let i = 0; i < 2 * DAY * 60; i++) {
+    sim.update(DT);
+    keepFed(sim);
+    for (const f of [lazy, keen]) {
+      if (f.state === 'act' && f.act.doze !== undefined) {
+        if (!f.act.seen) { f.act.seen = true; dozes.set(f, (dozes.get(f) || 0) + 1); }
+        longest = Math.max(longest, (i - (f.act.i0 ??= i)) / 60);
+      }
+    }
+  }
+  assert.ok((dozes.get(lazy) || 0) >= 2, `lazy frog dozed ${dozes.get(lazy) || 0} times`);
+  assert.equal(dozes.get(keen) || 0, 0);
+  assert.ok(longest <= 31, `a doze lasted ${longest} s`);
+});

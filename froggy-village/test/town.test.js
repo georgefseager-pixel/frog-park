@@ -112,6 +112,26 @@ test('placing a building costs reeds, and idle frogs build it', () => {
   assertSane(sim);
 });
 
+test('a frog dropped on a site builds even when volunteers have taken every place', () => {
+  const sim = new Sim(5);
+  const t = sim.town;
+  t.reeds = KINDS.farm.cost;
+  const b = sim.place('farm', 4, 9);
+  const building = (f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id;
+  // Keep the site unfinished, and everyone fed and rested, so nothing else calls them away.
+  const hold = () => { b.progress = 0; for (const f of sim.frogs) { f.food = 0.9; f.rest = Math.max(f.rest, 0.6); } };
+  for (let i = 0; i < 120 * 60 && sim.frogs.filter(building).length < 4; i++) { hold(); sim.update(DT); }
+  assert.equal(sim.frogs.filter(building).length, 4, 'four volunteers at work');
+  const sent = sim.frogs.filter((f) => !building(f)).slice(0, 2);
+  assert.equal(sent.length, 2);
+  for (const f of sent) assert.equal(sim.useBuilding(f, b), 'build');
+  for (let i = 0; i < 25 * 60; i++) { hold(); sim.update(DT); }
+  for (const f of sent) assert.ok(building(f), `${f.name} is ${f.state} ${f.errand ? f.errand.type : ''} ${f.act ? f.act.type : ''}`);
+  const slots = sim.frogs.filter(building).map((f) => f.act.slot);
+  assert.equal(new Set(slots).size, slots.length, 'no two frogs share a place');
+  assertSane(sim);
+});
+
 test('dropping a frog on a farm gives it a job, and a full farm turns frogs away', () => {
   const sim = new Sim(7);
   const farm = sim.place('farm', 4, 9);
