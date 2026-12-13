@@ -1000,7 +1000,8 @@ GW.say = (function () {
   };
   api.aside = function (key, p, o, r) {
     const pool = key.indexOf(".") > 0 ? T().audience.story[key.split(".")[1]] : T().audience[key];
-    return api.gender(api.sub(fresh("au" + key, pool, r), p.st).replace(/\{ofirst\}/g, o ? o.first : "them"), o && o.st || o, "o");
+    const os = o && o.st || o;                 // a student, or someone standing there
+    return api.gender(api.sub(fresh("au" + key, pool, r), p.st).replace(/\{ofirst\}/g, os && os.first ? os.first : "them"), os, "o");
   };
   // ---------- Overheard ----------
   // two who think nobody's near: both of them here, where you are, and something between them
