@@ -297,13 +297,17 @@ GW.people = (function () {
         const dx = player.pos.x - a.pos.x, dz = player.pos.z - a.pos.z, d = Math.hypot(dx, dz);
         a.approachT += dt;
         if (d < 1.5 && playing) {
-          const k = a.approach; a.approach = null; a.wait = 2; a.state = "idle";
+          const k = a.approach; a.approach = null; a.wait = 2; a.state = "idle"; a.apBest = undefined;
           // an ambush with someone come by since is no ambush: not here, not now
           if (api.onApproach && !(k === "ambush" && !GW.blood.hunting(a))) api.onApproach(a, k);
-        } else if (a.approachT > 25) { a.approach = null; a.wait = 0.5; a.state = "idle"; }
+        } else if (a.approachT > 25) { a.approach = null; a.wait = 0.5; a.state = "idle"; a.apBest = undefined; }
         else if (playing) {
           a.speed = GW.lerp(a.speed, a.st.pace * 1.05, GW.ease(5, dt));
-          turn(a, Math.atan2(dx, dz), dt, 8);
+          // something in the way (the statue, a bench): if they stop getting closer, go round
+          if (!(a.apBest < d + 0.05)) { a.apBest = d; a.apStall = 0; } else a.apStall = (a.apStall || 0) + dt;
+          if (a.apStall > 0.8 && !(a.apDetour > 0)) { a.apDetour = 1.4; a.apSide = a.r() < 0.5 ? 1 : -1; a.apStall = 0; }
+          a.apDetour = (a.apDetour || 0) - dt;
+          turn(a, Math.atan2(dx, dz) + (a.apDetour > 0 ? a.apSide * 1.1 : 0), dt, 8);
           const step = Math.min(d - 1.2, a.speed * dt);
           if (step > 0) { a.pos.x += Math.sin(a.yaw) * step; a.pos.z += Math.cos(a.yaw) * step; }
         } else a.speed = GW.lerp(a.speed, 0, GW.ease(8, dt));
@@ -383,6 +387,7 @@ GW.people = (function () {
         groupBarkCooldown = 14;
       }
 
+      if (a.lookUntil > time) lookAt = player.pos;          // just walked into
       // look (head turn, relative to the body)
       if (lookAt) {
         const want = GW.angleDelta(a.yaw, Math.atan2(lookAt.x - a.pos.x, lookAt.z - a.pos.z));
@@ -407,8 +412,15 @@ GW.people = (function () {
           a.pos.x -= dx * push; a.pos.z -= dz * push; b.pos.x += dx * push; b.pos.z += dz * push;
         }
       }
+      // you can't shove people about: you stop against them. Someone walking steps round you.
       const dx = a.pos.x - player.pos.x, dz = a.pos.z - player.pos.z, d = Math.hypot(dx, dz), min = 0.66;
-      if (d < min && d > 1e-4 && a !== api.talking) { a.pos.x += dx / d * (min - d); a.pos.z += dz / d * (min - d); }
+      if (d < min && d > 1e-4 && a !== api.talking) {
+        const over = min - d, nx = dx / d, nz = dz / d, give = a.speed > 0.3 ? 0.75 : 0.06;
+        a.pos.x += nx * over * give; a.pos.z += nz * over * give;
+        player.pos.x -= nx * over * (1 - give); player.pos.z -= nz * over * (1 - give);
+        GW.world.resolve(player.pos, player.radius);
+        if (player.speed > 1.1) bumped(a, time);
+      }
       const slipping = a.goal && a.goal.seat && near(a.pos, a.goal) < 1.8;    // edging along a bench to a seat
       if ((!a.leaving || a.path.length > 1) && !slipping) GW.world.resolve(a.pos, 0.3);
     }
@@ -431,7 +443,25 @@ GW.people = (function () {
       if (far !== a.shadowFar) { a.shadowFar = far; for (const m of a.model.userData.meshes) m.castShadow = !far; }
       if (a.bubble) placeLabel(a, a.bubble, camera, a.seated ? 1.6 : 2.05);
     }
+    nameplate(GW.mode() === "play" ? api.focus : null, camera);
   };
+  // over whoever you'd talk to: their name and how they feel, or only their house if you haven't met
+  let plate = null, plateFor = null, plateText = "";
+  function nameplate(a, camera) {
+    if (!plate) { plate = document.createElement("div"); plate.className = "nameplate"; labels.appendChild(plate); }
+    if (!a || !a.model || a.bubble) { if (plateFor) { plate.style.visibility = "hidden"; plateFor = null; } return; }
+    const b = GW.state.bonds[a.id], H = GW.cast.house(a.st), met = b && b.met;
+    const text = met ? a.st.full + "|" + GW.lines.affinityWord(b.aff) : "House " + H.name + "|not yet met";
+    if (a !== plateFor || text !== plateText) {
+      const [top, sub] = text.split("|");
+      plate.innerHTML = "";
+      const t = document.createElement("div"); t.className = "np-name"; t.textContent = top; t.style.color = H.css;
+      const s = document.createElement("div"); s.className = "np-sub"; s.textContent = sub;
+      plate.appendChild(t); plate.appendChild(s);
+      plateFor = a; plateText = text;
+    }
+    placeLabel(a, plate, camera, a.seated ? 1.55 : 2.0);
+  }
   function turn(a, want, dt, rate) { a.yaw += GW.angleDelta(a.yaw, want) * GW.ease(rate, dt); }
 
   // ---------- Things said over their heads ----------
@@ -451,6 +481,17 @@ GW.people = (function () {
     const line = GW.talk.voice(a.r.pick(set), a.st);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
+  }
+  // walked into: a look, a word, and they remember it a little
+  function bumped(a, time) {
+    if (a.bumpAt && time - a.bumpAt < 6) return;
+    a.bumpAt = time;
+    a.lookUntil = time + 2.5;
+    GW.fx.play("bump"); GW.fx.shake(0.06);
+    const b = GW.state.bonds[a.id];
+    const set = b && b.aff >= 5 ? GW.lines.bumpFond : b && b.aff <= -3 ? GW.lines.bumpHostile : GW.lines.bump;
+    say(a, GW.talk.voice(a.r.pick(set), a.st), 2.2);
+    GW.player.speed *= 0.3;
   }
   const proj = new THREE.Vector3();
   function placeLabel(a, el, camera, h) {

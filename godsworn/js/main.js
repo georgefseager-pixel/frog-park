@@ -66,6 +66,7 @@
     GW.blood.init();
     GW.hearts.init();
     GW.director.init();
+    GW.prologue.init();
     GW.school.replaySkills();
     GW.journal.forget();
     GW.people.forget();
@@ -86,9 +87,8 @@
   const ARRIVAL = [
     "The carriage does not wait. By the time you turn around, the gate is already coming down.",
     "Godsworn Academy.\nEvery heir of every great house is sworn here at twenty, and kept for a year.",
-    "They teach you to rule. To speak, to scheme, to fight.\nNot everyone goes home.",
-    "The rule is simple, and nobody will say it to your face:\n\nthe gods judge only what they see.",
-    "Make friends. Choose them carefully.",
+    "They teach you to rule: to speak, to scheme, to fight.\nNot everyone goes home.",
+    "The rule is simple, and nobody will say it to your face:\n\nthe gods judge only what they see.\nMake friends. Choose them carefully.",
   ];
 
   // ---------- Graphics level ----------
@@ -182,6 +182,8 @@
     stayAwake();
     GW.day.clearRooms(1500);       // came back to a room that shut at curfew while you were away
   }
+  let arrivalT = 0, glide = 0;
+  const GLIDE = 1.6, glideFrom = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
   let starting = false;            // Begin and Continue only once, however fast the taps
   function begin() {
     if (starting) return; starting = true;
@@ -207,14 +209,16 @@
       const p = GW.state.player;
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
       GW.input.clear();
-      mode = "arrival";
+      mode = "arrival"; arrivalT = 0;
       camera.clearViewOffset();
+      GW.ui.fade(false); GW.ui.show("scrim", true);
       GW.fx.play("door"); setTimeout(() => GW.fx.play("bell", { n: 1, f: 147 }), 700);
       GW.ui.openCard("", cards, {
         scene: true,
         onEnd: () => {
           GW.state.arrived = true; GW.save();
-          GW.ui.fade(false);
+          GW.ui.show("scrim", false);
+          glideFrom.pos.copy(camera.position); glideFrom.q.copy(camera.quaternion); glide = GLIDE;
           enterPlay();
           if (!GW.tutor.on()) GW.ui.hint("Drag on the left to walk; push further to run.\nDrag on the right to look around.", 10);
         },
@@ -358,17 +362,28 @@
     } else if (mode === "arrival") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.player.update(dt, 0, 0, GW.cam.yaw);
-      GW.cam.update(dt, camera);
+      // a slow sweep round the quad, coming to rest over your shoulder
+      arrivalT += dt;
+      const a = Math.max(0, 1.1 - arrivalT * 0.06), up = Math.max(0, 1 - arrivalT * 0.05);
+      camera.position.set(Math.sin(a) * 17.5, 3.4 + up * 3.2, 17.5 * Math.cos(a) + 1.5);
+      camera.lookAt(0, 4.6 + up * 0.8, 0);
     } else if (mode === "play") {
       if (raw < 0.5 && !GW.state.settings.saver) watchFrameRate(raw);      // a held 30 isn't a slow phone
       const bell = GW.clock.advance(dt);
       if (bell) GW.day.onBell(bell);
       GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
       GW.cam.update(dt, camera);
+      if (glide > 0) {             // from the arrival's sweep down to over your shoulder
+        glide = Math.max(0, glide - dt);
+        const k = 1 - Math.pow(glide / GLIDE, 2.2);
+        camera.position.lerpVectors(glideFrom.pos, camera.position, k);
+        camera.quaternion.slerpQuaternions(glideFrom.q, camera.quaternion, k);
+      }
 
       // a lesson to join? someone to talk to? something to examine?
       joinable = GW.day.joinable(GW.player.pos);
       nearestPerson = joinable ? null : GW.people.nearest(GW.player.pos, GW.player.yaw, 2.3);
+      GW.people.focus = nearestPerson;
       nearest = null; let best = 1e9;
       if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
@@ -424,7 +439,7 @@
       GW.people.update(dt, time, GW.player, camera, frustum);
       if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
     }
-    if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
+    if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); GW.prologue.update(dt); }
     GW.ui.update(dt);
     GW.fx.update(dt, mode);
     GW.music.update(dt, mode);

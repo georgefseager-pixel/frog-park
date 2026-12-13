@@ -71,9 +71,11 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
   z-index: 4; position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: 90vw; max-width: 520px;
   text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.8s;
   font-size: 24px; letter-spacing: 0.12em; text-shadow: 0 2px 8px #000, 0 0 24px #000;
+  padding: 18px 14px 20px; border-radius: 40px;
+  background: radial-gradient(ellipse 65% 60% at 50% 50%, rgba(10, 8, 12, 0.72) 0%, rgba(10, 8, 12, 0.45) 60%, rgba(10, 8, 12, 0) 100%);
 }
 #toast.on { opacity: 1; }
-#toast small { display: block; font-size: 15px; letter-spacing: 0.04em; font-style: italic; color: var(--bone-dim); margin-top: 4px; }
+#toast small { display: block; font-size: 15px; letter-spacing: 0.04em; font-style: italic; color: var(--bone); opacity: 0.85; margin-top: 4px; }
 
 /* ---------- Text card ---------- */
 #card {
@@ -91,6 +93,10 @@ button { font-family: var(--serif); color: var(--bone); cursor: pointer; }
   text-align: center; text-shadow: 0 2px 10px #000;
 }
 #card.scene #card-text { font-size: 23px; line-height: 1.45; }
+/* the arrival: the academy behind the words, darkened enough to read them */
+#scrim { z-index: 5; position: fixed; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 120% 70% at 50% 50%, rgba(6, 5, 8, 0.72) 0%, rgba(6, 5, 8, 0.55) 45%, rgba(6, 5, 8, 0.85) 100%);
+  animation: fadein 1.2s ease-out; }
 
 /* ---------- Full screens ---------- */
 .screen {
@@ -230,7 +236,8 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 
 #game {
   z-index: 6; position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
-  background: rgba(10, 8, 12, 0.9);
+  /* the lesson's room still there behind it, darkened at the edges where the text sits */
+  background: radial-gradient(ellipse 90% 60% at 50% 48%, rgba(10, 8, 12, 0.66) 0%, rgba(10, 8, 12, 0.8) 60%, rgba(10, 8, 12, 0.93) 100%);
   padding: calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l));
 }
 .ghead { text-align: center; }
@@ -430,6 +437,11 @@ button:active { transform: scale(0.96); }
 .rank.mine { animation: mine 1.6s ease-out; }
 @keyframes mine { 0%, 30% { background: rgba(201, 163, 90, 0.35); } }
 .bubble { animation: bubble 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+/* who you're facing */
+.nameplate { position: absolute; left: 0; top: 0; text-align: center; pointer-events: none; white-space: nowrap; will-change: transform;
+  text-shadow: 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.9); }
+.nameplate .np-name { font-size: 15px; letter-spacing: 0.08em; }
+.nameplate .np-sub { font-size: 12.5px; font-style: italic; color: var(--bone); opacity: 0.8; }
 @keyframes bubble { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- Tips: coach marks on the first day ---------- */

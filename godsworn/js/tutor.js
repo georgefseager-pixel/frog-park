@@ -126,6 +126,7 @@ GW.tutor = (function () {
     if (mode !== "play") return;
     wait -= dt;
     if (wait > 0) return;
+    if ($("toast").classList.contains("on")) { wait = 0.5; return; }      // let the toast be read first
     const s = S();
     for (const tip of TIPS) {
       if (s.seen[tip.id]) continue;

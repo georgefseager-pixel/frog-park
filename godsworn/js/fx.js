@@ -148,6 +148,8 @@ GW.fx = (function () {
       const v = o.v == null ? 1 : o.v;
       for (let k = 0; k < 5; k++) hiss(t + k * 0.085, 0.07, 0.07 * v * (1 - k * 0.12), "lowpass", 700, 1, { attack: 0.015 });
     },
+    // shouldering into someone: cloth and a grunt of air
+    bump(t) { hiss(t, 0.14, 0.06, "lowpass", 380, 0.8); tone("sine", 82, t, 0.1, 0.05); },
     // feet: gravel outside, stone within
     step(t, o) {
       const inside = o && o.inside;
