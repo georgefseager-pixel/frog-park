@@ -6,7 +6,7 @@ import {
   lifeMood, grown, readyToLay, nurseryFor, layEggs, feedTadpole, freePlot, plotSpot, bury, today,
 } from './lives.js';
 import {
-  KINDS, dayFrac, isBedtime, isWorkTime, WORK_TO, rect, spot, buildingById, capacity,
+  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity,
 } from './town.js';
 import { pondEdge, pondAngle } from './world.js';
 import { season, inDrought } from './seasons.js';
@@ -236,7 +236,8 @@ export function plan(sim, f) {
   // In its own time: eggs to lay, or a grave to visit.
   // A farm or herb garden has nothing to do in the dead of winter.
   const idleJob = job && job.built && KINDS[job.kind].makes && season(town)[KINDS[job.kind].makes] === 0;
-  const spare = !isWorkTime(town) || !job || !job.built || idleJob || f.breakT > 0;
+  const lunch = isLunch(town);
+  const spare = !isWorkTime(town) || !job || !job.built || idleJob || f.breakT > 0 || lunch;
   // A dip, when there is time for one. (In a drought the muddy pond is only worth it when parched.)
   if (spare && f.wet < THIRSTY && seekWater(sim, f, true)) return true;
   if (spare && readyToLay(sim, f)) {
@@ -263,13 +264,13 @@ export function plan(sim, f) {
 
   if (isWorkTime(town) && grown(f)) {
     // On a break: free to wander and see friends for a little while.
-    if (job && job.built && (f.breakT > 0 || idleJob)) return false;
+    if (job && job.built && (f.breakT > 0 || idleJob || lunch)) return false;
     if (job && job.built) {
       const slot = Math.max(0, job.workers.indexOf(f.id));
       go(sim, f, 'work', job, spot(job, 'work', slot));
       return true;
     }
-    if (!job) {
+    if (!job && !lunch) {
       f.job = null;
       // Idle hands help: frogs with no job pitch in at the nearest building site.
       const sites = town.buildings.filter((b) => !b.built && buildersAt(sim, b, f) < BUILDERS);
@@ -408,7 +409,7 @@ export function updateAct(sim, f, dt) {
     case 'work': {
       if (!b || !b.built || f.job !== b.id) break;
       const k = KINDS[b.kind];
-      if (!isWorkTime(town) || f.rest < 0.08 || (f.food < 0.3 && town.flies > 0)) break;
+      if (!isWorkTime(town) || isLunch(town) || f.rest < 0.08 || (f.food < 0.3 && town.flies > 0)) break;
       // Now and then a short break. Lazy frogs take more of them, hard workers fewer.
       if (a.stint === undefined) a.stint = sim.rng.range(55, 95) * (has(f, 'lazy') ? 0.6 : has(f, 'hardworker') ? 1.5 : 1);
       if ((a.stint -= dt) <= 0) { f.breakT = sim.rng.range(10, 16); break; }

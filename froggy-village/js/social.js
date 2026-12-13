@@ -2,7 +2,7 @@
 // little things they get up to together in their own time. Nothing here draws.
 import { clamp } from './rng.js';
 import { ragThrow } from './ragdoll.js';
-import { wallAt } from './town.js';
+import { wallAt, dayFrac, WORK_TO, BED_AT, isLunch } from './town.js';
 import { pondAt } from './world.js';
 import { canPair, pairUp } from './lives.js';
 
@@ -106,7 +106,7 @@ export function choices(sim, a, b) {
       + (a.food < 0.3 ? 0.6 : 0) + (a.rest < 0.2 ? 0.5 : 0) - 0.3 * A('cheerful') - 0.4 * A('timid') - (like > 0.5 ? 0.1 : 0)),
     // Two single, unrelated grown-ups who like each other and are in good spirits may court.
     // Romantics fall in love sooner.
-    court: like >= (A('romantic') ? 0.25 : 0.4) && a.mood > 0.45 && b.mood > 0.45 && canPair(sim, a, b)
+    court: like >= (A('romantic') ? 0.22 : 0.34) && a.mood > 0.4 && b.mood > 0.4 && canPair(sim, a, b)
       ? 1.2 + 2 * A('romantic') + B('romantic') + like * 3
       : 0,
     date: 0,
@@ -127,13 +127,13 @@ function sociable(f) {
 // Free to be asked over: standing about, or at work (it can down tools for a moment),
 // and not desperate for food or sleep.
 function free(sim, f) {
-  const about = (f.state === 'idle' && !f.errand) || (f.state === 'act' && f.act && f.act.type === 'work');
+  const about = ((f.state === 'idle' || f.state === 'hop') && !f.errand) || (f.state === 'act' && f.act && f.act.type === 'work');
   // A frog the player has just sent to a building site is not to be called away from it.
   return about && f.site === null && !f.invite && (f.socialT || 0) <= 0 && f.food > 0.3 && f.rest > 0.12;
 }
 
-const SEEK = 0.5;     // chance an idle frog with spare time goes to find company
-const REACH = 320;    // how far it will go to find it
+const SEEK = 0.75;    // chance an idle frog with spare time goes to find company
+const REACH = 420;    // how far it will go to find it
 
 // Called when a frog has nothing it needs to do. Maybe it goes to see someone.
 export function maybeSocialise(sim, f) {
@@ -148,7 +148,10 @@ export function maybeSocialise(sim, f) {
     sim.emit('greet', { id: f.id, x: f.x, y: f.y });
     return true;
   }
-  if (!rng.chance(SEEK * sociable(f))) return false;
+  // After work and before bed is the time for seeing friends.
+  const frac = dayFrac(sim.town);
+  const evening = (frac >= WORK_TO && frac < BED_AT) || isLunch(sim.town);
+  if (!rng.chance(Math.min(1, SEEK * sociable(f) * (evening ? 1.8 : 1)))) return false;
   const options = [];
   let total = 0;
   for (const o of sim.frogs) {
@@ -159,6 +162,8 @@ export function maybeSocialise(sim, f) {
     const like = liking(sim, f, o);
     let w = (1 + Math.max(-0.8, like * 1.5)) * (1.2 - d / REACH);
     if (o.id === f.partner) w += 1.5;
+    // A crush: a single frog goes out of its way to see the one it is sweet on.
+    else if (like > 0.2 && canPair(sim, f, o)) w += 0.8 + like * 3 + (has(f, 'romantic') ? 1 : 0);
     if (has(f, 'grumpy') && like < -0.2) w += 0.6;
     if (w <= 0) continue;
     options.push([o, w]);
@@ -437,7 +442,7 @@ function finish(sim, f, o) {
   changeLiking(sim, f, o, spec.like + chem * 0.08 + rng.range(-0.05, 0.05));
   for (const frog of [f, o]) {
     frog.fun = clamp(frog.fun + spec.fun * (spec.fun > 0 && has(frog, 'grumpy') ? 0.5 : 1), 0, 0.35);
-    frog.socialT = rng.range(20, 50) * (has(frog, 'cheerful') ? 0.6 : 1);
+    frog.socialT = rng.range(8, 22) * (has(frog, 'cheerful') ? 0.6 : has(frog, 'timid') ? 1.5 : 1);
     frog.z = 0;
   }
   if (a.kind === 'hug' && o.mood < 0.4) o.mood = Math.min(1, o.mood + 0.12); // a hug helps
@@ -519,4 +524,63 @@ export function socialWords(sim, f) {
     duet: `Croaking a duet with ${other.name}`, squabble: `Squabbling with ${other.name}`,
     court: a.lead ? `Courting ${other.name}` : `Being courted by ${other.name}`, date: `On a blind date with ${other.name}`,
   }[a.kind];
+}
+
+// ---- getting to know each other without trying ----
+
+// Frogs who spend their days side by side warm to each other a little at a time:
+// workmates, frogs under one roof and frogs eating together. Natures that clash
+// rub each other up the wrong way instead. This only ever nudges: real friendships
+// and feuds are made by the things frogs do together.
+const RUB = { work: 0.0013, home: 0.0016, meal: 0.004, play: 0.002 };
+const DRIFT_TOP = 0.55, DRIFT_FLOOR = -0.35;
+
+const working = (f) => f.state === 'act' && f.act && (f.act.type === 'work' || f.act.type === 'build');
+const eating = (f) => f.state === 'act' && f.act && f.act.type === 'eat';
+
+// How the pair spend this second together, or null if they are not.
+function together(a, b) {
+  if (a.state === 'inside' && b.state === 'inside') {
+    const ha = a.ward ?? a.home ?? a.nest, hb = b.ward ?? b.home ?? b.nest;
+    return ha !== null && ha === hb ? 'home' : null;
+  }
+  const d = Math.hypot(a.x - b.x, a.y - b.y);
+  if (working(a) && working(b)) {
+    if (a.act.b === b.act.b) return 'work';
+    return d < 90 ? 'near' : null;
+  }
+  if (eating(a) && eating(b) && d < 110) return 'meal';
+  // Splashing about in the pond, or lounging on the grass, side by side.
+  const lazing = (f) => f.state === 'swim' || f.state === 'pad' || (f.state === 'idle' && !f.errand);
+  if (lazing(a) && lazing(b) && d < 80) return 'play';
+  return null;
+}
+
+export function bondTick(sim, dt) {
+  sim.bondT = (sim.bondT || 0) + dt;
+  if (sim.bondT < 1) return;
+  const step = sim.bondT;
+  sim.bondT = 0;
+  const fs = sim.frogs.filter((f) => !f.dead && f.state !== 'held' && f.state !== 'air');
+  for (let i = 0; i < fs.length; i++) {
+    const a = fs[i];
+    if (a.natterT > 0) a.natterT -= step;
+    for (let j = i + 1; j < fs.length; j++) {
+      const b = fs[j];
+      const how = together(a, b);
+      if (!how) continue;
+      const rate = how === 'near' ? RUB.work * 0.5 : RUB[how];
+      const chem = chemistry(a, b);
+      const by = rate * step * (0.5 + chem);
+      const like = liking(sim, a, b);
+      if (by > 0 && like < DRIFT_TOP) changeLiking(sim, a, b, Math.min(by, DRIFT_TOP - like));
+      else if (by < 0 && like > DRIFT_FLOOR) changeLiking(sim, a, b, Math.max(by, DRIFT_FLOOR - like));
+      // Workmates natter as they go: a chat bubble now and then, without stopping.
+      if ((how === 'work' || how === 'near') && chem > -0.3 && !(a.natterT > 0) && !(b.natterT > 0) && sim.rng.chance(0.025 * step)) {
+        const talker = sim.rng.chance(0.5) ? a : b;
+        talker.natterT = 2.4;
+        sim.emit('natter', { a: a.id, b: b.id, x: talker.x, y: talker.y });
+      }
+    }
+  }
 }

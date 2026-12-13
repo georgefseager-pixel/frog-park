@@ -1036,7 +1036,8 @@ export class Renderer {
         const w = f.dead || f.state === 'held' || f.state === 'air' ? null
           : f.state === 'act' && f.act && f.act.type === 'social' ? socialIcon(f.act)
             : f.state === 'act' && f.act && f.act.type === 'mourn' ? 'sad'
-              : f.state === 'act' && f.act && f.act.type === 'lay' ? 'heart' : worry(f);
+              : f.state === 'act' && f.act && f.act.type === 'lay' ? 'heart'
+                : f.natterT > 0 && f.state === 'act' ? (worry(f) || 'chat') : worry(f);
         if (w !== v.worry) {
           v.worry = w;
           v.mark.style.display = w ? 'block' : 'none';

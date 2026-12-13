@@ -16,7 +16,7 @@ import { newCoat } from './coats.js';
 import {
   NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
-import { pickTraits, maybeSocialise, stillWaiting, invite, has } from './social.js';
+import { pickTraits, maybeSocialise, stillWaiting, invite, has, bondTick } from './social.js';
 import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
 import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
@@ -263,6 +263,7 @@ export class Sim {
     this.tick(dt);
     updateLives(this, dt);
     updateHealth(this, dt);
+    bondTick(this, dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;

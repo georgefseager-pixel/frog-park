@@ -360,6 +360,9 @@ function handle(e) {
       sound.sparkle();
       renderer.stars(e.x, e.y);
       break;
+    case 'natter':
+      if (loudness(e.x, e.y) > 0.3) sound.croak(1.3 + Math.random() * 0.3, loudness(e.x, e.y) * 0.3);
+      break;
     case 'note':
       if (loudness(e.x, e.y) > 0.2) sound.croak(1.4 + Math.random() * 0.5, loudness(e.x, e.y) * 0.5);
       break;

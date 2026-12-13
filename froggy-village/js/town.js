@@ -65,6 +65,9 @@ export const dayFrac = (town) => town.clock / DAY;
 export const isNight = (town) => dayFrac(town) >= NIGHT_AT;
 export const isBedtime = (town) => dayFrac(town) >= BED_AT;
 export const isWorkTime = (town) => { const f = dayFrac(town); return f >= WORK_FROM && f < WORK_TO; };
+// A short lunch break at midday, when the town downs tools and mingles.
+export const LUNCH = [0.3, 0.35];
+export const isLunch = (town) => { const f = dayFrac(town); return f >= LUNCH[0] && f < LUNCH[1]; };
 
 // The ground a building covers, in meadow units.
 export function rect(b) {
