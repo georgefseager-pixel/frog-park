@@ -85,3 +85,132 @@ export function flat(shape, height, curveSegments = 12) {
 export function outline(points) {
   return new THREE.Shape(points.map((p) => new THREE.Vector2(p.x, p.y)));
 }
+
+// A rounded lump: a stretched ball with smooth bumps swelling out of it, so
+// features blend into the surface instead of sitting on top of it.
+//   bumps  [{ x, y, z, amp, sigma }]: direction, height (as a fraction) and spread (radians)
+//   shape  (point, direction) => void, for any further bending of the surface
+//   paint  (direction) => [skin, belly, dark, pink], how much of each colour is there
+export function blob({ rx, ry, rz, w = 32, h = 22, bumps = [], shape, paint }) {
+  const g = new THREE.SphereGeometry(1, w, h);
+  const pos = g.attributes.position, nor = g.attributes.normal;
+  for (const b of bumps) {
+    const l = Math.hypot(b.x, b.y, b.z);
+    b.x /= l; b.y /= l; b.z /= l;
+  }
+  const surf = (d, out) => {
+    let r = 1;
+    for (const b of bumps) {
+      const th = Math.acos(Math.max(-1, Math.min(1, d.x * b.x + d.y * b.y + d.z * b.z)));
+      r += b.amp * Math.exp(-(th * th) / (2 * b.sigma * b.sigma));
+    }
+    out.set(d.x * rx * r, d.y * ry * r, d.z * rz * r);
+    if (shape) shape(out, d);
+    return out;
+  };
+  const d = new THREE.Vector3(), p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), q = new THREE.Vector3();
+  const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+  const weights = paint ? new Float32Array(pos.count * 4) : null;
+  for (let i = 0; i < pos.count; i++) {
+    d.fromBufferAttribute(pos, i).normalize();
+    surf(d, p);
+    // The surface normal, found by stepping a little way in two directions.
+    t1.crossVectors(d, Math.abs(d.y) < 0.9 ? Y : X).normalize();
+    t2.crossVectors(d, t1);
+    surf(q.copy(d).addScaledVector(t1, 0.02).normalize(), a).sub(p);
+    surf(q.copy(d).addScaledVector(t2, 0.02).normalize(), b).sub(p);
+    a.cross(b).normalize();
+    if (a.dot(d) < 0) a.negate();
+    pos.setXYZ(i, p.x, p.y, p.z);
+    nor.setXYZ(i, a.x, a.y, a.z);
+    if (weights) weights.set(paint(d), i * 4);
+  }
+  g.deleteAttribute('uv');
+  g.userData.weights = weights;
+  g.userData.surf = surf;
+  return g;
+}
+
+// A copy of a painted lump in one frog's colours. The shape itself is shared.
+export function tinted(geo, palette) {
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', geo.attributes.position);
+  out.setAttribute('normal', geo.attributes.normal);
+  out.setIndex(geo.index);
+  const w = geo.userData.weights, n = geo.attributes.position.count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let r = 0, g = 0, b = 0, sum = 0;
+    for (let k = 0; k < 4; k++) {
+      const x = w[i * 4 + k];
+      r += palette[k].r * x; g += palette[k].g * x; b += palette[k].b * x; sum += x;
+    }
+    col[i * 3] = r / sum; col[i * 3 + 1] = g / sum; col[i * 3 + 2] = b / sum;
+  }
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.boundingSphere = geo.boundingSphere ?? (geo.computeBoundingSphere(), geo.boundingSphere);
+  return out;
+}
+
+// A bendy tube for an arm or leg. Its shape is recalculated every frame.
+export class Tube {
+  constructor(material, rings = 7, sides = 9) {
+    this.rings = rings;
+    this.sides = sides;
+    const n = rings * sides;
+    this.pos = new Float32Array(n * 3);
+    this.nor = new Float32Array(n * 3);
+    const idx = [];
+    for (let i = 0; i < rings - 1; i++) {
+      for (let j = 0; j < sides; j++) {
+        const a = i * sides + j, b = i * sides + ((j + 1) % sides), c = a + sides, d = b + sides;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3));
+    g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+  }
+
+  // Curves from s to e, pulled towards c. `ref` is any direction not along the tube.
+  // Returns nothing; the direction the tube is heading at its end is left in `this.end`.
+  bend(s, c, e, r0, r1, ref) {
+    const { rings, sides, pos, nor } = this;
+    let tx = 0, ty = 0, tz = 1;
+    for (let i = 0; i < rings; i++) {
+      const t = i / (rings - 1), u = 1 - t;
+      const px = u * u * s[0] + 2 * u * t * c[0] + t * t * e[0];
+      const py = u * u * s[1] + 2 * u * t * c[1] + t * t * e[1];
+      const pz = u * u * s[2] + 2 * u * t * c[2] + t * t * e[2];
+      let dx = u * (c[0] - s[0]) + t * (e[0] - c[0]);
+      let dy = u * (c[1] - s[1]) + t * (e[1] - c[1]);
+      let dz = u * (c[2] - s[2]) + t * (e[2] - c[2]);
+      let l = Math.hypot(dx, dy, dz);
+      if (l > 1e-6) { tx = dx / l; ty = dy / l; tz = dz / l; }
+      // Two directions square to the tube.
+      let xx = ref[1] * tz - ref[2] * ty, xy = ref[2] * tx - ref[0] * tz, xz = ref[0] * ty - ref[1] * tx;
+      l = Math.hypot(xx, xy, xz);
+      if (l < 0.05) { xx = ty; xy = -tx; xz = 0; l = Math.hypot(xx, xy, xz) || 1; }
+      xx /= l; xy /= l; xz /= l;
+      const yx = ty * xz - tz * xy, yy = tz * xx - tx * xz, yz = tx * xy - ty * xx;
+      // A slight swell in the middle keeps it soft-looking.
+      const r = (r0 + (r1 - r0) * t) * (1 + 0.1 * Math.sin(Math.PI * t));
+      for (let j = 0; j < sides; j++) {
+        const a = (j / sides) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const nx = xx * ca + yx * sa, ny = xy * ca + yy * sa, nz = xz * ca + yz * sa;
+        const k = (i * sides + j) * 3;
+        pos[k] = px + nx * r; pos[k + 1] = py + ny * r; pos[k + 2] = pz + nz * r;
+        nor[k] = nx; nor[k + 1] = ny; nor[k + 2] = nz;
+      }
+    }
+    this.end = [tx, ty, tz];
+    const g = this.mesh.geometry;
+    g.attributes.position.needsUpdate = true;
+    g.attributes.normal.needsUpdate = true;
+  }
+}

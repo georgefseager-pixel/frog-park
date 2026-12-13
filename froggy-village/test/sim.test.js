@@ -86,14 +86,18 @@ test('a tossed frog tumbles, flops on the grass and then gets back up', () => {
   run(sim, 0.4);
   sim.drainEvents();
   sim.release(500, 120, true);
+  // Follow it until it stops being a ragdoll, then give it a second to stand up.
   let lowest = Infinity, flew = 0;
-  for (let i = 0; i < 360; i++) {
+  while (f.state === 'air' && flew < 600) {
     sim.update(DT);
-    if (f.state === 'air') { flew++; lowest = Math.min(lowest, height(f, HEAD)); }
+    flew++;
+    lowest = Math.min(lowest, height(f, HEAD));
   }
-  assert.ok(flew > 20, `only flew for ${flew} steps`);
+  assert.ok(flew > 20 && flew < 480, `it was in the air for ${flew} steps`);
   assert.ok(lowest < 25, `the head never came near the ground: ${lowest}`);
   assert.equal(f.state, 'idle');
+  assert.ok(f.limp > 0.9, 'it starts out flopped on the grass');
+  run(sim, 1);
   assert.ok(f.x > 300, `it only got to x = ${f.x}`);
   assert.ok(f.limp < 0.05, 'it has finished picking itself up');
   assert.ok(height(f, HEAD) > height(f, HIPL) + 15, 'it is standing up again');
