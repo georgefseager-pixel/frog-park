@@ -87,6 +87,9 @@ The service worker no longer takes over on its own. A new release waits until th
   Some wear spectacles or earrings. Two new hairstyles: a **bob** and a **braid**.
 - **Clothes of their own.** Robe length, hood, cape or bare shoulders, the clasp (chain, brooch or cord), the colour
   of the kimono beneath, narrow or bell sleeves, scarves, waistcoats, gloves, satchels and boots all vary.
+- **Twenty more hair colours**: natural shades (raven, mahogany, copper, strawberry, honey, sandy, steel, white) and
+  uncanny ones (gold, orange, coral, scarlet, wine, plum, lilac, blush, peach, cobalt, indigo, cyan), in the creator
+  and among the students.
 - **Character creation** has the new hairstyles, a **Face** row (Fine, Sharp, Strong, Soft, Long) and **Spectacles**.
 
 ## Sitting down, and a quality-of-life pass (second playtest)

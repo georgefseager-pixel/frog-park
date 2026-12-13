@@ -23,13 +23,21 @@ GW.cast = (function () {
   const HAIR = {
     black: "#1d1819", darkBrown: "#2e2320", brown: "#46352c", chestnut: "#5a3524", auburn: "#6e3220",
     ginger: "#9a5230", darkBlond: "#8a7048", blond: "#b89d68", platinum: "#cfc6b4", ash: "#7d776f",
+    raven: "#13161f", mahogany: "#4a1f1c", copper: "#a4492a", strawberry: "#b8714c", honey: "#a07836", sandy: "#a48c62",
+    steel: "#5c6068", white: "#dcdad4",
     // the uncanny colours: god-touched, the year says, or dyed to look it
     snow: "#eceae4", silver: "#b9c0cc", ice: "#9fd0ea", sky: "#4f9fe0", midnight: "#2d3d8e", violet: "#6c3fb0",
     lavender: "#ae94dc", rose: "#e889b4", magenta: "#c02d86", crimson: "#a81f30",
     forest: "#1d4a32", moss: "#4f6e2a", emerald: "#1f8a4c", jade: "#3fae7a", teal: "#21958f", mint: "#7fd3b2", seafoam: "#9ee0c8", lime: "#9fd04a",
+    gold: "#d9b13c", orange: "#de7524", coral: "#e8705e", scarlet: "#cc2c2a", wine: "#6a1a32", plum: "#5c2452",
+    lilac: "#c9aee8", blush: "#f2c2cf", peach: "#f0b48c", cobalt: "#2b58cc", indigo: "#3b2b7c", cyan: "#5ed6e0",
   };
+  // more of both, dealt from a stream of their own (so the colours already dealt in old saves mostly stay)
+  const UNCANNY2 = ["gold", "orange", "coral", "scarlet", "wine", "plum", "lilac", "blush", "peach", "cobalt", "indigo", "cyan"];
+  const SHADES = { black: ["raven"], darkBrown: ["mahogany"], brown: ["mahogany"], chestnut: ["copper", "mahogany"], auburn: ["copper"],
+    ginger: ["strawberry", "copper"], darkBlond: ["honey", "sandy"], blond: ["honey", "sandy"], platinum: ["white"], ash: ["steel"] };
   const UNCANNY = ["snow", "silver", "ice", "sky", "midnight", "violet", "lavender", "rose", "magenta", "crimson", "teal", "mint", "emerald", "jade", "lime", "moss", "forest", "seafoam"];
-  const PALE = { platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1, lime: 1, seafoam: 1, jade: 1 };
+  const PALE = { white: 1, sandy: 1, honey: 1, gold: 1, lilac: 1, blush: 1, peach: 1, cyan: 1, coral: 1, platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1, lime: 1, seafoam: 1, jade: 1 };
   // brows take the hair colour, darker (pale and bright colours rather less so)
   function browFor(hairName) {
     const b = new THREE.Color(HAIR[hairName] || HAIR.brown).multiplyScalar(PALE[hairName] ? 0.72 : 0.63);
@@ -95,7 +103,7 @@ GW.cast = (function () {
     "morrow:rook": -1, "thornwick:corvane": 1, "thornwick:aurel": -1, "aurel:pell": -1, "pell:rook": 1, "morrow:ashgrave": 1, "corvane:aurel": -1 };
   api.feeling = (a, b) => a === b ? 0 : FEELING[a + ":" + b] || FEELING[b + ":" + a] || 0;
   // the palettes, for choosing your own look
-  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS; api.UNCANNY = UNCANNY; api.browFor = browFor;
+  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS; api.UNCANNY = UNCANNY.concat(UNCANNY2); api.browFor = browFor;
 
   // personalities: each student has two, the first louder than the second
   api.TRAITS = ["proud", "cruel", "kind", "cunning", "cheerful", "timid", "ambitious", "pious",
@@ -226,7 +234,11 @@ GW.cast = (function () {
         st.look = makeLook(r, house, gender, traits);
         // about one in four wears an uncanny colour (its own stream, so the deal above is unchanged)
         const ur = GW.rng((seed ^ (st.id * 40503 + 7717)) >>> 0);
-        if (ur() < 0.27) { const hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
+        let hn = null;
+        if (ur() < 0.27) { hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
+        const hr = GW.rng((seed ^ (st.id * 69069 + 4241)) >>> 0), was = hn || Object.keys(HAIR).find(k => HAIR[k] === st.look.hair);
+        const swap = hn ? (hr() < 0.45 ? hr.pick(UNCANNY2) : null) : SHADES[was] && hr() < 0.3 ? hr.pick(SHADES[was]) : null;
+        if (swap) { st.look.hair = HAIR[swap]; st.look.brow = browFor(swap); }
         // skills, out of 100: a house's habits, a personality's, and luck
         const sk = {};
         for (const k of api.SKILLS) sk[k] = 8 + Math.floor(r() * 8) + (house.skill === k ? 6 : 0);
