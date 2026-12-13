@@ -355,7 +355,7 @@ Froggy Village is a browser game that plays on a phone and can be added to the h
 
 **Technical approach**
 
-- **Drawing.** A 2D canvas, either through a small rendering library or drawn directly. The choice is made at the start of the build.
+- **Drawing.** Everything is drawn directly on a 2D canvas, with no libraries and no build step.
 - **Simulation apart from drawing.** The town's rules run on a fixed tick, separate from what is drawn. Pause and double speed fall out of this for free.
 - **Balancing by machine.** Because the rules run without graphics, a test can play hundreds of in-game years in seconds to check that towns neither always die nor always thrive.
 - **Performance target.** 60 frogs, 15 rabbits and 80 buildings running smoothly on a mid-range phone.
@@ -377,5 +377,4 @@ The game is built in seven steps, and each step ends with something playable on 
 ## Still to decide
 
 - [ ] **The final name.** "Froggy Village" is the name for now.
-- [ ] **The drawing library.** A small rendering library or direct canvas drawing, chosen at the start of the build.
 - [ ] **Exact odds and timings.** The toss death chance, lifespan and raid sizes are starting values to tune in playtesting.
