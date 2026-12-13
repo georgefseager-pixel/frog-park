@@ -127,7 +127,7 @@ export class Sim {
       rag: null,
       // Its life: family, love, age, and what became of it.
       lifespan: null, parents: [], partner: null, widowed: null, kids: [], gen: 1, stage: null, grownSize: null,
-      dead: null, grave: null, grief: 0, mourning: null, visitDay: -1, starve: 0, layT: 0, nearBody: false,
+      dead: null, grave: null, grief: 0, mourning: null, visitDay: -1, dozeT: 0, starve: 0, layT: 0, nearBody: false,
       nest: null, carrier: null, carrying: null, claim: null, rare: null,
       ...own,
     };

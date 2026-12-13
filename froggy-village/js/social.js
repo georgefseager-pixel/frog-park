@@ -128,7 +128,8 @@ function sociable(f) {
 // and not desperate for food or sleep.
 function free(sim, f) {
   const about = (f.state === 'idle' && !f.errand) || (f.state === 'act' && f.act && f.act.type === 'work');
-  return about && !f.invite && (f.socialT || 0) <= 0 && f.food > 0.3 && f.rest > 0.12;
+  // A frog the player has just sent to a building site is not to be called away from it.
+  return about && f.site === null && !f.invite && (f.socialT || 0) <= 0 && f.food > 0.3 && f.rest > 0.12;
 }
 
 const SEEK = 0.5;     // chance an idle frog with spare time goes to find company

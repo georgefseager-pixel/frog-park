@@ -77,7 +77,9 @@ export function spot(b, what, slot = 0) {
   }
   if (what === 'build') {
     // Builders gather along the front and at the two sides.
-    const places = [[r.x0 + 26, r.y1 + 12], [r.x1 - 26, r.y1 + 12], [r.x0 - 13, r.my + 12], [r.x1 + 13, r.my + 12]];
+    // The last four are for extra hands the player sends once those are taken.
+    const places = [[r.x0 + 26, r.y1 + 12], [r.x1 - 26, r.y1 + 12], [r.x0 - 13, r.my + 12], [r.x1 + 13, r.my + 12],
+      [r.mx, r.y1 + 30], [r.x0 - 13, r.y0 + 14], [r.x1 + 13, r.y0 + 14], [r.mx, r.y0 - 12]];
     const [x, y] = places[slot % places.length];
     return { x, y, face: { x: r.mx, y: r.my } };
   }

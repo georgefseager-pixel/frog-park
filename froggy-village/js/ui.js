@@ -32,7 +32,7 @@ export function doing(sim, f) {
     case 'hop': if (f.bedPad >= 0) return 'Off to sleep on a lily pad'; break;
     case 'act':
       if (f.act.type === 'social') return socialWords(sim, f);
-      if (f.act.type === 'sleep') return f.act.nap ? 'Having a nap' : 'Asleep on the grass';
+      if (f.act.type === 'sleep') return f.act.doze !== undefined ? 'Dozing in the sun' : f.act.nap ? 'Having a nap' : 'Asleep on the grass';
       if (f.act.type === 'eat') return 'Eating';
       if (f.act.type === 'build') return 'Building';
       if (f.act.type === 'lay') return 'Laying eggs';
