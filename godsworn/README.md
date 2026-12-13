@@ -63,6 +63,17 @@ The service worker no longer takes over on its own. A new release waits until th
   - Lines that assume lessons already held, a different house from yours, or another hour are gated or reworded.
 - Removed: luring someone onto the hall steps (they're 60 cm high).
 
+### Painted faces and painted moments (`faces.js`, `plates.js`)
+
+Forty painted faces (twenty women, twenty men, across the seven skin bands) are shared out among
+each year's cast by gender and skin tone, so hardly two students look alike. Each face ships as the
+painting with its brows painted out and its irises grey, plus a mask (red: brow strokes, green:
+irises); the game fills the brows with the character's brow colour and the irises with their eye
+colour, and matches the painting to their exact skin. Faces load in the background; the drawn face
+stands in until then. Seventeen painted plates (tall, framed for an upright phone) sit behind the
+big moments: the arrival, the dawn board, feasts, trials, the inquest, deaths, duels, the cull,
+graduation and more. Art lives in `art/` (plates, faces, house crests).
+
 ### Your own words vary too (`mine.js`)
 
 What you say yourself now comes from pools as deep as everyone else's: introductions in each

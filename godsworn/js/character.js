@@ -80,6 +80,7 @@ function makeProtagonist() { return makeCharacter({}); }
 
 function makeCharacter(look) {
   const L = Object.assign({}, CHARACTER_LOOK, look || {});
+  if (L.face) { L.eyeSet = 0; L.eyeSize = 1; L.eyeTilt = 0; }    // a painted face (faces.js) has its eyes where the template put them
   const skinBase = new THREE.Color(L.skin);
   const tint = (c, r, g, b) => new THREE.Color(Math.min(1, c.r * r), Math.min(1, c.g * g), Math.min(1, c.b * b)).getHex();
   const C = Object.assign({}, ProtagonistColors, {
@@ -162,6 +163,8 @@ function makeCharacter(look) {
   const skull = add(head, headGeo, faceMat);
   skull.scale.setScalar(HS);
   skull.receiveShadow = false;
+  faceMat.userData.faceLook = L;                                // so a painted face can be laid on when it arrives (faces.js)
+  faceMat.userData.facePainted = !!(faceTex.userData && faceTex.userData.painted);
 
   // Nose: barely a bridge, just a small soft tip with a peach flush
   {
@@ -1194,6 +1197,39 @@ function protagonistHeadShape(jaw, shape) {
   return { sy, kx };
 }
 
+// A painted face (faces.js): the painting, its brow strokes in this character's brow colour, its
+// grey irises in their eye colour, and the shadow of the fringe over the brow
+function makePaintedFaceTexture(L, F, size) {
+  const S = Math.max(256, Math.min(size || 512, 1024));
+  const cv = document.createElement("canvas"); cv.width = cv.height = S;
+  const g = cv.getContext("2d");
+  g.drawImage(F.base, 0, 0, S, S);
+  const layer = (mask, colour, op, alpha) => {
+    const c = document.createElement("canvas"); c.width = c.height = S;
+    const x = c.getContext("2d");
+    x.drawImage(mask, 0, 0, S, S);
+    x.globalCompositeOperation = "source-in"; x.fillStyle = colour; x.fillRect(0, 0, S, S);
+    g.save(); g.globalCompositeOperation = op; g.globalAlpha = alpha; g.drawImage(c, 0, 0); g.restore();
+  };
+  const brow = new THREE.Color(L.brow || "#2c1f19");
+  layer(F.brow, "#" + brow.getHexString(), "source-over", 0.92);
+  layer(F.brow, "#" + brow.clone().multiplyScalar(0.55).getHexString(), "multiply", 0.35);     // depth in the strokes
+  const eye = new THREE.Color((L.eye && L.eye[1]) || "#59646a");
+  layer(F.iris, "#" + eye.getHexString(), "color", 1);
+  layer(F.iris, "#" + eye.clone().lerp(new THREE.Color(1, 1, 1), 0.35).getHexString(), "multiply", 0.85);
+  if (L.fringeShade > 0) {
+    const { span, yMin } = PROTAGONIST_FACE_UV;
+    const y = (v) => (1 - (v - yMin) / span) * S;
+    const top = g.createLinearGradient(0, y(0.95), 0, y(0.42));
+    top.addColorStop(0, `rgba(70,50,46,${0.55 * L.fringeShade})`); top.addColorStop(1, "rgba(70,50,46,0)");
+    g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = top; g.fillRect(0, 0, S, y(0.42)); g.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 8;
+  tex.userData = { painted: true };
+  return tex;
+}
+
 // The front of the face as a height field: z(x, y) on the head mesh (head
 // units), for things laid on it (masks, patches)
 function makeFaceSurface(jaw, shape) {
@@ -1355,6 +1391,8 @@ const GW_clamp01 = (v) => Math.max(0, Math.min(1, v));
 function makeCharacterFaceTexture(look, size) {
   const L = Object.assign({}, CHARACTER_LOOK, look || {});
   const S = size || L.faceSize;
+  const F = L.face && typeof GW !== "undefined" && GW.faces ? GW.faces.get(L.face, L) : null;
+  if (F) return makePaintedFaceTexture(L, F, S);
   const cv = document.createElement("canvas");
   cv.width = S; cv.height = S;
   const g = cv.getContext("2d");
@@ -1407,7 +1445,18 @@ function makeCharacterFaceTexture(look, size) {
   const painted = L.facePaint && (L.facePaint.width || L.facePaint.naturalWidth) ? L.facePaint : null;
   g.fillStyle = "#" + sk.getHexString();
   g.fillRect(0, 0, S, S);
-  if (painted) g.drawImage(painted, 0, 0, S, S);
+  if (painted) {
+    g.drawImage(painted, 0, 0, S, S);
+    const m = L.faceBrows && (L.faceBrows.width || L.faceBrows.naturalWidth) ? L.faceBrows : null;
+    if (m) {
+      const bc = document.createElement("canvas"); bc.width = bc.height = S;
+      const b = bc.getContext("2d");
+      b.drawImage(m, 0, 0, S, S);
+      b.globalCompositeOperation = "source-in";
+      b.fillStyle = L.brow || "#2c1f19"; b.fillRect(0, 0, S, S);
+      g.drawImage(bc, 0, 0);
+    }
+  }
   shade(true);
   // shadow cast by the fringe
   if (L.fringeShade > 0) {
@@ -1426,6 +1475,7 @@ function makeCharacterFaceTexture(look, size) {
   shade(false);
   // the nose tip's peach flush (the nose mesh is painted from this spot)
   blob(0, -0.395, 0.095, 0.085, skinRGB(0.9, 0.68, 0.6, 1).slice(5, -3), 0.95);
+  }
   if (L.freckles) {
     shade(true);
     const n = Math.round(70 * L.freckles);
@@ -1435,7 +1485,6 @@ function makeCharacterFaceTexture(look, size) {
       disc(x, y, 0.006 + rnd() * 0.009, `rgba(160,104,80,${0.22 + rnd() * 0.3})`);
     }
     shade(false);
-  }
   }
 
   const lo = 0.035 * L.open;              // how much higher the upper lid sits
@@ -1559,17 +1608,36 @@ function makeCharacterFaceTexture(look, size) {
   shade(true);
   blob(0, 0.1, 0.09, 0.12, "120,84,82", 0.3 * Math.max(0, 1 - L.browInner * 8));
   shade(false);
+  }
 
   // --- marks
   if (L.mole) disc(L.mole[0], L.mole[1], 0.018, skinRGB(0.35, 0.25, 0.22, 0.85));
   if (L.scar) {
-    const [x0, y0, x1, y1] = L.scar === "brow" ? [0.52, 0.36, 0.36, -0.02] : [0.36, -0.28, 0.62, -0.64];
+    // an old healed cut: a raised seam, pinker than the skin and tapering at both ends, with a
+    // shadow along one side; through a brow it leaves a bald notch where no hair grew back
+    const brow = L.scar === "brow";
+    const pts = brow ? [[0.5 + eSet, 0.31], [0.475 + eSet, 0.2], [0.455 + eSet, 0.1]] : [[0.4, -0.3], [0.5, -0.42], [0.56, -0.56]];
+    if (brow) {
+      g.save(); g.lineCap = "butt";
+      g.strokeStyle = "#" + sk.getHexString(); g.lineWidth = 0.032 * K;
+      curve([[pts[0][0], 0.27], pts[1], [pts[2][0] + 0.005, 0.15]]); g.stroke();
+      g.restore();
+    }
     g.lineCap = "round";
-    g.strokeStyle = skinRGB(0.72, 0.6, 0.58, 0.55); g.lineWidth = 0.034 * K;
-    curve([[x0, y0], [(x0 + x1) / 2 + 0.02, (y0 + y1) / 2], [x1, y1]]); g.stroke();
-    g.strokeStyle = skinRGB(1.12, 1.02, 1.0, 0.95); g.lineWidth = 0.016 * K;
-    curve([[x0, y0], [(x0 + x1) / 2 + 0.02, (y0 + y1) / 2], [x1, y1]]); g.stroke();
+    const seam = (w, style, dx, dy) => {
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        const t0 = i / n, t1 = (i + 1) / n, taper = Math.sin(Math.PI * (t0 + t1) / 2);
+        const at = (t) => { const u = 1 - t; return [u * u * pts[0][0] + 2 * u * t * pts[1][0] + t * t * pts[2][0] + dx, u * u * pts[0][1] + 2 * u * t * pts[1][1] + t * t * pts[2][1] + dy]; };
+        g.strokeStyle = style; g.lineWidth = Math.max(1, w * taper * K);
+        curve([at(t0), at((t0 + t1) / 2), at(t1)]); g.stroke();
+      }
+    };
+    seam(0.026, skinRGB(0.62, 0.46, 0.46, 0.35), 0.008, -0.006);         // its shadow
+    seam(0.02, skinRGB(1.08, 0.86, 0.86, 0.9), 0, 0);                     // the seam, pink
+    seam(0.007, skinRGB(1.18, 1.05, 1.02, 0.75), -0.003, 0.002);         // its sheen
   }
+  if (!painted) {
 
   // --- mouth: small and closed; corners down (protagonist) or lifted
   const my = -0.66, [cl, cr] = L.mouth, f = L.full;

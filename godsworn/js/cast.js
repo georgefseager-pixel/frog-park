@@ -510,6 +510,7 @@ GW.cast = (function () {
       const a = r.pick(students), b = r.pick(students);
       if (a.house !== b.house && a.relations.every(x => x.kind !== "sweetheart") && b.relations.every(x => x.kind !== "sweetheart")) relate(a, b, "sweetheart");
     }
+    if (GW.faces) { GW.faces.assign(students); GW.faces.loadAll(students.map((s) => s.look)); }     // painted faces (faces.js)
     api.students = students;
     api.groups = groups;
     api.groupOf = {};
