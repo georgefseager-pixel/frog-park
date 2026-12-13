@@ -168,6 +168,17 @@ GW.create = (function () {
   }
 
   // ---------- The view: you, turning slowly, in the gateway ----------
+  // the phone's safe-area insets, in pixels (the notch, the camera, the home bar)
+  let probe = null;
+  function safe() {
+    if (!probe) {
+      probe = document.createElement("div");
+      probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)";
+      document.body.appendChild(probe);
+    }
+    const c = getComputedStyle(probe);
+    return { t: parseFloat(c.paddingTop) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0 };
+  }
   api.update = function (dt, camera) {
     if (!onDone) return;                  // through the gate: the arrival has the camera now
     const [dx] = GW.input.takeLook();
@@ -178,15 +189,18 @@ GW.create = (function () {
     const p = GW.player.pos;
     GW.player.yaw = Math.PI + Math.sin(spin) * 0.9;
     GW.player.idle(dt);
-    const far = innerWidth > innerHeight ? 3.6 : 4.4;          // upright, there's less room above the panel
+    // the panel covers part of the screen, and a phone's notch or camera the top of it:
+    // centre yourself in what's left, and stand the camera back if that's small
+    const W = innerWidth, H = innerHeight, panel = document.querySelector("#create .cpanel"), sa = safe();
+    const r = panel ? panel.getBoundingClientRect() : { top: H, left: W };
+    const land = W > H;
+    const room = land ? H - sa.t - sa.b : r.top - sa.t;                 // the height you've got to stand in
+    const far = land ? 3.6 * Math.max(1, (H * 0.92) / room) : 4.4 * Math.max(1, (H * 0.44) / room);
     camera.position.set(p.x, p.y + 1.25, p.z - far);
     camera.lookAt(p.x, p.y + 0.9, p.z);
-    // the panel covers part of the screen: centre yourself in the rest
-    const W = innerWidth, H = innerHeight, panel = document.querySelector("#create .cpanel");
     if (panel) {
-      const r = panel.getBoundingClientRect();
-      if (W > H) camera.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
-      else camera.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
+      if (land) camera.setViewOffset(W, H, (W - r.left - sa.l) / 2, (sa.b - sa.t) / 2, W, H);
+      else camera.setViewOffset(W, H, 0, (H - r.top - sa.t) / 2, W, H);
     }
   };
   return api;
