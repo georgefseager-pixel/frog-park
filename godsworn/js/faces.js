@@ -42,7 +42,7 @@ GW.faces = (function () {
   api.assign = function (students) {
     const used = new Set();
     for (const st of students) {
-      if (!st.look) continue;
+      if (!st.look || st.look.faceFixed) continue;
       st.look.face = api.pick(st.look, st.gender, used, st.look.seed || st.id * 7919);
     }
   };

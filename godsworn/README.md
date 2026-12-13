@@ -77,6 +77,14 @@ graduation and more. The house crests head each house in the mirror and are cut 
 dormitory door (`art/crests/etched.webp`, an atlas of all eight baked as carved stone). Art lives
 in `art/` (plates, faces, house crests).
 
+### Characters designed by hand (`roster.js`)
+
+A first hand-designed student, as a mock-up of a fixed cast: Sabine Aurel takes the place of a dealt
+Aurel student every year, with her look fixed (gold half-mask, hers alone), her own description, and
+an anime-style drawn portrait (`art/portraits/`, the bust keyed out of a flat background). The
+portrait stands on the talk panel while she speaks (dimmed while you answer), and shows on her
+journal card and her card at the top of a talk. Friendships, secrets and fates are still dealt.
+
 ### Your own words vary too (`mine.js`)
 
 What you say yourself now comes from pools as deep as everyone else's: introductions in each
