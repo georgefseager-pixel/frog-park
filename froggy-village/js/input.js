@@ -1,4 +1,5 @@
 // Turns fingers (or a mouse) into picking up, tossing, panning and zooming.
+import { FROG_SCALE, FROG_MID } from './frog-art.js';
 
 const TOSS_SPEED = 330; // screen pixels a second; slower than this is a gentle drop
 const TAP_TIME = 0.22;
@@ -44,9 +45,10 @@ export class Input {
     const cam = this.cam;
     let best = null, bestD = Infinity;
     for (const f of this.sim.frogs) {
-      const sunk = f.state === 'swim' ? 10 : 0;
-      const c = cam.toScreen(f.x, f.y - f.z - (19 - sunk) * f.size);
-      const reach = Math.max(30, 25 * f.size * cam.zoom);
+      const k = f.size * FROG_SCALE;
+      const mid = f.state === 'swim' ? 12 : FROG_MID;
+      const c = cam.toScreen(f.x, f.y - f.z - mid * k);
+      const reach = Math.max(30, 32 * k * cam.zoom);
       const d = Math.hypot(c.x - sx, c.y - sy);
       if (d < reach && d < bestD) { best = f; bestD = d; }
     }

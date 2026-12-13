@@ -1,6 +1,6 @@
 // Draws the meadow, the ponds, the scenery, the frogs and the little effects on top.
 import { W, H, PAD_FLAT, pondAt, pondEdge, padAt } from './world.js';
-import { drawFrog, star } from './frog-art.js';
+import { drawFrog, star, FROG_SCALE, FROG_EYES, FROG_TOP } from './frog-art.js';
 
 const TAU = Math.PI * 2;
 
@@ -307,7 +307,7 @@ export class Renderer {
       if (f.state === 'swim') continue;
       const k = 1 / (1 + f.z / 150);
       ctx.fillStyle = `rgba(28,72,44,${0.05 + 0.19 * k})`;
-      ell(ctx, f.x, f.y + 1.5 + this.padBob(f), 19.5 * f.size * k, 6.6 * f.size * k);
+      ell(ctx, f.x, f.y + 1.5 + this.padBob(f), 18.5 * f.size * k, 6.2 * f.size * k);
       ctx.fill();
     }
     const h = this.sim.held;
@@ -336,13 +336,13 @@ export class Renderer {
     let tx = null, ty = 0;
     for (const o of this.sim.frogs) {
       if (o === f || (o.state !== 'held' && o.state !== 'air')) continue;
-      if (Math.hypot(o.x - f.x, o.y - f.y) < 460) { tx = o.x; ty = o.y - o.z - 20; break; }
+      if (Math.hypot(o.x - f.x, o.y - f.y) < 460) { tx = o.x; ty = o.y - o.z - 30; break; }
     }
     if (tx === null && pointerWorld && Math.hypot(pointerWorld.x - f.x, pointerWorld.y - f.y) < 260) {
       tx = pointerWorld.x; ty = pointerWorld.y;
     }
     if (tx === null) return { x: f.face * 0.45, y: 0.12 };
-    const dx = tx - f.x, dy = ty - (f.y - f.z - 31 * f.size);
+    const dx = tx - f.x, dy = ty - (f.y - f.z - FROG_EYES * FROG_SCALE * f.size);
     const d = Math.hypot(dx, dy) || 1;
     const k = Math.min(1, d / 40);
     return { x: (dx / d) * k, y: (dy / d) * k };
@@ -645,7 +645,7 @@ export class Renderer {
     for (const f of this.sim.frogs) {
       if (f.tag <= 0) continue;
       const a = Math.min(1, f.tag * 4);
-      const top = f.state === 'swim' ? 36 : 50;
+      const top = (f.state === 'swim' ? 40 : FROG_TOP + 4) * FROG_SCALE;
       const s = cam.toScreen(f.x, f.y - f.z - top * f.size);
       const w = ctx.measureText(f.name).width + 20, h = 24;
       const x = Math.max(w / 2 + 6, Math.min(cam.vw - w / 2 - 6, s.x));
