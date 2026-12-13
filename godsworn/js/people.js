@@ -410,6 +410,19 @@ GW.people = (function () {
         turn(a, a.staged.yaw, dt, 10);
         pose = a.staged.pose; gesture = a.staged.gesture || a.talkGesture || 0;
         lookAt = a.staged.look || player.pos;
+      } else if (a.panic && a.panic.phase !== "run") {
+        // they saw it: a moment of horror, staring at it, then (most of them) they run
+        const P = a.panic;
+        P.t += dt; a.seated = false; a.approach = null; a.join = null;
+        a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
+        turn(a, Math.atan2(P.at.x - a.pos.x, P.at.z - a.pos.z), dt, P.t < 0.4 ? 14 : 5);
+        lookAt = P.at;
+        pose = P.t < P.delay ? "stand" : P.kind === "stare" ? (P.t < P.delay + 1.2 ? "shock" : "cross") : "shock";
+        if (P.t > P.delay && !P.said) { P.said = true; if (P.line) say(a, P.line, 3.2); }
+        if (P.t > P.hold) {
+          if (P.kind === "stare") { a.panic = null; a.state = "idle"; a.wait = 6 + a.r() * 6; }
+          else { P.phase = "run"; a.walkPace = 3.6 + a.r() * 0.8; leave(a, GW.world.current.id === "quad" ? (a.r() < 0.5 ? "dorm" : "hall") : "quad"); }
+        }
       } else if (a === api.talking) {
         a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         if (!a.seated) turn(a, Math.atan2(player.pos.x - a.pos.x, player.pos.z - a.pos.z), dt, 6);
@@ -688,6 +701,22 @@ GW.people = (function () {
   // is this student busy at a lesson right now?
   api.busy = (a) => !!(a.plan && a.plan.lesson);
   // gone from the scene at once (dead, or taken away)
+  // a killing (or a death) in front of people: everyone near enough sees or hears it, and shows it.
+  // The timid and the kind scream and run; the bold and the cruel stand and stare; the rest freeze, then go
+  api.react = function (at, near) {
+    const L = GW.lines.blood.react;
+    for (const a of api.actors) {
+      if (!a.model || a.hidden > 0 || a.staged || a.panic) continue;
+      const d = Math.hypot(a.pos.x - at.x, a.pos.z - at.z);
+      if (d > 24 && (near || []).indexOf(a.id) < 0) continue;
+      const t = a.st.traits, has = (k) => t.indexOf(k) >= 0;
+      const kind = has("cruel") || has("reckless") || (has("watchful") && a.r() < 0.6) ? "stare" : has("timid") || has("kind") || a.r() < 0.55 ? "flee" : "freeze";
+      a.state = "idle"; a.path = []; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.returnAt = 0;
+      a.panic = { t: 0, at: { x: at.x, z: at.z }, kind, delay: 0.15 + d * 0.03 + a.r() * 0.4,
+        hold: kind === "flee" ? 1.2 + a.r() * 1.2 : kind === "freeze" ? 2.6 + a.r() * 2 : 4 + a.r() * 3,
+        line: a.r() < (kind === "stare" ? 0.5 : 0.85) ? a.r.pick(L[kind]).replace("{h}", GW.year.houseName()) : null };
+    }
+  };
   api.remove = function (id) { const a = api.actors.find(x => x.id === id); if (a) removeActor(a); };
 
   // Faces glow a little less in the dark, as the player's does

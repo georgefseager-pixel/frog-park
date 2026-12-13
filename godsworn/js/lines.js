@@ -420,6 +420,12 @@ Object.assign(GW.lines, {
 
 // ---------- Phase 5: blood ----------
 GW.lines.blood = {
+  // what people cry out when they see a killing
+  react: {
+    flee: ["No— no, no!", "Murder! MURDER!", "Proctors! Proctors!", "Get away from me!", "Help! Someone—", "Gods, gods, gods…", "Run!"],
+    freeze: ["…", "Gods.", "What did you— what did you do?", "Is that… is that blood?", "{h}… you killed them.", "No…"],
+    stare: ["Well.", "…", "Huh.", "So that's what you are.", "Neatly done.", "I didn't see a thing. Yet."],
+  },
   // the knife
   drawKnife: "Your hand finds the knife your father gave you.",
   watchNone: "No one is watching.",

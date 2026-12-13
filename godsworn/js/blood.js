@@ -134,6 +134,18 @@ GW.blood = (function () {
     if (GW.director) GW.director.funeral(c.victim, c.id);     // the proctors take a while to gather everyone
   }
 
+  // what follows a death in front of people: they see it (and show it) before the card comes up
+  function aftermath(at, w, title, lines) {
+    const done = () => { GW.setMode("card"); GW.ui.openCard(title, lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } }); };
+    const near = GW.people.actors.some(a => a.model && !(a.hidden > 0) && Math.hypot(a.pos.x - at.x, a.pos.z - at.z) < 24);
+    if (!near) return done();
+    GW.people.react(at, w ? w.students : []);
+    GW.setMode("busy");
+    // the camera stands back so you can see them
+    GW.cam.dist = Math.max(GW.cam.dist, 6); GW.cam.pitch = Math.max(GW.cam.pitch, 0.42);
+    setTimeout(done, 2600);
+  }
+
   // ---------- You, with the knife ----------
   // after "Do it" in a conversation: the struggle decides
   api.attack = function (a) {
@@ -166,8 +178,7 @@ GW.blood = (function () {
     else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
     else lines.push(L().unseen);
     lines.push(L().bloodHint);
-    GW.setMode("card");
-    GW.ui.openCard("", lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
+    aftermath(rec, w, "", lines);
   }
   function botched(a, w, first) {
     const st = a.st, b = GW.talk.bond(a.id);
@@ -217,8 +228,7 @@ GW.blood = (function () {
         if (w.staff) lines.push(L().staffSaw);
         else if (w.students.length) lines.push(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"));
         else lines.push(L().fellUnseen);
-        GW.setMode("card");
-        GW.ui.openCard("", lines, { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
+        aftermath(rec, w, "", lines);
       },
     });
   };
@@ -236,9 +246,7 @@ GW.blood = (function () {
     GW.state.merit -= 3;
     found(c, clean ? undefined : "quiet");
     if (!clean) S().pending.push({ kind: "arrest", caseId: c.id, at: now() + 10 });
-    GW.setMode("card");
-    GW.ui.openCard("The ring", [(clean ? L().ringClean : L().ringSeen).replace(/\{s\}/g, st.first), "Blade " + me + " against " + st.skills.blade + ". −3 merit."],
-      { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
+    aftermath(rec, { students: crowd }, "The ring", [(clean ? L().ringClean : L().ringSeen).replace(/\{s\}/g, st.first), "Blade " + me + " against " + st.skills.blade + ". −3 merit."]);
   }
 
   // ---------- Poison ----------
