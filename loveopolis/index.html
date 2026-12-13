@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261212223729';
+window.LW_BUILD = '20261213011420';
 </script>
 <script>
 window.__A = [];
@@ -1690,7 +1690,7 @@ const LIST = [
   c('bobo_e', 'Bobo', 'neutral', 'F', P(0), 2, 4, [], { dexOff: true, story: true, art: 'bobo', onDie: 'bobosplit', text: 'Bun Split: when Bobo dies, Little Bobos pop out beside him.' }),
   c('bobo_big', 'Big Bobo', 'neutral', 'F', P(0), 2, 7, ['rooted'], { dexOff: true, story: true, art: 'bobo', artK: 1.2 }),
   // Spored Willow as a boss (story only): she cuddles back.
-  c('willow_boss', 'Spored Willow', 'rabbit', 'F', P(0), 2, 9, ['sporecast'], { story: true, onTurn: 'willowheal', text: 'Bad Medicine: at the end of each enemy turn, she heals every other enemy card by 1.' }),
+  c('willow_boss', 'Spored Willow', 'rabbit', 'F', P(0), 2, 9, ['sporecast'], { story: true, dexOff: true, onTurn: 'willowheal', text: 'Bad Medicine: at the end of each enemy turn, she heals every other enemy card by 1.' }),
   c('bobo_steam', 'Steamy Bobo', 'neutral', 'F', P(0), 1, 3, ['thorns'], { dexOff: true, story: true, art: 'bobo', artK: 0.75, text: 'Fresh out of the steamer: too hot to touch.' }),
 
   // ---------- Fungus (enemy-only) ----------
@@ -1918,7 +1918,7 @@ function storyEased(id) {
 // have one or two solutions and no quicker win.
 // Card specs: an id, 'inf:id' for an infected enemy, 'id@3' to start on 3 health. PLACEHOLDER names and hints.
 const WALL = 'fruiting_wall', HERON = 'inf:tall_heron';
-const PUZZLE_TIERS = ['Beginner', 'Easy', 'Medium', 'Hard', 'Fiendish', 'Diabolical'];
+const PUZZLE_TIERS = ['Beginner', 'Easy', 'Medium', 'Hard', 'Fiendish', 'Diabolical', 'Impossible'];   // Impossible: opens at the desert toads' village
 const PUZZLES = [
   // ----- Easy -----
   { id: 'gap', name: 'Mind the Gap', tier: 0, f: 'frog', scale: 2, energy: 3, hand: ['bullfrog_bruiser', 'glider_frog'], enemy: ['husk', null, 'husk', 'tall_heron'],
@@ -2008,6 +2008,20 @@ const PUZZLES = [
     hint: 'Snap on turn 1 and again on turn 2. Lane 3 will need a new frog on each of the last two turns.' },
   { id: 'wait', name: 'Wait for It', tier: 5, turns: 4, f: 'frog', leader: 'frog_warden', scale: 1, energy: 1, terrain: ['pond', 'plain', 'fog', 'plain'], board: ['tree_frog', 'tadpole~1', 'croaker', 'lily_pad'], hand: ['tongue_snapper', 'burrowing_toad', 'tongue_master', 'tree_frog'], enemy: [WALL, 'rooted_stalk', 'husk', 'sporeling'], queue: [null, WALL, WALL, 'badger'],
     hint: 'On turn 1 the best move is no move at all.' },
+  // Impossible: the last tier, built from what Data found in the desert sand. Each one turns on a different friend's move.
+  // PLACEHOLDER and mine: the six names and hints.
+  { id: 'musical', name: 'Musical Chairs', tier: 6, turns: 3, f: 'rabbit', leader: 'rabbit_sage', scale: 2, terrain: ['plain', 'plain', 'plain', 'plain'], board: ['martyr_bunny', null, null, null], hand: ['iron_lop', 'fat_rabbit', 'thumper', 'iron_lop'], draws: [['kit'], ['hedgehog']], discard: ['moorhen'], enemy: ['inf:spiteful_mouse', 'toxic_toadstool', 'rooted_stalk', 'inf:hedgehog'], queue: [null, null, null, 'thorncap'],
+    hint: 'Flopsy moves the Martyr Bunny before anyone is given up. Two rabbits come and go in lane 1 on turn 1.' },
+  { id: 'finders', name: 'Finders Keepers', tier: 6, turns: 3, f: 'mouse', leader: 'mouse_warden', scale: -3, scraps: 2, terrain: ['plain', 'plain', 'clutter', 'plain'], board: ['hedgehog', null, null, 'cellar_mouse'], hand: ['moorhen', 'crumb', 'moorhen', 'grave_digger', 'hoarder'], discard: ['grave_digger', 'scavenger', 'chupi'], enemy: ['badger', 'toxic_toadstool', 'inf:tall_heron', 'husk'], queue: ['husk@1', 'inf:hare_brawler', null, 'fruiting_wall'],
+    hint: 'Tandy & Maus dig on turn 1, and not for the biggest card in the pile. One Crumb goes down first.' },
+  { id: 'caboodle', name: 'Kit and Caboodle', tier: 6, turns: 1, f: 'rabbit', leader: 'rabbit_warden', scale: -1, terrain: ['plain', 'plain', 'plain', 'mud'], board: ['bunny_scout', null, 'hare_brawler', null], hand: ['offering_keeper', 'lop_guard', 'jack_lancer', 'warren_rally', 'owl'], enemy: ['husk@1', 'husk', 'husk@1', 'fruiting_wall'],
+    hint: 'Rae calls up the Kits, and they don\'t stay long. The Hare Brawler goes first.' },
+  { id: 'lives', name: 'Nine Lives', tier: 6, turns: 3, f: 'mouse', leader: 'mouse_sage', scale: -1, scraps: 3, terrain: ['plain', 'plain', 'plain', 'plain'], board: [null, 'thimble_knight', 'thimble_knight', 'crumb'], hand: ['cellar_mouse', 'badger', 'crumb'], draws: [['scavenger'], ['crumb']], discard: ['tandy_maus'], enemy: ['inf:tall_heron', 'thorncap', 'inf:hare_brawler', 'inf:tall_heron'], queue: [null, 'sporeling', null, 'badger'],
+    hint: 'Play almost nothing on turn 1. Ratty saves his trick for turn 2, and for the Scavenger.' },
+  { id: 'hatch', name: 'Hatch Plan', tier: 6, turns: 4, f: 'frog', leader: 'frog_sage', scale: -2, energy: 1, terrain: ['plain', 'plain', 'mud', 'plain'], board: ['egg_cluster~1', 'tadpole~1', 'tadpole', 'poison_lancer'], hand: ['spawnpool', 'tree_frog', 'croaker', 'lily_pad_sage', 'poison_lancer'], draws: [['pond_guard'], ['burrowing_toad'], ['tadpole']], discard: ['sparrow', 'croaker', 'pond_guard'], enemy: ['thorncap', 'rooted_stalk', 'inf:hare_brawler', 'spore_lancer'], queue: [null, 'spore_lancer', 'thorncap', null],
+    hint: 'Turn 1: Fraggle\'s move, and nothing else. The egg is in more of a hurry than you are.' },
+  { id: 'rockroll', name: 'Rock and Roll', tier: 6, turns: 3, f: 'mouse', leader: 'mouse_champion', scale: 1, scraps: 4, terrain: ['clutter', 'plain', 'plain', 'plain'], board: [null, null, null, 'crumb'], hand: ['spiteful_mouse', 'sparrow', 'cellar_mouse'], draws: [['spiteful_mouse']], discard: ['crumb'], enemy: ['inf:tall_heron', 'rooted_stalk', 'fruiting_wall', 'fruiting_wall'], queue: ['beetle_knight', null, 'creeping_mold', null],
+    hint: 'Chupi\'s boulder clears the middle, but only once your mice are already standing in front of it.' },
 ];
 
 return {CVLOST, SIGILS, TERRAIN, CARDS, FACTIONS, SIDE_DECKS, HEARTS_MAX, LEADERS, STARTERS, ENEMIES, STORY_STARTERS, storyEased, PUZZLE_TIERS, PUZZLES};
@@ -4260,7 +4274,7 @@ const REWARD = { gold: { Easy: 20, Normal: 30, Hard: 45, Boss: 80, 'Boss (hard)'
 const calmUI = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function rollReward() {
   // a story battle can fix its reward (the early fights: gold, and one guaranteed pack in the middle)
-  const m = story && story.reward ? story.reward : cfg.rewardMode;
+  const r = story && story.reward, m = (typeof r === 'function' ? r() : r) || cfg.rewardMode;   // a function: decided by how the game went
   if (m === 'none') return { type: 'none' };   // the prize comes after the game (a card given in the story)
   if (m === 'spore') { const before = giveSpore(); return { type: 'pack', faction: 'spore', before }; }   // a memory laid to rest
   const pack = m === 'pack' || (m !== 'gold' && m !== 'ultra' && Math.random() < REWARD.packChance);
@@ -7297,9 +7311,17 @@ function findPath(x0, y0, x1, y1) {
   }
   return out;
 }
+// the nearest open spot to (x, y) for a scripted walk to end on, so a fan of friends never lands one inside a rock or a stall
+function freeNear(x, y, r = 48) {
+  if (!wblocked(x, y, null)) return [x, y];
+  for (let d = 4; d <= r; d += 4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.7; if (!wblocked(px, py, null)) return [px, py]; }
+  return [x, y];
+}
 function walkTo(e, x, y, opts = {}) {
   const sp = opts.speed || e.speed;
-  const route = opts.direct ? [[x, y]] : findPath(e.x, e.y, x, y);
+  // a scene's straight-line walk still goes round a wall in the way (if both ends are clear: walks into the sea, off the
+  // map's edge or through a door that is shut on purpose keep their straight line); opts.through keeps it straight regardless
+  const route = opts.direct && (opts.through || wblocked(e.x, e.y, null) || wblocked(x, y, null)) ? [[x, y]] : findPath(e.x, e.y, x, y);
   let leg = 0, stuck = 0, t = 0;
   const limit = Math.hypot(x - e.x, y - e.y) / sp * 2.5 + 2.5;
   e.scripted = (e.scripted || 0) + 1; e.wander = null;
@@ -7722,7 +7744,11 @@ function wtick(now) {
       // when Rosie doubles back the path folds over itself: never walk into whoever is ahead
       const sp = Math.max(gg.speed, me.speed) * (d > 30 ? 1.35 : 1.05), st = Math.min(d, sp * dt);
       const close = d > 0 && Math.hypot(ahead.x - (gg.x + dx / d * st), ahead.y - (gg.y + dy / d * st)) < Math.min(18, Math.hypot(ahead.x - gg.x, ahead.y - gg.y));
-      if (d > 1.5 && !close) {
+      // nor onto anyone else in the party (or Rosie): they settle side by side rather than stacked, but give way after a moment so nobody gets stuck
+      const nx = d > 0 ? gg.x + dx / d * st : gg.x, ny = d > 0 ? gg.y + dy / d * st : gg.y;
+      const crowd = d > 0 && [me].concat(party).some(o => o && o !== gg && o !== ahead && !o.hidden && Math.abs(o.x - nx) < 14 && Math.abs(o.y - ny) < 8 && Math.hypot(o.x - nx, o.y - ny) < Math.hypot(o.x - gg.x, o.y - gg.y));
+      gg.crowdT = crowd ? (gg.crowdT || 0) + dt : 0;
+      if (d > 1.5 && !close && !(crowd && gg.crowdT < 0.6)) {
         gg.x += dx / d * st; gg.y += dy / d * st;
         if (!gg.trail) gg.trail = [];
         const tl = gg.trail[gg.trail.length - 1];
@@ -9338,7 +9364,7 @@ async function enterForest(where) {
   if (SV.step === 'north') { SV.step = 'forest'; ssave(); }
   playMusic('forest'); camFree();
   await fade(0, 800);
-  if (!top && !nth) await Promise.all([walkTo(W.rosie, x0, y0 - 50, { speed: 70, direct: true }), W.buddy ? walkTo(W.buddy, x0 + 4, y0 - 26, { speed: 70, direct: true }) : null]);
+  if (!top && !nth) await walkInParty(x0, y0, 50);
   if (nth) await walkTo(W.rosie, x0, y0 + 60, { speed: 70, direct: true });
   if (!SV.forestSeen) await sceneReveal();
   W.rosie.trail = []; W.follow = true; W.control = true;
@@ -9610,7 +9636,7 @@ async function enterDeep(where) {
   playMusic('forest'); camFree();
   await fade(0, 800);
   if (hill) await walkTo(W.rosie, x0, y0 + 26, { speed: 70, direct: true });
-  else await Promise.all([walkTo(W.rosie, x0, y0 - 50, { speed: 70, direct: true }), W.buddy ? walkTo(W.buddy, x0 + 4, y0 - 26, { speed: 70, direct: true }) : null]);
+  else await walkInParty(x0, y0, 50);
   if (!SV.deepSeen) {
     await say([R('worried', 'The spores are even thicker out here...'),
       FR('alarm', 'And look at the poor trees. Everything\'s gone all purple and fuzzy.'),
@@ -9792,7 +9818,7 @@ async function enterDen(where) {
   playMusic(SV.rae ? 'burrow' : 'spore'); camFree();
   await fade(0, 800);
   if (top) await walkTo(W.rosie, x0, y0 + 40, { speed: 70, direct: true });
-  else await walkTo(W.rosie, x0, y0 - 60, { speed: 70, direct: true });
+  else await walkInParty(x0, y0, 60);
   W.rosie.trail = []; W.follow = true; W.control = true;
   setObjective(objectiveNow());
   W.busy = 0;
@@ -10459,6 +10485,13 @@ async function lookGate() {
   await say([R('think', 'A web of spores, right across the stairs. It\'s pulsing, like the one over the burrow.'),
     W.buddy ? FR('alarm', 'Then I dare say it will let go in the same way: once every poor spored soul on this mountain is themselves again.') : null]);
 }
+// In from the bottom edge of a map: Rosie walks up, and the whole party after her two by two, in the order they follow her
+// (not only the first of them, leaving the rest standing past the edge of the map until she moves).
+function walkInParty(x0, y0, up) {
+  const party = [W.george || W.buddy, W.buddy4, W.buddy8, W.buddy2, W.buddy7, W.buddy9, W.buddy3, W.buddy5, W.buddy6].filter(e => e && !e.hidden && !e.bench);
+  return Promise.all([walkTo(W.rosie, x0, y0 - up, { speed: 70, direct: true }),
+    ...party.map((e, i) => walkTo(e, ...freeNear(x0 + (i % 2 ? -11 : 11), y0 - up + 24 + Math.floor(i / 2) * 13), { speed: 70, direct: true }).then(() => { e.dir = 0; e.moving = false; }))]);
+}
 async function enterMountain(where) {
   W.busy = 1; W.control = false;
   WD.fade.style.transition = 'none'; WD.fade.style.background = '#000'; WD.fade.style.opacity = 1;
@@ -10476,7 +10509,7 @@ async function enterMountain(where) {
   if (SV.step !== 'mountain') { SV.step = 'mountain'; ssave(); }
   playMusic(areaSong()); camFree();
   await fade(0, 800);
-  await Promise.all([walkTo(W.rosie, x0, y0 - 56, { speed: 70, direct: true }), W.buddy ? walkTo(W.buddy, x0 + 5, y0 - 30, { speed: 70, direct: true }) : null]);
+  await walkInParty(x0, y0, 56);
   if (!SV.mountSeen) await sceneMountArrive();
   W.rosie.trail = []; W.follow = true; W.control = true;
   setObjective(objectiveNow());
@@ -10487,6 +10520,9 @@ async function enterMountain(where) {
 async function sceneMountArrive() {
   const ro = W.rosie, fg = W.ents.find(e => e.id === 'fraggle'), gang = W.ents.filter(e => e.gang), [sx, sy] = MOUNT.summit;
   setObjective('');
+  // a few more steps up the path first, so the camera can come up off the bottom of the map and nobody talks from behind the box
+  W.follow = true; await walkTo(ro, ro.x, ro.y - 110, { speed: 70, direct: true }); ro.dir = 0; W.follow = false;
+  await camTo(ro.x, ro.y + 40, 500);
   await say([R('think', 'A mountain. If George came this way, he went up.'), FR('happy', 'Goodness, what a climb. I do hope there are stairs.')]);
   await wsleep(300);
   blip(660, 0.1, 0.04, 'triangle'); setTimeout(() => blip(523, 0.18, 0.04, 'triangle'), 110);
@@ -10963,7 +10999,7 @@ async function sceneChupi() {
   // the others come up, now that nothing is rolling down
   const party = [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy6, W.buddy7, W.buddy8, W.buddy9].filter(Boolean), rx = E.ramps[NT - 2][0] * TS + 16;
   party.forEach((e, i) => { e.talkAlways = false; e.x = rx; e.y = eastY(NT - 2) + 20 + i * 8; e.trail = []; e.dir = 4; });
-  await Promise.all(party.map((e, i) => walkTo(e, rx, top + 56, { speed: 110, direct: true }).then(() => walkTo(e, sx + [-44, 52, -70, 78, -96, 104][i], top + 52 + (i % 2) * 6, { speed: 110, direct: true })).then(() => { faceTo(e, ch); e.moving = false; })));
+  await Promise.all(party.map((e, i) => walkTo(e, ...freeNear(rx, top + 56), { speed: 110, direct: true }).then(() => walkTo(e, ...freeNear(sx + [-44, 52, -70, 78, -96, 104][i], top + 52 + (i % 2) * 6), { speed: 110, direct: true })).then(() => { faceTo(e, ch); e.moving = false; })));
   const fr = W.buddy, ra = W.buddy2, tm = W.buddy3, fg = W.buddy4;
   faceTo(ch, ro);
   await say([fr ? FR('happy', 'The boulders have stopped, so up we came. I say! And who might this be?') : null,
@@ -11288,7 +11324,7 @@ async function sceneFlopsyJoin(fl) {
   // the others come wading in, now that there is nobody left to frighten
   const party = [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6].filter(Boolean);
   party.forEach(e => { e.talkAlways = false; e.trail = []; });
-  await Promise.all(party.map((e, i) => walkTo(e, ro.x + [-34, 40, -58, 64, -82, 88][i], ro.y + 14 + (i % 2) * 8, { speed: 150, direct: true }).then(() => { faceTo(e, fl); e.moving = false; })));
+  await Promise.all(party.map((e, i) => walkTo(e, ...freeNear(ro.x + [-34, 40, -58, 64, -82, 88][i], ro.y + 14 + (i % 2) * 8), { speed: 150, direct: true }).then(() => { faceTo(e, fl); e.moving = false; })));
   const fr = W.buddy, ra = W.buddy2, tm = W.buddy3, fg = W.buddy4, ch = W.buddy5;
   if (ra) { hop(ra, 12); faceTo(fl, ra); }
   await say([ra ? RA('FLOPSY!', { shake: 2 }) : null,
@@ -12203,6 +12239,23 @@ function desertTick(dt) {
     if (!q.cool && Math.hypot(ro.x - q.x, (ro.y - q.y) * 1.3) < 13) { toadAmbush(q).catch(err => console.error(err)); return; }
   }
   if (!SV.toadsSeen && Math.hypot(ro.x - D.village[0], ro.y - D.village[1]) < D.vr - 46) { W.busy++; sceneToads().catch(err => console.error(err)).finally(unbusy); }
+  // Data, by the pond, with the last tier of puzzles: once the others are done, she calls Rosie over
+  if (SV.toadsSeen && !SV.pzFinalSeen && SV.tandy && W.control && !W.busy && !W.talking && !W.menu) {
+    const d = W.ents.find(e => e.id === 'puzzler');
+    if (d && Math.hypot(ro.x - d.x, ro.y - d.y) < 170 && pzBeforeFinal()) { W.busy++; dataCallOver(d).catch(err => console.error(err)).finally(unbusy); }
+  }
+}
+async function dataCallOver(d) {
+  const ro = W.rosie;
+  W.control = false; W.follow = false; ro.moving = false;
+  emote(d, '!', 900); hop(d, 10); blip(880, 0.08, 0.04, 'square'); setTimeout(() => blip(1175, 0.1, 0.04, 'square'), 110);
+  faceTo(ro, d);
+  await say([DT('ROSIE! Over here! Over HERE!')]);   // PLACEHOLDER and mine
+  await walkTo(ro, d.x + (ro.x < d.x ? -34 : 34), d.y + 26, { speed: 100 });
+  faceTo(ro, d); hop(d, 6);
+  await dataFinal();
+  ro.trail = []; W.follow = true; W.control = true; setObjective(objectiveNow());
+  openPuzzles();
 }
 async function stormWarn() {
   W.busy++;
@@ -12276,7 +12329,7 @@ async function enterDesert(from) {
   const gx = (D.gate[0] + D.gate[1]) / 2, x0 = atT ? D.temple[0] : atN ? gx : atV ? 1040 : D.route[0][0], y0 = atT ? D.temple[1] + 20 : atN ? 12 : atV ? 452 : D.h - 10;
   makeRosie(x0, y0); W.rosie.dir = atT || atN ? (atN ? 4 : 0) : 4;
   const ro = W.rosie;
-  [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.x = x0 + (i % 2 ? -1 : 1) * (atT ? 4 : 10 + i * 3); e.y = atT ? y0 - 4 : atN ? y0 - 4 - i * 2 : y0 + 14 + i * 5; e.dir = atT ? 0 : 4; e.trail = []; } });
+  [W.buddy, W.buddy2, W.buddy3, W.buddy4, W.buddy5, W.buddy6, W.buddy7, W.buddy8, W.buddy9].forEach((e, i) => { if (e) { e.x = x0 + (i % 2 ? -1 : 1) * (atT ? 4 : atN || atV ? 10 + i * 3 : 6); e.y = atT ? y0 - 4 : atN ? y0 - 4 - i * 2 : atV ? y0 + 14 + i * 5 : y0 + 12 + i * 9; e.dir = atT ? 0 : 4; e.trail = []; } });   // up from the shore: in single file on the narrow road
   makeDesertFolk(); desertLooks();
   W.props.forEach(p => { if (p.wprints) p.hide = !SV.geckoRan; });
   // the humps in the sand: one for each toad still under it
@@ -12555,7 +12608,9 @@ async function talkGuard(e) {
   await say([V(e, 'pos', f.line, { foe: true })]);
   e.jitter = 0;
   if (await choose('Play the ' + f.name + ' for the door?', ['Play', 'Not yet'])) return;
-  const res = await fight({ enemy: f.enemy, loseEnds: true, loseSub: 'The whole chamber begins to shake...', note: leaderNote() || duoGoneNote() });
+  // won with a deck of another kind, the keeper isn't freed (the temple shakes them out), so it pays nothing either: no farming the same keeper
+  const res = await fight({ enemy: f.enemy, loseEnds: true, loseSub: 'The whole chamber begins to shake...', note: leaderNote() || duoGoneNote(),
+    reward: () => (s && s.p && (s.p.faction === f.own || !SV.decks.includes(f.own)) ? null : 'none') });
   const deck = storyLoad().deck, own = deck === f.own || !SV.decks.includes(f.own);
   if (res !== 'win' || !own) { await templeCollapse(e, res === 'win'); return; }
   e.flash = 1; e.flashCol = '#fff6e4';
@@ -12986,7 +13041,7 @@ async function sceneCollapse() {
   const x1 = gpathX(G.h - 230), y1 = G.h - 230;
   camTo(x1, y1 + 40, 10);
   await fade(0, 900);
-  await Promise.all([walkTo(ro, x1, y1, { speed: 80, direct: true })].concat(party.map((e, i) => walkTo(e, x1 + [-26, 26, -42, 42, 0, -14, 14, -30][i], y1 + 26 + (i > 1 ? 16 : 0), { speed: 80, direct: true }))));
+  await Promise.all([walkTo(ro, x1, y1, { speed: 80, direct: true })].concat(party.map((e, i) => { const y = y1 + 22 + Math.floor(i / 2) * 13; return walkTo(e, gpathX(y) + [-17, 17, -23, 23, -9, 9, -19, 19, 0][i], y, { speed: 80, direct: true }); })));   // two by two down the narrow road
   ro.dir = 4; party.forEach(e => { e.dir = 4; });
   await say([R('happy', 'Grass! And trees! I never thought I\'d be so pleased to see a tree.'),
     fr ? FR('happy', 'No more sand in one\'s shoes. I could weep. If I had shoes.') : null,
@@ -13151,7 +13206,7 @@ async function sceneLabWake() {
   const sp = mkEnt({ id: 'burst', kind: 'npc', name: 'Spored Hare', sp: 'rabbit', x: hx - 30, y: hy, art: villagerArt('rabbit', 'cocoa', 'purple'), pos: 1, speed: 120, scripted: true, solid: false });
   W.ents.push(sp);
   playMusic('boss');
-  const back = walkTo(wl, cx, cy - 28, { speed: 110, direct: true }).then(() => walkTo(wl, cx + 42, cy - 16, { speed: 110, direct: true }));
+  const back = walkTo(wl, cx + 44, cy + 6, { speed: 110, direct: true });   // round to the far side of the cot (behind it was the wall)
   await camTo(cx - 20, cy + 40, 600);
   for (const [x, y] of inW) await walkTo(sp, x, y, { speed: 150, direct: true });
   await walkTo(sp, stop[0], stop[1], { speed: 150, direct: true });
@@ -13183,7 +13238,7 @@ async function sceneLabWake() {
   for (const [x, y] of inW.slice().reverse().concat([[hx - 30, hy]])) await walkTo(sp, x, y, { speed: 140, direct: true });
   W.ents = W.ents.filter(e => e !== sp);
   // the others: gone
-  await walkTo(ro, L.halls[0][2] + 6, (L.halls[0][1] + L.halls[0][3]) / 2, { speed: 100, direct: true });
+  await walkTo(ro, L.halls[0][2] + 6, L.halls[0][3] - 14, { speed: 100, direct: true });
   await Promise.all([walkTo(ro, 400, 840, { speed: 100 }), walkTo(wl, 430, 830, { speed: 100 })]);
   camTo(400, 876, 600); ro.dir = 4; wl.dir = 4;
   await say([R('scared', 'Friggle? Rae? Everyone?! They were right here!'),
@@ -13225,7 +13280,10 @@ async function labRescue(e) {
   await setPossessed(e, false, 900);
   await say([V(e, 'alarm', K.freed[0])]); hop(e, 8);
   await say([V(e, 'happy', K.freed[1])]);
-  await walkTo(e, e.x + (f === 'mouse' ? 30 : -30), e.y + 30, { speed: 80, direct: true });
+  // the keeper steps well aside and Rosie steps back into the open, so the friends have room to come out of the narrow hall
+  { const [gx, gy] = LAB.wings[f].guard, side = f === 'mouse' ? 1 : -1;
+    await Promise.all([walkTo(e, gx + side * 50, gy + 40, { speed: 80, direct: true }),
+      walkTo(ro, gx - side * 18, gy + (f === 'rabbit' ? 46 : 58), { speed: 80, direct: true }).then(() => { ro.dir = 0; })]); }
   e.home = { x: e.x, y: e.y }; e.talk = async k => { hop(k, 6); await say([V(k, 'happy', K.freed[1])]); };
   // the wall of spores melts away
   const web = W.props.find(p => p.web === f);
@@ -13235,7 +13293,14 @@ async function labRescue(e) {
   SV.labSaved = (SV.labSaved || []).concat([f]); W.labGate[f] = false;
   const caps = W.ents.filter(c => c.cap === f);
   await wsleep(400);
-  await Promise.all(caps.map((c, i) => walkTo(c, ro.x + (i - (caps.length - 1) / 2) * 30, ro.y - 34 - (i % 2) * 8, { speed: 130, direct: true }).then(() => { faceTo(c, ro); hop(c, 8); })));
+  // out through the middle of the doorway one at a time (two abreast, they brushed the door frame), then up to Rosie
+  await Promise.all(caps.map(async (c, i) => {
+    await wsleep(i * 330);
+    await walkTo(c, wx, wy - 22, { speed: 130, direct: true });
+    await walkTo(c, wx, LAB.wings[f].guard[1] + 20, { speed: 130, direct: true });
+    await walkTo(c, ro.x + (i - (caps.length - 1) / 2) * 42, ro.y - (f === 'rabbit' ? 27 : 28) - (i % 2) * 3, { speed: 130, direct: true });   // fanned out in front of her
+    faceTo(c, ro); hop(c, 8);
+  }));
   faceTo(ro, caps[0] || e); await camTo(ro.x, ro.y + 30, 500);
   const wl = W.buddy9;
   const has = k => caps.some(c => c.id === 'cap_' + k);
@@ -14073,7 +14138,7 @@ function debugSave(k) {
     sv.unlocks.leaders = ['frog_warden', 'rabbit_warden'];
   }
   if (past('city')) { Object.assign(sv, { citySeen: true }); sv.decks = ['frog', 'rabbit', 'mouse']; gold -= 50; }
-  if (past('tandy')) { Object.assign(sv, { tandyMet: true, tandy: true, dataMet: true, step: 'city' }); win(lv('data_bot'), 'gold'); sv.unlocks.leaders = ['frog_warden', 'rabbit_warden', 'mouse_warden']; }
+  if (past('tandy')) { Object.assign(sv, { tandyMet: true, tandy: true, dataMet: true, step: 'city' }); win(lv('data_bot'), null, 'mouse'); sv.unlocks.leaders = ['frog_warden', 'rabbit_warden', 'mouse_warden']; }
   if (past('mountain')) sv.step = 'mountain';
   if (past('fraggle')) {
     Object.assign(sv, { mountSeen: true, metFraggle: true, fraggleFrogs: true, fraggleSeen: true, fraggle: true, step: 'city' });
@@ -14297,7 +14362,7 @@ function debugStart(k) {
   runFrom(k);
 }
 
-window.LW = { placeKaabi: () => placeKaabi(), KAABI_DISHES, kbS: () => kbS(), openKaabi: () => openKaabi(), grabIngredient: () => grabIngredient(), talkKaabi: e => talkKaabi(e), enterGlen: f => enterGlen(f), enterLab: f => enterLab(f), get LAB() { return LAB; }, get GLEN() { return GLEN; }, labLeft: () => labLeft(), LAB_WING, sceneGeorgeLab: () => sceneGeorgeLab(), labGates: () => labGates(), decksNow: () => decksNow(), leaderLocked: k => leaderLocked(k), willowArt: () => willowArt(), sceneBobo: () => sceneBobo(), boboSetup, nearWhirl, BOBO_AT, KONEKO_STOPS, konekoSpot, talkKoneko: () => talkKoneko(), sceneKoneko: () => sceneKoneko(), get KNS() { return KNS; }, refreshBattle: () => { refreshUI(); sync(); }, sporeBackfill, packsOf: f => packCount(f), rollPackTest: f => rollPack(f), giveSpore: () => giveSpore(), SONGS, songLengths, songOf, areaSong, get music() { return music && music.name; }, musicRender: (n, sec) => musicRender(n, sec), cardReveal: (i, o) => cardReveal(i, o), MEMORIES, memoryHere, fluteButton: () => fluteButton(), placePondGecko, get POND_GECKO() { return POND_GECKO; }, enterDen: w => enterDen(w), enterTemple2: f => enterTemple(f), TRIALS, openTrials: a => openTrials(a), get TS() { return TRS; }, makeChief, TEMPLE, TEMPLE_GUARDS, enterTemple: f => enterTemple(f), sceneMemory: () => sceneMemory(), playFlute: n => playFlute(n), towerShot: f => towerShot(f), picture, towerPicture, DESERT, DESERT_TOADS, desertOff, enterDesert: f => enterDesert(f), OCEAN, PIRATES, oceanGame: d => oceanGame(d), get mini() { return W.mini; }, crossOcean: (d, s) => crossOcean(d, s), enterFar: f => enterFar(f), FAR, farShore, enterBeach: f => enterBeach(f), BEACH, beachShore, CATCHES, FISH_RULES, BEACH_FOLK, goFish: () => goFish(), sceneDucky: () => sceneDucky(), enterField: w => enterField(w), FIELD, FLOPSY_RULES, wheatIn, sceneFlopsyCatch: () => sceneFlopsyCatch(), partySync, PALS, EAST, EAST_RULES, enterEast: () => enterEast(), eastWalk, boulderHit: b => boulderHit(b), sceneChupi: () => sceneChupi(), dataPrizes: () => dataPrizes(), dataUnlocks: () => dataUnlocks(), puzzleOpen: i => puzzleOpen(i), talkPuzzler: e => talkPuzzler(e), W, MOUNT, NAV, wblocked, enterMountain, tunnel, villagerArt, say, sceneTandy: d => sceneTandy(d), tmArt: () => tmArt(), get SV() { return SV; }, DT: (t, o) => DT(t, o), get DATA_LINES() { return DATA_LINES; }, dataChat: () => dataChat(), openPuzzles: (at, why) => openPuzzles(at, why), playPuzzle: i => playPuzzle(i), get PZ() { return PZ; }, PUZZLES, swissToStall, placeSwiss, walkTo, setMap, MAPS, enterCity, CITY, cityRoad, openShop: () => openShop(), gold: n => { cfg.purse = n; save(); }, get SH() { return SH; }, enterForest, enterTownLate, sceneFarewell, FOREST, fpathX, DEEP, dpathX, CAVES, enterDeep, enterBurrow, enterDen, cleared, storyDeck, storyLeader, debugSave, debugStart, FOLK, fight, TOWN, doorOf, findPath, wblocked, tutorialCoach, allCardIds: () => Object.keys(CARDS).filter(id => !["T"].includes(CARDS[id].rarity)),
+window.LW = { view: () => [W.cam.x, W.cam.y, WVW, WVH], dexSim: { rollPack: f => rollPack(f), dexList: () => dexList(), dexGot: id => dexGot(id), ultraLeft: () => ultraLeft(), get cfg() { return cfg; }, setSV: v => { SV = v; }, debugSave: k => debugSave(k), SV0: () => SV0() }, inter: () => interactables(), objectiveNow: () => objectiveNow(), placeKaabi: () => placeKaabi(), KAABI_DISHES, kbS: () => kbS(), openKaabi: () => openKaabi(), grabIngredient: () => grabIngredient(), talkKaabi: e => talkKaabi(e), enterGlen: f => enterGlen(f), enterLab: f => enterLab(f), get LAB() { return LAB; }, get GLEN() { return GLEN; }, labLeft: () => labLeft(), LAB_WING, sceneGeorgeLab: () => sceneGeorgeLab(), labGates: () => labGates(), decksNow: () => decksNow(), leaderLocked: k => leaderLocked(k), willowArt: () => willowArt(), sceneBobo: () => sceneBobo(), boboSetup, nearWhirl, BOBO_AT, KONEKO_STOPS, konekoSpot, talkKoneko: () => talkKoneko(), sceneKoneko: () => sceneKoneko(), get KNS() { return KNS; }, refreshBattle: () => { refreshUI(); sync(); }, sporeBackfill, packsOf: f => packCount(f), rollPackTest: f => rollPack(f), giveSpore: () => giveSpore(), SONGS, songLengths, songOf, areaSong, get music() { return music && music.name; }, musicRender: (n, sec) => musicRender(n, sec), cardReveal: (i, o) => cardReveal(i, o), MEMORIES, memoryHere, fluteButton: () => fluteButton(), placePondGecko, get POND_GECKO() { return POND_GECKO; }, enterDen: w => enterDen(w), enterTemple2: f => enterTemple(f), TRIALS, openTrials: a => openTrials(a), get TS() { return TRS; }, makeChief, TEMPLE, TEMPLE_GUARDS, enterTemple: f => enterTemple(f), sceneMemory: () => sceneMemory(), playFlute: n => playFlute(n), towerShot: f => towerShot(f), picture, towerPicture, DESERT, DESERT_TOADS, desertOff, enterDesert: f => enterDesert(f), OCEAN, PIRATES, oceanGame: d => oceanGame(d), get mini() { return W.mini; }, crossOcean: (d, s) => crossOcean(d, s), enterFar: f => enterFar(f), FAR, farShore, enterBeach: f => enterBeach(f), BEACH, beachShore, CATCHES, FISH_RULES, BEACH_FOLK, goFish: () => goFish(), sceneDucky: () => sceneDucky(), enterField: w => enterField(w), FIELD, FLOPSY_RULES, wheatIn, sceneFlopsyCatch: () => sceneFlopsyCatch(), partySync, PALS, EAST, EAST_RULES, enterEast: () => enterEast(), eastWalk, boulderHit: b => boulderHit(b), sceneChupi: () => sceneChupi(), dataPrizes: () => dataPrizes(), dataUnlocks: () => dataUnlocks(), puzzleOpen: i => puzzleOpen(i), talkPuzzler: e => talkPuzzler(e), W, MOUNT, NAV, wblocked, enterMountain, tunnel, villagerArt, say, sceneTandy: d => sceneTandy(d), tmArt: () => tmArt(), get SV() { return SV; }, DT: (t, o) => DT(t, o), get DATA_LINES() { return DATA_LINES; }, dataChat: () => dataChat(), openPuzzles: (at, why) => openPuzzles(at, why), playPuzzle: i => playPuzzle(i), get PZ() { return PZ; }, PUZZLES, swissToStall, placeSwiss, walkTo, setMap, MAPS, enterCity, CITY, cityRoad, openShop: () => openShop(), gold: n => { cfg.purse = n; save(); }, get SH() { return SH; }, enterForest, enterTownLate, sceneFarewell, FOREST, fpathX, DEEP, dpathX, CAVES, enterDeep, enterBurrow, enterDen, cleared, storyDeck, storyLeader, debugSave, debugStart, FOLK, fight, TOWN, doorOf, findPath, wblocked, tutorialCoach, allCardIds: () => Object.keys(CARDS).filter(id => !["T"].includes(CARDS[id].rarity)),
   // test hook: lay cards out big for a close look
   showCards(ids, z = 3) { let h = document.getElementById('cardsheet'); if (!h) { h = document.createElement('div'); h.id = 'cardsheet'; document.body.appendChild(h); }
     h.style.cssText = 'position:fixed;inset:0;z-index:999;background:#3b2a55;display:flex;flex-wrap:wrap;gap:' + (12 * z) + 'px;padding:' + (14 * z) + 'px;align-content:flex-start';
@@ -14790,9 +14855,17 @@ const dexGroup = d => d.spore ? 'spore' : d.faction;
 const DEX_RANK = { L: 0, R: 1, C: 2, T: 3 };
 const dexRank = d => d.unique ? 0 : (DEX_RANK[d.rarity] != null ? DEX_RANK[d.rarity] : 2);
 // dexOff: cards only the enemy plays (Bobo's own Bobos, Little Bobos included): only the Unique Bobo is listed
-const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f && !d.dexOff).map((d, i) => [d, i])
+// A pack Unique still waiting for art of its own can't be found yet (packs only hold Uniques with art), so it isn't listed
+// until it has some: the dex never asks for a card there is no way to get.
+const dexWaiting = d => d.unique && !d.story && !d.spore && !d.prize && !ART[d.id];
+const dexList = () => FACTION_ORDER.flatMap(f => Object.values(CARDS).filter(d => dexGroup(d) === f && !d.dexOff && !dexWaiting(d)).map((d, i) => [d, i])
   .sort((a, b) => dexRank(a[0]) - dexRank(b[0]) || a[1] - b[1]).map(x => x[0]));
-const dexGot = id => !!owned(id) || (SV.load && Object.values(SV.load.sideBy || {}).includes(id) && SV.decks.includes(CARDS[id].faction));
+// Got: in her collection or her story decks; a side deck she has unlocked (not only the one picked); and a card made in battle
+// (a Froglet, a Pond King) once she has seen it, since nobody can own one outright.
+const sideGot = id => { const d = CARDS[id], f = d.faction, i = (SIDE_DECKS[f] || []).findIndex(o => o.id === id);
+  return i >= 0 && SV.decks.includes(f) && (!i || ((SV.unlocks && SV.unlocks.sides) || []).includes(id)); };
+const dexGot = id => !!owned(id) || sideGot(id) || (SV.load && Object.values(SV.load.sideBy || {}).includes(id) && SV.decks.includes(CARDS[id].faction))
+  || (CARDS[id].rarity === 'T' && !!(cfg.seen && cfg.seen[id]));
 const dexSeen = id => dexGot(id) || !!(cfg.seen && (cfg.seen[id] || (CARDS[id].spore && CARDS[id].art && cfg.seen[CARDS[id].art])));
 // Little pixel badges (drawn as SVG squares so they stay crisp): a gold star for Uniques, a spotted toadstool for Spored.
 const pixSvg = (rows, pal) => {
@@ -15188,15 +15261,18 @@ const puzzleDone = id => (SV.puzzles || []).includes(id);
 // cleared for the first of them, up to all four for the last.
 const CITY_REGIONS = ['mountain', 'east', 'field', 'beach'];   // the four regions round the Big Cheese: each counts once its boss is beaten
 const regionsClear = () => CITY_REGIONS.filter(m => (SV.clean || []).includes(m)).length;
-const tierNeed = k => Math.max(0, k - (PUZZLE_TIERS.length - 5));
-const tierOpen = k => !!SV.pzAll || regionsClear() >= tierNeed(k);
+// The last tier, Impossible, is apart: it opens when Rosie reaches the toads' village in the desert, and Data calls her over.
+const PZ_FINAL = PUZZLE_TIERS.length - 1;
+const tierNeed = k => Math.max(0, k - 1);
+const tierOpen = k => !!SV.pzAll || (k === PZ_FINAL ? !!SV.toadsSeen : regionsClear() >= tierNeed(k));
+const pzBeforeFinal = () => PUZZLE_TIERS.every((_, k) => k === PZ_FINAL || tierDone(k));
 const tierDone = k => PUZZLES.filter(p => p.tier === k).every(p => puzzleDone(p.id));
 const puzzleOpen = i => !!PUZZLES[i] && tierOpen(PUZZLES[i].tier);
 // PLACEHOLDER prizes, one for finishing each tier, small at first: gold, card packs (shared out among her decks), and an
 // Ultra Rare pack for each of the last two tiers (gold in its place if there is no Unique left for it to hold).
-const PZ_PRIZES = [{ gold: 60 }, { packs: 1 }, { gold: 200 }, { packs: 3 }, { ultra: 1 }, { ultra: 1, gold: 500 }];
+const PZ_PRIZES = [{ gold: 60 }, { packs: 1 }, { gold: 200 }, { packs: 3 }, { ultra: 1 }, { ultra: 1, gold: 500 }, { side: 'pack_mouse' }];
 const PZ_ULTRA_ELSE = 600;
-const prizeName = z => [z.ultra ? 'an Ultra Rare pack' : '', z.packs ? (z.packs > 1 ? `${z.packs} card packs` : 'a card pack') : '', z.gold ? `${z.gold} gold` : ''].filter(Boolean).join(' and ');
+const prizeName = z => [z.side ? `the ${CARDS[z.side].name} side deck` : '', z.ultra ? 'an Ultra Rare pack' : '', z.packs ? (z.packs > 1 ? `${z.packs} card packs` : 'a card pack') : '', z.gold ? `${z.gold} gold` : ''].filter(Boolean).join(' and ');
 const prizeOwed = () => PUZZLE_TIERS.some((_, k) => PZ_PRIZES[k] && tierDone(k) && !(SV.pzPaid || []).includes(k));
 // What Data says on handing each one over (incidental dialogue).
 const DATA_TIER = [
@@ -15206,7 +15282,24 @@ const DATA_TIER = [
   () => [DT('HARD.DAT: complete! I made those ones extra [HARD]. You made them look extra [SOFT].'), DT('That deserves a bigger prize. Card packs! [PLURAL]!')],
   () => [DT('FIENDISH.DAT: complete?! I ran those for [9,000] hours and solved [0]. You are a [GENIUS]. I checked. Twice.'), DT('I have been saving something [VERY RARE] for exactly this. Please do not ask where a robot gets one.')],
   () => [DT('DIABOLICAL.DAT: [COMPLETE]. My [PUZZLE MACHINE] is smoking a little. That is fine. That is [NORMAL].'), DT('For this you get my very best prize. I polished it with my own [SLEEVE].')],
+  // PLACEHOLDER and mine
+  () => [DT('IMPOSSIBLE.DAT: [COMPLETE]?! That is not [POSSIBLE]. It says so in the [NAME].'), DT('I will have to rename it. POSSIBLE.DAT. No. ROSIE.DAT.'), R('laugh', 'I like that one.'),
+    DT('Your prize: a new side deck for your Mouse cards. Pack Mice! They carry things home when an enemy falls. Like me, but [SMALLER] and [FURRIER].')],
 ];
+// Data, once Rosie reaches the toads' village with the other tiers done (or when she finishes them after): the last tier.
+// PLACEHOLDER and mine.
+const DATA_FINAL = () => [DT('Rosie! [URGENT] news. [VERY URGENT].'),
+  R('surprised', 'Data? What is it?'),
+  DT('The desert! Its sand is full of [FIELD DATA]. I scanned all of it. My [PUZZLE MACHINE] has made one last tier.'),
+  DT('IMPOSSIBLE.DAT. I could not solve any of them. Not one. I ran them until my [FAN] made a noise like a kettle.'),
+  R('determined', 'Impossible, hmm? We\'ll see about that.'),
+  DT('If you can, I have a prize I have been [SAVING]. Something for your Mouse deck. [VERY] squeaky.')];
+async function dataFinal() {
+  if (SV.pzFinalSeen || !tierOpen(PZ_FINAL) || !pzBeforeFinal()) return false;
+  SV.pzFinalSeen = true; ssave();
+  await say(DATA_FINAL());
+  return true;
+}
 // Hand over the prize for every tier she has finished and not been paid for (old saves too). True if there was one.
 async function dataPrizes() {
   let any = false;
@@ -15215,14 +15308,15 @@ async function dataPrizes() {
     if (!z || !tierDone(k) || (SV.pzPaid || []).includes(k)) continue;
     any = true;
     await say(DATA_TIER[k]());
-    const got = { gold: z.gold || 0, packs: z.packs || 0, ultra: 0 };
+    const got = { gold: z.gold || 0, packs: z.packs || 0, ultra: 0, side: z.side || null };
+    if (z.side && !SV.unlocks.sides.includes(z.side)) SV.unlocks.sides = SV.unlocks.sides.concat([z.side]);
     for (let n = 0; n < (z.ultra || 0); n++) { if (ultraOffer()) { giveUltra(); got.ultra++; } else got.gold += PZ_ULTRA_ELSE; }
     if (got.packs) { const fs = packFactions(), at = Math.max(0, fs.indexOf(SV.load && SV.load.deck)); cfg.packs = Object.assign({}, cfg.packs);
       for (let n = 0; n < got.packs; n++) { const f = fs[(at + n) % fs.length]; cfg.packs[f] = (cfg.packs[f] || 0) + 1; } }
     if (got.gold) cfg.purse = (cfg.purse || 0) + got.gold;
     SV.pzPaid = (SV.pzPaid || []).concat([k]); save(); ssave();
     sfx(got.ultra ? 'rare' : 'coin');
-    await say([{ who: 'Prize!', t: `Data gave you ${prizeName(got)}!${got.ultra || got.packs ? ' Open ' + (got.ultra + got.packs > 1 ? 'them' : 'it') + ' from the menu.' : ''}`, noFace: true }]);
+    await say([{ who: 'Prize!', t: `Data gave you ${prizeName(got)}!${got.ultra || got.packs ? ' Open ' + (got.ultra + got.packs > 1 ? 'them' : 'it') + ' from the menu.' : ''}${got.side ? ` It goes with the ${KIND[CARDS[got.side].faction]} deck: pick it under Change loadout before a game, or in the menu.` : ''}`, noFace: true }]);
   }
   if (any && PUZZLES.every(p => puzzleDone(p.id)) && !SV.dataAll) { SV.dataAll = true; ssave(); await say(DATA_ALL()); }
   return any;
@@ -15231,7 +15325,7 @@ async function dataPrizes() {
 async function dataUnlocks() {
   const have = regionsClear(), was = SV.pzSeen || 0;
   if (have <= was) return false;
-  const ks = PUZZLE_TIERS.map((_, k) => k).filter(k => tierNeed(k) > was && tierNeed(k) <= have);
+  const ks = PUZZLE_TIERS.map((_, k) => k).filter(k => k !== PZ_FINAL && tierNeed(k) > was && tierNeed(k) <= have);
   SV.pzSeen = have; ssave();
   if (!ks.length || SV.pzAll) return false;
   await say([DT('New [FIELD DATA] received! The more of the world you fix, the more puzzles I can [COMPILE].'),
@@ -15280,7 +15374,7 @@ function puzzlesRender() {
   const tier = (name, k) => { const ps = PUZZLES.filter(p => p.tier === k), d = ps.filter(p => puzzleDone(p.id)).length, open = tierOpen(k), z = PZ_PRIZES[k];
     const prize = z ? `<p class="pz-prize ${(SV.pzPaid || []).includes(k) ? 'paid' : ''}"><b>PRIZE</b>${(SV.pzPaid || []).includes(k) ? 'Claimed!' : prizeName(z).replace(/^an? /, '').replace(/^./, c => c.toUpperCase())}</p>` : '';
     if (!open) return `<section class="pm-card pz-tier locked"><h3><span class="lv">LV.${k + 1}</span>${name}<span class="pz-lvl" role="img" aria-label="Difficulty ${k + 1} of ${PUZZLE_TIERS.length}">${PUZZLE_TIERS.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</span><em>LOCKED</em></h3>
-      <p class="pz-lock"><b>[ACCESS DENIED]</b>${ps.length} puzzles. I need more [FIELD DATA] to build these: clear the spores from ${WORD[tierNeed(k)] || tierNeed(k)} of the regions around the Big Cheese.${have ? ` You have cleared ${WORD[have] || have} so far.` : ''}</p>${prize}</section>`;
+      <p class="pz-lock"><b>[ACCESS DENIED]</b>${k === PZ_FINAL ? `${ps.length} puzzles. [SIGNAL] too weak. This [FIELD DATA] comes from very, very far away: go further than anyone has gone, and I can build them.` : `${ps.length} puzzles. I need more [FIELD DATA] to build these: clear the spores from ${WORD[tierNeed(k)] || tierNeed(k)} of the regions around the Big Cheese.${have ? ` You have cleared ${WORD[have] || have} so far.` : ''}`}</p>${prize}</section>`;
     return `<section class="pm-card pz-tier ${d === ps.length ? 'full' : ''}"><h3><span class="lv">LV.${k + 1}</span>${name}<span class="pz-lvl" role="img" aria-label="Difficulty ${k + 1} of ${PUZZLE_TIERS.length}">${PUZZLE_TIERS.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</span><em>${d}/${ps.length}</em></h3>
       ${PUZZLES.map((p, i) => (p.tier === k ? row(p, i) : '')).join('')}${prize}</section>`; };
   el.innerHTML = `<div class="pm-top"><button class="pm-back" data-s="close" aria-label="Leave">←</button><h2 data-t="PUZZLE.EXE">PUZZLE.EXE</h2><span class="pz-led" aria-hidden="true"><i></i>REC</span></div>
@@ -15336,8 +15430,8 @@ async function talkPuzzler(e) {
   if (!SV.tandy) return talkDataEarly();   // Data still has Maus: the game comes first (story.js)
   hop(e, 6);
   // a prize she is owed or newly opened puzzles come first; otherwise one of Data's lines
-  const a = await dataPrizes(), b = await dataUnlocks();
-  if (!a && !b) await say(dataChat());
+  const a = await dataPrizes(), b = await dataUnlocks(), c = await dataFinal();
+  if (!a && !b && !c) await say(dataChat());
   openPuzzles();
 }
 
