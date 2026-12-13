@@ -25,11 +25,11 @@ GW.games = (function () {
     const pt = (e) => { const t = e.touches ? e.touches[0] || e.changedTouches[0] : e; const r = cv.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
     const on = (evs, fn) => evs.forEach(ev => cv.addEventListener(ev, e => { e.preventDefault(); fn(e); }, { passive: false }));
     if (window.PointerEvent) {
-      on(["pointerdown"], e => { if (game && phase === "play" && game.down) game.down(...pt(e)); });
-      on(["pointermove"], e => { if (game && phase === "play" && game.move) game.move(...pt(e)); });
-      on(["pointerup", "pointercancel"], () => { if (game && phase === "play" && game.up) game.up(); });
+      on(["pointerdown"], e => { if (game && phase === "play" && game.down && performance.now() >= tapLock) game.down(...pt(e), e.pointerId); });
+      on(["pointermove"], e => { if (game && phase === "play" && game.move) game.move(...pt(e), e.pointerId); });
+      on(["pointerup", "pointercancel"], e => { if (game && phase === "play" && game.up) game.up(e.pointerId); });
     } else {
-      on(["touchstart"], e => { if (game && phase === "play" && game.down) game.down(...pt(e)); });
+      on(["touchstart"], e => { if (game && phase === "play" && game.down && performance.now() >= tapLock) game.down(...pt(e)); });
       on(["touchmove"], e => { if (game && phase === "play" && game.move) game.move(...pt(e)); });
       on(["touchend", "touchcancel"], () => { if (game && phase === "play" && game.up) game.up(); });
     }
@@ -70,7 +70,7 @@ GW.games = (function () {
     game = K.make(o);
     text(o.how || K.how);
     tapLock = performance.now() + 400;
-    buttons([{ label: o.begin || K.begin || (o.practice ? "Begin" : "Begin the lesson"), fn: () => { phase = "play"; text(""); buttons([]); if (game.begin) game.begin(); } }]);
+    buttons([{ label: o.begin || K.begin || (o.practice ? "Begin" : "Begin the lesson"), fn: () => { phase = "play"; tapLock = performance.now() + 350; text(""); buttons([]); if (game.begin) game.begin(); } }]);
     api.active = kind;
   };
   function finish(s) {
@@ -195,8 +195,9 @@ GW.games = (function () {
     g.fillText(t, x, y);
   };
   const flashes = [];
-  const flash = (t, x, y, color) => {
+  const flash = (t, x, y, color, quiet) => {
     flashes.push({ t, x, y, color, life: 0.9 });
+    if (quiet) { streak = 0; return; }          // nothing won, nothing lost
     if (color === GOLD) hitGood(x, y, true);
     else if (color === BLOOD) hitBad(x, y);
     else hitGood(x, y, false);
@@ -502,11 +503,12 @@ GW.games = (function () {
     make(o) {
       const sk = o.skill / 100, dur = o.practice ? 12 : 18, band = 0.09 + sk * 0.06;
       const r = GW.rng(Math.floor(Math.random() * 1e9));
-      let t = 0, drift = 0, vel = 0, ctrl = 0, startX = null, startCtrl = 0, inside = 0, fright = 2.5 + r() * 2, msg = "", msgT = 0, shake = 0;
+      let finger, t = 0, drift = 0, vel = 0, ctrl = 0, startX = null, startCtrl = 0, inside = 0, fright = 2.5 + r() * 2, msg = "", msgT = 0, shake = 0;
       return {
-        down(x) { startX = x; startCtrl = ctrl; },
-        move(x) { if (startX !== null) ctrl = startCtrl + (x - startX) / (W * 0.6); },
-        up() { startX = null; },
+        // one finger steers: drag right and the flame goes right
+        down(x, y, id) { if (startX !== null) return; startX = x; startCtrl = ctrl; finger = id; },
+        move(x, y, id) { if (startX !== null && (finger === undefined || id === finger)) ctrl = startCtrl - (x - startX) / (W * 0.6); },
+        up(id) { if (finger === undefined || id === finger) { startX = null; finger = undefined; } },
         draw(dt, phase) {
           if (phase === "play") {
             t += dt;
@@ -627,7 +629,7 @@ GW.games = (function () {
               const [cx, cy] = open.x !== undefined ? [open.x, open.y] : chest();
               const k = Math.max(0, (open.until - now) / open.dur);
               circle(cx, cy, Math.min(W, H) * 0.09 * (0.5 + k), GOLD, 4, "rgba(201,163,90,0.18)");
-              if (now > open.until) { open = null; nextAt = now + 0.5; flash("They recover", cx, cy, BONE); }
+              if (now > open.until) { open = null; nextAt = now + 0.5; flash("They recover", cx, cy, BONE, true); }
             }
             if (cut) {
               const left = cut.at - now;
@@ -660,7 +662,9 @@ GW.games = (function () {
     how: "Tap while the mark is in the gold. Three times, before you miss three.",
     make(o) {
       const edge = (o.mine - o.theirs) / 160;
-      let zone = GW.clamp(0.22 + edge, 0.09, 0.4), speed = GW.clamp(0.8 + o.theirs / 110 - edge, 0.6, 1.8);
+      let zone = GW.clamp(0.22 + edge, 0.09, 0.4), speed = GW.clamp(0.8 + o.theirs / 110 - edge, 0.6, 1.6);
+      const fair = () => { zone = Math.min(0.4, Math.max(zone, speed * 0.14)); };     // never less than a seventh of a second to hit it
+      fair();
       const r = GW.rng(Math.floor(Math.random() * 1e9));
       let pos = 0, dir = 1, at = 0.3 + r() * (0.4 - zone), hits = 0, miss = 0, idle = 0, beat = 0, done = false;
       const D = o.defend;
@@ -674,13 +678,13 @@ GW.games = (function () {
           const bx = W * 0.1 + pos * W * 0.8;
           if (pos >= at && pos <= at + zone) {
             flash(hitText[Math.min(hits, 2)], bx, H * 0.42, GOLD); GW.ui.buzz([15, 25, 15]); hits++;
-            zone = Math.max(0.07, zone * 0.85); at = 0.05 + r() * (0.9 - zone);
+            speed = Math.min(1.75, speed * 1.08);
+            zone = Math.max(0.07, zone * 0.85); fair(); at = 0.05 + r() * (0.9 - zone);
             if (hits >= 3) end(true);
           } else {
             flash(missText[Math.min(miss, 2)], bx, H * 0.42, BLOOD); GW.ui.buzz(80); miss++;
             if (miss >= 3) end(false);
           }
-          speed *= 1.08;
         },
         draw(dt, phase) {
           beat += dt;

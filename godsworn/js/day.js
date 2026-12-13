@@ -42,11 +42,12 @@ GW.day = (function () {
     GW.ui.setAct(null);
     GW.ui.fade(true);
     setTimeout(() => {
-      work();
-      if (GW.remember) GW.remember();      // so a save never pairs one place with another's position
-      GW.ui.fade(false);
-      GW.input.clear();
-      if (after) after(); else setMode("play");
+      try { work(); if (GW.remember) GW.remember(); }      // so a save never pairs one place with another's position
+      finally {
+        GW.ui.fade(false);
+        GW.input.clear();
+        if (after) after(); else setMode("play");
+      }
     }, 650);
   }
   api.behindFade = behindFade;
@@ -67,6 +68,7 @@ GW.day = (function () {
     const st = GW.state, block = GW.clock.blockIndex(st.minutes);
     const lesson = S().myLesson(st.day, block);
     if (!lesson || S().attended(st.day, block)) return null;
+    if (st.minutes - GW.BELLS[block].at > S().SHUT) return null;      // the door's shut on it
     const sub = S().SUBJECT[lesson], P = GW.world.current;
     if (P.id !== sub.place || !P.join) return null;
     const J = P.join[sub.act === "desk" ? "lesson" : sub.act];
@@ -252,8 +254,7 @@ GW.day = (function () {
     const go = () => {
       const here = GW.world.current.id;
       if (SHUT_AT_NIGHT.indexOf(here) < 0 || GW.clock.blockIndex(GW.state.minutes) !== S().B.curfew) { clearing = false; return; }
-      if (GW.mode() === "talk" && GW.talk.active) GW.talk.end();
-      if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);
+      if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);     // the proctor waits until you've finished
       clearing = false;
       setMode("card");
       GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { onEnd: () => behindFade(() => api.arrive("quad", here, null)) });

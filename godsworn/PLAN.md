@@ -284,7 +284,11 @@ Decisions made on the way:
 - Bug fixes from three code reviews: year flow (interrupted endings and trials come back after a
   reload, the creation camera, culled students lingering, Begin no longer wipes the old year until
   you're through the gate), the social game (pillow talk with a lover who's gone, favours and gossip
-  from the dead, confessions that repeated, pact asks for targets who left), and the school day
+  from the dead, confessions that repeated, pact asks for targets who left), and blood and the
+  school day (the dead no longer stand up again when you change rooms, which could also lock the
+  game; no phantom prompts where a body was; the struggle always leaves a fair window; a double tap
+  can't choose from the next menu or leak into a lesson; the Vigil steers the way you drag; the
+  curfew proctor waits for you to finish talking; one error can no longer freeze the game)
 
 ### Phase 8 — Feel
 - Art pass on the academy, interiors, weather, crows

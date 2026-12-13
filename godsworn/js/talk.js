@@ -135,16 +135,17 @@ GW.talk = (function () {
     clearChoices();
     onTap = next;
   }
+  let builtAt = 0;
   function choose(options) {
     clearChoices();
-    choices = options;
+    choices = options; builtAt = performance.now();
     for (const o of options) {
       const b = document.createElement("button");
       b.textContent = o.label;
       if (o.small) b.className = "leave";
       b.addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
         e.preventDefault(); e.stopPropagation();
-        if (!choices) return;
+        if (!choices || performance.now() - builtAt < 300) return;      // a double tap doesn't choose from the next menu
         clearChoices(); GW.ui.buzz(10); GW.fx.play(o.small ? "tap" : "choose"); o.fn();
       });
       el["talk-choices"].appendChild(b);

@@ -63,7 +63,7 @@ GW.school = (function () {
   // where a student is at a block: { place, act }. Friends keep together in free time.
   api.where = function (st, day, block) {
     const seed = GW.cast.seed;
-    if (st.dead && (day > st.dead.day || (day === st.dead.day && (block > st.dead.block || GW.blood.sentHome(st.dead))))) return { place: "gone", act: "" };
+    if (st.dead && (day > st.dead.day || (day === st.dead.day && (block >= st.dead.block || GW.blood.sentHome(st.dead))))) return { place: "gone", act: "" };
     if (block === B.curfew) {
       if (GW.bonds.watcher(day, block) === st.id) return { place: "quad", act: "free" };   // keeping watch for you
       // a few are out after curfew every night, up to no good
@@ -88,6 +88,7 @@ GW.school = (function () {
   api.present = function (place, day, block) {
     const out = [];
     for (const st of GW.cast.students) {
+      if (st.dead) continue;                  // whatever the hour, the dead and the sent-home aren't about
       const w = api.where(st, day, block);
       if (w.place === place) out.push({ id: st.id, act: w.act, lesson: w.lesson });
     }

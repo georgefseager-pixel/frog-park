@@ -306,8 +306,15 @@
   } else populate("quad");                       // students about the quad, behind the title
 
   // ---------- The loop ----------
-  let last = performance.now();
+  let last = performance.now(), lastErr = 0;
   function frame(now) {
+    requestAnimationFrame(frame);          // first: whatever goes wrong below, the next frame still comes
+    try { step(now); } catch (e) {
+      if (now - lastErr > 4000) { lastErr = now; console.error(e); GW.ui.error("Something went wrong: " + e.message); setTimeout(() => GW.ui.show("error", false), 6000); }
+      if (mode === "busy") { GW.ui.fade(false); mode = "play"; }
+    }
+  }
+  function step(now) {
     const raw = (now - last) / 1000;
     const dt = Math.min(0.05, raw);
     last = now; time += dt;
@@ -336,7 +343,7 @@
       nearest = null; let best = 1e9;
       if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
-        const k = it.body ? d - 2 : d;        // a body at your feet comes before the furniture
+        const k = it.body != null ? d - 2 : d;        // a body at your feet comes before the furniture
         if (d < it.r && k < best) { best = k; nearest = it; }
       }
       const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
@@ -399,7 +406,6 @@
     GW.fx.apply(camera, dt, mode === "play" && GW.player.speed > 3);
     renderer.render(scene, camera);
     GW.fx.restore(camera);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
