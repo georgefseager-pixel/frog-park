@@ -317,7 +317,7 @@
     GW.talk.start(a, opener);
   }
   GW.people.onApproach = (a, kind) => { if (mode === "play") talkTo(a, kind); };
-  GW.talk.onEnd = () => { mode = "play"; GW.input.clear(); GW.ui.show("hud", true); GW.people.cooldown(40); remember(); };
+  GW.talk.onEnd = () => { mode = "play"; GW.input.clear(); GW.ui.show("hud", true); GW.people.cooldown(25); remember(); };
   GW.ui.el("btn-journal").addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
     e.preventDefault(); e.stopPropagation();
     if (mode !== "play") return;
@@ -451,7 +451,7 @@
       // sat a while: the hour goes by faster, until you touch anything
       if (GW.seat.waiting && (GW.input.moveX || GW.input.moveY || GW.input.anyTouch())) GW.seat.waiting = false;
       const bell = GW.clock.advance(dt * GW.seat.rate());
-      if (bell) { GW.day.onBell(bell); GW.seat.waiting = false; }
+      if (bell) { GW.day.onBell(bell); GW.seat.waiting = false; if (GW.seat.work) GW.seat.finish(bell); }
       const seated = GW.seat.update(dt, Math.hypot(GW.input.moveX, GW.input.moveY));
       if (seated) GW.player.idle(dt);
       else GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
@@ -489,6 +489,7 @@
       else if (doLabel === "Eat") GW.seat.eat();
       else if (doLabel === "Sit a while") GW.seat.wait();
       else if (doLabel === "Stop waiting") GW.seat.waiting = false;
+      else if (GW.seat.work && doLabel === GW.seat.work.stop) GW.seat.finish();
       else if (doLabel === "Sit" || doLabel === "Sit and eat") { GW.seat.sit(seatNear); if (doLabel === "Sit and eat") setTimeout(() => { if (mode === "play") GW.seat.eat(); }, 700); }
       else if (joinable) { GW.ui.setAct(null); GW.ui.setAlt(null); GW.day.startLesson(joinable.lesson); }
       else if (nearestPerson) talkTo(nearestPerson);
@@ -497,7 +498,7 @@
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; remember(); }
       const sky = GW.weather.word();
-      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z) + (sky ? " · " + sky : ""));
+      GW.ui.setClock(GW.state.day, GW.clock.label(), GW.world.placeAt(GW.player.pos.x, GW.player.pos.z) + (GW.blood.nook(GW.player.pos) ? " · out of sight" : sky ? " · " + sky : ""));
     } else if (mode === "card") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.input.takeMenu();
@@ -537,7 +538,7 @@
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       // while you sit a while, everyone else goes by in fast-forward too (in steps, so nobody walks through a wall)
-      const ff = mode === "play" && GW.seat.waiting ? 3 : 1;
+      const ff = mode === "play" && (GW.seat.waiting || GW.seat.work) ? 3 : 1;
       for (let k = 0; k < ff; k++) {
         GW.people.update(dt, time + k * dt, GW.player, camera, frustum);
         if (GW.staff.update(dt, time + k * dt, GW.player, camera) === "caught" && mode === "play") { GW.day.caught(); break; }

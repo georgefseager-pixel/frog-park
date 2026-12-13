@@ -539,7 +539,15 @@ button:active { transform: scale(0.96); }
 .wcard.dead { filter: grayscale(0.7); } .wcard.dead .wfeel { color: #c0565d; }
 #who.many .wpic { width: 34px; height: 44px; margin-right: 6px; }
 #who.many .wname { font-size: 12.5px; } #who.many .wtraits { display: none; }
-body.who-on #toast.intalk { top: calc(var(--safe-t) + 96px); }
+body.who-on #toast.intalk { top: calc(var(--safe-t) + 16px + var(--who-h, 88px)); }
+#who.pick .wcard { pointer-events: auto; cursor: pointer; opacity: 0.62; }
+#who.pick .wcard.focus { opacity: 1; background: rgba(34, 26, 30, 0.94); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--gold); transform: translateY(2px); }
+#who.pick .wcard.on { opacity: 1; }
+.wturn { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bone-dim); }
+.wcard.focus .wturn { color: var(--gold); }
+.wturn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#who.many.pick .wties { display: none; } #who.many.pick .wcard.focus .wties { display: block; }
+#who.many .wfeel { flex-wrap: wrap; }
 @media (max-height: 430px) {
   #who { right: auto; width: calc(48vw - 34px - var(--safe-l) - var(--safe-r)); max-width: 300px; flex-direction: column; }
   .wcard { flex: none; width: 100%; max-width: none; }

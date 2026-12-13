@@ -349,6 +349,147 @@ GW.world.register((function () {
     for (const x of [-18.6, 15.2, 18.8]) ivy(x, "n", -21.5, rand.range(5, 8), 1.2);
     for (const x of [-13.4, 13.4]) ivy(x, "n", -21.47, rand.range(3, 4.5), 0.8);
 
+    // ---------- Signs: which door is which, at a glance ----------
+    // Over each door a painted board with the name on it; either side a long banner
+    // in that door's own colour, with its badge; a lantern of the same colour for the
+    // dark; and a finger-post by the statue. All the paint is one texture, one mesh.
+    {
+      const PLACES = [
+        { id: "hall", name: "GREAT HALL", col: "#8c2424", glow: 0xff4a38, badge: "cup" },
+        { id: "dorm", name: "DORMITORY", col: "#274c8c", glow: 0x4f8cff, badge: "key" },
+        { id: "school", name: "SCHOOLROOM", col: "#b98a1c", glow: 0xffb830, badge: "quill" },
+        { id: "library", name: "LIBRARY", col: "#22703f", glow: 0x3fe07a, badge: "book" },
+      ];
+      const DOOR_AT = { hall: [0, -20.4], dorm: [25.6, 0], school: [25.6, -12], library: [-25.6, 0] };
+      const TS = 1024, INK = "#15100c", PAPER = "#d8cba8", CREAM = "#efe6cc";
+      const signCell = i => [0, i * 208, 768, 208];
+      const bannerCell = i => [768 + (i % 2) * 128, (i >> 1) * 512, 128, 512];
+      const armCell = i => [(i % 2) * 384, 832 + (i >> 1) * 96, 384, 96];
+      const badge = (g, kind, cx, cy, u, fill, ink) => {
+        g.save(); g.translate(cx, cy); g.scale(u, u);
+        g.fillStyle = g.strokeStyle = fill; g.lineCap = "round"; g.lineJoin = "round";
+        if (kind === "cup") {
+          g.beginPath(); g.moveTo(-0.8, -0.95); g.lineTo(0.8, -0.95); g.quadraticCurveTo(0.8, 0.2, 0, 0.3); g.quadraticCurveTo(-0.8, 0.2, -0.8, -0.95); g.fill();
+          g.fillRect(-0.12, 0.2, 0.24, 0.6); g.fillRect(-0.6, 0.78, 1.2, 0.2);
+        } else if (kind === "key") {
+          g.lineWidth = 0.24; g.beginPath(); g.arc(0, -0.6, 0.38, 0, 6.3); g.stroke();
+          g.fillRect(-0.12, -0.25, 0.24, 1.3); g.fillRect(0.1, 0.5, 0.46, 0.2); g.fillRect(0.1, 0.84, 0.34, 0.2);
+        } else if (kind === "quill") {
+          g.rotate(0.55);
+          g.beginPath(); g.moveTo(0, -1.1); g.quadraticCurveTo(0.6, -0.5, 0.3, 0.45); g.lineTo(0, 0.6); g.lineTo(-0.3, 0.45); g.quadraticCurveTo(-0.6, -0.5, 0, -1.1); g.fill();
+          g.lineWidth = 0.12; g.beginPath(); g.moveTo(0, 0.4); g.lineTo(0, 1.15); g.stroke();
+          g.strokeStyle = ink; g.lineWidth = 0.07; g.beginPath(); g.moveTo(0, -0.8); g.lineTo(0, 0.55); g.stroke();
+        } else {
+          for (const s of [-1, 1]) {
+            g.beginPath(); g.moveTo(0, -0.5); g.quadraticCurveTo(s * 0.5, -0.85, s * 1.0, -0.6); g.lineTo(s * 1.0, 0.55);
+            g.quadraticCurveTo(s * 0.5, 0.3, 0, 0.65); g.closePath(); g.fill();
+          }
+          g.strokeStyle = ink; g.lineWidth = 0.09; g.beginPath(); g.moveTo(0, -0.5); g.lineTo(0, 0.65); g.stroke();
+          g.lineWidth = 0.06;
+          for (const s of [-1, 1]) for (const y of [-0.3, 0, 0.3]) { g.beginPath(); g.moveTo(s * 0.22, y); g.quadraticCurveTo(s * 0.5, y - 0.14, s * 0.8, y - 0.05); g.stroke(); }
+        }
+        g.restore();
+      };
+      const lettering = (g, text, cx, cy, maxW, px) => {
+        g.font = "bold " + px + "px Georgia, 'Times New Roman', serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        const w = g.measureText(text).width;
+        g.save(); g.translate(cx, cy); g.scale(Math.min(1.12, maxW / w), 1);     // squeeze the long names, never the height
+        g.fillStyle = g.strokeStyle = INK; g.lineWidth = px * 0.035; g.lineJoin = "round";
+        g.strokeText(text, 0, px * 0.04); g.fillText(text, 0, px * 0.04);
+        g.restore();
+      };
+      const tex = B.canvasTex(TS, (g) => {
+        PLACES.forEach((p, i) => {
+          // the board over the door
+          let [x, y, w, h] = signCell(i);
+          g.fillStyle = INK; g.fillRect(x, y, w, h);
+          g.fillStyle = PAPER; g.fillRect(x + 8, y + 8, w - 16, h - 16);
+          g.fillStyle = p.col; g.fillRect(x + 8, y + 8, w - 16, 22); g.fillRect(x + 8, y + h - 30, w - 16, 22);
+          g.fillRect(x + 8, y + 8, 22, h - 16); g.fillRect(x + w - 30, y + 8, 22, h - 16);
+          lettering(g, p.name, x + w / 2, y + h / 2, w - 100, 124);
+          // the banner
+          [x, y, w, h] = bannerCell(i);
+          g.fillStyle = p.col;
+          g.beginPath(); g.moveTo(x + 3, y); g.lineTo(x + w - 3, y); g.lineTo(x + w - 3, y + h - 3); g.lineTo(x + w / 2, y + h - 70); g.lineTo(x + 3, y + h - 3); g.closePath(); g.fill();
+          g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x + 3, y, 9, h - 12); g.fillRect(x + w - 12, y, 9, h - 12);
+          g.fillStyle = CREAM; g.fillRect(x + 3, y + 26, w - 6, 9); g.fillRect(x + 3, y + 330, w - 6, 9);
+          badge(g, p.badge, x + w / 2, y + 180, 46, CREAM, p.col);
+          // the arm of the finger-post
+          [x, y, w, h] = armCell(i);
+          g.fillStyle = INK; g.fillRect(x, y, w, h);
+          g.fillStyle = PAPER; g.fillRect(x + 4, y + 4, w - 8, h - 8);
+          g.fillStyle = p.col; g.fillRect(x + 4, y + 4, w - 8, 11); g.fillRect(x + 4, y + h - 15, w - 8, 11);
+          lettering(g, p.name, x + w / 2, y + h / 2, w - 36, 56);
+        });
+      });
+      // upright painted faces: centre, the way they face (nx, nz), size, and their patch of the texture
+      const pos = [], uv = [];
+      const face = (cx, cy, cz, nx, nz, w, h, cell) => {
+        const rx = nz * w / 2, rz = -nx * w / 2, hy = h / 2;
+        const u0 = (cell[0] + 2) / TS, u1 = (cell[0] + cell[2] - 2) / TS, v1 = 1 - (cell[1] + 2) / TS, v0 = 1 - (cell[1] + cell[3] - 2) / TS;
+        pos.push(cx - rx, cy - hy, cz - rz, cx + rx, cy - hy, cz + rz, cx + rx, cy + hy, cz + rz,
+          cx - rx, cy - hy, cz - rz, cx + rx, cy + hy, cz + rz, cx - rx, cy + hy, cz - rz);
+        uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+      };
+      const lamps = [], lampCol = [];
+      const lamp = (x, y, z, i) => {
+        P.box(0.2, 0.3, 0.2, x, y, z, COL.iron, { jitter: 0 });
+        lamps.push(x, y - 0.05, z); const c = new THREE.Color(PLACES[i].glow); lampCol.push(c.r, c.g, c.b);
+      };
+      // the hall: a board over the great door, banners either side of it
+      face(0, 7.17, -21.04, 0, 1, 4.6, 1.25, signCell(0));
+      P.box(4.8, 1.4, 0.1, 0, 7.17, -21.1, COL.wood, { jitter: 0 });
+      for (const s of [-1, 1]) {
+        face(s * 3.6, 5.0, -21.38, 0, 1, 1.1, 4.4, bannerCell(0));
+        P.box(1.35, 0.07, 0.07, s * 3.6, 7.22, -21.4, COL.iron, { jitter: 0 });
+      }
+      lamp(0, 6.3, -20.95, 0);
+      // the cloister doors: the board hangs on the arcade over the door's arch, where the
+      // whole court can see it; a smaller one over the door itself, for those in the walk
+      for (const [i, s, z] of [[1, 1, 0], [2, 1, -12], [3, -1, 0]]) {
+        face(s * 21.78, 5.45, z, -s, 0, 4.0, 1.08, signCell(i));
+        P.box(0.1, 1.2, 4.16, s * 21.84, 5.45, z, COL.wood, { jitter: 0 });
+        for (const k of [-1, 1]) {
+          face(s * 21.5, 3.1, z + k * 2, -s, 0, 0.85, 3.4, bannerCell(i));
+          P.box(0.07, 0.07, 1.05, s * 21.52, 4.82, z + k * 2, COL.iron, { jitter: 0 });
+          P.box(0.5, 0.05, 0.05, s * 21.76, 4.82, z + k * 2, COL.iron, { jitter: 0 });
+        }
+        lamp(s * 21.75, 4.3, z, i);
+        face(s * 26.4, 4.5, z, -s, 0, 2.4, 0.65, signCell(i));
+        P.box(0.06, 0.75, 2.52, s * 26.44, 4.5, z, COL.wood, { jitter: 0 });
+      }
+      // the finger-post, on the corner of the plaza south-west of the statue
+      {
+        const px = -4.9, pz = 4.9;
+        P.add(new THREE.CylinderGeometry(0.3, 0.36, 0.24, 6), px, 0.12, pz, 0x5d5a60);
+        P.limb(V(px, 0.2, pz), V(px, 3.55, pz), 0.1, 0.075, COL.woodLight, 5);
+        P.add(new THREE.ConeGeometry(0.13, 0.22, 4), px, 3.64, pz, COL.iron, { ry: Math.PI / 4 });
+        const heights = { hall: 3.18, dorm: 2.78, library: 2.78, school: 2.38 };
+        PLACES.forEach((p, i) => {
+          const d = DOOR_AT[p.id], L = Math.hypot(d[0] - px, d[1] - pz), dx = (d[0] - px) / L, dz = (d[1] - pz) / L;
+          const y = heights[p.id], ry = Math.atan2(-dz, dx), mx = px + dx * 0.8, mz = pz + dz * 0.8;
+          P.box(1.44, 0.36, 0.05, mx, y, mz, COL.wood, { ry, jitter: 0 });
+          P.box(0.255, 0.255, 0.05, px + dx * 1.52, y, pz + dz * 1.52, COL.wood, { ry, rz: Math.PI / 4, jitter: 0 });
+          for (const k of [-1, 1]) face(mx + k * dz * 0.028, y, mz - k * dx * 0.028, k * dz, -k * dx, 1.44, 0.36, armCell(i));
+        });
+        addCircle(px, pz, 0.28);
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      sg.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      api.signMat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5 });       // unlit, so it reads after dark; dimmed in update()
+      scene.add(new THREE.Mesh(sg, api.signMat));
+      // the lanterns: one coloured halo each, one draw call
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", new THREE.Float32BufferAttribute(lamps, 3));
+      lg.setAttribute("color", new THREE.Float32BufferAttribute(lampCol, 3));
+      api.signLamps = new THREE.Points(lg, new THREE.PointsMaterial({ map: B.glowTexture(), vertexColors: true, size: 3.4, sizeAttenuation: true,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.2 }));
+      api.signLamps.frustumCulled = false; api.signLamps.renderOrder = 4;
+      scene.add(api.signLamps);
+    }
+
     // ---------- Weld and add ----------
     const stoneTex = B.stoneTexture(rand);
     scene.add(S.build(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, flatShading: true }), 2));
@@ -396,20 +537,20 @@ GW.world.register((function () {
     // ---------- Things to examine ----------
     const thing = (id, x, z, r, label, title, lines) => api.interactables.push({ id, x, z, r, label, title, lines });
     thing("statue", 0, 3.6, 2.2, "Examine", "The Unseeing", [
-      "A hooded god in green bronze, twice your height, leaning on a sword. Under the hood, where the face should be, the sculptor left nothing at all.",
+      "A hooded god in green bronze, twice your height, leaning on a sword. There is no face under the hood, only smooth bronze.",
       "Every student swears their oath to it on the first night. The words are cut into the plinth:\n\n“UNSEEN IS UNJUDGED.”",
-      "Someone has left a single white glove at its feet. It is not a tribute.",
+      "Someone has left a white glove at its feet. There is a brown stain across the palm.",
     ]);
     thing("notices", 5.2, -12.3, 1.9, "Read", "Notice board", [
       "FIRST-YEARS. Lessons begin at the morning bell. The hall serves at midday and at dusk. Curfew is the tenth bell.",
-      "The proctors remind all students that the killing of a fellow student is FORBIDDEN, and that any student found to have done so will be hanged.\n\nThe word “found” has been underlined. Twice. In different inks.",
+      "The proctors remind all students that the killing of a fellow student is FORBIDDEN, and that any student found to have done so will be hanged.\n\nThe word “found” has been underlined twice, in different inks.",
       "Sworn this year: forty.\nSworn last year: forty.\nGraduated last year: twenty-three.",
       "A smaller note, pinned underneath: “Study partner wanted for Poisons & Remedies. Must be trusting.”",
     ]);
     thing("tally", -6.3, 12.7, 2.0, "Examine", "The Tally Stone", [
       "A slab of black stone, taller than you, covered in names. Each one is a student who did not finish the year.",
       "The oldest are worn almost smooth. The newest are sharp enough to catch a fingernail.",
-      "At the bottom there is a wide, clean space, freshly polished. Room for plenty more.",
+      "At the bottom there is a wide, clean space, freshly polished, with room for this year's names.",
     ]);
     // doors: open or barred depending on the hour (schedule.js decides)
     const door = (id, to, x, z, r, label, title, locked) => api.interactables.push({ id: "door-" + id, door: id, to, x, z, r, label, title, lines: locked });
@@ -424,15 +565,15 @@ GW.world.register((function () {
     ]);
     door("library", "library", -25.4, 0, 1.8, "Enter the library", "The Library", [
       "Closed. A slip of paper is wedged into the frame:",
-      "“Poisons & Remedies, vol. II is OVERDUE. I know who has it. So, by now, does everyone at your table. — Proctor Vane”",
+      "“Poisons & Remedies, vol. II is OVERDUE. I know who has it, and I have told your table. — Proctor Vane”",
     ]);
     thing("gate", 0, 20.0, 1.9, "Examine", "The Gate", [
       "The portcullis came down behind your carriage an hour ago. It goes up again in a year.",
-      "Or sooner, the driver said, for the cart. He didn't say which cart. He didn't need to.",
+      "Or sooner, the driver said, for the cart that takes the dead home.",
     ]);
     thing("yard", 12.5, 8.1, 1.9, () => GW.state.seen.yard ? "Practise" : "Examine", "Training ground", [
       "Three straw dummies, hacked half to pieces by generations of nervous first-years.",
-      "One of them still has a knife in it. A real one, not a practice blade. You decide to leave it exactly where it is. For now.",
+      "One of them still has a knife in it, a real one. You leave it where it is.",
     ]);
     api.interactables[api.interactables.length - 1].action = "practise";
     api.interactables.find(t => t.id === "notices").action = "standing";
@@ -483,7 +624,7 @@ GW.world.register((function () {
       patrol: [{ x: -16, z: -16 }, { x: 0, z: -16.5 }, { x: 16, z: -16 }, { x: 18, z: 0 }, { x: 16, z: 16 }, { x: 0, z: 16.5 },
         { x: -16, z: 16 }, { x: -18, z: 0 }],
     };
-    api.join = { drill: { x: 12.5, z: 8.4, r: 2.2 }, vigil: { x: 0, z: 6.0, r: 2.2 } };
+    api.join = { drill: { x: 12.5, z: 7.0, r: 7 }, vigil: { x: 0, z: 3.0, r: 9 } };
   };
 
 
@@ -535,6 +676,9 @@ GW.world.register((function () {
     }
     // haloes round the fires, brighter after dark
     api.halo.material.opacity = (0.12 + 0.55 * night) * flick;
+    // the door signs: painted boards by day, lantern-lit (not glowing) by night
+    api.signMat.color.setScalar(0.9 - 0.4 * night);
+    api.signLamps.material.opacity = 0.1 + 0.7 * night;
     // what the weather has left on the ground
     const W = GW.weather, now = W.now();
     const cover = W.cover || 0, wet = W.wet || 0;
