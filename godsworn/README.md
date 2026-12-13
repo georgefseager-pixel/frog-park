@@ -74,6 +74,14 @@ The service worker no longer takes over on its own. A new release waits until th
   Duels now show your opponent, and the lesson join zones are wider.
 - **Finding your way.** Each quad door has a name board, coloured banners with an emblem and a lantern in the same colour;
   a finger-post stands near the statue.
+- **A door at night.** With their key or picks you can let yourself into an occupied room. Early in the night some
+  are still up (reading, praying, pacing) and see you at once; after one o'clock they're asleep. Inside, by touch:
+  search their things (each move risks waking them), use the knife in their bed (a private death, found at breakfast;
+  the inquest weighs a picked lock, a key, and any noise in the corridor), or leave. Wake them and you talk your
+  way out, run, or finish it in the dark. A lover wakes glad to see you.
+- **Hats and face pieces.** Nine hats (the old cap among them, no longer tied to an outfit), eye patches, gold half
+  masks, velvet masks, monocles, pince-nez and drop earrings, dealt by temperament so the year looks varied; all of
+  them choosable at creation.
 - **People come up to you more often**, with more reasons: small talk, news, envy of your standing, a favour to ask.
 
 ## Company, betrayal and a year full of different people (ninth playtest)
