@@ -84,7 +84,7 @@ A frog lives about 65 in-game days, which is a little over four hours of play an
 | Grumpy | Lowers the mood of frogs nearby. Good guard |
 | Brainy | Learns skills faster. Good nurse or teacher |
 
-**Inheritance.** A baby takes one trait from a parent and one at random. Its colour falls between its parents' colours with a little drift, and its pattern comes from either parent. About 1 baby in 30 is a mutation: an unexpected colour or a rare kind such as golden, albino or glass frog. The first settlers are all greens and yellows, so pinks, purples and reds take generations or newcomers. A frog book records every colour, pattern and rare kind the town has ever had.
+**Inheritance.** A baby takes one trait from a parent and one at random. Its colour falls between its parents' colours with a little drift, and its pattern comes from either parent. About 1 baby in 30 is a mutation: an unexpected colour or a rare kind such as golden, albino or glass frog. Frogs come in about 40 skin colours across six families (greens, yellows and oranges, reds and pinks, purples, blues, and browns, greys and white). A frog's markings can be a darker shade of its skin or a bold contrast, and its belly can be pale, cream, white or a soft pastel. The first settlers are a mix of colours, no more than two from one family, so rare kinds and unusual mixes are what take generations or newcomers. A frog book records every colour, pattern and rare kind the town has ever had.
 
 **Needs**
 
@@ -324,6 +324,7 @@ The game is 3D, soft and rounded, with a glossy, toy-like finish in the spirit o
 - **Faces.** A frog that is picked up or thrown pokes a little tongue out from under its smile, and it flicks its tongue while eating.
 - **Work clothes.** A frog's job shows at a glance: bug catchers wear a straw sun hat, reed cutters a green bucket hat with a cattail tucked in, and frogs helping to build an orange hard hat. At work each has a tool and its own movement: bug catchers sweep a net to and fro and hop to catch a bug, reed cutters bend over and chop with a sickle, builders swing a mallet.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
+- **Faces by names.** Wherever a frog is named on a card or in a message, a little picture of its face, in its own colours, sits in front of the name.
 - **House signs.** Each house has a wooden board by its door painted with the faces of the frogs who live there, and a dotted outline for each free bed.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.
 - **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
-import { BOUNDS, POND_DEPTH, pondAt } from '../js/world.js';
+import { BOUNDS, POND_DEPTH, pondAt, pondDepth } from '../js/world.js';
 import { HEAD, HIPL, HIPR, FOOTL } from '../js/ragdoll.js';
 
 const DT = 1 / 60;
@@ -437,10 +437,29 @@ test('frogs do not walk or swim through each other', () => {
   assert.ok(nearest > 14.5 * (a.size + b.size) * 0.7, `they came within ${nearest.toFixed(1)}`);
 });
 
+test('a swimmer caught in a pocket between lily pads finds its way out', () => {
+  // In this pond three pads stand close enough to make a pocket with no way through.
+  const sim = new Sim(32);
+  sim.frogs.slice(1).forEach((o, k) => { o.x = 900; o.y = 1700 - k * 60; o.t = 999; o.socialT = 999; });
+  const f = sim.frogs[0];
+  swimAt(sim, f, 306, 722);
+  f.swimTarget = { x: 466, y: 910 };
+  run(sim, 7.5);
+  // Now in the pocket, it is called away to the shore beyond the pads.
+  f.leaving = true;
+  f.swimTarget = { x: 155, y: 836 };
+  let i = 0;
+  while (f.state === 'swim' && i++ < 60 * 20) sim.update(DT);
+  assert.notEqual(f.state, 'swim', 'still stuck after 20 seconds');
+  assert.ok(f.x < 300, 'it came out on the far side');
+});
+
 test('swimmers go round lily pads rather than under them', () => {
   const sim = new Sim(3);
   const pond = sim.world.ponds[0];
   const f = sim.frogs[0];
+  // The others wait well out of the way, so only the pads are in the swimmer's path.
+  sim.frogs.slice(1).forEach((o, i) => { o.x = 900; o.y = 1700 - i * 60; o.t = 999; o.socialT = 999; });
   let under = 0, swimming = 0;
   for (const pad of sim.world.pads) {
     // Start on one side of the pad and send the frog to the far side.

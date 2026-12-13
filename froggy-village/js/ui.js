@@ -3,6 +3,7 @@
 import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById } from './town.js';
 import { moodWord, skillLevel, asleep } from './life.js';
 import { TRAITS, friendsOf, socialWords } from './social.js';
+import { named, faceIcon } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
@@ -115,8 +116,9 @@ export class UI {
     if (html !== this.html) { this.sheet.innerHTML = html; this.html = html; }
   }
 
-  head(title, extra = '') {
-    return `<header><h2>${esc(title)}</h2>${extra}<button class="round" type="button" data-do="close" aria-label="Close">${icon('i-close')}</button></header>`;
+  head(title, extra = '', face = null) {
+    const pic = face ? `<img class="face big" src="${faceIcon(face)}" alt="">` : '';
+    return `<header><h2>${pic}${esc(title)}</h2>${extra}<button class="round" type="button" data-do="close" aria-label="Close">${icon('i-close')}</button></header>`;
   }
 
   buildMenu() {
@@ -145,10 +147,14 @@ export class UI {
     const age = Math.max(0, town.day - f.born);
     const freeBed = town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds);
     const { friends, foes } = friendsOf(sim, f);
-    const list = (frogs) => frogs.slice(0, 3).map((o) => esc(o.name)).join(', ') + (frogs.length > 3 ? ` and ${frogs.length - 3} more` : '');
+    // Whoever it is spending time with, to show that frog's face too.
+    const withId = f.act && f.act.type === 'social' ? f.act.with : f.errand && f.errand.type === 'social' ? f.errand.with : null;
+    const partner = withId !== null ? sim.frogs[withId] : null;
+    const withFace = (text, o) => (o ? text.replace(esc(o.name), named(o, esc)) : text);
+    const list = (frogs) => frogs.slice(0, 3).map((o) => named(o, esc)).join(', ') + (frogs.length > 3 ? ` and ${frogs.length - 3} more` : '');
     const jobText = job ? `${KINDS[job.kind].job}, level ${skillLevel(f, job.kind)}` : 'No job. Helps with building';
-    return `${this.head(f.name, `<button class="round" type="button" data-do="rename" aria-label="Rename">${icon('i-pencil')}</button>`)}
-      <p class="sub">Adult, ${age} days old. ${esc(doing(sim, f))}.</p>
+    return `${this.head(f.name, `<button class="round" type="button" data-do="rename" aria-label="Rename">${icon('i-pencil')}</button>`, f)}
+      <p class="sub">Adult, ${age} days old. ${withFace(esc(doing(sim, f)), partner)}.</p>
       <dl class="rows">
         <dt>Job</dt><dd ${job ? '' : 'class="wide"'}>${jobText}</dd>${job ? '<dd><button class="btn" type="button" data-do="quit">Leave job</button></dd>' : ''}
         <dt>Home</dt><dd class="wide">${home ? KINDS[home.kind].name : freeBed ? 'None yet. It will take a free bed tonight' : 'None. Sleeps on the grass'}</dd>
@@ -163,7 +169,7 @@ export class UI {
 
   buildingCard(b) {
     const sim = this.sim, town = sim.town, k = KINDS[b.kind];
-    const names = (ids) => (ids.length ? ids.map((id) => esc(sim.frogs[id].name)).join(', ') : 'nobody yet');
+    const names = (ids) => (ids.length ? ids.map((id) => named(sim.frogs[id], esc)).join(', ') : 'nobody yet');
     const rows = [];
     if (!b.built) {
       rows.push(`<dt>Building</dt><dd class="wide">${meter(Math.max(0.02, b.progress)).replace('low', '').replace('mid', '')}</dd>`);
@@ -203,13 +209,22 @@ export class UI {
     set('speed', speed, (v) => { for (const b of document.querySelectorAll('#speed button')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === v)); });
   }
 
-  toast(text) {
+  // `frogs` are frogs named in the text, in order: each name gets its face in front.
+  toast(text, frogs = []) {
     const box = $('toasts');
     // The same news twice in a row is only shown once.
-    if (box.lastElementChild && box.lastElementChild.textContent === text) return;
+    if (box.lastElementChild && box.lastElementChild.dataset.text === text) return;
     const el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = text;
+    el.dataset.text = text;
+    let html = '', from = 0;
+    for (const f of frogs) {
+      const at = text.indexOf(f.name, from);
+      if (at < 0) continue;
+      html += esc(text.slice(from, at)) + named(f, esc);
+      from = at + f.name.length;
+    }
+    el.innerHTML = html + esc(text.slice(from));
     box.append(el);
     while (box.children.length > 2) box.firstElementChild.remove();
     setTimeout(() => el.remove(), 3100);

@@ -5,6 +5,7 @@
 // frame from the nine body points in ragdoll.js.
 import * as THREE from '../lib/three.module.min.js';
 import { merge, blob, tinted, Tube, mat, ball } from './geo.js';
+import { colours } from './coats.js';
 import { HEAD, SHL, SHR, HIPL, HIPR, HANDL, HANDR, FOOTL, FOOTR, UNIT, ARM, LEG } from './ragdoll.js';
 
 // Half-sizes of the head, in frog units: across, up, front to back.
@@ -157,8 +158,12 @@ function tongueGeo(surf) {
   return g;
 }
 
+// Spots down the back of a spotted frog.
+const BACK_SPOTS = [[-0.42, 0.4, -0.8, 0.24], [0.48, 0.15, -0.86, 0.21], [-0.05, -0.25, -0.97, 0.23], [-0.8, -0.15, -0.58, 0.18],
+  [0.82, 0.35, -0.45, 0.17], [0.55, -0.5, -0.66, 0.16], [-0.1, 0.75, -0.66, 0.15]].map(([x, y, z, r]) => [...unit(x, y, z), r]);
+
 // The body: a pear, one unit tall each way, with the pale belly painted on the front.
-function bodyGeo() {
+function bodyGeo(marks = []) {
   return blob({
     rx: 1, ry: 1, rz: 1, w: 32, h: 22,
     shape: (p, d) => {
@@ -167,7 +172,10 @@ function bodyGeo() {
     },
     paint: (d) => {
       const belly = d.z > 0 ? 1 - smooth(0.52, 0.72, Math.hypot(d.x / 0.9, (d.y + 0.12) / 0.95)) : 0;
-      return [1 - belly, belly, 0, 0];
+      let dark = 0;
+      for (const m of marks) dark = Math.max(dark, 1 - smooth(m[3] * 0.7, m[3] * 1.15, angle(d, m)));
+      dark = Math.min(dark, 1 - belly);
+      return [1 - belly - dark, belly, dark, 0];
     },
   });
 }
@@ -265,7 +273,7 @@ function getShared() {
     heads, eyes,
     tongue: tongueGeo(surf),
     face: faceGeo(surf),
-    body: bodyGeo(),
+    bodies: { plain: bodyGeo(), spots: bodyGeo(BACK_SPOTS) },
     foot: footGeo(),
     ball: new THREE.SphereGeometry(1, 18, 14),
     // Head, body and feet are painted with each frog's own colours, so they share one glossy finish.
@@ -318,14 +326,10 @@ const start = V(), ctrl = V(), bow = V(), lag = V(), leg = V(), fy = V(), fz = V
 export class FrogView {
   constructor(f, parent) {
     const S = getShared();
-    const h = (((f.hue % 360) + 360) % 360) / 360, s = f.sat / 100, l = f.light / 100;
-    const skinC = new THREE.Color().setHSL(h, s, l);
-    const palette = [
-      skinC,
-      new THREE.Color().setHSL(h + 0.02, s * 0.75, 0.9),
-      new THREE.Color().setHSL(h, s, l * 0.74),
-      new THREE.Color(0xff93a2),
-    ];
+    const hsl = ([h, s, l]) => new THREE.Color().setHSL((((h % 360) + 360) % 360) / 360, s / 100, l / 100);
+    const c = colours(f);
+    const skinC = hsl(c.skin);
+    const palette = [skinC, hsl(c.belly), hsl(c.mark), new THREE.Color(0xff93a2)];
     const skin = new THREE.MeshStandardMaterial({ color: skinC, roughness: 0.25 });
     this.group = new THREE.Group();
     const fixed = (o) => { o.matrixAutoUpdate = false; this.group.add(o); return o; };
@@ -362,7 +366,7 @@ export class FrogView {
     this.sac.position.set(0, -9.5, 8.2);
     this.head.add(this.sac);
 
-    this.body = fixed(new THREE.Mesh(tinted(S.body, palette), S.painted));
+    this.body = fixed(new THREE.Mesh(tinted(S.bodies[f.pattern] ?? S.bodies.plain, palette), S.painted));
     const footGeo = tinted(S.foot, palette);
     this.arms = [new Tube(skin), new Tube(skin)];
     this.legs = [new Tube(skin), new Tube(skin)];
