@@ -342,6 +342,48 @@ function handle(e) {
     case 'bed':
     case 'wake':
       break;
+
+    // ---- frogs together ----
+    case 'greet':
+      sound.croak(1.25, loudness(e.x, e.y) * 0.45);
+      break;
+    case 'hug':
+      sound.squeak(1.15);
+      renderer.hearts(e.x, e.y);
+      break;
+    case 'clap':
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      break;
+    case 'note':
+      if (loudness(e.x, e.y) > 0.2) sound.croak(1.4 + Math.random() * 0.5, loudness(e.x, e.y) * 0.5);
+      break;
+    case 'giggle':
+      if (loudness(e.x, e.y) > 0.2) sound.squeak(e.pitch * 1.35);
+      break;
+    case 'grumble':
+      if (loudness(e.x, e.y) > 0.2) sound.croak(e.pitch * 0.7, loudness(e.x, e.y) * 0.7);
+      break;
+    case 'boing':
+      sound.boing(e.strength);
+      break;
+    case 'shove':
+      sound.thud(0.4);
+      sound.squeak(e.pitch * 1.3);
+      renderer.dust(e.x, e.y, 0.6);
+      break;
+    case 'friends':
+      sound.sparkle();
+      renderer.hearts(e.x, e.y);
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} are friends now`);
+      saveSoon = 0.5;
+      break;
+    case 'fallout':
+      ui.toast(`${sim.frogs[e.a].name} and ${sim.frogs[e.b].name} have fallen out`);
+      saveSoon = 0.5;
+      break;
+    case 'social':
+      break;
     default:
   }
 }

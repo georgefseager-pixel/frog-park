@@ -401,6 +401,17 @@ The game is built in seven steps, and each step ends with something playable on 
 - **Saving** happens at dawn, after every change the player makes, every 30 seconds of play, and when the game is put away.
 - **Thrown frogs** that hit a building are given to it, then bounce off. A gentle drop does the same without the bump. A tap never gives a frog a job.
 
+**Frogs together.** Ahead of step 3, frogs already have their two traits and get on with each other by themselves:
+
+- **Liking.** Every pair of frogs has a liking from -1 to 1. At 0.4 they become friends and at -0.3 they fall out, and both show as a message. Two frogs' traits set how well they suit each other: shared traits help, and cheerful with grumpy or hard worker with lazy clash.
+- **Get-togethers.** A frog with nothing to do may hop over to another frog that is standing about or working, which waits and waves. They then chat, high-five, hug, dance, play leapfrog, play tag, croak a duet or squabble, each for a few seconds. What they do is drawn at random, weighted by traits, liking and needs. Cheerful frogs dance and high-five; romantics hug and sing; brave frogs play leapfrog; brainy frogs chat; grumpy, hungry or worn-out frogs and frogs who dislike each other squabble. Only good friends hug, unless one is sad and the other kind. Friends seek each other out, and grumps go looking for frogs they dislike.
+- **What it does.** Fun get-togethers raise mood and liking; a squabble lowers both and may end with the crosser frog shoving the other over. A hug cheers up a sad frog. Cheerful company lifts the mood of frogs nearby and grumpy company lowers it. Friends passing each other wave.
+- **How often.** In a camp of six it is about two get-togethers a minute, and each camp makes two or three friendships in its first four days. After each one a frog waits 20 to 50 seconds before seeking another (cheerful frogs less).
+- **Breaks.** A frog works in stints of about a minute and a half (half as long if lazy, half as long again if a hard worker), then takes a 10 to 16 second break, when it may go and see someone. Frogs on a break can also call a working frog away.
+- **Showing it.** A small picture over the frogs' heads says what they are doing: a speech bubble over whoever is talking, a heart, music notes, a laughing face, a star or an angry mark. A frog's card lists its nature, its friends and any frogs it is not keen on.
+- **Introductions.** Setting a frog down near another makes it go over and say hello straight away, whatever the waiting time.
+- **Traits so far.** Hard workers work 20% faster and lazy frogs 15% slower, but lazy frogs are easier to keep happy. Gluttons get hungry sooner, eat more and are happier when the larder has 10 flies or more. Brainy frogs learn skills 40% faster. Clumsy frogs get dizzy after any tumble. Bravery, timidity, romance and health change only how frogs get on, until steps 3 to 5 give them their full effects.
+
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 
 ## Still to decide

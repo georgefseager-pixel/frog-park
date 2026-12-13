@@ -1,11 +1,12 @@
 // A frog's day: getting hungry and tired, and deciding where to go and what to do there.
 // Nothing here draws or touches the page.
 import { clamp } from './rng.js';
+import { meet, updateSocial, company, has } from './social.js';
 import {
   KINDS, dayFrac, isBedtime, isWorkTime, WORK_TO, rect, spot, buildingById, capacity,
 } from './town.js';
 
-const HUNGRY = 0.55;     // a frog goes to eat when its food drops below this
+const HUNGRY = 0.55;     // a frog goes to eat when its food drops below this (a glutton sooner)
 const MEAL = 0.45;       // how much one fly fills it up
 const STARVING = 0.06;
 const FOOD_TIME = 360;   // seconds from full to empty
@@ -32,8 +33,13 @@ export const isStarving = (f) => f.food < STARVING;
 
 // How fast this frog works: happy, fed and practised frogs are quicker.
 export function workRate(f, kind) {
-  return (0.6 + 0.5 * f.mood) * (isStarving(f) ? 0.5 : 1) * (1 + 0.25 * (skillLevel(f, kind) - 1));
+  const nature = has(f, 'hardworker') ? 1.2 : has(f, 'lazy') ? 0.85 : 1;
+  return (0.6 + 0.5 * f.mood) * (isStarving(f) ? 0.5 : 1) * (1 + 0.25 * (skillLevel(f, kind) - 1)) * nature;
 }
+
+// A brainy frog picks up skills faster.
+const learn = (f) => (has(f, 'brainy') ? 1.4 : 1);
+export const hungerAt = (f) => (has(f, 'glutton') ? HUNGRY + 0.1 : HUNGRY);
 
 export function moodWord(f) {
   return f.mood > 0.7 ? 'Happy' : f.mood > 0.45 ? 'Fine' : f.mood > 0.25 ? 'Glum' : 'Miserable';
@@ -50,15 +56,22 @@ export function worry(f) {
 
 export function updateNeeds(sim, f, dt) {
   const sleeping = asleep(f);
-  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1));
+  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1) * (has(f, 'glutton') ? 1.15 : 1));
   if (!sleeping) f.rest = Math.max(0, f.rest - dt / REST_TIME);
   if (f.fun > 0) f.fun = Math.max(0, f.fun - dt / 120);
+  if (f.breakT > 0) f.breakT -= dt;
   const home = f.home !== null && buildingById(sim.town, f.home);
   let want = 0.45 + f.fun;
   want += f.food > 0.35 ? 0.2 : isStarving(f) ? -0.3 : 0;
   want += home ? 0.15 : 0;
   want += f.rough ? -0.15 : 0;
   want += f.rest > 0.3 ? 0.1 : -0.1;
+  // Easy-going frogs are easier to please, and gluttons love a full larder.
+  if (has(f, 'lazy')) want += 0.05;
+  if (has(f, 'glutton') && sim.town.flies >= 10) want += 0.05;
+  // Other frogs' company: cheerful ones lift it, grumpy ones drag it down.
+  if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); }
+  want += f.company || 0;
   f.mood += (clamp(want, 0, 1) - f.mood) * Math.min(1, dt / 40);
 }
 
@@ -138,7 +151,7 @@ export function plan(sim, f) {
   if (f.rest < 0.08) { sim.startAct(f, { type: 'sleep', nap: true }); return true; }
 
   // Hungry, and there is something to eat.
-  if (f.food < HUNGRY && town.flies > 0) {
+  if (f.food < hungerAt(f) && town.flies > 0) {
     const store = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].flies));
     if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
   }
@@ -154,6 +167,8 @@ export function plan(sim, f) {
 
   if (isWorkTime(town)) {
     const job = f.job !== null ? buildingById(town, f.job) : null;
+    // On a break: free to wander and see friends for a little while.
+    if (job && job.built && f.breakT > 0) return false;
     if (job && job.built) {
       const slot = Math.max(0, job.workers.indexOf(f.id));
       go(sim, f, 'work', job, spot(job, 'work', slot));
@@ -195,6 +210,8 @@ export function arrive(sim, f) {
       break;
     case 'rough':
       return stay({ type: 'sleep', nap: false });
+    case 'social':
+      return meet(sim, f, e);
     default:
   }
   sim.idle(f, 0.3);
@@ -203,6 +220,7 @@ export function arrive(sim, f) {
 // A frog standing at its spot, getting on with something.
 export function updateAct(sim, f, dt) {
   const town = sim.town, a = f.act;
+  if (a.type === 'social') { updateSocial(sim, f, dt); return; }
   const b = a.b !== undefined ? buildingById(town, a.b) : null;
   switch (a.type) {
     case 'eat':
@@ -219,7 +237,10 @@ export function updateAct(sim, f, dt) {
       if (!b || !b.built || f.job !== b.id) break;
       const k = KINDS[b.kind];
       if (!isWorkTime(town) || f.rest < 0.08 || (f.food < 0.3 && town.flies > 0)) break;
-      f.skill[b.kind] = (f.skill[b.kind] || 0) + dt;
+      // Now and then a short break. Lazy frogs take more of them, hard workers fewer.
+      if (a.stint === undefined) a.stint = sim.rng.range(55, 95) * (has(f, 'lazy') ? 0.6 : has(f, 'hardworker') ? 1.5 : 1);
+      if ((a.stint -= dt) <= 0) { f.breakT = sim.rng.range(10, 16); break; }
+      f.skill[b.kind] = (f.skill[b.kind] || 0) + dt * learn(f);
       b.make += (dt * workRate(f, b.kind)) / k.every;
       if (b.make >= 1) {
         if (town[k.makes] < capacity(town, k.makes)) {
@@ -242,7 +263,7 @@ export function updateAct(sim, f, dt) {
       // A site the player dropped the frog on keeps it past the end of the working day, until dusk.
       if (f.site !== b.id && dayFrac(town) >= WORK_TO) break;
       b.progress += (dt * workRate(f, 'build')) / KINDS[b.kind].work;
-      f.skill.build = (f.skill.build || 0) + dt;
+      f.skill.build = (f.skill.build || 0) + dt * learn(f);
       if (b.progress >= 1) sim.finish(b);
       return;
     }

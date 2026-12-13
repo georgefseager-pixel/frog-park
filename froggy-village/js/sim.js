@@ -11,7 +11,8 @@ import {
 import {
   KINDS, DAY, NIGHT_AT, WORK_TO, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
 } from './town.js';
-import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving } from './life.js';
+import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep } from './life.js';
+import { pickTraits, maybeSocialise, stillWaiting, invite, has } from './social.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -53,6 +54,10 @@ export class Sim {
     this.boxes = [];
     this.ground = (x, y) => groundAt(this.world, x, y);
     this.town = makeTown();
+    // How much each pair of frogs likes the other, from -1 to 1, keyed "a-b" with a < b.
+    this.bonds = {};
+    // Personalities come from their own stream of chance, so they do not shift everything else.
+    this.traitRng = makeRng(((seed * 2654435761) ^ 0x5bd1e995) >>> 0 || 1);
     if (saved) {
       this.restore(saved);
     } else {
@@ -95,6 +100,7 @@ export class Sim {
         size: rng.range(0.92, 1.1), pitch: rng.range(0.82, 1.25),
         x: spot.x, y: spot.y, dir,
         t: rng.range(0.3, 2.5), blink: rng.range(1, 4), age: rng.range(0, 10),
+        traits: pickTraits(this.traitRng),
         ...newLife(rng, this.town.day),
       });
     }
@@ -116,6 +122,7 @@ export class Sim {
       sit: false, wave: 0,
       sq: 0, sqV: 0, blink: 2, croakT: 0, joy: 0, tag: 0, age: 0,
       errand: null, act: null, errandT: 0, dodge: 0, path: null,
+      invite: null, socialT: 0, traits: [],
       rag: null,
       ...own,
     };
@@ -262,6 +269,7 @@ export class Sim {
     if (f.hitCool > 0) f.hitCool -= dt;
     if (f.wallCool > 0) f.wallCool -= dt;
     if (f.knockT > 0) f.knockT -= dt;
+    if (f.socialT > 0) f.socialT -= dt;
     if (f.state !== 'idle') f.sit = false;
     if (f.limp > 0) f.limp = Math.max(0, f.limp - dt * 2.2);
 
@@ -299,8 +307,12 @@ export class Sim {
   decide(f) {
     const rng = this.rng;
     f.sit = false;
-    // Things that need doing come first; otherwise the frog pleases itself.
+    // Someone is on the way over: wait for them.
+    if (stillWaiting(this, f)) return;
+    // Things that need doing come first; otherwise the frog pleases itself,
+    // and that may mean going to see another frog.
     if (plan(this, f)) return;
+    if (maybeSocialise(this, f)) return;
     const r = rng();
     if (r < 0.6) {
       this.startWander(f);
@@ -751,7 +763,8 @@ export class Sim {
     this.faceFromBody(f);
     f.dirGoal = rng.range(-0.5, 0.5);
     f.limp = 1;
-    if (f.hard) {
+    // A clumsy frog is left dizzy by any tumble.
+    if (f.hard || has(f, 'clumsy')) {
       f.state = 'dizzy';
       f.t = 1.9;
       this.emit('dizzy', { id: f.id, x: f.x, y: f.y });
@@ -783,6 +796,34 @@ export class Sim {
     f.state = 'idle';
     f.t = this.rng.range(0.8, 1.5);
     this.emit('thud', { x: f.x, y: f.y, strength: 0.3 });
+    this.introduce(f);
+  }
+
+  // Set down beside another frog, the two of them get together straight away.
+  introduce(f) {
+    let best = null, bestD = 62;
+    for (const o of this.frogs) {
+      if (o === f || asleep(o) || o.invite) continue;
+      const standing = o.state === 'idle' || (o.state === 'hop' && !o.errand && f.z < 1);
+      if (!standing) continue;
+      const d = Math.hypot(o.x - f.x, o.y - f.y);
+      if (d < bestD) { best = o; bestD = d; }
+    }
+    if (!best) return false;
+    if (best.state === 'hop') { best.hop = null; best.z = 0; best.state = 'idle'; }
+    best.t = 1;
+    best.errand = null;
+    // A moment to look round before hopping over to say hello.
+    return invite(this, f, best, null, 0.9);
+  }
+
+  // Inside the meadow's edges.
+  onMeadow(x, y) {
+    return x >= BOUNDS.minX && x <= BOUNDS.maxX && y >= BOUNDS.minY && y <= BOUNDS.maxY;
+  }
+
+  clampToMeadow(p) {
+    return clampToBounds(p);
   }
 
   // ---- the town ----
@@ -961,8 +1002,9 @@ export class Sim {
         id: f.id, name: f.name, hue: f.hue, sat: f.sat, light: f.light, pattern: f.pattern, size: f.size, pitch: f.pitch,
         x: f.x, y: f.y, dir: f.dir, inside: f.state === 'inside',
         food: f.food, rest: f.rest, mood: f.mood, fun: f.fun, job: f.job, home: f.home, site: f.site, rough: f.rough,
-        skill: { ...f.skill }, born: f.born,
+        skill: { ...f.skill }, born: f.born, traits: [...f.traits],
       })),
+      bonds: { ...this.bonds },
     };
   }
 
@@ -973,10 +1015,15 @@ export class Sim {
       buildings: data.town.buildings.map((b) => ({ ...b, workers: [...b.workers], residents: [...b.residents] })),
     });
     this.time = data.time || 0;
+    this.bonds = { ...(data.bonds || {}) };
     this.rng.setState(data.rng);
     for (const o of data.frogs) {
       const { inside, ...own } = o;
-      const f = this.addFrog({ ...newLife(this.rng, t.day), ...own, skill: { ...own.skill }, blink: this.rng.range(1, 4), age: this.rng.range(0, 10) });
+      const f = this.addFrog({
+        ...newLife(this.rng, t.day), ...own, skill: { ...own.skill }, blink: this.rng.range(1, 4), age: this.rng.range(0, 10),
+        // Towns saved before frogs had personalities are given some now.
+        traits: own.traits ? [...own.traits] : pickTraits(this.traitRng),
+      });
       if (inside && buildingById(t, f.home)) f.state = 'inside';
     }
     this.rng.setState(data.rng);
@@ -1182,6 +1229,8 @@ export class Sim {
       for (let j = i + 1; j < fs.length; j++) {
         const b = fs[j];
         if (!WALKING.has(b.state)) continue;
+        // Two frogs doing something together (a hug, leapfrog) may come close.
+        if (a.state === 'act' && a.act && a.act.type === 'social' && a.act.with === b.id) continue;
         const r = this.bodyRadius(a) + this.bodyRadius(b);
         const dx = b.x - a.x, dy = b.y - a.y;
         if (Math.abs(dx) > r || Math.abs(dy) > r) continue;
@@ -1191,7 +1240,7 @@ export class Sim {
         if (ga + gb === 0) continue;
         let nx, ny;
         if (d > 0.5) { nx = dx / d; ny = dy / d; } else { const t = (a.id - b.id) * 2.4; nx = Math.cos(t); ny = Math.sin(t); }
-        const push = (r - d) * 0.6 / (ga + gb);
+        const push = (r - d) * 0.8 / (ga + gb);
         this.shove(a, -nx * push * ga, -ny * push * ga);
         this.shove(b, nx * push * gb, ny * push * gb);
         // A frog on the move steps round the other one rather than pushing it along.

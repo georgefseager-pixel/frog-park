@@ -309,7 +309,7 @@ test('a frog set down beside another leaves it standing', () => {
   const { tumbled, events } = watch(sim, 2.4);
   assert.equal(tumbled.size + first.tumbled.size, 0);
   assert.ok(![...first.events, ...events].some((e) => e.type === 'knock'));
-  assert.equal(b.state, 'idle');
+  assert.ok(['idle', 'hop', 'act'].includes(b.state), `the other frog is ${b.state}`);
 });
 
 test('a frog swung hard on the finger knocks over one it hits, but a slow carry does not', () => {
@@ -419,6 +419,8 @@ test('frogs do not walk or swim through each other', () => {
       for (let p = 0; p < fs.length; p++) {
         for (let q = p + 1; q < fs.length; q++) {
           frames++;
+          // Two frogs hugging or playing leapfrog are meant to be close.
+          if (fs[p].act?.type === 'social' && fs[p].act.with === fs[q].id) continue;
           if (Math.hypot(fs[p].x - fs[q].x, fs[p].y - fs[q].y) < 14.5 * (fs[p].size + fs[q].size) * 0.6) close++;
         }
       }
