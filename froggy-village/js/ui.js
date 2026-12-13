@@ -105,6 +105,7 @@ export class UI {
       case 'remove': if (sure('remove')) { this.act.remove(o.id); this.close(); } break;
       case 'sound': this.act.sound(); break;
       case 'new': if (sure('new')) this.act.newTown(); break;
+      case 'raid': this.act.raidNow(); this.close(); return;
       case 'frog': this.show({ type: 'frog', id: Number(arg) }); this.act.choose?.(Number(arg)); return;
       case 'building': this.show({ type: 'building', id: Number(arg) }); return;
       case 'chronicle': this.show({ type: 'chronicle' }); return;
@@ -176,6 +177,7 @@ export class UI {
       <p>Your town is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
       <button class="btn wide" type="button" data-do="sound">Sound: ${muted ? 'off' : 'on'}</button>
+      <button class="btn wide" type="button" data-do="raid" ${this.sim.raid?.stage === 'on' ? 'disabled' : ''}>Debug: start a rabbit raid now</button>
       <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town'}</button>`;
   }
 

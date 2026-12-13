@@ -22,7 +22,7 @@ import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
 } from './health.js';
 import {
-  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell,
+  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow,
 } from './rabbits.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
@@ -266,6 +266,10 @@ export class Sim {
   }
 
   // The alarm bell: everyone runs for cover. Rung again, it is the all-clear.
+  raidNow() {
+    return raidNow(this);
+  }
+
   ringBell(on = true) {
     return ringBell(this, on);
   }

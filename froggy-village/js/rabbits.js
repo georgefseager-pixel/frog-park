@@ -121,6 +121,21 @@ function planRaid(sim, day) {
   if (lookoutOn(sim)) warn(sim);
 }
 
+// For testing: a raid right now, sized for the town as it is (never just the lone scout).
+export function raidNow(sim) {
+  if (raidOn(sim)) return false;
+  if (!sim.raid) {
+    const n = sim.raids.n;
+    sim.raids.n = Math.max(n, 1);
+    planRaid(sim, sim.town.day);
+    sim.raids.n = n;
+  }
+  sim.raid.day = sim.town.day;
+  if (!sim.raid.warned) warn(sim);
+  arriveRaid(sim);
+  return true;
+}
+
 // The thumping starts, and a rabbit is seen on the hill. A lookout also makes out how many
 // are coming and from where.
 function warn(sim) {
