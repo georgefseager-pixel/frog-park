@@ -161,14 +161,17 @@ test('workers go to work and fill the stores, up to what the town can hold', () 
   const { farm, reeds } = foundCamp(sim);
   t.flies = 0; t.reeds = 0; t.clock = 0.05 * DAY;
   let working = 0;
-  for (let i = 0; i < 100 * 60; i++) {
+  // 100 seconds of work, and the lunch break in the middle.
+  const made = { flies: 0, reeds: 0 };
+  for (let i = 0; i < 115 * 60; i++) {
     sim.update(DT);
     working = Math.max(working, sim.frogs.filter((f) => f.state === 'act' && f.act.type === 'work').length);
+    for (const e of sim.drainEvents()) if (e.type === 'produce') made[e.what]++;
   }
   assert.equal(working, 4, 'all four workers were at work together');
-  assert.ok(t.flies >= 4, `only ${t.flies} flies after 100 s`);
+  // Some of the flies are eaten as soon as they are caught.
+  assert.ok(made.flies >= 5, `only ${made.flies} flies caught after 100 s`);
   assert.ok(t.reeds >= 6, `only ${t.reeds} reeds after 100 s`);
-  assert.ok(events(sim).some((e) => e.type === 'produce' && e.what === 'flies'));
   // Stores do not overflow.
   t.reeds = capacity(t, 'reeds') - 1;
   t.clock = 0.05 * DAY;

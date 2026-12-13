@@ -413,6 +413,13 @@ The game is built in seven steps, and each step ends with something playable on 
 - **Introductions.** Setting a frog down near another makes it go over and say hello straight away, whatever the waiting time.
 - **Traits so far.** Hard workers work 20% faster and lazy frogs 15% slower, but lazy frogs are easier to keep happy. Gluttons get hungry sooner, eat more and are happier when the larder has 10 flies or more. Brainy frogs learn skills 40% faster. Clumsy frogs get dizzy after any tumble. Bravery, timidity, romance and health change only how frogs get on, until steps 3 to 5 give them their full effects.
 
+**Getting to know each other.** Frogs make friends and fall in love on their own, without the player pushing them together:
+
+- **Side by side.** Workmates at the same building, frogs under one roof at night, frogs eating together and frogs lounging or swimming close by warm to each other a little every second, faster when their natures match. Natures that clash (cheerful and grumpy, hard worker and lazy) rub each other up the wrong way instead. This alone takes two frogs no further than 0.55 liking or down to -0.35; best friends and feuds are made by doing things together. Workmates natter as they work, with a chat bubble now and then.
+- **Free time.** Everyone stops for a short lunch break at midday (0.3 to 0.35 of the day), and frogs are almost twice as keen to see friends at lunch and in the evening. After a get-together a frog waits only 8 to 22 seconds before the next. A frog wandering about can be invited over.
+- **Crushes.** A single frog that likes another single, unrelated frog goes out of its way to see it, and courts once liking reaches 0.34 (0.22 for a romantic) while both are in good spirits.
+- In tests, most towns have their first couple by day 4 and a dozen or so friendships across six towns, with no matchmaking.
+
 **Lives.** Step 3 settled these:
 
 - **Ages.** A frog is an egg for a day and a tadpole until day 4, when it hops out of the nursery pond as a froglet a little over half size. It grows to full size by day 9, is an elder for its last 16 days, and dies of old age on a day between 58 and 72. The first settlers are 12 to 26 days old. Froglets take shorter hops, cannot work, build or take a bed, and sleep in a parent's house. Elders are paler, hop slowly, work 20% slower and cheer up frogs nearby.

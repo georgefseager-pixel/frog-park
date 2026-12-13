@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
-import { TRAITS, choices, invite, liking, friendsOf } from '../js/social.js';
+import { TRAITS, choices, invite, liking, friendsOf, bondTick } from '../js/social.js';
 
 const DT = 1 / 60;
 const run = (sim, seconds) => { for (let i = 0; i < seconds * 60; i++) sim.update(DT); };
@@ -173,4 +173,44 @@ test('friendships and traits are saved with the town', () => {
   const again = new Sim(old.seed, old);
   assert.ok(again.frogs.every((f) => f.traits.length === 2));
   assert.deepEqual(again.bonds, {});
+});
+
+test('frogs make friends and fall in love by themselves, with no matchmaking', async () => {
+  const { playerStep } = await import('./player.js');
+  let couples = 0, friends = 0, natters = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const sim = new Sim(seed);
+    let paired = false;
+    while (sim.town.day <= 4) {
+      for (let i = 0; i < 300; i++) sim.update(DT);
+      playerStep(sim);
+      for (const e of sim.drainEvents()) {
+        if (e.type === 'couple') paired = true;
+        if (e.type === 'friends') friends++;
+        if (e.type === 'natter') natters++;
+      }
+    }
+    if (paired) couples++;
+  }
+  assert.ok(couples >= 4, `only ${couples} of 6 towns had a couple by day 4`);
+  assert.ok(friends >= 12, `only ${friends} friendships in 6 towns by day 4`);
+  assert.ok(natters >= 10, 'workmates never nattered');
+});
+
+test('workmates warm to each other, unless their natures clash', () => {
+  const sim = new Sim(4);
+  const [a, b, c, d] = sim.frogs;
+  a.traits = ['cheerful', 'brave']; b.traits = ['cheerful', 'brainy'];
+  c.traits = ['cheerful', 'hardworker']; d.traits = ['grumpy', 'lazy'];
+  for (let i = 0; i < 120 * 60; i++) {
+    for (const f of [a, b, c, d]) { f.state = 'act'; f.act = { type: 'work', b: f === a || f === b ? 98 : 99 }; }
+    c.x = d.x + 500; a.x = b.x + 500;
+    bondTick(sim, DT);
+  }
+  assert.ok(liking(sim, a, b) > 0.1, `matching workmates: ${liking(sim, a, b)}`);
+  assert.ok(liking(sim, c, d) < -0.05, `clashing workmates: ${liking(sim, c, d)}`);
+  assert.equal(liking(sim, a, c), 0, 'frogs at different places far apart are strangers');
+  // Side by side alone never makes best friends: that takes doing things together.
+  for (let i = 0; i < 2000 * 60; i++) { for (const f of [a, b]) { f.state = 'act'; f.act = { type: 'work', b: 98 }; } bondTick(sim, DT); }
+  assert.ok(liking(sim, a, b) <= 0.551);
 });
