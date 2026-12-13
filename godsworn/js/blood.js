@@ -161,7 +161,7 @@ GW.blood = (function () {
     for (const r of st.relations) {
       if (r.kind === "friend" || r.kind === "sweetheart") GW.bonds.note(r.id, (r.kind === "friend" ? "Lost a friend: " : "Lost someone {he} loved: ") + st.full + ".");
     }
-    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 150 });      // time to hear of it, and do something
+    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 60 });       // an hour to hear of it, and do something
     if (GW.director) GW.director.funeral(c.victim, c.id);     // the proctors take a while to gather everyone
   }
 
@@ -592,7 +592,7 @@ GW.blood = (function () {
     if (c.staffSaw) { if (!S().pending.some(p => p.caseId === c.id && p.kind === "arrest")) { found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); } return; }
     const was = c.found;
     if (!was) found(c, "quiet");
-    if (!S().pending.some(p => p.caseId === c.id && (p.kind === "inquest" || p.kind === "arrest"))) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 150 });
+    if (!S().pending.some(p => p.caseId === c.id && (p.kind === "inquest" || p.kind === "arrest"))) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 90 });
     const ws = c.witnesses.filter(w => w.reported && !w.recanted && w.toldDay === GW.state.day);
     if (!ws.length) return;
     const w = GW.cast.byId[ws[0].id], who = ws.length > 1 ? w.full + " and " + (ws.length - 1) + (ws.length > 2 ? " others" : " other") : w.full;
@@ -929,7 +929,9 @@ GW.blood = (function () {
       const ok = Math.random() < p;
       if (ok) { c.accused[st.id] = 30; c.accused.me = -10; } else { c.accused.me = 12; }
       GW.bonds.record("accused", st.id);
-      const b = GW.talk.bond(st.id); b.aff = GW.clamp(b.aff - 4, -10, 10); b.trust = GW.clamp((b.trust || 0) - 3, -10, 10);
+      // being named for a murder in front of the Provost is not forgiven quickly, by them or by those who love them
+      const b = GW.talk.bond(st.id); b.aff = GW.clamp(b.aff - 8, -10, 10); b.trust = GW.clamp((b.trust || 0) - 7, -10, 10);
+      for (const q of st.relations || []) if (q.kind === "friend" || q.kind === "sweetheart") { const fb = GW.talk.bond(q.id); fb.aff = GW.clamp(fb.aff - 3, -10, 10); }
       GW.bonds.remember(st.id, "Accused {him} at the inquest into " + GW.cast.byId[c.victim].first + "'s death.");
       T.say(null, GW.say.gender(I.accuse.replace("{s}", st.full), st, "s"), () => T.say(PROVOST, (ok ? I.accuseLands : I.accuseFails).replace("{s}", st.first) + "  (Guile " + mine + ")", () => choices()));
       reweigh();

@@ -87,7 +87,8 @@ GW.talk = (function () {
   }
   // asked today?
   function done(b, what) {
-    if (b.day !== GW.state.day) { b.day = GW.state.day; b.asked = {}; }
+    const day = GW.clock.wakingDay();         // (what you've asked them today runs until the dawn bell)
+    if (b.day !== day) { b.day = day; b.asked = {}; }
     return !!b.asked[what];
   }
 
@@ -603,15 +604,20 @@ GW.talk = (function () {
   // Walk with me: they follow you, wherever you choose to go, until the next bell or until you
   // send them back. What it's for is your affair: a quiet word, a kiss, a favour, or the other thing.
   // A near-stranger won't; and after the bell only someone who trusts you a great deal will.
-  function willWalk(a) {
-    const b = api.bond(a.id), tie = GW.hearts.tie(a.id), trust = b.trust || 0, late = GW.say.ctx(a).curfew;
+  function willWalk(a, night) {
+    const b = api.bond(a.id), tie = GW.hearts.tie(a.id), trust = b.trust || 0, late = night || GW.say.ctx(a).curfew;
     if (tie === "lover" || tie === "pact") return "close";
     if (b.fear >= 6 && b.aff > -6) return "afraid";
-    if (late) return b.aff >= 6 && trust >= 4 ? "friend" : null;
+    if (late) {
+      // out after the bell is a risk for them too: a friend will, and the reckless need less persuading
+      const bold = a.st.traits.indexOf("reckless") >= 0 || a.st.traits.indexOf("cunning") >= 0;
+      return (b.aff >= 4 && trust >= 2) || (bold && b.aff >= 2) ? "friend" : null;
+    }
     if (b.aff >= 7 && trust >= 2) return "close";
     if ((b.aff >= 4 && trust >= 2) || (b.aff >= 3 && trust >= 4)) return "friend";
     return null;
   }
+  api.willWalk = (a, late) => willWalk(a, late);
   function walk(a) {
     const st = a.st, W = GW.lines.say.walk, how = willWalk(a);
     mark(a, "walk");
@@ -1038,7 +1044,7 @@ GW.talk = (function () {
     if (GW.blood.hunting(a)) return "ambush";
     const hw = GW.hearts.wants(a);
     if (hw) return hw;
-    if (b.approached === GW.state.day || b.day === GW.state.day && Object.keys(b.asked).length) return null;
+    if (b.approached === GW.state.day || b.day === GW.clock.wakingDay() && Object.keys(b.asked).length) return null;
     if (b.met && b.fear >= 6) return "appease";
     if (b.met && b.attr >= 5 && b.aff >= 2) return "court";
     if (b.met && b.aff >= 6) return "invite";
@@ -1063,7 +1069,7 @@ GW.talk = (function () {
   // would they come and sit by you, with nothing in particular to say?
   api.mightJoin = function (a) {
     const b = api.bond(a.id), st = a.st, has = (t) => st.traits.indexOf(t) >= 0;
-    if (b.approached === GW.state.day || (b.day === GW.state.day && Object.keys(b.asked).length) || (b.fear || 0) >= 5) return false;
+    if (b.approached === GW.state.day || (b.day === GW.clock.wakingDay() && Object.keys(b.asked).length) || (b.fear || 0) >= 5) return false;
     if (!b.met) return has("cheerful") || has("charming") || has("kind") || has("reckless") || (has("ambitious") && st.house !== GW.cast.PLAYER_HOUSE);
     return b.aff >= 1 && options(a).length > 0;
   };

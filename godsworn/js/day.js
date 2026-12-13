@@ -87,7 +87,7 @@ GW.day = (function () {
           GW.fx.play("door");
           return T.say(null, D.nightOk, () => { T.closeScene(); const from = GW.world.current.id; behindFade(() => api.arrive(it.to, from, it.door)); });
         }
-        const snap = Math.random() < 0.25;
+        const snap = Math.random() < 0.55;
         if (snap) st.picks = false;
         T.say(null, snap ? D.pickSnap.replace("{first}", "") : D.nightFail, () => T.closeScene());
       } },
@@ -279,6 +279,8 @@ GW.day = (function () {
       if (Math.random() < pickOdds) return enter("picks");
       // fumbling at a lock at night wakes a light sleeper
       if (!out && Math.random() < 0.3) { T.bond(id).noticed = st.day; GW.bonds.note(id, "Someone tried {his} lock in the night on day " + st.day + "."); return T.say(null, sub(N.pickWoke), () => T.closeScene()); }
+      // a failed pick often costs the pick
+      if (Math.random() < 0.5) { st.picks = false; return T.say(null, sub(D.pickSnap), () => T.closeScene()); }
       T.say(null, D.nightFail, () => T.closeScene());
     } });
     opts.push({ label: "Leave it", small: true, fn: () => T.closeScene() });
@@ -378,7 +380,7 @@ GW.day = (function () {
       if (ok) {
         return T.say(null, sub(D.pickOk) + (told ? " " + told : ""), () => { T.closeScene(); setMode("card"); search(id, null, true); });
       }
-      const snap = Math.random() < 0.3;
+      const snap = Math.random() < 0.6;          // picks are thin wire: a lock that beats you usually breaks one
       if (snap) st.picks = false;
       T.say(null, sub(snap ? D.pickSnap : D.pickFail) + (told ? " " + told : "") + (bell ? " " + bell.toll + ": " + bell.note : ""), () => T.closeScene());
     } });

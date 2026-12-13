@@ -150,6 +150,8 @@ GW.clock = {
     return idx;
   },
   block() { return GW.BELLS[this.blockIndex(GW.state.minutes)]; },
+  // the day as people live it: it turns at the dawn bell, not at midnight (the small hours are still last night)
+  wakingDay() { return GW.state.minutes < GW.BELLS[0].at ? GW.state.day - 1 : GW.state.day; },
   hours() { return GW.state.minutes / 60; },
   label() {
     const m = Math.floor(GW.state.minutes);

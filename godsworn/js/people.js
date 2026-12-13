@@ -43,8 +43,11 @@ GW.people = (function () {
     for (const p of present) (byAct[p.act] = byAct[p.act] || []).push(p);
     const shuffled = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+    const night = blockN === GW.school.B.curfew;
     for (const act in byAct) {
       const people = byAct[act];
+      // out after curfew: nobody lounges on a bench in the open. They slip from one dark corner to the next
+      if (night && act === "free" && P.id !== "dorm" && P.id !== "room") { for (const p of people) out.set(p.id, { prowl: true }); continue; }
       const spots = P.spots[act] || P.spots.free || [];
       if (act === "free" || act === "meal") {
         // keep friends together: a circle if there's one free, or a run of seats
@@ -106,12 +109,20 @@ GW.people = (function () {
   function spotPoint(a) {
     const p = a.plan;
     if (p.stroll) return strollPoint(a);
+    if (p.prowl) return prowlPoint(a);
     const s = p.spot;
     if (p.of > 1) {
       const ang = p.turn + p.slot / p.of * Math.PI * 2, rad = 0.72 + 0.12 * p.of;
       return { x: s.x + Math.sin(ang) * rad, z: s.z + Math.cos(ang) * rad, fx: s.x, fz: s.z };
     }
     return { x: s.x, z: s.z, fx: s.fx, fz: s.fz, seat: s.seat, sitY: s.sitY };
+  }
+  // after curfew: one of the corners nobody looks into, not the one they're in (or, with none, somewhere along a wall)
+  function prowlPoint(a) {
+    const hides = GW.blood.hides(GW.world.current.id).filter(h => near(a.pos, h) > 3);
+    if (!hides.length) return strollPoint(a);
+    const h = hides[Math.floor(a.r() * hides.length)], ang = a.r() * Math.PI * 2;
+    return { x: h.x + Math.sin(ang) * 0.8, z: h.z + Math.cos(ang) * 0.8, fx: h.x + Math.sin(ang) * 3, fz: h.z + Math.cos(ang) * 3 };
   }
   // somewhere to wander to: not far, in the open, and with nothing in the way on the walk there
   function strollPoint(a) {
@@ -229,11 +240,13 @@ GW.people = (function () {
   // bell rings, or you send them back)
   api.following = null;       // { id, until }
   api.follow = function (a, minutes) {
-    const now = GW.state.day * 1440 + GW.state.minutes, b = GW.clock.blockIndex(GW.state.minutes), next = GW.BELLS[b + 1];
+    const now = GW.state.day * 1440 + GW.state.minutes, b = GW.clock.blockIndex(GW.state.minutes);
+    let next = GW.BELLS[b + 1];
+    if (next && next.name === "Curfew") next = null;       // (the curfew bell doesn't send them back: being out after it is the point)
     const until = Math.min(now + minutes, next ? GW.state.day * 1440 + next.at + 2 : now + minutes);
     const bell = !!next && GW.state.day * 1440 + next.at + 2 <= now + minutes;      // (does the bell end it, or the time they had?)
     api.following = { id: a.id, until, bell };
-    a.follow = true; a.followUntil = until; a.followBell = bell; a.seated = false; a.path = []; a.state = "idle"; a.join = null; a.approach = null; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.apBest = undefined;
+    a.staged = null; a.follow = true; a.followUntil = until; a.followBell = bell; a.seated = false; a.path = []; a.state = "idle"; a.join = null; a.approach = null; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.apBest = undefined;
   };
   api.release = function (a) {
     api.following = null;
@@ -585,7 +598,7 @@ GW.people = (function () {
               if (a.exitDoor && near(a.pos, player.pos) < 9) GW.fx.play("door");
               continue;
             }
-            a.state = "idle"; a.wait = a.plan.stroll ? 8 + a.r() * 14 : 0; a.walkPace = 0; a.lane = 0; a.stuckN = 0;
+            a.state = "idle"; a.wait = a.plan.stroll ? 8 + a.r() * 14 : a.plan.prowl ? 10 + a.r() * 20 : 0; a.walkPace = 0; a.lane = 0; a.stuckN = 0;
             if (a.goal && a.goal.seat && near(a.pos, a.goal) < 0.5) { a.seated = true; a.sitY = a.goal.sitY; a.yaw = Math.atan2(a.goal.fx - a.pos.x, a.goal.fz - a.pos.z); }
             if (a.join && a.seated) say(a, a.r.pick(GW.lines.sitBy), 2.6);
           }
@@ -638,13 +651,14 @@ GW.people = (function () {
         } else if (a.wait <= 0) {
           if (a.leaveSoon) { const to = a.leaveSoon; a.leaveSoon = null; leave(a, to); }
           else if (a.moveSoon) { a.moveSoon = false; headFor(a, a.goal); }
-          else if (a.plan.stroll) headFor(a, spotPoint(a));
+          else if (a.plan.stroll || a.plan.prowl) headFor(a, spotPoint(a));
           else if (a.goal && near(a.pos, a.goal) > 1.1) headFor(a, a.goal);       // jostled well off their spot
           else a.wait = 3 + a.r() * 5;
         }
         const g = a.goal;
-        if (a.seated) pose = kind === "desk" ? "write" : mealNow && kind === "seat" ? "eat" : "sit";
-        else if (POSE[kind]) pose = POSE[kind];
+        if (a.plan.prowl) pose = (a.id + Math.floor(time / 5)) % 3 ? "lean" : "watch";      // pressed to the wall, looking about
+        else if (a.seated) pose = kind === "desk" ? "write" : mealNow && kind === "seat" ? "eat" : "sit";
+        else if (POSE[kind] && !(kind === "seat" || kind === "desk")) pose = POSE[kind];   // (a seat or a desk you're not at: you stand)
         else if (kind !== "grace" && (chill || hr >= 18) && here === "quad") {
           // out in the cold or the dark: by a brazier they hold their hands to it; in the snow some hug themselves
           let fire = null;
@@ -704,7 +718,7 @@ GW.people = (function () {
       } else { a.lookYaw = 0; a.lookPitch = kind === "desk" ? 0.3 : 0; }
       a.poseNow = pose; a.gestureNow = gesture; a.listenNow = listen;
       a.fearNow = fear || (a.panic && a.panic.phase === "run" ? 1 : 0);
-      a.hurryNow = a.state === "walk" && late && a.plan.lesson && !a.seated ? 1 : 0;
+      a.hurryNow = a.state === "walk" && ((late && a.plan.lesson) || a.plan.prowl) && !a.seated ? 1 : 0;      // (or quick and quiet, out after curfew)
       if (a.model) a.model.visible = true;
     }
 

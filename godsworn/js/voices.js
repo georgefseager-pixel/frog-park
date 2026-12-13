@@ -28,11 +28,11 @@ GW.voices = {
       ]
     },
     "small": [
-      "I keep a needle in my collar. You’d be amazed how often someone here needs stitching, one way or the other.",
+      "I keep a needle in my collar. Somebody here wants stitching most days, cloth or skin.",
       "At home I’d have six to wake by now, and porridge on. Here I wake and there’s nobody to shout at. It’s unsettling.",
-      "«w:tobias»Tobias has torn the same knee out of his breeches three times. I’ve stopped asking how. I’ve started charging him.",
+      "«w:tobias»Tobias has torn the same knee out of his breeches three times. I charge him a penny a time now. He pays in buttons.",
       "«w:wystan»Wystan doesn’t eat when he’s reading. I put bread in his book like a marker. He eats it without noticing.",
-      "«d3»I’d rather be honest and low on the Standing than high on it and lying. That’s what I tell myself at dawn, anyway."
+      "«d3»I’m low on the Standing. I’ve seen how some of them climbed it, and I’ll stay where I am."
     ],
     "bye": [
       "Go on, then. Button your coat.",
@@ -48,7 +48,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha. Fair. I do fuss. Somebody has to."
+        "I do fuss. Somebody in this place has to."
       ],
       "hurt": [
         "My cuffs are mended because I mend them. Some of us weren’t sent here with new ones."
@@ -60,7 +60,7 @@ GW.voices = {
     "matter": {
       "tag": "the coin in their sewing box",
       "hint": [
-        "Don’t look in my sewing box. There’s nothing in it. Well, there’s thread.",
+        "Leave my sewing box be. There’s thread in it and needles, and that’s all.",
         "«d2»If anyone asks, I mend for the love of it."
       ],
       "tell": [
@@ -108,7 +108,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Heh. Fair."
+        "Heh. Maybe."
       ],
       "hurt": [
         "…Right."
@@ -126,7 +126,7 @@ GW.voices = {
       "tell": [
         "A man came for the forge. Debt. Ours. He had a paper and two men behind him.",
         "He hit me with the paper’s seal still in his fist. I had a hammer in mine. Father said he fell in the millrace.",
-        "I was fourteen. That’s why this place doesn’t frighten me. That’s the bit that frightens me."
+        "I was fourteen. Nothing in this place frightens me after that, and I don’t like what that makes me."
       ]
     }
   },
@@ -136,27 +136,27 @@ GW.voices = {
     "hello": {
       "warm": [
         "{you}! Good, I needed a witness. Watch this.",
-        "There you are. I’ve had an idea, and it’s a terrible one. You’ll love it."
+        "There you are. I’ve an idea. It wants the bell tower and a length of rope."
       ],
       "plain": [
-        "Hullo, {you}. Seen any proctors? Don’t answer, I don’t want to know.",
+        "Hullo, {you}. Seen any proctors on the east stair?",
         "{you}. What’s the trouble? I’ll take it."
       ],
       "cold": [
-        "Oh. You. I’ll just… go and fall off something.",
+        "Oh. You. I’ll be on the roof, if anyone asks.",
         "Hands off the cap, {you}. I mean it, for once."
       ]
     },
     "small": [
-      "Somebody dared me to ring the chapel bell at midnight. Somebody was me. I’m still deciding.",
+      "Nobody will dare me to ring the chapel bell at midnight, so I’ve dared myself. Tonight, maybe.",
       "Took the blame for a broken window yesterday. Wasn’t me. Felt marvellous.",
-      "«w:katell»Katell says she can climb the gate faster than me. She can’t. Well. She did. Once. Rematch at the feast.",
+      "«w:katell»Katell beat me up the gate on the second day. I want a rematch at the feast.",
       "My cap? My brother’s. Too big. I stuff it with a stocking. Don’t tell anyone about the stocking.",
       "«d3»I’ve lost merit four times this week. I’ve started keeping a tally on my arm. It’s rather pretty."
     ],
     "bye": [
       "Off you go. If I’m not at supper, I’m on the roof.",
-      "Mind how you go. Or don’t. More fun."
+      "Mind how you go. Send for me if there’s blame going."
     ],
     "flatter": {
       "good": [
@@ -168,7 +168,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha! True. All true. Worse, actually."
+        "Ha! True. You've not heard the half of it."
       ],
       "hurt": [
         "Right. Yes. Funny. Very funny."
@@ -180,7 +180,7 @@ GW.voices = {
     "matter": {
       "tag": "the cap",
       "hint": [
-        "It’s not that I’m fond of the cap. It’s just that I can’t take it off.",
+        "I don’t take the cap off. I tried, once. I couldn’t.",
         "«d2»I wake up with my hand on it. Every night."
       ],
       "tell": [
@@ -216,7 +216,7 @@ GW.voices = {
     ],
     "bye": [
       "Go well.",
-      "Till after."
+      "Till we meet."
     ],
     "flatter": {
       "good": [
@@ -260,7 +260,7 @@ GW.voices = {
       ],
       "plain": [
         "Ah. {you}. Hello. Was I in the way?",
-        "Hello. I wasn’t reading over your shoulder. Much."
+        "Hello. Sorry, was I reading over your shoulder? I do that."
       ],
       "cold": [
         "I’ll— I’ll go, shall I. Yes.",
@@ -288,7 +288,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha, yes. Fair. I’d mock me too, I’ve the material."
+        "Ha, yes. I’d mock me too. There’s plenty to go at."
       ],
       "hurt": [
         "Yes. Well. I’d known that. I didn’t need it said aloud."
@@ -376,11 +376,11 @@ GW.voices = {
     "hello": {
       "warm": [
         "{you}! Good. Spar with me later, everyone else is soft.",
-        "There you are. I was going to come and find you. Then I didn’t. Here you are anyway."
+        "There you are. Walk with me; you don’t natter."
       ],
       "plain": [
         "{you}. What?",
-        "Morning. Cold, isn’t it. Not really. I’m from the passes."
+        "Morning. They call this cold, down here."
       ],
       "cold": [
         "You. I’ve nothing to say to you that wouldn’t start a fight.",
@@ -389,7 +389,7 @@ GW.voices = {
     },
     "small": [
       "At the garrison we slept in our boots. Here they want them by the bed. Fools.",
-      "I don’t lie. It’s not virtue. I just can’t be bothered remembering what I said.",
+      "I don’t lie. I can’t be bothered remembering what I said.",
       "«w:lucan h:morrow»That Lucan, the Morrow with the patch. He looks at me like he’s measuring. Let him measure.",
       "«d3»I got merit in Blade and lost it in Grace in the same day. Told the Grace master why. Lost more.",
       "Snow up home by now. Wolves down to the wall. I miss it. Don’t tell anyone that."
@@ -504,7 +504,7 @@ GW.voices = {
       ],
       "cold": [
         "Ah, {you}. I remember you. Day and hour.",
-        "You’re standing in my light. You usually are."
+        "You’ve a gift for standing where I’d rather you didn’t."
       ]
     },
     "small": [
@@ -555,11 +555,11 @@ GW.voices = {
     "meet": "Magnus, Ashgrave. Don’t mind me. I’ll be just behind them, keeping an eye on the door.",
     "hello": {
       "warm": [
-        "{you}. Glad. Come stand where I can see you both.",
+        "{you}. Good. Come and stand where I can see you and the door both.",
         "There you are. Good. One less to look for."
       ],
       "plain": [
-        "{you}. Evening. Or near enough.",
+        "{you}. Anything I should know about?",
         "Mm. {you}. All well?"
       ],
       "cold": [
@@ -600,7 +600,7 @@ GW.voices = {
     "matter": {
       "tag": "the grey in their hair",
       "hint": [
-        "It’s not age, the grey. It’s the line. It’s a warning, if you like.",
+        "Every man of my line goes grey young. Ask me one day what comes after.",
         "«d2»My father’s forty this winter. If he sees it."
       ],
       "tell": [
@@ -743,7 +743,7 @@ GW.voices = {
       ],
       "plain": [
         "{you}.",
-        "What? I'm looking for someone to cross blades with. Unless it's you."
+        "{you}. Seen anyone with a sword who wants to use it?"
       ],
       "cold": [
         "Come any closer and I'll take it as an invitation, {you}.",
@@ -759,7 +759,7 @@ GW.voices = {
       "«!kin»Morrows never forgive, they say. Not true. I forgive anyone who makes me bleed. It means they were worth it."
     ],
     "bye": [
-      "Go on. Don't die before I get to you.",
+      "Go on. I'll be at the training ground.",
       "Later, {you}. Keep your guard up."
     ],
     "flatter": {
@@ -808,7 +808,7 @@ GW.voices = {
       ],
       "cold": [
         "No.",
-        "You are in my light, {you}."
+        "Not tonight, {you}."
       ]
     },
     "small": [
@@ -833,7 +833,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "...That was almost funny. Almost."
+        "...Hm. I'll allow that one."
       ],
       "hurt": [
         "I see. Good to know what you are."
@@ -894,7 +894,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha! Fair. I'll have that framed."
+        "Ha! Very good. I'll repeat it at supper and say it was mine."
       ],
       "hurt": [
         "...Well. I thought we were past that sort of thing."
@@ -947,10 +947,10 @@ GW.voices = {
     ],
     "flatter": {
       "good": [
-        "Oh! Oh, stop. No, don't stop. That was lovely."
+        "Oh! Oh, that's kind. I'll be pink all afternoon."
       ],
       "bad": [
-        "That's kind of you to say, I think. Is it a joke? It sounded a bit like a joke."
+        "Thank you, I think. You didn't sound as though you meant it."
       ]
     },
     "mock": {
@@ -996,7 +996,7 @@ GW.voices = {
     },
     "small": [
       "There are nine boards in the dormitory passage that speak. I know all nine. I could walk it blind.",
-      "The hood isn't to hide. It's so nobody sees which way I'm looking.",
+      "The hood keeps anyone from seeing which way I'm looking.",
       "«night»Shh. Third board from the stair. Step over it. Good.",
       "«w:kester»Kester cheats at cards with his left hand while you watch his right. I've told nobody. He owes me for it.",
       "«w:briony»Briony gives everything away and never notices who takes it. I notice. Someone should.",
@@ -1016,7 +1016,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha. Fair. I'd have said worse about me."
+        "Ha. I've heard worse said about me, through doors."
       ],
       "hurt": [
         "...Right. Noted."
@@ -1044,10 +1044,10 @@ GW.voices = {
     "hello": {
       "warm": [
         "{you}! Race you to the well. No? Coward. Walk with me, then.",
-        "There you are! I was up the bell-tower wall this morning. Don't tell anyone. Tell everyone."
+        "There you are! I was up the bell-tower wall this morning. Nobody saw, and I wish somebody had."
       ],
       "plain": [
-        "{you}. Morning. Or whatever it is.",
+        "{you}. Up and about, then.",
         "Hello. You want something? Say it straight."
       ],
       "cold": [
@@ -1077,7 +1077,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha! Fair. I did fall off that wall. Once."
+        "Ha! I did fall off that wall. I went back up it, mind."
       ],
       "hurt": [
         "...That's not fair. And you know it's not."
@@ -1108,7 +1108,7 @@ GW.voices = {
         "Ah, my favourite. Don't tell the others; they all think it's them."
       ],
       "plain": [
-        "{you}. Afternoon. Or near enough.",
+        "{you}. Sit, if you like. I'm only losing to myself.",
         "Hello, {you}. Feeling lucky? Don't."
       ],
       "cold": [
@@ -1138,7 +1138,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha! Lovely. I'll owe you one for that."
+        "Ha! Lovely. You'd do well at cards."
       ],
       "hurt": [
         "...Ah. Well. That one cost me."
@@ -1179,7 +1179,7 @@ GW.voices = {
     },
     "small": [
       "Patience has teeth. Most of the family say it like a motto. I say it like a recipe.",
-      "Foxglove looks like nothing, all spring. Then it doesn't.",
+      "Foxglove looks like nothing all spring. Then it flowers, and everyone knows what it is.",
       "«meal»Watch who eats from the common dish and who waits for someone else to try it. That's the year in one table.",
       "«w:katell»Katell asked me what I was waiting for. To my face. It's the most honest thing anyone's done to me here.",
       "«w:briony»Briony gave me a pot of thyme. I've kept it alive. I didn't expect to.",
@@ -1212,7 +1212,7 @@ GW.voices = {
       "tag": "what they're waiting for",
       "hint": [
         "I'm waiting. I'll know it when it comes. Don't ask for what.",
-        "«d2»Nearly. Not yet. Nearly."
+        "«d2»It's nearly time. Not yet."
       ],
       "tell": [
         "My father died over one winter. Slowly. Our own house's physicians sat by him and called it a wasting.",
@@ -1243,7 +1243,7 @@ GW.voices = {
       "I collect confidences the way some girls collect ribbons. Mine are better kept.",
       "«d2»Three people have confided in me since dawn. Two of them about the same boy.",
       "«w:corin»Corin heard it first. He always hears it first. Then he tells it wrong, and I have to tell it right.",
-      "«meal»Watch who passes the salt to whom. Half the treaties in this hall are made over a salt cellar."
+      "«meal»Look down the table. Two of them haven't spoken since yesterday, and I know why."
     ],
     "bye": [
       "Go on. I’ll know where you went.",
@@ -1254,7 +1254,7 @@ GW.voices = {
         "Oh, you do it prettily. I shall keep that one."
       ],
       "bad": [
-        "That’s the line you used on someone else on Tuesday. I was there."
+        "That’s the line you used on someone else two days ago. I was there."
       ]
     },
     "mock": {
@@ -1262,7 +1262,7 @@ GW.voices = {
         "Ha! Wicked. I’ll have that repeated by supper, with your name on it."
       ],
       "hurt": [
-        "…The mask doesn’t hide what you think it hides, {you}. It hides nothing. That’s what you just hit."
+        "…The mask hides nothing, {you}. So everyone saw that land."
       ],
       "fury": [
         "I know four things about you that you’d die to keep. I had been saving them. I have stopped."
@@ -1319,7 +1319,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha. Yes. Fair. I do look like an owl someone stepped on."
+        "Ha. I do look like an owl someone sat on. I know."
       ],
       "hurt": [
         "…I’d rather you hadn’t said that. I’m going to go and sit somewhere quiet."
@@ -1350,16 +1350,16 @@ GW.voices = {
         "Ah, my good {you}. I’ve been composing my first address as Provost. You’re in it."
       ],
       "plain": [
-        "{you}. Brief, if you would. I have an appointment with my own reflection.",
+        "{you}. Brief, if you would. I am rehearsing.",
         "Good day. You may speak."
       ],
       "cold": [
         "Ah. You. I shall remember this conversation when I’m Provost.",
-        "Must you stand there? You’re in my light."
+        "Must you stand there? I was about to be looked at."
       ]
     },
     "small": [
-      "The monocle is plain glass. Everyone knows. It’s not for seeing; it’s for being seen to see.",
+      "The monocle is plain glass. Everyone knows. A man with a monocle is seen to look closely, and that is all it’s for.",
       "I’ve measured the Provost’s chair. It will need a cushion. He sits too low.",
       "«d3»I’ve no intention of topping the Standing. Top looks like trying. Second looks like grace.",
       "«meal»Do sit up. You’re eating in the hall, not a byre. Someone may be painting this.",
@@ -1403,7 +1403,7 @@ GW.voices = {
   },
   // Corin Corvane
   corin: {
-    "meet": "Corin. You didn’t hear me come up. Nobody does. Don’t take it personally.",
+    "meet": "Corin. You didn’t hear me come up. Nobody does.",
     "hello": {
       "warm": [
         "Psst. {you}. I’ve heard something. You’ll want it before it goes round.",
@@ -1411,7 +1411,7 @@ GW.voices = {
       ],
       "plain": [
         "{you}.",
-        "Mm. Afternoon. Or whatever it is."
+        "Mm. Thought you'd turn up."
       ],
       "cold": [
         "Funny. I’ve heard a thing or two about you lately. I passed them on.",
@@ -1421,7 +1421,7 @@ GW.voices = {
     "small": [
       "If you heard it, I heard it first. Probably said it, too, only differently.",
       "A rumour’s like bread. Pass it on whole and it’s gone stale by supper. Change a word and it rises.",
-      "«eve»Proctor on the east stair changes at the evening bell. Forty heartbeats, nobody there. Just saying.",
+      "«eve»Proctor on the east stair changes at the evening bell. Forty heartbeats, and nobody there.",
       "«w:odile»Odile puts things right that I put wrong. We don’t speak. We understand each other perfectly.",
       "«d2»Three people in this quad have lied to you today. I’ll tell you which for a favour."
     ],
@@ -1434,7 +1434,7 @@ GW.voices = {
         "Hm. You noticed me. That’s rarer than it sounds."
       ],
       "bad": [
-        "Nice. Who told you to say that? I’ll find out anyway."
+        "Who told you to say that? I’ll find out."
       ]
     },
     "mock": {
@@ -1541,7 +1541,7 @@ GW.voices = {
     "small": [
       "The left of my face is gold. The right is merely beautiful. People never know which to look at.",
       "I’d rather be stared at than overlooked. Overlooked is how you end up on the Tally Stone, unremarked.",
-      "«meal»I always sit where the candles catch the mask. It costs nothing and it costs everyone else their supper.",
+      "«meal»I always sit where the candles catch the mask. It costs me nothing, and nobody else at the table gets looked at.",
       "«w:seraphine»Seraphine keeps a list of who’s been delightful to her. I keep a list of who’s looked at her instead of me. It’s shorter.",
       "«d3»Grace this morning. The master couldn’t take his eyes off me. I’ll call that merit."
     ],
@@ -1674,7 +1674,7 @@ GW.voices = {
         "Ha! Go on, more. I’ve a bet you’d say something nice today."
       ],
       "bad": [
-        "Ha, no. Lost money on that one. You don’t mean it."
+        "No. I’d not put a penny on you meaning that."
       ]
     },
     "mock": {
@@ -1691,7 +1691,7 @@ GW.voices = {
     "matter": {
       "tag": "the long odds",
       "hint": [
-        "«d2»What would you give for me? Odds, I mean. Honestly. I need to know.",
+        "«d2»What odds would you give on me? Tell me true. I need to know.",
         "I’ve placed a bet I probably shouldn’t have. It’s fine. It’s fine!"
       ],
       "tell": [
@@ -1767,10 +1767,10 @@ GW.voices = {
     "hello": {
       "warm": [
         "{you}! Come here. I saved you a seat and the good bread. Don’t tell anyone.",
-        "There you are. Everything all right? You can tell me. Honestly."
+        "There you are. Is everything all right? You can tell me."
       ],
       "plain": [
-        "Hullo, {you}. Lovely day for not being murdered.",
+        "Hullo, {you}. Still in one piece? Good.",
         "{you}. Good to see you. Do you need anything? I ask everyone."
       ],
       "cold": [
@@ -1791,7 +1791,7 @@ GW.voices = {
     ],
     "flatter": {
       "good": [
-        "Oh, stop. No, don’t stop. That was lovely."
+        "Oh, that’s lovely of you. Now I’ll have to lend you something."
       ],
       "bad": [
         "That’s sweet, but you don’t need to butter me. I’d have lent it anyway."
@@ -1799,7 +1799,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha! Fair. I do look like a painted cherub. It’s the hair."
+        "Ha! I do look like a church cherub. Mother says so too."
       ],
       "hurt": [
         "…Oh. All right. I didn’t think you thought that of me."
@@ -1867,7 +1867,7 @@ GW.voices = {
     },
     "mock": {
       "laugh": [
-        "Ha. Fair. I do stare. I’ll stop when you stop being interesting.",
+        "Ha. I do stare. I’ll stop when you stop being interesting.",
         "That was nearly clever. You’ll get there."
       ],
       "hurt": [
@@ -1971,8 +1971,8 @@ GW.voices = {
         "Ha! {you}! Come here, I’ve a story and it’s mostly true."
       ],
       "plain": [
-        "{you}! Afternoon. Or morning. Hard to tell in this place.",
-        "Ahoy, {you}. That’s a joke. They don’t say ahoy. Nobody says ahoy.",
+        "{you}! What's the hour? I keep listening for the ship's bell.",
+        "{you}. You look as though you slept. Lucky.",
         "«!kin»{hn}, is it? Good. I like {hn}. I like most people, till they hit me."
       ],
       "cold": [
@@ -1992,7 +1992,7 @@ GW.voices = {
     ],
     "bye": [
       "Off I go! Shout if you need me. Shout loud.",
-      "Fair winds, {you}. That one they do say.",
+      "Fair winds, {you}.",
       "Right! Somewhere to be. Somewhere high, probably."
     ],
     "flatter": {
@@ -2008,11 +2008,11 @@ GW.voices = {
     "mock": {
       "laugh": [
         "HA! Oh, that’s good. That’s mean and it’s good.",
-        "Ha! Fair. I am a bit much. I’m a great deal, actually."
+        "Ha! I am a bit much. Four years of sailors told me so."
       ],
       "hurt": [
         "…Oh. Right. Didn’t think you meant that sort.",
-        "Hm. That one landed. Well done, I suppose."
+        "Hm. I'd not have thought you'd say that one."
       ],
       "fury": [
         "Say that on the wall-walk, {you}, with a drop either side. Go on.",
@@ -2043,7 +2043,7 @@ GW.voices = {
       "plain": [
         "{you}. Good day. Forty-one steps from the door to here, if you were wondering.",
         "{you}. Is this business or company? I only ask so I can hold the right face.",
-        "«!kin»{you}. {hn}, yes? I’ve a note of everyone’s house. It’s not sinister. It’s tidy."
+        "«!kin»{you}. {hn}, yes? I keep a note of everyone’s house, for tidiness."
       ],
       "cold": [
         "{you}. I’d rather not, today.",
@@ -2052,7 +2052,7 @@ GW.voices = {
       ]
     },
     "small": [
-      "There are three hundred and twelve flagstones in the quad. Three hundred and eleven now. One’s been lifted and put back wrong.",
+      "There are three hundred and twelve flagstones in the quad. One’s been lifted and put back wrong. I’d like to know what’s under it.",
       "People give me their stakes because I don’t cheat. It’s rather a burden, being trusted. My pockets are always full of other people’s money.",
       "«d3»The Standing is wrong. Not by much. Somebody’s merit was added twice. I’ve said so. Nobody thanked me.",
       "«w:kester»Kester asked me to hold the pot for a card game. I counted the deck first. There were fifty-three. I gave him one back.",
@@ -2078,7 +2078,7 @@ GW.voices = {
     "mock": {
       "laugh": [
         "Ha. Yes. I counted that coming. Seven words. It was very good.",
-        "That’s fair. I did take the spectacles off to clean them mid-sentence."
+        "Ha. I did take the spectacles off to clean them mid-sentence. I know."
       ],
       "hurt": [
         "…I see. I’d thought you were someone who didn’t do that.",
@@ -2123,7 +2123,7 @@ GW.voices = {
     },
     "small": [
       "I ring the bell for the drowned on the first of the month. The Bellwarden lets me. He keeps hours; I keep names.",
-      "I do not go near the cistern. It is not fear. It is courtesy. The water and I have an understanding.",
+      "I do not go near the cistern. The water and I have an understanding, and I keep my side of it.",
       "«night»Listen. That is not the wind. That is the old bell in the tower, swinging by itself. It does that before a death.",
       "«in:chapel»Ismene remembers everything. That is meant to comfort us. I find it does not.",
       "«d3»There is a stone in the yard with names cut into it. I read it each morning. I am waiting to know whose I will ring for.",
@@ -2148,7 +2148,7 @@ GW.voices = {
     "mock": {
       "laugh": [
         "…Ha. Yes. I am grim. I have been told.",
-        "That was almost funny. I shall pray for us both."
+        "You may be right. I shall pray for us both."
       ],
       "hurt": [
         "…I see.",
@@ -2218,7 +2218,7 @@ GW.voices = {
     "mock": {
       "laugh": [
         "Ha— oh. Yes. I suppose I do talk to birds. They’re good listeners.",
-        "That’s fair. I did walk into the door."
+        "I did walk into the door. The crows saw that too."
       ],
       "hurt": [
         "Oh. All right. I’ll just— I’ll go.",
@@ -2288,7 +2288,7 @@ GW.voices = {
     "mock": {
       "laugh": [
         "Ha! Oh, I’m taking that one. That’s mine now.",
-        "Ha, fair. Guilty. Always guilty."
+        "Ha! Guilty. I usually am."
       ],
       "hurt": [
         "…Well. That wasn’t very nice. I’m keeping your spoon.",
@@ -2328,7 +2328,7 @@ GW.voices = {
       "cold": [
         "{you}. I have nothing to say to you.",
         "Go. I am waiting for a better insult than yours.",
-        "I see you. I choose not to."
+        "I see you, {you}. I would rather not."
       ]
     },
     "small": [
@@ -2487,11 +2487,11 @@ GW.voices = {
     ],
     "flatter": {
       "good": [
-        "Ha! Course I am. Still, good to hear it said.",
+        "Ha! Course. Tell my father; he'll put it in the story.",
         "You’ve an eye, {you}. I’ll give you that."
       ],
       "bad": [
-        "Don’t butter me. I’m not bread.",
+        "Don’t flatter me. Dare me.",
         "I know what I’ve done. I don’t need you to tell me in that voice."
       ]
     },
