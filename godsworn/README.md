@@ -129,7 +129,7 @@ The service worker no longer takes over on its own. A new release waits until th
   - The card afterwards names who is saying what, and tells you there'll be an inquest in a couple of hours.
   - Before then you can ask (or frighten) the ones against you into taking it back.
 - **At the inquest** each of them speaks in the ring's own words, and what they say weighs less than someone who saw a knife go in. Under the line, the Provost rules it **misadventure** and it's over for good.
-- **A master saw it: no waiting.** If a master sees a killing with their own eyes (in the ring, with the knife, on the steps, or a failed attempt), the proctors take you straight to the tribunal as soon as the card closes. The tribunal gives next to no chance of acquittal in that case.
+- **A master saw it: no waiting.** If a master sees a killing with their own eyes (in the ring, with the knife, or a failed attempt), the proctors take you straight to the tribunal as soon as the card closes. The tribunal gives next to no chance of acquittal in that case.
 
 ## The day at a glance (seventh playtest)
 - **Tap the clock.** The clock now has a ▾, and tapping it pauses the game and opens a single sheet that answers "what am I supposed to be doing?":
@@ -394,7 +394,7 @@ The Academy doesn't mind killing. It minds being made a fool of.
   cruel things you can do in a conversation; it tells you who could see. Then a short struggle
   (tap in the gold, three times before you miss three). If it goes wrong they get away, and
   they'll talk unless they love you or fear you more than the rope.
-- **Accidents**: after dark, walk someone to the top of the Great Hall steps (Nerve). Or, after
+- **Accidents**: after
   winning a duel, one touch too many (Blade): the crowd decides what it saw. An accident leaves
   no blood, and an inquest that finds little against you rules it misadventure.
 - **Poison**: with Lore 16 the herbals in the library give you one vial at a time; lace a honey

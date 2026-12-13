@@ -102,8 +102,9 @@ GW.talk = (function () {
         .replace(/\{them\}/g, p.them).replace(/\{their\}/g, p.their);
       if (p.they === "they") s = s.replace(/(They|they)'s/g, "$1're").replace(/(They|they) (snores|drowned|drops|gave|told|tells|jumps|has|prays|climbed|knows|made|laughs|sits|can't|won't)/g,
         (m, t, v) => t + " " + ({ snores: "snore", drops: "drop", tells: "tell", jumps: "jump", has: "have", prays: "pray", knows: "know", laughs: "laugh", sits: "sit" }[v] || v));
+      s = GW.say.gender(s, o, "o");
     }
-    return s;
+    return GW.say.gender(s, st);
   }
 
   // Your own cousins don't call you "Halloran", and nobody mocks their own house
@@ -146,6 +147,7 @@ GW.talk = (function () {
       text = api.voice(GW.say.sub(text, who.st), who.st);
       if (api.active === who && !scene) text = GW.say.flavour(text, who.st);
     }
+    text = GW.say.unbrace(text, gst || (api.active && api.active.st));     // he or she, never a stray {he}
     // lines run on by themselves into choices, but not into a goodbye (or anything said at an
     // inquest, or in a scene), which waits for a tap
     // every line waits for a tap, choices included: nothing moves on until you've read it
@@ -461,7 +463,6 @@ GW.talk = (function () {
     if (!done(b, "threaten")) cruel.push({ label: "Threaten them", fn: () => threaten(a) });
     if (!done(b, "duel") && GW.blood.canDuel(st)) cruel.push({ label: "Challenge to a duel", fn: () => challenge(a) });
     if (GW.state.blood.knife === "carried") cruel.push({ label: "Draw your knife", fn: () => knife(a) });
-    if (GW.blood.canFall()) cruel.push({ label: "Lure them to the hall steps", fn: () => steps(a) });
     const flirtOk = !done(b, "flirt") && b.aff >= 0;
     // a favour: friends and the frightened say yes; anyone you're on good terms with can be asked
     const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3) && how !== "lover" && how !== "pact" && how !== "lever";
@@ -827,16 +828,6 @@ GW.talk = (function () {
       }
       speak(a, r.pick(GW.lines.blood.duelYes), () => { end(); GW.blood.duel(a, false); });
     });
-  }
-  function steps(a) {
-    const b = api.bond(a.id);
-    if (b.aff <= -5) return speak(null, GW.lines.blood.stepsAsk, () => speak(a, r.pick(GW.lines.blood.stepsNo), back(a)));
-    const w = GW.blood.watchers([a.id]);
-    const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
-    speak(null, GW.lines.blood.stepsAsk, () => speak(a, r.pick(GW.lines.blood.stepsYes), () => speak(null, GW.lines.blood.stepsTop + " " + seen, () => choose([
-      { label: "Push them down the steps", fn: () => { end(); GW.blood.fall(a); } },
-      { label: "Just look at the stars", small: true, fn: () => speak(null, GW.lines.blood.stepsStars, () => { shift(a, 1); menu(a); }) },
-    ]))));
   }
   function knife(a) {
     const w = GW.blood.watchers([a.id]);
