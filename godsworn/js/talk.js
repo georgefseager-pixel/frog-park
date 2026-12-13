@@ -25,8 +25,6 @@
 
 GW.talk = (function () {
   const api = { active: null };
-  // how each house feels about Halloran before you've said a word
-  const HOUSE_START = { halloran: 0, ashgrave: 0, morrow: -1, thornwick: 0, corvane: 0, aurel: -1, pell: 1, rook: 0 };
   const STYLES = ["courteous", "charming", "blunt", "cold"];
   let el = {}, line = null, choices = null, onTap = null, r = Math.random, scene = false, sceneEnd = null;
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), want = new THREE.Vector3();
@@ -44,7 +42,9 @@ GW.talk = (function () {
     const all = GW.state.bonds;
     if (!all[id]) {
       const st = GW.cast.byId[id];
-      let aff = HOUSE_START[st.house] || 0;
+      let aff = GW.cast.feeling(st.house, GW.cast.PLAYER_HOUSE);      // how their house feels about yours
+      if (GW.year.boon("grace")) aff += 1;                               // Aune's favour
+      if (GW.state.me && GW.state.me.god && st.god === GW.state.me.god) aff += 1;   // the same god
       if (st.house === GW.cast.PLAYER_HOUSE && st.traits.indexOf("ambitious") >= 0) aff -= 1;   // you're in their way
       all[id] = { met: false, aff, trust: 0, fear: 0, attr: 0, known: [], notes: [], mem: [], heard: [], day: 0, asked: {} };
     }
@@ -104,11 +104,15 @@ GW.talk = (function () {
 
   // Your own cousins don't call you "Halloran", and nobody mocks their own house
   api.voice = function (text, st) {
-    if (st.house === "aurel") text = text.replace("How very Aurel of you.", "How very like a Halloran.");
+    const HN = GW.year.houseName(), name = new RegExp("(\\b(?:a|A|an|An|the|The) )?" + HN + "(?=[.,!?…—])", "g");
+    if (st.house === "aurel" && HN !== "Aurel") text = text.replace("How very Aurel of you.", "How very like " + (/^[AEIOU]/.test(HN) ? "an " : "a ") + HN + ".");
+    // your lover and those sworn to you call you by your name
+    const tie = GW.hearts && GW.state.hearts && GW.hearts.tie(st.id);
+    if (GW.year.first() && (tie === "lover" || tie === "pact")) text = text.replace(name, (m, pre) => pre ? m : GW.year.first());
     if (st.house !== GW.cast.PLAYER_HOUSE) return text;
     const K = GW.lines.kin;
     if (K[text]) return K[text];
-    return text.replace(/(\b(?:a|A|the|The) )?Halloran(?=[.,!?…—])/g, (m, pre) => pre ? m : "cousin")
+    return text.replace(name, (m, pre) => pre ? m : "cousin")
       .replace(/(^|[.!?…]\s+|“)cousin/g, (m, pre) => pre + "Cousin");
   };
 
@@ -178,7 +182,7 @@ GW.talk = (function () {
   function grief(a, next) {
     const b = api.bond(a.id), st = a.st;
     b.grieved = b.grieved || [];
-    const lost = st.relations.find(x => (x.kind === "friend" || x.kind === "sweetheart") && GW.blood.isDead(x.id) && GW.cast.byId[x.id].dead.how !== "expelled" && b.grieved.indexOf(x.id) < 0);
+    const lost = st.relations.find(x => (x.kind === "friend" || x.kind === "sweetheart") && GW.blood.isDead(x.id) && !GW.blood.sentHome(GW.cast.byId[x.id].dead) && b.grieved.indexOf(x.id) < 0);
     if (!lost) return next();
     b.grieved.push(lost.id);
     const o = GW.cast.byId[lost.id], rec = o.dead;

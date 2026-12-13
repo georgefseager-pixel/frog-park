@@ -3,7 +3,8 @@
 // ============================================================
 // Eight great houses each send five candidates. Only one from each house
 // goes home as its heir, so your sharpest rivals share your name.
-// You are the fifth Halloran.
+// You are the fifth of whichever house you were born to (Halloran, unless
+// you chose otherwise at the gate: GW.cast.setPlayerHouse).
 //
 // GW.cast.generate(seed) fills:
 //   GW.cast.students   39 people: { id, first, house, gender, traits, look, pace, ... }
@@ -33,7 +34,7 @@ GW.cast = (function () {
   // weights: skin index weights, hair weights, eye weights
   api.HOUSES = [
     { id: "halloran", name: "Halloran", motto: "Steady hands.", lining: 0x3c4868, dark: 0x2c3550, metal: "gold", gem: 0x3a2140, cord: 0x7d2a2a, sash: 0x232a3d,
-      css: "#6f82b4", about: "Your house. Steady, honest, and lately rather poor, which the others have noticed.",
+      css: "#6f82b4", about: "Steady, honest, and lately rather poor, which the others have noticed.",
       skin: [2, 3, 2, 2, 1, 1, 1, 0], hair: { brown: 3, darkBrown: 3, chestnut: 2, black: 1, auburn: 1 }, eye: { grey: 3, blue: 2, brown: 2, hazel: 1 } },
     { id: "ashgrave", name: "Ashgrave", motto: "We endure.", lining: 0x4a4d55, dark: 0x33353b, metal: "silver", gem: 0x20242a, cord: 0x2c2c30, sash: 0x1c1c20,
       css: "#9aa0ab", about: "Old, cold and patient. They held the northern passes while the others were still herding goats, and have never let anyone forget it.",
@@ -67,10 +68,23 @@ GW.cast = (function () {
     bookish: { lore: 6, blade: -2 }, charming: { grace: 5 }, brooding: { nerve: 3 }, honest: { guile: -3, nerve: 2 }, watchful: { guile: 3, lore: 1 },
   };
   // the year is taught in two sections of four houses; you are in the first
-  api.SECTION_A = ["halloran", "ashgrave", "morrow", "thornwick"];
+  const SECTION_A = ["halloran", "ashgrave", "morrow", "thornwick"];
+  api.SECTION_A = SECTION_A.slice();
   api.HOUSE = {};
   for (const h of api.HOUSES) api.HOUSE[h.id] = h;
   api.PLAYER_HOUSE = "halloran";
+  // your house, for this year: it takes Halloran's place in the first section
+  api.setPlayerHouse = function (id) {
+    if (!api.HOUSE[id]) id = "halloran";
+    api.PLAYER_HOUSE = id;
+    api.SECTION_A = SECTION_A.indexOf(id) >= 0 ? SECTION_A.slice() : SECTION_A.map(h => h === "halloran" ? id : h);
+  };
+  // how the houses get on, before anyone has said a word (-1 cool, +1 warm)
+  const FEELING = { "halloran:morrow": -1, "halloran:aurel": -1, "halloran:pell": 1, "ashgrave:corvane": 1, "ashgrave:pell": -1,
+    "morrow:rook": -1, "thornwick:corvane": 1, "thornwick:aurel": -1, "aurel:pell": -1, "pell:rook": 1, "morrow:ashgrave": 1, "corvane:aurel": -1 };
+  api.feeling = (a, b) => a === b ? 0 : FEELING[a + ":" + b] || FEELING[b + ":" + a] || 0;
+  // the palettes, for choosing your own look
+  api.SKIN = SKIN; api.HAIR = HAIR; api.EYES = EYES; api.METALS = METALS;
 
   // personalities: each student has two, the first louder than the second
   api.TRAITS = ["proud", "cruel", "kind", "cunning", "cheerful", "timid", "ambitious", "pious",
@@ -85,6 +99,7 @@ GW.cast = (function () {
       "Corin", "Emeric", "Gareth", "Hadrian", "Leopold", "Magnus", "Roderick", "Silas", "Thaddeus", "Viktor", "Anselm"],
     n: ["Ash", "Ellery", "Hollis", "Linden", "Perrin", "Quinn", "Rowan", "Sorrel", "Wren", "Ira", "Arden", "Sable"],
   };
+  api.NAMES = NAMES;
   api.PRONOUNS = {
     f: { they: "she", them: "her", their: "her" },
     m: { they: "he", them: "him", their: "his" },
@@ -140,6 +155,15 @@ GW.cast = (function () {
     return look;
   }
 
+  // a patron god: most pray to the one who looks after what they're good at
+  api.GODS = ["vael", "ismene", "sarth", "aune", "bellwarden"];
+  const GOD_SKILL = { blade: "vael", lore: "ismene", guile: "sarth", grace: "aune", nerve: "bellwarden" };
+  function godFor(r, sk) {
+    if (r() < 0.4) return r.pick(api.GODS);
+    let best = "blade"; for (const k of api.SKILLS) if (sk[k] > sk[best]) best = k;
+    return GOD_SKILL[best];
+  }
+
   api.generate = function (seed) {
     const r = GW.rng((seed ^ 0x5bd1e995) >>> 0);
     const students = [], used = new Set();
@@ -169,6 +193,7 @@ GW.cast = (function () {
         for (const t of traits) for (const k in (TRAIT_SKILL[t] || {})) sk[k] += TRAIT_SKILL[t][k];
         st.skills = sk;
         st.section = api.SECTION_A.indexOf(house.id) >= 0 ? "A" : "B";
+        st.god = godFor(GW.rng((seed ^ (st.id * 2654435 + 911)) >>> 0), sk);     // its own stream: the deal above is unchanged
         st.full = first + " " + house.name;
         students.push(st);
       }

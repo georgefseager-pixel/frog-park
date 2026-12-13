@@ -131,7 +131,7 @@ GW.input = (function () {
       if (e.cancelable && !(e.target.closest && e.target.closest(".scroll"))) e.preventDefault();
     }, { passive: false });
     addEventListener("keydown", e => {
-      if (e.repeat) return;
+      if (e.repeat || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;     // typing a name
       keys.add(e.code);
       if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") { act = true; e.preventDefault(); }
       if (e.code === "Escape" || e.code === "KeyP") menu = true;

@@ -40,6 +40,7 @@ GW.school = (function () {
   // which lesson a section has (null outside lesson blocks)
   api.lesson = function (day, block, section) {
     if (block !== B.morning && block !== B.afternoon) return null;
+    if (GW.year.isTrial(day, block)) return null;                // the last afternoon of a term: the trial
     const pair = ROUND[(day - 1) % ROUND.length];
     const i = block === B.morning ? 0 : 1;
     return section === "B" ? pair[1 - i] : pair[i];
@@ -69,6 +70,7 @@ GW.school = (function () {
       const r = GW.rng((seed ^ (day * 7741 + st.id * 13)) >>> 0);
       return r() < (st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.16 : 0.05) ? { place: "quad", act: "free" } : { place: "room", act: "" };
     }
+    if (GW.year.isTrial(day, block)) return { place: "quad", act: "free" };   // the whole year, for the trial
     const lesson = api.lesson(day, block, st.section);
     if (lesson) {
       const r = GW.rng((seed ^ (day * 104729 + block * 7919 + st.id * 31)) >>> 0);
@@ -117,6 +119,7 @@ GW.school = (function () {
       if (since <= api.SHUT) return { lesson: now, place: sub.place, text: sub.name + " · " + api.PLACE_NAMES[sub.place] + (since > api.LATE ? " · late!" : " · now"), urgent: true };
     }
     if (block === B.curfew) return { place: "room", text: "Curfew · be in your room", urgent: true };
+    if (GW.year.isTrial(day, block) && !GW.year.trialDone(day)) return { place: "quad", text: "The trial · the quad · now", urgent: true };
     // the next lesson today
     for (const b of [B.morning, B.afternoon]) {
       if (b <= block) continue;
@@ -171,6 +174,7 @@ GW.school = (function () {
         if (st.dead && st.dead.day < d) continue;
         for (const b of [B.morning, B.afternoon]) {
           const l = api.lesson(d, b, st.section);
+          if (!l) continue;                                              // no lesson (the trial)
           const r = GW.rng((GW.cast.seed ^ (d * 92821 + b * 31 + st.id * 7)) >>> 0);
           if (api.where(st, d, b).lesson) {
             const sc = npcScore(st, l, r);
@@ -179,6 +183,8 @@ GW.school = (function () {
           } else s.merits[st.id] = (s.merits[st.id] || 0) - 5;
         }
       }
+      // the term's trial, if it fell that day
+      if (GW.year.trialDay(d)) GW.year.npcTrial(d);
       // and any lessons of yours that day that were never settled
       for (const b of [B.morning, B.afternoon]) api.checkMissed(d, b);
       // how the students got on with each other that day

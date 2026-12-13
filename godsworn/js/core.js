@@ -60,6 +60,8 @@ GW.newState = function () {
     items: { cake: 0, book: 0 }, // things to give (honey cakes from the hall, books from the library)
     borrowed: 0,                 // the day you last borrowed a book
     settings: { quality: "auto", autoLevel: 0 },   // graphics: auto / high / low
+    me: null,                    // who you are: { first, house, god, look } (chosen at the gate; null: the fifth Halloran)
+    year: {},                    // the terms: trials sat, culls made (year.js)
   };
 };
 GW.state = GW.newState();

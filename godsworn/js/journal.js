@@ -87,6 +87,7 @@ GW.journal = (function () {
       card.classList.add("dead");
       info.appendChild(h("div", "feel", rec.how === "hanged" ? "† Hanged at dawn, day " + rec.day
         : rec.how === "expelled" ? "Sent home in disgrace, day " + rec.day
+        : rec.how === "culled" ? "Culled at the end of term, day " + rec.day
         : rec.found ? "† Dead · day " + rec.day + (mine ? " · by your hand" : "")
         : mine ? "† Dead · by your hand · not yet found" : "Not seen since day " + rec.day));
     } else if (met) {
@@ -218,7 +219,7 @@ GW.journal = (function () {
     const order = board.order || [], sworn = order.length || GW.blood.alive().length + 1;
     const me = h("div", "me");
     const rank = order.indexOf("me") + 1;
-    me.appendChild(h("div", "name", "You, of Halloran"));
+    me.appendChild(h("div", "name", "You, " + (GW.year.first() ? GW.year.first() + " " : "") + "of " + GW.year.houseName()));
     me.appendChild(h("div", "feel", (rank ? GW.day.ordinal(rank) + " of " + sworn + " at dawn" : "Unranked") + " · " + st.merit + " merit now"));
     const skills = h("div", "skills");
     for (const k of GW.cast.SKILLS) {
@@ -243,24 +244,26 @@ GW.journal = (function () {
     }
     // this week's lessons
     const days = h("div", "week");
-    for (let d = st.day; d < st.day + 3; d++) {
+    for (let d = st.day; d < Math.min(st.day + 3, GW.year.DAYS + 1); d++) {
       const parts = [S.B.morning, S.B.afternoon].map(b => {
         const l = S.myLesson(d, b), a = S.attended(d, b);
+        if (!l) return GW.year.isTrial(d, b) ? "the trial" + (GW.year.trialDone(d) ? " ✓" : "") : "nothing";
         return S.SUBJECT[l].name + (a === "absent" ? " (absent)" : a === "late" ? " (late)" : a === "excused" ? " (before you came)" : a === "covered" ? " (covered for)" : a ? " ✓" : "");
       });
       days.appendChild(h("div", "wk", (d === st.day ? "Today" : d === st.day + 1 ? "Tomorrow" : "Day " + d) + ": " + parts.join(", then ")));
     }
     me.appendChild(days);
+    me.appendChild(h("div", "", GW.year.calendar())).id = "standing-year";
     body.appendChild(me);
     blood(body);
     hearts(body);
     body.appendChild(h("p", "lead", "The board in the quad, as drawn at dawn on day " + (board.day || st.day) + ". Merit is won in lessons and lost to lateness, absence and the proctors."));
     const bonds = st.bonds, prev = board.prev || {};
     order.forEach((id, i) => {
-      const row = h("div", "rank" + (id === "me" ? " mine" : ""));
+      const row = h("div", "rank" + (id === "me" ? " mine" : "") + (GW.year.term() < 3 && i >= order.length - GW.year.CULL ? " cull" : ""));
       row.appendChild(h("span", "no", String(i + 1)));
       let name, color;
-      if (id === "me") { name = "You, of Halloran"; color = GW.cast.HOUSES.find(x => x.id === GW.cast.PLAYER_HOUSE).css; }
+      if (id === "me") { name = "You, of " + GW.year.houseName(); color = GW.cast.HOUSES.find(x => x.id === GW.cast.PLAYER_HOUSE).css; }
       else { const p = GW.cast.byId[id]; name = p.full; color = GW.cast.house(p).css; }
       const n = h("span", "who", name); n.style.color = color;
       if (id !== "me" && !(bonds[id] && bonds[id].met)) n.classList.add("stranger");

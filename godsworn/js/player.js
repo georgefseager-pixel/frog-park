@@ -12,15 +12,31 @@ GW.player = (function () {
   let model, rig;
   const glow = [];                       // materials that carry their own light (the painted face)
 
-  api.build = function (scene) {
-    model = GW.anim.build({});
+  let scene0 = null, lookKey = "{}";
+  api.build = function (scene, look) {
+    scene0 = scene;
+    model = GW.anim.build(look || {});
     rig = GW.anim.create(model);
     api.meshCount = model.userData.meshes.length;
+    glow.length = 0;
     model.traverse(o => {
       if (o.isMesh && o.material.emissive && o.material.emissive.getHex() !== 0) glow.push({ m: o.material, i: o.material.emissiveIntensity });
     });
     scene.add(model);
     api.model = model;
+    lookKey = JSON.stringify(look || {});
+  };
+  // a new face, hair or house colours (chosen at the gate): build the model again
+  api.rebuild = function (look) {
+    if (JSON.stringify(look || {}) === lookKey) return;
+    const old = model;
+    scene0.remove(old);
+    old.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); m.dispose(); }
+    });
+    api.build(scene0, look);
+    pose(0);
   };
 
   api.place = function (x, z, yaw) {
