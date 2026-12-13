@@ -203,8 +203,13 @@ const cylP = (rt, rb, h, x, y, z, color, rx = 0, ry = 0, rz = 0, seg = 18) => (
 );
 
 // Hats sit on the back of the head, behind the eyes, in head units (the head is 34 across).
-// Each is built round its own base, which is then put in place by HAT_AT.
-const HAT_AT = mat(0, 11.6, -5.2, 1, 1, 1, -0.42);
+// Each is built round its own base, which is then put in place by HAT_AT: towards the
+// back of the head and tipped back, so the brim rises clear over the eye nubs.
+const HAT_AT = {
+  straw: mat(0, 12.6, -6.6, 1.08, 1.2, 1.08, -0.7),
+  bucket: mat(0, 12.2, -7.2, 1.05, 1.2, 1.05, -0.7),
+  hard: mat(0, 12, -7.2, 1.05, 1.15, 1.05, -0.7),
+};
 function hatGeo(kind) {
   const p = [];
   if (kind === 'straw') {
@@ -223,12 +228,12 @@ function hatGeo(kind) {
     p.push(cylP(1.3, 1.3, 4.4, 8.4, 14, -1.5, 0x8a5d39, 0, 0, -0.42, 8));
   } else {
     // A builder's hard hat, bright orange with a ridge over the top.
-    p.push(ball(7.6, 0, 0.6, 0, 1, 0.82, 1, { color: 0xffa531, w: 20, h: 12 }));
-    p.push(cylP(9.2, 9.2, 0.9, 0, 0.6, 1.1, 0xff9a1f, 0, 0, 0, 24));
-    p.push({ g: new THREE.BoxGeometry(1.8, 1.6, 15.5), m: mat(0, 6.6, 0.4, 1, 1, 1, 0.08), color: 0xffb94d });
+    p.push(ball(6.6, 0, 0.6, 0, 1, 0.95, 1, { color: 0xffa531, w: 20, h: 12 }));
+    p.push(cylP(7.8, 7.8, 0.9, 0, 0.6, 0.6, 0xff9a1f, 0, 0, 0, 24));
+    p.push({ g: new THREE.BoxGeometry(1.7, 1.5, 13.4), m: mat(0, 6.7, 0.3, 1, 1, 1, 0.06), color: 0xffb94d });
   }
   const g = merge(p);
-  g.applyMatrix4(HAT_AT);
+  g.applyMatrix4(HAT_AT[kind] ?? HAT_AT.hard);
   return g;
 }
 
@@ -478,7 +483,7 @@ export class FrogView {
 
     // The face.
     const surprised = f.state === 'held' || f.state === 'air';
-    const sleeping = f.state === 'act' && f.act && f.act.type === 'sleep';
+    const sleeping = (f.state === 'act' && f.act && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap);
     const look = f.blink < 0 || sleeping ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
     for (const eye of this.eyes) {
       eye.open.visible = look === 'open';

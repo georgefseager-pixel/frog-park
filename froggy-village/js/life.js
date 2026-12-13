@@ -12,7 +12,8 @@ const STARVING = 0.06;
 const FOOD_TIME = 360;   // seconds from full to empty
 const REST_TIME = 230;   // seconds awake from fresh to worn out
 const BED_SLEEP = 50;    // seconds asleep in a bed to be fresh again
-const ROUGH_SLEEP = 75;  // sleeping outside is slower
+export const ROUGH_SLEEP = 75;  // sleeping outside is slower
+const PAD_BED = 0.25;     // chance a frog with no bed sleeps on a lily pad rather than the grass
 const LEVEL_TIME = 300;  // seconds of work to gain a skill level
 export const MAX_LEVEL = 5;
 const BUILDERS = 4;      // how many frogs can work on one building site at once
@@ -27,7 +28,7 @@ export function newLife(rng, day) {
   };
 }
 
-export const asleep = (f) => f.state === 'inside' || (f.state === 'act' && f.act.type === 'sleep');
+export const asleep = (f) => f.state === 'inside' || (f.state === 'act' && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap);
 export const skillLevel = (f, kind) => Math.min(MAX_LEVEL, 1 + Math.floor((f.skill[kind] || 0) / LEVEL_TIME));
 export const isStarving = (f) => f.food < STARVING;
 
@@ -135,6 +136,11 @@ export function plan(sim, f) {
       if (home) sim.useBuilding(f, home, true);
     }
     if (home) { go(sim, f, 'bed', home, spot(home, 'door', f.id)); return true; }
+    // Or now and then, curled up on a free lily pad out on the pond.
+    if (rng.chance(PAD_BED)) {
+      const pad = sim.freePad(f);
+      if (pad >= 0) { sim.sleepOnPad(f, pad); return true; }
+    }
     const stump = town.buildings.find((b) => b.kind === 'stump');
     if (stump) {
       const r = rect(stump);

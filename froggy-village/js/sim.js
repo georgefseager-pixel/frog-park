@@ -9,9 +9,9 @@ import {
   GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
-  KINDS, DAY, NIGHT_AT, WORK_TO, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
+  KINDS, DAY, NIGHT_AT, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
 } from './town.js';
-import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep } from './life.js';
+import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
 import { pickTraits, maybeSocialise, stillWaiting, invite, has } from './social.js';
 
@@ -110,7 +110,7 @@ export class Sim {
       z: 0, dirGoal: own.dir,
       state: 'idle', t: 1,
       hop: null, target: null,
-      pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
+      pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0, bedPad: -1, padNap: false,
       swimFor: null, swimBest: 0, stuckT: 0, stuckN: 0, detour: null, detourT: 0, ghostT: 0,
       pad: -1, padZ: 0,
       grip: HEAD, hx: 0, hy: 0, hz: 0,
@@ -442,6 +442,36 @@ export class Sim {
     f.hop = null;
     f.act = null;
     f.dirGoal = rng.range(-0.5, 0.5);
+    // In the water on the way to bed on a lily pad: straight out to it.
+    if (f.bedPad >= 0) {
+      const pad = this.world.pads[f.bedPad];
+      if (pond === this.world.ponds[0] && pad.occupant === null) {
+        f.padGoal = f.bedPad; f.swimTarget = { x: pad.x, y: pad.y }; f.swimPause = 0; f.t = 999;
+      } else {
+        f.bedPad = -1;
+      }
+    }
+  }
+
+  // A free lily pad that no other frog means to sleep on (nearer ones more likely), or -1.
+  freePad(f) {
+    let best = -1, bestD = Infinity;
+    this.world.pads.forEach((pad, i) => {
+      if (pad.occupant !== null || this.frogs.some((o) => o !== f && (o.bedPad === i || (o.state === 'swim' && o.padGoal === i)))) return;
+      const d = Math.hypot(pad.x - f.x, pad.y - f.y) + this.rng.range(0, 150);
+      if (d < bestD) { best = i; bestD = d; }
+    });
+    return best;
+  }
+
+  // Off to bed on a lily pad: hop to the pond, swim out, climb on and curl up.
+  sleepOnPad(f, i) {
+    const pad = this.world.pads[i];
+    f.bedPad = i;
+    f.errand = null;
+    f.target = { x: pad.x, y: pad.y };
+    f.path = null;
+    this.nextHop(f, 0.2);
   }
 
   updateSwim(f, dt) {
@@ -488,7 +518,7 @@ export class Sim {
     if (!f.swimTarget) {
       f.swimPause -= dt;
       if (f.swimPause > 0) return;
-      const free = this.world.pads.map((pad, i) => (pad.occupant === null ? i : -1)).filter((i) => i >= 0);
+      const free = this.world.pads.map((pad, i) => (pad.occupant === null && !this.frogs.some((o) => o.bedPad === i) ? i : -1)).filter((i) => i >= 0);
       if (p.id === 0 && free.length && rng.chance(0.35)) {
         f.padGoal = rng.pick(free);
         const pad = this.world.pads[f.padGoal];
@@ -512,21 +542,33 @@ export class Sim {
     const goal = f.detour || f.swimTarget;
     const dx = goal.x - f.x, dy = goal.y - f.y;
     const d = Math.hypot(dx, dy);
-    const speed = f.leaving ? 48 : 27;
+    const speed = f.leaving || f.bedPad >= 0 ? 48 : 27;
     if (f.detour && (d < 8 || (f.detourT -= dt) <= 0)) {
       f.detour = null;
       f.stuckT = 0;
       f.swimBest = left;
     } else if (d > 5 || f.detour) {
       const way = f.ghostT > 0 ? { x: dx / d, y: dy / d } : this.steerRoundPads(f, dx / d, dy / d, d);
-      f.x += way.x * speed * dt;
-      f.y += way.y * speed * dt;
+      const nx = f.x + way.x * speed * dt, ny = f.y + way.y * speed * dt;
+      if (!f.leaving && pondDepth(p, nx, ny) < 0.03) {
+        // The shore curves in across its way: follow the water's edge rather than crossing the sand.
+        const cx = p.cx - f.x, cy = p.cy - f.y, c = Math.hypot(cx, cy) || 1;
+        f.x += (cx / c) * speed * dt * 0.6;
+        f.y += (cy / c) * speed * dt * 0.6;
+      } else {
+        f.x = nx;
+        f.y = ny;
+      }
       if (!(f.ghostT > 0)) this.keepOffPads(f);
       f.dirGoal = Math.atan2(way.x, way.y);
     } else if (f.padGoal >= 0) {
       const pad = this.world.pads[f.padGoal];
       if (pad.occupant === null) this.mountPad(f, f.padGoal, 1.2);
-      else { f.padGoal = -1; f.swimTarget = null; }
+      else {
+        f.padGoal = -1; f.swimTarget = null;
+        // Its bed was taken: back to shore, to sleep on the grass instead.
+        if (f.bedPad >= 0) { f.bedPad = -1; f.t = 0; }
+      }
     } else if (!f.leaving) {
       f.swimTarget = null;
       f.swimPause = rng.range(0.6, 2.4);
@@ -633,9 +675,12 @@ export class Sim {
     f.dirGoal = this.rng.range(-0.5, 0.5);
     f.sqV += 1.8;
     this.emit('ripple', { x: pad.x, y: pad.y, size: 1 });
+    if (f.bedPad === i) { f.bedPad = -1; f.padNap = true; }
   }
 
   leavePad(f) {
+    f.padNap = false;
+    f.bedPad = -1;
     if (f.pad >= 0) {
       const pad = this.world.pads[f.pad];
       pad.occupant = null;
@@ -649,6 +694,23 @@ export class Sim {
     const pad = this.world.pads[f.pad];
     f.x = pad.x; f.y = pad.y;
     f.padZ = PAD_Z + pad.bob * 2.5;
+    if (f.padNap) {
+      // Asleep on the pad: up at dawn like a frog on the grass, having slept rough.
+      f.rest = Math.min(1, f.rest + dt / ROUGH_SLEEP);
+      if (!isBedtime(this.town) && (f.rest > 0.9 || dayFrac(this.town) > 0.04)) {
+        f.padNap = false;
+        f.rough = true;
+        f.t = rng.range(0.8, 2.5);
+        f.sqV += 1.5;
+      }
+      return;
+    }
+    // Already on a pad at bedtime with no bed to go to: it nods off where it sits.
+    if (isBedtime(this.town) && f.home === null && f.rest < 0.9
+      && !this.town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds)) {
+      f.padNap = true;
+      return;
+    }
     f.t -= dt;
     if (rng.chance(dt * 0.14) && f.croakT <= 0) this.croak(f);
     if (f.t <= 0) {
@@ -840,7 +902,7 @@ export class Sim {
   introduce(f) {
     let best = null, bestD = 62;
     for (const o of this.frogs) {
-      if (o === f || asleep(o) || o.invite) continue;
+      if (o === f || asleep(o) || o.invite || o.bedPad >= 0) continue;
       const standing = o.state === 'idle' || (o.state === 'hop' && !o.errand && f.z < 1);
       if (!standing) continue;
       const d = Math.hypot(o.x - f.x, o.y - f.y);

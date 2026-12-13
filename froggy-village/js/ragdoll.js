@@ -72,7 +72,7 @@ function localPose(f) {
     set(HANDR, 18.5 + pd * 2, 5 - pd * 3, 32);
     set(FOOTL, -8, -7 + pd * 3, 1);
     set(FOOTR, 8, -7 - pd * 3, 1);
-  } else if (st === 'pad' || (st === 'idle' && f.sit)) {
+  } else if ((st === 'pad' && !f.padNap) || (st === 'idle' && f.sit)) {
     // Sitting like a soft toy: legs out in front, soles showing.
     set(HEAD, 0, 0, 35 + breath * 0.5);
     set(SHL, -9, 0, 20); set(SHR, 9, 0, 20);
@@ -80,7 +80,7 @@ function localPose(f) {
     set(FOOTL, -11.5, 13, 6); set(FOOTR, 11.5, 13, 6);
     set(HANDL, -15, 6.5, 13.5); set(HANDR, 15, 6.5, 13.5);
     if (f.wave > 0) set(HANDR, 17 + Math.sin(t * 13) * 3, 3, 29);
-  } else if (st === 'act' && f.act && f.act.type === 'sleep') {
+  } else if ((st === 'act' && f.act && f.act.type === 'sleep') || (st === 'pad' && f.padNap)) {
     // Curled up asleep: sitting, with the head nodding forward.
     set(HEAD, 0, 4, 31 + breath * 1.2);
     set(SHL, -9, 1, 19); set(SHR, 9, 1, 19);
