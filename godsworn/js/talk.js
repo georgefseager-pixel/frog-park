@@ -140,13 +140,9 @@ GW.talk = (function () {
     if (gst) el["talk-name"].appendChild(GW.cast.markEl(gst.gender));
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who && named ? who.sub || "" : "";      // (a student's surname is their house)
-    // a drawn portrait for those who have one (roster.js), framed in the corner of the panel: always the one
-    // you're talking to (dimmed while you, or anyone else in the group, speaks); in a scene, whoever speaks
-    const partner = !scene && api.active && api.active.st;
-    const pst = partner || gst, art = pst && pst.portrait;
-    el["talk-portrait"].classList.toggle("hidden", !art);
-    el["talk-portrait"].classList.toggle("dim", !!art && !(gst && gst.id === pst.id));
-    if (art) GW.roster.frame(el["talk-portrait"], pst);
+    // a drawn portrait for those who have one (roster.js), framed in the corner of the panel: whoever is
+    // speaking (someone cutting in included); while you speak, the one you're talking to, dimmed
+    portrait(gst || (!scene && api.active && api.active.st), !who);
     el["talk-text"].classList.toggle("you", !who);
     GW.who.refresh();             // how they feel may have moved since the last line
     if (who) GW.who.speak(who.st ? who.st.id : who.id, !scene); else GW.who.speak(null);
@@ -165,8 +161,16 @@ GW.talk = (function () {
     onTap = next;
   }
   let builtAt = 0;
+  function portrait(pst, dim) {
+    const art = pst && pst.portrait;
+    el["talk-portrait"].classList.toggle("hidden", !art);
+    el["talk-portrait"].classList.toggle("dim", !!art && dim);
+    if (art) GW.roster.frame(el["talk-portrait"], pst);
+  }
   function choose(options) {
     clearChoices();
+    // your turn: the choices are put to the one you're talking to, so theirs is the face in the corner
+    if (!scene && api.active && api.active.st) portrait(api.active.st, false);
     choices = options; builtAt = performance.now();
     for (const o of options) {
       const b = document.createElement("button");
@@ -363,7 +367,10 @@ GW.talk = (function () {
     const G = GW.lines.say.group;
     speak(null, r.pick(G.askTalk), () => speak(a, GW.say.small(a, r), () => {
       const p = party[0];
-      speak(p, GW.say.small(p, r), () => {
+      // the next one answers it (warmly or not, by how they get on), rather than changing the subject
+      const rel = p.st.relations && p.st.relations.find(q => q.id === a.st.id);
+      const k = rel && (rel.kind === "friend" || rel.kind === "sweetheart") ? "warm" : rel && (rel.kind === "rival" || rel.kind === "enemy") ? "cold" : "plain";
+      speak(p, r.pick(G.talkBack[k]).replace(/\{o\}/g, a.st.first), () => {
         for (const x of all(a)) if (api.bond(x.id).met && api.bond(x.id).aff < 3 && api.bond(x.id).aff > -4) api.bond(x.id).trust = GW.clamp((api.bond(x.id).trust || 0) + 1, -10, 10);
         back(a)();
       });
@@ -1143,19 +1150,20 @@ GW.talk = (function () {
     const st = a.st, b = api.bond(a.id);
     b.asked.small = true;
     speak(a, GW.say.small(a, r), () => {
-      choose(STYLES.map(style => ({
-        label: GW.say.replyLabel(style, r),
+      choose(STYLES.map(style => { const label = GW.say.replyLabel(style, r); return {
+        label,
         fn: () => {
           const P = GW.lines.prefs;
           const score = P[st.traits[0]][style] + 0.6 * P[st.traits[1]][style] + (r() - 0.5) * 1.2;
           const band = score >= 1.1 ? "good" : score <= -0.8 ? "bad" : "ok";
-          speak(a, r.pick(GW.lines.smallReact[band]), () => {
+          // what you say: the words on the button, if it had words on it, else a line in that manner
+          speak(null, /^[“"]/.test(label) ? label : GW.say.sub(r.pick(GW.lines.smallSay[style]), st), () => speak(a, r.pick(GW.lines.smallReact[style][band]), () => {
             shift(a, band === "good" ? 1 : band === "bad" ? -1 : 0);
             GW.save();
             menu(a);
-          });
+          }));
         },
-      })));
+      }; }));
     });
   }
 

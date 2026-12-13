@@ -170,10 +170,35 @@ GW.lines = {
     "«d3»They ring the dawn bell four minutes early, every day. I've timed it against my father's watch.",
     "«d2»If you hear singing from the chapel at night, stay out. A boy in my dormitory went in and he hasn't slept since.",
   ],
+  // small talk: what you actually say back, in the manner you chose (said to a remark of theirs,
+  // whatever it was), and how they take that manner
+  smallSay: {
+    courteous: ["“You may be right.”", "“I'd noticed the same.”", "“That's fair.”", "“I hadn't thought of it like that.”"],
+    charming:  ["“Tell me more, and make it worse.”", "“You should write that down. I'd read it.”", "“And I thought I was the only one keeping count.”", "“Say that louder. Let the proctors hear.”"],
+    blunt:     ["“I think you're making too much of it.”", "“I don't see it, myself.”", "“I'd stop worrying about it.”", "“That's nonsense, and you know it.”"],
+    cold:      ["You shrug.", "“And?”", "“I can't say it concerns me.”", "You look past {him} at the quad."],
+  },
   smallReact: {
-    good: ["Ha. Yes, just so.", "I knew I liked you.", "You're better company than I expected.", "Oh, that's good. I'm stealing that.", "Ha! Don't make me laugh in here, they'll think we're plotting.", "That's the most sense anyone's made since I got here.", "See, this is why I talk to you."],
-    ok:   ["Hm. Maybe.", "I suppose.", "Mm.", "If you say so.", "Could be.", "That's one way of looking at it.", "Mm-hm."],
-    bad:  ["Gods, never mind.", "Forget I said anything.", "You're hard work, Halloran.", "...Right.", "Why do I bother.", "Well, that's charming.", "I'll keep my thoughts to myself, then."],
+    courteous: {
+      good: ["Good. I thought it was only me.", "You're easier to talk to than most of them.", "Thank you. Nobody else listens."],
+      ok:   ["Mm. Perhaps.", "Well. We'll see.", "Hm."],
+      bad:  ["That's all? Fine.", "You needn't humour me.", "Polite. How dull."],
+    },
+    charming: {
+      good: ["Ha! Don't, they'll think we're plotting.", "Ha. You're wicked. Go on, then.", "Oh, I like you. Sit closer."],
+      ok:   ["Ha. Maybe.", "Hm. Clever.", "Ha."],
+      bad:  ["It wasn't a joke.", "Laugh, then. I'll stop telling you things.", "Not everything's funny, {you}."],
+    },
+    blunt: {
+      good: ["Ha. Fair. Someone had to say it.", "Plain speaking. I've missed it.", "You're right. I hate that you're right."],
+      ok:   ["Hm. You may be right.", "That's one way to see it.", "Mm. Maybe."],
+      bad:  ["Nobody asked for your verdict.", "Well, that's me told.", "I'll keep my thoughts to myself, then."],
+    },
+    cold: {
+      good: ["Ha. Nor do I, really.", "Good. I can't bear people who fuss.", "No. Why should it."],
+      ok:   ["Mm.", "Right.", "Suit yourself."],
+      bad:  ["Charming. I'll not bother next time.", "Forget I spoke.", "Gods, you're hard work."],
+    },
   },
   tired: ["I've had enough talk for today, Halloran.", "Not now. Tomorrow.", "Go and bother someone else for a bit.", "I've no more words in me today.", "Talk tomorrow. I'm spent.", "Later, Halloran. I mean it kindly.", "Not now. My head's full."],
 

@@ -315,7 +315,7 @@ GW.say = (function () {
       const pre = M.pre[h % M.pre.length];
       return api.sub(pre, st) + (/[,:—] $/.test(pre) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
     }
-    if (roll >= 15 && roll < 28 && /[.!]$/.test(text)) return text + api.sub(M.post[(h >>> 3) % M.post.length], st);
+    // (no tags tacked on the end: "…I don't know why I bother." after any old line read as nonsense)
     return text;
   };
 
@@ -729,6 +729,12 @@ GW.say = (function () {
         bad: ["Is that the end of it?", "I don't follow.", "Hm."],
       },
       askTalk: ["You ask what they've all been talking about.", "You ask what you've walked into the middle of.", "You ask what the talk is today."],
+      // the next one answering what the first said, rather than starting on something else
+      talkBack: {
+        warm: ["Ha. Don't get {o} started.", "That's true, that. I'd noticed.", "{o}'s right, for once.", "Mm. I said the same last night."],
+        plain: ["Is that so.", "Hm. I'd heard different.", "If you say so, {o}.", "Mm."],
+        cold: ["Gods, {o}, not this again.", "Nobody cares, {o}.", "You say that every day.", "That's not what happened and you know it."],
+      },
       toast: ["You lift your cup to everyone at the table.", "You raise your cup: to the table, and another year alive."],
       toastTake: {
         warm: ["To the table.", "I'll drink to that.", "And to you, {you}.", "Another year."],
