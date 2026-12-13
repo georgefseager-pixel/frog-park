@@ -55,7 +55,7 @@ export class Sim {
       // They start together on the grass just above the pond, in view when the game opens.
       const spot = clampToBounds({
         x: pond.cx - 150 + (i % 3) * 150 + rng.range(-30, 30),
-        y: pond.cy - 480 + Math.floor(i / 3) * 110 + rng.range(-22, 22),
+        y: pond.cy - 425 + Math.floor(i / 3) * 105 + rng.range(-20, 20),
       });
       this.frogs.push({
         id: i, name,
@@ -70,6 +70,7 @@ export class Sim {
         pad: -1,
         rot: 0, spin: 0, skips: 0, bounces: 0, gentle: false, hard: false,
         hx: 0, hy: 0, hvx: 0, hvy: 0, lift: 0, theta: 0, thetaV: 0, phi: 0, phiV: 0,
+        sit: false, wave: 0,
         sq: 0, sqV: 0, blink: rng.range(1, 4), croakT: 0, joy: 0, tag: 0, age: rng.range(0, 10),
       });
     }
@@ -141,6 +142,7 @@ export class Sim {
     const f = this.frogs[id];
     if (!f) return;
     f.tag = 2.4;
+    f.wave = 1.8;
     f.sqV += 1.6;
     this.croak(f);
   }
@@ -165,6 +167,8 @@ export class Sim {
     if (f.croakT > 0) f.croakT -= dt;
     if (f.joy > 0) f.joy -= dt;
     if (f.tag > 0) f.tag -= dt;
+    if (f.wave > 0) f.wave -= dt;
+    if (f.state !== 'idle') f.sit = false;
 
     // Jelly wobble: `sq` above zero is squashed flat, below zero is stretched tall.
     f.sqV += (-300 * f.sq - 15 * f.sqV) * dt;
@@ -195,14 +199,18 @@ export class Sim {
   decide(f) {
     const rng = this.rng;
     const r = rng();
+    f.sit = false;
     if (r < 0.6) {
       this.startWander(f);
     } else if (r < 0.82) {
       this.croak(f);
       f.t = rng.range(1.4, 2.8);
     } else {
+      // Sit down for a rest.
       f.face = rng.chance(0.5) ? 1 : -1;
-      f.t = rng.range(1, 3);
+      f.sit = true;
+      f.sqV += 1.4;
+      f.t = rng.range(2.5, 6);
     }
   }
 

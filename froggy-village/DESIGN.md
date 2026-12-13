@@ -315,7 +315,7 @@ The game is 2D, soft and rounded, with a glossy, toy-like finish in the spirit o
 **Look**
 
 - **Finish.** Everything is drawn as smooth shapes, not pixel art. Soft gradients, bright highlights and gentle shadows make the world look polished and a little wet. Colours are pastel.
-- **Frogs** are round, shiny blobs with big eyes and tiny limbs. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
+- **Frogs** stand upright like soft toys: a big head with bead eyes on top and a wide smile, a small round body, stubby arms with mitten hands, and big three-toed feet. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.
 - **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.
