@@ -1422,7 +1422,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261213011420';
+window.LW_BUILD = '20261213012142';
 </script>
 <script>
 window.__A = [];
@@ -13298,7 +13298,7 @@ async function labRescue(e) {
     await wsleep(i * 330);
     await walkTo(c, wx, wy - 22, { speed: 130, direct: true });
     await walkTo(c, wx, LAB.wings[f].guard[1] + 20, { speed: 130, direct: true });
-    await walkTo(c, ro.x + (i - (caps.length - 1) / 2) * 42, ro.y - (f === 'rabbit' ? 27 : 28) - (i % 2) * 3, { speed: 130, direct: true });   // fanned out in front of her
+    await walkTo(c, ...freeNear(ro.x + [-1, 1, -2, 2, -3, 3][i] * 36, ro.y - (f === 'rabbit' ? 27 : 28) - (i % 2) * 3), { speed: 130, direct: true });   // in pairs either side of her, nobody hidden right behind her hat   // fanned out in front of her
     faceTo(c, ro); hop(c, 8);
   }));
   faceTo(ro, caps[0] || e); await camTo(ro.x, ro.y + 30, 500);
