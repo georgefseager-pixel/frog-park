@@ -22,8 +22,9 @@ export function doing(sim, f) {
     case 'held': return 'In your hand';
     case 'air': return 'Flying!';
     case 'dizzy': return 'Dizzy';
-    case 'swim': return 'Swimming';
-    case 'pad': return 'Sitting on a lily pad';
+    case 'swim': return f.bedPad >= 0 ? 'Swimming out to sleep on a lily pad' : 'Swimming';
+    case 'pad': return f.padNap ? 'Asleep on a lily pad' : 'Sitting on a lily pad';
+    case 'hop': if (f.bedPad >= 0) return 'Off to sleep on a lily pad'; break;
     case 'act':
       if (f.act.type === 'social') return socialWords(sim, f);
       if (f.act.type === 'sleep') return f.act.nap ? 'Having a nap' : 'Asleep on the grass';
@@ -157,7 +158,7 @@ export class UI {
       <p class="sub">Adult, ${age} days old. ${withFace(esc(doing(sim, f)), partner)}.</p>
       <dl class="rows">
         <dt>Job</dt><dd ${job ? '' : 'class="wide"'}>${jobText}</dd>${job ? '<dd><button class="btn" type="button" data-do="quit">Leave job</button></dd>' : ''}
-        <dt>Home</dt><dd class="wide">${home ? KINDS[home.kind].name : freeBed ? 'None yet. It will take a free bed tonight' : 'None. Sleeps on the grass'}</dd>
+        <dt>Home</dt><dd class="wide">${home ? KINDS[home.kind].name : freeBed ? 'None yet. It will take a free bed tonight' : 'None. Sleeps out on the grass or a lily pad'}</dd>
         <dt>Food</dt><dd class="wide">${meter(f.food)}</dd>
         <dt>Rest</dt><dd class="wide">${meter(f.rest)}</dd>
         <dt>Mood</dt><dd>${meter(f.mood)}</dd><dd>${moodWord(f)}</dd>

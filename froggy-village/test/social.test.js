@@ -44,9 +44,14 @@ test('every frog has two different traits that do not contradict each other', ()
 test('left alone, frogs get together in many ways and grow to like each other', () => {
   const kinds = new Set();
   let together = 0, best = 0;
-  for (const seed of [1, 2]) {
+  for (const seed of [1, 2, 3]) {
     const sim = new Sim(seed);
-    const events = watch(sim, 60 * 12);
+    // Kept fed, as if the camp had a bug farm, so hunger does not get in the way.
+    const events = [];
+    for (let m = 0; m < 16 * 6; m++) {
+      for (const f of sim.frogs) f.food = Math.max(f.food, 0.8);
+      events.push(...watch(sim, 10));
+    }
     for (const e of events) {
       if (e.type === 'social') { together++; kinds.add(e.kind); }
     }
@@ -54,7 +59,7 @@ test('left alone, frogs get together in many ways and grow to like each other', 
     assert.ok(bonds.length >= 6, `only ${bonds.length} pairs ever met`);
     best = Math.max(best, ...bonds);
   }
-  assert.ok(together >= 20, `only ${together} get-togethers in 24 minutes`);
+  assert.ok(together >= 50, `only ${together} get-togethers in 48 minutes`);
   assert.ok(kinds.size >= 5, `only ${[...kinds]}`);
   assert.ok(best > 0.3, 'no one likes anyone much');
 });

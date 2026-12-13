@@ -215,11 +215,12 @@ test('day turns to night; frogs with beds sleep indoors and the rest sleep rough
   until(sim, 0.2 * DAY, () => { dusk = dusk || events(sim).some((e) => e.type === 'dusk'); return dayFrac(t) > 0.86; }, 'night falling');
   assert.ok(dusk && isNight(t));
   const indoors = sim.frogs.filter((f) => f.state === 'inside');
-  const rough = sim.frogs.filter((f) => f.state === 'act' && f.act.type === 'sleep');
+  // The rest sleep out: on the grass, or curled up on a lily pad.
+  const rough = sim.frogs.filter((f) => (f.state === 'act' && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap));
   assert.equal(indoors.length, 2, 'the two beds were taken without being told');
   assert.equal(house.residents.length, 2);
   assert.equal(rough.length, 4, `states: ${sim.frogs.map((f) => f.state)}`);
-  assert.ok(sim.frogs.every((f) => Math.hypot(f.x - 500, f.y - 460) < 330), 'everyone is near the stump or at home');
+  assert.ok(sim.frogs.every((f) => f.state === 'pad' || Math.hypot(f.x - 500, f.y - 460) < 330), 'everyone is near the stump, at home or on a pad');
   // Frogs indoors cannot be picked up.
   assert.equal(sim.grab(indoors[0].id, 0, 0, 100), false);
   // Morning: everyone is up, the day number has moved on, and rough sleepers feel it.
@@ -227,7 +228,7 @@ test('day turns to night; frogs with beds sleep indoors and the rest sleep rough
   until(sim, 0.3 * DAY, () => { dawn = dawn || events(sim).find((e) => e.type === 'dawn'); return dawn && dayFrac(t) > 0.06; }, 'morning');
   assert.equal(t.day, 2);
   assert.equal(dawn.day, 2);
-  assert.ok(sim.frogs.every((f) => f.state !== 'inside' && !(f.state === 'act' && f.act.type === 'sleep')), 'everyone is awake');
+  assert.ok(sim.frogs.every((f) => f.state !== 'inside' && !(f.state === 'act' && f.act.type === 'sleep') && !f.padNap), 'everyone is awake');
   assert.ok(sim.frogs.every((f) => f.rest > 0.7));
   assert.ok(rough.every((f) => f.rough) && indoors.every((f) => !f.rough));
   assertSane(sim);
@@ -377,4 +378,55 @@ test('no frog is left swimming for ever', () => {
     }
     assert.ok(worst < 45, `seed ${seed}: a frog swam for ${worst.toFixed(1)} s`);
   }
+});
+
+test('frogs with no bed sometimes sleep on lily pads, and are up and about by day', () => {
+  let onPads = 0, onGrass = 0;
+  for (const seed of [41, 42]) {
+    const sim = new Sim(seed);
+    const t = sim.town;
+    let counted = false, checked = false;
+    while (t.day <= 3) {
+      sim.update(DT);
+      events(sim);
+      const fr = dayFrac(t);
+      if (fr > 0.97 && !counted) {
+        counted = true;
+        for (const f of sim.frogs) {
+          if (f.state === 'pad' && f.padNap) onPads++;
+          else if (f.state === 'act' && f.act.type === 'sleep') onGrass++;
+        }
+        // Only one frog to a pad.
+        const pads = sim.frogs.filter((f) => f.state === 'pad').map((f) => f.pad);
+        assert.equal(new Set(pads).size, pads.length);
+      }
+      if (fr > 0.3 && fr < 0.5 && !checked && t.day > 1) {
+        checked = true;
+        assert.ok(sim.frogs.every((f) => !f.padNap), `seed ${seed}: someone is still asleep on a pad at midday`);
+      }
+      if (fr < 0.2) { counted = false; checked = false; }
+      // A frog asleep on a pad gets its rest back, as on the grass.
+      for (const f of sim.frogs) {
+        if (f.padNap && f.napFrom === undefined) f.napFrom = f.rest;
+        if (!f.padNap && f.napFrom !== undefined) {
+          assert.ok(f.rest > Math.min(0.85, f.napFrom + 0.3), `seed ${seed}: ${f.name} woke on its pad at ${f.rest.toFixed(2)} from ${f.napFrom.toFixed(2)}`);
+          assert.ok(f.rough, 'sleeping on a pad counts as sleeping rough');
+          delete f.napFrom;
+        }
+      }
+      assertSane(sim);
+    }
+  }
+  assert.ok(onPads >= 3, `only ${onPads} frog-nights on lily pads`);
+  assert.ok(onGrass > onPads, `${onGrass} on the grass and ${onPads} on pads`);
+
+  // Picking up a frog asleep on a pad wakes it.
+  const sim = new Sim(41);
+  while (!sim.frogs.some((f) => f.padNap) && sim.town.day <= 3) sim.update(DT);
+  const f = sim.frogs.find((o) => o.padNap);
+  assert.ok(f, 'nobody slept on a pad');
+  sim.grab(f.id, f.x, f.y, 118);
+  assert.equal(f.padNap, false);
+  run(sim, 1);
+  assert.ok(sim.world.pads.every((p) => p.occupant !== f.id));
 });
