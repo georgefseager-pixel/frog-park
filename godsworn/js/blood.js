@@ -84,6 +84,7 @@ GW.blood = (function () {
   // Out of sight: tucked into one of the corners nobody looks into (the same ones you'd hide a
   // body in). There, only someone close by can see what you do. Returns the corner, or null
   api.nook = function (pos) {
+    if (GW.world.current.secluded) return { x: pos.x, z: pos.z, name: "down here" };
     for (const h of HIDES[GW.world.current.id] || []) if (dist(h, pos) < 3.4) return h;
     return null;
   };
@@ -423,6 +424,7 @@ GW.blood = (function () {
   // ---------- Bodies ----------
   const HIDES = {
     quad: [{ x: -6.3, z: 14.3, name: "behind the Tally Stone" }, { x: -24.6, z: 19.2, name: "into the dark of the south-west cloister" }, { x: 24.6, z: -19.2, name: "under the north-east turret stair" }, { x: -24.6, z: -19.2, name: "behind the woodpile in the north-west cloister" }],
+    undercroft: [{ x: -3.1, z: -4.4, name: "behind the tuns" }, { x: 3.8, z: 4.6, name: "into the old ossuary niche" }],
     library: [{ x: -7.3, z: -10.3, name: "behind the last stack" }, { x: 7.3, z: 10.3, name: "behind the far shelves" }],
     hall: [{ x: 6.2, z: 15.2, name: "behind the screens by the kitchen passage" }],
     school: [{ x: -6.3, z: 8.3, name: "into the map cupboard" }],
@@ -594,7 +596,8 @@ GW.blood = (function () {
     // a body in the open is found by whoever comes by next (by daylight)
     if (block !== B().curfew) for (const id in s.dead) {
       const rec = s.dead[id], c = api.caseOf(rec.caseId);
-      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall")) found(c);
+      // (nobody goes down to the undercroft from one week to the next)
+      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall") && (rec.place !== "undercroft" || Math.random() < 0.2)) found(c);
     }
     if (block === B().dawn) {
       // last night's poison

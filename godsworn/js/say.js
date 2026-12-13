@@ -58,6 +58,9 @@ GW.say = (function () {
       wet: place === "quad" && (sky === "Rain" || sky === "Storm"), snow: place === "quad" && sky === "Snow", fog: place === "quad" && sky === "Fog",
       alone: !w.students.length && !w.staff, company: w.students.length, staff: w.staff,
       death, seated: !!(a && a.seated),
+      // they should be in a lesson, and aren't; and so, perhaps, should you
+      truant: a && blk !== B.curfew ? (GW.school.where(a.st, GW.state.day, blk).truant || null) : null,
+      skipping: GW.school.lesson(GW.state.day, blk, "A") || null,
     };
   };
 
@@ -428,6 +431,10 @@ GW.say = (function () {
     door: {
       plantAsk: "{first}'s door. The gap under it is wide enough. When the proctors search, this is where they'll find the knife.",
       knock: "You knock.",
+      night: "Locked for the night. Nobody is inside until the dawn bell: no masters, no proctors. You have your picks.",
+      nightOk: "The lock turns over. You pull the door to behind you and stand in the dark, listening. Nothing.",
+      nightFail: "The lock holds. Every scrape sounds like a shout out here.",
+      nightSeen: "The lantern finds you kneeling at the lock.",
       locked: "{first}'s door. Locked, and {first} is out. You have your picks.",
       lockedMake: "{first}'s door is locked. You have no picks, but you know enough Guile by now to make one.",
       lockedNoPicks: "{first}'s door is locked. You'd need their key, or a set of picks and the Guile to use them. Somebody here will know where picks come from.",
@@ -536,7 +543,7 @@ GW.say = (function () {
     },
     inform: {
       ask: "A word with the proctors, later, behind a closed door. They never ask how you know. They only write.",
-      why: { curfew: "that {first} was out after the last bell", secret: "what {first} told you in confidence", matter: "what {first} told you, as a friend", trust: "the things {first} lets slip among friends" },
+      why: { curfew: "that {first} was out after the last bell", truant: "that {first} has been missing lessons, and which", secret: "what {first} told you in confidence", matter: "what {first} told you, as a friend", trust: "the things {first} lets slip among friends" },
       done: "You tell the proctors {why}. They mark {first} down, and you up, for diligence.",
       found: "By supper {first} knows it was you. Somebody always tells.",
       safe: "{first} has no idea who it was, and will probably come to you for comfort.",
@@ -545,6 +552,34 @@ GW.say = (function () {
       note: "You informed on them. They don't know.",
       noteFound: "Knows you informed on them.",
       hello: ["You. I trusted you, and you went to the proctors.", "I know it was you, {you}. I'd rather you'd used the knife."],
+    },
+    truant: {
+      both: ["Not in class either?", "You as well. Good.", "Two of us, then."],
+      why: {
+        plain: ["I couldn't face {lesson} today. They can dock me.", "{lesson} can go on without me for one afternoon.", "I'm meant to be in {lesson}. I know. Don't start."],
+        reckless: ["{lesson}? I'd sooner take the merit loss. The air's better out here.", "They've marked me absent from {lesson} four times. What's a fifth?", "If I sit through {lesson} once more I'll put a pen through my own hand."],
+        brooding: ["I didn't go to {lesson}. I don't see the point of any of it this week.", "{lesson}. No. Not today.", "Let them mark me absent. One of us dies before spring whatever my marks are."],
+        cunning: ["Officially I'm in {lesson}. Someone is answering my name. You haven't seen me.", "You learn more out here during {lesson} than in it. Who goes where, when the masters are busy.", "I had business that wouldn't wait for {lesson}."],
+        cruel: ["{lesson} bores me. Watching who else slinks out of it doesn't.", "I don't need {lesson}. I need the people in it to be worse than me, and they are."],
+        proud: ["I've nothing left to learn in {lesson}. The master knows it too.", "A {house} doesn't need to be seen at every {lesson}."],
+        cheerful: ["I overslept, and then it seemed rude to walk into {lesson} halfway through.", "{lesson}! Is that now? Oh dear. Well, I'm here now."],
+        charming: ["I told the master I was ill. I am, a little. Of {lesson}.", "Sit through {lesson} on a day like this? You can't ask it of me."],
+        watchful: ["The quad is empty during {lesson}. You see things. I wanted to see them.", "I'm not in {lesson}. Nor is the proctor who should be on the east door. I've been counting."],
+        kind: ["Don't tell. I couldn't sit in {lesson} today. I needed an hour to myself.", "I know I should be in {lesson}. I had a letter from home this morning."],
+      },
+      ask: "“Shouldn't you be in {lesson}?”",
+      answer: {
+        loathe: ["I'm no good at it, and the master enjoys saying so. I'd rather lose the merit.", "Every {lesson} lesson I come out lower on the board than I went in. So I've stopped going in.", "I hate it. I've always hated it. Is that reason enough?"],
+        plain: ["Probably. Are you going to fetch a proctor?", "Yes. And tomorrow I'll go, and be told off, and it'll have been worth it.", "I'll make it up. I always do."],
+        back: ["Shouldn't you?", "You're a fine one to ask, standing out here with me.", "I could ask you the same thing."],
+      },
+      promise: "“I never saw you.”",
+      thanks: ["Thank you. I'll remember that.", "Good. Then I never saw you either.", "You're all right, {you}."],
+      threat: "“The proctors would like to know who's missing from {lesson}.”",
+      cowed: ["Don't. I can't lose any more merit. What do you want?", "All right. All right. I owe you one. Happy?"],
+      defy: ["Tell them. It's three merit. I've lost more at cards.", "Run and tell, then. Everyone will know who did."],
+      defyBack: ["And say what, that you saw me while you were skipping it yourself?"],
+      note: "Skipped {lesson} on day {d}. You saw them.",
     },
     curfewPact: {
       ask: "“We never saw each other tonight. Agreed?”",
@@ -641,6 +676,11 @@ GW.say = (function () {
     const tone = b.aff <= -3 ? "cold" : b.aff >= 3 ? "warm" : "plain";
     let pool = null, key = "";
     if (c.out) { pool = C.curfewOut[tone]; key = "cxo" + tone; }
+    else if (c.truant && b.ctxAt !== GW.state.day * 10 + c.blk) {
+      const X = T().truant, t = st.traits.find(k => X.why[k]) || "plain";
+      b.sawTruant = GW.state.day;
+      return api.sub((c.skipping ? r.pick(X.both) + " " : "") + r.pick(X.why[t]).replace("{lesson}", GW.school.SUBJECT[c.truant].name), st);
+    }
     else if (c.curfew) { pool = C.curfewDorm; key = "cxd"; }
     else if (b.ctxAt === GW.state.day * 10 + c.blk || r() > 0.55) return null;
     else if (c.death != null && r() < 0.6) { pool = C.death; key = "cxdeath"; }

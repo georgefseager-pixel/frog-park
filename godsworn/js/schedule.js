@@ -33,7 +33,7 @@ GW.school = (function () {
   api.SKILL_NAMES = { blade: "Blade", lore: "Lore", grace: "Grace", guile: "Guile", nerve: "Nerve" };
   const ROUND = [["lore", "blade"], ["grace", "nerve"], ["guile", "blade"], ["lore", "grace"], ["nerve", "guile"]];
   api.ROUND = ROUND;
-  api.PLACE_NAMES = { quad: "the quad", hall: "the Great Hall", school: "the schoolroom", library: "the library", dorm: "the dormitory", room: "your room" };
+  api.PLACE_NAMES = { quad: "the quad", hall: "the Great Hall", school: "the schoolroom", library: "the library", undercroft: "the undercroft", dorm: "the dormitory", room: "your room" };
   api.LATE = 30;        // minutes after the bell you can still arrive on time
   api.SHUT = 120;       // after this you're not let in at all
 
@@ -79,8 +79,15 @@ GW.school = (function () {
     const lesson = api.lesson(day, block, st.section);
     if (lesson) {
       const r = GW.rng((seed ^ (day * 104729 + block * 7919 + st.id * 31)) >>> 0);
-      const truant = r() < (st.traits.indexOf("reckless") >= 0 ? 0.14 : st.traits.indexOf("timid") >= 0 || st.traits.indexOf("bookish") >= 0 ? 0.01 : 0.04);
-      if (truant) return r() < 0.6 ? { place: "quad", act: "free" } : { place: "library", act: "free" };
+      // not everyone goes. Some skip often, and a few never would
+      const has = (t) => st.traits.indexOf(t) >= 0;
+      const odds = has("timid") || has("bookish") || has("honest") || has("pious") ? 0.01 : has("reckless") ? 0.24 : has("brooding") || has("cunning") || has("cruel") ? 0.12 : has("ambitious") ? 0.02 : 0.06;
+      // (and some hate one lesson in particular)
+      const loathes = ["blade", "lore", "guile", "grace", "nerve"][(st.id * 7 + seed) % 5] === lesson && !has("bookish") && !has("honest");
+      if (day > 2 && r() < odds + (loathes ? 0.22 : 0)) {
+        const x = r();
+        return { place: x < 0.5 ? "quad" : x < 0.75 ? "library" : "dorm", act: "free", truant: lesson, loathes };
+      }
       const sub = api.SUBJECT[lesson];
       return { place: sub.place, act: sub.act, lesson };
     }
@@ -103,12 +110,14 @@ GW.school = (function () {
   // ---------- Doors ----------
   api.isOpen = function (place, minutes) {
     const block = GW.clock.blockIndex(minutes), day = GW.state.day;
-    if (place === "quad" || place === "dorm" || place === "room") return true;
+    if (place === "quad" || place === "dorm" || place === "room" || place === "undercroft") return true;
+    if (GW.state.brokeIn && GW.state.brokeIn.place === place && GW.state.brokeIn.day === day) return true;      // you picked this lock tonight
+    if (GW.world.current && GW.world.current.id === place) return true;
     if (block === B.curfew) return false;
     const lessons = [api.lesson(day, block, "A"), api.lesson(day, block, "B")].filter(Boolean);
     if (place === "school") return lessons.some(l => api.SUBJECT[l].place === "school");
     if (place === "hall") return !lessons.length || lessons.some(l => api.SUBJECT[l].place === "hall");
-    if (place === "library") return true;
+    if (place === "library" || place === "undercroft") return true;
     return true;
   };
   api.outOfBounds = (place, minutes) => GW.clock.blockIndex(minutes) === B.curfew && place !== "dorm" && place !== "room";

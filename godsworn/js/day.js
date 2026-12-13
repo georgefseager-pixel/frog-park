@@ -55,6 +55,7 @@ GW.day = (function () {
   api.behindFade = behindFade;
   api.goThrough = function (it) {
     if (!S().isOpen(it.to, GW.state.minutes)) {
+      if (GW.state.picks && GW.clock.blockIndex(GW.state.minutes) === S().B.curfew && it.to !== "dorm") return breakIn(it);
       setMode("card");
       GW.ui.openCard(it.title || "Locked", it.lines, { onEnd: () => setMode("play") });
       return;
@@ -63,6 +64,31 @@ GW.day = (function () {
     GW.fx.play("door");
     behindFade(() => api.arrive(it.to, from, it.door));
   };
+
+  // a closed building, after the last bell, and a set of picks: nobody is inside at night
+  function breakIn(it) {
+    const T = GW.talk, D = GW.lines.say.door, st = GW.state;
+    const w = GW.blood.watchers([], 12);
+    const chance = GW.clamp(0.5 + (st.skills.guile - 20) / 30, 0.1, 0.9);
+    const word = chance >= 0.75 ? "an easy lock" : chance >= 0.5 ? "even odds" : chance >= 0.3 ? "a hard lock" : "beyond you";
+    setMode("talk"); GW.ui.show("hud", false);
+    T.scene({});
+    T.say(null, D.night, () => T.offer([
+      { label: "Pick the lock (10 min, " + word + ")" + (w.staff ? ": a proctor is close" : ""), fn: () => {
+        api.skipTo((st.minutes + 10) % 1440);
+        if (w.staff) return T.say(null, D.nightSeen, () => { T.closeScene(); api.caught(); });
+        if (Math.random() < chance) {
+          st.brokeIn = { place: it.to, day: st.day };
+          GW.fx.play("door");
+          return T.say(null, D.nightOk, () => { T.closeScene(); const from = GW.world.current.id; behindFade(() => api.arrive(it.to, from, it.door)); });
+        }
+        const snap = Math.random() < 0.25;
+        if (snap) st.picks = false;
+        T.say(null, snap ? D.pickSnap.replace("{first}", "") : D.nightFail, () => T.closeScene());
+      } },
+      { label: "Leave it", small: true, fn: () => T.closeScene() },
+    ]));
+  }
 
   // ---------- What's in reach ----------
   // a lesson you could take your place in, here and now

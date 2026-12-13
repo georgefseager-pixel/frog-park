@@ -363,6 +363,9 @@
       exit(api, "quad", "quad", "library", X1, 0, X1 - 1.5, 0, "Go out to the quad");
       api.spots.free = seats.concat([-6.15, -3.65, 3.65, 6.15].flatMap(z => [{ kind: "browse", x: -3, z, fx: -3, fz: z - Math.sign(z) * 3 }, { kind: "browse", x: 2.5, z, fx: 2.5, fz: z + Math.sign(z) * 3 }]));
       api.staff = { posts: [{ x: 6.4, z: -3.8, fx: 6.4, fz: 0 }] };
+      // a low door in the west wall, and the stair down
+      P.box(0.12, 1.7, 1.0, X0 + 0.07, 0.85, 3.3, COL.woodDark); P.box(0.06, 0.1, 0.1, X0 + 0.16, 0.9, 3.0, COL.iron, { jitter: 0 });
+      exit(api, "undercroft", "undercroft", "library", X0, 3.3, X0 + 1.0, 3.3, "Go down to the undercroft", 1.1);
       thing(api, "borrow", 7.25, -2.0, 1.0, "Borrow a book", "", [], "book");
       thing(api, "herbals", -6.6, -6.15, 1.2, () => GW.blood && GW.blood.canBrew() ? "Copy out a receipt" : "Read the herbals", "Poisons & Remedies", [], "brew");
       thing(api, "overdue", 5.6, -2.0, 1.0, "Examine", "The librarian's ledger", [
@@ -371,6 +374,59 @@
       ]);
     };
     api.route = GW.world.laneRoute([0], [0]);
+    api.update = (dt, time, night) => { api.R.update(dt, time, night); };
+    return api;
+  })());
+
+  // ============================================================
+  // The undercroft: under the library. Barrels, the old bones, and nobody
+  // ============================================================
+  GW.world.register((function () {
+    const api = { id: "undercroft", name: "The Undercroft", indoor: true, secluded: true };
+    const X0 = -5, X1 = 5, Z0 = -6.5, Z1 = 6.5, H = 3.3;
+    api.build = function (group) {
+      const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "stone", wall: COL.stoneDark, seed: 91, dust: true });
+      const { P, S } = R;
+      // squat piers down the middle
+      for (const z of [-3.2, 0, 3.2]) { S.box(0.7, H, 0.7, 0, H / 2, z, COL.stone); R.solid(-0.35, 0.35, z - 0.35, z + 0.35); }
+      // tuns along the north-west, on their sides
+      for (const x of [-4.2, -3.1, -2.0]) {
+        P.box(0.95, 0.95, 1.3, x, 0.6, -5.6, 0x4a3020); P.box(1.0, 0.08, 0.08, x, 0.6, -5.2, COL.iron, { jitter: 0 }); P.box(1.0, 0.08, 0.08, x, 0.6, -6.0, COL.iron, { jitter: 0 });
+        P.box(1.0, 0.12, 1.3, x, 0.06, -5.6, COL.woodDark);
+      }
+      R.solid(-4.8, -1.4, -6.5, -4.9);
+      // crates, a broken desk, the things a school puts out of sight
+      P.box(0.9, 0.7, 0.9, 4.2, 0.35, -5.4, COL.wood); P.box(0.7, 0.6, 0.7, 4.3, 1.0, -5.5, COL.woodLight, { ry: 0.3 }); P.box(0.8, 0.5, 0.6, 3.2, 0.25, -5.8, COL.woodDark);
+      R.solid(2.7, 4.8, -6.4, -4.9);
+      P.box(1.3, 0.06, 0.7, -4.2, 0.5, 2.2, COL.wood, { rz: 0.25 }); P.box(0.08, 0.7, 0.6, -4.7, 0.35, 2.2, COL.woodDark);
+      R.solid(-4.9, -3.6, 1.8, 2.6);
+      // the ossuary niches in the east wall: shelves of old bone
+      for (const z of [3.2, 4.6, 6.0]) {
+        P.box(0.5, 0.06, 1.1, X1 - 0.27, 0.7, z, COL.stoneDark); P.box(0.5, 0.06, 1.1, X1 - 0.27, 1.4, z, COL.stoneDark);
+        for (let k = 0; k < 5; k++) P.box(0.16, 0.14, 0.15, X1 - 0.3 + (R.rand() - 0.5) * 0.2, 0.8 + (k % 2) * 0.7, z - 0.4 + k * 0.2, 0xc9c2ad, { ry: R.rand() });
+      }
+      // a bench somebody dragged down here, and candle ends
+      P.box(1.6, 0.07, 0.4, 2.6, 0.45, 0.2, COL.wood); P.box(0.08, 0.45, 0.36, 1.9, 0.22, 0.2, COL.woodDark); P.box(0.08, 0.45, 0.36, 3.3, 0.22, 0.2, COL.woodDark);
+      R.solid(1.8, 3.4, 0.0, 0.4);
+      R.candle(2.3, 0.5, 0.2); R.candle(-4.3, 1.1, -4.9); R.candle(4.6, 0.75, 3.2);
+      // the stair up, in the south wall
+      for (let i = 0; i < 4; i++) P.box(1.4, 0.22, 0.35, -3.4, 0.11 + i * 0.22, Z1 - 0.2, COL.stone);
+      R.door("s", -3.4, 1.2, 1.9, COL.woodDark);
+      R.light(2.4, 1.6, 0.4, 0.75, 8); R.light(-3.6, 1.8, -4.4, 0.45, 7); R.light(-3.2, 2.2, 5.4, 0.5, 6);
+      R.finish();
+      api.R = R;
+      exit(api, "library", "library", "undercroft", -3.4, Z1, -3.4, Z1 - 1.2, "Go up to the library", 1.2);
+      thing(api, "bones", 4.1, 4.6, 1.1, "Examine", "The ossuary", [
+        "Skulls, shelved like books. Each has a year cut into the brow, and a House mark. The newest is forty years old.",
+        "There are empty places at the end of the lowest shelf. Someone has dusted them.",
+      ]);
+      thing(api, "tuns", -3.1, -4.4, 1.1, "Examine", "The tuns", [
+        "Wine for the high table, and behind the last tun a gap a person could lie down in.",
+        "Scratched on the stone back there: initials, a date, and under them, in another hand, “NOBODY COMES DOWN HERE.”",
+      ]);
+      api.spots.free = [];
+    };
+    api.placeAt = () => "The Undercroft";
     api.update = (dt, time, night) => { api.R.update(dt, time, night); };
     return api;
   })());

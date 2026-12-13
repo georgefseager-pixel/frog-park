@@ -481,6 +481,13 @@ GW.talk = (function () {
       top.push({ label: "“We never saw each other.”", fn: () => curfewPact(a) });
       cruel.push({ label: "Threaten to report them", fn: () => curfewThreat(a) });
     }
+    // they should be in a lesson
+    if (cx.truant && !done(b, "truant")) {
+      const name = GW.school.SUBJECT[cx.truant].name;
+      ask.push({ label: "“Shouldn't you be in " + name + "?”", fn: () => truantAsk(a, cx) });
+      kind.push({ label: "Promise you never saw them", fn: () => truantPact(a, cx) });
+      cruel.push({ label: "Threaten to report them for skipping", fn: () => truantThreat(a, cx) });
+    }
     // what a friend is good for
     const use = [];
     if (a.follow) {
@@ -492,6 +499,38 @@ GW.talk = (function () {
     const turn = [];
     return { ask, kind, cruel, flirtOk, favours, how: cooling ? null : how, cooling, top, use, turn };
   }
+  // ---------- Skipping lessons ----------
+  const tfill = (t, cx) => t.replace(/\{lesson\}/g, GW.school.SUBJECT[cx.truant].name).replace("{d}", GW.state.day);
+  function truantAsk(a, cx) {
+    const X = GW.lines.say.truant, w = GW.school.where(a.st, GW.state.day, cx.blk);
+    mark(a, "truantAsk");
+    api.bond(a.id).asked.truantAsk = true;
+    GW.bonds.note(a.id, tfill(X.note, cx));
+    speak(null, tfill(X.ask, cx), () => speak(a, tfill(r.pick(cx.skipping && r() < 0.6 ? X.answer.back : w.loathes ? X.answer.loathe : X.answer.plain), cx), () => {
+      if (w.loathes) GW.bonds.note(a.id, "Can't stand " + GW.school.SUBJECT[cx.truant].name + ". Skips it when they can.");
+      back(a)();
+    }));
+  }
+  function truantPact(a, cx) {
+    const X = GW.lines.say.truant;
+    mark(a, "truant");
+    speak(null, X.promise, () => speak(a, r.pick(X.thanks), () => {
+      shift(a, 1, { trust: 1 });
+      GW.bonds.remember(a.id, "You kept quiet when they skipped " + GW.school.SUBJECT[cx.truant].name + ".");
+      back(a)();
+    }));
+  }
+  function truantThreat(a, cx) {
+    const X = GW.lines.say.truant, st = a.st, b = api.bond(a.id);
+    mark(a, "truant");
+    const c = check("nerve", st.skills.nerve - b.fear * 2 + (cx.skipping ? 6 : 0), "threaten");
+    speak(null, tfill(X.threat, cx), () => speak(a, r.pick(c.ok ? X.cowed : cx.skipping ? X.defyBack : X.defy), () => {
+      if (c.ok) shift(a, -2, { fear: 2, trust: -2 }, c.text); else shift(a, -2, { trust: -1 }, c.text);
+      GW.bonds.remember(a.id, c.ok ? "Skipping a lesson. You held it over them." : "You threatened to report them for skipping. They shrugged.");
+      back(a)();
+    }));
+  }
+
   // ---------- Keys and picks ----------
   function askPicks(a) {
     const st = a.st, b = api.bond(a.id), P = GW.lines.say.door.picks;
@@ -584,6 +623,7 @@ GW.talk = (function () {
     const b = api.bond(a.id), kn = GW.hearts.known(a.id);
     if (!b.met) return null;
     if (b.sawOutDay && GW.state.day - b.sawOutDay <= 1) return "curfew";
+    if (b.sawTruant && GW.state.day - b.sawTruant <= 1) return "truant";
     if (b.aff < 2) return null;
     if (kn && !kn.exposed && kn.how === "confided") return "secret";
     if (GW.say.knowsMatter(a.id)) return "matter";
@@ -594,7 +634,7 @@ GW.talk = (function () {
   function inform(a, why) {
     const st = a.st, b = api.bond(a.id), I = GW.lines.say.inform;
     b.informed = GW.state.day;
-    const chance = GW.clamp((why === "curfew" ? 0.55 : 0.35) - GW.state.skills.guile * 0.008 + (st.traits.indexOf("watchful") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.15 : 0), 0.08, 0.85);
+    const chance = GW.clamp((why === "curfew" || why === "truant" ? 0.55 : 0.35) - GW.state.skills.guile * 0.008 + (st.traits.indexOf("watchful") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.15 : 0), 0.08, 0.85);
     const found = Math.random() < chance;
     speak(null, I.ask, () => speak(null, fill(I.done.replace("{why}", I.why[why]), st) + " " + fill(found ? I.found : I.safe, st), () => {
       GW.state.merit += 5;
