@@ -155,7 +155,8 @@ GW.bonds = (function () {
     for (const k in before) {
       const [a, b] = k.split(":").map(Number), A = cast.byId[a], Bs = cast.byId[b];
       if (s.rel[k] !== "friend" || s.pairs[k] < 8 || A.dead || Bs.dead || !api.taste(A) || !api.taste(Bs)) continue;
-      if (A.relations.some(x => x.kind === "sweetheart") || Bs.relations.some(x => x.kind === "sweetheart") || r() > 0.2) continue;
+      const living = (x) => x.kind === "sweetheart" && !GW.blood.isDead(x.id);
+      if (A.relations.some(living) || Bs.relations.some(living) || r() > 0.2) continue;
       if (GW.hearts && (GW.hearts.lover() === a || GW.hearts.lover() === b)) continue;
       setRel(a, b, "sweetheart");
       s.news.push({ day: d + 1, text: r.pick(GW.lines.news.couple).replace("{a}", A.full).replace("{b}", Bs.full), ids: [a, b] });
@@ -230,6 +231,7 @@ GW.bonds = (function () {
       case "stoodUp": d = foe ? 2 : close ? -1 : has(st, "cruel") || has(st, "proud") || has(st, "reckless") ? 1 : has(st, "kind") ? 0 : 1; break;
       case "humbled": d = has(st, "cruel") || has(st, "proud") || has(st, "ambitious") ? -1 : 0; break;
       case "favour": d = close ? 1 : 0; break;
+      case "lovers": d = close ? 0 : has(st, "cheerful") || has(st, "kind") ? 1 : has(st, "cruel") ? -1 : 0; break;
       case "duelWon": d = close ? -1 : foe ? 2 : has(st, "proud") || has(st, "reckless") || has(st, "ambitious") ? 1 : 0; fear = has(st, "timid") ? 1 : 0; break;
       case "duelLost": d = close ? 0 : has(st, "cruel") || has(st, "proud") ? -1 : has(st, "kind") ? 1 : 0; break;
       case "accused": d = close ? -3 : foe ? 1 : has(st, "honest") ? -1 : 0; trust = close ? -2 : 0; break;
@@ -258,11 +260,11 @@ GW.bonds = (function () {
       if (day - deed.day > 4) continue;
       for (const k of deed.known.slice()) {
         const st = GW.cast.byId[k];
-        if (!st) continue;
+        if (!st || st.dead) continue;
         // a secret is only passed on if the one you told would sell you
         if (deed.kind === "secret" && !deed.leak) break;
         for (const r of st.relations) {
-          if (r.kind === "rival" || deed.known.indexOf(r.id) >= 0) continue;
+          if (r.kind === "rival" || deed.known.indexOf(r.id) >= 0 || GW.blood.isDead(r.id)) continue;
           if (Math.random() < 0.3 * tongue(st)) {
             api.hear(r.id, deed, false); told++;
             if (deed.kind === "secret" && k === deed.t && !deed.out) {
@@ -335,6 +337,8 @@ GW.bonds = (function () {
   api.favour = function (kind) {
     const f = S().favours[kind];
     if (!f) return null;
+    const who = GW.cast.byId[f.id];
+    if (!who || who.dead) { delete S().favours[kind]; return null; }      // nobody vouches from the Tally Stone
     const d = GW.state.day, m = GW.state.minutes;
     if (kind === "watch") {
       const blk = GW.clock.blockIndex(m);

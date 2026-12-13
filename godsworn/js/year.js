@@ -26,6 +26,7 @@ GW.year = (function () {
   const WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
     "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
   const num = (n) => WORD[n] || String(n);
+  api.num = num;
   const are = (n) => (n ? num(n) : "none") + (n === 1 ? " is" : " are"), were = (n) => (n ? num(n) : "none") + (n === 1 ? " was" : " were");
   const cullWord = () => WORD[api.CULL] || String(api.CULL);
   api.TERMS = ["the Term of Ash", "the Term of Frost", "the Term of Embers"];
@@ -81,7 +82,11 @@ GW.year = (function () {
 
   // ---------- Every line says your house ----------
   let base = null, named = "Halloran";
-  const swap = (s, name) => s.replace(/\b([Aa]) Halloran/g, (m, a) => a + (/^[AEIOU]/.test(name) ? "n " : " ") + name).replace(/Halloran/g, name);
+  // Halloran is the poor house: a richer one is mocked for other things
+  const POOR = [["No wonder you're poor.", "No wonder your house never wins anything."], ["the Hallorans eat off tin plates now", "the Hallorans still write home every night"],
+    ["Hallorans can't afford baths.", "Hallorans don't cry."], ["is nearly broke. My father sold the horses to send me here.", "is in more trouble than anyone knows. My father hasn't slept since the spring."],
+    ["is nearly broke.", "is in more trouble than anyone knows."]];
+  const swap = (s, name) => POOR.reduce((t, [a, b]) => t.split(a).join(b), s).replace(/\b([Aa]) Halloran/g, (m, a) => a + (/^[AEIOU]/.test(name) ? "n " : " ") + name).replace(/Halloran/g, name);
   function clone(v, name) {
     if (typeof v === "string") return name === "Halloran" ? v : swap(v, name);
     if (Array.isArray(v)) return v.map(x => clone(x, name));
@@ -112,6 +117,8 @@ GW.year = (function () {
   api.calendar = function () {
     const d = GW.state.day, t = api.term(d), end = t * api.TERM;
     const s = "Day " + Math.min(d, api.DAYS) + " of " + api.DAYS + " · " + cap(api.TERMS[t - 1]) + ".";
+    if (d > api.DAYS) return "The year is over. The heirs are being named.";
+    if (d === end && api.trialDone(d)) return s + (t < 3 ? " The trial is done. At dawn, the bottom " + cullWord() + " of the Standing are sent home." : " The last trial is done. At dawn, the heirs are named.");
     if (d === end) return s + " The trial is this afternoon, in the quad.";
     return s + " The trial is on day " + end + (t < 3 ? "; at dawn after it, the bottom " + cullWord() + " of the Standing are sent home." : "; at dawn after it, the heirs are named.");
   };
@@ -176,6 +183,20 @@ GW.year = (function () {
     }
     if (block === B().dawn) dawn();
   };
+  // after a load: put back whatever was interrupted (cards leave the queue when they start)
+  api.resume = function () {
+    const s = Y(), d = GW.state.day, q = GW.state.director && GW.state.director.queue;
+    if (!s || !q) return;
+    const queued = (k) => q.some(c => c.kind === k);
+    if (s.over) {
+      if (queued("graduation") || queued("culledYou")) return;
+      const mine = Object.keys(s.culled).find(k => s.culled[k].indexOf("me") >= 0);
+      if (mine) GW.director.queue("culledYou", { day: +mine, ids: s.culled[mine] }, now(), 1e7);
+      else GW.director.queue("graduation", {}, now(), 1e7);
+      return;
+    }
+    if (api.isTrial(d, GW.clock.blockIndex(GW.state.minutes)) && !api.trialDone(d) && !queued("termTrial")) GW.director.queue("termTrial", { day: d }, now() + 1, 225);
+  };
   // a new day: the term may have ended in the night
   function dawn() {
     const s = Y(), prev = GW.state.day - 1;
@@ -218,11 +239,12 @@ GW.year = (function () {
   function registerCards() {
     const C = GW.director.CARDS, T = GW.talk;
     C.termTrial = function (data) {
+      GW.fx.play("bell", { n: 2, f: 220 });
       if (data.day !== GW.state.day || api.trialDone(data.day)) return;
       const t = api.term(data.day), sk = GW.state.skills;
       GW.director.go("quad", -1.2, 4.2, Math.PI, () => {
         T.scene({});
-        const PROVOST = { title: ["The first trial", "The second trial", "The last trial"][t - 1], sub: api.TERMS[t - 1] + ", before the whole year", css: "#c9a35a" };
+        const PROVOST = { title: ["The first trial", "The second trial", "The last trial"][t - 1], sub: cap(api.TERMS[t - 1]) + ", before the whole year", css: "#c9a35a" };
         T.say(PROVOST, L().trialOpen[t - 1].replace("{n}", cullWord()), () => T.offer(GW.cast.SKILLS.map(k => ({
           label: GW.school.SUBJECT[k].name + " (" + GW.school.SKILL_NAMES[k] + " " + sk[k] + ")",
           fn: () => { T.closeScene(); sit(k, data.day); },
@@ -235,6 +257,7 @@ GW.year = (function () {
     };
     C.cull = function (data) {
       GW.setMode("card");
+      GW.fx.play("dread"); GW.fx.pulse();
       const rank = GW.school.myRank(), n = (GW.state.board.order || []).length, t = api.term(data.day + 1);
       GW.ui.openCard("The cull", [L().cullOpen, list(data.ids.map(id => by(id).full)) + ".",
         L().cullAfter.replace("{rank}", GW.day.ordinal(rank)).replace("{n}", n).replace("{term}", api.TERMS[t - 1])],
@@ -243,6 +266,7 @@ GW.year = (function () {
     C.culledYou = function (data) {
       GW.setMode("card");
       const others = data.ids.filter(id => id !== "me").map(id => by(id).full);
+      GW.fx.play("dread"); GW.fx.shake(0.4); GW.fx.pulse();
       GW.ui.openCard("The cull", [L().cullOpen, list(others.concat(["you"])) + ".", L().cullYou], { onEnd: () => api.finish("culled") });
     };
     C.graduation = function () {
@@ -253,6 +277,7 @@ GW.year = (function () {
         lines.push("House " + h.name + ": " + (id === "me" ? "you." : id != null ? by(id).full + "." : L().noHeir));
       }
       GW.setMode("card");
+      GW.fx.play("bell", { n: 2, f: 220 });
       GW.ui.openCard("Graduation", lines, { onEnd: () => api.finish(mine ? "heir" : "spare") });
     };
   }
@@ -270,8 +295,20 @@ GW.year = (function () {
     }
     const lines = [text].concat(epilogue(how));
     GW.ui.el("end-title").textContent = title;
-    GW.ui.el("end-text").textContent = lines.join("\n\n");
+    // read out one paragraph at a time
+    const box = GW.ui.el("end-text");
+    box.textContent = "";
+    lines.forEach((t, i) => {
+      const p = document.createElement("span"); p.className = "epi"; p.textContent = t;
+      p.style.animationDelay = (1.1 + i * 0.55).toFixed(2) + "s";
+      box.appendChild(p);
+    });
+    GW.ui.el("ending").style.setProperty("--last", (1.4 + lines.length * 0.55).toFixed(2) + "s");
     GW.ui.show("ending", true);
+    GW.ui.el("ending").scrollTop = 0;
+    if (how === "heir") { GW.fx.play("great"); GW.fx.play("bell", { n: 3, f: 262 }); GW.fx.flash("rgba(201,163,90,0.9)", 0.5); }
+    else if (how === "spare") GW.fx.play("bell", { n: 1, f: 175 });
+    else { GW.fx.play("dread"); GW.fx.flash("#8e1f26", 0.6); }
     chronicle(how, title);
     // the year is over: the save goes with it
     try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ }
@@ -300,7 +337,10 @@ GW.year = (function () {
     } else if (!gone) out.push(E.clean);
     // who you loved
     if (H.lover != null && alive(H.lover)) out.push(E.lover[how === "heir" || how === "spare" ? "home" : how === "culled" ? "culled" : "dead"].replace(/\{l\}/g, by(H.lover).full).replace(/\{they\}/g, GW.cast.pronoun(by(H.lover)).they));
-    else if (H.lover != null && by(H.lover) && by(H.lover).dead) out.push(E.loverLost.replace("{l}", by(H.lover).full));
+    else {
+      const lost = H.lover != null ? H.lover : H.lostLover;
+      if (lost != null && by(lost) && by(lost).dead) out.push((GW.blood.sentHome(by(lost).dead) ? E.loverHome : E.loverLost).replace("{l}", by(lost).full));
+    }
     if (H.exes && H.exes.length) out.push(E.exes.replace("{n}", H.exes.length === 1 ? "One former lover" : H.exes.length + " former lovers"));
     // who you swore to, and who sold you
     const sworn = H.pacts ? Object.keys(H.pacts).map(Number).filter(alive) : [];

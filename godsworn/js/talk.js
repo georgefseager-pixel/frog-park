@@ -72,6 +72,9 @@ GW.talk = (function () {
     if (more.fear) { b.fear = GW.clamp(b.fear + more.fear, 0, 10); parts.push(more.fear > 0 ? "Afraid of you" : "Less afraid"); }
     if (more.attr) { b.attr = GW.clamp(b.attr + more.attr, 0, 10); parts.push(more.attr > 0 ? "Drawn to you" : "Cooler towards you"); }
     if (!parts.length) return;
+    if ((delta || 0) > 0 || (!delta && (more.attr > 0 || more.trust > 0))) GW.fx.play(more.attr > 0 ? "heart" : "coin");
+    else if ((delta || 0) < 0) GW.fx.play("hit");
+    if (more.attr > 0) GW.fx.pop("♥", "heart");
     const set = (delta || 0) > 0 || (!delta && (more.attr > 0 || more.trust > 0)) ? GW.lines.feel.up : GW.lines.feel.down;
     GW.ui.toast(fill(set[Math.abs(delta || 0) >= 2 ? 1 : 0], a.st), parts.join(" · "));
   }
@@ -132,17 +135,18 @@ GW.talk = (function () {
     clearChoices();
     onTap = next;
   }
+  let builtAt = 0;
   function choose(options) {
     clearChoices();
-    choices = options;
+    choices = options; builtAt = performance.now();
     for (const o of options) {
       const b = document.createElement("button");
       b.textContent = o.label;
       if (o.small) b.className = "leave";
       b.addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => {
         e.preventDefault(); e.stopPropagation();
-        if (!choices) return;
-        clearChoices(); GW.ui.buzz(10); o.fn();
+        if (!choices || performance.now() - builtAt < 300) return;      // a double tap doesn't choose from the next menu
+        clearChoices(); GW.ui.buzz(10); GW.fx.play(o.small ? "tap" : "choose"); o.fn();
       });
       el["talk-choices"].appendChild(b);
     }
@@ -152,7 +156,7 @@ GW.talk = (function () {
   api.tap = function () {
     if (!line) return;
     if (line.shown < line.text.length) { line.shown = line.text.length; el["talk-text"].textContent = line.text; return; }
-    if (onTap) { const f = onTap; onTap = null; f(); }
+    if (onTap) { const f = onTap; onTap = null; GW.fx.play("page"); f(); }
   };
 
   // ---------- Conversations ----------
@@ -354,7 +358,7 @@ GW.talk = (function () {
   function flirt(a) {
     const st = a.st, b = api.bond(a.id);
     mark(a, "flirt");
-    const taken = st.relations.some(x => x.kind === "sweetheart");
+    const taken = st.relations.some(x => x.kind === "sweetheart" && !GW.blood.isDead(x.id));
     const c = check("grace", 12, "flirt");
     const score = pref(st, "flirt") + (c.ok ? 1 : -1) + (b.aff >= 4 ? 1 : 0);
     const band = taken ? "spoken" : !GW.bonds.taste(st) ? "none" : score >= 1.5 ? "good" : score <= -1 ? "bad" : "ok";

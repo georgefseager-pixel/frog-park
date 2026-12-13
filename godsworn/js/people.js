@@ -298,7 +298,8 @@ GW.people = (function () {
         a.approachT += dt;
         if (d < 1.5 && playing) {
           const k = a.approach; a.approach = null; a.wait = 2; a.state = "idle";
-          if (api.onApproach) api.onApproach(a, k);
+          // an ambush with someone come by since is no ambush: not here, not now
+          if (api.onApproach && !(k === "ambush" && !GW.blood.hunting(a))) api.onApproach(a, k);
         } else if (a.approachT > 25) { a.approach = null; a.wait = 0.5; a.state = "idle"; }
         else if (playing) {
           a.speed = GW.lerp(a.speed, a.st.pace * 1.05, GW.ease(5, dt));

@@ -103,6 +103,7 @@ GW.blood = (function () {
     const blk = where.block !== undefined ? where.block : GW.clock.blockIndex(GW.state.minutes);
     const rec = { day: where.day || GW.state.day, block: blk, place: where.place, x: where.x || 0, z: where.z || 0, how, by, hidden: false, found: false };
     S().dead[id] = rec; st.dead = rec;
+    if (GW.hearts && GW.state.hearts) GW.hearts.prune();      // a lover, a sworn friend, a lever: gone with them
     return rec;
   }
   // a case for the proctors: one per death
@@ -121,7 +122,7 @@ GW.blood = (function () {
     c.found = true; c.foundDay = GW.state.day;
     const rec = S().dead[c.victim];
     if (rec) rec.found = true;
-    if (bodies[c.victim]) dropBody(c.victim);
+    unprompt(c.victim);         // the body stays where it lies until you leave; it's out of your hands now
     const st = GW.cast.byId[c.victim], text = GW.lines.blood.foundNews[c.how === "poison" || c.how === "fall" || c.how === "ring" ? c.how : rec && rec.hidden ? "hidden" : "knife"]
       .replace("{v}", st.full).replace("{place}", GW.school.PLACE_NAMES[c.place] || "the grounds");
     GW.state.social.news.push({ day: GW.state.day, text, ids: [c.victim] });
@@ -152,7 +153,9 @@ GW.blood = (function () {
     const id = a.id, st = a.st;
     const rec = die(id, "knife", "me", { place: GW.world.current.id, x: a.pos.x, z: a.pos.z });
     GW.people.remove(id);
+    if (!rec) { GW.setMode("play"); return; }          // already dead: nothing to do but walk away
     S().bloody = GW.state.day; S().knifeBloody = true;
+    GW.fx.play("dread"); GW.fx.flash("#5a0a10", 0.7); GW.fx.shake(0.5); GW.fx.pulse();
     const c = open(id, rec, w.students);
     GW.bonds.remember(id, "You killed them.");
     showBody(id);
@@ -204,6 +207,7 @@ GW.blood = (function () {
         if (score < 0.5) return botched(a, w, L().fallBotched);
         const rec = die(a.id, "fall", "me", { place: "quad", x: FOOT.x, z: FOOT.z });
         GW.people.remove(a.id);
+        if (!rec) { GW.setMode("play"); return; }
         const c = open(a.id, rec, w.students);
         c.accident = true;
         GW.bonds.remember(a.id, "You pushed them down the hall steps.");
@@ -224,6 +228,7 @@ GW.blood = (function () {
     const crowd = GW.people.actors.filter(x => x.model && x.id !== st.id && !(x.hidden > 0)).map(x => x.id);
     const rec = die(st.id, "ring", "me", { place: "quad", x: a.pos.x, z: a.pos.z });
     GW.people.remove(st.id);
+    if (!rec) return;
     const c = open(st.id, rec, clean ? [] : crowd.slice(0, 4));
     c.accident = clean; c.crowd = crowd.length;
     if (!clean) { c.staffSaw = true; for (const w of c.witnesses) { w.done = true; w.reported = true; } }     // the Master-at-Arms, and the whole ring
@@ -331,18 +336,21 @@ GW.blood = (function () {
     bodies[id] = { model: m, stain };
     // something you can do with it
     const P = GW.world.current;
+    unprompt(id);
     P.interactables.push({ id: "body-" + id, x: rec.x, z: rec.z, r: 1.6, body: id, label: () => api.hideSpot(id) ? "Hide the body" : "Examine", title: st.full, lines: [L().bodyLook.replace("{v}", st.first)] });
   }
+  // no more prompts over a body (it's been found, or it's gone)
+  function unprompt(id) {
+    for (const P of Object.values(GW.world.places)) if (P.interactables)
+      for (let i = P.interactables.length - 1; i >= 0; i--) if (P.interactables[i].body === +id) P.interactables.splice(i, 1);
+  }
   function dropBody(id) {
+    unprompt(id);
     const b = bodies[id];
     if (!b) return;
     GW.scene.remove(b.model); GW.scene.remove(b.stain);
     GW.build.disposeRig(b.model); b.stain.geometry.dispose(); b.stain.material.dispose();
     delete bodies[id];
-    for (const P of Object.values(GW.world.places)) if (P.interactables) {
-      const i = P.interactables.findIndex(x => x.body === id);
-      if (i >= 0) P.interactables.splice(i, 1);
-    }
   }
   // a new place: lay out whoever lies there
   api.enter = function () {
@@ -426,7 +434,7 @@ GW.blood = (function () {
       for (const p of s.poisoned.splice(0)) {
         const st = GW.cast.byId[p.id];
         if (!st || st.dead) continue;
-        const rec = die(p.id, "poison", "me", { day: p.day, block: B().curfew, place: "room" });
+        const rec = die(p.id, "poison", "me", { day: GW.state.day - 1, block: B().curfew, place: "room" });
         const pc = open(p.id, rec, []);
         if (p.feast) pc.feast = true;
         found(pc);
@@ -552,7 +560,7 @@ GW.blood = (function () {
         if (w.place === c.place || (c.place === "dorm" && w.place === "room")) add(c.block === B().curfew && w.place === "quad" ? 18 : 10, L().ev.npcThere.replace("{place}", GW.school.PLACE_NAMES[c.place]));
         if (w.lesson) add(-35, L().ev.npcLesson);
       }
-      if (c.by === who) { add(14, L().ev.npcGuilty); if (c.npcWitness) add(55, L().ev.npcSeen.replace("{w}", GW.cast.byId[c.npcWitness].full)); }
+      if (c.by === who) { add(14, L().ev.npcGuilty); if (c.npcWitness != null) add(55, L().ev.npcSeen.replace("{w}", GW.cast.byId[c.npcWitness].full)); }
       if (s.planted && s.planted.id === who && s.planted.day >= c.day) add(55, L().ev.planted);
       if (c.accused[who]) add(c.accused[who], L().ev.youPointed);
     }
@@ -654,6 +662,7 @@ GW.blood = (function () {
     const from = GW.world.current.id;
     GW.ui.toast(L().inquest.bell, "");
     GW.ui.buzz([120, 80, 120]);
+    GW.fx.play("bell", { n: 3, f: 147 });
     GW.day.behindFade(() => {
       if (from !== "hall") GW.day.arrive("hall", from, null);
       GW.player.place(1.6, -6, Math.PI); GW.cam.snap();
@@ -689,6 +698,7 @@ GW.blood = (function () {
         GW.state.merit -= 10;
         T.say(TRIBUNAL, blamed ? R.blamedFree.replace(/\{s\}/g, blamed.st.full) : R.acquitted, () => closeScene());
       } else {
+        GW.fx.play("stamp"); GW.fx.shake(0.4);
         T.say(TRIBUNAL, R.guilty, () => { closeScene(); api.end("hanged", c); });
       }
     }
@@ -737,6 +747,7 @@ GW.blood = (function () {
       if (by) {
         GW.ui.toast(L().scream, (by.st ? by.st.first : "A proctor") + " " + L().screamBy);
         GW.ui.buzz([60, 40, 60]);
+        GW.fx.play("dread"); GW.fx.shake(0.3); GW.fx.pulse();
         found(c);
       }
     }
@@ -783,6 +794,7 @@ GW.blood = (function () {
       const w = api.watchers([a.id]);
       const rec = die(a.id, "knife", "me", { place: GW.world.current.id, x: a.pos.x, z: a.pos.z });
       GW.people.remove(a.id);
+      if (!rec) { GW.setMode("play"); return; }
       s.bloody = GW.state.day;
       open(a.id, rec, w.students);
       showBody(a.id);

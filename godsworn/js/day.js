@@ -42,11 +42,12 @@ GW.day = (function () {
     GW.ui.setAct(null);
     GW.ui.fade(true);
     setTimeout(() => {
-      work();
-      if (GW.remember) GW.remember();      // so a save never pairs one place with another's position
-      GW.ui.fade(false);
-      GW.input.clear();
-      if (after) after(); else setMode("play");
+      try { work(); if (GW.remember) GW.remember(); }      // so a save never pairs one place with another's position
+      finally {
+        GW.ui.fade(false);
+        GW.input.clear();
+        if (after) after(); else setMode("play");
+      }
     }, 650);
   }
   api.behindFade = behindFade;
@@ -57,6 +58,7 @@ GW.day = (function () {
       return;
     }
     const from = GW.world.current.id;
+    GW.fx.play("door");
     behindFade(() => api.arrive(it.to, from, it.door));
   };
 
@@ -66,6 +68,7 @@ GW.day = (function () {
     const st = GW.state, block = GW.clock.blockIndex(st.minutes);
     const lesson = S().myLesson(st.day, block);
     if (!lesson || S().attended(st.day, block)) return null;
+    if (st.minutes - GW.BELLS[block].at > S().SHUT) return null;      // the door's shut on it
     const sub = S().SUBJECT[lesson], P = GW.world.current;
     if (P.id !== sub.place || !P.join) return null;
     const J = P.join[sub.act === "desk" ? "lesson" : sub.act];
@@ -220,16 +223,21 @@ GW.day = (function () {
       if (f && !f.fail && st.wentOut === f.day) GW.bonds.call("watch");     // they kept watch, and you needed it
       else if (f) GW.bonds.drop("watch");
     }
-    if (block === B.dawn) {
-      S().tally();
-      notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
-    }
+    if (block === B.dawn) S().tally();
     // the terms: a trial on the last afternoon, the cull (or graduation) at the dawn after
     GW.year.onBell(block);
+    if (block === B.dawn) notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
     const lesson = S().myLesson(st.day, block);
     if (lesson) { const sub = S().SUBJECT[lesson]; notes.push(sub.name + ", in " + S().PLACE_NAMES[sub.place] + "."); }
     if (block === B.curfew) api.clearRooms(quiet ? 900 : 300);
-    if (!quiet) { GW.ui.toast(bell.toll, notes.length ? notes.join(" ") : bell.note); GW.ui.buzz([40, 90, 40]); }
+    if (!quiet) {
+      const say = () => GW.ui.toast(bell.toll, notes.length ? notes.join(" ") : bell.note);
+      if (block === B.dawn && GW.state.day <= GW.year.DAYS) setTimeout(say, 3300); else say();      // the day's banner first
+      GW.ui.buzz([40, 90, 40]);
+      GW.fx.play("bell", { n: block === B.curfew ? 3 : block === B.dawn ? 2 : 1, f: block === B.curfew ? 164 : 196 });
+      if (block === B.dawn) GW.fx.dayBanner();
+      GW.fx.shake(0.12);
+    }
     else {
       // time skipped past this bell: keep what mattered for whoever skipped it to tell you
       if (missed) skipped.push(coverNote(missed));
@@ -246,8 +254,7 @@ GW.day = (function () {
     const go = () => {
       const here = GW.world.current.id;
       if (SHUT_AT_NIGHT.indexOf(here) < 0 || GW.clock.blockIndex(GW.state.minutes) !== S().B.curfew) { clearing = false; return; }
-      if (GW.mode() === "talk" && GW.talk.active) GW.talk.end();
-      if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);
+      if (GW.mode() !== "play" || GW.ui.cardOpen()) return setTimeout(go, 500);     // the proctor waits until you've finished
       clearing = false;
       setMode("card");
       GW.ui.openCard("", ["A proctor at the door, lantern raised. “Out. All of you. Curfew.”"], { onEnd: () => behindFade(() => api.arrive("quad", here, null)) });
@@ -326,9 +333,10 @@ GW.day = (function () {
     }, () => {
       setMode("card");
       const rank = S().myRank();
+      GW.fx.dayBanner(); GW.fx.play("bell", { n: 2 });
       GW.ui.openCard("Day " + GW.state.day, [
         GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep like the dead, which here is not a figure of speech.",
-        "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.cast.students.length + 1) + ".",
+        "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.state.board.order || []).length + ".",
       ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
@@ -370,6 +378,7 @@ GW.day = (function () {
     setMode("card");
     GW.ui.setAct(null);
     GW.ui.buzz([80, 60, 80]);
+    GW.fx.play("dread"); GW.fx.shake(0.45); GW.fx.flash("#fff3c4", 0.55); GW.fx.pulse();
     const v = GW.bonds.call("vouch");
     const lines = ["A lantern swings up into your face."];
     if (v && v.kept) {

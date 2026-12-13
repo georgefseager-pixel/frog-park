@@ -68,7 +68,8 @@ GW.hearts = (function () {
     if (!alive(id)) return false;
     const was = S().known[id];
     kind = kind || api.secretOf(id);
-    if (was && (api.SECRETS[was.kind] >= api.SECRETS[kind] || was.exposed)) return false;
+    if (was && kind !== "murder" && (api.SECRETS[was.kind] >= api.SECRETS[kind] || was.exposed)) return false;
+    if (was && was.kind === "murder" && kind === "murder") return false;
     S().known[id] = Object.assign({ kind, day: day(), how }, extra || {});
     GW.bonds.note(id, "Secret: " + fill(L().secrets[kind].note, by(id)));
     GW.ui.toast("A secret", fill(L().secrets[kind].note, by(id)));
@@ -100,7 +101,7 @@ GW.hearts = (function () {
       out.cruel.push({ label: "Say their secret out loud", fn: () => sayIt(a) });
     }
     const others = Object.keys(s.known).map(Number).filter(id => id !== st.id && alive(id) && !s.known[id].exposed);
-    if (others.length && !k.done(b, "spread")) out.cruel.push({ label: "Spread a secret…", fn: () => k.choose(others.slice(0, 5).map(id => ({ label: by(id).full, fn: () => spread(a, id) })).concat([{ label: "Back", small: true, fn: () => k.menu(a) }])) });
+    if (others.length && !k.done(b, "spread")) out.cruel.push({ label: "Spread a secret…", fn: () => k.choose(others.sort((p, q) => (s.known[q].day || 0) - (s.known[p].day || 0)).slice(0, 5).map(id => ({ label: by(id).full, fn: () => spread(a, id) })).concat([{ label: "Back", small: true, fn: () => k.menu(a) }])) });
     if (s.pacts[st.id]) out.cruel.push({ label: "Break the pact", fn: () => breakPact(a) });
     if (s.lover === st.id) out.cruel.push({ label: "End it", fn: () => endIt(a) });
     return out;
@@ -135,7 +136,8 @@ GW.hearts = (function () {
           news(fill(L().newsLeft, st, ex), [st.id, ex.id]);
         }
         if (s.lover != null && s.lover !== st.id && alive(s.lover)) spurn(s.lover, "left");
-        s.lover = st.id; s.loverDay = day(); s.jealous = 0;
+        s.lover = st.id; s.loverDay = day(); s.jealous = 0; s.loverDeed = GW.state.social.nextDeed;
+        GW.fx.play("heart"); GW.fx.flash("rgba(225,120,160,0.8)", 0.25); GW.fx.pop("♥ " + st.first, "heart");
         k.shift(a, 2, { trust: 2, attr: 1 });
         GW.bonds.remember(st.id, L().memLovers);
         GW.bonds.note(st.id, L().noteLover);
@@ -185,7 +187,7 @@ GW.hearts = (function () {
   api.heard = function (h, deed) {
     const s = S();
     if (!s) return;
-    if (deed.kind === "flirt" && s.lover === h && deed.t !== h) {
+    if (deed.kind === "flirt" && s.lover === h && deed.t !== h && !(s.loverDeed && deed.id < s.loverDeed)) {
       s.jealous++;
       GW.bonds.note(h, L().noteJealous);
     }
@@ -247,9 +249,11 @@ GW.hearts = (function () {
       const p = s.pacts[id], q = p.ask;
       if (!q) continue;
       const t = by(q.target), deeds = GW.state.social.deeds;
+      // the target went (the cull, the Tally Stone, someone else's knife): nobody's fault, nothing owed
+      if (t && t.dead && !(t.dead.by === "me")) { p.ask = null; continue; }
       const done = q.kind === "kill" ? !!(t && t.dead && t.dead.by === "me" && t.dead.day >= q.day)
         : q.kind === "expose" ? !!(s.known[q.target] && s.known[q.target].exposed)
-        : deeds.some(d => d.t === q.target && d.day >= q.day && ["mock", "threaten", "duelWon", "exposed"].indexOf(d.kind) >= 0) || !!(t && t.dead && t.dead.by === "me");
+        : deeds.some(d => d.t === q.target && d.day >= q.day && !(q.deed && d.id < q.deed) && ["mock", "threaten", "duelWon", "exposed"].indexOf(d.kind) >= 0) || !!(t && t.dead && t.dead.by === "me");
       if (done) {
         p.ask = null;
         const b = bond(+id); b.trust = clamp((b.trust || 0) + 2); b.aff = clamp(b.aff + 2);
@@ -259,9 +263,23 @@ GW.hearts = (function () {
         p.ask = null; p.refused++;
         const b = bond(+id); b.trust = clamp((b.trust || 0) - 3);
         GW.bonds.remember(+id, L().memAskFailed);
-        if (p.refused >= 2) { delete s.pacts[id]; GW.bonds.note(+id, L().noteBroken); news(fill(L().newsPactOver, by(id)), [+id]); }
+        if (p.refused >= 2) api.endPact(+id);
       }
     }
+  };
+  // an oath refused once too often
+  api.endPact = function (id) {
+    const s = S();
+    if (!s.pacts[id]) return;
+    delete s.pacts[id]; GW.bonds.note(+id, L().noteBroken); news(fill(L().newsPactOver, by(id)), [+id]);
+  };
+  // someone left the year (killed, culled, sent home): let go of them now, not at the next dawn
+  api.prune = function () {
+    const s = S();
+    if (!s) return;
+    if (s.lover != null && !alive(s.lover)) { s.lostLover = s.lover; s.lover = null; s.jealous = 0; }
+    for (const id in s.pacts) if (!alive(+id)) delete s.pacts[id];
+    for (const id in s.levers) if (!alive(+id)) delete s.levers[id];
   };
 
   // ---------- Secrets as leverage ----------
@@ -358,9 +376,7 @@ GW.hearts = (function () {
   api.simulate = function (d) {
     const s = S();
     if (!s) return;
-    if (s.lover != null && !alive(s.lover)) s.lover = null;
-    for (const id in s.pacts) if (!alive(+id)) delete s.pacts[id];
-    for (const id in s.levers) if (!alive(+id)) delete s.levers[id];
+    api.prune();
     if (s.lover != null && s.jealous >= 5) spurn(s.lover, "jealous");
     // betrayal: those tied to you, with a reason to turn
     const r = GW.rng((GW.cast.seed ^ (d * 977 + 31)) >>> 0);
@@ -394,6 +410,7 @@ GW.hearts = (function () {
     const testified = GW.blood.betrayed(id);
     if (!testified) leakMine(id);
     s.betrayals.push({ id, day: day(), testified });
+    GW.fx.play("dread"); GW.fx.pulse();
     delete s.pacts[id];
     if (s.lover === id) { s.lover = null; s.jealous = 0; if (s.exes.indexOf(id) < 0) s.exes.push(id); }
     b.trust = -6;

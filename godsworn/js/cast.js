@@ -167,6 +167,7 @@ GW.cast = (function () {
   api.generate = function (seed) {
     const r = GW.rng((seed ^ 0x5bd1e995) >>> 0);
     const students = [], used = new Set();
+    if (GW.state.me && GW.state.me.first) used.add(GW.state.me.first);     // nobody else in the year has your name
     let id = 0;
     for (const house of api.HOUSES) {
       const n = house.id === api.PLAYER_HOUSE ? 4 : 5;

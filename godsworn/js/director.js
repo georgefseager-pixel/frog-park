@@ -121,13 +121,16 @@ GW.director = (function () {
     const st = met().find(st => { const b = bond(st.id); return (b.trust || 0) >= 4 && b.aff >= 4 && !H.known[st.id]; });
     return st ? { id: st.id } : null;
   }
+  // any of the year's bullies and one of their rivals, not the same two every time
   function brawlers() {
+    const seen = S().brawled || (S().brawled = []), all = [];
     for (const a of GW.cast.students) {
       if (a.dead || !(has(a, "cruel") || has(a, "reckless"))) continue;
-      const foe = a.relations.find(x => x.kind === "rival" && alive(x.id));
-      if (foe) return { a: a.id, b: foe.id };
+      for (const x of a.relations) if (x.kind === "rival" && alive(x.id)) all.push({ a: a.id, b: x.id });
     }
-    return null;
+    if (!all.length) return null;
+    const fresh = all.filter(p => seen.indexOf(p.a + ":" + p.b) < 0);
+    return pick(fresh.length ? fresh : all);
   }
 
   // ---------- The cards ----------
@@ -140,8 +143,8 @@ GW.director = (function () {
         const STEWARD = { title: name, sub: "the Great Hall, at dusk", css: "#c9a35a" };
         T().say(STEWARD, L().feastOpen, () => {
           const H = GW.state.hearts;
-          const fav = [H.lover].concat(Object.keys(H.pacts).map(Number)).find(id => id != null && alive(id))
-            || met().sort((p, q) => bond(q.id).aff - bond(p.id).aff).map(s => s.id).find(id => bond(id).aff >= 4);
+          let fav = [H.lover].concat(Object.keys(H.pacts).map(Number)).find(id => id != null && alive(id));
+          if (fav === undefined) fav = met().sort((p, q) => bond(q.id).aff - bond(p.id).aff).map(s => s.id).find(id => bond(id).aff >= 4);
           const opts = [{ label: "Toast your house", fn: () => {
             GW.state.merit += 2;
             for (const st of met()) if (st.house === GW.cast.PLAYER_HOUSE) bond(st.id).aff = clamp(bond(st.id).aff + 1);
@@ -256,10 +259,11 @@ GW.director = (function () {
       const q = { kind: kill ? "kill" : "humble", target: rival.id, day: GW.state.day, due: GW.state.day + (kill ? 5 : 3) };
       T().scene({});
       T().say(speaker(st), fill(kill ? pick(L().askKill) : pick(L().askHumble), st, rival), () => T().offer([
-        { label: "“Consider it done.”", fn: () => { P.ask = q; T().say(null, L().askYes, done); } },
+        { label: "“Consider it done.”", fn: () => { q.deed = GW.state.social.nextDeed; P.ask = q; T().say(null, L().askYes, done); } },
         { label: "“No.”", small: true, fn: () => {
           P.refused++; bond(id).trust = clamp((bond(id).trust || 0) - 2);
           GW.bonds.remember(id, GW.lines.hearts.memAskFailed);
+          if (P.refused >= 2) GW.hearts.endPact(id);         // twice is an answer
           T().say(speaker(st), fill(pick(L().askRefused), st), done);
         } },
       ]));
@@ -291,7 +295,9 @@ GW.director = (function () {
     },
     // your lover, telling tales
     pillow() {
-      const id = GW.hearts.lover(), st = by(id), H = GW.state.hearts;
+      const id = GW.hearts.lover(), H = GW.state.hearts;
+      if (id == null || !alive(id)) return;           // it ended (or they did) before the evening came
+      const st = by(id);
       const pool = st.relations.map(x => x.id).concat(GW.cast.students.map(s => s.id)).filter(o => o !== id && alive(o) && !H.known[o]);
       if (!pool.length) return;
       const o = by(pool[0]);
@@ -302,6 +308,7 @@ GW.director = (function () {
     brawl() {
       const x = brawlers();
       if (!x) return;
+      S().brawled.push(x.a + ":" + x.b);
       const A = by(x.a), Bv = by(x.b);
       T().scene({});
       T().say(null, fill(pick(L().brawlOpen), A, Bv), () => T().offer([

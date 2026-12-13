@@ -867,6 +867,7 @@ GW.lines.year = {
       dead: "{l} watched from a window, and hasn't said a word about you since.",
     },
     loverLost: "{l}, whom you loved, is on the Tally Stone.",
+    loverHome: "{l}, whom you loved, was sent home before the end. You don't know if they'd still want the letter you keep not writing.",
     exes: "{n}, none of them sorry to see the back of you.",
     sworn: "Sworn to you, to the end: {names}.",
     sold: "Sold you out: {names}.",
