@@ -104,6 +104,12 @@ export class Sound {
     this.hiss({ f0: 2600, f1: 900, dur: 0.12, vol: 0.08 });
   }
 
+  // A soft pop for pressing a button.
+  tick() {
+    if (!this.ready) return;
+    this.tone({ type: 'triangle', f0: 760, f1: 620, dur: 0.05, vol: 0.07 });
+  }
+
   sparkle() {
     if (!this.ready) return;
     [1320, 1760, 2090].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.09, at: i * 0.07 }));

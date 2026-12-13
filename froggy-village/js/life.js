@@ -64,8 +64,9 @@ export function updateNeeds(sim, f, dt) {
 
 // ---- deciding what to do ----
 
-function go(sim, f, type, b, at) {
+function go(sim, f, type, b, at, slot) {
   f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null };
+  if (slot !== undefined) f.errand.slot = slot;
   f.errandT = 0;
   f.dodge = 0;
   f.sit = false;
@@ -147,7 +148,7 @@ export function plan(sim, f) {
     const site = buildingById(town, f.site);
     if (site && !site.built) {
       const slot = freeBuildSlot(sim, site, f);
-      if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot)); f.errand.slot = slot; return true; }
+      if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
     } else f.site = null;
   }
 
@@ -165,7 +166,7 @@ export function plan(sim, f) {
       const site = near(f, sites);
       if (site) {
         const slot = freeBuildSlot(sim, site, f);
-        if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot)); f.errand.slot = slot; return true; }
+        if (slot >= 0) { go(sim, f, 'build', site, spot(site, 'build', slot), slot); return true; }
       }
     }
   }

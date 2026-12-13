@@ -128,6 +128,35 @@ function eyeGeo(surf, dir, open, origin) {
   return merge(parts);
 }
 
+// The tongue: a soft rounded tab, wider at the tip, with a groove down the middle.
+// It is rooted just inside the head under the middle of the smile and pokes out forward
+// and down, so it comes out of the mouth line and never shows above it.
+function tongueGeo(surf) {
+  const g = new THREE.SphereGeometry(1, 20, 14);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    // y runs from the root (-1) to the tip (+1).
+    x *= 0.78 + 0.22 * (y + 1) / 2;
+    if (z > 0) z -= 0.55 * Math.exp(-((x / 0.22) ** 2)) * (1 - Math.abs(y)) ** 0.5;
+    pos.setXYZ(i, x * 2.5, y * 3.3, z * 0.95);
+  }
+  // Where it leaves the face: in the black of the smile, a little below its middle.
+  const e = new THREE.Vector3(...front(0, SMILE_Y - 0.25)).normalize();
+  const root = surf(e, new THREE.Vector3());
+  const across = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), e).normalize();
+  const upT = new THREE.Vector3().crossVectors(e, across);
+  const along = e.clone().multiplyScalar(0.62).addScaledVector(upT, -0.78).normalize();
+  const flat = new THREE.Vector3().crossVectors(across, along);
+  const m = new THREE.Matrix4().makeBasis(across, along, flat);
+  // Built around the root, so it can pop out of the mouth by growing from there.
+  m.setPosition(new THREE.Vector3().addScaledVector(along, 1.55).addScaledVector(e, -0.35));
+  g.applyMatrix4(m);
+  g.computeVertexNormals();
+  g.userData = { root, normal: e };
+  return g;
+}
+
 // The body: a pear, one unit tall each way, with the pale belly painted on the front.
 function bodyGeo() {
   return blob({
@@ -171,10 +200,9 @@ function getShared() {
     const origin = surf(new THREE.Vector3(...dir), new THREE.Vector3());
     return { origin, open: eyeGeo(surf, dir, 1, origin), half: eyeGeo(surf, dir, 0.5, origin), shut: eyeGeo(surf, dir, 0.1, origin) };
   });
-  const mouthDir = front(0, SMILE_Y + 0.9);
-  const gasp = patch(surf, mouthDir, 0.19, 0.2, 0.01, new THREE.Vector3());
   shared = {
-    heads, eyes, gasp,
+    heads, eyes,
+    tongue: tongueGeo(surf),
     face: faceGeo(surf),
     body: bodyGeo(),
     foot: footGeo(),
@@ -185,7 +213,7 @@ function getShared() {
     black: flush(std(0x1a1d24, 0.1)),
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
-    inside: flush(std(0x8a2f45, 0.5), -4),
+    tongueMat: std(0xff7d95, 0.32),
   };
   return shared;
 }
@@ -251,9 +279,13 @@ export class FrogView {
       this.head.add(holder);
       return { holder, ...shapes };
     });
-    // An open mouth for surprise, and a throat that puffs out for a croak.
-    this.gasp = new THREE.Mesh(S.gasp, S.inside);
-    this.head.add(this.gasp);
+    // A tongue poked out in surprise, and a throat that puffs out for a croak.
+    this.tongue = new THREE.Mesh(S.tongue, S.tongueMat);
+    this.tongue.position.copy(S.tongue.userData.root);
+    this.tongueAxis = S.tongue.userData.normal;
+    this.tongueOut = 0;
+    this.lick = 0;
+    this.head.add(this.tongue);
     this.sac = new THREE.Mesh(S.ball, new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 }));
     this.sac.position.set(0, -9.5, 8.2);
     this.head.add(this.sac);
@@ -356,7 +388,17 @@ export class FrogView {
       eye.shut.visible = look === 'shut';
       eye.holder.scale.setScalar(surprised ? 1.1 : 1);
     }
-    this.gasp.visible = surprised;
+    // The tongue pops out in surprise, and flicks out now and then while eating.
+    const eating = f.state === 'act' && f.act && f.act.type === 'eat';
+    this.lick = (this.lick + 1 / 60) % 0.9;
+    const want = surprised ? 1 : eating && this.lick < 0.25 ? 0.85 : 0;
+    this.tongueOut += (want - this.tongueOut) * (want > this.tongueOut ? 0.45 : 0.3);
+    this.tongue.visible = this.tongueOut > 0.04;
+    if (this.tongue.visible) {
+      this.tongue.scale.setScalar(this.tongueOut);
+      // A little wag from side to side.
+      this.tongue.quaternion.setFromAxisAngle(this.tongueAxis, Math.sin(performance.now() / 95 + f.id) * 0.18 * this.tongueOut);
+    }
     const croak = f.croakT > 0 ? Math.sin(Math.PI * Math.min(1, f.croakT / 0.75)) : 0;
     this.sac.visible = croak > 0.02;
     if (this.sac.visible) this.sac.scale.setScalar(2 + croak * 5.5);
