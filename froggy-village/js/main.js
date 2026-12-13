@@ -13,7 +13,15 @@ const soundBtn = document.getElementById('sound');
 
 const sim = new Sim((Date.now() & 0x7fffffff) || 1);
 const cam = new Camera();
-const renderer = new Renderer(canvas, sim, cam);
+let renderer;
+try {
+  renderer = new Renderer(canvas, sim, cam);
+} catch (err) {
+  // No 3D graphics on this device or browser.
+  hintEl.textContent = 'Sorry, this browser cannot show 3D graphics';
+  hintEl.classList.add('show');
+  throw err;
+}
 const sound = new Sound();
 
 // A short guided discovery: each hint goes away once the player has done it.
@@ -145,8 +153,7 @@ function frame(now) {
     acc -= STEP;
   }
   for (const e of sim.drainEvents()) handle(e);
-  const p = input.last && input.pointers.size ? cam.toWorld(input.last.x, input.last.y) : null;
-  renderer.draw(dt, p);
+  renderer.draw(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

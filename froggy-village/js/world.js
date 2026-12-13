@@ -6,8 +6,16 @@ export const H = 1800;
 // Frogs stay inside this box; the ring outside it is bushes and trees.
 export const BOUNDS = { minX: 78, maxX: W - 78, minY: 104, maxY: H - 84 };
 
-// Lily pads are drawn flattened to suggest the tilted view.
-export const PAD_FLAT = 0.62;
+// Lily pads are round; the camera's tilt flattens them on screen.
+export const PAD_FLAT = 1;
+// Ponds are real dips in the ground. Heights are in meadow units, up from the grass.
+export const WATER_Z = -3;
+export const POND_DEPTH = 42;
+export const PAD_Z = -1.5;
+
+export function groundAt(world, x, y) {
+  return pondAt(world, x, y) ? -POND_DEPTH : 0;
+}
 
 // A pond is a wobbly ellipse. `pondM` is how far the shore is from the centre
 // at a given angle, as a multiple of the base radii.
@@ -74,7 +82,7 @@ export function makeWorld(rng) {
     const th = rng.range(0, Math.PI * 2);
     const e = pondEdge(main, th, rng.range(0.18, 0.74));
     const r = rng.range(25, 32);
-    if (world.pads.some((o) => Math.hypot(o.x - e.x, (o.y - e.y) * 1.4) < o.r + r + 26)) continue;
+    if (world.pads.some((o) => Math.hypot(o.x - e.x, o.y - e.y) < o.r + r + 22)) continue;
     world.pads.push({
       x: e.x, y: e.y, r, rot: rng.range(0, Math.PI * 2), phase: rng.range(0, 6),
       flower: world.pads.length % 3 === 1, occupant: null, bob: 0, bobV: 0,

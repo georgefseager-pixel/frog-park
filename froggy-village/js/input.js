@@ -1,9 +1,11 @@
 // Turns fingers (or a mouse) into picking up, tossing, panning and zooming.
-import { FROG_SCALE, FROG_MID } from './frog-art.js';
+import { HEAD, HANDL, HANDR, FOOTL, FOOTR, UNIT } from './ragdoll.js';
 
 const TOSS_SPEED = 330; // screen pixels a second; slower than this is a gentle drop
 const TAP_TIME = 0.22;
 const TAP_MOVE = 9;
+const LIFT = 118; // how high above the grass a carried frog is held
+const GRIPS = [HEAD, HANDL, HANDR, FOOTL, FOOTR];
 
 export class Input {
   constructor(canvas, sim, cam, hooks = {}) {
@@ -12,11 +14,13 @@ export class Input {
     this.cam = cam;
     this.hooks = hooks;
     this.pointers = new Map();
-    this.mode = 'none'; // none | frog | pan | pinch
+    this.mode = 'none'; // none | frog | pan | pinch | wait
     this.holder = null; // the pointer carrying a frog
     this.samples = [];
     this.pinch = null;
-    this.last = null; // last pointer position on screen, for the frogs' eyes
+    this.offsetX = 0;
+    this.offsetY = 0;
+    this.liftZ = LIFT;
 
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -45,23 +49,41 @@ export class Input {
     const cam = this.cam;
     let best = null, bestD = Infinity;
     for (const f of this.sim.frogs) {
-      const k = f.size * FROG_SCALE;
-      const mid = f.state === 'swim' ? 12 : FROG_MID;
-      const c = cam.toScreen(f.x, f.y - f.z - mid * k);
-      const reach = Math.max(30, 32 * k * cam.zoom);
-      const d = Math.hypot(c.x - sx, c.y - sy);
+      const p = f.rag.pos;
+      const reach = Math.max(30, 24 * f.size * UNIT * cam.zoom);
+      const head = cam.toScreen(p[0], p[1], p[2]);
+      const body = cam.toScreen((p[3] + p[6] + p[9] + p[12]) / 4, (p[4] + p[7] + p[10] + p[13]) / 4, (p[5] + p[8] + p[11] + p[14]) / 4);
+      const d = Math.min(Math.hypot(head.x - sx, head.y - sy), Math.hypot(body.x - sx, body.y - sy));
       if (d < reach && d < bestD) { best = f; bestD = d; }
     }
     return best;
+  }
+
+  // Which part of the frog is nearest the finger: its head, a hand or a foot.
+  gripAt(f, sx, sy) {
+    if (f.state === 'swim') return HEAD;
+    const p = f.rag.pos;
+    let best = HEAD, bestD = Infinity;
+    for (const i of GRIPS) {
+      const s = this.cam.toScreen(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+      // The head is the easy thing to grab; a limb needs a more deliberate touch.
+      const d = Math.hypot(s.x - sx, s.y - sy) * (i === HEAD ? 0.55 : 1);
+      if (d < bestD) { best = i; bestD = d; }
+    }
+    return best;
+  }
+
+  // Where the carried frog's gripped point should be for this finger position.
+  holdPoint(p) {
+    return this.cam.toWorld(p.x + this.offsetX, p.y + this.offsetY, this.liftZ);
   }
 
   down(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     this.hooks.onFirstTouch?.();
     const p = this.pos(e);
-    this.last = p;
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* not every pointer can be captured */ }
-    const rec = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, t0: performance.now(), moved: 0, type: e.pointerType };
+    const rec = { id: e.pointerId, x: p.x, y: p.y, sx: p.x, sy: p.y, t0: e.timeStamp, moved: 0, type: e.pointerType };
     this.pointers.set(e.pointerId, rec);
 
     if (this.mode === 'frog') return; // one finger, one frog
@@ -73,15 +95,18 @@ export class Input {
 
     const frog = this.frogAt(p.x, p.y);
     if (frog) {
-      const touch = e.pointerType !== 'mouse';
-      // On a touchscreen the frog hangs above the fingertip so it can be seen.
-      this.lift = (touch ? 56 : 40) / this.cam.zoom;
-      this.offsetY = touch ? -24 : 0;
-      const w = this.cam.toWorld(p.x, p.y + this.offsetY);
-      if (this.sim.grab(frog.id, w.x, w.y, this.lift)) {
+      const grip = this.gripAt(frog, p.x, p.y);
+      this.liftZ = LIFT * frog.size;
+      // The frog is lifted straight up from where it stands, which also brings it
+      // out from under the fingertip. It keeps that place relative to the finger.
+      const above = this.cam.toScreen(frog.x, frog.y, this.liftZ);
+      this.offsetX = above.x - p.x;
+      this.offsetY = above.y - p.y;
+      const w = this.holdPoint(p);
+      if (this.sim.grab(frog.id, w.x, w.y, this.liftZ, grip)) {
         this.mode = 'frog';
         this.holder = rec;
-        this.samples = [{ t: performance.now(), x: w.x, y: w.y }];
+        this.samples = [{ t: e.timeStamp, x: w.x, y: w.y, sx: p.x, sy: p.y }];
         this.cam.vx = this.cam.vy = 0;
         this.hooks.onGrab?.(frog);
         return;
@@ -89,7 +114,7 @@ export class Input {
     }
     this.mode = 'pan';
     this.cam.vx = this.cam.vy = 0;
-    this.panSamples = [{ t: performance.now(), x: p.x, y: p.y }];
+    this.panSamples = [{ t: e.timeStamp, x: this.cam.x, y: this.cam.y }];
   }
 
   startPinch() {
@@ -99,43 +124,48 @@ export class Input {
     this.cam.vx = this.cam.vy = 0;
   }
 
+  // Slides the view so the ground under the finger moves with it.
+  drag(fromX, fromY, toX, toY) {
+    const cam = this.cam;
+    const a = cam.toWorld(fromX, fromY), b = cam.toWorld(toX, toY);
+    cam.x -= b.x - a.x;
+    cam.y -= b.y - a.y;
+  }
+
   move(e) {
     const rec = this.pointers.get(e.pointerId);
-    const p = this.pos(e);
-    this.last = p;
     if (!rec) return;
-    const dx = p.x - rec.x, dy = p.y - rec.y;
+    const p = this.pos(e);
+    const px = rec.x, py = rec.y;
     rec.x = p.x; rec.y = p.y;
     rec.moved = Math.max(rec.moved, Math.hypot(p.x - rec.sx, p.y - rec.sy));
     const cam = this.cam;
 
     if (this.mode === 'frog') {
       if (rec !== this.holder) return;
-      const w = cam.toWorld(p.x, p.y + this.offsetY);
-      this.sim.moveHeld(w.x, w.y);
-      this.addSample(w);
+      const w = this.holdPoint(p);
+      this.sim.moveHeld(w.x, w.y, this.liftZ);
+      this.addSample(w, p, e.timeStamp);
     } else if (this.mode === 'pan') {
-      cam.x -= dx / cam.zoom;
-      cam.y -= dy / cam.zoom;
+      this.drag(px, py, p.x, p.y);
       cam.clamp();
-      const now = performance.now();
-      this.panSamples.push({ t: now, x: p.x, y: p.y });
+      const now = e.timeStamp;
+      this.panSamples.push({ t: now, x: cam.x, y: cam.y });
       while (this.panSamples.length > 2 && now - this.panSamples[0].t > 110) this.panSamples.shift();
     } else if (this.mode === 'pinch' && this.pointers.size >= 2) {
       const [a, b] = [...this.pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      cam.x -= (mx - this.pinch.mx) / cam.zoom;
-      cam.y -= (my - this.pinch.my) / cam.zoom;
+      this.drag(this.pinch.mx, this.pinch.my, mx, my);
       if (this.pinch.d > 10) cam.zoomAt(mx, my, d / this.pinch.d);
       else cam.clamp();
       this.pinch = { d, mx, my };
     }
   }
 
-  addSample(w) {
-    const now = performance.now();
-    this.samples.push({ t: now, x: w.x, y: w.y });
+  // Times come from the touch events themselves, so a stutter in drawing does not spoil a flick.
+  addSample(w, p, now) {
+    this.samples.push({ t: now, x: w.x, y: w.y, sx: p.x, sy: p.y });
     while (this.samples.length > 2 && now - this.samples[0].t > 110) this.samples.shift();
   }
 
@@ -143,14 +173,14 @@ export class Input {
     const rec = this.pointers.get(e.pointerId);
     if (!rec) return;
     this.pointers.delete(e.pointerId);
-    const now = performance.now();
+    const now = e.timeStamp;
 
     if (this.mode === 'frog') {
       if (rec !== this.holder) return;
       const frog = this.sim.held;
       const held = (now - rec.t0) / 1000;
       const s = this.samples;
-      let vx = 0, vy = 0;
+      let vx = 0, vy = 0, screenSpeed = 0;
       const lastS = s[s.length - 1];
       // A finger that stopped before letting go is a drop, however fast it moved earlier.
       if (s.length >= 2 && now - lastS.t < 90) {
@@ -158,8 +188,8 @@ export class Input {
         const span = Math.max(0.016, (lastS.t - first.t) / 1000);
         vx = (lastS.x - first.x) / span;
         vy = (lastS.y - first.y) / span;
+        screenSpeed = Math.hypot(lastS.sx - first.sx, lastS.sy - first.sy) / span;
       }
-      const screenSpeed = Math.hypot(vx, vy) * this.cam.zoom;
       const toss = !cancelled && screenSpeed > TOSS_SPEED;
       this.sim.release(vx, vy, toss);
       if (frog && !cancelled && !toss && held < TAP_TIME && rec.moved < TAP_MOVE) this.sim.poke(frog.id);
@@ -174,8 +204,8 @@ export class Input {
       const lastS = s[s.length - 1];
       if (!cancelled && s.length >= 2 && now - lastS.t < 80) {
         const span = Math.max(0.016, (lastS.t - s[0].t) / 1000);
-        this.cam.vx = -((lastS.x - s[0].x) / span) / this.cam.zoom;
-        this.cam.vy = -((lastS.y - s[0].y) / span) / this.cam.zoom;
+        this.cam.vx = (lastS.x - s[0].x) / span;
+        this.cam.vy = (lastS.y - s[0].y) / span;
       }
     }
     // After a pinch, wait for every finger to lift before starting anything new.
@@ -196,8 +226,8 @@ export class Input {
       cam.x += (Math.max(-1, Math.min(1, mx)) * max * dt) / cam.zoom;
       cam.y += (Math.max(-1, Math.min(1, my)) * max * dt) / cam.zoom;
       cam.clamp();
-      const w = cam.toWorld(p.x, p.y + this.offsetY);
-      this.sim.moveHeld(w.x, w.y);
+      const w = this.holdPoint(p);
+      this.sim.moveHeld(w.x, w.y, this.liftZ);
     }
   }
 }

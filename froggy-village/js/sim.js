@@ -2,10 +2,12 @@
 // Nothing in here draws or touches the page, so it can run in a test.
 import { makeRng, clamp, lerp } from './rng.js';
 import {
-  BOUNDS, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds,
+  BOUNDS, PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt,
 } from './world.js';
+import {
+  GRAVITY, UNIT, TORSO_Z, HEAD, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragFace, torsoFrame, bodyVelocity,
+} from './ragdoll.js';
 
-const GRAVITY = 1900;
 const TOSS_SCALE = 0.8;
 const TOSS_MAX = 1150;
 const TAU = Math.PI * 2;
@@ -30,6 +32,7 @@ export class Sim {
     this.events = [];
     this.time = 0;
     this.held = null;
+    this.ground = (x, y) => groundAt(this.world, x, y);
     this.spawnFrogs(6);
   }
 
@@ -54,25 +57,29 @@ export class Sim {
       const coat = coats.length ? coats.splice(Math.floor(rng() * coats.length), 1)[0] : rng.pick(COATS);
       // They start together on the grass just above the pond, in view when the game opens.
       const spot = clampToBounds({
-        x: pond.cx - 150 + (i % 3) * 150 + rng.range(-30, 30),
+        x: pond.cx - 115 + (i % 3) * 115 + rng.range(-22, 22),
         y: pond.cy - 425 + Math.floor(i / 3) * 105 + rng.range(-20, 20),
       });
-      this.frogs.push({
+      const dir = rng.range(-0.5, 0.5);
+      const f = {
         id: i, name,
         hue: coat.h + rng.range(-5, 5), sat: coat.s, light: coat.l,
         pattern: rng.pick(['plain', 'spots', 'plain', 'freckles']),
         size: rng.range(0.92, 1.1), pitch: rng.range(0.82, 1.25),
-        x: spot.x, y: spot.y, z: 0, vx: 0, vy: 0, vz: 0,
-        face: rng.chance(0.5) ? 1 : -1,
+        // Where the frog stands, how high its feet are, and which way it faces (0 = towards the camera).
+        x: spot.x, y: spot.y, z: 0, dir, dirGoal: dir,
         state: 'idle', t: rng.range(0.3, 2.5),
         hop: null, target: null,
         pond: null, swimTarget: null, swimPause: 0, padGoal: -1, leaving: false, dunk: 0, ripT: 0,
-        pad: -1,
-        rot: 0, spin: 0, skips: 0, bounces: 0, gentle: false, hard: false,
-        hx: 0, hy: 0, hvx: 0, hvy: 0, lift: 0, theta: 0, thetaV: 0, phi: 0, phiV: 0,
+        pad: -1, padZ: 0,
+        grip: HEAD, hx: 0, hy: 0, hz: 0,
+        vz: 0, limp: 0, airT: 0, restT: 0, hitCool: 0, wallCool: 0, skips: 0, bounces: 0, hard: false,
         sit: false, wave: 0,
         sq: 0, sqV: 0, blink: rng.range(1, 4), croakT: 0, joy: 0, tag: 0, age: rng.range(0, 10),
-      });
+        rag: null,
+      };
+      f.rag = makeRag(f);
+      this.frogs.push(f);
     }
   }
 
@@ -82,62 +89,64 @@ export class Sim {
 
   // ---- what the player's finger does ----
 
-  grab(id, x, y, lift) {
+  // Take hold of a frog by one of its body points, and carry that point to (x, y, z).
+  grab(id, x, y, z, grip = HEAD) {
     const f = this.frogs[id];
     if (!f || this.held) return false;
     this.leavePad(f);
     f.state = 'held';
-    f.hx = x; f.hy = y; f.lift = lift;
-    f.hvx = f.hvy = 0;
-    f.theta = f.thetaV = f.phi = f.phiV = 0;
-    f.vx = f.vy = f.vz = 0;
-    f.spin = 0;
-    f.rot = wrapAngle(f.rot);
+    f.grip = grip;
+    f.hx = x; f.hy = y; f.hz = z;
     f.hop = null; f.target = null;
     f.pond = null; f.swimTarget = null; f.leaving = false; f.dunk = 0; f.padGoal = -1;
-    f.sqV -= 2.2; // stretch as it is plucked up
+    f.limp = 0;
     this.held = f;
     this.emit('pickup', { id, x: f.x, y: f.y, pitch: f.pitch });
     return true;
   }
 
-  moveHeld(x, y) {
+  moveHeld(x, y, z) {
     const f = this.held;
     if (!f) return;
     f.hx = clamp(x, BOUNDS.minX, BOUNDS.maxX);
     f.hy = clamp(y, BOUNDS.minY, BOUNDS.maxY);
+    if (z !== undefined) f.hz = z;
   }
 
-  // Let go. With `toss`, the frog flies off at the given ground speed.
+  // Let go. With `toss`, the frog flies off as a ragdoll at the given ground speed.
+  // Without it, the frog drops straight down and lands on its feet.
   release(vx = 0, vy = 0, toss = false) {
     const f = this.held;
     if (!f) return;
     this.held = null;
-    f.state = 'air';
     f.skips = 0;
     f.bounces = 0;
+    this.syncRoot(f);
     if (toss) {
       // The frog leaves a little slower than the finger, so a flick stays on the meadow.
       vx *= TOSS_SCALE; vy *= TOSS_SCALE;
       let speed = Math.hypot(vx, vy);
       if (speed > TOSS_MAX) { vx *= TOSS_MAX / speed; vy *= TOSS_MAX / speed; speed = TOSS_MAX; }
-      f.vx = vx; f.vy = vy;
-      f.vz = clamp(240 + speed * 0.42 + Math.max(0, -vy) * 0.1, 300, 780);
-      f.spin = (vx >= 0 ? 1 : -1) * clamp(speed * 0.012, 3, 14);
-      f.gentle = false;
+      const vz = clamp(240 + speed * 0.42 + Math.max(0, -vy) * 0.1, 300, 780);
+      ragThrow(f.rag, vx, vy, vz, clamp(speed * 0.011, 2.5, 11));
+      f.state = 'air';
+      f.airT = 0; f.restT = 0; f.hitCool = 0; f.wallCool = 0;
       f.hard = speed > 940;
-      if (Math.abs(vx) > 20) f.face = vx > 0 ? 1 : -1;
       this.emit('toss', { id: f.id, x: f.x, y: f.y, speed, pitch: f.pitch });
     } else {
-      f.vx = f.vy = f.vz = 0;
-      f.spin = 0;
-      f.gentle = true;
+      // It comes down under the finger, on the ring, however it was swinging.
+      f.state = 'drop';
+      f.x = f.hx; f.y = f.hy;
+      f.vz = 0;
+      f.limp = 0.75;
       f.hard = false;
+      this.faceFromBody(f);
+      f.dirGoal = this.rng.range(-0.5, 0.5);
       this.emit('drop', { id: f.id });
     }
   }
 
-  // A quick tap: the frog croaks and shows its name.
+  // A quick tap: the frog croaks, waves and shows its name.
   poke(id) {
     const f = this.frogs[id];
     if (!f) return;
@@ -168,13 +177,17 @@ export class Sim {
     if (f.joy > 0) f.joy -= dt;
     if (f.tag > 0) f.tag -= dt;
     if (f.wave > 0) f.wave -= dt;
+    if (f.hitCool > 0) f.hitCool -= dt;
+    if (f.wallCool > 0) f.wallCool -= dt;
     if (f.state !== 'idle') f.sit = false;
+    if (f.limp > 0) f.limp = Math.max(0, f.limp - dt * 2.2);
 
     // Jelly wobble: `sq` above zero is squashed flat, below zero is stretched tall.
     f.sqV += (-300 * f.sq - 15 * f.sqV) * dt;
     f.sq = clamp(f.sq + f.sqV * dt, -0.32, 0.45);
 
-    if (f.state !== 'air') f.rot *= Math.exp(-dt * 11);
+    // Turn smoothly to face where it wants to look.
+    f.dir += wrapAngle(f.dirGoal - f.dir) * Math.min(1, dt * 9);
 
     switch (f.state) {
       case 'idle': {
@@ -187,13 +200,15 @@ export class Sim {
       case 'hop': this.updateHop(f, dt); break;
       case 'swim': this.updateSwim(f, dt); break;
       case 'pad': this.updatePad(f, dt); break;
-      case 'held': this.updateHeld(f, dt); break;
-      case 'air': this.updateAir(f, dt); break;
+      case 'held': this.updateHeld(f, dt); return;
+      case 'air': this.updateAir(f, dt); return;
+      case 'drop': this.updateDrop(f, dt); break;
       case 'dizzy':
         f.t -= dt;
         if (f.t <= 0) { f.state = 'idle'; f.t = rng.range(0.6, 1.6); }
         break;
     }
+    if (f.state !== 'held' && f.state !== 'air') ragPose(f, dt);
   }
 
   decide(f) {
@@ -206,8 +221,8 @@ export class Sim {
       this.croak(f);
       f.t = rng.range(1.4, 2.8);
     } else {
-      // Sit down for a rest.
-      f.face = rng.chance(0.5) ? 1 : -1;
+      // Sit down for a rest, facing the camera.
+      f.dirGoal = rng.range(-0.5, 0.5);
       f.sit = true;
       f.sqV += 1.4;
       f.t = rng.range(2.5, 6);
@@ -243,8 +258,10 @@ export class Sim {
     const dx = f.target.x - f.x, dy = f.target.y - f.y;
     const d = Math.hypot(dx, dy);
     if (d < 10) {
+      // Arrived: turn back to face the camera.
       f.state = 'idle';
       f.t = rng.range(0.8, 3);
+      f.dirGoal = rng.range(-0.5, 0.5);
       f.hop = null;
       return;
     }
@@ -253,7 +270,7 @@ export class Sim {
       sx: f.x, sy: f.y, tx: f.x + (dx / d) * len, ty: f.y + (dy / d) * len,
       t: -(delay ?? rng.range(0.14, 0.34)), dur: 0.34, h: rng.range(20, 30), crouched: false,
     };
-    if (Math.abs(dx) > 4) f.face = dx > 0 ? 1 : -1;
+    f.dirGoal = Math.atan2(dx, dy);
     f.state = 'hop';
   }
 
@@ -287,7 +304,6 @@ export class Sim {
     f.state = 'swim';
     f.pond = pond;
     f.z = 0;
-    f.vx = f.vy = f.vz = 0;
     f.t = rng.range(6, 14);
     f.swimTarget = null;
     f.swimPause = rng.range(0.3, 1.2);
@@ -296,6 +312,7 @@ export class Sim {
     f.dunk = dunk;
     f.ripT = 0.4;
     f.hop = null;
+    f.dirGoal = rng.range(-0.5, 0.5);
   }
 
   updateSwim(f, dt) {
@@ -349,7 +366,7 @@ export class Sim {
     if (d > 5) {
       f.x += (dx / d) * speed * dt;
       f.y += (dy / d) * speed * dt;
-      if (Math.abs(dx) > 3) f.face = dx > 0 ? 1 : -1;
+      f.dirGoal = Math.atan2(dx, dy);
     } else if (f.padGoal >= 0) {
       const pad = this.world.pads[f.padGoal];
       if (pad.occupant === null) this.mountPad(f, f.padGoal, 1.2);
@@ -357,6 +374,7 @@ export class Sim {
     } else if (!f.leaving) {
       f.swimTarget = null;
       f.swimPause = rng.range(0.6, 2.4);
+      f.dirGoal = rng.range(-0.5, 0.5);
     }
   }
 
@@ -366,12 +384,13 @@ export class Sim {
     pad.bobV += kick;
     f.state = 'pad';
     f.pad = i;
+    f.padZ = PAD_Z;
     f.pond = null;
     f.swimTarget = null;
     f.padGoal = -1;
     f.x = pad.x; f.y = pad.y; f.z = 0;
-    f.vx = f.vy = f.vz = 0;
     f.t = this.rng.range(6, 13);
+    f.dirGoal = this.rng.range(-0.5, 0.5);
     f.sqV += 1.8;
     this.emit('ripple', { x: pad.x, y: pad.y, size: 1 });
   }
@@ -389,146 +408,148 @@ export class Sim {
     const rng = this.rng;
     const pad = this.world.pads[f.pad];
     f.x = pad.x; f.y = pad.y;
+    f.padZ = PAD_Z + pad.bob * 2.5;
     f.t -= dt;
     if (rng.chance(dt * 0.14) && f.croakT <= 0) this.croak(f);
     if (f.t <= 0) {
       const side = rng.chance(0.5) ? 1 : -1;
       this.leavePad(f);
       f.x += side * (pad.r + 8);
-      f.face = side;
       this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
       this.enterSwim(f, this.world.ponds[0], 0.25);
     }
   }
 
-  updateHeld(f, dt) {
-    // Follow the finger, and rise to the carrying height.
-    const k = Math.min(1, dt * 26);
-    const nx = f.x + (f.hx - f.x) * k, ny = f.y + (f.hy - f.y) * k;
-    const vx = (nx - f.x) / dt, vy = (ny - f.y) / dt;
-    f.x = nx; f.y = ny;
-    f.z += (f.lift - f.z) * Math.min(1, dt * 16);
+  // Keeps the frog's standing spot under the middle of its ragdoll body.
+  syncRoot(f) {
+    const t = torsoFrame(f.rag.pos);
+    f.x = clamp(t.cx, BOUNDS.minX, BOUNDS.maxX);
+    f.y = clamp(t.cy, BOUNDS.minY, BOUNDS.maxY);
+    f.z = Math.max(0, t.cz - TORSO_Z * UNIT * f.size);
+    return t;
+  }
 
-    // The body and legs swing like pendulums driven by how the hand accelerates.
-    const ax = (vx - f.hvx) / dt;
-    f.hvx += (vx - f.hvx) * 0.35;
-    f.hvy += (vy - f.hvy) * 0.35;
-    const drive = clamp(ax, -9000, 9000) * 0.35;
-    f.thetaV += (-46 * Math.sin(f.theta) - (drive / 46) * Math.cos(f.theta) - 4.2 * f.thetaV) * dt;
-    f.theta = clamp(f.theta + f.thetaV * dt, -1.1, 1.1);
-    f.phiV += (-30 * Math.sin(f.phi) - (drive / 30) * Math.cos(f.phi) - 2.6 * f.phiV) * dt;
-    f.phi = clamp(f.phi + f.phiV * dt, -1.3, 1.3);
-    if (Math.abs(f.hvx) > 60) f.face = f.hvx > 0 ? 1 : -1;
+  // After flopping about, face whichever way the body ended up pointing.
+  faceFromBody(f) {
+    const t = torsoFrame(f.rag.pos);
+    if (Math.hypot(t.fx, t.fy) > 0.45) f.dir = Math.atan2(t.fx, t.fy);
+  }
+
+  updateHeld(f, dt) {
+    ragFace(f.rag, f.grip, dt);
+    ragStep(f.rag, dt, {
+      pin: { i: f.grip, x: f.hx, y: f.hy, z: f.hz }, ground: this.ground, bounds: BOUNDS, drag: 0.985,
+    });
+    this.syncRoot(f);
     f.tag = 0.6;
   }
 
   updateAir(f, dt) {
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    f.z += f.vz * dt;
-    f.vz -= GRAVITY * dt;
-    f.rot += f.spin * dt;
+    const rng = this.rng;
+    const res = ragStep(f.rag, dt, { ground: this.ground, bounds: BOUNDS });
+    const t = this.syncRoot(f);
+    f.airT += dt;
+    const v = bodyVelocity(f.rag);
+    const speed = Math.hypot(v.x, v.y);
 
-    // The bushes round the meadow bounce frogs back in.
-    let bonk = false;
-    if (f.x < BOUNDS.minX) { f.x = BOUNDS.minX; f.vx = Math.abs(f.vx) * 0.55; bonk = true; }
-    if (f.x > BOUNDS.maxX) { f.x = BOUNDS.maxX; f.vx = -Math.abs(f.vx) * 0.55; bonk = true; }
-    if (f.y < BOUNDS.minY) { f.y = BOUNDS.minY; f.vy = Math.abs(f.vy) * 0.55; bonk = true; }
-    if (f.y > BOUNDS.maxY) { f.y = BOUNDS.maxY; f.vy = -Math.abs(f.vy) * 0.55; bonk = true; }
-    if (bonk) {
-      f.spin = -f.spin * 0.7;
-      this.emit('bonk', { x: f.x, y: f.y, z: f.z });
+    // Hitting the water.
+    const pond = pondAt(this.world, t.cx, t.cy);
+    if (pond && t.cz < 10 && v.z < 0) {
+      const impact = -v.z;
+      const pi = pond.id === 0 ? padAt(this.world, t.cx, t.cy, 0.95) : -1;
+      if (pi >= 0 && this.world.pads[pi].occupant === null && speed < 430) {
+        this.mountPad(f, pi, clamp(impact * 0.004, 0.6, 3));
+        f.limp = 0.6;
+        f.sqV += impact * 0.004;
+        f.joy = 2;
+        this.emit('padland', { id: f.id, x: f.x, y: f.y });
+        return;
+      }
+      if (speed > 600 && f.skips < 3) {
+        // Fast and flat: skip across the water like a stone.
+        f.skips++;
+        ragBounceUp(f.rag, impact * 0.32 + 130, 0.72);
+        this.emit('skip', { x: t.cx, y: t.cy, strength: clamp(impact / 700, 0.3, 0.8) });
+        return;
+      }
+      this.emit('splash', { id: f.id, x: t.cx, y: t.cy, strength: clamp(impact / 620, 0.5, 1.3), small: false });
+      f.joy = 2;
+      this.emit('joy', { id: f.id });
+      this.faceFromBody(f);
+      this.enterSwim(f, pond, 0.5);
+      f.limp = 0.5;
+      return;
     }
 
-    if (f.z <= 0 && f.vz < 0) this.land(f);
+    if (res.wall && f.wallCool <= 0) {
+      f.wallCool = 0.3;
+      this.emit('bonk', { x: f.x, y: f.y, z: t.cz });
+    }
+
+    if (res.impact > 200 && f.hitCool <= 0) {
+      f.hitCool = 0.14;
+      f.bounces++;
+      this.emit('bounce', { id: f.id, x: f.x, y: f.y, n: f.bounces, strength: clamp(res.impact / 800, 0.2, 1) });
+      // Landing on a frog on the grass pops it into the air.
+      for (const o of this.frogs) {
+        if (o === f || (o.state !== 'idle' && o.state !== 'hop' && o.state !== 'dizzy')) continue;
+        const dx = o.x - f.x, dy = o.y - f.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 38) continue;
+        const nx = d > 1 ? dx / d : rng.chance(0.5) ? 1 : -1, ny = d > 1 ? dy / d : 0;
+        o.state = 'air';
+        o.hop = null; o.target = null;
+        o.airT = 0; o.restT = 0; o.hitCool = 0.2; o.skips = 0; o.bounces = 1; o.hard = false; o.limp = 0;
+        ragThrow(o.rag, nx * 150 + v.x * 0.3, ny * 110 + v.y * 0.3, 340 + res.impact * 0.18, 6 * (nx >= 0 ? 1 : -1), 0);
+        this.emit('bump', { id: o.id, x: o.x, y: o.y, pitch: o.pitch });
+      }
+    }
+
+    // Once it has stopped flopping about, it picks itself up.
+    const still = res.grounded && Math.hypot(v.x, v.y, v.z) < 45;
+    f.restT = still ? f.restT + dt : 0;
+    if (f.restT > 0.22 || f.airT > 6) this.settle(f);
   }
 
-  land(f) {
+  settle(f) {
     const rng = this.rng;
-    const impact = -f.vz;
-    const speed = Math.hypot(f.vx, f.vy);
+    this.syncRoot(f);
     f.z = 0;
+    this.faceFromBody(f);
+    f.dirGoal = rng.range(-0.5, 0.5);
+    f.limp = 1;
+    if (f.hard) {
+      f.state = 'dizzy';
+      f.t = 1.9;
+      this.emit('dizzy', { id: f.id, x: f.x, y: f.y });
+    } else {
+      f.state = 'idle';
+      f.t = rng.range(1, 1.8);
+      f.joy = 1.3;
+    }
+  }
 
+  // A gentle drop: falls straight down and lands on its feet.
+  updateDrop(f, dt) {
+    f.vz -= GRAVITY * dt;
+    f.z += f.vz * dt;
+    if (f.z > 0) return;
+    f.z = 0;
     const pond = pondAt(this.world, f.x, f.y);
     if (pond) {
       const pi = pond.id === 0 ? padAt(this.world, f.x, f.y, 0.95) : -1;
-      if (pi >= 0 && this.world.pads[pi].occupant === null && speed < 430) {
-        // A lily pad landing.
-        f.rot = wrapAngle(f.rot);
-        f.spin = 0;
-        this.mountPad(f, pi, clamp(impact * 0.004, 0.6, 3));
-        f.sqV += impact * 0.005;
-        if (!f.gentle) {
-          f.joy = 2;
-          this.emit('padland', { id: f.id, x: f.x, y: f.y });
-        }
+      if (pi >= 0 && this.world.pads[pi].occupant === null) {
+        this.mountPad(f, pi, 1.5);
         return;
       }
-      if (!f.gentle && speed > 600 && f.skips < 3) {
-        // Fast and flat: skip across the water like a stone.
-        f.skips++;
-        f.vz = impact * 0.32 + 130;
-        f.vx *= 0.72; f.vy *= 0.72;
-        this.emit('skip', { x: f.x, y: f.y, strength: clamp(impact / 700, 0.3, 0.8) });
-        return;
-      }
-      f.rot = wrapAngle(f.rot);
-      f.spin = 0;
-      this.emit('splash', {
-        id: f.id, x: f.x, y: f.y, strength: f.gentle ? 0.4 : clamp(impact / 620, 0.5, 1.3), small: f.gentle,
-      });
-      if (!f.gentle) {
-        f.joy = 2;
-        this.emit('joy', { id: f.id });
-      }
-      this.enterSwim(f, pond, f.gentle ? 0.2 : 0.5);
+      this.emit('splash', { id: f.id, x: f.x, y: f.y, strength: 0.4, small: true });
+      this.enterSwim(f, pond, 0.2);
       return;
     }
-
-    // Landing on a frog on the grass pops it into the air.
-    for (const o of this.frogs) {
-      if (o === f || (o.state !== 'idle' && o.state !== 'hop' && o.state !== 'dizzy')) continue;
-      const dx = o.x - f.x, dy = o.y - f.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 38 || impact < 200) continue;
-      const nx = d > 1 ? dx / d : rng.chance(0.5) ? 1 : -1, ny = d > 1 ? dy / d : 0;
-      o.state = 'air';
-      o.hop = null; o.target = null;
-      o.vx = nx * 150 + f.vx * 0.3; o.vy = ny * 110 + f.vy * 0.3;
-      o.vz = 340 + impact * 0.18;
-      o.spin = (nx >= 0 ? 1 : -1) * 7;
-      o.gentle = false; o.hard = false; o.skips = 0; o.bounces = 1;
-      o.sqV += 3;
-      this.emit('bump', { id: o.id, x: o.x, y: o.y, pitch: o.pitch });
-    }
-
-    const settles = impact < 175 || (f.gentle && f.bounces >= 1) || f.bounces >= 4;
-    if (settles) {
-      f.vx = f.vy = f.vz = 0;
-      f.spin = 0;
-      f.rot = wrapAngle(f.rot);
-      f.sqV += clamp(impact * 0.012, 1.2, 4);
-      if (f.hard) {
-        f.state = 'dizzy';
-        f.t = 1.9;
-        this.emit('dizzy', { id: f.id, x: f.x, y: f.y });
-      } else {
-        f.state = 'idle';
-        f.t = rng.range(0.8, 1.5);
-        if (!f.gentle) f.joy = 1.1;
-      }
-      if (f.gentle) this.emit('thud', { x: f.x, y: f.y, strength: 0.25 });
-      return;
-    }
-    f.bounces++;
-    f.vz = impact * (f.gentle ? 0.22 : 0.46);
-    f.vx *= 0.6; f.vy *= 0.6;
-    f.spin *= 0.55;
-    f.sqV += clamp(impact * 0.009, 1, 6);
-    this.emit('bounce', {
-      id: f.id, x: f.x, y: f.y, n: f.bounces,
-      strength: clamp(impact / 800, 0.2, 1) * (f.gentle ? 0.4 : 1),
-    });
+    f.sqV += 3.2;
+    f.state = 'idle';
+    f.t = this.rng.range(0.8, 1.5);
+    this.emit('thud', { x: f.x, y: f.y, strength: 0.3 });
   }
 
   // Frogs standing on top of each other shuffle apart.
@@ -542,7 +563,7 @@ export class Sim {
         if (b.state !== 'idle' && b.state !== 'dizzy') continue;
         const dx = b.x - a.x, dy = b.y - a.y;
         const d = Math.hypot(dx, dy);
-        if (d > 30) continue;
+        if (d > 34) continue;
         const nx = d > 0.5 ? dx / d : 1, ny = d > 0.5 ? dy / d : 0;
         const push = 26 * dt;
         a.x = clamp(a.x - nx * push, BOUNDS.minX, BOUNDS.maxX);
