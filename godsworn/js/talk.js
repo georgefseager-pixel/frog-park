@@ -447,7 +447,8 @@ GW.talk = (function () {
       fn: () => speak(null, GW.say.mine("intro." + style, a), () => react(style, 0)),
     })));
     if (b.met) return speak(a, r.pick(G.host).replace("{names}", names(others.map(x => x.st.first))), () => intros(0, pick));
-    speak(a, GW.say.kinMeet(st) || fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st), () => intros(0, pick));
+    const own = GW.voices && st.roster && GW.voices[st.roster];
+    speak(a, GW.say.kinMeet(st) || (own && own.meet ? GW.say.sub(own.meet, st) : fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st)), () => intros(0, pick));
   }
 
   // ---------- What you can do ----------
