@@ -152,13 +152,18 @@ GW.day = (function () {
     const night = blk === B.curfew || blk === B.dawn;
     if (night) return "listen";
     if (inNow(s)) return "knock";
-    return ((st.hearts.searched = st.hearts.searched || {})[id] === st.day) ? "done" : "search";
+    if ((st.hearts.searched = st.hearts.searched || {})[id] === st.day) return "done";
+    return api.hasKey(id) ? "search" : "locked";
   }
+  // Doors are locked when their owner is out. You get in with their key (lifted from them, and
+  // good until they change the lock; or given, if they're yours) or with picks and enough Guile.
+  api.hasKey = (id) => GW.hearts.lover() === id || ((GW.state.keys = GW.state.keys || {})[id] || 0) >= GW.state.day;
+  api.giveKey = (id, days) => { (GW.state.keys = GW.state.keys || {})[id] = GW.state.day + (days || 2); };
   api.roomLabel = function (id) {
     const s = GW.cast.byId[id], k = roomState(id);
     if (!s || !k) return null;
     if (GW.blood.canPlant() && k !== "dead") return "Slip the knife under " + s.first + "'s door";
-    return k === "dead" ? s.first + "'s room" : k === "listen" ? "Listen at " + s.first + "'s door" : k === "knock" ? "Knock on " + s.first + "'s door" : k === "done" ? null : "Search " + s.first + "'s room (20 min)";
+    return k === "dead" ? s.first + "'s room" : k === "listen" ? "Listen at " + s.first + "'s door" : k === "knock" ? "Knock on " + s.first + "'s door" : k === "done" ? null : k === "locked" ? s.first + "'s door (locked)" : "Let yourself into " + s.first + "'s room (20 min)";
   };
   api.canSearch = () => GW.world.current.id === "dorm" && GW.cast.students.some(s => roomState(s.id) === "search");
   function room(id) {
@@ -174,12 +179,8 @@ GW.day = (function () {
       ]));
     }
     if (k === "dead") return card(s.full, [sub(pick(D.dead))]);
-    if (k === "search") {
-      GW.state.hearts.searched[id] = GW.state.day;
-      let bell = null, lines = null;
-      GW.fx.play("door");
-      return behindFade(() => { lines = GW.hearts.search(id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card(s.first + "'s room", lines.concat(bell ? [withBell("Twenty minutes gone.", bell)] : [])));
-    }
+    if (k === "locked") return locked(id);
+    if (k === "search") return search(id);
     if (k === "listen") {
       // (if they're not in their bed, you'll know it)
       const out = abroad(s);
@@ -195,6 +196,55 @@ GW.day = (function () {
       if (tone === "warm" && b.knockDay !== GW.state.day) { b.knockDay = GW.state.day; b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.ui.toast(s.first + " was glad you came by", "Trusts you more"); }
       T.closeScene();
     }));
+  }
+
+  function search(id, first) {
+    const s = GW.cast.byId[id];
+    GW.state.hearts.searched[id] = GW.state.day;
+    let bell = null, lines = null;
+    GW.fx.play("door");
+    behindFade(() => { lines = GW.hearts.search(id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card(s.first + "'s room", (first ? [first] : []).concat(lines, bell ? [withBell("Twenty minutes gone.", bell)] : [])));
+  }
+  // a locked door, and what you can do about it
+  function locked(id) {
+    const s = GW.cast.byId[id], D = GW.lines.say.door, T = GW.talk, st = GW.state, guile = st.skills.guile;
+    const sub = (t) => GW.say.sub(t, s);
+    const w = GW.blood.watchers([], 8), seen = w.staff > 0 || w.students.length > 0;
+    const diff = 16 + (s.traits.indexOf("watchful") >= 0 ? 4 : 0) + (s.traits.indexOf("cunning") >= 0 ? 3 : 0);
+    const chance = GW.clamp(0.5 + (guile - diff) / 30, 0.08, 0.92);
+    const word = chance >= 0.75 ? "an easy lock" : chance >= 0.5 ? "even odds" : chance >= 0.3 ? "a hard lock" : "beyond you";
+    const opts = [];
+    T.scene({});
+    if (st.picks) opts.push({ label: "Pick the lock (10 min, " + word + ")" + (w.staff ? ": a proctor is watching" : seen ? ": " + GW.cast.byId[w.students[0]].first + " is watching" : ""), fn: () => {
+      const ok = Math.random() < chance;
+      const bell = api.skipTo((st.minutes + 10) % 1440);
+      // whoever is in the corridor sees what you're at
+      if (w.staff) {
+        st.merit -= 6;
+        GW.fx.play("dread");
+        return T.say(null, D.pickStaff, () => T.closeScene());
+      }
+      let told = null;
+      if (w.students.length) {
+        const wid = w.students[0], ws = GW.cast.byId[wid], b = T.bond(id);
+        b.aff = GW.clamp(b.aff - 3, -10, 10); b.trust = GW.clamp((b.trust || 0) - 4, -10, 10);
+        GW.bonds.remember(id, ws.first + " saw you at their lock.");
+        GW.bonds.note(id, "Knows you tried their door on day " + st.day + ". " + ws.first + " told them.");
+        told = D.pickSeen.replace("{w}", ws.first);
+      }
+      if (ok) {
+        return T.say(null, sub(D.pickOk) + (told ? " " + told : ""), () => { T.closeScene(); setMode("card"); search(id); });
+      }
+      const snap = Math.random() < 0.3;
+      if (snap) st.picks = false;
+      T.say(null, sub(snap ? D.pickSnap : D.pickFail) + (told ? " " + told : "") + (bell ? " " + bell.toll + ": " + bell.note : ""), () => T.closeScene());
+    } });
+    else if (guile >= 25) opts.push({ label: "Bend a pick from your cloak pin (30 min)", fn: () => {
+      api.skipTo((st.minutes + 30) % 1440); st.picks = true;
+      T.say(null, D.makePick, () => T.closeScene());
+    } });
+    opts.push({ label: "Leave it", small: true, fn: () => T.closeScene() });
+    T.say(null, sub(st.picks ? D.locked : guile >= 25 ? D.lockedMake : D.lockedNoPicks), () => T.offer(opts));
   }
 
   // ---------- Time ----------

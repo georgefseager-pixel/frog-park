@@ -6,7 +6,7 @@
 
 GW.who = (function () {
   const api = {};
-  let box = null, ids = [], speaking = null, pending = [];
+  let box = null, ids = [], speaking = null, pending = [], focus = null, onPick = null;
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const KIND = { rival: "Rival", friend: "Friend" };     // sweethearts are a secret
@@ -14,7 +14,9 @@ GW.who = (function () {
   api.init = function () { box = document.getElementById("who"); };
 
   // show these people (ids of students); anyone else (staff, the Provost) has no card
-  api.set = function (list) {
+  // (pick: called with an id when a card is tapped, for a conversation with several people in it)
+  api.set = function (list, pick) {
+    onPick = pick || null; focus = null;
     ids = [];
     for (const id of list || []) if (GW.cast.byId[id] && ids.indexOf(id) < 0) ids.push(id);
     ids = ids.slice(0, 3);
@@ -30,12 +32,22 @@ GW.who = (function () {
       render();
     } else light();
   };
-  api.clear = function () { ids = []; speaking = null; render(); };
+  api.clear = function () { ids = []; speaking = null; focus = null; onPick = null; render(); };
+  // the one you're speaking to, of several
+  api.focus = function (id) { focus = id; light(); };
   api.refresh = function () { if (ids.length) render(); };
 
   function light() {
     if (!box) return;
-    for (const c of box.children) c.classList.toggle("on", +c.getAttribute("data-id") === speaking);
+    for (const c of box.children) {
+      const id = +c.getAttribute("data-id");
+      c.classList.toggle("on", id === speaking);
+      c.classList.toggle("focus", !!onPick && id === focus);
+      const t = c.querySelector(".wturn");
+      if (t) t.textContent = id === focus ? "Speaking to" : "Turn to";
+    }
+    // anything shown below the cards (the toast) keeps clear of them
+    document.body.style.setProperty("--who-h", (ids.length ? box.offsetHeight : 0) + "px");
   }
 
   function render() {
@@ -44,6 +56,7 @@ GW.who = (function () {
     document.body.classList.toggle("who-on", ids.length > 0);
     box.classList.toggle("hidden", !ids.length);
     box.classList.toggle("many", ids.length > 2);
+    box.classList.toggle("pick", !!onPick);
     for (const id of ids) box.appendChild(card(id));
     light();
     // portraits are drawn one a frame, after the cards are up
@@ -103,6 +116,10 @@ GW.who = (function () {
     // what you know of their nature
     if (b && b.known && b.known.length) info.appendChild(h("div", "wtraits", b.known.slice(0, 2).map(cap).join(" · ")));
     c.appendChild(info);
+    if (onPick) {
+      info.insertBefore(h("div", "wturn", ""), info.firstChild);
+      c.addEventListener(window.PointerEvent ? "pointerdown" : "touchstart", e => { e.preventDefault(); e.stopPropagation(); if (onPick && id !== focus) onPick(id); });
+    }
     return c;
   }
   return api;
