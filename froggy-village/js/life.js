@@ -27,6 +27,7 @@ const DOZE_GAP = [70, 110]; // seconds before the same frog dozes off again
 const LEVEL_TIME = 300;  // seconds of work to gain a skill level
 export const MAX_LEVEL = 5;
 const BUILDERS = 4;      // how many frogs can work on one building site at once
+const BED_AT_SOON = 0.7;  // past this, no more casual dips: bed is coming
 
 // What each new frog starts with.
 export function newLife(rng, day) {
@@ -239,7 +240,9 @@ export function plan(sim, f) {
   const lunch = isLunch(town);
   const spare = !isWorkTime(town) || !job || !job.built || idleJob || f.breakT > 0 || lunch;
   // A dip, when there is time for one. (In a drought the muddy pond is only worth it when parched.)
-  if (spare && f.wet < THIRSTY && seekWater(sim, f, true)) return true;
+  // (Not just before bed, unless it is drying out badly: it would only dawdle in the water.)
+  const lateDip = dayFrac(town) > BED_AT_SOON && f.wet > PARCHED * 1.5;
+  if (spare && f.wet < THIRSTY && !lateDip && seekWater(sim, f, true)) return true;
   if (spare && readyToLay(sim, f)) {
     const pond = nurseryFor(sim, f);
     go(sim, f, 'lay', pond, spot(pond, 'door', f.id % 6));

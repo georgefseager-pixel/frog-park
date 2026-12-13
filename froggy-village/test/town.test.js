@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
-import { KINDS, DAY, CELL, canPlace, capacity, bedCount, rect, dayFrac, isNight, buildingById, squareFor } from '../js/town.js';
+import { KINDS, DAY, CELL, BED_AT, canPlace, capacity, bedCount, rect, dayFrac, isNight, buildingById, squareFor } from '../js/town.js';
 import { skillLevel } from '../js/life.js';
 import { BOUNDS } from '../js/world.js';
 
@@ -452,4 +452,30 @@ test('frogs with no bed sometimes sleep on lily pads, and are up and about by da
   assert.equal(f.padNap, false);
   run(sim, 1);
   assert.ok(sim.world.pads.every((p) => p.occupant !== f.id));
+});
+
+test('frogs on the far side of the pond walk round it to bed, and swimmers get out at bedtime', () => {
+  const sim = new Sim(5);
+  const house = sim.place('house', 4, 4);
+  house.built = true; house.progress = 1; sim.refreshBoxes();
+  const [walker, swimmer] = sim.frogs;
+  for (const f of sim.frogs) f.food = 1;
+  sim.useBuilding(walker, house, true);
+  sim.useBuilding(swimmer, house, true);
+  const pond = sim.world.ponds[0];
+  // One below the pond, one in the middle of it.
+  walker.x = pond.cx; walker.y = pond.cy + pond.ry + 60;
+  swimmer.x = pond.cx; swimmer.y = pond.cy; swimmer.z = 0; swimmer.state = 'idle';
+  sim.update(DT);
+  sim.town.clock = (BED_AT + 0.001) * DAY;
+  let walkerSwam = false, t = 0;
+  for (; t < 40 * 60 && !(walker.state === 'inside' && swimmer.state === 'inside'); t++) {
+    sim.update(DT);
+    for (const f of sim.frogs) f.food = 1;
+    if (walker.state === 'swim') walkerSwam = true;
+  }
+  assert.equal(walker.state, 'inside', 'the walker never got to bed');
+  assert.equal(swimmer.state, 'inside', 'the swimmer never got to bed');
+  assert.ok(!walkerSwam, 'the walker swam across the pond to get home');
+  assert.ok(t / 60 < 30, `bedtime took ${(t / 60).toFixed(0)} s`);
 });

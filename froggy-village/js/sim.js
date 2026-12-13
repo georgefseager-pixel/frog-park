@@ -576,6 +576,16 @@ export class Sim {
       f.ripT = rng.range(0.8, 1.4);
     }
 
+    // Bedtime, and a bed waiting at home: out of the water now, on the side nearest home.
+    if (!f.leaving && f.bedPad < 0 && isBedtime(this.town) && !f.dead) {
+      const home = buildingById(this.town, f.home ?? f.nest) || (f.stage !== 'froglet' ? this.freeBed() : null);
+      if (home && home.built) {
+        const r = rect(home);
+        f.leaving = true;
+        f.padGoal = -1;
+        f.swimTarget = pondEdge(p, pondAngle(p, r.mx, r.my), 1.08);
+      }
+    }
     if (f.errand && !f.leaving) {
       // Somewhere to be: swim straight across to the shore nearest it.
       f.leaving = true;
@@ -800,6 +810,8 @@ export class Sim {
       return;
     }
     f.t -= dt;
+    // Bedtime with a bed to go to: off the pad straight away.
+    if (isBedtime(this.town) && f.bedPad < 0 && (f.home !== null || f.nest !== null || (f.stage !== 'froglet' && this.freeBed()))) f.t = Math.min(f.t, 0);
     if (rng.chance(dt * 0.14) && f.croakT <= 0) this.croak(f);
     if (f.t <= 0) {
       const side = rng.chance(0.5) ? 1 : -1;
@@ -808,6 +820,11 @@ export class Sim {
       this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
       this.enterSwim(f, this.world.ponds[0], 0.25);
     }
+  }
+
+  // A built house with a bed nobody has taken, or null.
+  freeBed() {
+    return this.town.buildings.find((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds) || null;
   }
 
   // Keeps the frog's standing spot under the middle of its ragdoll body.

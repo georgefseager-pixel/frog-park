@@ -216,15 +216,31 @@ export function clearWay(town, ax, ay, bx, by, pad = 14) {
 // A route for a hopping frog from one point to another, round the buildings.
 // Returns the corners to head for in turn, ending with the destination itself; an
 // empty list means there is no way through.
+// Whether a straight hop from a to b stays out of the water (ice counts as dry).
+function dryWay(world, ax, ay, bx, by) {
+  if (world.frozen) return true;
+  const d = Math.hypot(bx - ax, by - ay);
+  const n = Math.max(1, Math.ceil(d / 12));
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
+    if (world.ponds.some((p) => pondDepth(p, x, y) > -0.02)) return false;
+  }
+  return true;
+}
+
 export function findPath(town, world, from, to) {
-  if (clearWay(town, from.x, from.y, to.x, to.y)) return [{ x: to.x, y: to.y }];
+  // Frogs on their way somewhere dry go round the ponds rather than swim across them.
+  const wetGoal = !world.frozen && world.ponds.some((p) => pondDepth(p, to.x, to.y) > -0.15);
+  const open_ = (a, b) => clearWay(town, a.x, a.y, b.x, b.y) && (wetGoal || dryWay(world, a.x, a.y, b.x, b.y));
+  if (open_(from, to)) return [{ x: to.x, y: to.y }];
   const cellOf = (p) => [clampInt(Math.floor(p.x / CELL), 0, COLS - 1), clampInt(Math.floor(p.y / CELL), 0, ROWS - 1)];
   const blocked = new Uint8Array(COLS * ROWS);
   for (let cy = 0; cy < ROWS; cy++) {
     for (let cx = 0; cx < COLS; cx++) {
       const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      // A square whose middle is only just past the edge still counts: frogs can hop along it.
-      if (x < BOUNDS.minX - 10 || x > BOUNDS.maxX + 10 || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 1;
+      // A square whose middle is past the edge of the meadow is off limits: the strip left
+      // between a building and the edge is too narrow for frogs to pass each other in.
+      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 1;
     }
   }
   for (const b of town.buildings) {
@@ -236,7 +252,8 @@ export function findPath(town, world, from, to) {
   const start = sy * COLS + sx, goal = ty * COLS + tx;
   blocked[start] = 0; blocked[goal] = 0;
   // Swimming is slow, so water counts as further than grass.
-  const wet = (i) => (world.ponds.some((p) => pondDepth(p, ((i % COLS) + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL) > 0) ? 2.2 : 1);
+  const wetCost = world.frozen ? 1 : wetGoal ? 2.2 : 12;
+  const wet = (i) => (world.ponds.some((p) => pondDepth(p, ((i % COLS) + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL) > -0.1) ? wetCost : 1);
 
   const cost = new Float32Array(COLS * ROWS).fill(Infinity);
   const prev = new Int32Array(COLS * ROWS).fill(-1);
@@ -279,7 +296,7 @@ export function findPath(town, world, from, to) {
   let at = from, i = 0;
   while (i < cells.length) {
     let far = i;
-    for (let j = cells.length - 1; j > i; j--) if (clearWay(town, at.x, at.y, cells[j].x, cells[j].y)) { far = j; break; }
+    for (let j = cells.length - 1; j > i; j--) if (open_(at, cells[j])) { far = j; break; }
     path.push(cells[far]);
     at = cells[far];
     i = far + 1;

@@ -12,11 +12,11 @@ import { makeRag, ragPose } from './ragdoll.js';
 // Ages in days: an egg hatches into a tadpole after a day, the tadpole leaves the
 // nursery as a froglet at 4 days, and the froglet is grown up at 9. The last 16 days
 // of a frog's life it is an elder.
-export const EGG_DAYS = 1, HATCH_AT = 4, GROWN_AT = 9, ELDER_DAYS = 16;
+export const EGG_DAYS = 0.5, HATCH_AT = 2, GROWN_AT = 5, ELDER_DAYS = 16;
 export const LIFESPAN = [58, 72];
 const STARVE_DAYS = 2;        // days at zero food before a frog starves to death
-const TADPOLE_FOOD = 1.5;     // days a fed tadpole lasts before it is hungry
-const TADPOLE_STARVE = 0.5;   // days a hungry tadpole lasts
+const TADPOLE_FOOD = 0.7;     // days a fed tadpole lasts before it is hungry
+const TADPOLE_STARVE = 0.35;  // days a hungry tadpole lasts
 const FEED = 0.75;            // how much one fly fills a tadpole
 const LAY_GAP = [6, 9];       // days between clutches
 const MUTATION = 1 / 30;

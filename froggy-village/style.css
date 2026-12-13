@@ -411,6 +411,9 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
   bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   max-height: 62%;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   padding: 14px 14px 16px;
   color: var(--ink);
   background: var(--paper);
@@ -507,6 +510,8 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
   cursor: pointer;
 }
 .who-btn:active { transform: translateY(1px); }
+.btn.small { padding: 5px 10px 6px; font-size: 12px; white-space: nowrap; }
+.rows small.lvl { font-size: 11px; opacity: 0.6; white-space: nowrap; }
 .rows dt.small { font-size: 12px; opacity: 1; }
 .rows dd.epitaph, #sheet p.epitaph { font-style: italic; font-weight: 700; opacity: 0.8; }
 
