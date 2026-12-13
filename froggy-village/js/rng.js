@@ -11,6 +11,9 @@ export function makeRng(seed) {
   r.int = (lo, hi) => Math.floor(r.range(lo, hi + 1));
   r.pick = (arr) => arr[Math.floor(r() * arr.length)];
   r.chance = (p) => r() < p;
+  // Lets a saved game carry on with the same run of numbers.
+  r.getState = () => a >>> 0;
+  r.setState = (v) => { a = v >>> 0; };
   return r;
 }
 

@@ -1,4 +1,5 @@
-// Turns fingers (or a mouse) into picking up, tossing, panning and zooming.
+// Turns fingers (or a mouse) into picking up, tossing, panning and zooming,
+// and into dragging a building plan about while one is being placed.
 import { HEAD, HANDL, HANDR, FOOTL, FOOTR, UNIT } from './ragdoll.js';
 
 const TOSS_SPEED = 330; // screen pixels a second; slower than this is a gentle drop
@@ -14,7 +15,7 @@ export class Input {
     this.cam = cam;
     this.hooks = hooks;
     this.pointers = new Map();
-    this.mode = 'none'; // none | frog | pan | pinch | wait
+    this.mode = 'none'; // none | frog | ghost | pan | pinch | wait
     this.holder = null; // the pointer carrying a frog
     this.samples = [];
     this.pinch = null;
@@ -93,8 +94,23 @@ export class Input {
     }
     if (this.pointers.size > 2) return;
 
-    const frog = this.frogAt(p.x, p.y);
-    if (frog) {
+    // While a building is being placed, a finger on the plan drags it; anywhere else moves the view.
+    const ghost = this.hooks.ghost?.();
+    if (ghost) {
+      const g = this.cam.toScreen(ghost.x, ghost.y, 0);
+      if (Math.hypot(g.x - p.x, g.y - p.y) < 96) {
+        this.mode = 'ghost';
+        this.holder = rec;
+        this.offsetX = g.x - p.x;
+        this.offsetY = g.y - p.y;
+        this.cam.vx = this.cam.vy = 0;
+        return;
+      }
+    }
+    const frog = ghost ? null : this.frogAt(p.x, p.y);
+    // When frogs cannot be moved (the game is paused), a tap on one still opens its card.
+    if (frog && this.hooks.canGrab && !this.hooks.canGrab()) rec.frog = frog;
+    else if (frog) {
       const grip = this.gripAt(frog, p.x, p.y);
       this.liftZ = LIFT * frog.size;
       // The frog is lifted straight up from where it stands, which also brings it
@@ -146,6 +162,9 @@ export class Input {
       const w = this.holdPoint(p);
       this.sim.moveHeld(w.x, w.y, this.liftZ);
       this.addSample(w, p, e.timeStamp);
+    } else if (this.mode === 'ghost') {
+      if (rec !== this.holder) return;
+      this.hooks.onGhost?.(cam.toWorld(p.x + this.offsetX, p.y + this.offsetY, 0));
     } else if (this.mode === 'pan') {
       this.drag(px, py, p.x, p.y);
       cam.clamp();
@@ -191,15 +210,29 @@ export class Input {
         screenSpeed = Math.hypot(lastS.sx - first.sx, lastS.sy - first.sy) / span;
       }
       const toss = !cancelled && screenSpeed > TOSS_SPEED;
-      this.sim.release(vx, vy, toss);
-      if (frog && !cancelled && !toss && held < TAP_TIME && rec.moved < TAP_MOVE) this.sim.poke(frog.id);
-      this.hooks.onRelease?.(frog, toss);
+      const tap = !!frog && !cancelled && !toss && held < TAP_TIME && rec.moved < TAP_MOVE;
+      this.sim.release(vx, vy, toss, tap);
+      if (tap) { this.sim.poke(frog.id); this.hooks.onTapFrog?.(frog); }
+      this.hooks.onRelease?.(frog, toss, tap);
+      this.holder = null;
+      this.mode = this.pointers.size ? 'wait' : 'none';
+      return;
+    }
+
+    if (this.mode === 'ghost') {
+      if (rec !== this.holder) return;
       this.holder = null;
       this.mode = this.pointers.size ? 'wait' : 'none';
       return;
     }
 
     if (this.mode === 'pan') {
+      // A quick touch that did not move is a tap: on a frog, a building, or the bare ground.
+      if (!cancelled && (now - rec.t0) / 1000 < 0.3 && rec.moved < TAP_MOVE) {
+        const p = this.pos(e);
+        if (rec.frog) this.hooks.onTapFrog?.(rec.frog);
+        else this.hooks.onTapGround?.(this.cam.toWorld(p.x, p.y, 0), p);
+      }
       const s = this.panSamples;
       const lastS = s[s.length - 1];
       if (!cancelled && s.length >= 2 && now - lastS.t < 80) {
@@ -212,9 +245,9 @@ export class Input {
     this.mode = this.pointers.size ? 'wait' : 'none';
   }
 
-  // Called every frame: carrying a frog to the edge of the screen scrolls the view.
+  // Called every frame: carrying a frog or a building plan to the edge of the screen scrolls the view.
   update(dt) {
-    if (this.mode !== 'frog' || !this.holder) return;
+    if ((this.mode !== 'frog' && this.mode !== 'ghost') || !this.holder) return;
     const cam = this.cam, p = this.holder;
     const edge = 58, max = 520;
     let mx = 0, my = 0;
@@ -226,6 +259,10 @@ export class Input {
       cam.x += (Math.max(-1, Math.min(1, mx)) * max * dt) / cam.zoom;
       cam.y += (Math.max(-1, Math.min(1, my)) * max * dt) / cam.zoom;
       cam.clamp();
+      if (this.mode === 'ghost') {
+        this.hooks.onGhost?.(cam.toWorld(p.x + this.offsetX, p.y + this.offsetY, 0));
+        return;
+      }
       const w = this.holdPoint(p);
       this.sim.moveHeld(w.x, w.y, this.liftZ);
     }

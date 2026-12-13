@@ -1,0 +1,264 @@
+// The town: its clock, its stores of flies and reeds, and the buildings on the grid.
+// Nothing here draws or touches the page.
+import { BOUNDS, pondDepth } from './world.js';
+
+export const CELL = 50;     // buildings sit on a grid of squares this big
+export const DAY = 240;     // seconds in one day
+export const NIGHT_AT = 0.75; // the share of the day that is light; the rest is night
+export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
+
+// w, h: size in grid squares.  cost: reeds to place.  work: seconds of frog labour to build.
+// jobs: places for workers.  makes / every: what a worker produces, and how many seconds each takes.
+// beds: frogs that can live there.  flies / reeds: how much the town can store because of it.
+// solid: frogs walk round it and bounce off it.  tall: how high it stands.
+export const KINDS = {
+  stump: {
+    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40,
+    about: 'The heart of the camp. Holds a few flies and the reed pile.',
+  },
+  house: {
+    name: 'Mushroom house', w: 2, h: 2, cost: 10, work: 36, solid: true, tall: 96, beds: 2,
+    about: 'Beds for two frogs.',
+  },
+  farm: {
+    name: 'Bug farm', w: 3, h: 2, cost: 8, work: 28, solid: false, tall: 14, jobs: 2, makes: 'flies', every: 17, job: 'Bug catcher',
+    about: 'Two bug catchers raise flies here. Flies are food.',
+  },
+  reeds: {
+    name: 'Reed bed', w: 2, h: 2, cost: 5, work: 20, solid: false, tall: 14, jobs: 2, makes: 'reeds', every: 13, job: 'Reed cutter',
+    about: 'Two reed cutters grow reeds here. Reeds are for building.',
+  },
+  larder: {
+    name: 'Larder', w: 2, h: 2, cost: 12, work: 36, solid: true, tall: 80, flies: 40,
+    about: 'Keeps 40 more flies and stops them spoiling.',
+  },
+};
+// The order they appear in the build menu.
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder'];
+
+export function makeTown() {
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, buildings: [], nextId: 1 };
+}
+
+// How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
+export const dayFrac = (town) => town.clock / DAY;
+export const isNight = (town) => dayFrac(town) >= NIGHT_AT;
+export const isBedtime = (town) => dayFrac(town) >= BED_AT;
+export const isWorkTime = (town) => { const f = dayFrac(town); return f >= WORK_FROM && f < WORK_TO; };
+
+// The ground a building covers, in meadow units.
+export function rect(b) {
+  const k = KINDS[b.kind];
+  const x0 = b.cx * CELL, y0 = b.cy * CELL, x1 = x0 + k.w * CELL, y1 = y0 + k.h * CELL;
+  return { x0, y0, x1, y1, mx: (x0 + x1) / 2, my: (y0 + y1) / 2 };
+}
+
+// Just outside the front of a building, where frogs come and go.
+export function door(b) {
+  const r = rect(b);
+  return { x: r.mx, y: r.y1 + 16 };
+}
+
+// Where a frog stands to do something at a building.
+export function spot(b, what, slot = 0) {
+  const r = rect(b);
+  if (what === 'work') {
+    // In an open plot, one worker each side, facing in.
+    const left = slot % 2 === 0;
+    return { x: left ? r.x0 + 24 : r.x1 - 24, y: r.my + 10 + (slot > 1 ? -26 : 0), face: { x: r.mx, y: r.my + 10 } };
+  }
+  if (what === 'build') {
+    // Builders gather along the front and at the two sides.
+    const places = [[r.x0 + 26, r.y1 + 12], [r.x1 - 26, r.y1 + 12], [r.x0 - 13, r.my + 12], [r.x1 + 13, r.my + 12]];
+    const [x, y] = places[slot % places.length];
+    return { x, y, face: { x: r.mx, y: r.my } };
+  }
+  // Eating and going indoors both happen at the door, spread out a little.
+  const d = door(b);
+  return { x: d.x + ((slot % 3) - 1) * 24, y: d.y + (slot > 2 ? 14 : 0), face: { x: r.mx, y: r.my } };
+}
+
+export const buildingById = (town, id) => town.buildings.find((b) => b.id === id) || null;
+
+// The building whose ground covers this point, if any.
+export function buildingAt(town, x, y, pad = 0) {
+  for (const b of town.buildings) {
+    const r = rect(b);
+    if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad) return b;
+  }
+  return null;
+}
+
+// A finished, solid building that a hopping frog may not land inside.
+export function wallAt(town, x, y, pad = 12) {
+  for (const b of town.buildings) {
+    if (!b.built || !KINDS[b.kind].solid) continue;
+    const r = rect(b);
+    if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad) return b;
+  }
+  return null;
+}
+
+// How much the town can hold.
+export function capacity(town, what) {
+  let n = 0;
+  for (const b of town.buildings) if (b.built) n += KINDS[b.kind][what] || 0;
+  return n;
+}
+
+export function bedCount(town) {
+  let n = 0;
+  for (const b of town.buildings) if (b.built) n += KINDS[b.kind].beds || 0;
+  return n;
+}
+
+// ---- the grid ----
+
+const inPond = (world, x, y) => world.ponds.some((p) => pondDepth(p, x, y) > -0.05);
+
+// Can anything be built on this grid square at all? It must be inside the meadow and on dry land.
+export function squareIsLand(world, cx, cy) {
+  const x0 = cx * CELL, y0 = cy * CELL;
+  if (x0 < BOUNDS.minX + 10 || x0 + CELL > BOUNDS.maxX - 10 || y0 < BOUNDS.minY + 10 || y0 + CELL > BOUNDS.maxY - 30) return false;
+  for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) {
+    if (inPond(world, x0 + u * CELL, y0 + v * CELL)) return false;
+  }
+  return true;
+}
+
+// Squares taken by buildings ('b') and the strip kept clear in front of each solid one's door ('f').
+function taken(town, skip = null) {
+  const map = new Map();
+  for (const b of town.buildings) {
+    if (b === skip) continue;
+    const k = KINDS[b.kind];
+    for (let i = 0; i < k.w; i++) {
+      for (let j = 0; j < k.h; j++) map.set(`${b.cx + i},${b.cy + j}`, 'b');
+      if (k.solid) { const key = `${b.cx + i},${b.cy + k.h}`; if (!map.has(key)) map.set(key, 'f'); }
+    }
+  }
+  return map;
+}
+
+// Whether a building of this kind fits with its top-left corner on square (cx, cy).
+// Returns { ok, why } where `why` is a short reason for the player.
+export function canPlace(town, world, kind, cx, cy) {
+  const k = KINDS[kind];
+  if (!k) return { ok: false, why: 'Unknown building' };
+  const map = taken(town);
+  for (let i = 0; i < k.w; i++) {
+    for (let j = 0; j < k.h; j++) {
+      if (!squareIsLand(world, cx + i, cy + j)) return { ok: false, why: inPond(world, (cx + i + 0.5) * CELL, (cy + j + 0.5) * CELL) ? 'Too wet here' : 'Outside the meadow' };
+      if (map.has(`${cx + i},${cy + j}`)) return { ok: false, why: map.get(`${cx + i},${cy + j}`) === 'b' ? 'Something is already here' : 'That would block a door' };
+    }
+    if (k.solid) {
+      // The door needs a clear square in front of it.
+      if (!squareIsLand(world, cx + i, cy + k.h)) return { ok: false, why: 'No room for the door' };
+      if (map.get(`${cx + i},${cy + k.h}`) === 'b') return { ok: false, why: 'No room for the door' };
+    }
+  }
+  if (town.reeds < k.cost) return { ok: false, why: `Needs ${k.cost} reeds` };
+  return { ok: true, why: '' };
+}
+
+// The nearest square to a point where this kind of building's middle would sit.
+export function squareFor(kind, x, y) {
+  const k = KINDS[kind];
+  return { cx: Math.round(x / CELL - k.w / 2), cy: Math.round(y / CELL - k.h / 2) };
+}
+
+export function addBuilding(town, kind, cx, cy, built = false) {
+  const b = { id: town.nextId++, kind, cx, cy, built, progress: built ? 1 : 0, workers: [], residents: [], make: 0, stalled: false };
+  town.buildings.push(b);
+  return b;
+}
+
+// ---- finding the way ----
+
+export const COLS = 20, ROWS = 36;
+
+// Is the straight line between two points clear of walls?
+export function clearWay(town, ax, ay, bx, by, pad = 14) {
+  const d = Math.hypot(bx - ax, by - ay);
+  const n = Math.max(1, Math.ceil(d / 10));
+  for (let i = 1; i < n; i++) {
+    const u = i / n;
+    if (wallAt(town, ax + (bx - ax) * u, ay + (by - ay) * u, pad)) return false;
+  }
+  return true;
+}
+
+// A route for a hopping frog from one point to another, round the buildings.
+// Returns the corners to head for in turn, ending with the destination itself; an
+// empty list means there is no way through.
+export function findPath(town, world, from, to) {
+  if (clearWay(town, from.x, from.y, to.x, to.y)) return [{ x: to.x, y: to.y }];
+  const cellOf = (p) => [clampInt(Math.floor(p.x / CELL), 0, COLS - 1), clampInt(Math.floor(p.y / CELL), 0, ROWS - 1)];
+  const blocked = new Uint8Array(COLS * ROWS);
+  for (let cy = 0; cy < ROWS; cy++) {
+    for (let cx = 0; cx < COLS; cx++) {
+      const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
+      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) blocked[cy * COLS + cx] = 1;
+    }
+  }
+  for (const b of town.buildings) {
+    if (!b.built || !KINDS[b.kind].solid) continue;
+    const k = KINDS[b.kind];
+    for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) blocked[(b.cy + j) * COLS + b.cx + i] = 1;
+  }
+  const [sx, sy] = cellOf(from), [tx, ty] = cellOf(to);
+  const start = sy * COLS + sx, goal = ty * COLS + tx;
+  blocked[start] = 0; blocked[goal] = 0;
+  // Swimming is slow, so water counts as further than grass.
+  const wet = (i) => (world.ponds.some((p) => pondDepth(p, ((i % COLS) + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL) > 0) ? 2.2 : 1);
+
+  const cost = new Float32Array(COLS * ROWS).fill(Infinity);
+  const prev = new Int32Array(COLS * ROWS).fill(-1);
+  const open = [start];
+  cost[start] = 0;
+  const guess = (i) => Math.hypot((i % COLS) - tx, Math.floor(i / COLS) - ty);
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (cost[open[i]] + guess(open[i]) < cost[open[bi]] + guess(open[bi])) bi = i;
+    const cur = open.splice(bi, 1)[0];
+    if (cur === goal) break;
+    const cx = cur % COLS, cy = Math.floor(cur / COLS);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        const ni = ny * COLS + nx;
+        if (blocked[ni]) continue;
+        // No squeezing diagonally between two buildings.
+        if (dx && dy && (blocked[cy * COLS + nx] || blocked[ny * COLS + cx])) continue;
+        const c = cost[cur] + (dx && dy ? 1.414 : 1) * wet(ni);
+        if (c < cost[ni]) {
+          if (cost[ni] === Infinity) open.push(ni);
+          cost[ni] = c;
+          prev[ni] = cur;
+        }
+      }
+    }
+  }
+  if (prev[goal] < 0 && goal !== start) return [];
+  const cells = [];
+  for (let i = goal; i !== start && i >= 0; i = prev[i]) cells.push({ x: ((i % COLS) + 0.5) * CELL, y: (Math.floor(i / COLS) + 0.5) * CELL });
+  cells.reverse();
+  cells[cells.length - 1] = { x: to.x, y: to.y };
+  // Cut the corners: from each point, head for the furthest one in plain sight.
+  const path = [];
+  let at = from, i = 0;
+  while (i < cells.length) {
+    let far = i;
+    for (let j = cells.length - 1; j > i; j--) if (clearWay(town, at.x, at.y, cells[j].x, cells[j].y)) { far = j; break; }
+    path.push(cells[far]);
+    at = cells[far];
+    i = far + 1;
+  }
+  return path;
+}
+
+function clampInt(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}

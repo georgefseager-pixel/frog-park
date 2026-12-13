@@ -1,17 +1,43 @@
-// Starts the toy and runs the loop: step the simulation, play its events, draw.
+// Starts the game and runs the loop: step the simulation, play its events, draw.
+// Also loads and saves the town, and connects the buttons in ui.js to the simulation.
 import { Sim } from './sim.js';
 import { Camera } from './camera.js';
 import { Renderer } from './render.js';
 import { Input } from './input.js';
 import { Sound, buzz } from './audio.js';
+import { UI } from './ui.js';
+import { KINDS, canPlace, squareFor, rect, buildingById } from './town.js';
 
 const STEP = 1 / 60;
+const SAVE_KEY = 'froggy-village-1';
 
 const canvas = document.getElementById('game');
 const hintEl = document.getElementById('hint');
-const soundBtn = document.getElementById('sound');
 
-const sim = new Sim((Date.now() & 0x7fffffff) || 1);
+// ---- loading ----
+
+function load() {
+  try {
+    const text = localStorage.getItem(SAVE_KEY);
+    if (!text) return null;
+    const data = JSON.parse(text);
+    return data && data.v === 1 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+let sim;
+const saved = load();
+try {
+  sim = saved ? new Sim(saved.seed, saved) : null;
+} catch (err) {
+  // A save this version cannot read: start afresh rather than not at all.
+  console.warn('Could not load the saved town', err);
+  sim = null;
+}
+if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1);
+
 const cam = new Camera();
 let renderer;
 try {
@@ -24,47 +50,161 @@ try {
 }
 const sound = new Sound();
 
-// A short guided discovery: each hint goes away once the player has done it.
-const hints = [
+let saving = true;
+function save() {
+  if (!saving) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
+}
+let saveSoon = 0; // seconds until a save that something asked for
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', save);
+
+// ---- speed ----
+
+let speed = 1; // 0 paused, 1 normal, 2 fast
+function setSpeed(s) {
+  speed = s;
+  document.body.classList.toggle('paused', s === 0);
+}
+
+// ---- placing a building ----
+
+let plan = null; // { kind, cx, cy, ok, why }
+function planAt(world) {
+  if (!plan) return;
+  const sq = squareFor(plan.kind, world.x, world.y);
+  if (sq.cx === plan.cx && sq.cy === plan.cy && plan.checked) return;
+  plan.cx = sq.cx; plan.cy = sq.cy;
+  recheck();
+}
+function recheck() {
+  if (!plan) return;
+  const check = canPlace(sim.town, sim.world, plan.kind, plan.cx, plan.cy);
+  plan.ok = check.ok;
+  plan.why = check.why || '';
+  plan.checked = true;
+}
+function startPlacing(kind) {
+  ui.close();
+  const k = KINDS[kind];
+  if (sim.town.reeds < k.cost) {
+    ui.toast(`A ${k.name.toLowerCase()} needs ${k.cost} reeds`);
+    return;
+  }
+  plan = { kind, cx: 0, cy: 0, ok: false, why: '', checked: false };
+  // Start in the middle of the screen, a little above the buttons.
+  planAt(cam.toWorld(cam.vw / 2, cam.vh * 0.45, 0));
+  sound.unlock();
+  sound.plip();
+}
+function stopPlacing() {
+  plan = null;
+  renderer.ghostPlan = null;
+  ui.placing(null);
+}
+
+// ---- following a frog with the camera ----
+
+let glide = null;
+function lookAt(x, y) {
+  glide = { x, y, t: 0 };
+}
+
+// ---- interface ----
+
+let chosenFrog = null;
+const act = {
+  speed: (s) => { setSpeed(s); sound.unlock(); },
+  pick: (kind) => startPlacing(kind),
+  placeOk: () => {
+    if (!plan) return;
+    recheck();
+    if (!plan.ok) return;
+    const b = sim.place(plan.kind, plan.cx, plan.cy);
+    stopPlacing();
+    if (b) did('build');
+  },
+  placeCancel: () => stopPlacing(),
+  rename: (id) => {
+    const f = sim.frogs[id];
+    const name = window.prompt('A new name for this frog', f.name);
+    if (name && name.trim()) { f.name = name.trim().slice(0, 16); saveSoon = 0.5; }
+  },
+  quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
+  find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
+  remove: (id) => { sim.remove(id); },
+  sound: () => { sound.unlock(); sound.setMuted(!sound.muted); },
+  isMuted: () => sound.muted,
+  newTown: () => {
+    saving = false;
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+    location.reload();
+  },
+  opened: (what) => {
+    chosenFrog = what?.type === 'frog' ? what.id : null;
+    renderer.chosenFrog = chosenFrog;
+    renderer.chosenBuilding = what?.type === 'building' ? what.id : null;
+  },
+};
+const ui = new UI(sim, act);
+
+// ---- hints ----
+
+// First a short guided discovery of the toy; after that, advice about the town.
+const firstHints = [
   ['grab', 'Press a frog to pick it up'],
   ['toss', 'Flick and let go to toss it'],
-  ['splash', 'Try landing one in the pond'],
 ];
 let hintStep = 0;
-function showHint() {
-  if (hintStep < hints.length) {
-    hintEl.textContent = hints[hintStep][1];
-    hintEl.classList.add('show');
-  } else {
-    hintEl.classList.remove('show');
-  }
-}
+let hintText = '';
+let hintWait = 0;
 function did(what) {
-  if (hintStep < hints.length && hints[hintStep][0] === what) {
+  if (hintStep < firstHints.length && firstHints[hintStep][0] === what) {
     hintStep++;
-    hintEl.classList.remove('show');
-    setTimeout(showHint, 900);
+    hintWait = 0.9;
   }
 }
-showHint();
+function updateHint(dt) {
+  if (hintWait > 0) { hintWait -= dt; setHint(''); return; }
+  let text = '';
+  if (plan) text = '';
+  else if (!saved && hintStep < firstHints.length && sim.time < 75) text = firstHints[hintStep][1];
+  else text = ui.advice() || '';
+  setHint(text);
+}
+function setHint(text) {
+  if (text === hintText) return;
+  hintText = text;
+  if (text) hintEl.textContent = text;
+  hintEl.classList.toggle('show', !!text);
+}
+
+// ---- touch ----
 
 const input = new Input(canvas, sim, cam, {
   onFirstTouch: () => sound.unlock(),
-  onGrab: () => did('grab'),
+  onGrab: () => { did('grab'); glide = null; },
   onRelease: (frog, toss) => { if (toss) did('toss'); },
+  canGrab: () => speed > 0,
+  ghost: () => {
+    if (!plan) return null;
+    const r = rect({ kind: plan.kind, cx: plan.cx, cy: plan.cy });
+    return { x: r.mx, y: r.my };
+  },
+  onGhost: (world) => planAt(world),
+  onTapFrog: (frog) => {
+    if (plan) return;
+    ui.show({ type: 'frog', id: frog.id });
+  },
+  onTapGround: (world) => {
+    if (plan) { planAt(world); return; }
+    const b = sim.buildingAt(world.x, world.y, 6);
+    if (b) ui.show({ type: 'building', id: b.id });
+    else ui.close();
+  },
 });
 
-function setSoundButton() {
-  soundBtn.classList.toggle('off', sound.muted);
-  soundBtn.setAttribute('aria-pressed', String(!sound.muted));
-  soundBtn.setAttribute('aria-label', sound.muted ? 'Turn sound on' : 'Turn sound off');
-}
-soundBtn.addEventListener('click', () => {
-  sound.unlock();
-  sound.setMuted(!sound.muted);
-  setSoundButton();
-});
-setSoundButton();
+// ---- events ----
 
 // How loud something is depends on how far it is from the middle of the screen.
 function loudness(x, y) {
@@ -72,6 +212,8 @@ function loudness(x, y) {
   const reach = Math.hypot(cam.vw, cam.vh) * 0.75;
   return Math.max(0, 1 - d / reach);
 }
+
+const icon = (name) => `<svg><use href="#${name}"/></svg>`;
 
 function handle(e) {
   switch (e.type) {
@@ -91,7 +233,7 @@ function handle(e) {
       sound.thud(e.strength);
       break;
     case 'splash':
-      if (e.small) sound.plip(); else { sound.splash(e.strength); buzz(14); did('splash'); }
+      if (e.small) sound.plip(); else { sound.splash(e.strength); buzz(14); }
       renderer.splash(e.x, e.y, e.strength, e.small);
       break;
     case 'skip':
@@ -103,7 +245,6 @@ function handle(e) {
       sound.boing(0.4);
       renderer.stars(e.x, e.y);
       buzz(10);
-      did('splash');
       break;
     case 'joy': {
       const f = sim.frogById(e.id);
@@ -136,6 +277,65 @@ function handle(e) {
     case 'croak':
       sound.croak(e.pitch, loudness(e.x, e.y) * 0.8);
       break;
+
+    // ---- the town ----
+    case 'placed':
+      sound.thud(0.4);
+      sound.rustle();
+      renderer.dust(e.x, e.y, 0.7);
+      saveSoon = 0.5;
+      break;
+    case 'built':
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      renderer.dust(e.x, e.y, 0.8);
+      ui.toast(`The ${KINDS[e.kind].name.toLowerCase()} is finished`);
+      buzz(12);
+      saveSoon = 0.5;
+      break;
+    case 'removed':
+      sound.rustle();
+      renderer.dust(e.x, e.y, 1);
+      saveSoon = 0.5;
+      break;
+    case 'assign': {
+      const f = sim.frogs[e.id];
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      const k = KINDS[e.kind];
+      const text = e.role === 'job' ? `${f.name} is now a ${k.job.toLowerCase()}`
+        : e.role === 'home' ? `${f.name} moves into the ${k.name.toLowerCase()}`
+        : e.role === 'build' ? `${f.name} helps build the ${k.name.toLowerCase()}`
+        : '';
+      if (text) ui.toast(text);
+      if (e.role === 'job') did('job');
+      saveSoon = 0.5;
+      break;
+    }
+    case 'full': {
+      const k = KINDS[e.kind];
+      sound.wobble();
+      ui.toast(k.beds ? `The ${k.name.toLowerCase()} has no free bed` : `The ${k.name.toLowerCase()} has all the workers it needs`);
+      break;
+    }
+    case 'eat':
+      sound.plip();
+      break;
+    case 'produce':
+      sound.plip();
+      renderer.pop(e.x, e.y, 34, `+1 ${icon(e.what === 'flies' ? 'i-fly' : 'i-reed')}`);
+      break;
+    case 'dusk':
+      ui.toast('Night is falling. Frogs head to bed');
+      break;
+    case 'dawn':
+      ui.toast(e.spoiled ? `Day ${e.day}. ${e.spoiled} flies spoiled in the night` : `Day ${e.day}`);
+      save();
+      break;
+    case 'bed':
+    case 'wake':
+      break;
+    default:
   }
 }
 
@@ -146,24 +346,56 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
 resize();
 
+// ---- the loop ----
+
 let last = performance.now();
 let acc = 0;
+let hudT = 0;
+let autoSave = 30;
 function frame(now) {
   // A long gap means the tab was hidden: the town simply waited.
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  acc += dt;
+  acc = Math.min(acc + dt * speed, STEP * 8);
   input.update(dt);
+  if (glide) {
+    glide.t += dt;
+    const k = 1 - Math.exp(-dt * 7);
+    cam.x += (glide.x - cam.x) * k;
+    cam.y += (glide.y - cam.y) * k;
+    cam.clamp();
+    if (glide.t > 1) glide = null;
+  }
   cam.update(dt);
   while (acc >= STEP) {
     sim.update(STEP);
     acc -= STEP;
   }
   for (const e of sim.drainEvents()) handle(e);
-  renderer.draw(dt);
+
+  if (plan) {
+    if (!plan.checked || speed === 0) recheck();
+    renderer.ghostPlan = { kind: plan.kind, cx: plan.cx, cy: plan.cy, ok: plan.ok };
+    ui.placing(plan);
+    plan.checked = false; // frogs and stores change: look again next frame
+  }
+  if (chosenFrog !== null) sim.frogs[chosenFrog].tag = Math.max(sim.frogs[chosenFrog].tag, 0.5);
+
+  hudT -= dt;
+  if (hudT <= 0) {
+    hudT = 0.25;
+    ui.hud(speed);
+    ui.refresh();
+    updateHint(0.25);
+  }
+  if (saveSoon > 0) { saveSoon -= dt; if (saveSoon <= 0) save(); }
+  autoSave -= dt * Math.max(speed, 0.2);
+  if (autoSave <= 0) { autoSave = 30; save(); }
+
+  renderer.draw(dt * (speed || 0));
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// Handy for poking at the toy from the browser console and for automated checks.
-window.froggy = { sim, cam, renderer, input, sound };
+// Handy for poking at the game from the browser console and for automated checks.
+window.froggy = { sim, cam, renderer, input, sound, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };

@@ -7,6 +7,9 @@ import { merge, mat, ball, flat, outline } from './geo.js';
 import { FrogView } from './frog.js';
 import { makeRng, clamp } from './rng.js';
 import { UNIT } from './ragdoll.js';
+import { KINDS, CELL, DAY, rect, buildingAt } from './town.js';
+import { worry } from './life.js';
+import { BuildingView, Ghost, setNight } from './buildings.js';
 
 const TAU = Math.PI * 2;
 // The painted part of the ground. Beyond it the ground is plain dark green.
@@ -56,13 +59,23 @@ export class Renderer {
     this.scene.background = new THREE.Color(0x2f6f43);
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 50, 9000);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9fd08a, 1.8));
-    const sun = new THREE.DirectionalLight(0xfff3d8, 2.3);
-    sun.position.set(-0.55, 1, 0.5);
-    this.scene.add(sun);
-    const rim = new THREE.DirectionalLight(0xd8f4ff, 0.7);
-    rim.position.set(0.7, 0.5, -0.6);
-    this.scene.add(rim);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x9fd08a, 1.8);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff3d8, 2.3);
+    this.sun.position.set(-0.55, 1, 0.5);
+    this.scene.add(this.sun);
+    this.rim = new THREE.DirectionalLight(0xd8f4ff, 0.7);
+    this.rim.position.set(0.7, 0.5, -0.6);
+    this.scene.add(this.rim);
+    this.night = 0;
+    this.nightGround = new THREE.Color(0x1d3f52);
+    this.moonColor = new THREE.Color(0x9db7ff);
+    this.duskColor = new THREE.Color(0xffa860);
+    // Set from outside: the plan being placed, and the frog or building the player has chosen.
+    this.ghostPlan = null;
+    this.chosenFrog = null;
+    this.chosenBuilding = null;
+    this.scenery = [];
 
     this.buildSky();
     this.buildGround();
@@ -70,6 +83,7 @@ export class Renderer {
     this.buildPads();
     this.buildScenery();
     this.buildFrogs();
+    this.buildTown();
     this.buildEffects();
     this.buildButterflies();
   }
@@ -312,7 +326,32 @@ export class Renderer {
       if (it.color !== undefined) mesh.setColorAt(i, c.set(it.color));
     });
     this.scene.add(mesh);
+    this.scenery.push({ mesh, items });
     return mesh;
+  }
+
+  // Hides the grass tufts, flowers and pebbles where a building stands, and puts them back if it goes.
+  clearGround() {
+    const small = new Set(['tuft', 'flower', 'mushroom', 'pebble']);
+    const o = this.scratch || new THREE.Object3D();
+    const town = this.sim.town;
+    for (const { mesh, items } of this.scenery) {
+      let changed = false;
+      items.forEach((it, i) => {
+        if (!small.has(it.type)) return;
+        const hide = !!buildingAt(town, it.x, it.y, 4);
+        if (hide === !!it.hidden) return;
+        it.hidden = hide;
+        o.position.set(it.x, it.h ?? 0, it.y);
+        o.rotation.set(0, it.rot ?? 0, 0);
+        const s = hide ? 0 : it.s;
+        o.scale.set(s, s * (it.tall ?? 1), s);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+        changed = true;
+      });
+      if (changed) mesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   buildScenery() {
@@ -403,6 +442,7 @@ export class Renderer {
     g.fillStyle = grad;
     g.fillRect(0, 0, 64, 64);
     const shadowMap = textureOf(blob);
+    this.shadowMap = shadowMap;
     const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
     this.tagBox = document.getElementById('tags');
@@ -413,14 +453,16 @@ export class Renderer {
       }));
       shadow.renderOrder = 2;
       this.scene.add(shadow);
-      let tag = null;
+      let tag = null, mark = null;
       if (this.tagBox) {
         tag = document.createElement('div');
         tag.className = 'tag';
         tag.textContent = f.name;
-        this.tagBox.append(tag);
+        mark = document.createElement('div');
+        mark.className = 'mark';
+        this.tagBox.append(tag, mark);
       }
-      return { f, view, shadow, tag, shown: false };
+      return { f, view, shadow, tag, shown: false, mark, worry: null, name: f.name };
     });
 
     // A ring on the ground showing where a carried frog will come down.
@@ -431,6 +473,159 @@ export class Renderer {
     this.ring.renderOrder = 3;
     this.ring.visible = false;
     this.scene.add(this.ring);
+  }
+
+  // ---- the town ----
+
+  buildTown() {
+    this.bviews = new Map();
+    this.buildingCount = -1;
+    this.ghost = new Ghost(this.scene);
+
+    // Faint squares over the meadow while a building is being placed.
+    const c = canvasOf(64, 64);
+    const g = c.getContext('2d');
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = 3;
+    g.strokeRect(0, 0, 64, 64);
+    const map = textureOf(c);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(W / CELL, H / CELL);
+    this.grid = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.22, depthWrite: false }));
+    this.grid.position.set(W / 2, 0.5, H / 2);
+    this.grid.renderOrder = 2;
+    this.grid.visible = false;
+    this.scene.add(this.grid);
+
+    // A label that says what letting go of the frog here would do.
+    this.hoverTag = document.createElement('div');
+    this.hoverTag.className = 'tag hover';
+    this.tagBox?.append(this.hoverTag);
+
+    // Fireflies for the night.
+    const glow = sprite64((gg) => {
+      const grad = gg.createRadialGradient(0, 0, 0, 0, 0, 30);
+      grad.addColorStop(0, 'rgba(255,255,220,1)');
+      grad.addColorStop(0.25, 'rgba(230,255,120,0.8)');
+      grad.addColorStop(1, 'rgba(200,255,80,0)');
+      gg.fillStyle = grad;
+      gg.fillRect(-32, -32, 64, 64);
+    });
+    this.fireflies = [];
+    for (let i = 0; i < 18; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.visible = false;
+      this.scene.add(sp);
+      this.fireflies.push({ sp, x: this.rng.range(120, W - 120), y: this.rng.range(160, H - 260), phase: this.rng.range(0, 40), rate: this.rng.range(0.5, 1.1) });
+    }
+  }
+
+  // Keeps one model per building, adding and removing them as the town changes.
+  syncTown(t, dt) {
+    const sim = this.sim, town = sim.town, cam = this.cam;
+    const seen = new Set();
+    const held = sim.held;
+    const under = held ? buildingAt(town, held.hx, held.hy) : null;
+    let label = null;
+    for (const b of town.buildings) {
+      seen.add(b.id);
+      let v = this.bviews.get(b.id);
+      if (!v) {
+        v = new BuildingView(b, this.scene, this.shadowMap);
+        v.mark = document.createElement('div');
+        v.mark.className = 'bmark';
+        this.tagBox?.append(v.mark);
+        v.markText = null;
+        this.bviews.set(b.id, v);
+      }
+      let glow = 0;
+      if (held) {
+        const what = sim.wouldAccept(held, b);
+        if (b === under) {
+          glow = what === 'full' ? 4 : what === 'none' ? 0 : 2;
+          const k = KINDS[b.kind];
+          label = what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
+        } else if (what === 'build' || what === 'job' || what === 'home') glow = 1;
+      } else if (this.chosenBuilding === b.id) glow = 3;
+      b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);
+      v.update(b, t, dt, glow);
+
+      // A little sign over it: how far along the building work is, who is asleep inside, a full store.
+      let text = '';
+      if (!b.built) text = `<i class="bar"><b style="width:${Math.round(b.progress * 100)}%"></b></i>`;
+      else if (sim.frogs.some((f) => f.state === 'inside' && f.home === b.id)) text = '<span class="zzz">z<small>z</small><small>z</small></span>';
+      else if (b.stalled && b.workers.length) text = '<span class="full">Store full</span>';
+      if (text !== v.markText) { v.mark.innerHTML = text; v.markText = text; v.mark.style.display = text ? 'block' : 'none'; }
+      if (text) {
+        const p = cam.toScreen(v.x, v.y, (b.built ? v.tall : 34) + 14);
+        v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
+    }
+    for (const [id, v] of this.bviews) {
+      if (seen.has(id)) continue;
+      v.dispose(this.scene);
+      v.mark.remove();
+      this.bviews.delete(id);
+    }
+    if (town.buildings.length !== this.buildingCount) {
+      this.buildingCount = town.buildings.length;
+      this.clearGround();
+    }
+
+    if (label && under) {
+      const v = this.bviews.get(under.id);
+      const p = cam.toScreen(v.x, v.y, 0);
+      this.hoverTag.textContent = label;
+      this.hoverTag.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y + 44).toFixed(1)}px) translate(-50%, 0)`;
+    }
+    if (!!label !== this.hoverShown) { this.hoverShown = !!label; this.hoverTag.style.display = label ? 'block' : 'none'; }
+
+    this.ghost.set(this.ghostPlan, t);
+    this.grid.visible = !!this.ghostPlan;
+  }
+
+  // Day and night: how dark it is now, from 0 (broad day) to 1 (night).
+  light(t) {
+    const smooth = (u) => { const c = clamp(u, 0, 1); return c * c * (3 - 2 * c); };
+    let f = this.sim.town.clock / DAY;
+    if (f < 0.04) f += 1;
+    const n = f < 0.68 ? 0 : f < 0.77 ? smooth((f - 0.68) / 0.09) : f < 0.955 ? 1 : 1 - smooth((f - 0.955) / 0.075);
+    this.night = n;
+    const glowing = 4 * n * (1 - n); // sunset and sunrise
+    this.hemi.intensity = 1.8 - 0.9 * n;
+    this.hemi.color.setRGB(1 - 0.5 * n, 1 - 0.38 * n, 1 - 0.1 * n);
+    this.hemi.groundColor.set(0x9fd08a).lerp(this.nightGround, n);
+    this.sun.intensity = 2.3 - 1.75 * n;
+    this.sun.color.set(0xfff3d8).lerp(this.moonColor, n).lerp(this.duskColor, glowing * 0.75);
+    this.rim.intensity = 0.7 - 0.3 * n;
+    this.scene.environmentIntensity = 0.32 - 0.2 * n;
+    this.scene.background.set(0x2f6f43).lerp(this.nightGround, n * 0.8);
+    setNight(smooth((n - 0.35) / 0.4));
+    for (const b of this.butterflies) b.group.visible = n < 0.5;
+    this.fireflies.forEach((ff, i) => {
+      const on = n > 0.35;
+      ff.sp.visible = on;
+      if (!on) return;
+      const a = t * 0.31 * ff.rate + ff.phase, c = t * 0.23 * ff.rate + ff.phase * 1.3;
+      ff.sp.position.set(ff.x + Math.sin(a) * 60 + Math.sin(c * 2.7) * 14, 28 + Math.sin(c * 1.9 + i) * 14, ff.y + Math.cos(c) * 50);
+      const blink = 0.5 + 0.5 * Math.sin(t * 2.2 * ff.rate + ff.phase * 3);
+      ff.sp.material.opacity = (n - 0.35) * 1.5 * (0.25 + 0.75 * blink * blink);
+      ff.sp.scale.setScalar(9 + blink * 4);
+    });
+  }
+
+  // A word or number that floats up from a spot and fades: "+1" over a worker, say.
+  pop(x, y, z, html, cls = '') {
+    if (!this.tagBox) return;
+    const p = this.cam.toScreen(x, y, z);
+    if (p.x < -40 || p.x > this.cam.vw + 40 || p.y < -40 || p.y > this.cam.vh + 40) return;
+    const el = document.createElement('div');
+    el.className = `pop ${cls}`;
+    el.innerHTML = html;
+    el.style.left = `${p.x.toFixed(0)}px`;
+    el.style.top = `${p.y.toFixed(0)}px`;
+    this.tagBox.append(el);
+    setTimeout(() => el.remove(), 1300);
   }
 
   buildEffects() {
@@ -665,6 +860,8 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
 
     this.waterMap.offset.set(t * 0.011, t * 0.006);
+    this.light(t);
+    this.syncTown(t, dt);
 
     world.pads.forEach((pad, i) => {
       const g = this.pads[i];
@@ -676,6 +873,15 @@ export class Renderer {
     let dizzyUsed = 0;
     for (const v of this.frogs) {
       const f = v.f, view = v.view;
+      // A frog tucked up indoors is not drawn at all.
+      const indoors = f.state === 'inside';
+      view.group.visible = !indoors;
+      v.shadow.visible = !indoors;
+      if (indoors) {
+        if (v.shown) { v.tag.style.display = 'none'; v.shown = false; }
+        if (v.worry) { v.mark.style.display = 'none'; v.worry = null; }
+        continue;
+      }
       view.update(f);
 
       // The blob shadow sits on whatever is underneath: grass, water or a lily pad.
@@ -698,6 +904,18 @@ export class Renderer {
       }
 
       if (v.tag) {
+        if (v.name !== f.name) { v.name = f.name; v.tag.textContent = f.name; }
+        // What it most needs, as a little sign over its head.
+        const w = f.state === 'held' || f.state === 'air' ? null : worry(f);
+        if (w !== v.worry) {
+          v.worry = w;
+          v.mark.style.display = w ? 'block' : 'none';
+          v.mark.innerHTML = w === 'sleep' ? '<span class="zzz">z<small>z</small><small>z</small></span>' : w ? `<svg class="${w}"><use href="#i-${w}"/></svg>` : '';
+        }
+        if (w) {
+          const p = cam.toScreen(view.topX, view.topY, view.topZ + 4);
+          v.mark.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - (f.tag > 0 ? 26 : 0)).toFixed(1)}px) translate(-50%, -100%)`;
+        }
         const show = f.tag > 0;
         if (show) {
           const p = cam.toScreen(view.topX, view.topY, view.topZ + 5);
@@ -713,11 +931,18 @@ export class Renderer {
     for (let i = dizzyUsed; i < this.dizzy.length; i++) this.dizzy[i].visible = false;
 
     const held = this.sim.held;
-    this.ring.visible = !!held;
+    const chosen = !held && this.chosenFrog !== null ? this.sim.frogs[this.chosenFrog] : null;
+    const onBuilding = held && buildingAt(this.sim.town, held.hx, held.hy);
+    this.ring.visible = (!!held && !onBuilding) || (!!chosen && chosen.state !== 'inside');
     if (held) {
       const over = pondAt(world, held.hx, held.hy);
       const size = 17 * held.size * (1 + Math.sin(t * 7) * 0.06);
       this.ring.position.set(held.hx, over ? WATER_Z + 0.5 : 0.6, held.hy);
+      this.ring.scale.set(size, 1, size);
+    } else if (chosen) {
+      // The frog whose card is open has a ring at its feet.
+      const size = 21 * chosen.size;
+      this.ring.position.set(chosen.x, pondAt(world, chosen.x, chosen.y) ? WATER_Z + 0.5 : 0.6, chosen.y);
       this.ring.scale.set(size, 1, size);
     }
 
