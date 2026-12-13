@@ -204,6 +204,11 @@ GW.staff = (function () {
         gesture = Math.floor(time / 4) % 2 ? 0.9 : 0;
         if (a.plan.pose === "bow") pose = Math.floor(time / 3.2) % 3 === 0 ? "bow" : "stand";
       }
+      // the masters and proctors don't move aside for a first-year
+      if (!api.chasing || a !== api.chaser) {
+        const px = player.pos.x - a.pos.x, pz = player.pos.z - a.pos.z, pd = Math.hypot(px, pz);
+        if (pd < 0.68 && pd > 1e-4) { player.pos.x += px / pd * (0.68 - pd); player.pos.z += pz / pd * (0.68 - pd); GW.world.resolve(player.pos, player.radius); }
+      }
       const lookYaw = look ? GW.clamp(GW.angleDelta(a.yaw, Math.atan2(look.x - a.pos.x, look.z - a.pos.z)), -1.1, 1.1) : a.plan.patrol !== undefined ? a.lookYaw : 0;
       const bob = GW.anim.update(a.rig, dt, a.speed, { pose, lookYaw, gesture, seatY: a.plan.spot && a.plan.spot.sitY });
       a.model.position.set(a.pos.x, a.pos.y + bob, a.pos.z);

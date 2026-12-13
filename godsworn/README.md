@@ -39,11 +39,32 @@ straight from the website) and an Xcode project for the App Store. Apple reviews
 apps more strictly than Google; the game's offline play and full-screen touch controls are
 what they look for.
 
+## The first day, and a feel pass (after the playtest)
+
+The first five minutes were a walk round an empty afternoon. Now:
+
+- **A guided first day** (`js/prologue.js`):
+  - One of your cousins comes across the quad to meet you. You choose how to take them: truce, caution, or "it'll be me". They tell you where your room is.
+  - In your room, a note on the pillow: *"Don't drink what they pass you at supper."*
+  - At the dusk bell comes the **welcome supper**. The Provost lays out the stakes: merit, the Standing, the cull and the Tally Stone. Then a student from a rival house mocks yours in front of the whole hall.
+  - You answer with Grace, Guile or Nerve, each shown with your own number, or you let it go. Someone from a friendly house speaks up for you, and becomes your first ally.
+  - Then a cup comes down the table: drink it, pass it to your tormentor, or pour it away.
+  - The evening asks you to meet three of the year.
+- **Students are solid.** You stop against them instead of shoving them about. Walking into someone gets a look and a word: "Watch it", or worse from someone who hates you. The masters and proctors don't move for anyone.
+- **Nameplates.** The student you're facing shows their name and how they feel about you, or only their house if you haven't met.
+- **The arrival plays over the academy**, a slow sweep round the quad that settles over your shoulder, instead of black cards.
+- **Readability:**
+  - Result toasts have a dark pool behind them, so they read over pale stone.
+  - Tips wait until a toast has been read.
+  - In conversation you step back to speaking distance, so the camera can see their face.
+  - Lessons show the room behind the mini-game.
+- **Eight green hair colours** join the uncanny set.
+
 ## Playtest fixes (after Phase 9)
 
 - **Arrival day is free.** Lessons start on day 2. On the first afternoon the year is settling in: some are in the quad, some in the dorm, a few in the hall or library. The objective line says "Settle in · lessons begin tomorrow".
 - **Character creation keeps your place.** Picking a house, a colour or a god no longer jumps the list back to the top or replays its fade. Changing tabs still starts at the top.
-- **Uncanny hair.** Twelve unnatural colours join the ten natural ones: snow, silver, ice, sky, midnight, violet, lavender, rose, magenta, crimson, teal and mint. About one student in four wears one. Brows follow the hair, a little darker.
+- **Uncanny hair.** Eighteen unnatural colours join the ten natural ones: snow, silver, ice, sky, midnight, violet, lavender, rose, magenta and crimson, and eight greens (forest, moss, emerald, jade, teal, mint, seafoam, lime). About one student in four wears one. Brows follow the hair, a little darker.
 
 ## What's in Phase 9 — ship
 <img src="icons/icon-512.png" width="160" align="right" alt="The app icon: the faceless statue of the Unseeing, haloed by the rose window">
@@ -330,6 +351,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
+| `js/prologue.js` | The guided first day: the cousin at the gate, the note, the welcome supper (rival, ally, the cup), meeting the year |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Install to home screen and offline play |

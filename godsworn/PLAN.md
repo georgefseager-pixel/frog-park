@@ -316,6 +316,15 @@ Decisions made on the way:
 - Still worth doing with real people: playtests on real phones (only a person can tell whether
   the mini-games feel fair, and only a real phone shows the true frame rate and battery drain)
 
+### Playtest pass ✅
+After the first real playtest ("everyone was sparring", "I wasn't impressed by five minutes"):
+- No lessons on arrival day.
+- A guided first day: the cousin at the gate, the note, the welcome supper with a rival, an ally and the cup, then meeting the year.
+- Solid students with bump reactions, and nameplates.
+- The arrival plays over the academy.
+- Readable toasts, fair checks on the first night, a lighter lesson overlay.
+- Creation keeps its scroll; uncanny and green hair.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

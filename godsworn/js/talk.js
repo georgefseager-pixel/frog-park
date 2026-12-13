@@ -175,7 +175,7 @@ GW.talk = (function () {
 
     const b = api.bond(a.id);
     done(b, "");
-    if (opener) return (openers[opener] || GW.hearts.openers[opener])(a);
+    if (opener) return (openers[opener] || GW.hearts.openers[opener] || GW.prologue.openers[opener])(a);
     if (!b.met) return meet(a);
     if (b.aff <= -8 && b.fear < 5) return speak(a, r.pick(GW.lines.refuse), end);
     if (!options(a).length) return speak(a, r.pick(GW.lines.tired), end);
@@ -703,6 +703,11 @@ GW.talk = (function () {
     if (!a) return;
     a.talkGesture = typing && line.who ? 1 : 0;
 
+    // step back to a speaking distance if you're nose to nose (the camera can't see past you)
+    {
+      const p = GW.player.pos, ex = p.x - a.pos.x, ez = p.z - a.pos.z, ed = Math.hypot(ex, ez);
+      if (ed < 1.15 && ed > 1e-3) { const k = (1.15 - ed) * GW.ease(5, dt); p.x += ex / ed * k; p.z += ez / ed * k; GW.world.resolve(p, GW.player.radius); }
+    }
     // the camera: over your shoulder, their face in the upper part of the screen
     const p = GW.player.pos, q = a.pos;
     let dx = q.x - p.x, dz = q.z - p.z;

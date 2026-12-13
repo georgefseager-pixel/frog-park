@@ -204,6 +204,10 @@ GW.lines = {
     watchful:  ["I see you.", "Mm.", "Halloran."],
   },
   barkUnmet: ["Who's that?", "The new Halloran.", "That's the fifth one, isn't it?", "Don't stare.", "Hm."],
+  // walked into
+  bump: ["Watch it.", "Mind yourself, Halloran.", "Do you mind?", "Excuse you.", "There's room enough to go round.", "Oi.", "Eyes up.", "Careful."],
+  bumpFond: ["Steady.", "In a hurry?", "Hello to you too.", "Careful, you."],
+  bumpHostile: ["Touch me again and see.", "Walk into me again, Halloran. Go on.", "Get off.", "Mind where you put yourself."],
   groupBark: ["—and then he just fell—", "—not here, someone's coming—", "—five of them, and only one goes home—", "—I heard she bribed the cook—", "—never at night, never alone—", "—did you see his face?—"],
 
   // The journal's words for how someone feels about you
@@ -877,4 +881,58 @@ GW.lines.year = {
     kin: "Of your {n} cousins,",
     year: "Of the {n} sworn this year, {left} go home with their names; {stone} on the Tally Stone, and {home} sent home early.",
   },
+
+};
+
+// ---------- the first day (prologue.js) ----------
+GW.lines.prologue = {
+    welcome: {
+      hello: "There you are. The fifth of us, and the last through the gate. I'm {first}. We'll be cousins all year, whatever else we turn out to be.",
+      stakes: "You know how it goes. Five of us came; one goes home as heir. The rest go home as whatever's left of them. Or don't go home at all.",
+      warm: { label: "“Then let's not make it ugly.”", say: "“Then let's not make it ugly. Not this early, anyway.”", reply: "…I'd like that. I'd like that a great deal. Don't tell the others I said so.", mem: "Met you at the gate. You offered a truce." },
+      cool: { label: "“May the best of us win.”", say: "“May the best of us win.”", reply: "Oh, they will. Whoever that turns out to be.", mem: "Met you at the gate. You were careful." },
+      bold: { label: "“It'll be me.”", say: "“It'll be me. You might as well know now.”", reply: "Say that again in spring, if you're still here to say it.", mem: "Met you at the gate. You said you'd be heir." },
+      where: "Find your room before the dusk bell. The dormitory door's in the east cloister, and yours has your name chalked on it. Then supper. The Provost speaks to the year tonight, and everyone will be watching who sits where.",
+    },
+    room: [
+      "A narrow bed. A trunk with your name chalked on the lid. A window onto the quad, where they are lighting the braziers.",
+      "On the pillow, a folded note. No seal, and the hand is careful: disguised.\n\n“Don't drink what they pass you at supper.”",
+    ],
+    supper: {
+      provost: [
+        "Forty of you sat down tonight. Look at the faces either side of you. Remember them.",
+        "You will be taught, and you will be tested. Every lesson and every trial earns merit. Merit sets your place in the Standing, and the Standing is redrawn each dawn, on the board in the quad.",
+        "At the end of each term, the lowest are sent home. Some of you will leave by other doors. Those names go on the Tally Stone.",
+        "After the curfew bell you are in your rooms. The proctors walk the quad, and they do not ask twice. Eat.",
+      ],
+      hush: "The noise comes back up like a tide. Then, from the next table, a voice pitched to carry, and the hall goes quiet to hear it.",
+      taunt: [
+        "So that's the fifth Halloran. I heard they sold the horses to send you. Did they sell the plates as well, or are you eating off tin now?",
+        "So that's the fifth Halloran. Five of you, and not one worth remembering. I'll learn your name at the funeral.",
+      ],
+      smile: { label: "Smile, and turn it back on them", say: "You smile, as if {first} had said something charming. “You've been rehearsing that. It shows.”", win: "…Laugh, then. All of you. Go on.", lose: "Oh, look. It's trying." },
+      cut: { label: "Say something that cuts", say: "“Odd, how loud the ones at the bottom of the Standing always are. Oh, I forgot: there isn't one yet. Give it a week.”", win: "You'll keep. I promise you, you'll keep.", lose: "Was that meant to sting? Try again when you've had some practice." },
+      stare: { label: "Stand, and stare them down", say: "You put down your spoon, stand, and look at {first} until the whole table has gone quiet.", win: "…Sit down. Nobody's frightened of you.", lose: "Sit down, before you fall down." },
+      let: { label: "Let it go", say: "You keep your eyes on your plate. The laughter, when it comes, is not loud, but it is long." },
+      laughWith: "The table laughs, and not at you. Somewhere down the bench, someone raises a cup in your direction.",
+      defend: "Leave it, {ofirst}. It's the first night. Save some of it for the rest of the year.",
+      defendAfter: "{ofirst} shrugs and turns away. Down the table, {first} catches your eye and gives you the smallest nod.",
+      cheer: "Well said. Don't mind {ofirst}; everyone stops minding {ofirst}, eventually.",
+      cheerAfter: "{first} slides along the bench to make room for you. It's a small thing. On the first night, it isn't.",
+      memCheered: "Cheered you at the welcome supper.",
+      defendLet: "{ofirst} laughs and turns away. Down the table, {first} catches your eye: a small nod, as if to say, not worth it.",
+      cup: "Later, a cup comes down the table to you, passed hand to hand. Wine, dark as ink. Nobody will say who poured it.",
+      cupNote: "You think of the note on your pillow.",
+      drink: { label: "Drink it", win: "You drink it down without a flicker. Brine: salt water, coloured. You set the cup down and ask, pleasantly, for another. The table goes quiet, and then somebody laughs: with you.", lose: "Brine. You choke on it, and spray half of it across the table. At the next table {first} raises a cup to you, and the hall roars." },
+      pass: { label: "Pass it to {first}", toast: "{first} is caught by their own trick", say: "You reach across and set the cup in front of {first}. “You look thirsty.” Half the hall is watching; there's nothing for it but to drink. Brine. The choking goes on for some time, and the hall decides the cup was meant for you, and that it serves them right." },
+      pour: { label: "Pour it out under the table", say: "You tip it out under the bench, where nobody is looking. The gods judge only what they see." },
+      after: "The Provost rises. The benches scrape back, and the year spills out into the evening, all talking at once.",
+      noteRival: "Mocked your house in front of the whole hall on the first night.",
+      memWon: "Mocked you at the welcome supper. You had the better of it.",
+      memLost: "Mocked you at the welcome supper, and won.",
+      memLet: "Mocked you at the welcome supper. You let it go.",
+      memDefend: "Spoke up for you at the welcome supper.",
+      newsWon: "{full} mocked the fifth Halloran at the welcome supper, and came off worse.",
+      newsCup: "{full} choked on a cup of brine at the welcome supper.",
+    },
 };

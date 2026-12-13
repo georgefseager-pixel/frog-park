@@ -25,10 +25,11 @@ GW.cast = (function () {
     ginger: "#9a5230", darkBlond: "#8a7048", blond: "#b89d68", platinum: "#cfc6b4", ash: "#7d776f",
     // the uncanny colours: god-touched, the year says, or dyed to look it
     snow: "#eceae4", silver: "#b9c0cc", ice: "#9fd0ea", sky: "#4f9fe0", midnight: "#2d3d8e", violet: "#6c3fb0",
-    lavender: "#ae94dc", rose: "#e889b4", magenta: "#c02d86", crimson: "#a81f30", teal: "#21958f", mint: "#7fd3b2",
+    lavender: "#ae94dc", rose: "#e889b4", magenta: "#c02d86", crimson: "#a81f30",
+    forest: "#1d4a32", moss: "#4f6e2a", emerald: "#1f8a4c", jade: "#3fae7a", teal: "#21958f", mint: "#7fd3b2", seafoam: "#9ee0c8", lime: "#9fd04a",
   };
-  const UNCANNY = ["snow", "silver", "ice", "sky", "midnight", "violet", "lavender", "rose", "magenta", "crimson", "teal", "mint"];
-  const PALE = { platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1 };
+  const UNCANNY = ["snow", "silver", "ice", "sky", "midnight", "violet", "lavender", "rose", "magenta", "crimson", "teal", "mint", "emerald", "jade", "lime", "moss", "forest", "seafoam"];
+  const PALE = { platinum: 1, blond: 1, snow: 1, silver: 1, ice: 1, sky: 1, lavender: 1, rose: 1, mint: 1, lime: 1, seafoam: 1, jade: 1 };
   // brows take the hair colour, darker (pale and bright colours rather less so)
   function browFor(hairName) {
     const b = new THREE.Color(HAIR[hairName] || HAIR.brown).multiplyScalar(PALE[hairName] ? 0.72 : 0.63);

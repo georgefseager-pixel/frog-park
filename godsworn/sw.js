@@ -3,12 +3,12 @@
 // from the network when it installs, so a phone never mixes files from two
 // versions. A new release (a new CACHE name) is picked up the next time the
 // game is opened, and the old copy is then thrown away.
-const CACHE = "godsworn-v13";
+const CACHE = "godsworn-v14";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
   "lib/three.min.js", "js/character.js", "js/core.js", "js/fx.js", "js/music.js", "js/input.js", "js/build.js",
   "js/world.js", "js/quad.js", "js/interiors.js", "js/sky.js", "js/weather.js", "js/crows.js", "js/anim.js", "js/player.js",
-  "js/cast.js", "js/lines.js", "js/bonds.js", "js/blood.js", "js/schedule.js", "js/people.js", "js/staff.js", "js/talk.js", "js/hearts.js", "js/director.js", "js/year.js", "js/create.js",
+  "js/cast.js", "js/lines.js", "js/bonds.js", "js/blood.js", "js/schedule.js", "js/people.js", "js/staff.js", "js/talk.js", "js/hearts.js", "js/director.js", "js/prologue.js", "js/year.js", "js/create.js",
   "js/journal.js", "js/games.js", "js/day.js", "js/ui.js", "js/tutor.js", "js/main.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/favicon-64.png",
 ];

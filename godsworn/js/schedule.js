@@ -74,6 +74,8 @@ GW.school = (function () {
       return r() < (st.traits.indexOf("reckless") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.16 : 0.05) ? { place: "quad", act: "free" } : { place: "room", act: "" };
     }
     if (GW.year.isTrial(day, block)) return { place: "quad", act: "free" };   // the whole year, for the trial
+    if (day === 1 && block === B.afternoon && GW.prologue.greeter() === st.id) return { place: "quad", act: "free" };   // come to meet you
+    if (day === 1 && block === B.dusk) return { place: "hall", act: "meal" };   // the welcome supper
     const lesson = api.lesson(day, block, st.section);
     if (lesson) {
       const r = GW.rng((seed ^ (day * 104729 + block * 7919 + st.id * 31)) >>> 0);
@@ -130,6 +132,8 @@ GW.school = (function () {
       const l = api.myLesson(day, b);
       if (l) return { text: "Next: " + api.SUBJECT[l].name + " at the " + GW.BELLS[b].name.toLowerCase() + " bell", place: null };
     }
+    const pro = GW.prologue.task();
+    if (pro) return pro;
     if (day <= 1 && block <= B.afternoon) return { text: "Settle in · lessons begin tomorrow", place: null };
     if (block === B.dusk || block === B.midday || block === B.dawn) return { text: "The hall is serving", place: null };
     return { text: "Your time is your own", place: null };
