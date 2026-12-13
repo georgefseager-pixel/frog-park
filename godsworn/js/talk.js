@@ -139,7 +139,7 @@ GW.talk = (function () {
     const gst = who && (who.st || (who.id != null && GW.cast.byId[who.id]));
     if (gst) el["talk-name"].appendChild(GW.cast.markEl(gst.gender));
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
-    el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
+    el["talk-house"].textContent = who && named ? who.sub || "" : "";      // (a student's surname is their house)
     // a drawn portrait for those who have one (roster.js), framed in the corner of the panel; while you speak,
     // the one you're talking to stays, dimmed
     const pst = gst || (!who && api.active && api.active.st), art = pst && pst.portrait;
