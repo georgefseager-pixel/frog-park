@@ -14,9 +14,13 @@ import {
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
 import {
-  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody,
+  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
 import { pickTraits, maybeSocialise, stillWaiting, invite, has } from './social.js';
+import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
+import {
+  updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
+} from './health.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -55,6 +59,8 @@ export class Sim {
     this.nextEgg = 1;
     // Personalities come from their own stream of chance, so they do not shift everything else.
     this.traitRng = makeRng(((seed * 2654435761) ^ 0x5bd1e995) >>> 0 || 1);
+    // Illness, lightning and other bad luck have a stream of their own too.
+    this.luck = makeRng(((seed * 40503) ^ 0x2f6b1d) >>> 0 || 1);
     if (saved) {
       this.restore(saved);
     } else {
@@ -63,6 +69,8 @@ export class Sim {
       this.spawnFrogs(6);
       record(this, 'found', this.frogs.map((f) => f.id), `${this.frogs.map((_, i) => `{${i}}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} founded the camp.`);
     }
+    this.world.frozen = isWinter(this.town);
+    this.sky = weatherNow(this.town);
     this.refreshBoxes();
   }
 
@@ -129,6 +137,8 @@ export class Sim {
       lifespan: null, parents: [], partner: null, widowed: null, kids: [], gen: 1, stage: null, grownSize: null,
       dead: null, grave: null, grief: 0, mourning: null, visitDay: -1, dozeT: 0, starve: 0, layT: 0, nearBody: false,
       nest: null, carrier: null, carrying: null, claim: null, rare: null,
+      // Its health: how damp its skin is, how well it is, what it has caught, and whether it means to leave.
+      wet: 0.85, health: 1, ill: null, ward: null, immune: [], snifT: 0, cold: false, outT: 0, hurtBy: null, harm: null, glumT: 0, away: false,
       ...own,
     };
     if (!f.lifespan) f.lifespan = LIFESPAN[0] + ((f.id * 7919) % 15);
@@ -252,6 +262,7 @@ export class Sim {
     this.time += dt;
     this.tick(dt);
     updateLives(this, dt);
+    updateHealth(this, dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;
@@ -268,8 +279,16 @@ export class Sim {
     town.clock += dt;
     if (before < NIGHT_AT && dayFrac(town) >= NIGHT_AT) this.emit('dusk', { day: town.day });
     if (town.clock >= DAY) {
+      const snowed = town.weather && town.weather.kind === 'snow' && town.weather.to > 0.8;
       town.clock -= DAY;
       town.day++;
+      nightToll(this, snowed);
+      town.weather = rollWeather(this.seed, town);
+      const s = seasonOf(town.day);
+      if (s !== seasonOf(town.day - 1)) {
+        this.emit('season', { season: s, day: town.day });
+        this.setFrozen(s === 'winter');
+      }
       // Flies with no larder to keep them go off overnight.
       let kept = 0;
       for (const b of town.buildings) if (b.built && b.kind === 'larder') kept += KINDS.larder.flies;
@@ -277,6 +296,42 @@ export class Sim {
       town.flies -= spoiled;
       this.emit('dawn', { day: town.day, spoiled });
       maybeNewcomer(this);
+    }
+    const sky = weatherNow(town);
+    if (sky !== this.sky) {
+      this.emit('sky', { kind: sky, was: this.sky });
+      this.sky = sky;
+    }
+  }
+
+  // Winter freezes the ponds over: swimmers and frogs on lily pads find themselves
+  // standing on the ice. In spring it melts under them.
+  setFrozen(frozen) {
+    const world = this.world;
+    if (world.frozen === frozen) return;
+    if (frozen) {
+      for (const f of this.frogs) {
+        if (f.dead) continue;
+        if (f.state === 'pad') this.leavePad(f);
+        else if (f.state !== 'swim') continue;
+        f.pond = null; f.swimTarget = null; f.leaving = false; f.padGoal = -1; f.bedPad = -1; f.dunk = 0;
+        f.z = 0;
+        this.idle(f, this.rng.range(0.5, 1.5));
+      }
+      world.frozen = true;
+      this.emit('freeze', {});
+    } else {
+      world.frozen = false;
+      for (const f of this.frogs) {
+        const p = pondAt(world, f.x, f.y);
+        if (!p) continue;
+        if (f.dead) { if (f.state === 'dead') ashore(this, f); continue; }
+        if (f.state === 'idle' || f.state === 'act' || f.state === 'dizzy' || f.state === 'hop') {
+          this.emit('splash', { id: f.id, x: f.x, y: f.y, strength: 0.5, small: true });
+          this.enterSwim(f, p, 0.3);
+        }
+      }
+      this.emit('thaw', {});
     }
   }
 
@@ -472,6 +527,7 @@ export class Sim {
     f.hop = null;
     f.act = null;
     f.dirGoal = rng.range(-0.5, 0.5);
+    afterDip(this, f);
     // In the water on the way to bed on a lily pad: straight out to it.
     if (f.bedPad >= 0) {
       const pad = this.world.pads[f.bedPad];
@@ -485,6 +541,7 @@ export class Sim {
 
   // A free lily pad that no other frog means to sleep on (nearer ones more likely), or -1.
   freePad(f) {
+    if (this.world.frozen) return -1;
     let best = -1, bestD = Infinity;
     this.world.pads.forEach((pad, i) => {
       if (pad.occupant !== null || this.frogs.some((o) => o !== f && (o.bedPad === i || (o.state === 'swim' && o.padGoal === i)))) return;
@@ -895,11 +952,24 @@ export class Sim {
       // Thrown into an open plot or a building site: it is given to that.
       this.useBuilding(f, b);
     }
+    const tossed = f.thrown;
     f.thrown = false;
     if (f.dead) { if (f.state !== 'gone') this.laidOut(f); return; }
     this.faceFromBody(f);
     f.dirGoal = rng.range(-0.5, 0.5);
     f.limp = 1;
+    // A toss is too much for the old and the sick: now and then it kills, and it always hurts.
+    if (tossed && isFrail(f)) {
+      if (this.luck.chance(f.hard ? 0.25 : 0.1)) {
+        die(this, f, 'toss');
+        this.horrify(f);
+        return;
+      }
+      hurt(f, 0.15, 'toss');
+      f.mood = Math.max(0, f.mood - 0.12);
+      f.hard = true;
+      this.emit('ouch', { id: f.id, x: f.x, y: f.y });
+    }
     // A clumsy frog is left dizzy by any tumble.
     if (f.hard || has(f, 'clumsy')) {
       f.state = 'dizzy';
@@ -1064,12 +1134,14 @@ export class Sim {
         if (f.state === 'inside') this.comeOut(f, b);
       }
       if (f.errand && f.errand.b === id) f.errand = null;
+      if (f.ward === id) discharge(this, f, true);
       if (f.state === 'inside' && f.nest === null && f.home === null) this.comeOut(f, b);
     }
     town.buildings.splice(town.buildings.indexOf(b), 1);
     const back = b.built ? Math.floor(KINDS[b.kind].cost / 2) : KINDS[b.kind].cost;
     town.reeds = Math.min(capacity(town, 'reeds'), town.reeds + back);
     town.flies = Math.min(capacity(town, 'flies'), town.flies);
+    town.herbs = Math.min(capacity(town, 'herbs'), town.herbs);
     this.refreshBoxes();
     this.emit('removed', { b: id, kind: b.kind, x: r.mx, y: r.my });
     return true;
@@ -1081,6 +1153,11 @@ export class Sim {
     const r = rect(b);
     const what = this.wouldAccept(f, b);
     if (what === 'bury') return bury(this, f, b) ? 'bury' : 'none';
+    if (what === 'treat') {
+      admit(this, f, b);
+      if (!quiet) this.emit('assign', { id: f.id, b: b.id, kind: b.kind, role: what, x: r.mx, y: r.my });
+      return what;
+    }
     if (what === 'young') {
       if (!quiet) this.emit('young', { id: f.id, b: b.id, x: r.mx, y: r.my });
       return what;
@@ -1107,6 +1184,8 @@ export class Sim {
   wouldAccept(f, b) {
     const k = KINDS[b.kind];
     if (f.dead) return b.built && k.plots ? (freePlot(b) >= 0 ? 'bury' : 'full') : 'none';
+    // The clinic takes in the sick and the weak of any age; a well frog dropped there is its nurse.
+    if (b.built && k.ward && needsCare(f)) return f.ward === b.id ? 'same' : wardFree(b) ? 'treat' : 'full';
     if (!grown(f) && (!b.built || k.jobs || k.beds)) return 'young';
     if (!b.built) return 'build';
     if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= k.jobs ? 'full' : 'job';
@@ -1167,9 +1246,10 @@ export class Sim {
   save() {
     const t = this.town;
     return {
-      v: 1, seed: this.seed, rng: this.rng.getState(), time: this.time,
+      v: 1, seed: this.seed, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
-        day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, nextId: t.nextId,
+        day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId,
+        weather: { ...t.weather }, dry: t.dry, taint: t.taint,
         buildings: t.buildings.map(copyBuilding),
       },
       frogs: this.frogs.map((f) => ({
@@ -1181,6 +1261,7 @@ export class Sim {
         grownSize: f.grownSize, rare: f.rare, dead: f.dead && { ...f.dead }, grave: f.grave && { ...f.grave },
         gone: f.state === 'gone', grief: f.grief, mourning: f.mourning, visitDay: f.visitDay, starve: f.starve, layT: f.layT,
         nest: f.nest, carrying: null, carrier: null,
+        wet: f.wet, health: f.health, ill: f.ill && { ...f.ill }, ward: f.ward, immune: [...f.immune], snifT: f.snifT, glumT: f.glumT, away: f.away, hurtBy: f.hurtBy, harm: f.harm && { ...f.harm },
       })),
       bonds: { ...this.bonds },
       chronicle: this.chronicle.map((c) => ({ ...c, ids: [...c.ids] })),
@@ -1192,6 +1273,8 @@ export class Sim {
     const t = this.town;
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
+      herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
+      dry: data.town.dry || 0, taint: data.town.taint || 0,
       buildings: data.town.buildings.map(copyBuilding),
     });
     this.chronicle = (data.chronicle || []).map((c) => ({ ...c, ids: [...c.ids] }));
@@ -1199,6 +1282,7 @@ export class Sim {
     this.time = data.time || 0;
     this.bonds = { ...(data.bonds || {}) };
     this.rng.setState(data.rng);
+    if (data.luck !== undefined) this.luck.setState(data.luck);
     for (const o of data.frogs) {
       const { inside, gone, ...own } = o;
       const f = this.addFrog({
@@ -1206,7 +1290,8 @@ export class Sim {
         // Towns saved before frogs had personalities are given some now.
         traits: own.traits ? [...own.traits] : pickTraits(this.traitRng),
       });
-      if (inside && buildingById(t, f.home ?? f.nest)) f.state = 'inside';
+      if (f.ward !== null && !patientsOf(buildingById(t, f.ward) || {}).includes(f.id)) f.ward = null;
+      if (inside && buildingById(t, f.ward ?? f.home ?? f.nest)) f.state = 'inside';
       if (f.dead) { f.state = gone ? 'gone' : 'dead'; f.stage = 'dead'; }
     }
     this.rng.setState(data.rng);
@@ -1472,6 +1557,7 @@ function copyBuilding(b) {
   const c = { ...b, workers: [...b.workers], residents: [...b.residents] };
   if (b.brood) c.brood = b.brood.map((e) => ({ ...e, parents: [...e.parents], kid: { ...e.kid, traits: [...e.kid.traits], mark: [...e.kid.mark], belly: [...e.kid.belly] } }));
   if (b.graves) c.graves = [...b.graves];
+  if (b.patients) c.patients = [...b.patients];
   return c;
 }
 

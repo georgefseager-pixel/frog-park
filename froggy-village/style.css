@@ -101,6 +101,21 @@ svg { display: block; }
   animation: bob 1.4s ease-in-out infinite;
 }
 
+.bmark .care {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  color: #e8483f;
+  background: #fffef6;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 rgba(40, 80, 50, 0.22);
+  animation: bob 1.8s ease-in-out infinite;
+}
+
 .zzz {
   display: block;
   font-size: 17px;
@@ -194,6 +209,28 @@ svg { display: block; }
 #dial { width: 24px; height: 24px; }
 .when { display: flex; flex-direction: column; gap: 3px; }
 #day { font-size: 14px; font-weight: 900; line-height: 1; white-space: nowrap; }
+.date { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+#season { font-size: 11px; font-weight: 900; line-height: 1; }
+#season.spring { color: #3f9d4c; }
+#season.summer { color: #d18a12; }
+#season.autumn { color: #c5602c; }
+#season.winter { color: #4a8fd0; }
+.store[hidden] { display: none; }
+/* Narrow phones: the counters lose their "out of" figures to make room. */
+@media (max-width: 400px) {
+  #stores.three .store small { display: none; }
+  #stores.three { gap: 6px; padding: 0 10px; }
+  #stores.three .store { gap: 2px; font-size: 15px; }
+  #stores.three .store b { min-width: 0; }
+  #stores.three .store svg { width: 20px; height: 20px; }
+  #hud { gap: 6px; }
+  #clock { gap: 5px; padding: 0 10px 0 7px; }
+  .when { gap: 2px; }
+  .date { flex-direction: column; align-items: flex-start; gap: 1px; }
+  #day { font-size: 13px; }
+  #season { font-size: 10px; }
+  #daybar { height: 4px; }
+}
 #daybar {
   position: relative;
   display: block;
@@ -478,3 +515,10 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 #sheet .chron h3 { margin: 10px 0 4px; font-size: 13px; font-weight: 900; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.04em; }
 #sheet .chron p { margin: 0 0 6px; }
 #sheet .chron p.death, #sheet .chron p.lost { opacity: 0.75; }
+
+/* Trouble: what ails a frog, on its card. */
+.rows dd.ill { color: #a2552b; font-weight: 800; }
+.rows dd.ill small { display: block; font-weight: 700; color: var(--ink); opacity: 0.8; }
+#sheet .chron p.ill, #sheet .chron p.left { opacity: 0.8; }
+#sheet p.sky { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+#sheet p.sky svg { width: 22px; height: 22px; flex: none; }

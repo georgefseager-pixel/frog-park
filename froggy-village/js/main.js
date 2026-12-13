@@ -7,6 +7,8 @@ import { Input } from './input.js';
 import { Sound, buzz } from './audio.js';
 import { UI } from './ui.js';
 import { KINDS, canPlace, squareFor, rect, buildingById } from './town.js';
+import { ILLS } from './health.js';
+import { weatherNow } from './seasons.js';
 
 const STEP = 1 / 60;
 const SAVE_KEY = 'froggy-village-1';
@@ -49,6 +51,7 @@ try {
   throw err;
 }
 const sound = new Sound();
+sound.weather(weatherNow(sim.town));
 
 let saving = true;
 function save() {
@@ -314,6 +317,7 @@ function handle(e) {
       const text = e.role === 'job' ? `${f.name} is now a ${k.job.toLowerCase()}`
         : e.role === 'home' ? `${f.name} moves into the ${k.name.toLowerCase()}`
         : e.role === 'build' ? `${f.name} helps build the ${k.name.toLowerCase()}`
+        : e.role === 'treat' ? `${f.name} goes into the clinic`
         : '';
       if (text) ui.toast(text, [f]);
       if (e.role === 'job') did('job');
@@ -323,7 +327,7 @@ function handle(e) {
     case 'full': {
       const k = KINDS[e.kind];
       sound.wobble();
-      ui.toast(k.beds ? `The ${k.name.toLowerCase()} has no free bed` : `The ${k.name.toLowerCase()} has all the workers it needs`);
+      ui.toast(k.ward ? (sim.frogs[e.id].ill || sim.frogs[e.id].health < 0.5 ? 'The clinic has no free bed' : 'The clinic already has a nurse') : k.beds ? `The ${k.name.toLowerCase()} has no free bed` : `The ${k.name.toLowerCase()} has all the workers it needs`);
       break;
     }
     case 'eat':
@@ -331,7 +335,7 @@ function handle(e) {
       break;
     case 'produce':
       sound.plip();
-      renderer.pop(e.x, e.y, 34, `+1 ${icon(e.what === 'flies' ? 'i-fly' : 'i-reed')}`);
+      renderer.pop(e.x, e.y, 34, `+1 ${icon(e.what === 'flies' ? 'i-fly' : e.what === 'herbs' ? 'i-herb' : 'i-reed')}`);
       break;
     case 'dusk':
       ui.toast('Night is falling. Frogs head to bed');
@@ -454,7 +458,11 @@ function handle(e) {
       sound.ghost();
       renderer.spirit(e.x, e.y);
       buzz(30);
-      ui.toast(e.cause === 'hunger' ? `${f.name} has starved` : `${f.name} has died of old age`, [f]);
+      ui.toast(`${f.name} ${{
+        hunger: 'has starved', cold: 'froze in the night', dry: 'has dried out', sniffles: 'has died of the sniffles',
+        tummy: 'has died of a bad tummy', rot: 'has died of pond rot', cough: 'has died of the hopping cough',
+        lightning: 'was struck by lightning', toss: 'did not survive being thrown',
+      }[e.cause] || 'has died of old age'}`, [f]);
       save();
       break;
     }
@@ -494,6 +502,104 @@ function handle(e) {
       saveSoon = 0.5;
       break;
     }
+
+    // ---- trouble ----
+    case 'season':
+      sound.chime(e.season === 'winter' ? 0.7 : 1.1);
+      ui.toast({
+        spring: 'Spring! The ponds thaw and everything grows again',
+        summer: 'Summer. Bugs are plentiful, and the sun is drying',
+        autumn: 'Autumn. The harvest thins: stock up for winter',
+        winter: 'Winter! The ponds freeze and nothing grows',
+      }[e.season]);
+      save();
+      break;
+    case 'sky': {
+      sound.weather(e.kind);
+      const text = {
+        rain: 'It is raining. The frogs love it', storm: 'A storm! Mind the lightning', fog: 'Fog rolls in',
+        heat: 'A heatwave. Frogs dry out fast', drought: 'Drought! The ponds are turning to mud', snow: 'It is snowing',
+      }[e.kind];
+      if (text) ui.toast(text);
+      else if (e.was === 'drought') ui.toast('The drought has broken');
+      break;
+    }
+    case 'freeze':
+    case 'thaw':
+      sound.sparkle();
+      saveSoon = 0.5;
+      break;
+    case 'lightning':
+      sound.thunder(0.5 + loudness(e.x, e.y) * 0.5);
+      renderer.lightning(e.x, e.y);
+      buzz(40);
+      for (const id of e.hit || []) ui.toast(`${sim.frogs[id].name} was struck by lightning!`, [sim.frogs[id]]);
+      break;
+    case 'ill': {
+      const f = sim.frogs[e.id];
+      sound.sneeze(f.pitch || 1);
+      renderer.puff(e.x, e.y);
+      ui.toast(`${f.name} has ${ILLS[e.kind].name}`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'better': {
+      const f = sim.frogs[e.id];
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      ui.toast(`${f.name} is over ${ILLS[e.kind].name}`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'cough':
+      if (loudness(e.x, e.y) > 0.2) { if (sim.frogs[e.id].ill?.kind === 'cough') sound.cough(sim.frogs[e.id].pitch || 1); else sound.sneeze(sim.frogs[e.id].pitch || 1); }
+      renderer.puff(e.x, e.y);
+      break;
+    case 'dose':
+      sound.plip();
+      renderer.pop(e.x, e.y, 46, `-1 ${icon('i-herb')}`);
+      break;
+    case 'discharged': {
+      const f = sim.frogs[e.id];
+      sound.chime(1.3);
+      ui.toast(`${f.name} is well again and leaves the clinic`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'parched':
+      sound.wobble();
+      ui.toast(`${sim.frogs[e.id].name} is drying out! It needs water`, [sim.frogs[e.id]]);
+      break;
+    case 'cold':
+      ui.toast(`${sim.frogs[e.id].name} is freezing with no bed to sleep in`, [sim.frogs[e.id]]);
+      break;
+    case 'drink':
+      sound.plip();
+      renderer.splash(e.x, e.y, 0.25, true);
+      break;
+    case 'ouch': {
+      const f = sim.frogs[e.id];
+      sound.wobble();
+      ui.toast(`Careful! ${f.name} is too frail to be thrown`, [f]);
+      break;
+    }
+    case 'restless':
+      sound.wobble();
+      ui.toast(`${sim.frogs[e.id].name} is miserable, and thinking of leaving town`, [sim.frogs[e.id]]);
+      break;
+    case 'leaving':
+      sound.wobble();
+      ui.toast(`${sim.frogs[e.id].name} has had enough, and is leaving town!`, [sim.frogs[e.id]]);
+      break;
+    case 'stayed':
+      sound.sparkle();
+      ui.toast(`${sim.frogs[e.id].name} has cheered up, and will stay`, [sim.frogs[e.id]]);
+      break;
+    case 'left':
+      sound.ghost();
+      ui.toast(`${sim.frogs[e.id].name} has left town for good`, [sim.frogs[e.id]]);
+      save();
+      break;
     default:
   }
 }

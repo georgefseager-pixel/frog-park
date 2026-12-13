@@ -22,6 +22,7 @@ export class Sound {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.sky && !this.air) this.weather(this.sky);
   }
 
   setMuted(m) {
@@ -131,6 +132,52 @@ export class Sound {
     if (!this.ready) return;
     this.tone({ type: 'sine', f0: 520, f1: 980, dur: 0.9, vol: 0.09, vibrato: 40, vibRate: 7 });
     [1568, 1319, 1047, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.06, at: 0.75 + i * 0.12 }));
+  }
+
+  // The steady sound of the weather: rain, a storm, or wind with the snow. Null stops it.
+  weather(kind) {
+    this.sky = kind;
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    const level = { rain: 0.05, storm: 0.085, snow: 0.03 }[kind] || 0;
+    if (!this.air) {
+      if (!level) return;
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = this.noise;
+      src.loop = true;
+      f.type = 'bandpass';
+      g.gain.value = 0;
+      src.connect(f).connect(g).connect(this.out);
+      src.start();
+      this.air = { f, g };
+    }
+    const snow = kind === 'snow';
+    this.air.f.frequency.setTargetAtTime(snow ? 420 : 2600, t, 0.5);
+    this.air.f.Q.setTargetAtTime(snow ? 1.6 : 0.4, t, 0.5);
+    this.air.g.gain.setTargetAtTime(level, t, 1.2);
+  }
+
+  thunder(vol = 1) {
+    if (!this.ready) return;
+    this.hiss({ f0: 2400, f1: 500, dur: 0.18, vol: 0.3 * vol, q: 0.5 });
+    this.hiss({ f0: 220, f1: 50, dur: 1.9, vol: 0.5 * vol, q: 0.7, at: 0.08 });
+    this.tone({ type: 'sine', f0: 70, f1: 34, dur: 1.4, vol: 0.2 * vol, at: 0.08, vibrato: 12, vibRate: 11 });
+  }
+
+  // A tiny sneeze: "ah... choo".
+  sneeze(pitch = 1) {
+    if (!this.ready) return;
+    this.tone({ type: 'triangle', f0: 620 * pitch, f1: 900 * pitch, dur: 0.16, vol: 0.06 });
+    this.hiss({ f0: 3200, f1: 1300, dur: 0.16, vol: 0.16, q: 0.8, at: 0.2 });
+    this.tone({ type: 'square', f0: 760 * pitch, f1: 380 * pitch, dur: 0.12, vol: 0.035, at: 0.2 });
+  }
+
+  cough(pitch = 1) {
+    if (!this.ready) return;
+    for (const at of [0, 0.17]) {
+      this.hiss({ f0: 900, f1: 420, dur: 0.09, vol: 0.2, q: 1.1, at });
+      this.tone({ type: 'sawtooth', f0: 300 * pitch, f1: 170 * pitch, dur: 0.09, vol: 0.05, at });
+    }
   }
 
   // A smack across the chops.

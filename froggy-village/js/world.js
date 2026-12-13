@@ -41,7 +41,10 @@ export function pondEdge(p, th, scale = 1) {
   return { x: p.cx + p.rx * m * Math.cos(th), y: p.cy + p.ry * m * Math.sin(th) };
 }
 
+// The pond under this point, if there is open water there. In winter the ponds are
+// frozen over, and count as ground.
 export function pondAt(world, x, y) {
+  if (world.frozen) return null;
   for (const p of world.ponds) if (pondDepth(p, x, y) > 0) return p;
   return null;
 }
@@ -73,7 +76,7 @@ export function makeWorld(rng) {
       wob: [[0.09, 2, 1.9], [0.06, 3, 0.4]],
     },
   ];
-  const world = { ponds, pads: [], props: [], patches: [] };
+  const world = { ponds, pads: [], props: [], patches: [], frozen: false };
 
   // Lily pads on the big pond.
   const main = ponds[0];

@@ -194,7 +194,73 @@ function graveyard() {
   return p;
 }
 
-const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard };
+// A round stone well with a little tiled roof and a bucket.
+function well() {
+  const p = [];
+  const stone = 0xb9b6ad, pale = 0xd3d0c4, wood = 0x9a6a3e;
+  p.push(cyl(17, 18.5, 15, 0, 7.5, 0, stone, 16));
+  p.push(cyl(18.5, 18.5, 3, 0, 15.5, 0, pale, 16));
+  p.push(cyl(13.5, 13.5, 1, 0, 16.6, 0, 0x4fb4d0, 16));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.2;
+    p.push(lump(4.2, Math.sin(a) * 17.6, 5 + (i % 2) * 5, Math.cos(a) * 17.6, 1, 0.7, 0.5, i % 2 ? pale : 0xa5a29a));
+  }
+  p.push(cyl(1.8, 2, 30, -15, 28, 0, wood, 7));
+  p.push(cyl(1.8, 2, 30, 15, 28, 0, wood, 7));
+  p.push(cyl(1.3, 1.3, 30, 0, 36, 0, 0x7a5236, 7, 0, 0, Math.PI / 2));
+  p.push({ g: new THREE.ConeGeometry(23, 12, 4), m: mat(0, 47, 0, 1, 1, 0.8, 0, Math.PI / 4), color: 0xe8574a });
+  // The bucket, hanging on its rope.
+  p.push(cyl(0.5, 0.5, 9, 3, 31, 0, 0xf2e6c8, 5));
+  p.push(cyl(4.2, 3.4, 6, 3, 24, 0, 0xc79a5e, 10));
+  p.push(cyl(4.4, 4.4, 1, 3, 26.6, 0, 0x8a5d39, 10));
+  return p;
+}
+
+// Neat rows of herbs in a raised bed, some in flower.
+function herbs() {
+  const p = [];
+  p.push(box(92, 4, 88, 0, 2, 0, 0x9b7448));
+  p.push(box(84, 1.2, 80, 0, 4.2, 0, 0x6f4f31));
+  for (const [x, z] of [[-46, -44], [46, -44], [-46, 44], [46, 44]]) p.push(cyl(4.5, 5, 10, x, 5, z, 0xc79a5e, 8));
+  const leaf = [0x58ad4c, 0x6cb555, 0x4f9d47, 0x7fc46a];
+  const bloom = [0xb9a2ff, 0xffffff, 0xffd84a, 0xff9ec4];
+  let n = 0;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      const x = -32 + col * 16 + (row % 2) * 3, z = -29 + row * 19.5;
+      const h = 6 + ((n * 7) % 5);
+      p.push(lump(6.2, x, 4.5 + h * 0.5, z, 1, 0.5 + h * 0.07, 1, leaf[n % 4]));
+      p.push(lump(3.6, x + 3, 6 + h, z - 2, 1, 1, 1, leaf[(n + 1) % 4]));
+      if (n % 3 !== 1) p.push(lump(2.2, x - 1, 9.5 + h, z + 1, 1, 0.8, 1, bloom[row]));
+      n++;
+    }
+  }
+  // A basket for the pickings.
+  p.push(cyl(7, 5.5, 7, 34, 8, 34, 0xd9b98a, 12));
+  p.push(lump(5.5, 34, 12, 34, 1, 0.5, 1, 0x6cb555));
+  return p;
+}
+
+// A round white hut with a soft green roof and a red cross over the door.
+function clinic() {
+  const p = [];
+  const wall = 0xfdfaf2, roof = 0x8fd0b0, cross = 0xe8574a;
+  p.push(cyl(33, 36, 44, 0, 22, 0, wall, 24));
+  p.push(cyl(46, 42, 5, 0, 44, 0, 0xe6f4ea, 26));
+  p.push(dome(46, 38, 0, 46, 0, roof, 28));
+  p.push(lump(6, 0, 84, 0, 1, 0.8, 1, 0xfdfaf2));
+  doorway(p, 33.5, 20, 32, 0x7fb89c, 0xfdfaf2);
+  p.push(lump(13, 0, 0.5, 45, 1, 0.22, 0.7, 0xcfc6b4));
+  porthole(p, 1.0, 33, 27, 6.5, 0x8fd0b0);
+  porthole(p, -1.0, 33, 27, 6.5, 0x8fd0b0);
+  // The sign: a white disc with a red cross, tipped forward on the roof over the door.
+  p.push(cyl(11, 11, 2.5, 0, 58, 33, 0xffffff, 20, 1.05));
+  p.push(box(14, 4.6, 2, 0, 58.6, 34.2, cross, 0, 1.05 - Math.PI / 2));
+  p.push(box(4.6, 14, 2, 0, 58.6, 34.2, cross, 0, 1.05 - Math.PI / 2));
+  return p;
+}
+
+const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -471,7 +537,7 @@ export class BuildingView {
     }
 
     if (this.flies) {
-      this.flies.visible = b.built;
+      this.flies.visible = b.built && !(sim && sim.world.frozen);
       const p = this.flies.geometry.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const a = t * (1.7 + i * 0.23) + i * 2.1, c = t * (2.3 + i * 0.31) + i;

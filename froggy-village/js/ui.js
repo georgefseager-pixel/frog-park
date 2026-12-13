@@ -7,6 +7,16 @@ import { named, faceIcon } from './faces.js';
 import {
   ageOf, grown, STAGE_WORDS, kidsOf, siblingsOf, epitaph, broodCount, isTadpole, plotCount, townSize, RARE,
 } from './lives.js';
+import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
+import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS } from './seasons.js';
+
+const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
+// How each ending reads on a card.
+const HOW = {
+  old: 'Died of old age', hunger: 'Starved', cold: 'Froze in the night', dry: 'Dried out', sniffles: 'Died of the sniffles',
+  tummy: 'Died of a bad tummy', rot: 'Died of pond rot', cough: 'Died of the hopping cough', lightning: 'Struck by lightning',
+  toss: 'Did not survive being thrown',
+};
 
 const $ = (id) => document.getElementById(id);
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
@@ -20,10 +30,12 @@ function meter(v) {
 // What a frog is up to, in a few words.
 export function doing(sim, f) {
   const at = (id) => { const b = buildingById(sim.town, id); return b ? KINDS[b.kind] : null; };
+  if (f.dead && f.dead.cause === 'left') return 'Gone to find somewhere better';
   if (f.dead) return f.state === 'gone' ? 'Resting in the graveyard' : f.carrier !== null ? 'Being carried to the graveyard' : 'Lying where it fell';
   if (f.carrying !== null) return 'Carrying the departed to the graveyard';
+  if (f.away) return 'Leaving town with its bundle';
   switch (f.state) {
-    case 'inside': return 'Asleep at home';
+    case 'inside': return f.ward !== null ? 'In bed at the clinic' : f.ill && dayFrac(sim.town) > 0.05 && dayFrac(sim.town) < 0.7 ? 'Poorly, in bed at home' : 'Asleep at home';
     case 'held': return 'In your hand';
     case 'air': return 'Flying!';
     case 'dizzy': return 'Dizzy';
@@ -37,6 +49,9 @@ export function doing(sim, f) {
       if (f.act.type === 'build') return 'Building';
       if (f.act.type === 'lay') return 'Laying eggs';
       if (f.act.type === 'mourn') return 'Standing by a grave';
+      if (f.act.type === 'drink') return 'Splashing itself at the well';
+      if (at(f.act.b)?.job === 'Nurse') return 'Looking after the patients';
+      if (at(f.act.b)?.job === 'Herbalist') return 'Tending the herbs';
       if (at(f.act.b)?.job === 'Nursery minder') return 'Feeding the tadpoles';
       if (at(f.act.b)?.job === 'Undertaker') return 'Tending the graves';
       return at(f.act.b)?.makes === 'flies' ? 'Catching bugs' : 'Cutting reeds';
@@ -47,6 +62,7 @@ export function doing(sim, f) {
     return {
       eat: 'Off to eat', work: 'Off to work', build: 'Off to help build', bed: 'Off to bed', rough: 'Looking for somewhere to sleep',
       lay: 'Off to the nursery pond to lay eggs', mourn: 'Off to visit a grave', fetch: 'Off to fetch the departed',
+      drink: 'Off to the well for a splash', ward: 'Off to the clinic', sickbed: 'Poorly. Off home to bed', leave: 'Leaving town with its bundle',
     }[f.errand.type] || 'On the move';
   }
   return f.sit ? 'Sitting down' : 'Pottering about';
@@ -153,10 +169,25 @@ export class UI {
   menu() {
     const muted = this.act.isMuted();
     return `${this.head('Froggy Village')}
+      <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
       <p>Your town is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
       <button class="btn wide" type="button" data-do="sound">Sound: ${muted ? 'off' : 'on'}</button>
       <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town'}</button>`;
+  }
+
+  skyIcon() {
+    const sky = weatherNow(this.sim.town);
+    return sky !== 'clear' ? sky : dayFrac(this.sim.town) >= NIGHT_AT ? 'moon' : 'sun';
+  }
+
+  // Where the year has got to, and what the sky is doing.
+  almanac() {
+    const town = this.sim.town, s = seasonOf(town.day), sky = weatherNow(town);
+    const next = SEASONS[(SEASONS.indexOf(s) + 1) % 4];
+    const left = SEASON_DAYS - dayOfSeason(town.day) + 1;
+    const about = { spring: 'Everything grows.', summer: 'Bugs are plentiful, and the sun is drying.', autumn: 'The harvest is thinning. Stock up for winter.', winter: 'Nothing grows and the ponds are frozen.' }[s];
+    return `<span>${cap1(s)}, day ${dayOfSeason(town.day)} of ${SEASON_DAYS}. ${sky === 'clear' ? '' : `${WEATHER[sky].name}. `}${about} ${cap1(next)} comes in ${left === 1 ? 'a day' : `${left} days`}.</span>`;
   }
 
   // A frog's name and face that opens its card when tapped.
@@ -191,6 +222,12 @@ export class UI {
     const rare = f.rare ? ` ${RARE[f.rare].name} frog.` : '';
     const grief = f.grief > 0 && f.mourning !== null && sim.frogs[f.mourning] ? `
         <dt>Grieving</dt><dd class="wide">Misses ${this.link(sim.frogs[f.mourning])}</dd>` : '';
+    const ill = isIll(f) ? `
+        <dt>Poorly</dt><dd class="wide ill">${ILLS[f.ill.kind].title}${f.ward !== null ? ', being treated' : ''}<small>${ILLS[f.ill.kind].tip}</small></dd>`
+      : f.cold ? `
+        <dt>Poorly</dt><dd class="wide ill">Freezing<small>It has no warm bed. A night out in winter does real harm.</small></dd>`
+      : f.wet < THIRSTY * 0.5 ? `
+        <dt>Poorly</dt><dd class="wide ill">Drying out<small>It needs a dip in a pond, or a well.</small></dd>` : '';
     return `${this.head(f.name, `<button class="round" type="button" data-do="rename" aria-label="Rename">${icon('i-pencil')}</button>`, f)}
       <p class="sub">${STAGE_WORDS[f.stage] || 'Adult'}, ${age} ${age === 1 ? 'day' : 'days'} old.${rare} ${withFace(esc(doing(sim, f)), other)}.</p>
       <dl class="rows">
@@ -198,6 +235,8 @@ export class UI {
         <dt>Home</dt><dd class="wide">${homeText}</dd>
         <dt>Food</dt><dd class="wide">${meter(f.food)}</dd>
         <dt>Rest</dt><dd class="wide">${meter(f.rest)}</dd>
+        <dt>Skin</dt><dd>${meter(f.wet)}</dd><dd>${f.wet < 0.15 ? 'Parched' : f.wet < THIRSTY ? 'Dry' : 'Damp'}</dd>
+        <dt>Health</dt><dd class="wide">${meter(f.health)}</dd>${ill}
         <dt>Mood</dt><dd>${meter(f.mood)}</dd><dd>${moodWord(f)}</dd>
         <dt>Nature</dt><dd class="wide">${(f.traits || []).map((t) => TRAITS[t]).join(', ') || 'Easy-going'}</dd>
         <dt>Partner</dt><dd class="wide">${partner ? this.link(partner) : widowed ? `Widowed. Misses ${this.link(widowed)}` : young ? 'Too young' : 'Single'}</dd>${grief}
@@ -216,7 +255,17 @@ export class UI {
     const fam = (f.parents || []).map((id) => sim.frogs[id]).filter(Boolean);
     const kids = kidsOf(sim, f);
     const partner = f.partner !== null ? sim.frogs[f.partner] : null;
-    const how = f.dead.cause === 'hunger' ? 'Starved' : 'Died of old age';
+    const how = HOW[f.dead.cause] || HOW.old;
+    if (f.dead.cause === 'left') {
+      return `${this.head(f.name, '', f)}
+      <p class="sub">Left town on day ${f.dead.day}, ${f.dead.age} days old. It was too unhappy to stay.</p>
+      <dl class="rows">
+        <dt>Nature</dt><dd class="wide">${(f.traits || []).map((t) => TRAITS[t]).join(', ')}</dd>${partner ? `
+        <dt>Partner</dt><dd class="wide">${this.link(partner)}</dd>` : ''}
+        <dt>Parents</dt><dd class="wide">${fam.length ? this.links(fam) : 'One of the first settlers'}</dd>${kids.length ? `
+        <dt>Children</dt><dd class="wide">${this.links(kids, 6)}</dd>` : ''}
+      </dl>`;
+    }
     return `${this.head(f.name, '', f)}
       <p class="sub">${how} on day ${f.dead.day}, ${f.dead.age} days old.</p>
       <p class="epitaph">${esc(epitaph(f))}</p>
@@ -240,8 +289,9 @@ export class UI {
     }
     const living = sim.frogs.filter((f) => !f.dead);
     const gens = living.length ? Math.max(...living.map((f) => f.gen || 1)) : 0;
+    const left = sim.frogs.filter((f) => f.dead && f.dead.cause === 'left').length;
     return `${this.head('Town chronicle', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}
-      <p class="sub">${living.length} frogs living, ${sim.frogs.length - living.length} departed. Generation ${gens} is the youngest.</p>
+      <p class="sub">${cap1(seasonOf(sim.town.day))} of year ${Math.floor((sim.town.day - 1) / (SEASON_DAYS * 4)) + 1}. ${living.length} frogs living, ${sim.frogs.length - living.length - left} ${sim.frogs.length - living.length - left === 1 ? 'has' : 'have'} died${left ? `, ${left} left town` : ''}. Generation ${gens} is the youngest.</p>
       <div class="chron">${html || '<p>Nothing has happened yet.</p>'}</div>`;
   }
 
@@ -256,6 +306,11 @@ export class UI {
       if (k.beds) rows.push(`<dt>Lives here</dt><dd class="wide">${names(b.residents)} (${b.residents.length} of ${k.beds})</dd>`);
       if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${k.flies}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
       if (k.reeds) rows.push(`<dt>Reeds</dt><dd class="wide">Holds ${k.reeds}. The town has ${town.reeds} of ${capacity(town, 'reeds')}</dd>`);
+      if (k.herbs && (b.kind !== 'stump' || town.herbs > 0)) rows.push(`<dt>Herbs</dt><dd class="wide">Holds ${k.herbs}. The town has ${town.herbs} of ${capacity(town, 'herbs')}</dd>`);
+      if (k.ward) {
+        const inn = patientsOf(b).map((id) => sim.frogs[id]);
+        rows.push(`<dt>Patients</dt><dd class="wide">${inn.length ? inn.map((f) => `${this.link(f)} (${f.ill ? ILLS[f.ill.kind].title.toLowerCase() : 'resting'})`).join(', ') : 'nobody'} (${inn.length} of ${k.ward} beds)</dd>`);
+      }
       if (k.brood) {
         const brood = b.brood || [];
         const eggs = brood.filter((e) => !isTadpole(sim, e)).length;
@@ -272,7 +327,13 @@ export class UI {
       }
     }
     let tip = '';
+    const winter = seasonOf(town.day) === 'winter';
     if (!b.built) tip = 'Frogs with no job build it. Drop a frog here to send it to help.';
+    else if (k.ward && !b.workers.length) tip = 'There is no nurse. Drop a healthy frog here to be the nurse; drop a sick one to be treated.';
+    else if (k.ward && town.herbs === 0 && patientsOf(b).map((id) => sim.frogs[id]).some((f) => f.ill && ILLS[f.ill.kind].herb)) tip = 'The clinic is out of herbs, so the cure is very slow. A herb garden grows them.';
+    else if (k.ward) tip = 'Drop a sick or weak frog here to be treated.';
+    else if (b.kind === 'well') tip = winter ? 'The ponds are frozen, so the frogs come here to keep their skin damp.' : inDrought(town) ? 'The ponds are low and muddy, so the frogs come here instead.' : 'Frogs come here for a splash when it is closer than the pond.';
+    else if (winter && (k.makes === 'flies' || k.makes === 'herbs')) tip = k.makes === 'flies' ? 'No bugs fly in winter. The town lives on what it has stored.' : 'Nothing grows in winter.';
     else if (k.jobs && b.stalled) tip = `The town cannot hold any more ${k.makes}.`;
     else if (k.jobs && b.workers.length < k.jobs) tip = 'Drop a frog here to give it a job.';
     else if (k.beds && b.residents.length < k.beds) tip = 'Frogs with no bed move in at night, or drop one here.';
@@ -296,9 +357,22 @@ export class UI {
       });
       set(`${what}Cap`, cap, (v) => { el.querySelector('small').textContent = `/${v}`; });
     }
+    {
+      const el = $('s-herbs'), cap = capacity(town, 'herbs');
+      const show = town.herbs > 0 || town.buildings.some((b) => b.kind === 'herbs' || b.kind === 'clinic');
+      set('herbsShown', show, (v) => { el.hidden = !v; $('stores').classList.toggle('three', v); });
+      set('herbs', town.herbs, (v) => { el.querySelector('b').textContent = v; });
+      set('herbsCap', cap, (v) => { el.querySelector('small').textContent = `/${v}`; });
+    }
     set('day', town.day, (v) => { $('day').textContent = `Day ${v}`; });
+    set('season', seasonOf(town.day), (v) => { const el = $('season'); el.textContent = cap1(v); el.className = v; });
     const frac = dayFrac(town);
-    set('night', frac >= NIGHT_AT, (v) => { $('dial').innerHTML = `<use href="#${v ? 'i-moon' : 'i-sun'}"/>`; });
+    // The dial shows the weather when there is any, else the sun or the moon.
+    const sky = weatherNow(town);
+    set('dial', sky !== 'clear' ? sky : frac >= NIGHT_AT ? 'moon' : 'sun', (v) => {
+      $('dial').innerHTML = `<use href="#i-${v}"/>`;
+      $('clock').title = WEATHER[v] ? WEATHER[v].name : '';
+    });
     set('frac', Math.round(frac * 100), (v) => { $('daybar').firstElementChild.style.left = `${v}%`; });
     set('speed', speed, (v) => { for (const b of document.querySelectorAll('#speed button')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === v)); });
   }
@@ -354,7 +428,26 @@ export class UI {
     const beds = bedCount(town) + town.buildings.filter((b) => b.kind === 'house' && !b.built).length * 2;
     const need = sim.frogs.filter((f) => !f.dead && grown(f)).length - beds;
     if (need > 0) return need === 1 ? 'One frog has no bed: build a house' : `${need} frogs have no bed: build houses`;
+    const living = sim.frogs.filter((f) => !f.dead);
+    const winter = seasonOf(town.day) === 'winter';
+    const leaving = living.find((f) => f.away);
+    if (leaving) return `${leaving.name} is leaving! Cheer it up, quick: food, a bed, a friend`;
+    const poorly = living.filter((f) => needsCare(f) && f.ward === null);
+    if (poorly.length) {
+      if (!has('clinic', false)) return `${poorly[0].name} is poorly. Build a clinic`;
+      if (has('clinic') && !staffed('clinic')) return 'Drop a healthy frog on the clinic to be the nurse';
+      if (has('clinic') && poorly.some((f) => f.ill && f.ill.kind !== 'sniffles')) return `Drop ${poorly.find((f) => f.ill && f.ill.kind !== 'sniffles').name} on the clinic to be treated`;
+    }
+    if (has('clinic') && town.herbs === 0 && !has('herbs', false)) return 'The clinic needs herbs: build a herb garden';
+    if (has('herbs') && !staffed('herbs') && !winter) return 'Drop a frog on the herb garden';
+    if ((inDrought(town) || winter) && !has('well', false)) return winter ? 'The ponds are frozen: build a well for water' : 'The ponds are drying up: build a well';
     if (!has('larder', false)) return 'Build a larder so flies stop spoiling';
+    const toWinter = daysToWinter(town.day);
+    if (!winter && toWinter <= 7 && town.flies < living.length * 5) {
+      if (capacity(town, 'flies') < living.length * 5) return `Winter in ${toWinter} ${toWinter === 1 ? 'day' : 'days'}, and no bugs fly then. Build more larders`;
+      return `Winter in ${toWinter} ${toWinter === 1 ? 'day' : 'days'}, and no bugs fly then. Fill the larders`;
+    }
+    if (winter && living.some((f) => grown(f) && f.home === null && f.nest === null)) return 'Frogs sleeping out will freeze: build houses';
     if (town.flies === 0 && sim.frogs.some((f) => f.food < 0.3 && !asleep(f))) return 'The frogs are hungry: put more of them on the bug farm';
     const bodies = sim.frogs.filter((f) => f.state === 'dead').length;
     if (bodies && !has('graveyard', false)) return 'Someone has died. Build a graveyard to lay them to rest';
