@@ -49,6 +49,8 @@ GW.newState = function () {
     version: 1,
     schema: 9,                   // what's saved has changed over time: see MIGRATE
     seed: (Math.random() * 0xffffffff) >>> 0,
+    cast: "roster",          // the year's people are the forty designed by hand (roster.js); a save from before them keeps its dealt cast
+
     day: 1,
     minutes: 16 * 60,            // minutes since midnight; you arrive mid-afternoon
     player: { x: 0, z: 17, yaw: Math.PI },   // just inside the gate, facing the hall
@@ -109,6 +111,7 @@ GW.load = function () {
     data.schema = GW.SCHEMA;
     const fresh = GW.newState();
     GW.state = Object.assign(fresh, data);
+    if (!data.cast) GW.state.cast = "dealt";
     GW.state.settings = Object.assign(GW.newState().settings, data.settings || {});
     GW.state.items = Object.assign(GW.newState().items, data.items || {});
     if (!data.skills) {            // a save from before lessons: nothing to answer for yet

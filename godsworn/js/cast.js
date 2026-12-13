@@ -135,13 +135,15 @@ GW.cast = (function () {
   };
   const shuffle = (r, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  function makeLook(r, house, gender, traits) {
+  // (fix: a design from the roster. Its skin, hair, eyes, cut and so on are used instead of the deal's.)
+  function makeLook(r, house, gender, traits, fix) {
     const has = (t) => traits.indexOf(t) >= 0;
     const fem = gender === "f", masc = gender === "m";
-    const hairName = pickW(r, house.hair);
-    const style = pickW(r, fem ? { long: 3, tail: 2, tousled: 1.5, swept: 1, crop: 1, bob: 2.5, braid: 2 }
+    const hairDealt = pickW(r, house.hair), hairName = fix && fix.hair || hairDealt;
+    const styleDealt = pickW(r, fem ? { long: 3, tail: 2, tousled: 1.5, swept: 1, crop: 1, bob: 2.5, braid: 2 }
       : masc ? { tousled: 3, swept: 2.5, crop: 3, tail: 1, long: 0.5, bob: 0.6, braid: 0.4 }
         : { tousled: 2, swept: 2, crop: 2, tail: 2, long: 2, bob: 2, braid: 1.2 });
+    const style = fix && fix.style || styleDealt;
     let corner = [r.range(-0.004, 0.01), 0];
     corner[1] = corner[0] + r.range(-0.004, 0.004);
     if (has("cheerful") || has("charming") || has("kind")) corner = [0.024 + r() * 0.012, 0.024 + r() * 0.012];
@@ -198,6 +200,18 @@ GW.cast = (function () {
     }
     // and how they wear it: a cut, a way of carrying the house's colour, and odds and ends
     // (a stream of its own again, so nothing dealt before it changes)
+    if (fix) {
+      if (fix.skin != null) look.skin = SKIN[fix.skin];
+      if (fix.eye) look.eye = EYES[fix.eye];
+      if (fix.lower) look.lower = fix.lower;
+      // the painted face carries its own marks
+      look.specs = fix.specs || null; look.scar = null; look.mole = null; look.freckles = 0;
+      dress(look, GW.rng((look.seed * 104729 + 3571) >>> 0), house, traits, fem, fix.cut || "robe");
+      api.wear(look, fix, house);
+      if (fix.specs) look.specs = fix.specs;
+      if (fix.face) { look.face = fix.face; look.faceFixed = true; }
+      return look;
+    }
     dress(look, GW.rng((look.seed * 104729 + 3571) >>> 0), house, traits, fem);
     // and the things they put on over it: a hat, something over the face (a stream of its own)
     accessorise(look, GW.rng((look.seed * 15485863 + 7919) >>> 0), house, traits, fem);
@@ -438,18 +452,26 @@ GW.cast = (function () {
     dealt = { all: {}, house: {}, acc: {} };
     if (GW.state.me && GW.state.me.first) used.add(GW.state.me.first);     // nobody else in the year has your name
     let id = 0;
+    // the forty designed by hand (roster.js), five to a house; whoever's place in your house you
+    // have taken is not here this year (a different one each year)
+    const fixed = GW.state.cast === "roster" && GW.roster && GW.roster.PEOPLE.length >= 40;
+    const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
     for (const house of api.HOUSES) {
-      const n = house.id === api.PLAYER_HOUSE ? 4 : 5;
+      let people = fixed ? GW.roster.PEOPLE.filter((P) => P.house === house.id) : null;
+      if (people && house.id === api.PLAYER_HOUSE) { const out = Math.floor(GW.rng((seed ^ 0x9e3779b9) >>> 0)() * people.length); people = people.filter((P, i) => i !== out); }
+      const n = people ? people.length : house.id === api.PLAYER_HOUSE ? 4 : 5;
       for (let k = 0; k < n; k++) {
-        const gender = r() < 0.06 ? "n" : r() < 0.5 ? "f" : "m";
+        const P = people && people[k];
+        const gender = P ? (r(), P.g) : r() < 0.06 ? "n" : r() < 0.5 ? "f" : "m";
         let first;
         do { first = r.pick(NAMES[gender]); } while (used.has(first));
+        if (P) first = P.first;
         used.add(first);
         const t1 = r.pick(api.TRAITS);
         let t2;
         do { t2 = r.pick(api.TRAITS); } while (t2 === t1 || (t1 === "kind" && t2 === "cruel") || (t1 === "cruel" && t2 === "kind")
           || (t1 === "timid" && t2 === "reckless") || (t1 === "reckless" && t2 === "timid"));
-        const traits = [t1, t2];
+        const traits = P ? P.traits.slice() : [t1, t2];
         const st = {
           id: id++, first, house: house.id, gender, traits, relations: [],
           pace: r.range(1.15, 1.45) * (traits.indexOf("reckless") >= 0 ? 1.12 : 1) * (traits.indexOf("timid") >= 0 ? 0.92 : 1),
@@ -457,15 +479,19 @@ GW.cast = (function () {
           selfLine: Math.floor(r() * 2), rumour: Math.floor(r() * 1000),
         };
         st.look = makeLook(r, house, gender, traits);
+        if (P) {
+          st.look = P.fixed ? Object.assign({}, P.fixed, { faceSize: 512 }) : makeLook(GW.rng(hash(P.key)), house, P.g, traits, P.look);
+          st.roster = P.key; st.about = P.about; if (P.portrait) st.portrait = P.portrait;
+        }
         // everyone is a young man or a young woman (the few dealt as neither keep their names and faces,
         // and are settled one way or the other from a stream of their own)
         if (gender === "n") st.gender = GW.rng((seed ^ (st.id * 2654435 + 99)) >>> 0)() < 0.5 ? "f" : "m";
         // about one in four wears an uncanny colour (its own stream, so the deal above is unchanged)
         const ur = GW.rng((seed ^ (st.id * 40503 + 7717)) >>> 0);
         let hn = null;
-        if (ur() < 0.27) { hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
+        if (!P && ur() < 0.27) { hn = ur.pick(UNCANNY); st.look.hair = HAIR[hn]; st.look.brow = browFor(hn); }
         const hr = GW.rng((seed ^ (st.id * 69069 + 4241)) >>> 0), was = hn || Object.keys(HAIR).find(k => HAIR[k] === st.look.hair);
-        const swap = hn ? (hr() < 0.45 ? hr.pick(UNCANNY2) : null) : SHADES[was] && hr() < 0.3 ? hr.pick(SHADES[was]) : null;
+        const swap = P ? null : hn ? (hr() < 0.45 ? hr.pick(UNCANNY2) : null) : SHADES[was] && hr() < 0.3 ? hr.pick(SHADES[was]) : null;
         if (swap) { st.look.hair = HAIR[swap]; st.look.brow = browFor(swap); }
         // skills, out of 100: a house's habits, a personality's, and luck
         const sk = {};
@@ -510,7 +536,6 @@ GW.cast = (function () {
       const a = r.pick(students), b = r.pick(students);
       if (a.house !== b.house && a.relations.every(x => x.kind !== "sweetheart") && b.relations.every(x => x.kind !== "sweetheart")) relate(a, b, "sweetheart");
     }
-    if (GW.roster) GW.roster.apply(students);         // the people designed by hand (roster.js)
     if (GW.faces) { GW.faces.assign(students); GW.faces.loadAll(students.map((s) => s.look)); }     // painted faces (faces.js)
     api.students = students;
     api.groups = groups;

@@ -1,21 +1,138 @@
-// roster.js: the year's people, designed by hand (a first one, for now). Each entry takes the
-// place of a dealt student of its house: their name, nature, face and dress are the entry's, and
-// they have a painted portrait, shown when you talk to them and in the journal. Whatever is
-// one-of-a-kind about them (a gold half-mask) is taken off anyone else the deal gave it to.
+// roster.js: the year's people, designed by hand. Forty students, five to a house, twenty women and
+// twenty men: each has a name, a nature, a look built from the game's own options, a painted face
+// of their own from the library (faces.js; no two share one), and a line about who they are.
+// Whatever is one of a kind (the gold half-mask, the eye patch, the velvet mask, the monocle, the
+// pince-nez, each hat) belongs to one person only.
 //
-// The deal still settles everything else: friendships, rivalries, secrets, sweethearts, fates.
+// cast.js builds the year from these (GW.state.cast === "roster"); whoever's place in your house
+// you take is away that year. The deal still settles everything else: skills, friendships,
+// rivalries, secrets, sweethearts, fates. Those with a `portrait` have a drawn one, framed by
+// GW.roster.frame wherever a portrait shows.
 GW.roster = (function () {
   const api = {};
   api.PEOPLE = [
-    {
-      key: "sabine", first: "Sabine", house: "aurel", gender: "f", traits: ["proud", "cunning"],
-      about: "Wears a gold half-mask over the left of her face and has never once been seen without it. "
-        + "Aurel to the bone: she would rather be stared at than overlooked, and she makes sure of it.",
+    { key: "maren", first: "Maren", house: "halloran", g: "f", traits: ["honest", "kind"],
+      look: { skin: 2, hair: "copper", style: "braid", eye: "green", face: "f06", cut: "robe", lower: "skirt" },
+      about: "The eldest of six, and it shows: she will mend your cuff while telling you plainly what you did wrong. Her own cuffs have been mended more than once." },
+    { key: "hester", first: "Hester", house: "halloran", g: "f", traits: ["watchful", "brooding"],
+      look: { skin: 2, hair: "darkBrown", style: "crop", eye: "grey", face: "f08", cut: "sleeveless", lower: "trousers" },
+      about: "Shod horses before she came here and has the forearms to prove it. Says little, misses less, and has never explained the scar through her eyebrow." },
+    { key: "tobias", first: "Tobias", house: "halloran", g: "m", traits: ["cheerful", "reckless"],
+      look: { skin: 1, hair: "ginger", style: "tousled", eye: "blue", face: "m02", cut: "tunic", lower: "trousers", hat: "cap" },
+      about: "Will take any dare and most of the blame. The cap was his brother's, and he would sooner lose a finger than lose it." },
+    { key: "gareth", first: "Gareth", house: "halloran", g: "m", traits: ["honest", "brooding"],
+      look: { skin: 5, hair: "black", style: "crop", eye: "dark", face: "m16", cut: "coat", lower: "trousers" },
+      about: "Slow to speak and slower to forgive. If Gareth gives his word the thing is as good as done, which is why he gives it so seldom." },
+    { key: "wystan", first: "Wystan", house: "halloran", g: "m", traits: ["bookish", "timid"],
+      look: { skin: 3, hair: "sandy", style: "swept", eye: "hazel", face: "m10", cut: "robe", lower: "trousers", specs: "round" },
+      about: "Knows the answer and hopes not to be asked. He reads the house ledgers for pleasure, and it has given him a very clear idea of how poor Halloran is." },
+    { key: "isolde", first: "Isolde", house: "ashgrave", g: "f", traits: ["proud", "brooding"],
+      look: { skin: 0, hair: "platinum", style: "long", eye: "grey", face: "f01", cut: "gown", lower: "skirt", hat: "veil" },
+      about: "Has worn the veil since her mother's funeral and sees no reason to stop. She speaks as if every word were being entered in the family record." },
+    { key: "dagny", first: "Dagny", house: "ashgrave", g: "f", traits: ["reckless", "honest"],
+      look: { skin: 7, hair: "black", style: "tail", eye: "dark", face: "f20", cut: "coat", lower: "trousers" },
+      about: "Raised at a garrison in the northern passes, where she got the scar and the habit of saying exactly what she thinks. The first into any fight and the last to lie about it." },
+    { key: "ilse", first: "Ilse", house: "ashgrave", g: "f", traits: ["timid", "pious"],
+      look: { skin: 0, hair: "ash", style: "bob", eye: "blue", face: "f05", cut: "pale", lower: "skirt", hat: "coif" },
+      about: "Sickly since she was small, and nobody expected her to last the journey here. She prays before every bell and apologises to furniture." },
+    { key: "alaric", first: "Alaric", house: "ashgrave", g: "m", traits: ["cruel", "proud"],
+      look: { skin: 1, hair: "raven", style: "swept", eye: "grey", face: "m01", cut: "cloak", lower: "trousers" },
+      about: "The heir, and never lets it drop. He is courteous in the way a locked door is courteous, and he remembers every slight to the day." },
+    { key: "magnus", first: "Magnus", house: "ashgrave", g: "m", traits: ["watchful", "honest"],
+      look: { skin: 3, hair: "steel", style: "crop", eye: "blue", face: "m09", cut: "houserobe", lower: "trousers" },
+      about: "Grey at seventeen, like every man of his line. He stands a little behind his cousins and watches the room for them, which nobody asked him to do." },
+    { key: "vesna", first: "Vesna", house: "morrow", g: "f", traits: ["cruel", "charming"],
+      look: { skin: 4, hair: "crimson", style: "long", eye: "dark", face: "f14", cut: "gown", lower: "skirt", earring: "drop" },
+      about: "Dyes her hair the colour of the house and smiles with a split lip she will tell three different stories about. People enjoy her company right up until they don't." },
+    { key: "nerys", first: "Nerys", house: "morrow", g: "f", traits: ["pious", "watchful"],
+      look: { skin: 6, hair: "black", style: "long", eye: "brown", face: "f18", cut: "houserobe", lower: "skirt" },
+      about: "Keeps the Morrow dead by name, all of them, and lights a candle for each. She notices who is missing from chapel and does not say so." },
+    { key: "lucan", first: "Lucan", house: "morrow", g: "m", traits: ["reckless", "cruel"],
+      look: { skin: 1, hair: "darkBlond", style: "crop", eye: "blue", face: "m03", cut: "sleeveless", lower: "trousers", facewear: "patch", faceSide: -1 },
+      about: "Lost the eye in a duel at fifteen and counts it a fair price, since the other boy lost more. He is looking for the next one." },
+    { key: "severin", first: "Severin", house: "morrow", g: "m", traits: ["brooding", "proud"],
+      look: { skin: 0, hair: "black", style: "long", eye: "grey", face: "m05", cut: "cloak", lower: "trousers" },
+      about: "The last of a branch of the family nobody mentions. He walks the cloister at night and answers questions about it with a look." },
+    { key: "emeric", first: "Emeric", house: "morrow", g: "m", traits: ["charming", "ambitious"],
+      look: { skin: 4, hair: "mahogany", style: "swept", eye: "hazel", face: "m12", cut: "halfcape", lower: "trousers", earring: "stud" },
+      about: "The reasonable Morrow, the one the other houses send for. He has worked out that a calm voice gets further than a knife, and he keeps the knife anyway." },
+    { key: "briony", first: "Briony", house: "thornwick", g: "f", traits: ["kind", "cheerful"],
+      look: { skin: 4, hair: "chestnut", style: "braid", eye: "hazel", face: "f13", cut: "tunic", lower: "skirt", hat: "bow" },
+      about: "Grows things on her windowsill and gives them away. Half the year owes her a kindness, and it has not occurred to her that this is worth anything." },
+    { key: "fenna", first: "Fenna", house: "thornwick", g: "f", traits: ["cunning", "watchful"],
+      look: { skin: 1, hair: "moss", style: "bob", eye: "green", face: "f03", cut: "cloak", lower: "trousers", hat: "hood" },
+      about: "Keeps her hood up and her hair the green of the deep wood. She knows which floorboards creak, and whose door they lead to." },
+    { key: "katell", first: "Katell", house: "thornwick", g: "f", traits: ["honest", "reckless"],
+      look: { skin: 5, hair: "darkBrown", style: "tail", eye: "brown", face: "f16", cut: "sleeveless", lower: "trousers" },
+      about: "A forester's daughter who can outrun and outclimb anyone here and will tell them so. Has never told a lie that lasted a whole day." },
+    { key: "kester", first: "Kester", house: "thornwick", g: "m", traits: ["cunning", "cheerful"],
+      look: { skin: 0, hair: "auburn", style: "tousled", eye: "green", face: "m04", cut: "coat", lower: "trousers", hat: "felt" },
+      about: "Wins at cards a little too often and loses on purpose just often enough. The hat comes off for nobody but the Provost." },
+    { key: "silas", first: "Silas", house: "thornwick", g: "m", traits: ["brooding", "watchful"],
+      look: { skin: 4, hair: "darkBrown", style: "tail", eye: "dark", face: "m14", cut: "robe", lower: "trousers" },
+      about: "Patience has teeth, the house says, and Silas is the proof. He has been waiting for something since the first day and has not said what." },
+    { key: "odile", first: "Odile", house: "corvane", g: "f", traits: ["cunning", "charming"],
+      look: { skin: 2, hair: "raven", style: "long", eye: "violet", face: "f07", cut: "gown", lower: "skirt", facewear: "domino" },
+      about: "Never seen without the velvet mask, which hides nothing and is not meant to. She collects confidences the way other girls collect ribbons." },
+    { key: "yvaine", first: "Yvaine", house: "corvane", g: "f", traits: ["bookish", "timid"],
+      look: { skin: 3, hair: "lavender", style: "bob", eye: "grey", face: "f10", cut: "robe", lower: "skirt", facewear: "pincenez" },
+      about: "Lives in the library and has opinions about its cataloguing. She has read things in there she wishes she had not, and it shows around the eyes." },
+    { key: "dorian", first: "Dorian", house: "corvane", g: "m", traits: ["proud", "ambitious"],
+      look: { skin: 2, hair: "silver", style: "swept", eye: "violet", face: "m07", cut: "halfcape", lower: "trousers", facewear: "monocle", faceSide: 1 },
+      about: "Prettier than he needs to be and well aware of it. The monocle is plain glass. He intends to be Provost one day and has started behaving as if he were." },
+    { key: "corin", first: "Corin", house: "corvane", g: "m", traits: ["watchful", "cunning"],
+      look: { skin: 7, hair: "black", style: "crop", eye: "dark", face: "m19", cut: "cloak", lower: "trousers" },
+      about: "Seen, not heard, the house says, and Corin manages not to be seen either. If a rumour is going round, he heard it first and passed it on changed." },
+    { key: "anselm", first: "Anselm", house: "corvane", g: "m", traits: ["pious", "kind"],
+      look: { skin: 5, hair: "darkBrown", style: "swept", eye: "brown", face: "m15", cut: "houserobe", lower: "trousers", hat: "biretta" },
+      about: "Means to take orders when the year is done, if he lives through it. The only Corvane anyone tells the truth to, and it weighs on him." },
+    { key: "sabine", first: "Sabine", house: "aurel", g: "f", traits: ["proud", "cunning"],
+      about: "Wears a gold half-mask over the left of her face and has never once been seen without it. Aurel to the bone: she would rather be stared at than overlooked, and she makes sure of it.",
       portrait: "art/portraits/sabine.webp",
-      // the whole look, fixed (the portrait was drawn from it): face, hair, dress and all
-      look: {"skin": "#d8bba2", "hair": "#6a1a32", "hairStyle": "long", "hairFlip": true, "peaks": 0.996, "eye": ["#d8aa55", "#a1702a", "#5a3c14", "#2a1c0a"], "open": 0.3337, "smoke": 0.7427, "tired": 0.3782, "wing": 0.5778, "browLift": 0.0001, "browInner": 0, "browThick": 0.6142, "mouth": [0.03, 0.004], "full": 1.1921, "jaw": 0.9768, "freckles": 0, "mole": null, "scar": null, "flush": 0, "fringeShade": 0.7047, "lining": 9071146, "liningDark": 6309912, "metal": [13214554, 9268276], "gem": 5904922, "cord": 8010266, "sash": 4862992, "lower": "skirt", "height": 0.9613, "width": 0.927, "seed": 20148, "brow": "#42101f", "cheek": 1.0046, "chin": 0.8449, "chinLen": 1.0354, "browW": 0.9724, "nose": 0.9278, "noseLen": 0.8319, "eyeSize": 0.9553, "eyeSet": 0.0021, "eyeTilt": -0.0083, "arch": 0.8744, "mouthW": 1.0216, "specs": null, "earring": "drop", "robeLen": 0.959, "mantle": "hood", "clasp": "brooch", "kimono": 11050124, "sleeve": "narrow", "scarf": null, "vest": null, "gloves": false, "satchel": 3811870, "boots": 4863012, "cut": "pale", "front": "open", "robe": 11051156, "robeEdge": 6707274, "hemBand": 9071146, "cuff": 9071146, "facing": 9071146, "trousers": 3947062, "tallBoots": false, "mark": "stripe", "markCol": 9071146, "facewear": "halfmask", "faceSide": 1, "hat": null, "face": "f11", "faceFixed": true},
-      unique: ["facewear"],
-    },
+      // her whole look, fixed (the first portrait was drawn from it)
+      fixed: {"skin": "#d8bba2", "hair": "#6a1a32", "hairStyle": "long", "hairFlip": true, "peaks": 0.996, "eye": ["#d8aa55", "#a1702a", "#5a3c14", "#2a1c0a"], "open": 0.3337, "smoke": 0.7427, "tired": 0.3782, "wing": 0.5778, "browLift": 0.0001, "browInner": 0, "browThick": 0.6142, "mouth": [0.03, 0.004], "full": 1.1921, "jaw": 0.9768, "freckles": 0, "mole": null, "scar": null, "flush": 0, "fringeShade": 0.7047, "lining": 9071146, "liningDark": 6309912, "metal": [13214554, 9268276], "gem": 5904922, "cord": 8010266, "sash": 4862992, "lower": "skirt", "height": 0.9613, "width": 0.927, "seed": 20148, "brow": "#42101f", "cheek": 1.0046, "chin": 0.8449, "chinLen": 1.0354, "browW": 0.9724, "nose": 0.9278, "noseLen": 0.8319, "eyeSize": 0.9553, "eyeSet": 0.0021, "eyeTilt": -0.0083, "arch": 0.8744, "mouthW": 1.0216, "specs": null, "earring": "drop", "robeLen": 0.959, "mantle": "hood", "clasp": "brooch", "kimono": 11050124, "sleeve": "narrow", "scarf": null, "vest": null, "gloves": false, "satchel": 3811870, "boots": 4863012, "cut": "pale", "front": "open", "robe": 11051156, "robeEdge": 6707274, "hemBand": 9071146, "cuff": 9071146, "facing": 9071146, "trousers": 3947062, "tallBoots": false, "mark": "stripe", "markCol": 9071146, "facewear": "halfmask", "faceSide": 1, "hat": null, "face": "f11", "faceFixed": true} },
+    { key: "seraphine", first: "Seraphine", house: "aurel", g: "f", traits: ["charming", "ambitious"],
+      look: { skin: 4, hair: "gold", style: "long", eye: "hazel", face: "f12", cut: "gown", lower: "skirt", hat: "circlet", earring: "hoop" },
+      about: "Wears her grandmother's circlet and her hair the colour of coin. She is delightful to everyone and has a list of who has been delightful back." },
+    { key: "zelie", first: "Zelie", house: "aurel", g: "f", traits: ["cheerful", "reckless"],
+      look: { skin: 6, hair: "black", style: "tousled", eye: "brown", face: "f17", cut: "tabard", lower: "trousers", earring: "hoop" },
+      about: "Laughs loudest in the hall and bets on everything, herself included. Her family's money is new, and she refuses to be embarrassed by it." },
+    { key: "leopold", first: "Leopold", house: "aurel", g: "m", traits: ["proud", "cruel"],
+      look: { skin: 3, hair: "blond", style: "swept", eye: "blue", face: "m11", cut: "coat", lower: "trousers", hat: "tricorn" },
+      about: "Has never carried his own bag and does not plan to start. He finds other people's misfortunes interesting, and their fortunes insulting." },
+    { key: "florian", first: "Florian", house: "aurel", g: "m", traits: ["charming", "kind"],
+      look: { skin: 4, hair: "honey", style: "tousled", eye: "hazel", face: "m13", cut: "pale", lower: "trousers", earring: "stud" },
+      about: "Too good-natured for his house and too well-liked for it to matter. He lends money he will never see again and calls it an investment." },
+    { key: "ondine", first: "Ondine", house: "pell", g: "f", traits: ["watchful", "honest"],
+      look: { skin: 7, hair: "teal", style: "long", eye: "dark", face: "f19", cut: "tunic", lower: "skirt" },
+      about: "A harbour pilot's daughter with hair the colour of the deep channel. She reads people the way her mother reads water, and tells them what she sees." },
+    { key: "liesel", first: "Liesel", house: "pell", g: "f", traits: ["ambitious", "cunning"],
+      look: { skin: 1, hair: "strawberry", style: "bob", eye: "blue", face: "f04", cut: "coat", lower: "trousers", specs: "half" },
+      about: "Keeps accounts of favours owed, in a real ledger, with interest. Got the scar on her chin falling off a customs roof and the lesson with it." },
+    { key: "rafe", first: "Rafe", house: "pell", g: "m", traits: ["reckless", "cheerful"],
+      look: { skin: 2, hair: "copper", style: "tail", eye: "green", face: "m06", cut: "sleeveless", lower: "trousers", earring: "hoop" },
+      about: "Went to sea at twelve and came back loud. He will climb anything, swim anything, and say anything to anyone twice his size." },
+    { key: "ivo", first: "Ivo", house: "pell", g: "m", traits: ["bookish", "honest"],
+      look: { skin: 6, hair: "black", style: "crop", eye: "brown", face: "m18", cut: "robe", lower: "trousers", specs: "round" },
+      about: "A toll-keeper's son who counts everything and cheats at nothing. He is the one the year asks to hold the stakes." },
+    { key: "thaddeus", first: "Thaddeus", house: "pell", g: "m", traits: ["pious", "brooding"],
+      look: { skin: 7, hair: "snow", style: "crop", eye: "dark", face: "m20", cut: "cloak", lower: "trousers" },
+      about: "His hair went white the night his ship went down, and he was the only one brought out of the water. He rings the bell for the drowned on the first of every month." },
+    { key: "jessamy", first: "Jessamy", house: "rook", g: "f", traits: ["kind", "timid"],
+      look: { skin: 0, hair: "blond", style: "bob", eye: "blue", face: "f02", cut: "pale", lower: "skirt" },
+      about: "Too soft for Rook, her cousins say, and they say it to her face. She feeds the crows on the wall and has names for all of them." },
+    { key: "tamsin", first: "Tamsin", house: "rook", g: "f", traits: ["cheerful", "cunning"],
+      look: { skin: 3, hair: "auburn", style: "tousled", eye: "hazel", face: "f09", cut: "tunic", lower: "trousers" },
+      about: "Nothing given, says the house, so Tamsin takes: apples, pens, glances, secrets. She is so cheerful about it that hardly anyone minds." },
+    { key: "amarante", first: "Amarante", house: "rook", g: "f", traits: ["proud", "watchful"],
+      look: { skin: 5, hair: "mahogany", style: "long", eye: "dark", face: "f15", cut: "halfcape", lower: "skirt", earring: "drop" },
+      about: "Her mother married into Rook from across the sea and was never forgiven for it. Amarante holds herself like someone waiting for the next insult." },
+    { key: "ulric", first: "Ulric", house: "rook", g: "m", traits: ["brooding", "cruel"],
+      look: { skin: 2, hair: "brown", style: "crop", eye: "grey", face: "m08", cut: "sleeveless", lower: "trousers" },
+      about: "Had the pox as a child and has been paying the world back since. He does not start fights. He ends them, slowly." },
+    { key: "osric", first: "Osric", house: "rook", g: "m", traits: ["reckless", "proud"],
+      look: { skin: 6, hair: "black", style: "tail", eye: "dark", face: "m17", cut: "coat", lower: "trousers" },
+      about: "Took the scar on his cheek holding a gate alone at fourteen and has been trying to live up to it ever since. Cannot refuse a challenge, and everyone knows it." },
   ];
   // a portrait in its frame: the figure over their house's colour, the house crest faint behind them
   api.frame = function (el, st) {
@@ -25,28 +142,6 @@ GW.roster = (function () {
       + "url(art/crests/" + H.id + ".webp) center 30% / 92% no-repeat, " + H.css;
     el.style.borderColor = H.css;
     el.classList.add("drawn", "framed");
-  };
-  // after the deal: the first dealt student of each entry's house and gender becomes them
-  api.apply = function (students) {
-    const C = GW.cast, taken = new Set();
-    for (const P of api.PEOPLE) {
-      const st = students.find((s) => s.house === P.house && !taken.has(s.id) && s.gender === P.gender)
-        || students.find((s) => s.house === P.house && !taken.has(s.id));
-      if (!st) continue;
-      taken.add(st.id);
-      Object.assign(st, { first: P.first, gender: P.gender, traits: P.traits.slice(), full: P.first + " " + C.HOUSE[P.house].name,
-        about: P.about, portrait: P.portrait, roster: P.key });
-      st.look = Object.assign({}, P.look, { faceSize: st.look.faceSize || 512 });
-      const look = st.look;
-      // one of a kind: nobody else wears it
-      for (const k of P.unique || []) for (const o of students) if (o !== st && o.look[k] === look[k]) delete o.look[k];
-    }
-    // a name used once only
-    const mine = new Set(api.PEOPLE.map((P) => P.first));
-    for (const o of students) if (!o.roster && mine.has(o.first)) {
-      const pool = C.NAMES[o.gender].filter((n) => !students.some((s) => s.first === n));
-      o.first = pool[o.id % pool.length]; o.full = o.first + " " + C.HOUSE[o.house].name;
-    }
   };
   return api;
 })();
