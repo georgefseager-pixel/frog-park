@@ -227,6 +227,8 @@ GW.day = (function () {
     // the terms: a trial on the last afternoon, the cull (or graduation) at the dawn after
     GW.year.onBell(block);
     if (block === B.dawn) notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
+    const sky = GW.weather.forecast(block === B.dawn ? "dawn" : block === B.curfew ? "curfew" : "");
+    if (sky) notes.push(sky);
     const lesson = S().myLesson(st.day, block);
     if (lesson) { const sub = S().SUBJECT[lesson]; notes.push(sub.name + ", in " + S().PLACE_NAMES[sub.place] + "."); }
     if (block === B.curfew) api.clearRooms(quiet ? 900 : 300);

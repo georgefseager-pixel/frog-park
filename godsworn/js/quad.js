@@ -49,6 +49,7 @@ GW.world.register((function () {
       const lawn = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 6 });
       lawn.rotateX(-Math.PI / 2);
       for (let k = 0; k < 4; k++) P.add(lawn, 0, 0, 0, COL.moss, { ry: k * Math.PI / 2, jitter: 0.12 });
+      api.lawnGeo = lawn;
     }
     P.add(new THREE.CylinderGeometry(6.2, 6.2, 0.05, 20), 0, 0.025, 0, COL.flag, { jitter: 0 });
 
@@ -201,6 +202,7 @@ GW.world.register((function () {
     // ---------- Braziers ----------
     const flameMat = new THREE.MeshBasicMaterial({ color: 0xff7a22, transparent: true, opacity: 0.72, depthWrite: false });
     const coreMat = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+    const haloes = [];
     const brazier = (x, z, base) => {
       const y0 = base || 0;
       for (let k = 0; k < 3; k++) {
@@ -214,6 +216,7 @@ GW.world.register((function () {
       const core = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 4), coreMat);
       core.position.y = -0.1; flame.add(core);
       flame.userData.phase = rand() * 10; flame.userData.y = y0 + 1.6;
+      haloes.push([x, y0 + 1.7, z]);
       scene.add(flame);
       api.flames.push(flame);
       addCircle(x, z, 0.45);
@@ -312,6 +315,40 @@ GW.world.register((function () {
     const farMesh = new THREE.Mesh(far.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
     scene.add(farMesh);
 
+    // ---------- Fallen leaves, from the dead trees and over the wall ----------
+    const LEAF = [0x6a3a1c, 0x7a5222, 0x5a2a18, 0x8a6a2a, 0x4a3a1a, 0x6e4a20];
+    const leaf = new THREE.PlaneGeometry(0.17, 0.11);
+    const onLawn = (x, z) => Math.abs(x) > 3.1 && Math.abs(z) > 3.1 && Math.abs(x) < 19.4 && Math.abs(z) < 19.4 && Math.hypot(x, z) > 7.1;
+    for (let i = 0; i < 260; i++) {
+      let x, z;
+      if (i < 140) {                                   // heaped under the trees
+        const t = [[12.5, -10.5], [-11, -12.5], [-14.5, 14], [16.5, 15.5]][i % 4], a = rand() * 6.28, d = Math.pow(rand(), 0.7) * 3.6;
+        x = t[0] + Math.cos(a) * d; z = t[1] + Math.sin(a) * d;
+      } else { x = rand.range(-20, 20); z = rand.range(-20, 20); }        // and blown anywhere
+      const y = onLawn(x, z) ? 0.036 : 0.006;
+      P.add(leaf, x, y + rand() * 0.004, z, rand.pick(LEAF), { rx: -Math.PI / 2, rz: rand() * 6.28, jitter: 0.15 });
+    }
+
+    // ---------- Ivy, climbing the south wall and the towers ----------
+    const IVY = [0x23361f, 0x2d4426, 0x1c2c1a, 0x35502b, 0x2a3a20];
+    const ivyLeaf = new THREE.PlaneGeometry(0.24, 0.22);
+    const ivy = (x0, face, wallAt, top, spread) => {
+      // face: "s" (the south wall, seen from the north) or "n" (the hall's front, seen from the south)
+      const ry = face === "s" ? Math.PI : 0, off = face === "s" ? -0.03 : 0.03;
+      for (let stem = 0; stem < 3; stem++) {
+        let x = x0 + rand.range(-0.6, 0.6), y = 0;
+        while (y < top * rand.range(0.6, 1)) {
+          y += rand.range(0.12, 0.24); x += rand.range(-0.16, 0.16) * spread;
+          for (let k = 0; k < 3; k++) {
+            P.add(ivyLeaf, x + rand.range(-0.25, 0.25), y + rand.range(-0.12, 0.12), wallAt + off * (1 + k * 0.3), rand.pick(IVY), { ry, rz: rand.range(-0.6, 0.6), jitter: 0.15, sx: rand.range(0.7, 1.2), sy: rand.range(0.7, 1.2) });
+          }
+        }
+      }
+    };
+    for (const x of [-22.5, -16, -9.5, 11, 18, 23.5]) ivy(x, "s", 22.1, rand.range(3.5, 6.5), 1);
+    for (const x of [-18.6, 15.2, 18.8]) ivy(x, "n", -21.5, rand.range(5, 8), 1.2);
+    for (const x of [-13.4, 13.4]) ivy(x, "n", -21.47, rand.range(3, 4.5), 0.8);
+
     // ---------- Weld and add ----------
     const stoneTex = B.stoneTexture(rand);
     scene.add(S.build(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, flatShading: true }), 2));
@@ -319,6 +356,42 @@ GW.world.register((function () {
     api.glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const glass = new THREE.Mesh(G.geometry(), api.glassMat);
     scene.add(glass);
+
+    // the light round the brazier flames
+    api.halo = B.glows(haloes, 3.2, 0xff8a3a);
+    scene.add(api.halo);
+
+    // ---------- What the weather leaves ----------
+    // snow lying on the lawns and dusting the flags; the stones dark with rain
+    const SN = new B.Builder(rand);
+    for (let k = 0; k < 4; k++) SN.add(api.lawnGeo, 0, 0.008, 0, 0xb4bac6, { ry: k * Math.PI / 2, jitter: 0 });
+    const flat = (o) => ({ transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o });
+    api.snowLawn = new THREE.Mesh(SN.geometry(), new THREE.MeshLambertMaterial(flat({ vertexColors: true })));
+    api.snowGround = new THREE.Mesh(new THREE.PlaneGeometry(56, 56), new THREE.MeshLambertMaterial(flat({ color: 0xa4aab6 })));
+    api.snowGround.rotation.x = -Math.PI / 2; api.snowGround.position.y = 0.012;
+    api.wetGround = new THREE.Mesh(new THREE.PlaneGeometry(56, 56), new THREE.MeshBasicMaterial(flat({ color: 0x07080c })));
+    api.wetGround.rotation.x = -Math.PI / 2; api.wetGround.position.y = 0.01;
+    // and standing water where the flags have sunk
+    const PU = new B.Builder(rand);
+    for (let i = 0; i < 18; i++) {
+      const a = rand() * 6.28, onRing = i < 8;
+      const x = onRing ? Math.cos(a) * rand.range(3.2, 6.4) : rand.pick([-1, 1]) * rand.range(0, 2.4);
+      const z = onRing ? Math.sin(a) * rand.range(3.2, 6.4) : rand.range(-19, 19);
+      const [px, pz] = !onRing && i % 2 ? [z, x] : [x, z];
+      PU.add(new THREE.CircleGeometry(1, 10), px, 0.014, pz, 0x1a2028, { rx: -Math.PI / 2, sx: rand.range(0.5, 1.3), sy: rand.range(0.3, 0.8), rz: rand() * 3, jitter: 0.1 });
+    }
+    api.puddles = new THREE.Mesh(PU.geometry(), new THREE.MeshBasicMaterial(flat({ vertexColors: true })));
+    for (const m of [api.snowLawn, api.snowGround, api.wetGround, api.puddles]) { m.renderOrder = 1; m.visible = false; m.receiveShadow = true; scene.add(m); }
+
+    // ---------- Mist, lying on the ground at night and in fog ----------
+    api.mist = [];
+    for (let i = 0; i < 3; i++) {
+      const tex = B.mistTexture().clone(); tex.needsUpdate = true; tex.repeat.set(2.2, 2.2);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, color: 0x9aa2b4 }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.25 + i * 0.35; m.renderOrder = 3; m.visible = false;
+      m.userData.drift = [0.004 + i * 0.003, 0.002 - i * 0.002];
+      scene.add(m); api.mist.push(m);
+    }
 
     // ---------- Things to examine ----------
     const thing = (id, x, z, r, label, title, lines) => api.interactables.push({ id, x, z, r, label, title, lines });
@@ -443,6 +516,7 @@ GW.world.register((function () {
     return out;
   };
 
+  const MIST = new THREE.Color(0xd0d4dc);
   api.update = function (dt, time, night) {
     for (const f of api.flames) {
       const p = f.userData.phase, k = 0.82 + 0.18 * Math.sin(time * 9 + p) + 0.1 * Math.sin(time * 23 + p * 2);
@@ -453,6 +527,25 @@ GW.world.register((function () {
     const flick = 0.9 + 0.1 * Math.sin(time * 10.3) + 0.06 * Math.sin(time * 27.1);
     for (let i = 0; i < api.fireLights.length; i++) {
       api.fireLights[i].intensity = (0.35 + 1.25 * night) * (flick + 0.05 * Math.sin(time * 17 + i * 2));
+    }
+    // haloes round the fires, brighter after dark
+    api.halo.material.opacity = (0.12 + 0.55 * night) * flick;
+    // what the weather has left on the ground
+    const W = GW.weather, now = W.now();
+    const cover = W.cover || 0, wet = W.wet || 0;
+    api.snowLawn.material.opacity = cover * 0.92; api.snowGround.material.opacity = cover * 0.4;
+    api.wetGround.material.opacity = wet * 0.22; api.puddles.material.opacity = wet * 0.55;
+    api.snowLawn.visible = api.snowGround.visible = cover > 0.01;
+    api.wetGround.visible = api.puddles.visible = wet > 0.01;
+    const mist = GW.clamp(night * 0.55 + now.fog * 0.7, 0, 1) * (GW.quality && GW.quality.level >= 4 ? 0.6 : 1);
+    const layers = GW.quality && GW.quality.level >= 3 ? 2 : 3;
+    for (let i = 0; i < api.mist.length; i++) {
+      const m = api.mist[i];
+      m.visible = mist > 0.02 && i < layers;
+      if (!m.visible) continue;
+      m.material.opacity = mist * 0.55;
+      m.material.color.copy(GW.scene.fog.color).lerp(MIST, 0.35 * (1 - night));
+      m.material.map.offset.x += dt * m.userData.drift[0]; m.material.map.offset.y += dt * m.userData.drift[1];
     }
     // windows: dull by day, glowing by night
     const g = 0.2 + 0.8 * night;

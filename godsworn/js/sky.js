@@ -33,6 +33,7 @@ GW.sky = (function () {
     scene.fog = new THREE.Fog(0x9aa0ac, 26, 165);
     hemi = new THREE.HemisphereLight(0xffffff, 0x2c2622, 0.7);
     scene.add(hemi);
+    api.hemi = hemi;
     sun = new THREE.DirectionalLight(0xffffff, 1);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -67,6 +68,10 @@ GW.sky = (function () {
     moon.renderOrder = -8;
     scene.add(moon);
   };
+
+  // for the weather, which greys the sky after each update
+  api.domeColours = () => ({ top: dome.material.uniforms.top.value, horizon: dome.material.uniforms.horizon.value });
+  api.stars = function (k) { stars.material.opacity *= k; moon.material.opacity *= Math.max(0.15, k); };
 
   // Indoors: no sky, no sun; a dim warm fill that still brightens by day
   // (through the windows), and the room's own candles and fires.

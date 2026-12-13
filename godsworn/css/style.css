@@ -431,6 +431,32 @@ button:active { transform: scale(0.96); }
 .bubble { animation: bubble 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 @keyframes bubble { from { opacity: 0; } to { opacity: 1; } }
 
+/* ---------- Tips: coach marks on the first day ---------- */
+#coach {
+  position: fixed; z-index: 6; padding: 11px 15px; border-radius: 10px; max-width: 340px;
+  background: rgba(20, 16, 22, 0.92); border: 1px solid rgba(201, 163, 90, 0.75); color: var(--bone);
+  font-size: 15.5px; line-height: 1.38; font-style: italic; white-space: pre-line; text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55); pointer-events: auto; animation: coachIn 0.35s cubic-bezier(.2, 1.4, .4, 1);
+}
+#coach.hidden { display: none; }
+#coach.free { left: 50% !important; transform: translateX(-50%); bottom: calc(118px + var(--safe-b)); top: auto; width: min(86vw, 360px); }
+#coach .coach-arrow { position: absolute; width: 12px; height: 12px; margin-left: -6px; background: inherit;
+  border: 1px solid rgba(201, 163, 90, 0.75); transform: rotate(45deg); }
+#coach.down .coach-arrow { top: -7px; border-right: 0; border-bottom: 0; }
+#coach.up .coach-arrow { bottom: -7px; border-left: 0; border-top: 0; }
+#coach.free .coach-arrow { display: none; }
+#coach::after { content: "tap to dismiss"; display: block; margin-top: 5px; font-size: 11px; font-style: normal;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone-dim); opacity: 0.7; }
+@keyframes coachIn { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+#coach.free { animation: coachInFree 0.35s ease-out; }
+@keyframes coachInFree { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }
+.coach-ring { animation: coachRing 1.4s ease-out infinite; }
+@keyframes coachRing {
+  0% { box-shadow: 0 0 0 0 rgba(201, 163, 90, 0.75); }
+  70% { box-shadow: 0 0 0 14px rgba(201, 163, 90, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(201, 163, 90, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
 }

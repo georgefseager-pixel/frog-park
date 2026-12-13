@@ -688,8 +688,11 @@ GW.talk = (function () {
     const a = api.active;
     if (!a && !scene) return;
     if (line && line.shown < line.text.length) {
+      const was = Math.floor(line.shown);
       line.shown = Math.min(line.text.length, line.shown + dt * 70);
       el["talk-text"].textContent = line.text.slice(0, Math.floor(line.shown));
+      // a murmur in their voice as the words come (yours are thought, not said)
+      if (line.who) for (let i = was; i < Math.floor(line.shown); i++) GW.music.voice(line.who.st || null, line.text[i]);
     }
     const typing = line && line.shown < line.text.length;
     if (line && !typing && line.auto && onTap) {

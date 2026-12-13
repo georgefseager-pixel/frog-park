@@ -323,5 +323,47 @@ GW.build = (function () {
     }
   }
 
-  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex, skinRig, disposeRig };
+  // ---------- light in the air ----------
+  // a soft round glow, for candle haloes, dust and mist
+  let glowTex = null, mistTex = null;
+  function glowTexture() {
+    if (glowTex) return glowTex;
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,0.45)");
+    r.addColorStop(0.6, "rgba(255,255,255,0.1)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    glowTex = new THREE.CanvasTexture(c);
+    return glowTex;
+  }
+  // haloes round a list of points ([x, y, z], ...), all one size and colour;
+  // one draw call. Fade them with .material.opacity.
+  function glows(points, size, colour) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3));
+    const m = new THREE.PointsMaterial({ map: glowTexture(), color: colour || 0xffa050, size, sizeAttenuation: true,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.6 });
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false; pts.renderOrder = 4;
+    return pts;
+  }
+  // wisps of low cloud, for mist on the ground
+  function mistTexture() {
+    if (mistTex) return mistTex;
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), rand = GW.rng(404);
+    for (let i = 0; i < 46; i++) {
+      const x = rand() * 128, y = rand() * 128, r = 14 + rand() * 30;
+      for (const [dx, dy] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) {
+        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        gr.addColorStop(0, "rgba(255,255,255,0.22)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+    mistTex = new THREE.CanvasTexture(c);
+    mistTex.wrapS = mistTex.wrapT = THREE.RepeatWrapping;
+    return mistTex;
+  }
+
+  return { Builder, archShape, archedWall, stoneTexture, flagTexture, roseTexture, tallyTexture, canvasTex, skinRig, disposeRig, glowTexture, glows, mistTexture };
 })();
