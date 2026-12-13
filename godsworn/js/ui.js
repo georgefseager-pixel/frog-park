@@ -59,6 +59,7 @@ GW.ui = (function () {
   };
   api.toast = function (text, note) {
     el["toast"].innerHTML = "";
+    text = GW.say.unbrace(text); note = GW.say.unbrace(note);
     el["toast"].append(text);
     if (note) { const s = document.createElement("small"); s.textContent = note; el["toast"].append(s); }
     // in a conversation, up out of the way of the face you're talking to
@@ -70,7 +71,7 @@ GW.ui = (function () {
   };
   api.toastOn = () => el["toast"].classList.contains("on");
   api.hint = function (text, seconds) {
-    el["hint"].textContent = text; api.show("hint", true);
+    el["hint"].textContent = GW.say.unbrace(text); api.show("hint", true);
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => api.show("hint", false), (seconds || 6) * 1000);
   };
@@ -80,7 +81,7 @@ GW.ui = (function () {
   // lines: an array of strings, shown one at a time. scene: centred on a dark screen.
   api.openCard = function (title, lines, o) {
     o = o || {};
-    card = { lines, i: 0, shown: 0, onEnd: o.onEnd, scene: !!o.scene };
+    card = { lines, i: 0, shown: 0, onEnd: o.onEnd, scene: !!o.scene, st: o.st };
     el["card"].classList.toggle("scene", !!o.scene);
     el["card-title"].textContent = title || "";
     api.show("card-title", !!title);
@@ -90,7 +91,7 @@ GW.ui = (function () {
   api.cardOpen = () => !!card;
   api.cardTap = function () {
     if (!card) return;
-    const line = card.lines[card.i];
+    const line = GW.say.unbrace(card.lines[card.i], card.st);     // he or she, never a stray {he}
     if (card.shown < line.length) { card.shown = line.length; el["card-text"].textContent = line; return; }
     card.i++;
     GW.fx.play("page");
@@ -104,7 +105,7 @@ GW.ui = (function () {
   };
   api.update = function (dt) {
     if (!card) return;
-    const line = card.lines[card.i];
+    const line = GW.say.unbrace(card.lines[card.i], card.st);
     if (card.shown < line.length) {
       card.shown = Math.min(line.length, card.shown + dt * 95);
       el["card-text"].textContent = line.slice(0, Math.floor(card.shown));

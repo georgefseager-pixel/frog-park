@@ -89,9 +89,50 @@ GW.say = (function () {
   };
   api.sub = function (text, st) {
     const ad = api.address(st), cap = ad.charAt(0).toUpperCase() + ad.slice(1);
-    return text.replace(/(^|[.!?…]\s+|“)\{you\}/g, (m, pre) => pre + cap).replace(/\{you\}/g, ad)
+    return api.gender(text.replace(/(^|[.!?…]\s+|“)\{you\}/g, (m, pre) => pre + cap).replace(/\{you\}/g, ad)
       .replace(/\{first\}/g, st.first).replace(/\{full\}/g, st.full).replace(/\{house\}/g, GW.cast.house(st).name)
-      .replace(/\{hn\}/g, GW.year.houseName());
+      .replace(/\{hn\}/g, GW.year.houseName()), st);
+  };
+
+  // ---------- He and she ----------
+  // One person is "he" or "she", never "they": they/them is for groups, and for nobody-knows-who.
+  // In any text: {he} {him} {his} {hers} {himself} (and {He} {His} …) are the person the line is
+  // about; {v:he} {w:his} {o:him} {a:he} … are whoever {v} {w} {o} {a} name in the same line;
+  // {me:he} is you, spoken of by someone else. he and she take the same verbs ("{he} has", "{he}'s").
+  const PRO = {
+    m: { he: "he", him: "him", his: "his", hers: "his", himself: "himself" },
+    f: { he: "she", him: "her", his: "her", hers: "hers", himself: "herself" },
+    x: { he: "they", him: "them", his: "their", hers: "theirs", himself: "themselves" },
+  };
+  const cap1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  api.pro = function (st) {
+    const g = st && typeof st === "object" ? st.gender : st, p = PRO[g === "f" || g === "m" ? g : "x"], o = {};
+    for (const k in p) { o[k] = p[k]; o[cap1(k)] = cap1(p[k]); }
+    // the old names, for code that asks for them
+    o.they = p.he; o.them = p.him; o.their = p.his; o.theirs = p.hers; o.themself = p.himself;
+    o.They = cap1(p.he); o.Them = cap1(p.him); o.Their = cap1(p.his);
+    return o;
+  };
+  const PRO_RE = (tag) => new RegExp("\\{" + (tag ? tag.replace(/[^\w]/g, "") + ":" : "") + "(he|him|his|hers|himself|He|Him|His|Hers|Himself)\\}", "g");
+  // fill one person's pronouns (tag: their letter, as in {v:he}; none for the plain {he})
+  api.gender = function (text, st, tag) {
+    if (typeof text !== "string" || text.indexOf("{") < 0) return text;
+    if (GW.state && GW.state.me && text.indexOf("{me:") >= 0) text = text.replace(PRO_RE("me"), (m, w) => api.pro(GW.state.me)[w]);
+    if (!st) return text;
+    const p = api.pro(st);
+    return text.replace(PRO_RE(tag), (m, w) => p[w]);
+  };
+  // several at once: map = { "": st, v: victim, w: witness, … }
+  api.genders = function (text, map) {
+    for (const k in map) if (map[k]) text = api.gender(text, map[k], k);
+    return text;
+  };
+  // last thing before the screen: whatever's left goes to the person given (if any), and then
+  // to plain "they", so no brace ever shows
+  api.unbrace = function (text, st) {
+    if (typeof text !== "string" || text.indexOf("{") < 0) return text;
+    text = api.gender(text, st);
+    return text.replace(/\{(?:\w+:)?(he|him|his|hers|himself|He|Him|His|Hers|Himself)\}/g, (m, w) => /^[A-Z]/.test(w) ? cap1(PRO.x[w.toLowerCase()]) : PRO.x[w]);
   };
 
   // ---------- A manner of speaking ----------
@@ -277,14 +318,14 @@ GW.say = (function () {
       },
       threaten: {
         any: ["You step in close so nobody else can hear. “Cross me and nobody will ever find out what happened to you.”", "“Walls are thin here. Stairs are steep. Remember that.”", "You don't say anything at all. You just smile, and keep smiling.",
-          "“People fall in this place. Down stairs, into the well. Be careful.”", "“I know which bed is yours. I know which way the door opens.”", "You take hold of their sleeve, gently, and don't let go. “We understand each other. Say that we do.”",
+          "“People fall in this place. Down stairs, into the well. Be careful.”", "“I know which bed is yours. I know which way the door opens.”", "You take hold of {his} sleeve, gently, and don't let go. “We understand each other. Say that we do.”",
           "“A lot of us won't finish the year. You could be the first.”", "“My father gave me a knife at the gate. I've been wondering who it's for.”", "“You'll keep out of my way. Or you'll be carried out of it.”",
           "“I've been patient with you. That's finished now.”"],
-        alone: ["You look left, then right, slowly, so they see you do it. “Nobody about. Think on that.”", "“Listen. There's nobody near enough to hear you.”", "“If you shouted now, {first}, who do you think would come?”"],
+        alone: ["You look left, then right, slowly, so {he} sees you do it. “Nobody about. Think on that.”", "“Listen. There's nobody near enough to hear you.”", "“If you shouted now, {first}, who do you think would come?”"],
         curfew: ["“We're both out after the bell. Only one of us needs to be found in the morning.”", "“Nobody knows you're out here, {first}. You saw to that yourself.”"],
         company: ["You say it softly, smiling, so the others see only the smile. “When they've gone, it'll just be you and me.”", "“Your friends can't walk you everywhere.”"],
         trait: {
-          timid: ["You take one step toward them. “Shh. You know what I could do to you.”"],
+          timid: ["You take one step toward {him}. “Shh. You know what I could do to you.”"],
           proud: ["“Your name won't stop a blade, whatever your house told you.”"],
           cruel: ["“You like frightening people. I'm not people. Try it on me and see what's left of you.”"],
           pious: ["“Pray, if you like. I'll wait. Then we'll see which of us the gods are watching.”"],
@@ -294,14 +335,14 @@ GW.say = (function () {
         },
       },
       flirt: {
-        any: ["“You know you're the only interesting thing in this whole cursed place?”", "You hold their eye longer than is polite. “Sit with me at supper.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”",
-          "“I keep finding reasons to walk past wherever you are. I've run out of reasons.”", "“Say my name again. Slowly. I liked how it sounded.”", "You straighten their collar, which didn't need it. “There. Perfect.”",
+        any: ["“You know you're the only interesting thing in this whole cursed place?”", "You hold {his} eye longer than is polite. “Sit with me at supper.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”",
+          "“I keep finding reasons to walk past wherever you are. I've run out of reasons.”", "“Say my name again. Slowly. I liked how it sounded.”", "You straighten {his} collar, which didn't need it. “There. Perfect.”",
           "“They told me to make alliances here. I'd rather make a fool of myself over you.”", "“I had a speech. Then you looked at me and it's gone.”", "“Tell me something nobody here knows about you. I'll trade you one.”",
           "“Where are you sitting tonight? I'd like to sit there too.”"],
         night: ["“The lamps are low, nobody's about, and you look like that. It's not fair.”", "“Walk with me a little. I don't like the dark on my own.”"],
-        wet: ["You push a wet strand of hair off their forehead. “You're drenched. It suits you.”"],
-        library: ["You lean over their shoulder as if to read the page. “What's it about? Tell me all of it.”"],
-        hall: ["You pass them the bread before they ask. “You always take the bread first. I've noticed.”"],
+        wet: ["You push a wet strand of hair off {his} forehead. “You're drenched. It suits you.”"],
+        library: ["You lean over {his} shoulder as if to read the page. “What's it about? Tell me all of it.”"],
+        hall: ["You pass {him} the bread before {he} asks. “You always take the bread first. I've noticed.”"],
         chapelish: ["“I lit a candle this morning. I won't say what for. You can guess.”"],
         trait: {
           proud: ["“You look at everyone like they're beneath you. Look at me like that again.”"],
@@ -420,7 +461,7 @@ GW.say = (function () {
       envyTake: { modest: ["Hm. Perhaps I will.", "At least you know it."], gloat: ["We'll see, {you}.", "I'll remember you said that."] },
       requests: {
         notes: { ask: ["{you}, lend me your notes from the last lesson? I couldn't read my own.", "Can I see what you wrote down for Orrin? I lost the thread halfway."], yes: "“Here. Bring them back.”", thanks: ["You've saved me. I'll have them back to you by supper.", "Thank you. I owe you one."] },
-        food: { ask: ["{you}, have you anything to eat? I missed the bell and they'd cleared the tables.", "You haven't a cake about you? I've had nothing since yesterday."], yes: "You give them a honey cake.", thanks: ["Oh, thank the gods. Thank you.", "I'll pay you back at supper. Two for one."] },
+        food: { ask: ["{you}, have you anything to eat? I missed the bell and they'd cleared the tables.", "You haven't a cake about you? I've had nothing since yesterday."], yes: "You give {him} a honey cake.", thanks: ["Oh, thank the gods. Thank you.", "I'll pay you back at supper. Two for one."] },
         watch: { ask: ["{you}. Stand at the arch for ten minutes and cough if you see a mask. Don't ask why.", "Do something for me? Wait by the door and tell me if a proctor comes this way."], yes: "“Ten minutes. Be quick.”", thanks: ["Done. Nobody came? Good. Thank you, {you}.", "That's all I needed. I won't forget it."], caught: "A proctor does come, and finds you loitering at the arch with no good reason for it." },
         side: { ask: ["{you}, {o} is telling people I cheated at dice. You were there. Say I didn't.", "{o} says I took {their} pen. Tell {them} you saw me give it back."], yes: "“I'll tell them.”", thanks: ["Thank you. Nobody else would.", "Good. {o} will believe it from you."] },
         no: "“I can't. Not today.”",
@@ -437,13 +478,13 @@ GW.say = (function () {
       nightSeen: "The lantern finds you kneeling at the lock.",
       inside: {
         inAsleep: ["The room is dark and smells of tallow. {first} is asleep, one arm over the blanket.", "You ease the door to behind you. {first} is a shape under the blanket, breathing slowly."],
-        stillUp: "Still awake. Later, they'll sleep.",
+        stillUp: "Still awake. Later, {he}'ll sleep.",
         inAwake: "The door opens on candlelight. {first} is sitting up on the bed, and turns to look at you.",
         silent: "You put your ear to the wood. Nothing at all.",
         inLover: "You ease the door shut. {first} is asleep, hair across the pillow.",
         emptyIn: "The bed is cold. {first} is out somewhere. You have the room to yourself.",
         searchDark: "You go through {first}'s things by feel, one drawer at a time, listening to the breathing.",
-        bedside: ["You stand over the bed. {first} turns over in their sleep and you hold your breath.", "Close to, you can hear {first} breathing. You take the knife out."],
+        bedside: ["You stand over the bed. {first} turns over in {his} sleep and you hold your breath.", "Close to, you can hear {first} breathing. You take the knife out."],
         left: "You step back out and turn the key. The corridor is empty.",
         wakes: "The breathing stops. {first} is sitting up, staring at you.",
         wakeSay: ["What are you doing in here?", "Get out. Get out of my room.", "I'll scream. I swear I'll scream."],
@@ -451,14 +492,14 @@ GW.say = (function () {
         excuse: "You say you had the wrong door: you're half asleep, the corridor all looks the same in the dark.",
         excuseOk: ["…Go to bed, {you}. Your own bed.", "The wrong door. Fine. Lock yours, then; I'll lock mine."],
         excuseBad: ["The wrong door. That was locked. Get out.", "You don't have a key to this door. Get out, and I'll decide in the morning who to tell."],
-        ran: "You're out and down the corridor before {first} finds the candle. They know who it was.",
-        loverWake: "You sit on the edge of the bed and say {first}'s name. They open their eyes, and smile.",
+        ran: "You're out and down the corridor before {first} finds the candle. {He} knows who it was.",
+        loverWake: "You sit on the edge of the bed and say {first}'s name. {He} opens {his} eyes, and smiles.",
         loverSay: ["You came. Shut the door.", "I hoped it was you."],
         pickWoke: "Something inside creaks. A voice, sleepy, frightened: “Who's there?” You go, fast.",
       },
       locked: "{first}'s door. Locked, and {first} is out. You have your picks.",
       lockedMake: "{first}'s door is locked. You have no picks, but you know enough Guile by now to make one.",
-      lockedNoPicks: "{first}'s door is locked. You'd need their key, or a set of picks and the Guile to use them. Somebody here will know where picks come from.",
+      lockedNoPicks: "{first}'s door is locked. You'd need {his} key, or a set of picks and the Guile to use them. Somebody here will know where picks come from.",
       makePick: "Half an hour with your cloak pin and the edge of the step. It's ugly, but it will turn a lock.",
       pickOk: "The lock gives, and you slip inside.",
       pickFail: "Ten minutes on your knees and the lock won't turn.",
@@ -466,11 +507,11 @@ GW.say = (function () {
       pickSeen: "{w} was in the corridor the whole time, and watched you do it.",
       pickStaff: "“Up.” A proctor's hand is on your collar before you hear the step. “That is not your door.” −6 merit.",
       key: {
-        ok: "Your hand is in and out of {first}'s pocket while they're still talking. A room key, warm.",
+        ok: "Your hand is in and out of {first}'s pocket while {he}'s still talking. A room key, warm.",
         toast: "You have {first}'s key",
-        toastSub: "Good for a day or two, until they change the lock",
+        toastSub: "Good for a day or two, until {he} changes the lock",
         fail: ["Your hand. Out of my pocket. Now.", "Did you think I wouldn't feel that?", "Thief. I'll remember this, {you}."],
-        note: "Caught you with a hand in their pocket.",
+        note: "Caught you with a hand in {his} pocket.",
       },
       picks: {
         ask: "You ask, quietly, how a person might get through a locked door.",
@@ -539,12 +580,12 @@ GW.say = (function () {
       },
     },
     with: {
-      taunt: ["Go on. Say it to their face.", "This should be good.", "Tell them what you told me."],
-      invite: ["We've been looking all over for you.", "Told you they'd be here."],
-      introduce: ["This is the one I was telling you about.", "Go on, say hello. They don't bite. Much."],
+      taunt: ["Go on. Say it to {me:his} face.", "This should be good.", "Tell {me:him} what you told me."],
+      invite: ["We've been looking all over for you.", "Told you {me:he}'d be here."],
+      introduce: ["This is the one I was telling you about.", "Go on, say hello. {me:He} doesn't bite. Much."],
       court: ["I'll… be over there. Not listening.", "Don't mind me."],
     },
-    story: ["You tell them about the time a goat got into the chapel at home during your grandmother's funeral, and who it ate.", "You tell them what you saw the Dancing Master do when he thought the hall was empty.", "You tell them the one about the proctor, the well and the Thornwick heir's left boot.", "You tell them how your father lost a horse at cards and won it back by cheating worse.", "You tell them what the cook said to the Provost. With voices."],
+    story: ["You tell {him} about the time a goat got into the chapel at home during your grandmother's funeral, and who it ate.", "You tell {him} what you saw the Dancing Master do when he thought the hall was empty.", "You tell {him} the one about the proctor, the well and the Thornwick heir's left boot.", "You tell {him} how your father lost a horse at cards and won it back by cheating worse.", "You tell {him} what the cook said to the Provost. With voices."],
 
     // ----- behind their backs -----
     walk: {
@@ -570,8 +611,8 @@ GW.say = (function () {
       safe: "{first} has no idea who it was, and will probably come to you for comfort.",
       news: "The proctors came for {first} of House {house} on someone's word. Nobody knows whose.",
       newsFound: "{first} of House {house} was marked down on the fifth Halloran's word. They'd been friends.",
-      note: "You informed on them. They don't know.",
-      noteFound: "Knows you informed on them.",
+      note: "You informed on {him}. {He} doesn't know.",
+      noteFound: "Knows you informed on {him}.",
       hello: ["You. I trusted you, and you went to the proctors.", "I know it was you, {you}. I'd rather you'd used the knife."],
     },
     truant: {
@@ -600,7 +641,7 @@ GW.say = (function () {
       cowed: ["Don't. I can't lose any more merit. What do you want?", "All right. All right. I owe you one. Happy?"],
       defy: ["Tell them. It's three merit. I've lost more at cards.", "Run and tell, then. Everyone will know who did."],
       defyBack: ["And say what, that you saw me while you were skipping it yourself?"],
-      note: "Skipped {lesson} on day {d}. You saw them.",
+      note: "Skipped {lesson} on day {d}. You saw {him}.",
     },
     curfewPact: {
       ask: "“We never saw each other tonight. Agreed?”",
@@ -792,7 +833,7 @@ GW.say = (function () {
   };
   api.aside = function (key, p, o, r) {
     const pool = key.indexOf(".") > 0 ? T().audience.story[key.split(".")[1]] : T().audience[key];
-    return api.sub(fresh("au" + key, pool, r), p.st).replace(/\{ofirst\}/g, o ? o.first : "them");
+    return api.gender(api.sub(fresh("au" + key, pool, r), p.st).replace(/\{ofirst\}/g, o ? o.first : "them"), o && o.st || o, "o");
   };
   api.T = T;
   return api;

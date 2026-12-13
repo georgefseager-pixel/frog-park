@@ -56,6 +56,8 @@ GW.director = (function () {
     const t = at || now();
     S().queue.push({ kind, data: data || {}, at: t, until: t + (life || 24 * 60) });
   };
+  // for events.js
+  api.kit = { face: (w, t) => face(w, t), done: () => done(), news: (t, ids) => news(t, ids), fill: (t, st, o) => fill(t, st, o), speaker: (st) => speaker(st), met: () => met(), alive, by, bond, pick, clamp };
   api.funeral = function (victim, caseId) { if (S()) S().funerals.push({ victim, caseId, due: GW.state.day + 1 }); };
   const cool = (kind, days) => !(S().last[kind] !== undefined && GW.state.day - S().last[kind] < days);
 
@@ -64,7 +66,7 @@ GW.director = (function () {
     const s = S(), d = GW.state.day;
     if (!s) return;
     GW.hearts.checkAsks();
-    s.queue = s.queue.filter(q => q.until > now());
+    prune();
     // what the calendar brings
     if (block === B().dusk) {
       s.funerals = s.funerals.filter(f => {
@@ -86,11 +88,59 @@ GW.director = (function () {
       add("confession", confessor() ? 2 : 0);
       add("brawl", brawlers() ? 1 : 0);
     }
-    if (!deck.length || Math.random() > 0.45) return;
+    // and the smaller things (events.js): each knows when and where it can happen, and to whom
+    for (const k in EXTRA) { const e = EXTRA[k]; if (!cool(k, e.cool || 3)) continue; const data = e.when(block, d); if (data) deck.push({ kind: k, w: e.w || 1, data }); }
+    if (!deck.length || Math.random() > 0.6) return;
     let x = Math.random() * deck.reduce((n, c) => n + c.w, 0);
     for (const c of deck) { x -= c.w; if (x <= 0) { api.queue(c.kind, c.data, now() + 15, 180); s.last[c.kind] = d; break; } }
   };
   const COOL = { letter: 4, ask: 3, price: 2, pillow: 3, confession: 3, brawl: 4 };
+  // more events, added from outside: { when(block, day) → data or null, ok(data) → still true?, play(data), w, cool }
+  const EXTRA = {};
+  api.extend = function (kind, e) { EXTRA[kind] = e; };
+  // (for tests: queue one of them now, if it can happen at this bell)
+  api.test = function (kind, block) { const e = EXTRA[kind], data = e && e.when(block, GW.state.day); if (!data) return "no data"; api.queue(kind, data); return JSON.stringify(data); };
+
+  // Some things happen in a particular place: a feast in the hall, the Provost's trial and a
+  // funeral in the quad, a fight in the cloister. Nobody is fetched to them. The bell (or a
+  // shout) says where, the line under the clock says so too, and they wait for you to come;
+  // if you don't, they go on without you, and that has its own cost.
+  const WHERE = { feast: "hall", trial: "quad", funeral: "quad", brawl: "quad" };
+  const CALL = {
+    feast: ["The feast bell", "Supper in the Great Hall is a feast tonight"],
+    trial: ["The Provost's trial", "The year is gathering in the quad"],
+    funeral: ["A funeral", "The year is gathering at the Tally Stone in the quad"],
+  };
+  const MISSED = {
+    trial() { GW.state.merit -= 2; GW.ui.toast("−2 merit", "Absent from the Provost's trial"); },
+    funeral(f) {
+      const V = by(f.victim);
+      if (!V) return;
+      for (const x of V.relations) if ((x.kind === "friend" || x.kind === "sweetheart") && alive(x.id) && bond(x.id).met) { bond(x.id).aff = clamp(bond(x.id).aff - 1); GW.bonds.remember(x.id, "You weren't at " + V.first + "'s funeral."); }
+    },
+    brawl(d) {
+      const x = d && d.a != null ? d : brawlers();
+      if (!x || !alive(x.a) || !alive(x.b)) return;
+      S().brawled.push(x.a + ":" + x.b);
+      news(fill(L().brawlNews, by(x.b), by(x.a)), [x.a, x.b]);
+    },
+  };
+  function prune() {
+    const s = S(), t = now();
+    s.queue = s.queue.filter(q => {
+      if (q.until > t) return true;
+      if (WHERE[q.kind] && MISSED[q.kind] && (q.told || q.kind === "brawl")) MISSED[q.kind](q.data);
+      return false;
+    });
+  }
+  // somewhere you're wanted: for the line under the clock
+  api.calling = function () {
+    const s = S();
+    if (!s) return null;
+    const t = now(), q = s.queue.find(q => q.told && !(q.at > t) && q.until > t && CALL[q.kind]);
+    if (!q) return null;
+    return { place: WHERE[q.kind], text: CALL[q.kind][0] + " · " + GW.school.PLACE_NAMES[WHERE[q.kind]] + " · now", urgent: true };
+  };
 
   // ---------- Each frame: play one when you're free ----------
   api.update = function () {
@@ -99,13 +149,24 @@ GW.director = (function () {
     const bl = GW.state.blood;
     if (bl && bl.pending.some(p => !(p.at > now()))) return;      // the proctors first
     const t = now();
-    s.queue = s.queue.filter(q => q.until > t);
-    const q = s.queue.find(q => !(q.at > t));
+    prune();
+    const here = GW.world.current.id;
+    let q = null;
+    for (const x of s.queue) {
+      if (x.at > t) continue;
+      if (WHERE[x.kind] && WHERE[x.kind] !== here) {
+        // not here: say where it is, once, and wait
+        if (!x.told && CALL[x.kind]) { x.told = true; GW.ui.toast(CALL[x.kind][0], CALL[x.kind][1]); GW.fx.play("bell", { n: 2, f: 196 }); }
+        continue;
+      }
+      q = x; break;
+    }
     if (!q) return;
     // nothing social at night but a betrayal's news
     if (GW.clock.blockIndex(GW.state.minutes) === B().curfew && q.kind !== "betrayal") return;
     s.queue.splice(s.queue.indexOf(q), 1);
     s.last[q.kind] = GW.state.day;
+    if (EXTRA[q.kind]) { if (!EXTRA[q.kind].ok || EXTRA[q.kind].ok(q.data)) EXTRA[q.kind].play(q.data); return; }
     CARDS[q.kind](q.data);
   };
 
@@ -277,7 +338,7 @@ GW.director = (function () {
           news(fill(L().informedNews, st, V), [st.id]);
           T().say(null, fill(L().informed, st) + "  +4 merit.", done);
         } },
-        { label: "Swear to keep them safe", small: true, fn: () => {
+        { label: fill("Swear to keep {him} safe", st), small: true, fn: () => {
           GW.hearts.learn(st.id, "confessed", "murder", { caseId: x.caseId });
           if (Object.keys(H.pacts).length < 2) { H.pacts[st.id] = { day: GW.state.day, refused: 0, ask: null }; H.mine[st.id] = true; GW.bonds.note(st.id, GW.lines.hearts.notePact); }
           const b = bond(st.id); b.trust = clamp((b.trust || 0) + 4); b.aff = clamp(b.aff + 3);
@@ -319,19 +380,19 @@ GW.director = (function () {
       if (!x) return;
       const st = by(x.w.id), V = by(x.c.victim), H = GW.state.hearts;
       const opts = [
-        { label: "Give them what they want (−5 merit)", fn: () => {
+        { label: fill("Give {him} what {he} wants (−5 merit)", st), fn: () => {
           GW.state.merit -= 5; GW.state.merits[st.id] = (GW.state.merits[st.id] || 0) + 5;
           x.w.priced = GW.state.day;
           T().say(speaker(st), fill(pick(L().pricePaid), st), done);
         } },
-        { label: "Threaten them (Nerve)", fn: () => {
+        { label: fill("Threaten {him} (Nerve)", st), fn: () => {
           const c = GW.talk.kit.check("nerve", st.skills.nerve + 5);
           if (c.ok) { bond(st.id).fear = 9; x.w.priced = 999; return T().say(speaker(st), fill(pick(L().priceCowed), st) + "  (" + c.text + ")", done); }
           GW.blood.report(x.c.id, st.id);
           T().say(speaker(st), fill(pick(L().priceDefied), st) + "  (" + c.text + ")", done);
         } },
       ];
-      if (H.known[st.id] && !H.known[st.id].exposed) opts.push({ label: "Remind them of their own secret", fn: () => {
+      if (H.known[st.id] && !H.known[st.id].exposed) opts.push({ label: fill("Remind {him} of {his} own secret", st), fn: () => {
         x.w.priced = 999; H.levers[st.id] = GW.state.day;
         T().say(null, L().priceSecret + " " + GW.hearts.tell(st.id), () => T().say(speaker(st), fill(pick(L().priceCowed), st), done));
       } });
@@ -378,6 +439,35 @@ GW.director = (function () {
           GW.bonds.remember(Bv.id, L().memRescued);
           GW.bonds.remember(A.id, L().memStopped);
           T().say(null, fill(c.ok ? L().brawlWon : L().brawlLost, A, Bv) + "  (" + c.text + ")", done);
+        } },
+        // or take a side: the stronger one's
+        { label: "Join in on " + A.first + "'s side (Blade)", fn: () => {
+          const c = GW.talk.kit.check("blade", Bv.skills.blade);
+          const bb = bond(Bv.id), ba = bond(A.id);
+          bb.aff = clamp(bb.aff - 5); bb.trust = clamp((bb.trust || 0) - 4); bb.fear = GW.clamp((bb.fear || 0) + (c.ok ? 3 : 1), 0, 10);
+          ba.aff = clamp(ba.aff + 3); ba.trust = clamp((ba.trust || 0) + 2);
+          if (!bb.met) { bb.met = true; bb.metDay = GW.state.day; }
+          if (!ba.met) { ba.met = true; ba.metDay = GW.state.day; }
+          GW.bonds.record("threaten", Bv.id);
+          GW.bonds.remember(Bv.id, L().memJoined.replace("{a}", A.first).replace("{b}", Bv.first));
+          GW.bonds.remember(A.id, L().memJoinedA.replace("{b}", Bv.first));
+          GW.hearts.learn(A.id, "saw", "assault", { victim: Bv.id });
+          news(fill(L().brawlNews, Bv, A), [A.id, Bv.id]);
+          const after = () => {
+            // with a knife on you, and nobody but the two of them in the dark
+            if (GW.state.blood.knife !== "carried") return done();
+            T().offer([
+              { label: "Draw your knife on " + Bv.first, fn: () => {
+                // you're in it together now: A won't be telling the proctors much
+                ba.aff = Math.max(ba.aff, 8); ba.trust = Math.max(ba.trust || 0, 5);
+                done();
+                const v = GW.people.actor(Bv.id);
+                if (v) GW.blood.attack(v, { weak: 5 });
+              } },
+              { label: "Leave it there", small: true, fn: done },
+            ]);
+          };
+          T().say(null, fill(c.ok ? L().joinWon : L().joinLost, A, Bv) + "  (" + c.text + ")", after);
         } },
         { label: "Watch without being seen", fn: () => {
           GW.hearts.learn(A.id, "saw", "assault", { victim: Bv.id });

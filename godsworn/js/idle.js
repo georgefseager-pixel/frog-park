@@ -41,15 +41,15 @@ GW.idle = (function () {
     letterSly: ["Thank you. I didn't know I'd dropped it."],
     meal: {
       pour: ["{first} fills your cup without being asked.", "{first} pushes the bread along to you before you reach for it.", "{first} cuts the last of the cheese in two and gives you the bigger half."],
-      snub: ["{first} moves the salt to the far side of their plate when you reach for it.", "{first} eats with their shoulder turned to you."],
+      snub: ["{first} moves the salt to the far side of {his} plate when you reach for it.", "{first} eats with {his} shoulder turned to you."],
       talk: "Down the table they've stopped pretending to whisper:",
       empty: "The kitchen has set a place for {v} again. The plate sits there all through the meal.",
       board: "Somebody at the next table is reciting the standing from memory. {top} is still first. Your name comes {place}.",
       cousin: "{first} stands, cup up. “{hn}!” A few of your House answer. The other tables look round.",
-      stare: "{first} is watching you from the next table and hasn't touched their food. When you look up, they don't look away.",
+      stare: "{first} is watching you from the next table and hasn't touched {his} food. When you look up, {he} doesn't look away.",
     },
     practise: {
-      good: ["{first} was watching from the cloister. They go in without a word.", "{first} stopped to watch your last pass. “Remind me not to duel you.”"],
+      good: ["{first} was watching from the cloister. {He} goes in without a word.", "{first} stopped to watch your last pass. “Remind me not to duel you.”"],
       bad: ["{first} was watching from the cloister, and laughed.", "{first} watched your last pass. “The dummy nearly had you.”"],
       master: "The Master-at-Arms crosses behind you and moves your elbow in with two fingers. Then he walks on.",
     },
@@ -102,7 +102,7 @@ GW.idle = (function () {
         T().say(null, inside, () => T().say(who(s), fill(pick(ok ? L.letterSly : L.letterCaught), s), () => {
           b.met = true;
           if (ok) { bump(s.id, 1, 1); GW.bonds.remember(s.id, "Dropped a letter. You gave it back."); }
-          else { bump(s.id, -3, -4); GW.bonds.remember(s.id, "Caught you reading their letter."); GW.ui.toast(s.first + " saw you read it", "Trusts you less"); }
+          else { bump(s.id, -3, -4); GW.bonds.remember(s.id, "Caught you reading {his} letter."); GW.ui.toast(s.first + " saw you read it", "Trusts you less"); }
           T().closeScene();
         }));
       } },
@@ -145,7 +145,7 @@ GW.idle = (function () {
     }
     const news = (st.social.news || []).filter(n => st.day - n.day <= 1);
     if (news.length) deck.push(tell([L.meal.talk, "“" + pick(news).text + "”"]));
-    const dead = Object.keys(st.blood.dead).map(id => GW.cast.byId[id]).filter(s => s && st.day - st.blood.dead[s.id].day <= 2);
+    const dead = Object.keys(st.blood.dead).map(id => GW.cast.byId[id]).filter(s => s && st.blood.dead[s.id].found && !GW.blood.sentHome(st.blood.dead[s.id]) && st.day - (st.blood.dead[s.id].foundDay || st.blood.dead[s.id].day) <= 2);
     if (dead.length && once("empty" + dead[0].id, 99)) deck.push(tell([L.meal.empty.replace("{v}", dead[0].full)]));
     const cousin = here().find(a => a.seated && a.st.house === GW.cast.PLAYER_HOUSE);
     if (cousin && once("toast", 4)) deck.push(tell([{ who: who(cousin.st), text: fill(L.meal.cousin, cousin.st).replace(/^[^“]*/, "") }], () => {

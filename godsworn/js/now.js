@@ -97,9 +97,9 @@ GW.now = (function () {
       if (told) {
         const at = p ? p.at - (GW.state.day * 1440 + GW.state.minutes) : 0;
         const c = p && GW.blood.caseOf(p.caseId);
-        const talkers = c ? c.witnesses.filter(w => w.reported && !w.recanted && !GW.blood.isDead(w.id)).map(w => by(w.id).first) : [];
+        const talkers1 = c ? c.witnesses.filter(w => w.reported && !w.recanted && !GW.blood.isDead(w.id)).map(w => by(w.id)) : [], talkers = talkers1.map(s => s.first);
         const ring = c && c.how === "ring" && c.accident;
-        out.push([told, (p ? "The Provost sits " + inTime(at) + ". " : "") + (ring ? "If it's ruled misadventure, it's over for good. " : "") + (talkers.length ? "Find " + talkers.join(" or ") + " before then and ask them to take it back, or frighten them into it." : "Keep your story straight: where you were matters."), "bad"]);
+        out.push([told, (p ? "The Provost sits " + inTime(at) + ". " : "") + (ring ? "If it's ruled misadventure, it's over for good. " : "") + (talkers.length ? "Find " + talkers.join(" or ") + " before then and ask " + (talkers.length === 1 ? GW.say.pro(talkers1[0]).him : "them") + " to take it back, or frighten " + (talkers.length === 1 ? GW.say.pro(talkers1[0]).him : "them") + " into it." : "Keep your story straight: where you were matters."), "bad"]);
       }
       // witnesses still making up their minds
       for (const c of bl.cases || []) {
@@ -107,13 +107,13 @@ GW.now = (function () {
         for (const w of c.witnesses) {
           if (w.done || GW.blood.isDead(w.id)) continue;
           const st = by(w.id);
-          out.push([st.full + " saw what you did", "They'll decide by the next bell whether to go to the proctors. A word now (or a threat) may settle it.", "bad"]);
+          out.push([st.full + " saw what you did", GW.say.pro(st).He + "'ll decide by the next bell whether to go to the proctors. A word now (or a threat) may settle it.", "bad"]);
         }
       }
       if (bl.suspicion >= 30) out.push([W.heat, "Be where you're meant to be, and keep away from the dead for a while. It cools with time.", "warn"]);
       if (bl.warned && bl.intent && !GW.blood.isDead(bl.intent.id)) {
         const h = by(bl.intent.id);
-        out.push([W.hunted + ": " + h.first, "Stay where there are other people. They'll only come for you alone.", "warn"]);
+        out.push([W.hunted + ": " + h.first, "Stay where there are other people. " + GW.say.pro(h).He + "'ll only come for you alone.", "warn"]);
       }
     }
     // promises you owe
@@ -122,9 +122,9 @@ GW.now = (function () {
       const q = hs.pacts[id].ask, st = GW.cast.byId[id];
       if (!q || !st) continue;
       const t = GW.cast.byId[q.target];
-      out.push([st.first + " is waiting on you", cap(GW.hearts.fill(GW.lines.hearts.askLine[q.kind], t)) + ", by day " + q.due + " (" + ago(q.due) + "). Refuse them twice and the oath is broken.", "warn"]);
+      out.push([st.first + " is waiting on you", cap(GW.hearts.fill(GW.lines.hearts.askLine[q.kind], t)) + ", by day " + q.due + " (" + ago(q.due) + "). Refuse " + GW.say.pro(st).him + " twice and the oath is broken.", "warn"]);
     }
-    if (hs && hs.lover != null && hs.jealous >= 2 && !GW.blood.isDead(hs.lover)) out.push([GW.cast.byId[hs.lover].first + " is jealous", "Spend some time alone with them before it sours.", "warn"]);
+    if (hs && hs.lover != null && hs.jealous >= 2 && !GW.blood.isDead(hs.lover)) out.push([GW.cast.byId[hs.lover].first + " is jealous", "Spend some time alone with " + GW.say.pro(GW.cast.byId[hs.lover]).him + " before it sours.", "warn"]);
     return out;
   }
 
@@ -205,7 +205,8 @@ GW.now = (function () {
       if (!done) out.push(["The " + word + " trial: day " + trial + " (" + ago(trial) + ")", n < 3 ? "At the afternoon bell, in the quad. At dawn after it, the bottom " + Y.CULL + " of the Standing are sent home." : "The last of the year. At dawn after it, the heirs are named."]);
     }
     const board = GW.state.board || {}, order = board.order || [], rank = order.indexOf("me") + 1;
-    if (rank) {
+    // (no rank to speak of until a lesson has been marked)
+    if (rank && GW.state.day >= 3) {
       const n = order.length, safe = n - Y.CULL;
       out.push(["You stand " + GW.day.ordinal(rank) + " of " + n, rank > safe ? "That's in the cull. Lessons done well and on time are the surest way up." : rank > safe - 4 ? "Close to the cull line (" + GW.day.ordinal(safe) + "). Don't miss lessons." : "Comfortably clear of the cull, for now."]);
     }

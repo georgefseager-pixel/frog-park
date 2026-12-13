@@ -413,7 +413,19 @@ GW.people = (function () {
       // you're sitting down: someone may come and take the seat beside you, and talk
       const seatBy = playing && GW.seat.current && approachCooldown <= 0 && !api.actors.some(a => a.approach || a.join) ? GW.seat.beside() : null;
       let joined = false;
-      if (seatBy && Math.random() < 0.7) {
+      // whoever is already sitting next to you may turn and start talking
+      if (playing && GW.seat.current && approachCooldown <= 0 && !GW.seat.work && !api.actors.some(a => a.approach || a.join)) {
+        const by = api.actors.filter(a => a.model && a.seated && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && !a.follow
+          && near(a.pos, player.pos) < 1.7 && GW.talk.wants(a) !== "ambush" && GW.talk.bond(a.id).turned !== GW.state.day && (GW.talk.wants(a) || GW.talk.mightJoin(a)));
+        if (by.length && Math.random() < 0.55) {
+          const a = by[Math.floor(Math.random() * by.length)];
+          const k = GW.talk.wants(a) || (GW.talk.bond(a.id).met ? "chat" : "introduce");
+          GW.talk.bond(a.id).turned = GW.state.day; GW.talk.bond(a.id).approached = GW.state.day;
+          approachCooldown = 60; joined = true; lastJoin = time;
+          if (api.onApproach) api.onApproach(a, k);
+        }
+      }
+      if (!joined && seatBy && Math.random() < 0.7) {
         const can = api.actors.filter(a => a.model && !(a.hidden > 0) && !a.leaving && !a.staged && !api.busy(a) && a.state !== "walk" && !a.returnAt
           && near(a.pos, player.pos) < 16 && near(a.pos, player.pos) > 1.2 && GW.talk.wants(a) !== "ambush" && (GW.talk.wants(a) || GW.talk.mightJoin(a)));
         if (can.length) {
@@ -790,7 +802,7 @@ GW.people = (function () {
   function say(a, text, seconds, faint) {
     if (!a.model) return;
     if (!a.bubble) { a.bubble = document.createElement("div"); a.bubble.className = "bubble"; labels.appendChild(a.bubble); }
-    a.bubble.textContent = text;
+    a.bubble.textContent = GW.say.unbrace(text, a.st);
     a.bubble.classList.toggle("faint", !!faint);
     clearTimeout(a.bubbleTimer);
     a.bubbleTimer = setTimeout(() => { if (a.bubble) { a.bubble.remove(); a.bubble = null; } }, seconds * 1000);
@@ -855,7 +867,7 @@ GW.people = (function () {
       a.state = "idle"; a.path = []; a.leaving = false; a.leaveSoon = null; a.moveSoon = false; a.returnAt = 0;
       a.panic = { t: 0, at: { x: at.x, z: at.z }, kind, delay: 0.15 + d * 0.03 + a.r() * 0.4,
         hold: kind === "flee" ? 1.2 + a.r() * 1.2 : kind === "freeze" ? 2.6 + a.r() * 2 : 4 + a.r() * 3,
-        line: a.r() < (kind === "stare" ? 0.5 : 0.85) ? a.r.pick(L[kind]).replace("{h}", GW.year.houseName()) : null };
+        line: a.r() < (kind === "stare" ? 0.5 : 0.85) ? GW.say.gender(a.r.pick(L[kind]).replace("{h}", GW.year.houseName()), GW.cast.students.find(s => s.dead === at), "v") : null };
     }
   };
   api.remove = function (id) { const a = api.actors.find(x => x.id === id); if (a) removeActor(a); };
