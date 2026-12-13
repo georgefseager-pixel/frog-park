@@ -57,12 +57,14 @@ GW.create = (function () {
 
   // ---------- The panel ----------
   function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function render() {
+  // keep: an option was picked, so stay where the player was scrolled and don't replay the fade
+  function render(keep) {
     for (const b of document.querySelectorAll("#create .ctabs button")) b.classList.toggle("on", b.getAttribute("data-step") === step);
-    const body = el["create-body"];
+    const body = el["create-body"], top = body.scrollTop;
+    body.classList.toggle("still", !!keep);
     body.innerHTML = "";
     ({ name: nameStep, house: houseStep, look: lookStep, god: godStep })[step](body);
-    body.scrollTop = 0;
+    body.scrollTop = keep ? top : 0;
     el["btn-gate"].textContent = step === "god" ? "Through the gate" : "Next";
     summary();
   }
@@ -95,7 +97,7 @@ GW.create = (function () {
       b.appendChild(h("div", "cmotto", "“" + H.motto + "”"));
       b.appendChild(h("div", "cabout", H.about));
       b.appendChild(h("div", "cboon", "A head start in " + GW.school.SKILL_NAMES[H.skill] + "." + feelings(H.id)));
-      b.addEventListener("click", () => { me.house = H.id; dirty = true; render(); });
+      b.addEventListener("click", () => { me.house = H.id; dirty = true; render(true); });
       body.appendChild(b);
     }
   }
@@ -106,7 +108,7 @@ GW.create = (function () {
   }
   function lookStep(body) {
     const C = GW.cast, L = me.look;
-    const set = (k, v) => { L[k] = v; dirty = true; render(); };
+    const set = (k, v) => { L[k] = v; dirty = true; render(true); };
     const swatches = (label, keys, colour, k) => {
       body.appendChild(h("div", "clabel", label));
       const row = h("div", "cswatches");
@@ -143,7 +145,7 @@ GW.create = (function () {
       b.appendChild(h("div", "cname", g.name.charAt(0).toUpperCase() + g.name.slice(1) + ", " + g.title));
       b.appendChild(h("div", "cabout", g.about));
       b.appendChild(h("div", "cboon", "+5 " + GW.school.SKILL_NAMES[g.skill] + ". " + g.boon));
-      b.addEventListener("click", () => { me.god = id; render(); });
+      b.addEventListener("click", () => { me.god = id; render(true); });
       body.appendChild(b);
     }
   }

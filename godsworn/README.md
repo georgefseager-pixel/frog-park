@@ -39,6 +39,12 @@ straight from the website) and an Xcode project for the App Store. Apple reviews
 apps more strictly than Google; the game's offline play and full-screen touch controls are
 what they look for.
 
+## Playtest fixes (after Phase 9)
+
+- **Arrival day is free.** Lessons start on day 2. On the first afternoon the year is settling in: some are in the quad, some in the dorm, a few in the hall or library. The objective line says "Settle in · lessons begin tomorrow".
+- **Character creation keeps your place.** Picking a house, a colour or a god no longer jumps the list back to the top or replays its fade. Changing tabs still starts at the top.
+- **Uncanny hair.** Twelve unnatural colours join the ten natural ones: snow, silver, ice, sky, midnight, violet, lavender, rose, magenta, crimson, teal and mint. About one student in four wears one. Brows follow the hair, a little darker.
+
 ## What's in Phase 9 — ship
 <img src="icons/icon-512.png" width="160" align="right" alt="The app icon: the faceless statue of the Unseeing, haloed by the rose window">
 
