@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 7: The year**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 8: Feel**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -17,7 +17,7 @@ It's a phone game: touch only, upright or sideways.
 | Zoom | Pinch |
 | Talk, examine, go through a door, take your seat | The button that appears bottom right |
 | Read on | Tap anywhere |
-| Menu | ☰ top right (graphics level, full screen, start again) |
+| Menu | ☰ top right (graphics level, sound, music, tips, full screen, start again) |
 
 Progress saves by itself (where you are, the time, what you've read, your skills and merit).
 
@@ -29,6 +29,37 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 8 — feel
+The Academy now has weather, birds, a score and a voice, and it teaches you itself.
+
+![Snow on the quad, in the Term of Frost](screenshots/snow.png)
+
+- **Weather**, a different sky each day, dealt from the year's seed: the Term of Ash is grey and
+  wet, the Term of Frost brings snow, the Term of Embers brings storms; morning fog lifts by
+  mid-morning and comes back at dusk. Rain streaks past the camera and darkens the stones into
+  puddles; snow drifts down, settles on the lawns and dusts the flags, and melts again; storms
+  flash and thunder. Cloud flattens the light and hides the stars. The weather is on the clock
+  (*The Cloister Quad · Rain*), the dawn bell says what the day will bring, and the curfew bell
+  says whether the night will hide you: **fog, rain and snow cut how far the proctors can see**.
+- **Crows** on the merlons, the gatehouse, the tower ledges, the buttresses, the dead trees, the
+  benches, the statue's shoulders and the lawns. They peck and hop and turn their heads; come
+  close or run and they go up cawing, wheel over the quad and settle elsewhere. Most go to roost
+  at night. And over a death nobody has found yet, a few of them circle, low and patient.
+- **A score**, made as it plays: a slow piece in D minor (pad, bass and wandering bell notes)
+  whose mood follows the day: the title, daylight, the hall at meals, night, the end, silence in
+  lessons, and a heartbeat when you're out after curfew or being watched. Under it, **the air**:
+  wind outside (stronger at night and in storms), rain on the stones, muffled once you're
+  indoors, and a low room tone within. *Music: on/off* is in the menu.
+- **Voices**: as someone's words appear, a soft murmur in their own pitch, so you can hear who's
+  speaking.
+- **The art**: a warm halo round every candle and brazier, dust turning in the window light of
+  the hall, the schoolroom and the library, mist lying on the quad at night and in fog, fallen
+  leaves under the dead trees, ivy climbing the south wall and the towers.
+- **The first day teaches itself**: a short note appears the first time something matters
+  (walking, your next duty, talking, your lesson, examining, the journal, merit and the cull,
+  curfew, the proctors' eye, the bells), points at the thing it's about, and goes once you've
+  done it. Each is shown once. *Tips: on/off* in the menu (turning them back on shows them all again).
 
 ## Juice and polish (after Phase 7)
 The game now answers back.
@@ -230,13 +261,16 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | File | What it does |
 |---|---|
 | `js/core.js` | Seeded random numbers, the saved game state, the clock and its bells |
-| `js/fx.js` | Juice: the sound synth (bells, steps, chimes, clangs), camera shake, flashes, floating rewards, the day banner |
+| `js/fx.js` | Juice: the sound synth (bells, steps, chimes, clangs, crows), camera shake, flashes, floating rewards, the day banner |
+| `js/music.js` | The generative score and its moods, wind, rain and room tone, the murmur of voices, thunder |
 | `js/input.js` | Touch turned into "move, look, zoom, act, tap" |
 | `js/build.js` | Tools for building low-poly architecture and merging it into a few meshes; painted textures |
 | `js/world.js` | The places, and moving between them: only the one you are in is in the scene; collision; routes for walkers |
 | `js/quad.js` | The Cloister Quad: geometry, doors, things to examine, where people stand |
 | `js/interiors.js` | The Great Hall, the schoolroom, the library, the dormitory corridor and your room |
 | `js/sky.js` | Sky, sun, moon, stars and the light at each hour |
+| `js/weather.js` | Each day's weather from the seed; rain and snow drawn on the GPU; cloud, fog, lightning; what it does to the proctors' sight |
+| `js/crows.js` | The crows of the quad: perches, pecking, taking flight, wheeling, roosting, circling the unfound dead (three instanced meshes) |
 | `js/character.js` | Builds any character from a "look" (skin, hair, eyes, face, house colours, build); paints faces. The protagonist is the default look (also shown by the viewer in `../protagonist/`) |
 | `js/anim.js` | Walking, running, idle poses, looking and gesturing, for everyone |
 | `js/player.js` | The protagonist's movement; the follow camera |
@@ -256,6 +290,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/create.js` | Making yourself at the gate: name, house, look and god, with you turning on the gravel |
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
+| `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Install to home screen and offline play |

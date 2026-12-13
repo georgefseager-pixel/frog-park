@@ -118,6 +118,7 @@
     GW.ui.el("btn-quality").textContent = "Graphics: " + q;
     GW.ui.el("btn-sound").textContent = "Sound: " + (GW.fx.soundOn() ? "on" : "off");
     GW.ui.el("btn-music").textContent = "Music: " + (GW.music.musicOn() ? "on" : "off");
+    GW.ui.el("btn-tips").textContent = "Tips: " + (GW.tutor.on() ? "on" : "off");
   }
   function watchFrameRate(rawDt) {
     if (quality.settled) return;
@@ -214,7 +215,7 @@
           GW.state.arrived = true; GW.save();
           GW.ui.fade(false);
           enterPlay();
-          GW.ui.hint("Drag on the left to walk; push further to run.\nDrag on the right to look around.", 10);
+          if (!GW.tutor.on()) GW.ui.hint("Drag on the left to walk; push further to run.\nDrag on the right to look around.", 10);
         },
       });
     }, 900);
@@ -273,6 +274,12 @@
   });
   GW.ui.el("btn-music").addEventListener("click", () => {
     GW.music.setMusic(!GW.music.musicOn()); applySettings(); GW.save();
+  });
+  GW.ui.el("btn-tips").addEventListener("click", () => {
+    // turning them back on shows them all again, from the start
+    const on = !GW.tutor.on();
+    GW.tutor.set(on); if (on) GW.tutor.reset();
+    applySettings(); GW.save();
   });
   GW.ui.el("btn-full").addEventListener("click", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) leaveFull(); else goFull();
@@ -405,6 +412,7 @@
     GW.ui.update(dt);
     GW.fx.update(dt, mode);
     GW.music.update(dt, mode);
+    GW.tutor.update(dt, mode);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);
     GW.weather.update(dt, camera, mode);

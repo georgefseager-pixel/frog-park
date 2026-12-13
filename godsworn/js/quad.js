@@ -538,8 +538,10 @@ GW.world.register((function () {
     api.snowLawn.visible = api.snowGround.visible = cover > 0.01;
     api.wetGround.visible = api.puddles.visible = wet > 0.01;
     const mist = GW.clamp(night * 0.55 + now.fog * 0.7, 0, 1) * (GW.quality && GW.quality.level >= 4 ? 0.6 : 1);
-    for (const m of api.mist) {
-      m.visible = mist > 0.02;
+    const layers = GW.quality && GW.quality.level >= 3 ? 2 : 3;
+    for (let i = 0; i < api.mist.length; i++) {
+      const m = api.mist[i];
+      m.visible = mist > 0.02 && i < layers;
       if (!m.visible) continue;
       m.material.opacity = mist * 0.55;
       m.material.color.copy(GW.scene.fog.color).lerp(MIST, 0.35 * (1 - night));

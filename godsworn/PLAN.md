@@ -290,10 +290,20 @@ Decisions made on the way:
   can't choose from the next menu or leak into a lesson; the Vigil steers the way you drag; the
   curfew proctor waits for you to finish talking; one error can no longer freeze the game)
 
-### Phase 8 — Feel
-- Art pass on the academy, interiors, weather, crows
-- Sound: bells, footsteps, a score; a voice-like mumble for dialogue
-- Tutorial woven into the first day; interface polish
+### Phase 8 — Feel ✅
+- Weather: a kind for each day from the seed, with odds by term (rain in Ash, snow in Frost,
+  storms in Embers), changing through the day; rain and snow drawn on the GPU around the camera;
+  cloud greys the sky and flattens the light; fog closes in; lightning and thunder. Snow settles
+  and melts; rain leaves the stones dark and puddled. Fog, rain and snow shorten the proctors'
+  sight, and the dawn and curfew bells say so
+- Crows: ten birds, three instanced meshes; perches high and low; pecking, hopping, startling,
+  wheeling, roosting at night; circling over unfound bodies
+- Sound: a generative score in D minor with moods (title, day, hall, night, danger with a
+  heartbeat, hush in lessons, ending); wind, rain and room beds; a murmur for every speaker in
+  their own pitch; caws and wingbeats; Music on/off
+- Art: haloes round every flame, window dust, ground mist at night, leaves, ivy
+- Tutorial: ten contextual tips on the first day, each pointing at its control and shown once;
+  Tips on/off
 
 ### Phase 9 — Ship
 - Performance and battery on real phones; install-to-home-screen and offline play

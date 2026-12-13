@@ -36,6 +36,7 @@ GW.ui = (function () {
     if (place !== lastPlace) { el["clock-place"].textContent = place; lastPlace = place; }
   };
   let lastAct = null;
+  api.act = () => lastAct;
   api.setAct = function (label) {
     if (label === lastAct) return;
     const was = lastAct;
