@@ -3,6 +3,9 @@
 import { clamp } from './rng.js';
 import { meet, updateSocial, company, has } from './social.js';
 import {
+  lifeMood, grown, readyToLay, nurseryFor, layEggs, feedTadpole, freePlot, plotSpot, bury, today,
+} from './lives.js';
+import {
   KINDS, dayFrac, isBedtime, isWorkTime, WORK_TO, rect, spot, buildingById, capacity,
 } from './town.js';
 
@@ -35,7 +38,8 @@ export const isStarving = (f) => f.food < STARVING;
 // How fast this frog works: happy, fed and practised frogs are quicker.
 export function workRate(f, kind) {
   const nature = has(f, 'hardworker') ? 1.2 : has(f, 'lazy') ? 0.85 : 1;
-  return (0.6 + 0.5 * f.mood) * (isStarving(f) ? 0.5 : 1) * (1 + 0.25 * (skillLevel(f, kind) - 1)) * nature;
+  const age = f.stage === 'elder' ? 0.8 : 1;
+  return (0.6 + 0.5 * f.mood) * (isStarving(f) ? 0.5 : 1) * (1 + 0.25 * (skillLevel(f, kind) - 1)) * nature * age;
 }
 
 // A brainy frog picks up skills faster.
@@ -73,13 +77,15 @@ export function updateNeeds(sim, f, dt) {
   // Other frogs' company: cheerful ones lift it, grumpy ones drag it down.
   if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); }
   want += f.company || 0;
+  // Love, grief, and the sight of a body lying about.
+  want += lifeMood(sim, f);
   f.mood += (clamp(want, 0, 1) - f.mood) * Math.min(1, dt / 40);
 }
 
 // ---- deciding what to do ----
 
-function go(sim, f, type, b, at, slot) {
-  f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null };
+function go(sim, f, type, b, at, slot, extra = null) {
+  f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null, ...extra };
   if (slot !== undefined) f.errand.slot = slot;
   f.errandT = 0;
   f.dodge = 0;
@@ -128,11 +134,18 @@ export function plan(sim, f) {
 
   // Night: home to bed, or failing that, a patch of grass near the stump.
   if (isBedtime(town)) {
+    if (f.stage === 'froglet') {
+      // A froglet sleeps in with its mum or dad.
+      const nest = (f.parents || []).map((id) => sim.frogs[id]).filter((p) => p && !p.dead && p.home !== null)
+        .map((p) => buildingById(town, p.home)).find((b) => b && b.built);
+      f.nest = nest ? nest.id : null;
+      if (nest) { go(sim, f, 'bed', nest, spot(nest, 'door', f.id)); return true; }
+    }
     let home = f.home !== null ? buildingById(town, f.home) : null;
     if (!home || !home.built) {
       f.home = null;
       // A frog with no bed takes any that is free.
-      home = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds));
+      if (grown(f)) home = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds));
       if (home) sim.useBuilding(f, home, true);
     }
     if (home) { go(sim, f, 'bed', home, spot(home, 'door', f.id)); return true; }
@@ -162,6 +175,26 @@ export function plan(sim, f) {
     if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
   }
 
+  const job = f.job !== null ? buildingById(town, f.job) : null;
+  // The undertaker fetches any body lying about and carries it to the graveyard.
+  if (job && job.built && job.kind === 'graveyard' && undertake(sim, f, job)) return true;
+  // In its own time: eggs to lay, or a grave to visit.
+  const spare = !isWorkTime(town) || !job || !job.built || f.breakT > 0;
+  if (spare && readyToLay(sim, f)) {
+    const pond = nurseryFor(sim, f);
+    go(sim, f, 'lay', pond, spot(pond, 'door', f.id % 6));
+    return true;
+  }
+  if (spare && f.grief > 0 && f.visitDay !== town.day) {
+    const gone = f.mourning !== null ? sim.frogs[f.mourning] : null;
+    const yard = gone && gone.grave ? buildingById(town, gone.grave.b) : null;
+    if (yard) {
+      const p = plotSpot(yard, gone.grave.plot);
+      go(sim, f, 'mourn', yard, { x: p.x + rng.range(-14, 14), y: p.y + 24, face: { x: p.x, y: p.y } }, undefined, { grave: gone.id });
+      return true;
+    }
+  }
+
   // Sent to a building site by the player: stay on it until it is finished.
   if (f.site !== null) {
     const site = buildingById(town, f.site);
@@ -171,8 +204,7 @@ export function plan(sim, f) {
     } else f.site = null;
   }
 
-  if (isWorkTime(town)) {
-    const job = f.job !== null ? buildingById(town, f.job) : null;
+  if (isWorkTime(town) && grown(f)) {
     // On a break: free to wander and see friends for a little while.
     if (job && job.built && f.breakT > 0) return false;
     if (job && job.built) {
@@ -206,14 +238,41 @@ export function arrive(sim, f) {
       if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
       break;
     case 'work':
-      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle' });
+      if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].tool || (KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle') });
       break;
     case 'build':
       if (b && !b.built) return stay({ type: 'build', b: b.id, slot: e.slot, tool: 'hammer' });
       break;
     case 'bed':
-      if (b && b.built && f.home === b.id && isBedtime(sim.town)) return sim.goInside(f, b);
+      if (b && b.built && (f.home === b.id || f.nest === b.id) && isBedtime(sim.town)) return sim.goInside(f, b);
       break;
+    case 'lay':
+      if (b && b.built && readyToLay(sim, f)) return stay({ type: 'lay', b: b.id, t: 3 });
+      break;
+    case 'mourn':
+      if (b) return stay({ type: 'mourn', b: b.id, grave: e.grave, t: sim.rng.range(5, 8) });
+      break;
+    case 'fetch': {
+      // Picks the body up and holds it overhead.
+      const body = sim.frogs[e.body];
+      if (body && body.state === 'dead' && body.carrier === null && Math.hypot(body.x - f.x, body.y - f.y) < 50) {
+        body.carrier = f.id;
+        body.claim = null;
+        f.carrying = body.id;
+        f.sqV += 2;
+        sim.emit('lift', { id: f.id, body: body.id, x: f.x, y: f.y });
+      } else if (body && body.claim === f.id) body.claim = null;
+      sim.idle(f, 0.4);
+      return;
+    }
+    case 'bury': {
+      const body = f.carrying !== null ? sim.frogs[f.carrying] : null;
+      if (b && b.built && body && body.carrier === f.id) {
+        bury(sim, body, b);
+        return stay({ type: 'mourn', b: b.id, grave: body.id, t: 2.5 });
+      }
+      break;
+    }
     case 'rough':
       return stay({ type: 'sleep', nap: false });
     case 'social':
@@ -248,6 +307,14 @@ export function updateAct(sim, f, dt) {
       if ((a.stint -= dt) <= 0) { f.breakT = sim.rng.range(10, 16); break; }
       f.skill[b.kind] = (f.skill[b.kind] || 0) + dt * learn(f);
       b.make += (dt * workRate(f, b.kind)) / k.every;
+      if (!k.makes) {
+        // A minder feeds the tadpoles a fly each; an undertaker tidies the graves.
+        if (b.make >= 1) {
+          if (b.kind === 'nursery' && !feedTadpole(sim, b)) b.make = 1;
+          else { b.make -= 1; f.sqV += 0.8; }
+        }
+        return;
+      }
       if (b.make >= 1) {
         if (town[k.makes] < capacity(town, k.makes)) {
           town[k.makes]++;
@@ -273,6 +340,21 @@ export function updateAct(sim, f, dt) {
       if (b.progress >= 1) sim.finish(b);
       return;
     }
+    case 'lay':
+      if ((a.t -= dt) > 0) return;
+      layEggs(sim, f, b);
+      f.joy = 1.5;
+      break;
+    case 'mourn':
+      // Head bowed at the graveside for a while. It helps, a little.
+      if ((a.t -= dt) > 0) return;
+      if (a.grave !== undefined && f.mourning === a.grave) {
+        f.visitDay = town.day;
+        f.grief = Math.max(0, f.grief - 0.4);
+        const g = sim.frogs[a.grave];
+        if (g && g.grave) g.grave.flowers = (g.grave.flowers || 0) + 1;
+      }
+      break;
     case 'sleep':
       f.rest = Math.min(1, f.rest + dt / ROUGH_SLEEP);
       if (a.nap ? f.rest > 0.5 : (!isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
@@ -288,10 +370,37 @@ export function updateAct(sim, f, dt) {
 // Tucked up indoors for the night.
 export function updateInside(sim, f, dt) {
   const town = sim.town;
-  const home = buildingById(town, f.home);
+  const home = buildingById(town, f.home ?? f.nest);
   f.rest = Math.min(1, f.rest + dt / BED_SLEEP);
   if (!home || !home.built || (!isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
     f.rough = false;
     sim.comeOut(f, home);
   }
+}
+
+// The undertaker's round: fetch the nearest body nobody else is fetching, then carry
+// it to a free plot. Returns false when there is nothing to do.
+function undertake(sim, f, yard) {
+  if (isBedtime(sim.town)) return false;
+  if (f.carrying !== null) {
+    const body = sim.frogs[f.carrying];
+    if (body && body.carrier === f.id && freePlot(yard) >= 0) {
+      const p = plotSpot(yard, freePlot(yard));
+      go(sim, f, 'bury', yard, { x: p.x, y: p.y + 20, face: p });
+      return true;
+    }
+    if (body && body.carrier === f.id) return false; // nowhere to put it: it stays in its arms
+    f.carrying = null;
+  }
+  if (freePlot(yard) < 0) return false;
+  let best = null, bestD = Infinity;
+  for (const o of sim.frogs) {
+    if (o.state !== 'dead' || o.carrier !== null || (o.claim !== null && o.claim !== f.id && sim.frogs[o.claim]?.errand?.body === o.id)) continue;
+    const d = Math.hypot(o.x - f.x, o.y - f.y);
+    if (d < bestD) { best = o; bestD = d; }
+  }
+  if (!best) return false;
+  best.claim = f.id;
+  go(sim, f, 'fetch', null, { x: best.x, y: best.y + 14, face: best }, undefined, { body: best.id });
+  return true;
 }

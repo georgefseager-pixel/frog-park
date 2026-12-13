@@ -229,6 +229,7 @@ function handle(e) {
       buzz(8);
       break;
     case 'toss':
+      if (e.dead) { sound.rustle(); break; }
       sound.whee(e.speed, e.pitch);
       break;
     case 'bounce':
@@ -384,6 +385,115 @@ function handle(e) {
       break;
     case 'social':
       break;
+
+    // ---- lives ----
+    case 'couple': {
+      const [a, b] = [sim.frogs[e.a], sim.frogs[e.b]];
+      sound.chime(1.2);
+      renderer.hearts(e.x, e.y);
+      setTimeout(() => renderer.hearts(e.x, e.y), 400);
+      ui.toast(`${a.name} and ${b.name} are in love`, [a, b]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'gift':
+      sound.sparkle();
+      renderer.pop(e.x, e.y, 46, `${icon('i-fly')}${icon('i-heart')}`);
+      break;
+    case 'shrug':
+      ui.toast(`${sim.frogs[e.b].name} is flattered, but not in love`, [sim.frogs[e.b]]);
+      break;
+    case 'slap': {
+      const [a, b] = [sim.frogs[e.a], sim.frogs[e.b]];
+      sound.slap();
+      sound.squeak(e.pitch * 1.4);
+      renderer.stars(e.x, e.y);
+      buzz(16);
+      ui.toast(`${a.name} did not think much of ${b.name}`, [a, b]);
+      break;
+    }
+    case 'movein':
+      saveSoon = 0.5;
+      break;
+    case 'eggs': {
+      const [a, b] = [sim.frogs[e.a], sim.frogs[e.b]];
+      sound.plip();
+      renderer.hearts(e.x, e.y);
+      ui.toast(`${a.name} and ${b.name} laid ${e.n === 1 ? 'an egg' : `${e.n} eggs`}`, [a, b]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'feed':
+      if (loudness(e.x, e.y) > 0.3) sound.plip();
+      break;
+    case 'hatch': {
+      const f = sim.frogs[e.id];
+      sound.chime(1.4);
+      renderer.splash(e.x, e.y, 0.4, true);
+      renderer.stars(e.x, e.y);
+      ui.toast(f.rare ? `A ${f.rare} froglet! Say hello to ${f.name}` : `A froglet has hatched: ${f.name}`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'grownup': {
+      const f = sim.frogs[e.id];
+      sound.sparkle();
+      ui.toast(`${f.name} is all grown up`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'elder':
+      ui.toast(`${sim.frogs[e.id].name} is getting on a bit`, [sim.frogs[e.id]]);
+      break;
+    case 'starving':
+      sound.wobble();
+      ui.toast(`${sim.frogs[e.id].name} is starving! It needs flies soon`, [sim.frogs[e.id]]);
+      break;
+    case 'death': {
+      const f = sim.frogs[e.id];
+      sound.ghost();
+      renderer.spirit(e.x, e.y);
+      buzz(30);
+      ui.toast(e.cause === 'hunger' ? `${f.name} has starved` : `${f.name} has died of old age`, [f]);
+      save();
+      break;
+    }
+    case 'pickupBody':
+      buzz(8);
+      break;
+    case 'lift':
+      sound.thud(0.2);
+      break;
+    case 'buried': {
+      const f = sim.frogs[e.id];
+      sound.rustle();
+      renderer.dust(e.x, e.y, 0.5);
+      ui.toast(`${f.name} has been laid to rest`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
+    case 'horror':
+      if (loudness(e.x, e.y) > 0.2) sound.wobble();
+      break;
+    case 'tadpoleLost':
+      sound.wobble();
+      ui.toast('A tadpole went hungry and did not make it');
+      saveSoon = 0.5;
+      break;
+    case 'tadpolesHungry':
+      ui.toast(e.minder ? 'The tadpoles are hungry. The town needs more flies' : 'The tadpoles are hungry! Drop a frog on the nursery pond');
+      break;
+    case 'young':
+      sound.wobble();
+      ui.toast(`${sim.frogs[e.id].name} is too young for that`, [sim.frogs[e.id]]);
+      break;
+    case 'newcomer': {
+      const f = sim.frogs[e.id];
+      sound.chime();
+      ui.toast(`A stranger called ${f.name} has wandered into town`, [f]);
+      saveSoon = 0.5;
+      break;
+    }
     default:
   }
 }

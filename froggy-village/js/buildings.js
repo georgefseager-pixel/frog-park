@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { merge, mat, ball } from './geo.js';
 import { KINDS, CELL, rect } from './town.js';
+import { today, EGG_DAYS, plotSpot } from './lives.js';
 import { paintFace } from './faces.js';
 import { lookKey } from './coats.js';
 
@@ -158,7 +159,42 @@ function reeds() {
   return p;
 }
 
-const MAKERS = { house, stump, larder, farm, reeds };
+// A little round pond ringed with pebbles, for eggs and tadpoles.
+function nursery() {
+  const p = [];
+  p.push(cyl(44, 46, 3, 0, 1.5, 0, 0x8d6b45, 30));
+  p.push(cyl(39, 39, 1.2, 0, 3.4, 0, 0x7fd0e2, 30));
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU;
+    p.push(lump(6 + (i % 3), Math.sin(a) * 43, 3.5, Math.cos(a) * 43, 1.2, 0.7, 1, [0xd9d2c3, 0xc9c0ae, 0xe6dfd0][i % 3]));
+  }
+  // A lily pad with a flower, and a tuft of reeds at the back.
+  p.push(cyl(9, 9, 0.8, -18, 4.2, -14, 0x5fae55, 18));
+  p.push(lump(3, -18, 6, -14, 1, 0.8, 1, 0xff9ec4));
+  p.push(cyl(7, 7, 0.8, 22, 4.2, 10, 0x6cbb5c, 16));
+  for (const [x, z, h] of [[26, -30, 26], [31, -24, 20], [20, -34, 22]]) {
+    p.push({ g: new THREE.CylinderGeometry(0.8, 1.1, h, 5).translate(0, h / 2, 0), m: mat(x, 3, z, 1, 1, 1, 0.08), color: 0x5fa34c });
+    p.push({ g: new THREE.CapsuleGeometry(2.2, 6, 3, 8).translate(0, h - 6, 0), m: mat(x, 3, z, 1, 1, 1, 0.08), color: 0x8a5632 });
+  }
+  return p;
+}
+
+// A quiet green plot inside a white picket fence, with a little tree at the back.
+function graveyard() {
+  const p = [];
+  p.push(box(144, 1.4, 94, 0, 0.7, 0, 0x5aa65a));
+  fence(p, 148, 98, 0xf4f1e6);
+  p.push(cyl(3, 3.8, 30, -60, 15, -36, 0x8a5d39, 8));
+  p.push(lump(17, -60, 38, -36, 1, 0.85, 1, 0x4f9d4f));
+  p.push(lump(12, -50, 33, -30, 1, 0.8, 1, 0x5fae55));
+  for (const [x, z, c] of [[62, -38, 0xffffff], [-64, 38, 0xffd84a], [64, 36, 0xff9ec4]]) {
+    p.push(lump(5, x, 3, z, 1, 0.6, 1, 0x4fa551));
+    p.push(lump(2.2, x, 6, z, 1, 0.8, 1, c));
+  }
+  return p;
+}
+
+const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -268,6 +304,81 @@ class Sign {
   }
 }
 
+// ---- what lives in the nursery pond, and the graves ----
+
+let bits = null;
+function smallParts() {
+  if (bits) return bits;
+  bits = {
+    egg: new THREE.SphereGeometry(1, 10, 8),
+    jelly: new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.1, transparent: true, opacity: 0.6 }),
+    yolk: new THREE.MeshLambertMaterial({ color: 0x2b2f3a }),
+    tadBody: new THREE.SphereGeometry(1, 12, 8),
+    tadTail: new THREE.ConeGeometry(1, 1, 8).rotateX(Math.PI / 2).translate(0, 0, -0.5),
+    stone: merge([
+      { g: new THREE.BoxGeometry(18, 13, 5), m: mat(0, 6.5, 0), color: 0xc4c1b8 },
+      { g: new THREE.CylinderGeometry(9, 9, 5, 24), m: mat(0, 13, 0, 1, 1, 1, Math.PI / 2), color: 0xc4c1b8 },
+      { g: new THREE.BoxGeometry(22, 2.5, 9), m: mat(0, 1.2, 0), color: 0x9c998f },
+      { g: new THREE.BoxGeometry(14, 1.6, 16), m: mat(0, 0.8, 12), color: 0x6b8f4a },
+    ]),
+    stoneMat: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    flower: merge([
+      { g: new THREE.SphereGeometry(2.2, 8, 6), m: mat(0, 2, 0), color: 0xffffff },
+      { g: new THREE.SphereGeometry(1.1, 6, 5), m: mat(0, 3.2, 0.6), color: 0xffd84a },
+    ]),
+    plane: new THREE.PlaneGeometry(1, 1),
+  };
+  return bits;
+}
+
+// A clutch of frogspawn: clear jelly balls with a dark dot in each.
+function spawnClump(parent) {
+  const B = smallParts();
+  const g = new THREE.Group();
+  for (const [x, z] of [[0, 0], [3.2, 1], [-2.8, 1.8], [1, -3], [-1.5, -2.6]]) {
+    const e = new THREE.Mesh(B.egg, B.jelly); e.position.set(x, 4.6, z); e.scale.setScalar(2.2); g.add(e);
+    const y = new THREE.Mesh(B.egg, B.yolk); y.position.set(x, 5, z); y.scale.setScalar(0.8); g.add(y);
+  }
+  parent.add(g);
+  return g;
+}
+
+function tadpole(parent) {
+  const B = smallParts();
+  const m = new THREE.MeshLambertMaterial({ color: 0x3a4a3a });
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(B.tadBody, m); body.scale.set(2.8, 1.8, 3.4); g.add(body);
+  const tail = new THREE.Mesh(B.tadTail, m); tail.scale.set(1.2, 1.6, 7); tail.position.z = -2.6; g.add(tail);
+  g.userData = { tail, material: m };
+  parent.add(g);
+  return g;
+}
+
+// A headstone with the frog's face on the front.
+function headstone(parent, f) {
+  const B = smallParts();
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(B.stone, B.stoneMat));
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c4c1b8';
+  ctx.fillRect(0, 0, 64, 64);
+  paintFace(ctx, 32, 34, 24, f);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(B.plane, new THREE.MeshLambertMaterial({ map: tex }));
+  face.scale.set(14, 14, 1);
+  face.position.set(0, 12, 2.6);
+  g.add(face);
+  const flowers = new THREE.Group();
+  g.add(flowers);
+  g.rotation.x = -0.12;
+  g.userData = { tex, face, flowers, shown: 0 };
+  parent.add(g);
+  return g;
+}
+
 // One building on the meadow.
 export class BuildingView {
   constructor(b, parent, shadowMap) {
@@ -328,7 +439,9 @@ export class BuildingView {
   }
 
   // glow: 0 none, 1 "a frog could go here", 2 "this is where it will go", 3 chosen, 4 "no room"
-  update(b, t, dt, glow, residents = []) {
+  update(b, t, dt, glow, residents = [], sim = null) {
+    if (sim && b.built && KINDS[b.kind].brood) this.showBrood(b, sim, t);
+    if (sim && KINDS[b.kind].plots) this.showGraves(b, sim);
     if (this.built !== null && b.built && !this.built) this.pop = 0.5;
     this.built = b.built;
     this.site.visible = !b.built;
@@ -369,8 +482,71 @@ export class BuildingView {
     }
   }
 
+  // Eggs as frogspawn, tadpoles wriggling round the pond, tinted the colour they will be.
+  showBrood(b, sim, t) {
+    const brood = b.brood || [];
+    if (!this.brood) this.brood = [];
+    while (this.brood.length < brood.length) this.brood.push({ clump: spawnClump(this.group), tad: tadpole(this.group), hue: null });
+    const now = today(sim.town);
+    this.brood.forEach((v, i) => {
+      const e = brood[i];
+      v.clump.visible = !!e && now - e.laid < EGG_DAYS;
+      v.tad.visible = !!e && !v.clump.visible;
+      if (!e) return;
+      const a = e.spot * TAU;
+      if (v.clump.visible) v.clump.position.set(Math.cos(a) * 20, 0, Math.sin(a) * 20);
+      else {
+        // Round and round, a wriggle in the tail. A hungry tadpole goes slowly.
+        const speed = 0.4 + 0.6 * Math.min(1, e.fed * 2);
+        const ang = a + t * speed * (i % 2 ? 1 : -1), r = 14 + (i % 3) * 7;
+        v.tad.position.set(Math.cos(ang) * r, 4.8, Math.sin(ang) * r);
+        v.tad.rotation.y = -ang + (i % 2 ? 0 : Math.PI);
+        v.tad.userData.tail.rotation.y = Math.sin(t * 14 * speed + i) * 0.5;
+        const key = e.kid.hue;
+        if (v.hue !== key) {
+          v.hue = key;
+          v.tad.userData.material.color.setHSL(e.kid.hue / 360, Math.min(1, e.kid.sat / 100) * 0.5, Math.min(0.32, e.kid.light / 100 * 0.45));
+        }
+      }
+    });
+  }
+
+  // A headstone for each grave, with flowers on it once someone has visited.
+  showGraves(b, sim) {
+    const graves = b.graves || [];
+    if (!this.stones) this.stones = [];
+    const r = rect(b);
+    while (this.stones.length < graves.length) {
+      const i = this.stones.length;
+      const f = sim.frogs[graves[i]];
+      const st = headstone(this.group, f);
+      const p = plotSpot(b, i);
+      st.position.set(p.x - r.mx, 0, p.y - r.my - 6);
+      this.stones.push(st);
+    }
+    for (let i = 0; i < this.stones.length; i++) {
+      const st = this.stones[i];
+      st.visible = b.built && i < graves.length;
+      const f = sim.frogs[graves[i]];
+      const n = Math.min(3, (f && f.grave && f.grave.flowers) || 0);
+      if (st.userData.shown !== n) {
+        st.userData.shown = n;
+        const fl = st.userData.flowers;
+        fl.clear();
+        const B = smallParts();
+        for (let k = 0; k < n; k++) {
+          const m = new THREE.Mesh(B.flower, this.flowerMat || (this.flowerMat = new THREE.MeshLambertMaterial({ vertexColors: true })));
+          m.position.set(-5 + k * 5, 0.8, 9 + (k % 2) * 3);
+          fl.add(m);
+        }
+      }
+    }
+  }
+
   dispose(parent) {
     parent.remove(this.group);
+    for (const st of this.stones || []) { st.userData.tex.dispose(); st.userData.face.material.dispose(); }
+    for (const v of this.brood || []) v.tad.userData.material.dispose();
     this.ring.material.dispose();
     if (this.shadow) this.shadow.material.dispose();
     if (this.flies) this.flies.geometry.dispose();

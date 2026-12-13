@@ -126,6 +126,26 @@ export class Sound {
     this.tone({ type: 'triangle', f0: 900, f1: 300, dur: 0.6, vol: 0.08, vibrato: 60, vibRate: 9 });
   }
 
+  // A little ghost floats up: a squeaky wobbling "wooo" and a falling jingle.
+  ghost() {
+    if (!this.ready) return;
+    this.tone({ type: 'sine', f0: 520, f1: 980, dur: 0.9, vol: 0.09, vibrato: 40, vibRate: 7 });
+    [1568, 1319, 1047, 784].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.18, vol: 0.06, at: 0.75 + i * 0.12 }));
+  }
+
+  // A smack across the chops.
+  slap() {
+    if (!this.ready) return;
+    this.hiss({ f0: 2600, f1: 1400, dur: 0.09, vol: 0.45, q: 0.6 });
+    this.tone({ type: 'triangle', f0: 320, f1: 140, dur: 0.12, vol: 0.12 });
+  }
+
+  // Rising notes for a hatching or a new couple.
+  chime(high = 1) {
+    if (!this.ready) return;
+    [784, 988, 1175, 1568].forEach((f, i) => this.tone({ type: 'triangle', f0: f * high, dur: 0.22, vol: 0.07, at: i * 0.09 }));
+  }
+
   // "Rib-bit": two buzzy bursts, the second a little higher.
   croak(pitch = 1, vol = 1) {
     if (!this.ready || vol <= 0.02) return;
