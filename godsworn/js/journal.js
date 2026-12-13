@@ -241,6 +241,8 @@ GW.journal = (function () {
     const pockets = [];
     if (st.items.cake) pockets.push(st.items.cake + " honey cake" + (st.items.cake > 1 ? "s" : ""));
     if (st.items.book) pockets.push(st.items.book + " library book" + (st.items.book > 1 ? "s" : ""));
+    if (st.picks) pockets.push("a set of lock picks");
+    for (const id in st.keys || {}) if (st.keys[id] >= st.day && GW.cast.byId[id] && !GW.cast.byId[id].dead) pockets.push(GW.cast.byId[id].first + "'s room key");
     if (pockets.length) me.appendChild(h("div", "week", "In your pockets: " + pockets.join(", ") + "."));
     for (const k in GW.bonds.FAVOURS) {
       const f = GW.bonds.favour(k);

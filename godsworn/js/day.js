@@ -231,14 +231,6 @@ GW.day = (function () {
     GW.state.hearts.searched[id] = GW.state.day;
     let bell = null, lines = null;
     GW.fx.play("door");
-    // letting yourself in with their key: somebody in the corridor may still wonder
-    const w = quiet ? null : GW.blood.watchers([], 6);
-    if (w && w.students.length && Math.random() < 0.5) {
-      const ws = GW.cast.byId[w.students[0]], b = GW.talk.bond(id);
-      b.trust = GW.clamp((b.trust || 0) - 3, -10, 10); b.aff = GW.clamp(b.aff - 2, -10, 10);
-      GW.bonds.note(id, ws.first + " saw you go into their room on day " + GW.state.day + ".");
-      first = ws.first + " looks up as you turn the key. You nod, as if you'd been asked to fetch something.";
-    }
     behindFade(() => { lines = GW.hearts.search(id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card(s.first + "'s room", (first ? [first] : []).concat(lines, bell ? [withBell("Twenty minutes gone.", bell)] : [])));
   }
   // a locked door, and what you can do about it

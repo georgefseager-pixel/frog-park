@@ -48,6 +48,34 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Locks, quiet corners and a school that carries on (tenth playtest)
+
+- **Every door in the dormitory is its own door.** Walk up to a name: knock if they're in, listen at night, slide a knife
+  under it. When they're out the room is **locked**. You get in with their key (lifted from their pocket on a Guile check,
+  good for two days; a lover's door is open to you) or with lock picks (from someone sly who trusts you, or bent from a
+  cloak pin once your Guile is 25) and a Guile roll, ten minutes on your knees, with whoever is in the corridor watching.
+- **Walk with me.** Someone who likes and trusts you enough will follow where you lead, through doors, until the next bell
+  or until you send them back. What you do with them is up to you. Near-strangers say no; after curfew almost everyone does.
+- **Out of sight.** The corners you'd hide a body in are marked "out of sight" on the clock: there only someone close can
+  see. Proctors are away from their posts about four bells in ten. Under the library is **the undercroft**, where nobody is
+  posted and nobody goes. After curfew, picks will get you into the locked buildings, which are empty until dawn.
+- **Group talk.** The cards at the top are buttons: tap one to turn to that person, without a second round of hellos. One
+  introduction covers everyone present you haven't met. "To all of them…" tells a story, cracks a joke, asks what the talk
+  is, or raises a cup at table. The camera keeps out of walls, and toasts sit below the cards.
+- **Truants.** Some students skip lessons (the reckless often, the bookish never, and most have one lesson they hate).
+  They say so when you talk to them, and you can ask, promise silence, threaten, or inform.
+- **Things happen while you're busy** (`js/idle.js`). Studying seats you at a desk; meals take a quarter of an hour; sitting
+  a while, practising, writing at your desk and copying from the herbals can each turn up an event: something overheard, a
+  dropped letter, a proctor asking why you're idle, a note under your door, a correction from the Master-at-Arms.
+- **Opinions follow from what you do.** Tell someone a secret and they judge you by whose it was. Walk free from an inquest
+  and the year still decides for itself: the dead one's friends and House turn on you, their rivals warm, the rest grow
+  wary. Being caught thieving, informing, or threatening someone over curfew or truancy gets about like any other deed.
+- **The ring.** A death at drill goes straight to an inquest, with the Master-at-Arms giving his view of whether it was a slip.
+  Duels now show your opponent, and the lesson join zones are wider.
+- **Finding your way.** Each quad door has a name board, coloured banners with an emblem and a lantern in the same colour;
+  a finger-post stands near the statue.
+- **People come up to you more often**, with more reasons: small talk, news, envy of your standing, a favour to ask.
+
 ## Company, betrayal and a year full of different people (ninth playtest)
 
 - **Everyone looks different.** Ten cuts of dress (issued robe, house-colour robe, pale robe, belted gown, short coat and
@@ -531,6 +559,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
 | `js/say.js` | The words: varied lines for you and for them, what each student calls you, your cousins' places in the family, what's on each student's mind, where-and-when remarks, and what bystanders put in |
+| `js/idle.js` | Things that happen while you're doing something else: sitting, eating, practising, at your desk, at the herbals. |
 | `js/now.js` | The day at a glance: tap the clock for what's next, what's hanging over you, who's looking for you, the day's bells and what's coming |
 | `js/court.js` | The court: the case, the balance and the verdict at the top of the screen during an inquest or trial |
 | `js/who.js` | Who's who: profile cards at the top of the screen for the people in a conversation or an event |

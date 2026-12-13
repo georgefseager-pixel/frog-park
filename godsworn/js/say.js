@@ -136,8 +136,8 @@ GW.say = (function () {
       cunning:   { cold: ["{you}. What are you selling?", "I know what you want. The answer's no."], plain: ["{you}. What have you heard?", "Ah. And what does {you} want today?"], warm: ["{you}. Good. I've three things to tell you and two of them are true.", "Just who I wanted. Stand closer, this isn't for the cloister."] },
       cheerful:  { cold: ["Oh. It's you. Well, the day can't all be good.", "{you}. I'm trying to be in a good mood. Don't."], plain: ["Morning, {you}! Or whatever it is!", "{you}! Nobody's died today. That I know of."], warm: ["{you}! Best thing I've seen since breakfast, and breakfast was grey.", "There you are! Come on, come on, I've news and none of it matters."] },
       timid:     { cold: ["I— I haven't done anything.", "Please. I was just standing here."], plain: ["Oh! {you}. You startled me.", "H-hello, {you}."], warm: ["Oh, it's you. Good. I can breathe.", "{you}. Thank the gods. Will you stand here a while?"] },
-      ambitious: { cold: ["{you}. I haven't time for you.", "If you've come to slow me down, you needn't have walked so far."], plain: ["{you}. Seen the board?", "Quick, then. What is it?"], warm: ["{you}. Good. I want your eye on something.", "There you are. I've been thinking about the two of us and the board."] },
-      pious:     { cold: ["The gods see what you do, {you}.", "I've prayed for patience today. Don't spend it."], plain: ["Gods keep you, {you}.", "{you}. Were you at chapel? I didn't see you."], warm: ["Gods keep you, {you}. I asked them to, this morning.", "{you}. I lit a candle for you at chapel. I hope you don't mind."] },
+      ambitious: { cold: ["{you}. I haven't time for you.", "If you've come to waste my time, don't."], plain: ["{you}. Seen the board?", "Quick, then. What is it?"], warm: ["{you}. Good. I want your eye on something.", "There you are. I've been thinking about the two of us and the board."] },
+      pious:     { cold: ["The gods see what you do, {you}.", "I prayed for patience this morning. Don't try it."], plain: ["Gods keep you, {you}.", "{you}. Were you at chapel? I didn't see you."], warm: ["Gods keep you, {you}. I asked them to, this morning.", "{you}. I lit a candle for you at chapel. I hope you don't mind."] },
       reckless:  { cold: ["{you}. Here for a fight? Say yes.", "Oh, it's you. Bored already."], plain: ["{you}! Do something stupid with me.", "There you are. Dare you to something. I'll think of what."], warm: ["{you}! Good, I was about to do something I'd regret alone.", "There you are! I've an idea. You'll hate it. Come on."] },
       bookish:   { cold: ["I'm reading.", "{you}. I've lost my place now."], plain: ["Hm? Oh. {you}. One moment— no, go on.", "{you}. Did you know this place has burned down twice?"], warm: ["{you}! I found something in the stacks. You have to hear it.", "Oh good, it's you. I've been saving a fact."] },
       charming:  { cold: ["{you}. How brave of you to come over.", "Oh, {you}. And the day was going so nicely."], plain: ["{you}. You look almost rested. Who is she? Or he?", "Well, hello. Do sit. Or stand handsomely."], warm: ["{you}, darling. I've been starved for decent company.", "There you are. Everyone else here is furniture."] },
@@ -166,7 +166,7 @@ GW.say = (function () {
       ally: {
         meet: "There you are! The fifth of us. I'm {full}; we met once at a funeral, you were sick on a hound. Listen: the other houses want us at each other's throats. Let's not oblige them, {you}.",
         cold: ["{you}. We're meant to be on the same side. Remember?", "I defended you at table yesterday. I'm starting to wonder why.", "Whatever you're doing, {you}, the rest of us pay for it."],
-        plain: ["{you}. Any trouble today? Tell me first, not the proctors.", "Five of us came. I'd like five of us to leave. Help me with that.", "Have you seen the others? I try to count us at every bell."],
+        plain: ["{you}. Any trouble today? Tell me first, not the proctors.", "Five of us came and I want five of us to go home. Help me with that.", "Have you seen the others? I try to count us at every bell."],
         warm: ["{you}! Good. Sit with the family tonight; I've saved the end of the bench.", "If anyone lays a hand on you, {you}, they've laid it on all of us. I've said so, loudly.", "I had a letter from home. I'll read you the kind parts."],
         small: ["Aunt sent a cheese. It arrived as a smell. I'm sharing it anyway; come by.", "I've been writing down everyone who's wronged a Halloran. I'll send the list home when the year's over.", "Do you remember the orchard at home? Forty-one trees. I count them when I can't sleep.", "The Morrows hunt as a pack. We could learn from that, {you}, the five of us."],
         bye: ["Stay where I can find you, {you}.", "Mind yourself. That's a family order."],
@@ -222,7 +222,7 @@ GW.say = (function () {
         trait: {
           proud: ["“Your house held its ground when mine was selling horses. It shows in you.”", "“You've never once looked down in this place. I don't know how you do it.”"],
           cruel: ["“People are afraid of you. Don't pretend you don't enjoy it; you've earned it.”", "“You've the sharpest tongue in the year. I'm glad it's not pointed at me.”"],
-          kind: ["“You're the only person here who asks how anyone is and waits for the answer.”", "“Half the first-years would have gone home in a box without you. They know it.”"],
+          kind: ["“You're the only person here who asks how anyone is and waits for the answer.”", "“Half the first-years would have gone home in a box without you.”"],
           cunning: ["“You're three moves ahead of the rest of us. I can't keep up.”", "“Nobody here plays this place as well as you. I'm taking notes.”"],
           cheerful: ["“I like hearing you laugh. Nobody else here does it.”", "“I don't know how you're still smiling. It's the bravest thing I've seen here.”"],
           timid: ["“It takes more nerve to be frightened and still turn up. You turn up every day.”", "“You notice things the loud ones miss.”"],
@@ -230,10 +230,10 @@ GW.say = (function () {
           pious: ["“If the gods favour anyone here, it's you. They'd be fools not to.”", "“You're the only one whose prayers I'd trust to be heard.”"],
           reckless: ["“You went up the bell-tower ledge on a dare. I couldn't have watched, let alone climbed.”", "“You're the only one here having any fun. The rest of us are too scared.”"],
           bookish: ["“You've read more than the masters. I think they know it.”", "“When you explain a thing, I understand it. Orrin's had a month and failed.”"],
-          charming: ["“You could talk the mask off a proctor.”", "“The whole hall leans toward you when you speak. I've watched it happen.”"],
+          charming: ["“You could talk the mask off a proctor.”", "“The whole hall goes quiet when you speak.”"],
           brooding: ["“You see this place for what it is. Everyone else is pretending.”", "“You think more than the rest of the year put together.”"],
-          honest: ["“You're the one person here whose word I'd take without a witness.”", "“You've never lied to me. Do you know how rare that is in this place?”"],
-          watchful: ["“Nothing gets past you. I feel safer with you about.”", "“You knew about the bell before anyone. You always know.”"],
+          honest: ["“You're the one person here whose word I'd take without a witness.”", "“You've never lied to me. Nobody else here can say that.”"],
+          watchful: ["“Nothing gets past you. I feel safer with you about.”", "“You knew about the bell before anyone did.”"],
         },
         skill: {
           blade: ["“I watched you at the drill. The Master-at-Arms stopped correcting you a week ago.”", "“You've the best wrist in the year. I'd not want to meet it in the ring.”"],
@@ -248,7 +248,7 @@ GW.say = (function () {
       mock: {
         any: ["“Did your house pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”",
           "“They sent you to represent the house? Was the dog busy?”", "“I'd insult your wits, but I see you've come unarmed.”", "“You've the look of someone who's just remembered their own name.”",
-          "“Do you practise that expression, or is it how the face fell?”", "“I hear your family motto is ‘Sorry about {first}’.”", "“You walk like a man carrying his own coffin. Wise, here.”",
+          "“Do you practise that expression, or is it how the face fell?”", "“I hear your family motto is ‘Sorry about {first}’.”", "“You walk like a man carrying his own coffin.”",
           "“House {house} must be so proud. Or so I assume; none of them will say.”", "“Don't frown. You'll confuse the two thoughts you've got.”", "“Every year needs someone to come last. Thank you for your service.”"],
         trait: {
           proud: ["“All that pride and nothing under it but a name. A second-hand one.”", "“Chin any higher and you'll drown when it rains.”"],

@@ -377,6 +377,12 @@ After "I don't understand the accident mechanic in duels, or how it relates to t
 - Group conversations (bystanders, companions on approach, turn to, story); curfew options.
 - "Use them": walk away alone (and the lured kill), copy work, inform. Standing made live and competitive.
 
+### Tenth playtest pass ✅
+- Per-door dormitory prompts; locked rooms (keys, picks, Guile); night break-ins; the undercroft; "out of sight" corners; absent proctors.
+- Walk-with-me replaces the lure; copying removed. Group talk: tap cards to turn, group introductions, whole-company options, camera and toast fixes.
+- Truants. `idle.js`: events during study, meals, sitting, practice, desk. Opinion gaps (secrets told, inquest aftermath, thief/informer deeds).
+- Ring deaths go to an immediate inquest; duel staging; quad signage; more approaches; dialogue reworded plainer.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.
