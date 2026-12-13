@@ -109,7 +109,7 @@ GW.day = (function () {
   function borrowBook() {
     const st = GW.state;
     if (st.borrowed === st.day) return card("The library", ["Proctor Vane looks at you, then at the ledger, then at you again. One book a day."]);
-    if (st.items.book >= 2) return card("The library", ["“Return what you have first, Halloran.” Or give them away; the ledger doesn't say to whom."]);
+    if (st.items.book >= 2) return card("The library", ["“Return what you have first, " + GW.year.houseName() + ".” Or give them away; the ledger doesn't say to whom."]);
     st.borrowed = st.day; st.items.book++;
     card("The library", ["You sign the ledger under a long column of names. Proctor Vane stamps a slim book of verse and slides it across without a word.", "Something to give to someone who'd like it."]);
   }
@@ -222,8 +222,10 @@ GW.day = (function () {
     }
     if (block === B.dawn) {
       S().tally();
-      notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.cast.students.length + 1) + ".");
+      notes.push("The Standing is redrawn: you are " + ordinal(S().myRank()) + " of " + (GW.state.board.order || []).length + ".");
     }
+    // the terms: a trial on the last afternoon, the cull (or graduation) at the dawn after
+    GW.year.onBell(block);
     const lesson = S().myLesson(st.day, block);
     if (lesson) { const sub = S().SUBJECT[lesson]; notes.push(sub.name + ", in " + S().PLACE_NAMES[sub.place] + "."); }
     if (block === B.curfew) api.clearRooms(quiet ? 900 : 300);
@@ -271,7 +273,7 @@ GW.day = (function () {
     const sub = S().SUBJECT[lesson], since = st.minutes - GW.BELLS[block].at;
     if (since > S().SHUT) {
       setMode("card");
-      GW.ui.openCard(sub.name, ["The master doesn't look up. “Too late, Halloran. Absent is noted.”"], { onEnd: () => setMode("play") });
+      GW.ui.openCard(sub.name, ["The master doesn't look up. “Too late, " + GW.year.houseName() + ". Absent is noted.”"], { onEnd: () => setMode("play") });
       return;
     }
     const late = since > S().LATE;
@@ -282,7 +284,7 @@ GW.day = (function () {
     if (spot) GW.player.hold(pose, spot);
     GW.cam.snap();
     const lines = INTRO[lesson].slice();
-    if (late) lines.unshift("You slip in late. Every mask in the room turns to look at you, then the master's does. “Halloran. How good of you.”");
+    if (late) lines.unshift("You slip in late. Every mask in the room turns to look at you, then the master's does. “" + GW.year.houseName() + ". How good of you.”");
     setMode("card");
     GW.ui.openCard(sub.name, lines, { onEnd: () => {
       setMode("lesson");
@@ -332,7 +334,7 @@ GW.day = (function () {
   }
   function study() {
     const st = GW.state;
-    if (GW.clock.hours() >= 21) return card("The library", ["Proctor Vane is snuffing the candles. “We close at the curfew bell, Halloran. Not long now.”"]);
+    if (GW.clock.hours() >= 21) return card("The library", ["Proctor Vane is snuffing the candles. “We close at the curfew bell, " + GW.year.houseName() + ". Not long now.”"]);
     if (st.studied !== st.day) { st.studied = st.day; st.studyHours = 0; }
     const gain = st.studyHours < 2 ? 2 : 1;      // the third hour of a day sinks in less
     st.studyHours++;
@@ -371,13 +373,13 @@ GW.day = (function () {
     const v = GW.bonds.call("vouch");
     const lines = ["A lantern swings up into your face."];
     if (v && v.kept) {
-      lines.push("“Out of bounds, Halloran.” Before you can answer, " + v.st.full + " is there, sleepy and cross: you were with them, they lost track of the time, it won't happen again.",
+      lines.push("“Out of bounds, " + GW.year.houseName() + ".” Before you can answer, " + v.st.full + " is there, sleepy and cross: you were with them, they lost track of the time, it won't happen again.",
         "The mask looks from one of you to the other for a long moment. “Bed. Both of you.” Nothing is noted.");
     } else {
       GW.state.merit -= 8;
-      if (v) lines.push("“Out of bounds, Halloran.” You give " + v.st.first + "'s name. They fetch " + v.st.first + ", who has never seen you after curfew in " + (v.st.gender === "f" ? "her" : v.st.gender === "m" ? "his" : "their") + " life.",
+      if (v) lines.push("“Out of bounds, " + GW.year.houseName() + ".” You give " + v.st.first + "'s name. They fetch " + v.st.first + ", who has never seen you after curfew in " + (v.st.gender === "f" ? "her" : v.st.gender === "m" ? "his" : "their") + " life.",
         "“Noted.” −8 merit.");
-      else lines.push("“Out of bounds, Halloran.” The mask doesn't move when it speaks. “Noted.” −8 merit.");
+      else lines.push("“Out of bounds, " + GW.year.houseName() + ".” The mask doesn't move when it speaks. “Noted.” −8 merit.");
     }
     if (GW.state.blood.knife === "carried") {
       GW.state.blood.knife = "trunk";

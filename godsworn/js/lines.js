@@ -827,3 +827,53 @@ GW.lines.director = {
   betrayedTestified: "{full} has been to the proctors. Everything you told {them}, and everything {first} guessed. They'll be calling the bell again soon.",
   betrayedSold: "{full} has been talking. The secrets you traded in confidence are all round the year. People look at you differently at supper.",
 };
+
+// ============================================================
+// Phase 7: the year (terms, trials, the cull, graduation, endings)
+// ============================================================
+GW.lines.year = {
+  trialOpen: [
+    "The Provost stands on the plinth of the Unseeing, and the whole year stands in the quad below. “The first trial. Choose the thing you are best at, and be better at it than everyone else. At dawn, the {n} of you at the bottom of the Standing go home.”",
+    "The Provost again, on the plinth, in the cold. “The second trial. Some of you have learned something this term. Some of you have only learned to be afraid. The {n} at the bottom go home at dawn.”",
+    "The last trial. The Provost doesn't climb the plinth this time; he walks along the front row, looking at faces. “Tomorrow one of each house goes home as its heir, and the rest go home as whatever they are. Make it count.”",
+  ],
+  trialAside: "You stand aside. Thirty-odd heads turn to watch you do it.",
+  trialTop: "First: {a}. Second: {b}. Third: {c}.",
+  cullWarn: "At dawn the term ends, and the bottom {n} of the Standing are sent home.",
+  lastWarn: "At dawn the year is over, and the heirs are named.",
+  cullOpen: "This morning the board in the quad has a line ruled under it in red. Below the line:",
+  cullAfter: "Their trunks go down the hill before breakfast. Nobody waves. You are {rank} of {n}. A new term begins today: {term}.",
+  cullYou: "Your trunk is already packed when you get back to your room. Someone has done it for you, neatly. The gate closes behind you exactly as it opened.",
+  cullNews: "Culled at the end of term, and sent home: {names}.",
+  gradOpen: "The year is called to the Great Hall one last time. No masks today. The Provost reads the heirs' names, one house at a time, and does not hurry.",
+  noHeir: "nobody. None of its five are left to send.",
+  ending: {
+    heir: { title: "Heir", text: "You go home as the heir of House {house}. Your cousins stand behind you in the carriage yard, smiling in the way heirs' cousins smile. Whatever it cost, it's yours now, and the Academy has taught you exactly how to keep it." },
+    spare: { title: "Spare", text: "You go home alive, which is more than some can say. Not as the heir: that's {h}. A spare, in a house that now has one more than it needs. You know a good deal more than you did about what happens to those." },
+    culled: { title: "Culled", text: "Below the red line. Sent home in the first carriage of the morning, with your trunk and your name and nothing else. House {house} will be very polite about it, to your face." },
+  },
+  epi: {
+    kills: "By your hand: {names}.",
+    unfoundAll1: "Nobody ever found the body.",
+    unfoundAll: "Nobody ever found the bodies.",
+    unfound1: "One was never found.",
+    unfound: "{n} were never found.",
+    accident: "The book calls {n} of them misadventure.",
+    open: "{n} still open.",
+    clean: "You killed nobody. At Godsworn that is its own kind of distinction.",
+    lover: {
+      home: "{l} goes home with you, and says {they}'d do it all again. Probably {they} would.",
+      culled: "{l} writes to you, for a while. Then less.",
+      dead: "{l} watched from a window, and hasn't said a word about you since.",
+    },
+    loverLost: "{l}, whom you loved, is on the Tally Stone.",
+    exes: "{n}, none of them sorry to see the back of you.",
+    sworn: "Sworn to you, to the end: {names}.",
+    sold: "Sold you out: {names}.",
+    secretsKept: "You carry {n} out of the Academy. Nobody else need ever know.",
+    secretsBuried: "You took {n} to the grave.",
+    ruined: "You ruined {n} with what you knew.",
+    kin: "Of your {n} cousins,",
+    year: "Of the {n} sworn this year, {left} go home with their names; {stone} on the Tally Stone, and {home} sent home early.",
+  },
+};

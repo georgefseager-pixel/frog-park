@@ -301,3 +301,42 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 .person .secret { font-size: 14px; font-style: italic; color: #d9b36a; margin-top: 3px; line-height: 1.35; }
 .me .rep { margin-top: 8px; font-size: 16px; font-style: italic; }
 
+
+/* ---------- At the gate: who you are ---------- */
+#create { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
+#create .cpanel {
+  pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; height: 56%;
+  display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(16, 13, 18, 0.8), rgba(13, 11, 15, 0.96) 14%);
+  border-top: 1px solid rgba(201, 163, 90, 0.35); padding: 0 calc(12px + var(--safe-r)) calc(10px + var(--safe-b)) calc(12px + var(--safe-l));
+}
+@media (orientation: landscape) {
+  #create .cpanel { left: auto; top: 0; width: 52%; height: auto; border-top: none; border-left: 1px solid rgba(201, 163, 90, 0.35); padding-top: calc(6px + var(--safe-t)); }
+}
+#create .ctabs { display: flex; gap: 4px; padding: 8px 0 6px; }
+#create .ctabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 2px; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bone-dim); }
+#create .ctabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+#create-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 2px 8px; }
+#create .cfoot { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(230, 220, 203, 0.1); }
+#create-sum { flex: 1; font-size: 13px; line-height: 1.3; font-style: italic; }
+#btn-gate { flex: none; background: rgba(201, 163, 90, 0.16); border: 1px solid var(--gold); color: var(--bone); padding: 11px 18px; font-size: 17px; border-radius: 3px; }
+#create .clabel { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin: 10px 0 6px; }
+#create .crow-name { display: flex; gap: 8px; }
+#create input { flex: 1; min-width: 0; font-family: var(--serif); font-size: 22px; color: var(--bone); background: rgba(230, 220, 203, 0.06); border: 1px solid rgba(230, 220, 203, 0.25); border-radius: 3px; padding: 8px 10px; -webkit-user-select: text; user-select: text; }
+#create button.small { background: none; border: 1px solid rgba(230, 220, 203, 0.25); border-radius: 3px; padding: 8px 12px; font-size: 15px; font-style: italic; }
+#create .cnote { font-size: 15px; font-style: italic; color: var(--bone-dim); line-height: 1.4; margin: 12px 0 0; }
+#create .copt { display: block; width: 100%; text-align: left; background: rgba(230, 220, 203, 0.04); border: 1px solid rgba(230, 220, 203, 0.1); border-left: 3px solid var(--gold); border-radius: 3px; padding: 9px 11px; margin: 0 0 7px; }
+#create .copt.on { background: rgba(201, 163, 90, 0.14); border-color: rgba(201, 163, 90, 0.6); }
+#create .cname { font-size: 19px; }
+#create .cmotto { font-size: 14px; font-style: italic; color: var(--bone-dim); }
+#create .cabout { font-size: 14px; line-height: 1.35; color: var(--bone-dim); margin-top: 3px; }
+#create .cboon { font-size: 13px; color: var(--gold); margin-top: 4px; line-height: 1.3; }
+#create .cswatches, #create .cwords { display: flex; flex-wrap: wrap; gap: 8px; }
+#create .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(230, 220, 203, 0.2); padding: 0; }
+#create .sw.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201, 163, 90, 0.35); }
+#create .cw { background: rgba(230, 220, 203, 0.05); border: 1px solid rgba(230, 220, 203, 0.2); border-radius: 3px; padding: 7px 11px; font-size: 15px; }
+#create .cw.on { border-color: var(--gold); color: var(--gold); }
+#chronicle { margin-top: 18px; max-width: 26em; font-size: 14px; font-style: italic; color: var(--bone-dim); line-height: 1.5; }
+#chronicle .chead { font-style: normal; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+#standing-year { font-size: 14px; font-style: italic; color: var(--bone-dim); margin: 8px 0 2px; line-height: 1.4; }
+.rank.cull { box-shadow: inset 3px 0 0 #8e1f26; }
+.rank.cull .who::after { content: "  below the line"; color: #e0626a; font-size: 12px; font-style: italic; }

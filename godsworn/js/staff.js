@@ -216,6 +216,7 @@ GW.staff = (function () {
       if (close && api.whistle <= 0) { api.whistle = 18; GW.ui.toast(watcher.st.first + " whistles, low", "A lantern, coming your way."); GW.ui.buzz(30); }
       rate *= 0.6;
     }
+    if (GW.year.boon("nerve")) rate *= 0.75;
     // how sure they are that someone's out of bed (held still while you're reading or talking)
     if (oob && !out) return null;
     if (seenBy) {

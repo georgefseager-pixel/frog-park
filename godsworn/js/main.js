@@ -1,7 +1,7 @@
 // ============================================================
 // main.js — start-up, the game loop, and the flow between screens
 // ============================================================
-// Modes:  title -> arrival (the opening cards) -> play <-> card / talk / journal / menu
+// Modes:  title -> create (at the gate) -> arrival (the opening cards) -> play <-> card / talk / journal / menu
 //         / lesson (a mini-game) / busy (behind a fade)
 // The school day itself (doors, lessons, sleep, curfew) is in day.js.
 //
@@ -49,11 +49,15 @@
   GW.journal.init();
   GW.games.init();
   GW.day.init();
+  GW.year.init();
+  GW.create.init();
   GW.scene = scene; GW.camera = camera; GW.renderer = renderer;
   const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4();
   // the year's students, dealt from the save's seed, where they should be at
   // this hour. show: a place to show (behind the title) instead of yours
   function populate(show) {
+    GW.year.setup();                       // your house (and every line that names it), before the cast is dealt
+    GW.player.rebuild(GW.year.lookFor(GW.state.me));
     GW.cast.generate(GW.state.seed);
     GW.bonds.init();
     GW.blood.init();
@@ -175,6 +179,18 @@
     if (starting) return; starting = true;
     if (onPhone) goFull();
     GW.wipe();
+    GW.ui.show("title", false);
+    // at the gate: who you are
+    GW.create.open((me) => {
+      GW.state.me = me;
+      GW.state.skills = GW.year.startSkills(me);
+      arrive();
+    });
+  }
+  function arrive() {
+    const me = GW.state.me, H = GW.cast.HOUSE[me.house];
+    const cards = ARRIVAL.slice();
+    cards.splice(2, 0, me.first + " " + H.name + ". The fifth of your house sworn this year.\nFive came. One goes home as heir.");
     GW.ui.fade(true);
     setTimeout(() => {
       GW.ui.show("title", false);
@@ -184,7 +200,7 @@
       GW.player.place(p.x, p.z, p.yaw); GW.cam.snap();
       GW.input.clear();
       mode = "arrival";
-      GW.ui.openCard("", ARRIVAL, {
+      GW.ui.openCard("", cards, {
         scene: true,
         onEnd: () => {
           GW.state.arrived = true; GW.save();
@@ -292,6 +308,8 @@
       GW.player.update(dt, 0, 0, 0);
       GW.cam.title(time, camera);
       GW.input.takeLook(); GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeTap();
+    } else if (mode === "create") {
+      GW.create.update(dt, camera);
     } else if (mode === "arrival") {
       if (GW.input.takeTap() | GW.input.takeAct()) GW.ui.cardTap();
       GW.player.update(dt, 0, 0, GW.cam.yaw);
@@ -360,7 +378,7 @@
       GW.people.update(dt, time, GW.player, camera, frustum);
       if (GW.staff.update(dt, time, GW.player, camera) === "caught" && mode === "play") GW.day.caught();
     }
-    if (mode !== "title" && mode !== "arrival" && mode !== "ended") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
+    if (mode !== "title" && mode !== "arrival" && mode !== "ended" && mode !== "create") { GW.day.update(dt, camera); GW.blood.update(dt); GW.director.update(dt); }
     GW.ui.update(dt);
     const focus = mode === "title" ? scene.position : GW.player.pos;
     GW.sky.update(GW.clock.hours(), focus, camera);

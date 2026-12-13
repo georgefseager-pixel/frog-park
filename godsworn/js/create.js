@@ -1,0 +1,171 @@
+// ============================================================
+// create.js — at the gate: who you are
+// ============================================================
+// Four choices, on one panel under (or beside) a turning view of yourself:
+//   Name   what your lover and your sworn friends will call you (everyone
+//          else calls you by your house)
+//   House  which of the eight you were born to: their colours, their head
+//          start, and who they're at odds with
+//   Look   skin, hair, eyes, dress and build
+//   God    your patron, for a head start in one skill and a boon
+// GW.create.open(onDone) shows it; onDone(me) is called with the choices.
+
+GW.create = (function () {
+  const api = {};
+  const STEPS = ["name", "house", "look", "god"];
+  let el = {}, me = null, step = "name", onDone = null, spin = 0, dirty = false, wait = 0;
+
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function randomName() {
+    const N = GW.cast.NAMES, pool = N.f.concat(N.m, N.n);
+    return pick(pool);
+  }
+
+  api.init = function () {
+    for (const id of ["create", "create-body", "create-sum", "btn-gate"]) el[id] = document.getElementById(id);
+    for (const b of document.querySelectorAll("#create .ctabs button")) b.addEventListener("click", () => { step = b.getAttribute("data-step"); render(); });
+    el["btn-gate"].addEventListener("click", () => {
+      const i = STEPS.indexOf(step);
+      if (i < STEPS.length - 1) { step = STEPS[i + 1]; render(); return; }
+      finish();
+    });
+  };
+
+  api.open = function (done) {
+    onDone = done;
+    me = { first: randomName(), house: "halloran", god: "bellwarden", look: Object.assign({}, GW.year.DEFAULT_LOOK) };
+    step = "name"; spin = 0;
+    GW.setMode("create");
+    GW.ui.show("create", true);
+    GW.player.place(0, 17, Math.PI);
+    dirty = true; wait = 0;
+    render();
+  };
+  api.me = () => me;
+
+  function finish() {
+    const n = (document.getElementById("cname") || {}).value;
+    if (n !== undefined) me.first = clean(n) || me.first;
+    GW.ui.show("create", false);
+    GW.camera.clearViewOffset();
+    const done = onDone; onDone = null;
+    done(JSON.parse(JSON.stringify(me)));
+  }
+  const clean = (s) => String(s || "").replace(/[^\p{L}\p{M}' -]/gu, "").trim().slice(0, 14);
+
+  // ---------- The panel ----------
+  function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function render() {
+    for (const b of document.querySelectorAll("#create .ctabs button")) b.classList.toggle("on", b.getAttribute("data-step") === step);
+    const body = el["create-body"];
+    body.innerHTML = "";
+    ({ name: nameStep, house: houseStep, look: lookStep, god: godStep })[step](body);
+    body.scrollTop = 0;
+    el["btn-gate"].textContent = step === "god" ? "Through the gate" : "Next";
+    summary();
+  }
+  function summary() {
+    const H = GW.cast.HOUSE[me.house], g = GW.year.god(me.god), sk = GW.year.startSkills(me);
+    el["create-sum"].textContent = me.first + " " + H.name + (g ? " · sworn to " + g.name : "") + " · " +
+      GW.cast.SKILLS.map(k => GW.school.SKILL_NAMES[k] + " " + sk[k]).join(", ");
+    el["create-sum"].style.color = H.css;
+  }
+  function nameStep(body) {
+    body.appendChild(h("div", "clabel", "Your name"));
+    const row = h("div", "crow-name");
+    const input = h("input"); input.id = "cname"; input.maxLength = 14; input.value = me.first;
+    input.setAttribute("autocomplete", "off"); input.setAttribute("autocapitalize", "words"); input.setAttribute("spellcheck", "false");
+    input.addEventListener("input", () => { const v = clean(input.value); if (v) { me.first = v; summary(); } });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { input.blur(); } });
+    row.appendChild(input);
+    const again = h("button", "small", "Another");
+    again.addEventListener("click", () => { me.first = randomName(); input.value = me.first; summary(); });
+    row.appendChild(again);
+    body.appendChild(row);
+    body.appendChild(h("p", "cnote", "The year will call you by your house. Your name is for the people you let close: a lover, a sworn friend."));
+  }
+  function houseStep(body) {
+    for (const H of GW.cast.HOUSES) {
+      const b = h("button", "copt" + (me.house === H.id ? " on" : ""));
+      b.style.borderLeftColor = H.css;
+      const t = h("div", "cname", H.name); t.style.color = H.css;
+      b.appendChild(t);
+      b.appendChild(h("div", "cmotto", "“" + H.motto + "”"));
+      b.appendChild(h("div", "cabout", H.about));
+      b.appendChild(h("div", "cboon", "A head start in " + GW.school.SKILL_NAMES[H.skill] + "." + feelings(H.id)));
+      b.addEventListener("click", () => { me.house = H.id; dirty = true; render(); });
+      body.appendChild(b);
+    }
+  }
+  function feelings(id) {
+    const warm = [], cool = [];
+    for (const o of GW.cast.HOUSES) { const f = GW.cast.feeling(id, o.id); if (f > 0) warm.push(o.name); if (f < 0) cool.push(o.name); }
+    return (warm.length ? " Friendly with " + GW.year.list(warm) + "." : "") + (cool.length ? " At odds with " + GW.year.list(cool) + "." : "");
+  }
+  function lookStep(body) {
+    const C = GW.cast, L = me.look;
+    const set = (k, v) => { L[k] = v; dirty = true; render(); };
+    const swatches = (label, keys, colour, k) => {
+      body.appendChild(h("div", "clabel", label));
+      const row = h("div", "cswatches");
+      for (const key of keys) {
+        const s = h("button", "sw" + (L[k] === key ? " on" : ""));
+        s.style.background = colour(key);
+        s.setAttribute("aria-label", label + " " + key);
+        s.addEventListener("click", () => set(k, key));
+        row.appendChild(s);
+      }
+      body.appendChild(row);
+    };
+    const words = (label, opts, k) => {
+      body.appendChild(h("div", "clabel", label));
+      const row = h("div", "cwords");
+      for (const [key, text] of opts) {
+        const s = h("button", "cw" + (L[k] === key ? " on" : ""), text);
+        s.addEventListener("click", () => set(k, key));
+        row.appendChild(s);
+      }
+      body.appendChild(row);
+    };
+    swatches("Skin", C.SKIN.map((_, i) => i), (i) => C.SKIN[i], "skin");
+    swatches("Hair", Object.keys(C.HAIR), (k) => C.HAIR[k], "hair");
+    words("Worn", [["tousled", "Tousled"], ["swept", "Swept"], ["crop", "Cropped"], ["tail", "Tied back"], ["long", "Long"]], "style");
+    swatches("Eyes", Object.keys(C.EYES), (k) => "radial-gradient(circle, " + C.EYES[k][0] + " 20%, " + C.EYES[k][1] + " 60%, " + C.EYES[k][2] + ")", "eye");
+    words("Dress", [["trousers", "Trousers"], ["skirt", "Hakama"]], "lower");
+    words("Build", GW.year.BUILDS.map((b, i) => [i, b.name]), "build");
+  }
+  function godStep(body) {
+    for (const id in GW.year.GODS) {
+      const g = GW.year.GODS[id];
+      const b = h("button", "copt" + (me.god === id ? " on" : ""));
+      b.appendChild(h("div", "cname", g.name.charAt(0).toUpperCase() + g.name.slice(1) + ", " + g.title));
+      b.appendChild(h("div", "cabout", g.about));
+      b.appendChild(h("div", "cboon", "+5 " + GW.school.SKILL_NAMES[g.skill] + ". " + g.boon));
+      b.addEventListener("click", () => { me.god = id; render(); });
+      body.appendChild(b);
+    }
+  }
+
+  // ---------- The view: you, turning slowly, in the gateway ----------
+  api.update = function (dt, camera) {
+    const [dx] = GW.input.takeLook();
+    GW.input.takeZoom(); GW.input.takeAct(); GW.input.takeMenu(); GW.input.takeTap();
+    spin = dx ? spin + dx * 0.012 : spin + dt * 0.25;
+    // rebuild the model a moment after the last change, not on every tap
+    if (dirty) { wait += dt; if (wait > 0.12) { dirty = false; wait = 0; GW.player.rebuild(GW.year.lookFor(me)); } }
+    const p = GW.player.pos;
+    GW.player.yaw = Math.PI + Math.sin(spin) * 0.9;
+    GW.player.idle(dt);
+    const far = innerWidth > innerHeight ? 3.6 : 4.4;          // upright, there's less room above the panel
+    camera.position.set(p.x, p.y + 1.25, p.z - far);
+    camera.lookAt(p.x, p.y + 0.9, p.z);
+    // the panel covers part of the screen: centre yourself in the rest
+    const W = innerWidth, H = innerHeight, panel = document.querySelector("#create .cpanel");
+    if (panel) {
+      const r = panel.getBoundingClientRect();
+      if (W > H) camera.setViewOffset(W, H, (W - r.left) / 2, 0, W, H);
+      else camera.setViewOffset(W, H, 0, (H - r.top) / 2, W, H);
+    }
+  };
+  return api;
+})();

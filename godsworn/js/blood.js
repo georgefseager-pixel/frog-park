@@ -74,6 +74,8 @@ GW.blood = (function () {
     for (const p of S().pending) p.live = false;          // a scene cut short by a reload is played again
   };
   api.alive = () => GW.cast.students.filter(st => !st.dead);
+  // gone from the year, but not dead: expelled, or culled
+  api.sentHome = (rec) => !!rec && (rec.how === "expelled" || rec.how === "culled");
   api.isDead = (id) => !!(GW.cast.byId[id] && GW.cast.byId[id].dead);
 
   // ---------- Who can see you ----------
@@ -235,11 +237,12 @@ GW.blood = (function () {
   }
 
   // ---------- Poison ----------
-  api.canBrew = () => GW.state.skills.lore >= 16 && GW.state.day - S().brewed >= 3 && S().poison < 1;
+  const brewAt = () => GW.year.boon("lore") ? 12 : 16;
+  api.canBrew = () => GW.state.skills.lore >= brewAt() && GW.state.day - S().brewed >= 3 && S().poison < 1;
   api.brew = function () {
     const s = S();
     if (s.poison >= 1) return L().brewHave;
-    if (GW.state.skills.lore < 16) return L().brewLore;
+    if (GW.state.skills.lore < brewAt()) return L().brewLore.replace("16", brewAt());
     if (GW.state.day - s.brewed < 3) return L().brewSoon;
     s.poison = 1; s.brewed = GW.state.day;
     return null;
@@ -252,10 +255,11 @@ GW.blood = (function () {
 
   // ---------- For the other systems ----------
   // sent home in disgrace: gone from the year, but nobody's dead
-  api.expel = function (id) {
+  // (or culled at the end of a term: how "culled")
+  api.expel = function (id, how) {
     const st = GW.cast.byId[id];
     if (!st || st.dead) return;
-    const rec = die(id, "expelled", null, { place: "gone" });
+    const rec = die(id, how || "expelled", null, { place: "gone" });
     rec.found = true;
     GW.people.remove(id);
     if (S().intent && S().intent.id === id) S().intent = null;
@@ -505,8 +509,8 @@ GW.blood = (function () {
       const was = s.where[key(c.day, c.block)] || [];
       if (c.accident) add(c.how === "ring" ? -30 : -20, L().ev[c.how === "ring" ? "ringAccident" : "fallAccident"]);
       if (c.how === "ring") add(10, L().ev.ring);
-      else if (c.how !== "poison" && was.indexOf(c.place) >= 0) add(15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
-      if (c.block === B().curfew && GW.state.wentOut === c.day && c.how !== "poison") add(12, L().ev.out);
+      else if (c.how !== "poison" && was.indexOf(c.place) >= 0) add(GW.year.boon("guile") ? 8 : 15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
+      if (c.block === B().curfew && GW.state.wentOut === c.day && c.how !== "poison") add(GW.year.boon("guile") ? 6 : 12, L().ev.out);
       const att = GW.state.attend[key(c.day, c.block)];
       if (att === "done" || att === "late") add(-40, L().ev.lesson);
       // food
@@ -592,7 +596,8 @@ GW.blood = (function () {
         c.alibi = { id: r.st.id, name: r.st.full, kept: r.kept };
         T.say(null, I.askAlibi.replace("{f}", r.st.first), () => T.say({ title: r.st.full, sub: "House " + GW.cast.house(r.st).name, css: GW.cast.house(r.st).css }, r.kept ? I.alibiKept : I.alibiFailed, () => choices()));
       } });
-      if (!c.alibi) for (const x of GW.hearts.swearers(c)) {
+      // (only if there's anything against you to answer)
+      if (!c.alibi && api.evidence(c, "me").some(e => e.w > 0)) for (const x of GW.hearts.swearers(c)) {
         const st = GW.cast.byId[x.id];
         opts.push({ label: "Ask " + st.first + " to swear you were together", fn: () => {
           const kept = GW.hearts.swears(x, c);
@@ -699,20 +704,8 @@ GW.blood = (function () {
 
   // ---------- The end of your year ----------
   api.end = function (how, c, killer) {
-    GW.setMode("ended");
-    GW.ui.show("hud", false); GW.ui.show("talk", false); GW.ui.show("game", false);
-    const E = L().ending[how] || L().ending.hanged, st = GW.state;
-    const kills = Object.keys(S().dead).filter(id => S().dead[id].by === "me" && S().dead[id].how !== "attempt" && S().dead[id].how !== "expelled").map(id => GW.cast.byId[id].full);
-    const friends = Object.keys(st.bonds).filter(id => st.bonds[id].aff >= 5 && !api.isDead(+id)).length;
-    const lines = [E.text.replace("{v}", c ? GW.cast.byId[c.victim].full : "").replace("{h}", killer ? killer.full : "")];
-    lines.push("Day " + st.day + " of the year. " + (st.board && st.board.order ? "Last drawn " + GW.day.ordinal(GW.school.myRank()) + " in the Standing." : ""));
-    if (kills.length) lines.push("By your hand: " + kills.join(", ") + ".");
-    lines.push(friends ? friends + (friends === 1 ? " friend" : " friends") + " to remember you." : "Nobody in particular to remember you.");
-    GW.ui.el("end-title").textContent = E.title;
-    GW.ui.el("end-text").textContent = lines.join("\n\n");
-    GW.ui.show("ending", true);
-    // the year is over: the save goes with it
-    try { localStorage.removeItem(GW.SAVE_KEY); } catch (e) { /* fine */ }
+    const E = L().ending[how] || L().ending.hanged;
+    GW.year.finish(how, E.title, E.text.replace("{v}", c ? GW.cast.byId[c.victim].full : "").replace("{h}", killer ? killer.full : ""));
   };
 
   // ---------- Each frame ----------
@@ -851,7 +844,7 @@ GW.blood = (function () {
   function duelResult(a, st, won) {
     const b = GW.talk.bond(st.id);
     if (won) {
-      GW.state.merit += 5;
+      GW.state.merit += GW.year.boon("blade") ? 10 : 5;
       b.aff = GW.clamp(b.aff - 2, -10, 10); b.fear = GW.clamp((b.fear || 0) + 2, 0, 10);
       if (has(st, "proud") || has(st, "reckless")) b.aff = GW.clamp(b.aff + 1, -10, 10);   // they respect it
     } else {
@@ -865,7 +858,7 @@ GW.blood = (function () {
     for (const x of crowd) { r.deed.known.push(x.id); GW.bonds.hear(x.id, r.deed, true); }
     const T = GW.talk;
     T.scene({});
-    T.say(null, (won ? L().duelWon : L().duelLost).replace(/\{s\}/g, st.first) + (won ? "  +5 merit." : "  −2 merit."), () => {
+    T.say(null, (won ? L().duelWon : L().duelLost).replace(/\{s\}/g, st.first) + (won ? "  +" + (GW.year.boon("blade") ? 10 : 5) + " merit." : "  −2 merit."), () => {
       if (!won) return closeScene();
       T.offer([
         { label: "Lower your blade", fn: () => closeScene() },

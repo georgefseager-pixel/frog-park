@@ -235,11 +235,46 @@ Decisions made on the way:
 
 *You judge:* does a run tell a story you'd retell?
 
-### Phase 7 — The year
+### Phase 7 — The year ✅
 - Character creation: name, house, look, patron god
 - Three terms with trials at the end of each, culls, and graduation
 - Endings that reflect what you did and who's left
 - New year, new seed: a different cast and different grudges
+
+Decisions made on the way:
+- **You make yourself at the gate.** Four steps on one panel, with you turning on the gravel
+  above it (drag to turn): a name (or *Another* for a random one), one of the eight houses, a
+  look (skin, hair, eyes, how you wear your hair, trousers or hakama, build) and a patron god.
+  The house's colours dress you; everything else is yours.
+- **Your house is your family.** Its four other heirs are your cousins and your rivals for the
+  one seat. You start with +4 in your house's skill, and every line that used to say
+  *Halloran* now names your house. Houses have feelings about each other (Ashgrave and Pell,
+  say, can't stand each other), and a student's first warmth towards you starts from what their
+  house thinks of yours. If you pick a house from the other section, you swap places with the
+  Hallorans, so your cousins always sit in your classes.
+- **Five gods, five small boons**, each tied to a skill (+5 to start): Vael the Iron Father
+  (blade: a duel you win is worth twice the merit), Ismene the Lamp (lore: you can brew poison
+  sooner), Sarth the Veiled (guile: evidence against you weighs less), Aune the Fair (grace:
+  everyone starts a little warmer), and the Bellwarden who does not sleep (nerve: proctors are
+  slower to notice you). Other students have gods too, mostly the god of what they're best
+  at, and two people with the same god start a little warmer.
+- **Thirty days, three terms of ten.** On the last day of each term (days 10, 20 and 30), the
+  afternoon is the **term trial** in the quad, in front of the whole year: pick the subject you
+  stand on, play it, and see where you placed. Everyone else sits it too. Standing aside costs 8
+  merit, and missing it costs the same.
+- **The cull is at dawn after the first two trials**: the bottom four in the Standing are sent
+  home, trunks and all. The journal marks them *below the line* through the term so you can see
+  it coming. If you're below the line, your year is over.
+- **Graduation is at dawn after the last trial.** The top-ranked survivor of each house goes
+  home as its heir. If that's you, you win; if one of your cousins beats you, you're the spare.
+- **Every ending is followed by an epilogue** written from what happened: who you killed and
+  whether anyone found out, your lover and how it ended, who swore to you and who sold you, the
+  secrets you kept and used, which cousins are still standing, and how many of the forty went
+  home with their names.
+- **A new year is a new seed**: a different cast, different secrets and different grudges.
+  Past years are kept on the title screen as a short chronicle (*Year 412: Ilse Pell, Heir*).
+
+*You judge:* does a whole year feel like a story with a shape, and do you want to play another?
 
 ### Phase 8 — Feel
 - Art pass on the academy, interiors, weather, crows

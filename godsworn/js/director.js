@@ -46,7 +46,7 @@ GW.director = (function () {
     if (block === B().dusk) {
       s.funerals = s.funerals.filter(f => {
         if (d < f.due) return true;
-        if (d === f.due && by(f.victim) && by(f.victim).dead && by(f.victim).dead.how !== "expelled" && by(f.victim).dead.how !== "hanged") api.queue("funeral", f, now(), 150);
+        if (d === f.due && by(f.victim) && by(f.victim).dead && !GW.blood.sentHome(by(f.victim).dead) && by(f.victim).dead.how !== "hanged") api.queue("funeral", f, now(), 150);
         return false;
       });
       if (d % 6 === 0 && s.last.feast !== d) api.queue("feast", {}, now() + 20, 150);
@@ -334,5 +334,6 @@ GW.director = (function () {
     },
   };
   api.CARDS = CARDS;
+  api.go = go;
   return api;
 })();

@@ -3,7 +3,7 @@
 A gothic life-sim RPG for mobile. One year at an academy where the heirs of the great houses
 are taught to rule, and are quietly allowed to kill each other, so long as nobody sees.
 
-The full plan is in [PLAN.md](PLAN.md). This is **Phase 6: Hearts and knives**.
+The full plan is in [PLAN.md](PLAN.md). This is **Phase 7: The year**.
 
 ![Phase 1](screenshots/overview.png)
 
@@ -29,6 +29,22 @@ run time, so it works anywhere that serves web pages:
 
 **Graphics** are set to *auto*: the game starts sharp and steps down by itself until the
 phone holds a steady frame rate. The menu can pin it to *high* or *low*.
+
+## What's in Phase 7 — the year
+One year: thirty days, three terms, forty heirs, eight houses, eight seats.
+- **Make yourself at the gate**: a name, one of the eight houses (your cousins are its other
+  four heirs, and its friends and enemies become yours), a look, and a patron god whose small
+  boon bends the year your way. The house's skill and the god's skill both get you a head start.
+- **Term trials** on days 10, 20 and 30: the afternoon is spent in the quad in front of the whole
+  year. Pick your subject and see where you place.
+- **The cull**: at dawn after the first two trials, the bottom four in the Standing go home. The
+  journal marks who's *below the line*, and that might be you.
+- **Graduation**: after the last trial, the best of each house goes home as its heir. Beat your
+  cousins, or be the spare.
+- **Endings with an epilogue**: who you killed and whether anyone knew, who you loved, who stood
+  by you and who sold you, which cousins are left, how many of the forty went home.
+- **Another year**: every new year deals a new cast with new secrets and grudges, and the
+  title screen remembers the years you've played.
 
 ## What's in Phase 6 — hearts and knives
 Everyone wants something, and everyone is hiding something.
@@ -206,7 +222,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/character.js` | Builds any character from a "look" (skin, hair, eyes, face, house colours, build); paints faces. The protagonist is the default look (also shown by the viewer in `../protagonist/`) |
 | `js/anim.js` | Walking, running, idle poses, looking and gesturing, for everyone |
 | `js/player.js` | The protagonist's movement; the follow camera |
-| `js/cast.js` | The houses, and dealing out the year's students from the seed |
+| `js/cast.js` | The houses and what they think of each other, and dealing out the year's students (and their gods) from the seed |
 | `js/lines.js` | Everything the students say |
 | `js/schedule.js` | The timetable, where every student is at each bell, doors open and shut, merit and the Standing |
 | `js/people.js` | Students in the place you're in: seats, desks and circles, coming and going at the bells, barks |
@@ -218,6 +234,8 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/blood.js` | Deaths, bodies, blood and the knife, poison, witnesses and evidence, inquests and the Tribunal, the others' killings, being hunted, duels, endings |
 | `js/hearts.js` | Lovers and jealousy, everyone's secret, leverage and exposure, pacts and their asks, betrayal |
 | `js/director.js` | The event deck: feasts, trials, funerals, letters, confessions, prices, pillow talk, brawls |
+| `js/year.js` | The calendar of terms, term trials, culls, graduation, the patron gods, your house in every line, endings and their epilogues, the chronicle of years |
+| `js/create.js` | Making yourself at the gate: name, house, look and god, with you turning on the gravel |
 | `js/day.js` | Living the day: doors, lessons, studying, practice, sleep, bells, curfew and being caught |
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |

@@ -420,7 +420,7 @@
           g.fillStyle = "#8a7a58"; for (let j = 0; j < 9; j++) g.fillRect(x + 40 + Math.random() * 150, y + 9 + Math.random() * 12, 20 + Math.random() * 30, 3);
         } else {
           if (!mine && k < names.length) api.roomOf[GW.cast.students[k].id] = s;
-          g.fillText(mine ? "— Halloran —" : (names[k++] || ""), x + 128, y + 17);
+          g.fillText(mine ? "— " + GW.year.houseName() + " —" : (names[k++] || ""), x + 128, y + 17);
         }
       });
       plates.material.map.needsUpdate = true;
@@ -476,7 +476,7 @@
       thing(api, "wash", -1.5, 0.9, 1.0, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off" : "Wash", "", [], "wash");
       thing(api, "trunk", 1.0, -0.2, 1.1, () => !GW.state.blood ? "Open your trunk" : GW.state.blood.knife === "trunk" ? "Take the knife from your trunk" : GW.state.blood.knife === "carried" ? "Put the knife back in your trunk" : "Open your trunk", "Your trunk", [
         "Three shirts, a winter cloak, the good boots, a letter from your mother you haven't opened.",
-        "And, wrapped in an old Halloran pennant at the very bottom, the knife your father gave you at the gate. “For the year,” he said. Nothing else.",
+        "And, wrapped in an old " + GW.year.houseName() + " pennant at the very bottom, the knife your father gave you at the gate. “For the year,” he said. Nothing else.",
       ], "trunk");
       thing(api, "desk", -1.4, -1.6, 1.1, "Sit at the desk", "Your desk", [
         "A candle, a quill, paper with the Academy's crest. Everything you write here goes out through the porter's lodge, and the porter reads everything.",

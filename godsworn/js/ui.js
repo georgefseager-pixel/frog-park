@@ -28,7 +28,7 @@ GW.ui = (function () {
   // ---------- HUD ----------
   let lastTime = "", lastPlace = "", lastDay = "";
   api.setClock = function (day, time, place) {
-    if (day !== lastDay) { el["clock-day"].textContent = "Day " + day; lastDay = day; }
+    if (day !== lastDay) { el["clock-day"].textContent = "Day " + day + " of " + GW.year.DAYS; lastDay = day; }
     if (time !== lastTime) { el["clock-time"].textContent = time; lastTime = time; }
     if (place !== lastPlace) { el["clock-place"].textContent = place; lastPlace = place; }
   };
