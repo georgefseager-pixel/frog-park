@@ -33,6 +33,11 @@ GW.faces = (function () {
     }
     return null;
   };
+  // how many faces suit this look (the mirror's "another face" steps through them)
+  api.count = function (look, gender) {
+    const t = bandOf(look.skin || "#e2d6c8"), g = gender === "m" ? "m" : "f";
+    return LIB.filter((f) => f.g === g && f.t === t).length;
+  };
   // the cast: every student a face, as few repeats as the library allows (same seed, same faces)
   api.assign = function (students) {
     const used = new Set();

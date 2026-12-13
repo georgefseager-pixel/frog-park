@@ -70,7 +70,8 @@ each year's cast by gender and skin tone, so hardly two students look alike. Eac
 painting with its brows painted out and its irises grey, plus a mask (red: brow strokes, green:
 irises); the game fills the brows with the character's brow colour and the irises with their eye
 colour, and matches the painting to their exact skin. Faces load in the background; the drawn face
-stands in until then. Seventeen painted plates (tall, framed for an upright phone) sit behind the
+stands in until then. In the mirror, "Another face" steps through the faces painted for your
+skin (the choice is kept in `look.painted`; `look.face` is still the face shape). Seventeen painted plates (tall, framed for an upright phone) sit behind the
 big moments: the arrival, the dawn board, feasts, trials, the inquest, deaths, duels, the cull,
 graduation and more. Art lives in `art/` (plates, faces, house crests).
 
