@@ -418,7 +418,7 @@
       exit(api, "library", "library", "undercroft", -3.4, Z1, -3.4, Z1 - 1.2, "Go up to the library", 1.2);
       thing(api, "bones", 4.1, 4.6, 1.1, "Examine", "The ossuary", [
         "Skulls, shelved like books. Each has a year cut into the brow, and a House mark. The newest is forty years old.",
-        "There are empty places at the end of the lowest shelf. Someone has dusted them.",
+        "There are empty places at the end of the lowest shelf, and they have been dusted.",
       ]);
       thing(api, "tuns", -3.1, -4.4, 1.1, "Examine", "The tuns", [
         "Wine for the high table, and behind the last tun a gap a person could lie down in.",
@@ -569,12 +569,12 @@
       thing(api, "wash", -1.5, 0.9, 1.0, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off" : "Wash", "", [], "wash");
       thing(api, "trunk", 1.0, -0.2, 1.1, () => !GW.state.blood ? "Open your trunk" : GW.state.blood.knife === "trunk" ? "Take the knife from your trunk" : GW.state.blood.knife === "carried" ? "Put the knife back in your trunk" : "Open your trunk", "Your trunk", [
         "Three shirts, a winter cloak, the good boots, a letter from your mother you haven't opened.",
-        "And, wrapped in an old " + GW.year.houseName() + " pennant at the very bottom, the knife your father gave you at the gate. “For the year,” he said. Nothing else.",
+        "And, wrapped in an old " + GW.year.houseName() + " pennant at the very bottom, the knife your father gave you at the gate. “For the year,” was all he said.",
       ], "trunk");
       thing(api, "desk", -1.4, -1.6, 1.1, "Sit at the desk", "Your desk", [
         "A candle, a quill, paper with the Academy's crest. Everything you write here goes out through the porter's lodge, and the porter reads everything.",
-        "You write that you have arrived safely. It is technically true.",
-      ]);
+        "You write that you have arrived safely, and leave out the rest.",
+      ], "desk");
       api.spots.free = [];
     };
     api.placeAt = () => "Your room";

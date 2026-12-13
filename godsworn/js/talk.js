@@ -526,6 +526,7 @@ GW.talk = (function () {
     const c = check("nerve", st.skills.nerve - b.fear * 2 + (cx.skipping ? 6 : 0), "threaten");
     speak(null, tfill(X.threat, cx), () => speak(a, r.pick(c.ok ? X.cowed : cx.skipping ? X.defyBack : X.defy), () => {
       if (c.ok) shift(a, -2, { fear: 2, trust: -2 }, c.text); else shift(a, -2, { trust: -1 }, c.text);
+      GW.bonds.record("threaten", a.id);
       GW.bonds.remember(a.id, c.ok ? "Skipping a lesson. You held it over them." : "You threatened to report them for skipping. They shrugged.");
       back(a)();
     }));
@@ -552,6 +553,7 @@ GW.talk = (function () {
     }
     speak(a, r.pick(K.fail), () => {
       shift(a, -4, { trust: -5 }, c.text);
+      GW.bonds.record("thief", a.id);
       GW.bonds.remember(a.id, K.note);
       end();
     });
@@ -574,6 +576,7 @@ GW.talk = (function () {
     const c = check("nerve", st.skills.nerve - b.fear * 2, "threaten");
     speak(null, C.threat, () => speak(a, r.pick(c.ok ? C.cowed : C.defy), () => {
       if (c.ok) shift(a, -2, { fear: 3, trust: -2 }, c.text); else shift(a, -2, { trust: -1 }, c.text);
+      GW.bonds.record("threaten", a.id);
       GW.bonds.remember(a.id, c.ok ? "Out after curfew. You held it over them." : "Out after curfew. You threatened to report them; they laughed.");
       back(a)();
     }));
@@ -607,7 +610,12 @@ GW.talk = (function () {
     }));
   }
   function sendBack(a) {
-    speak(null, GW.lines.say.walk.dismiss, () => speak(a, r.pick(GW.lines.say.walk.bye), () => { GW.people.release(a); a.lured = null; end(); }));
+    speak(null, GW.lines.say.walk.dismiss, () => speak(a, r.pick(GW.lines.say.walk.bye), () => {
+      // a walk together counts for something
+      const b = api.bond(a.id);
+      if (b.walkedDay !== GW.state.day) { b.walkedDay = GW.state.day; shift(a, 1, { trust: 1 }); GW.bonds.remember(a.id, "Walked with you a while."); }
+      GW.people.release(a); a.lured = null; end();
+    }));
   }
   // alone with you, and asked straight out: what are they not telling you?
   function press(a) {
@@ -643,7 +651,7 @@ GW.talk = (function () {
       GW.fx.play("coin");
       GW.ui.toast("+5 merit", st.first + " is marked down 8" + (found ? ". They'll know it was you." : ""));
       GW.state.social.news.push({ day: GW.state.day, text: fill(found ? I.newsFound : I.news, st), ids: [st.id] });
-      if (found) b.informFound = GW.state.day; else GW.bonds.note(a.id, I.note);
+      if (found) { b.informFound = GW.state.day; GW.bonds.record("informed", a.id); } else GW.bonds.note(a.id, I.note);
       GW.bonds.remember(a.id, "You informed on them to the proctors.");
       GW.save();
       // (they don't know yet, either way: they'll hear by supper, or never)

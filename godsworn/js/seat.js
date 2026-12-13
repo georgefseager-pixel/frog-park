@@ -98,9 +98,12 @@ GW.seat = (function () {
       const a = next[Math.floor(Math.random() * next.length)];
       setTimeout(() => { if (GW.mode() === "play") GW.people.say(a, r.pick(L.talk), 3.4); }, 1400);
     }
+    // the meal takes a quarter of an hour, and the table goes on around you
+    api.begin({ minutes: 15, pose: "sit", stop: "Leave the table", done: () => {}, event: GW.idle.meal(), eventAt: 4 + Math.random() * 8 });
   };
   // sit a while: the clock runs on until you do something
-  api.wait = function () { if (api.current) { api.waiting = true; GW.ui.hint("You sit a while and let the hour go by.\nTouch anything to stop.", 3); } };
+  let waited = 0, waitAt = 30;
+  api.wait = function () { if (api.current) { api.waiting = true; waited = 0; waitAt = 18 + Math.random() * 30; lastMin = GW.state.minutes; GW.ui.hint("You sit a while and let the hour go by.\nTouch anything to stop.", 3); } };
   api.rate = () => api.work ? 22 : api.waiting ? 14 : 1;
 
   // ---------- Something you sit and do for a while (reading in the library) ----------
@@ -155,6 +158,17 @@ GW.seat = (function () {
     }
     if (eatT > 0) { eatT -= dt; if (eatT <= 0) held.pose = "sit"; }
     if (stick > 0.35) { api.stand(); return false; }
+    // sat a while: sooner or later something happens in front of you
+    if (api.waiting) {
+      const now = GW.state.minutes, d = (now - lastMin + 1440) % 1440;
+      lastMin = now;
+      if (d < 120) waited += d;
+      if (waited >= waitAt) {
+        waited = 0; waitAt = 30 + Math.random() * 40;
+        const ev = GW.idle.sit();
+        if (ev) ev();
+      }
+    }
     return true;
   };
   api.reset = function () { api.current = null; api.waiting = false; held = null; eatT = 0; api.work = null; };

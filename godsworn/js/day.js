@@ -116,6 +116,7 @@ GW.day = (function () {
     if (it.action === "wash") return wash();
     if (it.action === "brew") return brew();
     if (it.action === "room") return room(it.room);
+    if (it.action === "desk") return GW.idle.desk();
     if (it.body !== undefined && GW.blood.hideSpot(it.body)) return GW.blood.hide(it.body);
     setMode("card");
     GW.ui.openCard(it.title, it.lines, { onEnd: () => {
@@ -130,7 +131,7 @@ GW.day = (function () {
   function card(title, lines) { setMode("card"); GW.ui.openCard(title, lines, { onEnd: () => { setMode("play"); GW.input.clear(); GW.save(); } }); }
   function takeCake() {
     const st = GW.state, k = st.day + ":" + GW.clock.blockIndex(st.minutes);
-    if (st.cakeAt === k) return card("Honey cakes", ["The kitchen boy is watching you now. One a meal, his look says."]);
+    if (st.cakeAt === k) return card("Honey cakes", ["The kitchen boy is watching you now. It's one a meal."]);
     if (st.items.cake >= 3) return card("Honey cakes", ["Your pockets are already sticky with three. Give some away first."]);
     st.cakeAt = k; st.items.cake++;
     GW.ui.toast("A honey cake", "To give to someone (" + st.items.cake + " now)");
@@ -163,7 +164,8 @@ GW.day = (function () {
     if (no) return card("Poisons & Remedies", BL().herbals.concat([no]));
     let bell = null;
     behindFade(() => { bell = api.skipTo((GW.state.minutes + 60) % 1440); }, () => {
-      card("Poisons & Remedies", [BL().brewed, withBell("An hour gone.", bell)]);
+      const seen = GW.idle.brewSeen();
+      card("Poisons & Remedies", [BL().brewed].concat(seen ? [seen] : [], [withBell("An hour gone.", bell)]));
     });
   }
   // ---------- The doors along the dormitory corridor ----------
@@ -224,11 +226,19 @@ GW.day = (function () {
     }));
   }
 
-  function search(id, first) {
+  function search(id, first, quiet) {
     const s = GW.cast.byId[id];
     GW.state.hearts.searched[id] = GW.state.day;
     let bell = null, lines = null;
     GW.fx.play("door");
+    // letting yourself in with their key: somebody in the corridor may still wonder
+    const w = quiet ? null : GW.blood.watchers([], 6);
+    if (w && w.students.length && Math.random() < 0.5) {
+      const ws = GW.cast.byId[w.students[0]], b = GW.talk.bond(id);
+      b.trust = GW.clamp((b.trust || 0) - 3, -10, 10); b.aff = GW.clamp(b.aff - 2, -10, 10);
+      GW.bonds.note(id, ws.first + " saw you go into their room on day " + GW.state.day + ".");
+      first = ws.first + " looks up as you turn the key. You nod, as if you'd been asked to fetch something.";
+    }
     behindFade(() => { lines = GW.hearts.search(id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card(s.first + "'s room", (first ? [first] : []).concat(lines, bell ? [withBell("Twenty minutes gone.", bell)] : [])));
   }
   // a locked door, and what you can do about it
@@ -255,11 +265,12 @@ GW.day = (function () {
         const wid = w.students[0], ws = GW.cast.byId[wid], b = T.bond(id);
         b.aff = GW.clamp(b.aff - 3, -10, 10); b.trust = GW.clamp((b.trust || 0) - 4, -10, 10);
         GW.bonds.remember(id, ws.first + " saw you at their lock.");
+        GW.bonds.record("thief", id);
         GW.bonds.note(id, "Knows you tried their door on day " + st.day + ". " + ws.first + " told them.");
         told = D.pickSeen.replace("{w}", ws.first);
       }
       if (ok) {
-        return T.say(null, sub(D.pickOk) + (told ? " " + told : ""), () => { T.closeScene(); setMode("card"); search(id); });
+        return T.say(null, sub(D.pickOk) + (told ? " " + told : ""), () => { T.closeScene(); setMode("card"); search(id, null, true); });
       }
       const snap = Math.random() < 0.3;
       if (snap) st.picks = false;
@@ -378,9 +389,9 @@ GW.day = (function () {
   const INTRO = {
     blade: ["The Master-at-Arms walks the line, mask catching the light. “Guards up. I'll come at each of you. Those who can't keep a blade off their face will learn to.”"],
     lore: ["Master Orrin opens a book the size of a gravestone. “Today: the houses, and what they did to one another. Attend. I will ask.”"],
-    guile: ["Mistress Sallow sets three cups on her desk and a red seal beside them. “A cipher is only a lie that's been organised. Watch my hands. Everyone else will be.”"],
-    grace: ["The Dancing Master claps once. “A court is a battlefield with better manners. The forms, if you please. In order. Without thinking.”"],
-    nerve: ["The Warden lights a single candle for each of you. “Stand your vigil. The night will try you. Do not let it see.”"],
+    guile: ["Mistress Sallow sets three cups on her desk and a red seal beside them. “We'll begin with a simple cipher. Watch my hands.”"],
+    grace: ["The Dancing Master claps once. “The forms, if you please, in order. Don't stop to think.”"],
+    nerve: ["The Warden lights a single candle for each of you. “Stand your vigil. You will be frightened. Don't show it.”"],
   };
   api.startLesson = function (lesson) {
     const st = GW.state, block = GW.clock.blockIndex(st.minutes);
@@ -431,7 +442,7 @@ GW.day = (function () {
     const h = GW.clock.hours();
     if (h >= 5 && h < 20) {
       setMode("card");
-      GW.ui.openCard("", ["Not yet. The bed can wait; the day isn't done with you."], { onEnd: () => setMode("play") });
+      GW.ui.openCard("", ["Not yet. It's too early to sleep."], { onEnd: () => setMode("play") });
       return;
     }
     behindFade(() => {
@@ -442,7 +453,7 @@ GW.day = (function () {
       const rank = S().myRank();
       GW.fx.dayBanner(); GW.fx.play("bell", { n: 2 });
       GW.ui.openCard("Day " + GW.state.day, [
-        GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep like the dead, which here is not a figure of speech.",
+        GW.rng(GW.state.day * 17)() < 0.5 ? "You sleep badly. Someone walks the corridor at three, slowly, stopping at each door." : "You sleep heavily, and don't hear the bell until its second toll.",
         "The dawn bell. The Standing has been redrawn on the notice board: you are " + ordinal(rank) + " of " + (GW.state.board.order || []).length + ".",
       ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
@@ -534,6 +545,7 @@ GW.day = (function () {
     });
     return pick(deck)();
   }
+  api.fade = (work, after) => behindFade(work, after);
   function practise() {
     if (GW.clock.blockIndex(GW.state.minutes) === S().B.curfew) {
       setMode("card"); GW.ui.openCard("", ["Not at night. The clash would wake the proctors."], { onEnd: () => setMode("play") });
@@ -551,6 +563,7 @@ GW.day = (function () {
         let bell = null;
         behindFade(() => { bell = api.skipTo((GW.state.minutes + 30) % 1440); }, () => {
           setMode("play"); GW.ui.toast("Half an hour at the dummies", withBell("+" + gain + " Blade (now " + GW.state.skills.blade + ")", bell)); GW.save();
+          GW.idle.practised(score);
         });
       },
     });

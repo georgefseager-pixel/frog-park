@@ -238,6 +238,9 @@ GW.bonds = (function () {
       case "exposed": d = close ? -3 : foe ? 1 : has(st, "kind") || has(st, "honest") ? -1 : has(st, "cruel") || has(st, "cunning") ? 1 : 0; trust = close ? -2 : -1; break;
       case "betrayed": d = close ? -3 : has(st, "cunning") || has(st, "cruel") ? 0 : -1; trust = -2; break;
       case "informed": d = close ? -4 : has(st, "honest") || has(st, "pious") ? 1 : has(st, "cunning") ? -1 : 0; trust = close ? -2 : 0; break;
+      case "thief": d = close ? -2 : foe ? 1 : has(st, "honest") || has(st, "pious") || has(st, "proud") ? -1 : 0; trust = close || has(st, "watchful") ? -2 : -1; break;
+      // (the school believes you killed someone, whatever the tribunal said)
+      case "killer": d = close ? -6 : foe ? 2 : has(st, "cruel") || has(st, "reckless") ? 1 : has(st, "kind") || has(st, "honest") || has(st, "pious") ? -2 : -1; fear = has(st, "timid") ? 3 : has(st, "cruel") || has(st, "reckless") ? 1 : 2; trust = close ? -5 : -1; break;
       case "rescued": d = close ? 3 : foe ? -2 : has(st, "kind") || has(st, "honest") ? 1 : 0; break;
     }
     if (d || fear || trust) {

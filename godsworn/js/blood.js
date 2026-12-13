@@ -880,8 +880,28 @@ GW.blood = (function () {
       } else {
         c.closed = mine < 30;
         c.verdict = "open";
+        if (mine >= 30) believed(c);
         GW.court.stamp(mine >= 30 ? "Left open" : "Unsolved", mine >= 30 ? "grey" : "free");
         T.say(PROVOST, mine >= 30 ? I.openWatching : I.unsolved, () => closeScene());
+      }
+    }
+  }
+  // The tribunal let you go, or couldn't decide. The year has made up its own mind: the dead
+  // one's friends and house won't forgive it, their enemies think better of you, and everyone
+  // else is a little more careful around you. (And whoever you sent to the rope had friends too.)
+  function believed(c, blamed) {
+    const V = GW.cast.byId[c.victim];
+    const deed = { id: GW.state.social.nextDeed++, day: GW.state.day, kind: "killer", t: c.victim, known: [] };
+    GW.state.social.deeds.push(deed);
+    for (const st of GW.cast.students) {
+      if (st.dead || (blamed && st.id === blamed.st.id)) continue;
+      const b = GW.talk.bond(st.id), house = st.house === V.house && st.house !== GW.cast.PLAYER_HOUSE;
+      const d = GW.bonds.hear(st.id, deed, false);
+      if (house && d > -3) { b.aff = GW.clamp(b.aff - 3, -10, 10); b.trust = GW.clamp((b.trust || 0) - 2, -10, 10); }
+      if (b.met && (d <= -3 || house)) GW.bonds.remember(st.id, "Believes you killed " + V.first + ".");
+      if (blamed) {
+        const tie = st.relations.find(x => x.id === blamed.st.id);
+        if ((tie && tie.kind !== "rival") || st.house === blamed.st.house) { b.aff = GW.clamp(b.aff - 4, -10, 10); b.trust = GW.clamp((b.trust || 0) - 3, -10, 10); if (b.met) GW.bonds.remember(st.id, "You named " + blamed.st.first + ", and " + blamed.st.first + " hanged."); }
       }
     }
   }
@@ -925,6 +945,7 @@ GW.blood = (function () {
       if (c.staffSaw) p = Math.min(p, 0.02);             // a master saw it with their own eyes: next to no chance
       if (Math.random() < p) {
         c.closed = true; c.verdict = blamed ? blamed.st.id : "acquitted";
+        believed(c, blamed);
         if (blamed) hang(blamed.st, c);
         GW.state.merit -= 10;
         GW.court.stamp(blamed ? blamed.st.first + " hangs" : "Acquitted", "free");

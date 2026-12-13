@@ -29,7 +29,7 @@ GW.lines = {
 
   // How you introduce yourself
   intro: {
-    courteous: { label: "Bow and introduce yourself formally", say: "A bow, the way your mother drilled it into you. “Halloran. An honour.”" },
+    courteous: { label: "Bow and introduce yourself formally", say: "You bow, as your mother taught you. “Halloran. An honour.”" },
     charming:  { label: "Introduce yourself with a joke", say: "“Halloran. Though if we're going to be killing each other all year, you might as well call me something friendlier.”" },
     blunt:     { label: "Give your name and nothing more", say: "“Halloran.” You leave it at that." },
     cold:      { label: "Size them up before answering", say: "You take your time looking them over before you answer. “Halloran.”" },
@@ -57,7 +57,7 @@ GW.lines = {
     charming:  ["Well. Aren't you a better view than the statue. {full}.", "{full}. The pleasure is all yours, or so I'm told."],
     brooding:  ["...{first}. {house}. Did you want something?", "{full}. Don't take it personally if I don't talk much."],
     honest:    ["{full}. I'll tell you now: I don't trust anyone here yet. Including you.", "{full}. You look nervous, and so you should in this place."],
-    watchful:  ["You walked the long way round to get here. {full}.", "{full}. You've been looking at everyone. So have I."],
+    watchful:  ["You walked the long way round to get here. {full}.", "{full}. You've been looking at everyone since you came in."],
   },
   // First meeting, when they come to you: they introduce themselves before you can
   introduce: {
@@ -83,7 +83,7 @@ GW.lines = {
       kind:      ["Oh, I like you. Truly. Find me at supper.", "That's the nicest thing anyone's said to me since the gate."],
       cunning:   ["Careful. I could get to like you, and then where would we be.", "You play this well. I'll keep that in mind."],
       cheerful:  ["Ha! Oh, we're going to get on, you and I.", "Finally, someone with a pulse."],
-      timid:     ["Oh. Thank you. People don't usually… thank you.", "You're kind. I'd hide that here, if I were you."],
+      timid:     ["Oh. Thank you. People don't usually… thank you.", "You're nice. I didn't think anyone here would be."],
       ambitious: ["Straight to it. I respect that.", "You'll be useful. I don't say that to many."],
       pious:     ["The gods saw that, and I'll remember it.", "Well met, then. Truly."],
       reckless:  ["Ha! Good answer. I like you already.", "Oh, you'll be fun."],
@@ -91,7 +91,7 @@ GW.lines = {
       charming:  ["Oh, you're good. We'll get along splendidly.", "Now that's how you meet someone."],
       brooding:  ["...Hm. You'll do.", "Fine. You're not as tiring as the others."],
       honest:    ["Good. Say what you mean. Always.", "Plain speech. I can work with that."],
-      watchful:  ["Careful, measured. I approve.", "Hm. You'll do."],
+      watchful:  ["You think before you speak. Good.", "Hm. You'll do."],
     },
     ok: ["Hm. Well. Halloran, then.", "Right. Noted.", "So I see.", "Pleased to meet you. I think.", "Well. That's done, then.", "I'll make up my mind about you later.", "Hm. We'll see.", "Fair enough."],
     bad: {
@@ -118,7 +118,7 @@ GW.lines = {
     cold:   ["What.", "Halloran.", "Make it quick.", "I'm busy.", "If this is about yesterday, I don't care.", "Hm. You.", "Is there something you want?"],
     plain:  ["Halloran.", "Oh, hello.", "You again. Fine.", "Yes?", "Afternoon. Or whatever it is.", "Mm? Oh, Halloran.", "Still alive, then.", "What's the news?"],
     warm:   ["Halloran! Good.", "There you are.", "I was hoping you'd come by.", "Oh, it's you. Good, I need someone sane.", "Halloran! Sit, sit.", "Just the person.", "You look tired. Good, so am I."],
-    close:  ["There you are. Stay a while.", "Halloran. I saved you a lie or two.", "Good. I was getting bored of everyone else.", "I was about to come and find you.", "Don't go anywhere just yet.", "There's my favourite Halloran. Don't tell your cousins.", "You're late. I've been talking to the walls."],
+    close:  ["There you are. Stay a while.", "Halloran. I've got gossip for you.", "Good. I was getting bored of everyone else.", "I was about to come and find you.", "Don't go anywhere just yet.", "There's my favourite Halloran. Don't tell your cousins.", "You're late. I've been talking to the walls."],
   },
   refuse: ["No. Go away.", "I've nothing to say to you, Halloran.", "Keep walking.", "Touch my sleeve again and lose the hand.", "Not a word out of you.", "Find someone else to bother.", "I'd rather talk to the statue.", "Go on. Shoo."],
   bye:    ["Off you go, then.", "Watch your back, Halloran.", "Until the next bell.", "Don't die before supper.", "Mind the proctors.", "Go on, then.", "Same time tomorrow, if we live.", "Try not to do anything interesting without me."],
@@ -126,17 +126,17 @@ GW.lines = {
   // Asking about them. First and second answers each reveal one trait.
   self: {
     proud:     ["My house held the river before yours had a name. I intend to make sure everyone remembers it.", "I've never lost at anything, and people will hold it against me."],
-    cruel:     ["My father keeps hounds. He taught me to feed them by hand. You learn who bites.", "I like this place. It's honest about what people are."],
+    cruel:     ["My father keeps hounds. I've fed them by hand since I was six. One took the top off this finger.", "I like it here. At home you have to pretend you don't want to hurt anyone."],
     kind:      ["I came here to keep my brother from coming. He's too soft for this. So am I, probably.", "I keep sweets in my pocket for the younger ones. Don't tell anyone. They'll think I'm weak."],
     cunning:   ["Me? Nobody worth your notice, and I mean to keep it so.", "I find most problems solve themselves, if you whisper to the right person at the right time."],
     cheerful:  ["Honestly? I think it's going to be a marvellous year. If I live.", "I laugh when I'm frightened. I've been laughing a lot since the gate."],
     timid:     ["I wasn't meant to come. My sister was. She… couldn't, in the end.", "I don't like crowds. Or people. Or loud bells. This was a terrible choice of school."],
     ambitious: ["Five of us came from my house. One goes home as heir. I've already ranked the other four.", "I've a list of things I'll have by the end of the year. You're not on it so far."],
     pious:     ["I was meant for the temple until my brother died. They sent me here in his place.", "The Unseeing watch everything and say nothing. I take comfort in that."],
-    reckless:  ["I jumped off the bell tower on a dare at the summer fair. Broke both legs. Won the bet.", "I don't plan. Plans are for people who expect to get old."],
+    reckless:  ["I jumped off the bell tower on a dare at the summer fair. Broke both legs. Won the bet.", "I don't plan things. I never have. It drives my mother mad."],
     bookish:   ["I've read every first-year's family history. Well, skimmed. Yours is short.", "The library has a sealed wing. I'm going to get in. I just need the right excuse."],
-    charming:  ["I make friends. It's a skill like fencing, with less blood as a rule.", "Everyone here wants something. I just ask nicely."],
-    brooding:  ["...My mother sent five of us. She only wrote to one.", "I don't sleep much. The dormitory walls are thin and I hear all of it."],
+    charming:  ["I'm good at making friends. It's the only thing I am good at, so I work at it.", "Everyone here wants something. I just ask nicely."],
+    brooding:  ["...My mother has five of us here. She only writes to my sister.", "I don't sleep much. The dormitory walls are thin and I hear all of it."],
     honest:    ["I don't lie. I'd call it a virtue, but the truth is I'm bad at it.", "I'll tell you what I tell everyone: if you cross me, I'll say so to your face."],
     watchful:  ["I notice things. Who sits where, who leaves early. It passes the time.", "You scuffed your left boot on the carriage step. I can't help seeing that sort of thing."],
   },
@@ -147,7 +147,7 @@ GW.lines = {
     "They served something grey at supper. Someone said it was mutton. Someone else said it was Thornwick.",
     "Did you hear the bell last night? Three times, after curfew. I asked a proctor and he walked off.",
     "My bed is under a window that doesn't close. I've started sleeping with my boots on.",
-    "The proctors watch everything except the one corner you need them to.",
+    "The proctors are everywhere until someone has you by the collar behind the kitchens. Then you can't find one.",
     "I keep counting the first-years. I keep getting thirty-nine.",
     "My house sent me with a letter for the Headmistress. I haven't delivered it. I'm afraid of what's in it.",
     "Somebody has been leaving dead crows on the chapel steps, one a day, laid out in a row.",
@@ -163,7 +163,7 @@ GW.lines = {
     "My mother sent a cake with a note: 'Don't share it.' I can't tell if she means it's good or it's poisoned.",
     "The crows know who feeds them. I've been feeding them. I'm building an army.",
     "There's a name carved in my desk, forty years old, from my own house. I wonder if they made heir.",
-    "I can't decide if the Provost is tired or bored. Either is frightening, in a man like that.",
+    "I can't decide if the Provost is tired or bored. He yawned all through the roll this morning.",
     "They ring the dawn bell four minutes early, every day. I've timed it against my father's watch.",
     "If you hear singing from the chapel at night, stay out. A boy in my dormitory went in and he hasn't slept since.",
   ],
@@ -184,15 +184,15 @@ GW.lines = {
       cruel:     "{o} drowned a cat on the way here. For practice, {they} said.",
       kind:      "{o} gave away {their} supper to someone yesterday. Sweet of {them}, and foolish.",
       cunning:   "Keep an eye on {o}. Whatever {they} tells you, {they} told three other people something else.",
-      timid:     "{o} jumps at every bell. Someone will notice that and use it.",
+      timid:     "{o} jumps at every bell. Dropped a whole tray at supper yesterday.",
       ambitious: "{o} keeps a list of names, written down. I'd hate to be on it.",
       pious:     "{o} prays to the statue every dawn. Kneels in the dew and everything.",
       reckless:  "{o} climbed the chapel spire last night, drunk, for a dare. Nearly made it.",
       bookish:   "{o} has been thrown out of the library twice already, the second time for climbing the shelves.",
-      charming:  "Half the year is already in love with {o}. The other half is lying about it.",
+      charming:  "Half the year is in love with {o} already. It's embarrassing to watch.",
       brooding:  "{o} sits up all night by the window. Doesn't speak to anyone. It's very romantic, apparently.",
-      honest:    "{o} can't lie to save {their} life, and here it may come to that.",
-      watchful:  "{o} knows where everyone sleeps. I'd rather not think about how.",
+      honest:    "{o} can't lie. You can see it all over {their} face.",
+      watchful:  "{o} knows which room everyone sleeps in. Wrote them all down the first night.",
       proud:     "{o} made a servant re-polish {their} boots three times on the first night.",
       cheerful:  "{o} laughs at everything, the Tally Stone included.",
     },
@@ -211,8 +211,8 @@ GW.lines = {
     "The bell tower has thirty-nine steps. There used to be forty.",
     "They say the gate only opens for two things: carts, and heirs.",
     "There's a duelling ring in the old cellars. The proctors call it ‘extra fencing practice’.",
-    "Every year someone tries to climb the walls. Every year the crows eat well.",
-    "The Rooks pay their debts in teeth. I've seen the jar.",
+    "Someone tries to climb the walls every year. They don't get far, and the crows get what's left.",
+    "The Rooks pay their debts in teeth. They keep them in a jar in their common room.",
   ],
 
   // Things said aloud as you pass
@@ -296,7 +296,7 @@ Object.assign(GW.lines, {
     flatter: ["“You handled the master better than anyone this morning. The whole row was watching.”", "“If I had to bet on one heir in this year, it would be you.”", "“Your house is lucky to have sent you.”"],
     confide: ["“The truth? House Halloran is nearly broke. My father sold the horses to send me here.”", "“My father gave me a knife at the gate. ‘For the year,’ he said. I haven't decided what he meant.”", "“I don't sleep. I lie there and count the doors between mine and the stairs.”"],
     mock: ["“Did your house pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”"],
-    threaten: ["You step in close, close enough to be heard by no one else. “Cross me and nobody will ever find out what happened to you.”", "“The stairs here are steep, and people fall. Think about that.”", "You say nothing. You smile at them until they look away."],
+    threaten: ["You step in close so nobody else can hear. “Cross me and nobody will ever find out what happened to you.”", "“The stairs here are steep, and people fall. Think about that.”", "You say nothing. You smile at them until they look away."],
     flirt: ["“You know you're the only interesting thing in this whole cursed place?”", "You hold their eye longer than is polite. “Sit with me at supper.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”"],
   },
   // How they take it
@@ -312,7 +312,7 @@ Object.assign(GW.lines, {
       bad: ["How very interesting.", "Careful who you tell things to here, Halloran.", "I'll remember that. I've a good memory for such things."],
     },
     gift: {
-      good: ["For me? Oh— I'll treasure it. Or eat it. Both.", "You remembered. Nobody here remembers anything.", "Oh. Thank you, Halloran. That was good of you."],
+      good: ["For me? Oh— I'll treasure it. Or eat it. Both.", "You remembered! I only said it the once.", "Oh. Thank you, Halloran. That was good of you."],
       ok: ["Thank you, Halloran.", "That's thoughtful.", "Hm. Thank you."],
       bad: ["Is that meant to be a gift?", "Keep it. I don't take things from Hallorans.", "You'll have to do better than that."],
     },
@@ -405,7 +405,9 @@ Object.assign(GW.lines, {
     accused: { up: ["You named {o} at the inquest. Good. I'd have done the same."], down: ["You pointed at {o} in front of the Provost. Do you know what they do to people?"], close: ["You named {o}. {o}! I will never forgive you for that."] },
     lovers: { up: ["You and {o}? Finally. Half the year had money on it.", "I saw you with {o}. Don't look like that, I think it's lovely."], down: ["You and {o}. I might have known it would be {o}.", "Walking out with {o}, I hear. I hope you know what you're doing."], close: ["{o} is my friend. If you hurt {them}, Halloran, I'll know."] },
     exposed: { up: ["You told everyone about {o}. That was cold, Halloran, though I see it worked.", "Somebody had to say it about {o}. I'm glad it was you."], down: ["You told the whole year about {o}. Who does that?", "What you did to {o}. I won't be telling you anything, Halloran."], close: ["You ruined {o}. {o}! Get away from me."] },
-    betrayed: { up: ["I heard you cut {o} loose. Sensible. Oaths are for poets."], down: ["You broke your oath to {o}. I'll remember that, if I'm ever tempted to swear one with you."], close: ["You swore to {o} and then you broke it. Don't ever speak to me again."] },
+    betrayed: { up: ["I heard you cut {o} loose. Sensible. I wouldn't swear to anyone here either."], down: ["You broke your oath to {o}. I'll remember that, if I'm ever tempted to swear one with you."], close: ["You swore to {o} and then you broke it. Don't ever speak to me again."] },
+    thief: { up: ["I heard you got into {o}'s things. Find anything?", "They say you had a hand in {o}'s pocket. You'll have to show me how."], down: ["You went through {o}'s things. Keep away from my door.", "A thief, Halloran? {o} told everyone."] },
+    killer: { up: ["They couldn't prove it. I don't need them to. {o} had it coming.", "I know what they say you did to {o}. I'm not sorry."], down: ["They let you walk out of that hall. I know what you did to {o}.", "Don't talk to me about {o}. Everyone knows, Halloran."] },
     informed: { up: ["You turned {o} in. Good. Somebody had to.", "You went to the proctors about {o}. That took nerve."], down: ["You sold {o} to the proctors. Remind me never to tell you anything.", "An informer. I didn't have you down as one, Halloran."], close: ["{o} hangs because of you. Do you sleep?"] },
     rescued: { up: ["I heard you pulled {o} out of a fight. That was decent of you.", "{ofirst} says you stepped in for {them}. Not many here would."], down: ["You stuck your nose into {o}'s business, I hear. It won't be thanked."] },
     favour: { up: ["{o} stuck {their} neck out for you, I hear. Look after {them}.", "{ofirst} speaks well of you. That counts for something here."] },
@@ -414,7 +416,7 @@ Object.assign(GW.lines, {
   // The news at breakfast
   news: {
     couple: ["{a} and {b} have started walking out together.", "{a} and {b} were seen holding hands by the lake after dark.", "{a} has eyes for nobody but {b} now, and doesn't trouble to hide it."],
-    scene: ["{a} went for {b} at supper. It nearly came to blows.", "{a} humiliated {b} in the hall, in front of everyone.", "{a} tipped a jug of wine over {b}. Nobody laughed. Then everyone did."],
+    scene: ["{a} went for {b} at supper. It nearly came to blows.", "{a} humiliated {b} in the hall, in front of everyone.", "{a} tipped a jug of wine over {b}, and the whole hall laughed."],
     friends: ["{a} and {b} are suddenly inseparable.", "{a} and {b} have become thick as thieves.", "{a} has taken up with {b}. They're never apart now."],
     fallOut: ["{a} and {b} have fallen out, though over what nobody seems to know.", "{a} and {b} aren't speaking any more.", "{a} and {b} had words, and it hasn't mended."],
     rivals: ["{a} and {b} are at each other's throats.", "There's bad blood between {a} and {b} now.", "{a} has been saying ugly things about {b} to anyone who'll listen."],
@@ -462,9 +464,9 @@ GW.lines.blood = {
   watchStaff: "A master is close enough to see.",
   attackHow: "Close in, quick and quiet. Tap while the mark is in the gold, three times, before you miss three.",
   killed: [
-    "It's quicker than you thought it would be, and much louder. Then it's quiet, and {v} isn't anyone any more.",
+    "It's quicker than you thought it would be, and much louder. Then {v} stops moving.",
     "{v} makes one small surprised sound, as if you'd said something rude, and goes down.",
-    "Afterwards your hands won't stop shaking. {v}'s are quite still.",
+    "Afterwards your hands won't stop shaking. You have to sit down on the ground next to {v}.",
   ],
   unseen: "Nobody saw, as far as you can tell.",
   wereSeen: "{n} saw it. By the next bell they'll have made up their minds: the proctors, or silence. Those who love you might even lie for you; those who fear you might keep quiet.",
@@ -477,11 +479,11 @@ GW.lines.blood = {
   fallHow: "Wait for the moment their weight is on the edge. Tap while the mark is in the gold, three times, before you miss three.",
   fell: [
     "A hand between the shoulders, a misstep in the dark, and {v} goes down the Great Hall steps all the way to the bottom, and doesn't get up.",
-    "{v} turns to say something, and you push. The steps are old stone, and there are a great many of them.",
+    "{v} turns to say something, and you push. {v} goes all the way down the steps.",
   ],
   fellUnseen: "Nobody saw. There's no blood on you, and no knife. Anyone can fall in the dark.",
   fallBotched: "{v} catches the rail, and your wrist, and the two of you hang there on the edge. Then {v} wrenches free and runs, white, back towards the lights.",
-  ringTouch: "{s} lowers their blade. Yours doesn't stop.",
+  ringTouch: "{s} lowers their blade, and you lunge anyway.",
   ringPreview: "One touch after the bout is over, made to look like a slip. You'll get a single exchange to make it look right: your Blade {me} against {s}'s {them}, so the timing will be {word}. Miss it, and the Master-at-Arms sees exactly what you did, and you're taken before the tribunal at once. Get it right and there is still an inquest, straight away, and he will tell it what he thinks he saw.",
   ringHow: "One exchange, made to look like a slip. Tap while the mark is in the gold, three times, before you miss three.",
   ringNext: "The proctors are already crossing the quad. The inquest will sit before the body is cold.",
@@ -631,7 +633,7 @@ GW.lines.blood = {
     open: {
       knife: "{v}, of House {house}, was found dead in {place}, killed {day}. One of you did it. The proctors have questions, and you will answer them.",
       fall: "{v}, of House {house}, was found at the foot of the Great Hall steps, killed {day}. It may have been a fall, and it may not. The proctors have questions, and you will answer them.",
-      ring: "{v}, of House {house}, died in the ring {day}, on a blunted blade. The Academy permits duels. It does not permit accidents it hasn't approved. The proctors have questions.",
+      ring: "{v}, of House {house}, died in the ring {day}, on a blunted blade. The Academy permits duels. It does not permit killing in them. The proctors have questions.",
       poison: "{v}, of House {house}, was found dead in bed this morning. Poisoned, {day}. One of you did it. The proctors have questions, and you will answer them.",
     },
     know: "When it's your turn, the proctor reads from a slate:",
@@ -647,13 +649,13 @@ GW.lines.blood = {
     accuseFails: "The Provost looks at {s}, then back at you, for rather longer.",
     turnToYou: "The Provost puts the mask back on. “Halloran. You'll come with us.”",
     taken: "“{s}. Stand up.” Two proctors take {s} by the arms. {s} is still protesting at the door.",
-    openWatching: "“The case remains open.” The Provost looks at no one in particular, which in this hall means you.",
-    misadventure: "“Misadventure.” The Provost doesn't sound as if he believes it, but the word goes in the book, and the book is what matters.",
+    openWatching: "“The case remains open.” The Provost looks straight at you as he says it.",
+    misadventure: "“Misadventure.” The Provost doesn't sound as if he believes it, but a proctor writes it in the book.",
     unsolved: "“The case remains open.” The year files out in silence. By supper, someone has made a joke about it.",
   },
   // the trial
   trial: {
-    open: "A small room, a long table, three masks and the Provost. “You are accused of the death of {v}. The Academy can stomach a killing. What it won't stomach is being made a fool of.”",
+    open: "A small room, a long table, three masks and the Provost. “You are accused of the death of {v}. If we can prove it, you hang.”",
     evidence: "The proctors lay the evidence out before the Tribunal, where everyone can see it, and then they wait for you.",
     innocent: "“I didn't do it.” You say it plainly, and you look each mask in the eye-holes.",
     blame: "“You want the one who did it? Ask {s}.”",
@@ -663,11 +665,11 @@ GW.lines.blood = {
     guilty: "“Found.” One of the masks writes it down.",
   },
   arrestNow: "The proctors don't hold an inquest when a master saw it with their own eyes. They take you straight across the quad to the tribunal.",
-  arrest: "Two proctors are waiting for you, lanterns lit in broad daylight, which is how you know.",
+  arrest: "Two proctors are waiting for you with their lanterns lit, though it's broad daylight. They've come to arrest you.",
   ending: {
     hanged: { title: "Found", text: "You are hanged at dawn on the gallows behind the chapel for the death of {v}. The year watches from the windows. Your name goes on the Tally Stone before noon, cut sharp enough to catch a fingernail." },
     confessed: { title: "Confessed", text: "You confessed to the death of {v}. They hang you at dawn. The Provost, who has seen many, says it was the most sensible thing a Halloran has done in years." },
-    killed: { title: "Unseen", text: "{h} came for you a second time, and this time finished it. Your body is found in the morning. The inquest is short and nobody is hanged. Unseen is unjudged." },
+    killed: { title: "Unseen", text: "{h} came for you a second time, and this time finished it. Your body is found in the morning. The inquest is short and nobody is hanged." },
   },
   // grief
   grief: {
@@ -689,7 +691,7 @@ GW.lines.blood = {
     won: "{h} is on the ground, winded, the knife out of reach, staring up at you.",
     lost: ["The flagstones are cold against your cheek. {h} stands over you a moment, breathing hard, then footsteps, someone shouting, and {h} is gone.", "You wake in the infirmary with your side stitched and the Warden sitting at the end of the bed. “Fell on the stairs,” the Warden says, and writes it down before you can answer."],
   },
-  finished: "You finish it. {h} meant to do the same to you; that's what you'll tell yourself, later, and it'll be true.",
+  finished: "You finish it. {h} would have done the same to you.",
   letGo: "You let {h} go. {h} scrambles up and runs, and won't come near you again, if {h} has any sense.",
   infirmary: ["You lose the rest of the day to the infirmary's sour sheets and the Warden's silence. They let you out at dawn, stiff and stitched."],
   // duels
@@ -786,9 +788,9 @@ GW.lines.hearts = {
 
   // walking out with someone
   ask: ["You've been turning it over all day, and in the end you just say it. “Walk out with me. Properly.”", "“I keep finding excuses to be where you are. I'd sooner not need one.”", "“Would you walk out with me? You can say no. I'd rather you didn't.”"],
-  askSpoken: ["“I'm spoken for. You know I am.” But {first} doesn't look away as quickly as {first} should.", "“There's someone else. You must know that.”", "“Don't. I'm with someone. Don't make this harder.”"],
+  askSpoken: ["“I'm spoken for. You know I am.” {first} goes red saying it.", "“There's someone else. You must know that.”", "“Don't. I'm with someone. Don't make this harder.”"],
   askNotYet: ["“I don't know you well enough yet. Ask me again when I do.”", "“You're... I don't know. Let me think about it.”", "{first} studies you. “Not yet.”"],
-  askYes: ["{first} breaks into a smile you haven't seen before. “Yes. Gods, yes. I thought you'd never ask.”", "“Yes.” It comes out barely above a whisper, and {first} goes red to the ears.", "“I was beginning to think I'd have to ask you.”"],
+  askYes: ["{first} grins. “Yes. Gods, yes. I thought you'd never ask.”", "“Yes.” It comes out barely above a whisper, and {first} goes red to the ears.", "“I was beginning to think I'd have to ask you.”"],
   noteSpoken: "Turned you down: spoken for",
   memRobbed: "You took {first} from them.",
   noteRobbed: "Lost {first} to you",
@@ -807,16 +809,16 @@ GW.lines.hearts = {
   noteJealous: "Has heard about your flirting",
   noteEnvy: "Jealous of you and {first}",
   jealous: ["“I heard about you and someone else. Did you think I wouldn't?”", "“Everyone's laughing at me. Do you know that? Because of you.”", "“Who were you with? Don't lie to me. I'll know.”"],
-  forgiven: ["“...All right. All right. I believe you.” {first} doesn't quite, but wants to.", "{first} lets out a breath. “Don't make me feel like that again.”"],
+  forgiven: ["“...All right. All right. I believe you.” {first} still looks unhappy.", "{first} lets out a breath. “Don't make me feel like that again.”"],
   notForgiven: ["“Don't touch me.” {first} won't look at you.", "“I don't believe you. I don't think I can.”"],
   swearNothing: "“It meant nothing. You're the one I want.”",
   deny: "“Whoever told you that is lying. I was nowhere near anyone.”",
 
   // pacts
   swearAsk: "“Swear with me. A real oath. Your secrets for mine, and we stand together whatever this year does.”",
-  swearNo: ["“An oath? With a Halloran? We're in the same house, which means we're competing for the same thing. No.”", "“I don't swear oaths to anyone. Don't take it to heart.”", "A thin smile. “I'd rather stay free to choose.”"],
+  swearNo: ["“An oath? With a Halloran? We're in the same house, which means we're competing for the same thing. No.”", "“I don't swear oaths to anyone. Don't take it to heart.”", "“No. I'd rather not owe anybody.”"],
   swearYes: ["“Yes. I've been waiting for someone to ask.”", "“All right. On my blood.”", "{first} looks you over, then holds out a hand. “Done.”"],
-  swearRite: "You each cut a thumb on the same knife and press them together. It's a children's game, and your heart is going hard all the same. Then, because that's the price, you trade secrets.",
+  swearRite: "You each cut a thumb on the same knife and press them together. It stings more than you expected. Then you trade secrets, as the oath requires.",
   memPact: "You swore a pact with them, on blood.",
   notePact: "Sworn to you, on blood",
   memBroken: "You broke your oath to them.",
@@ -832,7 +834,7 @@ GW.lines.hearts = {
   hint: "You lower your voice. “I know about you, {first}.”",
   memLever: "You held their secret over them.",
   noteLever: "Under your thumb",
-  leverYes: ["{first} goes very still. “What do you want?”", "“Please. Don't. I'll do whatever you want.”", "{first} swallows. “...What do you want from me?”"],
+  leverYes: ["{first} stares at you. “What do you want?”", "“Please. Don't. I'll do whatever you want.”", "{first} swallows. “...What do you want from me?”"],
   leverNo: ["“Say it, then. Go on. See who believes a Halloran.”", "{first} laughs, too loudly. “You've got nothing.”", "“Do your worst. I'm not afraid of you.”"],
   sayIt: "You say it loud enough for the corridor to hear, {first}.",
   exposedReact: ["“How could you? How could you?”", "“The whole corridor heard you.” {first}'s voice cracks.", "“I'll never forgive you for this. Do you understand me?”"],
@@ -846,7 +848,7 @@ GW.lines.hearts = {
   gossipIntro: ["A glance over the shoulder. “Can you keep a secret? About {full}?”", "“You didn't hear this from me. {full}…”", "“I probably shouldn't say. But {full}…”"],
   searchAsk: "Whose room? You'd have twenty minutes, if nobody comes.",
   searchIn: "You slip into {first}'s room and ease the door shut.",
-  searchNothing: "Nothing. Clothes, books, a letter from home about the weather. {first} is either innocent or careful.",
+  searchNothing: "Nothing. Clothes, books, a letter from home about the weather. If {first} is hiding anything, it isn't here.",
   searchSeen: "On the way out you almost walk into someone, who looks at the door and then at you. By supper, {first} knows. −3 merit.",
   memSearched: "You went through their things.",
 
@@ -896,7 +898,7 @@ GW.lines.director = {
   funeralOpen: "The year stands around the Tally Stone. {full}'s name is freshly cut, the stone dust still pale. The Chaplain asks if anyone will speak.",
   falter: "You step forward and open your mouth, and nothing comes. All you can see is {first}'s face as it was the last time you saw it. You step back, and people look.",
   eulogy: "You speak about {first} as if you'd known {them} for years. By the end, {first}'s friends are crying, and one of them takes your hand.",
-  eulogyFlat: "You say a few things about {first}. They're true as far as they go, and nobody is moved.",
+  eulogyFlat: "You say a few things about {first}. They're true, but nobody cries.",
   back: "You stand at the back and say nothing. The wind takes most of the Chaplain's words.",
   leave: "You leave before the end, and heads turn as you go.",
   funeralNews: "The year buried {full} at the Tally Stone.",
@@ -909,15 +911,15 @@ GW.lines.director = {
   protect: "“I'll keep you safe. I swear it.” {first} grips your hand hard enough to hurt.",
 
   // a letter under the door
-  letter: ["Folded small and pushed under your door: “I can't say this to your face, so I'm writing it. I think about you more than I should. {first}.”", "A letter in careful handwriting: “If you ever wanted to walk out with someone, I'd walk anywhere you liked. {first}.”", "Under your door, in a hand you don't recognise at first: “I wish I were braver. {full}.”"],
-  letterAfter: "You fold it up again. Then again, smaller.",
+  letter: ["Folded small and pushed under your door: “I can't say this to your face, so I'm writing it. I think about you more than I should. {first}.”", "A letter in very neat handwriting:“If you ever wanted to walk out with someone, I'd walk anywhere you liked. {first}.”", "Under your door, in a hand you don't recognise at first: “I wish I were braver. {full}.”"],
+  letterAfter: "You fold it up again and hide it in your trunk.",
   noteLetter: "Wrote you a love letter",
 
   // a sworn friend asks
   askKill: ["{first} finds you somewhere quiet. “{o}. I want {ofirst} dead, and you're sworn to me.”", "“You said we stand together. Then stand with me. {ofirst} has to die.”"],
   askHumble: ["“{o} has been making my life a misery. I want {ofirst} put in their place. You're sworn.”", "“I need {ofirst} brought down a peg, in front of people. You know how.”"],
-  askYes: "“Consider it done.” It sounds easier than it will be.",
-  askRefused: ["“I see. I'll remember this.”", "“I thought an oath meant something to you.”", "A shrug that doesn't hide much. “Fine.”"],
+  askYes: "“Consider it done.” You've no idea yet how you'll do it.",
+  askRefused: ["“I see. I'll remember this.”", "“I thought an oath meant something to you.”", "“Fine. Forget I asked.”"],
 
   // a witness's price
   priceOpen: ["“I saw you with {ofirst}. I haven't told anyone so far.” {first} waits. “I want something for it.”", "{first} falls into step beside you. “About {ofirst}. I know what I saw. What's it worth to you?”"],
@@ -931,10 +933,10 @@ GW.lines.director = {
 
   // a brawl in the dark
   brawlOpen: ["A shout from the cloister draws you round the corner. {full} has {o} against the wall and is hitting {ofirst}. Nobody else has come.", "A noise in the cloister: {full} has {o} up against the wall. {ofirst} stopped hitting back some time ago."],
-  brawlWon: "You put yourself between them. {first} swings once, misses, and thinks better of it. {ofirst} looks at you like you've hung the moon.",
+  brawlWon: "You put yourself between them. {first} swings once, misses, and thinks better of it. {ofirst} keeps thanking you.",
   brawlLost: "You get between them and take a fist meant for {ofirst}. {first} runs, but you're bleeding. {ofirst} helps you up.",
-  brawlNews: "{full} was found beaten half senseless in the cloister. {o} is being very careful not to look anyone in the eye.",
-  brawlWatched: "You watch from the dark until it's over. Now you know what {first} is like, and that you'll stand by and let it happen.",
+  brawlNews: "{full} was found beaten half senseless in the cloister. {o} has skinned knuckles and won't say why.",
+  brawlWatched: "You watch from the dark until it's over, and you don't step in. Now you know what {first} is like.",
   brawlLeft: "You walk away, and don't hear how it ends.",
   memRescued: "You stepped in when they were being beaten.",
   memStopped: "You stopped them in a fight.",
@@ -950,8 +952,8 @@ GW.lines.director = {
 GW.lines.year = {
   trialOpen: [
     "The Provost stands on the plinth of the Unseeing, and the whole year stands in the quad below. “The first trial. Choose the thing you are best at, and be better at it than everyone else. At dawn, the {n} of you at the bottom of the Standing go home.”",
-    "The Provost again, on the plinth, in the cold. “The second trial. Some of you have learned something this term. Some of you have only learned to be afraid. The {n} at the bottom go home at dawn.”",
-    "The last trial. The Provost doesn't climb the plinth this time; he walks along the front row, looking at faces. “Tomorrow one of each house goes home as its heir, and the rest go home as whatever they are. See that you earn it.”",
+    "The Provost again, on the plinth, in the cold. “The second trial. You know how it works by now. The {n} at the bottom go home at dawn.”",
+    "The last trial. The Provost doesn't climb the plinth this time; he walks along the front row, looking at faces. “Tomorrow one of each house goes home as its heir, and the rest go home as spares. See that you earn it.”",
   ],
   trialAside: "You stand aside. Thirty-odd heads turn to watch you do it.",
   trialTop: "First: {a}. Second: {b}. Third: {c}.",
@@ -964,9 +966,9 @@ GW.lines.year = {
   gradOpen: "The year is called to the Great Hall one last time. No masks today. The Provost reads the heirs' names, one house at a time, and takes his time over each.",
   noHeir: "nobody. None of its five are left to send.",
   ending: {
-    heir: { title: "Heir", text: "You go home as the heir of House {house}. Your cousins stand behind you in the carriage yard, smiling in the way heirs' cousins smile. Whatever it cost, it's yours now, and the Academy has taught you exactly how to keep it." },
-    spare: { title: "Spare", text: "You go home alive, which is more than some can say. Not as the heir: that's {h}. A spare, in a house that now has one more than it needs. You know a good deal more than you did about what happens to those." },
-    culled: { title: "Culled", text: "Below the red line. Sent home in the first carriage of the morning, with your trunk and your name and nothing else. House {house} will be very polite about it, to your face." },
+    heir: { title: "Heir", text: "You go home as the heir of House {house}. Your cousins stand behind you in the carriage yard and smile, and you don't trust one of them. Whatever it cost, it's yours now, and the Academy has taught you exactly how to keep it." },
+    spare: { title: "Spare", text: "You go home alive, but not as the heir. That's {h}. You're a spare now, in a house that has one more than it needs, and you've seen this year what happens to spares." },
+    culled: { title: "Culled", text: "Below the red line. You're sent home in the first carriage of the morning with your trunk. House {house} will be polite about it to your face." },
   },
   epi: {
     kills: "By your hand: {names}.",
@@ -983,7 +985,7 @@ GW.lines.year = {
       dead: "{l} watched from a window, and hasn't said a word about you since.",
     },
     loverLost: "{l}, whom you loved, is on the Tally Stone.",
-    loverHome: "{l}, whom you loved, was sent home before the end. You don't know if they'd still want the letter you keep not writing.",
+    loverHome: "{l}, whom you loved, was sent home before the end. You keep meaning to write.",
     exes: "{n}, none of them sorry to see the back of you.",
     sworn: "Sworn to you, to the end: {names}.",
     sold: "Sold you out: {names}.",
@@ -999,7 +1001,7 @@ GW.lines.year = {
 // ---------- the first day (prologue.js) ----------
 GW.lines.prologue = {
     welcome: {
-      hello: "There you are. The fifth of us, and the last through the gate. I'm {first}. We'll be cousins all year, whatever else we turn out to be.",
+      hello: "There you are. The fifth of us, and the last through the gate. I'm {first}. I'm your cousin, though I don't think we've ever met.",
       stakes: "You know how it goes. Five of us came; one goes home as heir. The rest go home as spares, if they go home at all.",
       warm: { label: "Offer a truce: “Let's not make it ugly.”", say: "“Then let's not make it ugly. Not this early, anyway.”", reply: "…I'd like that a great deal. Don't tell the others I said so.", mem: "Met you at the gate. You offered a truce." },
       cool: { label: "Stay guarded: “May the best of us win.”", say: "“May the best of us win.”", reply: "Oh, they will. Whoever that turns out to be.", mem: "Met you at the gate. You were careful." },
@@ -1008,13 +1010,13 @@ GW.lines.prologue = {
     },
     room: [
       "A narrow bed. A trunk with your name chalked on the lid. A window onto the quad, where they are lighting the braziers.",
-      "On the pillow, a folded note. No seal, and the hand is careful: disguised.\n\n“Don't drink what they pass you at supper.”",
+      "On the pillow, a folded note. No seal, and the writing is disguised.\n\n“Don't drink what they pass you at supper.”",
     ],
     supper: {
       provost: [
         "Forty of you sat down tonight. Look at the faces either side of you. Remember them.",
         "You will be taught, and you will be tested. Every lesson and every trial earns merit. Merit sets your place in the Standing, and the Standing is redrawn each dawn, on the board in the quad.",
-        "At the end of each term, the lowest are sent home. Some of you will leave by other doors. Those names go on the Tally Stone.",
+        "At the end of each term, the lowest are sent home. Some of you will die here instead. Those names go on the Tally Stone.",
         "After the curfew bell you are in your rooms. The proctors walk the quad, and they do not ask twice. Eat.",
       ],
       hush: "The talk starts up again. Then, from the next table, a voice pitched to carry, and the hall hushes to hear it.",
@@ -1028,11 +1030,11 @@ GW.lines.prologue = {
       let: { label: "Ignore it", say: "You keep your eyes on your plate. The laughter isn't loud, but it goes on a good while." },
       laughWith: "The table laughs, and not at you. Somewhere down the bench, someone raises a cup in your direction.",
       defend: "Leave it, {ofirst}. It's the first night. Save some of it for the rest of the year.",
-      defendAfter: "{ofirst} shrugs and turns away. Down the table, {first} catches your eye and gives you the smallest nod.",
+      defendAfter: "{ofirst} shrugs and turns away. Down the table, {first} catches your eye and nods.",
       cheer: "Well said. Don't mind {ofirst}; everyone stops minding {ofirst}, eventually.",
-      cheerAfter: "{first} slides along the bench to make room for you. On the first night, that's worth a good deal.",
+      cheerAfter: "{first} slides along the bench to make room for you.",
       memCheered: "Cheered you at the welcome supper.",
-      defendLet: "{ofirst} laughs and turns away. Down the table, {first} catches your eye: a small nod, as if to say, not worth it.",
+      defendLet: "{ofirst} laughs and turns away. Down the table, {first} catches your eye and shrugs.",
       cup: "Later, a cup comes down the table to you, passed hand to hand. Wine, dark as ink. Nobody seems to know who poured it.",
       cupNote: "You think of the note on your pillow.",
       drink: { label: "Drink it", win: "You drink it down without a flicker. Brine: salt water, coloured. You set the cup down and ask, pleasantly, for another. The table stares, and then somebody laughs, and it's with you.", lose: "Brine. You choke on it, and spray half of it across the table. At the next table {first} raises a cup to you, and the hall roars." },
