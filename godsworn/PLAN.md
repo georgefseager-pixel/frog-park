@@ -341,6 +341,12 @@ After "I was told about a fight I never saw", "they walk in a procession", "ever
 - Varied head shapes, painted faces, hairstyles (bob, braid), spectacles, earrings and clothes.
 - Face, hairstyle and spectacle choices in character creation; the tousled hair's temple gap closed.
 
+### Fourth playtest pass ✅
+After "the choices are ambiguous", "I want to see at a glance who people are", "the clothes overlap":
+- Choice labels that say what you're doing.
+- Profile cards for everyone in a conversation or an event.
+- Mantle, cape, satchel, scarf and cord rebuilt so nothing passes through anything else; the robe and skirts drape over the lap and move with the legs.
+
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.
 - I'll make the design calls and write them down here; you overrule whatever you like.

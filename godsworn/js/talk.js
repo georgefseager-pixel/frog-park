@@ -136,6 +136,8 @@ GW.talk = (function () {
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
     el["talk-text"].classList.toggle("you", !who);
+    GW.who.refresh();             // how they feel may have moved since the last line
+    if (who) GW.who.speak(who.st ? who.st.id : who.id, !scene); else GW.who.speak(null);
     if (who && who.st) text = api.voice(text, who.st);
     // lines run on by themselves into choices, but not into a goodbye (or anything said at an
     // inquest, or in a scene), which waits for a tap
@@ -173,6 +175,7 @@ GW.talk = (function () {
     api.active = a;
     GW.people.talking = a;
     r = GW.rng((GW.cast.seed + a.id * 101 + GW.state.day * 7 + Math.floor(GW.state.minutes)) >>> 0);
+    GW.who.set([a.id]);
     GW.ui.show("talk", true);
     // a sharper face for close up
     const fm = a.model.userData.faceMat;
@@ -252,16 +255,16 @@ GW.talk = (function () {
     if (!done(b, "self")) ask.push({ label: "About them", fn: () => askSelf(a) });
     if (!done(b, "others")) ask.push({ label: "About the others", fn: () => askOthers(a) });
     if (!done(b, "academy")) ask.push({ label: "About the Academy", fn: () => askAcademy(a) });
-    if (!done(b, "small")) kind.push({ label: "Pass the time", fn: () => passTime(a) });
-    if (!done(b, "flatter")) kind.push({ label: "Flatter", fn: () => flatter(a) });
+    if (!done(b, "small")) kind.push({ label: "Make small talk", fn: () => passTime(a) });
+    if (!done(b, "flatter")) kind.push({ label: "Flatter them", fn: () => flatter(a) });
     if (!done(b, "confide")) kind.push({ label: "Confide in them", fn: () => confide(a) });
     if (!done(b, "gift")) for (const g in GW.lines.gifts) if (items[g] > 0) kind.push({ label: "Give " + GW.lines.gifts[g].name, fn: () => gift(a, g) });
     if (!done(b, "gift") && items.cake > 0 && GW.state.blood.poison > 0) kind.push({ label: "Give a honey cake (laced)", fn: () => gift(a, "cake", true) });
-    if (!done(b, "mock")) cruel.push({ label: "Mock", fn: () => mock(a) });
-    if (!done(b, "threaten")) cruel.push({ label: "Threaten", fn: () => threaten(a) });
+    if (!done(b, "mock")) cruel.push({ label: "Mock them", fn: () => mock(a) });
+    if (!done(b, "threaten")) cruel.push({ label: "Threaten them", fn: () => threaten(a) });
     if (!done(b, "duel") && GW.blood.canDuel(st)) cruel.push({ label: "Challenge to a duel", fn: () => challenge(a) });
     if (GW.state.blood.knife === "carried") cruel.push({ label: "Draw your knife", fn: () => knife(a) });
-    if (GW.blood.canFall()) cruel.push({ label: "Walk them to the hall steps", fn: () => steps(a) });
+    if (GW.blood.canFall()) cruel.push({ label: "Lure them to the hall steps", fn: () => steps(a) });
     const flirtOk = !done(b, "flirt") && b.aff >= 0;
     // a favour: friends and the frightened say yes; anyone you're on good terms with can be asked
     const how = GW.bonds.willing(st, b), cooling = !!(b.favourDay && GW.state.day - b.favourDay < 3) && how !== "lover" && how !== "pact" && how !== "lever";
@@ -412,7 +415,7 @@ GW.talk = (function () {
     const w = GW.blood.watchers([a.id]);
     const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
     speak(null, GW.lines.blood.stepsAsk, () => speak(a, r.pick(GW.lines.blood.stepsYes), () => speak(null, GW.lines.blood.stepsTop + " " + seen, () => choose([
-      { label: "Push", fn: () => { end(); GW.blood.fall(a); } },
+      { label: "Push them down the steps", fn: () => { end(); GW.blood.fall(a); } },
       { label: "Just look at the stars", small: true, fn: () => speak(null, GW.lines.blood.stepsStars, () => { shift(a, 1); menu(a); }) },
     ]))));
   }
@@ -420,8 +423,8 @@ GW.talk = (function () {
     const w = GW.blood.watchers([a.id]);
     const seen = w.staff ? GW.lines.blood.watchStaff : w.students.length ? GW.lines.blood.watchSome.replace("{n}", w.students.length === 1 ? "Someone" : w.students.length + " people") : GW.lines.blood.watchNone;
     speak(null, GW.lines.blood.drawKnife + " " + seen, () => choose([
-      { label: "Do it", fn: () => { end(); GW.blood.attack(a); } },
-      { label: "Not here. Not now.", small: true, fn: () => menu(a) },
+      { label: "Stab them", fn: () => { end(); GW.blood.attack(a); } },
+      { label: "Put it away. Not here.", small: true, fn: () => menu(a) },
     ]));
   }
 
@@ -439,8 +442,8 @@ GW.talk = (function () {
       const b = api.bond(a.id);
       b.approached = GW.state.day;
       speak(a, r.pick(GW.lines.blood.challenged), () => choose([
-        { label: "Accept", fn: () => speak(null, "“Name the hour.” “Now.”", () => { end(); GW.blood.duel(a, true); }) },
-        { label: "Decline", small: true, fn: () => speak(null, "“Not today.”", () => {
+        { label: "Accept the duel", fn: () => speak(null, "“Name the hour.” “Now.”", () => { end(); GW.blood.duel(a, true); }) },
+        { label: "Refuse the duel", small: true, fn: () => speak(null, "“Not today.”", () => {
           GW.blood.duelDeclined(a.st);
           GW.bonds.record("humbled", a.id);
           GW.bonds.remember(a.id, "Challenged you. You wouldn't fight.");
@@ -451,8 +454,8 @@ GW.talk = (function () {
     ambush(a) {
       const st = a.st, A = GW.lines.blood.ambush;
       speak(a, r.pick(A.open), () => choose([
-        { label: "Fight", fn: () => { end(); fightBack(a); } },
-        { label: "Run", fn: () => {
+        { label: "Fight back", fn: () => { end(); fightBack(a); } },
+        { label: "Run for it", fn: () => {
           const away = r() < 0.35 + GW.state.skills.nerve / 200;
           speak(null, away ? A.ranAway : A.caught, () => { end(); if (!away) fightBack(a); else if (GW.state.blood.intent) GW.state.blood.intent.from = GW.state.day + 1; });
         } },
@@ -527,10 +530,10 @@ GW.talk = (function () {
         GW.ui.show("hud", true);
         if (score >= 0.5) {
           GW.setMode("talk"); GW.ui.show("hud", false);
-          api.active = a; GW.people.talking = a; GW.ui.show("talk", true);
+          api.active = a; GW.people.talking = a; GW.who.set([a.id]); GW.ui.show("talk", true);
           speak(null, A.won.replace(/\{h\}/g, st.first), () => choose([
             { label: "Let them run", fn: () => speak(null, GW.blood.ambushed(a, true, false), end) },
-            { label: "Finish it", fn: () => speak(null, GW.blood.ambushed(a, true, true), end) },
+            { label: "Finish them off", fn: () => speak(null, GW.blood.ambushed(a, true, true), end) },
           ]));
         } else {
           const t = GW.blood.ambushed(a, false);
@@ -670,7 +673,7 @@ GW.talk = (function () {
       fm.map.dispose(); fm.map = a.loFace; fm.emissiveMap = a.loFace; fm.needsUpdate = true; a.loFace = null;
     }
     if (a) a.talkGesture = 0;
-    api.active = null; GW.people.talking = null;
+    api.active = null; GW.people.talking = null; GW.who.clear();
     line = null; onTap = null; clearChoices();
     GW.ui.show("talk", false);
     // hand the camera back from where it is now, so it doesn't jump
@@ -694,6 +697,7 @@ GW.talk = (function () {
       camPos.copy(GW.camera.position);
       camLook.copy(GW.camera.getWorldDirection(want).multiplyScalar(4).add(GW.camera.position));
     }
+    GW.who.set(o && o.cast ? o.cast : sceneWith && sceneWith.id != null ? [sceneWith.id] : []);
     GW.ui.show("talk", true);
   };
   api.say = (who, text, next) => speak(who, text, next);       // who: { title, sub, css } or null for you
@@ -706,7 +710,7 @@ GW.talk = (function () {
       GW.cam.dist = GW.clamp(Math.hypot(c.x - p.x, c.z - p.z) + 1.5, 2.2, 7);
       sceneWith.talkGesture = 0;
     }
-    scene = false; sceneWith = null; line = null; onTap = null; clearChoices();
+    scene = false; sceneWith = null; line = null; onTap = null; clearChoices(); GW.who.clear();
     GW.ui.show("talk", false);
     GW.setMode("play"); GW.ui.show("hud", true); GW.input.clear();
     const f = sceneEnd; sceneEnd = null;

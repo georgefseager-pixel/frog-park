@@ -50,6 +50,7 @@
   GW.staff.init(scene);
   GW.talk.init();
   GW.journal.init();
+  GW.who.init();
   GW.games.init();
   GW.day.init();
   GW.year.init();

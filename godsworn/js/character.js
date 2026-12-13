@@ -111,10 +111,10 @@ function makeCharacter(look) {
   };
   const Y = new THREE.Vector3(0, 1, 0);
   // A box stretched between two points (collar bands, chain links, trims)
-  const strip = (parent, a, b, w, t, material, roll) => {
+  const strip = (parent, a, b, w, t, material, roll, segs) => {
     const d = new THREE.Vector3().subVectors(b, a);
     const len = d.length();
-    const m = add(parent, new THREE.BoxGeometry(w, len, t), material);
+    const m = add(parent, new THREE.BoxGeometry(w, len, t, 1, segs || 1, 1), material);
     m.position.copy(a).addScaledVector(d, 0.5);
     m.quaternion.setFromUnitVectors(Y, d.normalize());
     if (roll) m.rotateY(roll);
@@ -423,6 +423,7 @@ function makeCharacter(look) {
   const torsoGeo = new THREE.CylinderGeometry(0.155, 0.13, 0.5, 10, 2);
   torsoGeo.scale(1, 1, 0.68);
   add(spine, torsoGeo, M.kimono, 0, 0.22, 0);
+  const DRAPE = 0.6;          // how far the front of the robe and skirts follows the legs (see GW.build.skinRig)
   const shoulders = add(spine, new THREE.SphereGeometry(0.16, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), M.kimono, 0, 0.42, 0);
   shoulders.scale.set(1.0, 0.4, 0.55);
   shoulders.material = M.robeEdge;
@@ -440,12 +441,12 @@ function makeCharacter(look) {
     // long pleated hakama, nearly to the ankle
     const hk = new THREE.CylinderGeometry(0.14, 0.27, 0.78, 12, 1, true);
     hk.scale(1, 1, 0.78);
-    add(pelvis, hk, mat(C.trousers, { side: THREE.DoubleSide }), 0, -0.36, 0);
+    add(pelvis, hk, mat(C.trousers, { side: THREE.DoubleSide }), 0, -0.36, 0).userData.drape = DRAPE;
   } else {
     // kimono skirt down to the knee (under the robe)
     const skirtGeo = new THREE.CylinderGeometry(0.135, 0.19, 0.42, 10, 1, true);
     skirtGeo.scale(1, 1, 0.75);
-    add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, -0.13, 0);
+    add(pelvis, skirtGeo, mat(C.kimono, { side: THREE.DoubleSide }), 0, -0.13, 0).userData.drape = DRAPE;
   }
 
   // Cross-collar: white under-collar, then grey kimono overlap (left over right)
@@ -477,7 +478,7 @@ function makeCharacter(look) {
 
   // Over-robe: an open-front flared coat with a slate-blue lining
   const robeLen = 1.08 * (L.robeLen || 1);
-  const robeGeo = new THREE.CylinderGeometry(0.175, 0.31, robeLen, 14, 4, true, 0.42, Math.PI * 2 - 0.84);
+  const robeGeo = new THREE.CylinderGeometry(0.175, 0.31, robeLen, 14, 8, true, 0.42, Math.PI * 2 - 0.84);
   {
     const p = robeGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -494,13 +495,13 @@ function makeCharacter(look) {
     robeGeo.computeVertexNormals();
   }
   const robeY = 0.45 - robeLen / 2;
-  add(spine, robeGeo, M.robe, 0, robeY, 0);
-  add(spine, robeGeo, M.lining, 0, robeY, 0);
+  add(spine, robeGeo, M.robe, 0, robeY, 0).userData.drape = DRAPE;
+  add(spine, robeGeo, M.lining, 0, robeY, 0).userData.drape = DRAPE;
   // Robe front edges (dark facing with a thin gold piping)
   for (const s of [-1, 1]) {
     const top = v3(s * 0.08, 0.44, 0.12), bot = v3(s * 0.185, robeY - robeLen / 2 + 0.03, 0.24);
-    strip(spine, top, bot, 0.05, 0.02, M.robeEdge);
-    strip(spine, v3(s * 0.103, 0.44, 0.128), v3(s * 0.21, robeY - robeLen / 2 + 0.03, 0.245), 0.005, 0.024, M.goldDark);
+    strip(spine, top, bot, 0.05, 0.02, M.robeEdge, 0, 8).userData.drape = DRAPE;
+    strip(spine, v3(s * 0.103, 0.44, 0.128), v3(s * 0.21, robeY - robeLen / 2 + 0.03, 0.245), 0.005, 0.024, M.goldDark, 0, 8).userData.drape = DRAPE;
   }
   // Stand collar
   const collarGeo = new THREE.CylinderGeometry(0.062, 0.085, 0.12, 10, 1, true, 0.75, Math.PI * 2 - 1.5);
@@ -515,25 +516,38 @@ function makeCharacter(look) {
     pin2.rotation.z = Math.PI / 4;
     pin2.rotation.y = s * 0.7;
   }
-  // Mantle / folded hood over the shoulders (slate blue)
-  const mantleGeo = new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 3, true, 0.8, Math.PI * 2 - 1.6);
+  // Mantle / folded hood over the shoulders (slate blue): a rounded capelet, rising steeply
+  // from the neck and full over the shoulders, so the round tops of the sleeves stay under it
+  const mantleGeo = new THREE.CylinderGeometry(0.115, 0.24, 0.24, 14, 6, true, 0.8, Math.PI * 2 - 1.6);
   {
     const p = mantleGeo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const low = y < 0 ? (z < 0 ? -0.05 * (-z / 0.25) : 0.03 * (z / 0.25)) : 0; // longer at the back
-      p.setXYZ(i, x * 1.12, y + low, z * 0.82);
+      const t = (0.12 - y) / 0.24;                                   // 0 at the neck, 1 at the hem
+      const k = (0.14 + 0.142 * (1 - Math.pow(1 - t, 2.6))) / 1.12 / (0.115 + 0.125 * t);
+      const low = t > 0.5 ? (z < 0 ? -0.05 * (-z / 0.25) : 0.03 * (z / 0.25)) * (t - 0.5) * 2 : 0; // longer at the back
+      p.setXYZ(i, x * k * 1.12, y + low, z * Math.sqrt(k) * 0.82);           // fuller at the sides than front and back
     }
     mantleGeo.computeVertexNormals();
   }
+  if (L.mantle !== "none") add(spine, mantleGeo, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
   if (L.mantle === "cape") {
-    // a longer shoulder cape, to the elbow
-    const cg = mantleGeo.clone(); cg.scale(1.05, 2.0, 1.05);
-    add(spine, cg, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.31, -0.01);
-  } else if (L.mantle !== "none") add(spine, mantleGeo, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.41, -0.01);
-  // Folded hood lump at the back of the neck
+    // a cape: the mantle, and a drape from under it down the back, narrow enough to hang between the arms
+    const cg = new THREE.CylinderGeometry(0.215, 0.29, 0.62, 8, 3, true, Math.PI - 0.62, 1.24);
+    {
+      const p = cg.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const t = (0.31 - p.getY(i)) / 0.62;
+        p.setZ(i, p.getZ(i) * 0.8);
+        if (t > 0.99) p.setY(i, p.getY(i) + (i % 2 ? 0.015 : -0.01));
+      }
+      cg.computeVertexNormals();
+    }
+    add(spine, cg, mat(C.lining, { side: THREE.DoubleSide }), 0, 0.05, -0.012);
+  }
+  // Folded hood lump at the back of the neck (pushed back a little by a scarf)
   if (L.mantle !== "none") {
-    const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), M.liningDark, 0, 0.49, -0.11);
+    const hood = add(spine, new THREE.SphereGeometry(0.1, 7, 5), M.liningDark, 0, 0.49, L.scarf ? -0.14 : -0.11);
     hood.scale.set(1.2, 0.6, 0.6);
   }
   // A waistcoat over the kimono, buttoned
@@ -546,10 +560,11 @@ function makeCharacter(look) {
   // A scarf: wound once round the neck, the ends down the front
   if (L.scarf) {
     const sm = mat(L.scarf, { side: THREE.DoubleSide });
-    const ring = add(spine, new THREE.TorusGeometry(0.07, 0.03, 5, 12), sm, 0, 0.5, 0.005);
-    ring.rotation.x = Math.PI / 2 - 0.15; ring.scale.set(1.1, 0.9, 1);
-    strip(spine, v3(-0.045, 0.49, 0.085), v3(-0.07, 0.2, 0.135), 0.06, 0.016, sm, 0.1);
-    strip(spine, v3(-0.02, 0.48, 0.09), v3(-0.02, 0.27, 0.13), 0.055, 0.016, sm, -0.1);
+    // round the outside of the stand collar, the ends over the kimono's crossed collar
+    const ring = add(spine, new THREE.TorusGeometry(0.098, 0.024, 5, 14), sm, 0, 0.505, 0.0);
+    ring.rotation.x = Math.PI / 2 - 0.15; ring.scale.set(1.08, 0.9, 1);
+    strip(spine, v3(-0.06, 0.465, 0.12), v3(-0.085, 0.22, 0.152), 0.052, 0.014, sm, 0.1);
+    strip(spine, v3(-0.036, 0.465, 0.126), v3(-0.048, 0.29, 0.146), 0.045, 0.014, sm, -0.1);
   }
 
   // Gold hexagonal clasps on each side of the chest, joined by a jagged chain
@@ -557,15 +572,17 @@ function makeCharacter(look) {
   const claspPos = [];
   if (L.clasp === "brooch") {
     // one brooch at the throat instead of the clasps and chain
-    const g = new THREE.Group(); g.position.set(0, 0.36, 0.13); spine.add(g);
+    const g = new THREE.Group(); g.position.set(L.scarf ? 0.03 : 0, 0.36, 0.13); spine.add(g);
     const pl = add(g, new THREE.CylinderGeometry(0.036, 0.036, 0.012, 6), M.gold); pl.rotation.x = Math.PI / 2;
     const gm = add(g, new THREE.CylinderGeometry(0.024, 0.024, 0.014, 6), M.gem, 0, 0, 0.002); gm.rotation.x = Math.PI / 2;
   }
   if (L.clasp === "cord") {
     // a plain cord tied across the chest
-    strip(spine, v3(-0.13, 0.26, 0.14), v3(0.13, 0.26, 0.14), 0.014, 0.012, M.cord);
-    strip(spine, v3(0.01, 0.255, 0.15), v3(-0.02, 0.15, 0.15), 0.012, 0.01, M.cord);
-    strip(spine, v3(0.01, 0.255, 0.15), v3(0.04, 0.16, 0.15), 0.012, 0.01, M.cord);
+    // a plain cord tied across the chest, over the robe's facings
+    const cp = [v3(-0.15, 0.26, 0.115), v3(-0.128, 0.26, 0.162), v3(0, 0.262, 0.17), v3(0.128, 0.26, 0.162), v3(0.15, 0.26, 0.115)];
+    for (let i = 1; i < cp.length; i++) strip(spine, cp[i - 1], cp[i], 0.014, 0.012, M.cord);
+    strip(spine, v3(0.01, 0.255, 0.172), v3(-0.02, 0.15, 0.168), 0.012, 0.01, M.cord);
+    strip(spine, v3(0.01, 0.255, 0.172), v3(0.04, 0.16, 0.168), 0.012, 0.01, M.cord);
   }
   if (L.clasp === "chain" || !L.clasp) for (const s of [-1, 1]) {
     const cx = s * 0.13, cz = 0.15;
@@ -609,14 +626,17 @@ function makeCharacter(look) {
     }
   }
 
-  // A satchel on a strap across the body (books, mostly)
+  // A book strap worn under the robe, across the kimono, to a leather pouch hung from the sash
+  // (in front, where the wide sleeves never reach it)
   if (L.satchel) {
     const lm = mat(L.satchel, { roughness: 0.7 });
-    strip(spine, v3(0.12, 0.43, 0.09), v3(-0.17, -0.06, 0.15), 0.032, 0.012, lm);
-    strip(spine, v3(0.12, 0.43, -0.09), v3(-0.19, -0.04, -0.06), 0.032, 0.012, lm);
-    const bag = add(spine, new THREE.BoxGeometry(0.07, 0.17, 0.22), lm, -0.22, -0.1, 0.03);
-    bag.rotation.z = 0.12;
-    add(spine, new THREE.BoxGeometry(0.075, 0.07, 0.225), mat(new THREE.Color(L.satchel).multiplyScalar(0.7).getHex()), -0.225, -0.04, 0.03).rotation.z = 0.12;
+    strip(spine, v3(0.072, 0.44, 0.122), v3(0.02, 0.3, 0.128), 0.026, 0.008, lm);
+    strip(spine, v3(0.02, 0.3, 0.128), v3(-0.075, 0.03, 0.126), 0.026, 0.008, lm);
+    const pouch = add(spine, new THREE.BoxGeometry(0.09, 0.1, 0.034), lm, -0.07, -0.05, 0.138);
+    pouch.rotation.x = -0.12;
+    const flap = add(spine, new THREE.BoxGeometry(0.094, 0.045, 0.038), mat(new THREE.Color(L.satchel).multiplyScalar(0.7).getHex()), -0.07, -0.015, 0.14);
+    flap.rotation.x = -0.12;
+    add(spine, new THREE.SphereGeometry(0.007, 4, 3), M.gold, -0.07, -0.035, 0.162);
   }
 
   // ---------------------------------------------------------------
@@ -631,7 +651,7 @@ function makeCharacter(look) {
     // upper sleeve
     const up = add(shoulder, new THREE.CylinderGeometry(0.058, 0.075, 0.3, 8), M.robe, 0, -0.14, 0);
     up.scale.z = 0.9;
-    add(shoulder, new THREE.SphereGeometry(0.068, 8, 5), M.robe, 0, 0, 0).scale.set(1.05, 0.9, 1);
+    add(shoulder, new THREE.SphereGeometry(0.06, 8, 5), M.robe, 0, 0, 0).scale.set(1.05, 0.9, 1);
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.28, 0);
     elbow.rotation.x = -0.18;

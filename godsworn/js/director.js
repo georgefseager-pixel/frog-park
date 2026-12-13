@@ -23,7 +23,7 @@ GW.director = (function () {
   const now = () => GW.state.day * 1440 + GW.state.minutes;
   const T = () => GW.talk;
   const met = () => GW.cast.students.filter(st => !st.dead && GW.state.bonds[st.id] && GW.state.bonds[st.id].met);
-  const speaker = (st) => ({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css });
+  const speaker = (st) => ({ id: st.id, title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css });
   const fill = (t, st, o) => GW.hearts.fill(t, st, o);
   function news(text, ids) { GW.state.social.news.push({ day: GW.state.day, text, ids: ids || [] }); }
   // whoever was put in front of you for this, back to their evening
@@ -31,7 +31,9 @@ GW.director = (function () {
   function done() { T().closeScene(); for (const id of staged) GW.people.unstage(id); staged = []; GW.save(); }
   // someone comes to find you: behind a short fade they're there, a step in front of you
   const spot = new THREE.Vector3();
-  function face(st, then) {
+  // who: the one who comes to you, or [them, and whoever they speak of] (shown as cards too)
+  function face(who, then) {
+    const [st, ...also] = [].concat(who);
     GW.day.behindFade(() => {
       const p = GW.player.pos;
       let yaw = GW.player.yaw;
@@ -46,7 +48,7 @@ GW.director = (function () {
       GW.people.stage(st.id, spot.x, spot.z, Math.atan2(p.x - spot.x, p.z - spot.z));
       staged.push(st.id);
       GW.cam.snap();
-    }, () => { T().scene({ with: GW.people.actor(st.id) }); then(); });
+    }, () => { T().scene({ with: GW.people.actor(st.id), cast: [st.id].concat(also.map(o => o.id)) }); then(); });
   }
 
   api.init = function () { GW.state.director = Object.assign({ last: {}, queue: [], funerals: [] }, GW.state.director || {}); };
@@ -177,7 +179,7 @@ GW.director = (function () {
             news(fill(L().toastNews, by(fav)), [fav]);
             T().say(null, fill(L().toastFriend, by(fav)), () => T().say(speaker(by(fav)), fill(pick(L().toastReply), by(fav)), done));
           } });
-          if (GW.state.blood.poison > 0) opts.push({ label: "Lace a cup…", fn: () => {
+          if (GW.state.blood.poison > 0) opts.push({ label: "Poison someone's cup…", fn: () => {
             const marks = met().sort((p, q) => bond(p.id).aff - bond(q.id).aff).slice(0, 5);
             T().offer(marks.map(st => ({ label: st.full, fn: () => { GW.blood.poisonCup(st.id); T().say(null, fill(L().laced, st), done); } }))
               .concat([{ label: "Not tonight", small: true, fn: () => T().say(null, L().headDown, done) }]));
@@ -210,7 +212,7 @@ GW.director = (function () {
       const V = by(f.victim), c = GW.blood.caseOf(f.caseId), mine = V.dead && V.dead.by === "me";
       const friends = V.relations.filter(x => (x.kind === "friend" || x.kind === "sweetheart") && alive(x.id)).map(x => x.id);
       go("quad", -4.2, 10.4, Math.PI * 0.85, () => {
-        T().scene({});
+        T().scene({ cast: [V.id] });
         const CHAPLAIN = { title: "The Chaplain", sub: "at the Tally Stone", css: "#9a8f80" };
         T().say(CHAPLAIN, fill(L().funeralOpen, V), () => T().offer([
           { label: "Speak for " + V.first + " (Grace)", fn: () => {
@@ -238,7 +240,7 @@ GW.director = (function () {
         return face(st, () => T().say(speaker(st), fill(GW.lines.hearts.secrets[GW.hearts.secretOf(st.id)].own, st), () => { GW.hearts.learn(st.id, "confessed"); bond(st.id).trust = clamp((bond(st.id).trust || 0) + 1); done(); }));
       }
       const V = by(GW.blood.caseOf(x.caseId).victim);
-      face(st, () => T().say(speaker(st), fill(pick(L().confessMurder), st, V), () => T().offer([
+      face([st, V], () => T().say(speaker(st), fill(pick(L().confessMurder), st, V), () => T().offer([
         { label: "Keep it to yourself", fn: () => {
           GW.hearts.learn(st.id, "confessed", "murder", { caseId: x.caseId });
           const b = bond(st.id); b.trust = clamp((b.trust || 0) + 3); b.aff = clamp(b.aff + 2);
@@ -277,7 +279,7 @@ GW.director = (function () {
       const rival = by(pick(st.relations.filter(x => x.kind === "rival" && alive(x.id))).id);
       const kill = (has(st, "cruel") || has(st, "ambitious")) && GW.bonds.pair(st.id, rival.id) <= -7 && Math.random() < 0.5;
       const q = { kind: kill ? "kill" : "humble", target: rival.id, day: GW.state.day, due: GW.state.day + (kill ? 5 : 3) };
-      face(st, () => T().say(speaker(st), fill(kill ? pick(L().askKill) : pick(L().askHumble), st, rival), () => T().offer([
+      face([st, rival], () => T().say(speaker(st), fill(kill ? pick(L().askKill) : pick(L().askHumble), st, rival), () => T().offer([
         { label: "“Consider it done.”", fn: () => { q.deed = GW.state.social.nextDeed; P.ask = q; T().say(null, L().askYes, done); } },
         { label: "“No.”", small: true, fn: () => {
           P.refused++; bond(id).trust = clamp((bond(id).trust || 0) - 2);
@@ -309,7 +311,7 @@ GW.director = (function () {
         x.w.priced = 999; H.levers[st.id] = GW.state.day;
         T().say(null, L().priceSecret + " " + GW.hearts.tell(st.id), () => T().say(speaker(st), fill(pick(L().priceCowed), st), done));
       } });
-      face(st, () => T().say(speaker(st), fill(pick(L().priceOpen), st, V), () => T().offer(opts)));
+      face([st, V], () => T().say(speaker(st), fill(pick(L().priceOpen), st, V), () => T().offer(opts)));
     },
     // your lover, telling tales
     pillow() {
@@ -319,7 +321,7 @@ GW.director = (function () {
       const pool = st.relations.map(x => x.id).concat(GW.cast.students.map(s => s.id)).filter(o => o !== id && alive(o) && !H.known[o]);
       if (!pool.length) return;
       const o = by(pool[0]);
-      face(st, () => T().say(speaker(st), fill(pick(L().pillow), st, o) + " " + fill(GW.lines.hearts.secrets[GW.hearts.secretOf(o.id)].tell, o), () => { GW.hearts.learn(o.id, "lover"); done(); }));
+      face([st, o], () => T().say(speaker(st), fill(pick(L().pillow), st, o) + " " + fill(GW.lines.hearts.secrets[GW.hearts.secretOf(o.id)].tell, o), () => { GW.hearts.learn(o.id, "lover"); done(); }));
     },
     // a fight in the dark, and what you do about it
     brawl() {
@@ -337,7 +339,7 @@ GW.director = (function () {
         b.staged.look = GW.people.actor(A.id).pos;
         staged.push(A.id, Bv.id);
         GW.cam.snap();
-      }, () => { T().scene({ with: GW.people.actor(Bv.id) }); brawlOn(A, Bv); });
+      }, () => { T().scene({ with: GW.people.actor(Bv.id), cast: [A.id, Bv.id] }); brawlOn(A, Bv); });
     },
   };
   function brawlOn(A, Bv) {
@@ -353,7 +355,7 @@ GW.director = (function () {
           GW.bonds.remember(A.id, L().memStopped);
           T().say(null, fill(c.ok ? L().brawlWon : L().brawlLost, A, Bv) + "  (" + c.text + ")", done);
         } },
-        { label: "Watch from the dark", fn: () => {
+        { label: "Watch without being seen", fn: () => {
           GW.hearts.learn(A.id, "saw", "assault", { victim: Bv.id });
           const k = Math.min(A.id, Bv.id) + ":" + Math.max(A.id, Bv.id);
           GW.state.social.pairs[k] = GW.clamp(GW.bonds.pair(A.id, Bv.id) - 3, -10, 10);

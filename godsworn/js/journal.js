@@ -56,6 +56,8 @@ GW.journal = (function () {
     portraits.set(id, url);
     return url;
   }
+  api.cached = (id) => portraits.get(id);
+  api.portrait = (id) => portraits.get(id) || drawPortrait(id);
   // one portrait per frame while the journal is open
   api.update = function () {
     if (!api.open || !queue.length) return;

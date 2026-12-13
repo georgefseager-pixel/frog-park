@@ -20,7 +20,7 @@ GW.anim = (function () {
   // idle poses: extra rotation [x, y, z] on top of the rest pose, per joint
   const POSES = {
     stand: {},
-    behind: { shoulderL: [0.34, 0, -0.1], shoulderR: [0.34, 0, 0.1], elbowL: [-0.5, 0, 0], elbowR: [-0.5, 0, 0], spine: [-0.03, 0, 0] },
+    behind: { shoulderL: [0.55, -1.35, 0.02], shoulderR: [0.55, 1.35, -0.02], elbowL: [-1.25, 0, 0], elbowR: [-1.25, 0, 0], spine: [-0.03, 0, 0] },
     cross: { shoulderL: [-0.32, -0.75, -0.08], shoulderR: [-0.32, 0.75, 0.08], elbowL: [-1.75, 0, 0], elbowR: [-1.75, 0, 0], spine: [-0.03, 0, 0], head: [0.04, 0, 0] },
     spar: { shoulderR: [-0.3, 0, 0], elbowR: [-0.6, 0, 0], hipL: [-0.25, 0, 0], hipR: [0.2, 0, 0], kneeL: [0.25, 0, 0], spine: [0.08, 0, 0] },
     // seated: thighs forward, shins down, hands in the lap

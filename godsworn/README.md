@@ -48,6 +48,29 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Who's who, plainer choices, and clothes that fit (fourth playtest)
+
+- **Profile cards.** In a conversation, and whenever an event involves people (a fight in the cloister, a
+  confession, a request, a witness's price, a lover's gossip, a funeral, an inquest), small cards at the top of the
+  screen show who's involved: a portrait, their name and house (or "Your cousin"), how they feel about you with a
+  bar, what binds you (your lover, sworn to you, under your thumb, trusts you, afraid of you, you know their secret),
+  what they are to each other ("Rival of Dagny"), and the traits you've learnt. The one speaking is lit.
+- **Choices say what they do.** "Smile, and make it easy" is now *Introduce yourself with a joke*; "Just say it" is
+  *Give your name and nothing more*; "Answer in kind" is *Insult them back*; "Pass the time" is *Make small talk*;
+  "Do it" is *Stab them*; "Lace a cup…" is *Poison someone's cup…*; the cousin's three answers say their intent
+  (*Offer a truce: "Let's not make it ugly."*); and so on through the hearts, blood and event menus.
+- **Clothes no longer pass through each other.**
+  - The mantle is a rounded capelet that covers the tops of the sleeves (they used to poke through it).
+  - The cape is the mantle plus a drape down the back that hangs between the arms, not through them.
+  - The satchel is now a book strap under the robe and a pouch at the sash, instead of a bag sunk into the robe.
+  - The scarf wraps outside the stand collar.
+  - The cord tie sits over the robe's facings.
+  - Hands clasped behind the back are behind the robe, not inside it.
+- **Cloth follows the legs.** Below the hips the front of the robe, the kimono skirt and the hakama are
+  skinned partly to the thighs and, below the knee, to the shins (`GW.build.skinRig`, `userData.drape`). Seated,
+  the robe falls over the lap and down past the knees instead of the legs coming out through it; walking, it moves
+  with the stride.
+
 ## Events you can see, crowds that drift, and faces of their own (third playtest)
 
 - **Events happen in front of you.** When an event needs people, they're there: a fight in the cloister puts you
@@ -401,6 +424,7 @@ Plain JavaScript and Three.js, no build step. Everything hangs off one global, `
 | `js/ui.js` | Clock, act button, bell toasts, text cards, screens |
 | `js/tutor.js` | The first day's tips: when each appears, what it points at, when it's done |
 | `js/seat.js` | Sitting: free seats nearby, sit and stand, eat at mealtimes, sit a while; who comes to sit by you lives in `people.js` |
+| `js/who.js` | Who's who: profile cards at the top of the screen for the people in a conversation or an event |
 | `js/prologue.js` | The guided first day: the cousin at the gate, the note, the welcome supper (rival, ally, the cup), meeting the year |
 | `js/main.js` | Start-up, the loop, the flow between screens, graphics level and other phone housekeeping |
 | `lib/three.min.js` | Three.js r149, bundled so the game needs nothing from the internet |
