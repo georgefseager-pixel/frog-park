@@ -132,6 +132,8 @@ GW.talk = (function () {
     }
     const named = who && who.title;     // someone who isn't in front of you: the Provost, a tribunal
     el["talk-name"].textContent = who ? (named ? who.title : who.st.full) : "You";
+    const gst = who && (who.st || (who.id != null && GW.cast.byId[who.id]));
+    if (gst) el["talk-name"].appendChild(GW.cast.markEl(gst.gender));
     el["talk-name"].style.color = who ? (named ? who.css || "" : GW.cast.house(who.st).css) : "";
     el["talk-house"].textContent = who ? (named ? who.sub || "" : "House " + GW.cast.house(who.st).name) : "";
     el["talk-text"].classList.toggle("you", !who);

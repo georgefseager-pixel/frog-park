@@ -82,7 +82,7 @@ GW.journal = (function () {
     } else pic.appendChild(h("span", "initial", st.first.charAt(0)));
     card.appendChild(pic);
     const info = h("div", "info");
-    const name = h("div", "name", st.full); name.style.color = house.css;
+    const name = h("div", "name", st.full); name.style.color = house.css; name.appendChild(GW.cast.markEl(st.gender));
     info.appendChild(name);
     const rec = st.dead, mine = rec && rec.by === "me";
     if (rec) {

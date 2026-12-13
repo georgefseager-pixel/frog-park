@@ -71,7 +71,7 @@ GW.who = (function () {
     if (url) { pic.style.backgroundImage = "url(" + url + ")"; pic.classList.add("drawn"); } else pic.appendChild(h("span", "initial", st.first.charAt(0)));
     c.appendChild(pic);
     const info = h("div", "winfo");
-    const name = h("div", "wname", st.full); name.style.color = house.css;
+    const name = h("div", "wname", st.full); name.style.color = house.css; name.appendChild(GW.cast.markEl(st.gender));
     info.appendChild(name);
     const cousin = st.house === GW.cast.PLAYER_HOUSE;
     info.appendChild(h("div", "whouse", cousin ? "Your cousin" : "House " + house.name));

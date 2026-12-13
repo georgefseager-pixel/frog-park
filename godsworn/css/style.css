@@ -544,3 +544,6 @@ body.who-on #toast.intalk { top: calc(var(--safe-t) + 96px); }
   .wcard { flex: none; width: 100%; max-width: none; }
   body.who-on #toast.intalk { top: calc(var(--safe-t) + 10px); left: 74vw; max-width: 46vw; }
 }
+/* the mark beside a name: ♂ or ♀ */
+.gmark { display: inline-block; margin-left: 0.35em; font-size: 0.85em; letter-spacing: 0; text-transform: none; opacity: 0.85; font-style: normal; }
+.gmark.m { color: #8fb0d8; } .gmark.f { color: #e2a0bd; }

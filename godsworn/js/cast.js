@@ -232,6 +232,9 @@ GW.cast = (function () {
           selfLine: Math.floor(r() * 2), rumour: Math.floor(r() * 1000),
         };
         st.look = makeLook(r, house, gender, traits);
+        // everyone is a young man or a young woman (the few dealt as neither keep their names and faces,
+        // and are settled one way or the other from a stream of their own)
+        if (gender === "n") st.gender = GW.rng((seed ^ (st.id * 2654435 + 99)) >>> 0)() < 0.5 ? "f" : "m";
         // about one in four wears an uncanny colour (its own stream, so the deal above is unchanged)
         const ur = GW.rng((seed ^ (st.id * 40503 + 7717)) >>> 0);
         let hn = null;
@@ -293,5 +296,8 @@ GW.cast = (function () {
 
   api.house = (st) => api.HOUSE[st.house];
   api.pronoun = (st) => api.PRONOUNS[st.gender];
+  // the mark shown beside a name
+  api.mark = (g) => g === "f" ? "♀" : g === "m" ? "♂" : "";
+  api.markEl = (g) => { const e = document.createElement("span"); e.className = "gmark " + (g === "f" ? "f" : "m"); e.textContent = api.mark(g); return e; };
   return api;
 })();
