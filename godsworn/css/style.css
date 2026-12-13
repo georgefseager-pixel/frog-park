@@ -537,6 +537,7 @@ button:active { transform: scale(0.96); }
   flex: none; width: 42px; height: 52px; margin-right: 8px; border: 1px solid; border-radius: 3px;
   background: rgba(255, 255, 255, 0.04) center / cover no-repeat; display: flex; align-items: center; justify-content: center;
 }
+.wpic.framed { background-size: 190% auto, auto, 92%, auto !important; background-position: center 30%, center, center 30%, center !important; }
 .wpic .initial { font-size: 22px; color: rgba(230, 220, 203, 0.35); }
 .wpic.drawn .initial { display: none; }
 .winfo { flex: 1; min-width: 0; line-height: 1.22; }

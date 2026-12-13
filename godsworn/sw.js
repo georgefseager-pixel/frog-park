@@ -5,7 +5,7 @@
 // then waits: the game offers it ("A new version is ready"), and only when
 // the player says yes does it take over, the page reloads, and the old copy
 // is thrown away. The very first install takes over at once.
-const CACHE = "godsworn-v36";
+const CACHE = "godsworn-v37";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css", "art/plates/title.webp", "art/logo.webp", "art/crests/etched.webp",
   "art/crests/halloran.webp", "art/crests/ashgrave.webp", "art/crests/morrow.webp", "art/crests/thornwick.webp", "art/crests/corvane.webp", "art/crests/aurel.webp", "art/crests/pell.webp", "art/crests/rook.webp",
