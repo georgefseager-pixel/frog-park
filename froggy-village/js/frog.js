@@ -220,6 +220,8 @@ const HAT_AT = {
   bonnet: mat(0, 12.2, -6.8, 1.05, 1.15, 1.05, -0.7),
   nurse: mat(0, 12.4, -6.6, 1.05, 1.15, 1.05, -0.7),
   leaf: mat(0, 12.2, -7.2, 1.05, 1.2, 1.05, -0.7),
+  acorn: mat(0, 12, -7, 1.05, 1.15, 1.05, -0.7),
+  feather: mat(0, 12.2, -7, 1.05, 1.15, 1.05, -0.7),
 };
 function hatGeo(kind) {
   const p = [];
@@ -263,6 +265,21 @@ function hatGeo(kind) {
     p.push(cylP(0.5, 0.5, 6, 4, 5.5, -1, 0x4f9d47, 0, 0, -0.3, 6));
     p.push(ball(1.7, 5, 8.6, -1, 1, 1, 1, { color: 0xb9a2ff }));
     p.push(ball(1.4, 3, 7.2, 0.6, 1, 1, 1, { color: 0xffffff }));
+  } else if (kind === 'acorn') {
+    // A guard's helmet: an acorn cup, scaly, with a little stalk on top.
+    p.push(ball(7, 0, 0.6, 0, 1, 0.9, 1, { color: 0x9a6b3c, w: 20, h: 12 }));
+    p.push(cylP(7.9, 7.9, 1.6, 0, 0.8, 0, 0x7d5430, 0, 0, 0, 24));
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      p.push(ball(1.4, Math.sin(a) * 6, 3.2 + (i % 2) * 1.5, Math.cos(a) * 6, 1, 0.7, 1, { color: 0x86592f }));
+    }
+    p.push(cylP(0.8, 1.1, 3, 0, 7.6, 0, 0x5e3f22, 0, 0, 0.2, 6));
+  } else if (kind === 'feather') {
+    // A lookout's cap, with a tall feather to be seen by.
+    p.push(cylP(7.2, 7.8, 3.6, 0, 1.8, 0, 0x3f78c4, 0, 0, 0, 22));
+    p.push(ball(7.2, 0, 3.4, 0, 1, 0.4, 1, { color: 0x4f8ad6 }));
+    p.push(ball(2.2, 0, 13, -4, 0.6, 3.6, 1.2, { color: 0xffd84a }));
+    p.push(cylP(0.35, 0.35, 14, 0, 9, -3.6, 0xf4f1e4, 0, 0, 0, 5));
   } else {
     // A builder's hard hat, bright orange with a ridge over the top.
     p.push(ball(6.6, 0, 0.6, 0, 1, 0.95, 1, { color: 0xffa531, w: 20, h: 12 }));
@@ -289,6 +306,11 @@ function toolGeo(kind) {
     p.push(cylP(1.2, 1.2, 9, 0, 3.5, 0, wood, 0, 0, 0, 8));
     const blade = new THREE.TorusGeometry(6.5, 1, 6, 18, Math.PI * 1.1);
     p.push({ g: blade, m: mat(0, 8, 6.5, 0.45, 1, 1, 0, Math.PI / 2), color: 0xdfe6ee });
+  } else if (kind === 'spear') {
+    // A guard's reed spear with a flint point and a red tuft.
+    p.push(cylP(0.8, 0.8, 40, 0, 14, 0, 0xc9b06a, 0, 0, 0, 7));
+    p.push({ g: new THREE.ConeGeometry(2.2, 7, 6), m: mat(0, 37.5, 0), color: 0xd8d4c8 });
+    p.push(ball(1.8, 0, 32.6, 0, 1, 0.8, 1, { color: 0xe8574a }));
   } else if (kind === 'bundle') {
     // Everything it owns, tied in a spotted cloth on the end of a stick.
     p.push(cylP(0.8, 0.8, 30, 0, 12, 0, wood, 0, 0, 0, 8));
@@ -344,10 +366,10 @@ function getShared() {
     white: flush(new THREE.MeshBasicMaterial({ color: 0xffffff }), -6),
     mouthMat: flush(std(0x4a2f3a, 0.45)),
     tongueMat: std(0xff7d95, 0.32),
-    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet'), nurse: hatGeo('nurse'), leaf: hatGeo('leaf') },
+    hats: { straw: hatGeo('straw'), bucket: hatGeo('bucket'), hard: hatGeo('hard'), top: hatGeo('top'), bonnet: hatGeo('bonnet'), nurse: hatGeo('nurse'), leaf: hatGeo('leaf'), acorn: hatGeo('acorn'), feather: hatGeo('feather') },
     thermo: thermoGeo(surf),
     pinkEye: flush(std(0xe0607a, 0.1)),
-    tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer'), bundle: toolGeo('bundle') },
+    tools: { net: toolGeo('net'), sickle: toolGeo('sickle'), hammer: toolGeo('hammer'), bundle: toolGeo('bundle'), spear: toolGeo('spear') },
     kit: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
   };
   return shared;

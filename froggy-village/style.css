@@ -326,6 +326,53 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 #speed svg { width: 19px; height: 19px; }
 #speed button[aria-pressed="true"] { color: #fff; background: #5cae5a; }
 
+/* A raid coming or under way: a red banner, with the alarm bell's button. */
+#raid {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 104px);
+  left: calc(env(safe-area-inset-left, 0px) + 10px);
+  right: calc(env(safe-area-inset-right, 0px) + 10px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 4px 5px 4px 9px;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  color: #fff;
+  background: #c8483c;
+  border-radius: 19px;
+  box-shadow: 0 3px 0 #8f2d24;
+  animation: alarm 1.6s ease-in-out infinite;
+}
+#raid[hidden] { display: none; }
+#raid > svg { flex: none; width: 24px; height: 24px; }
+#raid > span { flex: 1; line-height: 1.25; }
+#raid:not([hidden]) ~ #toasts { top: calc(env(safe-area-inset-top, 0px) + 152px); }
+@keyframes alarm { 50% { background: #d85a4c; } }
+#bell-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  font: inherit;
+  color: var(--ink);
+  background: #ffe37a;
+  border: 0;
+  border-radius: 15px;
+  box-shadow: 0 2px 0 #b8891c;
+  pointer-events: auto;
+}
+#bell-btn[hidden] { display: none; }
+#bell-btn svg { width: 20px; height: 20px; }
+#bell-btn.on { background: #fff; box-shadow: 0 2px 0 #c9c2b0; }
+#bell-btn.on svg { animation: ring 0.4s ease-in-out infinite; }
+@keyframes ring { 25% { rotate: 18deg; } 75% { rotate: -18deg; } }
+.tag.rabbit { background: #6b5a4c; color: #fff; }
+
 /* News, in short-lived bubbles under the top bar, out of the way of the town. */
 #toasts {
   position: absolute;

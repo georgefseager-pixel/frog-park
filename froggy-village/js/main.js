@@ -9,6 +9,7 @@ import { UI } from './ui.js';
 import { KINDS, canPlace, squareFor, rect, buildingById } from './town.js';
 import { ILLS } from './health.js';
 import { weatherNow } from './seasons.js';
+import { RABBITS } from './rabbits.js';
 
 const STEP = 1 / 60;
 const SAVE_KEY = 'froggy-village-1';
@@ -106,6 +107,22 @@ function stopPlacing() {
   ui.placing(null);
 }
 
+let lastHedge = null;
+// Carries on the row in the direction of the last two hedges, or finds any free square beside this one.
+function nextHedge(cx, cy, prev) {
+  const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  if (prev && Math.abs(prev.cx - cx) + Math.abs(prev.cy - cy) === 1) dirs.unshift([cx - prev.cx, cy - prev.cy]);
+  startPlacing('hedge');
+  if (!plan) return;
+  for (const [dx, dy] of dirs) {
+    plan.cx = cx + dx; plan.cy = cy + dy;
+    recheck();
+    if (plan.ok) return;
+  }
+  plan.cx = cx + dirs[0][0]; plan.cy = cy + dirs[0][1];
+  recheck();
+}
+
 // ---- following a frog with the camera ----
 
 let glide = null;
@@ -123,9 +140,13 @@ const act = {
     if (!plan) return;
     recheck();
     if (!plan.ok) return;
-    const b = sim.place(plan.kind, plan.cx, plan.cy);
+    const { kind, cx, cy } = plan;
+    const b = sim.place(kind, cx, cy);
     stopPlacing();
     if (b) did('build');
+    // Hedges come in rows: offer the next square along straight away.
+    if (b && kind === 'hedge' && sim.town.reeds >= KINDS.hedge.cost) nextHedge(cx, cy, lastHedge);
+    lastHedge = b && kind === 'hedge' ? { cx, cy } : null;
   },
   placeCancel: () => stopPlacing(),
   rename: (id) => {
@@ -136,6 +157,7 @@ const act = {
   quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
+  ringBell: () => { sound.unlock(); sim.ringBell(!sim.raid?.bell); },
   sound: () => { sound.unlock(); sound.setMuted(!sound.muted); },
   isMuted: () => sound.muted,
   newTown: () => {
@@ -202,6 +224,10 @@ const input = new Input(canvas, sim, cam, {
     return { x: r.mx, y: r.my };
   },
   onGhost: (world) => planAt(world),
+  onTapRabbit: (r) => {
+    if (plan) return;
+    if (!seenRabbit[r.kind]) { seenRabbit[r.kind] = true; ui.toast(`${RABBITS[r.kind].name}: ${RABBITS[r.kind].about}`); }
+  },
   onTapFrog: (frog) => {
     if (plan) return;
     ui.show({ type: 'frog', id: frog.id });
@@ -222,6 +248,18 @@ function loudness(x, y) {
   const reach = Math.hypot(cam.vw, cam.vh) * 0.75;
   return Math.max(0, 1 - d / reach);
 }
+
+const seenRabbit = {};
+const rabbitName = (id) => {
+  const r = sim.rabbits.find((q) => q.id === id);
+  return r ? RABBITS[r.kind].name.toLowerCase() : 'rabbit';
+};
+const kindList = (kinds) => {
+  const n = {};
+  for (const k of kinds) n[k] = (n[k] || 0) + 1;
+  const parts = Object.entries(n).map(([k, c]) => `${c === 1 ? 'a' : c} ${RABBITS[k].name.toLowerCase()}${c > 1 ? 's' : ''}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+};
 
 const icon = (name) => `<svg><use href="#${name}"/></svg>`;
 
@@ -300,7 +338,7 @@ function handle(e) {
       sound.sparkle();
       renderer.stars(e.x, e.y);
       renderer.dust(e.x, e.y, 0.8);
-      ui.toast(`The ${KINDS[e.kind].name.toLowerCase()} is finished`);
+      ui.toast(`The ${KINDS[e.kind].name.toLowerCase()} is ${e.repaired ? 'mended' : 'finished'}`);
       buzz(12);
       saveSoon = 0.5;
       break;
@@ -464,7 +502,7 @@ function handle(e) {
       ui.toast(`${f.name} ${{
         hunger: 'has starved', cold: 'froze in the night', dry: 'has dried out', sniffles: 'has died of the sniffles',
         tummy: 'has died of a bad tummy', rot: 'has died of pond rot', cough: 'has died of the hopping cough',
-        lightning: 'was struck by lightning', toss: 'did not survive being thrown',
+        lightning: 'was struck by lightning', toss: 'did not survive being thrown', rabbit: 'was stomped by a rabbit',
       }[e.cause] || 'has died of old age'}`, [f]);
       save();
       break;
@@ -602,6 +640,133 @@ function handle(e) {
       sound.ghost();
       ui.toast(`${sim.frogs[e.id].name} has left town for good`, [sim.frogs[e.id]]);
       save();
+      break;
+
+    // ---- rabbits ----
+    case 'raidWarn':
+      sound.drum(0.7);
+      buzz([20, 80, 20]);
+      ui.toast(e.told
+        ? `The lookout spots ${kindList(e.kinds)} gathering to the ${e.side}. They will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`
+        : `Thumping in the woods... rabbits will raid ${e.day === sim.town.day ? 'this evening' : 'tomorrow evening'}`);
+      save();
+      break;
+    case 'thump':
+      sound.drum(e.loud * Math.max(0.3, loudness(e.x, e.y)));
+      break;
+    case 'raid':
+      sound.drum(1);
+      sound.squeal(0.9);
+      buzz([30, 60, 30]);
+      ui.toast(e.n === 1 && e.kinds[0] === 'scout' ? `A rabbit scout is sniffing round from the ${e.side}! Flick it away` : `Rabbit raid from the ${e.side}! Flick them, toss frogs at them, ring the bell`);
+      break;
+    case 'raidOver':
+      sound.chime(0.8);
+      ui.toast(e.scout ? 'The scout has gone' : e.lost ? `The raid is over. ${e.lost} ${e.lost > 1 ? 'frogs were' : 'frog was'} lost` : e.stolen ? `The raid is over. ${e.stolen} flies were stolen` : 'The raid is over, and nobody was hurt!');
+      save();
+      break;
+    case 'rout':
+      sound.chime(1.1);
+      ui.toast('The rabbits are running for the woods!');
+      break;
+    case 'leap':
+      if (loudness(e.x, e.y) > 0.3) sound.whee(400, 0.7);
+      break;
+    case 'stomp':
+      sound.stomp(e.hit ? 1 : 0.5);
+      renderer.dust(e.x, e.y, e.hit ? 1.2 : 0.7);
+      if (e.hit) { renderer.stars(e.x, e.y); buzz(e.kill ? 40 : 20); }
+      if (e.hit && !e.kill) ui.toast(`${sim.frogs[e.id].name} was stomped by a ${rabbitName(e.r)}!`, [sim.frogs[e.id]]);
+      break;
+    case 'dodge':
+      sound.whee(500, 1.3);
+      renderer.dust(e.x, e.y, 0.5);
+      break;
+    case 'jab':
+      sound.slap();
+      sound.squeal(1.1);
+      renderer.stars(e.x, e.y);
+      break;
+    case 'pebble':
+      renderer.pebble(e.x0, e.y0, e.z0, e.x, e.y, e.t);
+      setTimeout(() => sound.tock(), e.t * 1000);
+      break;
+    case 'rabbitHurt':
+      sound.squeal(1);
+      break;
+    case 'rabbitDead':
+      sound.squeal(0.7);
+      renderer.dust(e.x, e.y, 1);
+      ui.toast(`A ${RABBITS[e.kind].name.toLowerCase()} has been beaten!`);
+      break;
+    case 'rabbitFlee':
+      if (e.why === 'hurt' || e.why === 'flicked' || e.why === 'nerve') sound.squeal(1.2);
+      break;
+    case 'flick':
+      sound.whee(e.speed, 0.8);
+      sound.squeal(1.3);
+      buzz(12);
+      break;
+    case 'rabbitLand':
+      sound.thud(0.5);
+      renderer.dust(e.x, e.y, 0.9);
+      if (e.out) renderer.stars(e.x, e.y);
+      break;
+    case 'shrugRabbit':
+      sound.thud(0.3);
+      if (e.heavy) ui.toast('Bruisers are too heavy to flick. Toss frogs at them, or get guards');
+      break;
+    case 'stun':
+      sound.wobble();
+      renderer.stars(e.x, e.y);
+      break;
+    case 'bonkRabbit':
+      sound.thud(0.8);
+      sound.squeal(1);
+      renderer.stars(e.x, e.y);
+      buzz(16);
+      break;
+    case 'snared':
+      sound.slap();
+      sound.squeal(1.2);
+      renderer.dust(e.x, e.y, 0.6);
+      ui.toast(`A ${RABBITS[e.kind].name.toLowerCase()} is caught in a snare!`);
+      break;
+    case 'free':
+      sound.rustle();
+      break;
+    case 'sniff':
+      break;
+    case 'steal':
+      if (loudness(e.x, e.y) > 0.2) sound.rustle();
+      break;
+    case 'dropLoot':
+      sound.sparkle();
+      break;
+    case 'chew':
+      if (loudness(e.x, e.y) > 0.3) sound.chew();
+      break;
+    case 'smash':
+      sound.thud(1);
+      renderer.dust(e.x, e.y, 1);
+      buzz(15);
+      break;
+    case 'wrecked':
+      sound.crash();
+      renderer.dust(e.x, e.y, 1.5);
+      buzz(40);
+      ui.toast(`The ${KINDS[e.kind].name.toLowerCase()} has been wrecked! Its workers will rebuild it`);
+      saveSoon = 0.5;
+      break;
+    case 'bell':
+      if (e.on) { sound.bell(); buzz([20, 40, 20]); } else sound.chime(1);
+      ui.toast(e.on ? 'The bell rings! Frogs run for shelter' : 'All clear: the frogs come back out');
+      break;
+    case 'scared':
+      if (loudness(e.x, e.y) > 0.5 && Math.random() < 0.3) sound.squeak(1.6);
+      break;
+    case 'dumped':
+      sound.thud(0.4);
       break;
     default:
   }

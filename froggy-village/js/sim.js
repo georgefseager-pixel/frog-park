@@ -21,6 +21,9 @@ import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
 import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
 } from './health.js';
+import {
+  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell,
+} from './rabbits.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -61,6 +64,11 @@ export class Sim {
     this.traitRng = makeRng(((seed * 2654435761) ^ 0x5bd1e995) >>> 0 || 1);
     // Illness, lightning and other bad luck have a stream of their own too.
     this.luck = makeRng(((seed * 40503) ^ 0x2f6b1d) >>> 0 || 1);
+    // Rabbits, and when they come, have a stream of their own as well.
+    this.raidRng = makeRaidRng(seed);
+    this.raids = newRaids();
+    this.raid = null;
+    this.rabbits = [];
     if (saved) {
       this.restore(saved);
     } else {
@@ -139,6 +147,8 @@ export class Sim {
       nest: null, carrier: null, carrying: null, claim: null, rare: null,
       // Its health: how damp its skin is, how well it is, what it has caught, and whether it means to leave.
       wet: 0.85, health: 1, ill: null, ward: null, immune: [], snifT: 0, cold: false, outT: 0, hurtBy: null, harm: null, glumT: 0, away: false,
+      // Rabbits: how frightened it is, where it is hiding, its post in a watchtower, a body it is dragging away.
+      scared: 0, fright: 0, shelter: null, post: null, hauling: null, hitRabbit: null, flat: 0,
       ...own,
     };
     if (!f.lifespan) f.lifespan = LIFESPAN[0] + ((f.id * 7919) % 15);
@@ -200,6 +210,7 @@ export class Sim {
     f.skips = 0;
     f.bounces = 0;
     f.hitBox = null;
+    f.hitRabbit = null;
     f.thrown = toss;
     this.syncRoot(f);
     if (toss) {
@@ -245,6 +256,20 @@ export class Sim {
     }
   }
 
+  // The finger on a rabbit: a flick sends it flying, a tap stuns it.
+  flickRabbit(id, vx, vy) {
+    return flick(this, id, vx, vy);
+  }
+
+  pokeRabbit(id) {
+    return pokeRabbit(this, id);
+  }
+
+  // The alarm bell: everyone runs for cover. Rung again, it is the all-clear.
+  ringBell(on = true) {
+    return ringBell(this, on);
+  }
+
   // A quick tap: the frog croaks, waves and shows its name.
   poke(id) {
     const f = this.frogs[id];
@@ -264,6 +289,7 @@ export class Sim {
     updateLives(this, dt);
     updateHealth(this, dt);
     bondTick(this, dt);
+    raidTick(this, dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;
@@ -296,6 +322,7 @@ export class Sim {
       const spoiled = Math.ceil(Math.max(0, town.flies - kept) * 0.25);
       town.flies -= spoiled;
       this.emit('dawn', { day: town.day, spoiled });
+      raidDawn(this);
       maybeNewcomer(this);
     }
     const sky = weatherNow(town);
@@ -352,6 +379,9 @@ export class Sim {
     if (f.wallCool > 0) f.wallCool -= dt;
     if (f.knockT > 0) f.knockT -= dt;
     if (f.socialT > 0) f.socialT -= dt;
+    if (f.scared > 0) f.scared -= dt;
+    if (f.fright > 0) f.fright -= dt;
+    if (f.errand && f.errand.type === 'fight') chaseTick(this, f);
     if (f.state !== 'idle') f.sit = false;
     if (f.limp > 0) f.limp = Math.max(0, f.limp - dt * 2.2);
 
@@ -479,7 +509,9 @@ export class Sim {
       }
     }
     // A starving frog drags its feet.
-    const wait = (delay ?? rng.range(0.14, 0.34)) * (isStarving(f) ? 2.2 : 1) * (f.stage === 'elder' ? 1.5 : 1);
+    // A frightened frog (or a guard charging a rabbit) hardly stops between hops.
+    const hurry = f.scared > 0 || (f.errand && f.errand.type === 'fight') ? 0.35 : 1;
+    const wait = (delay ?? rng.range(0.14, 0.34)) * hurry * (isStarving(f) ? 2.2 : 1) * (f.stage === 'elder' ? 1.5 : 1);
     f.hop = {
       sx: f.x, sy: f.y, tx: f.x + ux * len, ty: f.y + uy * len,
       t: -wait, dur: f.stage === 'elder' ? 0.44 : 0.34, h: rng.range(20, 30) * (f.stage === 'elder' ? 0.7 : 1), crouched: false,
@@ -576,8 +608,11 @@ export class Sim {
       f.ripT = rng.range(0.8, 1.4);
     }
 
+    // Hiding from rabbits: it stays in the water until they have gone.
+    const hiding = (alarm(this) || raidOn(this)) && !f.errand;
+    if (hiding && !f.leaving) f.t = Math.max(f.t, 1.5);
     // Bedtime, and a bed waiting at home: out of the water now, on the side nearest home.
-    if (!f.leaving && f.bedPad < 0 && isBedtime(this.town) && !f.dead) {
+    if (!f.leaving && !hiding && f.bedPad < 0 && isBedtime(this.town) && !f.dead) {
       const home = buildingById(this.town, f.home ?? f.nest) || (f.stage !== 'froglet' ? this.freeBed() : null);
       if (home && home.built) {
         const r = rect(home);
@@ -900,6 +935,12 @@ export class Sim {
       return;
     }
 
+    // Thrown at a rabbit: it knocks the rabbit silly, and bounces back off it.
+    if (f.thrown && !f.dead && thrownAt(this, f, t.cx, t.cy, t.cz, speed)) {
+      for (let i = 0; i < N; i++) { f.rag.vel[i * 3] *= -0.35; f.rag.vel[i * 3 + 1] *= -0.35; }
+      f.hard = true;
+    }
+
     if (res.wall && f.wallCool <= 0) {
       f.wallCool = 0.3;
       this.emit('bonk', { x: f.x, y: f.y, z: t.cz });
@@ -1119,8 +1160,12 @@ export class Sim {
 
   // The last of the work is done.
   finish(b) {
+    const repaired = !!b.ruin;
     b.built = true;
     b.progress = 1;
+    b.ruin = false;
+    b.wear = 0;
+    if (KINDS[b.kind].trap) { b.armed = true; b.holding = null; }
     this.refreshBoxes();
     for (const f of this.frogs) {
       if (f.site === b.id) f.site = null;
@@ -1134,7 +1179,7 @@ export class Sim {
       }
     }
     const r = rect(b);
-    this.emit('built', { b: b.id, kind: b.kind, x: r.mx, y: r.my });
+    this.emit('built', { b: b.id, kind: b.kind, x: r.mx, y: r.my, repaired });
   }
 
   // Takes a building away. Half its reeds come back, or all of them if it was never finished.
@@ -1153,10 +1198,11 @@ export class Sim {
       }
       if (f.errand && f.errand.b === id) f.errand = null;
       if (f.ward === id) discharge(this, f, true);
-      if (f.state === 'inside' && f.nest === null && f.home === null) this.comeOut(f, b);
+      if (f.shelter === id || f.post === id) { f.shelter = null; f.post = null; if (f.state === 'inside') this.comeOut(f, b); }
+      if (f.state === 'inside' && f.nest === null && f.home === null && f.ward === null && f.shelter === null && f.post === null) this.comeOut(f, b);
     }
     town.buildings.splice(town.buildings.indexOf(b), 1);
-    const back = b.built ? Math.floor(KINDS[b.kind].cost / 2) : KINDS[b.kind].cost;
+    const back = b.built || b.ruin ? Math.floor(KINDS[b.kind].cost / 2) : KINDS[b.kind].cost;
     town.reeds = Math.min(capacity(town, 'reeds'), town.reeds + back);
     town.flies = Math.min(capacity(town, 'flies'), town.flies);
     town.herbs = Math.min(capacity(town, 'herbs'), town.herbs);
@@ -1249,6 +1295,8 @@ export class Sim {
   }
 
   comeOut(f, b) {
+    f.shelter = null;
+    f.post = null;
     if (b) { const d = spot(b, 'door', f.id % 3); f.x = d.x; f.y = d.y; }
     f.z = 0;
     f.dirGoal = 0;
@@ -1284,6 +1332,7 @@ export class Sim {
       bonds: { ...this.bonds },
       chronicle: this.chronicle.map((c) => ({ ...c, ids: [...c.ids] })),
       nextEgg: this.nextEgg,
+      rabbits: saveRaids(this),
     };
   }
 
@@ -1301,6 +1350,7 @@ export class Sim {
     this.bonds = { ...(data.bonds || {}) };
     this.rng.setState(data.rng);
     if (data.luck !== undefined) this.luck.setState(data.luck);
+    restoreRaids(this, data.rabbits);
     for (const o of data.frogs) {
       const { inside, gone, ...own } = o;
       const f = this.addFrog({

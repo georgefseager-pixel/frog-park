@@ -6,10 +6,11 @@ import {
   lifeMood, grown, readyToLay, nurseryFor, layEggs, feedTadpole, freePlot, plotSpot, bury, today,
 } from './lives.js';
 import {
-  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity,
+  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt,
 } from './town.js';
 import { pondEdge, pondAngle } from './world.js';
 import { season, inDrought } from './seasons.js';
+import { defend, rabbitErrand, guardAct, haulRabbit, alarm, raidOn, isLookout } from './rabbits.js';
 import {
   healthWork, healthMood, afterMeal, waterFor, wardTick, depart, wayOut, THIRSTY, PARCHED,
 } from './health.js';
@@ -163,6 +164,9 @@ export function plan(sim, f) {
   // Had enough: off to the edge of the meadow with a bundle, and away.
   if (f.away) { go(sim, f, 'leave', null, wayOut(f)); return true; }
 
+  // Rabbits: guards and lookouts to their posts, and everyone into hiding if the bell has rung.
+  if (sim.raid && defend(sim, f)) return true;
+
   // A patient makes its way to its bed in the clinic.
   if (f.ward !== null) {
     const clinic = buildingById(town, f.ward);
@@ -226,6 +230,12 @@ export function plan(sim, f) {
     } else f.site = null;
   }
 
+  // Its workplace knocked down by rabbits: it helps put it back up.
+  if (job && !job.built && job.ruin && isWorkTime(town) && !isLunch(town) && grown(f)) {
+    const slot = freeBuildSlot(sim, job, f);
+    if (slot >= 0) { go(sim, f, 'build', job, spot(job, 'build', slot), slot); return true; }
+  }
+
   // Poorly, with a bed of its own: it stays at home for the day.
   if (f.ill && (f.ill.kind === 'sniffles' || f.ill.kind === 'tummy') && f.food > 0.4) {
     const home = buildingById(town, f.home ?? f.nest);
@@ -233,7 +243,7 @@ export function plan(sim, f) {
   }
 
   // The undertaker fetches any body lying about and carries it to the graveyard.
-  if (job && job.built && job.kind === 'graveyard' && undertake(sim, f, job)) return true;
+  if (job && job.built && job.kind === 'graveyard' && (undertake(sim, f, job) || (!isBedtime(town) && !raidOn(sim) && haulRabbit(sim, f)))) return true;
   // In its own time: eggs to lay, or a grave to visit.
   // A farm or herb garden has nothing to do in the dead of winter.
   const idleJob = job && job.built && KINDS[job.kind].makes && season(town)[KINDS[job.kind].makes] === 0;
@@ -323,6 +333,7 @@ export function arrive(sim, f) {
   const e = f.errand;
   f.errand = null;
   f.dodge = 0;
+  if (rabbitErrand(sim, f, e)) return;
   const b = e.b !== null ? buildingById(sim.town, e.b) : null;
   const stay = (act) => { sim.startAct(f, act, e.face); };
   switch (e.type) {
@@ -330,6 +341,8 @@ export function arrive(sim, f) {
       if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
       break;
     case 'work':
+      // A lookout climbs up into its watchtower.
+      if (b && b.built && f.job === b.id && KINDS[b.kind].post) { f.post = b.id; return sim.goInside(f, b); }
       if (b && b.built && f.job === b.id) return stay({ type: 'work', b: b.id, slot: Math.max(0, b.workers.indexOf(f.id)), tool: KINDS[b.kind].tool || (KINDS[b.kind].makes === 'flies' ? 'net' : 'sickle') });
       break;
     case 'build':
@@ -390,6 +403,7 @@ export function arrive(sim, f) {
 export function updateAct(sim, f, dt) {
   const town = sim.town, a = f.act;
   if (a.type === 'social') { updateSocial(sim, f, dt); return; }
+  if (a.type === 'fight' || a.type === 'ready' || a.type === 'hide') { guardAct(sim, f, dt); return; }
   const b = a.b !== undefined ? buildingById(town, a.b) : null;
   switch (a.type) {
     case 'eat':
@@ -489,6 +503,23 @@ export function updateAct(sim, f, dt) {
 // Tucked up indoors for the night.
 export function updateInside(sim, f, dt) {
   const town = sim.town;
+  // Up the watchtower: there through the working day, and all through a raid.
+  if (f.post !== null) {
+    const tower = buildingById(town, f.post);
+    const duty = sim.raid && (raidOn(sim) || (town.day === sim.raid.day && dayFrac(town) > 0.58));
+    const working = isWorkTime(town) && !isLunch(town) && f.rest > 0.08 && !(f.food < 0.3 && town.flies > 0) && f.job === f.post;
+    if (!tower || !tower.built || !isLookout(sim, f) || (!duty && !working)) sim.comeOut(f, tower);
+    else if (!duty) f.skill.tower = (f.skill.tower || 0) + dt * learn(f);
+    return;
+  }
+  // Hiding from rabbits: it stays put until they have gone.
+  if (f.shelter !== null) {
+    const b = buildingById(town, f.shelter);
+    if (b && b.built && (raidOn(sim) || alarm(sim))) return;
+    const mine = b && (f.home === b.id || f.nest === b.id) && isBedtime(town);
+    f.shelter = null;
+    if (!mine) { sim.comeOut(f, b); return; }
+  }
   if (f.ward !== null) {
     const clinic = buildingById(town, f.ward);
     if (clinic && clinic.built) wardTick(sim, f, clinic, dt);
@@ -508,6 +539,7 @@ export function updateInside(sim, f, dt) {
 // The undertaker's round: fetch the nearest body nobody else is fetching, then carry
 // it to a free plot. Returns false when there is nothing to do.
 function undertake(sim, f, yard) {
+  const town = sim.town;
   if (isBedtime(sim.town)) return false;
   if (f.carrying !== null) {
     const body = sim.frogs[f.carrying];
@@ -528,6 +560,9 @@ function undertake(sim, f, yard) {
   }
   if (!best) return false;
   best.claim = f.id;
-  go(sim, f, 'fetch', null, { x: best.x, y: best.y + 14, face: best }, undefined, { body: best.id });
+  // It stands just below the body, or beside it if a wall is in the way.
+  const near = [[0, 14], [0, -16], [-20, 4], [20, 4]].map(([dx, dy]) => ({ x: best.x + dx, y: best.y + dy }))
+    .find((p) => !wallAt(town, p.x, p.y)) || { x: best.x, y: best.y + 14 };
+  go(sim, f, 'fetch', null, { ...near, face: best }, undefined, { body: best.id });
   return true;
 }

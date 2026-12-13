@@ -13,6 +13,8 @@ import { lookKey } from './coats.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
 import { WeatherView, iceMaterial, ICE_Z } from './weather.js';
 import { seasonOf } from './seasons.js';
+import { RabbitView } from './rabbit.js';
+import { RABBITS } from './rabbits.js';
 
 const TAU = Math.PI * 2;
 // The painted part of the ground. Beyond it the ground is plain dark green.
@@ -574,11 +576,13 @@ export class Renderer {
     const town = this.sim.town;
     const job = f.job !== null ? town.buildings.find((b) => b.id === f.job) : null;
     const building = (f.act && f.act.type === 'build') || (f.errand && f.errand.type === 'build');
-    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf' };
+    const HATS = { farm: 'straw', reeds: 'bucket', nursery: 'bonnet', graveyard: 'top', clinic: 'nurse', herbs: 'leaf', guard: 'acorn', tower: 'feather' };
     const hat = f.dead ? null : job ? HATS[job.kind] || 'bucket' : building ? 'hard' : null;
     // A frog that is leaving town carries its bundle on a stick.
     let tool = f.dead ? null : f.away ? 'bundle' : f.state === 'act' && f.act ? f.act.tool || null : null;
     if (tool === 'none') tool = null;
+    // A guard carries its spear whenever it is on duty.
+    if (!f.dead && job && job.kind === 'guard' && (tool || (f.state === 'act' && f.act && (f.act.type === 'fight' || f.act.type === 'ready')) || (f.errand && (f.errand.type === 'fight' || f.errand.type === 'ready')))) tool = 'spear';
     return [hat, tool, !!f.ill && !f.dead];
   }
 
@@ -799,7 +803,7 @@ export class Renderer {
 
     // Stars that circle a dizzy frog's head.
     this.dizzy = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 30; i++) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.maps.star, transparent: true, depthWrite: false }));
       sprite.scale.setScalar(9);
       sprite.visible = false;
@@ -1009,6 +1013,14 @@ export class Renderer {
       view.update(f);
       // Shivering with cold.
       view.group.position.x = f.cold ? Math.sin(t * 55) * 0.8 : 0;
+      // Stomped flat by a rabbit.
+      view.group.scale.y = f.dead && f.flat ? 0.3 : 1;
+      // A guard's spear thrust.
+      if (f.state === 'act' && f.act && f.act.type === 'fight' && f.act.thrust > 0) {
+        f.act.thrust -= dt;
+        view.group.position.x += Math.sin(f.dir) * 6 * Math.sin((f.act.thrust / 0.25) * Math.PI);
+        view.group.position.z = Math.cos(f.dir) * 6 * Math.sin((f.act.thrust / 0.25) * Math.PI);
+      } else view.group.position.z = 0;
 
       // The blob shadow sits on whatever is underneath: grass, water or a lily pad.
       const s = f.size * UNIT;
@@ -1037,7 +1049,8 @@ export class Renderer {
           : f.state === 'act' && f.act && f.act.type === 'social' ? socialIcon(f.act)
             : f.state === 'act' && f.act && f.act.type === 'mourn' ? 'sad'
               : f.state === 'act' && f.act && f.act.type === 'lay' ? 'heart'
-                : f.natterT > 0 && f.state === 'act' ? (worry(f) || 'chat') : worry(f);
+                : f.fright > 0 ? 'scared'
+                  : f.natterT > 0 && f.state === 'act' ? (worry(f) || 'chat') : worry(f);
         if (w !== v.worry) {
           v.worry = w;
           v.mark.style.display = w ? 'block' : 'none';
@@ -1059,6 +1072,7 @@ export class Renderer {
         }
       }
     }
+    dizzyUsed = this.syncRabbits(t, dt, dizzyUsed);
     for (let i = dizzyUsed; i < this.dizzy.length; i++) this.dizzy[i].visible = false;
 
     const held = this.sim.held;
@@ -1080,6 +1094,79 @@ export class Renderer {
     this.stepEffects(dt);
     this.stepButterflies(t);
     this.gl.render(this.scene, this.camera);
+  }
+
+  // One model per rabbit, with stars round a dazed one and its name over it when tapped.
+  syncRabbits(t, dt, dizzyUsed) {
+    if (!this.rabbits) {
+      this.rabbits = new Map();
+      this.pebbles = [];
+      this.pebbleGeo = new THREE.SphereGeometry(2.6, 8, 6);
+      this.pebbleMat = new THREE.MeshLambertMaterial({ color: 0x9c998f });
+    }
+    const cam = this.cam;
+    const seen = new Set();
+    for (const r of this.sim.rabbits) {
+      seen.add(r.id);
+      let v = this.rabbits.get(r.id);
+      if (!v) {
+        v = new RabbitView(r, this.scene, this.shadowGeo, this.shadowMap);
+        if (this.tagBox) {
+          v.tag = document.createElement('div');
+          v.tag.className = 'tag rabbit';
+          v.tag.textContent = RABBITS[r.kind].name;
+          v.tag.style.display = 'none';
+          this.tagBox.append(v.tag);
+        }
+        this.rabbits.set(r.id, v);
+      }
+      v.update(r, t, dt);
+      const top = (30 * RABBITS[r.kind].size) + r.z;
+      if ((r.state === 'stun' || r.state === 'snared') && r.state !== 'gone') {
+        const K = RABBITS[r.kind];
+        for (let k = 0; k < 3 && dizzyUsed < this.dizzy.length; k++) {
+          const a = t * 5 + (k / 3) * TAU;
+          const sp = this.dizzy[dizzyUsed++];
+          sp.position.set(r.x + Math.cos(a) * 14 * K.size, top + 4, r.y + Math.sin(a) * 9 * K.size);
+          sp.visible = true;
+        }
+      }
+      if (v.tag) {
+        if (r.tag > 0) r.tag -= dt;
+        const show = r.tag > 0 && r.state !== 'gone';
+        if (show) {
+          const p = cam.toScreen(r.x, r.y, top + 10);
+          v.tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
+        }
+        if (show !== v.shown) { v.shown = show; v.tag.style.display = show ? 'block' : 'none'; }
+      }
+    }
+    for (const [id, v] of this.rabbits) {
+      if (seen.has(id)) continue;
+      v.dispose(this.scene);
+      v.tag?.remove();
+      this.rabbits.delete(id);
+    }
+    // Pebbles thrown from the watchtowers.
+    for (const pb of this.pebbles) {
+      if (pb.t >= pb.dur) continue;
+      pb.t += dt;
+      const u = Math.min(1, pb.t / pb.dur);
+      pb.mesh.position.set(pb.x0 + (pb.x - pb.x0) * u, pb.z0 * (1 - u) + 30 * Math.sin(u * Math.PI) + 18 * u, pb.y0 + (pb.y - pb.y0) * u);
+      pb.mesh.visible = u < 1;
+    }
+    return dizzyUsed;
+  }
+
+  pebble(x0, y0, z0, x, y, dur) {
+    if (!this.pebbles) return;
+    let pb = this.pebbles.find((p) => p.t >= p.dur);
+    if (!pb) {
+      pb = { mesh: new THREE.Mesh(this.pebbleGeo, this.pebbleMat) };
+      this.scene.add(pb.mesh);
+      this.pebbles.push(pb);
+    }
+    Object.assign(pb, { x0, y0, z0, x, y, t: 0, dur });
   }
 
   stepEffects(dt) {
