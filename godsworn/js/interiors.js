@@ -467,8 +467,36 @@
     const api = { id: "dorm", name: "First-year dormitory", indoor: true };
     const X0 = -2, X1 = 2, Z0 = -16, Z1 = 16, H = 4.2;
     const MINE = { side: 1, z: 4.5 };
-    let plates, plateCanvas;
+    let plates, plateCanvas, crests = null, crestMat = null, dormGroup = null;
+    const CREST_ORDER = ["halloran", "ashgrave", "morrow", "thornwick", "corvane", "aurel", "pell", "rook"];
+    // each house's crest cut into the stone over its doors (one atlas of all eight, art/crests/etched.webp)
+    function carveCrests(houses) {
+      if (!dormGroup) return;
+      if (crests) { dormGroup.remove(crests); crests.geometry.dispose(); crests = null; }
+      if (!crestMat) {
+        const t = new THREE.TextureLoader().load("art/crests/etched.webp");
+        crestMat = new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.04, depthWrite: false });
+      }
+      const pos = [], uv = [], nrm = [];
+      api.slots.forEach((s, i) => {
+        const hi = CREST_ORDER.indexOf(houses[i]);
+        if (hi < 0) return;
+        const u0 = hi / 8, u1 = (hi + 1) / 8;
+        const x = s.side * (X1 - 0.05), y0 = 2.64, y1 = 3.12, hw = 0.19;
+        const a = [x, y0, s.z - hw * s.side], b = [x, y0, s.z + hw * s.side], c = [x, y1, s.z + hw * s.side], d = [x, y1, s.z - hw * s.side];
+        pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+        uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1);
+        for (let j = 0; j < 6; j++) nrm.push(-s.side, 0, 0);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+      crests = new THREE.Mesh(g, crestMat);
+      dormGroup.add(crests);
+    }
     api.build = function (group) {
+      dormGroup = group;
       const R = room(api, group, { x0: X0, x1: X1, z0: Z0, z1: Z1, h: H, floor: "wood", wall: 0x857d70, seed: 61 });
       const { P } = R;
       // the doors: east wall all the way along, west wall either side of the way in
@@ -486,7 +514,7 @@
       const pos = [], uv = [];
       api.slots.forEach((s, i) => {
         const col = i % 2, row = Math.floor(i / 2), u0 = col * 0.5, u1 = u0 + 0.5, v1 = 1 - row / 32, v0 = v1 - 1 / 32;
-        const x = s.side * (X1 - 0.03), y = 2.15, hw = 0.24, hh = 0.06;
+        const x = s.side * (X1 - 0.075), y = 2.15, hw = 0.24, hh = 0.06;      // proud of the door face (which stands 0.04 off the wall)
         const a = [x, y - hh, s.z - hw * s.side], b = [x, y - hh, s.z + hw * s.side], c = [x, y + hh, s.z + hw * s.side], d = [x, y + hh, s.z - hw * s.side];
         // facing into the corridor: west wall plates face +x, east wall plates face -x
         pos.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -523,12 +551,14 @@
       const names = GW.cast.students.map(st => st.full);
       let k = 0;
       api.roomOf = {};
+      const houses = [];
       api.slots.forEach((s, i) => {
         const col = i % 2, row = Math.floor(i / 2), x = col * 256, y = row * 32;
         g.fillStyle = "#c9b98f"; g.fillRect(x, y, 256, 32);
         g.strokeStyle = "#5a4a30"; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, 252, 28);
         const mine = s.side === MINE.side && s.z === MINE.z, scraped = s.side === MINE.side && s.z === MINE.z + 1.5;
         g.fillStyle = "#2a1e14"; g.font = "bold 19px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        houses[i] = mine ? GW.cast.PLAYER_HOUSE : scraped ? null : (GW.cast.students[k] && GW.cast.students[k].house);
         if (scraped) {
           g.fillStyle = "#8a7a58"; for (let j = 0; j < 9; j++) g.fillRect(x + 40 + Math.random() * 150, y + 9 + Math.random() * 12, 20 + Math.random() * 30, 3);
         } else {
@@ -537,6 +567,7 @@
         }
       });
       plates.material.map.needsUpdate = true;
+      carveCrests(houses);
       // every named door is a thing you can walk up to: search it while they're out, knock, listen,
       // or (with a bloody knife in your sleeve) slide the knife under it
       api.interactables = api.interactables.filter(it => it.room == null && it.id !== "scraped");
