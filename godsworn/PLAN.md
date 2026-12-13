@@ -364,6 +364,12 @@ After "can characters who like you lie for you?", "being called to trial felt ar
 After "there's a lot to keep track of; make the UI more user friendly":
 - A "Now" sheet behind the clock (next duty, dangers with advice, who's looking for you, standing favours, the day's bells, what's coming).
 - The clock shows the worst danger and a "+N" count; name tags lead with your tie to the person; a tip points at the clock.
+- Fixes: hall door jam, creator under the notch, off-centre icons, masters hovering over their chairs.
+
+### Eighth playtest pass ✅
+After "I don't understand the accident mechanic in duels, or how it relates to the court" and "the trial should start straight away when a master saw it":
+- The ring accident: a preview in plain words, a played exchange instead of a hidden roll, the crowd taking sides by allegiance, testimony and evidence in the ring's own terms, and a card that says what happens next.
+- A master as witness means the tribunal at once.
 
 ## How I'll work
 - One phase at a time, each ending in a playable build, screenshots and a short note on what to look at.

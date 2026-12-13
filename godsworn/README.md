@@ -48,6 +48,21 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## The ring, the crowd and the court (eighth playtest)
+- **"Make it look like an accident" explains itself.** After you win a duel, choosing it first tells you what you're about to do:
+  - your Blade against theirs, and whether the timing will be forgiving, fair or tight;
+  - who in the crowd would swear it was a slip, who isn't sure, and who would say you meant it;
+  - what failure means.
+  Then you choose "Do it" or "Lower your blade".
+- **It's a moment you play.** One exchange (tap in the gold three times before you miss three). Your Blade against theirs sets how wide the gold is.
+  - Miss it: the Master-at-Arms saw exactly what you did.
+  - Land it: it looked like a slip to him, and the crowd decides the rest.
+- **The crowd's allegiances count.** Each person at the ring takes a side by how they feel about you and about the dead. Lovers, sworn friends and the frightened say it was a slip. People who like you a little aren't sure. Enemies, and those who loved the dead, say you meant it.
+  - The card afterwards names who is saying what, and tells you there'll be an inquest in a couple of hours.
+  - Before then you can ask (or frighten) the ones against you into taking it back.
+- **At the inquest** each of them speaks in the ring's own words, and what they say weighs less than someone who saw a knife go in. Under the line, the Provost rules it **misadventure** and it's over for good.
+- **A master saw it: no waiting.** If a master sees a killing with their own eyes (in the ring, with the knife, on the steps, or a failed attempt), the proctors take you straight to the tribunal as soon as the card closes. The tribunal gives next to no chance of acquittal in that case.
+
 ## The day at a glance (seventh playtest)
 - **Tap the clock.** The clock now has a ▾, and tapping it pauses the game and opens a single sheet that answers "what am I supposed to be doing?":
   - **Now:** your next duty, what to do about it ("Follow the ▼ marker to the schoolroom… on time until 07:30", or how long until the doors shut if you're late), and when the next bell rings.
@@ -64,6 +79,11 @@ The service worker no longer takes over on its own. A new release waits until th
 - **A tidier clock.** It shows only the worst thing hanging over you, with a "+2" badge if there's more.
 - **Name tags say what matters.** Over the person you're facing, the tag leads with what they are to you, then how they feel: "Your lover · fond of you", "Saw what you did · wary", "Told the proctors", "Sworn to you", "Means you harm".
 - A first-day tip points at the clock.
+- **Fixes from the same pass:**
+  - the Great Hall empties properly through its one door instead of jamming;
+  - the character creator keeps you clear of a phone's notch;
+  - the menu, journal and close icons are centred;
+  - the masters sit in their chairs at the high table instead of hovering over them.
 
 ## Allegiances at the inquest, people who come to you, and events that get you up (sixth playtest)
 - **Who saw it matters.** Each witness to a killing makes up their mind by the next bell, by how they feel about you and about the dead:

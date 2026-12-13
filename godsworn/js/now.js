@@ -98,7 +98,8 @@ GW.now = (function () {
         const at = p ? p.at - (GW.state.day * 1440 + GW.state.minutes) : 0;
         const c = p && GW.blood.caseOf(p.caseId);
         const talkers = c ? c.witnesses.filter(w => w.reported && !w.recanted && !GW.blood.isDead(w.id)).map(w => by(w.id).first) : [];
-        out.push([told, (p ? "The Provost sits " + inTime(at) + ". " : "") + (talkers.length ? "Find " + talkers.join(" or ") + " before then and ask them to take it back, or frighten them into it." : "Keep your story straight: where you were matters."), "bad"]);
+        const ring = c && c.how === "ring" && c.accident;
+        out.push([told, (p ? "The Provost sits " + inTime(at) + ". " : "") + (ring ? "If it's ruled misadventure, it's over for good. " : "") + (talkers.length ? "Find " + talkers.join(" or ") + " before then and ask them to take it back, or frighten them into it." : "Keep your story straight: where you were matters."), "bad"]);
       }
       // witnesses still making up their minds
       for (const c of bl.cases || []) {

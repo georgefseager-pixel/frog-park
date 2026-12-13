@@ -176,7 +176,7 @@ GW.games = (function () {
     const k = api.active;
     let word, tone;
     if (k === "duel") { word = sc >= 0.5 ? "Victory" : "Defeat"; tone = sc >= 0.5 ? "great" : "bad"; }
-    else if (k === "struggle") { word = sc >= 0.5 ? "Free" : "Overpowered"; tone = sc >= 0.5 ? "great" : "dread"; }
+    else if (k === "struggle") { word = sc >= 0.5 ? (opts.winWord || "Free") : (opts.loseWord || "Overpowered"); tone = sc >= 0.5 ? "great" : "dread"; }
     else { word = sc >= 0.85 ? "Excellent" : sc >= 0.6 ? "Well done" : sc >= 0.35 ? "Adequate" : "Poor"; tone = sc >= 0.85 ? "great" : sc >= 0.6 ? "good" : sc >= 0.35 ? null : "bad"; }
     stamp = { word, t: 0, color: tone === "great" ? GOLD : tone === "good" ? BONE : tone ? BLOOD : "#a89e90", tone, landed: false, great: tone === "great" };
     streak = 0;
@@ -1069,8 +1069,8 @@ GW.games = (function () {
       const r = GW.rng(Math.floor(Math.random() * 1e9));
       let pos = 0, dir = 1, at = 0.3 + r() * (0.4 - zone), hits = 0, miss = 0, idle = 0, beat = 0, done = false;
       const D = o.defend;
-      const hitText = D ? ["You twist free!", "An elbow, hard!", "You get the blade away!"] : ["You close the distance", "A hand over their mouth", "Now"];
-      const missText = D ? ["The blade grazes you", "They pin your arm", "Their hand at your throat"] : ["They twist away", "They shove you back", "They nearly scream"];
+      const hitText = o.hitText || (D ? ["You twist free!", "An elbow, hard!", "You get the blade away!"] : ["You close the distance", "A hand over their mouth", "Now"]);
+      const missText = o.missText || (D ? ["The blade grazes you", "They pin your arm", "Their hand at your throat"] : ["They twist away", "They shove you back", "They nearly scream"]);
       const end = (won) => { done = true; setTimeout(() => finish(won ? 1 : 0), 700); };
       return {
         down() {
