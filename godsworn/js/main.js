@@ -119,6 +119,7 @@
     GW.ui.el("btn-sound").textContent = "Sound: " + (GW.fx.soundOn() ? "on" : "off");
     GW.ui.el("btn-music").textContent = "Music: " + (GW.music.musicOn() ? "on" : "off");
     GW.ui.el("btn-tips").textContent = "Tips: " + (GW.tutor.on() ? "on" : "off");
+    GW.ui.el("btn-saver").textContent = "Battery saver: " + (GW.state.settings.saver ? "on" : "off");
   }
   function watchFrameRate(rawDt) {
     if (quality.settled) return;
@@ -275,6 +276,13 @@
   GW.ui.el("btn-music").addEventListener("click", () => {
     GW.music.setMusic(!GW.music.musicOn()); applySettings(); GW.save();
   });
+  GW.ui.el("btn-saver").addEventListener("click", () => {
+    GW.state.settings.saver = !GW.state.settings.saver; applySettings(); GW.save();
+  });
+  // leaving the app: save where you are now (the phone may not let us back)
+  const away = () => { if (mode === "play") remember(); else if (GW.state.arrived && mode !== "title" && mode !== "create") GW.save(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) away(); });
+  addEventListener("pagehide", away);
   GW.ui.el("btn-tips").addEventListener("click", () => {
     // turning them back on shows them all again, from the start
     const on = !GW.tutor.on();
@@ -320,8 +328,16 @@
 
   // ---------- The loop ----------
   let last = performance.now(), lastErr = 0;
+  // Battery: the journal covers the screen, so the world behind it barely needs
+  // drawing; the menu pauses everything; and the battery saver holds the game
+  // to 30 frames a second.
+  let lastStep = 0;
+  const frameCap = () => mode === "journal" ? 4 : mode === "menu" ? 12 : GW.state.settings.saver ? 30 : 0;
   function frame(now) {
     requestAnimationFrame(frame);          // first: whatever goes wrong below, the next frame still comes
+    const cap = frameCap();
+    if (cap && now - lastStep < 1000 / cap - 3) return;
+    lastStep = now;
     try { step(now); } catch (e) {
       if (now - lastErr > 4000) { lastErr = now; console.error(e); GW.ui.error("Something went wrong: " + e.message); setTimeout(() => GW.ui.show("error", false), 6000); }
       if (mode === "busy") { GW.ui.fade(false); mode = "play"; }
@@ -344,7 +360,7 @@
       GW.player.update(dt, 0, 0, GW.cam.yaw);
       GW.cam.update(dt, camera);
     } else if (mode === "play") {
-      if (raw < 0.5) watchFrameRate(raw);
+      if (raw < 0.5 && !GW.state.settings.saver) watchFrameRate(raw);      // a held 30 isn't a slow phone
       const bell = GW.clock.advance(dt);
       if (bell) GW.day.onBell(bell);
       GW.player.update(dt, GW.input.moveX, GW.input.moveY, GW.cam.yaw);
