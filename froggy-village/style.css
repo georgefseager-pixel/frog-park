@@ -11,6 +11,10 @@ html, body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap or pinch zoom anywhere: Safari on iPhone ignores user-scalable=no. */
+  touch-action: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
