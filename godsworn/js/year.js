@@ -104,7 +104,10 @@ GW.year = (function () {
   // Halloran is the poor house: a richer one is mocked for other things
   const POOR = [["No wonder you're poor.", "No wonder your house never wins anything."], ["the Hallorans eat off tin plates now", "the Hallorans still write home every night"],
     ["Hallorans can't afford baths.", "Hallorans don't cry."], ["is nearly broke. My father sold the horses to send me here.", "is in more trouble than anyone knows. My father hasn't slept since the spring."],
-    ["is nearly broke.", "is in more trouble than anyone knows."]];
+    ["is nearly broke.", "is in more trouble than anyone knows."],
+    ["I heard they sold the horses to send you. Did they sell the plates as well, or are you eating off tin now?", "I heard they had to be talked into sending you. Did they draw lots, and you lost?"],
+    ["Did your house sell the horses to pay for that robe?", "Did your house borrow that robe, or just the face?"],
+    ["Did they sell the last horse to pay for that robe?", "Did they borrow that robe from the steward?"]];
   const swap = (s, name) => POOR.reduce((t, [a, b]) => t.split(a).join(b), s).replace(/\b([Aa]) Halloran/g, (m, a) => a + (/^[AEIOU]/.test(name) ? "n " : " ") + name).replace(/Halloran/g, name);
   function clone(v, name) {
     if (typeof v === "string") return name === "Halloran" ? v : swap(v, name);

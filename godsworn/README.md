@@ -63,6 +63,15 @@ The service worker no longer takes over on its own. A new release waits until th
   - Lines that assume lessons already held, a different house from yours, or another hour are gated or reworded.
 - Removed: luring someone onto the hall steps (they're 60 cm high).
 
+### Accidents, and somewhere to wash (`accidents.js`)
+- **Washing.**
+  - The basin in your room now stands under the window where you can see it.
+  - There's a **fountain** at the Unseeing's back, in the open: anyone close enough sees the water run pink.
+  - The **cistern** in the undercroft is private.
+- **The old well** on the north-west lawn: a thigh-high parapet and a rotten rope. People go and lean over it of their own accord, and you can walk someone there ("Show them the old well"). Then: "Tip them into the well". The body is out of sight until someone tastes the water. You can also put a body down the well.
+- **The old press** in the library: a five-metre bookcase leaning out from the north wall, held level by a hymnal folded under its foot. Somebody is often reaching for a book beneath it, and you can ask whoever you're walking with to fetch you one. Then: "Kick the hymnal out from under the press".
+- **The odds.** It's a Nerve struggle. Their back is to you, which helps, but a watchful one is harder. Everyone close enough sees what you did. If you fail, they know you tried. If nobody saw, the inquest is inclined to call it an accident.
+
 ## Locks, quiet corners and a school that carries on (tenth playtest)
 
 - **Every door in the dormitory is its own door.** Walk up to a name: knock if they're in, listen at night, slide a knife

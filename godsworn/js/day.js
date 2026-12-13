@@ -155,8 +155,11 @@ GW.day = (function () {
     card("Your trunk", [GW.blood.trunk()]);
   }
   function wash() {
+    // out in the open (the fountain), whoever is about sees what's in the water
+    const seen = GW.world.current.id === "quad" ? GW.accidents.washSeen() : null;
     const was = GW.blood.wash();
     if (!was) return card("", [BL().washClean]);
+    if (seen) return behindFade(() => { api.skipTo((GW.state.minutes + 15) % 1440); }, () => card("", [seen].concat(api.takeSkipped())));
     behindFade(() => { api.skipTo((GW.state.minutes + 15) % 1440); }, () => card("", [BL().washed].concat(api.takeSkipped())));
   }
   function brew() {
@@ -207,7 +210,7 @@ GW.day = (function () {
   function room(id) {
     const s = GW.cast.byId[id], k = roomState(id), D = GW.lines.say.door, T = GW.talk, b = T.bond(id);
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const pick = (list) => GW.say.pick(list, s);
     if (!s || !k) { setMode("play"); return; }
     if (GW.blood.canPlant() && !s.dead) {
       T.scene({});
@@ -245,7 +248,7 @@ GW.day = (function () {
   function night(id) {
     const s = GW.cast.byId[id], D = GW.lines.say.door, N = D.inside, T = GW.talk, st = GW.state;
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l) => GW.say.pick(l, s);
     if (s.dead) return card("", [sub(N.silent)]);
     const out = abroad(s) || !inNow(s);
     if (out && GW.clock.blockIndex(st.minutes) === S().B.curfew) GW.bonds.note(id, "Not in bed after curfew on day " + st.day + ".");
@@ -282,7 +285,7 @@ GW.day = (function () {
   function inside(id, how, up) {
     const s = GW.cast.byId[id], N = GW.lines.say.door.inside, T = GW.talk, st = GW.state, b = T.bond(id);
     const sub = (t) => GW.say.sub(t, s);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l) => GW.say.pick(l, s);
     const has = (t) => s.traits.indexOf(t) >= 0;
     const lover = GW.hearts.lover() === id;
     // how likely they are to stay asleep while you move about (and lower each time you push it)
@@ -588,7 +591,7 @@ GW.day = (function () {
   // waits, and you go on reading afterwards), or null
   function studyEvent() {
     const E = GW.lines.say.study, T = GW.talk, live = GW.cast.students.filter(s => !s.dead);
-    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const pick = (l, st) => GW.say.pick(l, st);
     const scene = (lines, after) => () => {
       T.scene({});
       const step = (i) => i < lines.length ? T.say(null, lines[i], () => step(i + 1)) : (after ? after() : T.closeScene());
@@ -596,14 +599,11 @@ GW.day = (function () {
     };
     const deck = [];
     // two voices behind the stacks: you learn how things stand between them
-    const pairs = [];
-    for (const s of live) for (const rel of s.relations) {
-      const o = GW.cast.byId[rel.id];
-      if (o && !o.dead && s.id < o.id && T.bond(s.id).notes.every(n => n.indexOf(o.full) < 0)) pairs.push([s, o, rel.kind]);
-    }
+    // (two who are both in the library with you)
+    const pairs = GW.say.overhearPairs();
     if (pairs.length) deck.push(() => {
       const [s, o, kind] = pick(pairs), word = kind === "sweetheart" ? "Secretly in love with " : kind === "friend" ? "Friends with " : "Rivals with ";
-      return scene([E.overhear[kind].replace(/\{a\}/g, s.first).replace(/\{b\}/g, o.first)], () => {
+      return scene([GW.say.overheard(kind, s, o)], () => {
         GW.bonds.note(s.id, word + o.full + "."); GW.bonds.note(o.id, word + s.full + ".");
         GW.ui.toast("Overheard", s.first + " and " + o.first + ": written in your journal");
         T.closeScene();
@@ -623,7 +623,7 @@ GW.day = (function () {
     }));
     // a friend leaves a note on your page; an enemy sweeps your books to the floor
     const friend = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff >= 3), foe = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff <= -3 && (T.bond(s.id).fear || 0) < 5);
-    if (friend.length) deck.push(() => { const s = pick(friend), b = T.bond(s.id); return scene([GW.say.sub(pick(E.note), s)], () => { b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.bonds.remember(s.id, "Left you a note in the library."); T.closeScene(); }); });
+    if (friend.length) deck.push(() => { const s = pick(friend), b = T.bond(s.id); return scene([GW.say.sub(pick(E.note, s), s)], () => { b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.bonds.remember(s.id, "Left you a note in the library."); T.closeScene(); }); });
     if (foe.length) deck.push(() => {
       const s = pick(foe), b = T.bond(s.id), who = { title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id: s.id };
       return () => {

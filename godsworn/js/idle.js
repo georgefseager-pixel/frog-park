@@ -5,7 +5,7 @@
 
 GW.idle = (function () {
   const api = {};
-  const pick = (l) => l[Math.floor(Math.random() * l.length)];
+  const pick = (l, st) => GW.say.pick(l, st);       // (only what's true here and now: see GW.say.when)
   const T = () => GW.talk, S = () => GW.school;
   const live = () => GW.cast.students.filter(s => !s.dead);
   const who = (s) => ({ title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id: s.id });
@@ -26,7 +26,7 @@ GW.idle = (function () {
     air: {
       quad: ["A crow lands on the Tally Stone and picks at something in the carving.", "Somewhere above, a shutter bangs twice in the wind.", "The gate chain rattles in the wind.", "Two proctors cross the far cloister without speaking."],
       hall: ["A kitchen boy carries out a tray of bones.", "The banners move though the doors are shut.", "A servant is scrubbing at a stain on the high table."],
-      library: ["A page turns somewhere behind the stacks.", "Proctor Vane's pen stops. Starts again.", "Dust comes down through the light from the window."],
+      library: ["A page turns somewhere behind the stacks.", "Proctor Vane's pen stops. Starts again.", "«!night»Dust comes down through the light from the window.", "«night»A candle gutters at the end of the long table."],
       dorm: ["A door opens down the corridor and closes again, carefully.", "Somebody is practising a lute badly behind one of the doors.", "A floorboard creaks near the linen press."],
       undercroft: ["Water drips somewhere behind the tuns.", "A candle end gutters and recovers.", "Something small runs along the foot of the wall."],
     },
@@ -55,10 +55,10 @@ GW.idle = (function () {
     },
     desk: {
       open: "Your desk. A candle, a quill, paper with the Academy's crest. Everything you write goes out through the porter's lodge, and the porter reads everything.",
-      home: ["You write home. You say the food is good and your marks are fair, and leave out the rest.", "You write to your mother. Three drafts. The one you keep says you are well.", "You write home and ask after the horses, and the roof, and whether the grey has foaled."],
+      home: ["«d3»You write home. You say the food is good and your marks are fair, and leave out the rest.", "«-d3»You write home. You say the food is good and the masters are fair, and leave out the rest.", "You write to your mother. Three drafts. The one you keep says you are well.", "«pme»You write home and ask after the horses, and the roof, and whether the grey has foaled.", "«!pme»You write home and ask after the house, and the roof, and whether the old dog still waits at the gate."],
       homeNerve: "Your hand is steadier when you've finished.",
       read: ["You read by the candle until the lines swim.", "A chapter of the verse. Somebody has pencilled answers to the poems in the margins."],
-      noteFriend: "There's a paper under your door when you look up. “Sit with us at supper. {first}.”",
+      noteFriend: ["«preSup»There's a paper under your door when you look up. “Sit with us at supper. {first}.”", "«!preSup»There's a paper under your door when you look up. “Sit with us at breakfast. {first}.”"],
       noteFoe: "There's a paper under your door when you look up. No name. “We know which room is yours.” You know the hand: {first}.",
       noteLove: "A paper under the door, folded small. One line: “I looked for you today.” It smells of {first}'s soap.",
       knock: "Someone knocks twice and goes away before you get to the door. Nobody in the corridor.",
@@ -73,14 +73,11 @@ GW.idle = (function () {
 
   // ---------- Overhearing: two people who think nobody's near ----------
   function overhear() {
-    const E = GW.lines.say.study, pairs = [];
-    for (const s of live()) for (const rel of s.relations) {
-      const o = GW.cast.byId[rel.id];
-      if (o && !o.dead && s.id < o.id && E.overhear[rel.kind] && T().bond(s.id).notes.every(n => n.indexOf(o.full) < 0)) pairs.push([s, o, rel.kind]);
-    }
+    // (only two who are both here, where you are)
+    const pairs = GW.say.overhearPairs();
     if (!pairs.length) return null;
     const [s, o, kind] = pick(pairs), word = kind === "sweetheart" ? "Secretly in love with " : kind === "friend" ? "Friends with " : "Rivals with ";
-    return tell([E.overhear[kind].replace(/\{a\}/g, s.first).replace(/\{b\}/g, o.first)], () => {
+    return tell([GW.say.overheard(kind, s, o)], () => {
       GW.bonds.note(s.id, word + o.full + "."); GW.bonds.note(o.id, word + s.full + ".");
       GW.ui.toast("Overheard", s.first + " and " + o.first + ": written in your journal");
       T().closeScene();
@@ -186,7 +183,7 @@ GW.idle = (function () {
       const friend = met.filter(s => T().bond(s.id).aff >= 4), foe = met.filter(s => T().bond(s.id).aff <= -4);
       if (lover && !lover.dead && Math.random() < 0.5) return fill(D.noteLove, lover);
       if (foe.length && Math.random() < 0.4) { const s = pick(foe); GW.bonds.note(s.id, "Pushed a threat under your door on day " + st.day + "."); return fill(D.noteFoe, s); }
-      if (friend.length) { const s = pick(friend); bump(s.id, 0, 1); return fill(D.noteFriend, s); }
+      if (friend.length) { const s = pick(friend); bump(s.id, 0, 1); return fill(pick(D.noteFriend, s), s); }
       return D.knock;
     };
     const spend = (mins, lines, after) => {

@@ -30,17 +30,158 @@ GW.say = (function () {
   const has = (st, t) => st.traits.indexOf(t) >= 0;
   const T = () => GW.lines.say;       // (read each time: year.js rewrites GW.lines for your house's name)
 
-  // a line from the pool that hasn't been used lately
-  function fresh(key, pool, r) {
+  // ---------- When a line is true ----------
+  // A line can begin with conditions in «guillemets», and is only said when all of them hold:
+  //   «d3» from day 3 · «-d2» before day 2 (the first day only) · «dawn» «morn» (dawn or morning)
+  //   «pm» (after the morning lesson) · «preSup» (supper not yet over) · «eve» (from the dusk bell)
+  //   «night» (from the evening bell) · «meal» (at table in the hall) · «out» (in the quad)
+  //   «in:library» · «few» (hardly anyone about) · «lesson» (a lesson block) · «snow1» (the first snow)
+  //   «kin» (the one it's about is of your own house) · «poor» (their house is the poor one)
+  //   «pme» (your house is) · «cousins» (you've living cousins, besides them)
+  //   «held» «held:lore» «held2:lore» «heldWk:lore» (lessons you've sat, with them where they'd be)
+  //   «am» (you sat this morning's lesson, and it's over) · «amWith» (and so did they, beside you)
+  //   «?flag» (something the caller knows) · and «!x» for the opposite of any of them.
+  // `st` is the student the line is said by (or to, when you say it); none means you.
+  // Pickers (GW.say.pick, every rng's pick, fresh() here) leave out lines that aren't true, and
+  // take the conditions off the ones they return.
+  const TAG = /^«([^»]*)»\s*/;
+  api.strip = (text) => typeof text === "string" ? text.replace(/«[^»]*»\s*/g, "") : text;
+  api.cur = () => (GW.talk && GW.talk.active && GW.talk.active.st) || null;
+  api.flags = {};
+  const ME = () => ({ id: "me", house: GW.cast.PLAYER_HOUSE, section: "A" });
+  const LIVE_ATT = { done: 1, late: 1 };
+  // the lessons of a subject you've sat (and, given a student, that they sat beside you): [day…]
+  api.heldDays = function (subject, st) {
+    const out = [], att = (GW.state && GW.state.attend) || {};
+    for (const k in att) {
+      if (!LIVE_ATT[att[k]]) continue;
+      const [d, b] = k.split(":").map(Number), l = GW.school.myLesson(d, b);
+      if (!l || (subject && l !== subject)) continue;
+      if (st && st.id !== "me" && (GW.school.lesson(d, b, st.section) !== l || !GW.school.where(st, d, b).lesson)) continue;
+      out.push(d);
+    }
+    return out.sort((p, q) => p - q);
+  };
+  api.held = (subject, st) => api.heldDays(subject, st).length;
+  function test(tok, st, c) {
+    if (tok.charAt(0) === "!") return !test(tok.slice(1), st, c);
+    if (tok.charAt(0) === "?") return !!api.flags[tok.slice(1)];
+    const B = GW.school.B, day = GW.state.day, blk = c.blk;
+    let m = /^(-?)d(\d+)$/.exec(tok);
+    if (m) return m[1] ? day < +m[2] : day >= +m[2];
+    m = /^(held|held2|heldWk):?(\w*)$/.exec(tok);
+    if (m) {
+      const ds = api.heldDays(m[2] || null, st && st.id !== "me" ? st : null);
+      return m[1] === "held" ? ds.length >= 1 : m[1] === "held2" ? ds.length >= 2 : ds.length >= 1 && day - ds[0] >= 7;
+    }
+    if (tok.indexOf("in:") === 0) return c.place === tok.slice(3);
+    if (tok.indexOf("h:") === 0) { const id = tok.slice(2); return st.house !== id && GW.cast.PLAYER_HOUSE !== id; }
+    switch (tok) {
+      case "dawn": return blk === B.dawn;
+      case "morn": return blk <= B.morning;
+      case "pm": return blk > B.morning;
+      case "preSup": return blk <= B.dusk;
+      case "eve": return blk >= B.dusk;
+      case "night": return blk >= B.evening;
+      case "meal": return c.place === "hall" && (blk === B.midday || blk === B.dusk || blk === B.dawn);
+      case "out": return c.place === "quad";
+      case "lesson": return day >= 2 && (blk === B.morning || blk === B.afternoon);
+      case "few": return GW.people ? GW.people.actors.filter(a => a.model && !(a.hidden > 0) && !a.st.dead).length <= 3 : true;
+      case "snow1": return !GW.state.snowDay || GW.state.snowDay === day;
+      case "kin": return st.house === GW.cast.PLAYER_HOUSE;
+      case "poor": return st.house === "halloran";
+      case "pme": return GW.cast.PLAYER_HOUSE === "halloran";
+      case "cousins": return api.cousins().some(s => s.id !== st.id && !s.dead);
+      case "am": case "amWith": {
+        if (blk <= B.morning || !LIVE_ATT[GW.school.attended(day, B.morning)]) return false;
+        if (tok === "am" || !st || st.id === "me") return true;
+        return GW.school.lesson(day, B.morning, st.section) === GW.school.myLesson(day, B.morning) && !!GW.school.where(st, day, B.morning).lesson;
+      }
+    }
+    return true;
+  }
+  // is it true, said by (or to) st, here and now?
+  api.when = function (text, st, c) {
+    const m = typeof text === "string" && TAG.exec(text);
+    if (!m) return true;
+    st = st || api.cur() || ME();
+    c = c || { blk: GW.clock.blockIndex(GW.state.minutes), place: GW.world.current ? GW.world.current.id : "quad" };
+    return m[1].split(/\s+/).filter(Boolean).every(t => test(t, st, c));
+  };
+  const tagged = (list) => { for (const x of list) if (typeof x === "string" && x.charCodeAt(0) === 171) return true; return false; };
+  // the lines of a pool that are true, without their conditions (the whole pool, if none are)
+  api.pool = function (list, st) {
+    if (!Array.isArray(list)) return list;
+    if (!tagged(list)) return list;
+    const c = { blk: GW.clock.blockIndex(GW.state.minutes), place: GW.world.current ? GW.world.current.id : "quad" };
+    const ok = list.filter(x => api.when(x, st, c)).map(api.strip);
+    if (ok.length) return ok;
+    const plain = list.filter(x => !(typeof x === "string" && TAG.test(x)));
+    return plain.length ? plain : list.map(api.strip);        // (callers keep a plain line in every pool; this is only so nothing breaks)
+  };
+  // one of them, at random (r: an rng, or Math.random)
+  api.pick = function (list, st, r) {
+    const l = api.pool([].concat(list), st);
+    return l.length ? l[Math.floor((r || Math.random)() * l.length)] : "";
+  };
+  // the i-th of them that's true (for lines chosen by who someone is, not by chance)
+  api.nth = function (list, i, st) {
+    const l = api.pool(list, st);
+    return l.length ? l[((i % l.length) + l.length) % l.length] : "";
+  };
+
+  // a line from the pool that hasn't been used lately (and, said by st, not by them these three days)
+  function fresh(key, pool, r, st) {
     if (!pool || !pool.length) return "";
+    pool = api.pool(pool, st);
+    if (!pool.length) return "";
     const used = S().used[key] || (S().used[key] = []);
     const keep = Math.min(pool.length - 1, 8);
+    const said = st && st.id != null && st.id !== "me" ? (S().npc || (S().npc = {}))[st.id] || (S().npc[st.id] = {}) : null;
+    const stale = (t) => said && said[t] != null && GW.state.day - said[t] < 3;
     let i = Math.floor(r() * pool.length), n = 0;
-    while (used.indexOf(i) >= 0 && n++ < pool.length) i = (i + 1) % pool.length;
+    while ((used.indexOf(i) >= 0 || stale(pool[i])) && n++ < pool.length) i = (i + 1) % pool.length;
+    if (n > pool.length) { i = Math.floor(r() * pool.length); n = 0; while (used.indexOf(i) >= 0 && n++ < pool.length) i = (i + 1) % pool.length; }
     used.push(i);
     while (used.length > keep) used.shift();
+    if (said) {
+      said[pool[i]] = GW.state.day;
+      for (const t in said) if (GW.state.day - said[t] >= 4) delete said[t];
+    }
     return pool[i];
   }
+  api.fresh = fresh;
+
+  // ---------- Houses, people and numbers named in a line ----------
+  // {H:morrow} names that house, unless it's the speaker's own or yours (then another one);
+  // {aH:aurel} the same with "a"/"an"; {peer} a living student the speaker knows; {nliving},
+  // {nliving-1} how many of the year are still here, in words
+  const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  const TENS = ["", "", "twenty", "thirty", "forty", "fifty"];
+  const words = (n) => n < 20 ? NUM[Math.max(0, n)] : TENS[Math.floor(n / 10)] + (n % 10 ? "-" + NUM[n % 10] : "");
+  api.words = words;
+  api.living = () => GW.cast.students.filter(s => !s.dead).length + 1;
+  api.houseFor = function (id, st) {
+    const avoid = [GW.cast.PLAYER_HOUSE, st && st.house];
+    if (avoid.indexOf(id) < 0 && GW.cast.HOUSE[id]) return GW.cast.HOUSE[id].name;
+    const other = GW.cast.HOUSES.filter(h => avoid.indexOf(h.id) < 0 && h.id !== id);
+    return other[((st && typeof st.id === "number" ? st.id : 0) + id.length) % other.length].name;
+  };
+  api.peer = function (st) {
+    const live = GW.cast.students.filter(s => !s.dead && (!st || s.id !== st.id));
+    const fr = st && st.relations ? st.relations.filter(x => x.kind === "friend").map(x => GW.cast.byId[x.id]).filter(s => s && !s.dead) : [];
+    const l = fr.length ? fr : live;
+    return l.length ? l[((st && typeof st.id === "number" ? st.id : 0) * 7 + GW.state.day) % l.length] : null;
+  };
+  api.names = function (text, st) {
+    if (typeof text !== "string" || text.indexOf("{") < 0) return text;
+    // {?tok:this|that}: this if «tok» holds of them, here and now; that if not
+    text = text.replace(/\{\?([!?\w:-]+):([^|}]*)\|([^}]*)\}/g, (m, tok, yes, no) => api.when("«" + tok + "»", st) ? yes : no);
+    text = text.replace(/\{(a?)H:(\w+)\}/g, (m, a, id) => { const n = api.houseFor(id, st); return a ? (/^[AEIOU]/.test(n) ? "an " : "a ") + n : n; });
+    if (text.indexOf("{nliving") >= 0) { const n = api.living(); text = text.replace(/\{nliving-1\}/g, words(n - 1)).replace(/\{nliving\}/g, words(n)); }
+    if (text.indexOf("{peer") >= 0) { const p = api.peer(st); text = api.gender(text.replace(/\{peer\}/g, p ? p.first : "Wat"), p || "m", "peer"); }
+    return text;
+  };
 
   // ---------- Where and when ----------
   api.ctx = function (a) {
@@ -48,7 +189,8 @@ GW.say = (function () {
     const sky = GW.weather.word(), w = GW.blood.watchers(a ? [a.id] : []);
     const dead = GW.state.blood.dead;
     let death = null;
-    for (const id in dead) { const d = dead[id]; if (d.found && GW.state.day - d.day <= 1 && (!a || +id !== a.id)) death = +id; }
+    for (const id in dead) { const d = dead[id]; if (d.found && !GW.blood.sentHome(d) && GW.state.day - (d.foundDay || d.day) <= 1 && (!a || +id !== a.id)) death = +id; }
+    if (place === "quad" && sky === "Snow" && !GW.state.snowDay) GW.state.snowDay = GW.state.day;     // (the first snow is only the first once)
     return {
       place, blk, sky,
       curfew: blk === B.curfew && place !== "room",
@@ -87,8 +229,12 @@ GW.say = (function () {
     if (me && (b.aff >= 5 && st.id % 2 === 0 || b.aff >= 8)) return me;
     return HN;
   };
+  // what one of your own house says differently, wherever it turns up in a line
+  const KIN_SWAP = [[/\band your colours\b/g, "and our colours"], [/\bin your colours\b/g, "in our colours"]];
   api.sub = function (text, st) {
     const ad = api.address(st), cap = ad.charAt(0).toUpperCase() + ad.slice(1);
+    text = api.names(api.strip(text), st);
+    if (st.house === GW.cast.PLAYER_HOUSE) for (const [re, to] of KIN_SWAP) text = text.replace(re, to);
     return api.gender(text.replace(/(^|[.!?…]\s+|“)\{you\}/g, (m, pre) => pre + cap).replace(/\{you\}/g, ad)
       .replace(/\{first\}/g, st.first).replace(/\{full\}/g, st.full).replace(/\{house\}/g, GW.cast.house(st).name)
       .replace(/\{hn\}/g, GW.year.houseName()), st);
@@ -130,8 +276,9 @@ GW.say = (function () {
   // last thing before the screen: whatever's left goes to the person given (if any), and then
   // to plain "they", so no brace ever shows
   api.unbrace = function (text, st) {
+    text = api.strip(text);
     if (typeof text !== "string" || text.indexOf("{") < 0) return text;
-    text = api.gender(text, st);
+    text = api.gender(api.names(text, st && typeof st === "object" ? st : null), st);
     return text.replace(/\{(?:\w+:)?(he|him|his|hers|himself|He|Him|His|Hers|Himself)\}/g, (m, w) => /^[A-Z]/.test(w) ? cap1(PRO.x[w.toLowerCase()]) : PRO.x[w]);
   };
 
@@ -173,12 +320,12 @@ GW.say = (function () {
     hello: {
       proud:     { cold: ["You may speak. Briefly.", "{you}. I was enjoying the quiet."], plain: ["{you}. You're standing in my light.", "Ah. The other heir. One of the other heirs."], warm: ["{you}. Good. Someone worth the breath.", "There you are. I'd begun to think you'd found better company."] },
       cruel:     { cold: ["Look what crawled over.", "Still breathing, {you}? Pity."], plain: ["{you}. Come to be entertaining?", "Oh good, a face I haven't tired of yet."], warm: ["There's my favourite victim. I mean friend.", "{you}! Come and be horrible about everyone with me."] },
-      kind:      { cold: ["Oh. Hello, {you}.", "I'd rather not, today, if it's the same to you."], plain: ["Hello, {you}. Have you eaten?", "Oh, hello! Are you keeping warm?"], warm: ["{you}! I've been looking out for you all morning.", "There you are. I was getting worried."] },
+      kind:      { cold: ["Oh. Hello, {you}.", "I'd rather not, today, if it's the same to you."], plain: ["Hello, {you}. Have you eaten?", "Oh, hello! Are you keeping warm?"], warm: ["«pm»{you}! I've been looking out for you all morning.", "{you}! I've been looking out for you.", "There you are. I was getting worried."] },
       cunning:   { cold: ["{you}. What are you selling?", "I know what you want. The answer's no."], plain: ["{you}. What have you heard?", "Ah. And what does {you} want today?"], warm: ["{you}. Good. I've three things to tell you and two of them are true.", "Just who I wanted. Stand closer, this isn't for the cloister."] },
-      cheerful:  { cold: ["Oh. It's you. Well, the day can't all be good.", "{you}. I'm trying to be in a good mood. Don't."], plain: ["Morning, {you}! Or whatever it is!", "{you}! Nobody's died today. That I know of."], warm: ["{you}! Best thing I've seen since breakfast, and breakfast was grey.", "There you are! Come on, come on, I've news and none of it matters."] },
+      cheerful:  { cold: ["Oh. It's you. Well, the day can't all be good.", "{you}. I'm trying to be in a good mood. Don't."], plain: ["Morning, {you}! Or whatever it is!", "{you}! Nobody's died today. That I know of."], warm: ["«!dawn»{you}! Best thing I've seen since breakfast, and breakfast was grey.", "There you are! Come on, come on, I've news and none of it matters."] },
       timid:     { cold: ["I— I haven't done anything.", "Please. I was just standing here."], plain: ["Oh! {you}. You startled me.", "H-hello, {you}."], warm: ["Oh, it's you. Good. I can breathe.", "{you}. Thank the gods. Will you stand here a while?"] },
-      ambitious: { cold: ["{you}. I haven't time for you.", "If you've come to waste my time, don't."], plain: ["{you}. Seen the board?", "Quick, then. What is it?"], warm: ["{you}. Good. I want your eye on something.", "There you are. I've been thinking about the two of us and the board."] },
-      pious:     { cold: ["The gods see what you do, {you}.", "I prayed for patience this morning. Don't try it."], plain: ["Gods keep you, {you}.", "{you}. Were you at chapel? I didn't see you."], warm: ["Gods keep you, {you}. I asked them to, this morning.", "{you}. I lit a candle for you at chapel. I hope you don't mind."] },
+      ambitious: { cold: ["{you}. I haven't time for you.", "If you've come to waste my time, don't."], plain: ["«d3»{you}. Seen the board?", "Quick, then. What is it?"], warm: ["{you}. Good. I want your eye on something.", "«d3»There you are. I've been thinking about the two of us and the board."] },
+      pious:     { cold: ["The gods see what you do, {you}.", "«!dawn»I prayed for patience this morning. Don't try it."], plain: ["Gods keep you, {you}.", "«d2 !dawn»{you}. Were you at chapel? I didn't see you."], warm: ["«!dawn»Gods keep you, {you}. I asked them to, this morning.", "{you}. I lit a candle for you at chapel. I hope you don't mind."] },
       reckless:  { cold: ["{you}. Here for a fight? Say yes.", "Oh, it's you. Bored already."], plain: ["{you}! Do something stupid with me.", "There you are. Dare you to something. I'll think of what."], warm: ["{you}! Good, I was about to do something I'd regret alone.", "There you are! I've an idea. You'll hate it. Come on."] },
       bookish:   { cold: ["I'm reading.", "{you}. I've lost my place now."], plain: ["Hm? Oh. {you}. One moment— no, go on.", "{you}. Did you know this place has burned down twice?"], warm: ["{you}! I found something in the stacks. You have to hear it.", "Oh good, it's you. I've been saving a fact."] },
       charming:  { cold: ["{you}. How brave of you to come over.", "Oh, {you}. And the day was going so nicely."], plain: ["{you}. You look almost rested. Who is she? Or he?", "Well, hello. Do sit. Or stand handsomely."], warm: ["{you}, darling. I've been starved for decent company.", "There you are. Everyone else here is furniture."] },
@@ -187,7 +334,7 @@ GW.say = (function () {
       watchful:  { cold: ["I saw you coming from the far door.", "{you}. Third time you've passed me today."], plain: ["{you}. You've changed your boots.", "I thought that was your step."], warm: ["{you}. I kept the corner for us. Nobody can come up behind it.", "Good. Stand here. You can see both doors."] },
     },
     helloMore: {
-      hate: ["I'd hoped you'd choked at supper.", "Do I look like I want your company?", "Whatever it is, the answer is no."],
+      hate: ["«d2»I'd hoped you'd choked at supper.", "Do I look like I want your company?", "Whatever it is, the answer is no."],
       cold: ["Well?", "You want something. What?", "Don't stand so close."],
       plain: ["{you}. Surviving?", "Oh. Hello.", "What is it this time?", "Has the bell gone? No? Then I've a moment."],
       warm: ["{you}! I was just thinking of you.", "Good timing, for once.", "Come here, come here.", "You look like you need to talk. Sit down."],
@@ -197,26 +344,26 @@ GW.say = (function () {
     // ----- your cousins: each has a place in the family -----
     kin: {
       heir: {
-        meet: "So. The last of us arrives. {full}; you'll have heard the name at home, usually followed by ‘the promising one’. Only one of us goes back heir, {you}. I intend it to be me, and I'd rather you heard that from my own mouth.",
-        cold: ["{you}. Still in the running, are we?", "Don't embarrass the name today. That's all I ask of you.", "Grandmother's last letter asked where I stood on the board. She didn't mention you."],
-        plain: ["{you}. I saw your marks. Mine were better.", "Walk tall, at least. They judge the whole house by its worst.", "There's only one seat at the head of the table, {you}. Don't forget it."],
-        warm: ["{you}. If it can't be me, and it will be me, I'd want it to be you.", "You've done the name credit this week. I said so in my letter home.", "Come here. We're still family, whatever happens at the end of the year."],
-        small: ["Father says winning isn't enough, people have to see you do it. So I stand at the front in every lesson.", "They've mortgaged the east fields to keep five of us here. Think on that when you skip a lesson.", "When I'm heir I'll buy the horses back. All of them. You may ride the grey.", "Uncle writes that the roof at home is leaking into the long gallery. The portraits have been moved. All but grandfather, who's nailed up."],
+        meet: ["«-d2»So. The last of us arrives. {full}; you'll have heard the name at home, usually followed by ‘the promising one’. Only one of us goes back heir, {you}. I intend it to be me, and I'd rather you heard that from my own mouth.", "«d2»So. We finally speak. {full}; you'll have heard the name at home, usually followed by ‘the promising one’. Only one of us goes back heir, {you}. I intend it to be me, and I'd rather you heard that from my own mouth."],
+        cold: ["{you}. Still in the running, are we?", "Don't embarrass the name today. That's all I ask of you.", "«d3»Grandmother's last letter asked where I stood on the board. She didn't mention you."],
+        plain: ["«held»{you}. I saw your marks. Mine were better.", "Walk tall, at least. They judge the whole house by its worst.", "There's only one seat at the head of the table, {you}. Don't forget it."],
+        warm: ["{you}. If it can't be me, and it will be me, I'd want it to be you.", "«d4»You've done the name credit this week. I said so in my letter home.", "You've done the name no harm so far. I'll say so when I write home.", "Come here. We're still family, whatever happens at the end of the year."],
+        small: ["«d3»Father says winning isn't enough, people have to see you do it. So I stand at the front in every lesson.", "Father says winning isn't enough, people have to see you do it. Remember that when the lessons start.", "«poor»They've mortgaged the east fields to keep five of us here. Think on that when you skip a lesson.", "«!poor»Father has called in every favour he's owed to keep five of us here. Think on that when you skip a lesson.", "«poor»When I'm heir I'll buy the horses back. All of them. You may ride the grey.", "Uncle writes that the roof at home is leaking into the long gallery. The portraits have been moved. All but grandfather, who's nailed up."],
         bye: ["Don't shame us, {you}.", "Go on. And stand up straight."],
       },
       ally: {
         meet: "There you are! The fifth of us. I'm {full}; we met once at a funeral, you were sick on a hound. Listen: the other houses want us at each other's throats. Let's not oblige them, {you}.",
-        cold: ["{you}. We're meant to be on the same side. Remember?", "I defended you at table yesterday. I'm starting to wonder why.", "Whatever you're doing, {you}, the rest of us pay for it."],
+        cold: ["{you}. We're meant to be on the same side. Remember?", "«d2»I defended you at table yesterday. I'm starting to wonder why.", "I've been defending you to the others. I'm starting to wonder why.", "Whatever you're doing, {you}, the rest of us pay for it."],
         plain: ["{you}. Any trouble today? Tell me first, not the proctors.", "Five of us came and I want five of us to go home. Help me with that.", "Have you seen the others? I try to count us at every bell."],
-        warm: ["{you}! Good. Sit with the family tonight; I've saved the end of the bench.", "If anyone lays a hand on you, {you}, they've laid it on all of us. I've said so, loudly.", "I had a letter from home. I'll read you the kind parts."],
-        small: ["Aunt sent a cheese. It arrived as a smell. I'm sharing it anyway; come by.", "I've been writing down everyone who's wronged a Halloran. I'll send the list home when the year's over.", "Do you remember the orchard at home? Forty-one trees. I count them when I can't sleep.", "The Morrows hunt as a pack. We could learn from that, {you}, the five of us."],
+        warm: ["«preSup»{you}! Good. Sit with the family tonight; I've saved the end of the bench.", "«!preSup»{you}! Good. Sit with the family at breakfast; I'll save the end of the bench.", "If anyone lays a hand on you, {you}, they've laid it on all of us. I've said so, loudly.", "«d3»I had a letter from home. I'll read you the kind parts."],
+        small: ["«d3»Aunt sent a cheese. It arrived as a smell. I'm sharing it anyway; come by.", "I've been writing down everyone who's wronged a Halloran. I'll send the list home when the year's over.", "Do you remember the orchard at home? Forty-one trees. I count them when I can't sleep.", "The {H:morrow}s hunt as a pack. We could learn from that, {you}, the five of us."],
         bye: ["Stay where I can find you, {you}.", "Mind yourself. That's a family order."],
       },
       elder: {
         meet: "Ah, the baby. {full}. I'm the eldest of us here, which means when you make a fool of yourself they send the note to me. Try not to, {you}.",
         cold: ["{you}. What have you done now?", "I had another note about you. I've stopped reading them.", "Don't talk. Just tell me how bad it is."],
-        plain: ["{you}. You've mud on your hem. Fix it before a master sees.", "Eat something. You look like a famine.", "Well? Lessons attended? Enemies made? In that order."],
-        warm: ["{you}. Come here, let me look at you. Still in one piece. Good.", "I told your father I'd see you through the year. I mean to.", "You've grown into this place faster than I did. Don't tell the others I said."],
+        plain: ["{you}. You've mud on your hem. Fix it before a master sees.", "Eat something. You look like a famine.", "«held»Well? Lessons attended? Enemies made? In that order.", "Well? Enemies made yet? Friends? In that order."],
+        warm: ["{you}. Come here, let me look at you. Still in one piece. Good.", "I told your father I'd see you through the year. I mean to.", "You've grown into this place faster than I have. Don't tell the others I said."],
         small: ["When I was your age— I am nearly your age. It doesn't feel it.", "Your father wrote to me, you know, not to you. He wants me to tell him how you're getting on.", "I've buried one cousin already, the year of the fever. I'm not minded to bury another.", "The trick with the proctors is to be boring. Same route, same time, every day, and they stop looking at you."],
         bye: ["Go on. And wear a scarf.", "Don't make me write home, {you}."],
       },
@@ -225,7 +372,7 @@ GW.say = (function () {
         cold: ["{you}. Go and be a Halloran somewhere else.", "If this is family business, I'm an orphan today.", "I'd disown the lot of you if there were anything to be cut off from."],
         plain: ["{you}. Still carrying the family on your back? It doesn't thank you.", "What does the house want now?", "You know they'd sell either of us for a good harvest."],
         warm: ["{you}. You're the only one of them I'd pull out of a fire.", "Don't tell the others, but I'm glad it's you they sent.", "Come on. Let's go and be a disgrace to the name together."],
-        small: ["They called me the spare's spare at home. At least nobody here has thought of that one.", "I've been thinking of taking another name when this is done. My mother's, maybe.", "Grandmother has a book of all our faults. Mine runs to a second volume.", "You know why we're poor? Pride. Three generations of refusing to sell anything but horses."],
+        small: ["They called me the spare's spare at home. At least nobody here has thought of that one.", "I've been thinking of taking another name when this is done. My mother's, maybe.", "Grandmother has a book of all our faults. Mine runs to a second volume.", "«poor»You know why we're poor? Pride. Three generations of refusing to sell anything but horses.", "«!poor»You know what holds this family together? Spite. Three generations of it."],
         bye: ["Off you trot, {you}. Give the family my worst.", "Don't die. It'd please them too much."],
       },
     },
@@ -239,58 +386,58 @@ GW.say = (function () {
       },
       curfewDorm: ["It's past the bell. They count the beds, you know.", "Keep it low. The whole corridor's pretending to sleep.", "You should be behind your door. So should I. Go on, quickly."],
       wet: ["Must we do this in the rain?", "I'm soaked to the shift. Talk fast.", "Stand under the arch, at least. You're dripping on me.", "The rain keeps the proctors in. That's the one good thing about it."],
-      snow: ["My fingers have gone. Say what you want before the rest follows.", "First snow and they still won't light the dorm fires.", "Even the Unseeing's got a white hat on. Look."],
-      fog: ["Can't see the far cloister. Anyone could be standing there.", "I like the fog. Nobody can tell who's talking to whom.", "Keep close. People go missing on mornings like this."],
+      snow: ["My fingers have gone. Say what you want before the rest follows.", "«snow1»First snow and they still won't light the dorm fires.", "Snow, and they still won't light the dorm fires.", "Even the Unseeing's got a white hat on. Look."],
+      fog: ["Can't see the far cloister. Anyone could be standing there.", "I like the fog. Nobody can tell who's talking to whom.", "«morn»Keep close. People go missing on mornings like this.", "«!morn»Keep close. People go missing in weather like this."],
       library: ["Keep your voice down. The Archivist hears everything.", "Whisper. I've been thrown out of here once already.", "Not so loud. He's only two shelves away."],
-      hallMeal: ["Is that meant to be mutton?", "Sit, if you're sitting. People are looking.", "Don't eat the grey. I mean it.", "Mind what you say at table. Every bench has ears."],
-      hall: ["It echoes in here. They can hear you at the far end.", "I don't like this hall when it's empty. It's too big."],
-      school: ["Not in here. The masters come back early sometimes.", "I'm trying to finish this before the bell. Go on, though."],
+      hallMeal: ["«!dawn»Is that meant to be mutton?", "«dawn»Is that meant to be porridge?", "Sit, if you're sitting. People are looking.", "Don't eat the grey. I mean it.", "Mind what you say at table. Every bench has ears."],
+      hall: ["It echoes in here. They can hear you at the far end.", "«few»I don't like this hall when it's empty. It's too big.", "Everyone in here is listening to everyone else. Have you noticed?"],
+      school: ["«!lesson»Not in here. The masters come back early sometimes.", "«lesson»Not in here. The master's got eyes in the back of his head.", "I'm trying to finish this before the bell. Go on, though."],
       dorm: ["Not in the corridor. The walls are paper.", "If you're here to borrow something, I've nothing left to lend."],
       dawn: ["It's too early to have opinions.", "Have they rung breakfast? I didn't sleep.", "Look at that sky. Like a bruise."],
-      night: ["It's late. Be quick, before the bell.", "The lamps are down. I don't like the quad after dark."],
+      night: ["It's late. Be quick, before the bell.", "«out»The lamps are down. I don't like the quad after dark.", "«!out»It's gone quiet. I don't like this place after dark."],
       death: ["You've heard about {ofirst}? Everyone has by now.", "They carried {ofirst} out under a sheet. I saw the hand.", "Nobody's said {ofirst}'s name all day. Have you noticed?", "I keep looking at {ofirst}'s place on the bench."],
-      watched: ["Not so loud. There's a mask at the end of the cloister.", "Smile. We're being looked at."],
+      watched: ["«out»Not so loud. There's a mask at the end of the cloister.", "«!out»Not so loud. There's a mask by the door.", "Smile. We're being looked at."],
       alone: ["Nobody about. Say what you like.", "We've the place to ourselves, for once."],
     },
 
     // ----- what YOU say -----
     you: {
       flatter: {
-        any: ["“You handled the master better than anyone this morning. Everyone noticed.”", "“If I had to bet on one heir in this year, it would be you.”", "“Your house is lucky. I mean that.”",
+        any: ["«amWith»“You handled the master better than anyone this morning. Everyone noticed.”", "“If I had to bet on one heir in this year, it would be you.”", "«!kin»“Your house is lucky. I mean that.”", "«kin»“The family's lucky to have you. I mean that.”",
           "“I've been watching how you carry yourself. Half the year is trying to copy it.”", "“When you walk in, people stop talking. Have you noticed?”", "“You're the only one here I'd follow into a dark room.”",
           "“They'll be telling first-years about you in ten years.”", "“You're too good for this place. I mean it.”", "“Whatever they sent you here to learn, I think you knew it already.”",
-          "“You make it look easy. I know it isn't.”", "“I asked three people who they'd least like to cross. Two of them said you.”", "“If House {house} has any sense, they've already chosen.”"],
+          "“You make it look easy. I know it isn't.”", "“I asked three people who they'd least like to cross. Two of them said you.”", "«!kin»“If House {house} has any sense, they've already chosen.”", "«kin»“If the family has any sense, they've already chosen. Not me: you.”"],
         trait: {
-          proud: ["“Your house held its ground when mine was selling horses. It shows in you.”", "“You've never once looked down in this place. I don't know how you do it.”"],
+          proud: ["«!kin pme»“Your house held its ground when mine was selling horses. It shows in you.”", "«!kin !pme»“Your house has held its ground for three hundred years. It shows in you.”", "«kin»“You carry the name better than the rest of us put together.”", "“You've never once looked down in this place. I don't know how you do it.”"],
           cruel: ["“People are afraid of you. Don't pretend you don't enjoy it; you've earned it.”", "“You've the sharpest tongue in the year. I'm glad it's not pointed at me.”"],
           kind: ["“You're the only person here who asks how anyone is and waits for the answer.”", "“Half the first-years would have gone home in a box without you.”"],
           cunning: ["“You're three moves ahead of the rest of us. I can't keep up.”", "“Nobody here plays this place as well as you. I'm taking notes.”"],
           cheerful: ["“I like hearing you laugh. Nobody else here does it.”", "“I don't know how you're still smiling. It's the bravest thing I've seen here.”"],
-          timid: ["“It takes more nerve to be frightened and still turn up. You turn up every day.”", "“You notice things the loud ones miss.”"],
+          timid: ["“It takes more nerve to be frightened and still turn up. You keep turning up.”", "“You notice things the loud ones miss.”"],
           ambitious: ["“You'll be heir. I'd put coin on it, if I had coin.”", "“Nobody works like you do. The board will show it by midwinter.”"],
           pious: ["“If the gods favour anyone here, it's you. They'd be fools not to.”", "“You're the only one whose prayers I'd trust to be heard.”"],
-          reckless: ["“You went up the bell-tower ledge on a dare. I couldn't have watched, let alone climbed.”", "“You're the only one here having any fun. The rest of us are too scared.”"],
-          bookish: ["“You've read more than the masters. I think they know it.”", "“When you explain a thing, I understand it. Orrin's had a month and failed.”"],
+          reckless: ["“You'd go up the bell-tower ledge on a dare. I couldn't even watch.”", "“You're the only one here having any fun. The rest of us are too scared.”"],
+          bookish: ["“You've read more than the masters. I think they know it.”", "“When you explain a thing, I understand it. The masters have tried and failed.”"],
           charming: ["“You could talk the mask off a proctor.”", "“The whole hall goes quiet when you speak.”"],
           brooding: ["“You see this place for what it is. Everyone else is pretending.”", "“You think more than the rest of the year put together.”"],
           honest: ["“You're the one person here whose word I'd take without a witness.”", "“You've never lied to me. Nobody else here can say that.”"],
           watchful: ["“Nothing gets past you. I feel safer with you about.”", "“You knew about the bell before anyone did.”"],
         },
         skill: {
-          blade: ["“I watched you at the drill. The Master-at-Arms stopped correcting you a week ago.”", "“You've the best wrist in the year. I'd not want to meet it in the ring.”"],
-          lore: ["“You answered Orrin before he'd finished asking. He didn't like it.”", "“You know the Histories better than the men who wrote them.”"],
-          guile: ["“Sallow gave you the hard cipher and you had it before the candle moved.”", "“You see the trick in everything. I'd hate to play cards with you.”"],
-          grace: ["“The Dancing Master used you as the example. Again.”", "“You bow better than the Dancing Master does.”"],
-          nerve: ["“You stood the whole Vigil without moving. I gave up after an hour.”", "“Nothing rattles you. I'd give a year's allowance for half your nerve.”"],
+          blade: ["«heldWk:blade»“I watched you at the drill. The Master-at-Arms stopped correcting you a week ago.”", "«held:blade»“I watched you at the drill. The Master-at-Arms hardly had to correct you.”", "“You've the best wrist in the year. I'd not want to meet it in the ring.”"],
+          lore: ["«held:lore»“You answered Orrin before he'd finished asking. He didn't like it.”", "“You know the Histories better than the men who wrote them.”"],
+          guile: ["«held:guile»“Sallow gave you the hard cipher and you had it before the candle moved.”", "“You see the trick in everything. I'd hate to play cards with you.”"],
+          grace: ["«held2:grace»“The Dancing Master used you as the example. Again.”", "«held:grace !held2:grace»“The Dancing Master used you as the example. I'd have died.”", "“You bow better than the Dancing Master does.”"],
+          nerve: ["«held:nerve»“You stood the whole Vigil without moving. I gave up after an hour.”", "“Nothing rattles you. I'd give a year's allowance for half your nerve.”"],
         },
         board: ["“{rank} on the board, and you hardly look as if you're trying.”", "“I saw the board. {rank}. Nobody's surprised but you.”"],
-        place: { library: ["“You look right, here among the books. Like you own them.”"], hall: ["“Half this hall is watching you and pretending to eat.”"], quad: ["“You stand in this quad like it was built round you.”"], night: ["“Even by lamplight you look like you know exactly what you're doing.”"] },
+        place: { library: ["“You look right, here among the books. Like you own them.”"], hall: ["«meal»“Half this hall is watching you and pretending to eat.”", "«!meal»“Half this hall is watching you and pretending not to.”"], quad: ["“You stand in this quad like it was built round you.”"], night: ["“Even by lamplight you look like you know exactly what you're doing.”"] },
       },
       mock: {
-        any: ["“Did your house pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”",
+        any: ["«!kin»“Did your house pay extra for that face, or was it a gift?”", "«kin»“Did the family pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”",
           "“They sent you to represent the house? Was the dog busy?”", "“I'd insult your wits, but I see you've come unarmed.”", "“You've the look of someone who's just remembered their own name.”",
-          "“Do you practise that expression, or is it how the face fell?”", "“I hear your family motto is ‘Sorry about {first}’.”", "“You walk like a man carrying his own coffin.”",
-          "“House {house} must be so proud. Or so I assume; none of them will say.”", "“Don't frown. You'll confuse the two thoughts you've got.”", "“Every year needs someone to come last. Thank you for your service.”"],
+          "“Do you practise that expression, or is it how the face fell?”", "«!kin»“I hear your family motto is ‘Sorry about {first}’.”", "“You walk like a man carrying his own coffin.”",
+          "«!kin»“House {house} must be so proud. Or so I assume; none of them will say.”", "«kin»“The family must be so proud of you. Or so I assume; nobody at home will say.”", "“Don't frown. You'll confuse the two thoughts you've got.”", "“Every year needs someone to come last. Thank you for your service.”"],
         trait: {
           proud: ["“All that pride, and all you've got is your grandfather's name.”", "“Chin any higher and you'll drown when it rains.”"],
           cruel: ["“You pull wings off flies because the flies are the only ones who can't leave.”", "“Everyone's afraid of you and nobody likes you. Not one person.”"],
@@ -308,11 +455,11 @@ GW.say = (function () {
           watchful: ["“You stand about watching all day. So does a scarecrow.”", "“Peer at me again and I'll charge you for the view.”"],
         },
         skill: {
-          blade: ["“I've seen you hold a sword. The sword looked embarrassed.”", "“The practice dummy's won two bouts off you this week.”"],
-          lore: ["“You got the founding date wrong. It's carved over the door.”", "“Orrin sighs before he calls on you. Had you noticed?”"],
-          guile: ["“You couldn't keep a secret from a locked door.”", "“Sallow's ciphers aren't hard. A child could do them. Find a child.”"],
-          grace: ["“You bow like a gate falling over.”", "“The Dancing Master winces when you stand up. I've seen him.”"],
-          nerve: ["“You flinched at the Vigil, twice, and everyone saw.”", "“You jump at your own shadow, and your shadow's ashamed of you.”"],
+          blade: ["“I've seen you hold a sword. The sword looked embarrassed.”", "“The practice dummies have started to look smug when you walk past.”"],
+          lore: ["«held:lore»“You got the founding date wrong. It's carved over the door.”", "«held2:lore»“Orrin sighs before he calls on you. Had you noticed?”", "“You think the Histories are something that happened to other people.”"],
+          guile: ["“You couldn't keep a secret from a locked door.”", "«held:guile»“Sallow's ciphers aren't hard. A child could do them. Find a child.”"],
+          grace: ["“You bow like a gate falling over.”", "«held:grace»“The Dancing Master winces when you stand up. I've seen him.”"],
+          nerve: ["«held2:nerve»“You flinched at the Vigil, twice, and everyone saw.”", "«held:nerve !held2:nerve»“You flinched at the Vigil, and everyone saw.”", "“You jump at your own shadow, and your shadow's ashamed of you.”"],
         },
         board: ["“{rank} on the board. I didn't know the chalk went down that far.”", "“I looked for your name on the board. Then I looked lower.”"],
       },
@@ -335,14 +482,14 @@ GW.say = (function () {
         },
       },
       flirt: {
-        any: ["“You know you're the only interesting thing in this whole cursed place?”", "You hold {his} eye longer than is polite. “Sit with me at supper.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”",
+        any: ["“You know you're the only interesting thing in this whole cursed place?”", "«preSup»You hold {his} eye longer than is polite. “Sit with me at supper.”", "«!preSup»You hold {his} eye longer than is polite. “Sit with me at breakfast.”", "“If I'm going to die this year, I'd like it to be after you've smiled at me properly.”",
           "“I keep finding reasons to walk past wherever you are. I've run out of reasons.”", "“Say my name again. Slowly. I liked how it sounded.”", "You straighten {his} collar, which didn't need it. “There. Perfect.”",
           "“They told me to make alliances here. I'd rather make a fool of myself over you.”", "“I had a speech. Then you looked at me and it's gone.”", "“Tell me something nobody here knows about you. I'll trade you one.”",
-          "“Where are you sitting tonight? I'd like to sit there too.”"],
+          "«preSup»“Where are you sitting tonight? I'd like to sit there too.”", "«!preSup»“Where do you sit at breakfast? I'd like to sit there too.”"],
         night: ["“The lamps are low, nobody's about, and you look like that. It's not fair.”", "“Walk with me a little. I don't like the dark on my own.”"],
         wet: ["You push a wet strand of hair off {his} forehead. “You're drenched. It suits you.”"],
-        library: ["You lean over {his} shoulder as if to read the page. “What's it about? Tell me all of it.”"],
-        hall: ["You pass {him} the bread before {he} asks. “You always take the bread first. I've noticed.”"],
+        library: ["You lean in, as if there were something on the shelf behind {him}. “What are you hiding from in here? Tell me all of it.”"],
+        hall: ["«meal»You pass {him} the bread before {he} asks. “You always take the bread first. I've noticed.”", "«!meal»“Every time I look down the hall, you're already looking. Or I hope you are.”"],
         chapelish: ["“I lit a candle this morning. I won't say what for. You can guess.”"],
         trait: {
           proud: ["“You look at everyone like they're beneath you. Look at me like that again.”"],
@@ -361,14 +508,14 @@ GW.say = (function () {
     // ----- how THEY take it (added to GW.lines.take) -----
     take: {
       flatter: {
-        good: ["Do you mean that? You do. Hm.", "Say it louder. The Morrows are listening.", "I'll remember you said so, {you}.", "Well. That's the nicest thing anyone's said to me since the gate.", "You've a good eye. I've always thought so.", "Careful. I could get used to you."],
+        good: ["Do you mean that? You do. Hm.", "Say it louder. The {H:morrow}s are listening.", "I'll remember you said so, {you}.", "Well. That's the nicest thing anyone's said to me since the gate.", "You've a good eye. I've always thought so.", "Careful. I could get used to you."],
         ok: ["If you say so.", "Kind of you. I think.", "Hm. And what's it going to cost me?", "I've heard worse.", "You say that to everyone. Still."],
-        bad: ["And what do you want for it?", "Try it on someone who was born yesterday.", "Oh, stop. It's embarrassing for both of us.", "I can hear the hook in that, {you}.", "That's the speech you gave {house}'s other heir last week. Word for word."],
+        bad: ["And what do you want for it?", "Try it on someone who was born yesterday.", "Oh, stop. It's embarrassing for both of us.", "I can hear the hook in that, {you}.", "«!kin d8»That's the speech you gave {house}'s other heir last week. Word for word."],
         apt: ["…How did you know that mattered to me?", "You've been paying attention. Nobody else here does.", "That's— yes. I didn't think anyone had noticed."],
       },
       confide: {
         good: ["I didn't know. Thank you for trusting me with it.", "Then here's mine, so we're even: I cry in the linen press. Most nights.", "You could have told anyone that. I'm glad it was me.", "It goes no further. On my house."],
-        ok: ["Oh. Well. I won't repeat it.", "That's a heavy thing to hand someone before supper.", "I see. I'm not sure what you want me to do with that."],
+        ok: ["Oh. Well. I won't repeat it.", "«preSup»That's a heavy thing to hand someone before supper.", "«!preSup»That's a heavy thing to hand someone at this hour.", "I see. I'm not sure what you want me to do with that."],
         bad: ["Now that is worth knowing.", "Thank you, {you}. You've no idea how useful you've just been.", "You shouldn't have told me that. But I'm glad you did."],
       },
       gift: {
@@ -391,13 +538,13 @@ GW.say = (function () {
     // ----- small talk -----
     small: {
       curfew: ["I heard the proctor's keys a minute ago. He's on the far side now, I think.", "Do you ever wonder who else is out? I counted three shadows that weren't ours.", "They say whoever's caught out three times is sent home in the cart. I don't know anyone it's happened to."],
-      wet: ["Three days of rain and the dorm smells like a wet dog's grave.", "The gutters spit straight down the chapel steps. Somebody will break a neck."],
+      wet: ["All this rain and the dorm smells like a wet dog's grave.", "The gutters spit straight down the chapel steps. Somebody will break a neck."],
       snow: ["They don't clear the snow off the Tally Stone. You can't read who's ahead. I rather like it.", "Someone built a snow proctor by the well. Mask and all. It was gone by the bell."],
-      fog: ["On mornings like this you could stand a yard from a murder and never know.", "I walked into the statue. It didn't apologise either."],
+      fog: ["In fog like this you could stand a yard from a murder and never know.", "I walked into the statue. It didn't apologise either."],
       library: ["There's a shelf here with no titles on the spines. I've not dared open one.", "The Archivist has a ledger of who borrows what. I'd give a lot to read it."],
       hallMeal: ["The cook's been here forty years. Thinks we're all the same child.", "They water the ale, and I think they water the water."],
       death: ["Do you think {ofirst} knew? At the end? I keep wondering if you'd know.", "They've stripped {ofirst}'s bed already. Nobody will sleep in it."],
-      board: ["Have you looked at the board today? {leader} is top again. I'd like to know how.", "I dropped two places on the board and I've no idea why. Someone's telling tales."],
+      board: ["Have you looked at the board today? {leader} is top again. I'd like to know how.", "I dropped {n} places on the board and I've no idea why. Someone's telling tales.", "Have you looked at the board today? {leader} is top. I'd like to know how."],
     },
     reply: {
       courteous: ["“I hadn't heard that. Thank you for telling me.”", "“How interesting. Do go on.”", "“You're well informed. I'm grateful for it.”", "“I'd not have known that without you.”"],
@@ -441,10 +588,15 @@ GW.say = (function () {
         rival: "A hissed argument behind the stack. {a} and {b}. One of them says, “Say that outside,” and a chair goes back hard. There's bad blood there.",
         sweetheart: "A whisper behind the last stack, and a laugh cut short. Through the gap between the books you see {a}'s hand in {b}'s. Neither of them sees you.",
       },
+      overhearOut: {
+        friend: "Two voices just out of sight, low and easy: {a} and {b}, arguing over nothing and enjoying it. They're friends.",
+        rival: "A hissed argument just out of sight. {a} and {b}. One of them says, “Not here,” and someone stalks off. There's bad blood there.",
+        sweetheart: "A whisper just out of sight, and a laugh cut short. You catch {a}'s hand in {b}'s before they step apart. Neither of them sees you.",
+      },
       proctor: ["A mask stops at your shoulder and reads a paragraph with you. The proctor makes a mark in a small book and walks on.", "A proctor comes down the aisle with a lantern, looks at your page, and nods once."],
       proctorBlood: ["A mask stops at your shoulder. It looks at the page, then for some time at your sleeve. It walks on without writing anything."],
       margin: ["Someone has written all down the margin in brown ink, years ago: a quicker way through the whole chapter. You copy it out.", "A slip of paper falls out of the binding: last year's answers to Mistress Sallow's first three ciphers, in a neat hand.", "Under the chapter heading somebody has written a list of dates, and beside each one, a corrected date. The corrections are right."],
-      note: ["{first} walks past your desk without stopping and leaves a folded paper on your page: “Supper. Our table. Don't be late.”", "A folded paper lands on your book. {first}'s hand: “You've had that same page open for ten minutes. Go to bed earlier.”"],
+      note: ["«preSup»{first} walks past your desk without stopping and leaves a folded paper on your page: “Supper. Our table. Don't be late.”", "«!preSup»{first} walks past your desk without stopping and leaves a folded paper on your page: “Breakfast. Our table. Don't be late.”", "A folded paper lands on your book. {first}'s hand: “You've had that same page open for ten minutes. Go to bed earlier.”"],
       sweep: "A hand comes across the desk and sends your books to the floor. The noise carries the length of the library. {first} is standing over you.",
       sweepSay: ["Clumsy of me, {you}.", "Oh. Were you reading those?"],
       sweepWin: "You get up slowly and stand very close to {first}. {first} steps back first, and goes.",
@@ -452,18 +604,18 @@ GW.say = (function () {
     },
     // when they come over to you with nothing much: a word, a piece of news, a small thing they want
     come: {
-      chat: ["{you}. Have you a minute? I've had nobody to talk to all day.", "There you are. Walk with me as far as the arch.", "{you}! I wanted to ask how you got on this morning.", "I saw you from across the quad and thought I'd come over.", "Are you busy? You don't look busy."],
+      chat: ["{you}. Have you a minute? I've had nobody to talk to all day.", "There you are. Walk with me as far as the arch.", "«am»{you}! I wanted to ask how you got on this morning.", "I saw you from across the quad and thought I'd come over.", "Are you busy? You don't look busy."],
       news: ["{you}, have you heard?", "You'll want to know this before the others tell it wrong.", "{you}. Listen to this.", "Did nobody tell you? Come here."],
       noNews: ["Nothing's happened all day. I came over in case you knew something.", "I've no news. I was hoping you had."],
-      envy: ["{rank} on the board, {you}. Don't get used to the view.", "I saw the board. {rank}. Who are you paying?", "{rank}. Well done. I mean to have that place off you by the end of the week."],
+      envy: ["{rank} on the board, {you}. Don't get used to the view.", "I saw the board. {rank}. Who are you paying?", "{rank}. Well done. I mean to have that place off you before long."],
       envyModest: "“Luck, mostly. You'll pass me soon enough.”",
       envyGloat: "“Get used to looking up.”",
       envyTake: { modest: ["Hm. Perhaps I will.", "At least you know it."], gloat: ["We'll see, {you}.", "I'll remember you said that."] },
       requests: {
-        notes: { ask: ["{you}, lend me your notes from the last lesson? I couldn't read my own.", "Can I see what you wrote down for Orrin? I lost the thread halfway."], yes: "“Here. Bring them back.”", thanks: ["You've saved me. I'll have them back to you by supper.", "Thank you. I owe you one."] },
-        food: { ask: ["{you}, have you anything to eat? I missed the bell and they'd cleared the tables.", "You haven't a cake about you? I've had nothing since yesterday."], yes: "You give {him} a honey cake.", thanks: ["Oh, thank the gods. Thank you.", "I'll pay you back at supper. Two for one."] },
+        notes: { ask: ["«held»{you}, lend me your notes from the last lesson? I couldn't read my own.", "«held:lore»Can I see what you wrote down for Orrin? I lost the thread halfway."], yes: "“Here. Bring them back.”", thanks: ["«preSup»You've saved me. I'll have them back to you by supper.", "«!preSup»You've saved me. I'll have them back to you at breakfast.", "Thank you. I owe you one."] },
+        food: { ask: ["{you}, have you anything to eat? I missed the bell and they'd cleared the tables.", "«d2»You haven't a cake about you? I've had nothing since yesterday.", "«-d2»You haven't a cake about you? I've had nothing since the road."], yes: "You give {him} a honey cake.", thanks: ["Oh, thank the gods. Thank you.", "«preSup»I'll pay you back at supper. Two for one.", "«!preSup»I'll pay you back at breakfast. Two for one."] },
         watch: { ask: ["{you}. Stand at the arch for ten minutes and cough if you see a mask. Don't ask why.", "Do something for me? Wait by the door and tell me if a proctor comes this way."], yes: "“Ten minutes. Be quick.”", thanks: ["Done. Nobody came? Good. Thank you, {you}.", "That's all I needed. I won't forget it."], caught: "A proctor does come, and finds you loitering at the arch with no good reason for it." },
-        side: { ask: ["{you}, {o} is telling people I cheated at dice. You were there. Say I didn't.", "{o} says I took {their} pen. Tell {them} you saw me give it back."], yes: "“I'll tell them.”", thanks: ["Thank you. Nobody else would.", "Good. {o} will believe it from you."] },
+        side: { ask: ["{you}, {o} is telling people I cheated at dice. Say you believe me, where {o:he} can hear it.", "{o} says I took {their} pen. Tell {them} I'd never. {o:He}'ll listen to you."], yes: "“I'll tell them.”", thanks: ["Thank you. Nobody else would.", "Good. {o} will believe it from you."] },
         no: "“I can't. Not today.”",
         refused: ["Oh. All right.", "No? Fine. I'll ask someone else.", "I'd have done it for you."],
       },
@@ -522,7 +674,7 @@ GW.say = (function () {
       answer: {
         stranger: ["Who is it? I don't know you. Go away.", "Whoever that is, I'm busy."],
         cold: ["Go away, {you}.", "I know your knock. The door stays shut."],
-        plain: ["Not now, {you}. I'm changing.", "I'm working. Find me at supper.", "What? No. Later."],
+        plain: ["Not now, {you}. I'm changing.", "«preSup»I'm working. Find me at supper.", "«!preSup»I'm working. Find me in the morning.", "What? No. Later."],
         warm: ["{you}? Give me a minute, I'm half dressed. I'll find you after.", "Is that you? I'll come and find you at the next bell. Don't go far.", "{you}. I can't open it, the proctor's due round. But I'm glad you knocked."],
       },
       asleepAny: ["You put your ear to the wood. Slow breathing. {first} is asleep."],
@@ -585,7 +737,7 @@ GW.say = (function () {
       introduce: ["This is the one I was telling you about.", "Go on, say hello. {me:He} doesn't bite. Much."],
       court: ["I'll… be over there. Not listening.", "Don't mind me."],
     },
-    story: ["You tell {him} about the time a goat got into the chapel at home during your grandmother's funeral, and who it ate.", "You tell {him} what you saw the Dancing Master do when he thought the hall was empty.", "You tell {him} the one about the proctor, the well and the Thornwick heir's left boot.", "You tell {him} how your father lost a horse at cards and won it back by cheating worse.", "You tell {him} what the cook said to the Provost. With voices."],
+    story: ["You tell {him} about the time a goat got into the chapel at home during your grandmother's funeral, and who it ate.", "You tell {him} what you saw the Dancing Master do when he thought the hall was empty.", "You tell {him} the one about the proctor, the well and the {H:thornwick} heir's left boot.", "You tell {him} how your father lost a horse at cards and won it back by cheating worse.", "You tell {him} what the cook said to the Provost. With voices."],
 
     // ----- behind their backs -----
     walk: {
@@ -599,18 +751,20 @@ GW.say = (function () {
       no: ["With you? No.", "Say it here or not at all.", "I'm not going anywhere with you, {you}."],
       dismiss: "“That's all. Go on back.”",
       bye: ["Right. I'll see you at table.", "Was that it? All right.", "Until later, then."],
-      leave: ["That's the bell. I have to go.", "I've been long enough. I'll find you later.", "I should get back."],
-      tell: ["Since it's only us: watch {o}. I don't know what {they}'s planning, but your name is in it.", "I'll tell you something I shouldn't. The proctors keep a second ledger. I've seen who's in it."],
+      leave: ["I've been long enough. I'll find you later.", "I should get back."],
+      leaveBell: ["That's the bell. I have to go.", "There's the bell. I'll find you later."],
+      tell: ["Since it's only us: watch {o}. I don't know what {they}'s planning, but your name is in it.", "I'll tell you something I shouldn't. The proctors keep a second ledger. I've seen who's in it.", "Since it's only us: I'd not turn my back on {o}. I've my reasons, and I'll not say them twice."],
       note: "Went walking with you.",
     },
     inform: {
       ask: "A word with the proctors, later, behind a closed door. They never ask how you know. They write it down.",
       why: { curfew: "that {first} was out after the last bell", truant: "that {first} has been missing lessons, and which", secret: "what {first} told you in confidence", matter: "what {first} told you, as a friend", trust: "the things {first} lets slip among friends" },
       done: "You tell the proctors {why}. They mark {first} down, and you up, for diligence.",
-      found: "By supper {first} knows it was you. Someone at the lodge talked.",
+      found: "By the next bell {first} knows it was you. Someone at the lodge talked.",
       safe: "{first} has no idea who it was, and will probably come to you for comfort.",
       news: "The proctors came for {first} of House {house} on someone's word. Nobody knows whose.",
-      newsFound: "{first} of House {house} was marked down on the fifth Halloran's word. They'd been friends.",
+      newsFound: "{first} of House {house} was marked down on the fifth Halloran's word.",
+      newsFoundFriend: "{first} of House {house} was marked down on the fifth Halloran's word. They'd been friends.",
       note: "You informed on {him}. {He} doesn't know.",
       noteFound: "Knows you informed on {him}.",
       hello: ["You. I trusted you, and you went to the proctors.", "I know it was you, {you}. I'd rather you'd used the knife."],
@@ -619,15 +773,15 @@ GW.say = (function () {
       both: ["Not in class either?", "You as well. Good.", "Two of us, then."],
       why: {
         plain: ["I couldn't face {lesson} today. They can dock me.", "{lesson} can go on without me for one afternoon.", "I'm meant to be in {lesson}. I know. Don't start."],
-        reckless: ["{lesson}? I'd sooner take the merit loss. The air's better out here.", "They've marked me absent from {lesson} four times. What's a fifth?", "If I sit through {lesson} once more I'll put a pen through my own hand."],
+        reckless: ["{lesson}? I'd sooner take the merit loss. The air's better out here.", "They've marked me absent from {lesson} before. What's once more?", "If I sit through {lesson} once more I'll put a pen through my own hand."],
         brooding: ["I didn't go to {lesson}. I don't see the point of any of it this week.", "{lesson}. No. Not today.", "Let them mark me absent. One of us dies before spring whatever my marks are."],
         cunning: ["Officially I'm in {lesson}. Someone is answering my name. You haven't seen me.", "You learn more out here during {lesson} than in it. Who goes where, when the masters are busy.", "I had business that wouldn't wait for {lesson}."],
         cruel: ["{lesson} bores me. Watching who else slinks out of it doesn't.", "I don't need {lesson}. I'm already better at it than everyone in there."],
         proud: ["I've nothing left to learn in {lesson}. The master knows it too.", "A {house} doesn't need to be seen at every {lesson}."],
-        cheerful: ["I overslept, and then it seemed rude to walk into {lesson} halfway through.", "{lesson}! Is that now? Oh dear. Well, I'm here now."],
+        cheerful: ["«morn»I overslept, and then it seemed rude to walk into {lesson} halfway through.", "«!morn»I lost track of the hour, and then it seemed rude to walk into {lesson} halfway through.", "{lesson}! Is that now? Oh dear. Well, I'm here now."],
         charming: ["I told the master I was ill. I am, a little. Of {lesson}.", "Sit through {lesson} on a day like this? You can't ask it of me."],
-        watchful: ["The quad is empty during {lesson}. I wanted to see who uses it.", "I'm not in {lesson}. Nor is the proctor who should be on the east door. That's the third day running."],
-        kind: ["Don't tell. I couldn't sit in {lesson} today. I needed an hour to myself.", "I know I should be in {lesson}. I had a letter from home this morning."],
+        watchful: ["The quad is empty during {lesson}. I wanted to see who uses it.", "I'm not in {lesson}. Nor is the proctor who should be on the east door. I'd like to know where he goes."],
+        kind: ["Don't tell. I couldn't sit in {lesson} today. I needed an hour to myself.", "I know I should be in {lesson}. I had a letter from home. I needed an hour with it."],
       },
       ask: "“Shouldn't you be in {lesson}?”",
       answer: {
@@ -639,7 +793,7 @@ GW.say = (function () {
       thanks: ["Thank you. I'll remember that.", "Good. Then I never saw you either.", "You're all right, {you}."],
       threat: "“The proctors would like to know who's missing from {lesson}.”",
       cowed: ["Don't. I can't lose any more merit. What do you want?", "All right. All right. I owe you one. Happy?"],
-      defy: ["Tell them. It's three merit. I've lost more at cards.", "Run and tell, then. Everyone will know who did."],
+      defy: ["Tell them. It's five merit. I've lost more at cards.", "Run and tell, then. Everyone will know who did."],
       defyBack: ["And say what, that you saw me while you were skipping it yourself?"],
       note: "Skipped {lesson} on day {d}. You saw {him}.",
     },
@@ -656,20 +810,20 @@ GW.say = (function () {
   // ---------- Matters: what's on their mind this year ----------
   // hint: let slip in passing. tell: three tellings, a day apart at least, each needing more trust.
   const MATTERS = [
-    { tag: "the letter from home", hint: ["I had a letter from home. I haven't opened it. It's been four days.", "Do you open your letters straight away? I can't. Not this one."],
-      tell: ["It's my mother's hand on the front. She only writes when someone's dead or someone's to be married.", "I opened it. My sister's to marry a Morrow. To settle a debt. She's fourteen.", "I've written back. I said if they sell her, I come home heir and I burn the contract, or I don't come home. I've never said no to them before. My hand's still shaking."] },
-    { tag: "their sleepwalking", hint: ["I woke up in the cloister last night. Barefoot. I don't remember walking there.", "If you ever see me out after the bell with my eyes open and nobody in, turn me round, would you?"],
-      tell: ["It started the first week. I wake up standing. Usually by the well.", "Last night it was the hall steps. The top of them. My toes were over the edge.", "I've tied my ankle to the bedpost. With my sash. If the proctors find out they'll send me home as unfit. You're the only one who knows."] },
+    { tag: "the letter from home", hint: ["«d5»I had a letter from home. I haven't opened it. It's been four days.", "I've a letter from home at the bottom of my trunk. I haven't opened it.", "Do you open your letters straight away? I can't. Not this one."],
+      tell: ["It's my mother's hand on the front. She only writes when someone's dead or someone's to be married.", "I opened it. My sister's to marry {aH:morrow}. To settle a debt. She's fourteen.", "I've written back. I said if they sell her, I come home heir and I burn the contract, or I don't come home. I've never said no to them before. My hand's still shaking."] },
+    { tag: "their sleepwalking", hint: ["«d2»I woke up in the cloister last night. Barefoot. I don't remember walking there.", "If you ever see me out after the bell with my eyes open and nobody in, turn me round, would you?"],
+      tell: ["It started when I came here. I wake up standing. Usually by the well.", "Last night it was the hall steps. The top of them. My toes were over the edge.", "I've tied my ankle to the bedpost. With my sash. If the proctors find out they'll send me home as unfit. You're the only one who knows."] },
     { tag: "the missing ring", hint: ["Have you seen a ring? Silver, a black stone. I've lost it. I can't have lost it.", "I keep checking my finger for it."],
       tell: ["It's the house signet. My grandfather's. I'm not meant to have it; I took it from his desk.", "I didn't lose it. Someone took it off my hand while I slept. I've a fair idea who.", "It came back. On my pillow, this morning, with the stone prised out. Someone's telling me they can get into my room. I don't know which of them."] },
     { tag: "the dog at home", hint: ["I had a dog, at home. Burr. I keep whistling for him and then remembering.", "Do they let you keep animals here? No. I asked. The proctor didn't even answer."],
       tell: ["He's old. He sleeps on my bed. Nobody else lets him in.", "My brother wrote. Says Burr sits at the gate all day. Won't eat. Says he's being ‘dealt with’.", "I've been feeding one of the crows. Don't laugh. It's not the same. It comes when I whistle, though. I've called it Burr."] },
     { tag: "their cough", hint: ["It's only the damp. It's nothing. Everyone's got it.", "Don't stand too close. Not that it's catching. It isn't catching."],
-      tell: ["There was blood on my sleeve this morning. Only a little.", "Our physician said a year in a cold place would finish it or finish me. My father sent me anyway. He has three other children.", "I went to the Thornwicks. They gave me something. It works. They haven't said what they want for it."] },
-    { tag: "the wager", hint: ["How much coin did they send you with? No reason. Just asking.", "Never play dice with an Aurel. I did."],
+      tell: ["There was blood on my sleeve this morning. Only a little.", "Our physician said a year in a cold place would finish it or finish me. My father sent me anyway. He has three other children.", "I went to the {H:thornwick}s. They gave me something. It works. They haven't said what they want for it."] },
+    { tag: "the wager", hint: ["How much coin did they send you with? No reason. Just asking.", "Never play dice with {aH:aurel}. I did."],
       tell: ["I owe more than my allowance for the whole year. To three people.", "One of them's offered to forgive it. If I do a thing for them. They haven't said what.", "They said what. I'm to leave a door unlatched, one night, and not ask why. I said yes. Gods forgive me, I said yes. I don't even know whose door."] },
     { tag: "the face at the window", hint: ["Do you ever see someone at the bell-tower window? At night? There's no stair up there. I checked.", "I'm not sleeping. I keep watching the tower."],
-      tell: ["It's a first-year. I'm sure of it. In our colours. But I don't know the face.", "I counted us at breakfast and got thirty-nine. Then I counted the beds, and there are forty.", "I asked the Archivist who had the fortieth bed. He looked at me a long time and said: ‘Last year? Or this?’ I've stopped asking."] },
+      tell: ["It's a first-year. I'm sure of it. In our colours. But I don't know the face.", "I counted us at breakfast and got {nliving}. Then I counted the beds, and there's one more.", "I asked the Archivist who had the fortieth bed. He looked at me a long time and said: ‘Last year? Or this?’ I've stopped asking."] },
     { tag: "the poem", hint: ["If you found a piece of paper with verses on it, you'd give it back unread. Wouldn't you.", "I've lost a page. It's nothing. Well, it's private."],
       tell: ["I write. Poems. It's not a thing an heir does.", "They're about someone here. If they're found, we'll both be laughed out of the year.", "I've burned them. All but one. I've sewn it into my hem. If I die here, {you}, cut it out before they send the robe home."] },
     { tag: "their brother", hint: ["My brother was here, three years ago. He didn't come home. They sent his boots.", "I've been looking for a name on the Tally Stone. Low down. Scratched out."],
@@ -678,14 +832,14 @@ GW.say = (function () {
       tell: ["Everywhere I go. The library, the hall. Twenty paces behind.", "I waited round a corner. It stopped too. It just stood. I could hear it breathing.", "It left something on my desk. A honey cake. From home; our cook's mark is on it. Nobody here knows our cook. I think I know who's under that mask, and I'm not sure I want to."] },
     { tag: "the key", hint: ["What would you do with a key if you didn't know the door?", "I found something in the linen press. Sewn into a pillow. I'm not saying what."],
       tell: ["An iron key. Old. With a tag: a number and a crow.", "I've tried nineteen doors. It turns in none of them.", "It fits the door behind the chapel altar. I heard it turn. I didn't open it. I've not the nerve alone. Some night, will you come?"] },
-    { tag: "the betrothal", hint: ["Do you know anything about the Ashgraves? Their second son, in particular?", "I'm to be married, apparently. I was told by letter. As a postscript."],
+    { tag: "the betrothal", hint: ["Do you know anything about the {H:ashgrave}s? Their second son, in particular?", "I'm to be married, apparently. I was told by letter. As a postscript."],
       tell: ["I've never met him. He's thirty. He's buried two wives.", "If I come home heir, I can refuse. If I come home anything else, I'm a dowry with legs.", "So you see why I can't lose. If I'm not heir, I marry him."] },
-    { tag: "the nightmares", hint: ["Did I shout, last night? Someone said I shouted.", "I'd rather not sleep, if it's the same to everyone."],
+    { tag: "the nightmares", hint: ["«d2»Did I shout, last night? Someone said I shouted.", "I'd rather not sleep, if it's the same to everyone."],
       tell: ["It's the same one. The quad, empty. All the doors open.", "There's a body by the statue, face down. Every night I get a step nearer to it.", "Last night I turned it over. It was wearing my face, and your colours. I don't know what that means. I thought you should know."] },
     { tag: "what they stole", hint: ["If someone took a thing, and meant to put it back, that's not really stealing. Is it.", "Don't ask me what's in my trunk."],
       tell: ["A book. From the library. From the shelf with no titles.", "It's a list. Years and years of first-years. With marks against the names. Some of them ours.", "My name's in it already. This year's page. With a mark I don't understand. Yours too, {you}. A different mark."] },
     { tag: "their voice", hint: ["Don't ask me to sing. People always ask.", "I used to sing in the chapel at home. I don't, now."],
-      tell: ["The Headmistress heard me, the first week. She stopped walking.", "She's asked me to sing at the midwinter rite. Alone. In front of everyone.", "The last three who sang it went home heir. All three. The others in the year know that. I've started checking my food."] },
+      tell: ["The Provost heard me in the chapel, the day we came. He stopped walking.", "He's asked me to sing at the midwinter rite. Alone. In front of everyone.", "The last three who sang it went home heir. All three. The others in the year know that. I've started checking my food."] },
     { tag: "the old wound", hint: ["It aches when it rains. It's nothing. A fall from a horse.", "I don't take my glove off. Don't ask."],
       tell: ["It wasn't a horse.", "My father did it. To teach me to keep my guard up. He said I'd thank him.", "Every bout I've won here, I've won because of it. I do keep my guard up. I hate that he was right."] },
   ];
@@ -697,8 +851,10 @@ GW.say = (function () {
   api.hint = function (a, r) {
     const m = mstate(a.id), M = api.matter(a.st), b = bond(a.id);
     if (m.stage >= 3 || b.aff < -1 || m.hintDay === GW.state.day) return null;
+    const hs = api.pool(M.hint, a.st);
+    if (!hs.length) return null;
     m.hintDay = GW.state.day; m.seen = true;
-    return api.sub(M.hint[(m.hints = (m.hints || 0) + 1) % M.hint.length], a.st);
+    return api.sub(hs[(m.hints = (m.hints || 0) + 1) % hs.length], a.st);
   };
   api.matterOption = function (a) {
     const m = mstate(a.id), M = api.matter(a.st);
@@ -728,9 +884,9 @@ GW.say = (function () {
     if (role && roll < 0.6) { pool = T().kin[role][tone]; key = "kh" + st.id + tone; }
     else if (roll < 0.75) { pool = T().hello[st.traits[r() < 0.7 ? 0 : 1]][tone]; key = "th" + st.id + tone; }
     else { pool = GW.lines.hello[band].concat(T().helloMore[band]); key = "gh" + band; }
-    return api.sub(fresh(key, pool, r), st);
+    return api.sub(fresh(key, pool, r, st), st);
   };
-  api.kinMeet = (st) => { const role = api.kin(st); return role ? api.sub(T().kin[role].meet, st) : null; };
+  api.kinMeet = (st) => { const role = api.kin(st); return role ? api.sub(api.pick(T().kin[role].meet, st), st) : null; };
 
   // something about where you both are, or null
   api.context = function (a, r) {
@@ -741,7 +897,7 @@ GW.say = (function () {
     else if (c.truant && b.ctxAt !== GW.state.day * 10 + c.blk) {
       const X = T().truant, t = st.traits.find(k => X.why[k]) || "plain";
       b.sawTruant = GW.state.day;
-      return api.sub((c.skipping ? r.pick(X.both) + " " : "") + r.pick(X.why[t]).replace("{lesson}", GW.school.SUBJECT[c.truant].name), st);
+      return api.sub((c.skipping ? r.pick(X.both, st) + " " : "") + r.pick(X.why[t], st).replace("{lesson}", GW.school.SUBJECT[c.truant].name), st);
     }
     else if (c.curfew) { pool = C.curfewDorm; key = "cxd"; }
     else if (b.ctxAt === GW.state.day * 10 + c.blk || r() > 0.55) return null;
@@ -758,7 +914,7 @@ GW.say = (function () {
     else if (c.alone && r() < 0.5) { pool = C.alone; key = "cxa"; }
     if (!pool) return null;
     b.ctxAt = GW.state.day * 10 + c.blk;
-    let s = api.sub(fresh(key, pool, r), st);
+    let s = api.sub(fresh(key, pool, r, st), st);
     if (c.death != null) s = s.replace(/\{ofirst\}/g, GW.cast.byId[c.death].first);
     return s;
   };
@@ -776,7 +932,7 @@ GW.say = (function () {
       for (const k of GW.cast.SKILLS) { if (st.skills[k] > st.skills[hi]) hi = k; if (st.skills[k] < st.skills[lo]) lo = k; }
       for (const l of Y.skill[kind === "mock" ? lo : hi]) apt.push(l);
     }
-    if (Y.board) {
+    if (Y.board && GW.state.day >= 3) {
       const order = (GW.state.board && GW.state.board.order) || [], at = order.indexOf(st.id) + 1, n = order.length;
       if (kind === "flatter" && at >= 1 && at <= 5) for (const l of Y.board) apt.push(l.replace("{rank}", WORD[at]));
       if (kind === "mock" && at && at > n - 8) for (const l of Y.board) apt.push(l.replace("{rank}", ORD(at)));
@@ -787,17 +943,19 @@ GW.say = (function () {
     if (kind === "flatter" && Y.place) { if (c.night) here.push(...Y.place.night); else if (Y.place[c.place]) here.push(...Y.place[c.place]); }
     const roll = r();
     let text, isApt = false;
-    if (apt.length && roll < (apt.length < 3 ? 0.25 : 0.5)) { text = fresh("ya" + kind + st.id, apt, r); isApt = true; }
-    else if (here.length && roll < 0.72) text = fresh("yh" + kind, here, r);
-    else text = fresh("y" + kind, Y.any, r);
+    // (only what's true of them, here and now: no lessons before there have been any, no supper after it)
+    const aptOk = api.pool(apt, st), hereOk = api.pool(here, st);
+    if (aptOk.length && roll < (aptOk.length < 3 ? 0.25 : 0.5)) { text = fresh("ya" + kind + st.id, aptOk, r); isApt = true; }
+    else if (hereOk.length && roll < 0.72) text = fresh("yh" + kind, hereOk, r);
+    else text = fresh("y" + kind, Y.any, r, st);
     return { text: api.sub(text, st), apt: isApt };
   };
   // how they take it
   api.take = function (kind, band, a, r, apt) {
     const base = (GW.lines.take[kind] || {})[band] || [], more = (T().take[kind] || {})[band] || [];
     const A = (T().take[kind] || {}).apt;
-    if (apt && A && (kind === "flatter" ? band !== "bad" : band !== "laugh") && r() < 0.45) return api.sub(fresh("ta" + kind, A, r), a.st);
-    return api.sub(fresh("t" + kind + band, base.concat(more), r), a.st);
+    if (apt && A && (kind === "flatter" ? band !== "bad" : band !== "laugh") && r() < 0.45) return api.sub(fresh("ta" + kind, A, r, a.st), a.st);
+    return api.sub(fresh("t" + kind + band, base.concat(more), r, a.st), a.st);
   };
 
   // ---------- Small talk ----------
@@ -805,23 +963,32 @@ GW.say = (function () {
     const st = a.st, c = api.ctx(a), role = api.kin(st), roll = r();
     const hint = roll < 0.3 ? api.hint(a, r) : null;
     if (hint) return hint;
-    if (role && roll < 0.65) return api.sub(fresh("ks" + st.id, T().kin[role].small, r), st);
+    if (role && roll < 0.65) return api.sub(fresh("ks" + st.id, T().kin[role].small, r, st), st);
     const X = T().small;
-    const pool = c.curfew ? X.curfew : c.death != null && roll < 0.6 ? X.death : c.wet ? X.wet : c.snow ? X.snow : c.fog ? X.fog : c.place === "library" ? X.library : c.meal ? X.hallMeal : roll > 0.85 ? X.board : null;
-    if (pool && roll < 0.8 || pool === X.board) {
-      let s = api.sub(fresh("sx" + c.place + c.blk, pool, r), st);
-      if (c.death != null) s = s.replace(/\{ofirst\}/g, GW.cast.byId[c.death].first);
-      const top = GW.state.board && GW.state.board.order && GW.state.board.order.find(id => id !== "me" && id !== st.id && GW.cast.byId[id]);
-      return s.replace("{leader}", top != null ? GW.cast.byId[top].first : "Someone");
+    // the board, as it really stands: who's top, and whether they were yesterday; whether they've dropped
+    const bd = GW.state.board || {}, order = bd.order || [], prev = bd.prev || {};
+    const top = order.find(id => id !== "me" && GW.cast.byId[id]);
+    const boardLines = [];
+    if (GW.state.day >= 3 && order.length) {
+      if (top != null && top !== st.id && prev[top] === 1) boardLines.push(X.board[0]);
+      const at = order.indexOf(st.id) + 1;
+      if (at && prev[st.id] && at - prev[st.id] >= 2) boardLines.push(X.board[1].replace("{n}", words(at - prev[st.id])));
+      if (top != null && top !== st.id && prev[top] && prev[top] !== 1) boardLines.push(X.board[2]);
     }
-    return fresh("sm", GW.lines.smalltalk, r);
+    const pool = c.curfew ? X.curfew : c.death != null && roll < 0.6 ? X.death : c.wet ? X.wet : c.snow ? X.snow : c.fog ? X.fog : c.place === "library" ? X.library : c.meal ? X.hallMeal : roll > 0.85 && boardLines.length ? boardLines : null;
+    if (pool && roll < 0.8 || pool === boardLines) {
+      let s = api.sub(fresh("sx" + c.place + c.blk, pool, r, st), st);
+      if (c.death != null) s = s.replace(/\{ofirst\}/g, GW.cast.byId[c.death].first);
+      return s.replace("{leader}", top != null && GW.cast.byId[top] ? GW.cast.byId[top].first : "Someone");
+    }
+    return api.sub(fresh("sm", GW.lines.smalltalk, r, st), st);
   };
   api.replyLabel = (style, r) => fresh("rl" + style, [GW.lines.reply[style]].concat(T().reply[style]), r);
   api.bye = function (a, r) {
     const c = api.ctx(a), b = bond(a.id), role = api.kin(a.st), roll = r();
-    if (role && roll < 0.5 && b.aff > -6) return api.sub(fresh("kb" + a.id, T().kin[role].bye, r), a.st);
+    if (role && roll < 0.5 && b.aff > -6) return api.sub(fresh("kb" + a.id, T().kin[role].bye, r, a.st), a.st);
     const pool = c.curfew ? T().bye.curfew : c.wet && roll < 0.5 ? T().bye.wet : roll < 0.45 ? GW.lines.bye : T().bye[b.aff <= -3 ? "cold" : b.aff >= 3 ? "warm" : "plain"];
-    return api.sub(fresh("by" + (c.curfew ? "c" : ""), pool, r), a.st);
+    return api.sub(fresh("by" + (c.curfew ? "c" : ""), pool, r, a.st), a.st);
   };
 
   // ---------- Company ----------
@@ -829,12 +996,33 @@ GW.say = (function () {
   api.chime = function (p, r) {
     const b = bond(p.id);
     const k = !b.met ? "stranger" : b.aff >= 3 ? "friendly" : b.aff <= -3 ? "hostile" : "plain";
-    return api.sub(fresh("ch" + k, T().chime[k], r), p.st);
+    return api.sub(fresh("ch" + k, T().chime[k], r, p.st), p.st);
   };
   api.aside = function (key, p, o, r) {
     const pool = key.indexOf(".") > 0 ? T().audience.story[key.split(".")[1]] : T().audience[key];
     return api.gender(api.sub(fresh("au" + key, pool, r), p.st).replace(/\{ofirst\}/g, o ? o.first : "them"), o && o.st || o, "o");
   };
+  // ---------- Overheard ----------
+  // two who think nobody's near: both of them here, where you are, and something between them
+  // you haven't written down yet: [[a, b, kind]…]
+  api.overhearPairs = function () {
+    const here = {}, pairs = [];
+    for (const a of (GW.people && GW.people.actors) || []) if (a.model && !(a.hidden > 0) && !a.leaving && !a.st.dead) here[a.id] = a.st;
+    for (const id in here) {
+      const s = here[id];
+      for (const rel of s.relations) {
+        const o = here[rel.id];
+        if (o && s.id < o.id && T().study.overhear[rel.kind] && GW.talk.bond(s.id).notes.every(n => n.indexOf(o.full) < 0)) pairs.push([s, o, rel.kind]);
+      }
+    }
+    return pairs;
+  };
+  // in words that fit where you are (behind the stacks only in the library)
+  api.overheard = function (kind, s, o) {
+    const E = T().study, set = GW.world.current && GW.world.current.id === "library" ? E.overhear : E.overhearOut;
+    return set[kind].replace(/\{a\}/g, s.first).replace(/\{b\}/g, o.first);
+  };
+
   api.T = T;
   return api;
 })();

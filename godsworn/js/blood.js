@@ -145,14 +145,16 @@ GW.blood = (function () {
   }
   api.caseOf = (id) => S().cases.find(c => c.id === id);
   const now = () => GW.state.day * 1440 + GW.state.minutes;
+  // found in bed this morning? (only said so when it's still the morning it was found)
+  const morning = (c) => c.foundDay === GW.state.day && (c.foundBlk == null ? GW.clock.blockIndex(GW.state.minutes) : c.foundBlk) <= B().morning && c.place === "room";
   // the death is found: the proctors will hold an inquest
   function found(c, how) {
     if (c.found) return;
-    c.found = true; c.foundDay = GW.state.day;
+    c.found = true; c.foundDay = GW.state.day; c.foundBlk = GW.clock.blockIndex(GW.state.minutes);
     const rec = S().dead[c.victim];
     if (rec) { rec.found = true; rec.foundDay = GW.state.day; }
     unprompt(c.victim);         // the body stays where it lies until you leave; it's out of your hands now
-    const st = GW.cast.byId[c.victim], text = GW.lines.blood.foundNews[c.how === "poison" || c.how === "fall" || c.how === "ring" ? c.how : rec && rec.hidden ? "hidden" : "knife"]
+    const st = GW.cast.byId[c.victim], text = GW.lines.blood.foundNews[c.how === "poison" && !morning(c) ? "poisonLate" : ["poison", "fall", "ring", "well", "case"].indexOf(c.how) >= 0 && GW.lines.blood.foundNews[c.how] ? c.how : rec && rec.hidden ? "hidden" : "knife"]
       .replace("{v}", st.full).replace("{place}", GW.school.PLACE_NAMES[c.place] || "the grounds");
     GW.state.social.news.push({ day: GW.state.day, text, ids: [c.victim] });
     // those close to the dead grieve, and look round for someone to blame
@@ -230,7 +232,7 @@ GW.blood = (function () {
     else c.closed = true;
     a.leaving = true; a.approach = null;
     GW.setMode("card");
-    GW.ui.openCard("", [GW.say.gender((first || L().botched).replace(/\{v\}/g, st.first), st, "v"), w.staff ? L().staffSaw : api.silent(a.id) ? L().botchedQuiet.replace(/\{v\}/g, st.first) : L().botchedLoud.replace(/\{v\}/g, st.first)],
+    GW.ui.openCard("", [GW.say.gender((first || L().botched).replace(/\{v\}/g, st.first), st, "v"), w.staff ? L().staffSaw : GW.say.gender((api.silent(a.id) ? L().botchedQuiet : L().botchedLoud).replace(/\{v\}/g, st.first), st, "v")],
       { onEnd: () => { GW.setMode("play"); GW.input.clear(); GW.save(); } });
   }
 
@@ -295,6 +297,39 @@ GW.blood = (function () {
         if (w.staff) lines.push(L().staffSaw);
         else if (w.students.length) lines.push(GW.say.gender(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"), w.students.length === 1 ? GW.cast.byId[w.students[0]] : "x", "n"));
         else lines.push(L().fellUnseen);
+        aftermath(rec, w, "", lines);
+      },
+    });
+  };
+  // ---------- Accidents (accidents.js says where, and who's standing there) ----------
+  // o: { how, title, howText, at: {x, z} where the body lies, hidden (out of sight: in the well),
+  //      botched, fell (lines), unseen, memory }
+  api.accident = function (a, o) {
+    const st = a.st, me = GW.state.skills, w = api.watchers([a.id]);
+    const wasBloody = S().bloody;
+    GW.setMode("lesson"); GW.ui.show("hud", false); GW.ui.setAct(null); GW.ui.setAlt(null);
+    GW.games.start("struggle", {
+      // their back is to you: it's your nerve, mostly, against how wary they are of you
+      mine: me.nerve + 4, theirs: st.skills.nerve - 4 + (GW.talk.bond(a.id).fear || 0) * 2 + (st.traits.indexOf("watchful") >= 0 ? 5 : 0),
+      title: o.title, sub: st.full, st, how: o.howText,
+      onDone: (score) => {
+        GW.ui.show("hud", true);
+        if (score < 0.5) { botched(a, w, o.botched); S().bloody = wasBloody; return; }
+        const place = GW.world.current.id;
+        const rec = die(a.id, o.how, "me", { place, x: o.at.x, z: o.at.z });
+        GW.people.remove(a.id);
+        if (!rec) { GW.setMode("play"); return; }
+        if (o.hidden) rec.hidden = true;
+        const c = open(a.id, rec, w.students);
+        c.accident = true;
+        GW.bonds.remember(a.id, o.memory);
+        if (!o.hidden) showBody(a.id);
+        if (w.staff) { c.staffSaw = true; found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); }
+        const fill = (t) => GW.say.gender(t.replace(/\{v\}/g, st.first), st, "v");
+        const lines = [fill(o.fell[Math.floor(Math.random() * o.fell.length)])];
+        if (w.staff) lines.push(L().staffSaw);
+        else if (w.students.length) lines.push(GW.say.gender(L().wereSeen.replace("{n}", w.students.length === 1 ? GW.cast.byId[w.students[0]].full : w.students.length + " people"), w.students.length === 1 ? GW.cast.byId[w.students[0]] : "x", "n"));
+        else lines.push(fill(o.unseen));
         aftermath(rec, w, "", lines);
       },
     });
@@ -455,7 +490,7 @@ GW.blood = (function () {
 
   // ---------- Bodies ----------
   const HIDES = {
-    quad: [{ x: -6.3, z: 14.3, name: "behind the Tally Stone" }, { x: -24.6, z: 19.2, name: "into the dark of the south-west cloister" }, { x: 24.6, z: -19.2, name: "under the north-east turret stair" }, { x: -24.6, z: -19.2, name: "behind the woodpile in the north-west cloister" }],
+    quad: [{ x: -6.3, z: 14.3, name: "behind the Tally Stone" }, { x: -24.6, z: 19.2, name: "into the dark of the south-west cloister" }, { x: 24.6, z: -19.2, name: "under the north-east turret stair" }, { x: -24.6, z: -19.2, name: "behind the woodpile in the north-west cloister" }, { x: -15, z: -11.5, name: "down the old well", well: true }],
     undercroft: [{ x: -3.1, z: -4.4, name: "behind the tuns" }, { x: 3.8, z: 4.6, name: "into the old ossuary niche" }],
     library: [{ x: -7.3, z: -10.3, name: "behind the last stack" }, { x: 7.3, z: 10.3, name: "behind the far shelves" }],
     hall: [{ x: 6.2, z: 15.2, name: "behind the screens by the kitchen passage" }],
@@ -511,6 +546,7 @@ GW.blood = (function () {
     GW.day.behindFade(() => {
       const rec = S().dead[id];
       rec.hidden = true; rec.x = h.x; rec.z = h.z;
+      if (h.well) rec.inWell = true;
       dropBody(id);
       S().bloody = GW.state.day;
       GW.day.skipTo((GW.state.minutes + 30) % 1440);
@@ -629,7 +665,7 @@ GW.blood = (function () {
     if (block !== B().curfew) for (const id in s.dead) {
       const rec = s.dead[id], c = api.caseOf(rec.caseId);
       // (nobody goes down to the undercroft from one week to the next)
-      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall") && (rec.place !== "undercroft" || Math.random() < 0.2)) found(c);
+      if (c && !c.found && !rec.hidden && (rec.how === "knife" || rec.how === "fall" || rec.how === "case") && (rec.place !== "undercroft" || Math.random() < 0.2)) found(c);
     }
     if (block === B().dawn) {
       // last night's poison
@@ -644,7 +680,7 @@ GW.blood = (function () {
       // the hidden are found, sooner or later
       for (const id in s.dead) {
         const rec = s.dead[id], c = api.caseOf(rec.caseId);
-        if (c && !c.found && rec.hidden && Math.random() < 0.14) found(c);
+        if (c && !c.found && rec.hidden && Math.random() < (rec.how === "well" || rec.inWell ? 0.4 : 0.14)) found(c);        // (the well: the water tastes wrong)
       }
       // the one who means you harm may lose their nerve
       if (s.intent) {
@@ -748,7 +784,7 @@ GW.blood = (function () {
       if (c.staffSaw) add(90, L().ev[c.how === "ring" ? "staffRing" : "staff"].replace("{v}", vn));
       if (c.attempt) add(85, GW.say.gender(L().ev.attempt.replace("{v}", V.full), V, "v"));
       const was = s.where[key(c.day, c.block)] || [];
-      if (c.accident) add(c.how === "ring" ? -22 : -20, L().ev[c.how === "ring" ? "ringAccident" : "fallAccident"]);
+      if (c.accident) add(c.how === "ring" ? -22 : -20, L().ev[c.how + "Accident"] || L().ev.fallAccident);
       if (c.masterDoubt) add(c.masterDoubt, L().ev[c.masterDoubt >= 30 ? "ringMasterSure" : c.masterDoubt >= 16 ? "ringMaster" : "ringMasterMild"]);
       if (c.how === "ring") add(10, L().ev.ring);
       else if (c.how !== "poison" && !c.bedroom && was.indexOf(c.place) >= 0) add(GW.year.boon("guile") ? 8 : 15, L().ev.there.replace("{place}", GW.school.PLACE_NAMES[c.place]));
@@ -823,7 +859,7 @@ GW.blood = (function () {
     decide(c);
     T.scene({ cast: [] });
     GW.court.open("inquest", c);
-    const opening = I.open[I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
+    const opening = I.open[c.how === "poison" && !morning(c) ? "poisonLate" : I.open[c.how] ? c.how : "knife"].replace("{v}", V.full).replace("{house}", GW.cast.house(V).name).replace("{place}", placeName).replace("{day}", c.day === GW.state.day ? "today" : c.day === GW.state.day - 1 ? "last night" : "on day " + c.day);
     T.say(PROVOST, I.call, () => T.say(PROVOST, opening, () => witnesses(() => weigh())));
     // those who saw it, and those who'll lie for you, say so in person
     function witnesses(then) {

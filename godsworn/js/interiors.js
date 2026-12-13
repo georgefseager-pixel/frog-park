@@ -357,16 +357,39 @@
       for (const z of [-6, 6]) R.window("w", z, 3.2, 1.1, 3.0);
       R.window("w", 0, 3.6, 1.4, 3.4);
       R.door("e", 0, 1.8, 2.5, COL.wood);
+      // the old press at the north end of the aisle: five metres of oak and folios, leaning out from
+      // the wall, held up by a hymnal folded under its front foot
+      {
+        const a = 0.075, pz = -10.7, ca = Math.cos(a), sa = Math.sin(a);
+        const lean = (w, h, d, lx, ly, lz, col) => P.box(w, h, d, lx, ly * ca - lz * sa, pz + ly * sa + lz * ca, col, { rx: a, jitter: 0 });
+        lean(1.9, 5.2, 0.08, 0, 2.6, -0.26, COL.woodDark);
+        for (const s of [-1, 1]) lean(0.1, 5.2, 0.6, s * 0.92, 2.6, 0, COL.woodDark);
+        lean(2.0, 0.12, 0.66, 0, 5.24, 0, COL.wood);
+        const books = [0x5a2020, 0x2a3a5a, 0x6a5030, 0x3a4a2a, 0x4a2a3a, 0x7a6040];
+        for (let k = 0; k < 7; k++) {
+          const y = 0.12 + k * 0.72;
+          lean(1.74, 0.06, 0.56, 0, y, 0, COL.wood);
+          if (k) for (let j = 0; j < 6; j++) lean(0.24, 0.5, 0.42, -0.62 + j * 0.25, y + 0.28, 0.04, books[(j + k * 2) % 6]);
+        }
+        P.box(0.3, 0.07, 0.2, 0.55, 0.035, -10.26, 0x6a1c1c, { jitter: 0, ry: 0.3 });                 // the hymnal
+        R.solid(-1.0, 1.0, -11, -10.25);
+      }
       R.light(-4, 5, -2, 1.0, 16); R.light(4, 5, 2, 1.0, 16); R.light(-4, 4, 8, 0.7, 12); R.light(4, 4, -8, 0.7, 12);
       R.finish();
       api.R = R;
       exit(api, "quad", "quad", "library", X1, 0, X1 - 1.5, 0, "Go out to the quad");
-      api.spots.free = seats.concat([-6.15, -3.65, 3.65, 6.15].flatMap(z => [{ kind: "browse", x: -3, z, fx: -3, fz: z - Math.sign(z) * 3 }, { kind: "browse", x: 2.5, z, fx: 2.5, fz: z + Math.sign(z) * 3 }]));
+      // (the old press first: someone is often reaching for something on it)
+      api.spots.free = [{ kind: "browse", x: 0, z: -9.6, fx: 0, fz: -11 }].concat(seats).concat([-6.15, -3.65, 3.65, 6.15].flatMap(z => [{ kind: "browse", x: -3, z, fx: -3, fz: z - Math.sign(z) * 3 }, { kind: "browse", x: 2.5, z, fx: 2.5, fz: z + Math.sign(z) * 3 }]));
       api.staff = { posts: [{ x: 6.4, z: -3.8, fx: 6.4, fz: 0 }] };
       // a low door in the west wall, and the stair down
       P.box(0.12, 1.7, 1.0, X0 + 0.07, 0.85, 3.3, COL.woodDark); P.box(0.06, 0.1, 0.1, X0 + 0.16, 0.9, 3.0, COL.iron, { jitter: 0 });
       exit(api, "undercroft", "undercroft", "library", X0, 3.3, X0 + 1.0, 3.3, "Go down to the undercroft", 1.1);
       thing(api, "borrow", 7.25, -2.0, 1.0, "Borrow a book", "", [], "book");
+      thing(api, "press", 0, -9.4, 1.5, "Examine", "The old press", [
+        "A bookcase as tall as three men, crammed with folios. It has been leaning out from the wall for as long as anyone remembers.",
+        "A hymnal has been folded and pushed under the front foot to hold it level. Most days somebody is on tiptoe beneath it, reaching for something.",
+        "If that hymnal came out, the whole case would come down on whoever was standing there.",
+      ]);
       thing(api, "herbals", -6.6, -6.15, 1.2, () => GW.blood && GW.blood.canBrew() ? "Copy out a receipt" : "Read the herbals", "Poisons & Remedies", [], "brew");
       thing(api, "overdue", 5.6, -2.0, 1.0, "Examine", "The librarian's ledger", [
         "A ledger of who has borrowed what. Most of the year has borrowed something from Poisons & Remedies.",
@@ -409,6 +432,11 @@
       P.box(1.6, 0.07, 0.4, 2.6, 0.45, 0.2, COL.wood); P.box(0.08, 0.45, 0.36, 1.9, 0.22, 0.2, COL.woodDark); P.box(0.08, 0.45, 0.36, 3.3, 0.22, 0.2, COL.woodDark);
       R.solid(1.8, 3.4, 0.0, 0.4);
       R.candle(2.3, 0.5, 0.2); R.candle(-4.3, 1.1, -4.9); R.candle(4.6, 0.75, 3.2);
+      // the old cistern: a square stone tank of cold black water, fed from somewhere under the quad
+      for (const [w, d, x, z] of [[1.5, 0.22, -3.0, -2.55], [1.5, 0.22, -3.0, -1.05], [0.22, 1.28, -3.64, -1.8], [0.22, 1.28, -2.36, -1.8]]) S.box(w, 0.6, d, x, 0.3, z, COL.stone);
+      P.box(1.08, 0.02, 1.08, -3.0, 0.46, -1.8, 0x16222a, { jitter: 0 });
+      P.box(0.08, 0.3, 0.08, -2.3, 0.75, -2.55, COL.iron, { jitter: 0 }); P.add(new THREE.CylinderGeometry(0.11, 0.09, 0.16, 8), -2.32, 0.7, -2.42, 0x6a7078, { jitter: 0 });
+      R.solid(-3.75, -2.25, -2.66, -0.94);
       // the stair up, in the south wall
       for (let i = 0; i < 4; i++) P.box(1.4, 0.22, 0.35, -3.4, 0.11 + i * 0.22, Z1 - 0.2, COL.stone);
       R.door("s", -3.4, 1.2, 1.9, COL.woodDark);
@@ -420,6 +448,7 @@
         "Skulls, shelved like books. Each has a year cut into the brow, and a House mark. The newest is forty years old.",
         "There are empty places at the end of the lowest shelf, and they have been dusted.",
       ]);
+      thing(api, "cistern", -1.95, -1.8, 1.1, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off in the cistern" : "Wash in the cistern", "", [], "wash");
       thing(api, "tuns", -3.1, -4.4, 1.1, "Examine", "The tuns", [
         "Wine for the high table, and behind the last tun a gap a person could lie down in.",
         "Scratched on the stone back there: initials, a date, and under them, in another hand, “NOBODY COMES DOWN HERE.”",
@@ -556,17 +585,26 @@
       R.solid(-2.1, -0.7, -2.9, -2.2);
       R.window("n", 0.2, 1.3, 0.8, 1.5);
       R.door("w", 2.6, 0.9, 1.9, COL.woodLight);
+      // a washstand under the window, where you can see it from the door: a marble top, a pewter
+      // basin and ewer, a towel on the rail
+      const wx = 0.3, wz = -2.7;
+      P.box(0.62, 0.78, 0.5, wx, 0.39, wz, COL.woodDark);
+      for (const dx of [-0.25, 0.25]) P.box(0.06, 0.12, 0.06, wx + dx, 0.06, wz + 0.24, COL.woodDark);
+      P.box(0.68, 0.06, 0.56, wx, 0.81, wz, 0xc9c2b4, { jitter: 0 });
+      P.add(new THREE.CylinderGeometry(0.2, 0.12, 0.1, 10), wx - 0.06, 0.89, wz + 0.04, 0x8a929a, { jitter: 0 });
+      P.add(new THREE.CircleGeometry(0.17, 10), wx - 0.06, 0.925, wz + 0.04, 0x5a6a74, { rx: -Math.PI / 2, jitter: 0 });
+      P.add(new THREE.CylinderGeometry(0.06, 0.08, 0.26, 8), wx + 0.22, 0.97, wz - 0.12, 0x8a929a, { jitter: 0 });
+      P.add(new THREE.ConeGeometry(0.05, 0.08, 6), wx + 0.22, 1.13, wz - 0.12, 0x8a929a, { jitter: 0 });
+      P.box(0.04, 0.04, 0.5, wx + 0.36, 0.7, wz, COL.woodDark);                                           // towel rail
+      P.box(0.02, 0.34, 0.3, wx + 0.38, 0.56, wz + 0.04, 0xd8d0bc, { jitter: 0 });                         // towel
       R.light(-1, 1.6, -2.3, 0.9, 7); R.light(1.5, 2.8, -1, 0.45, 6); R.light(-1, 2.8, 1.5, 0.45, 6); R.light(1.5, 2.8, 2, 0.35, 6);
       R.finish();
       api.R = R;
       exit(api, "dorm", "dorm", "mine", X0, 2.6, X0 + 1.0, 2.6, "Out to the corridor", 1.1);
       api.doors[api.doors.length - 1].face = Math.PI * 0.85;
       thing(api, "bed", 1.0, -1.8, 1.4, "Sleep", "", [], "sleep");
-      // a washstand by the door
-      P.box(0.5, 0.8, 0.45, -2.05, 0.4, 0.9, COL.woodDark); P.box(0.46, 0.08, 0.4, -2.05, 0.84, 0.9, 0xb8b0a0, { jitter: 0 });
-      P.box(0.34, 0.06, 0.3, -2.05, 0.9, 0.9, 0x6a7680, { jitter: 0 });
-      R.solid(-2.4, -1.75, 0.6, 1.2);
-      thing(api, "wash", -1.5, 0.9, 1.0, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off" : "Wash", "", [], "wash");
+      R.solid(-0.05, 0.7, -3, -2.42);
+      thing(api, "wash", 0.3, -1.95, 0.95, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off" : "Wash", "", [], "wash");
       thing(api, "trunk", 1.0, -0.2, 1.1, () => !GW.state.blood ? "Open your trunk" : GW.state.blood.knife === "trunk" ? "Take the knife from your trunk" : GW.state.blood.knife === "carried" ? "Put the knife back in your trunk" : "Open your trunk", "Your trunk", [
         "Three shirts, a winter cloak, the good boots, a letter from your mother you haven't opened.",
         "And, wrapped in an old " + GW.year.houseName() + " pennant at the very bottom, the knife your father gave you at the gate. “For the year,” was all he said.",

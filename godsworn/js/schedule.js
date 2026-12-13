@@ -233,6 +233,8 @@ GW.school = (function () {
       else if (x > (good ? 0.86 : 0.93)) { m = 4; why = "commended"; }
       else if (x > 0.985 - (has(st, "proud") || has(st, "ambitious") ? 0.03 : 0)) { m = 6; why = "prize"; }
       if (!m) continue;
+      // (commended or given a prize in a lesson they never sat? no: the good news needs a lesson that day)
+      if (m > 0 && ![B.morning, B.afternoon].some(bb => api.lesson(d, bb, st.section) && api.where(st, d, bb).lesson)) continue;
       s.merits[st.id] = (s.merits[st.id] || 0) + m;
       // the year hears about the worst and the best of it
       if (!told && (why === "caught" || why === "prize") && s.social && s.social.news && d === s.day) {

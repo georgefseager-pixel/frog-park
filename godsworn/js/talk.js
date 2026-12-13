@@ -121,7 +121,7 @@ GW.talk = (function () {
     // (but not their own surname: "Wystan Halloran" stays a name). Each cousin has a word for you
     const Form = form.charAt(0).toUpperCase() + form.slice(1);
     return text.replace(name, (m, pre, at, all) => pre || /[A-Z][a-z]+ $/.test(all.slice(Math.max(0, at - 16), at)) ? m : "\u0001")
-      .replace(/(^|[.!?…]\s+|“)\u0001/g, (m, pre) => pre + Form).replace(/\u0001/g, form);
+      .replace(/(^|[.!?…]\s+|“)\u0001/g, (m, pre) => pre + Form).replace(/\u0001/g, form).replace(/\b([Ll]ittle) little\b/g, "$1");     // (“little Halloran” is “little cousin” already)
   };
 
   // ---------- The panel ----------
@@ -143,6 +143,7 @@ GW.talk = (function () {
     el["talk-text"].classList.toggle("you", !who);
     GW.who.refresh();             // how they feel may have moved since the last line
     if (who) GW.who.speak(who.st ? who.st.id : who.id, !scene); else GW.who.speak(null);
+    text = GW.say.strip(text);          // (a line's «conditions» never show, whoever picked it)
     if (who && who.st) {
       text = api.voice(GW.say.sub(text, who.st), who.st);
       if (api.active === who && !scene) text = GW.say.flavour(text, who.st);
@@ -440,7 +441,7 @@ GW.talk = (function () {
       fn: () => speak(null, GW.lines.intro[style].say, () => react(style, 0)),
     })));
     if (b.met) return speak(a, r.pick(G.host).replace("{names}", names(others.map(x => x.st.first))), () => intros(0, pick));
-    speak(a, GW.say.kinMeet(st) || fill(api.voice(greet[st.selfLine % greet.length], st), st), () => intros(0, pick));
+    speak(a, GW.say.kinMeet(st) || fill(api.voice(GW.say.nth(greet, st.selfLine, st), st), st), () => intros(0, pick));
   }
 
   // ---------- What you can do ----------
@@ -625,7 +626,9 @@ GW.talk = (function () {
     if (GW.hearts.ownSecret(a, () => menu(a))) return;
     if (GW.say.openUp(a)) return askMatter(a);
     const rival = st.relations.find(x => x.kind === "rival" && !GW.blood.isDead(x.id));
-    if (rival && b.aff >= 2) return speak(a, fill(W.tell[0], st, GW.cast.byId[rival.id]), () => { shift(a, 0, { trust: 1 }); menu(a); });
+    // (they only warn you of a plot against you if there is one: otherwise it's their own quarrel)
+    const plot = rival && GW.state.blood.intent && GW.state.blood.intent.id === rival.id && GW.state.day >= GW.state.blood.intent.from;
+    if (rival && b.aff >= 2) return speak(a, fill(W.tell[plot ? 0 : 2], st, GW.cast.byId[rival.id]), () => { shift(a, 0, { trust: 1 }); menu(a); });
     speak(a, W.tell[1], () => { shift(a, 0, { trust: 1 }); menu(a); });
   }
   function informWhy(a) {
@@ -642,6 +645,7 @@ GW.talk = (function () {
   // a word to the proctors, behind a closed door
   function inform(a, why) {
     const st = a.st, b = api.bond(a.id), I = GW.lines.say.inform;
+    const friends = b.aff >= 3 || st.relations.some(x => x.id === "me");
     b.informed = GW.state.day;
     const chance = GW.clamp((why === "curfew" || why === "truant" ? 0.55 : 0.35) - GW.state.skills.guile * 0.008 + (st.traits.indexOf("watchful") >= 0 || st.traits.indexOf("cunning") >= 0 ? 0.15 : 0), 0.08, 0.85);
     const found = Math.random() < chance;
@@ -651,8 +655,9 @@ GW.talk = (function () {
       GW.school.redraw && GW.school.redraw();
       GW.fx.play("coin");
       GW.ui.toast("+5 merit", GW.say.gender(st.first + " is marked down 8" + (found ? ". {He}'ll know it was you." : ""), st));
-      GW.state.social.news.push({ day: GW.state.day, text: fill(found ? I.newsFound : I.news, st), ids: [st.id] });
-      if (found) { b.informFound = GW.state.day; GW.bonds.record("informed", a.id); } else GW.bonds.note(a.id, I.note);
+      GW.state.social.news.push({ day: GW.state.day, text: fill(found ? (friends ? I.newsFoundFriend : I.newsFound) : I.news, st), ids: [st.id] });
+      // (a report to the proctors for merit: not the same as giving someone up to hang)
+      if (found) { b.informFound = GW.state.day; GW.bonds.record("reported", a.id); } else GW.bonds.note(a.id, I.note);
       GW.bonds.remember(a.id, "You informed on {him} to the proctors.");
       GW.save();
       // (they don't know yet, either way: they'll hear by supper, or never)
@@ -747,7 +752,11 @@ GW.talk = (function () {
     if (laced) GW.blood.poisonCake(a.id);
     const like = (G.likes[st.traits[0]] || 0) + 0.6 * (G.likes[st.traits[1]] || 0);
     const d = GW.clamp(Math.round(1 + like), -1, 3);
-    speak(null, G.say, () => speak(a, r.pick(GW.lines.take.gift[d >= 2 ? "good" : d >= 1 ? "ok" : "bad"]), () => {
+    // (“you remembered!” only if you'd learnt what they like)
+    GW.say.flags.knew = st.traits.some(t => b.known.indexOf(t) >= 0 && (G.likes[t] || 0) > 0);
+    const took = r.pick(GW.lines.take.gift[d >= 2 ? "good" : d >= 1 ? "ok" : "bad"], st);
+    GW.say.flags.knew = false;
+    speak(null, G.say, () => speak(a, took, () => {
       shift(a, d, d > 0 ? { trust: 1 } : null);
       GW.bonds.remember(a.id, "You gave {him} " + G.name + ".");
       GW.bonds.record("gift", a.id).deed.what = g;
@@ -883,7 +892,7 @@ GW.talk = (function () {
       const st = a.st, b = api.bond(a.id), Q = GW.lines.say.come.requests;
       b.approached = GW.state.day;
       const rival = st.relations.find(x => x.kind === "rival" && !GW.blood.isDead(x.id));
-      const kinds = ["notes", "watch"].concat(GW.state.items.cake > 0 ? ["food"] : [], rival ? ["side"] : []);
+      const kinds = (GW.say.held(null, st) ? ["notes"] : []).concat(["watch"], GW.state.items.cake > 0 ? ["food"] : [], rival ? ["side"] : []);
       const kind = kinds[Math.floor(r() * kinds.length)], R = Q[kind], o = rival && GW.cast.byId[rival.id];
       const f = (t) => kind === "side" ? fill(t, st, o) : t;
       speak(a, f(r.pick(R.ask)), () => choose([
@@ -1029,7 +1038,7 @@ GW.talk = (function () {
     // the ones who know you: the ambitious come to needle whoever's near the top of the board; friends
     // come over to talk, or to ask for some small thing; the talkative bring the day's news
     const mix = (st.id * 13 + GW.state.day * 7) % 6;
-    if (has("ambitious") && b.aff <= 3 && b.aff >= -3 && mix < 3) { const rk = GW.school.myRank(); if (rk && rk <= 3) return "envy"; }
+    if (has("ambitious") && b.aff <= 3 && b.aff >= -3 && mix < 3 && GW.state.day >= 3) { const rk = GW.school.myRank(); if (rk && rk <= 3) return "envy"; }
     if (b.aff >= 1) return mix === 0 || mix === 3 ? "request" : mix === 5 && b.aff < 3 ? null : mix === 1 ? "news" : "chat";
     if (b.aff >= -1 && (has("cheerful") || has("cunning") || has("watchful") || has("charming")) && mix < 2) return "news";
     return null;
@@ -1052,7 +1061,7 @@ GW.talk = (function () {
       return speak(a, r.pick(GW.lines.selfDone), () => menu(a));
     }
     if (!next) { if (GW.hearts.ownSecret(a, () => menu(a))) return; return speak(a, r.pick(GW.lines.selfDone), () => menu(a)); }
-    speak(a, GW.lines.self[next][st.selfLine % 2], () => {
+    speak(a, GW.say.nth(GW.lines.self[next], st.selfLine, st), () => {
       learn(a.id, next);
       GW.ui.toast("You learn " + st.first + " is " + next + ".", "Written in your journal");
       const likes = ["proud", "charming", "cheerful", "kind", "reckless"].indexOf(st.traits[0]) >= 0;
@@ -1090,7 +1099,7 @@ GW.talk = (function () {
     let text, learnt;
     if (pick.kind === "trait") {
       const t = o.traits[0];
-      text = G.trait[t]; learnt = () => { learn(o.id, t); note(o.id, st.first + " says " + o.first + " is " + t + "."); };
+      text = r.pick([].concat(G.trait[t]), st); learnt = () => { learn(o.id, t); note(o.id, st.first + " says " + o.first + " is " + t + "."); };
     } else if (pick.kind === "house") {
       text = r.pick(G.house); learnt = () => note(o.id, st.first + " warned you about the " + GW.cast.house(o).name + "s.");
     } else {

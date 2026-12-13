@@ -22,6 +22,7 @@ GW.world.register((function () {
     moss: 0x29311f, bark: 0x231c1a, straw: 0x9b8550, parchment: 0xcdbf9f, flag: 0x4b4850,
   };
 
+  const WELL = [-15, -11.5], FOUNT = [0, -3.3];
   const addBox = (minX, maxX, minZ, maxZ) => boxes.push({ minX, maxX, minZ, maxZ });
   const addCircle = (x, z, r) => circles.push({ x, z, r });
 
@@ -473,6 +474,41 @@ GW.world.register((function () {
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
     }
 
+    // ---------- The old well (north-west lawn) ----------
+    // A low ring of stone, a rotten rope, black water a long way down. (No rand() here, and no
+    // colour jitter: the seeded sequence stays as it was for everything built after.)
+    {
+      const [wx, wz] = WELL;
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * Math.PI * 2;
+        S.box(0.46, 0.74, 0.26, wx + Math.sin(a) * 0.84, 0.37, wz + Math.cos(a) * 0.84, COL.stoneDark, { ry: a, jitter: 0 });
+        S.box(0.5, 0.1, 0.36, wx + Math.sin(a) * 0.86, 0.79, wz + Math.cos(a) * 0.86, COL.trim, { ry: a, jitter: 0 });
+      }
+      P.add(new THREE.CircleGeometry(0.72, 12), wx, 0.18, wz, 0x0b1013, { rx: -Math.PI / 2, jitter: 0 });     // the water, far down
+      for (const s of [-1, 1]) P.box(0.14, 2.1, 0.14, wx + s * 1.0, 1.05, wz, COL.woodLight, { jitter: 0 });
+      P.limb(V(wx - 1.08, 1.86, wz), V(wx + 1.08, 1.86, wz), 0.075, 0.075, COL.wood, 6);
+      P.box(0.05, 0.3, 0.05, wx + 1.14, 1.74, wz + 0.12, COL.iron, { jitter: 0 });                       // the winch handle
+      for (const s of [-1, 1]) P.box(2.5, 0.06, 0.85, wx, 2.28 + 0.0, wz + s * 0.36, COL.slate, { rx: s * 0.55, jitter: 0 });
+      P.box(0.025, 0.95, 0.025, wx, 1.38, wz, 0x7a6a48, { jitter: 0 });                                    // rope
+      P.add(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 8), wx, 0.98, wz, COL.wood, { jitter: 0 });         // bucket, hung
+      P.add(new THREE.CylinderGeometry(0.15, 0.12, 0.24, 8), wx + 0.52, 0.96, wz + 0.62, COL.woodLight, { jitter: 0 });   // and one on the rim
+      addCircle(wx, wz, 1.08);
+    }
+
+    // ---------- The fountain at the Unseeing's back ----------
+    // A bronze spout from the plinth into a stone basin: the only water in the quad you can reach
+    {
+      const fz = FOUNT[1];
+      S.add(new THREE.CylinderGeometry(0.82, 0.88, 0.5, 14), 0, 0.25, fz, COL.trim, { jitter: 0 });
+      P.add(new THREE.CircleGeometry(0.7, 14), 0, 0.49, fz, 0x2e4652, { rx: -Math.PI / 2, jitter: 0 });
+      P.limb(V(0, 1.32, -1.05), V(0, 1.26, fz + 0.32), 0.07, 0.06, COL.bronze, 6);                         // the spout
+      P.add(new THREE.SphereGeometry(0.17, 7, 5), 0, 1.36, -1.08, COL.bronze, { jitter: 0 });              // a bronze mask on the drum
+      api.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.78, 6), new THREE.MeshBasicMaterial({ color: 0xa8c4cc, transparent: true, opacity: 0.55, depthWrite: false }));
+      api.stream.position.set(0, 0.88, fz + 0.32);
+      scene.add(api.stream);
+      addCircle(0, fz, 0.9);
+    }
+
     // ---------- Weld and add ----------
     const stoneTex = B.stoneTexture(rand);
     scene.add(S.build(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, flatShading: true }), 2));
@@ -550,6 +586,13 @@ GW.world.register((function () {
       "Closed. A slip of paper is wedged into the frame:",
       "“Poisons & Remedies, vol. II is OVERDUE. I know who has it, and I have told your table. — Proctor Vane”",
     ]);
+    thing("well", WELL[0], WELL[1] + 1.25, 1.5, "Look down the well", "The old well", [
+      "An old well, older than the cloister. The parapet only comes up to your thigh, and the stones on top have worked loose.",
+      "The rope is rotten. To reach the bucket you have to lean right out over the drop. The water is a long way down, and black.",
+      "Scratched into the coping: “D.H. fell here, 1701.” Someone has added: “fell”.",
+    ]);
+    thing("fountain", 0, FOUNT[1] - 1.15, 1.4, () => GW.state.blood && (GW.state.blood.bloody || GW.state.blood.knifeBloody) ? "Wash the blood off at the fountain" : "Wash at the fountain", "", []);
+    api.interactables[api.interactables.length - 1].action = "wash";
     thing("gate", 0, 20.0, 1.9, "Examine", "The Gate", [
       "The portcullis came down behind your carriage an hour ago. It goes up again in a year.",
       "Or sooner, the driver said, for the cart that takes the dead home.",
@@ -579,6 +622,7 @@ GW.world.register((function () {
     spot("read", 5.2, -11.7, 5.2, -14); spot("read", 4.2, -11.8, 5.2, -14);
     spot("pray", 0, 4.6, 0, 0); spot("pray", 3.3, -4.7, 0, 0); spot("pray", -4.6, 1, 0, 0);
     spot("tally", -6.6, 10.6, -7.5, 11.5);
+    spot("well", WELL[0], WELL[1] + 1.15, WELL[0], WELL[1]);
     for (const [x, z] of [[9.5, 9.5], [12.5, 11], [15.5, 9.5]]) spot("spar", x, z - 1.15, x, z);
     spot("watch", 12.5, 6.6, 12.5, 10);
     // the stone benches, three to a bench, facing the statue (get up off the front)
@@ -623,6 +667,7 @@ GW.world.register((function () {
     if (z < -17 && Math.abs(x) < 7) return "The Great Hall steps";
     if (z > 17 && Math.abs(x) < 7) return "The Gate";
     if (Math.hypot(x, z) < 7) return "The Unseeing";
+    if (Math.hypot(x - WELL[0], z - WELL[1]) < 3) return "The old well";
     if (x > 6 && z > 6) return "Training ground";
     return "The Cloister Quad";
   };
@@ -646,7 +691,9 @@ GW.world.register((function () {
   };
 
   const MIST = new THREE.Color(0xd0d4dc);
+  api.WELL = WELL; api.FOUNT = FOUNT;
   api.update = function (dt, time, night) {
+    if (api.stream) { api.stream.material.opacity = 0.45 + Math.sin(time * 9) * 0.08; api.stream.scale.x = api.stream.scale.z = 1 + Math.sin(time * 13) * 0.12; }
     for (const f of api.flames) {
       const p = f.userData.phase, k = 0.82 + 0.18 * Math.sin(time * 9 + p) + 0.1 * Math.sin(time * 23 + p * 2);
       f.scale.set(0.9 + 0.2 * Math.sin(time * 13 + p), k * 1.1, 0.9 + 0.2 * Math.cos(time * 11 + p));

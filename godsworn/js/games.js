@@ -567,7 +567,7 @@ GW.games = (function () {
   // ============================================================
   const LORE = [
     ["How many students are sworn each year?", "Forty", ["Thirty", "Fifty"]],
-    ["Who judges what is done unseen?", "No one", ["The Headmistress", "The proctors"]],
+    ["Who judges what is done unseen?", "No one", ["The Provost", "The proctors"]],
     ["At which bell must every first-year be in their room?", "The curfew bell", ["The evening bell", "The dusk bell"]],
     ["How many heirs-in-contention does each great house send?", "Five", ["Three", "Eight"]],
     ["How many go home from each house as heir?", "One", ["Two", "As many as live"]],
