@@ -390,6 +390,64 @@ GW.say = (function () {
         bad: ["…Was that the end?", "I think you had to be there.", "Hm."],
       },
     },
+    // while you read in the library
+    study: {
+      overhear: {
+        friend: "Two voices on the far side of the stack, low and easy: {a} and {b}, sharing a book and arguing over whose turn it is to hold it. They are friends, plainly.",
+        rival: "A hissed argument behind the stack. {a} and {b}. One of them says, “Say that outside,” and a chair goes back hard. There's bad blood there.",
+        sweetheart: "A whisper behind the last stack, and a laugh cut short. Through the gap between the books you see {a}'s hand in {b}'s. Neither of them sees you.",
+      },
+      proctor: ["A mask stops at your shoulder and reads a paragraph with you. The proctor makes a mark in a small book and walks on.", "A proctor comes down the aisle with a lantern, looks at your page, and nods once."],
+      proctorBlood: ["A mask stops at your shoulder. It looks at the page, then for some time at your sleeve. It walks on without writing anything."],
+      margin: ["Someone has written all down the margin in brown ink, years ago: a quicker way through the whole chapter. You copy it out.", "A slip of paper falls out of the binding: last year's answers to Mistress Sallow's first three ciphers, in a neat hand.", "Under the chapter heading somebody has written a list of dates, and beside each one, a corrected date. The corrections are right."],
+      note: ["{first} walks past your desk without stopping and leaves a folded paper on your page: “Supper. Our table. Don't be late.”", "A folded paper lands on your book. {first}'s hand: “You've had that same page open for ten minutes. Go to bed earlier.”"],
+      sweep: "A hand comes across the desk and sends your books to the floor. The noise carries the length of the library. {first} is standing over you.",
+      sweepSay: ["Clumsy of me, {you}.", "Oh. Were you reading those?"],
+      sweepWin: "You get up slowly and stand closer than {first} expected. Nobody speaks. {first} steps back first, and goes.",
+      sweepLose: "You're on your feet and saying something loud when the Archivist arrives. {first} is already gone. You are the one standing among the books.",
+    },
+    // when they come over to you with nothing much: a word, a piece of news, a small thing they want
+    come: {
+      chat: ["{you}. Have you a minute? I've had nobody to talk to all day.", "There you are. Walk with me as far as the arch.", "{you}! I wanted to ask how you got on this morning.", "I saw you from across the quad and thought I'd come over.", "Are you busy? You don't look busy."],
+      news: ["{you}, have you heard?", "You'll want to know this before the others tell it wrong.", "{you}. Listen to this.", "Did nobody tell you? Come here."],
+      noNews: ["Nothing's happened all day. I came over in case you knew something.", "I've no news. I was hoping you had."],
+      envy: ["{rank} on the board, {you}. Don't get used to the view.", "I saw the board. {rank}. Who are you paying?", "{rank}. Well done. I mean to have that place off you by the end of the week."],
+      envyModest: "“Luck, mostly. You'll pass me soon enough.”",
+      envyGloat: "“Get used to looking up.”",
+      envyTake: { modest: ["Hm. Perhaps I will.", "At least you know it."], gloat: ["We'll see, {you}.", "I'll remember you said that."] },
+      requests: {
+        notes: { ask: ["{you}, lend me your notes from the last lesson? I couldn't read my own.", "Can I see what you wrote down for Orrin? I lost the thread halfway."], yes: "“Here. Bring them back.”", thanks: ["You've saved me. I'll have them back to you by supper.", "Thank you. I owe you one."] },
+        food: { ask: ["{you}, have you anything to eat? I missed the bell and they'd cleared the tables.", "You haven't a cake about you? I've had nothing since yesterday."], yes: "You give them a honey cake.", thanks: ["Oh, thank the gods. Thank you.", "I'll pay you back at supper. Two for one."] },
+        watch: { ask: ["{you}. Stand at the arch for ten minutes and cough if you see a mask. Don't ask why.", "Do something for me? Wait by the door and tell me if a proctor comes this way."], yes: "“Ten minutes. Be quick.”", thanks: ["Done. Nobody came? Good. Thank you, {you}.", "That's all I needed. I won't forget it."], caught: "A proctor does come, and finds you loitering at the arch with no good reason for it." },
+        side: { ask: ["{you}, {o} is telling people I cheated at dice. You were there. Say I didn't.", "{o} says I took {their} pen. Tell {them} you saw me give it back."], yes: "“I'll tell them.”", thanks: ["Thank you. Nobody else would.", "Good. {o} will believe it from you."] },
+        no: "“I can't. Not today.”",
+        refused: ["Oh. All right.", "No? Fine. I'll ask someone else.", "I'd have done it for you."],
+      },
+    },
+    // the doors along the dormitory corridor
+    door: {
+      plantAsk: "{first}'s door. The gap under it is wide enough. When the proctors search, this is where they'll find the knife.",
+      knock: "You knock.",
+      answer: {
+        stranger: ["Who is it? I don't know you. Go away.", "Whoever that is, I'm busy."],
+        cold: ["Go away, {you}.", "I know your knock. The door stays shut."],
+        plain: ["Not now, {you}. I'm changing.", "I'm working. Find me at supper.", "What? No. Later."],
+        warm: ["{you}? Give me a minute, I'm half dressed. I'll find you after.", "Is that you? I'll come and find you at the next bell. Don't go far.", "{you}. I can't open it, the proctor's due round. But I'm glad you knocked."],
+      },
+      asleepAny: ["You put your ear to the wood. Slow breathing. {first} is asleep."],
+      asleep: {
+        timid: ["You put your ear to the wood. {first} is awake, and whispering a prayer over and over."],
+        bookish: ["A line of candlelight under the door, and a page turning. {first} is reading past the bell."],
+        brooding: ["Footsteps, four one way and four back. {first} is pacing."],
+        pious: ["{first} is praying aloud, the long form, with all the names."],
+        reckless: ["Snoring you can hear from the middle of the corridor."],
+        cruel: ["Nothing at first. Then {first} laughs once, at something, alone in the dark."],
+        cheerful: ["{first} is humming. At this hour."],
+        watchful: ["You put your ear to the wood, and the breathing on the other side stops. {first} is listening too."],
+      },
+      empty: ["You put your ear to the wood. Nothing: no breath, no bedsprings. {first} is not in there."],
+      dead: ["{first}'s room. The plate is still on the door. The bed has been stripped and the trunk sent home.", "Nobody has taken {first}'s name off the door yet."],
+    },
     // they didn't come over alone: what the one at their shoulder says first
     with: {
       taunt: ["Go on. Say it to their face.", "This should be good.", "Tell them what you told me."],

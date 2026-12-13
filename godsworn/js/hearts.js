@@ -314,7 +314,22 @@ GW.hearts = (function () {
     k.mark(a, "spread");
     k.speak(null, L().spreadSay + " " + api.tell(id), () => {
       expose(id);
-      k.speak(a, fill(pick(b.aff >= 2 ? L().spreadUp : L().spreadDown), a.st, o), k.back(a));
+      // what the one you told makes of it, and of you: a rival's ruin is a present; a friend's is an
+      // injury; gossips enjoy it; the upright think less of you; and nobody trusts a teller of secrets more
+      const st = a.st, rel = st.relations.find(x => x.id === id), tie = rel ? rel.kind : st.house === o.house ? "house" : null;
+      const gossip = has(st, "cunning") || has(st, "cruel") || has(st, "cheerful") || has(st, "charming"), upright = has(st, "honest") || has(st, "kind") || has(st, "pious");
+      let d = 0, trust = -1;
+      if (tie === "rival") { d = 2; trust = 0; }
+      else if (tie === "friend" || tie === "sweetheart") { d = -3; trust = -3; }
+      else if (tie === "house") { d = -2; trust = -2; }
+      else if (upright) { d = -1; trust = -2; }
+      else if (gossip) d = 1;
+      else if (b.aff >= 2) d = 1;
+      k.speak(a, fill(pick(d > 0 ? L().spreadUp : L().spreadDown), st, o), () => {
+        if (d || trust) k.shift(a, d, trust ? { trust } : null);
+        GW.bonds.remember(a.id, d > 0 ? "You told them " + o.first + "'s secret. They enjoyed it." : d < 0 ? "You told them " + o.first + "'s secret. They thought less of you." : "You told them " + o.first + "'s secret.");
+        k.back(a)();
+      });
     });
   }
   // it's out: what happens to them, and to you. Returns true if they're gone from the year

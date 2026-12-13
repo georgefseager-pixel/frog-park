@@ -88,8 +88,7 @@ GW.day = (function () {
     if (it.action === "trunk") return trunk(it);
     if (it.action === "wash") return wash();
     if (it.action === "brew") return brew();
-    if (it.action === "plant") return plant();
-    if (it.action === "search") return search();
+    if (it.action === "room") return room(it.room);
     if (it.body !== undefined && GW.blood.hideSpot(it.body)) return GW.blood.hide(it.body);
     setMode("card");
     GW.ui.openCard(it.title, it.lines, { onEnd: () => {
@@ -140,40 +139,61 @@ GW.day = (function () {
       card("Poisons & Remedies", [BL().brewed, withBell("An hour gone.", bell)]);
     });
   }
-  function plant() {
-    if (!GW.blood.canPlant()) { setMode("play"); return; }
-    const P = GW.world.current, here = GW.player.pos;
-    // the doors you're standing among
-    const near = GW.cast.students.filter(st => !st.dead && P.roomDoor && P.roomDoor(st.id)).map(st => ({ st, d: P.roomDoor(st.id) }))
-      .sort((p, q) => Math.abs(p.d.z - here.z) - Math.abs(q.d.z - here.z)).slice(0, 5);
-    const T = GW.talk;
-    T.scene({});
-    T.say(null, BL().plantAsk, () => T.offer(near.map(n => ({ label: n.st.full + "'s door", fn: () => {
-      GW.blood.plant(n.st.id);
-      T.say(null, BL().planted.replace("{s}", n.st.first), () => T.closeScene());
-    } })).concat([{ label: "Not yet", small: true, fn: () => T.closeScene() }])));
+  // ---------- The doors along the dormitory corridor ----------
+  // Each has a name on it. While its owner is out you can go through their things; while they're
+  // in you can knock; after the bell you can listen. A bloody knife will go under any of them.
+  const inNow = (s) => { const blk = GW.clock.blockIndex(GW.state.minutes); return ["dorm", "room"].indexOf(S().where(s, GW.state.day, blk).place) >= 0; };
+  const abroad = (s) => GW.blood.hunting && GW.people.actors.some(a => a.id === s.id && a.model && GW.blood.hunting(a));
+  function roomState(id) {
+    const s = GW.cast.byId[id], st = GW.state, blk = GW.clock.blockIndex(st.minutes), B = S().B;
+    if (!s) return null;
+    if (s.dead) return "dead";
+    const night = blk === B.curfew || blk === B.dawn;
+    if (night) return "listen";
+    if (inNow(s)) return "knock";
+    return ((st.hearts.searched = st.hearts.searched || {})[id] === st.day) ? "done" : "search";
   }
-
-  // whose rooms are empty now (and not searched today)
-  function emptyRooms() {
-    const P = GW.world.current, here = GW.player.pos, st = GW.state, blk = GW.clock.blockIndex(st.minutes);
-    if (P.id !== "dorm" || blk === S().B.curfew || blk === S().B.dawn) return [];
-    const done = (GW.state.hearts.searched = GW.state.hearts.searched || {});
-    return GW.cast.students.filter(s => !s.dead && P.roomDoor && P.roomDoor(s.id) && done[s.id] !== st.day && ["dorm", "room"].indexOf(S().where(s, st.day, blk).place) < 0)
-      .map(s => ({ st: s, d: P.roomDoor(s.id) })).sort((p, q) => Math.abs(p.d.z - here.z) - Math.abs(q.d.z - here.z)).slice(0, 5);
-  }
-  api.canSearch = () => emptyRooms().length > 0;
-  function search() {
-    const near = emptyRooms();
-    if (!near.length) { setMode("play"); return; }
-    const T = GW.talk;
-    T.scene({});
-    T.say(null, GW.lines.hearts.searchAsk, () => T.offer(near.map(n => ({ label: n.st.full + "'s room", fn: () => {
-      T.closeScene();
-      GW.state.hearts.searched[n.st.id] = GW.state.day;
+  api.roomLabel = function (id) {
+    const s = GW.cast.byId[id], k = roomState(id);
+    if (!s || !k) return null;
+    if (GW.blood.canPlant() && k !== "dead") return "Slip the knife under " + s.first + "'s door";
+    return k === "dead" ? s.first + "'s room" : k === "listen" ? "Listen at " + s.first + "'s door" : k === "knock" ? "Knock on " + s.first + "'s door" : k === "done" ? null : "Search " + s.first + "'s room (20 min)";
+  };
+  api.canSearch = () => GW.world.current.id === "dorm" && GW.cast.students.some(s => roomState(s.id) === "search");
+  function room(id) {
+    const s = GW.cast.byId[id], k = roomState(id), D = GW.lines.say.door, T = GW.talk, b = T.bond(id);
+    const sub = (t) => GW.say.sub(t, s);
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    if (!s || !k) { setMode("play"); return; }
+    if (GW.blood.canPlant() && k !== "dead") {
+      T.scene({});
+      return T.say(null, sub(D.plantAsk), () => T.offer([
+        { label: "Slide it under", fn: () => { GW.blood.plant(id); GW.fx.play("door"); T.say(null, BL().planted.replace("{s}", s.first), () => T.closeScene()); } },
+        { label: "Not this door", small: true, fn: () => T.closeScene() },
+      ]));
+    }
+    if (k === "dead") return card(s.full, [sub(pick(D.dead))]);
+    if (k === "search") {
+      GW.state.hearts.searched[id] = GW.state.day;
       let bell = null, lines = null;
-      behindFade(() => { lines = GW.hearts.search(n.st.id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card("", lines.concat(bell ? [withBell("Twenty minutes gone.", bell)] : [])));
-    } })).concat([{ label: "Not now", small: true, fn: () => T.closeScene() }])));
+      GW.fx.play("door");
+      return behindFade(() => { lines = GW.hearts.search(id); bell = api.skipTo((GW.state.minutes + 20) % 1440); }, () => card(s.first + "'s room", lines.concat(bell ? [withBell("Twenty minutes gone.", bell)] : [])));
+    }
+    if (k === "listen") {
+      // (if they're not in their bed, you'll know it)
+      const out = abroad(s);
+      if (out) GW.bonds.note(id, "Not in bed after curfew on day " + GW.state.day + ".");
+      return card("", [sub(pick(out ? D.empty : D.asleep[s.traits[0]] || D.asleepAny))]);
+    }
+    // knock: they answer through the door, and how depends on what they think of you
+    GW.fx.play("door");
+    const who = { title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id };
+    const tone = !b.met ? "stranger" : b.aff <= -3 ? "cold" : b.aff >= 4 ? "warm" : "plain";
+    T.scene({ cast: [id] });
+    T.say(null, D.knock, () => T.say(who, sub(pick(D.answer[tone])), () => {
+      if (tone === "warm" && b.knockDay !== GW.state.day) { b.knockDay = GW.state.day; b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.ui.toast(s.first + " was glad you came by", "Trusts you more"); }
+      T.closeScene();
+    }));
   }
 
   // ---------- Time ----------
@@ -350,18 +370,92 @@ GW.day = (function () {
       ].concat(api.takeSkipped()).concat(GW.bonds.news(8).filter(n => n.day === GW.state.day).slice(0, 2).map((n, i) => (i ? "And: " : "At breakfast, everyone is saying the same thing. ") + n.text)), { onEnd: () => { setMode("play"); GW.save(); } });
     });
   }
+  // An hour with the histories: you take a desk and read, and the hour goes by in front of you.
+  // Get up and it's over (most of an hour still counts); a bell ends it; and the library is not
+  // always quiet
   function study() {
     const st = GW.state;
     if (GW.clock.hours() >= 21) return card("The library", ["Proctor Vane is snuffing the candles. “We close at the curfew bell, " + GW.year.houseName() + ". Not long now.”"]);
+    if (GW.seat.work) { setMode("play"); return; }
     if (st.studied !== st.day) { st.studied = st.day; st.studyHours = 0; }
     const gain = st.studyHours < 2 ? 2 : 1;      // the third hour of a day sinks in less
-    st.studyHours++;
-    let bell = null;
-    behindFade(() => {
-      bell = api.skipTo((st.minutes + 60) % 1440);
+    const learnt = (frac, bell) => {
+      if (frac < 0.6) { GW.ui.toast("You close the book early", withBell("Not long enough for anything to sink in.", bell)); GW.save(); return; }
+      st.studyHours++;
       st.skills.lore = Math.min(100, st.skills.lore + gain);
-      api.arrive(GW.world.current.id);
-    }, () => { setMode("play"); GW.ui.toast("An hour with the histories", withBell("+" + gain + " Lore (now " + st.skills.lore + ")" + (gain < 2 ? ", your eyes are tiring" : ""), bell)); GW.save(); });
+      GW.fx.play("coin");
+      GW.ui.toast("An hour with the histories", withBell("+" + gain + " Lore (now " + st.skills.lore + ")" + (gain < 2 ? ", your eyes are tiring" : ""), bell)); GW.save();
+    };
+    // a desk, if there's one free; otherwise on your feet at the shelf, as before
+    if (!GW.seat.current) { const s = GW.seat.find("desk", GW.player.pos) || GW.seat.find(null, GW.player.pos); if (s) GW.seat.sit(s); }
+    if (!GW.seat.current) {
+      let bell = null;
+      return behindFade(() => { bell = api.skipTo((st.minutes + 60) % 1440); api.arrive(GW.world.current.id); }, () => { setMode("play"); learnt(1, bell); });
+    }
+    setMode("play");
+    const ev = Math.random() < 0.6 ? studyEvent() : null;
+    GW.seat.begin({ minutes: 60, pose: "read", stop: "Stop reading", done: learnt, event: ev, eventAt: 15 + Math.random() * 30 });
+    GW.ui.hint("You open the book. An hour, if nothing interrupts.\nPush the stick to get up.", 3.5);
+  }
+  // something that happens while you're reading. Returns a function that plays it (a scene: the clock
+  // waits, and you go on reading afterwards), or null
+  function studyEvent() {
+    const E = GW.lines.say.study, T = GW.talk, live = GW.cast.students.filter(s => !s.dead);
+    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    const scene = (lines, after) => () => {
+      T.scene({});
+      const step = (i) => i < lines.length ? T.say(null, lines[i], () => step(i + 1)) : (after ? after() : T.closeScene());
+      step(0);
+    };
+    const deck = [];
+    // two voices behind the stacks: you learn how things stand between them
+    const pairs = [];
+    for (const s of live) for (const rel of s.relations) {
+      const o = GW.cast.byId[rel.id];
+      if (o && !o.dead && s.id < o.id && T.bond(s.id).notes.every(n => n.indexOf(o.full) < 0)) pairs.push([s, o, rel.kind]);
+    }
+    if (pairs.length) deck.push(() => {
+      const [s, o, kind] = pick(pairs), word = kind === "sweetheart" ? "Secretly in love with " : kind === "friend" ? "Friends with " : "Rivals with ";
+      return scene([E.overhear[kind].replace(/\{a\}/g, s.first).replace(/\{b\}/g, o.first)], () => {
+        GW.bonds.note(s.id, word + o.full + "."); GW.bonds.note(o.id, word + s.full + ".");
+        GW.ui.toast("Overheard", s.first + " and " + o.first + ": written in your journal");
+        T.closeScene();
+      });
+    });
+    // a proctor reads over your shoulder
+    deck.push(() => scene([pick(GW.state.blood.bloody === GW.state.day ? E.proctorBlood : E.proctor)], () => {
+      if (GW.state.blood.bloody !== GW.state.day) { GW.state.merit += 1; GW.ui.toast("+1 merit", "Seen at your books"); }
+      T.closeScene();
+    }));
+    // something written in the margin
+    deck.push(() => scene([pick(E.margin)], () => {
+      const k = Math.random() < 0.5 ? "guile" : "lore";
+      GW.state.skills[k] = Math.min(100, GW.state.skills[k] + 1);
+      GW.ui.toast("A note in the margin", "+1 " + S().SKILL_NAMES[k]);
+      T.closeScene();
+    }));
+    // a friend leaves a note on your page; an enemy sweeps your books to the floor
+    const friend = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff >= 3), foe = live.filter(s => T.bond(s.id).met && T.bond(s.id).aff <= -3 && (T.bond(s.id).fear || 0) < 5);
+    if (friend.length) deck.push(() => { const s = pick(friend), b = T.bond(s.id); return scene([GW.say.sub(pick(E.note), s)], () => { b.trust = GW.clamp((b.trust || 0) + 1, -10, 10); GW.bonds.remember(s.id, "Left you a note in the library."); T.closeScene(); }); });
+    if (foe.length) deck.push(() => {
+      const s = pick(foe), b = T.bond(s.id), who = { title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id: s.id };
+      return () => {
+        T.scene({ cast: [s.id] });
+        T.say(null, GW.say.sub(E.sweep, s), () => T.say(who, GW.say.sub(pick(E.sweepSay), s), () => T.offer([
+          { label: "Pick them up and say nothing", fn: () => { GW.bonds.remember(s.id, "Knocked your books down. You let it go."); T.closeScene(); } },
+          { label: "Stand up", fn: () => {
+            const ok = GW.state.skills.nerve + Math.random() * 20 > s.skills.nerve + 8;
+            T.say(null, GW.say.sub(ok ? E.sweepWin : E.sweepLose, s), () => {
+              if (ok) { b.fear = GW.clamp((b.fear || 0) + 2, 0, 10); GW.ui.toast(s.first + " backs off", "Afraid of you"); }
+              else { GW.state.merit -= 1; GW.ui.toast("−1 merit", "Noise in the library"); }
+              GW.bonds.remember(s.id, ok ? "Knocked your books down. You stood up, and they left." : "Knocked your books down. The Archivist blamed you.");
+              T.closeScene();
+            });
+          } },
+        ])));
+      };
+    });
+    return pick(deck)();
   }
   function practise() {
     if (GW.clock.blockIndex(GW.state.minutes) === S().B.curfew) {

@@ -422,11 +422,7 @@
       R.finish();
       api.R = R;
       exit(api, "quad", "quad", "dorm", X0, 0, X0 + 1.2, 0, "Go out to the quad");
-      // with a bloody knife in your sleeve, any door will take it
-      thing(api, "plant", 0, -7, 3.5, () => GW.blood && GW.blood.canPlant() ? "Slip the knife under someone's door" : null, "", [], "plant");
       api.doors[api.doors.length - 1].face = 0;     // come in looking down the corridor, towards your door
-      // while they're out: someone else's room
-      thing(api, "search", 0, 7, 3.5, () => GW.day && GW.day.canSearch() ? "Search a room…" : null, "", [], "search");
       exit(api, "mine", "room", "dorm", X1, MINE.z, X1 - 1.0, MINE.z, "Your room", 1.0);
       api.doors[api.doors.length - 1].face = Math.PI;   // back out of your room, facing down the corridor to the quad
       const free = api.spots.free = [];
@@ -456,6 +452,15 @@
         }
       });
       plates.material.map.needsUpdate = true;
+      // every named door is a thing you can walk up to: search it while they're out, knock, listen,
+      // or (with a bloody knife in your sleeve) slide the knife under it
+      api.interactables = api.interactables.filter(it => it.room == null && it.id !== "scraped");
+      for (const st of GW.cast.students) {
+        const s = api.roomOf[st.id];
+        if (s) api.interactables.push({ id: "room-" + st.id, room: st.id, x: s.side * 1.3, z: s.z, r: 0.95, action: "room", label: () => GW.day.roomLabel(st.id), title: "", lines: [] });
+      }
+      api.interactables.push({ id: "scraped", x: MINE.side * 1.3, z: MINE.z + 1.5, r: 0.9, label: "The door with no name", title: "The door with no name",
+        lines: ["The plate has been scraped back to the brass. Somebody slept here last year. The latch is tied shut with a black cord, and the knot has been sealed with wax."] });
     };
     // the door to a student's own room
     api.roomDoor = function (id) {

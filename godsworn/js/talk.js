@@ -725,6 +725,57 @@ GW.talk = (function () {
   // ---------- When they come to you ----------
   const openers = {
     introduce(a) { if (api.bond(a.id).met) return api.start(a); meet(a, true); },
+    // they came over with nothing much: to talk
+    chat(a) {
+      const b = api.bond(a.id), C = GW.lines.say.come;
+      b.approached = GW.state.day;
+      speak(a, r.pick(C.chat), () => {
+        const h = GW.say.hint(a, r);
+        if (h) return speak(a, h, () => { shift(a, 0, { trust: 1 }); menu(a); });
+        shift(a, 1); passTime(a);
+      });
+    },
+    // the day's news, from someone who likes telling it
+    news(a) {
+      const b = api.bond(a.id), C = GW.lines.say.come;
+      b.approached = GW.state.day;
+      const seen = GW.state.said.newsTold || (GW.state.said.newsTold = []);
+      const item = GW.bonds.news(8).find(n => seen.indexOf(n.day + n.text) < 0 && (n.ids || []).indexOf(a.id) < 0);
+      if (!item) return speak(a, r.pick(C.noNews), () => menu(a));
+      seen.push(item.day + item.text); if (seen.length > 30) seen.shift();
+      speak(a, r.pick(C.news), () => speak(a, item.text, () => { if (b.aff < 4) shift(a, 1); menu(a); }));
+    },
+    // you're near the top of the board, and they've noticed
+    envy(a) {
+      const b = api.bond(a.id), C = GW.lines.say.come, rk = GW.school.myRank();
+      b.approached = GW.state.day;
+      speak(a, r.pick(C.envy).replace("{rank}", ["", "First", "Second", "Third"][rk] || "High"), () => choose([
+        { label: C.envyModest, fn: () => speak(a, r.pick(C.envyTake.modest), () => { shift(a, 1); menu(a); }) },
+        { label: C.envyGloat, fn: () => speak(a, r.pick(C.envyTake.gloat), () => { shift(a, -1, { fear: 1 }); GW.bonds.remember(a.id, "You gloated about the board."); menu(a); }) },
+      ]));
+    },
+    // some small thing they want of you
+    request(a) {
+      const st = a.st, b = api.bond(a.id), Q = GW.lines.say.come.requests;
+      b.approached = GW.state.day;
+      const rival = st.relations.find(x => x.kind === "rival" && !GW.blood.isDead(x.id));
+      const kinds = ["notes", "watch"].concat(GW.state.items.cake > 0 ? ["food"] : [], rival ? ["side"] : []);
+      const kind = kinds[Math.floor(r() * kinds.length)], R = Q[kind], o = rival && GW.cast.byId[rival.id];
+      const f = (t) => kind === "side" ? fill(t, st, o) : t;
+      speak(a, f(r.pick(R.ask)), () => choose([
+        { label: kind === "food" ? "Give them a honey cake" : kind === "watch" ? "Keep watch (10 min)" : kind === "side" ? "Take their side against " + o.first : "Lend them your notes", fn: () => speak(null, R.yes, () => {
+          const thanks = () => speak(a, f(r.pick(R.thanks)), () => { shift(a, 2, { trust: 1 }); GW.bonds.remember(a.id, "Asked you for a small thing. You did it."); menu(a); });
+          if (kind === "food") GW.state.items.cake--;
+          if (kind === "side") { const ob = api.bond(o.id); ob.aff = GW.clamp(ob.aff - 1, -10, 10); GW.bonds.remember(o.id, "You took " + st.first + "'s side against them."); }
+          if (kind === "watch") {
+            GW.day.skipTo((GW.state.minutes + 10) % 1440);
+            if (r() < 0.15) return speak(null, R.caught, () => { GW.state.merit -= 2; GW.ui.toast("−2 merit", "Loitering"); thanks(); });
+          }
+          thanks();
+        }) },
+        { label: Q.no, small: true, fn: () => speak(a, r.pick(Q.refused), () => { shift(a, -1); GW.bonds.remember(a.id, "Asked you for a small thing. You said no."); menu(a); }) },
+      ]));
+    },
     // you asked them to come away with you, and they came
     alone(a) {
       const st = a.st, b = api.bond(a.id), W = GW.lines.say.walk, L = a.lured || { seen: [] };
@@ -868,11 +919,19 @@ GW.talk = (function () {
     if (b.met && b.aff >= 6) return "invite";
     if (b.met && b.aff <= -5 && (b.fear || 0) < 3 && (has("proud") || has("reckless") || has("ambitious") || has("cruel")) && GW.blood.canDuel(st) && GW.clock.blockIndex(GW.state.minutes) !== GW.school.B.curfew) return "challenge";
     if (b.aff <= -4 || ((has("cruel") || has("proud")) && b.aff <= 0) || (st.house === GW.cast.PLAYER_HOUSE && has("ambitious") && b.aff <= 1)) return b.fear >= 4 ? null : "taunt";
-    // a stranger, in the first fortnight: the outgoing come and say who they are; the shy, now and then
-    if (!b.met && GW.state.day <= 14) {
+    // a stranger: in the first fortnight the outgoing come and say who they are (the shy, now and then);
+    // later, the odd one still does
+    if (!b.met) {
       const outgoing = has("cheerful") || has("charming") || has("kind") || has("reckless") || has("ambitious") || has("cunning") || has("proud") || has("pious");
-      if (outgoing || (st.id * 7 + GW.state.day) % 3 === 0) return "introduce";
+      if (GW.state.day <= 14 ? outgoing || (st.id * 7 + GW.state.day) % 3 === 0 : (st.id * 7 + GW.state.day) % 4 === 0) return "introduce";
+      return null;
     }
+    // the ones who know you: the ambitious come to needle whoever's near the top of the board; friends
+    // come over to talk, or to ask for some small thing; the talkative bring the day's news
+    const mix = (st.id * 13 + GW.state.day * 7) % 6;
+    if (has("ambitious") && b.aff <= 3 && b.aff >= -3 && mix < 3) { const rk = GW.school.myRank(); if (rk && rk <= 3) return "envy"; }
+    if (b.aff >= 1) return mix === 0 || mix === 3 ? "request" : mix === 5 && b.aff < 3 ? null : mix === 1 ? "news" : "chat";
+    if (b.aff >= -1 && (has("cheerful") || has("cunning") || has("watchful") || has("charming")) && mix < 2) return "news";
     return null;
   };
 

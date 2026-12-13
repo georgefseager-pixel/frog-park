@@ -101,13 +101,35 @@ GW.seat = (function () {
   };
   // sit a while: the clock runs on until you do something
   api.wait = function () { if (api.current) { api.waiting = true; GW.ui.hint("You sit a while and let the hour go by.\nTouch anything to stop.", 3); } };
-  api.rate = () => api.waiting ? 14 : 1;
+  api.rate = () => api.work ? 22 : api.waiting ? 14 : 1;
+
+  // ---------- Something you sit and do for a while (reading in the library) ----------
+  // The clock runs on while you do it, in front of you; the stick or the button stops it early; a
+  // bell ends it; and now and then something happens partway through (o.event, called once)
+  //   o: { minutes, pose, stop: label, done(fraction, bell), event(resume) or null, eventAt }
+  api.work = null;
+  let lastMin = 0;
+  api.begin = function (o) {
+    if (!api.current) return false;
+    api.work = Object.assign({ left: o.minutes, total: o.minutes }, o);
+    api.waiting = false; lastMin = GW.state.minutes;
+    if (held && o.pose) held.pose = o.pose;
+    return true;
+  };
+  api.finish = function (bell) {
+    const w = api.work;
+    if (!w) return;
+    api.work = null;
+    if (held) held.pose = api.current && api.current.kind === "desk" ? "write" : "sit";
+    w.done(1 - Math.max(0, w.left) / w.total, bell || null);
+  };
 
   // what the two buttons say while you sit: [main, alt]
   api.labels = function (person, thing) {
     const talk = person ? (GW.talk.bond(person.id).met ? "Talk to " + person.st.first : "Talk") : null;
     const eat = api.canEat() ? "Eat" : null;
     const rest = api.waiting ? "Stop waiting" : "Sit a while";
+    if (api.work) return [api.work.stop, null];
     if (talk) return [talk, eat || rest];          // (the stick gets you up)
     if (eat) return [eat, "Stand up"];
     if (thing) return [thing, "Stand up"];
@@ -119,13 +141,28 @@ GW.seat = (function () {
     if (!api.current) return false;
     const P = GW.world.current;
     if (GW.player.held !== held || P.id !== place || near(GW.player.pos, api.current) > 0.3) {
-      api.current = null; api.waiting = false; held = null; eatT = 0;
+      api.current = null; api.waiting = false; held = null; eatT = 0; api.work = null;
       return false;
+    }
+    if (api.work) {
+      const w = api.work, now = GW.state.minutes, d = (now - lastMin + 1440) % 1440;
+      lastMin = now;
+      if (d < 120) w.left -= d;
+      if (stick > 0.35) { api.finish(); api.stand(); return false; }
+      if (w.event && w.left <= w.eventAt) { const ev = w.event; w.event = null; ev(); return true; }
+      if (w.left <= 0) api.finish();
+      return true;
     }
     if (eatT > 0) { eatT -= dt; if (eatT <= 0) held.pose = "sit"; }
     if (stick > 0.35) { api.stand(); return false; }
     return true;
   };
-  api.reset = function () { api.current = null; api.waiting = false; held = null; eatT = 0; };
+  api.reset = function () { api.current = null; api.waiting = false; held = null; eatT = 0; api.work = null; };
+  // the nearest free seat of a kind, anywhere in the room
+  api.find = function (kind, pos) {
+    let best = null, bd = 1e9;
+    for (const s of api.list()) { const d = near(pos, s); if ((!kind || s.kind === kind) && d < bd && !api.taken(s)) { bd = d; best = s; } }
+    return best;
+  };
   return api;
 })();

@@ -148,6 +148,7 @@ GW.now = (function () {
     appease: ["is frightened of you and wants to make peace", ""],
     court: ["is sweet on you", "good"],
     invite: ["wants your company", "good"],
+    request: ["wants to ask you for something", ""],
     challenge: ["wants to fight you", "bad"],
     taunt: ["has something nasty to say to you", "warn"],
   };
@@ -165,7 +166,7 @@ GW.now = (function () {
       const w = GW.school.where(st, day, blk);
       out.push({ st, k, where: w.place === "gone" ? "" : w.place === GW.world.current.id ? "here" : placeName(w.place) });
     }
-    const order = ["jealous", "challenge", "court", "invite", "appease", "taunt"];
+    const order = ["jealous", "challenge", "court", "invite", "request", "appease", "taunt"];
     out.sort((a, b) => (a.where === "here" ? 0 : 1) - (b.where === "here" ? 0 : 1) || order.indexOf(a.k) - order.indexOf(b.k));
     return { out: out.slice(0, 5), more: Math.max(0, out.length - 5), strangers };
   }

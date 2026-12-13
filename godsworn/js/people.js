@@ -406,16 +406,16 @@ GW.people = (function () {
         if (hunter && Math.random() < 0.6) {
           hunter.approach = "ambush"; hunter.approachT = 0; hunter.seated = false; hunter.path = [];
           approachCooldown = 70;
-        } else if (can.length && !curfew && Math.random() < (GW.state.day <= 5 ? 0.65 : 0.45)) {
+        } else if (can.length && !curfew && Math.random() < (GW.state.day <= 5 ? 0.7 : 0.6)) {
           // the ones with something to say come first; strangers introducing themselves fill the gaps
           const keen = can.filter(a => GW.talk.wants(a) !== "introduce");
           const from = keen.length && Math.random() < 0.6 ? keen : can;
           const a = from[Math.floor(Math.random() * from.length)];
           a.approach = GW.talk.wants(a); a.approachT = 0; a.seated = false; a.path = [];
           GW.talk.bond(a.id).approached = GW.state.day;          // (once a day, whether or not you stop for them)
-          approachCooldown = GW.state.day <= 5 ? 40 : 55;
+          approachCooldown = GW.state.day <= 5 ? 30 : 34;
           // not always alone: a friend (or one of their house, standing with them) comes over at their shoulder
-          if (a.approach === "taunt" || a.approach === "invite" || a.approach === "introduce") {
+          if (a.approach === "taunt" || a.approach === "invite" || a.approach === "introduce" || a.approach === "chat") {
             const pal = api.actors.find(x => x !== a && x.model && !(x.hidden > 0) && !x.leaving && !x.staged && !x.panic && !api.busy(x) && !x.seated && x.state !== "walk" && !x.approach && !x.join
               && near(x.pos, a.pos) < 7 && (a.st.relations.some(q => q.id === x.id && q.kind === "friend") || (x.st.house === a.st.house && near(x.pos, a.pos) < 3.5)));
             if (pal && Math.random() < 0.75) { pal.approach = "with"; pal.with = a; pal.approachT = 0; pal.path = []; }
