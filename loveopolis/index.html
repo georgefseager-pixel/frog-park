@@ -1472,7 +1472,7 @@ body.in-world{overflow:hidden;height:100%;touch-action:none;overscroll-behavior:
 <div id="app"><p class="loading">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
-window.LW_BUILD = '20261213101914';
+window.LW_BUILD = '20261213103251';
 </script>
 <script>
 window.__A = [];
@@ -1578,7 +1578,7 @@ const LIST = [
   c('fraggle_friggle', 'Fraggle Friggle', 'frog', 'L', E(3), 2, 3, ['mimic'], { story: true }),
   // Gecko joins the story deck when he joins Rosie (the last Frog leader). PLACEHOLDER: sticky feet, so he clings on wherever he likes.
   c('gecko', 'Gecko', 'frog', 'L', E(3), 2, 3, ['leap', 'reach'], { story: true }),
-  c('zombiggle_frog', 'Zombiggle Zombaggle', 'frog', 'L', E(4), 3, 4, ['rise'], { story: true, unique: true }),   // won from his memory in the temple; stats are a placeholder
+  c('zombiggle_frog', 'Zombiggle Zombaggle', 'frog', 'L', E(4), 3, 4, ['rise'], { unique: true, prize: 'mem_zombiggle' }),   // won from his memory in the temple (prize: never in a pack, not a Leader); stats are a placeholder
   // Unique cards: one-of-a-kind characters found in card packs (packs.js). There is no separate Legendary tier: rarity 'L' is Unique.
   // PLACEHOLDER: every cost, stat and ability here.
   c('pip', 'Pip', 'frog', 'L', E(3), 2, 3, [], { unique: true, onPlay: 'draw2', text: 'When played, draw 2 cards from your main deck.' }),
@@ -8200,6 +8200,8 @@ const lockedIn = f => ((SV.custom && SV.custom[f]) || []).filter(id => CARDS[id]
 // both limits. SV.palSeen[f]: the Leader cards already offered a place, so one she takes out stays out.
 const uniqIn = list => new Set(list.filter(id => CARDS[id].rarity === 'L')).size;
 function palSync(f) {
+  // Zombiggle's card is a memory prize, not a Leader's: saves from before it moved to the collection get it there
+  if (SV.zombiCard && !(cfg.collection && cfg.collection.zombiggle_frog)) { cfg.collection = Object.assign({}, cfg.collection, { zombiggle_frog: 1 }); save(); }
   if (!SV.palRule) { SV.palRule = 1; for (const g of ['frog', 'rabbit', 'mouse']) palSync1(g, true); }
   palSync1(f, false);
 }
@@ -8230,7 +8232,7 @@ const palCardLine = (id, f) => storyDeck(f).includes(id) ? `${CARDS[id].name}'s 
   : `${CARDS[id].name}'s own card, one of a kind, is yours too. There's no room for it in the ${FACTIONS[f].name} deck right now (${DECK_MAX} cards and ${UNIQUE_MAX} Uniques at most), so swap it in from the Deck menu if you like.`;
 function deckPals(f) {
   const base = [];
-  return f === 'frog' ? base.concat(SV.friggle ? ['friggle_fraggle'] : [], SV.fraggle ? ['fraggle_friggle'] : [], SV.gecko ? ['gecko'] : [], SV.zombiCard ? ['zombiggle_frog'] : []) : f === 'rabbit' ? base.concat(SV.rae && !leaderLocked('rabbit_warden') ? ['rae_rabbit'] : [], SV.flopsy && !leaderLocked('rabbit_sage') ? ['flopsy_flora'] : [], SV.willow && !leaderLocked('rabbit_champion') ? ['willow'] : []) : f === 'mouse' ? base.concat(SV.tandy ? ['tandy_maus'] : [], SV.ratty ? ['ratty'] : [], SV.chupi ? ['chupi'] : []) : base;
+  return f === 'frog' ? base.concat(SV.friggle ? ['friggle_fraggle'] : [], SV.fraggle ? ['fraggle_friggle'] : [], SV.gecko ? ['gecko'] : []) : f === 'rabbit' ? base.concat(SV.rae && !leaderLocked('rabbit_warden') ? ['rae_rabbit'] : [], SV.flopsy && !leaderLocked('rabbit_sage') ? ['flopsy_flora'] : [], SV.willow && !leaderLocked('rabbit_champion') ? ['willow'] : []) : f === 'mouse' ? base.concat(SV.tandy ? ['tandy_maus'] : [], SV.ratty ? ['ratty'] : [], SV.chupi ? ['chupi'] : []) : base;
 }
 
 // ---------- tutorial coach, drawn over the battle screen ----------
@@ -13720,7 +13722,7 @@ async function wakeMemory(M) {
     W.looks = (W.looks || []).filter(l => l.key !== M.id);
     // the prizes go in with the memory, in one go, so a reload part-way through the scene can't lose them
     if (M.gift) { cfg.collection = Object.assign({}, cfg.collection, { [M.gift]: 1 }); markSeen(M.gift); save(); }
-    if (M.card) SV.zombiCard = true;
+    if (M.card) { SV.zombiCard = true; cfg.collection = Object.assign({}, cfg.collection, { [M.card]: 1 }); markSeen(M.card); save(); }
     SV.mems = (SV.mems || []).concat([M.id]); ssave();
     playMusic(areaSong());
     if (M.card) { await say(M.after()); await cardReveal(M.card, { title: 'A Unique card!' }); }
@@ -15240,6 +15242,7 @@ function dexFrom(d) {
   if (d.story) return 'Joins Rosie on her journey.';
   if (d.prize === 'mem_ducky') return 'Won by laying the memory of Ducky to rest, out in the bay.';
   if (d.gate === 'willowBoss') return 'From Spore packs, once Doctor Willow is herself again. Plays in Rabbit decks only.';
+  if (d.prize === 'mem_zombiggle') return 'Won by laying the memory of Zombiggle Zombaggle to rest, in the last chamber of the temple.';
   if (d.prize === 'mem_bobo') return 'Won by laying the memory of Bobo to rest, in the sand north of the toad village.';
   if (d.spore) return 'From Spore packs.' + (d.faction !== 'spore' && FNAME[d.faction] ? ` Plays in ${KIND[d.faction]} decks only.` : '');
   if (d.faction === 'neutral') return d.unique ? 'A very rare find in any card pack, or in an Ultra Rare pack.' : 'Wanders into any card pack now and then.';
