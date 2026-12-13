@@ -1,10 +1,10 @@
-# Frog town: game design document
+# Froggy Village: game design document
 
 13 December 2026
 
 ## Vision and pillars
 
-Frog town is a phone city-builder where you run a town of 20 to 60 named frogs with one finger. You build the town, pick frogs up, toss them about, and drop them onto buildings to give them jobs. The frogs live whole lives: they are born, fall in love, have babies, get sick and die. Rabbits raid the town, and frogs die defending it. "Frog town" is a working title.
+Froggy Village is a phone city-builder where you run a town of 20 to 60 named frogs with one finger. You build the town, pick frogs up, toss them about, and drop them onto buildings to give them jobs. The frogs live whole lives: they are born, fall in love, have babies, get sick and die. Rabbits raid the town, and frogs die defending it. "Froggy Village" is a working title.
 
 The game is Animal Crossing in look and Clash of Clans in pressure, with a streak of dark comedy.
 
@@ -46,7 +46,8 @@ The player has one finger, and a raid, a sick frog and a hungry nursery can all 
 **Rules for handling frogs**
 
 - **Tossing is fun for healthy adults.** A toss never hurts a healthy adult or froglet. Landing in a pond gives a mood boost.
-- **Fragile frogs mind.** Elders and sick frogs get dizzy when tossed and lose a little mood and health.
+- **A toss can kill the frail.** An elder or a sick frog has about a 1 in 10 chance of dying when tossed, and more for a hard throw. Survivors are dizzy and lose mood and health. Frogs that see a frog die this way lose mood.
+- **Gentle is always safe.** A gentle drop never hurts any frog, and neither does a landing in water. Carrying a sick frog to the clinic is safe but slow. Tossing it there is fast and risky.
 - **Water babies stay put.** Eggs and tadpoles cannot be picked up.
 - **A held frog is safe and idle.** Nothing can hurt a frog in the hand, but it does no work there.
 - **Frogs have their own will.** A frog with no job wanders, eats, sleeps and socialises unprompted. A frog with a job keeps it until the player moves it.
@@ -54,15 +55,15 @@ The player has one finger, and a raid, a sick frog and a hungry nursery can all 
 
 ## Frogs
 
-A frog lives about 80 in-game days, which is roughly five hours of play. All numbers in this document are starting values to tune during playtesting.
+A frog lives about 65 in-game days, which is a little over four hours of play and just over three in-game years. All numbers in this document are starting values to tune during playtesting.
 
 **Life cycle**
 
 1. **Egg, 1 day.** Laid in a nursery pond. Cannot be moved.
 2. **Tadpole, 3 days.** Lives in the nursery pond and needs feeding by a nursery minder.
-3. **Froglet, 6 days.** Lives on land, plays, and goes to school if there is one. Too young to work.
-4. **Adult, about 50 days.** Works, falls in love and has babies.
-5. **Elder, about 20 days.** Works slowly and cannot guard, but teaches well and cheers up frogs nearby. Dies of old age between day 70 and day 90.
+3. **Froglet, 5 days.** Lives on land, plays, and goes to school if there is one. Too young to work.
+4. **Adult, about 40 days.** Works, falls in love and has babies.
+5. **Elder, about 16 days.** Works slowly and cannot guard, but teaches well and cheers up frogs nearby. Dies of old age between day 58 and day 72.
 
 **Identity.** Each frog has a name, a colour, a pattern and two traits. Names come from a list of silly names, and the player can rename any frog.
 
@@ -131,7 +132,7 @@ Every illness has a cause the player can fix, and every death leaves a mark on t
 - **The clinic has limits.** It needs a nurse, herbs and a free bed. In an outbreak the player chooses who gets treated first.
 - **Left alone, it is a gamble.** A hardy frog may recover untreated. Others get worse and die.
 
-**Ways to die:** old age, starvation, drying out, illness, freezing, rabbits, and work accidents.
+**Ways to die:** old age, starvation, drying out, illness, freezing, rabbits, work accidents, and a toss from the player when old or sick.
 
 **How death looks.** The frog flips onto its back with its legs in the air and Xs for eyes. A small ghost puffs upward to a squeaky jingle. There is no blood. The comedy is in the moment, and the sadness comes afterwards from the family and the grave.
 
@@ -252,7 +253,7 @@ Rabbits raid the town for its food, and they kill frogs that get in the way. The
 1. **Warning.** Distant thumping starts and a scout appears on the hill about a day ahead. A staffed watchtower gives earlier warning and shows the direction and size of the raid.
 2. **Arrival.** The rabbits come out of the woods on one side of the map, usually at dusk.
 3. **The raid.** They head for the larder and bug farms. They chew through hedges, smash buildings in their path, and stomp frogs they meet.
-4. **Retreat.** They leave once each has grabbed a load of food, once enough of them are beaten, or at dawn.
+4. **Retreat.** They leave once each has grabbed a load of food, once enough of them are dead or have fled, or at dawn.
 5. **Aftermath.** The town repairs buildings, carries the injured to the clinic, buries the dead and grieves.
 
 | Rabbit | Behaviour | How to stop it |
@@ -271,7 +272,12 @@ Rabbits raid the town for its food, and they kill frogs that get in the way. The
 - **The alarm bell** sends other frogs into houses and ponds. Rabbits cannot swim, so ponds are safe. Houses can be smashed.
 - **The finger** flicks rabbits, plucks frogs out of danger, moves guards to where they are needed, and throws frogs at rabbits to stun them.
 
-Beaten rabbits get Xs for eyes too, and the others drag them home.
+**Rabbits die or flee**
+
+- **They can be killed.** Guards, watchtowers and snares wound rabbits. A rabbit that takes enough damage dies, with Xs for eyes.
+- **They can lose their nerve.** A badly hurt rabbit drops its loot and runs. So does any rabbit once half the raid is dead or gone.
+- **Flung rabbits count as fled.** A rabbit flicked out of town does not come back during that raid.
+- **Bodies need clearing.** A dead rabbit lies where it fell until the undertaker drags it off or the player flings it out of town.
 
 **Pacing**
 
@@ -304,11 +310,12 @@ The game has no ending. A town can run for as long as the player keeps it alive.
 
 ## Look, sound and feel
 
-The game is 2D, soft and rounded, with pastel colours and a slightly tilted top-down view so buildings show their fronts.
+The game is 2D, soft and rounded, with a glossy, toy-like finish in the spirit of Animal Crossing. The view is top-down and slightly tilted so buildings show their fronts.
 
 **Look**
 
-- **Frogs** are round blobs with big eyes and tiny limbs. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
+- **Finish.** Everything is drawn as smooth shapes, not pixel art. Soft gradients, bright highlights and gentle shadows make the world look polished and a little wet. Colours are pastel.
+- **Frogs** are round, shiny blobs with big eyes and tiny limbs. They squash and stretch when they hop, land and get picked up. Each colour reads clearly at a glance.
 - **Buildings** are chunky and toy-like: mushroom houses, a tree-stump town hall, lily pads on the ponds.
 - **Rabbits** are fluffy and cute with blank, unblinking eyes.
 - **Key moments** get the most animation care: dangling in the hand, the pond splash, hearts, Xs for eyes, the ghost puff, the rabbits' thumping.
@@ -336,9 +343,10 @@ The game is 2D, soft and rounded, with pastel colours and a slightly tilted top-
 
 ## Platform, tech and saving
 
-Frog town is a browser game that plays on a phone and can be added to the home screen, where it opens full-screen with its own icon.
+Froggy Village is a browser game that plays on a phone and can be added to the home screen, where it opens full-screen with its own icon.
 
 - **Where it runs.** Any modern phone browser. It also works on a computer with a mouse.
+- **Price.** Free, with no adverts and nothing to buy.
 - **Works offline.** Once loaded, the game needs no connection.
 - **No server.** There are no accounts and nothing is sent anywhere.
 - **Saving.** The town saves to the phone automatically every in-game day and whenever the player leaves.
@@ -366,15 +374,8 @@ The game is built in seven steps, and each step ends with something playable on 
 
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 
-## Open questions
+## Still to decide
 
-These are undecided. Each has a starting assumption that the rest of this document uses.
-
-- [ ] **The name.** "Frog town" is a placeholder. Candidates: Croakwell, Ribbit Hollow, Pondside.
-- [ ] **Art route.** Smooth shapes drawn in code, or pixel-art sprites? Assumed: smooth shapes, which scale cleanly and are quick to change.
-- [ ] **Can a toss kill?** Assumed: no. Elders and sick frogs only get dizzy. A lethal toss would suit the dark comedy but could punish playing with the main toy.
-- [ ] **Do rabbits die?** Assumed: beaten rabbits get Xs for eyes and are dragged home, and it is left unsaid.
-- [ ] **Frog lifespan.** Assumed: about 80 in-game days, five hours of play. Shorter lives mean more generations and more funerals.
-- [ ] **Acting while paused.** Assumed: the player can plan buildings but cannot move frogs.
-- [ ] **Money.** Assumed: free, with no adverts and nothing to buy.
-- [ ] **Portrait or landscape.** Assumed: portrait, for one-handed play.
+- [ ] **The final name.** "Froggy Village" is the name for now.
+- [ ] **The drawing library.** A small rendering library or direct canvas drawing, chosen at the start of the build.
+- [ ] **Exact odds and timings.** The toss death chance, lifespan and raid sizes are starting values to tune in playtesting.
