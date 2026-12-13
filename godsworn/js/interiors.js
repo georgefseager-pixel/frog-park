@@ -269,7 +269,7 @@
         meal: [-3, -1, 1, 3].map(x => ({ x, z: -15.05, fx: x, fz: 0, seat: true, sitY: 0.49 })),   // (the chair is 0.89 up, from a dais 0.4 up)
         posts: [{ x: -5.6, z: 14.6, fx: 0, fz: 0 }],
       };
-      api.join = { grace: { x: 0, z: -9.3, r: 2.6 } };
+      api.join = { grace: { x: 0, z: -9.3, r: 6 } };
     };
     api.heightAt = (x, z) => z < -11.8 ? 0.4 : 0;
     api.route = GW.world.laneRoute([-6.15, -2, 2, 6.15], [13.6, -7.4]);
@@ -318,7 +318,7 @@
       api.R = R;
       exit(api, "quad", "quad", "school", 5, Z1, 5, Z1 - 1.5, "Go out to the quad");
       api.staff = { lesson: { x: 0, z: -7.2, fx: 0, fz: 0 } };
-      api.join = { lesson: { x: api.playerDesk.x, z: api.playerDesk.z + 0.4, r: 1.5 } };
+      api.join = { lesson: { x: api.playerDesk.x, z: api.playerDesk.z + 0.4, r: 4 } };
     };
     api.route = GW.world.laneRoute([-6.15, -3, 0, 3, 6.15], [6.9, -5.6]);
     api.update = (dt, time, night) => { api.R.update(dt, time, night); };

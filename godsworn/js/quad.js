@@ -483,7 +483,7 @@ GW.world.register((function () {
       patrol: [{ x: -16, z: -16 }, { x: 0, z: -16.5 }, { x: 16, z: -16 }, { x: 18, z: 0 }, { x: 16, z: 16 }, { x: 0, z: 16.5 },
         { x: -16, z: 16 }, { x: -18, z: 0 }],
     };
-    api.join = { drill: { x: 12.5, z: 8.4, r: 2.2 }, vigil: { x: 0, z: 6.0, r: 2.2 } };
+    api.join = { drill: { x: 12.5, z: 7.0, r: 7 }, vigil: { x: 0, z: 3.0, r: 9 } };
   };
 
 
