@@ -167,8 +167,57 @@
   if (!canFull && !standalone && !framed && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
     GW.ui.el("title-note").textContent = "For full screen: Share → Add to Home Screen";
   }
-  if ("serviceWorker" in navigator && location.protocol === "https:" && !framed) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});   // offline play once installed
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && !framed) watchForUpdates();
+  // Offline play once installed, and new releases offered as they arrive. A new
+  // version downloads in the background; then a prompt. "Update" saves, swaps
+  // the new version in and reloads, but not in the middle of a lesson, a
+  // conversation or a scene: then it waits for you to finish.
+  function watchForUpdates() {
+    const SW = navigator.serviceWorker;
+    let waiting = null, asked = false, later = 0;
+    const offer = (w) => {
+      waiting = w;
+      if (asked || performance.now() < later) return;
+      GW.ui.show("update", true); GW.fx.play("bell", { n: 1, f: 392 });
+    };
+    const watch = (reg) => {
+      if (reg.waiting && SW.controller) offer(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && SW.controller) offer(w); });
+      });
+      // look for one whenever you come back to the game, and every half hour while you play
+      const check = () => reg.update().catch(() => {});
+      addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        check();
+        if (waiting && !asked && performance.now() >= later) offer(waiting);
+      });
+      setInterval(check, 30 * 60 * 1000);
+    };
+    SW.register("sw.js", { updateViaCache: "none" }).then(watch).catch(() => {});
+    // once the new version has taken over: reload into it (only if we asked; the first install also takes over)
+    SW.addEventListener("controllerchange", () => {
+      if (!asked) return;
+      try { sessionStorage.setItem("gw-updated", "1"); } catch (e) { /* fine */ }
+      location.reload();
+    });
+    const safe = () => mode === "title" || mode === "play" || mode === "menu" || mode === "journal" || mode === "ended";
+    const apply = () => {
+      if (!waiting) return;
+      if (!safe()) { setTimeout(apply, 1000); return; }      // finish the lesson or conversation first
+      if (mode !== "title") away();
+      waiting.postMessage("update");
+    };
+    GW.ui.el("btn-update").addEventListener("click", () => {
+      asked = true; GW.ui.show("update", false);
+      if (!safe()) GW.ui.toast("Updating after this", "Finish what you're doing");
+      apply();
+    });
+    GW.ui.el("btn-update-later").addEventListener("click", () => {
+      GW.ui.show("update", false);
+      later = performance.now() + 20 * 60 * 1000;            // ask again in a while, or next time you open it
+    });
   }
 
   // ---------- Flow ----------
@@ -315,6 +364,8 @@
   addEventListener("pagehide", () => { if (inGame()) remember(); });
   canvas.addEventListener("webglcontextrestored", () => scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }));
 
+  // just reloaded into a new version
+  try { if (sessionStorage.getItem("gw-updated")) { sessionStorage.removeItem("gw-updated"); GW.ui.el("title-note").textContent = "Updated to the latest version"; } } catch (e) { /* fine */ }
   if (GW.hasSave()) {
     GW.load();                                   // so the title shows the saved hour's light
     if (GW.state.arrived) { GW.ui.show("btn-continue", true); GW.ui.el("btn-begin").textContent = "Begin a new year"; }
