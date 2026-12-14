@@ -1,12 +1,13 @@
 // A frog's day: getting hungry and tired, and deciding where to go and what to do there.
 // Nothing here draws or touches the page.
+import { decoMood } from './progress.js';
 import { clamp } from './rng.js';
 import { meet, updateSocial, company, has } from './social.js';
 import {
   lifeMood, grown, readyToLay, nurseryFor, layEggs, feedTadpole, freePlot, plotSpot, bury, today,
 } from './lives.js';
 import {
-  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt,
+  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt, bedsOf,
 } from './town.js';
 import { pondEdge, pondAngle } from './world.js';
 import { season, inDrought } from './seasons.js';
@@ -89,8 +90,8 @@ export function updateNeeds(sim, f, dt) {
   if (has(f, 'lazy')) want += 0.05;
   if (has(f, 'glutton') && sim.town.flies >= 10) want += 0.05;
   // Other frogs' company: cheerful ones lift it, grumpy ones drag it down.
-  if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); }
-  want += f.company || 0;
+  if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); f.deco = decoMood(sim, f); }
+  want += (f.company || 0) + (f.deco || 0);
   // Love, grief, and the sight of a body lying about.
   want += lifeMood(sim, f);
   // Health, damp skin and the weather.
@@ -187,7 +188,7 @@ export function plan(sim, f) {
     if (!home || !home.built) {
       f.home = null;
       // A frog with no bed takes any that is free.
-      if (grown(f)) home = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds));
+      if (grown(f)) home = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].beds && b.residents.length < bedsOf(b)));
       if (home) sim.useBuilding(f, home, true);
     }
     if (home) { go(sim, f, 'bed', home, spot(home, 'door', f.id)); return true; }

@@ -348,7 +348,14 @@ export class RabbitView {
     // Arms and legs: swing forward (negative) or back (positive), and out to the side.
     let armX = [0.15, 0.15], armZ = 0.28, legX = [0, 0], legZ = 0.05;
     const wave = Math.sin(t * 9 + r.id);
-    if (dead) {
+    if (dead && r.held) {
+      // Dangling from the finger by the scruff, swaying, limp.
+      tilt = 0.12 + Math.sin(t * 2.1) * 0.06;
+      roll = Math.sin(t * 2.6) * 0.14;
+      sink = -34; // held by the scruff of the neck, at the finger
+      nod = 0.35;
+      armX = [0.1, 0.1]; armZ = 0.12; legX = [0.15, 0.1]; legZ = 0.08;
+    } else if (dead) {
       tilt = -Math.PI / 2; // flat on its back, belly to the sky
       sink = 8;
       armX = [-1.4, -1.4]; armZ = 1.1; legX = [-0.5, -0.4]; legZ = 0.4;

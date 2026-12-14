@@ -3,7 +3,7 @@
 import { makeRng, clamp } from './rng.js';
 import { BOUNDS, W, H, pondDepth, pondEdge, pondAngle } from './world.js';
 import {
-  KINDS, CELL, COLS, ROWS, dayFrac, rect, spot, buildingById, capacity, isWorkTime, isLunch,
+  KINDS, CELL, COLS, ROWS, dayFrac, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf,
 } from './town.js';
 import { die, grown, record, ashore } from './lives.js';
 import { has } from './social.js';
@@ -909,6 +909,8 @@ function flee(sim, f, r) {
 
 // Sends a frog off on an errand (the same as the town's own errands).
 function send(sim, f, type, b, at, extra = null) {
+  // Rabbits stand in the woods past the edge, where a frog cannot hop: go to the edge instead.
+  at = { ...at, x: clamp(at.x, BOUNDS.minX, BOUNDS.maxX), y: clamp(at.y, BOUNDS.minY, BOUNDS.maxY) };
   f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null, ...extra };
   f.errandT = 0;
   f.dodge = 0;
@@ -932,7 +934,7 @@ function shelterFor(sim, f, reach = Infinity, ok = () => true) {
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].beds) continue;
     const inside = sim.frogs.filter((o) => !o.dead && (o.shelter === b.id || (o.state === 'inside' && (o.home === b.id || o.nest === b.id)) || (o.errand && o.errand.type === 'shelter' && o.errand.b === b.id))).length;
-    if (inside >= KINDS[b.kind].beds + SHELTER) continue;
+    if (inside >= bedsOf(b) + SHELTER) continue;
     const c = rect(b);
     const d = Math.hypot(c.mx - f.x, c.my - f.y);
     if (d < bestD && ok({ x: c.mx, y: c.y1 })) { best = b; bestD = d; }
@@ -1188,7 +1190,10 @@ function fly(sim, r, dt) {
   sim.emit('rabbitLand', { r: r.id, x: r.x, y: r.y, out });
   if (a.dead) {
     r.air = null;
-    r.state = out ? 'gone' : 'dead';
+    // A body dropped in a pond sinks out of sight; one thrown out of the meadow is gone too.
+    const wet = !out && !sim.world.frozen && sim.world.ponds.some((p) => pondDepth(p, r.x, r.y) > 0);
+    if (wet) sim.emit('splash', { x: r.x, y: r.y, strength: 1, small: false });
+    r.state = out || wet ? 'gone' : 'dead';
     return;
   }
   r.air = null;
@@ -1257,6 +1262,38 @@ function dragged(sim, r) {
 }
 
 // The undertaker's other job: dragging dead rabbits out of town. Returns true if it has one to do.
+// The player's finger picks up a dead rabbit by the scruff, carries it about and lets go.
+export function holdRabbit(sim, id) {
+  const r = rabbitById(sim, id);
+  if (!r || r.state !== 'dead' || r.held) return false;
+  if (r.carrier !== null) {
+    const c = sim.frogs[r.carrier];
+    if (c && c.hauling === r.id) c.hauling = null;
+    r.carrier = null;
+  }
+  r.held = true;
+  sim.emit('liftRabbit', { r: r.id, x: r.x, y: r.y });
+  return true;
+}
+
+export function carryRabbit(sim, id, x, y, z) {
+  const r = rabbitById(sim, id);
+  if (!r || !r.held) return;
+  r.x = clamp(x, 10, W - 10);
+  r.y = clamp(y, 10, H - 10);
+  r.z = z;
+}
+
+// Let go: thrown if the finger was moving, otherwise it just drops where it is.
+export function letGoRabbit(sim, id, vx, vy, toss) {
+  const r = rabbitById(sim, id);
+  if (!r || !r.held) return;
+  r.held = false;
+  if (toss) { flick(sim, id, vx, vy); return; }
+  r.air = { vx: 0, vy: 0, vz: 0, dead: true, spin: 0 };
+  r.state = 'air';
+}
+
 export function haulRabbit(sim, f) {
   if (f.hauling !== null && f.hauling !== undefined) {
     const r = rabbitById(sim, f.hauling);
@@ -1268,7 +1305,7 @@ export function haulRabbit(sim, f) {
   }
   let best = null, bestD = Infinity;
   for (const r of sim.rabbits) {
-    if (r.state !== 'dead' || r.carrier !== null || !inMeadow(r.x, r.y)) continue;
+    if (r.state !== 'dead' || r.held || r.carrier !== null || !inMeadow(r.x, r.y)) continue;
     if (r.claim !== null && r.claim !== f.id && sim.frogs[r.claim] && !sim.frogs[r.claim].dead) continue;
     const d = Math.hypot(r.x - f.x, r.y - f.y);
     if (d < bestD) { best = r; bestD = d; }
@@ -1369,7 +1406,7 @@ export function saveRaids(sim) {
     raid: sim.raid && { ...sim.raid, kinds: [...sim.raid.kinds], lost: [...sim.raid.lost], shots: [] },
     rabbits: sim.rabbits.filter((r) => r.state !== 'gone').map((r) => ({
       id: r.id, kind: r.kind, x: r.x, y: r.y, dir: r.dir, hp: r.hp, load: r.load, flicks: r.flicks, leaving: r.leaving, routed: r.routed, age: r.age,
-      state: r.state === 'dead' || r.state === 'watch' || r.state === 'wait' ? r.state : 'run', t: r.t, dead: r.dead,
+      state: r.state === 'dead' || r.state === 'watch' || r.state === 'wait' ? r.state : r.state === 'air' && r.air?.dead ? 'dead' : 'run', t: r.t, dead: r.dead,
     })),
     rr: sim.raidRng.getState(),
   };

@@ -7,7 +7,7 @@ import { merge, mat, ball, flat, outline } from './geo.js';
 import { FrogView } from './frog.js';
 import { makeRng, clamp } from './rng.js';
 import { UNIT } from './ragdoll.js';
-import { KINDS, CELL, DAY, rect, buildingAt } from './town.js';
+import { KINDS, CELL, DAY, rect, buildingAt, bedsOf } from './town.js';
 import { worry } from './life.js';
 import { lookKey } from './coats.js';
 import { BuildingView, Ghost, setNight } from './buildings.js';
@@ -610,7 +610,7 @@ export class Renderer {
         if (b === under) {
           glow = what === 'full' || what === 'young' ? 4 : what === 'none' ? 0 : 2;
           const k = KINDS[b.kind];
-          label = what === 'treat' ? `Treat here: ${KINDS[b.kind].ward - (b.patients || []).length} free` : what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${k.beds - b.residents.length} free` : what === 'same' ? (held.ward === b.id ? 'Being treated here' : k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
+          label = what === 'treat' ? `Treat here: ${KINDS[b.kind].ward - (b.patients || []).length} free` : what === 'bury' ? 'Lay to rest' : what === 'young' ? 'Too young' : what === 'build' ? 'Help build' : what === 'job' ? `${k.job}: ${k.jobs - b.workers.length} free` : what === 'home' ? `Move in: ${bedsOf(b) - b.residents.length} free` : what === 'same' ? (held.ward === b.id ? 'Being treated here' : k.jobs ? 'Works here' : 'Lives here') : what === 'full' ? 'Full' : null;
         } else if (what === 'build' || what === 'job' || what === 'home' || what === 'bury' || what === 'treat') glow = 1;
       } else if (this.chosenBuilding === b.id) glow = 3;
       b.busy = sim.frogs.some((f) => f.state === 'act' && f.act.type === 'build' && f.act.b === b.id);

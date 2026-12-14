@@ -9,10 +9,11 @@ import {
   GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
-  KINDS, DAY, NIGHT_AT, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath,
+  KINDS, DAY, NIGHT_AT, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf,
 } from './town.js';
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
+import { newProgress, saveProgress, restoreProgress, progressTick, progressEvent, growTown, enlarge } from './progress.js';
 import {
   NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
@@ -22,7 +23,7 @@ import {
   updateHealth, nightToll, afterDip, isFrail, hurt, needsCare, wardFree, admit, discharge, patientsOf,
 } from './health.js';
 import {
-  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow,
+  newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
@@ -69,6 +70,8 @@ export class Sim {
     this.raids = newRaids();
     this.raid = null;
     this.rabbits = [];
+    // Milestones, the frog book and how many times the town has been founded.
+    this.progress = newProgress();
     if (saved) {
       this.restore(saved);
     } else {
@@ -84,6 +87,7 @@ export class Sim {
 
   emit(type, data = {}) {
     this.events.push({ type, ...data });
+    progressEvent(this, type, data);
   }
 
   // Hands the queued events to the caller and clears the queue.
@@ -261,11 +265,33 @@ export class Sim {
     return flick(this, id, vx, vy);
   }
 
+  holdRabbit(id) {
+    return holdRabbit(this, id);
+  }
+
+  carryRabbit(id, x, y, z) {
+    carryRabbit(this, id, x, y, z);
+  }
+
+  letGoRabbit(id, vx, vy, toss) {
+    letGoRabbit(this, id, vx, vy, toss);
+  }
+
   pokeRabbit(id) {
     return pokeRabbit(this, id);
   }
 
   // The alarm bell: everyone runs for cover. Rung again, it is the all-clear.
+  // The stump grows, and the town moves up a size.
+  growTown() {
+    return growTown(this);
+  }
+
+  // A mushroom house made big enough for four.
+  enlarge(id) {
+    return enlarge(this, buildingById(this.town, id));
+  }
+
   raidNow() {
     return raidNow(this);
   }
@@ -294,6 +320,7 @@ export class Sim {
     updateHealth(this, dt);
     bondTick(this, dt);
     raidTick(this, dt);
+    progressTick(this, dt);
     for (const pad of this.world.pads) {
       pad.bobV += (-90 * pad.bob - 7 * pad.bobV) * dt;
       pad.bob += pad.bobV * dt;
@@ -475,6 +502,7 @@ export class Sim {
 
   nextHop(f, delay) {
     const rng = this.rng;
+    if (f.errand && !this.onMeadow(f.errand.x, f.errand.y)) clampToBounds(f.errand);
     if (f.errand) {
       // On an errand the frog keeps heading for its spot, whatever knocked it off course.
       const left = Math.hypot(f.errand.x - f.x, f.errand.y - f.y);
@@ -482,6 +510,8 @@ export class Sim {
       if (left < 12 || (left < 34 && this.crowded(f, f.errand.x, f.errand.y))) { f.hop = null; f.path = null; arrive(this, f); return; }
       if (!f.target || f.target.x !== f.errand.x || f.target.y !== f.errand.y) { f.target = { x: f.errand.x, y: f.errand.y }; f.path = null; }
     }
+    // Nowhere past the edge of the meadow can be reached: aim for the edge instead.
+    if (f.target && !this.onMeadow(f.target.x, f.target.y)) { f.target = clampToBounds({ x: f.target.x, y: f.target.y }); f.path = null; }
     const togo = Math.hypot(f.target.x - f.x, f.target.y - f.y);
     if (togo < 10 || (togo < 34 && this.crowded(f, f.target.x, f.target.y))) {
       // Arrived: turn back to face the camera.
@@ -844,7 +874,7 @@ export class Sim {
     }
     // Already on a pad at bedtime with no bed to go to: it nods off where it sits.
     if (isBedtime(this.town) && f.home === null && f.rest < 0.9
-      && !this.town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds)) {
+      && !this.town.buildings.some((b) => b.built && KINDS[b.kind].beds && b.residents.length < bedsOf(b))) {
       f.padNap = true;
       return;
     }
@@ -863,7 +893,7 @@ export class Sim {
 
   // A built house with a bed nobody has taken, or null.
   freeBed() {
-    return this.town.buildings.find((b) => b.built && KINDS[b.kind].beds && b.residents.length < KINDS[b.kind].beds) || null;
+    return this.town.buildings.find((b) => b.built && KINDS[b.kind].beds && b.residents.length < bedsOf(b)) || null;
   }
 
   // Keeps the frog's standing spot under the middle of its ragdoll body.
@@ -1257,7 +1287,7 @@ export class Sim {
     if (!grown(f) && (!b.built || k.jobs || k.beds)) return 'young';
     if (!b.built) return 'build';
     if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= k.jobs ? 'full' : 'job';
-    if (k.beds) return f.home === b.id ? 'same' : b.residents.length >= k.beds ? 'full' : 'home';
+    if (k.beds) return f.home === b.id ? 'same' : b.residents.length >= bedsOf(b) ? 'full' : 'home';
     return 'none';
   }
 
@@ -1318,7 +1348,7 @@ export class Sim {
     return {
       v: 1, seed: this.seed, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
-        day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId,
+        day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
         weather: { ...t.weather }, dry: t.dry, taint: t.taint,
         buildings: t.buildings.map(copyBuilding),
       },
@@ -1337,6 +1367,7 @@ export class Sim {
       chronicle: this.chronicle.map((c) => ({ ...c, ids: [...c.ids] })),
       nextEgg: this.nextEgg,
       rabbits: saveRaids(this),
+      progress: saveProgress(this),
     };
   }
 
@@ -1345,7 +1376,7 @@ export class Sim {
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
-      dry: data.town.dry || 0, taint: data.town.taint || 0,
+      dry: data.town.dry || 0, taint: data.town.taint || 0, size: data.town.size,
       buildings: data.town.buildings.map(copyBuilding),
     });
     this.chronicle = (data.chronicle || []).map((c) => ({ ...c, ids: [...c.ids] }));
@@ -1366,6 +1397,7 @@ export class Sim {
       if (inside && buildingById(t, f.ward ?? f.home ?? f.nest)) f.state = 'inside';
       if (f.dead) { f.state = gone ? 'gone' : 'dead'; f.stage = 'dead'; }
     }
+    restoreProgress(this, data.progress);
     this.rng.setState(data.rng);
   }
 

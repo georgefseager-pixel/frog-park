@@ -69,16 +69,47 @@ export const KINDS = {
     name: 'Watchtower', w: 1, h: 1, cost: 10, work: 30, solid: true, tall: 150, jobs: 1, every: 30, job: 'Lookout', tool: 'none', post: true, hp: 24,
     about: 'A lookout up top spots a raid half a day sooner, sees where it will come from, and throws pebbles at rabbits.',
   },
+  // ---- for a bigger town ----
+  flowers: {
+    name: 'Flower bed', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 18, deco: true, hp: 6,
+    about: 'Pretty flowers. Frogs nearby are a little happier.',
+  },
+  lantern: {
+    name: 'Lantern', w: 1, h: 1, cost: 5, work: 12, solid: true, tall: 70, deco: true, hp: 10,
+    about: 'A glow-worm lantern on a post. Frogs nearby are a little happier, and it lights the way at night.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
   },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'tower', 'bell'];
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'flowers', 'lantern'];
+
+// The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
+// each unlocks more buildings and lets the stump hold more.
+export const SIZES = [
+  { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard'] },
+  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower'] },
+  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['flowers', 'bighouse'] },
+  { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['lantern'] },
+];
+// What it costs to make a mushroom house big enough for four.
+export const ENLARGE = { cost: 12, beds: 4 };
+// Which size first allows this building (or 'bighouse', the bigger houses).
+export function sizeFor(kind) {
+  const i = SIZES.findIndex((z) => z.unlocks.includes(kind));
+  return i < 0 ? 0 : i;
+}
+export const unlocked = (town, kind) => (town.size ?? 0) >= sizeFor(kind);
+// The size the town could grow into next, or null at the top.
+export const nextSize = (town) => SIZES[(town.size ?? 0) + 1] || null;
+
+// How many frogs can sleep in a building.
+export const bedsOf = (b) => (KINDS[b.kind].beds ? (b.big ? ENLARGE.beds : KINDS[b.kind].beds) : 0);
 
 export function makeTown() {
-  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, taint: 0 };
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, taint: 0 };
 }
 
 // How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
@@ -151,12 +182,14 @@ export function wallAt(town, x, y, pad = 12) {
 export function capacity(town, what) {
   let n = 0;
   for (const b of town.buildings) if (b.built) n += KINDS[b.kind][what] || 0;
+  // A grown stump holds more.
+  if (town.buildings.some((b) => b.kind === 'stump')) n += SIZES[town.size ?? 0][what] || 0;
   return n;
 }
 
 export function bedCount(town) {
   let n = 0;
-  for (const b of town.buildings) if (b.built) n += KINDS[b.kind].beds || 0;
+  for (const b of town.buildings) if (b.built) n += bedsOf(b);
   return n;
 }
 
@@ -193,6 +226,7 @@ function taken(town, skip = null) {
 export function canPlace(town, world, kind, cx, cy) {
   const k = KINDS[kind];
   if (!k) return { ok: false, why: 'Unknown building' };
+  if (!unlocked(town, kind)) return { ok: false, why: `Unlocks when the town is a ${SIZES[sizeFor(kind)].name.toLowerCase()}` };
   const map = taken(town);
   for (let i = 0; i < k.w; i++) {
     for (let j = 0; j < k.h; j++) {
@@ -262,9 +296,10 @@ export function findPath(town, world, from, to) {
   for (let cy = 0; cy < ROWS; cy++) {
     for (let cx = 0; cx < COLS; cx++) {
       const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
-      // A square whose middle is past the edge of the meadow is off limits: the strip left
-      // between a building and the edge is too narrow for frogs to pass each other in.
-      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 1;
+      // A square whose middle is past the edge of the meadow is a last resort: the strip left
+      // between a building and the edge is too narrow for frogs to pass each other in, but a
+      // frog chased into it still has to be able to get out (and a body there fetched).
+      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 2;
     }
   }
   for (const b of town.buildings) {
@@ -296,10 +331,10 @@ export function findPath(town, world, from, to) {
         const nx = cx + dx, ny = cy + dy;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
         const ni = ny * COLS + nx;
-        if (blocked[ni]) continue;
+        if (blocked[ni] === 1) continue;
         // No squeezing diagonally between two buildings.
-        if (dx && dy && (blocked[cy * COLS + nx] || blocked[ny * COLS + cx])) continue;
-        const c = cost[cur] + (dx && dy ? 1.414 : 1) * wet(ni);
+        if (dx && dy && (blocked[cy * COLS + nx] === 1 || blocked[ny * COLS + cx] === 1)) continue;
+        const c = cost[cur] + (dx && dy ? 1.414 : 1) * wet(ni) * (blocked[ni] ? 10 : 1);
         if (c < cost[ni]) {
           if (cost[ni] === Infinity) open.push(ni);
           cost[ni] = c;
