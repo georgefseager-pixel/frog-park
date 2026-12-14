@@ -87,7 +87,7 @@ GW.day = (function () {
           GW.fx.play("door");
           return T.say(null, D.nightOk, () => { T.closeScene(); const from = GW.world.current.id; behindFade(() => api.arrive(it.to, from, it.door)); });
         }
-        const snap = Math.random() < 0.25;
+        const snap = Math.random() < 0.55;
         if (snap) st.picks = false;
         T.say(null, snap ? D.pickSnap.replace("{first}", "") : D.nightFail, () => T.closeScene());
       } },
@@ -203,6 +203,7 @@ GW.day = (function () {
   }
   // Doors are locked when their owner is out. You get in with their key (lifted from them, and
   // good until they change the lock; or given, if they're yours) or with picks and enough Guile.
+  api._night = (id) => night(id);       // (for tests)
   api.hasKey = (id) => GW.hearts.lover() === id || ((GW.state.keys = GW.state.keys || {})[id] || 0) >= GW.state.day;
   api.giveKey = (id, days) => { (GW.state.keys = GW.state.keys || {})[id] = GW.state.day + (days || 2); };
   api.roomLabel = function (id) {
@@ -279,10 +280,46 @@ GW.day = (function () {
       if (Math.random() < pickOdds) return enter("picks");
       // fumbling at a lock at night wakes a light sleeper
       if (!out && Math.random() < 0.3) { T.bond(id).noticed = st.day; GW.bonds.note(id, "Someone tried {his} lock in the night on day " + st.day + "."); return T.say(null, sub(N.pickWoke), () => T.closeScene()); }
+      // a failed pick often costs the pick
+      if (Math.random() < 0.5) { st.picks = false; return T.say(null, sub(D.pickSnap), () => T.closeScene()); }
       T.say(null, D.nightFail, () => T.closeScene());
     } });
+    if (!out) opts.push({ label: sub("Knock softly and ask {him} to come out"), fn: () => knock(id, up, w) });
     opts.push({ label: "Leave it", small: true, fn: () => T.closeScene() });
     T.say(null, sub(pick(out ? D.empty : up ? D.asleep[t0] : t0 === "reckless" ? D.asleep.reckless : D.asleepAny)) + (up ? " " + sub(N.stillUp) : ""), () => opts.length > 1 ? T.offer(opts) : T.closeScene());
+  }
+  // knock at their door in the night and try to bring them out with you
+  function knock(id, up, w) {
+    const s = GW.cast.byId[id], N = GW.lines.say.door.inside, T = GW.talk, b = T.bond(id);
+    const sub = (t) => GW.say.sub(t, s), pick = (l) => GW.say.pick(l, s);
+    const who = { title: s.full, sub: "House " + GW.cast.house(s).name, css: GW.cast.house(s).css, id };
+    if (w.staff) return T.say(null, N.knockSeen, () => { T.closeScene(); api.caught(); });
+    const tie = GW.hearts.tie(id);
+    // a sleeper might not hear it; a friend listens for you
+    if (!up && Math.random() > (tie === "lover" ? 0.9 : b.aff >= 3 ? 0.65 : 0.4)) return T.say(null, sub(pick(N.knockNone)), () => T.closeScene());
+    GW.fx.play("door");
+    const band = b.aff >= 3 || tie === "lover" ? "warm" : b.aff <= -2 ? "cold" : "plain";
+    T.scene({ cast: [id] });
+    T.say(null, sub(N.knockOpen), () => T.say(who, sub(pick(N.knockSay[band])), () => T.offer([
+      { label: sub("Ask {him} to come out with you"), fn: () => T.say(null, sub(N.comeAsk), () => {
+        const yes = T.willWalk({ id, st: s }, true);
+        if (!yes) {
+          const hard = b.aff <= 0;
+          if (hard) { b.aff = GW.clamp(b.aff - 1, -10, 10); GW.bonds.note(id, "You knocked at {his} door after curfew on day " + GW.state.day + "."); }
+          return T.say(who, sub(pick(hard ? N.comeHard : N.comeNo)), () => T.closeScene());
+        }
+        T.say(who, sub(pick(N.comeYes)), () => {
+          T.closeScene();
+          const p = GW.player.pos, y = GW.player.yaw;
+          const a = GW.people.stage(id, p.x + Math.sin(y) * 1.1, p.z + Math.cos(y) * 1.1, y + Math.PI);
+          GW.world.resolve(a.pos, 0.3);
+          GW.people.follow(a, 90);
+          GW.bonds.remember(id, "Came out with you after curfew on day " + GW.state.day + ".");
+          GW.ui.toast(s.first + " is with you.");
+        });
+      }) },
+      { label: "Never mind. Goodnight", small: true, fn: () => T.closeScene() },
+    ])));
   }
   // ten minutes on your knees at a lock, without a fade
   function skipQuiet(mins) { api.skipTo((GW.state.minutes + mins) % 1440); }
@@ -378,7 +415,7 @@ GW.day = (function () {
       if (ok) {
         return T.say(null, sub(D.pickOk) + (told ? " " + told : ""), () => { T.closeScene(); setMode("card"); search(id, null, true); });
       }
-      const snap = Math.random() < 0.3;
+      const snap = Math.random() < 0.6;          // picks are thin wire: a lock that beats you usually breaks one
       if (snap) st.picks = false;
       T.say(null, sub(snap ? D.pickSnap : D.pickFail) + (told ? " " + told : "") + (bell ? " " + bell.toll + ": " + bell.note : ""), () => T.closeScene());
     } });

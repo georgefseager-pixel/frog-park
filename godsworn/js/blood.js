@@ -161,7 +161,7 @@ GW.blood = (function () {
     for (const r of st.relations) {
       if (r.kind === "friend" || r.kind === "sweetheart") GW.bonds.note(r.id, (r.kind === "friend" ? "Lost a friend: " : "Lost someone {he} loved: ") + st.full + ".");
     }
-    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 150 });      // time to hear of it, and do something
+    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 60 });       // an hour to hear of it, and do something
     if (GW.director) GW.director.funeral(c.victim, c.id);     // the proctors take a while to gather everyone
   }
 
@@ -467,6 +467,39 @@ GW.blood = (function () {
     if (w) { w.silent = false; w.lie = false; w.reported = true; w.done = true; w.toldDay = GW.state.day; w.stance = w.stance === "lie" || !w.stance ? "tell" : w.stance; }
     told(c);
   };
+  // an alibi, and how often you've leant on one before (and on this same friend)
+  function alibiOf(st, kept) {
+    const A = S().alibis || (S().alibis = { n: 0, by: {} });
+    const a = { id: st.id, name: st.full, kept, n: A.n, same: !!A.by[st.id] };
+    if (kept) { A.n++; A.by[st.id] = (A.by[st.id] || 0) + 1; }
+    return a;
+  }
+  // after an inquest you walked away from, some people still have questions: whoever lied for
+  // you (they know you weren't with them), and the dead one's friends
+  api.doubts = function (a) {
+    const st = a.st, b = GW.talk.bond(st.id);
+    if (!b.met || st.dead) return null;
+    for (const c of S().cases) {
+      if (c.by !== "me" || c.ruledDay == null || GW.state.day - c.ruledDay > 5 || (b.doubted || {})[c.id]) continue;
+      if (c.verdict === st.id) continue;
+      const V = GW.cast.byId[c.victim];
+      if (c.alibi && c.alibi.id === st.id && c.alibi.kept) return { c, why: "alibi" };
+      const tie = (st.relations || []).find(x => x.id === c.victim);
+      if (tie && (tie.kind === "friend" || tie.kind === "sweetheart" || tie.kind === "kin")) return { c, why: "friend" };
+      if (V && st.house === V.house && st.house !== GW.cast.PLAYER_HOUSE && (st.id + c.id) % 3 === 0) return { c, why: "house" };
+    }
+    return null;
+  };
+  // you told someone the truth about this one, and they went to the proctors with it
+  api.reopen = function (caseId, id) {
+    const c = api.caseOf(caseId);
+    if (!c) return;
+    c.betrayed = (c.betrayed || []).concat([id]);
+    c.closed = false; c.verdict = null; c.ruledDay = null;
+    if (!S().pending.some(p => p.caseId === c.id && p.kind === "inquest")) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 60 });
+  };
+  // a death you planned with a friend: they'll swear for you, as agreed
+  api.plotFor = (victim) => (S().plots || []).find(p => p.target === victim && !api.isDead(p.with));
   // someone who'd sworn to you tells the proctors what they know: the case opens again
   api.betrayed = function (id) {
     const c = S().cases.filter(c => c.by === "me" && c.found && c.verdict !== "accident" && c.verdict !== "acquitted" && !(c.closed && c.verdict !== "open")).pop();
@@ -592,7 +625,7 @@ GW.blood = (function () {
     if (c.staffSaw) { if (!S().pending.some(p => p.caseId === c.id && p.kind === "arrest")) { found(c, "quiet"); S().pending.push({ kind: "arrest", caseId: c.id, at: now() }); } return; }
     const was = c.found;
     if (!was) found(c, "quiet");
-    if (!S().pending.some(p => p.caseId === c.id && (p.kind === "inquest" || p.kind === "arrest"))) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 150 });
+    if (!S().pending.some(p => p.caseId === c.id && (p.kind === "inquest" || p.kind === "arrest"))) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 90 });
     const ws = c.witnesses.filter(w => w.reported && !w.recanted && w.toldDay === GW.state.day);
     if (!ws.length) return;
     const w = GW.cast.byId[ws[0].id], who = ws.length > 1 ? w.full + " and " + (ws.length - 1) + (ws.length > 2 ? " others" : " other") : w.full;
@@ -811,7 +844,8 @@ GW.blood = (function () {
       if (staffSeen) add(40, L().ev.bloodStaff);
       if (studSeen.length) add(Math.min(40, 18 * studSeen.length), L().ev.blood.replace("{w}", GW.cast.byId[studSeen[0].id] ? GW.cast.byId[studSeen[0].id].first : "someone").replace("{n}", studSeen.length > 1 ? " and " + (studSeen.length - 1) + " more" : ""));
       if (c.how === "knife" && s.knifeBloody && s.knife === "trunk") add(35, L().ev.knife);
-      if (c.alibi) add(c.alibi.kept ? -35 : 10, (c.alibi.kept ? L().ev.alibi : L().ev.noAlibi).replace("{f}", c.alibi.name));
+      // (an alibi the masks have heard before counts for less each time)
+      if (c.alibi) add(c.alibi.kept ? -Math.round(35 * [1, 0.55, 0.3, 0.15][Math.min(3, c.alibi.n || 0)]) : 10, (c.alibi.kept ? (c.alibi.n ? (c.alibi.same ? L().ev.alibiSame : L().ev.alibiAgain) : L().ev.alibi) : L().ev.noAlibi).replace("{f}", c.alibi.name));
       if (c.accused.me) add(c.accused.me, L().ev.pointed);
       if (c.feast) add(8, L().ev.feast);
       for (const id of c.betrayed || []) add(35, GW.say.gender(L().ev.betrayed.replace("{s}", GW.cast.byId[id].full), GW.cast.byId[id], "s"));
@@ -897,7 +931,7 @@ GW.blood = (function () {
       const v = GW.bonds.favour("vouch");
       if (v && !c.alibi) opts.push({ label: "Ask " + GW.cast.byId[v.id].first + " to speak for you", fn: () => {
         const r = GW.bonds.call("vouch");
-        c.alibi = { id: r.st.id, name: r.st.full, kept: r.kept };
+        c.alibi = alibiOf(r.st, r.kept);
         T.say(null, GW.say.gender(I.askAlibi.replace("{f}", r.st.first), r.st, "f"), () => T.say({ title: r.st.full, sub: "House " + GW.cast.house(r.st).name, css: GW.cast.house(r.st).css }, r.kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
       } });
       // (only if there's anything against you to answer)
@@ -905,10 +939,17 @@ GW.blood = (function () {
         const st = GW.cast.byId[x.id];
         opts.push({ label: "Ask " + st.first + " to swear you were together", fn: () => {
           const kept = GW.hearts.swears(x, c);
-          c.alibi = { id: st.id, name: st.full, kept };
+          c.alibi = alibiOf(st, kept);
           T.say(null, GW.say.gender(I.askAlibi.replace("{f}", st.first), st, "f"), () => T.say({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css }, kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
         } });
       }
+      const pl = api.plotFor(c.victim);
+      if (!c.alibi && pl) { const st = GW.cast.byId[pl.with]; opts.unshift({ label: "Let " + st.first + " tell the story you agreed on", fn: () => {
+        const b = GW.talk.bond(st.id), kept = Math.random() < (b.aff >= 4 ? 0.92 : 0.5);
+        c.alibi = alibiOf(st, kept);
+        if (!kept) GW.bonds.remember(st.id, "Lost {his} nerve at the inquest, and wouldn't lie for you.");
+        T.say(null, GW.say.gender(I.askAlibi.replace("{f}", st.first), st, "f"), () => T.say({ title: st.full, sub: "House " + GW.cast.house(st).name, css: GW.cast.house(st).css }, kept ? I.alibiKept : I.alibiFailed, () => { reweigh(); choices(); }));
+      } }); }
       if (!c.pointed) opts.push({ label: "Accuse someone else…", fn: () => point() });
       opts.push({ label: "Say nothing", fn: () => T.say(null, I.silence, () => verdict()) });
       opts.push({ label: "Confess", small: true, fn: () => T.say(null, I.confess, () => { closeScene(); api.end("confessed", c); }) });
@@ -929,13 +970,15 @@ GW.blood = (function () {
       const ok = Math.random() < p;
       if (ok) { c.accused[st.id] = 30; c.accused.me = -10; } else { c.accused.me = 12; }
       GW.bonds.record("accused", st.id);
-      const b = GW.talk.bond(st.id); b.aff = GW.clamp(b.aff - 4, -10, 10); b.trust = GW.clamp((b.trust || 0) - 3, -10, 10);
+      // being named for a murder in front of the Provost is not forgiven quickly, by them or by those who love them
+      const b = GW.talk.bond(st.id); b.aff = GW.clamp(b.aff - 8, -10, 10); b.trust = GW.clamp((b.trust || 0) - 7, -10, 10);
+      for (const q of st.relations || []) if (q.kind === "friend" || q.kind === "sweetheart") { const fb = GW.talk.bond(q.id); fb.aff = GW.clamp(fb.aff - 3, -10, 10); }
       GW.bonds.remember(st.id, "Accused {him} at the inquest into " + GW.cast.byId[c.victim].first + "'s death.");
       T.say(null, GW.say.gender(I.accuse.replace("{s}", st.full), st, "s"), () => T.say(PROVOST, (ok ? I.accuseLands : I.accuseFails).replace("{s}", st.first) + "  (Guile " + mine + ")", () => choices()));
       reweigh();
     }
     function verdict() {
-      settle(c);
+      settle(c); c.ruledDay = GW.state.day;
       const mine = api.score(c, "me"), top = api.suspects(c, 1)[0];
       c.score = mine;
       if (mine >= 60 && (!top || mine >= top.score)) {
@@ -1013,7 +1056,7 @@ GW.blood = (function () {
       T.offer(opts);
     }
     function decide(blamed) {
-      settle(c);
+      settle(c); c.ruledDay = GW.state.day;
       const mine = api.score(c, "me"), sk = GW.state.skills;
       let p = GW.clamp((100 - mine) / 90 + (sk.grace - 20) / 160 + GW.hearts.character(), 0.05, 0.85);           // the chance they let you go
       if (blamed) p = GW.clamp(p + (api.score(c, blamed.st.id) - 30) / 150 + (sk.guile - 20) / 200, 0.05, 0.85);

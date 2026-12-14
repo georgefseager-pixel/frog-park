@@ -150,10 +150,14 @@ GW.hearts = (function () {
   function alone(a) {
     const k = K(), s = S();
     k.mark(a, "alone");
-    k.speak(null, pick(L().alone), () => k.speak(a, pick(L().aloneSay), () => {
+    // like asking them to walk with you, but you're lovers: they come, and stay with you a good while
+    k.speak(null, GW.hearts.fill(pick(L().alone), a.st), () => k.speak(a, pick(L().aloneSay), () => {
       s.jealous = Math.max(0, s.jealous - 1);
       k.shift(a, 1, { trust: 1 });
-      k.back(a)();
+      k.end();
+      GW.people.follow(a, 150);
+      a.lured = { day: GW.state.day, seen: [] };
+      GW.ui.hint(GW.say.gender(a.st.first + " slips away with you. Lead {him} somewhere quiet.\nTalk to {him} to send {him} back.", a.st), 5);
     }));
   }
   function endIt(a) {

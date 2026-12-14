@@ -468,7 +468,9 @@
       nearestPerson = joinable ? null : GW.people.nearest(GW.player.pos, GW.player.yaw, seated ? 2.0 : 2.3);
       GW.people.focus = nearestPerson;
       nearest = null; let best = 1e9;
-      if (!nearestPerson && !joinable) for (const it of GW.world.interactables) {
+      // whoever is walking with you is always at your elbow: they don't stand between you and a door
+      const tagAlong = nearestPerson && nearestPerson.follow;
+      if ((!nearestPerson || tagAlong) && !joinable) for (const it of GW.world.interactables) {
         if (seated && it.action !== "study") continue;        // sat down, you can still open a book
         const d = Math.hypot(GW.player.pos.x - it.x, GW.player.pos.z - it.z);
         const k = it.body != null ? d - 2 : d;        // a body at your feet comes before the furniture
@@ -476,10 +478,12 @@
       }
       const metThem = nearestPerson && GW.talk.bond(nearestPerson.id).met;
       const seatNear = seated ? null : GW.seat.near(GW.player.pos);
-      let label = joinable ? joinable.label : nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : nearest ? GW.day.label(nearest) : null;
-      let alt = null;
+      const talkLabel = nearestPerson ? (metThem ? "Talk to " + nearestPerson.st.first : "Talk") : null;
+      const doorFirst = tagAlong && nearest;
+      let label = joinable ? joinable.label : doorFirst ? GW.day.label(nearest) : nearestPerson ? talkLabel : nearest ? GW.day.label(nearest) : null;
+      let alt = doorFirst ? talkLabel : null;
       if (seated) [label, alt] = GW.seat.labels(nearestPerson, nearest && GW.day.label(nearest));
-      else if (seatNear) { const sit = GW.day.mealtime() && GW.world.current.id === "hall" ? "Sit and eat" : "Sit"; if (label) alt = sit; else label = sit; }
+      else if (seatNear) { const sit = GW.day.mealtime() && GW.world.current.id === "hall" ? "Sit and eat" : "Sit"; if (label && !alt) alt = sit; else if (!label) label = sit; }
       // someone standing where an accident could happen to them (accidents.js)
       const acc = seated ? null : GW.accidents.prompt();
       if (acc) { if (label && !alt) alt = acc.label; else if (!label) label = acc.label; }
@@ -496,7 +500,7 @@
       else if (acc && doLabel === acc.label) { GW.ui.setAct(null); GW.ui.setAlt(null); acc.fn(); }
       else if (doLabel === "Sit" || doLabel === "Sit and eat") { GW.seat.sit(seatNear); if (doLabel === "Sit and eat") setTimeout(() => { if (mode === "play") GW.seat.eat(); }, 700); }
       else if (joinable) { GW.ui.setAct(null); GW.ui.setAlt(null); GW.day.startLesson(joinable.lesson); }
-      else if (nearestPerson) talkTo(nearestPerson);
+      else if (nearestPerson && (!doorFirst || doLabel === talkLabel)) talkTo(nearestPerson);
       else if (nearest) { GW.ui.setAct(null); GW.day.use(nearest); remember(); }
       if (GW.input.takeMenu() && mode === "play") openMenu();
       saveTimer += dt;

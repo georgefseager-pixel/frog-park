@@ -289,20 +289,20 @@ GW.say = (function () {
   // ---------- A manner of speaking ----------
   // a turn of phrase that belongs to their sort, put on a plain line now and then
   const MANNER = {
-    proud:     { pre: ["Naturally. ", "Hm. ", "As I'd expect. "], post: [" Remember who told you.", " Obviously.", " I don't say things twice."] },
-    cruel:     { pre: ["Oh, {you}. ", "Tch. ", "How sweet. "], post: [" Don't cry about it.", " Run along.", " I do so enjoy our talks."] },
-    kind:      { pre: ["Oh! ", "Here, listen. ", "Bless you. "], post: [" Are you eating enough?", " Mind yourself, won't you?", " I mean it kindly."] },
-    cunning:   { pre: ["Well, well. ", "Interesting. ", "Between us: "], post: [" You didn't hear it from me.", " Make of that what you like.", " That's worth knowing."] },
-    cheerful:  { pre: ["Ha! ", "Oh, good. ", "Listen, listen. "], post: [" Isn't it grand?", " Ha!", " Could be worse. Could be raining knives."] },
+    proud:     { pre: ["Hm. ", "Listen. ", "Mark this. "], post: [" Remember who told you.", " I don't say things twice."] },
+    cruel:     { pre: ["Oh, {you}. ", "Tch. ", "Well. "], post: [" Don't cry about it.", " Run along."] },
+    kind:      { pre: ["Oh! ", "Here, listen. ", "{you}, dear. "], post: [" Are you eating enough?", " Mind yourself, won't you?"] },
+    cunning:   { pre: ["Well, well. ", "Closer. ", "Between us: "], post: [" You didn't hear it from me."] },
+    cheerful:  { pre: ["Ha! ", "Oh, {you}. ", "Listen, listen. "], post: [" Ha!"] },
     timid:     { pre: ["Um. ", "I— ", "Sorry. "], post: [" Sorry.", " If that's all right.", " Please don't tell anyone I said."] },
-    ambitious: { pre: ["Right. ", "Quickly, then. ", "Let's be plain. "], post: [" Time's short.", " I've a board to climb.", " Everyone's counting, {you}."] },
-    pious:     { pre: ["Gods keep us. ", "By the Unseeing. ", "Hm. "], post: [" The gods see it.", " I'll pray on it.", " Gods willing."] },
-    reckless:  { pre: ["Ha— ", "Ha. ", "Go on, then. "], post: [" What's the worst that happens?", " Dare you.", " We might be dead by spring anyway."] },
-    bookish:   { pre: ["Strictly speaking, ", "Hm. ", "I read somewhere— "], post: [" There's precedent.", " It's in the Histories, if you look.", " Footnote: I may be wrong."] },
-    charming:  { pre: ["Darling. ", "Oh, you. ", "Now then. "], post: [" Don't frown, it ages you.", " You do bring out the best in me.", " Say you'll forgive me."] },
-    brooding:  { pre: ["… ", "Hm. ", "If you must. "], post: [" Not that it matters.", " I don't know why I bother.", " …Anyway."] },
-    honest:    { pre: ["Honestly? ", "Plainly: ", "I'll say it straight. "], post: [" That's the truth of it.", " I won't pretend otherwise.", " Take it or leave it."] },
-    watchful:  { pre: ["Quietly. ", "Hm. ", "Don't look round. "], post: [" Someone's listening.", " I notice things.", " Keep your voice down."] },
+    ambitious: { pre: ["Right. ", "Quickly, then. ", "Listen. "], post: [" Time's short."] },
+    pious:     { pre: ["Gods keep us. ", "By the Unseeing. ", "Hm. "], post: [" Gods willing."] },
+    reckless:  { pre: ["Ha. ", "Here. ", "Listen. "], post: [" Dare you.", " We might be dead by spring anyway."] },
+    bookish:   { pre: ["Hm. ", "Oh. ", "Wait— "], post: [" It's in the Histories, if you look."] },
+    charming:  { pre: ["Darling. ", "Now then. ", "{you}, sweet. "], post: [" Don't frown, it ages you."] },
+    brooding:  { pre: ["… ", "Hm. "], post: [" Not that it matters."] },
+    honest:    { pre: ["Plainly: ", "I'll say it straight. ", "Well. "], post: [" That's the truth of it."] },
+    watchful:  { pre: ["Quietly. ", "Hm. ", "Don't look round. "], post: [" Keep your voice down."] },
   };
   api.flavour = function (text, st) {
     if (/^[“"(]/.test(text) || text.length > 110 || text.length < 6) return text;
@@ -315,24 +315,24 @@ GW.say = (function () {
       const pre = M.pre[h % M.pre.length];
       return api.sub(pre, st) + (/[,:—] $/.test(pre) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
     }
-    if (roll >= 15 && roll < 28 && /[.!]$/.test(text)) return text + api.sub(M.post[(h >>> 3) % M.post.length], st);
+    // (no tags tacked on the end: "…I don't know why I bother." after any old line read as nonsense)
     return text;
   };
 
   GW.lines.say = {
     // ----- hello, by what they're like (cold / plain / warm) -----
     hello: {
-      proud:     { cold: ["You may speak. Briefly.", "{you}. I was enjoying the quiet."], plain: ["{you}. You're standing in my light.", "Ah. The other heir. One of the other heirs."], warm: ["{you}. Good. Someone worth the breath.", "There you are. I'd begun to think you'd found better company."] },
-      cruel:     { cold: ["Look what crawled over.", "Still breathing, {you}? Pity."], plain: ["{you}. Come to be entertaining?", "Oh good, a face I haven't tired of yet."], warm: ["There's my favourite victim. I mean friend.", "{you}! Come and be horrible about everyone with me."] },
+      proud:     { cold: ["You may speak. Briefly.", "{you}. I was enjoying the quiet."], plain: ["{you}. You're standing in my light.", "Ah. Another heir, come to look me over."], warm: ["{you}. Good. Someone worth the breath.", "There you are. I'd begun to think you'd found better company."] },
+      cruel:     { cold: ["Look what crawled over.", "Still breathing, {you}? Pity."], plain: ["{you}. Come to be entertaining?", "Oh good, a face I haven't tired of yet."], warm: ["There you are. I've had nobody worth being unkind with all day.", "{you}! Come and be horrible about everyone with me."] },
       kind:      { cold: ["Oh. Hello, {you}.", "I'd rather not, today, if it's the same to you."], plain: ["Hello, {you}. Have you eaten?", "Oh, hello! Are you keeping warm?"], warm: ["«pm»{you}! I've been looking out for you all morning.", "{you}! I've been looking out for you.", "There you are. I was getting worried."] },
       cunning:   { cold: ["{you}. What are you selling?", "I know what you want. The answer's no."], plain: ["{you}. What have you heard?", "Ah. And what does {you} want today?"], warm: ["{you}. Good. I've three things to tell you and two of them are true.", "Just who I wanted. Stand closer, this isn't for the cloister."] },
-      cheerful:  { cold: ["Oh. It's you. Well, the day can't all be good.", "{you}. I'm trying to be in a good mood. Don't."], plain: ["Morning, {you}! Or whatever it is!", "{you}! Nobody's died today. That I know of."], warm: ["«!dawn»{you}! Best thing I've seen since breakfast, and breakfast was grey.", "There you are! Come on, come on, I've news and none of it matters."] },
+      cheerful:  { cold: ["Oh. It's you. Well, the day can't all be good.", "{you}. I'm trying to be in a good mood. Don't."], plain: ["{you}! Come and walk with me a bit.", "{you}! I was hoping someone would come by."], warm: ["«!dawn»{you}! Best thing I've seen since breakfast, and breakfast was grey.", "There you are! Come on, come on, I've news and none of it matters."] },
       timid:     { cold: ["I— I haven't done anything.", "Please. I was just standing here."], plain: ["Oh! {you}. You startled me.", "H-hello, {you}."], warm: ["Oh, it's you. Good. I can breathe.", "{you}. Thank the gods. Will you stand here a while?"] },
       ambitious: { cold: ["{you}. I haven't time for you.", "If you've come to waste my time, don't."], plain: ["«d3»{you}. Seen the board?", "Quick, then. What is it?"], warm: ["{you}. Good. I want your eye on something.", "«d3»There you are. I've been thinking about the two of us and the board."] },
       pious:     { cold: ["The gods see what you do, {you}.", "«!dawn»I prayed for patience this morning. Don't try it."], plain: ["Gods keep you, {you}.", "«d2 !dawn»{you}. Were you at chapel? I didn't see you."], warm: ["«!dawn»Gods keep you, {you}. I asked them to, this morning.", "{you}. I lit a candle for you at chapel. I hope you don't mind."] },
       reckless:  { cold: ["{you}. Here for a fight? Say yes.", "Oh, it's you. Bored already."], plain: ["{you}! Do something stupid with me.", "There you are. Dare you to something. I'll think of what."], warm: ["{you}! Good, I was about to do something I'd regret alone.", "There you are! I've an idea. You'll hate it. Come on."] },
       bookish:   { cold: ["I'm reading.", "{you}. I've lost my place now."], plain: ["Hm? Oh. {you}. One moment— no, go on.", "{you}. Did you know this place has burned down twice?"], warm: ["{you}! I found something in the stacks. You have to hear it.", "Oh good, it's you. I've been saving a fact."] },
-      charming:  { cold: ["{you}. How brave of you to come over.", "Oh, {you}. And the day was going so nicely."], plain: ["{you}. You look almost rested. Who is she? Or he?", "Well, hello. Do sit. Or stand handsomely."], warm: ["{you}, darling. I've been starved for decent company.", "There you are. Everyone else here is furniture."] },
+      charming:  { cold: ["{you}. How brave of you to come over.", "Oh, {you}. And the day was going so nicely."], plain: ["{you}. You look almost rested. Who is she? Or he?", "Well, hello. Come and stand where I can see you."], warm: ["{you}, darling. I've been starved for decent company.", "There you are. Everyone else here is furniture."] },
       brooding:  { cold: ["What.", "Leave me to it, {you}."], plain: ["{you}. Still here, then.", "Hm. You."], warm: ["{you}. Stay a bit. I think too much when I'm on my own.", "You came. Good. I've not spoken to anyone all day."] },
       honest:    { cold: ["I don't like you, {you}. I'd rather say so than smile.", "Say what you came to say."], plain: ["{you}. Well met.", "Hello, {you}. No games today, I hope."], warm: ["{you}. I'm glad to see you, and I mean it.", "There you are. One honest face in the whole place."] },
       watchful:  { cold: ["I saw you coming from the far door.", "{you}. Third time you've passed me today."], plain: ["{you}. You've changed your boots.", "I thought that was your step."], warm: ["{you}. I kept the corner for us. Nobody can come up behind it.", "Good. Stand here. You can see both doors."] },
@@ -368,7 +368,7 @@ GW.say = (function () {
         cold: ["{you}. What have you done now?", "I had another note about you. I've stopped reading them.", "Don't talk. Just tell me how bad it is."],
         plain: ["{you}. You've mud on your hem. Fix it before a master sees.", "Eat something. You look like a famine.", "«held»Well? Lessons attended? Enemies made? In that order.", "Well? Enemies made yet? Friends? In that order."],
         warm: ["{you}. Come here, let me look at you. Still in one piece. Good.", "I told your father I'd see you through the year. I mean to.", "You've grown into this place faster than I have. Don't tell the others I said."],
-        small: ["When I was your age— I am nearly your age. It doesn't feel it.", "Your father wrote to me, you know, not to you. He wants me to tell him how you're getting on.", "I've buried one cousin already, the year of the fever. I'm not minded to bury another.", "The trick with the proctors is to be boring. Same route, same time, every day, and they stop looking at you."],
+        small: ["I'm barely older than you. It doesn't feel that way, here.", "Your father wrote to me, you know, not to you. He wants me to tell him how you're getting on.", "I've buried one cousin already, the year of the fever. I'm not minded to bury another.", "The trick with the proctors is to be boring. Same route, same time, every day, and they stop looking at you."],
         bye: ["Go on. And wear a scarf.", "Don't make me write home, {you}."],
       },
       stray: {
@@ -397,7 +397,7 @@ GW.say = (function () {
       hall: ["It echoes in here. They can hear you at the far end.", "«few»I don't like this hall when it's empty. It's too big.", "Everyone in here is listening to everyone else. Have you noticed?"],
       school: ["«!lesson»Not in here. The masters come back early sometimes.", "«lesson»Not in here. The master's got eyes in the back of his head.", "I'm trying to finish this before the bell. Go on, though."],
       dorm: ["Not in the corridor. The walls are paper.", "If you're here to borrow something, I've nothing left to lend."],
-      dawn: ["It's too early to have opinions.", "Have they rung breakfast? I didn't sleep.", "Look at that sky. Like a bruise."],
+      dawn: ["Too early for talk. Go on, though.", "Have they rung breakfast? I didn't sleep.", "Look at that sky. Like a bruise."],
       night: ["It's late. Be quick, before the bell.", "«out»The lamps are down. I don't like the quad after dark.", "«!out»It's gone quiet. I don't like this place after dark."],
       death: ["You've heard about {ofirst}? Everyone has by now.", "They carried {ofirst} out under a sheet. I saw the hand.", "Nobody's said {ofirst}'s name all day. Have you noticed?", "I keep looking at {ofirst}'s place on the bench."],
       watched: ["«out»Not so loud. There's a mask at the end of the cloister.", "«!out»Not so loud. There's a mask by the door.", "Smile. We're being looked at."],
@@ -441,7 +441,7 @@ GW.say = (function () {
         any: ["«!kin»“Did your house pay extra for that face, or was it a gift?”", "«kin»“Did the family pay extra for that face, or was it a gift?”", "“Careful. If you think any harder, the proctors will smell smoke.”", "“I've met cleverer horses. Kinder ones too.”",
           "“They sent you to represent the house? Was the dog busy?”", "“I'd insult your wits, but I see you've come unarmed.”", "“You've the look of someone who's just remembered their own name.”",
           "“Do you practise that expression, or is it how the face fell?”", "«!kin»“I hear your family motto is ‘Sorry about {first}’.”", "“You walk like a man carrying his own coffin.”",
-          "«!kin»“House {house} must be so proud. Or so I assume; none of them will say.”", "«kin»“The family must be so proud of you. Or so I assume; nobody at home will say.”", "“Don't frown. You'll confuse the two thoughts you've got.”", "“Every year needs someone to come last. Thank you for your service.”"],
+          "«!kin»“House {house} must be so proud. Or so I assume; none of them will say.”", "«kin»“The family must be so proud of you. Or so I assume; nobody at home will say.”", "“Don't frown. You'll confuse the two thoughts you've got.”", "“Every year needs someone to come last. You've spared the rest of us.”"],
         trait: {
           proud: ["“All that pride, and all you've got is your grandfather's name.”", "“Chin any higher and you'll drown when it rains.”"],
           cruel: ["“You pull wings off flies because the flies are the only ones who can't leave.”", "“Everyone's afraid of you and nobody likes you. Not one person.”"],
@@ -552,8 +552,8 @@ GW.say = (function () {
     },
     reply: {
       courteous: ["“I hadn't heard that. Thank you for telling me.”", "“How interesting. Do go on.”", "“You're well informed. I'm grateful for it.”", "“I'd not have known that without you.”"],
-      charming: ["“You tell it better than anyone. Go on.”", "“Ha! Say that again, I want to remember it.”", "“Only you could make this place sound amusing.”", "“I could listen to you complain all day.”"],
-      blunt: ["“That's this place for you.”", "“Sounds about right.”", "“Then do something about it.”", "“Could be worse. Probably will be.”"],
+      charming: ["“You tell it better than anyone. Go on.”", "“Ha! Say that again, I want to remember it.”", "“Go on. I like hearing you talk.”", "“I could listen to you all day.”"],
+      blunt: ["“That's this place for you.”", "“Sounds about right.”", "“I'd not be surprised.”", "“Nothing here surprises me now.”"],
       cold: ["“Is that so.”", "“And?”", "“Why are you telling me?”", "“Hm.”"],
     },
     bye: {
@@ -572,17 +572,17 @@ GW.say = (function () {
       stranger: ["Who's this? Oh, the fifth Halloran.", "Is this the new one?"],
     },
     audience: {
-      flatterGood: ["Gods, get a room, the pair of you.", "Nobody ever says that about me.", "It's true, though. I'll give you that."],
+      flatterGood: ["Listen to it. I'll be sick.", "Nobody ever says that about me.", "It's true, though. I'll give you that."],
       flatterBad: ["Ha. Smooth.", "Did you hear that? Shameless.", "Butter wouldn't melt."],
       mockLaugh: ["Ha! Oh, that's cruel.", "{you} has you there.", "I'm writing that down."],
       mockAngry: ["That was uncalled for, {you}.", "Say that to me and see what happens.", "Leave {ofirst} alone."],
       threatScared: ["I— I didn't hear anything. I wasn't listening.", "Gods. {you}.", "I should go."],
       threatAngry: ["Touch {ofirst} and you answer to both of us.", "We all heard that, {you}. All of us."],
       flirt: ["Oh, spare us.", "Should I leave? I feel I should leave.", "Well, well, well."],
-      confide: ["I didn't hear that. I absolutely heard that.", "Should you be saying that in front of me?"],
+      confide: ["I'll pretend I didn't hear that.", "Should you be saying that in front of me?"],
       story: {
         good: ["Ha! No. You didn't.", "Tell the bit about the mask again.", "That's the best thing I've heard since I got here."],
-        bad: ["…Was that the end?", "I think you had to be there.", "Hm."],
+        bad: ["…Was that the end?", "I don't see what's funny.", "Hm."],
       },
     },
     // while you read in the library
@@ -624,6 +624,14 @@ GW.say = (function () {
         refused: ["Oh. All right.", "No? Fine. I'll ask someone else.", "I'd have done it for you."],
       },
     },
+    // sending someone away
+    shoo: {
+      ask: ["“Would you give me the place to myself for a while? I'll explain another time.”", "“Do me a kindness and go somewhere else for an hour?”"],
+      askYes: ["“Mysterious. All right. You owe me the story.”", "“Say no more. I was going anyway.”", "“Fine. Don't do anything I'd have to lie about.”"],
+      tell: ["“Find somewhere else to be.”", "“Go. Now. Don't make me say it twice.”", "“You're not wanted here. Clear off.”"],
+      goes: ["…Fine. I'm going.", "I'll remember this.", "Gods, all right. You only had to ask. You didn't ask."],
+      stays: ["Make me.", "I was here first. You clear off.", "Is that meant to frighten me?"],
+    },
     // the doors along the dormitory corridor
     door: {
       plantAsk: "{first}'s door. The gap under it is wide enough. When the proctors search, this is where they'll find the knife.",
@@ -651,6 +659,15 @@ GW.say = (function () {
         ran: "You're out and down the corridor before {first} finds the candle. {He} knows who it was.",
         loverWake: "You sit on the edge of the bed and say {first}'s name. {He} opens {his} eyes, and smiles.",
         loverSay: ["You came. Shut the door.", "I hoped it was you."],
+        // knocking softly at night, to fetch them out
+        knockNone: ["You knock twice, softly. Nothing. Asleep, or pretending.", "You tap at the wood and wait. The breathing inside doesn't change."],
+        knockOpen: "A bolt slides. The door opens a hand's width, and {first} looks out at you in the dark.",
+        knockSay: { warm: ["{you}? What is it? Is something wrong?", "It's late. What's happened?"], plain: ["What do you want? It's past curfew.", "Do you know what time it is?"], cold: ["Go away, {you}.", "Whatever it is, it can wait for the bell."] },
+        comeAsk: "You ask, quietly, if {he}'ll come out with you for a while.",
+        comeYes: ["…Wait. Let me find my shoes.", "Gods help me. All right. Not long.", "If a proctor finds us, I'm blaming you."],
+        comeNo: ["No. Go to bed, {you}.", "Out there, after curfew? No. Goodnight.", "Not tonight. Not with you."],
+        comeHard: ["Are you mad? Go away before someone hears you.", "Knock on my door again at night and I'll tell the proctors."],
+        knockSeen: "Halfway through your second knock, a lantern turns into the corridor.",
         pickWoke: "Something inside creaks. A voice, sleepy, frightened: “Who's there?” You go, fast.",
       },
       locked: "{first}'s door. Locked, and {first} is out. You have your picks.",
@@ -729,6 +746,12 @@ GW.say = (function () {
         bad: ["Is that the end of it?", "I don't follow.", "Hm."],
       },
       askTalk: ["You ask what they've all been talking about.", "You ask what you've walked into the middle of.", "You ask what the talk is today."],
+      // the next one answering what the first said, rather than starting on something else
+      talkBack: {
+        warm: ["Ha. Don't get {o} started.", "That's true, that. I'd noticed.", "{o}'s right, for once.", "Mm. I said the same last night."],
+        plain: ["Is that so.", "Hm. I'd heard different.", "If you say so, {o}.", "Mm."],
+        cold: ["Gods, {o}, not this again.", "Nobody cares, {o}.", "You say that every day.", "That's not what happened and you know it."],
+      },
       toast: ["You lift your cup to everyone at the table.", "You raise your cup: to the table, and another year alive."],
       toastTake: {
         warm: ["To the table.", "I'll drink to that.", "And to you, {you}.", "Another year."],
@@ -738,8 +761,8 @@ GW.say = (function () {
     with: {
       taunt: ["Go on. Say it to {me:his} face.", "This should be good.", "Tell {me:him} what you told me."],
       invite: ["We've been looking all over for you.", "Told you {me:he}'d be here."],
-      introduce: ["This is the one I was telling you about.", "Go on, say hello. {me:He} doesn't bite. Much."],
-      court: ["I'll… be over there. Not listening.", "Don't mind me."],
+      introduce: ["This is the one I was telling you about.", "Go on, say hello. {me:He}'s all right."],
+      court: ["I'll leave you to it.", "Don't mind me."],
     },
     story: ["You tell {him} about the time a goat got into the chapel at home during your grandmother's funeral, and who it ate.", "You tell {him} what you saw the Dancing Master do when he thought the hall was empty.", "You tell {him} the one about the proctor, the well and the {H:thornwick} heir's left boot.", "You tell {him} how your father lost a horse at cards and won it back by cheating worse.", "You tell {him} what the cook said to the Provost. With voices."],
 
@@ -806,7 +829,7 @@ GW.say = (function () {
       yes: ["Agreed. I was in bed. So were you.", "Never saw you. Never saw me. Go carefully.", "Done. And if either of us is caught, we were alone."],
       no: ["I don't lie to the proctors, {you}. Not even for myself.", "If they ask me, I'll tell them. I'm sorry. I'd expect you to do the same."],
       threat: "“I could tell the proctors you were out. One word from me.”",
-      cowed: ["Don't. Please. What do you want?", "You wouldn't. …You would. All right. I owe you. Is that what you want to hear?"],
+      cowed: ["Don't. Please. What do you want?", "You'd do it, too. All right. I owe you. Is that what you want to hear?"],
       defy: ["And explain how you saw me? You were out too, {you}.", "Go on, then. We'll hang side by side."],
     },
   };
@@ -828,7 +851,7 @@ GW.say = (function () {
       tell: ["I owe more than my allowance for the whole year. To three people.", "One of them's offered to forgive it. If I do a thing for them. They haven't said what.", "They said what. I'm to leave a door unlatched, one night, and not ask why. I said yes. Gods forgive me, I said yes. I don't even know whose door."] },
     { tag: "the face at the window", hint: ["Do you ever see someone at the bell-tower window? At night? There's no stair up there. I checked.", "I'm not sleeping. I keep watching the tower."],
       tell: ["It's a first-year. I'm sure of it. In our colours. But I don't know the face.", "I counted us at breakfast and got {nliving}. Then I counted the beds, and there's one more.", "I asked the Archivist who had the fortieth bed. He looked at me a long time and said: ‘Last year? Or this?’ I've stopped asking."] },
-    { tag: "the poem", hint: ["If you found a piece of paper with verses on it, you'd give it back unread. Wouldn't you.", "I've lost a page. It's nothing. Well, it's private."],
+    { tag: "the poem", hint: ["If you found a piece of paper with verses on it, you'd give it back unread. Wouldn't you.", "I've lost a page. It's private. That's all I'll say."],
       tell: ["I write. Poems. It's not a thing an heir does.", "They're about someone here. If they're found, we'll both be laughed out of the year.", "I've burned them. All but one. I've sewn it into my hem. If I die here, {you}, cut it out before they send the robe home."] },
     { tag: "their brother", hint: ["My brother was here, three years ago. He didn't come home. They sent his boots.", "I've been looking for a name on the Tally Stone. Low down. Scratched out."],
       tell: ["They said a fever. I asked in the infirmary, and there was no fever that year.", "I found his mark carved under a desk in the schoolroom. And another name next to it, crossed through.", "The other name is a master's. One who still teaches here. I sit in his lesson every week and he calls me by my brother's name, and smiles."] },

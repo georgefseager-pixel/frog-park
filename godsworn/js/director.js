@@ -59,7 +59,7 @@ GW.director = (function () {
     S().queue.push({ kind, data: data || {}, at: t, until: t + (life || 24 * 60) });
   };
   // for events.js
-  api.kit = { face: (w, t) => face(w, t), done: () => done(), news: (t, ids) => news(t, ids), fill: (t, st, o) => fill(t, st, o), speaker: (st) => speaker(st), met: () => met(), alive, by, bond, pick, clamp };
+  api.kit = { face: (w, t) => face(w, t), done: () => done(), away: (m) => away(m), news: (t, ids) => news(t, ids), fill: (t, st, o) => fill(t, st, o), speaker: (st) => speaker(st), met: () => met(), alive, by, bond, pick, clamp };
   api.funeral = function (victim, caseId) { if (S()) S().funerals.push({ victim, caseId, due: GW.state.day + 1 }); };
   const cool = (kind, days) => !(S().last[kind] !== undefined && GW.state.day - S().last[kind] < days);
 
