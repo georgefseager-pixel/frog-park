@@ -221,6 +221,12 @@ const act = {
   speedo: () => { showSpeed = !showSpeed; perfEl.hidden = !showSpeed; },
   speedOn: () => showSpeed,
   buzzOn: () => buzzing(),
+  hints: () => {
+    hintsOn = !hintsOn;
+    try { localStorage.setItem('froggy-hints', hintsOn ? '1' : '0'); } catch { /* ignore */ }
+    if (hintsOn) { hintSeen.clear(); hintGapUntil = 0; } else setHint('');
+  },
+  hintsOn: () => hintsOn,
   canBuzz,
   // A copy of the town as a file, to keep or to move to another phone.
   exportTown: async () => {
@@ -297,6 +303,16 @@ const firstHints = [
 let hintStep = 0;
 let hintText = '';
 let hintWait = 0;
+// A hint shows for a few seconds, then gets out of the way. The same one only comes back
+// a couple of minutes later if it still matters, and after one goes there is a pause before
+// the next (unless rabbits are coming, or a frog is leaving). Tapping a hint puts it away.
+const HINT_FOR = 9, HINT_GUIDE_FOR = 16, HINT_GAP = 25, HINT_AGAIN = 120;
+let hintClock = 0, hintShownAt = 0, hintGapUntil = 0;
+const hintSeen = new Map();
+const hintKey = (t) => t.replace(/\d+/g, '#');
+const urgent = (t) => /^Rabbits|is leaving!/.test(t);
+let hintsOn = true;
+try { hintsOn = localStorage.getItem('froggy-hints') !== '0'; } catch { /* storage can be blocked */ }
 function did(what) {
   if (hintStep < firstHints.length && firstHints[hintStep][0] === what) {
     hintStep++;
@@ -304,16 +320,36 @@ function did(what) {
   }
 }
 function updateHint(dt) {
+  hintClock += dt;
   if (hintWait > 0) { hintWait -= dt; setHint(''); return; }
-  let text = '';
-  if (plan) text = '';
+  let text = '', guide = false;
+  if (plan || !hintsOn) text = '';
   else if (speed === 0) text = 'Paused. Tap play to carry on';
-  else if (!saved && hintStep < firstHints.length && sim.time < 120) text = firstHints[hintStep][1];
+  else if (!saved && hintStep < firstHints.length && sim.time < 120) { text = firstHints[hintStep][1]; guide = true; }
   else text = ui.advice() || '';
+  if (text && text === hintText) {
+    if (hintClock - hintShownAt > (guide ? HINT_GUIDE_FOR : HINT_FOR)) putHintAway();
+    return;
+  }
+  if (text) {
+    const seen = hintSeen.get(hintKey(text));
+    if (seen !== undefined && hintClock - seen < HINT_AGAIN) text = '';
+    else if (hintClock < hintGapUntil && !urgent(text)) text = '';
+  }
+  if (text) hintShownAt = hintClock;
   setHint(text);
 }
+function putHintAway() {
+  if (!hintText) return;
+  hintSeen.set(hintKey(hintText), hintClock);
+  hintGapUntil = hintClock + HINT_GAP;
+  setHint('');
+}
+hintEl.addEventListener('click', putHintAway);
 function setHint(text) {
   if (text === hintText) return;
+  // One hint giving way to another counts as seen.
+  if (hintText) hintSeen.set(hintKey(hintText), hintClock);
   hintText = text;
   if (text) hintEl.textContent = text;
   hintEl.classList.toggle('show', !!text);

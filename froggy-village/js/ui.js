@@ -2,7 +2,7 @@
 // and asks `act` (in main.js) to change things; it holds no game rules of its own.
 import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, SIZES, ENLARGE, nextSize, unlocked, sizeFor, rect } from './town.js';
 import { MILESTONES, growBlock, enlargeBlock, bookCount, BOOK_SIZE, coatName, living as livingFrogs } from './progress.js';
-import { COATS, PATTERNS, css } from './coats.js';
+import { COATS, PATTERNS } from './coats.js';
 import { moodWord, skillLevel, asleep } from './life.js';
 import { TRAITS, friendsOf, socialWords } from './social.js';
 import { named, faceIcon } from './faces.js';
@@ -11,7 +11,7 @@ import {
 } from './lives.js';
 import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
 import { RABBITS, active, hasBell } from './rabbits.js';
-import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS } from './seasons.js';
+import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS, yearOf } from './seasons.js';
 import { levelOf } from './levels.js';
 
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
@@ -23,6 +23,31 @@ const HOW = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+const BACK = '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>';
+// Each milestone's medal: its picture and the colour of its kind.
+const BADGE = {
+  home: ['b-house', 'town'], farm: ['b-farm', 'town'], couple: ['i-heart', 'life'], eggs: ['i-egg', 'life'],
+  hatch: ['i-tadpole', 'life'], hamlet: ['b-stump', 'town'], grownup: ['i-sprout', 'life'], rabbit: ['i-rabbit', 'raid'],
+  raid: ['b-guard', 'raid'], winter: ['i-snow', 'season'], village: ['b-lantern', 'town'], gens: ['i-gens', 'life'],
+  rare: ['i-gem', 'book'], colours: ['i-rainbow', 'book'], old: ['i-cake', 'life'], town: ['i-crown', 'town'],
+  golden: ['gold', 'book'], fifty: ['50', 'life'], pretty: ['b-flowers', 'town'],
+};
+const FAMILIES = [['green', 'Greens'], ['warm', 'Yellows and oranges'], ['red', 'Reds and pinks'], ['purple', 'Purples'], ['blue', 'Blues'], ['plain', 'Browns, greys and white']];
+const SEASON_ICON = { spring: 'i-sprout', summer: 'i-sun', autumn: 'i-leaf', winter: 'i-snow' };
+// How each kind of chronicle entry looks: its picture and its colour.
+const KIND_LOOK = {
+  found: ['i-flag', 'town'], arrive: ['i-door', 'town'], grow: ['b-stump', 'town'], milestone: ['i-star', 'gold'], quiet: ['i-moon', 'sad'],
+  love: ['i-heart', 'life'], eggs: ['i-egg', 'life'], birth: ['i-tadpole', 'life'], grown: ['i-sprout', 'life'],
+  death: ['i-grave', 'sad'], grave: ['i-grave', 'sad'], lost: ['i-grave', 'sad'], left: ['i-leave', 'sad'], raid: ['i-rabbit', 'raid'],
+};
+const CHRON_FILTERS = {
+  all: ['All', null],
+  family: ['Family', ['love', 'eggs', 'birth', 'grown']],
+  town: ['Town', ['found', 'arrive', 'grow', 'milestone', 'quiet']],
+  sad: ['Farewells', ['death', 'grave', 'lost', 'left']],
+  raids: ['Raids', ['raid']],
+};
 const icon = (name, cls = '') => `<svg class="${cls}"><use href="#${name}"/></svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -110,6 +135,7 @@ export class UI {
       case 'sound': this.act.sound(); break;
       case 'music': this.act.music(); break;
       case 'buzz': this.act.buzz(); break;
+      case 'hints': this.act.hints(); break;
       case 'export': this.act.exportTown(); break;
       case 'import': if (sure('import')) { this.pickFile(); } break;
       case 'new': if (sure('new')) this.act.newTown(); break;
@@ -122,6 +148,7 @@ export class UI {
       case 'milestones': this.show({ type: 'milestones' }); return;
       case 'book': this.show({ type: 'book' }); return;
       case 'help': this.show({ type: 'help' }); return;
+      case 'chron': this.chronFilter = arg; this.fresh(); break;
       case 'grow': this.act.growTown(); break;
       case 'enlarge': this.act.enlarge(o.id); break;
       case 'back': this.show({ type: 'menu' }); return;
@@ -139,9 +166,19 @@ export class UI {
     this.sheet.style.animation = 'none';
     void this.sheet.offsetWidth;
     this.sheet.style.animation = '';
+    this.sheet.classList.toggle('tall', ['milestones', 'book', 'chronicle'].includes(what.type));
+    this.sheet.scrollTop = 0;
+    this.fresh();
     document.body.classList.add('sheet');
     this.refresh();
     this.act.opened?.(what);
+  }
+
+  // The keepsake pages pop in, one piece after another, when they open; not every time they redraw.
+  fresh() {
+    this.sheet.classList.add('fresh');
+    clearTimeout(this.freshTimer);
+    this.freshTimer = setTimeout(() => this.sheet.classList.remove('fresh'), 1100);
   }
 
   close() {
@@ -211,7 +248,7 @@ export class UI {
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
       <button class="btn wide" type="button" data-do="help">How to play</button>
       <h3>Settings</h3>
-      <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}</div>
+      <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}${on(this.act.hintsOn(), 'Hints', 'hints')}</div>
       <h3>Towns</h3>
       <p class="note">Town ${this.act.slot()}, ${levelOf(this.sim).name.toLowerCase()}. Saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="towns">Your towns</button>
@@ -363,51 +400,123 @@ export class UI {
       </dl>`;
   }
 
-  // Everything that has happened to the town, newest first.
+  // ---- the keepsake pages: milestones, the frog book and the chronicle ----
+
+  // A page's banner: a big picture, a title, a cheery line and how far along the town is.
+  hero(pic, title, line, extra = '') {
+    return `<div class="hero kp" style="--i:0">${pic}<div class="hero-text"><b>${title}</b><small>${line}</small>${extra}</div></div>`;
+  }
+
   milestones() {
     const done = this.sim.progress.milestones;
-    const rows = MILESTONES.map((m) => `<li class="${done[m.id] ? 'done' : ''}">${done[m.id] ? icon('i-star', 'tick') : '<i class="todo"></i>'}<div><b>${m.name}</b><small>${done[m.id] ? `Day ${done[m.id]}. ` : ''}${m.about}</small></div></li>`).join('');
-    return `${this.head('Milestones', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}<ul class="goals">${rows}</ul>`;
+    const met = MILESTONES.filter((m) => done[m.id]).length, all = MILESTONES.length;
+    const f = met / all;
+    const line = met === all ? 'Every last one. A legendary frog town!'
+      : f >= 0.75 ? 'Nearly there. Just a few to go!'
+        : f >= 0.5 ? 'Look how far the town has come!'
+          : f >= 0.25 ? 'The town is finding its feet. All four of them.'
+            : met ? 'A good start. The frogs are proud of you.' : 'Every great town starts with one little frog.';
+    const ring = `<div class="ring" style="--p:${Math.round(f * 100)}">${icon('i-star')}<span><b>${met}</b>/${all}</span></div>`;
+    const next = MILESTONES.find((m) => !done[m.id]);
+    const up = next ? `<div class="next kp cat-${BADGE[next.id][1]}" style="--i:1">${this.medal(next, false)}<div><span class="up">Up next</span><b>${next.name}</b><small>${next.about}</small></div></div>` : '';
+    const cards = MILESTONES.map((m, k) => {
+      const got = !!done[m.id];
+      return `<li class="badge kp cat-${BADGE[m.id][1]} ${got ? 'got' : 'todo'}" style="--i:${Math.min(k + 2, 18)}">${this.medal(m, got)}
+        <b>${m.name}</b><small>${m.about}</small>${got ? `<span class="ribbon">Day ${done[m.id]}</span>` : ''}</li>`;
+    }).join('');
+    return `${this.head('Milestones', BACK)}
+      ${this.hero(ring, `${met} of ${all} milestones`, line)}${up}
+      <ul class="badges">${cards}</ul>`;
+  }
+
+  // A round medal with a little picture of what the milestone is about.
+  medal(m, got) {
+    const pic = BADGE[m.id][0];
+    let inner;
+    if (pic === 'gold') inner = `<img src="${faceIcon({ ...RARE.golden, pattern: 'plain' })}" alt="">`;
+    else if (pic === '50') inner = '<em>50</em>';
+    else inner = icon(pic);
+    return `<span class="medal">${inner}${got ? icon('i-check', 'won') : '<i class="lock">?</i>'}</span>`;
   }
 
   book() {
     const B = this.sim.progress.book, n = bookCount(this.sim);
-    const swatch = (c) => (B.coats[c.name]
-      ? `<li><i style="background:${css([c.h, c.s, c.l])}"></i>${c.name}</li>`
-      : '<li class="unseen"><i></i>?</li>');
-    const fams = [['green', 'Greens'], ['warm', 'Yellows and oranges'], ['red', 'Reds and pinks'], ['purple', 'Purples'], ['blue', 'Blues'], ['plain', 'Browns, greys and white']];
-    let html = '';
-    for (const [fam, title] of fams) html += `<h3>${title}</h3><ul class="swatches">${COATS.filter((c) => c.fam === fam).map(swatch).join('')}</ul>`;
-    html += `<h3>Patterns</h3><ul class="swatches words">${PATTERNS.map((p) => (B.patterns[p] ? `<li>${cap1(p)}</li>` : '<li class="unseen">?</li>')).join('')}</ul>`;
-    html += `<h3>Rare frogs</h3><ul class="swatches">${Object.entries(RARE).map(([id, r]) => (B.rare[id] ? `<li><i class="rare ${id}" style="background:${css([r.hue, r.sat, r.light])}"></i>${r.name}</li>` : '<li class="unseen"><i></i>?</li>')).join('')}</ul>`;
-    return `${this.head('The frog book', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}
-      <p class="sub">Every colour, pattern and rare kind of frog the town has ever had: ${n.coats} of ${BOOK_SIZE.coats} colours, ${n.patterns} of ${BOOK_SIZE.patterns} patterns and ${n.rare} of ${BOOK_SIZE.rare} rare kinds. New colours come from matchmaking, from newcomers, and now and then a surprise.</p>${html}`;
+    const have = n.coats + n.patterns + n.rare, total = BOOK_SIZE.coats + BOOK_SIZE.patterns + BOOK_SIZE.rare;
+    const tilt = (k) => [-4, 3, -2, 4, -3, 2, -1][k % 7];
+    let k = 0;
+    const sticker = (got, face, name, day, extra = '') => {
+      const i = Math.min(++k, 24);
+      return got
+        ? `<li class="sticker kp ${extra}" style="--r:${tilt(k)}deg;--i:${i}"><img src="${faceIcon(face)}" alt=""><b>${esc(name)}</b><small>Day ${day}</small></li>`
+        : `<li class="sticker kp unseen ${extra}" style="--r:${tilt(k)}deg;--i:${i}"><img src="${faceIcon(face)}" alt=""><i>?</i><b>${extra ? esc(name) : '???'}</b></li>`;
+    };
+    const page = (cls, title, got, of, stickers) => `<section class="page ${cls}">
+      <h3><span>${title}</span><em>${got}/${of}</em></h3><ul class="stickers">${stickers}</ul></section>`;
+    let pages = '';
+    for (const [fam, title] of FAMILIES) {
+      const coats = COATS.filter((c) => c.fam === fam);
+      const got = coats.filter((c) => B.coats[c.name]).length;
+      pages += page(`fam-${fam}`, title, got, coats.length,
+        coats.map((c) => sticker(B.coats[c.name], { hue: c.h, sat: c.s, light: c.l, pattern: 'plain' }, c.name, B.coats[c.name])).join(''));
+    }
+    pages += page('fam-pattern', 'Patterns', n.patterns, BOOK_SIZE.patterns,
+      PATTERNS.map((p) => sticker(B.patterns[p], { hue: 104, sat: 60, light: 47, pattern: p }, cap1(p), B.patterns[p])).join(''));
+    pages += page('fam-rare', 'Rare frogs', n.rare, BOOK_SIZE.rare,
+      Object.entries(RARE).map(([id, r]) => sticker(B.rare[id], { ...r, pattern: 'plain' }, r.name, B.rare[id], 'shiny')).join(''));
+    const line = have === total ? 'Every frog there is. The book is full!'
+      : have >= total * 0.66 ? 'A splendid collection. Only the rarest are missing.'
+        : have >= total * 0.33 ? 'Pages are filling up nicely.' : 'Lots of pages still to fill.';
+    const bar = `<i class="bar"><b style="width:${Math.round((have / total) * 100)}%"></b></i>
+      <span class="chips"><span>${n.coats}/${BOOK_SIZE.coats} colours</span><span>${n.patterns}/${BOOK_SIZE.patterns} patterns</span><span>${n.rare}/${BOOK_SIZE.rare} rare</span></span>`;
+    const cover = `<img class="cover" src="${faceIcon({ hue: 104, sat: 60, light: 47, pattern: 'spots' })}" alt="">`;
+    return `${this.head('The frog book', BACK)}
+      ${this.hero(cover, `${have} of ${total} frogs found`, line, bar)}
+      <p class="tip kp" style="--i:1">New colours come from matchmaking, from newcomers, and now and then a happy surprise.</p>${pages}`;
   }
 
   chronicle() {
-    const sim = this.sim;
-    let day = null, html = '';
-    const list = [...sim.chronicle].reverse().slice(0, 150);
+    const sim = this.sim, day0 = sim.town.day;
+    const filter = CHRON_FILTERS[this.chronFilter] ? this.chronFilter : 'all';
+    const keep = CHRON_FILTERS[filter][1];
+    const list = [...sim.chronicle].reverse().filter((c) => !keep || keep.includes(c.kind)).slice(0, 150);
+    let day = null, season = null, html = '', i = 1;
     for (let k = 0; k < list.length; k++) {
       const c = list[k];
-      if (c.day !== day) { day = c.day; html += `<h3>Day ${day}</h3>`; }
+      const s = `${seasonOf(c.day)} ${yearOf(c.day)}`;
+      if (s !== season) {
+        season = s;
+        const sn = seasonOf(c.day);
+        html += `<div class="season kp s-${sn}" style="--i:${Math.min(i++, 16)}">${icon(SEASON_ICON[sn])}<b>${cap1(sn)}</b><small>Year ${yearOf(c.day)}</small></div>`;
+      }
+      if (c.day !== day) { day = c.day; html += `<h3 class="day s-${seasonOf(c.day)}"><span>Day ${day}</span>${day === day0 ? '<em>Today</em>' : ''}</h3>`; }
+      let text;
       // Frogs growing up on the same day share a line.
       if (c.kind === 'grown') {
         const ids = [c.ids[0]];
         while (list[k + 1]?.kind === 'grown' && list[k + 1].day === c.day) ids.push(list[++k].ids[0]);
         const who = ids.map((id) => sim.frogs[id]).filter(Boolean).map((f) => this.link(f));
-        html += `<p class="event grown">${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0] || '?'} grew up.</p>`;
-        continue;
+        text = `${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0] || '?'} grew up.`;
+      } else {
+        text = esc(c.text).replace(/\{(\d+)\}/g, (_, n) => { const f = sim.frogs[c.ids[n]]; return f ? this.link(f) : '?'; });
       }
-      const text = esc(c.text).replace(/\{(\d+)\}/g, (_, i) => { const f = sim.frogs[c.ids[i]]; return f ? this.link(f) : '?'; });
-      html += `<p class="event ${c.kind}">${text}</p>`;
+      const [pic, tone] = KIND_LOOK[c.kind] || ['i-note', 'town'];
+      html += `<div class="ev kp t-${tone} k-${c.kind}" style="--i:${Math.min(i++, 16)}"><i class="bub">${icon(pic)}</i><p>${text}</p></div>`;
     }
     const living = sim.frogs.filter((f) => !f.dead);
     const gens = living.length ? Math.max(...living.map((f) => f.gen || 1)) : 0;
     const left = sim.frogs.filter((f) => f.dead && f.dead.cause === 'left').length;
-    return `${this.head('Town chronicle', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}
-      <p class="sub">${cap1(seasonOf(sim.town.day))} of year ${Math.floor((sim.town.day - 1) / (SEASON_DAYS * 4)) + 1}. ${living.length} frogs living, ${sim.frogs.length - living.length - left} ${sim.frogs.length - living.length - left === 1 ? 'has' : 'have'} died${left ? `, ${left} left town` : ''}. Generation ${gens} is the youngest.</p>
-      <div class="chron">${html || '<p>Nothing has happened yet.</p>'}</div>`;
+    const died = sim.frogs.length - living.length - left;
+    const sn = seasonOf(day0);
+    const stats = `<span class="chips">
+      <span>${icon('i-heart')}${living.length} living</span>
+      ${died ? `<span>${icon('i-grave')}${died} remembered</span>` : ''}${left ? `
+      <span>${icon('i-leave')}${left} moved on</span>` : ''}
+      <span>${icon('i-gens')}Generation ${gens}</span></span>`;
+    const chips = Object.entries(CHRON_FILTERS).map(([id, [label]]) => `<button class="chip ${id === filter ? 'on' : ''}" type="button" data-do="chron" data-arg="${id}" aria-pressed="${id === filter}">${label}</button>`).join('');
+    return `${this.head('Town chronicle', BACK)}
+      ${this.hero(`<span class="medal s-${sn}">${icon(SEASON_ICON[sn])}</span>`, `${esc(sim.name || 'The town')}: day ${day0}`, `${cap1(sn)} of year ${yearOf(day0)}.`, stats)}
+      <div class="filters">${chips}</div>
+      <div class="chron">${html || `<p class="empty">${filter === 'all' ? 'Nothing has happened yet.' : 'Nothing like that has happened yet.'}</p>`}</div>`;
   }
 
   buildingCard(b) {

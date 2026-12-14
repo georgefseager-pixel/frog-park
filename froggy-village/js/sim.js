@@ -572,7 +572,9 @@ export class Sim {
       f.path = null;
       len *= 0.5;
       if ((f.dodge = (f.dodge || 0) + 1) > 3 || wallAt(this.town, f.x + ux * len, f.y + uy * len)) {
-        // No way through: give up and think again.
+        // No way through: give up and think again. A frog that could not climb out of a
+        // pond tries further along the bank next time.
+        if (pondAt(this.world, f.x, f.y)) f.landFail = (f.landFail || 0) + 1;
         f.errand = null; f.dodge = 0; f.hop = null;
         f.state = 'idle';
         f.t = rng.range(0.5, 1.5);
@@ -611,9 +613,24 @@ export class Sim {
         this.emit('splash', { x: f.x, y: f.y, strength: 0.3, small: true });
         this.enterSwim(f, p, 0);
       } else {
+        f.landFail = 0;
         this.nextHop(f);
       }
     }
+  }
+
+  // Where along a pond's bank to climb out, as near the angle `th` as can be: somewhere with
+  // room to land, not up against a building. A frog that has already failed to get out
+  // looks further round, turning first one way and then the other.
+  shoreAngle(f, p, th, fails = f.landFail || 0) {
+    if (fails) th += Math.ceil(fails / 2) * 0.6 * (fails % 2 ? 1 : -1);
+    for (let k = 0; k <= 24; k++) {
+      const a = th + Math.ceil(k / 2) * 0.13 * (k % 2 ? 1 : -1);
+      const edge = pondEdge(p, a, 1.02), out = pondEdge(p, a, 1.3);
+      if (this.onMeadow(out.x, out.y) && !wallAt(this.town, out.x, out.y, 18)
+        && !wallAt(this.town, (edge.x + out.x) / 2, (edge.y + out.y) / 2, 14)) return a;
+    }
+    return th;
   }
 
   enterSwim(f, pond, dunk) {
@@ -689,14 +706,14 @@ export class Sim {
         const r = rect(home);
         f.leaving = true;
         f.padGoal = -1;
-        f.swimTarget = pondEdge(p, pondAngle(p, r.mx, r.my), 1.08);
+        f.swimTarget = pondEdge(p, this.shoreAngle(f, p, pondAngle(p, r.mx, r.my)), 1.08);
       }
     }
     if (f.errand && !f.leaving) {
       // Somewhere to be: swim straight across to the shore nearest it.
       f.leaving = true;
       f.padGoal = -1;
-      f.swimTarget = pondEdge(p, pondAngle(p, f.errand.x, f.errand.y), 1.08);
+      f.swimTarget = pondEdge(p, this.shoreAngle(f, p, pondAngle(p, f.errand.x, f.errand.y)), 1.08);
     } else if (f.t <= 0 && !f.leaving) {
       // Time to get out: paddle to the nearest bit of shore.
       f.leaving = true;
@@ -704,11 +721,11 @@ export class Sim {
       let th = pondAngle(p, f.x, f.y);
       if (Math.hypot(f.x - p.cx, f.y - p.cy) < 8) th = rng.range(0, TAU);
       // Aim a little past the water's edge, so it is sure to reach the bank.
-      f.swimTarget = pondEdge(p, th, 1.08);
+      f.swimTarget = pondEdge(p, this.shoreAngle(f, p, th), 1.08);
     }
 
     if (f.leaving && pondDepth(p, f.x, f.y) < 0.05) {
-      const out = clampToBounds(pondEdge(p, pondAngle(p, f.x, f.y), 1.3));
+      const out = clampToBounds(pondEdge(p, this.shoreAngle(f, p, pondAngle(p, f.x, f.y), 0), 1.3));
       f.leaving = false;
       f.pond = null;
       f.swimTarget = null;
