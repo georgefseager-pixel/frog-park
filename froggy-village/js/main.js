@@ -6,7 +6,7 @@ import { Renderer } from './render.js';
 import { Input } from './input.js';
 import { Sound, buzz } from './audio.js';
 import { UI } from './ui.js';
-import { KINDS, canPlace, squareFor, rect, buildingById } from './town.js';
+import { KINDS, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
 import { ILLS } from './health.js';
 import { weatherNow } from './seasons.js';
 import { RABBITS } from './rabbits.js';
@@ -91,6 +91,10 @@ function recheck() {
 function startPlacing(kind) {
   ui.close();
   const k = KINDS[kind];
+  if (!unlocked(sim.town, kind)) {
+    ui.toast(`${k.name}s come when the town grows into a ${SIZES[sizeFor(kind)].name.toLowerCase()}`);
+    return;
+  }
   if (sim.town.reeds < k.cost) {
     ui.toast(`A ${k.name.toLowerCase()} needs ${k.cost} reeds`);
     return;
@@ -157,6 +161,8 @@ const act = {
   quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
+  growTown: () => { sound.unlock(); sim.growTown(); },
+  enlarge: (id) => { sound.unlock(); sim.enlarge(id); },
   raidNow: () => {
     sound.unlock();
     if (speed === 0) setSpeed(1);
@@ -190,6 +196,7 @@ document.addEventListener('click', (e) => {
 const firstHints = [
   ['grab', 'Press a frog to pick it up'],
   ['toss', 'Flick and let go to toss it'],
+  ['splash', 'Now toss a frog into the pond. Frogs love a splash'],
 ];
 let hintStep = 0;
 let hintText = '';
@@ -205,7 +212,7 @@ function updateHint(dt) {
   let text = '';
   if (plan) text = '';
   else if (speed === 0) text = 'Paused. Tap play to carry on';
-  else if (!saved && hintStep < firstHints.length && sim.time < 75) text = firstHints[hintStep][1];
+  else if (!saved && hintStep < firstHints.length && sim.time < 120) text = firstHints[hintStep][1];
   else text = ui.advice() || '';
   setHint(text);
 }
@@ -287,6 +294,7 @@ function handle(e) {
       sound.thud(e.strength);
       break;
     case 'splash':
+      if (!e.small) did('splash');
       if (e.small) sound.plip(); else { sound.splash(e.strength); buzz(14); }
       renderer.splash(e.x, e.y, e.strength, e.small);
       break;
@@ -664,6 +672,41 @@ function handle(e) {
       sound.squeal(0.9);
       buzz([30, 60, 30]);
       ui.toast(e.n === 1 && e.kinds[0] === 'scout' ? `A rabbit scout is sniffing round from the ${e.side}! Flick it away` : `Rabbit raid from the ${e.side}! Flick them, toss frogs at them, ring the bell`);
+      break;
+    case 'grew': {
+      sound.chime(1.2); sound.chime(1.5);
+      buzz([20, 40, 20]);
+      renderer.stars(e.x, e.y); renderer.stars(e.x, e.y - 30);
+      const names = e.unlocks.map((k) => KINDS[k].name.toLowerCase());
+      if (e.unlocks.length < SIZES[e.size].unlocks.length) names.push('bigger houses');
+      ui.toast(`The town is now a ${e.name.toLowerCase()}! New: ${names.join(', ')}`);
+      save();
+      break;
+    }
+    case 'enlarged':
+      sound.chime(1.3);
+      renderer.stars(e.x, e.y);
+      ui.toast('The house is bigger now, with beds for four');
+      break;
+    case 'milestone':
+      sound.sparkle();
+      ui.toast(`Milestone: ${e.name}`);
+      saveSoon = 1;
+      break;
+    case 'book':
+      ui.toast(`New in the frog book: ${e.what.join(', ')}`);
+      break;
+    case 'collapse':
+      sound.chime(0.6);
+      ui.toast('The town has fallen quiet. Wait, and new frogs will come');
+      save();
+      break;
+    case 'refound':
+      sound.chime(1.1); sound.croak(1.1);
+      renderer.stars(e.x, e.y);
+      lookAt(e.x, e.y);
+      ui.toast('Two wandering frogs have found the old town. Help them build it again!');
+      save();
       break;
     case 'raidOver':
       sound.chime(0.8);

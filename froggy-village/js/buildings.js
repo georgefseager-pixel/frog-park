@@ -2,7 +2,7 @@
 // joined into a single mesh; windows are a second material so they can light up at night.
 import * as THREE from '../lib/three.module.min.js';
 import { merge, mat, ball } from './geo.js';
-import { KINDS, CELL, rect } from './town.js';
+import { KINDS, CELL, rect, bedsOf } from './town.js';
 import { today, EGG_DAYS, plotSpot } from './lives.js';
 import { paintFace } from './faces.js';
 import { lookKey } from './coats.js';
@@ -356,7 +356,98 @@ export function bellGeo() {
   ]);
 }
 
-const MAKERS = { house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
+// What the stump gains as the town grows: bunting for a hamlet, a mushroom turret for a
+// village, and a golden star on top for a town.
+function stumpTier(n) {
+  const p = [];
+  if (n === 1) {
+    // Bunting from the flagpole down to the sprouting twig and round to the back.
+    const flags = [0xe8574a, 0xffd84a, 0x6cb555, 0x6fb6ff, 0xff9ec4, 0xffffff];
+    const strings = [[22, 94, -8, -20, 80, -12], [22, 94, -8, 30, 62, 26], [-20, 80, -12, -36, 62, 18]];
+    let i = 0;
+    for (const [x0, y0, z0, x1, y1, z1] of strings) {
+      const at = (u) => new THREE.Vector3(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 6, z0 + (z1 - z0) * u);
+      const across = Math.atan2(x1 - x0, z1 - z0);
+      for (let k = 0; k < 6; k++) {
+        // The string, in short straight pieces along its sag.
+        const a = at(k / 6), b = at((k + 1) / 6), mid = a.clone().add(b).multiplyScalar(0.5);
+        const dir = b.clone().sub(a), len = dir.length();
+        const m = new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), new THREE.Vector3(1, 1, 1));
+        p.push({ g: new THREE.CylinderGeometry(0.45, 0.45, len, 4), m, color: 0xf4f1e6 });
+        // A flag hanging point-down from it, flat across the string.
+        if (k > 0) {
+          const f = at(k / 6);
+          p.push({ g: new THREE.ConeGeometry(3.4, 7.5, 3), m: mat(f.x, f.y - 4, f.z, 1, 1, 0.3, Math.PI, across + Math.PI / 2), color: flags[i++ % flags.length] });
+        }
+      }
+    }
+  }
+  if (n === 2) {
+    // A little mushroom turret growing out of the top, with its own window.
+    p.push(cyl(13, 16, 26, 8, 74, 6, 0xfff0d2, 16));
+    p.push(dome(24, 19, 8, 86, 6, 0xe8574a, 20));
+    for (const [a, up, r] of [[0.4, 0.5, 4.5], [2.2, 0.4, 4], [3.8, 0.6, 4.5], [5.2, 0.45, 4]]) {
+      const out = Math.sqrt(1 - up * up) * 0.95;
+      p.push(ball(r, 8 + Math.sin(a) * 24 * out, 86 + 19 * up * 0.95, 6 + Math.cos(a) * 24 * out, 1, 0.8, 1, { color: 0xfffaf0, w: 8, h: 6 }));
+    }
+    porthole(p, 0, 15.5, 74, 4.5, 0xd9b98a);
+    p[p.length - 2].m = mat(8, 74, 21.5, 1, 1, 1, Math.PI / 2, 0);
+    p[p.length - 1].m = mat(8, 74, 21.5, 1, 1, 1, Math.PI / 2, 0);
+  }
+  if (n === 3) {
+    // A golden star on a tall pole, and window boxes of flowers.
+    p.push(cyl(1.6, 1.8, 46, -6, 84, 4, 0x7a5a36, 6));
+    p.push({ g: new THREE.OctahedronGeometry(9, 0), m: mat(-6, 112, 4, 1, 1.25, 0.5), color: 0xffd84a });
+    for (const a of [0.8, -0.8]) {
+      p.push(box(16, 5, 6, Math.sin(a) * 47, 27, Math.cos(a) * 47, 0x9a6a3e, a));
+      for (const k of [-5, 0, 5]) p.push(lump(3, Math.sin(a) * 47 + Math.cos(a) * k, 31.5, Math.cos(a) * 47 - Math.sin(a) * k, 1, 1, 1, [0xff9ec4, 0xffd84a, 0xffffff][k / 5 + 1]));
+    }
+  }
+  return p;
+}
+const tierGeos = [];
+function tierGeo(n) {
+  if (!tierGeos[n]) tierGeos[n] = merge(stumpTier(n).map((p) => ({ ...p, group: p.group ?? 0 })));
+  return tierGeos[n];
+}
+
+// A round bed of flowers in a ring of pebbles: frogs nearby are a little happier.
+function flowers() {
+  const p = [];
+  p.push(cyl(20, 21, 3, 0, 1.5, 0, 0x6f4f31, 18));
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU;
+    p.push(lump(3.4, Math.sin(a) * 21, 2, Math.cos(a) * 21, 1, 0.7, 1, i % 2 ? 0xd3d0c4 : 0xb9b6ad));
+  }
+  const bloom = [0xff9ec4, 0xffd84a, 0xffffff, 0xb9a2ff, 0xff7a6b, 0x6fb6ff];
+  const spots = [[0, 0, 13], [-10, -6, 9], [9, -8, 10], [-8, 9, 8], [10, 7, 9], [0, -14, 7], [-15, 2, 7], [15, -1, 7]];
+  spots.forEach(([x, z, h], i) => {
+    p.push(cyl(0.9, 1.1, h, x, 3 + h / 2, z, 0x4f9d47, 5));
+    p.push(lump(4.4, x - 2.5, 3 + h * 0.45, z + 1, 1, 0.4, 0.6, 0x6cb555));
+    for (let k = 0; k < 5; k++) {
+      const b = (k / 5) * TAU + i;
+      p.push(lump(2.6, x + Math.sin(b) * 2.8, 3.5 + h, z + Math.cos(b) * 2.8, 1, 0.6, 1, bloom[i % bloom.length]));
+    }
+    p.push(lump(1.8, x, 4.4 + h, z, 1, 1, 1, 0xffd84a));
+  });
+  return p;
+}
+
+// A paper lantern on a crooked pole: it glows at night.
+function lantern() {
+  const p = [];
+  p.push(lump(8, 0, 1, 0, 1, 0.4, 1, 0xb9b6ad));
+  p.push(cyl(2.2, 2.8, 58, 0, 29, 0, 0x7a5a36, 8));
+  p.push(cyl(1.6, 1.6, 22, 9, 57, 0, 0x7a5a36, 6, 0, 0, Math.PI / 2.4));
+  p.push(cyl(0.5, 0.5, 6, 19, 59, 0, 0x3a3a3a, 4));
+  p.push({ g: new THREE.SphereGeometry(9, 16, 12), m: mat(19, 48, 0, 1, 1.15, 1), color: 0xfff1c9 });
+  p.push(cyl(5, 5, 2.4, 19, 58.5, 0, 0xe8574a, 12));
+  p.push(cyl(5, 5, 2.4, 19, 37.5, 0, 0xe8574a, 12));
+  p.push(lump(2, 19, 34.5, 0, 1, 1.4, 1, 0xe8574a));
+  return p;
+}
+
+const MAKERS = { flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -395,7 +486,9 @@ function materials() {
 
 // Windows glow at night. `night` runs from 0 (day) to 1 (dark).
 const dayGlass = new THREE.Color(0x55657a), nightGlass = new THREE.Color(0xffd66e);
+let nightNow = 0;
 export function setNight(night) {
+  nightNow = night;
   materials().glass.color.copy(dayGlass).lerp(nightGlass, night);
 }
 
@@ -590,6 +683,35 @@ export class BuildingView {
     // A house has a board out front with the faces of whoever lives there.
     if (k.beds) this.sign = new Sign(this.group, -this.w / 2 + 8, this.d / 2 + 4);
 
+    if (b.kind === 'stump') {
+      this.tiers = [1, 2, 3].map((n) => {
+        const m = new THREE.Mesh(tierGeo(n), [S.paint, S.glass]);
+        m.visible = false;
+        this.model.add(m);
+        return m;
+      });
+    }
+    if (b.kind === 'house') {
+      // A big house has a little mushroom annexe round the side.
+      this.annexe = new THREE.Mesh(modelGeo('house'), [S.paint, S.glass]);
+      this.annexe.scale.setScalar(0.5);
+      this.annexe.scale.setScalar(0.55);
+      this.annexe.position.set(50, 0, 22);
+      this.annexe.rotation.y = 0.5;
+      this.annexe.visible = false;
+      this.model.add(this.annexe);
+    }
+    if (b.kind === 'lantern') {
+      // A warm glow round the paper at night.
+      this.lamp = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0, depthWrite: false }));
+      this.lamp.position.set(19, 48, 0);
+      this.lamp.scale.y = 1.15;
+      this.model.add(this.lamp);
+      this.core = new THREE.Mesh(new THREE.SphereGeometry(9.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0 }));
+      this.core.position.copy(this.lamp.position);
+      this.core.scale.y = 1.15;
+      this.model.add(this.core);
+    }
     if (b.kind === 'bell') {
       this.bell = new THREE.Mesh(bellGeo(), S.paint);
       this.bell.position.set(0, 56, 0);
@@ -629,7 +751,7 @@ export class BuildingView {
     this.site.visible = !b.built;
     if (this.sign) {
       this.sign.group.visible = b.built;
-      if (b.built) this.sign.show(residents, KINDS[b.kind].beds);
+      if (b.built) this.sign.show(residents, bedsOf(b));
     }
     if (this.shadow) this.shadow.visible = b.built;
     let s = 1;
@@ -640,6 +762,21 @@ export class BuildingView {
       this.pop = Math.max(0, this.pop - dt);
       const u = 1 - this.pop / 0.5;
       s = 1 + Math.sin(u * Math.PI) * 0.16 * (1 - u);
+    }
+    if (this.annexe) {
+      if (b.big && this.big === false) this.pop = 0.5;
+      this.big = !!b.big;
+      this.annexe.visible = this.big && b.built;
+      if (this.big) s *= 1.1;
+    }
+    if (this.tiers && sim) {
+      const size = sim.town.size || 0;
+      if (this.size !== undefined && size > this.size) this.pop = 0.5;
+      this.size = size;
+      this.tiers.forEach((m, i) => { m.visible = i + 1 <= size; });
+      // Bunting only until the turret grows: the turret has its own flags.
+      if (size >= 2) this.tiers[0].visible = false;
+      s *= 1 + 0.05 * size;
     }
     this.model.scale.set(s, s * (b.built ? 1 : 0.9 + 0.1 * Math.sin(t * 9) * (b.busy ? 1 : 0)), s);
     // Knocked down by rabbits: the wreck lies askew. A building being battered shakes.
@@ -655,6 +792,12 @@ export class BuildingView {
     } else { this.model.position.x = 0; this.lastWear = 0; }
     // A sprung snare's loop is pulled tight.
     if (b.kind === 'snare') this.model.scale.x *= b.built && !b.armed ? 0.45 : 1;
+    if (this.lamp) {
+      this.lamp.visible = b.built && nightNow > 0.05;
+      this.lamp.material.opacity = 0.45 * nightNow * (0.92 + 0.08 * Math.sin(t * 3 + this.x));
+      this.core.visible = this.lamp.visible;
+      this.core.material.opacity = Math.min(1, nightNow * 1.2);
+    }
     if (this.bell) {
       const ringing = sim && sim.raid && sim.raid.bell;
       this.bell.rotation.z = ringing ? Math.sin(t * 9) * 0.5 : 0;

@@ -1,6 +1,7 @@
 // A simple stand-in for a careful player, for the long tests: it builds what the town
 // needs as reeds allow and gives every grown frog with nothing to do a job.
-import { KINDS, COLS, ROWS, canPlace, bedCount, rect } from '../js/town.js';
+import { KINDS, COLS, ROWS, canPlace, bedCount, rect, unlocked } from '../js/town.js';
+import { growBlock } from '../js/progress.js';
 import { grown } from '../js/lives.js';
 import { daysToWinter, isWinter } from '../js/seasons.js';
 import { wardFree } from '../js/health.js';
@@ -11,31 +12,32 @@ const count = (t, kind) => t.buildings.filter((b) => b.kind === kind).length;
 function wanted(sim) {
   const t = sim.town;
   const living = sim.frogs.filter((f) => !f.dead);
+  const ok = (k) => unlocked(t, k);
   const adults = living.filter(grown).length;
-  if (!count(t, 'farm')) return 'farm';
-  if (!count(t, 'reeds')) return 'reeds';
-  if (bedCount(t) + 2 * t.buildings.filter((b) => b.kind === 'house' && !b.built).length < adults + 2) return 'house';
-  if (!count(t, 'larder')) return 'larder';
-  if (!count(t, 'nursery')) return 'nursery';
-  if (!count(t, 'graveyard') && t.day >= 3) return 'graveyard';
-  if (!count(t, 'well') && t.day >= 4) return 'well';
-  if (!count(t, 'herbs') && t.day >= 5) return 'herbs';
-  if (!count(t, 'clinic') && t.day >= 6) return 'clinic';
+  if (ok('farm') && !count(t, 'farm')) return 'farm';
+  if (ok('reeds') && !count(t, 'reeds')) return 'reeds';
+  if (ok('house') && bedCount(t) + 2 * t.buildings.filter((b) => b.kind === 'house' && !b.built).length < adults + 2) return 'house';
+  if (ok('larder') && !count(t, 'larder')) return 'larder';
+  if (ok('nursery') && !count(t, 'nursery')) return 'nursery';
+  if (ok('graveyard') && !count(t, 'graveyard') && t.day >= 3) return 'graveyard';
+  if (ok('well') && !count(t, 'well') && t.day >= 4) return 'well';
+  if (ok('herbs') && !count(t, 'herbs') && t.day >= 5) return 'herbs';
+  if (ok('clinic') && !count(t, 'clinic') && t.day >= 6) return 'clinic';
   // Before the rabbits come: guards, a bell to hide everyone, a lookout and snares by the food.
-  if (!count(t, 'guard') && t.day >= 8) return 'guard';
-  if (!count(t, 'bell') && t.day >= 9) return 'bell';
-  if (!count(t, 'tower') && t.day >= 10) return 'tower';
-  if (count(t, 'snare') < 2 && t.day >= 11) return 'snare';
+  if (ok('guard') && !count(t, 'guard') && t.day >= 8) return 'guard';
+  if (ok('bell') && !count(t, 'bell') && t.day >= 9) return 'bell';
+  if (ok('tower') && !count(t, 'tower') && t.day >= 10) return 'tower';
+  if (ok('snare') && count(t, 'snare') < 2 && t.day >= 11) return 'snare';
   // A bigger town needs more guards.
-  if (t.day >= 11 && count(t, 'guard') < Math.ceil(living.length / 12)) return 'guard';
+  if (ok('guard') && t.day >= 11 && count(t, 'guard') < Math.ceil(living.length / 12)) return 'guard';
   // Winter is coming: larders enough to see everyone through five days with no flies.
   const need = living.length * 5.5 + 8;
   const stores = 15 + 40 * count(t, 'larder');
-  if (daysToWinter(t.day) <= 9 && stores < need) return 'larder';
-  if (count(t, 'farm') < Math.ceil(living.length / (daysToWinter(t.day) <= 8 ? 4 : 6)) && !isWinter(t)) return 'farm';
-  if (count(t, 'reeds') < Math.ceil(living.length / 12)) return 'reeds';
+  if (ok('larder') && daysToWinter(t.day) <= 9 && stores < need) return 'larder';
+  if (ok('farm') && count(t, 'farm') < Math.ceil(living.length / (daysToWinter(t.day) <= 8 ? 4 : 6)) && !isWinter(t)) return 'farm';
+  if (ok('reeds') && count(t, 'reeds') < Math.ceil(living.length / 12)) return 'reeds';
   const yards = t.buildings.filter((b) => b.kind === 'graveyard');
-  if (yards.length && yards.every((b) => (b.graves || []).length >= KINDS.graveyard.plots - 1)) return 'graveyard';
+  if (ok('graveyard') && yards.length && yards.every((b) => (b.graves || []).length >= KINDS.graveyard.plots - 1)) return 'graveyard';
   return null;
 }
 
@@ -63,6 +65,10 @@ export function playerStep(sim) {
   const t = sim.town;
   // The rabbits are here: ring the bell.
   if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
+  // Grow the town as soon as it can, and make houses bigger when there are reeds to spare.
+  if (!growBlock(sim)) sim.growTown();
+  const small = t.buildings.find((b) => b.kind === 'house' && b.built && !b.big);
+  if (small && unlocked(t, 'bighouse') && t.reeds >= 30) sim.enlarge(small.id);
   const kind = wanted(sim);
   if (kind && t.reeds >= KINDS[kind].cost) {
     const at = findSpot(sim, kind);

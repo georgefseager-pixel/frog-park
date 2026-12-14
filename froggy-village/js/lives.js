@@ -4,7 +4,7 @@ import { clamp } from './rng.js';
 import { season } from './seasons.js';
 import { DEATHS, catchIll } from './health.js';
 import { BOUNDS, pondAt, pondAngle, pondEdge } from './world.js';
-import { KINDS, DAY, dayFrac, rect, buildingById, bedCount } from './town.js';
+import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
 import { newCoat, colours } from './coats.js';
 import { makeRag, ragPose } from './ragdoll.js';
@@ -118,7 +118,7 @@ export function moveIn(sim, a, b) {
   if (a.home !== null && a.home === b.home) return true;
   if (a.state === 'inside' || b.state === 'inside') return false;
   const town = sim.town;
-  const room = (h) => h && h.built && KINDS[h.kind].beds && h.residents.filter((id) => id !== a.id && id !== b.id).length <= KINDS[h.kind].beds - 2;
+  const room = (h) => h && h.built && KINDS[h.kind].beds && h.residents.filter((id) => id !== a.id && id !== b.id).length <= bedsOf(h) - 2;
   const h = [buildingById(town, a.home), buildingById(town, b.home), ...town.buildings].find(room);
   if (!h) return false;
   for (const f of [a, b]) {
@@ -516,8 +516,19 @@ export function maybeNewcomer(sim) {
   if (bedCount(sim.town) - adults < 1 || mood < 0.55 || tooCrowded(sim)) return null;
   // Newcomers come mostly in spring, and never in winter.
   if (!sim.luck.chance(season(sim.town).arrive)) return null;
+  const f = wanderer(sim);
+  record(sim, 'arrive', [f.id], '{0} wandered into town.');
+  sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
+  // Now and then a stranger brings the hopping cough with it (never in the first days).
+  if (sim.town.day > 8) catchIll(sim, f, 'cough', 0.12);
+  return f;
+}
+
+// A grown frog from somewhere else, arriving at the bottom of the meadow.
+export function wanderer(sim, x) {
+  const rng = sim.rng;
   const { coat, ...look } = newCoat(rng);
-  const at = sim.clearSpot(rng.range(BOUNDS.minX + 60, BOUNDS.maxX - 60), BOUNDS.maxY - 30);
+  const at = sim.clearSpot(x ?? rng.range(BOUNDS.minX + 60, BOUNDS.maxX - 60), BOUNDS.maxY - 30);
   const size = rng.range(0.92, 1.1);
   const f = sim.addFrog({
     id: sim.frogs.length, name: freshName(sim), ...look, size, grownSize: size, pitch: rng.range(0.82, 1.25),
@@ -527,9 +538,5 @@ export function maybeNewcomer(sim) {
   });
   f.stage = stageOf(sim, f);
   f.tag = 4;
-  record(sim, 'arrive', [f.id], '{0} wandered into town.');
-  sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
-  // Now and then a stranger brings the hopping cough with it (never in the first days).
-  if (sim.town.day > 8) catchIll(sim, f, 'cough', 0.12);
   return f;
 }

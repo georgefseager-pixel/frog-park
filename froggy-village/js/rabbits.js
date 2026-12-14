@@ -3,7 +3,7 @@
 import { makeRng, clamp } from './rng.js';
 import { BOUNDS, W, H, pondDepth, pondEdge, pondAngle } from './world.js';
 import {
-  KINDS, CELL, COLS, ROWS, dayFrac, rect, spot, buildingById, capacity, isWorkTime, isLunch,
+  KINDS, CELL, COLS, ROWS, dayFrac, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf,
 } from './town.js';
 import { die, grown, record, ashore } from './lives.js';
 import { has } from './social.js';
@@ -909,6 +909,8 @@ function flee(sim, f, r) {
 
 // Sends a frog off on an errand (the same as the town's own errands).
 function send(sim, f, type, b, at, extra = null) {
+  // Rabbits stand in the woods past the edge, where a frog cannot hop: go to the edge instead.
+  at = { ...at, x: clamp(at.x, BOUNDS.minX, BOUNDS.maxX), y: clamp(at.y, BOUNDS.minY, BOUNDS.maxY) };
   f.errand = { type, b: b ? b.id : null, x: at.x, y: at.y, face: at.face || null, ...extra };
   f.errandT = 0;
   f.dodge = 0;
@@ -932,7 +934,7 @@ function shelterFor(sim, f, reach = Infinity, ok = () => true) {
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].beds) continue;
     const inside = sim.frogs.filter((o) => !o.dead && (o.shelter === b.id || (o.state === 'inside' && (o.home === b.id || o.nest === b.id)) || (o.errand && o.errand.type === 'shelter' && o.errand.b === b.id))).length;
-    if (inside >= KINDS[b.kind].beds + SHELTER) continue;
+    if (inside >= bedsOf(b) + SHELTER) continue;
     const c = rect(b);
     const d = Math.hypot(c.mx - f.x, c.my - f.y);
     if (d < bestD && ok({ x: c.mx, y: c.y1 })) { best = b; bestD = d; }
