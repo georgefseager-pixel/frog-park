@@ -1083,9 +1083,50 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Works offline once it has been opened: the service worker keeps a copy of the files.
+// It also notices when a new version has been put up. A game kept on the home screen is
+// mostly woken rather than opened afresh, so it looks for one each time it comes back,
+// and every so often while open; when one has downloaded, the player is asked whether to
+// switch to it now (the town is saved first) or later (it is used next time the game starts).
+let swReg = null, updating = false, laterAt = -Infinity;
+const updateEl = document.getElementById('update');
+function offerUpdate() {
+  if (!swReg?.waiting || updating || performance.now() - laterAt < 30 * 60e3) return;
+  updateEl.hidden = false;
+}
+function checkForUpdate() {
+  if (!swReg) return;
+  swReg.update().catch(() => { /* offline: try again later */ });
+  offerUpdate();
+}
+document.getElementById('update-go').addEventListener('click', () => {
+  if (!swReg?.waiting) { updateEl.hidden = true; return; }
+  updating = true;
+  sound.tick?.();
+  if (begun) save();
+  updateEl.hidden = true;
+  document.body.classList.add('leaving');
+  swReg.waiting.postMessage('update');
+  // If the switch never comes (it should within a moment), reload anyway: the new files load from the network.
+  setTimeout(() => location.reload(), 4000);
+});
+document.getElementById('update-later').addEventListener('click', () => { laterAt = performance.now(); updateEl.hidden = true; });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* fine without it */ }));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating) location.reload(); });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      swReg = reg;
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        // A first install has nothing to replace; only an update to a game already here is offered.
+        w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offerUpdate(); });
+      });
+      offerUpdate();
+      reg.update().catch(() => {});
+    }).catch(() => { /* fine without it */ });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  setInterval(checkForUpdate, 20 * 60e3);
 }
 
 // Handy for poking at the game from the browser console and for automated checks.
-window.froggy = { sim, cam, renderer, input, sound, music, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };
+window.froggy = { checkForUpdate, sim, cam, renderer, input, sound, music, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };
