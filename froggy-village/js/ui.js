@@ -115,7 +115,7 @@ export class UI {
       case 'new': if (sure('new')) this.act.newTown(); break;
       case 'towns': this.act.towns(); return;
       case 'raid': this.act.raidNow(); this.close(); return;
-      case 'speedo': this.act.speed(); break;
+      case 'speedo': this.act.speedo(); break;
       case 'frog': this.show({ type: 'frog', id: Number(arg) }); this.act.choose?.(Number(arg)); return;
       case 'building': this.show({ type: 'building', id: Number(arg) }); return;
       case 'chronicle': this.show({ type: 'chronicle' }); return;

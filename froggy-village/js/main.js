@@ -218,7 +218,7 @@ const act = {
   music: () => { sound.unlock(); music.setOn(!music.on); },
   musicOn: () => music.on,
   buzz: () => setBuzz(!buzzing()),
-  speed: () => { showSpeed = !showSpeed; perfEl.hidden = !showSpeed; },
+  speedo: () => { showSpeed = !showSpeed; perfEl.hidden = !showSpeed; },
   speedOn: () => showSpeed,
   buzzOn: () => buzzing(),
   canBuzz,
