@@ -25,7 +25,7 @@ import {
 import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
-import { LEVELS, levelOf, cleanName } from './levels.js';
+import { isLevel, levelOf, cleanName } from './levels.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -50,7 +50,7 @@ export class Sim {
   // `name` is what the player called the town.
   constructor(seed = 1, saved = null, level = 'normal', name = '') {
     this.seed = seed;
-    this.level = LEVELS[level] ? level : 'normal';
+    this.level = isLevel(level) ? level : 'normal';
     this.name = cleanName(name);
     this.rng = makeRng(seed);
     this.world = makeWorld(makeRng(seed ^ 0x9e3779b9));
@@ -85,7 +85,7 @@ export class Sim {
       this.town.flies = levelOf(this).flies;
       this.town.reeds = levelOf(this).reeds;
       this.spawnFrogs(6);
-      record(this, 'found', this.frogs.map((f) => f.id), `${this.frogs.map((_, i) => `{${i}}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} founded the camp.`);
+      record(this, 'found', this.frogs.map((f) => f.id), `${this.frogs.map((_, i) => `{${i}}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} founded the camp${this.name ? ` of ${this.name}` : ''}.`);
     }
     this.world.frozen = isWinter(this.town);
     this.sky = weatherNow(this.town);
@@ -1348,9 +1348,11 @@ export class Sim {
 
   // Changes how hard a town has it, but only before it has started.
   setLevel(level, name = this.name) {
-    if (this.time > 0 || !LEVELS[level] || this.progress.foundings > 1) return false;
+    if (this.time > 0 || !isLevel(level) || this.progress.foundings > 1) return false;
     this.level = level;
     this.name = cleanName(name);
+    const found = this.chronicle.find((c) => c.kind === 'found');
+    if (found) found.text = found.text.replace(/ founded the camp.*$/, ` founded the camp${this.name ? ` of ${this.name}` : ''}.`);
     this.town.flies = levelOf(this).flies;
     this.town.reeds = levelOf(this).reeds;
     return true;
@@ -1390,7 +1392,7 @@ export class Sim {
 
   restore(data) {
     const t = this.town;
-    this.level = LEVELS[data.level] ? data.level : 'normal';
+    this.level = isLevel(data.level) ? data.level : 'normal';
     this.name = cleanName(data.name);
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,

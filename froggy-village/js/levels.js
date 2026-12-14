@@ -30,4 +30,6 @@ export function townName(rng = Math.random) {
 // A name as typed: trimmed, on one line, and not too long.
 export const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 export const LEVEL_IDS = Object.keys(LEVELS);
-export const levelOf = (sim) => LEVELS[sim.level] || LEVELS.normal;
+// Whether this is one of the levels (and not something else an object happens to have).
+export const isLevel = (id) => typeof id === 'string' && Object.hasOwn(LEVELS, id);
+export const levelOf = (sim) => (isLevel(sim.level) ? LEVELS[sim.level] : LEVELS.normal);

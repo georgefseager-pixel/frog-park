@@ -1,6 +1,6 @@
 // The title card: a hello, the three places a town can be saved, and choosing how
 // hard a new town has it. main.js says what each choice does.
-import { LEVELS, LEVEL_IDS, townName, cleanName } from './levels.js';
+import { LEVELS, LEVEL_IDS, isLevel, townName, cleanName } from './levels.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -8,7 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export function summary(data) {
   if (!data) return null;
   const frogs = (data.frogs || []).filter((f) => !f.dead && !f.gone).length;
-  return { day: data.town?.day || 1, frogs, level: LEVELS[data.level] ? data.level : 'normal', name: cleanName(data.name) };
+  return { day: data.town?.day || 1, frogs, level: isLevel(data.level) ? data.level : 'normal', name: cleanName(data.name) };
 }
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;

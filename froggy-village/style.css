@@ -31,6 +31,8 @@ body {
   max-width: calc(100dvh * 0.62);
   height: 100%;
   overflow: hidden;
+  /* The top strip fits itself to the game's column, not to the whole screen. */
+  container: stage / inline-size;
 }
 
 @media (max-aspect-ratio: 4/5) {
@@ -220,13 +222,18 @@ svg { display: block; }
 #season.autumn { color: #c5602c; }
 #season.winter { color: #4a8fd0; }
 .store[hidden] { display: none; }
-/* Narrow phones: the counters lose their "out of" figures to make room. */
-@media (max-width: 400px) {
+/* The menu button always stays on screen; the counters give way first. */
+#menu-btn, #clock { flex-shrink: 0; }
+#stores { min-width: 0; overflow: hidden; }
+/* Narrow columns: with herbs showing, the counters lose their "out of" figures to make room. */
+@container stage (max-width: 490px) {
   #stores.three .store small { display: none; }
   #stores.three { gap: 6px; padding: 0 10px; }
   #stores.three .store { gap: 2px; font-size: 15px; }
   #stores.three .store b { min-width: 0; }
   #stores.three .store svg { width: 20px; height: 20px; }
+}
+@container stage (max-width: 400px) {
   #hud { gap: 6px; }
   #clock { gap: 5px; padding: 0 10px 0 7px; }
   .when { gap: 2px; }
@@ -643,3 +650,13 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 #title .title-card { width: 100%; box-sizing: border-box; }
 #title .naming input { width: 0; }
 @media (max-width: 360px) { #title { padding: 14px; } #title .title-card { padding: 22px 16px 18px; } }
+body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+/* Menu sections and the how-to-play page */
+#sheet .note { font-size: 13px; opacity: 0.7; margin: 0 0 8px; }
+#sheet .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+#sheet .pair .btn { width: 100%; }
+#sheet details.debug { margin-top: 14px; font-size: 12px; font-weight: 800; opacity: 0.6; }
+#sheet details.debug summary { cursor: pointer; padding: 4px 0; }
+#sheet details.debug .btn { margin: 6px 6px 0 0; }
+.rows.help { grid-template-columns: 7.5em 1fr; align-items: start; }
+.rows.help dd.wide { grid-column: auto; font-weight: 700; opacity: 0.9; }

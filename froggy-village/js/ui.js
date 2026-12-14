@@ -12,7 +12,7 @@ import {
 import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
 import { RABBITS, active, hasBell } from './rabbits.js';
 import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS } from './seasons.js';
-import { LEVELS } from './levels.js';
+import { levelOf } from './levels.js';
 
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 // How each ending reads on a card.
@@ -121,6 +121,7 @@ export class UI {
       case 'chronicle': this.show({ type: 'chronicle' }); return;
       case 'milestones': this.show({ type: 'milestones' }); return;
       case 'book': this.show({ type: 'book' }); return;
+      case 'help': this.show({ type: 'help' }); return;
       case 'grow': this.act.growTown(); break;
       case 'enlarge': this.act.enlarge(o.id); break;
       case 'back': this.show({ type: 'menu' }); return;
@@ -160,6 +161,7 @@ export class UI {
     else if (o.type === 'menu') html = this.menu();
     else if (o.type === 'chronicle') html = this.chronicle();
     else if (o.type === 'milestones') html = this.milestones();
+    else if (o.type === 'help') html = this.help();
     else if (o.type === 'book') html = this.book();
     else if (o.type === 'frog') html = this.frogCard(this.sim.frogs[o.id]);
     else if (o.type === 'building') {
@@ -198,19 +200,52 @@ export class UI {
   menu() {
     const muted = this.act.isMuted();
     const on = (b, label, what) => `<button class="btn toggle ${b ? 'on' : ''}" type="button" data-do="${what}" aria-pressed="${b}">${label}</button>`;
-    return `${this.head(esc(this.sim.name || 'Froggy Village'), `<button class="round" type="button" data-do="renameTown" aria-label="Rename the town">${icon('i-pencil')}</button>`)}
+    return `${this.head(this.sim.name || 'Froggy Village', `<button class="round" type="button" data-do="renameTown" aria-label="Rename the town">${icon('i-pencil')}</button>`)}
       <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
-      <p>Town ${this.act.slot()}, ${LEVELS[this.sim.level].name.toLowerCase()}. It is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="milestones">Milestones (${Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length} of ${MILESTONES.length})</button>
       <button class="btn wide" type="button" data-do="book">The frog book</button>
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
+      <button class="btn wide" type="button" data-do="help">How to play</button>
+      <h3>Settings</h3>
       <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}</div>
-      <button class="btn wide" type="button" data-do="export">Save the town to a file</button>
-      <button class="btn wide ${this.confirm === 'import' ? 'warn' : ''}" type="button" data-do="import">${this.confirm === 'import' ? 'Choose a file. It replaces this town' : 'Load a town from a file'}</button>
-      <button class="btn wide" type="button" data-do="raid" ${this.sim.raid?.stage === 'on' ? 'disabled' : ''}>Debug: start a rabbit raid now</button>
-      <button class="btn wide" type="button" data-do="speedo">Debug: ${this.act.speedOn() ? 'hide' : 'show'} speed</button>
+      <h3>Towns</h3>
+      <p class="note">Town ${this.act.slot()}, ${levelOf(this.sim).name.toLowerCase()}. Saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="towns">Your towns</button>
-      <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town here'}</button>`;
+      <div class="pair">
+        <button class="btn" type="button" data-do="export">Save to a file</button>
+        <button class="btn ${this.confirm === 'import' ? 'warn' : ''}" type="button" data-do="import">${this.confirm === 'import' ? 'Replace this town?' : 'Load a file'}</button>
+      </div>
+      <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town here'}</button>
+      <details class="debug"><summary>Debug</summary>
+        <button class="btn small" type="button" data-do="raid" ${this.sim.raid?.stage === 'on' ? 'disabled' : ''}>Start a rabbit raid now</button>
+        <button class="btn small" type="button" data-do="speedo">${this.act.speedOn() ? 'Hide' : 'Show'} speed</button>
+      </details>`;
+  }
+
+  // The rules in a nutshell, for a friend picking up the game.
+  help() {
+    const row = (what, how) => `<dt>${what}</dt><dd class="wide">${how}</dd>`;
+    return `${this.head('How to play', '<button class="round" type="button" data-do="back" aria-label="Back">&lsaquo;</button>')}
+      <h3>Your finger</h3>
+      <dl class="rows help">
+        ${row('Press a frog', 'Picks it up. Carry it about and let go to drop it.')}
+        ${row('Flick and let go', 'Tosses it. Frogs love a splash in the pond, but old and sick ones can get hurt.')}
+        ${row('Drop on a building', 'Gives the frog a job there, a home, or a bed at the clinic.')}
+        ${row('Drag the grass', 'Moves the view. Pinch to zoom.')}
+        ${row('Tap a frog or building', 'Shows its card: who it is, how it feels, what it does.')}
+        ${row('Swipe a rabbit', 'Flicks it away. A tap stuns it.')}
+      </dl>
+      <h3>Your town</h3>
+      <dl class="rows help">
+        ${row('Flies', 'Food. Bug catchers on a bug farm bring them in. Larders stop them spoiling.')}
+        ${row('Reeds', 'For building. Reed cutters grow them on a reed bed.')}
+        ${row('Houses', 'Every frog needs a bed. Frogs sleeping out get cold.')}
+        ${row('Love', 'Frogs make friends and fall in love by themselves. Set one down beside another to introduce them. Couples lay eggs in the nursery pond.')}
+        ${row('Seasons', 'Five days each. Nothing grows in winter and the ponds freeze, so stock up in autumn.')}
+        ${row('Rabbits', 'They raid for flies, from the first winter. Guards, hedges, snares and a bell help.')}
+        ${row('Growing', 'Tap the stump to grow the camp into a hamlet, a village and a town, for new buildings.')}
+      </dl>
+      <p class="note">The line at the bottom of the screen always says what the town needs next.</p>`;
   }
 
   pickFile() {
@@ -238,7 +273,7 @@ export class UI {
 
   // A frog's name and face that opens its card when tapped.
   link(f) {
-    return `<button class="who-btn" type="button" data-do="frog" data-arg="${f.id}">${named(f, esc)}</button>`;
+    return `<button class="who-btn" type="button" data-do="frog" data-arg="${Number(f.id)}">${named(f, esc)}</button>`;
   }
 
   links(frogs, most = 4) {
@@ -348,8 +383,18 @@ export class UI {
   chronicle() {
     const sim = this.sim;
     let day = null, html = '';
-    for (const c of [...sim.chronicle].reverse().slice(0, 150)) {
+    const list = [...sim.chronicle].reverse().slice(0, 150);
+    for (let k = 0; k < list.length; k++) {
+      const c = list[k];
       if (c.day !== day) { day = c.day; html += `<h3>Day ${day}</h3>`; }
+      // Frogs growing up on the same day share a line.
+      if (c.kind === 'grown') {
+        const ids = [c.ids[0]];
+        while (list[k + 1]?.kind === 'grown' && list[k + 1].day === c.day) ids.push(list[++k].ids[0]);
+        const who = ids.map((id) => sim.frogs[id]).filter(Boolean).map((f) => this.link(f));
+        html += `<p class="event grown">${who.length > 1 ? `${who.slice(0, -1).join(', ')} and ${who.at(-1)}` : who[0] || '?'} grew up.</p>`;
+        continue;
+      }
       const text = esc(c.text).replace(/\{(\d+)\}/g, (_, i) => { const f = sim.frogs[c.ids[i]]; return f ? this.link(f) : '?'; });
       html += `<p class="event ${c.kind}">${text}</p>`;
     }
@@ -373,7 +418,7 @@ export class UI {
         // Each worker, with a button to take it off the job.
         for (const id of b.workers) {
           const w = sim.frogs[id];
-          rows.push(`<dt class="small"></dt><dd>${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${id}">Take off job</button></dd>`);
+          rows.push(`<dt class="small"></dt><dd>${this.link(w)} <small class="lvl">level ${skillLevel(w, b.kind)}</small></dd><dd><button class="btn small" type="button" data-do="fire" data-arg="${Number(id)}">Take off job</button></dd>`);
         }
       }
       if (b.wear > 0) rows.push(`<dt>Damage</dt><dd class="wide">${meter(1 - b.wear / (k.hp ?? 20))}</dd>`);

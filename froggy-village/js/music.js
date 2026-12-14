@@ -27,7 +27,8 @@ export class Music {
   constructor(sound) {
     this.sound = sound;
     this.on = true;
-    try { this.on = localStorage.getItem('froggy-music') !== '0'; } catch { /* storage can be blocked */ }
+    // Never chosen: music follows the sound setting, so a phone already muted stays quiet.
+    try { const v = localStorage.getItem('froggy-music'); this.on = v === null ? !sound.muted : v !== '0'; } catch { /* storage can be blocked */ }
     this.bus = null;
     this.next = 0;     // sound-clock time of the next quaver
     this.step = 0;     // quavers since the tune began

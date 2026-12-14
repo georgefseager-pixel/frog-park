@@ -501,6 +501,12 @@ The game is built in seven steps, and each step ends with something playable on 
 - **Home-screen install.** The game has an icon (a glossy frog on a pond), an app manifest and an offline helper. Added to the home screen it opens full screen like an app, and after its first visit it starts with no internet.
 - **Save to a file.** The menu can save the town to a file (shared on a phone, downloaded on a computer) and load one back. A file that is not a Froggy Village town is refused, and loading asks twice first.
 - **Speed.** Zoomed out, frogs are drawn with simpler shapes, which cuts the drawing by nearly half with sixty frogs about. The screen resolution drops a step when frames are slow and climbs back when they are smooth. Path-finding is about thirty times quicker in a big town, so frogs no longer cause stutters when they set off. The menu's "Debug: show speed" shows frames a second, draw calls and resolution, to check on real phones.
+- **Polish pass.** A tour of every screen on small and large phones, a tablet and a computer, and a fresh review of the code:
+  - The menu is grouped into the town, settings and towns, with a "How to play" page for friends, and the debug buttons folded away.
+  - A town is greeted by name when founded or switched to, and its founding line in the chronicle names it. Frogs growing up on the same day share one line in the chronicle.
+  - A saved town opens looking at its stump rather than the pond, and switching towns fades rather than blinks.
+  - The top strip fits the game's column on every screen: on wider Android phones and computers the menu button had been pushed off the edge.
+  - Fixed: a first visit reloaded before choosing a level saved an unchosen town; a failed import could stop all saving; a town file could carry markup or a level name that broke the town, so imports are now checked; a town name with "&" showed escaped; music played for players who had muted the game before music existed; two quick taps while switching towns could found a town over a saved one; and frogs' shared shapes could lose their buffers when one frog's copy was thrown away.
 
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 
