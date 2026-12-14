@@ -155,8 +155,8 @@ h2 { font-weight: 500; font-size: 30px; letter-spacing: 0.2em; text-transform: u
 .buttons button:hover, .buttons button:active { border-color: var(--gold); background: rgba(142, 31, 38, 0.55); }
 .small { margin-top: 26px; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--bone-dim); }
 
-#fade { z-index: 5; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.9s; }
-#fade.on { opacity: 1; }
+#fade { z-index: 5; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.7s ease-out; }
+#fade.on { opacity: 1; transition: opacity 0.42s ease-in; }
 #error {
   position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px; background: #40090c; color: #fff;
   font: 13px/1.4 ui-monospace, monospace; white-space: pre-wrap; z-index: 99;

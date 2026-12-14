@@ -591,18 +591,23 @@ GW.people = (function () {
         } else a.speed = GW.lerp(a.speed, 0, GW.ease(8, dt));
         lookAt = player.pos;
       } else if (a.state === "exit") {
-        a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
-        const D = a.exitDoor;
-        if (D) turn(a, Math.atan2(D.x - a.pos.x, D.z - a.pos.z), dt, 12);
+        // walk right into the doorway and go through it, rather than vanishing a stride short
+        const D = a.exitDoor, dd = D ? near(a.pos, D) : 0;
+        if (D && dd > 0.3) {
+          a.speed = GW.lerp(a.speed, a.st.pace, GW.ease(8, dt));
+          turn(a, Math.atan2(D.x - a.pos.x, D.z - a.pos.z), dt, 12);
+          const step = Math.min(dd, a.speed * dt);
+          a.pos.x += Math.sin(a.yaw) * step; a.pos.z += Math.cos(a.yaw) * step;
+        } else a.speed = GW.lerp(a.speed, 0, GW.ease(10, dt));
         a.exitT -= dt;
-        if (a.exitT <= 0) { removeActor(a); continue; }
+        if (a.exitT <= 0 || (D && dd <= 0.3)) { removeActor(a); continue; }
       } else if (a.state === "walk") {
         if (a.join && time - a.join.since > 25) { a.join = null; a.goal = spotPoint(a); headFor(a, a.goal); }
         const tgt = a.path[0];
         const dx = tgt.x - a.pos.x, dz = tgt.z - a.pos.z, d = Math.hypot(dx, dz);
         // leaving, and at the door (near enough, in a crowd): through it, rather than waiting to stand on one spot
         if (a.leaving && a.exitDoor && a.path.length <= 2 && near(a.pos, a.exitDoor) < 1.9) {
-          a.path.length = 0; a.state = "exit"; a.exitT = 0.3; a.speed = 0;
+          a.path.length = 0; a.state = "exit"; a.exitT = 1.6;
           if (near(a.pos, player.pos) < 9) GW.fx.play("door");
           continue;
         }
@@ -611,7 +616,7 @@ GW.people = (function () {
           if (!a.path.length) {
             if (a.leaving) {
               // at the door: turn to it, open it, and go through
-              a.state = "exit"; a.exitT = 0.45; a.speed = 0;
+              a.state = "exit"; a.exitT = 1.6;
               if (a.exitDoor && near(a.pos, player.pos) < 9) GW.fx.play("door");
               continue;
             }
@@ -634,7 +639,7 @@ GW.people = (function () {
               if (a.stuckN > 2) {
                 // tried and failed: don't keep walking into it. Give up on this leg (or stop here)
                 a.stuckN = 0; a.path.shift();
-                if (!a.path.length) { if (a.leaving) { a.state = "exit"; a.exitT = 0.45; a.speed = 0; continue; } a.state = "idle"; a.wait = 2 + a.r() * 4; a.goal = { x: a.pos.x, z: a.pos.z, fx: a.pos.x + Math.sin(a.yaw), fz: a.pos.z + Math.cos(a.yaw) }; }
+                if (!a.path.length) { if (a.leaving) { a.state = "exit"; a.exitT = 1.6; continue; } a.state = "idle"; a.wait = 2 + a.r() * 4; a.goal = { x: a.pos.x, z: a.pos.z, fx: a.pos.x + Math.sin(a.yaw), fz: a.pos.z + Math.cos(a.yaw) }; }
               } else {
                 // step to whichever side is open, then try again
                 const tgt = a.path[0];
@@ -751,7 +756,9 @@ GW.people = (function () {
         if (aOut && b.leaving && b.exitDoor === a.exitDoor && (b.path.length <= 2 || near(b.pos, b.exitDoor) < 4.5)) continue;     // filing through a door together
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), min = 0.62;
         if (d < min && d > 1e-4) {
-          const push = (min - d) / 2 / d;
+          // two people standing still drift apart at a shuffle, not a slide
+          const still = a.speed < 0.3 && b.speed < 0.3;
+          const push = (still ? Math.min((min - d) / 2, 0.35 * dt) : (min - d) / 2) / d;
           a.pos.x -= dx * push; a.pos.z -= dz * push; b.pos.x += dx * push; b.pos.z += dz * push;
         }
       }

@@ -229,15 +229,26 @@ GW.talk = (function () {
     speak(a, b.fear >= 5 ? r.pick(GW.lines.helloAfraid) : GW.say.hello(a, band, r), () => grief(a, () => warn(a, () => remark(a, () => where(a, () => chime(a, () => party.some(x => !api.bond(x.id).met) ? meet(a) : menu(a)))))));
   };
   // a sharper face for close up (and the plain one back afterwards)
+  // (the last few are kept, so talking to the same people again costs nothing)
+  const hiFaces = new Map();
+  function hiFace(a) {
+    let hi = hiFaces.get(a.id);
+    if (hi) { hiFaces.delete(a.id); hiFaces.set(a.id, hi); return hi; }
+    hi = makeCharacterFaceTexture(a.st.look, 1024);
+    hiFaces.set(a.id, hi);
+    if (hiFaces.size > 6) { const [k, old] = hiFaces.entries().next().value; hiFaces.delete(k); old.dispose(); }
+    return hi;
+  }
   function sharp(a) {
     const fm = a.model.userData.faceMat;
-    const hi = makeCharacterFaceTexture(a.st.look, 1024);
+    if (a.loFace) return;
+    const hi = hiFace(a);
     a.loFace = fm.map; fm.map = hi; fm.emissiveMap = hi; fm.needsUpdate = true;
   }
   function soft(a) {
     if (!a || !a.model || !a.loFace) return;
     const fm = a.model.userData.faceMat;
-    fm.map.dispose(); fm.map = a.loFace; fm.emissiveMap = a.loFace; fm.needsUpdate = true; a.loFace = null;
+    fm.map = a.loFace; fm.emissiveMap = a.loFace; fm.needsUpdate = true; a.loFace = null;
   }
 
   // ---------- Company ----------

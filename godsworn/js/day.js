@@ -47,15 +47,24 @@ GW.day = (function () {
     setMode("busy");
     GW.ui.setAct(null);
     GW.ui.fade(true);
+    // the fade is fully black by 450ms: only then move anything
     setTimeout(() => {
       // whatever's happening, you're on your feet for it
       try { if (GW.seat.current) GW.seat.stand(); work(); if (GW.remember) GW.remember(); }      // so a save never pairs one place with another's position
-      finally {
+      catch (e) { console.error(e); }
+      // hold the black until the new place has drawn and the people near you are built, so nothing pops in
+      const t0 = performance.now();
+      let frames = 0;
+      const reveal = () => {
+        frames++;
+        const waiting = GW.people && GW.people.pending && GW.people.pending() > 0;
+        if (frames < 3 || (waiting && performance.now() - t0 < 1200)) return requestAnimationFrame(reveal);
         GW.ui.fade(false);
         GW.input.clear();
         if (after) after(); else setMode("play");
-      }
-    }, 650);
+      };
+      requestAnimationFrame(reveal);
+    }, 470);
   }
   api.behindFade = behindFade;
   api.goThrough = function (it) {
