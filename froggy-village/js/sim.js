@@ -25,7 +25,7 @@ import {
 import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
-import { LEVELS, levelOf } from './levels.js';
+import { LEVELS, levelOf, cleanName } from './levels.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -47,9 +47,11 @@ const TAU = Math.PI * 2;
 export class Sim {
   // `saved` is a game written by save(); without it a new camp is founded.
   // `level` is how hard a new town has it (see levels.js).
-  constructor(seed = 1, saved = null, level = 'normal') {
+  // `name` is what the player called the town.
+  constructor(seed = 1, saved = null, level = 'normal', name = '') {
     this.seed = seed;
     this.level = LEVELS[level] ? level : 'normal';
+    this.name = cleanName(name);
     this.rng = makeRng(seed);
     this.world = makeWorld(makeRng(seed ^ 0x9e3779b9));
     this.frogs = [];
@@ -1345,9 +1347,10 @@ export class Sim {
   }
 
   // Changes how hard a town has it, but only before it has started.
-  setLevel(level) {
+  setLevel(level, name = this.name) {
     if (this.time > 0 || !LEVELS[level] || this.progress.foundings > 1) return false;
     this.level = level;
+    this.name = cleanName(name);
     this.town.flies = levelOf(this).flies;
     this.town.reeds = levelOf(this).reeds;
     return true;
@@ -1360,7 +1363,7 @@ export class Sim {
   save() {
     const t = this.town;
     return {
-      v: 1, seed: this.seed, level: this.level, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
+      v: 1, seed: this.seed, level: this.level, name: this.name, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
         weather: { ...t.weather }, dry: t.dry, taint: t.taint,
@@ -1388,6 +1391,7 @@ export class Sim {
   restore(data) {
     const t = this.town;
     this.level = LEVELS[data.level] ? data.level : 'normal';
+    this.name = cleanName(data.name);
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },

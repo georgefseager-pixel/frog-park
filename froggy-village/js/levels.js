@@ -15,6 +15,19 @@ export const LEVELS = {
     name: 'Wild', blurb: 'Bigger raids, more often. Hungry frogs, catching colds, and bare stores.',
     raid: 1.35, fewest: 2, most: 9, gap: 0.75, hunger: 1.05, ill: 1.4, frail: 1.6, flies: 8, reeds: 28,
   },
+  grim: {
+    name: 'Grim', blurb: 'For old hands. Raids from the first winter that keep coming, fevers, short rations and almost nothing to start with.',
+    raid: 1.75, fewest: 3, most: 11, gap: 0.6, hunger: 1.15, ill: 1.8, frail: 2.2, flies: 4, reeds: 22,
+  },
 };
+// Names a new town might take, offered when it is founded.
+const START = ['Puddle', 'Moss', 'Lily', 'Reed', 'Fern', 'Dew', 'Mud', 'Pebble', 'Willow', 'Bramble', 'Clover', 'Newt', 'Toad', 'Bog', 'Mallow', 'Sedge'];
+const END = ['bottom', 'by', 'wick', ' Hollow', ' Marsh', 'mere', 'ford', ' Green', 'pool', ' End', 'dale', 'combe', 'worth', 'well'];
+export function townName(rng = Math.random) {
+  const pick = (a) => a[Math.floor(rng() * a.length)];
+  return pick(START) + pick(END);
+}
+// A name as typed: trimmed, on one line, and not too long.
+export const cleanName = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 export const LEVEL_IDS = Object.keys(LEVELS);
 export const levelOf = (sim) => LEVELS[sim.level] || LEVELS.normal;

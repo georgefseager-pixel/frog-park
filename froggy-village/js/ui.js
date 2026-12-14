@@ -102,6 +102,7 @@ export class UI {
       case 'close': this.close(); break;
       case 'pick': this.act.pick(arg); break;
       case 'rename': this.act.rename(o.id); break;
+      case 'renameTown': this.act.renameTown(); break;
       case 'quit': this.act.quitJob(o.id); break;
       case 'fire': this.act.quitJob(Number(arg)); break;
       case 'find': this.act.find(o.id); break;
@@ -197,7 +198,7 @@ export class UI {
   menu() {
     const muted = this.act.isMuted();
     const on = (b, label, what) => `<button class="btn toggle ${b ? 'on' : ''}" type="button" data-do="${what}" aria-pressed="${b}">${label}</button>`;
-    return `${this.head('Froggy Village')}
+    return `${this.head(esc(this.sim.name || 'Froggy Village'), `<button class="round" type="button" data-do="renameTown" aria-label="Rename the town">${icon('i-pencil')}</button>`)}
       <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
       <p>Town ${this.act.slot()}, ${LEVELS[this.sim.level].name.toLowerCase()}. It is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="milestones">Milestones (${Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length} of ${MILESTONES.length})</button>

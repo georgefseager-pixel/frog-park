@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../js/sim.js';
 import { DAY } from '../js/town.js';
-import { LEVELS } from '../js/levels.js';
+import { LEVELS, townName, cleanName } from '../js/levels.js';
 
 const DT = 1 / 60;
 
@@ -27,6 +27,18 @@ test('the level is kept in a save, and old saves count as normal', () => {
   assert.equal(new Sim(9, old).level, 'normal');
 });
 
+test('a town keeps the name it was given, tidied up', () => {
+  const sim = new Sim(4, null, 'cosy', '  Moss\n  Hollow  ');
+  assert.equal(sim.name, 'Moss Hollow');
+  assert.equal(new Sim(4, JSON.parse(JSON.stringify(sim.save()))).name, 'Moss Hollow');
+  assert.equal(cleanName('x'.repeat(40)).length, 24);
+  assert.equal(new Sim(4).name, '');
+  const fresh = new Sim(6);
+  assert.ok(fresh.setLevel('grim', 'Bogwick'));
+  assert.equal(fresh.name, 'Bogwick');
+  for (let i = 0; i < 20; i++) assert.match(townName(), /^[A-Z][a-z]+( ?[A-Za-z]+)$/);
+});
+
 test('the level can be chosen before the town starts, but not after', () => {
   const sim = new Sim(3);
   assert.ok(sim.setLevel('cosy'));
@@ -36,18 +48,18 @@ test('the level can be chosen before the town starts, but not after', () => {
   assert.equal(sim.level, 'cosy');
 });
 
-test('frogs get hungry slower in a cosy town and faster in a wild one', () => {
+test('frogs get hungry slower in a cosy town and faster in a wild or grim one', () => {
   const left = (level) => {
     const sim = new Sim(11, null, level);
     for (const f of sim.frogs) f.food = 1;
     for (let i = 0; i < 60 * 30; i++) sim.update(DT);
     return sim.frogs.reduce((s, f) => s + f.food, 0);
   };
-  const cosy = left('cosy'), normal = left('normal'), wild = left('wild');
-  assert.ok(cosy > normal && normal > wild, `${cosy} ${normal} ${wild}`);
+  const cosy = left('cosy'), normal = left('normal'), wild = left('wild'), grim = left('grim');
+  assert.ok(cosy > normal && normal > wild && wild > grim, `${cosy} ${normal} ${wild} ${grim}`);
 });
 
-test('raids are smaller in a cosy town and bigger in a wild one', () => {
+test('raids are smaller in a cosy town and bigger in wild and grim ones', () => {
   const size = (level) => {
     let total = 0;
     for (let seed = 1; seed <= 6; seed++) {
@@ -59,6 +71,6 @@ test('raids are smaller in a cosy town and bigger in a wild one', () => {
     }
     return total;
   };
-  const cosy = size('cosy'), normal = size('normal'), wild = size('wild');
-  assert.ok(cosy < normal && normal < wild, `${cosy} ${normal} ${wild}`);
+  const cosy = size('cosy'), normal = size('normal'), wild = size('wild'), grim = size('grim');
+  assert.ok(cosy < normal && normal < wild && wild < grim, `${cosy} ${normal} ${wild} ${grim}`);
 });
