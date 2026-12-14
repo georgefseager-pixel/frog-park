@@ -426,11 +426,28 @@
       if (mode === "busy") { GW.ui.fade(false); mode = "play"; }
     }
   }
+  // never left frozen: a mode with nothing on screen to answer it hands you back the game
+  let stuckT = 0, stuckMode = "";
+  function stuckCheck(dt) {
+    const talkShown = !document.getElementById("talk").classList.contains("hidden");
+    const empty = mode === "card" ? !GW.ui.cardOpen() && !(GW.plates && GW.plates.showing())
+      : mode === "talk" ? !talkShown && !GW.talk.active && !GW.talk.inScene()
+      : mode === "busy";
+    if (!empty || mode !== stuckMode) { stuckMode = mode; stuckT = 0; return; }
+    stuckT += dt;
+    if (stuckT > (mode === "busy" ? 10 : 2)) {
+      console.warn("recovered from an empty '" + mode + "'");
+      stuckT = 0;
+      GW.ui.fade(false); GW.ui.show("hud", true); GW.input.clear();
+      mode = "play";
+    }
+  }
   function step(now) {
     const raw = (now - last) / 1000;
     const dt = Math.min(0.05, raw);
     last = now; time += dt;
     GW.input.update();
+    stuckCheck(dt);
 
     if (mode === "title") {
       GW.player.update(dt, 0, 0, 0);

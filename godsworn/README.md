@@ -48,6 +48,28 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Feel: the jank pass (systems plan, phase 2)
+
+A scripted play on a phone-sized screen now watches every frame for anything that breaks the
+spell: camera snaps, people jumping or sliding, people popping in or out of view, sitting on
+air, long frames, and modes waiting on nothing. What it found, and what changed:
+
+- **Going through a door.** The new place used to be built while the screen was only about
+  three-quarters dark, and the fade lifted in the same moment. You could see the room swap and
+  people pop into it. Now the screen goes fully black first (a quicker fade in), the move
+  happens, and the black holds until the new place has drawn and the people near you are built
+  (at most a second and a bit). Then it lifts. Every time skip and event move uses the same path.
+- **Leaving a room.** People heading out used to vanish a stride short of the door. They now
+  walk right into the doorway before they go.
+- **Standing about.** Two people standing still who end up too close now drift apart at a
+  shuffle. They used to slide.
+- **Starting a conversation.** The close-up face is kept for the last six people you've
+  talked to, so talking to someone again no longer stalls the first frame.
+- **Never frozen.** If the game is ever in a card, conversation or fade with nothing on screen
+  to answer, it hands you back control after a couple of seconds (ten for a fade).
+
+The heavy work of loading a place now happens entirely under the black.
+
 ## A year that moves on its own (systems plan, phase 1)
 
 See `PLAN.md` for the whole plan. Phase 1 adds `schemes.js`: students who want things and go after
