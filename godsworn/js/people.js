@@ -169,7 +169,10 @@ GW.people = (function () {
   }
   function build(id) {
     const st = GW.cast.byId[id];
-    const model = GW.anim.build(st.look);
+    // their own model if they have one (models.js), else one built in code
+    const own = GW.models && st.roster && GW.models.has(st.roster);
+    const model = own ? GW.models.make(st.roster) : GW.anim.build(st.look);
+    if (own) model.scale.setScalar(st.look.height || 1);
     const face = model.userData.faceMat;
     models.set(id, { model, used: performance.now(), glow: face.emissiveIntensity });
     // forget the least recently seen when too many are kept
@@ -177,7 +180,8 @@ GW.people = (function () {
       let oldest = null, t = Infinity;
       for (const [k, v] of models) if (k !== id && !v.model.parent && v.used < t) { t = v.used; oldest = k; }
       if (oldest === null) break;
-      GW.build.disposeRig(models.get(oldest).model); models.delete(oldest);
+      if (!models.get(oldest).model.userData.fixed) GW.build.disposeRig(models.get(oldest).model);
+      models.delete(oldest);
     }
     return model;
   }
@@ -219,6 +223,14 @@ GW.people = (function () {
     a.model.position.copy(a.pos);
     a.model.rotation.y = a.yaw;
   }
+  // a student's own model has just arrived (models.js): whoever is wearing the code-built one changes into it
+  api.useModel = function (key) {
+    const st = Object.values(GW.cast.byId).find(s => s.roster === key); if (!st) return;
+    const old = models.get(st.id);
+    if (old) { if (old.model.parent) old.model.parent.remove(old.model); GW.build.disposeRig(old.model); models.delete(st.id); }
+    const act = api.actors.find(x => x.id === st.id && x.model);
+    if (act) attach(act);
+  };
   function removeActor(a) {
     if (a.model) scene.remove(a.model);
     if (a.bubble) { a.bubble.remove(); a.bubble = null; }

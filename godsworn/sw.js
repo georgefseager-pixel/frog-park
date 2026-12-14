@@ -9,7 +9,7 @@ const CACHE = "godsworn-v46";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css", "art/plates/title.webp", "art/logo.webp", "art/crests/etched.webp",
   "art/crests/halloran.webp", "art/crests/ashgrave.webp", "art/crests/morrow.webp", "art/crests/thornwick.webp", "art/crests/corvane.webp", "art/crests/aurel.webp", "art/crests/pell.webp", "art/crests/rook.webp",
-  "lib/three.min.js", "js/character.js", "js/core.js", "js/fx.js", "js/music.js", "js/input.js", "js/build.js",
+  "lib/three.min.js", "lib/gltf-loader.js", "js/models.js", "art/models/odile.glb", "js/character.js", "js/core.js", "js/fx.js", "js/music.js", "js/input.js", "js/build.js",
   "js/world.js", "js/quad.js", "js/interiors.js", "js/sky.js", "js/weather.js", "js/crows.js", "js/anim.js", "js/player.js",
   "js/cast.js", "js/faces.js", "js/roster.js", "js/voices.js", "js/lines.js", "js/bonds.js", "js/blood.js", "js/schedule.js", "js/people.js", "js/staff.js", "js/say.js", "js/mine.js", "js/idle.js", "js/talk.js", "js/hearts.js", "js/director.js", "js/events.js", "js/schemes.js", "js/accidents.js", "js/prologue.js", "js/year.js", "js/create.js",
   "js/journal.js", "js/games.js", "js/day.js", "js/seat.js", "js/who.js", "js/court.js", "js/now.js", "js/plates.js", "js/ui.js", "js/tutor.js", "js/main.js",

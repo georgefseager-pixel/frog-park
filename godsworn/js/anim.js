@@ -594,6 +594,7 @@ GW.anim = (function () {
 
     const jt = a.joints;
     for (let i = 0; i < 12; i++) { const b = base[i], j = i * 3; jt[i].rotation.set(b.x + O[j], b.y + O[j + 1], b.z + O[j + 2]); }
+    if (a.J.pose) a.J.pose();          // a model made outside the game: carry the joints over to its own skeleton (models.js)
     // sitting: lower the body until the hips rest on the seat; kneeling: until the knee is on the ground
     const drop = seated * still * Math.max(0, a.hipY - ((o.seatY || 0.47) + 0.07)) + w.kneel * still * Math.max(0, a.kneeY - 0.06);
     return Math.abs(c) * (0.018 + 0.03 * a.run) * a.move - 0.012 * a.move - drop + a.lift;

@@ -241,7 +241,7 @@ GW.talk = (function () {
   }
   function sharp(a) {
     const fm = a.model.userData.faceMat;
-    if (a.loFace) return;
+    if (a.loFace || a.model.userData.fixed) return;
     const hi = hiFace(a);
     a.loFace = fm.map; fm.map = hi; fm.emissiveMap = hi; fm.needsUpdate = true;
   }
