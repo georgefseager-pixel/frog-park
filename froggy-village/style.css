@@ -437,6 +437,8 @@ button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 2px; }
 
 #hint.show {
   opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
   transform: none;
 }
 
@@ -588,8 +590,8 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 .btn:disabled { opacity: 0.55; }
 #sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 900; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.04em; }
 /* ---- settings ---- */
-.toggles { display: flex; gap: 8px; margin-top: 8px; }
-.btn.toggle { flex: 1; padding: 12px 6px; font-size: 15px; opacity: 0.6; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn.toggle { flex: 1 1 0; padding: 12px 4px; font-size: 14.5px; white-space: nowrap; opacity: 0.6; }
 .btn.toggle::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #b5ad8f; vertical-align: 1px; }
 .btn.toggle.on { opacity: 1; background: #d9efc7; }
 .btn.toggle.on::before { background: #56b04a; }
@@ -917,6 +919,7 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 #sheet .chron p.empty { padding: 26px 0; text-align: center; opacity: 0.6; }
 
 @container stage (max-width: 400px) {
+  .btn.toggle { flex-basis: calc(50% - 4px); }
   .hero { gap: 10px; padding: 10px 11px; }
   .ring { width: 66px; height: 66px; }
   .ring::before { inset: 7px; }

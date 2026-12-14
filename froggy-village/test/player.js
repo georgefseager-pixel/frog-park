@@ -16,6 +16,9 @@ function wanted(sim) {
   const adults = living.filter(grown).length;
   if (ok('farm') && !count(t, 'farm')) return 'farm';
   if (ok('reeds') && !count(t, 'reeds')) return 'reeds';
+  // With winter a week off, food for everyone comes before spare beds and the rest.
+  const farmsBuilding = t.buildings.some((b) => b.kind === 'farm' && !b.built);
+  if (ok('farm') && !isWinter(t) && daysToWinter(t.day) <= 8 && !farmsBuilding && count(t, 'farm') < Math.ceil(living.length / 4)) return 'farm';
   if (ok('house') && bedCount(t) + 2 * t.buildings.filter((b) => b.kind === 'house' && !b.built).length < adults + 2) return 'house';
   if (ok('larder') && !count(t, 'larder')) return 'larder';
   if (ok('nursery') && !count(t, 'nursery')) return 'nursery';

@@ -135,6 +135,7 @@ export class UI {
       case 'sound': this.act.sound(); break;
       case 'music': this.act.music(); break;
       case 'buzz': this.act.buzz(); break;
+      case 'hints': this.act.hints(); break;
       case 'export': this.act.exportTown(); break;
       case 'import': if (sure('import')) { this.pickFile(); } break;
       case 'new': if (sure('new')) this.act.newTown(); break;
@@ -247,7 +248,7 @@ export class UI {
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
       <button class="btn wide" type="button" data-do="help">How to play</button>
       <h3>Settings</h3>
-      <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}</div>
+      <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}${on(this.act.hintsOn(), 'Hints', 'hints')}</div>
       <h3>Towns</h3>
       <p class="note">Town ${this.act.slot()}, ${levelOf(this.sim).name.toLowerCase()}. Saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="towns">Your towns</button>
