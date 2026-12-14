@@ -1,7 +1,7 @@
 // A frog's day: getting hungry and tired, and deciding where to go and what to do there.
 // Nothing here draws or touches the page.
 import { levelOf } from './levels.js';
-import { decoMood } from './progress.js';
+import { decoNear } from './progress.js';
 import { clamp } from './rng.js';
 import { meet, updateSocial, company, has } from './social.js';
 import {
@@ -91,8 +91,11 @@ export function updateNeeds(sim, f, dt) {
   if (has(f, 'lazy')) want += 0.05;
   if (has(f, 'glutton') && sim.town.flies >= 10) want += 0.05;
   // Other frogs' company: cheerful ones lift it, grumpy ones drag it down.
-  if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); f.deco = decoMood(sim, f); }
+  if ((f.companyT = (f.companyT || 0) - dt) <= 0) { f.companyT = 1; f.company = company(sim, f); f.near = decoNear(sim, f); f.deco = f.near.mood; }
   want += (f.company || 0) + (f.deco || 0);
+  // Dancing in a fairy ring is fun, and a sit by a bench is restful.
+  if (f.near?.ring !== undefined && f.state === 'idle') f.fun = Math.max(f.fun, 0.15);
+  if (f.near?.bench !== undefined && f.sit && f.state === 'idle') f.rest = Math.min(1, f.rest + (dt / REST_TIME) * 1.6);
   // Love, grief, and the sight of a body lying about.
   want += lifeMood(sim, f);
   // Health, damp skin and the weather.
@@ -529,7 +532,8 @@ export function updateInside(sim, f, dt) {
     return;
   }
   const home = buildingById(town, f.home ?? f.nest);
-  f.rest = Math.min(1, f.rest + dt / BED_SLEEP);
+  // Wind chimes nearby make for a sounder sleep.
+  f.rest = Math.min(1, f.rest + (dt / BED_SLEEP) * (f.near?.chimes !== undefined ? 1.25 : 1));
   // Poorly frogs stay in bed through the day, until they are better or need to eat.
   const poorly = f.ill && (f.ill.kind === 'sniffles' || f.ill.kind === 'tummy') && (f.food > 0.3 || town.flies <= 0) && f.wet > PARCHED;
   if (!home || !home.built || (!poorly && !isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {

@@ -1,6 +1,6 @@
 // The buttons, counters and cards drawn over the game. This reads the simulation
 // and asks `act` (in main.js) to change things; it holds no game rules of its own.
-import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, SIZES, ENLARGE, nextSize, unlocked, sizeFor } from './town.js';
+import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, SIZES, ENLARGE, nextSize, unlocked, sizeFor, rect } from './town.js';
 import { MILESTONES, growBlock, enlargeBlock, bookCount, BOOK_SIZE, coatName, living as livingFrogs } from './progress.js';
 import { COATS, PATTERNS, css } from './coats.js';
 import { moodWord, skillLevel, asleep } from './life.js';
@@ -182,7 +182,11 @@ export class UI {
     // What can be built now comes first; the rest wait, greyed out, for the town to grow.
     const open = BUILDABLE.filter((kind) => unlocked(town, kind));
     const shut = BUILDABLE.filter((kind) => !unlocked(town, kind)).sort((a, b) => sizeFor(a) - sizeFor(b));
-    const cards = [...open, ...shut].map((kind) => {
+    // Decorations get a section of their own, after the working buildings.
+    const deco = (kind) => !!KINDS[kind].deco;
+    const order = [...open.filter((k) => !deco(k)), ...shut.filter((k) => !deco(k)), 'DECO', ...open.filter(deco), ...shut.filter(deco)];
+    const cards = order.map((kind) => {
+      if (kind === 'DECO') return '<h3 class="cards-head">Decorations</h3>';
       const k = KINDS[kind];
       if (!unlocked(town, kind)) {
         return `<button class="card locked" type="button" data-do="pick" data-arg="${kind}">
@@ -464,7 +468,15 @@ export class UI {
     else if (k.ward && !b.workers.length) tip = 'There is no nurse. Drop a healthy frog here to be the nurse; drop a sick one to be treated.';
     else if (k.ward && town.herbs === 0 && patientsOf(b).map((id) => sim.frogs[id]).some((f) => f.ill && ILLS[f.ill.kind].herb)) tip = 'The clinic is out of herbs, so the cure is very slow. A herb garden grows them.';
     else if (k.ward) tip = 'Drop a sick or weak frog here to be treated.';
-    else if (b.kind === 'well') tip = winter ? 'The ponds are frozen, so the frogs come here to keep their skin damp.' : inDrought(town) ? 'The ponds are low and muddy, so the frogs come here instead.' : 'Frogs come here for a splash when it is closer than the pond.';
+    else if (k.deco) {
+      // Who it is cheering up, and who is enjoying its own touch right now.
+      const c = rect(b);
+      const here = sim.frogs.filter((f) => !f.dead && f.state !== 'gone' && f.state !== 'inside' && Math.hypot(f.x - c.mx, f.y - c.my) < (k.reach || 160));
+      const n = here.length;
+      const busy = b.kind === 'ring' ? here.filter((f) => f.near?.ring === b.id).length : b.kind === 'bench' ? here.filter((f) => f.near?.bench === b.id && f.sit).length : 0;
+      const doing = busy ? ` ${busy === 1 ? 'One is' : `${busy} are`} ${b.kind === 'ring' ? 'dancing' : 'sitting by it'}.` : '';
+      tip = n ? `Cheering up ${n === 1 ? 'one frog' : `${n} frogs`} nearby.${doing}` : 'No frogs nearby to enjoy it just now.';
+    } else if (b.kind === 'well') tip = winter ? 'The ponds are frozen, so the frogs come here to keep their skin damp.' : inDrought(town) ? 'The ponds are low and muddy, so the frogs come here instead.' : 'Frogs come here for a splash when it is closer than the pond.';
     else if (winter && (k.makes === 'flies' || k.makes === 'herbs')) tip = k.makes === 'flies' ? 'No bugs fly in winter. The town lives on what it has stored.' : 'Nothing grows in winter.';
     else if (k.jobs && b.stalled) tip = `The town cannot hold any more ${k.makes}.`;
     else if (k.jobs && b.workers.length < k.jobs) tip = 'Drop a frog here to give it a job.';
@@ -674,6 +686,8 @@ export class UI {
     const n = livingFrogs(sim).length;
     if (next && n < next.frogs && next.frogs - n <= 3) return `${next.frogs - n} more ${next.frogs - n === 1 ? 'frog' : 'frogs'} and the ${SIZES[town.size].name.toLowerCase()} can grow into a ${next.name.toLowerCase()}`;
     if (next && n >= next.frogs && town.reeds < next.cost) return `Save up ${next.cost} reeds to grow into a ${next.name.toLowerCase()}`;
+    // Reeds to spare and nothing pretty yet: decorations cheer the frogs up.
+    if (town.size >= 1 && town.reeds >= 25 && !town.buildings.some((b) => KINDS[b.kind].deco)) return 'Reeds to spare? Decorations in the build menu cheer the frogs up';
     return null;
   }
 }

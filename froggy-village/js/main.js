@@ -943,6 +943,19 @@ function chorus(dt) {
   sound.croak(o.pitch * (0.92 + Math.random() * 0.16), Math.max(0.12, loudness(o.x, o.y)) * 0.5);
 }
 
+// Wind chimes tinkle now and then, more often when the wind is up.
+let chimeT = 3;
+function chimes(dt) {
+  if ((chimeT -= dt) > 0) return;
+  const windy = sim.sky && sim.sky !== 'clear';
+  chimeT = (windy ? 2 : 5) + Math.random() * 5;
+  for (const b of sim.town.buildings) {
+    if (b.kind !== 'chimes' || !b.built) continue;
+    const r = rect(b);
+    sound.chime(loudness(r.mx, r.my) * (windy ? 0.9 : 0.6));
+  }
+}
+
 // The title card: the town waits behind it until a choice is made, and the first tap
 // also turns the sound on. It lists the three towns and founds new ones.
 let titleUp = !straightIn;
@@ -1028,6 +1041,7 @@ function frame(now) {
   renderer.draw(dt * (speed || 0));
   music.update({ season: seasonOf(sim.town.day), night: renderer.night || 0, raid: sim.raid ? (sim.raid.stage === 'on' ? 'on' : sim.raid.warned ? 'coming' : null) : null, paused: speed === 0 });
   chorus(dt * speed);
+  if (!titleUp) chimes(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

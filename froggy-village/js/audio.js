@@ -116,6 +116,17 @@ export class Sound {
     [1320, 1760, 2090].forEach((f, i) => this.tone({ type: 'triangle', f0: f, dur: 0.16, vol: 0.09, at: i * 0.07 }));
   }
 
+  // Wind chimes: a few soft, high notes from a pentatonic scale, as a breeze catches them.
+  chime(vol = 1) {
+    if (!this.ready || vol <= 0.02) return;
+    const notes = [1568, 1760, 2093, 2349, 2637, 3136];
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const f = notes[Math.floor(Math.random() * notes.length)];
+      this.tone({ type: 'sine', f0: f, dur: 0.9, vol: 0.05 * vol, at: i * (0.12 + Math.random() * 0.2) });
+    }
+  }
+
   rustle() {
     if (!this.ready) return;
     this.hiss({ f0: 3200, f1: 1200, dur: 0.22, vol: 0.2, q: 0.7 });

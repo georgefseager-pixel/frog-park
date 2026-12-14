@@ -87,6 +87,16 @@ export function lookoutOn(sim) {
 }
 export const hasBell = (sim) => builtOf(sim, 'bell').length > 0;
 
+// Whether a carved owl stands near this rabbit.
+export function nearOwl(sim, r) {
+  for (const b of sim.town.buildings) {
+    if (b.kind !== 'owl' || !b.built) continue;
+    const c = rect(b);
+    if (Math.hypot(c.mx - r.x, c.my - r.y) < KINDS.owl.near) return true;
+  }
+  return false;
+}
+
 // ---- planning the raids ----
 
 // How many rabbits come, and of what kinds, for a town this size with this much food.
@@ -399,6 +409,8 @@ function bound(sim, r, K) {
   // Bounding after a frog, it stretches out.
   let len = Math.min(dist, goal.prey ? K.hop * 1.35 : K.hop);
   if (len < 4) len = Math.min(K.hop, 20);
+  // An owl totem nearby puts it on edge: it takes shorter hops.
+  if (nearOwl(sim, r)) len *= 0.72;
   const tx = r.x + ux * len, ty = r.y + uy * len;
   // A hedge in the way: chew through it, or (a digger) tunnel under it.
   const hedge = blockerAt(sim, tx, ty, 'hedge');

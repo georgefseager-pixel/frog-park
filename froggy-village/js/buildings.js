@@ -447,7 +447,118 @@ function lantern() {
   return p;
 }
 
-const MAKERS = { flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
+const cone = (r, h, x, y, z, color, rx = 0, rz = 0) => ({ g: new THREE.ConeGeometry(r, h, 10), m: mat(x, y, z, 1, 1, 1, rx, 0, rz), color });
+
+// A half-sawn log on two stubby stumps, with a cushion of moss.
+function bench() {
+  const p = [], bark = 0x9a6a3e, wood = 0xe9c993;
+  for (const x of [-15, 15]) {
+    p.push(cyl(5.5, 6.2, 9, x, 4.5, 0, bark, 10));
+    p.push(cyl(5.6, 5.6, 0.8, x, 9.1, 0, wood, 10));
+  }
+  p.push(cyl(7, 7, 46, 0, 15, 0, bark, 14, 0, 0, Math.PI / 2));
+  for (const x of [-23.2, 23.2]) p.push(cyl(6.4, 6.4, 1, x, 15, 0, wood, 14, 0, 0, Math.PI / 2));
+  p.push(box(44, 1.6, 9.5, 0, 21.2, 1, wood));
+  p.push(lump(5, -12, 21.5, -3, 1.2, 0.4, 0.8, 0x6cb555));
+  p.push(lump(3, 16, 20, 5, 1, 0.5, 1, 0x7cc65f));
+  return p;
+}
+
+// A stone bowl of dew on a stout pedestal, with a lily pad afloat.
+function dew() {
+  const p = [], stone = 0xcfcbbf;
+  p.push(lump(13, 0, 1, 0, 1, 0.3, 1, 0xb9b6ad));
+  p.push(cyl(5.5, 7.5, 16, 0, 9, 0, stone, 12));
+  p.push(cyl(16, 8, 9, 0, 21, 0, stone, 20));
+  p.push({ g: new THREE.TorusGeometry(15.4, 1.6, 8, 28), m: mat(0, 25.4, 0, 1, 1, 1, Math.PI / 2), color: 0xe0dccf });
+  p.push(cyl(14.8, 14.8, 1, 0, 25.9, 0, 0x6cc5ee, 24));
+  p.push(cyl(4.5, 4.5, 0.6, 5, 26.6, 3, 0x6cb555, 12));
+  p.push(lump(1.8, 4.5, 27.3, 2.5, 1, 0.8, 1, 0xff9ec4));
+  // Moss creeping up the foot.
+  p.push(lump(4, -6, 3, 5, 1, 0.6, 0.8, 0x6cb555));
+  return p;
+}
+
+// A ring of little toadstools on a darker circle of grass.
+function ring() {
+  const p = [];
+  p.push(cyl(42, 42, 0.6, 0, 0.3, 0, 0x5c9e46, 32));
+  p.push(cyl(33, 33, 0.7, 0, 0.35, 0, 0x7cc65f, 32));
+  const caps = [0xe8574a, 0xfff0d2, 0xc98a52, 0xe8574a, 0xb9a2ff, 0xfff0d2];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + 0.2, r = 37 + (i % 3) * 1.5, h = 5 + (i * 7 % 4);
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    p.push(cyl(1.5, 2, h, x, h / 2, z, 0xfff6e2, 8));
+    p.push(dome(4.2 + (i % 2), 3.6, x, h, z, caps[i % caps.length], 12));
+    if (caps[i % caps.length] === 0xe8574a) p.push(lump(0.9, x + 1.5, h + 2.6, z + 1.5, 1, 1, 1, 0xffffff));
+  }
+  return p;
+}
+
+// A carved wooden owl on a post, with big round eyes that rabbits do not like.
+function owl() {
+  const p = [], wood = 0x9a6a3e, light = 0xe9c993;
+  p.push(lump(9, 0, 1, 0, 1, 0.35, 1, 0xb9b6ad));
+  p.push(cyl(3.2, 3.8, 44, 0, 22, 0, 0x7a5a36, 8));
+  p.push(lump(13, 0, 56, 0, 1, 1.25, 0.9, wood));
+  p.push(lump(8.5, 0, 52, 6.5, 1, 1.2, 0.6, light));
+  for (const s of [-1, 1]) {
+    p.push(cyl(5.4, 5.4, 2, s * 5.6, 62, 10, 0xfff6e2, 16, Math.PI / 2));
+    p.push(cyl(3, 3, 2.4, s * 5.6, 62, 10.6, 0x2b2b2b, 12, Math.PI / 2));
+    p.push(lump(0.9, s * 5.6 - 1, 63.2, 12, 1, 1, 1, 0xffffff));
+    p.push(cone(3, 8, s * 8, 73, 0, wood, 0, -s * 0.4));
+    p.push(lump(5, s * 11, 54, 0, 0.5, 1.4, 0.9, 0x7a5236));
+  }
+  p.push(cone(2.2, 5, 0, 57.5, 11.5, 0xf0a63c, Math.PI));
+  return p;
+}
+
+// A post with a crossbar; the chimes themselves hang from it and sway (see BuildingView).
+function chimes() {
+  const p = [];
+  p.push(lump(8, 0, 1, 0, 1, 0.35, 1, 0xb9b6ad));
+  p.push(cyl(2.4, 3, 58, -10, 29, 0, 0x7a5a36, 8));
+  p.push(cyl(1.6, 1.6, 26, 2, 57, 0, 0x7a5a36, 6, 0, 0, Math.PI / 2));
+  p.push(lump(2.4, 15, 57, 0, 1, 1, 1, 0x7a5a36));
+  return p;
+}
+export function chimeGeo() {
+  const p = [];
+  p.push(cyl(9, 9, 1.4, 0, -4, 0, 0xc98a52, 14));
+  p.push(cyl(0.3, 0.3, 4, 0, -2, 0, 0x5a5a5a, 4));
+  const tubes = [[0, 7, 0xe8f2df], [-6, 5, 0xfff0d2], [6, 5, 0xffd9e6], [-3, 3.5, 0xd8ecff], [3, 3.5, 0xfff0d2]];
+  for (const [x, z, color] of tubes) {
+    const h = 9 + Math.abs(x) * 0.8;
+    p.push(cyl(0.25, 0.25, 4, x, -6.5, z * 0.7 - 2.5, 0x5a5a5a, 4));
+    p.push(cyl(1.4, 1.4, h, x, -8.5 - h / 2, z * 0.7 - 2.5, color, 8));
+  }
+  p.push(lump(2.6, 0, -24, 0, 1, 1.4, 0.4, 0xff9ec4));
+  return merge(p.map((q) => ({ ...q, group: 0 })));
+}
+
+// A stone frog on a plinth, one arm up in a grand wave.
+function statue() {
+  const p = [], stone = 0xc9c5ba, dark = 0xaeaa9e;
+  p.push(box(34, 12, 34, 0, 6, 0, dark));
+  p.push(box(30, 3, 30, 0, 13.5, 0, stone));
+  p.push(lump(13, 0, 26, 0, 1, 0.85, 0.9, stone));
+  p.push(lump(11, 0, 40, 2, 1.15, 0.85, 1, stone));
+  for (const s of [-1, 1]) {
+    p.push(lump(4.2, s * 6.5, 47, 5, 1, 1, 1, stone));
+    p.push(lump(1.6, s * 6.5, 48, 8.7, 1, 1, 0.5, dark));
+    p.push(lump(4.4, s * 10, 16.5, 7, 1.3, 0.55, 1.2, stone));
+  }
+  p.push(cyl(2.6, 2.6, 16, 14, 40, 0, stone, 8, 0, 0, -0.5));
+  p.push(lump(3.6, 18, 47.5, 0, 1, 1, 1, stone));
+  p.push(cyl(2.6, 2.6, 12, -11, 23, 6, stone, 8, 0.4, 0, 0.6));
+  p.push(box(14, 0.6, 1, 0, 37, 12, dark));
+  // Moss in the cracks.
+  p.push(lump(4, -12, 12.5, 12, 1, 0.5, 0.6, 0x6cb555));
+  p.push(lump(3, 8, 32, -8, 1, 0.6, 1, 0x7cc65f));
+  return p;
+}
+
+const MAKERS = { bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -712,6 +823,11 @@ export class BuildingView {
       this.core.scale.y = 1.15;
       this.model.add(this.core);
     }
+    if (b.kind === 'chimes') {
+      this.chime = new THREE.Mesh(chimeGeo(), S.paint);
+      this.chime.position.set(15, 57, 0);
+      this.model.add(this.chime);
+    }
     if (b.kind === 'bell') {
       this.bell = new THREE.Mesh(bellGeo(), S.paint);
       this.bell.position.set(0, 56, 0);
@@ -797,6 +913,12 @@ export class BuildingView {
       this.lamp.material.opacity = 0.45 * nightNow * (0.92 + 0.08 * Math.sin(t * 3 + this.x));
       this.core.visible = this.lamp.visible;
       this.core.material.opacity = Math.min(1, nightNow * 1.2);
+    }
+    if (this.chime) {
+      // A lazy sway in the breeze, stronger in wind and rain.
+      const gust = sim && sim.sky && sim.sky !== 'clear' ? 2.2 : 1;
+      this.chime.rotation.z = Math.sin(t * 1.3 + this.x) * 0.08 * gust;
+      this.chime.rotation.x = Math.sin(t * 0.9 + this.x * 0.3) * 0.06 * gust;
     }
     if (this.bell) {
       const ringing = sim && sim.raid && sim.raid.bell;

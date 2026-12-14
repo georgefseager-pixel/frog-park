@@ -25,6 +25,7 @@ export const MILESTONES = [
   { id: 'town', name: 'A town at last', about: 'Grow the village into a town.' },
   { id: 'golden', name: 'Pure gold', about: 'Raise a golden frog.' },
   { id: 'fifty', name: 'Fifty frogs', about: 'Fifty frogs have called the town home.' },
+  { id: 'pretty', name: 'Pretty as a picture', about: 'Have five decorations in the town.' },
 ];
 const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const REFOUND_DAYS = 2; // how long a quiet town waits for new frogs
@@ -107,16 +108,25 @@ export function enlarge(sim, b) {
   return true;
 }
 
-// Flower beds and lanterns cheer up the frogs near them.
-export function decoMood(sim, f) {
+// Decorations cheer up the frogs near them: one a little, two or three a bit more,
+// and a really pretty corner (four or more) a touch more still. A statue counts twice.
+// Also says which decorations' own touches reach the frog (see `near` in town.js).
+export function decoNear(sim, f) {
   let n = 0;
+  const near = { mood: 0 };
   for (const b of sim.town.buildings) {
-    if (!b.built || !KINDS[b.kind].deco) continue;
+    const k = KINDS[b.kind];
+    if (!b.built || !k.deco) continue;
     const c = rect(b);
-    if (Math.hypot(c.mx - f.x, c.my - f.y) < 160) n++;
+    const d = Math.hypot(c.mx - f.x, c.my - f.y);
+    if (d < (k.reach || 160)) n += k.weight || 1;
+    if (k.near && d < k.near) near[b.kind] = b.id;
   }
-  return n === 0 ? 0 : n === 1 ? 0.08 : 0.12;
+  near.mood = n === 0 ? 0 : n === 1 ? 0.08 : n < 4 ? 0.12 : 0.15;
+  return near;
 }
+export const decoMood = (sim, f) => decoNear(sim, f).mood;
+export const decorations = (town) => town.buildings.filter((b) => b.built && KINDS[b.kind].deco).length;
 
 // ---- the frog book ----
 
@@ -189,6 +199,7 @@ function checks(sim) {
   for (let i = 1; i <= town.size; i++) hit(sim, SIZES[i].name.toLowerCase());
   if (town.day >= 21 && alive.length) hit(sim, 'winter');
   if (sim.frogs.length >= 50) hit(sim, 'fifty');
+  if (decorations(town) >= 5) hit(sim, 'pretty');
   if (bookCount(sim).coats >= 20) hit(sim, 'colours');
   if (alive.some((f) => f.rare === 'golden' && grown(f))) hit(sim, 'golden');
   const here = (id) => { const o = sim.frogs[id]; return o && !o.dead && o.state !== 'gone'; };
