@@ -47,6 +47,8 @@
   GW.crows.build(scene);
   GW.player.build(scene);
   GW.people.init(scene);
+  GW.models.onReady = (key) => GW.people.useModel(key);
+  GW.models.load();
   GW.staff.init(scene);
   GW.talk.init();
   GW.journal.init();
