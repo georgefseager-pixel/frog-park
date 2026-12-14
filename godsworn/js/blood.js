@@ -161,7 +161,8 @@ GW.blood = (function () {
     for (const r of st.relations) {
       if (r.kind === "friend" || r.kind === "sweetheart") GW.bonds.note(r.id, (r.kind === "friend" ? "Lost a friend: " : "Lost someone {he} loved: ") + st.full + ".");
     }
-    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 60 });       // an hour to hear of it, and do something
+    if (how !== "quiet") S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 60 });
+    if (GW.schemes) GW.schemes.onDeath(c);       // an hour to hear of it, and do something
     if (GW.director) GW.director.funeral(c.victim, c.id);     // the proctors take a while to gather everyone
   }
 
@@ -453,6 +454,54 @@ GW.blood = (function () {
     if (S().intent && S().intent.id === id) S().intent = null;
   };
   // a confession taken to the proctors: they hang for it
+  // ---------- For the schemes (schemes.js) ----------
+  // one of them kills another, last night
+  api.npcKill = function (killer, victim, o) {
+    const v = GW.cast.byId[victim];
+    if (!v || v.dead || api.isDead(killer)) return null;
+    o = o || {};
+    const d = GW.clock.blockIndex(GW.state.minutes) === B().dawn ? GW.state.day - 1 : GW.state.day;
+    const w = GW.school.where(v, d, B().curfew);
+    const rec = die(victim, "npc", killer, { day: d, block: B().curfew, place: w.place === "room" ? "dorm" : w.place });
+    const c = open(victim, rec, []);
+    const others = api.alive().filter(x => x.id !== killer && x.id !== victim);
+    if (o.witness && others.length) c.npcWitness = others[Math.floor(Math.random() * others.length)].id;
+    S().lastNpcKill = GW.state.day;
+    GW.people.remove(victim);
+    found(c);
+    return c;
+  };
+  // someone has been to the proctors and named a name: the case is open again
+  api.named = function (caseId, who, by, w, text) {
+    const c = api.caseOf(caseId);
+    if (!c || (who !== "me" && api.isDead(who))) return;
+    c.named = c.named || {};
+    c.named[who] = Math.max(c.named[who] || 0, w || 30);
+    c.namedBy = c.namedBy || {}; c.namedBy[who] = by;
+    if (text) c.namedText = text;
+    if (c.closed && c.verdict !== "accident" && !(c.verdict != null && c.verdict !== "open" && c.verdict !== "acquitted" && !api.isDead(c.verdict))) { c.closed = false; c.verdict = null; c.ruledDay = null; }
+    if (c.closed) return;
+    if (!S().pending.some(p => p.caseId === c.id && p.kind === "inquest")) S().pending.push({ kind: "inquest", caseId: c.id, at: now() + 90 });
+  };
+  // the one who means you harm
+  api.intend = function (id) { if (!S().intent) { S().intent = { id, from: GW.state.day + 1 }; S().warned = null; } };
+  // the proctors turn out the dormitory at dawn
+  api.search = function () {
+    const s = S(), Ls = GW.lines.schemes;
+    if (s.knife === "trunk") {
+      const bloody = s.knifeBloody;
+      s.knife = null; s.knifeBloody = false;
+      if (bloody) { const c = s.cases.filter(c => c.by === "me" && c.found && !c.closed).pop(); if (c) { c.named = c.named || {}; c.named.me = Math.max(c.named.me || 0, 30); c.namedText = Ls.named.knife; } }
+      return bloody ? Ls.searchBloody : Ls.searchKnife;
+    }
+    if (s.knife === "planted" && s.planted && !api.isDead(s.planted.id)) {
+      const c = s.cases.filter(c => c.found && !c.closed).pop();
+      if (c) api.named(c.id, s.planted.id, null, 45, Ls.named.planted);
+      s.knife = null;
+      return GW.say.gender(Ls.searchPlanted.replace("{s}", GW.cast.byId[s.planted.id].full), GW.cast.byId[s.planted.id], "s");
+    }
+    return Ls.searchNothing;
+  };
   api.hangFor = function (caseId, id) {
     const c = api.caseOf(caseId), st = GW.cast.byId[id];
     if (!c || !st || st.dead) return;
@@ -727,7 +776,7 @@ GW.blood = (function () {
   api.simulate = function (d) {
     const s = S(), alive = api.alive(), r = GW.rng((GW.cast.seed ^ (d * 31337 + 7)) >>> 0);
     // a killing in the night, now and then, between those who'd do it
-    if (d >= 3 && d - s.lastNpcKill >= 4) {
+    if (d >= 3 && d - s.lastNpcKill >= 6) {
       const pairs = [];
       for (const a of alive) {
         if (!(has(a, "cruel") || has(a, "ambitious") || has(a, "reckless"))) continue;
@@ -737,7 +786,7 @@ GW.blood = (function () {
           if (v <= -8 || (v <= -6 && GW.bonds.rel(a.id, b.id) === "rival" && has(a, "cruel"))) pairs.push([a, b, -v]);
         }
       }
-      if (pairs.length && r() < 0.25) {
+      if (pairs.length && r() < 0.1) {
         pairs.sort((p, q) => q[2] - p[2]);
         const [a, b] = pairs[Math.floor(r() * Math.min(3, pairs.length))];
         const w = GW.school.where(b, d, B().curfew);
@@ -847,6 +896,7 @@ GW.blood = (function () {
       // (an alibi the masks have heard before counts for less each time)
       if (c.alibi) add(c.alibi.kept ? -Math.round(35 * [1, 0.55, 0.3, 0.15][Math.min(3, c.alibi.n || 0)]) : 10, (c.alibi.kept ? (c.alibi.n ? (c.alibi.same ? L().ev.alibiSame : L().ev.alibiAgain) : L().ev.alibi) : L().ev.noAlibi).replace("{f}", c.alibi.name));
       if (c.accused.me) add(c.accused.me, L().ev.pointed);
+      if (c.named && c.named.me) add(c.named.me, c.namedBy && c.namedBy.me != null && GW.cast.byId[c.namedBy.me] ? GW.say.gender(GW.lines.schemes.named.by.replace(/\{n\}/g, GW.cast.byId[c.namedBy.me].full), GW.cast.byId[c.namedBy.me], "n") : c.namedText || GW.lines.schemes.named.dead);
       if (c.feast) add(8, L().ev.feast);
       for (const id of c.betrayed || []) add(35, GW.say.gender(L().ev.betrayed.replace("{s}", GW.cast.byId[id].full), GW.cast.byId[id], "s"));
       if (c.faltered) add(12, L().ev.faltered.replace("{v}", vn));
@@ -867,6 +917,7 @@ GW.blood = (function () {
       if (c.by === who) { add(14, L().ev.npcGuilty); if (c.npcWitness != null) add(55, GW.say.gender(L().ev.npcSeen.replace("{w}", GW.cast.byId[c.npcWitness].full), st)); }
       if (s.planted && s.planted.id === who && s.planted.day >= c.day) add(55, GW.say.gender(L().ev.planted, st));
       if (c.accused[who]) add(c.accused[who], GW.say.gender(L().ev.youPointed, st));
+      if (c.named && c.named[who]) { const nb = c.namedBy && GW.cast.byId[c.namedBy[who]]; add(c.named[who], nb ? GW.say.genders(GW.lines.schemes.named.byOther.replace(/\{n\}/g, nb.full).replace(/\{s\}/g, st.first), { n: nb, s: st }) : GW.say.gender(c.namedText || GW.lines.schemes.named.planted, st)); }
     }
     return out;
   };
@@ -989,6 +1040,7 @@ GW.blood = (function () {
         hang(top.st, c);
         if (GW.plates) GW.plates.show("hanged");
         GW.court.stamp(top.st.first + " taken", "free");
+        if (GW.schemes) GW.schemes.onVerdict(c, "hanged", top.st.id);
         T.say(PROVOST, I.taken.replace(/\{s\}/g, top.st.full), () => { c.closed = true; c.verdict = top.st.id; closeScene(); });
       } else if (c.accident && mine < 45) {
         c.closed = true; c.verdict = "accident";
@@ -999,6 +1051,7 @@ GW.blood = (function () {
         c.closed = mine < 30;
         c.verdict = "open";
         if (mine >= 30) believed(c);
+        if (GW.schemes) GW.schemes.onVerdict(c, mine >= 30 ? "believed" : "open");
         GW.court.stamp(mine >= 30 ? "Left open" : "Unsolved", mine >= 30 ? "grey" : "free");
         T.say(PROVOST, mine >= 30 ? I.openWatching : I.unsolved, () => closeScene());
       }
@@ -1065,6 +1118,7 @@ GW.blood = (function () {
         c.closed = true; c.verdict = blamed ? blamed.st.id : "acquitted";
         believed(c, blamed);
         if (blamed) hang(blamed.st, c);
+        if (GW.schemes) GW.schemes.onVerdict(c, blamed ? "hanged" : "believed", blamed ? blamed.st.id : null);
         GW.state.merit -= 10;
         GW.court.stamp(blamed ? blamed.st.first + " hangs" : "Acquitted", "free");
         T.say(TRIBUNAL, blamed ? R.blamedFree.replace(/\{s\}/g, blamed.st.full) : R.acquitted, () => closeScene());

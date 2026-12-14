@@ -471,6 +471,8 @@ GW.day = (function () {
     GW.blood.onBell(block);
     // and whatever else the year has in store
     GW.director.onBell(block);
+    // and what the others are up to
+    GW.schemes.onBell(block, notes);
     // a friend keeping watch tonight, or not
     if (block === B.curfew) {
       const f = GW.bonds.favour("watch");

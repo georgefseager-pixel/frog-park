@@ -48,6 +48,47 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## A year that moves on its own (systems plan, phase 1)
+
+See `PLAN.md` for the whole plan. Phase 1 adds `schemes.js`: students who want things and go after
+them over days, whether or not you're there.
+
+- **Schemes.** Each one has an owner, a target (a student or you), stages on a clock, and traces.
+  - `climb`: rumours, then spoiled work, against whoever is just above the owner on the board.
+  - `grudge`: a public humiliation, a beating in the dark, and for the cruel, a killing.
+  - `leverage`: someone learns a secret and bleeds its owner for merit until they break.
+  - `questions`: after a death, the dead one's friend investigates and names someone to the
+    proctors, right or wrong. That reopens the case.
+  - `silence`: a student who killed goes after their witness.
+  - `feud`: a hanging, or the year believing you did it, sets one house against another.
+- **How you see them:**
+  - a rumour in the news;
+  - a line overheard as you pass (`GW.schemes.bark`);
+  - a scene staged in front of you when you're in the room (director kind `scheme`);
+  - someone walking up to you (`talk.wants` → `"scheme"`), or coming to find you behind a fade
+    when it's urgent.
+- **How you get in.** Every ask offers a way in:
+  - join the scheme, warn the target, or stay out;
+  - "Leave {him} to me", which sets up a plotted death with an alibi (`blood.plots`);
+  - steer an investigator towards someone else, or tell them the truth;
+  - frighten them off;
+  - take a witness to the proctors, guard them tonight, or hold what you know over the killer.
+- **Dread** (`GW.schemes.dread()`, 0–10; levels at 2, 5 and 8):
+  - Rises with each body found and each open verdict; a hanging lowers it; it cools each day.
+  - Level 1: proctors stay at their posts.
+  - Level 2: nobody walks alone with someone they don't trust, and only the bold are out after
+    curfew.
+  - Level 3: the dormitory is searched at dawn after a death. Your knife is confiscated, and if
+    it's bloody you're named. A knife you planted is found where you left it.
+  - The Provost's notices go up on the hall door as each level is reached.
+- **NPC deaths now come from schemes.** The random nightly killing is rarer. No student kills twice
+  within a week, and no two NPC killings fall within four days.
+- **Journal → Heard** has a "Going on around you" box listing what you've noticed, and the mood of
+  the Academy.
+- **Simulator:** a Playwright script drives `bonds.simulateDay` and `schemes.onBell` for thirty
+  days with no player. A passive month gives about 30 schemes, 3–5 murders and a few hangings. A
+  player who kills nightly has the Academy in full lockdown by day five.
+
 ## Night, nerve and what people know (twelfth playtest)
 
 - **After curfew** nobody lounges in the open. Anyone out slips between the dark corners (`prowl`

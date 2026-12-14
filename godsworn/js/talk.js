@@ -669,6 +669,8 @@ GW.talk = (function () {
     const b = api.bond(a.id), tie = GW.hearts.tie(a.id), trust = b.trust || 0, late = night || GW.say.ctx(a).curfew;
     if (tie === "lover" || tie === "pact") return "close";
     if (b.fear >= 6 && b.aff > -6) return "afraid";
+    // when people are dying, nobody walks off alone with someone they don't trust
+    if (GW.schemes.level() >= 2 && trust < 4 && b.aff < 7) return null;
     if (late) {
       // out after the bell is a risk for them too: a friend will, and the reckless need less persuading
       const bold = a.st.traits.indexOf("reckless") >= 0 || a.st.traits.indexOf("cunning") >= 0;
@@ -940,6 +942,8 @@ GW.talk = (function () {
 
   // ---------- When they come to you ----------
   const openers = {
+    // something they're caught up in (schemes.js)
+    scheme(a) { GW.schemes.approach(a); },
     // after an inquest that let you go: they have questions, and the truth is an option
     doubt(a) {
       const st = a.st, b = api.bond(a.id), X = GW.lines.blood.doubt, d = GW.blood.doubts(a);
@@ -1143,6 +1147,7 @@ GW.talk = (function () {
   api.wants = function (a) {        // would this student come up to you, and why?
     const b = api.bond(a.id), st = a.st, has = (t) => st.traits.indexOf(t) >= 0;
     if (GW.blood.hunting(a)) return "ambush";
+    if (GW.schemes.wants(a.id)) return "scheme";
     if (b.approached !== GW.state.day && GW.blood.doubts(a)) return "doubt";
     const hw = GW.hearts.wants(a);
     if (hw) return hw;

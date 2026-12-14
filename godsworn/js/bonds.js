@@ -163,6 +163,7 @@ GW.bonds = (function () {
     }
     if (GW.hearts) GW.hearts.simulate(d);
     GW.blood.simulate(d);
+    if (GW.schemes) GW.schemes.simulate(d);
     regroup();
   };
   // what you'd written about the two of them is out of date now

@@ -144,6 +144,7 @@ GW.now = (function () {
 
   // ---------- who's looking for you ----------
   const WANT = {
+    scheme: ["has something they need to talk to you about", "warn"],
     jealous: ["wants a word, and isn't happy", "warn"],
     appease: ["is frightened of you and wants to make peace", ""],
     court: ["is sweet on you", "good"],
