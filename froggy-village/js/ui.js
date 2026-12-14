@@ -12,6 +12,7 @@ import {
 import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
 import { RABBITS, active, hasBell } from './rabbits.js';
 import { SEASON, SEASONS, WEATHER, seasonOf, weatherNow, daysToWinter, inDrought, dayOfSeason, SEASON_DAYS } from './seasons.js';
+import { LEVELS } from './levels.js';
 
 const cap1 = (s) => s[0].toUpperCase() + s.slice(1);
 // How each ending reads on a card.
@@ -111,6 +112,7 @@ export class UI {
       case 'export': this.act.exportTown(); break;
       case 'import': if (sure('import')) { this.pickFile(); } break;
       case 'new': if (sure('new')) this.act.newTown(); break;
+      case 'towns': this.act.towns(); return;
       case 'raid': this.act.raidNow(); this.close(); return;
       case 'speedo': this.act.speed(); break;
       case 'frog': this.show({ type: 'frog', id: Number(arg) }); this.act.choose?.(Number(arg)); return;
@@ -197,7 +199,7 @@ export class UI {
     const on = (b, label, what) => `<button class="btn toggle ${b ? 'on' : ''}" type="button" data-do="${what}" aria-pressed="${b}">${label}</button>`;
     return `${this.head('Froggy Village')}
       <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
-      <p>Your town is saved on this phone as you play. Nothing happens while the game is closed.</p>
+      <p>Town ${this.act.slot()}, ${LEVELS[this.sim.level].name.toLowerCase()}. It is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="milestones">Milestones (${Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length} of ${MILESTONES.length})</button>
       <button class="btn wide" type="button" data-do="book">The frog book</button>
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
@@ -206,7 +208,8 @@ export class UI {
       <button class="btn wide ${this.confirm === 'import' ? 'warn' : ''}" type="button" data-do="import">${this.confirm === 'import' ? 'Choose a file. It replaces this town' : 'Load a town from a file'}</button>
       <button class="btn wide" type="button" data-do="raid" ${this.sim.raid?.stage === 'on' ? 'disabled' : ''}>Debug: start a rabbit raid now</button>
       <button class="btn wide" type="button" data-do="speedo">Debug: ${this.act.speedOn() ? 'hide' : 'show'} speed</button>
-      <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town'}</button>`;
+      <button class="btn wide" type="button" data-do="towns">Your towns</button>
+      <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town here'}</button>`;
   }
 
   pickFile() {

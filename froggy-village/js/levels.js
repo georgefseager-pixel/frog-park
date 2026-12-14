@@ -1,0 +1,20 @@
+// How hard the town has it, chosen when a new town is founded.
+// raid: how many rabbits come, against the usual.  gap: how long between raids.
+// hunger: how fast frogs get hungry.  ill: the odds of catching things.
+// frail: the odds a toss kills an old or sick frog.  flies / reeds: what the camp starts with (the stump holds 15 and 40).
+export const LEVELS = {
+  cosy: {
+    name: 'Cosy', blurb: 'Fewer, smaller raids. Frogs eat less and rarely fall ill. Full stores to start.',
+    raid: 0.6, fewest: 1, most: 5, gap: 1.5, hunger: 0.8, ill: 0.6, frail: 0.4, flies: 15, reeds: 40,
+  },
+  normal: {
+    name: 'Normal', blurb: 'The town as it was meant to be: some hard winters, some sad goodbyes.',
+    raid: 1, fewest: 2, most: 7, gap: 1, hunger: 1, ill: 1, frail: 1, flies: 12, reeds: 40,
+  },
+  wild: {
+    name: 'Wild', blurb: 'Bigger raids, more often. Hungry frogs, catching colds, and bare stores.',
+    raid: 1.35, fewest: 2, most: 9, gap: 0.75, hunger: 1.05, ill: 1.4, frail: 1.6, flies: 8, reeds: 28,
+  },
+};
+export const LEVEL_IDS = Object.keys(LEVELS);
+export const levelOf = (sim) => LEVELS[sim.level] || LEVELS.normal;

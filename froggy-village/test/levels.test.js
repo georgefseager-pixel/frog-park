@@ -1,0 +1,64 @@
+// Difficulty: what each level changes, and that a town keeps its level when saved.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Sim } from '../js/sim.js';
+import { DAY } from '../js/town.js';
+import { LEVELS } from '../js/levels.js';
+
+const DT = 1 / 60;
+
+test('a new town starts with the larder its level gives it', () => {
+  for (const [id, L] of Object.entries(LEVELS)) {
+    const sim = new Sim(5, null, id);
+    assert.equal(sim.level, id);
+    assert.equal(sim.town.flies, L.flies);
+    assert.equal(sim.town.reeds, L.reeds);
+  }
+  assert.equal(new Sim(5).level, 'normal');
+  assert.equal(new Sim(5, null, 'nonsense').level, 'normal');
+});
+
+test('the level is kept in a save, and old saves count as normal', () => {
+  const sim = new Sim(9, null, 'wild');
+  const back = new Sim(9, JSON.parse(JSON.stringify(sim.save())));
+  assert.equal(back.level, 'wild');
+  const old = sim.save();
+  delete old.level;
+  assert.equal(new Sim(9, old).level, 'normal');
+});
+
+test('the level can be chosen before the town starts, but not after', () => {
+  const sim = new Sim(3);
+  assert.ok(sim.setLevel('cosy'));
+  assert.equal(sim.town.flies, LEVELS.cosy.flies);
+  sim.update(DT);
+  assert.ok(!sim.setLevel('wild'));
+  assert.equal(sim.level, 'cosy');
+});
+
+test('frogs get hungry slower in a cosy town and faster in a wild one', () => {
+  const left = (level) => {
+    const sim = new Sim(11, null, level);
+    for (const f of sim.frogs) f.food = 1;
+    for (let i = 0; i < 60 * 30; i++) sim.update(DT);
+    return sim.frogs.reduce((s, f) => s + f.food, 0);
+  };
+  const cosy = left('cosy'), normal = left('normal'), wild = left('wild');
+  assert.ok(cosy > normal && normal > wild, `${cosy} ${normal} ${wild}`);
+});
+
+test('raids are smaller in a cosy town and bigger in a wild one', () => {
+  const size = (level) => {
+    let total = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = new Sim(seed, null, level);
+      sim.town.day = 30; sim.town.clock = 0.3 * DAY; sim.town.flies = 150;
+      sim.raids.n = 3; sim.raids.next = 30;
+      sim.update(DT);
+      total += sim.raid.kinds.length;
+    }
+    return total;
+  };
+  const cosy = size('cosy'), normal = size('normal'), wild = size('wild');
+  assert.ok(cosy < normal && normal < wild, `${cosy} ${normal} ${wild}`);
+});

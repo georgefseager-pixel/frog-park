@@ -11,18 +11,31 @@ import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlo
 import { ILLS } from './health.js';
 import { weatherNow, seasonOf } from './seasons.js';
 import { RABBITS } from './rabbits.js';
+import { Title, summary } from './title.js';
 
 const STEP = 1 / 60;
-const SAVE_KEY = 'froggy-village-1';
+// Three places to keep a town. The first is where towns were saved before there were three.
+const SLOTS = [1, 2, 3];
+const slotKey = (n) => (n === 1 ? 'froggy-village-1' : `froggy-village-1-slot${n}`);
+let slot = 1;
+try { slot = SLOTS.includes(+localStorage.getItem('froggy-slot')) ? +localStorage.getItem('froggy-slot') : 1; } catch { /* storage can be blocked */ }
+// Set just before a reload: a new town to found at this level, or a town to go straight into.
+let foundLevel = null, straightIn = false;
+try {
+  foundLevel = sessionStorage.getItem('froggy-new');
+  straightIn = !!foundLevel || sessionStorage.getItem('froggy-skip') === '1';
+  sessionStorage.removeItem('froggy-new');
+  sessionStorage.removeItem('froggy-skip');
+} catch { /* ignore */ }
 
 const canvas = document.getElementById('game');
 const hintEl = document.getElementById('hint');
 
 // ---- loading ----
 
-function load() {
+function load(n = slot) {
   try {
-    const text = localStorage.getItem(SAVE_KEY);
+    const text = localStorage.getItem(slotKey(n));
     if (!text) return null;
     const data = JSON.parse(text);
     return data && data.v === 1 ? data : null;
@@ -32,7 +45,7 @@ function load() {
 }
 
 let sim;
-const saved = load();
+const saved = foundLevel ? null : load();
 try {
   sim = saved ? new Sim(saved.seed, saved) : null;
 } catch (err) {
@@ -40,7 +53,7 @@ try {
   console.warn('Could not load the saved town', err);
   sim = null;
 }
-if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1);
+if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1, null, foundLevel || 'normal');
 
 const cam = new Camera();
 let renderer;
@@ -59,7 +72,18 @@ sound.weather(weatherNow(sim.town));
 let saving = true;
 function save() {
   if (!saving) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
+}
+// Goes to another town (or a new one) by starting the page again.
+function reloadInto(n, level = null) {
+  if (sim.time > 0) save();
+  saving = false;
+  try {
+    localStorage.setItem('froggy-slot', String(n));
+    if (level) { localStorage.removeItem(slotKey(n)); sessionStorage.setItem('froggy-new', level); }
+    else sessionStorage.setItem('froggy-skip', '1');
+  } catch { /* ignore */ }
+  location.reload();
 }
 let saveSoon = 0; // seconds until a save that something asked for
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -209,7 +233,7 @@ const act = {
         if (!town || town.v !== 1 || !Array.isArray(town.frogs)) throw new Error('not a town');
         new Sim(town.seed, town); // throws if it cannot be read
         saving = false;
-        localStorage.setItem(SAVE_KEY, JSON.stringify(town));
+        localStorage.setItem(slotKey(slot), JSON.stringify(town));
         location.reload();
       } catch {
         ui.toast('That file is not a Froggy Village town');
@@ -218,11 +242,10 @@ const act = {
     read.readAsText(file);
   },
   isMuted: () => sound.muted,
-  newTown: () => {
-    saving = false;
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-    location.reload();
-  },
+  // Choose a level for a new town in this slot; nothing is lost until one is chosen.
+  newTown: () => { ui.close(); openTitle('level', slot); },
+  towns: () => { ui.close(); save(); openTitle('home'); },
+  slot: () => slot,
   opened: (what) => {
     chosenFrog = what?.type === 'frog' ? what.id : null;
     renderer.chosenFrog = chosenFrog;
@@ -894,22 +917,33 @@ function chorus(dt) {
   sound.croak(o.pitch * (0.92 + Math.random() * 0.16), Math.max(0.12, loudness(o.x, o.y)) * 0.5);
 }
 
-// The title card: the town waits behind it until the first tap, which also turns the sound on.
-let titleUp = true;
-{
-  const title = document.getElementById('title');
-  const start = document.getElementById('start');
-  if (saved) start.textContent = `Carry on: day ${sim.town.day}, ${sim.frogs.filter((f) => !f.dead && f.state !== 'gone').length} frogs`;
-  const go = () => {
-    if (!titleUp) return;
-    titleUp = false;
-    sound.unlock();
-    sound.tick();
-    title.classList.add('gone');
-    setTimeout(() => title.remove(), 500);
-  };
-  title.addEventListener('click', go);
+// The title card: the town waits behind it until a choice is made, and the first tap
+// also turns the sound on. It lists the three towns and founds new ones.
+let titleUp = !straightIn;
+const title = new Title(document.getElementById('title'), {
+  slots: () => SLOTS.map((n) => ({
+    n, current: n === slot,
+    info: n === slot ? (saved || sim.time > 0 ? summary(sim.save()) : null) : summary(load(n)),
+  })),
+  carry: () => { titleUp = false; title.hide(); },
+  open: (n) => reloadInto(n),
+  found: (n, level) => {
+    // A brand new town nobody has played yet just takes the level; anything else starts afresh.
+    if (n === slot && !saved && sim.setLevel(level)) { titleUp = false; title.hide(); save(); return; }
+    reloadInto(n, level);
+  },
+});
+function openTitle(view, n) {
+  titleUp = true;
+  const empty = !saved && sim.time === 0;
+  title.show(view, n, !empty || SLOTS.some((k) => k !== slot && load(k)));
 }
+if (straightIn) { document.getElementById('title').hidden = true; save(); }
+// A first visit, with no towns anywhere, goes straight to choosing how hard the new town is.
+else if (!saved && !SLOTS.some((n) => load(n))) openTitle('level', slot);
+else openTitle('home');
+// Any first tap wakes the sound, wherever it lands.
+for (const type of ['pointerup', 'click']) window.addEventListener(type, () => sound.unlock(), { once: true, capture: true });
 
 let showSpeed = false;
 let last = performance.now();

@@ -1,5 +1,6 @@
 // A frog's day: getting hungry and tired, and deciding where to go and what to do there.
 // Nothing here draws or touches the page.
+import { levelOf } from './levels.js';
 import { decoMood } from './progress.js';
 import { clamp } from './rng.js';
 import { meet, updateSocial, company, has } from './social.js';
@@ -75,7 +76,7 @@ export function worry(f) {
 
 export function updateNeeds(sim, f, dt) {
   const sleeping = asleep(f);
-  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1) * (has(f, 'glutton') ? 1.15 : 1) * season(sim.town).hunger);
+  f.food = Math.max(0, f.food - (dt / FOOD_TIME) * (sleeping ? 0.5 : 1) * (has(f, 'glutton') ? 1.15 : 1) * season(sim.town).hunger * levelOf(sim).hunger);
   if (!sleeping) f.rest = Math.max(0, f.rest - dt / REST_TIME);
   if (f.fun > 0) f.fun = Math.max(0, f.fun - dt / 120);
   if (f.breakT > 0) f.breakT -= dt;
