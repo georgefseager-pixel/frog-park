@@ -550,3 +550,7 @@ The fix nudged one seeded test town onto a different path, where the careful tes
 ## The app icon
 
 The home-screen icon is the game's own frog: the real 3D model, with the game's materials, lights and studio-sky reflections, rendered close up on its face. Behind it is a soft painted backdrop of sky blue to meadow green, with sunburst rays, bokeh and little sparkles. Every size is scaled down from one 1024-pixel render, so the small ones stay crisp. The Android (maskable) version sits a little further back, so the face stays inside the circle that launchers crop to.
+
+## Updates on the home screen
+
+A game kept on the home screen is mostly woken rather than started afresh, so it could run an old version for days. It now looks for a new version when it opens, each time it comes back to the front, and every 20 minutes. A new version downloads in the background, then a card asks: "An update is ready! Your town is saved first", with Later and Update. Update saves the town and switches straight away; Later hides the card for half an hour, and the new version is used anyway the next time the game starts. Files are checked with the server rather than taken from the browser's own copy, so a new version is never served stale. Bump VERSION in sw.js with every release: that is how phones learn of it.

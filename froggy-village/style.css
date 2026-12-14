@@ -944,3 +944,32 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 @media (prefers-reduced-motion: reduce) {
   #sheet.fresh .kp, .next .medal, #sheet.fresh .next .medal, .sticker.shiny::after { animation: none; }
 }
+
+/* A new version of the game is waiting: ask before switching to it. */
+#update {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, calc(100% - 20px));
+  translate: -50% 0;
+  padding: 10px 10px 10px 10px;
+  color: var(--ink);
+  background: linear-gradient(#fffef6, #f4f0d8);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 rgba(40, 80, 50, 0.25), 0 10px 30px rgba(20, 50, 30, 0.25), inset 0 1px 0 #fff;
+  animation: update-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+#update[hidden] { display: none; }
+#update img { width: 46px; height: 46px; flex: none; border-radius: 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12); }
+#update div { flex: 1; min-width: 0; }
+#update b { display: block; font-size: 15px; font-weight: 900; line-height: 1.2; }
+#update small { display: block; font-size: 12px; font-weight: 700; opacity: 0.7; }
+#update .btn { flex: none; padding: 9px 12px 10px; }
+#update #update-later { background: transparent; opacity: 0.7; }
+@keyframes update-in { from { translate: -50% -30px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #update { animation: none; } }
+@container stage (max-width: 360px) { #update img { display: none; } #update { padding-left: 14px; } }

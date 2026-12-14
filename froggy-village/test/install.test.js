@@ -24,3 +24,15 @@ test('the manifest points at icons that exist', () => {
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
   assert.match(read('index.html'), /rel="manifest"/);
 });
+
+test('a new version waits to be asked for, and the game asks', () => {
+  const sw = readFileSync(new URL('sw.js', root), 'utf8');
+  const main = readFileSync(new URL('js/main.js', root), 'utf8');
+  // Only the very first install takes over at once; an update waits for the player.
+  assert.match(sw, /self\.registration\.active \? null : self\.skipWaiting\(\)/);
+  assert.match(sw, /e\.data === 'update'\) self\.skipWaiting\(\)/);
+  assert.match(main, /waiting\.postMessage\('update'\)/);
+  assert.match(main, /visibilitychange/);
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  for (const id of ['update', 'update-go', 'update-later']) assert.ok(html.includes(`id="${id}"`), id);
+});
