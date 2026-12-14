@@ -42,10 +42,10 @@ for (const side of [-1, 1]) {
 }
 
 // The head: a smooth lump with two round nubs on top for the eyes.
-function headGeo(pattern) {
+function headGeo(pattern, lo = false) {
   const marks = pattern === 'spots' ? SPOTS : pattern === 'freckles' ? FRECKLES : [];
   return blob({
-    rx: R.x, ry: R.y, rz: R.z, w: 56, h: 36,
+    rx: R.x, ry: R.y, rz: R.z, w: lo ? 26 : 56, h: lo ? 17 : 36,
     bumps: EYE_BUMP.map(([x, y, z]) => ({ x, y, z, amp: 0.44, width: 0.56 })),
     paint: (d) => {
       let pink = 0, dark = 0;
@@ -170,9 +170,9 @@ const BACK_SPOTS = [[-0.42, 0.4, -0.8, 0.24], [0.48, 0.15, -0.86, 0.21], [-0.05,
   [0.82, 0.35, -0.45, 0.17], [0.55, -0.5, -0.66, 0.16], [-0.1, 0.75, -0.66, 0.15]].map(([x, y, z, r]) => [...unit(x, y, z), r]);
 
 // The body: a pear, one unit tall each way, with the pale belly painted on the front.
-function bodyGeo(marks = []) {
+function bodyGeo(marks = [], lo = false) {
   return blob({
-    rx: 1, ry: 1, rz: 1, w: 32, h: 22,
+    rx: 1, ry: 1, rz: 1, w: lo ? 16 : 32, h: lo ? 11 : 22,
     shape: (p, d) => {
       const k = 1 - 0.14 * d.y;
       p.x *= k; p.z *= k;
@@ -188,9 +188,9 @@ function bodyGeo(marks = []) {
 }
 
 // A foot: a flat-bottomed pad whose front swells into three webbed toes, with a pale sole.
-function footGeo() {
+function footGeo(lo = false) {
   return blob({
-    rx: 6, ry: 3.4, rz: 7.4, w: 28, h: 18,
+    rx: 6, ry: 3.4, rz: 7.4, w: lo ? 12 : 28, h: lo ? 8 : 18,
     bumps: [[-0.68, 0, 0.74], [0, 0, 1], [0.68, 0, 0.74]].map(([x, y, z]) => ({ x, y, z, amp: 0.24, sigma: 0.2 })),
     shape: (p) => {
       p.z += 2.4;
@@ -359,6 +359,13 @@ function getShared() {
     bodies: { plain: bodyGeo(), spots: bodyGeo(BACK_SPOTS) },
     foot: footGeo(),
     ball: new THREE.SphereGeometry(1, 18, 14),
+    // Plainer shapes for when the frogs are small on the screen: nobody can see the difference.
+    lo: {
+      heads: { plain: headGeo('plain', true), spots: headGeo('spots', true), freckles: headGeo('freckles', true) },
+      bodies: { plain: bodyGeo([], true), spots: bodyGeo(BACK_SPOTS, true) },
+      foot: footGeo(true),
+      ball: new THREE.SphereGeometry(1, 9, 7),
+    },
     // Head, body and feet are painted with each frog's own colours, so they share one glossy finish.
     painted: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
     // Markings sit a hair above the skin; this stops the two flickering against each other.
@@ -429,7 +436,11 @@ export class FrogView {
 
     this.head = fixed(new THREE.Group());
     const tint = (g) => { const t = tinted(g, palette); this.own.geos.push(t); return t; };
-    this.head.add(new THREE.Mesh(tint(S.heads[f.pattern] ?? S.heads.plain), painted));
+    this.headMesh = new THREE.Mesh(tint(S.heads[f.pattern] ?? S.heads.plain), painted);
+    this.head.add(this.headMesh);
+    this.tint = tint;
+    this.pattern = f.pattern;
+    this.lo = false;
     this.head.add(new THREE.Mesh(S.face, S.mouthMat));
     this.eyes = S.eyes.map((eye) => {
       const holder = new THREE.Group();
@@ -479,6 +490,28 @@ export class FrogView {
   }
 
   // Takes the model out of the scene and frees what was made for this frog alone.
+  // Plain shapes when far away, fine ones close up. The plain ones are made the first time.
+  setDetail(lo) {
+    if (lo === this.lo) return;
+    this.lo = lo;
+    const S = getShared();
+    if (!this.geo) this.geo = { hi: { head: this.headMesh.geometry, body: this.body.geometry, foot: this.feet[0].geometry, ball: S.ball } };
+    if (lo && !this.geo.lo) {
+      this.geo.lo = {
+        head: this.tint(S.lo.heads[this.pattern] ?? S.lo.heads.plain),
+        body: this.tint(S.lo.bodies[this.pattern] ?? S.lo.bodies.plain),
+        foot: this.tint(S.lo.foot),
+        ball: S.lo.ball,
+      };
+    }
+    const g = lo ? this.geo.lo : this.geo.hi;
+    this.headMesh.geometry = g.head;
+    this.body.geometry = g.body;
+    for (const m of this.feet) m.geometry = g.foot;
+    for (const m of this.hands) m.geometry = g.ball;
+    this.sac.geometry = g.ball;
+  }
+
   dispose(parent) {
     parent.remove(this.group);
     for (const g of this.own.geos) g.dispose();

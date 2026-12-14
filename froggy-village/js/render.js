@@ -955,10 +955,30 @@ export class Renderer {
   resize() {
     const r = this.canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-    this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.maxRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (!this.ratio || this.ratio > this.maxRatio) this.ratio = this.maxRatio;
+    this.gl.setPixelRatio(this.ratio);
     this.gl.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.cam.resize(w, h);
+  }
+
+  // Keeps the game smooth on slower phones: if frames come too slowly, draw fewer pixels;
+  // when there is time to spare again, sharpen back up. `frame` is the time since the last frame.
+  adapt(frame) {
+    const a = this.speed ||= { t: 0, n: 0, sum: 0, sq: 0, good: 0, fps: 60 };
+    a.t += frame; a.n++; a.sum += frame; a.sq += frame * frame;
+    if (a.t < 2) return;
+    const mean = a.sum / a.n, jitter = Math.sqrt(Math.max(0, a.sq / a.n - mean * mean));
+    a.fps = 1 / mean;
+    // A phone in power saving holds a steady 30 frames a second: that is a cap, not a struggle.
+    const capped = Math.abs(mean - 1 / 30) < 0.003 && jitter < 0.004;
+    let next = this.ratio;
+    if (mean > 1 / 45 && !capped) { next = Math.max(1, this.ratio - 0.25); a.good = 0; }
+    else if (mean < 1 / 56) { if ((a.good += a.t) >= 8) { next = Math.min(this.maxRatio, this.ratio + 0.25); a.good = 0; } }
+    else a.good = 0;
+    if (next !== this.ratio) { this.ratio = next; this.resize(); }
+    a.t = 0; a.n = 0; a.sum = 0; a.sq = 0;
   }
 
   draw(dt) {
@@ -997,8 +1017,12 @@ export class Renderer {
       v.look = Renderer.lookOf(v.f);
     }
 
+    // Frogs small on the screen get plainer shapes (with a gap, so it does not flick back and forth).
+    if (this.cam.zoom < 0.72) this.farAway = true;
+    else if (this.cam.zoom > 0.82) this.farAway = false;
     let dizzyUsed = 0;
     for (const v of this.frogs) {
+      v.view.setDetail(!!this.farAway);
       const f = v.f, view = v.view;
       // A frog tucked up indoors (or in its grave) is not drawn at all.
       const indoors = f.state === 'inside' || f.state === 'gone';

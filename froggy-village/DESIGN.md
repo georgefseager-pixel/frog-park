@@ -382,7 +382,7 @@ The game is built in seven steps, and each step ends with something playable on 
 6. **Shape.** Town sizes and unlocks, the first ten minutes, milestones, the frog book, collapse and rebuilding, and a balancing pass by machine. *Done when:* a new player can start cold and play for an hour without help.
 7. **Polish.** Final art, sound and music, phone buzz, home-screen install, save export, and speed checks on real phones. *Done when:* it is ready to hand to friends.
 
-**Where the build is.** Steps 1 to 6 are done. Step 2 settled these starting values and rules, all open to tuning:
+**Where the build is.** Steps 1 to 7 are done. Step 2 settled these starting values and rules, all open to tuning:
 
 - **The grid.** Squares are a twentieth of the meadow's width, so it is 20 squares across and 36 deep. A house, larder or reed bed takes 2 by 2 squares and a bug farm 3 by 2. Buildings cannot go on water or off the meadow, and houses, larders and the stump need a clear patch in front for their door.
 - **The camp starts with** the town stump, 6 frogs, 12 flies and 40 reeds, early on day 1. The stump holds 15 flies and 40 reeds.
@@ -483,6 +483,16 @@ The game is built in seven steps, and each step ends with something playable on 
 - **The first hour.** The hint line teaches by doing: pick up a frog, toss it, toss one into the pond, then build a bug farm, give it a worker, build a reed bed and houses, give idle frogs jobs, send a frog to build any plan nobody is building, introduce two frogs, build a nursery, and grow the town. Hints never ask for a building that is still locked, and a hungry town is told to put more frogs on the farm, or, when the farms are full, to build another.
 - **Balance by machine.** A test player that only does what the hint line says, a few seconds after reading it, plays three towns for fifteen days (an hour at normal speed). Each grows into a hamlet, passes the first six milestones, and loses at most one frog, none to hunger. Run on to day 24, six such towns all came through their first winter. The careful test player now grows the town as soon as it can, and gets to a hamlet by day 6, a village around day 20 and a town around day 29.
 - **Fixed along the way.** Frogs could get stuck hopping at a spot past the edge of the meadow (for example a guard chasing a rabbit into the woods), and the strip between a building and the edge was off limits to the path-finder, so a frog chased in there, or a body lying there, could never be reached. Both now work.
+
+**Polish.** Step 7 settled these:
+
+- **Music.** Original music made while it plays, never a recording, with a tune for each season: a bouncy spring pluck, a lazy swung summer marimba, a mellow autumn tune and slow winter bells with no beat. Nights go quiet and bell-like. Drums can be heard far off while rabbits are coming, and a raid has its own quick minor tune. Each tune is an eight-bar phrase that keeps changing, and the music gets quieter at night and when paused.
+- **Evening chorus.** At dusk, happy frogs croak, and the happier the town, the louder the chorus.
+- **Settings.** The menu has switches for sounds, music and phone buzz (buzz only where the phone can do it). The game remembers them.
+- **A title card.** It says hello and holds the town still until the first tap, which also wakes the sound. A town already saved shows "Carry on: day N, M frogs".
+- **Home-screen install.** The game has an icon (a glossy frog on a pond), an app manifest and an offline helper. Added to the home screen it opens full screen like an app, and after its first visit it starts with no internet.
+- **Save to a file.** The menu can save the town to a file (shared on a phone, downloaded on a computer) and load one back. A file that is not a Froggy Village town is refused, and loading asks twice first.
+- **Speed.** Zoomed out, frogs are drawn with simpler shapes, which cuts the drawing by nearly half with sixty frogs about. The screen resolution drops a step when frames are slow and climbs back when they are smooth. Path-finding is about thirty times quicker in a big town, so frogs no longer cause stutters when they set off. The menu's "Debug: show speed" shows frames a second, draw calls and resolution, to check on real phones.
 
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 

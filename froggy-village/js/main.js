@@ -4,11 +4,12 @@ import { Sim } from './sim.js';
 import { Camera } from './camera.js';
 import { Renderer } from './render.js';
 import { Input } from './input.js';
-import { Sound, buzz } from './audio.js';
+import { Sound, buzz, setBuzz, buzzing, canBuzz } from './audio.js';
+import { Music } from './music.js';
 import { UI } from './ui.js';
-import { KINDS, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
+import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
 import { ILLS } from './health.js';
-import { weatherNow } from './seasons.js';
+import { weatherNow, seasonOf } from './seasons.js';
 import { RABBITS } from './rabbits.js';
 
 const STEP = 1 / 60;
@@ -52,6 +53,7 @@ try {
   throw err;
 }
 const sound = new Sound();
+const music = new Music(sound);
 sound.weather(weatherNow(sim.town));
 
 let saving = true;
@@ -170,6 +172,51 @@ const act = {
   },
   ringBell: () => { sound.unlock(); sim.ringBell(!sim.raid?.bell); },
   sound: () => { sound.unlock(); sound.setMuted(!sound.muted); },
+  music: () => { sound.unlock(); music.setOn(!music.on); },
+  musicOn: () => music.on,
+  buzz: () => setBuzz(!buzzing()),
+  speed: () => { showSpeed = !showSpeed; perfEl.hidden = !showSpeed; },
+  speedOn: () => showSpeed,
+  buzzOn: () => buzzing(),
+  canBuzz,
+  // A copy of the town as a file, to keep or to move to another phone.
+  exportTown: async () => {
+    save();
+    const data = { game: 'froggy-village', saved: new Date().toISOString(), town: sim.save() };
+    const name = `froggy-village-day-${sim.town.day}.json`;
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    try {
+      const file = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Froggy Village town' }); return; }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    ui.toast('Town saved to a file');
+  },
+  // Load a town from a file: checked first, and only then does it replace this one.
+  importTown: (file) => {
+    const read = new FileReader();
+    read.onload = () => {
+      let data;
+      try {
+        data = JSON.parse(read.result);
+        const town = data.game === 'froggy-village' ? data.town : data;
+        if (!town || town.v !== 1 || !Array.isArray(town.frogs)) throw new Error('not a town');
+        new Sim(town.seed, town); // throws if it cannot be read
+        saving = false;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(town));
+        location.reload();
+      } catch {
+        ui.toast('That file is not a Froggy Village town');
+      }
+    };
+    read.readAsText(file);
+  },
   isMuted: () => sound.muted,
   newTown: () => {
     saving = false;
@@ -833,15 +880,53 @@ resize();
 
 // ---- the loop ----
 
+// The evening chorus: at dusk, happy frogs sing. The happier the town, the fuller it is.
+let chorusT = 1;
+function chorus(dt) {
+  if ((chorusT -= dt) > 0) return;
+  const f = dayFrac(sim.town);
+  const dusk = f > NIGHT_AT - 0.09 && f < NIGHT_AT + 0.04 && !sim.raid;
+  const happy = dusk ? sim.frogs.filter((o) => !o.dead && o.state !== 'gone' && o.mood > 0.6 && ['idle', 'hop', 'act', 'swim'].includes(o.state)) : [];
+  chorusT = dusk ? 3 / (1 + happy.length * 0.6) + Math.random() * 0.4 : 1;
+  if (!happy.length) return;
+  const o = happy[Math.floor(Math.random() * happy.length)];
+  if (o.croakT <= 0) o.croakT = 0.75;
+  sound.croak(o.pitch * (0.92 + Math.random() * 0.16), Math.max(0.12, loudness(o.x, o.y)) * 0.5);
+}
+
+// The title card: the town waits behind it until the first tap, which also turns the sound on.
+let titleUp = true;
+{
+  const title = document.getElementById('title');
+  const start = document.getElementById('start');
+  if (saved) start.textContent = `Carry on: day ${sim.town.day}, ${sim.frogs.filter((f) => !f.dead && f.state !== 'gone').length} frogs`;
+  const go = () => {
+    if (!titleUp) return;
+    titleUp = false;
+    sound.unlock();
+    sound.tick();
+    title.classList.add('gone');
+    setTimeout(() => title.remove(), 500);
+  };
+  title.addEventListener('click', go);
+}
+
+let showSpeed = false;
 let last = performance.now();
 let acc = 0;
 let hudT = 0;
 let autoSave = 30;
+const perfEl = document.getElementById('perf');
 function frame(now) {
   // A long gap means the tab was hidden: the town simply waited.
   const dt = Math.min(0.1, (now - last) / 1000);
+  if (now - last < 250) renderer.adapt((now - last) / 1000);
+  if (showSpeed && renderer.speed) {
+    const i = renderer.gl.info.render;
+    perfEl.textContent = `${Math.round(renderer.speed.fps)} fps · ${i.calls} draws · ${Math.round(i.triangles / 1000)}k tris · ${renderer.ratio}x · ${renderer.farAway ? 'far' : 'near'}`;
+  }
   last = now;
-  acc = Math.min(acc + dt * speed, STEP * 8);
+  acc = titleUp ? 0 : Math.min(acc + dt * speed, STEP * 8);
   input.update(dt);
   if (glide) {
     glide.t += dt;
@@ -878,9 +963,16 @@ function frame(now) {
   if (autoSave <= 0) { autoSave = 30; save(); }
 
   renderer.draw(dt * (speed || 0));
+  music.update({ season: seasonOf(sim.town.day), night: renderer.night || 0, raid: sim.raid ? (sim.raid.stage === 'on' ? 'on' : sim.raid.warned ? 'coming' : null) : null, paused: speed === 0 });
+  chorus(dt * speed);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+// Works offline once it has been opened: the service worker keeps a copy of the files.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* fine without it */ }));
+}
+
 // Handy for poking at the game from the browser console and for automated checks.
-window.froggy = { sim, cam, renderer, input, sound, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };
+window.froggy = { sim, cam, renderer, input, sound, music, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };

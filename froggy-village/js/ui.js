@@ -106,8 +106,13 @@ export class UI {
       case 'find': this.act.find(o.id); break;
       case 'remove': if (sure('remove')) { this.act.remove(o.id); this.close(); } break;
       case 'sound': this.act.sound(); break;
+      case 'music': this.act.music(); break;
+      case 'buzz': this.act.buzz(); break;
+      case 'export': this.act.exportTown(); break;
+      case 'import': if (sure('import')) { this.pickFile(); } break;
       case 'new': if (sure('new')) this.act.newTown(); break;
       case 'raid': this.act.raidNow(); this.close(); return;
+      case 'speedo': this.act.speed(); break;
       case 'frog': this.show({ type: 'frog', id: Number(arg) }); this.act.choose?.(Number(arg)); return;
       case 'building': this.show({ type: 'building', id: Number(arg) }); return;
       case 'chronicle': this.show({ type: 'chronicle' }); return;
@@ -189,15 +194,27 @@ export class UI {
 
   menu() {
     const muted = this.act.isMuted();
+    const on = (b, label, what) => `<button class="btn toggle ${b ? 'on' : ''}" type="button" data-do="${what}" aria-pressed="${b}">${label}</button>`;
     return `${this.head('Froggy Village')}
       <p class="sky">${icon(`i-${this.skyIcon()}`)}${this.almanac()}</p>
       <p>Your town is saved on this phone as you play. Nothing happens while the game is closed.</p>
       <button class="btn wide" type="button" data-do="milestones">Milestones (${Object.keys(this.sim.progress.milestones).filter((id) => MILESTONES.some((m) => m.id === id)).length} of ${MILESTONES.length})</button>
       <button class="btn wide" type="button" data-do="book">The frog book</button>
       <button class="btn wide" type="button" data-do="chronicle">The town chronicle</button>
-      <button class="btn wide" type="button" data-do="sound">Sound: ${muted ? 'off' : 'on'}</button>
+      <div class="toggles">${on(!muted, 'Sounds', 'sound')}${on(this.act.musicOn(), 'Music', 'music')}${this.act.canBuzz() ? on(this.act.buzzOn(), 'Buzz', 'buzz') : ''}</div>
+      <button class="btn wide" type="button" data-do="export">Save the town to a file</button>
+      <button class="btn wide ${this.confirm === 'import' ? 'warn' : ''}" type="button" data-do="import">${this.confirm === 'import' ? 'Choose a file. It replaces this town' : 'Load a town from a file'}</button>
       <button class="btn wide" type="button" data-do="raid" ${this.sim.raid?.stage === 'on' ? 'disabled' : ''}>Debug: start a rabbit raid now</button>
+      <button class="btn wide" type="button" data-do="speedo">Debug: ${this.act.speedOn() ? 'hide' : 'show'} speed</button>
       <button class="btn wide ${this.confirm === 'new' ? 'warn' : ''}" type="button" data-do="new">${this.confirm === 'new' ? 'Really start again? This town will be lost' : 'Start a new town'}</button>`;
+  }
+
+  pickFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => { if (input.files[0]) this.act.importTown(input.files[0]); };
+    input.click();
   }
 
   skyIcon() {
