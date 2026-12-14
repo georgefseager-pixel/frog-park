@@ -463,10 +463,22 @@ export class Sim {
     // and that may mean going to see another frog.
     if (plan(this, f)) return;
     if (maybeSocialise(this, f)) return;
+    // In a fairy ring, frogs dance: hop to another spot in the ring, with a croak now and then.
+    const ring = f.near?.ring !== undefined && buildingById(this.town, f.near.ring);
+    if (ring && rng.chance(0.6)) {
+      const c = rect(ring);
+      f.target = { x: c.mx + rng.range(-30, 30), y: c.my + rng.range(-26, 26) };
+      f.path = null;
+      this.nextHop(f);
+      if (rng.chance(0.35)) this.croak(f);
+      return;
+    }
+    // By a bench, frogs would rather sit than wander.
+    const bench = f.near?.bench !== undefined;
     const r = rng();
-    if (r < 0.6) {
+    if (r < (bench ? 0.25 : 0.6)) {
       this.startWander(f);
-    } else if (r < 0.82) {
+    } else if (r < (bench ? 0.4 : 0.82)) {
       this.croak(f);
       f.t = rng.range(1.4, 2.8);
     } else {
@@ -474,8 +486,20 @@ export class Sim {
       f.dirGoal = rng.range(-0.5, 0.5);
       f.sit = true;
       f.sqV += 1.4;
-      f.t = rng.range(2.5, 6);
+      f.t = bench ? rng.range(5, 10) : rng.range(2.5, 6);
     }
+  }
+
+  // The nearest built building of these kinds within reach, if any.
+  nearestOf(f, kinds, reach) {
+    let best = null, bestD = reach;
+    for (const b of this.town.buildings) {
+      if (!b.built || !kinds.includes(b.kind)) continue;
+      const c = rect(b);
+      const d = Math.hypot(c.mx - f.x, c.my - f.y);
+      if (d < bestD) { best = b; bestD = d; }
+    }
+    return best;
   }
 
   croak(f) {
@@ -486,7 +510,13 @@ export class Sim {
   startWander(f) {
     const rng = this.rng;
     let target = null;
-    if (rng.chance(0.22)) {
+    // Now and then a frog heads for a bench or a fairy ring it can see.
+    // (Chance is only drawn when there is one, so towns without them play out as before.)
+    const deco = this.nearestOf(f, ['bench', 'ring'], 320);
+    if (deco && rng.chance(0.25)) {
+      const c = rect(deco);
+      target = deco.kind === 'ring' ? { x: c.mx + rng.range(-25, 25), y: c.my + rng.range(-20, 20) } : { x: c.mx + rng.range(-14, 14), y: c.my + 16 };
+    } else if (rng.chance(0.22)) {
       // Frogs like water: sometimes head for a pond.
       const p = rng.chance(0.8) ? this.world.ponds[0] : this.world.ponds[1];
       target = pondEdge(p, rng.range(0, TAU), rng.range(0.2, 0.8));

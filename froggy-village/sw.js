@@ -1,7 +1,7 @@
 // Lets the game start with no signal once it has been opened once. Every file is fetched
 // fresh when the network is there, so an update shows up on the next visit; the copies
 // kept here are only used when the phone is offline. Bump VERSION when files are added.
-const VERSION = 'froggy-9';
+const VERSION = 'froggy-10';
 const FILES = [
   './',
   'index.html',

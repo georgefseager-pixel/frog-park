@@ -660,3 +660,4 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 #sheet details.debug .btn { margin: 6px 6px 0 0; }
 .rows.help { grid-template-columns: 7.5em 1fr; align-items: start; }
 .rows.help dd.wide { grid-column: auto; font-weight: 700; opacity: 0.9; }
+#sheet .cards-head { grid-column: 1 / -1; margin: 8px 0 -2px; }

@@ -265,7 +265,7 @@ export function updateHealth(sim, dt) {
     else if (wetting && !inside) f.wet = Math.min(1, f.wet + step / 20);
     else if (snow && !inside) f.wet = Math.min(1, f.wet + step / 120);
     else if (!held) {
-      const rate = s.dry * (sky === 'heat' ? 2.2 : 1) * (drought ? 1.4 : 1) * (sleeping ? 0.5 : 1) * (inside ? 0.5 : 1);
+      const rate = s.dry * (sky === 'heat' ? 2.2 : 1) * (drought ? 1.4 : 1) * (sleeping ? 0.5 : 1) * (inside ? 0.5 : 1) * (f.near?.dew !== undefined ? 0.7 : 1);
       f.wet = Math.max(0, f.wet - (step / WET_TIME) * rate);
     }
     if (f.wet <= 0.001) {

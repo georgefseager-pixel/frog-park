@@ -508,6 +508,24 @@ The game is built in seven steps, and each step ends with something playable on 
   - The top strip fits the game's column on every screen: on wider Android phones and computers the menu button had been pushed off the edge.
   - Fixed: a first visit reloaded before choosing a level saved an unchosen town; a failed import could stop all saving; a town file could carry markup or a level name that broke the town, so imports are now checked; a town name with "&" showed escaped; music played for players who had muted the game before music existed; two quick taps while switching towns could found a town over a saved one; and frogs' shared shapes could lose their buffers when one frog's copy was thrown away.
 
+**Decorations.** Added after step 7:
+
+- Every decoration lifts the mood of frogs within 160: one by 0.08, two or three by 0.12, and four or more by 0.15. Each has a little touch of its own as well:
+
+| Decoration | Comes with | Reeds | Its touch |
+|---|---|---|---|
+| Log bench | Camp | 3 | Idle frogs nearby sit rather than wander, for longer, and a sit there slowly rests them |
+| Flower bed | Village | 3 | (Mood only) |
+| Dew bowl | Hamlet | 5 | Frogs within 130 dry out 30% slower |
+| Fairy ring (2×2) | Hamlet | 6 | Idle frogs wander over and dance in it, hopping about and croaking, and it is fun for them |
+| Owl totem | Hamlet | 6 | Rabbits within 150 take hops about a quarter shorter |
+| Wind chimes | Village | 4 | Sway and tinkle, more in wind and rain; frogs asleep in houses within 150 rest 25% faster |
+| Frog statue | Village | 12 | Counts as two decorations and reaches 240 |
+| Lantern | Town | 5 | Glows at night |
+
+- They have a section of their own at the end of the build menu. A decoration's card says how many frogs it is cheering up, and who is dancing or sitting there. The milestone "Pretty as a picture" is met at five decorations, and a hint suggests them to a hamlet with reeds to spare and none yet.
+- Towns without decorations play out exactly as before: the random draws they add only happen when one is near.
+
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 
 ## Still to decide

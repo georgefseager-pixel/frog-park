@@ -78,20 +78,47 @@ export const KINDS = {
     name: 'Lantern', w: 1, h: 1, cost: 5, work: 12, solid: true, tall: 70, deco: true, hp: 10,
     about: 'A glow-worm lantern on a post. Frogs nearby are a little happier, and it lights the way at night.',
   },
+  // More decorations. Each lifts the mood of frogs nearby, like the flower bed, and has a
+  // little touch of its own. near: how close a frog must be for that touch.
+  bench: {
+    name: 'Log bench', w: 1, h: 1, cost: 3, work: 8, solid: false, tall: 20, deco: true, hp: 8, near: 80,
+    about: 'Frogs like to sit by it, and a sit here rests them a little.',
+  },
+  dew: {
+    name: 'Dew bowl', w: 1, h: 1, cost: 5, work: 12, solid: true, tall: 30, deco: true, hp: 10, near: 130,
+    about: 'A stone bowl of rain and dew. Frogs nearby dry out more slowly.',
+  },
+  ring: {
+    name: 'Fairy ring', w: 2, h: 2, cost: 6, work: 14, solid: false, tall: 14, deco: true, hp: 8, near: 50,
+    about: 'A ring of little toadstools. Idle frogs hop in to dance, which is great fun.',
+  },
+  owl: {
+    name: 'Owl totem', w: 1, h: 1, cost: 6, work: 16, solid: true, tall: 80, deco: true, hp: 14, near: 150,
+    about: 'A carved owl on a post. Rabbits near it get nervous and take shorter hops.',
+  },
+  chimes: {
+    name: 'Wind chimes', w: 1, h: 1, cost: 4, work: 10, solid: true, tall: 64, deco: true, hp: 8, near: 150,
+    about: 'Shells and reeds that tinkle in the breeze. Frogs asleep in houses nearby rest better.',
+  },
+  statue: {
+    name: 'Frog statue', w: 1, h: 1, cost: 12, work: 30, solid: true, tall: 70, deco: true, hp: 30, reach: 240, weight: 2,
+    about: 'A stone frog, striking a pose. Cheers up frogs from further away, and counts as two decorations.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
   },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'flowers', 'lantern'];
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
+  'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern'];
 
 // The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
 // each unlocks more buildings and lets the stump hold more.
 export const SIZES = [
-  { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard'] },
-  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower'] },
-  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['flowers', 'bighouse'] },
+  { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'bench'] },
+  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl'] },
+  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['flowers', 'bighouse', 'chimes', 'statue'] },
   { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['lantern'] },
 ];
 // What it costs to make a mushroom house big enough for four.
