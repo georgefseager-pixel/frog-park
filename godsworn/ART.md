@@ -32,6 +32,12 @@ look like those portraits in three dimensions.
    melted sculpture after reduction, it fails, whatever the triangle count.
 4. **One kit.** Everything is built from shared parts on one skeleton (section 4), so the cast is
    consistent and the player can be built from the same parts.
+5. **Young and good-looking.** Every student is 17 to 19 and attractive by default: clear skin,
+   good bone structure, bright eyes, youthful proportions. Character comes from expression,
+   styling and bearing, never from plainness or age. Nobody should read as older than about twenty
+   (section 5 explains what makes a face look middle-aged, and how to avoid it).
+6. **No repeats.** No two students share a hairstyle, and no two share a head and hair colour
+   together. Someone glimpsed across the quad should be identifiable from their hair alone.
 
 ---
 
@@ -106,8 +112,23 @@ These are the colours the roster uses today; keep all of them:
 
 - **Natural:** black, raven, darkBrown, brown, mahogany, chestnut, auburn, copper, ginger,
   strawberry, sandy, honey, darkBlond, blond, gold, platinum, ash, steel, silver, snow.
-- **Dyed:** crimson, moss, lavender, teal. These are rare and belong to particular students:
-  Vesna, Fenna, Yvaine and Ondine.
+- **Dyed, outside Thornwick:** crimson (Vesna), lavender (Yvaine) and teal (Ondine).
+- **Thornwick greens:** every Thornwick wears their hair green, a house custom taken from the
+  wood. Each has a different green, so they're still told apart:
+
+  | Who | Green | Hex |
+  |---|---|---|
+  | Briony | mint | `#7fd3b2` |
+  | Fenna | moss | `#4f6e2a` |
+  | Katell | lime | `#9fd04a` |
+  | Kester | emerald | `#1f8a4c` |
+  | Silas | forest | `#1d4a32` |
+
+  No other student has green hair, so a green head always means Thornwick. Ondine's teal is
+  kept bluer than any of these.
+
+Grey, silver and white hair (Magnus, Dorian, Thaddeus) has to look striking on a young face, with
+a sheen and some cool colour in it, never like an older person's grey.
 
 ### Houses
 
@@ -119,7 +140,7 @@ makes a house readable in silhouette, not only by colour.
 | Halloran | Steady hands. | slate blue `#3c4868` / `#2c3550` | gold (worn) | Plain wool, visible mending, rolled sleeves, sturdy boots. The poorest-dressed house, and proud of it. |
 | Ashgrave | We endure. | ash grey `#4a4d55` / `#33353b` | silver | High collars, grey fur at the collar, long straight lines, northern cut. They look cold. |
 | Morrow | Blood remembers. | blood red `#6e2430` / `#4c1820` | gold | Military: frogging across the chest, a red sash, duelling gloves, some with a sword hanger. |
-| Thornwick | Patience has teeth. | wood green `#3a5a3a` / `#284028` | bronze | Hoods, satchels and pouches, sprigs pinned at the collar, practical layers. |
+| Thornwick | Patience has teeth. | wood green `#3a5a3a` / `#284028` | bronze | Green hair, every one of them. Hoods, satchels and pouches, sprigs pinned at the collar, practical layers. |
 | Corvane | Seen, not heard. | violet `#4f3866` / `#37264a` | silver | High necks, gloves, close fitting, quiet. Masks and spectacles cluster here. |
 | Aurel | Let them look. | gold-ochre `#8a6a2a` / `#604818` | gold | Embroidery, slashed sleeves showing gold, jewellery, the most cloth. |
 | Pell | By tide and toll. | sea teal `#2f5f63` / `#1f4245` | copper | Sea coats with toggles, copper buttons, short jackets, ledgers and keys. |
@@ -135,6 +156,8 @@ their colours. Parts are generated separately, cleaned up, and fitted to the sha
 ### Bodies (garment included)
 
 Each body is generated wearing its garment, because cloth and body don't separate cleanly.
+Every build is a fit young body: "slight" means slim, and "broad" means athletic, never soft
+or heavy.
 
 **Builds:**
 
@@ -143,11 +166,11 @@ Each body is generated wearing its garment, because cloth and body don't separat
 | F1 | woman, slight |
 | F2 | woman, average |
 | F3 | woman, tall and strong |
-| F4 | woman, short and sturdy |
+| F4 | woman, petite |
 | M1 | man, slight |
 | M2 | man, average |
 | M3 | man, tall and broad |
-| M4 | man, short and heavy |
+| M4 | man, compact and muscular |
 
 **Garments** (each build doesn't need every garment: see the cast table for what's actually used):
 
@@ -172,23 +195,26 @@ Expected count: about 24 body meshes, not 8 × 8 × 2.
 
 ### Heads
 
-About 16: 8 women's and 8 men's, varied in shape.
+About 20: 10 women's and 10 men's, varied in shape. All are young and well-proportioned.
 
-- **Shapes:** oval, long, square, round, heart, angular, broad, narrow.
+- **Shapes:** oval, long, square, round, heart, angular, broad, narrow, soft and high-cheeked.
+- **Youth:** full cheeks over defined cheekbones, a clean jawline, a smooth neck, a short distance
+  from nose to lip. No jowls, no sagging, no deep folds by the nose or mouth.
 - **Faces:** each head has a flat face area where the painted face texture goes (section 5). The
   head gives the shape; the paint gives the person.
 - **Ears and neck:** both are part of the head. The neck seam hides under the collar.
 
 ### Hair
 
-About 20 styles, attached to the head bone. They're generated as one hard shell with faceted
-locks, never strands.
+**Forty styles, one per student** (the full list is in the cast table, section 6). Hair is the
+cheapest part to generate (a few hundred triangles each), and the part that does most to make
+people look different, so it's where the variety goes. Each style is attached to the head bone
+and generated as one hard shell with faceted locks, never strands.
 
-- Today's styles: braid, crop, tousled, swept, long, tail and bob.
-- New styles to add: low bun, high bun, crown plait, ringlets, close curls, a shaved-sides crop,
-  a long fringe, shoulder waves, and a pulled-back knot.
-- Two lengths of beard stubble, for older-looking students and staff.
-- Hats have their own hair version (hair flattened under the hat) so they don't clip.
+- Within a house, styles also differ in length and outline, not only in detail.
+- Students who wear a hat have their style made to sit under it, so nothing clips.
+- The player chooses from the same forty, mirrored, so they won't match an NPC exactly.
+- No beards or stubble on students. Staff can have them, under the masks.
 
 ### Accessories
 
@@ -223,8 +249,17 @@ locks, never strands.
 
 ### Marks
 
-Scars, freckles and moles are painted on the face texture, not modelled. The scars belong to:
-Hester (eyebrow), Dagny, Liesel (chin), Osric (cheek), Vesna (split lip) and Ulric (pox marks).
+Scars, freckles and moles are painted on the face texture, not modelled. They're kept clean and
+fine, so they add character without making a face unattractive. The marks belong to:
+
+| Who | Mark |
+|---|---|
+| Hester | a scar through one eyebrow |
+| Dagny | a long scar across her face |
+| Liesel | a scar on her chin |
+| Osric | a scar on his cheek |
+| Vesna | a split lip |
+| Ulric | faint pitting along one cheekbone from the pox |
 
 ---
 
@@ -237,6 +272,23 @@ Faces are painted, simplified textures on the face area of a low-poly head:
 - a mouth line, and brows that carry the expression.
 
 They aren't photo-real, and they aren't cartoon eyes.
+
+### Keeping faces young
+
+What makes the current models look middle-aged, and the rule that fixes each:
+
+| Makes a face look older | Do instead |
+|---|---|
+| Shading lines under the eyes and beside the nose and mouth | No lines at all. Shade with soft planes only. |
+| Narrow, heavy-lidded eyes | Larger, open eyes with a clear light catch |
+| A long face, with a long gap from nose to lip | Shorter lower face, fuller lips |
+| A wide, heavy jaw on men | A defined but clean jaw |
+| Grey or dull skin colour | Warm, even skin with a little colour in the cheeks |
+| Thin, flat-topped hair | Hair with volume and a strong outline |
+| Dark grey hair colours | Deep hair colours, and a sheen on light ones |
+
+Attractive is the baseline, not the goal: each face should still be clearly someone in particular
+(a proud mouth, wary eyes, a crooked smile).
 
 **Each face texture has six expression tiles:**
 
@@ -251,95 +303,97 @@ They aren't photo-real, and they aren't cartoon eyes.
 
 Swapping tiles is nearly free and gives the close-ups life. The current face library
 (`art/faces`) is the reference for who each person is (eye shape, brow, jaw) but not for style.
-Each student gets a new face painted to match their portrait.
+Each student gets a new face painted to match their portrait, and the portraits are redrawn to
+the same rules (section 11).
 
 ---
 
 ## 6. The cast
 
 Personalities, names, houses and roles stay as they are in `js/roster.js`. What changes is how
-they look. Each line gives the build and garment, head and hair, the signature that makes their
+they look. Every student here is young and attractive (pillar 5), and every hairstyle in this
+table is different (pillar 6). Each line gives the build and garment, head and hair, the signature that makes their
 silhouette, and a note on how they stand or move (for the idle and walk variants in section 9).
 
 ### Halloran: slate blue, worn gold
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Maren** | F2 · robe, skirt | oval · copper crown plait | Visible darned patches on the cuffs; a sewing roll on her belt | Upright, hands busy |
-| **Hester** | F3 · jerkin, trousers | square · dark brown crop | Bare scarred forearms; scar through one eyebrow; a farrier's apron worn as a sash | Planted feet, arms folded |
-| **Tobias** | M1 · tunic, trousers | round · ginger tousled | An oversized patched cap, his brother's | Bouncing, can't stand still |
-| **Gareth** | M3 · coat, trousers | broad · black crop, stubble | Coat buttoned to the throat; big hands | Still, slow to turn |
-| **Wystan** | M1 · robe, trousers | narrow · sandy swept | Round spectacles; an armful of ledgers | Hunched, clutching books |
+| **Maren** | F2 · robe, skirt | oval · copper braids wound into a crown | Visible darned patches on the cuffs; a sewing roll on her belt | Upright, hands busy |
+| **Hester** | F3 · jerkin, trousers | square · dark brown undercut, swept back | Bare scarred forearms; scar through one eyebrow; a farrier's apron worn as a sash | Planted feet, arms folded |
+| **Tobias** | M1 · tunic, trousers | round · ginger curly mop under the cap | An oversized patched cap, his brother's | Bouncing, can't stand still |
+| **Gareth** | M3 · coat, trousers | broad · black short crop with a short fringe; strong clean jaw | Coat buttoned to the throat; big hands | Still, slow to turn |
+| **Wystan** | M1 · robe, trousers | narrow · sandy floppy side-parted fringe over his spectacles | Round spectacles; an armful of ledgers | Hunched, clutching books |
 
 ### Ashgrave: ash grey, silver, fur collars
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Isolde** | F2 · gown, skirt | long · platinum long | A black mourning veil from her brow to her shoulders | Rigid, hands clasped |
-| **Dagny** | F3 · coat, trousers | angular · black high tail | A long scar across her face; grey fur collar; a garrison belt | Weight forward, ready |
-| **Ilse** | F1 · robe, skirt | heart · ash bob | A white coif; a prayer cord at her wrist; a shawl too big for her | Small, shoulders in |
-| **Alaric** | M2 · cloak, trousers | angular · raven swept | A long cloak clasped with the heir's silver chain | Chin up, hands behind his back |
-| **Magnus** | M3 · robe, trousers | square · steel-grey crop | Grey at seventeen; a fur-collared house robe | Stands a pace behind others |
+| **Isolde** | F2 · gown, skirt | long · platinum, straight to the waist, centre parting | A black mourning veil from her brow to her shoulders | Rigid, hands clasped |
+| **Dagny** | F3 · coat, trousers | angular · black high ponytail, shaved sides | A long scar across her face; grey fur collar; a garrison belt | Weight forward, ready |
+| **Ilse** | F1 · robe, skirt | heart · ash chin-length wisps escaping her coif | A white coif; a prayer cord at her wrist; a shawl too big for her | Small, shoulders in |
+| **Alaric** | M2 · cloak, trousers | angular · raven slicked back from a widow's peak | A long cloak clasped with the heir's silver chain | Chin up, hands behind his back |
+| **Magnus** | M3 · robe, trousers | square · steel-grey textured crop with a quiff | Grey at seventeen; a fur-collared house robe | Stands a pace behind others |
 
 ### Morrow: blood red, gold, frogging
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Vesna** | F2 · gown, skirt | heart · crimson long | Dyed red hair; a split lip; a drop earring | Hip-shot, smiling |
-| **Nerys** | F2 · robe, skirt | oval · black long | A string of memorial tokens at her belt; a candle stub in hand | Head bowed, watching sideways |
-| **Lucan** | M2 · jerkin, trousers | angular · dark blond crop | Eye patch; duelling glove on one hand; sword hanger | Loose, restless, too close |
-| **Severin** | M1 · cloak, trousers | long · black long | A long black cloak, hood often up at night; pale | Drifts, never hurries |
-| **Emeric** | M2 · halfcape, trousers | oval · mahogany swept | A half-cape over one shoulder; a stud earring; a knife he doesn't show | Open hands, easy stance |
+| **Vesna** | F2 · gown, skirt | heart · crimson big loose waves over one shoulder | Dyed red hair; a split lip; a drop earring | Hip-shot, smiling |
+| **Nerys** | F2 · robe, skirt | oval · black long and straight, two thin braids framing her face | A string of memorial tokens at her belt; a candle stub in hand | Head bowed, watching sideways |
+| **Lucan** | M2 · jerkin, trousers | angular · dark blond spiky, pushed up and back | Eye patch; duelling glove on one hand; sword hanger | Loose, restless, too close |
+| **Severin** | M1 · cloak, trousers | long · black straight curtains to his shoulders | A long black cloak, hood often up at night; pale | Drifts, never hurries |
+| **Emeric** | M2 · halfcape, trousers | oval · mahogany wavy side parting, collar length | A half-cape over one shoulder; a stud earring; a knife he doesn't show | Open hands, easy stance |
 
 ### Thornwick: wood green, bronze, hoods
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Briony** | F4 · tunic, skirt | round · chestnut braid | A hair bow; a flowerpot or sprig in hand; soil on her cuffs | Leans in to people |
-| **Fenna** | F1 · cloak, trousers | narrow · moss bob | A deep green hood always up; her face half in shadow | Edges of rooms |
-| **Katell** | F3 · jerkin, trousers | square · dark brown tail | A forester's leather bracers; long legs; mud on her boots | Restless, light on her feet |
-| **Kester** | M2 · coat, trousers | oval · auburn tousled | A soft felt hat with a feather; a deck of cards | Lounging, against walls |
-| **Silas** | M3 · robe, trousers | long · dark brown tail | A herb satchel; hands always folded | Utterly still |
+| **Briony** | F4 · tunic, skirt | round · mint-green twin plaits, with the bow | A hair bow; a flowerpot or sprig in hand; soil on her cuffs | Leans in to people |
+| **Fenna** | F1 · cloak, trousers | narrow · moss-green choppy bob, long fringe, under the hood | A deep green hood always up; her face half in shadow | Edges of rooms |
+| **Katell** | F3 · jerkin, trousers | square · lime-green messy high bun, loose strands | A forester's leather bracers; long legs; mud on her boots | Restless, light on her feet |
+| **Kester** | M2 · coat, trousers | oval · emerald-green loose curls under the hat | A soft felt hat with a feather; a deck of cards | Lounging, against walls |
+| **Silas** | M3 · robe, trousers | long · forest-green long hair in a low tail at the nape | A herb satchel; hands always folded | Utterly still |
 
 ### Corvane: violet, silver, high necks
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Odile** | F2 · gown, skirt | oval · raven long | A black velvet domino mask; violet gloves | Graceful, head tilted |
-| **Yvaine** | F1 · robe, skirt | heart · lavender bob | Pince-nez on a chain; ink-stained fingers | Book held to her chest |
-| **Dorian** | M1 · halfcape, trousers | long · silver swept | A plain-glass monocle; perfect collar | Posing, one hand on hip |
-| **Corin** | M2 · cloak, trousers | narrow · black crop | Nothing: the plainest coat in the year | Unremarkable on purpose |
-| **Anselm** | M3 · robe, trousers | round · dark brown swept | A biretta; a breviary on a cord | Gentle, bowed head |
+| **Odile** | F2 · gown, skirt | oval · raven long and straight, blunt fringe | A black velvet domino mask; violet gloves | Graceful, head tilted |
+| **Yvaine** | F1 · robe, skirt | heart · lavender pixie cut, side-swept fringe | Pince-nez on a chain; ink-stained fingers | Book held to her chest |
+| **Dorian** | M1 · halfcape, trousers | long · silver swept-back wave | A plain-glass monocle; perfect collar | Posing, one hand on hip |
+| **Corin** | M2 · cloak, trousers | narrow · black short neat side parting | Nothing: the plainest coat in the year | Unremarkable on purpose |
+| **Anselm** | M3 · robe, trousers | round · dark brown short and tidy under the biretta | A biretta; a breviary on a cord | Gentle, bowed head |
 
 ### Aurel: gold-ochre, gold, embroidery
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Sabine** | F2 · gown, skirt | angular · wine-dark long, swept over | A gold half-mask over the left of her face; a drop earring | Faces the room full on |
-| **Seraphine** | F2 · gown, skirt | oval · gold long | Her grandmother's circlet; hoop earrings; slashed gold sleeves | Gracious, gestures wide |
-| **Zelie** | F4 · tabard, trousers | round · black tousled curls | A gold-trimmed tabard; hoop earrings; dice at her belt | Laughing, head back |
-| **Leopold** | M3 · coat, trousers | square · blond swept | A gold-laced tricorn; rings; a cane | Looking down at people |
-| **Florian** | M2 · tunic, trousers | oval · honey tousled | A stud earring; an open collar; a purse he lends from | Easy, warm |
+| **Sabine** | F2 · gown, skirt | angular · wine-dark long, swept over to the masked side | A gold half-mask over the left of her face; a drop earring | Faces the room full on |
+| **Seraphine** | F2 · gown, skirt | oval · gold updo, ringlets framing her face | Her grandmother's circlet; hoop earrings; slashed gold sleeves | Gracious, gestures wide |
+| **Zelie** | F4 · tabard, trousers | round · black big natural curls, shoulder length | A gold-trimmed tabard; hoop earrings; dice at her belt | Laughing, head back |
+| **Leopold** | M3 · coat, trousers | square · blond long on top, short at the back, under the tricorn | A gold-laced tricorn; rings; a cane | Looking down at people |
+| **Florian** | M2 · tunic, trousers | oval · honey soft tousled waves to his ears | A stud earring; an open collar; a purse he lends from | Easy, warm |
 
 ### Pell: sea teal, copper, toggles
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Ondine** | F3 · tunic, skirt | long · teal long | Hair the colour of deep water; a sea coat with toggles | Calm, watching |
-| **Liesel** | F2 · coat, trousers | heart · strawberry bob | Half spectacles; a ledger; a scar on her chin | Quick, precise |
-| **Rafe** | M2 · jerkin, trousers | angular · copper tail | Hoop earring; tar-stained sea jacket; bare forearms | Swagger, wide stance |
-| **Ivo** | M1 · robe, trousers | round · black crop | Round spectacles; a counting board; keys at his belt | Neat, careful |
-| **Thaddeus** | M3 · cloak, trousers | broad · snow-white crop | White hair at seventeen; a drowned sailor's bell cord at his wrist | Heavy, slow |
+| **Ondine** | F3 · tunic, skirt | long · teal long fishtail plait | Hair the colour of deep water; a sea coat with toggles | Calm, watching |
+| **Liesel** | F2 · coat, trousers | heart · strawberry sharp angled bob | Half spectacles; a ledger; a scar on her chin | Quick, precise |
+| **Rafe** | M2 · jerkin, trousers | angular · copper shoulder length, top half tied in a knot | Hoop earring; tar-stained sea jacket; bare forearms | Swagger, wide stance |
+| **Ivo** | M1 · robe, trousers | round · black short tight curls | Round spectacles; a counting board; keys at his belt | Neat, careful |
+| **Thaddeus** | M3 · cloak, trousers | broad · snow-white short twists | White hair at seventeen; a drowned sailor's bell cord at his wrist | Heavy, slow |
 
 ### Rook: rust, iron, leather
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Jessamy** | F1 · robe, skirt | round · blond bob | A crow feather in her hair; crumbs in her pocket for the crows | Soft, apologetic |
-| **Tamsin** | F4 · tunic, trousers | heart · auburn tousled | Pockets everywhere; an apple in hand | Light, sly grin |
-| **Amarante** | F3 · halfcape, skirt | long · mahogany long | Drop earring; a foreign-cut shawl from her mother | Very straight, guarded |
-| **Ulric** | M3 · jerkin, trousers | broad · brown crop | Pox scars; leather bracers; heavy belt | Shoulders forward |
-| **Osric** | M2 · coat, trousers | square · black tail | A scar across his cheek; a battered gate-key on a thong | Chest out, chin up |
+| **Jessamy** | F1 · robe, skirt | round · blond curly chin-length bob, crow feather tucked in | A crow feather in her hair; crumbs in her pocket for the crows | Soft, apologetic |
+| **Tamsin** | F4 · tunic, trousers | heart · auburn messy short shag | Pockets everywhere; an apple in hand | Light, sly grin |
+| **Amarante** | F3 · halfcape, skirt | long · mahogany sleek low chignon | Drop earring; a foreign-cut shawl from her mother | Very straight, guarded |
+| **Ulric** | M3 · jerkin, trousers | broad · brown shaved close all over | Faint pox marks on one cheekbone; leather bracers; heavy belt | Shoulders forward |
+| **Osric** | M2 · coat, trousers | square · black braided back along the scalp into a tail | A scar across his cheek; a battered gate-key on a thong | Chest out, chin up |
 
 ---
 
@@ -481,7 +535,7 @@ direction rather than even fill.
 ### Concept prompt template (characters)
 
 > Full-body character concept, front and side views, A-pose, for a low-poly faceted 3D game.
-> A {age}-year-old {woman/man} student at a gothic academy, {build}. Wearing {garment} in black
+> An attractive, youthful {age}-year-old {woman/man} student at a gothic academy, {build}. Wearing {garment} in black
 > academy cloth with {lining colour} lining and {metal} fittings, {house detail}. {Hair colour and
 > style}. {Signature}. Simple flat planes, clean facets, flat colour with soft gradients, no fine
 > texture, no text, plain grey background, even flat light, neutral expression, mouth closed.
@@ -489,6 +543,8 @@ direction rather than even fill.
 ### What fails an asset
 
 - The silhouette reads as anyone else's at hall distance.
+- The person looks older than about twenty, or plain rather than good-looking.
+- The hairstyle is too close to another student's.
 - It's over the triangle budget, or has hidden faces inside the mesh.
 - Cloth or hair clips through the body in any priority A clip.
 - Colour outside the palette, or lighting baked into the colour.
