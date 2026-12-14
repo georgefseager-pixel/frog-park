@@ -574,15 +574,10 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 .rows dd.epitaph, #sheet p.epitaph { font-style: italic; font-weight: 700; opacity: 0.8; }
 
 /* The town chronicle. */
-#sheet .chron { padding-right: 4px; }
-#sheet .chron h3 { margin: 10px 0 4px; font-size: 13px; font-weight: 900; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.04em; }
-#sheet .chron p { margin: 0 0 6px; }
-#sheet .chron p.death, #sheet .chron p.lost { opacity: 0.75; }
 
 /* Trouble: what ails a frog, on its card. */
 .rows dd.ill { color: #a2552b; font-weight: 800; }
 .rows dd.ill small { display: block; font-weight: 700; color: var(--ink); opacity: 0.8; }
-#sheet .chron p.ill, #sheet .chron p.left { opacity: 0.8; }
 #sheet p.sky { display: flex; align-items: center; gap: 6px; font-weight: 800; }
 #sheet p.sky svg { width: 22px; height: 22px; flex: none; }
 
@@ -592,20 +587,6 @@ h2 .face.big { width: 1.25em; height: 1.25em; vertical-align: -0.22em; margin-ri
 .btn.go { color: #fff; background: linear-gradient(#7fd067, #56b04a); box-shadow: 0 2px 0 #3c8a38, inset 0 1px 0 rgba(255, 255, 255, 0.5); }
 .btn:disabled { opacity: 0.55; }
 #sheet h3 { margin: 12px 0 6px; font-size: 13px; font-weight: 900; opacity: 0.55; text-transform: uppercase; letter-spacing: 0.04em; }
-.goals { list-style: none; margin: 0; padding: 0; }
-.goals li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); opacity: 0.55; }
-.goals li.done { opacity: 1; }
-.goals li svg.tick { width: 24px; height: 24px; flex: none; }
-.goals li i.todo { width: 20px; height: 20px; margin: 2px; flex: none; border-radius: 50%; border: 2.5px solid rgba(0, 0, 0, 0.25); }
-.goals b { display: block; font-size: 14.5px; font-weight: 900; }
-.goals small { display: block; font-size: 12.5px; font-weight: 700; opacity: 0.75; line-height: 1.25; }
-.swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
-.swatches li { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 800; text-align: center; }
-.swatches li i { width: 34px; height: 34px; border-radius: 50%; box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.18), inset 3px 4px 6px rgba(255, 255, 255, 0.45); }
-.swatches li.unseen { opacity: 0.4; }
-.swatches li.unseen i { background: #d8d4c4; }
-.swatches.words li { padding: 8px 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.05); }
-
 /* ---- settings ---- */
 .toggles { display: flex; gap: 8px; margin-top: 8px; }
 .btn.toggle { flex: 1; padding: 12px 6px; font-size: 15px; opacity: 0.6; }
@@ -661,3 +642,302 @@ body.leaving #stage { opacity: 0; transition: opacity 0.2s; pointer-events: none
 .rows.help { grid-template-columns: 7.5em 1fr; align-items: start; }
 .rows.help dd.wide { grid-column: auto; font-weight: 700; opacity: 0.9; }
 #sheet .cards-head { grid-column: 1 / -1; margin: 8px 0 -2px; }
+
+/* ---- the keepsake pages: milestones, the frog book and the chronicle ---- */
+#sheet.tall {
+  max-height: min(88%, calc(100% - env(safe-area-inset-top, 0px) - 74px));
+  padding-top: 0;
+  background:
+    radial-gradient(circle, rgba(61, 107, 70, 0.075) 1.3px, transparent 1.8px) 0 0 / 15px 15px,
+    linear-gradient(#fffef6, #f6f1da);
+}
+#sheet.tall header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -14px 6px;
+  padding: 14px 14px 8px;
+  background: linear-gradient(#fffef6 78%, rgba(255, 254, 246, 0));
+}
+#sheet.fresh .kp { animation: kp-in 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+@keyframes kp-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } }
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff6c9, #ffe3ec 60%, #e5dcff);
+  box-shadow: 0 3px 0 rgba(160, 120, 140, 0.22), inset 0 1px 0 #fff;
+}
+.hero-text { flex: 1; min-width: 0; }
+.hero-text > b { display: block; font-size: 17px; font-weight: 900; line-height: 1.2; }
+.hero-text > small { display: block; margin-top: 2px; font-size: 13px; font-weight: 800; opacity: 0.72; line-height: 1.3; }
+.hero .chips { margin-top: 8px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips > span {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px 3px 7px;
+  font-size: 11.5px; font-weight: 900;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.07);
+}
+.chips svg { width: 15px; height: 15px; }
+
+/* The ring that fills as milestones are met. */
+.ring {
+  --p: 0;
+  position: relative;
+  flex: none;
+  width: 78px; height: 78px;
+  border-radius: 50%;
+  background: conic-gradient(#ffbf3c calc(var(--p) * 1%), rgba(255, 255, 255, 0.85) 0);
+  box-shadow: 0 2px 0 rgba(160, 110, 40, 0.25);
+}
+.ring::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: #fffdf2; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08); }
+.ring svg { position: absolute; left: 50%; top: 13px; width: 22px; height: 22px; translate: -50% 0; }
+.ring span { position: absolute; inset: 37px 0 0; text-align: center; font-size: 12px; font-weight: 900; opacity: 0.8; }
+.ring span b { font-size: 17px; }
+
+/* Medals: a picture in a round frame, coloured by what kind of milestone it is. */
+.cat-life { --c1: #ffc2d8; --c2: #ff8fb6; --bg: #fff0f5; --edge: #f2b8cc; }
+.cat-town { --c1: #c9ebb2; --c2: #86cc6a; --bg: #eef9e6; --edge: #b9dfa5; }
+.cat-raid { --c1: #ffd9a3; --c2: #ffaa4c; --bg: #fff4e2; --edge: #f1cf9d; }
+.cat-book { --c1: #ddd1ff; --c2: #a98cff; --bg: #f4f0ff; --edge: #d3c6f6; }
+.cat-season { --c1: #c9e8ff; --c2: #7cc0f2; --bg: #edf7ff; --edge: #b6daf3; }
+.medal {
+  position: relative;
+  display: grid; place-items: center;
+  flex: none;
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--c1, #fff2c2) 38%, var(--c2, #ffcf5c) 100%);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--edge, #f1dc9a), 0 4px 0 5px rgba(0, 0, 0, 0.08);
+}
+.medal > svg:not(.won), .medal > img { width: 34px; height: 34px; filter: drop-shadow(0 1.5px 0 rgba(0, 0, 0, 0.12)); }
+.medal > em { font-style: normal; font-size: 21px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
+.medal svg.won {
+  position: absolute; right: -6px; bottom: -4px;
+  width: 22px; height: 22px; padding: 3px;
+  color: #fff; border-radius: 50%;
+  background: #6cc25a;
+  box-shadow: 0 0 0 2.5px #fff;
+}
+.medal i.lock {
+  position: absolute; right: -5px; bottom: -3px;
+  width: 21px; height: 21px;
+  font-style: normal; font-size: 13px; font-weight: 900; line-height: 21px; text-align: center;
+  color: #fff; border-radius: 50%;
+  background: #c6bfa6;
+  box-shadow: 0 0 0 2.5px #fff;
+}
+
+.next {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 14px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 18px;
+  border: 2.5px dashed var(--edge);
+  background: var(--bg);
+}
+.next .medal, #sheet.fresh .next .medal { animation: kp-bob 2.6s ease-in-out infinite; }
+@keyframes kp-bob { 50% { transform: translateY(-3px) rotate(-4deg); } }
+.next .up {
+  display: inline-block; margin-bottom: 2px; padding: 1px 8px;
+  font-size: 10.5px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #fff; border-radius: 999px; background: var(--c2);
+}
+.next b { display: block; font-size: 15px; font-weight: 900; }
+.next small { display: block; font-size: 12.5px; font-weight: 700; opacity: 0.78; line-height: 1.25; }
+
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 10px; }
+.badge {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 14px 8px 12px;
+  text-align: center;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: 0 2px 0 var(--edge), inset 0 1px 0 #fff;
+}
+.badge .medal { margin-bottom: 9px; }
+.badge b { font-size: 13.5px; font-weight: 900; line-height: 1.15; }
+.badge small { margin-top: 3px; font-size: 11.5px; font-weight: 700; line-height: 1.25; opacity: 0.72; }
+.badge .ribbon {
+  position: absolute; top: 8px; right: -4px;
+  padding: 2px 8px 2px 9px;
+  font-size: 10.5px; font-weight: 900;
+  color: #fff;
+  border-radius: 7px 4px 4px 7px;
+  background: var(--c2);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+.badge.todo { background: rgba(255, 255, 255, 0.55); box-shadow: inset 0 0 0 2px rgba(61, 107, 70, 0.1); }
+.badge.todo .medal { background: radial-gradient(circle at 35% 30%, #fff, #ebe7d7); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #e3decb; }
+.badge.todo .medal > * { filter: grayscale(1) opacity(0.35); }
+.badge.todo .medal > i.lock { filter: none; }
+.badge.todo b, .badge.todo small { opacity: 0.55; }
+
+/* The frog book: pages of stickers, one for each kind of frog. */
+.hero .cover { flex: none; width: 70px; height: 70px; rotate: -6deg; padding: 4px; border-radius: 18px; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); }
+.hero .bar { display: block; height: 11px; margin-top: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.85); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1); }
+.hero .bar b {
+  display: block; height: 100%; min-width: 11px; border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, #8fd56f 0 7px, #7bc85c 7px 14px);
+}
+#sheet p.tip { margin: 0 4px 12px; font-size: 12.5px; opacity: 0.7; text-align: center; }
+.page {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 16px 10px 12px;
+  border-radius: 18px;
+  background: var(--pg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.page::before {
+  content: '';
+  position: absolute; top: -7px; left: 22px;
+  width: 54px; height: 15px;
+  rotate: -5deg;
+  background: var(--tape);
+  opacity: 0.75;
+  border-radius: 2px;
+  mask: linear-gradient(90deg, transparent 0 2px, #000 2px calc(100% - 2px), transparent 0);
+}
+.fam-green { --pg: #ecf8e3; --tape: #9dd68a; }
+.fam-warm { --pg: #fff5da; --tape: #ffd36a; }
+.fam-red { --pg: #ffe9ee; --tape: #ff9fb8; }
+.fam-purple { --pg: #f2ebff; --tape: #c4adff; }
+.fam-blue { --pg: #e6f3ff; --tape: #94cdf6; }
+.fam-plain { --pg: #f3eee6; --tape: #d2bca0; }
+.fam-pattern { --pg: #eef7f2; --tape: #9fd7c0; }
+.fam-rare { --pg: linear-gradient(135deg, #fff7d6, #fdeaff 55%, #e3f6ff); --tape: #ffcf4a; }
+#sheet .page h3 { display: flex; align-items: center; margin: 0 4px 10px; opacity: 1; font-size: 12.5px; }
+#sheet .page h3 span { flex: 1; opacity: 0.7; }
+#sheet .page h3 em { font-style: normal; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.85); font-size: 11.5px; }
+.stickers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 6px; }
+.sticker {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 6px 2px 5px;
+  rotate: var(--r, 0deg);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.03);
+}
+.sticker img { width: 44px; height: 44px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.12)); }
+.sticker b { margin-top: 1px; font-size: 11.5px; font-weight: 900; line-height: 1.1; text-align: center; }
+.sticker small { font-size: 9.5px; font-weight: 800; opacity: 0.55; }
+.sticker.unseen { background: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 2px rgba(61, 107, 70, 0.14); rotate: 0deg; }
+.sticker.unseen img { filter: brightness(0) opacity(0.12); }
+.sticker.unseen i {
+  position: absolute; top: 15px; left: 50%; translate: -50% 0;
+  font-style: normal; font-size: 18px; font-weight: 900; opacity: 0.45;
+}
+.sticker.unseen b { opacity: 0.45; }
+.sticker.shiny:not(.unseen) { background: linear-gradient(160deg, #fffbe8, #fff); box-shadow: 0 0 0 2.5px #ffd24d, 0 3px 0 rgba(200, 150, 20, 0.3); }
+.sticker.shiny:not(.unseen)::after {
+  content: '\2726';
+  position: absolute; top: -6px; right: -3px;
+  font-size: 16px; color: #ffc21a; text-shadow: 0 1px 0 #fff;
+  animation: twinkle 1.8s ease-in-out infinite;
+}
+@keyframes twinkle { 50% { transform: scale(0.65) rotate(30deg); opacity: 0.6; } }
+
+/* The chronicle: a diary, season by season, with a line running through it. */
+.hero .medal.s-spring, .season.s-spring { --c1: #d9f2c6; --c2: #93d375; --edge: #c4e6ae; }
+.hero .medal.s-summer, .season.s-summer { --c1: #fff0b0; --c2: #ffd04a; --edge: #f6dd8a; }
+.hero .medal.s-autumn, .season.s-autumn { --c1: #ffdcb8; --c2: #f29b4b; --edge: #f2c79c; }
+.hero .medal.s-winter, .season.s-winter { --c1: #e1f1ff; --c2: #9ccbf0; --edge: #c5e0f5; }
+.filters { display: flex; gap: 6px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  padding: 6px 11px 7px;
+  font: inherit; font-size: 12.5px; font-weight: 900;
+  color: var(--ink);
+  border: 0; border-radius: 999px;
+  background: #ebe6c8;
+  cursor: pointer;
+}
+.chip.on { color: #fff; background: linear-gradient(#7fd067, #56b04a); box-shadow: 0 2px 0 #3c8a38; }
+.chip:active { transform: translateY(1px); }
+#sheet .chron { position: relative; padding: 0 2px 4px; }
+#sheet .chron::before {
+  content: '';
+  position: absolute; top: 18px; bottom: 6px; left: 18px;
+  border-left: 3px dotted rgba(61, 107, 70, 0.22);
+}
+.season {
+  position: relative;
+  display: flex; align-items: center; gap: 8px;
+  margin: 4px 0 6px;
+  padding: 7px 12px 7px 8px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--c1), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.season svg { width: 26px; height: 26px; padding: 3px; border-radius: 50%; background: #fff; }
+.season b { font-size: 15px; font-weight: 900; }
+.season small { margin-left: auto; font-size: 12px; font-weight: 900; opacity: 0.6; }
+#sheet .chron h3.day { position: relative; display: flex; align-items: center; gap: 6px; margin: 10px 0 6px 6px; opacity: 1; letter-spacing: 0.03em; }
+#sheet .chron h3.day span { padding: 2px 10px; border-radius: 999px; background: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08); }
+#sheet .chron h3.day em { font-style: normal; padding: 2px 8px; color: #fff; border-radius: 999px; background: #ff8fb6; font-size: 10.5px; }
+.ev { position: relative; display: flex; align-items: flex-start; gap: 9px; margin: 0 0 7px; }
+.ev .bub {
+  flex: none;
+  display: grid; place-items: center;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--b1, #e9f6df);
+  box-shadow: 0 0 0 2.5px #fff, 0 2px 0 2.5px rgba(0, 0, 0, 0.06);
+}
+.ev .bub svg { width: 21px; height: 21px; }
+#sheet .ev p {
+  flex: 1;
+  margin: 0;
+  padding: 7px 11px 8px;
+  font-size: 13.5px;
+  border-radius: 4px 15px 15px 15px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
+}
+.t-life { --b1: #ffe2ec; }
+.t-town { --b1: #e3f4d8; }
+.t-gold { --b1: #fff1b8; }
+.t-raid { --b1: #ffe6c7; }
+.t-sad { --b1: #ebe8f2; }
+#sheet .ev.t-sad p { background: rgba(244, 242, 248, 0.9); color: #5a5f6e; }
+#sheet .ev.t-gold p { background: linear-gradient(90deg, #fff8d6, #fff); font-weight: 900; }
+#sheet .ev.t-raid p { background: rgba(255, 246, 234, 0.95); }
+#sheet .chron p.empty { padding: 26px 0; text-align: center; opacity: 0.6; }
+
+@container stage (max-width: 400px) {
+  .hero { gap: 10px; padding: 10px 11px; }
+  .ring { width: 66px; height: 66px; }
+  .ring::before { inset: 7px; }
+  .ring svg { top: 10px; width: 19px; height: 19px; }
+  .ring span { inset: 30px 0 0; font-size: 11px; }
+  .ring span b { font-size: 15px; }
+  .hero .medal { width: 50px; height: 50px; }
+  .hero .medal > svg:not(.won) { width: 30px; height: 30px; }
+  .hero .cover { width: 58px; height: 58px; }
+  .hero-text > b { font-size: 15.5px; }
+  .badge { padding: 12px 6px 10px; }
+  .badge .medal { width: 52px; height: 52px; }
+  .badge .medal > svg:not(.won), .badge .medal > img { width: 30px; height: 30px; }
+  .medal svg.won { width: 19px; height: 19px; right: -7px; }
+  .medal i.lock { width: 18px; height: 18px; line-height: 18px; font-size: 11px; right: -6px; }
+  .badge b { font-size: 12.5px; }
+  .badge small { font-size: 11px; }
+  .stickers { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+  .sticker img { width: 40px; height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sheet.fresh .kp, .next .medal, #sheet.fresh .next .medal, .sticker.shiny::after { animation: none; }
+}

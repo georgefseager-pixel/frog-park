@@ -532,3 +532,11 @@ The game is built in seven steps, and each step ends with something playable on 
 
 - [ ] **The final name.** "Froggy Village" is the name for now.
 - [ ] **Exact odds and timings.** The toss death chance, lifespan and raid sizes are starting values to tune in playtesting.
+
+## Keepsake pages
+
+Milestones, the frog book and the chronicle are things to look back on, so they open taller than other cards, on a dotted album page, and pop in piece by piece the first time they open (not on every redraw; never with reduced motion).
+
+- **Milestones**: a ring that fills as milestones are met, an "Up next" card for the first one still to do, and a medal for each, coloured by kind (family pink, town green, raids orange, the book purple, seasons blue). Met medals get a tick and a "Day N" ribbon; the rest are grey with a question mark.
+- **The frog book**: a sticker album. Each colour family is its own pastel page with a strip of tape and a count. Every colour found is a frog-face sticker in that colour, with the day it was first seen; unseen ones are a frog-shaped shadow. Rare frogs get gold borders and a twinkle.
+- **The chronicle**: a diary. A banner with the season, frogs living and remembered, and the youngest generation; chips to show only family news, town news, farewells or raids; a banner at each change of season; day pills; and a dotted line down the side with a little picture for each kind of entry.
