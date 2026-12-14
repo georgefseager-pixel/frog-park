@@ -140,9 +140,12 @@ export function blob({ rx, ry, rz, w = 32, h = 22, bumps = [], shape, paint }) {
 // A copy of a painted lump in one frog's colours. The shape itself is shared.
 export function tinted(geo, palette) {
   const out = new THREE.BufferGeometry();
-  out.setAttribute('position', geo.attributes.position);
-  out.setAttribute('normal', geo.attributes.normal);
-  out.setIndex(geo.index);
+  // Attributes of its own over the same numbers, so disposing this copy never frees
+  // buffers that other copies of the shape are still drawing with.
+  const own = (a) => new THREE.BufferAttribute(a.array, a.itemSize, a.normalized);
+  out.setAttribute('position', own(geo.attributes.position));
+  out.setAttribute('normal', own(geo.attributes.normal));
+  if (geo.index) out.setIndex(own(geo.index));
   const w = geo.userData.weights, n = geo.attributes.position.count;
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {

@@ -12,6 +12,7 @@ import { ILLS } from './health.js';
 import { weatherNow, seasonOf } from './seasons.js';
 import { RABBITS } from './rabbits.js';
 import { Title, summary } from './title.js';
+import { cleanName } from './levels.js';
 
 const STEP = 1 / 60;
 // Three places to keep a town. The first is where towns were saved before there were three.
@@ -20,9 +21,11 @@ const slotKey = (n) => (n === 1 ? 'froggy-village-1' : `froggy-village-1-slot${n
 let slot = 1;
 try { slot = SLOTS.includes(+localStorage.getItem('froggy-slot')) ? +localStorage.getItem('froggy-slot') : 1; } catch { /* storage can be blocked */ }
 // Set just before a reload: a new town to found at this level, or a town to go straight into.
-let foundLevel = null, straightIn = false;
+let foundLevel = null, foundName = '', straightIn = false;
 try {
   foundLevel = sessionStorage.getItem('froggy-new');
+  foundName = sessionStorage.getItem('froggy-name') || '';
+  sessionStorage.removeItem('froggy-name');
   straightIn = !!foundLevel || sessionStorage.getItem('froggy-skip') === '1';
   sessionStorage.removeItem('froggy-new');
   sessionStorage.removeItem('froggy-skip');
@@ -53,9 +56,14 @@ try {
   console.warn('Could not load the saved town', err);
   sim = null;
 }
-if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1, null, foundLevel || 'normal');
+if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1, null, foundLevel || 'normal', foundName);
 
 const cam = new Camera();
+// A town carried on from a save opens on its stump, the middle of town, rather than the pond.
+{
+  const stump = saved && sim.town.buildings.find((b) => b.kind === 'stump');
+  if (stump && sim.town.buildings.length > 6) { const r = rect(stump); cam.x = r.mx; cam.y = r.my + 150; }
+}
 let renderer;
 try {
   renderer = new Renderer(canvas, sim, cam);
@@ -70,20 +78,27 @@ const music = new Music(sound);
 sound.weather(weatherNow(sim.town));
 
 let saving = true;
+// A town is only kept once it has been chosen: loaded, or founded with a level and a name.
+let begun = !!saved || straightIn;
 function save() {
-  if (!saving) return;
+  if (!saving || !begun) return;
   try { localStorage.setItem(slotKey(slot), JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
 }
 // Goes to another town (or a new one) by starting the page again.
-function reloadInto(n, level = null) {
+let leaving = false;
+function reloadInto(n, level = null, name = '') {
+  if (leaving) return;
+  leaving = true;
   if (sim.time > 0) save();
   saving = false;
   try {
     localStorage.setItem('froggy-slot', String(n));
-    if (level) { localStorage.removeItem(slotKey(n)); sessionStorage.setItem('froggy-new', level); }
-    else sessionStorage.setItem('froggy-skip', '1');
+    if (level) { localStorage.removeItem(slotKey(n)); sessionStorage.setItem('froggy-new', level); sessionStorage.setItem('froggy-name', name); }
+    else { sessionStorage.removeItem('froggy-new'); sessionStorage.setItem('froggy-skip', '1'); }
   } catch { /* ignore */ }
-  location.reload();
+  // A soft fade, rather than a blink, on the way to the other town.
+  document.body.classList.add('leaving');
+  setTimeout(() => location.reload(), 220);
 }
 let saveSoon = 0; // seconds until a save that something asked for
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -184,6 +199,10 @@ const act = {
     const name = window.prompt('A new name for this frog', f.name);
     if (name && name.trim()) { f.name = name.trim().slice(0, 16); saveSoon = 0.5; }
   },
+  renameTown: () => {
+    const name = window.prompt('A new name for this town', sim.name || '');
+    if (name && cleanName(name)) { sim.name = cleanName(name); saveSoon = 0.5; ui.refresh(); }
+  },
   quitJob: (id) => { sim.quitJob(sim.frogs[id]); saveSoon = 0.5; },
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
@@ -207,7 +226,7 @@ const act = {
   exportTown: async () => {
     save();
     const data = { game: 'froggy-village', saved: new Date().toISOString(), town: sim.save() };
-    const name = `froggy-village-day-${sim.town.day}.json`;
+    const name = `${(sim.name || 'froggy-village').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'froggy-village'}-day-${sim.town.day}.json`;
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
     try {
       const file = new File([blob], name, { type: 'application/json' });
@@ -231,12 +250,19 @@ const act = {
         data = JSON.parse(read.result);
         const town = data.game === 'froggy-village' ? data.town : data;
         if (!town || town.v !== 1 || !Array.isArray(town.frogs)) throw new Error('not a town');
+        // Frogs are numbered in order and have plain names; anything else is not a real town.
+        if (!town.frogs.every((f, i) => f && f.id === i && typeof f.name === 'string')) throw new Error('not a town');
         new Sim(town.seed, town); // throws if it cannot be read
-        saving = false;
-        localStorage.setItem(slotKey(slot), JSON.stringify(town));
-        location.reload();
       } catch {
         ui.toast('That file is not a Froggy Village town');
+        return;
+      }
+      try {
+        localStorage.setItem(slotKey(slot), JSON.stringify(data.game === 'froggy-village' ? data.town : data));
+        saving = false;
+        location.reload();
+      } catch {
+        ui.toast('There is no room on this phone for that town');
       }
     };
     read.readAsText(file);
@@ -927,10 +953,10 @@ const title = new Title(document.getElementById('title'), {
   })),
   carry: () => { titleUp = false; title.hide(); },
   open: (n) => reloadInto(n),
-  found: (n, level) => {
-    // A brand new town nobody has played yet just takes the level; anything else starts afresh.
-    if (n === slot && !saved && sim.setLevel(level)) { titleUp = false; title.hide(); save(); return; }
-    reloadInto(n, level);
+  found: (n, level, name) => {
+    // A brand new town nobody has played yet just takes the level and name; anything else starts afresh.
+    if (n === slot && !saved && sim.setLevel(level, name)) { begun = true; titleUp = false; title.hide(); ui.refresh(); save(); greet(); return; }
+    reloadInto(n, level, name);
   },
 });
 function openTitle(view, n) {
@@ -938,7 +964,10 @@ function openTitle(view, n) {
   const empty = !saved && sim.time === 0;
   title.show(view, n, !empty || SLOTS.some((k) => k !== slot && load(k)));
 }
-if (straightIn) { document.getElementById('title').hidden = true; save(); }
+function greet() {
+  if (sim.name) setTimeout(() => ui.toast(`${sim.time > 5 ? 'Back in' : 'Welcome to'} ${sim.name}`), 600);
+}
+if (straightIn) { document.getElementById('title').hidden = true; save(); greet(); }
 // A first visit, with no towns anywhere, goes straight to choosing how hard the new town is.
 else if (!saved && !SLOTS.some((n) => load(n))) openTitle('level', slot);
 else openTitle('home');

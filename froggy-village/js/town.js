@@ -14,7 +14,7 @@ export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
 export const KINDS = {
   stump: {
     name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4,
-    about: 'The heart of the camp. Holds a few flies and the reed pile.',
+    about: 'The heart of the town. Holds a few flies and the reed pile.',
   },
   house: {
     name: 'Mushroom house', w: 2, h: 2, cost: 10, work: 36, solid: true, tall: 96, beds: 2, hp: 30,
