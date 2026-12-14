@@ -624,6 +624,14 @@ GW.say = (function () {
         refused: ["Oh. All right.", "No? Fine. I'll ask someone else.", "I'd have done it for you."],
       },
     },
+    // sending someone away
+    shoo: {
+      ask: ["“Would you give me the place to myself for a while? I'll explain another time.”", "“Do me a kindness and go somewhere else for an hour?”"],
+      askYes: ["“Mysterious. All right. You owe me the story.”", "“Say no more. I was going anyway.”", "“Fine. Don't do anything I'd have to lie about.”"],
+      tell: ["“Find somewhere else to be.”", "“Go. Now. Don't make me say it twice.”", "“You're not wanted here. Clear off.”"],
+      goes: ["…Fine. I'm going.", "I'll remember this.", "Gods, all right. You only had to ask. You didn't ask."],
+      stays: ["Make me.", "I was here first. You clear off.", "Is that meant to frighten me?"],
+    },
     // the doors along the dormitory corridor
     door: {
       plantAsk: "{first}'s door. The gap under it is wide enough. When the proctors search, this is where they'll find the knife.",
@@ -651,6 +659,15 @@ GW.say = (function () {
         ran: "You're out and down the corridor before {first} finds the candle. {He} knows who it was.",
         loverWake: "You sit on the edge of the bed and say {first}'s name. {He} opens {his} eyes, and smiles.",
         loverSay: ["You came. Shut the door.", "I hoped it was you."],
+        // knocking softly at night, to fetch them out
+        knockNone: ["You knock twice, softly. Nothing. Asleep, or pretending.", "You tap at the wood and wait. The breathing inside doesn't change."],
+        knockOpen: "A bolt slides. The door opens a hand's width, and {first} looks out at you in the dark.",
+        knockSay: { warm: ["{you}? What is it? Is something wrong?", "It's late. What's happened?"], plain: ["What do you want? It's past curfew.", "Do you know what time it is?"], cold: ["Go away, {you}.", "Whatever it is, it can wait for the bell."] },
+        comeAsk: "You ask, quietly, if {he}'ll come out with you for a while.",
+        comeYes: ["…Wait. Let me find my shoes.", "Gods help me. All right. Not long.", "If a proctor finds us, I'm blaming you."],
+        comeNo: ["No. Go to bed, {you}.", "Out there, after curfew? No. Goodnight.", "Not tonight. Not with you."],
+        comeHard: ["Are you mad? Go away before someone hears you.", "Knock on my door again at night and I'll tell the proctors."],
+        knockSeen: "Halfway through your second knock, a lantern turns into the corridor.",
         pickWoke: "Something inside creaks. A voice, sleepy, frightened: “Who's there?” You go, fast.",
       },
       locked: "{first}'s door. Locked, and {first} is out. You have your picks.",

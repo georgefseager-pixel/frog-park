@@ -37,7 +37,9 @@ GW.people = (function () {
   function plan(dayN, blockN) {
     const P = GW.world.current;
     const r = GW.rng((GW.cast.seed ^ (dayN * 7919 + blockN * 104729 + P.id.length * 31)) >>> 0);
-    const present = GW.school.present(P.id, dayN, blockN);
+    // (anyone you've sent packing keeps away from here for a while)
+    const shoo = GW.state.shooed || {}, nowAbs = GW.state.day * 1440 + GW.state.minutes;
+    const present = GW.school.present(P.id, dayN, blockN).filter(p => !(p.act === "free" && shoo[p.id] && shoo[p.id].place === P.id && shoo[p.id].until > nowAbs));
     const out = new Map();
     const byAct = {};
     for (const p of present) (byAct[p.act] = byAct[p.act] || []).push(p);
@@ -235,6 +237,16 @@ GW.people = (function () {
     return a;
   };
   api.actor = (id) => api.actors.find(q => q.id === id) || null;
+  // told to clear off: they get up and go, and keep away from here for a couple of hours
+  api.shoo = function (a, minutes) {
+    const S = GW.state.shooed || (GW.state.shooed = {});
+    S[a.id] = { place: here, until: GW.state.day * 1440 + GW.state.minutes + (minutes || 120) };
+    a.staged = null; a.seated = false; a.join = null; a.approach = null; a.path = []; a.state = "idle"; a.moveSoon = false; a.wait = 0.8;
+    const dest = GW.school.where(a.st, day, block).place;
+    a.leaveSoon = dest !== here ? dest : here === "quad" ? "dorm" : "quad";
+  };
+  // is the actor still meant to be here at all? (for the planner's own checks)
+  api.shooed = (id) => { const s = (GW.state.shooed || {})[id]; return !!s && s.place === here && s.until > GW.state.day * 1440 + GW.state.minutes; };
   // ---------- Someone walking with you ----------
   // (they follow you about, and through doors, until `minutes` of the day have gone by, the next
   // bell rings, or you send them back)

@@ -183,10 +183,10 @@ GW.lines.events = {
             GW.bonds.record("stoodUp", s.id);
             K.news(F(dare.news, s), [s.id]);
             remember(s.id, "Took up a dare of " + GW.say.pro(s).his + " and pulled it off.");
-            sayThen(null, F(dare.won, s) + "  (" + c.text + ")", K.done);
+            sayThen(null, F(dare.won, s) + "  (" + c.text + ")", K.away(25));
           } else {
             GW.state.merit -= 2; b.aff = clamp(b.aff + 1);
-            sayThen(null, F(dare.lost, s) + "  (" + c.text + ")  −2 merit.", K.done);
+            sayThen(null, F(dare.lost, s) + "  (" + c.text + ")  −2 merit.", K.away(25));
           }
         } },
         { label: "Dare " + s.first + " back (Grace)", fn: () => {
@@ -220,7 +220,7 @@ GW.lines.events = {
           if (c.ok) {
             bf.aff = clamp(bf.aff - 2); bf.fear = GW.clamp((bf.fear || 0) + 1, 0, 10);
             K.news(F(L().warnWonNews, f), [f.id]);
-            sayThen(null, F(L().warnWon, s, f) + "  (" + c.text + ")", K.done);
+            sayThen(null, F(L().warnWon, s, f) + "  (" + c.text + ")", K.away(45));
           } else {
             GW.state.merit -= 1;
             sayThen(null, F(L().warnLost, s, f) + "  (" + c.text + ")  −1 merit.", K.done);
@@ -257,7 +257,7 @@ GW.lines.events = {
           b.aff = clamp(b.aff + 3); b.trust = clamp((b.trust || 0) + 2);
           if (!b.met) { b.met = true; b.metDay = GW.state.day; }
           remember(s.id, "Gave " + GW.say.pro(s).him + " back a letter, unread.");
-          sayThen(null, F(L().droppedReturned, s), () => T().closeScene());
+          sayThen(null, F(L().droppedReturned, s), K.away(15));
         } },
         { label: "Leave it where it lies", small: true, fn: () => sayThen(null, F(L().droppedLeft, s), () => T().closeScene()) },
       ]));
@@ -280,12 +280,11 @@ GW.lines.events = {
       const s = K.by(x.id), b = K.bond(s.id), m = x.by != null && K.alive(x.by) ? K.by(x.by) : null;
       const go = () => T().offer([
         { label: "Sit with " + s.first + " (half an hour)", fn: () => {
-          GW.day.skipTo((GW.state.minutes + 30) % 1440);
           b.aff = clamp(b.aff + 3); b.trust = clamp((b.trust || 0) + 2);
           remember(s.id, "Sat with " + GW.say.pro(s).him + " through a fever.");
           let extra = "";
           if (GW.hearts.secretOf(s.id) === "sick" && GW.hearts.learn(s.id, "fever")) extra = " " + F(L().feverSecret, s);
-          sayThen(null, F(pick(L().feverSat), s) + extra, K.done);
+          sayThen(null, F(pick(L().feverSat), s) + extra, K.away(30));
         } },
         { label: "Send for the infirmarian", fn: () => { b.aff = clamp(b.aff + 1); sayThen(null, F(L().feverSent, s), K.done); } },
         { label: "Leave " + s.first + " to it", small: true, fn: () => { if (b.aff >= 5) b.aff = clamp(b.aff - 1); sayThen(null, F(L().feverLeft, s), K.done); } },
@@ -311,16 +310,16 @@ GW.lines.events = {
           if (!b.met) { b.met = true; b.metDay = GW.state.day; }
           const won = Math.random() < 0.5;
           b.aff = clamp(b.aff + 1);
-          sayThen(null, F(won ? L().diceWon : L().diceLost, s), K.done);
+          sayThen(null, F(won ? L().diceWon : L().diceLost, s), K.away(40));
         } },
         { label: "Load the dice (Guile)", fn: () => {
           if (!b.met) { b.met = true; b.metDay = GW.state.day; }
           const c = check("guile", s.skills.guile + (has(s, "watchful") ? 4 : 0));
-          if (c.ok) { b.aff = clamp(b.aff + 1); GW.state.merit += 1; sayThen(null, F(L().diceCheated, s) + "  (" + c.text + ")  +1 merit.", K.done); }
+          if (c.ok) { b.aff = clamp(b.aff + 1); GW.state.merit += 1; sayThen(null, F(L().diceCheated, s) + "  (" + c.text + ")  +1 merit.", K.away(40)); }
           else {
             b.aff = clamp(b.aff - 4); b.trust = clamp((b.trust || 0) - 3);
             K.news(F(L().diceCaughtNews, s), [s.id]);
-            sayThen(K.speaker(s), F(L().diceCaught, s) + "  (" + c.text + ")", K.done);
+            sayThen(K.speaker(s), F(L().diceCaught, s) + "  (" + c.text + ")", K.away(20));
           }
         } },
         { label: "Not tonight", small: true, fn: () => sayThen(K.speaker(s), F(pick(L().diceNo), s), K.done) },
@@ -351,7 +350,7 @@ GW.lines.events = {
           if (!bv.met) { bv.met = true; bv.metDay = GW.state.day; }
           remember(v.id, "Warned " + GW.say.pro(v).him + " about " + a.first + ".");
           if (Math.random() < 0.35) { ba.aff = clamp(ba.aff - 3); GW.bonds.note(a.id, "Knows you spoiled " + GW.say.pro(a).his + " plan for " + v.first + "."); }
-          sayThen(null, F(L().plotWarned, a, v), () => T().closeScene());
+          sayThen(null, F(L().plotWarned, a, v), () => { T().closeScene(); K.away(15)(); });
         } },
         { label: "Let " + a.first + " know you heard", fn: () => {
           ba.fear = GW.clamp((ba.fear || 0) + 2, 0, 10); ba.aff = clamp(ba.aff - 2);
@@ -380,7 +379,7 @@ GW.lines.events = {
           const c = check("grace", 14);
           b.aff = clamp(b.aff + (c.ok ? 3 : 1)); b.trust = clamp((b.trust || 0) + (c.ok ? 2 : 1));
           if (c.ok) remember(s.id, "Listened when " + GW.say.pro(s).he + " missed home.");
-          sayThen(null, F(c.ok ? L().homeHelped : L().homeTried, s) + "  (" + c.text + ")", K.done);
+          sayThen(null, F(c.ok ? L().homeHelped : L().homeTried, s) + "  (" + c.text + ")", K.away(20));
         } },
         { label: "Tell " + s.first + " to harden up", fn: () => {
           b.aff = clamp(b.aff - 3);

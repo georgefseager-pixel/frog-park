@@ -644,6 +644,8 @@ GW.lines.blood = {
     knife: "A bloody knife was found in your trunk.",
     alibi: "{f} swears you were together.",
     noAlibi: "You claimed to be with {f}. {f} says otherwise.",
+    alibiAgain: "{f} swears you were together. The masks have heard you were with someone before, at another inquest. It counts for less.",
+    alibiSame: "{f} swears for you again. The same friend, the same story, a second death. One of the masks writes it down slowly.",
     pointed: "Someone has been pointing at you.",
     name: "You have a name for this kind of thing.",
     npcRival: "Known rivals of {v}.",
@@ -747,6 +749,35 @@ GW.lines.blood = {
   duelWon: "Three touches. {s} is slow getting up, and the whole crowd watches it.",
   duelLost: "Three touches against you. {s} offers you a hand up, and everyone watches you take it.",
   // what they say once it's over (won: you beat them; lost: they beat you), and the ring breaking up
+  // plotting a death with a friend
+  plot: {
+    open: ["You lower your voice. “Is there anyone here you'd be glad never to see again?”", "“Say someone had an accident. Who would you choose?”"],
+    noOne: ["“…No. Not really. Why?”", "“Nobody I'd want dead, if that's what you mean.”"],
+    name: ["“{ofirst}.” You let the name sit there.", "You say it plainly. “{o}.”"],
+    yes: ["“…I've thought about it. More than I should.”", "{first} doesn't look surprised. “When?”", "“If you do it, I never knew. Unless you need me to say I was with you. Then I was.”"],
+    plan: "“I'll tell {ofirst} you want a word. {o:He}'ll come with you, wherever you take {o:him}. And if anyone asks, you were with me all night.”",
+    no: ["“No. I won't be part of that. And I'll forget you asked.”", "“That's not a joke, is it? Don't ask me that again.”"],
+    horror: ["{first} stares at you. “Gods forgive you. I'm going to pretend I didn't hear it.”"],
+    forget: ["“Already forgotten.”", "“…All right.” {first} doesn't look as if {he} has."],
+    come: ["“Did {he}? All right. Lead on.”", "“So it's you who wants me. Go on, then.”", "“Somewhere private? Fine.”"],
+  },
+  // after an inquest: the ones who still have questions
+  doubt: {
+    alibi: ["{first} finds you alone. “I told the Provost you were with me when {v} died. You weren't. I want to know where you were.”", "“I lied for you.” {first} keeps {his} voice low. “In front of the masks. So tell me: where were you, the night {v} died?”"],
+    friend: ["{first} steps in front of you. “{v} was my friend. Look at me and tell me you had nothing to do with it.”", "“They let you go.” {first}'s eyes are red. “I haven't. Did you kill {v}?”"],
+    house: ["{first} catches your sleeve. “{v} was one of ours. The house wants to know, and so do I. Was it you?”"],
+    truth: "You tell {him} the truth: {v}, and how, and why.",
+    lie: "You tell {him} you had nothing to do with it, and you hold {his} eye while you say it.",
+    refuse: "“You don't want to know.”",
+    // told the truth
+    bound: ["{first} is quiet a long time. “…Then I'm in it with you. I lied for you once. I'll do it again.”", "“Gods.” {first} breathes out. “All right. It stays with me. You've no one else you can say that to, have you? Now you've me.”"],
+    sick: ["{first} goes white. “Get away from me.”", "{first} takes a step back, then another. “I can't. I can't know this.”"],
+    tells: "{first} doesn't sleep that night. In the morning {he} goes to the proctors.",
+    // lied
+    lieOk: ["“…All right. I believe you. I want to.”", "{first} searches your face, then nods. “Fine. Fine.”"],
+    lieBad: ["“You're lying. I can see it.”", "“Don't. I'd rather you said nothing than that.”"],
+    refused: { alibi: ["“Then don't ever ask me to lie for you again.”"], friend: ["“That's an answer.”", "“I'll find out. One way or another.”"], house: ["“That's an answer.”"] },
+  },
   duelAfter: {
     sore: ["That was luck. Everyone saw it was luck.", "Enjoy it. You won't do it twice.", "I slipped. Remember that, when you tell it."],
     fair: ["Well fought. I mean it. Where did you learn that low guard?", "Fairly done, {you}. Next time I'll be ready for it.", "Ha. You've a quicker wrist than I thought."],
@@ -854,8 +885,8 @@ GW.lines.hearts = {
   memLovers: "You asked {him} to walk out with you, and {he} said yes.",
   noteLover: "Walking out with you",
   newsLovers: "{full} and Halloran are walking out together. Half the year saw it coming.",
-  alone: ["You find a corner of the cloister nobody uses, and for an hour you forget whose house is whose.", "The bell tower stairs, between bells. It's cold, and neither of you cares.", "Behind the boathouse, where the lake laps the stones. You don't talk much."],
-  aloneSay: ["“I wish it could be like this all the time.”", "“Don't go yet. Five more minutes.”", "“When the year's over, will you still want this?”"],
+  alone: ["You lean close and say you know somewhere nobody goes.", "“Come with me,” you say, low enough that only {first} hears.", "You catch {first}'s sleeve and tilt your head at the door."],
+  aloneSay: ["“Lead the way.”", "“I thought you'd never ask.”", "“Not far. I've a lesson at the bell. …I don't care. Go on.”"],
   endIt: ["“This is over. I'm sorry.”", "You don't make a speech of it. “I can't do this any more.”", "“We're done. Don't make it harder.”"],
   leaves: ["“Fine. Go, then.”", "“I hope it was worth it.”", "“Don't say anything else. Go.”"],
   memSpurned: { left: "You left {him} for someone else.", ended: "You ended it with {him}.", jealous: "You made a fool of {him} with others, and {he} left you.", exposed: "You told the year {his} secret. {He} was your lover." },

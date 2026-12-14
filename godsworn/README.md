@@ -48,6 +48,33 @@ When a new version is published, the game downloads it in the background (it che
 
 The service worker no longer takes over on its own. A new release waits until the game asks it to. The very first install still takes over at once.
 
+## Night, nerve and what people know (twelfth playtest)
+
+- **After curfew** nobody lounges in the open. Anyone out slips between the dark corners (`prowl`
+  in people.js uses the same nooks as hiding a body), leaning and watching, and hurries between them.
+- **Company at night.** You can ask friends to walk with you after curfew (the bold come readily,
+  others only if they're close and trust you), and the curfew bell no longer sends a follower home.
+  At a dormitory door at night you can **knock softly and ask them to come out**; a sleeper may not
+  hear, a friend listens for you, a cold one may hold it against you, and a passing proctor catches you.
+- **Doors and followers.** With someone walking with you, the door prompt wins and "Talk" moves to
+  the second button.
+- **Clearing a place.** "Tell {him} to clear off (Nerve)" (or, for a friend, "Ask {him} to leave you
+  be") sends someone out of the area; they keep away for a couple of hours (`GW.state.shooed`).
+- **Fades.** Dice, dares, sitting with a sick friend, returning a letter and warning someone now end
+  with a fade and the time it took (`D.kit.away(mins)`). "Slip away together" works like a walk: your
+  lover follows you somewhere quiet.
+- **After an inquest you walked away from**, whoever lied for you and the dead one's friends come to
+  ask. Tell the truth (it can bind a close friend to you, or send them to the proctors and reopen the
+  case), lie to their face (Guile), or refuse.
+- **Alibis wear thin.** Each alibi after the first counts for less (55%, 30%, 15%), and the masks note
+  it when the same friend swears for you again.
+- **Plotting a death.** With a very close friend, alone, you can talk about getting rid of someone.
+  If they agree, the target will walk with you when you mention your friend's name, and at the
+  inquest the friend tells the story you agreed on.
+- Lockpicks snap more often when a pick fails; accusing someone at an inquest costs far more of their
+  (and their friends') good opinion; inquests sit sooner after a body is found; the day's "already
+  asked" marks reset at the dawn bell, not midnight; people no longer sit in mid-air after events.
+
 ## Events, continuity and he or she (eleventh playtest)
 
 - **Events wait for you.** The Provost's trial, funerals, feasts and the cloister fight no longer fetch you out of the Great Hall. The bell rings, a toast says where, and the line under the clock reads "The Provost's trial · the quad · now". Go there and it plays. Stay away and it happens without you: missing the trial costs 2 merit, missing a friend's funeral is remembered, and the fight becomes news.
