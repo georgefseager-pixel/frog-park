@@ -1,5 +1,6 @@
 // Rabbits: raids on the town for its food, and the hedges, guards, watchtowers, snares
 // and alarm bell that stand against them. Nothing here draws or touches the page.
+import { levelOf } from './levels.js';
 import { makeRng, clamp } from './rng.js';
 import { BOUNDS, W, H, pondDepth, pondEdge, pondAngle } from './world.js';
 import {
@@ -95,7 +96,8 @@ function roster(sim) {
   const pop = living(sim).length;
   let size = 2 + Math.floor(pop / 9) + Math.floor(town.flies / 60);
   if (n === 1) size = Math.min(size, 3);
-  size = clamp(size, 2, 7);
+  const L = levelOf(sim);
+  size = clamp(Math.round(size * L.raid), L.fewest, L.most);
   const hedges = builtOf(sim, 'hedge').length;
   const kinds = [];
   for (let i = 0; i < size; i++) {
@@ -208,6 +210,7 @@ function endRaid(sim) {
   // About one raid a season for a hamlet, two for a town, and more in winter.
   let gap = pop >= 20 ? 3 : pop >= 12 ? 4 : 5;
   if (seasonOf(town.day) === 'winter' || seasonOf(town.day + Math.round(gap)) === 'winter') gap *= 0.75;
+  gap *= levelOf(sim).gap;
   sim.raids.n++;
   sim.raids.next = sim.raids.n === 1 ? Math.max(FIRST_RAID, town.day + 3) : town.day + Math.max(2, Math.round(gap + sim.raidRng.range(-1, 1)));
   const lost = raid.lost.filter((id) => sim.frogs[id]);

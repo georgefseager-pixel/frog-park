@@ -1,5 +1,6 @@
 // Trouble: damp skin, illness and the clinic, cold nights, lightning, and frogs so
 // miserable that they pack a bundle and go. Nothing here draws or touches the page.
+import { levelOf } from './levels.js';
 import { clamp } from './rng.js';
 import { BOUNDS } from './world.js';
 import { DAY, KINDS, buildingById, rect } from './town.js';
@@ -81,7 +82,7 @@ export function catchIll(sim, f, kind, chance = 1) {
   if (f.dead || f.ill || f.state === 'gone') return false;
   if ((f.immune || []).includes(kind)) return false;
   if (kind === 'sniffles' && (f.snifT || 0) > 0) return false;
-  chance *= has(f, 'hardy') ? 0.4 : has(f, 'sickly') ? 2 : 1;
+  chance *= (has(f, 'hardy') ? 0.4 : has(f, 'sickly') ? 2 : 1) * levelOf(sim).ill;
   if (chance < 1 && !sim.luck.chance(chance)) return false;
   f.ill = { kind, t: 0, cure: 0, dosed: false };
   sim.emit('ill', { id: f.id, kind, x: f.x, y: f.y });

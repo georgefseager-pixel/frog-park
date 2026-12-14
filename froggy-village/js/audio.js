@@ -273,6 +273,17 @@ export class Sound {
   }
 }
 
+let buzzOn = true;
+try { buzzOn = localStorage.getItem('froggy-buzz') !== '0'; } catch { /* storage can be blocked */ }
+export const canBuzz = () => typeof navigator !== 'undefined' && 'vibrate' in navigator;
+export const buzzing = () => buzzOn;
+export function setBuzz(on) {
+  buzzOn = on;
+  try { localStorage.setItem('froggy-buzz', on ? '1' : '0'); } catch { /* ignore */ }
+  if (on) buzz(30);
+}
+
 export function buzz(ms) {
+  if (!buzzOn) return;
   try { navigator.vibrate?.(ms); } catch { /* not supported */ }
 }

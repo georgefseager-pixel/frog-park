@@ -9,6 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Froggy Village">
   <title>Froggy Village</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -287,6 +291,7 @@
     </defs>
   </svg>
   <main id="stage">
+    <div id="perf" hidden></div>
     <canvas id="game" aria-label="A meadow with a pond, a tree-stump town hall and frogs. Press a frog to pick it up; drop it on a building to give it a job."></canvas>
     <div id="tags" aria-hidden="true"></div>
     <header id="hud">
@@ -317,6 +322,7 @@
       <button id="place-ok" class="round go" type="button" aria-label="Build it here"><svg><use href="#i-check"/></svg></button>
     </div>
     <section id="sheet" hidden></section>
+    <div id="title" hidden></div>
   </main>
   <script type="module" src="js/main.js"></script>
 </body>

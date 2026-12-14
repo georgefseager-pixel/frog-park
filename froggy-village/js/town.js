@@ -275,33 +275,86 @@ export function clearWay(town, ax, ay, bx, by, pad = 14) {
 // Returns the corners to head for in turn, ending with the destination itself; an
 // empty list means there is no way through.
 // Whether a straight hop from a to b stays out of the water (ice counts as dry).
+// The furthest any pond's wobbly shore reaches, as a multiple of its radii.
+const reach = new WeakMap();
+const shoreMax = (p) => { let m = reach.get(p); if (m === undefined) { m = 1 + p.wob.reduce((a, [amp]) => a + Math.abs(amp), 0); reach.set(p, m); } return m; };
+// Whether a point is in (or nearly in) a pond. Points plainly too far out skip the sums.
+const nearWater = (p, x, y, edge) => {
+  const dx = (x - p.cx) / p.rx, dy = (y - p.cy) / p.ry;
+  if (Math.hypot(dx, dy) - shoreMax(p) >= -edge) return false;
+  return pondDepth(p, x, y) > edge;
+};
+
 function dryWay(world, ax, ay, bx, by) {
   if (world.frozen) return true;
   const d = Math.hypot(bx - ax, by - ay);
   const n = Math.max(1, Math.ceil(d / 12));
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u;
-    if (world.ponds.some((p) => pondDepth(p, x, y) > -0.02)) return false;
+    if (world.ponds.some((p) => nearWater(p, x, y, -0.02))) return false;
   }
   return true;
 }
 
-export function findPath(town, world, from, to) {
-  // Frogs on their way somewhere dry go round the ponds rather than swim across them.
-  const wetGoal = !world.frozen && world.ponds.some((p) => pondDepth(p, to.x, to.y) > -0.15);
-  const open_ = (a, b) => clearWay(town, a.x, a.y, b.x, b.y) && (wetGoal || dryWay(world, a.x, a.y, b.x, b.y));
-  if (open_(from, to)) return [{ x: to.x, y: to.y }];
-  const cellOf = (p) => [clampInt(Math.floor(p.x / CELL), 0, COLS - 1), clampInt(Math.floor(p.y / CELL), 0, ROWS - 1)];
-  const blocked = new Uint8Array(COLS * ROWS);
+// Which solid buildings come near each square, so a line of sight only checks those.
+function wallIndex(town, pad) {
+  const cells = Array.from({ length: COLS * ROWS }, () => null);
+  for (const b of town.buildings) {
+    if (!b.built || !KINDS[b.kind].solid) continue;
+    const r = rect(b);
+    const x0 = clampInt(Math.floor((r.x0 - pad) / CELL), 0, COLS - 1), x1 = clampInt(Math.floor((r.x1 + pad) / CELL), 0, COLS - 1);
+    const y0 = clampInt(Math.floor((r.y0 - pad) / CELL), 0, ROWS - 1), y1 = clampInt(Math.floor((r.y1 + pad) / CELL), 0, ROWS - 1);
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) (cells[cy * COLS + cx] ||= []).push(r);
+  }
+  return (x, y) => {
+    const list = cells[clampInt(Math.floor(y / CELL), 0, ROWS - 1) * COLS + clampInt(Math.floor(x / CELL), 0, COLS - 1)];
+    if (list) for (const r of list) if (x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad) return true;
+    return false;
+  };
+}
+
+// Squares that never change: the meadow's edge, and which squares are pond. Worked out once.
+const edgeGrid = (() => {
+  const g = new Uint8Array(COLS * ROWS);
   for (let cy = 0; cy < ROWS; cy++) {
     for (let cx = 0; cx < COLS; cx++) {
       const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL;
       // A square whose middle is past the edge of the meadow is a last resort: the strip left
       // between a building and the edge is too narrow for frogs to pass each other in, but a
       // frog chased into it still has to be able to get out (and a body there fetched).
-      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) blocked[cy * COLS + cx] = 2;
+      if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY - 10 || y > BOUNDS.maxY + 10) g[cy * COLS + cx] = 2;
     }
   }
+  return g;
+})();
+const wetGrids = new WeakMap();
+function wetGrid(world) {
+  let g = wetGrids.get(world);
+  if (!g) {
+    g = new Uint8Array(COLS * ROWS);
+    for (let i = 0; i < g.length; i++) {
+      const x = ((i % COLS) + 0.5) * CELL, y = (Math.floor(i / COLS) + 0.5) * CELL;
+      g[i] = world.ponds.some((p) => pondDepth(p, x, y) > -0.1) ? 1 : 0;
+    }
+    wetGrids.set(world, g);
+  }
+  return g;
+}
+
+export function findPath(town, world, from, to) {
+  // Frogs on their way somewhere dry go round the ponds rather than swim across them.
+  const wetGoal = !world.frozen && world.ponds.some((p) => pondDepth(p, to.x, to.y) > -0.15);
+  // The same test as clearWay, against only the buildings near each point.
+  const wall = wallIndex(town, 14);
+  const clear = (ax, ay, bx, by) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 10));
+    for (let i = 1; i < n; i++) { const u = i / n; if (wall(ax + (bx - ax) * u, ay + (by - ay) * u)) return false; }
+    return true;
+  };
+  const open_ = (a, b) => clear(a.x, a.y, b.x, b.y) && (wetGoal || dryWay(world, a.x, a.y, b.x, b.y));
+  if (open_(from, to)) return [{ x: to.x, y: to.y }];
+  const cellOf = (p) => [clampInt(Math.floor(p.x / CELL), 0, COLS - 1), clampInt(Math.floor(p.y / CELL), 0, ROWS - 1)];
+  const blocked = edgeGrid.slice();
   for (const b of town.buildings) {
     if (!b.built || !KINDS[b.kind].solid) continue;
     const k = KINDS[b.kind];
@@ -312,16 +365,21 @@ export function findPath(town, world, from, to) {
   blocked[start] = 0; blocked[goal] = 0;
   // Swimming is slow, so water counts as further than grass.
   const wetCost = world.frozen ? 1 : wetGoal ? 2.2 : 12;
-  const wet = (i) => (world.ponds.some((p) => pondDepth(p, ((i % COLS) + 0.5) * CELL, (Math.floor(i / COLS) + 0.5) * CELL) > -0.1) ? wetCost : 1);
+  const wetMap = wetGrid(world);
+  const wet = (i) => (wetMap[i] ? wetCost : 1);
 
   const cost = new Float32Array(COLS * ROWS).fill(Infinity);
   const prev = new Int32Array(COLS * ROWS).fill(-1);
   const open = [start];
   cost[start] = 0;
   const guess = (i) => Math.hypot((i % COLS) - tx, Math.floor(i / COLS) - ty);
+  // Each square's cost so far plus its straight-line distance on, kept rather than worked out
+  // again for every comparison.
+  const score = new Float64Array(COLS * ROWS);
+  score[start] = guess(start);
   while (open.length) {
     let bi = 0;
-    for (let i = 1; i < open.length; i++) if (cost[open[i]] + guess(open[i]) < cost[open[bi]] + guess(open[bi])) bi = i;
+    for (let i = 1; i < open.length; i++) if (score[open[i]] < score[open[bi]]) bi = i;
     const cur = open.splice(bi, 1)[0];
     if (cur === goal) break;
     const cx = cur % COLS, cy = Math.floor(cur / COLS);
@@ -338,6 +396,7 @@ export function findPath(town, world, from, to) {
         if (c < cost[ni]) {
           if (cost[ni] === Infinity) open.push(ni);
           cost[ni] = c;
+          score[ni] = cost[ni] + guess(ni);
           prev[ni] = cur;
         }
       }

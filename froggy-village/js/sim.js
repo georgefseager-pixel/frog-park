@@ -25,6 +25,7 @@ import {
 import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
+import { LEVELS, levelOf } from './levels.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -45,8 +46,10 @@ const TAU = Math.PI * 2;
 
 export class Sim {
   // `saved` is a game written by save(); without it a new camp is founded.
-  constructor(seed = 1, saved = null) {
+  // `level` is how hard a new town has it (see levels.js).
+  constructor(seed = 1, saved = null, level = 'normal') {
     this.seed = seed;
+    this.level = LEVELS[level] ? level : 'normal';
     this.rng = makeRng(seed);
     this.world = makeWorld(makeRng(seed ^ 0x9e3779b9));
     this.frogs = [];
@@ -77,6 +80,8 @@ export class Sim {
     } else {
       // The camp starts with its stump, just above where the frogs gather.
       addBuilding(this.town, 'stump', 9, 6, true);
+      this.town.flies = levelOf(this).flies;
+      this.town.reeds = levelOf(this).reeds;
       this.spawnFrogs(6);
       record(this, 'found', this.frogs.map((f) => f.id), `${this.frogs.map((_, i) => `{${i}}`).join(', ').replace(/, ([^,]*)$/, ' and $1')} founded the camp.`);
     }
@@ -1053,7 +1058,7 @@ export class Sim {
     f.limp = 1;
     // A toss is too much for the old and the sick: now and then it kills, and it always hurts.
     if (tossed && isFrail(f)) {
-      if (this.luck.chance(f.hard ? 0.25 : 0.1)) {
+      if (this.luck.chance((f.hard ? 0.25 : 0.1) * levelOf(this).frail)) {
         die(this, f, 'toss');
         this.horrify(f);
         return;
@@ -1339,6 +1344,15 @@ export class Sim {
     this.emit('wake', { id: f.id, x: f.x, y: f.y });
   }
 
+  // Changes how hard a town has it, but only before it has started.
+  setLevel(level) {
+    if (this.time > 0 || !LEVELS[level] || this.progress.foundings > 1) return false;
+    this.level = level;
+    this.town.flies = levelOf(this).flies;
+    this.town.reeds = levelOf(this).reeds;
+    return true;
+  }
+
   // ---- saving ----
 
   // Everything needed to carry on later. A frog caught in mid-air or in the hand is
@@ -1346,7 +1360,7 @@ export class Sim {
   save() {
     const t = this.town;
     return {
-      v: 1, seed: this.seed, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
+      v: 1, seed: this.seed, level: this.level, rng: this.rng.getState(), luck: this.luck.getState(), time: this.time,
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
         weather: { ...t.weather }, dry: t.dry, taint: t.taint,
@@ -1373,6 +1387,7 @@ export class Sim {
 
   restore(data) {
     const t = this.town;
+    this.level = LEVELS[data.level] ? data.level : 'normal';
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },

@@ -4,24 +4,38 @@ import { Sim } from './sim.js';
 import { Camera } from './camera.js';
 import { Renderer } from './render.js';
 import { Input } from './input.js';
-import { Sound, buzz } from './audio.js';
+import { Sound, buzz, setBuzz, buzzing, canBuzz } from './audio.js';
+import { Music } from './music.js';
 import { UI } from './ui.js';
-import { KINDS, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
+import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
 import { ILLS } from './health.js';
-import { weatherNow } from './seasons.js';
+import { weatherNow, seasonOf } from './seasons.js';
 import { RABBITS } from './rabbits.js';
+import { Title, summary } from './title.js';
 
 const STEP = 1 / 60;
-const SAVE_KEY = 'froggy-village-1';
+// Three places to keep a town. The first is where towns were saved before there were three.
+const SLOTS = [1, 2, 3];
+const slotKey = (n) => (n === 1 ? 'froggy-village-1' : `froggy-village-1-slot${n}`);
+let slot = 1;
+try { slot = SLOTS.includes(+localStorage.getItem('froggy-slot')) ? +localStorage.getItem('froggy-slot') : 1; } catch { /* storage can be blocked */ }
+// Set just before a reload: a new town to found at this level, or a town to go straight into.
+let foundLevel = null, straightIn = false;
+try {
+  foundLevel = sessionStorage.getItem('froggy-new');
+  straightIn = !!foundLevel || sessionStorage.getItem('froggy-skip') === '1';
+  sessionStorage.removeItem('froggy-new');
+  sessionStorage.removeItem('froggy-skip');
+} catch { /* ignore */ }
 
 const canvas = document.getElementById('game');
 const hintEl = document.getElementById('hint');
 
 // ---- loading ----
 
-function load() {
+function load(n = slot) {
   try {
-    const text = localStorage.getItem(SAVE_KEY);
+    const text = localStorage.getItem(slotKey(n));
     if (!text) return null;
     const data = JSON.parse(text);
     return data && data.v === 1 ? data : null;
@@ -31,7 +45,7 @@ function load() {
 }
 
 let sim;
-const saved = load();
+const saved = foundLevel ? null : load();
 try {
   sim = saved ? new Sim(saved.seed, saved) : null;
 } catch (err) {
@@ -39,7 +53,7 @@ try {
   console.warn('Could not load the saved town', err);
   sim = null;
 }
-if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1);
+if (!sim) sim = new Sim((Date.now() & 0x7fffffff) || 1, null, foundLevel || 'normal');
 
 const cam = new Camera();
 let renderer;
@@ -52,12 +66,24 @@ try {
   throw err;
 }
 const sound = new Sound();
+const music = new Music(sound);
 sound.weather(weatherNow(sim.town));
 
 let saving = true;
 function save() {
   if (!saving) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(slotKey(slot), JSON.stringify(sim.save())); } catch { /* storage full or blocked */ }
+}
+// Goes to another town (or a new one) by starting the page again.
+function reloadInto(n, level = null) {
+  if (sim.time > 0) save();
+  saving = false;
+  try {
+    localStorage.setItem('froggy-slot', String(n));
+    if (level) { localStorage.removeItem(slotKey(n)); sessionStorage.setItem('froggy-new', level); }
+    else sessionStorage.setItem('froggy-skip', '1');
+  } catch { /* ignore */ }
+  location.reload();
 }
 let saveSoon = 0; // seconds until a save that something asked for
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -170,12 +196,56 @@ const act = {
   },
   ringBell: () => { sound.unlock(); sim.ringBell(!sim.raid?.bell); },
   sound: () => { sound.unlock(); sound.setMuted(!sound.muted); },
-  isMuted: () => sound.muted,
-  newTown: () => {
-    saving = false;
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
-    location.reload();
+  music: () => { sound.unlock(); music.setOn(!music.on); },
+  musicOn: () => music.on,
+  buzz: () => setBuzz(!buzzing()),
+  speed: () => { showSpeed = !showSpeed; perfEl.hidden = !showSpeed; },
+  speedOn: () => showSpeed,
+  buzzOn: () => buzzing(),
+  canBuzz,
+  // A copy of the town as a file, to keep or to move to another phone.
+  exportTown: async () => {
+    save();
+    const data = { game: 'froggy-village', saved: new Date().toISOString(), town: sim.save() };
+    const name = `froggy-village-day-${sim.town.day}.json`;
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    try {
+      const file = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'Froggy Village town' }); return; }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    ui.toast('Town saved to a file');
   },
+  // Load a town from a file: checked first, and only then does it replace this one.
+  importTown: (file) => {
+    const read = new FileReader();
+    read.onload = () => {
+      let data;
+      try {
+        data = JSON.parse(read.result);
+        const town = data.game === 'froggy-village' ? data.town : data;
+        if (!town || town.v !== 1 || !Array.isArray(town.frogs)) throw new Error('not a town');
+        new Sim(town.seed, town); // throws if it cannot be read
+        saving = false;
+        localStorage.setItem(slotKey(slot), JSON.stringify(town));
+        location.reload();
+      } catch {
+        ui.toast('That file is not a Froggy Village town');
+      }
+    };
+    read.readAsText(file);
+  },
+  isMuted: () => sound.muted,
+  // Choose a level for a new town in this slot; nothing is lost until one is chosen.
+  newTown: () => { ui.close(); openTitle('level', slot); },
+  towns: () => { ui.close(); save(); openTitle('home'); },
+  slot: () => slot,
   opened: (what) => {
     chosenFrog = what?.type === 'frog' ? what.id : null;
     renderer.chosenFrog = chosenFrog;
@@ -833,15 +903,64 @@ resize();
 
 // ---- the loop ----
 
+// The evening chorus: at dusk, happy frogs sing. The happier the town, the fuller it is.
+let chorusT = 1;
+function chorus(dt) {
+  if ((chorusT -= dt) > 0) return;
+  const f = dayFrac(sim.town);
+  const dusk = f > NIGHT_AT - 0.09 && f < NIGHT_AT + 0.04 && !sim.raid;
+  const happy = dusk ? sim.frogs.filter((o) => !o.dead && o.state !== 'gone' && o.mood > 0.6 && ['idle', 'hop', 'act', 'swim'].includes(o.state)) : [];
+  chorusT = dusk ? 3 / (1 + happy.length * 0.6) + Math.random() * 0.4 : 1;
+  if (!happy.length) return;
+  const o = happy[Math.floor(Math.random() * happy.length)];
+  if (o.croakT <= 0) o.croakT = 0.75;
+  sound.croak(o.pitch * (0.92 + Math.random() * 0.16), Math.max(0.12, loudness(o.x, o.y)) * 0.5);
+}
+
+// The title card: the town waits behind it until a choice is made, and the first tap
+// also turns the sound on. It lists the three towns and founds new ones.
+let titleUp = !straightIn;
+const title = new Title(document.getElementById('title'), {
+  slots: () => SLOTS.map((n) => ({
+    n, current: n === slot,
+    info: n === slot ? (saved || sim.time > 0 ? summary(sim.save()) : null) : summary(load(n)),
+  })),
+  carry: () => { titleUp = false; title.hide(); },
+  open: (n) => reloadInto(n),
+  found: (n, level) => {
+    // A brand new town nobody has played yet just takes the level; anything else starts afresh.
+    if (n === slot && !saved && sim.setLevel(level)) { titleUp = false; title.hide(); save(); return; }
+    reloadInto(n, level);
+  },
+});
+function openTitle(view, n) {
+  titleUp = true;
+  const empty = !saved && sim.time === 0;
+  title.show(view, n, !empty || SLOTS.some((k) => k !== slot && load(k)));
+}
+if (straightIn) { document.getElementById('title').hidden = true; save(); }
+// A first visit, with no towns anywhere, goes straight to choosing how hard the new town is.
+else if (!saved && !SLOTS.some((n) => load(n))) openTitle('level', slot);
+else openTitle('home');
+// Any first tap wakes the sound, wherever it lands.
+for (const type of ['pointerup', 'click']) window.addEventListener(type, () => sound.unlock(), { once: true, capture: true });
+
+let showSpeed = false;
 let last = performance.now();
 let acc = 0;
 let hudT = 0;
 let autoSave = 30;
+const perfEl = document.getElementById('perf');
 function frame(now) {
   // A long gap means the tab was hidden: the town simply waited.
   const dt = Math.min(0.1, (now - last) / 1000);
+  if (now - last < 250) renderer.adapt((now - last) / 1000);
+  if (showSpeed && renderer.speed) {
+    const i = renderer.gl.info.render;
+    perfEl.textContent = `${Math.round(renderer.speed.fps)} fps · ${i.calls} draws · ${Math.round(i.triangles / 1000)}k tris · ${renderer.ratio}x · ${renderer.farAway ? 'far' : 'near'}`;
+  }
   last = now;
-  acc = Math.min(acc + dt * speed, STEP * 8);
+  acc = titleUp ? 0 : Math.min(acc + dt * speed, STEP * 8);
   input.update(dt);
   if (glide) {
     glide.t += dt;
@@ -878,9 +997,16 @@ function frame(now) {
   if (autoSave <= 0) { autoSave = 30; save(); }
 
   renderer.draw(dt * (speed || 0));
+  music.update({ season: seasonOf(sim.town.day), night: renderer.night || 0, raid: sim.raid ? (sim.raid.stage === 'on' ? 'on' : sim.raid.warned ? 'coming' : null) : null, paused: speed === 0 });
+  chorus(dt * speed);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
+// Works offline once it has been opened: the service worker keeps a copy of the files.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* fine without it */ }));
+}
+
 // Handy for poking at the game from the browser console and for automated checks.
-window.froggy = { sim, cam, renderer, input, sound, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };
+window.froggy = { sim, cam, renderer, input, sound, music, ui, act, save, setSpeed, get plan() { return plan; }, startPlacing };
