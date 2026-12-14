@@ -546,3 +546,7 @@ Milestones, the frog book and the chronicle are things to look back on, so they 
 A frog leaving a pond climbs out on the bank nearest where it is going. If a building stands right on the bank there, it picks the nearest clear stretch instead, searching either way along the shore. A frog that still cannot get out tries further along the bank each time. Before this, a frog whose house was built on the shore could swim to the bank, find the house in the way, slip back in, and do it again all night.
 
 The fix nudged one seeded test town onto a different path, where the careful test player let its town grow to 19 frogs on two bug farms going into winter, and three frogs starved as spring came. A careful player would not do that, so the test player now builds farms enough for everyone (one for every four frogs) before spare beds or more defences when winter is a week off. Over eight seeds it then loses no frogs to hunger, and its towns are the same size as before.
+
+## The app icon
+
+The home-screen icon is the game's own frog: the real 3D model, with the game's materials, lights and studio-sky reflections, rendered close up on its face. Behind it is a soft painted backdrop of sky blue to meadow green, with sunburst rays, bokeh and little sparkles. Every size is scaled down from one 1024-pixel render, so the small ones stay crisp. The Android (maskable) version sits a little further back, so the face stays inside the circle that launchers crop to.
