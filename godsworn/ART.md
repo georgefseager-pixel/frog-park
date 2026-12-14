@@ -112,7 +112,8 @@ These are the colours the roster uses today; keep all of them:
 
 - **Natural:** black, raven, darkBrown, brown, mahogany, chestnut, auburn, copper, ginger,
   strawberry, sandy, honey, darkBlond, blond, gold, platinum, ash, steel, silver, snow.
-- **Dyed, outside Thornwick:** crimson (Vesna), lavender (Yvaine) and teal (Ondine).
+- **Dyed, outside Thornwick:** crimson (Vesna, as the extreme of the Morrow red), lavender
+  (Yvaine) and teal (Ondine).
 - **Thornwick greens:** every Thornwick wears their hair green, a house custom taken from the
   wood. Each has a different green, so they're still told apart:
 
@@ -126,9 +127,12 @@ These are the colours the roster uses today; keep all of them:
 
   No other student has green hair, so a green head always means Thornwick. Ondine's teal is
   kept bluer than any of these.
+- **Ashgrave pale:** every Ashgrave is pale-haired (section 3, house marks). Only Thaddeus,
+  whose hair went white the night his ship sank, has white hair outside Ashgrave. Warm blonds
+  (gold, honey, blond) are fine elsewhere; the cold, whitish shades belong to Ashgrave.
 
-Grey, silver and white hair (Magnus, Dorian, Thaddeus) has to look striking on a young face, with
-a sheen and some cool colour in it, never like an older person's grey.
+Pale, silver and white hair has to look striking on a young face, with a sheen and some cool
+colour in it, never like an older person's grey.
 
 ### Houses
 
@@ -146,6 +150,32 @@ makes a house readable in silhouette, not only by colour.
 | Pell | By tide and toll. | sea teal `#2f5f63` / `#1f4245` | copper | Sea coats with toggles, copper buttons, short jackets, ledgers and keys. |
 | Rook | Nothing given. | rust `#7a3f24` / `#552a16` | iron | Leather over cloth, buckles, mismatched pieces, a knife at the belt. It looks taken rather than bought. |
 
+### House marks
+
+Each house also has a **mark**: one thing every member carries on their person, the way every
+Thornwick has green hair. It's what makes a house feel like a family rather than a uniform, and
+it's what you notice first when you look across the hall. Each mark:
+
+- belongs to one house only (nobody else wears it, so it always means that house);
+- is shared by all five members and by the player if they're in that house;
+- still varies from person to person, the way the five greens do.
+
+The marks are spread over hair, face and adornment, so the houses don't all blur into hair
+colours.
+
+| House | Mark | Where it comes from | How it varies |
+|---|---|---|---|
+| **Halloran** | **The Halloran knot**: a cream neckerchief checked with slate blue, tied in the house knot | Tied on by your family the day you leave home, so steady hands bring you back | Worn at the throat, as a headscarf, round the wrist or tied to a belt; faded to different degrees |
+| **Ashgrave** | **Northern pallor**: pale hair, every one of them | The old blood of the northern passes | Platinum, ash, steel, white-blond, flaxen |
+| **Morrow** | **Blood-dipped**: the ends of the hair dyed red | Dipped on the night of their first duel, and kept that way | A hand's width of red at the tips, or more. Vesna dyes all of it |
+| **Thornwick** | **Green hair** | Taken from the wood | Mint, moss, lime, emerald, forest |
+| **Corvane** | **The painted mask**: a band of violet-black paint across the eyes | Spies' children learn to hide their eyes before they can read | Sharp or smudged, narrow or wide; worn under Odile's velvet mask and the others' glasses too |
+| **Aurel** | **Gold leaf** on the face | Let them look | Flecks along the cheekbones, a line on the lids, a spot at the lip; Sabine's half-mask is the extreme of it |
+| **Pell** | **A copper ring in the left ear** | Sailors' money, to pay for a burial if the sea gives the body back | Plain hoop, a coin, a thick ring, a small ring high on the ear. Nobody else wears copper |
+| **Rook** | **A black rook feather** | The mark of the road; bandits wore them so their own would know them | In the hair, at the collar, on a hat or belt, tied into a braid |
+
+For the player, the mark is applied automatically for whichever house they join, and they choose
+how it's worn (where the feather goes, how much of the hair is dipped red).
 ---
 
 ## 4. The parts kit
@@ -311,41 +341,41 @@ the same rules (section 11).
 ## 6. The cast
 
 Personalities, names, houses and roles stay as they are in `js/roster.js`. What changes is how
-they look. Every student here is young and attractive (pillar 5), and every hairstyle in this
-table is different (pillar 6). Each line gives the build and garment, head and hair, the signature that makes their
+they look. Every student here is young and attractive (pillar 5), every hairstyle in this
+table is different (pillar 6), and every student wears their house mark (section 3). Each line gives the build and garment, head and hair, the signature that makes their
 silhouette, and a note on how they stand or move (for the idle and walk variants in section 9).
 
-### Halloran: slate blue, worn gold
+### Halloran: slate blue, worn gold, the Halloran knot
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Maren** | F2 · robe, skirt | oval · copper braids wound into a crown | Visible darned patches on the cuffs; a sewing roll on her belt | Upright, hands busy |
-| **Hester** | F3 · jerkin, trousers | square · dark brown undercut, swept back | Bare scarred forearms; scar through one eyebrow; a farrier's apron worn as a sash | Planted feet, arms folded |
-| **Tobias** | M1 · tunic, trousers | round · ginger curly mop under the cap | An oversized patched cap, his brother's | Bouncing, can't stand still |
-| **Gareth** | M3 · coat, trousers | broad · black short crop with a short fringe; strong clean jaw | Coat buttoned to the throat; big hands | Still, slow to turn |
-| **Wystan** | M1 · robe, trousers | narrow · sandy floppy side-parted fringe over his spectacles | Round spectacles; an armful of ledgers | Hunched, clutching books |
+| **Maren** | F2 · robe, skirt | oval · copper braids wound into a crown | Halloran knot neat at her throat; visible darned patches on the cuffs; a sewing roll on her belt | Upright, hands busy |
+| **Hester** | F3 · jerkin, trousers | square · dark brown undercut, swept back | Halloran knot round one wrist; bare scarred forearms; scar through one eyebrow; a farrier's apron worn as a sash | Planted feet, arms folded |
+| **Tobias** | M1 · tunic, trousers | round · ginger curly mop under the cap | An oversized patched cap, his brother's, with the Halloran knot tied round the band | Bouncing, can't stand still |
+| **Gareth** | M3 · coat, trousers | broad · black short crop with a short fringe; strong clean jaw | Coat buttoned to the throat over a tight Halloran knot; big hands | Still, slow to turn |
+| **Wystan** | M1 · robe, trousers | narrow · sandy floppy side-parted fringe over his spectacles | Round spectacles; an armful of ledgers; his Halloran knot tied to his satchel strap | Hunched, clutching books |
 
-### Ashgrave: ash grey, silver, fur collars
+### Ashgrave: ash grey, silver, fur collars, pale hair
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
 | **Isolde** | F2 · gown, skirt | long · platinum, straight to the waist, centre parting | A black mourning veil from her brow to her shoulders | Rigid, hands clasped |
-| **Dagny** | F3 · coat, trousers | angular · black high ponytail, shaved sides | A long scar across her face; grey fur collar; a garrison belt | Weight forward, ready |
+| **Dagny** | F3 · coat, trousers | angular · flaxen high ponytail, shaved sides | A long scar across her face; grey fur collar; a garrison belt | Weight forward, ready |
 | **Ilse** | F1 · robe, skirt | heart · ash chin-length wisps escaping her coif | A white coif; a prayer cord at her wrist; a shawl too big for her | Small, shoulders in |
-| **Alaric** | M2 · cloak, trousers | angular · raven slicked back from a widow's peak | A long cloak clasped with the heir's silver chain | Chin up, hands behind his back |
+| **Alaric** | M2 · cloak, trousers | angular · white-blond slicked back from a widow's peak | A long cloak clasped with the heir's silver chain | Chin up, hands behind his back |
 | **Magnus** | M3 · robe, trousers | square · steel-grey textured crop with a quiff | Grey at seventeen; a fur-collared house robe | Stands a pace behind others |
 
-### Morrow: blood red, gold, frogging
+### Morrow: blood red, gold, frogging, red-dipped hair
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Vesna** | F2 · gown, skirt | heart · crimson big loose waves over one shoulder | Dyed red hair; a split lip; a drop earring | Hip-shot, smiling |
-| **Nerys** | F2 · robe, skirt | oval · black long and straight, two thin braids framing her face | A string of memorial tokens at her belt; a candle stub in hand | Head bowed, watching sideways |
-| **Lucan** | M2 · jerkin, trousers | angular · dark blond spiky, pushed up and back | Eye patch; duelling glove on one hand; sword hanger | Loose, restless, too close |
-| **Severin** | M1 · cloak, trousers | long · black straight curtains to his shoulders | A long black cloak, hood often up at night; pale | Drifts, never hurries |
-| **Emeric** | M2 · halfcape, trousers | oval · mahogany wavy side parting, collar length | A half-cape over one shoulder; a stud earring; a knife he doesn't show | Open hands, easy stance |
+| **Vesna** | F2 · gown, skirt | heart · crimson big loose waves over one shoulder | Blood-dipped all the way: the whole head dyed red; a split lip; a drop earring | Hip-shot, smiling |
+| **Nerys** | F2 · robe, skirt | oval · black long and straight, red-dipped ends, two thin braids framing her face | A string of memorial tokens at her belt; a candle stub in hand | Head bowed, watching sideways |
+| **Lucan** | M2 · jerkin, trousers | angular · dark blond spiky, pushed up and back, red at the tips | Eye patch; duelling glove on one hand; sword hanger | Loose, restless, too close |
+| **Severin** | M1 · cloak, trousers | long · black straight curtains to his shoulders, a hand's width of red at the ends | A long black cloak, hood often up at night; pale | Drifts, never hurries |
+| **Emeric** | M2 · halfcape, trousers | oval · mahogany wavy side parting, collar length, bright red ends | A half-cape over one shoulder; a stud earring; a knife he doesn't show | Open hands, easy stance |
 
-### Thornwick: wood green, bronze, hoods
+### Thornwick: wood green, bronze, hoods, green hair
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
@@ -355,45 +385,45 @@ silhouette, and a note on how they stand or move (for the idle and walk variants
 | **Kester** | M2 · coat, trousers | oval · emerald-green loose curls under the hat | A soft felt hat with a feather; a deck of cards | Lounging, against walls |
 | **Silas** | M3 · robe, trousers | long · forest-green long hair in a low tail at the nape | A herb satchel; hands always folded | Utterly still |
 
-### Corvane: violet, silver, high necks
+### Corvane: violet, silver, high necks, the painted mask
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Odile** | F2 · gown, skirt | oval · raven long and straight, blunt fringe | A black velvet domino mask; violet gloves | Graceful, head tilted |
-| **Yvaine** | F1 · robe, skirt | heart · lavender pixie cut, side-swept fringe | Pince-nez on a chain; ink-stained fingers | Book held to her chest |
-| **Dorian** | M1 · halfcape, trousers | long · silver swept-back wave | A plain-glass monocle; perfect collar | Posing, one hand on hip |
-| **Corin** | M2 · cloak, trousers | narrow · black short neat side parting | Nothing: the plainest coat in the year | Unremarkable on purpose |
-| **Anselm** | M3 · robe, trousers | round · dark brown short and tidy under the biretta | A biretta; a breviary on a cord | Gentle, bowed head |
+| **Odile** | F2 · gown, skirt | oval · raven long and straight, blunt fringe | A black velvet domino mask over the painted band; violet gloves | Graceful, head tilted |
+| **Yvaine** | F1 · robe, skirt | heart · lavender pixie cut, side-swept fringe | A smudged painted band behind pince-nez on a chain; ink-stained fingers | Book held to her chest |
+| **Dorian** | M1 · halfcape, trousers | long · blue-black swept-back wave with a violet sheen | A razor-sharp painted band; a plain-glass monocle; perfect collar | Posing, one hand on hip |
+| **Corin** | M2 · cloak, trousers | narrow · black short neat side parting | A thin painted band, and otherwise the plainest coat in the year | Unremarkable on purpose |
+| **Anselm** | M3 · robe, trousers | round · dark brown short and tidy under the biretta | A biretta; a soft, narrow painted band; a breviary on a cord | Gentle, bowed head |
 
-### Aurel: gold-ochre, gold, embroidery
-
-| Who | Build / garment | Head / hair | Signature | Bearing |
-|---|---|---|---|---|
-| **Sabine** | F2 · gown, skirt | angular · wine-dark long, swept over to the masked side | A gold half-mask over the left of her face; a drop earring | Faces the room full on |
-| **Seraphine** | F2 · gown, skirt | oval · gold updo, ringlets framing her face | Her grandmother's circlet; hoop earrings; slashed gold sleeves | Gracious, gestures wide |
-| **Zelie** | F4 · tabard, trousers | round · black big natural curls, shoulder length | A gold-trimmed tabard; hoop earrings; dice at her belt | Laughing, head back |
-| **Leopold** | M3 · coat, trousers | square · blond long on top, short at the back, under the tricorn | A gold-laced tricorn; rings; a cane | Looking down at people |
-| **Florian** | M2 · tunic, trousers | oval · honey soft tousled waves to his ears | A stud earring; an open collar; a purse he lends from | Easy, warm |
-
-### Pell: sea teal, copper, toggles
+### Aurel: gold-ochre, gold, embroidery, gold leaf
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Ondine** | F3 · tunic, skirt | long · teal long fishtail plait | Hair the colour of deep water; a sea coat with toggles | Calm, watching |
-| **Liesel** | F2 · coat, trousers | heart · strawberry sharp angled bob | Half spectacles; a ledger; a scar on her chin | Quick, precise |
-| **Rafe** | M2 · jerkin, trousers | angular · copper shoulder length, top half tied in a knot | Hoop earring; tar-stained sea jacket; bare forearms | Swagger, wide stance |
-| **Ivo** | M1 · robe, trousers | round · black short tight curls | Round spectacles; a counting board; keys at his belt | Neat, careful |
-| **Thaddeus** | M3 · cloak, trousers | broad · snow-white short twists | White hair at seventeen; a drowned sailor's bell cord at his wrist | Heavy, slow |
+| **Sabine** | F2 · gown, skirt | angular · wine-dark long, swept over to the masked side | A gold half-mask over the left of her face (gold leaf taken as far as it goes); a drop earring | Faces the room full on |
+| **Seraphine** | F2 · gown, skirt | oval · gold updo, ringlets framing her face | Her grandmother's circlet; gold leaf on her lids; hoop earrings; slashed gold sleeves | Gracious, gestures wide |
+| **Zelie** | F4 · tabard, trousers | round · black big natural curls, shoulder length | Gold flecks scattered across her cheeks; a gold-trimmed tabard; hoop earrings; dice at her belt | Laughing, head back |
+| **Leopold** | M3 · coat, trousers | square · blond long on top, short at the back, under the tricorn | A gold-laced tricorn; a single gold line along each cheekbone; rings; a cane | Looking down at people |
+| **Florian** | M2 · tunic, trousers | oval · honey soft tousled waves to his ears | A fleck of gold at the corner of his mouth; a stud earring; an open collar; a purse he lends from | Easy, warm |
 
-### Rook: rust, iron, leather
+### Pell: sea teal, copper, toggles, a copper ring
 
 | Who | Build / garment | Head / hair | Signature | Bearing |
 |---|---|---|---|---|
-| **Jessamy** | F1 · robe, skirt | round · blond curly chin-length bob, crow feather tucked in | A crow feather in her hair; crumbs in her pocket for the crows | Soft, apologetic |
-| **Tamsin** | F4 · tunic, trousers | heart · auburn messy short shag | Pockets everywhere; an apple in hand | Light, sly grin |
-| **Amarante** | F3 · halfcape, skirt | long · mahogany sleek low chignon | Drop earring; a foreign-cut shawl from her mother | Very straight, guarded |
-| **Ulric** | M3 · jerkin, trousers | broad · brown shaved close all over | Faint pox marks on one cheekbone; leather bracers; heavy belt | Shoulders forward |
-| **Osric** | M2 · coat, trousers | square · black braided back along the scalp into a tail | A scar across his cheek; a battered gate-key on a thong | Chest out, chin up |
+| **Ondine** | F3 · tunic, skirt | long · teal long fishtail plait | Hair the colour of deep water; a copper coin in her left ear; a sea coat with toggles | Calm, watching |
+| **Liesel** | F2 · coat, trousers | heart · strawberry sharp angled bob | Half spectacles; a small copper ring high on her left ear; a ledger; a scar on her chin | Quick, precise |
+| **Rafe** | M2 · jerkin, trousers | angular · copper shoulder length, top half tied in a knot | A thick copper hoop in his left ear; tar-stained sea jacket; bare forearms | Swagger, wide stance |
+| **Ivo** | M1 · robe, trousers | round · black short tight curls | Round spectacles; a plain copper ring in his left ear; a counting board; keys at his belt | Neat, careful |
+| **Thaddeus** | M3 · cloak, trousers | broad · snow-white short twists | White hair at seventeen; a green-gone copper ring in his left ear, the one he wore the night the ship sank; a drowned sailor's bell cord at his wrist | Heavy, slow |
+
+### Rook: rust, iron, leather, a rook feather
+
+| Who | Build / garment | Head / hair | Signature | Bearing |
+|---|---|---|---|---|
+| **Jessamy** | F1 · robe, skirt | round · blond curly chin-length bob | The rook feather tucked in her hair; crumbs in her pocket for the crows | Soft, apologetic |
+| **Tamsin** | F4 · tunic, trousers | heart · auburn messy short shag | The rook feather pinned at her collar; pockets everywhere; an apple in hand | Light, sly grin |
+| **Amarante** | F3 · halfcape, skirt | long · mahogany sleek low chignon | The rook feather pinned through her chignon; drop earring; a foreign-cut shawl from her mother | Very straight, guarded |
+| **Ulric** | M3 · jerkin, trousers | broad · brown shaved close all over | The rook feather stuck through his belt; faint pox marks on one cheekbone; leather bracers | Shoulders forward |
+| **Osric** | M2 · coat, trousers | square · black braided back along the scalp into a tail | The rook feather tied into the end of his braid; a scar across his cheek; a battered gate-key on a thong | Chest out, chin up |
 
 ---
 
@@ -428,7 +458,9 @@ The player is built from the same kit:
 - the hair colours,
 - the garment.
 
-The house is decided by the story, which sets lining, trim and metal. Faces for the player use a
+The house is decided by the story, which sets lining, trim, metal and the house mark (section 3).
+In Ashgrave or Thornwick, the mark replaces the player's chosen hair colour with the house's
+range. Faces for the player use a
 small set of painted faces matched to the heads. The camera is mostly behind the player, so the
 garment's back and the hair matter more than the face.
 
@@ -537,7 +569,7 @@ direction rather than even fill.
 > Full-body character concept, front and side views, A-pose, for a low-poly faceted 3D game.
 > An attractive, youthful {age}-year-old {woman/man} student at a gothic academy, {build}. Wearing {garment} in black
 > academy cloth with {lining colour} lining and {metal} fittings, {house detail}. {Hair colour and
-> style}. {Signature}. Simple flat planes, clean facets, flat colour with soft gradients, no fine
+> style}. {House mark}. {Signature}. Simple flat planes, clean facets, flat colour with soft gradients, no fine
 > texture, no text, plain grey background, even flat light, neutral expression, mouth closed.
 
 ### What fails an asset
@@ -563,6 +595,9 @@ Before any bulk work, build:
 - **Accessory:** Lucan's eye patch.
 - **Hall props:** a long table, a bench, a candelabrum and a banner.
 - **Walls:** three hall wall pieces.
+
+Odile and Lucan also test two of the house marks: the Corvane painted band under a mask, and the
+Morrow red-dipped hair.
 
 Then assemble **Odile** and **Lucan**, and set them in the hall at supper alongside the current
 crowd.
