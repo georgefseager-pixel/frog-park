@@ -124,7 +124,7 @@ GW.staff = (function () {
     if (b !== B.curfew && sp.posts) {
       const who = P.id === "library" ? ["lib"] : P.id === "quad" ? ["p1", "p2"] : ["p3"];
       // (a proctor is not always at their post: some bells, nobody is watching the room at all)
-      const away = (i) => ((d * 31 + b * 17 + P.id.length * 7 + i * 13 + (GW.cast.seed % 11)) % 10) < 4;
+      const away = (i) => ((d * 31 + b * 17 + P.id.length * 7 + i * 13 + (GW.cast.seed % 11)) % 10) < Math.max(0, 4 - (GW.schemes ? GW.schemes.level() * 1.5 : 0));      // (fewer empty posts when the Academy is afraid)
       sp.posts.forEach((s, i) => { if (who[i] && !away(i) && !out.some(o => o.id === who[i])) out.push({ id: who[i], spot: s, pose: "behind" }); });
     }
     if (b === B.curfew && P.id === "quad" && sp.patrol) {

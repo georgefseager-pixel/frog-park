@@ -137,6 +137,16 @@ GW.journal = (function () {
     for (const b of document.querySelectorAll("#journal .tabs button")) b.classList.toggle("on", b.getAttribute("data-tab") === tab);
     const bonds = GW.state.bonds;
     if (tab === "heard") {
+      // what you know the others are up to
+      const th = GW.schemes.threads();
+      if (th.length) {
+        const box = h("div", "news threads");
+        box.appendChild(h("div", "nhead", "Going on around you"));
+        for (const t of th) box.appendChild(h("div", "nline" + (t.about ? " about" : "") + (t.done ? " done" : ""), t.text));
+        body.appendChild(box);
+      }
+      const lv = GW.schemes.level();
+      if (lv) body.appendChild(h("div", "news dread", GW.lines.schemes.mood[lv]));
       const news = GW.bonds.news(8);
       if (news.length) {
         const box = h("div", "news");

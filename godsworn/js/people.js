@@ -49,7 +49,12 @@ GW.people = (function () {
     for (const act in byAct) {
       const people = byAct[act];
       // out after curfew: nobody lounges on a bench in the open. They slip from one dark corner to the next
-      if (night && act === "free" && P.id !== "dorm" && P.id !== "room") { for (const p of people) out.set(p.id, { prowl: true }); continue; }
+      if (night && act === "free" && P.id !== "dorm" && P.id !== "room") {
+        // (when the Academy is afraid, only the bold are out at all)
+        const bold = (id) => { const s = GW.cast.byId[id]; return s.traits.indexOf("reckless") >= 0 || s.traits.indexOf("cunning") >= 0 || s.traits.indexOf("cruel") >= 0; };
+        for (const p of people) if (GW.schemes.level() < 2 || bold(p.id)) out.set(p.id, { prowl: true });
+        continue;
+      }
       const spots = P.spots[act] || P.spots.free || [];
       if (act === "free" || act === "meal") {
         // keep friends together: a circle if there's one free, or a run of seats
@@ -839,7 +844,7 @@ GW.people = (function () {
     const b = GW.state.bonds[a.id], L = GW.lines, met = b && b.met;
     const set = !met ? (a.st.house === GW.cast.PLAYER_HOUSE ? L.barkUnmetKin : L.barkUnmet) : b.fear >= 5 ? L.barkFeel.afraid : b.aff <= -4 ? L.barkFeel.hostile
       : b.attr >= 5 ? L.barkFeel.drawn : b.aff >= 6 ? L.barkFeel.fond : L.bark[a.st.traits[0]];
-    const line = GW.talk.voice(a.r.pick(set, a.st), a.st);
+    const line = (met && GW.schemes.bark(a)) || GW.talk.voice(a.r.pick(set, a.st), a.st);
     say(a, line, 2.6);
     a.barkAt = time; barkCooldown = 7;
   }
