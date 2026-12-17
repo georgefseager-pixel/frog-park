@@ -2,7 +2,7 @@
 // Dash, hiding and taking arrive in later phases.
 const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
-  let mixer = null, walkAction = null, idleAction = null, walkWeight = 0;
+  let mixer = null, walkAction = null, idleAction = null, walkWeight = 0, breath = 0;
   const vel = { x: 0, z: 0 };
   let facing = 0;   // radians, 0 = facing down the screen (+z)
 
@@ -93,16 +93,20 @@ const Player = (() => {
     return clip;
   }
 
-  // Take the turning out of the hips, so a standing animation keeps facing the way the player faces.
+  // Turn a fidgety standing animation into one calm standing pose: hold its first frame, and take
+  // the turn and tilt out of the body and head so the character looks the way the player faces.
+  // (The gentle breathing is added in update.)
   function squareUp(clip) {
     const q = new THREE.Quaternion(), e = new THREE.Euler();
     for (const track of clip.tracks) {
-      if (!/hips\.quaternion$/i.test(track.name)) continue;
-      for (let i = 0; i < track.values.length; i += 4) {
-        e.setFromQuaternion(q.fromArray(track.values, i), 'YXZ');
-        e.y = 0;
-        q.setFromEuler(e).toArray(track.values, i);
+      const size = track.getValueSize();
+      if (/^(hips|spine\d*|neck|head)\.quaternion$/i.test(track.name)) {
+        e.setFromQuaternion(q.fromArray(track.values, 0), 'YXZ');
+        e.y = 0; e.z = 0;
+        if (!/^hips/i.test(track.name)) e.x = 0;   // head up, not looking at its feet
+        q.setFromEuler(e).toArray(track.values, 0);
       }
+      for (let i = size; i < track.values.length; i++) track.values[i] = track.values[i % size];
     }
     return clip;
   }
@@ -157,6 +161,10 @@ const Player = (() => {
       walkAction.timeScale = p.walkAnimationSpeed * (idleAction ? Math.max(0.5, amount) : amount);
       if (idleAction) idleAction.setEffectiveWeight(1 - walkWeight);
       mixer.update(dt);
+      // breathing while standing: a slow, slight squash and stretch
+      breath += dt * p.idleBreathsPerSecond * Math.PI * 2;
+      const puff = Math.sin(breath) * p.idleBreatheAmount * (1 - walkWeight);
+      visual.scale.set(1 - puff * 0.5, 1 + puff, 1 - puff * 0.5);
       return;
     }
 

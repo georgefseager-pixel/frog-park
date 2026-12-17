@@ -21,6 +21,8 @@ GAME_DATA.tuning = {
     "modelHeight": 1.5,
     "modelTurnDeg": 0,
     "idleAnimation": "player_otter_idle",
+    "idleBreathsPerSecond": 0.45,
+    "idleBreatheAmount": 0.02,
     "walkAnimationSpeed": 1.0,
     "animationBlendSeconds": 0.15,
     "waddleStepsPerSecond": 3.2,
@@ -46,7 +48,7 @@ GAME_DATA.tuning = {
   "camera": {
     "near": { "height": 4.5, "distanceBack": 8.5 },
     "far": { "height": 13, "distanceBack": 9 },
-    "startZoom": 0,
+    "startZoom": 0.35,
     "pinchPixelsForFullZoom": 250,
     "wheelNotchesForFullZoom": 8,
     "zoomSmoothing": 10,
