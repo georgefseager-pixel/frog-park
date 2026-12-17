@@ -167,7 +167,8 @@ Choices made while building that the design document left open. Newest phase las
     (`clean` in tuning). Letting go early resets it. Take and pick up come first when both are
     in reach. Being seen scrubbing raises suspicion like carrying does, a bit slower. Someone
     already walking over to look at a stain finds nothing if it is gone by the time they arrive.
-    No cleaning during a chase.
+    No cleaning during a chase. The van comes before cleaning; between a stain and a hiding
+    spot, Use goes to whichever is nearer.
 19. **Camera tilt capped** at 32 degrees above level (was 62) and zoom-out at 8 m (was 10), so
     the view can no longer go back to near top-down.
 

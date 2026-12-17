@@ -39,12 +39,15 @@ const Actions = (() => {
     const body = Civilians.nearest(pos, T.carry.pickUpRange, ['body']);
     if (body) return { id: 'pickup', target: body, text: 'Pick up the ' + body.species.name.toLowerCase(), button: 'Pick up', hold: T.carry.pickUpSeconds, at: body.group.position, run: () => pickUp(body) };
 
-    const stain = Effects.nearestStain(pos, T.clean.range);
-    if (stain && !Police.chasing) return { id: 'clean', target: stain, text: 'Clean up the mess', button: 'Clean', hold: T.clean.durationSeconds, at: stain,
-      tick: done => { Effects.scrub(stain, done); if (Math.random() < 0.25) Effects.sound('scrub'); }, cancel: () => Effects.scrub(stain, 0), run: () => Effects.wipe(stain) };
-
     if (nearVan(pos) && Police.chasing) return { id: 'escape', text: 'Escape in the van!', button: 'Escape', hold: T.van.escapeHoldSeconds, at: B.van, run: () => Night.end('escape') };
     if (nearVan(pos)) return { id: 'drive', text: 'Drive home (ends the night)', button: 'Drive', hold: T.van.driveHomeHoldSeconds, at: B.van, run: () => Night.end('van') };
+
+    const stain = Effects.nearestStain(pos, T.clean.range);
+    const spotNear = Hiding.nearest(pos);
+    const stainNearer = stain && (!spotNear || Math.hypot(stain.x - pos.x, stain.z - pos.z) <= Math.hypot(spotNear.data.x - pos.x, spotNear.data.z - pos.z));
+    // a stain and a hiding spot both in reach: Use goes to whichever is nearer
+    if (stainNearer && !Police.chasing) return { id: 'clean', target: stain, text: 'Clean up the mess', button: 'Clean', hold: T.clean.durationSeconds, at: stain,
+      tick: done => { Effects.scrub(stain, done); if (Math.random() < 0.25) Effects.sound('scrub'); }, cancel: () => Effects.scrub(stain, 0), run: () => Effects.wipe(stain) };
 
     const spot = Hiding.nearest(pos);
     if (spot && spot.stashed) return { id: 'unstash', target: spot, text: 'Take the ' + spot.stashed.species.name.toLowerCase() + ' out of the ' + spot.data.type, button: 'Take out', hold: T.carry.pickUpSeconds, at: spot.data, run: () => unstash(spot) };
