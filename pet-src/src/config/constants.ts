@@ -60,6 +60,9 @@ export const TUNING = {
   /** Give up on food or a toy it cannot reach after this long. */
   seekTimeout: 20,
   carePoints: { feed: 5, play: 5, pet: 2 },
+  /** Care points also trickle in while the game is open and every need is at least this. */
+  carePassiveAbove: 50,
+  carePassivePerHour: 10,
 
   // ---- Sleep ----
   /** Falls asleep, when resting, once energy is below this. */

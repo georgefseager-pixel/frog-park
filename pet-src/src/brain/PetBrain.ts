@@ -35,6 +35,8 @@ export interface BrainTuning extends NeedsTuning {
   itemReach: number;
   seekTimeout: number;
   carePoints: { feed: number; play: number; pet: number };
+  carePassiveAbove: number;
+  carePassivePerHour: number;
   sleepBelow: number;
   wakeAbove: number;
 }
@@ -63,6 +65,12 @@ export class PetBrain {
   needs: Needs;
   carePoints = 0;
   item: Item | null = null;
+  /**
+   * What the current growth stage has unlocked (from stages.json). Known names:
+   * "chase" runs to toys instead of walking; "happyHop" hops for joy when in a good mood.
+   * Names the brain does not know are ignored.
+   */
+  behaviours: ReadonlySet<string> = new Set();
 
   private timer = 0;
   private targetX = 0;
@@ -135,6 +143,19 @@ export class PetBrain {
     return true;
   }
 
+  /** A little celebration, for example after growing. */
+  celebrate(seconds: number): void {
+    this.item = null;
+    this.react('happy', seconds);
+  }
+
+  /** Back to a newborn's needs and no care points. */
+  resetAll(): void {
+    this.needs = { ...this.tuning.startingNeeds };
+    this.carePoints = 0;
+    this.reset(this.heading);
+  }
+
   /** The game was closed for this long. Needs fall gently and the pet naps. */
   applyAway(seconds: number): void {
     decayWhileAway(this.needs, seconds, this.tuning);
@@ -147,6 +168,10 @@ export class PetBrain {
       const dt = Math.min(remaining, this.tuning.maxStep);
       remaining -= dt;
       decayWhileOpen(this.needs, dt, this.state === 'sleep', this.tuning);
+      // Keeping every need satisfied slowly earns care points too.
+      if (Math.min(...Object.values(this.needs)) >= this.tuning.carePassiveAbove) {
+        this.carePoints += (this.tuning.carePassivePerHour * dt) / 3600;
+      }
       this.step(dt);
     }
   }
@@ -158,7 +183,9 @@ export class PetBrain {
       case 'idle':
         if (this.timer > 0) break;
         if (this.needs.energy < t.sleepBelow) this.state = 'sleep';
-        else if (this.mood === 'happy' && this.random() < t.happyHopChance) this.react('happy', 1.2);
+        else if (this.behaviours.has('happyHop') && this.mood === 'happy' && this.random() < t.happyHopChance) {
+          this.react('happy', 1.2);
+        }
         else this.enterWander();
         break;
 
@@ -177,7 +204,8 @@ export class PetBrain {
           this.enterIdle();
           break;
         }
-        const speed = t.walkSpeed * (item.kind === 'toy' ? t.chaseSpeedFactor : 1);
+        const chases = item.kind === 'toy' && this.behaviours.has('chase');
+        const speed = t.walkSpeed * (chases ? t.chaseSpeedFactor : 1);
         if (this.walkToward(item.x, item.z, speed, t.itemReach, dt)) this.startOnItem(item);
         break;
       }

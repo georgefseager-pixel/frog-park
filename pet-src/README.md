@@ -5,9 +5,10 @@ This folder (`pet-src/`) is the source. The built, playable game is committed to
 of the repository, so the repository's website serves it at `…/pet/`. Run `npm run build` after
 any change to refresh it.
 
-**Status: milestones 1 to 3.** A placeholder pet is placed on the floor and wanders within
+**Status: milestones 1 to 4.** A placeholder pet is placed on the floor and wanders within
 1.5 m. It has four needs that fall over time, can be fed, played with and stroked, sleeps when
-tired, and is saved on the device. Growth stages and the debug panel come next.
+tired, is saved on the device, and grows through the stages in `stages.json`. Real models
+(milestone 5) and polish (milestone 6) come next.
 
 ## How to play
 
@@ -18,6 +19,26 @@ tired, and is saved on the device. Growth stages and the debug panel come next.
   when low. A pet with a low need is sulky: it slumps and walks slowly until cared for.
 - It falls asleep by itself when tired, and wakes when rested or when offered food or a toy.
 - While the game is closed the needs fall slowly and never below a floor. The pet cannot die.
+
+## Growth
+
+The pet moves to the next stage when it is both old enough (`minAgeHours`) and has enough care
+points (`carePointsRequired`), as set per stage in `public/config/stages.json`. Add or remove
+entries there to change the number of stages. Care points come from feeding (5), playing (5)
+and stroking (2), and trickle in (10 an hour) while the game is open and every need is at
+least 50. Age counts in real time from when the pet was first created.
+
+`behaviours` lists what a stage has unlocked. The game currently understands `chase` (runs to
+toys instead of walking) and `happyHop` (hops for joy when in a good mood); other names are ignored.
+
+## Debug panel
+
+Tap the need bars five times quickly, or add `?debug` to the address. It offers:
+
+- **Time warp** (+1 hour to +1 week): the pet ages and its needs fall as if the game had been closed.
+- **+50 care points.**
+- **Set stage:** makes the pet exactly old enough and cared-for enough to have just reached that stage.
+- **Reset pet** (tap twice): a brand new pet.
 
 Every number (decay rates, gains, the floor, sleep thresholds) is in `src/config/constants.ts`.
 The pet is saved in the browser's storage on that phone, so clearing the browser's site data
@@ -42,8 +63,7 @@ npm test           # unit tests for the pet's brain and the stage config
 npm run build      # rebuilds the playable game into ../pet
 ```
 
-Address options: `?mock` forces the desktop mock room; `?stage=2` (number or id) previews
-another stage's placeholder.
+Address options: `?mock` forces the desktop mock room; `?debug` opens the debug panel.
 
 ## Test on a phone (needs HTTPS)
 

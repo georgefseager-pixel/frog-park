@@ -3,6 +3,7 @@ import { type ARSession, detectMode, type ModeDetection } from './ar/ARSession';
 import { CameraGyroSession } from './ar/CameraGyroSession';
 import { MockSession } from './ar/MockSession';
 import { WebXRSession } from './ar/WebXRSession';
+import { leftToGrow, reachedStage } from './brain/growth';
 import { NEED_NAMES } from './brain/needs';
 import { PetBrain } from './brain/PetBrain';
 import { STAGES_URL, TUNING } from './config/constants';
@@ -10,7 +11,8 @@ import { loadStages, type StageConfig } from './config/stages';
 import { ItemView } from './render/ItemView';
 import { PetView } from './render/PetView';
 import { SceneRenderer } from './render/SceneRenderer';
-import { loadGame, SAVE_VERSION, saveGame } from './storage/saveGame';
+import { clearGame, loadGame, SAVE_VERSION, saveGame } from './storage/saveGame';
+import { DebugPanel } from './ui/DebugPanel';
 import { Overlay } from './ui/Overlay';
 
 const MODE_LABELS = {
@@ -38,7 +40,9 @@ const overlay = new Overlay({
 });
 
 let detection: ModeDetection = { mode: 'none', reason: 'starting' };
-let stage: StageConfig;
+let stages: StageConfig[] = [];
+let stageIndex = 0;
+let debug: DebugPanel | null = null;
 let session: ARSession | null = null;
 let pet: PetView | null = null;
 /** placing: choosing a spot on the floor. live: the pet is out and about. */
@@ -58,10 +62,7 @@ let awayNote = '';
 init().catch((err: Error) => overlay.showNotHere(`Something went wrong: ${err.message}`));
 
 async function init(): Promise<void> {
-  const stages = await loadStages(STAGES_URL);
-  // Until growth arrives (milestone 4), ?stage=2 or ?stage=<id> previews a stage.
-  const wanted = new URLSearchParams(location.search).get('stage');
-  stage = stages.find((s, i) => s.id === wanted || String(i + 1) === wanted) ?? stages[0];
+  stages = await loadStages(STAGES_URL);
 
   const saved = loadGame(localStorage);
   if (saved) {
@@ -69,8 +70,42 @@ async function init(): Promise<void> {
     lastSeenAt = saved.lastSeenAt;
     brain.needs = saved.needs;
     brain.carePoints = saved.carePoints;
+    stageIndex = Math.max(0, stages.findIndex((st) => st.id === saved.stageId));
     saveStatus = 'loaded';
   }
+  brain.behaviours = new Set(stages[stageIndex].behaviours);
+
+  debug = new DebugPanel(
+    stages.map((st) => st.displayName),
+    {
+      // Time warp: the pet gets older and its needs fall as if the game had been closed.
+      onSkip: (hours) => {
+        bornAt -= hours * 3600_000;
+        brain.applyAway(hours * 3600);
+        awayNote = `${formatDuration(hours * 3600)} (time warp)`;
+        save();
+      },
+      onAddCare: (points) => {
+        brain.carePoints += points;
+        save();
+      },
+      // Makes the pet exactly old enough and cared-for enough to have just reached that stage.
+      onSetStage: (index) => {
+        bornAt = Date.now() - stages[index].minAgeHours * 3600_000;
+        brain.carePoints = stages[index].carePointsRequired;
+        setStage(index, false);
+        save();
+      },
+      onReset: () => {
+        clearGame(localStorage);
+        bornAt = Date.now();
+        brain.resetAll();
+        setStage(0, false);
+        awayNote = '';
+        save();
+      },
+    },
+  );
 
   // Save when the game is put away, and catch up when it comes back.
   document.addEventListener('visibilitychange', () => {
@@ -81,6 +116,24 @@ async function init(): Promise<void> {
 
   detection = await detectMode();
   showStartScreen();
+}
+
+const ageHours = () => (Date.now() - bornAt) / 3600_000;
+
+/** Switches to a growth stage, swapping the pet's look if it is out. */
+function setStage(index: number, celebrate: boolean): void {
+  stageIndex = index;
+  brain.behaviours = new Set(stages[index].behaviours);
+  if (pet) {
+    pet.dispose();
+    pet = new PetView(stages[index]);
+    pet.playSpawn();
+    view.spawnRoot.add(pet.group);
+  }
+  if (celebrate) {
+    brain.celebrate(2.5);
+    overlay.flashHint('Your pet has grown!', 5);
+  }
 }
 
 /** Applies the gentle "away" decay for the time since the pet was last on screen. */
@@ -103,6 +156,7 @@ function save(): void {
     lastSeenAt,
     needs: brain.needs,
     carePoints: brain.carePoints,
+    stageId: stages[stageIndex]?.id ?? null,
   });
   saveStatus = ok ? `saved ${new Date().toLocaleTimeString()}` : 'FAILED (storage blocked?)';
 }
@@ -186,7 +240,7 @@ function frame(dt: number, xrFrame?: XRFrame): void {
       const toCamera = view.spawnRoot.worldToLocal(state.cameraPosition.clone());
       brain.reset(Math.atan2(toCamera.x, toCamera.z));
       catchUp(); // everything since it was last on screen counts as time away
-      pet = new PetView(stage);
+      pet = new PetView(stages[stageIndex]);
       pet.playSpawn();
       view.spawnRoot.add(pet.group);
       view.showReticle(null);
@@ -198,7 +252,13 @@ function frame(dt: number, xrFrame?: XRFrame): void {
     view.setSpawn(state.anchor);
     if (pendingTap) handleTap(pendingTap, pet);
     brain.update(dt);
-    pet.update(brain, dt);
+    // Grow when both the age and the care points for the next stage are reached.
+    const grown = reachedStage(stageIndex, ageHours(), brain.carePoints, stages);
+    if (grown !== stageIndex) {
+      setStage(grown, true);
+      save();
+    }
+    pet!.update(brain, dt);
     items.update(brain.item, dt);
     overlay.setNeeds(brain.needs, TUNING.sulkyBelow);
 
@@ -241,17 +301,28 @@ function handleTap(worldRay: Ray, petView: PetView): void {
 
 function showDiagnostics(): void {
   if (!session) return;
+  const left = leftToGrow(stageIndex, ageHours(), brain.carePoints, stages);
+  const growth = left
+    ? `needs ${formatDuration(left.hours * 3600)} more age and ${Math.ceil(left.carePoints)} more care`
+    : 'final stage';
+  debug?.setInfo(
+    `stage ${stageIndex + 1} of ${stages.length}: ${stages[stageIndex].displayName}\n` +
+      `age ${formatDuration(ageHours() * 3600)}, care ${Math.floor(brain.carePoints)}\n` +
+      `next: ${growth}\n` +
+      NEED_NAMES.map((n) => `${n} ${Math.round(brain.needs[n])}`).join('  '),
+  );
   overlay.setDiagnostics({
     mode: MODE_LABELS[session.mode],
     ...session.diagnostics(),
     pet:
       phase === 'live'
-        ? `${stage.displayName}, ${brain.state}, ${Math.hypot(brain.x, brain.z).toFixed(2)} m from spawn`
+        ? `${stages[stageIndex].displayName}, ${brain.state}, ${Math.hypot(brain.x, brain.z).toFixed(2)} m from spawn`
         : 'not placed',
     mood: brain.mood,
     needs: NEED_NAMES.map((n) => `${n.slice(0, 3)} ${Math.round(brain.needs[n])}`).join('  '),
-    care: `${brain.carePoints} points`,
-    age: formatDuration((Date.now() - bornAt) / 1000),
+    care: `${Math.floor(brain.carePoints)} points`,
+    age: formatDuration(ageHours() * 3600),
+    next: growth,
     away: awayNote || 'none this visit',
     save: saveStatus,
     fps: String(Math.round(1 / smoothedDt)),

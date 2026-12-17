@@ -112,11 +112,12 @@ describe('PetBrain care actions', () => {
     runUntil(brain, () => brain.state !== 'react');
     expect(brain.item).toBeNull();
     expect(brain.needs.hunger).toBeGreaterThan(before + TUNING.feedGain - 1);
-    expect(brain.carePoints).toBe(TUNING.carePoints.feed);
+    expect(brain.carePoints).toBeCloseTo(TUNING.carePoints.feed, 1);
   });
 
   it('playing: the pet chases a toy faster than it walks, and has more fun', () => {
     const brain = new PetBrain(TUNING, seeded(12));
+    brain.behaviours = new Set(['chase']);
     const before = brain.needs.fun;
     brain.play(0, 1);
     const seconds = runUntil(brain, () => brain.state === 'react');
@@ -172,6 +173,32 @@ describe('PetBrain care actions', () => {
       fastest = Math.max(fastest, Math.hypot(brain.x - px, brain.z - pz) * 60);
     }
     expect(fastest).toBeLessThanOrEqual(TUNING.walkSpeed * TUNING.sulkySpeedFactor + 1e-6);
+  });
+
+  it('without the chase behaviour it only walks to a toy', () => {
+    const brain = new PetBrain(TUNING, seeded(18));
+    brain.play(0, 1);
+    const seconds = runUntil(brain, () => brain.state === 'react');
+    expect(seconds).toBeGreaterThan((1 - TUNING.itemReach) / TUNING.walkSpeed - 0.1);
+  });
+
+  it('care points trickle in while every need is satisfied, and not otherwise', () => {
+    const brain = new PetBrain(TUNING, seeded(19));
+    brain.needs = { hunger: 90, energy: 90, fun: 90, affection: 90 };
+    brain.update(3600);
+    expect(brain.carePoints).toBeCloseTo(TUNING.carePassivePerHour, 0);
+    const neglected = new PetBrain(TUNING, seeded(19));
+    neglected.needs = { hunger: 20, energy: 90, fun: 90, affection: 90 };
+    neglected.update(3600);
+    expect(neglected.carePoints).toBe(0);
+  });
+
+  it('resetAll gives a newborn again', () => {
+    const brain = new PetBrain(TUNING, seeded(20));
+    brain.pet();
+    brain.resetAll();
+    expect(brain.needs).toEqual(TUNING.startingNeeds);
+    expect(brain.carePoints).toBe(0);
   });
 
   it('time away lowers needs but keeps them at or above the floor', () => {

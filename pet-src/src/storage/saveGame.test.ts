@@ -12,11 +12,12 @@ function fakeStorage(): StorageLike & { data: Map<string, string> } {
 }
 
 const sample: SaveData = {
-  version: 1,
+  version: 2,
   bornAt: 1000,
   lastSeenAt: 2000,
   needs: { hunger: 40, energy: 80, fun: 55.5, affection: 70 },
   carePoints: 12,
+  stageId: 'stage2',
 };
 
 describe('saveGame', () => {
@@ -40,6 +41,13 @@ describe('saveGame', () => {
       s.data.set('ar-pet-save', bad);
       expect(loadGame(s)).toBeNull();
     }
+  });
+
+  it('reads a version 1 save, which had no growth stage', () => {
+    const s = fakeStorage();
+    const { stageId: _unused, ...old } = sample;
+    s.data.set('ar-pet-save', JSON.stringify({ ...old, version: 1 }));
+    expect(loadGame(s)).toEqual({ ...sample, stageId: null });
   });
 
   it('pulls out-of-range needs back between 0 and 100', () => {

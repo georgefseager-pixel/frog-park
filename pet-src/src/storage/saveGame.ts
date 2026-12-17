@@ -4,7 +4,7 @@ import { NEED_NAMES, type Needs } from '../brain/needs';
  * Saving and loading the pet on this device. The data carries a version number,
  * so a later release can change its shape and still read older saves.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 const KEY = 'ar-pet-save';
 
 export interface SaveData {
@@ -15,6 +15,8 @@ export interface SaveData {
   lastSeenAt: number;
   needs: Needs;
   carePoints: number;
+  /** The id of the growth stage reached, or null for the first stage. Added in version 2. */
+  stageId: string | null;
 }
 
 /** The part of localStorage this module uses, so tests can pass a stand-in. */
@@ -24,20 +26,22 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 
 /** Returns the saved pet, or null if there is none or it cannot be read. */
 export function loadGame(storage: StorageLike): SaveData | null {
-  let data: Partial<SaveData> | null;
+  let data: (Partial<Omit<SaveData, 'version'>> & { version?: number }) | null;
   try {
     data = JSON.parse(storage.getItem(KEY) ?? 'null');
   } catch {
     return null;
   }
   if (!data || typeof data !== 'object') return null;
-  // Older versions would be converted to the newest shape here.
+  // Bring older saves up to the newest shape, one version at a time.
+  if (data.version === 1) data = { ...data, version: 2, stageId: null };
   if (data.version !== SAVE_VERSION) return null;
+  if (data.stageId !== null && typeof data.stageId !== 'string') return null;
   if (!isNumber(data.bornAt) || !isNumber(data.lastSeenAt) || !isNumber(data.carePoints)) return null;
   if (!data.needs || !NEED_NAMES.every((n) => isNumber(data.needs![n]))) return null;
   const needs = {} as Needs;
   for (const n of NEED_NAMES) needs[n] = Math.max(0, Math.min(100, data.needs[n]));
-  return { version: SAVE_VERSION, bornAt: data.bornAt, lastSeenAt: data.lastSeenAt, needs, carePoints: data.carePoints };
+  return { version: SAVE_VERSION, bornAt: data.bornAt, lastSeenAt: data.lastSeenAt, needs, carePoints: data.carePoints, stageId: data.stageId };
 }
 
 /** Returns false if the device refused to store it (for example in private browsing). */
