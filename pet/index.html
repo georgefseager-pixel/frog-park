@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1d1b26" />
+    <title>Pet</title>
+    <script type="module" crossorigin src="./assets/index-DfQFTvDL.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CDMHcvpM.css">
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <!-- Shown over the camera picture. In WebXR this is the DOM overlay. -->
+    <div id="overlay" hidden>
+      <div id="top">
+        <div id="top-left">
+          <!-- One small bar per need. No numbers: the pet's behaviour tells the story. -->
+          <div id="needs" hidden aria-label="How your pet is doing">
+            <div class="need" data-need="hunger"><i></i><span>🍎</span></div>
+            <div class="need" data-need="energy"><i></i><span>⚡</span></div>
+            <div class="need" data-need="fun"><i></i><span>🎾</span></div>
+            <div class="need" data-need="affection"><i></i><span>🤍</span></div>
+          </div>
+          <button id="diag" type="button" aria-label="Diagnostics"></button>
+        </div>
+        <div id="top-right">
+          <button id="move" type="button" hidden>Move</button>
+          <button id="exit" type="button">Exit</button>
+        </div>
+      </div>
+      <div id="bottom">
+        <p id="hint" role="status"></p>
+        <div id="actions" hidden>
+          <button id="feed" type="button" aria-label="Feed">🍎</button>
+          <button id="play" type="button" aria-label="Play">🎾</button>
+          <button id="pet" type="button" aria-label="Stroke">🤍</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start screen, and the "your pet isn't here" screen. -->
+    <main id="screen">
+      <h1 id="screen-title"></h1>
+      <p id="screen-text"></p>
+      <button id="begin" type="button" hidden>Tap to begin</button>
+      <p id="screen-detail"></p>
+      <a id="mock-link" href="?mock" hidden>Developer preview (no camera)</a>
+    </main>
+
+  </body>
+</html>
