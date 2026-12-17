@@ -88,6 +88,10 @@ GAME_DATA.tuning = {
     "checkSeconds": 3.5,
     "walkSpeed": 1.7,
     "stopShortDistance": 1.1,
+    "followSeconds": 12,
+    "followSpeed": 2.2,
+    "followGiveUpDistance": 14,
+    "followRerouteSeconds": 0.4,
     "notComingLookSeconds": 1.6,
     "bubbleSeconds": 2.4,
     "lettersPerSecond": 22,
@@ -104,6 +108,7 @@ GAME_DATA.tuning = {
     "waryReplies": ["Stay back!", "I saw that...", "Not likely!", "Nope nope nope."]
   },
   "arrows": {
+    "vanBeyond": 10,
     "calmRange": 12,
     "suspiciousRange": 20,
     "alertRange": 32,
@@ -166,6 +171,12 @@ GAME_DATA.tuning = {
     "investigateSpeed": 1.8,
     "fleeSpeed": 3.2,
     "tellPoliceDistance": 2,
+    "roles": { "comment": "what share of civilians sit on seats / stand at a spot (stallholders and shopkeepers first) instead of walking about", "sitting": 0.25, "standing": 0.3 },
+    "homeMinDistanceFromStart": 12,
+    "moveOnSeconds": [25, 60],
+    "moveOnRange": 30,
+    "idleLookDeg": 28,
+    "idleLookSpeed": 0.5,
     "tellRerouteSeconds": 0.5
   },
   "police": {
@@ -228,6 +239,12 @@ GAME_DATA.tuning = {
     "moon": 0.3,
     "lamp": 1.6,
     "lampReach": 11,
+    "realLamps": 8,
+    "indoorLampPower": 0.5,
+    "lampFadeMetres": 6,
+    "poolSize": 9,
+    "poolOpacity": 0.16,
+    "shadowReach": 34,
     "fogNear": 16,
     "fogFar": 58
   },

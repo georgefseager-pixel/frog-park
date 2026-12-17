@@ -6,6 +6,7 @@ const Police = (() => {
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
 
   function create(scene_, block, tuning) {
+    clear();
     scene = scene_; B = block; T = tuning;
     // the patrol loop: the route's key junctions, joined up by the shortest way between each pair
     const keys = B.policeRoute;

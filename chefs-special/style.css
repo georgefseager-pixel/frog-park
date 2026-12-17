@@ -97,3 +97,5 @@ body.touch #call-hint { display: none; }
   font-family: 'SpeechFont', ui-rounded, 'Arial Rounded MT Bold', sans-serif; font-weight: 800; font-size: 16px; line-height: 1.1; letter-spacing: .03em;
   color: #FFF4E0; -webkit-text-stroke: 4.5px #10131F; paint-order: stroke fill; text-shadow: 0 2px 0 #10131F; }
 .bubble.player { font-size: 18px; }
+
+.arrow.van { background: #BFE8D2; } .arrow.van i::after { border-left-color: #BFE8D2; } .arrow.van b { font: 800 14px 'SpeechFont', sans-serif; }

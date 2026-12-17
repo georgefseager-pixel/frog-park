@@ -17,7 +17,7 @@ const Arrows = (() => {
   }
 
   function show(i, pos, mode, police) {
-    const range = mode === 'alert' ? A.alertRange : mode === 'suspicious' ? A.suspiciousRange : A.calmRange;
+    const range = mode === 'van' ? Infinity : mode === 'alert' ? A.alertRange : mode === 'suspicious' ? A.suspiciousRange : A.calmRange;
     const dx = pos.x - Player.position.x, dz = pos.z - Player.position.z, d = Math.hypot(dx, dz);
     if (d > range || d < 0.01) return i;
     const w = window.innerWidth, h = window.innerHeight, s = GameCamera.toScreen(pos.x, 1, pos.z);
@@ -33,15 +33,18 @@ const Arrows = (() => {
     el.hidden = false;
     el.className = 'arrow ' + mode + (police ? ' police' : '');
     el.style.left = (o.x + ux * t) + 'px'; el.style.top = (o.y + uz * t) + 'px';
-    el.style.opacity = mode === 'calm' ? 0.35 + 0.4 * (1 - d / range) : 1;
+    el.style.opacity = mode === 'van' ? 0.9 : mode === 'calm' ? 0.35 + 0.4 * (1 - d / range) : 1;
     el.firstChild.style.transform = 'rotate(' + Math.atan2(uz, ux) + 'rad)';
-    el.lastChild.textContent = mode === 'alert' ? '!' : mode === 'suspicious' ? '?' : '';
+    el.lastChild.textContent = mode === 'van' ? 'V' : mode === 'alert' ? '!' : mode === 'suspicious' ? '?' : '';
     return i + 1;
   }
 
   function update() {
     let i = 0;
     if (!Night.over) {
+      // the way back to the van, once you've wandered off
+      const v = World.block.van;
+      if (Math.hypot(v.x - Player.position.x, v.z - Player.position.z) > A.vanBeyond) i = show(i, v, 'van', false);
       for (const c of Civilians.all) {
         if (DOWN.includes(c.state)) continue;
         const mode = c.state === 'alerted' ? 'alert' : (c.awareness >= T.perception.suspiciousAt || (!c.friendly && ['suspicious', 'look', 'investigate', 'checkout'].includes(c.state))) ? 'suspicious' : 'calm';
