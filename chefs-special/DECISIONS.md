@@ -116,7 +116,7 @@ Choices made while building that the design document left open. Newest phase las
 
 ## Phase 4
 
-1. **Distraction is a thrown can.** Hold Throw (Q, pad Y, or the on-screen button) to show where it
+1. *(Replaced by calling out, see 24.)* **Distraction is a thrown can.** Hold Throw (Q, pad Y, or the on-screen button) to show where it
    will land, let go to throw. It flies the way the otter is facing, up to 7 m, and stops short of
    walls. Aiming by facing was the simplest scheme that works the same on keys, pad and touch.
 2. **3 cans a night** (`distract.count`). The document gives no number.
@@ -189,6 +189,25 @@ Choices made while building that the design document left open. Newest phase las
     the short tail sharply at its two bones every time the otter turned, which is constant in
     third person. Now: no swing on turns, no lift on dash, only a 3 degree wag. The tail holds
     its modelled shape and follows the hips.
+
+24. **Calling out replaces the throw** (asked for). Press Call (Q / pad Y / Call button): the otter
+    says a random line in a speech bubble with a babbling voice. Animals within 9 m answer with
+    their own bubble, voice pitch (per species) and a small random reaction:
+    - **coming** (hop, spin or bounce): walks over, stands by you for 3.5 s, then goes back;
+    - **not coming** (head shake, turn away or shrug): glances over and carries on;
+    - **creeped out** (startle, shiver or back away): hurries off the other way.
+25. **Who comes.** Each animal gets a random trust (0 to 1) when it arrives. It comes if trust is
+    at least 0.35 plus 0.25 per alarm raised tonight, so about two thirds come on a quiet night
+    and fewer after each alarm. Anyone who has been suspicious of you tonight is creeped out and
+    never comes. The alarm count stands in for the wider "overall suspicion" idea, which is not
+    built yet. All numbers and lines are in `call` in the tuning file.
+26. **Police hear the call** and come to look, like any noise. 5 s between calls. No calling
+    while hidden, carrying, mid-action or chased.
+27. **Spoken words** are plain text above the head (no bubble) in a chunky rounded font, coloured
+    per speaker (the otter butter yellow, each animal its species colour) with a dark outline.
+    The font is Fredoka Bold (open licence), embedded in `lib/fredoka.css`.
+28. **Voice** is made in code: one short blip per letter, pitch nudged by the letter. No recorded
+    or copied sounds.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

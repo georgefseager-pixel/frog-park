@@ -66,8 +66,9 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 
 ## Tools (Phase 4)
 
-- **Throw a can:** hold Q (pad Y, or the Throw button on a phone) to see where it lands, let go
-  to throw. Three a night. Civilians and police within 7 m come over to look.
+- **Call out:** press Q (pad Y, or the Call button on a phone). Trusting animals nearby come
+  over to you; others refuse, and anyone already suspicious of you hurries away. Fewer come after
+  each alarm. Police who hear it come to look.
 - **Stash a body:** while carrying, press Use next to an empty bin or bush. Nobody can see it
   there. Hold Use at the spot to take it back out. You cannot hide in a spot with a body in it,
   and anything still stashed when the night ends is lost.

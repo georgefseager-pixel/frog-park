@@ -42,6 +42,7 @@
   Effects.create(scene, T);
   Actions.create(block, T);
   Tools.create(scene, T);
+  Speech.create(T);
   Arrows.create(T);
   Night.create(D, () => reset());
   const camera = GameCamera.create(T);
@@ -60,6 +61,7 @@
     Effects.reset();
     Perception.reset();
     Tools.reset();
+    Speech.reset();
     Night.start();
     GameCamera.snapTo(Player.position, Math.PI);
   }
@@ -104,6 +106,7 @@
     Hud.stamina(Player.staminaFraction, Player.tired);
     Hud.hidden(Player.hidden, Player.hideSeen);
     Arrows.update();
+    Speech.update(realDt);
     Night.hud();
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));
@@ -124,5 +127,5 @@
   }
   requestAnimationFrame(frame);
 
-  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, tuning: T, block };   // for testing from the console
+  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, Speech, tuning: T, block };   // for testing from the console
 })();

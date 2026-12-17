@@ -79,13 +79,29 @@ GAME_DATA.tuning = {
     "durationSeconds": 2.5,
     "range": 1.3
   },
-  "distract": {
-    "count": 3,
-    "throwDistance": 7,
-    "flightSeconds": 0.55,
-    "arcHeight": 2.2,
-    "noiseRadius": 7,
-    "checkSeconds": 3
+  "call": {
+    "comment": "Calling out. Each animal has a trust from 0 to 1, set when it arrives. It comes over if its trust is at least ignoreBelow plus suspicionPerAlarm for every alarm raised tonight. One that has been suspicious of you tonight never comes.",
+    "radius": 9,
+    "cooldownSeconds": 5,
+    "ignoreBelow": 0.35,
+    "suspicionPerAlarm": 0.25,
+    "checkSeconds": 3.5,
+    "walkSpeed": 1.7,
+    "stopShortDistance": 1.1,
+    "notComingLookSeconds": 1.6,
+    "bubbleSeconds": 2.4,
+    "lettersPerSecond": 22,
+    "voicePitch": 520,
+    "playerColour": "#FFE79A",
+    "lines": ["Psst! Free samples!", "Cooee! Over here!", "Yoo-hoo! Come try this!", "Hello! Got a minute?", "Fresh from the oven!", "Come and have a taste!"],
+    "comingReplies": ["Ooh! Coming!", "For me?", "Yes please!", "Oh! Hello!"],
+    "notComingReplies": ["No thanks.", "Not hungry.", "Hmm. No.", "Busy!"],
+    "reactionSeconds": 0.9,
+    "leaveSpeed": 2.4,
+    "comingReactions": ["hop", "spin", "bounce"],
+    "notComingReactions": ["shake", "turnaway", "shrug"],
+    "waryReactions": ["startle", "shiver", "backaway"],
+    "waryReplies": ["Stay back!", "I saw that...", "Not likely!", "Nope nope nope."]
   },
   "arrows": {
     "calmRange": 12,

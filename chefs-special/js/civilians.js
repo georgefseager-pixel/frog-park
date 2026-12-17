@@ -68,7 +68,7 @@ const Civilians = (() => {
       const id = pick(speciesIds), species = speciesList.find(s => s.id === id);
       const at = nodes[i % nodes.length], node = B.walkNodes[at];
       const c = Object.assign(build(species, pick(T.civilian.clothingColours)), {
-        species, state: 'walk', from: at, to: pick(node.next), facing: rand(0, Math.PI * 2), timer: 0, flopT: 0, shake: 0, route: null, n: i + 1
+        species, state: 'walk', from: at, to: pick(node.next), facing: rand(0, Math.PI * 2), timer: 0, flopT: 0, shake: 0, route: null, n: i + 1, trust: Math.random(), wary: false
       });
       c.group.position.set(node.x, 0, node.z);
       scene.add(c.group);
@@ -77,8 +77,19 @@ const Civilians = (() => {
     }
   }
 
+  // creeped out: hurry to whichever nearby junction is furthest from where the otter called
+  function leave(c) {
+    const pos = c.group.position, here = Nav.nearestNode(pos.x, pos.z), from = c.leaveFrom;
+    let best = here, bestD = -1;
+    for (const id of [here].concat(B.walkNodes[here].next)) { const n = B.walkNodes[id], d = Math.hypot(n.x - from.x, n.z - from.z); if (d > bestD) { best = id; bestD = d; } }
+    c.route = Nav.routeToNode(pos.x, pos.z, best);
+    c.backTo = best; c.state = 'returning'; c.hurry = true; c.leaveFrom = null;
+  }
+
   // go back to wandering: walk to the nearest junction, then carry on as before
   function goBack(c) {
+    if (c.leaveFrom) return leave(c);
+    c.hurry = false;
     const pos = c.group.position, node = Nav.nearestNode(pos.x, pos.z);
     c.route = [{ x: B.walkNodes[node].x, z: B.walkNodes[node].z, node }];
     c.backTo = node;
@@ -99,9 +110,27 @@ const Civilians = (() => {
     Night.noteAlerted(c);
   }
 
+  // The otter called out. Will this one come over? Returns 'coming', 'no', 'wary', or null if it's in no state to answer.
+  function hearCall(c, x, z, heat) {
+    if (!['walk', 'pause', 'returning', 'look', 'checkout'].includes(c.state)) return null;
+    const pos = c.group.position;
+    const act = list => { c.reaction = pick(list); c.reactT = 0; };
+    if (c.wary || c.awareness >= T.perception.suspiciousAt) {
+      // creeped out: a start, then hurry off the other way
+      act(T.call.waryReactions);
+      c.state = 'look'; c.source = { x, z }; c.timer = T.call.notComingLookSeconds; c.leaveFrom = { x, z };
+      return 'wary';
+    }
+    if (c.trust < T.call.ignoreBelow + heat * T.call.suspicionPerAlarm) { c.state = 'look'; c.source = { x, z }; c.timer = T.call.notComingLookSeconds; c.friendly = true; act(T.call.notComingReactions); return 'no'; }
+    c.state = 'checkout'; c.source = { x, z, call: true }; c.friendly = true; act(T.call.comingReactions);
+    c.route = Nav.routeTo(pos.x, pos.z, x, z);
+    return 'coming';
+  }
+
   // an unaware civilian notices something
   function react(c, ev) {
     const pos = c.group.position;
+    c.friendly = false;
     if (ev.kind === 'stain') { c.state = 'investigate'; c.target = ev; c.route = Nav.routeTo(pos.x, pos.z, ev.x, ev.z); }
     else if (ev.kind === 'noise' && ev.pull) { c.state = 'checkout'; c.source = ev; c.route = Nav.routeTo(pos.x, pos.z, ev.x, ev.z); }
     else if (ev.kind === 'noise') { c.state = 'look'; c.source = ev; c.timer = T.civilian.lookSeconds; }
@@ -155,14 +184,15 @@ const Civilians = (() => {
       } else if (c.state === 'checkout') {
         // wander over to see what that noise was, have a look, then go back
         pos.y = 0;
-        if (Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.source.x, pos.z - c.source.z) < 0.9) { c.route = null; c.state = 'look'; c.timer = T.distract.checkSeconds; }
+        const called = c.source.call, near = called ? T.call.stopShortDistance : 0.9;
+        if (Nav.follow(c, dt, called ? T.call.walkSpeed : cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.source.x, pos.z - c.source.z) < near) { c.route = null; c.state = 'look'; c.timer = T.call.checkSeconds; }
       } else if (c.state === 'investigate') {
         // walk over to the stain. Getting there settles it.
         const there = Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.target.x, pos.z - c.target.z) < 1.1;
         if (c.target.stain && c.target.stain.gone) { c.awareness = 0; goBack(c); }   // it's been cleaned up: nothing to see
         else if (there) alert(c, c.target);
       } else if (c.state === 'returning') {
-        if (Nav.follow(c, dt, cv.walkSpeed, turnSpeed)) { c.from = c.backTo; c.to = pick(B.walkNodes[c.backTo].next); c.state = 'walk'; }
+        if (Nav.follow(c, dt, c.hurry ? T.call.leaveSpeed : cv.walkSpeed, turnSpeed)) { c.hurry = false; c.from = c.backTo; c.to = pick(B.walkNodes[c.backTo].next); c.state = 'walk'; }
       } else if (c.state === 'alerted') {
         pos.y = Math.abs(Math.sin(performance.now() / 70 + c.n)) * 0.09;   // a panicky run
         if (!c.alarmed) {
@@ -199,10 +229,28 @@ const Civilians = (() => {
       }
       if (c.state !== 'grabbed') c.group.rotation.z = 0;
       c.group.rotation.y = c.facing;
+      // a little reaction to being called: hop, spin, shake the head, shiver...
+      if (c.reaction && UP.includes(c.state) && c.state !== 'grabbed') {
+        c.reactT += dt / T.call.reactionSeconds;
+        const k = Math.min(1, c.reactT), arc = Math.sin(k * Math.PI), g = c.group;
+        pos.y = 0;
+        if (c.reaction === 'hop') pos.y = arc * 0.35;
+        else if (c.reaction === 'bounce') pos.y = Math.abs(Math.sin(k * Math.PI * 3)) * 0.16;
+        else if (c.reaction === 'spin') { g.rotation.y += k * Math.PI * 2; pos.y = arc * 0.12; }
+        else if (c.reaction === 'shake') g.rotation.y += Math.sin(k * Math.PI * 5) * 0.45 * (1 - k);
+        else if (c.reaction === 'turnaway') g.rotation.y += arc * 1.3;
+        else if (c.reaction === 'shrug') { g.scale.y = 1 - arc * 0.12; g.rotation.z = Math.sin(k * Math.PI * 2) * 0.1; }
+        else if (c.reaction === 'startle') { pos.y = Math.sin(Math.min(1, k * 2.5) * Math.PI) * 0.3; g.rotation.x = -arc * 0.25; }
+        else if (c.reaction === 'shiver') g.rotation.z = Math.sin(k * 60) * 0.08 * (1 - k);
+        else if (c.reaction === 'backaway') { g.rotation.x = -arc * 0.3; pos.x -= Math.sin(c.facing) * dt * 0.8 * (1 - k); pos.z -= Math.cos(c.facing) * dt * 0.8 * (1 - k); }
+        if (k >= 1) { c.reaction = null; g.scale.y = 1; g.rotation.x = 0; pos.y = 0; }
+      }
 
       const mode = !UP.includes(c.state) || c.state === 'grabbed' || c.state === 'stunned' ? 'off'
         : c.state === 'alerted' ? 'alert'
-        : c.awareness >= T.perception.suspiciousAt || c.state === 'suspicious' || c.state === 'investigate' || c.state === 'look' || c.state === 'checkout' ? 'suspicious' : 'calm';
+        : c.awareness >= T.perception.suspiciousAt || c.state === 'suspicious' || (!c.friendly && (c.state === 'investigate' || c.state === 'look' || c.state === 'checkout')) || c.state === 'investigate' ? 'suspicious' : 'calm';
+      if (c.awareness >= T.perception.suspiciousAt) { c.wary = true; c.friendly = false; }   // once suspicious of you, no longer trusting tonight
+      if (c.state === 'walk' || c.state === 'pause') c.friendly = false;
       Perception.draw(c, mode);
       if (UP.includes(c.state)) Debug.line(c.species.name.toLowerCase() + ' ' + c.n, c.awareness.toFixed(2) + ' ' + c.state);
     }
@@ -246,7 +294,7 @@ const Civilians = (() => {
   const unstash = c => { c.state = 'carried'; c.group.visible = true; };
 
   return {
-    create, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store, stash, unstash,
+    create, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store, stash, unstash, hearCall,
     takeable: UP,
     count: state => list.filter(c => !state || c.state === state).length,
     get all() { return list; },
