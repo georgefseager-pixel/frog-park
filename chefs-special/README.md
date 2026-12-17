@@ -1,9 +1,9 @@
 # Chef's Special (working title)
 
-A cute 3D restaurant sim with a dark secret. Built one phase at a time from the game design
+A cute 3D tofu-restaurant sim with a dark secret. Built one phase at a time from the game design
 document; choices made along the way are in `DECISIONS.md`.
 
-**Current phase: 5 (procedural city blocks).** Phases 0 to 4 are done.
+**Current phase: 6 (day mode).** Phases 0 to 5 are done.
 
 ## How to run it
 Double-click `index.html`. No internet needed.
@@ -17,8 +17,41 @@ Double-click `index.html`. No internet needed.
 | Zoom in / out | Mouse wheel | | Pinch with two fingers on the right side |
 | Show / hide debug panel | F1 | | Debug button |
 | Freeze AI (civilians stop walking) | F2 | | |
-| End the night now (debug) | N | | |
+| End the night / close the restaurant now (debug) | N | | End button |
 | New night (and a new city) | R | | Reset button |
+| Wipe the save (debug) | K | | |
+
+## The loop
+Night → day → night. The game opens on a night. Whatever you drive home with goes in the pantry;
+press **Open the restaurant** on the results card and the day begins. When the day is done, press
+**Head out tonight**. Money, the pantry and the day count are saved in the browser (K wipes them).
+
+## The day (Phase 6)
+You run a **tofu restaurant**. Tofu never runs out, so every order can always be cooked. But each
+dish has one or two **flavour slots**, and filling them from the pantry (Sweet from rabbit, Rich
+from duck, Mild from sheep, Gamey from fox, Savoury from pig, Zesty from frog) turns it into a
+**Chef's Special**, which is what customers really pay and tip for.
+
+- Customers walk in, sit down and order. Their order appears as a ticket on the left with a
+  patience bar. ★ marks a full Chef's Special; a dashed "tofu" chip is a slot you have nothing for.
+- Click or tap a ticket to cook it. Three quick steps:
+  - **Chop:** tap (or Space) as the knife crosses the bright mark, five times.
+  - **Stir:** go round and round the pot at a steady pace (drag, or roll W A S D / the stick).
+  - **Plate up:** drag each piece on to its outline.
+- How well you do sets the price (and the stars). A good Chef's Special served quickly earns a tip;
+  plain tofu never does.
+- A customer whose patience runs out walks off. Their patience stops while you cook their dish.
+- The doors are open for three and a half minutes; the day ends when the last customer has gone.
+  **Close early** shuts the doors now.
+- The panel at the bottom right shows the pantry and which dishes can be Chef's Specials today.
+
+The restaurant is one building from the start: a kitchen along the back (chopping board, stove,
+pantry, the pass) and a dining room with three tables. The pale outlines on the floor are empty
+slots for four more tables and two more pieces of kitchen equipment (Phase 7).
+
+For testing: add `?day` to the address to open straight into a day with a sample pantry. N closes
+up (or ends the night), K wipes the save. Dishes are in `data/dishes.js`, the building in
+`data/restaurant.js`, and every day-mode number in the `day` block of `data/tuning.js`.
 
 ## The city (Phase 5)
 Every night is a new city block, made up from a seed number (shown in the debug panel). It is a
@@ -114,7 +147,7 @@ left side of the screen.
 
 ## Folders
 - `data/`: every tuning number (`tuning.js`), the city generator's settings (`generator.js`), species, upgrades, districts. Change a value and refresh.
-- `js/`: one small file per system (`input`, `player`, `world`, `blockgen`, `nav`, `perception`, `hiding`, `civilians`, `police`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
+- `js/`: one small file per system (`input`, `save`, `player`, `world`, `blockgen`, `restaurant`, `orders`, `minigames`, `day`, `nav`, `perception`, `hiding`, `civilians`, `police`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
 - `lib/`: Three.js.
 - `models/`: the otter and its animations (`.glb`, plus the `.js` copies the game loads).
 - `art/`: `style_anchor.png` and concept images. `prompts/`: the exact prompts used.

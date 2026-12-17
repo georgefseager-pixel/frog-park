@@ -42,7 +42,11 @@ const Perception = (() => {
     agent.iconHeight = v.height + 0.75;
     scene.add(agent.cone, agent.icon);
   }
-  function detach(agent) { scene.remove(agent.cone, agent.icon); }
+  function detach(agent) {
+    if (agent.cone) { agent.cone.geometry.dispose(); agent.cone.material.dispose(); }
+    if (agent.icon) agent.icon.material.dispose();   // (the icon pictures and sprite shape are shared, so they stay)
+    scene.remove(agent.cone, agent.icon);
+  }
 
   function canSee(agent, x, z, range) {
     const pos = agent.group.position, dx = x - pos.x, dz = z - pos.z, d = Math.hypot(dx, dz);

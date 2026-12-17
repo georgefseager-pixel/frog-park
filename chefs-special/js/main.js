@@ -3,7 +3,7 @@
   const fail = msg => { const e = document.getElementById('error'); e.textContent = msg; e.hidden = false; };
   if (!window.THREE) return fail("Couldn't load lib/three.min.js. Is the lib folder next to index.html?");
   const D = window.GAME_DATA || {};
-  for (const name of ['tuning', 'species', 'upgrades', 'districts', 'block', 'generator']) {
+  for (const name of ['tuning', 'species', 'upgrades', 'districts', 'block', 'generator', 'dishes', 'restaurant']) {
     if (!D[name]) return fail('Data file missing or broken: data/' + name + '.js');
   }
   const T = D.tuning, pal = T.palette, G = D.generator;
@@ -26,7 +26,8 @@
   scene.fog = new THREE.Fog('#141A30', T.lighting.fogNear, T.lighting.fogFar);   // the far end of the street fades into the night
 
   // night look: lavender ambient, one soft moon light, warm lamp pools (the lamps are in world.js)
-  scene.add(new THREE.HemisphereLight(pal.lavender, pal.nightNavy, T.lighting.ambient));
+  const hemi = new THREE.HemisphereLight(pal.lavender, pal.nightNavy, T.lighting.ambient);
+  scene.add(hemi);
   const moon = new THREE.DirectionalLight(pal.cream, T.lighting.moon);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
@@ -43,7 +44,10 @@
   Tools.create(scene, T);
   Speech.create(T);
   Arrows.create(T);
-  Night.create(D, () => reset());
+  Night.create(D, () => startDay());
+  Orders.create(scene, D);
+  Minigames.create(T);
+  Day.create(D, () => reset());
   const camera = GameCamera.create(T);
 
   // a new block: made up from a seed, built, and its walking routes joined up
@@ -60,7 +64,7 @@
     Object.assign(startAt, block.playerStart);
     game.block = block;
   }
-  const game = window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, Speech, BlockGen, scene, renderer, tuning: T, block: null };   // for testing from the console
+  const game = window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, Speech, BlockGen, Save, Day, Orders, Minigames, Restaurant, startDay, scene, renderer, tuning: T, block: null };   // for testing from the console
 
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -69,6 +73,12 @@
 
   // start a fresh night: new civilians, clean streets, full timer
   function reset() {
+    Day.stop();
+    mode = 'night';
+    document.body.classList.remove('day');
+    Input.paused = false;
+    Player.busy = false; Player.doing = null;
+    light(false);
     newBlock();
     Hiding.reset();
     Player.reset();
@@ -80,7 +90,35 @@
     Night.start();
     GameCamera.snapTo(Player.position, Math.PI);
   }
+  // night and day look: dark and foggy with lamp pools, or bright and clear
+  function light(day) {
+    const L = T.lighting, Y = T.day.lighting, sky = day ? Y.sky : '#141A30';
+    scene.background.set(sky); scene.fog.color.set(sky);
+    scene.fog.near = day ? Y.fogNear : L.fogNear; scene.fog.far = day ? Y.fogFar : L.fogFar;
+    hemi.intensity = day ? Y.ambient : L.ambient; hemi.color.set(day ? '#FFFFFF' : pal.lavender); hemi.groundColor.set(day ? pal.cream : pal.nightNavy);
+    moon.intensity = day ? Y.sun : L.moon;
+  }
+  // the day at the restaurant: the night's haul is in the pantry
+  function startDay() {
+    mode = 'day';
+    document.body.classList.add('day');
+    Input.paused = true;
+    document.getElementById('results').hidden = true;
+    Civilians.clear(); Police.spawn(0);
+    Effects.reset(); Perception.reset(); Tools.reset(); Speech.reset(); Hiding.reset();
+    block = Restaurant.block(D.restaurant);
+    World.build(block);
+    Hiding.build(block);
+    Civilians.setBlock({ walkNodes: {}, walkEdges: [] });
+    Object.assign(startAt, block.playerStart);
+    Player.reset(); Player.busy = true;
+    light(true);
+    game.block = block;
+    Day.start();
+  }
+  let mode = 'night';
   reset();
+  if (query.has('day')) { if (!Save.totalStock()) for (const id in T.day.debugStock) Save.addStock(id, T.day.debugStock[id]); startDay(); }   // testing: ?day opens straight into a day
   game.city = seed => { forcedSeed = seed; reset(); forcedSeed = null; };   // console: __game.city(123) builds that city
 
   let last = performance.now(), dashNoise = 0;
@@ -90,9 +128,36 @@
     const dt = realDt * Effects.timeScale();   // the take effect briefly slows time
 
     Debug.update(realDt, reset);
+    if (Input.wasPressed('KeyK')) { Save.wipe(); reset(); }   // debug: wipe the save and start again
+    if (mode === 'day') {
+      // the restaurant: no sneaking, just the day's business and a fixed view into the building
+      if (Input.wasPressed('KeyN')) Day.endNow();
+      Day.update(realDt);
+      Player.update(realDt);
+      Perception.update(realDt);
+      Effects.update(realDt);
+      Effects.tension(0, realDt);
+      const C = D.restaurant.camera, back = Math.max(1, C.fitAspect / camera.aspect);
+      camera.position.set(C.lookX + (C.x - C.lookX) * back, C.lookY + (C.y - C.lookY) * back, C.lookZ + (C.z - C.lookZ) * back);
+      camera.lookAt(C.lookX, C.lookY, C.lookZ);
+      if (camera.fov !== C.fovDeg) { camera.fov = C.fovDeg; camera.updateProjectionMatrix(); }
+      camera.updateMatrixWorld();
+      World.updateSeeThrough(realDt, camera.position, Player.position);
+      World.updateLights(Player.position);
+      moon.position.set(-12, 26, 10); moon.target.position.set(0, 0, 0);
+      Speech.update(realDt);
+      Debug.line('mode', 'day ' + Save.day + ', ' + Day.state + ', ' + Orders.present + ' customers');
+      Debug.line('pantry', D.species.map(s => s.flavour + ' ' + Save.stockOf(s.id)).join(', '));
+      Debug.line('keys', 'N close up, R new night, K wipe save');
+      Debug.render();
+      renderer.render(scene, camera);
+      Input.endFrame();
+      requestAnimationFrame(frame);
+      return;
+    }
     if (Input.wasPressed('KeyN')) Night.end('timer');   // debug: end the night now
     if (Night.over) {
-      if (Input.wasPressed('Enter')) reset();
+      if (Input.wasPressed('Enter')) startDay();
       if (document.pointerLockElement) document.exitPointerLock();   // give the mouse back for the results screen
     } else {
       Night.update(dt);
@@ -139,7 +204,8 @@
     Debug.line('stains', String(Effects.stains.length));
     Debug.line('camera', GameCamera.distance.toFixed(1) + ' m back, tension ' + tension.toFixed(2));
     Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
-    Debug.line('keys', 'N end night, R new night + city');
+    Debug.line('pantry', D.species.map(s => s.flavour + ' ' + Save.stockOf(s.id)).join(', ') + ' | ' + Save.money + ' coins');
+    Debug.line('keys', 'N end night, R new night + city, K wipe save');
     Debug.render();
 
     renderer.render(scene, camera);

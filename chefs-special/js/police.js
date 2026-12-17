@@ -30,7 +30,7 @@ const Police = (() => {
   }
 
   function clear() {
-    for (const c of list) { scene.remove(c.group); Perception.detach(c); }
+    for (const c of list) { c.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); scene.remove(c.group); Perception.detach(c); }
     list = [];
   }
 

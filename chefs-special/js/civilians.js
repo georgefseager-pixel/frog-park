@@ -61,7 +61,7 @@ const Civilians = (() => {
   }
 
   function clear() {
-    for (const c of list) { scene.remove(c.group); Perception.detach(c); }
+    for (const c of list) { c.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); scene.remove(c.group); Perception.detach(c); }
     list = [];
   }
 
@@ -358,7 +358,7 @@ const Civilians = (() => {
   const unstash = c => { c.state = 'carried'; c.group.visible = true; };
 
   return {
-    create, setBlock, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store, stash, unstash, hearCall,
+    create, setBlock, spawn, update, model: build, clear, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store, stash, unstash, hearCall,
     takeable: UP,
     count: state => list.filter(c => !state || c.state === state).length,
     get all() { return list; },

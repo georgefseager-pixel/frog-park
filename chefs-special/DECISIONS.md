@@ -253,5 +253,41 @@ Choices made while building that the design document left open. Newest phase las
     back. It gives up early if the otter hides or gets more than 14 m ahead. Numbers are in
     `call` in the tuning file.
 
+## Phase 6: day mode
+1. **A tofu restaurant** (your call, made during this phase). Tofu is the default ingredient and
+   never runs out, so every dish can always be cooked. This replaces the document's "no stock
+   means no dish". Each dish has one or two flavour slots; a slot filled from the pantry uses
+   one unit of that species. All slots filled makes it a "Chef's Special".
+2. **What meat is worth.** Plain tofu sells for 3 or 4 coins, a full Chef's Special for 14 (one
+   flavour) or 32 (two). Half-filled two-flavour dishes sit half way. Only dishes with at least
+   one real flavour earn tips. First guesses; all in `data/dishes.js` and `day` in the tuning.
+3. **Stock is promised when the order is made**, so the ticket shows exactly what the dish will
+   be, and used when it is served. If the customer walks out, it goes back.
+4. **Customers lean towards what you can make special** (3× per fillable slot), so a night's haul
+   shows up clearly in the day's orders.
+5. **Leftover stock keeps** from day to day. No spoilage.
+6. **The game opens on a night**, because the pantry starts empty and a first day of plain tofu
+   would be a dull opener. Getting caught means a plain-tofu day, not a closed one.
+7. **You don't walk about in the day.** You look into the building from a fixed camera and click
+   tickets; the otter trots between the chopping board, stove and pass by itself. The simplest
+   thing that makes the day playable, as the document asks ("keep it small").
+8. **One dish at a time**, all three minigames for every dish, in the same order. Other
+   customers' patience keeps running while you cook.
+9. **Minigame rules:** chop = five timed taps on a moving knife that speeds up; stir = 4 s of
+   stirring at a steady pace, scored on how long it took you to get them; plate = drag 3 or 4
+   pieces to outlines, scored on accuracy and speed. Quality is the plain average of the three.
+10. **Price** = dish price × (45% + 55% × quality). **Tip** = 35% × quality × patience left, when
+    quality is 70% or better.
+11. **The day is 3:30 of open doors** plus however long the last customers take. Three starting
+    tables, one seat each; four empty table slots and two empty equipment slots are marked on
+    the floor for Phase 7.
+12. **Stir and plate need a pointer** (mouse or touch); stir also works by rolling the movement
+    keys or a stick. Plate has no controller version yet.
+13. **Save data** (money, pantry, day count) lives in the browser's local storage. K wipes it.
+14. **Money can't be spent yet.** Upgrades are Phase 7.
+15. **Customers are random animals of the same six species.** Nobody remarks on it.
+16. **Fixed along the way:** the results-card button didn't respond to taps on a phone (it now
+    does), and shapes from previous nights' animals were never freed (now they are).
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
