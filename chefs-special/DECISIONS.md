@@ -31,8 +31,9 @@ Choices made while building that the design document left open. Newest phase las
 10. **Touch controls** (not in the document) so the game can be playtested on a phone: drag a
     thumb anywhere for a joystick, plus on-screen Debug / Freeze AI / Reset buttons.
 11. **Otter model brought in early** (the document saves art for Phase 8) because it was asked
-    for to judge the style anchor in game. Made with Meshy image-to-3D from otter B. It is not
-    rigged, so it waddles as one solid piece. The capsule remains as the fallback: set
+    for to judge the style anchor in game. Made with Meshy image-to-3D from otter B. It was then
+    rigged with Meshy's auto-rig (a standard two-legged skeleton) and uses Meshy's stock walk and
+    idle animations, blended by speed; a run animation is saved for dash in Phase 1. The capsule remains as the fallback: set
     `player.model` to `""` in `data/tuning.js`.
 12. **Models are stored twice:** the `.glb` and a generated `.js` copy the game loads, for the
     same double-click reason as the data files.

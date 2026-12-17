@@ -6,7 +6,12 @@
     "reference": null,
     "image_source": "art/style_anchor.png",
     "model": "models/player_otter.glb",
-    "status": "awaiting approval (style anchor); model is unrigged, first pass",
-    "model_source": "Meshy image-to-3D, a-pose, symmetry on, 12k target faces, PBR; textures shrunk to 1024 px WebP"
+    "status": "awaiting approval (style anchor); rigged",
+    "model_source": "Meshy image-to-3D (a-pose, symmetry on, 12k target faces, PBR), then Meshy auto-rig (24-bone biped) with its stock walk, run and idle animations; textures shrunk to 1024 px WebP",
+    "animations": {
+      "walk": "inside models/player_otter.glb",
+      "idle": "models/player_otter_idle.glb",
+      "run": "models/player_otter_run.glb (not used yet; for dash in Phase 1)"
+    }
   }
 ]

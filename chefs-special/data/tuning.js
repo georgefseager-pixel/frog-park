@@ -20,6 +20,9 @@ GAME_DATA.tuning = {
     "model": "player_otter",
     "modelHeight": 1.5,
     "modelTurnDeg": 0,
+    "idleAnimation": "player_otter_idle",
+    "walkAnimationSpeed": 1.0,
+    "animationBlendSeconds": 0.15,
     "waddleStepsPerSecond": 3.2,
     "waddleBobHeight": 0.07,
     "waddleTiltDeg": 7
