@@ -27,6 +27,8 @@ Choices made while building that the design document left open. Newest phase las
 9. **Image model:** `gpt-image-2.6-sunburst`, 1024 × 1024, high quality. Two otter candidates
    are in `art/concepts/`; candidate B is provisionally saved as `art/style_anchor.png`,
    **awaiting approval**.
+10. **Touch controls** (not in the document) so the game can be playtested on a phone: drag a
+    thumb anywhere for a joystick, plus on-screen Debug / Freeze AI / Reset buttons.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

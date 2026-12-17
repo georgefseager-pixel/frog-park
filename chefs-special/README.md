@@ -15,6 +15,8 @@ Double-click `index.html`. No internet needed.
 | Freeze AI (nothing to freeze yet) | F2 | |
 | Reset | R | |
 
+On a phone: drag a thumb anywhere to move; Debug, Freeze AI and Reset are buttons in the corner.
+
 ## Folders
 - `data/`: every tuning number (`tuning.js`), species, upgrades, districts. Change a value and refresh.
 - `js/`: one small file per system (`input`, `player`, `camera`, `debug`, `main`).

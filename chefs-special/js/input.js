@@ -11,6 +11,32 @@ const Input = (() => {
   window.addEventListener('keyup', e => down.delete(e.code));
   window.addEventListener('blur', () => down.clear());
 
+  // Touch: put a thumb down anywhere and drag. A joystick appears under it.
+  const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+  const STICK_RADIUS = 60;   // pixels of drag for full speed
+  const base = document.getElementById('stick'), knob = document.getElementById('stick-knob');
+  window.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || stick.id !== null || e.target.closest('button')) return;
+    document.body.classList.add('touch');
+    stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
+    base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px';
+    knob.style.transform = 'translate(-50%, -50%)';
+    base.hidden = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerId !== stick.id) return;
+    let dx = (e.clientX - stick.ox) / STICK_RADIUS, dy = (e.clientY - stick.oy) / STICK_RADIUS;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) { dx /= len; dy /= len; }
+    stick.x = dx; stick.y = -dy;
+    knob.style.transform = 'translate(calc(-50% + ' + dx * STICK_RADIUS + 'px), calc(-50% + ' + dy * STICK_RADIUS + 'px))';
+  });
+  const endTouch = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; base.hidden = true; } };
+  window.addEventListener('pointerup', endTouch);
+  window.addEventListener('pointercancel', endTouch);
+  // on-screen buttons stand in for keys: <button data-key="KeyR">
+  document.querySelectorAll('button[data-key]').forEach(b => b.addEventListener('click', () => { pressed.add(b.dataset.key); b.blur(); }));
+
   // Movement as x (right) and y (up the screen), length 0 to 1.
   function move() {
     let x = 0, y = 0;
@@ -28,6 +54,7 @@ const Input = (() => {
       if (pad.buttons[12] && pad.buttons[12].pressed) y += 1;
       if (pad.buttons[13] && pad.buttons[13].pressed) y -= 1;
     }
+    x += stick.x; y += stick.y;
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     return { x, y };

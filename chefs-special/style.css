@@ -7,3 +7,15 @@ canvas { display: block; }
 #debug { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 10px 12px; background: rgba(20, 26, 46, .8); border: 2px solid #CDB8F0; border-radius: 10px; font: 12px/1.5 Consolas, Menlo, monospace; color: #FFF4E0; pointer-events: none; min-width: 230px; }
 #error { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 30px; text-align: center; font-size: 18px; background: #2B3556; }
 #error[hidden] { display: none; }
+
+/* touch controls */
+html, body { touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+#stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid rgba(205, 184, 240, .7); background: rgba(205, 184, 240, .15); pointer-events: none; }
+#stick[hidden] { display: none; }
+#stick-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 244, 224, .85); transform: translate(-50%, -50%); }
+#touch-buttons { position: fixed; right: 12px; bottom: 12px; display: none; gap: 8px; }
+body.touch #touch-buttons { display: flex; }
+@media (pointer: coarse) { #touch-buttons { display: flex; } }
+#touch-buttons button { font: inherit; font-size: 14px; padding: 10px 14px; border-radius: 10px; border: 2px solid #CDB8F0; background: rgba(20, 26, 46, .8); color: #FFF4E0; }
+@media (pointer: coarse) { #debug { bottom: 68px; } }
+body.touch #debug { bottom: 68px; }
