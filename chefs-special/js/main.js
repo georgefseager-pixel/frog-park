@@ -34,7 +34,10 @@
   World.create(scene, block, T);
   Hiding.create(scene, block, T);
   Player.create(scene, T, block.playerStart);
+  Nav.create(block);
+  Perception.create(scene, T);
   Civilians.create(scene, block, T, D.species);
+  Police.create(scene, block, T);
   Effects.create(scene, T);
   Actions.create(block, T);
   Night.create(D, () => reset());
@@ -52,12 +55,13 @@
     Player.reset();
     Actions.reset();
     Effects.reset();
+    Perception.reset();
     Night.start();
     GameCamera.snapTo(Player.position);
   }
   reset();
 
-  let last = performance.now();
+  let last = performance.now(), dashNoise = 0;
   function frame(now) {
     const realDt = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
@@ -72,8 +76,14 @@
       Actions.update(dt);
       Hiding.update(dt);
       Player.update(dt);
+      // dashing is noisy: a pulse of noise every so often while it lasts
+      dashNoise = Player.dashing ? dashNoise - dt : 0;
+      if (Player.dashing && dashNoise <= 0) { Perception.noise(Player.position.x, Player.position.z, T.perception.dashNoiseRadius); dashNoise = T.perception.dashNoiseEverySeconds; }
       Civilians.update(dt);
+      Police.update(dt);
+      Perception.endFrame();
     }
+    Perception.update(realDt);
     Effects.update(realDt);
     GameCamera.update(realDt, Player.position);
     const seeThrough = World.updateSeeThrough(realDt, camera.position, Player.position);
@@ -86,7 +96,8 @@
     Debug.line('speed', Player.speed.toFixed(2) + ' m/s' + (Player.dashing ? ' DASH' : '') + (Player.carrying ? ' CARRY' : ''));
     Debug.line('stamina', (Player.staminaFraction * 100).toFixed(0) + '%' + (Player.tired ? ' tired' : ''));
     Debug.line('hidden', Player.hidden ? 'yes (' + Hiding.current.type + ')' : 'no');
-    Debug.line('civilians', Civilians.alive() + ' walking, ' + Civilians.count('body') + ' on ground');
+    Debug.line('civilians', Civilians.alive() + ' up, ' + Civilians.count('body') + ' on ground, ' + Civilians.count('gone') + ' fled');
+    Debug.line('heat', Night.heat + (Police.chasing ? ' CHASED' : ''));
     Debug.line('stains', String(Effects.stains.length));
     Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
     Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
@@ -99,5 +110,5 @@
   }
   requestAnimationFrame(frame);
 
-  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, tuning: T, block };   // for testing from the console
+  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, tuning: T, block };   // for testing from the console
 })();

@@ -15,6 +15,13 @@ const Hud = (() => {
     timerEl.classList.toggle('hurry', hurry);
     haulEl.textContent = 'In the van: ' + inVan + ' / ' + total;
   }
+  const heatEl = document.getElementById('heat'), chasedEl = document.getElementById('chased'), msgEl = document.getElementById('message');
+  function danger(heat, chased, message) {
+    heatEl.textContent = heat ? 'Alarms: ' + heat : '';
+    chasedEl.hidden = !chased;
+    msgEl.textContent = message;
+    msgEl.hidden = !message;
+  }
   function prompt(text, buttonLabel, hold) {
     promptEl.textContent = text;
     promptEl.classList.toggle('hold', !!hold);
@@ -24,5 +31,5 @@ const Hud = (() => {
   }
   function hidden(isHidden) { hiddenEl.hidden = !isHidden; }
 
-  return { stamina, prompt, hidden, night };
+  return { stamina, prompt, hidden, night, danger };
 })();

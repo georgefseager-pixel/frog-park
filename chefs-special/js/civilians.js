@@ -1,19 +1,18 @@
-// Civilians: greybox animals that wander the block's walking routes, pause at points of interest,
-// and can be grabbed, knocked out (they flop over as a body), carried and put in the van.
+// Civilians: greybox animals that wander the block's walking routes and pause at points of interest.
+// They sense through Perception. Unaware -> Suspicious (stop and stare, or go and look at a stain)
+// -> Alerted (run for the nearest way out and raise the alarm a few seconds later).
+// They can be grabbed, knocked out (flop over as a body), carried and put in the van.
 // New ones are made up every night: random species, clothing colour and starting point.
 const Civilians = (() => {
   let scene, T, B, speciesList, list = [], routeLines = null;
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
+  const UP = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning', 'alerted', 'grabbed', 'stunned'];   // on their feet
+  const SENSING = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning'];
 
   function create(scene_, block, tuning, species) {
     scene = scene_; B = block; T = tuning; speciesList = species;
-    for (const [a, b] of B.walkEdges) {
-      (B.walkNodes[a].next = B.walkNodes[a].next || []).push(b);
-      (B.walkNodes[b].next = B.walkNodes[b].next || []).push(a);
-    }
-    // debug: the walking routes
     const pts = [];
     for (const [a, b] of B.walkEdges) pts.push(new THREE.Vector3(B.walkNodes[a].x, 0.05, B.walkNodes[a].z), new THREE.Vector3(B.walkNodes[b].x, 0.05, B.walkNodes[b].z));
     routeLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: T.palette.sky, transparent: true, opacity: 0.5 }));
@@ -58,41 +57,75 @@ const Civilians = (() => {
   }
 
   function clear() {
-    for (const c of list) scene.remove(c.group);
+    for (const c of list) { scene.remove(c.group); Perception.detach(c); }
     list = [];
   }
 
   function spawn(count, speciesIds) {
     clear();
-    const nodes = Object.keys(B.walkNodes).filter(n => !B.noSpawnNodes.includes(n)).sort(() => Math.random() - 0.5);
+    const nodes = Object.keys(B.walkNodes).filter(n => !B.noSpawnNodes.includes(n) && !B.policeRoute.slice(0, 1).includes(n)).sort(() => Math.random() - 0.5);
     for (let i = 0; i < count; i++) {
       const id = pick(speciesIds), species = speciesList.find(s => s.id === id);
       const at = nodes[i % nodes.length], node = B.walkNodes[at];
       const c = Object.assign(build(species, pick(T.civilian.clothingColours)), {
-        species, state: 'walk', from: at, to: pick(node.next), facing: rand(0, Math.PI * 2), timer: 0, flopT: 0, shake: 0
+        species, state: 'walk', from: at, to: pick(node.next), facing: rand(0, Math.PI * 2), timer: 0, flopT: 0, shake: 0, route: null, n: i + 1
       });
       c.group.position.set(node.x, 0, node.z);
       scene.add(c.group);
+      Perception.attach(c, T.civilian);
       list.push(c);
     }
   }
 
-  function turnToward(c, want, dt) {
-    let d = want - c.facing;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    const max = T.civilian.turnSpeedDegPerSec * Math.PI / 180 * dt;
-    c.facing += Math.max(-max, Math.min(max, d));
+  // go back to wandering: walk to the nearest junction, then carry on as before
+  function goBack(c) {
+    const pos = c.group.position, node = Nav.nearestNode(pos.x, pos.z);
+    c.route = [{ x: B.walkNodes[node].x, z: B.walkNodes[node].z, node }];
+    c.backTo = node;
+    c.state = 'returning';
+  }
+
+  // Alerted: run for the nearest way out, and raise the alarm after a short delay.
+  function alert(c, ev) {
+    const pos = c.group.position;
+    c.state = 'alerted';
+    c.awareness = 1;
+    c.alertPos = ev && !ev.player ? { x: ev.x, z: ev.z } : { x: Player.position.x, z: Player.position.z };
+    if (ev && ev.body) ev.body.reported = true;
+    if (ev && ev.stain) ev.stain.reported = true;
+    c.why = ev ? ev.kind : 'unknown';
+    c.alarmTimer = T.night.alarmDelaySeconds;
+    c.route = Nav.routeToNode(pos.x, pos.z, Nav.closestOf(pos.x, pos.z, B.exitNodes));
+    Night.noteAlerted(c);
+  }
+
+  // an unaware civilian notices something
+  function react(c, ev) {
+    const pos = c.group.position;
+    if (ev.kind === 'stain') { c.state = 'investigate'; c.target = ev; c.route = Nav.routeTo(pos.x, pos.z, ev.x, ev.z); }
+    else if (ev.kind === 'noise') { c.state = 'look'; c.source = ev; c.timer = T.civilian.lookSeconds; }
+    else { c.state = 'suspicious'; c.source = ev; }
   }
 
   function update(dt) {
     routeLines.visible = Debug.visible;
-    const cv = T.civilian;
+    const cv = T.civilian, turnSpeed = cv.turnSpeedDegPerSec;
     for (const c of list) {
       const pos = c.group.position;
-      if (c.state === 'walk' && !Debug.freezeAI) {
+      const frozen = Debug.freezeAI && UP.includes(c.state) && c.state !== 'grabbed';
+
+      if (!frozen && SENSING.includes(c.state)) {
+        const ev = Perception.sense(c, dt);
+        if (c.awareness >= 1) alert(c, ev);
+        else if (ev && (c.state === 'walk' || c.state === 'pause' || c.state === 'returning' || c.state === 'look')) {
+          if (!(c.state === 'look' && ev.kind === 'noise')) react(c, ev);
+        } else if (ev && c.state === 'suspicious') c.source = ev;
+      }
+
+      if (frozen) { /* stand still */ }
+      else if (c.state === 'walk') {
         const target = B.walkNodes[c.to], dx = target.x - pos.x, dz = target.z - pos.z, dist = Math.hypot(dx, dz);
-        turnToward(c, Math.atan2(dx, dz), dt);
+        Nav.turn(c, Math.atan2(dx, dz), dt, turnSpeed);
         const step = cv.walkSpeed * dt;
         if (dist <= step) {
           pos.x = target.x; pos.z = target.z;
@@ -101,18 +134,43 @@ const Civilians = (() => {
           c.to = pick(options.length ? options : target.next);
           if (target.poi && Math.random() < cv.pauseChance) { c.state = 'pause'; c.timer = rand(cv.pauseSeconds[0], cv.pauseSeconds[1]); c.lookFrom = c.facing; }
         } else { pos.x += dx / dist * step; pos.z += dz / dist * step; }
-        pos.y = Math.abs(Math.sin(performance.now() / 130 + list.indexOf(c))) * 0.04;   // a little bobbing walk
-      } else if (c.state === 'pause' && !Debug.freezeAI) {
+        pos.y = Math.abs(Math.sin(performance.now() / 130 + c.n)) * 0.04;   // a little bobbing walk
+      } else if (c.state === 'pause') {
         c.timer -= dt;
         c.facing = c.lookFrom + Math.sin(c.timer * 1.3) * 0.7;   // looking about
         pos.y = 0;
         if (c.timer <= 0) c.state = 'walk';
+      } else if (c.state === 'suspicious') {
+        // stop and stare at whatever it is, until sure (alerted) or it stops mattering
+        pos.y = 0;
+        const s = c.source.player && Perception.playerVisible(c) ? Player.position : c.source;
+        Nav.faceTo(c, s.x, s.z, dt, turnSpeed);
+        if (c.awareness <= 0.02) goBack(c);
+      } else if (c.state === 'look') {
+        pos.y = 0;
+        Nav.faceTo(c, c.source.x, c.source.z, dt, turnSpeed);
+        c.timer -= dt;
+        if (c.timer <= 0) goBack(c);
+      } else if (c.state === 'investigate') {
+        // walk over to the stain. Getting there settles it.
+        const there = Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.target.x, pos.z - c.target.z) < 1.1;
+        if (there) alert(c, c.target);
+      } else if (c.state === 'returning') {
+        if (Nav.follow(c, dt, cv.walkSpeed, turnSpeed)) { c.from = c.backTo; c.to = pick(B.walkNodes[c.backTo].next); c.state = 'walk'; }
+      } else if (c.state === 'alerted') {
+        c.alarmTimer -= dt;
+        if (c.alarmTimer <= 0 && !c.alarmed) { c.alarmed = true; Night.alarm(c.alertPos, 'A ' + c.species.name.toLowerCase() + ' raised the alarm'); }
+        pos.y = Math.abs(Math.sin(performance.now() / 70 + c.n)) * 0.09;   // a panicky run
+        if (Nav.follow(c, dt, cv.fleeSpeed, turnSpeed * 2)) {
+          if (!c.alarmed) { c.alarmed = true; Night.alarm(c.alertPos, 'A ' + c.species.name.toLowerCase() + ' raised the alarm'); }
+          c.state = 'gone'; c.group.visible = false;
+        }
       } else if (c.state === 'grabbed') {
         c.shake += dt * 60;
         c.group.rotation.z = Math.sin(c.shake) * 0.06;   // a startled shiver
       } else if (c.state === 'stunned') {
         c.timer -= dt;
-        if (c.timer <= 0) c.state = 'walk';
+        if (c.timer <= 0) { if (c.wasAlerted) { c.state = 'alerted'; } else goBack(c); }
       } else if (c.state === 'body') {
         // flop over and bounce to a stop
         c.flopT += dt;
@@ -128,6 +186,12 @@ const Civilians = (() => {
       }
       if (c.state !== 'grabbed') c.group.rotation.z = 0;
       c.group.rotation.y = c.facing;
+
+      const mode = !UP.includes(c.state) || c.state === 'grabbed' || c.state === 'stunned' ? 'off'
+        : c.state === 'alerted' ? 'alert'
+        : c.awareness >= T.perception.suspiciousAt || c.state === 'suspicious' || c.state === 'investigate' || c.state === 'look' ? 'suspicious' : 'calm';
+      Perception.draw(c, mode);
+      if (UP.includes(c.state)) Debug.line(c.species.name.toLowerCase() + ' ' + c.n, c.awareness.toFixed(2) + ' ' + c.state);
     }
   }
 
@@ -149,10 +213,10 @@ const Civilians = (() => {
     return d > Math.PI - T.take.behindAngleDeg * Math.PI / 360;
   }
 
-  const grab = c => { if (c.state === 'walk' || c.state === 'pause' || c.state === 'stunned') { c.resume = 'walk'; c.state = 'grabbed'; } };
+  const grab = c => { if (UP.includes(c.state) && c.state !== 'grabbed') { c.wasAlerted = c.state === 'alerted'; c.state = 'grabbed'; c.group.position.y = 0; } };
   const release = c => { if (c.state === 'grabbed') { c.state = 'stunned'; c.timer = T.take.releasedStunSeconds; } };
   function knockOut(c) {
-    c.state = 'body'; c.flopT = 0;
+    c.state = 'body'; c.flopT = 0; c.reported = false;
     c.eyes.visible = false; c.xEyes.visible = true;
     c.facing = Math.random() * Math.PI * 2;   // falls whichever way
   }
@@ -168,8 +232,9 @@ const Civilians = (() => {
 
   return {
     create, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store,
+    takeable: UP,
     count: state => list.filter(c => !state || c.state === state).length,
     get all() { return list; },
-    alive: () => list.filter(c => ['walk', 'pause', 'grabbed', 'stunned'].includes(c.state)).length
+    alive: () => list.filter(c => UP.includes(c.state)).length
   };
 })();

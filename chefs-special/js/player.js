@@ -4,7 +4,7 @@ const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
   let mixer = null, walkAction = null, idleAction = null, runAction = null, walkWeight = 0, runWeight = 0, breath = 0;
   let stamina = 0, sinceDash = 0, tired = false, dashing = false, hiddenIn = null, start = { x: 0, z: 0 };
-  let busy = false, carrying = false, hopLeft = 0, bob = 0;
+  let busy = false, carrying = false, hopLeft = 0, bob = 0, hideSeen = false;
   const vel = { x: 0, z: 0 };
   let facing = 0;   // radians, 0 = facing down the screen (+z)
 
@@ -129,7 +129,7 @@ const Player = (() => {
     sinceDash = 0; tired = false; dashing = false;
     hiddenIn = null;
     visual.visible = true;
-    busy = false; carrying = false; hopLeft = 0;
+    busy = false; carrying = false; hopLeft = 0; hideSeen = false;
   }
 
   // a happy little hop and wiggle (after a take)
@@ -150,7 +150,7 @@ const Player = (() => {
     if (spot.type === 'doorway') { facing = (spot.facingDeg || 0) * Math.PI / 180; mesh.rotation.y = facing; }
   }
   function unhide(at) {
-    hiddenIn = null;
+    hiddenIn = null; hideSeen = false;
     visual.visible = true;
     mesh.position.set(at.x, 0, at.z);
     World.resolve(mesh.position, T.player.radius);
@@ -246,6 +246,7 @@ const Player = (() => {
 
   return {
     create, reset, update, hide, unhide, hop, faceToward,
+    get hideSeen() { return hideSeen; }, set hideSeen(v) { hideSeen = v; },
     get busy() { return busy; }, set busy(v) { busy = v; },
     get carrying() { return carrying; }, set carrying(v) { carrying = v; },
     get facing() { return facing; },

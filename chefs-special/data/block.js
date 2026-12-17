@@ -49,5 +49,7 @@ GAME_DATA.block = {
     ["G", "D"], ["D", "L"], ["L", "A"], ["B", "M"], ["M", "E"], ["E", "H"], ["D", "N"], ["N", "E"], ["E", "R"],
     ["R", "K"], ["K", "F"], ["J", "K"], ["L", "M"], ["N", "O"], ["R", "Q"], ["Q", "P"], ["P", "S"], ["S", "T"]
   ],
-  "noSpawnNodes": ["H", "O", "T", "E"]
+  "noSpawnNodes": ["H", "O", "T", "E"],
+  "exitNodes": ["A", "C", "G", "I"],
+  "policeRoute": ["B", "E", "F", "I", "H", "E", "D", "A"]
 };
