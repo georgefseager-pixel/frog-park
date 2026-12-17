@@ -30,7 +30,7 @@ const Input = (() => {
     if (document.pointerLockElement || (e.buttons & 1 && e.target.tagName === 'CANVAS')) { lookMouseX += e.movementX; lookMouseY += e.movementY; }
   });
   window.addEventListener('click', e => {
-    if (e.target.tagName === 'CANVAS' && !document.body.classList.contains('touch') && e.target.requestPointerLock) { try { const r = e.target.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
+    if (!paused && e.target.tagName === 'CANVAS' && !document.body.classList.contains('touch') && e.target.requestPointerLock) { try { const r = e.target.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
   });
 
   // Touch events (not pointer events), with the browser's own pinch and scroll switched off:
@@ -38,7 +38,9 @@ const Input = (() => {
   // A finger that lands on the left side is the joystick; one on the right side turns the camera.
   const STICK_SIDE = 0.45;     // how much of the screen width, from the left, belongs to the joystick
   const fingers = new Map();   // finger id -> { role: 'stick' | 'look', x, y }
+  let paused = false;   // day mode: touches belong to the page (buttons, minigames), not the joystick
   function onTouch(e) {
+    if (paused) { document.body.classList.add('touch'); return; }
     e.preventDefault();
     document.body.classList.add('touch');
     const lookers = () => [...fingers.values()].filter(f => f.role === 'look');
@@ -145,6 +147,7 @@ const Input = (() => {
   return {
     move, takeZoom, takeLook, dashHeld, interactPressed, interactHeld, callPressed,
     wasPressed: code => pressed.has(code),
+    set paused(v) { paused = v; if (v) { hideStick(); fingers.clear(); if (document.pointerLockElement) document.exitPointerLock(); } },
     endFrame: () => { pressed.clear(); padUseWasDown = padButton(0); padCallWasDown = padButton(3); }
   };
 })();

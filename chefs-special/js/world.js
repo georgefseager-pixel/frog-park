@@ -146,12 +146,12 @@ const World = (() => {
       bulb.position.set(l.x, y, l.z);
       root.add(bulb);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(T.lighting.poolSize, T.lighting.poolSize),
-        new THREE.MeshBasicMaterial({ color: pal.butter, map: glowTexture, transparent: true, opacity: T.lighting.poolOpacity * (l.indoor ? 0.4 : 1), depthWrite: false, blending: THREE.AdditiveBlending }));
+        new THREE.MeshBasicMaterial({ color: pal.butter, map: glowTexture, transparent: true, opacity: T.lighting.poolOpacity * (l.power !== undefined ? l.power : l.indoor ? 0.4 : 1), depthWrite: false, blending: THREE.AdditiveBlending }));
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(l.x, 0.05, l.z);
       pool.renderOrder = 1;
       root.add(pool);
-      lamps.push({ x: l.x, y: y - 0.2, z: l.z, d: 0, power: l.indoor ? T.lighting.indoorLampPower : 1 });
+      lamps.push({ x: l.x, y: y - 0.2, z: l.z, d: 0, power: l.power !== undefined ? l.power : l.indoor ? T.lighting.indoorLampPower : 1 });
     }
 
     // the van: a mint box with a cream roof and dark wheels

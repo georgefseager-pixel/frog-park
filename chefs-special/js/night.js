@@ -6,7 +6,7 @@ const Night = (() => {
 
   function create(data, onRestart_) {
     D = data; T = data.tuning; district = data.districts[0]; onRestart = onRestart_;
-    document.getElementById('next-night').addEventListener('click', () => onRestart());
+    document.getElementById('next-night').addEventListener('pointerup', () => { if (over) onRestart(); });   // pointerup, not click: the touch controls swallow clicks
   }
 
   function start() {
@@ -52,6 +52,7 @@ const Night = (() => {
   function end(why) {
     if (over) return;
     over = true;
+    if (why !== 'caught') for (const s of haul) Save.addStock(s.id, 1);   // the haul becomes tomorrow's ingredients
     Effects.sound(why === 'caught' ? 'caught' : 'end');
     const sweep = why !== 'caught' && why !== 'escape' && haul.length === total && !everAlerted;
     titleEl.textContent = why === 'caught' ? 'Caught!' : why === 'escape' ? 'Escaped!' : sweep ? 'Clean sweep!' : haul.length ? 'Night over' : 'Night over: empty van';
@@ -64,6 +65,7 @@ const Night = (() => {
       (why === 'caught' ? '<p class="big lost">' + haul.length + ' lost</p>' : '<p class="big">' + haul.length + ' of ' + total + ' in the van</p>' + (lines.length ? '<ul><li>' + lines.join('</li><li>') + '</li></ul>' : '')) +
       '<p class="small">' + (everAlerted ? 'Alarms raised: ' + heat + (haul.length === total && why !== 'caught' ? ' (no clean sweep once anyone is alerted)' : '') : 'Nobody noticed a thing.') + '</p>' +
       (why !== 'caught' && Civilians.count('stashed') ? '<p class="small">' + Civilians.count('stashed') + ' stashed and left behind.</p>' : '') +
+      (why !== 'caught' && haul.length ? '<p class="small">Into the pantry for tomorrow.</p>' : '<p class="small">Nothing new for the pantry.</p>') +
       (log.length ? '<p class="small log">' + log.slice(-4).join('<br>') + '</p>' : '');
     panel.hidden = false;
     document.getElementById('bottom').hidden = true;
@@ -78,6 +80,7 @@ const Night = (() => {
   return {
     create, start, update, addToVan, end, hud, alarm, noteAlerted, chaseStarted, chaseEnded,
     get over() { return over; },
+    get haul() { return haul; },
     get heat() { return heat; },
     get everAlerted() { return everAlerted; },
     get vanFull() { return haul.length >= T.van.capacity; },
