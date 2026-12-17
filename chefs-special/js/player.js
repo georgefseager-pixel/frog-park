@@ -2,6 +2,7 @@
 // Dash, hiding and taking arrive in later phases.
 const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
+  let mixer = null, walkAction = null, idleAction = null, walkWeight = 0;
   const vel = { x: 0, z: 0 };
   let facing = 0;   // radians, 0 = facing down the screen (+z)
 
@@ -31,24 +32,65 @@ const Player = (() => {
     return mesh;
   }
 
-  // Swap the capsule for the real model, scaled to modelHeight with its feet on the ground.
-  function loadModel(p) {
-    const data = p.model && window.GAME_MODELS && GAME_MODELS[p.model];
+  function parseGlb(name, onLoad) {
+    const data = name && window.GAME_MODELS && GAME_MODELS[name];
     if (!data || !THREE.GLTFLoader) return;
     const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-    new THREE.GLTFLoader().parse(bytes.buffer, '', gltf => {
+    new THREE.GLTFLoader().parse(bytes.buffer, '', onLoad, err => console.error('Could not load model ' + name, err));
+  }
+
+  // Swap the capsule for the real model, scaled to modelHeight with its feet on the ground.
+  // The model file carries the walk animation; the idle animation comes from a second, bones-only file.
+  function loadModel(p) {
+    parseGlb(p.model, gltf => {
       const model = gltf.scene;
-      const box = new THREE.Box3().setFromObject(model);
+      model.updateMatrixWorld(true);
+      const box = measure(model);
       const scale = p.modelHeight / (box.max.y - box.min.y);
-      model.scale.setScalar(scale);
+      model.scale.multiplyScalar(scale);
       model.position.set(-(box.min.x + box.max.x) / 2 * scale, -box.min.y * scale, -(box.min.z + box.max.z) / 2 * scale);
-      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.metalness = 0; } });
+      model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material.metalness = 0; } });
       const holder = new THREE.Group();
       holder.rotation.y = p.modelTurnDeg * Math.PI / 180;
       holder.add(model);
       visual.clear();
       visual.add(holder);
-    }, err => console.error('Could not load model ' + p.model, err));
+
+      if (gltf.animations.length) {
+        mixer = new THREE.AnimationMixer(model);
+        walkAction = mixer.clipAction(inPlace(gltf.animations[0]));
+        walkAction.play();
+        walkAction.setEffectiveWeight(0);
+        parseGlb(p.idleAnimation, idle => {
+          if (!idle.animations.length) return;
+          idleAction = mixer.clipAction(inPlace(idle.animations[0]));
+          idleAction.play();
+        });
+      }
+    });
+  }
+
+  // The model's real size. A rigged mesh is drawn where its skeleton puts it, so its own
+  // position and scale don't count: its raw shape is already the true size.
+  function measure(model) {
+    const box = new THREE.Box3();
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox.clone();
+      if (!o.isSkinnedMesh) b.applyMatrix4(o.matrixWorld);
+      box.union(b);
+    });
+    return box;
+  }
+
+  // Keep an animation on the spot: the game moves the player, not the animation.
+  function inPlace(clip) {
+    for (const track of clip.tracks) {
+      if (!/hips\.position$/i.test(track.name)) continue;
+      for (let i = 0; i < track.values.length; i += 3) { track.values[i] = track.values[0]; track.values[i + 2] = track.values[2]; }
+    }
+    return clip;
   }
 
   function reset() {
@@ -91,8 +133,20 @@ const Player = (() => {
       mesh.rotation.y = facing;
     }
 
-    // waddle: a little hop and side-to-side lean, stronger the faster we go
     const amount = Math.min(1, Math.hypot(vel.x, vel.z) / p.walkSpeed);
+
+    // rigged model: blend between the idle and walk animations by how fast we're going
+    if (mixer) {
+      const k = Math.min(1, dt / p.animationBlendSeconds);
+      walkWeight += ((amount > 0.05 ? 1 : 0) - walkWeight) * k;
+      walkAction.setEffectiveWeight(idleAction ? walkWeight : 1);
+      walkAction.timeScale = p.walkAnimationSpeed * (idleAction ? Math.max(0.5, amount) : amount);
+      if (idleAction) idleAction.setEffectiveWeight(1 - walkWeight);
+      mixer.update(dt);
+      return;
+    }
+
+    // greybox capsule: a little hop and side-to-side lean, stronger the faster we go
     walkCycle += dt * p.waddleStepsPerSecond * Math.PI * amount;
     if (amount < 0.05) walkCycle = 0;
     visual.position.y = Math.abs(Math.sin(walkCycle)) * p.waddleBobHeight * amount;
