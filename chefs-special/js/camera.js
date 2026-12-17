@@ -3,6 +3,8 @@
 const GameCamera = (() => {
   let camera, T, zoom = 0, zoomTarget = 0;
   const focus = { x: 0, z: 0 };
+  let shakeAmount = 0, shakeLeft = 0, shakeTotal = 1;
+  const v = new THREE.Vector3();
 
   function create(tuning) {
     T = tuning;
@@ -18,6 +20,11 @@ const GameCamera = (() => {
     const back = n.distanceBack + (f.distanceBack - n.distanceBack) * zoom;
     camera.position.set(focus.x, height, focus.z + back);
     camera.lookAt(focus.x, 0, focus.z);
+    if (shakeLeft > 0) {
+      const a = shakeAmount * shakeLeft / shakeTotal;
+      camera.position.x += (Math.random() * 2 - 1) * a;
+      camera.position.y += (Math.random() * 2 - 1) * a;
+    }
   }
 
   function snapTo(target) {
@@ -27,6 +34,7 @@ const GameCamera = (() => {
 
   function update(dt, target) {
     const c = T.camera;
+    shakeLeft = Math.max(0, shakeLeft - dt);
     zoomTarget = Math.max(0, Math.min(1, zoomTarget + Input.takeZoom(c)));
     zoom += (zoomTarget - zoom) * (1 - Math.exp(-c.zoomSmoothing * dt));
     const k = 1 - Math.exp(-c.followSmoothing * dt);
@@ -35,10 +43,18 @@ const GameCamera = (() => {
     place();
   }
 
+  function shake(amount, seconds) { shakeAmount = amount; shakeLeft = shakeTotal = seconds; }
+
+  // where a point in the world is on the screen, in pixels
+  function toScreen(x, y, z) {
+    v.set(x, y, z).project(camera);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+  }
+
   function resize() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
   }
 
-  return { create, update, snapTo, resize, get zoom() { return zoom; } };
+  return { create, update, snapTo, resize, shake, toScreen, get zoom() { return zoom; } };
 })();

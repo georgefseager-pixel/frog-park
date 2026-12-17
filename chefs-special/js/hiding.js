@@ -1,7 +1,6 @@
-// Hiding spots: bins, bushes and doorways. Walk up, press Use to get in, press Use again to get out.
+// Hiding spots: bins, bushes and doorways. Actions decides when to get in and out; this file owns the spots.
 const Hiding = (() => {
   let T, spots = [], current = null, cameFrom = null;
-  const names = { bin: 'bin', bush: 'bush', doorway: 'doorway' };
 
   function create(scene, block, tuning) {
     T = tuning;
@@ -59,20 +58,13 @@ const Hiding = (() => {
       s.group.scale.set(k, 2 - k, k);
     }
 
-    if (current) {
-      Hud.prompt('Leave the ' + names[current.data.type], 'Leave');
-      if (Input.interactPressed()) leave();
-      return;
-    }
-    const s = nearest(Player.position);
-    if (!s) { Hud.prompt('', 'Use'); return; }
-    Hud.prompt('Hide in the ' + names[s.data.type], 'Hide');
-    if (Input.interactPressed()) {
-      current = s;
-      cameFrom = { x: Player.position.x, z: Player.position.z };
-      s.pop = 1;
-      Player.hide(s.data);
-    }
+  }
+
+  function enter(s) {
+    current = s;
+    cameFrom = { x: Player.position.x, z: Player.position.z };
+    s.pop = 1;
+    Player.hide(s.data);
   }
 
   function leave() {
@@ -84,5 +76,5 @@ const Hiding = (() => {
 
   function reset() { current = null; }
 
-  return { create, update, reset, get current() { return current && current.data; } };
+  return { create, update, reset, nearest, enter, leave, get current() { return current && current.data; } };
 })();

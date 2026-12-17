@@ -34,6 +34,10 @@
   World.create(scene, block, T);
   Hiding.create(scene, block, T);
   Player.create(scene, T, block.playerStart);
+  Civilians.create(scene, block, T, D.species);
+  Effects.create(scene, T);
+  Actions.create(block, T);
+  Night.create(D, () => reset());
   const camera = GameCamera.create(T);
   GameCamera.snapTo(Player.position);
 
@@ -42,32 +46,51 @@
     GameCamera.resize();
   });
 
+  // start a fresh night: new civilians, clean streets, full timer
   function reset() {
     Hiding.reset();
     Player.reset();
+    Actions.reset();
+    Effects.reset();
+    Night.start();
     GameCamera.snapTo(Player.position);
   }
+  reset();
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
+    const realDt = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
+    const dt = realDt * Effects.timeScale();   // the take effect briefly slows time
 
-    Debug.update(dt, reset);
-    Hiding.update(dt);
-    Player.update(dt);
-    GameCamera.update(dt, Player.position);
-    const seeThrough = World.updateSeeThrough(dt, camera.position, Player.position);
+    Debug.update(realDt, reset);
+    if (Input.wasPressed('KeyN')) Night.end('timer');   // debug: end the night now
+    if (Night.over) {
+      if (Input.wasPressed('Enter')) reset();
+    } else {
+      Night.update(dt);
+      Actions.update(dt);
+      Hiding.update(dt);
+      Player.update(dt);
+      Civilians.update(dt);
+    }
+    Effects.update(realDt);
+    GameCamera.update(realDt, Player.position);
+    const seeThrough = World.updateSeeThrough(realDt, camera.position, Player.position);
 
     Hud.stamina(Player.staminaFraction, Player.tired);
     Hud.hidden(Player.hidden);
+    Night.hud();
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));
-    Debug.line('speed', Player.speed.toFixed(2) + ' m/s' + (Player.dashing ? ' DASH' : ''));
+    Debug.line('speed', Player.speed.toFixed(2) + ' m/s' + (Player.dashing ? ' DASH' : '') + (Player.carrying ? ' CARRY' : ''));
     Debug.line('stamina', (Player.staminaFraction * 100).toFixed(0) + '%' + (Player.tired ? ' tired' : ''));
     Debug.line('hidden', Player.hidden ? 'yes (' + Hiding.current.type + ')' : 'no');
+    Debug.line('civilians', Civilians.alive() + ' walking, ' + Civilians.count('body') + ' on ground');
+    Debug.line('stains', String(Effects.stains.length));
     Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
     Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
+    Debug.line('keys', 'N end night, R new night');
     Debug.render();
 
     renderer.render(scene, camera);
@@ -76,5 +99,5 @@
   }
   requestAnimationFrame(frame);
 
-  window.__game = { Player, Debug, Hiding, World, GameCamera, tuning: T, block };   // for testing from the console
+  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, tuning: T, block };   // for testing from the console
 })();

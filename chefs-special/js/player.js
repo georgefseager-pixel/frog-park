@@ -4,6 +4,7 @@ const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
   let mixer = null, walkAction = null, idleAction = null, runAction = null, walkWeight = 0, runWeight = 0, breath = 0;
   let stamina = 0, sinceDash = 0, tired = false, dashing = false, hiddenIn = null, start = { x: 0, z: 0 };
+  let busy = false, carrying = false, hopLeft = 0, bob = 0;
   const vel = { x: 0, z: 0 };
   let facing = 0;   // radians, 0 = facing down the screen (+z)
 
@@ -128,6 +129,15 @@ const Player = (() => {
     sinceDash = 0; tired = false; dashing = false;
     hiddenIn = null;
     visual.visible = true;
+    busy = false; carrying = false; hopLeft = 0;
+  }
+
+  // a happy little hop and wiggle (after a take)
+  function hop() { hopLeft = T.takeEffect.hopSeconds; }
+
+  function faceToward(x, z) {
+    facing = Math.atan2(x - mesh.position.x, z - mesh.position.z);
+    mesh.rotation.y = facing;
   }
 
   // Tuck into a hiding spot. Bins and bushes swallow the player; in a doorway you can still see them.
@@ -148,13 +158,13 @@ const Player = (() => {
 
   function update(dt) {
     const p = T.player;
-    const input = hiddenIn ? { x: 0, y: 0 } : Input.move();
+    const input = hiddenIn || busy ? { x: 0, y: 0 } : Input.move();
     const pushing = Math.hypot(input.x, input.y) > 0.1;
 
     // dash: hold to go faster while there's stamina. Run dry and you must wait for some to come back.
     // (You also have to let go of Dash first, or it would stutter on and off.)
     if (stamina >= p.dashMinToStartSeconds && !Input.dashHeld()) tired = false;
-    dashing = !hiddenIn && pushing && Input.dashHeld() && stamina > 0 && !tired;
+    dashing = !hiddenIn && !carrying && pushing && Input.dashHeld() && stamina > 0 && !tired;
     if (dashing) {
       stamina = Math.max(0, stamina - dt);
       sinceDash = 0;
@@ -163,7 +173,7 @@ const Player = (() => {
       sinceDash += dt;
       if (sinceDash >= p.dashRefillDelaySeconds) stamina = Math.min(p.dashStaminaSeconds, stamina + dt * p.dashStaminaSeconds / p.dashRefillSeconds);
     }
-    const topSpeed = dashing ? p.dashSpeed : p.walkSpeed;
+    const topSpeed = dashing ? p.dashSpeed : p.walkSpeed * (carrying ? p.carrySpeedMultiplier : 1);
 
     // The camera never turns, so "up the screen" is always -z.
     const targetX = input.x * topSpeed;
@@ -196,6 +206,14 @@ const Player = (() => {
       mesh.rotation.y = facing;
     }
 
+    // the hop: up and down once, with a wiggle
+    const h = T.takeEffect;
+    hopLeft = Math.max(0, hopLeft - dt);
+    const hopPhase = hopLeft > 0 ? 1 - hopLeft / h.hopSeconds : 0;
+    bob = hopLeft > 0 ? Math.sin(hopPhase * Math.PI) * h.hopHeight : 0;
+    mesh.position.y = bob;
+    mesh.rotation.z = hopLeft > 0 ? Math.sin(hopPhase * Math.PI * 4) * 0.2 : 0;
+
     const speedNow = Math.hypot(vel.x, vel.z);
     const amount = Math.min(1, speedNow / p.walkSpeed);
 
@@ -227,7 +245,11 @@ const Player = (() => {
   }
 
   return {
-    create, reset, update, hide, unhide,
+    create, reset, update, hide, unhide, hop, faceToward,
+    get busy() { return busy; }, set busy(v) { busy = v; },
+    get carrying() { return carrying; }, set carrying(v) { carrying = v; },
+    get facing() { return facing; },
+    get bob() { return bob; },
     get hidden() { return !!hiddenIn; },
     get dashing() { return dashing; },
     get tired() { return tired; },
