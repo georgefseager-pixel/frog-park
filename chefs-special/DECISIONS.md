@@ -138,8 +138,14 @@ Choices made while building that the design document left open. Newest phase las
 
 11. **Off-screen arrows** (asked for after the Phase 4 playtest). Anyone close but off screen gets
     an arrow at the screen edge: small cream = hasn't noticed (within 12 m), yellow ? = suspicious
-    (20 m), red ! = has seen you and is running for the exit, or an officer chasing (32 m). Police
+    (20 m), red ! = has seen you and is running to the police, or an officer chasing (32 m). Police
     arrows have a blue rim. Ranges are in `arrows` in the tuning file.
+
+12. **Witnesses run to the police** (asked for after the Phase 4 playtest), instead of running off
+    the block with the alarm going up 3 seconds later. A witness runs to the nearest officer; the
+    alarm is raised only when they get within 2 m. Take them on the way and no alarm is raised.
+    After telling, they leave the block. `night.alarmDelaySeconds` is gone;
+    `civilian.tellPoliceDistance` replaces it.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

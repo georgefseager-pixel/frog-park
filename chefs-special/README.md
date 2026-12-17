@@ -50,10 +50,10 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 | A body on the ground | Fills it about as fast; they don't know it was you |
 | A stain (within 5 m) | They walk over to look. A civilian who gets there is alerted |
 | You dashing within 6 m, in view | Fills slowly (about 2 seconds) |
-| Noise: a take (3 m) or dashing (6 m) | They turn to look; an officer comes over |
+| Noise: a take (3 m) or dashing (5 m) | They turn to look; an officer comes over |
 
-- **Civilians:** suspicious ones stop and stare. An alerted one runs for the nearest corner of
-  the block and raises the alarm 3 seconds later, unless you take it first.
+- **Civilians:** suspicious ones stop and stare. An alerted one runs to the nearest
+  officer and raises the alarm when it gets there, unless you take it on the way. Then it leaves.
 - **Alarms** add heat: the nearest officer comes to investigate, faster each time, and the
   second alarm brings another patrol.
 - **Police** walk a fixed route. If they see you take, carry or keep dashing, they **chase**:

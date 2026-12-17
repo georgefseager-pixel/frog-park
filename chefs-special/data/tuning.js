@@ -5,8 +5,7 @@ GAME_DATA.tuning = {
   "night": {
     "lengthSeconds": 240,
     "civiliansPerBlock": 5,
-    "policePatrols": 1,
-    "alarmDelaySeconds": 3
+    "policePatrols": 1
   },
   "player": {
     "walkSpeed": 3.5,
@@ -122,7 +121,9 @@ GAME_DATA.tuning = {
     "hearingRadius": 8,
     "lookSeconds": 2.5,
     "investigateSpeed": 1.8,
-    "fleeSpeed": 3.2
+    "fleeSpeed": 3.2,
+    "tellPoliceDistance": 2,
+    "tellRerouteSeconds": 0.5
   },
   "police": {
     "patrolSpeed": 2.5,
