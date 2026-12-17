@@ -43,6 +43,8 @@ const Nav = (() => {
     const a = nearestNode(x0, z0), b = nearestNode(x1, z1);
     const pts = path(a, b).ids.map(id => ({ x: N[id].x, z: N[id].z, node: id }));
     pts.push({ x: x1, z: z1 });
+    // skip early points we can already walk straight past, so re-planning never doubles back
+    while (pts.length > 1 && !World.blocked(x0, z0, pts[1].x, pts[1].z, PAD, false)) pts.shift();
     return pts;
   }
   function routeToNode(x0, z0, id) {

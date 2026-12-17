@@ -85,7 +85,8 @@ const Civilians = (() => {
     c.state = 'returning';
   }
 
-  // Alerted: run for the nearest way out, and raise the alarm after a short delay.
+  // Alerted: run to the nearest officer and tell them. The alarm is only raised when they get there,
+  // so a witness can be stopped on the way. After telling, they leave the block.
   function alert(c, ev) {
     const pos = c.group.position;
     c.state = 'alerted';
@@ -94,8 +95,7 @@ const Civilians = (() => {
     if (ev && ev.body) ev.body.reported = true;
     if (ev && ev.stain) ev.stain.reported = true;
     c.why = ev ? ev.kind : 'unknown';
-    c.alarmTimer = T.night.alarmDelaySeconds;
-    c.route = Nav.routeToNode(pos.x, pos.z, Nav.closestOf(pos.x, pos.z, B.exitNodes));
+    c.alarmed = false; c.rerouteTimer = 0; c.route = null;
     Night.noteAlerted(c);
   }
 
@@ -163,13 +163,19 @@ const Civilians = (() => {
       } else if (c.state === 'returning') {
         if (Nav.follow(c, dt, cv.walkSpeed, turnSpeed)) { c.from = c.backTo; c.to = pick(B.walkNodes[c.backTo].next); c.state = 'walk'; }
       } else if (c.state === 'alerted') {
-        c.alarmTimer -= dt;
-        if (c.alarmTimer <= 0 && !c.alarmed) { c.alarmed = true; Night.alarm(c.alertPos, 'A ' + c.species.name.toLowerCase() + ' raised the alarm'); }
         pos.y = Math.abs(Math.sin(performance.now() / 70 + c.n)) * 0.09;   // a panicky run
-        if (Nav.follow(c, dt, cv.fleeSpeed, turnSpeed * 2)) {
-          if (!c.alarmed) { c.alarmed = true; Night.alarm(c.alertPos, 'A ' + c.species.name.toLowerCase() + ' raised the alarm'); }
-          c.state = 'gone'; c.group.visible = false;
-        }
+        if (!c.alarmed) {
+          // head for the nearest officer, who keeps moving, so keep re-aiming
+          let cop = null, best = Infinity;
+          for (const o of Police.all) { const d = Math.hypot(o.group.position.x - pos.x, o.group.position.z - pos.z); if (d < best) { best = d; cop = o; } }
+          c.rerouteTimer -= dt;
+          if (cop && (c.rerouteTimer <= 0 || !c.route)) { c.rerouteTimer = cv.tellRerouteSeconds; c.route = Nav.routeTo(pos.x, pos.z, cop.group.position.x, cop.group.position.z); }
+          if (!cop || best < cv.tellPoliceDistance) {
+            c.alarmed = true;
+            Night.alarm(c.alertPos, 'A ' + c.species.name.toLowerCase() + ' told the police');
+            c.route = Nav.routeToNode(pos.x, pos.z, Nav.closestOf(pos.x, pos.z, B.exitNodes));
+          } else if (c.route) Nav.follow(c, dt, cv.fleeSpeed, turnSpeed * 2);
+        } else if (Nav.follow(c, dt, cv.fleeSpeed, turnSpeed * 2)) { c.state = 'gone'; c.group.visible = false; }
       } else if (c.state === 'grabbed') {
         c.shake += dt * 60;
         c.group.rotation.z = Math.sin(c.shake) * 0.06;   // a startled shiver
