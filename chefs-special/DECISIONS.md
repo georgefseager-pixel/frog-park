@@ -179,5 +179,11 @@ Choices made while building that the design document left open. Newest phase las
     part of their clip as the hold fills (`player.animations` in tuning). All motion only: no
     gore is generated, as section 8 requires.
 
+21. **Carried body sits in the arms**: in front of the otter at arm height (`carry.carryHeight`,
+    `carry.carryForward`), matching the carry animation, instead of above its head.
+22. **Tail root re-weighted to the hips.** The patch of body round the tail root followed the
+    left leg in the auto-rig, which tore the root on each step once the tail had its own bones.
+    That patch now follows the hips, fading back to the original rig further out.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

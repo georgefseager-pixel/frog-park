@@ -190,11 +190,12 @@ const Civilians = (() => {
         c.group.rotation.x = tilt;
         pos.y = Math.sin(tilt) * cv.radius;
       } else if (c.state === 'carried') {
-        // lying across above the player's head
+        // lying across the otter's outstretched arms
         const yaw = Player.facing + Math.PI / 2;
         c.facing = yaw;
         c.group.rotation.x = Math.PI / 2;
-        pos.set(Player.position.x - Math.sin(yaw) * cv.height / 2, T.carry.carryHeight + Player.bob, Player.position.z - Math.cos(yaw) * cv.height / 2);
+        const fwd = T.carry.carryForward, fx = Math.sin(Player.facing), fz = Math.cos(Player.facing);
+        pos.set(Player.position.x + fx * fwd - Math.sin(yaw) * cv.height / 2, T.carry.carryHeight + Player.bob, Player.position.z + fz * fwd - Math.cos(yaw) * cv.height / 2);
       }
       if (c.state !== 'grabbed') c.group.rotation.z = 0;
       c.group.rotation.y = c.facing;

@@ -129,17 +129,28 @@ const Player = (() => {
       for (const [v, d] of near[u]) if (dist[u] + d < dist[v]) { dist[v] = dist[u] + d; open.push(v); }
     }
 
+    // Three zones by distance from the tip: the tail itself goes to the tail bones; the patch of
+    // body round its root goes to the hips (the auto-rig had it following the left leg, which tore
+    // the root apart on every step); further out that fades back to how the body was rigged.
+    const iHips = bones.indexOf(hips);
     let count = 0;
     for (let i = 0; i < pos.count; i++) {
       const d = dist[weld[i]];
-      const a = 1 - smooth(t.fullyTailWithin, t.bodyFrom, d);   // 1 = all tail, 0 = all body
-      if (a <= 0) continue;
+      if (!(d < t.bodyFrom)) continue;
+      const tail = 1 - smooth(t.fullyTailWithin, t.tailEndsAt, d);
+      const body = smooth(t.hipsUntil, t.bodyFrom, d) * (1 - tail);     // share left with the original rig
       const toTip = 1 - smooth(t.tipBoneWithin, t.rootBoneFrom, d);
-      // keep the two strongest body bones (scaled down); the tail bones take the rest
+      const share = new Map();
+      const give = (bone, w) => { if (w > 0) share.set(bone, (share.get(bone) || 0) + w); };
       const idx = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)];
-      const order = [0, 1, 2, 3].sort((p, q) => w[q] - w[p]), keep = w[order[0]] + w[order[1]] || 1;
-      si.setXYZW(i, idx[order[0]], idx[order[1]], i1, i2);
-      sw.setXYZW(i, w[order[0]] / keep * (1 - a), w[order[1]] / keep * (1 - a), a * (1 - toTip), a * toTip);
+      for (let k = 0; k < 4; k++) give(idx[k], w[k] * body);
+      give(iHips, 1 - tail - body);
+      give(i1, tail * (1 - toTip));
+      give(i2, tail * toTip);
+      const top = [...share.entries()].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = top.reduce((n, e) => n + e[1], 0) || 1;
+      while (top.length < 4) top.push([0, 0]);
+      si.setXYZW(i, top[0][0], top[1][0], top[2][0], top[3][0]);
+      sw.setXYZW(i, top[0][1] / sum, top[1][1] / sum, top[2][1] / sum, top[3][1] / sum);
       count++;
     }
     si.needsUpdate = sw.needsUpdate = true;
