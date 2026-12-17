@@ -19,3 +19,4 @@ body.touch #touch-buttons { display: flex; }
 #touch-buttons button { font: inherit; font-size: 14px; padding: 10px 14px; border-radius: 10px; border: 2px solid #CDB8F0; background: rgba(20, 26, 46, .8); color: #FFF4E0; }
 @media (pointer: coarse) { #debug { bottom: 68px; } }
 body.touch #debug { bottom: 68px; }
+canvas { touch-action: none; }
