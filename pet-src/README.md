@@ -1,7 +1,9 @@
 # AR pet
 
 A virtual pet that lives in the home and can only be seen through the phone camera.
-This folder is self-contained and separate from the game in the rest of the repository.
+This folder (`pet-src/`) is the source. The built, playable game is committed to `pet/` at the top
+of the repository, so the repository's website serves it at `…/pet/`. Run `npm run build` after
+any change to refresh it.
 
 **Status: milestones 1 and 2.** A placeholder pet is placed on the floor, wanders within
 1.5 m, and can be moved. Needs, care actions, saving and growth come in later milestones.
@@ -18,11 +20,11 @@ The app picks the best mode the browser offers:
 ## Run it
 
 ```
-cd pet
+cd pet-src
 npm install
 npm run dev        # desktop: open http://localhost:5173/?mock
 npm test           # unit tests for the pet's brain and the stage config
-npm run build      # production site in pet/dist
+npm run build      # rebuilds the playable game into ../pet
 ```
 
 Address options: `?mock` forces the desktop mock room; `?stage=2` (number or id) previews
@@ -35,7 +37,7 @@ The camera only works on an HTTPS address. Two ways:
 1. **Tunnel to your computer** (quickest while developing). Run `npm run dev`, then in a
    second terminal `npx cloudflared tunnel --url http://localhost:5173`. Open the
    `https://….trycloudflare.com` address it prints in Chrome on the phone.
-2. **Static host.** Run `npm run build` and drag the `pet/dist` folder onto
+2. **Static host.** Drag the repository's `pet` folder onto
    https://app.netlify.com/drop. Open the address it gives you.
 
 **Android:** use Chrome, with "Google Play Services for AR" installed (Chrome offers it the

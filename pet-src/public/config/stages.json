@@ -1,0 +1,48 @@
+{
+  "stages": [
+    {
+      "id": "stage1",
+      "displayName": "Baby",
+      "minAgeHours": 0,
+      "carePointsRequired": 0,
+      "modelPath": null,
+      "scale": 1,
+      "animations": { "idle": "idle", "walk": "walk", "eat": "eat", "play": "play", "sleep": "sleep", "happy": "happy", "sad": "sad" },
+      "behaviours": ["wander"],
+      "placeholder": { "shape": "sphere", "color": "#ffd166", "height": 0.14 }
+    },
+    {
+      "id": "stage2",
+      "displayName": "Child",
+      "minAgeHours": 24,
+      "carePointsRequired": 100,
+      "modelPath": null,
+      "scale": 1,
+      "animations": { "idle": "idle", "walk": "walk", "eat": "eat", "play": "play", "sleep": "sleep", "happy": "happy", "sad": "sad" },
+      "behaviours": ["wander", "chase"],
+      "placeholder": { "shape": "capsule", "color": "#06d6a0", "height": 0.2 }
+    },
+    {
+      "id": "stage3",
+      "displayName": "Teen",
+      "minAgeHours": 72,
+      "carePointsRequired": 400,
+      "modelPath": null,
+      "scale": 1,
+      "animations": { "idle": "idle", "walk": "walk", "eat": "eat", "play": "play", "sleep": "sleep", "happy": "happy", "sad": "sad" },
+      "behaviours": ["wander", "chase"],
+      "placeholder": { "shape": "cone", "color": "#4cc9f0", "height": 0.28 }
+    },
+    {
+      "id": "stage4",
+      "displayName": "Adult",
+      "minAgeHours": 168,
+      "carePointsRequired": 1000,
+      "modelPath": null,
+      "scale": 1,
+      "animations": { "idle": "idle", "walk": "walk", "eat": "eat", "play": "play", "sleep": "sleep", "happy": "happy", "sad": "sad" },
+      "behaviours": ["wander", "chase"],
+      "placeholder": { "shape": "box", "color": "#ef476f", "height": 0.36 }
+    }
+  ]
+}
