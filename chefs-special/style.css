@@ -94,6 +94,6 @@ body.touch #call-hint { display: none; }
 /* spoken words above heads: chunky rounded letters in the speaker's colour, with a dark outline */
 #speech { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .bubble { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; text-align: center; min-height: 1.1em;
-  font-family: 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: .02em;
-  color: #FFF4E0; -webkit-text-stroke: 7px #10131F; paint-order: stroke fill; text-shadow: 0 3px 0 #10131F; }
-.bubble.player { font-size: 28px; }
+  font-family: 'SpeechFont', ui-rounded, 'Arial Rounded MT Bold', sans-serif; font-weight: 800; font-size: 16px; line-height: 1.1; letter-spacing: .03em;
+  color: #FFF4E0; -webkit-text-stroke: 4.5px #10131F; paint-order: stroke fill; text-shadow: 0 2px 0 #10131F; }
+.bubble.player { font-size: 18px; }
