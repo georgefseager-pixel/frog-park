@@ -16,7 +16,13 @@ GAME_DATA.tuning = {
     "acceleration": 30,
     "turnSpeedDegPerSec": 720,
     "radius": 0.4,
-    "height": 1.4
+    "height": 1.4,
+    "model": "player_otter",
+    "modelHeight": 1.5,
+    "modelTurnDeg": 0,
+    "waddleStepsPerSecond": 3.2,
+    "waddleBobHeight": 0.07,
+    "waddleTiltDeg": 7
   },
   "take": {
     "durationSeconds": 1.0,

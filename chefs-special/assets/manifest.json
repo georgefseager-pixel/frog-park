@@ -5,7 +5,8 @@
     "prompt_file": "prompts/player_otter.txt",
     "reference": null,
     "image_source": "art/style_anchor.png",
-    "model": null,
-    "status": "awaiting approval (style anchor)"
+    "model": "models/player_otter.glb",
+    "status": "awaiting approval (style anchor); model is unrigged, first pass",
+    "model_source": "Meshy image-to-3D, a-pose, symmetry on, 12k target faces, PBR; textures shrunk to 1024 px WebP"
   }
 ]
