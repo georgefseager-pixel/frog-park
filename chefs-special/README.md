@@ -3,7 +3,7 @@
 A cute 3D restaurant sim with a dark secret. Built one phase at a time from the game design
 document; choices made along the way are in `DECISIONS.md`.
 
-**Current phase: 3 (detection and police).** Phases 0 to 2 are done.
+**Current phase: 5 (procedural city blocks).** Phases 0 to 4 are done.
 
 ## How to run it
 Double-click `index.html`. No internet needed.
@@ -18,14 +18,39 @@ Double-click `index.html`. No internet needed.
 | Show / hide debug panel | F1 | | Debug button |
 | Freeze AI (civilians stop walking) | F2 | | |
 | End the night now (debug) | N | | |
-| New night | R | | Reset button |
+| New night (and a new city) | R | | Reset button |
 
-## What's in the block
-A boxy city block at night: six buildings, two main streets that cross in the middle, a street
-round the outside, three alleys and a small park. The van is parked at the bottom edge, where you
-start. Twelve hiding spots: four bins, four bushes and four doorways. Walk up to one and press
-Use to get in; press Use again to get out. Any building that gets between the camera and the
-otter turns see-through. The layout is in `data/block.js`.
+## The city (Phase 5)
+Every night is a new city block, made up from a seed number (shown in the debug panel). It is a
+grid of 3 or 4 lots by 2 or 3, with streets between, and each lot is one of nine kinds, turned
+and mirrored at random:
+
+| Lot | What's there |
+|---|---|
+| Tower | One big building, sometimes with a corner nook. Doorways and bins to hide in. |
+| Alleys | Two or four buildings with dark alleys between. Bins, doorways, no lamps. |
+| Park | Grass, trees, bushes to hide in, benches along two paths, sometimes a pond. |
+| Plaza | A fountain, benches, lamps and people standing about. Bright and busy. |
+| Market | Two rows of stalls with stallholders behind the counters and a quiet lane round the back. |
+| Hedge garden | Two rings of tall hedge with gaps in different places and a bench in the middle. |
+| Car park | Cars you can see over, vans you can't. |
+| Shop (indoors) | A room you walk into; the roof lifts off while you're inside. A store with tall shelves and a shopkeeper, a cafe with tables and stools, or a warehouse with crates and a back door. |
+| Yard | A fenced yard of crates and pipes with a gate at each end. |
+
+There is always at least one shop, one park and one plaza. Trees, bins, benches and parked cars
+line the streets. The van waits on the southern street; a mint **V** arrow points back to it once
+you wander off.
+
+Not everyone walks about. About a quarter of the animals **sit** (benches, cafe stools) and about
+a third **stand** at a spot (stallholders, shopkeepers, shoppers, loiterers). Sitters and
+loiterers move to another spot now and then. Disturb one and it goes back to its spot afterwards;
+creep one out and it leaves its spot for the night.
+
+Walls, hedges, fences, shelves, vans and tall crates block sight (yours stays above them, theirs
+doesn't). Counters, cars, benches and low crates don't.
+
+To try a particular city add `?seed=123` to the address. `?block=fixed` loads the old hand-made
+test block from `data/block.js`. Everything the generator uses is in `data/generator.js`.
 
 ## A night (Phase 2)
 Five animals wander the block: random species each night, told apart by colour and one feature
@@ -67,7 +92,7 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 ## Tools (Phase 4)
 
 - **Call out:** press Q (pad Y, or the Call button on a phone). Trusting animals nearby come
-  over to you; others refuse, and anyone already suspicious of you hurries away. Fewer come after
+  over and follow you for about 12 seconds (until you hide or get too far ahead); others refuse, and anyone already suspicious of you hurries away. Fewer come after
   each alarm. Police who hear it come to look.
 - **Stash a body:** while carrying, press Use next to an empty bin or bush. Nobody can see it
   there. Hold Use at the spot to take it back out. You cannot hide in a spot with a body in it,
@@ -88,8 +113,8 @@ darken with a heartbeat when someone is starting to notice you. On a phone the j
 left side of the screen.
 
 ## Folders
-- `data/`: every tuning number (`tuning.js`), species, upgrades, districts. Change a value and refresh.
-- `js/`: one small file per system (`input`, `player`, `world`, `nav`, `perception`, `hiding`, `civilians`, `police`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
+- `data/`: every tuning number (`tuning.js`), the city generator's settings (`generator.js`), species, upgrades, districts. Change a value and refresh.
+- `js/`: one small file per system (`input`, `player`, `world`, `blockgen`, `nav`, `perception`, `hiding`, `civilians`, `police`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
 - `lib/`: Three.js.
 - `models/`: the otter and its animations (`.glb`, plus the `.js` copies the game loads).
 - `art/`: `style_anchor.png` and concept images. `prompts/`: the exact prompts used.

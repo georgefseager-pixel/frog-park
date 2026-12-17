@@ -210,5 +210,48 @@ Choices made while building that the design document left open. Newest phase las
 28. **Voice** is made in code: one short blip per letter, pitch nudged by the letter. No recorded
     or copied sounds.
 
+## Phase 5: procedural city blocks
+1. **A grid of lots.** 3 or 4 columns by 2 or 3 rows, lots 13 to 17 m, streets 6 m wide, so no
+   two cities are the same size. The simplest layout that still gives variety; no curved or
+   diagonal streets.
+2. **Nine lot types** (the document says only "procedural blocks"): tower, alleys, park, plaza,
+   market, hedge garden, car park, shop, yard. You asked for variety, indoor areas and places
+   that are interesting to play around; these are my picks. Each is laid out one way round and
+   then turned and mirrored at random.
+3. **At least one shop, one park and one plaza** in every city; other types are drawn by weight
+   with a cap on each (`data/generator.js`).
+4. **Indoor rooms** are single-room buildings with open doorways (no doors to open). The roof
+   fades away while the otter or the camera is inside. Three kinds: store, cafe, warehouse.
+5. **The camera sees over hedges, fences and shelves; animals and police don't.** That falls out
+   of the third-person camera height and I kept it: it lets you plan in a maze.
+6. **Walking routes are worked out, not authored.** Each lot drops waypoints; after the block is
+   built they are joined wherever there is a clear line to walk, and anything that can't be
+   reached from the van is thrown away.
+7. **Seated and standing animals.** 25% sit, 30% stand at a spot (stallholders and shopkeepers
+   are filled first), the rest walk. Sitters and loiterers swap to another free spot every 25 to
+   60 s; keepers stay put. Disturbed ones go back to their spot; creeped-out ones give it up.
+   A sitter taken on a bench slumps on the bench.
+8. **More animals and police for the bigger map:** 14 civilians and 2 patrols (was 5 and 1), in
+   `data/districts.js`. The night is still 4 minutes. These are first guesses for playtesting.
+9. **The police walk a loop round a random rectangle of streets.** They don't go into lots
+   unless they are investigating or chasing.
+10. **Only 8 real lights**, shared among the lamps nearest the otter; every lamp also has a
+    painted pool of light on the ground. Needed so a big city runs on a phone. The moon's
+    shadows follow the otter for the same reason.
+11. **A van arrow** (mint, marked V) shows the way back once you are more than 10 m away.
+12. **A new city every night**, including on Reset. `seed` in `data/generator.js` pins one city;
+    `?seed=` in the address does the same for one visit. The hand-made block is kept as
+    `?block=fixed` because the earlier automatic checks are written against it.
+13. **Layout offsets inside a lot type** (for example "counter 1.5 m from the aisle") are in
+    `js/blockgen.js`, not the data file. Sizes, counts, chances, weights and colours are in
+    `data/generator.js`. Moving every offset to data would make the lot recipes unreadable.
+14. **Districts don't change the generator yet.** One district exists; per-district lot mixes
+    belong with Phase 7 (progression).
+
+15. **Called animals follow you** (asked for during this phase). One that answers a call tags
+    along after the otter for 12 s at 2.2 m/s, wherever it goes, then looks about and heads
+    back. It gives up early if the otter hides or gets more than 14 m ahead. Numbers are in
+    `call` in the tuning file.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

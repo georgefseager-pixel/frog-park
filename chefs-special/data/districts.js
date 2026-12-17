@@ -5,7 +5,7 @@ GAME_DATA.districts = [
     "id": "district1",
     "name": "First district",
     "species": ["rabbit", "duck", "sheep", "fox", "pig", "frog"],
-    "civilians": 5,
-    "policePatrols": 1
+    "civilians": 14,
+    "policePatrols": 2
   }
 ];

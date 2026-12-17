@@ -1,9 +1,14 @@
 // Hiding spots: bins, bushes and doorways. Actions decides when to get in and out; this file owns the spots.
 const Hiding = (() => {
-  let T, spots = [], current = null, cameFrom = null;
+  let T, scene, root = null, spots = [], current = null, cameFrom = null;
 
-  function create(scene, block, tuning) {
-    T = tuning;
+  function create(scene_, tuning) { scene = scene_; T = tuning; }
+
+  // put out the hiding spots for a new block (World.build must come first: it clears the colliders)
+  function build(block) {
+    if (root) { root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); scene.remove(root); }
+    root = new THREE.Group(); scene.add(root);
+    spots = []; current = null;
     const pal = T.palette;
     const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
     for (const d of block.hidingSpots) {
@@ -36,12 +41,12 @@ const Hiding = (() => {
       const ring = new THREE.Mesh(new THREE.RingGeometry(T.hide.range - 0.04, T.hide.range, 40), new THREE.MeshBasicMaterial({ color: pal.mint, transparent: true, opacity: 0.5 }));
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(d.x, 0.04, d.z);
-      scene.add(group, ring);
+      root.add(group, ring);
       // a little foot poking out, shown when a body is stashed here
       const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat(pal.cream));
       foot.position.set(d.x + 0.42, d.type === 'bin' ? 1.08 : 0.18, d.z + (d.type === 'bin' ? 0.3 : 0.82));   // on the side facing the camera
       foot.visible = false;
-      scene.add(foot);
+      root.add(foot);
       spots.push({ data: d, group, ring, foot, pop: 0, stashed: null });
     }
   }
@@ -85,5 +90,5 @@ const Hiding = (() => {
 
   function reset() { current = null; for (const s of spots) { s.stashed = null; s.foot.visible = false; } }
 
-  return { create, update, reset, nearest, enter, leave, stash, unstash, get current() { return current && current.data; } };
+  return { create, build, update, reset, nearest, enter, leave, stash, unstash, get current() { return current && current.data; } };
 })();
