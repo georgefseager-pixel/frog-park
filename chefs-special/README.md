@@ -71,6 +71,8 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 - **Stash a body:** while carrying, press Use next to an empty bin or bush. Nobody can see it
   there. Hold Use at the spot to take it back out. You cannot hide in a spot with a body in it,
   and anything still stashed when the night ends is lost.
+- **Clean up:** hold Use next to a stain for 2.5 seconds to scrub it away. Being watched while
+  you scrub looks suspicious.
 - **Hide:** the Hidden tag turns red ("They saw you hide!") if an officer watched you get in.
 
 - **Arrows at the screen edge** point at nearby people you cannot see: cream = calm, yellow ? =

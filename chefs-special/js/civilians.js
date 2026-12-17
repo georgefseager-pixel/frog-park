@@ -159,7 +159,8 @@ const Civilians = (() => {
       } else if (c.state === 'investigate') {
         // walk over to the stain. Getting there settles it.
         const there = Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.target.x, pos.z - c.target.z) < 1.1;
-        if (there) alert(c, c.target);
+        if (c.target.stain && c.target.stain.gone) { c.awareness = 0; goBack(c); }   // it's been cleaned up: nothing to see
+        else if (there) alert(c, c.target);
       } else if (c.state === 'returning') {
         if (Nav.follow(c, dt, cv.walkSpeed, turnSpeed)) { c.from = c.backTo; c.to = pick(B.walkNodes[c.backTo].next); c.state = 'walk'; }
       } else if (c.state === 'alerted') {

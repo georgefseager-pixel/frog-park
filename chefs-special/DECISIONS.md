@@ -163,5 +163,13 @@ Choices made while building that the design document left open. Newest phase las
     not tear (a first attempt with a fixed region did). It wags a little with the walk, swings
     on turns and lifts when dashing. Numbers are in `tail` in the tuning file.
 
+18. **Cleaning up stains** (asked for). Hold Use next to a stain for 2.5 s to scrub it away
+    (`clean` in tuning). Letting go early resets it. Take and pick up come first when both are
+    in reach. Being seen scrubbing raises suspicion like carrying does, a bit slower. Someone
+    already walking over to look at a stain finds nothing if it is gone by the time they arrive.
+    No cleaning during a chase.
+19. **Camera tilt capped** at 32 degrees above level (was 62) and zoom-out at 8 m (was 10), so
+    the view can no longer go back to near top-down.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

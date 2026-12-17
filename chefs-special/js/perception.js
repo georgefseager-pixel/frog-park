@@ -78,6 +78,7 @@ const Perception = (() => {
       const x = Player.position.x, z = Player.position.z, d = Math.hypot(x - pos.x, z - pos.z);
       if (Actions.taking || clock - lastTake < P.takeSeenSeconds) { agent.awareness = 1; ev = { kind: 'take', player: true, x, z }; }
       else if (Player.carrying) { rate = closeness(d) / P.carryFillSeconds; ev = { kind: 'carry', player: true, x, z }; }
+      else if (Actions.cleaning) { rate = closeness(d) / P.cleanFillSeconds; ev = { kind: 'clean', player: true, x, z }; }
       else if (Player.dashing && d < P.dashSuspicionRange) { rate = closeness(d) / P.dashFillSeconds; ev = { kind: 'dash', player: true, x, z }; }
     }
     if (!ev) for (const b of Civilians.all) {

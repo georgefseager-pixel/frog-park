@@ -64,6 +64,10 @@ GAME_DATA.tuning = {
     "driveHomeHoldSeconds": 1.2,
     "escapeHoldSeconds": 0.5
   },
+  "clean": {
+    "durationSeconds": 2.5,
+    "range": 1.3
+  },
   "distract": {
     "count": 3,
     "throwDistance": 7,
@@ -85,6 +89,7 @@ GAME_DATA.tuning = {
     "carryFillSeconds": 0.7,
     "bodyFillSeconds": 0.6,
     "dashFillSeconds": 2.0,
+    "cleanFillSeconds": 1.2,
     "dashSuspicionRange": 6,
     "stainSightRange": 5,
     "stainAwareness": 0.5,
@@ -154,10 +159,10 @@ GAME_DATA.tuning = {
   "camera": {
     "distance": 5.2,
     "minDistance": 3,
-    "maxDistance": 10,
+    "maxDistance": 8,
     "pitchDeg": 20,
     "minPitchDeg": 6,
-    "maxPitchDeg": 62,
+    "maxPitchDeg": 32,
     "lookHeight": 1.25,
     "shoulderOffset": 0.45,
     "fovDeg": 52,

@@ -101,7 +101,7 @@ const Police = (() => {
         if (c.awareness <= 0.02) backToPatrol(c);
       } else if (c.state === 'investigate') {
         if (Nav.follow(c, dt, investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.target.x, pos.z - c.target.z) < 1) {
-          if (c.pendingStain) { c.pendingStain.reported = true; c.pendingStain = null; }
+          if (c.pendingStain) { if (!c.pendingStain.gone) c.pendingStain.reported = true; c.pendingStain = null; }
           c.state = 'lookaround'; c.timer = p.lookAroundSeconds;
         }
       } else if (c.state === 'lookaround') {

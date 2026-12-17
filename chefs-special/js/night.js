@@ -30,7 +30,7 @@ const Night = (() => {
   function say(text) { message = text; messageLeft = 3.5; log.push(text); }
 
   // someone has been alerted: the clean sweep is gone
-  function noteAlerted(c) { everAlerted = true; say('A ' + c.species.name.toLowerCase() + ' saw ' + ({ take: 'you take someone', carry: 'you carrying a body', dash: 'you rushing about', body: 'a body', stain: 'a stain' }[c.why] || 'something') + '!'); }
+  function noteAlerted(c) { everAlerted = true; say('A ' + c.species.name.toLowerCase() + ' saw ' + ({ take: 'you take someone', carry: 'you carrying a body', dash: 'you rushing about', clean: 'you scrubbing the street', body: 'a body', stain: 'a stain' }[c.why] || 'something') + '!'); }
 
   // An alarm: heat goes up, the nearest free officer comes to look, and enough heat brings another patrol.
   function alarm(pos, text, except) {

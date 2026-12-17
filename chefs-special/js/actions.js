@@ -39,6 +39,10 @@ const Actions = (() => {
     const body = Civilians.nearest(pos, T.carry.pickUpRange, ['body']);
     if (body) return { id: 'pickup', target: body, text: 'Pick up the ' + body.species.name.toLowerCase(), button: 'Pick up', hold: T.carry.pickUpSeconds, at: body.group.position, run: () => pickUp(body) };
 
+    const stain = Effects.nearestStain(pos, T.clean.range);
+    if (stain && !Police.chasing) return { id: 'clean', target: stain, text: 'Clean up the mess', button: 'Clean', hold: T.clean.durationSeconds, at: stain,
+      tick: done => { Effects.scrub(stain, done); if (Math.random() < 0.25) Effects.sound('scrub'); }, cancel: () => Effects.scrub(stain, 0), run: () => Effects.wipe(stain) };
+
     if (nearVan(pos) && Police.chasing) return { id: 'escape', text: 'Escape in the van!', button: 'Escape', hold: T.van.escapeHoldSeconds, at: B.van, run: () => Night.end('escape') };
     if (nearVan(pos)) return { id: 'drive', text: 'Drive home (ends the night)', button: 'Drive', hold: T.van.driveHomeHoldSeconds, at: B.van, run: () => Night.end('van') };
 
@@ -100,6 +104,7 @@ const Actions = (() => {
       if (held && !needRelease) {
         if (progress === 0 && current.begin) current.begin();
         progress += dt;
+        if (current.tick) current.tick(Math.min(1, progress / current.hold));
         Player.busy = true;
         if (current.target && current.at) Player.faceToward(current.at.x, current.at.z);
         if (progress >= current.hold) { const done = current; progress = 0; Player.busy = false; needRelease = true; current = null; done.run(); }
@@ -120,5 +125,6 @@ const Actions = (() => {
 
   return { create, update, reset, get carried() { return carried; },
     get takeProgress() { return current && current.id === 'take' && current.hold > 0 ? Math.min(1, progress / current.hold) : 0; },
+    get cleaning() { return !!current && current.id === 'clean' && progress > 0; },
     get taking() { return !!current && current.id === 'take' && progress > 0; }, get progress() { return progress; } };
 })();
