@@ -2,7 +2,8 @@
 // Later phases add their own lines with Debug.line() and draw cones / noise circles when Debug.visible is true.
 const Debug = (() => {
   const el = document.getElementById('debug');
-  const state = { visible: true, freezeAI: false };
+  // starts hidden on phones, where the panel would cover the view
+  const state = { visible: !(window.matchMedia && matchMedia('(pointer: coarse)').matches), freezeAI: false };
   let lines = [];
   let fps = 60;
 

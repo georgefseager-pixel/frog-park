@@ -12,6 +12,9 @@ GAME_DATA.tuning = {
     "walkSpeed": 3.5,
     "dashSpeed": 6.0,
     "dashStaminaSeconds": 2,
+    "dashRefillSeconds": 4,
+    "dashRefillDelaySeconds": 0.6,
+    "dashMinToStartSeconds": 0.4,
     "carrySpeedMultiplier": 0.75,
     "acceleration": 30,
     "turnSpeedDegPerSec": 720,
@@ -21,6 +24,8 @@ GAME_DATA.tuning = {
     "modelHeight": 1.5,
     "modelTurnDeg": 0,
     "idleAnimation": "player_otter_idle",
+    "runAnimation": "player_otter_run",
+    "runAnimationSpeed": 1.0,
     "idleBreathsPerSecond": 0.45,
     "idleBreatheAmount": 0.02,
     "walkAnimationSpeed": 1.0,
@@ -34,6 +39,9 @@ GAME_DATA.tuning = {
     "range": 1.2,
     "fromBehindMultiplier": 0.6,
     "pickUpSeconds": 0.5
+  },
+  "hide": {
+    "range": 1.5
   },
   "civilian": {
     "visionRange": 8,
@@ -53,10 +61,15 @@ GAME_DATA.tuning = {
     "wheelNotchesForFullZoom": 8,
     "zoomSmoothing": 10,
     "fovDeg": 40,
-    "followSmoothing": 8
+    "followSmoothing": 8,
+    "seeThroughOpacity": 0.2,
+    "seeThroughFadeSpeed": 10
   },
-  "testPlane": {
-    "size": 40
+  "lighting": {
+    "ambient": 0.34,
+    "moon": 0.3,
+    "lamp": 1.6,
+    "lampReach": 11
   },
   "palette": {
     "cream": "#FFF4E0",

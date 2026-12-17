@@ -44,5 +44,22 @@ Choices made while building that the design document left open. Newest phase las
     done in code. Breathing speed and amount are in `data/tuning.js`.
 15. **Default zoom** is 35% of the way out from the close view (`camera.startZoom`).
 
+## Phase 1
+
+1. **Phase 0 signed off:** Three.js in the browser and the otter (candidate B) are approved.
+2. **One hand-made block** in `data/block.js` (46 m × 40 m), used until the Phase 5 generator.
+3. **Dash is hold-to-run.** Stamina (2 s) drains while dashing, starts refilling 0.6 s after you
+   stop and takes 4 s to fill. If it runs out you can't dash again until 0.4 s worth is back
+   and you've let go of Dash (the bar turns red). The refill numbers are first guesses.
+4. **Hiding:** press Use within 1.5 m of a spot. In a bin or bush the otter disappears inside;
+   in a doorway it stands in the doorway, still visible. You can't move while hidden; Use again
+   to step back out where you came from.
+5. **Camera never hides the player:** any building between the camera and the otter fades to 20%
+   see-through. Chosen over moving the camera so the view stays steady.
+6. **Bins, bushes, trees, benches, lamp posts and the van are solid.**
+7. **Debug panel starts hidden on phones** (it covered the view); the Debug button shows it.
+   With it on, a ring shows how close you must be to each hiding spot.
+8. **Run animation** (Meshy stock) plays while dashing.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
