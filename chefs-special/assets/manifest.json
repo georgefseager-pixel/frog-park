@@ -1,0 +1,11 @@
+[
+  {
+    "id": "player_otter",
+    "type": "character",
+    "prompt_file": "prompts/player_otter.txt",
+    "reference": null,
+    "image_source": "art/style_anchor.png",
+    "model": null,
+    "status": "awaiting approval (style anchor)"
+  }
+]

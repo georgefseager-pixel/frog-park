@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2B3556; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: #FFF4E0; }
+canvas { display: block; }
+#hud { position: fixed; left: 0; right: 0; top: 0; padding: 14px 18px; pointer-events: none; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; text-shadow: 0 2px 0 rgba(43, 53, 86, .6); }
+#title { font-size: 22px; font-weight: bold; }
+#title span { font-size: 13px; font-weight: normal; color: #CDB8F0; margin-left: 8px; }
+#help { font-size: 13px; color: #BFE8D2; }
+#debug { position: fixed; left: 12px; bottom: 12px; margin: 0; padding: 10px 12px; background: rgba(20, 26, 46, .8); border: 2px solid #CDB8F0; border-radius: 10px; font: 12px/1.5 Consolas, Menlo, monospace; color: #FFF4E0; pointer-events: none; min-width: 230px; }
+#error { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 30px; text-align: center; font-size: 18px; background: #2B3556; }
+#error[hidden] { display: none; }

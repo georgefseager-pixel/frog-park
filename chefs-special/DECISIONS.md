@@ -1,0 +1,32 @@
+# Decisions
+
+Choices made while building that the design document left open. Newest phase last.
+
+## Phase 0
+
+1. **Engine: Three.js in the browser** (not Godot). This repository is already a set of browser
+   games that open by double-clicking `index.html`, Godot was not available in the build
+   environment, and a browser build can be run and tested automatically after every change.
+   Target platform: desktop browser (PC first). Easy to revisit: nothing engine-specific has
+   been built yet.
+2. **Location:** the game lives in its own folder, `chefs-special/`, next to the other games.
+3. **Three.js is bundled** (`lib/three.min.js`, version 0.149, MIT licence) rather than loaded
+   from the internet, so the game runs offline.
+4. **Data files are `.js`, not `.json`** (`data/tuning.js` and so on). Each is one plain data
+   object. Browsers refuse to read `.json` files from a double-clicked page, and keeping
+   double-click-to-play seemed worth more than the file extension. No tuning value is
+   hard-coded elsewhere.
+5. **Camera: fixed tilted top-down** that slides after the player and never turns (open
+   decision 2). Height, distance and smoothing are in `data/tuning.js`.
+6. **Input: keyboard primary**, controller also supported from the start (open decision 6).
+7. **Open decisions 3 and 4:** taking the document's defaults (every civilian is takeable and
+   can witness; getting caught costs only the night's haul).
+8. **Extra tuning values** not in the document's table, with first-guess numbers: player
+   acceleration 30 m/s², turn speed 720°/s, capsule radius 0.4 m and height 1.4 m, take from
+   behind multiplier 0.6.
+9. **Image model:** `gpt-image-2.6-sunburst`, 1024 × 1024, high quality. Two otter candidates
+   are in `art/concepts/`; candidate B is provisionally saved as `art/style_anchor.png`,
+   **awaiting approval**.
+
+## Still open
+- Open decision 5: how many nights before a district unlocks (Phase 7).

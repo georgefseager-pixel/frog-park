@@ -191,3 +191,7 @@ beginning (fresh litter, quotas reset).
 - `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1, 2 and 3)
 - `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
+
+## Other games in this repository
+- `loveopolis/`: Loveopolis World.
+- `chefs-special/`: Chef's Special (in development; see its own README).
