@@ -11,6 +11,7 @@
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;   // so model textures show their true colours
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
@@ -31,12 +32,12 @@
   // the flat test plane, with a 1 m grid so speeds are easy to judge
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(T.testPlane.size, T.testPlane.size),
-    new THREE.MeshStandardMaterial({ color: '#465078', roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: '#262E52', roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const grid = new THREE.GridHelper(T.testPlane.size, T.testPlane.size, pal.lavender, '#7682B0');
+  const grid = new THREE.GridHelper(T.testPlane.size, T.testPlane.size, pal.lavender, '#3F4A78');
   grid.position.y = 0.01;
   scene.add(grid);
 
