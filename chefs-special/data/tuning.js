@@ -44,8 +44,12 @@ GAME_DATA.tuning = {
     "visionAngleDeg": 90
   },
   "camera": {
-    "height": 6.5,
-    "distanceBack": 8,
+    "near": { "height": 6.5, "distanceBack": 8 },
+    "far": { "height": 13, "distanceBack": 9 },
+    "startZoom": 0,
+    "pinchPixelsForFullZoom": 250,
+    "wheelNotchesForFullZoom": 8,
+    "zoomSmoothing": 10,
     "fovDeg": 40,
     "followSmoothing": 8
   },

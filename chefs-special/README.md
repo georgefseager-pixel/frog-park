@@ -11,11 +11,12 @@ Double-click `index.html`. No internet needed.
 | Action | Keyboard | Controller |
 |---|---|---|
 | Move | W A S D / arrow keys | Left stick or D-pad |
+| Zoom in / out | Mouse wheel | |
 | Show / hide debug panel | F1 | |
 | Freeze AI (nothing to freeze yet) | F2 | |
 | Reset | R | |
 
-On a phone: drag a thumb anywhere to move; Debug, Freeze AI and Reset are buttons in the corner.
+On a phone: drag a thumb anywhere to move; pinch with two fingers to zoom; Debug, Freeze AI and Reset are buttons in the corner.
 
 ## Folders
 - `data/`: every tuning number (`tuning.js`), species, upgrades, districts. Change a value and refresh.

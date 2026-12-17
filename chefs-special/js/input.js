@@ -15,15 +15,28 @@ const Input = (() => {
   const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
   const STICK_RADIUS = 60;   // pixels of drag for full speed
   const base = document.getElementById('stick'), knob = document.getElementById('stick-knob');
+  const hideStick = () => { stick.id = null; stick.x = stick.y = 0; base.hidden = true; };
+
+  // Two fingers: pinch to zoom. Mouse wheel does the same.
+  const touches = new Map();   // pointerId -> {x, y}
+  let pinchDist = 0, pinchPixels = 0, wheelNotches = 0;
+  const fingerGap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  window.addEventListener('wheel', e => { e.preventDefault(); wheelNotches += Math.sign(e.deltaY); }, { passive: false });
+
   window.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || stick.id !== null || e.target.closest('button')) return;
+    if (e.pointerType !== 'touch' || e.target.closest('button')) return;
     document.body.classList.add('touch');
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { hideStick(); pinchDist = fingerGap(); return; }
+    if (touches.size > 2) return;
     stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
     base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px';
     knob.style.transform = 'translate(-50%, -50%)';
     base.hidden = false;
   });
   window.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) { const d = fingerGap(); pinchPixels += pinchDist - d; pinchDist = d; return; }
     if (e.pointerId !== stick.id) return;
     let dx = (e.clientX - stick.ox) / STICK_RADIUS, dy = (e.clientY - stick.oy) / STICK_RADIUS;
     const len = Math.hypot(dx, dy);
@@ -31,7 +44,7 @@ const Input = (() => {
     stick.x = dx; stick.y = -dy;
     knob.style.transform = 'translate(calc(-50% + ' + dx * STICK_RADIUS + 'px), calc(-50% + ' + dy * STICK_RADIUS + 'px))';
   });
-  const endTouch = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; base.hidden = true; } };
+  const endTouch = e => { touches.delete(e.pointerId); if (e.pointerId === stick.id) hideStick(); };
   window.addEventListener('pointerup', endTouch);
   window.addEventListener('pointercancel', endTouch);
   // on-screen buttons stand in for keys: <button data-key="KeyR">
@@ -60,8 +73,15 @@ const Input = (() => {
     return { x, y };
   }
 
+  // How much to change the zoom by since last asked (positive = zoom out). Fingers apart or wheel up zooms in.
+  function takeZoom(c) {
+    const amount = pinchPixels / c.pinchPixelsForFullZoom + wheelNotches / c.wheelNotchesForFullZoom;
+    pinchPixels = wheelNotches = 0;
+    return amount;
+  }
+
   return {
-    move,
+    move, takeZoom,
     wasPressed: code => pressed.has(code),
     endFrame: () => pressed.clear()
   };

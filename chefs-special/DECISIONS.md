@@ -37,6 +37,8 @@ Choices made while building that the design document left open. Newest phase las
     `player.model` to `""` in `data/tuning.js`.
 12. **Models are stored twice:** the `.glb` and a generated `.js` copy the game loads, for the
     same double-click reason as the data files.
+13. **Zoom** (not in the document, asked for in playtest): pinch or mouse wheel glides the camera
+    between the close, low view and the original high view. Both ends are in `data/tuning.js`.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
