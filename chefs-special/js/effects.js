@@ -113,7 +113,7 @@ const Effects = (() => {
     o.connect(g).connect(audio.destination);
     o.start(t); o.stop(t + seconds + 0.02);
   }
-  function sound(name, volume) {
+  function sound(name, volume, pitch) {
     if (!audio || audio.state !== 'running') return;
     if (name === 'pop') {
       tone('sine', 520, 70, 0.16, 0.5);
@@ -130,6 +130,7 @@ const Effects = (() => {
     if (name === 'load') { tone('square', 440, 440, 0.07, 0.12); tone('square', 660, 660, 0.1, 0.12, 0.08); }
     if (name === 'scrub') tone('sawtooth', 180 + Math.random() * 120, 90, 0.09, 0.05);
     if (name === 'clean') { tone('sine', 880, 1320, 0.12, 0.15); tone('sine', 1320, 1760, 0.18, 0.12, 0.1); }
+    if (name === 'blip') tone('triangle', pitch, pitch * 0.92, 0.055, volume);
     if (name === 'heart') { tone('sine', 70, 38, 0.13, volume); tone('sine', 62, 34, 0.16, volume * 0.7, 0.16); }
     if (name === 'clink') { tone('square', 1500, 900, 0.06, 0.2); tone('square', 1900, 1100, 0.08, 0.15, 0.09); tone('square', 1300, 800, 0.1, 0.1, 0.2); }
     if (name === 'alarm') { tone('square', 880, 880, 0.12, 0.16); tone('square', 660, 660, 0.12, 0.16, 0.14); tone('square', 880, 880, 0.12, 0.16, 0.28); }

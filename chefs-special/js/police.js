@@ -152,8 +152,16 @@ const Police = (() => {
     if (best) investigate(best, x, z);
   }
 
+  // an officer on the beat who hears the otter call out comes to see what the noise is
+  function hearCall(x, z, radius) {
+    for (const c of list) {
+      const d = Math.hypot(c.group.position.x - x, c.group.position.z - z);
+      if (d <= Math.min(radius, c.hearing || radius) && (c.state === 'patrol' || c.state === 'return')) investigate(c, x, z);
+    }
+  }
+
   return {
-    create, spawn, addExtra, update, dispatch,
+    create, spawn, addExtra, update, dispatch, hearCall,
     get chasing() { return list.some(c => c.state === 'chase'); },
     watchingPlayer: () => list.some(c => c.state === 'chase' && Perception.chaseSees(c)),
     get all() { return list; }

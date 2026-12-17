@@ -34,12 +34,12 @@ const Hud = (() => {
     hiddenEl.textContent = seen ? 'They saw you hide!' : 'Hidden';
     hiddenEl.classList.toggle('seen', !!seen);
   }
-  const cansEl = document.getElementById('cans'), throwBtn = document.getElementById('throw-button');
-  function cans(n) {
-    cansEl.textContent = 'Q: throw a can (' + n + ' left)';
-    throwBtn.textContent = 'Throw ' + n;
-    throwBtn.classList.toggle('idle', n === 0);
+  const callHint = document.getElementById('call-hint'), callBtn = document.getElementById('call-button');
+  function call(ready, can) {
+    callHint.textContent = ready >= 1 ? 'Q: call out' : 'Q: call out (catching breath...)';
+    callBtn.classList.toggle('idle', !can);
+    callBtn.style.setProperty('--ready', Math.round(Math.max(0, Math.min(1, ready)) * 100) + '%');
   }
 
-  return { stamina, prompt, hidden, night, danger, cans };
+  return { stamina, prompt, hidden, night, danger, call };
 })();

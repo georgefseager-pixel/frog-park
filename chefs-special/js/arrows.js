@@ -44,7 +44,7 @@ const Arrows = (() => {
     if (!Night.over) {
       for (const c of Civilians.all) {
         if (DOWN.includes(c.state)) continue;
-        const mode = c.state === 'alerted' ? 'alert' : (c.awareness >= T.perception.suspiciousAt || ['suspicious', 'look', 'investigate', 'checkout'].includes(c.state)) ? 'suspicious' : 'calm';
+        const mode = c.state === 'alerted' ? 'alert' : (c.awareness >= T.perception.suspiciousAt || (!c.friendly && ['suspicious', 'look', 'investigate', 'checkout'].includes(c.state))) ? 'suspicious' : 'calm';
         i = show(i, c.group.position, mode, false);
       }
       for (const c of Police.all) {

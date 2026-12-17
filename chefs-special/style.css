@@ -68,12 +68,13 @@ body.touch #bottom { bottom: 180px; }
 #results-card p.lost { color: #E8564A; }
 #results-card p.log { text-align: left; border-top: 2px solid rgba(43, 53, 86, .15); padding-top: 8px; margin-top: 10px; }
 
-/* Phase 4: throw button, can count, seen-hiding tag */
-#cans { font-size: 12px; color: #FFE79A; text-shadow: 0 2px 0 rgba(20, 26, 48, .7); }
-body.touch #cans { display: none; }
-@media (pointer: coarse) { #cans { display: none; } }
-#throw-button { border-color: #A9D8F0; width: 70px !important; height: 70px !important; font-size: 14px !important; margin-bottom: 0; }
-#throw-button.idle { opacity: .35; }
+/* Phase 4: call button and hint, seen-hiding tag */
+#call-hint { font-size: 12px; color: #FFE79A; text-shadow: 0 2px 0 rgba(20, 26, 48, .7); }
+body.touch #call-hint { display: none; }
+@media (pointer: coarse) { #call-hint { display: none; } }
+#call-button { border-color: #A9D8F0; width: 70px !important; height: 70px !important; font-size: 15px !important; margin-bottom: 0;
+  background: linear-gradient(to top, rgba(169, 216, 240, .45) var(--ready, 100%), rgba(31, 37, 64, .85) var(--ready, 100%)) !important; }
+#call-button.idle { opacity: .45; }
 #hidden-tag.seen { background: #E8564A; color: #FFF4E0; }
 
 /* off-screen arrows */
@@ -89,3 +90,10 @@ body.touch #cans { display: none; }
 
 /* tension: the edges of the screen close in when someone is noticing you */
 #tension { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(10, 12, 28, 0) 38%, rgba(10, 12, 28, .92) 100%); }
+
+/* spoken words above heads: chunky rounded letters in the speaker's colour, with a dark outline */
+#speech { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.bubble { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; text-align: center; min-height: 1.1em;
+  font-family: 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: .02em;
+  color: #FFF4E0; -webkit-text-stroke: 7px #10131F; paint-order: stroke fill; text-shadow: 0 3px 0 #10131F; }
+.bubble.player { font-size: 28px; }
