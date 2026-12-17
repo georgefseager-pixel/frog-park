@@ -1,4 +1,5 @@
 import { type ARSession, detectMode, type ModeDetection } from './ar/ARSession';
+import { CameraGyroSession } from './ar/CameraGyroSession';
 import { MockSession } from './ar/MockSession';
 import { WebXRSession } from './ar/WebXRSession';
 import { PetBrain } from './brain/PetBrain';
@@ -53,7 +54,9 @@ async function begin(): Promise<void> {
   const s =
     detection.mode === 'webxr'
       ? new WebXRSession(view.renderer, overlay.root)
-      : new MockSession(view.renderer, view.scene, view.camera);
+      : detection.mode === 'camera-gyro'
+        ? new CameraGyroSession(document.getElementById('stage')!, view.camera)
+        : new MockSession(view.renderer, view.scene, view.camera);
   try {
     await s.start();
   } catch (err) {

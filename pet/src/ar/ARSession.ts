@@ -3,7 +3,7 @@ import type { Quaternion, Vector3 } from 'three';
 /**
  * One interface for every way of seeing the pet.
  *  - webxr:       full AR, the pet stands on the real floor (Android Chrome).
- *  - camera-gyro: camera video with motion sensors (milestone 2).
+ *  - camera-gyro: camera video with motion sensors, for phones without WebXR.
  *  - mock:        a pretend room for developing on a desktop.
  *  - none:        no camera available; the pet is not shown.
  */
@@ -55,16 +55,19 @@ export async function detectMode(): Promise<ModeDetection> {
   if (!window.isSecureContext) {
     return { mode: 'none', reason: 'page is not on HTTPS, so the camera is blocked' };
   }
+  let xrNote = 'no WebXR';
   if (navigator.xr) {
     try {
       if (await navigator.xr.isSessionSupported('immersive-ar')) {
         return { mode: 'webxr', reason: 'WebXR immersive-ar is supported' };
       }
-      return { mode: 'none', reason: 'WebXR exists but immersive-ar is not supported' };
+      xrNote = 'WebXR has no immersive-ar';
     } catch (err) {
-      return { mode: 'none', reason: `WebXR check failed: ${(err as Error).message}` };
+      xrNote = `WebXR check failed: ${(err as Error).message}`;
     }
   }
-  // Milestone 2 adds the camera + motion sensor mode here.
-  return { mode: 'none', reason: 'this browser has no WebXR' };
+  if (typeof navigator.mediaDevices?.getUserMedia === 'function') {
+    return { mode: 'camera-gyro', reason: `${xrNote}, so using camera with motion sensors` };
+  }
+  return { mode: 'none', reason: `${xrNote} and no camera access` };
 }

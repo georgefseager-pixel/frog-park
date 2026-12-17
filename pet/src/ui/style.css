@@ -11,7 +11,8 @@ html, body {
 }
 [hidden] { display: none !important; }
 
-#stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#stage, #stage canvas, #stage video { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#stage video { object-fit: cover; }
 
 /* ---- Overlay shown during a session ---- */
 #overlay {
