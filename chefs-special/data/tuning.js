@@ -41,8 +41,8 @@ GAME_DATA.tuning = {
     "visionAngleDeg": 90
   },
   "camera": {
-    "height": 13,
-    "distanceBack": 9,
+    "height": 6.5,
+    "distanceBack": 8,
     "fovDeg": 40,
     "followSmoothing": 8
   },
