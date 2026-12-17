@@ -5,7 +5,7 @@
 const GameCamera = (() => {
   let camera, T, C;
   let yaw = Math.PI, pitch = 0, distWanted = 0, sinceLook = 99;
-  let dist = 0, pitchNow = 0, fov = 0;          // what is actually shown, after smoothing
+  let dist = 0, pitchNow = 0, fov = 0, shown = 0, shownPitch = 0;          // what is actually shown, after smoothing
   const focus = { x: 0, z: 0 };
   let shakeAmount = 0, shakeLeft = 0, shakeTotal = 1;
   const v = new THREE.Vector3();
@@ -20,16 +20,37 @@ const GameCamera = (() => {
     return camera;
   }
 
-  function place() {
+  // How far back the camera can sit before a wall gets in the way. Three rays (middle and either
+  // side) so that it can't poke a corner through a wall it is sliding along.
+  function roomBehind(tx, tz, fx, fz, rx, rz, flat) {
+    const pad = C.collisionPadding;
+    let best = flat + pad;
+    for (const side of [0, -C.collisionWidth, C.collisionWidth]) {
+      const ex = -fx * flat + rx * side, ez = -fz * flat + rz * side, len = Math.hypot(ex, ez) || 1;
+      best = Math.min(best, World.rayDistance(tx, tz, ex / len, ez / len, len + pad) * flat / len);
+    }
+    return best - pad;
+  }
+  function place(dt) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;   // forward and right, on the ground
-    const tx = focus.x + rx * C.shoulderOffset, tz = focus.z + rz * C.shoulderOffset;
-    // a wall behind the otter? come in closer rather than go through it
-    let d = dist;
-    const flat = Math.cos(pitchNow) * d, free = World.rayDistance(tx, tz, -fx, -fz, flat + C.collisionPadding) - C.collisionPadding;
-    if (free < flat) d = Math.max(C.minCollisionDistance, free / Math.cos(pitchNow));
-    // squeezed in close, it also rises to look down over the otter's head instead of into the back of it
-    const lift = (dist - d) * C.collisionLift;
-    camera.position.set(tx - fx * Math.cos(pitchNow) * d, C.lookHeight + Math.sin(pitchNow) * d + lift, tz - fz * Math.cos(pitchNow) * d);
+    // the view sits a little over the otter's shoulder, unless there's a wall right beside it
+    const shoulder = Math.max(0, Math.min(C.shoulderOffset, World.rayDistance(focus.x, focus.z, rx, rz, C.shoulderOffset + C.collisionPadding) - C.collisionPadding));
+    const tx = focus.x + rx * shoulder, tz = focus.z + rz * shoulder;
+    // A wall behind the otter? First swing up to look down over its head (keeping the distance), and
+    // only then come in closer. Eased, so brushing past a corner doesn't make the view jump. It never
+    // comes right in to the back of the otter's head: in a really tight spot it backs through the wall,
+    // which can't be seen from behind.
+    const flat = Math.cos(pitchNow) * dist, free = roomBehind(tx, tz, fx, fz, rx, rz, flat);
+    let wantPitch = pitchNow, want = dist;
+    if (free < flat) {
+      wantPitch = Math.max(pitchNow, Math.min(rad(C.collisionMaxPitchDeg), Math.acos(Math.max(0, Math.min(1, free / dist)))));
+      want = Math.min(dist, Math.max(C.minCollisionDistance, free / Math.cos(wantPitch)));
+    }
+    const ease = (now, to, tighter) => dt === undefined ? to : now + (to - now) * (1 - Math.exp(-(tighter ? C.collisionEaseIn : C.collisionEaseOut) * dt));
+    shown = ease(shown, want, want < shown);
+    shownPitch = ease(shownPitch, wantPitch, wantPitch > shownPitch);
+    const d = shown, pitchUsed = Math.max(pitchNow, shownPitch);
+    camera.position.set(tx - fx * Math.cos(pitchUsed) * d, C.lookHeight + Math.sin(pitchUsed) * d, tz - fz * Math.cos(pitchUsed) * d);
     camera.lookAt(tx, C.lookHeight, tz);
     if (shakeLeft > 0) {
       const a = shakeAmount * shakeLeft / shakeTotal;
@@ -71,7 +92,7 @@ const GameCamera = (() => {
     const k = 1 - Math.exp(-C.followSmoothing * dt);
     focus.x += (target.x - focus.x) * k;
     focus.z += (target.z - focus.z) * k;
-    place();
+    place(dt);
   }
 
   function shake(amount, seconds) { shakeAmount = amount; shakeLeft = shakeTotal = seconds; }

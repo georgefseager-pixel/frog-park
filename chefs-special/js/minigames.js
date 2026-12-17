@@ -2,7 +2,7 @@
 //   Chop:  tap (or Space) as the knife crosses the mark.
 //   Stir:  go round and round the pot at a steady pace (drag, or roll the movement keys / stick).
 //   Plate: drag each piece on to its outline on the plate.
-// play(dish, colours, done) runs all three in a row and calls done([chop, stir, plate]).
+// play(dish, colours, done, steps) runs the steps asked for (all three if none are named) and calls done(scores).
 const Minigames = (() => {
   let T, wrap, canvas, g, titleEl, helpEl, stepsEl;
   let job = null;          // { dish, colours, step, scores, done, state, pause }
@@ -26,22 +26,22 @@ const Minigames = (() => {
     for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => { at(e); if (pointer.down) pointer.released = true; pointer.down = false; });
   }
 
-  function play(dish, colours, done) {
-    job = { dish, colours, step: -1, scores: [], done, pause: 0 };
+  function play(dish, colours, done, steps) {
+    job = { dish, colours, step: -1, scores: [], done, pause: 0, order: steps || STEPS };
     wrap.hidden = false;
     next();
   }
   function next() {
     job.step++;
-    if (job.step >= STEPS.length) { const j = job; job = null; wrap.hidden = true; j.done(j.scores); return; }
-    const kind = STEPS[job.step];
+    if (job.step >= job.order.length) { const j = job; job = null; wrap.hidden = true; j.done(j.scores); return; }
+    const kind = job.order[job.step];
     titleEl.textContent = job.dish.name + ': ' + NAMES[kind];
     helpEl.textContent = HELP[kind];
     job.state = START[kind]();
     showSteps();
   }
   function showSteps() {
-    stepsEl.innerHTML = STEPS.map((s, i) => '<span class="' + (i === job.step ? 'now' : i < job.step ? 'done' : '') + '">' + NAMES[s] + (i < job.scores.length ? ' ' + Math.round(job.scores[i] * 100) + '%' : '') + '</span>').join('');
+    stepsEl.innerHTML = job.order.map((s, i) => '<span class="' + (i === job.step ? 'now' : i < job.step ? 'done' : '') + '">' + NAMES[s] + (i < job.scores.length ? ' ' + Math.round(job.scores[i] * 100) + '%' : '') + '</span>').join('');
   }
   function finish(score) {
     job.scores.push(clamp(score, 0, 1));
@@ -180,14 +180,14 @@ const Minigames = (() => {
 
   function update(dt) {
     if (!job) return;
-    const kind = STEPS[job.step];
+    const kind = job.order[Math.min(job.step, job.order.length - 1)];
     if (job.pause > 0) { job.pause -= dt; if (job.pause <= 0) next(); }
     else UPDATE[kind](job.state, dt);
-    if (job) { g.clearRect(0, 0, W, H); DRAW[STEPS[Math.min(job.step, STEPS.length - 1)]](job.state); }
+    if (job) { g.clearRect(0, 0, W, H); DRAW[job.order[Math.min(job.step, job.order.length - 1)]](job.state); }
     pointer.pressed = pointer.released = false;
   }
   function cancel() { job = null; wrap.hidden = true; }
   window.__mini = () => job && Object.assign({ done: job.pause > 0 }, job.state);   // for testing
 
-  return { create, play, update, cancel, get busy() { return !!job; }, get step() { return job ? STEPS[job.step] : null; } };
+  return { create, play, update, cancel, get busy() { return !!job; }, get step() { return job ? job.order[job.step] : null; } };
 })();

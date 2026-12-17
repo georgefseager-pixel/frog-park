@@ -44,6 +44,7 @@
   Tools.create(scene, T);
   Speech.create(T);
   Arrows.create(T);
+  Minimap.create(T);
   Night.create(D, () => startDay());
   Orders.create(scene, D);
   Minigames.create(T);
@@ -76,7 +77,7 @@
     Day.stop();
     mode = 'night';
     document.body.classList.remove('day');
-    Input.paused = false;
+    Input.paused = false; Input.noLook = false;
     Player.busy = false; Player.doing = null;
     light(false);
     newBlock();
@@ -102,20 +103,24 @@
   function startDay() {
     mode = 'day';
     document.body.classList.add('day');
-    Input.paused = true;
+    Input.paused = false; Input.noLook = true;
     document.getElementById('results').hidden = true;
     Civilians.clear(); Police.spawn(0);
     Effects.reset(); Perception.reset(); Tools.reset(); Speech.reset(); Hiding.reset();
     block = Restaurant.block(D.restaurant);
     World.build(block);
+    for (const c of Restaurant.colliders()) World.addCollider(c);
     Hiding.build(block);
     Civilians.setBlock({ walkNodes: {}, walkEdges: [] });
     Object.assign(startAt, block.playerStart);
-    Player.reset(); Player.busy = true;
+    Player.reset(); Player.busy = false; Player.doing = null; Player.carrying = false;
+    GameCamera.yaw = Math.PI;   // "up" on the stick is away from the street, into the kitchen
+    Object.assign(dayFocus, startAt);
     light(true);
     game.block = block;
     Day.start();
   }
+  const dayFocus = { x: 0, z: 0 };
   let mode = 'night';
   reset();
   if (query.has('day')) { if (!Save.totalStock()) for (const id in T.day.debugStock) Save.addStock(id, T.day.debugStock[id]); startDay(); }   // testing: ?day opens straight into a day
@@ -130,22 +135,28 @@
     Debug.update(realDt, reset);
     if (Input.wasPressed('KeyK')) { Save.wipe(); reset(); }   // debug: wipe the save and start again
     if (mode === 'day') {
-      // the restaurant: no sneaking, just the day's business and a fixed view into the building
+      // the restaurant: no sneaking, just the day's business, seen from above the street side
       if (Input.wasPressed('KeyN')) Day.endNow();
-      Day.update(realDt);
       Player.update(realDt);
       Perception.update(realDt);
       Effects.update(realDt);
       Effects.tension(0, realDt);
-      const C = D.restaurant.camera, back = Math.max(1, C.fitAspect / camera.aspect);
-      camera.position.set(C.lookX + (C.x - C.lookX) * back, C.lookY + (C.y - C.lookY) * back, C.lookZ + (C.z - C.lookZ) * back);
-      camera.lookAt(C.lookX, C.lookY, C.lookZ);
+      Input.takeLook(T.camera); Input.takeZoom(T.camera);   // the view is fixed here: throw away any turning
+      const C = D.restaurant.camera, P = Player.position, k = 1 - Math.exp(-C.smoothing * realDt);
+      const back = Math.max(1, Math.min(C.maxPullBack, C.fitAspect / camera.aspect));
+      dayFocus.x += (Math.max(C.minX, Math.min(C.maxX, P.x)) - dayFocus.x) * k;
+      dayFocus.z += (Math.max(C.minZ, Math.min(C.maxZ, P.z)) - dayFocus.z) * k;
+      camera.position.set(dayFocus.x, C.lookY + C.height * back, dayFocus.z + C.back * back);
+      camera.lookAt(dayFocus.x, C.lookY, dayFocus.z);
       if (camera.fov !== C.fovDeg) { camera.fov = C.fovDeg; camera.updateProjectionMatrix(); }
       camera.updateMatrixWorld();
       World.updateSeeThrough(realDt, camera.position, Player.position);
       World.updateLights(Player.position);
       moon.position.set(-12, 26, 10); moon.target.position.set(0, 0, 0);
+      Day.update(realDt);
+      Hud.stamina(Player.staminaFraction, Player.tired);
       Speech.update(realDt);
+      Minimap.update();
       Debug.line('mode', 'day ' + Save.day + ', ' + Day.state + ', ' + Orders.present + ' customers');
       Debug.line('pantry', D.species.map(s => s.flavour + ' ' + Save.stockOf(s.id)).join(', '));
       Debug.line('keys', 'N close up, R new night, K wipe save');
@@ -191,6 +202,7 @@
     Hud.stamina(Player.staminaFraction, Player.tired);
     Hud.hidden(Player.hidden, Player.hideSeen);
     Arrows.update();
+    Minimap.update();
     Speech.update(realDt);
     Night.hud();
 
