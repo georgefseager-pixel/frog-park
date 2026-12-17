@@ -94,7 +94,7 @@ const Player = (() => {
     const rest = new THREE.Matrix4().multiplyMatrices(hips.matrixWorld, inverses[bones.indexOf(hips)]);
     const root = sm.parent;
     let parent = hips;
-    const made = [t.base, t.middle].map((at, i) => {
+    const made = [t.root, t.middle].map((at, i) => {
       const bone = new THREE.Bone();
       bone.name = 'Tail' + (i + 1);
       // place it in the world, upright, then hang it on its parent without moving it
@@ -111,19 +111,41 @@ const Player = (() => {
     });
     const i1 = bones.length - 2, i2 = bones.length - 1;
     const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+    // How far is each point from the tail tip, walking along the surface? That says what is tail
+    // (close to the tip) and what is body, with a smooth hand-over in between, so nothing tears.
+    const key = i => Math.round(pos.getX(i) * 2000) + ',' + Math.round(pos.getY(i) * 2000) + ',' + Math.round(pos.getZ(i) * 2000);
+    const ids = new Map(), weld = new Int32Array(pos.count), P = [];
+    for (let i = 0; i < pos.count; i++) { const k = key(i); if (!ids.has(k)) { ids.set(k, P.length); P.push([pos.getX(i), pos.getY(i), pos.getZ(i)]); } weld[i] = ids.get(k); }
+    const near = P.map(() => []), ix = g.index;
+    for (let f = 0; f < ix.count; f += 3) {
+      const tri = [weld[ix.getX(f)], weld[ix.getX(f + 1)], weld[ix.getX(f + 2)]];
+      for (let e = 0; e < 3; e++) { const u = tri[e], v = tri[(e + 1) % 3]; if (u !== v) { const d = Math.hypot(P[u][0] - P[v][0], P[u][1] - P[v][1], P[u][2] - P[v][2]); near[u].push([v, d]); near[v].push([u, d]); } }
+    }
+    let tip = -1;
+    for (let i = 0; i < P.length; i++) if (P[i][1] < t.tipMaxY && P[i][2] < t.tipMaxZ && (tip < 0 || P[i][0] > P[tip][0])) tip = i;
+    if (tip < 0) return null;
+    const dist = new Float32Array(P.length).fill(Infinity), done = new Uint8Array(P.length), open = [tip];
+    dist[tip] = 0;
+    while (open.length) {
+      let b = 0; for (let k = 1; k < open.length; k++) if (dist[open[k]] < dist[open[b]]) b = k;
+      const u = open.splice(b, 1)[0];
+      if (done[u]) continue; done[u] = 1;
+      if (dist[u] > t.bodyFrom) continue;                       // far enough: the rest is body
+      for (const [v, d] of near[u]) if (dist[u] + d < dist[v]) { dist[v] = dist[u] + d; open.push(v); }
+    }
+
     let count = 0;
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      if (y > t.maxY || z > t.maxZ || x < t.minX) continue;
-      const e = (x / t.bodyRadiusX) ** 2 + ((z - t.bodyCentreZ) / t.bodyRadiusZ) ** 2;   // > 1: outside the body's outline
-      const a = smooth(t.blendFrom, t.blendTo, e);
+      const d = dist[weld[i]];
+      const a = 1 - smooth(t.fullyTailWithin, t.bodyFrom, d);   // 1 = all tail, 0 = all body
       if (a <= 0) continue;
-      const along = smooth(0.3, 0.8, (x - t.base[0]) / (t.tipX - t.base[0]));
-      // keep the strongest old bone for the blend at the root; the rest goes to the tail bones
-      let best = 0; const idx = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)];
-      for (let k = 1; k < 4; k++) if (w[k] > w[best]) best = k;
-      si.setXYZW(i, idx[best], i1, i2, 0);
-      sw.setXYZW(i, 1 - a, a * (1 - along), a * along, 0);
+      const toTip = 1 - smooth(t.tipBoneWithin, t.rootBoneFrom, d);
+      // keep the two strongest body bones (scaled down); the tail bones take the rest
+      const idx = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)];
+      const order = [0, 1, 2, 3].sort((p, q) => w[q] - w[p]), keep = w[order[0]] + w[order[1]] || 1;
+      si.setXYZW(i, idx[order[0]], idx[order[1]], i1, i2);
+      sw.setXYZW(i, w[order[0]] / keep * (1 - a), w[order[1]] / keep * (1 - a), a * (1 - toTip), a * toTip);
       count++;
     }
     si.needsUpdate = sw.needsUpdate = true;
@@ -289,15 +311,14 @@ const Player = (() => {
         let turned = facing - lastFacing; lastFacing = facing;
         while (turned > Math.PI) turned -= Math.PI * 2;
         while (turned < -Math.PI) turned += Math.PI * 2;
-        const maxSwing = t.maxSwingDeg * deg;
-        const want = Math.max(-maxSwing, Math.min(maxSwing, -turned / dt * t.swingPerTurnRate));
+        const want = Math.max(t.minDeg * deg, Math.min(t.maxDeg * deg, -turned / dt * t.swingPerTurnRate));
         tailVel += ((want - tailAngle) * t.spring - tailVel * t.damping) * dt;
         tailAngle += tailVel * dt;
         tailTime += dt * (moving ? t.wagPerSecond : t.idleWagPerSecond) * Math.PI * 2;
         const wag = Math.sin(tailTime) * (moving ? t.wagDeg * amount : t.idleWagDeg) * deg;
         tailLift += ((dashing ? t.dashLiftDeg * deg : 0) - tailLift) * k;
-        // the model's tail curls round to one side: rest it trailing further back, and don't let it swing into the body
-        const swing = Math.max(t.minDeg * deg, Math.min(t.maxDeg * deg, t.restDeg * deg + tailAngle + wag + tailTest));
+        // the tail curls round to one side, so it can swing back further than it can swing in
+        const swing = Math.max(t.minDeg * deg, Math.min(t.maxDeg * deg, tailAngle + wag + tailTest));
         tailBones[0].quaternion.copy(tailBones[0].userData.rest).multiply(tailQ.setFromEuler(tailE.set(0, swing * 0.6, tailLift)));
         tailBones[1].quaternion.copy(tailBones[1].userData.rest).multiply(tailQ.setFromEuler(tailE.set(0, swing * 0.7, tailLift * 0.6)));
       }
