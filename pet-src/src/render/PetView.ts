@@ -26,13 +26,29 @@ export interface PetSnapshot {
  * fraction of height) and squash (1 = normal) from a running time in seconds.
  * Clips not listed here fall back to idle, exactly as missing GLB clips will.
  */
-type Motion = (t: number) => { lift: number; squash: number };
+type Motion = (t: number) => { lift: number; squash: number; eyes?: number };
 const PLACEHOLDER_CLIPS: Partial<Record<ClipName, Motion>> = {
   idle: (t) => ({ lift: 0, squash: 1 + Math.sin(t * 2.4) * 0.04 }),
   walk: (t) => {
     const hop = Math.abs(Math.sin(t * 7));
     return { lift: hop * 0.25, squash: 0.9 + hop * 0.2 };
   },
+  // Quick little dips toward the food.
+  eat: (t) => ({ lift: 0, squash: 0.88 + Math.abs(Math.sin(t * 9)) * 0.14 }),
+  // Big bouncy jumps.
+  play: (t) => {
+    const hop = Math.abs(Math.sin(t * 6));
+    return { lift: hop * 0.7, squash: 0.85 + hop * 0.35 };
+  },
+  // Quick, light hops.
+  happy: (t) => {
+    const hop = Math.abs(Math.sin(t * 10));
+    return { lift: hop * 0.4, squash: 0.92 + hop * 0.2 };
+  },
+  // Slumped, breathing slowly, eyes half shut.
+  sad: (t) => ({ lift: 0, squash: 0.86 + Math.sin(t * 1.2) * 0.02, eyes: 0.5 }),
+  // Flattened, slow deep breaths, eyes shut.
+  sleep: (t) => ({ lift: 0, squash: 0.72 + Math.sin(t * 1.1) * 0.05, eyes: 0.12 }),
 };
 const AVAILABLE = Object.keys(PLACEHOLDER_CLIPS) as ClipName[];
 
@@ -44,7 +60,9 @@ export class PetView {
   readonly group = new Group();
   private readonly body = new Group();
   private readonly shadow: Mesh;
-  private readonly height: number;
+  /** Height in metres. */
+  readonly height: number;
+  private readonly eyes: Mesh[] = [];
   private time = 0;
   private sinceSpawn = 0;
 
@@ -64,6 +82,7 @@ export class PetView {
       const forward = shape === 'box' ? 0.36 : shape === 'cone' ? 0.3 : shape === 'capsule' ? 0.26 : 0.44;
       eye.position.set(side * h * 0.13, h * (shape === 'cone' ? 0.4 : 0.62), h * forward);
       this.body.add(eye);
+      this.eyes.push(eye);
     }
 
     this.shadow = new Mesh(
@@ -87,7 +106,8 @@ export class PetView {
     this.group.rotation.y = pet.heading;
 
     const clip = resolveClip(pet.clip, AVAILABLE) ?? 'idle';
-    const { lift, squash } = PLACEHOLDER_CLIPS[clip]!(this.time);
+    const { lift, squash, eyes = 1 } = PLACEHOLDER_CLIPS[clip]!(this.time);
+    for (const eye of this.eyes) eye.scale.y = eyes;
 
     // Pop in: grow from nothing with a small overshoot.
     const k = Math.min(this.sinceSpawn / 0.5, 1);

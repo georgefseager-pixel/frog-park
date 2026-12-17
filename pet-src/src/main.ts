@@ -1,12 +1,16 @@
+import { Plane, type Ray, Sphere, Vector3 } from 'three';
 import { type ARSession, detectMode, type ModeDetection } from './ar/ARSession';
 import { CameraGyroSession } from './ar/CameraGyroSession';
 import { MockSession } from './ar/MockSession';
 import { WebXRSession } from './ar/WebXRSession';
+import { NEED_NAMES } from './brain/needs';
 import { PetBrain } from './brain/PetBrain';
 import { STAGES_URL, TUNING } from './config/constants';
 import { loadStages, type StageConfig } from './config/stages';
+import { ItemView } from './render/ItemView';
 import { PetView } from './render/PetView';
 import { SceneRenderer } from './render/SceneRenderer';
+import { loadGame, SAVE_VERSION, saveGame } from './storage/saveGame';
 import { Overlay } from './ui/Overlay';
 
 const MODE_LABELS = {
@@ -17,8 +21,21 @@ const MODE_LABELS = {
 };
 
 const view = new SceneRenderer(document.getElementById('stage')!);
+const items = new ItemView(view.spawnRoot);
 const brain = new PetBrain(TUNING);
-const overlay = new Overlay({ onBegin: begin, onMove: startPlacing, onExit: () => session?.end() });
+const overlay = new Overlay({
+  onBegin: begin,
+  onMove: startPlacing,
+  onExit: () => session?.end(),
+  onFeed: () => brain.feed(),
+  onPlay: () => {
+    // The button throws the toy to a random spot; tapping the floor chooses the spot.
+    const distance = 0.4 + Math.random() * 0.6;
+    const angle = Math.random() * Math.PI * 2;
+    brain.play(Math.sin(angle) * distance, Math.cos(angle) * distance);
+  },
+  onPet: () => brain.pet(),
+});
 
 let detection: ModeDetection = { mode: 'none', reason: 'starting' };
 let stage: StageConfig;
@@ -26,9 +43,17 @@ let session: ARSession | null = null;
 let pet: PetView | null = null;
 /** placing: choosing a spot on the floor. live: the pet is out and about. */
 let phase: 'placing' | 'live' = 'placing';
-let tapped = false;
+let pendingTap: Ray | null = null;
 let smoothedDt = 1 / 60;
 let diagTimer = 0;
+
+// ---- Saved state ----
+let bornAt = Date.now();
+/** The last moment the pet was on screen. Time since then counts as "away". */
+let lastSeenAt = Date.now();
+let saveTimer = 0;
+let saveStatus = 'new pet';
+let awayNote = '';
 
 init().catch((err: Error) => overlay.showNotHere(`Something went wrong: ${err.message}`));
 
@@ -38,8 +63,55 @@ async function init(): Promise<void> {
   const wanted = new URLSearchParams(location.search).get('stage');
   stage = stages.find((s, i) => s.id === wanted || String(i + 1) === wanted) ?? stages[0];
 
+  const saved = loadGame(localStorage);
+  if (saved) {
+    bornAt = saved.bornAt;
+    lastSeenAt = saved.lastSeenAt;
+    brain.needs = saved.needs;
+    brain.carePoints = saved.carePoints;
+    saveStatus = 'loaded';
+  }
+
+  // Save when the game is put away, and catch up when it comes back.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+    else catchUp();
+  });
+  window.addEventListener('pagehide', save);
+
   detection = await detectMode();
   showStartScreen();
+}
+
+/** Applies the gentle "away" decay for the time since the pet was last on screen. */
+function catchUp(): void {
+  const now = Date.now();
+  const seconds = (now - lastSeenAt) / 1000;
+  if (seconds >= TUNING.awayMinSeconds) {
+    brain.applyAway(seconds);
+    awayNote = `${formatDuration(seconds)} (applied)`;
+  }
+  lastSeenAt = now;
+}
+
+function save(): void {
+  // Only move "last seen" forward while the pet is actually out.
+  if (session && phase === 'live') lastSeenAt = Date.now();
+  const ok = saveGame(localStorage, {
+    version: SAVE_VERSION,
+    bornAt,
+    lastSeenAt,
+    needs: brain.needs,
+    carePoints: brain.carePoints,
+  });
+  saveStatus = ok ? `saved ${new Date().toLocaleTimeString()}` : 'FAILED (storage blocked?)';
+}
+
+function formatDuration(seconds: number): string {
+  if (seconds < 90) return `${Math.round(seconds)} s`;
+  if (seconds < 5400) return `${Math.round(seconds / 60)} min`;
+  if (seconds < 172800) return `${(seconds / 3600).toFixed(1)} h`;
+  return `${(seconds / 86400).toFixed(1)} days`;
 }
 
 function showStartScreen(): void {
@@ -64,7 +136,7 @@ async function begin(): Promise<void> {
     return;
   }
   session = s;
-  s.onTap(() => (tapped = true));
+  s.onTap((ray) => (pendingTap = ray));
   s.onEnd(endSession);
   overlay.showSession();
   startPlacing();
@@ -78,20 +150,23 @@ async function begin(): Promise<void> {
 }
 
 function startPlacing(): void {
+  if (phase === 'live') save();
   phase = 'placing';
-  tapped = false;
+  pendingTap = null;
   session?.clearAnchor();
   pet?.dispose();
   pet = null;
   view.setSpawn(null);
-  overlay.setMoveVisible(false);
+  overlay.setPetOut(false);
 }
 
 function endSession(): void {
+  save();
   view.renderer.setAnimationLoop(null);
   pet?.dispose();
   pet = null;
   session = null;
+  phase = 'placing';
   view.showReticle(null);
   view.setSpawn(null);
   showStartScreen();
@@ -104,26 +179,37 @@ function frame(dt: number, xrFrame?: XRFrame): void {
   if (phase === 'placing') {
     view.showReticle(state.reticle);
     overlay.setHint(state.reticle ? 'Tap to put your pet here' : 'Point at the floor and move slowly');
-    if (tapped && session.placeAtReticle()) {
+    if (pendingTap && session.placeAtReticle()) {
       // Appear facing the person holding the phone.
       view.setSpawn(state.reticle);
       view.spawnRoot.updateMatrixWorld();
       const toCamera = view.spawnRoot.worldToLocal(state.cameraPosition.clone());
       brain.reset(Math.atan2(toCamera.x, toCamera.z));
+      catchUp(); // everything since it was last on screen counts as time away
       pet = new PetView(stage);
       pet.playSpawn();
       view.spawnRoot.add(pet.group);
       view.showReticle(null);
-      overlay.setHint('');
-      overlay.setMoveVisible(true);
+      overlay.flashHint('Tap the floor to throw a toy. Touch your pet to stroke it.', 6);
+      overlay.setPetOut(true);
       phase = 'live';
     }
   } else if (pet) {
     view.setSpawn(state.anchor);
+    if (pendingTap) handleTap(pendingTap, pet);
     brain.update(dt);
     pet.update(brain, dt);
+    items.update(brain.item, dt);
+    overlay.setNeeds(brain.needs, TUNING.sulkyBelow);
+
+    lastSeenAt = Date.now();
+    saveTimer += dt;
+    if (saveTimer >= TUNING.saveEverySeconds) {
+      saveTimer = 0;
+      save();
+    }
   }
-  tapped = false;
+  pendingTap = null;
 
   // Refresh the diagnostics a few times a second, with a steadier frame rate reading.
   smoothedDt += (dt - smoothedDt) * 0.1;
@@ -135,6 +221,24 @@ function frame(dt: number, xrFrame?: XRFrame): void {
   view.render();
 }
 
+const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
+
+/** A tap on the pet strokes it; a tap on the floor drops a toy there. */
+function handleTap(worldRay: Ray, petView: PetView): void {
+  // Work in the spawn point's own coordinates, where the floor is y = 0.
+  view.spawnRoot.updateMatrixWorld();
+  const ray = worldRay.clone().applyMatrix4(view.spawnRoot.matrixWorld.clone().invert());
+
+  // A generous target, because the pet is small and fingers are not.
+  const body = new Sphere(new Vector3(brain.x, petView.height / 2, brain.z), Math.max(petView.height * 0.9, 0.12));
+  if (ray.intersectsSphere(body)) {
+    brain.pet();
+    return;
+  }
+  const point = ray.intersectPlane(FLOOR, new Vector3());
+  if (point) brain.play(point.x, point.z);
+}
+
 function showDiagnostics(): void {
   if (!session) return;
   overlay.setDiagnostics({
@@ -144,6 +248,12 @@ function showDiagnostics(): void {
       phase === 'live'
         ? `${stage.displayName}, ${brain.state}, ${Math.hypot(brain.x, brain.z).toFixed(2)} m from spawn`
         : 'not placed',
+    mood: brain.mood,
+    needs: NEED_NAMES.map((n) => `${n.slice(0, 3)} ${Math.round(brain.needs[n])}`).join('  '),
+    care: `${brain.carePoints} points`,
+    age: formatDuration((Date.now() - bornAt) / 1000),
+    away: awayNote || 'none this visit',
+    save: saveStatus,
     fps: String(Math.round(1 / smoothedDt)),
   });
 }

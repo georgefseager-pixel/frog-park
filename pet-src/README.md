@@ -5,8 +5,23 @@ This folder (`pet-src/`) is the source. The built, playable game is committed to
 of the repository, so the repository's website serves it at `…/pet/`. Run `npm run build` after
 any change to refresh it.
 
-**Status: milestones 1 and 2.** A placeholder pet is placed on the floor, wanders within
-1.5 m, and can be moved. Needs, care actions, saving and growth come in later milestones.
+**Status: milestones 1 to 3.** A placeholder pet is placed on the floor and wanders within
+1.5 m. It has four needs that fall over time, can be fed, played with and stroked, sleeps when
+tired, and is saved on the device. Growth stages and the debug panel come next.
+
+## How to play
+
+- **Feed:** tap 🍎. Food lands near the pet; it walks over and eats.
+- **Play:** tap the floor to throw a toy there (or tap 🎾 for a random spot). The pet chases it.
+- **Stroke:** touch the pet (or tap 🤍).
+- The four small bars (food, energy, fun, affection) show how it is doing; a bar turns amber
+  when low. A pet with a low need is sulky: it slumps and walks slowly until cared for.
+- It falls asleep by itself when tired, and wakes when rested or when offered food or a toy.
+- While the game is closed the needs fall slowly and never below a floor. The pet cannot die.
+
+Every number (decay rates, gains, the floor, sleep thresholds) is in `src/config/constants.ts`.
+The pet is saved in the browser's storage on that phone, so clearing the browser's site data
+starts a new pet, and each phone has its own pet.
 
 The app picks the best mode the browser offers:
 
@@ -48,7 +63,7 @@ slowly until a white ring appears, then tap to place the pet.
 camera. Aim the middle of the screen at the floor a metre or two in front of you and tap.
 If you refused a permission by mistake, close the tab and open the address again.
 
-The panel at the top left shows what is happening (tap it to shrink it):
+Tap the small ⓘ at the top left to open the diagnostics panel:
 
 | Line | Meaning |
 |---|---|
@@ -59,6 +74,9 @@ The panel at the top left shows what is happening (tap it to shrink it):
 | anchor | `tracked` is best; `using fixed position` still works but may slide a little |
 | overlay | `screen` means the buttons are drawn over the camera correctly |
 | pet | Stage, current behaviour, distance from its spawn point |
+| mood, needs, care | The pet's mood, the four need values (0 to 100) and care points |
+| away | How much closed time was applied when the pet came back on screen |
+| save | Whether the pet was loaded and when it was last saved |
 
 ## Layout
 
@@ -68,6 +86,7 @@ The panel at the top left shows what is happening (tap it to shrink it):
 | `src/render/` | three.js scene, placeholder pet, soft shadow |
 | `src/brain/` | The pet's logic. No rendering; unit tested |
 | `src/config/` | `constants.ts` (all tunable numbers) and the stage config loader |
+| `src/storage/` | Save and load on the device, with a version number |
 | `src/ui/` | Start screen, "not here" screen, in-session overlay |
 | `public/config/stages.json` | The growth stages |
 | `public/models/` | Where GLB models go later |

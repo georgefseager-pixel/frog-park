@@ -4,6 +4,7 @@ import {
   Plane,
   type PerspectiveCamera,
   Quaternion,
+  type Ray,
   Raycaster,
   type Scene,
   Vector2,
@@ -31,7 +32,7 @@ export class MockSession implements ARSession {
   private grid: GridHelper | null = null;
   private controls: OrbitControls | null = null;
   private readonly cleanup: Array<() => void> = [];
-  private tapCallback = () => {};
+  private tapCallback: (ray: Ray) => void = () => {};
   private endCallback = () => {};
 
   constructor(
@@ -68,7 +69,7 @@ export class MockSession implements ARSession {
       setPointer(e);
       if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
         this.aim(); // make sure the reticle is where the tap landed
-        this.tapCallback();
+        this.tapCallback(this.raycaster.ray.clone());
       }
     };
     canvas.addEventListener('pointerdown', onDown);
@@ -108,7 +109,7 @@ export class MockSession implements ARSession {
     this.hasSpawn = false;
   }
 
-  onTap(callback: () => void): void {
+  onTap(callback: (ray: Ray) => void): void {
     this.tapCallback = callback;
   }
 

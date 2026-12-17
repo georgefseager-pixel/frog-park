@@ -15,6 +15,64 @@ export const TUNING = {
   /** Longest time step the brain accepts in one update (e.g. after a paused tab). */
   maxStep: 0.25,
 
+  // ---- Needs (each runs from 0 to 100, where 100 is fully satisfied) ----
+  /** A brand new pet starts with these. */
+  startingNeeds: { hunger: 50, energy: 90, fun: 60, affection: 60 },
+  /** Points lost per hour while the game is open and the pet is awake. */
+  decayPerHour: { hunger: 12, energy: 10, fun: 15, affection: 8 },
+  /** While the game is closed, needs fall at this fraction of the normal rate. */
+  awayDecayFactor: 0.12,
+  /** Needs never fall below this, however long she is away. The pet never dies. */
+  needFloor: 15,
+  /** Energy regained per hour while the game is closed (the pet naps). */
+  awayEnergyGainPerHour: 20,
+  /** Gaps shorter than this many seconds do not count as being away. */
+  awayMinSeconds: 5,
+
+  // ---- Mood ----
+  /** Sulky when any need is below this. */
+  sulkyBelow: 30,
+  /** Happy when the average need is at least this (and it is not sulky). */
+  happyAbove: 70,
+  /** A sulky pet walks at this fraction of its normal speed and rests this much longer. */
+  sulkySpeedFactor: 0.6,
+  sulkyRestFactor: 2,
+  /** Chance that a happy pet does a little hop when it finishes resting. */
+  happyHopChance: 0.25,
+
+  // ---- Care actions ----
+  feedGain: 35,
+  playGain: 30,
+  /** Playing is tiring. */
+  playEnergyCost: 5,
+  petGain: 15,
+  /** How long each reaction lasts. */
+  eatSeconds: 3,
+  playSeconds: 2.5,
+  petSeconds: 1.5,
+  /** Food lands this far from the pet (random between min and max). */
+  foodDropMin: 0.3,
+  foodDropMax: 0.6,
+  /** The pet runs to a toy at this multiple of its walking speed. */
+  chaseSpeedFactor: 1.8,
+  /** How close the pet gets to food or a toy before it starts on it. */
+  itemReach: 0.1,
+  /** Give up on food or a toy it cannot reach after this long. */
+  seekTimeout: 20,
+  carePoints: { feed: 5, play: 5, pet: 2 },
+
+  // ---- Sleep ----
+  /** Falls asleep, when resting, once energy is below this. */
+  sleepBelow: 20,
+  /** Wakes by itself once energy reaches this. */
+  wakeAbove: 95,
+  energyGainPerHourAsleep: 300,
+  /** While asleep, the other needs fall at this fraction of the normal rate. */
+  asleepDecayFactor: 0.5,
+
+  // ---- Saving ----
+  saveEverySeconds: 10,
+
   // Camera + motion fallback mode (phones without WebXR). The phone's position is
   // not tracked there, so these stand in for what full AR would measure.
   /** Assumed height of the phone above the floor. Changes how big the pet looks. */

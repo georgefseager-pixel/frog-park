@@ -1,4 +1,4 @@
-import type { Quaternion, Vector3 } from 'three';
+import type { Quaternion, Ray, Vector3 } from 'three';
 
 /**
  * One interface for every way of seeing the pet.
@@ -33,8 +33,8 @@ export interface ARSession {
   placeAtReticle(): boolean;
   /** Forgets the spawn point. */
   clearAnchor(): void;
-  /** The user tapped the world (not a button). */
-  onTap(callback: () => void): void;
+  /** The user tapped the world (not a button). The ray runs from the eye through the tapped point. */
+  onTap(callback: (ray: Ray) => void): void;
   onEnd(callback: () => void): void;
   /** Short facts for the on-screen diagnostics panel. */
   diagnostics(): Record<string, string>;

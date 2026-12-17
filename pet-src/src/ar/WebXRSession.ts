@@ -1,4 +1,4 @@
-import { Quaternion, Vector3, type WebGLRenderer } from 'three';
+import { Quaternion, Ray, Vector3, type WebGLRenderer } from 'three';
 import type { ARFrameState, ARSession, Pose } from './ARSession';
 
 const UP = new Vector3(0, 1, 0);
@@ -28,7 +28,7 @@ export class WebXRSession implements ARSession {
   private hasSpawn = false;
   private readonly cameraPosition = new Vector3();
 
-  private tapCallback = () => {};
+  private tapCallback: (ray: Ray) => void = () => {};
   private endCallback = () => {};
 
   // For diagnostics
@@ -58,7 +58,15 @@ export class WebXRSession implements ARSession {
     const viewerSpace = await session.requestReferenceSpace('viewer');
     this.hitSource = (await session.requestHitTestSource?.({ space: viewerSpace })) ?? null;
 
-    session.addEventListener('select', () => this.tapCallback());
+    session.addEventListener('select', (event) => {
+      // A screen tap arrives as a ray from the phone through the touched point.
+      const refSpace = this.renderer.xr.getReferenceSpace();
+      const pose = refSpace && event.frame.getPose(event.inputSource.targetRaySpace, refSpace);
+      if (!pose) return;
+      const aim = newPose();
+      copyTransform(aim, pose.transform);
+      this.tapCallback(new Ray(aim.position, new Vector3(0, 0, -1).applyQuaternion(aim.quaternion)));
+    });
     session.addEventListener('end', () => {
       this.session = null;
       this.hitSource = null;
@@ -163,7 +171,7 @@ export class WebXRSession implements ARSession {
     this.anchorStatus = 'none';
   }
 
-  onTap(callback: () => void): void {
+  onTap(callback: (ray: Ray) => void): void {
     this.tapCallback = callback;
   }
 

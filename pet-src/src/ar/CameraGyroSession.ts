@@ -1,4 +1,4 @@
-import { Euler, MathUtils, type PerspectiveCamera, Plane, Quaternion, Ray, Vector3 } from 'three';
+import { Euler, MathUtils, type PerspectiveCamera, Plane, Quaternion, Ray, Raycaster, Vector2, Vector3 } from 'three';
 import { TUNING } from '../config/constants';
 import type { ARFrameState, ARSession, Pose } from './ARSession';
 
@@ -36,7 +36,8 @@ export class CameraGyroSession implements ARSession {
   private motionStatus = 'waiting for data';
   private cameraStatus = 'starting';
 
-  private tapCallback = () => {};
+  private tapCallback: (ray: Ray) => void = () => {};
+  private readonly raycaster = new Raycaster();
   private endCallback = () => {};
 
   constructor(
@@ -107,7 +108,12 @@ export class CameraGyroSession implements ARSession {
       downY = e.clientY;
     };
     const onUp = (e: PointerEvent) => {
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) < 10) this.tapCallback();
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 10) return;
+      const r = canvas.getBoundingClientRect();
+      const point = new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.camera.updateMatrixWorld();
+      this.raycaster.setFromCamera(point, this.camera);
+      this.tapCallback(this.raycaster.ray.clone());
     };
     const canvas = this.container.querySelector('canvas')!;
     canvas.addEventListener('pointerdown', onDown);
@@ -155,7 +161,7 @@ export class CameraGyroSession implements ARSession {
     this.hasSpawn = false;
   }
 
-  onTap(callback: () => void): void {
+  onTap(callback: (ray: Ray) => void): void {
     this.tapCallback = callback;
   }
 

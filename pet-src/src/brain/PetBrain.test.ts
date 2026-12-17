@@ -83,3 +83,101 @@ describe('PetBrain', () => {
     expect([brain.x, brain.z, brain.heading, brain.state]).toEqual([0, 0, 1.2, 'idle']);
   });
 });
+
+/** Runs the brain in small steps until a condition holds; fails if it never does. */
+function runUntil(brain: PetBrain, done: () => boolean, maxSeconds = 60): number {
+  let t = 0;
+  while (!done()) {
+    brain.update(1 / 30);
+    t += 1 / 30;
+    if (t > maxSeconds) throw new Error('condition never became true');
+  }
+  return t;
+}
+
+describe('PetBrain care actions', () => {
+  it('feeding: food lands nearby, the pet walks to it, eats, and is less hungry', () => {
+    const brain = new PetBrain(TUNING, seeded(11));
+    const before = brain.needs.hunger;
+    expect(brain.feed()).toBe(true);
+    expect(brain.state).toBe('seek');
+    const food = brain.item!;
+    expect(food.kind).toBe('food');
+    expect(Math.hypot(food.x, food.z)).toBeLessThanOrEqual(TUNING.foodDropMax + 1e-9);
+
+    runUntil(brain, () => brain.state === 'react');
+    expect(brain.clip).toBe('eat');
+    expect(Math.hypot(brain.x - food.x, brain.z - food.z)).toBeLessThanOrEqual(TUNING.itemReach + 1e-9);
+
+    runUntil(brain, () => brain.state !== 'react');
+    expect(brain.item).toBeNull();
+    expect(brain.needs.hunger).toBeGreaterThan(before + TUNING.feedGain - 1);
+    expect(brain.carePoints).toBe(TUNING.carePoints.feed);
+  });
+
+  it('playing: the pet chases a toy faster than it walks, and has more fun', () => {
+    const brain = new PetBrain(TUNING, seeded(12));
+    const before = brain.needs.fun;
+    brain.play(0, 1);
+    const seconds = runUntil(brain, () => brain.state === 'react');
+    expect(brain.clip).toBe('play');
+    expect(seconds).toBeLessThan(1 / TUNING.walkSpeed); // quicker than walking a metre
+    runUntil(brain, () => brain.state !== 'react');
+    expect(brain.needs.fun).toBeGreaterThan(before + TUNING.playGain - 1);
+  });
+
+  it('a toy dropped far away is pulled back inside the wander circle', () => {
+    const brain = new PetBrain(TUNING, seeded(13));
+    brain.play(50, 0);
+    expect(Math.hypot(brain.item!.x, brain.item!.z)).toBeLessThanOrEqual(TUNING.wanderRadius);
+    runUntil(brain, () => brain.state === 'react', 120);
+  });
+
+  it('petting raises affection straight away, and is ignored mid-reaction', () => {
+    const brain = new PetBrain(TUNING, seeded(14));
+    const before = brain.needs.affection;
+    expect(brain.pet()).toBe(true);
+    expect(brain.clip).toBe('happy');
+    expect(brain.needs.affection).toBe(before + TUNING.petGain);
+    expect(brain.pet()).toBe(false);
+    expect(brain.feed()).toBe(false);
+    expect(brain.needs.affection).toBe(before + TUNING.petGain);
+  });
+
+  it('a tired pet falls asleep, wakes when rested, and wakes early for food', () => {
+    const brain = new PetBrain(TUNING, seeded(15));
+    brain.needs.energy = TUNING.sleepBelow - 1;
+    runUntil(brain, () => brain.state === 'sleep');
+    expect(brain.clip).toBe('sleep');
+    runUntil(brain, () => brain.state !== 'sleep', 3600);
+    expect(brain.needs.energy).toBeGreaterThanOrEqual(TUNING.wakeAbove);
+
+    brain.needs.energy = TUNING.sleepBelow - 1;
+    runUntil(brain, () => brain.state === 'sleep');
+    brain.feed();
+    expect(brain.state).toBe('seek');
+  });
+
+  it('a sulky pet shows the sad clip while resting and walks more slowly', () => {
+    const brain = new PetBrain(TUNING, seeded(16));
+    brain.needs.fun = TUNING.needFloor;
+    brain.reset(0);
+    expect(brain.mood).toBe('sulky');
+    expect(brain.clip).toBe('sad');
+    runUntil(brain, () => brain.state === 'wander');
+    let fastest = 0;
+    for (let i = 0; i < 300; i++) {
+      const [px, pz] = [brain.x, brain.z];
+      brain.update(1 / 60);
+      fastest = Math.max(fastest, Math.hypot(brain.x - px, brain.z - pz) * 60);
+    }
+    expect(fastest).toBeLessThanOrEqual(TUNING.walkSpeed * TUNING.sulkySpeedFactor + 1e-6);
+  });
+
+  it('time away lowers needs but keeps them at or above the floor', () => {
+    const brain = new PetBrain(TUNING, seeded(17));
+    brain.applyAway(365 * 24 * 3600);
+    expect(brain.needs.hunger).toBe(TUNING.needFloor);
+    expect(brain.mood).toBe('sulky');
+  });
+});
