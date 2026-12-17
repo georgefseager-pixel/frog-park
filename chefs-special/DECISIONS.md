@@ -205,7 +205,8 @@ Choices made while building that the design document left open. Newest phase las
     while hidden, carrying, mid-action or chased.
 27. **Spoken words** are plain text above the head (no bubble) in a chunky rounded font, coloured
     per speaker (the otter butter yellow, each animal its species colour) with a dark outline.
-    The font is Fredoka Bold (open licence), embedded in `lib/fredoka.css`.
+    The font is M PLUS Rounded 1c ExtraBold (open licence), embedded in `lib/speechfont.css`
+    (Fredoka Bold was tried first and judged too big and not soft enough).
 28. **Voice** is made in code: one short blip per letter, pitch nudged by the letter. No recorded
     or copied sounds.
 
