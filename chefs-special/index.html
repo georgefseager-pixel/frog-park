@@ -4,15 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Chef's Special</title>
-  <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, and can hide in bins, bushes and doorways. Move with keyboard, controller or a touch joystick.">
-  <link rel="stylesheet" href="style.css?v=10">
+  <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, takes wandering greybox animals with a cartoon splat, and carries them to a van before the night timer runs out. Move with keyboard, controller or a touch joystick.">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <div id="hud">
-    <div id="title">Chef's Special <span>Phase 1 · build 10</span></div>
-    <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R reset</div>
+    <div id="title">Chef's Special <span>Phase 2 · build 11</span></div>
+    <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E (hold to take or pick up) &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R reset</div>
   </div>
+  <div id="night-hud"><div id="timer">4:00</div><div id="haul"></div></div>
   <pre id="debug"></pre>
+  <div id="vignette"></div>
+  <div id="ring" hidden><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="back"/><circle id="ring-fill" cx="28" cy="28" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23"/></svg></div>
+  <div id="results" hidden><div id="results-card"><h1 id="results-title"></h1><div id="results-body"></div><button id="next-night">Next night</button></div></div>
   <div id="bottom">
     <div id="hidden-tag" hidden>Hidden</div>
     <div id="prompt" hidden></div>
@@ -23,23 +27,27 @@
   <div id="stick" hidden><div id="stick-knob"></div></div>
   <div id="error" hidden></div>
 
-  <script src="lib/three.min.js?v=10"></script>
-  <script src="lib/GLTFLoader.js?v=10"></script>
-  <script src="models/player_otter.js?v=10"></script>
-  <script src="models/player_otter_idle.js?v=10"></script>
-  <script src="models/player_otter_run.js?v=10"></script>
-  <script src="data/tuning.js?v=10"></script>
-  <script src="data/species.js?v=10"></script>
-  <script src="data/upgrades.js?v=10"></script>
-  <script src="data/districts.js?v=10"></script>
-  <script src="data/block.js?v=10"></script>
-  <script src="js/input.js?v=10"></script>
-  <script src="js/debug.js?v=10"></script>
-  <script src="js/hud.js?v=10"></script>
-  <script src="js/world.js?v=10"></script>
-  <script src="js/player.js?v=10"></script>
-  <script src="js/hiding.js?v=10"></script>
-  <script src="js/camera.js?v=10"></script>
-  <script src="js/main.js?v=10"></script>
+  <script src="lib/three.min.js?v=11"></script>
+  <script src="lib/GLTFLoader.js?v=11"></script>
+  <script src="models/player_otter.js?v=11"></script>
+  <script src="models/player_otter_idle.js?v=11"></script>
+  <script src="models/player_otter_run.js?v=11"></script>
+  <script src="data/tuning.js?v=11"></script>
+  <script src="data/species.js?v=11"></script>
+  <script src="data/upgrades.js?v=11"></script>
+  <script src="data/districts.js?v=11"></script>
+  <script src="data/block.js?v=11"></script>
+  <script src="js/input.js?v=11"></script>
+  <script src="js/debug.js?v=11"></script>
+  <script src="js/hud.js?v=11"></script>
+  <script src="js/world.js?v=11"></script>
+  <script src="js/player.js?v=11"></script>
+  <script src="js/hiding.js?v=11"></script>
+  <script src="js/civilians.js?v=11"></script>
+  <script src="js/effects.js?v=11"></script>
+  <script src="js/night.js?v=11"></script>
+  <script src="js/actions.js?v=11"></script>
+  <script src="js/camera.js?v=11"></script>
+  <script src="js/main.js?v=11"></script>
 </body>
 </html>

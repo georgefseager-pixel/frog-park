@@ -78,6 +78,7 @@ const Input = (() => {
   // Dash: hold Shift, the on-screen Dash button, or X / right trigger on a controller.
   const dashHeld = () => down.has('ShiftLeft') || down.has('ShiftRight') || padButton(2) || padButton(7);
   // Use: E or Space, the on-screen Use button, or A on a controller.
+  const interactHeld = () => down.has('KeyE') || down.has('Space') || padButton(0);
   const interactPressed = () => pressed.has('KeyE') || pressed.has('Space') || (padButton(0) && !padUseWasDown);
 
   // Movement as x (right) and y (up the screen), length 0 to 1.
@@ -111,7 +112,7 @@ const Input = (() => {
   }
 
   return {
-    move, takeZoom, dashHeld, interactPressed,
+    move, takeZoom, dashHeld, interactPressed, interactHeld,
     wasPressed: code => pressed.has(code),
     endFrame: () => { pressed.clear(); padUseWasDown = padButton(0); }
   };

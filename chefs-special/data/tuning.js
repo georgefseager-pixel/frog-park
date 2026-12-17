@@ -38,12 +38,48 @@ GAME_DATA.tuning = {
     "durationSeconds": 1.0,
     "range": 1.2,
     "fromBehindMultiplier": 0.6,
-    "pickUpSeconds": 0.5
+    "behindAngleDeg": 120,
+    "releasedStunSeconds": 0.6
+  },
+  "carry": {
+    "capacity": 1,
+    "pickUpSeconds": 0.5,
+    "pickUpRange": 1.3,
+    "carryHeight": 1.5,
+    "dropDistance": 0.9
+  },
+  "van": {
+    "capacity": 6,
+    "loadRange": 1.4,
+    "driveHomeHoldSeconds": 1.2
+  },
+  "takeEffect": {
+    "freezeSeconds": 0.12,
+    "freezeTimeScale": 0.05,
+    "droplets": 40,
+    "dropletSpeedUp": [3, 7.5],
+    "dropletSpeedOut": [0.5, 3],
+    "gravity": 15,
+    "stainRadius": 0.55,
+    "extraSplats": 6,
+    "splatSpread": 1.3,
+    "shakeAmount": 0.3,
+    "shakeSeconds": 0.35,
+    "vignetteSeconds": 0.5,
+    "hopHeight": 0.45,
+    "hopSeconds": 0.45
   },
   "hide": {
     "range": 1.5
   },
   "civilian": {
+    "walkSpeed": 1.4,
+    "turnSpeedDegPerSec": 300,
+    "pauseChance": 0.6,
+    "pauseSeconds": [2, 5],
+    "radius": 0.35,
+    "height": 1.2,
+    "clothingColours": ["mint", "cream", "sky", "lavender", "peach", "butter", "pink"],
     "visionRange": 8,
     "visionAngleDeg": 100
   },

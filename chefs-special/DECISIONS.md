@@ -61,5 +61,31 @@ Choices made while building that the design document left open. Newest phase las
    With it on, a ring shows how close you must be to each hiding spot.
 8. **Run animation** (Meshy stock) plays while dashing.
 
+## Phase 2
+
+1. **One Use button does everything**, by context: take, pick up, drop, load the van, drive
+   home, hide, leave. The prompt always says what it will do. Order when several apply: take,
+   then pick up, then the van, then hide.
+2. **A civilian being taken stands still** (a startled shiver) while the ring fills, otherwise it
+   would walk out of reach. Let go early and it is stunned for 0.6 s, then walks on.
+3. **"From behind"** means inside the 120° arc behind the civilian; the take then needs 0.6 s
+   instead of 1 s. The prompt says when you have it.
+4. **Bodies are a simple flop, not physics ragdolls yet.** The greybox capsule tips over and
+   bounces to rest, with X eyes. A true ragdoll needs rigged civilian models and a physics
+   library, so it waits for the art pass (Phase 8).
+5. **Civilians walk a route network** drawn over the streets, alleys and park (`data/block.js`).
+   At each junction they pick a way on at random, and at points of interest they often stop
+   for 2 to 5 seconds and look about. They walk at 1.4 m/s.
+6. **Driving home** is hold Use for 1.2 s at the van while empty-handed, so it can't happen by
+   accident. Bodies not in the van when the night ends are lost.
+7. **Van capacity** starts at 6 and carry capacity at 1 (in `data/tuning.js`).
+8. **The take effect** follows section 8.9: a brief slow-motion beat, a fountain of glossy red
+   droplets, round stains that stay for the night, camera shake, a red flash round the screen
+   edge, a pop-and-squelch sound made in code, and the otter does a happy hop. There is no
+   music yet (Phase 8).
+9. **No way to lose yet.** Getting caught arrives with the police in Phase 3; the end screen
+   already handles a clean sweep, a normal night and an empty van.
+10. **Debug:** N ends the night at once; the panel draws the civilians' routes.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
