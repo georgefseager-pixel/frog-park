@@ -18,35 +18,48 @@ const Input = (() => {
   const hideStick = () => { stick.id = null; stick.x = stick.y = 0; base.hidden = true; };
 
   // Two fingers: pinch to zoom. Mouse wheel does the same.
-  const touches = new Map();   // pointerId -> {x, y}
+  const touches = new Map();   // finger id -> {x, y}
   let pinchDist = 0, pinchPixels = 0, wheelNotches = 0;
   const fingerGap = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   window.addEventListener('wheel', e => { e.preventDefault(); wheelNotches += Math.sign(e.deltaY); }, { passive: false });
 
-  window.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || e.target.closest('button')) return;
+  // Touch events (not pointer events), with the browser's own pinch and scroll switched off:
+  // some phone browsers take over a two-finger gesture and stop reporting it otherwise.
+  function onTouch(e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    e.preventDefault();
     document.body.classList.add('touch');
-    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) { hideStick(); pinchDist = fingerGap(); return; }
-    if (touches.size > 2) return;
-    stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
-    base.style.left = e.clientX + 'px'; base.style.top = e.clientY + 'px';
-    knob.style.transform = 'translate(-50%, -50%)';
-    base.hidden = false;
-  });
-  window.addEventListener('pointermove', e => {
-    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (touches.size === 2) { const d = fingerGap(); pinchPixels += pinchDist - d; pinchDist = d; return; }
-    if (e.pointerId !== stick.id) return;
-    let dx = (e.clientX - stick.ox) / STICK_RADIUS, dy = (e.clientY - stick.oy) / STICK_RADIUS;
+    const prevCount = touches.size;
+    touches.clear();
+    for (const t of e.touches) touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+
+    if (touches.size >= 2) {
+      if (stick.id !== null) hideStick();
+      const d = fingerGap();
+      if (prevCount >= 2) pinchPixels += pinchDist - d;
+      pinchDist = d;
+      return;
+    }
+    if (touches.size === 0) { hideStick(); return; }
+
+    const [id, pos] = [...touches.entries()][0];
+    if (stick.id !== id) {
+      // a new thumb. (After a pinch, the finger left behind doesn't become the joystick: lift and touch again.)
+      if (e.type !== 'touchstart') { hideStick(); return; }
+      stick.id = id; stick.ox = pos.x; stick.oy = pos.y;
+      base.style.left = pos.x + 'px'; base.style.top = pos.y + 'px';
+      base.hidden = false;
+    }
+    let dx = (pos.x - stick.ox) / STICK_RADIUS, dy = (pos.y - stick.oy) / STICK_RADIUS;
     const len = Math.hypot(dx, dy);
     if (len > 1) { dx /= len; dy /= len; }
     stick.x = dx; stick.y = -dy;
     knob.style.transform = 'translate(calc(-50% + ' + dx * STICK_RADIUS + 'px), calc(-50% + ' + dy * STICK_RADIUS + 'px))';
-  });
-  const endTouch = e => { touches.delete(e.pointerId); if (e.pointerId === stick.id) hideStick(); };
-  window.addEventListener('pointerup', endTouch);
-  window.addEventListener('pointercancel', endTouch);
+  }
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(type, onTouch, { passive: false });
+  // iPhone Safari's own pinch gesture
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) window.addEventListener(type, e => e.preventDefault());
+
   // on-screen buttons stand in for keys: <button data-key="KeyR">
   document.querySelectorAll('button[data-key]').forEach(b => b.addEventListener('click', () => { pressed.add(b.dataset.key); b.blur(); }));
 
