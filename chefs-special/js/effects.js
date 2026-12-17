@@ -28,6 +28,21 @@ const Effects = (() => {
     m.receiveShadow = true;
     scene.add(m);
     stainMeshes.push(m);
+    return m;
+  }
+
+  // Cleaning: the nearest stain within reach, scrubbing it smaller, and wiping it away for good.
+  function nearestStain(pos, range) {
+    let best = null, bestD = range;
+    for (const s of stains) { const d = Math.hypot(s.x - pos.x, s.z - pos.z); if (d < bestD) { best = s; bestD = d; } }
+    return best;
+  }
+  function scrub(stain, done) { for (const m of stain.meshes) m.scale.setScalar(Math.max(0.02, 1 - done)); }
+  function wipe(stain) {
+    for (const m of stain.meshes) { scene.remove(m); m.geometry.dispose(); stainMeshes.splice(stainMeshes.indexOf(m), 1); }
+    stains.splice(stains.indexOf(stain), 1);
+    stain.gone = true;
+    sound('clean');
   }
 
   // The whole take effect, at a spot on the ground.
@@ -39,12 +54,12 @@ const Effects = (() => {
       const a = rand(0, Math.PI * 2), out = rand(E.dropletSpeedOut[0], E.dropletSpeedOut[1]);
       live.push({ x, y: 0.8, z, vx: Math.cos(a) * out, vy: rand(E.dropletSpeedUp[0], E.dropletSpeedUp[1]), vz: Math.sin(a) * out, s: rand(0.6, 1.6) });
     }
-    addStain(x, z, E.stainRadius);
+    const meshes = [addStain(x, z, E.stainRadius)];
     for (let i = 0; i < E.extraSplats; i++) {
       const a = rand(0, Math.PI * 2), d = rand(0.4, E.splatSpread);
-      addStain(x + Math.cos(a) * d, z + Math.sin(a) * d, rand(0.1, 0.28));
+      meshes.push(addStain(x + Math.cos(a) * d, z + Math.sin(a) * d, rand(0.1, 0.28)));
     }
-    stains.push({ x, z, r: E.stainRadius });   // what civilians and police will be able to notice (Phase 3)
+    stains.push({ x, z, r: E.stainRadius, meshes });   // what civilians and police can notice, and what you can scrub away
     sound('pop');
   }
 
@@ -113,6 +128,8 @@ const Effects = (() => {
     if (name === 'pickup') tone('triangle', 220, 440, 0.1, 0.25);
     if (name === 'drop') tone('triangle', 300, 120, 0.12, 0.25);
     if (name === 'load') { tone('square', 440, 440, 0.07, 0.12); tone('square', 660, 660, 0.1, 0.12, 0.08); }
+    if (name === 'scrub') tone('sawtooth', 180 + Math.random() * 120, 90, 0.09, 0.05);
+    if (name === 'clean') { tone('sine', 880, 1320, 0.12, 0.15); tone('sine', 1320, 1760, 0.18, 0.12, 0.1); }
     if (name === 'heart') { tone('sine', 70, 38, 0.13, volume); tone('sine', 62, 34, 0.16, volume * 0.7, 0.16); }
     if (name === 'clink') { tone('square', 1500, 900, 0.06, 0.2); tone('square', 1900, 1100, 0.08, 0.15, 0.09); tone('square', 1300, 800, 0.1, 0.1, 0.2); }
     if (name === 'alarm') { tone('square', 880, 880, 0.12, 0.16); tone('square', 660, 660, 0.12, 0.16, 0.14); tone('square', 880, 880, 0.12, 0.16, 0.28); }
@@ -126,5 +143,5 @@ const Effects = (() => {
     freezeLeft = vignetteLeft = 0;
   }
 
-  return { create, tension, take, update, timeScale, sound, reset, get stains() { return stains; } };
+  return { create, nearestStain, scrub, wipe, tension, take, update, timeScale, sound, reset, get stains() { return stains; } };
 })();
