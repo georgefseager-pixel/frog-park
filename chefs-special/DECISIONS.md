@@ -136,5 +136,10 @@ Choices made while building that the design document left open. Newest phase las
    not work, so a failed hide is never a mystery.
 10. **No throwing while carrying, hidden or mid-take.**
 
+11. **Off-screen arrows** (asked for after the Phase 4 playtest). Anyone close but off screen gets
+    an arrow at the screen edge: small cream = hasn't noticed (within 12 m), yellow ? = suspicious
+    (20 m), red ! = has seen you and is running for the exit, or an officer chasing (32 m). Police
+    arrows have a blue rim. Ranges are in `arrows` in the tuning file.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

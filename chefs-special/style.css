@@ -75,3 +75,14 @@ body.touch #cans { display: none; }
 #throw-button { border-color: #A9D8F0; width: 70px !important; height: 70px !important; font-size: 14px !important; margin-bottom: 0; }
 #throw-button.idle { opacity: .35; }
 #hidden-tag.seen { background: #E8564A; color: #FFF4E0; }
+
+/* off-screen arrows */
+#arrows { position: fixed; inset: 0; pointer-events: none; }
+.arrow { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #FFF4E0; border: 3px solid #1F2540; box-sizing: border-box; }
+.arrow i { position: absolute; inset: -3px; }
+.arrow i::after { content: ''; position: absolute; right: -13px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 11px solid #FFF4E0; border-right: 0; }
+.arrow b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 19px; color: #1F2540; }
+.arrow.calm { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.arrow.suspicious { background: #FFE79A; } .arrow.suspicious i::after { border-left-color: #FFE79A; }
+.arrow.alert { background: #E8564A; } .arrow.alert i::after { border-left-color: #E8564A; } .arrow.alert b { color: #FFF4E0; }
+.arrow.police { border-color: #A9D8F0; }
