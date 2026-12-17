@@ -12,7 +12,10 @@ GAME_DATA.tuning = {
     "openSeconds": 210,
     "firstCustomerSeconds": 2,
     "arrivalSeconds": [8, 14],
+    "arrivalTablesBase": 3,
     "orderPatienceSeconds": 40,
+    "autoClearSeconds": 0,
+    "autoOrderSeconds": 0,
     "stationRange": 1.5,
     "tableRange": 2.0,
     "plateRange": 1.7,
@@ -242,7 +245,27 @@ GAME_DATA.tuning = {
     "catchDistance": 0.95,
     "turnSpeedDegPerSec": 360,
     "radius": 0.4,
-    "height": 1.45
+    "height": 1.45,
+    "kinds": {
+      "comment": "Patrol types. speed: patrol and investigate speed, chase: chase speed, sight: how far it sees (all multiply the values above). cap: hat colour.",
+      "normal": { "name": "patrol",       "speed": 1,    "chase": 1,    "sight": 1,   "cap": "#2B3556" },
+      "fast":   { "name": "runner",       "speed": 1.45, "chase": 1.12, "sight": 1,   "cap": "#A9D8F0" },
+      "torch":  { "name": "torch patrol", "speed": 0.9,  "chase": 1,    "sight": 1.6, "cap": "#FFE79A" }
+    }
+  },
+  "progression": {
+    "comment": "Stars: one for a haul of at least haulShare of the van, one for never being noticed, one for driving home with timeLeftSeconds to spare. Clean sweep: a full van and nobody ever alerted. Escalation counts every night played.",
+    "haulShare": 0.65,
+    "timeLeftSeconds": 45,
+    "coinsPerStar": 6,
+    "cleanSweepCoins": 60,
+    "civilianEveryNights": 2,
+    "maxExtraCivilians": 6,
+    "patrolEveryNights": 5,
+    "maxExtraPatrols": 2,
+    "sightPerNight": 0.025,
+    "maxExtraSight": 0.3,
+    "debugCoins": 200
   },
   "camera": {
     "distance": 5.2,

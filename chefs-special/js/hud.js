@@ -10,10 +10,10 @@ const Hud = (() => {
     wrap.classList.toggle('full', fraction > 0.999);
   }
   const timerEl = document.getElementById('timer'), haulEl = document.getElementById('haul');
-  function night(clock, hurry, inVan, total) {
+  function night(clock, hurry, inVan, total, where) {
     timerEl.textContent = clock;
     timerEl.classList.toggle('hurry', hurry);
-    haulEl.textContent = 'In the van: ' + inVan + ' / ' + total;
+    haulEl.innerHTML = (where ? where + '<br>' : '') + 'In the van: ' + inVan + ' / ' + total;
   }
   const heatEl = document.getElementById('heat'), chasedEl = document.getElementById('chased'), msgEl = document.getElementById('message');
   function danger(heat, chased, message) {

@@ -16,8 +16,11 @@ const Day = (() => {
   function create(data, onNight_) {
     D = data; T = data.tuning; Y = T.day; R = data.restaurant; onNight = onNight_;
     $('day-close').addEventListener('pointerdown', () => { if (state === 'open') clock = 0; });
-    $('day-next').addEventListener('pointerdown', () => { if (state === 'summary') onNight(); });
+    $('day-next').addEventListener('pointerdown', () => { if (state === 'summary') shop(); });
   }
+
+  // after the summary: the shop, then out into the night
+  function shop() { if (Shop.isOpen) return; $('day-summary').hidden = true; Shop.open(onNight); }
 
   function start() {
     Save.nextDay();
@@ -29,7 +32,7 @@ const Day = (() => {
     pantry();
   }
   function stop() {
-    state = 'off'; Minigames.cancel(); Orders.clear(); $('day').hidden = true; Player.doing = null; carried = null; working = null;
+    state = 'off'; Minigames.cancel(); Orders.clear(); $('shop').hidden = true; $('day').hidden = true; Player.doing = null; carried = null; working = null;
     for (const m of marks.values()) m.el.remove();
     marks.clear();
   }
@@ -151,7 +154,7 @@ const Day = (() => {
       if (carried) { const p = Player.position, f = Player.facing; Orders.carry(carried, p.x + Math.sin(f) * 0.45, Y.carryHeight, p.z + Math.cos(f) * 0.45); }
       if (!Minigames.busy && Orders.present === 0 && clock <= 0) finish();
     } else Orders.update(dt, false);
-    if (state === 'summary' && Input.wasPressed('Enter')) return onNight();
+    if (state === 'summary' && Input.wasPressed('Enter')) return Shop.isOpen ? Shop.close() : shop();
 
     workT += dt;
     Player.doing = working && working !== 'plate' ? { clip: 'grab', done: 0.5 - 0.5 * Math.cos(workT * 7), seconds: workT } : null;
