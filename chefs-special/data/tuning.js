@@ -50,9 +50,9 @@ GAME_DATA.tuning = {
     "tipBoneWithin": 0.06, "rootBoneFrom": 0.24,
     "root": [0.2, 0.13, -0.22], "middle": [0.36, 0.16, -0.2],
     "minDeg": -12, "maxDeg": 32,
-    "swingPerTurnRate": 0.06,
-    "wagDeg": 7, "wagPerSecond": 1.6, "idleWagDeg": 4, "idleWagPerSecond": 0.3,
-    "dashLiftDeg": 10, "spring": 40, "damping": 8
+    "swingPerTurnRate": 0,
+    "wagDeg": 3, "wagPerSecond": 1.6, "idleWagDeg": 1.5, "idleWagPerSecond": 0.3,
+    "dashLiftDeg": 0, "spring": 40, "damping": 8
   },
   "take": {
     "durationSeconds": 1.0,

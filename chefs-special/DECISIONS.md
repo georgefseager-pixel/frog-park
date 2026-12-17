@@ -185,5 +185,10 @@ Choices made while building that the design document left open. Newest phase las
     left leg in the auto-rig, which tore the root on each step once the tail had its own bones.
     That patch now follows the hips, fading back to the original rig further out.
 
+23. **Tail motion almost switched off.** The swing on turns (up to 32 degrees, on a spring) bent
+    the short tail sharply at its two bones every time the otter turned, which is constant in
+    third person. Now: no swing on turns, no lift on dash, only a 3 degree wag. The tail holds
+    its modelled shape and follows the hips.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
