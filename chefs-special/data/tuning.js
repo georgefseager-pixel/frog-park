@@ -45,7 +45,8 @@ GAME_DATA.tuning = {
   "tail": {
     "comment": "The otter's tail. The tip is the point furthest along +x that is below tipMaxY and behind tipMaxZ (model metres). Distances are measured along the surface from the tip.",
     "tipMaxY": 0.3, "tipMaxZ": -0.05,
-    "fullyTailWithin": 0.16, "bodyFrom": 0.4,
+    "fullyTailWithin": 0.16, "tailEndsAt": 0.34,
+    "hipsUntil": 0.42, "bodyFrom": 0.66,
     "tipBoneWithin": 0.06, "rootBoneFrom": 0.24,
     "root": [0.2, 0.13, -0.22], "middle": [0.36, 0.16, -0.2],
     "minDeg": -12, "maxDeg": 32,
@@ -64,7 +65,8 @@ GAME_DATA.tuning = {
     "capacity": 1,
     "pickUpSeconds": 0.5,
     "pickUpRange": 1.3,
-    "carryHeight": 1.5,
+    "carryHeight": 0.74,
+    "carryForward": 0.54,
     "dropDistance": 0.9
   },
   "van": {
