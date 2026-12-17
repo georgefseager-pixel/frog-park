@@ -71,6 +71,21 @@ const Effects = (() => {
     droplets.instanceMatrix.needsUpdate = true;
   }
 
+  // Tension: someone is starting to notice you. The edges of the screen close in and a heartbeat speeds up.
+  let tensionNow = 0, beatLeft = 0;
+  const tensionEl = document.getElementById('tension');
+  function tension(level, realDt) {
+    const X = T.tension;
+    tensionNow += (level - tensionNow) * (1 - Math.exp(-X.smoothing * realDt));
+    tensionEl.style.opacity = (tensionNow * X.vignetteMax).toFixed(3);
+    beatLeft -= realDt;
+    if (tensionNow > X.heartbeatFrom && beatLeft <= 0) {
+      beatLeft = X.heartbeatSlowSeconds + (X.heartbeatFastSeconds - X.heartbeatSlowSeconds) * tensionNow;
+      sound('heart', 0.25 + tensionNow * 0.5);
+    }
+    return tensionNow;
+  }
+
   const timeScale = () => freezeLeft > 0 ? E.freezeTimeScale : 1;
 
   function tone(type, from, to, seconds, volume, delay) {
@@ -83,7 +98,7 @@ const Effects = (() => {
     o.connect(g).connect(audio.destination);
     o.start(t); o.stop(t + seconds + 0.02);
   }
-  function sound(name) {
+  function sound(name, volume) {
     if (!audio || audio.state !== 'running') return;
     if (name === 'pop') {
       tone('sine', 520, 70, 0.16, 0.5);
@@ -98,6 +113,7 @@ const Effects = (() => {
     if (name === 'pickup') tone('triangle', 220, 440, 0.1, 0.25);
     if (name === 'drop') tone('triangle', 300, 120, 0.12, 0.25);
     if (name === 'load') { tone('square', 440, 440, 0.07, 0.12); tone('square', 660, 660, 0.1, 0.12, 0.08); }
+    if (name === 'heart') { tone('sine', 70, 38, 0.13, volume); tone('sine', 62, 34, 0.16, volume * 0.7, 0.16); }
     if (name === 'clink') { tone('square', 1500, 900, 0.06, 0.2); tone('square', 1900, 1100, 0.08, 0.15, 0.09); tone('square', 1300, 800, 0.1, 0.1, 0.2); }
     if (name === 'alarm') { tone('square', 880, 880, 0.12, 0.16); tone('square', 660, 660, 0.12, 0.16, 0.14); tone('square', 880, 880, 0.12, 0.16, 0.28); }
     if (name === 'caught') { tone('sawtooth', 400, 90, 0.6, 0.25); }
@@ -110,5 +126,5 @@ const Effects = (() => {
     freezeLeft = vignetteLeft = 0;
   }
 
-  return { create, take, update, timeScale, sound, reset, get stains() { return stains; } };
+  return { create, tension, take, update, timeScale, sound, reset, get stains() { return stains; } };
 })();

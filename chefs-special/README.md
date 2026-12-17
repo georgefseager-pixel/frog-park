@@ -13,7 +13,8 @@ Double-click `index.html`. No internet needed.
 | Move | W A S D / arrow keys | Left stick or D-pad | Drag a thumb anywhere |
 | Dash (uses stamina) | Hold Shift | Hold X or right trigger | Hold the Dash button |
 | Use: press to hide, drop or load the van; hold to take, pick up or drive home | E or Space | A | Use button |
-| Zoom in / out | Mouse wheel | | Pinch |
+| Look around | Click the game, then move the mouse (Esc lets go) | Right stick | Drag on the right side of the screen |
+| Zoom in / out | Mouse wheel | | Pinch with two fingers on the right side |
 | Show / hide debug panel | F1 | | Debug button |
 | Freeze AI (civilians stop walking) | F2 | | |
 | End the night now (debug) | N | | |
@@ -74,6 +75,14 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 
 - **Arrows at the screen edge** point at nearby people you cannot see: cream = calm, yellow ? =
   suspicious, red ! = has seen you. Blue rim = police.
+
+## Third-person camera
+
+The camera sits behind the otter and you turn it. Movement is relative to where the camera
+looks. Left alone while you walk, it drifts round behind you. Walls push it in closer. It also
+widens when you dash, leans in during a take, drops low when you hide, and the screen edges
+darken with a heartbeat when someone is starting to notice you. On a phone the joystick is the
+left side of the screen.
 
 ## Folders
 - `data/`: every tuning number (`tuning.js`), species, upgrades, districts. Change a value and refresh.

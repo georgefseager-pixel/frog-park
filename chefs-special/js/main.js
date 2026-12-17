@@ -18,6 +18,7 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#141A30');
+  scene.fog = new THREE.Fog('#141A30', T.lighting.fogNear, T.lighting.fogFar);   // the far end of the street fades into the night
 
   // night look: lavender ambient, one soft moon light, warm lamp pools (the lamps are in world.js)
   scene.add(new THREE.HemisphereLight(pal.lavender, pal.nightNavy, T.lighting.ambient));
@@ -44,7 +45,7 @@
   Arrows.create(T);
   Night.create(D, () => reset());
   const camera = GameCamera.create(T);
-  GameCamera.snapTo(Player.position);
+  GameCamera.snapTo(Player.position, Math.PI);
 
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -60,7 +61,7 @@
     Perception.reset();
     Tools.reset();
     Night.start();
-    GameCamera.snapTo(Player.position);
+    GameCamera.snapTo(Player.position, Math.PI);
   }
   reset();
 
@@ -74,6 +75,7 @@
     if (Input.wasPressed('KeyN')) Night.end('timer');   // debug: end the night now
     if (Night.over) {
       if (Input.wasPressed('Enter')) reset();
+      if (document.pointerLockElement) document.exitPointerLock();   // give the mouse back for the results screen
     } else {
       Night.update(dt);
       Actions.update(dt);
@@ -89,7 +91,14 @@
     }
     Perception.update(realDt);
     Effects.update(realDt);
-    GameCamera.update(realDt, Player.position);
+    // how close is anyone to working out what you're up to? (0 = nobody cares, 1 = about to be caught out)
+    let notice = 0;
+    if (!Night.over && !Police.chasing) {
+      for (const c of Civilians.all) if (['walk', 'pause', 'suspicious', 'look', 'returning'].includes(c.state)) notice = Math.max(notice, c.awareness);
+      for (const c of Police.all) notice = Math.max(notice, c.awareness);
+    }
+    const tension = Effects.tension(Night.over ? 0 : Police.chasing ? 1 : notice, realDt);
+    GameCamera.update(realDt, Player.position, { heading: Player.facing, moving: Player.speed > 0.5, dashing: Player.dashing, hidden: Player.hidden, chased: Police.chasing && !Night.over, taking: Actions.takeProgress, tension });
     const seeThrough = World.updateSeeThrough(realDt, camera.position, Player.position);
 
     Hud.stamina(Player.staminaFraction, Player.tired);
@@ -104,7 +113,7 @@
     Debug.line('civilians', Civilians.alive() + ' up, ' + Civilians.count('body') + ' on ground, ' + Civilians.count('stashed') + ' stashed, ' + Civilians.count('gone') + ' fled');
     Debug.line('heat', Night.heat + (Police.chasing ? ' CHASED' : ''));
     Debug.line('stains', String(Effects.stains.length));
-    Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
+    Debug.line('camera', GameCamera.distance.toFixed(1) + ' m back, tension ' + tension.toFixed(2));
     Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
     Debug.line('keys', 'N end night, R new night');
     Debug.render();

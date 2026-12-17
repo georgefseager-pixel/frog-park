@@ -147,5 +147,19 @@ Choices made while building that the design document left open. Newest phase las
     After telling, they leave the block. `night.alarmDelaySeconds` is gone;
     `civilian.tellPoliceDistance` replaces it.
 
+13. **Third-person camera** (asked for after the Phase 4 playtest). Replaces the fixed tilted view
+    in the document. Behind the otter, turned by mouse / right thumb / right stick, movement
+    relative to the camera, auto-follow when left alone, walls push it in. Mouse look captures
+    the pointer on click (Esc releases); dragging also works.
+14. **Camera feel touches**, all tunable in `camera` and `tension`: wider view when dashing or
+    chased, lean in during a take, low peek when hidden, dark screen edges plus a heartbeat that
+    speeds up as someone notices you, night fog at the far end of streets.
+15. **Phone:** the joystick now only starts on the left 45% of the screen; the right side turns
+    the camera, two fingers there pinch to zoom.
+16. **Off-screen arrows** now point relative to the camera (ahead = top of the screen).
+17. **Otter tail:** the auto-rig had no tail bones, so the tail was glued to the left leg. Two tail
+    bones are added in code at load, hanging off the hips; the tail trails behind, wags with the
+    walk, swings out on turns and lifts when dashing. Numbers are in `tail` in the tuning file.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

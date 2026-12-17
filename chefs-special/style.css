@@ -86,3 +86,6 @@ body.touch #cans { display: none; }
 .arrow.suspicious { background: #FFE79A; } .arrow.suspicious i::after { border-left-color: #FFE79A; }
 .arrow.alert { background: #E8564A; } .arrow.alert i::after { border-left-color: #E8564A; } .arrow.alert b { color: #FFF4E0; }
 .arrow.police { border-color: #A9D8F0; }
+
+/* tension: the edges of the screen close in when someone is noticing you */
+#tension { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(10, 12, 28, 0) 38%, rgba(10, 12, 28, .92) 100%); }
