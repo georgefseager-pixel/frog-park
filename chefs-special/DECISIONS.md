@@ -114,5 +114,27 @@ Choices made while building that the design document left open. Newest phase las
 12. **Messages** at the top say why you were noticed, and the end screen lists the last few.
 13. **Debug panel** lists every civilian's and officer's awareness and state.
 
+## Phase 4
+
+1. **Distraction is a thrown can.** Hold Throw (Q, pad Y, or the on-screen button) to show where it
+   will land, let go to throw. It flies the way the otter is facing, up to 7 m, and stops short of
+   walls. Aiming by facing was the simplest scheme that works the same on keys, pad and touch.
+2. **3 cans a night** (`distract.count`). The document gives no number.
+3. **The noise pulls.** Civilians within the radius (7 m) walk over, look for 3 s, then go back to
+   their route; a patrolling officer investigates it like any other noise. Other noises (dash,
+   take) still only make civilians turn and look.
+4. **Stashing:** only in bins and bushes (a doorway hides nothing), one body per spot, instant to
+   put in, short hold to take out. A stashed body cannot be seen by anyone. A small foot sticks
+   out so you can find it again.
+5. **A spot holding a body cannot be hidden in** (the Use prompt becomes "take out"). Simplest
+   rule, and it makes stash versus hide a real choice.
+6. **Stashed bodies left behind at night end are lost** and listed on the results screen.
+7. **The stain is not hidden by stashing.** Stashing removes the body, the stain still draws
+   attention.
+8. **Dash noise radius 6 → 5 m**, so dashing is usable more than a street away from a witness.
+9. **Hide refinement:** the Hidden tag turns red and says "They saw you hide!" when the hide will
+   not work, so a failed hide is never a mystery.
+10. **No throwing while carrying, hidden or mid-take.**
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

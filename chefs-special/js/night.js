@@ -63,6 +63,7 @@ const Night = (() => {
     bodyEl.innerHTML = '<p>' + lead + '</p>' +
       (why === 'caught' ? '<p class="big lost">' + haul.length + ' lost</p>' : '<p class="big">' + haul.length + ' of ' + total + ' in the van</p>' + (lines.length ? '<ul><li>' + lines.join('</li><li>') + '</li></ul>' : '')) +
       '<p class="small">' + (everAlerted ? 'Alarms raised: ' + heat + (haul.length === total && why !== 'caught' ? ' (no clean sweep once anyone is alerted)' : '') : 'Nobody noticed a thing.') + '</p>' +
+      (why !== 'caught' && Civilians.count('stashed') ? '<p class="small">' + Civilians.count('stashed') + ' stashed and left behind.</p>' : '') +
       (log.length ? '<p class="small log">' + log.slice(-4).join('<br>') + '</p>' : '');
     panel.hidden = false;
     document.getElementById('bottom').hidden = true;

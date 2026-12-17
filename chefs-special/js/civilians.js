@@ -8,8 +8,8 @@ const Civilians = (() => {
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 });
-  const UP = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning', 'alerted', 'grabbed', 'stunned'];   // on their feet
-  const SENSING = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning'];
+  const UP = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning', 'checkout', 'alerted', 'grabbed', 'stunned'];   // on their feet
+  const SENSING = ['walk', 'pause', 'suspicious', 'look', 'investigate', 'returning', 'checkout'];
 
   function create(scene_, block, tuning, species) {
     scene = scene_; B = block; T = tuning; speciesList = species;
@@ -103,6 +103,7 @@ const Civilians = (() => {
   function react(c, ev) {
     const pos = c.group.position;
     if (ev.kind === 'stain') { c.state = 'investigate'; c.target = ev; c.route = Nav.routeTo(pos.x, pos.z, ev.x, ev.z); }
+    else if (ev.kind === 'noise' && ev.pull) { c.state = 'checkout'; c.source = ev; c.route = Nav.routeTo(pos.x, pos.z, ev.x, ev.z); }
     else if (ev.kind === 'noise') { c.state = 'look'; c.source = ev; c.timer = T.civilian.lookSeconds; }
     else { c.state = 'suspicious'; c.source = ev; }
   }
@@ -117,8 +118,8 @@ const Civilians = (() => {
       if (!frozen && SENSING.includes(c.state)) {
         const ev = Perception.sense(c, dt);
         if (c.awareness >= 1) alert(c, ev);
-        else if (ev && (c.state === 'walk' || c.state === 'pause' || c.state === 'returning' || c.state === 'look')) {
-          if (!(c.state === 'look' && ev.kind === 'noise')) react(c, ev);
+        else if (ev && (c.state === 'walk' || c.state === 'pause' || c.state === 'returning' || c.state === 'look' || c.state === 'checkout')) {
+          if (!((c.state === 'look' || c.state === 'checkout') && ev.kind === 'noise' && !ev.pull) && !(c.state === 'checkout' && ev.kind === 'noise' && ev.x === c.source.x && ev.z === c.source.z)) react(c, ev);
         } else if (ev && c.state === 'suspicious') c.source = ev;
       }
 
@@ -151,6 +152,10 @@ const Civilians = (() => {
         Nav.faceTo(c, c.source.x, c.source.z, dt, turnSpeed);
         c.timer -= dt;
         if (c.timer <= 0) goBack(c);
+      } else if (c.state === 'checkout') {
+        // wander over to see what that noise was, have a look, then go back
+        pos.y = 0;
+        if (Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.source.x, pos.z - c.source.z) < 0.9) { c.route = null; c.state = 'look'; c.timer = T.distract.checkSeconds; }
       } else if (c.state === 'investigate') {
         // walk over to the stain. Getting there settles it.
         const there = Nav.follow(c, dt, cv.investigateSpeed, turnSpeed) || Math.hypot(pos.x - c.target.x, pos.z - c.target.z) < 1.1;
@@ -189,7 +194,7 @@ const Civilians = (() => {
 
       const mode = !UP.includes(c.state) || c.state === 'grabbed' || c.state === 'stunned' ? 'off'
         : c.state === 'alerted' ? 'alert'
-        : c.awareness >= T.perception.suspiciousAt || c.state === 'suspicious' || c.state === 'investigate' || c.state === 'look' ? 'suspicious' : 'calm';
+        : c.awareness >= T.perception.suspiciousAt || c.state === 'suspicious' || c.state === 'investigate' || c.state === 'look' || c.state === 'checkout' ? 'suspicious' : 'calm';
       Perception.draw(c, mode);
       if (UP.includes(c.state)) Debug.line(c.species.name.toLowerCase() + ' ' + c.n, c.awareness.toFixed(2) + ' ' + c.state);
     }
@@ -229,9 +234,11 @@ const Civilians = (() => {
     c.facing = Math.random() * Math.PI * 2;
   }
   const store = c => { c.state = 'stored'; c.group.visible = false; };
+  const stash = c => { c.state = 'stashed'; c.group.visible = false; };
+  const unstash = c => { c.state = 'carried'; c.group.visible = true; };
 
   return {
-    create, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store,
+    create, spawn, update, nearest, isBehind, grab, release, knockOut, pickUp, dropAt, store, stash, unstash,
     takeable: UP,
     count: state => list.filter(c => !state || c.state === state).length,
     get all() { return list; },

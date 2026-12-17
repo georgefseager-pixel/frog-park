@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Chef's Special</title>
   <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, takes wandering greybox animals with a cartoon splat and carries them to a van, while avoiding witnesses' vision cones and a patrolling police officer. Move with keyboard, controller or a touch joystick.">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div id="hud">
-    <div id="title">Chef's Special <span>Phase 3 · build 12</span></div>
-    <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E (hold to take or pick up) &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R reset</div>
+    <div id="title">Chef's Special <span>Phase 4 · build 13</span></div>
+    <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E (hold to take or pick up) &nbsp;·&nbsp; Throw: hold Q to aim, let go &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R reset</div>
   </div>
   <div id="night-hud"><div id="timer">4:00</div><div id="haul"></div><div id="heat"></div><div id="chased" hidden>CHASED!</div><div id="message" hidden></div></div>
   <pre id="debug"></pre>
@@ -21,36 +21,38 @@
     <div id="hidden-tag" hidden>Hidden</div>
     <div id="prompt" hidden></div>
     <div id="stamina"><div id="stamina-fill"></div></div>
+    <div id="cans"></div>
   </div>
   <div id="debug-buttons"><button data-key="F1">Debug</button><button data-key="KeyR">Reset</button></div>
-  <div id="action-buttons"><button id="use-button" data-key="KeyE">Use</button><button id="dash-button" data-key="ShiftLeft">Dash</button></div>
+  <div id="action-buttons"><button id="throw-button" data-key="KeyQ">Throw</button><button id="use-button" data-key="KeyE">Use</button><button id="dash-button" data-key="ShiftLeft">Dash</button></div>
   <div id="stick" hidden><div id="stick-knob"></div></div>
   <div id="error" hidden></div>
 
-  <script src="lib/three.min.js?v=12"></script>
-  <script src="lib/GLTFLoader.js?v=12"></script>
-  <script src="models/player_otter.js?v=12"></script>
-  <script src="models/player_otter_idle.js?v=12"></script>
-  <script src="models/player_otter_run.js?v=12"></script>
-  <script src="data/tuning.js?v=12"></script>
-  <script src="data/species.js?v=12"></script>
-  <script src="data/upgrades.js?v=12"></script>
-  <script src="data/districts.js?v=12"></script>
-  <script src="data/block.js?v=12"></script>
-  <script src="js/input.js?v=12"></script>
-  <script src="js/debug.js?v=12"></script>
-  <script src="js/hud.js?v=12"></script>
-  <script src="js/world.js?v=12"></script>
-  <script src="js/player.js?v=12"></script>
-  <script src="js/hiding.js?v=12"></script>
-  <script src="js/nav.js?v=12"></script>
-  <script src="js/perception.js?v=12"></script>
-  <script src="js/civilians.js?v=12"></script>
-  <script src="js/police.js?v=12"></script>
-  <script src="js/effects.js?v=12"></script>
-  <script src="js/night.js?v=12"></script>
-  <script src="js/actions.js?v=12"></script>
-  <script src="js/camera.js?v=12"></script>
-  <script src="js/main.js?v=12"></script>
+  <script src="lib/three.min.js?v=13"></script>
+  <script src="lib/GLTFLoader.js?v=13"></script>
+  <script src="models/player_otter.js?v=13"></script>
+  <script src="models/player_otter_idle.js?v=13"></script>
+  <script src="models/player_otter_run.js?v=13"></script>
+  <script src="data/tuning.js?v=13"></script>
+  <script src="data/species.js?v=13"></script>
+  <script src="data/upgrades.js?v=13"></script>
+  <script src="data/districts.js?v=13"></script>
+  <script src="data/block.js?v=13"></script>
+  <script src="js/input.js?v=13"></script>
+  <script src="js/debug.js?v=13"></script>
+  <script src="js/hud.js?v=13"></script>
+  <script src="js/world.js?v=13"></script>
+  <script src="js/player.js?v=13"></script>
+  <script src="js/hiding.js?v=13"></script>
+  <script src="js/nav.js?v=13"></script>
+  <script src="js/perception.js?v=13"></script>
+  <script src="js/civilians.js?v=13"></script>
+  <script src="js/police.js?v=13"></script>
+  <script src="js/effects.js?v=13"></script>
+  <script src="js/night.js?v=13"></script>
+  <script src="js/actions.js?v=13"></script>
+  <script src="js/tools.js?v=13"></script>
+  <script src="js/camera.js?v=13"></script>
+  <script src="js/main.js?v=13"></script>
 </body>
 </html>

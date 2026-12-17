@@ -29,7 +29,17 @@ const Hud = (() => {
     useBtn.textContent = buttonLabel;
     useBtn.classList.toggle('idle', !text);
   }
-  function hidden(isHidden) { hiddenEl.hidden = !isHidden; }
+  function hidden(isHidden, seen) {
+    hiddenEl.hidden = !isHidden;
+    hiddenEl.textContent = seen ? 'They saw you hide!' : 'Hidden';
+    hiddenEl.classList.toggle('seen', !!seen);
+  }
+  const cansEl = document.getElementById('cans'), throwBtn = document.getElementById('throw-button');
+  function cans(n) {
+    cansEl.textContent = 'Q: throw a can (' + n + ' left)';
+    throwBtn.textContent = 'Throw ' + n;
+    throwBtn.classList.toggle('idle', n === 0);
+  }
 
-  return { stamina, prompt, hidden, night, danger };
+  return { stamina, prompt, hidden, night, danger, cans };
 })();

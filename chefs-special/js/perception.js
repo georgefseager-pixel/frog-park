@@ -99,7 +99,7 @@ const Perception = (() => {
       const d = Math.hypot(n.x - pos.x, n.z - pos.z);
       if (d > n.radius || d > agent.hearing) continue;
       agent.awareness = Math.max(agent.awareness, P.noiseAwareness);
-      ev = { kind: 'noise', x: n.x, z: n.z };
+      ev = { kind: 'noise', x: n.x, z: n.z, pull: n.pull };
       break;
     }
     if (rate > 0) agent.awareness = Math.min(1, agent.awareness + rate * dt);
@@ -108,8 +108,9 @@ const Perception = (() => {
   }
 
   // A noise at a spot. Anyone within the radius (and within their own hearing) notices.
-  function noise(x, z, radius) {
-    noises.push({ x, z, radius });
+  // pull: worth walking over to look at (a thrown can), not just turning toward.
+  function noise(x, z, radius, pull) {
+    noises.push({ x, z, radius, pull: !!pull });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: T.palette.sky, transparent: true, opacity: 0.5, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, 0.07, z);
