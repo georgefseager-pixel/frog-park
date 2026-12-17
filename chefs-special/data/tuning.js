@@ -1,0 +1,60 @@
+// Every tuning number for the game lives here. Change a value, refresh the page.
+// (A .js file rather than .json so the game still opens by double-clicking index.html.)
+window.GAME_DATA = window.GAME_DATA || {};
+GAME_DATA.tuning = {
+  "night": {
+    "lengthSeconds": 240,
+    "civiliansPerBlock": 5,
+    "policePatrols": 1,
+    "alarmDelaySeconds": 3
+  },
+  "player": {
+    "walkSpeed": 3.5,
+    "dashSpeed": 6.0,
+    "dashStaminaSeconds": 2,
+    "carrySpeedMultiplier": 0.75,
+    "acceleration": 30,
+    "turnSpeedDegPerSec": 720,
+    "radius": 0.4,
+    "height": 1.4
+  },
+  "take": {
+    "durationSeconds": 1.0,
+    "range": 1.2,
+    "fromBehindMultiplier": 0.6,
+    "pickUpSeconds": 0.5
+  },
+  "civilian": {
+    "visionRange": 8,
+    "visionAngleDeg": 100
+  },
+  "police": {
+    "patrolSpeed": 2.5,
+    "chaseSpeed": 4.5,
+    "visionRange": 10,
+    "visionAngleDeg": 90
+  },
+  "camera": {
+    "height": 13,
+    "distanceBack": 9,
+    "fovDeg": 40,
+    "followSmoothing": 8
+  },
+  "testPlane": {
+    "size": 40
+  },
+  "palette": {
+    "cream": "#FFF4E0",
+    "mint": "#BFE8D2",
+    "peach": "#FFC9B5",
+    "butter": "#FFE79A",
+    "sky": "#A9D8F0",
+    "pink": "#F4B6C8",
+    "warmBrown": "#8A5A44",
+    "orange": "#F2A15E",
+    "nightNavy": "#2B3556",
+    "lavender": "#CDB8F0",
+    "alertRed": "#E8564A",
+    "stainRed": "#D6283C"
+  }
+};
