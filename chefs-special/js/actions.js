@@ -97,7 +97,7 @@ const Actions = (() => {
     else { next.begun = current.begun; }
     current = next;
 
-    if (!current) { Hud.prompt('', 'Use', false); ring.hidden = true; return; }
+    if (!current) { Hud.prompt('', 'Use', false); ring.hidden = true; Player.doing = null; return; }
     Hud.prompt(current.text, current.button, current.hold > 0);
 
     if (current.hold > 0) {
@@ -110,6 +110,10 @@ const Actions = (() => {
         if (progress >= current.hold) { const done = current; progress = 0; Player.busy = false; needRelease = true; current = null; done.run(); }
       } else stopHold();
     } else if (pressed && !needRelease) { needRelease = true; current.run(); current = null; }
+
+    // tell the otter what it's doing, so it can act it out
+    const CLIP = { take: 'grab', pickup: 'pickup', unstash: 'pickup', clean: 'scrub' };
+    Player.doing = current && progress > 0 && CLIP[current.id] ? { clip: CLIP[current.id], done: progress / current.hold, seconds: progress } : null;
 
     // the progress ring, drawn over whatever is being taken or picked up
     const showing = current && current.hold > 0 && progress > 0;
