@@ -238,7 +238,7 @@ Choices made while building that the design document left open. Newest phase las
 10. **Only 8 real lights**, shared among the lamps nearest the otter; every lamp also has a
     painted pool of light on the ground. Needed so a big city runs on a phone. The moon's
     shadows follow the otter for the same reason.
-11. **A van arrow** (mint, marked V) shows the way back once you are more than 10 m away.
+11. **A van arrow** (mint, marked V; since replaced by the minimap, Phase 6 item 22) shows the way back once you are more than 10 m away.
 12. **A new city every night**, including on Reset. `seed` in `data/generator.js` pins one city;
     `?seed=` in the address does the same for one visit. The hand-made block is kept as
     `?block=fixed` because the earlier automatic checks are written against it.
@@ -268,11 +268,13 @@ Choices made while building that the design document left open. Newest phase las
 5. **Leftover stock keeps** from day to day. No spoilage.
 6. **The game opens on a night**, because the pantry starts empty and a first day of plain tofu
    would be a dull opener. Getting caught means a plain-tofu day, not a closed one.
-7. **You don't walk about in the day.** You look into the building from a fixed camera and click
-   tickets; the otter trots between the chopping board, stove and pass by itself. The simplest
-   thing that makes the day playable, as the document asks ("keep it small").
-8. **One dish at a time**, all three minigames for every dish, in the same order. Other
-   customers' patience keeps running while you cook.
+7. **You walk the restaurant** (changed after your playtest: the first version was a fixed view
+   where you clicked tickets, and you asked for moving about, taking orders and delivering food).
+   The loop is: take the order at the table, chop, stir, plate, carry the plate out, clear the
+   coins. Same controls as the night. The view is from above the street side and follows the
+   otter; it can't be turned, so "up" is always into the kitchen.
+8. **Several orders at once, one plate in your paws.** Each station works on the oldest ticket
+   waiting for it. Three mats on the pass hold finished plates. Nothing pauses while you cook.
 9. **Minigame rules:** chop = five timed taps on a moving knife that speeds up; stir = 4 s of
    stirring at a steady pace, scored on how long it took you to get them; plate = drag 3 or 4
    pieces to outlines, scored on accuracy and speed. Quality is the plain average of the three.
@@ -288,6 +290,22 @@ Choices made while building that the design document left open. Newest phase las
 15. **Customers are random animals of the same six species.** Nobody remarks on it.
 16. **Fixed along the way:** the results-card button didn't respond to taps on a phone (it now
     does), and shapes from previous nights' animals were never freed (now they are).
+
+17. **Two patiences.** 40 s to have the order taken, then 110 s for the food. Arrivals slowed to
+    one every 8 to 14 s because each dish now takes a walk as well as the cooking.
+18. **The flavour is used up at the chopping board**, not when served. If the customer walks out
+    before that, it goes back in the pantry; after that it is lost with the dish.
+19. **You are paid when you clear the table**, and a table can't be sat at until then. Coins left
+    at closing are collected automatically, so nothing is lost by the day ending.
+20. **A plate can only go to its own table.** There is no putting a plate back down or binning it.
+21. **Customers don't block you;** tables, stools and the counter do. Dash works in the day.
+22. **Minimap instead of arrows at night** (asked for). The arrows are switched off, not removed.
+    26 m radius, turns with the camera.
+23. **Camera and walls** (you said it was awkward). Before, a wall behind the otter pulled the
+    camera right in to the back of its head. Now it swings up to as much as 46 degrees first,
+    never comes closer than 2.6 m, checks three rays instead of one so corners don't flick it,
+    and eases back out. In a very tight spot it backs through the wall, which is invisible from
+    behind. A wall right beside the otter also no longer counts as a wall behind it.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

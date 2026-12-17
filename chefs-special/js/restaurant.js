@@ -5,7 +5,7 @@ const Restaurant = (() => {
   function block(data) {
     R = data;
     const b = R.building, t = b.wallThickness, H = b.wallHeight, d = R.door, T = R.table;
-    const B = { bounds: R.bounds, groundColour: R.groundColour, van: R.van, playerStart: { x: R.stations.plate.x, z: R.stations.plate.standZ },
+    const B = { bounds: R.bounds, groundColour: R.groundColour, van: R.van, playerStart: R.playerStart,
       grounds: [R.street, R.kitchenFloor, R.diningFloor], boxes: [], shapes: [], trees: R.trees, lamps: R.lamps.map(l => Object.assign({ indoor: true }, l)), hidingSpots: [] };
     const box = (x0, x1, z0, z1, y1, colour, o) => B.boxes.push(Object.assign({ x0, x1, z0, z1, y0: 0, y1, colour, solid: true }, o || {}));
     // three full walls, and a low one at the front so you can see in, with a gap for the door
@@ -27,8 +27,8 @@ const Restaurant = (() => {
     box(c.x - 0.6, c.x + 0.6, c.z - 0.3, c.z + 0.3, 1.02, '#E3C9A4', { y0: 0.95, solid: false });                       // the board
     for (const dx of [-0.5, 0.5]) B.shapes.push({ kind: 'cyl', x: st.x + dx, y: 0.97, z: st.z, r: 0.3, h: 0.05, colour: '#1A2038' });   // hobs
     B.shapes.push({ kind: 'cyl', x: st.x - 0.5, y: 1.2, z: st.z, r: 0.34, h: 0.42, colour: '#CDB8F0' });                 // the pot
-    B.shapes.push({ kind: 'cyl', x: pl.x, y: p.height + 0.03, z: pl.z, r: 0.36, h: 0.05, colour: '#FFF4E0' });           // a plate on the pass
-    for (const [tx, tz] of [[c.x - 0.25, c.z], [c.x + 0.2, c.z + 0.05], [pl.x - 1.3, pl.z], [pl.x - 1.0, pl.z + 0.1]]) box(tx - 0.13, tx + 0.13, tz - 0.13, tz + 0.13, 1.28, '#FFF8EA', { y0: 1.02, solid: false });   // blocks of tofu
+    for (const sl of R.passSlots) B.shapes.push({ kind: 'cyl', x: sl.x, y: p.height + 0.01, z: sl.z, r: 0.38, h: 0.02, colour: '#E3C9A4' });   // mats on the pass where finished plates wait
+    for (const [tx, tz] of [[c.x - 0.25, c.z], [c.x + 0.2, c.z + 0.05], [pl.x - 3.3, pl.z], [pl.x - 3.0, pl.z + 0.1]]) box(tx - 0.13, tx + 0.13, tz - 0.13, tz + 0.13, 1.28, '#FFF8EA', { y0: 1.02, solid: false });   // blocks of tofu
     box(R.pantry.x - 0.6, R.pantry.x + 0.6, R.pantry.z - 0.5, R.pantry.z + 0.5, 2.1, R.pantry.colour);                   // the pantry
     // tables you own, and the outlines of the places where more could go
     for (const tb of R.tables) {
@@ -43,6 +43,9 @@ const Restaurant = (() => {
   return {
     block,
     tables: () => R.tables.filter(t => t.owned).map(t => ({ x: t.x, z: t.z, seat: { x: t.x, y: R.table.seatHeight, z: t.z + R.table.seatOffsetZ } })),
+    // tables and stools are in the way: you walk round them
+    colliders: () => R.tables.filter(t => t.owned).flatMap(t => [{ x0: t.x - R.table.collider, x1: t.x + R.table.collider, z0: t.z - R.table.collider, z1: t.z + R.table.collider },
+      { x0: t.x - 0.3, x1: t.x + 0.3, z0: t.z + R.table.seatOffsetZ - 0.3, z1: t.z + R.table.seatOffsetZ + 0.3 }]),
     stand: id => ({ x: R.stations[id].x, z: R.stations[id].standZ, faceZ: R.stations[id].z }),
     get data() { return R; }
   };

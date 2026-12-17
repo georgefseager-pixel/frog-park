@@ -22,7 +22,7 @@ GAME_DATA.restaurant = {
     { "x": 2.4,  "z": 3, "owned": false },
     { "x": 6.6,  "z": 3, "owned": false }
   ],
-  "table": { "radius": 0.75, "height": 0.75, "colour": "#FFF4E0", "seatOffsetZ": -1.05, "seatHeight": 0.22, "stoolColour": "#BFE8D2" },
+  "table": { "radius": 0.75, "height": 0.75, "colour": "#FFF4E0", "seatOffsetZ": -1.05, "seatHeight": 0.22, "stoolColour": "#BFE8D2", "collider": 0.55 },
   "stations": {
     "chop":  { "x": -5.5, "z": -6.2, "width": 2.2, "colour": "#C9B8A0", "label": "Chopping board", "standZ": -5.2 },
     "stir":  { "x": -1.5, "z": -6.2, "width": 2.2, "colour": "#55608F", "label": "Stove",          "standZ": -5.2 },
@@ -33,5 +33,8 @@ GAME_DATA.restaurant = {
   "slotColour": "#E3C9A4",
   "lamps": [ { "x": -4.5, "z": -5, "y": 2.9, "power": 0.12 }, { "x": 3.5, "z": -5, "y": 2.9, "power": 0.12 }, { "x": -4.5, "z": 1.5, "y": 2.9, "power": 0.12 }, { "x": 4.5, "z": 1.5, "y": 2.9, "power": 0.12 } ],
   "trees": [ { "x": -13, "z": -4 }, { "x": 12.5, "z": -6 }, { "x": 13, "z": 3 }, { "x": -12.5, "z": 4.5 } ],
-  "camera": { "x": 0, "y": 14, "z": 13.5, "lookX": 0, "lookY": 0.6, "lookZ": -1.6, "fovDeg": 44, "fitAspect": 1.6 }
+  "playerStart": { "x": 3, "z": 2.4 },
+  "passSlots": [ { "x": 1.0, "z": -3.0 }, { "x": 2.5, "z": -3.0 }, { "x": 4.0, "z": -3.0 } ],
+  "camera": { "comment": "Looks down into the building from the street side and follows the otter. A narrow (portrait) screen pulls back, up to maxPullBack.",
+    "height": 9.5, "back": 7.5, "lookY": 0.8, "fovDeg": 44, "fitAspect": 1.5, "maxPullBack": 1.75, "minX": -6.5, "maxX": 6.5, "minZ": -5, "maxZ": 3.5, "smoothing": 5 }
 };

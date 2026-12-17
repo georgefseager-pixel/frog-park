@@ -41,7 +41,7 @@ const Arrows = (() => {
 
   function update() {
     let i = 0;
-    if (!Night.over) {
+    if (A.enabled && !Night.over) {
       // the way back to the van, once you've wandered off
       const v = World.block.van;
       if (Math.hypot(v.x - Player.position.x, v.z - Player.position.z) > A.vanBeyond) i = show(i, v, 'van', false);

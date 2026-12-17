@@ -101,7 +101,7 @@ body.touch #call-hint { display: none; }
 .arrow.van { background: #BFE8D2; } .arrow.van i::after { border-left-color: #BFE8D2; } .arrow.van b { font: 800 14px 'SpeechFont', sans-serif; }
 
 /* Phase 6: day mode */
-body.day #night-hud, body.day #bottom, body.day #action-buttons, body.day #stick, body.day #arrows, body.day #help, body.day #tension, body.day #vignette { display: none !important; }
+body.day #night-hud, body.day #arrows, body.day #help, body.day #tension, body.day #vignette, body.day #call-button, body.day #call-hint, body.day #hidden-tag, body.day #minimap { display: none !important; }
 #day { position: fixed; inset: 0; pointer-events: none; color: #2B3556; }
 #day button { pointer-events: auto; font: inherit; cursor: pointer; }
 #day-top { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
@@ -112,13 +112,13 @@ body.day #night-hud, body.day #bottom, body.day #action-buttons, body.day #stick
 #day-orders p { margin: 0; background: rgba(255, 244, 224, .85); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .ticket { display: grid; grid-template-columns: 26px 1fr; gap: 2px 8px; align-items: center; text-align: left; background: #FFF4E0; border: 3px solid #2B3556; border-radius: 16px; padding: 8px 10px; box-shadow: 0 4px 0 rgba(43, 53, 86, .35); color: #2B3556; }
 .ticket:disabled { opacity: .6; cursor: default; } .ticket.cooking { opacity: 1; background: #BFE8D2; }
-.ticket em { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #2B3556; box-sizing: border-box; grid-row: span 2; }
+.ticket em { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #2B3556; box-sizing: border-box; grid-row: span 2; background: #FFE79A; font-style: normal; font-weight: bold; font-size: 13px; text-align: center; line-height: 19px; }
 .ticket b { font-size: 15px; } .ticket span { display: flex; gap: 4px; }
 .ticket u { grid-column: span 2; height: 8px; border-radius: 4px; background: rgba(43, 53, 86, .2); overflow: hidden; text-decoration: none; }
 .ticket s { display: block; height: 100%; background: #6FBF9B; } .ticket s.low { background: #E8564A; }
 .ticket small { grid-column: span 2; font-size: 12px; opacity: .75; }
 #day i { font-style: normal; display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; border: 2px solid rgba(43, 53, 86, .5); color: #2B3556; }
-#day-pantry { position: absolute; right: 12px; bottom: 12px; max-width: min(360px, 60vw); background: rgba(255, 244, 224, .92); border: 3px solid #2B3556; border-radius: 16px; padding: 8px 12px; font-size: 13px; line-height: 1.7; }
+#day-pantry { position: absolute; right: 12px; top: 58px; max-width: min(300px, 44vw); text-align: right; background: rgba(255, 244, 224, .92); border: 3px solid #2B3556; border-radius: 16px; padding: 8px 12px; font-size: 13px; line-height: 1.7; }
 #day-pantry span { opacity: .7; }
 #day-toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); background: #FFE79A; border: 3px solid #2B3556; border-radius: 18px; padding: 6px 18px; font-weight: bold; font-size: 20px; white-space: nowrap; }
 #day-toast span { color: #3E9A78; }
@@ -142,3 +142,29 @@ body.day #title { color: #2B3556; text-shadow: none; } body.day #title span { co
 #day-close { color: #2B3556; }
 #day { z-index: 5; } body.day #speech { z-index: 1; }
 @media (max-width: 900px) { body.day #title { display: none; } }
+
+/* the night minimap */
+#minimap { position: fixed; right: 14px; top: 14px; width: 168px; height: 168px; pointer-events: none; opacity: .92; }
+#minimap[hidden] { display: none; }
+@media (pointer: coarse) { #minimap { width: 124px; height: 124px; right: auto; left: 12px; top: 44px; } }
+body.touch #minimap { width: 124px; height: 124px; right: auto; left: 12px; top: 44px; }
+
+/* day: labels floating over tables, stations and plates */
+#day-marks { position: absolute; inset: 0; overflow: hidden; }
+.mark { position: absolute; left: 0; top: 0; white-space: nowrap; background: #FFF4E0; border: 3px solid #2B3556; border-radius: 14px; padding: 2px 9px; font-size: 13px; font-weight: bold; text-align: center; box-shadow: 0 3px 0 rgba(43, 53, 86, .3); }
+.mark[hidden] { display: none; }
+.mark b { font-size: 15px; }
+.mark u { display: block; height: 6px; margin: 2px 0 1px; min-width: 44px; border-radius: 3px; background: rgba(43, 53, 86, .2); overflow: hidden; text-decoration: none; }
+.mark s { display: block; height: 100%; background: #6FBF9B; } .mark s.low { background: #E8564A; }
+.mark.quiet { opacity: .45; border-width: 2px; padding: 0 7px; box-shadow: none; }
+.mark.want { background: #FFE79A; animation: mark-hop .7s infinite alternate ease-in-out; }
+.mark.coins { background: #FFD34D; }
+.mark.todo { background: #BFE8D2; }
+.mark.here { background: #F4B6C8; animation: mark-hop .5s infinite alternate ease-in-out; }
+.mark.off { opacity: .9; font-size: 11px; padding: 1px 7px; } .mark.off.quiet { display: none; }
+@keyframes mark-hop { from { margin-top: 0; } to { margin-top: -7px; } }
+body.day #prompt { background: rgba(43, 53, 86, .92); }
+@media (max-width: 600px) { #day-name { display: none; } #day-orders { width: 170px; gap: 5px; } .ticket { padding: 4px 7px; border-radius: 12px; } .ticket b { font-size: 13px; } .ticket small { font-size: 11px; }
+  #day-top { gap: 6px; } #day-top span, #day-close { font-size: 13px; padding: 3px 9px; } #day-pantry { font-size: 11px; line-height: 1.5; padding: 5px 8px; max-width: 40vw; } #day i { font-size: 10px; padding: 0 5px; } }
+body.touch #day-pantry { top: 136px; } @media (pointer: coarse) { #day-pantry { top: 136px; } }
+body.day #debug-buttons { top: 96px; }

@@ -32,18 +32,33 @@ dish has one or two **flavour slots**, and filling them from the pantry (Sweet f
 from duck, Mild from sheep, Gamey from fox, Savoury from pig, Zesty from frog) turns it into a
 **Chef's Special**, which is what customers really pay and tip for.
 
-- Customers walk in, sit down and order. Their order appears as a ticket on the left with a
-  patience bar. ★ marks a full Chef's Special; a dashed "tofu" chip is a slot you have nothing for.
-- Click or tap a ticket to cook it. Three quick steps:
-  - **Chop:** tap (or Space) as the knife crosses the bright mark, five times.
-  - **Stir:** go round and round the pot at a steady pace (drag, or roll W A S D / the stick).
-  - **Plate up:** drag each piece on to its outline.
-- How well you do sets the price (and the stars). A good Chef's Special served quickly earns a tip;
-  plain tofu never does.
-- A customer whose patience runs out walks off. Their patience stops while you cook their dish.
+You walk the restaurant yourself, with the same controls as at night (stick or W A S D, Use, Dash).
+Use always does the nearest useful thing, and says what that is.
+
+1. **Take the order.** A customer sits down and calls you over (a yellow "Order!" label hops over
+   the table). Walk up and press Use. If you take too long they leave.
+2. **Chop** at the chopping board: tap (or Space) as the knife crosses the bright mark, five times.
+3. **Stir** at the stove: go round and round the pot at a steady pace (drag, or roll W A S D).
+4. **Plate up** at the pass: drag each piece on to its outline. The plate then waits on a mat on
+   the pass (three mats: if they are all full you can't plate another).
+5. **Carry it out.** Pick the plate up (from either side of the pass) and take it to the table
+   with the same number. One plate at a time.
+6. **Clear the table.** When they've eaten they leave coins by the plate. Walk up and press Use
+   to pocket them. Nobody can sit at a table until it's cleared.
+
+- Tickets on the left show each order you've taken: table number, dish, what's in it, which step
+  it is waiting for, and the customer's patience. ★ marks a full Chef's Special; a dashed "tofu"
+  chip is a slot you have nothing for.
+- Labels float over the room: table numbers with patience bars, green labels on a station that has
+  something waiting, "Take to 2" on a finished plate. A label for something off screen sits at the
+  screen edge in its direction.
+- You can have several orders on the go and do the steps in any order you like: take three
+  orders, chop them all, and so on. The world doesn't stop while you cook.
+- How well the three steps went sets the price (and the stars). A good Chef's Special served
+  quickly earns a tip; plain tofu never does.
+- A customer whose patience runs out walks off, and whatever was cooked for them is binned.
 - The doors are open for three and a half minutes; the day ends when the last customer has gone.
-  **Close early** shuts the doors now.
-- The panel at the bottom right shows the pantry and which dishes can be Chef's Specials today.
+  **Close early** shuts the doors now. Coins still on tables at closing are swept up for you.
 
 The restaurant is one building from the start: a kitchen along the back (chopping board, stove,
 pantry, the pass) and a dining room with three tables. The pale outlines on the floor are empty
@@ -52,6 +67,15 @@ slots for four more tables and two more pieces of kitchen equipment (Phase 7).
 For testing: add `?day` to the address to open straight into a day with a sample pantry. N closes
 up (or ends the night), K wipes the save. Dishes are in `data/dishes.js`, the building in
 `data/restaurant.js`, and every day-mode number in the `day` block of `data/tuning.js`.
+
+## The minimap
+At night a round map sits in the corner (top right; top left on a phone). It is centred on the
+otter and turns with the camera, so up on the map is the way you are looking. It shows buildings,
+rooms and their doorways, hiding spots (mint dots), animals (cream; yellow when suspicious, red
+when alarmed, with a tick for the way they face), police (blue ring), bodies and stains. The van
+(V) and anyone alarmed stay pinned to the rim when they are off the map. The rim goes red while
+you are chased. It replaces the edge-of-screen arrows (`arrows.enabled` in `data/tuning.js`
+brings those back; the map's numbers are in the `minimap` block).
 
 ## The city (Phase 5)
 Every night is a new city block, made up from a seed number (shown in the debug panel). It is a
@@ -140,7 +164,8 @@ with a **?** means suspicious, red with a **!** means alerted or chasing. What t
 ## Third-person camera
 
 The camera sits behind the otter and you turn it. Movement is relative to where the camera
-looks. Left alone while you walk, it drifts round behind you. Walls push it in closer. It also
+looks. Left alone while you walk, it drifts round behind you. With a wall behind you it swings up to
+look over the otter's head, then comes in a little; it eases back out afterwards. It also
 widens when you dash, leans in during a take, drops low when you hide, and the screen edges
 darken with a heartbeat when someone is starting to notice you. On a phone the joystick is the
 left side of the screen.

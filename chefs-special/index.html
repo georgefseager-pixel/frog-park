@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Chef's Special</title>
   <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, takes wandering greybox animals with a cartoon splat and carries them to a van, while avoiding witnesses' vision cones and a patrolling police officer. Move with keyboard, controller or a touch joystick.">
-  <link rel="stylesheet" href="lib/speechfont.css?v=27">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="lib/speechfont.css?v=28">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
   <div id="hud">
-    <div id="title">Chef's Special <span>Phase 6 · build 27</span></div>
+    <div id="title">Chef's Special <span>Phase 6 · build 28</span></div>
     <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E (hold to take or pick up) &nbsp;·&nbsp; Call out: Q &nbsp;·&nbsp; Look: click, then move the mouse (Esc lets go) &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R new night</div>
   </div>
   <div id="night-hud"><div id="timer">4:00</div><div id="haul"></div><div id="heat"></div><div id="chased" hidden>CHASED!</div><div id="message" hidden></div></div>
@@ -18,11 +18,13 @@
   <div id="tension"></div>
   <div id="vignette"></div>
   <div id="arrows"></div>
+  <canvas id="minimap" hidden></canvas>
   <div id="speech"></div>
   <div id="ring" hidden><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="back"/><circle id="ring-fill" cx="28" cy="28" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23"/></svg></div>
   <div id="results" hidden><div id="results-card"><h1 id="results-title"></h1><div id="results-body"></div><button id="next-night">Open the restaurant</button></div></div>
   <div id="day" hidden>
     <div id="day-top"><span id="day-name"></span><span id="day-clock"></span><span id="day-money"></span><button id="day-close">Close early</button></div>
+    <div id="day-marks"></div>
     <div id="day-orders"></div>
     <div id="day-pantry"></div>
     <div id="day-toast" hidden></div>
@@ -40,47 +42,48 @@
   <div id="stick" hidden><div id="stick-knob"></div></div>
   <div id="error" hidden></div>
 
-  <script src="lib/three.min.js?v=27"></script>
-  <script src="lib/GLTFLoader.js?v=27"></script>
-  <script src="models/player_otter.js?v=27"></script>
-  <script src="models/player_otter_idle.js?v=27"></script>
-  <script src="models/player_otter_run.js?v=27"></script>
-  <script src="models/player_otter_carry.js?v=27"></script>
-  <script src="models/player_otter_sneak.js?v=27"></script>
-  <script src="models/player_otter_grab.js?v=27"></script>
-  <script src="models/player_otter_pickup.js?v=27"></script>
-  <script src="models/player_otter_scrub.js?v=27"></script>
-  <script src="data/tuning.js?v=27"></script>
-  <script src="data/species.js?v=27"></script>
-  <script src="data/upgrades.js?v=27"></script>
-  <script src="data/districts.js?v=27"></script>
-  <script src="data/block.js?v=27"></script>
-<script src="data/generator.js?v=27"></script>
-<script src="data/dishes.js?v=27"></script>
-<script src="data/restaurant.js?v=27"></script>
-  <script src="js/input.js?v=27"></script>
-  <script src="js/debug.js?v=27"></script>
-  <script src="js/hud.js?v=27"></script>
-  <script src="js/save.js?v=27"></script>
-<script src="js/world.js?v=27"></script>
-<script src="js/blockgen.js?v=27"></script>
-  <script src="js/player.js?v=27"></script>
-  <script src="js/hiding.js?v=27"></script>
-  <script src="js/nav.js?v=27"></script>
-  <script src="js/perception.js?v=27"></script>
-  <script src="js/civilians.js?v=27"></script>
-  <script src="js/police.js?v=27"></script>
-  <script src="js/effects.js?v=27"></script>
-  <script src="js/night.js?v=27"></script>
-  <script src="js/actions.js?v=27"></script>
-  <script src="js/speech.js?v=27"></script>
-  <script src="js/tools.js?v=27"></script>
-  <script src="js/arrows.js?v=27"></script>
-  <script src="js/camera.js?v=27"></script>
-  <script src="js/restaurant.js?v=27"></script>
-<script src="js/orders.js?v=27"></script>
-<script src="js/minigames.js?v=27"></script>
-<script src="js/day.js?v=27"></script>
-<script src="js/main.js?v=27"></script>
+  <script src="lib/three.min.js?v=28"></script>
+  <script src="lib/GLTFLoader.js?v=28"></script>
+  <script src="models/player_otter.js?v=28"></script>
+  <script src="models/player_otter_idle.js?v=28"></script>
+  <script src="models/player_otter_run.js?v=28"></script>
+  <script src="models/player_otter_carry.js?v=28"></script>
+  <script src="models/player_otter_sneak.js?v=28"></script>
+  <script src="models/player_otter_grab.js?v=28"></script>
+  <script src="models/player_otter_pickup.js?v=28"></script>
+  <script src="models/player_otter_scrub.js?v=28"></script>
+  <script src="data/tuning.js?v=28"></script>
+  <script src="data/species.js?v=28"></script>
+  <script src="data/upgrades.js?v=28"></script>
+  <script src="data/districts.js?v=28"></script>
+  <script src="data/block.js?v=28"></script>
+<script src="data/generator.js?v=28"></script>
+<script src="data/dishes.js?v=28"></script>
+<script src="data/restaurant.js?v=28"></script>
+  <script src="js/input.js?v=28"></script>
+  <script src="js/debug.js?v=28"></script>
+  <script src="js/hud.js?v=28"></script>
+  <script src="js/save.js?v=28"></script>
+<script src="js/world.js?v=28"></script>
+<script src="js/blockgen.js?v=28"></script>
+  <script src="js/player.js?v=28"></script>
+  <script src="js/hiding.js?v=28"></script>
+  <script src="js/nav.js?v=28"></script>
+  <script src="js/perception.js?v=28"></script>
+  <script src="js/civilians.js?v=28"></script>
+  <script src="js/police.js?v=28"></script>
+  <script src="js/effects.js?v=28"></script>
+  <script src="js/night.js?v=28"></script>
+  <script src="js/actions.js?v=28"></script>
+  <script src="js/speech.js?v=28"></script>
+  <script src="js/tools.js?v=28"></script>
+  <script src="js/arrows.js?v=28"></script>
+<script src="js/minimap.js?v=28"></script>
+  <script src="js/camera.js?v=28"></script>
+  <script src="js/restaurant.js?v=28"></script>
+<script src="js/orders.js?v=28"></script>
+<script src="js/minigames.js?v=28"></script>
+<script src="js/day.js?v=28"></script>
+<script src="js/main.js?v=28"></script>
 </body>
 </html>
