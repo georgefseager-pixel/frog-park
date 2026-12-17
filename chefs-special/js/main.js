@@ -41,6 +41,7 @@
   Effects.create(scene, T);
   Actions.create(block, T);
   Tools.create(scene, T);
+  Arrows.create(T);
   Night.create(D, () => reset());
   const camera = GameCamera.create(T);
   GameCamera.snapTo(Player.position);
@@ -93,6 +94,7 @@
 
     Hud.stamina(Player.staminaFraction, Player.tired);
     Hud.hidden(Player.hidden, Player.hideSeen);
+    Arrows.update();
     Night.hud();
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));

@@ -62,6 +62,13 @@ GAME_DATA.tuning = {
     "noiseRadius": 7,
     "checkSeconds": 3
   },
+  "arrows": {
+    "calmRange": 12,
+    "suspiciousRange": 20,
+    "alertRange": 32,
+    "edgeMarginPixels": 34,
+    "bottomMarginPixels": 120
+  },
   "perception": {
     "suspiciousAt": 0.1,
     "takeSeenSeconds": 1.0,

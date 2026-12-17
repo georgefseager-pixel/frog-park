@@ -1,0 +1,58 @@
+// Screen-edge arrows for civilians and police who are close but off the screen, so nobody
+// spots you (or runs off to raise the alarm) without you knowing where they are.
+// Cream = hasn't noticed, yellow ? = suspicious, red ! = has seen you. Police arrows have a blue rim.
+const Arrows = (() => {
+  let T, A, layer, pool = [];
+  const DOWN = ['grabbed', 'stunned', 'body', 'carried', 'stored', 'stashed', 'gone'];
+
+  function create(tuning) { T = tuning; A = T.arrows; layer = document.getElementById('arrows'); }
+
+  function get(i) {
+    while (pool.length <= i) {
+      const el = document.createElement('div'); el.className = 'arrow';
+      el.innerHTML = '<i></i><b></b>';
+      layer.appendChild(el); pool.push(el);
+    }
+    return pool[i];
+  }
+
+  function show(i, pos, mode, police) {
+    const range = mode === 'alert' ? A.alertRange : mode === 'suspicious' ? A.suspiciousRange : A.calmRange;
+    const dx = pos.x - Player.position.x, dz = pos.z - Player.position.z, d = Math.hypot(dx, dz);
+    if (d > range || d < 0.01) return i;
+    const w = window.innerWidth, h = window.innerHeight, s = GameCamera.toScreen(pos.x, 1, pos.z);
+    if (!s.behind && s.x > 0 && s.x < w && s.y > 0 && s.y < h) return i;      // on screen: no arrow
+    // the camera never turns, so world x/z map straight onto screen right/down
+    const m = A.edgeMarginPixels, o = GameCamera.toScreen(Player.position.x, 1, Player.position.z);
+    const ux = dx / d, uz = dz / d;
+    const tx = ux > 0 ? (w - m - o.x) / ux : ux < 0 ? (m - o.x) / ux : Infinity;
+    const tz = uz > 0 ? (h - A.bottomMarginPixels - o.y) / uz : uz < 0 ? (m + 50 - o.y) / uz : Infinity;
+    const t = Math.max(0, Math.min(tx, tz));
+    const el = get(i);
+    el.hidden = false;
+    el.className = 'arrow ' + mode + (police ? ' police' : '');
+    el.style.left = (o.x + ux * t) + 'px'; el.style.top = (o.y + uz * t) + 'px';
+    el.style.opacity = mode === 'calm' ? 0.35 + 0.4 * (1 - d / range) : 1;
+    el.firstChild.style.transform = 'rotate(' + Math.atan2(uz, ux) + 'rad)';
+    el.lastChild.textContent = mode === 'alert' ? '!' : mode === 'suspicious' ? '?' : '';
+    return i + 1;
+  }
+
+  function update() {
+    let i = 0;
+    if (!Night.over) {
+      for (const c of Civilians.all) {
+        if (DOWN.includes(c.state)) continue;
+        const mode = c.state === 'alerted' ? 'alert' : (c.awareness >= T.perception.suspiciousAt || ['suspicious', 'look', 'investigate', 'checkout'].includes(c.state)) ? 'suspicious' : 'calm';
+        i = show(i, c.group.position, mode, false);
+      }
+      for (const c of Police.all) {
+        const mode = c.state === 'chase' ? 'alert' : (c.awareness >= T.perception.suspiciousAt || ['suspicious', 'investigate', 'lookaround'].includes(c.state)) ? 'suspicious' : 'calm';
+        i = show(i, c.group.position, mode, true);
+      }
+    }
+    for (; i < pool.length; i++) pool[i].hidden = true;
+  }
+
+  return { create, update };
+})();

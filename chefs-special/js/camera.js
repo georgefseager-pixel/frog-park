@@ -47,8 +47,10 @@ const GameCamera = (() => {
 
   // where a point in the world is on the screen, in pixels
   function toScreen(x, y, z) {
-    v.set(x, y, z).project(camera);
-    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+    v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    const behind = v.z > 0;
+    v.applyMatrix4(camera.projectionMatrix);
+    return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight, behind };
   }
 
   function resize() {
