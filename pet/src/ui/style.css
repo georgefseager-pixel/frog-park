@@ -1,0 +1,96 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1d1b26;
+  color: #f4f1ea;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+[hidden] { display: none !important; }
+
+#stage, #stage canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- Overlay shown during a session ---- */
+#overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* taps pass through to the world, except on buttons */
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: transparent;
+}
+#overlay button { pointer-events: auto; }
+
+#diag {
+  font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  text-align: left;
+  white-space: pre;
+  color: #e8f6e8;
+  background: rgba(0, 0, 0, 0.55);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+#hint {
+  align-self: center;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 16px;
+  text-align: center;
+}
+#hint:empty { visibility: hidden; }
+
+#controls { align-self: stretch; display: flex; justify-content: space-between; gap: 12px; }
+#controls button {
+  min-width: 72px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+}
+#exit { margin-left: auto; }
+
+/* ---- Start / not-here screen ---- */
+#screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+  background: #1d1b26;
+}
+#screen h1 { margin: 0; font-size: 28px; font-weight: 600; }
+#screen p { margin: 0; max-width: 32ch; line-height: 1.5; color: #cfc9dc; }
+#begin {
+  margin-top: 8px;
+  min-height: 56px;
+  padding: 0 36px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffd166;
+  color: #1d1b26;
+  font-size: 18px;
+  font-weight: 600;
+}
+#begin:disabled { opacity: 0.6; }
+#screen-detail { font-size: 13px; color: #8f889e !important; }
+#mock-link { font-size: 13px; color: #8f889e; }
