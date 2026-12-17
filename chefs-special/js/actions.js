@@ -22,6 +22,8 @@ const Actions = (() => {
         if (Night.vanFull) return { id: 'full', text: 'The van is full', button: 'Full', hold: 0, run: () => {} };
         return { id: 'load', text: 'Load the ' + carried.species.name.toLowerCase() + ' into the van', button: 'Load', hold: 0, run: load };
       }
+      const bin = Hiding.nearest(pos);
+      if (bin && bin.data.type !== 'doorway' && !bin.stashed) return { id: 'stash', target: bin, text: 'Stash the ' + carried.species.name.toLowerCase() + ' in the ' + bin.data.type, button: 'Stash', hold: 0, run: () => stash(bin) };
       return { id: 'drop', text: 'Drop the ' + carried.species.name.toLowerCase(), button: 'Drop', hold: 0, run: drop };
     }
 
@@ -41,6 +43,7 @@ const Actions = (() => {
     if (nearVan(pos)) return { id: 'drive', text: 'Drive home (ends the night)', button: 'Drive', hold: T.van.driveHomeHoldSeconds, at: B.van, run: () => Night.end('van') };
 
     const spot = Hiding.nearest(pos);
+    if (spot && spot.stashed) return { id: 'unstash', target: spot, text: 'Take the ' + spot.stashed.species.name.toLowerCase() + ' out of the ' + spot.data.type, button: 'Take out', hold: T.carry.pickUpSeconds, at: spot.data, run: () => unstash(spot) };
     if (spot) return { id: 'hide', target: spot, text: 'Hide in the ' + spot.data.type, button: 'Hide', hold: 0, run: () => Hiding.enter(spot) };
     return null;
   }
@@ -57,6 +60,16 @@ const Actions = (() => {
     const d = T.carry.dropDistance;
     Civilians.dropAt(carried, Player.position.x + Math.sin(Player.facing) * d, Player.position.z + Math.cos(Player.facing) * d);
     carried = null; Player.carrying = false; Effects.sound('drop');
+  }
+  function stash(spot) {
+    Civilians.stash(carried);
+    Hiding.stash(spot, carried);
+    carried = null; Player.carrying = false; Effects.sound('drop');
+  }
+  function unstash(spot) {
+    carried = Hiding.unstash(spot);
+    Civilians.unstash(carried);
+    Player.carrying = true; Effects.sound('pickup');
   }
   function load() {
     Civilians.store(carried);

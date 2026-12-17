@@ -78,6 +78,8 @@ const Input = (() => {
   // Dash: hold Shift, the on-screen Dash button, or X / right trigger on a controller.
   const dashHeld = () => down.has('ShiftLeft') || down.has('ShiftRight') || padButton(2) || padButton(7);
   // Use: E or Space, the on-screen Use button, or A on a controller.
+  // Throw: hold Q (or Y on a controller, or the on-screen Throw button) to aim, let go to throw.
+  const throwHeld = () => down.has('KeyQ') || padButton(3);
   const interactHeld = () => down.has('KeyE') || down.has('Space') || padButton(0);
   const interactPressed = () => pressed.has('KeyE') || pressed.has('Space') || (padButton(0) && !padUseWasDown);
 
@@ -112,7 +114,7 @@ const Input = (() => {
   }
 
   return {
-    move, takeZoom, dashHeld, interactPressed, interactHeld,
+    move, takeZoom, dashHeld, interactPressed, interactHeld, throwHeld,
     wasPressed: code => pressed.has(code),
     endFrame: () => { pressed.clear(); padUseWasDown = padButton(0); }
   };

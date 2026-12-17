@@ -54,6 +54,14 @@ GAME_DATA.tuning = {
     "driveHomeHoldSeconds": 1.2,
     "escapeHoldSeconds": 0.5
   },
+  "distract": {
+    "count": 3,
+    "throwDistance": 7,
+    "flightSeconds": 0.55,
+    "arcHeight": 2.2,
+    "noiseRadius": 7,
+    "checkSeconds": 3
+  },
   "perception": {
     "suspiciousAt": 0.1,
     "takeSeenSeconds": 1.0,
@@ -67,7 +75,7 @@ GAME_DATA.tuning = {
     "decayPerSecond": 0.25,
     "hiddenDecayMultiplier": 3,
     "takeNoiseRadius": 3,
-    "dashNoiseRadius": 6,
+    "dashNoiseRadius": 5,
     "dashNoiseEverySeconds": 0.4,
     "coneSegments": 22
   },

@@ -67,3 +67,11 @@ body.touch #bottom { bottom: 180px; }
 #message { margin-top: 6px; padding: 5px 14px; border-radius: 14px; background: rgba(20, 26, 46, .85); border: 2px solid #E8564A; font-size: 14px; max-width: 80vw; text-shadow: none; }
 #results-card p.lost { color: #E8564A; }
 #results-card p.log { text-align: left; border-top: 2px solid rgba(43, 53, 86, .15); padding-top: 8px; margin-top: 10px; }
+
+/* Phase 4: throw button, can count, seen-hiding tag */
+#cans { font-size: 12px; color: #FFE79A; text-shadow: 0 2px 0 rgba(20, 26, 48, .7); }
+body.touch #cans { display: none; }
+@media (pointer: coarse) { #cans { display: none; } }
+#throw-button { border-color: #A9D8F0; width: 70px !important; height: 70px !important; font-size: 14px !important; margin-bottom: 0; }
+#throw-button.idle { opacity: .35; }
+#hidden-tag.seen { background: #E8564A; color: #FFF4E0; }

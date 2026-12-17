@@ -37,7 +37,12 @@ const Hiding = (() => {
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(d.x, 0.04, d.z);
       scene.add(group, ring);
-      spots.push({ data: d, group, ring, pop: 0 });
+      // a little foot poking out, shown when a body is stashed here
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat(pal.cream));
+      foot.position.set(d.x + 0.42, d.type === 'bin' ? 1.08 : 0.18, d.z + (d.type === 'bin' ? 0.3 : 0.82));   // on the side facing the camera
+      foot.visible = false;
+      scene.add(foot);
+      spots.push({ data: d, group, ring, foot, pop: 0, stashed: null });
     }
   }
 
@@ -75,7 +80,10 @@ const Hiding = (() => {
     current = null;
   }
 
-  function reset() { current = null; }
+  function stash(s, body) { s.stashed = body; s.pop = 1; s.foot.material.color.set(body.species.colour); s.foot.visible = true; }
+  function unstash(s) { const b = s.stashed; s.stashed = null; s.pop = 1; s.foot.visible = false; return b; }
 
-  return { create, update, reset, nearest, enter, leave, get current() { return current && current.data; } };
+  function reset() { current = null; for (const s of spots) { s.stashed = null; s.foot.visible = false; } }
+
+  return { create, update, reset, nearest, enter, leave, stash, unstash, get current() { return current && current.data; } };
 })();

@@ -40,6 +40,7 @@
   Police.create(scene, block, T);
   Effects.create(scene, T);
   Actions.create(block, T);
+  Tools.create(scene, T);
   Night.create(D, () => reset());
   const camera = GameCamera.create(T);
   GameCamera.snapTo(Player.position);
@@ -56,6 +57,7 @@
     Actions.reset();
     Effects.reset();
     Perception.reset();
+    Tools.reset();
     Night.start();
     GameCamera.snapTo(Player.position);
   }
@@ -74,6 +76,7 @@
     } else {
       Night.update(dt);
       Actions.update(dt);
+      Tools.update(dt);
       Hiding.update(dt);
       Player.update(dt);
       // dashing is noisy: a pulse of noise every so often while it lasts
@@ -89,14 +92,14 @@
     const seeThrough = World.updateSeeThrough(realDt, camera.position, Player.position);
 
     Hud.stamina(Player.staminaFraction, Player.tired);
-    Hud.hidden(Player.hidden);
+    Hud.hidden(Player.hidden, Player.hideSeen);
     Night.hud();
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));
     Debug.line('speed', Player.speed.toFixed(2) + ' m/s' + (Player.dashing ? ' DASH' : '') + (Player.carrying ? ' CARRY' : ''));
     Debug.line('stamina', (Player.staminaFraction * 100).toFixed(0) + '%' + (Player.tired ? ' tired' : ''));
     Debug.line('hidden', Player.hidden ? 'yes (' + Hiding.current.type + ')' : 'no');
-    Debug.line('civilians', Civilians.alive() + ' up, ' + Civilians.count('body') + ' on ground, ' + Civilians.count('gone') + ' fled');
+    Debug.line('civilians', Civilians.alive() + ' up, ' + Civilians.count('body') + ' on ground, ' + Civilians.count('stashed') + ' stashed, ' + Civilians.count('gone') + ' fled');
     Debug.line('heat', Night.heat + (Police.chasing ? ' CHASED' : ''));
     Debug.line('stains', String(Effects.stains.length));
     Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
@@ -110,5 +113,5 @@
   }
   requestAnimationFrame(frame);
 
-  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, tuning: T, block };   // for testing from the console
+  window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, tuning: T, block };   // for testing from the console
 })();
