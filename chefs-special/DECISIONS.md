@@ -39,6 +39,10 @@ Choices made while building that the design document left open. Newest phase las
     same double-click reason as the data files.
 13. **Zoom** (not in the document, asked for in playtest): pinch or mouse wheel glides the camera
     between the close, low view and the original high view. Both ends are in `data/tuning.js`.
+14. **Idle:** Meshy's stock idle looked around and fidgeted, which read as weird on this
+    character. It is now one calm standing pose (head up, facing forward) with gentle breathing
+    done in code. Breathing speed and amount are in `data/tuning.js`.
+15. **Default zoom** is 35% of the way out from the close view (`camera.startZoom`).
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).
