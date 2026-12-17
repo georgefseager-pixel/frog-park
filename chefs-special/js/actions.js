@@ -25,7 +25,7 @@ const Actions = (() => {
       return { id: 'drop', text: 'Drop the ' + carried.species.name.toLowerCase(), button: 'Drop', hold: 0, run: drop };
     }
 
-    const civ = Civilians.nearest(pos, T.take.range, ['walk', 'pause', 'stunned', 'grabbed']);
+    const civ = Civilians.nearest(pos, T.take.range, Civilians.takeable);
     if (civ) {
       const behind = Civilians.isBehind(civ, pos);
       return {
@@ -37,6 +37,7 @@ const Actions = (() => {
     const body = Civilians.nearest(pos, T.carry.pickUpRange, ['body']);
     if (body) return { id: 'pickup', target: body, text: 'Pick up the ' + body.species.name.toLowerCase(), button: 'Pick up', hold: T.carry.pickUpSeconds, at: body.group.position, run: () => pickUp(body) };
 
+    if (nearVan(pos) && Police.chasing) return { id: 'escape', text: 'Escape in the van!', button: 'Escape', hold: T.van.escapeHoldSeconds, at: B.van, run: () => Night.end('escape') };
     if (nearVan(pos)) return { id: 'drive', text: 'Drive home (ends the night)', button: 'Drive', hold: T.van.driveHomeHoldSeconds, at: B.van, run: () => Night.end('van') };
 
     const spot = Hiding.nearest(pos);
@@ -47,6 +48,8 @@ const Actions = (() => {
   function take(civ) {
     Civilians.knockOut(civ);
     Effects.take(civ.group.position.x, civ.group.position.z);
+    Perception.noteTake();
+    Perception.noise(civ.group.position.x, civ.group.position.z, T.perception.takeNoiseRadius);
     Player.hop();
   }
   function pickUp(body) { Civilians.pickUp(body); carried = body; Player.carrying = true; Effects.sound('pickup'); }
@@ -102,5 +105,6 @@ const Actions = (() => {
 
   function reset() { carried = null; current = null; progress = 0; needRelease = false; Player.carrying = false; Player.busy = false; ring.hidden = true; }
 
-  return { create, update, reset, get carried() { return carried; }, get progress() { return progress; } };
+  return { create, update, reset, get carried() { return carried; },
+    get taking() { return !!current && current.id === 'take' && progress > 0; }, get progress() { return progress; } };
 })();

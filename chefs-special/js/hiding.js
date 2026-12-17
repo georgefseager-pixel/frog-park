@@ -64,6 +64,7 @@ const Hiding = (() => {
     current = s;
     cameFrom = { x: Player.position.x, z: Player.position.z };
     s.pop = 1;
+    Player.hideSeen = Police.watchingPlayer();   // hiding in front of a chasing officer doesn't work
     Player.hide(s.data);
   }
 

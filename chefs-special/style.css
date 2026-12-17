@@ -59,3 +59,11 @@ body.touch #bottom { bottom: 180px; }
 #results-card ul { list-style: none; padding: 0; margin: 10px 0; }
 #results-card li span { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 10px; background: #BFE8D2; font-size: 13px; }
 #next-night { margin-top: 14px; padding: 12px 26px; border-radius: 16px; border: 3px solid #2B3556; background: #BFE8D2; color: #2B3556; font-size: 18px; font-weight: bold; }
+
+/* Phase 3: heat, chased, messages */
+#heat { font-size: 13px; color: #E8564A; font-weight: bold; min-height: 0; }
+#chased { display: inline-block; margin-top: 4px; padding: 3px 14px; border-radius: 14px; background: #E8564A; color: #FFF4E0; font-weight: bold; font-size: 16px; animation: pulse .5s infinite alternate; text-shadow: none; }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+#message { margin-top: 6px; padding: 5px 14px; border-radius: 14px; background: rgba(20, 26, 46, .85); border: 2px solid #E8564A; font-size: 14px; max-width: 80vw; text-shadow: none; }
+#results-card p.lost { color: #E8564A; }
+#results-card p.log { text-align: left; border-top: 2px solid rgba(43, 53, 86, .15); padding-top: 8px; margin-top: 10px; }

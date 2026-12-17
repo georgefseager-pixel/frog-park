@@ -51,7 +51,29 @@ GAME_DATA.tuning = {
   "van": {
     "capacity": 6,
     "loadRange": 1.4,
-    "driveHomeHoldSeconds": 1.2
+    "driveHomeHoldSeconds": 1.2,
+    "escapeHoldSeconds": 0.5
+  },
+  "perception": {
+    "suspiciousAt": 0.1,
+    "takeSeenSeconds": 1.0,
+    "carryFillSeconds": 0.7,
+    "bodyFillSeconds": 0.6,
+    "dashFillSeconds": 2.0,
+    "dashSuspicionRange": 6,
+    "stainSightRange": 5,
+    "stainAwareness": 0.5,
+    "noiseAwareness": 0.3,
+    "decayPerSecond": 0.25,
+    "hiddenDecayMultiplier": 3,
+    "takeNoiseRadius": 3,
+    "dashNoiseRadius": 6,
+    "dashNoiseEverySeconds": 0.4,
+    "coneSegments": 22
+  },
+  "heat": {
+    "extraPatrolAt": 2,
+    "investigateSpeedUpPerAlarm": 0.2
   },
   "takeEffect": {
     "freezeSeconds": 0.12,
@@ -81,13 +103,26 @@ GAME_DATA.tuning = {
     "height": 1.2,
     "clothingColours": ["mint", "cream", "sky", "lavender", "peach", "butter", "pink"],
     "visionRange": 8,
-    "visionAngleDeg": 100
+    "visionAngleDeg": 100,
+    "hearingRadius": 8,
+    "lookSeconds": 2.5,
+    "investigateSpeed": 1.8,
+    "fleeSpeed": 3.2
   },
   "police": {
     "patrolSpeed": 2.5,
     "chaseSpeed": 4.5,
     "visionRange": 10,
-    "visionAngleDeg": 90
+    "visionAngleDeg": 90,
+    "hearingRadius": 10,
+    "investigateSpeedMultiplier": 1.3,
+    "lookAroundSeconds": 3,
+    "searchSeconds": 3.5,
+    "chaseSightMultiplier": 1.3,
+    "catchDistance": 0.95,
+    "turnSpeedDegPerSec": 360,
+    "radius": 0.4,
+    "height": 1.45
   },
   "camera": {
     "near": { "height": 4.5, "distanceBack": 8.5 },

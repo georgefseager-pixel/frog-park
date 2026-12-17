@@ -3,7 +3,7 @@
 A cute 3D restaurant sim with a dark secret. Built one phase at a time from the game design
 document; choices made along the way are in `DECISIONS.md`.
 
-**Current phase: 2 (civilians, taking and carrying).** Phases 0 and 1 are done.
+**Current phase: 3 (detection and police).** Phases 0 to 2 are done.
 
 ## How to run it
 Double-click `index.html`. No internet needed.
@@ -38,11 +38,34 @@ Five animals wander the block: random species each night, told apart by colour a
 5. The night ends when the timer runs out, or when you **hold Use** at the van, empty-handed,
    to drive home. Whatever is in the van is your haul. All five is a clean sweep.
 
-Nobody notices anything yet: detection and police are Phase 3.
+
+## Being seen (Phase 3)
+Everyone has a **vision cone** drawn on the ground, cut off by walls. Cream means calm, yellow
+with a **?** means suspicious, red with a **!** means alerted or chasing. What they notice:
+
+| What | Effect |
+|---|---|
+| A take, while it happens or just after | Instant: a civilian is alerted, an officer chases |
+| You carrying a body | Fills their awareness in under a second |
+| A body on the ground | Fills it about as fast; they don't know it was you |
+| A stain (within 5 m) | They walk over to look. A civilian who gets there is alerted |
+| You dashing within 6 m, in view | Fills slowly (about 2 seconds) |
+| Noise: a take (3 m) or dashing (6 m) | They turn to look; an officer comes over |
+
+- **Civilians:** suspicious ones stop and stare. An alerted one runs for the nearest corner of
+  the block and raises the alarm 3 seconds later, unless you take it first.
+- **Alarms** add heat: the nearest officer comes to investigate, faster each time, and the
+  second alarm brings another patrol.
+- **Police** walk a fixed route. If they see you take, carry or keep dashing, they **chase**:
+  faster than you walk, slower than you dash. If one touches you, you're **caught** and the
+  night's haul is lost. Break their line of sight and they search where they last saw you,
+  then give up. Hiding works only if no chasing officer watches you do it.
+- **Escape:** while chased, hold Use at the van to get away with what's already in it.
+- **Clean sweep** now also needs nobody to have been alerted all night.
 
 ## Folders
 - `data/`: every tuning number (`tuning.js`), species, upgrades, districts. Change a value and refresh.
-- `js/`: one small file per system (`input`, `player`, `world`, `hiding`, `civilians`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
+- `js/`: one small file per system (`input`, `player`, `world`, `nav`, `perception`, `hiding`, `civilians`, `police`, `actions`, `effects`, `night`, `camera`, `hud`, `debug`, `main`).
 - `lib/`: Three.js.
 - `models/`: the otter and its animations (`.glb`, plus the `.js` copies the game loads).
 - `art/`: `style_anchor.png` and concept images. `prompts/`: the exact prompts used.

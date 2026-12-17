@@ -7,12 +7,13 @@ const World = (() => {
   const ray = new THREE.Ray(), hit = new THREE.Vector3(), target = new THREE.Vector3();
 
   const mat = colour => new THREE.MeshStandardMaterial({ color: colour, roughness: 1 });
-  function box(scene, x0, x1, z0, z1, y0, y1, colour, solid) {
+  // solid: can't be walked through. tall: also blocks sight.
+  function box(scene, x0, x1, z0, z1, y0, y1, colour, solid, tall) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat(colour));
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
-    if (solid) colliders.push({ x0, x1, z0, z1 });
+    if (solid) colliders.push({ x0, x1, z0, z1, tall: !!tall });
     return m;
   }
 
@@ -33,7 +34,7 @@ const World = (() => {
     scene.add(park);
 
     for (const d of B.buildings) {
-      const mesh = box(scene, d.x0, d.x1, d.z0, d.z1, 0, d.h, pal[d.colour] || d.colour, true);
+      const mesh = box(scene, d.x0, d.x1, d.z0, d.z1, 0, d.h, pal[d.colour] || d.colour, true, true);
       buildings.push({ mesh, box: new THREE.Box3().setFromObject(mesh), opacity: 1 });
     }
 
@@ -66,7 +67,7 @@ const World = (() => {
 
     // the van: a mint box with a cream roof and dark wheels
     const v = B.van, vx0 = v.x - v.length / 2, vx1 = v.x + v.length / 2, vz0 = v.z - v.width / 2, vz1 = v.z + v.width / 2;
-    box(scene, vx0, vx1, vz0, vz1, 0.35, v.height * 0.8, pal.mint, true);
+    box(scene, vx0, vx1, vz0, vz1, 0.35, v.height * 0.8, pal.mint, true, true);
     box(scene, vx0 + 0.1, vx1 - 0.1, vz0 + 0.1, vz1 - 0.1, v.height * 0.8, v.height, pal.cream, false);
     for (const wx of [vx0 + 0.8, vx1 - 0.8]) for (const wz of [vz0, vz1]) {
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.25, 14), mat('#1A2038'));
@@ -96,6 +97,37 @@ const World = (() => {
 
   function addCollider(c) { colliders.push(c); }
 
+  // How far along a ray (from x,z going dx,dz, a unit direction) until it hits something that blocks sight.
+  function rayDistance(x, z, dx, dz, max) {
+    let best = max;
+    for (const c of colliders) {
+      if (!c.tall) continue;
+      let t0 = 0, t1 = best;
+      if (Math.abs(dx) < 1e-9) { if (x < c.x0 || x > c.x1) continue; }
+      else { let a = (c.x0 - x) / dx, b = (c.x1 - x) / dx; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+      if (Math.abs(dz) < 1e-9) { if (z < c.z0 || z > c.z1) continue; }
+      else { let a = (c.z0 - z) / dz, b = (c.z1 - z) / dz; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+      if (t0 <= t1) best = Math.min(best, t0);
+    }
+    return best;
+  }
+
+  // Is the straight line between two points blocked? tallOnly: only by things that block sight.
+  // pad widens every obstacle (use a walker's radius to ask "could I walk this line?").
+  function blocked(x0, z0, x1, z1, pad, tallOnly) {
+    const dx = x1 - x0, dz = z1 - z0;
+    for (const c of colliders) {
+      if (tallOnly && !c.tall) continue;
+      let t0 = 0, t1 = 1, miss = false;
+      for (const [o, d, lo, hi] of [[x0, dx, c.x0 - pad, c.x1 + pad], [z0, dz, c.z0 - pad, c.z1 + pad]]) {
+        if (Math.abs(d) < 1e-9) { if (o <= lo || o >= hi) { miss = true; break; } }
+        else { let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+      }
+      if (!miss && t0 < t1) return true;
+    }
+    return false;
+  }
+
   // Any building between the camera and the player turns see-through.
   function updateSeeThrough(dt, cameraPos, playerPos) {
     const c = T.camera;
@@ -120,5 +152,5 @@ const World = (() => {
     return hidden;
   }
 
-  return { create, resolve, addCollider, updateSeeThrough };
+  return { create, resolve, addCollider, updateSeeThrough, rayDistance, blocked };
 })();

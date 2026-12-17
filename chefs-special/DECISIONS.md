@@ -87,5 +87,32 @@ Choices made while building that the design document left open. Newest phase las
    already handles a clean sweep, a normal night and an empty van.
 10. **Debug:** N ends the night at once; the panel draws the civilians' routes.
 
+## Phase 3
+
+1. **Walking about is never suspicious.** Only the acts in section 3.5 are: taking, carrying a
+   body, a body or stain in view, dashing nearby, and noise.
+2. **Vision cones are always drawn**, not just in debug, and are cut off by walls, so what you
+   see is exactly what they see. Buildings and the van block sight; bins, bushes, trees and
+   benches don't.
+3. **Fill rates** (all in `data/tuning.js` under `perception`, all first guesses): take instant;
+   carrying 0.7 s; body 0.6 s; dashing in view within 6 m, 2 s. Closer is up to 1.5× faster,
+   far is down to half. Awareness drains at 0.25 per second, three times faster while you hide.
+4. **Stains** are noticed within 5 m. A civilian who walks over and reaches one is alerted; an
+   officer inspects it and moves on. Once reported, a stain or body is ignored by everyone.
+5. **"Just taken"** lasts 1 second after the splat.
+6. **Alerted civilians** run to the nearest corner of the block and leave. The alarm goes off
+   after the 3 s delay; taking them first stops it (but the clean sweep is already gone).
+   The design says "toward the nearest police or exit"; exits only, for simplicity.
+7. **Heat:** every alarm, and every chase starting, adds one. Investigating officers get 20%
+   faster per point; at 2 a second patrol arrives. Heat resets each night.
+8. **Chase:** an officer chasing looks all round (not just the cone) to 1.3× range, heads for
+   where you were last seen, searches there for 3.5 s, then returns to the route.
+9. **Hiding in front of a chasing officer doesn't work**: they walk up and catch you.
+10. **Police see a body:** that counts as an alarm and they inspect it, but they only chase
+    when they see you do something.
+11. **Escape** is hold Use for 0.5 s at the van while chased. A body you're carrying is left behind.
+12. **Messages** at the top say why you were noticed, and the end screen lists the last few.
+13. **Debug panel** lists every civilian's and officer's awareness and state.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

@@ -98,6 +98,8 @@ const Effects = (() => {
     if (name === 'pickup') tone('triangle', 220, 440, 0.1, 0.25);
     if (name === 'drop') tone('triangle', 300, 120, 0.12, 0.25);
     if (name === 'load') { tone('square', 440, 440, 0.07, 0.12); tone('square', 660, 660, 0.1, 0.12, 0.08); }
+    if (name === 'alarm') { tone('square', 880, 880, 0.12, 0.16); tone('square', 660, 660, 0.12, 0.16, 0.14); tone('square', 880, 880, 0.12, 0.16, 0.28); }
+    if (name === 'caught') { tone('sawtooth', 400, 90, 0.6, 0.25); }
     if (name === 'end') { tone('triangle', 523, 523, 0.15, 0.2); tone('triangle', 659, 659, 0.15, 0.2, 0.15); tone('triangle', 784, 784, 0.3, 0.2, 0.3); }
   }
 

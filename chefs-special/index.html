@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Chef's Special</title>
-  <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, takes wandering greybox animals with a cartoon splat, and carries them to a van before the night timer runs out. Move with keyboard, controller or a touch joystick.">
-  <link rel="stylesheet" href="style.css?v=11">
+  <meta name="claude:search" content="Chef's Special, an early test build of a cute 3D stealth and restaurant game. An otter chef walks and dashes around a small greybox city block at night, seen from a tilted camera, takes wandering greybox animals with a cartoon splat and carries them to a van, while avoiding witnesses' vision cones and a patrolling police officer. Move with keyboard, controller or a touch joystick.">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div id="hud">
-    <div id="title">Chef's Special <span>Phase 2 · build 11</span></div>
+    <div id="title">Chef's Special <span>Phase 3 · build 12</span></div>
     <div id="help">Move: W A S D / arrows &nbsp;·&nbsp; Dash: hold Shift &nbsp;·&nbsp; Use: E (hold to take or pick up) &nbsp;·&nbsp; Zoom: mouse wheel &nbsp;·&nbsp; F1 debug &nbsp;·&nbsp; R reset</div>
   </div>
-  <div id="night-hud"><div id="timer">4:00</div><div id="haul"></div></div>
+  <div id="night-hud"><div id="timer">4:00</div><div id="haul"></div><div id="heat"></div><div id="chased" hidden>CHASED!</div><div id="message" hidden></div></div>
   <pre id="debug"></pre>
   <div id="vignette"></div>
   <div id="ring" hidden><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="back"/><circle id="ring-fill" cx="28" cy="28" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23"/></svg></div>
@@ -27,27 +27,30 @@
   <div id="stick" hidden><div id="stick-knob"></div></div>
   <div id="error" hidden></div>
 
-  <script src="lib/three.min.js?v=11"></script>
-  <script src="lib/GLTFLoader.js?v=11"></script>
-  <script src="models/player_otter.js?v=11"></script>
-  <script src="models/player_otter_idle.js?v=11"></script>
-  <script src="models/player_otter_run.js?v=11"></script>
-  <script src="data/tuning.js?v=11"></script>
-  <script src="data/species.js?v=11"></script>
-  <script src="data/upgrades.js?v=11"></script>
-  <script src="data/districts.js?v=11"></script>
-  <script src="data/block.js?v=11"></script>
-  <script src="js/input.js?v=11"></script>
-  <script src="js/debug.js?v=11"></script>
-  <script src="js/hud.js?v=11"></script>
-  <script src="js/world.js?v=11"></script>
-  <script src="js/player.js?v=11"></script>
-  <script src="js/hiding.js?v=11"></script>
-  <script src="js/civilians.js?v=11"></script>
-  <script src="js/effects.js?v=11"></script>
-  <script src="js/night.js?v=11"></script>
-  <script src="js/actions.js?v=11"></script>
-  <script src="js/camera.js?v=11"></script>
-  <script src="js/main.js?v=11"></script>
+  <script src="lib/three.min.js?v=12"></script>
+  <script src="lib/GLTFLoader.js?v=12"></script>
+  <script src="models/player_otter.js?v=12"></script>
+  <script src="models/player_otter_idle.js?v=12"></script>
+  <script src="models/player_otter_run.js?v=12"></script>
+  <script src="data/tuning.js?v=12"></script>
+  <script src="data/species.js?v=12"></script>
+  <script src="data/upgrades.js?v=12"></script>
+  <script src="data/districts.js?v=12"></script>
+  <script src="data/block.js?v=12"></script>
+  <script src="js/input.js?v=12"></script>
+  <script src="js/debug.js?v=12"></script>
+  <script src="js/hud.js?v=12"></script>
+  <script src="js/world.js?v=12"></script>
+  <script src="js/player.js?v=12"></script>
+  <script src="js/hiding.js?v=12"></script>
+  <script src="js/nav.js?v=12"></script>
+  <script src="js/perception.js?v=12"></script>
+  <script src="js/civilians.js?v=12"></script>
+  <script src="js/police.js?v=12"></script>
+  <script src="js/effects.js?v=12"></script>
+  <script src="js/night.js?v=12"></script>
+  <script src="js/actions.js?v=12"></script>
+  <script src="js/camera.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
 </body>
 </html>
