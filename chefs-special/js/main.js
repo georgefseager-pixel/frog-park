@@ -3,10 +3,10 @@
   const fail = msg => { const e = document.getElementById('error'); e.textContent = msg; e.hidden = false; };
   if (!window.THREE) return fail("Couldn't load lib/three.min.js. Is the lib folder next to index.html?");
   const D = window.GAME_DATA || {};
-  for (const name of ['tuning', 'species', 'upgrades', 'districts']) {
+  for (const name of ['tuning', 'species', 'upgrades', 'districts', 'block']) {
     if (!D[name]) return fail('Data file missing or broken: data/' + name + '.js');
   }
-  const T = D.tuning, pal = T.palette;
+  const T = D.tuning, pal = T.palette, block = D.block;
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -17,32 +17,25 @@
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(pal.nightNavy);
+  scene.background = new THREE.Color('#141A30');
 
-  // night look: lavender ambient, one soft moon light
-  scene.add(new THREE.HemisphereLight(pal.lavender, pal.nightNavy, 0.9));
-  const moon = new THREE.DirectionalLight(pal.cream, 0.6);
-  moon.position.set(-8, 16, 6);
+  // night look: lavender ambient, one soft moon light, warm lamp pools (the lamps are in world.js)
+  scene.add(new THREE.HemisphereLight(pal.lavender, pal.nightNavy, T.lighting.ambient));
+  const moon = new THREE.DirectionalLight(pal.cream, T.lighting.moon);
+  const b = block.bounds, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+  moon.position.set(cx - 12, 26, cz + 10);
+  moon.target.position.set(cx, 0, cz);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
-  const half = T.testPlane.size / 2;
-  Object.assign(moon.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 });
-  scene.add(moon);
+  const reach = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2 + 6;
+  Object.assign(moon.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 80 });
+  scene.add(moon, moon.target);
 
-  // the flat test plane, with a 1 m grid so speeds are easy to judge
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(T.testPlane.size, T.testPlane.size),
-    new THREE.MeshStandardMaterial({ color: '#262E52', roughness: 1 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const grid = new THREE.GridHelper(T.testPlane.size, T.testPlane.size, pal.lavender, '#3F4A78');
-  grid.position.y = 0.01;
-  scene.add(grid);
-
-  Player.create(scene, T);
+  World.create(scene, block, T);
+  Hiding.create(scene, block, T);
+  Player.create(scene, T, block.playerStart);
   const camera = GameCamera.create(T);
+  GameCamera.snapTo(Player.position);
 
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -50,23 +43,31 @@
   });
 
   function reset() {
+    Hiding.reset();
     Player.reset();
     GameCamera.snapTo(Player.position);
   }
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
     last = now;
 
     Debug.update(dt, reset);
+    Hiding.update(dt);
     Player.update(dt);
     GameCamera.update(dt, Player.position);
+    const seeThrough = World.updateSeeThrough(dt, camera.position, Player.position);
+
+    Hud.stamina(Player.staminaFraction, Player.tired);
+    Hud.hidden(Player.hidden);
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));
-    Debug.line('speed', Player.speed.toFixed(2) + ' m/s');
+    Debug.line('speed', Player.speed.toFixed(2) + ' m/s' + (Player.dashing ? ' DASH' : ''));
+    Debug.line('stamina', (Player.staminaFraction * 100).toFixed(0) + '%' + (Player.tired ? ' tired' : ''));
+    Debug.line('hidden', Player.hidden ? 'yes (' + Hiding.current.type + ')' : 'no');
     Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
-    Debug.line('facing', Player.facingDeg.toFixed(0) + ' deg');
+    Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
     Debug.render();
 
     renderer.render(scene, camera);
@@ -75,5 +76,5 @@
   }
   requestAnimationFrame(frame);
 
-  window.__game = { Player, Debug, tuning: T };   // for testing from the console
+  window.__game = { Player, Debug, Hiding, World, GameCamera, tuning: T, block };   // for testing from the console
 })();

@@ -1,13 +1,15 @@
 // Player: walks around. Shows the model named in tuning (player.model), or a greybox capsule if there isn't one.
-// Dash, hiding and taking arrive in later phases.
+// Walks, dashes (while there's stamina) and can be tucked into a hiding spot. Taking arrives in Phase 2.
 const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
-  let mixer = null, walkAction = null, idleAction = null, walkWeight = 0, breath = 0;
+  let mixer = null, walkAction = null, idleAction = null, runAction = null, walkWeight = 0, runWeight = 0, breath = 0;
+  let stamina = 0, sinceDash = 0, tired = false, dashing = false, hiddenIn = null, start = { x: 0, z: 0 };
   const vel = { x: 0, z: 0 };
   let facing = 0;   // radians, 0 = facing down the screen (+z)
 
-  function create(scene, tuning) {
+  function create(scene, tuning, startAt) {
     T = tuning;
+    start = startAt;
     const p = T.player, pal = T.palette;
     mesh = new THREE.Group();
 
@@ -66,6 +68,12 @@ const Player = (() => {
           idleAction = mixer.clipAction(squareUp(inPlace(idle.animations[0])));
           idleAction.play();
         });
+        parseGlb(p.runAnimation, run => {
+          if (!run.animations.length) return;
+          runAction = mixer.clipAction(inPlace(run.animations[0]));
+          runAction.play();
+          runAction.setEffectiveWeight(0);
+        });
       }
     });
   }
@@ -112,18 +120,54 @@ const Player = (() => {
   }
 
   function reset() {
-    mesh.position.set(0, 0, 0);
+    mesh.position.set(start.x, 0, start.z);
     vel.x = vel.z = 0;
-    facing = 0;
-    mesh.rotation.y = 0;
+    facing = Math.PI;   // facing up the screen, into the block
+    mesh.rotation.y = facing;
+    stamina = T.player.dashStaminaSeconds;
+    sinceDash = 0; tired = false; dashing = false;
+    hiddenIn = null;
+    visual.visible = true;
+  }
+
+  // Tuck into a hiding spot. Bins and bushes swallow the player; in a doorway you can still see them.
+  function hide(spot) {
+    hiddenIn = spot;
+    vel.x = vel.z = 0;
+    dashing = false;
+    mesh.position.set(spot.x, 0, spot.z);
+    visual.visible = spot.type === 'doorway';
+    if (spot.type === 'doorway') { facing = (spot.facingDeg || 0) * Math.PI / 180; mesh.rotation.y = facing; }
+  }
+  function unhide(at) {
+    hiddenIn = null;
+    visual.visible = true;
+    mesh.position.set(at.x, 0, at.z);
+    World.resolve(mesh.position, T.player.radius);
   }
 
   function update(dt) {
     const p = T.player;
-    const input = Input.move();
+    const input = hiddenIn ? { x: 0, y: 0 } : Input.move();
+    const pushing = Math.hypot(input.x, input.y) > 0.1;
+
+    // dash: hold to go faster while there's stamina. Run dry and you must wait for some to come back.
+    // (You also have to let go of Dash first, or it would stutter on and off.)
+    if (stamina >= p.dashMinToStartSeconds && !Input.dashHeld()) tired = false;
+    dashing = !hiddenIn && pushing && Input.dashHeld() && stamina > 0 && !tired;
+    if (dashing) {
+      stamina = Math.max(0, stamina - dt);
+      sinceDash = 0;
+      if (stamina === 0) tired = true;
+    } else {
+      sinceDash += dt;
+      if (sinceDash >= p.dashRefillDelaySeconds) stamina = Math.min(p.dashStaminaSeconds, stamina + dt * p.dashStaminaSeconds / p.dashRefillSeconds);
+    }
+    const topSpeed = dashing ? p.dashSpeed : p.walkSpeed;
+
     // The camera never turns, so "up the screen" is always -z.
-    const targetX = input.x * p.walkSpeed;
-    const targetZ = -input.y * p.walkSpeed;
+    const targetX = input.x * topSpeed;
+    const targetZ = -input.y * topSpeed;
 
     // move the velocity toward the target at a fixed acceleration: snappy, but not instant
     const dx = targetX - vel.x, dz = targetZ - vel.z;
@@ -132,16 +176,17 @@ const Player = (() => {
     if (diff <= step) { vel.x = targetX; vel.z = targetZ; }
     else { vel.x += dx / diff * step; vel.z += dz / diff * step; }
 
-    mesh.position.x += vel.x * dt;
-    mesh.position.z += vel.z * dt;
-
-    // stay on the test plane
-    const limit = T.testPlane.size / 2 - p.radius;
-    mesh.position.x = Math.max(-limit, Math.min(limit, mesh.position.x));
-    mesh.position.z = Math.max(-limit, Math.min(limit, mesh.position.z));
+    if (!hiddenIn) {
+      const beforeX = mesh.position.x, beforeZ = mesh.position.z;
+      mesh.position.x += vel.x * dt;
+      mesh.position.z += vel.z * dt;
+      World.resolve(mesh.position, p.radius);
+      // walking into a wall shouldn't leave us "running" on the spot at full speed
+      if (dt > 0) { vel.x = (mesh.position.x - beforeX) / dt; vel.z = (mesh.position.z - beforeZ) / dt; }
+    }
 
     // turn to face the way we're pushing
-    if (Math.hypot(input.x, input.y) > 0.1) {
+    if (pushing) {
       const want = Math.atan2(targetX, targetZ);
       let delta = want - facing;
       while (delta > Math.PI) delta -= Math.PI * 2;
@@ -151,14 +196,20 @@ const Player = (() => {
       mesh.rotation.y = facing;
     }
 
-    const amount = Math.min(1, Math.hypot(vel.x, vel.z) / p.walkSpeed);
+    const speedNow = Math.hypot(vel.x, vel.z);
+    const amount = Math.min(1, speedNow / p.walkSpeed);
 
-    // rigged model: blend between the idle and walk animations by how fast we're going
+    // rigged model: blend between the idle, walk and run animations by how fast we're going
     if (mixer) {
       const k = Math.min(1, dt / p.animationBlendSeconds);
-      walkWeight += ((amount > 0.05 ? 1 : 0) - walkWeight) * k;
-      walkAction.setEffectiveWeight(idleAction ? walkWeight : 1);
+      const moving = amount > 0.05;
+      const wantRun = moving && dashing && runAction ? 1 : 0;
+      runWeight += (wantRun - runWeight) * k;
+      walkWeight += ((moving ? 1 : 0) - walkWeight) * k;
+      const walkOnly = walkWeight * (1 - runWeight);
+      walkAction.setEffectiveWeight(idleAction ? walkOnly : 1);
       walkAction.timeScale = p.walkAnimationSpeed * (idleAction ? Math.max(0.5, amount) : amount);
+      if (runAction) { runAction.setEffectiveWeight(walkWeight * runWeight); runAction.timeScale = p.runAnimationSpeed; }
       if (idleAction) idleAction.setEffectiveWeight(1 - walkWeight);
       mixer.update(dt);
       // breathing while standing: a slow, slight squash and stretch
@@ -176,7 +227,11 @@ const Player = (() => {
   }
 
   return {
-    create, reset, update,
+    create, reset, update, hide, unhide,
+    get hidden() { return !!hiddenIn; },
+    get dashing() { return dashing; },
+    get tired() { return tired; },
+    get staminaFraction() { return stamina / T.player.dashStaminaSeconds; },
     get position() { return mesh.position; },
     get speed() { return Math.hypot(vel.x, vel.z); },
     get facingDeg() { return ((facing * 180 / Math.PI) % 360 + 360) % 360; }

@@ -26,12 +26,15 @@ const Input = (() => {
   // Touch events (not pointer events), with the browser's own pinch and scroll switched off:
   // some phone browsers take over a two-finger gesture and stop reporting it otherwise.
   function onTouch(e) {
-    if (e.target.closest && e.target.closest('button')) return;
     e.preventDefault();
     document.body.classList.add('touch');
     const prevCount = touches.size;
     touches.clear();
-    for (const t of e.touches) touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    // fingers on buttons (Dash, Use...) don't count toward the joystick or the pinch
+    for (const t of e.touches) {
+      if (t.target.closest && t.target.closest('button')) continue;
+      touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
 
     if (touches.size >= 2) {
       if (stick.id !== null) hideStick();
@@ -60,8 +63,22 @@ const Input = (() => {
   // iPhone Safari's own pinch gesture
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) window.addEventListener(type, e => e.preventDefault());
 
-  // on-screen buttons stand in for keys: <button data-key="KeyR">
-  document.querySelectorAll('button[data-key]').forEach(b => b.addEventListener('click', () => { pressed.add(b.dataset.key); b.blur(); }));
+  // on-screen buttons stand in for keys: <button data-key="KeyE">. Holding the button holds the key.
+  document.querySelectorAll('button[data-key]').forEach(b => {
+    const key = b.dataset.key;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); pressed.add(key); down.add(key); b.classList.add('held'); });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, () => { down.delete(key); b.classList.remove('held'); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  const pad = () => (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find(p => p && p.connected);
+  const padButton = i => { const p = pad(); return !!(p && p.buttons[i] && p.buttons[i].pressed); };
+  let padUseWasDown = false;
+
+  // Dash: hold Shift, the on-screen Dash button, or X / right trigger on a controller.
+  const dashHeld = () => down.has('ShiftLeft') || down.has('ShiftRight') || padButton(2) || padButton(7);
+  // Use: E or Space, the on-screen Use button, or A on a controller.
+  const interactPressed = () => pressed.has('KeyE') || pressed.has('Space') || (padButton(0) && !padUseWasDown);
 
   // Movement as x (right) and y (up the screen), length 0 to 1.
   function move() {
@@ -71,14 +88,14 @@ const Input = (() => {
     if (down.has('KeyW') || down.has('ArrowUp')) y += 1;
     if (down.has('KeyS') || down.has('ArrowDown')) y -= 1;
 
-    const pad = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find(p => p && p.connected);
-    if (pad) {
+    const p = pad();
+    if (p) {
       const dead = 0.2;
-      if (Math.hypot(pad.axes[0], pad.axes[1]) > dead) { x += pad.axes[0]; y -= pad.axes[1]; }
-      if (pad.buttons[14] && pad.buttons[14].pressed) x -= 1;
-      if (pad.buttons[15] && pad.buttons[15].pressed) x += 1;
-      if (pad.buttons[12] && pad.buttons[12].pressed) y += 1;
-      if (pad.buttons[13] && pad.buttons[13].pressed) y -= 1;
+      if (Math.hypot(p.axes[0], p.axes[1]) > dead) { x += p.axes[0]; y -= p.axes[1]; }
+      if (p.buttons[14] && p.buttons[14].pressed) x -= 1;
+      if (p.buttons[15] && p.buttons[15].pressed) x += 1;
+      if (p.buttons[12] && p.buttons[12].pressed) y += 1;
+      if (p.buttons[13] && p.buttons[13].pressed) y -= 1;
     }
     x += stick.x; y += stick.y;
     const len = Math.hypot(x, y);
@@ -94,8 +111,8 @@ const Input = (() => {
   }
 
   return {
-    move, takeZoom,
+    move, takeZoom, dashHeld, interactPressed,
     wasPressed: code => pressed.has(code),
-    endFrame: () => pressed.clear()
+    endFrame: () => { pressed.clear(); padUseWasDown = padButton(0); }
   };
 })();
