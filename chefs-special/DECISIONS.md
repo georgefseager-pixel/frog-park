@@ -157,9 +157,11 @@ Choices made while building that the design document left open. Newest phase las
 15. **Phone:** the joystick now only starts on the left 45% of the screen; the right side turns
     the camera, two fingers there pinch to zoom.
 16. **Off-screen arrows** now point relative to the camera (ahead = top of the screen).
-17. **Otter tail:** the auto-rig had no tail bones, so the tail was glued to the left leg. Two tail
-    bones are added in code at load, hanging off the hips; the tail trails behind, wags with the
-    walk, swings out on turns and lifts when dashing. Numbers are in `tail` in the tuning file.
+17. **Otter tail:** the auto-rig had no tail bones, so the tail moved with the left leg. Two tail
+    bones are added in code at load, hanging off the hips. What counts as tail is worked out by
+    distance along the surface from the tail tip, fading smoothly into the body so the root does
+    not tear (a first attempt with a fixed region did). It wags a little with the walk, swings
+    on turns and lifts when dashing. Numbers are in `tail` in the tuning file.
 
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

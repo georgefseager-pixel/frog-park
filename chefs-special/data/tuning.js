@@ -34,15 +34,15 @@ GAME_DATA.tuning = {
     "waddleTiltDeg": 7
   },
   "tail": {
-    "comment": "Which part of the otter model is tail (in model metres), where its two bones sit, and how it moves.",
-    "maxY": 0.34, "maxZ": -0.02, "minX": 0.0,
-    "bodyCentreZ": 0.015, "bodyRadiusX": 0.345, "bodyRadiusZ": 0.285,
-    "blendFrom": 1.0, "blendTo": 1.22,
-    "base": [0.1, 0.12, -0.28], "middle": [0.3, 0.1, -0.27], "tipX": 0.5,
-    "restDeg": 28, "minDeg": -8, "maxDeg": 75,
-    "swingPerTurnRate": 0.09, "maxSwingDeg": 38,
-    "wagDeg": 9, "wagPerSecond": 1.6, "idleWagDeg": 5, "idleWagPerSecond": 0.35,
-    "dashLiftDeg": 14, "spring": 40, "damping": 7
+    "comment": "The otter's tail. The tip is the point furthest along +x that is below tipMaxY and behind tipMaxZ (model metres). Distances are measured along the surface from the tip.",
+    "tipMaxY": 0.3, "tipMaxZ": -0.05,
+    "fullyTailWithin": 0.16, "bodyFrom": 0.4,
+    "tipBoneWithin": 0.06, "rootBoneFrom": 0.24,
+    "root": [0.2, 0.13, -0.22], "middle": [0.36, 0.16, -0.2],
+    "minDeg": -12, "maxDeg": 32,
+    "swingPerTurnRate": 0.06,
+    "wagDeg": 7, "wagPerSecond": 1.6, "idleWagDeg": 4, "idleWagPerSecond": 0.3,
+    "dashLiftDeg": 10, "spring": 40, "damping": 8
   },
   "take": {
     "durationSeconds": 1.0,
