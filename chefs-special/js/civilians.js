@@ -56,6 +56,10 @@ const Civilians = (() => {
     if (species.id === 'sheep') for (const [x, z] of [[-0.16, 0], [0.16, 0], [0, -0.14], [0, 0.12]]) add(new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), mat('#FFFFFF')), x, top - 0.02, z);
     if (species.id === 'frog') for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), body), s * 0.17, top - 0.02, 0.12);
 
+    if (species.id === 'goat') { for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 8), mat('#8A5A44')), s * 0.15, top + 0.1, -0.04).rotation.z = -s * 0.35; add(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 8), mat('#FFFFFF')), 0, eyeY - 0.26, eyeZ).rotation.x = Math.PI; }
+    if (species.id === 'raccoon') { add(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.12), mat('#55506A')), 0, eyeY, eyeZ - 0.04); for (const s of [-1, 1]) add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), dark), s * 0.2, top + 0.02, 0); }
+    if (species.id === 'deer') for (const s of [-1, 1]) { add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 6), mat('#8A5A44')), s * 0.16, top + 0.18, 0).rotation.z = -s * 0.4; add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 6), mat('#8A5A44')), s * 0.3, top + 0.3, 0).rotation.z = s * 0.5; }
+
     g.rotation.order = 'YXZ';
     return { group: g, eyes, xEyes };
   }

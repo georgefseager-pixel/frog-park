@@ -10,7 +10,7 @@
   // ?seed=123 in the address always gives that city; ?block=fixed gives the old hand-made test block
   const query = new URLSearchParams(location.search), fixedBlock = query.get('block') === 'fixed';
   const fixedSeed = query.has('seed') ? Number(query.get('seed')) : G.seed;
-  let block = null, forcedSeed = null;
+  let block = null, forcedSeed = null, gen = G;
   const startAt = { x: 0, z: 0 };
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -35,6 +35,8 @@
   Object.assign(moon.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 80 });
   scene.add(moon, moon.target);
 
+  Upgrades.create(D);
+  Shop.create(D);
   World.create(scene, T);
   Hiding.create(scene, T);
   Player.create(scene, T, startAt);
@@ -54,10 +56,14 @@
   // a new block: made up from a seed, built, and its walking routes joined up
   function newBlock() {
     const seed = forcedSeed !== null ? forcedSeed : fixedSeed === null || isNaN(fixedSeed) ? Math.floor(Math.random() * 1e6) : fixedSeed;
-    block = fixedBlock ? D.block : BlockGen.make(seed, G, T);
+    // tonight's district can change what the streets are made of
+    const dg = Upgrades.district().generator || {}, lots = {};
+    for (const n in G.lotTypes) lots[n] = Object.assign({}, G.lotTypes[n], (dg.lotTypes || {})[n]);
+    gen = Object.assign({}, G, dg, { lotTypes: lots });
+    block = fixedBlock ? D.block : BlockGen.make(seed, gen, T);
     World.build(block);
     Hiding.build(block);
-    if (block.generated) BlockGen.link(block, G);
+    if (block.generated) BlockGen.link(block, gen);
     Nav.create(block);
     Civilians.setBlock(block);
     Police.create(scene, block, T);
@@ -65,7 +71,7 @@
     Object.assign(startAt, block.playerStart);
     game.block = block;
   }
-  const game = window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, Speech, BlockGen, Save, Day, Orders, Minigames, Restaurant, startDay, scene, renderer, tuning: T, block: null };   // for testing from the console
+  const game = window.__game = { Player, Debug, Hiding, World, GameCamera, Civilians, Actions, Night, Effects, Police, Perception, Nav, Tools, Speech, BlockGen, Save, Day, Orders, Minigames, Restaurant, Upgrades, Shop, startDay, scene, renderer, tuning: T, block: null };   // for testing from the console
 
   window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -109,7 +115,7 @@
     Effects.reset(); Perception.reset(); Tools.reset(); Speech.reset(); Hiding.reset();
     block = Restaurant.block(D.restaurant);
     World.build(block);
-    for (const c of Restaurant.colliders()) World.addCollider(c);
+    for (const c of Restaurant.colliders().concat(Restaurant.plants())) World.addCollider(c);
     Hiding.build(block);
     Civilians.setBlock({ walkNodes: {}, walkEdges: [] });
     Object.assign(startAt, block.playerStart);
@@ -133,7 +139,8 @@
     const dt = realDt * Effects.timeScale();   // the take effect briefly slows time
 
     Debug.update(realDt, reset);
-    if (Input.wasPressed('KeyK')) { Save.wipe(); reset(); }   // debug: wipe the save and start again
+    if (Input.wasPressed('KeyK')) { Save.wipe(); Upgrades.apply(); reset(); }
+    if (Input.wasPressed('KeyM')) Save.bonus(T.progression.debugCoins);   // debug: free coins   // debug: wipe the save and start again
     if (mode === 'day') {
       // the restaurant: no sneaking, just the day's business, seen from above the street side
       if (Input.wasPressed('KeyN')) Day.endNow();
@@ -144,7 +151,7 @@
       Input.takeLook(T.camera); Input.takeZoom(T.camera);   // the view is fixed here: throw away any turning
       const C = D.restaurant.camera, P = Player.position, k = 1 - Math.exp(-C.smoothing * realDt);
       const back = Math.max(1, Math.min(C.maxPullBack, C.fitAspect / camera.aspect));
-      dayFocus.x += (Math.max(C.minX, Math.min(C.maxX, P.x)) - dayFocus.x) * k;
+      dayFocus.x += (Math.max(Upgrades.level('patio') ? D.restaurant.patio.cameraMinX : C.minX, Math.min(C.maxX, P.x)) - dayFocus.x) * k;
       dayFocus.z += (Math.max(C.minZ, Math.min(C.maxZ, P.z)) - dayFocus.z) * k;
       camera.position.set(dayFocus.x, C.lookY + C.height * back, dayFocus.z + C.back * back);
       camera.lookAt(dayFocus.x, C.lookY, dayFocus.z);
@@ -159,7 +166,7 @@
       Minimap.update();
       Debug.line('mode', 'day ' + Save.day + ', ' + Day.state + ', ' + Orders.present + ' customers');
       Debug.line('pantry', D.species.map(s => s.flavour + ' ' + Save.stockOf(s.id)).join(', '));
-      Debug.line('keys', 'N close up, R new night, K wipe save');
+      Debug.line('keys', 'N close up, R new night, K wipe save, M free coins');
       Debug.render();
       renderer.render(scene, camera);
       Input.endFrame();
@@ -217,7 +224,8 @@
     Debug.line('camera', GameCamera.distance.toFixed(1) + ' m back, tension ' + tension.toFixed(2));
     Debug.line('see-through', seeThrough + ' building' + (seeThrough === 1 ? '' : 's'));
     Debug.line('pantry', D.species.map(s => s.flavour + ' ' + Save.stockOf(s.id)).join(', ') + ' | ' + Save.money + ' coins');
-    Debug.line('keys', 'N end night, R new night + city, K wipe save');
+    Debug.line('progress', Night.district.name + ', night ' + (Save.nights + 1) + ', ' + Save.goodNights + ' home, ' + Save.stars + ' stars, sight ×' + (T.civilian.visionRange / Upgrades.base.civilian.visionRange).toFixed(2) + ', police ' + Police.all.map(c => c.kind.name).join(' / '));
+    Debug.line('keys', 'N end night, R new night + city, K wipe save, M free coins');
     Debug.render();
 
     renderer.render(scene, camera);

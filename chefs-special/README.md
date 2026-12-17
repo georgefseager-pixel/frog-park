@@ -68,6 +68,35 @@ For testing: add `?day` to the address to open straight into a day with a sample
 up (or ends the night), K wipes the save. Dishes are in `data/dishes.js`, the building in
 `data/restaurant.js`, and every day-mode number in the `day` block of `data/tuning.js`.
 
+## Progress (Phase 7)
+After each day's summary comes the **shop**, then the night. Three tabs:
+
+- **Night kit:** bigger van (6 → 8 → 10 → 13), strong arms (carrying slows you less), dash
+  stamina, quick paws (faster takes), soft slippers (quieter), free samples (call out more often
+  and further).
+- **Restaurant:** more tables (up to seven inside), sharper knives (fewer chops), hotter stove
+  (shorter stir), a steamer and a grill (each puts a set of two-flavour dishes on the menu: until
+  you own one, customers only order one-flavour dishes), decor (customers wait longer and tip
+  more), staff (a busser who clears tables, then a waiter who takes orders you haven't reached),
+  and the patio (a side door and two outdoor tables).
+- **Where tonight:** pick the district. **Harbour Side** opens once you have come home from four
+  nights (being caught doesn't count). It has three new species (Goat: Tangy, Raccoon: Smoky,
+  Deer: Earthy) and six new dishes, streets that are mostly alleys, yards and warehouses, and
+  three patrols: an ordinary one, a **runner** (pale blue cap, quick) and a **torch patrol**
+  (yellow cap, sees 60% further: its cone on the ground is visibly longer).
+
+**Stars.** Each night that doesn't end in being caught is scored out of three: one star for
+filling about two thirds of the van, one for never being noticed, one for driving home with 45
+seconds or more left. Each star is worth 6 coins. A **clean sweep** (full van, nobody ever
+alerted) pays 60 more.
+
+**Nights get harder.** Every second night adds an animal to the streets (up to 6 more), everyone
+sees 2.5% further per night (up to 30%), and after 5 and 10 nights an extra patrol joins.
+
+More tables bring customers in faster. Everything bought is saved; K wipes it. For testing, M (or
+the +Coins button) gives 200 coins. Costs and effects are in `data/upgrades.js`, districts in
+`data/districts.js`, stars and escalation in the `progression` block of `data/tuning.js`.
+
 ## The minimap
 At night a round map sits in the corner (top right; top left on a phone). It is centred on the
 otter and turns with the camera, so up on the map is the way you are looking. It shows buildings,

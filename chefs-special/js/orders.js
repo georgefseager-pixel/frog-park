@@ -5,7 +5,7 @@
 // is taken and used up at the chopping board: that makes the dish a Chef's Special, which is what
 // customers really pay and tip for.
 const Orders = (() => {
-  let scene, T, Y, D, R, list = [], tables = [], slots = [], nextIn = 0, reserved = {}, counter = 0, totals;
+  let scene, T, Y, D, R, list = [], tables = [], slots = [], staff = [], nextIn = 0, reserved = {}, counter = 0, totals;
   const rand = (a, b) => a + Math.random() * (b - a), pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const NEXT = { chop: 'stir', stir: 'plate', plate: 'ready' };
 
@@ -14,12 +14,16 @@ const Orders = (() => {
   function clear() {
     for (const c of list) { bin(c.group); bin(c.plate); }
     for (const t of tables) if (t.mess) bin(t.mess.group);
+    for (const g of staff) bin(g);
+    staff = [];
     list = []; tables = []; slots = []; reserved = {};
   }
   function start() {
     clear();
     tables = Restaurant.tables().map((t, i) => Object.assign(t, { n: i + 1, customer: null, mess: null }));
     slots = R.passSlots.map(s => ({ x: s.x, z: s.z, ticket: null }));
+    // staff you've hired stand by the door (they do their work without leaving it: greybox)
+    R.staffSpots.slice(0, Upgrades.level('staff')).forEach(sp => { const m = Civilians.model(D.species.find(s => s.id === sp.species), 'cream'); m.group.position.set(sp.x, 0, sp.z); m.group.rotation.y = Math.PI; scene.add(m.group); staff.push(m.group); });
     nextIn = Y.firstCustomerSeconds;
     totals = { served: 0, specials: 0, lost: 0, coins: 0, tips: 0, quality: 0 };
   }
@@ -44,10 +48,11 @@ const Orders = (() => {
     if (!free.length) return false;
     const table = pick(free), species = pick(D.species);
     const model = Civilians.model(species, pick(T.civilian.clothingColours));
-    const s = R.customerStart, d = R.door, side = table.x + 1.3;
+    const s = R.customerStart, d = R.door, side = table.x + 1.3, pz = R.patio.customerZ;
     const c = { id: ++counter, n: counter, species, table, group: model.group, state: 'arriving', facing: 0, dish: null, meat: [], used: false,
       stage: null, scores: [], plate: null, paid: 0, patience: 0, patienceMax: 1, eat: 0,
-      route: [{ x: d.x, z: s.z }, { x: d.x, z: d.z - 0.6 }, { x: d.x, z: 1.7 }, { x: side, z: 1.7 }, { x: side, z: table.seat.z }, { x: table.seat.x, z: table.seat.z }] };
+      route: table.patio ? [{ x: side, z: s.z }, { x: side, z: pz }, { x: side, z: table.seat.z }, { x: table.seat.x, z: table.seat.z }]
+        : [{ x: d.x, z: s.z }, { x: d.x, z: d.z - 0.6 }, { x: d.x, z: 1.7 }, { x: side, z: 1.7 }, { x: side, z: table.seat.z }, { x: table.seat.x, z: table.seat.z }] };
     table.customer = c;
     c.group.position.set(s.x, 0, s.z);
     scene.add(c.group);
@@ -60,7 +65,8 @@ const Orders = (() => {
     c.state = 'leaving'; c.stage = null;
     c.table.customer = null;
     c.group.position.y = 0;
-    c.route = [{ x: side, z: c.table.seat.z }, { x: side, z: 1.7 }, { x: d.x, z: 1.7 }, { x: d.x, z: s.z }, { x: -s.x, z: s.z }];
+    c.route = c.table.patio ? [{ x: side, z: c.table.seat.z }, { x: side, z: s.z }, { x: s.x, z: s.z }]
+      : [{ x: side, z: c.table.seat.z }, { x: side, z: 1.7 }, { x: d.x, z: 1.7 }, { x: d.x, z: s.z }, { x: -s.x, z: s.z }];
   }
   // gave up waiting: for the waiter, or for the food
   function walkOut(c, lines) {
@@ -85,7 +91,7 @@ const Orders = (() => {
 
   // open: are new customers still being let in?
   function update(dt, open) {
-    if (open) { nextIn -= dt; if (nextIn <= 0) nextIn = arrive() ? rand(Y.arrivalSeconds[0], Y.arrivalSeconds[1]) : 1; }
+    if (open) { nextIn -= dt; if (nextIn <= 0) nextIn = arrive() ? rand(Y.arrivalSeconds[0], Y.arrivalSeconds[1]) * Y.arrivalTablesBase / Math.max(Y.arrivalTablesBase, tables.length) : 1; }   // more tables, more custom
     for (const c of list) {
       const pos = c.group.position;
       if (c.state === 'arriving') {
@@ -94,7 +100,8 @@ const Orders = (() => {
         c.facing = Math.sin(performance.now() / 900 + c.n) * 0.35;
         if (c.state === 'ordering') pos.y = c.table.seat.y + Math.max(0, Math.sin(performance.now() / 160 + c.n)) * 0.06;   // bobbing to catch your eye
         c.patience -= dt;
-        if (c.patience <= 0) walkOut(c, c.state === 'ordering' ? Y.ignoredLines : Y.leaveLines);
+        if (c.state === 'ordering' && Y.autoOrderSeconds > 0 && c.patienceMax - c.patience >= Y.autoOrderSeconds) takeOrder(c);   // the waiter got there first
+        else if (c.patience <= 0) walkOut(c, c.state === 'ordering' ? Y.ignoredLines : Y.leaveLines);
       } else if (c.state === 'eating') {
         c.eat -= dt;
         pos.y = c.table.seat.y + Math.abs(Math.sin(c.eat * 9)) * 0.05;   // happy munching
@@ -114,13 +121,15 @@ const Orders = (() => {
       c.group.rotation.y = c.facing;
     }
     list = list.filter(c => c.state !== 'gone');
+    // the busser clears finished tables after a moment
+    for (const t of tables) if (t.mess) { t.mess.age = (t.mess.age || 0) + dt; if (Y.autoClearSeconds > 0 && t.mess.age >= Y.autoClearSeconds) collect(t); }
   }
 
   // The waiter has come over: the customer picks a dish, and the pantry's flavours are set aside for it.
   function takeOrder(c) {
     // people mostly order what smells good: dishes the pantry can make special are more likely
     const pool = [];
-    for (const d of D.dishes) { const w = 1 + Y.specialOrderBias * d.needs.filter(n => available(n) >= 1).length; for (let i = 0; i < w; i++) pool.push(d); }
+    for (const d of D.dishes.filter(Upgrades.dishOpen)) { const w = 1 + Y.specialOrderBias * d.needs.filter(n => available(n) >= 1).length; for (let i = 0; i < w; i++) pool.push(d); }
     c.dish = pick(pool);
     for (const n of c.dish.needs) if (available(n) >= 1) { reserved[n] = (reserved[n] || 0) + 1; c.meat.push(n); }
     c.state = 'waiting'; c.stage = 'chop'; c.taken = performance.now();

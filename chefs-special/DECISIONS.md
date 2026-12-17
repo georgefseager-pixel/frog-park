@@ -307,5 +307,36 @@ Choices made while building that the design document left open. Newest phase las
     and eases back out. In a very tight spot it backs through the wall, which is invisible from
     behind. A wall right beside the otter also no longer counts as a wall behind it.
 
+## Phase 7: progression
+1. **Open decision 5: a district opens after four nights you get home from.** Nights you are
+   caught on don't count. It costs nothing.
+2. **The shop comes after the day's summary**, before the night. That is the only place coins are
+   spent. New furniture shows up the next day.
+3. **Carry capacity became "strong arms".** The document lists carry capacity (more than one
+   body). Carrying two bodies means reworking pick-up, drop, stash and the animation, so for now
+   the upgrade removes the carrying slow-down instead. Say if you want real double-carrying.
+4. **Distract item count became "free samples".** The throwable was replaced by calling out in
+   Phase 4, so this upgrade shortens the wait between calls and makes them carry further.
+5. **Kitchen equipment gates dishes.** Two-flavour dishes need the steamer or the grill. A new
+   game therefore starts with one-flavour dishes only (14 coins), and buying kit is what lifts
+   earnings (32 and up).
+6. **Staff don't walk.** The busser and waiter stand by the door; tables clear themselves after
+   4 s and orders are taken after 10 s. Walking staff would be a Phase 8 nicety.
+7. **The unlockable area is a patio** on the west side with two tables, reached by a new side door.
+8. **Stars:** one each for haul, never noticed, time left, as the document lists them. 6 coins a
+   star. Being caught scores nothing.
+9. **Clean sweep redefined:** a full van with nobody alerted (60 coins). The document says every
+   civilian taken, but there are always more animals than the van holds.
+10. **Escalation counts every night played**, in either district: more animals, sharper eyes, and
+    extra patrols after 5 and 10 nights. The first extra patrol in Old Town is ordinary, the
+    second a runner.
+11. **New police types:** runner (45% faster on patrol, 12% faster in a chase) and torch patrol
+    (60% longer sight, a little slower). Both start in Harbour Side. Told apart by cap colour.
+12. **Harbour Side's species** are goat, raccoon and deer, with some foxes and pigs. Its dishes
+    are off the menu until the district is open.
+13. **More tables mean more customers:** the gap between arrivals shrinks in proportion.
+14. **All costs are first guesses** aimed at a 60 to 90 minute run buying most things. Nobody has
+    played that run yet.
+
 ## Still open
-- Open decision 5: how many nights before a district unlocks (Phase 7).
+- Nothing outstanding from the document's list. Real double-carrying (Phase 7 item 3) is yours to call.
