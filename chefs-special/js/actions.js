@@ -119,5 +119,6 @@ const Actions = (() => {
   function reset() { carried = null; current = null; progress = 0; needRelease = false; Player.carrying = false; Player.busy = false; ring.hidden = true; }
 
   return { create, update, reset, get carried() { return carried; },
+    get takeProgress() { return current && current.id === 'take' && current.hold > 0 ? Math.min(1, progress / current.hold) : 0; },
     get taking() { return !!current && current.id === 'take' && progress > 0; }, get progress() { return progress; } };
 })();

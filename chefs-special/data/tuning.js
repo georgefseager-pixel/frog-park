@@ -33,6 +33,17 @@ GAME_DATA.tuning = {
     "waddleBobHeight": 0.07,
     "waddleTiltDeg": 7
   },
+  "tail": {
+    "comment": "Which part of the otter model is tail (in model metres), where its two bones sit, and how it moves.",
+    "maxY": 0.34, "maxZ": -0.02, "minX": 0.0,
+    "bodyCentreZ": 0.015, "bodyRadiusX": 0.345, "bodyRadiusZ": 0.285,
+    "blendFrom": 1.0, "blendTo": 1.22,
+    "base": [0.1, 0.12, -0.28], "middle": [0.3, 0.1, -0.27], "tipX": 0.5,
+    "restDeg": 28, "minDeg": -8, "maxDeg": 75,
+    "swingPerTurnRate": 0.09, "maxSwingDeg": 38,
+    "wagDeg": 9, "wagPerSecond": 1.6, "idleWagDeg": 5, "idleWagPerSecond": 0.35,
+    "dashLiftDeg": 14, "spring": 40, "damping": 7
+  },
   "take": {
     "durationSeconds": 1.0,
     "range": 1.2,
@@ -141,22 +152,52 @@ GAME_DATA.tuning = {
     "height": 1.45
   },
   "camera": {
-    "near": { "height": 4.5, "distanceBack": 8.5 },
-    "far": { "height": 13, "distanceBack": 9 },
-    "startZoom": 0.35,
+    "distance": 5.2,
+    "minDistance": 3,
+    "maxDistance": 10,
+    "pitchDeg": 20,
+    "minPitchDeg": 6,
+    "maxPitchDeg": 62,
+    "lookHeight": 1.25,
+    "shoulderOffset": 0.45,
+    "fovDeg": 52,
+    "portraitFovMultiplier": 1.3,
+    "mouseSensitivity": 0.0026,
+    "touchSensitivity": 0.0055,
+    "padLookSpeed": 2.6,
+    "autoFollowDelaySeconds": 1.2,
+    "autoFollowRate": 1.0,
+    "followSmoothing": 10,
+    "feelSmoothing": 5,
+    "collisionPadding": 0.35,
+    "minCollisionDistance": 1.7,
+    "collisionLift": 0.45,
+    "dashFovAdd": 8,
+    "dashPullBack": 0.6,
+    "chaseFovAdd": 5,
+    "takePushIn": 0.3,
+    "tensionPushIn": 0.14,
+    "hiddenDistanceMultiplier": 0.7,
+    "hiddenPitchMultiplier": 0.55,
     "pinchPixelsForFullZoom": 250,
     "wheelNotchesForFullZoom": 8,
-    "zoomSmoothing": 10,
-    "fovDeg": 40,
-    "followSmoothing": 8,
     "seeThroughOpacity": 0.2,
     "seeThroughFadeSpeed": 10
+  },
+  "tension": {
+    "vignetteMax": 0.85,
+    "heartbeatFrom": 0.08,
+    "heartbeatSlowSeconds": 1.05,
+    "heartbeatFastSeconds": 0.42,
+    "smoothing": 4
   },
   "lighting": {
     "ambient": 0.34,
     "moon": 0.3,
     "lamp": 1.6,
-    "lampReach": 11
+    "lampReach": 11,
+    "fogNear": 16,
+    "fogFar": 58
   },
   "palette": {
     "cream": "#FFF4E0",

@@ -22,9 +22,10 @@ const Arrows = (() => {
     if (d > range || d < 0.01) return i;
     const w = window.innerWidth, h = window.innerHeight, s = GameCamera.toScreen(pos.x, 1, pos.z);
     if (!s.behind && s.x > 0 && s.x < w && s.y > 0 && s.y < h) return i;      // on screen: no arrow
-    // the camera never turns, so world x/z map straight onto screen right/down
-    const m = A.edgeMarginPixels, o = GameCamera.toScreen(Player.position.x, 1, Player.position.z);
-    const ux = dx / d, uz = dz / d;
+    // which way is it, as seen by the camera? right of the camera = right on screen, ahead = up
+    const m = A.edgeMarginPixels, o = { x: w / 2, y: h / 2 };
+    const yaw = GameCamera.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const ux = (-fz * dx + fx * dz) / d, uz = -(fx * dx + fz * dz) / d;
     const tx = ux > 0 ? (w - m - o.x) / ux : ux < 0 ? (m - o.x) / ux : Infinity;
     const tz = uz > 0 ? (h - A.bottomMarginPixels - o.y) / uz : uz < 0 ? (m + 50 - o.y) / uz : Infinity;
     const t = Math.max(0, Math.min(tx, tz));
