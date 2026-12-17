@@ -65,6 +65,7 @@
 
     Debug.line('position', Player.position.x.toFixed(1) + ', ' + Player.position.z.toFixed(1));
     Debug.line('speed', Player.speed.toFixed(2) + ' m/s');
+    Debug.line('zoom', (GameCamera.zoom * 100).toFixed(0) + '% out');
     Debug.line('facing', Player.facingDeg.toFixed(0) + ' deg');
     Debug.render();
 

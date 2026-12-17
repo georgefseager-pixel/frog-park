@@ -63,7 +63,7 @@ const Player = (() => {
         walkAction.setEffectiveWeight(0);
         parseGlb(p.idleAnimation, idle => {
           if (!idle.animations.length) return;
-          idleAction = mixer.clipAction(inPlace(idle.animations[0]));
+          idleAction = mixer.clipAction(squareUp(inPlace(idle.animations[0])));
           idleAction.play();
         });
       }
@@ -89,6 +89,20 @@ const Player = (() => {
     for (const track of clip.tracks) {
       if (!/hips\.position$/i.test(track.name)) continue;
       for (let i = 0; i < track.values.length; i += 3) { track.values[i] = track.values[0]; track.values[i + 2] = track.values[2]; }
+    }
+    return clip;
+  }
+
+  // Take the turning out of the hips, so a standing animation keeps facing the way the player faces.
+  function squareUp(clip) {
+    const q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (const track of clip.tracks) {
+      if (!/hips\.quaternion$/i.test(track.name)) continue;
+      for (let i = 0; i < track.values.length; i += 4) {
+        e.setFromQuaternion(q.fromArray(track.values, i), 'YXZ');
+        e.y = 0;
+        q.setFromEuler(e).toArray(track.values, i);
+      }
     }
     return clip;
   }
