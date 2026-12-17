@@ -17,7 +17,8 @@ Choices made while building that the design document left open. Newest phase las
    double-click-to-play seemed worth more than the file extension. No tuning value is
    hard-coded elsewhere.
 5. **Camera: fixed tilted top-down** that slides after the player and never turns (open
-   decision 2). Height, distance and smoothing are in `data/tuning.js`.
+   decision 2). Height, distance and smoothing are in `data/tuning.js`. Lowered and brought closer after
+   the first playtest (height 6.5 m, 8 m back, about 40° above the ground) to see the otter better.
 6. **Input: keyboard primary**, controller also supported from the start (open decision 6).
 7. **Open decisions 3 and 4:** taking the document's defaults (every civilian is takeable and
    can witness; getting caught costs only the night's haul).
