@@ -171,5 +171,12 @@ Choices made while building that the design document left open. Newest phase las
 19. **Camera tilt capped** at 32 degrees above level (was 62) and zoom-out at 8 m (was 10), so
     the view can no longer go back to near top-down.
 
+20. **More otter animations** (asked for), from the Meshy animation library on the existing rig,
+    stored bones-only: carry walk (and held still as a carrying pose), sneaky walk (shown when
+    moving under 60% of walk speed, so in practice with a gently pushed stick), a lunge for the
+    take, bending for pick up / take out, and a crouch for scrubbing. Held actions play a chosen
+    part of their clip as the hold fills (`player.animations` in tuning). All motion only: no
+    gore is generated, as section 8 requires.
+
 ## Still open
 - Open decision 5: how many nights before a district unlocks (Phase 7).

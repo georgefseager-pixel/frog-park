@@ -2,7 +2,9 @@
 // Walks, dashes (while there's stamina) and can be tucked into a hiding spot. Taking arrives in Phase 2.
 const Player = (() => {
   let mesh, T, visual, walkCycle = 0;
-  let mixer = null, walkAction = null, idleAction = null, runAction = null, walkWeight = 0, runWeight = 0, breath = 0;
+  let hipsSpot = null;
+  let mixer = null, breath = 0, doing = null, debugDoing = null;
+  const clips = {}, weights = {};   // animation name -> action, and how much of it is showing
   let stamina = 0, sinceDash = 0, tired = false, dashing = false, hiddenIn = null, start = { x: 0, z: 0 };
   const tailQ = new THREE.Quaternion(), tailE = new THREE.Euler(); let tailTest = 0;
   let tailBones = null, tailAngle = 0, tailVel = 0, tailTime = 0, lastFacing = 0, tailLift = 0;
@@ -64,20 +66,12 @@ const Player = (() => {
 
       if (gltf.animations.length) {
         mixer = new THREE.AnimationMixer(model);
-        walkAction = mixer.clipAction(inPlace(gltf.animations[0]));
-        walkAction.play();
-        walkAction.setEffectiveWeight(0);
-        parseGlb(p.idleAnimation, idle => {
-          if (!idle.animations.length) return;
-          idleAction = mixer.clipAction(squareUp(inPlace(idle.animations[0])));
-          idleAction.play();
-        });
-        parseGlb(p.runAnimation, run => {
-          if (!run.animations.length) return;
-          runAction = mixer.clipAction(inPlace(run.animations[0]));
-          runAction.play();
-          runAction.setEffectiveWeight(0);
-        });
+        const add = (name, clip) => { const act = mixer.clipAction(clip); act.play(); act.setEffectiveWeight(0); clips[name] = act; weights[name] = 0; };
+        add('walk', inPlace(gltf.animations[0]));
+        for (const name in p.animations) {
+          const info = p.animations[name];
+          if (info && info.file) parseGlb(info.file, file => { if (file.animations.length) add(name, name === 'idle' ? squareUp(inPlace(file.animations[0])) : inPlace(file.animations[0])); });
+        }
       }
     });
   }
@@ -171,7 +165,9 @@ const Player = (() => {
   function inPlace(clip) {
     for (const track of clip.tracks) {
       if (!/hips\.position$/i.test(track.name)) continue;
-      for (let i = 0; i < track.values.length; i += 3) { track.values[i] = track.values[0]; track.values[i + 2] = track.values[2]; }
+      // every clip stands on the same spot as the first one loaded (the walk), so blending between them never slides
+      if (!hipsSpot) hipsSpot = [track.values[0], track.values[2]];
+      for (let i = 0; i < track.values.length; i += 3) { track.values[i] = hipsSpot[0]; track.values[i + 2] = hipsSpot[1]; }
     }
     return clip;
   }
@@ -296,14 +292,29 @@ const Player = (() => {
     if (mixer) {
       const k = Math.min(1, dt / p.animationBlendSeconds);
       const moving = amount > 0.05;
-      const wantRun = moving && dashing && runAction ? 1 : 0;
-      runWeight += (wantRun - runWeight) * k;
-      walkWeight += ((moving ? 1 : 0) - walkWeight) * k;
-      const walkOnly = walkWeight * (1 - runWeight);
-      walkAction.setEffectiveWeight(idleAction ? walkOnly : 1);
-      walkAction.timeScale = p.walkAnimationSpeed * (idleAction ? Math.max(0.5, amount) : amount);
-      if (runAction) { runAction.setEffectiveWeight(walkWeight * runWeight); runAction.timeScale = p.runAnimationSpeed; }
-      if (idleAction) idleAction.setEffectiveWeight(1 - walkWeight);
+      // which animation should be showing? A held action (grab, pick up, scrub) beats everything;
+      // then carrying; then run / sneak / walk by speed; otherwise stand.
+      const A = p.animations, now = debugDoing || doing, act = now && clips[now.clip] ? now : null;
+      let want = 'idle';
+      if (act) want = act.clip;
+      else if (carrying && clips.carry) want = 'carry';
+      else if (moving) want = dashing && clips.run ? 'run' : amount < p.sneakBelowSpeedFraction && clips.sneak ? 'sneak' : 'walk';
+      if (!clips[want]) want = 'walk';
+      for (const name in clips) {
+        weights[name] += ((name === want ? 1 : 0) - weights[name]) * k;
+        clips[name].setEffectiveWeight(weights[name]);
+      }
+      clips.walk.timeScale = p.walkAnimationSpeed * (clips.idle ? Math.max(0.5, amount) : amount);
+      if (clips.run) clips.run.timeScale = p.runAnimationSpeed;
+      if (clips.sneak) clips.sneak.timeScale = A.sneak.speed * Math.max(0.5, amount / p.sneakBelowSpeedFraction);
+      if (clips.carry) clips.carry.timeScale = moving ? A.carry.speed * Math.max(0.5, amount) : 0;   // standing still: hold the pose
+      for (const name of ['grab', 'pickup', 'scrub']) if (clips[name]) clips[name].timeScale = 0;
+      if (act) {
+        // a held action plays through its chosen part of the clip as the hold fills up
+        const info = A[act.clip], span = info.to - info.from;
+        const along = info.swing ? 0.5 - 0.5 * Math.cos(act.seconds * Math.PI * 2 / info.swing) : act.done;
+        clips[act.clip].time = act.fixed !== undefined ? act.fixed : info.from + span * Math.max(0, Math.min(1, along));
+      }
       mixer.update(dt);
       // the tail: swings out behind turns (on a spring, so it overshoots and settles), wags with the walk
       if (tailBones && dt > 0) {
@@ -324,7 +335,7 @@ const Player = (() => {
       }
       // breathing while standing: a slow, slight squash and stretch
       breath += dt * p.idleBreathsPerSecond * Math.PI * 2;
-      const puff = Math.sin(breath) * p.idleBreatheAmount * (1 - walkWeight);
+      const puff = Math.sin(breath) * p.idleBreatheAmount * (weights.idle || 0);
       visual.scale.set(1 - puff * 0.5, 1 + puff, 1 - puff * 0.5);
       return;
     }
@@ -339,6 +350,8 @@ const Player = (() => {
   return {
     create, reset, update, hide, unhide, hop, faceToward,
     set tailTest(v) { tailTest = v; },
+    // what the otter is busy doing, for the animation: { clip, done 0-1, seconds } or null
+    set doing(v) { doing = v; }, get clipNames() { return Object.keys(clips); }, debugClip(name, time) { debugDoing = name ? { clip: name, done: 0, seconds: 0, fixed: time } : null; },
     get hideSeen() { return hideSeen; }, set hideSeen(v) { hideSeen = v; },
     get busy() { return busy; }, set busy(v) { busy = v; },
     get carrying() { return carrying; }, set carrying(v) { carrying = v; },

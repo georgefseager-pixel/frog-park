@@ -7,11 +7,17 @@
     "image_source": "art/style_anchor.png",
     "model": "models/player_otter.glb",
     "status": "approved (style anchor); rigged",
-    "model_source": "Meshy image-to-3D (a-pose, symmetry on, 12k target faces, PBR), then Meshy auto-rig (24-bone biped) with its stock walk, run and idle animations; textures shrunk to 1024 px WebP",
+    "model_source": "Meshy image-to-3D (a-pose, symmetry on, 12k target faces, PBR), then Meshy auto-rig (24-bone biped) with its stock walk, run and idle animations, plus five clips from the Meshy animation library; textures shrunk to 1024 px WebP",
     "animations": {
       "walk": "inside models/player_otter.glb",
       "idle": "models/player_otter_idle.glb",
-      "run": "models/player_otter_run.glb (not used yet; for dash in Phase 1)"
-    }
+      "run": "models/player_otter_run.glb (dash)",
+      "carry": "models/player_otter_carry.glb (Meshy library 611 Carry_Heavy_Object_Walk_inplace)",
+      "sneak": "models/player_otter_sneak.glb (671 Sneaky_Walk_inplace; slow walking)",
+      "grab": "models/player_otter_grab.glb (214 Punch_Forward_with_Both_Fists; the take)",
+      "pickup": "models/player_otter_pickup.glb (276 Male_Bend_Over_Pick_Up)",
+      "scrub": "models/player_otter_scrub.glb (274 Female_Crouch_Pick_Up_Place_Side; cleaning)"
+    },
+    "rig_task_id": "01a28168-e3e2-7433-b56f-d4a58f49aefd"
   }
 ]
