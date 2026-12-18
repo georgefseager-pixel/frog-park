@@ -5,10 +5,18 @@ import { MockSession } from './ar/MockSession';
 import { WebXRSession } from './ar/WebXRSession';
 import { leftToGrow, reachedStage } from './brain/growth';
 import { NEED_NAMES } from './brain/needs';
+import { SurfaceTerrain } from './brain/terrain';
 import { PetBrain } from './brain/PetBrain';
 import { STAGES_URL, TUNING } from './config/constants';
 import { loadStages, type StageConfig } from './config/stages';
 import { ItemView } from './render/ItemView';
+import {
+  isOcclusionEnabled,
+  occlusionStatus,
+  setOcclusionEnabled,
+  toggleOcclusionFlip,
+  updateOcclusion,
+} from './render/Occlusion';
 import { PetView } from './render/PetView';
 import { SceneRenderer } from './render/SceneRenderer';
 import { clearGame, loadGame, SAVE_VERSION, saveGame } from './storage/saveGame';
@@ -25,6 +33,9 @@ const MODE_LABELS = {
 const view = new SceneRenderer(document.getElementById('stage')!);
 const items = new ItemView(view.spawnRoot);
 const brain = new PetBrain(TUNING);
+/** The surfaces the phone has found, in the pet's own coordinates. */
+const terrain = new SurfaceTerrain();
+let terrainTimer = 0;
 const overlay = new Overlay({
   onBegin: begin,
   onMove: startPlacing,
@@ -104,6 +115,11 @@ async function init(): Promise<void> {
         awayNote = '';
         save();
       },
+      onToggleOcclusion: () => {
+        setOcclusionEnabled(!isOcclusionEnabled());
+        return isOcclusionEnabled() ? 'Hiding: on' : 'Hiding: off';
+      },
+      onFlipDepth: () => (toggleOcclusionFlip() ? 'Depth: flipped' : 'Depth: normal'),
     },
   );
 
@@ -250,6 +266,7 @@ function frame(dt: number, xrFrame?: XRFrame): void {
     }
   } else if (pet) {
     view.setSpawn(state.anchor);
+    updateTerrain(dt);
     if (pendingTap) handleTap(pendingTap, pet);
     brain.update(dt);
     // Grow when both the age and the care points for the next stage are reached.
@@ -270,6 +287,7 @@ function frame(dt: number, xrFrame?: XRFrame): void {
     }
   }
   pendingTap = null;
+  updateOcclusion(session.depth());
 
   // Refresh the diagnostics a few times a second, with a steadier frame rate reading.
   smoothedDt += (dt - smoothedDt) * 0.1;
@@ -281,22 +299,38 @@ function frame(dt: number, xrFrame?: XRFrame): void {
   view.render();
 }
 
-const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
+/** Refreshes what the pet knows about surfaces, a few times a second. */
+function updateTerrain(dt: number): void {
+  terrainTimer -= dt;
+  if (terrainTimer > 0 || !session) return;
+  terrainTimer = 0.2;
+  // Convert each outline from world space into the pet's coordinates (spawn point at the origin).
+  view.spawnRoot.updateMatrixWorld();
+  const toLocal = view.spawnRoot.matrixWorld.clone().invert();
+  terrain.surfaces = session.surfaces().map((outline) => {
+    const points = outline.map((p) => p.clone().applyMatrix4(toLocal));
+    return { y: points.reduce((sum, p) => sum + p.y, 0) / points.length, polygon: points };
+  });
+  brain.terrain = terrain.surfaces.length > 0 ? terrain : null;
+}
 
 /** A tap on the pet strokes it; a tap on the floor drops a toy there. */
 function handleTap(worldRay: Ray, petView: PetView): void {
-  // Work in the spawn point's own coordinates, where the floor is y = 0.
+  // Work in the spawn point's own coordinates.
   view.spawnRoot.updateMatrixWorld();
   const ray = worldRay.clone().applyMatrix4(view.spawnRoot.matrixWorld.clone().invert());
 
   // A generous target, because the pet is small and fingers are not.
-  const body = new Sphere(new Vector3(brain.x, petView.height / 2, brain.z), Math.max(petView.height * 0.9, 0.12));
-  if (ray.intersectsSphere(body)) {
+  const centre = new Vector3(brain.x, brain.y + petView.height / 2, brain.z);
+  if (ray.intersectsSphere(new Sphere(centre, Math.max(petView.height * 0.9, 0.12)))) {
     brain.pet();
     return;
   }
-  const point = ray.intersectPlane(FLOOR, new Vector3());
-  if (point) brain.play(point.x, point.z);
+  // The toy lands on whichever known surface was tapped, else on the level the pet is standing on.
+  const point =
+    terrain.raycast(ray.origin, ray.direction) ??
+    ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -brain.y), new Vector3());
+  if (point) brain.play(point.x, point.z, point.y);
 }
 
 function showDiagnostics(): void {
@@ -318,6 +352,11 @@ function showDiagnostics(): void {
       phase === 'live'
         ? `${stages[stageIndex].displayName}, ${brain.state}, ${Math.hypot(brain.x, brain.z).toFixed(2)} m from spawn`
         : 'not placed',
+    standing: brain.terrain
+      ? `height ${brain.y.toFixed(2)} m, ${terrain.heightAt(brain.x, brain.z, brain.y + TUNING.stepHeight) === null ? 'unknown ground' : 'known surface'}`
+      : 'flat floor assumed',
+    hiding: occlusionStatus(),
+    light: view.lightStatus,
     mood: brain.mood,
     needs: NEED_NAMES.map((n) => `${n.slice(0, 3)} ${Math.round(brain.needs[n])}`).join('  '),
     care: `${Math.floor(brain.carePoints)} points`,

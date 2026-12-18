@@ -9,6 +9,7 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
+import { XREstimatedLight } from 'three/addons/webxr/XREstimatedLight.js';
 import type { Pose } from '../ar/ARSession';
 
 /** The three.js scene: renderer, camera, lights, the floor reticle and the pet's spawn-point group. */
@@ -19,6 +20,8 @@ export class SceneRenderer {
   /** Everything that lives at the pet's spawn point goes in here. It follows the AR anchor. */
   readonly spawnRoot = new Group();
   private readonly reticle: Mesh;
+  /** Whether the lighting currently comes from the phone's reading of the room. */
+  lightStatus = 'default';
 
   constructor(container: HTMLElement) {
     // alpha: the camera picture shows through wherever nothing is drawn.
@@ -27,10 +30,24 @@ export class SceneRenderer {
     container.appendChild(this.renderer.domElement);
 
     // Soft light from above. Matching the real room's light is a later polish step.
-    this.scene.add(new HemisphereLight('#ffffff', '#8a8378', 2.2));
+    const sky = new HemisphereLight('#ffffff', '#8a8378', 2.2);
     const sun = new DirectionalLight('#ffffff', 1.4);
     sun.position.set(0.5, 2, 1);
-    this.scene.add(sun);
+    this.scene.add(sky, sun);
+
+    // In full AR, phones that can measure the room's light replace the default lights,
+    // so the pet is bright by a window and dim in the evening.
+    const roomLight = new XREstimatedLight(this.renderer, false);
+    roomLight.addEventListener('estimationstart', () => {
+      this.scene.add(roomLight);
+      this.scene.remove(sky, sun);
+      this.lightStatus = 'matched to the room';
+    });
+    roomLight.addEventListener('estimationend', () => {
+      this.scene.remove(roomLight);
+      this.scene.add(sky, sun);
+      this.lightStatus = 'default';
+    });
 
     const ring = new RingGeometry(0.07, 0.09, 40);
     ring.rotateX(-Math.PI / 2); // lie flat on the floor

@@ -12,11 +12,16 @@ import {
   SphereGeometry,
 } from 'three';
 import { type ClipName, resolveClip, type StageConfig } from '../config/stages';
+import { occludable } from './Occlusion';
 
 /** What the view needs to know about the pet each frame. */
 export interface PetSnapshot {
   x: number;
+  /** Height of the surface under its feet. */
+  y: number;
   z: number;
+  /** Extra height while hopping between surfaces. */
+  lift: number;
   heading: number;
   clip: ClipName;
 }
@@ -71,12 +76,12 @@ export class PetView {
     this.height = height * stage.scale;
     const h = this.height;
 
-    const mesh = new Mesh(makeShape(shape, h), new MeshStandardMaterial({ color, roughness: 0.6 }));
+    const mesh = new Mesh(makeShape(shape, h), occludable(new MeshStandardMaterial({ color, roughness: 0.6 })));
     mesh.position.y = h / 2;
     this.body.add(mesh);
 
     // Two dots on the front, only so you can see which way it faces.
-    const eyeMaterial = new MeshStandardMaterial({ color: '#222222', roughness: 0.3 });
+    const eyeMaterial = occludable(new MeshStandardMaterial({ color: '#222222', roughness: 0.3 }));
     for (const side of [-1, 1]) {
       const eye = new Mesh(new SphereGeometry(h * 0.06, 12, 8), eyeMaterial);
       const forward = shape === 'box' ? 0.36 : shape === 'cone' ? 0.3 : shape === 'capsule' ? 0.26 : 0.44;
@@ -87,7 +92,7 @@ export class PetView {
 
     this.shadow = new Mesh(
       new PlaneGeometry(h * 1.5, h * 1.5).rotateX(-Math.PI / 2),
-      new MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false }),
+      occludable(new MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false })),
     );
     this.shadow.position.y = 0.003; // just above the floor, to avoid flicker
 
@@ -102,7 +107,7 @@ export class PetView {
   update(pet: PetSnapshot, dt: number): void {
     this.time += dt;
     this.sinceSpawn += dt;
-    this.group.position.set(pet.x, 0, pet.z);
+    this.group.position.set(pet.x, pet.y + pet.lift, pet.z);
     this.group.rotation.y = pet.heading;
 
     const clip = resolveClip(pet.clip, AVAILABLE) ?? 'idle';
@@ -119,9 +124,11 @@ export class PetView {
     this.body.position.y = lift * this.height;
 
     // The shadow shrinks and fades as the pet leaves the ground.
-    const s = pop * (1 - lift * 0.8);
+    const air = Math.min(1, lift + pet.lift * 4);
+    const s = pop * (1 - air * 0.8);
     this.shadow.scale.set(s, 1, s);
-    (this.shadow.material as MeshBasicMaterial).opacity = 0.55 * (1 - lift);
+    this.shadow.position.y = 0.003 - pet.lift; // stays on the surface while the pet is in the air
+    (this.shadow.material as MeshBasicMaterial).opacity = 0.55 * (1 - air);
   }
 
   dispose(): void {

@@ -157,6 +157,14 @@ export class CameraGyroSession implements ARSession {
     return true;
   }
 
+  surfaces(): Vector3[][] {
+    return []; // this mode cannot see surfaces
+  }
+
+  depth(): null {
+    return null;
+  }
+
   clearAnchor(): void {
     this.hasSpawn = false;
   }

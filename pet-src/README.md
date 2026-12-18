@@ -20,6 +20,25 @@ tired, is saved on the device, and grows through the stages in `stages.json`. Re
 - It falls asleep by itself when tired, and wakes when rested or when offered food or a toy.
 - While the game is closed the needs fall slowly and never below a floor. The pet cannot die.
 
+## Feeling real (full AR on Android only)
+
+Three optional WebXR extras are requested; the game works without any of them, and none exist
+in the iPhone's camera + motion mode.
+
+- **Hiding behind real things** (`depth-sensing`): the phone supplies a coarse picture of how far
+  away everything is, and the pet is not drawn where something real is nearer. Edges are soft.
+- **Room lighting** (`light-estimation`): the pet is lit from the phone's reading of the room.
+- **Surfaces** (`plane-detection`): the pet knows the outlines of the floor, table tops and steps
+  the phone has found. It walks only on known surfaces, pauses at an edge, hops down (up to 1.2 m)
+  or up (up to 0.3 m) when there is a known surface to land on, and otherwise turns back. The
+  phone learns more surfaces as it is moved around. Toys land on whichever surface was tapped.
+
+The diagnostics panel shows which extras the phone granted (`extras`), how many surfaces it has
+found, what the pet is standing on, and whether hiding and room lighting are active. The debug
+panel can switch hiding off, and can flip the depth picture if hiding looks upside down on a
+particular phone. The desktop mock has a pretend floor with a low step; adding `&fakedepth`
+pretends something near fills the left half of the view.
+
 ## Growth
 
 The pet moves to the next stage when it is both old enough (`minAgeHours`) and has enough care
@@ -93,6 +112,7 @@ Tap the small ⓘ at the top left to open the diagnostics panel:
 | tracking | `ok`, `limited` (move more slowly, more light) or `lost` |
 | anchor | `tracked` is best; `using fixed position` still works but may slide a little |
 | overlay | `screen` means the buttons are drawn over the camera correctly |
+| extras, surfaces, standing, hiding, light | Full AR extras: what the phone granted and what is active |
 | pet | Stage, current behaviour, distance from its spawn point |
 | mood, needs, care | The pet's mood, the four need values (0 to 100) and care points |
 | away | How much closed time was applied when the pet came back on screen |

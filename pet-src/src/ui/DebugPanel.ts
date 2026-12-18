@@ -4,6 +4,9 @@ export interface DebugHandlers {
   onAddCare: (points: number) => void;
   onSetStage: (index: number) => void;
   onReset: () => void;
+  /** Each returns the new label for its button. */
+  onToggleOcclusion: () => string;
+  onFlipDepth: () => string;
 }
 
 /**
@@ -44,6 +47,10 @@ export class DebugPanel {
     button(care, '+50 points', () => handlers.onAddCare(50));
     const stage = row('Set stage');
     stageNames.forEach((name, i) => button(stage, name, () => handlers.onSetStage(i)));
+
+    const ar = row('Hiding behind real things (Android full AR)');
+    button(ar, 'Hiding: on', (b) => (b.textContent = handlers.onToggleOcclusion()));
+    button(ar, 'Depth: normal', (b) => (b.textContent = handlers.onFlipDepth()));
 
     const last = row('');
     // Reset needs two taps, because browser confirm boxes do not work inside AR.

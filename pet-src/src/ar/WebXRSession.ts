@@ -1,5 +1,5 @@
-import { Quaternion, Ray, Vector3, type WebGLRenderer } from 'three';
-import type { ARFrameState, ARSession, Pose } from './ARSession';
+import { Matrix4, Quaternion, Ray, Vector3, type WebGLRenderer } from 'three';
+import type { ARFrameState, ARSession, DepthFrame, Pose } from './ARSession';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -36,6 +36,12 @@ export class WebXRSession implements ARSession {
   private anchorStatus = 'none';
   private tracking = 'starting';
   private overlayType = 'none';
+  private features = '';
+
+  private surfaceList: Vector3[][] = [];
+  private surfaceAge = 0;
+  private depthFrame: DepthFrame | null = null;
+  private depthEnabled = false;
 
   constructor(
     private readonly renderer: WebGLRenderer,
@@ -45,11 +51,19 @@ export class WebXRSession implements ARSession {
   async start(): Promise<void> {
     const session = await navigator.xr!.requestSession('immersive-ar', {
       requiredFeatures: ['hit-test'],
-      optionalFeatures: ['dom-overlay', 'anchors'],
+      // Everything optional is a bonus: the session still starts on phones without it.
+      optionalFeatures: ['dom-overlay', 'anchors', 'plane-detection', 'depth-sensing', 'light-estimation'],
       domOverlay: { root: this.overlayRoot },
+      depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha', 'float32'] },
     });
     this.session = session;
     this.overlayType = session.domOverlayState?.type ?? 'not available';
+    const granted = session.enabledFeatures ?? [];
+    this.depthEnabled = granted.includes('depth-sensing') && session.depthUsage === 'cpu-optimized';
+    this.features =
+      ['plane-detection', 'depth-sensing', 'light-estimation', 'anchors']
+        .filter((f) => granted.includes(f))
+        .join(', ') || 'none of the extras';
 
     this.renderer.xr.enabled = true;
     this.renderer.xr.setReferenceSpaceType('local');
@@ -74,6 +88,8 @@ export class WebXRSession implements ARSession {
       this.xrAnchor = null;
       this.hasSpawn = false;
       this.hasReticle = false;
+      this.surfaceList = [];
+      this.depthFrame = null;
       this.endCallback();
     });
   }
@@ -92,6 +108,8 @@ export class WebXRSession implements ARSession {
       } else {
         this.tracking = 'lost';
       }
+      this.readDepth(xrFrame, viewer);
+      this.readSurfaces(xrFrame, refSpace);
 
       if (this.hitSource) {
         this.surface = 'searching';
@@ -135,6 +153,58 @@ export class WebXRSession implements ARSession {
       anchor: this.hasSpawn ? this.spawn : null,
       cameraPosition: this.cameraPosition,
     };
+  }
+
+  /** Reads the phone's depth picture for this frame, if it offers one. */
+  private readDepth(xrFrame: XRFrame, viewer: XRViewerPose | undefined): void {
+    this.depthFrame = null;
+    const view = viewer?.views[0];
+    if (!this.depthEnabled || !view) return;
+    try {
+      const info = xrFrame.getDepthInformation?.(view);
+      const viewport = this.session?.renderState.baseLayer?.getViewport(view);
+      if (!info || !viewport) return;
+      this.depthFrame = {
+        width: info.width,
+        height: info.height,
+        data:
+          this.session?.depthDataFormat === 'float32' ? new Float32Array(info.data) : new Uint16Array(info.data),
+        rawValueToMeters: info.rawValueToMeters,
+        viewToDepth: info.normDepthBufferFromNormView.matrix,
+        viewWidth: viewport.width,
+        viewHeight: viewport.height,
+        centreMeters: info.getDepthInMeters(0.5, 0.5),
+      };
+    } catch {
+      this.depthFrame = null; // depth is a bonus; never let it break the frame
+    }
+  }
+
+  /** Collects the outlines of level surfaces (floor, table tops) the phone has found. */
+  private readSurfaces(xrFrame: XRFrame, refSpace: XRReferenceSpace): void {
+    if (this.surfaceAge++ % 6 !== 0) return; // a few times a second is plenty
+    const planes = xrFrame.detectedPlanes;
+    if (!planes) return;
+    const list: Vector3[][] = [];
+    const toWorld = new Matrix4();
+    for (const plane of planes) {
+      if (plane.orientation !== 'horizontal' || plane.polygon.length < 3) continue;
+      const pose = xrFrame.getPose(plane.planeSpace, refSpace);
+      if (!pose) continue;
+      toWorld.fromArray(pose.transform.matrix);
+      // Keep surfaces that face up (floors, table tops), not ones that face down (ceilings).
+      if (toWorld.elements[5] < 0.9) continue;
+      list.push(plane.polygon.map((p) => new Vector3(p.x, p.y, p.z).applyMatrix4(toWorld)));
+    }
+    this.surfaceList = list;
+  }
+
+  surfaces(): Vector3[][] {
+    return this.surfaceList;
+  }
+
+  depth(): DepthFrame | null {
+    return this.depthFrame;
   }
 
   placeAtReticle(): boolean {
@@ -185,6 +255,8 @@ export class WebXRSession implements ARSession {
       tracking: this.tracking,
       anchor: this.anchorStatus,
       overlay: this.overlayType,
+      extras: this.features,
+      surfaces: `${this.surfaceList.length} found`,
     };
   }
 

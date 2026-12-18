@@ -23,6 +23,22 @@ export interface ARFrameState {
   cameraPosition: Vector3;
 }
 
+/** A picture of how far away the real world is, for hiding the pet behind things. */
+export interface DepthFrame {
+  width: number;
+  height: number;
+  /** One value per pixel, row by row. Multiply by rawValueToMeters for metres; 0 means unknown. */
+  data: Uint16Array | Float32Array;
+  rawValueToMeters: number;
+  /** 4x4 matrix from a position in the view (0..1, origin top left) to a position in this picture. */
+  viewToDepth: ArrayLike<number>;
+  /** Size of the drawn view in pixels. */
+  viewWidth: number;
+  viewHeight: number;
+  /** Distance to whatever is in the middle of the view, for the diagnostics. */
+  centreMeters: number;
+}
+
 export interface ARSession {
   readonly mode: ARMode;
   /** Must be called from a tap, because browsers only grant camera access on a user gesture. */
@@ -31,6 +47,10 @@ export interface ARSession {
   update(xrFrame?: XRFrame): ARFrameState;
   /** Pins the spawn point to where the reticle is now. Call during a frame. Returns false if there is no reticle. */
   placeAtReticle(): boolean;
+  /** Outlines (in world space) of the level, upward-facing surfaces found so far. Empty if unknown. */
+  surfaces(): Vector3[][];
+  /** This frame's depth picture, or null if the device gives none. Only valid during the frame. */
+  depth(): DepthFrame | null;
   /** Forgets the spawn point. */
   clearAnchor(): void;
   /** The user tapped the world (not a button). The ray runs from the eye through the tapped point. */

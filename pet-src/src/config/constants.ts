@@ -15,6 +15,20 @@ export const TUNING = {
   /** Longest time step the brain accepts in one update (e.g. after a paused tab). */
   maxStep: 0.25,
 
+  // ---- Surfaces (full AR only: uses the floor, table tops and steps the phone has found) ----
+  /** Height differences up to this are just walked over. */
+  stepHeight: 0.04,
+  /** The pet can hop up onto things this much higher than where it stands. */
+  maxClimb: 0.3,
+  /** The pet will hop down at most this far (a table is about 0.75). */
+  maxDrop: 1.2,
+  /** How far forward a hop carries it. */
+  hopLength: 0.18,
+  /** It stops at an edge for this long before hopping. */
+  edgePause: 0.5,
+  /** Real things must be this much nearer than the pet (plus 4% of the distance) to hide it. */
+  occlusionTolerance: 0.07,
+
   // ---- Needs (each runs from 0 to 100, where 100 is fully satisfied) ----
   /** A brand new pet starts with these. */
   startingNeeds: { hunger: 50, energy: 90, fun: 60, affection: 60 },
