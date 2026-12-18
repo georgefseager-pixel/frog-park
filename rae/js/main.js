@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from 'three';
 import RAPIER from '../vendor/rapier.es.js';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
@@ -32,7 +32,7 @@ async function start() {
 
   const physics = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
   const world = createWorld(scene, RAPIER, physics);
-  const rae = new Rae();
+  const rae = await Rae.load('models/rae.glb', 0.7);
   scene.add(rae.group);
   const player = createPlayer(RAPIER, physics, rae);
   const input = createInput(canvas);
@@ -51,15 +51,15 @@ async function start() {
   let hintTime = 9;
 
   // ---- aim arc
-  const DOTS = 22;
-  const arc = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5a4e, transparent: true, opacity: 0.85 }), DOTS);
+  const DOTS = 28;
+  const arc = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5a4e, transparent: true, opacity: 0.85 }), DOTS);
   arc.frustumCulled = false; arc.visible = false; scene.add(arc);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a4e, transparent: true, opacity: 0.8 }));
   ring.visible = false; scene.add(ring);
   const m4 = new THREE.Matrix4(), v0 = new THREE.Vector3();
 
   // ---- camera
-  let camYaw = 0, camDist = 2.5, sinceDrag = 9;
+  let camYaw = 0, camDist = 2.4, sinceDrag = 9;
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
 
@@ -95,12 +95,16 @@ async function start() {
       if (Math.abs(d) < 2.4) camYaw += d * Math.min(1, 1.1 * dt);
     }
     const flying = player.mode === 'fling' || player.mode === 'tumble';
-    const wantDist = 2.5 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) - (player.mode === 'charge' ? 0.35 * player.charge : 0);
-    camDist += (wantDist - camDist) * Math.min(1, 3 * dt);
-    look.copy(player.pos); look.y += 0.35;
+    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.mode === 'charge' ? 1.1 * player.charge : 0);
+    camDist += (wantDist - camDist) * Math.min(1, 4 * dt);
+    look.copy(player.pos); look.y += 0.4;
+    if (player.mode === 'charge') {   // look up and ahead so the arc is in view
+      const c = player.charge;
+      look.y += 0.55 * c;
+    }
     if (!camReady) { camTarget.copy(look); }
     camTarget.lerp(look, Math.min(1, (flying ? 14 : 9) * dt));
-    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12), camTarget.z - Math.cos(camYaw) * camDist);
+    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12 + (player.mode === 'charge' ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
     if (!camReady) { camera.position.copy(camPos); camReady = true; }
     camera.position.lerp(camPos, Math.min(1, 16 * dt));
     camera.lookAt(camTarget);
@@ -115,7 +119,7 @@ async function start() {
       player.launchVelocity(camYaw, v0);
       let landed = false;
       for (let i = 0; i < DOTS; i++) {
-        const t = (i + 1) * 0.085;
+        const t = (i + 1) * 0.065;
         const x = player.pos.x + v0.x * t, y = player.pos.y + v0.y * t + 0.5 * GRAVITY * t * t, z = player.pos.z + v0.z * t;
         if (y < 0.05 && !landed) { landed = true; ring.position.set(x, 0.04, z); }
         m4.makeTranslation(x, landed ? -5 : y, z);

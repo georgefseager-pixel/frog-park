@@ -1,5 +1,5 @@
 // Rae's movement: walk, charge, fling, tumble, get up.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from 'three';
 
 // Feel knobs. Speeds in m/s, angles in radians.
 export const TUNE = {
@@ -12,7 +12,7 @@ export const TUNE = {
   elevDefault: 0.52, elevMin: 0.2, elevMax: 1.2,
   tapHop: 5.6,
   spin: 5,                // tumble speed in the air
-  radius: 0.17, halfHeight: 0.13,
+  radius: 0.21, halfHeight: 0.17,
   density: 300,
 };
 

@@ -1,5 +1,5 @@
 // Grey-box test yard: things to knock over while the feel gets tuned.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from 'three';
 
 export function createWorld(scene, RAPIER, physics) {
   const props = [];
