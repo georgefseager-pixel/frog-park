@@ -1,5 +1,5 @@
 'use strict';
-const SPIN_SHOTS = ['mint', 'snowball', 'bauble']; // round things thrown at you tumble as they fly; the rest point the way they're going
+const SPIN_SHOTS = ['mint', 'snowball', 'bauble', 'card']; // round things thrown at you tumble as they fly; the rest point the way they're going
 // Enemies: spawning (waves + events), chasing, crowding, taking damage and dying.
 // Also the small visual effects they make (damage numbers, death puffs).
 
@@ -54,6 +54,7 @@ const Enemies = {
       return;
     }
     e.dead = true;
+    if (e.flies > 0) { if (silent) e.flies = 0; else fliesMoveOn(e); } // the flies move on to the next baddie
     if (e.charm > 0) { if (e.charmMode === 'spirit' && !silent) loveSpirit(e); e.charm = 0; e.ally = false; }
     if (silent) return;
     G.kills++;
@@ -112,6 +113,12 @@ const Enemies = {
         if (pl.t <= 0) e.plaster = null;
         if (e.dead) continue;
       }
+      if (e.soggy > 0) e.soggy -= dt; // rained on / stepped on a lily pad (Friggle Fraggle's frog toys)
+      if (e.flies > 0) { // Fly Swarm: nibbled every half second (Plague of Flies: twice as often)
+        e.flies -= dt;
+        if ((e.fliesK -= dt) <= 0) { e.fliesK += e.fliesW.evo ? 0.25 : 0.5; Enemies.hit(e, e.fliesW.s.damage, e.fliesW, 0, 0, 0); }
+        if (e.dead) continue;
+      }
       const ox = e.x, oy = e.y; // to replay this frame's movement past any furniture
       if (e.def.ghost) { // Boogle fades out for a moment now and then
         if ((e.ghostT -= dt) <= 0) {
@@ -143,6 +150,9 @@ const Enemies = {
         let sp = e.speed;
         if (e.slowT > 0) { e.slowT -= dt; sp *= e.slowK; }  // asleep (Duvet Day) or tangled (Cat's Cradle)
         if (e.plaster && e.plaster.freeze) sp = 0;          // Plaster Cast
+        if (e.soggy > 0) sp *= 0.85;                        // soggy fur
+        if (e.flies > 0) sp *= 0.8;                         // swatting at flies
+        if (e.stunT > 0) { e.stunT -= dt; sp = 0; }         // Big Croak: dizzy
         if (e.def.skid) sp *= 0.3 + 1.5 * Math.max(0, Math.sin(G.time * 2.6 + e.phase)); // Duckle zooms across the wet floor in spurts
         if (e.def.wobble) { const s = Math.sin(G.time * 6 + e.phase) * 0.6; const ox = -dy * s, oy = dx * s; dx += ox; dy += oy; }
         if (e.def.spit && !e.def.boss && d < e.def.spit.range && (e.spits || 0) < 4) { // Mermiggle keeps her distance for a few spits, then closes in
@@ -154,6 +164,18 @@ const Enemies = {
           sp = this.bossMove(e, dt, dx, dy);
           if (e.def.boss === 'march' && e.charge <= 0) { // Rhubarb marches in straight lines
             if (Math.abs(p.x - e.x) > Math.abs(p.y - e.y)) { dx = Math.sign(p.x - e.x); dy = 0; } else { dx = 0; dy = Math.sign(p.y - e.y); }
+          }
+          if (e.def.boss === 'yell') { // Rae: stops, winds up, then RAE! (hurts the player if they're close)
+            const R = e.def.roar;
+            if (e.wind > 0) {
+              sp = 0; e.wind -= dt; e.bossT = Math.max(e.bossT, 1); // no charging mid-breath
+              if (e.wind <= 0) {
+                e.roarT = rand(R.every[0], R.every[1]);
+                G.fx.push({ kind: 'roar', x: e.x, y: e.y - e.r * 0.5, r: R.r, t: 0, life: 0.6 });
+                Sfx.yell(1.0, 4); shake = Math.max(shake, 9);
+                if (dist2(e.x, e.y, p.x, p.y) < R.r * R.r) Game.hurtPlayer(R.dmg);
+              }
+            } else if ((e.roarT = (e.roarT ?? 4) - dt) <= 0 && e.charge <= 0 && d < 520) { e.wind = R.wind; e.windMax = R.wind; }
           }
           if (e.def.boss === 'summon' && (e.callT = (e.callT ?? 4) - dt) <= 0) { // calls in backup (Friggle Fraggle's office staff, the Queen's bees...)
             e.callT = rand(6, 8);
@@ -435,6 +457,41 @@ const Enemies = {
         } else {
           ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r * 1.05, e.r * 0.45, 0.5, 0, TAU); ctx.ellipse(e.x, e.y - 2, e.r * 0.9, e.r * 0.5, -0.6, 0, TAU); ctx.stroke();
+        }
+      }
+      if (e.wind > 0) { // Rae taking a deep breath: a red warning ring shows how far the yell will reach
+        const R = d.roar, k = 1 - e.wind / e.windMax;
+        ctx.globalAlpha = 0.25 + 0.35 * k; ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, R.r, R.r * 0.85, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = 0.12 + 0.18 * k; ctx.fillStyle = '#ff3b3b';
+        ctx.beginPath(); ctx.ellipse(e.x, e.y, R.r * k, R.r * 0.85 * k, 0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      if (e.soggy > 0 || e.flies > 0 || e.stunT > 0) { // Friggle Fraggle's toys: drips, flies and dizzy stars
+        const a = d.art, top = (A && a.top !== undefined ? e.y + e.r * 0.8 - (a.footY - a.top) * a.scale : e.y - e.r * 1.3) - (d.elite ? 10 : 2);
+        if (e.soggy > 0) {
+          ctx.fillStyle = '#6fb3f2';
+          for (let j = 0; j < 3; j++) {
+            const q = (G.time * 1.6 + j * 0.33 + e.phase) % 1, dx = (j - 1) * e.r * 0.7;
+            ctx.globalAlpha = Math.min(1, e.soggy) * (1 - q);
+            ctx.beginPath(); ctx.ellipse(e.x + dx, top + 8 + q * (e.y - top), 1.6, 2.6, 0, 0, TAU); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (e.flies > 0) {
+          const fs = Sprites.proj.fly, fz = fs.size * 0.8;
+          for (let j = 0; j < 4; j++) {
+            const ang = G.time * (7 + j) + j * 1.6 + e.phase, rr = e.r * 0.6 + (j % 2) * 5;
+            ctx.drawImage(fs, e.x + Math.cos(ang) * rr - fz / 2, top + 4 + Math.sin(ang * 1.4) * 5 - fz / 2, fz, fz);
+          }
+        }
+        if (e.stunT > 0) {
+          ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#7a5a00'; ctx.lineWidth = 1;
+          for (let j = 0; j < 3; j++) {
+            const ang = G.time * 6 + j * TAU / 3, sx = e.x + Math.cos(ang) * e.r * 0.7, sy = top - 4 + Math.sin(ang) * 3;
+            ctx.beginPath(); for (let q = 0; q < 10; q++) { const rr = q % 2 ? 1.4 : 3.4, aa = q * Math.PI / 5 - Math.PI / 2; ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr); }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
         }
       }
       if (e.spook > 0) { // a moth flapping on its head and a panicky '!'

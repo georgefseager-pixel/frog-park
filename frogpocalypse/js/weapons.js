@@ -90,8 +90,37 @@ const Weapons = {
   },
   // ---------- effects / damage zones ----------
   updateFx(dt) {
+    const P = G.player;
     for (const f of G.fx) {
       f.t += dt;
+      if (f.kind === 'rain') { // Rain Cloud (Thunderstorm: follows him, and lightning strikes soggy baddies underneath)
+        if (f.follow) { const k = Math.min(1, dt * 2.5); f.x += (P.x + f.follow.ox - f.x) * k; f.y += (P.y + f.follow.oy - f.y) * k; }
+        if ((f.tick -= dt) <= 0) {
+          f.tick += 0.4;
+          G.grid.query(f.x, f.y, f.r + 50, e => {
+            if (e.ally || e.ghostOut || e.dead || dist2(f.x, f.y, e.x, e.y) > (f.r + e.r * 0.5) ** 2) return false;
+            soak(e, 4); Enemies.hit(e, f.w.s.damage, f.w, 0, 0, 0);
+            return false;
+          });
+        }
+        if (f.follow && (f.zapT -= dt) <= 0) {
+          f.zapT = 1.1;
+          const c = []; G.grid.query(f.x, f.y, f.r + 40, e => { if (!e.dead && !e.ally && !e.ghostOut && e.soggy > 0 && dist2(f.x, f.y, e.x, e.y) < (f.r + 20) ** 2) c.push(e); return false; });
+          if (c.length) { const e = pick(c); G.fx.push({ kind: 'zap', x: e.x, y: e.y, sx: f.x, sy: f.y - 70, t: 0, life: 0.25, seed: rand(0, 99) }); areaDamage(e.x, e.y, 26, f.w.s.damage * 4, f.w, 0.5); Sfx.zap(); }
+        }
+      } else if (f.kind === 'lily') { // Lily Pads (Water Garden: standing on one heals him)
+        if (f.heal && dist2(f.x, f.y, P.x, P.y) < f.r * f.r) P.hp = Math.min(P.maxHp, P.hp + f.heal * dt);
+        if ((f.tick -= dt) <= 0) {
+          f.tick += 0.5;
+          G.grid.query(f.x, f.y, f.r + 50, e => {
+            if (e.ally || e.ghostOut || e.dead || dist2(f.x, f.y, e.x, e.y) > (f.r + e.r * 0.6) ** 2) return false;
+            soak(e, 3);
+            const d = Math.hypot(e.x - f.x, e.y - f.y) || 1;
+            Enemies.hit(e, f.dmg, f.w, (e.x - f.x) / d, (e.y - f.y) / d);
+            return false;
+          });
+        }
+      }
       if (f.kind === 'pool') {
         if (f.heal && dist2(f.x, f.y, G.player.x, G.player.y) < f.r * f.r) { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + f.heal * dt); }
         f.tick -= dt;
@@ -123,6 +152,19 @@ const Weapons = {
       }
       ctx.globalAlpha = 1;
     }
+    for (const f of G.fx) {
+      if (f.kind === 'lily') { // a lily pad on the floor (a lotus flower on it in Water Garden)
+        const fade = Math.min(1, (f.life - f.t) / 0.5, f.t / 0.15), spr = Sprites.proj[f.heal ? 'lotus' : 'lily'], sz = f.r * 2.3;
+        ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = 'rgba(90,170,220,.35)';
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * 1.15, f.r * 0.9, 0, 0, TAU); ctx.fill();
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot + Math.sin(G.time * 1.5 + f.rot) * 0.08); ctx.scale(1, 0.82);
+        ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz); ctx.restore(); ctx.globalAlpha = 1;
+      } else if (f.kind === 'rain') { // the wet patch under a rain cloud
+        const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.2);
+        ctx.globalAlpha = 0.3 * fade; ctx.fillStyle = '#5aa0e6';
+        ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
     for (const w of G.weapons) if (w.id === 'aura') { // Cuddle Zone: a soft pink ring of hearts
       const p = G.player, r = auraRadius(w), pulse = 1 + Math.sin(G.time * 5) * 0.03;
       ctx.fillStyle = w.evo ? 'rgba(255,90,150,0.18)' : 'rgba(255,140,190,0.12)'; // Group Hug: deeper pink
@@ -142,6 +184,14 @@ const Weapons = {
         ctx.beginPath(); ctx.moveTo(p.trail[0], p.trail[1]);
         for (let j = 2; j < p.trail.length; j += 2) ctx.lineTo(p.trail[j], p.trail[j + 1] + Math.sin(j + G.time * 12) * 1.2);
         ctx.stroke();
+      }
+      if (p.swarm) { // Fly Swarm: a little cloud of flies buzzing about
+        const fs = Sprites.proj.fly, fz = fs.size;
+        for (let j = 0; j < 5; j++) {
+          const a = G.time * (9 + j) + j * 1.3, d = 3 + (j % 3) * 2.5;
+          ctx.drawImage(fs, p.x + Math.cos(a) * d - fz / 2, p.y + Math.sin(a * 1.3) * d - fz / 2, fz, fz);
+        }
+        continue;
       }
       const spr = Sprites.proj[p.spr];
       const sz = spr.size * (p.scale || 1);
@@ -188,6 +238,16 @@ const Weapons = {
         ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.1 + 0.75 * Math.sqrt(k)), 0, TAU); ctx.stroke();
         ctx.globalAlpha = 1;
+      } else if (f.kind === 'roar') { // boss Rae's yell: thick red shockwaves and a huge RAE!
+        for (let j = 0; j < 3; j++) {
+          const kk = Math.max(0, k - j * 0.12); if (kk <= 0) continue;
+          ctx.globalAlpha = 0.9 * (1 - kk); ctx.strokeStyle = j === 1 ? '#fff' : '#ff3b3b'; ctx.lineWidth = 10 * (1 - kk) + 1;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * Math.sqrt(kk), f.r * 0.85 * Math.sqrt(kk), 0, 0, TAU); ctx.stroke();
+        }
+        ctx.globalAlpha = Math.min(1, 2.5 * (1 - k)); ctx.font = `900 ${Math.round(40 + 18 * Math.min(1, k * 4))}px system-ui`; ctx.textAlign = 'center';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#3a0a0a'; ctx.fillStyle = '#ff5a4a';
+        ctx.strokeText('RAE!', f.x, f.y - 70 - k * 20); ctx.fillText('RAE!', f.x, f.y - 70 - k * 20);
+        ctx.globalAlpha = 1;
       } else if (f.kind === 'strike') { // a wishing star drops in, then bursts into little stars
         const fall = Math.min(1, k / 0.3), cx = f.sx + (f.x - f.sx) * fall, cy = f.sy + (f.y - f.sy) * fall;
         const spr = Sprites.proj.star;
@@ -229,6 +289,44 @@ const Weapons = {
         ctx.globalAlpha = 1 - k * k;
         ctx.save(); ctx.translate(f.x - sp, f.y - 6 + 30 * k * k); ctx.rotate(-0.6 * k); ctx.drawImage(L, -hz / 2, -hz / 2, hz, hz); ctx.restore();
         ctx.save(); ctx.translate(f.x + sp, f.y - 6 + 30 * k * k); ctx.rotate(0.6 * k); ctx.drawImage(R, -hz / 2, -hz / 2, hz, hz); ctx.restore();
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'tongue') { // shoots out and snaps back
+        const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55, tx = f.x + (f.ex - f.x) * out, ty = f.y + (f.ey - f.y) * out;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#a3364d'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.strokeStyle = '#ff7f98'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.fillStyle = '#ff7f98'; ctx.strokeStyle = '#a3364d'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(tx, ty, 6, 0, TAU); ctx.fill(); ctx.stroke();
+      } else if (f.kind === 'croak') { // green sound rings
+        for (let j = 0; j < (f.evo ? 3 : 2); j++) {
+          const kk = Math.max(0, k - j * 0.15); if (kk <= 0) continue;
+          ctx.globalAlpha = 0.85 * (1 - kk); ctx.strokeStyle = j ? '#d8f5a0' : '#5fbf3f'; ctx.lineWidth = (f.evo ? 7 : 5) * (1 - kk) + 1;
+          ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * Math.sqrt(kk), f.r * 0.85 * Math.sqrt(kk), 0, 0, TAU); ctx.stroke();
+        }
+        if (k < 0.6 && !f.quiet) {
+          ctx.globalAlpha = 1 - k / 0.6; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3;
+          ctx.strokeStyle = '#1e3a12'; ctx.fillStyle = '#b6f07a';
+          ctx.strokeText(f.evo ? 'CROOOAK!' : 'CROAK!', f.x, f.y - 46 - k * 16); ctx.fillText(f.evo ? 'CROOOAK!' : 'CROAK!', f.x, f.y - 46 - k * 16);
+        }
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'rain') { // a rain cloud with streaks of rain
+        const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.2), cy = f.y - 70, spr = Sprites.proj[f.follow ? 'storm' : 'cloud'], sz = f.r * 1.7;
+        ctx.globalAlpha = 0.75 * fade; ctx.strokeStyle = '#7fb6f0'; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let j = 0; j < 10; j++) {
+          const q = ((G.time * 2.2 + j * 0.37 + f.seed) % 1), rx = f.x + ((j * 0.61 + f.seed) % 1 - 0.5) * f.r * 1.4, ry = cy + 8 + q * 70;
+          ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 9);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = (f.follow ? 0.6 : 0.8) * fade; ctx.drawImage(spr, f.x - sz / 2 + Math.sin(G.time + f.seed) * 3, cy - sz / 2, sz, sz);
+        ctx.globalAlpha = 1;
+      } else if (f.kind === 'zap') { // Thunderstorm: a lightning bolt
+        ctx.globalAlpha = 1 - k; ctx.lineJoin = 'round';
+        for (const [col, lw] of [['#fff6a0', 6], ['#ffffff', 2.5]]) {
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(f.sx, f.sy);
+          for (let j = 1; j <= 5; j++) { const q = j / 5; ctx.lineTo(f.sx + (f.x - f.sx) * q + (j < 5 ? Math.sin(f.seed + j * 2.7) * 10 : 0), f.sy + (f.y - f.sy) * q); }
+          ctx.stroke();
+        }
         ctx.globalAlpha = 1;
       } else if (f.kind === 'boom') {
         ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#fff';
@@ -590,4 +688,193 @@ const TYPES = {
         onEnd: q => G.fx.push({ kind: 'pool', x: q.x, y: q.y, r: 42 * w.s.area, dmg: w.s.damage, w, tick: 0, t: 0, life: w.s.duration, seed: rand(0, 10), heal: w.evo ? w.evo.heal : 0 }) });
     },
   },
+
+  // ---------- Friggle Fraggle's frog toys ----------
+  tongue: { // licks everything in a line towards the nearest baddie
+    burstGap: 0.13,
+    fire(w) {
+      const t = nearestEnemies(w.s.amount + 2, tongueReach(w) + 20);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player, reach = tongueReach(w);
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead) t = nearestEnemies(1, reach + 20)[0];
+      if (!t) return;
+      const sx = p.x, sy = p.y - 10, l0 = Math.hypot(t.x - sx, t.y - sy) || 1, dx = (t.x - sx) / l0, dy = (t.y - sy) / l0;
+      const ex = sx + dx * reach, ey = sy + dy * reach, half = 10 * Math.sqrt(w.s.area);
+      G.fx.push({ kind: 'tongue', x: sx, y: sy, ex, ey, t: 0, life: 0.24 });
+      Sfx.lick();
+      G.grid.query((sx + ex) / 2, (sy + ey) / 2, reach / 2 + 50, e => {
+        if (e.ally || e.ghostOut || e.dead) return false;
+        const along = (e.x - sx) * dx + (e.y - sy) * dy, off = Math.abs((e.x - sx) * dy - (e.y - sy) * dx);
+        if (along < -e.r || along > reach + e.r || off > half + e.r) return false;
+        const snack = e.flies > 0;
+        Enemies.hit(e, w.s.damage * (e.soggy > 0 ? 1.5 : 1), w, dx, dy); // soggy: 50% harder
+        if (snack && G.time - (w.snackT || -9) > 0.3) { // a fly-covered snack: heals him
+          w.snackT = G.time; G.player.hp = Math.min(G.player.maxHp, G.player.hp + 2);
+          G.fx.push({ kind: 'word', text: 'Yum!', col: '#9be15d', x: e.x, y: e.y - e.r - 4, t: 0, life: 0.6 });
+        }
+        return false;
+      });
+      if (w.evo) for (const g of G.gems) { // Chameleon Tongue: slurps up the gems along it
+        const along = (g.x - sx) * dx + (g.y - sy) * dy;
+        if (along > 0 && along < reach && Math.abs((g.x - sx) * dy - (g.y - sy) * dx) < 26) { g.fly = true; g.sp = Math.max(g.sp, 300); }
+      }
+    },
+  },
+  croak: { // a shockwave round him; soggy baddies are stunned (Bullfrog Bellow: everyone, and an echo)
+    burstGap: 0.3,
+    fire(w) {
+      if (!nearestEnemies(1, croakRadius(w) + 30).length) return false;
+      w.burst = w.s.amount + (w.evo ? 1 : 0); w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player, r = croakRadius(w) * (i ? 0.85 : 1);
+      G.fx.push({ kind: 'croak', x: p.x, y: p.y - 6, r, t: 0, life: 0.42, evo: !!w.evo });
+      Sfx.croak(); shake = Math.max(shake, w.evo ? 3 : 1.5);
+      G.grid.query(p.x, p.y, r + 50, e => {
+        if (e.ally || e.ghostOut || e.dead) return false;
+        const d2 = dist2(p.x, p.y, e.x, e.y), rr = r + e.r * 0.5;
+        if (d2 > rr * rr) return false;
+        const wet = e.soggy > 0, d = Math.sqrt(d2) || 1;
+        Enemies.hit(e, w.s.damage, w, (e.x - p.x) / d, (e.y - p.y) / d);
+        if (wet || w.evo) stunFrog(e, w.s.duration);
+        return false;
+      });
+    },
+  },
+  rain: { // little rain clouds over the crowd: drizzle damage, and everything under them goes soggy
+    burstGap: 0.18,
+    fire(w) {
+      const t = nearestEnemies(10, 340);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w, i) {
+      const p = G.player, t = w.targets[i % w.targets.length], ok = t && !t.dead;
+      const x = ok ? t.x + rand(-20, 20) : p.x + rand(-140, 140), y = ok ? t.y + rand(-20, 20) : p.y + rand(-140, 140);
+      G.fx.push({ kind: 'rain', x, y, r: 50 * w.s.area, w, tick: 0.1, zapT: 0.6, t: 0, life: w.s.duration, seed: rand(0, 10),
+        follow: w.evo ? { ox: x - p.x, oy: y - p.y } : null });
+    },
+  },
+  flies: { // a swarm buzzes off to pester the nearest baddie that hasn't got flies yet
+    burstGap: 0.15,
+    fire(w) {
+      const t = nearestEnemies(12, 400).filter(e => !(e.flies > 0) && !e.straight);
+      if (!t.length) return false;
+      w.targets = t; w.burst = w.s.amount; w.burstT = 0; Sfx.buzz();
+    },
+    shot(w, i) {
+      const p = G.player;
+      let t = w.targets[i % w.targets.length];
+      if (!t || t.dead || t.flies > 0) t = nearestEnemies(12, 440).find(e => !(e.flies > 0) && !e.straight);
+      if (!t) return;
+      const sp = 250 * w.s.speed, a0 = Math.atan2(t.y - p.y, t.x - p.x) + rand(-0.8, 0.8);
+      Weapons.spawnProj({ w, spr: 'fly', swarm: true, x: p.x, y: p.y - 10, vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, r: 9 * w.s.area,
+        dmg: w.s.damage, pierce: 1, life: 2.4, target: t,
+        update(q, dt) {
+          if (!q.target || q.target.dead || q.target.flies > 0) q.target = nearestEnemies(6, 320).find(e => !(e.flies > 0) && !e.straight) || q.target;
+          const T = q.target; if (!T || T.dead) return;
+          const tx = T.x - q.x, ty = T.y - q.y, l = Math.hypot(tx, ty) || 1, k = Math.min(1, dt * 5);
+          q.vx += (tx / l * sp - q.vx) * k; q.vy += (ty / l * sp - q.vy) * k;
+        },
+        onHit: e => pester(e, w, w.s.duration) });
+    },
+  },
+  tadpole: { // wriggly tadpoles home in on baddies, and swim straight through soggy ones
+    burstGap: 0.08,
+    fire(w) {
+      if (!nearestEnemies(1, 440).length) return false;
+      w.burst = w.s.amount; w.burstT = 0;
+    },
+    shot(w) { const p = G.player; launchTadpole(w, p.x, p.y, rand(0, TAU), 0); },
+  },
+  lily: { // lily pads left behind him: a nip, a bounce and soggy feet for anything that steps on one
+    fire(w) {
+      const p = G.player;
+      for (let i = 0; i < w.s.amount; i++) {
+        const a = rand(0, TAU), d = i ? rand(26, 46) * w.s.area : 0;
+        G.fx.push({ kind: 'lily', x: p.x - p.faceX * 16 + Math.cos(a) * d, y: p.y + 8 - p.faceY * 16 + Math.sin(a) * d, r: 24 * w.s.area,
+          w, dmg: w.s.damage, tick: 0.05, t: 0, life: w.s.duration, rot: rand(0, TAU), heal: w.evo ? w.evo.heal : 0 });
+      }
+    },
+  },
+  briefcase: { // flung out and back like a boomerang, hitting on the way out and again on the way back
+    burstGap: 0.22,
+    fire(w) {
+      w.burst = w.s.amount; w.burstT = 0;
+      const t = nearestEnemies(1, 420)[0], p = G.player;
+      w.angle = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.faceY, p.faceX);
+    },
+    shot(w, i) {
+      const p = G.player, a = w.angle + (i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.7 : 0);
+      const R = 200 * w.s.area, sp = 460 * w.s.speed;
+      Weapons.spawnProj({ w, spr: 'briefcase', x: p.x, y: p.y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 13 * w.s.area, scale: w.s.area,
+        spin: 11, dmg: w.s.damage, pierce: 999, life: 4, ox: p.x, oy: p.y, back: false, paperT: 0,
+        update(q, dt) {
+          if (!q.back) {
+            if (dist2(q.x, q.y, q.ox, q.oy) >= R * R) { q.back = true; q.hits = []; } // hits everything again on the way back
+          } else {
+            const pl = G.player, dx = pl.x - q.x, dy = pl.y - q.y, l = Math.hypot(dx, dy) || 1;
+            q.vx = dx / l * sp; q.vy = dy / l * sp;
+            if (l < 20) q.life = 0;
+          }
+          if (w.evo && (q.paperT -= dt) <= 0) { // Hostile Takeover: paperwork everywhere
+            q.paperT = 0.11;
+            Weapons.spawnProj({ w, spr: 'paper', x: q.x, y: q.y, vx: rand(-70, 70), vy: rand(-70, 70), spin: rand(-6, 6), r: 8,
+              dmg: w.s.damage * 0.3, pierce: 1, life: 0.9 });
+          }
+        },
+        onHit(e) { // a soggy baddie skids off twice as far
+          if (e.soggy > 0 && !e.straight) { const k = e.def.kb ?? 1, l = Math.hypot(this.vx, this.vy) || 1; e.kx += this.vx / l * 260 * k * w.s.knockback; e.ky += this.vy / l * 260 * k * w.s.knockback; }
+        } });
+    },
+  },
 };
+
+// ---------- the frog toys' helpers ----------
+// Soggy (e.soggy seconds left): rained on or stepped on a lily pad. Drips, moves 15% slower, and the other frog toys love it.
+const soak = (e, t) => { if (!e.dead && !e.def.shy) e.soggy = Math.max(e.soggy || 0, t); };
+const stunFrog = (e, t) => { if (!e.dead && !e.def.boss && !e.def.shy) e.stunT = Math.max(e.stunT || 0, t); }; // dizzy stars, can't move
+const tongueReach = w => 145 * w.s.area * (w.evo ? 1.5 : 1);
+const croakRadius = w => 95 * w.s.area;
+// Fly Swarm: a pestered baddie (e.flies seconds left) is nibbled every half second and moves 20% slower
+function pester(e, w, t) {
+  if (e.dead || e.def.shy) return;
+  if (!(e.flies > 0)) e.fliesK = 0.25;
+  e.flies = Math.max(e.flies || 0, t); e.fliesW = w;
+}
+// ...and when it falls, the flies move on to the nearest baddie that hasn't got any (Plague of Flies: two of them)
+function fliesMoveOn(e) {
+  const w = e.fliesW, left = e.flies; e.flies = 0;
+  if (!w || !(left > 0) || !G.weapons.includes(w)) return;
+  const near = [];
+  G.grid.query(e.x, e.y, 180, o => { if (o !== e && !o.dead && !o.ally && !o.straight && !(o.flies > 0) && !o.def.shy) near.push(o); return false; });
+  near.sort((a, b) => dist2(e.x, e.y, a.x, a.y) - dist2(e.x, e.y, b.x, b.y));
+  for (const o of near.slice(0, w.evo ? 2 : 1)) {
+    const dx = o.x - e.x, dy = o.y - e.y, l = Math.hypot(dx, dy) || 1, T = Math.min(0.6, l / 300);
+    Weapons.spawnProj({ w, spr: 'fly', swarm: true, x: e.x, y: e.y - 8, vx: dx / T, vy: dy / T, r: 6, life: T, noHit: true,
+      onEnd: () => pester(o, w, Math.max(2, left)) });
+  }
+}
+function launchTadpole(w, x, y, a0, gen) {
+  const sp = 270 * w.s.speed;
+  Weapons.spawnProj({ w, spr: 'tadpole', x, y, vx: Math.cos(a0) * sp, vy: Math.sin(a0) * sp, r: 7 * w.s.area, scale: w.s.area * (gen ? 0.7 : 1),
+    faceVel: true, wig: rand(0, 6), dmg: w.s.damage * (gen ? 0.6 : 1), pierce: w.s.pierce, life: w.s.duration * (gen ? 0.6 : 1), target: null,
+    update(q, dt) {
+      if (!q.target || q.target.dead) q.target = nearestEnemies(1, 380)[0];
+      q.wig += dt * 13;
+      let dx = -q.vy / sp * Math.sin(q.wig) * 0.7, dy = q.vx / sp * Math.sin(q.wig) * 0.7; // wiggle side to side
+      const T = q.target;
+      if (T) { const tx = T.x - q.x, ty = T.y - q.y, l = Math.hypot(tx, ty) || 1; dx += tx / l * 2; dy += ty / l * 2; }
+      else { dx += q.vx / sp * 2; dy += q.vy / sp * 2; }
+      const k = Math.min(1, dt * 5), l = Math.hypot(dx, dy) || 1;
+      q.vx += (dx / l * sp - q.vx) * k; q.vy += (dy / l * sp - q.vy) * k;
+    },
+    onHit(e) {
+      if (e.soggy > 0) { this.pierce++; this.target = null; } // swims straight through a soggy baddie
+      if (w.evo && !gen) for (let k = 0; k < 2; k++) launchTadpole(w, e.x, e.y, rand(0, TAU), 1); // Frogspawn: hatches two more
+    } });
+}

@@ -10,7 +10,7 @@ const World = {
   floors: {}, decor: {}, props: {}, fade: new Map(), cache: new Map(), near: [],
 
   build() {
-    for (const id of ['grass', 'house', 'kitchen', 'bath', 'grave', 'snow']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
+    for (const id of ['grass', 'house', 'kitchen', 'bath', 'grave', 'snow', 'veg']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
     this.decor = {
       house: [rugOval('#b5523b', '#e8c07a'), rugRect('#3f5f8f', '#d9c48a', '#a33b3b'), rugOval('#6d8f5a', '#efe2b8'), rugRect('#8a3f6a', '#f0d9a8', '#3b6b8a')],
       grass: [flowerBed(), steppingStones(), flowerBed(1)],
@@ -18,6 +18,7 @@ const World = {
       bath: [bathMat('#f6b3cf'), bathMat('#9fd8f0'), puddle()],
       graveyard: [graveMound(), leafPile(), graveMound(1), mistPatch()],
       xmas: [snowAngel(), sledgeTracks(), hollySprig(), iceRink()],
+      rabbit: [carrotRow(), bunnyTracks(), carrotRow(1), seedlings()],
     };
     this.images = {};
     for (const sid in STAGES) for (const p of STAGES[sid].props.concat(STAGES[sid].bits || [])) {
@@ -91,6 +92,24 @@ const World = {
       }
       for (let i = 0; i < 26; i++) { g.fillStyle = rnd() < 0.5 ? '#ffffff' : '#bcd3f0'; g.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 1.5, 1.5); } // glitter
       if (v === 2) for (let i = 0; i < 3; i++) { g.fillStyle = '#6b6f62'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 3 + rnd() * 2, 2, 0, 0, TAU); g.fill(); } // a pebble poking through
+    } else if (kind === 'veg') { // a vegetable patch: dug-over soil in rows, with grassy paths and little weeds
+      g.fillStyle = '#5a3e26'; g.fillRect(0, 0, S, S);
+      const R = 64; // one furrow every 64 units, so the rows line up across tiles
+      for (let r = 0; r < S / R; r++) {
+        g.fillStyle = '#4a321e'; g.fillRect(0, r * R + 40, S, 10); // the furrow
+        g.fillStyle = 'rgba(255,220,170,.06)'; g.fillRect(0, r * R + 34, S, 5); // the ridge catches the light
+        g.fillStyle = '#4f6e34'; g.fillRect(0, r * R + 54, S, 10); // a grassy path between beds
+        g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, r * R + 54, S, 1.5);
+      }
+      seed = 800 + v * 977;
+      for (let i = 0; i < 60; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,.12)' : 'rgba(255,230,190,.07)'; g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 3, 1.5 + rnd() * 2); } // clods of earth
+      g.strokeStyle = '#6b9a42'; g.lineWidth = 1.5;
+      for (let i = 0; i < 10 + v * 6; i++) { // little weeds and sprouts
+        const x = rnd() * S, y = rnd() * S;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - 3, y - 4); g.moveTo(x, y); g.lineTo(x + 3, y - 5); g.stroke();
+      }
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#7a7466'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 2.5 + rnd() * 2, 1.8 + rnd(), 0, 0, TAU); g.fill(); } // pebbles
+      if (v === 2) for (let i = 0; i < 4; i++) { g.fillStyle = '#e88a2a'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 4, 1.6, rnd() * 3, 0, TAU); g.fill(); } // nibbled carrot ends
     } else if (kind === 'grave') { // long grass at night, dead leaves, little stones
       g.fillStyle = '#26361f'; g.fillRect(0, 0, S, S);
       for (let i = 0; i < 14; i++) { // shared patches (wrapped), so neighbouring tiles join up
@@ -407,6 +426,40 @@ function leafPile() {
       const a = r() * TAU, d = Math.sqrt(r()), x = Math.cos(a) * d * 90, y = Math.sin(a) * d * 52;
       g.fillStyle = cols[Math.floor(r() * cols.length)]; g.beginPath(); g.ellipse(x, y, 5 + r() * 3, 2.5 + r() * 1.5, r() * 3, 0, TAU); g.fill();
     }
+  });
+}
+// ---- Rabbitpocalypse ----
+function carrotRow(alt) { // a row of carrot tops poking out of the soil (some already pulled up)
+  return decorCanvas(300, 90, g => {
+    g.fillStyle = 'rgba(40,24,12,.35)'; g.beginPath(); g.ellipse(0, 8, 140, 18, 0, 0, TAU); g.fill(); // a dug ridge
+    for (let i = 0; i < 7; i++) {
+      const x = -120 + i * 40, gone = alt ? i % 3 === 1 : i === 4;
+      if (gone) { g.fillStyle = 'rgba(30,18,8,.6)'; g.beginPath(); g.ellipse(x, 8, 7, 4, 0, 0, TAU); g.fill(); continue; } // a hole: a bunny got it
+      g.fillStyle = '#e8822a'; g.beginPath(); g.ellipse(x, 8, 6, 4, 0, 0, TAU); g.fill(); // the carrot's shoulder
+      g.strokeStyle = '#4f8a2e'; g.lineWidth = 3; g.lineCap = 'round';
+      for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(x, 5); g.lineTo(x + Math.sin(a) * 14, 5 - Math.cos(a) * 20); g.stroke(); }
+    }
+  });
+}
+function bunnyTracks() { // paw prints hopping across the beds: two long back feet, two little front ones
+  return decorCanvas(320, 110, g => {
+    g.fillStyle = 'rgba(30,18,8,.35)';
+    for (let i = 0; i < 6; i++) {
+      const x = -140 + i * 54, y = Math.sin(i * 1.3) * 14;
+      for (const o of [-6, 6]) { g.beginPath(); g.ellipse(x + 10, y + o, 7, 3, 0, 0, TAU); g.fill(); } // back feet
+      g.beginPath(); g.arc(x - 6, y - 2, 2.6, 0, TAU); g.fill(); g.beginPath(); g.arc(x - 12, y + 2, 2.6, 0, TAU); g.fill(); // front feet
+    }
+  });
+}
+function seedlings() { // a neat little bed of seedlings with a marker stick
+  return decorCanvas(180, 110, g => {
+    g.fillStyle = 'rgba(40,24,12,.4)'; g.fillRect(-80, -36, 160, 72);
+    g.fillStyle = '#7fb84a';
+    for (let y = -24; y <= 24; y += 16) for (let x = -66; x <= 66; x += 22) {
+      g.beginPath(); g.ellipse(x - 3, y, 4, 2, -0.6, 0, TAU); g.fill(); g.beginPath(); g.ellipse(x + 3, y, 4, 2, 0.6, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#c8a46a'; g.fillRect(70, -50, 4, 30); g.fillStyle = '#f4e8c8'; g.fillRect(64, -58, 16, 10); // seed-packet marker
+    g.fillStyle = '#e8822a'; g.fillRect(68, -55, 8, 4);
   });
 }
 // ---- Christmas Eve ----
