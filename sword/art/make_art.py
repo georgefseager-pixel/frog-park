@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the sword game's art from the prompts in STYLE.md.
 
-  python3 make_art.py concept rae|grunt|brute [variant]   concept image  -> concepts/<name>[-variant].png
+  python3 make_art.py concept rae|grunt|brute|boss [variant]   concept image  -> concepts/<name>[-variant].png
   python3 make_art.py model rae|grunt|brute [concept.png] 3D model       -> ../models/<name>.glb
   python3 make_art.py remesh rae|grunt|brute              fewer triangles + smaller textures (run after model)
   python3 make_art.py texture flesh                       flesh texture  -> ../textures/flesh.jpg
@@ -14,7 +14,7 @@ import base64, json, os, re, sys, time, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
 def block(heading):
@@ -52,8 +52,9 @@ def concept(name, variant=''):
     style, subject = block('## Style block'), block('### ' + SUBJECTS[name])
     prompt = style + '\n\n' + subject
     auth = {'Authorization': 'Bearer ' + openai_key()}
-    if name == 'rae':
-        refs = sorted(os.path.join(REF, f) for f in os.listdir(REF) if f.endswith('.png'))
+    # subjects drawn from photos: reference/<name>-*.png (kept out of git: see .gitignore)
+    refs = sorted(os.path.join(REF, f) for f in os.listdir(REF) if f.startswith(name + '-') and f.endswith('.png')) if os.path.isdir(REF) else []
+    if refs:
         body, ctype = multipart({'model': 'gpt-image-2', 'prompt': prompt, 'size': '1024x1024', 'quality': 'high'}, [('image[]', r) for r in refs])
         res = http('https://api.openai.com/v1/images/edits', body, {**auth, 'Content-Type': ctype})
     else:
@@ -82,7 +83,7 @@ SETTINGS = {'ai_model': 'latest', 'should_texture': True, 'enable_pbr': False, '
 def model(name, src=None):
     src = src or os.path.join(HERE, 'concepts', name + '.png')
     body = {**SETTINGS, 'image_url': 'data:image/png;base64,' + base64.b64encode(open(src, 'rb').read()).decode()}
-    if name == 'rae': body['pose_mode'] = 'a-pose'
+    if name in ('rae', 'boss'): body['pose_mode'] = 'a-pose'
     auth = {'Authorization': 'Bearer ' + meshy_key()}
     task = json.loads(http(MESHY, json.dumps(body).encode(), {**auth, 'Content-Type': 'application/json'}))['result']
     print('meshy task', task, flush=True)
@@ -100,7 +101,7 @@ def model(name, src=None):
     print(out)
 
 
-POLYCOUNT = {'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):

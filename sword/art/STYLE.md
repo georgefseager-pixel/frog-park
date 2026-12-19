@@ -46,6 +46,20 @@ The shirt text is simplified on purpose (one word plus the cross): long text tur
 > frown, two big round eyes on top of the head with heavy brows. Skin is one even mid-green colour
 > with a few darker green round warts on the back, belly a pale cream oval. No clothes. Facing forward.
 
+### Boss frog (the base for every boss)
+Made from a photo of a real stuffed frog (a Build-A-Bear style plush): the concept step is an image
+edit with the photo as reference. Every boss starts as this model, then gets its own colour, props
+and size in code. Later bosses can be made the same way from photos of other stuffed frogs.
+
+> The character is a big stuffed frog boss, made to look like the plush toy in the reference photo but
+> restyled into the style above: keep the plush's proportions. A very large wide round head, as wide as
+> the shoulders, with two small round eye bumps sitting on the top corners of the head and small black
+> button eyes on them. Two little oval nostrils, a long thin smiling mouth line right across the face.
+> An upright teddy-bear body (it stands like a bear, not crouched like a real frog): a soft pear-shaped
+> torso, short chunky arms held slightly out from the body, short legs ending in big flat round paddle
+> feet that point forward. Skin is one even mid-green colour all over, no belly patch, no clothes.
+> Relaxed A-pose, facing forward.
+
 Enemies are made in **mid-green on purpose**: the game recolours them in code by shifting the hue of the
 green (pink, blue, purple, gold frogs, ...), and adds hats, crowns and props in code. Keep everything
 that must not change colour (eyes, belly, mouth) unsaturated.
@@ -62,7 +76,7 @@ Not a model: a square seamless texture made straight with `gpt-image-2`.
 ## Meshy settings (same for every model)
 - Image-to-3D, latest model, textured, no PBR maps (flat, matte look), symmetry on.
 - Triangle mesh around 20k faces: plenty for a phone, keeps the soft round shapes.
-- Rae: A-pose. Frogs: as designed.
+- Rae and the boss frog: A-pose. Other frogs: as designed.
 
 The prompts, settings and the outputs live next to this file: `make_art.py` makes everything again
 (it needs the OpenAI and Meshy services connected), concept images go in `art/concepts/`, models in `models/`.

@@ -3,6 +3,7 @@
 // props made here. AI sets e.mvx / e.mvz (the speed it wants to move at); the game does the moving.
 import * as THREE from 'three';
 import { makeFrog } from './frogs.js';
+import { BossFrog, BOSS_HEAD_TOP } from './bossfrog.js';
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
@@ -52,6 +53,15 @@ function barrel(g, r, y) {
   add(g, new THREE.TorusGeometry(r * 0.21, r * 0.06, 6, 14), M(0xffd23f, { metalness: 0.5 }), 0, y, r * 1.25);
 }
 const look = (h, sy = 1) => ({ capY: h * 0.5, sy });
+// A boss: the rigged stuffed frog, standing 2r tall (its arms reach out to its hit radius).
+// Props go on b.head, in model units (the frog is 1.1 tall there); BOSS_HEAD_TOP is the top of its head.
+function bossFrog(g, e, r, colour) {
+  const b = new BossFrog('boss', 2 * r, COLOURS[colour]);
+  g.add(b.group); e.anim = b;
+  return b;
+}
+// what a boss's AI asks its body to do this frame (BossFrog.update reads these)
+const pose = (e, o = {}) => { e.armsUp = o.up || 0; e.armsFwd = o.fwd || 0; e.crouch = o.crouch || 0; e.dizzy = o.dizzy || 0; };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const angTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -125,25 +135,27 @@ export const TYPES = {
     } },
 
   // ------------------------------------------------------------ bosses
-  king: { name: 'King Toad', boss: true, hp: 210, r: 1.05, speed: 0, heavy: true,
-    build(g, r) { const h = frog(g, 'brute', r, 'gold'); crown(g, r * 0.3, h * 1.0, -r * 0.28); return look(h); },
+  king: { name: 'King Croak', boss: true, hp: 210, r: 1.05, speed: 0, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'gold'); crown(b.head, 0.13, BOSS_HEAD_TOP - 0.02, -0.03); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0;
       const mad = e.hp < e.maxHp / 2;
       if (e.state === 'jump') {
+        pose(e, { up: 1 });
         if (leap(e, dt, G, mad ? 0.55 : 0.7, 2.2)) {
           e.state = 'sit'; e.n = (e.n || 0) + 1; e.sq = -0.5; G.fx.shake = 0.5; G.fx.ring(e.x, e.z, 2.2, 0xffd23f); G.fx.sfx.pop();
           ringShot(e, G, (mad ? 12 : 9) + G.floorNum, 3.6, Math.random() * 6);
           e.t = e.n % 3 === 0 ? 1.8 : mad ? 0.55 : 0.85;
           if (e.n % 3 === 0 && G.enemies.length < 6) for (const s of [-1, 1]) G.spawn('wobble', e.x + s * 1.4, e.z + 0.5, { quick: true });
         }
-      } else { e.t -= dt; e.face = angTo(e, G.p); e.jit = e.t < 0.3 ? 0.5 : 0; if (e.t <= 0) { e.state = 'jump'; e.jit = 0; startLeap(e, G, 5); } }
+      } else { e.t -= dt; pose(e, { crouch: e.t < 0.35 ? 1 : 0 }); e.face = angTo(e, G.p); e.jit = e.t < 0.3 ? 0.5 : 0; if (e.t <= 0) { e.state = 'jump'; e.jit = 0; startLeap(e, G, 5); } }
     } },
-  sir: { name: 'General Croak', boss: true, hp: 190, r: 0.95, speed: 10, heavy: true,
-    build(g, r, e) { e.key = new THREE.Object3D(); const h = frog(g, 'brute', r, 'crimson'); helmet(g, r * 0.36, h * 0.9, -r * 0.3); return look(h); },
+  sir: { name: 'General Hop', boss: true, hp: 190, r: 0.95, speed: 10, heavy: true,
+    build(g, r, e) { e.key = new THREE.Object3D(); const b = bossFrog(g, e, r, 'crimson'); helmet(b.head, 0.13, BOSS_HEAD_TOP - 0.06, -0.03); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt; e.key.rotation.y += dt * (e.state === 'charge' ? 25 : 8);
       const mad = e.hp < e.maxHp / 2;
+      pose(e, { fwd: e.state === 'charge' ? 0.7 : e.state === 'fan' && e.t > 0.42 ? 1 : 0, crouch: e.state === 'aim' ? 0.7 : 0, dizzy: e.state === 'stun' ? 1 : 0 });
       if (e.state === 'charge') {
         go(e, e.dir, e.speed * (mad ? 1.25 : 1));
         if (e.hitX || e.hitZ) { e.state = 'stun'; e.t = 0.7; e.n++; G.fx.shake = 0.6; G.fx.sfx.pop(); e.sq = -0.4; ringShot(e, G, 8 + G.floorNum, 4, Math.random() * 6); }
@@ -162,13 +174,15 @@ export const TYPES = {
       // she rolls up into a ball: the frog hangs inside a group that spins about her middle
       const ball = new THREE.Group(); g.add(ball); e.ball = ball;
       const inner = new THREE.Group(); ball.add(inner);
-      const h = frog(inner, 'grunt', r, 'rose'); bow(inner, r, h * 0.92, -r * 0.1);
+      const b = bossFrog(inner, e, r, 'rose'); bow(b.head, 0.3, BOSS_HEAD_TOP - 0.02, 0);
+      const h = 2 * r;
       ball.position.y = h / 2; inner.position.y = -h / 2;
       return look(h);
     },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
       const mad = e.hp < e.maxHp / 2;
+      pose(e, { up: e.state === 'roll' ? 1 : e.state === 'spiral' || !e.state ? 0.45 : 0, fwd: e.state === 'burst' && e.t > 0.35 ? 1 : 0 });
       if (e.state === 'roll') {
         if (!e.dx) { e.dx = Math.random() < 0.5 ? -1 : 1; e.dz = Math.random() < 0.5 ? -1 : 1; }
         if (e.hitX) { e.dx = -e.dx; G.fx.shake = 0.25; } if (e.hitZ) { e.dz = -e.dz; G.fx.shake = 0.25; }

@@ -1,0 +1,109 @@
+// The boss frog: the stuffed frog every boss is made from (models/boss.glb, made from a photo of a
+// real plush, see art/STYLE.md). It is rigged in code like Rae, so a boss can waddle, wave its arms,
+// crouch and wobble its head. Each boss is this frog in its own colour, size and props.
+// Later boss frogs from other plushes: add a model, measure its joints into a JOINTS entry.
+import * as THREE from 'three';
+import { frogModel, texture } from './frogs.js';
+import { autoSkin } from './rig.js';
+
+// Measured on the model scaled to 1.1 tall, feet on y = 0, centred. Model faces +Z.
+const JOINTS = {
+  boss: {
+    hips: [0, 0.22, -0.03], chest: [0, 0.48, -0.02], neck: [0, 0.57, 0], headA: [0, 0.7, 0], headB: [0, 0.97, 0],
+    shoulder: [0.21, 0.5, 0], hand: [0.48, 0.29, 0.02], hip: [0.13, 0.22, 0], foot: [0.17, 0.05, 0.02],
+    headC: [0, 0.83, 0], headR: [0.33, 0.26, 0.28], torsoR: 0.2, headSegR: 0.3, armR: 0.075, legR: 0.11,
+    top: 0.52,   // top of the head, above the neck: where hats go
+  },
+};
+export const BOSS_HEAD_TOP = JOINTS.boss.top;
+const vec = (a, sx = 1) => new THREE.Vector3(a[0] * sx, a[1], a[2]);
+const geoCache = {};
+
+// The skinned geometry is the same for every boss of a kind: make it once.
+function rigged(kind) {
+  if (geoCache[kind]) return geoCache[kind];
+  const J = JOINTS[kind], M = frogModel(kind);
+  const geo = M.geo.clone();
+  const k = 1.1 / M.height; geo.scale(k, k, k);
+  geo.userData.shared = true;
+  const segs = [];
+  // bone indices: 0 torso, 1 head, 2/3 arms, 4/5 legs
+  segs.push({ bone: 0, part: 'torso', a: vec(J.hips), b: vec(J.chest), r: J.torsoR });
+  segs.push({ bone: 1, part: 'head', a: vec(J.headA), b: vec(J.headB), r: J.headSegR });
+  [-1, 1].forEach((sx, i) => segs.push({ bone: 2 + i, part: sx < 0 ? 'armL' : 'armR', a: vec(J.shoulder, sx), b: vec(J.hand, sx), r: J.armR }));
+  [-1, 1].forEach((sx, i) => segs.push({ bone: 4 + i, part: sx < 0 ? 'legL' : 'legR', a: vec(J.hip, sx), b: vec(J.foot, sx), r: J.legR }));
+  autoSkin(geo, segs, 1, J.headC, J.headR);
+  return geoCache[kind] = geo;
+}
+
+export class BossFrog {
+  // height: how tall it stands in the game. colour: as for the other frogs.
+  constructor(kind, height, colour) {
+    const J = this.J = JOINTS[kind], M = frogModel(kind);
+    this.group = new THREE.Group();
+    this.group.scale.setScalar(height / 1.1);
+    const bone = (at, parent, parentAt) => { const b = new THREE.Bone(); b.position.copy(vec(at)); if (parentAt) b.position.sub(vec(parentAt)); parent.add(b); return b; };
+    this.torso = bone(J.hips, this.group);
+    this.head = bone(J.neck, this.torso, J.hips);
+    this.limbs = [];
+    for (const sx of [-1, 1]) {
+      const p = new THREE.Bone(); p.position.copy(vec(J.shoulder, sx)).sub(vec(J.hips)); this.torso.add(p);
+      this.limbs.push({ kind: 'arm', sx, pivot: p, bind: vec(J.hand, sx).sub(vec(J.shoulder, sx)).normalize() });
+    }
+    for (const sx of [-1, 1]) {
+      const p = new THREE.Bone(); p.position.copy(vec(J.hip, sx)); this.group.add(p);
+      this.limbs.push({ kind: 'leg', sx, pivot: p, bind: vec(J.foot, sx).sub(vec(J.hip, sx)).normalize() });
+    }
+    const bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot)];
+    const mat = new THREE.MeshStandardMaterial({ map: texture(kind, colour), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
+    this.mesh = new THREE.SkinnedMesh(rigged(kind), mat);
+    this.mesh.castShadow = true; this.mesh.frustumCulled = false;
+    this.group.add(this.mesh);
+    this.group.updateMatrixWorld(true);
+    this.mesh.bind(new THREE.Skeleton(bones));
+    this.phase = Math.random() * 6; this.t = 0;
+    this._tg = new THREE.Vector3(); this._q = new THREE.Quaternion();
+  }
+
+  // e: the boss. Reads how fast it moves and the pose its AI asks for:
+  // e.armsUp (0..1, arms raised), e.armsFwd (0..1, arms thrown forward), e.crouch (0..1), e.dizzy (0..1).
+  update(dt, e) {
+    this.t += dt;
+    const speed = e.air ? 0 : Math.hypot(e.mvx, e.mvz), walk = Math.min(1, speed / 3);
+    this.phase += dt * (4 + speed * 2.2) * (walk > 0.05 ? 1 : 0);
+    const sw = Math.sin(this.phase), t = this.t, k = 1 - Math.exp(-14 * dt);
+    const up = e.armsUp || 0, fwd = e.armsFwd || 0, crouch = e.crouch || 0, dizzy = e.dizzy || 0;
+    // body: waddle side to side, lean in to a crouch, breathe when still
+    this.torso.position.y = this.J.hips[1] - crouch * 0.08 + Math.abs(sw) * 0.03 * walk;
+    this.torso.rotation.set(0.1 * walk + 0.35 * crouch, 0, sw * 0.12 * walk);
+    this.torso.scale.set(1, 1 + Math.sin(t * 2.2) * 0.015 * (1 - walk), 1);
+    this.head.rotation.set(-0.2 * crouch + Math.sin(t * 1.3) * 0.04, Math.sin(t * 0.7) * 0.15 * (1 - walk) + Math.sin(t * 9) * 0.35 * dizzy, Math.sin(t * 6) * 0.25 * dizzy - sw * 0.06 * walk);
+    for (const l of this.limbs) {
+      const tg = this._tg.copy(l.bind);
+      if (l.kind === 'arm') {
+        const a = -sw * l.sx * 0.7 * walk;
+        tg.set(l.bind.x, l.bind.y * Math.cos(a), Math.sin(a) * 0.8);
+        tg.lerp(new THREE.Vector3(l.sx * 0.35, 1, 0.1), up);                 // arms in the air
+        tg.lerp(new THREE.Vector3(l.sx * 0.15, 0.05, 1), fwd);               // arms thrown forward
+        tg.x += Math.sin(t * 2 + l.sx) * 0.05;
+      } else {
+        const a = sw * l.sx * 0.65 * walk;
+        tg.set(l.bind.x * (1 + crouch * 1.5), -Math.cos(a), Math.sin(a));   // crouching: knees out
+      }
+      tg.normalize();
+      l.pivot.quaternion.slerp(this._q.setFromUnitVectors(l.bind, tg), k);
+    }
+  }
+}
+
+// A skinned mesh frozen in its current pose as a plain mesh (for cutting in half).
+export function bakeSkinned(sm) {
+  const geo = sm.geometry.clone(), pos = geo.attributes.position, v = new THREE.Vector3();
+  sm.skeleton.update();
+  for (let i = 0; i < pos.count; i++) { sm.getVertexPosition(i, v); pos.setXYZ(i, v.x, v.y, v.z); }
+  geo.deleteAttribute('skinIndex'); geo.deleteAttribute('skinWeight');
+  geo.userData = {};
+  const m = new THREE.Mesh(geo, sm.material); m.position.copy(sm.position); m.quaternion.copy(sm.quaternion); m.scale.copy(sm.scale);
+  m.castShadow = true;
+  return m;
+}

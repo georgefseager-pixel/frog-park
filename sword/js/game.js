@@ -464,6 +464,7 @@ export class Game {
       }
 
       // looks
+      if (e.anim) e.anim.update(dt, e);
       e.sqV += (-e.sq * 200 - e.sqV * 12) * dt; e.sq += e.sqV * dt;
       const sy = clamp(1 + e.sq, 0.5, 1.5), sxz = 1 / Math.sqrt(sy);
       e.body.scale.set(sxz, sy, sxz);
