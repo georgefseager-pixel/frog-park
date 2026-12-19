@@ -200,13 +200,19 @@ every file a new address so phones don't keep using old copies (the version show
 
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
 - The sword hurts whatever it touches. Frogs get sliced in half (flesh texture inside).
-- Art: Rae and two frog models made with Meshy from concept images made with OpenAI, all from the
-  prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The nine frog
-  enemies and three bosses are those two models recoloured and dressed up in code (`sword/js/frogs.js`).
+- Art: Rae and three frog models made with Meshy from concept images made with OpenAI, all from the
+  prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The nine normal frog
+  enemies are two of those models recoloured and dressed up in code (`sword/js/frogs.js`).
+- Bosses are a real gang of stuffed frogs. They all use one model (made from a photo of one of them), rigged in
+  code (`sword/js/bossfrog.js`) and painted in code with each frog's pattern and clothes (`sword/js/skins.js`):
+  Friggle Fraggle, Fraggle Friggle, Gecko, Cino, Chriggle Chraggle, Princess, Rhubab, Tilly Tealbottom, Fig,
+  Glitter and Peppermint, each with its own fight (`sword/js/enemies.js`). Friggle's team, Biggle Baggle and
+  Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
+  See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
 - Every floor is a random map of rooms with random enemies, two treasure rooms (gold doors) and a random
   boss (red door). Beat the boss, pick one of three items, and hop down the hole.
 - 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=king|sir|yarn`, `&god` (can't be hurt), `&auto` (skip the title).
+`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `chriggle`, `princess`, `rhubab`, `tilly`, `fig`, `glitter`, `peppermint`), `&god` (can't be hurt), `&auto` (skip the title).

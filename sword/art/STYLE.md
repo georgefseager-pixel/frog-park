@@ -48,8 +48,11 @@ The shirt text is simplified on purpose (one word plus the cross): long text tur
 
 ### Boss frog (the base for every boss)
 Made from a photo of a real stuffed frog (a Build-A-Bear style plush): the concept step is an image
-edit with the photo as reference. Every boss starts as this model, then gets its own colour, props
-and size in code. Later bosses can be made the same way from photos of other stuffed frogs.
+edit with the photo as reference. Every boss starts as this model, then is painted in code with its own
+pattern and clothes (`js/skins.js`: tie-dye, swirls, spots, stripes, suits, onesies, all worked out
+from the 3D shape) and given its own props and size (`js/enemies.js`). The whole gang are the real
+stuffed frogs from photos; if one ever needs a different shape, make it the same way from its photo
+and give it a JOINTS entry in `js/bossfrog.js`.
 
 > The character is a big stuffed frog boss, made to look like the plush toy in the reference photo but
 > restyled into the style above: keep the plush's proportions. A very large wide round head, as wide as

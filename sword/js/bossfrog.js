@@ -3,7 +3,8 @@
 // crouch and wobble its head. Each boss is this frog in its own colour, size and props.
 // Later boss frogs from other plushes: add a model, measure its joints into a JOINTS entry.
 import * as THREE from 'three';
-import { frogModel, texture } from './frogs.js';
+import { frogModel } from './frogs.js';
+import { skinTexture } from './skins.js';
 import { autoSkin } from './rig.js';
 
 // Measured on the model scaled to 1.1 tall, feet on y = 0, centred. Model faces +Z.
@@ -16,6 +17,8 @@ const JOINTS = {
   },
 };
 export const BOSS_HEAD_TOP = JOINTS.boss.top;
+// Paint a skin ahead of time (it takes a moment), so the fight doesn't stutter when it starts.
+export const prepSkin = (skin, kind = 'boss') => skinTexture(kind, rigged(kind), JOINTS[kind], skin);
 const vec = (a, sx = 1) => new THREE.Vector3(a[0] * sx, a[1], a[2]);
 const geoCache = {};
 
@@ -37,8 +40,8 @@ function rigged(kind) {
 }
 
 export class BossFrog {
-  // height: how tall it stands in the game. colour: as for the other frogs.
-  constructor(kind, height, colour) {
+  // height: how tall it stands in the game. skin: a name from SKINS (js/skins.js).
+  constructor(kind, height, skin) {
     const J = this.J = JOINTS[kind], M = frogModel(kind);
     this.group = new THREE.Group();
     this.group.scale.setScalar(height / 1.1);
@@ -55,7 +58,7 @@ export class BossFrog {
       this.limbs.push({ kind: 'leg', sx, pivot: p, bind: vec(J.foot, sx).sub(vec(J.hip, sx)).normalize() });
     }
     const bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot)];
-    const mat = new THREE.MeshStandardMaterial({ map: texture(kind, colour), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ map: skinTexture(kind, rigged(kind), J, skin), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
     this.mesh = new THREE.SkinnedMesh(rigged(kind), mat);
     this.mesh.castShadow = true; this.mesh.frustumCulled = false;
     this.group.add(this.mesh);

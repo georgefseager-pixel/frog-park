@@ -28,7 +28,7 @@ export async function loadFrogs(colours) {
   }
   flesh = await new THREE.TextureLoader().loadAsync(`textures/flesh.jpg?v=${window.GAME_VERSION}`);
   flesh.colorSpace = THREE.SRGBColorSpace; flesh.wrapS = flesh.wrapT = THREE.RepeatWrapping;
-  for (const kind in MODELS) for (const c of colours) texture(kind, c);
+  for (const kind of ['grunt', 'brute']) for (const c of colours) texture(kind, c);   // the boss frog is painted instead (js/skins.js)
 }
 
 export const frogModel = kind => MODELS[kind];

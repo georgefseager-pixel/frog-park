@@ -52,7 +52,7 @@ export function autoSkin(geo, segs, headIndex, HEAD_C, HEAD_R) {
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   const p = new THREE.Vector3(), w = new Float32Array(segs.length);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const part = surfaceParts(geo, segs);
+  const part = geo.userData.parts = surfaceParts(geo, segs);   // kept: the boss skins paint by body part
   const near = { earL: ['earL', 'head'], earR: ['earR', 'head'], head: ['head', 'torso', 'earL', 'earR'], torso: ['torso', 'head', 'armL', 'armR', 'legL', 'legR'], armL: ['armL', 'torso'], armR: ['armR', 'torso'], legL: ['legL', 'torso'], legR: ['legR', 'torso'] };
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(pos, i);

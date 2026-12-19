@@ -5,7 +5,7 @@ import { createHud } from './hud.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
 import { loadFrogs } from './frogs.js';
-import { COLOURS } from './enemies.js';
+import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
 
 const $ = id => document.getElementById(id);
 const TILT = (+new URLSearchParams(location.search).get('tilt') || 62) * Math.PI / 180;
@@ -60,11 +60,13 @@ async function start() {
   rae.setCentreHeight(0);
   $('loading').textContent = 'Waking the frogs…';
   await loadFrogs(Object.values(COLOURS));
+  prepEnemy('biggle'); prepEnemy('tiggle');   // they can turn up in any room
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
   const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
   window.G = game;
 
   const q = new URLSearchParams(location.search);
+  if (q.has('lineup')) return lineup(renderer, q);
   const opts = { items: (q.get('items') || '').split(',').filter(Boolean), floor: +q.get('floor') || 1, room: q.get('room'), boss: q.get('boss'), god: q.has('god') };
   const begin = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.newRun(opts); };
   $('how').innerHTML = matchMedia('(pointer: coarse)').matches
@@ -92,5 +94,36 @@ async function start() {
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
+}
+// ?lineup: every boss (and Biggle and Tiggle) standing in rows, front on, at their real sizes.
+// &yaw=180 turns them round, &only=fig,cino shows just those.
+function lineup(renderer, q) {
+  const names = q.get('only') ? q.get('only').split(',') : ['friggle', 'biggle', 'tiggle', ...BOSSES.filter(b => b !== 'friggle')];
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf3ead8);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8e8, 1.9));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.6); sun.position.set(-4, 8, 10); scene.add(sun);
+  const cols = Math.min(names.length, +(q.get('cols') || 7)), rows = Math.ceil(names.length / cols), cw = 2.6, rh = 3.9;
+  const yaw = +(q.get('yaw') || 0) * Math.PI / 180;
+  const labels = document.createElement('div'); document.body.appendChild(labels);
+  names.forEach((t, i) => {
+    prepEnemy(t);
+    const c = i % cols, r = Math.floor(i / cols), x = (c - (cols - 1) / 2) * cw, y = -r * rh;
+    const e = makeEnemy(t, 0, 0, 1); e.mvx = e.mvz = 0;
+    e.mesh.position.set(x, y, 0); e.mesh.rotation.y = yaw; scene.add(e.mesh);
+    if (e.anim) for (let k = 0; k < 30; k++) e.anim.update(1 / 30, e);
+    e.mesh.traverse(o => { if (o.isMesh) o.material.opacity = 1; });
+    const l = document.createElement('div'); l.textContent = TYPES[t].name;
+    l.style.cssText = 'position:fixed;font:700 15px system-ui;color:#4a3b2a;transform:translate(-50%,0);white-space:nowrap';
+    l.dataset.x = x; l.dataset.y = y - 0.25; labels.appendChild(l);
+  });
+  const w = innerWidth, h = innerHeight, worldW = cols * cw + 0.4, worldH = rows * rh + 0.2, k = Math.max(worldW / w, worldH / h);
+  const cam = new THREE.OrthographicCamera(-w * k / 2, w * k / 2, h * k / 2, -h * k / 2, 0.1, 100);
+  const cy = 2.6 - (rows * rh) / 2 + 0.2;
+  cam.position.set(0, cy + 2, 30); cam.lookAt(0, cy, 0);
+  renderer.setSize(w, h, false); renderer.shadowMap.enabled = false;
+  renderer.render(scene, cam);
+  for (const l of labels.children) { const v = new THREE.Vector3(+l.dataset.x, +l.dataset.y, 0).project(cam); l.style.left = (v.x + 1) / 2 * w + 'px'; l.style.top = (1 - v.y) / 2 * h + 'px'; }
+  for (const el of document.body.children) if (el !== labels && el.id !== 'game' && el.tagName !== 'SCRIPT') el.style.display = 'none';
+  window.LINEUP = true;
 }
 start().catch(e => { $('loading').textContent = 'Something went wrong: ' + e.message; console.error(e); });
