@@ -212,3 +212,63 @@ export function canvasTexture(w, h, draw, repeat = true) {
   t.anisotropy = 4;
   return t;
 }
+
+// Split big static meshes into square tiles (world-space ground grid) so the camera and the shadow pass can skip what's
+// out of view: one 270k-triangle mesh is drawn whole every frame, twice (view and shadow), even when 90% of it is behind you.
+// The original mesh stays where it is (others may hold a reference to it) and becomes an empty parent of its tiles.
+export function chunkStatic(root, tile = 48, minTris = 8000) {
+  const uses = new Map(), todo = [];
+  root.traverse(o => { if (o.isMesh) uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); });
+  root.traverse(o => {
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material) || uses.get(o.geometry) !== 1) return;
+    const g = o.geometry; if (!g.attributes.position || g.groups.length || g.morphAttributes.position) return;
+    if ((g.index ? g.index.count : g.attributes.position.count) / 3 >= minTris) todo.push(o);
+  });
+  let made = 0;
+  for (const o of todo) {
+    const g = o.geometry, P = g.attributes.position, idx = g.index ? g.index.array : null, nt = (idx ? idx.length : P.count) / 3;
+    const vi = k => idx ? idx[k] : k, bins = new Map();
+    for (let t = 0; t < nt; t++) {
+      const a = vi(t * 3), b = vi(t * 3 + 1), c = vi(t * 3 + 2);
+      const x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, z = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
+      const k = Math.floor(x / tile) * 100003 + Math.floor(z / tile);
+      let l = bins.get(k); if (!l) bins.set(k, l = []); l.push(t);
+    }
+    if (bins.size < 2) continue;
+    const names = Object.keys(g.attributes), remap = new Int32Array(P.count);
+    for (const tris of bins.values()) {
+      remap.fill(-1); let n = 0; const order = [], index = new Uint32Array(tris.length * 3);
+      tris.forEach((t, i) => { for (let j = 0; j < 3; j++) { const v = vi(t * 3 + j); if (remap[v] < 0) { remap[v] = n++; order.push(v); } index[i * 3 + j] = remap[v]; } });
+      const sub = new THREE.BufferGeometry();
+      for (const nm of names) {
+        const A = g.attributes[nm], s = A.itemSize, arr = new A.array.constructor(n * s);
+        for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) arr[i * s + j] = A.array[order[i] * s + j];
+        sub.setAttribute(nm, new THREE.BufferAttribute(arr, s, A.normalized));
+      }
+      sub.setIndex(new THREE.BufferAttribute(index, 1)); sub.computeBoundingSphere(); sub.computeBoundingBox();
+      const m = new THREE.Mesh(sub, o.material);
+      m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.name = o.name;
+      m.onBeforeRender = o.onBeforeRender; o.add(m); made++;
+    }
+    g.dispose();
+    o.geometry = new THREE.BufferGeometry(); o.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+  }
+  return { meshes: todo.length, tiles: made };
+}
+
+// Swap plain, rough MeshStandardMaterials (no shader patches, not shiny, no metal) for MeshLambertMaterial, which looks the same on
+// matte surfaces and costs far less per pixel on a phone GPU. Patched materials (glass, holes, people) are left alone.
+export function cheapenMaterials(root) {
+  const swap = new Map(); let n = 0;
+  const conv = m => {
+    if (!m || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString()) return m;
+    if (m.roughness < 0.6 || m.metalness > 0.2 || m.envMap || m.normalMap || m.roughnessMap || m.metalnessMap) return m;
+    if (swap.has(m)) return swap.get(m);
+    const l = new THREE.MeshLambertMaterial();
+    for (const k of ['name', 'color', 'map', 'vertexColors', 'emissive', 'emissiveMap', 'emissiveIntensity', 'aoMap', 'aoMapIntensity', 'lightMap', 'alphaMap', 'alphaTest', 'transparent', 'opacity', 'side', 'depthWrite', 'depthTest', 'blending', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'fog', 'flatShading', 'visible', 'toneMapped', 'colorWrite', 'wireframe', 'shadowSide', 'userData'])
+      if (m[k] !== undefined) l[k] = m[k] && m[k].isColor ? m[k].clone() : m[k];
+    swap.set(m, l); n++; return l;
+  };
+  root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material); });
+  return n;
+}

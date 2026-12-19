@@ -11,6 +11,7 @@ import { createFun } from './fun.js';
 import { createFx } from './fx.js';
 import { createBuffs } from './buffs.js';
 import { createSkyline } from './skyline.js';
+import { chunkStatic, cheapenMaterials } from './geo.js';
 import './sfx.js';
 
 const GRAVITY = -20;
@@ -21,7 +22,8 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;      // redrawn every other frame (see frame()): half the shadow cost, a one-frame lag nobody sees      // the soft variant costs several times more per pixel on phones
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -154,11 +156,12 @@ async function start() {
     const avg = perfT / perfN; perfT = 0; perfN = 0; settled++;
     if (settled < 2) return;                                   // let loading finish first
     let r = ratio;
-    if (avg > 25 && r > 0.75) r = Math.max(0.75, r - 0.25);
+    if (avg > 20 && r > 0.75) r = Math.max(0.75, r - 0.25);      // below ~50 fps: fewer pixels
     else if (avg < 14 && r < maxRatio) r = Math.min(maxRatio, r + 0.25);
-    if (avg > 25 && r === 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (avg > 20 && r === 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     if (r !== ratio) { ratio = r; renderer.setPixelRatio(ratio); resize(); }
   }
+  let shadowTick = 0;
   function frame() {
     tunePerf();
     const dt = Math.min(clock.getDelta(), 1 / 25);
@@ -256,11 +259,14 @@ async function start() {
     if (hintTime > 0) { hintTime -= dt; if (hintTime <= 0 || player.mode === 'fling') { hintTime = 0; hintEl.style.opacity = 0; } }
 
     if (skyline) skyline.follow(camera);
+    if ((++shadowTick & 1) === 0 || !camReady) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     input.endFrame();
     requestAnimationFrame(frame);
   }
 
+  cheapenMaterials(scene);  // matte Standard materials -> Lambert
+  chunkStatic(scene);      // tile the big static meshes so off-screen parts are skipped
   document.getElementById('loading').remove();
   window.__rae = { buffs, fx, fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
