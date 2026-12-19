@@ -22,8 +22,7 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;      // redrawn every other frame (see frame()): half the shadow cost, a one-frame lag nobody sees      // the soft variant costs several times more per pixel on phones
+  renderer.shadowMap.type = THREE.PCFShadowMap;      // the soft variant costs several times more per pixel on phones
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -145,7 +144,7 @@ async function start() {
   const clock = new THREE.Clock();
   // keep it smooth on phones: drop the render resolution (then shadow detail) when frames run slow, raise it when there's headroom
   const maxRatio = Math.min(devicePixelRatio, 2);
-  let ratio = maxRatio, perfT = 0, perfN = 0, perfLast = performance.now(), settled = 0;
+  let ratio = maxRatio, hold = 0, perfT = 0, perfN = 0, perfLast = performance.now(), settled = 0;
   const autoRes = !new URLSearchParams(location.search).has('fixedres');
   function tunePerf() {
     if (!autoRes) return;
@@ -153,15 +152,14 @@ async function start() {
     if (ms > 250 || document.hidden) return;      // a hitch or a background tab: ignore
     perfT += ms; perfN++;
     if (perfT < 2000) return;
-    const avg = perfT / perfN; perfT = 0; perfN = 0; settled++;
+    const avg = perfT / perfN; hold -= perfT; perfT = 0; perfN = 0; settled++;
     if (settled < 2) return;                                   // let loading finish first
     let r = ratio;
-    if (avg > 20 && r > 0.75) r = Math.max(0.75, r - 0.25);      // below ~50 fps: fewer pixels
-    else if (avg < 14 && r < maxRatio) r = Math.min(maxRatio, r + 0.25);
-    if (avg > 20 && r === 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (avg > 22 && r > 0.75) { r = Math.max(0.75, r - 0.25); hold = 30000; }      // below ~45 fps: fewer pixels, and stay there a while
+    else if (avg < 13 && r < maxRatio && hold <= 0) r = Math.min(maxRatio, r + 0.25);      // never bounce straight back (each change is a hitch)
+    if (avg > 22 && r === 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     if (r !== ratio) { ratio = r; renderer.setPixelRatio(ratio); resize(); }
   }
-  let shadowTick = 0;
   function frame() {
     tunePerf();
     const dt = Math.min(clock.getDelta(), 1 / 25);
@@ -259,7 +257,6 @@ async function start() {
     if (hintTime > 0) { hintTime -= dt; if (hintTime <= 0 || player.mode === 'fling') { hintTime = 0; hintEl.style.opacity = 0; } }
 
     if (skyline) skyline.follow(camera);
-    if ((++shadowTick & 1) === 0 || !camReady) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
     input.endFrame();
     requestAnimationFrame(frame);
