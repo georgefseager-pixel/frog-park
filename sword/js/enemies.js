@@ -15,6 +15,7 @@ const sphere = r => new THREE.SphereGeometry(r, 18, 12);
 export const COLOURS = {
   green: null, lime: { hue: 58, sat: 1.1, val: 1.05 }, red: { hue: 2, sat: 1.15 }, blue: { hue: 205 }, purple: { hue: 280 },
   pink: { hue: 335, sat: 0.9, val: 1.05 }, orange: { hue: 28, sat: 1.1 }, teal: { hue: 172 }, slate: { hue: 222, sat: 0.45, val: 0.75 },
+  swamp: { hue: 88, sat: 0.7, val: 0.7 }, rose: { hue: 318, sat: 0.95 }, lilac: { hue: 262, sat: 0.55, val: 1.1 }, olive: { hue: 62, sat: 0.75, val: 0.85 }, brown: { hue: 28, sat: 0.6, val: 0.72 },
 };
 
 // Put a frog in g, `r` being its hit radius. Returns its height.
@@ -40,8 +41,8 @@ const look = (h, sy = 1) => ({ capY: h * 0.5, sy });
 // A boss (or one of Friggle's team): the rigged stuffed frog, standing 2r tall, painted with a skin
 // from js/skins.js. Props go on b.head / b.torso, in model units (the frog is 1.1 tall there);
 // BOSS_HEAD_TOP is the top of its head above the head bone.
-function bossFrog(g, e, r, skin) {
-  const b = new BossFrog('boss', 2 * r, skin);
+function bossFrog(g, e, r, skin, kind = 'boss') {
+  const b = new BossFrog(kind, 2 * r, skin);
   g.add(b.group); e.anim = b;
   return b;
 }
@@ -92,6 +93,7 @@ const WATER = { color: 0x3fc4ff, r: 0.16 };
 const GOLD = { color: 0xf2c230, r: 0.15 };
 const RED = { color: 0xff2040, r: 0.17 };
 const SNOW = { color: 0xffffff, r: 0.2 };
+const BUBBLE = { color: 0xbfe9ff, r: 0.34, opacity: 0.55, home: 0.7, life: 4.5, pop: { n: 6, speed: 3, color: 0x7fd0f5, r: 0.13 } };
 const BAUBLES = [0xff5252, 0xffe066, 0x8fd9ff, 0xff8fb8, 0xb9a3ff];
 const RAINBOW = [0xff4b4b, 0xff9a3c, 0xffe14d, 0x5fd35a, 0x3fa7ff, 0x9a5cff];
 const PASTEL = [0xff9ccf, 0xffe680, 0x8fdcff, 0xc3a8ff, 0x9ff0c8];
@@ -157,6 +159,16 @@ const candyMat = (() => { let m; return () => {
   return m;
 }; })();
 
+// a tadpole: a round body, big eyes and a wiggly tail (the tail is returned, to wiggle)
+function tadpole(g, r) {
+  const skin = M(0x3d3b5c, { roughness: 0.45 });
+  add(g, sphere(r), skin, 0, r * 0.8, 0).scale.set(1, 0.85, 1.1);
+  for (const sx of [-1, 1]) { add(g, sphere(r * 0.3), M(0xffffff), sx * r * 0.45, r * 1.25, r * 0.55); add(g, sphere(r * 0.16), M(0x111111), sx * r * 0.48, r * 1.3, r * 0.75); }
+  const tail = new THREE.Group(); tail.position.set(0, r * 0.75, -r * 0.8); g.add(tail);
+  const t = add(tail, new THREE.ConeGeometry(r * 0.55, r * 2.2, 8), skin, 0, 0, -r * 1.05); t.rotation.x = -Math.PI / 2; t.scale.x = 0.35;
+  return tail;
+}
+
 // ---- props (model units: the boss frog is 1.1 tall; head bone at the neck, torso bone at the hips)
 const HEAD = BOSS_HEAD_TOP;
 function santaHat(head) {
@@ -199,16 +211,11 @@ function scarf(torso) {
   add(torso, new THREE.BoxGeometry(0.08, 0.2, 0.035), t, 0.08, 0.22, 0.17).rotation.z = 0.15;
   for (const y of [0.15, 0.25]) add(torso, new THREE.BoxGeometry(0.082, 0.02, 0.037), M(0xffffff), 0.08 + (0.22 - y) * 0.15, y, 0.17).rotation.z = 0.15;
 }
-function bowtie(torso, color) {
-  const g = new THREE.Group(); g.position.set(0, 0.32, 0.155); torso.add(g);
+function bowtie(torso, color, size = 1) {
+  const g = new THREE.Group(); g.position.set(0, 0.32, 0.16); g.scale.setScalar(size); g.rotation.x = -0.45 * Math.min(1, size - 1); torso.add(g);
   const m = M(color);
   for (const sx of [-1, 1]) { const c = add(g, new THREE.ConeGeometry(0.045, 0.08, 10), m, sx * 0.04, 0, 0); c.rotation.z = sx * Math.PI / 2; }
   add(g, sphere(0.022), m);
-}
-function fin(torso) {
-  const t = M(0x2ec4b6, { roughness: 0.4, metalness: 0.2 }), g = new THREE.Group(); g.position.set(0, -0.13, -0.2); g.rotation.x = 0.5; torso.add(g);
-  add(g, new THREE.ConeGeometry(0.06, 0.16, 10), t, 0, 0, -0.03).rotation.x = -Math.PI / 2 - 0.3;
-  for (const sx of [-1, 1]) { const f = add(g, sphere(0.13), t, sx * 0.1, 0, -0.14); f.scale.set(0.9, 0.18, 0.5); f.rotation.y = sx * 0.6; }
 }
 function briefcase(b) {
   const arm = b.limbs[1].pivot, g = new THREE.Group(); g.position.set(0.27, -0.29, 0.03); arm.add(g);
@@ -277,9 +284,58 @@ export const TYPES = {
       if (e.t <= 0) { e.t = 2.4 + Math.random() * 0.6; e.sq = -0.3; fan(e, G, 3, 0.3, 4.6); }
     } },
 
+  // ------------------------------------------------------------ pond life
+  tad: { name: 'Tadpole', hp: 3, r: 0.2, speed: 3.2, cost: 2, floor: 1, pack: 4, swim: 1.5,
+    build(g, r, e) { e.tail = tadpole(g, r); return { capY: r * 0.8, sy: 1 }; },
+    ai(e, dt, G) { go(e, angTo(e, G.p) + Math.sin(e.age * 6 + e.seed) * 0.6, e.speed); e.tail.rotation.y = Math.sin(e.age * 22 + e.seed) * 0.6; } },
+  lurker: { name: 'Pond Lurker', hp: 10, r: 0.36, speed: 0, cost: 2, floor: 1, needsPond: true, heavy: true,
+    build(g, r, e) { e.h = frog(g, 'grunt', r, 'swamp'); return look(e.h); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt; e.face = angTo(e, G.p);
+      const under = -e.h * 0.78, gone = -e.h - 0.3;
+      if (e.state === 'up') { e.y += (0 - e.y) * Math.min(1, dt * 12); if (e.t <= 0.35 && !e.shot) { e.shot = true; fan(e, G, 3, 0.3, 4.2, { color: 0x9fd27f }); e.sq = -0.3; } if (e.t <= 0) { state(e, 'down', 0.4); } }
+      else if (e.state === 'down') { e.y += (gone - e.y) * Math.min(1, dt * 10); e.hidden = true; if (e.t <= 0) { const s = G.pondSpot(); e.x = s.x; e.z = s.z; e.y = gone; state(e, 'eyes', 1.4 + Math.random()); } }
+      else { e.hidden = true; e.harmless = true; e.y += (under - e.y) * Math.min(1, dt * 6); if (e.t <= 0) { e.hidden = false; e.harmless = false; e.shot = false; state(e, 'up', 1.3); G.fx.ring(e.x, e.z, 0.8, 0xe8fbff); } }
+      if (e.state !== 'eyes') e.harmless = false;
+    } },
+  tongue: { name: 'Tongue Frog', hp: 11, r: 0.38, speed: 2, cost: 2, floor: 1,
+    build(g, r) { return look(frog(g, 'grunt', r, 'rose')); },
+    ai(e, dt, G) {
+      e.t -= dt; const d = dist(e, G.p);
+      if (e.state === 'lick') { e.mvx = e.mvz = 0; e.jit = e.t > 0.3 ? 0.5 : 0; if (e.t <= 0) state(e, 'walk', 1.4 + Math.random()); return; }
+      go(e, angTo(e, G.p), d > 2.2 ? e.speed : -e.speed * 0.4); e.face = angTo(e, G.p); e.hop = 6;
+      if (e.t <= 0 && d < 3.2) { state(e, 'lick', 0.75); beam(G, { follow: e, x: e.x, z: e.z, ang: e.face, len: 3, w: 0.24, warn: 0.45, on: 0.25, track: true, colors: [0xff7fa8] }); }
+    } },
+  bubbler: { name: 'Bubble Frog', hp: 10, r: 0.36, speed: 1.6, cost: 2, floor: 1,
+    build(g, r) { return look(frog(g, 'grunt', r, 'lilac')); },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p);
+      if (d < 3.5) go(e, a + Math.PI, e.speed); else if (d > 5.5) go(e, a, e.speed); else go(e, a + e.side * Math.PI / 2, e.speed * 0.5);
+      e.face = a; e.t -= dt;
+      if (e.t <= 0) { e.t = 2.8 + Math.random(); e.sq = -0.3; G.shoot(e.x, e.z, a, 1.4, BUBBLE); G.fx.sfx.shoot(); }
+    } },
+  croaker: { name: 'Croaker', hp: 22, r: 0.5, speed: 1.1, cost: 3, floor: 2, heavy: true,
+    build(g, r, e) { const h = frog(g, 'brute', r, 'olive'); e.sac = add(g, sphere(r * 0.42), M(0xffe9a8, { roughness: 0.4 }), 0, h * 0.3, r * 0.72); e.sac.scale.setScalar(0.2); return look(h); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'puff') {
+        e.mvx = e.mvz = 0; e.sac.scale.setScalar(0.2 + 0.9 * (1 - Math.max(0, e.t) / 0.8)); e.jit = 0.3;
+        if (e.t <= 0) { e.jit = 0; e.sac.scale.setScalar(0.2); e.sq = -0.4; const gap = Math.random() * 6; for (let i = 0; i < 18; i++) { const a = gap + i / 18 * Math.PI * 2; if (i % 9 < 2) continue; G.shoot(e.x, e.z, a, 3, { color: 0xc9b458, r: 0.15 }); } G.fx.ring(e.x, e.z, 2, 0xffe9a8); G.fx.sfx.pop(); state(e, 'walk', 2.4 + Math.random()); }
+        return;
+      }
+      go(e, angTo(e, G.p), e.speed); e.hop = 4;
+      if (e.t <= 0) state(e, 'puff', 0.8);
+    } },
+  mama: { name: 'Mama Toad', hp: 32, r: 0.68, speed: 0.8, cost: 4, floor: 2, heavy: true,
+    build(g, r) { return look(frog(g, 'brute', r, 'brown')); },
+    ai(e, dt, G) {
+      go(e, angTo(e, G.p) + e.side * 0.6, e.speed); e.hop = 3; e.t -= dt;
+      if (e.t <= 0) { e.t = 3.6 + Math.random(); e.sq = -0.35; if (G.enemies.length < 16) for (let k = 0; k < 3; k++) G.spawn('tad', e.x + (Math.random() - 0.5), e.z + (Math.random() - 0.5), { quick: true }); }
+    } },
+
   // ------------------------------------------------------------ Friggle Fraggle's team (rare in normal rooms)
   biggle: { name: 'Biggle Baggle', skin: 'biggle', hp: 16, r: 0.48, speed: 1.5, cost: 3, floor: 1, rare: true,
-    build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae); return look(2 * r); },
+    build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae, 2.6); return look(2 * r); },
     ai(e, dt, G) {
       e.t -= dt;
       if (e.t < 0.4) {
@@ -526,10 +582,10 @@ export const TYPES = {
       }
     } },
 
-  // Tilly Tealbottom, the mermaid: dives into the floor and swims under it towards you (only a ripple
+  // Mermiggle Mermaggle, the mermaid: dives into the floor and swims under it towards you (only a ripple
   // shows), bursts up in a ring of water, then spits curling streams.
-  tilly: { name: 'Tilly Tealbottom', title: 'From the Deep', skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 3.3, heavy: true,
-    build(g, r, e) { const b = bossFrog(g, e, r, 'tilly'); fin(b.torso); return look(2 * r); },
+  mermiggle: { name: 'Mermiggle Mermaggle', title: 'From the Deep', skin: 'mermiggle', model: 'merm', boss: true, hp: 210, r: 0.95, speed: 3.3, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'mermiggle', 'merm'); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
       const mad = isMad(e), deep = -2 * e.r - 0.6;
@@ -557,6 +613,33 @@ export const TYPES = {
         if (e.st <= 0) { e.st = mad ? 0.24 : 0.34; e.sw = -(e.sw || 1); G.shoot(e.x, e.z, e.face - e.sw * 0.5, 3.6, { ...WATER, turn: e.sw * 0.9 }); G.fx.sfx.shoot(); }
         if (e.t <= 0) state(e, 'sink', 0.6);
       } else { pose(e); e.face = angTo(e, G.p); if (e.t <= 0) state(e, 'sink', 0.6); }
+    } },
+
+  // Tilly Tealbottom: hops about the room with a splash every landing, and blows big bubbles that drift
+  // after you and burst into a ring of shots when they pop (cut them from far away, or dodge them).
+  tilly: { name: 'Tilly Tealbottom', title: 'Bubble Bath', skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 0, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'tilly'); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e);
+      if (e.state === 'jump') {
+        pose(e, { up: 1 });
+        if (leap(e, dt, G, mad ? 0.5 : 0.62, 1.8)) { e.sq = -0.45; G.fx.shake = 0.3; G.fx.ring(e.x, e.z, 1.8, 0x3cc2b4); G.fx.puff(e.x, 0.3, e.z, 16, [0x3cc2b4, 0xbfefff, 0xffffff], 3.5, 0.1); ringShot(e, G, mad ? 10 : 8, 3.2, Math.random() * 6, WATER); state(e, 'sit', mad ? 0.45 : 0.7); }
+      } else if (e.state === 'bubbles') {
+        e.face = angTo(e, G.p); pose(e, { fwd: e.t % 0.5 > 0.3 ? 1 : 0.3 });
+        if (e.t <= 0) { G.shoot(e.x, e.z, e.face + (Math.random() - 0.5) * 1.2, 1.5, BUBBLE); G.fx.sfx.shoot(); e.n++; e.t = 0.5; if (e.n >= (mad ? 5 : 3)) state(e, 'sit', 1); }
+      } else if (e.state === 'bath') {
+        pose(e, { up: 0.5 }); e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = 0.09; e.sa = (e.sa || 0) + 0.62; G.shoot(e.x, e.z, e.sa, 2.4, { color: 0xbfe9ff, r: 0.14, opacity: 0.6 }); }
+        if (e.t <= 0) state(e, 'sit', 1);
+      } else {
+        e.face = angTo(e, G.p); pose(e, { crouch: e.t < 0.3 ? 1 : 0 });
+        if (e.t <= 0) {
+          e.k = (e.k || 0) + 1;
+          const next = ['jump', 'jump', 'bubbles', 'jump', 'bath'][e.k % 5];
+          if (next === 'jump') { state(e, 'jump', 0); startLeap(e, G, 4.5); } else state(e, next, next === 'bath' ? 2.4 : 0.4);
+        }
+      }
     } },
 
   // Fig: spinning rainbow beams that sweep the room, and fans of rainbow shots between.
@@ -692,19 +775,19 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
-export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'fig', 'glitter', 'peppermint'];
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint'];
 // paint a frog's skin (and its helpers' skins) before it is needed
-export function prepEnemy(type) { const T = TYPES[type]; if (T.skin) prepSkin(T.skin); for (const a of T.adds || []) prepEnemy(a); }
+export function prepEnemy(type) { const T = TYPES[type]; if (T.skin) prepSkin(T.skin, T.model); for (const a of T.adds || []) prepEnemy(a); }
 
 const K = 1.2;   // everything a bit chunkier so it reads on a phone
 export function makeEnemy(type, x, z, floorNum) {
   const T = TYPES[type];
-  const scale = 1 + 0.35 * (floorNum - 1);
+  const scale = 1 + 0.45 * (floorNum - 1);
   const e = {
     type, T, x, z, y: 0, r: T.r * K, hp: T.hp * (T.boss ? 1 + 0.6 * (floorNum - 1) : scale), speed: T.speed, boss: !!T.boss, flying: !!T.flying,
     kx: 0, kz: 0, mvx: 0, mvz: 0, face: 0, t: 0.6 + Math.random() * 1.2, age: 0, seed: Math.random() * 10, side: Math.random() < 0.5 ? -1 : 1,
     cd: 0, cdB: 0, cdZ: 0, burn: 0, chill: 0, poison: 0, poisonT: 0, tick: 0, flash: 0, sq: 0, sqV: 0, spawnT: 0.7, slowT: 0,
-    dmg: floorNum >= 3 ? 2 : 1,
+    dmg: floorNum >= 2 ? 2 : 1,
   };
   e.maxHp = e.hp;
   e.mesh = new THREE.Group();

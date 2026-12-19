@@ -15,10 +15,19 @@ const JOINTS = {
     headC: [0, 0.83, 0], headR: [0.33, 0.26, 0.28], torsoR: 0.2, headSegR: 0.3, armR: 0.075, legR: 0.11,
     top: 0.52,   // top of the head, above the neck: where hats go
   },
+  // Mermiggle Mermaggle (models/merm.glb): a frog on top, a mermaid tail where the legs would be.
+  // He keeps the colours Meshy painted (own: true) and has two tail bones instead of legs.
+  merm: {
+    hips: [0, 0.42, -0.04], chest: [0, 0.58, -0.04], neck: [0, 0.64, -0.03], headA: [0, 0.74, -0.03], headB: [0, 1.0, -0.03],
+    shoulder: [0.2, 0.53, -0.04], hand: [0.33, 0.44, -0.02], tail: [0, 0.2, -0.03], fin: [-0.08, 0.04, 0.12],
+    headC: [0, 0.86, -0.03], headR: [0.31, 0.24, 0.26], torsoR: 0.2, headSegR: 0.28, armR: 0.07, tailR: 0.22, finR: 0.16,
+    top: 0.44, own: true,
+  },
 };
 export const BOSS_HEAD_TOP = JOINTS.boss.top;
+export const headTop = kind => JOINTS[kind].top;
 // Paint a skin ahead of time (it takes a moment), so the fight doesn't stutter when it starts.
-export const prepSkin = (skin, kind = 'boss') => skinTexture(kind, rigged(kind), JOINTS[kind], skin);
+export const prepSkin = (skin, kind = 'boss') => JOINTS[kind].own ? rigged(kind) : skinTexture(kind, rigged(kind), JOINTS[kind], skin);
 const vec = (a, sx = 1) => new THREE.Vector3(a[0] * sx, a[1], a[2]);
 const geoCache = {};
 
@@ -34,7 +43,10 @@ function rigged(kind) {
   segs.push({ bone: 0, part: 'torso', a: vec(J.hips), b: vec(J.chest), r: J.torsoR });
   segs.push({ bone: 1, part: 'head', a: vec(J.headA), b: vec(J.headB), r: J.headSegR });
   [-1, 1].forEach((sx, i) => segs.push({ bone: 2 + i, part: sx < 0 ? 'armL' : 'armR', a: vec(J.shoulder, sx), b: vec(J.hand, sx), r: J.armR }));
-  [-1, 1].forEach((sx, i) => segs.push({ bone: 4 + i, part: sx < 0 ? 'legL' : 'legR', a: vec(J.hip, sx), b: vec(J.foot, sx), r: J.legR }));
+  if (J.tail) {   // bones 4/5: the tail, root to fin
+    segs.push({ bone: 4, part: 'tail1', a: vec(J.hips), b: vec(J.tail), r: J.tailR });
+    segs.push({ bone: 5, part: 'tail2', a: vec(J.tail), b: vec(J.fin), r: J.finR });
+  } else [-1, 1].forEach((sx, i) => segs.push({ bone: 4 + i, part: sx < 0 ? 'legL' : 'legR', a: vec(J.hip, sx), b: vec(J.foot, sx), r: J.legR }));
   autoSkin(geo, segs, 1, J.headC, J.headR);
   return geoCache[kind] = geo;
 }
@@ -53,12 +65,18 @@ export class BossFrog {
       const p = new THREE.Bone(); p.position.copy(vec(J.shoulder, sx)).sub(vec(J.hips)); this.torso.add(p);
       this.limbs.push({ kind: 'arm', sx, pivot: p, bind: vec(J.hand, sx).sub(vec(J.shoulder, sx)).normalize() });
     }
-    for (const sx of [-1, 1]) {
-      const p = new THREE.Bone(); p.position.copy(vec(J.hip, sx)); this.group.add(p);
-      this.limbs.push({ kind: 'leg', sx, pivot: p, bind: vec(J.foot, sx).sub(vec(J.hip, sx)).normalize() });
+    let bones;
+    if (J.tail) {
+      this.tail = [bone(J.hips, this.group)]; this.tail.push(bone(J.tail, this.tail[0], J.hips));
+      bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot), ...this.tail];
+    } else {
+      for (const sx of [-1, 1]) {
+        const p = new THREE.Bone(); p.position.copy(vec(J.hip, sx)); this.group.add(p);
+        this.limbs.push({ kind: 'leg', sx, pivot: p, bind: vec(J.foot, sx).sub(vec(J.hip, sx)).normalize() });
+      }
+      bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot)];
     }
-    const bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot)];
-    const mat = new THREE.MeshStandardMaterial({ map: skinTexture(kind, rigged(kind), J, skin), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ map: J.own ? M.map : skinTexture(kind, rigged(kind), J, skin), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
     this.mesh = new THREE.SkinnedMesh(rigged(kind), mat);
     this.mesh.castShadow = true; this.mesh.frustumCulled = false;
     this.group.add(this.mesh);
@@ -81,6 +99,11 @@ export class BossFrog {
     this.torso.rotation.set(0.1 * walk + 0.35 * crouch, 0, sw * 0.12 * walk);
     this.torso.scale.set(1, 1 + Math.sin(t * 2.2) * 0.015 * (1 - walk), 1);
     this.head.rotation.set(-0.2 * crouch + Math.sin(t * 1.3) * 0.04, Math.sin(t * 0.7) * 0.15 * (1 - walk) + Math.sin(t * 9) * 0.35 * dizzy, Math.sin(t * 6) * 0.25 * dizzy - sw * 0.06 * walk);
+    if (this.tail) {   // the tail swishes, harder when he swims
+      const f = 1 + walk * 1.5, amp = 0.12 + walk * 0.18;
+      this.tail[0].rotation.set(0.05 * Math.sin(t * 2.3 * f), Math.sin(t * 3 * f) * amp * 0.6, Math.sin(t * 3 * f) * amp);
+      this.tail[1].rotation.set(0.15 * Math.sin(t * 2.3 * f - 1), Math.sin(t * 3 * f - 1.2) * amp, Math.sin(t * 3 * f - 1.2) * amp * 1.4);
+    }
     for (const l of this.limbs) {
       const tg = this._tg.copy(l.bind);
       if (l.kind === 'arm') {

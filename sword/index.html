@@ -15,24 +15,37 @@
   #touch { position: fixed; inset: 0; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #top { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); right: 120px; }
-  #hearts { font-size: 26px; line-height: 1; letter-spacing: 1px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
-  #hearts i { font-style: normal; color: #ff3d6e; }
-  #hearts i.empty { color: rgba(60,40,50,.35); }
-  #hearts i.half { background: linear-gradient(90deg, #ff3d6e 50%, rgba(60,40,50,.35) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  #items { margin-top: 4px; font-size: 18px; line-height: 1.25; pointer-events: auto; min-height: 24px; max-width: 60vw; }
-  #items span { display: inline-block; filter: drop-shadow(0 1px 0 rgba(0,0,0,.3)); }
-  #map { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 96px; height: 96px; background: rgba(40,30,50,.28); border-radius: 12px; }
+  /* palette: cream card, dark cocoa outline, candy pink, like the icon art */
+  :root { --ink: #5a3a2e; --cream: #fff6e6; --pink: #ff6f9c; --pinkd: #d94a78; }
+  img.ic { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #hearts { display: flex; flex-wrap: wrap; gap: 1px; max-width: 62vw; filter: drop-shadow(0 2px 0 rgba(60,30,30,.35)); }
+  #hearts img.face { width: 34px; height: 34px; margin-right: -3px; }
+  #items { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: auto; min-height: 28px; max-width: 60vw; }
+  #items span { width: 28px; height: 28px; padding: 2px; box-sizing: border-box; background: var(--cream); border: 2px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 rgba(60,30,30,.3); }
+  #map { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 96px; height: 96px;
+    background: rgba(255,246,230,.55); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 rgba(60,30,30,.3); box-sizing: border-box; }
   #banner { position: absolute; left: 50%; top: 8px; transform: translate(-50%, -8px) scale(.9); opacity: 0; transition: opacity .25s, transform .25s; text-align: center;
-    background: rgba(255,255,255,.93); border-radius: 18px; padding: 10px 18px; max-width: 82vw; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+    background: var(--cream); border: 3px solid var(--ink); border-radius: 20px; padding: 9px 18px; max-width: 82vw; box-shadow: 0 5px 0 rgba(60,30,30,.3);
+    display: flex; align-items: center; gap: 10px; color: var(--ink); }
+  #banner.withic { text-align: left; padding-left: 10px; }
+  #banner img.bic { width: 52px; height: 52px; flex: none; }
   #banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
   #banner.special { background: linear-gradient(135deg, #fff3b0, #ffc2e2); }
-  #banner b { display: block; font-size: 20px; font-weight: 800; }
-  #banner span { display: block; font-size: 14px; margin-top: 2px; }
-  #boss { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(70vw, 420px); display: none; text-align: center; }
-  #bossname { font-weight: 800; font-size: 14px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
-  #bossbar { height: 12px; background: rgba(40,30,50,.45); border-radius: 99px; overflow: hidden; border: 2px solid #fff; }
-  #bossfill { height: 100%; background: #ff3d6e; width: 100%; }
-  @media (orientation: portrait) { #banner { top: 64%; } #boss { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }
+  #banner b { display: block; font-size: 20px; font-weight: 900; }
+  #banner span { display: block; font-size: 14px; margin-top: 2px; color: #7a5848; }
+  #boss { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(78vw, 440px); display: none; align-items: center; }
+  #bossic { width: 58px; height: 58px; flex: none; margin-right: -14px; position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(60,30,30,.35)); }
+  #boss .bw { flex: 1; }
+  #bossname { font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); padding: 2px 0 2px 20px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bossbar { position: relative; height: 18px; background: #6b4b5a; border-radius: 99px; overflow: hidden; border: 3px solid var(--ink); box-shadow: 0 3px 0 rgba(60,30,30,.35); margin-top: 3px; }
+  #bosslag, #bossfill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 99px; }
+  #bosslag { background: #ffe08a; transition: width .5s ease-out; }
+  #bossfill { background: linear-gradient(#ff9dbd, var(--pink) 55%, var(--pinkd)); box-shadow: inset 0 3px 0 rgba(255,255,255,.45); }
+  #boss.low #bossfill { animation: low .5s ease-in-out infinite alternate; }
+  @keyframes low { to { filter: brightness(1.3); } }
+  #map { visibility: hidden; } #map.on { visibility: visible; }
+  /* on a tall screen the room sits at the top and the bottom is left for thumbs: the bar and banners go just under the room */
+  @media (orientation: portrait) { #banner { top: calc(max(50%, 100% - 250px) + 78px); } #boss { bottom: auto; top: calc(max(50%, 100% - 250px) + 6px); } }
   .stick { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(255,255,255,.16); display: none; }
   .stick.R { border-color: rgba(255,120,160,.9); }
   .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,.85); }
@@ -44,19 +57,25 @@
   @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
   .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center;
     background: rgba(60,35,60,.55); padding: 24px; box-sizing: border-box; pointer-events: auto; }
-  .card { background: #fffaf3; border-radius: 26px; padding: 22px 22px 18px; max-width: 420px; width: 100%; box-shadow: 0 8px 0 rgba(0,0,0,.18); max-height: 86vh; overflow: auto; }
+  .card { background: var(--cream); border: 4px solid var(--ink); border-radius: 28px; padding: 22px 22px 18px; max-width: 420px; width: 100%; box-shadow: 0 8px 0 rgba(60,30,30,.35); max-height: 86vh; overflow: auto; box-sizing: border-box; color: var(--ink); }
+  #logo { display: block; width: 100%; max-width: 340px; margin: -6px auto 4px; }
+  #logo + h1 { display: none; }
   .card h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; }
   .card h1 small { display: block; font-size: 15px; font-weight: 600; color: #b0607f; }
+  .card h1 { font-weight: 900; }
   .card p { margin: 8px 0; font-size: 15px; line-height: 1.35; }
-  .card span { font-size: 22px; }
-  button.big { margin-top: 12px; font: inherit; font-weight: 800; font-size: 19px; border: 0; border-radius: 99px; padding: 12px 34px; background: #ff5a8a; color: #fff; box-shadow: 0 4px 0 #c93a67; }
+  .card span.row { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
+  .card span.row img { width: 34px; height: 34px; }
+  button.big { margin-top: 12px; font: inherit; font-weight: 900; font-size: 20px; border: 3px solid var(--ink); border-radius: 99px; padding: 11px 36px; background: linear-gradient(#ff9dbd, var(--pink) 60%); color: #fff;
+    text-shadow: 0 2px 0 var(--pinkd); box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.4); }
+  button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.4); }
   #title { display: flex; }
   #listbody { text-align: left; }
-  #listbody p { padding-left: 38px; position: relative; font-size: 14px; }
-  #listbody em { position: absolute; left: 0; top: 0; font-style: normal; font-size: 26px; }
-  #listbody p.syn { background: linear-gradient(135deg, #fff3b0, #ffd6ea); border-radius: 12px; padding: 8px 8px 8px 44px; }
+  #listbody p { padding-left: 50px; position: relative; font-size: 14px; min-height: 42px; }
+  #listbody em { position: absolute; left: 0; top: 0; width: 42px; height: 42px; }
+  #listbody p.syn { background: linear-gradient(135deg, #fff3b0, #ffd6ea); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 8px 8px 56px; }
   #listbody p.syn em { left: 8px; top: 6px; }
-  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #8fc79a; color: #fff; font-weight: 800; font-size: 20px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #8fc79a; color: #fff; font-weight: 900; font-size: 20px; text-shadow: 0 2px 0 var(--ink); }
 </style>
 </head>
 <body>
@@ -66,11 +85,12 @@
   <div id="top"><div id="hearts"></div><div id="items"></div></div>
   <canvas id="map"></canvas>
   <div id="banner"></div>
-  <div id="boss"><div id="bossname"></div><div id="bossbar"><div id="bossfill"></div></div></div>
+  <div id="boss"><img id="bossic" alt=""><div class="bw"><div id="bossname"></div><div id="bossbar"><div id="bosslag"></div><div id="bossfill"></div></div></div></div>
 </div>
 <div id="hurt"></div>
 <div id="fade"></div>
 <div id="title" class="screen"><div class="card">
+  <img id="logo" alt="Rae Rabbit vs the Frogs" onerror="this.remove()">
   <h1>Rae Rabbit<small>vs the Frogs</small></h1>
   <p id="how"></p>
   <p>The frogs have taken over. Cut them in half. Clear rooms. Grab every item you find: they stack up in silly ways.</p>
@@ -89,31 +109,31 @@
 </div></div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261219-2316";</script>
+<script>window.GAME_VERSION = "20261219-2349";</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261219-2316",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261219-2316",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261219-2316",
-  "./js/enemies.js": "./js/enemies.js?v=20261219-2316",
-  "./js/frogs.js": "./js/frogs.js?v=20261219-2316",
-  "./js/fx.js": "./js/fx.js?v=20261219-2316",
-  "./js/game.js": "./js/game.js?v=20261219-2316",
-  "./js/hud.js": "./js/hud.js?v=20261219-2316",
-  "./js/input.js": "./js/input.js?v=20261219-2316",
-  "./js/items.js": "./js/items.js?v=20261219-2316",
-  "./js/looks.js": "./js/looks.js?v=20261219-2316",
-  "./js/main.js": "./js/main.js?v=20261219-2316",
-  "./js/rae.js": "./js/rae.js?v=20261219-2316",
-  "./js/rig.js": "./js/rig.js?v=20261219-2316",
-  "./js/room.js": "./js/room.js?v=20261219-2316",
-  "./js/skins.js": "./js/skins.js?v=20261219-2316",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219-2316",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219-2316",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261219-2316"
+  "three": "./vendor/three.module.min.js?v=20261219-2349",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261219-2349",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261219-2349",
+  "./js/enemies.js": "./js/enemies.js?v=20261219-2349",
+  "./js/frogs.js": "./js/frogs.js?v=20261219-2349",
+  "./js/fx.js": "./js/fx.js?v=20261219-2349",
+  "./js/game.js": "./js/game.js?v=20261219-2349",
+  "./js/hud.js": "./js/hud.js?v=20261219-2349",
+  "./js/input.js": "./js/input.js?v=20261219-2349",
+  "./js/items.js": "./js/items.js?v=20261219-2349",
+  "./js/looks.js": "./js/looks.js?v=20261219-2349",
+  "./js/main.js": "./js/main.js?v=20261219-2349",
+  "./js/rae.js": "./js/rae.js?v=20261219-2349",
+  "./js/rig.js": "./js/rig.js?v=20261219-2349",
+  "./js/room.js": "./js/room.js?v=20261219-2349",
+  "./js/skins.js": "./js/skins.js?v=20261219-2349",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219-2349",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219-2349",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261219-2349"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261219-2316"></script>
+<script type="module" src="./js/main.js?v=20261219-2349"></script>
 <!-- /stamp -->
 </body>
 </html>
