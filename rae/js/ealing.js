@@ -19,8 +19,8 @@ const PALETTES = {
   stucco:   { wall: '#e2e0da', img: 'stucco' },
   modern:   { wall: '#93503f', img: 'modern' },
   stone:    { wall: '#8a8679', img: 'stone' },
-  concrete: { wall: '#8f8a80', mortar: '#827d73', trim: '#a39e93', glass: '#2a3540', style: 'ribbon' },
-  office:   { wall: '#c9b79a', mortar: '#bdab8e', trim: '#4a4a4c', glass: '#33414d', style: 'big' },
+  concrete: { wall: '#8f8a80', img: 'concrete', mortar: '#827d73', trim: '#a39e93', glass: '#2a3540', style: 'ribbon' },
+  office:   { wall: '#c9b79a', img: 'office', mortar: '#bdab8e', trim: '#4a4a4c', glass: '#33414d', style: 'big' },
   glass:    { wall: '#4d5a63', mortar: '#3f4a52', trim: '#c9ced1', glass: '#6f8a99', style: 'curtain' },
 };
 
@@ -300,29 +300,24 @@ function faceMaterial(f, w, h) {
 // would land inside a small box-shaped room behind it (back wall with shelves, floor, ceiling, side walls), so the inside
 // shifts as you walk past, with a sky reflection that strengthens at a glancing angle.
 function shopfrontMaterial() {
-  const m = new THREE.MeshStandardMaterial({ map: shopfrontTexture(), roughness: 0.7 });
+  const atlas = loader.load('img/shop_atlas.jpg'); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+  const mask = loader.load('img/shop_mask.png');
+  const m = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.75 });
   m.onBeforeCompile = sh => {
+    sh.uniforms.uMask = { value: mask };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = mat3(modelMatrix) * normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn;
+      varying vec3 vWp; varying vec3 vWn; uniform sampler2D uMask; float gShopGlass = 0.0;
       float h1(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-      vec3 shopRoom(vec2 uv, vec3 base) {
-        vec2 f = vec2(fract(uv.x), uv.y);
-        vec4 win = vec4(0.047, 0.203, 0.656, 0.734), door = vec4(0.734, 0.25, 0.94, 0.72);
-        bool isWin = f.x > win.x && f.x < win.z && f.y > win.y && f.y < win.w;
-        bool isDoor = f.x > door.x && f.x < door.z && f.y > door.y && f.y < door.w;
-        if (!isWin && !isDoor) return base;
-        vec4 r = isWin ? win : door;
+      vec3 shopRoom(vec2 uv, vec2 f, float bay) {
         vec3 N = normalize(vWn), V = normalize(vWp - cameraPosition);
-        float facing = -dot(V, N);
-        if (facing <= 0.02) return base;
+        float facing = max(-dot(V, N), 0.05);
         vec3 T0 = normalize(vec3(-N.z, 0.0, N.x));
         vec3 Tr = dFdx(vWp) * dFdy(uv).y - dFdy(vWp) * dFdx(uv).y;
         float sg = (dFdx(uv).x * dFdy(uv).y - dFdy(uv).x * dFdx(uv).y) * dot(Tr, T0) < 0.0 ? -1.0 : 1.0;
         vec3 d = vec3(dot(V, T0) * sg, V.y, facing);
         const vec3 R = vec3(4.2, 4.3, 3.4);
-        float bay = floor(uv.x) + floor(vWp.x * 0.07) * 13.0 + floor(vWp.z * 0.07) * 7.0;
         vec3 p = vec3(f.x * R.x, f.y * R.y, 0.0);
         vec3 tm = (step(0.0, d) * R - p) / (d + vec3(1e-5));
         float t = min(min(tm.x, tm.y), tm.z);
@@ -333,7 +328,7 @@ function shopfrontMaterial() {
           float board = step(0.9, fract(hit.y * 2.1));
           vec3 stock = 0.35 + 0.65 * vec3(h1(vec3(cell, row, bay)), h1(vec3(cell, row, bay + 5.0)), h1(vec3(cell, row, bay + 9.0)));
           float gap = step(0.12, fract(hit.x * 4.0 + row * 0.5)) * step(fract(hit.y * 2.1), 0.72);
-          col = mix(tint * 0.75, stock, gap * step(hit.y, 3.3));
+          col = mix(tint * 0.75, stock, gap * step(hit.y, 3.0));
           col = mix(col, vec3(0.86, 0.84, 0.8), board);
         } else if (t == tm.y) {
           if (d.y < 0.0) { col = vec3(0.62, 0.52, 0.4) * (0.85 + 0.15 * step(0.5, fract(hit.x * 1.4))); }   // floorboards
@@ -343,18 +338,23 @@ function shopfrontMaterial() {
           float rack = step(0.4, fract(hit.z * 1.3)) * step(hit.y, 1.9) * step(0.5, hit.y);
           col = mix(col, 0.3 + 0.7 * vec3(h1(vec3(floor(hit.z * 1.3), bay, 1.0)), h1(vec3(floor(hit.z * 1.3), bay, 2.0)), h1(vec3(floor(hit.z * 1.3), bay, 3.0))), rack * 0.8);
         }
-        col = pow(col, vec3(2.4)) * mix(1.0, 0.45, hit.z / R.z) * (isDoor ? 0.7 : 1.0);
-        // the glass itself: shade under the fascia, sky reflection, a diagonal glint, then the frame
-        vec2 q = (f - r.xy) / (r.zw - r.xy);
-        col *= 0.55 + 0.45 * smoothstep(1.0, 0.82, q.y);
+        col = pow(col, vec3(3.2)) * mix(0.42, 0.14, hit.z / R.z) * vec3(1.0, 0.9, 0.76);
+        col *= 0.6 + 0.4 * smoothstep(0.8, 0.62, f.y);                      // shade under the fascia
         float fres = pow(1.0 - facing, 3.0);
         col = mix(col, vec3(0.5, 0.66, 0.8), 0.06 + 0.6 * fres);
         col += 0.035 * (1.0 - smoothstep(0.0, 0.06, abs(fract((f.x + f.y * 0.45) * 1.5 + vWp.x * 0.02) - 0.5) - 0.08));
-        vec2 px = vec2(R.x, R.y) * (r.zw - r.xy), e = min(q, 1.0 - q) * px;
-        float frame = step(min(e.x, e.y), 0.06);
-        if (isWin) frame = max(frame, step(abs(q.x - 0.5) * px.x, 0.035));
-        return mix(col, vec3(0.012, 0.014, 0.016), frame);
-      }`).replace('#include <opaque_fragment>', 'outgoingLight = shopRoom(vMapUv, outgoingLight);\n#include <opaque_fragment>');
+        return col;
+      }`).replace('#include <map_fragment>', `
+        float bay = floor(vMapUv.x) + floor(vWp.x * 0.07) * 13.0 + floor(vWp.z * 0.07) * 7.0;
+        vec2 bf = vec2(fract(vMapUv.x), clamp(vMapUv.y, 0.0, 1.0));
+        float tile = floor(h1(vec3(bay, 4.0, 1.0)) * 5.999);
+        vec2 auv = (vec2(mod(tile, 3.0), 1.0 - floor(tile / 3.0)) + clamp(bf, 0.004, 0.996)) / vec2(3.0, 2.0);
+        vec2 gx = dFdx(vMapUv) / vec2(3.0, 2.0), gy = dFdy(vMapUv) / vec2(3.0, 2.0);
+        vec4 sampledDiffuseColor = textureGrad(map, auv, gx, gy);
+        sampledDiffuseColor.rgb *= 0.86 + 0.28 * h1(vec3(bay, 7.0, 2.0));
+        gShopGlass = step(0.5, textureGrad(uMask, auv, gx, gy).r);
+        diffuseColor *= sampledDiffuseColor;`)
+      .replace('#include <opaque_fragment>', 'if (gShopGlass > 0.5 && dot(normalize(vWp - cameraPosition), normalize(vWn)) < 0.0) outgoingLight = shopRoom(vMapUv, bf, bay);\n#include <opaque_fragment>');
   };
   return m;
 }
@@ -411,7 +411,22 @@ function fitText(g, text, cx, cy, maxW, px, weight = 700) {
 
 export function buildEaling(scene, RAPIER, physics, data) {
   const [X0, X1, Y0, Y1] = data.bounds;
-  const flatMat = (off = 0) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off * 2 });
+  // detail: a pattern worked out from the position on the ground (paving slabs, asphalt grain, grass), so flat colours get some surface
+  const DETAIL = { paving: ['paving', 2.4], road: ['asphalt', 4], grass: ['grass', 6] };      // img/floor_<name>.jpg, metres per repeat
+  const detailTex = n => { if (!texCache['floor' + n]) { const t = texCache['floor' + n] = loader.load(`img/floor_${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } return texCache['floor' + n]; };
+  const flatMat = (off = 0, detail = null) => {
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off * 2 });
+    if (detail) {
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uDet = { value: detailTex(DETAIL[detail][0]) }; sh.uniforms.uDetS = { value: 1 / DETAIL[detail][1] };
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uDet; uniform float uDetS;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= texture2D(uDet, vWp.xz * uDetS).rgb * 1.99;');
+      };
+      m.customProgramCacheKey = () => 'ground';
+    }
+    return m;
+  };
   const solid = new Builder();        // anything in here is drawn AND is solid to bump into
   const decor = new Builder();        // drawn only
   const world = { data, solid, bounds: data.bounds, walls: [], trees: [], stopsInfo: [] };
@@ -671,7 +686,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(0, r * 64 + 0.5); g.lineTo(W, r * 64 + 0.5); g.stroke(); for (let c = 0; c < 4; c++) { const x = ((c + (r % 2) * 0.5) % 4) * 64; g.beginPath(); g.moveTo(x + 0.5, r * 64); g.lineTo(x + 0.5, r * 64 + 64); g.stroke(); } }
     });
     tex.anisotropy = 8;
-    scene.add(ground.mesh(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.95 })));
+    scene.add(ground.mesh(flatMat(0, 'paving')));
   }
   // track bed
   {
@@ -745,7 +760,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       addRibbon(markB, [[mx - dy * 0.12, my + dx * 0.12], [mx + dy * 0.12, my - dx * 0.12]], 0.2, 0, paint, false);
     }
   }
-  [[grassB, -1], [pathB, -2], [kerbB, -2], [roadB, -3], [markB, -4]].forEach(([b, off]) => { if (b.count) { const m = b.mesh(flatMat(off)); m.position.y = 0.005 * -off; scene.add(m); } });
+  [[grassB, -1, 'grass'], [pathB, -2, 'paving'], [kerbB, -2], [roadB, -3, 'road'], [markB, -4]].forEach(([b, off, det]) => { if (b.count) { const m = b.mesh(flatMat(off, det)); m.position.y = 0.005 * -off; scene.add(m); } });
   world.onRoad = (x, y, margin = 0) => data.roads.some(r => r.k !== 'service' && r.p.some((p, i) => i < r.p.length - 1 && nearestOnSeg(x, y, p, r.p[i + 1]).d < r.w / 2 + margin));
   world.inBuilding = (x, y) => B.some(b => Math.abs(b.c[0] - x) < 90 && Math.abs(b.c[1] - y) < 90 && pointInPoly(x, y, b.p));
   world.inPark = inPark;
