@@ -1,6 +1,7 @@
 // Juice: puffs, rings, lightning, frogs cut in half, sounds.
 import * as THREE from 'three';
 import { fleshInside } from './frogs.js';
+import { bakeSkinned } from './bossfrog.js';
 
 export function createFx(scene) {
   const fx = { shake: 0 };
@@ -44,6 +45,9 @@ export function createFx(scene) {
   // stood, flesh showing on top; the top is knocked off in direction `flyAngle` and flips over.
   // `visual` is taken over and thrown away afterwards.
   fx.halves = (visual, flyAngle, cap, big) => {
+    // a rigged frog is frozen in its pose first, so both halves can be cut from it
+    const skinned = []; visual.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
+    for (const sm of skinned) { const m = bakeSkinned(sm); sm.parent.add(m); sm.parent.remove(sm); }
     const pos = visual.position.clone();
     const size = new THREE.Box3().setFromObject(visual).getSize(new THREE.Vector3());
     const base = new THREE.Box3().setFromObject(visual).min.y;

@@ -1,4 +1,4 @@
-// The frog army: two Meshy models (models/grunt.glb, models/brute.glb, see art/STYLE.md), recoloured
+// The frog army: Meshy models (models/grunt.glb, brute.glb, boss.glb; see art/STYLE.md), recoloured
 // in code. The models are made mid-green; a recolour swaps that green for another colour and leaves
 // the cream belly, eyes and cheeks alone.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ let flesh = null;
 // Load both frogs and the flesh texture, and make every colour the game uses up front.
 export async function loadFrogs(colours) {
   const loader = new GLTFLoader();
-  for (const kind of ['grunt', 'brute']) {
+  for (const kind of ['grunt', 'brute', 'boss']) {
     const gltf = await loader.loadAsync(`models/${kind}.glb?v=${window.GAME_VERSION}`);
     let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const geo = src.geometry.clone();
@@ -31,10 +31,12 @@ export async function loadFrogs(colours) {
   for (const kind in MODELS) for (const c of colours) texture(kind, c);
 }
 
+export const frogModel = kind => MODELS[kind];
+
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // colour: { hue (degrees), sat (multiplier), val (multiplier) }, or null to keep the green.
-function texture(kind, colour) {
+export function texture(kind, colour) {
   const key = kind + JSON.stringify(colour);
   if (textures.has(key)) return textures.get(key);
   const src = MODELS[kind].pixels, out = new ImageData(src.width, src.height), a = src.data, b = out.data;
