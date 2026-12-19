@@ -30,6 +30,12 @@
   #power { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: none;
     background: conic-gradient(#ff5a4e calc(var(--p, 0) * 1turn), rgba(255,255,255,.3) 0);
     -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%); mask: radial-gradient(circle, transparent 54%, #000 56%); }
+  #pops { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 40px); left: 50%; transform: translateX(-50%); width: 280px; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+  .pop { white-space: nowrap; font-weight: 900; font-size: 14px; color: #fff;
+    text-shadow: 0 2px 0 #2b2320, 0 0 4px #2b2320; animation: pop 1.6s ease-out forwards; }
+  .pop.big { font-size: 19px; color: #ffd23f; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(-10px) scale(.6); } 12% { opacity: 1; transform: scale(1.18); }
+    25% { transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px); } }
   #place { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top));
     background: #f7f6f0; border: 2px solid #111; border-radius: 3px; padding: 4px 9px; font-weight: 800; font-size: 13px; letter-spacing: .03em; }
   #place:empty { display: none; }
@@ -59,6 +65,7 @@
 <canvas id="game"></canvas>
 <div id="hud">
   <div id="chaos">CHAOS 0</div>
+  <div id="pops"></div>
   <button id="reset" aria-label="Reset the yard">↺</button>
   <div id="stick"><div id="knob"></div></div>
   <div id="power"></div>

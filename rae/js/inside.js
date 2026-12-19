@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { Builder, C, canvasTexture } from './geo.js';
 import { sfx } from './sfx.js';
 
-export function createInside({ scene, RAPIER, physics, world, life, player, toast, complete, onTeleport }) {
+export function createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx }) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const shell = new Builder(), fit = new Builder();      // walls and ceilings (cast no shadow), fittings
   const rooms = [];
   let here = null, time = 0, lastV = 0;
-  const tangent = n => [-n[1], n[0]];
+  const tangent = n => [-n[1], n[0]], v2 = new THREE.Vector3();
 
   // ---- where the doors are on the street
   const doors = {};
@@ -29,6 +29,31 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
 
   // Rooms are built inside the real building, at street level, behind a door in its front wall. Room space: x along the
   // front wall, z out through the door (the door is in the +z wall), y up from the pavement.
+  // floors: planks, tiles or carpet, drawn in greys and tinted by each room's floor colour
+  const floorTexs = {};
+  const floorTex = k => floorTexs[k] || (floorTexs[k] = canvasTexture(512, 512, (g, w, h) => {
+    const r = (a, b) => a + Math.random() * (b - a), grey = v => `rgb(${v | 0},${v | 0},${v | 0})`;
+    if (k === 'wood') {
+      const n = 8, pw = w / n;
+      for (let i = 0; i < n; i++) { let y = -r(0, h); while (y < h) { const L = r(h * 0.35, h * 0.8); g.fillStyle = grey(r(150, 205)); g.fillRect(i * pw, y, pw, L); for (let s = 0; s < 6; s++) { g.fillStyle = `rgba(80,60,40,${r(0.04, 0.12)})`; g.fillRect(i * pw + r(0, pw), y, r(1, 3), L); } g.fillStyle = 'rgba(40,30,20,.5)'; g.fillRect(i * pw, y, pw, 2); y += L; } g.fillStyle = 'rgba(40,30,20,.55)'; g.fillRect(i * pw, 0, 2, h); }
+    } else if (k === 'tile') {
+      const n = 4, s = w / n; g.fillStyle = grey(120); g.fillRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = grey(r(200, 222)); g.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); for (let q = 0; q < 40; q++) { g.fillStyle = `rgba(0,0,0,${r(0.02, 0.06)})`; g.fillRect(i * s + r(4, s - 8), j * s + r(4, s - 8), r(2, 6), r(2, 6)); } }
+    } else {
+      g.fillStyle = grey(175); g.fillRect(0, 0, w, h);
+      for (let q = 0; q < 9000; q++) { g.fillStyle = grey(r(120, 230)); g.fillRect(r(0, w), r(0, h), 2, 2); }
+    }
+  }));
+  // what you see through a shop window from inside: sky, the buildings opposite, the pavement, all a bit overexposed
+  let winMat = null;
+  const windowMat = () => winMat || (winMat = new THREE.MeshBasicMaterial({ map: canvasTexture(512, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#dcefff'); sky.addColorStop(0.45, '#f2f8ff'); sky.addColorStop(0.46, '#cfc6b8'); sky.addColorStop(0.8, '#bdb3a4'); sky.addColorStop(0.81, '#d9d6cf'); sky.addColorStop(1, '#e6e3dc');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let x = 0; while (x < w) { const bw = 40 + Math.random() * 90, bh = h * (0.25 + Math.random() * 0.25); g.fillStyle = ['#c9b8a6', '#b9a99a', '#d6cbbd', '#a8a8a2', '#c2a58e'][Math.floor(Math.random() * 5)]; g.fillRect(x, h * 0.62 - bh, bw - 3, bh);
+      g.fillStyle = 'rgba(70,80,95,.35)'; for (let wy = h * 0.62 - bh + 10; wy < h * 0.55; wy += 22) for (let wx = x + 8; wx < x + bw - 14; wx += 18) g.fillRect(wx, wy, 9, 13); x += bw; }
+    g.fillStyle = 'rgba(40,40,45,.55)'; g.fillRect(0, h * 0.62, w, h * 0.08);      // the road
+    g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 110, 0); g.lineTo(i * 110 + 40, 0); g.lineTo(i * 110 - 60, h); g.lineTo(i * 110 - 100, h); g.fill(); }      // reflections
+  }, true) }));
   const cuts = [], quat = r => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r);
   let holes = 0;
   const hole = (x, z, r, hu, top, hv) => { if (holes >= world.holes.a.value.length) return; world.holes.a.value[holes].set(x, z, Math.cos(r), -Math.sin(r)); world.holes.b.value[holes].set(hu, top, hv, 0); holes++; };
@@ -39,10 +64,10 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     const taken = (x, y) => rooms.some(o => Math.abs(o.local(x, -y)[0]) < o.W / 2 + 0.4 && Math.abs(o.local(x, -y)[1]) < o.D / 2 + 0.4);
     // slide the room along behind the door until it sits wholly inside the buildings
     let dx = null;
-    for (let k = 0; k <= W - 2.4 && dx === null; k += 0.5) for (const sgn of k ? [1, -1] : [1]) {
+    for (const mg of [0.5, 0.3]) for (let k = 0; k <= W - 2.4 && dx === null; k += 0.5) for (const sgn of k ? [1, -1] : [1]) {      // keep clear of the outside walls if we can
       const c = sgn * k / 2; let ok = true;
-      for (let a = -W / 2 - 0.3; a <= W / 2 + 0.31 && ok; a += 0.7) for (const b of [-D / 2 - 0.3, D / 2]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
-      for (let b = -D / 2 - 0.3; b <= D / 2 && ok; b += 0.7) for (const a of [-W / 2 - 0.3, W / 2 + 0.3]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
+      for (let a = -W / 2 - mg; a <= W / 2 + mg + 0.01 && ok; a += 0.7) for (const b of [-D / 2 - mg, D / 2]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
+      for (let b = -D / 2 - mg; b <= D / 2 && ok; b += 0.5) for (const a of [-W / 2 - mg, W / 2 + mg]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
       if (ok) { dx = c; break; }
     }
     if (dx === null) { console.warn('no room for', id); return; }
@@ -56,7 +81,9 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     };
     const T = 0.3;
     // floor, ceiling and walls; the front wall has the doorway in it, and daylight windows either side
-    { const [x, z] = P(0, 0); fit.box(x, 0.015, z, W, 0.03, D, cols.floor, rot); }
+    { const [x, z] = P(0, 0), k = cols.kind || 'tile', tex = floorTex(k), m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: tex, color: cols.floor.clone().multiplyScalar(1.3), roughness: k === 'wood' ? 0.55 : 0.85 }));
+      const per = { wood: 2, tile: 2.4, carpet: 1.2 }[k]; const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / per, uv.getY(i) * D / per);
+      m.rotation.set(-Math.PI / 2, rot, 0, 'YXZ'); m.position.set(x, 0.025, z); scene.add(m); }
     solidBox(shell, 0, H + T / 2, 0, W + 2 * T, T, D + 2 * T, cols.ceil);
     solidBox(shell, 0, H / 2, -D / 2 - T / 2, W + 2 * T, H, T, cols.wall);
     for (const sx of [-1, 1]) solidBox(shell, sx * (W / 2 + T / 2), H / 2, 0, T, H, D, cols.wall);
@@ -64,7 +91,13 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     solidBox(shell, (-W / 2 - T + gl) / 2, H / 2, D / 2 + T / 2, gl + W / 2 + T, H, T, cols.wall);
     solidBox(shell, (gr + W / 2 + T) / 2, H / 2, D / 2 + T / 2, W / 2 + T - gr, H, T, cols.wall);
     solidBox(shell, dx, (2.45 + H) / 2, D / 2 + T / 2, 1.6, H - 2.45, T, cols.wall);
-    for (const [a, b] of [[-W / 2 + 0.4, gl - 0.4], [gr + 0.4, W / 2 - 0.4]]) if (b - a > 0.8) { const [x, z] = P((a + b) / 2, D / 2 - 0.01); fit.box(x, 1.55, z, b - a, 2.1, 0.02, C('#d6ecf6'), rot); }
+    for (const [a, b] of [[-W / 2 + 0.4, gl - 0.4], [gr + 0.4, W / 2 - 0.4]]) if (b - a > 0.8) {      // shop windows: bright street outside, dark frames
+      const [x, z] = P((a + b) / 2, D / 2 - 0.012), m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 2.1), windowMat());
+      const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (b - a) / 6 + ((a * 0.37) % 1));
+      m.position.set(x, 1.55, z); m.rotation.y = rot + Math.PI; scene.add(m);
+      for (let u = a; u <= b + 0.01; u += Math.max(0.9, (b - a) / Math.max(1, Math.round((b - a) / 1.6)))) { const [fx, fz] = P(Math.min(u, b), D / 2 - 0.03); fit.box(fx, 1.55, fz, 0.06, 2.1, 0.04, C('#2b2d30'), rot); }
+      for (const y of [0.5, 2.6]) { const [fx, fz] = P((a + b) / 2, D / 2 - 0.03); fit.box(fx, y, fz, b - a, 0.07, 0.05, C('#2b2d30'), rot); }
+    }
     for (const sx of [-W / 2 + 0.02, W / 2 - 0.02]) { const [x, z] = P(sx, 0); fit.box(x, 0.5, z, 0.04, 1.0, D, cols.dado, rot); }
     { const [x, z] = P(0, -D / 2 + 0.02); fit.box(x, 0.5, z, W, 1.0, 0.04, cols.dado, rot); }
     for (let x = -W / 2 + 2; x < W / 2; x += 3.5) for (let z = -D / 2 + 2; z < D / 2; z += 3.5) { const [a, b] = P(x, z); fit.box(a, H - 0.05, b, 1.2, 0.08, 0.3, C('#fff6dc'), rot); }
@@ -98,7 +131,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       glass.position.set(0.76, 1.26, 0); g.add(glass); scene.add(g);
       r.door = { body, g, last: 0 };
     }
-    hole(...P(0, 0), rot, W / 2 + T + 0.02, H + T + 0.02, D / 2 + T + 0.02);
+    hole(...P(0, -0.25), rot, W / 2 + T + 0.02, H + T + 0.02, D / 2 + 0.05);      // stops short of the front, so the real shopfronts either side stay
     hole(...P(dx, DEP), rot, 0.8, 2.45, 0.7);
     cuts.push({ x: C0[0], y: C0[1], ux: t[0], uy: t[1], hu: W / 2 + T, hv: D / 2 + T, top: H + T + 0.2 });
     cuts.push({ x: d.at[0], y: d.at[1], ux: t[0], uy: t[1], hu: 0.8, hv: 0.7, top: 2.45 });
@@ -109,7 +142,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   const box = (x, y, z) => RAPIER.ColliderDesc.cuboid(x, y, z);
 
   // ---- The Shanakee: pints on the bar and the tables, a pool table, regulars, the last-orders bell
-  room('pub', 'The Shanakee', 13, 8, 3.6, { floor: C('#4a3323'), ceil: C('#d8ceb8'), wall: C('#2f5a3c'), dado: C('#3b2a1c') }, R => {
+  room('pub', 'The Shanakee', 13, 8, 3.6, { floor: C('#4a3323'), kind: 'wood', ceil: C('#d8ceb8'), wall: C('#2f5a3c'), dado: C('#3b2a1c') }, R => {
     const amber = C('#d99a1f'), froth = C('#fff4d6');
     const pint = (x, h, z) => R.prop('pint', b => { b.cyl(0, -0.09, 0, 0.05, 0.065, 0.15, amber, 8); b.cyl(0, 0.06, 0, 0.065, 0.065, 0.03, froth, 8); }, RAPIER.ColliderDesc.cylinder(0.09, 0.065), x, h, z, 0, { density: 30, points: 5, name: 'pint' });
     R.r.items.pints = [];
@@ -139,7 +172,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   });
 
   // ---- Sainsbury's Local: shelves that topple, a pyramid of beans, the self-checkout
-  room('shop', "Sainsbury's Local", 16, 12, 3.8, { floor: C('#e6e2d8'), ceil: C('#f4f4f2'), wall: C('#efe9df'), dado: C('#f06c00') }, R => {
+  room('shop', "Sainsbury's Local", 16, 12, 3.8, { floor: C('#e6e2d8'), kind: 'tile', ceil: C('#f4f4f2'), wall: C('#efe9df'), dado: C('#f06c00') }, R => {
     const stock = ['#d8433b', '#2f6fb5', '#e6b831', '#3c9a5f', '#f08a2c', '#8a4fb5', '#f2f2f2'];
     R.r.items.shelves = [];
     for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) {
@@ -166,7 +199,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   });
 
   // ---- Waterstones: a row of tall bookcases set up like dominoes, piles of books, somebody trying to read
-  room('books', 'Waterstones', 14, 10, 3.8, { floor: C('#8a2f2a'), ceil: C('#efe9df'), wall: C('#e9dfc8'), dado: C('#1b1b1b') }, R => {
+  room('books', 'Waterstones', 14, 10, 3.8, { floor: C('#8a2f2a'), kind: 'carpet', ceil: C('#efe9df'), wall: C('#e9dfc8'), dado: C('#1b1b1b') }, R => {
     const spines = ['#7a2f2f', '#1f3f7a', '#2f6b3f', '#c9a227', '#3a3a3a', '#d8d2c2', '#b3561e'];
     R.r.items.cases = [];
     for (let i = 0; i < 7; i++) R.r.items.cases.push(R.prop('bookcase' + (i % 3), b => {
@@ -185,7 +218,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   });
 
   // ---- Blank Street Coffee: sage green and pale wood, a queue for matcha, a tower of cups, people on laptops
-  room('coffee', 'Blank Street Coffee', 10, 8, 3.4, { floor: C('#d9c4a0'), ceil: C('#f4f4f0'), wall: C('#e3ebe2'), dado: C('#2f5d4a') }, R => {
+  room('coffee', 'Blank Street Coffee', 10, 8, 3.4, { floor: C('#d9c4a0'), kind: 'wood', ceil: C('#f4f4f0'), wall: C('#e3ebe2'), dado: C('#2f5d4a') }, R => {
     const sage = C('#2f5d4a'), oak = C('#c8a77a'), cream = C('#f4efe2');
     R.box(0, 0.5, -2.7, 6, 1.0, 0.8, sage, oak);                                         // the counter
     R.box(0, 0.5, -3.75, 9.6, 1.0, 0.5, oak, cream);                                     // back bench
@@ -214,7 +247,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
 
 
   // ---- Greggs: a counter of sausage rolls, a hot cabinet, a queue that will not be hurried
-  room('greggs', 'Greggs', 9, 7, 3.2, { floor: C('#c9cdd1'), ceil: C('#f2f2f0'), wall: C('#e9edf2'), dado: C('#00539f') }, R => {
+  room('greggs', 'Greggs', 9, 7, 3.2, { floor: C('#c9cdd1'), kind: 'tile', ceil: C('#f2f2f0'), wall: C('#e9edf2'), dado: C('#00539f') }, R => {
     const blue = C('#00539f'), yellow = C('#fbb800'), pastry = C('#d9a043'), pale = C('#d7e9f2');
     R.box(-0.5, 0.5, -1.6, 6, 1.0, 0.8, blue, C('#e8e8e8'));                                   // the counter
     R.decor(-0.5, 1.2, -1.75, 6, 0.4, 0.5, pale);                                             // hot cabinet glass
@@ -233,7 +266,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   });
 
   // ---- Ladbrokes: a wall of tellies, fixed-odds machines that pay out (rarely) when she bodyslams them
-  room('bookie', 'Ladbrokes', 9, 7, 3.2, { floor: C('#3b3f46'), ceil: C('#e9e9e9'), wall: C('#f0eeea'), dado: C('#c8102e') }, R => {
+  room('bookie', 'Ladbrokes', 9, 7, 3.2, { floor: C('#3b3f46'), kind: 'carpet', ceil: C('#e9e9e9'), wall: C('#f0eeea'), dado: C('#c8102e') }, R => {
     const red = C('#c8102e'), dark = C('#1b1d21');
     for (let k = 0; k < 6; k++) { R.decor(-3.1 + k * 1.24, 2.15, -3.42, 1.12, 0.66, 0.08, dark); R.decor(-3.1 + k * 1.24, 2.15, -3.37, 1.02, 0.56, 0.02, C(['#2e8b57', '#1f5fa8', '#3a7d2c', '#b8860b', '#1f5fa8', '#2e8b57'][k])); }
     R.box(-2.6, 0.55, -2.6, 3, 1.1, 0.7, red, C('#2a2c30'));                                         // the counter
@@ -248,7 +281,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   });
 
   // ---- Card Factory: racks of cards, a ceiling full of helium balloons waiting to be popped
-  room('cards', 'Card Factory', 10, 7, 3.4, { floor: C('#d9d4cc'), ceil: C('#faf8f5'), wall: C('#f6eef3'), dado: C('#7a2a7c') }, R => {
+  room('cards', 'Card Factory', 10, 7, 3.4, { floor: C('#d9d4cc'), kind: 'tile', ceil: C('#faf8f5'), wall: C('#f6eef3'), dado: C('#7a2a7c') }, R => {
     const purple = C('#7a2a7c'), cols = ['#e84a8a', '#3fa7d6', '#f2c14e', '#59cd90', '#ee6352', '#ac80a0', '#fafafa'];
     for (const side of [-1, 1]) { R.decor(side * 4.85, 1.3, 0, 0.2, 2.2, 5.6, C('#efe6dc')); for (let s = 0; s < 6; s++) for (let k = 0; k < 14; k++) R.decor(side * 4.72, 0.45 + s * 0.34, -2.6 + k * 0.38, 0.03, 0.24, 0.18, C(cols[(k * 3 + s + (side > 0 ? 2 : 0)) % 7])); }
     R.box(0, 0.5, -2.9, 4, 1.0, 0.7, purple, C('#f4f1e8'));                                 // the till
@@ -265,6 +298,8 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     R.person(0.6, -3.5, 0, '#7a2a7c'); R.person(-3.6, 0.9, -Math.PI / 2, '#3d6b52'); R.person(2.9, 1.6, 2.6, '#8a5a3a');
   });
 
+  // cheap ambient occlusion: walls and fittings darken towards the floor
+  for (const [b, lo] of [[shell, 0.62], [fit, 0.8]]) for (let i = 0; i < b.col.length; i += 3) { const y = b.pos[i + 1], k = lo + (1 - lo) * Math.min(1, Math.max(0, y) / 2.4); b.col[i] *= k; b.col[i + 1] *= k; b.col[i + 2] *= k; }
   const shellMesh = shell.mesh(mat); scene.add(shellMesh);
   const fitMesh = fit.mesh(mat); scene.add(fitMesh);      // no shadows: the building above would put the whole room in shade
   world.sealWalls(cuts);
@@ -302,17 +337,17 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
         const t = g.body.translation();
         if (!g.gone && (t.y < g.home.y - 0.35 || tipped(g))) {
           g.gone = true; life.score(5, 'pint'); puddle(t.x, Math.max(0.025, t.y - 0.06), t.z, t.y < 0.4 ? 0.45 : 0.25);
-          if (t.y >= 0.4) sfx('thud', 0.3); it.smashed = (it.smashed || 0) + 1; 
+          if (t.y >= 0.4) sfx('thud', 0.3); fx.burst('beer', t, 10); it.smashed = (it.smashed || 0) + 1; 
           say(r, ['My pint!', 'I was drinking that!', 'Barred. You are BARRED.'][it.smashed % 3], 1.5); if (it.smashed === 6) complete('pints');
         }
-        if (g.gone && !g.broken && t.y < 0.3) { g.broken = true; g.hidden = true; g.mesh.visible = false; g.body.setEnabled(false); sfx('smash'); puddle(t.x, 0.025, t.z, 0.4); }
+        if (g.gone && !g.broken && t.y < 0.3) { g.broken = true; g.hidden = true; g.mesh.visible = false; g.body.setEnabled(false); sfx('smash'); puddle(t.x, 0.025, t.z, 0.4); fx.burst('glass', t, 10); fx.burst('beer', t, 8); }
       }
       if (flying && Math.hypot(lx - it.bell[0], lz - it.bell[1]) < 1.3 && p.y > 0.9 && time - (it.rang || -9) > 5) { it.rang = time; sfx('bell'); setTimeout(() => sfx('bell'), 250); toast('LAST ORDERS!'); say(r, 'Already?!', 0); life.score(15, 'last orders'); }
       if (!it.potted && it.balls.filter(b => b.body.translation().y < 0.5).length >= 3) { it.potted = true; toast('Not how pool works'); life.score(20, 'pool'); }
     }
     if (it.cans) {
       if (!it.beansDone && it.cans.filter(c => moved(c, 0.35)).length >= 7) { it.beansDone = true; complete('beans'); toast('CLEAN UP, AISLE THREE'); sfx('crash', 0.6); life.score(30, 'beans'); say(r, 'Not the beans!', 0); }
-      const down = it.shelves.filter(tipped).length; if (down > (it.down || 0)) { it.down = down; sfx('crash', 0.5); say(r, ['Security!', 'I only came in for milk.', 'Every little helps…'][down % 3]); }
+      const ts = it.shelves.filter(tipped), down = ts.length; if (down > (it.down || 0)) { fx.thump(ts[down - 1].body.translation(), 0.8); it.down = down; sfx('crash', 0.5); say(r, ['Security!', 'I only came in for milk.', 'Every little helps…'][down % 3]); }
       for (const t of it.tills) if (Math.hypot(lx - t[0], lz - t[1]) < 0.8 && p.y > 0.9 && time - (it.beeped || -9) > 4) { it.beeped = time; sfx('beep'); life.shout(new THREE.Vector3(r.P(t[0], t[1])[0], 2, r.P(t[0], t[1])[1]), 'Unexpected item in the bagging area'); complete('bagging'); life.score(15, 'bagging area'); }
     }
     if (it.cups) {
@@ -331,7 +366,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       for (const sl of it.slots) if (Math.hypot(lx - sl[0], lz - sl[1]) < 0.9 && (flying || v > 4) && time - (it.played || -9) > 3) {
         it.played = time; it.spins = (it.spins || 0) + 1; sfx('beep');
         if (it.spins % 3 === 0) {
-          sfx('ding'); setTimeout(() => sfx('ding'), 150); setTimeout(() => sfx('cheer'), 300); toast('JACKPOT!'); complete('jackpot'); life.score(50, 'jackpot'); say(r, 'She\'s won AGAIN?!', 0);
+          sfx('ding'); setTimeout(() => sfx('ding'), 150); setTimeout(() => sfx('cheer'), 300); toast('JACKPOT!'); fx.burst('coin', v2.set(...r.P(sl[0], sl[1]).flatMap((c, i) => i ? [1.4, c] : [c])), 20); fx.burst('confetti', v2, 30); complete('jackpot'); life.score(50, 'jackpot'); say(r, 'She\'s won AGAIN?!', 0);
           const [mx, mz] = r.P(sl[0] - 0.4, sl[1]);
           for (let k = 0; k < 18; k++) { const c = life.addProp('coin', b => b.cyl(0, -0.01, 0, 0.05, 0.05, 0.02, C('#e8c24a'), 10), RAPIER.ColliderDesc.cylinder(0.01, 0.05), mx, -mz, 1.0 + k * 0.03, k, { density: 20, restitution: 0.4, points: 1, name: 'coin' }); c.body.wakeUp(); c.body.setLinvel({ x: (Math.random() - 0.5) * 3 - Math.cos(r.rot) * 2, y: 2 + Math.random() * 2, z: (Math.random() - 0.5) * 3 + Math.sin(r.rot) * 2 }, true); }
         } else { toast(['Nothing.', 'So close!', 'Two cherries…'][it.spins % 3]); say(r, 'Machine\'s rigged, love.', 4); }
@@ -340,14 +375,15 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     if (it.balloons) {
       for (const bl of it.balloons) if (!bl.gone) {
         const t = bl.body.translation();
-        if (player.pos.distanceTo(t) < 0.65 && v > 3.5) { bl.gone = true; bl.hidden = true; bl.mesh.visible = false; bl.body.setEnabled(false); sfx('pop'); it.popped = (it.popped || 0) + 1; life.score(5, 'balloon'); if (it.popped % 3 === 1) say(r, ['Those are for a party!', 'AAH!', 'That one said Happy Retirement!'][it.popped % 3], 0); if (it.popped >= 5 && !it.done) { it.done = true; complete('balloons'); toast('POP POP POP'); } }
+        if (player.pos.distanceTo(t) < 0.65 && v > 3.5) { bl.gone = true; bl.hidden = true; bl.mesh.visible = false; bl.body.setEnabled(false); sfx('pop'); fx.burst('confetti', t, 26, null, 0.8); fx.shake(0.08); it.popped = (it.popped || 0) + 1; life.score(5, 'balloon'); if (it.popped % 3 === 1) say(r, ['Those are for a party!', 'AAH!', 'That one said Happy Retirement!'][it.popped % 3], 0); if (it.popped >= 5 && !it.done) { it.done = true; complete('balloons'); toast('POP POP POP'); } }
       }
     }
     if (it.cases) {
-      const down = it.cases.filter(tipped).length;
-      if (down > (it.down || 0)) { it.down = down; sfx('thud', 1); say(r, ['Shhh!', 'This is a BOOKSHOP.', 'Some of us are reading!'][down % 3], 1.5); if (down >= 5 && !it.done) { it.done = true; complete('domino'); toast('DOMINO!'); life.score(40, 'bookcases'); } }
+      const tc = it.cases.filter(tipped), down = tc.length;
+      if (down > (it.down || 0)) { fx.thump(tc[down - 1].body.translation(), 1); fx.shake(0.2); it.down = down; sfx('thud', 1); say(r, ['Shhh!', 'This is a BOOKSHOP.', 'Some of us are reading!'][down % 3], 1.5); if (down >= 5 && !it.done) { it.done = true; complete('domino'); toast('DOMINO!'); life.score(40, 'bookcases'); } }
     }
   };
   api.inside = () => !!here;
+  api.room = () => here;
   return api;
 }
