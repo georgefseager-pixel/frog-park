@@ -44,6 +44,16 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       for (let q = 0; q < 9000; q++) { g.fillStyle = grey(r(120, 230)); g.fillRect(r(0, w), r(0, h), 2, 2); }
     }
   }));
+  // what you see through a shop window from inside: sky, the buildings opposite, the pavement, all a bit overexposed
+  let winMat = null;
+  const windowMat = () => winMat || (winMat = new THREE.MeshBasicMaterial({ map: canvasTexture(512, 256, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#dcefff'); sky.addColorStop(0.45, '#f2f8ff'); sky.addColorStop(0.46, '#cfc6b8'); sky.addColorStop(0.8, '#bdb3a4'); sky.addColorStop(0.81, '#d9d6cf'); sky.addColorStop(1, '#e6e3dc');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let x = 0; while (x < w) { const bw = 40 + Math.random() * 90, bh = h * (0.25 + Math.random() * 0.25); g.fillStyle = ['#c9b8a6', '#b9a99a', '#d6cbbd', '#a8a8a2', '#c2a58e'][Math.floor(Math.random() * 5)]; g.fillRect(x, h * 0.62 - bh, bw - 3, bh);
+      g.fillStyle = 'rgba(70,80,95,.35)'; for (let wy = h * 0.62 - bh + 10; wy < h * 0.55; wy += 22) for (let wx = x + 8; wx < x + bw - 14; wx += 18) g.fillRect(wx, wy, 9, 13); x += bw; }
+    g.fillStyle = 'rgba(40,40,45,.55)'; g.fillRect(0, h * 0.62, w, h * 0.08);      // the road
+    g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 110, 0); g.lineTo(i * 110 + 40, 0); g.lineTo(i * 110 - 60, h); g.lineTo(i * 110 - 100, h); g.fill(); }      // reflections
+  }, true) }));
   const cuts = [], quat = r => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r);
   let holes = 0;
   const hole = (x, z, r, hu, top, hv) => { if (holes >= world.holes.a.value.length) return; world.holes.a.value[holes].set(x, z, Math.cos(r), -Math.sin(r)); world.holes.b.value[holes].set(hu, top, hv, 0); holes++; };
@@ -81,7 +91,13 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     solidBox(shell, (-W / 2 - T + gl) / 2, H / 2, D / 2 + T / 2, gl + W / 2 + T, H, T, cols.wall);
     solidBox(shell, (gr + W / 2 + T) / 2, H / 2, D / 2 + T / 2, W / 2 + T - gr, H, T, cols.wall);
     solidBox(shell, dx, (2.45 + H) / 2, D / 2 + T / 2, 1.6, H - 2.45, T, cols.wall);
-    for (const [a, b] of [[-W / 2 + 0.4, gl - 0.4], [gr + 0.4, W / 2 - 0.4]]) if (b - a > 0.8) { const [x, z] = P((a + b) / 2, D / 2 - 0.01); fit.box(x, 1.55, z, b - a, 2.1, 0.02, C('#d6ecf6'), rot); }
+    for (const [a, b] of [[-W / 2 + 0.4, gl - 0.4], [gr + 0.4, W / 2 - 0.4]]) if (b - a > 0.8) {      // shop windows: bright street outside, dark frames
+      const [x, z] = P((a + b) / 2, D / 2 - 0.012), m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 2.1), windowMat());
+      const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (b - a) / 6 + ((a * 0.37) % 1));
+      m.position.set(x, 1.55, z); m.rotation.y = rot + Math.PI; scene.add(m);
+      for (let u = a; u <= b + 0.01; u += Math.max(0.9, (b - a) / Math.max(1, Math.round((b - a) / 1.6)))) { const [fx, fz] = P(Math.min(u, b), D / 2 - 0.03); fit.box(fx, 1.55, fz, 0.06, 2.1, 0.04, C('#2b2d30'), rot); }
+      for (const y of [0.5, 2.6]) { const [fx, fz] = P((a + b) / 2, D / 2 - 0.03); fit.box(fx, y, fz, b - a, 0.07, 0.05, C('#2b2d30'), rot); }
+    }
     for (const sx of [-W / 2 + 0.02, W / 2 - 0.02]) { const [x, z] = P(sx, 0); fit.box(x, 0.5, z, 0.04, 1.0, D, cols.dado, rot); }
     { const [x, z] = P(0, -D / 2 + 0.02); fit.box(x, 0.5, z, W, 1.0, 0.04, cols.dado, rot); }
     for (let x = -W / 2 + 2; x < W / 2; x += 3.5) for (let z = -D / 2 + 2; z < D / 2; z += 3.5) { const [a, b] = P(x, z); fit.box(a, H - 0.05, b, 1.2, 0.08, 0.3, C('#fff6dc'), rot); }
