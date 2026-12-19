@@ -70,8 +70,8 @@ async function start() {
   document.getElementById('reset').addEventListener('click', () => location.reload());
   const touch = matchMedia('(pointer: coarse)').matches;
   hintEl.innerHTML = touch
-    ? 'Left thumb: move &nbsp;·&nbsp; Right thumb: hold to charge, drag to aim, let go to fling &nbsp;·&nbsp; ✔ = things to do'
-    : 'WASD: move &nbsp;·&nbsp; Hold mouse or Space to charge, drag to aim, let go to fling &nbsp;·&nbsp; E: ride / grab';
+    ? 'Left thumb: move &nbsp;·&nbsp; Right thumb: swipe to look, or press and hold to charge, then drag to aim and let go &nbsp;·&nbsp; ✔ = things to do'
+    : 'WASD: move &nbsp;·&nbsp; Drag the mouse to look &nbsp;·&nbsp; Hold the mouse still (or Space) to charge, drag to aim, let go to fling &nbsp;·&nbsp; E: ride / grab';
   let hintTime = 9;
 
   // ---- aim arc

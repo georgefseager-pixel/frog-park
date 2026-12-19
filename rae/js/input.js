@@ -1,8 +1,10 @@
 // Touch + keyboard + mouse input.
 // Left side of the screen: floating movement stick.
-// Right side (or mouse / Space): hold to charge, drag to aim, release to fling.
+// Right side (or mouse): swipe to look around. Press and hold still to charge, then drag to aim and let go to fling.
+// A quick tap is a little hop. Space charges straight away.
 
 const STICK_RADIUS = 55;
+const HOLD_TIME = 0.28, LOOK_SLOP = 6;      // a finger that stays within LOOK_SLOP pixels for HOLD_TIME seconds is a charge; one that moves first is a look
 
 export function createInput(canvas) {
   const stickEl = document.getElementById('stick');
@@ -21,6 +23,7 @@ export function createInput(canvas) {
 
   let stickId = null, stickOrigin = null;
   let aimId = null, aimLast = null, aimTravel = 0;
+  let aimMode = null, aimAge = 0, aimStart = null, tapQueue = 0, aimTouch = false;      // aimMode: 'pending' | 'look' | 'charge'
   const keys = new Set();
   let keyHold = false;
 
@@ -37,12 +40,8 @@ export function createInput(canvas) {
       stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
       knobEl.style.transform = '';
     } else if (aimId === null) {
-      aimId = e.pointerId; aimLast = { x: e.clientX, y: e.clientY };
-      beginHold();
-      if (touch) {
-        powerEl.style.display = 'block';
-        powerEl.style.left = e.clientX + 'px'; powerEl.style.top = e.clientY + 'px';
-      }
+      aimId = e.pointerId; aimLast = { x: e.clientX, y: e.clientY }; aimStart = { x: e.clientX, y: e.clientY };
+      aimMode = state.holding ? 'charge' : 'pending'; aimAge = 0; aimTravel = 0; aimTouch = touch;
     }
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
@@ -58,6 +57,7 @@ export function createInput(canvas) {
       const dx = e.clientX - aimLast.x, dy = e.clientY - aimLast.y;
       state.dragX += dx; state.dragY += dy;
       aimTravel += Math.abs(dx) + Math.abs(dy);
+      if (aimMode === 'pending' && aimTravel > LOOK_SLOP) aimMode = 'look';
       if (aimTravel > 12) state.dragged = true;
       aimLast = { x: e.clientX, y: e.clientY };
     }
@@ -67,7 +67,10 @@ export function createInput(canvas) {
     if (e.pointerId === stickId) {
       stickId = null; state.move.x = 0; state.move.y = 0; stickEl.style.display = 'none';
     } else if (e.pointerId === aimId) {
-      aimId = null; if (!keyHold) endHold();
+      aimId = null;
+      if (aimMode === 'pending') tapQueue = 1;          // a quick tap: a little hop (or the bell)
+      else if (aimMode === 'charge' && !keyHold) endHold();
+      aimMode = null;
     }
   }
   canvas.addEventListener('pointerup', up);
@@ -85,7 +88,7 @@ export function createInput(canvas) {
   });
   addEventListener('keyup', e => {
     keys.delete(e.code);
-    if (e.code === 'Space') { keyHold = false; if (aimId === null) endHold(); }
+    if (e.code === 'Space') { keyHold = false; if (aimMode !== 'charge') endHold(); }
   });
   addEventListener('blur', () => { keys.clear(); keyHold = false; });
 
@@ -98,6 +101,15 @@ export function createInput(canvas) {
       if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
       const l = Math.hypot(x, y) || 1;
       state.move.x = x / l; state.move.y = y / l;
+    }
+    if (tapQueue === 1) { if (!state.holding) beginHold(); tapQueue = 2; }
+    else if (tapQueue === 2) { if (!keyHold) endHold(); tapQueue = 0; }
+    if (aimMode === 'pending') {
+      aimAge += dt;
+      if (aimAge >= HOLD_TIME) {                        // held still: start charging, as if from the moment the finger landed
+        aimMode = 'charge'; if (!state.holding) { beginHold(); state.heldTime = aimAge; }
+        if (aimTouch) { powerEl.style.display = 'block'; powerEl.style.left = aimStart.x + 'px'; powerEl.style.top = aimStart.y + 'px'; }
+      }
     }
     if (state.holding) state.heldTime += dt;
   };
