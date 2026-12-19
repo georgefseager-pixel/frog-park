@@ -48,8 +48,10 @@ function facadeTexture(p) {
 }
 
 const loader = new THREE.TextureLoader();
+const texCache = {};
 function imageTexture(file, repeat) {
-  const t = loader.load(file);
+  if (texCache[file + repeat]) return texCache[file + repeat];
+  const t = texCache[file + repeat] = loader.load(file);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -70,6 +72,20 @@ const FACES = [
   { re: /lloyds/i, img: 'lloyds', w: 12.5, h: 8.3, keepH: true },
   { re: /caff. nero/i, img: 'nero', w: 21, h: 14, eaves: 0.85 },
   { re: /tk maxx/i, img: 'arcadia', w: 12, h: 18, eaves: 0.79, corner: [-160.2, -151.4], fold: [0.25, 0.75] },   // the cut-off corner facing the junction; the picture's wings fold back along the two streets
+  // Fronts pinned to a spot on a particular wall (pin = a point just outside it). uv picks one house out of a picture of three.
+  { pin: [-53, 10.5], re: /shanakee/i, img: 'shanakee', w: 15.5, h: 10.2 },
+  { pin: [-37.6, -13], re: /five guys|subway|bagel bite/i, img: 'havenpar', w: 31, h: 14.4 },
+  { pin: [-112.3, -158.3], re: /holland/i, img: 'hb', w: 12, h: 4.2 },
+  { pin: [-79.2, -139.8], re: /itsu|body shop|blank street/i, img: 'centre3', w: 18, h: 5.2 },
+  { pin: [49.7, -74], re: /monty/i, img: 'mallA', w: 6, h: 11.6, uv: [0, 1 / 3], eaves: 0.93 },
+  { pin: [55.4, -74], re: /fireaway/i, img: 'mallA', w: 6, h: 11.6, uv: [1 / 3, 2 / 3], eaves: 0.93 },
+  { pin: [67.6, -74], re: /^stack/i, img: 'mallA', w: 6, h: 11.6, uv: [2 / 3, 1], eaves: 0.93 },
+  { pin: [61.3, -74], re: /dental gallery/i, img: 'mallB', w: 6.3, h: 12.4, uv: [0, 1 / 3], eaves: 0.9 },
+  { pin: [80.4, -74], re: /^kfc/i, img: 'mallB', w: 6.3, h: 12.4, uv: [1 / 3, 2 / 3], eaves: 0.9 },
+  { pin: [86.7, -74], re: /paddy power/i, img: 'mallB', w: 6.3, h: 12.4, uv: [2 / 3, 1], eaves: 0.9 },
+  { pin: [39.6, -92.5], re: /cancer research/i, img: 'mallS', w: 5.2, h: 10.2, uv: [0, 1 / 3], eaves: 0.72 },
+  { pin: [48.3, -91.5], re: /halifax/i, img: 'mallS', w: 5.6, h: 11, uv: [1 / 3, 2 / 3], eaves: 0.72 },
+  { pin: [99.9, -87.5], re: /pepe/i, img: 'mallS', w: 5.2, h: 10.2, uv: [2 / 3, 1], eaves: 0.72 },
 ];
 
 // Inside Ealing Broadway station. Street level: shops, ticket machines, the gateline. Beyond it three staircases drop to the platforms.
@@ -115,6 +131,8 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
   addPoly(decor, station.ring, 0.02, C('#cfccc4'));
   for (let t = 4; t < 28; t += 4.8) for (const s of [len * 0.2, len * 0.5, len * 0.8]) { const q = IN(s, t); if (q[0] < HALL_E - 1) lit.box(q[0], H - 0.43, -q[1], 7, 0.06, 0.5, C('#ffffff'), rot); }
 
+  for (const [s0, s1] of [[0, len / 2 - 5.2], [len / 2 + 5.2, len]]) wall(decor, P(s0, 0.05), P(s1, 0.05), 3.2, 4.0, 0.05, C('#6950a1'));      // the purple band across the glass
+  for (let s = 3.6; s < len - 2; s += 6.4) { const q = P(s, 3.3); lit.box(q[0], H - 0.1, -q[1], 3.4, 0.05, 1.5, C('#f4f6f6'), rot); }                    // rooflights in the canopy
   // ---- shops either side of the way in, facing the street and the hall
   for (const [s0, s1, r, col] of [[1.2, E0 - 1.2, R.ms, '#2e3a2c'], [E1 + 1.2, len - 1.2, R.smith, '#27406e']]) {
     const m = IN((s0 + s1) / 2, 3);
@@ -129,7 +147,7 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
     lit.box(sc[0], 1.3, -sc[1], 0.55, 0.42, 0.04, C('#bfe3ff'), rot);
   }
   // ---- the gateline: fifteen gates, glass either side. She does not have a ticket.
-  const GT = 15, G0 = len / 2 - 7, G1 = len / 2 + 7;
+  const GT = 10.5, G0 = len / 2 - 7, G1 = len / 2 + 7;
   for (let s = G0; s <= G1 + 0.01; s += 1) {
     const q = IN(s, GT); solid.box(q[0], 0.5, -q[1], 0.3, 1.0, 1.5, C('#aeb3b6'), rot, C('#e3e5e6'));
     const y = IN(s, GT - 0.5); lit.box(y[0], 1.02, -y[1], 0.16, 0.03, 0.16, C('#ffd21f'), rot);       // the yellow card reader
@@ -176,24 +194,73 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
   // glazed trainshed on green ironwork over the Underground platforms
   for (let x = 46; x <= 82; x += 9) for (const y of [11, 27.5]) { decor.cyl(x, PLAT, -y, 0.14, 0.11, 4.6, C('#2e6b4a'), 8); decor.box(x, PLAT + 4.6, -19.25, 0.2, 0.3, 16.5, C('#2e6b4a')); }
   glass.box(64, PLAT + 4.85, -19.25, 37, 0.08, 17, white);
-  // a Central line train waiting at platform 6, and its buffer stop
-  const rail = data.rails.filter(r => /central/i.test(r.n) && r.p.some(p => p[0] < 52)).map(r => r.p[0][0] < r.p[r.p.length - 1][0] ? r.p : [...r.p].reverse()).sort((p, q) => q.length - p.length)[0];
-  if (rail) {
+  // parked Underground trains: Central line at platform 6, District line at platform 8
+  const east = p => p[0][0] < p[p.length - 1][0] ? p : [...p].reverse();
+  const parked = (rail, d0, n, door, skirt, buffer) => {
     const at = d => { let i = 0; while (i < rail.length - 2 && Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]) < d) { d -= Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]); i++; } const a = rail[i], b = rail[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
-    const bs = at(0.5); solid.box(bs[0], TRENCH + 0.7, -bs[1], 0.6, 1.4, 2.2, C('#c8382f'), bs[2]);
-    for (let k = 0; k < 4; k++) {
-      const [x, y, r] = at(11.5 + k * 16.6), y0 = TRENCH + 0.35;
+    if (buffer) { const bs = at(d0 - 11); solid.box(bs[0], TRENCH + 0.7, -bs[1], 0.6, 1.4, 2.2, C('#c8382f'), bs[2], C('#f2f2ee')); }
+    for (let k = 0; k < n; k++) {
+      const [x, y, r] = at(d0 + k * 16.6), y0 = TRENCH + 0.35;
       solid.box(x, y0 + 1.45, -y, 16.2, 2.9, 2.6, C('#f2f2ee'), r, C('#b9bcc0'));
-      decor.box(x, y0 + 0.45, -y, 16.22, 0.4, 2.64, C('#1c3f94'), r); decor.box(x, y0 + 1.95, -y, 16.24, 0.85, 2.62, dark, r);
-      for (const o of [-5.4, -1.8, 1.8, 5.4]) decor.box(x + Math.cos(r) * o, y0 + 1.5, -(y + Math.sin(r) * o), 1.5, 2.1, 2.66, C('#dc241f'), r);
-      if (k === 0 || k === 3) decor.box(x + Math.cos(r) * (k ? 8.1 : -8.1), y0 + 1.45, -(y + Math.sin(r) * (k ? 8.1 : -8.1)), 0.1, 2.7, 2.5, C('#dc241f'), r);
+      decor.box(x, y0 + 0.45, -y, 16.22, 0.4, 2.64, C(skirt), r); decor.box(x, y0 + 1.95, -y, 16.24, 0.85, 2.62, dark, r);
+      for (const o of [-5.4, -1.8, 1.8, 5.4]) decor.box(x + Math.cos(r) * o, y0 + 1.5, -(y + Math.sin(r) * o), 1.5, 2.1, 2.66, C(door), r);
+      if (k === 0 || k === n - 1) decor.box(x + Math.cos(r) * (k ? 8.1 : -8.1), y0 + 1.45, -(y + Math.sin(r) * (k ? 8.1 : -8.1)), 0.1, 2.7, 2.5, C('#dc241f'), r);
+    }
+  };
+  const central = data.rails.filter(r => /central/i.test(r.n) && r.p.some(p => p[0] < 52)).map(r => east(r.p)).sort((p, q) => q.length - p.length)[0];
+  if (central) parked(central, 11.5, 4, '#dc241f', '#1c3f94', true);
+  const district = data.rails.filter(r => /district/i.test(r.n) && Math.min(...r.p.map(p => p[0])) < 10 && Math.max(...r.p.map(p => p[0])) > 200).map(r => east(r.p))[0];
+  if (district) parked(district, 48, 6, '#dc241f', '#1c3f94', false);
+
+  // ---- along the platforms (worked out from the platform outlines, which slant across the map)
+  const yr = (refs, x) => { let lo = 1e9, hi = -1e9; for (const p of data.platforms) if (refs.includes(p.ref)) p.p.forEach((a, i) => { const b = p.p[(i + 1) % p.p.length]; if ((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) return; const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); lo = Math.min(lo, y); hi = Math.max(hi, y); }); return hi - lo > 1 ? [lo, hi] : null; };
+  const grey = C('#6f767c'), pale = C('#c9ced2');
+  // flat steel canopies. Solid: she can land on them.
+  for (const [refs, xa, xb] of [[['2', '3'], 38, 96], [['1'], 36, 84], [['4'], 46, 100]]) for (let x = xa; x < xb; x += 9) {
+    const r = yr(refs, x + 4.5); if (!r) continue;
+    const cy = (r[0] + r[1]) / 2, w = Math.max(2.4, r[1] - r[0] - 1.6);
+    solid.box(x + 4.5, PLAT + 3.55, -cy, 9.02, 0.22, w, grey, 0, pale); lit.box(x + 4.5, PLAT + 3.42, -cy, 9.0, 0.04, w - 0.3, C('#b9bec2'));
+    solid.box(x + 0.3, PLAT + 1.72, -cy, 0.22, 3.44, 0.22, grey);
+  }
+  // overhead line gantries across the four main-line tracks
+  for (const x of [60, 112, 164, 214]) {
+    const a = yr(['1'], x), b = yr(['4'], x); if (!a || !b) continue;
+    const y0 = a[0] + 0.5, y1 = b[1] - 0.5;
+    for (const y of [y0, y1]) solid.box(x, PLAT + 3.4, -y, 0.3, 6.8, 0.3, pale);
+    for (const h of [6.2, 6.9]) decor.box(x, PLAT + h, -(y0 + y1) / 2, 0.14, 0.14, y1 - y0, pale);
+    for (let y = y0 + 1; y < y1; y += 1.6) decor.box(x, PLAT + 6.55, -y, 0.08, 0.7, 0.08, pale);
+    for (const tr of [['1', '2'], ['3', '4']]) { const p = yr([tr[0]], x), q = yr([tr[1]], x); if (p && q) for (const o of [-1.9, 1.9]) decor.box(x, PLAT + 5.7, -((p[1] + q[0]) / 2 + o), 0.08, 1.0, 0.08, pale); }
+  }
+  // a waiting shelter with blue lower panels, lamp posts further out
+  { const r = yr(['2', '3'], 104); if (r) { const cy = (r[0] + r[1]) / 2; collide.box(104, PLAT + 1.2, -cy, 5, 2.4, 1.8, white); glass.box(104, PLAT + 1.65, -cy, 5, 1.5, 1.8, white); decor.box(104, PLAT + 0.45, -cy, 5.02, 0.9, 1.82, C('#2b4f9c')); decor.box(104, PLAT + 2.45, -cy, 5.4, 0.1, 2.2, pale); } }
+  for (let x = 110; x < 220; x += 22) for (const refs of [['2', '3'], ['1'], ['4']]) { const r = yr(refs, x); if (!r) continue; const cy = (r[0] + r[1]) / 2; solid.cyl(x, PLAT, -cy, 0.07, 0.06, 4.4, pale, 6); decor.box(x, PLAT + 4.4, -cy, 0.9, 0.08, 0.25, pale); }
+  // the footbridge at the far end, with stairs down to the islands
+  const flight = (xTop, xBot, ya, yb, top, col) => {
+    const n = 12, rise = (top - PLAT) / n, run = (xBot - xTop) / n;
+    collide.quad(collide.vert(xTop, top, -ya, white), collide.vert(xBot, PLAT, -ya, white), collide.vert(xBot, PLAT, -yb, white), collide.vert(xTop, top, -yb, white));
+    for (let i = 0; i < n; i++) { const t = top - (i + 1) * rise, h = Math.min(0.6, t - PLAT + 0.01); decor.box(xTop + (i + 0.5) * run, t - h / 2, -(ya + yb) / 2, Math.abs(run), h, yb - ya, C('#8d9297'), 0, C('#b4b8bc')); }
+    for (const y of [ya, yb]) { both(decor, [decor.vert(xTop, top, -y, col), decor.vert(xBot, PLAT, -y, col), decor.vert(xBot, PLAT + 1.05, -y, col), decor.vert(xTop, top + 1.05, -y, col)]); collide.quad(collide.vert(xTop, top, -y, white), collide.vert(xBot, PLAT, -y, white), collide.vert(xBot, PLAT + 1.3, -y, white), collide.vert(xTop, top + 1.3, -y, white)); }
+  };
+  const waiting = [];
+  {
+    const BX = 172, a = yr(['2', '3'], BX), b = yr(['5', '6'], BX) || yr(['4'], BX);
+    if (a && b) {
+      const ya = (a[0] + a[1]) / 2, yb = (b[0] + b[1]) / 2, top = PLAT + 5.3;
+      solid.box(BX + 1.2, top - 0.15, -(ya + yb) / 2, 2.6, 0.3, yb - ya + 4, grey, 0, C('#8d9297'));
+      for (const o of [-0.1, 2.5]) { solid.box(BX + o, top + 0.6, -(ya + yb) / 2, 0.1, 1.2, yb - ya + 4, grey); }
+      for (const y of [ya, yb]) { flight(BX - 0.1, BX - 10.5, y - 1.2, y + 1.2, top, grey); for (const o of [0.2, 2.2]) solid.box(BX + o, PLAT + 2.5, -y, 0.25, 5, 0.25, grey); }
     }
   }
+  // people waiting for trains (and a few in the hall)
+  for (const [refs, x, f] of [[['2', '3'], 50, 0.25], [['2', '3'], 58, 0.75], [['2', '3'], 71, 0.3], [['2', '3'], 88, 0.7], [['2', '3'], 120, 0.25], [['4'], 64, 0.3], [['4'], 90, 0.35], [['4'], 126, 0.3], [['1'], 48, 0.7], [['1'], 70, 0.65], [['5', '6'], 60, 0.5], [['5', '6'], 78, 0.4]]) {
+    const r = yr(refs, x); if (r) waiting.push([x, r[0] + (r[1] - r[0]) * f, PLAT, f < 0.5 ? Math.PI : 0]);
+  }
+  for (const [s2, t] of [[len / 2 - 3, 6], [len / 2 + 4, 7.5], [5, 8], [len / 2 + 1, 16]]) { const q = IN(s2, t); waiting.push([q[0], q[1], 0, rot + (t > 12 ? Math.PI : 0)]); }
   scene.add(glass.mesh(new THREE.MeshStandardMaterial({ color: 0xbfd6dd, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide })));
   scene.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
   scene.add(signs.mesh(new THREE.MeshBasicMaterial({ map: tex })));
   const g0 = IN(len / 2, GT);
-  world.station = { hall: station.p, gate: { at: g0, n: [-Math.sin(rot), Math.cos(rot)], half: (G1 - G0) / 2 + 1 }, kiosk: K, plat: PLAT };
+  world.station = { hall: station.p, gate: { at: g0, n: [-Math.sin(rot), Math.cos(rot)], half: (G1 - G0) / 2 + 1 }, kiosk: K, plat: PLAT, waiting };
 }
 
 function shopfrontTexture() {
@@ -306,6 +373,15 @@ export function buildEaling(scene, RAPIER, physics, data) {
   for (const w of WRAPS) { const b = byName(w.name)[0]; if (b) { b.wrap = w; b.shop = false; if (w.h) b.h = w.h; } }
   const faces = [];
   for (const f of FACES) {
+    if (f.pin) {
+      let e = null, bd = 9, hit = null;
+      for (const c of edges) { const n = nearestOnSeg(f.pin[0], f.pin[1], c.a, c.c); if (n.d < bd) { bd = n.d; e = c; hit = n; } }
+      if (!e) continue;
+      if (f.eaves) e.b.h = f.h * f.eaves;
+      for (const p of data.pois) if (f.re.test(p.n)) p.face = f;
+      faces.push({ f, poi: { wall: { ...hit, e } }, e });
+      continue;
+    }
     const poi = data.pois.find(p => f.re.test(p.n) && p.wall);
     if (!poi) continue;
     // use the wall of that building that looks onto a street, not whichever happens to be nearest the map pin
@@ -518,7 +594,16 @@ export function buildEaling(scene, RAPIER, physics, data) {
     for (const p of data.platforms) {
       addPoly(bed, p.p, PLAT, C(+p.ref <= 4 ? '#a17a6c' : '#8f8f8c'));     // red block paving on the main line side addWalls(bed, p.p, TRENCH, PLAT, C('#77756f'));
       addPoly(collide, p.p, PLAT, white); addWalls(collide, p.p, TRENCH, PLAT, white);
-      addRibbon(bed, [...p.p, p.p[0]], 0.3, PLAT + 0.02, C('#e9e6dc'), false);                      // white edge
+      const sgn = polyArea(p.p) > 0 ? 1 : -1;
+      p.p.forEach((a, i) => {                                                                        // yellow line and tactile strip along the track edges
+        const b = p.p[(i + 1) % p.p.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+        const nx = -dy / l * sgn, ny = dx / l * sgn, mx = (a[0] + b[0]) / 2 - nx * 0.6, my = (a[1] + b[1]) / 2 - ny * 0.6;
+        if (data.platforms.some(q => q !== p && pointInPoly(mx, my, q.p))) return;                 // the seam between two halves of an island
+        addRibbon(bed, [a, b], 0.3, PLAT + 0.02, C('#e9e6dc'), false);                               // white edge
+        if (l < 8 || Math.abs(dx) < Math.abs(dy) * 3 || Math.max(a[0], b[0]) < HALL_E + 4) return;
+        const off = (o, w, c) => addRibbon(bed, [[a[0] + nx * o, a[1] + ny * o], [b[0] + nx * o, b[1] + ny * o]], w, PLAT + 0.025, c, false);
+        off(0.8, 0.12, C('#e2b82a')); off(1.2, 0.4, C('#c9b98f'));
+      });
     }
     scene.add(bed.mesh(flatMat()));
   }
@@ -605,7 +690,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       fb.quad(P(-0.1, 0, u0, 0), P(len + 0.1, 0, u1, 0), P(len + 0.1, hh, u1, 1), P(-0.1, hh, u0, 1));
       wing(edges.find(o => o.b === e.b && o.c === e.a), -1, 0, u0); wing(edges.find(o => o.b === e.b && o.a === e.c), 1, u1, 1);
     } else
-    fb.quad(P(at - w / 2, 0, 0, 0), P(at + w / 2, 0, 1, 0), P(at + w / 2, h, 1, 1), P(at - w / 2, h, 0, 1));
+    { const [ua, ub] = f.uv || [0, 1]; fb.quad(P(at - w / 2, 0, ua, 0), P(at + w / 2, 0, ub, 0), P(at + w / 2, h, ub, 1), P(at - w / 2, h, ua, 1)); }
     const m = fb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }));
     m.castShadow = true; scene.add(m);
     if (f.tower) {       // something solid behind the picture of the tower

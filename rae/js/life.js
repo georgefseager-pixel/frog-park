@@ -199,10 +199,10 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     g.scale.setScalar(tall);
     scene.add(g);
     const sx = o.home ? o.home[0] : start.p[0], sy = o.home ? o.home[1] : start.p[1];
-    const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(sx, 0.86 * tall, -sy));
+    const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(sx, (o.base || 0) + 0.86 * tall, -sy));
     physics.createCollider(RAPIER.ColliderDesc.capsule(0.55 * tall, 0.27 * tall).setDensity(55).setRestitution(0.3).setFriction(0.8), body);
     const p = { g, legs, body, tall, bag, cup, kind: o.kind || 'walker', home: o.home || null, face: o.face || 0, from: start, to: start.next[Math.floor(rnd() * start.next.length)], t: 0, side: (rnd() - 0.5) * 1.6, speed: 1.1 + rnd() * 0.7, phase: rnd() * 6,
-      state: o.home ? 'stand' : 'walk', standT: Infinity, timer: 0, cool: rnd() * 10, x: sx, y: sy, yaw: o.face || 0, gx: 0, gy: 0, gspeed: 0, then: null, moving: false };
+      base: o.base || 0, state: o.home ? 'stand' : 'walk', standT: Infinity, timer: 0, cool: rnd() * 10, x: sx, y: sy, yaw: o.face || 0, gx: 0, gy: 0, gspeed: 0, then: null, moving: false };
     life.people.push(p);
     return p;
   }
@@ -236,6 +236,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       const x = s.at[0] + s.out[0] * 0.9 - s.dir[0] * (1.3 + i * 0.85), y = s.at[1] + s.out[1] * 0.9 - s.dir[1] * (1.3 + i * 0.85);
       if (free(x, y, -0.2)) addPerson(k++, { home: [x, y], face: Math.atan2(s.dir[0], -s.dir[1]), kind: 'queue' });
     }
+    if (world.station) for (const w of world.station.waiting) addPerson(k++, { home: [w[0], w[1]], base: w[2], face: w[3], kind: 'queue' });      // waiting for trains
     // a busker outside the station, and the warden (who only cares once things get out of hand)
     const spot = (r0, a0) => { for (let r = r0; r < r0 + 14; r += 2) for (let a = a0; a < a0 + 6.3; a += 0.5) { const x = world.spawn[0] + Math.cos(a) * r, y = world.spawn[1] + Math.sin(a) * r; if (free(x, y, 1) && !life.people.some(q => q.home && Math.hypot(q.home[0] - x, q.home[1] - y) < 3)) return [x, y]; } return null; };
     const bs = spot(6, 2), ws = spot(11, 4.5);
@@ -450,29 +451,38 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   const byHandle = new Map(life.vehicles.map(v => [v.body.handle, v]));
   life.vehicleOf = body => byHandle.get(body.handle) || null;
 
-  // ------------------------------------------------------------ Elizabeth line train in the cutting
-  let train = null;
+  // ------------------------------------------------------------ trains
+  // Four main-line tracks run through the station. Elizabeth line trains call at platforms 3 and 4; a fast one goes straight through on the far pair.
+  const trains = [], trainCars = [];
   {
-    const line = [...data.rails].filter(r => r.k === 'rail').sort((a, b) => (Math.max(...b.p.map(p => p[0])) - Math.min(...b.p.map(p => p[0]))) - (Math.max(...a.p.map(p => p[0])) - Math.min(...a.p.map(p => p[0]))))[0];
-    if (line) {
-      const pts = line.p[0][0] < line.p[line.p.length - 1][0] ? line.p : [...line.p].reverse();
-      const ext = [[pts[0][0] - 220, pts[0][1] - 18], ...pts, [pts[pts.length - 1][0] + 220, pts[pts.length - 1][1] + 8]];
-      const cars = [];
-      for (let i = 0; i < 5; i++) {
-        const b = new Builder(), L = 22;
-        b.box(0, 2.1, 0, 2.8, 3.4, L, C('#eeeeee'), 0, C('#c9ccd0'));
-        b.box(0, 2.6, 0, 2.84, 1, L - 1.2, C('#1b2026'));
-        b.box(0, 1.05, 0, 2.84, 0.5, L, C('#6950a1'));
-        if (i === 0 || i === 4) b.box(0, 2.2, (i ? -1 : 1) * (L / 2 + 0.01), 2.6, 2.6, 0.04, C('#15181c'));
-        const m = b.mesh(mat); scene.add(m);
-        const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -80, 0));
-        physics.createCollider(RAPIER.ColliderDesc.cuboid(1.4, 1.7, L / 2).setTranslation(0, 2.1, 0).setRestitution(0.5), body);
-        cars.push({ m, body });
-      }
-      const acc = pathLen(ext);
-      train = { cars, pts: ext, acc, len: acc[acc.length - 1], s: 0, dir: 1, wait: 6 };
+    const R = data.rails, east = p => p[0][0] < p[p.length - 1][0] ? p : [...p].reverse();
+    const join = (w, e) => { const a = east(R[w].p), b2 = east(R[e].p); return [[a[0][0] - 260, a[0][1] - 22], ...a, ...b2, [b2[b2.length - 1][0] + 260, b2[b2.length - 1][1] + 10]]; };
+    const ok = [9, 10, 11, 12, 15, 16, 17, 18].every(i => R[i] && R[i].k === 'rail');
+    if (ok) {
+      const CAR = 15.5, mk = (pts, dir, o) => {
+        const acc = pathLen(pts), len = acc[acc.length - 1], t = { pts, acc, len, dir, cars: [], n: o.n, s: -999, v: 0, state: 'away', wait: o.wait, max: o.max, stopX: o.stopX, vel: new THREE.Vector3(), dirv: new THREE.Vector3(), fast: !o.stopX, horn: false };
+        if (o.stopX) { let bd = 1e9; for (let q = 0; q < len; q += 2) { along(pts, acc, q, o2); if (Math.abs(o2.x - o.stopX) < bd) { bd = Math.abs(o2.x - o.stopX); t.stopS = q; } } }
+        for (let i = 0; i < o.n; i++) {
+          const g = new THREE.Group(), bx = new Builder();
+          bx.box(0, 2.3, 0, 2.8, 3.4, CAR - 0.4, C('#eeeeee'), 0, C('#c9ccd0')); bx.box(0, 1.25, 0, 2.84, 0.9, CAR - 0.4, C('#6950a1'));
+          const ph = bx.mesh(mat); g.add(ph); g.visible = false; scene.add(g);
+          const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -80 - trainCars.length * 8, 0));
+          physics.createCollider(RAPIER.ColliderDesc.cuboid(1.4, 1.75, CAR / 2 - 0.1).setTranslation(0, 2.2, 0).setRestitution(0.55).setFriction(0.8), body);
+          const car = { m: g, ph, body, t, flip: i % 2 === 1, vel: t.vel, train: true, pos: g.position };
+          t.cars.push(car); trainCars.push(car);
+        }
+        trains.push(t); return t;
+      };
+      const o2 = {};
+      mk(join(9, 18), 1, { n: 6, max: 17, stopX: 150, wait: 5 });            // eastbound, platform 4
+      mk(join(10, 15), -1, { n: 6, max: 17, stopX: 62, wait: 22 });          // westbound, platform 3
+      const f1 = mk(join(12, 16), 1, { n: 4, max: 33, wait: 14 }), f2 = join(11, 17);      // the fast one: there on one track, back on the other
+      f1.alt = { pts: f2, acc: pathLen(f2) }; f1.alt.len = f1.alt.acc[f1.alt.acc.length - 1];
+      life.loadModel('models/train.glb', CAR, true, model => { for (const c of trainCars) { const m = model.clone(true); if (c.flip) m.rotation.y = Math.PI; m.position.y = 0.25; c.m.remove(c.ph); c.m.add(m); } });
     }
   }
+  life.trains = trains;
+  for (const c of trainCars) byHandle.set(c.body.handle, c);
   function along(pts, acc, s, out) {
     let i = 0; while (i < acc.length - 2 && acc[i + 1] < s) i++;
     const t = Math.max(0, Math.min(1, (s - acc[i]) / (acc[i + 1] - acc[i] || 1)));
@@ -564,18 +574,43 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       pose(v, dt, wrapped, (v.cur - before) / Math.max(dt, 0.001));
     }
     if (heldCount >= 3) emit('jam', heldCount);
-    // train
-    if (train) {
-      if (train.wait > 0) { train.wait -= dt; if (train.wait <= 0) train.s = train.dir > 0 ? 0 : train.len; }
-      else { train.s += train.dir * 20 * dt; if (train.s > train.len + 130 || train.s < -130) { train.dir *= -1; train.wait = 14 + Math.random() * 14; } }
-      train.cars.forEach((c, i) => {
-        const s = train.s - train.dir * i * 23;
-        if (train.wait > 0 || s < 0 || s > train.len) { c.m.visible = false; c.body.setNextKinematicTranslation({ x: 0, y: -80, z: 0 }); return; }
-        along(train.pts, train.acc, s, o);
-        const yaw = Math.atan2(o.dx, -o.dy);
+    // trains
+    for (const t of trains) {
+      if (t.state === 'away') {
+        t.wait -= dt;
+        if (t.wait <= 0) {
+          if (t.alt) { const sw = { pts: t.pts, acc: t.acc, len: t.len }; t.pts = t.alt.pts; t.acc = t.alt.acc; t.len = t.alt.len; t.alt = sw; t.dir *= -1; }
+          t.state = 'run'; t.s = t.dir > 0 ? 0 : t.len; t.v = t.max; t.horn = false; t.called = false;
+        }
+      } else {
+        let target = t.max;
+        if (t.state === 'dwell') { target = 0; t.wait -= dt; if (t.wait <= 0) { t.state = 'run'; t.called = true; emit('traindoors', t); } }
+        else if (t.stopS !== undefined && !t.called) {
+          const d = (t.stopS - t.s) * t.dir;                       // metres still to run to the stopping mark
+          if (d < 0.6) { t.state = 'dwell'; t.wait = 9; t.v = 0; target = 0; emit('trainstop', t); }
+          else target = Math.min(t.max, Math.sqrt(2 * 1.5 * d) + 0.6);
+        }
+        t.v += Math.max(-4 * dt, Math.min(1.3 * dt, target - t.v));
+        t.s += t.dir * t.v * dt;
+        const span = t.n * 15.5;
+        if ((t.dir > 0 && t.s - span > t.len) || (t.dir < 0 && t.s + span < 0)) { t.state = 'away'; t.wait = t.fast ? 16 + Math.random() * 18 : 12 + Math.random() * 14; t.v = 0; }
+      }
+      const gone = t.state === 'away';
+      for (let i = 0; i < t.cars.length; i++) {
+        const c = t.cars[i], sc = t.s - t.dir * (i * 15.5 + 7.75);
+        if (gone || sc < 0 || sc > t.len) { if (c.m.visible) { c.m.visible = false; c.body.setNextKinematicTranslation({ x: 0, y: -80 - i * 8, z: 0 }); } continue; }
+        along(t.pts, t.acc, sc, o);
+        const yaw = Math.atan2(o.dx * t.dir, -o.dy * t.dir);
         c.m.visible = true; c.m.position.set(o.x, TRENCH, -o.y); c.m.rotation.y = yaw;
         c.body.setNextKinematicTranslation(c.m.position); c.body.setNextKinematicRotation(q4.setFromAxisAngle(UP, yaw));
-      });
+        if (i === 0) {
+          t.dirv.set(o.dx * t.dir, 0, -o.dy * t.dir); t.vel.copy(t.dirv).multiplyScalar(t.v);
+          const rx = player.pos.x - o.x, rz = player.pos.z + o.y, f = rx * t.dirv.x + rz * t.dirv.z, sd = Math.abs(rx * -t.dirv.z + rz * t.dirv.x);
+          if (t.fast && !t.horn && f > 0 && f < 170 && sd < 60) { t.horn = true; emit('trainhorn', t); }
+          // on the track in front of it
+          if (t.v > 3 && sd < 1.7 && f > 7.2 && f < 9.4 + t.v * dt * 2 && player.pos.y < TRENCH + 3.6 && player.mode !== 'held' && !(t.hitCool > time)) { t.hitCool = time + 2; emit('hit', { train: true, bus: false, cur: t.v, dir: t.dirv, pos: c.m.position }); }
+        }
+      }
     }
 
     // people
@@ -635,14 +670,14 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         if (p.kind === 'busker' && !far && tick % 150 === pi % 150) shout(p.g.position, ['♪ ♫', '♫ Wonderwall ♪', '♪'][tick % 3], true);
       }
       let dy2 = (p.want ?? p.yaw) - p.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); p.yaw += dy2 * Math.min(1, 8 * dt);
-      if (far) { if (tick % 30 === 0) p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y }); continue; }
+      if (far) { if (tick % 30 === 0) p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y }); continue; }
       if (moving) p.phase += dt * p.pace * 5.5;
       const sw = moving ? Math.sin(p.phase) : 0;
-      p.g.position.set(p.x, 0.86 * p.tall + Math.abs(sw) * 0.03, -p.y); p.g.rotation.set(0, p.yaw, 0);
+      p.g.position.set(p.x, (p.base || 0) + 0.86 * p.tall + Math.abs(sw) * 0.03, -p.y); p.g.rotation.set(0, p.yaw, 0);
       p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6;
-      p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y });
+      p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y });
       // bowled over by Rae?
-      const dist = Math.hypot(dxp, dyp), dh = player.pos.y - 0.86 * p.tall;
+      const dist = Math.hypot(dxp, dyp), dh = player.pos.y - (p.base || 0) - 0.86 * p.tall;
       if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
       if (p.chasing && dist < 0.85 && Math.abs(dh) < 1 && (player.mode === 'walk' || player.mode === 'charge')) emit('caught', p);
       let hit = false;
