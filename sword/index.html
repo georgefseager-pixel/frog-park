@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rae Rabbit and the Very Big Sword</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8fc79a">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc79a; overscroll-behavior: none; }
+  body { font-family: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif; color: #3a2b33;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #touch { position: fixed; inset: 0; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #top { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); right: 120px; }
+  #hearts { font-size: 26px; line-height: 1; letter-spacing: 1px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+  #hearts i { font-style: normal; color: #ff3d6e; }
+  #hearts i.empty { color: rgba(60,40,50,.35); }
+  #hearts i.half { background: linear-gradient(90deg, #ff3d6e 50%, rgba(60,40,50,.35) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #items { margin-top: 4px; font-size: 18px; line-height: 1.25; pointer-events: auto; min-height: 24px; max-width: 60vw; }
+  #items span { display: inline-block; filter: drop-shadow(0 1px 0 rgba(0,0,0,.3)); }
+  #map { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 96px; height: 96px; background: rgba(40,30,50,.28); border-radius: 12px; }
+  #banner { position: absolute; left: 50%; top: 8px; transform: translate(-50%, -8px) scale(.9); opacity: 0; transition: opacity .25s, transform .25s; text-align: center;
+    background: rgba(255,255,255,.93); border-radius: 18px; padding: 10px 18px; max-width: 82vw; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+  #banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #banner.special { background: linear-gradient(135deg, #fff3b0, #ffc2e2); }
+  #banner b { display: block; font-size: 20px; font-weight: 800; }
+  #banner span { display: block; font-size: 14px; margin-top: 2px; }
+  #boss { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(70vw, 420px); display: none; text-align: center; }
+  #bossname { font-weight: 800; font-size: 14px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  #bossbar { height: 12px; background: rgba(40,30,50,.45); border-radius: 99px; overflow: hidden; border: 2px solid #fff; }
+  #bossfill { height: 100%; background: #ff3d6e; width: 100%; }
+  @media (orientation: portrait) { #banner { top: 64%; } #boss { bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }
+  .stick { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(255,255,255,.16); display: none; }
+  .stick.R { border-color: rgba(255,120,160,.9); }
+  .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,.85); }
+  .stick.R .knob { background: rgba(255,120,160,.9); }
+  #fade { position: fixed; inset: 0; background: #fff6fa; opacity: 0; transition: opacity .16s; pointer-events: none; }
+  #fade.on { opacity: 1; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(255,40,80,.75); opacity: 0; }
+  #hurt.on { animation: hurt .5s ease-out; }
+  @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center;
+    background: rgba(60,35,60,.55); padding: 24px; box-sizing: border-box; pointer-events: auto; }
+  .card { background: #fffaf3; border-radius: 26px; padding: 22px 22px 18px; max-width: 420px; width: 100%; box-shadow: 0 8px 0 rgba(0,0,0,.18); max-height: 86vh; overflow: auto; }
+  .card h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; }
+  .card h1 small { display: block; font-size: 15px; font-weight: 600; color: #b0607f; }
+  .card p { margin: 8px 0; font-size: 15px; line-height: 1.35; }
+  .card span { font-size: 22px; }
+  button.big { margin-top: 12px; font: inherit; font-weight: 800; font-size: 19px; border: 0; border-radius: 99px; padding: 12px 34px; background: #ff5a8a; color: #fff; box-shadow: 0 4px 0 #c93a67; }
+  #title { display: flex; }
+  #listbody { text-align: left; }
+  #listbody p { padding-left: 38px; position: relative; font-size: 14px; }
+  #listbody em { position: absolute; left: 0; top: 0; font-style: normal; font-size: 26px; }
+  #listbody p.syn { background: linear-gradient(135deg, #fff3b0, #ffd6ea); border-radius: 12px; padding: 8px 8px 8px 44px; }
+  #listbody p.syn em { left: 8px; top: 6px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #8fc79a; color: #fff; font-weight: 800; font-size: 20px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="touch"></div>
+<div id="hud">
+  <div id="top"><div id="hearts"></div><div id="items"></div></div>
+  <canvas id="map"></canvas>
+  <div id="banner"></div>
+  <div id="boss"><div id="bossname"></div><div id="bossbar"><div id="bossfill"></div></div></div>
+</div>
+<div id="hurt"></div>
+<div id="fade"></div>
+<div id="title" class="screen"><div class="card">
+  <h1>Rae Rabbit<small>and the Very Big Sword</small></h1>
+  <p id="how"></p>
+  <p>Cut the naughty toys in half. Clear rooms. Grab every item you find: they stack up in silly ways.</p>
+  <button class="big" id="play">Play</button>
+</div></div>
+<div id="over" class="screen"><div class="card">
+  <h1>Out of stuffing!</h1>
+  <p id="overtext"></p>
+  <button class="big" id="again">Go again</button>
+</div></div>
+<div id="list" class="screen"><div class="card">
+  <h1>Your items</h1>
+  <div id="listbody"></div>
+  <button class="big" id="closelist">Back</button>
+</div></div>
+<div id="loading">Stuffing Rae…</div>
+<script type="importmap">{ "imports": { "three": "../rae/vendor/three.module.min.js" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

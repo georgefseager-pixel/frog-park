@@ -191,3 +191,17 @@ beginning (fresh litter, quotas reset).
 - `js/intro.js`: scenes in the manager's office (the intro, and the briefings after Nights 1, 2 and 3)
 - `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
+
+## Rae Rabbit and the Very Big Sword (prototype)
+A cutesy top-down room-crawler in `sword/`, made for phones. Open `sword/index.html` through the website
+(it needs to be served, not double-clicked).
+
+- **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
+- The sword hurts whatever it touches. Enemies get cut in half.
+- Every floor is a random map of rooms with random enemies, two treasure rooms (gold doors) and a random
+  boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+- 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+  Tap the item icons in the corner to read what you're carrying.
+
+For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
+`&boss=king|sir|yarn`, `&god` (can't be hurt), `&auto` (skip the title).

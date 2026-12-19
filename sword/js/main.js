@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { Rae } from './rae.js';
+import { createInput } from './input.js';
+import { createHud } from './hud.js';
+import { createFx } from './fx.js';
+import { Game } from './game.js';
+
+const $ = id => document.getElementById(id);
+const TILT = (+new URLSearchParams(location.search).get('tilt') || 62) * Math.PI / 180;
+
+async function start() {
+  const canvas = $('game');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;   // for cutting things in half
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x8fc79a);
+  const camera = new THREE.PerspectiveCamera(26, 1, 1, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8e8, 1.9));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.9);
+  sun.position.set(-5, 14, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  const sc = sun.shadow.camera; sc.left = -10; sc.right = 10; sc.top = 10; sc.bottom = -10; sc.near = 1; sc.far = 40;
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+
+  // Rooms are wide on a wide screen and tall on a tall one.
+  const portrait = innerHeight > innerWidth;
+  const W = portrait ? 7 : 11, H = portrait ? 9 : 7;
+
+  // Fit the whole room on screen; on a tall screen leave the bottom free for thumbs.
+  const zoom = +new URLSearchParams(location.search).get('zoom') || 0;   // for looking at Rae up close
+  let camDist = 30;
+  const corners = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(sx * (W / 2 + 0.8), sz < 0 ? 0.8 : 0, sz * (H / 2 + 0.8)));
+  const v = new THREE.Vector3();
+  function place(d) { camera.position.set(0, d * Math.sin(TILT), d * Math.cos(TILT)); camera.lookAt(0, zoom ? 0.6 : 0, 0); camera.updateMatrixWorld(); }
+  function bounds() { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const c of corners) { v.copy(c).project(camera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } return { x0, x1, y0, y1 }; }
+  function fit() {
+    const w = innerWidth, h = innerHeight, tall = h > w;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
+    const rect = tall ? { l: 4, r: w - 4, t: 112, b: Math.max(h * 0.5, h - 250) } : { l: 8, r: w - 8, t: 30, b: h - 6 };
+    let lo = 4, hi = 150;
+    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; place(d); const b = bounds(); if ((b.x1 - b.x0) * w / 2 <= rect.r - rect.l && (b.y1 - b.y0) * h / 2 <= rect.b - rect.t) hi = d; else lo = d; }
+    camDist = hi; place(hi);
+    const b = bounds(), cx = (b.x0 + b.x1) / 2 * w / 2 + w / 2, cy = h / 2 - (b.y0 + b.y1) / 2 * h / 2;
+    if (zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); return; }
+    camera.setViewOffset(w, h, cx - (rect.l + rect.r) / 2, cy - (tall ? rect.t + (b.y1 - b.y0) * h / 4 : (rect.t + rect.b) / 2), w, h);
+  }
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
+
+  const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
+  const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(ground, hit); };
+
+  const rae = await Rae.load('../rae/models/rae.glb', 1.3);
+  rae.setCentreHeight(0);
+  const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
+  const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
+  window.G = game;
+
+  const q = new URLSearchParams(location.search);
+  const opts = { items: (q.get('items') || '').split(',').filter(Boolean), floor: +q.get('floor') || 1, room: q.get('room'), boss: q.get('boss'), god: q.has('god') };
+  const begin = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.newRun(opts); };
+  $('how').innerHTML = matchMedia('(pointer: coarse)').matches
+    ? '<b>Left thumb</b> moves Rae.<br><b>Right thumb</b> points her sword.'
+    : '<b>WASD</b> moves Rae.<br><b>Mouse</b> or <b>arrow keys</b> point her sword.';
+  $('play').addEventListener('click', begin);
+  $('again').addEventListener('click', begin);
+  let paused = false;
+  $('items').addEventListener('click', () => { if (game.state !== 'play') return; paused = true; hud.showItems(); });
+  $('closelist').addEventListener('click', () => { paused = false; $('list').style.display = 'none'; });
+  addEventListener('pointerdown', () => fx.unlockAudio(), { once: true });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+  $('loading').style.display = 'none';
+  if (q.has('auto')) begin();
+
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!paused) { input.poll(); game.update(dt); hud.tick(dt); }
+    const s = fx.shake * fx.shake * 0.35;
+    place(camDist);
+    camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s;
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+}
+start().catch(e => { $('loading').textContent = 'Something went wrong: ' + e.message; console.error(e); });
