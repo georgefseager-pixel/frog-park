@@ -140,6 +140,11 @@ const Game = {
       G.fx.push({ kind: 'flop', x: p.x, y: p.y, r: B.r, t: 0, life: 0.45 });
       shake = Math.max(shake, 4);
     }
+    if (CH.yellStun) { // Friggle's yell: the boss is talking, so everything nearby stops and listens
+      const B = CH.yellStun;
+      G.grid.query(p.x, p.y, B.r, e => { if (!e.dead && dist2(p.x, p.y, e.x, e.y) < B.r * B.r) stunFrog(e, B.t); });
+      G.fx.push({ kind: 'croak', x: p.x, y: p.y, r: B.r, t: 0, life: 0.5, quiet: true });
+    }
   },
   crowded(c) {
     const p = G.player; let n = 0;
@@ -175,7 +180,8 @@ const Game = {
     for (const w of G.weapons) if (w.level < w.def.max) pool.push({ kind: 'weapon', id: w.id, level: w.level + 1, wt: 1.4 });
     for (const q of G.passives) if (q.level < q.def.max) pool.push({ kind: 'passive', id: q.id, level: q.level + 1, wt: 1 });
     if (!upgradesOnly) {
-      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && Save.weaponAvailable(id) && (!WEAPONS[id].only || WEAPONS[id].only === G.kit.char)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
+      const frog = G.kit.char === FROG_HERO; // Friggle Fraggle only gets the frog toys, and the bunnies never do
+      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && !!WEAPONS[id].frog === frog && Save.weaponAvailable(id) && (!WEAPONS[id].only || WEAPONS[id].only === G.kit.char)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
       if (G.passives.length < MAX_PASSIVES) for (const id in PASSIVES) if (!ownP.has(id)) pool.push({ kind: 'passive', id, level: 1, wt: 0.8 });
     }
     const out = [];
@@ -197,7 +203,7 @@ const Game = {
       Weapons.evolve(G.weapons.find(x => x.id === ch.id));
     } else if (ch.kind === 'passive') {
       const q = G.passives.find(x => x.id === ch.id);
-      if (q) q.level++; else G.passives.push({ id: ch.id, def: PASSIVES[ch.id], level: 1 });
+      if (q) q.level++; else G.passives.push({ id: ch.id, def: passiveDef(ch.id, G.kit.char), level: 1 });
       this.computeStats();
     } else if (ch.kind === 'heal') {
       G.player.hp = Math.min(G.player.maxHp, G.player.hp + 40);

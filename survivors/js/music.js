@@ -8,7 +8,7 @@
 const MIDI = n => 440 * Math.pow(2, (n - 69) / 12);
 const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11],
-  harm: [0, 2, 3, 5, 7, 8, 11], phryg: [0, 1, 3, 5, 7, 8, 10],
+  harm: [0, 2, 3, 5, 7, 8, 11], phryg: [0, 1, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10],
 };
 // Drums, one character per 16th note (a bar is 16). k kick, s snare, h hat (8ths), h2 hat (16ths), o open hat.
 const GROOVES = {
@@ -50,6 +50,11 @@ const SONGS = {
     bass: 'r.o.f.o.r.o.f.t.', arp: '0.1.2.1.0.1.2.1.',
     lead: ['4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .', '4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .',
            '1 - - 2 3 - 1 - 2 - - 3 4 - 1 -', '2 3 4 - 2 3 4 - 5 6 7 6 5 - 4 -', '4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .'] },
+  // a hillbilly hoedown for the bunny uprising: a galloping beat and a fiddly tune
+  rabbit: { name: 'Hare Raiser', key: 67, scale: 'mixo', bpm: 144, groove: 'gallop', swing: 0.08, prog: [0, 6, 3, 0],
+    bass: 'r.f.r.f.r.f.o.f.', arp: '0.1.2.1.0.1.2.3.',
+    lead: ['0 2 4 2 4 5 7 - 6 4 6 - 7 - 4 -', '3 5 7 5 4 2 0 - 1 2 4 2 0 - - .',
+           '0 2 4 2 4 5 7 - 9 - 7 6 7 - 9 -', '10 - 9 7 6 - 4 2 0 2 4 2 0 - - .'] },
   boss: { name: 'Big Frog', key: 64, scale: 'phryg', bpm: 152, groove: 'gallop', prog: [0, 1, 0, 6], boss: true,
     bass: 'r.r.r.r.o.r.r.r.', arp: '0.2.1.2.0.2.1.2.',
     lead: ['0 0 1 0 2 - 1 0 1 - 3 - 5 - 3 1', '7 - 6 - 7 - 9 - 8 - 6 - 3 - 1 -'] },
@@ -129,7 +134,7 @@ const Music = {
     this.key = lv >= 4 ? 2 : 0;
     if (bossIdx >= 0) { // the boss theme, moved into the stage's key, and harder for each boss
       const shift = (((SONGS[G.stage.id] || SONGS.house).key - SONGS.boss.key) % 12 + 12) % 12;
-      this.want = 'boss'; this.wantLevel = 3 + bossIdx; this.key = shift > 6 ? shift - 12 : shift;
+      this.want = 'boss'; this.wantLevel = Math.min(5, 3 + bossIdx); this.key = shift > 6 ? shift - 12 : shift;
     }
     else { this.want = G.stage.id in SONGS ? G.stage.id : 'house'; this.wantLevel = lv; }
   },

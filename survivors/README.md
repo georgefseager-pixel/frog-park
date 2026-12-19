@@ -107,6 +107,7 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 | 🛁 **Bath Time** | survive 5:00 in the Kitchen | Duckle, Bubbles, Sponge, Mermiggle, Tilly | Sudsy | Duckle races; Bubbles rings | Captain Quack, Admiral Splash (fans of soap bubbles), Friggle Fraggle (calls Duckles) | clawfoot bath, bath stool, towel rail, laundry basket, rubber duck; bath mats, puddles |
 | 🪦 **The Graveyard** | survive 10:00 at Bath Time | Skelefrog, Boogle, Mumble, Fraggle Friggle, Frighead | Digby | Frighead then Boogle swarms; Skelefrogs rising all round you | Jack O'Hopper, Count Frogula (fans of bats), Zombiggle (raises Skelefrogs, and gets back up once) | stone crypt, stone bench, dead tree, lamp post, coffin; gravestones, celtic crosses, jack-o'-lanterns; dug graves, leaf piles, ground mist |
 | 🎄 **Christmas Eve** | survive 5:00 with any bunny | Snowfrog, Elfrog, Chriggle Chraggle, Gingerfrog, Prancer, Pressie | Nutcroaker | Elfrog then Prancer swarms ("Elves on the loose!", "Reindeer stampede!"); Chriggle Chraggle's carol singers all round you | Abominable Snowfrog, Bauble Belle (fans of baubles), Father Frogmas (calls Elfrogs) | giant Christmas tree, snowman, sleigh, gingerbread house, snowy bench, festive lamp post; presents, candy canes, snowball piles; snow angels, sledge tracks, holly, frozen puddles |
+| 🐇 **Rabbitpocalypse** (secret) | survive all 15:00 at Christmas Eve | Hopscotch, Dust Bunny, Chomper, Jackalope, Hocus, Egg Bunny, Sir Hareington | Bruiser | Dust Bunny then Jackalope swarms ("Dust bunnies!", "Jackalope stampede!"); Hopscotches popping out of burrows all round you | four, at 4:00, 8:00, 11:30 and 14:00 (`bossTimes`): General Thumper (marches), The Great Rabbini (fans of playing cards), Queen Cottontail (calls Hopscotches), and **Rae Rabbit** herself, huge and furious | rabbit hutch, giant carrot, scarecrow, hay bale, garden sign, giant cabbage; turnips, lettuces, burrows; carrot rows, bunny tracks, seedling beds |
 
 **The Graveyard is hard** (`hard` in its `STAGES` entry): every frog has 35% more health and hits
 25% harder, and 15% more of them turn up. It's night there (`night: true`): the edges of the screen are dark,
@@ -127,6 +128,17 @@ it's meant as a challenge. It's snowing (`snow: true`: flakes in three layers dr
 singing carols from every side. **Snowfrogs** keep their distance and lob snowballs; **Pressies** burst open when
 beaten and three Elfrogs pop out ("Surprise!": `splitN` and `splitText` on the frog); **Gingerfrogs** crumble into
 Crumbs; **Prancers** skid along in sudden dashes; **Bauble Belle** throws fans of seven spinning baubles.
+
+**Rabbitpocalypse** is the secret stage: the tables have turned, and the bunnies are the baddies. It stays hidden
+(`secret: true`: no stage card, no Frog Book pages, no stats) until you survive all 15 minutes at Christmas Eve,
+and then appears as a wide seventh card across the bottom of the stage list. It's hard (`hard`: rabbits have 30%
+more health, hit 30% harder and 10% more turn up); in the autopilot test it dealt about 10% more damage than
+Christmas Eve. The floor (`veg`) is a vegetable patch of dug-over soil rows with grassy paths. It has four bosses
+instead of three, and the last one, at 14:00, is **Rae Rabbit** in a huge boss form (`raeboss`, `boss: 'yell'`):
+every 6 to 8 seconds she stops, takes a deep breath (a red warning ring shows how far it'll reach), and yells
+"RAE!" so loud it hurts anyone inside the ring (`roar` on the boss). Egg Bunnies crack open into three Dust Bunnies
+("Egg-splosion!"); Hocus keeps his distance and flicks spinning playing cards; Sir Hareington's tin armour takes
+20% off every hit; Jackalopes bound about in sudden leaps.
 
 **Gecko** (`gecko` in `ENEMIES`, `GECKO` in `js/data.js`) is a shy tie-dye frog who never fights. In about one run in
 four, at some point between 1:00 and 12:00, in any stage, he turns up just off the screen ("Psst... someone shy is
@@ -155,6 +167,7 @@ degrees in 8th notes, plus a drum groove (`SONGS` and `GROOVES`). Each has its o
 | Bubble Trouble | Bath Time | B♭ lydian, bubbly and dreamy |
 | Graveyard Shuffle | The Graveyard | A harmonic minor, spooky, with an organ pad |
 | Deck the Frogs | Christmas Eve | F major, *Deck the Halls* (traditional), with sleigh bells instead of hi-hats (`bells`) |
+| Hare Raiser | Rabbitpocalypse | G mixolydian, a galloping hoedown with a fiddly tune |
 | Big Frog | every boss | E phrygian, a galloping fast riff, moved into the stage's key |
 
 **It builds as the run goes on** (`MUSIC_LEVELS`): for the first 40 seconds just the bass, a heartbeat kick and a
@@ -211,6 +224,12 @@ Everything below is saved in the browser (localStorage), so it carries over from
   stats `killsStage` and `bestStageAs`, keyed `stage:bunny`): Santa Rae for making 1,000 frogs vanish there (all
   runs together); Elf Willow and Reindeer Flopsy for surviving 5 minutes there as Willow / Flopsy; Festive Rosie and
   Christmas Jumper George for surviving 7:30 there as Rosie / George.
+- **A world of frogs.** Surviving all 15 minutes at Christmas Eve unlocks Friggle Fraggle as a playable hero,
+  his seven frog toys and the Rabbitpocalypse stage. The results screen shows a "✨ New frog! ✨" card, then a
+  pop-up: "You've unlocked a whole new world of content... **A world of frogs!**" (`UI.frogWorld`, shown once,
+  `frogWorldShown` in the save). Anyone who beat Christmas Eve before this update gets the pop-up the next time
+  they open the game. Its "Ribbit!" button picks Friggle and Rabbitpocalypse for the next run. Until then his
+  tab reads "🔒 ???" and the Get Ready screen calls him "a secret... frog?".
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
   the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
   debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it
@@ -490,6 +509,47 @@ seed 4242): `art/george_comfy.png`, `george_sleepy.png`, `george_work.png`, `geo
 ears, hair and glasses; Sleepy's says no glasses). Super George's costume is a Superman-style blue
 suit, red cape and boots, with his own G badge on the chest.
 
+## Friggle Fraggle
+The boss frog himself, playable once you've beaten Christmas Eve (`friggle` in `CHARACTERS`, `secret` and `frog`).
+He's bunny-sized (`scale: 0.84`) and his yells ("RIBBIT!", "I'M THE BOSS!", "MEETING ADJOURNED!", "CROAK!") stun
+every baddie close by for 1.5 seconds (`yellStun`; not bosses). **He has his own toy box**: when you level up as
+Friggle, only the frog toys turn up (`frog: true` on the weapon), and the bunnies never get them. The passives are
+shared, but two get frog names for him (`frog` on the passive, `passiveDef`): Long Ears is **Big Mouth** 👄 and
+Bunny Hop is **Leap Frog** 🐸.
+
+| Outfit | Look | Starts with | Perk | How to unlock |
+|---|---|---|---|---|
+| Suit (default) | his navy business suit and red tie | Tongue Lash | +10% damage | survive all 15 minutes at Christmas Eve |
+| Naked | no suit, no tie, just frog | Tadpoles | +12% speed | play 3 runs as Friggle |
+| Bowtie | a big pink fluffy bow tie and nothing else | Big Croak | +15% area | reach level 30 as Friggle |
+| Gown | a teal dressing gown, belt tied in a bow | Rain Cloud | slowly heals, +10 health | survive 10 minutes in Rabbitpocalypse |
+| Formal | a black suit and black bow tie | Briefcase | +15% experience | survive all 15 minutes in Rabbitpocalypse |
+
+### His frog toys
+The theme is **soggy**: Rain Cloud and Lily Pads soak the baddies (drips, and 15% slower), and the other toys
+punish soggy ones. All drawn in code (`FROGTOY` in `js/sprites.js`).
+
+| Toy | What it does | Evolution (with) |
+|---|---|---|
+| **Tongue Lash** 👅 | licks everything in a line; soggy baddies take 50% more; licking one covered in flies heals him | **Chameleon Tongue** (Fridge Magnet): three longer tongues that slurp up gems |
+| **Big Croak** 📢 | a ring that knocks everything back; soggy baddies are stunned | **Bullfrog Bellow** (Grumpy Face): bigger, with an echo, and stuns everything |
+| **Rain Cloud** 🌧️ | a cloud drizzles on the crowd, making them soggy | **Thunderstorm** (Bedtime Story): storm clouds follow him and lightning strikes soggy baddies |
+| **Fly Swarm** 🪰 | flies pester a baddie, nibbling and slowing it; when it falls they move on | **Plague of Flies** (Sugar Rush): the flies split up to two more and nibble twice as fast |
+| **Tadpoles** 🐸 | homing tadpoles; they swim straight through soggy baddies | **Frogspawn** (Extra Stuffing): every tadpole that hits hatches two more |
+| **Lily Pads** 🪷 | pads left behind him nip, bounce and soak baddies | **Water Garden** (Cup of Cocoa): lotus flowers, and standing on one heals him |
+| **Briefcase** 💼 | spins out and back, hitting both ways; soggy baddies skid twice as far | **Hostile Takeover** (Patches): two briefcases, spilling stinging paperwork |
+
+The Sticker Book's toys tab keeps the frog evolutions secret until Friggle is found. In a 10-second test at 3:20
+(all toys maxed) most frog toys do about as much damage as the bunnies' best; Flies and Tadpoles are lighter
+hitters with extra tricks.
+
+### His art
+Made with PixelLab from a written description (the enemy Friggle Fraggle's look in playable proportions):
+`create-character-v3`, 64x64, seed 6161 (picked from three), character id `efd2faea-651a-4352-b0d3-6f8d92ecd019`,
+`walking` template at seed 4242: `art/friggle_suit.png` (the enemy boss keeps `art/friggle.png`). The other outfits
+are states of that character (seeds 401 to 404): `friggle_bare.png`, `friggle_bowtie.png`, `friggle_gown.png`,
+`friggle_formal.png`.
+
 ## The frogs
 The first twelve, Zombiggle and Gecko were inspired by a real collection of plush frogs (Gecko's colours were described in words from a photo; the photo was never sent anywhere); the rest were made up for the new stages. All drawn with PixelLab from written descriptions,
 sharing one base: *a chunky plush toy frog standing upright, soft fuzzy fur, small shiny black
@@ -548,6 +608,24 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 | **Bauble Belle** | a fairy frog in a white and gold dress, crown, wings and wand | Christmas Eve boss at 10:00; throws fans of seven baubles |
 | **Father Frogmas** | a frog Father Christmas: red suit, white beard, sack of toys | Christmas Eve final boss at 14:00; calls in his Elfrogs |
 | **Gecko** | pastel tie-dye: mint, aqua and lavender, with purple feet and mouth | very rare, any stage; never fights, runs away, drops 60 shiny buttons |
+
+**The rabbits** (Rabbitpocalypse) share a base too: *a cute plush toy rabbit standing upright... soft stitched plush
+toy look, no fingers or claws*, from written descriptions (seeds 901 to 911, 924 for the Jackalope, 1402 for boss Rae).
+
+| Rabbit | Look | In the game |
+|---|---|---|
+| **Hopscotch** | small and scruffy, grey-brown, one ear bent over, cheeky buck teeth | from the start; hops; pops out of burrows all round you |
+| **Dust Bunny** | a fluffy ball of grey dust with floppy ears | from 0:30; tiny and fast; swarms, and out of Egg Bunnies |
+| **Chomper** | chubby, hugging a giant carrot | from 1:00; slow and hard to knock over |
+| **Jackalope** | lean sandy bunny with little deer antlers | from 2:00; bounds about in sudden leaps; stampedes |
+| **Hocus** | a magician's apprentice in a cape and top hat | from 3:00; keeps his distance and flicks playing cards |
+| **Egg Bunny** | peeking out of a giant painted Easter egg | from 4:00; cracks open into three Dust Bunnies |
+| **Sir Hareington** | a knight in a tin helmet with a wooden sword | from 5:00; shrugs off 20% of every hit |
+| **Bruiser** | the Queen's bouncer: black tee and sunglasses | elite; drops a treasure chest |
+| **General Thumper** | an army general with medals and a moustache | boss at 4:00; marches and charges |
+| **The Great Rabbini** | a stage magician in a purple tailcoat and top hat | boss at 8:00; throws fans of seven cards |
+| **Queen Cottontail** | snowy white, crown and royal robe | boss at 11:30; calls in Hopscotches |
+| **Rae Rabbit** | Rae, huge and furious, in her black tee with the red cross | final boss at 14:00; winds up and yells "RAE!" |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
 
@@ -628,6 +706,7 @@ same drawings are the icons on the cards and in the HUD.
 Grumpy Face (damage), Patches (armor), Extra Stuffing (max health), Cup of Cocoa (healing),
 Sugar Rush (cooldowns), Long Ears (area), Bunny Hop (move speed), Bedtime Story (duration),
 Double Trouble (+1 projectile), Fridge Magnet (pickup range), Gold Star (experience).
+For Friggle Fraggle, Long Ears is Big Mouth and Bunny Hop is Leap Frog.
 The heal option when everything is maxed is a Cookie.
 
 ## Tuning

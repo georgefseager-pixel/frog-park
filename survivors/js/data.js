@@ -65,8 +65,41 @@ const WEAPONS = {
     base: { damage: 8, cooldown: 3.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 2.5, knockback: 0 },
     levels: [{ amount: 1, area: 0.2 }, { damage: 5, duration: 0.5 }, { amount: 1, area: 0.2 }, { damage: 5, duration: 0.3 }, { amount: 1, area: 0.2 }, { damage: 5, duration: 0.3 }, { damage: 5 }],
   },
+  // ----- Friggle Fraggle's frog toys (frog: true). Only he gets these, and he gets none of the bunnies' toys. -----
+  // Their synergy: Rain Cloud and Lily Pads leave baddies SOGGY for a while (dripping, a bit slower), and the other frog
+  // toys love a soggy baddie: Tongue Lash hits it harder, Big Croak stuns it, Tadpoles swim straight through it and the
+  // Briefcase sends it skidding twice as far. And licking a baddie that's covered in flies is a snack (heals Friggle).
+  tongue: { frog: true, name: 'Tongue Lash', icon: '👅',
+    desc: 'Flicks out a long sticky tongue, licking everything in a line. Soggy baddies take 50% more, and licking one covered in flies is a tasty snack (heals).',
+    base: { damage: 13, cooldown: 1.0, amount: 1, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 0.4 },
+    levels: [{ damage: 5 }, { amount: 1 }, { area: 0.15 }, { damage: 6 }, { cooldown: -0.2 }, { amount: 1 }, { damage: 8, area: 0.15 }] },
+  croak: { frog: true, name: 'Big Croak', icon: '📢',
+    desc: 'A croak so loud it knocks everything nearby back. Soggy baddies are stunned for a moment.',
+    base: { damage: 10, cooldown: 2.4, amount: 1, area: 1, speed: 1, pierce: 999, duration: 0.8, knockback: 1.6 },
+    levels: [{ area: 0.15 }, { damage: 6 }, { cooldown: -0.3 }, { area: 0.15, duration: 0.2 }, { damage: 8 }, { cooldown: -0.3 }, { damage: 10, area: 0.2 }] },
+  rain: { frog: true, name: 'Rain Cloud', icon: '🌧️',
+    desc: 'A little rain cloud drizzles on the crowd and leaves them soggy, which the other frog toys love.',
+    base: { damage: 5, cooldown: 3.2, amount: 1, area: 1, speed: 1, pierce: 999, duration: 3, knockback: 0 },
+    levels: [{ duration: 1 }, { amount: 1 }, { damage: 3, area: 0.15 }, { duration: 1 }, { amount: 1 }, { damage: 3, area: 0.15 }, { amount: 1 }] },
+  flies: { frog: true, name: 'Fly Swarm', icon: '🪰',
+    desc: 'A buzzing swarm pesters a baddie, nibbling it and slowing it down. When it falls the flies move on. Tongue Lash loves a fly-covered snack.',
+    base: { damage: 8, cooldown: 2.0, amount: 1, area: 1, speed: 1, pierce: 1, duration: 4, knockback: 0 },
+    levels: [{ amount: 1 }, { damage: 4 }, { duration: 1.5 }, { amount: 1 }, { damage: 4 }, { cooldown: -0.4 }, { amount: 1, damage: 4 }] },
+  tadpole: { frog: true, name: 'Tadpoles', icon: '🐸',
+    desc: 'Wriggly tadpoles swim after the nearest baddies. They swim straight through soggy ones.',
+    base: { damage: 12, cooldown: 1.2, amount: 2, area: 1, speed: 1, pierce: 1, duration: 2, knockback: 0.4 },
+    levels: [{ amount: 1 }, { damage: 5 }, { amount: 1 }, { cooldown: -0.2 }, { damage: 5 }, { amount: 1 }, { damage: 6, pierce: 1 }] },
+  lily: { frog: true, name: 'Lily Pads', icon: '🪷',
+    desc: 'Leaves lily pads behind him. Baddies that step on one get a nip, a bounce and soggy feet.',
+    base: { damage: 7, cooldown: 0.8, amount: 1, area: 1, speed: 1, pierce: 999, duration: 4, knockback: 0.8 },
+    levels: [{ duration: 1 }, { damage: 3 }, { area: 0.2 }, { amount: 1 }, { damage: 3, duration: 1 }, { area: 0.2 }, { damage: 4 }] },
+  briefcase: { frog: true, name: 'Briefcase', icon: '💼',
+    desc: 'Flings his briefcase. It spins out and comes back, hitting everything both ways. Soggy baddies skid twice as far.',
+    base: { damage: 16, cooldown: 2.0, amount: 1, area: 1, speed: 1, pierce: 999, duration: 1, knockback: 1 },
+    levels: [{ damage: 8 }, { amount: 1 }, { area: 0.2 }, { damage: 10 }, { amount: 1 }, { speed: 0.25, area: 0.2 }, { damage: 12 }] },
 };
 for (const id in WEAPONS) { WEAPONS[id].id = id; WEAPONS[id].max = WEAPONS[id].levels.length + 1; }
+const FROG_HERO = 'friggle'; // the hero who uses the frog toys
 
 // ---------- Passive items ----------
 const PASSIVES = {
@@ -75,14 +108,16 @@ const PASSIVES = {
   maxhp:    { name: 'Extra Stuffing', icon: '🧸', max: 5, per: { maxHp: 20 },      desc: '+20 max health' },
   regen:    { name: 'Cup of Cocoa',   icon: '☕', max: 5, per: { recovery: 0.3 },  desc: 'Heal 0.3 health per second' },
   haste:    { name: 'Sugar Rush',     icon: '🍭', max: 5, per: { cooldown: -0.08 }, desc: 'Weapons fire 8% more often' },
-  reach:    { name: 'Long Ears',      icon: '🐰', max: 5, per: { area: 0.1 },      desc: '+10% weapon area' },
-  swift:    { name: 'Bunny Hop',      icon: '🐇', max: 5, per: { speed: 0.1 },     desc: '+10% move speed' },
+  reach:    { name: 'Long Ears',      icon: '🐰', max: 5, per: { area: 0.1 },      desc: '+10% weapon area', frog: { name: 'Big Mouth', icon: '👄' } },
+  swift:    { name: 'Bunny Hop',      icon: '🐇', max: 5, per: { speed: 0.1 },     desc: '+10% move speed', frog: { name: 'Leap Frog', icon: '🐸' } },
   linger:   { name: 'Bedtime Story',  icon: '📚', max: 5, per: { duration: 0.15 }, desc: 'Weapon effects last 15% longer' },
   multi:    { name: 'Double Trouble', icon: '✌️', max: 2, per: { amount: 1 },      desc: '+1 projectile for every weapon' },
   magnet:   { name: 'Fridge Magnet',  icon: '🧲', max: 5, per: { magnet: 0.4 },    desc: '+40% pickup range' },
   wisdom:   { name: 'Gold Star',      icon: '⭐', max: 5, per: { growth: 0.1 },    desc: '+10% experience' },
 };
 for (const id in PASSIVES) PASSIVES[id].id = id;
+// Friggle Fraggle sees a couple of the passives under froggier names
+const passiveDef = (id, char) => PASSIVES[id].frog && char === FROG_HERO ? Object.assign({}, PASSIVES[id], PASSIVES[id].frog) : PASSIVES[id];
 
 const MAX_WEAPONS = 6, MAX_PASSIVES = 6;
 
@@ -117,6 +152,12 @@ const CHARACTERS = {
     blurb: 'Always starts with Smitten, her own love hearts, and each outfit changes how the hearts work. Smitten frogs ignore her and pick on other frogs instead.' },
   george: { name: 'George', secret: true, r: 14, scale: 0.84, liftY: 6, bonus: {}, yells: ['GEORGE!'], yellEvery: [35, 60], pitch: 0.85,
     blurb: "Always starts with Spooked, his own death's-head moths. Where Rosie's frogs fall in love, George's panic and flee, bowling over other frogs." },
+  // The boss frog himself, playable once you've beaten Christmas Eve. He brings a whole different toy box
+  // (the frog toys: WEAPONS with frog: true), and only those turn up when you level up as him.
+  friggle: { name: 'Friggle Fraggle', tab: 'Friggle', secret: true, frog: true, r: 14, scale: 0.84, liftY: 6, bonus: {}, pitch: 0.7,
+    yells: ['RIBBIT!', "I'M THE BOSS!", 'MEETING ADJOURNED!', 'CROAK!'], yellEvery: [30, 50],
+    yellStun: { r: 150, t: 1.5 }, // the boss is shouting: everything nearby stops dead for a moment
+    blurb: 'The big frog in charge, now on your side. He brings his own frog toys (tongues, croaks, rain clouds, flies and more), and his yell stops everything nearby in its tracks.' },
 };
 
 // Rae's outfits (picked on the title screen). Each sheet has the same layout as RAE above.
@@ -224,6 +265,17 @@ const COSTUMES = [
   { id: 'g_xmas', char: 'george', name: 'Christmas Jumper George', short: 'Christmas', src: 'art/george_xmas.png', fear: 'woof',
     look: 'A chunky green Christmas jumper with a big golden dog face on it, light blue jeans and white trainers.', weapon: 'moth', bonus: {},
     perk: 'Good boy: the dog on his jumper barks at every frog he spooks, scaring up to 3 more frogs nearby.' },
+  // ---- Friggle Fraggle (frog toys only)
+  { id: 'fr_suit', char: 'friggle', name: 'Friggle Fraggle', short: 'Suit', src: 'art/friggle_suit.png',
+    look: 'His navy business suit and red tie. Every inch the boss.', weapon: 'tongue', bonus: { might: 0.1 }, perk: '+10% damage.' },
+  { id: 'fr_bare', char: 'friggle', name: 'Just Friggle', short: 'Naked', src: 'art/friggle_bare.png',
+    look: 'No suit, no tie. Just frog.', weapon: 'tadpole', bonus: { speed: 0.12 }, perk: '12% faster on his feet.' },
+  { id: 'fr_bowtie', char: 'friggle', name: 'Bowtie Friggle', short: 'Bowtie', src: 'art/friggle_bowtie.png',
+    look: 'A big pink fluffy bow tie, and nothing else at all.', weapon: 'croak', bonus: { area: 0.15 }, perk: '+15% area.' },
+  { id: 'fr_gown', char: 'friggle', name: 'Dressing Gown Friggle', short: 'Gown', src: 'art/friggle_gown.png',
+    look: 'A teal dressing gown with the belt tied in a bow. Working from home.', weapon: 'rain', bonus: { recovery: 0.4, maxHp: 10 }, perk: 'Slowly heals, +10 health.' },
+  { id: 'fr_formal', char: 'friggle', name: 'Formal Friggle', short: 'Formal', src: 'art/friggle_formal.png',
+    look: 'A black suit and a black bow tie, for the very biggest meetings.', weapon: 'briefcase', bonus: { growth: 0.15 }, perk: '+15% experience.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 
@@ -360,6 +412,39 @@ const ENEMIES = {
                summon: 'elfrog', summonText: 'Father Frogmas calls his elves!',
                art: { src: 'art/frogmas.png', frames: 8, fps: 7, scale: 1.05, top: 19, footY: 109 } },
 
+  // ----- Rabbitpocalypse: the tables have turned, and the bunnies are the baddies -----
+  hopscotch: { name: 'Hopscotch',         hp: 14, speed: 62, dmg: 6,  r: 11, xp: 1, color: '#9a8a78', shape: 'blob',
+               art: { src: 'art/hopscotch.png', frames: 8, fps: 12, scale: 0.6, hop: true, top: 13, footY: 71 } },
+  dustbunny: { name: 'Dust Bunny',        hp: 6,  speed: 110, dmg: 4, r: 9,  xp: 1, color: '#b8b8c0', shape: 'bat',
+               art: { src: 'art/dustbunny.png', frames: 8, fps: 14, scale: 0.5, hop: true, top: 12, footY: 68 } },
+  chomper:   { name: 'Chomper',           hp: 34, speed: 42, dmg: 10, r: 14, xp: 3, color: '#c9a27a', shape: 'brute', kb: 0.5,
+               art: { src: 'art/chomper.png', frames: 8, fps: 9, scale: 0.68, top: 12, footY: 72 } },
+  jackalope: { name: 'Jackalope',         hp: 22, speed: 82, dmg: 9,  r: 12, xp: 2, color: '#c8955a', shape: 'blob', skid: true,
+               art: { src: 'art/jackalope.png', frames: 8, fps: 13, scale: 0.62, top: 12, footY: 72 } },
+  hocus:     { name: 'Hocus',             hp: 18, speed: 50, dmg: 7,  r: 12, xp: 2, color: '#f2f2f2', shape: 'blob',
+               spit: { range: 340, keep: 170, every: 3, speed: 190, dmg: 8, kind: 'card' },
+               art: { src: 'art/hocus.png', frames: 8, fps: 9, scale: 0.6, top: 13, footY: 75 } },
+  eggbunny:  { name: 'Egg Bunny',         hp: 38, speed: 45, dmg: 9,  r: 14, xp: 3, color: '#f4c6dc', shape: 'brute', kb: 0.5,
+               split: 'dustbunny', splitN: 3, splitText: 'Egg-splosion!',
+               art: { src: 'art/eggbunny.png', frames: 8, fps: 9, scale: 0.62, top: 13, footY: 75 } },
+  hareington:{ name: 'Sir Hareington',    hp: 26, speed: 55, dmg: 10, r: 13, xp: 2, color: '#a8b0bc', shape: 'blob', armor: 0.2,
+               art: { src: 'art/hareington.png', frames: 8, fps: 10, scale: 0.62, top: 13, footY: 74 } },
+  bruiser:   { name: 'Bruiser',           hp: 560, speed: 54, dmg: 24, r: 28, xp: 40, color: '#555a62', shape: 'brute', kb: 0.15, elite: true, armor: 0.15,
+               art: { src: 'art/bruiser.png', frames: 8, fps: 8, scale: 0.8, top: 17, footY: 96 } },
+  thumper:   { name: 'General Thumper',   hp: 4400, speed: 70, dmg: 32, r: 42, xp: 150, color: '#a0683a', shape: 'boss', kb: 0, boss: 'march',
+               art: { src: 'art/thumper.png', frames: 8, fps: 8, scale: 1.0, top: 23, footY: 109 } },
+  rabbini:   { name: 'The Great Rabbini', hp: 5600, speed: 58, dmg: 32, r: 40, xp: 150, color: '#7a4ab8', shape: 'boss', kb: 0, boss: 'throw',
+               spit: { range: 540, every: 1.8, speed: 220, dmg: 14, kind: 'card', fan: 7 },
+               art: { src: 'art/rabbini.png', frames: 8, fps: 8, scale: 1.0, top: 19, footY: 109 } },
+  cottontail:{ name: 'Queen Cottontail',  hp: 7200, speed: 56, dmg: 36, r: 44, xp: 200, color: '#f4f4f8', shape: 'boss', kb: 0, boss: 'summon',
+               summon: 'hopscotch', summonText: 'Queen Cottontail calls her subjects!',
+               art: { src: 'art/cottontail.png', frames: 8, fps: 7, scale: 1.05, top: 19, footY: 109 } },
+  // The final boss: Rae herself, huge and furious (the bunnies have a queen, but Rae is the boss). Every few seconds she
+  // stops, takes a deep breath and yells RAE! so loud it hurts anyone near her: get away from her while she winds up.
+  raeboss:   { name: 'Rae Rabbit',        hp: 9000, speed: 62, dmg: 38, r: 44, xp: 250, color: '#c89a6a', shape: 'boss', kb: 0, boss: 'yell',
+               roar: { every: [6, 8], wind: 0.9, r: 240, dmg: 22 },
+               art: { src: 'art/raeboss.png', frames: 8, fps: 8, scale: 1.1, top: 19, footY: 105 } },
+
   // ----- Gecko: very shy, never fights. Turns up now and then in any stage, looking around; runs off when you get close.
   // Catch him and he drops a pile of shiny buttons. (idle: the first column of his looking-around frames)
   gecko:     { name: 'Gecko',             hp: 90, speed: 175, dmg: 0, r: 12, xp: 10, color: '#8fd8c8', shape: 'blob', shy: true, kb: 0.6,
@@ -418,6 +503,15 @@ const PROP_ART = {
   snowman: 'art/props/snowman.png',
   sleigh: 'art/props/sleigh.png',
   ginger_house: 'art/props/ginger_house.png',
+  rabbit_hutch: 'art/props/rabbit_hutch.png',
+  giant_carrot: 'art/props/giant_carrot.png',
+  scarecrow: 'art/props/scarecrow.png',
+  hay_bale: 'art/props/hay_bale.png',
+  garden_sign: 'art/props/garden_sign.png',
+  cabbage: 'art/props/cabbage.png',
+  turnip: 'art/props/turnip.png',
+  lettuce: 'art/props/lettuce.png',
+  burrow: 'art/props/burrow.png',
   snowy_bench: 'art/props/snowy_bench.png',
   xmas_lamp: 'art/props/xmas_lamp.png',
   present: 'art/props/present.png',
@@ -479,6 +573,15 @@ const PROP_SOLID = {
   xmas_lamp: [[24, 289, 13, 5]],
   present: [[65, 116, 56, 19]],
   candy_cane: [[42, 156, 16, 6]],
+  rabbit_hutch: [[12, 192, 9], [111, 238, 9], [186, 208, 9]],
+  giant_carrot: [[68, 240, 58, 14]],
+  scarecrow: [[73, 266, 10, 5]],
+  hay_bale: [[85, 115, 76, 24]],
+  garden_sign: [[48, 195, 12, 5]],
+  cabbage: [[88, 100, 70, 18]],
+  turnip: [[44, 105, 26, 8]],
+  lettuce: [[28, 52, 22, 7]],
+  burrow: [[74, 66, 70, 13]],
 };
 
 // ---------- Stages ----------
@@ -579,7 +682,25 @@ const STAGES = {
     bits: [{ id: 'present', s: 1.0 }, { id: 'candy_cane', s: 1.0 }, { id: 'snow_pile', s: 1.6 }],
     props: [{ id: 'xmas_tree', s: 1.3 }, { id: 'snowy_bench', s: 1.3, under: true }, { id: 'snowman', s: 1.2 }, { id: 'sleigh', s: 1.2 },
       { id: 'ginger_house', s: 1.2 }, { id: 'xmas_lamp', s: 1.2 }],
+  },  rabbit: {
+    name: 'Rabbitpocalypse', icon: '🐇', floor: 'veg', secret: true, // stays hidden until it's unlocked
+    hard: { hp: 1.3, dmg: 1.3, rate: 1.1 }, // late-game: tough, though not quite Christmas Eve
+    poster: ['hopscotch', 'chomper'],
+    blurb: 'The tables have turned: the bunnies are the baddies now. Burrows, carrots, a magician, a queen... and one very angry bunny.',
+    unlock: ['Survive all 15 minutes at Christmas Eve.', st => (st.winsStage.xmas || 0) >= 1],
+    types: [{ hopscotch: 1 }, { hopscotch: 3, dustbunny: 1 }, { hopscotch: 2, dustbunny: 2, chomper: 1 }, { hopscotch: 2, chomper: 2, jackalope: 1 },
+      { jackalope: 2, chomper: 2, hocus: 1, hopscotch: 1 }, { chomper: 2, hocus: 1, eggbunny: 1, jackalope: 2 },
+      { eggbunny: 1.5, hareington: 1, jackalope: 2, hocus: 1, hopscotch: 2 }, { hareington: 2, eggbunny: 2, chomper: 2, hocus: 1, jackalope: 2 },
+      { hareington: 2, eggbunny: 2, jackalope: 3, hocus: 2, chomper: 2 }, { hareington: 3, eggbunny: 3, jackalope: 3, hocus: 2, chomper: 2 },
+      { hareington: 3, eggbunny: 3, jackalope: 4, hocus: 2, chomper: 3 }],
+    elite: 'bruiser', swarm: ['dustbunny', 'jackalope'], swarmText: ['Dust bunnies!', 'Jackalope stampede!'],
+    ring: 'hopscotch', ringText: "They're popping out of their burrows! Surrounded!",
+    bosses: ['thumper', 'rabbini', 'cottontail', 'raeboss'], bossTimes: [240, 480, 690, 840], // four bosses here, and the last one is... Rae?!
+    bits: [{ id: 'turnip', s: 1.1 }, { id: 'lettuce', s: 1.7 }, { id: 'burrow', s: 1.2 }],
+    props: [{ id: 'rabbit_hutch', s: 1.3, under: true }, { id: 'giant_carrot', s: 1.2 }, { id: 'scarecrow', s: 1.2 }, { id: 'hay_bale', s: 1.2 },
+      { id: 'garden_sign', s: 1.2 }, { id: 'cabbage', s: 1.2 }],
   },
+
 };
 const BOSS_TIMES = [300, 600, 840];
 for (const id in STAGES) {
@@ -590,7 +711,7 @@ for (const id in STAGES) {
   for (let t = 120; t < 900; t += 60) if (t % 300) ev.push({ t, type: 'elite', enemy: S.elite });
   for (let t = 75; t < 900; t += 150) ev.push({ t, type: 'swarm', enemy: t < 400 ? S.swarm[0] : S.swarm[1], count: 30 + Math.floor(t / 15) });
   for (let t = 150; t < 900; t += 150) ev.push({ t, type: 'ring', enemy: S.ring, count: 32 + Math.floor(t / 20) });
-  S.bosses.forEach((b, i) => ev.push({ t: BOSS_TIMES[i], type: 'boss', enemy: b, summon: S.summon && S.summon[b] }));
+  S.bosses.forEach((b, i) => ev.push({ t: (S.bossTimes || BOSS_TIMES)[i], type: 'boss', enemy: b, summon: S.summon && S.summon[b] }));
   ev.sort((a, b) => a.t - b.t);
 }
 
@@ -631,6 +752,14 @@ const EVOS = {
   love:    { name: 'Head Over Heels',  with: 'might',  desc: 'A shower of hearts. Charms last longer and smitten frogs fight twice as hard.', add: { damage: 6, amount: 2, duration: 2 }, devoted: 2 },
   moth:    { name: 'Fright Night',     with: 'linger', desc: 'Clouds of moths, and fear is catching: a spooked frog spooks every frog it crashes into.', add: { damage: 5, amount: 2, duration: 1 }, spread: 0.5 },
   wool:    { name: "Cat's Cradle",     with: 'magnet', desc: 'Yarn that bounces on and on, tangling every frog it touches.', add: { damage: 8, amount: 1, pierce: 6 }, tangle: 2 },
+  // Friggle Fraggle's frog toys
+  tongue:  { name: 'Chameleon Tongue', with: 'magnet', desc: 'Three tongues at a time, much longer, and every lick slurps up the gems along it.', add: { damage: 10, amount: 2, area: 0.4 }, slurp: true },
+  croak:   { name: 'Bullfrog Bellow',  with: 'might',  desc: 'An enormous croak with an echo. Everything it hits is stunned, soggy or not.', add: { damage: 12, area: 0.5 }, echo: true },
+  rain:    { name: 'Thunderstorm',     with: 'linger', desc: 'Storm clouds follow him about, and lightning strikes the soggy baddies under them.', add: { damage: 5, amount: 1, area: 0.3 }, thunder: true },
+  flies:   { name: 'Plague of Flies',  with: 'haste',  desc: 'When a pestered baddie falls, its flies split up and pester two more, and they nibble twice as fast.', add: { damage: 3, amount: 1 }, plague: true },
+  tadpole: { name: 'Frogspawn',        with: 'maxhp',  desc: 'Every tadpole that hits something hatches two more.', add: { damage: 6, amount: 1 }, spawn: true },
+  lily:    { name: 'Water Garden',     with: 'regen',  desc: 'The lily pads bloom into lotus flowers, and standing on one heals him.', add: { damage: 5, area: 0.4, duration: 1 }, heal: 3 },
+  briefcase: { name: 'Hostile Takeover', with: 'armor', desc: 'Two briefcases at a time, spilling paperwork that stings everything it lands on.', add: { damage: 15, amount: 1, area: 0.3 }, papers: true },
 };
 for (const id in EVOS) EVOS[id].id = id;
 
@@ -700,6 +829,12 @@ const UNLOCKS = {
   f_xmas:      ['Survive 5 minutes at Christmas Eve as Flopsy.', st => (st.bestStageAs['xmas:flopsy'] || 0) >= 300],
   r_xmas:      ['Survive 7:30 at Christmas Eve as Rosie.',       st => (st.bestStageAs['xmas:rosie'] || 0) >= 450],
   g_xmas:      ['Survive 7:30 at Christmas Eve as George.',      st => (st.bestStageAs['xmas:george'] || 0) >= 450],
+  // Friggle Fraggle: beating Christmas Eve opens up a whole world of frogs (him, his toys and Rabbitpocalypse)
+  fr_suit:     ['Survive all 15 minutes at Christmas Eve.',      st => (st.winsStage.xmas || 0) >= 1],
+  fr_bare:     ['Play 3 runs as Friggle Fraggle.',               st => (st.runsAs.friggle || 0) >= 3],
+  fr_bowtie:   ['Reach level 30 as Friggle Fraggle.',            st => (st.bestLevel.friggle || 0) >= 30],
+  fr_gown:     ['Survive 10 minutes in Rabbitpocalypse.',        st => (st.bestStage.rabbit || 0) >= 600],
+  fr_formal:   ['Survive all 15 minutes in Rabbitpocalypse.',    st => (st.winsStage.rabbit || 0) >= 1],
 };
 
 // ---------- Frog Book (bestiary) ----------
@@ -754,6 +889,18 @@ const BESTIARY = [
   { id: 'abominable', bio: 'Lives at the top of the snowy hill and is grumpy about everybody sledging on it. Marches and charges.' },
   { id: 'baubelle',   bio: "Fell off the top of the Christmas tree and is taking it out on everyone. Throws fans of glass baubles." },
   { id: 'frogmas',    bio: 'Has a list. You are not on the nice part of it. Calls in his elves whenever he is losing.' },
+  { id: 'hopscotch',  bio: 'A scruffy little bunny who never walks anywhere. Hops in from all sides, and pops up out of burrows all round you.' },
+  { id: 'dustbunny',  bio: 'Lives under the sofa. Nobody has hoovered there in years, and now there are thousands of them.' },
+  { id: 'chomper',    bio: 'Will not let go of that carrot. Slow and round, and takes a lot of knocking over.' },
+  { id: 'jackalope',  bio: 'Half bunny, half deer, all nonsense. Bounds about in sudden leaps and comes in stampedes.' },
+  { id: 'hocus',      bio: "A magician's apprentice. Keeps a safe distance and flicks playing cards at you. Pick a card. Any card. Ow." },
+  { id: 'eggbunny',   bio: 'Hatched out of an Easter egg and never quite got out. Crack the shell and three Dust Bunnies tumble out.' },
+  { id: 'hareington', bio: 'A very serious knight with a wooden sword. The tin armour takes 20% off every hit.' },
+  { id: 'bruiser',    bio: "The Queen's bouncer. Your name isn't on the list. Guards a treasure chest." },
+  { id: 'thumper',    bio: 'Runs the warren like an army. Marches in straight lines, then stamps his foot and charges.' },
+  { id: 'rabbini',    bio: 'The greatest magician in the burrow. Throws fans of playing cards and never runs out of tricks.' },
+  { id: 'cottontail', bio: 'Queen of all the bunnies. Calls in her subjects whenever she needs a hand.' },
+  { id: 'raeboss',    bio: 'The biggest, loudest bunny of all, and the real boss of the burrow. When she takes a deep breath, RUN.' },
   { id: 'gecko',      bio: 'Very shy. Looks around nervously and runs off if you get too close. Nobody knows where he keeps finding all those buttons.' },
 ];
 // The first stage a frog turns up in (the Frog Book groups pages by it)
@@ -769,7 +916,7 @@ function frogWhere(id) {
   for (const sid in STAGES) {
     const S = STAGES[sid], name = S.name.replace(/^The /, '');
     const bi = S.bosses.indexOf(id);
-    if (bi >= 0) { out.push(`${name} boss at ${fmtTime(BOSS_TIMES[bi])}`); continue; }
+    if (bi >= 0) { out.push(`${name} boss at ${fmtTime((S.bossTimes || BOSS_TIMES)[bi])}`); continue; }
     if (S.elite === id) { out.push(`${name}, every minute from 2:00`); continue; }
     let t = Infinity;
     for (const w of S.waves) if (w.types[id]) { t = w.t; break; }

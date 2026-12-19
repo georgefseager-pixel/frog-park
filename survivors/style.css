@@ -302,6 +302,9 @@ button.big.play { font-size: 26px; padding: 16px; margin-top: 12px; letter-spaci
 .startbar button.big { margin: 0; }
 .stage { position: relative; padding: 0 0 5px; overflow: hidden; }
 .stage canvas { display: block; width: 100%; aspect-ratio: 5 / 3; height: auto; image-rendering: pixelated; }
+.stage.wide { grid-column: 1 / -1; }
+.stage.wide canvas { aspect-ratio: 16 / 3; }
+.stage.wide i { padding-top: 4%; }
 .stage i { position: absolute; left: 0; right: 0; top: 0; font-size: 22px; line-height: 1; padding-top: 14%; text-shadow: 0 2px 4px #000; }
 .stage b { margin-top: 4px; font-size: clamp(10px, 2.9vw, 13px); white-space: nowrap; letter-spacing: -0.2px; }
 .home .sub { align-self: center; margin-top: 10px; padding: 5px 14px 6px; border-radius: 14px; background: rgba(10,14,9,.62); color: rgba(255,255,255,.72); }
@@ -318,4 +321,8 @@ button.big.play { font-size: 26px; padding: 16px; margin-top: 12px; letter-spaci
   color: #c6f26c; background: rgba(0,0,0,.4); border: 2px dashed rgba(198,242,108,.6); text-shadow: 0 3px 0 #12290a;
   user-select: text; -webkit-user-select: text; }
 #popupBtns button.big { margin-top: 16px; }
+.frogWorld { margin: 4px 0 0; font-size: 26px; font-weight: 900; color: #8fe36a; text-shadow: 0 2px 0 #1e3a12, 0 0 14px rgba(143,227,106,.5); }
+.frogHero { width: 168px; height: 168px; margin: 4px auto 0; background: url(art/friggle_suit.png) 0 0 / 1512px 1344px no-repeat; image-rendering: pixelated; }
+.frogList { text-align: left; margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+.frogList li { margin: 5px 0; }
 #popupBtns button.small { display: block; margin: 8px auto 0; }

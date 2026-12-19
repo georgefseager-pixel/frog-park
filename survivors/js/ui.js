@@ -7,9 +7,11 @@ const $ = id => document.getElementById(id);
 const DEBUG_PW = 46494600; // hash of the debug password (see README)
 const pwHash = s => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h; };
 // A secret bunny (Rosie, George) keeps their name hidden until found, and so do the goals that would give it away.
+// Frog Book pages from a secret stage stay hidden until that stage is unlocked
+const bookFrogs = () => BESTIARY.filter(b => { const h = frogHome(b.id); return !h || !h.secret || Save.stageUnlocked(h.id) || Save.d.st.seen[b.id]; });
 const heroName = id => CHARACTERS[id].secret && !Save.heroUnlocked(id) ? '???' : CHARACTERS[id].name;
 const unlockText = c => CHARACTERS[c.char].secret && !Save.heroUnlocked(c.char) && c !== COSTUMES.find(o => o.char === c.char)
-  ? 'Find this secret bunny first.' : UNLOCKS[c.id][0];
+  ? `Find this secret ${CHARACTERS[c.char].frog ? 'frog' : 'bunny'} first.` : UNLOCKS[c.id][0];
 const iconHTML = (d, cls = '') => d.img ? `<img class="wimg ${cls}" src="${d.img}" alt="">` : d.icon;
 const btnIcon = () => `<img class="bicon" src="${Sprites.buttonIcon}" alt="buttons">`;
 const wName = w => w.evo ? w.evo.name : w.def.name; // a weapon instance's name (evolved or not)
@@ -48,7 +50,7 @@ const UI = {
     // the live copy looks for a newer version on launch, every 10 minutes and whenever it's brought back up
     setTimeout(() => this.checkUpdate(), 1500);
     setInterval(() => this.checkUpdate(), 10 * 60e3);
-    setTimeout(() => this.secretCode(), 900); // players who'd already won before the code existed
+    setTimeout(() => { this.secretCode(); this.frogWorld(); }, 900); // players who'd already earned these before they existed
   },
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
@@ -131,13 +133,14 @@ const UI = {
   buildChars() {
     const box = $('chars'); if (!box) return;
     const cur = COSTUMES[this.selKit], hero = CHARACTERS[cur.char], open = Save.isUnlocked(cur);
+    $('pickTitle').textContent = Save.heroUnlocked(FROG_HERO) ? 'Pick your hero' : 'Pick your bunny'; // not all bunnies any more
     const tabs = $('heroes'); tabs.innerHTML = '';
     for (const id in CHARACTERS) {
       const mine = COSTUMES.map((c, i) => [c, i]).filter(([c]) => c.char === id);
       if (!mine.length) continue;
       const b = document.createElement('button');
       b.className = 'hero' + (id === cur.char ? ' sel' : '') + (Save.heroUnlocked(id) ? '' : ' locked');
-      b.textContent = Save.heroUnlocked(id) ? CHARACTERS[id].name : '🔒 ' + heroName(id);
+      b.textContent = Save.heroUnlocked(id) ? CHARACTERS[id].tab || CHARACTERS[id].name : '🔒 ' + heroName(id);
       b.onclick = () => { if (id !== cur.char) this.pick((mine.find(([c]) => Save.isUnlocked(c)) || mine[0])[1]); };
       tabs.appendChild(b);
     }
@@ -156,8 +159,8 @@ const UI = {
       ? `<b>${cur.name}</b><span>${cur.look}</span>` +
         `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
         `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`
-      : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.secret ? 'A secret bunny' : hero.name}</b><span class="how">To unlock: ${unlockText(cur)}</span>` +
-        `<p class="heroNote">${hero.secret && !Save.heroUnlocked(cur.char) ? 'A rare bunny with a toy all of their own. Only the most dedicated players will find them.' : 'Earn outfits by playing. The Sticker Book shows them all.'}</p>`;
+      : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.secret ? (hero.frog ? 'A secret... frog?' : 'A secret bunny') : hero.name}</b><span class="how">To unlock: ${unlockText(cur)}</span>` +
+        `<p class="heroNote">${hero.secret && !Save.heroUnlocked(cur.char) ? (hero.frog ? 'Somebody very important, with a whole toy box of his own. Only a hero of Christmas Eve will find him.' : 'A rare bunny with a toy all of their own. Only the most dedicated players will find them.') : 'Earn outfits by playing. The Sticker Book shows them all.'}</p>`;
     this.buildStages();
     const st = $('startBtn'), go = open && Save.stageUnlocked(this.selStage);
     st.disabled = !go; st.textContent = go ? 'Start' : 'Locked';
@@ -168,11 +171,13 @@ const UI = {
     const box = $('stages'); if (!box) return;
     box.innerHTML = '';
     let ready = true;
-    for (const id in STAGES) {
+    const ids = Object.keys(STAGES).filter(id => !STAGES[id].secret || Save.stageUnlocked(id)); // secret stages stay hidden until unlocked
+    for (const id of ids) {
       const S = STAGES[id], ok = Save.stageUnlocked(id), b = document.createElement('button');
-      b.className = 'stage' + (id === this.selStage ? ' sel' : '') + (ok ? '' : ' locked');
+      const wide = ids.length % 3 === 1 && id === ids[ids.length - 1]; // a lone card on the last row stretches across
+      b.className = 'stage' + (id === this.selStage ? ' sel' : '') + (ok ? '' : ' locked') + (wide ? ' wide' : '');
       const cv = document.createElement('canvas');
-      if (!this.drawThumb(cv, S, ok)) ready = false;
+      if (!this.drawThumb(cv, S, ok, wide)) ready = false;
       b.appendChild(cv);
       b.insertAdjacentHTML('beforeend', `<i>${ok ? '' : '🔒'}</i><b>${S.name.replace(/^The /, '')}</b>`);
       b.onclick = () => { this.selStage = id; try { localStorage.setItem('surv.stage', id); } catch (_) {} Sfx.pick(); this.buildChars(); };
@@ -185,15 +190,18 @@ const UI = {
       : `<b>🔒 ${S.name}</b> <span class="how">To unlock: ${S.unlock[0]}</span>`;
   },
   // A stage card's picture: its floor with its signature piece of furniture. Returns false if the furniture hasn't loaded yet.
-  drawThumb(cv, S, ok) {
-    const W = cv.width = 100, H = cv.height = 60, g = cv.getContext('2d'), tile = World.floors[S.floor] && World.floors[S.floor][0];
+  drawThumb(cv, S, ok, wide) {
+    const W = cv.width = wide ? 320 : 100, H = cv.height = 60, g = cv.getContext('2d'), tile = World.floors[S.floor] && World.floors[S.floor][0];
     g.imageSmoothingEnabled = false;
-    if (tile) g.drawImage(tile, 0, 0, 512, 307, 0, 0, W, H);
-    const p = S.props[0], img = World.images && World.images[p.id], loaded = !!(img && img.complete && img.naturalWidth);
-    if (loaded) {
+    if (tile) for (let x = 0; x < W; x += 100) g.drawImage(tile, 0, 0, 512, 307, x, 0, 100, H);
+    let loaded = true;
+    const spots = wide ? [[0.2, 0], [0.5, 1], [0.8, 2]] : [[0.62, 0]]; // a wide card shows three pieces of furniture
+    for (const [fx, n] of spots) {
+      const p = S.props[n % S.props.length], img = World.images && World.images[p.id];
+      if (!(img && img.complete && img.naturalWidth)) { loaded = false; continue; }
       const k = Math.min(52 / img.naturalHeight, 70 / img.naturalWidth), w = img.naturalWidth * k, h = img.naturalHeight * k;
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(W * 0.62, H - 8, w * 0.42, 5, 0, 0, TAU); g.fill();
-      g.drawImage(img, W * 0.62 - w / 2, H - 4 - h, w, h);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(W * fx, H - 8, w * 0.42, 5, 0, 0, TAU); g.fill();
+      g.drawImage(img, W * fx - w / 2, H - 4 - h, w, h);
     }
     if (!ok) { g.fillStyle = 'rgba(8,12,7,.7)'; g.fillRect(0, 0, W, H); }
     return loaded;
@@ -399,10 +407,11 @@ const UI = {
     const st = Save.d.st, wallet = `${btnIcon()} ${fmtN(Save.d.buttons)}`;
     $('homeWallet').innerHTML = $('setupWallet').innerHTML = wallet;
     const chip = (icon, have, of, label) => `<span class="chip${have >= of ? ' full' : ''}" title="${label}">${icon} ${have}<small>/${of}</small></span>`;
-    const ids = Object.keys(STAGES), best = Math.max(0, ...ids.map(id => st.bestStage[id] || 0));
+    const ids = Object.keys(STAGES).filter(id => !STAGES[id].secret || Save.stageUnlocked(id)), best = Math.max(0, ...ids.map(id => st.bestStage[id] || 0));
+    const book = bookFrogs();
     $('best').innerHTML =
       chip('👗', COSTUMES.filter(c => Save.isUnlocked(c)).length, COSTUMES.length, 'Outfits') +
-      chip('🐸', BESTIARY.filter(b => st.seen[b.id]).length, BESTIARY.length, 'Frog Book') +
+      chip('🐸', book.filter(b => st.seen[b.id]).length, book.length, 'Frog Book') +
       chip('🗺️', ids.filter(id => Save.stageUnlocked(id)).length, ids.length, 'Stages') +
       (best ? `<span class="chip" title="Best time">⏱️ ${fmtTime(best)}</span>` : '');
     const gb = $('grumpyBtn'), canGrumpy = st.winsAny > 0; // Grumpy Mode opens up once you've survived 15 minutes
@@ -436,12 +445,12 @@ const UI = {
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = ch.level === 1 ? d.desc : describeLevel(d.levels[ch.level - 2]);
       const e = EVOS[ch.id];
-      if (e) desc += `<i class="pair">Max it + ${PASSIVES[e.with].icon} ${PASSIVES[e.with].name} → evolves</i>`;
+      if (e) { const q = passiveDef(e.with, G.kit.char); desc += `<i class="pair">Max it + ${q.icon} ${q.name} → evolves</i>`; }
     } else if (ch.kind === 'evo') {
       const e = EVOS[ch.id]; icon = iconHTML(WEAPONS[ch.id]); name = e.name; cls = 'evo';
       tag = '<span class="tag evo">EVOLVED!</span>'; desc = e.desc;
     } else if (ch.kind === 'passive') {
-      const d = PASSIVES[ch.id]; icon = d.icon; name = d.name;
+      const d = passiveDef(ch.id, G.kit.char); icon = d.icon; name = d.name;
       tag = ch.level === 1 ? '<span class="tag new">NEW!</span>' : `<span class="tag">LV ${ch.level}</span>`;
       desc = d.desc;
       const partner = G.weapons.find(w => !w.evo && EVOS[w.id] && EVOS[w.id].with === ch.id);
@@ -487,7 +496,7 @@ const UI = {
       .map(ch => fresh.find(c => c.char === ch && c === COSTUMES.find(o => o.char === ch)) || fresh.find(c => c.char === ch));
     for (const c of newBunnies) {
       const h = CHARACTERS[c.char], card = document.createElement('div'); card.className = 'newBunny';
-      card.innerHTML = `<h3>✨ New bunny! ✨</h3>`;
+      card.innerHTML = `<h3>✨ New ${CHARACTERS[c.char].frog ? 'frog' : 'bunny'}! ✨</h3>`;
       card.appendChild(this.costumeCanvas(c, 128));
       card.insertAdjacentHTML('beforeend', `<b>${h.name}</b><small>${h.blurb}</small>`);
       ub.appendChild(card);
@@ -580,20 +589,28 @@ const UI = {
       }
     } else if (this.bookTab === 'toys') {
       const n = Object.keys(st.evolved).length;
-      body.insertAdjacentHTML('beforeend', `<p class="blurb">Max out a toy while carrying its partner, then open a treasure chest after 5:00. ${n} of ${Object.keys(EVOS).length} evolved so far.</p>`);
+      body.insertAdjacentHTML('beforeend', `<p class="blurb">Max out a toy while carrying its partner, then open a treasure chest after 5:00. ${n} of ${Object.keys(EVOS).filter(id => !WEAPONS[id].frog || Save.heroUnlocked(FROG_HERO)).length} evolved so far.</p>`);
+      const frogs = Save.heroUnlocked(FROG_HERO); // Friggle Fraggle's frog toys stay a secret until he's found
+      let frogHead = false;
       for (const id in EVOS) {
-        const e = EVOS[id], w = WEAPONS[id], q = PASSIVES[e.with], done = st.evolved[id];
+        const e = EVOS[id], w = WEAPONS[id], done = st.evolved[id];
+        if (w.frog && !frogs) continue;
+        const q = passiveDef(e.with, w.frog ? FROG_HERO : null);
+        if (w.frog && !frogHead) {
+          frogHead = true;
+          body.insertAdjacentHTML('beforeend', `<h3>🐸 Friggle Fraggle's frog toys</h3><p class="blurb">Only he gets these. <b>Rain Cloud</b> and <b>Lily Pads</b> make baddies <b>soggy</b> 💧: Tongue Lash hits them 50% harder, Big Croak stuns them, Tadpoles swim straight through them and the Briefcase sends them skidding twice as far. Tongue Lash on a baddie covered in flies is a snack that heals him.</p>`);
+        }
         body.insertAdjacentHTML('beforeend', `<div class="recipe${done ? ' done' : ''}">` +
           `<div class="kicon">${iconHTML(w)}</div><span>+</span><div class="kicon">${q.icon}</div><span>→</span>` +
           `<div class="r"><b>${done ? e.name : '???'}</b><small>${w.name} + ${q.name}${w.only ? ` (${CHARACTERS[w.only].name} only)` : ''}${done ? '<br>' + e.desc : ''}</small></div></div>`);
       }
     } else if (this.bookTab === 'frogs') {
-      const seen = BESTIARY.filter(f => st.seen[f.id]).length;
-      const stars = BESTIARY.reduce((n, f) => n + frogStars(f.id, st.killsBy[f.id] || 0), 0);
-      body.insertAdjacentHTML('beforeend', `<p class="blurb">${seen} of ${BESTIARY.length} frogs spotted · ${stars} of ${BESTIARY.length * 3} ★. ` +
+      const book = bookFrogs(), seen = book.filter(f => st.seen[f.id]).length;
+      const stars = book.reduce((n, f) => n + frogStars(f.id, st.killsBy[f.id] || 0), 0);
+      body.insertAdjacentHTML('beforeend', `<p class="blurb">${seen} of ${book.length} frogs spotted · ${stars} of ${book.length * 3} ★. ` +
         `Defeat a frog to fill in its page (+${BESTIARY_FIND_BONUS} ${btnIcon()} the first time), and keep going for stars.</p>`);
       let group = null;
-      for (const f of BESTIARY) {
+      for (const f of book) {
         const home = frogHome(f.id);
         if (home !== group) { group = home; body.insertAdjacentHTML('beforeend', `<h3>${home.icon} ${home.name}</h3>`); }
         const e = ENEMIES[f.id], ok = !!st.seen[f.id], n = st.killsBy[f.id] || 0, d = document.createElement('div');
@@ -612,8 +629,9 @@ const UI = {
         body.appendChild(d);
       }
     } else {
-      const bosses = [...new Set(Object.values(STAGES).flatMap(S => S.bosses))].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');
-      const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)], ...Object.values(STAGES).map(S => [`Best in ${S.name}`, fmtTime(st.bestStage[S.id] || 0)]),
+      const shown = Object.values(STAGES).filter(S => !S.secret || Save.stageUnlocked(S.id)); // secret stages stay secret
+      const bosses = [...new Set(shown.flatMap(S => S.bosses))].map(b => `${st.beat[b] ? '✅' : '⬜'} ${ENEMIES[b].name}`).join('<br>');
+      const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)], ...shown.map(S => [`Best in ${S.name}`, fmtTime(st.bestStage[S.id] || 0)]),
         ['Full 15 minutes', fmtN(st.winsAny)], ['Treasure chests', fmtN(st.chests)], ['Shiny buttons found', fmtN(st.buttons)],
         ['Healing hearts', fmtN(st.hearts)], ["Frogs knocked flying by Flopsy", fmtN(st.flops)], ['Bosses beaten', bosses]];
       if (Save.d.codeShown) rows.push(['Secret code', '🤫 Rae Rulez']);
@@ -650,7 +668,7 @@ const UI = {
   // Pop-ups wait for a menu or the results screen, never mid-fight
   inMenu() { return G.state === 'title' || G.state === 'over'; },
   // Between runs: anything that was waiting
-  menuPops() { this.secretCode(); this.maybeUpdate(); },
+  menuPops() { this.secretCode(); this.frogWorld(); this.maybeUpdate(); },
 
   // ---------- The secret code: shown once, the first time any stage is beaten. It's for another game. ----------
   secretCode() {
@@ -659,6 +677,29 @@ const UI = {
     Sfx.twinkle();
     this.popup(`<h3 class="popTitle">A secret code for you:</h3><div class="code">Rae Rulez</div>` +
       `<p class="popText">But there's nowhere to enter it.<br><i>Not here, anyway...</i></p>`, [['OK', 'big', null]]);
+  },
+
+  // ---------- A world of frogs: shown once, when Friggle Fraggle is first unlocked (by beating Christmas Eve).
+  // Players who beat it before this update see it the next time they open the game.
+  frogWorld() {
+    const got = COSTUMES.some(c => c.char === FROG_HERO && Save.d.unlocked[c.id]);
+    if (Save.d.frogWorldShown || !got || !this.inMenu()) return;
+    Save.d.frogWorldShown = true; Save.write();
+    setTimeout(() => { Sfx.chest(); Sfx.win(); }, 200);
+    const n = Object.keys(WEAPONS).filter(id => WEAPONS[id].frog).length;
+    this.popup(`<h3 class="popTitle">🐸 A whole new world! 🐸</h3>` +
+      `<p class="popText">You've unlocked a whole new world of content...</p><p class="frogWorld">A world of frogs!</p>` +
+      `<div class="frogHero"></div>` +
+      `<ul class="frogList"><li><b>Friggle Fraggle</b> is playable! The big boss frog, on your side at last.</li>` +
+      `<li><b>${n} brand new frog toys</b>, only for Friggle: tongues, croaks, rain clouds, flies and more, with their own evolutions. Soak the baddies, then make them pay.</li>` +
+      `<li>A new stage: <b>🐇 Rabbitpocalypse</b>. The tables have turned... and the bunnies are the baddies now.</li>` +
+      `<li>Five outfits for Friggle to earn.</li></ul>`,
+      [['Ribbit!', 'big', () => {
+        const i = COSTUMES.findIndex(c => c.id === 'fr_suit');
+        if (i >= 0 && Save.isUnlocked(COSTUMES[i])) { this.selKit = i; try { localStorage.setItem('surv.costume', 'fr_suit'); } catch (_) {} }
+        if (Save.stageUnlocked('rabbit')) { this.selStage = 'rabbit'; try { localStorage.setItem('surv.stage', 'rabbit'); } catch (_) {} }
+        if (G.state === 'title') this.buildChars();
+      }]]);
   },
 
   // ---------- New versions: the live copy compares its build with version.json and offers a reload between runs ----------

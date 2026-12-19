@@ -212,8 +212,83 @@ const TOY = {
     g.setLineDash([2, 2]); g.strokeStyle = '#d6bfe8'; g.beginPath(); g.roundRect(-7, -3.5, 14, 7, 2); g.stroke(); g.setLineDash([]);
   },
 };
+// Friggle Fraggle's frog toys, drawn the same way
+const FROGTOY = {
+  tongue(g) { // a long pink tongue curling out to the right, with a sticky blob on the end
+    g.lineCap = 'round'; g.strokeStyle = '#a3364d'; g.lineWidth = 6.5;
+    g.beginPath(); g.moveTo(-12, 6); g.bezierCurveTo(-4, 8, 0, -8, 9, -5); g.stroke();
+    g.strokeStyle = '#ff7f98'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-12, 6); g.bezierCurveTo(-4, 8, 0, -8, 9, -5); g.stroke();
+    g.fillStyle = '#ff7f98'; g.strokeStyle = '#a3364d'; g.lineWidth = 1.4; g.beginPath(); g.arc(10, -5, 4.2, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(8.8, -6.4, 1.3, 0, TAU); g.fill();
+  },
+  croak(g) { // a frog's throat pouch puffed up, with sound waves
+    g.fillStyle = '#8fc46a'; g.strokeStyle = '#3e6b2a'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(-4, 2, 8.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#f3e7b4'; g.beginPath(); g.ellipse(-3, 5, 6, 4.5, 0, 0, TAU); g.fill(); g.stroke();
+    g.strokeStyle = '#4fb06a'; g.lineWidth = 1.8; g.lineCap = 'round';
+    for (const r of [8, 12.5]) { g.beginPath(); g.arc(-3, 2, r + 2, -0.7, 0.7); g.stroke(); }
+  },
+  cloud(g, col = '#eef3fb', edge = '#7d8ea8') { // a puffy cloud, about 26 across
+    g.fillStyle = col; g.strokeStyle = edge; g.lineWidth = 1.5;
+    const puffs = [[-7, 2, 6], [0, -2, 7.5], [7, 2, 6], [0, 4, 6]];
+    g.beginPath(); for (const [x, y, r] of puffs) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.stroke();
+    for (const [x, y, r] of puffs) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  },
+  fly(g) { // a little housefly facing right
+    g.fillStyle = 'rgba(220,240,255,.85)'; g.strokeStyle = '#6a8aa8'; g.lineWidth = 0.7;
+    g.beginPath(); g.ellipse(-1, -3.5, 3.2, 1.8, -0.5, 0, TAU); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(-1, 3.5, 3.2, 1.8, 0.5, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#26232e'; g.beginPath(); g.ellipse(0, 0, 3.6, 2.4, 0, 0, TAU); g.fill();
+    g.fillStyle = '#c0392b'; g.beginPath(); g.arc(3, -1, 1.1, 0, TAU); g.arc(3, 1, 1.1, 0, TAU); g.fill();
+  },
+  tadpole(g) { // head to the right, wiggly tail
+    g.strokeStyle = '#2c3b2a'; g.lineWidth = 2.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-2, 0); g.bezierCurveTo(-6, -4, -9, 4, -13, 0); g.stroke();
+    g.strokeStyle = '#5b7a4a'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(-2, 0); g.bezierCurveTo(-6, -4, -9, 4, -13, 0); g.stroke();
+    g.fillStyle = '#4a6a3a'; g.strokeStyle = '#1f2b1c'; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(3, 0, 6, 4.6, 0, 0, TAU); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(5.5, -1.8, 1.4, 0, TAU); g.arc(5.5, 1.8, 1.4, 0, TAU); g.fill();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(6, -1.8, 0.7, 0, TAU); g.arc(6, 1.8, 0.7, 0, TAU); g.fill();
+  },
+  lily(g, flower) { // a lily pad with a notch (and a lotus flower in Water Garden)
+    g.fillStyle = '#5fae4a'; g.strokeStyle = '#2f6b2a'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 11, 0.35, TAU - 0.05); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(30,80,30,.55)'; g.lineWidth = 0.9;
+    for (let i = 0; i < 6; i++) { const a = 0.9 + i * 0.95; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); g.stroke(); }
+    if (flower) {
+      g.fillStyle = '#ffb3d1'; g.strokeStyle = '#c2477a'; g.lineWidth = 0.9;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 3.2, Math.sin(a) * 3.2 - 1, 3.6, 1.8, a, 0, TAU); g.fill(); g.stroke(); }
+      g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(0, -1, 1.8, 0, TAU); g.fill();
+    }
+  },
+  briefcase(g) {
+    g.fillStyle = '#3a2416'; g.strokeStyle = '#1a0f08'; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(-4, -11, 8, 5, 2); g.stroke(); // handle
+    g.fillStyle = '#7a4a26'; g.beginPath(); g.roundRect(-11, -7, 22, 15, 2.5); g.fill(); g.stroke();
+    g.strokeStyle = '#4e2e16'; g.lineWidth = 1; g.beginPath(); g.moveTo(-11, -1); g.lineTo(11, -1); g.stroke();
+    g.fillStyle = '#e3c25a'; g.fillRect(-7, -2.5, 3, 3); g.fillRect(4, -2.5, 3, 3);
+  },
+  paper(g) {
+    g.fillStyle = '#fbfbf5'; g.strokeStyle = '#8a8a9a'; g.lineWidth = 1;
+    g.beginPath(); g.rect(-5, -6.5, 10, 13); g.fill(); g.stroke();
+    g.strokeStyle = '#9ab0d0'; for (const y of [-3, -0.5, 2, 4.5]) { g.beginPath(); g.moveTo(-3, y); g.lineTo(3, y); g.stroke(); }
+  },
+};
 // Card / HUD icons for each weapon
 const TOY_ICONS = {
+  tongue: g => FROGTOY.tongue(g),
+  croak: g => FROGTOY.croak(g),
+  rain: g => {
+    g.strokeStyle = '#4a90d9'; g.lineWidth = 1.6; g.lineCap = 'round';
+    for (const x of [-7, -1, 5]) { g.beginPath(); g.moveTo(x, 6); g.lineTo(x - 2, 12); g.stroke(); }
+    g.save(); g.translate(0, -3); FROGTOY.cloud(g, '#dfe6f2', '#55647a'); g.restore();
+  },
+  flies: g => { for (const [x, y, s] of [[-5, 4, 1.2], [6, -3, 1.05], [-3, -7, 0.85]]) { g.save(); g.translate(x, y); g.scale(s, s); g.rotate(x * 0.1); FROGTOY.fly(g); g.restore(); } },
+  tadpole: g => { g.save(); g.translate(3, -4); g.rotate(-0.4); FROGTOY.tadpole(g); g.restore(); g.save(); g.translate(-2, 7); g.rotate(0.2); g.scale(0.75, 0.75); FROGTOY.tadpole(g); g.restore(); },
+  lily: g => { g.scale(1.1, 1.1); FROGTOY.lily(g, true); },
+  briefcase: g => { g.rotate(-0.15); FROGTOY.briefcase(g); },
   bolt: g => { g.save(); g.translate(-4, 3); TOY.button(g, TOY_PAL[0]); g.restore(); g.save(); g.translate(5, -4); g.scale(0.75, 0.75); TOY.button(g, TOY_PAL[4]); g.restore(); },
   knife: g => { g.rotate(-0.6); TOY.carrot(g); },
   slash: g => { g.rotate(-0.15); g.scale(1.15, 1.15); TOY.pillow(g); g.save(); g.translate(8, -9); g.rotate(-0.6); g.scale(0.55, 0.55); TOY.feather(g); g.restore(); },
@@ -250,6 +325,8 @@ const PIXEL_FONT = {
   G: ['01111', '11000', '11000', '11011', '11011', '11011', '01111'],
   H: ['11011', '11011', '11011', '11111', '11011', '11011', '11011'],
   I: ['11', '11', '11', '11', '11', '11', '11'],
+  J: ['00011', '00011', '00011', '00011', '00011', '11011', '01110'],
+  K: ['11011', '11011', '11110', '11100', '11110', '11011', '11011'],
   L: ['11000', '11000', '11000', '11000', '11000', '11000', '11111'],
   M: ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011'],
   N: ['110011', '111011', '111111', '110111', '110011', '110011', '110011'],
@@ -258,6 +335,7 @@ const PIXEL_FONT = {
   R: ['11110', '11011', '11011', '11110', '11110', '11011', '11011'],
   S: ['01111', '11000', '11000', '01110', '00011', '00011', '11110'],
   T: ['111111', '001100', '001100', '001100', '001100', '001100', '001100'],
+  U: ['11011', '11011', '11011', '11011', '11011', '11011', '01110'],
   W: ['1100011', '1100011', '1100011', '1101011', '1111111', '1110111', '1100011'],
   Y: ['110011', '110011', '110011', '011110', '001100', '001100', '001100'],
   "'": ['11', '11', '01', '00', '00', '00', '00'],
@@ -267,7 +345,8 @@ const MINT_ROWS = ['#f2fffb', '#cdf7ee', '#a4eede', '#7cdccc', '#5ac4b7', '#40a8
 const PINK_ROWS = ['#fff0f7', '#ffd3e8', '#ffb3d6', '#ff93c4', '#ff76b2', '#f25c9e', '#d9458a']; // Flopsy's yells
 const CHERRY_ROWS = ['#ffe3ea', '#ffb8c8', '#ff8aa2', '#f45a78', '#de3a5b', '#c02545', '#9c1834']; // Rosie's yells, like her hair
 const GREEN_ROWS = ['#eaffd6', '#c6f59a', '#9fe66a', '#78d14a', '#57b83a', '#3f9a2f', '#2d7a26']; // George's yells
-const YELL_STYLE = { willow: [MINT_ROWS, '#0f3d3a'], flopsy: [PINK_ROWS, '#5a1838'], rosie: [CHERRY_ROWS, '#4a0c1b'], george: [GREEN_ROWS, '#123d12'] }; // everyone else: Rae's yellow
+const SWAMP_ROWS = ['#f4ffc4', '#e0f57a', '#c4e04a', '#a2c83a', '#82ac2e', '#648f26', '#4a701e']; // Friggle Fraggle's croaks
+const YELL_STYLE = { willow: [MINT_ROWS, '#0f3d3a'], flopsy: [PINK_ROWS, '#5a1838'], rosie: [CHERRY_ROWS, '#4a0c1b'], george: [GREEN_ROWS, '#123d12'], friggle: [SWAMP_ROWS, '#1b2a3d'] }; // everyone else: Rae's yellow
 const YELLOW_ROWS = ['#fff4b8', '#ffe066', '#ffd23f', '#ffc22e', '#ffab2e', '#ff9426', '#ff7a1f']; // sunny gradient, top to bottom
 
 const Sprites = {
@@ -338,6 +417,15 @@ const Sprites = {
     this.proj.mark = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#ff4f7e', '#a3173d'); });
     this.proj.markGoth = makeSprite(13, g => { g.scale(0.55, 0.55); TOY.heart(g, '#2a1c33', '#c58cf0'); });
     this.proj.moth = makeSprite(26, g => TOY.moth(g)); // George's death's-head moth, head to the right
+    // Friggle Fraggle's frog toys
+    this.proj.tadpole = makeSprite(26, g => FROGTOY.tadpole(g));
+    this.proj.briefcase = makeSprite(28, g => FROGTOY.briefcase(g));
+    this.proj.paper = makeSprite(16, g => FROGTOY.paper(g));
+    this.proj.fly = makeSprite(12, g => FROGTOY.fly(g));
+    this.proj.lily = makeSprite(26, g => FROGTOY.lily(g));
+    this.proj.lotus = makeSprite(26, g => FROGTOY.lily(g, true));
+    this.proj.cloud = makeSprite(30, g => FROGTOY.cloud(g));
+    this.proj.storm = makeSprite(30, g => FROGTOY.cloud(g, '#9aa3b8', '#3c4458'));
     for (const [k, x0] of [['heartL', -14], ['heartR', 0]]) // the two halves of a broken heart
       this.proj[k] = makeSprite(18, g => { g.save(); g.beginPath(); g.rect(x0, -14, 14, 28); g.clip(); g.scale(0.75, 0.75); TOY.heart(g, '#2a1c33', '#9b4dd6'); g.restore(); });
     for (const id in TOY_ICONS) {
@@ -383,6 +471,13 @@ const Sprites = {
       g.fillStyle = '#f2c94c'; g.fillRect(-2.5, -9, 5, 3); // the little gold cap
       g.strokeStyle = '#f2c94c'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 1, 8, 2.6, 3.9); g.stroke();
       g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(-3, -2, 2.2, 0, TAU); g.fill();
+    });
+    this.shot.card = makeSprite(24, g => { // a magician bunny's playing card (it spins as it flies)
+      g.fillStyle = '#fffaf0'; g.strokeStyle = '#2a1c33'; g.lineWidth = 1.4;
+      g.beginPath(); g.roundRect(-6, -8.5, 12, 17, 2); g.fill(); g.stroke();
+      g.fillStyle = '#d8323a'; // a red heart in the middle
+      g.beginPath(); g.moveTo(0, 3.5); g.bezierCurveTo(-5, -0.5, -3, -5, 0, -2); g.bezierCurveTo(3, -5, 5, -0.5, 0, 3.5); g.fill();
+      g.fillRect(-4.5, -7, 1.6, 1.6); g.fillRect(2.9, 5.4, 1.6, 1.6); // corner pips
     });
     this.shot.bubble = makeSprite(22, g => { // a soap bubble
       g.fillStyle = 'rgba(200,225,255,.35)'; g.strokeStyle = '#9fd0ff'; g.lineWidth = 1.4;
