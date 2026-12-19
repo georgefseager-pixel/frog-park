@@ -48,8 +48,10 @@ function facadeTexture(p) {
 }
 
 const loader = new THREE.TextureLoader();
+const texCache = {};
 function imageTexture(file, repeat) {
-  const t = loader.load(file);
+  if (texCache[file + repeat]) return texCache[file + repeat];
+  const t = texCache[file + repeat] = loader.load(file);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
@@ -70,6 +72,20 @@ const FACES = [
   { re: /lloyds/i, img: 'lloyds', w: 12.5, h: 8.3, keepH: true },
   { re: /caff. nero/i, img: 'nero', w: 21, h: 14, eaves: 0.85 },
   { re: /tk maxx/i, img: 'arcadia', w: 12, h: 18, eaves: 0.79, corner: [-160.2, -151.4], fold: [0.25, 0.75] },   // the cut-off corner facing the junction; the picture's wings fold back along the two streets
+  // Fronts pinned to a spot on a particular wall (pin = a point just outside it). uv picks one house out of a picture of three.
+  { pin: [-53, 10.5], re: /shanakee/i, img: 'shanakee', w: 15.5, h: 10.2 },
+  { pin: [-37.6, -13], re: /five guys|subway|bagel bite/i, img: 'havenpar', w: 31, h: 14.4 },
+  { pin: [-112.3, -158.3], re: /holland/i, img: 'hb', w: 12, h: 4.2 },
+  { pin: [-79.2, -139.8], re: /itsu|body shop|blank street/i, img: 'centre3', w: 18, h: 5.2 },
+  { pin: [49.7, -74], re: /monty/i, img: 'mallA', w: 6, h: 11.6, uv: [0, 1 / 3], eaves: 0.93 },
+  { pin: [55.4, -74], re: /fireaway/i, img: 'mallA', w: 6, h: 11.6, uv: [1 / 3, 2 / 3], eaves: 0.93 },
+  { pin: [67.6, -74], re: /^stack/i, img: 'mallA', w: 6, h: 11.6, uv: [2 / 3, 1], eaves: 0.93 },
+  { pin: [61.3, -74], re: /dental gallery/i, img: 'mallB', w: 6.3, h: 12.4, uv: [0, 1 / 3], eaves: 0.9 },
+  { pin: [80.4, -74], re: /^kfc/i, img: 'mallB', w: 6.3, h: 12.4, uv: [1 / 3, 2 / 3], eaves: 0.9 },
+  { pin: [86.7, -74], re: /paddy power/i, img: 'mallB', w: 6.3, h: 12.4, uv: [2 / 3, 1], eaves: 0.9 },
+  { pin: [39.6, -92.5], re: /cancer research/i, img: 'mallS', w: 5.2, h: 10.2, uv: [0, 1 / 3], eaves: 0.72 },
+  { pin: [48.3, -91.5], re: /halifax/i, img: 'mallS', w: 5.6, h: 11, uv: [1 / 3, 2 / 3], eaves: 0.72 },
+  { pin: [99.9, -87.5], re: /pepe/i, img: 'mallS', w: 5.2, h: 10.2, uv: [2 / 3, 1], eaves: 0.72 },
 ];
 
 // Inside Ealing Broadway station. Street level: shops, ticket machines, the gateline. Beyond it three staircases drop to the platforms.
@@ -357,6 +373,15 @@ export function buildEaling(scene, RAPIER, physics, data) {
   for (const w of WRAPS) { const b = byName(w.name)[0]; if (b) { b.wrap = w; b.shop = false; if (w.h) b.h = w.h; } }
   const faces = [];
   for (const f of FACES) {
+    if (f.pin) {
+      let e = null, bd = 9, hit = null;
+      for (const c of edges) { const n = nearestOnSeg(f.pin[0], f.pin[1], c.a, c.c); if (n.d < bd) { bd = n.d; e = c; hit = n; } }
+      if (!e) continue;
+      if (f.eaves) e.b.h = f.h * f.eaves;
+      for (const p of data.pois) if (f.re.test(p.n)) p.face = f;
+      faces.push({ f, poi: { wall: { ...hit, e } }, e });
+      continue;
+    }
     const poi = data.pois.find(p => f.re.test(p.n) && p.wall);
     if (!poi) continue;
     // use the wall of that building that looks onto a street, not whichever happens to be nearest the map pin
@@ -665,7 +690,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       fb.quad(P(-0.1, 0, u0, 0), P(len + 0.1, 0, u1, 0), P(len + 0.1, hh, u1, 1), P(-0.1, hh, u0, 1));
       wing(edges.find(o => o.b === e.b && o.c === e.a), -1, 0, u0); wing(edges.find(o => o.b === e.b && o.a === e.c), 1, u1, 1);
     } else
-    fb.quad(P(at - w / 2, 0, 0, 0), P(at + w / 2, 0, 1, 0), P(at + w / 2, h, 1, 1), P(at - w / 2, h, 0, 1));
+    { const [ua, ub] = f.uv || [0, 1]; fb.quad(P(at - w / 2, 0, ua, 0), P(at + w / 2, 0, ub, 0), P(at + w / 2, h, ub, 1), P(at - w / 2, h, ua, 1)); }
     const m = fb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }));
     m.castShadow = true; scene.add(m);
     if (f.tower) {       // something solid behind the picture of the tower
