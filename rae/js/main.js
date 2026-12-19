@@ -43,6 +43,23 @@ async function start() {
   scene.add(sun, sun.target);
 
   const physics = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
+  // The edge of the map: everything thickens into haze past the edges (fog by world position, on top of the usual distance fog),
+  // and a tall invisible fence a little way out stops her wandering off into it.
+  function edgeOfTheWorld([X0, X1, Y0, Y1]) {
+    const f = n => n.toFixed(1), cx = (X0 + X1) / 2, cz = -(Y0 + Y1) / 2, hx = (X1 - X0) / 2, hz = (Y1 - Y0) / 2;
+    const SC = THREE.ShaderChunk;
+    SC.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec2 vEdgeXZ;\n#endif\n';
+    SC.fog_vertex += '\n#ifdef USE_FOG\nvEdgeXZ = (transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz)).xz;\n#endif\n';
+    SC.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec2 vEdgeXZ;\n#endif\n';
+    SC.fog_fragment = SC.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+      `{ vec2 eo = abs(vEdgeXZ - vec2(${f(cx)}, ${f(cz)})) - vec2(${f(hx)}, ${f(hz)}); fogFactor = max(fogFactor, smoothstep(-14.0, 26.0, max(eo.x, eo.y))); }
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
+    const M = 8, H = 80, T = 2;
+    for (const [x, z, sx, sz] of [[cx, -(Y1 + M + T), hx + M + 2 * T, T], [cx, -(Y0 - M - T), hx + M + 2 * T, T], [X0 - M - T, cz, T, hz + M + 2 * T], [X1 + M + T, cz, T, hz + M + 2 * T]])
+      physics.createCollider(RAPIER.ColliderDesc.cuboid(sx, H, sz).setTranslation(x, H - 8, z).setFriction(0));
+    edge = { X0: X0 - M, X1: X1 + M, Y0: Y0 - M, Y1: Y1 + M };
+  }
+  let edge = null;
   const hud = document.getElementById('hud');
   const yard = new URLSearchParams(location.search).has('yard');     // the old grey test yard
   let world, life = null;
@@ -53,6 +70,7 @@ async function start() {
     const peopleKit = createPeopleKit(RAPIER, physics); await peopleKit.load();
     life = createLife(scene, RAPIER, physics, world, hud, peopleKit);
     scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh) { o.receiveShadow = true; } });
+    edgeOfTheWorld(world.data.bounds);
   }
   const rae = await Rae.load('models/rae.glb', 0.7);
   scene.add(rae.group);
@@ -197,6 +215,11 @@ async function start() {
         if (fun && fun.inside.place) best = fun.inside.place;
         if (best && best !== lastPlace) { lastPlace = best; placeEl.textContent = best.toUpperCase() + '  W5'; }
       }
+      // at the edge of the map
+      if (edge && player.mode !== 'held') { const x = player.pos.x, y = -player.pos.z, cx = Math.min(edge.X1 - 1, Math.max(edge.X0 + 1, x)), cy = Math.min(edge.Y1 - 1, Math.max(edge.Y0 + 1, y));
+        if (Math.hypot(cx - x, cy - y) > 2) { player.body.setTranslation({ x: cx, y: Math.max(player.pos.y, 0.6), z: -cy }, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true); } }
+      if (edge && (player.pos.x < edge.X0 + 1.5 || player.pos.x > edge.X1 - 1.5 || -player.pos.z < edge.Y0 + 1.5 || -player.pos.z > edge.Y1 - 1.5) && toastTime <= 0 && Math.random() < 0.03)
+        toast(['Beyond here: Acton. Rae does not go to Acton.', 'Rae\'s Oyster card doesn\'t cover Zone 4', 'Here be Hanwell', 'Turn back, it\'s just fog and Ruislip'][Math.floor(Math.random() * 4)]);
       // fell onto the railway
       inCut = player.pos.y < -4.8 ? inCut + dt : 0;      // down on the track itself; the platforms are fine
       if (inCut > 14) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); fun.event('gap'); }

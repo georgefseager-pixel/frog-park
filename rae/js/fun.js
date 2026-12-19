@@ -344,10 +344,19 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   const crackMat = new THREE.MeshBasicMaterial({ map: crackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const cracks = [];
   let crackCool = 0;
+  const glassRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
   function crackGlass(hitSpeed) {
     if (!world.glassAt || crackCool > 0) return;
     const gy = player.pos.y - CENTRE + 0.4, gl = world.glassAt(player.pos.x, -player.pos.z, gy);
     if (!gl) return;
+    { // only real glass: there must be something solid between her and it (the station's open entrances aren't windows)
+      const dx = gl.x - player.pos.x, dy = gl.y + player.pos.z, d = Math.hypot(dx, dy);
+      if (d > 0.05) {
+        glassRay.origin.x = player.pos.x; glassRay.origin.y = gy; glassRay.origin.z = player.pos.z; glassRay.dir.x = dx / d; glassRay.dir.y = 0; glassRay.dir.z = -dy / d;
+        const hit = physics.castRay(glassRay, d + 0.45, true, undefined, undefined, undefined, player.body, c => c.parent() === null || c.parent().isFixed());
+        if (!hit) return;
+      }
+    }
     // face the side she hit it from
     let nx = gl.nx, ny = gl.ny, off = gl.off;
     if ((player.pos.x - gl.x) * nx + (-player.pos.z - gl.y) * ny < 0) { nx = -nx; ny = -ny; off = 0.05; }

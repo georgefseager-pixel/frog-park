@@ -132,7 +132,7 @@ export function createPeopleKit(RAPIER, physics) {
         const s = i ? 1 : -1, a = i ? sw : -sw;
         thigh[i].rotation.set(-a * 0.5, 0, 0);
         shin[i].rotation.set(moving ? Math.max(0, Math.sin(phase + (i ? 0 : Math.PI) - 1.1)) * 0.8 : 0, 0, 0);
-        if (mood === 1) { arm[i].rotation.set(-2.4 + Math.sin(t * 13 + i * 2) * 0.5, 0, s * 0.3); fore[i].rotation.set(-0.4, 0, 0); }    // arms up: panicking / flailing
+        if (mood === 1) { const fl = Math.sin(t * 13 + i * 2); arm[i].rotation.set(-1.25 + fl * 0.22, 0, -s * 0.05 + fl * 0.08 * s); fore[i].rotation.set(-1.0 - fl * 0.25, 0, 0); }    // hands up and flapping, kept within what the skin can bend
         else if (mood === 3) { arm[i].rotation.set(-1.15 + Math.sin(t * 9 + i) * 0.08, 0, -s * 0.12); fore[i].rotation.set(-0.75, 0, 0); }      // carrying something in front
         else if (mood === 2) { arm[i].rotation.set(i ? -0.3 : 0.1, 0, -s * (DROP - 0.1)); fore[i].rotation.set(i ? -1.3 : -0.2, 0, 0); }   // looking at a phone / filming
         else { arm[i].rotation.set(a * 0.45 * k, 0, -s * DROP); fore[i].rotation.set(-0.15 - Math.max(0, a) * 0.35 * k, 0, 0); }

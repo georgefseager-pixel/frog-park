@@ -547,7 +547,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       if (p.body.isSleeping()) continue;
       const t = p.body.translation(), r = p.body.rotation();
       p.mesh.position.set(t.x, t.y, t.z); p.mesh.quaternion.set(r.x, r.y, r.z, r.w);
-      if (!p.scored) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); emit('prop', p); } }
+      if (!p.scored && time > 4) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); emit('prop', p); } }
       if (t.y < TRENCH - 20) p.body.sleep();
     }
     if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = !p.hidden && Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
