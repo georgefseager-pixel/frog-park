@@ -10,6 +10,7 @@ const TODO = [
   ['strike', 'Strike! Bowl over 3 of a bus queue'], ['bounce', 'Trampoline off a bus shelter'], ['pigeons', 'Scatter every flock of pigeons'],
   ['church', 'Get up on the church'], ['warden', 'Flatten the warden'], ['jam', 'Cause a traffic jam'], ['alarm', 'Set off a car alarm'],
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
+  ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
@@ -339,6 +340,18 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
     // bus surfing
     if (player.surfing && !held) { surfT += dt; if (surfT > 0.6) tip('surf', 'Bus surfing!'); if (surfT > 8) complete('surf'); if (tick % 45 === 0) life.score(3, 'surfing'); } else if (player.grounded) surfT = 0;
+
+    // the station: she has no ticket
+    const stn = world.station;
+    if (stn && Math.abs(px - stn.gate.at[0]) < 30 && Math.abs(-pz - stn.gate.at[1]) < 30) {
+      const gx = px - stn.gate.at[0], gy = -pz - stn.gate.at[1], side = gx * stn.gate.n[0] + gy * stn.gate.n[1], lat = Math.abs(gx * stn.gate.n[1] - gy * stn.gate.n[0]);
+      if (fun.gateSide !== undefined && fun.gateSide < 0 && side >= 0 && lat < stn.gate.half && player.pos.y > -1 && player.pos.y < 6) {
+        complete('fare'); toast('FARE DODGER'); sfx('alarm'); life.score(30, 'fare dodging');
+        life.shout(v.set(stn.gate.at[0], 1.6, -stn.gate.at[1]), 'Oi! Ticket!');
+      }
+      fun.gateSide = side;
+      if (!fun.coffee && Math.hypot(px - stn.kiosk[0], -pz - stn.kiosk[1]) < 3.2 && player.pos.y < stn.plat + 2) { fun.coffee = 1; complete('coffee'); life.score(15, 'coffee'); life.shout(v.set(stn.kiosk[0], stn.plat + 2, -stn.kiosk[1]), 'One babyccino for the rabbit?'); sfx('ding'); }
+    }
 
     // trampolining across car roofs
     if (flying && lastVy < -2 && player.vel.y > 1.5) {
