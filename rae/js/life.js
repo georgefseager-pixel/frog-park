@@ -533,6 +533,20 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         const gap = (w.s - v.s + v.len) % v.len, room = v.L / 2 + w.L / 2 + 2.5;
         if (gap < room + 7) { target = Math.min(target, Math.max(0, (gap - room) * 1.4)); if (w.held && gap < room + 3) held = true; }
       }
+      // anything else in the way, whatever route it is on: a vehicle from another route sharing this lane, one cutting across, a crashed one
+      for (let wi = 0; wi < life.vehicles.length; wi++) {
+        const w = life.vehicles[wi];
+        if (w === v || (w.pts === v.pts && !(w.wild > 0))) continue;
+        const rx = w.pos.x - v.pos.x, rz = w.pos.z - v.pos.z, f = rx * v.dir.x + rz * v.dir.z, room = v.L / 2 + w.L / 2 + 2;
+        if (f < -1 || f > room + 8) continue;
+        const along = w.dir.x * v.dir.x + w.dir.z * v.dir.z, sd = Math.abs(rx * -v.dir.z + rz * v.dir.x);
+        const reach = v.W / 2 + 0.4 + (Math.abs(along) > 0.8 ? w.W / 2 : w.L / 2);       // side on, it is as wide as it is long
+        if (sd > reach || along < -0.8) continue;                                         // clear of it, or oncoming in the other lane
+        const mine = life.vehicles.indexOf(v);
+        const wf = -(rx * w.dir.x + rz * w.dir.z);                                        // how far ahead of it this one is
+        if (!(w.wild > 0) && !w.rec && (f < 0.5 || (along < 0.8 && wf > 0)) && mine < wi) continue;   // side by side or crossing: the lower number goes first
+        target = Math.min(target, Math.max(0, (f - room) * 1.4)); if ((w.held || w.wild > 0 || w.rec) && f < room + 3) held = true;
+      }
       for (const st of v.sig) { const d = st.s - v.s; if (d > 0.5 && d < 22 && !isGreen(st.j, st.fam)) target = Math.min(target, Math.max(0, (d - 1.5) * 0.9)); }
       const near = Math.abs(v.pos.x - px) < 60 && Math.abs(-v.pos.z - py) < 60;
       if (v.pass > 0) { v.pass -= dt; target = Math.min(target, 3.5); if (v.pass <= 0) v.offT = 0; }
