@@ -153,7 +153,8 @@ export class Rae {
     dt = Math.min(dt, 1 / 20);
     this.t += dt;
     const t = this.t;
-    const loose = s.mode === 'fling' || s.mode === 'tumble' || s.mode === 'held';
+    const hang = s.mode === 'held' && s.hang != null ? Math.min(1, s.hang / 9) : -1;      // hanging off a bus or a train: 0 still .. 1 flat out
+    const loose = s.mode === 'fling' || s.mode === 'tumble' || (s.mode === 'held' && hang < 0);
     const riding = s.mode === 'ride';
     const c = s.mode === 'charge' || riding ? s.charge : 0;
     const run = s.mode === 'walk' && s.grounded ? Math.min(1, s.speed / 3.2) : 0;
@@ -179,6 +180,7 @@ export class Rae {
     this.torso.rotation.set(0.2 * run + 0.22 * c, 0, sw * 0.08 * run);
     this.torso.scale.set(1, 1 + breathe, 1);
     const idleTilt = (1 - run) * (1 - c) * (loose ? 0 : 1);
+    if (hang >= 0) { this.torso.rotation.set(-0.12 + Math.sin(t * 3.1) * 0.05, 0, (s.hangTrail || 0) * hang * 0.35 + Math.sin(t * 2.3) * 0.08); }
     this.head.rotation.set(-0.12 * run + 0.3 * c + Math.sin(t * 0.7) * 0.04 * idleTilt, Math.sin(t * 0.43) * 0.12 * idleTilt, Math.sin(t * 0.9 + 1) * 0.05 * idleTilt - sw * 0.05 * run);
 
     // limb targets (directions in the parent's frame)
@@ -188,11 +190,13 @@ export class Rae {
         const a = sw * l.sx * 0.8 * run;
         tg.set(l.sx * 0.05, -Math.cos(a), Math.sin(a));
         if (c > 0) tg.set(l.sx * (0.04 + 0.3 * c), -1, 0.25 * c);
+        if (hang >= 0) { const tr = (s.hangTrail || 0) * hang; tg.set(l.sx * 0.14 + tr * 0.9, -1 + hang * 0.35, -0.2 + Math.sin(t * (7 + hang * 6) + l.sx * 1.7) * (0.3 + 0.25 * hang)); }      // legs kick about in the wind
         if (riding) { const k = Math.min(1, s.speed / 4), ph = t * (5 + s.speed) + (l.sx > 0 ? 0 : Math.PI); tg.set(l.sx * (0.5 + 0.15 * Math.sin(ph * 0.7)), -0.55 + 0.4 * Math.sin(ph) * k, 0.5 + 0.45 * Math.cos(ph) * k); }   // nowhere near the pedals: legs windmilling
       } else {
         const a = -sw * l.sx * 0.6 * run;
         tg.set(l.sx * (0.42 + 0.15 * run), -Math.cos(a), Math.sin(a) + 0.08);
         if (c > 0) tg.set(l.sx * (0.3 + 0.5 * c), -1 + 0.7 * c, -0.6 * c);   // arms wind back
+        if (hang >= 0) tg.set(l.sx * 0.22 + Math.sin(t * 5 + l.sx) * 0.04, 1, 0.45);      // both arms up, gripping on
         if (riding && c <= 0) tg.set(l.sx * 0.5, 0.35 + Math.sin(t * 17 + l.sx) * 0.05, 0.9);   // at full stretch for the handlebars
       }
       tg.normalize();

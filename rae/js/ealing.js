@@ -196,15 +196,14 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
   glass.box(64, PLAT + 4.85, -19.25, 37, 0.08, 17, white);
   // parked Underground trains: Central line at platform 6, District line at platform 8
   const east = p => p[0][0] < p[p.length - 1][0] ? p : [...p].reverse();
+  world.parkedCars = [];
   const parked = (rail, d0, n, door, skirt, buffer) => {
     const at = d => { let i = 0; while (i < rail.length - 2 && Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]) < d) { d -= Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]); i++; } const a = rail[i], b = rail[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
     if (buffer) { const bs = at(d0 - 11); solid.box(bs[0], TRENCH + 0.7, -bs[1], 0.6, 1.4, 2.2, C('#c8382f'), bs[2], C('#f2f2ee')); }
     for (let k = 0; k < n; k++) {
-      const [x, y, r] = at(d0 + k * 16.6), y0 = TRENCH + 0.35;
-      solid.box(x, y0 + 1.45, -y, 16.2, 2.9, 2.6, C('#f2f2ee'), r, C('#b9bcc0'));
-      decor.box(x, y0 + 0.45, -y, 16.22, 0.4, 2.64, C(skirt), r); decor.box(x, y0 + 1.95, -y, 16.24, 0.85, 2.62, dark, r);
-      for (const o of [-5.4, -1.8, 1.8, 5.4]) decor.box(x + Math.cos(r) * o, y0 + 1.5, -(y + Math.sin(r) * o), 1.5, 2.1, 2.66, C(door), r);
-      if (k === 0 || k === n - 1) decor.box(x + Math.cos(r) * (k ? 8.1 : -8.1), y0 + 1.45, -(y + Math.sin(r) * (k ? 8.1 : -8.1)), 0.1, 2.7, 2.5, C('#dc241f'), r);
+      const [x, y, r] = at(d0 + k * 15.5), y0 = TRENCH + 0.35;
+      collide.box(x, y0 + 2.2, -y, 15.2, 3.5, 2.8, white, r);         // drawn with the train model (see life.js)
+      world.parkedCars.push([x, y, r, TRENCH + 0.25, k % 2 === 1]);
     }
   };
   const central = data.rails.filter(r => /central/i.test(r.n) && r.p.some(p => p[0] < 52)).map(r => east(r.p)).sort((p, q) => q.length - p.length)[0];
@@ -412,7 +411,7 @@ function fitText(g, text, cx, cy, maxW, px, weight = 700) {
 export function buildEaling(scene, RAPIER, physics, data) {
   const [X0, X1, Y0, Y1] = data.bounds;
   // detail: a pattern worked out from the position on the ground (paving slabs, asphalt grain, grass), so flat colours get some surface
-  const DETAIL = { paving: ['paving', 2.4], road: ['asphalt', 4], grass: ['grass', 6] };      // img/floor_<name>.jpg, metres per repeat
+  const DETAIL = { paving: ['paving', 2.4], road: ['asphalt', 4], grass: ['grass', 6], roof: ['asphalt', 2.6] };      // img/floor_<name>.jpg, metres per repeat
   const detailTex = n => { if (!texCache['floor' + n]) { const t = texCache['floor' + n] = loader.load(`img/floor_${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } return texCache['floor' + n]; };
   const flatMat = (off = 0, detail = null) => {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off * 2 });
@@ -522,10 +521,10 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const tint = C('#ffffff').multiplyScalar(0.88 + 0.12 * hash(b.id + 'tint'));
     const im = !!PALETTES[b.pal].img, vs = im ? FLOOR * 2 : FLOOR, uu = im ? 0.5 : 1;
     if (b === station) continue;       // the station is built by hand (see landmarks): you can go inside
+    if (b === church) continue;        // the church is a model (see landmarks), and collides as its own shape
     addWalls(collide, b.ring, 0, b.h, white);
     addPoly(collide, b.ring, b.h, white);
     if (b.wrap) { const wb = facades['wrap:' + b.wrap.img] || (facades['wrap:' + b.wrap.img] = new Builder()); let run = 0; b.ring.forEach((p, i) => { const q = b.ring[(i + 1) % b.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = run / b.wrap.w, u1 = (run += l) / b.wrap.w; wb.quad(wb.vert(p[0], 0, -p[1], white, u0, 0), wb.vert(q[0], 0, -q[1], white, u1, 0), wb.vert(q[0], b.h, -q[1], white, u1, 1), wb.vert(p[0], b.h, -p[1], white, u0, 1)); }); addPoly(roofB, b.ring, b.h, C('#5a5a5e')); continue; }
-    if (b === church) continue;        // the church is a model (see landmarks); only its collision is made here
     if (b.shop && b.h > SHOP_H + 1) {
       addWalls(shopB, b.ring, 0, SHOP_H, white, 4.2, SHOP_H);
       addWalls(fb, b.ring, SHOP_H, b.h, tint, BAY, vs, 0, uu);
@@ -542,7 +541,41 @@ export function buildEaling(scene, RAPIER, physics, data) {
     m.castShadow = true; scene.add(m);
   }
   scene.add(shopB.mesh(shopfrontMaterial()));
-  { const m = roofB.mesh(flatMat()); m.castShadow = true; scene.add(m); }
+  { const m = roofB.mesh(flatMat(0, 'roof')); m.castShadow = true; scene.add(m); }
+
+  // ------------------------------------------------------------ what is up on the roofs
+  // Plant, chimney stacks, skylights and odds and ends, so the roofs she can fling herself onto are worth the trip.
+  world.roofs = [];
+  for (const b of B) {
+    if (b === station || b === church || b.pal === 'glass' || b.h > 40) continue;
+    const xs = b.p.map(p => p[0]), ys = b.p.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const area = Math.abs(polyArea(b.p)); if (area < 30) continue;
+    let seed = Math.floor(hash(b.id + 'roof') * 1e6) + 1; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const inside = (x, y, m) => pointInPoly(x, y, b.p) && pointInPoly(x + m, y, b.p) && pointInPoly(x - m, y, b.p) && pointInPoly(x, y + m, b.p) && pointInPoly(x, y - m, b.p);
+    const taken = [];
+    const spot = (m) => { for (let k = 0; k < 14; k++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0); if (inside(x, y, m + 0.3) && !taken.some(t => Math.hypot(t[0] - x, t[1] - y) < t[2] + m)) { taken.push([x, y, m]); return [x, y]; } } return null; };
+    const H = b.h, ang = Math.atan2(b.ring[1][1] - b.ring[0][1], b.ring[1][0] - b.ring[0][0]);
+    const grey = C('#9a9c9e'), dark = C('#45484c'), metal = C('#c3c6c8');
+    const victorian = ['red', 'stock', 'stucco'].includes(b.pal);
+    // chimney stacks on the old brick terraces, with pots
+    if (victorian) for (let i = 0, n = 1 + Math.floor(area / 90); i < Math.min(n, 4); i++) { const q = spot(0.9); if (!q) break; const col = C(PALETTES[b.pal].wall).multiplyScalar(0.85); solid.box(q[0], H + 0.8, -q[1], 1.4, 1.6, 0.6, col, ang, C('#8a8580')); for (let k = 0; k < 3; k++) decor.cyl(q[0] + Math.cos(ang) * (k - 1) * 0.42, H + 1.6, -(q[1] + Math.sin(ang) * (k - 1) * 0.42), 0.12, 0.1, 0.45, C(k === 1 ? '#a0522d' : '#b5653a'), 8); }
+    // air conditioning on the shops and offices
+    if (!victorian || b.shop) for (let i = 0, n = Math.min(9, 1 + Math.floor(area / 90)); i < n; i++) { const q = spot(0.8); if (!q) break; solid.box(q[0], H + 0.45, -q[1], 1.3, 0.9, 0.8, grey, ang, C('#b3b5b7')); decor.cyl(q[0], H + 0.9, -q[1], 0.3, 0.3, 0.03, dark, 12); }
+    // skylights
+    for (let i = 0; i < Math.min(3, Math.floor(area / 120)); i++) { const q = spot(1); if (!q) break; solid.box(q[0], H + 0.2, -q[1], 1.8, 0.4, 1.1, metal, ang, C('#5f7d8c')); }
+    // vent pipes
+    for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) { const q = spot(0.3); if (!q) break; decor.cyl(q[0], H, -q[1], 0.09, 0.09, 0.9, dark, 8); decor.cyl(q[0], H + 0.9, -q[1], 0.16, 0.05, 0.14, dark, 8); }
+    // lift housing and a water tank on the big ones
+    if (area > 450 && !victorian) { const q = spot(2.2); if (q) solid.box(q[0], H + 1.3, -q[1], 3.2, 2.6, 2.8, C(PALETTES[b.pal].wall).multiplyScalar(0.9), ang, C('#7d7f82')); const w = spot(1.2); if (w) { solid.box(w[0], H + 0.9, -w[1], 1.8, 1.4, 1.8, C('#6e7f89'), ang); for (const o of [-0.7, 0.7]) decor.box(w[0] + o, H + 0.1, -w[1], 0.12, 0.2, 1.8, dark, ang); } }
+    // satellite dishes and aerials on the flats
+    if (r() < 0.5) { const q = spot(0.5); if (q) { decor.cyl(q[0], H, -q[1], 0.04, 0.04, 0.7, metal, 6); decor.blob(q[0] + 0.12, H + 0.75, -q[1], 0.05, 0.3, 0.3, C('#e8e8e8'), 10, 4); } }
+    if (victorian && r() < 0.5) { const q = spot(0.3); if (q) { decor.cyl(q[0], H, -q[1], 0.03, 0.03, 2.2, metal, 5); for (let k = 0; k < 5; k++) decor.box(q[0], H + 1.6 + k * 0.1, -q[1], 0.9 - k * 0.12, 0.025, 0.025, metal, ang); } }
+    // solar panels on some
+    if (r() < 0.25 && area > 120) for (let i = 0; i < 4; i++) { const q = spot(1); if (!q) break; decor.box(q[0], H + 0.35, -q[1], 1.7, 0.06, 1, C('#1d2a44'), ang, C('#2b3d63')); decor.box(q[0], H + 0.15, -q[1], 0.1, 0.3, 0.1, metal, ang); }
+    // somewhere flat and clear: carrot hiding places (see fun.js)
+    if (H > 3.5 && H < 16) { const q = spot(0.6); if (q) world.roofs.push({ x: q[0], y: q[1], h: H, id: b.id, n: b.n }); }
+  }
+
 
   // ------------------------------------------------------------ shop signs
   {
@@ -623,7 +656,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
             mainRoads.some(r => r.p.some((p, i) => i < r.p.length - 1 && nearestOnSeg(xc, y, p, r.p[i + 1]).d < r.w / 2 + 3))) covered++;
       }
       s.open = covered < 2; s.lo = lo; s.hi = hi;
-      if (xc > -12 && xc < HALL_E) s.open = false; else if (xc > HALL_E && xc < HALL_E + 20) s.open = true;
+      if (xc > -12 && xc < HALL_E) s.open = false; else if (xc > HALL_E && xc < 110) s.open = true;      // the platforms are open to the sky all the way along
     }
     strips.push(s);
   }
@@ -762,6 +795,23 @@ export function buildEaling(scene, RAPIER, physics, data) {
   }
   [[grassB, -1, 'grass'], [pathB, -2, 'paving'], [kerbB, -2], [roadB, -3, 'road'], [markB, -4]].forEach(([b, off, det]) => { if (b.count) { const m = b.mesh(flatMat(off, det)); m.position.y = 0.005 * -off; scene.add(m); } });
   world.onRoad = (x, y, margin = 0) => data.roads.some(r => r.k !== 'service' && r.p.some((p, i) => i < r.p.length - 1 && nearestOnSeg(x, y, p, r.p[i + 1]).d < r.w / 2 + margin));
+  // is this bit of wall shop window glass? Then where, and which way it faces (for cracks: see fun.js)
+  {
+    const faceEdges = new Set(faces.map(q => q.e));
+    world.glassAt = (x, y, h) => {
+      let best = null;
+      for (const e of edges) {
+        if (Math.abs(e.b.c[0] - x) > 70 || Math.abs(e.b.c[1] - y) > 70) continue;
+        const n = nearestOnSeg(x, y, e.a, e.c); if (n.d < 1.3 && (!best || n.d < best.d)) best = { ...n, e };
+      }
+      if (!best) return null;
+      const b = best.e.b, glass = b === station ? h < 6.5 : b.shop && !b.wrap && b.h > SHOP_H + 1 && h > 0.25 && h < SHOP_H - 0.3;
+      if (!glass) return null;
+      const dx = best.e.c[0] - best.e.a[0], dy = best.e.c[1] - best.e.a[1], l = Math.hypot(dx, dy) || 1;
+      const out = b === station ? -1 : 1;      // the station's glass is walked into from inside as often as out
+      return { x: best.x, y: best.y, nx: dy / l * out, ny: -dx / l * out, off: faceEdges.has(best.e) ? 0.27 : 0.05, station: b === station };
+    };
+  }
   world.inBuilding = (x, y) => B.some(b => Math.abs(b.c[0] - x) < 90 && Math.abs(b.c[1] - y) < 90 && pointInPoly(x, y, b.p));
   world.inPark = inPark;
 
@@ -770,7 +820,6 @@ export function buildEaling(scene, RAPIER, physics, data) {
   if (church) {
     const T = [-234.3, -148.2];                         // middle of the tower on the map
     const ax = Math.atan2(-150.5 + 154.3, -199.3 + 220.1);   // which way the nave runs (it is about 10 degrees off east)
-    collide.box(T[0], 14, -T[1], 8, 28, 8, white, ax);
     const S = 43.5 / 1.58;                               // model is 1.58 long; the real church is about 43.5 m
     const th = Math.atan2(-Math.cos(ax), Math.sin(ax));  // turn so the model's tower end (+z) points west along the nave
     new GLTFLoader().load('models/church.glb', g => {
@@ -779,8 +828,37 @@ export function buildEaling(scene, RAPIER, physics, data) {
       m.position.set(T[0] - Math.sin(th) * 0.59 * S, 0.952 * S, -T[1] - Math.cos(th) * 0.59 * S);
       m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.roughness = 0.95; o.material.metalness = 0; } });
       scene.add(m);
+      // collide with the model's own shape: walls, roof slopes, tower and spire
+      m.updateMatrixWorld(true);
+      m.traverse(o => {
+        if (!o.isMesh) return;
+        const g = o.geometry.clone().applyMatrix4(o.matrixWorld), vs = new Float32Array(g.attributes.position.array);
+        const ix = g.index ? new Uint32Array(g.index.array) : Uint32Array.from({ length: vs.length / 3 }, (_, i) => i);
+        physics.createCollider(RAPIER.ColliderDesc.trimesh(vs, ix).setFriction(0.8));
+      });
     });
     world.church = T;
+    // the churchyard: a low ragstone wall with a coping, broken where the paths come in
+    const yard = data.areas.find(a => a.k === 'grass' && pointInPoly(T[0] + 12, T[1], a.p));
+    if (yard) {
+      const stone = C('#9c968a'), cope = C('#c9c3b6'), cuts = [];
+      const X = (a, b, c, d) => { const r = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!r) return -1; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / r, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / r; return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : -1; };
+      yard.p.forEach((a, i) => {
+        const b = yard.p[(i + 1) % yard.p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.5) return;
+        const gaps = [];
+        for (const q of [...data.paths, ...data.roads.filter(r => r.k === 'service')]) for (let k = 0; k < q.p.length - 1; k++) { const t = X(a, b, q.p[k], q.p[k + 1]); if (t >= 0) gaps.push(t * l); }
+        let at = 0;
+        for (const g of [...gaps.sort((x, y) => x - y), l + 1.4]) {
+          const s0 = at, s1 = Math.min(l, g - 1.4); at = g + 1.4;
+          if (s1 - s0 < 0.4) continue;
+          const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, mx = a[0] + dx * (s0 + s1) / 2, my = a[1] + dy * (s0 + s1) / 2, r = Math.atan2(dy, dx);
+          if (B.some(bb => bb !== church && pointInPoly(mx, my, bb.p))) continue;
+          solid.box(mx, 0.3, -my, s1 - s0, 0.6, 0.4, stone, r);
+          decor.box(mx, 0.64, -my, s1 - s0 + 0.04, 0.08, 0.5, cope, r);
+          for (const e of [s0, s1]) solid.box(a[0] + dx * e, 0.4, -(a[1] + dy * e), 0.5, 0.8, 0.5, stone, r, cope);      // piers either side of each opening
+        }
+      });
+    }
   }
   // Flat picture fronts (North Star, NatWest in the Old Town Hall)
   for (const { f, poi, e } of faces) {
@@ -1086,7 +1164,9 @@ export function buildEaling(scene, RAPIER, physics, data) {
       const u0 = (i % COLS) / COLS, v1 = 1 - Math.floor(i / COLS) / ROWS, u1 = u0 + 1 / COLS, v0 = v1 - 1 / ROWS;
       const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
       const v = pts.map((p, k) => sb.vert(p[0], p[1], p[2], white, uv[k][0], uv[k][1]));
-      sb.quad(v[0], v[1], v[2], v[3]); sb.quad(v[1], v[0], v[3], v[2]);
+      sb.quad(v[0], v[1], v[2], v[3]);
+      const bu = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]], w = pts.map((p, k) => sb.vert(p[0], p[1], p[2], white, bu[k][0], bu[k][1]));     // the back reads the right way round too
+      sb.quad(w[1], w[0], w[3], w[2]);
     };
     names.forEach((n, i) => {
       // one plate per road, beside the stretch nearest the middle of the map
