@@ -214,15 +214,16 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
   // ------------------------------------------------------------ the warden
   const warden = life.warden;
-  let chase = 0, wardenCool = 20, nag = 0;
+  let chase = 0, wardenCool = 20, nag = 0, lurk = null;
   fun.callWarden = () => { wardenCool = 0; };      // for testing
   function endChase() {
-    chase = 0; wardenCool = 45;
+    chase = 0; wardenCool = 45; lurk = null;
     if (warden && warden.state !== 'down') { warden.chasing = false; warden.state = 'go'; warden.gx = warden.home[0]; warden.gy = warden.home[1]; warden.gspeed = 1.6; warden.then = 'home'; warden.timer = 0; }
   }
 
   // ------------------------------------------------------------ things that happen out there
   const flocksSeen = new Set();
+  let emptyCrate = null;
   life.onEvent = (type, a, b) => {
     if (type === 'knock') {
       sfx('oof', 0.5, 0.03);
@@ -258,6 +259,16 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     else if (type === 'aww') { sfx('pop'); complete('aww'); }
     else if (type === 'pigeons') { sfx('flap'); flocksSeen.add(a); if (flocksSeen.size >= (life.flockCount || 99)) complete('pigeons'); }
     else if (type === 'prop') {
+      if (a.fruit && !a.spilled) {      // the fruit goes everywhere
+        a.spilled = true; const t = a.body.translation(), lv = a.body.linvel();
+        if (!emptyCrate) { const b = new Builder(); b.box(0, 0, 0, 0.6, 0.3, 0.4, C('#3c6e47')); b.box(0, 0.14, 0, 0.54, 0.02, 0.34, C('#2a4d32')); emptyCrate = b.geometry(); }
+        a.mesh.geometry = emptyCrate;
+        for (let k = 0; k < 7; k++) {
+          const f = life.addProp('fruit' + a.fruit, b => b.blob(0, 0, 0, 0.055, 0.052, 0.055, C(a.fruit), 7, 4), RAPIER.ColliderDesc.ball(0.055), t.x + (Math.random() - 0.5) * 0.4, -t.z + (Math.random() - 0.5) * 0.3, t.y + 0.25, 0, { density: 12, restitution: 0.45, friction: 0.6, points: 1, name: 'fruit' });
+          f.scored = true; f.body.wakeUp(); f.body.setLinvel({ x: lv.x * 0.7 + (Math.random() - 0.5) * 3, y: 1.5 + Math.random() * 2.5, z: lv.z * 0.7 + (Math.random() - 0.5) * 3 }, true);
+        }
+        if (Math.random() < 0.6) life.shout(a.mesh.position, ['My apples!', 'Oi! That\'s a pound a bowl!', 'Two for a pound, NOT free!'][Math.floor(Math.random() * 3)]);
+      }
       sfx(a.name === 'football' ? 'kick' : 'clatter', 0.5, 0.05);
       if (a.name === 'cone' && Math.hypot(a.mesh.position.x - player.pos.x, a.mesh.position.z - player.pos.z) < 1.3 && player.vel.length() > 3.5) wearCone(a);
     } else if (type === 'caught' && chase > 0 && !held && !mount) {
@@ -366,6 +377,8 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     fun.carrotUpdate(dt);
     const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
 
+    // a wisp of stuffing behind her when she's really flying
+    if (flying && speed > 11 && tick % 3 === 0) fx.burst('fluff', player.pos, 1, v2.copy(player.vel).multiplyScalar(-0.08), 0.3);
     // sounds for what Rae herself is up to
     if (player.mode !== lastMode) {
       if (player.mode === 'fling') { sfx('boing', Math.min(1, speed / 19)); if (speed > 7 && player.pos.y < 1.5) fx.thump(player.pos, speed / 25); }
@@ -602,9 +615,17 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         sfx('whistle'); life.shout(warden.g.position, 'OI! YOU!'); toast('The warden has had enough');
       } else if (chase > 0) {
         chase -= dt; nag += dt;
-        if (nag > 4) { nag = 0; sfx('whistle'); life.shout(warden.g.position, ['Stop that rabbit!', 'Come here!', 'That\'s a fixed penalty!'][Math.floor(Math.random() * 3)]); }
+        if (nag > 4 && !lurk) { nag = 0; sfx('whistle'); life.shout(warden.g.position, ['Stop that rabbit!', 'Come here!', 'That\'s a fixed penalty!'][Math.floor(Math.random() * 3)]); }
         if (warden.state === 'down') chase = 0;
-        else if (inside.inside()) { life.shout(warden.g.position, 'I know you\'re in there!'); endChase(); }
+        else if (inside.inside() && !lurk) {      // she's gone into a shop: wait by the door
+          const r = inside.room(); lurk = { t: 16, r }; warden.chasing = false; warden.state = 'go'; warden.gspeed = 3.2; warden.then = 'stand'; warden.timer = 0;
+          warden.gx = r.out.at[0] + r.out.n[0] * 1.6; warden.gy = r.out.at[1] + r.out.n[1] * 1.6; warden.standT = 99;
+          life.shout(warden.g.position, 'I know you\'re in there!');
+        } else if (lurk) {
+          chase = Math.max(chase, 2); lurk.t -= dt; if (warden.state === 'stand') warden.watch = true;
+          if (!inside.inside() && Math.hypot(warden.x - px, warden.y + pz) < 9) { lurk = null; warden.watch = false; warden.chasing = true; warden.state = 'go'; warden.gspeed = 4.3; warden.then = 'rejoin'; chase = 12; sfx('whistle'); life.shout(warden.g.position, 'THERE you are!'); }
+          else if (lurk.t <= 0) { lurk = null; warden.watch = false; life.shout(warden.g.position, 'I\'ll be back.'); endChase(); }
+        }
         else if (chase <= 0 || !warden.chasing) { life.shout(warden.g.position, 'I\'m too old for this.'); endChase(); }
       }
     }

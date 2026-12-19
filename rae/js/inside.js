@@ -54,10 +54,10 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     const taken = (x, y) => rooms.some(o => Math.abs(o.local(x, -y)[0]) < o.W / 2 + 0.4 && Math.abs(o.local(x, -y)[1]) < o.D / 2 + 0.4);
     // slide the room along behind the door until it sits wholly inside the buildings
     let dx = null;
-    for (let k = 0; k <= W - 2.4 && dx === null; k += 0.5) for (const sgn of k ? [1, -1] : [1]) {
+    for (const mg of [0.5, 0.3]) for (let k = 0; k <= W - 2.4 && dx === null; k += 0.5) for (const sgn of k ? [1, -1] : [1]) {      // keep clear of the outside walls if we can
       const c = sgn * k / 2; let ok = true;
-      for (let a = -W / 2 - 0.3; a <= W / 2 + 0.31 && ok; a += 0.7) for (const b of [-D / 2 - 0.3, D / 2]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
-      for (let b = -D / 2 - 0.3; b <= D / 2 && ok; b += 0.7) for (const a of [-W / 2 - 0.3, W / 2 + 0.3]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
+      for (let a = -W / 2 - mg; a <= W / 2 + mg + 0.01 && ok; a += 0.7) for (const b of [-D / 2 - mg, D / 2]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
+      for (let b = -D / 2 - mg; b <= D / 2 && ok; b += 0.5) for (const a of [-W / 2 - mg, W / 2 + mg]) { const q = M(a, b, c); if (!world.inBuilding(q[0], q[1]) || taken(q[0], q[1])) ok = false; }
       if (ok) { dx = c; break; }
     }
     if (dx === null) { console.warn('no room for', id); return; }
@@ -115,7 +115,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       glass.position.set(0.76, 1.26, 0); g.add(glass); scene.add(g);
       r.door = { body, g, last: 0 };
     }
-    hole(...P(0, 0), rot, W / 2 + T + 0.02, H + T + 0.02, D / 2 + T + 0.02);
+    hole(...P(0, -0.25), rot, W / 2 + T + 0.02, H + T + 0.02, D / 2 + 0.05);      // stops short of the front, so the real shopfronts either side stay
     hole(...P(dx, DEP), rot, 0.8, 2.45, 0.7);
     cuts.push({ x: C0[0], y: C0[1], ux: t[0], uy: t[1], hu: W / 2 + T, hv: D / 2 + T, top: H + T + 0.2 });
     cuts.push({ x: d.at[0], y: d.at[1], ux: t[0], uy: t[1], hu: 0.8, hv: 0.7, top: 2.45 });
@@ -368,5 +368,6 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     }
   };
   api.inside = () => !!here;
+  api.room = () => here;
   return api;
 }

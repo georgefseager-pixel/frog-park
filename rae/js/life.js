@@ -75,8 +75,8 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
     RAPIER.ColliderDesc.cuboid(0.2, 0.43, 0.2), x, y, 0.44, rot, { density: 15, points: 5, name: 'chair' });
   const aboard = (x, y, rot, k) => addProp('aboard' + k % 4, b => { const c = C(['#263238', '#7a1c1c', '#1f4d3a', '#3d2f5b'][k % 4]); b.box(0, 0, 0.12, 0.6, 0.95, 0.04, c); b.box(0, 0, -0.12, 0.6, 0.95, 0.04, c); b.box(0, 0.1, 0.145, 0.46, 0.55, 0.01, C('#f1ede2')); b.box(0, 0.1, -0.145, 0.46, 0.55, 0.01, C('#f1ede2')); },
     RAPIER.ColliderDesc.cuboid(0.3, 0.48, 0.16), x, y, 0.48, rot, { density: 15, points: 5, name: 'A-board' });
-  const crate = (x, y, h, k) => addProp('crate' + k % 3, b => { b.box(0, 0, 0, 0.6, 0.3, 0.4, C('#3c6e47')); b.box(0, 0.17, 0, 0.54, 0.08, 0.34, C(['#e8502a', '#f2c230', '#7fb23a'][k % 3])); },
-    RAPIER.ColliderDesc.cuboid(0.3, 0.17, 0.2), x, y, h, 0, { density: 20, points: 5, name: 'fruit crate' });
+  const crate = (x, y, h, k) => Object.assign(addProp('crate' + k % 3, b => { b.box(0, 0, 0, 0.6, 0.3, 0.4, C('#3c6e47')); b.box(0, 0.17, 0, 0.54, 0.08, 0.34, C(['#e8502a', '#f2c230', '#7fb23a'][k % 3])); },
+    RAPIER.ColliderDesc.cuboid(0.3, 0.17, 0.2), x, y, h, 0, { density: 20, points: 5, name: 'fruit crate' }), { fruit: ['#e8502a', '#f2c230', '#7fb23a'][k % 3] });
   const cone = (x, y) => addProp('cone', b => { b.box(0, -0.31, 0, 0.42, 0.04, 0.42, C('#ff6a13')); b.cyl(0, -0.3, 0, 0.17, 0.03, 0.62, C('#ff6a13'), 10); b.cyl(0, -0.08, 0, 0.115, 0.085, 0.14, C('#f4f4f4'), 10, false); },
     RAPIER.ColliderDesc.cone(0.32, 0.2), x, y, 0.33, 0, { density: 20, points: 5, name: 'cone' });
   const barrier = (x, y, rot) => addProp('barrier', b => { b.box(0, 0.25, 0, 1.9, 0.28, 0.05, C('#e23b2e')); b.box(0, 0.25, 0.03, 0.5, 0.28, 0.01, C('#f4f4f4')); b.box(0, -0.05, 0, 1.9, 0.1, 0.05, C('#f4f4f4')); for (const e of [-0.85, 0.85]) { b.box(e, -0.15, 0, 0.06, 0.8, 0.06, C('#e23b2e')); b.box(e, -0.52, 0, 0.1, 0.06, 0.5, C('#333')); } },
