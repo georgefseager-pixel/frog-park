@@ -25,7 +25,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   const fromSign = name => { const q = (world.signs || []).find(q => q.poi.n === name); if (!q) return null; const dx = (q.e.c[0] - q.e.a[0]) / q.len, dy = (q.e.c[1] - q.e.a[1]) / q.len; return { at: q.poi.signAt, n: [dy, -dx] }; };
   for (const [id, name] of [['books', 'Waterstones'], ['greggs', 'Greggs'], ['bookie', 'Ladbrokes'], ['cards', 'Card Factory']]) { const d = fromSign(name); if (d) doors[id] = d; }
 
-  { const d = onFace('centre3', 0.82, /blank street/i); if (d) doors.coffee = d; }      // Blank Street is the right-hand shop on that picture
+  { const f = (world.faces || []).find(f => f.name === 'centre3'); if (f) { const t = tangent(f.n), o = (0.82 - 0.5) * f.w; doors.coffee = { at: [f.at[0] + t[0] * o, f.at[1] + t[1] * o], n: f.n }; } }   // picture u runs along tangent(n)      // Blank Street is the right-hand shop on that picture
 
   // Rooms are built inside the real building, at street level, behind a door in its front wall. Room space: x along the
   // front wall, z out through the door (the door is in the +z wall), y up from the pavement.
