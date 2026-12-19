@@ -188,12 +188,12 @@ export class Rae {
         const a = sw * l.sx * 0.8 * run;
         tg.set(l.sx * 0.05, -Math.cos(a), Math.sin(a));
         if (c > 0) tg.set(l.sx * (0.04 + 0.3 * c), -1, 0.25 * c);
-        if (riding) tg.set(l.sx * 0.35, -0.45, 0.8);                          // legs stuck out in front
+        if (riding) { const k = Math.min(1, s.speed / 4), ph = t * (5 + s.speed) + (l.sx > 0 ? 0 : Math.PI); tg.set(l.sx * (0.5 + 0.15 * Math.sin(ph * 0.7)), -0.55 + 0.4 * Math.sin(ph) * k, 0.5 + 0.45 * Math.cos(ph) * k); }   // nowhere near the pedals: legs windmilling
       } else {
         const a = -sw * l.sx * 0.6 * run;
         tg.set(l.sx * (0.42 + 0.15 * run), -Math.cos(a), Math.sin(a) + 0.08);
         if (c > 0) tg.set(l.sx * (0.3 + 0.5 * c), -1 + 0.7 * c, -0.6 * c);   // arms wind back
-        if (riding && c <= 0) tg.set(l.sx * 0.35, -0.25, 0.9);                // holding on
+        if (riding && c <= 0) tg.set(l.sx * 0.5, 0.35 + Math.sin(t * 17 + l.sx) * 0.05, 0.9);   // at full stretch for the handlebars
       }
       tg.normalize();
     }

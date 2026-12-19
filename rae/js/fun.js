@@ -1,4 +1,4 @@
-// Things to do: ride bikes and trolleys, hang off buses, a dog, cash machines, football, hats, the warden, and the to-do list.
+// Things to do: ride bikes and trolleys, hang off buses, Evie the dachshund, cash machines, football, hats, the warden, and the to-do list.
 import * as THREE from 'three';
 import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
 import { sfx } from './sfx.js';
@@ -6,13 +6,14 @@ import { sfx } from './sfx.js';
 const TODO = [
   ['bike', 'Ride a Lime bike'], ['bell', 'Ring your bell at someone'], ['trolley', 'Go for a spin in a trolley'],
   ['surf', 'Bus surf for 8 seconds'], ['hang', 'Hang off the side of a bus'], ['cone', 'Wear a traffic cone'],
-  ['goal', 'Score a goal on Haven Green'], ['cash', 'Empty a cash machine'], ['dog', 'Get carried off by Biscuit the dog'],
+  ['goal', 'Score a goal on Haven Green'], ['cash', 'Empty a cash machine'], ['dog', 'Get carried off by Evie the dachshund'],
   ['strike', 'Strike! Bowl over 3 of a bus queue'], ['bounce', 'Trampoline off a bus shelter'], ['pigeons', 'Scatter every flock of pigeons'],
   ['church', 'Get up on the church'], ['warden', 'Flatten the warden'], ['jam', 'Cause a traffic jam'], ['alarm', 'Set off a car alarm'],
+  ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
-const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
+const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
 
 export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn }) {
   const fun = {};
@@ -154,7 +155,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     toast('Please take your cash');
   }
 
-  // ------------------------------------------------------------ Haven Green: football, and Biscuit
+  // ------------------------------------------------------------ Haven Green: football, and Evie
   const green = (world.parks || []).filter(p => Math.abs(polyArea(p.p)) > 3000).sort((a, b) => Math.abs(polyArea(b.p)) - Math.abs(polyArea(a.p)))[0];
   const balls = [], goals = [];
   let dog = null, pitch = null;
@@ -186,15 +187,14 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         balls.push(p);
       }
     }
-    // Biscuit
+    // Evie: a brown miniature dachshund. A stand-in sausage until her model arrives.
     let home = null;
     for (let i = 0; i < 40 && !home; i++) { const x = ctr[0] + ((i * 29) % 60 - 30) + 25, y = ctr[1] + ((i * 41) % 50 - 25) - 15; if (clear(x, y, 3) && (!pitch || Math.hypot(x - pitch[0], y - pitch[1]) > 14)) home = [x, y]; }
     if (home) {
-      const b = new Builder(), fur = C('#c98a3c'), dark = C('#8a5a24');
-      b.box(0, 0.42, 0, 0.3, 0.3, 0.72, fur); b.box(0, 0.62, 0.42, 0.26, 0.26, 0.3, fur); b.box(0, 0.56, 0.6, 0.16, 0.13, 0.16, dark);
-      for (const s of [-1, 1]) { b.box(s * 0.14, 0.7, 0.36, 0.06, 0.2, 0.12, dark); for (const z of [-0.26, 0.26]) b.box(s * 0.1, 0.14, z, 0.08, 0.3, 0.08, fur); }
-      b.box(0, 0.6, -0.42, 0.06, 0.26, 0.06, fur); b.box(0, 0.5, 0.2, 0.32, 0.06, 0.08, C('#d62a2a'));
-      const m = b.mesh(mat); m.castShadow = true; scene.add(m);
+      const b = new Builder(), fur = C('#5a3420');
+      b.box(0, 0.2, 0, 0.2, 0.18, 0.7, fur); b.box(0, 0.32, 0.4, 0.18, 0.18, 0.24, fur);
+      const m = new THREE.Group(), box = b.mesh(mat); m.add(box); scene.add(m);
+      life.loadModel('models/evie.glb', 1.0, false, model => { m.remove(box); m.add(model); });
       dog = { m, home, x: home[0], y: home[1], yaw: 0, state: 'idle', t: 0, cool: 4, tx: home[0], ty: home[1], hold: 0 };
       fun.dog = dog;
     }
@@ -228,6 +228,22 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     } else if (type === 'honk') sfx(a.bus ? 'bushonk' : 'honk', 0.5, 0.4);
     else if (type === 'busstop') sfx('ding', 0.5, 1);
     else if (type === 'jam') complete('jam');
+    else if (type === 'hit') {
+      // run over. She is a stuffed toy: she goes a very long way.
+      const sp = a.cur * (a.bus ? 1.15 : 1.3) + 3;
+      v.set(a.dir.x * sp + (Math.random() - 0.5) * 3, 6.5 + a.cur * 0.45, a.dir.z * sp + (Math.random() - 0.5) * 3);
+      if (held) held = null;
+      if (mount) releaseMount(v2.set(a.dir.x * a.cur, 0, a.dir.z * a.cur));
+      player.toss(v, 9);
+      sfx('crash', 0.8); sfx('squeak'); toast(a.bus ? 'HIT BY A BUS' : 'HIT BY A CAR');
+      life.shout(a.pos, a.bus ? 'Was that a rabbit?!' : 'I didn\'t see her!'); life.score(a.bus ? 40 : 25, 'run over');
+      if (a.bus) complete('hit');
+    } else if (type === 'swerve') {
+      sfx('skid'); life.shout(a.pos, a.bus ? 'HOLD ON!' : 'WHOA!'); life.scare(a.pos.x, -a.pos.z, 12, 1); life.score(20, 'swerve');
+    } else if (type === 'crash') {
+      sfx('crash', Math.min(1, b / 8), 0.25); life.score(30, 'crash'); complete('crash'); if (!a.bus && !(a.alarm > 0)) { a.alarm = 7; sfx('alarm'); }
+      if (!a.crashSaid) { a.crashSaid = 1; life.shout(a.pos, a.bus ? 'Everybody off.' : 'My no-claims bonus!'); }
+    } else if (type === 'recover') a.crashSaid = 0;
     else if (type === 'aww') { sfx('pop'); complete('aww'); }
     else if (type === 'pigeons') { sfx('flap'); flocksSeen.add(a); if (flocksSeen.size >= (life.flockCount || 99)) complete('pigeons'); }
     else if (type === 'prop') {
@@ -241,7 +257,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   fun.event = id => { if (id === 'gap') complete('gap'); };
 
   // ------------------------------------------------------------ every frame
-  let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0;
+  let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0, roofs = [], rideT = 0, wheelie = 0;
   fun.riding = () => !!mount;
   fun.update = (dt, input) => {
     time += dt; tick++;
@@ -285,11 +301,20 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       else {
         const { prop, r } = mount, gy = player.pos.y - CENTRE, lime = prop.ride === 'lime';
         lean += ((Math.max(-1, Math.min(1, player.lean || 0)) * -0.4 * Math.min(1, player.rideSpeed / 6)) - lean) * Math.min(1, 6 * dt);
-        prop.mesh.position.set(px, gy + (lime ? 0.52 : 0.5), pz);
-        prop.mesh.quaternion.setFromEuler(e.set(lime ? lean : 0, player.yaw - Math.PI / 2, 0, 'YXZ'));
+        // far too small for it: the bike weaves about, rears up when she sets off, and she bounces around on the saddle
+        rideT += dt * (3 + player.rideSpeed * 0.5);
+        const slow = lime ? Math.max(0.25, 1 - player.rideSpeed / 9) : 0, wob = Math.sin(rideT * 1.9) * 0.2 * slow * Math.min(1, player.rideSpeed);
+        wheelie += ((lime && player.rideSpeed - (mount.last || 0) > 0.6 * dt && player.rideSpeed > 0.5 && player.rideSpeed < 5.5 ? 0.3 : 0) - wheelie) * Math.min(1, 5 * dt);
+        mount.last = player.rideSpeed;
+        prop.mesh.position.set(px, gy + (lime ? 0.52 : 0.5) + wheelie * 0.5, pz);
+        prop.mesh.quaternion.setFromEuler(e.set(lime ? lean + wob : 0, player.yaw - Math.PI / 2, wheelie, 'YXZ'));
         prop.body.setTranslation(prop.mesh.position, true);
-        rae.group.position.y += r.sit;
-        if (lime) { rae.group.position.x -= Math.sin(player.yaw) * 0.18; rae.group.position.z -= Math.cos(player.yaw) * 0.18; }
+        rae.group.position.y += r.sit + (lime ? Math.abs(Math.sin(rideT * 2.3)) * 0.07 * Math.min(1, player.rideSpeed / 3) + wheelie * 0.25 : 0);
+        if (lime) {
+          const back = 0.18 + wheelie * 0.5, side = Math.sin(rideT * 1.9) * 0.1 * slow - wob * 0.6;
+          rae.group.position.x += -Math.sin(player.yaw) * back + Math.cos(player.yaw) * side; rae.group.position.z += -Math.cos(player.yaw) * back - Math.sin(player.yaw) * side;
+          rae.group.rotateZ(-(lean + wob) * 1.3); rae.group.rotateX(-wheelie * 0.8);
+        }
         if (player.rideSpeed > 9 && tick % 240 === 0) life.score(5, 'speeding');
       }
     }
@@ -314,6 +339,17 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
     // bus surfing
     if (player.surfing && !held) { surfT += dt; if (surfT > 0.6) tip('surf', 'Bus surfing!'); if (surfT > 8) complete('surf'); if (tick % 45 === 0) life.score(3, 'surfing'); } else if (player.grounded) surfT = 0;
+
+    // trampolining across car roofs
+    if (flying && lastVy < -2 && player.vel.y > 1.5) {
+      for (const veh of life.vehicles) {
+        if (veh.bus || Math.abs(veh.pos.x - px) > 4 || Math.abs(veh.pos.z - pz) > 4 || player.pos.y < veh.pos.y + veh.H * 0.6) continue;
+        roofs = roofs.filter(r => time - r.t < 12 && r.veh !== veh); roofs.push({ veh, t: time });
+        sfx('boing', 0.8); life.score(10, 'roof'); if (roofs.length > 1) toast(roofs.length + ' roofs!');
+        if (roofs.length >= 3) complete('roofs');
+        break;
+      }
+    }
 
     // bonking into traffic
     for (const veh of life.vehicles) {
@@ -359,7 +395,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       if (t.y < -3 || Math.hypot(t.x - b.home[0], -t.z - b.home[1]) > 70) b.reset = 0.1;
     }
 
-    // Biscuit: potters about, spots a stuffed toy, cannot help himself
+    // Evie: potters about, spots a stuffed toy, cannot help herself
     if (dog) {
       const d = Math.hypot(dog.x - px, dog.y + pz);
       dog.cool -= dt; dog.t += dt;
@@ -369,14 +405,14 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         sp = Math.hypot(dog.tx - dog.x, dog.ty - dog.y) > 0.5 ? 1.6 : 0;
         if (dog.cool <= 0 && d < 17 && player.pos.y < 1.3 && !held && player.mode !== 'ride') { dog.state = 'chase'; dog.t = 0; sfx('bark'); life.shout(dog.m.position, 'WOOF!'); }
       } else if (dog.state === 'chase') {
-        dog.tx = px; dog.ty = -pz; sp = 7.2;
+        dog.tx = px; dog.ty = -pz; sp = 6.6;
         if (tick % 50 === 0) sfx('bark', 0.5, 0.3);
         if (dog.t > 11 || d > 26 || held) { dog.state = 'idle'; dog.cool = 6; dog.t = 3; }
         else if (d < 0.75 && player.pos.y < 1.2 && player.mode !== 'ride' && player.mode !== 'held') {
           if (flying && lastSpeed > 6) { dog.state = 'idle'; dog.cool = 9; dog.t = 3; sfx('bark'); life.shout(dog.m.position, 'Yelp!'); life.score(10, 'dog'); }
           else {
             dog.state = 'carry'; dog.t = 0; dog.hold = 3.2; held = { by: 'dog' }; player.setMode('held');
-            sfx('growl'); life.shout(dog.m.position, 'Biscuit! DROP IT!'); complete('dog'); life.score(40, 'dog');
+            sfx('growl'); life.shout(dog.m.position, 'Evie! DROP IT!'); complete('dog'); life.score(40, 'dog');
             const a = Math.random() * 6.3; dog.tx = dog.home[0] + Math.cos(a) * 12; dog.ty = dog.home[1] + Math.sin(a) * 12;
           }
         }
@@ -386,7 +422,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         if (tick % 40 === 0) sfx('growl', 0.5, 0.3);
         dog.hold -= dt;
         const sh = Math.sin(time * 26) * 0.22;
-        v.set(dog.x + Math.sin(dog.yaw) * 0.62 + Math.cos(dog.yaw) * sh, 0.72 + Math.abs(sh) * 0.3, -dog.y + Math.cos(dog.yaw) * 0.62 - Math.sin(dog.yaw) * sh);
+        v.set(dog.x + Math.sin(dog.yaw) * 0.72 + Math.cos(dog.yaw) * sh, 0.5 + Math.abs(sh) * 0.3, -dog.y + Math.cos(dog.yaw) * 0.72 - Math.sin(dog.yaw) * sh);
         if (held && held.by === 'dog' && player.mode === 'held') {
           player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
           player.body.setRotation(q.setFromEuler(e.set(1.2, dog.yaw + sh * 3, sh * 2)), true);
@@ -398,8 +434,8 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         if (!world.inBuilding(nx, ny) && !world.inCutting(nx, ny)) { dog.x = nx; dog.y = ny; } else if (dog.state !== 'chase') { dog.tx = dog.home[0]; dog.ty = dog.home[1]; }
         let dyaw = Math.atan2(dx, -dy) - dog.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); dog.yaw += dyaw * Math.min(1, 10 * dt);
       }
-      dog.m.position.set(dog.x, sp > 0 ? Math.abs(Math.sin(time * sp * 2.2)) * 0.12 : 0, -dog.y);
-      dog.m.rotation.set(sp > 3 ? Math.sin(time * sp * 2.2) * 0.15 : 0, dog.yaw, 0);
+      dog.m.position.set(dog.x, sp > 0 ? Math.abs(Math.sin(time * (6 + sp * 2.2))) * 0.07 : 0, -dog.y);
+      dog.m.rotation.set(sp > 3 ? Math.sin(time * (6 + sp * 2.2)) * 0.18 : 0, dog.yaw + (sp > 0 ? Math.sin(time * 14) * 0.12 : 0), 0);
       dog.m.visible = d < 130;
     }
 
