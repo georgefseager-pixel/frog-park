@@ -5,6 +5,9 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { Builder, C, hash, polyArea, centroid, pointInPoly, nearestOnSeg, addPoly, addRibbon, addDisc, addWalls, canvasTexture } from './geo.js';
 
 const FLOOR = 3.3, BAY = 3.2, SHOP_H = 4.3, TRENCH = -5.5;
+// Ealing Broadway station: the ticket hall sits on a deck over the main lines; its east edge is at HALL_E, where three staircases go down to the platforms.
+const HALL_E = 27, PLAT = TRENCH + 1, STAIR_RUN = 9;
+const STAIRS = [[-27, -23.8, 0], [-11, -7.8, 1], [5.2, 8.4, 2]];      // [south edge, north edge, which sign]
 
 // Facade looks. Each is one texture tile = one bay wide, one storey tall.
 const PALETTES = {
@@ -54,13 +57,144 @@ function imageTexture(file, repeat) {
 
 // Fronts that are one flat picture (img/face_<name>.webp) standing just proud of the real wall.
 // w, h: size in metres. eaves: how much of the height the box behind it should reach.
+// Whole buildings wrapped in one picture that repeats along every wall (w = metres per repeat).
+const WRAPS = [
+  { name: 'Villiers House', img: 'villiers', w: 20.5 },
+  { name: 'Metro Bank', img: 'metro', w: 19.5, h: 13 },
+];
 const FACES = [
   { re: /north star/i, img: 'northstar', w: 9.5, h: 9.5, eaves: 0.74 },
   { re: /natwest/i, img: 'natwest', w: 16, h: 24, eaves: 0.5, tower: [0.64, 0.83, 0.72] },
   { re: /hsbc/i, img: 'hsbc', w: 16.5, h: 11, eaves: 0.95 },
+  { re: /sports direct/i, img: 'sports', w: 30, h: 20, keepH: true },
+  { re: /lloyds/i, img: 'lloyds', w: 12.5, h: 8.3, keepH: true },
   { re: /caff. nero/i, img: 'nero', w: 21, h: 14, eaves: 0.85 },
-  { re: /tk maxx/i, img: 'arcadia', w: 13, h: 19.5, eaves: 0.79 },
+  { re: /tk maxx/i, img: 'arcadia', w: 12, h: 18, eaves: 0.79, corner: [-160.2, -151.4], fold: [0.25, 0.75] },   // the cut-off corner facing the junction; the picture's wings fold back along the two streets
 ];
+
+// Inside Ealing Broadway station. Street level: shops, ticket machines, the gateline. Beyond it three staircases drop to the platforms.
+// Laid out from photos and the map; the positions of things inside the hall are a best guess.
+function buildStationInside({ scene, world, station, solid, decor, collide, data, P, len, rot, H, white }) {
+  const IN = (s, t) => P(s, -t);                       // s metres along the front, t metres in from it
+  const glass = new Builder(), lit = new Builder(), signs = new Builder();
+  const steel = C('#8f969b'), teal = C('#1f7f86'), cream = C('#e8e2d0'), dark = C('#2a2d31');
+  const wall = (b, p, q, y0, y1, th, col) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); b.box((p[0] + q[0]) / 2, (y0 + y1) / 2, -(p[1] + q[1]) / 2, l, y1 - y0, th, col, Math.atan2(q[1] - p[1], q[0] - p[0])); };
+  const both = (b, v) => { b.quad(v[0], v[1], v[2], v[3]); b.quad(v[1], v[0], v[3], v[2]); };
+  // one sheet of signs
+  const R = { ms: [0, 0, 512, 128], smith: [512, 0, 512, 128], p0: [0, 128, 341, 128], p1: [341, 128, 341, 128], p2: [682, 128, 342, 128], board: [0, 256, 1024, 256], pucc: [0, 512, 512, 128], out: [512, 512, 512, 128], liz: [0, 640, 512, 256], tube: [512, 640, 512, 256] };
+  const tex = canvasTexture(1024, 1024, g => {
+    const band = (r, bg, fg, text, px = 78, w = 700) => { g.fillStyle = bg; g.fillRect(r[0], r[1], r[2], r[3]); g.fillStyle = fg; fitText(g, text, r[0] + r[2] / 2, r[1] + r[3] / 2 + 4, r[2] - 30, px, w); };
+    band(R.ms, '#111111', '#ffffff', 'M&S  FOOD'); band(R.smith, '#0b3f9c', '#ffffff', 'WHSmith');
+    band(R.p0, '#12143a', '#ffffff', 'Platform 1  →', 44, 600); band(R.p1, '#12143a', '#ffffff', '↑  Platforms 2 & 3', 40, 600); band(R.p2, '#12143a', '#ffffff', '←  Platforms 4 – 9', 40, 600);
+    g.fillStyle = '#0a0a0a'; g.fillRect(...R.board); g.font = '600 34px monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    [['1', 'Elizabeth line  Heathrow T5', '2 min'], ['3', 'Elizabeth line  Abbey Wood', '4 min'], ['5', 'Central line  Epping', '1 min'], ['8', 'District line  Upminster', '6 min'], ['', 'Rabbits must be carried on escalators', '']].forEach((r, i) => {
+      const y = 256 + 30 + i * 48; g.fillStyle = i === 4 ? '#ffffff' : '#ffb000'; g.fillText(r[0], 24, y); g.fillText(r[1], 90, y); g.textAlign = 'right'; g.fillText(r[2], 1000, y); g.textAlign = 'left';
+    });
+    band(R.pucc, '#3a2418', '#f3e3c2', "Puccino's", 86, 600); band(R.out, '#12143a', '#ffe14d', 'Way out  ↑', 64, 600);
+    for (const [r, ringC] of [[R.liz, '#6950a1'], [R.tube, '#dc241f']]) {
+      g.fillStyle = '#ffffff'; g.fillRect(...r); const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2;
+      g.strokeStyle = ringC; g.lineWidth = 34; g.beginPath(); g.arc(cx, cy, 88, 0, 7); g.stroke();
+      g.fillStyle = '#0019a8'; g.fillRect(cx - 235, cy - 30, 470, 60); g.fillStyle = '#ffffff'; fitText(g, 'EALING BROADWAY', cx, cy + 3, 440, 40, 600);
+    }
+  }, false);
+  // a sign from p to q (map points, p on the reader's left), between heights y0 and y1
+  const sign = (r, p, q, y0, y1, twoSided) => {
+    const u0 = r[0] / 1024, u1 = (r[0] + r[2]) / 1024, v0 = 1 - (r[1] + r[3]) / 1024, v1 = 1 - r[1] / 1024;
+    signs.quad(signs.vert(p[0], y0, -p[1], white, u0, v0), signs.vert(q[0], y0, -q[1], white, u1, v0), signs.vert(q[0], y1, -q[1], white, u1, v1), signs.vert(p[0], y1, -p[1], white, u0, v1));
+    if (twoSided) sign(r, q, p, y0, y1, false);
+  };
+
+  // ---- the hall: glass all round (so the camera can see in), a roof, a pale floor
+  const E0 = len / 2 - 5.5, E1 = len / 2 + 5.5, DOOR = 3.1, [f0, f1, se, ne] = station.p;
+  for (const [s0, s1, y0] of [[0, E0, 0], [E1, len, 0], [E0, E1, DOOR]]) { wall(collide, P(s0, -0.15), P(s1, -0.15), y0, H - 0.4, 0.3, white); wall(glass, P(s0, -0.1), P(s1, -0.1), y0, H - 0.4, 0.1, white); }
+  for (let s = 0; s <= len + 0.01; s += len / 16) { const q = P(s, -0.1); if (s < E0 - 0.3 || s > E1 + 0.3) decor.box(q[0], (H - 0.4) / 2, -q[1], 0.14, H - 0.4, 0.22, steel, rot); else decor.box(q[0], (H - 0.4 + DOOR) / 2, -q[1], 0.14, H - 0.4 - DOOR, 0.22, steel, rot); }
+  wall(decor, P(E0, -0.1), P(E1, -0.1), DOOR, DOOR + 0.25, 0.3, steel);
+  for (const [p, q] of [[f0, ne], [f1, se]]) { wall(collide, p, q, 0, H - 0.4, 0.3, white); wall(glass, p, q, 1.2, H - 0.4, 0.1, white); wall(decor, p, q, 0, 1.2, 0.24, C('#d9dcdc')); }
+  const mid = IN(len / 2, 15.3);
+  decor.box(mid[0], H - 0.2, -mid[1], len + 0.6, 0.3, 32.5, C('#eef0f0'), rot); lit.box(mid[0], H - 0.38, -mid[1], len + 0.2, 0.04, 32.1, C('#d4d8d9'), rot); collide.box(mid[0], H - 0.25, -mid[1], len + 0.6, 0.3, 32.5, white, rot);
+  addPoly(decor, station.ring, 0.02, C('#cfccc4'));
+  for (let t = 4; t < 28; t += 4.8) for (const s of [len * 0.2, len * 0.5, len * 0.8]) { const q = IN(s, t); if (q[0] < HALL_E - 1) lit.box(q[0], H - 0.43, -q[1], 7, 0.06, 0.5, C('#ffffff'), rot); }
+
+  // ---- shops either side of the way in, facing the street and the hall
+  for (const [s0, s1, r, col] of [[1.2, E0 - 1.2, R.ms, '#2e3a2c'], [E1 + 1.2, len - 1.2, R.smith, '#27406e']]) {
+    const m = IN((s0 + s1) / 2, 3);
+    solid.box(m[0], 1.6, -m[1], s1 - s0, 3.2, 5, C(col), rot, C('#4a4d52'));
+    lit.box(m[0], 1.35, -m[1], s1 - s0 - 0.8, 2.1, 5.06, C('#f1e6c4'), rot);                      // lit shop windows, front and back
+    const sm = (s0 + s1) / 2; sign(r, P(sm - 2.6, 0.14), P(sm + 2.6, 0.14), 2.35, 3.65); sign(r, IN(sm + 2.2, 5.56), IN(sm - 2.2, 5.56), 2.45, 3.55);
+  }
+  // ---- ticket machines along the back of the first shop
+  for (let i = 0; i < 5; i++) {
+    const q = IN(3 + i * 1.5, 6.0), sc = IN(3 + i * 1.5, 6.33);
+    solid.box(q[0], 0.95, -q[1], 0.95, 1.9, 0.6, C(i < 3 ? '#5b4a9a' : '#22408f'), rot, steel);
+    lit.box(sc[0], 1.3, -sc[1], 0.55, 0.42, 0.04, C('#bfe3ff'), rot);
+  }
+  // ---- the gateline: fifteen gates, glass either side. She does not have a ticket.
+  const GT = 15, G0 = len / 2 - 7, G1 = len / 2 + 7;
+  for (let s = G0; s <= G1 + 0.01; s += 1) {
+    const q = IN(s, GT); solid.box(q[0], 0.5, -q[1], 0.3, 1.0, 1.5, C('#aeb3b6'), rot, C('#e3e5e6'));
+    const y = IN(s, GT - 0.5); lit.box(y[0], 1.02, -y[1], 0.16, 0.03, 0.16, C('#ffd21f'), rot);       // the yellow card reader
+    if (s + 1 <= G1 + 0.01) { const pq = IN(s + 0.5, GT); solid.box(pq[0], 0.62, -pq[1], 0.7, 0.72, 0.07, C('#33373c'), rot, C('#e8742a')); }
+  }
+  for (const [s0, s1] of [[0.3, G0 - 0.15], [G1 + 0.15, len - 0.3]]) {
+    let a2 = IN(s0, GT), b2 = IN(s1, GT);
+    if (b2[0] > HALL_E || a2[0] > HALL_E) continue;
+    wall(collide, a2, b2, 0, 2.2, 0.2, white); wall(glass, a2, b2, 0, 2.2, 0.08, white); wall(decor, a2, b2, 2.2, 2.3, 0.12, steel);
+  }
+  sign(R.board, IN(len / 2 - 4, GT - 1), IN(len / 2 + 4, GT - 1), 3.3, 5.3);
+  sign(R.out, IN(len / 2 + 3, GT + 1), IN(len / 2 - 3, GT + 1), 3.6, 5.1);
+
+  // ---- stairs down to the platforms
+  const X0 = HALL_E, X1 = HALL_E + STAIR_RUN, STEPS = 12, rise = -PLAT / STEPS, run = STAIR_RUN / STEPS;
+  for (const [ya, yb, k] of STAIRS) {
+    collide.quad(collide.vert(X0 - 0.05, 0.03, -ya, white), collide.vert(X1, PLAT, -ya, white), collide.vert(X1, PLAT, -yb, white), collide.vert(X0 - 0.05, 0.03, -yb, white));
+    for (let i = 0; i < STEPS; i++) { const top = -(i + 1) * rise, h = top - TRENCH; decor.box(X0 + (i + 0.5) * run, top - h / 2, -(ya + yb) / 2, run, h, yb - ya, C('#9a9892'), 0, C('#b9b7b0')); }
+    for (const y of [ya, yb]) {      // teal railings, solid
+      both(decor, [decor.vert(X0, 0, -y, teal), decor.vert(X1, PLAT, -y, teal), decor.vert(X1, PLAT + 1.05, -y, teal), decor.vert(X0, 1.05, -y, teal)]);
+      collide.quad(collide.vert(X0, 0, -y, white), collide.vert(X1, PLAT, -y, white), collide.vert(X1, PLAT + 1.3, -y, white), collide.vert(X0, 1.3, -y, white));
+    }
+    sign(R['p' + k], [X0 - 0.2, yb + 0.6], [X0 - 0.2, ya - 0.6], 2.6, 3.3, true);
+    solid.box(X0 - 0.2, 1.65, -(yb + 0.7), 0.12, 3.3, 0.12, steel); solid.box(X0 - 0.2, 1.65, -(ya - 0.7), 0.12, 3.3, 0.12, steel);
+    sign(R.out, [X1 + 1.5, ya], [X1 + 1.5, yb], PLAT + 2.5, PLAT + 3.2);                             // seen from the platform, looking back up
+    for (const y of [ya, yb]) decor.box(X1 + 1.5, PLAT + 1.6, -y, 0.1, 3.2, 0.1, steel);
+  }
+
+  // ---- platform level
+  const K = [40.2, 13.6];                      // Puccino's: a kiosk at the head of platforms 4 and 5
+  solid.box(K[0], PLAT + 1.3, -K[1], 3.4, 2.6, 2.6, teal, 0, C('#3a2418'));
+  decor.box(K[0], PLAT + 2.75, -(K[1] - 0.3), 4.2, 0.12, 3.6, C('#3a2418'));                          // roof oversailing the counter
+  decor.box(K[0], PLAT + 1.0, -(K[1] - 1.45), 3.0, 0.1, 0.5, C('#d9c9a8'));                           // the counter
+  lit.box(K[0], PLAT + 1.75, -(K[1] - 1.31), 2.8, 1.2, 0.04, C('#f6e7c1'));                           // the lit serving hatch
+  for (let i = 0; i < 4; i++) solid.cyl(K[0] - 1.1 + i * 0.5, PLAT + 1.05, -(K[1] - 1.5), 0.06, 0.05, 0.16, C('#ffffff'), 6);   // cups waiting on the counter
+  sign(R.pucc, [K[0] - 1.6, K[1] - 1.32], [K[0] + 1.6, K[1] - 1.32], PLAT + 2.15, PLAT + 2.7);
+  sign(R.pucc, [K[0] - 1.72, K[1] + 1.2], [K[0] - 1.72, K[1] - 1.2], PLAT + 2.0, PLAT + 2.6);
+  // name boards, benches
+  for (const [x, y, r] of [[47, -8.5, R.liz], [70, -8.5, R.liz], [96, -8.6, R.liz], [43, 6.5, R.liz], [47, 17.3, R.tube], [72, 18, R.tube]]) {
+    for (const o of [-0.95, 0.95]) decor.box(x + o, PLAT + 1.1, -y, 0.08, 2.2, 0.08, steel);
+    sign(r, [x - 0.9, y], [x + 0.9, y], PLAT + 1.25, PLAT + 2.15, true);
+  }
+  for (const [x, y] of [[52, -8.5], [60, -8.5], [84, -8.6], [50, 6.8], [54, 17.6], [42, -24]]) { solid.box(x, PLAT + 0.42, -y, 1.8, 0.1, 0.5, C('#c8382f')); solid.box(x, PLAT + 0.2, -y, 1.5, 0.4, 0.1, C('#8f969b')); }
+  // glazed trainshed on green ironwork over the Underground platforms
+  for (let x = 46; x <= 82; x += 9) for (const y of [11, 27.5]) { decor.cyl(x, PLAT, -y, 0.14, 0.11, 4.6, C('#2e6b4a'), 8); decor.box(x, PLAT + 4.6, -19.25, 0.2, 0.3, 16.5, C('#2e6b4a')); }
+  glass.box(64, PLAT + 4.85, -19.25, 37, 0.08, 17, white);
+  // a Central line train waiting at platform 6, and its buffer stop
+  const rail = data.rails.filter(r => /central/i.test(r.n) && r.p.some(p => p[0] < 52)).map(r => r.p[0][0] < r.p[r.p.length - 1][0] ? r.p : [...r.p].reverse()).sort((p, q) => q.length - p.length)[0];
+  if (rail) {
+    const at = d => { let i = 0; while (i < rail.length - 2 && Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]) < d) { d -= Math.hypot(rail[i + 1][0] - rail[i][0], rail[i + 1][1] - rail[i][1]); i++; } const a = rail[i], b = rail[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
+    const bs = at(0.5); solid.box(bs[0], TRENCH + 0.7, -bs[1], 0.6, 1.4, 2.2, C('#c8382f'), bs[2]);
+    for (let k = 0; k < 4; k++) {
+      const [x, y, r] = at(11.5 + k * 16.6), y0 = TRENCH + 0.35;
+      solid.box(x, y0 + 1.45, -y, 16.2, 2.9, 2.6, C('#f2f2ee'), r, C('#b9bcc0'));
+      decor.box(x, y0 + 0.45, -y, 16.22, 0.4, 2.64, C('#1c3f94'), r); decor.box(x, y0 + 1.95, -y, 16.24, 0.85, 2.62, dark, r);
+      for (const o of [-5.4, -1.8, 1.8, 5.4]) decor.box(x + Math.cos(r) * o, y0 + 1.5, -(y + Math.sin(r) * o), 1.5, 2.1, 2.66, C('#dc241f'), r);
+      if (k === 0 || k === 3) decor.box(x + Math.cos(r) * (k ? 8.1 : -8.1), y0 + 1.45, -(y + Math.sin(r) * (k ? 8.1 : -8.1)), 0.1, 2.7, 2.5, C('#dc241f'), r);
+    }
+  }
+  scene.add(glass.mesh(new THREE.MeshStandardMaterial({ color: 0xbfd6dd, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide })));
+  scene.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
+  scene.add(signs.mesh(new THREE.MeshBasicMaterial({ map: tex })));
+  const g0 = IN(len / 2, GT);
+  world.station = { hall: station.p, gate: { at: g0, n: [-Math.sin(rot), Math.cos(rot)], half: (G1 - G0) / 2 + 1 }, kiosk: K, plat: PLAT };
+}
 
 function shopfrontTexture() {
   return canvasTexture(128, 128, (g, W, H) => {
@@ -123,6 +257,15 @@ export function buildEaling(scene, RAPIER, physics, data) {
   const B = data.buildings;
   for (const b of B) { b.c = centroid(b.p); b.h = b.l <= 1.6 ? b.l * 4 : SHOP_H + (b.l - 1) * FLOOR; b.pois = []; }
   const byName = n => B.filter(b => b.n === n);
+  {   // the mapped station outline also covers the platforms; keep only the ticket hall as a building
+    const st = B.find(b => b.k === 'train_station');
+    if (st) {
+      const near = (x, y) => st.p.reduce((m, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(m[0] - x, m[1] - y) ? q : m);
+      const f0 = near(-7.8, 7.5), f1 = near(-0.5, -32.4);
+      st.front = [f0, f1]; st.p = [f0, f1, [HALL_E, f1[1] + 2], [HALL_E, f0[1] + 2.9]]; st.c = centroid(st.p);
+      data.platforms.push({ p: [[36, 3.6], [44, 3.6], [44, 24], [36, 24]] });      // the head of platforms 4 to 6, where the stairs land
+    }
+  }
   const edges = [];                   // every outside wall: { b, a, c (ends), len }
   for (const b of B) {
     const ring = polyArea(b.p) > 0 ? b.p : [...b.p].reverse();
@@ -160,6 +303,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     else b.pal = ['red', 'red', 'stock', 'red', 'stock', 'stucco', 'thirties', 'stock'][Math.floor(hash(b.id) * 8)];
   }
   if (station) station.h = 7.2;
+  for (const w of WRAPS) { const b = byName(w.name)[0]; if (b) { b.wrap = w; b.shop = false; if (w.h) b.h = w.h; } }
   const faces = [];
   for (const f of FACES) {
     const poi = data.pois.find(p => f.re.test(p.n) && p.wall);
@@ -169,13 +313,15 @@ export function buildEaling(scene, RAPIER, physics, data) {
     let e = poi.wall.e, bestS = Infinity;
     for (const c of edges) {
       if (c.b !== bld) continue;
+      if (f.corner) { const sc = Math.hypot((c.a[0] + c.c[0]) / 2 - f.corner[0], (c.a[1] + c.c[1]) / 2 - f.corner[1]); if (sc < bestS) { bestS = sc; e = c; } continue; }
       const len = Math.hypot(c.c[0] - c.a[0], c.c[1] - c.a[1]); if (len < 4.5) continue;
       const mx = (c.a[0] + c.c[0]) / 2, my = (c.a[1] + c.c[1]) / 2, nx = (c.c[1] - c.a[1]) / len, ny = -(c.c[0] - c.a[0]) / len;
       const sc = nearRoad(mx + nx * 6, my + ny * 6) - nearRoad(mx, my) + Math.hypot(mx - poi.x, my - poi.y) * 0.15 - Math.min(len, f.w) * 0.3;
       if (sc < bestS) { bestS = sc; e = c; }
     }
     poi.wall = { ...nearestOnSeg(poi.x, poi.y, e.a, e.c), e };
-    bld.h = f.h * f.eaves; poi.face = f;
+    if (!f.keepH) bld.h = f.h * f.eaves;
+    poi.face = f;
     faces.push({ f, poi, e });
   }
 
@@ -188,8 +334,10 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const fb = facades[b.pal] || (facades[b.pal] = new Builder());
     const tint = C('#ffffff').multiplyScalar(0.88 + 0.12 * hash(b.id + 'tint'));
     const im = !!PALETTES[b.pal].img, vs = im ? FLOOR * 2 : FLOOR, uu = im ? 0.5 : 1;
+    if (b === station) continue;       // the station is built by hand (see landmarks): you can go inside
     addWalls(collide, b.ring, 0, b.h, white);
     addPoly(collide, b.ring, b.h, white);
+    if (b.wrap) { const wb = facades['wrap:' + b.wrap.img] || (facades['wrap:' + b.wrap.img] = new Builder()); let run = 0; b.ring.forEach((p, i) => { const q = b.ring[(i + 1) % b.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = run / b.wrap.w, u1 = (run += l) / b.wrap.w; wb.quad(wb.vert(p[0], 0, -p[1], white, u0, 0), wb.vert(q[0], 0, -q[1], white, u1, 0), wb.vert(q[0], b.h, -q[1], white, u1, 1), wb.vert(p[0], b.h, -p[1], white, u0, 1)); }); addPoly(roofB, b.ring, b.h, C('#5a5a5e')); continue; }
     if (b === church) continue;        // the church is a model (see landmarks); only its collision is made here
     if (b.shop && b.h > SHOP_H + 1) {
       addWalls(shopB, b.ring, 0, SHOP_H, white, 4.2, SHOP_H);
@@ -203,7 +351,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     if (b.h > 5 && b.pal !== 'glass') addWalls(roofB, b.ring, b.h, b.h + 0.5, C(PALETTES[b.pal].wall).multiplyScalar(0.8));
   }
   for (const [pal, fb] of Object.entries(facades)) {
-    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
+    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: pal.startsWith('wrap:') ? imageTexture(`img/wrap_${pal.slice(5)}.webp`, true) : PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
     m.castShadow = true; scene.add(m);
   }
   scene.add(shopB.mesh(new THREE.MeshStandardMaterial({ map: shopfrontTexture(), roughness: 0.7 })));
@@ -217,7 +365,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const pois = data.pois.filter(p => p.wall);
     for (const poi of pois) {
       const e = poi.wall.e, len = Math.hypot(e.c[0] - e.a[0], e.c[1] - e.a[1]);
-      if (len < 2.2 || e.b === station || poi.face) continue;
+      if (len < 2.2 || e.b === station || poi.face || e.b.wrap) continue;
       if (faces.some(q => q.e === e && Math.abs(q.poi.wall.t - poi.wall.t) * len < q.f.w / 2 + 2)) continue;     // the picture front already shows this shop
       const w = Math.min(len - 0.4, 2.2 + poi.n.length * 0.22, 7);
       let at = Math.max(w / 2 + 0.2, Math.min(len - w / 2 - 0.2, poi.wall.t * len));
@@ -274,6 +422,13 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const s = { x, xc, open: false, lo: 0, hi: 0 };
     if (lo < Infinity) {
       lo -= 3.2; hi += 3.2;
+      for (const p of data.platforms) for (let i = 0; i < p.p.length; i++) {      // platforms are part of the cutting too
+        const a = p.p[i], b = p.p[(i + 1) % p.p.length];
+        if ((a[0] - xc) * (b[0] - xc) > 0 || a[0] === b[0]) continue;
+        const y = a[1] + (b[1] - a[1]) * (xc - a[0]) / (b[0] - a[0]);
+        lo = Math.min(lo, y - 0.4); hi = Math.max(hi, y + 0.4);
+      }
+      if (xc > HALL_E && xc < HALL_E + 14) lo = Math.min(lo, -28.6);
       let covered = 0;
       for (let k = 0; k <= 4; k++) {
         const y = lo + (hi - lo) * k / 4;
@@ -281,6 +436,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
             mainRoads.some(r => r.p.some((p, i) => i < r.p.length - 1 && nearestOnSeg(xc, y, p, r.p[i + 1]).d < r.w / 2 + 3))) covered++;
       }
       s.open = covered < 2; s.lo = lo; s.hi = hi;
+      if (xc > -12 && xc < HALL_E) s.open = false; else if (xc > HALL_E && xc < HALL_E + 20) s.open = true;
     }
     strips.push(s);
   }
@@ -315,7 +471,13 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const nx = strips[i + 1], pv = strips[i - 1];
     vface(s.x, s.lo, s.x + STRIP, s.lo, cutWall); vface(s.x, s.hi, s.x + STRIP, s.hi, cutWall);
     parapet(s.x, s.lo, s.x + STRIP, s.lo); parapet(s.x, s.hi, s.x + STRIP, s.hi);
-    for (const [o, xe] of [[pv, s.x], [nx, s.x + STRIP]]) if (o && !o.open) { vface(xe, s.lo, xe, s.hi, C('#3a3531')); parapet(xe, s.lo, xe, s.hi); }
+    for (const [o, xe] of [[pv, s.x], [nx, s.x + STRIP]]) if (o && !o.open) {
+      vface(xe, s.lo, xe, s.hi, C('#3a3531'));
+      if (Math.abs(xe - HALL_E) > 0.1) { parapet(xe, s.lo, xe, s.hi); continue; }
+      let y = s.lo;                                             // the edge of the station deck: leave the tops of the stairs open
+      for (const st of STAIRS) { if (st[0] > y + 0.4) parapet(xe, y, xe, st[0]); y = st[1]; }
+      parapet(xe, y, xe, s.hi);
+    }
   });
   // plain ground beyond the map edge, so the streets do not hang in the sky
   {
@@ -353,7 +515,11 @@ export function buildEaling(scene, RAPIER, physics, data) {
       });
       addRibbon(bed, pts, 0.14, TRENCH + 0.12, steel, false);
     }
-    for (const p of data.platforms) { addPoly(bed, p.p, TRENCH + 1, C('#8f8f8c')); addWalls(bed, p.p, TRENCH, TRENCH + 1, C('#77756f')); }
+    for (const p of data.platforms) {
+      addPoly(bed, p.p, PLAT, C(+p.ref <= 4 ? '#a17a6c' : '#8f8f8c'));     // red block paving on the main line side addWalls(bed, p.p, TRENCH, PLAT, C('#77756f'));
+      addPoly(collide, p.p, PLAT, white); addWalls(collide, p.p, TRENCH, PLAT, white);
+      addRibbon(bed, [...p.p, p.p[0]], 0.3, PLAT + 0.02, C('#e9e6dc'), false);                      // white edge
+    }
     scene.add(bed.mesh(flatMat()));
   }
 
@@ -427,6 +593,18 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const at = len <= w * 1.25 ? len / 2 : Math.max(w / 2, Math.min(len - w / 2, poi.wall.t * len));
     const fb = new Builder();
     const P = (sx, y, u, v) => fb.vert(e.a[0] + dx * sx + nx * 0.22, y, -(e.a[1] + dy * sx + ny * 0.22), white, u, v);
+    if (f.fold) {
+      // three panels: the middle of the picture on the corner wall, each side folded round onto the neighbouring wall
+      const [u0, u1] = f.fold, hh = f.h, wing = (o, dir, ua, ub) => {
+        if (!o) return;
+        const ol = Math.hypot(o.c[0] - o.a[0], o.c[1] - o.a[1]), ox = (o.c[0] - o.a[0]) / ol, oy = (o.c[1] - o.a[1]) / ol, ww = Math.min(ol, len * Math.abs(ub - ua) / (u1 - u0));
+        const Q = (t, y, u, v) => fb.vert(o.a[0] + ox * t + oy * 0.22, y, -(o.a[1] + oy * t - ox * 0.22), white, u, v);
+        if (dir < 0) fb.quad(Q(ol - ww, 0, ua, 0), Q(ol + 0.2, 0, ub, 0), Q(ol + 0.2, hh, ub, 1), Q(ol - ww, hh, ua, 1));
+        else fb.quad(Q(-0.2, 0, ua, 0), Q(ww, 0, ub, 0), Q(ww, hh, ub, 1), Q(-0.2, hh, ua, 1));
+      };
+      fb.quad(P(-0.1, 0, u0, 0), P(len + 0.1, 0, u1, 0), P(len + 0.1, hh, u1, 1), P(-0.1, hh, u0, 1));
+      wing(edges.find(o => o.b === e.b && o.c === e.a), -1, 0, u0); wing(edges.find(o => o.b === e.b && o.a === e.c), 1, u1, 1);
+    } else
     fb.quad(P(at - w / 2, 0, 0, 0), P(at + w / 2, 0, 1, 0), P(at + w / 2, h, 1, 1), P(at - w / 2, h, 0, 1));
     const m = fb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }));
     m.castShadow = true; scene.add(m);
@@ -458,14 +636,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
   }
   // Station (2021 rebuild): tall glass front, steel frame, deep canopy with a timber underside, the three signs on the glass.
   if (station) {
-    const ring = station.ring; let best = null;
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i], c = ring[(i + 1) % ring.length], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-      const nx = (c[1] - a[1]) / len;                 // outward normal, x part
-      const score = -nx * len;                        // long and facing west
-      if (!best || score > best.score) best = { a, c, len, score };
-    }
-    const { a, c, len } = best, dx = (c[0] - a[0]) / len, dy = (c[1] - a[1]) / len, nx = dy, ny = -dx;
+    const [a, c] = station.front, len = Math.hypot(c[0] - a[0], c[1] - a[1]), dx = (c[0] - a[0]) / len, dy = (c[1] - a[1]) / len, nx = dy, ny = -dx;
     const steel = C('#8f969b'), H = station.h + 0.5, D = 6.5;
     const P = (s, o) => [a[0] + dx * s + nx * o, a[1] + dy * s + ny * o];
     const mid = P(len / 2, D / 2), rot = Math.atan2(dy, dx);
@@ -473,10 +644,10 @@ export function buildEaling(scene, RAPIER, physics, data) {
     decor.box(mid[0], H - 0.04, -mid[1], len + 3.6, 0.08, D + 0.2, C('#7a4a2c'), rot);        // timber slats underneath
     for (let s = 1; s <= len; s += (len - 2) / Math.max(2, Math.round(len / 7))) {
       const q = P(s, D - 0.5), q2 = P(s, 0.25);
-      solid.box(q[0], H / 2, -q[1], 0.36, H, 0.36, steel, rot);
+      if (Math.abs(s - len / 2) > 3) solid.box(q[0], H / 2, -q[1], 0.36, H, 0.36, steel, rot);
       decor.box(q2[0], H / 2, -q2[1], 0.2, H, 0.3, steel, rot);
     }
-    for (let s = 2.4; s < len - 1; s += 2.3) { const q = P(s, D + 0.7); if (Math.abs(s - len / 2) > 3) solid.cyl(q[0], 0, -q[1], 0.11, 0.11, 1.05, C('#c3c8cb'), 8); }   // steel bollards
+    for (let s = 2.4; s < len - 1; s += 2.3) { const q = P(s, D + 0.7); if (Math.abs(s - len / 2) > 6) solid.cyl(q[0], 0, -q[1], 0.11, 0.11, 1.05, C('#c3c8cb'), 8); }   // steel bollards
     const roundel = (g, x, y, r, ringC, barC, text) => {
       g.strokeStyle = ringC; g.lineWidth = r * 0.34; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
       g.fillStyle = barC; g.fillRect(x - r * 1.5, y - r * 0.2, r * 3, r * 0.4);
@@ -491,7 +662,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       roundel(g, 200, 130, 92, '#6950a1', '#0019a8', 'ELIZABETH LINE'); roundel(g, 512, 130, 92, '#dc241f', '#0019a8', 'UNDERGROUND'); rail(g, 824, 130, 88);
       g.fillStyle = '#6950a1'; g.fillRect(0, 296, 1024, 80); g.fillStyle = '#fff'; fitText(g, 'Ealing Broadway', 512, 338, 900, 54, 500);
     }, false);
-    const sb = new Builder(), sw = Math.min(len - 1, 12), s0 = (len - sw) / 2, sh = sw * 384 / 1024;
+    const sb = new Builder(), sw = Math.min(len - 1, 10.4), s0 = (len - sw) / 2, sh = sw * 384 / 1024;
     const V = (s, y, u, v) => { const q = P(s, 0.06); return sb.vert(q[0], y, -q[1], white, u, v); };
     sb.quad(V(s0, H - 0.6 - sh, 0, 0), V(s0 + sw, H - 0.6 - sh, 1, 0), V(s0 + sw, H - 0.6, 1, 1), V(s0, H - 0.6, 0, 1));
     scene.add(sb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, alphaTest: 0.4 })));
@@ -508,6 +679,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     tb.quad(q4[0], q4[1], q4[2], q4[3]); tb.quad(q4[1], q4[0], q4[3], q4[2]);
     scene.add(tb.mesh(new THREE.MeshStandardMaterial({ map: tt, roughness: 0.5 })));
     world.stationFront = { at: P(len / 2, D + 6), face: [nx, ny] };
+    buildStationInside({ scene, world, station, solid, decor, collide, data, P, len, rot, H, white });
   }
 
   // ------------------------------------------------------------ trees
