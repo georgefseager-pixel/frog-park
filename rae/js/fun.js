@@ -18,7 +18,7 @@ const TODO = [
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
 const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
 
-export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn }) {
+export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, onRespawn }) {
   const fun = {};
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
@@ -147,7 +147,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   noteMesh.frustumCulled = false; noteMesh.count = 0; scene.add(noteMesh);
   const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   function payOut(a) {
-    a.cool = 25;
+    a.cool = 25; fx.burst('coin', v2.set(a.x, 1.2, a.z), 16); fx.burst('confetti', v2, 18);
     for (let i = 0; i < 40; i++) {
       if (notes.length >= NOTES) notes.shift();
       const sp = 2 + Math.random() * 4, an = (Math.random() - 0.5) * 2;
@@ -240,6 +240,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       if (held) held = null;
       if (mount) releaseMount(v2.set(a.dir.x * a.cur, 0, a.dir.z * a.cur));
       player.toss(v, 9);
+      fx.burst('fluff', player.pos, a.train ? 40 : 24, v2.copy(v).multiplyScalar(0.15)); fx.thump(player.pos, 1); fx.shake(a.train ? 1 : 0.75);
       sfx('crash', 0.8); sfx('squeak'); toast(a.train ? 'HIT BY A TRAIN' : a.bus ? 'HIT BY A BUS' : 'HIT BY A CAR');
       if (a.train) { life.score(60, 'train'); complete('train'); life.shout(a.pos, 'We apologise for the delay'); return; }
       life.shout(a.pos, a.bus ? 'Was that a rabbit?!' : 'I didn\'t see her!'); life.score(a.bus ? 40 : 25, 'run over');
@@ -250,7 +251,8 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     else if (type === 'swerve') {
       sfx('skid'); life.shout(a.pos, a.bus ? 'HOLD ON!' : 'WHOA!'); life.scare(a.pos.x, -a.pos.z, 12, 1); life.score(20, 'swerve');
     } else if (type === 'crash') {
-      sfx('crash', Math.min(1, b / 8), 0.25); life.score(30, 'crash'); complete('crash'); if (!a.bus && !(a.alarm > 0)) { a.alarm = 7; sfx('alarm'); }
+      sfx('crash', Math.min(1, b / 8), 0.25); life.score(30, 'crash');
+      { const dd = a.pos.distanceTo(player.pos); if (dd < 60) { fx.burst('spark', v2.set(a.pos.x + a.dir.x * a.L * 0.45, 0.7, a.pos.z + a.dir.z * a.L * 0.45), 14, null, 1); fx.thump(a.pos, 0.8); fx.shake(Math.max(0, 0.5 - dd / 40)); } } complete('crash'); if (!a.bus && !(a.alarm > 0)) { a.alarm = 7; sfx('alarm'); }
       if (!a.crashSaid) { a.crashSaid = 1; life.shout(a.pos, a.bus ? 'Everybody off.' : 'My no-claims bonus!'); }
     } else if (type === 'recover') a.crashSaid = 0;
     else if (type === 'aww') { sfx('pop'); complete('aww'); }
@@ -260,7 +262,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       if (a.name === 'cone' && Math.hypot(a.mesh.position.x - player.pos.x, a.mesh.position.z - player.pos.z) < 1.3 && player.vel.length() > 3.5) wearCone(a);
     } else if (type === 'caught' && chase > 0 && !held && !mount) {
       // he scoops her up and marches her off to lost property at the station
-      chase = 0; held = { by: 'warden', t: 0, taps: 0 }; player.setMode('held'); sfx('whistle'); sfx('pop');
+      chase = 0; held = { by: 'warden', t: 0, taps: 0 }; player.setMode('held'); sfx('whistle'); sfx('pop'); fx.shake(0.3); fx.burst('fluff', player.pos, 6);
       warden.chasing = false; warden.carry = true; warden.state = 'go'; warden.gx = world.spawn[0]; warden.gy = world.spawn[1]; warden.gspeed = 1.9; warden.then = 'home'; warden.timer = 0;
       life.shout(warden.g.position, ['Got you, you little menace.', 'Right. Lost property for you.', 'Gotcha!'][Math.floor(Math.random() * 3)]);
       toast('Caught! Tap to wriggle free');
@@ -271,7 +273,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   // ------------------------------------------------------------ every frame
   let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0, roofs = [], rideT = 0, wheelie = 0;
   fun.riding = () => !!mount;
-  const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, onTeleport: onRespawn });
+  const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx });
   fun.inside = inside;
   // ------------------------------------------------------------ cracked glass
   // Fling Rae into a shop window hard enough and it cracks; hit the same place again and the crack spreads.
@@ -313,6 +315,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     let nx = gl.nx, ny = gl.ny, off = gl.off;
     if ((player.pos.x - gl.x) * nx + (-player.pos.z - gl.y) * ny < 0) { nx = -nx; ny = -ny; off = 0.05; }
     crackCool = 0.4;
+    fx.burst('glass', { x: player.pos.x, y: gy, z: player.pos.z }, Math.round(6 + hitSpeed), { x: nx * 1.5, y: 0.5, z: -ny * 1.5 }); fx.shake(0.25);
     const near = cracks.find(c => Math.hypot(c.x - gl.x, c.y - gl.y) < 0.9 && Math.abs(c.h - gy) < 0.9);
     if (near) { near.size = Math.min(3.4, near.size * 1.35); near.m.scale.setScalar(near.size); }
     else {
@@ -365,8 +368,8 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
     // sounds for what Rae herself is up to
     if (player.mode !== lastMode) {
-      if (player.mode === 'fling') sfx('boing', Math.min(1, speed / 19));
-      else if (player.mode === 'tumble') { sfx('thud', Math.min(1, lastSpeed / 15)); sfx('squeak'); }
+      if (player.mode === 'fling') { sfx('boing', Math.min(1, speed / 19)); if (speed > 7 && player.pos.y < 1.5) fx.thump(player.pos, speed / 25); }
+      else if (player.mode === 'tumble') { sfx('thud', Math.min(1, lastSpeed / 15)); sfx('squeak'); if (lastSpeed > 5) { fx.thump(player.pos, lastSpeed / 14); fx.shake(Math.min(0.55, lastSpeed / 30)); } if (lastSpeed > 10) fx.burst('fluff', player.pos, 4); }
       lastMode = player.mode;
     }
 
@@ -396,7 +399,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       actPressed = false;
       if (mount) { releaseMount(player.vel); player.dismount(); sfx('pop'); }
       else if (held && held.by === 'bus') letGo(v.copy(held.veh.vel).addScaledVector(UP, 6));
-      else if (held && held.by === 'warden') held.taps++;
+      else if (held && held.by === 'warden') { held.taps++; fx.burst('fluff', player.pos, 3); fx.shake(0.12); sfx('squeak', 0.4); }
       else if (offer && offer.prop && player.mode === 'walk') mountProp(offer.prop);
       else if (offer && offer.veh && player.mode === 'walk') hangOn(offer.veh);
       setOffer(null);
@@ -442,7 +445,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         const home = Math.hypot(w.x - world.spawn[0], w.y - world.spawn[1]);
         if (w.state === 'down') { w.carry = false; letGo(v2.set(0, 5, 0)); }
         else if (held.taps >= 6) {      // free! and he goes over
-          w.carry = false; held = null; sfx('boing'); toast('Wriggled free!'); life.score(30, 'escape'); complete('escape');
+          w.carry = false; held = null; sfx('boing'); toast('Wriggled free!'); fx.burst('fluff', player.pos, 14); fx.shake(0.35); life.score(30, 'escape'); complete('escape');
           letGo(v2.set(fz * 1.5, 7, -fy * 1.5)); life.knock(w, -fy * 2.5, 2, -fz * 2.5, true); wardenCool = 40;
         } else if (home < 1.2 || held.t > 16) {      // handed in
           w.carry = false; held = null; player.setMode('walk');
@@ -560,7 +563,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         else if (d < 0.75 && player.pos.y < 1.2 && player.mode !== 'ride' && player.mode !== 'held') {
           if (flying && lastSpeed > 6) { dog.state = 'idle'; dog.cool = 9; dog.t = 3; sfx('bark'); life.shout(dog.m.position, 'Yelp!'); life.score(10, 'dog'); }
           else {
-            dog.state = 'carry'; dog.t = 0; dog.hold = 3.2; held = { by: 'dog' }; player.setMode('held');
+            dog.state = 'carry'; dog.t = 0; dog.hold = 3.2; held = { by: 'dog' }; player.setMode('held'); fx.burst('fluff', player.pos, 10);
             sfx('growl'); life.shout(dog.m.position, 'Evie! DROP IT!'); complete('dog'); life.score(40, 'dog');
             const a = Math.random() * 6.3; dog.tx = dog.home[0] + Math.cos(a) * 12; dog.ty = dog.home[1] + Math.sin(a) * 12;
           }

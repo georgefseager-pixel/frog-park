@@ -262,6 +262,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
   function knock(p, vx, vy, vz, byRae) {
     if (p.state === 'down') return;
     p.state = 'down'; p.timer = 0; p.chasing = false;
+    if (life.fx) life.fx.thump({ x: p.x, y: (p.base || 0) + 0.2, z: -p.y }, Math.min(1, Math.hypot(vx, vz) / 10));
     const spin = { x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 8 };
     if (p.fig && !p.g.visible) p.fig.pose(0, false);
     if (p.fig && kit.ragdoll(p.fig, { x: vx, y: vy, z: vz }, spin)) p.body.setEnabled(false);       // floppy
@@ -719,6 +720,10 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
         if (p.watch) p.want = Math.atan2(px - p.x, -(py - p.y));
         if (p.timer > p.standT) { p.watch = false; rejoin(p); }
         if (p.kind === 'busker' && !far && tick % 150 === pi % 150) shout(p.g.position, ['♪ ♫', '♫ Wonderwall ♪', '♪'][tick % 3], true);
+      }
+      // and round trees, lamp posts and bollards (and each other, a little)
+      if (moving && !far && p.base < 1 && world.obstacleNear) {
+        for (const o of world.obstacleNear(p.x, p.y)) { const ox = p.x - o[0], oy = p.y - o[1], d = Math.hypot(ox, oy), r = o[2] + 0.28; if (d < r && d > 1e-4) { p.x = o[0] + ox / d * r; p.y = o[1] + oy / d * r; } }
       }
       // step round cars and buses rather than through them
       if (moving || p.state !== 'stand') for (const v of life.vehicles) {

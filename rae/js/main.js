@@ -8,6 +8,7 @@ import { createLife } from './life.js';
 import { createPeopleKit } from './people.js';
 import { createPlayer, TUNE } from './player.js';
 import { createFun } from './fun.js';
+import { createFx } from './fx.js';
 import './sfx.js';
 
 const GRAVITY = -20;
@@ -65,7 +66,19 @@ async function start() {
 
   // ---- HUD
   const chaosEl = document.getElementById('chaos'), hintEl = document.getElementById('hint');
-  (life || world).onChaos = total => {
+  // floating "+25 run over" chips under the counter; a run of the same thing adds up in one chip
+  const popsEl = document.getElementById('pops');
+  let lastTotal = 0, lastPop = null;
+  const popFor = (n, why) => {
+    if (n <= 0) return;
+    const name = typeof why === 'string' ? why : why && why.name || '', now = performance.now();
+    if (lastPop && lastPop.name === name && now - lastPop.t < 900 && lastPop.el.isConnected) { lastPop.n += n; lastPop.k++; lastPop.t = now; clearTimeout(lastPop.kill); const el = lastPop.el; lastPop.kill = setTimeout(() => el.remove(), 1700); }
+    else { const el = document.createElement('div'); el.className = 'pop'; popsEl.appendChild(el); lastPop = { el, name, n, k: 1, t: now, kill: setTimeout(() => el.remove(), 1700) }; while (popsEl.children.length > 4) popsEl.firstChild.remove(); }
+    const p = lastPop; p.el.textContent = `+${p.n} ${p.name}${p.k > 1 ? ' ×' + p.k : ''}`; p.el.classList.toggle('big', p.n >= 30);
+    if (p.k > 1) { p.el.style.animation = 'none'; void p.el.offsetWidth; p.el.style.animation = ''; }
+  };
+  (life || world).onChaos = (total, why) => {
+    popFor(total - lastTotal, why); lastTotal = total;
     chaosEl.textContent = 'CHAOS ' + total;
     chaosEl.classList.add('bump'); setTimeout(() => chaosEl.classList.remove('bump'), 120);
   };
@@ -82,7 +95,7 @@ async function start() {
   arc.frustumCulled = false; arc.visible = false; scene.add(arc);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a4e, transparent: true, opacity: 0.8 }));
   ring.visible = false; scene.add(ring);
-  const m4 = new THREE.Matrix4(), v0 = new THREE.Vector3();
+  const m4 = new THREE.Matrix4(), v0 = new THREE.Vector3(), shook = new THREE.Vector3();
 
   // ---- camera
   let camYaw = player.yaw, camDist = 2.4, sinceDrag = 9;
@@ -92,7 +105,8 @@ async function start() {
   const toast = text => { toastEl.textContent = text; toastEl.style.opacity = 1; toastTime = 3; };
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
-  const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn: () => { camReady = false; } }) : null;
+  const fx = createFx(scene, camera, renderer); if (life) life.fx = fx;
+  const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, onRespawn: () => { camReady = false; } }) : null;
   if (world.sealWalls) world.sealWalls();      // if nothing cut doorways into the buildings, still make their walls solid
 
   function resize() {
@@ -150,8 +164,9 @@ async function start() {
     camRay.origin.x = camTarget.x; camRay.origin.y = camTarget.y; camRay.origin.z = camTarget.z; camRay.dir.x = v0.x; camRay.dir.y = v0.y; camRay.dir.z = v0.z;
     const blocked = physics.castRay(camRay, want, true, undefined, undefined, undefined, player.body, c => c.parent() === null || c.parent().isFixed());
     if (blocked) { const tt = blocked.timeOfImpact ?? blocked.toi; camPos.copy(camTarget).addScaledVector(v0, Math.max(0.5, tt - 0.25)); }
-    camera.position.lerp(camPos, Math.min(1, 16 * dt));
+    camera.position.sub(shook).lerp(camPos, Math.min(1, 16 * dt));
     camera.lookAt(camTarget);
+    fx.update(dt); shook.copy(fx.shakeOffset); camera.position.add(shook);      // shake on top, taken off again next frame
 
     if (life) {
       // which street is she on?
@@ -197,7 +212,7 @@ async function start() {
   }
 
   document.getElementById('loading').remove();
-  window.__rae = { fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
+  window.__rae = { fx, fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
 }
 
