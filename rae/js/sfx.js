@@ -34,6 +34,7 @@ function noise(dur, vol = 0.3, freq = 1200, kind = 'lowpass', at = 0) {
 }
 
 const SOUNDS = {
+  zap: () => { tone(100, 96, 1.0, 'sawtooth', 0.2); tone(150, 140, 1.0, 'square', 0.06); for (let i = 0; i < 14; i++) noise(0.035, 0.26, 4500 + Math.random() * 3000, 'highpass', i * 0.065 + Math.random() * 0.03); noise(0.25, 0.3, 2200, 'bandpass', 0.95); },
   boing: p => { tone(170, 560 + 300 * p, 0.28, 'sine', 0.35); tone(340, 1100, 0.2, 'triangle', 0.08); },
   hop: () => tone(320, 520, 0.1, 'sine', 0.2),
   smash: () => { noise(0.2, 0.3, 3200, 'highpass'); tone(2400, 900, 0.1, 'triangle', 0.1); tone(3100, 1400, 0.08, 'triangle', 0.07, 0.04); },
