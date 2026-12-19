@@ -93,6 +93,7 @@ async function start() {
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
   const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn: () => { camReady = false; } }) : null;
+  if (world.sealWalls) world.sealWalls();      // if nothing cut doorways into the buildings, still make their walls solid
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -133,7 +134,7 @@ async function start() {
       camYaw += d * Math.min(1, 2.2 * dt);
     }
     if (fun && fun.wantYaw != null) { let d = (fun.wantYaw - camYaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; camYaw += d * Math.min(1, 5 * dt); }
-    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.charge > 0 ? 1.1 * player.charge : 0) + (riding ? 1.3 + player.rideSpeed * 0.08 : 0) + (heldNow ? 2 : 0);
+    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.charge > 0 ? 1.1 * player.charge : 0) + (riding ? 1.3 + player.rideSpeed * 0.08 : 0) + (heldNow ? 2 : 0) - (fun && fun.inside.place ? 0.5 : 0);      // a little closer indoors
     camDist += (wantDist - camDist) * Math.min(1, 4 * dt);
     look.copy(player.pos); look.y += 0.4 + (riding ? 0.7 : 0);
     if (player.charge > 0) {   // look up and ahead so the arc is in view
@@ -196,7 +197,7 @@ async function start() {
   }
 
   document.getElementById('loading').remove();
-  window.__rae = { fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, setYaw: y => { camYaw = y; } };
+  window.__rae = { fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
 }
 

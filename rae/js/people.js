@@ -133,10 +133,11 @@ export function createPeopleKit(RAPIER, physics) {
         thigh[i].rotation.set(-a * 0.5, 0, 0);
         shin[i].rotation.set(moving ? Math.max(0, Math.sin(phase + (i ? 0 : Math.PI) - 1.1)) * 0.8 : 0, 0, 0);
         if (mood === 1) { arm[i].rotation.set(-2.4 + Math.sin(t * 13 + i * 2) * 0.5, 0, s * 0.3); fore[i].rotation.set(-0.4, 0, 0); }    // arms up: panicking / flailing
+        else if (mood === 3) { arm[i].rotation.set(-1.15 + Math.sin(t * 9 + i) * 0.08, 0, -s * 0.12); fore[i].rotation.set(-0.75, 0, 0); }      // carrying something in front
         else if (mood === 2) { arm[i].rotation.set(i ? -0.3 : 0.1, 0, -s * (DROP - 0.1)); fore[i].rotation.set(i ? -1.3 : -0.2, 0, 0); }   // looking at a phone / filming
         else { arm[i].rotation.set(a * 0.45 * k, 0, -s * DROP); fore[i].rotation.set(-0.15 - Math.max(0, a) * 0.35 * k, 0, 0); }
       }
-      spine.rotation.set(0.04 * k + Math.sin(t * 1.7) * 0.015, sw * 0.08, 0);
+      spine.rotation.set((mood === 3 ? -0.14 : 0.04 * k) + Math.sin(t * 1.7) * 0.015, sw * 0.08, 0);
       head.rotation.set(mood === 2 ? 0.35 : 0, 0, 0);
       hips.position.y = J.hips[1] + Math.abs(sw) * 0.025;
       hips.rotation.set(0, -sw * 0.06, 0);

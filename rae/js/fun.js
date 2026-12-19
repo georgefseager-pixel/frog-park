@@ -13,7 +13,7 @@ const TODO = [
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['pints', 'Smash 6 pints in the Shanakee'], ['beans', 'Topple the beans in Sainsbury\'s'], ['bagging', 'Be an unexpected item in the bagging area'], ['domino', 'Domino the bookcases in Waterstones'],
-  ['queue', 'Push in at the front of the Blank Street queue'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
+  ['queue', 'Push in at the front of the Blank Street queue'], ['sausage', 'Knock 5 sausage rolls on the floor in Greggs'], ['jackpot', 'Win big at Ladbrokes'], ['balloons', 'Pop 5 balloons in Card Factory'], ['escape', 'Wriggle out of the warden\'s arms'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
 const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
@@ -215,6 +215,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   // ------------------------------------------------------------ the warden
   const warden = life.warden;
   let chase = 0, wardenCool = 20, nag = 0;
+  fun.callWarden = () => { wardenCool = 0; };      // for testing
   function endChase() {
     chase = 0; wardenCool = 45;
     if (warden && warden.state !== 'down') { warden.chasing = false; warden.state = 'go'; warden.gx = warden.home[0]; warden.gy = warden.home[1]; warden.gspeed = 1.6; warden.then = 'home'; warden.timer = 0; }
@@ -258,8 +259,11 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       sfx(a.name === 'football' ? 'kick' : 'clatter', 0.5, 0.05);
       if (a.name === 'cone' && Math.hypot(a.mesh.position.x - player.pos.x, a.mesh.position.z - player.pos.z) < 1.3 && player.vel.length() > 3.5) wearCone(a);
     } else if (type === 'caught' && chase > 0 && !held && !mount) {
-      toast('Confiscated. Returned to lost property.'); sfx('whistle');
-      endChase(); player.respawn(); if (onRespawn) onRespawn();
+      // he scoops her up and marches her off to lost property at the station
+      chase = 0; held = { by: 'warden', t: 0, taps: 0 }; player.setMode('held'); sfx('whistle'); sfx('pop');
+      warden.chasing = false; warden.carry = true; warden.state = 'go'; warden.gx = world.spawn[0]; warden.gy = world.spawn[1]; warden.gspeed = 1.9; warden.then = 'home'; warden.timer = 0;
+      life.shout(warden.g.position, ['Got you, you little menace.', 'Right. Lost property for you.', 'Gotcha!'][Math.floor(Math.random() * 3)]);
+      toast('Caught! Tap to wriggle free');
     }
   };
   fun.event = id => { if (id === 'gap') complete('gap'); };
@@ -371,6 +375,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       let o = null;
       if (mount) o = { label: 'HOP OFF', off: true };
       else if (held && held.by === 'bus') o = { label: 'LET GO', off: true };
+      else if (held && held.by === 'warden') o = { label: 'WRIGGLE', off: true };
       else if (player.mode === 'walk' && !held) {
         let bd = 1.8;
         for (const p of life.props) { if (!p.ride) continue; const d = Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz); if (d < bd && Math.abs(p.mesh.position.y - player.pos.y) < 1.5) { bd = d; o = { label: RIDES[p.ride].label, prop: p }; } }
@@ -391,6 +396,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       actPressed = false;
       if (mount) { releaseMount(player.vel); player.dismount(); sfx('pop'); }
       else if (held && held.by === 'bus') letGo(v.copy(held.veh.vel).addScaledVector(UP, 6));
+      else if (held && held.by === 'warden') held.taps++;
       else if (offer && offer.prop && player.mode === 'walk') mountProp(offer.prop);
       else if (offer && offer.veh && player.mode === 'walk') hangOn(offer.veh);
       setOffer(null);
@@ -424,7 +430,27 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     // held
     if (!held) player.hang = null;
     if (held) {
-      if (player.mode !== 'held') { held = null; player.hang = null; }
+      if (player.mode !== 'held') { if (held.by === 'warden' && warden) warden.carry = false; held = null; player.hang = null; }
+      else if (held.by === 'warden') {
+        const w = warden; held.t += dt;
+        const fy = Math.sin(w.yaw), fz = Math.cos(w.yaw), wr = Math.sin(time * 17) * (0.1 + Math.min(held.taps, 6) * 0.04);
+        v.set(w.x + fy * 0.5 - fz * wr * 0.3, 0.86 * w.tall + 0.3 + Math.abs(wr) * 0.2 + Math.sin(time * 6) * 0.02, -w.y + fz * 0.5 + fy * wr * 0.3);
+        player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        player.body.setRotation(q.setFromEuler(e.set(0.35 + wr, w.yaw + Math.PI / 2 + wr * 2, 1.25)), true);      // tucked under his arms, wriggling
+        fun.wantYaw = w.yaw + 0.9;
+        if (tick % 70 === 0) { sfx('squeak', 0.5); if (Math.random() < 0.5) life.shout(w.g.position, ['Stop wriggling!', 'Nearly there…', 'Keep still!', 'You\'re in big trouble.'][Math.floor(Math.random() * 4)]); }
+        const home = Math.hypot(w.x - world.spawn[0], w.y - world.spawn[1]);
+        if (w.state === 'down') { w.carry = false; letGo(v2.set(0, 5, 0)); }
+        else if (held.taps >= 6) {      // free! and he goes over
+          w.carry = false; held = null; sfx('boing'); toast('Wriggled free!'); life.score(30, 'escape'); complete('escape');
+          letGo(v2.set(fz * 1.5, 7, -fy * 1.5)); life.knock(w, -fy * 2.5, 2, -fz * 2.5, true); wardenCool = 40;
+        } else if (home < 1.2 || held.t > 16) {      // handed in
+          w.carry = false; held = null; player.setMode('walk');
+          if (home > 25) { player.respawn(); if (onRespawn) onRespawn(); }
+          else player.toss(v2.set(fy * 2.2, 2.5, fz * 2.2), 2);      // plonked down in front of him
+          toast('Confiscated. Returned to lost property.'); sfx('whistle'); life.shout(w.g.position, 'And STAY there.'); endChase();
+        }
+      }
       else if (held.by === 'bus') {
         const veh = held.veh;
         held.t += dt;
@@ -484,7 +510,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       veh.alarm = 6;
       if (veh.bus) { sfx('thud', 1); life.shout(veh.pos, 'Driver! A rabbit!'); life.score(15, 'bus'); }
       else {
-        if (!veh.lights) { const b = new Builder(); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * (veh.W / 2 - 0.36), 0.66, z * (veh.L / 2 - 0.15), 0.3, 0.1, 0.12, C('#ffb020')); veh.lights = new THREE.Mesh(b.geometry(), new THREE.MeshBasicMaterial({ color: 0xffb020 })); veh.m.add(veh.lights); }
+        if (!veh.lights) { const b = new Builder(); for (const x of [-1, 1]) { b.box(x * veh.W * 0.33, veh.H * 0.535, veh.L / 2 - 0.36, 0.3, 0.09, 0.3, C("#ffb020"), x * 0.3); b.box(x * veh.W * 0.295, veh.H * 0.615, -(veh.L / 2 - 0.24), 0.26, 0.1, 0.3, C("#ffb020"), -x * 0.25); } veh.lights = new THREE.Mesh(b.geometry(), new THREE.MeshBasicMaterial({ color: 0xffb020 })); veh.m.add(veh.lights); }      // the hazards, in the headlights and tail lights
         sfx('alarm'); life.shout(veh.pos, 'WEE-OO WEE-OO'); life.score(20, 'car alarm'); complete('alarm');
       }
     }
