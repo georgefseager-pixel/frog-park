@@ -263,6 +263,39 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
   world.station = { hall: station.p, gate: { at: g0, n: [-Math.sin(rot), Math.cos(rot)], half: (G1 - G0) / 2 + 1 }, kiosk: K, plat: PLAT, waiting };
 }
 
+// Picture fronts: img/mask_<name>.png marks where the glass is. There the picture is sampled a little further along the line of
+// sight, as if what is behind the glass sat 0.4 m back, with a dark reveal at the edge and a sky reflection. Windows look set in.
+const MASKED = ['mallA', 'mallB', 'mallS', 'shanakee', 'havenpar', 'hb', 'centre3', 'hsbc', 'nero', 'lloyds', 'sports', 'northstar', 'natwest', 'arcadia'];
+function faceMaterial(f, w, h) {
+  const m = new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  if (!MASKED.includes(f.img)) return m;
+  const mask = texCache['mask' + f.img] || (texCache['mask' + f.img] = loader.load(`img/mask_${f.img}.png`));
+  const [ua, ub] = f.uv || [0, 1], size = new THREE.Vector2(w / (ub - ua), h);
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uMask = { value: mask }; sh.uniforms.uFace = { value: size };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = mat3(modelMatrix) * normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D uMask; uniform vec2 uFace; float gGlass = 0.0;')
+      .replace('#include <map_fragment>', `
+        vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+        if (texture2D(uMask, vMapUv).r > 0.5) {
+          vec3 N = normalize(vWn), V = normalize(vWp - cameraPosition);
+          float facing = abs(dot(V, N));
+          vec3 T0 = normalize(vec3(-N.z, 0.0, N.x));
+          vec3 Tr = dFdx(vWp) * dFdy(vMapUv).y - dFdy(vWp) * dFdx(vMapUv).y;
+          float sg = (dFdx(vMapUv).x * dFdy(vMapUv).y - dFdy(vMapUv).x * dFdx(vMapUv).y) * dot(Tr, T0) < 0.0 ? -1.0 : 1.0;
+          vec2 uv2 = vMapUv + vec2(dot(V, T0) * sg, V.y) / max(facing, 0.25) * 0.4 / uFace;
+          vec3 c = texture2D(uMask, uv2).r > 0.5 ? texture2D(map, uv2).rgb : sampledDiffuseColor.rgb * 0.16;
+          sampledDiffuseColor.rgb = c * 0.95;
+          gGlass = 0.05 + 0.6 * pow(1.0 - facing, 3.0);
+        }
+        diffuseColor *= sampledDiffuseColor;`)
+      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(0.5, 0.66, 0.8), gGlass);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'face-glass';
+  return m;
+}
+
 // Generic shopfronts: the glass is not a flat picture. For each pixel of glass the shader works out where the line of sight
 // would land inside a small box-shaped room behind it (back wall with shelves, floor, ceiling, side walls), so the inside
 // shifts as you walk past, with a sky reflection that strengthens at a glancing angle.
@@ -754,7 +787,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       wing(edges.find(o => o.b === e.b && o.c === e.a), -1, 0, u0); wing(edges.find(o => o.b === e.b && o.a === e.c), 1, u1, 1);
     } else
     { const [ua, ub] = f.uv || [0, 1]; fb.quad(P(at - w / 2, 0, ua, 0), P(at + w / 2, 0, ub, 0), P(at + w / 2, h, ub, 1), P(at - w / 2, h, ua, 1)); }
-    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }));
+    const m = fb.mesh(faceMaterial(f, w, h));
     m.castShadow = true; scene.add(m);
     if (f.tower) {       // something solid behind the picture of the tower
       const [u0, u1, top] = f.tower, sx = at - w / 2 + (u0 + u1) / 2 * w, tw = (u1 - u0) * w;
