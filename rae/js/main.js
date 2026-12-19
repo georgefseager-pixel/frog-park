@@ -157,6 +157,7 @@ async function start() {
         for (const r of world.data.roads) { if (!r.n) continue; for (const p of r.p) { const d = Math.hypot(p[0] - player.pos.x, p[1] + player.pos.z); if (d < bd) { bd = d; best = r.n; } } }
         if (world.inPark(player.pos.x, -player.pos.z)) best = 'Haven Green';
         if (world.inMall) best = world.inMall(player.pos.x, -player.pos.z) || best;
+        if (fun && fun.inside.place) best = fun.inside.place;
         if (best && best !== lastPlace) { lastPlace = best; placeEl.textContent = best.toUpperCase() + '  W5'; }
       }
       // fell onto the railway

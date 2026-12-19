@@ -36,6 +36,8 @@ function noise(dur, vol = 0.3, freq = 1200, kind = 'lowpass', at = 0) {
 const SOUNDS = {
   boing: p => { tone(170, 560 + 300 * p, 0.28, 'sine', 0.35); tone(340, 1100, 0.2, 'triangle', 0.08); },
   hop: () => tone(320, 520, 0.1, 'sine', 0.2),
+  smash: () => { noise(0.2, 0.3, 3200, 'highpass'); tone(2400, 900, 0.1, 'triangle', 0.1); tone(3100, 1400, 0.08, 'triangle', 0.07, 0.04); },
+  beep: () => { tone(1250, 1250, 0.1, 'square', 0.07); tone(1250, 1250, 0.1, 'square', 0.07, 0.16); },
   thud: p => { noise(0.14, 0.25 + 0.2 * p, 500); tone(110, 50, 0.16, 'sine', 0.3); },
   squeak: () => { const f = 900 + Math.random() * 300; tone(f, f * 1.6, 0.07, 'sine', 0.16); tone(f * 1.6, f, 0.09, 'sine', 0.14, 0.07); },
   oof: () => { const f = 180 + Math.random() * 120; tone(f * 1.5, f, 0.16, 'sawtooth', 0.1); },
