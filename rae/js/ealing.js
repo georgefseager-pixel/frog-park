@@ -1,47 +1,35 @@
 // Ealing Broadway, built from OpenStreetMap data (data/ealing.json, made by tools/build_ealing.py).
 // Map space: x = east, y = north, origin at the station. Game space: x = east, z = -north. 1 unit = 1 metre.
 import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { Builder, C, hash, polyArea, centroid, pointInPoly, nearestOnSeg, addPoly, addRibbon, addDisc, addWalls, canvasTexture } from './geo.js';
 
 const FLOOR = 3.3, BAY = 3.2, SHOP_H = 4.3, TRENCH = -5.5;
 
 // Facade looks. Each is one texture tile = one bay wide, one storey tall.
 const PALETTES = {
-  red:      { wall: '#9a4f3e', mortar: '#7d3f32', trim: '#e9e2d2', glass: '#2e3a45', style: 'sash' },
-  redDark:  { wall: '#874437', mortar: '#6c352b', trim: '#d9cfbb', glass: '#2b3640', style: 'sash' },
-  stock:    { wall: '#b39a6c', mortar: '#94804f', trim: '#efe8d8', glass: '#303b46', style: 'sash' },
-  centre:   { wall: '#96543f', mortar: '#7b4433', trim: '#6e3a2c', glass: '#27323b', style: 'small' },
-  stucco:   { wall: '#e4dccb', mortar: '#d8cfbc', trim: '#f7f3e8', glass: '#313c47', style: 'sash' },
+  // img: a photo-style tile (img/tile_<name>.jpg), two bays wide and two storeys tall
+  red:      { wall: '#8e4a3a', img: 'red' },
+  stock:    { wall: '#a08a5c', img: 'stock' },
+  thirties: { wall: '#8a6a45', img: 'thirties' },
+  centre:   { wall: '#8a4636', img: 'centre' },
+  stucco:   { wall: '#e2e0da', img: 'stucco' },
+  modern:   { wall: '#93503f', img: 'modern' },
+  stone:    { wall: '#8a8679', img: 'stone' },
   concrete: { wall: '#8f8a80', mortar: '#827d73', trim: '#a39e93', glass: '#2a3540', style: 'ribbon' },
-  modern:   { wall: '#c9b79a', mortar: '#bdab8e', trim: '#4a4a4c', glass: '#33414d', style: 'big' },
-  stone:    { wall: '#8d8a7f', mortar: '#77746a', trim: '#cfc4a6', glass: '#232a33', style: 'lancet' },
+  office:   { wall: '#c9b79a', mortar: '#bdab8e', trim: '#4a4a4c', glass: '#33414d', style: 'big' },
   glass:    { wall: '#4d5a63', mortar: '#3f4a52', trim: '#c9ced1', glass: '#6f8a99', style: 'curtain' },
 };
 
 function facadeTexture(p) {
   return canvasTexture(128, 128, (g, W, H) => {
     g.fillStyle = p.wall; g.fillRect(0, 0, W, H);
-    if (p.style === 'lancet') {            // ragstone: irregular blocks
-      for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? p.mortar : '#9c998d'; g.globalAlpha = 0.35; g.fillRect(Math.random() * W, Math.random() * H, 8 + Math.random() * 14, 5 + Math.random() * 7); }
-      g.globalAlpha = 1;
-      g.fillStyle = p.trim; g.beginPath(); g.moveTo(48, 112); g.lineTo(48, 52); g.quadraticCurveTo(64, 18, 80, 52); g.lineTo(80, 112); g.fill();
-      g.fillStyle = p.glass; g.beginPath(); g.moveTo(53, 108); g.lineTo(53, 54); g.quadraticCurveTo(64, 30, 75, 54); g.lineTo(75, 108); g.fill();
-      return;
-    }
     if (p.style !== 'curtain' && p.style !== 'ribbon' && p.style !== 'big') {
       g.strokeStyle = p.mortar; g.lineWidth = 1;        // brick courses
       for (let y = 0; y < H; y += 6) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
       for (let y = 0; y < H; y += 6) for (let x = (y / 6 % 2) * 8; x < W; x += 16) { g.beginPath(); g.moveTo(x + 0.5, y); g.lineTo(x + 0.5, y + 6); g.stroke(); }
     }
-    if (p.style === 'sash') {
-      g.fillStyle = p.trim; g.fillRect(36, 26, 56, 80); g.fillRect(32, 20, 64, 8); g.fillRect(32, 104, 64, 6);
-      g.fillStyle = p.glass; g.fillRect(41, 31, 46, 70);
-      g.fillStyle = p.trim; g.fillRect(41, 64, 46, 4); g.fillRect(62, 31, 3, 70);
-    } else if (p.style === 'small') {
-      g.fillStyle = p.trim; g.fillRect(40, 40, 48, 52);
-      g.fillStyle = p.glass; g.fillRect(44, 44, 40, 44);
-      g.fillStyle = p.trim; g.fillRect(63, 44, 3, 44); g.fillRect(44, 64, 40, 3);
-    } else if (p.style === 'ribbon') {
+    if (p.style === 'ribbon') {
       g.fillStyle = p.trim; g.fillRect(0, 0, W, 10);
       g.fillStyle = p.glass; g.fillRect(0, 36, W, 56);
       g.fillStyle = p.wall; for (let x = 0; x < W; x += 32) g.fillRect(x, 36, 4, 56);
@@ -55,6 +43,21 @@ function facadeTexture(p) {
     }
   });
 }
+
+const loader = new THREE.TextureLoader();
+function imageTexture(file, repeat) {
+  const t = loader.load(file);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// Fronts that are one flat picture (img/face_<name>.webp) standing just proud of the real wall.
+// w, h: size in metres. eaves: how much of the height the box behind it should reach.
+const FACES = [
+  { re: /north star/i, img: 'northstar', w: 9.5, h: 9.5, eaves: 0.74 },
+  { re: /natwest/i, img: 'natwest', w: 16, h: 24, eaves: 0.5, tower: [0.64, 0.83, 0.72] },
+];
 
 function shopfrontTexture() {
   return canvasTexture(128, 128, (g, W, H) => {
@@ -142,12 +145,35 @@ export function buildEaling(scene, RAPIER, physics, data) {
     else if (b === church || b.k === 'church' || b.n.includes('Church')) { b.pal = b === church ? 'stone' : 'red'; b.shop = false; }
     else if (b.n === 'Villiers House') b.pal = 'concrete';
     else if (b.n === 'Ealing Broadway Centre' || (a > 3000 && b.c[1] < -150 && b.c[0] > -200 && b.c[0] < 0)) b.pal = 'centre';
-    else if (/House$/.test(b.n) && b.l >= 8) b.pal = 'modern';
+    else if (/House$/.test(b.n) && b.l >= 8) b.pal = 'office';
     else if (b.n === 'Springbridge Road' || b.k === 'parking') b.pal = 'concrete';
     else if (b.pois.some(p => /natwest/i.test(p.n))) { b.pal = 'stone'; b.oldTownHall = true; }
-    else if (a > 2500) b.pal = 'modern';
+    else if (a > 2500) b.pal = 'office';
+    else if (b.pois.some(p => /starbucks|shanakee/i.test(p.n))) b.pal = 'thirties';     // the 1930s parade facing the station
+    else if (b.pois.some(p => /nero|sainsbury/i.test(p.n))) b.pal = 'modern';
+    else if (b.pois.some(p => /hsbc/i.test(p.n))) b.pal = 'stucco';
+    else if (b.pois.some(p => /north star|carphone|clark/i.test(p.n))) b.pal = 'red';
     else if (b.k === 'house' || b.k === 'residential') b.pal = hash(b.id) < 0.6 ? 'stock' : 'red';
-    else b.pal = ['red', 'red', 'redDark', 'red', 'stock', 'stucco'][Math.floor(hash(b.id) * 6)];
+    else b.pal = ['red', 'red', 'stock', 'red', 'stock', 'stucco', 'thirties', 'stock'][Math.floor(hash(b.id) * 8)];
+  }
+  if (station) station.h = 7.2;
+  const faces = [];
+  for (const f of FACES) {
+    const poi = data.pois.find(p => f.re.test(p.n) && p.wall);
+    if (!poi) continue;
+    // use the wall of that building that looks onto a street, not whichever happens to be nearest the map pin
+    const bld = poi.wall.e.b, nearRoad = (x, y) => Math.min(...data.roads.filter(r => r.k !== 'service').flatMap(r => r.p.slice(0, -1).map((p, i) => nearestOnSeg(x, y, p, r.p[i + 1]).d)));
+    let e = poi.wall.e, bestS = Infinity;
+    for (const c of edges) {
+      if (c.b !== bld) continue;
+      const len = Math.hypot(c.c[0] - c.a[0], c.c[1] - c.a[1]); if (len < 4.5) continue;
+      const mx = (c.a[0] + c.c[0]) / 2, my = (c.a[1] + c.c[1]) / 2, nx = (c.c[1] - c.a[1]) / len, ny = -(c.c[0] - c.a[0]) / len;
+      const sc = nearRoad(mx + nx * 6, my + ny * 6) - nearRoad(mx, my) + Math.hypot(mx - poi.x, my - poi.y) * 0.15 - Math.min(len, f.w) * 0.3;
+      if (sc < bestS) { bestS = sc; e = c; }
+    }
+    poi.wall = { ...nearestOnSeg(poi.x, poi.y, e.a, e.c), e };
+    bld.h = f.h * f.eaves; poi.face = f;
+    faces.push({ f, poi, e });
   }
 
   // ------------------------------------------------------------ buildings: geometry
@@ -157,22 +183,24 @@ export function buildEaling(scene, RAPIER, physics, data) {
   const collide = new Builder();
   for (const b of B) {
     const fb = facades[b.pal] || (facades[b.pal] = new Builder());
-    const tint = C('#ffffff').multiplyScalar(0.9 + 0.1 * hash(b.id + 'tint'));
+    const tint = C('#ffffff').multiplyScalar(0.88 + 0.12 * hash(b.id + 'tint'));
+    const im = !!PALETTES[b.pal].img, vs = im ? FLOOR * 2 : FLOOR, uu = im ? 0.5 : 1;
+    addWalls(collide, b.ring, 0, b.h, white);
+    addPoly(collide, b.ring, b.h, white);
+    if (b === church) continue;        // the church is a model (see landmarks); only its collision is made here
     if (b.shop && b.h > SHOP_H + 1) {
       addWalls(shopB, b.ring, 0, SHOP_H, white, 4.2, SHOP_H);
-      addWalls(fb, b.ring, SHOP_H, b.h, tint, BAY, FLOOR);
+      addWalls(fb, b.ring, SHOP_H, b.h, tint, BAY, vs, 0, uu);
     } else {
-      addWalls(fb, b.ring, 0, b.h, tint, b.pal === 'stone' ? 4.5 : BAY, b.pal === 'stone' ? Math.max(6, b.h) : FLOOR);
+      addWalls(fb, b.ring, 0, b.h, tint, BAY, vs, 0, uu);
     }
     const roofCol = b.pal === 'stone' || b.pal === 'centre' ? C('#4d5158') : C(hash(b.id + 'r') < 0.5 ? '#5a5a5e' : '#6b6660');
     addPoly(roofB, b.ring, b.h, roofCol);
-    addWalls(collide, b.ring, 0, b.h, white);
-    addPoly(collide, b.ring, b.h, white);
     // parapet lip so roofs do not look like lids
     if (b.h > 5 && b.pal !== 'glass') addWalls(roofB, b.ring, b.h, b.h + 0.5, C(PALETTES[b.pal].wall).multiplyScalar(0.8));
   }
   for (const [pal, fb] of Object.entries(facades)) {
-    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
+    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
     m.castShadow = true; scene.add(m);
   }
   scene.add(shopB.mesh(new THREE.MeshStandardMaterial({ map: shopfrontTexture(), roughness: 0.7 })));
@@ -186,7 +214,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const pois = data.pois.filter(p => p.wall);
     for (const poi of pois) {
       const e = poi.wall.e, len = Math.hypot(e.c[0] - e.a[0], e.c[1] - e.a[1]);
-      if (len < 2.2 || e.b === station) continue;
+      if (len < 2.2 || e.b === station || poi.face) continue;
       const w = Math.min(len - 0.4, 2.2 + poi.n.length * 0.22, 7);
       let at = Math.max(w / 2 + 0.2, Math.min(len - w / 2 - 0.2, poi.wall.t * len));
       const taken = used.get(e) || [];
@@ -372,23 +400,41 @@ export function buildEaling(scene, RAPIER, physics, data) {
   world.inPark = inPark;
 
   // ------------------------------------------------------------ landmarks
-  // Christ the Saviour: west tower and a tall stone spire (about 50 m).
+  // Christ the Saviour: a model made from photos (models/church.glb). Tower and spire stand at the west end.
   if (church) {
-    const xs = church.p.map(p => p[0]), ys = church.p.map(p => p[1]);
-    const wx = Math.min(...xs) + 3.5, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const stone = C('#8d8a7f'), dress = C('#cfc4a6');
-    solid.box(wx, 13, -cy, 7.5, 26, 7.5, stone);
-    decor.box(wx, 26.3, -cy, 8.1, 0.6, 8.1, dress);
-    decor.cyl(wx, 26.6, -cy, 4.6, 0.05, 23.5, C('#99968b'), 8, false);
-    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) decor.box(wx + ox * 3.78, 21, -(cy + oy * 3.78), ox ? 0.1 : 1.1, 1.1, ox ? 1.1 : 0.1, C('#f1ead6'));   // the famously tiny clock faces
-    // pitched slate roof over the nave
-    const x0 = Math.min(...xs) + 7, x1 = Math.max(...xs) - 2, y0 = cy - 6, y1 = cy + 6, h = church.h, slate = C('#474b52');
-    const r = [decor.vert(x0, h, -y0, slate), decor.vert(x1, h, -y0, slate), decor.vert(x1, h + 6, -cy, slate), decor.vert(x0, h + 6, -cy, slate), decor.vert(x0, h, -y1, slate), decor.vert(x1, h, -y1, slate)];
-    decor.quad(r[0], r[1], r[2], r[3]); decor.quad(r[5], r[4], r[3], r[2]);
-    world.church = [wx, cy];
+    const T = [-234.3, -148.2];                         // middle of the tower on the map
+    const ax = Math.atan2(-150.5 + 154.3, -199.3 + 220.1);   // which way the nave runs (it is about 10 degrees off east)
+    collide.box(T[0], 14, -T[1], 8, 28, 8, white, ax);
+    const S = 43.5 / 1.58;                               // model is 1.58 long; the real church is about 43.5 m
+    const th = Math.atan2(-Math.cos(ax), Math.sin(ax));  // turn so the model's tower end (+z) points west along the nave
+    new GLTFLoader().load('models/church.glb', g => {
+      const m = g.scene;
+      m.scale.set(S * 1.15, S, S); m.rotation.y = th;
+      m.position.set(T[0] - Math.sin(th) * 0.59 * S, 0.952 * S, -T[1] - Math.cos(th) * 0.59 * S);
+      m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.roughness = 0.95; o.material.metalness = 0; } });
+      scene.add(m);
+    });
+    world.church = T;
   }
-  // Old Town Hall (NatWest on The Mall): little spirelet
-  for (const b of B.filter(b => b.oldTownHall)) { decor.cyl(b.c[0], b.h, -b.c[1], 1.6, 0.05, 7, C('#6f6c63'), 6, false); }
+  // Flat picture fronts (North Star, NatWest in the Old Town Hall)
+  for (const { f, poi, e } of faces) {
+    const len = Math.hypot(e.c[0] - e.a[0], e.c[1] - e.a[1]), dx = (e.c[0] - e.a[0]) / len, dy = (e.c[1] - e.a[1]) / len, nx = dy, ny = -dx;
+    const w = Math.min(f.w, Math.max(len, f.w * 0.75)), h = f.h * w / f.w;
+    const at = len <= w * 1.25 ? len / 2 : Math.max(w / 2, Math.min(len - w / 2, poi.wall.t * len));
+    const fb = new Builder();
+    const P = (sx, y, u, v) => fb.vert(e.a[0] + dx * sx + nx * 0.22, y, -(e.a[1] + dy * sx + ny * 0.22), white, u, v);
+    fb.quad(P(at - w / 2, 0, 0, 0), P(at + w / 2, 0, 1, 0), P(at + w / 2, h, 1, 1), P(at - w / 2, h, 0, 1));
+    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }));
+    m.castShadow = true; scene.add(m);
+    if (f.tower) {       // something solid behind the picture of the tower
+      const [u0, u1, top] = f.tower, sx = at - w / 2 + (u0 + u1) / 2 * w, tw = (u1 - u0) * w;
+      const cx = e.a[0] + dx * sx - nx * (tw / 2 - 0.1), cy = e.a[1] + dy * sx - ny * (tw / 2 - 0.1);
+      solid.box(cx, top * h / 2, -cy, tw, top * h, tw, C('#8a8679'), Math.atan2(dy, dx));
+      decor.cyl(cx, top * h, -cy, tw * 0.62, tw * 0.2, (0.96 - top) * h, C('#5b5f66'), 4, false);
+    }
+    poi.signAt = [e.a[0] + dx * at, e.a[1] + dy * at];
+    (world.faces = world.faces || []).push({ name: f.img, at: poi.signAt, n: [nx, ny], w, h, len });
+  }
   // Ealing Broadway Centre: brick towers with pointed slate roofs
   {
     const centre = B.filter(b => b.pal === 'centre').sort((a, b) => Math.abs(polyArea(b.p)) - Math.abs(polyArea(a.p)))[0];
@@ -406,7 +452,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       }
     }
   }
-  // Station: glass front, a thin pale canopy over the forecourt on slim columns, and the name.
+  // Station (2021 rebuild): tall glass front, steel frame, deep canopy with a timber underside, the three signs on the glass.
   if (station) {
     const ring = station.ring; let best = null;
     for (let i = 0; i < ring.length; i++) {
@@ -416,22 +462,47 @@ export function buildEaling(scene, RAPIER, physics, data) {
       if (!best || score > best.score) best = { a, c, len, score };
     }
     const { a, c, len } = best, dx = (c[0] - a[0]) / len, dy = (c[1] - a[1]) / len, nx = dy, ny = -dx;
-    const metal = C('#d9dcdc'), H = 5.6, D = 6.5;
+    const steel = C('#8f969b'), H = station.h + 0.5, D = 6.5;
     const P = (s, o) => [a[0] + dx * s + nx * o, a[1] + dy * s + ny * o];
     const mid = P(len / 2, D / 2), rot = Math.atan2(dy, dx);
-    decor.box(mid[0], H, -mid[1], len + 4, 0.28, D, metal, rot);
-    for (let s = 2; s < len; s += 7) { const q = P(s, D - 0.6); solid.cyl(q[0], 0, -q[1], 0.14, 0.14, H, C('#b9bdbf'), 8); }
-    const tex = canvasTexture(1024, 96, g => {
-      g.fillStyle = '#1c1f3b'; g.fillRect(0, 0, 1024, 96);
-      const roundel = (x, ring, bar) => { g.strokeStyle = ring; g.lineWidth = 9; g.beginPath(); g.arc(x, 48, 26, 0, 7); g.stroke(); g.fillStyle = bar; g.fillRect(x - 38, 40, 76, 16); };
-      roundel(60, '#6950a1', '#6950a1'); roundel(150, '#dc241f', '#0019a8');
-      g.fillStyle = '#e32017'; g.fillRect(216, 30, 44, 8); g.fillRect(216, 58, 44, 8); g.beginPath(); g.moveTo(222, 30); g.lineTo(254, 66); g.lineTo(246, 66); g.lineTo(214, 30); g.fill();
-      g.fillStyle = '#fff'; fitText(g, 'EALING BROADWAY STATION', 640, 50, 700, 50);
+    decor.box(mid[0], H + 0.2, -mid[1], len + 4, 0.4, D + 0.6, C('#e4e6e6'), rot);            // pale roof edge
+    decor.box(mid[0], H - 0.04, -mid[1], len + 3.6, 0.08, D + 0.2, C('#7a4a2c'), rot);        // timber slats underneath
+    for (let s = 1; s <= len; s += (len - 2) / Math.max(2, Math.round(len / 7))) {
+      const q = P(s, D - 0.5), q2 = P(s, 0.25);
+      solid.box(q[0], H / 2, -q[1], 0.36, H, 0.36, steel, rot);
+      decor.box(q2[0], H / 2, -q2[1], 0.2, H, 0.3, steel, rot);
+    }
+    for (let s = 2.4; s < len - 1; s += 2.3) { const q = P(s, D + 0.7); if (Math.abs(s - len / 2) > 3) solid.cyl(q[0], 0, -q[1], 0.11, 0.11, 1.05, C('#c3c8cb'), 8); }   // steel bollards
+    const roundel = (g, x, y, r, ringC, barC, text) => {
+      g.strokeStyle = ringC; g.lineWidth = r * 0.34; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+      g.fillStyle = barC; g.fillRect(x - r * 1.5, y - r * 0.2, r * 3, r * 0.4);
+      g.fillStyle = '#fff'; fitText(g, text, x, y + r * 0.02, r * 2.8, r * 0.3, 700);
+    };
+    const rail = (g, x, y, r) => {
+      g.fillStyle = '#e32017'; g.fillRect(x - r, y - r, r * 2, r * 2); g.strokeStyle = '#fff'; g.lineWidth = r * 0.17; g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(x - r * 0.7, y - r * 0.32); g.lineTo(x + r * 0.7, y - r * 0.32); g.moveTo(x - r * 0.7, y + r * 0.32); g.lineTo(x + r * 0.7, y + r * 0.32);
+      g.moveTo(x - r * 0.1, y - r * 0.7); g.lineTo(x + r * 0.5, y - r * 0.32); g.lineTo(x - r * 0.5, y + r * 0.32); g.lineTo(x + r * 0.1, y + r * 0.7); g.stroke();
+    };
+    const tex = canvasTexture(1024, 384, g => {
+      roundel(g, 200, 130, 92, '#6950a1', '#0019a8', 'ELIZABETH LINE'); roundel(g, 512, 130, 92, '#dc241f', '#0019a8', 'UNDERGROUND'); rail(g, 824, 130, 88);
+      g.fillStyle = '#6950a1'; g.fillRect(0, 296, 1024, 80); g.fillStyle = '#fff'; fitText(g, 'Ealing Broadway', 512, 338, 900, 54, 500);
     }, false);
-    const sb = new Builder(), sw = Math.min(len - 1, 18), s0 = (len - sw) / 2;
-    const V = (s, y, u, v) => { const q = P(s, D + 0.02); return sb.vert(q[0], y, -q[1], white, u, v); };
-    sb.quad(V(s0, H - 0.75, 0, 0), V(s0 + sw, H - 0.75, 1, 0), V(s0 + sw, H + 0.95, 1, 1), V(s0, H + 0.95, 0, 1));
-    scene.add(sb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 })));
+    const sb = new Builder(), sw = Math.min(len - 1, 12), s0 = (len - sw) / 2, sh = sw * 384 / 1024;
+    const V = (s, y, u, v) => { const q = P(s, 0.06); return sb.vert(q[0], y, -q[1], white, u, v); };
+    sb.quad(V(s0, H - 0.6 - sh, 0, 0), V(s0 + sw, H - 0.6 - sh, 1, 0), V(s0 + sw, H - 0.6, 1, 1), V(s0, H - 0.6, 0, 1));
+    scene.add(sb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, alphaTest: 0.4 })));
+    // the sign on a post out on the pavement
+    const tt = canvasTexture(160, 320, g => {
+      g.fillStyle = '#fff'; g.fillRect(0, 0, 160, 320);
+      roundel(g, 80, 52, 30, '#6950a1', '#0019a8', ''); roundel(g, 80, 132, 30, '#dc241f', '#0019a8', ''); rail(g, 80, 210, 30);
+      g.fillStyle = '#1c1f3b'; fitText(g, 'Ealing', 80, 270, 140, 26, 600); fitText(g, 'Broadway', 80, 298, 140, 26, 600);
+    }, false);
+    const tp = P(Math.min(len - 1, len / 2 + 9), D + 1.6), tb = new Builder();
+    solid.cyl(tp[0], 0, -tp[1], 0.08, 0.08, 4.6, steel, 8);
+    const hw = 0.5, TV = (k, y, u, v) => tb.vert(tp[0] + nx * k, y, -(tp[1] + ny * k), white, u, v);
+    const q4 = [TV(-hw, 2.7, 0, 0), TV(hw, 2.7, 1, 0), TV(hw, 4.7, 1, 1), TV(-hw, 4.7, 0, 1)];
+    tb.quad(q4[0], q4[1], q4[2], q4[3]); tb.quad(q4[1], q4[0], q4[3], q4[2]);
+    scene.add(tb.mesh(new THREE.MeshStandardMaterial({ map: tt, roughness: 0.5 })));
     world.stationFront = { at: P(len / 2, D + 6), face: [nx, ny] };
   }
 
@@ -491,6 +562,84 @@ export function buildEaling(scene, RAPIER, physics, data) {
     }
   }
 
+  // street trees: London planes line the big roads (seen in every photo of New Broadway and The Mall)
+  for (const r of mainRoads) {
+    if (!/Broadway|The Mall|Uxbridge|High Street/.test(r.n || '')) continue;
+    let carry = 15;
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
+      for (let s = carry; s < len; s += 24) {
+        for (const side of [1, -1]) {
+          const o = (r.w / 2 + 2.3) * side, x = a[0] + dx * (s + side * 5) - dy * o, y = a[1] + dy * (s + side * 5) + dx * o;
+          if (world.inBuilding(x, y) || world.inCutting(x, y) || world.onRoad(x, y, 1.2) || x < X0 || x > X1 || y < Y0 || y > Y1) continue;
+          if (data.stops.some(q => Math.hypot(q.x - x, q.y - y) < 9) || world.trees.some(t => Math.hypot(t[0] - x, t[1] - y) < 10)) continue;
+          if (world.stationFront && Math.hypot(world.stationFront.at[0] - x, world.stationFront.at[1] - y) < 22) continue;
+          treeAt(x, y, 0.75 + hash(x * 3 + y) * 0.3, 'plane');
+        }
+      }
+      carry = (24 - (len - carry) % 24) % 24;
+    }
+  }
+  // double yellow lines down both sides of the main roads
+  {
+    const yb = new Builder(), yel = C('#d9b23a');
+    for (const r of mainRoads) for (let i = 0; i < r.p.length - 1; i++) {
+      const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
+      for (const o of [r.w / 2 - 0.25, r.w / 2 - 0.5, -r.w / 2 + 0.25, -r.w / 2 + 0.5]) {
+        const p = [a[0] - dy * o, a[1] + dx * o], q = [b[0] - dy * o, b[1] + dx * o], m = [(p[0] + q[0]) / 2 - dy * Math.sign(o) * 0.9, (p[1] + q[1]) / 2 + dx * Math.sign(o) * 0.9];
+        if (world.onRoad(m[0], m[1], -0.3)) continue;            // skip where another road joins
+        addRibbon(yb, [p, q], 0.09, 0, yel, false);
+      }
+    }
+    const m = yb.mesh(flatMat(-5)); m.position.y = 0.024; scene.add(m);
+  }
+  // Haven Green: the covered cycle parking by the station (zinc hipped roofs on timber posts), old-style lamps on the paths, flower beds
+  {
+    const zinc = C('#8f9391'), post = C('#6e6557');
+    for (const [x, y, cap] of data.bikes) {
+      if (cap < 40 || !(y > -5 && y < 45 && x < -20)) continue;
+      let best = null;
+      for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) { const n = nearestOnSeg(x, y, r.p[i], r.p[i + 1]); if (!best || n.d < best.d) best = { ...n, a: r.p[i], b: r.p[i + 1] }; }
+      const len = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), dx = (best.b[0] - best.a[0]) / len, dy = (best.b[1] - best.a[1]) / len;
+      const hw = 3.6, hd = 2.5, e = 2.5, top = 3.7;
+      const Q = (u, v) => [x + dx * u - dy * v, y + dy * u + dx * v];
+      const V = (u, v, h, c) => { const q = Q(u, v); return decor.vert(q[0], h, -q[1], c); };
+      const lo = [V(-hw, -hd, e, zinc), V(hw, -hd, e, zinc), V(hw, hd, e, zinc), V(-hw, hd, e, zinc)], r0 = V(-hw + hd, 0, top, zinc), r1 = V(hw - hd, 0, top, zinc);
+      const under = C('#5d5a52'), lu = [V(-hw, -hd, e, under), V(hw, -hd, e, under), V(hw, hd, e, under), V(-hw, hd, e, under)];
+      decor.quad(lo[0], lo[1], r1, r0); decor.quad(lo[2], lo[3], r0, r1); decor.tri(lo[1], lo[2], r1); decor.tri(lo[3], lo[0], r0);
+      decor.quad(lo[1], lo[0], r0, r1); decor.quad(lo[3], lo[2], r1, r0); decor.tri(lo[2], lo[1], r1); decor.tri(lo[0], lo[3], r0);
+      decor.quad(lu[0], lu[1], lu[2], lu[3]); decor.quad(lu[3], lu[2], lu[1], lu[0]);
+      for (const [u, v] of [[-hw + 0.5, -hd + 0.5], [hw - 0.5, -hd + 0.5], [hw - 0.5, hd - 0.5], [-hw + 0.5, hd - 0.5]]) { const q = Q(u, v); solid.box(q[0], e / 2, -q[1], 0.22, e, 0.22, post, Math.atan2(dy, dx)); }
+    }
+    let n = 0;
+    for (const p of data.paths) {
+      if (p.k === 'sidewalk' || p.k === 'crossing') continue;
+      const mid = p.p[Math.floor(p.p.length / 2)];
+      if (!inPark(mid[0], mid[1])) continue;
+      let carry = 9;
+      for (let i = 0; i < p.p.length - 1; i++) {
+        const a = p.p[i], b = p.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
+        for (let s = carry; s < len; s += 30) {
+          const x = a[0] + dx * s - dy * 1.9, y = a[1] + dy * s + dx * 1.9;
+          if (!inPark(x, y) || world.onRoad(x, y, 0.5) || n++ > 60) continue;
+          solid.cyl(x, 0, -y, 0.1, 0.06, 3.3, black, 6);
+          decor.cyl(x, 3.3, -y, 0.14, 0.24, 0.45, C('#f1e6b8'), 4, false); decor.cyl(x, 3.75, -y, 0.3, 0.03, 0.22, black, 4, false);
+        }
+        carry = (30 - (len - carry) % 30) % 30;
+      }
+    }
+    const green = parks.filter(p => Math.abs(polyArea(p.p)) > 800).sort((p, q) => Math.hypot(...centroid(p.p)) - Math.hypot(...centroid(q.p)))[0];
+    if (green) {      // formal beds at the corner of the green nearest the station (position is a guess from one photo)
+      const ctr = centroid(green.p), v = [...green.p].sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]))[0];
+      const dl = Math.hypot(ctr[0] - v[0], ctr[1] - v[1]), ux = (ctr[0] - v[0]) / dl, uy = (ctr[1] - v[1]) / dl;
+      [['#c8413a', 16, -4], ['#e6d9e8', 22, 3], ['#d65a8a', 28, -3]].forEach(([col, along, across]) => {
+        const x = v[0] + ux * along - uy * across, y = v[1] + uy * along + ux * across, rot = Math.atan2(uy, ux);
+        if (!inPark(x, y) || world.onRoad(x, y, 2)) return;
+        solid.box(x, 0.25, -y, 6.5, 0.5, 2.6, C('#3f6a34'), rot); decor.box(x, 0.56, -y, 5.7, 0.2, 1.8, C(col), rot);
+      });
+    }
+  }
+
   // ------------------------------------------------------------ street name plates and bus stop flags (one shared texture)
   {
     const names = [...new Set(data.roads.filter(r => r.n && r.k !== 'service').map(r => r.n))];
@@ -521,7 +670,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
         routes.forEach((r, j) => { g.fillStyle = '#111'; g.fillRect(x + 140 + j * 60, y + 80, 54, 36); g.fillStyle = '#fff'; fitText(g, r, x + 167 + j * 60, y + 99, 48, 24, 800); });
       });
     }, false);
-    const sb = new Builder();
+    const sb = new Builder(), rb = new Builder();
     const cell = (i, pts) => {       // pts: four corners, bottom-left first
       const u0 = (i % COLS) / COLS, v1 = 1 - Math.floor(i / COLS) / ROWS, u1 = u0 + 1 / COLS, v0 = v1 - 1 / ROWS;
       const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
@@ -549,7 +698,8 @@ export function buildEaling(scene, RAPIER, physics, data) {
     stops.forEach((s, k) => {
       // flag on a pole, facing along the nearest road, plus a shelter
       let best = null;
-      for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) { const n = nearestOnSeg(s.x, s.y, r.p[i], r.p[i + 1]); if (!best || n.d < best.d) best = { ...n, a: r.p[i], b: r.p[i + 1], w: r.w }; }
+      for (const r of data.roads) { if (!r.bus) continue; for (let i = 0; i < r.p.length - 1; i++) { const n = nearestOnSeg(s.x, s.y, r.p[i], r.p[i + 1]); if (!best || n.d < best.d) best = { ...n, a: r.p[i], b: r.p[i + 1], w: r.w }; } }
+      if (!best || best.d > 14) return;
       const len = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]), dx = (best.b[0] - best.a[0]) / len, dy = (best.b[1] - best.a[1]) / len;
       let ox = s.x - best.x, oy = s.y - best.y; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
       const px = best.x + ox * (best.w / 2 + 0.9), py = best.y + oy * (best.w / 2 + 0.9);
@@ -565,9 +715,23 @@ export function buildEaling(scene, RAPIER, physics, data) {
         for (const e of [-2, 2]) solid.cyl(sx + dx * e + ox * 0.65, 0, -(sy + dy * e + oy * 0.65), 0.05, 0.05, 2.5, C('#3a3d40'), 6);
         solid.box(sx + ox * 0.3, 0.45, -(sy + oy * 0.3), 3, 0.08, 0.35, C('#c9242b'), rot);
       }
+      {   // BUS STOP painted in the road, read in the direction buses arrive (kerb on their left)
+        const sg = (-dy * ox + dx * oy) > 0 ? 1 : -1, tx = dx * sg, ty = dy * sg, cw = best.w / 2 - 1.55;
+        const R = (al, ac, u, v) => rb.vert(best.x + tx * al + ox * (cw + ac), 0, -(best.y + ty * al + oy * (cw + ac)), white, u, v);
+        rb.quad(R(-4, 1.15, 0, 0), R(-4, -1.15, 1, 0), R(4, -1.15, 1, 1), R(4, 1.15, 0, 1));
+      }
       world.stopsInfo.push({ ...s, at: [px, py], dir: [dx, dy], out: [ox, oy] });
     });
     scene.add(sb.mesh(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })));
+    if (rb.count) {
+      const rt = canvasTexture(256, 512, g => {
+        g.fillStyle = '#d9b23a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 64px Arial, sans-serif';
+        [['STOP', 128], ['BUS', 384]].forEach(([t, y]) => { g.save(); g.translate(128, y); g.scale(1.25, 3.3); g.fillText(t, 0, 4); g.restore(); });
+        g.fillRect(4, 0, 10, 512); g.fillRect(242, 0, 10, 512);
+      }, false);
+      const m = rb.mesh(new THREE.MeshStandardMaterial({ map: rt, transparent: true, depthWrite: false, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 }));
+      m.position.y = 0.03; scene.add(m);
+    }
   }
 
   // ------------------------------------------------------------ finish: draw and make solid

@@ -123,7 +123,7 @@ export function addDisc(b, x, y, r, h, c, seg = 10) {
 }
 
 // Walls of a polygon from y0 to y1. uScale: metres per texture tile along the wall; vScale: metres per tile up it.
-export function addWalls(b, pts, y0, y1, c, uScale = 1, vScale = 1, vOffset = 0) {
+export function addWalls(b, pts, y0, y1, c, uScale = 1, vScale = 1, vOffset = 0, uUnit = 1) {
   const ccw = polyArea(pts) > 0;
   const ring = ccw ? pts : [...pts].reverse();
   let run = 0;
@@ -133,7 +133,7 @@ export function addWalls(b, pts, y0, y1, c, uScale = 1, vScale = 1, vOffset = 0)
     if (len < 0.05) continue;
     // whole number of bays per wall so windows never get cut in half
     const bays = Math.max(1, Math.round(len / uScale));
-    const u0 = Math.round(run), u1 = u0 + bays; run = u1;
+    const u0 = Math.round(run) * uUnit, u1 = u0 + bays * uUnit; run += bays;
     const v0 = vOffset, v1 = vOffset + (y1 - y0) / vScale;
     const a = b.vert(p[0], y0, -p[1], c, u0, v0), bb = b.vert(q[0], y0, -q[1], c, u1, v0);
     const cc = b.vert(q[0], y1, -q[1], c, u1, v1), d = b.vert(p[0], y1, -p[1], c, u0, v1);
