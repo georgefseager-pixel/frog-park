@@ -1,5 +1,6 @@
 // Secrets: things tucked away round Ealing (and in the shops) that you only find by poking about. Some hand out power-ups (buffs.js).
 // The list shows every secret, with a hint for the ones still to find.
+import * as Mdl from './models.js';
 import * as THREE from 'three';
 import { Builder, C, canvasTexture } from './geo.js';
 import { sfx } from './sfx.js';
@@ -92,13 +93,8 @@ export function createSecrets({ scene, RAPIER, physics, world, life, player, rae
     const r = roofs[0];
     if (r) {
       const body = new Builder(), wool = C('#e9e4d8'), dark = C('#3a3430'), horn = C('#8a7a5c');
-      body.blob(0, 0.62, 0, 0.26, 0.24, 0.46, wool, 10, 6);
-      for (const [lx, lz] of [[-0.14, -0.3], [0.14, -0.3], [-0.14, 0.3], [0.14, 0.3]]) { body.box(lx, 0.25, lz, 0.08, 0.5, 0.08, wool); body.box(lx, 0.03, lz, 0.09, 0.06, 0.09, dark); }
-      body.box(0, 0.78, -0.48, 0.04, 0.16, 0.04, wool);      // tail
-      const head = new Builder();
-      head.blob(0, 0, 0.12, 0.12, 0.13, 0.2, wool, 9, 5); head.box(0, -0.06, 0.3, 0.13, 0.1, 0.1, C('#d9d2c4'));
-      head.box(0, -0.17, 0.22, 0.03, 0.12, 0.03, C('#cfc7b6'));      // beard
-      for (const s of [-1, 1]) { head.box(s * 0.06, 0.15, 0.02, 0.035, 0.18, 0.035, horn, 0); head.box(s * 0.13, 0.03, 0.06, 0.1, 0.03, 0.05, wool); head.box(s * 0.055, 0.04, 0.24, 0.025, 0.03, 0.01, C('#d6a72b')); head.box(s * 0.055, 0.04, 0.25, 0.012, 0.02, 0.005, dark); }
+      Mdl.goatBody(body);
+      const head = new Builder(); Mdl.goatHead(head);
       const g = new THREE.Group(), bm = body.mesh(mat), hm = head.mesh(mat); bm.castShadow = hm.castShadow = true;
       hm.position.set(0, 0.86, 0.42); g.add(bm, hm); g.position.set(r.x, r.h, -r.y); scene.add(g);
       const goat = { g, hm, yaw: 0, cool: 0, butt: 0, baa: 0, wx: r.x, wy: r.y, t: 0 };
@@ -213,11 +209,10 @@ export function createSecrets({ scene, RAPIER, physics, world, life, player, rae
     const s = spotNear(-90, 30);
     if (s) {
       sec.where.film = s; const [x, y] = s, b = new Builder(), blk = C('#1c1c1c'), steel = C('#9aa0a6');
-      for (let k = 0; k < 3; k++) { const a = k * 2.09; b.box(x - 3 + Math.cos(a) * 0.3, 0.7, -y + Math.sin(a) * 0.3, 0.04, 1.4, 0.04, blk, a); }
-      b.box(x - 3, 1.5, -y, 0.5, 0.35, 0.3, blk); b.cyl(x - 2.7, 1.5, -y, 0.1, 0.12, 0.22, C('#333'), 10); b.cyl(x - 3, 1.78, -y - 0.05, 0.16, 0.16, 0.06, blk, 10); b.cyl(x - 3, 1.78, -y + 0.1, 0.16, 0.16, 0.06, blk, 10);
-      b.box(x - 3.6, 0.45, -y - 1.2, 0.5, 0.05, 0.45, C('#2b2b2b')); for (const sx of [-0.22, 0.22]) b.box(x - 3.6 + sx, 0.22, -y - 1.2, 0.03, 0.45, 0.45, C('#6b4a2e')); b.box(x - 3.6, 0.8, -y - 1.42, 0.5, 0.3, 0.03, C('#2b2b2b'));     // director's chair
-      b.box(x + 1.6, 1.1, -y + 1.6, 0.04, 2.2, 0.04, steel); b.box(x + 1.6, 2.2, -y + 1.6, 0.9, 0.9, 0.06, C('#f8f4e0'), 0.8);     // a reflector on a stand
-      b.box(x - 1.5, 2.3, -y - 1, 2.4, 0.04, 0.04, steel); b.cyl(x - 0.35, 2.2, -y - 1, 0.06, 0.06, 0.3, C('#555'), 8);           // boom mic
+      b.place(x - 3, 0, -y, Math.PI / 2); Mdl.filmCamera(b); b.unplace();                  // camera on the mark
+      b.place(x - 3.6, 0, -y - 1.2, Math.PI); Mdl.directorsChair(b); b.unplace();
+      b.place(x + 1.6, 0, -y + 1.6, 0.8); for (let k = 0; k < 3; k++) { const a = k * 2.09; b.rod([0, 1.6, 0], [Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5], 0.02, steel, 6); } b.rod([0, 1.6, 0], [0, 2.0, 0], 0.025, steel, 6); b.geo(new THREE.CircleGeometry(0.55, 20), C('#f8f4e0'), 0, 2.45, -0.02); b.geo(new THREE.CircleGeometry(0.55, 20), C('#d8c87a'), 0, 2.45, -0.03, 0, Math.PI, 0); b.torus(0, 2.45, -0.025, 0.55, 0.02, C('#333'), 0, 0, 0, 24, 4); b.unplace();     // a reflector on a stand
+      b.rod([x - 2.8, 1.2, -y - 1.6], [x - 0.4, 2.4, -y - 1], 0.02, steel, 6); b.rod([x - 0.4, 2.4, -y - 1], [x - 0.4, 2.2, -y - 1], 0.008, C('#111'), 4); b.rod([x - 0.4, 2.2, -y - 1.15], [x - 0.4, 2.2, -y - 0.85], 0.07, C('#6d6a62'), 10);           // boom mic
       for (const [dx, dz, r] of [[0, 0, 0.785], [0, 0, -0.785]]) b.box(x + dx, 0.015, -y + dz, 0.9, 0.02, 0.1, C('#f2c14e'), r);    // the mark
       add(b, 0, 0, 0);
       const sign = signMesh('QUIET ON SET', '#111111', '#f2c14e', 1.2, 0.35); sign.position.set(x - 3.6, 1.3, -y - 1.44); scene.add(sign);
@@ -240,10 +235,7 @@ export function createSecrets({ scene, RAPIER, physics, world, life, player, rae
     const s = spotNear(-60, 110);
     if (s) {
       sec.where.van = s; const [x, y] = s, ry = 0.3, b = new Builder(), cream = C('#f7f3ea'), pink = C('#f28cb1'), blue = C('#7fc3e8');
-      b.box(0, 1.25, 0, 2.0, 1.9, 4.8, cream); b.box(0, 0.65, 0, 2.02, 0.25, 4.82, pink); b.box(0, 2.0, 0, 2.02, 0.12, 4.82, blue); b.box(0, 0.95, 2.2, 1.9, 1.2, 0.8, cream);
-      b.box(0, 1.6, 2.62, 1.6, 0.55, 0.02, C('#3c5a6e')); b.box(1.01, 1.55, -0.2, 0.02, 0.8, 1.6, C('#2b2b2b')); b.box(1.15, 1.12, -0.2, 0.3, 0.05, 1.6, C('#d8d8d8'));   // windscreen, serving hatch, counter
-      for (const [sx, sz] of [[-0.9, 1.6], [0.9, 1.6], [-0.9, -1.5], [0.9, -1.5]]) b.blob(sx, 0.36, sz, 0.13, 0.36, 0.36, C('#1c1c1c'), 10, 6);
-      b.cyl(0, 2.3, -0.6, 0.02, 0.32, 0.8, C('#d9a043'), 10); b.blob(0, 3.15, -0.6, 0.36, 0.3, 0.36, C('#fff9ee'), 10, 6); b.box(0.12, 3.4, -0.55, 0.06, 0.28, 0.06, C('#6b3a1e'), 0.3);   // the giant 99 on the roof
+      Mdl.iceCreamVan(b);
       add(b, x, 0, -y, ry);
       fixedBox(x, 1.25, -y, 2.0, 2.5, 4.8, ry);
       const sign = signMesh('Mr Whippy 99s', '#f28cb1', '#ffffff', 1.6, 0.3); sign.position.set(x + Math.cos(ry) * 1.03 + Math.sin(ry) * -0.2, 1.95, -y - Math.sin(ry) * 1.03 + Math.cos(ry) * -0.2); sign.rotation.y = ry + Math.PI / 2; scene.add(sign);
@@ -343,7 +335,7 @@ export function createSecrets({ scene, RAPIER, physics, world, life, player, rae
   {
     const s = spotNear(-150, 110);
     if (s) {
-      const hop = life.addProp('hopper', b => { b.blob(0, 0, 0, 0.34, 0.32, 0.34, C('#ff7f1f'), 12, 8); for (const sx of [-0.1, 0.1]) b.blob(sx, 0.36, 0.18, 0.04, 0.12, 0.04, C('#ff7f1f'), 6, 3); b.box(0, 0.05, 0.33, 0.2, 0.1, 0.02, C('#2b2b2b')); }, RAPIER.ColliderDesc.ball(0.34), s[0], s[1], 0.35, 0, { density: 3, restitution: 0.9, points: 5, name: 'space hopper' });
+      const hop = life.addProp('hopper', b => Mdl.spaceHopper(b), RAPIER.ColliderDesc.ball(0.34), s[0], s[1], 0.35, 0, { density: 3, restitution: 0.9, points: 5, name: 'space hopper' });
       let cool = 0;
       sec.where.hopper = s;
       tick.push(dt => { cool -= dt; const t = hop.body.translation(); if (cool <= 0 && player.pos.distanceTo(t) < 0.85) { cool = 35; sfx('boing'); buffs.give('bouncy'); sec.found('hopper'); } });
