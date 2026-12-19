@@ -17,7 +17,7 @@ const BUSES = [
   ['297', 'Willesden', true, 'sn'], ['E9', 'Yeading', true, 'ew'],
 ];
 
-export function createLife(scene, RAPIER, physics, world, hud) {
+export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
   const data = world.data, [X0, X1, Y0, Y1] = data.bounds;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const life = { chaos: 0, onChaos: null, onEvent: null, props: [], people: [], vehicles: [] };
@@ -184,6 +184,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     for (let tries = 0; tries < 4 && Math.hypot(start.p[0] + 60, start.p[1] + 40) > 110; tries++) start = walkNodes[Math.floor(rnd() * walkNodes.length)];
     const coat = C(o.coat || COAT[i % COAT.length]), skin = C(SKIN[i % SKIN.length]), hair = C(['#2b1d14', '#111', '#7a5a3a', '#bfbfbf', '#a0522d'][i % 5]);
     const tall = 0.92 + rnd() * 0.16;
+    if (kit && kit.ready) return addFigure(i, o, start, tall);
     const b = new Builder();
     b.box(0, 0.32, 0, 0.5, 0.75, 0.3, coat);                                  // torso
     b.blob(0, 0.9, 0, 0.17, 0.19, 0.18, skin, 8, 5);                          // head
@@ -203,6 +204,18 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(sx, (o.base || 0) + 0.86 * tall, -sy));
     physics.createCollider(RAPIER.ColliderDesc.capsule(0.55 * tall, 0.27 * tall).setDensity(55).setRestitution(0.3).setFriction(0.8), body);
     const p = { g, legs, body, tall, bag, cup, kind: o.kind || 'walker', home: o.home || null, face: o.face || 0, from: start, to: start.next[Math.floor(rnd() * start.next.length)], t: 0, side: (rnd() - 0.5) * 1.6, speed: 1.1 + rnd() * 0.7, phase: rnd() * 6,
+      base: o.base || 0, state: o.home ? 'stand' : 'walk', standT: Infinity, timer: 0, cool: rnd() * 10, x: sx, y: sy, yaw: o.face || 0, gx: 0, gy: 0, gspeed: 0, then: null, moving: false };
+    life.people.push(p);
+    return p;
+  }
+  // the proper people: a Meshy body each, dressed differently (see people.js)
+  function addFigure(i, o, start, tall) {
+    const fig = kit.make({ kind: o.kind, coat: o.coat, rnd });
+    const g = new THREE.Group(); fig.root.position.y = -0.86; g.add(fig.root); g.scale.setScalar(tall); scene.add(g);
+    const sx = o.home ? o.home[0] : start.p[0], sy = o.home ? o.home[1] : start.p[1];
+    const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(sx, (o.base || 0) + 0.86 * tall, -sy));
+    physics.createCollider(RAPIER.ColliderDesc.capsule(0.55 * tall, 0.27 * tall).setDensity(55).setRestitution(0.3).setFriction(0.8), body);
+    const p = { g, fig, legs: null, body, tall, bag: fig.acc.bag, cup: fig.acc.cup, kind: o.kind || 'walker', home: o.home || null, face: o.face || 0, from: start, to: start.next[Math.floor(rnd() * start.next.length)], t: 0, side: (rnd() - 0.5) * 1.6, speed: 1.1 + rnd() * 0.7, phase: rnd() * 6,
       base: o.base || 0, state: o.home ? 'stand' : 'walk', standT: Infinity, timer: 0, cool: rnd() * 10, x: sx, y: sy, yaw: o.face || 0, gx: 0, gy: 0, gspeed: 0, then: null, moving: false };
     life.people.push(p);
     return p;
@@ -249,9 +262,14 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   function knock(p, vx, vy, vz, byRae) {
     if (p.state === 'down') return;
     p.state = 'down'; p.timer = 0; p.chasing = false;
-    p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    p.body.setLinvel({ x: vx, y: vy, z: vz }, true);
-    p.body.setAngvel({ x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 8 }, true);
+    const spin = { x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 8 };
+    if (p.fig && !p.g.visible) p.fig.pose(0, false);
+    if (p.fig && kit.ragdoll(p.fig, { x: vx, y: vy, z: vz }, spin)) p.body.setEnabled(false);       // floppy
+    else {
+      p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      p.body.setLinvel({ x: vx, y: vy, z: vz }, true);
+      p.body.setAngvel(spin, true);
+    }
     const lines = p.kind === 'queue' ? QUEUE : p.kind === 'busker' ? ['Everyone\'s a critic.'] : p.kind === 'warden' ? ['Right, that\'s IT.', 'Assaulting an officer!'] : SHOUTS;
     shout(p.g.position, lines[Math.floor(Math.random() * lines.length)]);
     const t = p.body.translation();
@@ -469,7 +487,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
           const ph = bx.mesh(mat); g.add(ph); g.visible = false; scene.add(g);
           const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -80 - trainCars.length * 8, 0));
           physics.createCollider(RAPIER.ColliderDesc.cuboid(1.4, 1.75, CAR / 2 - 0.1).setTranslation(0, 2.2, 0).setRestitution(0.55).setFriction(0.8), body);
-          const car = { m: g, ph, body, t, flip: i % 2 === 1, vel: t.vel, train: true, pos: g.position };
+          const car = { m: g, ph, body, t, flip: i % 2 === 1, vel: t.vel, train: true, pos: g.position, dir: new THREE.Vector3(0, 0, 1), L: CAR - 0.4, W: 2.8, base: TRENCH, cur: 0 };
           t.cars.push(car); trainCars.push(car);
         }
         trains.push(t); return t;
@@ -479,10 +497,12 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       mk(join(10, 15), -1, { n: 6, max: 17, stopX: 62, wait: 22 });          // westbound, platform 3
       const f1 = mk(join(12, 16), 1, { n: 4, max: 33, wait: 14 }), f2 = join(11, 17);      // the fast one: there on one track, back on the other
       f1.alt = { pts: f2, acc: pathLen(f2) }; f1.alt.len = f1.alt.acc[f1.alt.acc.length - 1];
-      life.loadModel('models/train.glb', CAR, true, model => { for (const c of trainCars) { const m = model.clone(true); if (c.flip) m.rotation.y = Math.PI; m.position.y = 0.25; c.m.remove(c.ph); c.m.add(m); } });
+      life.loadModel('models/train.glb', CAR, true, model => {
+        for (const [x, y, r, h, flip] of world.parkedCars || []) { const m = model.clone(true); m.position.set(x, h, -y); m.rotation.y = Math.atan2(Math.cos(r), -Math.sin(r)) + (flip ? Math.PI : 0); scene.add(m); }      // stabled trains in the Underground platforms
+        for (const c of trainCars) { const m = model.clone(true); if (c.flip) m.rotation.y = Math.PI; m.position.y = 0.25; c.m.remove(c.ph); c.m.add(m); } });
     }
   }
-  life.trains = trains;
+  life.trains = trains; life.trainCars = trainCars;
   for (const c of trainCars) byHandle.set(c.body.handle, c);
   function along(pts, acc, s, out) {
     let i = 0; while (i < acc.length - 2 && acc[i + 1] < s) i++;
@@ -617,6 +637,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         along(t.pts, t.acc, sc, o);
         const yaw = Math.atan2(o.dx * t.dir, -o.dy * t.dir);
         c.m.visible = true; c.m.position.set(o.x, TRENCH, -o.y); c.m.rotation.y = yaw;
+        c.dir.set(Math.sin(yaw), 0, Math.cos(yaw)); c.cur = t.v;
         c.body.setNextKinematicTranslation(c.m.position); c.body.setNextKinematicRotation(q4.setFromAxisAngle(UP, yaw));
         if (i === 0) {
           t.dirv.set(o.dx * t.dir, 0, -o.dy * t.dir); t.vel.copy(t.dirv).multiplyScalar(t.v);
@@ -638,16 +659,23 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       if (p.hidden) continue;
       if (p.state === 'down') {
         p.timer += dt;
-        const t = p.body.translation(), r = p.body.rotation();
-        p.g.position.set(t.x, t.y, t.z); p.g.quaternion.set(r.x, r.y, r.z, r.w);
+        const rag = p.fig && p.fig.rag;
+        let t, speed;
+        if (rag) { t = kit.ragAt(p.fig); speed = kit.ragSpeed(p.fig); p.g.position.set(t.x, t.y, t.z); if (p.g.visible) kit.syncRagdoll(p.fig); }
+        else {
+          t = p.body.translation(); const r = p.body.rotation(), v = p.body.linvel(); speed = Math.hypot(v.x, v.y, v.z);
+          p.g.position.set(t.x, t.y, t.z); p.g.quaternion.set(r.x, r.y, r.z, r.w);
+          if (p.fig) p.fig.pose(0, false, 1, time + pi);       // no ragdoll free: flail
+        }
         p.x = t.x; p.y = -t.z;
-        const v = p.body.linvel();
-        if ((p.timer > 5 && Math.hypot(v.x, v.y, v.z) < 0.6) || p.timer > 12 || t.y < TRENCH - 3) {
+        if ((p.timer > 5 && speed < 0.6) || p.timer > 12 || t.y < TRENCH - 3 || t.y < p.base - 8) {
           // dust off and carry on
           const lost = t.y < -1 || world.inCutting(p.x, p.y) || world.inBuilding(p.x, p.y);
           if (lost) { const n = p.home ? { p: p.home } : walkNodes[Math.floor(Math.random() * walkNodes.length)]; p.x = n.p[0]; p.y = n.p[1]; }
+          if (rag) { kit.unragdoll(p.fig); p.body.setEnabled(true); p.g.quaternion.identity(); }
           p.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
           p.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+          p.body.setTranslation({ x: p.x, y: p.base + 0.86 * p.tall, z: -p.y }, true);
           p.g.rotation.set(0, p.yaw, 0);
           if (p.chaseAfter) { p.chasing = true; p.state = 'go'; p.then = 'rejoin'; } else rejoin(p);
         }
@@ -684,12 +712,24 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         if (p.timer > p.standT) { p.watch = false; rejoin(p); }
         if (p.kind === 'busker' && !far && tick % 150 === pi % 150) shout(p.g.position, ['♪ ♫', '♫ Wonderwall ♪', '♪'][tick % 3], true);
       }
+      // step round cars and buses rather than through them
+      if (moving || p.state !== 'stand') for (const v of life.vehicles) {
+        if (Math.abs(v.pos.x - p.x) > 8 || Math.abs(v.pos.z + p.y) > 8 || p.base > 1) continue;
+        const rx = p.x - v.pos.x, rz = -p.y - v.pos.z; let f = rx * v.dir.x + rz * v.dir.z, s = rx * -v.dir.z + rz * v.dir.x;
+        const ef = v.L / 2 + 0.4, es = v.W / 2 + 0.4;
+        if (Math.abs(f) < ef && Math.abs(s) < es) {
+          if (ef - Math.abs(f) < es - Math.abs(s)) f = Math.sign(f || 1) * ef; else s = Math.sign(s || 1) * es;
+          p.x = v.pos.x + f * v.dir.x - s * v.dir.z; p.y = -(v.pos.z + f * v.dir.z + s * v.dir.x);
+        }
+      }
       let dy2 = (p.want ?? p.yaw) - p.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); p.yaw += dy2 * Math.min(1, 8 * dt);
       if (far) { if (tick % 30 === 0) p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y }); continue; }
       if (moving) p.phase += dt * p.pace * 5.5;
       const sw = moving ? Math.sin(p.phase) : 0;
-      p.g.position.set(p.x, (p.base || 0) + 0.86 * p.tall + Math.abs(sw) * 0.03, -p.y); p.g.rotation.set(0, p.yaw, 0);
-      p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6;
+      const dist2 = dxp * dxp + dyp * dyp;
+      p.g.position.set(p.x, (p.base || 0) + 0.86 * p.tall + (p.fig ? 0 : Math.abs(sw) * 0.03), -p.y); p.g.rotation.set(0, p.yaw, 0);
+      if (p.fig) { p.fig.mesh.castShadow = dist2 < 1600; if (dist2 < 3600) p.fig.pose(p.phase, moving, p.state === 'go' && p.gspeed > 3 && !p.chasing ? 1 : p.watch ? 2 : 0, time + pi); }
+      else { p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6; }
       p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y });
       // bowled over by Rae?
       const dist = Math.hypot(dxp, dyp), dh = player.pos.y - (p.base || 0) - 0.86 * p.tall;

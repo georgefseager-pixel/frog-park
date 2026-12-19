@@ -13,7 +13,7 @@ const TODO = [
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['pints', 'Smash 6 pints in the Shanakee'], ['beans', 'Topple the beans in Sainsbury\'s'], ['bagging', 'Be an unexpected item in the bagging area'], ['domino', 'Domino the bookcases in Waterstones'],
-  ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
+  ['queue', 'Push in at the front of the Blank Street queue'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
 const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
@@ -105,13 +105,14 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   function hangOn(veh) {
     const rx = player.pos.x - veh.pos.x, rz = player.pos.z - veh.pos.z;
     let f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
-    if (Math.abs(f) / (veh.L / 2) > Math.abs(s) / (veh.W / 2)) { f = Math.sign(f) * (veh.L / 2 + 0.24); s = Math.max(-veh.W / 2 + 0.3, Math.min(veh.W / 2 - 0.3, s)); }
+    if (veh.train) { s = Math.sign(s || 1) * (veh.W / 2 + 0.22); f = Math.max(-veh.L / 2 + 1, Math.min(veh.L / 2 - 1, f)); }
+    else if (Math.abs(f) / (veh.L / 2) > Math.abs(s) / (veh.W / 2)) { f = Math.sign(f) * (veh.L / 2 + 0.24); s = Math.max(-veh.W / 2 + 0.3, Math.min(veh.W / 2 - 0.3, s)); }
     else { s = Math.sign(s) * (veh.W / 2 + 0.24); f = Math.max(-veh.L / 2 + 0.4, Math.min(veh.L / 2 - 0.4, f)); }
     held = { by: 'bus', veh, f, s, t: 0 };
     player.setMode('held'); sfx('pop');
     tip('hang', 'Tap to let go');
   }
-  function letGo(vel) { held = null; player.toss(vel, 5); sfx('boing', 0.3); }
+  function letGo(vel) { held = null; player.hang = null; player.toss(vel, 5); sfx('boing', 0.3); }
 
   // ------------------------------------------------------------ hat
   let hat = null;
@@ -268,9 +269,94 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   fun.riding = () => !!mount;
   const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, onTeleport: onRespawn });
   fun.inside = inside;
+  // ------------------------------------------------------------ cracked glass
+  // Fling Rae into a shop window hard enough and it cracks; hit the same place again and the crack spreads.
+  const crackTex = (() => {
+    const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 4; k++) {
+      const ox = (k % 2) * 256 + 128, oy = Math.floor(k / 2) * 256 + 128, rays = 9 + k * 2, pts = [];
+      g.save(); g.beginPath(); g.rect(ox - 128, oy - 128, 256, 256); g.clip();
+      const line = (w, col, path) => { g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); path(); g.stroke(); };
+      for (let i = 0; i < rays; i++) {
+        let a = i / rays * Math.PI * 2 + (rnd() - 0.5) * 0.5, r = 4, x = ox, y = oy; const ray = [[x, y]];
+        const end = 70 + rnd() * 55;
+        while (r < end) { r += 8 + rnd() * 14; a += (rnd() - 0.5) * 0.35; x = ox + Math.cos(a) * r; y = oy + Math.sin(a) * r; ray.push([x, y]); }
+        pts.push(ray);
+      }
+      const draw = (w, col) => {
+        for (const ray of pts) line(w, col, () => { g.moveTo(ray[0][0], ray[0][1]); for (const p of ray) g.lineTo(p[0], p[1]); });
+        for (const ring of [0.3, 0.55, 0.8]) for (let i = 0; i < pts.length; i++) {      // the rings that join the rays up
+          const A = pts[i], Bq = pts[(i + 1) % pts.length]; if (rnd() < 0.35) continue;
+          const pa = A[Math.min(A.length - 1, Math.floor(A.length * ring))], pb = Bq[Math.min(Bq.length - 1, Math.floor(Bq.length * ring))];
+          line(w * 0.8, col, () => { g.moveTo(pa[0], pa[1]); g.quadraticCurveTo((pa[0] + pb[0]) / 2 + (rnd() - 0.5) * 8, (pa[1] + pb[1]) / 2 + (rnd() - 0.5) * 8, pb[0], pb[1]); });
+        }
+      };
+      const s0 = seed; draw(4, 'rgba(20,25,30,0.35)'); seed = s0; draw(1.6, 'rgba(255,255,255,0.95)');
+      const gr = g.createRadialGradient(ox, oy, 0, ox, oy, 26); gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(ox - 30, oy - 30, 60, 60);     // crushed glass where she hit
+      g.restore();
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  })();
+  const crackMat = new THREE.MeshBasicMaterial({ map: crackTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const cracks = [];
+  let crackCool = 0;
+  function crackGlass(hitSpeed) {
+    if (!world.glassAt || crackCool > 0) return;
+    const gy = player.pos.y - CENTRE + 0.4, gl = world.glassAt(player.pos.x, -player.pos.z, gy);
+    if (!gl) return;
+    // face the side she hit it from
+    let nx = gl.nx, ny = gl.ny, off = gl.off;
+    if ((player.pos.x - gl.x) * nx + (-player.pos.z - gl.y) * ny < 0) { nx = -nx; ny = -ny; off = 0.05; }
+    crackCool = 0.4;
+    const near = cracks.find(c => Math.hypot(c.x - gl.x, c.y - gl.y) < 0.9 && Math.abs(c.h - gy) < 0.9);
+    if (near) { near.size = Math.min(3.4, near.size * 1.35); near.m.scale.setScalar(near.size); }
+    else {
+      const k = cracks.length % 4, geo = new THREE.PlaneGeometry(1, 1), uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (k % 2) * 0.5 + uv.getX(i) * 0.5, 0.5 - Math.floor(k / 2) * 0.5 + uv.getY(i) * 0.5);
+      const m = new THREE.Mesh(geo, crackMat), size = Math.min(2.2, 0.9 + hitSpeed * 0.07);
+      m.position.set(gl.x + nx * off, Math.max(0.6, gy), -(gl.y + ny * off)); m.rotation.set(0, Math.atan2(nx, -ny), Math.random() * 6.3); m.scale.setScalar(size);
+      scene.add(m); cracks.push({ m, x: gl.x, y: gl.y, h: gy, size });
+      if (cracks.length > 40) { const old = cracks.shift(); scene.remove(old.m); old.m.geometry.dispose(); }
+    }
+    sfx('smash', Math.min(1, hitSpeed / 14)); sfx('thud', 0.6);
+    life.score(15, 'window'); life.scare(gl.x, gl.y, 9, 0.7); complete('crack');
+    if (Math.random() < 0.5) life.shout(new THREE.Vector3(gl.x + nx * 2, 2.2, -(gl.y + ny * 2)), ['My window!', 'That\'s plate glass, that!', 'Who\'s paying for that?!', 'We\'re closed!'][Math.floor(Math.random() * 4)]);
+  }
+  fun.cracks = cracks;
+
+  // ------------------------------------------------------------ carrots on the roofs
+  const carrots = [];
+  {
+    let got; try { got = new Set(JSON.parse(localStorage.getItem('rae-carrots') || '[]')); } catch { got = new Set(); }
+    const sp = world.spawn || [0, 0], pick = [];
+    // spread out over low roofs she can reach: start nearest the station, then keep taking the one furthest from the rest
+    const cand = (world.roofs || []).filter(r => r.h < 13 && Math.hypot(r.x - sp[0], r.y - sp[1]) < 170);
+    if (cand.length) pick.push(cand.reduce((a, b) => Math.hypot(a.x - sp[0], a.y - sp[1]) < Math.hypot(b.x - sp[0], b.y - sp[1]) ? a : b));
+    while (pick.length < 6 && pick.length < cand.length) pick.push(cand.reduce((a, b) => { const da = Math.min(...pick.map(q => Math.hypot(q.x - a.x, q.y - a.y))), db = Math.min(...pick.map(q => Math.hypot(q.x - b.x, q.y - b.y))); return da > db ? a : b; }));
+    const b = new Builder();
+    b.cyl(0, -0.3, 0, 0.02, 0.13, 0.55, C('#ff7a1a'), 10); for (let k = 0; k < 4; k++) b.box(Math.cos(k * 1.6) * 0.05, 0.33, Math.sin(k * 1.6) * 0.05, 0.05, 0.26, 0.05, C('#3fae2a'), k);
+    const geo = b.geometry(), cmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x552200 });
+    pick.forEach((r, i) => { const id = 'c' + r.id; const m = new THREE.Mesh(geo, cmat); m.position.set(r.x, r.h + 0.75, -r.y); m.rotation.z = 0.3; m.scale.setScalar(1.3); m.castShadow = true; m.visible = !got.has(id); scene.add(m); carrots.push({ m, id, r, got: got.has(id) }); });
+    fun.carrots = carrots;
+    fun.carrotUpdate = (dt) => {
+      for (const c of carrots) {
+        if (c.got) continue;
+        c.m.rotation.y += dt * 2; c.m.position.y = c.r.h + 0.75 + Math.sin(time * 2.5 + c.r.x) * 0.12;
+        if (Math.abs(player.pos.y - c.m.position.y) < 1.4 && Math.hypot(player.pos.x - c.m.position.x, player.pos.z - c.m.position.z) < 1.2) {
+          c.got = true; c.m.visible = false; got.add(c.id);
+          try { localStorage.setItem('rae-carrots', JSON.stringify([...got])); } catch { /* private mode */ }
+          const n = carrots.filter(q => q.got).length;
+          sfx('ding', 0.8); sfx('pop'); life.score(40, 'carrot'); toast(`🥕 Carrot ${n} of ${carrots.length}`);
+          if (n >= carrots.length) complete('carrots');
+        }
+      }
+    };
+  }
   fun.update = (dt, input) => {
     time += dt; tick++;
     inside.update(dt);
+    fun.carrotUpdate(dt);
     const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
 
     // sounds for what Rae herself is up to
@@ -292,6 +378,11 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
           if (!veh.bus) continue;
           const rx = px - veh.pos.x, rz = pz - veh.pos.z, f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
           if (Math.abs(f) < veh.L / 2 + 1 && Math.abs(s) < veh.W / 2 + 1 && player.pos.y < 2) { o = { label: 'HANG ON', veh }; break; }
+        }
+        if (!o) for (const veh of life.trainCars || []) {      // and trains: grab on at a door
+          if (!veh.m.visible || player.pos.y > veh.base + 3 || player.pos.y < veh.base) continue;
+          const rx = px - veh.pos.x, rz = pz - veh.pos.z, f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
+          if (Math.abs(f) < veh.L / 2 && Math.abs(s) < veh.W / 2 + 1.1) { o = { label: 'HANG ON', veh }; break; }
         }
       }
       if ((o && o.label) !== (offer && offer.label) || (o && o.prop) !== (offer && offer.prop)) setOffer(o); else offer = o;
@@ -331,19 +422,27 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
     fun.wantYaw = null;
     // held
+    if (!held) player.hang = null;
     if (held) {
-      if (player.mode !== 'held') held = null;
+      if (player.mode !== 'held') { held = null; player.hang = null; }
       else if (held.by === 'bus') {
         const veh = held.veh;
         held.t += dt;
-        v.set(veh.pos.x + veh.dir.x * held.f - veh.dir.z * held.s, 1.25 + Math.sin(time * 9) * 0.03, veh.pos.z + veh.dir.z * held.f + veh.dir.x * held.s);
+        const sp = veh.train ? veh.cur : veh.vel.length();
+        if (veh.train && !veh.m.visible) { player.hang = null; letGo(v2.set(0, 4, 0)); }
+        else {
+        v.set(veh.pos.x + veh.dir.x * held.f - veh.dir.z * held.s, (veh.train ? veh.base + 2.15 : 1.25) + Math.sin(time * 9) * 0.03 * (1 + sp * 0.1), veh.pos.z + veh.dir.z * held.f + veh.dir.x * held.s);
         player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         player.yaw = Math.atan2(veh.pos.x - v.x, veh.pos.z - v.z);
         player.body.setRotation(q.setFromAxisAngle(UP, player.yaw), true);
         fun.wantYaw = Math.atan2(veh.pos.x - v.x, veh.pos.z - v.z) + 0.5 * Math.sign(held.f || 1);      // camera outside the bus, a bit to one side
-        if (held.t > 3) complete('hang');
+        if (held.t > 3 && !veh.train) complete('hang');
         if (tick % 60 === 0) life.score(3, 'hanging on');
+        // for the pose (rae.js): how fast, and which way the wind blows her legs
+        player.hang = sp; player.hangTrail = -Math.sign(held.s) * Math.sign(veh.vel.dot(veh.dir) || 1) * (veh.train ? 1 : 1);
+        if (veh.train && sp > 5) { fun.trainHang = (fun.trainHang || 0) + dt; if (fun.trainHang > 1) complete('trainhang'); }
         if (input.released) letGo(v2.copy(veh.vel).addScaledVector(UP, 6.5).add(v.set(-veh.dir.z * held.s, 0, veh.dir.x * held.s).normalize().multiplyScalar(2)));
+        }
       }
     }
 
@@ -483,6 +582,8 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
 
     if (world.church && player.pos.y > 11 && Math.hypot(world.church[0] - px, world.church[1] + pz) < 34) complete('church');
     if (life.chaos >= 1000) complete('chaos');
+    crackCool -= dt;
+    { const hs = Math.hypot(player.vel.x, player.vel.z); if ((flying || player.mode === 'getup') && fun.lastHs > 6 && hs < fun.lastHs * 0.45) crackGlass(fun.lastHs); fun.lastHs = hs; }
     lastSpeed = speed; lastVy = player.vel.y;
   };
   return fun;

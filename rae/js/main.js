@@ -5,6 +5,7 @@ import { createInput } from './input.js';
 import { createWorld } from './world.js';
 import { buildEaling } from './ealing.js';
 import { createLife } from './life.js';
+import { createPeopleKit } from './people.js';
 import { createPlayer, TUNE } from './player.js';
 import { createFun } from './fun.js';
 import './sfx.js';
@@ -48,7 +49,8 @@ async function start() {
   else {
     const data = await (await fetch('data/ealing.json')).json();
     world = buildEaling(scene, RAPIER, physics, data);
-    life = createLife(scene, RAPIER, physics, world, hud);
+    const peopleKit = createPeopleKit(RAPIER, physics); await peopleKit.load();
+    life = createLife(scene, RAPIER, physics, world, hud, peopleKit);
     scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh) { o.receiveShadow = true; } });
   }
   const rae = await Rae.load('models/rae.glb', 0.7);
