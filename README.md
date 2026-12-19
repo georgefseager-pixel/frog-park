@@ -192,13 +192,16 @@ beginning (fresh litter, quotas reset).
 - `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
 
-## Rae Rabbit and the Very Big Sword (prototype)
-A cutesy top-down room-crawler in `sword/`, made for phones. The folder is self-contained (its own copy of
+## Rae Rabbit vs the Frogs (prototype)
+A cutesy top-down room-crawler in `sword/`, made for phones: Rae and her very big sword against a frog army. The folder is self-contained (its own copy of
 three.js and the Rae model) and is published by copying it to the `gh-pages` branch. Open `sword/index.html` through the website
 (it needs to be served, not double-clicked).
 
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
-- The sword hurts whatever it touches. Enemies get cut in half.
+- The sword hurts whatever it touches. Frogs get sliced in half (flesh texture inside).
+- Art: Rae and two frog models made with Meshy from concept images made with OpenAI, all from the
+  prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The nine frog
+  enemies and three bosses are those two models recoloured and dressed up in code (`sword/js/frogs.js`).
 - Every floor is a random map of rooms with random enemies, two treasure rooms (gold doors) and a random
   boss (red door). Beat the boss, pick one of three items, and hop down the hole.
 - 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Model viewer for checking art: view.html?m=rae,grunt,brute&tilt=0 (tilt 62 = the game's camera) -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#ddd}</style></head><body>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+const q = new URLSearchParams(location.search), names = (q.get('m') || 'rae,grunt,brute').split(','), tilt = +(q.get('tilt') || 0) * Math.PI / 180, yaw = +(q.get('yaw') || 0) * Math.PI / 180;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xdddddd);
+s.add(new THREE.HemisphereLight(0xffffff, 0xbbbbbb, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(-2, 5, 4); s.add(d);
+const cam = new THREE.OrthographicCamera(-names.length * 0.7, names.length * 0.7, 0.75 * innerHeight / innerWidth * names.length * 1.4 / 1.5 + 0.2, -0.75 * innerHeight / innerWidth * names.length * 1.4 / 1.5 + 0.2, 0.1, 50);
+cam.position.set(0, 0.55 + Math.sin(tilt) * 10, Math.cos(tilt) * 10); cam.lookAt(0, 0.55, 0);
+window.info = {};
+for (const [i, n] of names.entries()) {
+  const g = (await new GLTFLoader().loadAsync('../models/' + n + '.glb')).scene;
+  const b = new THREE.Box3().setFromObject(g), k = 1.1 / (b.max.y - b.min.y);
+  g.scale.setScalar(k); g.position.set((i - (names.length - 1) / 2) * 1.4 - (b.min.x + b.max.x) / 2 * k, -b.min.y * k, -(b.min.z + b.max.z) / 2 * k);
+  g.rotation.y = yaw; s.add(g);
+  let tris = 0, tex = []; g.traverse(o => { if (o.isMesh) { tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; if (o.material.map) tex.push(o.material.map.image.width); } });
+  info[n] = { size: b.getSize(new THREE.Vector3()).toArray().map(v => +(v * k).toFixed(3)), tris, tex };
+}
+if (q.has('grid')) { // 0.1 grid through the centre of the first model, for measuring joints
+  const g = new THREE.GridHelper(2.2, 22, 0xff0000, 0x3366ff); g.rotation.x = Math.PI / 2; g.position.set((-(names.length - 1) / 2) * 1.4, 1.1, 0.6); g.renderOrder = 9; g.material.depthTest = false; g.material.transparent = true; g.material.opacity = 0.45; if (yaw) { g.rotation.set(Math.PI / 2, 0, 0); g.rotateZ(0); g.rotation.y = 0; } s.add(g); }
+r.render(s, cam); window.done = true;
+</script></body></html>

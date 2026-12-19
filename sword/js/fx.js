@@ -1,5 +1,6 @@
-// Juice: stuffing puffs, rings, lightning, enemies cut in half, sounds.
+// Juice: puffs, rings, lightning, frogs cut in half, sounds.
 import * as THREE from 'three';
+import { fleshInside } from './frogs.js';
 
 export function createFx(scene) {
   const fx = { shake: 0 };
@@ -39,28 +40,47 @@ export function createFx(scene) {
     temps.push({ m, t: 0, life: 0.16, step(k) { m.material.opacity = 1 - k; } });
   };
 
-  // Cut a creature's model in two along the sword. `visual` is taken over and thrown away afterwards.
-  fx.halves = (visual, cutAngle, cap, big) => {
-    const dir = new THREE.Vector3(Math.sin(cutAngle), 0, Math.cos(cutAngle));
-    const n = new THREE.Vector3(dir.z, 0, -dir.x);
+  // Cut a frog in two with a horizontal slice, as the sword is held flat. The bottom stays where it
+  // stood, flesh showing on top; the top is knocked off in direction `flyAngle` and flips over.
+  // `visual` is taken over and thrown away afterwards.
+  fx.halves = (visual, flyAngle, cap, big) => {
     const pos = visual.position.clone();
-    for (const s of [1, -1]) {
-      const h = new THREE.Group(); h.position.copy(pos);
-      const vis = s === 1 ? visual : visual.clone(true);
-      vis.position.set(0, 0, 0); h.add(vis);
-      const plane = new THREE.Plane();
-      const local = n.clone().multiplyScalar(s);
-      vis.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [plane]; o.material.side = THREE.DoubleSide; o.material.emissiveIntensity = 0; o.castShadow = false; } });
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(cap.r, 24), new THREE.MeshLambertMaterial({ color: cap.color, side: THREE.DoubleSide }));
-      disc.scale.y = cap.sy; disc.position.set(0, cap.y, 0); disc.position.addScaledVector(local, 0.005); disc.rotation.y = Math.atan2(n.x, n.z); h.add(disc);
+    const size = new THREE.Box3().setFromObject(visual).getSize(new THREE.Vector3());
+    const base = new THREE.Box3().setFromObject(visual).min.y;
+    const cutY = base + (cap.y - Math.max(0, base - pos.y)) * 0.95;   // about halfway up the frog
+    const topH = base + size.y - cutY;
+    const fly = new THREE.Vector3(Math.sin(flyAngle), 0, Math.cos(flyAngle));
+    const axis = new THREE.Vector3(fly.z, 0, -fly.x);                 // flips forward over this
+    const copies = [visual, visual.clone(true)];                       // copy before either half is changed
+    for (const top of [false, true]) {
+      // the outside is clipped away past the cut; looking into the cut you see the inside faces, painted as flesh
+      const h = new THREE.Group(); h.position.set(pos.x, cutY, pos.z);
+      const vis = copies[top ? 1 : 0]; vis.position.set(0, pos.y - cutY, 0); h.add(vis);
+      const plane = new THREE.Plane(), up = new THREE.Vector3(0, top ? 1 : -1, 0);
+      const meshes = []; vis.traverse(o => { if (o.isMesh) meshes.push(o); });
+      for (const o of meshes) {
+        o.material = o.material.clone(); o.material.clippingPlanes = [plane]; o.material.side = THREE.FrontSide; o.material.emissiveIntensity = 0; o.castShadow = false;
+        o.parent.add(fleshInside(o, plane));
+      }
       root.add(h);
-      const vel = local.clone().multiplyScalar(big ? 2.4 : 1.9).addScaledVector(dir, 0.8); let vy = big ? 3.5 : 2.6, roll = 0;
-      const set = () => plane.setFromNormalAndCoplanarPoint(v.copy(local).applyQuaternion(h.quaternion), h.position);
+      const set = () => plane.setFromNormalAndCoplanarPoint(v.copy(up).applyQuaternion(h.quaternion), h.position);
       set();
-      temps.push({ m: h, t: 0, life: big ? 2.6 : 1.7, step(k, dt) {
-        if (h.position.y > 0 || vy > 0) { vy -= 14 * dt; h.position.y = Math.max(0, h.position.y + vy * dt); h.position.addScaledVector(vel, dt); }
-        roll = Math.min(0.8, roll + dt * 4);
-        h.quaternion.setFromAxisAngle(dir, -s * roll);
+      const life = big ? 2.6 : 1.8;
+      if (!top) {
+        // the stump: a little wobble, then it shrinks away
+        temps.push({ m: h, t: 0, life, step(k) {
+          const w = Math.sin(k * 40) * Math.max(0, 0.12 - k * 0.4);
+          h.scale.set(1 + w, Math.max(0.001, k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1), 1 + w);
+          set();
+        } });
+        continue;
+      }
+      const vel = fly.clone().multiplyScalar(big ? 2.6 : 3.2); let vy = big ? 4 : 3.6, roll = 0;
+      const rest = topH + 0.02;   // it lands upside down, resting on its top
+      temps.push({ m: h, t: 0, life, step(k, dt) {
+        if (h.position.y > rest || vy > 0) { vy -= 14 * dt; h.position.y = Math.max(rest, h.position.y + vy * dt); h.position.addScaledVector(vel, dt); }
+        roll = Math.min(Math.PI, roll + dt * 7);
+        h.quaternion.setFromAxisAngle(axis, roll);
         if (k > 0.7) h.scale.setScalar(Math.max(0.001, 1 - (k - 0.7) / 0.3));
         set();
       } });
@@ -85,7 +105,7 @@ export function createFx(scene) {
     }
     fx.shake = Math.max(0, fx.shake - dt * 2.2);
   };
-  function kill(m) { root.remove(m); m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+  function kill(m) { root.remove(m); m.traverse(o => { if (o.isMesh) { if (!o.geometry.userData.shared) o.geometry.dispose(); o.material.dispose(); } }); }
   fx.clear = () => { for (const t of temps) kill(t.m); temps.length = 0; for (let i = 0; i < N; i++) { parts[i].life = 0; inst.setMatrixAt(i, m4.makeScale(0, 0, 0)); } inst.instanceMatrix.needsUpdate = true; };
 
   // ---- sound: tiny synth

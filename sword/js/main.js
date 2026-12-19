@@ -4,6 +4,8 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
+import { loadFrogs } from './frogs.js';
+import { COLOURS } from './enemies.js';
 
 const $ = id => document.getElementById(id);
 const TILT = (+new URLSearchParams(location.search).get('tilt') || 62) * Math.PI / 180;
@@ -54,8 +56,10 @@ async function start() {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
   const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(ground, hit); };
 
-  const rae = await Rae.load('models/rae.glb', 1.3);
+  const rae = await Rae.load('models/rae.glb', 1.05);
   rae.setCentreHeight(0);
+  $('loading').textContent = 'Waking the frogs…';
+  await loadFrogs(Object.values(COLOURS));
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
   const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
   window.G = game;

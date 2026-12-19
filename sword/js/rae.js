@@ -1,5 +1,5 @@
-// Rae Rabbit: a worn tan plush bunny in a black "EMOTIONAL + SUPPORT BEAR" T-shirt.
-// The model comes from Meshy (models/rae.glb). It is rigged here with a few bones so her
+// Rae Rabbit: a chunky soft-toy bunny in a black "EMOTIONAL" T-shirt (see art/STYLE.md).
+// The model comes from Meshy (models/rae.glb, made by art/make_art.py). It is rigged here with a few bones so her
 // ears, arms and legs can flop on their own.
 // Model space: feet at y = 0, about 1.1 tall, facing +Z.
 // (Started as a copy of the Rae feel prototype, with a sword-holding pose added.)
@@ -8,16 +8,18 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 // ---------------------------------------------------------------- skeleton
 
-// Joint positions measured on the Meshy model once it is scaled to 1.1 tall with feet at y = 0.
+// Joint positions measured on the Meshy model once it is scaled to 1.1 tall, feet at y = 0, centred.
 // "r" is roughly how fat the body part is: it decides which bone each bit of the mesh follows.
 const J = {
-  hips: [0, 0.36, -0.03], chest: [0, 0.7, -0.03],
-  neck: [0, 0.72, -0.02], headA: [0, 0.8, 0], headB: [0, 0.96, 0],
-  shoulder: [0.19, 0.67, -0.03], hand: [0.43, 0.49, -0.03],
-  hip: [0.115, 0.36, -0.03], foot: [0.13, 0.02, -0.03],
-  ear: [[0.13, 1.04, -0.07], [0.27, 0.99, -0.08], [0.355, 0.85, -0.08], [0.39, 0.69, -0.08]],
+  hips: [0, 0.22, 0], chest: [0, 0.45, 0],
+  neck: [0, 0.55, 0], headA: [0, 0.66, 0], headB: [0, 0.98, 0],
+  shoulder: [0.2, 0.47, 0], hand: [0.36, 0.36, 0.04],
+  hip: [0.11, 0.2, 0], foot: [0.17, 0.05, 0.03],
+  ear: [[0.17, 1.03, -0.04], [0.33, 0.92, -0.04], [0.42, 0.68, -0.04], [0.41, 0.41, -0.05]],
 };
-const HEAD_C = [0, 0.875, 0.01], HEAD_R = [0.165, 0.175, 0.19];
+export const HEAD = { top: 0.55, eyeY: 0.235, faceZ: 0.27, r: 0.27 };   // head-bone space, for hats and glasses
+export const BODY = { neckY: 0.33, chestY: 0.2, frontZ: 0.21, backZ: -0.21, r: 0.2 };   // torso-bone space
+const HEAD_C = [0, 0.83, 0], HEAD_R = [0.26, 0.26, 0.27];
 const vec = (a, sx = 1) => new THREE.Vector3(a[0] * sx, a[1], a[2]);
 
 function segDist(p, a, b) {
@@ -25,19 +27,60 @@ function segDist(p, a, b) {
   return _v3.copy(a).addScaledVector(ab, t).distanceTo(p);
 }
 
-// Give every vertex up to four bones to follow, by how close it is to each bone.
+// Which body part each vertex belongs to, measured along the surface rather than in a straight line,
+// so an ear tip hanging next to a hand still belongs to the ear.
+function surfaceParts(geo, segs) {
+  const pos = geo.attributes.position, n = pos.count, idx = geo.index;
+  // vertices split by UV seams share a position: join them
+  const key = new Map(), root = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 2e3) + ',' + Math.round(pos.getY(i) * 2e3) + ',' + Math.round(pos.getZ(i) * 2e3); if (!key.has(k)) key.set(k, i); root[i] = key.get(k); }
+  const adj = Array.from({ length: n }, () => []);
+  const P = i => _v4.fromBufferAttribute(pos, i);
+  const link = (a, b) => { a = root[a]; b = root[b]; if (a === b) return; const d = P(a).distanceTo(_v1.fromBufferAttribute(pos, b)); adj[a].push(b, d); adj[b].push(a, d); };
+  for (let t = 0; t < idx.count; t += 3) { const a = idx.getX(t), b = idx.getX(t + 1), c = idx.getX(t + 2); link(a, b); link(b, c); link(c, a); }
+  // seeds: the core of each part, close to its bone
+  const parts = [...new Set(segs.map(s => s.part))], dist = new Float32Array(n).fill(1e9), label = new Int16Array(n).fill(-1);
+  const heap = [];
+  const push = (d, i, l) => { heap.push([d, i, l]); let c = heap.length - 1; while (c) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top; };
+  const p = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    if (root[i] !== i) continue;
+    p.fromBufferAttribute(pos, i);
+    let best = -1, bd = 1e9;
+    for (const s of segs) { const d = segDist(p, s.a, s.b) / s.r; if (d < bd) { bd = d; best = s.part; } }
+    if (bd < 1.15) push(0, i, parts.indexOf(best));
+  }
+  while (heap.length) {
+    const [d, i, l] = pop();
+    if (label[i] !== -1) continue;
+    label[i] = l; dist[i] = d;
+    const a = adj[i];
+    for (let k = 0; k < a.length; k += 2) if (label[a[k]] === -1) push(d + a[k + 1], a[k], l);
+  }
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) out[i] = parts[label[root[i]]] ?? null;
+  return out;
+}
+
+// Give every vertex up to four bones to follow, by how close it is to each bone of its own body part
+// and of the parts next to it.
 function autoSkin(geo, segs, headIndex) {
   const pos = geo.attributes.position, n = pos.count;
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   const p = new THREE.Vector3(), w = new Float32Array(segs.length);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const part = surfaceParts(geo, segs);
+  const near = { earL: ['earL', 'head'], earR: ['earR', 'head'], head: ['head', 'torso', 'earL', 'earR'], torso: ['torso', 'head', 'armL', 'armR', 'legL', 'legR'], armL: ['armL', 'torso'], armR: ['armR', 'torso'], legL: ['legL', 'torso'], legR: ['legR', 'torso'] };
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(pos, i);
-    for (let k = 0; k < segs.length; k++) w[k] = Math.pow(segs[k].r / Math.max(0.008, segDist(p, segs[k].a, segs[k].b)), 5);
-    // anything inside the head belongs to the head
+    const ok = part[i] ? near[part[i]] : null;
+    for (let k = 0; k < segs.length; k++) w[k] = ok && !ok.includes(segs[k].part) ? 0 : Math.pow(segs[k].r / Math.max(0.008, segDist(p, segs[k].a, segs[k].b)), 5);
+    // anything inside the head belongs to the head (but ears stay ears)
     const e = Math.hypot((p.x - HEAD_C[0]) / HEAD_R[0], (p.y - HEAD_C[1]) / HEAD_R[1], (p.z - HEAD_C[2]) / HEAD_R[2]);
-    const keep = ss(0.9, 1.12, e);
+    const keep = part[i] && part[i].startsWith('ear') ? 1 : ss(0.9, 1.12, e);
     let sum = 0; for (let k = 0; k < w.length; k++) sum += w[k];
+    if (sum <= 0) { w.fill(0); w[segs.findIndex(s => s.bone === headIndex)] = 1; sum = 1; }
     for (let k = 0; k < w.length; k++) w[k] = w[k] / sum * keep + (segs[k].bone === headIndex ? 1 - keep : 0);
     // merge segments that share a bone, keep the four strongest
     const byBone = new Map();
@@ -89,7 +132,7 @@ export class Rae {
     const geo = src.geometry.clone();
     geo.computeBoundingBox();
     const bb = geo.boundingBox, k = 1.1 / (bb.max.y - bb.min.y);
-    geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, 0);
+    geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
     geo.scale(k, k, k);
 
     const bones = [], segs = [];
@@ -102,10 +145,10 @@ export class Rae {
     const hips = vec(J.hips), neck = vec(J.neck);
     const iTorso = bone(hips, this.squashG);
     this.torso = bones[iTorso];
-    segs.push({ bone: iTorso, a: hips, b: vec(J.chest), r: 0.2 });
+    segs.push({ bone: iTorso, part: 'torso', a: hips, b: vec(J.chest), r: 0.2 });
     const iHead = bone(neck, this.torso, hips);
     this.head = bones[iHead];
-    segs.push({ bone: iHead, a: vec(J.headA), b: vec(J.headB), r: 0.19 });
+    segs.push({ bone: iHead, part: 'head', a: vec(J.headA), b: vec(J.headB), r: 0.26 });
 
     for (const sx of [-1, 1]) {
       // ear: a chain of three bones
@@ -114,31 +157,31 @@ export class Rae {
       for (let i = 0; i < 3; i++) {
         const idx = bone(pts[i], i ? chain[i - 1] : this.head, i ? pts[i - 1] : neck);
         chain.push(bones[idx]);
-        segs.push({ bone: idx, a: pts[i], b: pts[i + 1], r: 0.06 });
+        segs.push({ bone: idx, part: sx < 0 ? 'earL' : 'earR', a: pts[i], b: pts[i + 1], r: 0.075 });
       }
       const bind = [0, 1, 2].map(i => pts[i + 1].clone().sub(pts[i]).normalize());
       // hanging shape: out past the cheek, then down
-      const rest = [new THREE.Vector3(sx * 0.8, -0.6, 0), new THREE.Vector3(sx * 0.3, -0.95, -0.05), new THREE.Vector3(sx * 0.12, -0.98, -0.08)].map(v => v.normalize());
+      const rest = [new THREE.Vector3(sx * 0.82, -0.57, -0.05), new THREE.Vector3(sx * 0.35, -0.94, -0.05), new THREE.Vector3(sx * 0.02, -1, -0.06)].map(v => v.normalize());
       const back = [new THREE.Vector3(sx * 0.55, 0.3, -0.8), new THREE.Vector3(sx * 0.3, 0.1, -0.95), new THREE.Vector3(sx * 0.1, -0.2, -0.97)].map(v => v.normalize());
-      this.ears.push({ root: chain[0], bones: chain, bind, rest, back, seg: pts[1].distanceTo(pts[0]), pts: null, prev: null });
+      this.ears.push({ root: chain[0], bones: chain, bind, rest, back, segs: [0, 1, 2].map(i => pts[i + 1].distanceTo(pts[i])), pts: null, prev: null });
     }
     for (const sx of [-1, 1]) {
       const a = vec(J.shoulder, sx), b = vec(J.hand, sx);
       const idx = bone(a, this.torso, hips);
-      segs.push({ bone: idx, a, b, r: 0.075 });
-      const rest = new THREE.Vector3(sx * 0.42, -0.9, 0.08).normalize();
+      segs.push({ bone: idx, part: sx < 0 ? 'armL' : 'armR', a, b, r: 0.08 });
+      const rest = new THREE.Vector3(sx * 0.75, -0.65, 0.12).normalize();
       this.limbs.push({ kind: 'arm', sx, pivot: bones[idx], bind: b.clone().sub(a).normalize(), L: a.distanceTo(b), rest, target: rest.clone(), pos: null, prev: null });
     }
     for (const sx of [-1, 1]) {
       const a = vec(J.hip, sx), b = vec(J.foot, sx);
       const idx = bone(a, this.squashG);
-      segs.push({ bone: idx, a, b, r: 0.11 });
+      segs.push({ bone: idx, part: sx < 0 ? 'legL' : 'legR', a, b, r: 0.1 });
       const rest = b.clone().sub(a).normalize();
       this.limbs.push({ kind: 'leg', sx, foot: b.clone().sub(a), pivot: bones[idx], bind: rest.clone(), L: a.distanceTo(b), rest, target: rest.clone(), pos: null, prev: null });
     }
 
     autoSkin(geo, segs, iHead);
-    const mat = new THREE.MeshStandardMaterial({ map: src.material.map, roughness: 1, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ map: src.material.map, roughness: 0.75, metalness: 0 });
     const mesh = this.mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.castShadow = true; mesh.frustumCulled = false;
     this.squashG.add(mesh);
@@ -195,7 +238,7 @@ export class Rae {
         const a = -sw * l.sx * 0.6 * run;
         tg.set(l.sx * (0.42 + 0.15 * run), -Math.cos(a), Math.sin(a) + 0.08);
         if (c > 0) tg.set(l.sx * (0.3 + 0.5 * c), -1 + 0.7 * c, -0.6 * c);   // arms wind back
-        if (s.hold) tg.set(l.sx * 0.1, -0.32 + Math.sin(t * 9 + l.sx) * 0.05 * run, 1);    // both hands on the sword
+        if (s.hold) tg.set(l.sx * 0.05, -0.15 + Math.sin(t * 9 + l.sx) * 0.05 * run, 1);    // both hands on the sword
       }
       tg.normalize();
     }
@@ -229,17 +272,16 @@ export class Rae {
     const hq = _q2;
     this.head.getWorldQuaternion(hq);
     this.ears.forEach((e, ei) => {
-      const Lw = e.seg * this.scale;
       e.root.getWorldPosition(jp);
       if (!e.pts) {
         e.pts = []; e.prev = [];
         const at = jp.clone();
-        for (let i = 0; i < 3; i++) { at.add(tw.copy(e.rest[i]).applyQuaternion(hq).multiplyScalar(Lw)); e.pts.push(at.clone()); e.prev.push(at.clone()); }
+        for (let i = 0; i < 3; i++) { at.add(tw.copy(e.rest[i]).applyQuaternion(hq).multiplyScalar(e.segs[i] * this.scale)); e.pts.push(at.clone()); e.prev.push(at.clone()); }
       }
-      if (twitch === ei) e.pts[2].addScaledVector(tw.set(0, 1, 0.4), Lw * 0.9);
+      if (twitch === ei) e.pts[2].addScaledVector(tw.set(0, 1, 0.4), e.segs[2] * this.scale * 0.9);
       const anchor = _v4.copy(jp);
       for (let i = 0; i < 3; i++) {
-        const p = e.pts[i], pr = e.prev[i];
+        const p = e.pts[i], pr = e.prev[i], Lw = e.segs[i] * this.scale;
         // quiver while charging
         const dir = tw.copy(e.rest[i]).lerp(e.back[i], c).normalize();
         if (c > 0) dir.x += Math.sin(t * 90 + i * 2 + ei) * 0.25 * shake;
