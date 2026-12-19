@@ -119,7 +119,26 @@ async function start() {
   addEventListener('resize', resize); resize();
 
   const clock = new THREE.Clock();
+  // keep it smooth on phones: drop the render resolution (then shadow detail) when frames run slow, raise it when there's headroom
+  const maxRatio = Math.min(devicePixelRatio, 2);
+  let ratio = maxRatio, perfT = 0, perfN = 0, perfLast = performance.now(), settled = 0;
+  const autoRes = !new URLSearchParams(location.search).has('fixedres');
+  function tunePerf() {
+    if (!autoRes) return;
+    const now = performance.now(), ms = now - perfLast; perfLast = now;
+    if (ms > 250 || document.hidden) return;      // a hitch or a background tab: ignore
+    perfT += ms; perfN++;
+    if (perfT < 2000) return;
+    const avg = perfT / perfN; perfT = 0; perfN = 0; settled++;
+    if (settled < 2) return;                                   // let loading finish first
+    let r = ratio;
+    if (avg > 25 && r > 0.75) r = Math.max(0.75, r - 0.25);
+    else if (avg < 14 && r < maxRatio) r = Math.min(maxRatio, r + 0.25);
+    if (avg > 25 && r === 0.75 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (r !== ratio) { ratio = r; renderer.setPixelRatio(ratio); resize(); }
+  }
   function frame() {
+    tunePerf();
     const dt = Math.min(clock.getDelta(), 1 / 25);
     input.update(dt);
 

@@ -34,6 +34,10 @@ function noise(dur, vol = 0.3, freq = 1200, kind = 'lowpass', at = 0) {
 }
 
 const SOUNDS = {
+  whoosh: p => { noise(0.5, 0.12 + 0.12 * p, 900, 'bandpass'); noise(0.35, 0.08 * p, 2400, 'bandpass', 0.08); },
+  step: p => noise(0.035, 0.05 * p, 700),
+  crunch: p => { noise(0.05, 0.08 * p, 2600, 'bandpass'); noise(0.03, 0.05 * p, 5000, 'highpass', 0.02); },
+  chirp: () => { const f = 3000 + Math.random() * 1500; for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) tone(f, f * 1.25, 0.06, 'sine', 0.05, i * 0.09); },
   zap: () => { tone(100, 96, 1.0, 'sawtooth', 0.2); tone(150, 140, 1.0, 'square', 0.06); for (let i = 0; i < 14; i++) noise(0.035, 0.26, 4500 + Math.random() * 3000, 'highpass', i * 0.065 + Math.random() * 0.03); noise(0.25, 0.3, 2200, 'bandpass', 0.95); },
   boing: p => { tone(170, 560 + 300 * p, 0.28, 'sine', 0.35); tone(340, 1100, 0.2, 'triangle', 0.08); },
   hop: () => tone(320, 520, 0.1, 'sine', 0.2),
@@ -70,4 +74,17 @@ export function sfx(name, p = 0.5, gap = 0.06) {
   if (last[name] && now - last[name] < gap) return;
   last[name] = now;
   SOUNDS[name](p);
+}
+
+// a low murmur of traffic and town, quieter and duller indoors
+let amb = null;
+export function ambience(level, muffled) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (!amb) {
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 400; g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(master); src.start(); amb = { f, g };
+  }
+  amb.g.gain.setTargetAtTime(0.05 * level, ctx.currentTime, 0.6);
+  amb.f.frequency.setTargetAtTime(muffled ? 170 : 420, ctx.currentTime, 0.4);
 }

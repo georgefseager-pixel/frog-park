@@ -72,7 +72,7 @@ export class Rae {
     this.limbs = [];
     this.ears = [];
     this.t = 0; this.phase = 0;
-    this.sq = 0; this.sqV = 0;
+    this.sq = 0; this.sqV = 0; this.stillT = 0; this.sit = 0;
     this.nextTwitch = 2;
     this._build(src);
     this.setCentreHeight(0.3);
@@ -159,7 +159,11 @@ export class Rae {
     const c = s.mode === 'charge' || riding ? s.charge : 0;
     const run = s.mode === 'walk' && s.grounded ? Math.min(1, s.speed / 3.2) : 0;
 
-    // squash and stretch spring
+    // left alone for a while, she flops down to sit, looks about, and now and then gives a little wave
+    this.stillT = s.mode === 'walk' && run < 0.03 && c === 0 && hang < 0 ? this.stillT + dt : 0;
+    this.sit += ((this.stillT > 5 ? 1 : 0) - this.sit) * Math.min(1, (this.stillT > 5 ? 5 : 12) * dt);
+    const sit = this.sit, legL = this.limbs.find(l => l.kind === 'leg').L, wave = sit > 0.9 && (this.stillT % 9) > 6.5 && (this.stillT % 9) < 8.2;
+    if (this.stillT > 5 && this.stillT - dt <= 5) this.kick(-2.5);      // a little bounce as she lands
     const sqTarget = -0.34 * c;
     this.sqV += (-(this.sq - sqTarget) * 260 - this.sqV * 15) * dt;
     this.sq = Math.max(-0.55, Math.min(0.6, this.sq + this.sqV * dt));
@@ -169,7 +173,7 @@ export class Rae {
     // charging: she shakes harder and harder
     const shake = c * c;
     const n1 = Math.sin(t * 83) + Math.sin(t * 131 + 1.3), n2 = Math.sin(t * 97 + 2) + Math.sin(t * 149);
-    this.squashG.position.set(n1 * 0.011 * shake, 0, n2 * 0.011 * shake);
+    this.squashG.position.set(n1 * 0.011 * shake, -sit * legL * 0.82, n2 * 0.011 * shake + sit * legL * 0.1);
     this.squashG.rotation.set(0, 0, n1 * 0.035 * shake);
 
     // hopping walk
@@ -177,11 +181,12 @@ export class Rae {
     const sw = Math.sin(this.phase), bob = Math.abs(sw);
     const breathe = Math.sin(t * 2.1) * 0.012 * (1 - run);
     this.torso.position.y = J.hips[1] + bob * 0.05 * run;
-    this.torso.rotation.set(0.2 * run + 0.22 * c, 0, sw * 0.08 * run);
+    this.torso.rotation.set(0.2 * run + 0.22 * c - 0.12 * sit, 0, sw * 0.08 * run);
     this.torso.scale.set(1, 1 + breathe, 1);
     const idleTilt = (1 - run) * (1 - c) * (loose ? 0 : 1);
     if (hang >= 0) { this.torso.rotation.set(-0.12 + Math.sin(t * 3.1) * 0.05, 0, (s.hangTrail || 0) * hang * 0.35 + Math.sin(t * 2.3) * 0.08); }
     this.head.rotation.set(-0.12 * run + 0.3 * c + Math.sin(t * 0.7) * 0.04 * idleTilt, Math.sin(t * 0.43) * 0.12 * idleTilt, Math.sin(t * 0.9 + 1) * 0.05 * idleTilt - sw * 0.05 * run);
+    if (sit > 0.01) { this.head.rotation.y += sit * Math.sin(t * 0.31) * 0.5; this.head.rotation.x += sit * (Math.sin(t * 0.53) * 0.12 - 0.05); }
 
     // limb targets (directions in the parent's frame)
     for (const l of this.limbs) {
@@ -191,12 +196,14 @@ export class Rae {
         tg.set(l.sx * 0.05, -Math.cos(a), Math.sin(a));
         if (c > 0) tg.set(l.sx * (0.04 + 0.3 * c), -1, 0.25 * c);
         if (hang >= 0) { const tr = (s.hangTrail || 0) * hang; tg.set(l.sx * 0.14 + tr * 0.9, -1 + hang * 0.35, -0.2 + Math.sin(t * (7 + hang * 6) + l.sx * 1.7) * (0.3 + 0.25 * hang)); }      // legs kick about in the wind
+        if (sit > 0.01) tg.lerp(_v4.set(l.sx * 0.22, -0.18, 1), sit);      // legs stuck out in front
         if (riding) { const k = Math.min(1, s.speed / 4), ph = t * (5 + s.speed) + (l.sx > 0 ? 0 : Math.PI); tg.set(l.sx * (0.5 + 0.15 * Math.sin(ph * 0.7)), -0.55 + 0.4 * Math.sin(ph) * k, 0.5 + 0.45 * Math.cos(ph) * k); }   // nowhere near the pedals: legs windmilling
       } else {
         const a = -sw * l.sx * 0.6 * run;
         tg.set(l.sx * (0.42 + 0.15 * run), -Math.cos(a), Math.sin(a) + 0.08);
         if (c > 0) tg.set(l.sx * (0.3 + 0.5 * c), -1 + 0.7 * c, -0.6 * c);   // arms wind back
         if (hang >= 0) tg.set(l.sx * 0.22 + Math.sin(t * 5 + l.sx) * 0.04, 1, 0.45);      // both arms up, gripping on
+        if (sit > 0.01) tg.lerp(wave && l.sx > 0 ? _v4.set(0.5 + Math.sin(t * 9) * 0.35, 0.9, 0.3) : _v4.set(l.sx * 0.75, -1, 0.15), sit);      // hands on the ground, or waving
         if (riding && c <= 0) tg.set(l.sx * 0.5, 0.35 + Math.sin(t * 17 + l.sx) * 0.05, 0.9);   // at full stretch for the handlebars
       }
       tg.normalize();
