@@ -263,6 +263,69 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
   world.station = { hall: station.p, gate: { at: g0, n: [-Math.sin(rot), Math.cos(rot)], half: (G1 - G0) / 2 + 1 }, kiosk: K, plat: PLAT, waiting };
 }
 
+// Generic shopfronts: the glass is not a flat picture. For each pixel of glass the shader works out where the line of sight
+// would land inside a small box-shaped room behind it (back wall with shelves, floor, ceiling, side walls), so the inside
+// shifts as you walk past, with a sky reflection that strengthens at a glancing angle.
+function shopfrontMaterial() {
+  const m = new THREE.MeshStandardMaterial({ map: shopfrontTexture(), roughness: 0.7 });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = mat3(modelMatrix) * normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWp; varying vec3 vWn;
+      float h1(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+      vec3 shopRoom(vec2 uv, vec3 base) {
+        vec2 f = vec2(fract(uv.x), uv.y);
+        vec4 win = vec4(0.047, 0.203, 0.656, 0.734), door = vec4(0.734, 0.25, 0.94, 0.72);
+        bool isWin = f.x > win.x && f.x < win.z && f.y > win.y && f.y < win.w;
+        bool isDoor = f.x > door.x && f.x < door.z && f.y > door.y && f.y < door.w;
+        if (!isWin && !isDoor) return base;
+        vec4 r = isWin ? win : door;
+        vec3 N = normalize(vWn), V = normalize(vWp - cameraPosition);
+        float facing = -dot(V, N);
+        if (facing <= 0.02) return base;
+        vec3 T0 = normalize(vec3(-N.z, 0.0, N.x));
+        vec3 Tr = dFdx(vWp) * dFdy(uv).y - dFdy(vWp) * dFdx(uv).y;
+        float sg = (dFdx(uv).x * dFdy(uv).y - dFdy(uv).x * dFdx(uv).y) * dot(Tr, T0) < 0.0 ? -1.0 : 1.0;
+        vec3 d = vec3(dot(V, T0) * sg, V.y, facing);
+        const vec3 R = vec3(4.2, 4.3, 3.4);
+        float bay = floor(uv.x) + floor(vWp.x * 0.07) * 13.0 + floor(vWp.z * 0.07) * 7.0;
+        vec3 p = vec3(f.x * R.x, f.y * R.y, 0.0);
+        vec3 tm = (step(0.0, d) * R - p) / (d + vec3(1e-5));
+        float t = min(min(tm.x, tm.y), tm.z);
+        vec3 hit = p + d * t, col;
+        vec3 tint = 0.55 + 0.45 * vec3(h1(vec3(bay, 1.0, 0.0)), h1(vec3(bay, 2.0, 0.0)), h1(vec3(bay, 3.0, 0.0)));
+        if (t == tm.z) {                                   // back wall: shelves of stock
+          float row = floor(hit.y * 2.1), cell = floor(hit.x * 4.0 + row * 0.5);
+          float board = step(0.9, fract(hit.y * 2.1));
+          vec3 stock = 0.35 + 0.65 * vec3(h1(vec3(cell, row, bay)), h1(vec3(cell, row, bay + 5.0)), h1(vec3(cell, row, bay + 9.0)));
+          float gap = step(0.12, fract(hit.x * 4.0 + row * 0.5)) * step(fract(hit.y * 2.1), 0.72);
+          col = mix(tint * 0.75, stock, gap * step(hit.y, 3.3));
+          col = mix(col, vec3(0.86, 0.84, 0.8), board);
+        } else if (t == tm.y) {
+          if (d.y < 0.0) { col = vec3(0.62, 0.52, 0.4) * (0.85 + 0.15 * step(0.5, fract(hit.x * 1.4))); }   // floorboards
+          else { float lamp = smoothstep(0.35, 0.2, abs(fract(hit.z * 0.9) - 0.5)) * step(0.3, fract(hit.x * 0.8)); col = mix(vec3(0.8, 0.8, 0.78), vec3(1.6, 1.5, 1.3), lamp); }
+        } else {
+          col = tint * 0.9 * (0.8 + 0.2 * step(0.5, fract(hit.y * 0.7)));                                    // side walls
+          float rack = step(0.4, fract(hit.z * 1.3)) * step(hit.y, 1.9) * step(0.5, hit.y);
+          col = mix(col, 0.3 + 0.7 * vec3(h1(vec3(floor(hit.z * 1.3), bay, 1.0)), h1(vec3(floor(hit.z * 1.3), bay, 2.0)), h1(vec3(floor(hit.z * 1.3), bay, 3.0))), rack * 0.8);
+        }
+        col = pow(col, vec3(2.4)) * mix(1.0, 0.45, hit.z / R.z) * (isDoor ? 0.7 : 1.0);
+        // the glass itself: shade under the fascia, sky reflection, a diagonal glint, then the frame
+        vec2 q = (f - r.xy) / (r.zw - r.xy);
+        col *= 0.55 + 0.45 * smoothstep(1.0, 0.82, q.y);
+        float fres = pow(1.0 - facing, 3.0);
+        col = mix(col, vec3(0.5, 0.66, 0.8), 0.06 + 0.6 * fres);
+        col += 0.035 * (1.0 - smoothstep(0.0, 0.06, abs(fract((f.x + f.y * 0.45) * 1.5 + vWp.x * 0.02) - 0.5) - 0.08));
+        vec2 px = vec2(R.x, R.y) * (r.zw - r.xy), e = min(q, 1.0 - q) * px;
+        float frame = step(min(e.x, e.y), 0.06);
+        if (isWin) frame = max(frame, step(abs(q.x - 0.5) * px.x, 0.035));
+        return mix(col, vec3(0.012, 0.014, 0.016), frame);
+      }`).replace('#include <opaque_fragment>', 'outgoingLight = shopRoom(vMapUv, outgoingLight);\n#include <opaque_fragment>');
+  };
+  return m;
+}
+
 function shopfrontTexture() {
   return canvasTexture(128, 128, (g, W, H) => {
     g.fillStyle = '#3b3f45'; g.fillRect(0, 0, W, H);
@@ -430,7 +493,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     const m = fb.mesh(new THREE.MeshStandardMaterial({ map: pal.startsWith('wrap:') ? imageTexture(`img/wrap_${pal.slice(5)}.webp`, true) : PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
     m.castShadow = true; scene.add(m);
   }
-  scene.add(shopB.mesh(new THREE.MeshStandardMaterial({ map: shopfrontTexture(), roughness: 0.7 })));
+  scene.add(shopB.mesh(shopfrontMaterial()));
   { const m = roofB.mesh(flatMat()); m.castShadow = true; scene.add(m); }
 
   // ------------------------------------------------------------ shop signs
