@@ -56,7 +56,7 @@ async function start() {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
   const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(ground, hit); };
 
-  const rae = await Rae.load('models/rae.glb', 1.05);
+  const rae = await Rae.load(`models/rae.glb?v=${window.GAME_VERSION}`, 1.05);
   rae.setCentreHeight(0);
   $('loading').textContent = 'Waking the frogs…';
   await loadFrogs(Object.values(COLOURS));
@@ -77,6 +77,7 @@ async function start() {
   $('closelist').addEventListener('click', () => { paused = false; $('list').style.display = 'none'; });
   addEventListener('pointerdown', () => fx.unlockAudio(), { once: true });
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
+  $('ver').textContent = 'version ' + window.GAME_VERSION;
   $('loading').style.display = 'none';
   if (q.has('auto')) begin();
 

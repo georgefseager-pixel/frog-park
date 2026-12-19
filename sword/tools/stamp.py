@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Stamp a new version into index.html so phones fetch fresh files after every publish.
+
+Browsers keep copies of the game's files for a while. Each publish gives every file a new
+address (file.js?v=VERSION) through the import map, and the models and textures too, so an
+old copy can't be used by mistake. Run before publishing:  python3 sword/tools/stamp.py
+"""
+import json, os, re, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+v = time.strftime('%Y%m%d-%H%M', time.gmtime())
+imports = {'three': f'./vendor/three.module.min.js?v={v}'}
+for d in ('js', 'vendor'):
+    for f in sorted(os.listdir(os.path.join(ROOT, d))):
+        if f.endswith('.js'): imports[f'./{d}/{f}'] = f'./{d}/{f}?v={v}'
+block = ('<!-- stamp: made by tools/stamp.py -->\n'
+         f'<script>window.GAME_VERSION = "{v}";</script>\n'
+         f'<script type="importmap">{json.dumps({"imports": imports}, indent=1)}</script>\n'
+         f'<script type="module" src="./js/main.js?v={v}"></script>\n'
+         '<!-- /stamp -->')
+p = os.path.join(ROOT, 'index.html')
+s = open(p).read()
+s, n = re.subn(r'<!-- stamp: .*?<!-- /stamp -->', lambda m: block, s, flags=re.S)
+assert n == 1, 'stamp markers not found in index.html'
+open(p, 'w').write(s)
+print('version', v)
