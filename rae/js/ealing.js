@@ -756,7 +756,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       const a = V(X0 - 60, Y0), b = V(X1 + 60, Y0), c = V(X1 + 60, Y1), d = V(X0 - 60, Y1); gb.quad(a, b, c, d);
       scene.add(gb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture('img/floor_ballast.jpg', true), vertexColors: true, roughness: 1 }))); }
     physics.createCollider(RAPIER.ColliderDesc.cuboid((X1 - X0) / 2 + 60, 1, (Y1 - Y0) / 2).setTranslation((X0 + X1) / 2, TRENCH - 1, -(Y0 + Y1) / 2).setFriction(0.9));
-    // each track: a bed of sleepers and clips, then real rails on top. The Underground lines (District, Central) also carry
+    // each track: a bed of sleepers and clips, then real rails on top, plus (game licence: on every line)
     // the two conductor rails: a rusty one down the middle and one outside on white pots. Both are live (see world.liveRails).
     const tb = new Builder(), rb = new Builder(), wc = C('#ffffff');
     const steelTop = C('#d3d6d8'), steelSide = C('#4b3a2e'), rustTop = C('#7a5a3e'), rustSide = C('#8f5a28'), pot = C('#e9e6dc');
@@ -766,7 +766,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     for (const r of data.rails) {
       addRibbon(tb, r.p, 3.2, TRENCH + 0.035, wc, false);
       for (const off of [-0.7175, 0.7175]) railLine(offsetLine(r.p, off), TRENCH + 0.2, 0.16, 0.075, steelTop, steelSide);
-      if (/district|central/i.test(r.n || '')) {
+      {                                                                                                // every line is live: more zaps
         railLine(r.p, TRENCH + 0.22, 0.13, 0.085, rustTop, rustSide);                                  // negative rail, centre
         const pos = offsetLine(r.p, 1.25); railLine(pos, TRENCH + 0.27, 0.12, 0.085, rustTop, rustSide);  // positive rail, outside
         for (let i = 0; i < pos.length - 1; i++) { const a = pos[i], b = pos[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 1.5; t < L; t += 3.2) rb.cyl(a[0] + (b[0] - a[0]) * t / L, TRENCH + 0.035, -(a[1] + (b[1] - a[1]) * t / L), 0.07, 0.06, 0.12, pot, 6); }
@@ -776,8 +776,23 @@ export function buildEaling(scene, RAPIER, physics, data) {
     { const t = imageTexture('img/track_bed.jpg', true); t.wrapS = THREE.ClampToEdgeWrapping; t.repeat.set(1, 1 / 0.65);
       scene.add(tb.mesh(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }))); }
     { const m = rb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.4 })); m.castShadow = true; scene.add(m); }
+    // platform faces: weathered concrete panels under a white coping, grimy at the foot, with the odd warning sign
+    const pw = new Builder();
+    { const t = canvasTexture(384, 128, (g, W, H) => {
+        g.fillStyle = '#8d8a83'; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 2600; i++) { const v = 110 + Math.random() * 60; g.fillStyle = `rgba(${v},${v - 2},${v - 6},0.35)`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+        const gr = g.createLinearGradient(0, H * 0.55, 0, H); gr.addColorStop(0, 'rgba(40,32,26,0)'); gr.addColorStop(1, 'rgba(40,32,26,0.75)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(50,45,40,0.7)'; for (let x = 0; x < W; x += 128) g.fillRect(x, 14, 2, H);
+        for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(70,50,30,0.35)'; g.fillRect(Math.random() * W, 16, 3, 20 + Math.random() * 60); }   // rust streaks
+        g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, 12); g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 12, W, 3);
+        g.fillStyle = '#f2c500'; g.fillRect(250, 36, 44, 38); g.fillStyle = '#111'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center';
+        g.fillText('DANGER', 272, 50); g.fillText('750V', 272, 62); g.fillText('DC', 272, 71);
+      });
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;
+      world._platWallMat = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95 }); }
     for (const p of data.platforms) {
-      addPoly(bed, p.p, PLAT, C(+p.ref <= 4 ? '#a17a6c' : '#8f8f8c'));     // red block paving on the main line side addWalls(bed, p.p, TRENCH, PLAT, C('#77756f'));
+      addPoly(bed, p.p, PLAT, C(+p.ref <= 4 ? '#a17a6c' : '#8f8f8c'));     // red block paving on the main line side
+      addWalls(pw, p.p, TRENCH, PLAT, white, 3, 1);                        // the platform face you see from the cutting
       addPoly(collide, p.p, PLAT, white); addWalls(collide, p.p, TRENCH, PLAT, white);
       const sgn = polyArea(p.p) > 0 ? 1 : -1;
       p.p.forEach((a, i) => {                                                                        // yellow line and tactile strip along the track edges
@@ -791,6 +806,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       });
     }
     scene.add(bed.mesh(flatMat()));
+    { const m = pw.mesh(world._platWallMat); m.receiveShadow = true; scene.add(m); }
   }
 
   // ------------------------------------------------------------ grass, roads, paths, markings

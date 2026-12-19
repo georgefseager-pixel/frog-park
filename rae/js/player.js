@@ -59,7 +59,7 @@ export function createPlayer(RAPIER, physics, rae) {
     if (p.mode === 'ride') out.addScaledVector(launchBase.set(p.vel.x, 0, p.vel.z), 0.6);
     return out;
   };
-  p.setMode = setMode;
+  p.setMode = setMode; p.collider = collider;
   p.mount = r => { p.ride = r; p.rideSpeed = Math.min(r.speed, p.speed); p.charge = 0; setMode('ride'); };
   p.dismount = () => { p.ride = null; p.charge = 0; if (p.mode === 'ride') setMode('walk'); };
   // thrown by something else (a crash, a dog)

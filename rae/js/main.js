@@ -9,6 +9,7 @@ import { createPeopleKit } from './people.js';
 import { createPlayer, TUNE } from './player.js';
 import { createFun } from './fun.js';
 import { createFx } from './fx.js';
+import { createBuffs } from './buffs.js';
 import './sfx.js';
 
 const GRAVITY = -20;
@@ -43,6 +44,23 @@ async function start() {
   scene.add(sun, sun.target);
 
   const physics = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
+  // The edge of the map: everything thickens into haze past the edges (fog by world position, on top of the usual distance fog),
+  // and a tall invisible fence a little way out stops her wandering off into it.
+  function edgeOfTheWorld([X0, X1, Y0, Y1]) {
+    const f = n => n.toFixed(1), cx = (X0 + X1) / 2, cz = -(Y0 + Y1) / 2, hx = (X1 - X0) / 2, hz = (Y1 - Y0) / 2;
+    const SC = THREE.ShaderChunk;
+    SC.fog_pars_vertex += '\n#ifdef USE_FOG\nvarying vec2 vEdgeXZ;\n#endif\n';
+    SC.fog_vertex += '\n#ifdef USE_FOG\nvEdgeXZ = (transpose(mat3(viewMatrix)) * (mvPosition.xyz - viewMatrix[3].xyz)).xz;\n#endif\n';
+    SC.fog_pars_fragment += '\n#ifdef USE_FOG\nvarying vec2 vEdgeXZ;\n#endif\n';
+    SC.fog_fragment = SC.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+      `{ vec2 eo = abs(vEdgeXZ - vec2(${f(cx)}, ${f(cz)})) - vec2(${f(hx)}, ${f(hz)}); fogFactor = max(fogFactor, smoothstep(-14.0, 26.0, max(eo.x, eo.y))); }
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`);
+    const M = 8, H = 80, T = 2;
+    for (const [x, z, sx, sz] of [[cx, -(Y1 + M + T), hx + M + 2 * T, T], [cx, -(Y0 - M - T), hx + M + 2 * T, T], [X0 - M - T, cz, T, hz + M + 2 * T], [X1 + M + T, cz, T, hz + M + 2 * T]])
+      physics.createCollider(RAPIER.ColliderDesc.cuboid(sx, H, sz).setTranslation(x, H - 8, z).setFriction(0));
+    edge = { X0: X0 - M, X1: X1 + M, Y0: Y0 - M, Y1: Y1 + M };
+  }
+  let edge = null;
   const hud = document.getElementById('hud');
   const yard = new URLSearchParams(location.search).has('yard');     // the old grey test yard
   let world, life = null;
@@ -53,6 +71,7 @@ async function start() {
     const peopleKit = createPeopleKit(RAPIER, physics); await peopleKit.load();
     life = createLife(scene, RAPIER, physics, world, hud, peopleKit);
     scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh) { o.receiveShadow = true; } });
+    edgeOfTheWorld(world.data.bounds);
   }
   const rae = await Rae.load('models/rae.glb', 0.7);
   scene.add(rae.group);
@@ -106,7 +125,8 @@ async function start() {
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
   const fx = createFx(scene, camera, renderer); if (life) life.fx = fx;
-  const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, onRespawn: () => { camReady = false; } }) : null;
+  const buffs = life ? createBuffs({ player, rae, life, hud, toast, fx, scene }) : null;
+  const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, buffs, onRespawn: () => { camReady = false; } }) : null;
   if (world.sealWalls) world.sealWalls();      // if nothing cut doorways into the buildings, still make their walls solid
 
   function resize() {
@@ -141,6 +161,7 @@ async function start() {
     tunePerf();
     const dt = Math.min(clock.getDelta(), 1 / 25);
     input.update(dt);
+    if (buffs) buffs.steer(input, dt);
 
     // dragging the aim thumb turns the view
     if (input.dragX) { camYaw -= input.dragX * 0.0052; sinceDrag = 0; } else sinceDrag += dt;
@@ -151,6 +172,7 @@ async function start() {
     player.sync();
     if (life) { life.update(dt, player, camera); fun.update(dt, input); } else world.update();
     rae.update(dt, player);
+    if (buffs) buffs.update(dt);
     input.setPower(player.mode === 'charge' || player.mode === 'ride' ? player.charge : 0);
 
     // camera drifts round behind her as she walks
@@ -167,16 +189,16 @@ async function start() {
       camYaw += d * Math.min(1, 2.2 * dt);
     }
     if (fun && fun.wantYaw != null) { let d = (fun.wantYaw - camYaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; camYaw += d * Math.min(1, 5 * dt); }
-    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.charge > 0 ? 1.1 * player.charge : 0) + (riding ? 1.3 + player.rideSpeed * 0.08 : 0) + (heldNow ? 2 : 0) - (fun && fun.inside.place ? 0.5 : 0);      // a little closer indoors
+    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.charge > 0 ? 1.1 * player.charge : 0) + (riding ? 1.3 + player.rideSpeed * 0.08 : 0) + (heldNow ? 2 : 0) - (fun && fun.inside.place ? 0.5 : 0) + (buffs ? buffs.camExtra() : 0);      // a little closer indoors
     camDist += (wantDist - camDist) * Math.min(1, 4 * dt);
-    look.copy(player.pos); look.y += 0.4 + (riding ? 0.7 : 0);
+    look.copy(player.pos); look.y += 0.4 + (riding ? 0.7 : 0) + (buffs ? Math.max(-0.2, buffs.camExtra() * 0.45) : 0);
     if (player.charge > 0) {   // look up and ahead so the arc is in view
       const c = player.charge;
       look.y += 0.55 * c;
     }
     if (!camReady) { camTarget.copy(look); }
     camTarget.lerp(look, Math.min(1, (flying || riding || heldNow ? 14 : 9) * dt));
-    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(-4.9, camTarget.y + 0.75 + camDist * 0.12 + (player.charge > 0 ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
+    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(player.pos.y < -8 ? -10.9 : -4.9, camTarget.y + 0.75 + camDist * 0.12 + (player.charge > 0 ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
     if (!camReady) { camera.position.copy(camPos); camReady = true; }
     // keep walls from getting between the camera and Rae
     v0.copy(camPos).sub(camTarget); const want = v0.length(); v0.divideScalar(want);
@@ -184,7 +206,7 @@ async function start() {
     const blocked = physics.castRay(camRay, want, true, undefined, undefined, undefined, player.body, c => c.parent() === null || c.parent().isFixed());
     if (blocked) { const tt = blocked.timeOfImpact ?? blocked.toi; camPos.copy(camTarget).addScaledVector(v0, Math.max(0.5, tt - 0.25)); }
     camera.position.sub(shook).lerp(camPos, Math.min(1, 16 * dt));
-    camera.lookAt(camTarget);
+    camera.lookAt(camTarget); if (buffs) camera.rotateZ(buffs.roll());
     fx.update(dt); shook.copy(fx.shakeOffset); camera.position.add(shook);      // shake on top, taken off again next frame
 
     if (life) {
@@ -195,10 +217,16 @@ async function start() {
         if (world.inPark(player.pos.x, -player.pos.z)) best = 'Haven Green';
         if (world.inMall) best = world.inMall(player.pos.x, -player.pos.z) || best;
         if (fun && fun.inside.place) best = fun.inside.place;
+        if (fun && fun.secrets.place) best = fun.secrets.place;
         if (best && best !== lastPlace) { lastPlace = best; placeEl.textContent = best.toUpperCase() + '  W5'; }
       }
+      // at the edge of the map
+      if (edge && player.mode !== 'held') { const x = player.pos.x, y = -player.pos.z, cx = Math.min(edge.X1 - 1, Math.max(edge.X0 + 1, x)), cy = Math.min(edge.Y1 - 1, Math.max(edge.Y0 + 1, y));
+        if (Math.hypot(cx - x, cy - y) > 2) { if (world.inBuilding(cx, cy)) { player.respawn(); camReady = false; } else { player.body.setTranslation({ x: cx, y: Math.max(player.pos.y, 0.6), z: -cy }, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true); } } }
+      if (edge && (player.pos.x < edge.X0 + 1.5 || player.pos.x > edge.X1 - 1.5 || -player.pos.z < edge.Y0 + 1.5 || -player.pos.z > edge.Y1 - 1.5) && toastTime <= 0 && Math.random() < 0.03)
+        toast(['Beyond here: Acton. Rae does not go to Acton.', 'Rae\'s Oyster card doesn\'t cover Zone 4', 'Here be Hanwell', 'Turn back, it\'s just fog and Ruislip'][Math.floor(Math.random() * 4)]);
       // fell onto the railway
-      inCut = player.pos.y < -4.8 ? inCut + dt : 0;      // down on the track itself; the platforms are fine
+      inCut = player.pos.y < -4.8 && player.pos.y > -8 ? inCut + dt : 0;      // down on the track itself; the platforms are fine
       if (inCut > 14) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); fun.event('gap'); }
       if (toastTime > 0) { toastTime -= dt; if (toastTime <= 0) toastEl.style.opacity = 0; }
     }
@@ -214,7 +242,7 @@ async function start() {
       let landed = false;
       for (let i = 0; i < DOTS; i++) {
         const t = (i + 1) * 0.065;
-        const x = player.pos.x + v0.x * t, y = player.pos.y + v0.y * t + 0.5 * GRAVITY * t * t, z = player.pos.z + v0.z * t;
+        const x = player.pos.x + v0.x * t, y = player.pos.y + v0.y * t + 0.5 * GRAVITY * player.body.gravityScale() * t * t, z = player.pos.z + v0.z * t;
         if (y < 0.05 && !landed) { landed = true; ring.position.set(x, 0.04, z); }
         m4.makeTranslation(x, landed ? -5 : y, z);
         arc.setMatrixAt(i, m4);
@@ -231,7 +259,7 @@ async function start() {
   }
 
   document.getElementById('loading').remove();
-  window.__rae = { fx, fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
+  window.__rae = { buffs, fx, fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, physics, RAPIER, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
 }
 
