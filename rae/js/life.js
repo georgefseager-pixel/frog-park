@@ -111,9 +111,9 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   for (const p of data.postboxes) if (free(p[0], p[1], 0)) postbox(p[0], p[1]);
   let bikes = 0;
   for (const p of data.bikes) {
-    if (bikes > 70 || !free(p[0], p[1], 0)) continue;
+    if (bikes > 48 || !free(p[0], p[1], 0)) continue;
     const n = Math.min(4, Math.max(1, Math.round(p[2] / 3))), rot = hash(p[0] + p[1]) * Math.PI;
-    for (let i = 0; i < n; i++) { bike(p[0] + Math.sin(rot) * i * 0.55, p[1] + Math.cos(rot) * i * 0.55, rot + (rnd() - 0.5) * 0.3, false); bikes++; }
+    for (let i = 0; i < n; i++) { bike(p[0] + Math.sin(rot) * i * 0.7, p[1] + Math.cos(rot) * i * 0.7, rot + (rnd() - 0.5) * 0.3, true).ride = 'lime'; bikes++; }
   }
   // Lime bikes: left in a heap wherever people felt like it
   const limeAt = (cx, cy, n) => { for (let i = 0; i < n; i++) { const x = cx + (rnd() - 0.5) * 2.5, y = cy + (rnd() - 0.5) * 2.5; if (free(x, y, 0)) bike(x, y, rnd() * 6, true).ride = 'lime'; } };
