@@ -75,6 +75,7 @@
   <p id="how"></p>
   <p>The frogs have taken over. Cut them in half. Clear rooms. Grab every item you find: they stack up in silly ways.</p>
   <button class="big" id="play">Play</button>
+  <p id="ver" style="font-size:11px;opacity:.45;margin:10px 0 0"></p>
 </div></div>
 <div id="over" class="screen"><div class="card">
   <h1>Out of stuffing!</h1>
@@ -87,7 +88,29 @@
   <button class="big" id="closelist">Back</button>
 </div></div>
 <div id="loading">Stuffing Rae…</div>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
-<script type="module" src="js/main.js"></script>
+<!-- stamp: made by tools/stamp.py -->
+<script>window.GAME_VERSION = "20261219-2218";</script>
+<script type="importmap">{
+ "imports": {
+  "three": "./vendor/three.module.min.js?v=20261219-2218",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261219-2218",
+  "./js/enemies.js": "./js/enemies.js?v=20261219-2218",
+  "./js/frogs.js": "./js/frogs.js?v=20261219-2218",
+  "./js/fx.js": "./js/fx.js?v=20261219-2218",
+  "./js/game.js": "./js/game.js?v=20261219-2218",
+  "./js/hud.js": "./js/hud.js?v=20261219-2218",
+  "./js/input.js": "./js/input.js?v=20261219-2218",
+  "./js/items.js": "./js/items.js?v=20261219-2218",
+  "./js/looks.js": "./js/looks.js?v=20261219-2218",
+  "./js/main.js": "./js/main.js?v=20261219-2218",
+  "./js/rae.js": "./js/rae.js?v=20261219-2218",
+  "./js/room.js": "./js/room.js?v=20261219-2218",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261219-2218",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261219-2218",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261219-2218"
+ }
+}</script>
+<script type="module" src="./js/main.js?v=20261219-2218"></script>
+<!-- /stamp -->
 </body>
 </html>

@@ -12,7 +12,7 @@ let flesh = null;
 export async function loadFrogs(colours) {
   const loader = new GLTFLoader();
   for (const kind of ['grunt', 'brute']) {
-    const gltf = await loader.loadAsync(`models/${kind}.glb`);
+    const gltf = await loader.loadAsync(`models/${kind}.glb?v=${window.GAME_VERSION}`);
     let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const geo = src.geometry.clone();
     geo.computeBoundingBox();
@@ -26,7 +26,7 @@ export async function loadFrogs(colours) {
     const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     MODELS[kind] = { geo, height: geo.boundingBox.max.y, pixels: g.getImageData(0, 0, c.width, c.height), normalMap: src.material.normalMap };
   }
-  flesh = await new THREE.TextureLoader().loadAsync('textures/flesh.jpg');
+  flesh = await new THREE.TextureLoader().loadAsync(`textures/flesh.jpg?v=${window.GAME_VERSION}`);
   flesh.colorSpace = THREE.SRGBColorSpace; flesh.wrapS = flesh.wrapT = THREE.RepeatWrapping;
   for (const kind in MODELS) for (const c of colours) texture(kind, c);
 }
