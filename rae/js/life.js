@@ -160,6 +160,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     if (bubbles.length > 6) { bubbles[0].el.remove(); bubbles.shift(); }
   }
   life.shout = shout;
+  life.addPerson = (i, o) => addPerson(i, o);
 
   // ------------------------------------------------------------ people
   // Walk along the real footways. Build a graph from the path lines.

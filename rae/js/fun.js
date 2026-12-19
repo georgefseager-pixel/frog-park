@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
 import { sfx } from './sfx.js';
+import { createInside } from './inside.js';
 
 const TODO = [
   ['bike', 'Ride a Lime bike'], ['bell', 'Ring your bell at someone'], ['trolley', 'Go for a spin in a trolley'],
@@ -11,6 +12,7 @@ const TODO = [
   ['church', 'Get up on the church'], ['warden', 'Flatten the warden'], ['jam', 'Cause a traffic jam'], ['alarm', 'Set off a car alarm'],
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
+  ['pints', 'Smash 6 pints in the Shanakee'], ['beans', 'Topple the beans in Sainsbury\'s'], ['bagging', 'Be an unexpected item in the bagging area'], ['domino', 'Domino the bookcases in Waterstones'],
   ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
@@ -264,8 +266,11 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   // ------------------------------------------------------------ every frame
   let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0, roofs = [], rideT = 0, wheelie = 0;
   fun.riding = () => !!mount;
+  const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, onTeleport: onRespawn });
+  fun.inside = inside;
   fun.update = (dt, input) => {
     time += dt; tick++;
+    inside.update(dt);
     const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
 
     // sounds for what Rae herself is up to
@@ -380,7 +385,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       veh.alarm = 6;
       if (veh.bus) { sfx('thud', 1); life.shout(veh.pos, 'Driver! A rabbit!'); life.score(15, 'bus'); }
       else {
-        if (!veh.lights) { const b = new Builder(); for (const x of [-0.8, 0.8]) for (const z of [-2.1, 2.1]) b.box(x, 0.75, z, 0.25, 0.14, 0.12, C('#ffb020')); veh.lights = new THREE.Mesh(b.geometry(), new THREE.MeshBasicMaterial({ color: 0xffb020 })); veh.m.add(veh.lights); }
+        if (!veh.lights) { const b = new Builder(); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * (veh.W / 2 - 0.36), 0.66, z * (veh.L / 2 - 0.15), 0.3, 0.1, 0.12, C('#ffb020')); veh.lights = new THREE.Mesh(b.geometry(), new THREE.MeshBasicMaterial({ color: 0xffb020 })); veh.m.add(veh.lights); }
         sfx('alarm'); life.shout(veh.pos, 'WEE-OO WEE-OO'); life.score(20, 'car alarm'); complete('alarm');
       }
     }
@@ -464,13 +469,14 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     // the warden
     if (warden) {
       wardenCool -= dt;
-      if (chase <= 0 && wardenCool <= 0 && life.chaos >= 250 && warden.state !== 'down' && Math.hypot(warden.x - px, warden.y + pz) < 70 && !held) {
+      if (chase <= 0 && wardenCool <= 0 && life.chaos >= 250 && warden.state !== 'down' && Math.hypot(warden.x - px, warden.y + pz) < 70 && !held && !inside.inside()) {
         chase = 24; nag = 0; warden.chasing = true; warden.state = 'go'; warden.gspeed = 4.1; warden.then = 'rejoin'; warden.timer = 0;
         sfx('whistle'); life.shout(warden.g.position, 'OI! YOU!'); toast('The warden has had enough');
       } else if (chase > 0) {
         chase -= dt; nag += dt;
         if (nag > 4) { nag = 0; sfx('whistle'); life.shout(warden.g.position, ['Stop that rabbit!', 'Come here!', 'That\'s a fixed penalty!'][Math.floor(Math.random() * 3)]); }
         if (warden.state === 'down') chase = 0;
+        else if (inside.inside()) { life.shout(warden.g.position, 'I know you\'re in there!'); endChase(); }
         else if (chase <= 0 || !warden.chasing) { life.shout(warden.g.position, 'I\'m too old for this.'); endChase(); }
       }
     }
