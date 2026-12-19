@@ -44,6 +44,12 @@ const SONGS = {
   graveyard: { name: 'Graveyard Shuffle', key: 69, scale: 'harm', bpm: 138, groove: 'spook', prog: [0, 5, 3, 4], pad: true,
     bass: 'r.o.r.o.r.o.f.t.', arp: '0.1.2.1.0.1.2.1.',
     lead: ['4 - 3 2 4 - 7 - 5 - 4 5 7 - 5 -', '3 - 5 - 7 - 8 7 6 - 4 - 6 - - .'] },
+  // Deck the Halls (traditional, public domain), with sleigh bells for hats
+  xmas: { name: 'Deck the Frogs', key: 65, scale: 'major', bpm: 132, groove: 'four', bells: true, pad: true,
+    prog: [0, 0, 4, 0, 0, 0, 4, 0, 4, 4, 0, 4, 0, 0, 4, 0],
+    bass: 'r.o.f.o.r.o.f.t.', arp: '0.1.2.1.0.1.2.1.',
+    lead: ['4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .', '4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .',
+           '1 - - 2 3 - 1 - 2 - - 3 4 - 1 -', '2 3 4 - 2 3 4 - 5 6 7 6 5 - 4 -', '4 - - 3 2 - 1 - 0 - 1 - 2 - 0 -', '1 2 3 1 2 - - 1 0 - -1 - 0 - - .'] },
   boss: { name: 'Big Frog', key: 64, scale: 'phryg', bpm: 152, groove: 'gallop', prog: [0, 1, 0, 6], boss: true,
     bass: 'r.r.r.r.o.r.r.r.', arp: '0.2.1.2.0.2.1.2.',
     lead: ['0 0 1 0 2 - 1 0 1 - 3 - 5 - 3 1', '7 - 6 - 7 - 9 - 8 - 6 - 3 - 1 -'] },
@@ -244,6 +250,19 @@ const Music = {
     g.gain.setValueAtTime(vol * 0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
     o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + 0.1);
   },
-  hat(t, open, v = 1) { this.hiss(t, open ? 0.16 : 0.035, (open ? 0.07 : 0.06) * v, 'highpass', 7500); },
+  hat(t, open, v = 1) {
+    if (this.song && this.song.bells) return this.jingle(t, open ? 0.22 : 0.08, v);
+    this.hiss(t, open ? 0.16 : 0.035, (open ? 0.07 : 0.06) * v, 'highpass', 7500);
+  },
+  // Sleigh bells: a shimmer of noise and two little metal pings, slightly out of tune with each other
+  jingle(t, dur, v) {
+    this.hiss(t, dur, 0.05 * v, 'bandpass', 9000);
+    const c = this.ctx;
+    for (const [f, d] of [[5270, 0], [6640, 0.012]]) {
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f * (1 + Math.random() * 0.01);
+      g.gain.setValueAtTime(0.012 * v, t + d); g.gain.exponentialRampToValueAtTime(0.0005, t + d + dur * 0.7);
+      o.connect(g); g.connect(this.bus); o.start(t + d); o.stop(t + d + dur);
+    }
+  },
   crash(t) { this.hiss(t, 1.3, 0.09, 'highpass', 4500); },
 };

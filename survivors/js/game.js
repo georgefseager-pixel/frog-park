@@ -371,6 +371,21 @@ function drawNight(p) {
   ctx.restore();
   World.drawGlows(ctx);
 }
+// Christmas Eve: snow falling over everything, in two layers (big near flakes drift past faster than small far ones).
+// Worked out from the time and where the bunny is, so there's nothing to keep track of.
+const FLAKES = Array.from({ length: 110 }, (_, i) => ({ x: (i * 0.618034) % 1, y: (i * 0.4142 + 0.3) % 1, near: i % 3 === 0, ph: i * 2.4 }));
+function drawSnow(p) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const t = G.time;
+  for (const f of FLAKES) {
+    const par = f.near ? 0.9 : 0.45, fall = f.near ? 46 : 24, sz = f.near ? 2.6 : 1.5;
+    const x = ((f.x * W + Math.sin(t * 0.9 + f.ph) * 14 - p.x * ZOOM * par) % W + W) % W;
+    const y = ((f.y * H + t * fall - p.y * ZOOM * par) % H + H) % H;
+    ctx.globalAlpha = f.near ? 0.85 : 0.6; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x, y, sz, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
 // Gecko, somewhere off the screen: a little arrow at the edge pointing his way
 function drawGeckoHint() {
   const e = G.enemies.find(o => o.def.shy && !o.dead); if (!e) return;
@@ -404,6 +419,7 @@ function draw() {
   Enemies.drawShots(ctx);
   FX.draw(ctx);
   if (G.stage.night) { drawNight(p); Pickups.drawGlow(ctx); }
+  if (G.stage.snow) drawSnow(p);
   drawYell();
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawScreenOverlay();

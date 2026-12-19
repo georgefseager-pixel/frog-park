@@ -106,8 +106,9 @@ is always kept clear. Rugs, mats and flower beds lie on the floor. The map is en
 | 🍳 **The Kitchen** | survive 5:00 in the Garden | Crumbs, Sprinkles, Teabag, Jammy, Princess | Big Muffin | Sprinkles swarms; rings of Crumbs | Peppermint, Mrs Teapot (fans of hot tea), Chef Frogbert (calls Crumbs) | kitchen table and chair, bar stool, high chair, cat bowl; rag rugs, spilled flour |
 | 🛁 **Bath Time** | survive 5:00 in the Kitchen | Duckle, Bubbles, Sponge, Mermiggle, Tilly | Sudsy | Duckle races; Bubbles rings | Captain Quack, Admiral Splash (fans of soap bubbles), Friggle Fraggle (calls Duckles) | clawfoot bath, bath stool, towel rail, laundry basket, rubber duck; bath mats, puddles |
 | 🪦 **The Graveyard** | survive 10:00 at Bath Time | Skelefrog, Boogle, Mumble, Fraggle Friggle, Frighead | Digby | Frighead then Boogle swarms; Skelefrogs rising all round you | Jack O'Hopper, Count Frogula (fans of bats), Zombiggle (raises Skelefrogs, and gets back up once) | stone crypt, stone bench, dead tree, lamp post, coffin; gravestones, celtic crosses, jack-o'-lanterns; dug graves, leaf piles, ground mist |
+| 🎄 **Christmas Eve** | survive 5:00 with any bunny | Snowfrog, Elfrog, Chriggle Chraggle, Gingerfrog, Prancer, Pressie | Nutcroaker | Elfrog then Prancer swarms ("Elves on the loose!", "Reindeer stampede!"); Chriggle Chraggle's carol singers all round you | Abominable Snowfrog, Bauble Belle (fans of baubles), Father Frogmas (calls Elfrogs) | giant Christmas tree, snowman, sleigh, gingerbread house, snowy bench, festive lamp post; presents, candy canes, snowball piles; snow angels, sledge tracks, holly, frozen puddles |
 
-**The Graveyard is the hardest stage** (`hard` in its `STAGES` entry): every frog has 35% more health and hits
+**The Graveyard is hard** (`hard` in its `STAGES` entry): every frog has 35% more health and hits
 25% harder, and 15% more of them turn up. It's night there (`night: true`): the edges of the screen are dark,
 with a pool of light round the bunny and warm glows round the lamp posts and pumpkins. Gems, hearts, buttons and
 everything else on the floor glow in the dark and sit on top of it, so they're never lost (`Pickups.drawGlow`), and a
@@ -116,6 +117,16 @@ Zombiggle (`revive` on the frog) fall into a heap the first time they're beaten 
 together a couple of seconds later with part of their health, unless you smash the heap first. Boogles (`ghost`)
 fade out now and then (gradually, with a wisp of mist, wavering while they're gone), and while they're faded your
 toys pass straight through them.
+
+**Christmas Eve is the hardest stage of all**: frogs have 80% more health, hit 50% harder and 30% more of them
+turn up, on top of its own frogs being tougher. In the autopilot balance test (`hurtsim`, invincible, circling,
+random level-up picks) it dealt 13% to 45% more damage than the Graveyard at every 3-minute mark (14,100 against
+12,500 over 15 minutes). It unlocks early (survive 5 minutes with any bunny) so it can be played at Christmas, but
+it's meant as a challenge. It's snowing (`snow: true`: flakes in three layers drift past the screen, drawn by
+`drawSnow` in `js/game.js`) on a snow floor with blue drifts, footprints and glitter. Chriggle Chraggle is back,
+singing carols from every side. **Snowfrogs** keep their distance and lob snowballs; **Pressies** burst open when
+beaten and three Elfrogs pop out ("Surprise!": `splitN` and `splitText` on the frog); **Gingerfrogs** crumble into
+Crumbs; **Prancers** skid along in sudden dashes; **Bauble Belle** throws fans of seven spinning baubles.
 
 **Gecko** (`gecko` in `ENEMIES`, `GECKO` in `js/data.js`) is a shy tie-dye frog who never fights. In about one run in
 four, at some point between 1:00 and 12:00, in any stage, he turns up just off the screen ("Psst... someone shy is
@@ -143,6 +154,7 @@ degrees in 8th notes, plus a drum groove (`SONGS` and `GROOVES`). Each has its o
 | Kitchen Funk | The Kitchen | D dorian, slow, swung funk |
 | Bubble Trouble | Bath Time | B♭ lydian, bubbly and dreamy |
 | Graveyard Shuffle | The Graveyard | A harmonic minor, spooky, with an organ pad |
+| Deck the Frogs | Christmas Eve | F major, *Deck the Halls* (traditional), with sleigh bells instead of hi-hats (`bells`) |
 | Big Frog | every boss | E phrygian, a galloping fast riff, moved into the stage's key |
 
 **It builds as the run goes on** (`MUSIC_LEVELS`): for the first 40 seconds just the bass, a heartbeat kick and a
@@ -194,7 +206,11 @@ Everything below is saved in the browser (localStorage), so it carries over from
 - **Secret bunnies.** Rosie and George are rare, big rewards (`secret: true` in `CHARACTERS`). Until they're
   found, their tabs read "🔒 ???", the Get Ready screen calls them "a secret bunny", and their other outfits'
   goals just say "Find this secret bunny first" so nothing gives their names away. Rosie appears when you fill
-  in every Frog Book page from the House, Garden, Kitchen and Bath Time; George when you've survived all 15 minutes in each of those four stages (the Graveyard and Gecko aren't needed for either).
+  in every Frog Book page from the House, Garden, Kitchen and Bath Time; George when you've survived all 15 minutes in each of those four stages (the Graveyard, Christmas Eve and Gecko aren't needed for either).
+- **Christmas outfits.** Every bunny has a Christmas outfit, and they're all earned at Christmas Eve (lifetime
+  stats `killsStage` and `bestStageAs`, keyed `stage:bunny`): Santa Rae for making 1,000 frogs vanish there (all
+  runs together); Elf Willow and Reindeer Flopsy for surviving 5 minutes there as Willow / Flopsy; Festive Rosie and
+  Christmas Jumper George for surviving 7:30 there as Rosie / George.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
   the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
   debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it
@@ -285,6 +301,7 @@ a small perk (`COSTUMES` in `js/data.js`):
 | Sleepy Rae | pale-blue pyjamas and a nightcap | Pillow Fight | +1 armor, +20 health | done |
 | Fairy Rae | sparkly wings, a tutu and a star wand | Wishing Stars | +10% damage | done |
 | Froggy Rae | a frog onesie, to blend in (it doesn't work) | Bubble Bath | +40% pickup range | done |
+| Santa Rae | red Santa suit with white fur trim, black belt, Santa hat | Ball of Wool | +25% shiny buttons | done |
 
 An outfit marked `soon: true` stays hidden until its sprite sheet exists. Each outfit is a PixelLab
 "state" of Rae's character (`create-character-state` with a written description of the new
@@ -292,6 +309,11 @@ clothes), so it is the same bunny in all 8 directions, then given the same templ
 (`template_action: walking`) facing south, south-east, east, north-east and north; the other
 three directions are mirrored. About $0.13 of PixelLab credit per outfit. All outfits are states of Rae's character
 `12c1fcf3-dbe5-442b-a6db-2c05cb13f7f8`, so they download together from that group.
+
+The Christmas outfits (seeds 301 to 305, one per bunny, each a state of that bunny's character with the same
+template walk) are `art/rae_xmas.png`, `willow_xmas.png`, `flopsy_xmas.png`, `rosie_xmas.png` and `george_xmas.png`,
+all from written descriptions. George's: *a chunky knitted green Christmas jumper with a big golden dog face (a
+golden retriever) knitted on the front and a white snowflake band, light blue jeans and white trainers*.
 
 ### Her art
 `art/rae.png` was made with PixelLab's API from a written description (not the photo):
@@ -330,6 +352,7 @@ differently (`CHARACTERS` in `js/data.js`):
 | Chef Willow | tall chef's hat, white jacket, a wooden spoon | Pom-Pom Parade | +25 health |
 | Detective Willow | deerstalker, tweed cape, magnifying glass | Button Blaster | +10% damage |
 | Super Willow | purple suit with a gold star, red cape, mask | Pillow Fight | +1 armor |
+| Elf Willow | green elf tunic, stripy tights, pointy hat with a bell | Pom-Pom Parade | 10% faster, +10% experience |
 
 ### Her art
 Made with PixelLab from a written description, not the photo: *a small, slender plush toy bunny,
@@ -365,6 +388,7 @@ nervous little thing that bites back (`CHARACTERS.flopsy` in `js/data.js`):
 | Princess Flopsy | a puffy pink ball gown and a tiny golden tiara | Wishing Stars | +10% damage |
 | Pirate Flopsy | a stripy top, red bandana and eyepatch | Paper Planes | +15% experience |
 | Snowy Flopsy | a chunky jumper, bobble hat, long scarf and mittens | Cuddle Zone | +1 armor |
+| Reindeer Flopsy | a reindeer onesie: felt antlers, red pompom nose, jingle bell collar | Pillow Fight | 12% faster, +10 health |
 
 Her art is made the same way as Willow's: a written description to `create-character-v3`
 (seed 7070), outfits as states of that character, the template walk. Sheets are `art/flopsy*.png`.
@@ -394,6 +418,7 @@ Every Rosie outfit starts with Smitten and changes how the hearts work (`love` o
 | Miss Rosie | lilac cardigan, pleated skirt, school lanyard | red | **School trip:** smitten frogs line up behind her and follow her everywhere, barging any frog in the way |
 | Cosplay Rosie | Maya Fey's spirit medium robes, magatama and hair bun | red | **Channelling:** when a smitten frog is defeated its spirit floats out (a ghostly heart) and charms the next frog |
 | Fancy Rosie | glitzy rose-gold sequinned party dress, sparkly necklace | glittery jewel | **Dazzling:** every heart bounces on to two more frogs, but charms are 25% shorter |
+| Festive Rosie | red velvet dress with white fur trim, holly hair clip, mistletoe | red | **Secret Santa:** when a charm wears off, the frog leaves her a present (🎁): a gem worth its experience, and a 1-in-4 chance of a shiny button |
 
 In autopilot tests over 5 minutes with only her starting weapon, every outfit beats Support Bear Rae's
 Cuddle Zone. Sleepy Rosie is the gentlest (she controls the crowd rather than killing it), and
@@ -449,6 +474,7 @@ Every George outfit starts with Spooked and changes how the moths work (`fear` o
 | Work George | navy suit and red tie like Friggle Fraggle's | **You're fired:** a spooked frog that runs off the screen is gone for good ("FIRED!"), leaving its gem just inside the edge (not elites) | |
 | Fancy George | big fluffy white jumper, brown chinos | **Moths love wool:** they circle him for a moment first, spooking any frog that comes close, then fly off | |
 | Super George | blue suit, red cape, red boots, a G on his chest | **Super strength:** spooked frogs are flung away like cannonballs (scared 20% less long), bowling over everything in their path and hitting harder while they fly | |
+| Christmas Jumper George | chunky green Christmas jumper with a big golden dog face, light blue jeans, white trainers | **Good boy:** the dog on his jumper barks ("WOOF!") at every frog he spooks, scaring up to 3 more frogs close by (barked-at frogs don't bark on) | |
 
 In 5-minute tests Comfy kills the least but heals the most, and Work and Superhero hit hardest.
 
@@ -512,6 +538,15 @@ smile, short stubby arms, short legs with big flat rounded feet*. Each has one m
 | **Jack O'Hopper** | orange, wearing a glowing jack-o'-lantern | Graveyard boss at 5:00; marches and charges |
 | **Count Frogula** | a pale vampire frog: widow's peak, fangs, red-lined cape, bow tie | Graveyard boss at 10:00; throws fans of bats |
 | **Zombiggle** | a stitched-up patchwork zombie frog in a torn purple suit | Graveyard final boss at 14:00; raises Skelefrogs, and won't stay down the first time |
+| **Snowfrog** | a snowman frog: white, carrot nose, red scarf, twig arms | Christmas Eve from the start; keeps its distance and lobs snowballs |
+| **Elfrog** | small, in a green elf outfit with a pointy jingle-bell hat | Christmas Eve from 0:30; tiny, fast and fragile; comes in swarms, out of Pressies and from Father Frogmas |
+| **Gingerfrog** | a gingerbread frog with icing trim and gumdrop buttons | Christmas Eve from 2:00; crumbles into Crumbs when beaten |
+| **Prancer** | a brown reindeer frog with antlers and a shiny red nose | Christmas Eve from 3:00; skids along in sudden dashes; stampedes across the screen |
+| **Pressie** | a frog in a wrapped red present with a gold bow | Christmas Eve from 4:00; tough; bursts open into three Elfrogs ("Surprise!") |
+| **Nutcroaker** | a nutcracker soldier frog: red tunic, tall black hat | Christmas Eve elite; shrugs off 20% of every hit; drops a treasure chest |
+| **Abominable Snowfrog** | a huge shaggy icy-blue snow beast frog with icicles | Christmas Eve boss at 5:00; marches and charges |
+| **Bauble Belle** | a fairy frog in a white and gold dress, crown, wings and wand | Christmas Eve boss at 10:00; throws fans of seven baubles |
+| **Father Frogmas** | a frog Father Christmas: red suit, white beard, sack of toys | Christmas Eve final boss at 14:00; calls in his Elfrogs |
 | **Gecko** | pastel tie-dye: mint, aqua and lavender, with purple feet and mouth | very rare, any stage; never fights, runs away, drops 60 shiny buttons |
 
 When a frog is defeated it bursts into fur-coloured fluff and white stuffing.
@@ -559,6 +594,15 @@ PixelLab character ids (Frighead is a single image):
 | Count Frogula | `477a5425-3c97-4fef-a991-26ea0e4a74fb` |
 | Zombiggle | `5ac89b27-2b34-4a5c-b3a1-350fca3a2fa7` |
 | Gecko | `f6792510-da1f-4907-8207-983f5d919e5e` |
+| Snowfrog | `b4a31997-d8dc-40b5-ab43-1b037e1f129a` |
+| Elfrog | `7c5eb641-1a87-4aba-9e4f-f54ba4b0f0dc` |
+| Gingerfrog | `9e52c946-97a8-410c-a4aa-5a3356a0e81d` |
+| Pressie | `bccf03ca-8e74-42d8-bbf8-27af5ac27e96` |
+| Prancer | `2dc34922-5a5f-4a6c-8359-83b4e6290d5c` |
+| Nutcroaker | `c8ff6b2f-bdb9-4fe5-a4ca-ac7cbf81368b` |
+| Abominable Snowfrog | `d1a58714-e0a5-461f-b4db-790f4d49e666` |
+| Bauble Belle | `c7c2bd73-084b-4226-8a0d-12c834571189` |
+| Father Frogmas | `db8e3cbe-aa85-4d6b-97e4-590b4ef1178d` |
  Sheet layout and sizes: `art` on each frog in `js/data.js`.
 
 ## Weapons

@@ -139,6 +139,8 @@ const COSTUMES = [
     look: 'Sparkly wings and a frilly tutu.', weapon: 'storm', bonus: { might: 0.1 }, perk: '+10% damage.' },
   { id: 'frog', name: 'Froggy Rae', short: 'Froggy', src: 'art/rae_frog.png',
     look: 'A frog onesie, to blend in with the enemy. It does not work.', weapon: 'pool', bonus: { magnet: 0.4 }, perk: '+40% pickup range (long frog tongue).' },
+  { id: 'rae_xmas', name: 'Santa Rae', short: 'Santa', src: 'art/rae_xmas.png',
+    look: 'A red Santa suit with white fur trim, a shiny black belt and a floppy Santa hat.', weapon: 'wool', bonus: { greed: 0.25 }, perk: '+25% shiny buttons (ho ho ho).' },
   // ---- Willow
   { id: 'w_doctor', char: 'willow', name: 'Dr Willow', short: 'Doctor', src: 'art/willow.png',
     look: "A crisp white lab coat. She's a doctor, she'll have you know.", weapon: 'plaster', bonus: { recovery: 0.2 }, perk: 'Heals 0.2/s.' },
@@ -156,6 +158,8 @@ const COSTUMES = [
     look: 'A deerstalker, a tweed cape and a magnifying glass.', weapon: 'bolt', bonus: { might: 0.1 }, perk: '+10% damage (she finds the weak spots).' },
   { id: 'w_hero', char: 'willow', name: 'Super Willow', short: 'Superhero', src: 'art/willow_hero.png',
     look: 'A purple suit with a gold star, a red cape and a mask.', weapon: 'slash', bonus: { armor: 1 }, perk: '+1 armor.' },
+  { id: 'w_xmas', char: 'willow', name: 'Elf Willow', short: 'Elf', src: 'art/willow_xmas.png',
+    look: "A green elf tunic, stripy tights and a pointy hat with a jingly bell. Santa's best helper.", weapon: 'orbit', bonus: { speed: 0.1, growth: 0.1 }, perk: '10% faster, +10% experience.' },
   // ---- Flopsy Flora
   { id: 'f_dress', char: 'flopsy', name: 'Flopsy Flora', short: 'Crochet', src: 'art/flopsy.png',
     look: 'Her handmade crochet dress: pink top, frilly blue skirt.', weapon: 'wool', bonus: { duration: 0.15 }, perk: 'Effects last 15% longer.' },
@@ -173,6 +177,8 @@ const COSTUMES = [
     look: 'A stripy top, a red bandana and an eyepatch.', weapon: 'axe', bonus: { growth: 0.15 }, perk: '+15% experience (treasure!).' },
   { id: 'f_winter', char: 'flopsy', name: 'Snowy Flopsy', short: 'Winter', src: 'art/flopsy_winter.png',
     look: 'A chunky jumper, a bobble hat, a long scarf and mittens.', weapon: 'aura', bonus: { armor: 1 }, perk: '+1 armor (very well padded).' },
+  { id: 'f_xmas', char: 'flopsy', name: 'Reindeer Flopsy', short: 'Reindeer', src: 'art/flopsy_xmas.png',
+    look: 'A cosy reindeer onesie with felt antlers, a red pompom nose and a jingle bell collar.', weapon: 'slash', bonus: { speed: 0.12, maxHp: 10 }, perk: '12% faster, +10 health (dashing through the snow).' },
   // ---- Rosie
   // Every Rosie outfit starts with Smitten; `love` is how her hearts work in it (see charmFrog in weapons.js).
   { id: 'r_tee', char: 'rosie', name: 'Rosie', short: 'Rosie', src: 'art/rosie.png', love: 'fight',
@@ -193,6 +199,9 @@ const COSTUMES = [
   { id: 'r_fancy', char: 'rosie', name: 'Fancy Rosie', short: 'Fancy', src: 'art/rosie_fancy.png', love: 'dazzle',
     look: 'A glitzy sequinned party dress and a sparkly necklace.', weapon: 'love', bonus: {},
     perk: 'Dazzling: every heart bounces on to two more frogs, but the charm fades a bit sooner.' },
+  { id: 'r_xmas', char: 'rosie', name: 'Festive Rosie', short: 'Festive', src: 'art/rosie_xmas.png', love: 'gift',
+    look: 'A red velvet dress with white fur trim, a holly clip in her hair and a sprig of mistletoe.', weapon: 'love', bonus: {},
+    perk: 'Secret Santa: when a charm wears off, the frog leaves her a present: a gem, and sometimes shiny buttons.' },
   // ---- George
   { id: 'g_moth', char: 'george', name: 'George', short: 'George', src: 'art/george.png',
     look: 'His moth jumper, light blue jeans, white trainers and his shaggy hair.', weapon: 'moth', bonus: { might: 0.1 }, fear: 'crash',
@@ -212,6 +221,9 @@ const COSTUMES = [
   { id: 'g_hero', char: 'george', name: 'Super George', short: 'Superhero', src: 'art/george_hero.png', fear: 'fling',
     look: 'Blue suit, red cape, red boots and a big G on his chest.', weapon: 'moth', bonus: {},
     perk: 'Super strength: spooked frogs are flung away like cannonballs, bowling over everything in their path.' },
+  { id: 'g_xmas', char: 'george', name: 'Christmas Jumper George', short: 'Christmas', src: 'art/george_xmas.png', fear: 'woof',
+    look: 'A chunky green Christmas jumper with a big golden dog face on it, light blue jeans and white trainers.', weapon: 'moth', bonus: {},
+    perk: 'Good boy: the dog on his jumper barks at every frog he spooks, scaring up to 3 more frogs nearby.' },
 ].filter(c => !c.soon); // soon = art not made yet
 for (const c of COSTUMES) c.char = c.char || 'rae';
 
@@ -323,6 +335,31 @@ const ENEMIES = {
                summon: 'skelefrog', summonText: 'Zombiggle raises the dead!', revive: 0.4, reviveT: 3, reviveText: "Zombiggle won't stay down!",
                art: { src: 'art/zombiggle.png', frames: 8, fps: 7, scale: 1.0, top: 21, footY: 112 } },
 
+  // ----- Christmas Eve (the hardest stage of all) -----
+  // spit kind snowball: Snowfrogs lob snowballs. splitN/splitText: how many pop out and what the banner says (Pressie: elves!).
+  snowfrog:  { name: 'Snowfrog',          hp: 24, speed: 50, dmg: 7,  r: 12, xp: 2, color: '#eef4ff', shape: 'blob',
+               spit: { range: 320, keep: 160, every: 3.2, speed: 175, dmg: 7, kind: 'snowball' },
+               art: { src: 'art/snowfrog.png', frames: 8, fps: 9, scale: 0.62, top: 14, footY: 71 } },
+  elfrog:    { name: 'Elfrog',            hp: 10,  speed: 92, dmg: 5,  r: 10, xp: 1, color: '#3fae4a', shape: 'bat',
+               art: { src: 'art/elfrog.png', frames: 8, fps: 15, scale: 0.55, top: 12, footY: 72 } },
+  gingerfrog:{ name: 'Gingerfrog',        hp: 34, speed: 60, dmg: 9,  r: 13, xp: 2, color: '#c07a3a', shape: 'blob', split: 'crumbs',
+               art: { src: 'art/gingerfrog.png', frames: 8, fps: 10, scale: 0.62, top: 12, footY: 72 } },
+  pressie:   { name: 'Pressie',           hp: 70, speed: 42, dmg: 10, r: 15, xp: 3, color: '#d23a3a', shape: 'brute', kb: 0.5,
+               split: 'elfrog', splitN: 3, splitText: 'Surprise!',
+               art: { src: 'art/pressie.png', frames: 8, fps: 9, scale: 0.7, top: 12, footY: 68 } },
+  prancer:   { name: 'Prancer',           hp: 30, speed: 80, dmg: 9,  r: 12, xp: 2, color: '#8a5a32', shape: 'blob', skid: true,
+               art: { src: 'art/prancer.png', frames: 8, fps: 13, scale: 0.62, top: 12, footY: 72 } },
+  nutcroaker:{ name: 'Nutcroaker',        hp: 520, speed: 52, dmg: 22, r: 28, xp: 40, color: '#c8323a', shape: 'brute', kb: 0.15, elite: true, armor: 0.2,
+               art: { src: 'art/nutcroaker.png', frames: 8, fps: 8, scale: 0.82, top: 15, footY: 89 } },
+  abominable:{ name: 'Abominable Snowfrog', hp: 4200, speed: 68, dmg: 32, r: 42, xp: 150, color: '#e6f0ff', shape: 'boss', kb: 0, boss: 'march',
+               art: { src: 'art/abominable.png', frames: 8, fps: 8, scale: 1.0, top: 18, footY: 106 } },
+  baubelle:  { name: 'Bauble Belle',      hp: 5400, speed: 58, dmg: 32, r: 40, xp: 150, color: '#f2d36b', shape: 'boss', kb: 0, boss: 'throw',
+               spit: { range: 540, every: 1.9, speed: 210, dmg: 14, kind: 'bauble', fan: 7 },
+               art: { src: 'art/baubelle.png', frames: 8, fps: 8, scale: 0.95, top: 21, footY: 112 } },
+  frogmas:   { name: 'Father Frogmas',    hp: 7000, speed: 56, dmg: 36, r: 44, xp: 200, color: '#d8323a', shape: 'boss', kb: 0, boss: 'summon',
+               summon: 'elfrog', summonText: 'Father Frogmas calls his elves!',
+               art: { src: 'art/frogmas.png', frames: 8, fps: 7, scale: 1.05, top: 19, footY: 109 } },
+
   // ----- Gecko: very shy, never fights. Turns up now and then in any stage, looking around; runs off when you get close.
   // Catch him and he drops a pile of shiny buttons. (idle: the first column of his looking-around frames)
   gecko:     { name: 'Gecko',             hp: 90, speed: 175, dmg: 0, r: 12, xp: 10, color: '#8fd8c8', shape: 'blob', shy: true, kb: 0.6,
@@ -377,6 +414,15 @@ const PROP_ART = {
   crypt: 'art/props/crypt.png',
   lamp_post: 'art/props/lamp_post.png',
   coffin: 'art/props/coffin.png',
+  xmas_tree: 'art/props/xmas_tree.png',
+  snowman: 'art/props/snowman.png',
+  sleigh: 'art/props/sleigh.png',
+  ginger_house: 'art/props/ginger_house.png',
+  snowy_bench: 'art/props/snowy_bench.png',
+  xmas_lamp: 'art/props/xmas_lamp.png',
+  present: 'art/props/present.png',
+  candy_cane: 'art/props/candy_cane.png',
+  snow_pile: 'art/props/snow_pile.png',
 };
 // The solid parts of each piece of furniture, measured on its picture in pixels, where they meet the floor:
 // [x, y, r] is a leg (a small circle), [x, y, rx, ry] is a base (an ellipse). Tables and chairs are solid only at
@@ -424,6 +470,15 @@ const PROP_SOLID = {
   crypt: [[127, 232, 104, 22]],
   lamp_post: [[28, 286, 12, 5]],
   coffin: [[108, 128, 100, 32]],
+  xmas_tree: [[119, 330, 44, 14]],
+  snowman: [[88, 212, 52, 16]],
+  sleigh: [[150, 166, 128, 14]],
+  ginger_house: [[118, 180, 100, 22]],
+  snow_pile: [[28, 30, 26, 7]],
+  snowy_bench: [[26, 158, 7], [44, 128, 5], [280, 128, 5], [300, 158, 7]],
+  xmas_lamp: [[24, 289, 13, 5]],
+  present: [[65, 116, 56, 19]],
+  candy_cane: [[42, 156, 16, 6]],
 };
 
 // ---------- Stages ----------
@@ -494,7 +549,7 @@ const STAGES = {
   },
   graveyard: {
     name: 'The Graveyard', icon: '🪦', floor: 'grave', night: true,
-    hard: { hp: 1.35, dmg: 1.25, rate: 1.15 }, // the hardest stage: tougher frogs that hit harder, and more of them
+    hard: { hp: 1.35, dmg: 1.25, rate: 1.15 }, // a hard stage: tougher frogs that hit harder, and more of them
     poster: ['skelefrog', 'boogle'],
     blurb: 'The hardest stage. Bones that get back up, see-through ghosts, and Zombiggle.',
     unlock: ['Survive 10 minutes at Bath Time.', st => (st.bestStage.bath || 0) >= 600],
@@ -506,6 +561,24 @@ const STAGES = {
     bosses: ['jack', 'frogula', 'zombiggle'],
     bits: [{ id: 'gravestone', s: 1.15 }, { id: 'cross_grave', s: 1.15 }, { id: 'pumpkin', s: 1.0 }],
     props: [{ id: 'crypt', s: 1.3 }, { id: 'stone_bench', s: 1.8, under: true }, { id: 'dead_tree', s: 1.3 }, { id: 'lamp_post', s: 1.2 }, { id: 'coffin', s: 1.2 }],
+  },
+  xmas: {
+    name: 'Christmas Eve', icon: '🎄', floor: 'snow', snow: true,
+    hard: { hp: 1.8, dmg: 1.5, rate: 1.3 }, // harder than the Graveyard: the toughest frogs, hitting hardest, and the most of them
+    poster: ['chriggle', 'elfrog'],
+    blurb: 'The hardest stage of all. Snowball fights, presents full of elves, and Father Frogmas.',
+    unlock: ['Survive 5 minutes with any bunny.', st => st.bestTime >= 300],
+    types: [{ snowfrog: 1 }, { snowfrog: 3, elfrog: 1 }, { snowfrog: 2, elfrog: 2, chriggle: 1 }, { chriggle: 2, elfrog: 2, gingerfrog: 2 },
+      { gingerfrog: 2, chriggle: 2, prancer: 1, elfrog: 1 }, { gingerfrog: 2, prancer: 1, pressie: 1, chriggle: 2, snowfrog: 1 },
+      { pressie: 1.5, prancer: 2, gingerfrog: 2, chriggle: 2, elfrog: 2 }, { pressie: 2, prancer: 2, gingerfrog: 3, chriggle: 2, snowfrog: 1 },
+      { pressie: 2, prancer: 3, gingerfrog: 3, chriggle: 3, elfrog: 2 }, { pressie: 3, prancer: 3, gingerfrog: 3, chriggle: 3, snowfrog: 2 },
+      { pressie: 3, prancer: 4, gingerfrog: 4, chriggle: 3, elfrog: 3 }],
+    elite: 'nutcroaker', swarm: ['elfrog', 'prancer'], swarmText: ['Elves on the loose!', 'Reindeer stampede!'],
+    ring: 'chriggle', ringText: "Chriggle Chraggle's carol singers! Surrounded!",
+    bosses: ['abominable', 'baubelle', 'frogmas'],
+    bits: [{ id: 'present', s: 1.0 }, { id: 'candy_cane', s: 1.0 }, { id: 'snow_pile', s: 1.6 }],
+    props: [{ id: 'xmas_tree', s: 1.3 }, { id: 'snowy_bench', s: 1.3, under: true }, { id: 'snowman', s: 1.2 }, { id: 'sleigh', s: 1.2 },
+      { id: 'ginger_house', s: 1.2 }, { id: 'xmas_lamp', s: 1.2 }],
   },
 };
 const BOSS_TIMES = [300, 600, 840];
@@ -621,6 +694,12 @@ const UNLOCKS = {
   g_work:      ['Reach level 30 as George.',                     st => (st.bestLevel.george || 0) >= 30],
   g_fancy:     ['Evolve Spooked.',                               st => !!st.evolved.moth],
   g_hero:      ['Survive all 15 minutes as George.',             st => (st.wins.george || 0) >= 1],
+  // Christmas outfits: all earned at Christmas Eve (its own run stats: killsStage, bestStageAs 'stage:bunny')
+  rae_xmas:    ['Make 1,000 frogs vanish at Christmas Eve (all runs together).', st => (st.killsStage.xmas || 0) >= 1000],
+  w_xmas:      ['Survive 5 minutes at Christmas Eve as Willow.', st => (st.bestStageAs['xmas:willow'] || 0) >= 300],
+  f_xmas:      ['Survive 5 minutes at Christmas Eve as Flopsy.', st => (st.bestStageAs['xmas:flopsy'] || 0) >= 300],
+  r_xmas:      ['Survive 7:30 at Christmas Eve as Rosie.',       st => (st.bestStageAs['xmas:rosie'] || 0) >= 450],
+  g_xmas:      ['Survive 7:30 at Christmas Eve as George.',      st => (st.bestStageAs['xmas:george'] || 0) >= 450],
 };
 
 // ---------- Frog Book (bestiary) ----------
@@ -666,6 +745,15 @@ const BESTIARY = [
   { id: 'jack',       bio: 'Carved his own pumpkin and is very proud of it. Marches in straight lines and charges, grinning.' },
   { id: 'frogula',    bio: 'Has not seen the sun for three hundred years and is very pale about it. Throws swarms of bats.' },
   { id: 'zombiggle',  bio: 'Stitched back together more times than anyone can count. Raises skeletons from the ground, and will not stay down.' },
+  { id: 'snowfrog',   bio: 'Built by somebody in the garden this morning and not at all happy about the carrot. Lobs snowballs from a safe distance.' },
+  { id: 'elfrog',     bio: "One of Father Frogmas's little helpers. Very fast, very cheeky, and the bell on his hat gives him away every time." },
+  { id: 'gingerfrog', bio: 'Freshly baked and still warm. Crumbles into two angry crumbs when you beat him.' },
+  { id: 'pressie',    bio: "Don't open it before Christmas. Actually, don't open it at all: it's full of elves." },
+  { id: 'prancer',    bio: 'Practising for the big night. Bounds about in sudden dashes and cannot stop himself.' },
+  { id: 'nutcroaker', bio: 'Stands to attention all year and has finally been told to march. Very stiff, very proud, very hard to crack. Guards a treasure chest.' },
+  { id: 'abominable', bio: 'Lives at the top of the snowy hill and is grumpy about everybody sledging on it. Marches and charges.' },
+  { id: 'baubelle',   bio: "Fell off the top of the Christmas tree and is taking it out on everyone. Throws fans of glass baubles." },
+  { id: 'frogmas',    bio: 'Has a list. You are not on the nice part of it. Calls in his elves whenever he is losing.' },
   { id: 'gecko',      bio: 'Very shy. Looks around nervously and runs off if you get too close. Nobody knows where he keeps finding all those buttons.' },
 ];
 // The first stage a frog turns up in (the Frog Book groups pages by it)

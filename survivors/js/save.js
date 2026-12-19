@@ -5,7 +5,7 @@
 const SAVE_KEY = 'surv.save';
 const freshStats = () => ({
   runs: 0, kills: 0, chests: 0, buttons: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, bestTime: 0, winsAny: 0,
-  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {},
+  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {}, killsStage: {}, bestStageAs: {},
 });
 
 const Save = {
@@ -87,6 +87,8 @@ const Save = {
     st.bestLevel[ch] = Math.max(st.bestLevel[ch] || 0, run.level);
     st.bestAs[ch] = Math.max(st.bestAs[ch] || 0, run.time);
     st.bestStage[run.stage] = Math.max(st.bestStage[run.stage] || 0, run.time);
+    st.killsStage[run.stage] = (st.killsStage[run.stage] || 0) + run.kills;
+    const sa = run.stage + ':' + ch; st.bestStageAs[sa] = Math.max(st.bestStageAs[sa] || 0, run.time);
     if (run.win) { st.winsAny++; st.wins[ch] = (st.wins[ch] || 0) + 1; st.winsStage[run.stage] = (st.winsStage[run.stage] || 0) + 1; }
     for (const k in run.killsBy) st.killsBy[k] = (st.killsBy[k] || 0) + run.killsBy[k];
     Object.assign(st.beat, run.beat); Object.assign(st.maxed, run.maxed); Object.assign(st.evolved, run.evolved);

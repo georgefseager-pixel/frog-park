@@ -270,26 +270,41 @@ function orbitPositions(w) {
 // cannonballs), orbit (Fancy: moths circle him first), bleary (Sleepy: no glasses, so twice the moths, flying any old way).
 const FEAR_TIME = { fling: 0.8 };
 const fearMode = () => (G.kit && G.kit.fear) || 'crash';
-function spookFrog(e, w, spread) {
+function spookFrog(e, w, spread, bark) {
   if (e.dead || e.def.boss || e.straight || e.def.shy || e.down > 0) return; // bosses aren't scared of a moth; swarms fly straight past; Gecko is scared enough
   const mode = fearMode();
   const t = w.s.duration * (spread ? w.evo.spread : 1) * (e.def.elite ? 0.4 : 1) * (FEAR_TIME[mode] || 1);
   if (!(e.spook > 0)) {
     G.run.spooks++; e.crashT = 0.15; Sfx.eek();
     if (mode === 'cosy') { const p = G.player; p.hp = Math.min(p.maxHp, p.hp + 2); }
+    if (mode === 'woof' && !bark) woof(e, w);
     if (mode === 'fling') { // super strength: sent flying straight away from him
       const p = G.player, dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) || 1, k = e.def.elite ? 0.5 : 1;
       e.flx = dx / l * 460 * k; e.fly = dy / l * 460 * k;
     }
   }
-  e.spook = Math.max(e.spook || 0, t); e.spookW = w; e.spookSpread = !!(w.evo && !spread);
+  e.spook = Math.max(e.spook || 0, t); e.spookW = w; e.spookSpread = !!(w.evo && !spread && !bark);
   e.flapT = rand(0, 6);
+}
+// Christmas Jumper George: the golden dog on his jumper barks at each frog he spooks, scaring up to 3 more nearby
+// (barked-at frogs don't bark on, so it never chains)
+function woof(e, w) {
+  const r = 70 * w.s.area; let n = 0;
+  G.grid.query(e.x, e.y, r, o => {
+    if (n >= 3 || o === e || o.dead || o.spook > 0 || o.ally || o.def.boss) return false;
+    if (dist2(e.x, e.y, o.x, o.y) > r * r) return false;
+    n++; spookFrog(o, w, false, true); return false;
+  });
+  if (G.time - (woof.said || -9) > 0.7) {
+    woof.said = G.time; Sfx.woof();
+    G.fx.push({ kind: 'word', text: 'WOOF!', col: '#f2c14e', x: e.x, y: e.y - e.r - 6, t: 0, life: 0.7 });
+  }
 }
 
 // ---------- Smitten (Rosie's hearts) ----------
 // A smitten frog has e.charm seconds left. In most outfits it's an ally (e.ally): it ignores Rosie, goes for other
 // frogs and the rest of her toys leave it alone (Enemies.charmed moves it). Sleepy Rosie's hearts just send frogs to sleep.
-const LOVE_SPR = { fight: 'love', break: 'loveGoth', sleep: 'loveSleep', line: 'love', spirit: 'love', dazzle: 'loveFancy' };
+const LOVE_SPR = { fight: 'love', break: 'loveGoth', sleep: 'loveSleep', line: 'love', spirit: 'love', dazzle: 'loveFancy', gift: 'love' };
 const LOVE_TIME = { sleep: 2, break: 0.7, dazzle: 0.75 }; // how long a charm lasts, compared with the base outfit
 const loveMode = () => (G.kit && G.kit.love) || 'fight';
 function charmFrog(e, w, mode = loveMode()) {
@@ -302,6 +317,11 @@ function charmFrog(e, w, mode = loveMode()) {
 function uncharmFrog(e) {
   const w = e.charmW, mode = e.charmMode;
   e.charm = 0; e.ally = false; e.foe = null; e.lead = null;
+  if (mode === 'gift' && !e.dead && !e.def.boss) { // Festive Rosie: Secret Santa leaves a present behind
+    Pickups.gem(e.x, e.y, e.def.xp);
+    if (Math.random() < 0.25) Pickups.button(e.x + rand(-14, 14), e.y + 12, 1);
+    G.fx.push({ kind: 'word', text: '🎁', col: '#ff6b8a', x: e.x, y: e.y - e.r, t: 0, life: 0.7 });
+  }
   if (mode === 'break' && !e.dead) { // Goth Rosie: the heart breaks with a bang (the frog itself included)
     const r = 62 * w.s.area;
     G.fx.push({ kind: 'heartbreak', x: e.x, y: e.y - e.r * 0.4, r, t: 0, life: 0.5 });
