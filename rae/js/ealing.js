@@ -702,21 +702,60 @@ export function buildEaling(scene, RAPIER, physics, data) {
     poi.signAt = [e.a[0] + dx * at, e.a[1] + dy * at];
     (world.faces = world.faces || []).push({ name: f.img, at: poi.signAt, n: [nx, ny], w, h, len });
   }
-  // Ealing Broadway Centre: brick towers with pointed slate roofs
+  // Ealing Broadway Centre: open malls under glass roofs leading to the Town Square, square brick towers with pointed slate roofs
   {
-    const centre = B.filter(b => b.pal === 'centre').sort((a, b) => Math.abs(polyArea(b.p)) - Math.abs(polyArea(a.p)))[0];
-    if (centre) {
-      const placed = [];
-      const ring = centre.ring, n = ring.length;
+    const brick = C('#9a563f'), slate = C('#474b52'), cream = C('#e9e4d6'), CH = (B.find(b => b.pal === 'centre') || { h: 14 }).h;
+    const tower = (x, y, w, h) => { solid.box(x, h / 2, -y, w, h, w, brick, 0.1); decor.box(x, h - 1.2, -y, w + 0.5, 0.5, w + 0.5, cream, 0.1); decor.cyl(x, h, -y, w * 0.78, 0.05, w * 1.1, slate, 4, false); };
+    const malls = data.areas.filter(a => a.mall);
+    const nearMall = (x, y) => malls.some(a => a.p.some((p, i) => nearestOnSeg(x, y, p, a.p[(i + 1) % a.p.length]).d < 14));
+    world.inMall = (x, y) => { const a = malls.find(a => pointInPoly(x, y, a.p)); return a ? (a.mall === 'square' ? 'Town Square' : 'Ealing Broadway Centre') : null; };
+    const placed = [];
+    for (const blk of B.filter(b => b.n === 'Ealing Broadway Centre')) {
+      const ring = blk.ring, n = ring.length;
       for (let i = 0; i < n; i++) {
         const p = ring[i], a = ring[(i + n - 1) % n], c = ring[(i + 1) % n];
         const turn = (p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]);
         if (turn <= 0 || Math.hypot(p[0] - a[0], p[1] - a[1]) < 8 || Math.hypot(c[0] - p[0], c[1] - p[1]) < 8) continue;   // proper outside corners only
-        if (placed.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 45)) continue;
-        placed.push(p);
-        solid.cyl(p[0], 0, -p[1], 3.1, 3.1, centre.h + 3.5, C('#96543f'), 10, false);
-        decor.cyl(p[0], centre.h + 3.5, -p[1], 3.5, 0.05, 5.5, C('#474b52'), 10, false);
+        if (nearMall(p[0], p[1]) || placed.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 45)) continue;
+        placed.push(p); tower(p[0], p[1], 5, CH + 4);
       }
+    }
+    // glass roofs over the malls
+    const gl = new Builder(), frame = C('#eef0ee');
+    for (const p of data.paths) {
+      if (!p.roof) continue;
+      const RH = CH - 3.2;
+      for (let i = 0; i < p.p.length - 1; i++) {
+        const a = p.p[i], c = p.p[i + 1], l = Math.hypot(c[0] - a[0], c[1] - a[1]), dx = (c[0] - a[0]) / l, dy = (c[1] - a[1]) / l, hw = p.w / 2 + 0.6, rise = Math.min(2.2, hw * 0.4);
+        const V = (t, o, y) => gl.vert(a[0] + dx * t - dy * o, y, -(a[1] + dy * t + dx * o), white);
+        for (const sg of [-1, 1]) { const q = [V(-0.5, sg * hw, RH), V(l + 0.5, sg * hw, RH), V(l + 0.5, 0, RH + rise), V(-0.5, 0, RH + rise)]; gl.quad(q[0], q[1], q[2], q[3]); gl.quad(q[3], q[2], q[1], q[0]); }
+        decor.box((a[0] + c[0]) / 2, RH + rise, -(a[1] + c[1]) / 2, 0.25, 0.25, l + 1, frame, Math.atan2(dx, -dy));
+        for (let t = 2; t < l; t += 5) decor.box(a[0] + dx * t, RH - 0.1, -(a[1] + dy * t), hw * 2, 0.22, 0.22, frame, Math.atan2(-dy, dx));
+      }
+    }
+    scene.add(gl.mesh(new THREE.MeshStandardMaterial({ color: 0xcfe6ee, transparent: true, opacity: 0.28, roughness: 0.2, depthWrite: false })));
+    // Town Square: the pavilion, the twin towers, planters, deckchairs and bunting
+    const sq = data.square;
+    if (sq) {
+      const [px, py] = sq.pavilion;
+      solid.cyl(px, 0, -py, 4.6, 4.6, 3.4, brick, 8, false);
+      solid.cyl(px, 3.4, -py, 5.6, 5.6, 0.35, cream, 8, true);
+      solid.cyl(px, 3.75, -py, 5.0, 5.0, 3.4, C('#2f3a40'), 8, false);
+      for (let i = 0; i < 8; i++) { const an = (i + 0.5) / 8 * Math.PI * 2; decor.box(px + Math.cos(an) * 5.0, 5.45, -py + Math.sin(an) * 5.0, 0.3, 3.4, 0.3, cream); }
+      decor.cyl(px, 7.15, -py, 6.4, 0.6, 4.2, slate, 8, false); decor.cyl(px, 11.3, -py, 0.5, 0.05, 1.6, cream, 6, false);
+      for (const t of sq.towers) tower(t[0], t[1], 4.6, CH + 9);
+      // big screen on the first tower
+      { const t = sq.towers[0]; decor.box(t[0] - 0.3, 9, -(t[1] - 2.5), 4.2, 2.6, 0.2, C('#101418'), 0.1, C('#101418')); decor.box(t[0] - 0.3, 9, -(t[1] - 2.62), 3.8, 2.2, 0.05, C('#3f8fd0'), 0.1); }
+      for (const [x, y] of sq.planters) { solid.box(x, 0.45, -y, 2.4, 0.9, 2.4, C('#6d5a48'), 0.1, C('#3f5a34')); }
+      const stripes = ['#d8433b', '#2f6fb5', '#e6b831', '#3c9a5f'];
+      sq.chairs.forEach(([x, y, r], i) => { const c = C(stripes[i % 4]), wood = C('#a5814f');
+        decor.box(x, 0.28, -y, 0.6, 0.06, 0.9, c, r); decor.box(x - Math.sin(r) * 0.5, 0.62, -y - Math.cos(r) * 0.5, 0.6, 0.75, 0.06, c, r); decor.box(x, 0.12, -y, 0.66, 0.05, 1.1, wood, r); });
+      // bunting from the pavilion roof out to the buildings
+      const flags = ['#e2483f', '#f2c230', '#3d8fd6', '#48a868', '#f08a2c', '#b55fc0'];
+      sq.bunting.forEach((e2, k) => { const a = [px, py, 9.5], n = 22;
+        for (let i = 1; i < n; i++) { const t = i / n, x = a[0] + (e2[0] - a[0]) * t, y = a[1] + (e2[1] - a[1]) * t, h = a[2] + (e2[2] - a[2]) * t - Math.sin(t * Math.PI) * 1.6, c = C(flags[(i + k) % 6]);
+          const d = Math.hypot(e2[0] - a[0], e2[1] - a[1]), ux = (e2[0] - a[0]) / d * 0.3, uy = (e2[1] - a[1]) / d * 0.3;
+          const v = [decor.vert(x - ux, h, -(y - uy), c), decor.vert(x + ux, h, -(y + uy), c), decor.vert(x, h - 0.55, -y, c)]; decor.tri(v[0], v[1], v[2]); decor.tri(v[2], v[1], v[0]); } });
     }
   }
   // Station (2021 rebuild): tall glass front, steel frame, deep canopy with a timber underside, the three signs on the glass.
