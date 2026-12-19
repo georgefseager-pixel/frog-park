@@ -3,6 +3,8 @@ import RAPIER from '../vendor/rapier.es.js';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
 import { createWorld } from './world.js';
+import { buildEaling } from './ealing.js';
+import { createLife } from './life.js';
 import { createPlayer, TUNE } from './player.js';
 
 const GRAVITY = -20;
@@ -18,28 +20,48 @@ async function start() {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xbfe3f2);
-  scene.fog = new THREE.Fog(0xbfe3f2, 30, 70);
-  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 150);
+  {   // soft sky: pale at the horizon, bluer overhead
+    const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#7fb4de'); gr.addColorStop(0.55, '#bfe0f2'); gr.addColorStop(1, '#e6f1f5');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+    scene.background = new THREE.CanvasTexture(c); scene.background.colorSpace = THREE.SRGBColorSpace;
+  }
+  scene.fog = new THREE.Fog(0xd3e8f2, 90, 330);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 420);
 
   scene.add(new THREE.HemisphereLight(0xdff1ff, 0x9a8f78, 1.5));
   const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  const sc = sun.shadow.camera; sc.left = -11; sc.right = 11; sc.top = 11; sc.bottom = -11; sc.near = 1; sc.far = 50;
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 140;
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.06;
   scene.add(sun, sun.target);
 
   const physics = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
-  const world = createWorld(scene, RAPIER, physics);
+  const hud = document.getElementById('hud');
+  const yard = new URLSearchParams(location.search).has('yard');     // the old grey test yard
+  let world, life = null;
+  if (yard) world = createWorld(scene, RAPIER, physics);
+  else {
+    const data = await (await fetch('data/ealing.json')).json();
+    world = buildEaling(scene, RAPIER, physics, data);
+    life = createLife(scene, RAPIER, physics, world, hud);
+    scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh) { o.receiveShadow = true; } });
+  }
   const rae = await Rae.load('models/rae.glb', 0.7);
   scene.add(rae.group);
   const player = createPlayer(RAPIER, physics, rae);
   const input = createInput(canvas);
+  if (!yard) {
+    player.spawnAt = [world.spawn[0], -world.spawn[1]];
+    player.yaw = Math.atan2(world.spawnFace[0], -world.spawnFace[1]);
+    player.respawn();
+  }
 
   // ---- HUD
   const chaosEl = document.getElementById('chaos'), hintEl = document.getElementById('hint');
-  world.onChaos = total => {
+  (life || world).onChaos = total => {
     chaosEl.textContent = 'CHAOS ' + total;
     chaosEl.classList.add('bump'); setTimeout(() => chaosEl.classList.remove('bump'), 120);
   };
@@ -59,7 +81,11 @@ async function start() {
   const m4 = new THREE.Matrix4(), v0 = new THREE.Vector3();
 
   // ---- camera
-  let camYaw = 0, camDist = 2.4, sinceDrag = 9;
+  let camYaw = player.yaw, camDist = 2.4, sinceDrag = 9;
+  const camRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
+  const placeEl = document.getElementById('place'), toastEl = document.getElementById('toast');
+  let placeTick = 0, lastPlace = '', inCut = 0, toastTime = 0;
+  const toast = text => { toastEl.textContent = text; toastEl.style.opacity = 1; toastTime = 3; };
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
 
@@ -84,7 +110,7 @@ async function start() {
     physics.timestep = dt;
     physics.step();
     player.sync();
-    world.update();
+    if (life) life.update(dt, player, camera); else world.update();
     rae.update(dt, player);
     input.setPower(player.mode === 'charge' ? player.charge : 0);
 
@@ -106,11 +132,30 @@ async function start() {
     camTarget.lerp(look, Math.min(1, (flying ? 14 : 9) * dt));
     camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12 + (player.mode === 'charge' ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
     if (!camReady) { camera.position.copy(camPos); camReady = true; }
+    // keep walls from getting between the camera and Rae
+    v0.copy(camPos).sub(camTarget); const want = v0.length(); v0.divideScalar(want);
+    camRay.origin.x = camTarget.x; camRay.origin.y = camTarget.y; camRay.origin.z = camTarget.z; camRay.dir.x = v0.x; camRay.dir.y = v0.y; camRay.dir.z = v0.z;
+    const blocked = physics.castRay(camRay, want, true, undefined, undefined, undefined, player.body, c => c.parent() === null || c.parent().isFixed());
+    if (blocked) { const tt = blocked.timeOfImpact ?? blocked.toi; camPos.copy(camTarget).addScaledVector(v0, Math.max(0.5, tt - 0.25)); }
     camera.position.lerp(camPos, Math.min(1, 16 * dt));
     camera.lookAt(camTarget);
 
+    if (life) {
+      // which street is she on?
+      if (++placeTick % 20 === 0) {
+        let best = null, bd = 40;
+        for (const r of world.data.roads) { if (!r.n) continue; for (const p of r.p) { const d = Math.hypot(p[0] - player.pos.x, p[1] + player.pos.z); if (d < bd) { bd = d; best = r.n; } } }
+        if (world.inPark(player.pos.x, -player.pos.z)) best = 'Haven Green';
+        if (best && best !== lastPlace) { lastPlace = best; placeEl.textContent = best.toUpperCase() + '  W5'; }
+      }
+      // fell onto the railway
+      inCut = player.pos.y < -2.5 ? inCut + dt : 0;
+      if (inCut > 5) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); }
+      if (toastTime > 0) { toastTime -= dt; if (toastTime <= 0) toastEl.style.opacity = 0; }
+    }
+
     sun.target.position.copy(camTarget);
-    sun.position.copy(camTarget).add(v0.set(7, 14, -5));
+    sun.position.copy(camTarget).add(v0.set(22, 44, -16));
 
     // aim arc
     const aiming = player.mode === 'charge' && player.charge > 0;
@@ -137,7 +182,7 @@ async function start() {
   }
 
   document.getElementById('loading').remove();
-  window.__rae = { rae, player, camera, scene, renderer, world, input, TUNE, THREE, setYaw: y => { camYaw = y; } };
+  window.__rae = { rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
 }
 

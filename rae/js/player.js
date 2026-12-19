@@ -3,12 +3,12 @@ import * as THREE from 'three';
 
 // Feel knobs. Speeds in m/s, angles in radians.
 export const TUNE = {
-  walkSpeed: 3.4,
+  walkSpeed: 4.4,
   accel: 30, airAccel: 5,
   turnRate: 12,
   tapTime: 0.14,          // holds shorter than this are a little hop, not a charge
   chargeTime: 0.95,       // seconds to full power
-  minFling: 6.5, maxFling: 17.5,
+  minFling: 6.5, maxFling: 19,
   elevDefault: 0.52, elevMin: 0.2, elevMax: 1.2,
   tapHop: 5.6,
   spin: 5,                // tumble speed in the air
@@ -30,7 +30,7 @@ export function createPlayer(RAPIER, physics, rae) {
   const p = {
     body, mode: 'walk', yaw: 0, charge: 0, elev: TUNE.elevDefault, grounded: true, speed: 0,
     pos: new THREE.Vector3(), vel: new THREE.Vector3(),
-    stateTime: 0, calm: 0,
+    stateTime: 0, calm: 0, spawnAt: [0, 0],
   };
   const q = new THREE.Quaternion(), qTarget = new THREE.Quaternion(), fwd = new THREE.Vector3();
   const prevVel = new THREE.Vector3();
@@ -54,9 +54,9 @@ export function createPlayer(RAPIER, physics, rae) {
   };
 
   p.respawn = () => {
-    body.setTranslation({ x: 0, y: centre + 0.5, z: 0 }, true);
+    body.setTranslation({ x: p.spawnAt[0], y: centre + 0.5, z: p.spawnAt[1] }, true);
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    setMode('walk'); rae.settle();
+    setMode('walk'); rae.settle(); p.pos.set(p.spawnAt[0], centre + 0.5, p.spawnAt[1]);
   };
 
   p.update = (dt, input, camYaw) => {
