@@ -2,9 +2,9 @@
 // The model comes from Meshy (models/rae.glb). It is rigged here with a few bones so her
 // ears, arms and legs can flop on their own.
 // Model space: feet at y = 0, about 1.1 tall, facing +Z.
-// (Copied from ../rae/js/rae.js, with a sword-holding pose added.)
+// (Started as a copy of the Rae feel prototype, with a sword-holding pose added.)
 import * as THREE from 'three';
-import { GLTFLoader } from '../../rae/vendor/GLTFLoader.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 // ---------------------------------------------------------------- skeleton
 

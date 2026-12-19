@@ -193,7 +193,8 @@ beginning (fresh litter, quotas reset).
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
 
 ## Rae Rabbit and the Very Big Sword (prototype)
-A cutesy top-down room-crawler in `sword/`, made for phones. Open `sword/index.html` through the website
+A cutesy top-down room-crawler in `sword/`, made for phones. The folder is self-contained (its own copy of
+three.js and the Rae model) and is published by copying it to the `gh-pages` branch. Open `sword/index.html` through the website
 (it needs to be served, not double-clicked).
 
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
