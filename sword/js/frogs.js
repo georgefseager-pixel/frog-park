@@ -1,4 +1,4 @@
-// The frog army: Meshy models (models/grunt.glb, brute.glb, boss.glb; see art/STYLE.md), recoloured
+// The frog army: Meshy models (models/grunt.glb, brute.glb, boss.glb, merm.glb; see art/STYLE.md), recoloured
 // in code. The models are made mid-green; a recolour swaps that green for another colour and leaves
 // the cream belly, eyes and cheeks alone.
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ let flesh = null;
 // Load both frogs and the flesh texture, and make every colour the game uses up front.
 export async function loadFrogs(colours) {
   const loader = new GLTFLoader();
-  for (const kind of ['grunt', 'brute', 'boss']) {
+  for (const kind of ['grunt', 'brute', 'boss', 'merm']) {
     const gltf = await loader.loadAsync(`models/${kind}.glb?v=${window.GAME_VERSION}`);
     let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     const geo = src.geometry.clone();
@@ -24,7 +24,7 @@ export async function loadFrogs(colours) {
     const img = src.material.map.image;
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
     const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-    MODELS[kind] = { geo, height: geo.boundingBox.max.y, pixels: g.getImageData(0, 0, c.width, c.height), normalMap: src.material.normalMap };
+    MODELS[kind] = { geo, height: geo.boundingBox.max.y, pixels: g.getImageData(0, 0, c.width, c.height), normalMap: src.material.normalMap, map: src.material.map };
   }
   flesh = await new THREE.TextureLoader().loadAsync(`textures/flesh.jpg?v=${window.GAME_VERSION}`);
   flesh.colorSpace = THREE.SRGBColorSpace; flesh.wrapS = flesh.wrapT = THREE.RepeatWrapping;

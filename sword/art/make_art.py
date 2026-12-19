@@ -5,16 +5,18 @@
   python3 make_art.py model rae|grunt|brute [concept.png] 3D model       -> ../models/<name>.glb
   python3 make_art.py remesh rae|grunt|brute              fewer triangles + smaller textures (run after model)
   python3 make_art.py texture flesh                       flesh texture  -> ../textures/flesh.jpg
+  python3 make_art.py icons [sheet ...]                    icon sheets    -> sheets/, cut up into ../ui/<id>.png
+  python3 make_art.py logo                                title logo     -> ../ui/logo.webp
 
 Needs the OpenAI and Meshy services (their keys are added by the network proxy here; elsewhere set
 OPENAI_API_KEY and MESHY_API_KEY).
 """
-import base64, json, os, re, sys, time, urllib.request, uuid
+import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
 def block(heading):
@@ -29,9 +31,14 @@ def block(heading):
 
 
 def http(url, data=None, headers=None, method=None):
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    with urllib.request.urlopen(req, timeout=600) as r:
-        return r.read()
+    for attempt in range(8):
+        req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503) or attempt == 7: print(e.read()[:500]); raise
+            print('busy, waiting', e.code, flush=True); time.sleep(20 * (attempt + 1))
 
 
 def openai_key(): return os.environ.get('OPENAI_API_KEY', 'sk-proxy')
@@ -83,7 +90,7 @@ SETTINGS = {'ai_model': 'latest', 'should_texture': True, 'enable_pbr': False, '
 def model(name, src=None):
     src = src or os.path.join(HERE, 'concepts', name + '.png')
     body = {**SETTINGS, 'image_url': 'data:image/png;base64,' + base64.b64encode(open(src, 'rb').read()).decode()}
-    if name in ('rae', 'boss'): body['pose_mode'] = 'a-pose'
+    if name in ('rae', 'boss', 'merm'): body['pose_mode'] = 'a-pose'
     auth = {'Authorization': 'Bearer ' + meshy_key()}
     task = json.loads(http(MESHY, json.dumps(body).encode(), {**auth, 'Content-Type': 'application/json'}))['result']
     print('meshy task', task, flush=True)
@@ -101,7 +108,7 @@ def model(name, src=None):
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -148,6 +155,197 @@ def shrink(path, size=1024, quality=85):
     print(path, len(glb) // 1024, 'KB')
 
 
+
+
+# Sixteen icons to a sheet (one image call each). Each entry: (id, what to draw). `rae` sheets also get
+# the Rae concept as a reference so her face is hers.
+ICON_SHEETS = {
+    'items1': [
+        ('carrot', 'a giant orange carrot shaped like a sword, leafy green top as the handle'),
+        ('knife', 'a little rounded butter knife with a pat of yellow butter on it'),
+        ('twin', 'two silver swords crossed in an X'),
+        ('fork', 'a shiny silver dinner fork, standing upright'),
+        ('prop', 'a propeller beanie hat, rainbow propeller on top'),
+        ('rubber', 'a bendy pink rubber toy sword, wobbly'),
+        ('wand', 'a magic wand with a big yellow star on top and sparkles'),
+        ('fire', 'a bottle of red hot sauce with a little chilli pepper'),
+        ('ice', 'a pale blue ice lolly on a stick, frosty'),
+        ('zap', 'a striped stripy sock with little yellow static sparks'),
+        ('sour', 'a yellow lemon sour sweet in a twist wrapper'),
+        ('popper', 'a party popper bursting with confetti'),
+        ('fangs', 'a pair of white plastic vampire fangs with pink gums'),
+        ('cookie', 'a big round chocolate chip cookie'),
+        ('tea', 'a small cup of green tea with a little steam'),
+        ('shoes', 'one zoomy red sneaker with little white wings'),
+    ],
+    'items2': [
+        ('collar', 'a pink pet collar with little silver spikes'),
+        ('locket', 'a pink heart-shaped locket on a gold chain'),
+        ('bubble', 'a shiny rainbow soap bubble'),
+        ('bee', 'a cute fuzzy round bumble bee'),
+        ('baby', 'a tiny tan baby bunny plush toy with floppy ears'),
+        ('crown', 'a golden crown with pink gems'),
+        ('shades', 'a pair of cool black sunglasses'),
+        ('wizard', 'a purple wizard hat with yellow stars'),
+        ('daisy', 'a white daisy flower with a yellow spiral centre'),
+        ('heavy', 'a heavy iron dumbbell'),
+        ('feather', 'a soft white and pink feather'),
+        ('bell', 'a shiny golden bell with a red bow'),
+        ('clover', 'a green four-leaf clover'),
+        ('jar', 'a jar of honey with honey dripping down the side'),
+        ('cloud', 'a small fluffy grey storm cloud with a yellow lightning bolt'),
+        ('mirror', 'a pink hand mirror with a sparkle on the glass'),
+    ],
+    'ui': [
+        ('glass', 'a sword made of clear blue glass crystal'),
+        ('cake', 'a slice of pink birthday cake with one candle'),
+        ('rae-full', "the face of the tan plush bunny from the reference image: just her round head and long floppy ears with pink insides, happy smile, rosy cheeks"),
+        ('rae-half', "the same bunny face again, but only the left half is coloured in; the right half is plain pale grey"),
+        ('rae-empty', "the same bunny face again, all plain pale grey and flat, eyes closed, like an empty slot"),
+        ('sparkle', 'a big rainbow sparkle star with two little sparkles'),
+        ('boss', 'a cross round green plush frog head with a tiny gold crown, angry eyebrows'),
+        ('chest', 'a small golden treasure chest, lid closed'),
+        ('heart', 'a puffy red heart cushion'),
+        ('lily', 'a green lily pad with a pink water lily flower'),
+        ('bag', 'a little brown satchel bag with a buckle'),
+        ('sword', 'a silver sword with a pink handle, pointing up'),
+        ('frog', 'a cute round green plush frog head, smiling'),
+        ('hole', 'a dark round hole in the ground with a little wooden ladder poking out'),
+        ('trophy', 'a golden trophy cup'),
+        ('skull', 'a cute cartoon frog skull, white bone, a bit spooky but friendly'),
+    ],
+}
+
+
+def gen_image(prompt, size, refs=(), background='opaque'):
+    auth = {'Authorization': 'Bearer ' + openai_key()}
+    fields = {'model': 'gpt-image-2', 'prompt': prompt, 'size': size, 'quality': 'high', 'background': background, 'output_format': 'png'}
+    if refs:
+        body, ctype = multipart(fields, [('image[]', r) for r in refs])
+        res = http('https://api.openai.com/v1/images/edits', body, {**auth, 'Content-Type': ctype})
+    else:
+        res = http('https://api.openai.com/v1/images/generations', json.dumps(fields).encode(), {**auth, 'Content-Type': 'application/json'})
+    return base64.b64decode(json.loads(res)['data'][0]['b64_json'])
+
+
+def icons(names):
+    style = block('## Icon block')
+    os.makedirs(os.path.join(HERE, 'sheets'), exist_ok=True)
+    for name in names or list(ICON_SHEETS):
+        items = ICON_SHEETS[name]
+        prompt = style + '\n\nThe 16 icons, in order:\n' + '\n'.join(f'{i + 1}. {d}.' for i, (_, d) in enumerate(items))
+        refs = [os.path.join(HERE, 'concepts', 'rae.png')] if any(k.startswith('rae') for k, _ in items) else []
+        path = os.path.join(HERE, 'sheets', name + '.png')
+        open(path, 'wb').write(gen_image(prompt, '1024x1024', refs))
+        keyed(path, 4)
+        print(path, flush=True)
+        cut(name)
+
+
+def save_small(im, path):
+    """A PNG in 256 colours: a quarter of the size, looks the same at icon size (phones, download)."""
+    from PIL import Image
+    im.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=True)
+
+
+def blobs(mask):
+    """Connected areas of a boolean array (4-neighbours): (labels, count)."""
+    import numpy as np
+    from collections import deque
+    H, W = mask.shape; lab = np.zeros((H, W), np.int32); n = 0
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if lab[y0, x0]: continue
+        n += 1; lab[y0, x0] = n; q = deque([(y0, x0)])
+        while q:
+            y, x = q.popleft()
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < H and 0 <= xx < W and mask[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = n; q.append((yy, xx))
+    return lab, n
+
+
+def keyed(path, cells=1):
+    """gpt-image-2 cannot draw on a transparent background, so the art is drawn on plain white and the
+    white is made see-through: all the white that touches the edge of the picture (or of a grid cell),
+    and white holes inside a drawing (a collar, a handle) that the dark outline goes all round. White
+    shines and highlights sit on light colours, not on the outline, so they stay."""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter, ImageChops
+    im = Image.open(path).convert('RGBA')
+    W, H = im.size
+    r, g, b = im.convert('RGB').split()
+    m = ImageChops.darker(ImageChops.darker(r, g), b).point(lambda v: 255 if v > 226 else 0)
+    for k in range(cells + 1):
+        x = min(W - 1, k * W // cells); y = min(H - 1, k * H // cells)
+        for t in range(0, max(W, H), 3):
+            for s in ((x, min(t, H - 1)), (min(t, W - 1), y)):
+                if m.getpixel(s) == 255: ImageDraw.floodfill(m, s, 128)
+    bg = np.asarray(m) == 128
+    rgb = np.asarray(im.convert('RGB')).astype(int); L = rgb.mean(2)
+    white = (np.asarray(m) == 255) & (np.asarray(im.getchannel('A')) > 128)
+    lab, n = blobs(white)
+    for k in range(1, n + 1):
+        sel = lab == k
+        if sel.sum() < 40: continue
+        mu = rgb[sel].mean(0)
+        if mu.min() < 248 or mu.max() - mu.min() > 3: continue        # not plain background white
+        ring = np.asarray(Image.fromarray((sel * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
+        ring &= ~white & ~bg
+        if ring.any() and (L[ring] < 120).mean() > 0.4: bg |= sel
+    cut = Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
+    a = ImageChops.subtract(im.getchannel('A'), cut).filter(ImageFilter.GaussianBlur(0.6))
+    im.putalpha(a)
+    im.save(path)
+
+
+def cut(name, size=128):
+    """Cut a sheet into its 16 icons. Each icon is every separate drawn shape whose middle is in its
+    cell (so a bit of the icon below poking into the cell is left out, and a sparkle off to one side
+    is kept), trimmed and padded square."""
+    import numpy as np
+    from PIL import Image
+    im = Image.open(os.path.join(HERE, 'sheets', name + '.png')).convert('RGBA')
+    W, H = im.size
+    A = np.asarray(im)
+    lab, n = blobs(A[..., 3] > 24)
+    cell = {}
+    for k, (ys, xs) in enumerate((np.nonzero(lab == k) for k in range(1, n + 1)), 1):
+        if len(ys) < 30: continue                                         # specks
+        c = int(ys.mean() * 4 // H) * 4 + int(xs.mean() * 4 // W)
+        cell.setdefault(c, []).append(k)
+    out = os.path.join(ROOT, 'ui')
+    os.makedirs(out, exist_ok=True)
+    for i, (key, _) in enumerate(ICON_SHEETS[name]):
+        keep = np.isin(lab, cell.get(i, []))
+        ys, xs = np.nonzero(keep)
+        if not len(ys): print('nothing in cell', i, key); continue
+        px = A.copy(); px[..., 3] = np.where(keep, px[..., 3], 0)
+        c = Image.fromarray(px).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+        side = max(c.size) + 8
+        sq = Image.new('RGBA', (side, side)); sq.paste(c, ((side - c.width) // 2, (side - c.height) // 2))
+        save_small(sq.resize((size, size), Image.LANCZOS), os.path.join(out, key + '.png'))
+    print('cut', name)
+
+
+def logo():
+    from PIL import Image
+    import io
+    data = gen_image(block('## Title logo'), '1536x1024', [os.path.join(HERE, 'concepts', 'rae.png')])
+    os.makedirs(os.path.join(HERE, 'sheets'), exist_ok=True)
+    path = os.path.join(HERE, 'sheets', 'logo.png')
+    open(path, 'wb').write(data)
+    keyed(path)
+    im = Image.open(path).convert('RGBA')
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    im.thumbnail((900, 900), Image.LANCZOS)
+    im.save(os.path.join(ROOT, 'ui', 'logo.webp'), quality=90, method=6)   # big and smooth: full colour
+    print('logo', im.size)
+
+
 if __name__ == '__main__':
-    cmd, name, *rest = sys.argv[1:]
-    {'concept': concept, 'model': model, 'texture': texture, 'remesh': remesh}[cmd](name, *rest)
+    cmd, *args = sys.argv[1:]
+    if cmd == 'icons': icons(args)
+    elif cmd == 'recut':   # key and cut the sheets again without drawing them again
+        for n in args or list(ICON_SHEETS): keyed(os.path.join(HERE, 'sheets', n + '.png'), 4); cut(n)
+    elif cmd == 'logo': logo()
+    else: {'concept': concept, 'model': model, 'texture': texture, 'remesh': remesh}[cmd](*args)

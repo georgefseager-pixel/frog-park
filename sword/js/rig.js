@@ -53,7 +53,8 @@ export function autoSkin(geo, segs, headIndex, HEAD_C, HEAD_R) {
   const p = new THREE.Vector3(), w = new Float32Array(segs.length);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const part = geo.userData.parts = surfaceParts(geo, segs);   // kept: the boss skins paint by body part
-  const near = { earL: ['earL', 'head'], earR: ['earR', 'head'], head: ['head', 'torso', 'earL', 'earR'], torso: ['torso', 'head', 'armL', 'armR', 'legL', 'legR'], armL: ['armL', 'torso'], armR: ['armR', 'torso'], legL: ['legL', 'torso'], legR: ['legR', 'torso'] };
+  const near = { earL: ['earL', 'head'], earR: ['earR', 'head'], head: ['head', 'torso', 'earL', 'earR'], torso: ['torso', 'head', 'armL', 'armR', 'legL', 'legR', 'tail1'], armL: ['armL', 'torso'], armR: ['armR', 'torso'], legL: ['legL', 'torso'], legR: ['legR', 'torso'],
+    tail1: ['tail1', 'tail2', 'torso'], tail2: ['tail2', 'tail1'] };
   for (let i = 0; i < n; i++) {
     p.fromBufferAttribute(pos, i);
     const ok = part[i] ? near[part[i]] : null;

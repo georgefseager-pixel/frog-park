@@ -1,4 +1,5 @@
-// Random floors: a little map of rooms, what blocks are in each, and which enemies turn up.
+// Random floors: a little map of rooms, how big each is, where its ponds are, and which enemies turn up.
+// Rooms come in sizes measured from the screen's view (VW x VH): the bigger ones scroll.
 import { TYPES, BOSSES } from './enemies.js';
 
 export const DIRS = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
@@ -7,9 +8,9 @@ const rnd = n => (Math.random() * n) | 0;
 const pick = a => a[rnd(a.length)];
 const key = (x, y) => x + ',' + y;
 
-export function generateFloor(floorNum, W, H) {
+export function generateFloor(floorNum, VW, VH) {
   const rooms = new Map();
-  const mk = (gx, gy, type) => { const r = { gx, gy, type, doors: {}, cleared: type !== 'normal' && type !== 'boss', seen: false, visited: false, blocks: [], pedestals: [], pickups: [] }; rooms.set(key(gx, gy), r); return r; };
+  const mk = (gx, gy, type) => { const r = { gx, gy, type, doors: {}, cleared: type !== 'normal' && type !== 'boss', seen: false, visited: false, blocks: [], ponds: [], pedestals: [], pickups: [], W: VW, H: VH }; rooms.set(key(gx, gy), r); return r; };
   const neighbours = (x, y) => Object.values(DIRS).filter(([dx, dy]) => rooms.has(key(x + dx, y + dy))).length;
   // a free cell next to exactly one room
   const spots = () => { const out = []; for (const r of rooms.values()) for (const [dx, dy] of Object.values(DIRS)) { const x = r.gx + dx, y = r.gy + dy; if (!rooms.has(key(x, y)) && neighbours(x, y) === 1) out.push([x, y, r]); } return out; };
@@ -22,39 +23,54 @@ export function generateFloor(floorNum, W, H) {
   // boss: as far from the start as possible; treasure rooms: anywhere but beside the start or the boss
   let s = spots().filter(c => c[2] !== start).sort((a, b) => far({ gx: b[0], gy: b[1] }) - far({ gx: a[0], gy: a[1] }));
   const boss = mk(s[0][0], s[0][1], 'boss'); boss.boss = pick(BOSSES);
-  for (let i = 0; i < 2; i++) {
+  // one treasure room (a second, now and then, deeper down)
+  for (let i = 0; i < (floorNum >= 3 && Math.random() < 0.35 ? 2 : 1); i++) {
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) mk(...pick(s).slice(0, 2), 'item');
   }
   for (const r of rooms.values()) for (const d in DIRS) { const o = rooms.get(key(r.gx + DIRS[d][0], r.gy + DIRS[d][1])); if (o) r.doors[d] = o; }
-  for (const r of rooms.values()) if (r.type === 'normal') r.blocks = layout(W, H);
+  for (const r of rooms.values()) {
+    if (r.type === 'normal') { const [dw, dh] = pick([[0, 0], [4, 0], [0, 4], [4, 4], [4, 2], [2, 4]]); r.W = VW + dw; r.H = VH + dh; r.ponds = layout(r.W, r.H); }
+    if (r.type === 'boss') { r.W = VW + 2; r.H = VH + 2; r.ponds = bossPonds(r.W, r.H); }
+  }
   return { rooms, start, boss };
 }
 
-// Blocks, as tile coordinates. Lanes to the doors and the middle stay clear.
+// Ponds, as tiles (x, z from the middle of the room). The lines through the middle (to the doors) stay
+// dry, as does a tile beside each wall, so Rae can always get round.
 function layout(W, H) {
   const cx = (W - 1) / 2, cy = (H - 1) / 2, out = new Set();
-  const put = (i, j) => { if (i < 1 || j < 1 || i > W - 2 || j > H - 2) return; if (i === cx || j === cy) return; out.add(key(i, j)); };
-  const sym = (i, j) => { put(i, j); put(W - 1 - i, j); put(i, H - 1 - j); put(W - 1 - i, H - 1 - j); };
-  switch (rnd(7)) {
+  const put = (i, j) => { if (i < 1 || j < 1 || i > W - 2 || j > H - 2) return; if (Math.abs(i - cx) < 1 || Math.abs(j - cy) < 1) return; out.add(key(i, j)); };
+  const rect = (i0, j0, w, h, sym) => { for (let i = i0; i < i0 + w; i++) for (let j = j0; j < j0 + h; j++) { put(i, j); if (sym) { put(W - 1 - i, j); put(i, H - 1 - j); put(W - 1 - i, H - 1 - j); } } };
+  const big = W * H > 90;
+  switch (rnd(big ? 7 : 6)) {
     case 0: break;
-    case 1: sym(1, 1); sym(2, 1); sym(1, 2); break;
-    case 2: sym(cx - 1, cy - 1); break;
-    case 3: sym(cx - 2, cy - 2); sym(cx - 2, cy - 1); sym(cx - 1, cy - 2); break;
-    case 4: for (let n = 4 + rnd(4); n--;) put(1 + rnd(W - 2), 1 + rnd(H - 2)); break;
-    case 5: sym(2, 2); sym(cx - 1, 1); break;
-    case 6: if (W > H) { sym(3, 1); sym(3, 2); } else { sym(1, 3); sym(2, 3); } break;
+    case 1: rect(1, 1, 2, 2, true); break;                                              // a pond in each corner
+    case 2: rect(cx - 2, cy - 2, 2, 2, true); break;                                    // four ponds round the crossroads
+    case 3: if (W > H) rect(2, 1, W > 9 ? 3 : 2, cy - 1, true); else rect(1, 2, cx - 1, H > 9 ? 3 : 2, true); break;   // long ponds
+    case 4: for (let n = 2 + rnd(3); n--;) rect(1 + rnd(W - 3), 1 + rnd(H - 3), 1 + rnd(3), 1 + rnd(2), Math.random() < 0.5); break;
+    case 5: for (let i = 1; i < W - 1; i += 2) for (let j = 1; j < H - 1; j += 2) if (Math.random() < 0.45) put(i, j); break;   // stepping stones of water
+    case 6: rect(2, 2, cx - 2, cy - 2, true); break;                                    // a big pond in every quarter
   }
   return [...out].map(k => { const [i, j] = k.split(',').map(Number); return { x: i - cx, z: j - cy }; });
 }
+// boss rooms: a little pond in each corner at most, so there's room to fight
+function bossPonds(W, H) {
+  if (Math.random() < 0.4) return [];
+  const out = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) out.push({ x: sx * ((W - 1) / 2 - 1 - a), z: sz * ((H - 1) / 2 - 1 - b) });
+  return out;
+}
 
 // Which enemies show up in a room.
-export function makeFormation(floorNum) {
-  const pool = Object.keys(TYPES).filter(t => !TYPES[t].boss && !TYPES[t].rare && TYPES[t].floor <= floorNum);
-  let budget = 3 + floorNum * 1.6 + Math.random() * 2;
+export function makeFormation(floorNum, room) {
+  const wet = room && room.ponds.length > 0;
+  const pool = Object.keys(TYPES).filter(t => !TYPES[t].boss && !TYPES[t].rare && TYPES[t].floor <= floorNum && (wet || !TYPES[t].needsPond));
+  const area = room ? room.W * room.H / 63 : 1;   // bigger rooms, more frogs
+  let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area);
   const out = [];
   const kinds = Math.random() < 0.35 ? [pick(pool)] : [pick(pool), pick(pool)];
-  while (budget >= 1 && out.length < 9) {
+  while (budget >= 1 && out.length < 14) {
     const t = kinds[out.length % kinds.length], c = TYPES[t].cost;
     if (c > budget) { if (budget >= 1) out.push('wobble'); budget -= 1; continue; }
     out.push(t); budget -= c;

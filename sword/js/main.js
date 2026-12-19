@@ -27,9 +27,11 @@ async function start() {
   sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
 
-  // Rooms are wide on a wide screen and tall on a tall one.
+  // What the screen shows: wide on a wide screen and tall on a tall one. Rooms are this size or
+  // bigger; in a bigger room the camera follows Rae.
   const portrait = innerHeight > innerWidth;
   const W = portrait ? 7 : 11, H = portrait ? 9 : 7;
+  const look = new THREE.Vector3();
 
   // Fit the whole room on screen; on a tall screen leave the bottom free for thumbs.
   const zoom = +new URLSearchParams(location.search).get('zoom') || 0;   // for looking at Rae up close
@@ -37,9 +39,13 @@ async function start() {
   const corners = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(sx * (W / 2 + 0.8), sz < 0 ? 0.8 : 0, sz * (H / 2 + 0.8)));
   const v = new THREE.Vector3();
-  function place(d) { camera.position.set(0, d * Math.sin(TILT), d * Math.cos(TILT)); camera.lookAt(0, zoom ? 0.6 : 0, 0); camera.updateMatrixWorld(); }
+  function place(d) { camera.position.set(look.x, d * Math.sin(TILT), look.z + d * Math.cos(TILT)); camera.lookAt(look.x, zoom ? 0.6 : 0, look.z); camera.updateMatrixWorld(); }
   function bounds() { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const c of corners) { v.copy(c).project(camera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } return { x0, x1, y0, y1 }; }
   function fit() {
+    const keep = look.clone(); look.set(0, 0, 0);   // fitted for a view centred on the middle
+    try { fitView(); } finally { look.copy(keep); }
+  }
+  function fitView() {
     const w = innerWidth, h = innerHeight, tall = h > w;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
@@ -80,6 +86,7 @@ async function start() {
   addEventListener('pointerdown', () => fx.unlockAudio(), { once: true });
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   $('ver').textContent = 'version ' + window.GAME_VERSION;
+  if ($('logo')) $('logo').src = 'ui/logo.webp?v=' + window.GAME_VERSION;
   $('loading').style.display = 'none';
   if (q.has('auto')) begin();
 
@@ -89,6 +96,12 @@ async function start() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!paused) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
+    if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room
+      const ox = Math.max(0, (game.W - W) / 2), oz = Math.max(0, (game.H - H) / 2);
+      const tx = Math.max(-ox, Math.min(ox, game.p.x)), tz = Math.max(-oz, Math.min(oz, game.p.z));
+      const k = game.trans || game.snapCam ? 1 : 1 - Math.exp(-6 * dt); game.snapCam = false;
+      look.x += (tx - look.x) * k; look.z += (tz - look.z) * k;
+    }
     place(camDist);
     camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s;
     renderer.render(scene, camera);

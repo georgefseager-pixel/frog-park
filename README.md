@@ -201,18 +201,25 @@ every file a new address so phones don't keep using old copies (the version show
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
 - The sword hurts whatever it touches. Frogs get sliced in half (flesh texture inside).
 - Art: Rae and three frog models made with Meshy from concept images made with OpenAI, all from the
-  prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The nine normal frog
-  enemies are two of those models recoloured and dressed up in code (`sword/js/frogs.js`).
+  prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The normal frog
+  enemies are two of those models recoloured and dressed up in code (`sword/js/frogs.js`), plus tadpoles.
+- Icons and the title logo are OpenAI art too, drawn sixteen icons to a picture and cut apart by
+  `make_art.py icons` into `sword/ui/` (Rae faces for health, every item, the map and boss bar icons).
+  The HUD, menus and boss bar are styled to match them (cream cards, dark cocoa outlines, candy pink).
 - Bosses are a real gang of stuffed frogs. They all use one model (made from a photo of one of them), rigged in
   code (`sword/js/bossfrog.js`) and painted in code with each frog's pattern and clothes (`sword/js/skins.js`):
   Friggle Fraggle, Fraggle Friggle, Gecko, Cino, Chriggle Chraggle, Princess, Rhubab, Tilly Tealbottom, Fig,
-  Glitter and Peppermint, each with its own fight (`sword/js/enemies.js`). Friggle's team, Biggle Baggle and
+  Glitter and Peppermint, each with its own fight (`sword/js/enemies.js`). Mermiggle Mermaggle, the mermaid
+  frog, has his own model (`models/merm.glb`) with a tail rigged where the legs would be. Friggle's team, Biggle Baggle and
   Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
   See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
-- Every floor is a random map of rooms with random enemies, two treasure rooms (gold doors) and a random
-  boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+- Every floor is a random map of rooms with random enemies, one treasure room (gold door; sometimes two from
+  floor 3) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+- Rooms are a screen big or bigger (the camera follows Rae), with ponds instead of blocks: Rae can't
+  cross them, but frogs swim through and shots fly over, so there's nowhere to hide. Pond Lurkers live in
+  them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
 - 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `chriggle`, `princess`, `rhubab`, `tilly`, `fig`, `glitter`, `peppermint`), `&god` (can't be hurt), `&auto` (skip the title).
+`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `chriggle`, `princess`, `rhubab`, `tilly`, `mermiggle`, `fig`, `glitter`, `peppermint`), `&god` (can't be hurt), `&auto` (skip the title).

@@ -133,13 +133,6 @@ const mistleToad = p => {
   if (p.y > 0.455 && p.y < 0.49 && Math.abs(p.x) < 0.12 && fract(p.x * 55) < 0.55) return hex(0xd62839);
   return null;
 };
-const sequins = (cols) => p => {
-  if (!trousers(p, 0.0)) return null;
-  const r = Math.floor(p.y / 0.018), o = r % 2 ? 0.5 : 0, c = Math.floor((p.ang * 0.16) / 0.018 + o);
-  const k = hash(c, r, 3), sh = 0.85 + 0.3 * fract((p.y / 0.018));
-  const col = cols[Math.floor(k * cols.length)];
-  return [col[0] * sh, col[1] * sh, col[2] * sh];
-};
 const icing = white => p => {
   if (isArm(p) && Math.abs(p.armT - 0.7 - 0.02 * Math.sin(p.y * 160)) < 0.02) return white;
   if (isLeg(p) && Math.abs(p.y - 0.14 - 0.01 * Math.sin(p.ang * 14)) < 0.009) return white;
@@ -164,7 +157,8 @@ export const SKINS = {
   cino: { paint: swirl(hex(0xfff1dc), hex(0xd8892e)) },
   chriggle: { paint: outfit(spots(hex(0x2f6b66), [0xff8fb8, 0xffe066, 0xb9a3ff, 0xff5252, 0x8fd9ff, 0xffffff].map(hex)), tshirt(C.white, 0.3, mistleToad)) },
   princess: { paint: outfit(plain(hex(0xf59ac4)), p => (p.part === 'torso' || sleeve(p, 0.22)) ? gingham(hex(0xffffff), hex(0xf37fb0))(p) : null) },
-  tilly: { paint: outfit(plain(hex(0x8ad85a)), sequins([0x2ec4b6, 0x46e0d0, 0x1a9f9a, 0x2ec4b6, 0x46e0d0, 0x1a9f9a, 0xff8fc8, 0xd9f6ff].map(hex))) },
+  tilly: { paint: plain(hex(0x3cc2b4)) },
+  // mermiggle: no skin, he keeps the colours his own model was made with (models/merm.glb)
   fig: { paint: rainbow },
   glitter: { paint: outfit(sparkle(tiedye([0xffb3d9, 0xfff0a8, 0xa8e6ff, 0xc9b6ff, 0xb5f5d0].map(hex), 2.8), 0.015), tshirt(hex(0x2a9d9a), 0.28)) },
   rhubab: { paint: outfit(tiedye([0xff4fa0, 0xff9cd0, 0xe0218a, 0xffd1e8].map(hex), 2.6), tunic(hex(0xd11f2f), hex(0xf2c230), hex(0xf7f7f2), hex(0x1d2340))) },

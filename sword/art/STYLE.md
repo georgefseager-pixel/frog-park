@@ -67,6 +67,19 @@ Enemies are made in **mid-green on purpose**: the game recolours them in code by
 green (pink, blue, purple, gold frogs, ...), and adds hats, crowns and props in code. Keep everything
 that must not change colour (eyes, belly, mouth) unsaturated.
 
+### Mermiggle Mermaggle (the mermaid frog boss)
+The one boss with a different shape: a stuffed frog whose bottom half is a mermaid tail. Two
+references: the photo of the real plush, and the boss frog concept (so he matches the rest of the gang).
+
+> The character is a stuffed mermaid frog, made to look like the plush toy in the first reference photo
+> but drawn exactly like the frog in the second reference image: the same huge round head with eye
+> bumps on the top corners, black button eyes, little nostrils, long smiling mouth line, the same soft
+> pear-shaped torso and short chunky arms held slightly out from the body. His skin is bright spring
+> green. Instead of legs, from the waist down he has a plump mermaid tail covered in shiny iridescent
+> fish scales in teal, blue and pink. The tail goes down from the waist and curls forward along the
+> ground, ending in a wide two-lobed fin lying flat on the floor in front of him, so he stands upright
+> on his tail. Relaxed A-pose, facing forward.
+
 ## Flesh texture (what you see inside a frog cut in half)
 Not a model: a square seamless texture made straight with `gpt-image-2`.
 
@@ -75,6 +88,29 @@ Not a model: a square seamless texture made straight with `gpt-image-2`.
 > pink and raspberry flesh with lighter pink marbled swirls, a few soft rounded darker red blobs, small
 > pale highlights like jelly. Cute and candy-like rather than gory: think strawberry mousse and ham.
 > No bones, no blood splatter, no objects, no border, no shadows, no text.
+
+## Icon block (game icons, many to one image)
+Icons are made sixteen to an image (4 by 4), then cut apart by `make_art.py icons`. The list of
+icons for each sheet is in `make_art.py` (ICON_SHEETS). The image model can't draw on a transparent
+background, so it draws on plain white and `make_art.py` cuts the white away: the white touching the
+edges, and white holes the dark outline goes all round (shines and highlights stay). Each icon is every
+drawn shape whose middle is in its cell. `make_art.py recut` does the cutting again without new art.
+
+> A sheet of cute chunky game icons for a cosy toy-box game, all in one consistent style: soft rounded
+> plush-toy shapes, a thick soft dark brown outline, gentle shading with a little glossy highlight, bright
+> cheerful pastel-candy colours. The image is a 4 by 4 grid of 16 separate icons: 4 rows and 4 columns of
+> equal square cells, read left to right, top to bottom. Each icon is one single object, centred in its
+> own cell and filling about 70% of it, with clear empty space all around; nothing touches or crosses into
+> another cell. No text, no letters, no numbers, no labels, no grid lines, no frames, no shadows on the
+> ground. Plain flat pure white background.
+
+## Title logo
+> A game title logo on a plain flat pure white background. The words "Rae Rabbit" on the first line and "vs the
+> Frogs" on the second line, in big chunky rounded bubbly cartoon letters, cream and soft pink with a thick
+> dark brown outline and a little glossy shine, slightly bouncy. Peeking over the top of the letters: the
+> tan plush bunny from the reference image (long floppy ears with pink insides, black T-shirt) holding a
+> big silver sword, and two cute round green plush frogs on the other side. Cosy toy-box style, soft
+> pastel colours, nothing else in the picture.
 
 ## Meshy settings (same for every model)
 - Image-to-3D, latest model, textured, no PBR maps (flat, matte look), symmetry on.

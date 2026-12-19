@@ -31,7 +31,7 @@ const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 
 export class Game {
   constructor({ scene, fx, hud, input, rae, W, H, groundAt }) {
-    Object.assign(this, { scene, fx, hud, input, rae, W, H, groundAt });
+    Object.assign(this, { scene, fx, hud, input, rae, W, H, VW: W, VH: H, groundAt });   // VW x VH: what the screen shows; W x H: this room
     this.actors = new THREE.Group(); scene.add(this.actors);
     this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = []; this.props = [];
     this.carriers = []; this.bees = [];
@@ -63,7 +63,7 @@ export class Game {
 
   nextFloor(jumpTo) {
     this.floorNum++;
-    this.floor = generateFloor(this.floorNum, this.W, this.H);
+    this.floor = generateFloor(this.floorNum, this.VW, this.VH);
     // a boss not met yet this run (once all are met, any of them)
     let fresh = BOSSES.filter(b => !this.metBosses.includes(b) && (TYPES[b].minFloor || 1) <= this.floorNum);
     if (!fresh.length) fresh = BOSSES.filter(b => (TYPES[b].minFloor || 1) <= this.floorNum);
@@ -71,14 +71,15 @@ export class Game {
     this.metBosses.push(this.floor.boss.boss);
     prepEnemy(this.floor.boss.boss);
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
-    if (this.floorNum === 1) { const it = this.draw(); if (it) this.floor.start.pedestals.push({ x: 0, z: -1.5, item: it }); }
     let room = this.floor.start;
     if (jumpTo) room = [...this.floor.rooms.values()].find(r => r.type === jumpTo) || room;
     this.enterRoom(room, null);
-    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2);
+    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, 'lily');
   }
 
   enterRoom(room, dir) {
+    this.W = room.W; this.H = room.H;
+    this.pondSet = new Set(room.ponds.map(t => Math.round(t.x) + ',' + Math.round(t.z)));
     const { scene, W, H, p } = this;
     if (this.built) { scene.remove(this.built.group); this.built.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.actors.clear();
@@ -94,14 +95,17 @@ export class Game {
     if (dir === 'n') p.z = H / 2 - 0.9; if (dir === 's') p.z = -H / 2 + 0.9;
     if (dir === 'w') p.x = W / 2 - 0.9; if (dir === 'e') p.x = -W / 2 + 0.9;
     if (!dir && room.type === 'boss') p.z = H / 2 - 0.9;
-    p.shield = !!this.S.shield; p.inv = Math.max(p.inv, 0.4);
+    p.shield = !!this.S.shield; p.inv = Math.max(p.inv, 0.4); this.snapCam = true;
     for (const c of this.carriers) { c.x = p.x; c.z = p.z; c.prev = null; if (c.rae) c.rae.settle(); }
 
     if (!room.cleared) {
       if (room.type === 'boss') {
         const b = this.spawn(room.boss, 0, -H / 4, {}); this.boss = b; this.hud.boss(b.T.name, 1);
-        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8);
-      } else for (const t of makeFormation(this.floorNum)) { const s = this.randomSpot(3.6); this.spawn(t, s.x, s.z, {}); }
+        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8, false, 'boss');
+      } else for (const t of makeFormation(this.floorNum, room)) {
+        const T = TYPES[t], s = T.needsPond ? this.pondSpot() : this.randomSpot(3.6);
+        for (let k = 0; k < (T.pack || 1); k++) this.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.4 : 0), s.z + (k ? (Math.random() - 0.5) * 1.4 : 0), {});
+      }
     }
     for (const d in this.built.doors) this.built.doors[d].leaf.position.y = room.cleared ? -1 : this.built.doors[d].h / 2;
     for (const ped of room.pedestals) if (!ped.taken) this.addThing('ped', ped);
@@ -111,7 +115,7 @@ export class Game {
   }
 
   addThing(kind, data) {
-    const m = kind === 'ped' ? makePedestal(ITEM[data.item].icon) : kind === 'heart' ? makeHeart() : makeTrapdoor();
+    const m = kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : makeTrapdoor();
     m.position.x = data.x; m.position.z = data.z; this.actors.add(m);
     this.things.push({ kind, data, m, t: Math.random() * 6 });
   }
@@ -164,11 +168,11 @@ export class Game {
     this.owned.push(id); this.pool = this.pool.filter(x => x !== id);
     this.recompute();
     const it = ITEM[id];
-    this.hud.banner(it.icon + ' ' + it.name, it.desc, 3);
+    this.hud.banner(it.name, it.desc, 3, false, it.id);
     this.fx.sfx.pickup(); this.rae.kick(4);
     this.fx.puff(this.p.x, 0.8, this.p.z, 16, CONFETTI, 3, 0.08);
     const fresh = SYNERGIES.filter(s => this.S.syn[s.id] && !had[s.id]);
-    fresh.forEach((s, i) => this.hud.banner('✨ ' + s.name + ' ✨', s.desc, 3.2, true));
+    fresh.forEach((s, i) => this.hud.banner(s.name, s.desc, 3.2, true, 'sparkle'));
     if (fresh.length) this.fx.sfx.synergy();
   }
 
@@ -185,19 +189,21 @@ export class Game {
   // An enemy shot. o (all optional): color, r (size), shape ('ball', 'heart', 'paper', 'bean', 'cube'),
   // life, turn (curves, radians a second), accel (speed change a second), home (turns toward Rae,
   // radians a second), bounce (times it bounces off walls), stopAt/wait/go (stops after stopAt seconds,
-  // waits, then flies at Rae at `go` times its speed).
+  // waits, then flies at Rae at `go` times its speed), pop ({ n, speed, ...shot }: bursts into a ring of
+  // n shots when the sword cuts it or it runs out of time).
   shoot(x, z, ang, speed, o = {}) {
     if (this.bullets.length > 170) return null;
-    const color = o.color ?? 0xff3d6e, r = o.r ?? 0.17, shape = o.shape || 'ball';
+    const color = o.color ?? 0xff3d6e, r = o.r ?? 0.17, shape = o.shape || 'ball', op = o.opacity ?? 1, mk = color + ':' + op;
     const geos = this.bulletGeos || (this.bulletGeos = bulletShapes()), mats = this.bulletMats || (this.bulletMats = new Map());
-    if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: color === 0xff3d6e ? 0.7 : 0.45, roughness: 0.4 }));
-    const m = new THREE.Mesh(geos[shape], mats.get(color));
+    if (!mats.has(mk)) mats.set(mk, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: color === 0xff3d6e ? 0.7 : 0.45, roughness: op < 1 ? 0.1 : 0.4, transparent: op < 1, opacity: op, depthWrite: op >= 1 }));
+    const m = new THREE.Mesh(geos[shape], mats.get(mk));
     m.scale.setScalar(r); m.position.set(x, 0.4, z); m.rotation.y = ang; m.castShadow = shape !== 'ball'; this.actors.add(m);
     const sp = speed + 0.3 * (this.floorNum - 1);
-    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: 1, sp, age: 0, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' };
+    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: this.floorNum >= 3 ? 2 : 1, sp, age: 0, pop: o.pop, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' };
     this.bullets.push(b);
     return b;
   }
+  popped(b) { if (!b.pop) return; const { n, speed, ...o } = b.pop; for (let i = 0; i < n; i++) this.shoot(b.x, b.z, i / n * Math.PI * 2 + b.age, speed, o); this.fx.puff(b.x, 0.4, b.z, 6, 0xdff6ff, 2, 0.06); }
   // Something a boss leaves about (a present, a mine, a puddle, a beam): step(dt) runs every frame
   // until it returns false. Gone when the room or the boss is.
   prop(m, step) { if (m) this.actors.add(m); const o = { m, step }; this.props.push(o); return o; }
@@ -220,6 +226,26 @@ export class Game {
     this.zones.push({ x, z, r, life, max: life, kind, m });
   }
   later(t, fn) { this.timers.push({ t, fn }); }
+  // ponds: Rae can't go in them; frogs swim through; shots fly over
+  wet(x, z, r = 0) {
+    if (!this.pondSet.size) return false;
+    for (let i = Math.round(x - r); i <= Math.round(x + r); i++) for (let j = Math.round(z - r); j <= Math.round(z + r); j++) if (this.pondSet.has(i + ',' + j)) return true;
+    return false;
+  }
+  pondSpot() { const t = this.room.ponds; if (!t.length) return this.randomSpot(3); const a = t[(Math.random() * t.length) | 0]; return { x: a.x, z: a.z }; }
+  dry(x, z, r = 0.4) {   // the nearest place near (x, z) that isn't in a pond
+    for (let d = 0; d < 6; d += 0.5) for (let a = 0; a < 8; a++) { const q = { x: clamp(x + Math.sin(a * 0.785) * d, -this.W / 2 + r, this.W / 2 - r), z: clamp(z + Math.cos(a * 0.785) * d, -this.H / 2 + r, this.H / 2 - r) }; if (!this.wet(q.x, q.z, r)) return q; if (!d) break; }
+    return { x: 0, z: 0 };
+  }
+  collidePonds(o, r) {
+    for (const t of this.room.ponds) {
+      const nx = clamp(o.x, t.x - 0.5, t.x + 0.5), nz = clamp(o.z, t.z - 0.5, t.z + 0.5);
+      let dx = o.x - nx, dz = o.z - nz; const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x += dx / d * (r - d); o.z += dz / d * (r - d); }
+      else { dx = o.x - t.x; dz = o.z - t.z; if (Math.abs(dx) > Math.abs(dz)) o.x = t.x + Math.sign(dx || 1) * (0.5 + r); else o.z = t.z + Math.sign(dz || 1) * (0.5 + r); }
+    }
+  }
   blocked(x, z, r) { for (const b of this.room.blocks) if (Math.abs(x - b.x) < 0.47 + r && Math.abs(z - b.z) < 0.47 + r) return true; return false; }
   freeSpot(x, z, r) {
     x = clamp(x, -this.W / 2 + r, this.W / 2 - r); z = clamp(z, -this.H / 2 + r, this.H / 2 - r);
@@ -228,7 +254,7 @@ export class Game {
   randomSpot(minDist) {
     for (let i = 0; i < 60; i++) {
       const x = (Math.random() - 0.5) * (this.W - 1.4), z = (Math.random() - 0.5) * (this.H - 1.4);
-      if (Math.hypot(x - this.p.x, z - this.p.z) < minDist * (i < 40 ? 1 : 0.6) || this.blocked(x, z, 0.5)) continue;
+      if (Math.hypot(x - this.p.x, z - this.p.z) < minDist * (i < 40 ? 1 : 0.6) || this.blocked(x, z, 0.5) || this.wet(x, z, 0.5)) continue;
       return { x, z };
     }
     return { x: 0, z: 0 };
@@ -295,7 +321,7 @@ export class Game {
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
     if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; this.clearProps(); }
   }
-  dropHeart(x, z) { const d = { x, z }; this.room.pickups.push(d); this.addThing('heart', d); }
+  dropHeart(x, z) { const d = this.dry(x, z); this.room.pickups.push(d); this.addThing('heart', d); }
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n) {
     const p = this.p, S = this.S, fx = this.fx;
@@ -341,7 +367,7 @@ export class Game {
     const mv = input.move;
     p.x += mv.x * S.speed * dt; p.z += mv.y * S.speed * dt;
     p.moveSpeed = Math.hypot(mv.x, mv.y) * S.speed;
-    this.collide(p, p.r, false);
+    this.collide(p, p.r, false); this.collidePonds(p, p.r);
     // walls and doorways
     const bx = W / 2 - p.r, bz = H / 2 - p.r, open = room.cleared, D = room.doors;
     const through = (d, lateral, depth) => open && D[d] && Math.abs(lateral) < 0.5 && (depth > 0.35 ? (this.leave(d), true) : true);
@@ -391,7 +417,7 @@ export class Game {
         for (let i = this.bullets.length - 1; i >= 0; i--) {
           const bl = this.bullets[i];
           if (segDist(bl.x, bl.z, ax, az, ex, ez) > bl.r + S.width / 2 + 0.06) continue;
-          this.actors.remove(bl.m); this.bullets.splice(i, 1); this.fx.sfx.block();
+          this.actors.remove(bl.m); this.bullets.splice(i, 1); this.fx.sfx.block(); this.popped(bl);
           this.fx.puff(bl.x, 0.4, bl.z, 3, 0xff8fb0, 2, 0.06);
           if (S.mirror) this.shot(bl.x, bl.z, a, 9, { dmg: S.dmg * 1.5, kind: 'bounce' });
         }
@@ -431,7 +457,7 @@ export class Game {
       const x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R;
       b.position.set(x, 0.5 + Math.sin(this.beeA * 3 + i) * 0.06, z); b.rotation.y = a + Math.PI / 2;
       for (const e of this.enemies) if (e.cdB <= 0 && Math.hypot(e.x - x, e.z - z) < e.r + 0.2) { e.cdB = 0.4; this.damage(e, S.dmg * 0.5, { ang: a + Math.PI / 2, kb: 2, elem: true }); if (S.zap) this.chain(e, S.dmg * 0.3, 1); }
-      for (let j = this.bullets.length - 1; j >= 0; j--) { const bl = this.bullets[j]; if (Math.hypot(bl.x - x, bl.z - z) < 0.35) { this.actors.remove(bl.m); this.bullets.splice(j, 1); } }
+      for (let j = this.bullets.length - 1; j >= 0; j--) { const bl = this.bullets[j]; if (Math.hypot(bl.x - x, bl.z - z) < 0.35) { this.actors.remove(bl.m); this.bullets.splice(j, 1); this.popped(bl); } }
     });
     // cloud
     if (this.cloud) {
@@ -467,7 +493,8 @@ export class Game {
       e.T.ai(e, dt, this);
       if (e.dead) continue;
       const hadX = e.hitX, hadZ = e.hitZ; e.hitX = e.hitZ = false;
-      const slow = (e.chill > 0 ? 0.5 : 1) * (e.slowT > 0 ? 0.5 : 1);
+      const swim = !e.flying && !e.air && !e.T.boss && !e.T.needsPond && this.wet(e.x, e.z);
+      const slow = (e.chill > 0 ? 0.5 : 1) * (e.slowT > 0 ? 0.5 : 1) * (swim ? e.T.swim || 0.8 : 1);
       if (!e.air) {
         e.x += (e.mvx * slow + e.kx) * dt; e.z += (e.mvz * slow + e.kz) * dt;
         this.collide(e, e.r, e.flying);
@@ -502,7 +529,10 @@ export class Game {
       const moving = Math.hypot(e.mvx, e.mvz) > 0.1;
       e.body.position.y = e.sway ? Math.sin(e.age * 3 + e.seed) * 0.07 : e.hop && moving ? Math.abs(Math.sin(e.age * e.hop + e.seed)) * 0.12 : 0;
       const j = e.jit || 0;
-      m.position.set(e.x + Math.sin(e.age * 70) * 0.03 * j, e.y, e.z + Math.cos(e.age * 83) * 0.03 * j);
+      // swimming: lower in the water, with ripples
+      e.sink = (e.sink || 0) + ((swim ? -Math.min(0.3, e.cap.y * 0.45) : 0) - (e.sink || 0)) * Math.min(1, dt * 8);
+      if (swim) { e.rip = (e.rip || 0) - dt; if (e.rip <= 0) { e.rip = 0.45; fx.ring(e.x, e.z, e.r * 1.6, 0xe8fbff, 0.5); } }
+      m.position.set(e.x + Math.sin(e.age * 70) * 0.03 * j, e.y + e.sink, e.z + Math.cos(e.age * 83) * 0.03 * j);
       m.rotation.y += wrap(e.face - m.rotation.y) * (1 - Math.exp(-12 * dt));
       let c = 0, k = 0;
       if (e.flash > 0) { c = 0xffffff; k = 0.85; } else if (e.burn > 0) { c = 0xff5a1e; k = 0.45 + 0.25 * Math.sin(e.age * 20); } else if (e.poison > 0) { c = 0x6fd34a; k = 0.45; } else if (e.chill > 0) { c = 0x6fd3ff; k = 0.5; } else if (j) { c = 0xff4d4d; k = 0.3; }
@@ -538,7 +568,7 @@ export class Game {
       }
       let gone = b.life <= 0 || Math.abs(b.x) > W / 2 || Math.abs(b.z) > H / 2 || this.blocked(b.x, b.z, 0.05);
       if (!gone && Math.hypot(b.x - p.x, b.z - p.z) < b.r + p.r * 0.75) { this.hurt(b.dmg); gone = true; }
-      if (gone) { this.actors.remove(b.m); this.bullets.splice(i, 1); }
+      if (gone) { this.actors.remove(b.m); this.bullets.splice(i, 1); if (b.life <= 0) this.popped(b); }
     }
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt; s.m.position.set(s.x, 0.42, s.z);
@@ -569,10 +599,10 @@ export class Game {
         xs.forEach(x => { const it = this.draw(); if (it) { const d = { x, z: -1.2, item: it, choice: 'boss' }; room.pedestals.push(d); this.addThing('ped', d); } });
         room.trapdoor = { x: 0, z: 1.8 }; this.addThing('trap', room.trapdoor);
         this.dropHeart(-1.8, 1.8); this.dropHeart(1.8, 1.8);
-        this.hud.banner('Pick one!', 'Then hop down the hole', 2.5);
+        this.hud.banner('Pick one!', 'Then hop down the hole', 2.5, false, 'trophy');
       } else {
         if (Math.random() < 0.22 + S.luck) { const s = this.randomSpot(1); this.dropHeart(s.x, s.z); }
-        if (Math.random() < 0.12 + S.luck * 0.6) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
+        if (Math.random() < 0.04 + S.luck * 0.5) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
       }
       this.hud.map(this.floor, room);
     }
