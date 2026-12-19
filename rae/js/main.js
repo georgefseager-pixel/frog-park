@@ -6,6 +6,8 @@ import { createWorld } from './world.js';
 import { buildEaling } from './ealing.js';
 import { createLife } from './life.js';
 import { createPlayer, TUNE } from './player.js';
+import { createFun } from './fun.js';
+import './sfx.js';
 
 const GRAVITY = -20;
 
@@ -68,8 +70,8 @@ async function start() {
   document.getElementById('reset').addEventListener('click', () => location.reload());
   const touch = matchMedia('(pointer: coarse)').matches;
   hintEl.innerHTML = touch
-    ? 'Left thumb: move &nbsp;·&nbsp; Right thumb: hold to charge, drag to aim, let go to fling'
-    : 'WASD: move &nbsp;·&nbsp; Hold mouse or Space to charge, drag to aim, let go to fling';
+    ? 'Left thumb: move &nbsp;·&nbsp; Right thumb: hold to charge, drag to aim, let go to fling &nbsp;·&nbsp; ✔ = things to do'
+    : 'WASD: move &nbsp;·&nbsp; Hold mouse or Space to charge, drag to aim, let go to fling &nbsp;·&nbsp; E: ride / grab';
   let hintTime = 9;
 
   // ---- aim arc
@@ -88,6 +90,7 @@ async function start() {
   const toast = text => { toastEl.textContent = text; toastEl.style.opacity = 1; toastTime = 3; };
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), look = new THREE.Vector3();
   let camReady = false;
+  const fun = life ? createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn: () => { camReady = false; } }) : null;
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -110,9 +113,9 @@ async function start() {
     physics.timestep = dt;
     physics.step();
     player.sync();
-    if (life) life.update(dt, player, camera); else world.update();
+    if (life) { life.update(dt, player, camera); fun.update(dt, input); } else world.update();
     rae.update(dt, player);
-    input.setPower(player.mode === 'charge' ? player.charge : 0);
+    input.setPower(player.mode === 'charge' || player.mode === 'ride' ? player.charge : 0);
 
     // camera drifts round behind her as she walks
     if (player.mode === 'walk' && player.speed > 1 && !input.holding && sinceDrag > 0.8) {
@@ -121,16 +124,23 @@ async function start() {
       if (Math.abs(d) < 2.4) camYaw += d * Math.min(1, 1.1 * dt);
     }
     const flying = player.mode === 'fling' || player.mode === 'tumble';
-    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.mode === 'charge' ? 1.1 * player.charge : 0);
+    const riding = player.mode === 'ride', heldNow = player.mode === 'held';
+    if (riding && !input.holding && sinceDrag > 0.8 && player.rideSpeed > 1) {      // swing round behind the bike
+      let d = (player.yaw - camYaw) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
+      camYaw += d * Math.min(1, 2.2 * dt);
+    }
+    if (fun && fun.wantYaw != null) { let d = (fun.wantYaw - camYaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; camYaw += d * Math.min(1, 5 * dt); }
+    const wantDist = 2.4 + (flying ? Math.min(1.6, player.vel.length() * 0.1) : 0) + (player.charge > 0 ? 1.1 * player.charge : 0) + (riding ? 1.3 + player.rideSpeed * 0.08 : 0) + (heldNow ? 2 : 0);
     camDist += (wantDist - camDist) * Math.min(1, 4 * dt);
-    look.copy(player.pos); look.y += 0.4;
-    if (player.mode === 'charge') {   // look up and ahead so the arc is in view
+    look.copy(player.pos); look.y += 0.4 + (riding ? 0.7 : 0);
+    if (player.charge > 0) {   // look up and ahead so the arc is in view
       const c = player.charge;
       look.y += 0.55 * c;
     }
     if (!camReady) { camTarget.copy(look); }
-    camTarget.lerp(look, Math.min(1, (flying ? 14 : 9) * dt));
-    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12 + (player.mode === 'charge' ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
+    camTarget.lerp(look, Math.min(1, (flying || riding || heldNow ? 14 : 9) * dt));
+    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12 + (player.charge > 0 ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
     if (!camReady) { camera.position.copy(camPos); camReady = true; }
     // keep walls from getting between the camera and Rae
     v0.copy(camPos).sub(camTarget); const want = v0.length(); v0.divideScalar(want);
@@ -150,7 +160,7 @@ async function start() {
       }
       // fell onto the railway
       inCut = player.pos.y < -2.5 ? inCut + dt : 0;
-      if (inCut > 5) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); }
+      if (inCut > 5) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); fun.event('gap'); }
       if (toastTime > 0) { toastTime -= dt; if (toastTime <= 0) toastEl.style.opacity = 0; }
     }
 
@@ -158,7 +168,7 @@ async function start() {
     sun.position.copy(camTarget).add(v0.set(22, 44, -16));
 
     // aim arc
-    const aiming = player.mode === 'charge' && player.charge > 0;
+    const aiming = (player.mode === 'charge' || player.mode === 'ride') && player.charge > 0;
     arc.visible = ring.visible = aiming;
     if (aiming) {
       player.launchVelocity(camYaw, v0);
@@ -182,7 +192,7 @@ async function start() {
   }
 
   document.getElementById('loading').remove();
-  window.__rae = { rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, setYaw: y => { camYaw = y; } };
+  window.__rae = { fun, rae, player, camera, scene, renderer, world, life, input, TUNE, THREE, setYaw: y => { camYaw = y; } };
   requestAnimationFrame(frame);
 }
 

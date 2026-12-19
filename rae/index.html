@@ -37,6 +37,20 @@
     padding: 10px 18px; font-weight: 800; font-size: 18px; opacity: 0; transition: opacity .4s; }
   .bubble { position: absolute; left: 0; top: 0; background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 3px 9px;
     font-weight: 700; font-size: 13px; white-space: nowrap; will-change: transform; }
+  #act { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 30%; pointer-events: auto; border: 3px solid #2b2320;
+    border-radius: 999px; padding: 14px 20px; font-weight: 900; font-size: 17px; letter-spacing: .04em; background: #ffd23f; color: #2b2320;
+    box-shadow: 0 4px 0 #2b2320; display: none; touch-action: none; }
+  #act:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b2320; }
+  #todoBtn { position: absolute; top: max(10px, env(safe-area-inset-top)); right: calc(max(14px, env(safe-area-inset-right)) + 48px);
+    pointer-events: auto; border: 0; border-radius: 999px; height: 40px; padding: 0 12px; font-weight: 800; font-size: 14px;
+    background: rgba(255,255,255,.82); color: #2b2320; }
+  #todo { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 46px); right: max(14px, env(safe-area-inset-right)); display: none;
+    pointer-events: auto; background: rgba(255,255,255,.95); border: 2px solid #2b2320; border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; line-height: 1.5; max-height: 72vh; overflow-y: auto; max-width: 78vw; columns: 2; column-gap: 18px; }
+  #todo.open { display: block; }
+  #todo b { display: block; column-span: all; font-size: 15px; margin-bottom: 4px; }
+  #todo small { display: block; column-span: all; opacity: .55; margin-top: 4px; }
+  #todo .done { color: #1f8a3b; font-weight: 700; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: #bfe3f2; font-weight: 800; font-size: 20px; }
 </style>

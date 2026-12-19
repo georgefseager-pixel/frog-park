@@ -1,0 +1,428 @@
+// Things to do: ride bikes and trolleys, hang off buses, a dog, cash machines, football, hats, the warden, and the to-do list.
+import * as THREE from 'three';
+import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
+import { sfx } from './sfx.js';
+
+const TODO = [
+  ['bike', 'Ride a Lime bike'], ['bell', 'Ring your bell at someone'], ['trolley', 'Go for a spin in a trolley'],
+  ['surf', 'Bus surf for 8 seconds'], ['hang', 'Hang off the side of a bus'], ['cone', 'Wear a traffic cone'],
+  ['goal', 'Score a goal on Haven Green'], ['cash', 'Empty a cash machine'], ['dog', 'Get carried off by Biscuit the dog'],
+  ['strike', 'Strike! Bowl over 3 of a bus queue'], ['bounce', 'Trampoline off a bus shelter'], ['pigeons', 'Scatter every flock of pigeons'],
+  ['church', 'Get up on the church'], ['warden', 'Flatten the warden'], ['jam', 'Cause a traffic jam'], ['alarm', 'Set off a car alarm'],
+  ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
+];
+const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
+const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
+
+export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, onRespawn }) {
+  const fun = {};
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
+  const CENTRE = 0.38;       // Rae's middle above her feet
+  let time = 0, tick = 0;
+
+  // ------------------------------------------------------------ to-do list
+  let done;
+  try { done = new Set(JSON.parse(localStorage.getItem('rae-todo') || '[]')); } catch { done = new Set(); }
+  const listBtn = document.createElement('button'); listBtn.id = 'todoBtn';
+  const panel = document.createElement('div'); panel.id = 'todo';
+  hud.append(listBtn, panel);
+  function drawList() {
+    listBtn.textContent = `✔ ${done.size}/${TODO.length}`;
+    panel.innerHTML = '<b>Things to do in Ealing</b>' + TODO.map(([id, text]) => `<div class="${done.has(id) ? 'done' : ''}">${done.has(id) ? '✔' : '○'} ${text}</div>`).join('') + '<small>tap to close</small>';
+  }
+  listBtn.addEventListener('click', () => panel.classList.toggle('open'));
+  panel.addEventListener('click', () => panel.classList.remove('open'));
+  drawList();
+  function complete(id) {
+    if (done.has(id)) return;
+    done.add(id);
+    try { localStorage.setItem('rae-todo', JSON.stringify([...done])); } catch { /* private mode */ }
+    drawList();
+    toast('✔ ' + TODO.find(t => t[0] === id)[1]);
+    sfx('done'); life.score(100, 'todo');
+  }
+  fun.complete = complete; fun.done = done;
+
+  // ------------------------------------------------------------ the action button
+  const actBtn = document.createElement('button'); actBtn.id = 'act'; hud.append(actBtn);
+  let actPressed = false, offer = null;
+  actBtn.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); actPressed = true; });
+  addEventListener('keydown', ev => { if (ev.code === 'KeyE' && !ev.repeat) actPressed = true; });
+  const setOffer = o => { offer = o; actBtn.textContent = o ? o.label : ''; actBtn.style.display = o ? 'block' : 'none'; };
+  setOffer(null);
+
+  // ------------------------------------------------------------ riding
+  let mount = null, lean = 0, tips = {};
+  const tip = (id, text) => { if (!tips[id]) { tips[id] = 1; toast(text); } };
+  function mountProp(prop) {
+    const r = RIDES[prop.ride];
+    prop.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+    prop.body.collider(0).setEnabled(false);
+    mount = { prop, r };
+    player.mount(r);
+    sfx('pop');
+    if (prop.ride === 'lime') { complete('bike'); tip('lime', 'Unlocked with someone else\'s account. Tap = bell'); } else { complete('trolley'); tip('trolley', 'Wheeee'); }
+  }
+  function releaseMount(vel) {
+    if (!mount) return;
+    const { prop } = mount, m = prop.mesh;
+    prop.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    prop.body.setTranslation({ x: m.position.x, y: m.position.y + 0.05, z: m.position.z }, true);
+    prop.body.setRotation({ x: m.quaternion.x, y: m.quaternion.y, z: m.quaternion.z, w: m.quaternion.w }, true);
+    prop.body.collider(0).setEnabled(true);
+    prop.body.setLinvel({ x: vel.x, y: 0.5, z: vel.z }, true);
+    prop.body.setAngvel({ x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 }, true);
+    prop.body.wakeUp(); prop.scored = true;
+    mount = null;
+  }
+  player.onLaunch = () => releaseMount(player.vel);
+  player.onCrash = () => {
+    const sp = Math.max(4, player.rideSpeed);
+    v.set(Math.sin(player.yaw) * sp * 0.8, 5 + sp * 0.25, Math.cos(player.yaw) * sp * 0.8);
+    releaseMount(v2.set(v.x * 0.4, 0, v.z * 0.4));
+    player.toss(v);
+    sfx('clatter'); sfx('squeak'); life.score(15, 'crash');
+  };
+  player.onBell = () => {
+    if (!mount) return;
+    if (mount.prop.ride === 'lime') {
+      sfx('bell');
+      const n = life.people.filter(p => p.state !== 'down' && Math.hypot(p.x - player.pos.x, p.y + player.pos.z) < 6).length;
+      life.scare(player.pos.x, -player.pos.z, 6, 0.9);
+      if (n) complete('bell');
+    } else sfx('clatter');
+  };
+  // anything with a kinematic body that she is stood on carries her along
+  player.platform = body => { const veh = life.vehicleOf(body); return veh ? veh.vel : null; };
+
+  // ------------------------------------------------------------ held: hanging off a bus, or in the dog's mouth
+  let held = null;
+  function hangOn(veh) {
+    const rx = player.pos.x - veh.pos.x, rz = player.pos.z - veh.pos.z;
+    let f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
+    if (Math.abs(f) / (veh.L / 2) > Math.abs(s) / (veh.W / 2)) { f = Math.sign(f) * (veh.L / 2 + 0.24); s = Math.max(-veh.W / 2 + 0.3, Math.min(veh.W / 2 - 0.3, s)); }
+    else { s = Math.sign(s) * (veh.W / 2 + 0.24); f = Math.max(-veh.L / 2 + 0.4, Math.min(veh.L / 2 - 0.4, f)); }
+    held = { by: 'bus', veh, f, s, t: 0 };
+    player.setMode('held'); sfx('pop');
+    tip('hang', 'Tap to let go');
+  }
+  function letGo(vel) { held = null; player.toss(vel, 5); sfx('boing', 0.3); }
+
+  // ------------------------------------------------------------ hat
+  let hat = null;
+  function wearCone(prop) {
+    if (hat) return;
+    prop.body.setTranslation({ x: 9999, y: -60, z: 9999 }, true); prop.body.sleep(); prop.mesh.position.set(9999, -60, 9999);
+    const b = new Builder();
+    b.box(0, 0, 0, 0.42, 0.04, 0.42, C('#ff6a13')); b.cyl(0, 0.01, 0, 0.17, 0.03, 0.62, C('#ff6a13'), 10); b.cyl(0, 0.23, 0, 0.115, 0.085, 0.14, C('#f4f4f4'), 10, false);
+    hat = b.mesh(mat); hat.castShadow = true;
+    hat.position.set(0, 0.3, 0.01); hat.rotation.z = 0.12; hat.scale.setScalar(0.62);
+    rae.head.add(hat);
+    complete('cone'); sfx('pop');
+  }
+
+  // ------------------------------------------------------------ cash machines
+  const atms = [], NOTES = 70, notes = [];
+  {
+    const b = new Builder();
+    b.box(0, 0, 0, 0.75, 1.1, 0.14, C('#9aa1a8')); b.box(0, 0.22, 0.075, 0.42, 0.32, 0.02, C('#2b6fd6')); b.box(0, -0.1, 0.075, 0.36, 0.05, 0.02, C('#1c1c1c')); b.box(0, -0.28, 0.08, 0.3, 0.2, 0.03, C('#c9ced2')); b.box(0, 0.48, 0.075, 0.6, 0.1, 0.02, C('#1f8a3b'));
+    const geo = b.geometry();
+    for (const sgn of world.signs || []) {
+      if (atms.length >= 7 || !BANKS.test(sgn.poi.n)) continue;
+      const { e: ed, len, at, w } = sgn, dx = (ed.c[0] - ed.a[0]) / len, dy = (ed.c[1] - ed.a[1]) / len, nx = dy, ny = -dx;
+      let s = at + w / 2 + 0.7; if (s > len - 0.5) s = at - w / 2 - 0.7; if (s < 0.5) continue;
+      const x = ed.a[0] + dx * s + nx * 0.1, y = ed.a[1] + dy * s + ny * 0.1;
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, 1.2, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m);
+      atms.push({ x, z: -y, nx, nz: -ny, cool: 0, name: sgn.poi.n });
+    }
+    fun.atms = atms;
+  }
+  const noteMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial({ color: 0x8a5cc2, side: THREE.DoubleSide }), NOTES);
+  noteMesh.frustumCulled = false; noteMesh.count = 0; scene.add(noteMesh);
+  const m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+  function payOut(a) {
+    a.cool = 25;
+    for (let i = 0; i < 40; i++) {
+      if (notes.length >= NOTES) notes.shift();
+      const sp = 2 + Math.random() * 4, an = (Math.random() - 0.5) * 2;
+      notes.push({ x: a.x + a.nx * 0.2, y: 1.1, z: a.z + a.nz * 0.2, vx: (a.nx * Math.cos(an) - a.nz * Math.sin(an)) * sp, vy: 2 + Math.random() * 5, vz: (a.nz * Math.cos(an) + a.nx * Math.sin(an)) * sp, t: Math.random() * 6, life: 14 });
+    }
+    sfx('cash'); setTimeout(() => sfx('alarm'), 500);
+    life.attract(a.x + a.nx * 2.5, -(a.z + a.nz * 2.5), 24, 'Free money!');
+    life.score(60, 'cash'); complete('cash');
+    toast('Please take your cash');
+  }
+
+  // ------------------------------------------------------------ Haven Green: football, and Biscuit
+  const green = (world.parks || []).filter(p => Math.abs(polyArea(p.p)) > 3000).sort((a, b) => Math.abs(polyArea(b.p)) - Math.abs(polyArea(a.p)))[0];
+  const balls = [], goals = [];
+  let dog = null, pitch = null;
+  if (green) {
+    const ctr = centroid(green.p);
+    const clear = (x, y, r) => pointInPoly(x, y, green.p) && !world.onRoad(x, y, 2) && !world.trees.some(t => Math.hypot(t[0] - x, t[1] - y) < r);
+    // find a clear bit of grass for a kickabout
+    for (let i = 0; i < 60 && !pitch; i++) {
+      const x = ctr[0] + ((i * 37) % 90 - 45), y = ctr[1] + ((i * 53) % 70 - 35);
+      if (clear(x - 11, y, 4) && clear(x + 11, y, 4) && clear(x, y, 3)) pitch = [x, y];
+    }
+    if (pitch) {
+      const white = C('#f4f4f4');
+      for (const side of [-1, 1]) {
+        const gx = pitch[0] + side * 11, b = new Builder();
+        for (const o of [-1.8, 1.8]) { b.cyl(gx, 0, -(pitch[1] + o), 0.06, 0.06, 2, white, 8); b.box(gx + side * 0.6, 1, -(pitch[1] + o), 1.2, 0.04, 0.04, white); }
+        b.box(gx, 2, -pitch[1], 0.12, 0.12, 3.72, white); b.box(gx + side * 1.2, 1, -pitch[1], 0.04, 2, 3.6, C('#dfe6e9'));
+        const m = b.mesh(mat); m.castShadow = true; scene.add(m);
+        for (const o of [-1.8, 1.8]) physics.createCollider(RAPIER.ColliderDesc.cylinder(1, 0.07).setTranslation(gx, 1, -(pitch[1] + o)).setRestitution(0.6));
+        physics.createCollider(RAPIER.ColliderDesc.cuboid(0.06, 0.06, 1.86).setTranslation(gx, 2, -pitch[1]));
+        physics.createCollider(RAPIER.ColliderDesc.cuboid(0.05, 1, 1.8).setTranslation(gx + side * 1.2, 1, -pitch[1]).setRestitution(0.1));
+        goals.push({ x: gx, z: -pitch[1], side });
+      }
+      for (let i = 0; i < 3; i++) {
+        const p = life.addProp('ball', b => { b.blob(0, 0, 0, 0.22, 0.22, 0.22, C('#f6f6f6'), 10, 7); for (const [x, y, z] of [[0, 0.2, 0], [0, -0.2, 0], [0.2, 0, 0], [-0.2, 0, 0], [0, 0, 0.2], [0, 0, -0.2]]) b.blob(x, y, z, 0.07, 0.07, 0.07, C('#1c1c1c'), 6, 4); },
+          RAPIER.ColliderDesc.ball(0.22), pitch[0] + (i - 1) * 2.5, pitch[1] + (i % 2) * 2 - 1, 0.23, 0, { density: 7, restitution: 0.75, friction: 0.6, points: 5, name: 'football' });
+        p.body.setAngularDamping(0.6); p.body.setLinearDamping(0.15);
+        p.home = [pitch[0] + (i - 1) * 2.5, pitch[1] + (i % 2) * 2 - 1]; p.last = 0; p.reset = 0;
+        balls.push(p);
+      }
+    }
+    // Biscuit
+    let home = null;
+    for (let i = 0; i < 40 && !home; i++) { const x = ctr[0] + ((i * 29) % 60 - 30) + 25, y = ctr[1] + ((i * 41) % 50 - 25) - 15; if (clear(x, y, 3) && (!pitch || Math.hypot(x - pitch[0], y - pitch[1]) > 14)) home = [x, y]; }
+    if (home) {
+      const b = new Builder(), fur = C('#c98a3c'), dark = C('#8a5a24');
+      b.box(0, 0.42, 0, 0.3, 0.3, 0.72, fur); b.box(0, 0.62, 0.42, 0.26, 0.26, 0.3, fur); b.box(0, 0.56, 0.6, 0.16, 0.13, 0.16, dark);
+      for (const s of [-1, 1]) { b.box(s * 0.14, 0.7, 0.36, 0.06, 0.2, 0.12, dark); for (const z of [-0.26, 0.26]) b.box(s * 0.1, 0.14, z, 0.08, 0.3, 0.08, fur); }
+      b.box(0, 0.6, -0.42, 0.06, 0.26, 0.06, fur); b.box(0, 0.5, 0.2, 0.32, 0.06, 0.08, C('#d62a2a'));
+      const m = b.mesh(mat); m.castShadow = true; scene.add(m);
+      dog = { m, home, x: home[0], y: home[1], yaw: 0, state: 'idle', t: 0, cool: 4, tx: home[0], ty: home[1], hold: 0 };
+      fun.dog = dog;
+    }
+  }
+
+  // ------------------------------------------------------------ bus shelter roofs are trampolines
+  const shelters = (world.shelters || []).map(([x, y, rot]) => {
+    q.setFromAxisAngle(UP, rot);
+    physics.createCollider(RAPIER.ColliderDesc.cuboid(2.1, 0.1, 0.78).setTranslation(x, 2.52, -y).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+      .setRestitution(1.15).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Max).setFriction(0.2));
+    return { x, z: -y };
+  });
+
+  // ------------------------------------------------------------ the warden
+  const warden = life.warden;
+  let chase = 0, wardenCool = 20, nag = 0;
+  function endChase() {
+    chase = 0; wardenCool = 45;
+    if (warden && warden.state !== 'down') { warden.chasing = false; warden.state = 'go'; warden.gx = warden.home[0]; warden.gy = warden.home[1]; warden.gspeed = 1.6; warden.then = 'home'; warden.timer = 0; }
+  }
+
+  // ------------------------------------------------------------ things that happen out there
+  const flocksSeen = new Set();
+  life.onEvent = (type, a, b) => {
+    if (type === 'knock') {
+      sfx('oof', 0.5, 0.03);
+      if (!b.byRae) return;
+      if (a.kind === 'queue' && b.row >= 3) { complete('strike'); toast('STRIKE!'); sfx('cheer'); }
+      if (a.kind === 'busker') complete('busker');
+      if (a.kind === 'warden') { complete('warden'); chase = 0; wardenCool = 30; }
+    } else if (type === 'honk') sfx(a.bus ? 'bushonk' : 'honk', 0.5, 0.4);
+    else if (type === 'busstop') sfx('ding', 0.5, 1);
+    else if (type === 'jam') complete('jam');
+    else if (type === 'aww') { sfx('pop'); complete('aww'); }
+    else if (type === 'pigeons') { sfx('flap'); flocksSeen.add(a); if (flocksSeen.size >= (life.flockCount || 99)) complete('pigeons'); }
+    else if (type === 'prop') {
+      sfx(a.name === 'football' ? 'kick' : 'clatter', 0.5, 0.05);
+      if (a.name === 'cone' && Math.hypot(a.mesh.position.x - player.pos.x, a.mesh.position.z - player.pos.z) < 1.3 && player.vel.length() > 3.5) wearCone(a);
+    } else if (type === 'caught' && chase > 0 && !held && !mount) {
+      toast('Confiscated. Returned to lost property.'); sfx('whistle');
+      endChase(); player.respawn(); if (onRespawn) onRespawn();
+    }
+  };
+  fun.event = id => { if (id === 'gap') complete('gap'); };
+
+  // ------------------------------------------------------------ every frame
+  let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0;
+  fun.riding = () => !!mount;
+  fun.update = (dt, input) => {
+    time += dt; tick++;
+    const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
+
+    // sounds for what Rae herself is up to
+    if (player.mode !== lastMode) {
+      if (player.mode === 'fling') sfx('boing', Math.min(1, speed / 19));
+      else if (player.mode === 'tumble') { sfx('thud', Math.min(1, lastSpeed / 15)); sfx('squeak'); }
+      lastMode = player.mode;
+    }
+
+    // what could she do right here?
+    if (tick % 6 === 0) {
+      let o = null;
+      if (mount) o = { label: 'HOP OFF', off: true };
+      else if (held && held.by === 'bus') o = { label: 'LET GO', off: true };
+      else if (player.mode === 'walk' && !held) {
+        let bd = 1.8;
+        for (const p of life.props) { if (!p.ride) continue; const d = Math.hypot(p.mesh.position.x - px, p.mesh.position.z - pz); if (d < bd && Math.abs(p.mesh.position.y - player.pos.y) < 1.5) { bd = d; o = { label: RIDES[p.ride].label, prop: p }; } }
+        if (!o) for (const veh of life.vehicles) {
+          if (!veh.bus) continue;
+          const rx = px - veh.pos.x, rz = pz - veh.pos.z, f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
+          if (Math.abs(f) < veh.L / 2 + 1 && Math.abs(s) < veh.W / 2 + 1 && player.pos.y < 2) { o = { label: 'HANG ON', veh }; break; }
+        }
+      }
+      if ((o && o.label) !== (offer && offer.label) || (o && o.prop) !== (offer && offer.prop)) setOffer(o); else offer = o;
+    }
+    if (actPressed) {
+      actPressed = false;
+      if (mount) { releaseMount(player.vel); player.dismount(); sfx('pop'); }
+      else if (held && held.by === 'bus') letGo(v.copy(held.veh.vel).addScaledVector(UP, 6));
+      else if (offer && offer.prop && player.mode === 'walk') mountProp(offer.prop);
+      else if (offer && offer.veh && player.mode === 'walk') hangOn(offer.veh);
+      setOffer(null);
+    }
+
+    // riding: the bike goes where she goes
+    if (mount) {
+      if (player.mode !== 'ride') releaseMount(player.vel);
+      else {
+        const { prop, r } = mount, gy = player.pos.y - CENTRE, lime = prop.ride === 'lime';
+        lean += ((Math.max(-1, Math.min(1, player.lean || 0)) * -0.4 * Math.min(1, player.rideSpeed / 6)) - lean) * Math.min(1, 6 * dt);
+        prop.mesh.position.set(px, gy + (lime ? 0.52 : 0.5), pz);
+        prop.mesh.quaternion.setFromEuler(e.set(lime ? lean : 0, player.yaw - Math.PI / 2, 0, 'YXZ'));
+        prop.body.setTranslation(prop.mesh.position, true);
+        rae.group.position.y += r.sit;
+        if (lime) { rae.group.position.x -= Math.sin(player.yaw) * 0.18; rae.group.position.z -= Math.cos(player.yaw) * 0.18; }
+        if (player.rideSpeed > 9 && tick % 240 === 0) life.score(5, 'speeding');
+      }
+    }
+
+    fun.wantYaw = null;
+    // held
+    if (held) {
+      if (player.mode !== 'held') held = null;
+      else if (held.by === 'bus') {
+        const veh = held.veh;
+        held.t += dt;
+        v.set(veh.pos.x + veh.dir.x * held.f - veh.dir.z * held.s, 1.25 + Math.sin(time * 9) * 0.03, veh.pos.z + veh.dir.z * held.f + veh.dir.x * held.s);
+        player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        player.yaw = Math.atan2(veh.pos.x - v.x, veh.pos.z - v.z);
+        player.body.setRotation(q.setFromAxisAngle(UP, player.yaw), true);
+        fun.wantYaw = Math.atan2(veh.pos.x - v.x, veh.pos.z - v.z) + 0.5 * Math.sign(held.f || 1);      // camera outside the bus, a bit to one side
+        if (held.t > 3) complete('hang');
+        if (tick % 60 === 0) life.score(3, 'hanging on');
+        if (input.released) letGo(v2.copy(veh.vel).addScaledVector(UP, 6.5).add(v.set(-veh.dir.z * held.s, 0, veh.dir.x * held.s).normalize().multiplyScalar(2)));
+      }
+    }
+
+    // bus surfing
+    if (player.surfing && !held) { surfT += dt; if (surfT > 0.6) tip('surf', 'Bus surfing!'); if (surfT > 8) complete('surf'); if (tick % 45 === 0) life.score(3, 'surfing'); } else if (player.grounded) surfT = 0;
+
+    // bonking into traffic
+    for (const veh of life.vehicles) {
+      veh.alarm = Math.max(0, (veh.alarm || 0) - dt);
+      if (veh.lights) veh.lights.visible = veh.alarm > 0 && Math.floor(time * 5) % 2 === 0;
+      if (!flying || lastSpeed < 6 || veh.alarm > 0 || Math.abs(veh.pos.x - px) > 8 || Math.abs(veh.pos.z - pz) > 8) continue;
+      const rx = px - veh.pos.x, rz = pz - veh.pos.z, f = rx * veh.dir.x + rz * veh.dir.z, s = rx * -veh.dir.z + rz * veh.dir.x;
+      if (Math.abs(f) > veh.L / 2 + 0.45 || Math.abs(s) > veh.W / 2 + 0.45 || player.pos.y > veh.H + 1) continue;
+      veh.alarm = 6;
+      if (veh.bus) { sfx('thud', 1); life.shout(veh.pos, 'Driver! A rabbit!'); life.score(15, 'bus'); }
+      else {
+        if (!veh.lights) { const b = new Builder(); for (const x of [-0.8, 0.8]) for (const z of [-2.1, 2.1]) b.box(x, 0.75, z, 0.25, 0.14, 0.12, C('#ffb020')); veh.lights = new THREE.Mesh(b.geometry(), new THREE.MeshBasicMaterial({ color: 0xffb020 })); veh.m.add(veh.lights); }
+        sfx('alarm'); life.shout(veh.pos, 'WEE-OO WEE-OO'); life.score(20, 'car alarm'); complete('alarm');
+      }
+    }
+
+    // cash machines
+    for (const a of atms) {
+      a.cool -= dt;
+      if (a.cool <= 0 && lastSpeed > 5.5 && Math.abs(a.x - px) < 1.1 && Math.abs(a.z - pz) < 1.1 && player.pos.y < 2.4) payOut(a);
+    }
+    if (notes.length) {
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i]; n.life -= dt; n.t += dt;
+        if (n.life <= 0) { notes.splice(i, 1); continue; }
+        if (n.y > 0.04) { n.vy -= 5 * dt; n.vx *= 1 - 1.5 * dt; n.vz *= 1 - 1.5 * dt; if (n.vy < -1.2) n.vy = -1.2; n.x += (n.vx + Math.sin(n.t * 5) * 0.8) * dt; n.z += (n.vz + Math.cos(n.t * 4) * 0.8) * dt; n.y = Math.max(0.04, n.y + n.vy * dt); }
+        m4.compose(v.set(n.x, n.y, n.z), q.setFromEuler(e.set(n.y > 0.05 ? n.t * 5 : Math.PI / 2, n.t * (n.y > 0.05 ? 3 : 0) + i, 0)), one);
+        noteMesh.setMatrixAt(i, m4);
+      }
+      noteMesh.count = notes.length; noteMesh.instanceMatrix.needsUpdate = true;
+    } else noteMesh.count = 0;
+
+    // football
+    for (const b of balls) {
+      const t = b.body.translation(), lv = b.body.linvel(), sp = Math.hypot(lv.x, lv.y, lv.z);
+      if (sp - b.last > 3) sfx('kick', 0.5, 0.08);
+      b.last = sp;
+      if (b.reset > 0) { b.reset -= dt; if (b.reset <= 0) { b.body.setTranslation({ x: b.home[0], y: 0.4, z: -b.home[1] }, true); b.body.setLinvel({ x: 0, y: 0, z: 0 }, true); } continue; }
+      for (const g of goals) {
+        const d = (t.x - g.x) * g.side;
+        if (d > 0.15 && d < 1.3 && Math.abs(t.z - g.z) < 1.75 && t.y < 2) { b.reset = 2.5; toast('GOOOAL!'); sfx('cheer'); life.score(50, 'goal'); complete('goal'); life.shout(v.set(g.x, 1, g.z), 'GOOOAL!'); }
+      }
+      if (t.y < -3 || Math.hypot(t.x - b.home[0], -t.z - b.home[1]) > 70) b.reset = 0.1;
+    }
+
+    // Biscuit: potters about, spots a stuffed toy, cannot help himself
+    if (dog) {
+      const d = Math.hypot(dog.x - px, dog.y + pz);
+      dog.cool -= dt; dog.t += dt;
+      let sp = 0;
+      if (dog.state === 'idle') {
+        if (dog.t > 3) { dog.t = 0; const a = Math.random() * 6.3, r = Math.random() * 9; dog.tx = dog.home[0] + Math.cos(a) * r; dog.ty = dog.home[1] + Math.sin(a) * r; }
+        sp = Math.hypot(dog.tx - dog.x, dog.ty - dog.y) > 0.5 ? 1.6 : 0;
+        if (dog.cool <= 0 && d < 17 && player.pos.y < 1.3 && !held && player.mode !== 'ride') { dog.state = 'chase'; dog.t = 0; sfx('bark'); life.shout(dog.m.position, 'WOOF!'); }
+      } else if (dog.state === 'chase') {
+        dog.tx = px; dog.ty = -pz; sp = 7.2;
+        if (tick % 50 === 0) sfx('bark', 0.5, 0.3);
+        if (dog.t > 11 || d > 26 || held) { dog.state = 'idle'; dog.cool = 6; dog.t = 3; }
+        else if (d < 0.75 && player.pos.y < 1.2 && player.mode !== 'ride' && player.mode !== 'held') {
+          if (flying && lastSpeed > 6) { dog.state = 'idle'; dog.cool = 9; dog.t = 3; sfx('bark'); life.shout(dog.m.position, 'Yelp!'); life.score(10, 'dog'); }
+          else {
+            dog.state = 'carry'; dog.t = 0; dog.hold = 3.2; held = { by: 'dog' }; player.setMode('held');
+            sfx('growl'); life.shout(dog.m.position, 'Biscuit! DROP IT!'); complete('dog'); life.score(40, 'dog');
+            const a = Math.random() * 6.3; dog.tx = dog.home[0] + Math.cos(a) * 12; dog.ty = dog.home[1] + Math.sin(a) * 12;
+          }
+        }
+      } else if (dog.state === 'carry') {
+        sp = 5.5;
+        if (Math.hypot(dog.tx - dog.x, dog.ty - dog.y) < 1 || dog.t % 1.1 < dt) { const a = Math.random() * 6.3; dog.tx = dog.home[0] + Math.cos(a) * 12; dog.ty = dog.home[1] + Math.sin(a) * 12; }
+        if (tick % 40 === 0) sfx('growl', 0.5, 0.3);
+        dog.hold -= dt;
+        const sh = Math.sin(time * 26) * 0.22;
+        v.set(dog.x + Math.sin(dog.yaw) * 0.62 + Math.cos(dog.yaw) * sh, 0.72 + Math.abs(sh) * 0.3, -dog.y + Math.cos(dog.yaw) * 0.62 - Math.sin(dog.yaw) * sh);
+        if (held && held.by === 'dog' && player.mode === 'held') {
+          player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+          player.body.setRotation(q.setFromEuler(e.set(1.2, dog.yaw + sh * 3, sh * 2)), true);
+          if (dog.hold <= 0) { letGo(v2.set(Math.sin(dog.yaw) * 6, 8.5, Math.cos(dog.yaw) * 6)); dog.state = 'idle'; dog.cool = 14; dog.t = 0; }
+        } else { dog.state = 'idle'; dog.cool = 14; }
+      }
+      if (sp > 0) {
+        const dx = dog.tx - dog.x, dy = dog.ty - dog.y, l = Math.hypot(dx, dy) || 1, nx = dog.x + dx / l * sp * dt, ny = dog.y + dy / l * sp * dt;
+        if (!world.inBuilding(nx, ny) && !world.inCutting(nx, ny)) { dog.x = nx; dog.y = ny; } else if (dog.state !== 'chase') { dog.tx = dog.home[0]; dog.ty = dog.home[1]; }
+        let dyaw = Math.atan2(dx, -dy) - dog.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); dog.yaw += dyaw * Math.min(1, 10 * dt);
+      }
+      dog.m.position.set(dog.x, sp > 0 ? Math.abs(Math.sin(time * sp * 2.2)) * 0.12 : 0, -dog.y);
+      dog.m.rotation.set(sp > 3 ? Math.sin(time * sp * 2.2) * 0.15 : 0, dog.yaw, 0);
+      dog.m.visible = d < 130;
+    }
+
+    // trampolines
+    if (player.vel.y > 6 && lastVy < 0 && player.pos.y > 2.5 && player.pos.y < 5.5) for (const s of shelters) if (Math.abs(s.x - px) < 2.6 && Math.abs(s.z - pz) < 2.6) { sfx('boing', 1); life.score(15, 'trampoline'); complete('bounce'); break; }
+
+    // the warden
+    if (warden) {
+      wardenCool -= dt;
+      if (chase <= 0 && wardenCool <= 0 && life.chaos >= 250 && warden.state !== 'down' && Math.hypot(warden.x - px, warden.y + pz) < 70 && !held) {
+        chase = 24; nag = 0; warden.chasing = true; warden.state = 'go'; warden.gspeed = 4.1; warden.then = 'rejoin'; warden.timer = 0;
+        sfx('whistle'); life.shout(warden.g.position, 'OI! YOU!'); toast('The warden has had enough');
+      } else if (chase > 0) {
+        chase -= dt; nag += dt;
+        if (nag > 4) { nag = 0; sfx('whistle'); life.shout(warden.g.position, ['Stop that rabbit!', 'Come here!', 'That\'s a fixed penalty!'][Math.floor(Math.random() * 3)]); }
+        if (warden.state === 'down') chase = 0;
+        else if (chase <= 0 || !warden.chasing) { life.shout(warden.g.position, 'I\'m too old for this.'); endChase(); }
+      }
+    }
+
+    if (world.church && player.pos.y > 11 && Math.hypot(world.church[0] - px, world.church[1] + pz) < 34) complete('church');
+    if (life.chaos >= 1000) complete('chaos');
+    lastSpeed = speed; lastVy = player.vel.y;
+  };
+  return fun;
+}
