@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { Builder, C, hash, nearestOnSeg, canvasTexture } from './geo.js';
 
 const TRENCH = -5.5;
+const FLEE = ['She\'s going to blow!', 'Uh oh.', 'RUN!', 'Not the bear!', 'Leg it!', 'Nope nope nope'];
+const AWW = ['Aww!', 'Is that a bear?', 'So cute!', 'Whose is this?', '*takes photo*', 'Look, a bunny!', 'Emotional support what?'];
+const QUEUE = ['I was here first!', 'There\'s a QUEUE.', 'Typical.', 'Forty minutes I\'ve waited!'];
 const SHOUTS = ['Oi!', 'Mind out!', 'My latte!', 'Is that a rabbit?!', 'Not again…', 'Blimey!', 'Excuse me!', 'My shopping!', 'Rude.', 'I\'m calling the council!', 'Watch it!', 'Oh for heaven\'s sake', 'That bear\'s a menace!'];
 
 // Bus routes that really serve Ealing Broadway: [number, blind, double-decker?, which road]
@@ -15,7 +18,9 @@ const BUSES = [
 export function createLife(scene, RAPIER, physics, world, hud) {
   const data = world.data, [X0, X1, Y0, Y1] = data.bounds;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const life = { chaos: 0, onChaos: null, props: [], people: [], vehicles: [] };
+  const life = { chaos: 0, onChaos: null, onEvent: null, props: [], people: [], vehicles: [] };
+  const emit = (type, a, b) => { if (life.onEvent) life.onEvent(type, a, b); };
+  life.score = (n, why) => { life.chaos += n; if (life.onChaos) life.onChaos(life.chaos, why); };
   const rnd = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const free = (x, y, m = 0.3) => x > X0 + 2 && x < X1 - 2 && y > Y0 + 2 && y < Y1 - 2 && !world.inBuilding(x, y) && !world.inCutting(x, y) && !world.onRoad(x, y, m);
 
@@ -31,8 +36,11 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     const body = physics.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, h, -y).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
     physics.createCollider(desc.setDensity(o.density ?? 40).setRestitution(o.restitution ?? 0.25).setFriction(o.friction ?? 0.7), body);
     body.sleep();
-    life.props.push({ mesh, body, points: o.points ?? 10, scored: false, name: o.name });
+    const prop = { mesh, body, points: o.points ?? 10, scored: false, name: o.name };
+    life.props.push(prop);
+    return prop;
   }
+  life.addProp = addProp;
   const black = C('#1d1f22'), gold = C('#c9a227');
   const bin = (x, y) => addProp('bin', b => { b.cyl(0, -0.5, 0, 0.27, 0.3, 0.8, black, 10); b.cyl(0, 0.3, 0, 0.31, 0.31, 0.08, gold, 10); b.cyl(0, 0.38, 0, 0.3, 0.2, 0.14, black, 10); },
     RAPIER.ColliderDesc.cylinder(0.5, 0.3), x, y, 0.5, 0, { density: 30, points: 10, name: 'bin' });
@@ -40,10 +48,11 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     RAPIER.ColliderDesc.cuboid(0.9, 0.42, 0.27), x, y, 0.43, rot, { density: 60, points: 15, name: 'bench' });
   const bike = (x, y, rot, lime) => addProp(lime ? 'lime' : 'bike' + Math.floor(rnd() * 4), b => {
     const f = lime ? C('#3ddc3d') : C(['#2f4f8f', '#a33', '#333', '#d4d4d4'][Math.floor(rnd() * 4)]), t = C('#1a1a1a');
-    for (const e of [-0.52, 0.52]) { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.box(e + Math.cos(a) * 0.3, -0.2 + Math.sin(a) * 0.3, 0, 0.2, 0.05, 0.05, t, 0); } }
-    b.box(0, 0.0, 0, 0.9, 0.06, 0.06, f); b.box(-0.2, 0.2, 0, 0.06, 0.5, 0.06, f); b.box(0.42, 0.25, 0, 0.06, 0.6, 0.06, f);
-    b.box(-0.2, 0.47, 0, 0.26, 0.06, 0.14, t); b.box(0.42, 0.56, 0, 0.06, 0.05, 0.5, t);
-    if (lime) b.box(0.55, 0.3, 0, 0.25, 0.22, 0.3, C('#e9e9e9'));
+    const w = lime ? 0.1 : 0.06, fw = lime ? 0.11 : 0.06;
+    for (const e of [-0.52, 0.52]) { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.box(e + Math.cos(a) * 0.3, -0.2 + Math.sin(a) * 0.3, 0, 0.2, 0.06, w, t, 0); } b.box(e, -0.2, 0, 0.1, 0.1, w + 0.04, C('#9aa1a8')); }
+    b.box(0, 0.0, 0, 0.9, fw, fw, f); b.box(-0.2, 0.2, 0, fw, 0.5, fw, f); b.box(0.42, 0.25, 0, fw, 0.6, fw, f);
+    b.box(-0.2, 0.47, 0, 0.3, 0.07, 0.18, t); b.box(0.42, 0.56, 0, 0.06, 0.05, 0.5, t);
+    if (lime) { b.box(0.55, 0.3, 0, 0.25, 0.22, 0.3, C('#e9e9e9')); b.box(-0.5, 0.12, 0, 0.3, 0.05, 0.14, f); b.box(0.05, 0.1, 0, 0.35, 0.16, 0.13, C('#2b2b2b')); }
   }, RAPIER.ColliderDesc.cuboid(0.85, 0.5, 0.24), x, y, 0.52, rot, { density: 25, points: 10, name: lime ? 'Lime bike' : 'bike' });
   const postbox = (x, y) => addProp('postbox', b => { const r = C('#c8102e'); b.cyl(0, -0.8, 0, 0.3, 0.3, 0.12, black, 12); b.cyl(0, -0.68, 0, 0.26, 0.26, 1.25, r, 12); b.cyl(0, 0.57, 0, 0.3, 0.12, 0.2, r, 12); b.box(0, 0.25, 0.26, 0.22, 0.05, 0.03, black); },
     RAPIER.ColliderDesc.cylinder(0.8, 0.28), x, y, 0.8, 0, { density: 120, points: 30, name: 'post box' });
@@ -60,6 +69,30 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   const barrier = (x, y, rot) => addProp('barrier', b => { b.box(0, 0.25, 0, 1.9, 0.28, 0.05, C('#e23b2e')); b.box(0, 0.25, 0.03, 0.5, 0.28, 0.01, C('#f4f4f4')); b.box(0, -0.05, 0, 1.9, 0.1, 0.05, C('#f4f4f4')); for (const e of [-0.85, 0.85]) { b.box(e, -0.15, 0, 0.06, 0.8, 0.06, C('#e23b2e')); b.box(e, -0.52, 0, 0.1, 0.06, 0.5, C('#333')); } },
     RAPIER.ColliderDesc.cuboid(0.95, 0.55, 0.2), x, y, 0.56, rot, { density: 12, points: 10, name: 'barrier' });
 
+  const trolley = (x, y, rot) => addProp('trolley', b => {
+    const m = C('#aeb4b9'), r = C('#d2202f');
+    for (const z of [-0.26, 0.26]) { b.box(0, 0.12, z, 0.85, 0.5, 0.03, m); b.box(0, -0.38, z, 0.8, 0.04, 0.04, m); }
+    b.box(0.42, 0.12, 0, 0.03, 0.5, 0.52, m); b.box(-0.42, 0.14, 0, 0.03, 0.54, 0.52, m); b.box(0, -0.12, 0, 0.85, 0.03, 0.52, m);
+    b.box(-0.52, 0.45, 0, 0.05, 0.05, 0.6, r); for (const z of [-0.26, 0.26]) b.box(-0.47, 0.42, z, 0.12, 0.04, 0.04, m);
+    for (const x of [-0.36, 0.36]) for (const z of [-0.24, 0.24]) b.cyl(x, -0.5, z, 0.06, 0.06, 0.1, black, 6);
+  }, RAPIER.ColliderDesc.cuboid(0.45, 0.5, 0.28), x, y, 0.5, rot, { density: 18, points: 10, name: 'trolley', friction: 0.3 });
+  // things people drop: a small pool that gets reused
+  const drops = [];
+  life.drop = (kind, x, h, z, vx, vy, vz) => {
+    let d;
+    if (drops.length < 36) {
+      d = kind === 'cup'
+        ? addProp('cup', b => { b.cyl(0, -0.07, 0, 0.04, 0.05, 0.14, C('#f4f1ea'), 8); b.cyl(0, 0.07, 0, 0.052, 0.052, 0.02, C('#2b2b2b'), 8); }, RAPIER.ColliderDesc.cylinder(0.08, 0.05), x, -z, h, 0, { density: 30, points: 5, name: 'coffee' })
+        : addProp('orange', b => b.blob(0, 0, 0, 0.075, 0.075, 0.075, C('#f08a1c'), 7, 5), RAPIER.ColliderDesc.ball(0.075), x, -z, h, 0, { density: 30, points: 2, name: 'orange', restitution: 0.5 });
+      d.kind = kind; drops.push(d);
+    } else {
+      d = drops.find(q => q.kind === kind && q.body.isSleeping()) || drops.find(q => q.kind === kind) || drops[0];
+      d.body.setTranslation({ x, y: h, z }, true);
+    }
+    d.scored = true; d.mesh.visible = true;
+    d.body.setLinvel({ x: vx, y: vy, z: vz }, true); d.body.setAngvel({ x: rnd() * 8, y: rnd() * 8, z: rnd() * 8 }, true); d.body.wakeUp();
+  };
+
   for (const p of data.bins) if (free(p[0], p[1], 0)) bin(p[0], p[1]);
   for (const p of data.benches) if (!world.inBuilding(p[0], p[1]) && !world.inCutting(p[0], p[1])) bench(p[0], p[1], p[2] >= 0 ? -p[2] * Math.PI / 180 : hash(p[0]) * 6);
   for (const p of data.postboxes) if (free(p[0], p[1], 0)) postbox(p[0], p[1]);
@@ -70,7 +103,10 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     for (let i = 0; i < n; i++) { bike(p[0] + Math.sin(rot) * i * 0.55, p[1] + Math.cos(rot) * i * 0.55, rot + (rnd() - 0.5) * 0.3, false); bikes++; }
   }
   // Lime bikes: left in a heap wherever people felt like it
-  for (const p of data.hire) for (let i = 0; i < 3; i++) { const x = p[0] + (rnd() - 0.5) * 2.5, y = p[1] + (rnd() - 0.5) * 2.5; if (free(x, y, 0)) bike(x, y, rnd() * 6, true); }
+  const limeAt = (cx, cy, n) => { for (let i = 0; i < n; i++) { const x = cx + (rnd() - 0.5) * 2.5, y = cy + (rnd() - 0.5) * 2.5; if (free(x, y, 0)) bike(x, y, rnd() * 6, true).ride = 'lime'; } };
+  for (const p of data.hire) limeAt(p[0], p[1], 3);
+  limeAt(world.spawn[0] - 3, world.spawn[1] + 5, 2);      // and a couple dumped right outside the station, obviously
+  limeAt(world.spawn[0] - 40, world.spawn[1] - 70, 2);
   // pavement clutter outside the real shops
   let sets = 0, boards = 0, k = 0;
   for (const s of world.signs || []) {
@@ -86,6 +122,9 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       const t = px(1.5, 1.2);
       if (free(t[0], t[1], 0.5)) { aboard(t[0], t[1], Math.atan2(dy, dx) + (rnd() - 0.5) * 0.4, k); boards++; }
     }
+    if (/morrisons|sainsbury|tesco|m&s|marks|waitrose|lidl|iceland|tk maxx|primark|boots/i.test(poi.n)) {
+      const t = px(2.4, 2.2); if (free(t[0], t[1], 0.5)) trolley(t[0], t[1], Math.atan2(dy, dx) + rnd()).ride = 'trolley';
+    }
     if (/morrisons|costcutter|sainsbury|tesco|food|grocer|market/i.test(poi.n) || poi.s === 'convenience' || poi.s === 'greengrocer') {
       for (let i = 0; i < 3; i++) { const t = px(0.9, -1 + i * 0.7); if (free(t[0], t[1], 0.3)) for (let j = 0; j < 2 + (i % 2); j++) crate(t[0], t[1], 0.17 + j * 0.36, i + j + k); }
     }
@@ -99,11 +138,15 @@ export function createLife(scene, RAPIER, physics, world, hud) {
 
   // ------------------------------------------------------------ shouts (little speech bubbles)
   const bubbles = [];
-  function shout(pos, text) {
+  let lastShout = 0;
+  function shout(pos, text, quiet) {
+    if (quiet && time - lastShout < 0.5) return;
+    lastShout = time;
     const el = document.createElement('div'); el.className = 'bubble'; el.textContent = text;
     hud.appendChild(el); bubbles.push({ el, pos: pos.clone(), t: 0 });
-    if (bubbles.length > 5) { bubbles[0].el.remove(); bubbles.shift(); }
+    if (bubbles.length > 6) { bubbles[0].el.remove(); bubbles.shift(); }
   }
+  life.shout = shout;
 
   // ------------------------------------------------------------ people
   // Walk along the real footways. Build a graph from the path lines.
@@ -121,39 +164,92 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   const SKIN = ['#f1cfa9', '#d9a77c', '#a8734d', '#6f4a30', '#f5d7bd'], COAT = ['#34495e', '#7b241c', '#1e5631', '#555', '#b9770e', '#5b2c6f', '#2e86c1', '#1c1c1c', '#c0392b', '#d5d8dc', '#16a085'], LEGS = ['#22303c', '#3b3b3b', '#4a3b2a', '#1f2f4f'];
   const legGeo = new THREE.BoxGeometry(0.17, 0.8, 0.2).translate(0, -0.4, 0);
   const legMats = LEGS.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }));
-  function addPerson(i) {
+  function addPerson(i, o = {}) {
     // most people are near the station and The Broadway
     let start = walkNodes[Math.floor(rnd() * walkNodes.length)];
     for (let tries = 0; tries < 4 && Math.hypot(start.p[0] + 60, start.p[1] + 40) > 110; tries++) start = walkNodes[Math.floor(rnd() * walkNodes.length)];
-    const coat = C(COAT[i % COAT.length]), skin = C(SKIN[i % SKIN.length]), hair = C(['#2b1d14', '#111', '#7a5a3a', '#bfbfbf', '#a0522d'][i % 5]);
+    const coat = C(o.coat || COAT[i % COAT.length]), skin = C(SKIN[i % SKIN.length]), hair = C(['#2b1d14', '#111', '#7a5a3a', '#bfbfbf', '#a0522d'][i % 5]);
     const tall = 0.92 + rnd() * 0.16;
     const b = new Builder();
     b.box(0, 0.32, 0, 0.5, 0.75, 0.3, coat);                                  // torso
     b.blob(0, 0.9, 0, 0.17, 0.19, 0.18, skin, 8, 5);                          // head
     b.blob(0, 0.96, -0.03, 0.18, 0.15, 0.18, hair, 8, 4);                     // hair
     for (const s of [-1, 1]) b.box(s * 0.31, 0.3, 0, 0.11, 0.66, 0.14, coat);  // arms
-    if (i % 3 === 0) b.box(0.36, -0.05, 0.05, 0.1, 0.3, 0.26, C(['#e8c46a', '#eee', '#c0392b'][i % 3]));   // shopping bag
-    if (i % 4 === 1) b.box(0.31, 0.02, 0.2, 0.09, 0.14, 0.09, C('#f4f1ea'));  // coffee cup
+    const bag = !o.kind && i % 3 === 0, cup = !o.kind && i % 4 === 1;
+    if (bag) b.box(0.36, -0.05, 0.05, 0.1, 0.3, 0.26, C(['#e8c46a', '#eee', '#c0392b'][i % 3]));   // shopping bag
+    if (cup) b.box(0.31, 0.02, 0.2, 0.09, 0.14, 0.09, C('#f4f1ea'));  // coffee cup
+    if (o.kind === 'busker') { b.box(0.05, 0.25, 0.2, 0.34, 0.42, 0.1, C('#b5651d')); b.box(-0.3, 0.42, 0.2, 0.5, 0.06, 0.05, C('#3b2a1a')); b.cyl(0, 1.02, 0, 0.26, 0.2, 0.08, C('#3a3a3a'), 10); }
+    if (o.kind === 'warden') { b.box(0, 0.32, 0, 0.52, 0.2, 0.32, C('#c9ccd0')); b.cyl(0, 1.03, 0, 0.2, 0.2, 0.08, C('#14213d'), 10); b.box(0, 1.03, 0.17, 0.3, 0.03, 0.14, C('#14213d')); }
     const g = new THREE.Group(), top = b.mesh(mat);
     top.castShadow = true; g.add(top);
     const legs = [-1, 1].map(s => { const l = new THREE.Mesh(legGeo, legMats[i % LEGS.length]); l.position.set(s * 0.12, -0.05, 0); l.castShadow = true; g.add(l); return l; });
     g.scale.setScalar(tall);
     scene.add(g);
-    const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(start.p[0], 0.86 * tall, -start.p[1]));
+    const sx = o.home ? o.home[0] : start.p[0], sy = o.home ? o.home[1] : start.p[1];
+    const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(sx, 0.86 * tall, -sy));
     physics.createCollider(RAPIER.ColliderDesc.capsule(0.55 * tall, 0.27 * tall).setDensity(55).setRestitution(0.3).setFriction(0.8), body);
-    life.people.push({ g, legs, body, tall, from: start, to: start.next[Math.floor(rnd() * start.next.length)], t: 0, side: (rnd() - 0.5) * 1.6, speed: 1.1 + rnd() * 0.7, phase: rnd() * 6, state: 'walk', timer: 0, x: start.p[0], y: start.p[1], yaw: 0 });
+    const p = { g, legs, body, tall, bag, cup, kind: o.kind || 'walker', home: o.home || null, face: o.face || 0, from: start, to: start.next[Math.floor(rnd() * start.next.length)], t: 0, side: (rnd() - 0.5) * 1.6, speed: 1.1 + rnd() * 0.7, phase: rnd() * 6,
+      state: o.home ? 'stand' : 'walk', standT: Infinity, timer: 0, cool: rnd() * 10, x: sx, y: sy, yaw: o.face || 0, gx: 0, gy: 0, gspeed: 0, then: null, moving: false };
+    life.people.push(p);
+    return p;
   }
-  if (walkNodes.length > 4) for (let i = 0; i < 70; i++) addPerson(i);
+  const nearestNode = (x, y) => { let best = walkNodes[0], bd = Infinity; for (const n of walkNodes) { const d = Math.hypot(n.p[0] - x, n.p[1] - y); if (d < bd) { bd = d; best = n; } } return best; };
+  // send someone somewhere off the paths; then: 'rejoin' the paths, 'stand' for a bit, or 'home'
+  const go = (p, x, y, speed, then, standT = 3) => { p.state = 'go'; p.gx = x; p.gy = y; p.gspeed = speed; p.then = then; p.standT = standT; p.timer = 0; };
+  const rejoin = p => {
+    if (p.home) return go(p, p.home[0], p.home[1], 1.6, 'home');
+    const n = nearestNode(p.x, p.y); p.join = n; go(p, n.p[0], n.p[1], p.speed, 'node');
+  };
+  const flee = (p, fx, fy, line) => {
+    if (p.state === 'down' || p.kind === 'warden' || p.kind === 'queue') return;      // nothing moves a British bus queue
+    const d = Math.hypot(p.x - fx, p.y - fy) || 1, a = Math.atan2(p.y - fy, p.x - fx) + (Math.random() - 0.5) * 0.9;
+    go(p, p.x + Math.cos(a) * 11, p.y + Math.sin(a) * 11, 4.4, 'rejoin');
+    if (line && Math.random() < 0.5) shout(p.g.position, line, true);
+  };
+  life.scare = (x, y, r, chance = 1) => { for (const p of life.people) if (p.state !== 'down' && Math.abs(p.x - x) < r && Math.hypot(p.x - x, p.y - y) < r && Math.random() < chance) flee(p, x, y, FLEE[Math.floor(Math.random() * FLEE.length)]); };
+  life.attract = (x, y, r, line) => {
+    let n = 0;
+    for (const p of life.people) if (p.state !== 'down' && p.kind === 'walker' && Math.hypot(p.x - x, p.y - y) < r && n < 12) {
+      const a = Math.random() * 6.3; go(p, x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6, 4, 'stand', 4 + Math.random() * 3);
+      if (n++ < 3) shout(p.g.position, line);
+    }
+  };
+  if (walkNodes.length > 4) {
+    for (let i = 0; i < 70; i++) addPerson(i);
+    // queues at the bus stops nearest the station: stood in a neat line, begging to be bowled over
+    const stops = [...world.stopsInfo].sort((a, b) => Math.hypot(a.at[0] - world.spawn[0], a.at[1] - world.spawn[1]) - Math.hypot(b.at[0] - world.spawn[0], b.at[1] - world.spawn[1])).slice(0, 5);
+    let k = 70;
+    for (const s of stops) for (let i = 0; i < 4; i++) {
+      const x = s.at[0] + s.out[0] * 0.9 - s.dir[0] * (1.3 + i * 0.85), y = s.at[1] + s.out[1] * 0.9 - s.dir[1] * (1.3 + i * 0.85);
+      if (free(x, y, -0.2)) addPerson(k++, { home: [x, y], face: Math.atan2(s.dir[0], -s.dir[1]), kind: 'queue' });
+    }
+    // a busker outside the station, and the warden (who only cares once things get out of hand)
+    const spot = (r0, a0) => { for (let r = r0; r < r0 + 14; r += 2) for (let a = a0; a < a0 + 6.3; a += 0.5) { const x = world.spawn[0] + Math.cos(a) * r, y = world.spawn[1] + Math.sin(a) * r; if (free(x, y, 1) && !life.people.some(q => q.home && Math.hypot(q.home[0] - x, q.home[1] - y) < 3)) return [x, y]; } return null; };
+    const bs = spot(6, 2), ws = spot(11, 4.5);
+    if (bs) life.busker = addPerson(k++, { home: bs, face: Math.atan2(world.spawn[0] - bs[0], -(world.spawn[1] - bs[1])), kind: 'busker', coat: '#6b3fa0' });
+    if (ws) life.warden = addPerson(k++, { home: ws, face: Math.atan2(world.spawn[0] - ws[0], -(world.spawn[1] - ws[1])), kind: 'warden', coat: '#d4ea1c' });
+  }
+  const knocks = [];
 
   function knock(p, vx, vy, vz, byRae) {
-    if (p.state !== 'walk') return;
-    p.state = 'down'; p.timer = 0;
+    if (p.state === 'down') return;
+    p.state = 'down'; p.timer = 0; p.chasing = false;
     p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
     p.body.setLinvel({ x: vx, y: vy, z: vz }, true);
     p.body.setAngvel({ x: (rnd() - 0.5) * 8, y: (rnd() - 0.5) * 4, z: (rnd() - 0.5) * 8 }, true);
-    shout(p.g.position, SHOUTS[Math.floor(Math.random() * SHOUTS.length)]);
-    if (byRae) { life.chaos += 25; if (life.onChaos) life.onChaos(life.chaos, 'pedestrian'); }
+    const lines = p.kind === 'queue' ? QUEUE : p.kind === 'busker' ? ['Everyone\'s a critic.'] : p.kind === 'warden' ? ['Right, that\'s IT.', 'Assaulting an officer!'] : SHOUTS;
+    shout(p.g.position, lines[Math.floor(Math.random() * lines.length)]);
+    const t = p.body.translation();
+    if (p.bag) for (let i = 0; i < 3; i++) life.drop('orange', t.x, t.y + 0.2, t.z, vx * 0.5 + (Math.random() - 0.5) * 4, 3 + Math.random() * 3, vz * 0.5 + (Math.random() - 0.5) * 4);
+    if (p.cup) life.drop('cup', t.x, t.y + 0.4, t.z, vx * 0.6, 5, vz * 0.6);
+    if (byRae) {
+      life.score(p.kind === 'warden' ? 60 : 25, 'pedestrian');
+      if (p.kind === 'queue') knocks.push(time); while (knocks.length && time - knocks[0] > 2.5) knocks.shift();
+      life.scare(p.x, p.y, 7, 0.6);
+    }
+    emit('knock', p, { byRae, row: knocks.length });
   }
+  life.knock = knock;
 
   // ------------------------------------------------------------ traffic
   // Road graph, then routes across the map along the real roads. Vehicles keep left.
@@ -211,7 +307,18 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     made.forEach((v, i) => {
       v.acc = pathLen(v.pts); v.len = v.acc[v.acc.length - 1];
       const n = perRoute.get(v.pts) || 0; perRoute.set(v.pts, n + 1);
-      v.s = (n * 47 + hash(i) * 12) % v.len; v.speed = 7; v.seg = 0;
+      v.s = (n * 47 + hash(i) * 12) % v.len; v.max = v.bus ? 6.5 : 7.5 + hash(i + 'v') * 2; v.cur = v.max; v.seg = 0;
+      v.vel = new THREE.Vector3(); v.dwell = 0; v.honk = 0; v.held = false; v.wait = 0; v.k = 0; v.stops = [];
+      if (v.bus) {      // where along its route this bus pulls in: stops on its left, close to the line
+        const o2 = {};
+        for (const st of world.stopsInfo) {
+          let best = null;
+          for (let q = 0; q < v.len; q += 3) { along(v.pts, v.acc, q, o2); const d = Math.hypot(o2.x - st.at[0], o2.y - st.at[1]); if (!best || d < best.d) best = { d, q, left: (st.at[0] - o2.x) * -o2.dy + (st.at[1] - o2.y) * o2.dx }; }
+          if (best && best.d < 7 && best.left > 0) v.stops.push(best.q);
+        }
+        v.stops.sort((a, b) => a - b);
+        v.k = Math.max(0, v.stops.findIndex(q => q > v.s));
+      }
       scene.add(v.m);
       v.body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
       physics.createCollider(RAPIER.ColliderDesc.cuboid(v.W / 2, v.H / 2, v.L / 2).setTranslation(0, v.H / 2 + 0.3, 0).setFriction(0.6).setRestitution(0.4), v.body);
@@ -219,6 +326,8 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       life.vehicles.push(v);
     });
   }
+  const byHandle = new Map(life.vehicles.map(v => [v.body.handle, v]));
+  life.vehicleOf = body => byHandle.get(body.handle) || null;
 
   // ------------------------------------------------------------ Elizabeth line train in the cutting
   let train = null;
@@ -260,7 +369,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     const inst = new THREE.InstancedMesh(b.geometry(), mat, spots.length * N);
     inst.frustumCulled = false; scene.add(inst);
     spots.forEach((s, f) => { const birds = []; for (let i = 0; i < N; i++) birds.push({ hx: s[0] + (rnd() - 0.5) * 5, hy: s[1] + (rnd() - 0.5) * 5, x: 0, y: 0, h: 0, yaw: rnd() * 6, fly: 0, vx: 0, vy: 0, peck: rnd() * 6 }); birds.forEach(b => { b.x = b.hx; b.y = b.hy; }); flocks.push({ s, birds, base: f * N }); });
-    life.pigeons = inst;
+    life.pigeons = inst; life.flockCount = flocks.length;
   }
 
   // ------------------------------------------------------------ per-frame
@@ -275,21 +384,56 @@ export function createLife(scene, RAPIER, physics, world, hud) {
       if (p.body.isSleeping()) continue;
       const t = p.body.translation(), r = p.body.rotation();
       p.mesh.position.set(t.x, t.y, t.z); p.mesh.quaternion.set(r.x, r.y, r.z, r.w);
-      if (!p.scored) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); } }
+      if (!p.scored) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); emit('prop', p); } }
       if (t.y < TRENCH - 20) p.body.sleep();
     }
     if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
 
-    // vehicles
+    // vehicles: follow the route, queue behind each other, pull in at bus stops, brake (and honk) for Rae and for people
+    let heldCount = 0;
+    const raeLow = player.pos.y < 1.7;
     for (const v of life.vehicles) {
-      v.s += v.speed * dt; if (v.s > v.len) v.s -= v.len;
+      let target = v.max, held = false;
+      for (const w of life.vehicles) {
+        if (w === v || w.pts !== v.pts) continue;
+        const gap = (w.s - v.s + v.len) % v.len, room = v.L / 2 + w.L / 2 + 2.5;
+        if (gap < room + 7) { target = Math.min(target, Math.max(0, (gap - room) * 1.4)); if (w.held && gap < room + 3) held = true; }
+      }
+      const near = Math.abs(v.pos.x - px) < 60 && Math.abs(-v.pos.z - py) < 60;
+      if (near) {
+        const rx = player.pos.x - v.pos.x, rz = player.pos.z - v.pos.z, f = rx * v.dir.x + rz * v.dir.z, sd = rx * -v.dir.z + rz * v.dir.x;
+        if (raeLow && f > v.L / 2 - 0.3 && f < v.L / 2 + 5 + v.cur && Math.abs(sd) < v.W / 2 + 0.5) {
+          target = 0; held = true;
+          if (v.honk <= 0) { v.honk = 2.5 + Math.random() * 2; emit('honk', v); shout(v.pos, v.bus ? 'BEEEEP' : 'BEEP!', true); }
+        }
+        if (target > 0) for (const p of life.people) {
+          if (p.state === 'down') continue;
+          const qx = p.x - v.pos.x, qz = -p.y - v.pos.z, pf = qx * v.dir.x + qz * v.dir.z;
+          if (pf > v.L / 2 && pf < v.L / 2 + 3 + v.cur * 0.6 && Math.abs(qx * -v.dir.z + qz * v.dir.x) < v.W / 2 + 0.3) { target = 0; break; }
+        }
+      }
+      v.honk -= dt;
+      if (v.stops.length) {
+        if (v.dwell > 0) { v.dwell -= dt; target = 0; }
+        else {
+          const d = (v.stops[v.k] - v.s + v.len) % v.len;
+          if (d < 14) target = Math.min(target, Math.max(1, d * 0.8));
+          if (d < 1.2) { v.dwell = 3 + Math.random() * 2; v.k = (v.k + 1) % v.stops.length; if (near) emit('busstop', v); }
+        }
+      }
+      v.held = held; if (held && v.cur < 0.3) heldCount++;
+      // nobody sits still for ever: creep on after a while
+      v.wait = v.cur < 0.2 && target === 0 && v.dwell <= 0 ? v.wait + dt : 0;
+      v.cur += Math.max(-13 * dt, Math.min(3.5 * dt, target - v.cur));
+      v.s += v.cur * dt; if (v.s > v.len) v.s -= v.len;
       along(v.pts, v.acc, v.s, o);
       const yaw = Math.atan2(o.dx, -o.dy);
-      v.pos.set(o.x, 0, -o.y); v.dir.set(o.dx, 0, -o.dy);
+      v.pos.set(o.x, 0, -o.y); v.dir.set(o.dx, 0, -o.dy); v.vel.set(o.dx * v.cur, 0, -o.dy * v.cur);
       v.m.position.copy(v.pos); v.m.rotation.y = yaw;
       q4.setFromAxisAngle(UP, yaw);
       v.body.setNextKinematicTranslation(v.pos); v.body.setNextKinematicRotation(q4);
     }
+    if (heldCount >= 3) emit('jam', heldCount);
     // train
     if (train) {
       if (train.wait > 0) { train.wait -= dt; if (train.wait <= 0) train.s = train.dir > 0 ? 0 : train.len; }
@@ -305,45 +449,86 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     }
 
     // people
+    const calm = player.mode === 'walk' && raeSpeed < 4.8, charging = (player.mode === 'charge' || player.mode === 'ride') && player.charge > 0.3;
+    let pi = 0;
     for (const p of life.people) {
+      pi++;
       const dxp = p.x - px, dyp = p.y - py, far = Math.abs(dxp) > 110 || Math.abs(dyp) > 110;
-      p.g.visible = !far;
-      if (p.state === 'walk') {
-        const a = p.from.p, b = p.to.p, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
-        p.t += p.speed * dt / len;
-        if (p.t >= 1) { const opts = p.to.next.filter(n => n !== p.from); const nx = opts.length ? opts[Math.floor(Math.random() * opts.length)] : p.from; p.from = p.to; p.to = nx; p.t = 0; }
-        const dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
-        p.x = a[0] + (b[0] - a[0]) * p.t - dy * p.side; p.y = a[1] + (b[1] - a[1]) * p.t + dx * p.side;
-        const yaw = Math.atan2(dx, -dy); let d = yaw - p.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); p.yaw += d * Math.min(1, 8 * dt);
-        if (far) { if (tick % 30 === 0) p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y }); continue; }
-        p.phase += dt * p.speed * 5.5;
-        const sw = Math.sin(p.phase);
-        p.g.position.set(p.x, 0.86 * p.tall + Math.abs(sw) * 0.03, -p.y); p.g.rotation.set(0, p.yaw, 0);
-        p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6;
-        p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y });
-        // bowled over by Rae?
-        const dist = Math.hypot(dxp, dyp), dh = player.pos.y - 0.86 * p.tall;
-        if (dist < 0.75 && Math.abs(dh) < 1.2 && raeSpeed > 3.2) knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true);
-        else for (const v of life.vehicles) {
-          const rx = p.x - v.pos.x, rz = -p.y - v.pos.z, f = rx * v.dir.x + rz * v.dir.z, s = rx * -v.dir.z + rz * v.dir.x;
-          if (f > 0 && f < v.L / 2 + 0.6 && Math.abs(s) < v.W / 2 + 0.2) { knock(p, v.dir.x * 9 + s * 3, 5, v.dir.z * 9, false); break; }
-        }
-      } else {
+      p.g.visible = !far && !p.hidden;
+      if (p.hidden) continue;
+      if (p.state === 'down') {
         p.timer += dt;
         const t = p.body.translation(), r = p.body.rotation();
         p.g.position.set(t.x, t.y, t.z); p.g.quaternion.set(r.x, r.y, r.z, r.w);
         p.x = t.x; p.y = -t.z;
         const v = p.body.linvel();
-        if ((p.timer > 6 && Math.hypot(v.x, v.y, v.z) < 0.6) || p.timer > 14 || t.y < TRENCH - 3) {
-          // dust off and carry on from the nearest bit of pavement
-          let best = walkNodes[0], bd = Infinity;
+        if ((p.timer > 5 && Math.hypot(v.x, v.y, v.z) < 0.6) || p.timer > 12 || t.y < TRENCH - 3) {
+          // dust off and carry on
           const lost = t.y < -1 || world.inCutting(p.x, p.y) || world.inBuilding(p.x, p.y);
-          if (lost) best = walkNodes[Math.floor(Math.random() * walkNodes.length)];
-          else for (const n of walkNodes) { const d = Math.hypot(n.p[0] - p.x, n.p[1] - p.y); if (d < bd) { bd = d; best = n; } }
-          p.from = best; p.to = best.next[Math.floor(Math.random() * best.next.length)]; p.t = 0; p.state = 'walk';
+          if (lost) { const n = p.home ? { p: p.home } : walkNodes[Math.floor(Math.random() * walkNodes.length)]; p.x = n.p[0]; p.y = n.p[1]; }
           p.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
           p.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
           p.g.rotation.set(0, p.yaw, 0);
+          if (p.chaseAfter) { p.chasing = true; p.state = 'go'; p.then = 'rejoin'; } else rejoin(p);
+        }
+        continue;
+      }
+      let moving = true;
+      if (p.state === 'walk') {
+        const a = p.from.p, b = p.to.p, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+        p.t += p.speed * dt / len;
+        if (p.t >= 1) { const opts = p.to.next.filter(n => n !== p.from); const nx = opts.length ? opts[Math.floor(Math.random() * opts.length)] : p.from; p.from = p.to; p.to = nx; p.t = 0; }
+        const dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
+        // ease back onto the line after wandering off it
+        const tx = a[0] + (b[0] - a[0]) * p.t - dy * p.side, ty = a[1] + (b[1] - a[1]) * p.t + dx * p.side, k = Math.min(1, 6 * dt);
+        p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
+        if (Math.hypot(tx - p.x, ty - p.y) > 30) { p.x = tx; p.y = ty; }
+        p.want = Math.atan2(dx, -dy); p.pace = p.speed;
+      } else if (p.state === 'go') {
+        if (p.chasing) { p.gx = px; p.gy = py; }
+        const dx = p.gx - p.x, dy = p.gy - p.y, d = Math.hypot(dx, dy);
+        p.timer += dt;
+        const step = p.gspeed * dt, nx = p.x + dx / (d || 1) * step, ny = p.y + dy / (d || 1) * step;
+        const blocked = (pi + tick) % 4 === 0 && (world.inBuilding(nx, ny) || world.inCutting(nx, ny));
+        if (d < 0.5 || blocked || (p.timer > 9 && !p.chasing)) {
+          if (p.chasing && !blocked) { moving = false; }
+          else if (p.then === 'node' && !blocked) { p.from = p.join; p.to = p.join.next[Math.floor(Math.random() * p.join.next.length)]; p.t = 0; p.state = 'walk'; }
+          else if (p.then === 'home' && d < 0.5) { p.state = 'stand'; p.standT = Infinity; p.want = p.face; }
+          else if (p.then === 'stand' && !blocked) { p.state = 'stand'; p.timer = 0; }
+          else if (p.then === 'rejoin' || blocked || p.timer > 9) { if (blocked && p.then === 'node') { p.x = p.join.p[0]; p.y = p.join.p[1]; } p.chasing = false; const h = p.home; if (blocked && h && p.then === 'home') { p.x = h[0]; p.y = h[1]; } rejoin(p); }
+        } else { p.x = nx; p.y = ny; p.want = Math.atan2(dx, -dy); }
+        p.pace = p.gspeed;
+      } else {      // stand
+        moving = false; p.timer += dt;
+        if (p.watch) p.want = Math.atan2(px - p.x, -(py - p.y));
+        if (p.timer > p.standT) { p.watch = false; rejoin(p); }
+        if (p.kind === 'busker' && !far && tick % 150 === pi % 150) shout(p.g.position, ['♪ ♫', '♫ Wonderwall ♪', '♪'][tick % 3], true);
+      }
+      let dy2 = (p.want ?? p.yaw) - p.yaw; dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2)); p.yaw += dy2 * Math.min(1, 8 * dt);
+      if (far) { if (tick % 30 === 0) p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y }); continue; }
+      if (moving) p.phase += dt * p.pace * 5.5;
+      const sw = moving ? Math.sin(p.phase) : 0;
+      p.g.position.set(p.x, 0.86 * p.tall + Math.abs(sw) * 0.03, -p.y); p.g.rotation.set(0, p.yaw, 0);
+      p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6;
+      p.body.setNextKinematicTranslation({ x: p.x, y: 0.86 * p.tall, z: -p.y });
+      // bowled over by Rae?
+      const dist = Math.hypot(dxp, dyp), dh = player.pos.y - 0.86 * p.tall;
+      if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
+      if (p.chasing && dist < 0.85 && Math.abs(dh) < 1 && (player.mode === 'walk' || player.mode === 'charge')) emit('caught', p);
+      let hit = false;
+      for (const v of life.vehicles) {
+        if (v.cur < 2) continue;
+        const rx = p.x - v.pos.x, rz = -p.y - v.pos.z, f = rx * v.dir.x + rz * v.dir.z, s = rx * -v.dir.z + rz * v.dir.x;
+        if (f > 0 && f < v.L / 2 + 0.6 && Math.abs(s) < v.W / 2 + 0.2) { knock(p, v.dir.x * 9 + s * 3, 5, v.dir.z * 9, false); hit = true; break; }
+      }
+      if (hit) continue;
+      // reactions, a few people per frame
+      p.cool -= dt;
+      if ((pi + tick) % 8 === 0 && dist < 7 && p.kind !== 'warden' && Math.abs(dh) < 2.5) {
+        if (charging && p.state !== 'go') flee(p, px, py, FLEE[Math.floor(Math.random() * FLEE.length)]);
+        else if (calm && dist < 3.2 && p.cool <= 0 && p.state === 'walk') {
+          p.cool = 18 + Math.random() * 20;
+          if (Math.random() < 0.6) { p.state = 'stand'; p.timer = 0; p.standT = 2 + Math.random() * 1.5; p.watch = true; shout(p.g.position, AWW[Math.floor(Math.random() * AWW.length)], true); emit('aww', p); }
         }
       }
     }
@@ -352,7 +537,7 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     if (life.pigeons) {
       for (const f of flocks) for (let i = 0; i < f.birds.length; i++) {
         const b = f.birds[i], d = Math.hypot(b.x - px, b.y - py);
-        if (b.fly <= 0 && d < 4.5 && player.pos.y < 3) { b.fly = 5 + Math.random() * 3; const a = Math.atan2(b.y - py, b.x - px) + (Math.random() - 0.5); b.vx = Math.cos(a) * (5 + Math.random() * 3); b.vy = Math.sin(a) * (5 + Math.random() * 3); }
+        if (b.fly <= 0 && d < 4.5 && player.pos.y < 3) { if (!f.up || time - f.up > 6) { f.up = time; emit('pigeons', f); } b.fly = 5 + Math.random() * 3; const a = Math.atan2(b.y - py, b.x - px) + (Math.random() - 0.5); b.vx = Math.cos(a) * (5 + Math.random() * 3); b.vy = Math.sin(a) * (5 + Math.random() * 3); }
         if (b.fly > 0) {
           b.fly -= dt;
           const up = b.fly > 2.5;

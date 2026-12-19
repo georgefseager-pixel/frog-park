@@ -1,0 +1,66 @@
+// Tiny synthesised sound effects. No files: everything is beeps, boings and bursts of noise.
+let ctx = null, master = null, noiseBuf = null;
+const last = {};
+
+function ensure() {
+  if (ctx) return true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  ctx = new AC();
+  master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return true;
+}
+// phones only allow sound after a touch
+export function unlock() { if (ensure() && ctx.state === 'suspended') ctx.resume(); }
+addEventListener('pointerdown', unlock, { passive: true });
+addEventListener('keydown', unlock);
+addEventListener('touchend', unlock, { passive: true });
+addEventListener('click', unlock);
+
+function tone(f0, f1, dur, type = 'sine', vol = 0.3, at = 0) {
+  const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur, vol = 0.3, freq = 1200, kind = 'lowpass', at = 0) {
+  const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = kind; f.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.05, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.03);
+}
+
+const SOUNDS = {
+  boing: p => { tone(170, 560 + 300 * p, 0.28, 'sine', 0.35); tone(340, 1100, 0.2, 'triangle', 0.08); },
+  hop: () => tone(320, 520, 0.1, 'sine', 0.2),
+  thud: p => { noise(0.14, 0.25 + 0.2 * p, 500); tone(110, 50, 0.16, 'sine', 0.3); },
+  squeak: () => { const f = 900 + Math.random() * 300; tone(f, f * 1.6, 0.07, 'sine', 0.16); tone(f * 1.6, f, 0.09, 'sine', 0.14, 0.07); },
+  oof: () => { const f = 180 + Math.random() * 120; tone(f * 1.5, f, 0.16, 'sawtooth', 0.1); },
+  clatter: () => { for (let i = 0; i < 4; i++) noise(0.05, 0.16, 2500 + Math.random() * 2500, 'bandpass', i * 0.05 + Math.random() * 0.03); },
+  bell: () => { for (const at of [0, 0.16]) { tone(2100, 2050, 0.35, 'sine', 0.2, at); tone(3150, 3100, 0.2, 'sine', 0.08, at); } },
+  honk: () => { tone(330, 325, 0.38, 'square', 0.1); tone(415, 410, 0.38, 'square', 0.1); },
+  bushonk: () => { tone(196, 194, 0.55, 'sawtooth', 0.14); tone(247, 245, 0.55, 'sawtooth', 0.12); },
+  bark: () => { for (const at of [0, 0.17]) { tone(520, 240, 0.09, 'sawtooth', 0.2, at); noise(0.07, 0.12, 1400, 'bandpass', at); } },
+  growl: () => { for (let i = 0; i < 8; i++) tone(120 + Math.random() * 40, 90, 0.07, 'sawtooth', 0.1, i * 0.07); },
+  cash: () => { tone(1320, 1320, 0.09, 'square', 0.1); tone(1760, 1760, 0.3, 'square', 0.1, 0.09); noise(0.3, 0.1, 6000, 'highpass', 0.05); },
+  alarm: () => { for (let i = 0; i < 10; i++) tone(i % 2 ? 980 : 780, i % 2 ? 980 : 780, 0.16, 'square', 0.07, i * 0.18); },
+  cheer: () => { noise(1.3, 0.22, 1800, 'bandpass'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.16, i * 0.1)); },
+  done: () => [659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.18, i * 0.08)),
+  whistle: () => { for (let i = 0; i < 6; i++) tone(2300 + (i % 2) * 180, 2300 + (i % 2) * 180, 0.05, 'sine', 0.14, i * 0.05); },
+  kick: () => { noise(0.06, 0.2, 900); tone(200, 90, 0.1, 'sine', 0.25); },
+  flap: () => { for (let i = 0; i < 5; i++) noise(0.04, 0.08, 3000, 'bandpass', i * 0.06); },
+  pop: () => tone(500, 900, 0.06, 'sine', 0.18),
+  ding: () => tone(1568, 1560, 0.5, 'sine', 0.16),
+};
+
+// name, strength 0..1, and the shortest gap allowed between two of the same sound
+export function sfx(name, p = 0.5, gap = 0.06) {
+  if (!ctx || ctx.state !== 'running' || !SOUNDS[name]) return;
+  const now = ctx.currentTime;
+  if (last[name] && now - last[name] < gap) return;
+  last[name] = now;
+  SOUNDS[name](p);
+}

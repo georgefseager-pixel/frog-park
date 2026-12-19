@@ -153,8 +153,9 @@ export class Rae {
     dt = Math.min(dt, 1 / 20);
     this.t += dt;
     const t = this.t;
-    const loose = s.mode === 'fling' || s.mode === 'tumble';
-    const c = s.mode === 'charge' ? s.charge : 0;
+    const loose = s.mode === 'fling' || s.mode === 'tumble' || s.mode === 'held';
+    const riding = s.mode === 'ride';
+    const c = s.mode === 'charge' || riding ? s.charge : 0;
     const run = s.mode === 'walk' && s.grounded ? Math.min(1, s.speed / 3.2) : 0;
 
     // squash and stretch spring
@@ -187,10 +188,12 @@ export class Rae {
         const a = sw * l.sx * 0.8 * run;
         tg.set(l.sx * 0.05, -Math.cos(a), Math.sin(a));
         if (c > 0) tg.set(l.sx * (0.04 + 0.3 * c), -1, 0.25 * c);
+        if (riding) tg.set(l.sx * 0.35, -0.45, 0.8);                          // legs stuck out in front
       } else {
         const a = -sw * l.sx * 0.6 * run;
         tg.set(l.sx * (0.42 + 0.15 * run), -Math.cos(a), Math.sin(a) + 0.08);
         if (c > 0) tg.set(l.sx * (0.3 + 0.5 * c), -1 + 0.7 * c, -0.6 * c);   // arms wind back
+        if (riding && c <= 0) tg.set(l.sx * 0.35, -0.25, 0.9);                // holding on
       }
       tg.normalize();
     }

@@ -711,6 +711,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       const sx = px + dx * 4 + ox * 1.2, sy = py + dy * 4 + oy * 1.2, rot = Math.atan2(dy, dx);
       if (!world.inBuilding(sx, sy) && !world.inCutting(sx, sy) && !world.onRoad(sx, sy, 0.2)) {
         decor.box(sx, 2.5, -sy, 4.2, 0.12, 1.5, C('#c9242b'), rot);
+        (world.shelters = world.shelters || []).push([sx, sy, rot]);
         solid.box(sx + ox * 0.65, 1.25, -(sy + oy * 0.65), 4, 2.3, 0.06, C('#9fb6c2'), rot);
         for (const e of [-2, 2]) solid.cyl(sx + dx * e + ox * 0.65, 0, -(sy + dy * e + oy * 0.65), 0.05, 0.05, 2.5, C('#3a3d40'), 6);
         solid.box(sx + ox * 0.3, 0.45, -(sy + oy * 0.3), 3, 0.08, 0.35, C('#c9242b'), rot);
