@@ -50,7 +50,7 @@ function layout(W, H) {
 
 // Which enemies show up in a room.
 export function makeFormation(floorNum) {
-  const pool = Object.keys(TYPES).filter(t => !TYPES[t].boss && TYPES[t].floor <= floorNum);
+  const pool = Object.keys(TYPES).filter(t => !TYPES[t].boss && !TYPES[t].rare && TYPES[t].floor <= floorNum);
   let budget = 3 + floorNum * 1.6 + Math.random() * 2;
   const out = [];
   const kinds = Math.random() < 0.35 ? [pick(pool)] : [pick(pool), pick(pool)];
@@ -59,5 +59,7 @@ export function makeFormation(floorNum) {
     if (c > budget) { if (budget >= 1) out.push('wobble'); budget -= 1; continue; }
     out.push(t); budget -= c;
   }
+  // now and then, some of Friggle Fraggle's team turn up
+  if (Math.random() < 0.08) out.splice(0, 2, Math.random() < 0.5 ? 'biggle' : 'tiggle', 'tiggle');
   return out;
 }

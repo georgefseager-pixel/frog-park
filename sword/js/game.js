@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ITEM, ITEMS, SYNERGIES, computeStats } from './items.js';
 import { generateFloor, makeFormation, OPP } from './dungeon.js';
 import { buildRoom, makePedestal, makeHeart, makeTrapdoor } from './room.js';
-import { makeEnemy } from './enemies.js';
+import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
 
@@ -17,13 +17,23 @@ const STUFFING = [0xfff3d6, 0xffffff, 0xffe9c2];   // Rae is a soft toy
 const FLESH = [0xff8fa8, 0xff6f91, 0xffc2cf, 0xe8507a];   // frogs are not
 const CONFETTI = [0xff5a7a, 0xffd23f, 0x5fd6c9, 0x7fb4ff, 0xb58cff];
 const BASE_SCALE = 1.05;
+// enemy shot shapes, all about 1 across (scaled to the shot's size)
+function bulletShapes() {
+  const heart = new THREE.Shape();
+  heart.moveTo(0, -0.9); heart.bezierCurveTo(-0.3, -0.55, -1.05, -0.2, -0.95, 0.3); heart.bezierCurveTo(-0.85, 0.85, -0.2, 0.95, 0, 0.45);
+  heart.bezierCurveTo(0.2, 0.95, 0.85, 0.85, 0.95, 0.3); heart.bezierCurveTo(1.05, -0.2, 0.3, -0.55, 0, -0.9);
+  const h = new THREE.ExtrudeGeometry(heart, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 8 });
+  h.translate(0, 0, -0.25); h.rotateX(-Math.PI / 2); h.rotateY(Math.PI);   // lying flat, pointing the way it flies
+  const bean = new THREE.SphereGeometry(1, 10, 8); bean.scale(0.75, 0.55, 1);
+  return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2) };
+}
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 
 export class Game {
   constructor({ scene, fx, hud, input, rae, W, H, groundAt }) {
     Object.assign(this, { scene, fx, hud, input, rae, W, H, groundAt });
     this.actors = new THREE.Group(); scene.add(this.actors);
-    this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = [];
+    this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = []; this.props = [];
     this.carriers = []; this.bees = [];
     scene.add(rae.group);
     this.bubble = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 14), new THREE.MeshStandardMaterial({ color: 0xbfefff, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false }));
@@ -41,7 +51,7 @@ export class Game {
     this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0 };
     this.tally = { rooms: 0, floors: 0 };
     this.S = computeStats([]);
-    this.god = !!opts.god; this.forceBoss = opts.boss;
+    this.god = !!opts.god; this.forceBoss = opts.boss; this.metBosses = [];
     for (const id of opts.items || []) if (ITEM[id]) { this.owned.push(id); this.pool = this.pool.filter(x => x !== id); }
     this.recompute(true);
     this.p.hp = this.S.maxHp;
@@ -54,7 +64,12 @@ export class Game {
   nextFloor(jumpTo) {
     this.floorNum++;
     this.floor = generateFloor(this.floorNum, this.W, this.H);
-    if (this.forceBoss) this.floor.boss.boss = this.forceBoss;
+    // a boss not met yet this run (once all are met, any of them)
+    let fresh = BOSSES.filter(b => !this.metBosses.includes(b) && (TYPES[b].minFloor || 1) <= this.floorNum);
+    if (!fresh.length) fresh = BOSSES.filter(b => (TYPES[b].minFloor || 1) <= this.floorNum);
+    this.floor.boss.boss = this.forceBoss || fresh[(Math.random() * fresh.length) | 0];
+    this.metBosses.push(this.floor.boss.boss);
+    prepEnemy(this.floor.boss.boss);
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
     if (this.floorNum === 1) { const it = this.draw(); if (it) this.floor.start.pedestals.push({ x: 0, z: -1.5, item: it }); }
     let room = this.floor.start;
@@ -67,7 +82,7 @@ export class Game {
     const { scene, W, H, p } = this;
     if (this.built) { scene.remove(this.built.group); this.built.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.actors.clear();
-    this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = [];
+    this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = []; this.props = [];
     this.fx.clear(); this.boss = null; this.hud.boss(null);
     this.room = room; room.visited = room.seen = true;
     for (const d in room.doors) room.doors[d].seen = true;
@@ -85,7 +100,7 @@ export class Game {
     if (!room.cleared) {
       if (room.type === 'boss') {
         const b = this.spawn(room.boss, 0, -H / 4, {}); this.boss = b; this.hud.boss(b.T.name, 1);
-        this.fx.sfx.boss(); this.hud.banner(b.T.name, 'Boss', 1.6);
+        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8);
       } else for (const t of makeFormation(this.floorNum)) { const s = this.randomSpot(3.6); this.spawn(t, s.x, s.z, {}); }
     }
     for (const d in this.built.doors) this.built.doors[d].leaf.position.y = room.cleared ? -1 : this.built.doors[d].h / 2;
@@ -167,13 +182,26 @@ export class Game {
     this.fx.puff(x, 0.3, z, 6, 0xffffff, 1.5, 0.08);
     return e;
   }
-  shoot(x, z, ang, speed) {
-    if (this.bullets.length > 140) return;
-    const m = new THREE.Mesh(this.bulletGeo || (this.bulletGeo = new THREE.SphereGeometry(0.17, 12, 8)), this.bulletMat || (this.bulletMat = new THREE.MeshStandardMaterial({ color: 0xff3d6e, emissive: 0xff2a55, emissiveIntensity: 0.7, roughness: 0.4 })));
-    m.position.set(x, 0.4, z); this.actors.add(m);
+  // An enemy shot. o (all optional): color, r (size), shape ('ball', 'heart', 'paper', 'bean', 'cube'),
+  // life, turn (curves, radians a second), accel (speed change a second), home (turns toward Rae,
+  // radians a second), bounce (times it bounces off walls), stopAt/wait/go (stops after stopAt seconds,
+  // waits, then flies at Rae at `go` times its speed).
+  shoot(x, z, ang, speed, o = {}) {
+    if (this.bullets.length > 170) return null;
+    const color = o.color ?? 0xff3d6e, r = o.r ?? 0.17, shape = o.shape || 'ball';
+    const geos = this.bulletGeos || (this.bulletGeos = bulletShapes()), mats = this.bulletMats || (this.bulletMats = new Map());
+    if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: color === 0xff3d6e ? 0.7 : 0.45, roughness: 0.4 }));
+    const m = new THREE.Mesh(geos[shape], mats.get(color));
+    m.scale.setScalar(r); m.position.set(x, 0.4, z); m.rotation.y = ang; m.castShadow = shape !== 'ball'; this.actors.add(m);
     const sp = speed + 0.3 * (this.floorNum - 1);
-    this.bullets.push({ x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r: 0.17, life: 7, m, dmg: 1 });
+    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: 1, sp, age: 0, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' };
+    this.bullets.push(b);
+    return b;
   }
+  // Something a boss leaves about (a present, a mine, a puddle, a beam): step(dt) runs every frame
+  // until it returns false. Gone when the room or the boss is.
+  prop(m, step) { if (m) this.actors.add(m); const o = { m, step }; this.props.push(o); return o; }
+  clearProps() { for (const o of this.props) if (o.m) { this.actors.remove(o.m); o.m.traverse(c => { if (c.isMesh) { c.geometry.dispose(); if (!c.material.userData.keep) c.material.dispose(); } }); } this.props = []; }
   shot(x, z, ang, speed, o) {
     if (this.shots.length > 120) return;
     const kind = o.kind || 'star';
@@ -218,10 +246,12 @@ export class Game {
   // ------------------------------------------------------------ hurting things
 
   damage(e, amt, o = {}) {
-    if (e.dead || e.spawnT > 0) return;
+    if (e.dead || e.spawnT > 0 || e.hidden) return;
     const S = this.S, fx = this.fx;
     let crit = false;
     if (o.proc && Math.random() < S.crit) { amt *= S.critMult; crit = true; }
+    amt *= e.dmgMult ?? 1;
+    if (e.T.onHit) e.T.onHit(e, this, amt);
     e.hp -= amt; e.flash = 0.1; e.sq = 0.18;
     if (!o.silent) { fx.sfx.hit(); fx.puff(e.x, e.cap.y, e.z, crit ? 7 : 2, FLESH, 2.5, 0.07); }
     if (o.elem) { if (S.fire) e.burn = 3; if (S.ice) e.chill = 3; if (S.sour) { e.poison = Math.min(6, e.poison + 1); e.poisonT = 4; } }
@@ -263,7 +293,7 @@ export class Game {
     if (S.ice && e.chill > 0) for (let i = 0; i < 6; i++) this.shot(e.x, e.z, i / 6 * Math.PI * 2 + e.seed, 7, { dmg: S.dmg * 0.5, kind: 'shard', life: 0.55 });
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
-    if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; }
+    if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; this.clearProps(); }
   }
   dropHeart(x, z) { const d = { x, z }; this.room.pickups.push(d); this.addThing('heart', d); }
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
@@ -297,6 +327,7 @@ export class Game {
     this.updateHelpers(dt);
     this.updateEnemies(dt);
     this.updateShots(dt);
+    for (let i = this.props.length - 1; i >= 0; i--) { const o = this.props[i]; if (o.step(dt) === false) { this.props.splice(i, 1); if (o.m) { this.actors.remove(o.m); o.m.traverse(c => { if (c.isMesh) { c.geometry.dispose(); if (!c.material.userData.keep) c.material.dispose(); } }); } } }
     this.updateRoom(dt);
     this.enemies = this.enemies.filter(e => !e.dead);
     this.syncPlayer(dt);
@@ -458,7 +489,7 @@ export class Game {
 
       // touching Rae
       const d = Math.hypot(e.x - p.x, e.z - p.z);
-      if (d < p.r + e.r * 0.8 && e.y < 0.7) {
+      if (d < p.r + e.r * 0.8 && e.y < 0.7 && !e.hidden && !e.harmless) {
         if (S.thorns && e.cdB <= 0) { e.cdB = 0.5; this.damage(e, S.dmg, { ang: Math.atan2(e.x - p.x, e.z - p.z), kb: 7 }); }
         this.hurt(e.dmg);
       }
@@ -491,7 +522,20 @@ export class Game {
   updateShots(dt) {
     const { p, W, H, S } = this;
     for (let i = this.bullets.length - 1; i >= 0; i--) {
-      const b = this.bullets[i]; b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; b.m.position.set(b.x, 0.4, b.z);
+      const b = this.bullets[i]; b.age += dt;
+      if (b.turn) { const c = Math.cos(b.turn * dt), s = Math.sin(b.turn * dt), vx = b.vx; b.vx = vx * c + b.vz * s; b.vz = -vx * s + b.vz * c; }
+      if (b.accel) { const k = Math.max(0.2, 1 + b.accel * dt / Math.max(0.5, Math.hypot(b.vx, b.vz))); b.vx *= k; b.vz *= k; }
+      if (b.home) { const want = Math.atan2(p.x - b.x, p.z - b.z), have = Math.atan2(b.vx, b.vz), sp = Math.hypot(b.vx, b.vz), a = have + clamp(wrap(want - have), -b.home * dt, b.home * dt); b.vx = Math.sin(a) * sp; b.vz = Math.cos(a) * sp; }
+      if (b.stopAt !== undefined) {
+        if (!b.stage && b.age > b.stopAt) { b.stage = 1; b.vx = b.vz = 0; }
+        else if (b.stage === 1 && b.age > b.stopAt + b.wait) { b.stage = 2; const a = Math.atan2(p.x - b.x, p.z - b.z); b.vx = Math.sin(a) * b.sp * b.go; b.vz = Math.cos(a) * b.sp * b.go; }
+      }
+      b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt; b.m.position.set(b.x, 0.4, b.z);
+      if (b.spin) { b.m.rotation.y += dt * 6; b.m.rotation.x += dt * 4; } else if (b.vx || b.vz) b.m.rotation.y = Math.atan2(b.vx, b.vz);
+      if (b.bounce > 0) {
+        if (Math.abs(b.x) > W / 2 - b.r) { b.vx = -b.vx; b.x = Math.sign(b.x) * (W / 2 - b.r); b.bounce--; }
+        if (Math.abs(b.z) > H / 2 - b.r) { b.vz = -b.vz; b.z = Math.sign(b.z) * (H / 2 - b.r); b.bounce--; }
+      }
       let gone = b.life <= 0 || Math.abs(b.x) > W / 2 || Math.abs(b.z) > H / 2 || this.blocked(b.x, b.z, 0.05);
       if (!gone && Math.hypot(b.x - p.x, b.z - p.z) < b.r + p.r * 0.75) { this.hurt(b.dmg); gone = true; }
       if (gone) { this.actors.remove(b.m); this.bullets.splice(i, 1); }

@@ -1,9 +1,11 @@
 // The frog army: how each frog looks and how it behaves.
-// Every frog is one of two Meshy models (grunt or brute, js/frogs.js) in its own colour, plus a few
-// props made here. AI sets e.mvx / e.mvz (the speed it wants to move at); the game does the moving.
+// Normal frogs are one of two Meshy models (grunt or brute, js/frogs.js) in their own colour, plus a
+// few props made here. Bosses (and Biggle and Tiggle) are the rigged stuffed frog (js/bossfrog.js),
+// each painted with its own skin (js/skins.js). AI sets e.mvx / e.mvz (the speed it wants to move at); the game does the moving.
 import * as THREE from 'three';
 import { makeFrog } from './frogs.js';
-import { BossFrog, BOSS_HEAD_TOP } from './bossfrog.js';
+import { BossFrog, BOSS_HEAD_TOP, prepSkin } from './bossfrog.js';
+import { ginghamTexture } from './skins.js';
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 const add = (g, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
@@ -13,7 +15,6 @@ const sphere = r => new THREE.SphereGeometry(r, 18, 12);
 export const COLOURS = {
   green: null, lime: { hue: 58, sat: 1.1, val: 1.05 }, red: { hue: 2, sat: 1.15 }, blue: { hue: 205 }, purple: { hue: 280 },
   pink: { hue: 335, sat: 0.9, val: 1.05 }, orange: { hue: 28, sat: 1.1 }, teal: { hue: 172 }, slate: { hue: 222, sat: 0.45, val: 0.75 },
-  gold: { hue: 47, sat: 1.35, val: 1.3 }, crimson: { hue: 350, sat: 1.1, val: 0.8 }, rose: { hue: 312, sat: 0.95 },
 };
 
 // Put a frog in g, `r` being its hit radius. Returns its height.
@@ -24,27 +25,10 @@ function frog(g, kind, r, colour, o = {}) {
   g.add(m);
   return m.userData.height * (o.puff || 1);
 }
-function crown(g, r, y, z = 0) {
-  const gold = M(0xffd23f, { metalness: 0.5, roughness: 0.35 });
-  add(g, new THREE.CylinderGeometry(r, r * 0.9, r * 0.5, 14), gold, 0, y, z);
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(g, new THREE.ConeGeometry(r * 0.25, r * 0.6, 6), gold, Math.cos(a) * r * 0.85, y + r * 0.5, z + Math.sin(a) * r * 0.85); }
-  add(g, sphere(r * 0.18), M(0xff4d6d), 0, y + r * 0.05, z + r * 0.95);
-}
 function wings(g, r, y) {
   const w = M(0xeaf6ff, { transparent: true, opacity: 0.75, roughness: 0.2 }), out = new THREE.Group(); out.position.y = y; g.add(out);
   for (const sx of [-1, 1]) { const m = add(out, sphere(r * 0.55), w, sx * r * 0.7, 0, -r * 0.35); m.scale.set(1, 0.12, 0.55); m.rotation.y = sx * 0.5; }
   return out;
-}
-function helmet(g, r, y, z = 0) {
-  const steel = M(0x9aa6b8, { metalness: 0.6, roughness: 0.35 });
-  add(g, new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), steel, 0, y, z);
-  add(g, new THREE.CylinderGeometry(r * 1.12, r * 1.12, r * 0.12, 18), steel, 0, y, z);
-  add(g, new THREE.ConeGeometry(r * 0.16, r * 0.5, 8), M(0xffd23f, { metalness: 0.5 }), 0, y + r * 1.1, z);
-}
-function bow(g, r, y, z) {
-  const p = M(0xff5fa2);
-  for (const sx of [-1, 1]) { const c = add(g, new THREE.ConeGeometry(r * 0.3, r * 0.5, 10), p, sx * r * 0.25, y, z); c.rotation.z = sx * Math.PI / 2; }
-  add(g, sphere(r * 0.13), p, 0, y, z);
 }
 function barrel(g, r, y) {
   // a cannon held in its mouth
@@ -53,21 +37,39 @@ function barrel(g, r, y) {
   add(g, new THREE.TorusGeometry(r * 0.21, r * 0.06, 6, 14), M(0xffd23f, { metalness: 0.5 }), 0, y, r * 1.25);
 }
 const look = (h, sy = 1) => ({ capY: h * 0.5, sy });
-// A boss: the rigged stuffed frog, standing 2r tall (its arms reach out to its hit radius).
-// Props go on b.head, in model units (the frog is 1.1 tall there); BOSS_HEAD_TOP is the top of its head.
-function bossFrog(g, e, r, colour) {
-  const b = new BossFrog('boss', 2 * r, COLOURS[colour]);
+// A boss (or one of Friggle's team): the rigged stuffed frog, standing 2r tall, painted with a skin
+// from js/skins.js. Props go on b.head / b.torso, in model units (the frog is 1.1 tall there);
+// BOSS_HEAD_TOP is the top of its head above the head bone.
+function bossFrog(g, e, r, skin) {
+  const b = new BossFrog('boss', 2 * r, skin);
   g.add(b.group); e.anim = b;
   return b;
 }
 // what a boss's AI asks its body to do this frame (BossFrog.update reads these)
 const pose = (e, o = {}) => { e.armsUp = o.up || 0; e.armsFwd = o.fwd || 0; e.crouch = o.crouch || 0; e.dizzy = o.dizzy || 0; };
+const state = (e, s, t) => { e.state = s; e.t = t; e.n = 0; };
+const isMad = e => e.hp < e.maxHp / 2;
 
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const angTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 function go(e, ang, speed) { e.mvx = Math.sin(ang) * speed; e.mvz = Math.cos(ang) * speed; e.face = ang; }
-function ringShot(e, G, n, speed, off = 0) { for (let i = 0; i < n; i++) G.shoot(e.x, e.z, off + i / n * Math.PI * 2, speed); G.fx.sfx.shoot(); }
-function fan(e, G, n, spread, speed) { const a = angTo(e, G.p); for (let i = 0; i < n; i++) G.shoot(e.x, e.z, a + (i - (n - 1) / 2) * spread, speed); G.fx.sfx.shoot(); }
+function ringShot(e, G, n, speed, off = 0, o) { for (let i = 0; i < n; i++) G.shoot(e.x, e.z, off + i / n * Math.PI * 2, speed, o); G.fx.sfx.shoot(); }
+function fan(e, G, n, spread, speed, o) { const a = angTo(e, G.p); for (let i = 0; i < n; i++) G.shoot(e.x, e.z, a + (i - (n - 1) / 2) * spread, speed, o); G.fx.sfx.shoot(); }
+// run from Rae: of 16 ways to go, the one that ends furthest from her without running into a wall
+function flee(e, G, speed) {
+  let best = 0, bs = -1e9;
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, qx = e.x + Math.sin(a) * 1.6, qz = e.z + Math.cos(a) * 1.6;
+    const out = Math.max(0, Math.abs(qx) - (G.W / 2 - e.r - 0.2)) + Math.max(0, Math.abs(qz) - (G.H / 2 - e.r - 0.2));
+    const sc = Math.hypot(qx - G.p.x, qz - G.p.z) - out * 4 + Math.cos(a - (e.fleeA ?? a)) * 0.6;
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  e.fleeA = best; go(e, best, speed);
+}
+// fade a frog in and out (a = 1 solid)
+function fade(e, a) { for (const m of e.mats) { m.transparent = a < 1; m.opacity = a; m.depthWrite = a > 0.6; } }
 // shared "sit, then leap at a spot, then land" behaviour
 function leap(e, dt, G, dur, height) {
   e.j += dt / dur;
@@ -82,6 +84,147 @@ function startLeap(e, G, range) {
   e.fx0 = e.x; e.fz0 = e.z; e.tx = spot.x; e.tz = spot.z; e.j = 0; e.face = angTo(e, p); e.sq = 0.3;
 }
 
+// ---- shots
+const PAPER = { color: 0xf6f3ea, shape: 'paper', r: 0.17 };
+const BEAN = { color: 0x6b3e1f, shape: 'bean', r: 0.15 };
+const HEART = { color: 0xff5fa8, shape: 'heart', r: 0.2 };
+const WATER = { color: 0x3fc4ff, r: 0.16 };
+const GOLD = { color: 0xf2c230, r: 0.15 };
+const RED = { color: 0xff2040, r: 0.17 };
+const SNOW = { color: 0xffffff, r: 0.2 };
+const BAUBLES = [0xff5252, 0xffe066, 0x8fd9ff, 0xff8fb8, 0xb9a3ff];
+const RAINBOW = [0xff4b4b, 0xff9a3c, 0xffe14d, 0x5fd35a, 0x3fa7ff, 0x9a5cff];
+const PASTEL = [0xff9ccf, 0xffe680, 0x8fdcff, 0xc3a8ff, 0x9ff0c8];
+
+// ---- things bosses leave about (see Game.prop)
+function segDist(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+// a puddle that hurts Rae while she stands in it
+function puddle(G, x, z, r, life, color, arm = 0.5) {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(x, 0.02 + Math.random() * 0.01, z);
+  let t = 0;
+  return G.prop(m, dt => {
+    t += dt; const k = Math.min(1, t / arm);
+    m.scale.setScalar(0.3 + 0.7 * k); m.material.opacity = 0.75 * Math.min(k, (life - t) / 0.6);
+    if (t > arm && t < life - 0.3 && dist(G.p, { x, z }) < r + G.p.r * 0.2) G.hurt(1);
+    return t < life;
+  });
+}
+// a laser from (x, z) along ang: a thin flicker as a warning, then the real thing.
+// o: { x, z, ang, len, w, warn, on, colors, follow (an enemy it comes out of), spin, track (aims at Rae while warning) }
+function beam(G, o) {
+  const g = new THREE.Group(), cols = o.colors || [0xff2040];
+  cols.forEach((c, i) => g.add(new THREE.Mesh(new THREE.BoxGeometry(1 / cols.length, 0.14, 1).translate((i + 0.5) / cols.length - 0.5, 0, 0.5), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, depthWrite: false }))));
+  g.position.y = 0.45;
+  const b = { len: 16, w: 0.5, spin: 0, ...o, t: 0 };
+  G.prop(g, dt => {
+    b.t += dt;
+    if (b.follow) { if (b.follow.dead) return false; b.x = b.follow.x; b.z = b.follow.z; }
+    if (b.track && b.t < b.warn * 0.65) b.ang = angTo(b, G.p) + (b.off || 0);
+    b.ang += b.spin * dt;
+    const on = b.t > b.warn;
+    g.position.x = b.x; g.position.z = b.z; g.rotation.y = b.ang;
+    g.scale.set(on ? b.w : b.w * 0.2, on ? 1 : 0.4, b.len);
+    for (const m of g.children) m.material.opacity = on ? 0.88 : 0.22 + 0.18 * Math.sin(b.t * 30);
+    if (on && segDist(G.p.x, G.p.z, b.x, b.z, b.x + Math.sin(b.ang) * b.len, b.z + Math.cos(b.ang) * b.len) < b.w / 2 + G.p.r * 0.55) G.hurt(1);
+    return b.t < b.warn + b.on;
+  });
+  return b;
+}
+// throw `mesh` in an arc to (tx, tz), with a ring showing where it will land
+function lob(G, x, z, tx, tz, dur, mesh, onLand, h = 2.6) {
+  const g = new THREE.Group();
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.45, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.7, depthWrite: false }));
+  mark.position.set(tx, 0.03, tz); g.add(mark, mesh);
+  let t = 0;
+  G.prop(g, dt => {
+    t += dt; const k = Math.min(1, t / dur);
+    mesh.position.set(x + (tx - x) * k, 0.5 + Math.sin(Math.PI * k) * h, z + (tz - z) * k); mesh.rotation.y += dt * 5;
+    mark.scale.setScalar(1.3 - 0.3 * k);
+    if (k >= 1) { onLand(tx, tz); return false; }
+  });
+}
+const candyMat = (() => { let m; return () => {
+  if (m) return m;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#e2283b';
+  for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(32, 32); for (let k = 0; k <= 10; k++) { const a = (i + k / 10) / 8 * Math.PI * 2 + k * 0.08; g.lineTo(32 + Math.cos(a) * 34, 32 + Math.sin(a) * 34); } g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 }); m.userData.keep = true;
+  return m;
+}; })();
+
+// ---- props (model units: the boss frog is 1.1 tall; head bone at the neck, torso bone at the hips)
+const HEAD = BOSS_HEAD_TOP;
+function santaHat(head) {
+  const g = new THREE.Group(); g.position.set(0, HEAD - 0.05, -0.02); g.rotation.set(-0.15, 0, -0.35); head.add(g);
+  add(g, new THREE.ConeGeometry(0.15, 0.34, 16), M(0xd62839), 0, 0.17, 0);
+  add(g, new THREE.TorusGeometry(0.15, 0.045, 8, 20).rotateX(Math.PI / 2), M(0xffffff, { roughness: 1 }), 0, 0, 0);
+  add(g, sphere(0.055), M(0xffffff, { roughness: 1 }), 0, 0.35, 0);
+}
+function tiara(head) {
+  const gold = M(0xffd23f, { metalness: 0.6, roughness: 0.3 }), g = new THREE.Group(); g.position.set(0, HEAD - 0.02, 0.02); g.rotation.x = -0.2; head.add(g);
+  add(g, new THREE.TorusGeometry(0.1, 0.015, 6, 20).rotateX(Math.PI / 2), gold);
+  for (let i = -2; i <= 2; i++) { const a = i * 0.45, c = add(g, new THREE.ConeGeometry(0.022, i ? 0.07 : 0.11, 6), gold, Math.sin(a) * 0.1, i ? 0.035 : 0.055, Math.cos(a) * 0.1); c.rotation.x = 0; }
+  add(g, sphere(0.025), M(0xff5fa8, { roughness: 0.2 }), 0, 0.03, 0.11);
+}
+function skirt(torso, tex) {
+  const m = add(torso, new THREE.CylinderGeometry(0.235, 0.36, 0.24, 28, 1, true), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.8 }), 0, 0.0, 0.03);
+  add(torso, new THREE.TorusGeometry(0.36, 0.022, 6, 32).rotateX(Math.PI / 2), M(0xffffff, { roughness: 1 }), 0, -0.12, 0.03);
+  return m;
+}
+function bearskin(head) {
+  // the tall fur hat of the Queen's Guard: a fluffy dome, taller than it is wide
+  const fur = M(0x17171d, { roughness: 1 });
+  const g = new THREE.Group(); g.position.set(0, HEAD - 0.04, -0.05); head.add(g);
+  add(g, new THREE.SphereGeometry(0.175, 20, 14), fur, 0, 0.17, 0).scale.set(1, 1.6, 1);
+  add(g, new THREE.CylinderGeometry(0.155, 0.16, 0.16, 18), fur, 0, 0.07, 0);
+  const strap = add(g, new THREE.TorusGeometry(0.16, 0.012, 6, 20, Math.PI), M(0xf2c230, { metalness: 0.5 }), 0, -0.02, 0.02); strap.rotation.z = Math.PI;
+}
+function coffeeCup(head) {
+  const g = new THREE.Group(); g.position.set(0.02, HEAD + 0.03, -0.03); g.rotation.z = -0.15; head.add(g);
+  add(g, new THREE.CylinderGeometry(0.1, 0.08, 0.14, 18), M(0xffffff, { roughness: 0.3 }), 0, 0.07, 0);
+  add(g, new THREE.CylinderGeometry(0.09, 0.09, 0.01, 18), M(0x5a3214), 0, 0.135, 0);
+  add(g, new THREE.TorusGeometry(0.04, 0.013, 6, 12), M(0xffffff, { roughness: 0.3 }), 0.1, 0.07, 0);
+  for (const [x, y, r] of [[0, 0.16, 0.06], [0.03, 0.2, 0.04], [-0.02, 0.22, 0.03]]) add(g, sphere(r), M(0xfff6e6, { roughness: 0.9 }), x, y, 0);
+  add(g, new THREE.CylinderGeometry(0.105, 0.105, 0.03, 18), M(0xd8892e), 0, 0.05, 0);   // sleeve
+  return g;
+}
+function scarf(torso) {
+  const t = M(0x2bb5a5, { roughness: 0.9 });
+  add(torso, new THREE.TorusGeometry(0.15, 0.05, 8, 20).rotateX(Math.PI / 2), t, 0, 0.32, 0.02);
+  add(torso, new THREE.BoxGeometry(0.08, 0.2, 0.035), t, 0.08, 0.22, 0.17).rotation.z = 0.15;
+  for (const y of [0.15, 0.25]) add(torso, new THREE.BoxGeometry(0.082, 0.02, 0.037), M(0xffffff), 0.08 + (0.22 - y) * 0.15, y, 0.17).rotation.z = 0.15;
+}
+function bowtie(torso, color) {
+  const g = new THREE.Group(); g.position.set(0, 0.32, 0.155); torso.add(g);
+  const m = M(color);
+  for (const sx of [-1, 1]) { const c = add(g, new THREE.ConeGeometry(0.045, 0.08, 10), m, sx * 0.04, 0, 0); c.rotation.z = sx * Math.PI / 2; }
+  add(g, sphere(0.022), m);
+}
+function fin(torso) {
+  const t = M(0x2ec4b6, { roughness: 0.4, metalness: 0.2 }), g = new THREE.Group(); g.position.set(0, -0.13, -0.2); g.rotation.x = 0.5; torso.add(g);
+  add(g, new THREE.ConeGeometry(0.06, 0.16, 10), t, 0, 0, -0.03).rotation.x = -Math.PI / 2 - 0.3;
+  for (const sx of [-1, 1]) { const f = add(g, sphere(0.13), t, sx * 0.1, 0, -0.14); f.scale.set(0.9, 0.18, 0.5); f.rotation.y = sx * 0.6; }
+}
+function briefcase(b) {
+  const arm = b.limbs[1].pivot, g = new THREE.Group(); g.position.set(0.27, -0.29, 0.03); arm.add(g);
+  add(g, new THREE.BoxGeometry(0.06, 0.15, 0.2), M(0x6b3b1f, { roughness: 0.5 }));
+  add(g, new THREE.TorusGeometry(0.035, 0.01, 6, 10, Math.PI), M(0x2b1a10), 0, 0.075, 0).rotation.y = Math.PI / 2;
+  add(g, new THREE.BoxGeometry(0.065, 0.02, 0.05), M(0xf2c230, { metalness: 0.6 }), 0, 0.03, 0);
+}
+function starClip(head) {
+  const s = add(head, new THREE.OctahedronGeometry(0.06), M(0xffe14d, { emissive: 0xffe14d, emissiveIntensity: 0.3, metalness: 0.3 }), 0.16, HEAD - 0.05, 0.06);
+  s.scale.set(1, 1, 0.4);
+}
+function teamShield(g, r) {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r * 1.15, 2), new THREE.MeshStandardMaterial({ color: 0xffd23f, transparent: true, opacity: 0.22, roughness: 0.2, wireframe: true, depthWrite: false }));
+  m.position.y = r; g.add(m); m.visible = false;
+  return m;
+}
 export const TYPES = {
   wobble: { name: 'Froglet', hp: 8, r: 0.38, speed: 1.7, cost: 1, floor: 1,
     build(g, r) { return look(frog(g, 'grunt', r, 'green')); },
@@ -134,74 +277,424 @@ export const TYPES = {
       if (e.t <= 0) { e.t = 2.4 + Math.random() * 0.6; e.sq = -0.3; fan(e, G, 3, 0.3, 4.6); }
     } },
 
-  // ------------------------------------------------------------ bosses
-  king: { name: 'King Croak', boss: true, hp: 210, r: 1.05, speed: 0, heavy: true,
-    build(g, r, e) { const b = bossFrog(g, e, r, 'gold'); crown(b.head, 0.13, BOSS_HEAD_TOP - 0.02, -0.03); return look(2 * r); },
+  // ------------------------------------------------------------ Friggle Fraggle's team (rare in normal rooms)
+  biggle: { name: 'Biggle Baggle', skin: 'biggle', hp: 16, r: 0.48, speed: 1.5, cost: 3, floor: 1, rare: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae); return look(2 * r); },
     ai(e, dt, G) {
-      e.mvx = e.mvz = 0;
-      const mad = e.hp < e.maxHp / 2;
-      if (e.state === 'jump') {
-        pose(e, { up: 1 });
-        if (leap(e, dt, G, mad ? 0.55 : 0.7, 2.2)) {
-          e.state = 'sit'; e.n = (e.n || 0) + 1; e.sq = -0.5; G.fx.shake = 0.5; G.fx.ring(e.x, e.z, 2.2, 0xffd23f); G.fx.sfx.pop();
-          ringShot(e, G, (mad ? 12 : 9) + G.floorNum, 3.6, Math.random() * 6);
-          e.t = e.n % 3 === 0 ? 1.8 : mad ? 0.55 : 0.85;
-          if (e.n % 3 === 0 && G.enemies.length < 6) for (const s of [-1, 1]) G.spawn('wobble', e.x + s * 1.4, e.z + 0.5, { quick: true });
-        }
-      } else { e.t -= dt; pose(e, { crouch: e.t < 0.35 ? 1 : 0 }); e.face = angTo(e, G.p); e.jit = e.t < 0.3 ? 0.5 : 0; if (e.t <= 0) { e.state = 'jump'; e.jit = 0; startLeap(e, G, 5); } }
+      e.t -= dt;
+      if (e.t < 0.4) {
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { fwd: 1 });
+        if (e.t <= 0) { e.t = 2.4 + Math.random(); fan(e, G, 2, 0.4, 4, PAPER); }
+      } else { pose(e); go(e, angTo(e, G.p) + (dist(e, G.p) < 2.4 ? Math.PI / 2 * e.side : 0), e.speed); }
     } },
-  sir: { name: 'General Hop', boss: true, hp: 190, r: 0.95, speed: 10, heavy: true,
-    build(g, r, e) { e.key = new THREE.Object3D(); const b = bossFrog(g, e, r, 'crimson'); helmet(b.head, 0.13, BOSS_HEAD_TOP - 0.06, -0.03); return look(2 * r); },
+  tiggle: { name: 'Tiggle Taggle', skin: 'tiggle', hp: 6, r: 0.3, speed: 3.1, cost: 1, floor: 1, rare: true,
+    build(g, r, e) { bossFrog(g, e, r, 'tiggle'); return look(2 * r); },
+    ai(e, dt, G) { go(e, angTo(e, G.p) + Math.sin(e.age * 5 + e.seed) * 0.8, e.speed); pose(e, { up: 0.35 + 0.35 * Math.sin(e.age * 14) }); } },
+  // Fraggle Friggle's shadows: gone in one hit
+  shade: { name: 'Shadow Frog', skin: 'fraggle', hp: 1, r: 0.5, speed: 2.2, cost: 99, floor: 99,
+    build(g, r, e) { bossFrog(g, e, r, 'fraggle'); return look(2 * r); },
     ai(e, dt, G) {
-      e.mvx = e.mvz = 0; e.t -= dt; e.key.rotation.y += dt * (e.state === 'charge' ? 25 : 8);
-      const mad = e.hp < e.maxHp / 2;
-      pose(e, { fwd: e.state === 'charge' ? 0.7 : e.state === 'fan' && e.t > 0.42 ? 1 : 0, crouch: e.state === 'aim' ? 0.7 : 0, dizzy: e.state === 'stun' ? 1 : 0 });
-      if (e.state === 'charge') {
-        go(e, e.dir, e.speed * (mad ? 1.25 : 1));
-        if (e.hitX || e.hitZ) { e.state = 'stun'; e.t = 0.7; e.n++; G.fx.shake = 0.6; G.fx.sfx.pop(); e.sq = -0.4; ringShot(e, G, 8 + G.floorNum, 4, Math.random() * 6); }
-      } else if (e.state === 'fan') {
-        e.face = angTo(e, G.p);
-        if (e.t <= 0) { fan(e, G, mad ? 7 : 5, 0.26, 4.8); e.sq = -0.25; e.n++; e.t = 0.6; if (e.n >= 3) { e.state = 'aim'; e.n = 0; e.t = 1; } }
-      } else if (e.state === 'stun') {
-        if (e.t <= 0) { if (e.n >= 3) { e.state = 'fan'; e.n = 0; e.t = 0.5; } else { e.state = 'aim'; e.t = mad ? 0.6 : 0.9; } }
-      } else {
-        e.face = angTo(e, G.p); e.jit = 0.7;
-        if (e.t <= 0) { e.state = 'charge'; e.dir = e.face; e.jit = 0; e.n = e.n || 0; }
-      }
+      if (!e.faded) { fade(e, 0.5); e.faded = true; }
+      go(e, angTo(e, G.p), e.speed); pose(e, { fwd: 0.6 }); e.t -= dt;
+      if (e.t <= 0) { e.t = 2.2; G.shoot(e.x, e.z, angTo(e, G.p), 3.8, RED); }
     } },
-  yarn: { name: 'Madame Ribbit', boss: true, hp: 200, r: 0.95, speed: 6.2, heavy: true, flying: true,
-    build(g, r, e) {
-      // she rolls up into a ball: the frog hangs inside a group that spins about her middle
-      const ball = new THREE.Group(); g.add(ball); e.ball = ball;
-      const inner = new THREE.Group(); ball.add(inner);
-      const b = bossFrog(inner, e, r, 'rose'); bow(b.head, 0.3, BOSS_HEAD_TOP - 0.02, 0);
-      const h = 2 * r;
-      ball.position.y = h / 2; inner.position.y = -h / 2;
-      return look(h);
-    },
+
+  // ------------------------------------------------------------ bosses: the stuffed frogs
+  // Friggle Fraggle: walks at you in his suit, throws memos, slams down his briefcase, and calls a
+  // meeting: Biggle and Tiggle come to help, and while they are about he is hard to hurt.
+  friggle: { name: 'Friggle Fraggle', title: 'The Boss', skin: 'friggle', adds: ['biggle', 'tiggle'], boss: true, hp: 230, r: 1.05, speed: 1.3, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'friggle'); briefcase(b); e.shield = teamShield(g, r); return look(2 * r); },
+    onHit(e, G) { if (e.dmgMult < 1) G.fx.sfx.block(); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
-      const mad = e.hp < e.maxHp / 2;
-      pose(e, { up: e.state === 'roll' ? 1 : e.state === 'spiral' || !e.state ? 0.45 : 0, fwd: e.state === 'burst' && e.t > 0.35 ? 1 : 0 });
-      if (e.state === 'roll') {
-        if (!e.dx) { e.dx = Math.random() < 0.5 ? -1 : 1; e.dz = Math.random() < 0.5 ? -1 : 1; }
-        if (e.hitX) { e.dx = -e.dx; G.fx.shake = 0.25; } if (e.hitZ) { e.dz = -e.dz; G.fx.shake = 0.25; }
-        e.mvx = e.dx * e.speed * 0.71; e.mvz = e.dz * e.speed * 0.71; e.face = Math.atan2(e.dx, e.dz);
-        e.ball.rotation.x += dt * 9;
-        if (e.t <= 0) { e.state = 'burst'; e.n = 0; e.t = 0.6; e.ball.rotation.set(0, 0, 0); }
-      } else if (e.state === 'burst') {
-        e.face = angTo(e, G.p);
-        if (e.t <= 0) { fan(e, G, 3, 0.22, 5.2); e.sq = -0.25; e.n++; e.t = 0.5; if (e.n >= (mad ? 5 : 3)) { e.state = 'spiral'; e.t = 3.6; } }
+      const mad = isMad(e), team = G.enemies.filter(o => !o.dead && (o.type === 'biggle' || o.type === 'tiggle')).length;
+      e.dmgMult = team ? 0.5 : 1; e.shield.visible = team > 0; e.shield.rotation.y += dt * 0.8;
+      if (e.state === 'slam') {
+        pose(e, { up: 1 });
+        if (leap(e, dt, G, 0.75, 2.2)) { e.sq = -0.5; G.fx.shake = 0.5; G.fx.ring(e.x, e.z, 2.2, 0xf6f3ea); G.fx.sfx.pop(); ringShot(e, G, (mad ? 14 : 10) + G.floorNum, 3.4, Math.random() * 6, PAPER); state(e, 'walk', 1.3); }
+      } else if (e.state === 'memo') {
+        e.face = angTo(e, G.p); pose(e, { fwd: e.t > 0.3 ? 1 : 0.2 });
+        if (e.t <= 0) { const n = mad ? 7 : 5; for (let i = 0; i < n; i++) G.shoot(e.x, e.z, e.face + (i - (n - 1) / 2) * 0.28, 4, { ...PAPER, turn: (e.n % 2 ? 0.5 : -0.5) }); G.fx.sfx.shoot(); e.n++; e.t = 0.55; if (e.n >= 3) state(e, 'walk', 1.4); }
+      } else if (e.state === 'meeting') {
+        pose(e, { up: 1 }); e.jit = 0.3;
+        if (e.t <= 0) {
+          e.jit = 0;
+          const want = mad ? ['biggle', 'tiggle', 'tiggle'] : ['biggle', 'tiggle'];
+          want.slice(0, Math.max(0, 4 - team)).forEach((t, i) => { const a = e.face + (i - 1) * 1.2 + Math.PI; const s = G.freeSpot(e.x + Math.sin(a) * 1.6, e.z + Math.cos(a) * 1.6, 0.5) || { x: e.x, z: e.z }; G.spawn(t, s.x, s.z, { quick: true }); });
+          G.fx.ring(e.x, e.z, 2.5, 0xffd23f); G.fx.sfx.synergy(); state(e, 'walk', 1.8);
+        }
       } else {
-        const a = angTo(e, { x: 0, z: 0 }), d = Math.hypot(e.x, e.z); if (d > 0.3) { e.mvx = Math.sin(a) * 2; e.mvz = Math.cos(a) * 2; }
-        e.face = angTo(e, G.p); e.ball.rotation.x = 0; e.ball.rotation.y += dt * 5;
-        e.st = (e.st || 0) - dt;
-        if (e.st <= 0) { e.st = mad ? 0.11 : 0.15; e.sa = (e.sa || 0) + 0.33; G.shoot(e.x, e.z, e.sa, 3.3); G.shoot(e.x, e.z, e.sa + Math.PI, 3.3); if (mad) G.shoot(e.x, e.z, e.sa + Math.PI / 2, 3.3); }
-        if (e.t <= 0) { e.state = 'roll'; e.t = 4; }
+        pose(e); go(e, angTo(e, G.p), e.speed * (mad ? 1.3 : 1));
+        if (e.t <= 0) {
+          e.k = ((e.k ?? -1) + 1) % 4;
+          const next = ['memo', 'meeting', 'slam', 'memo'][e.k];
+          if (next === 'slam') { state(e, 'slam', 0); startLeap(e, G, 5); } else state(e, next === 'meeting' && team >= 2 ? 'memo' : next, next === 'meeting' ? 0.9 : 0.5);
+        }
       }
     } },
+
+  // Fraggle Friggle, the evil twin: copies Rae from the other side of the room, fires red eye lasers
+  // and sends shadow frogs.
+  fraggle: { name: 'Fraggle Friggle', title: 'The Evil Twin', skin: 'fraggle', adds: ['shade'], boss: true, hp: 240, r: 1.05, speed: 3.2, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'fraggle'); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const p = G.p, mad = isMad(e);
+      e.face = angTo(e, p);
+      if (e.state === 'aim') {
+        pose(e, { crouch: 0.4, fwd: 0.4 }); e.jit = 0.4;
+        if (e.t <= 0) { e.jit = 0; G.fx.sfx.zap(); state(e, 'walk', mad ? 1.3 : 1.8); }
+        return;
+      }
+      if (e.state === 'shadows') {
+        pose(e, { up: 1 });
+        if (e.t <= 0) {
+          const have = G.enemies.filter(o => o.type === 'shade' && !o.dead).length;
+          for (const [x, z] of [[p.x, -p.z], [-p.x, p.z]].slice(0, Math.max(0, (mad ? 3 : 2) - have))) { const s = G.freeSpot(x, z, 0.5); if (s && dist(s, p) > 1.5) G.spawn('shade', s.x, s.z, { quick: true }); }
+          G.fx.puff(e.x, 1, e.z, 20, [0x141417, 0xd8203a], 4, 0.12); state(e, 'walk', 1.6);
+        }
+        return;
+      }
+      // mirror Rae through the middle of the room
+      const tx = clamp(-p.x, -G.W / 2 + e.r, G.W / 2 - e.r), tz = clamp(-p.z, -G.H / 2 + e.r, G.H / 2 - e.r), d = Math.hypot(tx - e.x, tz - e.z);
+      if (d > 0.15) { go(e, Math.atan2(tx - e.x, tz - e.z), Math.min(e.speed, d * 3)); e.face = angTo(e, p); }
+      pose(e);
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1;
+        if (e.k % 3 === 0) { state(e, 'shadows', 0.8); return; }
+        const n = mad ? 3 : 1, warn = 0.95;
+        for (let i = 0; i < n; i++) beam(G, { follow: e, x: e.x, z: e.z, ang: e.face, w: 0.42, warn, on: 0.45, track: true, off: (i - (n - 1) / 2) * 0.45, colors: [0xff2040] });
+        state(e, 'aim', warn + 0.5);
+      }
+    } },
+
+  // Gecko is shy: point your sword at him and he hides his face and runs; look away and he peeks out
+  // and shoots. Hit him too much and he vanishes in a puff, and pops up somewhere else.
+  gecko: { name: 'Gecko', title: 'Too Shy to Fight', skin: 'gecko', boss: true, hp: 200, r: 0.85, speed: 3,
+    build(g, r, e) { bossFrog(g, e, r, 'gecko'); e.alpha = 1; return look(2 * r); },
+    onHit(e) { e.shy = (e.shy || 0) + 1; },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const p = G.p, mad = isMad(e);
+      e.alpha += ((e.state === 'gone' ? 0 : 1) - e.alpha) * Math.min(1, dt * 8); fade(e, e.alpha);
+      if (e.state === 'gone') {
+        if (e.t <= 0) {
+          const s = G.randomSpot(3.8); e.x = s.x; e.z = s.z; e.hidden = false; e.shy = 0;
+          ringShot(e, G, mad ? 14 : 10, 3.2, Math.random() * 6, { color: 0xb9a3ff }); G.fx.puff(e.x, 0.8, e.z, 16, [0xb9a3ff, 0x9ff0d0], 3, 0.1);
+          state(e, 'peek', 0.6);
+        }
+        return;
+      }
+      if (e.shy >= (mad ? 3 : 4)) { state(e, 'gone', 1.1); e.hidden = true; e.jit = 0; G.fx.puff(e.x, 0.8, e.z, 24, [0xb9a3ff, 0x9ff0d0, 0xffffff], 4, 0.12); G.fx.sfx.pop(); return; }
+      const looked = Math.abs(wrap(p.angle - angTo(p, e))) < 0.6;
+      if (looked) {
+        pose(e, { up: 0.75, fwd: 0.55 }); e.jit = 0.35;   // hands over his face, blushing
+        flee(e, G, e.speed * (mad ? 1.15 : 1));
+        e.face = angTo(e, p);
+        e.st = Math.max(e.st || 0, 0.5);
+      } else {
+        e.jit = 0; pose(e, { crouch: 0.3 }); e.face = angTo(e, p);
+        if (dist(e, p) > 3) go(e, angTo(e, p), 1); e.face = angTo(e, p);
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = mad ? 0.75 : 1; fan(e, G, mad ? 5 : 3, 0.22, 4.6, { color: 0xb9a3ff }); e.sq = -0.2; }
+      }
+    } },
+
+  // Cino gets more and more caffeinated: faster dashes, coffee puddles and beans, until he crashes
+  // and sits there half asleep (and takes double damage), then has another cup.
+  cino: { name: 'Cino', title: 'Double Shot', skin: 'cino', boss: true, hp: 210, r: 0.95, speed: 6,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'cino'); coffeeCup(b.head); e.caf = 0; return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e), H = 2 * e.r;
+      e.dmgMult = e.state === 'crash' ? 2 : 1;
+      if (Math.random() < dt * (2 + e.caf * 10)) G.fx.puff(e.x, H + 0.3, e.z, 1, 0xffffff, 0.4, 0.07);   // steam
+      if (e.state === 'crash') {
+        pose(e, { crouch: 0.9, dizzy: 0.25 }); e.jit = 0;
+        if (Math.random() < dt * 2) G.fx.puff(e.x + 0.4, H + 0.2, e.z, 1, 0xbfe0ff, 0.5, 0.12);
+        if (e.t <= 0) state(e, 'drink', 0.9);
+        return;
+      }
+      if (e.state === 'drink') { pose(e, { up: 1 }); e.caf = 0; if (e.t <= 0) state(e, 'wait', 0.7); return; }
+      e.caf = Math.min(1, e.caf + dt * (mad ? 0.12 : 0.085));
+      if (e.caf >= 1 && e.state !== 'dash') { state(e, 'crash', 3.2); e.sq = -0.4; G.fx.sfx.fall(); G.fx.puff(e.x, H, e.z, 12, 0x6b3e1f, 2, 0.1); return; }
+      if (e.state === 'dash') {
+        pose(e, { fwd: 0.7 }); go(e, e.dir, e.speed * (0.75 + 0.7 * e.caf));
+        if (e.t <= 0 || e.hitX || e.hitZ) {
+          puddle(G, e.x, e.z, 0.65 + 0.35 * e.caf, 5.5, 0x6b3e1f);
+          ringShot(e, G, 5 + Math.round(e.caf * (mad ? 7 : 5)), 3.3, Math.random() * 6, BEAN);
+          state(e, 'wait', 1.1 - 0.65 * e.caf);
+        }
+        return;
+      }
+      e.face = angTo(e, G.p); e.jit = 0.25 + e.caf * 0.75; pose(e, { crouch: e.t < 0.3 ? 0.6 : 0 });
+      if (e.t <= 0) { state(e, 'dash', 0.5); e.dir = e.face + (Math.random() - 0.5) * 0.3; e.jit = 0; }
+    } },
+
+  // Chriggle Chraggle: throws presents (that burst into baubles, or a frog), strings of fairy lights
+  // and snowballs.
+  chriggle: { name: 'Chriggle Chraggle', title: 'Mistle-Toad', skin: 'chriggle', boss: true, hp: 220, r: 1, speed: 1.7, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'chriggle'); santaHat(b.head); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e);
+      if (e.state === 'gifts') {
+        e.face = angTo(e, G.p); pose(e, { fwd: e.t > 0.25 ? 1 : 0 });
+        if (e.t <= 0) { present(e, G); e.n++; e.t = 0.45; if (e.n >= (mad ? 5 : 3)) state(e, 'walk', 2); }
+      } else if (e.state === 'lights') {
+        pose(e, { up: 0.6 });
+        if (e.t <= 0) { const n = 12; for (let i = 0; i < n; i++) G.shoot(e.x, e.z, e.n * 0.14 + i / n * Math.PI * 2, 3, { color: BAUBLES[i % BAUBLES.length], r: 0.16 }); G.fx.sfx.shoot(); e.n++; e.t = 0.32; if (e.n >= (mad ? 7 : 5)) state(e, 'walk', 1.8); }
+      } else if (e.state === 'snow') {
+        e.face = angTo(e, G.p); pose(e, { fwd: 1 });
+        if (e.t <= 0) { fan(e, G, mad ? 9 : 7, 0.2, 1.6, { ...SNOW, accel: 2.4 }); e.n++; e.t = 0.6; if (e.n >= 3) state(e, 'walk', 1.6); }
+      } else {
+        pose(e); const a = angTo(e, G.p), d = dist(e, G.p);
+        go(e, a + (d < 3 ? Math.PI * 0.75 : Math.PI / 2) * e.side, e.speed); e.face = a;
+        if (e.hitX || e.hitZ) e.side *= -1;
+        if (e.t <= 0) { e.k = ((e.k ?? -1) + 1) % 3; state(e, ['gifts', 'lights', 'snow'][e.k], 0.5); }
+      }
+    } },
+
+  // Princess: twirls round the room in a spiral of hearts, blows kisses that follow you, and curtsies
+  // a ring of hearts with a gap in it to slip through.
+  princess: { name: 'Princess', title: 'Her Royal Highness', skin: 'princess', boss: true, hp: 210, r: 0.95, speed: 5.2, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'princess'); tiara(b.head); skirt(b.torso, ginghamTexture()); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e), spin = e.anim.group;
+      if (e.state === 'twirl') {
+        pose(e, { up: 0.5 });
+        if (!e.dx) { e.dx = Math.random() < 0.5 ? -1 : 1; e.dz = Math.random() < 0.5 ? -1 : 1; }
+        if (e.hitX) e.dx = -e.dx; if (e.hitZ) e.dz = -e.dz;
+        e.mvx = e.dx * e.speed * 0.71; e.mvz = e.dz * e.speed * 0.71;
+        spin.rotation.y += dt * 14;
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = mad ? 0.1 : 0.14; e.sa = (e.sa || 0) + 0.5; G.shoot(e.x, e.z, e.sa, 2.2, HEART); if (mad) G.shoot(e.x, e.z, e.sa + Math.PI, 2.2, HEART); }
+        if (e.t <= 0) { spin.rotation.y = 0; state(e, 'kiss', 0.6); }
+      } else if (e.state === 'kiss') {
+        e.face = angTo(e, G.p); pose(e, { fwd: e.t > 0.3 ? 1 : 0.2 });
+        if (e.t <= 0) { fan(e, G, 3, 0.7, 2.7, { ...HEART, home: 1.3, life: 4.5 }); G.fx.sfx.heart(); e.n++; e.t = 0.8; if (e.n >= (mad ? 3 : 2)) state(e, 'curtsy', 0.9); }
+      } else if (e.state === 'curtsy') {
+        pose(e, { crouch: e.t > 0.2 ? 1 : 0 }); e.face = angTo(e, G.p);
+        if (e.t <= 0) {
+          const rings = mad ? 2 : 1;
+          for (let k = 0; k < rings; k++) G.later(k * 0.7, () => { if (e.dead) return; const n = 24, gap = Math.random() * Math.PI * 2; for (let i = 0; i < n; i++) { const a = gap + i / n * Math.PI * 2; if (i < 4) continue; G.shoot(e.x, e.z, a, 2.8, HEART); } G.fx.sfx.shoot(); });
+          state(e, 'rest', 1.4);
+        }
+      } else {
+        pose(e); go(e, angTo(e, G.p), 1.2);
+        if (e.t <= 0) state(e, 'twirl', mad ? 3.4 : 2.8);
+      }
+    } },
+
+  // Rhubab, the Queen's Guard: marches up and down, halts and fires volleys in a straight line (with a
+  // gap to get through), and charges with a bayonet.
+  rhubab: { name: 'Rhubab', title: "The Queen's Guard", skin: 'rhubab', boss: true, hp: 230, r: 1, speed: 2.6, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'rhubab'); bearskin(b.head); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e), p = G.p;
+      pose(e, { fwd: e.state === 'charge' ? 0.8 : e.state === 'volley' ? 1 : 0, crouch: e.state === 'aim' || e.state === 'present' ? 0.5 : 0, dizzy: e.state === 'stun' ? 1 : 0 });
+      e.hop = 0;
+      if (e.state === 'present') {
+        e.face = e.dir; e.jit = 0.3;
+        if (e.t <= 0) { e.jit = 0; volley(e, G); e.n++; if (mad && e.n < 2) e.t = 0.7; else { e.v = (e.v || 0) + 1; state(e, 'march', 2.2); } }
+      } else if (e.state === 'aim') {
+        e.face = angTo(e, p); e.jit = 0.7;
+        if (e.t <= 0) { state(e, 'charge', 3); e.dir = e.face; e.jit = 0; }
+      } else if (e.state === 'charge') {
+        go(e, e.dir, 9 * (mad ? 1.2 : 1));
+        if (e.hitX || e.hitZ || e.t <= 0) { state(e, 'stun', 1.1); G.fx.shake = 0.6; G.fx.sfx.pop(); e.sq = -0.4; ringShot(e, G, 8 + G.floorNum, 3.6, Math.random() * 6, GOLD); }
+      } else if (e.state === 'stun') {
+        if (e.t <= 0) state(e, 'march', 1.6);
+      } else {
+        // march along the room's lines, turning smartly
+        e.hop = 9; e.mt = (e.mt || 0) - dt;
+        if (e.mdir === undefined || e.hitX || e.hitZ || e.mt <= 0) {
+          const dx = p.x - e.x, dz = p.z - e.z, along = Math.random() < 0.5;
+          e.mdir = along ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI);
+          if (e.hitX || e.hitZ) e.mdir += Math.PI;
+          e.mt = 1 + Math.random() * 0.6;
+        }
+        go(e, e.mdir, e.speed);
+        if (e.t <= 0) {
+          if ((e.v || 0) % 3 === 2) { state(e, 'aim', 0.8); e.v++; return; }
+          const dx = p.x - e.x, dz = p.z - e.z;
+          e.dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? Math.PI / 2 : -Math.PI / 2) : (dz > 0 ? 0 : Math.PI);
+          state(e, 'present', 0.6);
+        }
+      }
+    } },
+
+  // Tilly Tealbottom, the mermaid: dives into the floor and swims under it towards you (only a ripple
+  // shows), bursts up in a ring of water, then spits curling streams.
+  tilly: { name: 'Tilly Tealbottom', title: 'From the Deep', skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 3.3, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'tilly'); fin(b.torso); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e), deep = -2 * e.r - 0.6;
+      if (e.state === 'sink') {
+        pose(e, { up: 1 }); e.y = deep * (1 - Math.max(0, e.t) / 0.6);
+        if (e.t <= 0) { e.hidden = true; state(e, 'swim', mad ? 3 : 2.4); G.fx.puff(e.x, 0.2, e.z, 14, [0x3fc4ff, 0xbfefff], 3, 0.1); }
+      } else if (e.state === 'swim') {
+        e.y = deep; go(e, angTo(e, G.p), e.speed * (mad ? 1.25 : 1));
+        e.rt = (e.rt || 0) - dt; if (e.rt <= 0) { e.rt = 0.2; G.fx.ring(e.x, e.z, 1.1, 0x2ec4b6, 0.5); G.fx.puff(e.x, 0.1, e.z, 2, 0xbfefff, 1.5, 0.06); }
+        if (e.t <= 0) state(e, 'warn', 0.6);
+      } else if (e.state === 'warn') {
+        e.y = deep; e.rt = (e.rt || 0) - dt; if (e.rt <= 0) { e.rt = 0.1; G.fx.ring(e.x, e.z, 1.6, 0xffffff, 0.3); }
+        if (e.t <= 0) { e.hidden = false; state(e, 'rise', 0.3); }
+      } else if (e.state === 'rise') {
+        pose(e, { up: 1 }); e.y = deep * Math.max(0, e.t) / 0.3;
+        if (e.t <= 0) {
+          e.y = 0; G.fx.shake = 0.5; G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 2.4, 0x3fc4ff); G.fx.puff(e.x, 0.4, e.z, 30, [0x3fc4ff, 0xbfefff, 0xffffff], 5, 0.12);
+          ringShot(e, G, mad ? 16 : 12, 3.4, Math.random() * 6, WATER);
+          if (mad) G.later(0.35, () => { if (!e.dead && !e.hidden) ringShot(e, G, 16, 2.6, Math.random() * 6, WATER); });
+          state(e, 'spit', 2.6);
+        }
+      } else if (e.state === 'spit') {
+        e.face = angTo(e, G.p); pose(e, { fwd: Math.sin(e.age * 10) > 0 ? 0.7 : 0.2 });
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = mad ? 0.24 : 0.34; e.sw = -(e.sw || 1); G.shoot(e.x, e.z, e.face - e.sw * 0.5, 3.6, { ...WATER, turn: e.sw * 0.9 }); G.fx.sfx.shoot(); }
+        if (e.t <= 0) state(e, 'sink', 0.6);
+      } else { pose(e); e.face = angTo(e, G.p); if (e.t <= 0) state(e, 'sink', 0.6); }
+    } },
+
+  // Fig: spinning rainbow beams that sweep the room, and fans of rainbow shots between.
+  fig: { name: 'Fig', title: 'Over the Rainbow', skin: 'fig', boss: true, hp: 220, r: 1, speed: 1.5, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'fig'); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e);
+      if (e.state === 'beams') {
+        pose(e, { up: 1 }); e.face += dt * e.spin;
+        if (e.t <= 0) state(e, 'drift', 1.6);
+        return;
+      }
+      const tx = 0, tz = -0.6, d = Math.hypot(tx - e.x, tz - e.z);
+      if (d > 0.3) go(e, Math.atan2(tx - e.x, tz - e.z), e.speed);
+      e.face = angTo(e, G.p);
+      if (e.state === 'arcs') {
+        pose(e, { fwd: e.t > 0.25 ? 1 : 0 });
+        if (e.t <= 0) { const n = 7, a = angTo(e, G.p); for (let i = 0; i < n; i++) G.shoot(e.x, e.z, a + (i - 3) * 0.24 + (e.n % 2) * 0.12, 4, { color: RAINBOW[i % 6], r: 0.17 }); G.fx.sfx.shoot(); e.n++; e.t = 0.5; if (e.n >= (mad ? 4 : 3)) state(e, 'drift', 1.2); }
+        return;
+      }
+      pose(e);
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1;
+        if (e.k % 2) state(e, 'arcs', 0.4);
+        else {
+          const n = mad ? 3 : 2, warn = 1.1, on = mad ? 5 : 4.2, start = angTo(e, G.p) + Math.PI / n;
+          e.spin = (Math.random() < 0.5 ? -1 : 1) * (mad ? 0.75 : 0.55);
+          for (let i = 0; i < n; i++) beam(G, { follow: e, x: e.x, z: e.z, ang: start + i / n * Math.PI * 2, w: 0.75, warn, on, spin: e.spin, colors: RAINBOW });
+          state(e, 'beams', warn + on);
+        }
+      }
+    } },
+
+  // Glitter: vanishes in a puff of sparkles and pops up somewhere else, throwing glitter that bounces
+  // off the walls, or a ring of sparkles that stops, then all comes at you.
+  glitter: { name: 'Glitter', title: 'Sparkle Sparkle', skin: 'glitter', boss: true, hp: 200, r: 0.9, speed: 1.6,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'glitter'); starClip(b.head); e.alpha = 1; return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e);
+      e.alpha += ((e.state === 'gone' ? 0 : 1) - e.alpha) * Math.min(1, dt * 10); fade(e, e.alpha);
+      if (Math.random() < dt * 6) G.fx.puff(e.x + (Math.random() - 0.5) * e.r * 2, Math.random() * 2 * e.r, e.z + (Math.random() - 0.5) * e.r, 1, PASTEL, 0.6, 0.05);
+      if (e.state === 'gone') {
+        if (e.t <= 0) { const s = G.randomSpot(3.2); e.x = s.x; e.z = s.z; e.hidden = false; G.fx.puff(e.x, 0.8, e.z, 18, PASTEL, 3, 0.08); e.k = (e.k || 0) + 1; state(e, e.k % 2 ? 'bomb' : 'storm', 0.5); }
+        return;
+      }
+      e.face = angTo(e, G.p);
+      if (e.state === 'bomb') {
+        pose(e, { fwd: e.t > 0.2 ? 1 : 0 });
+        if (e.t <= 0) {
+          const n = mad ? 9 : 6, a = angTo(e, G.p);
+          for (let i = 0; i < n; i++) G.shoot(e.x, e.z, a + (i - (n - 1) / 2) * 0.5, 4, { color: PASTEL[i % 5], r: 0.16, shape: 'cube', bounce: 3, life: 6 });
+          G.fx.sfx.shoot(); e.n++; e.t = 0.6; if (e.n >= 2) state(e, 'wait', 1.4);
+        }
+      } else if (e.state === 'storm') {
+        pose(e, { up: 1 });
+        if (e.t <= 0) { ringShot(e, G, mad ? 22 : 16, 3, Math.random() * 6, { color: 0xffffff, r: 0.14, shape: 'cube', stopAt: 0.55, wait: 0.55, go: 1.3, life: 6 }); state(e, 'wait', 1.8); }
+      } else if (e.state === 'wait') {
+        pose(e); go(e, angTo(e, G.p), e.speed); e.face = angTo(e, G.p);
+        if (e.t <= 0) { state(e, 'gone', mad ? 0.45 : 0.6); e.hidden = true; G.fx.puff(e.x, 0.8, e.z, 24, PASTEL, 4, 0.08); G.fx.sfx.block(); }
+      } else { pose(e); if (e.t <= 0) state(e, 'wait', 0.4); }
+    } },
+
+  // Peppermint the gingerbread frog runs away (you can't catch him...), leaving peppermint mines
+  // behind. Corner him and he spins out in a whirl of candy.
+  peppermint: { name: 'Peppermint', title: 'Run, Run, Run', skin: 'peppermint', boss: true, hp: 200, r: 0.85, speed: 3.6,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'peppermint'); scarf(b.torso); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const mad = isMad(e), spin = e.anim.group;
+      if (e.state === 'whirl') {
+        pose(e, { up: 0.6 }); spin.rotation.y += dt * 16;
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = 0.07; e.sa = (e.sa || 0) + 0.45; G.shoot(e.x, e.z, e.sa, 3.2, { color: (e.n++ % 2) ? 0xffffff : 0xe2283b, r: 0.15 }); }
+        if (e.t <= 0) { spin.rotation.y = 0; state(e, 'dash', 0.45); e.dir = angTo(G.p, e) + (Math.random() - 0.5); G.fx.sfx.shoot(); }
+        return;
+      }
+      if (e.state === 'dash') { pose(e, { fwd: 0.6 }); go(e, e.dir, 8); if (e.t <= 0 || e.hitX || e.hitZ) state(e, 'run', mad ? 4 : 5.5); return; }
+      pose(e); flee(e, G, e.speed * (mad ? 1.12 : 1));
+      e.mt = (e.mt || 0) - dt;
+      if (e.mt <= 0 && G.props.length < 9) { e.mt = mad ? 0.6 : 0.85; mine(G, e.x, e.z, mad ? 8 : 6); }
+      e.close = dist(e, G.p) < 2 ? (e.close || 0) + dt : 0;
+      if (e.close > 0.5 || e.t <= 0) { state(e, 'whirl', 1.3); e.close = 0; e.sq = -0.3; }
+    } },
 };
-export const BOSSES = ['king', 'sir', 'yarn'];
+// a present: thrown at Rae, it sits and wobbles, then bursts into baubles (or out hops a frog)
+function present(e, G) {
+  const p = G.p, tx = clamp(p.x + (Math.random() - 0.5) * 3, -G.W / 2 + 0.6, G.W / 2 - 0.6), tz = clamp(p.z + (Math.random() - 0.5) * 3, -G.H / 2 + 0.6, G.H / 2 - 0.6);
+  const box = new THREE.Group(), col = BAUBLES[(Math.random() * BAUBLES.length) | 0];
+  add(box, new THREE.BoxGeometry(0.42, 0.36, 0.42), M(col));
+  add(box, new THREE.BoxGeometry(0.44, 0.38, 0.08), M(0xffffff)); add(box, new THREE.BoxGeometry(0.08, 0.38, 0.44), M(0xffffff));
+  add(box, new THREE.TorusGeometry(0.06, 0.025, 6, 10), M(0xffffff), 0, 0.22, 0);
+  lob(G, e.x, e.z, tx, tz, 0.8, box, (x, z) => {
+    const sit = new THREE.Group(); sit.add(box); box.position.set(0, 0.18, 0); box.rotation.set(0, Math.random() * 3, 0); sit.position.set(x, 0, z);
+    let t = 0;
+    G.prop(sit, dt => {
+      t += dt; const w = Math.sin(t * (10 + t * 14)) * 0.12 * t;
+      box.rotation.z = w; box.scale.setScalar(1 + t * 0.15);
+      if (t < 1.5) return true;
+      G.fx.puff(x, 0.4, z, 14, BAUBLES, 3, 0.09); G.fx.sfx.pop();
+      if (Math.random() < 0.25 && G.enemies.length < 8) G.spawn('bit', x, z, { quick: true });
+      else for (let i = 0; i < 8; i++) G.shoot(x, z, i / 8 * Math.PI * 2 + t, 3.2, { color: BAUBLES[i % 5], r: 0.16 });
+      return false;
+    });
+  });
+}
+// a peppermint left on the floor: it blinks faster and faster, then pops into shots
+function mine(G, x, z, n) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.09, 20), candyMat());
+  m.position.set(x, 0.06, z);
+  let t = 0; const fuse = 2.3, turn = Math.random() * Math.PI;
+  G.prop(m, dt => {
+    t += dt; m.rotation.y += dt * 3;
+    m.scale.setScalar(1 + (Math.sin(t * t * 6) > 0.6 ? 0.2 : 0) * (t / fuse));
+    if (t < fuse) return true;
+    for (let i = 0; i < n; i++) G.shoot(x, z, i / n * Math.PI * 2 + turn, 3.4, { color: i % 2 ? 0xffffff : 0xe2283b, r: 0.15 });
+    G.fx.puff(x, 0.2, z, 8, [0xffffff, 0xe2283b], 2.5, 0.07); G.fx.sfx.pop();
+    return false;
+  });
+}
+// a straight line of shots across the room with a gap in it
+function volley(e, G) {
+  const a = e.dir, sx = Math.sin(a), sz = Math.cos(a), px = Math.cos(a), pz = -Math.sin(a);
+  const p = G.p, lat = (p.x - e.x) * px + (p.z - e.z) * pz;
+  const gap = lat + (Math.random() - 0.5) * 3, step = 0.55;
+  for (let k = -14; k <= 14; k++) {
+    const l = k * step; if (Math.abs(l - gap) < 0.9) continue;
+    const x = e.x + px * l + sx * 0.6, z = e.z + pz * l + sz * 0.6;
+    if (Math.abs(x) > G.W / 2 || Math.abs(z) > G.H / 2) continue;
+    G.shoot(x, z, a, 3, GOLD);
+  }
+  G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
+}
+
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'fig', 'glitter', 'peppermint'];
+// paint a frog's skin (and its helpers' skins) before it is needed
+export function prepEnemy(type) { const T = TYPES[type]; if (T.skin) prepSkin(T.skin); for (const a of T.adds || []) prepEnemy(a); }
 
 const K = 1.2;   // everything a bit chunkier so it reads on a phone
 export function makeEnemy(type, x, z, floorNum) {
