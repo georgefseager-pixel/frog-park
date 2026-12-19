@@ -13,13 +13,35 @@ const TODO = [
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['pints', 'Smash 6 pints in the Shanakee'], ['beans', 'Topple the beans in Sainsbury\'s'], ['bagging', 'Be an unexpected item in the bagging area'], ['domino', 'Domino the bookcases in Waterstones'],
-  ['queue', 'Push in at the front of the Blank Street queue'], ['sausage', 'Knock 5 sausage rolls on the floor in Greggs'], ['jackpot', 'Win big at Ladbrokes'], ['balloons', 'Pop 5 balloons in Card Factory'], ['escape', 'Wriggle out of the warden\'s arms'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
+  ['queue', 'Push in at the front of the Blank Street queue'], ['zap', 'Touch the live rail on the Underground tracks'], ['sausage', 'Knock 5 sausage rolls on the floor in Greggs'], ['jackpot', 'Win big at Ladbrokes'], ['balloons', 'Pop 5 balloons in Card Factory'], ['escape', 'Wriggle out of the warden\'s arms'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
 const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
 
 export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, onRespawn }) {
   const fun = {};
+  // ------------------------------------------------------------ the live rails on the Underground tracks
+  let zapCool = 0, singe = 0;
+  const arcGeo = new THREE.BufferGeometry(); arcGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 2 * 3 * 7), 3));
+  const arcs = new THREE.LineSegments(arcGeo, new THREE.LineBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: 0.95 })); arcs.visible = false; arcs.frustumCulled = false; scene.add(arcs);
+  const raeMat = rae.mesh && rae.mesh.material;
+  const flashEl = document.createElement('div'); flashEl.style.cssText = 'position:fixed;inset:0;background:#cfe6ff;opacity:0;pointer-events:none;transition:opacity .08s;mix-blend-mode:screen'; document.body.appendChild(flashEl);
+  function liveRailNear(x, y, r) {
+    let best = null;
+    for (const s of world.liveRails || []) {
+      if (Math.min(s[0], s[2]) - r > x || Math.max(s[0], s[2]) + r < x || Math.min(s[1], s[3]) - r > y || Math.max(s[1], s[3]) + r < y) continue;
+      const dx = s[2] - s[0], dy = s[3] - s[1], L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (L2 || 1)));
+      const px = s[0] + dx * t, py = s[1] + dy * t, d = Math.hypot(x - px, y - py); if (d < r && (!best || d < best.d)) best = { d, x: px, y: py };
+    }
+    return best;
+  }
+  function drawArcs(from, to) {      // three crackling bolts from the rail up into her
+    const a = arcGeo.attributes.position.array; let k = 0;
+    for (let b = 0; b < 3; b++) { let px = from.x + (Math.random() - 0.5) * 0.3, py = from.y, pz = from.z + (Math.random() - 0.5) * 0.3;
+      for (let i = 1; i <= 7; i++) { const f = i / 7, j = i === 7 ? 0 : 0.12; const nx = from.x + (to.x - from.x) * f + (Math.random() - 0.5) * j * 2, ny = from.y + (to.y - from.y) * f + (Math.random() - 0.5) * j, nz = from.z + (to.z - from.z) * f + (Math.random() - 0.5) * j * 2;
+        a[k++] = px; a[k++] = py; a[k++] = pz; a[k++] = nx; a[k++] = ny; a[k++] = nz; px = nx; py = ny; pz = nz; } }
+    arcGeo.attributes.position.needsUpdate = true; arcs.visible = true;
+  }
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), v2 = new THREE.Vector3();
   const CENTRE = 0.38;       // Rae's middle above her feet
@@ -377,6 +399,21 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     fun.carrotUpdate(dt);
     const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
 
+    // the live rails
+    zapCool -= dt;
+    if (!held && !mount && zapCool <= 0 && world.liveRails && player.pos.y < world.railY + 0.85 && player.mode !== 'held') {
+      const hit = liveRailNear(px, -pz, 0.35);
+      if (hit) {
+        held = { by: 'zap', t: 0, x: px, y: player.pos.y, z: pz, yaw: player.yaw || 0, rail: new THREE.Vector3(hit.x, world.railY + 0.26, -hit.y) }; player.setMode('held');
+        sfx('zap'); life.score(40, 'electrocuted'); complete('zap'); toast('⚡ ZZZAP! ⚡');
+        let nb = null, nd = 30; for (const pp of life.people) { const d = Math.hypot(pp.x - px, pp.y + pz); if (d < nd && pp.state !== 'down') { nd = d; nb = pp; } }
+        if (nb) life.shout(nb.g.position, ['Did that rabbit just…', 'MIND THE RAIL!', 'Somebody call TfL!', 'Is she… OK?'][Math.floor(Math.random() * 4)]);
+      }
+    }
+    if (singe > 0 && raeMat && !(held && held.by === 'zap')) {      // singed for a bit, smoking gently
+      singe = Math.max(0, singe - dt / 7); const k = 1 - 0.55 * singe; raeMat.color.setRGB(k, k * 0.97, k * 0.94);
+      if (tick % 9 === 0 && singe > 0.3) fx.burst('smoke', v.set(px, player.pos.y + 0.25, pz), 1, null, 0.4);
+    }
     // a wisp of stuffing behind her when she's really flying
     if (flying && speed > 11 && tick % 3 === 0) fx.burst('fluff', player.pos, 1, v2.copy(player.vel).multiplyScalar(-0.08), 0.3);
     // sounds for what Rae herself is up to
@@ -446,7 +483,24 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     // held
     if (!held) player.hang = null;
     if (held) {
-      if (player.mode !== 'held') { if (held.by === 'warden' && warden) warden.carry = false; held = null; player.hang = null; }
+      if (player.mode !== 'held') { if (held.by === 'zap') { arcs.visible = false; flashEl.style.opacity = 0; if (raeMat) { raeMat.emissive.setRGB(0, 0, 0); raeMat.color.setScalar(1); } } if (held.by === 'warden' && warden) warden.carry = false; held = null; player.hang = null; }
+      else if (held.by === 'zap') {
+        const z = held; z.t += dt;
+        v.set(z.x + (Math.random() - 0.5) * 0.06, z.y + 0.12 + Math.random() * 0.05, z.z + (Math.random() - 0.5) * 0.06);
+        player.body.setTranslation(v, true); player.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        player.body.setRotation(q.setFromEuler(e.set((Math.random() - 0.5) * 0.3, z.yaw + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3)), true);
+        drawArcs(z.rail, v); if (tick % 2 === 0) fx.burst('spark', z.rail, 3, null, 0.8);
+        if (raeMat) { const on = tick % 4 < 2; raeMat.emissive.setRGB(on ? 0.9 : 0, on ? 1.1 : 0, on ? 1.5 : 0); raeMat.color.setScalar(on ? 1 : 0.08); }      // cartoon X-ray strobe
+        flashEl.style.opacity = tick % 4 < 2 ? 0.28 : 0.05;
+        for (let i = 0; i < 2; i++) { const f = Math.random(); fx.burst('spark', v2.set(z.rail.x + (v.x - z.rail.x) * f, z.rail.y + (v.y - z.rail.y) * f, z.rail.z + (v.z - z.rail.z) * f), 1, null, 0.3); }
+        fx.shake(0.05);
+        if (z.t > 0.95) {
+          arcs.visible = false; flashEl.style.opacity = 0; if (raeMat) raeMat.emissive.setRGB(0, 0, 0);
+          const a = Math.random() * 6.28; letGo(v2.set(Math.cos(a) * 3, 10, Math.sin(a) * 3)); sfx('boing');
+          fx.burst('fluff', player.pos, 18); fx.burst('smoke', player.pos, 16); fx.burst('spark', z.rail, 20, null, 1.4); fx.shake(0.7);
+          zapCool = 2.5; singe = 1;
+        }
+      }
       else if (held.by === 'warden') {
         const w = warden; held.t += dt;
         const fy = Math.sin(w.yaw), fz = Math.cos(w.yaw), wr = Math.sin(time * 17) * (0.1 + Math.min(held.taps, 6) * 0.04);

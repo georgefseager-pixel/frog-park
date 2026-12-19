@@ -750,18 +750,32 @@ export function buildEaling(scene, RAPIER, physics, data) {
   }
   // track bed
   {
-    const bed = new Builder(), ballast = C('#5d554c'), steel = C('#9a9a9a');
-    const a = bed.vert(X0 - 60, TRENCH, -(Y0), ballast), b = bed.vert(X1 + 60, TRENCH, -(Y0), ballast), c = bed.vert(X1 + 60, TRENCH, -(Y1), ballast), d = bed.vert(X0 - 60, TRENCH, -(Y1), ballast);
-    bed.quad(a, b, c, d);
+    const bed = new Builder(), ballast = C('#5d554c');
+    // the cutting floor: granite ballast (from a photo on the platform), textured in world space
+    { const gb = new Builder(), gc = C('#ffffff'), S = 2.5, V = (x, y) => gb.vert(x, TRENCH, -y, gc, x / S, y / S);
+      const a = V(X0 - 60, Y0), b = V(X1 + 60, Y0), c = V(X1 + 60, Y1), d = V(X0 - 60, Y1); gb.quad(a, b, c, d);
+      scene.add(gb.mesh(new THREE.MeshStandardMaterial({ map: imageTexture('img/floor_ballast.jpg', true), vertexColors: true, roughness: 1 }))); }
     physics.createCollider(RAPIER.ColliderDesc.cuboid((X1 - X0) / 2 + 60, 1, (Y1 - Y0) / 2).setTranslation((X0 + X1) / 2, TRENCH - 1, -(Y0 + Y1) / 2).setFriction(0.9));
-    for (const r of data.rails) for (const off of [-0.72, 0.72]) {
-      const pts = r.p.map((p, i) => {
-        const q = r.p[Math.min(r.p.length - 1, i + 1)], o = r.p[Math.max(0, i - 1)];
-        const tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1;
-        return [p[0] - ty / l * off, p[1] + tx / l * off];
-      });
-      addRibbon(bed, pts, 0.14, TRENCH + 0.12, steel, false);
+    // each track: a bed of sleepers and clips, then real rails on top. The Underground lines (District, Central) also carry
+    // the two conductor rails: a rusty one down the middle and one outside on white pots. Both are live (see world.liveRails).
+    const tb = new Builder(), rb = new Builder(), wc = C('#ffffff');
+    const steelTop = C('#d3d6d8'), steelSide = C('#4b3a2e'), rustTop = C('#7a5a3e'), rustSide = C('#8f5a28'), pot = C('#e9e6dc');
+    world.liveRails = []; world.railY = TRENCH;
+    const offsetLine = (pts, off) => pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1; return [p[0] - ty / l * off, p[1] + tx / l * off]; });
+    const railLine = (pts, top, h, w, cTop, cSide) => { for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) continue; rb.box((a[0] + b[0]) / 2, top - h / 2, -(a[1] + b[1]) / 2, L + 0.08, h, w, cSide, Math.atan2(dy, dx), cTop); } };
+    for (const r of data.rails) {
+      addRibbon(tb, r.p, 3.2, TRENCH + 0.035, wc, false);
+      for (const off of [-0.7175, 0.7175]) railLine(offsetLine(r.p, off), TRENCH + 0.2, 0.16, 0.075, steelTop, steelSide);
+      if (/district|central/i.test(r.n || '')) {
+        railLine(r.p, TRENCH + 0.22, 0.13, 0.085, rustTop, rustSide);                                  // negative rail, centre
+        const pos = offsetLine(r.p, 1.25); railLine(pos, TRENCH + 0.27, 0.12, 0.085, rustTop, rustSide);  // positive rail, outside
+        for (let i = 0; i < pos.length - 1; i++) { const a = pos[i], b = pos[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 1.5; t < L; t += 3.2) rb.cyl(a[0] + (b[0] - a[0]) * t / L, TRENCH + 0.035, -(a[1] + (b[1] - a[1]) * t / L), 0.07, 0.06, 0.12, pot, 6); }
+        for (const line of [r.p, pos]) for (let i = 0; i < line.length - 1; i++) world.liveRails.push([line[i][0], line[i][1], line[i + 1][0], line[i + 1][1]]);
+      }
     }
+    { const t = imageTexture('img/track_bed.jpg', true); t.wrapS = THREE.ClampToEdgeWrapping; t.repeat.set(1, 1 / 0.65);
+      scene.add(tb.mesh(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }))); }
+    { const m = rb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.4 })); m.castShadow = true; scene.add(m); }
     for (const p of data.platforms) {
       addPoly(bed, p.p, PLAT, C(+p.ref <= 4 ? '#a17a6c' : '#8f8f8c'));     // red block paving on the main line side addWalls(bed, p.p, TRENCH, PLAT, C('#77756f'));
       addPoly(collide, p.p, PLAT, white); addWalls(collide, p.p, TRENCH, PLAT, white);

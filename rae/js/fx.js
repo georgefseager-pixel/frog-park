@@ -11,6 +11,7 @@ const KINDS = {
   beer:     { c: ['#d99a1f', '#f2c14e', '#fff4d6'],      s0: 0.06, s1: 0.03, t: 0.6, g: -12,  d: 0.8, v: 2.2, up: 2.2, a: 0.9 },
   confetti: { c: ['#e84a8a', '#3fa7d6', '#f2c14e', '#59cd90', '#ee6352', '#ac80a0'], s0: 0.06, s1: 0.06, t: 1.8, g: -3, d: 2.5, v: 4, up: 2.5, a: 1 },
   spark:    { c: ['#ffd36b', '#ffb020', '#fff3c4'],      s0: 0.06, s1: 0.01, t: 0.45, g: -9,  d: 1.2, v: 6,   up: 2,   a: 1 },
+  smoke:    { c: ['#3a3a3a', '#555555', '#6b6b6b'],      s0: 0.15, s1: 0.7,  t: 1.6, g: 1.4,  d: 2.2, v: 0.7, up: 0.8, a: 0.5 },
   coin:     { c: ['#ffe27a', '#fff6c8'],                 s0: 0.12, s1: 0.0,  t: 0.6, g: 0,    d: 2,   v: 1.5, up: 1,   a: 1 },
 };
 for (const k in KINDS) KINDS[k].c = KINDS[k].c.map(h => new THREE.Color(h));
