@@ -242,7 +242,7 @@ button.danger { margin-top: 14px; color: #ff9a9a; border-color: #ff9a9a55; }
 
 /* Stage picker */
 h2.where { margin-top: 14px; }
-#stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .stage { padding: 6px 2px; border-radius: 12px; background: rgba(0,0,0,.35); border: 2px solid rgba(255,255,255,.12); color: #fff; }
 .stage i { display: block; font-style: normal; font-size: 26px; line-height: 1.2; }
 .stage b { display: block; font-size: 13px; }

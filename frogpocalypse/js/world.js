@@ -10,13 +10,14 @@ const World = {
   floors: {}, decor: {}, props: {}, fade: new Map(), cache: new Map(), near: [],
 
   build() {
-    for (const id of ['grass', 'house', 'kitchen', 'bath', 'grave']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
+    for (const id of ['grass', 'house', 'kitchen', 'bath', 'grave', 'snow']) this.floors[id] = [0, 1, 2].map(v => this.tile(id, v));
     this.decor = {
       house: [rugOval('#b5523b', '#e8c07a'), rugRect('#3f5f8f', '#d9c48a', '#a33b3b'), rugOval('#6d8f5a', '#efe2b8'), rugRect('#8a3f6a', '#f0d9a8', '#3b6b8a')],
       grass: [flowerBed(), steppingStones(), flowerBed(1)],
       kitchen: [ragRug(), flourSpill()],
       bath: [bathMat('#f6b3cf'), bathMat('#9fd8f0'), puddle()],
       graveyard: [graveMound(), leafPile(), graveMound(1), mistPatch()],
+      xmas: [snowAngel(), sledgeTracks(), hollySprig(), iceRink()],
     };
     this.images = {};
     for (const sid in STAGES) for (const p of STAGES[sid].props.concat(STAGES[sid].bits || [])) {
@@ -75,6 +76,21 @@ const World = {
       g.fillStyle = 'rgba(0,0,0,.08)';
       for (let i = 0; i <= S / Q; i++) { g.fillRect(i * Q - 0.5, 0, 1, S); g.fillRect(0, i * Q - 0.5, S, 1); }
       if (v === 2) { g.fillStyle = 'rgba(120,60,30,.18)'; g.beginPath(); g.ellipse(90, 150, 14, 8, 0.4, 0, TAU); g.fill(); } // a tea stain
+    } else if (kind === 'snow') { // deep snow: soft blue shadows, footprints, glittering bits (not too white, so frogs and gems show up)
+      g.fillStyle = '#d9e3ef'; g.fillRect(0, 0, S, S);
+      for (let i = 0; i < 16; i++) { // drifts (wrapped, so neighbouring tiles join up)
+        g.fillStyle = rnd() < 0.55 ? 'rgba(90,120,170,.07)' : 'rgba(255,255,255,.35)';
+        const x = rnd() * S, y = rnd() * S, rx = 24 + rnd() * 46, ry = 12 + rnd() * 26, a = rnd() * 0.6 - 0.3;
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, TAU); g.fill(); }
+      }
+      seed = 700 + v * 977;
+      g.fillStyle = 'rgba(80,105,150,.13)';
+      if (v !== 1) for (let i = 0, x = rnd() * S, y = rnd() * S, a = rnd() * TAU; i < 9; i++) { // a trail of little footprints
+        const px = x + Math.cos(a) * i * 14 + Math.cos(a + 1.57) * (i % 2 ? 4 : -4), py = y + Math.sin(a) * i * 14 + Math.sin(a + 1.57) * (i % 2 ? 4 : -4);
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.beginPath(); g.ellipse(((px % S) + S) % S + ox, ((py % S) + S) % S + oy, 3, 4.5, a + 1.57, 0, TAU); g.fill(); }
+      }
+      for (let i = 0; i < 26; i++) { g.fillStyle = rnd() < 0.5 ? '#ffffff' : '#bcd3f0'; g.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 1.5, 1.5); } // glitter
+      if (v === 2) for (let i = 0; i < 3; i++) { g.fillStyle = '#6b6f62'; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 3 + rnd() * 2, 2, 0, 0, TAU); g.fill(); } // a pebble poking through
     } else if (kind === 'grave') { // long grass at night, dead leaves, little stones
       g.fillStyle = '#26361f'; g.fillRect(0, 0, S, S);
       for (let i = 0; i < 14; i++) { // shared patches (wrapped), so neighbouring tiles join up
@@ -391,6 +407,40 @@ function leafPile() {
       const a = r() * TAU, d = Math.sqrt(r()), x = Math.cos(a) * d * 90, y = Math.sin(a) * d * 52;
       g.fillStyle = cols[Math.floor(r() * cols.length)]; g.beginPath(); g.ellipse(x, y, 5 + r() * 3, 2.5 + r() * 1.5, r() * 3, 0, TAU); g.fill();
     }
+  });
+}
+// ---- Christmas Eve ----
+function snowAngel() { // somebody lay down in the snow and waved their arms and legs
+  return decorCanvas(150, 160, g => {
+    g.fillStyle = 'rgba(80,110,160,.14)';
+    g.beginPath(); g.ellipse(0, -46, 16, 15, 0, 0, TAU); g.fill(); // head
+    g.beginPath(); g.moveTo(-30, -26); g.quadraticCurveTo(-74, -10, -46, 28); g.lineTo(-18, 30); g.lineTo(-52, 52); g.quadraticCurveTo(0, 74, 52, 52);
+    g.lineTo(18, 30); g.lineTo(46, 28); g.quadraticCurveTo(74, -10, 30, -26); g.closePath(); g.fill(); // wings and skirt
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-4, -50, 6, 4, 0, 0, TAU); g.fill();
+  });
+}
+function sledgeTracks() { // two long grooves where a sledge went by
+  return decorCanvas(320, 120, g => {
+    g.strokeStyle = 'rgba(80,110,160,.16)'; g.lineWidth = 5; g.lineCap = 'round';
+    for (const o of [-9, 9]) { g.beginPath(); g.moveTo(-150, -30 + o); g.bezierCurveTo(-60, 40 + o, 40, -40 + o, 150, 20 + o); g.stroke(); }
+  });
+}
+function hollySprig() { // a sprig of holly dropped in the snow
+  return decorCanvas(90, 70, g => {
+    for (const [x, y, a] of [[-14, 0, -0.5], [12, -2, 0.6], [0, 10, 1.6]]) {
+      g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#2f7a3a'; g.strokeStyle = '#1b4a22'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-14, 0); for (let k = -1; k <= 1; k++) g.quadraticCurveTo(k * 7 - 3, -9, k * 7 + 3, -4); g.lineTo(14, 0);
+      for (let k = 1; k >= -1; k--) g.quadraticCurveTo(k * 7 + 3, 9, k * 7 - 3, 4); g.closePath(); g.fill(); g.stroke(); g.restore();
+    }
+    for (const [x, y] of [[-3, -3], [3, -5], [0, 1]]) { g.fillStyle = '#d8323a'; g.beginPath(); g.arc(x, y, 3.4, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x - 1.5, y - 1.8, 1.2, 1.2); }
+  });
+}
+function iceRink() { // a frozen puddle
+  return decorCanvas(240, 140, g => {
+    g.fillStyle = 'rgba(150,200,240,.45)'; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2;
+    g.beginPath(); g.ellipse(0, 0, 100, 52, 0.1, 0, TAU); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
+    for (const [x, y, a] of [[-40, -10, 0.3], [20, 12, -0.2], [50, -18, 0.5]]) { g.beginPath(); g.moveTo(x - 18 * Math.cos(a), y - 18 * Math.sin(a)); g.lineTo(x + 18 * Math.cos(a), y + 18 * Math.sin(a)); g.stroke(); } // skate marks
   });
 }
 function mistPatch() { // a low wisp of ground mist

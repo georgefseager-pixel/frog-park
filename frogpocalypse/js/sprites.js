@@ -371,6 +371,19 @@ const Sprites = {
       g.beginPath(); g.moveTo(3, -2.5); g.lineTo(5, -5); g.lineTo(4.6, -1.5); g.moveTo(3, 2.5); g.lineTo(5, 5); g.lineTo(4.6, 1.5); g.fill(); // ears
       g.fillStyle = '#ff4a5a'; g.fillRect(2, -1.6, 1.4, 1.2); g.fillRect(2, 0.4, 1.4, 1.2); // red eyes
     });
+    this.shot.snowball = makeSprite(22, g => { // a Snowfrog's snowball
+      g.fillStyle = '#f4f8ff'; g.strokeStyle = '#2f4566'; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#b4c6e2'; g.beginPath(); g.arc(2.5, 2.5, 4, 0, TAU); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-3, -3, 2.2, 0, TAU); g.fill();
+    });
+    this.shot.bauble = makeSprite(24, g => { // Bauble Belle's Christmas bauble (red, green or gold)
+      g.fillStyle = '#d8323a'; g.strokeStyle = '#5a0f14'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(0, 1, 8, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#f2c94c'; g.fillRect(-2.5, -9, 5, 3); // the little gold cap
+      g.strokeStyle = '#f2c94c'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 1, 8, 2.6, 3.9); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(-3, -2, 2.2, 0, TAU); g.fill();
+    });
     this.shot.bubble = makeSprite(22, g => { // a soap bubble
       g.fillStyle = 'rgba(200,225,255,.35)'; g.strokeStyle = '#9fd0ff'; g.lineWidth = 1.4;
       g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.stroke();

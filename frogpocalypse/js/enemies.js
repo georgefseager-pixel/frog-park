@@ -1,4 +1,5 @@
 'use strict';
+const SPIN_SHOTS = ['mint', 'snowball', 'bauble']; // round things thrown at you tumble as they fly; the rest point the way they're going
 // Enemies: spawning (waves + events), chasing, crowding, taking damage and dying.
 // Also the small visual effects they make (damage numbers, death puffs).
 
@@ -12,7 +13,7 @@ const Enemies = {
     let hp = d.hp * (1 + t * 0.3);
     if (d.elite || d.boss) hp = d.hp * (1 + G.time / 600) * (1 + G.level * 0.03);
     if (G.grumpy) hp *= GRUMPY.hp;
-    const H = G.stage.hard; // the Graveyard: tougher frogs that hit harder
+    const H = G.stage.hard; // the Graveyard and Christmas Eve: tougher frogs that hit harder
     if (H) hp *= H.hp;
     if (x === undefined) { const p = edgePoint(d.r); x = p.x; y = p.y; }
     const e = {
@@ -62,9 +63,16 @@ const Enemies = {
       G.run.spotted.push(book);
       UI.spotted(book, Game.earn(BESTIARY_FIND_BONUS));
     }
-    if (e.def.split) for (const s of [-1, 1]) { // Bubbles pops into two smaller Bubbles
-      if (G.enemies.length >= MAX_ENEMIES) break;
-      Enemies.spawn(e.def.split, e.x + s * 10, e.y + rand(-4, 4), { kx: s * 160, ky: rand(-60, 60) });
+    if (e.def.split) { // Bubbles pops into two smaller Bubbles; a Pressie bursts open and elves jump out
+      const n = e.def.splitN || 2;
+      for (let i = 0; i < n; i++) {
+        if (G.enemies.length >= MAX_ENEMIES) break;
+        const a = n === 2 ? (i ? 0 : Math.PI) : i / n * TAU + rand(-0.3, 0.3), cx = Math.cos(a), cy = Math.sin(a);
+        Enemies.spawn(e.def.split, e.x + cx * 10, e.y + cy * 6 + rand(-4, 4), { kx: cx * 160, ky: cy * 100 + rand(-30, 30) });
+      }
+      if (e.def.splitText && !silent && Math.abs(e.x - G.player.x) < G.view.hw && Math.abs(e.y - G.player.y) < G.view.hh && (G.time - (this.splitSaid || -9)) > 6) {
+        this.splitSaid = G.time; G.fx.push({ kind: 'word', text: e.def.splitText, col: '#ffd166', x: e.x, y: e.y - e.r, t: 0, life: 0.9 });
+      }
     }
     Pickups.gem(e.x, e.y, e.def.xp);
     if (e.def.shy) { // Gecko: a shower of shiny buttons
@@ -308,7 +316,7 @@ const Enemies = {
     const p = G.player, base = Math.atan2(p.y - e.y, p.x - e.x), n = s.fan || 1;
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * 0.28;
-      G.eprojs.push({ x: e.x, y: e.y - e.r * 0.6, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: s.kind === 'mint' ? 9 : 7,
+      G.eprojs.push({ x: e.x, y: e.y - e.r * 0.6, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, r: SPIN_SHOTS.includes(s.kind) ? 9 : 7,
         dmg: s.dmg, kind: s.kind, life: 4, rot: 0 });
     }
   },
@@ -324,7 +332,7 @@ const Enemies = {
   drawShots(ctx) {
     for (const b of G.eprojs) {
       const spr = Sprites.shot[b.kind], s = spr.size;
-      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.kind === 'mint' ? b.rot : Math.atan2(b.vy, b.vx));
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(SPIN_SHOTS.includes(b.kind) ? b.rot : Math.atan2(b.vy, b.vx));
       ctx.drawImage(spr, -s / 2, -s / 2, s, s); ctx.restore();
     }
   },
@@ -528,7 +536,8 @@ const Spawner = {
         const x = p.x - cx * (R + back) - cy * off, y = p.y - cy * (R + back) + cx * off;
         Enemies.spawn(ev.enemy, x, y, { straight: { vx: cx * sp, vy: cy * sp }, life: (2 * R + 200) / sp });
       }
-      UI.banner(G.stage.swarmText || 'Here they come!'); Music.fill();
+      const st = G.stage.swarmText; // one line for the whole stage, or one for each kind of swarm
+      UI.banner((Array.isArray(st) ? st[G.stage.swarm.indexOf(ev.enemy)] : st) || 'Here they come!'); Music.fill();
     }
   },
 };
