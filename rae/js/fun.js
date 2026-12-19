@@ -10,7 +10,7 @@ const TODO = [
   ['strike', 'Strike! Bowl over 3 of a bus queue'], ['bounce', 'Trampoline off a bus shelter'], ['pigeons', 'Scatter every flock of pigeons'],
   ['church', 'Get up on the church'], ['warden', 'Flatten the warden'], ['jam', 'Cause a traffic jam'], ['alarm', 'Set off a car alarm'],
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
-  ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
+  ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
@@ -231,15 +231,19 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     else if (type === 'jam') complete('jam');
     else if (type === 'hit') {
       // run over. She is a stuffed toy: she goes a very long way.
-      const sp = a.cur * (a.bus ? 1.15 : 1.3) + 3;
+      const sp = a.train ? Math.min(34, a.cur * 1.1 + 6) : a.cur * (a.bus ? 1.15 : 1.3) + 3;
       v.set(a.dir.x * sp + (Math.random() - 0.5) * 3, 6.5 + a.cur * 0.45, a.dir.z * sp + (Math.random() - 0.5) * 3);
       if (held) held = null;
       if (mount) releaseMount(v2.set(a.dir.x * a.cur, 0, a.dir.z * a.cur));
       player.toss(v, 9);
-      sfx('crash', 0.8); sfx('squeak'); toast(a.bus ? 'HIT BY A BUS' : 'HIT BY A CAR');
+      sfx('crash', 0.8); sfx('squeak'); toast(a.train ? 'HIT BY A TRAIN' : a.bus ? 'HIT BY A BUS' : 'HIT BY A CAR');
+      if (a.train) { life.score(60, 'train'); complete('train'); life.shout(a.pos, 'We apologise for the delay'); return; }
       life.shout(a.pos, a.bus ? 'Was that a rabbit?!' : 'I didn\'t see her!'); life.score(a.bus ? 40 : 25, 'run over');
       if (a.bus) complete('hit');
-    } else if (type === 'swerve') {
+    } else if (type === 'trainhorn') sfx('trainhorn', 0.6);
+    else if (type === 'trainstop') { if (Math.hypot(a.cars[0].m.position.x - player.pos.x, a.cars[0].m.position.z - player.pos.z) < 140) sfx('ding', 0.4); }
+    else if (type === 'traindoors') { if (Math.hypot(a.cars[0].m.position.x - player.pos.x, a.cars[0].m.position.z - player.pos.z) < 140) { sfx('doors', 0.5); life.shout(a.cars[0].m.position, 'Mind the doors'); } }
+    else if (type === 'swerve') {
       sfx('skid'); life.shout(a.pos, a.bus ? 'HOLD ON!' : 'WHOA!'); life.scare(a.pos.x, -a.pos.z, 12, 1); life.score(20, 'swerve');
     } else if (type === 'crash') {
       sfx('crash', Math.min(1, b / 8), 0.25); life.score(30, 'crash'); complete('crash'); if (!a.bus && !(a.alarm > 0)) { a.alarm = 7; sfx('alarm'); }
@@ -338,8 +342,10 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       }
     }
 
+    // train surfing
+    { const tv = player.surfing && player.ground && life.vehicleOf(player.ground); if (tv && tv.train && tv.t.v > 4) { fun.trainT = (fun.trainT || 0) + dt; if (fun.trainT > 0.5) tip('trainsurf', 'Train surfing!'); if (fun.trainT > 4) complete('trainsurf'); if (tick % 30 === 0) life.score(4, 'train surfing'); } else if (player.grounded) fun.trainT = 0; }
     // bus surfing
-    if (player.surfing && !held) { surfT += dt; if (surfT > 0.6) tip('surf', 'Bus surfing!'); if (surfT > 8) complete('surf'); if (tick % 45 === 0) life.score(3, 'surfing'); } else if (player.grounded) surfT = 0;
+    if (player.surfing && !held && !(life.vehicleOf(player.ground) || {}).train) { surfT += dt; if (surfT > 0.6) tip('surf', 'Bus surfing!'); if (surfT > 8) complete('surf'); if (tick % 45 === 0) life.score(3, 'surfing'); } else if (player.grounded) surfT = 0;
 
     // the station: she has no ticket
     const stn = world.station;

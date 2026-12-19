@@ -140,7 +140,7 @@ async function start() {
     }
     if (!camReady) { camTarget.copy(look); }
     camTarget.lerp(look, Math.min(1, (flying || riding || heldNow ? 14 : 9) * dt));
-    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(0.4, camTarget.y + 0.75 + camDist * 0.12 + (player.charge > 0 ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
+    camPos.set(camTarget.x - Math.sin(camYaw) * camDist, Math.max(-4.9, camTarget.y + 0.75 + camDist * 0.12 + (player.charge > 0 ? 0.25 * player.charge : 0)), camTarget.z - Math.cos(camYaw) * camDist);
     if (!camReady) { camera.position.copy(camPos); camReady = true; }
     // keep walls from getting between the camera and Rae
     v0.copy(camPos).sub(camTarget); const want = v0.length(); v0.divideScalar(want);
@@ -160,7 +160,7 @@ async function start() {
       }
       // fell onto the railway
       inCut = player.pos.y < -4.8 ? inCut + dt : 0;      // down on the track itself; the platforms are fine
-      if (inCut > 5) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); fun.event('gap'); }
+      if (inCut > 14) { inCut = 0; player.respawn(); camReady = false; toast('Please mind the gap'); fun.event('gap'); }
       if (toastTime > 0) { toastTime -= dt; if (toastTime <= 0) toastEl.style.opacity = 0; }
     }
 
