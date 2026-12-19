@@ -539,7 +539,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       if (!p.scored) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); emit('prop', p); } }
       if (t.y < TRENCH - 20) p.body.sleep();
     }
-    if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
+    if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = !p.hidden && Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
 
     // traffic: follow the route, queue, obey the lights, pull in at stops, brake for Rae if there is time, swerve or hit her if not
     for (const j of junctions) { const g0 = isGreen(j, j.f0); for (const l of j.lamps) { l.material.color.setHex(g0 ? 0x35e06a : 0xff3b30); l.position.y = g0 ? 3.3 : 3.9; } }
@@ -698,7 +698,15 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
         p.timer += dt;
         const step = p.gspeed * dt, nx = p.x + dx / (d || 1) * step, ny = p.y + dy / (d || 1) * step;
         const blocked = (pi + tick) % 4 === 0 && (world.inBuilding(nx, ny) || world.inCutting(nx, ny));
-        if (d < 0.5 || blocked || (p.timer > 9 && !p.chasing)) {
+        if (p.carry) {      // marching Rae off: never give up, and edge round buildings rather than stopping
+          p.timer = 0;
+          if (d >= 0.5) {
+            const bad = (x, y) => world.inBuilding(x, y) || world.inCutting(x, y);
+            if (!bad(nx, ny)) { p.x = nx; p.y = ny; }
+            else { const sx = p.x + Math.sign(dx) * step, sy = p.y + Math.sign(dy) * step; if (!bad(sx, p.y)) p.x = sx; else if (!bad(p.x, sy)) p.y = sy; }
+            p.want = Math.atan2(dx, -dy);
+          } else moving = false;
+        } else if (d < 0.5 || blocked || (p.timer > 9 && !p.chasing)) {
           if (p.chasing && !blocked) { moving = false; }
           else if (p.then === 'node' && !blocked) { p.from = p.join; p.to = p.join.next[Math.floor(Math.random() * p.join.next.length)]; p.t = 0; p.state = 'walk'; }
           else if (p.then === 'home' && d < 0.5) { p.state = 'stand'; p.standT = Infinity; p.want = p.face; }
@@ -728,12 +736,12 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       const sw = moving ? Math.sin(p.phase) : 0;
       const dist2 = dxp * dxp + dyp * dyp;
       p.g.position.set(p.x, (p.base || 0) + 0.86 * p.tall + (p.fig ? 0 : Math.abs(sw) * 0.03), -p.y); p.g.rotation.set(0, p.yaw, 0);
-      if (p.fig) { p.fig.mesh.castShadow = dist2 < 1600; if (dist2 < 3600) p.fig.pose(p.phase, moving, p.state === 'go' && p.gspeed > 3 && !p.chasing ? 1 : p.watch ? 2 : 0, time + pi); }
+      if (p.fig) { p.fig.mesh.castShadow = dist2 < 1600; if (dist2 < 3600) p.fig.pose(p.phase, moving, p.carry ? 3 : p.state === 'go' && p.gspeed > 3 && !p.chasing ? 1 : p.watch ? 2 : 0, time + pi); }
       else { p.legs[0].rotation.x = sw * 0.6; p.legs[1].rotation.x = -sw * 0.6; }
       p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y });
       // bowled over by Rae?
       const dist = Math.hypot(dxp, dyp), dh = player.pos.y - (p.base || 0) - 0.86 * p.tall;
-      if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
+      if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing && !p.carry) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
       if (p.chasing && dist < 0.85 && Math.abs(dh) < 1 && (player.mode === 'walk' || player.mode === 'charge')) emit('caught', p);
       let hit = false;
       for (const v of life.vehicles) {

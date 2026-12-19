@@ -265,6 +265,28 @@ function buildStationInside({ scene, world, station, solid, decor, collide, data
 // Picture fronts: img/mask_<name>.png marks where the glass is. There the picture is sampled a little further along the line of
 // sight, as if what is behind the glass sat 0.4 m back, with a dark reveal at the edge and a sky reflection. Windows look set in.
 const MASKED = ['mallA', 'mallB', 'mallS', 'shanakee', 'havenpar', 'hb', 'centre3', 'hsbc', 'nero', 'lloyds', 'sports', 'northstar', 'natwest', 'arcadia'];
+// Doorways and walk-in rooms are cut out of the buildings' outside walls with these (filled in by inside.js):
+// a: centre x, z and the wall's direction; b: half width along it, height, half depth across it.
+const HOLES = { a: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 1, 0)) }, b: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+function withHoles(m) {
+  const prev = m.onBeforeCompile, key = prev ? prev.toString() : 'plain';
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    sh.uniforms.uHoleA = HOLES.a; sh.uniforms.uHoleB = HOLES.b;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHoleW;').replace('#include <project_vertex>', '#include <project_vertex>\nvHoleW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHoleW; uniform vec4 uHoleA[16]; uniform vec4 uHoleB[16];')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        for (int i = 0; i < 16; i++) {
+          vec4 A = uHoleA[i], Bh = uHoleB[i];
+          if (Bh.x <= 0.0) continue;
+          vec2 d = vHoleW.xz - A.xy;
+          if (abs(dot(d, A.zw)) < Bh.x && abs(dot(d, vec2(-A.w, A.z))) < Bh.z && vHoleW.y < Bh.y) discard;
+        }`);
+  };
+  m.customProgramCacheKey = () => key + '|holes';
+  return m;
+}
+
 function faceMaterial(f, w, h) {
   const m = new THREE.MeshStandardMaterial({ map: imageTexture(`img/face_${f.img}.webp`), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
   if (!MASKED.includes(f.img)) return m;
@@ -516,13 +538,14 @@ export function buildEaling(scene, RAPIER, physics, data) {
   const facades = {};                 // palette -> Builder
   const shopB = new Builder(), roofB = new Builder();
   const collide = new Builder();
+  const sealed = [];
   for (const b of B) {
     const fb = facades[b.pal] || (facades[b.pal] = new Builder());
     const tint = C('#ffffff').multiplyScalar(0.88 + 0.12 * hash(b.id + 'tint'));
     const im = !!PALETTES[b.pal].img, vs = im ? FLOOR * 2 : FLOOR, uu = im ? 0.5 : 1;
     if (b === station) continue;       // the station is built by hand (see landmarks): you can go inside
     if (b === church) continue;        // the church is a model (see landmarks), and collides as its own shape
-    addWalls(collide, b.ring, 0, b.h, white);
+    sealed.push(b);              // its outside walls are made solid later, once the doorways are known (world.sealWalls)
     addPoly(collide, b.ring, b.h, white);
     if (b.wrap) { const wb = facades['wrap:' + b.wrap.img] || (facades['wrap:' + b.wrap.img] = new Builder()); let run = 0; b.ring.forEach((p, i) => { const q = b.ring[(i + 1) % b.ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u0 = run / b.wrap.w, u1 = (run += l) / b.wrap.w; wb.quad(wb.vert(p[0], 0, -p[1], white, u0, 0), wb.vert(q[0], 0, -q[1], white, u1, 0), wb.vert(q[0], b.h, -q[1], white, u1, 1), wb.vert(p[0], b.h, -p[1], white, u0, 1)); }); addPoly(roofB, b.ring, b.h, C('#5a5a5e')); continue; }
     if (b.shop && b.h > SHOP_H + 1) {
@@ -537,10 +560,10 @@ export function buildEaling(scene, RAPIER, physics, data) {
     if (b.h > 5 && b.pal !== 'glass') addWalls(roofB, b.ring, b.h, b.h + 0.5, C(PALETTES[b.pal].wall).multiplyScalar(0.8));
   }
   for (const [pal, fb] of Object.entries(facades)) {
-    const m = fb.mesh(new THREE.MeshStandardMaterial({ map: pal.startsWith('wrap:') ? imageTexture(`img/wrap_${pal.slice(5)}.webp`, true) : PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 }));
+    const m = fb.mesh(withHoles(new THREE.MeshStandardMaterial({ map: pal.startsWith('wrap:') ? imageTexture(`img/wrap_${pal.slice(5)}.webp`, true) : PALETTES[pal].img ? imageTexture(`img/tile_${PALETTES[pal].img}.jpg`, true) : facadeTexture(PALETTES[pal]), vertexColors: true, roughness: 0.95 })));
     m.castShadow = true; scene.add(m);
   }
-  scene.add(shopB.mesh(shopfrontMaterial()));
+  scene.add(shopB.mesh(withHoles(shopfrontMaterial())));
   { const m = roofB.mesh(flatMat(0, 'roof')); m.castShadow = true; scene.add(m); }
 
   // ------------------------------------------------------------ what is up on the roofs
@@ -880,7 +903,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
       wing(edges.find(o => o.b === e.b && o.c === e.a), -1, 0, u0); wing(edges.find(o => o.b === e.b && o.a === e.c), 1, u1, 1);
     } else
     { const [ua, ub] = f.uv || [0, 1]; fb.quad(P(at - w / 2, 0, ua, 0), P(at + w / 2, 0, ub, 0), P(at + w / 2, h, ub, 1), P(at - w / 2, h, ua, 1)); }
-    const m = fb.mesh(faceMaterial(f, w, h));
+    const m = fb.mesh(withHoles(faceMaterial(f, w, h)));
     m.castShadow = true; scene.add(m);
     if (f.tower) {       // something solid behind the picture of the tower
       const [u0, u1, top] = f.tower, sx = at - w / 2 + (u0 + u1) / 2 * w, tw = (u1 - u0) * w;
@@ -1230,9 +1253,40 @@ export function buildEaling(scene, RAPIER, physics, data) {
   { const m = decor.mesh(flatMat()); m.castShadow = true; scene.add(m); }
   const solidMesh = solid.mesh(flatMat());
   solidMesh.castShadow = true; scene.add(solidMesh);
-  for (const b of [collide, solid]) {
-    physics.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(b.pos), new Uint32Array(b.idx)).setFriction(0.8).setRestitution(0.2));
-  }
+  const trimesh = b => physics.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(b.pos), new Uint32Array(b.idx)).setFriction(0.8).setRestitution(0.2));
+  trimesh(solid);
+  // The buildings' outside walls. cuts: oriented boxes on the map { x, y, ux, uy (along), hu, hv (half sizes), top } where the wall
+  // is open from the ground up to `top` (a doorway, or a room built inside that reaches across party walls).
+  world.holes = HOLES;
+  world.sealWalls = (cuts = []) => {
+    if (world.sealed) return; world.sealed = true;
+    const wall = (p, q, y0, y1) => { if (y1 - y0 < 0.01) return; const a = collide.vert(p[0], y0, -p[1], white), bb = collide.vert(q[0], y0, -q[1], white), c = collide.vert(q[0], y1, -q[1], white), d = collide.vert(p[0], y1, -p[1], white); collide.quad(a, bb, c, d); };
+    for (const b of sealed) for (let i = 0; i < b.ring.length; i++) {
+      const p = b.ring[i], q = b.ring[(i + 1) % b.ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.05) continue;
+      // where along this wall each cut opens it: [t0, t1, top]
+      const open = [];
+      for (const c of cuts) {
+        if (Math.abs(c.x - p[0]) > 60 || Math.abs(c.y - p[1]) > 60) continue;
+        const loc = pt => { const dx = pt[0] - c.x, dy = pt[1] - c.y; return [dx * c.ux + dy * c.uy, -dx * c.uy + dy * c.ux]; };
+        const A = loc(p), Bq = loc(q); let t0 = 0, t1 = 1;
+        for (const [a0, d, h] of [[A[0], Bq[0] - A[0], c.hu], [A[1], Bq[1] - A[1], c.hv]]) {
+          if (Math.abs(d) < 1e-9) { if (Math.abs(a0) > h) { t0 = 1; t1 = 0; } continue; }
+          let ta = (-h - a0) / d, tb = (h - a0) / d; if (ta > tb) [ta, tb] = [tb, ta];
+          t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        }
+        if (t1 > t0) open.push([t0, t1, c.top]);
+      }
+      if (!open.length) { wall(p, q, 0, b.h); continue; }
+      // walk along the wall: full height where nothing opens it, and above the opening where something does
+      const marks = [...new Set([0, 1, ...open.flatMap(o => [o[0], o[1]])])].sort((x, y) => x - y);
+      for (let k = 0; k < marks.length - 1; k++) {
+        const m = (marks[k] + marks[k + 1]) / 2, top = Math.max(0, ...open.filter(o => o[0] <= m && o[1] >= m).map(o => o[2]));
+        const P = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        wall(P(marks[k]), P(marks[k + 1]), Math.min(top, b.h), b.h);
+      }
+    }
+    trimesh(collide);
+  };
   // invisible walls at the edge of the map
   const M = 12;
   for (const [x, y, w, d] of [[(X0 + X1) / 2, Y1 + M, (X1 - X0) / 2 + M, 1], [(X0 + X1) / 2, Y0 - M, (X1 - X0) / 2 + M, 1], [X1 + M, (Y0 + Y1) / 2, 1, (Y1 - Y0) / 2 + M], [X0 - M, (Y0 + Y1) / 2, 1, (Y1 - Y0) / 2 + M]])
