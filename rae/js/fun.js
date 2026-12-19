@@ -1,7 +1,7 @@
 // Things to do: ride bikes and trolleys, hang off buses, Evie the dachshund, cash machines, football, hats, the warden, and the to-do list.
 import * as THREE from 'three';
 import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
-import { sfx } from './sfx.js';
+import { sfx, ambience } from './sfx.js';
 import { createInside } from './inside.js';
 
 const TODO = [
@@ -65,8 +65,10 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     done.add(id);
     try { localStorage.setItem('rae-todo', JSON.stringify([...done])); } catch { /* private mode */ }
     drawList();
-    toast('✔ ' + TODO.find(t => t[0] === id)[1]);
-    sfx('done'); life.score(100, 'todo');
+    toast('✔ ' + TODO.find(t => t[0] === id)[1] + `  (${done.size}/${TODO.length})`);
+    sfx('done'); life.score(100, 'to-do');
+    fx.burst('confetti', v.copy(player.pos).setY(player.pos.y + 0.9), 46, null, 1.2);
+    for (const [elId, cls] of [['toast', 'win'], ['todoBtn', 'bump']]) { const el = document.getElementById(elId); if (el) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(() => el.classList.remove(cls), 3000); } }
   }
   fun.complete = complete; fun.done = done;
 
@@ -265,6 +267,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       player.toss(v, 9);
       fx.burst('fluff', player.pos, a.train ? 40 : 24, v2.copy(v).multiplyScalar(0.15)); fx.thump(player.pos, 1); fx.shake(a.train ? 1 : 0.75);
       sfx('crash', 0.8); sfx('squeak'); toast(a.train ? 'HIT BY A TRAIN' : a.bus ? 'HIT BY A BUS' : 'HIT BY A CAR');
+      life.gawk(player.pos.x, -player.pos.z);
       if (a.train) { life.score(60, 'train'); complete('train'); life.shout(a.pos, 'We apologise for the delay'); return; }
       life.shout(a.pos, a.bus ? 'Was that a rabbit?!' : 'I didn\'t see her!'); life.score(a.bus ? 40 : 25, 'run over');
       if (a.bus) complete('hit');
@@ -297,6 +300,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       // he scoops her up and marches her off to lost property at the station
       chase = 0; held = { by: 'warden', t: 0, taps: 0 }; player.setMode('held'); sfx('whistle'); sfx('pop'); fx.shake(0.3); fx.burst('fluff', player.pos, 6);
       warden.chasing = false; warden.carry = true; warden.state = 'go'; warden.gx = world.spawn[0]; warden.gy = world.spawn[1]; warden.gspeed = 1.9; warden.then = 'home'; warden.timer = 0;
+      life.gawk(player.pos.x, -player.pos.z, 18, ['Leave her alone!', 'Ha! Busted', 'Free Rae!']);
       life.shout(warden.g.position, ['Got you, you little menace.', 'Right. Lost property for you.', 'Gotcha!'][Math.floor(Math.random() * 3)]);
       toast('Caught! Tap to wriggle free');
     }
@@ -405,7 +409,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       const hit = liveRailNear(px, -pz, 0.35);
       if (hit) {
         held = { by: 'zap', t: 0, x: px, y: player.pos.y, z: pz, yaw: player.yaw || 0, rail: new THREE.Vector3(hit.x, world.railY + 0.26, -hit.y) }; player.setMode('held');
-        sfx('zap'); life.score(40, 'electrocuted'); complete('zap'); toast('⚡ ZZZAP! ⚡');
+        sfx('zap'); life.score(40, 'electrocuted'); life.gawk(px, -pz, 26, ['Did you SEE that?', 'Filming this', 'She\'s fine… I think?', 'Mind the gap, mate']); complete('zap'); toast('⚡ ZZZAP! ⚡');
         let nb = null, nd = 30; for (const pp of life.people) { const d = Math.hypot(pp.x - px, pp.y + pz); if (d < nd && pp.state !== 'down') { nd = d; nb = pp; } }
         if (nb) life.shout(nb.g.position, ['Did that rabbit just…', 'MIND THE RAIL!', 'Somebody call TfL!', 'Is she… OK?'][Math.floor(Math.random() * 4)]);
       }
@@ -414,11 +418,15 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       singe = Math.max(0, singe - dt / 7); const k = 1 - 0.55 * singe; raeMat.color.setRGB(k, k * 0.97, k * 0.94);
       if (tick % 9 === 0 && singe > 0.3) fx.burst('smoke', v.set(px, player.pos.y + 0.25, pz), 1, null, 0.4);
     }
+    // footsteps, the town murmuring away, the odd bird
+    if (player.mode === 'walk' && player.grounded && speed > 0.6) { fun.stepD = (fun.stepD || 0) + speed * dt; if (fun.stepD > 0.42) { fun.stepD = 0; sfx(world.railY && player.pos.y < world.railY + 1 ? 'crunch' : 'step', 0.6 + Math.random() * 0.4, 0.1); } }
+    if (tick % 30 === 0) ambience(inside.inside() ? 0.45 : 1, inside.inside());
+    if (!inside.inside() && Math.random() < dt / 9) sfx('chirp', 0.5, 2);
     // a wisp of stuffing behind her when she's really flying
     if (flying && speed > 11 && tick % 3 === 0) fx.burst('fluff', player.pos, 1, v2.copy(player.vel).multiplyScalar(-0.08), 0.3);
     // sounds for what Rae herself is up to
     if (player.mode !== lastMode) {
-      if (player.mode === 'fling') { sfx('boing', Math.min(1, speed / 19)); if (speed > 7 && player.pos.y < 1.5) fx.thump(player.pos, speed / 25); }
+      if (player.mode === 'fling') { sfx('boing', Math.min(1, speed / 19)); if (speed > 12) sfx('whoosh', Math.min(1, (speed - 12) / 10)); if (speed > 7 && player.pos.y < 1.5) fx.thump(player.pos, speed / 25); }
       else if (player.mode === 'tumble') { sfx('thud', Math.min(1, lastSpeed / 15)); sfx('squeak'); if (lastSpeed > 5) { fx.thump(player.pos, lastSpeed / 14); fx.shake(Math.min(0.55, lastSpeed / 30)); } if (lastSpeed > 10) fx.burst('fluff', player.pos, 4); }
       lastMode = player.mode;
     }
@@ -515,7 +523,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
           w.carry = false; held = null; sfx('boing'); toast('Wriggled free!'); fx.burst('fluff', player.pos, 14); fx.shake(0.35); life.score(30, 'escape'); complete('escape');
           letGo(v2.set(fz * 1.5, 7, -fy * 1.5)); life.knock(w, -fy * 2.5, 2, -fz * 2.5, true); wardenCool = 40;
         } else if (home < 1.2 || held.t > 16) {      // handed in
-          w.carry = false; held = null; player.setMode('walk');
+          w.carry = false; held = null; player.setMode('walk'); w.safe = performance.now() + 2500;
           if (home > 25) { player.respawn(); if (onRespawn) onRespawn(); }
           else player.toss(v2.set(fy * 2.2, 2.5, fz * 2.2), 2);      // plonked down in front of him
           toast('Confiscated. Returned to lost property.'); sfx('whistle'); life.shout(w.g.position, 'And STAY there.'); endChase();

@@ -241,6 +241,16 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       if (n++ < 3) shout(p.g.position, line);
     }
   };
+  // something worth filming: a loose ring of passers-by gathers and gets their phones out
+  life.gawk = (x, y, r = 22, lines = ['Are you getting this?', 'No way…', 'That\'s going on TikTok', 'Is it OK?!']) => {
+    let n = 0;
+    for (const p of life.people) if (p.state !== 'down' && p.kind === 'walker' && !p.chasing && Math.abs(p.x - x) < r && Math.hypot(p.x - x, p.y - y) < r && Math.random() < 0.6 && n < 7) {
+      const a = Math.atan2(p.y - y, p.x - x) + (Math.random() - 0.5) * 0.8, d = 3 + Math.random() * 2.5;
+      const gx = x + Math.cos(a) * d, gy = y + Math.sin(a) * d; if (world.inBuilding(gx, gy) || world.inCutting(gx, gy)) continue;
+      go(p, gx, gy, 2.6, 'stand', 6 + Math.random() * 4); p.gawk = true;
+      if (n++ < 2) setTimeout(() => shout(p.g.position, lines[Math.floor(Math.random() * lines.length)], true), 600 + Math.random() * 1200);
+    }
+  };
   if (walkNodes.length > 4) {
     for (let i = 0; i < 70; i++) addPerson(i);
     // queues at the bus stops nearest the station: stood in a neat line, begging to be bowled over
@@ -717,6 +727,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
         p.pace = p.gspeed;
       } else {      // stand
         moving = false; p.timer += dt;
+        if (p.gawk) { p.watch = true; if (p.timer > p.standT - 0.1) p.gawk = false; }
         if (p.watch) p.want = Math.atan2(px - p.x, -(py - p.y));
         if (p.timer > p.standT) { p.watch = false; rejoin(p); }
         if (p.kind === 'busker' && !far && tick % 150 === pi % 150) shout(p.g.position, ['♪ ♫', '♫ Wonderwall ♪', '♪'][tick % 3], true);
@@ -746,7 +757,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       p.body.setNextKinematicTranslation({ x: p.x, y: (p.base || 0) + 0.86 * p.tall, z: -p.y });
       // bowled over by Rae?
       const dist = Math.hypot(dxp, dyp), dh = player.pos.y - (p.base || 0) - 0.86 * p.tall;
-      if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing && !p.carry) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
+      if (dist < 0.8 && Math.abs(dh) < 1.2 && raeSpeed > 3.2 && !player.surfing && !p.carry && !(p.safe > performance.now())) { knock(p, player.vel.x * 0.9, 3 + raeSpeed * 0.25, player.vel.z * 0.9, true); continue; }
       if (p.chasing && dist < 0.85 && Math.abs(dh) < 1 && (player.mode === 'walk' || player.mode === 'charge')) emit('caught', p);
       let hit = false;
       for (const v of life.vehicles) {

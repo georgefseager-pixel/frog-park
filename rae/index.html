@@ -41,6 +41,10 @@
   #place:empty { display: none; }
   #toast { position: absolute; top: 28%; left: 50%; transform: translateX(-50%); background: #1c1f3b; color: #fff; border-radius: 8px;
     padding: 10px 18px; font-weight: 800; font-size: 18px; opacity: 0; transition: opacity .4s; }
+  #toast.win { background: #1f8a3b; animation: win .5s ease-out; }
+  @keyframes win { 0% { transform: translateX(-50%) scale(.5); } 60% { transform: translateX(-50%) scale(1.12); } 100% { transform: translateX(-50%) scale(1); } }
+  #todoBtn.bump { animation: tbump .6s ease-out 3; background: #ffd23f; }
+  @keyframes tbump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.25); } }
   .bubble { position: absolute; left: 0; top: 0; background: #fff; border: 2px solid #2b2320; border-radius: 12px; padding: 3px 9px;
     font-weight: 700; font-size: 13px; white-space: nowrap; will-change: transform; }
   #act { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 30%; pointer-events: auto; border: 3px solid #2b2320;
