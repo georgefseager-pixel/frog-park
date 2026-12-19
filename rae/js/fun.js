@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
 import { sfx, ambience } from './sfx.js';
 import { createInside } from './inside.js';
+import { createSecrets } from './secrets.js';
 
 const TODO = [
   ['bike', 'Ride a Lime bike'], ['bell', 'Ring your bell at someone'], ['trolley', 'Go for a spin in a trolley'],
@@ -13,12 +14,12 @@ const TODO = [
   ['hit', 'Get hit by a bus'], ['crash', 'Make a driver swerve and crash'], ['roofs', 'Bounce across 3 car roofs'],
   ['train', 'Get hit by a train'], ['trainsurf', 'Ride on the roof of a train'], ['fare', 'Jump the ticket barriers'], ['coffee', 'Get to Puccino\'s on the platform'],
   ['pints', 'Smash 6 pints in the Shanakee'], ['beans', 'Topple the beans in Sainsbury\'s'], ['bagging', 'Be an unexpected item in the bagging area'], ['domino', 'Domino the bookcases in Waterstones'],
-  ['queue', 'Push in at the front of the Blank Street queue'], ['zap', 'Touch the live rail on the Underground tracks'], ['sausage', 'Knock 5 sausage rolls on the floor in Greggs'], ['jackpot', 'Win big at Ladbrokes'], ['balloons', 'Pop 5 balloons in Card Factory'], ['escape', 'Wriggle out of the warden\'s arms'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
+  ['queue', 'Push in at the front of the Blank Street queue'], ['zap', 'Touch the live rail on the Underground tracks'], ['sausage', 'Knock 5 sausage rolls on the floor in Greggs'], ['jackpot', 'Win big at Ladbrokes'], ['balloons', 'Pop 5 balloons in Card Factory'], ['mcd', 'Send the McDonald\'s tray tower flying'], ['escape', 'Wriggle out of the warden\'s arms'], ['crack', 'Crack a shop window'], ['carrots', 'Find the 6 carrots hidden on the rooftops'], ['trainhang', 'Hang off a moving train'], ['busker', 'Silence the busker'], ['aww', 'Get your photo taken'], ['gap', 'Mind the gap (don\'t)'], ['chaos', 'Reach 1000 chaos'],
 ];
 const BANKS = /bank|lloyds|hsbc|barclays|santander|nationwide|halifax|natwest|building society|tsb/i;
 const RIDES = { lime: { speed: 11.5, accel: 1.6, turn: 2.8, sit: 0.72, wobble: 1, label: 'RIDE' }, trolley: { speed: 8, accel: 0.9, turn: 1.8, sit: 0.42, label: 'GET IN' } };
 
-export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, onRespawn }) {
+export function createFun({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, buffs, onRespawn }) {
   const fun = {};
   // ------------------------------------------------------------ the live rails on the Underground tracks
   let zapCool = 0, singe = 0;
@@ -310,7 +311,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   // ------------------------------------------------------------ every frame
   let lastMode = player.mode, lastSpeed = 0, surfT = 0, lastVy = 0, roofs = [], rideT = 0, wheelie = 0;
   fun.riding = () => !!mount;
-  const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx });
+  const inside = createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx, buffs, secret: id => fun.secrets && fun.secrets.found(id) });
   fun.inside = inside;
   // ------------------------------------------------------------ cracked glass
   // Fling Rae into a shop window hard enough and it cracks; hit the same place again and the crack spreads.
@@ -401,20 +402,22 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
           try { localStorage.setItem('rae-carrots', JSON.stringify([...got])); } catch { /* private mode */ }
           const n = carrots.filter(q => q.got).length;
           sfx('ding', 0.8); sfx('pop'); life.score(40, 'carrot'); toast(`🥕 Carrot ${n} of ${carrots.length}`);
-          if (n >= carrots.length) complete('carrots');
+          if (n >= carrots.length) { complete('carrots'); if (buffs) buffs.give('golden'); }
         }
       }
     };
   }
+  // ------------------------------------------------------------ secrets (secrets.js) and power-ups (buffs.js)
+  fun.secrets = createSecrets({ scene, RAPIER, physics, world, life, player, rae, hud, toast, fx, buffs, onTeleport: onRespawn, avoidRoofs: carrots.map(c => c.r.id) });
   fun.update = (dt, input) => {
     time += dt; tick++;
     inside.update(dt);
-    fun.carrotUpdate(dt);
+    fun.carrotUpdate(dt); fun.secrets.update(dt);
     const px = player.pos.x, pz = player.pos.z, speed = player.vel.length(), flying = player.mode === 'fling' || player.mode === 'tumble';
 
     // the live rails
     zapCool -= dt;
-    if (!held && !mount && zapCool <= 0 && world.liveRails && player.pos.y < world.railY + 0.85 && player.mode !== 'held') {
+    if (!held && !mount && zapCool <= 0 && world.liveRails && player.pos.y < world.railY + 0.85 && player.pos.y > -8 && player.mode !== 'held') {
       const hit = liveRailNear(px, -pz, 0.35);
       if (hit) {
         held = { by: 'zap', t: 0, x: px, y: player.pos.y, z: pz, yaw: player.yaw || 0, rail: new THREE.Vector3(hit.x, world.railY + 0.26, -hit.y) }; player.setMode('held');

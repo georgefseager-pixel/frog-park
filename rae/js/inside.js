@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { Builder, C, canvasTexture } from './geo.js';
 import { sfx } from './sfx.js';
 
-export function createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx }) {
+export function createInside({ scene, RAPIER, physics, world, life, player, toast, complete, fx, buffs, secret = () => {} }) {
+  const give = id => buffs && buffs.give(id);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   const shell = new Builder(), fit = new Builder();      // walls and ceilings (cast no shadow), fittings
   const rooms = [];
@@ -23,7 +24,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   };
   { const d = onFace('nero', 0.27, /sainsbury/i); if (d) doors.shop = d; }
   const fromSign = name => { const q = (world.signs || []).find(q => q.poi.n === name); if (!q) return null; const dx = (q.e.c[0] - q.e.a[0]) / q.len, dy = (q.e.c[1] - q.e.a[1]) / q.len; return { at: q.poi.signAt, n: [dy, -dx] }; };
-  for (const [id, name] of [['books', 'Waterstones'], ['greggs', 'Greggs'], ['bookie', 'Ladbrokes'], ['cards', 'Card Factory']]) { const d = fromSign(name); if (d) doors[id] = d; }
+  for (const [id, name] of [['books', 'Waterstones'], ['greggs', 'Greggs'], ['bookie', 'Ladbrokes'], ['cards', 'Card Factory'], ['mcd', "McDonald's"]]) { const d = fromSign(name); if (d) doors[id] = d; }
 
   { const f = (world.faces || []).find(f => f.name === 'centre3'); if (f) { const t = tangent(f.n), o = (0.82 - 0.5) * f.w; doors.coffee = { at: [f.at[0] + t[0] * o, f.at[1] + t[1] * o], n: f.n }; } }   // picture u runs along tangent(n)      // Blank Street is the right-hand shop on that picture
 
@@ -54,6 +55,17 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     g.fillStyle = 'rgba(40,40,45,.55)'; g.fillRect(0, h * 0.62, w, h * 0.08);      // the road
     g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 110, 0); g.lineTo(i * 110 + 40, 0); g.lineTo(i * 110 - 60, h); g.lineTo(i * 110 - 100, h); g.fill(); }      // reflections
   }, true) }));
+  // soft contact shadow under furniture, and a few canvas helpers for menus, tellies and posters
+  const shadowMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, map: canvasTexture(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }, false) });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xfff1c9 }), glowGeo = new THREE.SphereGeometry(0.09, 10, 6);
+  const ceilTexs = {};
+  const ceilTex = k => ceilTexs[k] || (ceilTexs[k] = canvasTexture(256, 256, (g, w) => {
+    if (k === 'grid') { g.fillStyle = '#e9e9e6'; g.fillRect(0, 0, w, w); for (let i = 0; i < 2000; i++) { g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5); } g.fillStyle = '#bdbdb8'; for (let i = 0; i <= 4; i += 2) { g.fillRect(i * 64 - 2, 0, 4, w); g.fillRect(0, i * 64 - 2, w, 4); } }
+    else if (k === 'slats') { g.fillStyle = '#1e1e20'; g.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) { g.fillStyle = `rgb(${120 + i % 3 * 8},${88 + i % 2 * 6},60)`; g.fillRect(i * 32 + 4, 0, 22, w); } }
+    else if (k === 'beams') { g.fillStyle = '#d9cfb8'; g.fillRect(0, 0, w, w); g.fillStyle = '#3a2416'; g.fillRect(0, 0, w, 30); }
+    else { g.fillStyle = '#f6f5f2'; g.fillRect(0, 0, w, w); }
+  }));
+  const txt = (g, t, x, y, size, col, font = 'bold', align = 'center', face = 'Helvetica, Arial, sans-serif') => { g.fillStyle = col; g.font = `${font} ${size}px ${face}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y); };
   const cuts = [], quat = r => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r);
   let holes = 0;
   const hole = (x, z, r, hu, top, hv) => { if (holes >= world.holes.a.value.length) return; world.holes.a.value[holes].set(x, z, Math.cos(r), -Math.sin(r)); world.holes.b.value[holes].set(hu, top, hv, 0); holes++; };
@@ -84,6 +96,8 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     { const [x, z] = P(0, 0), k = cols.kind || 'tile', tex = floorTex(k), m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: tex, color: cols.floor.clone().multiplyScalar(1.3), roughness: k === 'wood' ? 0.55 : 0.85 }));
       const per = { wood: 2, tile: 2.4, carpet: 1.2 }[k]; const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * W / per, uv.getY(i) * D / per);
       m.rotation.set(-Math.PI / 2, rot, 0, 'YXZ'); m.position.set(x, 0.025, z); scene.add(m); }
+    { const [x, z] = P(0, 0), k = cols.ceilKind || 'grid', t = ceilTex(k).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 2.4, D / 2.4);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); m.rotation.set(Math.PI / 2, rot, 0, 'YXZ'); m.position.set(x, H - 0.01, z); scene.add(m); }
     solidBox(shell, 0, H + T / 2, 0, W + 2 * T, T, D + 2 * T, cols.ceil);
     solidBox(shell, 0, H / 2, -D / 2 - T / 2, W + 2 * T, H, T, cols.wall);
     for (const sx of [-1, 1]) solidBox(shell, sx * (W / 2 + T / 2), H / 2, 0, T, H, D, cols.wall);
@@ -100,7 +114,8 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
     }
     for (const sx of [-W / 2 + 0.02, W / 2 - 0.02]) { const [x, z] = P(sx, 0); fit.box(x, 0.5, z, 0.04, 1.0, D, cols.dado, rot); }
     { const [x, z] = P(0, -D / 2 + 0.02); fit.box(x, 0.5, z, W, 1.0, 0.04, cols.dado, rot); }
-    for (let x = -W / 2 + 2; x < W / 2; x += 3.5) for (let z = -D / 2 + 2; z < D / 2; z += 3.5) { const [a, b] = P(x, z); fit.box(a, H - 0.05, b, 1.2, 0.08, 0.3, C('#fff6dc'), rot); }
+    if ((cols.ceilKind || 'grid') === 'grid') for (let x = -W / 2 + 2; x < W / 2; x += 3.5) for (let z = -D / 2 + 2; z < D / 2; z += 3.5) { const [a, b] = P(x, z); fit.box(a, H - 0.05, b, 1.2, 0.08, 0.6, C('#fffbef'), rot); }
+    { const [a, b] = P(0, -D / 2 + 0.03); fit.box(a, 0.06, b, W, 0.12, 0.03, cols.dado.clone().multiplyScalar(0.6), rot); }
     const api = {
       r, cx, cz,
       box: (lx, ly, lz, sx, sy, sz, col, top) => solidBox(fit, lx, ly, lz, sx, sy, sz, col, top),
@@ -108,6 +123,10 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       cyl: (lx, ly, lz, r0, r1, h, col, seg = 10) => { const [x, z] = P(lx, lz); fit.cyl(x, ly, z, r0, r1, h, col, seg); },
       prop: (key, make, desc, lx, lh, lz, rr, o) => { const [x, z] = P(lx, lz); const p = life.addProp(key, make, desc, x, -z, lh, rot + (rr || 0), o); p.home = new THREE.Vector3(x, lh, z); p.body.wakeUp(); return p; },
       person: (lx, lz, face, coat) => { const [x, z] = P(lx, lz); if (life.addPerson) r.people.push(life.addPerson(300 + rooms.length * 10 + r.people.length, { home: [x, -z], face: face + rot, kind: 'queue', coat })); },
+      shadow: (lx, lz, sx, sz = sx) => { const [x, z] = P(lx, lz), m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), shadowMat); m.rotation.set(-Math.PI / 2, rot, 0, 'YXZ'); m.position.set(x, 0.03, z); scene.add(m); },
+      pendant: (lx, lz, col, drop = 0.9, r0 = 0.18) => { const [x, z] = P(lx, lz); fit.box(x, H - drop / 2, z, 0.015, drop, 0.015, C('#222'), rot); fit.cyl(x, H - drop - 0.16, z, r0, 0.05, 0.2, col, 10); const g = new THREE.Mesh(glowGeo, glowMat); g.position.set(x, H - drop - 0.17, z); scene.add(g); },
+      plant: (lx, lz, s = 1) => { const [x, z] = P(lx, lz); fit.cyl(x, 0, z, 0.17 * s, 0.22 * s, 0.4 * s, C('#c9c2b4'), 10); for (let k = 0; k < 5; k++) fit.blob(x + Math.cos(k * 1.3) * 0.14 * s, (0.6 + (k % 3) * 0.2) * s, z + Math.sin(k * 1.3) * 0.14 * s, 0.2 * s, 0.26 * s, 0.2 * s, C(k % 2 ? '#3f7a3a' : '#4f8f45'), 7, 4); },
+      panel: (draw, lx, ly, lz, w, h, rr = 0, px = 256) => { const tex = canvasTexture(px, Math.max(8, Math.round(px * h / w)), draw, false); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); const [x, z] = P(lx, lz); m.position.set(x, ly, z); m.rotation.y = rot + rr; scene.add(m); return m; },
       sign: (text, bg, fg, lx, ly, lz, w, h) => {
         const tex = canvasTexture(512, Math.round(512 * h / w), (g, cw, ch) => { g.fillStyle = bg; g.fillRect(0, 0, cw, ch); g.fillStyle = fg; g.font = `bold ${Math.round(ch * 0.55)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cw / 2, ch / 2, cw * 0.92); }, false);
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex })); const [x, z] = P(lx, lz); m.position.set(x, ly, z); m.rotation.y = rot; scene.add(m);
@@ -141,161 +160,274 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
   const wood = C('#6b4a2e'), dark = C('#2b2f33'), white = C('#f1f1ee'), steel = C('#b9bcc0');
   const box = (x, y, z) => RAPIER.ColliderDesc.cuboid(x, y, z);
 
-  // ---- The Shanakee: pints on the bar and the tables, a pool table, regulars, the last-orders bell
-  room('pub', 'The Shanakee', 13, 8, 3.6, { floor: C('#4a3323'), kind: 'wood', ceil: C('#d8ceb8'), wall: C('#2f5a3c'), dado: C('#3b2a1c') }, R => {
-    const amber = C('#d99a1f'), froth = C('#fff4d6');
+  // ---- The Shanakee: a small Irish pub. Cream walls over dark panelling, a long bar with a mirror behind, sport on the telly,
+  //      pints on the bar and the tables, a pool table, a dartboard, the last-orders bell, and taps you shouldn't help yourself from
+  room('pub', 'The Shanakee', 13, 8, 3.6, { floor: C('#4a3323'), kind: 'wood', ceil: C('#d8ceb8'), ceilKind: 'beams', wall: C('#d9c9a0'), dado: C('#4a2c1a') }, R => {
+    const amber = C('#d99a1f'), froth = C('#fff4d6'), brass = C('#c9a227');
     const pint = (x, h, z) => R.prop('pint', b => { b.cyl(0, -0.09, 0, 0.05, 0.065, 0.15, amber, 8); b.cyl(0, 0.06, 0, 0.065, 0.065, 0.03, froth, 8); }, RAPIER.ColliderDesc.cylinder(0.09, 0.065), x, h, z, 0, { density: 30, points: 5, name: 'pint' });
     R.r.items.pints = [];
-    R.box(0, 0.55, -2.6, 8, 1.1, 0.8, C('#5a3a22'), C('#3a2416'));                                    // the bar
+    R.box(0, 0.55, -2.6, 8, 1.1, 0.8, C('#4a2c1a'), C('#2e1a0f'));                                    // the bar
+    R.decor(0, 0.15, -2.12, 8, 0.05, 0.05, brass);                                                      // brass foot rail
     R.decor(0, 1.9, -3.88, 8, 2.2, 0.25, C('#3a2416'));                                                 // back bar
+    R.decor(0, 2.25, -3.74, 6.4, 0.9, 0.02, C('#9fb0b8'));                                              // the mirror
     for (let i = 0; i < 22; i++) R.cyl(-3.7 + (i % 11) * 0.74, 1.35 + Math.floor(i / 11) * 0.7, -3.7, 0.05, 0.03, 0.34, C(['#2f6b3f', '#7a2f2f', '#c9a227', '#d7e3ea'][i % 4]), 6);
-    for (let i = 0; i < 4; i++) { R.cyl(-2.4 + i * 1.6, 1.1, -2.5, 0.03, 0.03, 0.32, steel, 6); R.decor(-2.4 + i * 1.6, 1.46, -2.42, 0.1, 0.16, 0.12, C(['#1c5b33', '#b3261e', '#1f3f7a', '#111'][i])); }   // beer taps
+    for (let i = 0; i < 4; i++) { R.cyl(-2.4 + i * 1.6, 1.1, -2.5, 0.03, 0.03, 0.32, steel, 6); R.decor(-2.4 + i * 1.6, 1.46, -2.42, 0.1, 0.16, 0.12, C(['#111', '#b3261e', '#1f3f7a', '#111'][i])); }   // beer taps
+    R.decor(-2.4, 1.46, -2.35, 0.08, 0.08, 0.01, C('#efe2c4')); R.decor(2.4, 1.46, -2.35, 0.08, 0.08, 0.01, C('#efe2c4'));    // stout fonts: black with a cream badge
+    R.r.items.taps = true;
     for (let i = 0; i < 7; i++) R.r.items.pints.push(pint(-3.3 + i * 1.1, 1.19, -2.35));
+    for (let i = 0; i < 4; i++) R.pendant(-3 + i * 2, -2.3, C('#b5651d'), 1.1, 0.14);
     const stool = (x, z) => R.prop('stool', b => { b.cyl(0, 0.3, 0, 0.19, 0.19, 0.07, C('#7a2f2f'), 10); for (const [sx, sz] of [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]]) b.box(sx, -0.03, sz, 0.04, 0.66, 0.04, wood); }, RAPIER.ColliderDesc.cylinder(0.36, 0.2), x, 0.37, z, 0, { density: 12, points: 5, name: 'bar stool' });
     for (let i = 0; i < 5; i++) stool(-3 + i * 1.5, -1.65);
     for (const [x, z] of [[-4.6, 0.4], [-4.6, 2.7], [-1.6, 1.4]]) {
       R.prop('pubtable', b => { b.cyl(0, 0.33, 0, 0.45, 0.45, 0.05, wood, 12); b.cyl(0, -0.36, 0, 0.05, 0.05, 0.7, dark, 6); b.cyl(0, -0.37, 0, 0.26, 0.26, 0.04, dark, 10); }, RAPIER.ColliderDesc.cylinder(0.38, 0.42), x, 0.39, z, 0, { density: 20, points: 10, name: 'table' });
+      R.shadow(x, z, 1.4);
       R.r.items.pints.push(pint(x - 0.15, 0.865, z + 0.1), pint(x + 0.18, 0.865, z - 0.12)); stool(x + 0.8, z); stool(x - 0.8, z);
     }
     // pool table with a rack of balls
-    R.box(3.9, 0.4, 1.6, 2.6, 0.8, 1.4, C('#3a2416'), C('#1f7a45'));
+    R.box(3.9, 0.4, 1.6, 2.6, 0.8, 1.4, C('#3a2416'), C('#1f7a45')); R.shadow(3.9, 1.6, 3.2, 2);
     for (const [x, z, sx, sz] of [[3.9, 0.94, 2.6, 0.08], [3.9, 2.26, 2.6, 0.08], [2.64, 1.6, 0.08, 1.4], [5.16, 1.6, 0.08, 1.4]]) R.box(x, 0.84, z, sx, 0.09, sz, C('#3a2416'));
+    R.pendant(3.4, 1.6, C('#1c4d2e'), 1.3, 0.22); R.pendant(4.4, 1.6, C('#1c4d2e'), 1.3, 0.22);
     R.r.items.balls = [];
     ['#f2f2f2', '#e2c21f', '#1f3f9a', '#b3261e', '#5a2a82', '#e07a1f', '#1c6b3a', '#111111', '#7a2f2f', '#e2c21f'].forEach((c, i) => {
       const row = i === 0 ? -6 : Math.floor((Math.sqrt(8 * (i - 1) + 1) - 1) / 2), k = i === 0 ? 0 : (i - 1) - row * (row + 1) / 2;
       R.r.items.balls.push(R.prop('ball' + i, b => b.cyl(0, -0.07, 0, 0.075, 0.075, 0.14, C(c), 10), RAPIER.ColliderDesc.ball(0.075), 4.3 + row * 0.14, 0.88, 1.6 + (k - row / 2) * 0.16, 0, { density: 25, restitution: 0.7, friction: 0.2, points: 3, name: 'pool ball' }));
     });
-    R.decor(-6.45, 2.1, -1, 0.06, 0.9, 0.9, C('#16181b')); R.decor(-6.4, 2.1, -1, 0.05, 0.55, 0.55, C('#b3261e')); R.decor(-6.36, 2.1, -1, 0.05, 0.2, 0.2, C('#1c6b3a'));   // dartboard
-    R.cyl(4.6, 1.75, -2.5, 0.02, 0.13, 0.22, C('#c9a227'), 10); R.r.items.bell = [4.6, -2.5];                                                                                    // last-orders bell
-    R.sign('the shanakee', '#1c4d2e', '#d9b23c', 0, 3.1, -3.74, 4.6, 0.7);
-    R.person(-1.5, -1.2, 0, '#5a3d2b'); R.person(1.6, -1.3, 0.3, '#2b4f86'); R.person(5.4, 0.2, -1.2, '#7a2f6b'); R.person(0.5, -3.3, Math.PI, '#111');
+    // dartboard, with a chalk scoreboard
+    R.decor(-6.45, 2.1, -1, 0.06, 0.9, 0.9, C('#16181b')); R.decor(-6.4, 2.1, -1, 0.05, 0.55, 0.55, C('#b3261e')); R.decor(-6.37, 2.1, -1, 0.05, 0.3, 0.3, C('#e8dfc8')); R.decor(-6.35, 2.1, -1, 0.05, 0.1, 0.1, C('#1c6b3a'));
+    R.r.items.dart = [-6.4, -1];
+    R.panel((g, w, h) => { g.fillStyle = '#1f2a24'; g.fillRect(0, 0, w, h); txt(g, 'LIVE SPORT', w / 2, h * 0.18, 30, '#f2e6c8'); txt(g, 'trad session · thurs', w / 2, h * 0.42, 22, '#f2e6c8', 'italic', 'center', 'Georgia, serif'); txt(g, 'quiz night · sun', w / 2, h * 0.62, 22, '#f2e6c8', 'italic', 'center', 'Georgia, serif'); txt(g, 'CRAIC: unlimited', w / 2, h * 0.84, 20, '#e8c46a'); }, -6.48, 2.0, 1.8, 1.4, 1.0, Math.PI / 2);
+    R.panel((g, w, h) => { g.fillStyle = '#169b62'; g.fillRect(0, 0, w / 3, h); g.fillStyle = '#fff'; g.fillRect(w / 3, 0, w / 3, h); g.fillStyle = '#ff883e'; g.fillRect(2 * w / 3, 0, w / 3, h); }, -6.48, 2.9, -2.6, 1.2, 0.6, Math.PI / 2, 96);
+    // tellies with the football on
+    const pitch = (g, w, h) => { g.fillStyle = '#2f8a3c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#2a7d36' : '#33923f'; g.fillRect(i * w / 6, 0, w / 6, h); } g.strokeStyle = '#e8f0e0'; g.lineWidth = 2; g.strokeRect(8, 8, w - 16, h - 16); g.beginPath(); g.moveTo(w / 2, 8); g.lineTo(w / 2, h - 8); g.stroke(); g.beginPath(); g.arc(w / 2, h / 2, 18, 0, 7); g.stroke(); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#d33' : '#36c'; g.fillRect(20 + Math.random() * (w - 40), 20 + Math.random() * (h - 40), 5, 5); } g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(6, 6, 90, 18); txt(g, 'EAL 2 - 1 ACT', 51, 15, 11, '#fff'); };
+    R.decor(6.48, 2.6, -1.6, 0.06, 0.7, 1.15, C('#111')); R.panel(pitch, 6.44, 2.6, -1.6, 1.05, 0.6, -Math.PI / 2);
+    R.decor(-4.8, 2.85, -3.97, 1.15, 0.7, 0.06, C('#111')); R.panel(pitch, -4.8, 2.85, -3.93, 1.05, 0.6, 0);
+    R.cyl(4.6, 1.75, -2.5, 0.02, 0.13, 0.22, brass, 10); R.r.items.bell = [4.6, -2.5];                                                                                    // last-orders bell
+    R.sign('the shanakee', '#1c4d2e', '#d9b23c', 0, 3.15, -3.74, 4.6, 0.6);
+    R.person(-1.5, -1.2, 0, '#5a3d2b'); R.person(1.6, -1.3, 0.3, '#2b4f86'); R.person(5.4, 0.2, -1.2, '#7a2f6b'); R.person(0.5, -3.3, 0, '#111');
   });
 
-  // ---- Sainsbury's Local: shelves that topple, a pyramid of beans, the self-checkout
-  room('shop', "Sainsbury's Local", 16, 12, 3.8, { floor: C('#e6e2d8'), kind: 'tile', ceil: C('#f4f4f2'), wall: C('#efe9df'), dado: C('#f06c00') }, R => {
-    const stock = ['#d8433b', '#2f6fb5', '#e6b831', '#3c9a5f', '#f08a2c', '#8a4fb5', '#f2f2f2'];
+  // ---- Sainsbury's Local: white and orange, aisles of gondolas with orange shelf edges, fridges along the back,
+  //      a pyramid of beans, the self-checkouts, and a cage of bouncy balls that really should stay shut
+  room('shop', "Sainsbury's Local", 16, 12, 3.8, { floor: C('#d9dbd8'), kind: 'tile', ceil: C('#f4f4f2'), wall: C('#f2f2ef'), dado: C('#c9cdd0') }, R => {
+    const stock = ['#d8433b', '#2f6fb5', '#e6b831', '#3c9a5f', '#f08a2c', '#8a4fb5', '#f2f2f2'], orange = C('#f06c00');
     R.r.items.shelves = [];
     for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) {
       const v = (row * 5 + i) % 4;
       R.r.items.shelves.push(R.prop('gondola' + v, b => {
-        b.box(0, 0, 0, 1.3, 1.7, 0.08, white); b.box(0, -0.82, 0, 1.3, 0.08, 0.5, steel);
-        for (let s = 0; s < 4; s++) { b.box(0, -0.55 + s * 0.42, 0, 1.3, 0.04, 0.5, steel); for (const side of [-1, 1]) for (let k = 0; k < 5; k++) b.box(-0.5 + k * 0.25, -0.4 + s * 0.42, side * 0.15, 0.2, 0.26, 0.16, C(stock[(k * 3 + s * 2 + v + (side > 0 ? 1 : 0)) % 7])); }
+        b.box(0, 0, 0, 1.3, 1.7, 0.08, C('#dcdedf')); b.box(0, -0.82, 0, 1.3, 0.08, 0.5, C('#8d9399'));
+        for (let s = 0; s < 4; s++) { b.box(0, -0.55 + s * 0.42, 0, 1.3, 0.04, 0.5, C('#c9cdd0')); for (const side of [-1, 1]) { b.box(0, -0.565 + s * 0.42, side * 0.255, 1.3, 0.05, 0.012, orange); for (let k = 0; k < 5; k++) b.box(-0.5 + k * 0.25, -0.4 + s * 0.42, side * 0.15, 0.2, 0.26, 0.16, C(stock[(k * 3 + s * 2 + v + (side > 0 ? 1 : 0)) % 7])); } }
       }, box(0.65, 0.86, 0.25), -5.2 + i * 1.34, 0.87, -2.6 + row * 2.6, 0, { density: 7, points: 15, name: 'shelves' }));
     }
     // the beans
-    R.box(4.6, 0.15, 3.6, 1.5, 0.3, 0.7, C('#f06c00'));
+    R.box(4.6, 0.15, 3.6, 1.5, 0.3, 0.7, orange);
     R.r.items.cans = [];
     for (let row = 0; row < 4; row++) for (let k = 0; k < 4 - row; k++)
       R.r.items.cans.push(R.prop('beans', b => { b.cyl(0, -0.13, 0, 0.11, 0.11, 0.26, C('#1fa3a8'), 10); b.cyl(0, -0.06, 0, 0.113, 0.113, 0.1, C('#e8a01f'), 10); b.cyl(0, 0.13, 0, 0.11, 0.11, 0.01, steel, 10); },
         RAPIER.ColliderDesc.cylinder(0.13, 0.11), 4.6 + (k - (3 - row) / 2) * 0.24, 0.44 + row * 0.265, 3.6, 0, { density: 18, points: 4, name: 'beans', friction: 0.9 }));
     R.sign('BEANZ  3 for 2', '#e8a01f', '#14213d', 4.6, 2.3, 3.2, 1.6, 0.4);
-    // tills
-    for (const x of [-6, -4.6]) { R.box(x, 0.5, 4.2, 0.8, 1.0, 0.7, C('#4a4f55'), C('#8d9399')); R.decor(x, 1.3, 4.45, 0.5, 0.4, 0.06, C('#16324a')); R.decor(x + 0.55, 0.35, 4.2, 0.3, 0.7, 0.6, C('#f06c00')); }
+    // self-checkouts
+    for (const x of [-6, -4.6]) { R.box(x, 0.5, 4.2, 0.8, 1.0, 0.7, C('#4a4f55'), C('#8d9399')); R.decor(x, 1.3, 4.45, 0.5, 0.4, 0.06, C('#16324a')); R.decor(x + 0.55, 0.35, 4.2, 0.3, 0.7, 0.6, orange); R.decor(x, 1.75, 4.45, 0.5, 0.12, 0.04, orange); }
     R.r.items.tills = [[-6, 4.2], [-4.6, 4.2]];
-    R.box(7.2, 1.0, -2, 1.2, 2.0, 5, C('#dfe6ea'), C('#c9d2d8'));                                         // chiller cabinet
+    R.box(7.2, 1.0, -2, 1.2, 2.0, 5, C('#dfe6ea'), C('#c9d2d8'));                                         // open chiller
     for (let s = 0; s < 4; s++) for (let k = 0; k < 9; k++) R.decor(6.56, 0.35 + s * 0.45, -4.1 + k * 0.52, 0.1, 0.3, 0.4, C(stock[(k + s * 2) % 7]));
-    R.sign("Sainsbury's Local", '#f06c00', '#ffffff', 0, 3.2, -5.96, 6, 0.8);
+    // glass-door fridges along the back wall
+    R.box(-2, 1.05, -5.6, 11, 2.1, 0.8, C('#2b2f33'), C('#2b2f33'));
+    for (let k = 0; k < 10; k++) { const x = -7.2 + k * 1.05; R.decor(x, 1.05, -5.19, 0.98, 1.9, 0.02, C('#a9c4cf')); for (let s = 0; s < 5; s++) R.decor(x, 0.35 + s * 0.38, -5.25, 0.8, 0.22, 0.04, C(stock[(k + s) % 7])); R.decor(x + 0.4, 1.1, -5.17, 0.03, 0.5, 0.03, steel); }
+    // orange header band with the department names
+    R.decor(0, 3.3, -5.97, 16, 0.5, 0.02, orange);
+    for (const [t, x] of [['dairy & eggs', -5], ['drinks', -1.5], ['ready meals', 2.2], ['bakery', 6]]) R.panel((g, w, h) => { g.fillStyle = '#f06c00'; g.fillRect(0, 0, w, h); txt(g, t, w / 2, h / 2, h * 0.6, '#fff', 'bold'); }, x, 3.3, -5.95, 2.4, 0.42, 0, 256);
+    R.panel((g, w, h) => { g.fillStyle = '#f06c00'; g.fillRect(0, 0, w, h); txt(g, 'fruit & veg', w / 2, h / 2, h * 0.6, '#fff'); }, -7.97, 3.0, 0, 3, 0.45, Math.PI / 2);
+    R.panel((g, w, h) => { g.fillStyle = '#f06c00'; g.fillRect(0, 0, w, h); txt(g, 'beer, wine & spirits', w / 2, h / 2, h * 0.55, '#fff'); }, 7.97, 3.0, -2, 3.6, 0.45, -Math.PI / 2);
+    for (let k = 0; k < 5; k++) R.decor(-7.6, 0.6, -3.5 + k * 1.3, 0.7, 0.5, 1.1, C(['#7fb23a', '#e8502a', '#f2c230', '#3c9a5f', '#c0392b'][k]));   // veg crates
+    // the bouncy ball cage
+    { const x = Math.abs(R.r.dx - 6.6) > 1.8 ? 6.6 : 2.4, z = 3.6, cage = new Builder();
+      for (const [a, b] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) fit.box(...R.r.P(x + a, z + b).flatMap((c, i) => i ? [0.65, c] : [c]), 0.04, 1.3, 0.04, steel, R.r.rot);
+      fit.box(...R.r.P(x, z).flatMap((c, i) => i ? [1.3, c] : [c]), 0.95, 0.04, 0.95, steel, R.r.rot);
+      for (let k = 0; k < 40; k++) { const [bx, bz] = R.r.P(x + ((k * 0.37) % 0.8) - 0.4, z + ((k * 0.61) % 0.8) - 0.4); cage.blob(bx, 0.12 + Math.floor(k / 9) * 0.2, bz, 0.09, 0.09, 0.09, C(stock[k % 6]), 7, 4); }
+      const m = cage.mesh(mat); scene.add(m);
+      for (let k = 0; k < 7; k++) { const [bx, bz] = R.r.P(x - 0.47, z - 0.45 + k * 0.15); fit.box(bx, 0.65, bz, 0.01, 1.3, 0.01, steel, R.r.rot); }
+      R.r.items.cage = { x, z, m, out: false };
+      R.sign('BOUNCY BALLS 50p', '#f06c00', '#ffffff', x, 1.5, z - 0.5, 0.9, 0.22); }
+    R.sign("Sainsbury's Local", '#f06c00', '#ffffff', 0, 2.75, -5.97, 4.8, 0.6);
     R.person(-2, 1.2, 2.2, '#f06c00'); R.person(2.6, -1.2, -1.5, '#3d6b52'); R.person(-5.3, 3.0, 0, '#55585e');
   });
 
-  // ---- Waterstones: a row of tall bookcases set up like dominoes, piles of books, somebody trying to read
-  room('books', 'Waterstones', 14, 10, 3.8, { floor: C('#8a2f2a'), kind: 'carpet', ceil: C('#efe9df'), wall: C('#e9dfc8'), dado: C('#1b1b1b') }, R => {
-    const spines = ['#7a2f2f', '#1f3f7a', '#2f6b3f', '#c9a227', '#3a3a3a', '#d8d2c2', '#b3561e'];
+  // ---- Waterstones: oak floor, walls of dark bookcases under black category boards, low tables of books face-up with
+  //      staff picks, a children's corner, a row of free-standing bookcases set up like dominoes, and a book that glows
+  room('books', 'Waterstones', 14, 10, 3.8, { floor: C('#9a7550'), kind: 'wood', ceil: C('#2b2b2b'), ceilKind: 'plain', wall: C('#efe9df'), dado: C('#2a1f17') }, R => {
+    const spines = ['#7a2f2f', '#1f3f7a', '#2f6b3f', '#c9a227', '#3a3a3a', '#d8d2c2', '#b3561e', '#5a2a82'];
+    // wall bookcases
+    const wallCase = (x0, x1, z, side) => { for (let x = x0; x < x1 - 0.5; x += 1.5) { const w = Math.min(1.5, x1 - x); R.decor(x + w / 2, 1.3, z, w, 2.6, 0.1, C('#2a1f17')); for (let s = 0; s < 7; s++) { R.decor(x + w / 2, 0.15 + s * 0.36, z + side * 0.15, w, 0.03, 0.3, C('#3a2a1e')); for (let k = 0; k < 8; k++) R.decor(x + 0.1 + k * (w - 0.2) / 8, 0.3 + s * 0.36, z + side * 0.15, (w - 0.2) / 9, 0.25 - ((k + s) % 3) * 0.03, 0.22, C(spines[(k * 3 + s * 5 + Math.round(x * 3)) % 8])); } } };
+    wallCase(-6.9, 6.9, -4.85, 1);
+    for (const [t, x] of [['Fiction', -4.5], ['Crime', -1.5], ['History', 1.5], ['Biography', 4.5]]) R.panel((g, w, h) => { g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, w, h); txt(g, t, w / 2, h / 2, h * 0.62, '#fff', 'normal', 'center', 'Georgia, serif'); }, x, 2.95, -4.58, 1.5, 0.32, 0, 256);
     R.r.items.cases = [];
     for (let i = 0; i < 7; i++) R.r.items.cases.push(R.prop('bookcase' + (i % 3), b => {
-      b.box(0, 0, 0, 0.34, 2.3, 1.5, C('#1b1b1b'));
-      for (let s = 0; s < 6; s++) for (const side of [-1, 1]) for (let k = 0; k < 9; k++) b.box(side * 0.15, -0.95 + s * 0.37, -0.64 + k * 0.16, 0.08, 0.28 - ((k + s + i) % 3) * 0.03, 0.13, C(spines[(k * 2 + s * 3 + i) % 7]));
+      b.box(0, 0, 0, 0.34, 2.3, 1.5, C('#2a1f17'));
+      for (let s = 0; s < 6; s++) for (const side of [-1, 1]) for (let k = 0; k < 9; k++) b.box(side * 0.15, -0.95 + s * 0.37, -0.64 + k * 0.16, 0.08, 0.28 - ((k + s + i) % 3) * 0.03, 0.13, C(spines[(k * 2 + s * 3 + i) % 8]));
     }, box(0.19, 1.15, 0.75), -4.8 + i * 1.25, 1.16, -1.6, 0, { density: 9, points: 20, name: 'bookcase' }));
     R.r.items.books = [];
     for (const [x, z] of [[-3.5, 2.4], [0.5, 2.6], [4.3, 2.2]]) {
-      R.box(x, 0.4, z, 1.6, 0.8, 1.0, C('#1b1b1b'), C('#2a2a2a'));
-      for (let k = 0; k < 4; k++) for (let s = 0; s < 3; s++) R.r.items.books.push(R.prop('book' + ((k + s) % 5), b => b.box(0, 0, 0, 0.24, 0.07, 0.32, C(spines[(k + s * 2) % 7]), 0, C('#efe9df')), box(0.12, 0.035, 0.16), x - 0.5 + k * 0.33, 0.84 + s * 0.075, z + (k % 2) * 0.2 - 0.1, (k * 1.3 + s) % 1, { density: 20, points: 2, name: 'book' }));
+      R.box(x, 0.4, z, 1.6, 0.8, 1.0, C('#2a1f17'), C('#3a2a1e')); R.shadow(x, z, 2.1, 1.5);
+      for (let k = 0; k < 4; k++) for (let s = 0; s < 3; s++) R.r.items.books.push(R.prop('book' + ((k + s) % 5), b => b.box(0, 0, 0, 0.24, 0.07, 0.32, C(spines[(k + s * 2) % 8]), 0, C('#efe9df')), box(0.12, 0.035, 0.16), x - 0.5 + k * 0.33, 0.84 + s * 0.075, z + (k % 2) * 0.2 - 0.1, (k * 1.3 + s) % 0.6, { density: 6, points: 1, name: 'book' }));
+      R.decor(x + 0.7, 0.95, z - 0.4, 0.2, 0.28, 0.01, C('#fbf6e6'));      // handwritten staff pick
     }
-    R.decor(6.2, 0.35, -3.6, 0.9, 0.7, 0.9, C('#5b4636')); R.decor(6.2, 0.9, -4.0, 0.9, 0.9, 0.15, C('#5b4636'));      // reading chair
-    R.sign('Waterstones', '#111111', '#ffffff', 0, 3.2, -4.96, 5, 0.7);
-    R.sign('Quiet please', '#efe9df', '#1b1b1b', -4, 2.2, -4.96, 1.8, 0.4);
-    R.person(5.6, -2.6, 2.4, '#3d2b5a'); R.person(-6, 3.4, 1.4, '#14213d');
+    R.panel((g, w, h) => { g.fillStyle = '#fbf6e6'; g.fillRect(0, 0, w, h); txt(g, 'Staff pick!', w / 2, h * 0.25, 22, '#7a2f2f', 'italic', 'center', 'Georgia, serif'); txt(g, '"Made me cry', w / 2, h * 0.55, 16, '#222', 'italic', 'center', 'Georgia, serif'); txt(g, 'on the Central line"', w / 2, h * 0.75, 16, '#222', 'italic', 'center', 'Georgia, serif'); }, 0.5, 1.15, 2.05, 0.5, 0.35, 0, 160);
+    // children's corner
+    if (Math.abs(R.r.dx - 5.4) > 2) { const [x, z] = R.r.P(5.4, 3.3); const m = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshStandardMaterial({ color: 0x3fa7d6, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.035, z); scene.add(m); }
+    if (Math.abs(R.r.dx - 5.4) > 2) for (let k = 0; k < 4; k++) R.box(4.4 + k * 0.7, 0.25, 4.5, 0.6, 0.5, 0.45, C(['#ee6352', '#f2c14e', '#59cd90', '#ac80a0'][k]));
+    R.panel((g, w, h) => { g.fillStyle = '#f2c14e'; g.fillRect(0, 0, w, h); txt(g, "Children's", w / 2, h / 2, h * 0.6, '#1b1b1b', 'bold', 'center', 'Georgia, serif'); }, 6.97, 2.4, 3.2, 1.6, 0.35, -Math.PI / 2);
+    // reading chair, and the forbidden book glowing on it
+    R.decor(6.2, 0.35, -3.6, 0.9, 0.7, 0.9, C('#5b4636')); R.decor(6.2, 0.9, -4.0, 0.9, 0.9, 0.15, C('#5b4636')); R.shadow(6.2, -3.6, 1.3);
+    { const b = new Builder(); b.box(0, 0, 0, 0.3, 0.07, 0.4, C('#4b1a6b'), 0, C('#e8d8ff')); b.box(0, 0.04, 0, 0.12, 0.005, 0.12, C('#ffd23f')); const m = new THREE.Mesh(b.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0x6a2aa0, emissiveIntensity: 0.8 })); const [x, z] = R.r.P(6.2, -3.5); m.position.set(x, 0.75, z); m.rotation.y = R.r.rot + 0.4; scene.add(m); R.r.items.spell = { m, x: 6.2, z: -3.5, cool: 0 }; }
+    for (let i = 0; i < 4; i++) R.pendant(-4.5 + i * 3, 0.5, C('#111'), 0.8, 0.22);
+    R.sign('Waterstones', '#111111', '#ffffff', 0, 3.35, -4.6, 3.6, 0.5);
+    R.panel((g, w, h) => { g.fillStyle = '#efe9df'; g.fillRect(0, 0, w, h); txt(g, 'Quiet please', w / 2, h / 2, h * 0.55, '#1b1b1b', 'italic', 'center', 'Georgia, serif'); }, -6.98, 2.2, 3.0, 1.4, 0.35, Math.PI / 2);
+    R.person(5.6, -2.6, 2.4, '#3d2b5a'); R.person(-6, 3.4, 1.4, '#14213d'); R.person(2.3, 3.8, Math.PI, '#111');
   });
 
-  // ---- Blank Street Coffee: sage green and pale wood, a queue for matcha, a tower of cups, people on laptops
-  room('coffee', 'Blank Street Coffee', 10, 8, 3.4, { floor: C('#d9c4a0'), kind: 'wood', ceil: C('#f4f4f0'), wall: C('#e3ebe2'), dado: C('#2f5d4a') }, R => {
-    const sage = C('#2f5d4a'), oak = C('#c8a77a'), cream = C('#f4efe2');
-    R.box(0, 0.5, -2.7, 6, 1.0, 0.8, sage, oak);                                         // the counter
-    R.box(0, 0.5, -3.75, 9.6, 1.0, 0.5, oak, cream);                                     // back bench
-    R.decor(-1.6, 1.25, -2.8, 0.9, 0.5, 0.5, steel); R.decor(-1.6, 1.55, -2.8, 0.7, 0.1, 0.4, dark);    // espresso machine
-    for (const x of [-1.85, -1.35]) R.cyl(x, 0.85, -2.55, 0.05, 0.05, 0.14, dark, 8);
+  // ---- Blank Street Coffee: tiny, sage green and cream, pale terrazzo, a long counter with the espresso machine on it,
+  //      a pastry case, a queue for matcha, people on laptops
+  room('coffee', 'Blank Street Coffee', 10, 8, 3.4, { floor: C('#d8d4cb'), kind: 'tile', ceil: C('#f4f4f0'), ceilKind: 'plain', wall: C('#f4f1ea'), dado: C('#7fa98a') }, R => {
+    const sage = C('#7fa98a'), deep = C('#2f5d4a'), oak = C('#d9c3a0'), cream = C('#f4efe2');
+    R.box(0, 0.5, -2.7, 6, 1.0, 0.8, sage, cream);                                       // the counter: green front, pale top
+    R.box(0, 0.5, -3.75, 9.6, 1.0, 0.5, sage, cream);                                    // back bench
+    R.decor(-1.6, 1.28, -2.8, 0.7, 0.56, 0.5, C('#f4f4f2')); R.decor(-1.6, 1.3, -2.54, 0.5, 0.3, 0.02, deep); R.decor(-1.6, 1.62, -2.8, 0.6, 0.08, 0.45, C('#d8d8d4'));    // white superauto espresso machine
+    for (const x of [-1.85, -1.35]) R.cyl(x, 0.95, -2.55, 0.04, 0.05, 0.12, cream, 8);
+    R.r.items.espresso = { x: -1.6, z: -2.8, cool: 0 };
     R.decor(-0.4, 1.1, -2.7, 0.3, 0.2, 0.35, dark); R.decor(-0.4, 1.3, -2.75, 0.28, 0.2, 0.03, C('#7fb8a0'));   // the till
+    // pastry case
+    R.decor(2.3, 1.2, -2.7, 1.2, 0.4, 0.6, C('#cfe3e8')); for (let k = 0; k < 6; k++) R.decor(1.9 + (k % 3) * 0.4, 1.06 + Math.floor(k / 3) * 0.17, -2.7, 0.22, 0.07, 0.14, C(['#d9a043', '#8a5a2b', '#e8c27a'][k % 3]));
     for (let k = 0; k < 6; k++) R.cyl(-3 + k * 0.12, 1.0, -3.75, 0.05, 0.06, 0.13, cream, 8);       // cups waiting on the bench
-    R.sign('BLANK STREET', '#2f5d4a', '#f4efe2', 0, 2.75, -3.96, 4.2, 0.6);
-    R.sign('matcha · oat latte · flat white', '#f4efe2', '#2f5d4a', 0, 2.2, -3.96, 4.2, 0.4);
+    R.sign('blank street', '#2f5d4a', '#f4efe2', 0, 2.75, -3.96, 3.6, 0.55);
+    R.panel((g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); ['latte', 'cortado', 'flat white', 'matcha latte', 'iced brown sugar'].forEach((t, i) => { txt(g, t, 20, 22 + i * 30, 20, '#2f5d4a', 'normal', 'left'); txt(g, (3.2 + i * 0.3).toFixed(2), w - 20, 22 + i * 30, 20, '#2f5d4a', 'normal', 'right'); }); }, 2.8, 2.05, -3.96, 1.6, 0.95, 0, 256);
+    for (let i = 0; i < 3; i++) R.pendant(-1.6 + i * 1.6, -2.7, C('#f4f4f2'), 1.0, 0.13);
     // a pyramid of takeaway cups on the end of the counter
     R.r.items.cups = [];
     const cup = (x, h, z) => R.prop('bscup', b => { b.cyl(0, -0.075, 0, 0.045, 0.06, 0.15, cream, 8); b.cyl(0, 0.07, 0, 0.062, 0.062, 0.02, sage, 8); b.cyl(0, -0.02, 0, 0.055, 0.058, 0.05, C('#c8a77a'), 8, false); }, RAPIER.ColliderDesc.cylinder(0.08, 0.06), x, h, z, 0, { density: 5, points: 2, name: 'cup' });
-    for (let row = 0; row < 4; row++) for (let k = 0; k < 4 - row; k++) R.r.items.cups.push(cup(1.4 + (k - (3 - row) / 2) * 0.13, 1.08 + row * 0.165, -2.6));
+    for (let row = 0; row < 4; row++) for (let k = 0; k < 4 - row; k++) R.r.items.cups.push(cup(1.0 + (k - (3 - row) / 2) * 0.13, 1.08 + row * 0.165, -2.5));
     // little tables, stools and laptops
     R.r.items.laptops = [];
     for (const [x, z] of [[-3.3, 0.4], [-0.2, 1.4], [3.2, 0.2], [3.4, 2.6]]) {
-      R.box(x, 0.37, z, 0.75, 0.04, 0.75, oak, oak); R.decor(x, 0.18, z, 0.08, 0.36, 0.08, dark);
-      for (const o of [-0.65, 0.65]) R.decor(x + o, 0.24, z, 0.38, 0.06, 0.38, sage);
+      R.box(x, 0.37, z, 0.75, 0.04, 0.75, oak, oak); R.decor(x, 0.18, z, 0.08, 0.36, 0.08, dark); R.shadow(x, z, 1.3);
+      for (const o of [-0.65, 0.65]) R.decor(x + o, 0.24, z, 0.38, 0.06, 0.38, deep);
       R.r.items.laptops.push(R.prop('laptop', b => { b.box(0, -0.01, 0, 0.34, 0.02, 0.24, C('#c9ccd0')); b.box(0, 0.11, -0.12, 0.34, 0.24, 0.015, C('#c9ccd0')); b.box(0, 0.11, -0.11, 0.3, 0.2, 0.005, C('#3c6e91')); }, box(0.17, 0.05, 0.12), x, 0.42, z, (x * 7) % 3, { density: 6, points: 10, name: 'laptop' }));
     }
+    R.plant(-4.5, -3.0); if (Math.abs(R.r.dx - 4.5) > 1.6) R.plant(4.5, 3.3, 0.8);
     R.r.items.counter = [0.3, -1.9];
     R.person(0.3, -3.25, 0, '#2f5d4a');                                                   // the barista
     for (let i = 0; i < 4; i++) R.person(0.3 + (i % 2) * 0.25, -1.3 + i * 0.75, Math.PI, ['#6b4a2e', '#14213d', '#c0392b', '#d5d8dc'][i]);     // the queue
     R.person(-3.3, 1.1, Math.PI * 0.9, '#5b2c6f'); R.person(3.2, 0.9, Math.PI, '#1e5631');      // on their laptops
   });
 
-
-  // ---- Greggs: a counter of sausage rolls, a hot cabinet, a queue that will not be hurried
-  room('greggs', 'Greggs', 9, 7, 3.2, { floor: C('#c9cdd1'), kind: 'tile', ceil: C('#f2f2f0'), wall: C('#e9edf2'), dado: C('#00539f') }, R => {
-    const blue = C('#00539f'), yellow = C('#fbb800'), pastry = C('#d9a043'), pale = C('#d7e9f2');
-    R.box(-0.5, 0.5, -1.6, 6, 1.0, 0.8, blue, C('#e8e8e8'));                                   // the counter
+  // ---- Greggs: navy and gold, a wood-effect floor, the heated counter, menu boards, the drinks fridge (with something on top)
+  room('greggs', 'Greggs', 9, 7, 3.2, { floor: C('#b89a78'), kind: 'wood', ceil: C('#f2f2f0'), wall: C('#f2f4f7'), dado: C('#13285a') }, R => {
+    const navy = C('#13285a'), gold = C('#f2b632'), pastry = C('#d9a043'), pale = C('#d7e9f2');
+    R.box(-0.5, 0.5, -1.6, 6, 1.0, 0.8, navy, C('#e8e8e8'));                                   // the counter
     R.decor(-0.5, 1.2, -1.75, 6, 0.4, 0.5, pale);                                             // hot cabinet glass
     R.decor(-0.5, 1.42, -1.75, 6, 0.04, 0.5, C('#9aa4ab'));
     R.box(0, 0.6, -3.15, 8.6, 1.2, 0.6, C('#d8dde2'), C('#f2f2f0'));                           // back counter
-    for (let k = 0; k < 5; k++) R.decor(-3.4 + k * 1.7, 2.0, -3.38, 1.4, 0.9, 0.1, k % 2 ? yellow : blue);     // menu boards
+    R.decor(2.6, 1.45, -3.2, 0.5, 0.5, 0.45, C('#2b2b2b'));                                    // bean-to-cup machine
+    // menu boards: navy, white and gold
+    const boards = [['Sausage Roll', '1.25'], ['Vegan Sausage Roll', '1.30'], ['Steak Bake', '2.10'], ['Coffee', '1.55'], ['Meal Deal', '3.95']];
+    boards.forEach(([t, pr], k) => R.panel((g, w, h) => { g.fillStyle = '#13285a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b632'; g.fillRect(0, h - 12, w, 12); txt(g, t, w / 2, h * 0.36, Math.min(34, 340 / t.length), '#ffffff'); txt(g, '£' + pr, w / 2, h * 0.7, 30, '#f2b632'); }, -3.4 + k * 1.7, 2.1, -3.44, 1.5, 0.8, 0, 256));
     R.box(3.9, 1.0, 0.2, 0.7, 2.0, 1.6, C('#dfe6ea'), C('#c9d2d8'));                              // drinks fridge
     for (let s = 0; s < 4; s++) for (let k = 0; k < 5; k++) R.decor(3.53, 0.4 + s * 0.42, -0.4 + k * 0.3, 0.06, 0.28, 0.12, C(['#c0392b', '#2f6fb5', '#e6b831', '#3c9a5f', '#f2f2f2'][(k + s) % 5]));
+    // the steak bake of power, up on the fridge
+    { const b = new Builder(); b.box(0, 0, 0, 0.24, 0.08, 0.14, C('#e8b45e'), 0, C('#f2c46e')); for (let k = 0; k < 3; k++) b.box(-0.06 + k * 0.06, 0.042, 0, 0.012, 0.004, 0.1, C('#8a5a2b')); const m = new THREE.Mesh(b.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0x7a4a00, emissiveIntensity: 0.6 })); const [x, z] = R.r.P(3.9, 0.2); m.position.set(x, 2.08, z); scene.add(m); R.r.items.steak = { m, x: 3.9, z: 0.2, cool: 0 }; }
+    // a window bench with stools
+    if (Math.abs(R.r.dx + 3.6) > 2) { R.box(-3.6, 0.55, 2.9, 1.6, 0.05, 0.4, C('#d8dde2')); for (let k = 0; k < 2; k++) R.decor(-4 + k * 0.8, 0.32, 2.4, 0.3, 0.64, 0.3, navy); }
     R.r.items.rolls = [];
     for (let k = 0; k < 14; k++) R.r.items.rolls.push(R.prop('sroll', b => { b.box(0, 0, 0, 0.16, 0.055, 0.075, pastry, 0, C('#e8b45e')); }, box(0.08, 0.028, 0.038), -2.9 + (k % 7) * 0.62, 1.03, -1.75 + Math.floor(k / 7) * 0.22, (k % 3) * 0.2, { density: 8, points: 3, name: 'sausage roll' }));
-    for (let k = 0; k < 4; k++) R.r.items.rolls.push(R.prop('sbag', b => { b.box(0, 0, 0, 0.16, 0.22, 0.04, C('#f4f1e8'), 0, C('#f4f1e8')); b.box(0, 0.02, 0.021, 0.1, 0.06, 0.002, blue); }, box(0.08, 0.11, 0.02), 1.4 + k * 0.3, 1.11, -1.45, 0, { density: 5, points: 2, name: 'paper bag' }));
-    R.sign('GREGGS', '#00539f', '#fbb800', 0, 2.75, -3.46, 3.2, 0.55);
-    R.sign('sausage roll · steak bake · vegan sausage roll', '#fbb800', '#00539f', 0, 2.25, -3.46, 4.4, 0.3);
-    R.person(-1.6, -2.4, 0, '#00539f'); R.person(0.8, -2.4, 0, '#00539f');                    // staff
+    for (let k = 0; k < 4; k++) R.r.items.rolls.push(R.prop('sbag', b => { b.box(0, 0, 0, 0.16, 0.22, 0.04, C('#f4f1e8'), 0, C('#f4f1e8')); b.box(0, 0.02, 0.021, 0.1, 0.06, 0.002, navy); }, box(0.08, 0.11, 0.02), 1.4 + k * 0.3, 1.11, -1.45, 0, { density: 5, points: 2, name: 'paper bag' }));
+    R.sign('greggs', '#13285a', '#ffffff', 0, 2.85, -3.46, 2.4, 0.42);
+    R.person(-1.6, -2.4, 0, '#13285a'); R.person(0.8, -2.4, 0, '#13285a');                    // staff
     for (let i = 0; i < 3; i++) R.person(-1.2 + i * 0.2, -0.6 + i * 0.75, Math.PI, ['#55585e', '#7a2f2f', '#2b4f86'][i]);
   });
 
-  // ---- Ladbrokes: a wall of tellies, fixed-odds machines that pay out (rarely) when she bodyslams them
-  room('bookie', 'Ladbrokes', 9, 7, 3.2, { floor: C('#3b3f46'), kind: 'carpet', ceil: C('#e9e9e9'), wall: C('#f0eeea'), dado: C('#c8102e') }, R => {
-    const red = C('#c8102e'), dark = C('#1b1d21');
-    for (let k = 0; k < 6; k++) { R.decor(-3.1 + k * 1.24, 2.15, -3.42, 1.12, 0.66, 0.08, dark); R.decor(-3.1 + k * 1.24, 2.15, -3.37, 1.02, 0.56, 0.02, C(['#2e8b57', '#1f5fa8', '#3a7d2c', '#b8860b', '#1f5fa8', '#2e8b57'][k])); }
-    R.box(-2.6, 0.55, -2.6, 3, 1.1, 0.7, red, C('#2a2c30'));                                         // the counter
+  // ---- Ladbrokes: red and white, grey carpet, a video wall of racing and football, betting terminals, and fixed-odds machines
+  //      that pay out (rarely) when she bodyslams them
+  room('bookie', 'Ladbrokes', 9, 7, 3.2, { floor: C('#5a5e66'), kind: 'carpet', ceil: C('#e9e9e9'), wall: C('#f4f2ee'), dado: C('#e30613') }, R => {
+    const red = C('#e30613'), dark = C('#1b1d21');
+    const racing = (k) => (g, w, h) => { g.fillStyle = k % 2 ? '#3a8a3c' : '#2f6fb5'; g.fillRect(0, 0, w, h); if (k % 2) { g.fillStyle = '#d9e8d0'; g.fillRect(0, h * 0.62, w, 3); for (let i = 0; i < 6; i++) { g.fillStyle = ['#a33', '#333', '#fff', '#36c', '#ec3', '#963'][i]; g.fillRect(20 + i * 28 + Math.random() * 20, h * 0.45 + (i % 3) * 8, 14, 8); } } else { txt(g, '14:35 KEMPTON', w / 2, 16, 13, '#fff'); for (let i = 0; i < 4; i++) { txt(g, ['Bunny Hop', 'Carrot Cake', 'Ealing Comedy', 'Rae of Light'][i], 12, 40 + i * 20, 13, '#fff', 'bold', 'left'); txt(g, ['5/2', '7/1', '12/1', '100/1'][i], w - 10, 40 + i * 20, 13, '#ffd23f', 'bold', 'right'); } } };
+    for (let row = 0; row < 2; row++) for (let k = 0; k < 6; k++) { const x = -3.1 + k * 1.24, y = 1.95 + row * 0.72; R.decor(x, y, -3.42, 1.16, 0.68, 0.08, dark); R.panel(racing(k + row), x, y, -3.37, 1.06, 0.6, 0, 192); }
+    R.box(-2.6, 0.55, -2.6, 3, 1.1, 0.7, red, C('#f4f2ee'));                                         // the counter
     R.r.items.slots = [];
-    for (let k = 0; k < 3; k++) { const z = -1.8 + k * 1.3; R.box(4.05, 0.85, z, 0.6, 1.7, 0.8, dark, dark); R.decor(3.74, 1.25, z, 0.04, 0.5, 0.6, C('#f2c14e')); R.decor(3.73, 1.25, z, 0.03, 0.36, 0.48, C('#c8102e')); R.r.items.slots.push([3.5, z]); }
+    for (let k = 0; k < 3; k++) { const z = -1.8 + k * 1.3; R.box(4.05, 0.85, z, 0.6, 1.7, 0.8, dark, dark); R.decor(3.74, 1.25, z, 0.04, 0.5, 0.6, C('#f2c14e')); R.decor(3.73, 1.25, z, 0.03, 0.36, 0.48, red); R.r.items.slots.push([3.5, z]); }
+    for (let k = 0; k < 2; k++) { const z = 0.4 + k * 1.1; R.box(-4.15, 0.8, z, 0.5, 1.6, 0.6, C('#f4f2ee'), red); R.decor(-3.89, 1.2, z, 0.02, 0.45, 0.4, C('#1f3f7a')); }   // self-service terminals
     for (const z of [-0.6, 1.4]) { R.box(-0.4, 0.55, z, 1.6, 0.05, 0.5, C('#d8d2c2')); R.decor(-0.4, 0.27, z, 0.08, 0.5, 0.08, dark); }    // shelf for filling in slips
+    R.panel((g, w, h) => { g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, w, h); txt(g, 'RACING POST', w / 2, 16, 18, '#e30613'); for (let i = 0; i < 9; i++) { g.fillStyle = '#999'; g.fillRect(10, 34 + i * 12, w - 20 - (i % 3) * 30, 4); } }, -4.47, 2.2, -1.2, 0.8, 0.6, Math.PI / 2, 160);
     R.r.items.stools = [];
-    for (const [x, z] of [[-1.8, 0.4], [0.9, 0.4], [-1.2, 2.2], [1.5, 2.2]]) R.r.items.stools.push(R.prop('bstool', b => { b.cyl(0, 0.3, 0, 0.18, 0.18, 0.06, C('#c8102e'), 10); b.cyl(0, -0.33, 0, 0.03, 0.03, 0.64, dark, 6); b.cyl(0, -0.34, 0, 0.2, 0.2, 0.03, dark, 10); }, RAPIER.ColliderDesc.cylinder(0.34, 0.19), x, 0.35, z, 0, { density: 10, points: 4, name: 'stool' }));
+    for (const [x, z] of [[-1.8, 0.4], [0.9, 0.4], [-1.2, 2.2], [1.5, 2.2]]) R.r.items.stools.push(R.prop('bstool', b => { b.cyl(0, 0.3, 0, 0.18, 0.18, 0.06, red, 10); b.cyl(0, -0.33, 0, 0.03, 0.03, 0.64, dark, 6); b.cyl(0, -0.34, 0, 0.2, 0.2, 0.03, dark, 10); }, RAPIER.ColliderDesc.cylinder(0.34, 0.2), x, 0.35, z, 0, { density: 10, points: 5, name: 'stool' }));
     for (let k = 0; k < 6; k++) R.prop('slips', b => b.box(0, 0, 0, 0.1, 0.02, 0.14, C('#fdfdf7'), 0, C('#fdfdf7')), box(0.05, 0.01, 0.07), -0.9 + k * 0.2, 0.59, -0.6, k, { density: 3, points: 1, name: 'betting slips' });
-    R.sign('Ladbrokes', '#c8102e', '#ffffff', -2.6, 2.95, -3.46, 3, 0.45);
-    R.person(-2.6, -3.1, 0, '#c8102e'); R.person(3.2, -0.5, -Math.PI / 2, '#5a4a3a'); R.person(-0.3, 1.9, 0, '#2f3e46'); R.person(1.1, -0.2, 0.4, '#6b4a2e');
+    R.sign('Ladbrokes', '#e30613', '#ffffff', -2.6, 0.75, -2.24, 2.2, 0.36);
+    R.person(-2.6, -3.1, 0, '#e30613'); R.person(3.2, -0.5, -Math.PI / 2, '#5a4a3a'); R.person(-0.3, 1.9, 0, '#2f3e46'); R.person(1.1, -0.2, 0.4, '#6b4a2e');
   });
 
-  // ---- Card Factory: racks of cards, a ceiling full of helium balloons waiting to be popped
-  room('cards', 'Card Factory', 10, 7, 3.4, { floor: C('#d9d4cc'), kind: 'tile', ceil: C('#faf8f5'), wall: C('#f6eef3'), dado: C('#7a2a7c') }, R => {
-    const purple = C('#7a2a7c'), cols = ['#e84a8a', '#3fa7d6', '#f2c14e', '#59cd90', '#ee6352', '#ac80a0', '#fafafa'];
-    for (const side of [-1, 1]) { R.decor(side * 4.85, 1.3, 0, 0.2, 2.2, 5.6, C('#efe6dc')); for (let s = 0; s < 6; s++) for (let k = 0; k < 14; k++) R.decor(side * 4.72, 0.45 + s * 0.34, -2.6 + k * 0.38, 0.03, 0.24, 0.18, C(cols[(k * 3 + s + (side > 0 ? 2 : 0)) % 7])); }
-    R.box(0, 0.5, -2.9, 4, 1.0, 0.7, purple, C('#f4f1e8'));                                 // the till
+  // ---- Card Factory: bright white, raspberry signs, floor-to-ceiling card racks, gift tables, helium balloons on the
+  //      ceiling waiting to be popped, and the big balloon bunch by the till
+  room('cards', 'Card Factory', 10, 7, 3.4, { floor: C('#e4e2de'), kind: 'tile', ceil: C('#faf8f5'), wall: C('#fbfafa'), dado: C('#d2004f') }, R => {
+    const rasp = C('#d2004f'), cols = ['#e84a8a', '#3fa7d6', '#f2c14e', '#59cd90', '#ee6352', '#ac80a0', '#fafafa'];
+    for (const side of [-1, 1]) { R.decor(side * 4.85, 1.45, 0, 0.2, 2.6, 5.6, C('#f4f2f0')); for (let s = 0; s < 8; s++) for (let k = 0; k < 14; k++) R.decor(side * 4.72, 0.35 + s * 0.31, -2.6 + k * 0.38, 0.03, 0.22, 0.17, C(cols[(k * 3 + s + (side > 0 ? 2 : 0)) % 7])); }
+    [['Birthday', -4.88, -1.4, 1], ['Mum', -4.88, 1.4, 1], ['Wedding', 4.88, -1.4, -1], ['Age 30', 4.88, 1.4, -1]].forEach(([t, x, z, s]) => R.panel((g, w, h) => { g.fillStyle = '#d2004f'; g.fillRect(0, 0, w, h); txt(g, t, w / 2, h / 2, h * 0.6, '#fff'); }, x + s * 0.12, 2.95, z, 1.4, 0.3, s * Math.PI / 2, 192));
+    R.box(0, 0.5, -2.9, 4, 1.0, 0.7, rasp, C('#f4f1e8'));                                 // the till
+    R.box(-1, 0.4, 0.9, 1.8, 0.8, 0.9, C('#f4f2f0'), C('#f4f2f0')); R.shadow(-1, 0.9, 2.3, 1.4);      // gift table: bags, candles, a teddy
+    for (let k = 0; k < 6; k++) R.decor(-1.6 + k * 0.24, 0.95, 0.75 + (k % 2) * 0.3, 0.2, 0.28, 0.08, C(cols[k]));
+    R.decor(-0.3, 0.95, 1.1, 0.25, 0.3, 0.2, C('#b07a4a'));
     R.r.items.spinners = [];
-    for (const [x, z] of [[-2.2, -0.6], [0.4, 0.2], [2.4, -0.8], [-1, 1.7]]) R.r.items.spinners.push(R.prop('spinner', b => { b.box(0, 0, 0, 0.7, 1.7, 0.7, C('#e9e1d6')); for (let s = 0; s < 4; s++) for (const [dx, dz, w, d] of [[0.36, 0, 0.02, 0.6], [-0.36, 0, 0.02, 0.6], [0, 0.36, 0.6, 0.02], [0, -0.36, 0.6, 0.02]]) b.box(dx, -0.6 + s * 0.4, dz, w, 0.28, d, C(cols[(s + Math.round(dx * 9 + dz * 5) + 9) % 7])); }, box(0.36, 0.85, 0.36), x, 0.86, z, 0.4, { density: 6, points: 10, name: 'card stand' }));
+    for (const [x, z] of [[-2.2, -0.6], [0.6, -0.3], [2.4, -0.8], [2.0, 1.7]]) R.r.items.spinners.push(R.prop('spinner', b => { b.box(0, 0, 0, 0.7, 1.7, 0.7, C('#ece7e1')); for (let s = 0; s < 4; s++) for (const [dx, dz, w, d] of [[0.36, 0, 0.02, 0.6], [-0.36, 0, 0.02, 0.6], [0, 0.36, 0.6, 0.02], [0, -0.36, 0.6, 0.02]]) b.box(dx, -0.6 + s * 0.4, dz, w, 0.25, d, C(cols[(s + Math.round(dx * 10) + Math.round(dz * 7)) % 7 < 0 ? 0 : (s + Math.round(dx * 10) + Math.round(dz * 7) + 14) % 7])); }, box(0.35, 0.85, 0.35), x, 0.86, z, 0.3, { density: 6, points: 10, name: 'card spinner' }));
     R.r.items.balloons = [];
     for (let k = 0; k < 14; k++) {
       const c = C(cols[k % 6]), x = -3.6 + (k % 7) * 1.2 + (k > 6 ? 0.5 : 0), z = -1.8 + Math.floor(k / 7) * 2.2;
       const bl = R.prop('balloon' + (k % 6), b => { b.blob(0, 0, 0, 0.26, 0.31, 0.26, c, 10, 7); b.box(0, -0.7, 0, 0.006, 0.8, 0.006, C('#dddddd')); }, RAPIER.ColliderDesc.ball(0.28), x, 3.0, z, 0, { density: 0.4, restitution: 0.6, points: 2, name: 'balloon' });
       bl.body.setGravityScale(-0.25, true); bl.body.setLinearDamping(1.2); bl.body.setAngularDamping(2); R.r.items.balloons.push(bl);
     }
-    R.sign('cardfactory', '#7a2a7c', '#ffffff', 0, 2.75, -3.46, 3.4, 0.5);
-    R.sign('BALLOONS · CARDS · GIFTS', '#e84a8a', '#ffffff', 0, 2.25, -3.46, 3.4, 0.3);
-    R.person(0.6, -3.5, 0, '#7a2a7c'); R.person(-3.6, 0.9, -Math.PI / 2, '#3d6b52'); R.person(2.9, 1.6, 2.6, '#8a5a3a');
+    // the big bunch of foil balloons by the till
+    { const b = new Builder(), gold = C('#e8c24a'), silver = C('#d8dde2'); const [x, z] = R.r.P(2.6, -2.7);
+      b.box(0, 0.08, 0, 0.25, 0.16, 0.25, C('#e84a8a'));
+      for (let k = 0; k < 7; k++) { const a = k * 0.9, r = 0.25 + (k % 3) * 0.12, hx = Math.cos(a) * r, hz = Math.sin(a) * r, hy = 2.1 + (k % 3) * 0.28; b.box(hx / 2, (hy + 0.15) / 2, hz / 2, 0.006, hy, 0.006, C('#dddddd'), a); b.blob(hx, hy, hz, 0.22, 0.24, 0.07, k % 3 === 0 ? gold : k % 3 === 1 ? silver : C(cols[k % 6]), 10, 6); }
+      b.box(-0.2, 2.75, 0, 0.32, 0.45, 0.07, gold); b.box(0.2, 2.75, 0, 0.32, 0.45, 0.07, gold);       // a big "30"
+      const m = b.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.6, roughness: 0.25 })); m.position.set(x, 0, z); m.rotation.y = R.r.rot; scene.add(m);
+      R.r.items.bunch = { m, x: 2.6, z: -2.7, cool: 0 }; }
+    R.sign('cardfactory ♥', '#d2004f', '#ffffff', 0, 2.75, -3.46, 3.4, 0.5);
+    R.sign('cards · balloons · gifts · party', '#fbfafa', '#d2004f', 0, 2.25, -3.46, 3.4, 0.3);
+    R.person(0.6, -3.5, 0, '#d2004f'); R.person(-3.6, 0.9, -Math.PI / 2, '#3d6b52'); R.person(2.9, 1.6, 2.6, '#8a5a3a');
+  });
+
+  // ---- McDonald's: dark grey floor and charcoal walls with wood panels, a green accent wall, a bank of order kiosks,
+  //      a counter under the menu screens, booths, a tower of trays and, of course, the ice cream machine
+  room('mcd', "McDonald's", 13, 9, 3.6, { floor: C('#55575c'), kind: 'tile', ceil: C('#2a2a2c'), ceilKind: 'slats', wall: C('#38383b'), dado: C('#8a6a48') }, R => {
+    const red = C('#da291c'), yellow = C('#ffc72c'), green = C('#264f36'), char = C('#2b2b2b'), woodv = C('#9a774f');
+    R.box(-0.5, 0.55, -2.8, 7, 1.1, 0.8, woodv, C('#3a3a3c'));                                        // the counter
+    R.box(0, 0.5, -4.15, 12.4, 1.0, 0.6, C('#c9ccd0'), C('#e2e4e6'));                                 // back counter: fryers, drinks, the machine
+    for (let k = 0; k < 3; k++) R.decor(-4.6 + k * 0.7, 1.2, -4.15, 0.6, 0.4, 0.5, steel);
+    for (let k = 0; k < 6; k++) R.cyl(-1.8 + k * 0.25, 1.0, -4.1, 0.05, 0.05, 0.25, C(['#c0392b', '#2f2f2f', '#f2c14e', '#e8e8e8', '#3c9a5f', '#2f6fb5'][k]), 8);      // drinks fountain
+    // menu screens over the counter
+    const menu = (items) => (g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); items.forEach(([t, pr], i) => { g.fillStyle = ['#da291c', '#ffc72c', '#264f36'][i % 3]; g.fillRect(10, 12 + i * (h - 20) / items.length, 6, (h - 20) / items.length - 8); txt(g, t, 26, 12 + (i + 0.4) * (h - 20) / items.length, 20, '#fff', 'bold', 'left'); txt(g, pr, w - 12, 12 + (i + 0.4) * (h - 20) / items.length, 20, '#ffc72c', 'bold', 'right'); }); };
+    [[['Big Mac', '£5.29'], ['Quarter Pounder', '£5.19'], ['McNuggets x9', '£5.49']], [['Fries', '£1.99'], ['McFlurry', '£2.29'], ['Milkshake', '£2.29']], [['Wrap of the Day', '£3.79'], ['Coffee', '£1.49'], ['Rae Meal', '£0.00']]].forEach((it, k) => { R.decor(-2.6 + k * 2.1, 2.55, -4.42, 2.0, 1.1, 0.06, char); R.panel(menu(it), -2.6 + k * 2.1, 2.55, -4.38, 1.9, 1.0, 0, 256); });
+    R.panel((g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); txt(g, 'PREPARING', w * 0.25, 16, 16, '#ffc72c'); txt(g, 'READY', w * 0.75, 16, 16, '#3c9a5f'); ['127', '131', '138'].forEach((n, i) => txt(g, n, w * 0.25, 46 + i * 24, 20, '#fff')); ['122', '124'].forEach((n, i) => txt(g, n, w * 0.75, 46 + i * 24, 20, '#fff')); }, 4.2, 2.5, -4.42, 1.4, 0.8, 0, 192);
+    // the ice cream machine (out of order, obviously)
+    R.box(4.6, 1.45, -4.1, 0.7, 0.9, 0.55, C('#c9ccd0'), C('#d8dadc')); R.decor(4.6, 1.55, -3.82, 0.5, 0.18, 0.02, C('#3a3a3c'));
+    R.panel((g, w, h) => { g.fillStyle = '#fff8d8'; g.fillRect(0, 0, w, h); txt(g, 'SORRY!', w / 2, h * 0.3, 22, '#da291c'); txt(g, 'machine out of order', w / 2, h * 0.68, 14, '#222', 'normal'); }, 4.6, 1.2, -3.81, 0.5, 0.22, 0, 160);
+    R.r.items.icecream = { x: 4.6, z: -3.6, hits: 0, cool: 0 };
+    // order kiosks along the left wall
+    R.r.items.kiosks = [];
+    for (let k = 0; k < 4; k++) { const z = -1.6 + k * 1.15; R.box(-6.0, 0.95, z, 0.35, 1.9, 0.7, C('#e8e8e8'), yellow); R.decor(-5.81, 1.35, z, 0.02, 0.85, 0.5, C('#202833')); R.decor(-5.8, 1.62, z, 0.02, 0.12, 0.42, red); R.r.items.kiosks.push([-5.6, z]); }
+    // booths along the right wall, green upholstery
+    for (let k = 0; k < 3; k++) { const z = -1.4 + k * 1.75; R.box(5.4, 0.38, z, 0.9, 0.05, 0.7, woodv, woodv); R.decor(5.4, 0.18, z, 0.08, 0.36, 0.08, char); R.shadow(5.4, z, 1.3);
+      for (const o of [-0.62, 0.62]) { R.box(5.6, 0.22, z + o, 1.2, 0.44, 0.4, green, C('#2f6b47')); R.decor(5.6, 0.7, z + o + Math.sign(o) * 0.18, 1.2, 0.55, 0.1, green); } }
+    R.panel((g, w, h) => { g.fillStyle = '#264f36'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9e8d0'; g.lineWidth = 3; g.strokeRect(50, 40, 70, 30); g.beginPath(); g.arc(85, 40, 35, Math.PI, 0); g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(170 + i * 10, 40); g.lineTo(165 + i * 12, 105); g.stroke(); } g.strokeRect(160, 70, 70, 50); g.beginPath(); g.arc(320, 75, 30, 0, 7); g.stroke(); g.beginPath(); g.moveTo(320, 45); g.lineTo(330, 20); g.stroke(); txt(g, 'made for sharing (not with rabbits)', w / 2, h - 20, 16, '#d9e8d0', 'italic'); }, 6.47, 2.2, 0.4, 4.2, 1.4, -Math.PI / 2, 384);
+    for (let k = 0; k < 4; k++) R.pendant(-1.5 + k * 2.2, 0.8, C('#ffc72c'), 0.9, 0.16);
+    // the tray tower, and stuff on the counter
+    R.r.items.trays = [];
+    for (let k = 0; k < 10; k++) R.r.items.trays.push(R.prop('tray', b => b.box(0, 0, 0, 0.44, 0.02, 0.32, C('#8a6a48')), box(0.22, 0.012, 0.16), 2.4, 1.13 + k * 0.026, -2.75, 0, { density: 8, points: 2, name: 'tray' }));
+    for (let k = 0; k < 4; k++) R.prop('fries', b => { b.box(0, 0, 0, 0.1, 0.12, 0.05, red); for (let i = 0; i < 5; i++) b.box(-0.03 + i * 0.015, 0.08, 0, 0.008, 0.06, 0.008, yellow); }, box(0.05, 0.06, 0.025), -2.8 + k * 0.5, 1.17, -2.7, k, { density: 4, points: 2, name: 'fries' });
+    for (let k = 0; k < 3; k++) R.prop('mcdcup', b => { b.cyl(0, -0.08, 0, 0.045, 0.06, 0.16, C('#f4f4f2'), 8); b.cyl(0, -0.03, 0, 0.055, 0.058, 0.05, red, 8, false); }, RAPIER.ColliderDesc.cylinder(0.08, 0.06), -0.6 + k * 0.4, 1.19, -2.65, 0, { density: 5, points: 2, name: 'drink' });
+    R.prop('kidsmeal', b => { b.box(0, 0, 0, 0.2, 0.15, 0.12, red); b.box(0, 0.1, 0, 0.12, 0.05, 0.02, yellow); }, box(0.1, 0.1, 0.06), 1.2, 1.2, -2.7, 0, { density: 4, points: 3, name: 'kids\' meal' });
+    R.sign("McDonald's", '#da291c', '#ffc72c', 0, 3.2, -4.42, 2.8, 0.45);
+    if (Math.abs(R.r.dx + 6) > 1.6) R.plant(-6.0, 3.6, 1.1);
+    R.person(-1.6, -3.4, 0, '#2b2b2b'); R.person(0.8, -3.4, 0, '#2b2b2b');                 // staff
+    R.person(-5.2, -1.6, -Math.PI / 2, '#c0392b'); R.person(-5.2, 0.7, -Math.PI / 2, '#3d6b52');      // at the kiosks
+    R.person(0.3, -1.8, Math.PI, '#14213d'); R.person(4.6, 0.35, Math.PI / 2, '#7a2f6b');
   });
 
   // cheap ambient occlusion: walls and fittings darken towards the floor
@@ -366,7 +498,7 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       for (const sl of it.slots) if (Math.hypot(lx - sl[0], lz - sl[1]) < 0.9 && (flying || v > 4) && time - (it.played || -9) > 3) {
         it.played = time; it.spins = (it.spins || 0) + 1; sfx('beep');
         if (it.spins % 3 === 0) {
-          sfx('ding'); setTimeout(() => sfx('ding'), 150); setTimeout(() => sfx('cheer'), 300); toast('JACKPOT!'); fx.burst('coin', v2.set(...r.P(sl[0], sl[1]).flatMap((c, i) => i ? [1.4, c] : [c])), 20); fx.burst('confetti', v2, 30); complete('jackpot'); life.score(50, 'jackpot'); say(r, 'She\'s won AGAIN?!', 0);
+          sfx('ding'); setTimeout(() => sfx('ding'), 150); setTimeout(() => sfx('cheer'), 300); toast('JACKPOT!'); fx.burst('coin', v2.set(...r.P(sl[0], sl[1]).flatMap((c, i) => i ? [1.4, c] : [c])), 20); fx.burst('confetti', v2, 30); complete('jackpot'); give('lucky'); secret('lucky'); life.score(50, 'jackpot'); say(r, 'She\'s won AGAIN?!', 0);
           const [mx, mz] = r.P(sl[0] - 0.4, sl[1]);
           for (let k = 0; k < 18; k++) { const c = life.addProp('coin', b => b.cyl(0, -0.01, 0, 0.05, 0.05, 0.02, C('#e8c24a'), 10), RAPIER.ColliderDesc.cylinder(0.01, 0.05), mx, -mz, 1.0 + k * 0.03, k, { density: 20, restitution: 0.4, points: 1, name: 'coin' }); c.body.wakeUp(); c.body.setLinvel({ x: (Math.random() - 0.5) * 3 - Math.cos(r.rot) * 2, y: 2 + Math.random() * 2, z: (Math.random() - 0.5) * 3 + Math.sin(r.rot) * 2 }, true); }
         } else { toast(['Nothing.', 'So close!', 'Two cherries…'][it.spins % 3]); say(r, 'Machine\'s rigged, love.', 4); }
@@ -382,6 +514,54 @@ export function createInside({ scene, RAPIER, physics, world, life, player, toas
       const tc = it.cases.filter(tipped), down = tc.length;
       if (down > (it.down || 0)) { fx.thump(tc[down - 1].body.translation(), 1); fx.shake(0.2); it.down = down; sfx('thud', 1); say(r, ['Shhh!', 'This is a BOOKSHOP.', 'Some of us are reading!'][down % 3], 1.5); if (down >= 5 && !it.done) { it.done = true; complete('domino'); toast('DOMINO!'); life.score(40, 'bookcases'); } }
     }
+    // ---- secrets and power-ups in the shops
+    if (it.taps && time - (it.tapT ?? -60) > 40 && Math.abs(lx) < 2.8 && ((lz < -3.0 && lz > -3.9) || (p.y > 1.0 && Math.abs(lz + 2.5) < 0.5))) {
+      it.tapT = time; sfx('pop'); fx.burst('beer', p, 14); give('tipsy'); secret('pint'); life.score(20, 'cheeky half'); say(r, ['Oi! That\'s not self-service!', 'Is that rabbit pulling a pint?', 'She\'s barred. Again.'][Math.floor(time) % 3], 0);
+    }
+    if (it.dart && flying && Math.hypot(lx - it.dart[0], lz - it.dart[1]) < 0.9 && Math.abs(p.y - 2.1) < 0.75 && time - (it.dartT ?? -9) > 5) {
+      it.dartT = time; sfx('thud'); sfx('cheer'); toast('ONE HUNDRED AND EIGHTYYYY!'); say(r, 'ONE HUNDRED AND EIGHTY!', 0); life.score(60, '180'); secret('180'); fx.burst('confetti', p, 30);
+    }
+    if (it.cage && !it.cage.out && Math.hypot(lx - it.cage.x, lz - it.cage.z) < 1.0 && (flying || v > 3)) {
+      const c = it.cage; c.out = true; c.m.visible = false; sfx('boing'); sfx('clatter'); fx.shake(0.2);
+      const cols = ['#d8433b', '#2f6fb5', '#e6b831', '#3c9a5f', '#f08a2c', '#8a4fb5'];
+      for (let k = 0; k < 30; k++) { const [x, z] = r.P(c.x + (Math.random() - 0.5) * 0.6, c.z + (Math.random() - 0.5) * 0.6); const b = life.addProp('bball' + (k % 6), q => q.blob(0, 0, 0, 0.09, 0.09, 0.09, C(cols[k % 6]), 7, 4), RAPIER.ColliderDesc.ball(0.09), x, -z, 0.3 + (k % 5) * 0.18, 0, { density: 3, restitution: 0.95, friction: 0.3, points: 1, name: 'bouncy ball' }); b.scored = true; b.body.wakeUp(); b.body.setLinvel({ x: (Math.random() - 0.5) * 9, y: 3 + Math.random() * 6, z: (Math.random() - 0.5) * 9 }, true); }
+      give('bouncy'); secret('bouncyballs'); toast('BOUNCY BALL BONANZA'); say(r, 'Aisle four, there are balls EVERYWHERE!', 0); life.score(40, 'bouncy balls');
+    }
+    if (it.spell) {
+      const s = it.spell; s.m.position.y = 0.75 + Math.sin(time * 2) * 0.03;
+      if (s.m.visible) { if (Math.random() < dt * 6) fx.burst('spark', s.m.position, 1, null, 0.2);
+        if (player.pos.distanceTo(s.m.position) < 0.9) { s.m.visible = false; s.t = time; sfx('chime'); fx.burst('spark', s.m.position, 30, null, 0.8); give('spell'); secret('spellbook'); say(r, 'That book is NOT for sale!', 0); } }
+      else if (time - s.t > 45) s.m.visible = true;
+    }
+    if (it.espresso && time - (it.espresso.t ?? -60) > 40 && Math.hypot(lx - it.espresso.x, lz - it.espresso.z) < 0.85) {
+      it.espresso.t = time; sfx('beep'); fx.burst('smoke', p, 8, null, 0.5); give('wired'); secret('espresso'); life.score(20, 'espresso'); say(r, ['She\'s drinking straight from the machine!', 'That\'s a quadruple shot!', 'Somebody stop her.'][Math.floor(time) % 3], 0);
+    }
+    if (it.steak) {
+      const s = it.steak; s.m.rotation.y += dt;
+      if (s.m.visible && player.pos.distanceTo(s.m.position) < 0.75) { s.m.visible = false; s.t = time; sfx('ding'); give('giant'); secret('steakbake'); life.score(25, 'steak bake'); say(r, 'That was the LAST steak bake!', 0); }
+      else if (!s.m.visible && time - s.t > 45) s.m.visible = true;
+    }
+    if (it.bunch) {
+      const b = it.bunch; b.m.rotation.z = Math.sin(time * 1.3) * 0.03;
+      if (b.m.visible && Math.hypot(lx - b.x, lz - b.z) < 0.75) { b.m.visible = false; b.t = time; sfx('pop'); give('floaty'); secret('helium'); say(r, 'Those are £4.99 EACH!', 0); }
+      else if (!b.m.visible && time - b.t > 40) b.m.visible = true;
+    }
+    if (it.icecream) {
+      const m = it.icecream;
+      if (Math.hypot(lx - m.x, lz - m.z) < 0.95 && (flying || v > 2.5) && time - (m.t ?? -9) > 1.2) {
+        m.t = time; m.hits++; sfx('clatter'); fx.shake(0.15);
+        if (m.hits % 3) toast(['', 'Still broken.', 'Engineer\'s coming Tuesday.'][m.hits % 3]);
+        else {
+          toast('🍦 IT WORKS?!'); sfx('ding'); sfx('cheer'); give('sugar'); secret('mcflurry'); life.score(40, 'McFlurry'); say(r, 'It... it WORKS?! Nobody move!', 0);
+          const [x, z] = r.P(m.x, m.z + 0.4); const f = life.addProp('mcflurry', q => { q.cyl(0, -0.08, 0, 0.05, 0.06, 0.14, C('#f4f4f2'), 8); q.blob(0, 0.08, 0, 0.06, 0.05, 0.06, C('#fff9ee'), 8, 4); q.box(0, 0.12, 0, 0.01, 0.1, 0.01, C('#c0c4c8')); }, RAPIER.ColliderDesc.cylinder(0.08, 0.06), x, -z, 1.4, 0, { density: 5, points: 5, name: 'McFlurry' }); f.body.wakeUp();
+        }
+      }
+    }
+    if (it.kiosks) for (const k of it.kiosks) if (Math.hypot(lx - k[0], lz - k[1]) < 0.6 && time - (it.kioskT ?? -9) > 4) {
+      it.kioskT = time; sfx('beep'); life.score(5, 'kiosk');
+      toast(['Would you like to go large?', 'Your order: 1x carrot. Item unavailable.', 'Please take your receipt (you are a rabbit)', 'Order 139. Please stand by the screen and stare.'][Math.floor(time) % 4]);
+    }
+    if (it.trays && !it.traysDone && it.trays.filter(t => moved(t, 0.4)).length >= 6) { it.traysDone = true; complete('mcd'); toast('TRAY AVALANCHE'); sfx('clatter'); say(r, 'I\'m on minimum wage for this!', 0); life.score(30, 'trays'); }
   };
   api.inside = () => !!here;
   api.room = () => here;
