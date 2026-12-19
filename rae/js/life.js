@@ -49,6 +49,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
     const q = mesh.quaternion;
     const body = physics.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, h, -y).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
     physics.createCollider(desc.setDensity(o.density ?? 40).setRestitution(o.restitution ?? 0.25).setFriction(o.friction ?? 0.7), body);
+    body.setAngularDamping(o.angularDamping ?? 0.35);      // so round things (cans, cups) stop rolling and go to sleep
     body.sleep();
     const prop = { mesh, body, points: o.points ?? 10, scored: false, name: o.name };
     life.props.push(prop);
@@ -402,7 +403,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
   const junctions = [];
   for (const sg of data.signals) { let j = junctions.find(q => Math.hypot(q.x - sg[0], q.y - sg[1]) < 30); if (!j) junctions.push(j = { x: sg[0], y: sg[1], pts: [], fams: new Set(), phase: junctions.length * 5, lamps: [] }); j.pts.push(sg); }
   {
-    const o2 = {}, lampGeo = new THREE.BoxGeometry(0.27, 0.27, 0.4);
+    const o2 = {}, lampGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.27, 12).rotateX(Math.PI / 2);      // a lens showing through both faces of the head (models.trafficLight)
     for (const [name, pts] of usable) {
       const acc = pathLen(pts), len = acc[acc.length - 1], fam = name === 'ew' || name === 'we' ? 0 : 1, list = [];
       for (const j of junctions) {
@@ -415,7 +416,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
     for (const j of junctions) {
       j.f0 = j.fams.has(0) ? 0 : 1;
       if (!j.fams.size) continue;
-      for (const p of j.pts) { const l = new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff3b30 })); l.position.set(p[0], 3.9, -p[1]); scene.add(l); j.lamps.push(l); }
+      for (const p of j.pts) { const l = new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff3b30 })); l.position.set(p[0], 4.05, -p[1]); l.rotation.y = (world.signalYaw && world.signalYaw.get(p[0] + ',' + p[1])) || 0; scene.add(l); j.lamps.push(l); }
     }
   }
   const isGreen = (j, fam) => { const t = (time + j.phase) % 20; return j.fams.size > 1 ? (fam === 0 ? t > 1 && t < 9 : t > 11 && t < 19) : t > 5; };
@@ -546,10 +547,10 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
       if (!p.scored && time > 4) { const v = p.body.linvel(); if (v.x * v.x + v.y * v.y + v.z * v.z > 2.2) { p.scored = true; life.chaos += p.points; if (life.onChaos) life.onChaos(life.chaos, p.name); emit('prop', p); } }
       if (t.y < TRENCH - 20) p.body.sleep();
     }
-    if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = !p.hidden && Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
+    if (tick % 20 === 0) for (const p of life.props) { const dx = p.mesh.position.x - px, dy = -p.mesh.position.z - py; p.mesh.visible = !p.hidden && dx * dx + dy * dy < 6400; }      // 80 m: past that a prop is a few pixels in the haze
 
     // traffic: follow the route, queue, obey the lights, pull in at stops, brake for Rae if there is time, swerve or hit her if not
-    for (const j of junctions) { const g0 = isGreen(j, j.f0); for (const l of j.lamps) { l.material.color.setHex(g0 ? 0x35e06a : 0xff3b30); l.position.y = g0 ? 3.3 : 3.9; } }
+    for (const j of junctions) { const g0 = isGreen(j, j.f0); for (const l of j.lamps) { l.material.color.setHex(g0 ? 0x35e06a : 0xff3b30); l.position.y = g0 ? 3.45 : 4.05; } }
     let heldCount = 0;
     const raeLow = player.pos.y < 1.7 && player.mode !== 'held';
     for (const v of life.vehicles) {
@@ -661,7 +662,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
     let pi = 0;
     for (const p of life.people) {
       pi++;
-      const dxp = p.x - px, dyp = p.y - py, far = Math.abs(dxp) > 110 || Math.abs(dyp) > 110;
+      const dxp = p.x - px, dyp = p.y - py, far = dxp * dxp + dyp * dyp > 9025;      // 95 m
       p.g.visible = !far && !p.hidden;
       if (p.hidden) continue;
       if (p.state === 'down') {

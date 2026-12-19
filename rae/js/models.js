@@ -119,7 +119,7 @@ export function trafficLight(b, h = 3.2) {
     for (const x of [-0.25, 0.25]) b.box(x * 0.98, hy, s * 0.124, 0.035, 1.15, 0.004, K.white);
     [['#e23b2e', 0.3], ['#e8a531', 0], ['#3fb950', -0.3]].forEach(([c, y]) => {
       b.geo(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 14), C(c).multiplyScalar(0.55), 0, hy + y, s * 0.12, Math.PI / 2, 0, 0);
-      b.geo(new THREE.CylinderGeometry(0.105, 0.105, 0.14, 12, 1, true, -Math.PI / 2, Math.PI), C('#111'), 0, hy + y + 0.0, s * 0.19, Math.PI / 2 * s, 0, 0);
+      b.geo(new THREE.CylinderGeometry(0.105, 0.105, 0.14, 12, 1, true, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI), C('#111'), 0, hy + y, s * 0.19, Math.PI / 2 * s, 0, 0);      // visor over the top half
     });
   }
   b.rbox(0, 1.15, 0.085, 0.14, 0.24, 0.09, 0.02, C('#d9d9d6')); b.rbox(0, 1.13, 0.132, 0.06, 0.06, 0.01, 0.01, C('#333'));      // push button

@@ -437,7 +437,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
   const DETAIL = { paving: ['paving', 2.4], road: ['asphalt', 4], grass: ['grass', 6], roof: ['asphalt', 2.6] };      // img/floor_<name>.jpg, metres per repeat
   const detailTex = n => { if (!texCache['floor' + n]) { const t = texCache['floor' + n] = loader.load(`img/floor_${n}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } return texCache['floor' + n]; };
   const flatMat = (off = 0, detail = null) => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off * 2 });
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: off !== 0, polygonOffsetFactor: off, polygonOffsetUnits: off * 2 });      // matte anyway, and much cheaper per pixel than Standard
     if (detail) {
       m.onBeforeCompile = sh => {
         sh.uniforms.uDet = { value: detailTex(DETAIL[detail][0]) }; sh.uniforms.uDetS = { value: 1 / DETAIL[detail][1] };
@@ -1092,7 +1092,8 @@ export function buildEaling(scene, RAPIER, physics, data) {
   for (const p of data.bollards) { decor.place(p[0], 0, -p[1]); Mdl.bollard(decor); decor.unplace(); collide.cyl(p[0], 0, -p[1], 0.1, 0.1, 1, white, 6); obstacle(p[0], p[1], 0.1); }
   for (const s of data.signals) {   // traffic lights, their heads facing along the nearest road
     const r = nearRoad(s[0], s[1]);
-    decor.place(s[0], 0, -s[1], Math.atan2(r.dx, -r.dy)); Mdl.trafficLight(decor); decor.unplace();
+    const ry = Math.atan2(r.dx, -r.dy); (world.signalYaw = world.signalYaw || new Map()).set(s[0] + ',' + s[1], ry);
+    decor.place(s[0], 0, -s[1], ry); Mdl.trafficLight(decor); decor.unplace();
     collide.cyl(s[0], 0, -s[1], 0.08, 0.08, 3.3, white, 6); obstacle(s[0], s[1], 0.08);
   }
   // red K6 phone boxes where the map has public phones (one per spot)
