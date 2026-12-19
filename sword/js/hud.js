@@ -57,7 +57,7 @@ export function createHud() {
     $('list').style.display = 'flex';
   };
   hud.gameOver = G => {
-    $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> toys in half.<br><span>${(G.owned.map(id => ITEM[id].icon).join(' ')) || ''}</span>`;
+    $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> frogs in half.<br><span>${(G.owned.map(id => ITEM[id].icon).join(' ')) || ''}</span>`;
     setTimeout(() => { $('over').style.display = 'flex'; }, 900);
   };
   return hud;

@@ -1,11 +1,14 @@
 // What the items look like on Rae, and the sword itself.
 import * as THREE from 'three';
+import { HEAD, BODY } from './rae.js';
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
 
 // Head bone sits at the neck (0, 0.72, -0.02) in model space; torso bone at the hips (0, 0.36, -0.03).
-const HEAD_TOP = 0.3, FACE_Z = 0.2, EYE_Y = 0.19;
+// Outfit positions are written for a head about 0.17 across and are fitted onto Rae's real head (and
+// torso) by the two groups made in applyLooks.
+const HEAD_TOP = 0.335, FACE_Z = 0.2, EYE_Y = 0.125;
 
 const HATS = {
   crown() {
@@ -44,7 +47,12 @@ const HATS = {
 export function applyLooks(rae, owned, S) {
   for (const p of rae.props || []) p.parent.remove(p);
   rae.props = []; rae.spinners = [];
-  const add = (parent, obj) => { parent.add(obj); rae.props.push(obj); return obj; };
+  const headG = new THREE.Group(), bodyG = new THREE.Group();
+  headG.scale.setScalar(HEAD.r / 0.18); headG.position.set(0, HEAD.top - HEAD_TOP * HEAD.r / 0.18, 0);
+  bodyG.scale.setScalar(1.2); bodyG.position.set(0, BODY.chestY - 0.27 * 1.2, 0);
+  rae.head.add(headG); rae.torso.add(bodyG);
+  rae.props.push(headG, bodyG);
+  const add = (parent, obj) => { parent = parent === rae.head ? headG : parent === rae.torso ? bodyG : parent; parent.add(obj); if (parent !== headG && parent !== bodyG) rae.props.push(obj); return obj; };
   const has = id => owned.includes(id);
 
   let hatY = HEAD_TOP;
@@ -59,8 +67,8 @@ export function applyLooks(rae, owned, S) {
     g.position.set(0, EYE_Y, FACE_Z); add(rae.head, g);
   }
   if (has('fangs')) {
-    for (const sx of [-1, 1]) { const f = mesh(new THREE.ConeGeometry(0.014, 0.05, 6), M(0xffffff), sx * 0.03, 0.065, FACE_Z - 0.01); f.rotation.x = Math.PI; add(rae.head, f); }
-    const cape = mesh(new THREE.BoxGeometry(0.42, 0.5, 0.015), M(0xc2243b), 0, 0.12, -0.17); cape.rotation.x = 0.25; add(rae.torso, cape);
+    for (const sx of [-1, 1]) { const f = mesh(new THREE.ConeGeometry(0.014, 0.05, 6), M(0xffffff), sx * 0.03, 0.085, FACE_Z - 0.01); f.rotation.x = Math.PI; add(rae.head, f); }
+    const cape = mesh(new THREE.BoxGeometry(0.42, 0.4, 0.015), M(0xc2243b), 0, 0.2, -0.17); cape.rotation.x = 0.2; add(rae.torso, cape);
   }
   if (has('daisy')) {
     const g = new THREE.Group();
@@ -78,8 +86,8 @@ export function applyLooks(rae, owned, S) {
   if (has('bell')) add(rae.torso, mesh(new THREE.SphereGeometry(0.04, 10, 8), M(0xffd23f, { metalness: 0.6, roughness: 0.3 }), 0, 0.34, 0.17));
   if (has('collar')) {
     const g = new THREE.Group(), sp = M(0xdfe6ee, { metalness: 0.6, roughness: 0.3 });
-    g.add(mesh(new THREE.TorusGeometry(0.13, 0.02, 6, 16), M(0x2b2b33)).rotateX(Math.PI / 2));
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const c = mesh(new THREE.ConeGeometry(0.022, 0.08, 6), sp, Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16); c.rotation.set(Math.PI / 2, 0, 0); c.lookAt(Math.cos(a) * 2, 0, Math.sin(a) * 2); c.rotateX(Math.PI / 2); g.add(c); }
+    g.add(mesh(new THREE.TorusGeometry(0.165, 0.02, 6, 16), M(0x2b2b33)).rotateX(Math.PI / 2));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const c = mesh(new THREE.ConeGeometry(0.022, 0.08, 6), sp, Math.cos(a) * 0.19, 0, Math.sin(a) * 0.19); c.rotation.set(Math.PI / 2, 0, 0); c.lookAt(Math.cos(a) * 2, 0, Math.sin(a) * 2); c.rotateX(Math.PI / 2); g.add(c); }
     g.position.set(0, 0.36, 0.01); add(rae.torso, g);
   }
   if (has('shoes')) for (const l of rae.limbs) if (l.kind === 'leg') {

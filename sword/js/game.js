@@ -13,9 +13,10 @@ function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   return Math.hypot(px - ax - dx * t, pz - az - dz * t);
 }
-const STUFFING = [0xfff3d6, 0xffffff, 0xffe9c2];
+const STUFFING = [0xfff3d6, 0xffffff, 0xffe9c2];   // Rae is a soft toy
+const FLESH = [0xff8fa8, 0xff6f91, 0xffc2cf, 0xe8507a];   // frogs are not
 const CONFETTI = [0xff5a7a, 0xffd23f, 0x5fd6c9, 0x7fb4ff, 0xb58cff];
-const BASE_SCALE = 1.3;
+const BASE_SCALE = 1.05;
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 
 export class Game {
@@ -118,7 +119,7 @@ export class Game {
     };
     carrier(rae, S.size, 1, 1, 0);
     if (S.baby) {
-      this.babyRae = this.babyRae || new Rae(Rae.src, 0.58);
+      this.babyRae = this.babyRae || new Rae(Rae.src, 0.47);
       this.babyRae.setCentreHeight(0);
       const full = S.syn.royal;
       this.scene.add(this.babyRae.group);
@@ -222,7 +223,7 @@ export class Game {
     let crit = false;
     if (o.proc && Math.random() < S.crit) { amt *= S.critMult; crit = true; }
     e.hp -= amt; e.flash = 0.1; e.sq = 0.18;
-    if (!o.silent) { fx.sfx.hit(); fx.puff(e.x, e.cap.y, e.z, crit ? 7 : 2, STUFFING, 2.5, 0.07); }
+    if (!o.silent) { fx.sfx.hit(); fx.puff(e.x, e.cap.y, e.z, crit ? 7 : 2, FLESH, 2.5, 0.07); }
     if (o.elem) { if (S.fire) e.burn = 3; if (S.ice) e.chill = 3; if (S.sour) { e.poison = Math.min(6, e.poison + 1); e.poisonT = 4; } }
     if (o.kb) { const k = o.kb * (e.boss ? 0.06 : e.T.heavy ? 0.15 : 1); e.kx += Math.sin(o.ang) * k; e.kz += Math.cos(o.ang) * k; }
     if (o.proc) {
@@ -231,7 +232,7 @@ export class Game {
       if (S.echo && Math.random() < 0.3) this.later(0.18, () => { this.aoe(e.x, e.z, 1.4, amt * 0.7, 0xffd23f); fx.sfx.block(); });
       if (crit) { fx.ring(e.x, e.z, 0.8, 0xffe66d, 0.2); if (S.syn.disco) this.aoe(e.x, e.z, 1.8, amt * 0.5, 0xff7fe0, e); }
     }
-    if (e.hp <= 0) this.kill(e, o.cut ?? o.ang ?? Math.random() * 6.28);
+    if (e.hp <= 0) this.kill(e, o.ang ?? o.cut ?? Math.random() * 6.28);   // the top half flies the way it was hit
   }
   aoe(x, z, r, dmg, color, except) {
     this.fx.ring(x, z, r, color);
@@ -248,7 +249,7 @@ export class Game {
     const S = this.S, p = this.p, fx = this.fx;
     e.mesh.position.set(e.x, e.y, e.z); e.body.scale.set(1, 1, 1); e.mesh.scale.setScalar(1);
     fx.halves(e.mesh, cut, e.cap, e.boss);
-    fx.puff(e.x, e.cap.y, e.z, e.boss ? 70 : 14, STUFFING, e.boss ? 6 : 3.5, 0.12);
+    fx.puff(e.x, e.cap.y, e.z, e.boss ? 70 : 14, FLESH, e.boss ? 6 : 3.5, 0.12);
     fx.sfx.cut(); this.stop = e.boss ? 0.3 : 0.045; fx.shake = Math.max(fx.shake, e.boss ? 1 : 0.22);
     p.kills++;
     if (S.vamp && p.kills % 10 === 0) this.heal(1);
@@ -560,7 +561,7 @@ export class Game {
       const r = c.rae, sp = i ? c.speed || 0 : p.moveSpeed;
       r.group.position.set(c.x, 0, c.z); r.group.rotation.y = p.angle;
       r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: true });
-      c.sword.position.set(c.x, 0.5 * BASE_SCALE * (i ? 0.45 : S.size), c.z); c.sword.rotation.y = p.angle;
+      c.sword.position.set(c.x, 0.4 * BASE_SCALE * (i ? 0.45 : S.size), c.z); c.sword.rotation.y = p.angle;
     });
     for (const s of rae.spinners || []) s.rotation.y += dt * 25;
     rae.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 === 0 && p.hp > 0 && p.inv < 1.2);

@@ -3,8 +3,8 @@ import * as THREE from 'three';
 
 export const THEMES = [
   { name: 'The Garden', a: '#c9ecb4', b: '#bbe3a4', wall: 0xf6d7a7, trim: 0xe8b877, bg: 0x8fc79a, blocks: [0xff9aa2, 0xffdac1, 0xb5ead7, 0xc7ceea] },
-  { name: 'Candy Corridor', a: '#ffd9ea', b: '#ffc9e0', wall: 0xc9a7f2, trim: 0xa57fe0, bg: 0xe79cc2, blocks: [0xfff1a8, 0xa8e6ff, 0xffb3c8, 0xb8f2c2] },
-  { name: 'The Toy Box at Night', a: '#c9cdf5', b: '#b9bdec', wall: 0x6f79c9, trim: 0x4f58a8, bg: 0x4a4f8a, blocks: [0xffd166, 0xef8fb0, 0x8fd3ef, 0xa5e6a0] },
+  { name: 'The Lily Pond', a: '#cdeeea', b: '#bde4df', wall: 0x93d3c0, trim: 0x6db8a3, bg: 0x5fae9c, blocks: [0x9ad97f, 0xf7a8c9, 0xfff1a8, 0xb8e0ff] },
+  { name: 'The Bog at Night', a: '#c9cdf5', b: '#b9bdec', wall: 0x6f79c9, trim: 0x4f58a8, bg: 0x4a4f8a, blocks: [0xffd166, 0xef8fb0, 0x8fd3ef, 0xa5e6a0] },
 ];
 const DOOR_W = 1.5, WALL_H = 0.8, WALL_T = 0.8;
 const texCache = {};
