@@ -1,6 +1,7 @@
 // Ealing Broadway, built from OpenStreetMap data (data/ealing.json, made by tools/build_ealing.py).
 // Map space: x = east, y = north, origin at the station. Game space: x = east, z = -north. 1 unit = 1 metre.
 import * as THREE from 'three';
+import * as Mdl from './models.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { Builder, C, hash, polyArea, centroid, pointInPoly, nearestOnSeg, addPoly, addRibbon, addDisc, addWalls, canvasTexture } from './geo.js';
 
@@ -1054,12 +1055,9 @@ export function buildEaling(scene, RAPIER, physics, data) {
 
   // ------------------------------------------------------------ trees
   const treeAt = (x, y, size, kind) => {
-    const trunk = C(kind === 'plane' ? '#8a8571' : '#5b4a3a'), s = size;
-    solid.cyl(x, 0, -y, 0.32 * s, 0.24 * s, 4.2 * s, trunk, 7, false); obstacle(x, y, 0.32 * s);
-    const g1 = C(kind === 'plane' ? '#6f9a4c' : '#4f7f3c'), g2 = g1.clone().multiplyScalar(0.86);
-    decor.blob(x, 7.2 * s, -y, 3.6 * s, 3.2 * s, 3.6 * s, g1, 8, 5);
-    decor.blob(x + 1.6 * s, 5.8 * s, -y + 1.2 * s, 2.6 * s, 2.2 * s, 2.6 * s, g2, 7, 4);
-    decor.blob(x - 1.5 * s, 6 * s, -y - 1.3 * s, 2.7 * s, 2.3 * s, 2.7 * s, g2, 7, 4);
+    const s = size;
+    collide.cyl(x, 0, -y, 0.32 * s, 0.24 * s, 4.2 * s, white, 6, false); obstacle(x, y, 0.32 * s);
+    decor.place(x, 0, -y, hash(x * 13 + y) * 6.28); Mdl.tree(decor, s, kind === 'plane' ? 'plane' : 'park', Math.floor(hash(x + y * 7) * 997)); decor.unplace();
     world.trees.push([x, y]);
   };
   for (const t of data.trees) treeAt(t[0], t[1], 0.7 + hash(t[0] * 7 + t[1]) * 0.3, 'plane');
@@ -1085,11 +1083,26 @@ export function buildEaling(scene, RAPIER, physics, data) {
 
   // ------------------------------------------------------------ street furniture that does not move
   const black = C('#1d1f22');
-  for (const p of data.bollards) { solid.cyl(p[0], 0, -p[1], 0.09, 0.07, 1, black, 6); obstacle(p[0], p[1], 0.09); }
-  for (const s of data.signals) {   // traffic lights
-    solid.cyl(s[0], 0, -s[1], 0.07, 0.07, 3.3, C('#3b3d40'), 6); obstacle(s[0], s[1], 0.07);
-    decor.box(s[0], 3.6, -s[1], 0.32, 0.95, 0.3, black);
-    [['#e23b2e', 3.9], ['#e8a531', 3.6], ['#3fb950', 3.3]].forEach(([c, y]) => { decor.box(s[0], y, -s[1] + 0.16, 0.18, 0.18, 0.02, C(c)); decor.box(s[0], y, -s[1] - 0.16, 0.18, 0.18, 0.02, C(c)); });
+  const nearRoad = (x, y) => {
+    let best = null;
+    for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) { const n = nearestOnSeg(x, y, r.p[i], r.p[i + 1]); if (!best || n.d < best.d) best = { ...n, a: r.p[i], b: r.p[i + 1] }; }
+    const l = Math.hypot(best.b[0] - best.a[0], best.b[1] - best.a[1]) || 1;
+    return { ...best, dx: (best.b[0] - best.a[0]) / l, dy: (best.b[1] - best.a[1]) / l };
+  };
+  for (const p of data.bollards) { decor.place(p[0], 0, -p[1]); Mdl.bollard(decor); decor.unplace(); collide.cyl(p[0], 0, -p[1], 0.1, 0.1, 1, white, 6); obstacle(p[0], p[1], 0.1); }
+  for (const s of data.signals) {   // traffic lights, their heads facing along the nearest road
+    const r = nearRoad(s[0], s[1]);
+    decor.place(s[0], 0, -s[1], Math.atan2(r.dx, -r.dy)); Mdl.trafficLight(decor); decor.unplace();
+    collide.cyl(s[0], 0, -s[1], 0.08, 0.08, 3.3, white, 6); obstacle(s[0], s[1], 0.08);
+  }
+  // red K6 phone boxes where the map has public phones (one per spot)
+  world.phones = [];
+  for (const [x, y] of data.phones || []) {
+    if (world.phones.some(q => Math.hypot(q[0] - x, q[1] - y) < 3) || world.inBuilding(x, y) || world.onRoad(x, y, 0.4) || world.inCutting(x, y)) continue;
+    const r = nearRoad(x, y), tx = r.x - x, ty = r.y - y, ry = Math.atan2(tx, -ty);   // door faces the road
+    decor.place(x, 0, -y, ry); Mdl.phoneBox(decor); decor.unplace();
+    collide.box(x, 1.3, -y, 0.98, 2.6, 0.98, white, ry); obstacle(x, y, 0.6);
+    world.phones.push([x, y]);
   }
   // lamp posts along the main roads
   for (const r of mainRoads) {
@@ -1100,9 +1113,8 @@ export function buildEaling(scene, RAPIER, physics, data) {
         const side = Math.floor(s / 34 + i) % 2 ? 1 : -1, o = (r.w / 2 + 1.1) * side;
         const x = a[0] + dx * s - dy * o, y = a[1] + dy * s + dx * o;
         if (world.inBuilding(x, y) || world.inCutting(x, y) || world.onRoad(x, y, 0.3)) continue;
-        solid.cyl(x, 0, -y, 0.09, 0.06, 8, C('#2b2d30'), 6); obstacle(x, y, 0.09);
-        decor.box(x + dy * side * 0.7, 8, -(y - dx * side * 0.7), 0.25, 0.12, 0.25, C('#2b2d30'));
-        decor.box(x + dy * side * 1.3, 7.92, -(y - dx * side * 1.3), 0.5, 0.1, 0.3, C('#f3ecc8'));
+        collide.cyl(x, 0, -y, 0.12, 0.08, 8, white, 6); obstacle(x, y, 0.12);
+        decor.place(x, 0, -y, Math.atan2(-side * dx, side * dy)); Mdl.streetLamp(decor, 8, 1.3); decor.unplace();
       }
       carry = (34 - (len - carry) % 34) % 34;
     }
@@ -1168,8 +1180,8 @@ export function buildEaling(scene, RAPIER, physics, data) {
         for (let s = carry; s < len; s += 30) {
           const x = a[0] + dx * s - dy * 1.9, y = a[1] + dy * s + dx * 1.9;
           if (!inPark(x, y) || world.onRoad(x, y, 0.5) || n++ > 60) continue;
-          solid.cyl(x, 0, -y, 0.1, 0.06, 3.3, black, 6); obstacle(x, y, 0.1);
-          decor.cyl(x, 3.3, -y, 0.14, 0.24, 0.45, C('#f1e6b8'), 4, false); decor.cyl(x, 3.75, -y, 0.3, 0.03, 0.22, black, 4, false);
+          collide.cyl(x, 0, -y, 0.15, 0.1, 3.3, white, 6); obstacle(x, y, 0.15);
+          decor.place(x, 0, -y, hash(x) * 6.28); Mdl.parkLamp(decor); decor.unplace();
         }
         carry = (30 - (len - carry) % 30) % 30;
       }
@@ -1252,17 +1264,18 @@ export function buildEaling(scene, RAPIER, physics, data) {
       let ox = s.x - best.x, oy = s.y - best.y; const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
       const px = best.x + ox * (best.w / 2 + 0.9), py = best.y + oy * (best.w / 2 + 0.9);
       if (world.inBuilding(px, py) || world.inCutting(px, py)) return;
-      solid.cyl(px, 0, -py, 0.06, 0.06, 3.1, C('#c9ccce'), 6); obstacle(px, py, 0.06);
+      decor.place(px, 0, -py); Mdl.stopPole(decor); decor.unplace(); collide.cyl(px, 0, -py, 0.07, 0.07, 3.1, white, 6); obstacle(px, py, 0.07);
       const hw = 0.42;
       cell(names.length + k, [[px - ox * 0.05, 2.45, -(py - oy * 0.05)], [px + ox * hw * 2, 2.45, -(py + oy * hw * 2)], [px + ox * hw * 2, 2.45 + hw * 0.5, -(py + oy * hw * 2)], [px - ox * 0.05, 2.45 + hw * 0.5, -(py - oy * 0.05)]]);
       // shelter: red roof, glass back
       const sx = px + dx * 4 + ox * 1.2, sy = py + dy * 4 + oy * 1.2, rot = Math.atan2(dy, dx);
       if (!world.inBuilding(sx, sy) && !world.inCutting(sx, sy) && !world.onRoad(sx, sy, 0.2)) {
-        decor.box(sx, 2.5, -sy, 4.2, 0.12, 1.5, C('#c9242b'), rot);
+        decor.place(sx, 0, -sy, Math.atan2(-ox, oy)); Mdl.busShelter(decor, 4); decor.unplace();
         (world.shelters = world.shelters || []).push([sx, sy, rot]);
-        solid.box(sx + ox * 0.65, 1.25, -(sy + oy * 0.65), 4, 2.3, 0.06, C('#9fb6c2'), rot);
-        for (const e of [-2, 2]) { solid.cyl(sx + dx * e + ox * 0.65, 0, -(sy + dy * e + oy * 0.65), 0.05, 0.05, 2.5, C('#3a3d40'), 6); obstacle(sx + dx * e + ox * 0.65, sy + dy * e + oy * 0.65, 0.05); }
-        solid.box(sx + ox * 0.3, 0.45, -(sy + oy * 0.3), 3, 0.08, 0.35, C('#c9242b'), rot);
+        collide.box(sx + ox * 0.65, 1.3, -(sy + oy * 0.65), 4, 2.2, 0.06, white, rot);                  // glass back
+        collide.box(sx + oy * 2 + ox * 0.15, 1.3, -(sy - ox * 2 + oy * 0.15), 0.06, 2.2, 0.9, white, rot);   // glass end
+        collide.box(sx - oy * 2 + ox * 0.15, 1.3, -(sy + ox * 2 + oy * 0.15), 0.14, 2.2, 1.0, white, rot);   // advert
+        for (const e of [-2, 2]) obstacle(sx + dx * e + ox * 0.5, sy + dy * e + oy * 0.5, 0.3);
       }
       {   // BUS STOP painted in the road, read in the direction buses arrive (kerb on their left)
         const sg = (-dy * ox + dx * oy) > 0 ? 1 : -1, tx = dx * sg, ty = dy * sg, cw = best.w / 2 - 1.55;

@@ -1,4 +1,5 @@
 // Things to do: ride bikes and trolleys, hang off buses, Evie the dachshund, cash machines, football, hats, the warden, and the to-do list.
+import * as Mdl from './models.js';
 import * as THREE from 'three';
 import { Builder, C, centroid, polyArea, pointInPoly } from './geo.js';
 import { sfx, ambience } from './sfx.js';
@@ -145,7 +146,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     if (hat) return;
     prop.body.setTranslation({ x: 9999, y: -60, z: 9999 }, true); prop.body.sleep(); prop.mesh.position.set(9999, -60, 9999);
     const b = new Builder();
-    b.box(0, 0, 0, 0.42, 0.04, 0.42, C('#ff6a13')); b.cyl(0, 0.01, 0, 0.17, 0.03, 0.62, C('#ff6a13'), 10); b.cyl(0, 0.23, 0, 0.115, 0.085, 0.14, C('#f4f4f4'), 10, false);
+    b.place(0, -0.02, 0); Mdl.cone(b); b.unplace();
     hat = b.mesh(mat); hat.castShadow = true;
     hat.position.set(0, 0.3, 0.01); hat.rotation.z = 0.12; hat.scale.setScalar(0.62);
     rae.head.add(hat);
@@ -156,7 +157,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
   const atms = [], NOTES = 70, notes = [];
   {
     const b = new Builder();
-    b.box(0, 0, 0, 0.75, 1.1, 0.14, C('#9aa1a8')); b.box(0, 0.22, 0.075, 0.42, 0.32, 0.02, C('#2b6fd6')); b.box(0, -0.1, 0.075, 0.36, 0.05, 0.02, C('#1c1c1c')); b.box(0, -0.28, 0.08, 0.3, 0.2, 0.03, C('#c9ced2')); b.box(0, 0.48, 0.075, 0.6, 0.1, 0.02, C('#1f8a3b'));
+    Mdl.atm(b);
     const geo = b.geometry();
     for (const sgn of world.signs || []) {
       if (atms.length >= 7 || !BANKS.test(sgn.poi.n)) continue;
@@ -200,8 +201,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
       const white = C('#f4f4f4');
       for (const side of [-1, 1]) {
         const gx = pitch[0] + side * 11, b = new Builder();
-        for (const o of [-1.8, 1.8]) { b.cyl(gx, 0, -(pitch[1] + o), 0.06, 0.06, 2, white, 8); b.box(gx + side * 0.6, 1, -(pitch[1] + o), 1.2, 0.04, 0.04, white); }
-        b.box(gx, 2, -pitch[1], 0.12, 0.12, 3.72, white); b.box(gx + side * 1.2, 1, -pitch[1], 0.04, 2, 3.6, C('#dfe6e9'));
+        b.place(gx, 0, -pitch[1], side > 0 ? 0 : Math.PI); Mdl.goal(b, 1.2); b.unplace();
         const m = b.mesh(mat); m.castShadow = true; scene.add(m);
         for (const o of [-1.8, 1.8]) physics.createCollider(RAPIER.ColliderDesc.cylinder(1, 0.07).setTranslation(gx, 1, -(pitch[1] + o)).setRestitution(0.6));
         physics.createCollider(RAPIER.ColliderDesc.cuboid(0.06, 0.06, 1.86).setTranslation(gx, 2, -pitch[1]));
@@ -209,7 +209,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
         goals.push({ x: gx, z: -pitch[1], side });
       }
       for (let i = 0; i < 3; i++) {
-        const p = life.addProp('ball', b => { b.blob(0, 0, 0, 0.22, 0.22, 0.22, C('#f6f6f6'), 10, 7); for (const [x, y, z] of [[0, 0.2, 0], [0, -0.2, 0], [0.2, 0, 0], [-0.2, 0, 0], [0, 0, 0.2], [0, 0, -0.2]]) b.blob(x, y, z, 0.07, 0.07, 0.07, C('#1c1c1c'), 6, 4); },
+        const p = life.addProp('ball', b => Mdl.football(b),
           RAPIER.ColliderDesc.ball(0.22), pitch[0] + (i - 1) * 2.5, pitch[1] + (i % 2) * 2 - 1, 0.23, 0, { density: 7, restitution: 0.75, friction: 0.6, points: 5, name: 'football' });
         p.body.setAngularDamping(0.6); p.body.setLinearDamping(0.15);
         p.home = [pitch[0] + (i - 1) * 2.5, pitch[1] + (i % 2) * 2 - 1]; p.last = 0; p.reset = 0;
@@ -287,7 +287,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     else if (type === 'prop') {
       if (a.fruit && !a.spilled) {      // the fruit goes everywhere
         a.spilled = true; const t = a.body.translation(), lv = a.body.linvel();
-        if (!emptyCrate) { const b = new Builder(); b.box(0, 0, 0, 0.6, 0.3, 0.4, C('#3c6e47')); b.box(0, 0.14, 0, 0.54, 0.02, 0.34, C('#2a4d32')); emptyCrate = b.geometry(); }
+        if (!emptyCrate) { const b = new Builder(); b.place(0, -0.17, 0); Mdl.crate(b, null); b.unplace(); emptyCrate = b.geometry(); }
         a.mesh.geometry = emptyCrate;
         for (let k = 0; k < 7; k++) {
           const f = life.addProp('fruit' + a.fruit, b => b.blob(0, 0, 0, 0.055, 0.052, 0.055, C(a.fruit), 7, 4), RAPIER.ColliderDesc.ball(0.055), t.x + (Math.random() - 0.5) * 0.4, -t.z + (Math.random() - 0.5) * 0.3, t.y + 0.25, 0, { density: 12, restitution: 0.45, friction: 0.6, points: 1, name: 'fruit' });
@@ -389,7 +389,7 @@ export function createFun({ scene, RAPIER, physics, world, life, player, rae, hu
     if (cand.length) pick.push(cand.reduce((a, b) => Math.hypot(a.x - sp[0], a.y - sp[1]) < Math.hypot(b.x - sp[0], b.y - sp[1]) ? a : b));
     while (pick.length < 6 && pick.length < cand.length) pick.push(cand.reduce((a, b) => { const da = Math.min(...pick.map(q => Math.hypot(q.x - a.x, q.y - a.y))), db = Math.min(...pick.map(q => Math.hypot(q.x - b.x, q.y - b.y))); return da > db ? a : b; }));
     const b = new Builder();
-    b.cyl(0, -0.3, 0, 0.02, 0.13, 0.55, C('#ff7a1a'), 10); for (let k = 0; k < 4; k++) b.box(Math.cos(k * 1.6) * 0.05, 0.33, Math.sin(k * 1.6) * 0.05, 0.05, 0.26, 0.05, C('#3fae2a'), k);
+    Mdl.carrot(b);
     const geo = b.geometry(), cmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: 0x552200 });
     pick.forEach((r, i) => { const id = 'c' + r.id; const m = new THREE.Mesh(geo, cmat); m.position.set(r.x, r.h + 0.75, -r.y); m.rotation.z = 0.3; m.scale.setScalar(1.3); m.castShadow = true; m.visible = !got.has(id); scene.add(m); carrots.push({ m, id, r, got: got.has(id) }); });
     fun.carrots = carrots;

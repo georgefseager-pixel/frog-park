@@ -1,12 +1,14 @@
 // Small geometry and texture helpers for building the level from map data.
 // Map space: x = east, y = north (metres). Game space: x = east, z = -north.
 import * as THREE from 'three';
+import { mergeVertices } from '../vendor/BufferGeometryUtils.js';
 
 // Collects triangles with positions, colours and UVs, then makes one mesh.
 export class Builder {
   constructor() { this.pos = []; this.col = []; this.uv = []; this.idx = []; }
   get count() { return this.pos.length / 3; }
   vert(x, y, z, c, u = 0, v = 0) {
+    if (this.M) { _v.set(x, y, z).applyMatrix4(this.M); x = _v.x; y = _v.y; z = _v.z; }
     this.pos.push(x, y, z); this.col.push(c.r, c.g, c.b); this.uv.push(u, v);
     return this.pos.length / 3 - 1;
   }
@@ -26,15 +28,60 @@ export class Builder {
     ];
     faces.forEach((f, i) => { const col = i === 4 && top ? top : c; const v = f.map(p => P(p[0], p[1], p[2], col)); this.quad(v[0], v[1], v[2], v[3]); });
   }
-  // upright cylinder (or cone when r1 = 0), base at y
-  cyl(x, y, z, r0, r1, h, c, seg = 10, capTop = true) {
+  // upright cylinder (or cone when r1 = 0), base at y. Caps have their own vertices, so the rim stays crisp.
+  cyl(x, y, z, r0, r1, h, c, seg = 10, capTop = true, capBottom = false) {
     const base = this.count;
     for (let i = 0; i < seg; i++) {
       const a = i / seg * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
       this.vert(x + cs * r0, y, z + sn * r0, c); this.vert(x + cs * r1, y + h, z + sn * r1, c);
     }
     for (let i = 0; i < seg; i++) { const a = base + i * 2, b = base + ((i + 1) % seg) * 2; this.quad(a, a + 1, b + 1, b); }
-    if (capTop && r1 > 0) { const cidx = this.vert(x, y + h, z, c); for (let i = 0; i < seg; i++) this.tri(cidx, base + ((i + 1) % seg) * 2 + 1, base + i * 2 + 1); }
+    if (capTop && r1 > 0) { const cidx = this.vert(x, y + h, z, c), rim = this.count; for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2; this.vert(x + Math.cos(a) * r1, y + h, z + Math.sin(a) * r1, c); } for (let i = 0; i < seg; i++) this.tri(cidx, rim + (i + 1) % seg, rim + i); }
+    if (capBottom && r0 > 0) { const cidx = this.vert(x, y, z, c), rim = this.count; for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2; this.vert(x + Math.cos(a) * r0, y, z + Math.sin(a) * r0, c); } for (let i = 0; i < seg; i++) this.tri(cidx, rim + i, rim + (i + 1) % seg); }
+  }
+  // ---- richer shapes. All of them respect place(), so a model can be written once in its own space and stamped anywhere.
+  // place(x, y, z, rotY, scale): everything added until unplace() is moved there; place(matrix) also works
+  place(x, y, z, ry = 0, s = 1) { this.M = x && x.isMatrix4 ? x : new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(_up, ry), _s.set(s, s, s)); return this; }
+  unplace() { this.M = null; return this; }
+  // any three.js geometry, in colour c (or colourFn(x, y, z) per vertex, in the geometry's own space), turned (YXZ) and scaled
+  geo(g, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, flat = false) {
+    if (flat && g.index) g = g.toNonIndexed();
+    const m = _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz));
+    const P = g.attributes.position, UV = g.attributes.uv, base = this.count, fn = typeof c === 'function' ? c : null;
+    for (let i = 0; i < P.count; i++) {
+      _w.fromBufferAttribute(P, i); const col = fn ? fn(_w.x, _w.y, _w.z) : c; _w.applyMatrix4(m);
+      this.vert(_w.x, _w.y, _w.z, col, UV ? UV.getX(i) : 0, UV ? UV.getY(i) : 0);
+    }
+    const flip = m.determinant() < 0;
+    if (g.index) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) flip ? this.tri(base + ix[i], base + ix[i + 2], base + ix[i + 1]) : this.tri(base + ix[i], base + ix[i + 1], base + ix[i + 2]); }
+    else for (let i = 0; i < P.count; i += 3) flip ? this.tri(base + i, base + i + 2, base + i + 1) : this.tri(base + i, base + i + 1, base + i + 2);
+    return this;
+  }
+  // a round bar from point a to point b (arrays [x, y, z]), radius r (r1 at b)
+  rod(a, b, r, c, seg = 8, r1 = r, caps = true) {
+    _p.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = _p.length(); if (L < 1e-5) return this;
+    _q.setFromUnitVectors(_up, _p.normalize());
+    const g = new THREE.CylinderGeometry(r1, r, L, seg, 1, !caps); g.translate(0, L / 2, 0); g.applyQuaternion(_q);
+    return this.geo(g, c, a[0], a[1], a[2]);
+  }
+  // a bent tube through 3D points (smooth curve)
+  tube(pts, r, c, seg = 8, steps = 0, curveType = 'catmullrom') {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, curveType, 0.5);
+    return this.geo(new THREE.TubeGeometry(curve, steps || pts.length * 8, r, seg, false), c);
+  }
+  // turned shape: profile [[radius, y], ...] from bottom to top
+  lathe(profile, x, y, z, c, seg = 12) { return this.geo(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(Math.max(0.0001, p[0]), p[1])), seg), c, x, y, z); }
+  torus(x, y, z, R, r, c, rx = 0, ry = 0, rz = 0, seg = 16, tseg = 8, arc = Math.PI * 2) { return this.geo(new THREE.TorusGeometry(R, r, tseg, seg, arc), c, x, y, z, rx, ry, rz); }
+  sphere(x, y, z, r, c, ws = 10, hs = 7) { return this.geo(new THREE.SphereGeometry(r, ws, hs), c, x, y, z); }
+  // box with rounded edges (radius r), turned about Y (and optionally X, Z)
+  rbox(x, y, z, sx, sy, sz, r, c, ry = 0, rx = 0, rz = 0) { return this.geo(roundedBox(sx, sy, sz, r, r > 0.035 ? 2 : 1), c, x, y, z, rx, ry, rz); }
+  // lumpy faceted ball of leaves: darker underneath, a little colour variation
+  foliage(x, y, z, rx, ry, rz, c, seed = 1, detail = 1) {
+    const ico = new THREE.IcosahedronGeometry(1, detail); ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
+    const g = mergeVertices(ico), P = g.attributes.position;      // shared vertices, so the canopy shades soft rather than faceted
+    for (let i = 0; i < P.count; i++) { _w.fromBufferAttribute(P, i); const n = 0.78 + 0.38 * hash(Math.round(_w.x * 50) * 7 + Math.round(_w.y * 50) * 13 + Math.round(_w.z * 50) * 29 + seed); P.setXYZ(i, _w.x * n, _w.y * n, _w.z * n); }
+    const dark = c.clone().multiplyScalar(0.62), lite = c.clone().lerp(new THREE.Color(1, 1, 0.8), 0.12);
+    return this.geo(g, (px, py, pz) => dark.clone().lerp(lite, Math.min(1, Math.max(0, (py + 0.9) / 1.8)) * (0.88 + 0.12 * hash(Math.round(px * 40) + Math.round(pz * 40) * 31 + seed))), x, y, z, 0, seed, 0, rx, ry, rz);
   }
   // squashed ball
   blob(x, y, z, rx, ry, rz, c, seg = 8, rings = 5) {
@@ -61,6 +108,21 @@ export class Builder {
 }
 
 export const C = hex => new THREE.Color(hex);
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4();
+// box with rounded edges: a subdivided box whose outer rows of vertices are pushed onto quarter-circles
+const rbCache = new Map();
+export function roundedBox(sx, sy, sz, r, k = 2) {
+  const key = [sx, sy, sz, r, k].map(v => v.toFixed(3)).join();
+  if (rbCache.has(key)) return rbCache.get(key);
+  const h = [sx / 2, sy / 2, sz / 2]; r = Math.min(r, h[0] * 0.98, h[1] * 0.98, h[2] * 0.98);
+  const n = 2 * k + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, val = [0, 0, 0], core = [0, 0, 0];
+  for (let i = 0; i < P.count; i++) {
+    for (let a = 0; a < 3; a++) { const t = P.getComponent(i, a), j = Math.round((t + 0.5) * n); val[a] = j <= k ? -h[a] + r * j / k : h[a] - r * (n - j) / k; core[a] = Math.max(-(h[a] - r), Math.min(h[a] - r, val[a])); }
+    const dx = val[0] - core[0], dy = val[1] - core[1], dz = val[2] - core[2], d = Math.hypot(dx, dy, dz);
+    if (d > 1e-6) P.setXYZ(i, core[0] + dx / d * r, core[1] + dy / d * r, core[2] + dz / d * r); else P.setXYZ(i, val[0], val[1], val[2]);
+  }
+  rbCache.set(key, g); return g;
+}
 
 // Deterministic 0..1 from anything.
 export function hash(n) {

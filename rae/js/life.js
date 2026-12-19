@@ -1,5 +1,6 @@
 // Everything that moves or can be knocked over in Ealing: street clutter, people, buses, cars, trains, pigeons.
 import * as THREE from 'three';
+import * as M from './models.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { Builder, C, hash, nearestOnSeg, canvasTexture } from './geo.js';
 
@@ -55,9 +56,9 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
   }
   life.addProp = addProp;
   const black = C('#1d1f22'), gold = C('#c9a227');
-  const bin = (x, y) => addProp('bin', b => { b.cyl(0, -0.5, 0, 0.27, 0.3, 0.8, black, 10); b.cyl(0, 0.3, 0, 0.31, 0.31, 0.08, gold, 10); b.cyl(0, 0.38, 0, 0.3, 0.2, 0.14, black, 10); },
+  const bin = (x, y) => addProp('bin', b => { b.place(0, -0.5, 0); M.bin(b); b.unplace(); },
     RAPIER.ColliderDesc.cylinder(0.5, 0.3), x, y, 0.5, 0, { density: 30, points: 10, name: 'bin' });
-  const bench = (x, y, rot) => addProp('bench', b => { const w = C('#6b4a2e'), ir = C('#22252a'); b.box(0, 0.02, 0, 1.8, 0.07, 0.5, w); b.box(0, 0.32, -0.24, 1.8, 0.4, 0.06, w); for (const e of [-0.8, 0.8]) { b.box(e, -0.2, 0, 0.08, 0.45, 0.5, ir); } },
+  const bench = (x, y, rot) => addProp('bench', b => { b.place(0, -0.43, 0); M.bench(b); b.unplace(); },
     RAPIER.ColliderDesc.cuboid(0.9, 0.42, 0.27), x, y, 0.43, rot, { density: 60, points: 15, name: 'bench' });
   const bike = (x, y, rot, lime) => addProp(lime ? 'lime' : 'bike' + Math.floor(rnd() * 4), b => {
     const f = lime ? C('#3ddc3d') : C(['#2f4f8f', '#a33', '#333', '#d4d4d4'][Math.floor(rnd() * 4)]), t = C('#1a1a1a');
@@ -67,27 +68,22 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
     b.box(-0.2, 0.47, 0, 0.3, 0.07, 0.18, t); b.box(0.42, 0.56, 0, 0.06, 0.05, 0.5, t);
     if (lime) { b.box(0.55, 0.3, 0, 0.25, 0.22, 0.3, C('#e9e9e9')); b.box(-0.5, 0.12, 0, 0.3, 0.05, 0.14, f); b.box(0.05, 0.1, 0, 0.35, 0.16, 0.13, C('#2b2b2b')); }
   }, RAPIER.ColliderDesc.cuboid(0.85, 0.5, 0.24), x, y, 0.52, rot, { density: 25, points: 10, name: lime ? 'Lime bike' : 'bike' });
-  const postbox = (x, y) => addProp('postbox', b => { const r = C('#c8102e'); b.cyl(0, -0.8, 0, 0.3, 0.3, 0.12, black, 12); b.cyl(0, -0.68, 0, 0.26, 0.26, 1.25, r, 12); b.cyl(0, 0.57, 0, 0.3, 0.12, 0.2, r, 12); b.box(0, 0.25, 0.26, 0.22, 0.05, 0.03, black); },
+  const postbox = (x, y) => addProp('postbox', b => { b.place(0, -0.8, 0); M.postbox(b); b.unplace(); },
     RAPIER.ColliderDesc.cylinder(0.8, 0.28), x, y, 0.8, 0, { density: 120, points: 30, name: 'post box' });
-  const table = (x, y) => addProp('table', b => { const m = C('#b9bcc0'); b.cyl(0, 0.33, 0, 0.36, 0.36, 0.04, m, 12); b.cyl(0, -0.36, 0, 0.04, 0.04, 0.7, m, 6); b.cyl(0, -0.37, 0, 0.22, 0.22, 0.03, m, 10); b.cyl(0.1, 0.37, 0.05, 0.04, 0.035, 0.1, C('#f4f1ea'), 6); },
+  const table = (x, y) => addProp('table', b => { b.place(0, -0.37, 0); M.cafeTable(b); b.unplace(); },
     RAPIER.ColliderDesc.cylinder(0.37, 0.34), x, y, 0.37, 0, { density: 20, points: 10, name: 'café table' });
-  const chair = (x, y, rot) => addProp('chair', b => { const m = C('#8f9498'); b.box(0, 0, 0, 0.4, 0.04, 0.4, m); b.box(0, 0.22, -0.19, 0.4, 0.4, 0.04, m); for (const [ex, ez] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) b.box(ex, -0.22, ez, 0.03, 0.44, 0.03, m); },
+  const chair = (x, y, rot) => addProp('chair', b => { b.place(0, -0.44, 0); M.cafeChair(b); b.unplace(); },
     RAPIER.ColliderDesc.cuboid(0.2, 0.43, 0.2), x, y, 0.44, rot, { density: 15, points: 5, name: 'chair' });
-  const aboard = (x, y, rot, k) => addProp('aboard' + k % 4, b => { const c = C(['#263238', '#7a1c1c', '#1f4d3a', '#3d2f5b'][k % 4]); b.box(0, 0, 0.12, 0.6, 0.95, 0.04, c); b.box(0, 0, -0.12, 0.6, 0.95, 0.04, c); b.box(0, 0.1, 0.145, 0.46, 0.55, 0.01, C('#f1ede2')); b.box(0, 0.1, -0.145, 0.46, 0.55, 0.01, C('#f1ede2')); },
+  const aboard = (x, y, rot, k) => addProp('aboard' + k % 4, b => { b.place(0, -0.48, 0); M.aboard(b, C(['#263238', '#7a1c1c', '#1f4d3a', '#3d2f5b'][k % 4])); b.unplace(); },
     RAPIER.ColliderDesc.cuboid(0.3, 0.48, 0.16), x, y, 0.48, rot, { density: 15, points: 5, name: 'A-board' });
-  const crate = (x, y, h, k) => Object.assign(addProp('crate' + k % 3, b => { b.box(0, 0, 0, 0.6, 0.3, 0.4, C('#3c6e47')); b.box(0, 0.17, 0, 0.54, 0.08, 0.34, C(['#e8502a', '#f2c230', '#7fb23a'][k % 3])); },
+  const crate = (x, y, h, k) => Object.assign(addProp('crate' + k % 3, b => { b.place(0, -0.17, 0); M.crate(b, ['#e8502a', '#f2c230', '#7fb23a'][k % 3]); b.unplace(); },
     RAPIER.ColliderDesc.cuboid(0.3, 0.17, 0.2), x, y, h, 0, { density: 20, points: 5, name: 'fruit crate' }), { fruit: ['#e8502a', '#f2c230', '#7fb23a'][k % 3] });
-  const cone = (x, y) => addProp('cone', b => { b.box(0, -0.31, 0, 0.42, 0.04, 0.42, C('#ff6a13')); b.cyl(0, -0.3, 0, 0.17, 0.03, 0.62, C('#ff6a13'), 10); b.cyl(0, -0.08, 0, 0.115, 0.085, 0.14, C('#f4f4f4'), 10, false); },
+  const cone = (x, y) => addProp('cone', b => { b.place(0, -0.33, 0); M.cone(b); b.unplace(); },
     RAPIER.ColliderDesc.cone(0.32, 0.2), x, y, 0.33, 0, { density: 20, points: 5, name: 'cone' });
-  const barrier = (x, y, rot) => addProp('barrier', b => { b.box(0, 0.25, 0, 1.9, 0.28, 0.05, C('#e23b2e')); b.box(0, 0.25, 0.03, 0.5, 0.28, 0.01, C('#f4f4f4')); b.box(0, -0.05, 0, 1.9, 0.1, 0.05, C('#f4f4f4')); for (const e of [-0.85, 0.85]) { b.box(e, -0.15, 0, 0.06, 0.8, 0.06, C('#e23b2e')); b.box(e, -0.52, 0, 0.1, 0.06, 0.5, C('#333')); } },
+  const barrier = (x, y, rot) => addProp('barrier', b => { b.place(0, -0.56, 0); M.barrier(b); b.unplace(); },
     RAPIER.ColliderDesc.cuboid(0.95, 0.55, 0.2), x, y, 0.56, rot, { density: 12, points: 10, name: 'barrier' });
 
-  const trolley = (x, y, rot) => addProp('trolley', b => {
-    const m = C('#aeb4b9'), r = C('#d2202f');
-    for (const z of [-0.26, 0.26]) { b.box(0, 0.12, z, 0.85, 0.5, 0.03, m); b.box(0, -0.38, z, 0.8, 0.04, 0.04, m); }
-    b.box(0.42, 0.12, 0, 0.03, 0.5, 0.52, m); b.box(-0.42, 0.14, 0, 0.03, 0.54, 0.52, m); b.box(0, -0.12, 0, 0.85, 0.03, 0.52, m);
-    b.box(-0.52, 0.45, 0, 0.05, 0.05, 0.6, r); for (const z of [-0.26, 0.26]) b.box(-0.47, 0.42, z, 0.12, 0.04, 0.04, m);
-    for (const x of [-0.36, 0.36]) for (const z of [-0.24, 0.24]) b.cyl(x, -0.5, z, 0.06, 0.06, 0.1, black, 6);
+  const trolley = (x, y, rot) => addProp('trolley', b => { b.place(0, -0.5, 0); M.trolley(b); b.unplace();
   }, RAPIER.ColliderDesc.cuboid(0.45, 0.5, 0.28), x, y, 0.5, rot, { density: 18, points: 10, name: 'trolley', friction: 0.3 });
   // things people drop: a small pool that gets reused
   const drops = [];
@@ -528,7 +524,7 @@ export function createLife(scene, RAPIER, physics, world, hud, kit = null) {
   {
     const spots = [[world.spawn[0] - 6, world.spawn[1] + 6], [world.spawn[0] - 60, world.spawn[1] + 55], [world.spawn[0] - 110, world.spawn[1] + 70], [world.spawn[0] - 40, world.spawn[1] - 95]].filter(s => free(s[0], s[1], 0));
     const N = 9, b = new Builder(), grey = C('#7d8590');
-    b.blob(0, 0.09, 0, 0.07, 0.07, 0.12, grey, 6, 4); b.blob(0, 0.17, 0.1, 0.04, 0.045, 0.045, C('#56606b'), 6, 3); b.box(0, 0.09, -0.13, 0.07, 0.015, 0.1, C('#4a5058'));
+    M.pigeon(b);
     const inst = new THREE.InstancedMesh(b.geometry(), mat, spots.length * N);
     inst.frustumCulled = false; scene.add(inst);
     spots.forEach((s, f) => { const birds = []; for (let i = 0; i < N; i++) birds.push({ hx: s[0] + (rnd() - 0.5) * 5, hy: s[1] + (rnd() - 0.5) * 5, x: 0, y: 0, h: 0, yaw: rnd() * 6, fly: 0, vx: 0, vy: 0, peck: rnd() * 6 }); birds.forEach(b => { b.x = b.hx; b.y = b.hy; }); flocks.push({ s, birds, base: f * N }); });
