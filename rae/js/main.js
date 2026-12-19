@@ -10,6 +10,7 @@ import { createPlayer, TUNE } from './player.js';
 import { createFun } from './fun.js';
 import { createFx } from './fx.js';
 import { createBuffs } from './buffs.js';
+import { createSkyline } from './skyline.js';
 import './sfx.js';
 
 const GRAVITY = -20;
@@ -60,7 +61,7 @@ async function start() {
       physics.createCollider(RAPIER.ColliderDesc.cuboid(sx, H, sz).setTranslation(x, H - 8, z).setFriction(0));
     edge = { X0: X0 - M, X1: X1 + M, Y0: Y0 - M, Y1: Y1 + M };
   }
-  let edge = null;
+  let edge = null, skyline = null;
   const hud = document.getElementById('hud');
   const yard = new URLSearchParams(location.search).has('yard');     // the old grey test yard
   let world, life = null;
@@ -72,6 +73,7 @@ async function start() {
     life = createLife(scene, RAPIER, physics, world, hud, peopleKit);
     scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh) { o.receiveShadow = true; } });
     edgeOfTheWorld(world.data.bounds);
+    skyline = createSkyline(scene);
   }
   const rae = await Rae.load('models/rae.glb', 0.7);
   scene.add(rae.group);
@@ -253,6 +255,7 @@ async function start() {
 
     if (hintTime > 0) { hintTime -= dt; if (hintTime <= 0 || player.mode === 'fling') { hintTime = 0; hintEl.style.opacity = 0; } }
 
+    if (skyline) skyline.follow(camera);
     renderer.render(scene, camera);
     input.endFrame();
     requestAnimationFrame(frame);
