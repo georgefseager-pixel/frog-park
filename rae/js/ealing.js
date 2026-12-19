@@ -57,6 +57,9 @@ function imageTexture(file, repeat) {
 const FACES = [
   { re: /north star/i, img: 'northstar', w: 9.5, h: 9.5, eaves: 0.74 },
   { re: /natwest/i, img: 'natwest', w: 16, h: 24, eaves: 0.5, tower: [0.64, 0.83, 0.72] },
+  { re: /hsbc/i, img: 'hsbc', w: 16.5, h: 11, eaves: 0.95 },
+  { re: /caff. nero/i, img: 'nero', w: 21, h: 14, eaves: 0.85 },
+  { re: /tk maxx/i, img: 'arcadia', w: 13, h: 19.5, eaves: 0.79 },
 ];
 
 function shopfrontTexture() {
@@ -215,6 +218,7 @@ export function buildEaling(scene, RAPIER, physics, data) {
     for (const poi of pois) {
       const e = poi.wall.e, len = Math.hypot(e.c[0] - e.a[0], e.c[1] - e.a[1]);
       if (len < 2.2 || e.b === station || poi.face) continue;
+      if (faces.some(q => q.e === e && Math.abs(q.poi.wall.t - poi.wall.t) * len < q.f.w / 2 + 2)) continue;     // the picture front already shows this shop
       const w = Math.min(len - 0.4, 2.2 + poi.n.length * 0.22, 7);
       let at = Math.max(w / 2 + 0.2, Math.min(len - w / 2 - 0.2, poi.wall.t * len));
       const taken = used.get(e) || [];

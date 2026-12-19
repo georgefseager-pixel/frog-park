@@ -1,8 +1,10 @@
 // Everything that moves or can be knocked over in Ealing: street clutter, people, buses, cars, trains, pigeons.
 import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { Builder, C, hash, nearestOnSeg, canvasTexture } from './geo.js';
 
 const TRENCH = -5.5;
+const BUS_FLIP = true, CAR_FLIP = true, BIKE_FLIP = true;      // which way each model came out facing
 const FLEE = ['She\'s going to blow!', 'Uh oh.', 'RUN!', 'Not the bear!', 'Leg it!', 'Nope nope nope'];
 const AWW = ['Aww!', 'Is that a bear?', 'So cute!', 'Whose is this?', '*takes photo*', 'Look, a bunny!', 'Emotional support what?'];
 const QUEUE = ['I was here first!', 'There\'s a QUEUE.', 'Typical.', 'Forty minutes I\'ve waited!'];
@@ -23,6 +25,17 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   life.score = (n, why) => { life.chaos += n; if (life.onChaos) life.onChaos(life.chaos, why); };
   const rnd = (() => { let s = 12345; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const free = (x, y, m = 0.3) => x > X0 + 2 && x < X1 - 2 && y > Y0 + 2 && y < Y1 - 2 && !world.inBuilding(x, y) && !world.inCutting(x, y) && !world.onRoad(x, y, m);
+
+  // A model, scaled so it is `len` long, sat on the ground, pointing along +z. flip: the model came out facing backwards.
+  const gltf = new GLTFLoader();
+  life.loadModel = (url, len, flip, done) => gltf.load(url, g => {
+    const m = g.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const longX = size.x > size.z, k = len / (longX ? size.x : size.z), inner = new THREE.Group(), outer = new THREE.Group();
+    m.position.set(-c.x, -box.min.y, -c.z); inner.add(m); inner.rotation.y = (longX ? -Math.PI / 2 : 0) + (flip ? Math.PI : 0);
+    outer.add(inner); outer.scale.setScalar(k);
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material.metalness = 0; o.material.roughness = 0.75; } });
+    done(outer, { W: (longX ? size.z : size.x) * k, H: size.y * k });
+  });
 
   // ------------------------------------------------------------ props
   const geoCache = {};
@@ -276,6 +289,9 @@ export function createLife(scene, RAPIER, physics, world, hud) {
   } : null;
   const routes = {};
   if (ends) { routes.ew = route(ends.e, ends.w); routes.we = route(ends.w, ends.e); routes.ns = route(ends.n, ends.s); routes.sn = route(ends.s, ends.n); }
+  // round the corners off so vehicles sweep round bends instead of snapping
+  const smooth = pts => { for (let k = 0; k < 3; k++) { const out = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } out.push(pts[pts.length - 1]); pts = out; } return pts; };
+  for (const k of Object.keys(routes)) if (routes[k] && routes[k].length > 2) routes[k] = smooth(routes[k]);
   const pathLen = pts => { let l = 0; const acc = [0]; for (let i = 1; i < pts.length; i++) { l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); acc.push(l); } return acc; };
   function busMesh(numberText, dest, dbl) {
     const L = dbl ? 10.3 : 9.6, H = dbl ? 4.3 : 3, W = 2.5, red = C('#d6101f'), glass = C('#1c242c'), b = new Builder();
@@ -289,14 +305,14 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     const blind = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.5, 0.55), new THREE.MeshBasicMaterial({ map: tex }));
     blind.position.set(0, dbl ? 2.72 : 2.6, L / 2 + 0.03); m.add(blind);
     const back = blind.clone(); back.position.z = -L / 2 - 0.03; back.rotation.y = Math.PI; back.scale.set(0.45, 1, 1); back.position.x = 0; m.add(back);
-    return { m, L, W, H };
+    return { m, L, W, H, blind, back };
   }
   function carMesh(i) {
     const cab = i % 4 === 0, col = cab ? C('#16181b') : C(['#c9ccd1', '#7d1f1f', '#22406b', '#e9e9e4', '#3d3f43', '#2f5d50'][i % 6]), b = new Builder(), L = 4.3, W = 1.8;
     b.box(0, 0.62, 0, W, 0.7, L, col); b.box(0, cab ? 1.3 : 1.2, -0.2, W - 0.2, cab ? 0.75 : 0.55, cab ? 2.7 : 2.2, C('#1c242c'), 0, col);
     for (const z of [-1.4, 1.4]) for (const x of [-1, 1]) b.box(x * (W / 2 - 0.05), 0.33, z, 0.2, 0.66, 0.66, black);
     if (cab) b.box(0, 1.72, 0.4, 0.5, 0.14, 0.2, C('#f2c230'));
-    const m = b.mesh(mat); m.castShadow = true; return { m, L, W, H: 1.5 };
+    const m = b.mesh(mat); m.castShadow = true; return { m, L, W, H: 1.5, tint: cab ? '#1b1d20' : ['#d9dce0', '#a32a2a', '#2b4f86', '#f2f2ee', '#55585e', '#33705f', '#c7a23a', '#7a2f6b'][i % 8] };
   }
   const usable = Object.entries(routes).filter(([, r]) => r && r.length > 2);
   if (usable.length) {
@@ -319,12 +335,117 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         v.stops.sort((a, b) => a - b);
         v.k = Math.max(0, v.stops.findIndex(q => q > v.s));
       }
-      scene.add(v.m);
+      v.box = v.m; v.m = new THREE.Group(); v.m.add(v.box); scene.add(v.m);
       v.body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0));
-      physics.createCollider(RAPIER.ColliderDesc.cuboid(v.W / 2, v.H / 2, v.L / 2).setTranslation(0, v.H / 2 + 0.3, 0).setFriction(0.6).setRestitution(0.4), v.body);
+      // car roofs and bonnets are springy; buses are not, so she can stand on them
+      const cd = RAPIER.ColliderDesc.cuboid(v.W / 2, v.H / 2 - 0.03, v.L / 2).setTranslation(0, v.H / 2 + 0.03, 0).setFriction(0.6).setDensity(60).setRestitution(v.bus ? 0.3 : 0.85);
+      if (!v.bus) cd.setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Max);
+      v.col = physics.createCollider(cd, v.body);
+      v.yaw = null; v.roll = 0; v.pitch = 0; v.off = 0; v.offT = 0; v.pass = 0; v.hitCool = 0; v.wild = 0; v.rec = null; v.decided = false; v.sig = [];
       v.pos = new THREE.Vector3(); v.dir = new THREE.Vector3(0, 0, 1);
       life.vehicles.push(v);
     });
+  }
+  // the real models arrive a moment later and replace the boxes
+  life.loadModel('models/bus.glb', 10.3, BUS_FLIP, (model, dim) => {
+    for (const v of life.vehicles) {
+      if (!v.bus) continue;
+      const k = v.L / 10.3, m = model.clone(true); m.scale.multiplyScalar(k);
+      v.m.remove(v.box); v.m.add(m);
+      for (const [bl, z, ry, w] of [[v.blind, v.L / 2 * 0.985, 0, 1.7], [v.back, -v.L / 2 * 0.99, Math.PI, 0.8]]) { bl.scale.set(w / 2, 1, 1); bl.position.set(ry ? 0.45 : 0, dim.H * k * (ry ? 0.86 : 0.565), z); bl.rotation.y = ry; v.m.add(bl); }
+    }
+  });
+  life.loadModel('models/car.glb', 4.3, CAR_FLIP, model => {
+    for (const v of life.vehicles) {
+      if (v.bus) continue;
+      const m = model.clone(true), col = new THREE.Color(v.tint);
+      m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(col); } });
+      v.m.remove(v.box); v.m.add(m);
+    }
+  });
+  life.loadModel('models/bike.glb', 1.75, BIKE_FLIP, model => {
+    const empty = new THREE.BufferGeometry();
+    for (const p of life.props) {
+      if (p.ride !== 'lime') continue;
+      const m = model.clone(true); m.rotation.y = Math.PI / 2; m.position.y = -0.5;      // the prop's front is +x and its middle is half a metre up
+      p.mesh.geometry = empty; p.mesh.add(m);
+    }
+  });
+  // traffic lights: junctions take turns; a lone set of lights is a crossing that goes red now and then
+  const junctions = [];
+  for (const sg of data.signals) { let j = junctions.find(q => Math.hypot(q.x - sg[0], q.y - sg[1]) < 30); if (!j) junctions.push(j = { x: sg[0], y: sg[1], pts: [], fams: new Set(), phase: junctions.length * 5, lamps: [] }); j.pts.push(sg); }
+  {
+    const o2 = {}, lampGeo = new THREE.BoxGeometry(0.27, 0.27, 0.4);
+    for (const [name, pts] of usable) {
+      const acc = pathLen(pts), len = acc[acc.length - 1], fam = name === 'ew' || name === 'we' ? 0 : 1, list = [];
+      for (const j of junctions) {
+        let best = null;
+        for (let q = 0; q < len; q += 2) { along(pts, acc, q, o2); const d = Math.hypot(o2.x - j.x, o2.y - j.y); if (!best || d < best.d) best = { d, q }; }
+        if (best && best.d < 22 && best.q > 14) { list.push({ s: best.q - 12, j, fam }); j.fams.add(fam); }
+      }
+      for (const v of life.vehicles) if (v.pts === pts) v.sig = list;
+    }
+    for (const j of junctions) {
+      j.f0 = j.fams.has(0) ? 0 : 1;
+      if (!j.fams.size) continue;
+      for (const p of j.pts) { const l = new THREE.Mesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xff3b30 })); l.position.set(p[0], 3.9, -p[1]); scene.add(l); j.lamps.push(l); }
+    }
+  }
+  const isGreen = (j, fam) => { const t = (time + j.phase) % 20; return j.fams.size > 1 ? (fam === 0 ? t > 1 && t < 9 : t > 11 && t < 19) : t > 5; };
+  // lost control: the vehicle becomes a real physics object and skids wherever it likes, then gets put back
+  function goWild(v, side, kick = 5.5) {
+    if (v.wild > 0 || v.rec) return false;
+    v.wild = 0.001; v.still = 0; v.lastSp = v.cur; v.decided = false; v.pass = 0; v.off = 0; v.offT = 0; v.dwell = 0;
+    const b = v.body;
+    b.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    b.setLinvel({ x: v.dir.x * v.cur - v.dir.z * side * kick, y: 0.3, z: v.dir.z * v.cur + v.dir.x * side * kick }, true);
+    b.setAngvel({ x: 0, y: -side * (1.1 + Math.random()), z: 0 }, true);
+    b.setLinearDamping(0.15); b.setAngularDamping(0.9); v.col.setFriction(0.1);
+    return true;
+  }
+  life.goWild = goWild;
+  function wildStep(v, dt) {
+    const b = v.body, t = b.translation(), r = b.rotation(), lv = b.linvel();
+    v.wild += dt;
+    v.pos.set(t.x, t.y, t.z); v.m.position.copy(v.pos); v.m.quaternion.set(r.x, r.y, r.z, r.w);
+    v3.set(0, 0, 1).applyQuaternion(v.m.quaternion); v.dir.set(v3.x, 0, v3.z).normalize(); v.vel.set(lv.x, lv.y, lv.z);
+    const sp = Math.hypot(lv.x, lv.z);
+    if (v.lastSp - sp > 1.6) emit('crash', v, v.lastSp - sp);
+    v.lastSp = sp; v.cur = sp; v.still = sp < 0.5 ? v.still + dt : 0;
+    if (v.still > 3.5 || v.wild > 12 || t.y < -3) {
+      v.wild = 0; v.cur = 0; v.rec = { t: 0, p: v.pos.clone(), q: v.m.quaternion.clone() };
+      b.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); v.col.setFriction(0.6);
+      let bd = Infinity;
+      for (let q = 0; q < v.len; q += 3) { along(v.pts, v.acc, q, o); const d = Math.hypot(o.x - t.x, o.y + t.z); if (d < bd) { bd = d; v.s = q; } }
+      v.k = Math.max(0, v.stops.findIndex(q => q > v.s));
+      emit('recover', v);
+    }
+  }
+  function pose(v, dt, snap, accel) {
+    along(v.pts, v.acc, Math.min(v.len, v.s + v.L * 0.3), o); const fx = o.x, fy = o.y;
+    along(v.pts, v.acc, Math.max(0, v.s - v.L * 0.3), o);
+    let dx = fx - o.x, dy = fy - o.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const cx = (fx + o.x) / 2 + dy * v.off, cy = (fy + o.y) / 2 - dx * v.off;
+    const want = Math.atan2(dx, -dy) - Math.max(-0.3, Math.min(0.3, (v.offT - v.off) * 0.13)) * Math.min(1, v.cur);
+    if (v.yaw === null || snap) v.yaw = want;
+    let d = want - v.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const turn = d * Math.min(1, 10 * dt); v.yaw += turn;
+    const k = Math.min(1, 6 * dt);
+    v.roll += (Math.max(-0.1, Math.min(0.1, turn / Math.max(dt, 0.004) * v.cur * -0.012)) - v.roll) * k;
+    if (!(Math.abs(v.roll) < 1)) v.roll = 0; if (!(Math.abs(v.pitch) < 1)) v.pitch = 0;
+    v.pitch += (Math.max(-0.05, Math.min(0.07, -accel * 0.007)) - v.pitch) * k;
+    v.pos.set(cx, 0, -cy); v.dir.set(dx, 0, -dy); v.vel.set(dx * v.cur, 0, -dy * v.cur);
+    q4.setFromEuler(e4.set(v.pitch, v.yaw, v.roll, 'YXZ'));
+    if (v.rec) {      // being put back on the road
+      v.rec.t += dt / 2.5; const u = Math.min(1, v.rec.t), ease = u * u * (3 - 2 * u);
+      v.m.position.lerpVectors(v.rec.p, v.pos, ease); v.m.quaternion.slerpQuaternions(v.rec.q, q4, ease);
+      v.pos.copy(v.m.position);
+      v.body.setNextKinematicTranslation(v.pos); v.body.setNextKinematicRotation(v.m.quaternion);
+      if (u >= 1) v.rec = null;
+    } else {
+      v.m.position.copy(v.pos); v.m.quaternion.copy(q4);
+      v.body.setNextKinematicTranslation(v.pos); v.body.setNextKinematicRotation(q4.setFromAxisAngle(UP, v.yaw));
+    }
   }
   const byHandle = new Map(life.vehicles.map(v => [v.body.handle, v]));
   life.vehicleOf = body => byHandle.get(body.handle) || null;
@@ -389,30 +510,44 @@ export function createLife(scene, RAPIER, physics, world, hud) {
     }
     if (tick % 20 === 0) for (const p of life.props) p.mesh.visible = Math.abs(p.mesh.position.x - px) < 130 && Math.abs(-p.mesh.position.z - py) < 130;
 
-    // vehicles: follow the route, queue behind each other, pull in at bus stops, brake (and honk) for Rae and for people
+    // traffic: follow the route, queue, obey the lights, pull in at stops, brake for Rae if there is time, swerve or hit her if not
+    for (const j of junctions) { const g0 = isGreen(j, j.f0); for (const l of j.lamps) { l.material.color.setHex(g0 ? 0x35e06a : 0xff3b30); l.position.y = g0 ? 3.3 : 3.9; } }
     let heldCount = 0;
-    const raeLow = player.pos.y < 1.7;
+    const raeLow = player.pos.y < 1.7 && player.mode !== 'held';
     for (const v of life.vehicles) {
-      let target = v.max, held = false;
+      v.hitCool -= dt; v.honk -= dt;
+      if (v.wild > 0) { wildStep(v, dt); continue; }
+      let target = v.rec ? 0 : v.max, held = false;
       for (const w of life.vehicles) {
-        if (w === v || w.pts !== v.pts) continue;
+        if (w === v || w.pts !== v.pts || w.wild > 0) continue;
         const gap = (w.s - v.s + v.len) % v.len, room = v.L / 2 + w.L / 2 + 2.5;
         if (gap < room + 7) { target = Math.min(target, Math.max(0, (gap - room) * 1.4)); if (w.held && gap < room + 3) held = true; }
       }
+      for (const st of v.sig) { const d = st.s - v.s; if (d > 0.5 && d < 22 && !isGreen(st.j, st.fam)) target = Math.min(target, Math.max(0, (d - 1.5) * 0.9)); }
       const near = Math.abs(v.pos.x - px) < 60 && Math.abs(-v.pos.z - py) < 60;
+      if (v.pass > 0) { v.pass -= dt; target = Math.min(target, 3.5); if (v.pass <= 0) v.offT = 0; }
       if (near) {
         const rx = player.pos.x - v.pos.x, rz = player.pos.z - v.pos.z, f = rx * v.dir.x + rz * v.dir.z, sd = rx * -v.dir.z + rz * v.dir.x;
-        if (raeLow && f > v.L / 2 - 0.3 && f < v.L / 2 + 5 + v.cur && Math.abs(sd) < v.W / 2 + 0.5) {
-          target = 0; held = true;
-          if (v.honk <= 0) { v.honk = 2.5 + Math.random() * 2; emit('honk', v); shout(v.pos, v.bus ? 'BEEEEP' : 'BEEP!', true); }
-        }
-        if (target > 0) for (const p of life.people) {
+        const ahead = f - v.L / 2, inPath = raeLow && ahead > -0.4 && Math.abs(sd) < v.W / 2 + 0.45;
+        const beep = () => { if (v.honk <= 0) { v.honk = 2.5 + Math.random() * 2; emit('honk', v); shout(v.pos, v.bus ? 'BEEEEP' : 'BEEP!', true); } };
+        if (v.pass > 0) { /* edging round her */ }
+        else if (inPath && ahead < 5 + v.cur * 1.3) {
+          const stop = v.cur * v.cur / 16 + 0.8;      // how far it needs to pull up
+          if (ahead > stop || v.cur < 2.5 || v.decided) { target = 0; held = true; beep(); }
+          else {
+            v.decided = true; target = 0;
+            if (Math.random() < (v.bus ? 0.3 : 0.65) && goWild(v, sd > 0 ? -1 : 1)) { emit('swerve', v); continue; }
+            beep();
+          }
+          if (v.cur < 0.2) { v.wait += dt; if (v.wait > 4.5) { v.wait = 0; v.pass = 5; v.offT = sd > 0 ? -2.3 : 2.3; } }
+        } else { v.decided = false; v.wait = 0; }
+        if (raeLow && v.cur > 3 && ahead > -0.8 && ahead < 0.5 && Math.abs(sd) < v.W / 2 + 0.25 && v.hitCool <= 0) { v.hitCool = 1.5; emit('hit', v); }
+        if (target > 0 && v.pass <= 0) for (const p of life.people) {
           if (p.state === 'down') continue;
           const qx = p.x - v.pos.x, qz = -p.y - v.pos.z, pf = qx * v.dir.x + qz * v.dir.z;
           if (pf > v.L / 2 && pf < v.L / 2 + 3 + v.cur * 0.6 && Math.abs(qx * -v.dir.z + qz * v.dir.x) < v.W / 2 + 0.3) { target = 0; break; }
         }
       }
-      v.honk -= dt;
       if (v.stops.length) {
         if (v.dwell > 0) { v.dwell -= dt; target = 0; }
         else {
@@ -422,16 +557,11 @@ export function createLife(scene, RAPIER, physics, world, hud) {
         }
       }
       v.held = held; if (held && v.cur < 0.3) heldCount++;
-      // nobody sits still for ever: creep on after a while
-      v.wait = v.cur < 0.2 && target === 0 && v.dwell <= 0 ? v.wait + dt : 0;
-      v.cur += Math.max(-13 * dt, Math.min(3.5 * dt, target - v.cur));
-      v.s += v.cur * dt; if (v.s > v.len) v.s -= v.len;
-      along(v.pts, v.acc, v.s, o);
-      const yaw = Math.atan2(o.dx, -o.dy);
-      v.pos.set(o.x, 0, -o.y); v.dir.set(o.dx, 0, -o.dy); v.vel.set(o.dx * v.cur, 0, -o.dy * v.cur);
-      v.m.position.copy(v.pos); v.m.rotation.y = yaw;
-      q4.setFromAxisAngle(UP, yaw);
-      v.body.setNextKinematicTranslation(v.pos); v.body.setNextKinematicRotation(q4);
+      const before = v.cur;
+      v.cur += Math.max(-8 * dt, Math.min(3 * dt, target - v.cur));
+      v.s += v.cur * dt; let wrapped = false; if (v.s > v.len) { v.s -= v.len; wrapped = true; }
+      v.off += (v.offT - v.off) * Math.min(1, 1.6 * dt);
+      pose(v, dt, wrapped, (v.cur - before) / Math.max(dt, 0.001));
     }
     if (heldCount >= 3) emit('jam', heldCount);
     // train

@@ -155,6 +155,7 @@ export function createPlayer(RAPIER, physics, rae) {
         p.lean = turn;
         p.rideSpeed += (r.speed * wish * (Math.abs(turn) > 2 ? 0.3 : 1) - p.rideSpeed) * Math.min(1, r.accel * dt);
       } else { p.rideSpeed *= Math.exp(-0.5 * dt); p.lean = 0; }
+      if (r.wobble) p.yaw += Math.sin(p.stateTime * 4.1) * 0.55 * dt * r.wobble * Math.max(0.3, 1 - p.rideSpeed / 9) * Math.min(1, p.rideSpeed);   // she can barely reach the handlebars
       if (jolt > 6 && p.stateTime > 0.4 && p.onCrash) { p.onCrash(jolt); return; }
       if (p.rideSpeed > 2.5 && p.speed < p.rideSpeed * 0.4) p.rideSpeed = Math.max(2, p.rideSpeed - 30 * dt);   // pushing against a wall
       body.setLinvel({ x: Math.sin(p.yaw) * p.rideSpeed, y: lv.y, z: Math.cos(p.yaw) * p.rideSpeed }, true);

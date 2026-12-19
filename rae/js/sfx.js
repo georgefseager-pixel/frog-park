@@ -46,6 +46,8 @@ const SOUNDS = {
   bark: () => { for (const at of [0, 0.17]) { tone(520, 240, 0.09, 'sawtooth', 0.2, at); noise(0.07, 0.12, 1400, 'bandpass', at); } },
   growl: () => { for (let i = 0; i < 8; i++) tone(120 + Math.random() * 40, 90, 0.07, 'sawtooth', 0.1, i * 0.07); },
   cash: () => { tone(1320, 1320, 0.09, 'square', 0.1); tone(1760, 1760, 0.3, 'square', 0.1, 0.09); noise(0.3, 0.1, 6000, 'highpass', 0.05); },
+  skid: () => { tone(1500, 1100, 0.7, 'sawtooth', 0.05); tone(1560, 1180, 0.7, 'sawtooth', 0.04); noise(0.7, 0.2, 3200, 'bandpass'); },
+  crash: p => { noise(0.35, 0.3 + 0.3 * p, 900); noise(0.5, 0.22, 4500, 'highpass', 0.04); tone(140, 45, 0.3, 'square', 0.22); for (let i = 0; i < 5; i++) noise(0.04, 0.14, 3000 + Math.random() * 4000, 'bandpass', 0.15 + i * 0.07); },
   alarm: () => { for (let i = 0; i < 10; i++) tone(i % 2 ? 980 : 780, i % 2 ? 980 : 780, 0.16, 'square', 0.07, i * 0.18); },
   cheer: () => { noise(1.3, 0.22, 1800, 'bandpass'); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.16, i * 0.1)); },
   done: () => [659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.18, i * 0.08)),
