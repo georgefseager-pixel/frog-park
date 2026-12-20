@@ -10,6 +10,8 @@ import { save, store, available, unlockFor, addCarrots, addRabbit, tally } from 
 import { DRINKS } from './shipyard.js';
 import { makeSign } from './buildings.js';
 import { BossFrog, prepSkin } from './bossfrog.js';
+import { makeStall, makeStand, dressPip } from './pipshop.js';
+import { makeIceSheet } from './ice.js';
 import { makeRabbit, makeCage, makeBalloons, randomRabbit, loadRabbits } from './rabbits.js';
 import { buildShip } from './ship.js';
 import { deck } from './deck.js';
@@ -35,21 +37,15 @@ function bulletShapes() {
   return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2) };
 }
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
-// what a tile of ice looks like when it's cracked (lines spreading from the middle), or broken through
-// (dark water with white chunks of ice round the edge). The pictures are made once.
+// what a tile of ice looks like broken through (dark water with white chunks of ice round the edge).
+// The pictures are made once.
 const iceTex = {};
 function icePic(kind) {
   if (iceTex[kind]) return iceTex[kind];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  let s = kind === 'crack' ? 3 : 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
   g.lineCap = 'round'; g.lineJoin = 'round';
-  if (kind === 'crack') {
-    for (let i = 0; i < 7; i++) {
-      let x = 64, y = 64, a = i / 7 * Math.PI * 2 + r() * 0.6; g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 10; y += Math.sin(a) * 10; g.lineTo(x, y); }
-      g.strokeStyle = 'rgba(70,120,170,0.75)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.stroke();
-    }
-  } else {
+  {
     g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = 56 + r() * 8; g.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.fill();
     g.fillStyle = '#2f6fae'; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = 44 + r() * 10; g.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.fill();
     g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(50, 50, 16, 6, -0.6, 0, 7); g.fill();
@@ -58,14 +54,11 @@ function icePic(kind) {
   return iceTex[kind] = t;
 }
 function iceTile(th) {
-  const g = new THREE.Group(), plane = new THREE.PlaneGeometry(1.08, 1.08).rotateX(-Math.PI / 2);
-  // as it weakens, dark water shows through, and the cracks spread past the tile (so they show round Rae)
-  const thin = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(th.hole || 0x2f6fae), transparent: true, opacity: 0, depthWrite: false }));
-  thin.position.y = -0.002; g.add(thin);
-  const crack = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: icePic('crack'), transparent: true, opacity: 0, depthWrite: false }));
+  // (the cracks are drawn for the whole pond at once: see ice.js)
+  const g = new THREE.Group(), plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const hole = new THREE.Mesh(plane.clone(), new THREE.MeshBasicMaterial({ map: icePic('hole'), color: new THREE.Color(th.hole || 0x2f6fae).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, depthWrite: false }));
   hole.position.y = 0.004; hole.visible = false;
-  g.add(crack, hole); g.userData = { crack, hole, thin };
+  g.add(hole); g.userData = { hole };
   return g;
 }
 
@@ -301,7 +294,11 @@ export class Game {
     scene.add(this.built.group);
     // ponds: open water (pondSet, water), or in winter ice (this.ice) that cracks into open water
     const tk = t => Math.round(t.x) + ',' + Math.round(t.z);
-    if (this.built.theme.ice) { this.ice = new Map(room.ponds.map(t => [tk(t), { x: t.x, z: t.z, crack: 0, open: 0, m: null }])); this.pondSet = new Set(); this.water = []; }
+    this.iceSheet = null;
+    if (this.built.theme.ice) {
+      this.ice = new Map(room.ponds.map(t => [tk(t), { x: t.x, z: t.z, crack: 0, open: 0, m: null }])); this.pondSet = new Set(); this.water = [];
+      if (room.ponds.length) { this.iceSheet = makeIceSheet(room.ponds, this.built.theme.hole); this.built.group.add(this.iceSheet.mesh); }
+    }
     else { this.ice = null; this.pondSet = new Set(room.ponds.map(tk)); this.water = room.ponds; }
     scene.background = new THREE.Color(this.built.theme.bg);
 
@@ -574,11 +571,7 @@ export class Game {
     this.iceShade(t);
     t.m.userData.hole.visible = !!t.open;
   }
-  iceShade(t) {
-    const u = t.m.userData;
-    u.crack.material.opacity = t.open ? 0 : Math.pow(t.crack, 0.7);
-    u.thin.material.opacity = t.open ? 0 : Math.pow(t.crack, 1.6) * 0.55;
-  }
+  iceShade() { if (this.iceSheet) this.iceSheet.draw([...this.ice.values()]); }
   updateIce(dt) {
     if (!this.ice) return;
     const p = this.p, here = this.fall ? null : this.ice.get(Math.round(p.x) + ',' + Math.round(p.z)), fx = this.fx;
@@ -594,7 +587,7 @@ export class Game {
       }
     }
     for (const t of this.ice.values()) if (t !== under && !t.open && t.crack > 0 && t.m) {   // cracks heal slowly when no one's on them
-      t.crack = Math.max(0, t.crack - dt * 0.05); t.m.position.x = t.x; t.m.position.z = t.z; this.iceShade(t);
+      t.crack = Math.max(0, t.crack - dt * 0.05); t.m.position.x = t.x; t.m.position.z = t.z;
     }
     for (const t of this.water) {
       if (!this.ice.has(Math.round(t.x) + ',' + Math.round(t.z))) continue;
@@ -605,6 +598,7 @@ export class Game {
       }
     }
     this.water = this.water.filter(t => !this.ice.has(Math.round(t.x) + ',' + Math.round(t.z)) || t.open > 0);
+    this.iceShade();
   }
   // Through the ice! Rae falls in with a splash, loses half a heart, and scrambles out onto the nearest
   // safe ground (dry land, or ice that isn't cracked much).
@@ -872,27 +866,21 @@ export class Game {
     for (const w of room.wares) if (!w.taken) this.addThing('ware', w);
     // Pip, at the back of the room facing the door; a striped stall behind him (when it won't hide him)
     const px = -dx * (E - 1.6), pz = -dz * (E - 1.6), face = Math.atan2(dx, dz);
-    const a = new BossFrog('boss', 1.55, 'pip'), e = { mvx: 0, mvz: 0, armsUp: 0, armsFwd: 0 };
+    const a = new BossFrog('boss', 1.55, 'pip'); dressPip(a); const e = { mvx: 0, mvz: 0, armsUp: 0, armsFwd: 0 };
     a.group.position.set(px, 0, pz); a.group.rotation.y = face; this.actors.add(a.group);
     this.pip = { a, e, x: px, z: pz, face, gest: 1.5, g: 0, cheer: 0, hop: 0, r: 0.6 };
-    {   // the stall (its awning only against the far wall: seen from above, at the side it would hide him)
-      const st = new THREE.Group(), purple = mat(0xb58cff), white = mat(0xfff6e8), wood = mat(0x9a6438);
-      for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.4, 8), wood); post.position.set(sx * 1.5, 1.2, -0.5); post.castShadow = true; st.add(post); }
-      if (!bx) for (let i = 0; i < 8; i++) { const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.4 / 8, 0.06, 1.3), i % 2 ? white : purple); stripe.position.set(-1.7 + (i + 0.5) * 3.4 / 8, 2.45, 0); stripe.rotation.x = -0.25; stripe.castShadow = true; st.add(stripe); }
-      if (!bx) for (let i = 0; i < 8; i++) { const flap = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.25, 3), i % 2 ? white : purple); flap.rotation.x = Math.PI; flap.position.set(-1.7 + (i + 0.5) * 3.4 / 8, 2.2, 0.62); st.add(flap); }
-      const sign = makeSign('pip', 'Pip'); sign.position.set(0, 3.05, 0); sign.scale.set(1.5, 0.66, 1); st.add(sign);
-      st.position.set(px - dx * 0.45, 0, pz - dz * 0.45); st.rotation.y = face; this.actors.add(st);
+    {   // the stall: a counter, shelves, his sign (its awning only against the far wall: seen from above, at the side it would hide him)
+      const st = makeStall({ awning: !bx, half: (dx ? H : W) / 2 }); st.position.set(px, 0, pz); st.rotation.y = face; this.actors.add(st);
+      this.pip.solids = st.userData.solids;
     }
-    const rug = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9b2ff, roughness: 1 })); rug.position.set(px, 0.012, pz); rug.receiveShadow = true; this.actors.add(rug);
     if (!room.metPip) { room.metPip = true; this.hud.banner("Pip's Shop", room.wares.every(w => w.taken) ? 'All sold out!' : 'Psst! Got any coins?', 2.4, false, 'pip'); this.pip.cheer = 1; }
     void fx;
   }
   makeWare(w) {
     const g = new THREE.Group();
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.4, 14), mat(0x9a6438)); stand.position.y = 0.2; stand.castShadow = true; g.add(stand);
-    const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 18), mat(0xb58cff)); cloth.position.y = 0.42; g.add(cloth);
+    const st = makeStand(); g.add(st.g); g.userData.glow = st.g.userData.glow;
     if (w.kind === 'rabbit') {   // a rabbit in a little crate
-      const crate = new THREE.Group(); crate.position.y = 0.45; g.add(crate);
+      const crate = new THREE.Group(); crate.position.y = 0.44; g.add(crate);
       for (const [x, z, sx, sz] of [[0, -0.26, 0.56, 0.06], [0, 0.26, 0.56, 0.06], [-0.26, 0, 0.06, 0.56], [0.26, 0, 0.06, 0.56]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.2, sz), mat(0xd9b07a)); b.position.set(x, 0.1, z); crate.add(b); }
       const put = () => { if (g.userData.rab) crate.remove(g.userData.rab); const r = makeRabbit(w.rabbit); r.scale.setScalar(0.8); r.position.y = 0.02; crate.add(r); g.userData.rab = r; return r; };
       if (put().userData.stand) loadRabbits().then(put);
@@ -943,9 +931,16 @@ export class Game {
     if (P.hop > 0) { P.hop += dt; a.group.position.y = Math.max(0, Math.sin(P.hop * 7)) * 0.3; if (P.hop > 0.9) { P.hop = 0; a.group.position.y = 0; } }
     a.group.rotation.y += wrap(want - a.group.rotation.y) * (1 - Math.exp(-5 * dt));
     a.update(dt, e);
-    // (Rae can't walk through him)
-    const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz), r = P.r + p.r;
-    if (d < r && d > 1e-4) { p.x = P.x + dx / d * r; p.z = P.z + dz / d * r; }
+    // (Rae can't walk through him, or his stall: worked out in the stall's own frame)
+    const c = Math.cos(P.face), s = Math.sin(P.face), wx = p.x - P.x, wz = p.z - P.z;
+    let lx = wx * c - wz * s, lz = wx * s + wz * c;
+    for (const o of [{ x: a.group.position.x - P.x, z: a.group.position.z - P.z, r: P.r, me: true }, ...(P.solids || [])]) {
+      if (o.me) { const ox = o.x * c - o.z * s, oz = o.x * s + o.z * c, ddx = lx - ox, ddz = lz - oz, d = Math.hypot(ddx, ddz), r = o.r + p.r; if (d < r && d > 1e-4) { lx = ox + ddx / d * r; lz = oz + ddz / d * r; } continue; }
+      if (o.r) { const ddx = lx - o.x, ddz = lz - o.z, d = Math.hypot(ddx, ddz), r = o.r + p.r; if (d < r && d > 1e-4) { lx = o.x + ddx / d * r; lz = o.z + ddz / d * r; } continue; }
+      const ex = o.hw + p.r - Math.abs(lx - o.x), ez = o.hd + p.r - Math.abs(lz - o.z);
+      if (ex > 0 && ez > 0) { if (ex < ez) lx += Math.sign(lx - o.x || 1) * ex; else lz += Math.sign(lz - o.z || 1) * ez; }
+    }
+    p.x = P.x + lx * c + lz * s; p.z = P.z - lx * s + lz * c;
   }
 
   // ------------------------------------------------------------ rabbit rooms

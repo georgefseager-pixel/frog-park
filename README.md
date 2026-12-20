@@ -223,7 +223,8 @@ every file a new address so phones don't keep using old copies (the version show
 - The game comes in chapters of three floors. **Chapter 1** (floors 1–3) is the pond. **Chapter 2,
   The Frozen Pond** (floors 4 on), is snowy, with fairy lights round the walls. Ponds are frozen: ice is
   slippy (Rae slides), and it cracks under her: fast if she stands still (about a second and a half),
-  slowly if she keeps moving, and cracks heal when no one's on them. Ice about to go shudders, creaks and
+  slowly if she keeps moving, and cracks heal when no one's on them. The cracks (js/ice.js) are painted over
+  the whole pond and clipped to its outline, so they never run onto the snow. Ice about to go creaks and
   shows dark water through it. If it breaks under her she falls in (half a heart), then scrambles out onto
   the nearest safe ground (dry land if there's some nearby). The hole is open water for a few seconds before
   freezing again. Bosses' stomps crack it too. With the Mermaid Tail she just swims. Its frogs: Snowball, Icicle, Skater, Snow Frog,
@@ -275,8 +276,8 @@ every file a new address so phones don't keep using old copies (the version show
   staggered left and right down the ship. Each one's blueprint turns up on the Notice Board (there from the
   start) once you've reached a goal: save a rabbit (Juice Bar, 2 rabbits), collect 30 carrots in all (Carrot
   Patch, 2), beat a boss (Trinket Shop, 3), reach floor 4 (Toy Workshop, 4). Stand on its plot and your free
-  rabbits hop over one by one and vanish into it (as many as you have: a plot can be part filled and finished
-  later, and the ones in it stay there); with the last one in, the building pops up and they come
+  rabbits hop over one by one and sit down on it (as many as you have: a plot can be part filled and finished
+  later, and the ones already in it wait there on the plot); with the last one in, they vanish in a puff, the building pops up and they come
   out to work there (they're staff, not spent: the counter shows free / saved). Step up to a counter to shop:
   - **Juice Bar**: one drink, for your next run only: Carrot Juice (+1 heart), Berry Smoothie (faster,
     stronger), Lucky Lemonade (luck), Hot Cocoa (ice never cracks under you), Fizzy Pop (start with an item).
@@ -294,7 +295,10 @@ every file a new address so phones don't keep using old copies (the version show
 - **Coins and Pip's shop.** Coins drop in runs (from frogs, cleared rooms, chests and bosses) and are spent
   the same run; they're not kept. Chests now throw out carrots, coins and hearts, and keys only now and then.
   About one floor in three has a shop room (purple door, sometimes locked) run by Pip, a friendly purple
-  frog (the boss frog model in a purple skin with a gold tie). He stands behind three things for sale,
+  frog (the boss frog model in a purple skin with a gold tie, a striped apron and a top hat). His stall
+  (js/pipshop.js, all built in code) stands on boards at the back of the room: a counter, shelves of jars,
+  potions and parcels, a barrel of carrots, crates, a sack of coins, lanterns, bunting (or a striped awning
+  when it's against the far wall) and a painted sign. He stands behind three things for sale on a rug,
   watches Rae, shows off his wares and cheers when she buys: an item, a bundle (keys, carrots for the ship,
   hearts), or now and then a caged rabbit to set free. New item: Piggy Bank (twice the coins, and the more
   coins you hold the harder you hit).

@@ -86,6 +86,15 @@ const suit = (jacket, shirt, tie) => p => {
   return null;
 };
 const tieOnly = tie => p => tieShape(p, 0.565) ? tie : null;
+// a shopkeeper's striped apron: a bib up to the chest, a pocket, a hem
+const apron = (a, b, hem) => p => {
+  if (p.part !== 'torso' || !front(p) || p.y < 0.1 || p.y > 0.46) return null;
+  const ax = Math.abs(p.x), half = p.y > 0.34 ? 0.1 : 0.17;
+  if (ax > half) return p.y > 0.34 && p.y < 0.36 && ax < 0.19 ? hem : null;   // the ties round the back
+  if (ax > half - 0.014 || p.y < 0.115 || p.y > 0.445) return hem;
+  if (ax < 0.075 && Math.abs(p.y - 0.21) < 0.045) return Math.abs(p.y - 0.21) > 0.033 || ax > 0.063 ? hem : a;   // pocket
+  return fract(p.x / 0.05 + 0.25) < 0.5 ? a : b;
+};
 const onesie = (cloth, bone, heart) => p => {
   const ax = Math.abs(p.x);
   if (p.part === 'torso') {
@@ -162,7 +171,7 @@ export const SKINS = {
   fig: { paint: rainbow },
   glitter: { paint: outfit(sparkle(tiedye([0xffb3d9, 0xfff0a8, 0xa8e6ff, 0xc9b6ff, 0xb5f5d0].map(hex), 2.8), 0.015), tshirt(hex(0x2a9d9a), 0.28)) },
   rhubarb: { paint: outfit(tiedye([0xff4fa0, 0xff9cd0, 0xe0218a, 0xffd1e8].map(hex), 2.6), tunic(hex(0xd11f2f), hex(0xf2c230), hex(0xf7f7f2), hex(0x1d2340))) },
-  pip: { paint: outfit(plain(hex(0xae8cf2)), tieOnly(hex(0xffc93d))) },   // the shopkeeper: not a boss, a friend
+  pip: { paint: outfit(plain(hex(0x9d78ee)), tieOnly(hex(0xffc93d)), apron(hex(0xfff6e8), hex(0xc9b2ff), hex(0xffc93d))) },   // the shopkeeper: not a boss, a friend
   peppermint: { paint: outfit(plain(hex(0xb8692e)), icing(hex(0xfffaf2))), cheeks: [0.85, 0.12, 0.12] },
 };
 
