@@ -3,16 +3,18 @@ import { ITEM, ITEMS, SYNERGIES } from './items.js';
 import { save, slotInfo, deleteSlot, SLOTS } from './save.js';
 
 const $ = id => document.getElementById(id);
-const V = window.ART_VERSION || window.GAME_VERSION || '';   // (icons: versioned by what's in them, tools/stamp.py)
-// every icon is a little picture in ui/ (cut from the icon sheets made by art/make_art.py)
-export const iconUrl = id => `ui/${id}.png?v=${V}`;
+// every icon is a little picture in ui/ (cut from the icon sheets made by art/make_art.py), all packed
+// into one sheet the game fetches while it loads (js/icons.js)
+import { iconUrl, loadIcons } from './icons.js';
+export { iconUrl };
 export const icon = (id, cls = 'ic') => `<img class="${cls}" src="${iconUrl(id)}" alt="">`;
 const pics = {};
 const pic = id => pics[id] || (pics[id] = Object.assign(new Image(), { src: iconUrl(id) }));
 
-// Fetch every icon early (quietly, a few at a time, once the game is up), so none is still loading the
-// first time it's shown: in a banner, a shop, or over an item on its pedestal.
-export function preloadIcons() {
+// If the icon sheet couldn't be fetched: fetch every icon on its own instead (quietly, a few at a time),
+// so none is still loading the first time it's shown: in a banner, a shop, or over an item on its pedestal.
+export async function preloadIcons() {
+  if (await loadIcons()) return;
   const list = (window.ICONS || []).slice();
   const next = () => { const id = list.shift(); if (!id) return; const im = pic(id); if (im.complete) next(); else { im.onload = im.onerror = next; } };
   for (let i = 0; i < 6; i++) next();

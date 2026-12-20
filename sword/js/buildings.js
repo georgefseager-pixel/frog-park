@@ -2,6 +2,7 @@
 // (models/bar.glb, trinket.glb, workshop.glb; see art/STYLE.md); the Notice Board and the Carrot Patch,
 // and the roped-off plots where a building can go, are made here.
 import * as THREE from 'three';
+import { iconUrl } from './icons.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 const MODELS = {};
@@ -128,4 +129,4 @@ export function makeSign(icon, text) {
   return s;
 }
 const pics = {};
-const pic = id => pics[id] || (pics[id] = Object.assign(new Image(), { src: `ui/${id}.png?v=${window.GAME_VERSION || ''}` }));
+const pic = id => pics[id] || (pics[id] = Object.assign(new Image(), { src: iconUrl(id) }));

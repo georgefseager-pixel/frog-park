@@ -3,6 +3,7 @@
 // The stall is made in Pip's own frame: Pip at the origin, the wall behind him at z = -1.6, the room
 // (and the wares, at z = +1.6) towards +z.
 import * as THREE from 'three';
+import { iconCanvas, iconUrl } from './icons.js';
 import { BOSS_HEAD_TOP } from './bossfrog.js';
 
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
@@ -60,8 +61,9 @@ export function signSprite(text = "Pip's Shop", pic = 'pip', o = {}) {
     g.fillStyle = '#fff6e8'; g.fillText(text, 320, 92, 320);
     tex.needsUpdate = true;
   };
-  draw(null);
-  const img = new Image(); img.onload = () => draw(img); img.src = `ui/${pic}.png?v=${window.GAME_VERSION || ''}`;
+  const ic = iconCanvas(pic);
+  draw(ic);
+  if (!ic) { const img = new Image(); img.onload = () => draw(img); img.src = iconUrl(pic); }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
   s.scale.set(2.3, 2.3 * 176 / 512, 1);
   return s;

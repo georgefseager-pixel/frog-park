@@ -9,6 +9,7 @@
 //   playStory('ending')   after Jiggle Jaggle is beaten
 
 const $ = id => document.getElementById(id);
+import { iconUrl } from './icons.js';
 const V = () => window.GAME_VERSION || '1';
 
 // focus [x, y] (0..1 across the picture) and zoom (1: the picture just covers the screen), at the start and the end
@@ -43,7 +44,7 @@ export const STORIES = {
 
 const W = 1536, H = 1024;
 const loadImg = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-const iconSrc = id => `ui/${id}.png?v=${V()}`;
+const iconSrc = id => iconUrl(id);
 
 // a stand-in page: a soft sky, the ground or water, some glowing dots, and the icons
 async function standIn(s) {
@@ -68,7 +69,7 @@ async function standIn(s) {
 }
 // the page's picture: { src, w, h }. On a screen held upright the tall painting (<pic>-tall.webp), else the
 // wide one; whichever there is; and if neither has been painted yet, the stand-in.
-export const tallScreen = () => true;   // (the game is played upright: the tall paintings everywhere)
+export const tallScreen = () => true;   // (only the tall paintings were made: on a wide screen they're shown whole, see place)
 const pageCache = new Map();
 function pagePic(s) {
   const tall = tallScreen(), key = s.pic + (tall ? '-tall' : '');
@@ -83,10 +84,13 @@ function pagePic(s) {
 }
 export function preloadStory(name) { for (const s of STORIES[name] || []) pagePic(s); }
 
-// where a picture (pw x ph) sits for focus f = [x, y, zoom]: covering the screen, the focus as near the middle as it can be
+// where a picture (pw x ph) sits for focus f = [x, y, zoom]: covering the screen, the focus as near the middle
+// as it can be. A tall painting on a wide screen is shown whole instead (as tall as the screen, in the
+// middle, a soft blurred copy of it filling the sides: index.html #story .back), not cut to a thin strip.
 function place(el, f, pw, ph) {
-  const sw = innerWidth, sh = innerHeight, k = Math.max(sw / pw, sh / ph) * f[2], w = pw * k, h = ph * k;
-  const x = Math.min(0, Math.max(sw - w, sw / 2 - f[0] * w)), y = Math.min(0, Math.max(sh - h, sh / 2 - f[1] * h));
+  const sw = innerWidth, sh = innerHeight, whole = ph > pw && sw > sh;
+  const k = (whole ? sh / ph : Math.max(sw / pw, sh / ph)) * f[2], w = pw * k, h = ph * k;
+  const x = whole ? sw / 2 - w / 2 : Math.min(0, Math.max(sw - w, sw / 2 - f[0] * w)), y = Math.min(0, Math.max(sh - h, sh / 2 - f[1] * h));
   el.style.width = pw + 'px'; el.style.height = ph + 'px';
   el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
 }
@@ -109,7 +113,8 @@ export function playStory(name, sfx) {
       const s = pages[i]; pic = await pagePic(s); move = pic.tall ? (s.tall || TALL_MOVE) : s;
       if (pages[i + 1]) pagePic(pages[i + 1]);   // (the next one, ready)
       live = 1 - live; const L = layers[live], O = layers[1 - live];
-      L.style.backgroundImage = `url("${pic.src}")`; place(L, move.from, pic.w, pic.h); L.style.opacity = 1; O.style.opacity = 0;
+      L.style.backgroundImage = `url("${pic.src}")`; place(L, move.from, pic.w, pic.h);
+      box.querySelector('.back').style.backgroundImage = `url("${pic.src}")`; L.style.opacity = 1; O.style.opacity = 0;
       text.classList.remove('show'); void text.offsetWidth; text.textContent = s.text; text.classList.add('show');
       dur = 3.2 + s.text.length * 0.045; t = 0; busy = false;
       if (sfx) sfx();

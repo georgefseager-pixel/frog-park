@@ -13,15 +13,27 @@ imports = {'three': f'./vendor/three.module.min.js?v={v}'}
 for d in ('js', 'vendor'):
     for f in sorted(os.listdir(os.path.join(ROOT, d))):
         if f.endswith('.js'): imports[f'./{d}/{f}'] = f'./{d}/{f}?v={v}'
+# All the icons in one picture (ui/icons.webp, 16 to a row, in the order of ICONS): the game fetches
+# it while it loads, so no icon is ever still downloading when it's first shown (js/icons.js).
+from PIL import Image
+UI = os.path.join(ROOT, 'ui')
+names = sorted(f[:-4] for f in os.listdir(UI) if f.endswith('.png'))
+COLS, S = 16, 128
+sheet = Image.new('RGBA', (COLS * S, -(-len(names) // COLS) * S), (0, 0, 0, 0))
+for i, n in enumerate(names):
+    im = Image.open(os.path.join(UI, n + '.png')).convert('RGBA')
+    if im.size != (S, S): im = im.resize((S, S), Image.LANCZOS)
+    sheet.paste(im, ((i % COLS) * S, (i // COLS) * S))
+sheet.save(os.path.join(UI, 'icons.webp'), quality=80, method=6, alpha_quality=80)
+
 # The icons get their own version, from what's in them, so a publish that only changes code doesn't
 # make every phone download all the icons again. ICONS lists them so the game can fetch them all early.
 h = hashlib.sha1()
-icons = []
-for dp, dn, fn in sorted(os.walk(os.path.join(ROOT, 'ui'))):
+for dp, dn, fn in sorted(os.walk(UI)):
     dn.sort()
     for f in sorted(fn):
         fp = os.path.join(dp, f); h.update(os.path.relpath(fp, ROOT).encode()); h.update(open(fp, 'rb').read())
-        if dp == os.path.join(ROOT, 'ui') and f.endswith('.png'): icons.append(f[:-4])
+icons = names
 art = h.hexdigest()[:10]
 block = ('<!-- stamp: made by tools/stamp.py -->\n'
          f'<script>window.GAME_VERSION = "{v}"; window.ART_VERSION = "{art}"; window.ICONS = {json.dumps(icons, separators=(",", ":"))};</script>\n'

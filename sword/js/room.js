@@ -1,6 +1,7 @@
 // Builds what a room looks like: a grassy floor with ponds painted in, hedges for walls, doors,
 // lily pads, reeds and toadstools.
 import * as THREE from 'three';
+import { iconCanvas } from './icons.js';
 
 // Each chapter of the run (three floors) has its own look; each floor of a chapter one of its themes.
 export const CHAPTERS = [
@@ -43,7 +44,9 @@ const loader = new THREE.TextureLoader();
 // the little pictures cut from the icon sheets (see art/make_art.py)
 export function iconTexture(id) {
   if (texCache[id]) return texCache[id];
-  const t = loader.load(`ui/${id}.png?v=${window.ART_VERSION || window.GAME_VERSION || ''}`); t.colorSpace = THREE.SRGBColorSpace;
+  const c = iconCanvas(id);   // (from the icon sheet, js/icons.js: already here, no fetching)
+  const t = c ? new THREE.CanvasTexture(c) : loader.load(`ui/${id}.png?v=${window.ART_VERSION || window.GAME_VERSION || ''}`);
+  t.colorSpace = THREE.SRGBColorSpace;
   return texCache[id] = t;
 }
 function arrowTexture() {

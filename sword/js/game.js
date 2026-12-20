@@ -684,7 +684,7 @@ export class Game {
     if (F.t < SINK) this.raeY = -0.75 * (F.t / SINK) ** 2;   // down she goes
     else if (F.t < SINK + UNDER) {   // under the water: bubbles, and it hurts
       this.raeY = -0.75;
-      if (!F.hurt) { F.hurt = true; this.hurt(1, { noDodge: true }); if (this.state !== 'play') return; p.inv = Math.max(p.inv, 1.4); }
+      if (!F.hurt) { F.hurt = true; this.hurt(1, { noDodge: true, fall: true }); if (this.state !== 'play') return; p.inv = Math.max(p.inv, 1.4); }
       if (Math.random() < dt * 12) fx.puff(F.x + (Math.random() - 0.5) * 0.4, -0.1, F.z + (Math.random() - 0.5) * 0.4, 1, 0xdff6ff, 1, 0.05);
     } else {   // a big hop out onto safe ground
       const h = Math.min(1, (F.t - SINK - UNDER) / OUT);
@@ -860,8 +860,9 @@ export class Game {
   heal(n) { if (this.wears('sunhat')) n *= 2; const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n, o = {}) {
     const p = this.p, S = this.S, fx = this.fx;
-    if (p.inv > 0 || this.god || this.won || this.state !== 'play') return;
-    if (p.shield) { p.shield = false; p.inv = 0.7; fx.ring(p.x, p.z, 1.3, 0x9fe8ff); fx.sfx.block(); return; }
+    // (falling through the ice always costs half a heart, even just after a hit, and a shield can't stop it)
+    if ((p.inv > 0 && !o.fall) || this.god || this.won || this.state !== 'play') return;
+    if (p.shield && !o.fall) { p.shield = false; p.inv = 0.7; fx.ring(p.x, p.z, 1.3, 0x9fe8ff); fx.sfx.block(); return; }
     if (S.hanky && !o.noDodge && Math.random() < 0.33) {   // Shy Hanky: poof! somewhere quieter, and the puff goes bang
       const ox = p.x, oz = p.z; let best = null, far = -1;
       for (let i = 0; i < 12; i++) { const q = this.randomSpot(2.5), m = Math.min(9, ...this.enemies.map(e => Math.hypot(e.x - q.x, e.z - q.z))); if (m > far) { far = m; best = q; } }
