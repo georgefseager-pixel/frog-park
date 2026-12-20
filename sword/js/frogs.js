@@ -34,10 +34,18 @@ export async function loadFrogs(colours) {
 }
 
 export const frogModel = kind => MODELS[kind];
-// The chapter 2 bosses (Moss, Snow, Mucky and Crusty) load in the background once the game is up.
+// The chapter 2 bosses (Moss, Snow, Mucky and Crusty) and the jungle's (the monkey, Cornelius, Rosita)
+// load in the background once the game is up.
 let extras = null;
-export const loadExtras = () => extras || (extras = Promise.all(['moss', 'snow', 'mucky', 'crusty'].map(k => loadModel(new GLTFLoader(), k).catch(err => console.warn('model', k, err)))));
+export const loadExtras = () => extras || (extras = Promise.all(['moss', 'snow', 'mucky', 'crusty', 'monkey', 'cornelius', 'rosita'].map(k => loadModel(new GLTFLoader(), k).catch(err => console.warn('model', k, err)))));
 
+// The jungle's monkeys (models/monkey.glb, made mid-green like the frogs): their colours, by name.
+export const APE = {
+  chimp: { hue: 27, sat: 0.62, val: 0.66 }, golden: { hue: 43, sat: 0.95, val: 1.12 }, grey: { hue: 30, sat: 0.1, val: 0.82 },
+  orange: { hue: 24, sat: 1.05, val: 1.1 }, pinky: { hue: 340, sat: 0.55, val: 1.15 }, red: { hue: 2, sat: 1, val: 0.95 },
+  purple: { hue: 275, sat: 0.8, val: 0.95 }, slate: { hue: 220, sat: 0.25, val: 0.55 },
+  aurora: { hue: 24, sat: 0.72, val: 0.42 }, speshul: { hue: 100, sat: 1.35, val: 1.25 },
+};
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // colour: { hue (degrees), sat (multiplier), val (multiplier) }, or null to keep the green.

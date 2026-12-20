@@ -1,7 +1,7 @@
 // Random floors: a little map of rooms, how big each is, where its ponds are, and which enemies turn up.
 // Rooms come in sizes measured from the screen's view (VW x VH): the bigger ones scroll.
 import { TYPES, BOSSES } from './enemies.js';
-import { chapterOf } from './room.js';
+import { chapterOf, chapterStart } from './room.js';
 
 export const DIRS = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 export const OPP = { n: 's', s: 'n', w: 'e', e: 'w' };
@@ -83,7 +83,7 @@ function bossPonds(W, H) {
 export function makeFormation(floorNum, room, boost = 0) {
   const wet = room && room.ponds.length > 0;
   // each chapter has its own frogs (TYPES[t].ch, 1 if not given); floor is the first floor they turn up on, counted within the chapter
-  const ch = chapterOf(floorNum), first = ch === 1 ? 1 : 4, filler = ch === 1 ? 'wobble' : 'flake';
+  const ch = chapterOf(floorNum), first = chapterStart(ch), filler = ['wobble', 'flake', 'monk'][ch - 1] || 'wobble';
   const pool = Object.keys(TYPES).filter(t => { const T = TYPES[t]; return !T.boss && !T.rare && (T.ch || 1) === ch && first - 1 + T.floor <= floorNum && (wet || !T.needsPond); });
   const area = room ? room.W * room.H / 63 : 1;   // bigger rooms, more frogs
   let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area) + boost;   // boost: a rabbit room's waves
