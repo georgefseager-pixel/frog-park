@@ -112,6 +112,21 @@
   #carrots .gear img { width: 22px; height: 22px; background: var(--cream); border: 2px solid var(--ink); border-radius: 8px; margin-left: 2px; }
   #carrots b + small { font-size: 12px; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #8fc79a; color: #fff; font-weight: 900; font-size: 20px; text-shadow: 0 2px 0 var(--ink); }
+  /* a boss's entrance: black bars, the camera close on the boss, and its name card sliding in */
+  #intro { position: absolute; inset: 0; pointer-events: none; display: none; overflow: hidden; }
+  #intro.on { display: block; }
+  #intro .bar { position: absolute; left: 0; right: 0; height: 10vh; background: #1d1420; transition: transform .3s ease-out; }
+  #intro .bar.t { top: 0; transform: translateY(-100%); }
+  #intro .bar.b { bottom: 0; transform: translateY(100%); }
+  #intro.show .bar { transform: none; }
+  #intro .card { position: absolute; left: 0; width: max-content; bottom: calc(10vh + 22px); background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-left: none;
+    border-radius: 0 24px 24px 0; padding: 10px 26px 12px 18px; box-shadow: 0 5px 0 rgba(60,30,30,.35); max-width: 88vw; box-sizing: border-box;
+    transform: translateX(-110%); transition: transform .4s cubic-bezier(.2,1.35,.4,1); }
+  #intro.named .card { transform: none; }
+  #intro.out .card { transform: translateX(-110%); transition: transform .25s ease-in; }
+  #intro .card small { display: block; font-size: 14px; font-weight: 900; color: var(--pinkd); text-transform: uppercase; letter-spacing: .08em; }
+  #intro .card b { display: block; font-size: 32px; font-weight: 900; line-height: 1.05; }
+  body.intro #hud, body.intro #hud * { visibility: hidden !important; }
 </style>
 </head>
 <body>
@@ -124,6 +139,7 @@
   <div id="banner"></div>
   <div id="boss"><img id="bossic" alt=""><div class="bw"><div id="bossname"></div><div id="bossbar"><div id="bosslag"></div><div id="bossfill"></div></div></div></div>
 </div>
+<div id="intro"><div class="bar t"></div><div class="bar b"></div><div class="card"><small id="introtitle"></small><b id="introname"></b></div></div>
 <div id="hurt"></div>
 <div id="fade"></div>
 <div id="title" class="screen"><div class="card">
@@ -153,39 +169,39 @@
 </div></div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261220-1713";</script>
+<script>window.GAME_VERSION = "20261220-1726";</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261220-1713",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1713",
-  "./js/buildings.js": "./js/buildings.js?v=20261220-1713",
-  "./js/deck.js": "./js/deck.js?v=20261220-1713",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1713",
-  "./js/enemies.js": "./js/enemies.js?v=20261220-1713",
-  "./js/frogs.js": "./js/frogs.js?v=20261220-1713",
-  "./js/fx.js": "./js/fx.js?v=20261220-1713",
-  "./js/game.js": "./js/game.js?v=20261220-1713",
-  "./js/hud.js": "./js/hud.js?v=20261220-1713",
-  "./js/ice.js": "./js/ice.js?v=20261220-1713",
-  "./js/input.js": "./js/input.js?v=20261220-1713",
-  "./js/items.js": "./js/items.js?v=20261220-1713",
-  "./js/looks.js": "./js/looks.js?v=20261220-1713",
-  "./js/main.js": "./js/main.js?v=20261220-1713",
-  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1713",
-  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1713",
-  "./js/rae.js": "./js/rae.js?v=20261220-1713",
-  "./js/rig.js": "./js/rig.js?v=20261220-1713",
-  "./js/room.js": "./js/room.js?v=20261220-1713",
-  "./js/save.js": "./js/save.js?v=20261220-1713",
-  "./js/ship.js": "./js/ship.js?v=20261220-1713",
-  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1713",
-  "./js/skins.js": "./js/skins.js?v=20261220-1713",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1713",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1713",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1713"
+  "three": "./vendor/three.module.min.js?v=20261220-1726",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1726",
+  "./js/buildings.js": "./js/buildings.js?v=20261220-1726",
+  "./js/deck.js": "./js/deck.js?v=20261220-1726",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1726",
+  "./js/enemies.js": "./js/enemies.js?v=20261220-1726",
+  "./js/frogs.js": "./js/frogs.js?v=20261220-1726",
+  "./js/fx.js": "./js/fx.js?v=20261220-1726",
+  "./js/game.js": "./js/game.js?v=20261220-1726",
+  "./js/hud.js": "./js/hud.js?v=20261220-1726",
+  "./js/ice.js": "./js/ice.js?v=20261220-1726",
+  "./js/input.js": "./js/input.js?v=20261220-1726",
+  "./js/items.js": "./js/items.js?v=20261220-1726",
+  "./js/looks.js": "./js/looks.js?v=20261220-1726",
+  "./js/main.js": "./js/main.js?v=20261220-1726",
+  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1726",
+  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1726",
+  "./js/rae.js": "./js/rae.js?v=20261220-1726",
+  "./js/rig.js": "./js/rig.js?v=20261220-1726",
+  "./js/room.js": "./js/room.js?v=20261220-1726",
+  "./js/save.js": "./js/save.js?v=20261220-1726",
+  "./js/ship.js": "./js/ship.js?v=20261220-1726",
+  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1726",
+  "./js/skins.js": "./js/skins.js?v=20261220-1726",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1726",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1726",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1726"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261220-1713"></script>
+<script type="module" src="./js/main.js?v=20261220-1726"></script>
 <!-- /stamp -->
 </body>
 </html>

@@ -84,6 +84,21 @@ async function start() {
   const toShip = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.goShip(opts); };
   $('play').addEventListener('click', toShip);
   $('again').addEventListener('click', toShip);
+  // a boss's entrance (game.startIntro): close on its face, the camera creeping in, the boss high enough
+  // to leave room below for its name card
+  const introCam = new THREE.PerspectiveCamera(30, 1, 0.3, 120);
+  function introView(I) {
+    const L = I.list, cx = L.reduce((a, e) => a + e.x, 0) / L.length, cz = L.reduce((a, e) => a + e.z, 0) / L.length;
+    const h = Math.max(...L.map(e => e.cap.y * 2)), wide = L.length > 1 ? Math.abs(L[0].x - L[1].x) + h * 1.1 : h * 1.15;
+    const a = innerWidth / innerHeight, tf = Math.tan(introCam.fov / 2 * Math.PI / 180), k = Math.min(1, I.t / I.dur);
+    const d = Math.max(h * 1.65 / (2 * tf), wide * (L.length > 1 ? 1.02 : 1.2) / (2 * tf * a)) * (1.15 - 0.15 * k * (2 - k));
+    introCam.aspect = a; introCam.updateProjectionMatrix();
+    introCam.position.set(cx + d * 0.1, h * 0.6 + d * 0.1, cz + d);
+    introCam.lookAt(cx + d * 0.05, h * (a < 1 ? 0.3 : 0.45), cz);
+    return introCam;
+  }
+  addEventListener('pointerdown', () => game.skipIntro());
+  addEventListener('keydown', ev => { if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') game.skipIntro(); });
   let paused = false;
   $('items').addEventListener('click', () => { if (game.state !== 'play') return; paused = true; hud.showItems(); });
   $('closelist').addEventListener('click', () => { paused = false; $('list').style.display = 'none'; });
@@ -108,6 +123,7 @@ async function start() {
       const k = game.trans || game.snapCam ? 1 : 1 - Math.exp(-(game.arrival || game.settle > 0 ? 2.5 : 6) * dt); game.snapCam = false; game.settle = (game.settle || 0) - dt;
       look.x += (tx - look.x) * k; look.z += (tz - look.z) * k;
     }
+    if (game.intro && game.state === 'play') { renderer.render(scene, introView(game.intro)); return; }
     place(camDist);
     camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s;
     renderer.render(scene, camera);

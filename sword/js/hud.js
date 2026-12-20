@@ -77,6 +77,15 @@ export function createHud() {
     } else if (showing <= 0) $('banner').className = '';
   };
   let bossName = '';
+  // a boss's entrance (js/game.js startIntro): 'on' (bars in), 'named' (its name card), 'out', 'off'
+  hud.intro = (stage, T) => {
+    const el = $('intro');
+    if (T) { $('introname').textContent = T.name; $('introtitle').textContent = T.title || 'Boss'; }
+    if (stage === 'on') { el.className = 'on'; document.body.classList.add('intro'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show'))); }
+    else if (stage === 'named') el.classList.add('named');
+    else if (stage === 'out') { el.classList.remove('show'); el.classList.add('out'); }
+    else { el.className = ''; document.body.classList.remove('intro'); }
+  };
   hud.boss = (name, frac, ic = 'boss') => {
     const el = $('boss');
     if (!name) { el.style.display = 'none'; bossName = ''; hud.bossF = -1; $('bosslag').style.width = '100%'; return; }
