@@ -20,16 +20,17 @@ let shake = 0;
 const Game = {
   get state() { return G.state; },
 
-  start(kit, stage) {
+  start(kit, stage, rnd) {
     Object.assign(G, {
       state: 'play', time: 0, kills: 0, level: 1, xp: 0, xpNext: xpForLevel(1), pendingLv: 0, kit,
       weapons: [], passives: [], enemies: [], projs: [], fx: [], gems: [], items: [], nums: [], parts: [], eprojs: [],
     });
     const CH = CHARACTERS[kit.char];
     G.hero = CH;
-    G.stage = STAGES[stage] || STAGES.house;
+    G.stage = rnd ? rnd.stage : STAGES[stage] || STAGES.house;
+    G.random = rnd || null; // a Randomiser run (js/random.js): its mixed-up stage and toy box
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, stage: G.stage.id, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
+    G.run = { char: kit.char, stage: rnd ? 'random' : G.stage.id, random: !!rnd, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;
@@ -181,7 +182,9 @@ const Game = {
     for (const q of G.passives) if (q.level < q.def.max) pool.push({ kind: 'passive', id: q.id, level: q.level + 1, wt: 1 });
     if (!upgradesOnly) {
       const frog = G.kit.char === FROG_HERO; // Friggle Fraggle only gets the frog toys, and the bunnies never do
-      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && !!WEAPONS[id].frog === frog && Save.weaponAvailable(id) && (!WEAPONS[id].only || WEAPONS[id].only === G.kit.char)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
+      const newToy = id => G.random ? G.random.pool.includes(id) // Randomiser: only toys from this run's toy box
+        : !!WEAPONS[id].frog === frog && Save.weaponAvailable(id) && (!WEAPONS[id].only || WEAPONS[id].only === G.kit.char);
+      if (G.weapons.length < MAX_WEAPONS) for (const id in WEAPONS) if (!ownW.has(id) && newToy(id)) pool.push({ kind: 'weapon', id, level: 1, wt: 1.1 });
       if (G.passives.length < MAX_PASSIVES) for (const id in PASSIVES) if (!ownP.has(id)) pool.push({ kind: 'passive', id, level: 1, wt: 0.8 });
     }
     const out = [];
