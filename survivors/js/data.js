@@ -703,8 +703,8 @@ const STAGES = {
 
 };
 const BOSS_TIMES = [300, 600, 840];
-for (const id in STAGES) {
-  const S = STAGES[id]; S.id = id;
+// A stage's waves (from its types) and its one-off events. Also used for Randomiser's mixed-up stages (js/random.js).
+function buildStage(S) {
   S.waves = PACE.map(([t, rate, min], i) => ({ t, rate, min, types: S.types[i] }));
   // One-off events: swarms fly straight across the screen, rings close in around you, elites and bosses drop treasure chests.
   const ev = S.events = [];
@@ -714,6 +714,7 @@ for (const id in STAGES) {
   S.bosses.forEach((b, i) => ev.push({ t: (S.bossTimes || BOSS_TIMES)[i], type: 'boss', enemy: b, summon: S.summon && S.summon[b] }));
   ev.sort((a, b) => a.t - b.t);
 }
+for (const id in STAGES) { STAGES[id].id = id; buildStage(STAGES[id]); }
 
 const WIN_TIME = 900;      // survive 15 minutes
 const MAX_ENEMIES = 420;   // keeps phones happy

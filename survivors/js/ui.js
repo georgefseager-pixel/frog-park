@@ -29,7 +29,8 @@ const UI = {
     this.showBest();
     this.titleTick();
     $('startBtn').onclick = () => { if (!Save.isUnlocked(COSTUMES[this.selKit]) || !Save.stageUnlocked(this.selStage)) return; Sfx.init(); Game.start(COSTUMES[this.selKit], this.selStage); };
-    $('againBtn').onclick = () => { if (this.guard()) Game.start(COSTUMES[this.selKit], this.selStage); };
+    $('againBtn').onclick = () => { if (!this.guard()) return; if (G.random) this.randomiser(); else Game.start(COSTUMES[this.selKit], this.selStage); };
+    $('randomBtn').onclick = () => { Sfx.init(); this.randomiser(); };
     $('shopBtn').onclick = () => { Sfx.init(); this.buildShop(); this.open('shop'); };
     $('bookBtn').onclick = () => { Sfx.init(); this.bookTab = 'outfits'; this.buildBook(); this.open('book'); };
     $('playBtn').onclick = () => { Sfx.init(); Sfx.pick(); this.buildChars(); this.open('setup'); };
@@ -50,7 +51,7 @@ const UI = {
     // the live copy looks for a newer version on launch, every 10 minutes and whenever it's brought back up
     setTimeout(() => this.checkUpdate(), 1500);
     setInterval(() => this.checkUpdate(), 10 * 60e3);
-    setTimeout(() => { this.secretCode(); this.frogWorld(); }, 900); // players who'd already earned these before they existed
+    setTimeout(() => { this.secretCode(); this.frogWorld(); this.news(); }, 900); // players who'd already earned these before they existed
   },
   // Ignore taps right after a screen pops up mid-fight, so a thumb that was steering doesn't pick by accident.
   guard() { return performance.now() - this.openedAt > 350; },
@@ -413,6 +414,7 @@ const UI = {
       chip('👗', COSTUMES.filter(c => Save.isUnlocked(c)).length, COSTUMES.length, 'Outfits') +
       chip('🐸', book.filter(b => st.seen[b.id]).length, book.length, 'Frog Book') +
       chip('🗺️', ids.filter(id => Save.stageUnlocked(id)).length, ids.length, 'Stages') +
+      (Save.d.tokens ? `<span class="chip" title="Random Tokens">🎲 ${fmtN(Save.d.tokens)}</span>` : '') +
       (best ? `<span class="chip" title="Best time">⏱️ ${fmtTime(best)}</span>` : '');
     const gb = $('grumpyBtn'), canGrumpy = st.winsAny > 0; // Grumpy Mode opens up once you've survived 15 minutes
     gb.classList.toggle('hidden', !canGrumpy);
@@ -486,7 +488,9 @@ const UI = {
     $('overTitle').textContent = win ? 'You survived!' : 'You died';
     $('overStats').innerHTML = `${G.stage.icon} ${G.stage.name} · Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` +
       (G.grumpy ? ' · 😤 Grumpy' : '') + (best ? '<br><b>New best!</b>' : '');
+    $('againBtn').textContent = G.random ? '🎲 Roll again' : 'Play again';
     $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
+      (G.run.tokens ? `<br><b class="token">+${G.run.tokens} 🎲 Random Token</b> <small>(you have ${fmtN(Save.d.tokens)})</small>` : '') +
       `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
     const ub = $('overUnlocks'); ub.innerHTML = '';
     // a whole new bunny (no outfit of theirs was earned before this run, whichever one came first):
@@ -634,6 +638,7 @@ const UI = {
       const rows = [['Runs', fmtN(st.runs)], ['Frogs vanished', fmtN(st.kills)], ['Longest survival', fmtTime(st.bestTime)], ...shown.map(S => [`Best in ${S.name}`, fmtTime(st.bestStage[S.id] || 0)]),
         ['Full 15 minutes', fmtN(st.winsAny)], ['Treasure chests', fmtN(st.chests)], ['Shiny buttons found', fmtN(st.buttons)],
         ['Healing hearts', fmtN(st.hearts)], ["Frogs knocked flying by Flopsy", fmtN(st.flops)], ['Bosses beaten', bosses]];
+      if (st.randomRuns) rows.splice(3, 0, ['Randomiser runs', fmtN(st.randomRuns)], ['Randomiser wins', fmtN(st.randomWins || 0)], ['Random Tokens', '🎲 ' + fmtN(Save.d.tokens || 0)]);
       if (Save.d.codeShown) rows.push(['Secret code', '🤫 Rae Rulez']);
       body.insertAdjacentHTML('beforeend', `<div class="stats">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`);
       const r = document.createElement('button'); r.className = 'small danger'; r.textContent = 'Start over (wipe all progress)';
@@ -668,7 +673,7 @@ const UI = {
   // Pop-ups wait for a menu or the results screen, never mid-fight
   inMenu() { return G.state === 'title' || G.state === 'over'; },
   // Between runs: anything that was waiting
-  menuPops() { this.secretCode(); this.frogWorld(); this.maybeUpdate(); },
+  menuPops() { this.secretCode(); this.frogWorld(); this.news(); this.maybeUpdate(); },
 
   // ---------- The secret code: shown once, the first time any stage is beaten. It's for another game. ----------
   secretCode() {
@@ -700,6 +705,40 @@ const UI = {
         if (Save.stageUnlocked('rabbit')) { this.selStage = 'rabbit'; try { localStorage.setItem('surv.stage', 'rabbit'); } catch (_) {} }
         if (G.state === 'title') this.buildChars();
       }]]);
+  },
+
+  // ---------- Randomiser (js/random.js): roll a run, show what came up, then go ----------
+  randomiser() {
+    const r = Randomiser.roll(), k = r.outfit, S = r.stage, W = WEAPONS[r.kit.weapon];
+    const hero = CHARACTERS[k.char], who = k.name === hero.name ? k.name : `${k.name} <small>(${hero.name})</small>`;
+    const toys = r.pool.map(id => `<span title="${WEAPONS[id].name}">${iconHTML(WEAPONS[id], 'inl')}</span>`).join(' ');
+    const from = S.from.map(id => STAGES[id].icon).join(' ');
+    Sfx.twinkle();
+    this.popup(`<h3 class="popTitle">🎲 Randomiser 🎲</h3>` +
+      `<div class="rndHero" style="background-image:url(${k.src})"></div><p class="rndWho">${who}</p>` +
+      `<div class="rndList"><div><span>Stage</span><b>${r.base.icon} ${r.base.name}</b></div>` +
+      `<div><span>Starting toy</span><b>${iconHTML(W, 'inl')} ${W.name}</b></div>` +
+      `<div><span>Toy box</span><b>${toys}</b></div>` +
+      `<div><span>Baddies from</span><b>${from}</b></div>` +
+      `<div><span>Bosses</span><b>${S.bosses.map(() => '❓').join(' ')}</b></div></div>` +
+      `<p class="popText"><small>Survive all 15 minutes to win a 🎲 Random Token.${Save.d.tokens ? ` You have ${fmtN(Save.d.tokens)}.` : ''}</small></p>`,
+      [["Let's go!", 'big', () => { Sfx.init(); Game.start(r.kit, null, r); }], ['🎲 Roll again', 'small', () => this.randomiser()], ['Back', 'small', null]]);
+  },
+
+  // ---------- What's new: shown once to players who'd already played before an update (Save.d.news) ----------
+  news() {
+    const NEWS = 'randomiser';
+    if (Save.d.news === NEWS || !this.inMenu()) return;
+    Save.d.news = NEWS; Save.write();
+    if (!Save.d.st.runs) return; // brand new players don't need telling what's new
+    Sfx.twinkle();
+    this.popup(`<h3 class="popTitle">✨ New: Randomiser! 🎲</h3>` +
+      `<p class="popText">Tap <b>🎲 Randomiser</b> on the home screen for a run where everything's a surprise:</p>` +
+      `<ul class="frogList"><li>a random bunny and outfit, with a random starting toy</li>` +
+      `<li>a random stage, with baddies and bosses mixed in from all your other stages (still turning up at the usual times)</li>` +
+      `<li>a random toy box${Save.heroUnlocked(FROG_HERO) ? ', with bunny toys and frog toys together' : ''}</li></ul>` +
+      `<p class="popText"><small>Only things you've already unlocked turn up. Survive all 15 minutes to win a <b>🎲 Random Token</b>. What are they for? Nobody knows... yet.</small></p>`,
+      [['Ooh!', 'big', null]]);
   },
 
   // ---------- New versions: the live copy compares its build with version.json and offers a reload between runs ----------

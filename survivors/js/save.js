@@ -89,6 +89,10 @@ const Save = {
     st.bestStage[run.stage] = Math.max(st.bestStage[run.stage] || 0, run.time);
     st.killsStage[run.stage] = (st.killsStage[run.stage] || 0) + run.kills;
     const sa = run.stage + ':' + ch; st.bestStageAs[sa] = Math.max(st.bestStageAs[sa] || 0, run.time);
+    if (run.random) { // Randomiser: a Random Token for every win (no use for them yet)
+      st.randomRuns = (st.randomRuns || 0) + 1;
+      if (run.win) { st.randomWins = (st.randomWins || 0) + 1; this.d.tokens = (this.d.tokens || 0) + 1; run.tokens = 1; }
+    }
     if (run.win) { st.winsAny++; st.wins[ch] = (st.wins[ch] || 0) + 1; st.winsStage[run.stage] = (st.winsStage[run.stage] || 0) + 1; }
     for (const k in run.killsBy) st.killsBy[k] = (st.killsBy[k] || 0) + run.killsBy[k];
     Object.assign(st.beat, run.beat); Object.assign(st.maxed, run.maxed); Object.assign(st.evolved, run.evolved);

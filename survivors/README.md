@@ -151,6 +151,31 @@ New frog tricks: **Shelly**, **Jammy** and **Sponge** shrug off part of every hi
 **Duckle** zooms along in bursts; **Bubbles** pops into two Little Bubbles when beaten.
 The Sticker Book's debug unlock opens every stage too. Lifetime stats track your best time in each stage.
 
+## Randomiser
+A second way to play (**🎲 Randomiser**, the dice button beside Play). Everything is picked at random, but only
+from things you've already unlocked (`js/random.js`):
+
+- **A random outfit** (so a random bunny, or Friggle Fraggle), keeping that outfit's perk, with a **random starting toy**.
+- **A random stage** to play on: its floor, furniture, music, night or snow.
+- **Mixed-up baddies.** Each kind of baddie in the stage's waves has a 55% chance of being swapped for one from
+  another unlocked stage that first turns up at about the same time (within one wave of it, `RANDOM.near`), so
+  nothing arrives too early: a 10-minute baddie never shows up at 5 minutes. The elite, the two swarms and the
+  surround each come from any unlocked stage (with that stage's banner), and each boss is picked from the bosses
+  that come at the same point in a run on another stage (early, middle or last; no repeats). It's as tough as the
+  stages the baddies came from, on average.
+- **A random toy box** of 8 toys (`RANDOM.toys`): the level-up cards only offer toys from it. Once Friggle's
+  found, it always has at least two bunny toys and two frog toys; Rosie's and George's own toys can turn up once
+  they're found.
+
+Before the run, a pop-up shows what came up (the outfit, stage, starting toy, toy box and which stages the baddies
+are from; the bosses are a surprise), with **Let's go!**, **Roll again** and **Back**. Randomiser runs are saved
+under their own stage (`random`), so they count towards things like runs, kills, bosses beaten and "survive with
+any bunny", but never towards a particular stage's goals. **Surviving all 15 minutes earns a 🎲 Random Token**
+(`Save.d.tokens`, shown on the home screen, the results screen and in the stats). They don't do anything yet.
+
+Players who'd played before this update get a one-time "✨ New: Randomiser!" pop-up when they open the game
+(`UI.news`, `news` in the save).
+
 ## Music
 
 All the music is made in code by a little chiptune band (`js/music.js`, WebAudio, no music files): NES-style pulse
@@ -719,6 +744,7 @@ Testing shortcut: `index.html?t=300` starts a run 5 minutes in.
 ## Files
 - `js/data.js`: all the numbers (see above), plus evolutions, Sewing Box upgrades, outfit unlock rules and the Frog Book
 - `js/save.js`: saved progress: buttons, upgrades, lifetime stats, unlocked outfits, frogs spotted
+- `js/random.js`: the Randomiser: rolls a random outfit, starting toy, toy box and mixed-up stage
 - `js/game.js`: game state, main loop, player, levelling, drawing
 - `js/world.js`: each stage's floor (drawn in code), rugs and mats, and the giant furniture you walk under
 - `js/weapons.js`: what each weapon does, projectiles and damage zones
