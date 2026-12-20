@@ -9,6 +9,8 @@ import { loadRabbits } from './rabbits.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
 import { playStory, preloadStory, storyPlaying } from './story.js';
 import { watchUpdates } from './update.js';
+import { playMusic, sound } from './audio.js';
+import { chapterOf, LAST_FLOOR } from './room.js';
 import { useSlot } from './save.js';
 
 const $ = id => document.getElementById(id);
@@ -101,6 +103,20 @@ async function start() {
   const menuBtn = $('menubtn'); menuBtn.innerHTML = `<img src="ui/hutch.png?v=${window.GAME_VERSION}" alt="">`;
   menuBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
   menuBtn.addEventListener('click', ev => { ev.stopPropagation(); showMenu(); });
+  // music on/off: a note button on the ship, and Music / Sounds on the menu
+  const noteSvg = on => `<svg viewBox="0 0 32 32"><path d="M12 6v15.5a4.5 4.5 0 1 1-3-4.2V9l15-3.5v13a4.5 4.5 0 1 1-3-4.2V9.3l-9 2" fill="none" stroke="#5a3a2e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>${on ? '' : '<path d="M5 5l22 22" stroke="#d94a78" stroke-width="3.2" stroke-linecap="round"/>'}</svg>`;
+  const soundBtn = $('soundbtn');
+  const showSound = () => {
+    soundBtn.innerHTML = noteSvg(sound.music); soundBtn.setAttribute('aria-label', sound.music ? 'Music off' : 'Music on');
+    $('musictog').textContent = '♪ Music'; $('musictog').classList.toggle('off', !sound.music);
+    $('sfxtog').textContent = 'Sounds'; $('sfxtog').classList.toggle('off', !sound.sfx);
+  };
+  showSound();
+  soundBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
+  soundBtn.addEventListener('click', ev => { ev.stopPropagation(); fx.unlockAudio(); sound.setMusic(!sound.music); showSound(); });
+  $('musictog').addEventListener('click', () => { fx.unlockAudio(); sound.setMusic(!sound.music); showSound(); });
+  $('sfxtog').addEventListener('click', () => { fx.unlockAudio(); sound.setSfx(!sound.sfx); showSound(); });
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('button')) fx.sfx.tap(); }, true);   // a soft tick on every button
   {   // the menu's picture: painted (ui/story/menu.webp) if there is one; else a pond drawn in CSS with icons bobbing on it
     const bg = document.querySelector('.menubg'), im = new Image();
     im.onload = () => { bg.style.backgroundImage = `url("${im.src}")`; bg.classList.add('painted'); };
@@ -149,7 +165,7 @@ async function start() {
   let paused = false;
   $('items').addEventListener('click', () => { if (game.state !== 'play') return; paused = true; hud.showItems(); });
   $('closelist').addEventListener('click', () => { paused = false; $('list').style.display = 'none'; });
-  addEventListener('pointerdown', () => fx.unlockAudio(), { once: true });
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => fx.unlockAudio());   // (sound may only start from a tap; touchend for older iPhones)
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   $('ver').textContent = 'version ' + window.GAME_VERSION;
   if ($('logo')) $('logo').src = 'ui/title.webp?v=' + window.GAME_VERSION;   // the painted title (art/make_art.py storylogo), if made
@@ -158,9 +174,24 @@ async function start() {
   if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
   watchUpdates(() => storyPlaying() || (game.state === 'play' && !game.ship));   // never mid-run
 
+  // the tune for where Rae is (js/audio.js crossfades when it changes)
+  const TUNES = ['meadow', 'ice', 'jungle', 'grave'];
+  const tune = () => {
+    if (storyPlaying()) return 'story';
+    if ($('title').style.display !== 'none') return 'menu';
+    if (game.state === 'over') return null;
+    if (game.state === 'won') return 'story';
+    if (game.ship) return 'ship';
+    if (!game.room) return null;
+    if (game.enemies.some(e => e.boss && !e.dead)) return game.floorNum > LAST_FLOOR ? 'final' : 'boss';
+    if (game.room.type === 'shop') return 'shop';
+    return TUNES[chapterOf(Math.min(game.floorNum, LAST_FLOOR)) - 1];
+  };
+
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
+    playMusic(tune());
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // never backwards (the first frame can be stamped early)
     if (!paused && !hud.open) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
@@ -174,10 +205,13 @@ async function start() {
     if (game.intro && game.state === 'play') { renderer.render(scene, viewCam = introView(game.intro)); return; }
     place(camDist);
     const onShip = !!(game.ship && game.state === 'play' && game.p);
-    zb.classList.toggle('on', onShip && !hud.open);
-    menuBtn.classList.toggle('on', onShip && !hud.open && $('title').style.display === 'none');
+    const deckBtns = onShip && !hud.open && !game.ship.sailing && $('title').style.display === 'none';
+    zb.classList.toggle('on', deckBtns); menuBtn.classList.toggle('on', deckBtns); soundBtn.classList.toggle('on', deckBtns);
     if (!onShip) { if (shipZoom) { shipZoom = false; zoomIcon(); } zk = 0; }
-    else { const zt = shipZoom ? 1 : 0; zk += (zt - zk) * (1 - Math.exp(-4 * dt)); if (Math.abs(zt - zk) < 0.002) zk = zt; }
+    else {   // (setting sail pulls back to the overhead view, so the Carrot can sail off the screen)
+      const sailing = !!game.ship.sailing, zt = shipZoom && !sailing ? 1 : 0;
+      zk += (zt - zk) * (1 - Math.exp(-(sailing ? 2.2 : 4) * dt)); if (Math.abs(zt - zk) < 0.002) zk = zt;
+    }
     if (zk > 0) { renderer.render(scene, viewCam = closeView(zk)); return; }
     viewCam = camera;
     camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s;

@@ -97,6 +97,7 @@ export function buildRoom(room, W, H, floorNum) {
   wall('e', false, W / 2 + WALL_T / 2, H, WALL_H);
 
   decorate(g, room, W, H, th);
+  outskirts(g, room, W, H, th);
   if (room.shore) seaside(g, room.shore, W, H, th);
   room.blocks.forEach((b, i) => {
     const m = box(0.92, 0.7, 0.92, th.blocks[(i * 7 + room.gx * 3 + room.gy * 5 + 40) % th.blocks.length], b.x, 0.35, b.z);
@@ -174,6 +175,84 @@ function decorate(g, room, W, H, th) {
 
 // The start of a run: one side of the first room is open sea, with a sandy beach (see makeRaft)
 export const SEA_Y = -0.25;
+// Outside the walls: the land the room sits in, so the screen round it (and under the thumbs) isn't a
+// flat colour. Ground in the chapter's colours, a path out of each door towards the next room, and bushes
+// and flowers dotted about (snow mounds on the ice, little gravestones in the graveyard). None of it is
+// inside the room, and none of it casts shadows (cheap on phones).
+const groundTex = {};
+function outskirtsTexture(th) {
+  if (groundTex[th.name]) return groundTex[th.name];
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = seeded(77);
+  const base = new THREE.Color(th.bg), hex = (col) => '#' + col.getHexString();
+  x.fillStyle = hex(base); x.fillRect(0, 0, 256, 256);
+  const light = base.clone().offsetHSL(0, -0.02, 0.035), dark = base.clone().offsetHSL(0, 0.02, -0.05);
+  for (let i = 0; i < 26; i++) {   // soft lighter patches (drawn three times across the edges so it tiles)
+    const px = r() * 256, py = r() * 256, rx = 18 + r() * 34, ry = 10 + r() * 20;
+    x.fillStyle = hex(light); x.globalAlpha = 0.55;
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { x.beginPath(); x.ellipse(px + ox, py + oy, rx, ry, 0, 0, 7); x.fill(); }
+  }
+  x.globalAlpha = 0.6; x.strokeStyle = hex(th.ice ? new THREE.Color(0xffffff) : dark); x.lineWidth = 2.2; x.lineCap = 'round';
+  for (let i = 0; i < 70; i++) {
+    const px = 6 + r() * 244, py = 6 + r() * 244; x.beginPath();
+    if (th.ice) { x.moveTo(px - 3, py); x.lineTo(px + 3, py); x.moveTo(px, py - 3); x.lineTo(px, py + 3); }
+    else { x.moveTo(px - 3, py + 3); x.lineTo(px - 4, py - 2); x.moveTo(px, py + 3); x.lineTo(px, py - 4); x.moveTo(px + 3, py + 3); x.lineTo(px + 4, py - 2); }
+    x.stroke();
+  }
+  x.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  return groundTex[th.name] = t;
+}
+function outskirts(g, room, W, H, th) {
+  const r = seeded(room.gx * 13 + room.gy * 29 + 3), out = new THREE.Group(); g.add(out);
+  const ex = W / 2 + WALL_T, ez = H / 2 + WALL_T, F = 26;   // the room's outer edge; how far the land goes
+  const tex = outskirtsTexture(th), mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
+  // four strips round the room (not on the shore side: that's the sea)
+  for (const [d, x0, z0, x1, z1] of [['n', -ex - F, -ez - F, ex + F, -ez], ['s', -ex - F, ez, ex + F, ez + F], ['w', -ex - F, -ez, -ex, ez], ['e', ex, -ez, ex + F, ez]]) {
+    if (d === room.shore) continue;
+    const w = x1 - x0, h = z1 - z0, geo = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * w) / 6, -(z0 + (1 - uv.getY(i)) * h) / 6);   // world-sized tiles, seamless between strips
+    const m = new THREE.Mesh(geo, mat); m.position.set((x0 + x1) / 2, -0.02, (z0 + z1) / 2); m.receiveShadow = true; out.add(m);
+  }
+  // paths out of the doors
+  const pathM = new THREE.MeshStandardMaterial({ color: new THREE.Color(th.trim).lerp(new THREE.Color(th.bg), 0.25), roughness: 1 });
+  for (const d in room.doors) {
+    if (d === room.shore) continue;
+    const L = 9, horiz = d === 'w' || d === 'e', m = new THREE.Mesh(new THREE.PlaneGeometry(horiz ? L : DOOR_W + 0.3, horiz ? DOOR_W + 0.3 : L).rotateX(-Math.PI / 2), pathM);
+    const sx = d === 'e' ? 1 : d === 'w' ? -1 : 0, sz = d === 's' ? 1 : d === 'n' ? -1 : 0;
+    m.position.set(sx * (ex + L / 2), -0.012, sz * (ez + L / 2)); m.receiveShadow = true; out.add(m);
+  }
+  const clear = (x, z) => {   // not on the room, its paths or the sea
+    if (Math.abs(x) < ex + 0.5 && Math.abs(z) < ez + 0.5) return false;
+    for (const d in room.doors) { const horiz = d === 'w' || d === 'e', s = d === 'e' || d === 's' ? 1 : -1;
+      if (horiz ? Math.abs(z) < 1.5 && x * s > 0 : Math.abs(x) < 1.5 && z * s > 0) return false; }
+    if (room.shore) { const s = room.shore; if ((s === 'n' && z < -ez + 1) || (s === 's' && z > ez - 1) || (s === 'w' && x < -ex + 1) || (s === 'e' && x > ex - 1)) return false; }
+    return true;
+  };
+  const bushM = new THREE.MeshStandardMaterial({ color: new THREE.Color(th.bush).offsetHSL(0, 0, -0.03), roughness: 1 });
+  const bushM2 = new THREE.MeshStandardMaterial({ color: new THREE.Color(th.wall), roughness: 1 });
+  const ball = new THREE.SphereGeometry(1, 16, 12), petal = new THREE.SphereGeometry(0.07, 6, 5);
+  const flowerM = th.flowers.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
+  const stoneM = new THREE.MeshStandardMaterial({ color: th.blocks[0] || 0x9a9aa6, roughness: 1 });
+  const stoneG = new THREE.BoxGeometry(0.42, 0.5, 0.12);
+  const spot = (near) => { for (let k = 0; k < 20; k++) { const x = (r() - 0.5) * 2 * (ex + near), z = -ez - near * 0.6 + r() * (2 * ez + near * 1.9); if (clear(x, z)) return [x, z]; } return null; };
+  for (let i = 0; i < 34; i++) {   // bush clumps (or snow mounds)
+    const p = spot(6); if (!p) continue;
+    const n = 2 + (r() * 3 | 0);
+    for (let j = 0; j < n; j++) {
+      const m = new THREE.Mesh(ball, r() < 0.3 ? bushM2 : bushM), s = 0.28 + r() * 0.34;
+      m.scale.set(s, s * (th.ice ? 0.55 : 0.8), s); m.position.set(p[0] + (r() - 0.5) * 0.9, s * 0.25, p[1] + (r() - 0.5) * 0.7); out.add(m);
+    }
+  }
+  for (let i = 0; i < 26; i++) {   // little flower patches
+    const p = spot(5); if (!p) continue;
+    for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(petal, flowerM[(i + j) % flowerM.length]); m.position.set(p[0] + (r() - 0.5) * 0.8, 0.05, p[1] + (r() - 0.5) * 0.6); m.scale.y = 0.6; out.add(m); }
+  }
+  if (th.grave) for (let i = 0; i < 12; i++) {   // gravestones, leaning a bit
+    const p = spot(5); if (!p) continue;
+    const m = new THREE.Mesh(stoneG, stoneM); m.position.set(p[0], 0.22, p[1]); m.rotation.set((r() - 0.5) * 0.3, (r() - 0.5) * 0.5, (r() - 0.5) * 0.3); out.add(m);
+  }
+}
+
 function seaside(g, dir, W, H, th) {
   const s = new THREE.Group(); s.rotation.y = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[dir]; g.add(s);   // made facing north (the sea at -z), then turned
   const e = dir === 'n' || dir === 's' ? H / 2 : W / 2, L = dir === 'n' || dir === 's' ? W : H;

@@ -885,7 +885,7 @@ export class Game {
       this.hud.banner("Rabbit's Foot!", 'That was lucky: hang on in there', 2.4, true, 'rabbitfoot');
       return;
     }
-    if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
+    if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.sfx.gameover(); fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
   }
 
   // ------------------------------------------------------------ arriving (floor 1)
@@ -1194,6 +1194,7 @@ export class Game {
     if (this.fall) this.updateFall(dt); else this.updatePlayer(dt);
     this.updateIce(dt);
     if (!this.ship && !this.fall) for (const c of this.carriers) this.sweep(c);   // no sword on the ship (or underwater)
+    this.swooshes(dt);
     this.updateHelpers(dt);
     this.updateEnemies(dt);
     this.updateShots(dt);
@@ -1243,6 +1244,11 @@ export class Game {
     p.x += (p.vx + (p.kx || 0)) * dt; p.z += (p.vz + (p.kz || 0)) * dt;
     const kf = Math.exp(-(k < 1 ? 1.2 : 5) * dt); p.kx = (p.kx || 0) * kf; p.kz = (p.kz || 0) * kf;   // pushes last longer on ice
     p.moveSpeed = Math.hypot(p.vx, p.vz);
+    if (p.moveSpeed > 1.6 && !this.swimming && !this.arrival) {   // little puffs of dust (or snow) from her feet as she runs
+      this.dustT = (this.dustT || 0) - dt;
+      if (this.dustT <= 0) { this.dustT = 0.15 + Math.random() * 0.06; const th = (this.built && this.built.theme) || {};
+        this.fx.puff(p.x - p.vx * 0.05, 0.05, p.z - p.vz * 0.05, 2, th.ice ? [0xffffff, 0xdcebfa] : [0xf6eedd, th.trim || 0xd9b98a], 0.9, 0.055); }
+    }
     this.collide(p, p.r, false); if (!S.swim) this.collidePonds(p, p.r);
     // walls and doorways
     const bx = W / 2 - p.r, bz = H / 2 - p.r, open = room.cleared, D = room.doors;
@@ -1280,6 +1286,38 @@ export class Game {
     if (this.trans) return;
     this.trans = { t: 0, dir: d, to: d === 'down' ? null : this.room.doors[d] };
     this.hud.fade(true); if (d === 'down') this.fx.sfx.fall(); else this.fx.sfx.door();
+  }
+
+  // A soft white streak behind each of Rae's blades when she swings fast (fades out in a moment, and
+  // towards the hilt). One ribbon per blade, made from where the blade was over the last few frames.
+  swooshes(dt) {
+    const c = this.carriers[0], S = this.S, p = this.p, N = 9;
+    const R = this.swooshR || (this.swooshR = []);
+    const on = c && !this.ship && !this.fall && this.state === 'play' && c.sword && c.sword.visible !== false;
+    const speed = Math.abs(p.angVel || 0), k = Math.min(1, Math.max(0, (speed - 3) / 8));
+    const blades = on ? S.blades.slice(0, 4) : [];
+    while (R.length < blades.length) {
+      const g = new THREE.BufferGeometry(), pos = new Float32Array(N * 2 * 3), col = new Float32Array(N * 2 * 4), idx = [];
+      for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      m.frustumCulled = false; m.renderOrder = 2; this.scene.add(m); R.push({ m, hist: [] });
+    }
+    R.forEach((r, bi) => {
+      const b = blades[bi];
+      r.m.visible = !!b;
+      if (!b) { r.hist.length = 0; return; }
+      const len = S.len * S.swordSize * b.len * c.lenMult, s0 = 0.1 * c.size + len * 0.45, s1 = 0.4 * c.size + len, a = p.angle + b.off + c.angOff;
+      r.hist.unshift({ ix: c.x + Math.sin(a) * s0, iz: c.z + Math.cos(a) * s0, ex: c.x + Math.sin(a) * s1, ez: c.z + Math.cos(a) * s1, y: (c.h || 0.45) + 0.02, k });
+      if (r.hist.length > N) r.hist.length = N;
+      const P = r.m.geometry.attributes.position.array, C = r.m.geometry.attributes.color.array;
+      for (let i = 0; i < N; i++) {
+        const h = r.hist[Math.min(i, r.hist.length - 1)], fade = (1 - i / (N - 1)) * h.k * 0.6;
+        P.set([h.ix, h.y, h.iz, h.ex, h.y, h.ez], i * 6);
+        C.set([1, 0.93, 0.96, 0, 1, 1, 1, fade], i * 8);
+      }
+      r.m.geometry.attributes.position.needsUpdate = true; r.m.geometry.attributes.color.needsUpdate = true;
+    });
   }
 
   // every blade of one carrier against every enemy and every enemy shot
@@ -1796,7 +1834,11 @@ export class Game {
   updateRoom(dt) {
     const { room, p, S, fx, H } = this;
     if (!room.cleared && !this.enemies.some(e => !e.dead) && !(room.type === 'rabbit' && room.wave < room.waves)) {
-      room.cleared = true; fx.sfx.clear(); this.tally.rooms++;
+      room.cleared = true; if (room.type === 'boss') fx.sfx.fanfare(); else fx.sfx.clear(); this.tally.rooms++;
+      for (const d in room.doors) if (d !== room.shore) {   // a little burst of sparkle at each door as it opens
+        const x = d === 'w' ? -this.W / 2 : d === 'e' ? this.W / 2 : 0, z = d === 'n' ? -this.H / 2 : d === 's' ? this.H / 2 : 0;
+        this.later(0.12, () => fx.puff(x, 0.55, z, 9, [0xfff1a8, 0xffffff, 0xffb3cf], 2.4, 0.07));
+      }
       if (this.temp) { this.temp = null; this.recompute(true); fx.puff(p.x, 1, p.z, 10, 0xffffff, 2, 0.08); }
       if (room.type === 'boss' && this.floorNum > LAST_FLOOR) this.winRun();
       else if (room.type === 'boss') {
