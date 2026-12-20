@@ -81,6 +81,19 @@ function makeKey() {
   const glow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.55, depthWrite: false })); glow.position.y = 0.02; g.add(glow);
   return g;
 }
+let lidTex = null;
+function lidTexture() {
+  if (lidTex) return lidTex;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 88; const g = c.getContext('2d');
+  g.fillStyle = '#7a4524'; g.fillRect(0, 0, 128, 88);
+  for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#6c3c1f' : '#83502c'; g.fillRect(8, 8 + i * 18, 112, 17); }   // planks
+  g.strokeStyle = '#4a2a17'; g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(8, 8 + i * 18); g.lineTo(120, 8 + i * 18); g.stroke(); }
+  g.fillStyle = 'rgba(40,20,10,0.35)'; for (let i = 0; i < 14; i++) { g.fillRect(14 + (i * 37) % 100, 12 + (i * 23) % 64, 10 + (i * 7) % 12, 1.5); }   // grain
+  g.strokeStyle = '#ffc93d'; g.lineWidth = 7; g.strokeRect(3.5, 3.5, 121, 81);   // gold rim
+  g.fillStyle = '#ffc93d'; for (const x of [40, 88]) g.fillRect(x - 4, 0, 8, 88);   // the bands carry on inside
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return lidTex = t;
+}
 // a treasure chest: wooden, with gold bands and a keyhole. The lid swings open on a hinge at the back.
 function makeChest() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -88,7 +101,9 @@ function makeChest() {
   const base = new THREE.Mesh(new THREE.BoxGeometry(W, Hb, D), wood); base.position.y = Hb / 2; base.castShadow = true; body.add(base);
   const inside = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.06, D - 0.06).rotateX(-Math.PI / 2), mat(0x4a2a17)); inside.position.y = Hb + 0.002; body.add(inside);
   const lid = new THREE.Group(); lid.position.set(0, Hb, -D / 2); body.add(lid);
-  const dome = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), wood); dome.position.z = D / 2; dome.castShadow = true; lid.add(dome);
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), mat(0xb9773e, { roughness: 0.85, side: THREE.DoubleSide })); dome.position.z = D / 2; dome.castShadow = true; lid.add(dome);
+  // the inside of the lid (seen once it's open): dark wooden planks with a gold rim
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: lidTexture(), roughness: 0.85 })); under.position.set(0, -0.002, D / 2); lid.add(under);
   for (const x of [-0.24, 0.24]) {   // gold bands over the lid and down the front
     const b = new THREE.Mesh(new THREE.CylinderGeometry(D / 2 + 0.015, D / 2 + 0.015, 0.07, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), gold); b.position.set(x, 0, D / 2); lid.add(b);
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, Hb + 0.01, D + 0.03), gold); f.position.set(x, Hb / 2, 0); body.add(f);
