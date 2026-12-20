@@ -235,6 +235,10 @@ every file a new address so phones don't keep using old copies (the version show
   floor (or the ship, next time) is made for the new shape. The menu
   lays the save slots out beside the title, and the tall story pictures are shown whole with a soft,
   blurred copy filling the sides.
+- **Dropped downloads are tried again** (`sword/js/net.js`). A phone's connection blips now and then, and
+  Safari reports it as "TypeError: Load failed"; one model failing to download used to stop the game loading.
+  Every download is now tried up to five times, waiting a little longer each time. If it still can't load,
+  the loading screen says so and has a Try again button.
 - **Falling through the ice** always costs half a heart, even straight after a hit or with a shield.
 - **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
   sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,
