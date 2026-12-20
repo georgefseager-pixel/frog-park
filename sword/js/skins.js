@@ -189,6 +189,7 @@ const C = {
 export const SKINS = {
   friggle: { paint: outfit(plain(C.spring), suit(C.navy, C.white, C.red)) },
   biggle: { paint: plain(C.spring) },
+  jiggle: { paint: plain(C.spring) },   // Jiggle Jaggle: Friggle, but giant, and no suit
   tiggle: { paint: outfit(plain(C.spring), tieOnly(C.grey)) },
   fraggle: { paint: outfit(plain(hex(0x3e4a3f)), onesie(hex(0x141417), hex(0xf2f2ee), hex(0xd8203a))), eyes: [1, 0.12, 0.16], cheeks: 'skin' },
   gecko: { paint: tiedye([0x8f7cf0, 0x7fd8e8, 0xb9a3ff, 0x9ff0d0, 0x6f9cf2].map(hex), 2.2) },

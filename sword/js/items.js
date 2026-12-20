@@ -57,6 +57,8 @@ export const ITEMS = [
   { id: 'banana', boss: 'speshul', name: 'Banana Peels', desc: 'You drop banana peels as you run. Frogs that step on one skid, fall over and get hurt.', apply: S => { S.peel = true; } },
   { id: 'monocle', boss: 'cornelius', name: 'Monocle', desc: 'You spot every weak point: far more critical hits, and they hit harder.', apply: S => { S.crit += 0.15; S.critMult += 0.75; } },
   { id: 'thorns', boss: 'rosita', name: 'Rose Garden', desc: 'Frogs you beat sometimes leave a rose behind. Pick it up for half a heart.', apply: S => { S.rosegarden = true; } },
+  { id: 'jelly', boss: 'jiggle', name: 'Jiggle Jelly', desc: 'Frogs you hit go all wobbly: slower, and they take more damage for a moment.', apply: S => { S.jelly = true; } },
+  { id: 'pillbottle', name: 'Pill Bottle', desc: 'A love pill waits for you at the start of every floor. What will it do? Who knows!', apply: S => { S.pillbottle = true; } },
   { id: 'zhand', boss: 'zombiggle', name: 'Grabby Hand', desc: 'Every few seconds a zombie hand bursts out of the ground under a frog, grabs it and squeezes.', apply: S => { S.zhand = true; } },
   { id: 'skelkey', boss: 'skelefrog', name: 'Skeleton Key', desc: 'Opens every lock: gold doors and chests, without using up a key.', apply: S => { S.skelkey = true; } },
   { id: 'ghosthug', boss: 'loveghost', name: 'Little Love Ghost', desc: 'A little pink ghost floats along with you and blows kisses: hearts that chase frogs down.', apply: S => { S.ghosthug = true; } },

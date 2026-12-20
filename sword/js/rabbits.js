@@ -3,6 +3,7 @@
 // black eyes stay as they are. Also the cage they're kept in and the balloons they float home on.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { placesFor } from './frogs.js';
 
 const MODELS = {};
 const HEIGHT = 0.82;   // how tall a rabbit stands in the room
@@ -103,5 +104,70 @@ export function makeBalloons() {
     const s = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, y - 0.27, 0), new THREE.Vector3(x * 0.2, y * 0.25, 0.02), new THREE.Vector3(0, 0.5, 0.05)]), new THREE.LineBasicMaterial({ color: 0xffffff }));
     g.add(s);
   });
+  return g;
+}
+
+// Willow, who keeps Willow's Lab: the lop rabbit in light grey, wearing a white lab coat painted onto her
+// by where each texel sits on the model (front at +z, feet on y = 0, 0.82 tall): white body and sleeves,
+// an open front, lapels, two pockets, a pink heart badge; grey paws, feet and head.
+const C = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
+let willowTex = null;
+export const willowReady = () => !!MODELS.lop;
+function willowTexture() {
+  if (willowTex) return willowTex;
+  const M = MODELS.lop, src = M.pixels, W = src.width, H = src.height, { P, N, hit } = placesFor(M.geo, W, H);
+  const d = src.data, out = new Uint8ClampedArray(d), fur = [0.8, 0.81, 0.85], coat = C(0xfbfbf8), seam = C(0xc2c8d3);
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // how far forward the body reaches at each height (to find the paws, held in front of her)
+  let zMax = -9; for (let i = 0; i < W * H; i++) if (hit[i] && P[i * 3 + 1] > 0.2 && P[i * 3 + 1] < 0.36) zMax = Math.max(zMax, P[i * 3 + 2]);
+  // her head: the round part above the shoulders (its widest point, and how far it reaches down)
+  let top = 0; for (let i = 0; i < W * H; i++) if (hit[i]) top = Math.max(top, P[i * 3 + 1]);
+  const headR = 0.23, head = [0, top - headR - 0.01, 0.02];
+  const inHead = (x, y, z) => Math.hypot(x - head[0], (y - head[1]) * 1.05, z - head[2]) < headR + 0.035;
+  for (let i = 0; i < W * H; i++) {
+    const o = i * 4, r = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0;
+    const k = (1 - smooth(0.1, 0.25, sat)) * smooth(110, 170, mx);   // pale, unsaturated: fur
+    let col = fur, cover = 0;
+    if (hit[i] && sat < 0.2) {
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], ax = Math.abs(x), nz = N[i * 3 + 2];
+      const feet = y < 0.17 && z > 0.04;                                 // her big round feet, out in front
+      const body = y > 0.06 && y < 0.42 && ax < (y < 0.2 ? 0.36 : 0.24) && !feet && !inHead(x, y, z);   // below her head (a margin under the chin), not the ears
+      const paw = z > zMax - 0.05 && y > 0.2 && y < 0.37;                // the paws held in front
+      if (body && !paw) {
+        col = coat; cover = 1;
+        const front = nz > 0.25 && z > 0;
+        const open = 0.4 - y, lap = open * 0.55;                       // the open V at the front, edged with lapels
+        if (front && y > 0.25 && ax < lap) col = fur;
+        else if (front && y > 0.25 && ax < lap + 0.012) col = seam;
+        if (y < 0.075 || (feet === false && y < 0.19 && z > 0.02 && y > 0.17)) col = seam;   // the hem
+        if (z > zMax - 0.075 && y > 0.2 && y < 0.37) col = seam;          // the cuffs, just behind the paws
+      }
+    }
+    if (cover) { const sh = Math.min(1.04, Math.max(0.72, mx / 225)); for (let c = 0; c < 3; c++) out[o + c] = 255 * col[c] * sh; }   // the coat covers the fur completely (keeping its shading)
+    else for (let c = 0; c < 3; c++) out[o + c] = d[o + c] * (1 - k + k * col[c]);
+  }
+  // bleed the edges of each painted patch outwards, so seams don't show lines of unpainted texture
+  const done = hit.slice();
+  for (let pass = 0; pass < 4; pass++) {
+    const add = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (done[i]) continue;
+      const nb = done[i - 1] ? i - 1 : done[i + 1] ? i + 1 : done[i - W] ? i - W : done[i + W] ? i + W : -1;
+      if (nb >= 0) add.push(i, nb);
+    }
+    for (let q = 0; q < add.length; q += 2) { const i = add[q], j = add[q + 1]; for (let c = 0; c < 3; c++) out[i * 4 + c] = out[j * 4 + c]; done[i] = 1; }
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  c.getContext('2d').putImageData(new ImageData(out, W, H), 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
+  return willowTex = t;
+}
+// Willow, `tall` high, standing on y = 0, facing +z. userData.body is what to bob about.
+export function makeWillow(tall = 1.15) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.userData.body = body;
+  if (MODELS.lop) {
+    const m = new THREE.Mesh(MODELS.lop.geo, new THREE.MeshStandardMaterial({ map: willowTexture(), normalMap: MODELS.lop.normalMap || null, roughness: 0.85 }));
+    m.castShadow = true; m.scale.setScalar(tall / HEIGHT); body.add(m);
+  }
   return g;
 }
