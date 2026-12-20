@@ -254,6 +254,15 @@ Everything below is saved in the browser (localStorage), so it carries over from
   `frogWorldShown` in the save). Anyone who beat Christmas Eve before this update gets the pop-up the next time
   they open the game. Its "Ribbit!" button picks Friggle and Rabbitpocalypse for the next run. Until then his
   tab reads "🔒 ???" and the Get Ready screen calls him "a secret... frog?".
+- **Each outfit's record** (`st.rec` in the save, `Save.record`): which stages it has survived all 15 minutes of,
+  and which final bosses it has beaten (each stage's last boss: Friggle Fraggle, Queen Lilypad, Chef Frogbert,
+  Zombiggle, Father Frogmas and Rae Rabbit; `FINAL_BOSSES`), kept separately for normal and 😤 Grumpy Mode. A Grumpy
+  win counts for normal too. A Randomiser win doesn't count as beating its stage, but a final boss beaten there
+  counts. It's shown under the chosen outfit on the Get Ready screen, and tapping an outfit in the Sticker Book
+  pops it up: a tile per stage and a portrait per final boss (gold border when beaten, red and 😤 when beaten in
+  Grumpy Mode; secret ones stay hidden). Four badges (`RECORD_BADGES`) appear in the corner of an outfit's tile, on
+  the Get Ready screen and in the Sticker Book, for each full set done: 🏆 every stage, 👑 every final boss, and the
+  same two (on red) in Grumpy Mode. Records start from this update; earlier wins weren't kept per outfit.
 - **Sticker Book** (from the title screen): every outfit and how to earn it, the toy-evolution recipes,
   the Frog Book, and lifetime stats. At the bottom of the Outfits tab is a **debug unlock**: type the
   debug password (any capitals) and every bunny, outfit and stage opens at once; tap it again to turn it

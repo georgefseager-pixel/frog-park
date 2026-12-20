@@ -130,6 +130,36 @@ const UI = {
     el.classList.add('show'); Sfx.coin();
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => this.nextSpot(), 350); }, 2600);
   },
+  // ---------- Each outfit's record: which stages and final bosses it has beaten, normal and Grumpy (Save.record) ----------
+  // The little badges on an outfit's tile: one for each full set it has done (RECORD_BADGES).
+  badgeHTML(c) {
+    const got = Save.badges(c.id);
+    return got.length ? `<span class="badges">${got.map(b => `<i class="bd${b.grumpy ? ' g' : ''}" title="${b.name}">${b.icon}</i>`).join('')}</span>` : '';
+  },
+  fillRecord(root) {
+    for (const el of root.querySelectorAll('.rc[data-boss]')) if (!el.firstChild) el.appendChild(this.frogCanvas(el.dataset.boss, 28, !!el.dataset.dark));
+  },
+  recordHTML(c) {
+    const r = Save.record(c.id), st = Save.d.st, ids = Object.keys(STAGES);
+    const cls = (n, g) => g ? ' g' : n ? ' n' : ''; // beaten in Grumpy Mode (gold and red), beaten (gold), not yet (faded)
+    const stages = ids.map(id => {
+      const S = STAGES[id], hidden = S.secret && !Save.stageUnlocked(id);
+      return `<span class="rc${cls(r.s[id], r.gs[id])}" title="${hidden ? '???' : S.name}">${hidden ? '❓' : S.icon}</span>`;
+    }).join('');
+    const bosses = FINAL_BOSSES.map(b => {
+      // the portrait goes in afterwards (fillRecord): a silhouette until this outfit has beaten it
+      return `<span class="rc boss${cls(r.b[b], r.gb[b])}" title="${st.seen[b] ? ENEMIES[b].name : '???'}" data-boss="${b}" data-dark="${r.b[b] ? '' : 1}"></span>`;
+    }).join('');
+    const n = (k, list) => list.filter(x => r[k][x]).length;
+    const got = Save.badges(c.id);
+    const badges = RECORD_BADGES.map(b => `<span class="rb${got.includes(b) ? ' on' : ''}${b.grumpy ? ' g' : ''}"><i>${b.icon}</i>${b.name.replace('Beat every ', 'Every ')}</span>`).join('');
+    return `<div class="record"><div class="rhead">Record</div>` +
+      `<div class="rrow"><span class="rl">Stages beaten <small>${n('s', ids)}/${ids.length} · 😤 ${n('gs', ids)}/${ids.length}</small></span><div class="rcs">${stages}</div></div>` +
+      `<div class="rrow"><span class="rl">Final bosses beaten <small>${n('b', FINAL_BOSSES)}/${FINAL_BOSSES.length} · 😤 ${n('gb', FINAL_BOSSES)}/${FINAL_BOSSES.length}</small></span><div class="rcs">${bosses}</div></div>` +
+      `<div class="rbadges">${badges}</div>` +
+      `<p class="rkey"><span class="rc n"></span> beaten <span class="rc g"></span> beaten in 😤 Grumpy Mode</p></div>`;
+  },
+
   // Picker: a tab per hero, a tile per outfit of that hero, then the chosen outfit's details.
   buildChars() {
     const box = $('chars'); if (!box) return;
@@ -152,6 +182,7 @@ const UI = {
       b.className = 'char' + (i === this.selKit ? ' sel' : '') + (ok ? '' : ' locked');
       b.appendChild(this.costumeCanvas(c, 56));
       const n = document.createElement('b'); n.textContent = ok ? c.short : '🔒'; b.appendChild(n);
+      if (ok) b.insertAdjacentHTML('beforeend', this.badgeHTML(c));
       b.onclick = () => this.pick(i);
       box.appendChild(b);
     });
@@ -159,9 +190,10 @@ const UI = {
     $('charInfo').innerHTML = open
       ? `<b>${cur.name}</b><span>${cur.look}</span>` +
         `<div class="kw"><div class="kicon">${iconHTML(w)}</div><div>Starts with <b>${w.name}</b><span>${cur.perk}</span></div></div>` +
-        `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>`
+        `<p class="heroNote"><b>${hero.name}:</b> ${hero.blurb}</p>` + this.recordHTML(cur)
       : `<b>🔒 ${Save.heroUnlocked(cur.char) ? cur.name : hero.secret ? (hero.frog ? 'A secret... frog?' : 'A secret bunny') : hero.name}</b><span class="how">To unlock: ${unlockText(cur)}</span>` +
         `<p class="heroNote">${hero.secret && !Save.heroUnlocked(cur.char) ? (hero.frog ? 'Somebody very important, with a whole toy box of his own. Only a hero of Christmas Eve will find him.' : 'A rare bunny with a toy all of their own. Only the most dedicated players will find them.') : 'Earn outfits by playing. The Sticker Book shows them all.'}</p>`;
+    this.fillRecord($('charInfo'));
     this.buildStages();
     const st = $('startBtn'), go = open && Save.stageUnlocked(this.selStage);
     st.disabled = !go; st.textContent = go ? 'Start' : 'Locked';
@@ -570,6 +602,10 @@ const UI = {
           d.className = 'sticker' + (ok ? '' : ' locked');
           d.appendChild(this.costumeCanvas(c, 52));
           d.insertAdjacentHTML('beforeend', ok ? `<b>${c.name}</b>` : `<b>🔒 ???</b><small>${unlockText(c)}</small>`);
+          if (ok) { // tap an outfit to see its record
+            d.insertAdjacentHTML('beforeend', this.badgeHTML(c));
+            d.onclick = () => { Sfx.pick(); this.popup(`<h3 class="popTitle">${c.name}</h3>` + this.recordHTML(c), [['OK', 'big', null]]); };
+          }
           grid.appendChild(d);
         }
         body.appendChild(grid);
@@ -656,6 +692,7 @@ const UI = {
   showPopup() {
     const [html, buttons] = this.popQ[0];
     $('popupBody').innerHTML = html;
+    this.fillRecord($('popupBody'));
     const row = $('popupBtns'); row.innerHTML = '';
     for (const [label, cls, fn] of buttons) {
       const b = document.createElement('button'); b.className = cls; b.textContent = label;

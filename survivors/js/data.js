@@ -715,6 +715,15 @@ function buildStage(S) {
   ev.sort((a, b) => a.t - b.t);
 }
 for (const id in STAGES) { STAGES[id].id = id; buildStage(STAGES[id]); }
+// Each stage's last boss (the House and Bath Time share Friggle Fraggle). Every outfit keeps a record of which stages it
+// has beaten and which of these it has beaten, in normal and Grumpy Mode (Save.d.st.rec), with a badge for each full set.
+const FINAL_BOSSES = [...new Set(Object.values(STAGES).map(S => S.bosses[S.bosses.length - 1]))];
+const RECORD_BADGES = [
+  { k: 's',  icon: '🏆', name: 'Beat every stage' },
+  { k: 'b',  icon: '👑', name: 'Beat every final boss' },
+  { k: 'gs', icon: '🏆', name: 'Beat every stage in Grumpy Mode', grumpy: true },
+  { k: 'gb', icon: '👑', name: 'Beat every final boss in Grumpy Mode', grumpy: true },
+];
 
 const WIN_TIME = 900;      // survive 15 minutes
 const MAX_ENEMIES = 420;   // keeps phones happy
