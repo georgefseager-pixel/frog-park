@@ -30,8 +30,9 @@ const Game = {
     G.stage = rnd ? rnd.stage : STAGES[stage] || STAGES.house;
     G.random = rnd || null; // a Randomiser run (js/random.js): its mixed-up stage and toy box
     // this run's numbers, folded into the lifetime stats when it ends (Save.endRun)
-    G.run = { char: kit.char, stage: rnd ? 'random' : G.stage.id, random: !!rnd, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
+    G.run = { char: kit.char, costume: kit.id, stage: rnd ? 'random' : G.stage.id, random: !!rnd, buttons: 0, chests: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, beat: {}, maxed: {}, evolved: {}, killsBy: {}, spotted: [] };
     G.grumpy = !!(Save.d.grumpy && Save.d.st.winsAny);
+    G.run.grumpy = G.grumpy;
     const up = Save.bonus();
     G.rerolls = up.reroll || 0; G.revives = up.revive || 0;
     G.player = { x: 0, y: 0, r: CH.r, hp: 100, maxHp: 100, faceX: 1, faceY: 0, iframes: 0, moving: false, walkT: 0, dirRow: 0,

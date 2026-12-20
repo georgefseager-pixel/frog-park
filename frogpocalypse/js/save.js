@@ -5,7 +5,7 @@
 const SAVE_KEY = 'surv.save';
 const freshStats = () => ({
   runs: 0, kills: 0, chests: 0, buttons: 0, hearts: 0, flops: 0, charms: 0, spooks: 0, bestTime: 0, winsAny: 0,
-  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {}, killsStage: {}, bestStageAs: {},
+  beat: {}, maxed: {}, evolved: {}, seen: {}, killsBy: {}, bestStage: {}, winsStage: {}, runsAs: {}, wins: {}, bestLevel: {}, bestAs: {}, killsStage: {}, bestStageAs: {}, rec: {},
 });
 
 const Save = {
@@ -45,6 +45,13 @@ const Save = {
       if (rule && !this.d.unlocked[c.id] && rule[1](this.d.st)) { this.d.unlocked[c.id] = true; fresh.push(c); }
     }
     return fresh;
+  },
+
+  // ---- each outfit's record (stages and final bosses beaten, normal and Grumpy) ----
+  record(id) { return this.d.st.rec[id] || { s: {}, b: {}, gs: {}, gb: {} }; },
+  badges(id) { // which of the four full sets this outfit has done
+    const r = this.record(id), all = k => (k === 's' || k === 'gs' ? Object.keys(STAGES) : FINAL_BOSSES).every(x => r[k][x]);
+    return RECORD_BADGES.filter(b => all(b.k));
   },
 
   // ---- stages ----
@@ -89,6 +96,12 @@ const Save = {
     st.bestStage[run.stage] = Math.max(st.bestStage[run.stage] || 0, run.time);
     st.killsStage[run.stage] = (st.killsStage[run.stage] || 0) + run.kills;
     const sa = run.stage + ':' + ch; st.bestStageAs[sa] = Math.max(st.bestStageAs[sa] || 0, run.time);
+    // this outfit's record: stages survived (not Randomiser ones) and final bosses beaten (anywhere). Grumpy counts for both.
+    if (run.costume) {
+      const r = st.rec[run.costume] = st.rec[run.costume] || { s: {}, b: {}, gs: {}, gb: {} };
+      if (run.win && !run.random) { r.s[run.stage] = 1; if (run.grumpy) r.gs[run.stage] = 1; }
+      for (const b in run.beat) if (FINAL_BOSSES.includes(b)) { r.b[b] = 1; if (run.grumpy) r.gb[b] = 1; }
+    }
     if (run.random) { // Randomiser: a Random Token for every win (no use for them yet)
       st.randomRuns = (st.randomRuns || 0) + 1;
       if (run.win) { st.randomWins = (st.randomWins || 0) + 1; this.d.tokens = (this.d.tokens || 0) + 1; run.tokens = 1; }
