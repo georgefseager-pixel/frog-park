@@ -16,11 +16,11 @@ import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'monkey': 'Monkey (the jungle\'s enemies, and Aurora and Speshul, chapter 3)', 'cornelius': 'Cornelius (the orangutan boss, chapter 3)', 'rosita': 'Rosita (the rose boss, chapter 3)', 'skelefrog': 'Skelefrog (the skeleton boss, and the graveyard\'s skeletons, chapter 4)', 'loveghost': 'Love Ghost (the kind pink ghost boss, chapter 4)', 'gengar': 'Gengar (the grinning ghost boss, and the graveyard\'s ghosts, chapter 4)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'bar': 'Bar (the juice bar on the ship)', 'trinket': 'Trinket shop (the charm stall on the ship)', 'workshop': 'Toy workshop (the toymaker\'s shed on the ship)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'monkey': 'Monkey (the jungle\'s enemies, and Aurora and Speshul, chapter 3)', 'cornelius': 'Cornelius (the orangutan boss, chapter 3)', 'rosita': 'Rosita (the rose boss, chapter 3)', 'skelefrog': 'Skelefrog (the skeleton boss, and the graveyard\'s skeletons, chapter 4)', 'loveghost': 'Love Ghost (the kind pink ghost boss, chapter 4)', 'gengar': 'Gengar (the grinning ghost boss, and the graveyard\'s ghosts, chapter 4)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'willow': 'Willow (the rabbit scientist who keeps Willow\'s Lab)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'bar': 'Bar (the juice bar on the ship)', 'trinket': 'Trinket shop (the charm stall on the ship)', 'workshop': 'Toy workshop (the toymaker\'s shed on the ship)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
 BUILDINGS = ('bar', 'trinket', 'workshop')
-DIRECT = ('monkey', 'cornelius', 'rosita', 'skelefrog', 'loveghost', 'gengar')   # chapter 3: made at their final size in one call   # the ship's buildings: their own style block, one cheap Meshy call each
+DIRECT = ('monkey', 'cornelius', 'rosita', 'skelefrog', 'loveghost', 'gengar', 'willow')   # chapter 3: made at their final size in one call   # the ship's buildings: their own style block, one cheap Meshy call each
 
 
 def block(heading):
@@ -117,7 +117,7 @@ def model(name, src=None):
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000, 'bar': 6000, 'trinket': 6000, 'workshop': 6000, 'monkey': 7000, 'cornelius': 9000, 'rosita': 8000, 'skelefrog': 8000, 'loveghost': 6000, 'gengar': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000, 'bar': 6000, 'trinket': 6000, 'workshop': 6000, 'monkey': 7000, 'cornelius': 9000, 'rosita': 8000, 'skelefrog': 8000, 'loveghost': 6000, 'gengar': 6000, 'willow': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -331,6 +331,42 @@ ICON_SHEETS = {
         ('pumpkin', 'a smiling orange jack-o-lantern pumpkin'),
         ('wincup', 'a big shiny gold winner\'s trophy cup with an orange carrot on top and a red ribbon'),
     ],
+    'lab': [   # Willow's Lab: Willow, her love pills, and the Pill Bottle item
+        ('willow', 'the face of the grey rabbit from the reference image: her round head, two tall upright ears with pink insides, rosy cheeks, a kind smile, and the white collar of her lab coat'),
+        ('lab', 'a round-bottomed glass flask of bubbling pink potion with little pink hearts floating up out of it'),
+        ('pill-pink', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny pink, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pill-blue', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny blue, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pill-yellow', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny yellow, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pill-green', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny green, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pill-purple', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny purple, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pill-orange', 'a cute little capsule pill lying sideways, the left half shiny white and the right half shiny orange, with a happy face across the middle: two little red heart-shaped eyes and a big smile'),
+        ('pillbottle', 'a little round pink pill bottle with a white lid and a white heart label, one love pill with heart eyes peeking out of the top'),
+        ('brokenheart', 'a puffy pink heart cushion cracked in two with a zigzag split down the middle, a little sad'),
+        ('testtubes', 'a little wooden rack of three glass test tubes filled with pink, blue and yellow potions'),
+        ('clipboard', 'a clipboard with a sheet of paper showing a pink heart and a little line chart going up'),
+        ('microscope', 'a cute chunky white and pink toy microscope'),
+        ('beaker', 'a glass beaker of fizzy blue potion with bubbles'),
+        ('stethoscope', 'a pink stethoscope curled round in a loop with a silver heart-shaped chest piece'),
+        ('lovepotion', 'a little heart-shaped glass bottle of pink potion with a cork and a ribbon'),
+    ],
+    'final': [   # Jiggle Jaggle (the final boss), his item, and the ship's zoom buttons
+        ('boss-jiggle', 'the face of the boss frog from the reference image, but plain bright spring green all over with no clothes, huge and round and grumpy, with a tiny gold crown perched on top'),
+        ('jelly', 'a wobbly bright green jelly on a little plate, with a cute frog face, shaking'),
+        ('zoomin', 'a round pink magnifying glass with a white plus sign in the lens'),
+        ('zoomout', 'a round pink magnifying glass with a white minus sign in the lens'),
+        ('throne', 'a big golden throne made of a giant lily pad with a crown on top'),
+        ('torch', 'a wooden torch with a bright orange flame'),
+        ('bigcrown', 'a big shiny golden crown with pink and green jewels'),
+        ('frogking', 'a round green plush frog wearing a red royal cape and a gold crown, smiling proudly'),
+        ('tadpole', 'a cute dark green tadpole with a wiggly tail and big eyes'),
+        ('lilyring', 'a ring of green lily pads with pink flowers'),
+        ('camera', 'a cute pink toy camera with a big lens'),
+        ('eye', 'a big friendly cartoon eye with long lashes'),
+        ('binoculars', 'a pair of pink toy binoculars'),
+        ('medal', 'a gold medal with a frog face on it and a red ribbon'),
+        ('fireworks', 'colourful fireworks bursting in pink, gold and blue'),
+        ('confetti', 'a party popper bursting with confetti'),
+    ],
     'pickups': [
         ('key', 'a chunky golden key with a heart-shaped bow, lying diagonally'),
         ('padlock', 'a chunky golden padlock with a heart-shaped keyhole, shackle closed'),
@@ -370,7 +406,7 @@ ICON_SHEETS = {
 }
 
 
-SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop'], 'shop': ['boss'], 'jungle': ['monkey', 'cornelius', 'rosita'], 'graveyard': ['skelefrog', 'loveghost', 'gengar', 'boss']}   # concept images that icons on a sheet are drawn from
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop'], 'shop': ['boss'], 'jungle': ['monkey', 'cornelius', 'rosita'], 'graveyard': ['skelefrog', 'loveghost', 'gengar', 'boss'], 'lab': ['willow'], 'final': ['boss']}   # concept images that icons on a sheet are drawn from
 
 
 def gen_image(prompt, size, refs=(), background='opaque'):

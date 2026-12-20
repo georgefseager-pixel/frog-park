@@ -9,7 +9,7 @@ const blank = () => ({
   carrots: 0, unlocked: [], rescued: [],   // rescued: { kind, coat, name } for each rabbit saved
   built: {}, progress: {}, seen: [],   // progress: { workshop: [rabbits already in a half-built plot] }
    drink: null, trinkets: [], equipped: null, bought: [], patch: { n: 0, at: 0 },   // built: { bar: [rabbits working there (places in rescued)] }
-  stats: { carrots: 0, runs: 0, maxFloor: 0, chests: 0, wins: 0 },   // totals, ever
+  stats: { carrots: 0, runs: 0, maxFloor: 0, chests: 0, wins: 0, pills: 0 },   // totals, ever
 });
 
 function read() {
@@ -33,7 +33,7 @@ export function unlockFor(boss) {
 // (and the Toy Workshop's, once made)
 export const available = () => ITEMS.filter(i => i.boss ? isUnlocked(i.id) : i.shop ? save.bought.includes(i.id) : true).map(i => i.id);
 export function addCarrots(n) { save.carrots += n; if (n > 0) save.stats.carrots += n; store(); }
-export function tally(k, n = 1) { save.stats[k] = k === 'maxFloor' ? Math.max(save.stats[k], n) : save.stats[k] + n; store(); }
+export function tally(k, n = 1) { save.stats[k] = k === 'maxFloor' ? Math.max(save.stats[k] || 0, n) : (save.stats[k] || 0) + n; store(); }
 export function addRabbit(r) { save.rescued.push({ kind: r.kind, coat: r.coat, name: r.name }); store(); }
 
 // for testing: ?unlock=all (or a list of item ids), ?wipe to start again from nothing

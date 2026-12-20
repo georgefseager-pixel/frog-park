@@ -34,7 +34,9 @@ export const CHAPTERS = [
 export const LAST_FLOOR = 12;
 export const chapterOf = floorNum => floorNum <= 3 ? 1 : floorNum <= 6 ? 2 : floorNum <= 9 ? 3 : 4;
 export const chapterStart = ch => (ch - 1) * 3 + 1;   // its first floor
-export const themeFor = floorNum => { const c = CHAPTERS[chapterOf(floorNum) - 1]; return c.themes[(floorNum - 1) % c.themes.length]; };
+// Under the last floor: the arena where Jiggle Jaggle waits. Royal purple walls, gold trim, torches.
+export const ARENA = { name: 'The Throne Pond', arena: true, flies: 0xffd23f, a: '#86c06c', b: '#7bb562', tuft: '#649f50', wall: 0x5a3f8a, bush: 0x3a5f3a, trim: 0xb08a3a, bg: 0x22183a, water: '#3f8fb0', deep: '#2f7090', bank: '#8a7a50', blocks: [0x7a6a9a, 0x8a7aaa, 0x6a5a8a], flowers: [0xffd23f, 0xff8fb8, 0xffffff] };
+export const themeFor = floorNum => { if (floorNum > LAST_FLOOR) return ARENA; const c = CHAPTERS[chapterOf(floorNum) - 1]; return c.themes[(floorNum - 1) % c.themes.length]; };
 const DOOR_W = 1.5, WALL_H = 0.8, WALL_T = 0.8;
 const texCache = {};
 const loader = new THREE.TextureLoader();
@@ -66,7 +68,7 @@ export function buildRoom(room, W, H, floorNum) {
   under.position.y = -0.01; g.add(under);
 
   const doors = {};
-  const doorColor = o => o.type === 'boss' ? 0xe5484d : o.type === 'item' ? 0xffd23f : o.type === 'rabbit' ? 0xff8fc7 : o.type === 'shop' ? 0xb58cff : 0x9a6b4b;
+  const doorColor = o => o.type === 'boss' ? 0xe5484d : o.type === 'item' ? 0xffd23f : o.type === 'rabbit' ? 0xff8fc7 : o.type === 'shop' ? (o.lab ? 0x7fd3c1 : 0xb58cff) : 0x9a6b4b;
   // each wall: one piece, or two pieces with a gap for the door
   const wall = (d, horizontal, fixed, len, h) => {
     if (d === room.shore) return;   // the sea: no wall
@@ -139,6 +141,7 @@ function decorate(g, room, W, H, th) {
   if (th.ice) return winter(g, room, W, H, th);
   if (th.jungle) jungle(g, room, W, H, th);
   if (th.grave) graveyard(g, room, W, H, th);
+  if (th.arena) arena(g, room, W, H, th);
   const rnd = seeded(room.gx * 13 + room.gy * 29 + 11), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
   const pad = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 18, 1, false, 0.3, Math.PI * 2 - 0.6), padM = M(0x5fb84a);
   const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
@@ -329,6 +332,23 @@ function jungle(g, room, W, H, th) {
   for (let x = -ex + 0.3; x < ex; x += 0.9 + rnd() * 1.2) if (Math.abs(x) > 1.1 || !room.doors.n) vine(x, -ez + 0.25, 0.4 + rnd() * 0.45);
   for (const sx of [-1, 1]) for (let z = -ez + 0.6; z < ez - 0.5; z += 1 + rnd() * 1.3) if (Math.abs(z) > 1.1 || !room.doors[sx < 0 ? 'w' : 'e']) vine(sx * (ex - 0.25), z, 0.35 + rnd() * 0.4);
   if (th.flies) fireflies(g, W, H, rnd, 0xfff27a);
+}
+// the arena: torches all round the walls, a gold ring on the grass, and golden fireflies
+function arena(g, room, W, H, th) {
+  const rnd = seeded(77), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+  const post = M(0x4a3a2a), gold = M(0xffc93d, { metalness: 0.5, roughness: 0.3 }), flame = new THREE.MeshBasicMaterial({ color: 0xffb347 }), core = new THREE.MeshBasicMaterial({ color: 0xfff2a8 });
+  const torch = (x, z) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.2, 8), post); p.position.set(x, 0.6, z); p.castShadow = true; g.add(p);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.08, 0.16, 10), gold); cup.position.set(x, 1.24, z); g.add(cup);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 8), flame); f.position.set(x, 1.48, z); g.add(f);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 8), core); c.position.set(x, 1.42, z); g.add(c);
+  };
+  const ex = W / 2 - 0.45, ez = H / 2 - 0.45;
+  for (let x = -ex + 0.5; x <= ex - 0.4; x += 2.6) { torch(x, -ez); torch(x, ez); }
+  for (let z = -ez + 2.6; z <= ez - 2.2; z += 2.6) { torch(-ex, z); torch(ex, z); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(Math.min(W, H) * 0.3, Math.min(W, H) * 0.3 + 0.12, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.5 }));
+  ring.position.y = 0.012; g.add(ring);
+  fireflies(g, W, H, rnd, th.flies);
 }
 // fireflies (or will-o'-the-wisps): little glowing dots that drift about (moved by the game: userData.flies)
 function fireflies(g, W, H, rnd, color) {

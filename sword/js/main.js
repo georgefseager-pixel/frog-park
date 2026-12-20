@@ -60,8 +60,9 @@ async function start() {
   }
   fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
 
+  let viewCam = camera;   // the camera the last frame was drawn with (the ship's close-up, the boss intro)
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
-  const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(ground, hit); };
+  const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, viewCam); return ray.ray.intersectPlane(ground, hit); };
 
   const rae = await Rae.load(`models/rae.glb?v=${window.GAME_VERSION}`, 1.05);
   rae.setCentreHeight(0);
@@ -97,6 +98,27 @@ async function start() {
     introCam.lookAt(cx + d * 0.05, h * (a < 1 ? 0.3 : 0.45), cz);
     return introCam;
   }
+  // On the ship: a button to swap the overhead view for a low close-up that follows Rae, to see the models
+  const closeCam = new THREE.PerspectiveCamera(34, 1, 0.2, 150), zb = $('zoombtn');
+  let shipZoom = false, zk = 0;
+  const zoomIcon = () => { zb.innerHTML = `<img src="ui/${shipZoom ? 'zoomout' : 'zoomin'}.png?v=${window.GAME_VERSION}" alt="">`; zb.setAttribute('aria-label', shipZoom ? 'Zoom out' : 'Zoom in'); };
+  zoomIcon();
+  zb.addEventListener('pointerdown', ev => ev.stopPropagation());
+  zb.addEventListener('click', ev => { ev.stopPropagation(); shipZoom = !shipZoom; zoomIcon(); fx.sfx.whoosh(); });
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3(), pB = new THREE.Vector3();
+  function closeView(k) {   // k: 0 the overhead camera, 1 the close-up
+    const e = k * k * (3 - 2 * k), p = game.p, w = innerWidth, h = innerHeight, tall = h > w;
+    const d = tall ? 5.6 : 4.4;
+    tA.set(look.x, 0, look.z); tB.set(p.x, 0.62, p.z); pB.set(p.x, 0.62 + d * Math.sin(0.3), p.z + d * Math.cos(0.3));
+    closeCam.position.copy(camera.position).lerp(pB, e);
+    closeCam.fov = camera.fov + (closeCam.userData.fov - camera.fov) * e; closeCam.aspect = w / h;
+    const v = camera.view;
+    if (v && v.enabled) closeCam.setViewOffset(w, h, v.offsetX * (1 - e), v.offsetY * (1 - e), w, h); else closeCam.clearViewOffset();
+    closeCam.updateProjectionMatrix();
+    closeCam.lookAt(tA.lerp(tB, e)); closeCam.updateMatrixWorld();
+    return closeCam;
+  }
+  closeCam.userData.fov = 34;
   addEventListener('pointerdown', () => game.skipIntro());
   addEventListener('keydown', ev => { if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape') game.skipIntro(); });
   let paused = false;
@@ -123,8 +145,14 @@ async function start() {
       const k = game.trans || game.snapCam ? 1 : 1 - Math.exp(-(game.arrival || game.settle > 0 ? 2.5 : 6) * dt); game.snapCam = false; game.settle = (game.settle || 0) - dt;
       look.x += (tx - look.x) * k; look.z += (tz - look.z) * k;
     }
-    if (game.intro && game.state === 'play') { renderer.render(scene, introView(game.intro)); return; }
+    if (game.intro && game.state === 'play') { renderer.render(scene, viewCam = introView(game.intro)); return; }
     place(camDist);
+    const onShip = !!(game.ship && game.state === 'play' && game.p);
+    zb.classList.toggle('on', onShip && !hud.open);
+    if (!onShip) { if (shipZoom) { shipZoom = false; zoomIcon(); } zk = 0; }
+    else { const zt = shipZoom ? 1 : 0; zk += (zt - zk) * (1 - Math.exp(-4 * dt)); if (Math.abs(zt - zk) < 0.002) zk = zt; }
+    if (zk > 0) { renderer.render(scene, viewCam = closeView(zk)); return; }
+    viewCam = camera;
     camera.position.x += (Math.random() - 0.5) * s; camera.position.y += (Math.random() - 0.5) * s;
     renderer.render(scene, camera);
   }

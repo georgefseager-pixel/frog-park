@@ -115,10 +115,10 @@ export function createHud() {
       box(x, y, cw, ch, 4);
       g.fillStyle = r === cur ? '#ff8db0' : r.visited ? '#f3e3c3' : '#b8d9a6'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#5a3a2e'; g.stroke();
-      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : r.type === 'shop' ? (r.locked ? 'padlock' : 'stall') : r.type === 'rabbit' ? (r.freed ? 'cage-open' : 'cage') : null;
+      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : r.type === 'shop' ? (r.locked ? 'padlock' : r.lab ? 'lab' : 'stall') : r.type === 'rabbit' ? (r.freed ? 'cage-open' : 'cage') : null;
       if (ic && pic(ic).complete && pic(ic).naturalWidth) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
     }
-    for (const k of ['boss', 'chest', 'padlock', 'cage', 'cage-open', 'stall', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
+    for (const k of ['boss', 'chest', 'padlock', 'cage', 'cage-open', 'stall', 'lab', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
   };
 
   hud.showItems = () => {
@@ -139,7 +139,7 @@ export function createHud() {
   // the run is won: the graveyard's boss on the last floor is beaten
   hud.win = (G, bonus) => {
     $('over').querySelector('h1').textContent = 'You beat the frogs!';
-    $('overtext').innerHTML = `${icon('wincup')}<br>All <b>${G.floorNum}</b> floors cleared: <b>${G.tally.rooms}</b> rooms and <b>${G.p.kills}</b> frogs cut in half.`
+    $('overtext').innerHTML = `${icon('wincup')}<br>All <b>${Math.min(G.floorNum, 12)}</b> floors cleared and Jiggle Jaggle beaten: <b>${G.tally.rooms}</b> rooms and <b>${G.p.kills}</b> frogs cut in half.`
       + `<br>A winner's prize: <b>${bonus}</b> carrots (<b>${save.carrots}</b> in the bank).`
       + (G.p.rabbits ? `<br>You saved <b>${G.p.rabbits}</b> rabbit${G.p.rabbits > 1 ? 's' : ''} (<b>${save.rescued.length}</b> in all).` : '')
       + `<br>Runs won: <b>${save.stats.wins}</b>`

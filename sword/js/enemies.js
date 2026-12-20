@@ -1553,6 +1553,138 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
+
+// ---- the final boss
+// Jiggle Jaggle: a giant Friggle Fraggle (no suit, just spring green), waiting in the arena under the
+// last floor. Beat him and the run is won. Three phases (at two thirds and one third of his health he
+// roars, knocks Rae back and calls in a wave of frogs): stomps that send out rings, a tongue that lashes
+// across the room, tadpoles raining down, bubble spirals, lily-pad puddles, and his bodyguards (Biggle and
+// Tiggle): while any of them stand he takes half damage.
+const TADPOLE = { color: 0x3b5d2a, r: 0.16 };
+const LILY = { color: 0x6fd34a, r: 0.2, shape: 'bean' };
+// a red circle on the floor that fills up, then goes off: hurts Rae if she's inside
+function zone(G, x, z, r, t, onBoom, color = 0xff4d6d) {
+  const g = new THREE.Group();
+  const edge = new THREE.Mesh(new THREE.RingGeometry(r * 0.92, r, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false }));
+  const fill = new THREE.Mesh(new THREE.CircleGeometry(r, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false }));
+  g.add(edge, fill); g.position.set(x, 0.035, z);
+  let k = 0;
+  G.prop(g, dt => {
+    k += dt / t; fill.scale.setScalar(Math.min(1, k)); edge.material.opacity = 0.45 + 0.3 * Math.sin(k * 30);
+    if (k >= 1) { if (dist(G.p, { x, z }) < r + G.p.r * 0.3) G.hurt(1); if (onBoom) onBoom(x, z); return false; }
+  });
+}
+// a tadpole that falls out of the sky onto (x, z), and splashes into little shots
+function tadpoleDrop(G, x, z, t, n) {
+  x = clamp(x, -G.W / 2 + 0.4, G.W / 2 - 0.4); z = clamp(z, -G.H / 2 + 0.4, G.H / 2 - 0.4);
+  const m = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), M(0x3b5d2a)), tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 6), M(0x3b5d2a));
+  tail.rotation.x = Math.PI; tail.position.y = 0.3; m.add(body, tail);
+  let k = 0; G.prop(m, dt => { k += dt / t; m.position.set(x, 0.3 + Math.max(0, 1 - k) * 10, z); m.rotation.y += dt * 6; return k < 1; });
+  zone(G, x, z, 0.75, t, () => { G.fx.puff(x, 0.3, z, 10, [0x3b5d2a, 0x7fd0f5, 0xffffff], 3, 0.07); G.fx.sfx.pop(); for (let i = 0; i < n; i++) G.shoot(x, z, i / n * Math.PI * 2 + Math.random(), 3.2, TADPOLE); });
+}
+const JIGGLE_ADDS = [['zomb', 'monk', 'wobble', 'flake'], ['skelly', 'ghost', 'swinger', 'mitten', 'zomb'], ['archer', 'banshee', 'bigzomb', 'skelly', 'wisp']];
+function jiggleCall(e, G, n) {
+  const ph = e.phase, pool = JIGGLE_ADDS[ph - 1].filter(t => TYPES[t]), live = G.enemies.filter(o => !o.dead && o !== e).length;
+  for (let i = 0; i < Math.min(n, 12 + ph * 2 - live); i++) {
+    const t = pool[(Math.random() * pool.length) | 0], s = G.randomSpot(3);
+    for (let k = 0; k < (TYPES[t].pack || 1); k++) G.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.2 : 0), s.z + (k ? (Math.random() - 0.5) * 1.2 : 0), { quick: true });
+  }
+  // and his bodyguards: while any stand, he takes half damage
+  const guards = G.enemies.filter(o => !o.dead && (o.type === 'biggle' || o.type === 'tiggle')).length;
+  for (let i = guards; i < Math.min(2 + ph, guards + 2); i++) { const a = e.face + Math.PI + (i - 1) * 0.9, s = G.freeSpot(e.x + Math.sin(a) * (e.r + 1), e.z + Math.cos(a) * (e.r + 1), 0.5) || G.randomSpot(2); G.spawn(i % 2 ? 'tiggle' : 'biggle', s.x, s.z, { quick: true }); }
+}
+const JIGGLE = {
+  jiggle: { name: 'Jiggle Jaggle', title: 'The Biggest Frog of All', ch: 5, skin: 'jiggle', icon: 'boss-jiggle', adds: ['biggle', 'tiggle', ...new Set(JIGGLE_ADDS.flat())].filter(t => TYPES[t]), boss: true, final: true, hp: 460, r: 2.2, speed: 1.1, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'jiggle'); e.shield = teamShield(g, r); e.phase = 1; return look(2 * r); },
+    onHit(e, G) { if (e.dmgMult < 1) G.fx.sfx.block(); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const p = G.p, f = e.hp / e.maxHp, ph = e.phase, team = G.enemies.filter(o => !o.dead && (o.type === 'biggle' || o.type === 'tiggle')).length;
+      e.dmgMult = e.state === 'roar' ? 0 : team ? 0.5 : 1; e.shield.visible = team > 0 || e.state === 'roar'; e.shield.rotation.y += dt * 0.6;
+      // a new phase: he roars (can't be hurt), Rae is blown back, and a wave of frogs comes
+      if (e.state !== 'roar' && !e.air && ((ph === 1 && f < 0.66) || (ph === 2 && f < 0.33))) {
+        e.phase++; state(e, 'roar', 1.6); G.fx.shake = 0.8; G.fx.sfx.boss();
+        G.hud.banner(e.phase === 2 ? 'Jiggle Jaggle is cross!' : 'Jiggle Jaggle is FURIOUS!', e.phase === 2 ? 'Here come his friends' : 'This is it!', 2, true, 'boss');
+        return;
+      }
+      if (e.state === 'roar') {
+        pose(e, { up: 1 }); e.jit = 0.5; e.face = angTo(e, p);
+        if (e.t <= 0) {
+          e.jit = 0; const a = angTo(e, p); p.kx = (p.kx || 0) + Math.sin(a) * 14; p.kz = (p.kz || 0) + Math.cos(a) * 14;
+          G.fx.ring(e.x, e.z, 7, 0x8fdc6a); ringShot(e, G, 28, 3, 0, LILY); jiggleCall(e, G, 4 + e.phase * 2); e.sq = 0.4;
+          if (e.phase === 3) for (const m of e.mats) if (m.color) m.color.multiplyScalar(0.92).lerp(new THREE.Color(1, 0.75, 0.75), 0.25);   // red in the face
+          state(e, 'walk', 1.2);
+        }
+        return;
+      }
+      if (e.state === 'slam') {   // leaps at Rae: a red circle where he'll land
+        pose(e, { up: 1 });
+        if (!e.marked) { e.marked = true; zone(G, e.tx, e.tz, e.r + 0.7, e.dur, null); }
+        if (leap(e, dt, G, e.dur, 4)) {
+          e.marked = false; e.sq = -0.6; G.fx.shake = 0.7; G.fx.ring(e.x, e.z, 4, 0xa8e070); G.fx.sfx.pop();
+          ringShot(e, G, 16 + ph * 4, 3.3, Math.random() * 6, PAPER);
+          if (ph >= 2) G.later(0.35, () => { if (!e.dead) ringShot(e, G, 16 + ph * 4, 2.6, Math.random() * 6, LILY); });
+          e.n++;
+          if (e.n < (ph === 3 ? 3 : ph === 2 ? 2 : 1)) { e.dur = ph === 3 ? 0.75 : 0.95; e.j = 0; startLeap(e, G, 7); e.state = 'slam'; }   // in a temper: hop, hop, hop
+          else state(e, 'walk', ph === 3 ? 0.7 : 1.2);
+        }
+        return;
+      }
+      if (e.state === 'tongue') {   // the tongue: thick beams that lash out at Rae (a fan of them, then sweeping)
+        pose(e, { fwd: 1, crouch: 0.3 }); e.face = angTo(e, p);
+        if (e.t <= 0) {
+          const n = ph === 1 ? 1 : ph === 2 ? 3 : 5;
+          for (let i = 0; i < n; i++) beam(G, { follow: e, x: e.x, z: e.z, ang: e.face, w: 0.7, warn: 0.9, on: ph === 3 ? 1.2 : 0.5, track: true, off: (i - (n - 1) / 2) * 0.5, spin: ph === 3 ? e.side * 0.6 : 0, colors: [0xff7f9a, 0xff5f86] });
+          G.fx.sfx.zap(); state(e, 'aim', ph === 3 ? 2.3 : 1.6);
+        }
+        return;
+      }
+      if (e.state === 'aim') { pose(e, { fwd: 0.6 }); e.jit = 0.2; if (e.t <= 0) { e.jit = 0; state(e, 'walk', 0.8); } return; }
+      if (e.state === 'rain') {   // croaks at the sky: tadpoles rain down, some right where Rae is
+        pose(e, { up: 1 }); e.jit = 0.25;
+        if (e.t <= 0) {
+          e.jit = 0; const n = 8 + ph * 5;
+          for (let i = 0; i < n; i++) {
+            const near = i % 3 === 0, x = near ? p.x + (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * (G.W - 1), z = near ? p.z + (Math.random() - 0.5) * 2 : (Math.random() - 0.5) * (G.H - 1);
+            G.later(i * 0.12, () => tadpoleDrop(G, x, z, 1.1, ph + 2));
+          }
+          state(e, 'walk', 1.6 + n * 0.05);
+        }
+        return;
+      }
+      if (e.state === 'spiral') {   // spins on the spot, spraying bubbles in a spiral (two arms, three when furious)
+        pose(e, { up: 0.6 }); e.face += dt * 5; e.cd -= dt;
+        if (e.cd <= 0) { e.cd = 0.09; e.sa = (e.sa || 0) + 0.32; const arms = ph === 3 ? 3 : 2; for (let i = 0; i < arms; i++) G.shoot(e.x, e.z, e.sa + i / arms * Math.PI * 2, 3.6, { ...LILY, r: 0.18 }); }
+        if (e.t <= 0) state(e, 'walk', 1);
+        return;
+      }
+      if (e.state === 'pads') {   // stinging lily-pad puddles round Rae: nowhere easy to stand
+        pose(e, { fwd: 0.8 });
+        if (e.t <= 0) {
+          for (let i = 0; i < 3 + ph; i++) { const a = i / (3 + ph) * Math.PI * 2 + Math.random(), R = 1.6 + Math.random() * 1.4; puddle(G, clamp(p.x + Math.sin(a) * R, -G.W / 2 + 1, G.W / 2 - 1), clamp(p.z + Math.cos(a) * R, -G.H / 2 + 1, G.H / 2 - 1), 0.9, 7, 0x6fd34a, 0.8); }
+          state(e, 'walk', 1);
+        }
+        return;
+      }
+      if (e.state === 'croak') {   // calls for help
+        pose(e, { up: 1 }); e.jit = 0.3;
+        if (e.t <= 0) { e.jit = 0; jiggleCall(e, G, 2 + ph); G.fx.ring(e.x, e.z, 3.5, 0xffd23f); G.fx.sfx.synergy(); state(e, 'walk', 1.2); }
+        return;
+      }
+      // between moves: plods after Rae
+      pose(e); go(e, angTo(e, p), e.speed * (ph === 3 ? 1.4 : 1));
+      if (e.t <= 0) {
+        const moves = ph === 1 ? ['slam', 'tongue', 'rain', 'croak', 'slam'] : ph === 2 ? ['slam', 'tongue', 'rain', 'spiral', 'pads', 'croak'] : ['slam', 'tongue', 'rain', 'spiral', 'pads', 'slam', 'croak'];
+        let m; do m = moves[(Math.random() * moves.length) | 0]; while (m === e.last && Math.random() < 0.8);
+        if (m === 'croak' && G.enemies.filter(o => !o.dead).length > 8 + ph * 2) m = 'slam';
+        e.last = m;
+        if (m === 'slam') { state(e, 'slam', 0); e.n = 0; e.dur = ph === 1 ? 1.1 : 0.95; startLeap(e, G, 7); }
+        else state(e, m, m === 'spiral' ? 2.4 + ph * 0.4 : m === 'tongue' ? 0.4 : m === 'rain' ? 0.9 : m === 'pads' ? 0.6 : 0.9);
+      }
+    } },
+};
+Object.assign(TYPES, JIGGLE);
+
 export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky', 'aurora', 'speshul', 'cornelius', 'rosita', 'zombiggle', 'skelefrog', 'loveghost', 'gengar'];
 // paint a frog's skin (and its helpers' skins) before it is needed
 export function prepEnemy(type) { const T = TYPES[type]; if (T.skin || T.model) prepSkin(T.skin, T.model); for (const a of [...(T.adds || []), ...(T.partner ? [T.partner] : [])]) prepEnemy(a); }

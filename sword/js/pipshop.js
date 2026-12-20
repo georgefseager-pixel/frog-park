@@ -42,24 +42,26 @@ function rugTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
-// Pip's sign: a painted wooden board. A sprite, so it reads from any side of the room
-function signSprite() {
+// Pip's sign: a painted wooden board (or another colour: Willow's Lab has one too). A sprite, so it
+// reads from any side of the room
+export function signSprite(text = "Pip's Shop", pic = 'pip', o = {}) {
+  const P = { edge: '#5e3a22', board: '#b97a45', line: 'rgba(94,58,34,0.35)', stud: '#ffc93d', ink: '#5e3a22', ...o };
   const c = document.createElement('canvas'); c.width = 512; c.height = 176; const g = c.getContext('2d');
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const draw = img => {
     g.clearRect(0, 0, 512, 176);
-    g.fillStyle = '#5e3a22'; g.beginPath(); g.roundRect(6, 10, 500, 156, 30); g.fill();
-    g.fillStyle = '#b97a45'; g.beginPath(); g.roundRect(16, 20, 480, 136, 22); g.fill();
-    g.strokeStyle = 'rgba(94,58,34,0.35)'; g.lineWidth = 3; for (const y of [62, 108]) { g.beginPath(); g.moveTo(20, y); g.lineTo(492, y); g.stroke(); }
-    g.fillStyle = '#ffc93d'; for (const [x, y] of [[34, 38], [478, 38], [34, 138], [478, 138]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
+    g.fillStyle = P.edge; g.beginPath(); g.roundRect(6, 10, 500, 156, 30); g.fill();
+    g.fillStyle = P.board; g.beginPath(); g.roundRect(16, 20, 480, 136, 22); g.fill();
+    g.strokeStyle = P.line; g.lineWidth = 3; for (const y of [62, 108]) { g.beginPath(); g.moveTo(20, y); g.lineTo(492, y); g.stroke(); }
+    g.fillStyle = P.stud; for (const [x, y] of [[34, 38], [478, 38], [34, 138], [478, 138]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
     if (img) g.drawImage(img, 36, 28, 120, 120);
     g.font = '900 72px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    g.lineWidth = 12; g.strokeStyle = '#5e3a22'; g.strokeText("Pip's Shop", 320, 92, 320);
-    g.fillStyle = '#fff6e8'; g.fillText("Pip's Shop", 320, 92, 320);
+    g.lineWidth = 12; g.strokeStyle = P.ink; g.strokeText(text, 320, 92, 320);
+    g.fillStyle = '#fff6e8'; g.fillText(text, 320, 92, 320);
     tex.needsUpdate = true;
   };
   draw(null);
-  const img = new Image(); img.onload = () => draw(img); img.src = `ui/pip.png?v=${window.GAME_VERSION || ''}`;
+  const img = new Image(); img.onload = () => draw(img); img.src = `ui/${pic}.png?v=${window.GAME_VERSION || ''}`;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
   s.scale.set(2.3, 2.3 * 176 / 512, 1);
   return s;

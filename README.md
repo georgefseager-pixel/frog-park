@@ -268,7 +268,16 @@ every file a new address so phones don't keep using old copies (the version show
   homing kisses, fades out and comes back for a hug, calls little ghost friends); and **Gengar**, a purple
   ghost with a big grin (popping shadow balls, vanishes and pops up with a "boo", curse circles, and when
   angry fake Gengars and spinning beams). Gengar is named after a real stuffed toy, but has his own design.
-- **Winning.** Beat the floor 12 boss and the run is won: confetti, a winner's prize of carrots (25 plus 5 a
+- **Jiggle Jaggle, the final boss.** Beat the floor 12 boss and a hole leads down to floor 13, The Throne Pond:
+  one big arena (purple walls, torches, a gold ring on the grass, four lily ponds) and Jiggle Jaggle, a giant
+  spring-green Friggle Fraggle with no suit ("The Biggest Frog of All", 2.6 times Friggle's size). Biggle and
+  Tiggle guard him (while either is alive he takes half damage, inside a shield bubble), and he has three
+  phases: at two thirds and one third health he roars (he can't be hurt), blows Rae back, fires a ring of
+  lily pads and calls a big wave of frogs from every chapter (zombies and snowflakes, then skeletons, ghosts and
+  swingers, then archers, banshees and big zombies). His moves: body slams that land on a warning circle and
+  throw out rings (two or three in a row later on), tongue beams (one, then three, then five that sweep),
+  tadpole rain, spirals, lily pad puddles and croaks that call more frogs. In phase 3 he goes red in the face.
+- **Winning.** Beat Jiggle Jaggle and the run is won: confetti, a winner's prize of carrots (25 plus 5 a
   room cleared), and a "You beat the frogs!" card. Runs won are counted on the title screen.
 - **Boss pools.** Chapter 1: Friggle, Cino, Princess, Rhubarb, Tilly, Fig. Chapter 2: Chriggle, Glitter,
   Peppermint, Moss, Snow, Mucky & Crusty. Chapter 3: Gecko, Mermiggle, Aurora, Speshul, Cornelius, Rosita.
@@ -277,7 +286,7 @@ every file a new address so phones don't keep using old copies (the version show
   shots), each chapter's bosses think faster (chapter 2 ×1.15, chapter 3 ×1.3, chapter 4 ×1.45: shorter rests
   and wind-ups, more attacks), move faster (+12% a chapter) and get angry sooner (below 60% health in chapter 2,
   70% from chapter 3, instead of half).
-- 34 items, plus 23 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+- 35 items, plus 24 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 - **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
   boss's item: from then on it can turn up in this run and every run after. Friggle: Office Tie (every hit
@@ -295,9 +304,10 @@ every file a new address so phones don't keep using old copies (the version show
   half a heart). Zombiggle: Grabby Hand (a zombie hand grabs the nearest frog out of the ground). Skelefrog:
   Skeleton Key (locked doors and chests open without a key). Love Ghost: Little Love Ghost (a little ghost
   follows you and shoots homing hearts). Gengar: Big Grin (frogs that get close are grinned at: hurt, knocked
-  back and muddled).
-- **Carrots** are money kept between runs (nothing to spend them on yet): now and then a frog drops one,
-  and bosses drop a handful. The count is under the map, and on the title screen with the boss items found.
+  back and muddled). Jiggle Jaggle: Jiggle Jelly (frogs you hit go wobbly: slower, and they take 30% more
+  damage for a moment).
+- **Carrots** are money kept between runs, spent on the ship: now and then a frog drops one (rarely: 1.5%),
+  and bosses drop two or three. The count is under the map, and on the title screen with the boss items found.
   Carrots and unlocks are saved on the phone (`sword/js/save.js`).
 - **Keys and chests.** From floor 2 the treasure room's gold door is locked (a padlock on it, and on the map):
   walk into it with a key to open it. Keys turn up now and then when a room is cleared or a frog dies, and
@@ -350,6 +360,21 @@ every file a new address so phones don't keep using old copies (the version show
   watches Rae, shows off his wares and cheers when she buys: an item, a bundle (keys, carrots for the ship,
   hearts), or now and then a caged rabbit to set free. New item: Piggy Bank (twice the coins, and the more
   coins you hold the harder you hit).
+- **Willow's Lab.** About a third of the shop rooms are Willow's Lab instead (mint door, a lab icon on the
+  map): a white tiled lab with benches of flasks and beakers, shelves, bubbling tanks and a sign. Willow is a
+  light grey rabbit in a white lab coat (the lop rabbit model, recoloured, with the coat painted on). She sells
+  three love pills, 1 to 3 coins each: little capsules, half white and half a colour, with heart eyes and a
+  smile. Each does something at random when you buy it, good (55%, more with luck) or bad. Good: Heart Throb
+  (+1 heart), Warm Fuzzies (full health), Crushing It (+15% damage), Head Over Heels (+10% speed), Sweet on
+  You (luck), Heart Eyes (crits), Long Distance (longer sword), Tiny Crush (smaller Rae), Pocket Money (+4
+  coins), Key to My Heart (+1 key). Bad: Heartache (lose a heart of health), Heartbroken (−1 heart),
+  Lovesick (slower), Weak at the Knees (−12% damage), Butterflies (sword turns slower), Short and Sweet
+  (shorter sword), Puppy Fat (bigger Rae), Love Is Blind (fewer crits). They last the run. New item: Pill
+  Bottle (a love pill waits for you at the start of every floor); it can be for sale in the lab, in place of a
+  pill, for 10 coins.
+- **Ship zoom.** On the ship a magnifying glass button (top right, under the counter) swaps the overhead view
+  for a low close-up that follows Rae, to get a good look at her, the rabbits and the buildings. Tap again to
+  zoom back out.
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `cino`, `princess`, `rhubarb`, `tilly`, `fig`; chapter 2:
@@ -358,4 +383,4 @@ For testing, add to the address: `?items=fire,ice,twin` (start with items), `&fl
 `gengar`, with `&floor=10`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
 `&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
-`&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale).
+`&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale), `&room=lab` (start in Willow's Lab), `&labrooms` (a lab on every floor), `&floor=13&room=boss` (straight to Jiggle Jaggle).

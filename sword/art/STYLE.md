@@ -190,6 +190,16 @@ the pink and black bits stay as they are.
 > shine, chubby front paws held together in front of its tummy, big round feet. Plain pure white all
 > over (no markings, no clothes), so it can be recoloured. Sweet and hopeful looking.
 
+### Willow (the rabbit scientist who keeps Willow's Lab)
+Kept as made (her own colours): she isn't recoloured.
+
+> The character is Willow, a stuffed toy rabbit standing upright on two feet like a teddy bear, facing
+> forward. Round chubby body, big round head, two tall upright ears with pale pink insides, a tiny pink
+> nose, big glossy black eyes with a white shine, rosy pink cheeks and a small kind smile. Soft light
+> grey fur all over. She wears a crisp white lab coat down to her knees, open at the front over her pale
+> grey tummy, with a neat collar, turned-back cuffs, two front pockets and a little pink heart badge
+> pinned on the chest. Short arms held a little out from her sides, big round feet. Clever and kind.
+
 ## Building style block (instead of the style block, for the ship's buildings)
 
 > Stylised 3D building for a cute top-down video game: a small toy-like structure that stands on the

@@ -58,7 +58,11 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const places = {};
 export function texelPlaces(kind) {
   if (places[kind]) return places[kind];
-  const M = MODELS[kind], W = M.pixels.width, H = M.pixels.height, geo = M.geo;
+  const M = MODELS[kind];
+  return places[kind] = placesFor(M.geo, M.pixels.width, M.pixels.height);
+}
+// the same for any textured model: its geometry and its texture's size
+export function placesFor(geo, W, H) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
   const P = new Float32Array(W * H * 3), N = new Float32Array(W * H * 3), hit = new Uint8Array(W * H);
   const n = geo.index ? geo.index.count : pos.count, at = t => geo.index ? geo.index.getX(t) : t, U = [0, 0, 0], V = [0, 0, 0];
@@ -80,7 +84,7 @@ export function texelPlaces(kind) {
       }
     }
   }
-  return places[kind] = { W, H, P, N, hit };
+  return { W, H, P, N, hit };
 }
 // where a frog's eye is (on its +x side): the middle of the dark texels high on the front of its face,
 // and how big it is. P, N: places (as above); px: the texture's pixels; ok(i): which texels count

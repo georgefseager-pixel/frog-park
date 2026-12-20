@@ -11,6 +11,12 @@ const key = (x, y) => x + ',' + y;
 
 export function generateFloor(floorNum, VW, VH, opts = {}) {
   const rooms = new Map();
+  if (opts.arena) {   // under the last floor: one big arena, and Jiggle Jaggle in it
+    const r = { gx: 0, gy: 0, type: 'boss', boss: 'jiggle', arena: true, doors: {}, cleared: false, seen: true, visited: false, blocks: [], ponds: [], pedestals: [], pickups: [], W: VW + 8, H: VH + 6 };
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) r.ponds.push({ x: sx * ((r.W - 1) / 2 - 2 - a), z: sz * ((r.H - 1) / 2 - 2 - b) });
+    rooms.set('0,0', r);
+    return { rooms, start: r, boss: r };
+  }
   const mk = (gx, gy, type) => { const r = { gx, gy, type, doors: {}, cleared: type !== 'normal' && type !== 'boss', seen: false, visited: false, blocks: [], ponds: [], pedestals: [], pickups: [], W: VW, H: VH }; rooms.set(key(gx, gy), r); return r; };
   const neighbours = (x, y) => Object.values(DIRS).filter(([dx, dy]) => rooms.has(key(x + dx, y + dy))).length;
   // a free cell next to exactly one room
@@ -36,10 +42,12 @@ export function generateFloor(floorNum, VW, VH, opts = {}) {
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) mk(...pick(s).slice(0, 2), 'rabbit');
   }
-  // now and then a shop: Pip sells three things for coins. Sometimes his door is locked too.
-  if (opts.shop || Math.random() < (new URLSearchParams(location.search).has('shoprooms') ? 1 : 0.3)) {   // ?shoprooms: one on every floor (testing)
+  // now and then a shop: Pip sells three things for coins (or, about one time in three, it's Willow's Lab,
+  // with love pills). Sometimes its door is locked too.
+  const q = new URLSearchParams(location.search);
+  if (opts.shop || opts.lab || Math.random() < (q.has('shoprooms') || q.has('labrooms') ? 1 : 0.3)) {   // ?shoprooms / ?labrooms: one on every floor (testing)
     s = spots().filter(c => c[2].type === 'normal');
-    if (s.length) mk(...pick(s).slice(0, 2), 'shop').locked = !opts.shop && Math.random() < 0.35;
+    if (s.length) { const r = mk(...pick(s).slice(0, 2), 'shop'); r.locked = !opts.shop && !opts.lab && Math.random() < 0.35; r.lab = !!opts.lab || q.has('labrooms') || (!opts.shop && !q.has('shoprooms') && Math.random() < 0.35); }
   }
   // one room on each floor always drops a key when it's cleared
   const plain = [...rooms.values()].filter(r => r.type === 'normal');

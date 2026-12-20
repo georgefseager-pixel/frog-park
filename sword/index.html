@@ -51,6 +51,8 @@
   #carrots.on { display: flex; } #carrots.ship { top: max(8px, env(safe-area-inset-top)); } #carrots img { width: 24px; height: 24px; }
   #carrots span { display: inline-flex; align-items: center; gap: 2px; } #carrots span + span { margin-left: 6px; }
   #carrots.pop { animation: pop .35s ease-out; }
+  #zoombtn { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 44px); display: none; pointer-events: auto; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #zoombtn.on { display: block; } #zoombtn img { width: 100%; height: 100%; display: block; } #zoombtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(60,30,30,.3); }
   @keyframes pop { 40% { transform: scale(1.3); } }
   #stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 4px 0 2px; font-size: 15px; }
   #stats > span { display: inline-flex; align-items: center; gap: 4px; }
@@ -136,6 +138,7 @@
   <div id="top"><div id="hearts"></div><div id="items"></div></div>
   <canvas id="map"></canvas>
   <div id="carrots"></div>
+  <button id="zoombtn" aria-label="Zoom in"></button>
   <div id="banner"></div>
   <div id="boss"><img id="bossic" alt=""><div class="bw"><div id="bossname"></div><div id="bossbar"><div id="bosslag"></div><div id="bossfill"></div></div></div></div>
 </div>
@@ -169,39 +172,40 @@
 </div></div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261220-1726";</script>
+<script>window.GAME_VERSION = "20261220-1757";</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261220-1726",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1726",
-  "./js/buildings.js": "./js/buildings.js?v=20261220-1726",
-  "./js/deck.js": "./js/deck.js?v=20261220-1726",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1726",
-  "./js/enemies.js": "./js/enemies.js?v=20261220-1726",
-  "./js/frogs.js": "./js/frogs.js?v=20261220-1726",
-  "./js/fx.js": "./js/fx.js?v=20261220-1726",
-  "./js/game.js": "./js/game.js?v=20261220-1726",
-  "./js/hud.js": "./js/hud.js?v=20261220-1726",
-  "./js/ice.js": "./js/ice.js?v=20261220-1726",
-  "./js/input.js": "./js/input.js?v=20261220-1726",
-  "./js/items.js": "./js/items.js?v=20261220-1726",
-  "./js/looks.js": "./js/looks.js?v=20261220-1726",
-  "./js/main.js": "./js/main.js?v=20261220-1726",
-  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1726",
-  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1726",
-  "./js/rae.js": "./js/rae.js?v=20261220-1726",
-  "./js/rig.js": "./js/rig.js?v=20261220-1726",
-  "./js/room.js": "./js/room.js?v=20261220-1726",
-  "./js/save.js": "./js/save.js?v=20261220-1726",
-  "./js/ship.js": "./js/ship.js?v=20261220-1726",
-  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1726",
-  "./js/skins.js": "./js/skins.js?v=20261220-1726",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1726",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1726",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1726"
+  "three": "./vendor/three.module.min.js?v=20261220-1757",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1757",
+  "./js/buildings.js": "./js/buildings.js?v=20261220-1757",
+  "./js/deck.js": "./js/deck.js?v=20261220-1757",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1757",
+  "./js/enemies.js": "./js/enemies.js?v=20261220-1757",
+  "./js/frogs.js": "./js/frogs.js?v=20261220-1757",
+  "./js/fx.js": "./js/fx.js?v=20261220-1757",
+  "./js/game.js": "./js/game.js?v=20261220-1757",
+  "./js/hud.js": "./js/hud.js?v=20261220-1757",
+  "./js/ice.js": "./js/ice.js?v=20261220-1757",
+  "./js/input.js": "./js/input.js?v=20261220-1757",
+  "./js/items.js": "./js/items.js?v=20261220-1757",
+  "./js/lab.js": "./js/lab.js?v=20261220-1757",
+  "./js/looks.js": "./js/looks.js?v=20261220-1757",
+  "./js/main.js": "./js/main.js?v=20261220-1757",
+  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1757",
+  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1757",
+  "./js/rae.js": "./js/rae.js?v=20261220-1757",
+  "./js/rig.js": "./js/rig.js?v=20261220-1757",
+  "./js/room.js": "./js/room.js?v=20261220-1757",
+  "./js/save.js": "./js/save.js?v=20261220-1757",
+  "./js/ship.js": "./js/ship.js?v=20261220-1757",
+  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1757",
+  "./js/skins.js": "./js/skins.js?v=20261220-1757",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1757",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1757",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1757"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261220-1726"></script>
+<script type="module" src="./js/main.js?v=20261220-1757"></script>
 <!-- /stamp -->
 </body>
 </html>
