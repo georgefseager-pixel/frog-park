@@ -691,10 +691,10 @@ export const TYPES = {
       }
     } },
 
-  // Rhubab, the Queen's Guard: marches up and down, halts and fires volleys in a straight line (with a
+  // Rhubarb, the Queen's Guard: marches up and down, halts and fires volleys in a straight line (with a
   // gap to get through), and charges with a bayonet.
-  rhubab: { name: 'Rhubab', title: "The Queen's Guard", skin: 'rhubab', boss: true, hp: 230, r: 1, speed: 2.6, heavy: true,
-    build(g, r, e) { const b = bossFrog(g, e, r, 'rhubab'); bearskin(b.head); return look(2 * r); },
+  rhubarb: { name: 'Rhubarb', title: "The Queen's Guard", skin: 'rhubarb', boss: true, hp: 230, r: 1, speed: 2.6, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, 'rhubarb'); bearskin(b.head); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
       const mad = isMad(e), p = G.p;
@@ -1028,7 +1028,7 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
-export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky'];
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky'];
 // paint a frog's skin (and its helpers' skins) before it is needed
 export function prepEnemy(type) { const T = TYPES[type]; if (T.skin || T.model) prepSkin(T.skin, T.model); for (const a of [...(T.adds || []), ...(T.partner ? [T.partner] : [])]) prepEnemy(a); }
 

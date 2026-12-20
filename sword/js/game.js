@@ -6,6 +6,7 @@ import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS }
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
+import { save, available, unlockFor, addCarrots } from './save.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
@@ -59,6 +60,38 @@ function iceTile(th) {
   return g;
 }
 
+// a carrot lying on the floor (money: kept between runs)
+function makeCarrot() {
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 10), mat(0xff8a2a, { emissive: 0xff6a00, emissiveIntensity: 0.25 })); c.rotation.x = Math.PI; c.castShadow = true; spin.add(c);
+  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.2, 5), mat(0x4cc35b)); l.position.set((i - 1) * 0.04, 0.27, 0); l.rotation.z = (i - 1) * 0.45; spin.add(l); }
+  spin.rotation.z = 0.35; spin.position.y = 0.45; spin.scale.setScalar(1.45); g.userData.spr = spin;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.55, depthWrite: false })); glow.position.y = 0.02; g.add(glow);
+  return g;
+}
+// Good Boy: a little brown puppy in a blue bobble hat
+function makePuppy() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fur = mat(0x9a6434), dark = mat(0x5e3a1c), hat = mat(0x3f7fe0, { roughness: 0.9 }), white = mat(0xffffff, { roughness: 0.9 });
+  const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; body.add(o); return o; };
+  ball(0.2, fur, 0, 0.2, -0.05, 1, 0.9, 1.2);                     // body
+  const head = ball(0.17, fur, 0, 0.38, 0.13);
+  ball(0.08, mat(0xc8935e), 0, 0.33, 0.27, 1.1, 0.8, 1);           // muzzle
+  ball(0.03, mat(0x1d1414), 0, 0.36, 0.34);                         // nose
+  for (const sx of [-1, 1]) {
+    ball(0.025, mat(0x1d1414), sx * 0.065, 0.42, 0.27);             // eyes
+    ball(0.07, dark, sx * 0.15, 0.36, 0.1, 0.5, 1.3, 0.8);          // floppy ears
+    ball(0.06, fur, sx * 0.11, 0.06, 0.08); ball(0.06, fur, sx * 0.11, 0.06, -0.17);   // paws
+  }
+  const tongue = ball(0.035, mat(0xff7f9a), 0.02, 0.27, 0.3, 1, 0.5, 1.4);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), hat); h.position.set(0, 0.47, 0.11); h.scale.y = 1.15; body.add(h);
+  ball(0.06, white, 0, 0.66, 0.11);                                  // bobble
+  const tail = ball(0.04, fur, 0, 0.3, -0.27, 0.8, 0.8, 1.6);
+  g.scale.setScalar(1.35);
+  g.userData = { body, head, tail, tongue };
+  return g;
+}
+
 export class Game {
   constructor({ scene, fx, hud, input, rae, W, H, groundAt }) {
     Object.assign(this, { scene, fx, hud, input, rae, W, H, VW: W, VH: H, groundAt });   // VW x VH: what the screen shows; W x H: this room
@@ -76,15 +109,16 @@ export class Game {
 
   newRun(opts = {}) {
     this.floorNum = (opts.floor || 1) - 1;
-    this.owned = [];
-    this.pool = ITEMS.map(i => i.id).sort(() => Math.random() - 0.5);
-    this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0 };
+    this.owned = []; this.temp = null; this.clock = 0;
+    this.pool = available().sort(() => Math.random() - 0.5);
+    this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false };
     this.tally = { rooms: 0, floors: 0 };
     this.S = computeStats([]);
     this.god = !!opts.god; this.forceBoss = opts.boss; this.metBosses = [];
     for (const id of opts.items || []) if (ITEM[id]) { this.owned.push(id); this.pool = this.pool.filter(x => x !== id); }
     this.recompute(true);
     this.p.hp = this.S.maxHp;
+    this.hud.carrots(save.carrots);
     this.state = 'play';
     this.nextFloor(opts.room);
   }
@@ -145,41 +179,80 @@ export class Game {
     }
     for (const d in this.built.doors) this.built.doors[d].leaf.position.y = room.cleared ? -1 : this.built.doors[d].h / 2;
     for (const ped of room.pedestals) if (!ped.taken) this.addThing('ped', ped);
-    for (const pk of room.pickups) if (!pk.taken) this.addThing('heart', pk);
+    for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.carrot ? 'carrot' : 'heart', pk);
     if (room.trapdoor) this.addThing('trap', room.trapdoor);
     this.hud.map(this.floor, room);
+    this.pup = null; this.tongue = null;
+    // Christmas Cracker: a surprise item for this room only
+    if (this.S.cracker && !room.cleared && this.enemies.length) {
+      const ids = ITEMS.map(i => i.id).filter(id => !this.owned.includes(id) && id !== 'cracker' && id !== 'ginger' && (!ITEM[id].boss || available().includes(id)));
+      const id = ids[(Math.random() * ids.length) | 0];
+      if (id) { this.temp = id; this.recompute(true); this.hud.banner('Cracker!', ITEM[id].name + ', just for this room', 2.2, true, id); this.later(0.3, () => { this.fx.sfx.pop(); this.fx.puff(p.x, 1, p.z, 18, CONFETTI, 3, 0.08); }); }
+    }
   }
 
   addThing(kind, data) {
-    const m = kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : makeTrapdoor();
+    const m = kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : kind === 'carrot' ? makeCarrot() : makeTrapdoor();
     m.position.x = data.x; m.position.z = data.z; this.actors.add(m);
     this.things.push({ kind, data, m, t: Math.random() * 6 });
   }
 
   // ------------------------------------------------------------ items
 
+  // everything Rae has: what she owns, and a cracker's item for this room
+  wearing() { return this.temp ? [...this.owned, this.temp] : this.owned; }
   recompute(quiet) {
-    const before = this.S, p = this.p, rae = this.rae;
-    const S = this.S = computeStats(this.owned);
+    const before = this.S, p = this.p, rae = this.rae, all = this.wearing();
+    const S = this.S = computeStats(all);
     if (!quiet) { p.hp += Math.max(0, S.maxHp - before.maxHp); }
     p.hp = Math.min(p.hp, S.maxHp); p.r = 0.38 * S.size;
     rae.setScale(BASE_SCALE * S.size);
-    applyLooks(rae, this.owned, S);
+    applyLooks(rae, all, S);
+    if (p.ginger) rae.mesh.material.color.multiply(new THREE.Color(0.95, 0.62, 0.38));   // back from the dead as a biscuit
 
     for (const c of this.carriers) { this.scene.remove(c.sword); if (c.rae && c.rae !== rae) this.scene.remove(c.rae.group); }
-    const old = this.carriers; this.carriers = [];
-    const carrier = (r, size, lenMult, dmgMult, i) => {
-      const c = { rae: r, size, lenMult, dmgMult, x: old[i] ? old[i].x : p.x, z: old[i] ? old[i].z : p.z, prev: null, tips: [] };
+    const old = Object.fromEntries(this.carriers.map(c => [c.kind, c])); this.carriers = [];
+    // a carrier is anyone holding a sword: Rae, Baby Bun, the Evil Twin (who faces the other way)
+    const carrier = (kind, r, size, lenMult, dmgMult, o = {}) => {
+      const c = { kind, rae: r, size, lenMult, dmgMult, x: old[kind] ? old[kind].x : p.x, z: old[kind] ? old[kind].z : p.z, prev: null, tips: [], angOff: 0, ...o };
       c.sword = buildSwords(S, size, lenMult); this.scene.add(c.sword); this.carriers.push(c);
     };
-    carrier(rae, S.size, 1, 1, 0);
+    carrier('rae', rae, S.size, 1, 1, { h: 0.4 * BASE_SCALE * S.size });
     if (S.baby) {
       this.babyRae = this.babyRae || new Rae(Rae.src, 0.47);
       this.babyRae.setCentreHeight(0);
       const full = S.syn.royal;
       this.scene.add(this.babyRae.group);
-      carrier(this.babyRae, 0.5, full ? 1 : 0.55, full ? 1 : 0.5, 1);
+      carrier('baby', this.babyRae, 0.5, full ? 1 : 0.55, full ? 1 : 0.5, { h: 0.4 * BASE_SCALE * 0.45 });
     }
+    if (S.shadow) {   // Evil Twin: dressed like Rae, inky black, red eyes
+      const sh = this.shadowRae = this.shadowRae || new Rae(Rae.src, 1.05);
+      sh.setCentreHeight(0); sh.setScale(BASE_SCALE * S.size);
+      applyLooks(sh, all, S); sh.mesh.material.color.setRGB(0.22, 0.18, 0.26);
+      const eyes = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xff2030, emissive: 0xff1020, emissiveIntensity: 1.4 });
+      for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), red); e.position.set(sx * 0.07, 0.13, 0.17); e.scale.z = 0.5; eyes.add(e); }
+      sh.props[0].add(eyes);
+      this.scene.add(sh.group);
+      carrier('shadow', sh, S.size, 1, 1, { angOff: Math.PI, h: 0.4 * BASE_SCALE * S.size });
+      if (S.baby && S.syn.twins) {
+        const sb = this.shadowBaby = this.shadowBaby || new Rae(Rae.src, 0.47);
+        sb.setCentreHeight(0); sb.mesh.material.color.setRGB(0.22, 0.18, 0.26); this.scene.add(sb.group);
+        carrier('shadowbaby', sb, 0.5, 0.55, 0.5, { angOff: Math.PI, h: 0.4 * BASE_SCALE * 0.45 });
+      }
+    }
+    // Good Boy, the tongue, the frost ring: made once, shown when owned
+    if (S.puppy && !this.pupMesh) this.pupMesh = makePuppy();
+    if (this.pupMesh) { if (S.puppy) this.scene.add(this.pupMesh); else this.scene.remove(this.pupMesh); }
+    if (!this.tongueM) {
+      const t = this.tongueM = new THREE.Group(), pink = mat(0xff7f9a, { roughness: 0.35 });
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8).translate(0, 0.5, 0).rotateX(Math.PI / 2), pink);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), pink); t.add(rope, tip); t.userData = { rope, tip }; t.visible = false; this.scene.add(t);
+    }
+    if (S.frost && !this.frostM) {
+      this.frostM = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.05, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xcff3ff, transparent: true, opacity: 0.35, depthWrite: false }));
+      this.scene.add(this.frostM);
+    }
+    if (this.frostM) this.frostM.visible = !!S.frost;
     for (const b of this.bees) this.scene.remove(b);
     this.bees = [];
     for (let i = 0; i < S.bees; i++) {
@@ -195,8 +268,8 @@ export class Game {
       for (const [x, y, z, r] of [[0, 0, 0, 0.2], [0.2, -0.03, 0, 0.15], [-0.2, -0.03, 0.02, 0.16], [0.05, 0.08, -0.08, 0.15]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), m); s.position.set(x, y, z); c.add(s); }
       this.scene.add(c);
     }
-    this.elemCol = elementColor(S);
-    this.hud.items(this.owned);
+    this.elemCol = elementColor(S); this.tdPhase = -1;
+    this.hud.items(this.owned, this.temp);
   }
 
   give(id) {
@@ -247,16 +320,19 @@ export class Game {
   shot(x, z, ang, speed, o) {
     if (this.shots.length > 120) return;
     const kind = o.kind || 'star';
-    const geo = kind === 'carrot' ? new THREE.ConeGeometry(0.16, 0.6, 8).rotateX(Math.PI / 2) : kind === 'shard' ? new THREE.TetrahedronGeometry(0.14) : new THREE.OctahedronGeometry(0.15);
-    const col = kind === 'carrot' ? 0xff8a2a : kind === 'shard' ? 0xa8e6ff : kind === 'bounce' ? 0xff9ec4 : 0xffe66d;
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6 }));
+    const geo = kind === 'carrot' ? new THREE.ConeGeometry(0.16, 0.6, 8).rotateX(Math.PI / 2) : kind === 'shard' ? new THREE.TetrahedronGeometry(0.14) : kind === 'bubble' ? new THREE.SphereGeometry(0.17, 12, 8) : kind === 'glitter' ? new THREE.OctahedronGeometry(0.09) : new THREE.OctahedronGeometry(0.15);
+    const col = kind === 'carrot' ? 0xff8a2a : kind === 'shard' ? 0xa8e6ff : kind === 'bounce' ? 0xff9ec4 : kind === 'bubble' ? 0xbfefff : kind === 'glitter' ? CONFETTI[(Math.random() * CONFETTI.length) | 0] : 0xffe66d;
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: kind === 'bubble' ? 0.2 : 0.6, ...(kind === 'bubble' ? { transparent: true, opacity: 0.6, roughness: 0.1 } : {}) }));
     m.position.set(x, 0.42, z); m.rotation.y = ang; this.actors.add(m);
-    this.shots.push({ x, z, vx: Math.sin(ang) * speed, vz: Math.cos(ang) * speed, r: kind === 'carrot' ? 0.26 : 0.18, life: o.life || 1.6, dmg: o.dmg, pierce: !!o.pierce, hit: new Set(), m, kind, ang });
+    this.shots.push({ x, z, vx: Math.sin(ang) * speed, vz: Math.cos(ang) * speed, r: kind === 'carrot' ? 0.26 : 0.18, life: o.life || 1.6, dmg: o.dmg, pierce: !!o.pierce, hit: new Set(), m, kind, ang, home: !!o.home, sp: speed });
   }
   zone(x, z, r, life, kind) {
     if (this.zones.length > 70) { const o = this.zones.shift(); this.actors.remove(o.m); }
     let m;
-    if (kind === 'honey') { m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.elemCol ? this.elemCol.clone().lerp(new THREE.Color(0xffc23d), 0.5) : 0xffc23d, transparent: true, opacity: 0.75, depthWrite: false })); m.position.set(x, 0.03, z); }
+    if (kind === 'coffee' || kind === 'rainbow') {
+      const col = kind === 'coffee' ? 0x6b3f22 : new THREE.Color().setHSL((this.clock * 0.6) % 1, 0.95, 0.58);
+      m = new THREE.Mesh(new THREE.CircleGeometry(r, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false })); m.position.set(x, 0.025 + (this.zones.length % 7) * 0.001, z);
+    } else if (kind === 'honey') { m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.elemCol ? this.elemCol.clone().lerp(new THREE.Color(0xffc23d), 0.5) : 0xffc23d, transparent: true, opacity: 0.75, depthWrite: false })); m.position.set(x, 0.03, z); }
     else { const c = this.elemCol || new THREE.Color(0xc59bff); m = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.position.set(x, 0.4, z); }
     this.actors.add(m);
     this.zones.push({ x, z, r, life, max: life, kind, m });
@@ -349,10 +425,23 @@ export class Game {
     let crit = false;
     if (o.proc && Math.random() < S.crit) { amt *= S.critMult; crit = true; }
     amt *= e.dmgMult ?? 1;
+    if (o.proc && S.kiss && Math.random() < 0.12) {   // Magic Kiss: back into a tadpole (bosses blush and take more)
+      fx.puff(e.x, e.cap.y + 0.3, e.z, 10, [0xff8fc7, 0xff5a9a, 0xffffff], 2.5, 0.09); fx.sfx.pop();
+      if (!e.T.boss && e.type !== 'tad') { e.dead = true; this.actors.remove(e.mesh); const t = this.spawn('tad', e.x, e.z, { quick: true }); t.harmless = true; t.speed *= 0.6; return; }
+      amt *= 1.6;
+    }
+    if (e.frozen && !e.T.boss) { amt = Math.max(amt, e.hp); fx.puff(e.x, e.cap.y, e.z, 16, [0xffffff, 0xbfefff, 0x8fd8ff], 4, 0.1); }   // Frost Bite: shatters
     if (e.T.onHit) e.T.onHit(e, this, amt);
     e.hp -= amt; e.flash = 0.1; e.sq = 0.18;
     if (!o.silent) { fx.sfx.hit(); fx.puff(e.x, e.cap.y, e.z, crit ? 7 : 2, FLESH, 2.5, 0.07); }
-    if (o.elem) { if (S.fire) e.burn = 3; if (S.ice) e.chill = 3; if (S.sour) { e.poison = Math.min(6, e.poison + 1); e.poisonT = 4; } }
+    if (o.elem) {
+      if (S.fire) e.burn = 3; if (S.ice) e.chill = 3; if (S.sour) { e.poison = Math.min(6, e.poison + 1); e.poisonT = 4; }
+      if (S.tiedye) { const ph = this.tdPhase; if (ph === 0) e.burn = 3; else if (ph === 1) e.chill = 3; else if (ph === 2) { e.poison = Math.min(6, e.poison + 1); e.poisonT = 4; } else if (o.proc) this.chain(e, amt * 0.5, 2); }
+    }
+    if (o.proc && S.tie) {   // Office Tie: everyone in the room feels it
+      let n = 0;
+      for (const f of [...this.enemies]) if (f !== e && !f.dead && f.spawnT <= 0 && !f.hidden) { if (n++ < 6) fx.bolt({ x: e.x, y: 0.5, z: e.z }, { x: f.x, y: 0.5, z: f.z }, 0xe8343a); this.damage(f, amt * 0.25, { silent: true }); }
+    }
     if (o.kb) { const k = o.kb * (e.boss ? 0.06 : e.T.heavy ? 0.15 : 1); e.kx += Math.sin(o.ang) * k; e.kz += Math.cos(o.ang) * k; }
     if (o.proc) {
       if (S.zap) this.chain(e, amt * 0.5, S.zap);
@@ -391,21 +480,47 @@ export class Game {
     if (S.ice && e.chill > 0) for (let i = 0; i < 6; i++) this.shot(e.x, e.z, i / 6 * Math.PI * 2 + e.seed, 7, { dmg: S.dmg * 0.5, kind: 'shard', life: 0.55 });
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
+    if (!e.boss && !e.harmless && Math.random() < 0.035 * (S.sack ? 3 : 1)) this.dropCarrot(e.x, e.z);
+    if (S.glitter) { const n = (e.boss ? 10 : 4) * (S.syn.party ? 2 : 1); for (let i = 0; i < n; i++) this.shot(e.x, e.z, Math.random() * 6.28, 5 + Math.random() * 2, { dmg: S.dmg * 0.5, kind: 'glitter', life: 1.8, home: true }); }
     if (this.bosses && this.bosses.includes(e)) {   // one of a pair down: the other carries on, cross
       const left = this.bosses.find(b => !b.dead);
       if (left) { this.boss = left; if (left.T.palDown) left.T.palDown(left, this); return; }
       this.boss = e;
     }
+    if (e === this.boss) {
+      for (let i = 0, n = (3 + (Math.random() * 3 | 0)) * (S.sack ? 2 : 1); i < n; i++) this.dropCarrot(e.x + (Math.random() - 0.5) * 2, e.z + (Math.random() - 0.5) * 2);
+      const it = unlockFor(this.room.boss);   // beaten for the first time ever: its item turns up from now on
+      if (it) {
+        if (!this.owned.includes(it.id)) this.pool.splice((Math.random() * (this.pool.length + 1)) | 0, 0, it.id);
+        this.hud.banner('A New Item has Surfaced...', it.name, 3.6, true, it.id); this.later(0.6, () => fx.sfx.synergy());
+      }
+    }
     if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; this.clearProps(); }
   }
   dropHeart(x, z) { const d = this.dry(x, z); this.room.pickups.push(d); this.addThing('heart', d); }
+  dropCarrot(x, z) { const d = { ...this.dry(x, z), carrot: true }; this.room.pickups.push(d); this.addThing('carrot', d); }
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n) {
     const p = this.p, S = this.S, fx = this.fx;
     if (p.inv > 0 || this.god || this.state !== 'play') return;
     if (p.shield) { p.shield = false; p.inv = 0.7; fx.ring(p.x, p.z, 1.3, 0x9fe8ff); fx.sfx.block(); return; }
+    if (S.hanky && Math.random() < 0.33) {   // Shy Hanky: poof! somewhere quieter, and the puff goes bang
+      const ox = p.x, oz = p.z; let best = null, far = -1;
+      for (let i = 0; i < 12; i++) { const q = this.randomSpot(2.5), m = Math.min(9, ...this.enemies.map(e => Math.hypot(e.x - q.x, e.z - q.z))); if (m > far) { far = m; best = q; } }
+      fx.puff(ox, 0.6, oz, 26, [0xb9a3ff, 0x9ff0d0, 0xffffff], 4, 0.13); fx.sfx.pop();
+      p.x = best.x; p.z = best.z; p.vx = p.vz = 0; p.inv = 0.8; for (const c of this.carriers) if (c.kind === 'baby') { c.x = p.x; c.z = p.z; }
+      fx.puff(p.x, 0.6, p.z, 14, [0xb9a3ff, 0x9ff0d0], 3, 0.1);
+      this.later(0.15, () => this.aoe(ox, oz, 2.2, S.dmg * 3, 0xb9a3ff));
+      return;
+    }
     p.hp -= n * S.dmgTaken; p.inv = 1.2; fx.shake = 0.5; fx.sfx.hurt(); this.hud.hurt(); this.rae.kick(-4);
     if (S.thorns) this.aoe(p.x, p.z, 3, S.dmg * 3, 0xdfe6ee);
+    if (p.hp <= 0 && this.owned.includes('ginger')) {   // Gingerbread Rae: one more go, as a biscuit
+      this.owned = this.owned.filter(id => id !== 'ginger'); p.ginger = true; this.recompute(true);
+      p.hp = this.S.maxHp; p.inv = 2.5; fx.puff(p.x, 0.6, p.z, 40, [0xc98a55, 0xffffff, 0xff4d4d], 5, 0.13);
+      this.aoe(p.x, p.z, 3.2, S.dmg * 4, 0xc98a55); this.hud.banner('Gingerbread Rae!', 'Back for more, now with icing', 2.6, true, 'ginger'); fx.sfx.synergy();
+      return;
+    }
     if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
   }
 
@@ -413,7 +528,7 @@ export class Game {
 
   update(dt) {
     const fx = this.fx;
-    if (this.state !== 'play') { fx.update(dt); if (this.state === 'over') { this.rae.group.visible = false; for (const c of this.carriers) { c.sword.visible = false; c.rae.group.visible = false; } } return; }
+    if (this.state !== 'play') { fx.update(dt); if (this.state === 'over') { this.rae.group.visible = false; for (const c of this.carriers) { c.sword.visible = false; c.rae.group.visible = false; } for (const m of [this.pupMesh, this.tongueM, this.frostM]) if (m) m.visible = false; } return; }
     this.rae.group.visible = true;
     if (this.trans) {
       const t = this.trans; t.t += dt;
@@ -422,7 +537,7 @@ export class Game {
       this.syncPlayer(dt * 0.2); return;
     }
     if (this.stop > 0) { this.stop -= dt; fx.update(dt * 0.15); return; }
-    this.steamCd -= dt;
+    this.steamCd -= dt; this.clock += dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
     this.updatePlayer(dt);
@@ -445,12 +560,14 @@ export class Game {
     const mv = input.move;
     // on ice Rae only slowly speeds up, slows down and turns: she slides
     const k = this.iceAt(p.x, p.z) ? 1 - Math.exp(-2.4 * dt) : 1;
-    p.vx = (p.vx || 0) + (mv.x * S.speed - (p.vx || 0)) * k; p.vz = (p.vz || 0) + (mv.y * S.speed - (p.vz || 0)) * k;
+    this.swimming = S.swim && this.wet(p.x, p.z);   // Mermaid Tail: in the water, and quicker in it
+    const speed = S.speed * (this.swimming ? 1.35 : 1);
+    p.vx = (p.vx || 0) + (mv.x * speed - (p.vx || 0)) * k; p.vz = (p.vz || 0) + (mv.y * speed - (p.vz || 0)) * k;
     const ox = p.x, oz = p.z;
     p.x += (p.vx + (p.kx || 0)) * dt; p.z += (p.vz + (p.kz || 0)) * dt;
     const kf = Math.exp(-(k < 1 ? 1.2 : 5) * dt); p.kx = (p.kx || 0) * kf; p.kz = (p.kz || 0) * kf;   // pushes last longer on ice
     p.moveSpeed = Math.hypot(p.vx, p.vz);
-    this.collide(p, p.r, false); this.collidePonds(p, p.r);
+    this.collide(p, p.r, false); if (!S.swim) this.collidePonds(p, p.r);
     // walls and doorways
     const bx = W / 2 - p.r, bz = H / 2 - p.r, open = room.cleared, D = room.doors;
     const through = (d, lateral, depth) => open && D[d] && Math.abs(lateral) < 0.5 && (depth > 0.35 ? (this.leave(d), true) : true);
@@ -484,13 +601,13 @@ export class Game {
     const { S, p } = this;
     const a1 = p.angle, a0 = c.prev ?? a1; c.prev = a1;
     const d = wrap(a1 - a0), steps = Math.min(5, 1 + Math.floor(Math.abs(d) / 0.22));
-    const power = (S.crown && p.hp >= S.maxHp ? 1.7 : 1) * (S.dizzy ? 1 + Math.min(Math.abs(p.angVel), 14) / 14 * 1.6 : 1) * c.dmgMult;
+    const power = (S.crown && p.hp >= S.maxHp ? 1.7 : 1) * (S.dizzy ? 1 + Math.min(Math.abs(p.angVel), 14) / 14 * 1.6 : 1) * c.dmgMult * (S.sack ? 1 + 0.04 * p.carrots : 1);
     const swing = clamp(p.angVel * 0.08, -1.1, 1.1);
     c.tips.length = 0;
     for (const b of S.blades) {
       const len = S.len * S.swordSize * b.len * c.lenMult, s0 = 0.1 * c.size, s1 = 0.4 * c.size + len;
       for (let k = 1; k <= steps; k++) {
-        const a = a0 + d * k / steps + b.off, sx = Math.sin(a), cz = Math.cos(a);
+        const a = a0 + d * k / steps + b.off + c.angOff, sx = Math.sin(a), cz = Math.cos(a);
         const ax = c.x + sx * s0, az = c.z + cz * s0, ex = c.x + sx * s1, ez = c.z + cz * s1;
         for (const e of this.enemies) {
           if (e.cd > 0 || e.dead || e.spawnT > 0) continue;
@@ -513,8 +630,14 @@ export class Game {
   updateHelpers(dt) {
     const { S, p, fx } = this;
     // Baby Bun trots after Rae
-    const baby = this.carriers[1];
+    const baby = this.carriers.find(c => c.kind === 'baby');
     this.carriers[0].x = p.x; this.carriers[0].z = p.z;
+    // Evil Twin (and her bun): the mirror image of Rae through the middle of the room
+    for (const c of this.carriers) {
+      if (c.kind === 'shadow') { c.x = clamp(-p.x, -this.W / 2 + p.r, this.W / 2 - p.r); c.z = clamp(-p.z, -this.H / 2 + p.r, this.H / 2 - p.r); }
+      if (c.kind === 'shadowbaby' && baby) { c.x = -baby.x; c.z = -baby.z; c.speed = baby.speed; }
+    }
+    this.updateExtras(dt);
     if (baby) {
       const tx = p.x - Math.sin(p.angle + 2.4) * 0.9, tz = p.z - Math.cos(p.angle + 2.4) * 0.9;
       const dx = tx - baby.x, dz = tz - baby.z, d = Math.hypot(dx, dz), sp = Math.min(d * 5, S.speed * 1.3);
@@ -560,6 +683,97 @@ export class Game {
     }
   }
 
+  // the boss items that do something every frame
+  updateExtras(dt) {
+    const { S, p, fx } = this;
+    const live = this.enemies.filter(e => !e.dead && e.spawnT <= 0 && !e.hidden);
+    const nearest = (x, z, max = 99) => { let b = null, bd = max; for (const e of live) { const d = Math.hypot(e.x - x, e.z - z) - e.r; if (d < bd) { bd = d; b = e; } } return b; };
+    // Tie-Dye Shirt: fire, ice, sour, zap, a second each
+    if (S.tiedye) {
+      const ph = Math.floor(this.clock) % 4;
+      if (ph !== this.tdPhase) {
+        this.tdPhase = ph; const col = [0xff5a1e, 0x6fd3ff, 0x8fe04a, 0xfff04a][ph];
+        this.elemCol = new THREE.Color(col);
+        for (const c of this.carriers) c.sword.traverse(o => { if (o.isMesh && o.material.emissive) { o.material.emissive.setHex(col); o.material.emissiveIntensity = 0.6; } });
+      }
+    }
+    const moving = p.moveSpeed > 0.5;
+    // Triple Espresso: hot coffee spilt everywhere. Rainbow Road: a rainbow behind Rae.
+    p.spillT = (p.spillT || 0) - dt;
+    if (moving && p.spillT <= 0 && (S.espresso || S.rainbow)) {
+      p.spillT = 0.12;
+      if (S.espresso && Math.random() < 0.5) this.zone(p.x + (Math.random() - 0.5) * 0.3, p.z + (Math.random() - 0.5) * 0.3, 0.3, 2.2, 'coffee');
+      if (S.rainbow) this.zone(p.x, p.z, 0.42, 2.6, 'rainbow');
+    }
+    // Mermaid Tail: ripples, and bubbles from the sword while swimming
+    if (this.swimming) {
+      p.ripT = (p.ripT || 0) - dt; if (p.ripT <= 0) { p.ripT = 0.35; fx.ring(p.x, p.z, 0.6, 0xe8fbff, 0.5); }
+      p.bubT = (p.bubT || 0) - dt;
+      if (p.bubT <= 0 && live.length) { p.bubT = 0.45; for (const t of this.carriers[0].tips) this.shot(t.x, t.z, t.a, 6.5, { dmg: S.dmg * 0.8, kind: 'bubble', life: 1.5 }); }
+    }
+    // Frost Bite: a ring of cold round Rae; frogs in it freeze solid, bosses just slow down
+    if (this.frostM) this.frostM.position.set(p.x, 0.03, p.z);
+    if (S.frost) for (const e of this.enemies) {
+      if (e.dead || e.frozen || e.spawnT > 0) continue;
+      if (Math.hypot(e.x - p.x, e.z - p.z) < 2 + e.r * 0.5 && !e.hidden && !e.air && !e.harmless) {   // not one hiding (in snow, underwater): it'd never come out
+        if (e.T.boss) { e.chill = Math.max(e.chill, 0.25); continue; }
+        e.frost = (e.frost || 0) + dt * (S.syn.deepfreeze ? 2 : 1);
+        if (e.frost > 1.8) { e.frozen = true; e.mvx = e.mvz = 0; fx.puff(e.x, e.cap.y, e.z, 10, [0xffffff, 0xbfefff], 2, 0.08); fx.sfx.block(); }
+      } else e.frost = Math.max(0, (e.frost || 0) - dt * 0.6);
+    }
+    // Frog Tongue: snaps at the nearest frog, pulls it in, swallows little ones
+    const tg = this.tongueM;
+    if (S.tongue) {
+      p.tongueT = (p.tongueT ?? 1) - dt;
+      if (!this.tongue && p.tongueT <= 0) { const e = nearest(p.x, p.z, 5.5); if (e) { this.tongue = { e, t: 0 }; p.tongueT = 1.4; fx.sfx.pop(); } else p.tongueT = 0.3; }
+      const T = this.tongue;
+      if (T) {
+        T.t += dt; const e = T.e, out = Math.min(1, T.t / 0.12), back = T.t > 0.12;
+        if (back && !T.hit) {
+          T.hit = true;
+          const small = !e.T.boss && !e.dead && e.r <= 0.36 && e.hp <= S.dmg * 3;
+          if (small) { T.gulp = true; } else if (!e.dead) { const a = Math.atan2(p.x - e.x, p.z - e.z), k = e.T.boss ? 3 : 14; e.kx += Math.sin(a) * k; e.kz += Math.cos(a) * k; this.damage(e, S.dmg, { ang: a, silent: false }); }
+        }
+        const f = back ? Math.max(0, 1 - (T.t - 0.12) / 0.2) : out;
+        if (T.gulp && !e.dead) { e.x += (p.x - e.x) * Math.min(1, dt * 14); e.z += (p.z - e.z) * Math.min(1, dt * 14); if (Math.hypot(e.x - p.x, e.z - p.z) < p.r + 0.2) { this.kill(e, p.angle); this.rae.kick(5); if (S.syn.gulp) this.heal(1); } }
+        const ex = T.gulp && !e.dead ? e.x : p.x + (e.x - p.x) * f, ez = T.gulp && !e.dead ? e.z : p.z + (e.z - p.z) * f;
+        const dx = ex - p.x, dz = ez - p.z, len = Math.hypot(dx, dz);
+        tg.visible = len > 0.05; tg.position.set(p.x, 0.45 * S.size, p.z); tg.rotation.y = Math.atan2(dx, dz);
+        tg.userData.rope.scale.set(1, 1, len); tg.userData.tip.position.set(0, 0, len);
+        if (T.t > 0.36 || (e.dead && !T.gulp) || (T.gulp && e.dead)) { this.tongue = null; tg.visible = false; }
+      }
+    } else if (tg) tg.visible = false;
+    // Good Boy: follows Rae, runs off after frogs, grabs one and shakes it about
+    const pm = this.pupMesh;
+    if (S.puppy && pm) {
+      const P = this.pup || (this.pup = { x: p.x - 0.8, z: p.z + 0.6, state: 'follow', t: 1, face: 0 });
+      P.t -= dt;
+      let tx = p.x - Math.sin(p.angle + 2.2) * 1.1, tz = p.z - Math.cos(p.angle + 2.2) * 1.1, sp = S.speed * 1.2;
+      if (P.state === 'follow' && P.t <= 0) { const e = nearest(P.x, P.z, 7); if (e) { P.state = 'chase'; P.e = e; P.t = 3; } else P.t = 0.5; }
+      if (P.state === 'chase') {
+        const e = P.e; if (e.dead || e.hidden || P.t <= 0) { P.state = 'follow'; P.t = 0.8; }
+        else { tx = e.x; tz = e.z; sp = 7.5; if (Math.hypot(e.x - P.x, e.z - P.z) < e.r + 0.3) { P.state = 'shake'; P.t = 1; P.bite = 0; fx.sfx.pop(); } }
+      }
+      if (P.state === 'shake') {
+        const e = P.e; sp = 0;
+        if (e.dead || e.hidden || P.t <= 0) { P.state = 'follow'; P.t = 1.2; }
+        else {
+          P.x = e.x - Math.sin(P.face) * (e.r + 0.15); P.z = e.z - Math.cos(P.face) * (e.r + 0.15);
+          if (!e.T.boss) { e.kx += (Math.random() - 0.5) * 30 * dt * 10; e.kz += (Math.random() - 0.5) * 30 * dt * 10; }
+          P.bite -= dt; if (P.bite <= 0) { P.bite = 0.18; this.damage(e, S.dmg * (S.syn.guard ? 1.1 : 0.45), { silent: true, elem: true }); fx.puff(e.x, 0.4, e.z, 2, FLESH, 2, 0.06); }
+        }
+      }
+      const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz);
+      if (sp && d > 0.08) { const v = Math.min(sp, d * 6); P.x += dx / d * v * dt; P.z += dz / d * v * dt; P.face = Math.atan2(dx, dz); P.moving = v > 0.3; } else P.moving = false;
+      P.x = clamp(P.x, -this.W / 2 + 0.3, this.W / 2 - 0.3); P.z = clamp(P.z, -this.H / 2 + 0.3, this.H / 2 - 0.3);
+      const u = pm.userData, k = this.clock;
+      pm.visible = true; pm.position.set(P.x, 0, P.z);
+      pm.rotation.y = P.face + (P.state === 'shake' ? Math.sin(k * 40) * 0.5 : 0);
+      u.body.position.y = P.moving ? Math.abs(Math.sin(k * 14)) * 0.08 : 0;
+      u.tail.rotation.y = Math.sin(k * 20) * 0.6;
+    } else if (pm) pm.visible = false;
+  }
+
   updateEnemies(dt) {
     const { S, p, W, H, fx } = this;
     const list = [...this.enemies];
@@ -574,8 +788,9 @@ export class Game {
       if (e.tick <= 0) { e.tick = 0.5; if (e.burn > 0) this.damage(e, S.dmg * 0.3, { silent: true }); if (e.poison > 0 && !e.dead) this.damage(e, S.dmg * 0.12 * e.poison, { silent: true }); if (e.dead) continue; }
       e.burn -= dt; e.chill -= dt; e.poisonT -= dt; if (e.poisonT <= 0) e.poison = 0;
 
-      e.T.ai(e, dt, this);
+      if (e.frozen) { e.mvx = e.mvz = 0; e.jit = 0; } else e.T.ai(e, dt, this);   // frozen solid: does nothing at all
       if (e.dead) continue;
+      if (e.muddle > 0) { e.muddle -= dt; e.mvx = -e.mvx; e.mvz = -e.mvz; }    // Rainbow Road: the wrong way
       const hadX = e.hitX, hadZ = e.hitZ; e.hitX = e.hitZ = false;
       const swim = !e.flying && !e.air && !e.T.boss && !e.T.needsPond && this.wet(e.x, e.z);
       const slow = (e.chill > 0 ? 0.5 : 1) * (e.slowT > 0 ? 0.5 : 1) * (swim ? e.T.swim || 0.8 : 1);
@@ -593,14 +808,15 @@ export class Game {
       for (const z of this.zones) {
         if (Math.hypot(e.x - z.x, e.z - z.z) > z.r + e.r * 0.6) continue;
         if (z.kind === 'honey') e.slowT = 0.2;
-        if (e.cdZ <= 0) { e.cdZ = 0.4; if (z.kind === 'trail') this.damage(e, S.dmg * 0.4, { elem: true }); else if (this.elemCol) this.damage(e, S.dmg * 0.25, { elem: true, silent: true }); }
+        if (z.kind === 'rainbow') { if (!(e.muddle > 0)) fx.puff(e.x, e.cap.y + 0.2, e.z, 4, CONFETTI, 1.5, 0.05); e.muddle = e.T.boss ? 0.8 : 2.5; continue; }
+        if (e.cdZ <= 0) { e.cdZ = 0.4; if (z.kind === 'trail') this.damage(e, S.dmg * 0.4, { elem: true }); else if (z.kind === 'coffee') { e.burn = Math.max(e.burn, 1.5); this.damage(e, S.dmg * 0.3, { silent: true }); } else if (this.elemCol) this.damage(e, S.dmg * 0.25, { elem: true, silent: true }); }
         if (e.dead) break;
       }
       if (e.dead) continue;
 
       // touching Rae
       const d = Math.hypot(e.x - p.x, e.z - p.z);
-      if (d < p.r + e.r * 0.8 && e.y < 0.7 && !e.hidden && !e.harmless) {
+      if (d < p.r + e.r * 0.8 && e.y < 0.7 && !e.hidden && !e.harmless && !e.frozen) {
         if (S.thorns && e.cdB <= 0) { e.cdB = 0.5; this.damage(e, S.dmg, { ang: Math.atan2(e.x - p.x, e.z - p.z), kb: 7 }); }
         this.hurt(e.dmg);
       }
@@ -619,7 +835,7 @@ export class Game {
       m.position.set(e.x + Math.sin(e.age * 70) * 0.03 * j, e.y + e.sink, e.z + Math.cos(e.age * 83) * 0.03 * j);
       m.rotation.y += wrap(e.face - m.rotation.y) * (1 - Math.exp(-12 * dt));
       let c = 0, k = 0;
-      if (e.flash > 0) { c = 0xffffff; k = 0.85; } else if (e.burn > 0) { c = 0xff5a1e; k = 0.45 + 0.25 * Math.sin(e.age * 20); } else if (e.poison > 0) { c = 0x6fd34a; k = 0.45; } else if (e.chill > 0) { c = 0x6fd3ff; k = 0.5; } else if (j) { c = 0xff4d4d; k = 0.3; }
+      if (e.flash > 0) { c = 0xffffff; k = 0.85; } else if (e.frozen) { c = 0x9fe6ff; k = 0.75; } else if (e.muddle > 0) { c = 0xd59bff; k = 0.35 + 0.2 * Math.sin(e.age * 12); } else if (e.burn > 0) { c = 0xff5a1e; k = 0.45 + 0.25 * Math.sin(e.age * 20); } else if (e.poison > 0) { c = 0x6fd34a; k = 0.45; } else if (e.chill > 0) { c = 0x6fd3ff; k = 0.5; } else if (j) { c = 0xff4d4d; k = 0.3; }
       if (c !== e.glow || k) { e.glow = c; for (const mt of e.mats) { mt.emissive.setHex(c); mt.emissiveIntensity = k; } }
       void hadX; void hadZ;
     }
@@ -655,8 +871,13 @@ export class Game {
       if (gone) { this.actors.remove(b.m); this.bullets.splice(i, 1); if (b.life <= 0) this.popped(b); }
     }
     for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt; s.m.position.set(s.x, 0.42, s.z);
-      if (s.kind !== 'carrot') { s.m.rotation.y += dt * 9; s.m.rotation.x += dt * 5; }
+      const s = this.shots[i];
+      if (s.home) {   // Glitter Bomb: curls round toward the nearest frog it hasn't hit
+        let t = null, bd = 6; for (const e of this.enemies) { if (e.dead || e.hidden || e.spawnT > 0 || s.hit.has(e)) continue; const d = Math.hypot(e.x - s.x, e.z - s.z); if (d < bd) { bd = d; t = e; } }
+        if (t) { const want = Math.atan2(t.x - s.x, t.z - s.z), have = Math.atan2(s.vx, s.vz), a = have + clamp(wrap(want - have), -9 * dt, 9 * dt); s.vx = Math.sin(a) * s.sp * 1.4; s.vz = Math.cos(a) * s.sp * 1.4; }
+      }
+      s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt; s.m.position.set(s.x, 0.42, s.z);
+      if (s.kind !== 'carrot' && s.kind !== 'bubble') { s.m.rotation.y += dt * 9; s.m.rotation.x += dt * 5; }
       let gone = s.life <= 0 || Math.abs(s.x) > W / 2 || Math.abs(s.z) > H / 2 || (!s.pierce && this.blocked(s.x, s.z, 0.05));
       if (!gone) for (const e of this.enemies) {
         if (e.dead || e.spawnT > 0 || s.hit.has(e) || Math.hypot(e.x - s.x, e.z - s.z) > e.r + s.r) continue;
@@ -667,7 +888,7 @@ export class Game {
     }
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const z = this.zones[i]; z.life -= dt;
-      z.m.material.opacity = Math.min(1, z.life / z.max * 2) * (z.kind === 'honey' ? 0.75 : 1);
+      z.m.material.opacity = Math.min(1, z.life / z.max * 2) * (z.kind === 'honey' || z.kind === 'coffee' || z.kind === 'rainbow' ? 0.72 : 1);
       if (z.kind === 'trail') z.m.rotation.y += dt * 6;
       if (z.life <= 0) { this.actors.remove(z.m); z.m.geometry.dispose(); z.m.material.dispose(); this.zones.splice(i, 1); }
     }
@@ -678,6 +899,7 @@ export class Game {
     const { room, p, S, fx } = this;
     if (!room.cleared && !this.enemies.some(e => !e.dead)) {
       room.cleared = true; fx.sfx.clear(); this.tally.rooms++;
+      if (this.temp) { this.temp = null; this.recompute(true); fx.puff(p.x, 1, p.z, 10, 0xffffff, 2, 0.08); }
       if (room.type === 'boss') {
         const xs = [-2.2, 0, 2.2];
         xs.forEach(x => { const it = this.draw(); if (it) { const d = { x, z: -1.2, item: it, choice: 'boss' }; room.pedestals.push(d); this.addThing('ped', d); } });
@@ -700,6 +922,7 @@ export class Game {
       const reach = t.kind === 'ped' ? 0.55 + p.r : t.kind === 'heart' ? 0.4 + p.r : 0.4;
       if (t.armed === undefined) t.armed = d > reach;
       else if (!t.armed && d > reach + 0.15) t.armed = true;
+      if (!t.armed && t.kind === 'ped' && !t.data.choice) { t.wait = (t.wait || 0) + dt; if (t.wait > 0.8) t.armed = true; }   // a lone item: picked up after a moment to look at it (a boss's pick-one-of-three, and the hole, wait till she steps off)
       if (t.kind === 'ped') {
         t.m.userData.spr.position.y = 0.95 + Math.sin(t.t * 2.5) * 0.08;
         if (d < reach && t.armed) {
@@ -707,6 +930,13 @@ export class Game {
           if (t.data.choice) for (let k = this.things.length - 1; k >= 0; k--) { const o = this.things[k]; if (o.kind === 'ped' && o.data.choice === t.data.choice) { o.data.taken = true; this.pool.unshift(o.data.item); fx.puff(o.data.x, 0.5, o.data.z, 8, 0xffffff, 2, 0.08); this.actors.remove(o.m); this.things.splice(k, 1); } }
           this.give(t.data.item);
           return;
+        }
+      } else if (t.kind === 'carrot') {
+        t.m.userData.spr.rotation.y += dt * 2.5; t.m.userData.spr.position.y = 0.45 + Math.sin(t.t * 4) * 0.06;
+        if (d < 0.45 + p.r) {
+          t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1);
+          addCarrots(1); p.carrots++; this.hud.carrots(save.carrots, true);
+          fx.sfx.pickup(); fx.puff(t.data.x, 0.5, t.data.z, 8, [0xff8a2a, 0x4cc35b, 0xffffff], 2, 0.07);
         }
       } else if (t.kind === 'heart') {
         t.m.position.y = 0.4 + Math.sin(t.t * 4) * 0.05;
@@ -721,11 +951,13 @@ export class Game {
   // put Rae, her sword and friends where they should be
   syncPlayer(dt) {
     const { p, S, rae } = this;
-    this.carriers.forEach((c, i) => {
-      const r = c.rae, sp = i ? c.speed || 0 : p.moveSpeed;
-      r.group.position.set(c.x, 0, c.z); r.group.rotation.y = p.angle;
+    const sink = this.swimming ? -0.2 : 0, jit = S.espresso ? 0.035 : 0;   // low in the water; far too much coffee
+    this.carriers.forEach(c => {
+      const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink : 0;
+      const jx = jit * (Math.random() - 0.5), jz = jit * (Math.random() - 0.5);
+      r.group.position.set(c.x + jx, y, c.z + jz); r.group.rotation.y = p.angle + c.angOff;
       r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: true });
-      c.sword.position.set(c.x, 0.4 * BASE_SCALE * (i ? 0.45 : S.size), c.z); c.sword.rotation.y = p.angle;
+      c.sword.position.set(c.x + jx, c.h + y, c.z + jz); c.sword.rotation.y = p.angle + c.angOff;
     });
     for (const s of rae.spinners || []) s.rotation.y += dt * 25;
     rae.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 === 0 && p.hp > 0 && p.inv < 1.2);

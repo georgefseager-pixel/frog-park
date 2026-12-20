@@ -210,7 +210,7 @@ every file a new address so phones don't keep using old copies (the version show
   The HUD, menus and boss bar are styled to match them (cream cards, dark cocoa outlines, candy pink).
 - Bosses are a real gang of stuffed frogs. They all use one model (made from a photo of one of them), rigged in
   code (`sword/js/bossfrog.js`) and painted in code with each frog's pattern and clothes (`sword/js/skins.js`):
-  Friggle Fraggle, Fraggle Friggle, Gecko, Cino, Chriggle Chraggle, Princess, Rhubab, Tilly Tealbottom, Fig,
+  Friggle Fraggle, Fraggle Friggle, Gecko, Cino, Chriggle Chraggle, Princess, Rhubarb, Tilly Tealbottom, Fig,
   Glitter and Peppermint, each with its own fight (`sword/js/enemies.js`). Mermiggle Mermaggle, the mermaid
   frog, has his own model (`models/merm.glb`) with a tail rigged where the legs would be. Friggle's team, Biggle Baggle and
   Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
@@ -231,9 +231,24 @@ every file a new address so phones don't keep using old copies (the version show
   **Mucky & Crusty**, a pair of dogs in fluffy hats fought together with one health bar (they pincer,
   tug a rope between them, Mucky digs and throws mud, Crusty fetches and barks; when one goes down the
   other howls and gets angry).
-- 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+- 34 items, plus 15 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
+- **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
+  boss's item: from then on it can turn up in this run and every run after. Friggle: Office Tie (every hit
+  hurts the whole room a bit). Fraggle: Evil Twin (a shadow Rae mirrors you from across the room). Gecko: Shy
+  Hanky (sometimes you poof away instead of getting hit, and the puff explodes). Cino: Triple Espresso (much
+  faster, spills burning coffee). Chriggle: Christmas Cracker (a random item each room, until it's clear).
+  Princess: Magic Kiss (hits turn frogs back into harmless tadpoles). Rhubarb: Tie-Dye Shirt (fire, ice, sour,
+  zap in turn). Tilly: Frog Tongue (snaps at frogs, swallows small ones). Mermiggle: Mermaid Tail (swim through
+  ponds, blow bubbles). Fig: Rainbow Road (frogs that touch your rainbow walk backwards). Glitter: Glitter Bomb
+  (frogs burst into homing glitter). Peppermint: Gingerbread Rae (an extra life). Moss: Goblin Sack (more
+  carrots, and each one makes the sword stronger). Snow: Frost Bite (frogs near you freeze solid and shatter).
+  Mucky & Crusty: Good Boy (a puppy that grabs frogs and shakes them).
+- **Carrots** are money kept between runs (nothing to spend them on yet): now and then a frog drops one,
+  and bosses drop a handful. The count is under the map, and on the title screen with the boss items found.
+  Carrots and unlocks are saved on the phone (`sword/js/save.js`).
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubab`, `tilly`, `mermiggle`, `fig`; chapter 2:
-`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title).
+`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
+`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
+`&unlock=all` (unlock every boss item), `&wipe` (forget carrots and unlocks).

@@ -214,6 +214,24 @@ ICON_SHEETS = {
         ('present', 'a wrapped present box, pink paper with a gold ribbon bow'),
         ('sledge', 'a little wooden sledge with red runners'),
     ],
+    'bossitems': [   # one item for beating each boss for the first time, and the carrot money
+        ('tie', 'a bright red necktie with a little gold tie clip'),
+        ('shadow', 'the head of the bunny from the reference image, but evil: all inky black, glowing red eyes, a sly little grin'),
+        ('hanky', 'a lilac and mint green tie-dye handkerchief disappearing in a little puff of smoke'),
+        ('espresso', 'a tiny espresso cup on a saucer, steaming, with a yellow lightning bolt on the cup'),
+        ('cracker', 'a red and green Christmas cracker with gold ends, popping with a little bang of sparkles'),
+        ('kiss', 'a pair of pink puckered lips with a little pink heart'),
+        ('tiedye', 'a pink, purple and yellow swirly tie-dye T-shirt'),
+        ('tongue', 'a teal frog mouth with a long curly pink sticky tongue'),
+        ('tail', 'a shiny teal and turquoise mermaid tail with a pink fin'),
+        ('rainbow', 'a bright rainbow arc with a little white cloud at each end'),
+        ('glitterbomb', 'a round cartoon bomb with swirly rainbow stripes and a sparkly lit fuse, glitter puffing out'),
+        ('ginger', 'a gingerbread bunny biscuit with white icing and red and white peppermint sweets for buttons'),
+        ('sack', 'a lumpy mossy brown sack tied with string, full of orange carrots poking out the top'),
+        ('frost', 'a fluffy white bat wing made of frost, with pale blue ice crystals'),
+        ('puppy', 'a tiny round brown puppy in a little blue bobble hat, sitting, tongue out, a red ball by its paws'),
+        ('carrots', 'a bunch of three cute little orange carrots tied together with a pink ribbon'),
+    ],
     'ui': [
         ('glass', 'a sword made of clear blue glass crystal'),
         ('cake', 'a slice of pink birthday cake with one candle'),
@@ -235,7 +253,7 @@ ICON_SHEETS = {
 }
 
 
-SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty']}   # concept images that icons on a sheet are drawn from
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae']}   # concept images that icons on a sheet are drawn from
 
 
 def gen_image(prompt, size, refs=(), background='opaque'):
@@ -292,10 +310,10 @@ PINCH = 9   # keyed(): the fill from the edge cannot pass a gap narrower than th
 def keyed(path, cells=1):
     """gpt-image-2 cannot draw on a transparent background, so the art is drawn on plain white and the
     white is made see-through: the white that touches the edge of the picture (or of a grid cell), and
-    big white holes inside a drawing (a collar, a handle) that the dark outline goes all round.
+    white gaps inside a drawing (a collar, a handle, between two blades) that the brown outline goes round.
     The fill from the edge cannot squeeze through gaps under PINCH pixels wide, so it does not leak through
-    a tiny break in the outline into a white sole, cuff or wing. Small white bits (eye glints, shines)
-    stay, unless they touch the background (white caught in a tight corner). Only the colours are read, so it can be run again on a sheet it already keyed."""
+    a tiny break in the outline into a white sole, cuff or wing. Shines (on metal or colour, not ringed
+    by outline) and eye glints (ringed by pure black, not the brown outline) stay. Only the colours are read, so it can be run again on a sheet it already keyed."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter, ImageChops
     im = Image.open(path).convert('RGBA')
@@ -316,18 +334,16 @@ def keyed(path, cells=1):
     rgb = np.asarray(rgb8).astype(int); L = rgb.mean(2)
     rest = white & ~bg
     lab, n = blobs(rest)
-    big = 0.004 * (W // cells) * (H // cells)                          # a handle hole, not a glint
-    near = np.asarray(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
     for k in range(1, n + 1):
         sel = lab == k
+        if sel.sum() < 15: continue
         mu = rgb[sel].mean(0)
         if mu.min() < 248 or mu.max() - mu.min() > 3: continue        # not plain background white
-        if sel.sum() < big:
-            if (sel & near).any() and mu.min() >= 250: bg |= sel        # background left in a tight corner
-            continue
         ring = np.asarray(Image.fromarray((sel * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
         ring &= ~white
-        if ring.any() and (L[ring] < 120).mean() > 0.4: bg |= sel
+        if not ring.any() or (L[ring] < 120).mean() <= 0.4: continue   # a shine on metal or colour, not a gap
+        if (rgb[ring].max(1) - rgb[ring].min(1)).mean() < 12: continue  # ringed by pure black: an eye glint
+        bg |= sel                                                      # a gap the brown outline goes round
     cut = Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
     a = ImageChops.invert(cut).filter(ImageFilter.GaussianBlur(0.6))
     im.putalpha(a)
@@ -351,6 +367,12 @@ def cut(name, size=128):
         cell.setdefault(c, []).append(k)
     out = os.path.join(ROOT, 'ui')
     os.makedirs(out, exist_ok=True)
+    boxes = {k: (lambda ys, xs: (ys.min(), ys.max(), xs.min(), xs.max(), len(ys)))(*np.nonzero(lab == k)) for ks in cell.values() for k in ks}
+    def stray(k, ks):   # a speck (under 60 pixels) more than 30 pixels from every proper shape in its icon
+        y0, y1, x0, x1, n = boxes[k]
+        if n >= 60: return False
+        return all(max(Y0 - y1, y0 - Y1, X0 - x1, x0 - X1) > 30 for j in ks if j != k and boxes[j][4] >= 60 for (Y0, Y1, X0, X1, _) in [boxes[j]])
+    for c, ks in cell.items(): cell[c] = [k for k in ks if not stray(k, ks)]
     for i, (key, _) in enumerate(ICON_SHEETS[name]):
         keep = np.isin(lab, cell.get(i, []))
         ys, xs = np.nonzero(keep)
