@@ -35,6 +35,7 @@ export const ITEMS = [
   { id: 'cloud', icon: '🌩️', name: 'Pet Cloud', desc: 'A little cloud follows you and zaps enemies.', apply: S => { S.cloud = true; } },
   { id: 'mirror', icon: '🪞', name: 'Mirror Polish', desc: 'Your sword bounces enemy shots straight back.', apply: S => { S.mirror = true; } },
   { id: 'glass', icon: '🔮', name: 'Glass Sword', desc: 'Triple damage. But you take double.', apply: S => { S.dmg *= 3; S.dmgTaken *= 2; S.glass = true; } },
+  { id: 'piggybank', name: 'Piggy Bank', desc: 'Twice the coins. The more coins you hold, the harder you hit.', apply: S => { S.piggy = true; } },
   { id: 'cake', icon: '🎂', name: 'Birthday Cake', desc: 'Everything gets a little better. One more heart.', apply: S => { S.dmg *= 1.2; S.speed *= 1.1; S.len *= 1.1; S.maxHp += 2; } },
 
   // Boss items: each one turns up (in this run and every run after) once that boss has been beaten for the first time.
@@ -53,6 +54,16 @@ export const ITEMS = [
   { id: 'sack', boss: 'moss', name: 'Goblin Sack', desc: 'Greedy! Three times the carrots, and every carrot you grab this run makes your sword stronger.', apply: S => { S.sack = true; } },
   { id: 'frost', boss: 'snow', name: 'Frost Bite', desc: 'An icy chill round you slowly freezes frogs solid. Frozen frogs shatter in one hit.', apply: S => { S.frost = true; } },
   { id: 'puppy', boss: 'mucky', name: 'Good Boy', desc: 'A puppy in a bobble hat joins you. He runs off, grabs frogs and shakes them about.', apply: S => { S.puppy = true; } },
+
+  // Toys from the Toy Workshop on Rae's ship: they turn up in runs once she has had them made (shop: the price in carrots).
+  { id: 'boomerang', shop: 30, name: 'Boomerang', desc: 'Every so often you throw a boomerang. It whizzes out and back, cutting through frogs both ways.', apply: S => { S.boomerang = true; } },
+  { id: 'windup', shop: 25, name: 'Wind-up Key', desc: 'Keep running and you wind up: faster and faster, up to much faster.', apply: S => { S.windup = true; } },
+  { id: 'hammer', shop: 35, name: 'Squeaky Hammer', desc: 'Every fifth hit goes SQUEAK and knocks out a shockwave.', apply: S => { S.hammer = true; } },
+  { id: 'kite', shop: 30, name: 'Kite', desc: 'A kite flies along behind you. Frogs that touch its string get cut.', apply: S => { S.kite = true; } },
+  { id: 'globe', shop: 40, name: 'Snow Globe', desc: 'Shake it up! Frogs start every room frozen solid for a moment. Bosses just shiver.', apply: S => { S.globe = true; } },
+  { id: 'marbles', shop: 25, name: 'Bag of Marbles', desc: 'Getting hurt spills marbles everywhere, bowling frogs over.', apply: S => { S.marbles = true; } },
+  { id: 'pinwheel', shop: 35, name: 'Pinwheel', desc: 'A breeze blows round you: frog shots near you slow right down.', apply: S => { S.pinwheel = true; } },
+  { id: 'soldier', shop: 45, name: 'Toy Soldier', desc: 'A little toy soldier marches along with you and fires peas at frogs.', apply: S => { S.soldier = true; } },
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 
@@ -71,6 +82,9 @@ export const SYNERGIES = [
   { id: 'party', needs: ['glitterbomb', 'popper'], name: 'Party Time', desc: 'Twice the glitter.' },
   { id: 'gulp', needs: ['tongue', 'fangs'], name: 'Big Gulp', desc: 'Every frog you swallow heals half a heart.' },
   { id: 'guard', needs: ['puppy', 'collar'], name: 'Guard Dog', desc: 'Your puppy bites much harder.' },
+  { id: 'blizzard', needs: ['globe', 'frost'], name: 'Blizzard', desc: 'Frogs stay frozen much longer when you come into a room.' },
+  { id: 'stormkite', needs: ['kite', 'cloud'], name: 'Storm Kite', desc: 'Lightning runs down your kite string.' },
+  { id: 'march', needs: ['soldier', 'baby'], name: 'Toy Parade', desc: 'A second toy soldier joins the march.' },
   { id: 'twins', needs: ['shadow', 'baby'], name: 'Family Reunion', desc: 'Your evil twin brings her own little shadow bun.' },
 ];
 

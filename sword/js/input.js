@@ -44,6 +44,7 @@ export function createInput(layer) {
   }, { passive: false });
   layer.addEventListener('touchend', sync); layer.addEventListener('touchcancel', sync);
   const dropAll = () => sticks.forEach(release);
+  input.release = () => { dropAll(); keys.clear(); };   // a menu opened: let go of everything
   addEventListener('blur', dropAll); addEventListener('pagehide', dropAll);
   document.addEventListener('visibilitychange', () => { if (document.hidden) dropAll(); });
   layer.addEventListener('contextmenu', e => e.preventDefault());

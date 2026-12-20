@@ -99,7 +99,7 @@ async function start() {
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // never backwards (the first frame can be stamped early)
-    if (!paused) { input.poll(); game.update(dt); hud.tick(dt); }
+    if (!paused && !hud.open) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
     if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room
       const free = game.arrival ? 3.2 : 0;   // arriving by raft: the camera follows it in from the sea

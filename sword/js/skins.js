@@ -162,6 +162,7 @@ export const SKINS = {
   fig: { paint: rainbow },
   glitter: { paint: outfit(sparkle(tiedye([0xffb3d9, 0xfff0a8, 0xa8e6ff, 0xc9b6ff, 0xb5f5d0].map(hex), 2.8), 0.015), tshirt(hex(0x2a9d9a), 0.28)) },
   rhubarb: { paint: outfit(tiedye([0xff4fa0, 0xff9cd0, 0xe0218a, 0xffd1e8].map(hex), 2.6), tunic(hex(0xd11f2f), hex(0xf2c230), hex(0xf7f7f2), hex(0x1d2340))) },
+  pip: { paint: outfit(plain(hex(0xae8cf2)), tieOnly(hex(0xffc93d))) },   // the shopkeeper: not a boss, a friend
   peppermint: { paint: outfit(plain(hex(0xb8692e)), icing(hex(0xfffaf2))), cheeks: [0.85, 0.12, 0.12] },
 };
 

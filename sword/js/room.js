@@ -49,7 +49,7 @@ export function buildRoom(room, W, H, floorNum) {
   under.position.y = -0.01; g.add(under);
 
   const doors = {};
-  const doorColor = o => o.type === 'boss' ? 0xe5484d : o.type === 'item' ? 0xffd23f : o.type === 'rabbit' ? 0xff8fc7 : 0x9a6b4b;
+  const doorColor = o => o.type === 'boss' ? 0xe5484d : o.type === 'item' ? 0xffd23f : o.type === 'rabbit' ? 0xff8fc7 : o.type === 'shop' ? 0xb58cff : 0x9a6b4b;
   // each wall: one piece, or two pieces with a gap for the door
   const wall = (d, horizontal, fixed, len, h) => {
     if (d === room.shore) return;   // the sea: no wall

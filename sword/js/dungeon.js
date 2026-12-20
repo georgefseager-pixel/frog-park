@@ -36,6 +36,11 @@ export function generateFloor(floorNum, VW, VH, opts = {}) {
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) mk(...pick(s).slice(0, 2), 'rabbit');
   }
+  // now and then a shop: Pip sells three things for coins. Sometimes his door is locked too.
+  if (opts.shop || Math.random() < (new URLSearchParams(location.search).has('shoprooms') ? 1 : 0.3)) {   // ?shoprooms: one on every floor (testing)
+    s = spots().filter(c => c[2].type === 'normal');
+    if (s.length) mk(...pick(s).slice(0, 2), 'shop').locked = !opts.shop && Math.random() < 0.35;
+  }
   // one room on each floor always drops a key when it's cleared
   const plain = [...rooms.values()].filter(r => r.type === 'normal');
   if (plain.length) pick(plain).keyRoom = true;
