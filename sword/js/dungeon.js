@@ -27,8 +27,11 @@ export function generateFloor(floorNum, VW, VH) {
   // one treasure room (a second, now and then, deeper down)
   for (let i = 0; i < (floorNum >= 3 && Math.random() < 0.35 ? 2 : 1); i++) {
     s = spots().filter(c => c[2].type === 'normal');
-    if (s.length) mk(...pick(s).slice(0, 2), 'item');
+    if (s.length) mk(...pick(s).slice(0, 2), 'item').locked = floorNum > 1;   // from floor 2 on its door is locked: it takes a key
   }
+  // one room on each floor always drops a key when it's cleared
+  const plain = [...rooms.values()].filter(r => r.type === 'normal');
+  if (plain.length) pick(plain).keyRoom = true;
   for (const r of rooms.values()) for (const d in DIRS) { const o = rooms.get(key(r.gx + DIRS[d][0], r.gy + DIRS[d][1])); if (o) r.doors[d] = o; }
   for (const r of rooms.values()) {
     if (r.type === 'normal') { const [dw, dh] = pick([[0, 0], [4, 0], [0, 4], [4, 4], [4, 2], [2, 4]]); r.W = VW + dw; r.H = VH + dh; r.ponds = layout(r.W, r.H); }
