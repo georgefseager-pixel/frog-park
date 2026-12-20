@@ -92,6 +92,21 @@ export function addToPlot(id, idx) {
   store(); return false;
 }
 
+// Rabbits waiting in other half-finished places (a plot part built, or an upgrade part way) come out to
+// help here instead, so saved rabbits never end up stuck across several places with none finished.
+// The least-finished place gives them up first, the last one in first. ok(id): may that place give them up?
+export function takeBack(id, n, ok = () => true) {
+  const got = [];
+  while (got.length < n) {
+    const from = Object.keys(save.progress).filter(k => k !== id && save.progress[k].length && ok(k)).sort((a, b) => save.progress[a].length - save.progress[b].length)[0];
+    if (!from) break;
+    got.push({ from, idx: save.progress[from].pop() });
+    if (!save.progress[from].length) delete save.progress[from];
+  }
+  if (got.length) store();
+  return got;
+}
+
 // blueprints that are new since Rae last looked at the board (so the ship can say so)
 export function newBlueprints() { return ORDER.filter(id => id !== 'board' && !isBuilt(id) && hasBlueprint(id) && !save.seen.includes(id)); }
 export function markSeen() { for (const id of newBlueprints()) save.seen.push(id); store(); }
