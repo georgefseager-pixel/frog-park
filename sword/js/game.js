@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEM, ITEMS, SYNERGIES, computeStats } from './items.js';
 import { generateFloor, makeFormation, OPP } from './dungeon.js';
-import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS, iconTexture } from './room.js';
+import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS, iconTexture, makeRaft, SEA_Y } from './room.js';
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
@@ -253,7 +253,8 @@ export class Game {
 
   nextFloor(jumpTo) {
     this.floorNum++;
-    this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit' });
+    const shore = this.floorNum === 1 && !jumpTo ? new URLSearchParams(location.search).get('shore') || ['n', 's', 'w', 'e'][(Math.random() * 4) | 0] : null;   // (?shore=n to choose)   // floor 1: Rae lands on a raft
+    this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit', shore });
     if ([...this.floor.rooms.values()].some(r => r.type === 'rabbit')) loadRabbits();
     // a boss of this chapter not met yet this run (once all are met, any of this chapter's)
     const ch = chapterOf(this.floorNum), ours = BOSSES.filter(b => (TYPES[b].ch || 1) === ch && (TYPES[b].minFloor || 1) <= this.floorNum);
@@ -266,6 +267,7 @@ export class Game {
     let room = this.floor.start;
     if (jumpTo) room = [...this.floor.rooms.values()].find(r => r.type === jumpTo) || room;
     this.enterRoom(room, null);
+    if (shore) this.arrive();
     if (this.floorNum > 1 && chapterOf(this.floorNum) !== chapterOf(this.floorNum - 1)) this.hud.banner('Chapter ' + ch, CHAPTERS[ch - 1].name, 2.6, true, 'sparkle');
     this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : 'lily');
   }
@@ -318,7 +320,13 @@ export class Game {
     for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.kind, pk);
     if (room.trapdoor) this.addThing('trap', room.trapdoor);
     this.hud.map(this.floor, room);
-    this.pup = null; this.tongue = null; this.cage = null;
+    this.pup = null; this.tongue = null; this.cage = null; this.raft = null; this.arrival = null;
+    if (room.shore) {   // the raft, tied up at the beach
+      const [ox, oz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[room.shore], e = ox ? W / 2 : H / 2, m = makeRaft();
+      m.rotation.y = ox ? Math.PI / 2 : 0; this.actors.add(m);
+      this.raft = { m, ox, oz, dock: { x: ox * (e + 0.8 + 0.78), z: oz * (e + 0.8 + 0.78) }, land: { x: ox * (e - 1.1), z: oz * (e - 1.1) } };
+      m.position.set(this.raft.dock.x, SEA_Y + 0.12, this.raft.dock.z);
+    }
     if (room.type === 'rabbit') this.rabbitRoom(room);
     // Christmas Cracker: a surprise item for this room only
     if (this.S.cracker && !room.cleared && this.enemies.length) {
@@ -706,6 +714,34 @@ export class Game {
     if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
   }
 
+  // ------------------------------------------------------------ arriving (floor 1)
+  // A run starts with Rae drifting in from the sea on a raft; it bumps the beach and she hops off.
+  arrive() {
+    const R = this.raft, p = this.p;
+    this.arrival = { t: 0, from: { x: R.dock.x + R.ox * 7, z: R.dock.z + R.oz * 7 } };
+    p.angle = Math.atan2(-R.ox, -R.oz);   // looking at the land
+    this.placeArrival(0);
+  }
+  placeArrival(dt) {
+    const A = this.arrival, R = this.raft, p = this.p, fx = this.fx; A.t += dt;
+    const SAIL = 2.4, HOP = 0.5, k = Math.min(1, A.t / SAIL), e = 1 - (1 - k) ** 3;
+    const rx = A.from.x + (R.dock.x - A.from.x) * e, rz = A.from.z + (R.dock.z - A.from.z) * e;
+    R.m.position.x = rx; R.m.position.z = rz;
+    if (k < 1) {
+      p.x = rx; p.z = rz; this.raeY = SEA_Y + 0.2 + R.m.position.y - (SEA_Y + 0.12);
+      A.wake = (A.wake || 0) - dt; if (A.wake <= 0 && k < 0.9) { A.wake = 0.18; fx.ring(rx + R.ox * 0.9, rz + R.oz * 0.9, 0.8, 0xffffff, 0.7, SEA_Y + 0.02); }
+      if (k > 0.97 && !A.bump) { A.bump = true; fx.sfx.block(); fx.puff(R.dock.x - R.ox * 0.8, 0, R.dock.z - R.oz * 0.8, 8, [0xffffff, 0xd9c08f], 2, 0.07); }
+    } else {   // the hop ashore
+      const h = Math.min(1, (A.t - SAIL) / HOP);
+      p.x = R.dock.x + (R.land.x - R.dock.x) * h; p.z = R.dock.z + (R.land.z - R.dock.z) * h;
+      this.raeY = (SEA_Y + 0.07) * (1 - h) + Math.sin(h * Math.PI) * 0.9;
+      if (!A.hopped) { A.hopped = true; fx.sfx.door(); this.rae.kick(4); }
+      if (h >= 1) { this.raeY = 0; this.arrival = null; this.settle = 1.5; fx.puff(p.x, 0.1, p.z, 10, [0xffffff, 0xd9c08f], 2, 0.07); fx.sfx.pickup(); }
+    }
+    for (const c of this.carriers) { c.x = p.x; c.z = p.z; }
+    p.vx = p.vz = 0; p.moveSpeed = 0;
+  }
+
   // ------------------------------------------------------------ rabbit rooms
   // A rabbit in a cage in the middle of the room. Touch the cage and the doors shut: waves of frogs come,
   // and once the last is beaten the cage falls open and the rabbit floats home on balloons.
@@ -792,6 +828,8 @@ export class Game {
     this.steamCd -= dt; this.clock += dt; this.hintT = (this.hintT || 0) - dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
+    if (this.raft) { const m = this.raft.m; m.position.y = SEA_Y + 0.12 + Math.sin(this.clock * 2.2) * 0.03; m.rotation.z = Math.sin(this.clock * 1.7) * 0.03; if (this.built.group.userData.sea) this.built.group.userData.sea.offset.y += dt * 0.02; }
+    if (this.arrival) { this.placeArrival(dt); this.syncPlayer(dt); fx.update(dt); this.hud.hearts(this.p.hp, this.S.maxHp); return; }
     if (this.ship && this.ship.sailing) { this.sailAway(dt); this.updateShip(dt); this.syncPlayer(dt); fx.update(dt); return; }
     this.updatePlayer(dt);
     this.updateIce(dt);
@@ -1242,7 +1280,7 @@ export class Game {
     const { p, S, rae } = this;
     const sink = this.swimming ? -0.2 : 0, jit = S.espresso ? 0.035 : 0;   // low in the water; far too much coffee
     this.carriers.forEach(c => {
-      const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink : 0;
+      const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink + (this.arrival ? this.raeY : 0) : 0;
       const jx = jit * (Math.random() - 0.5), jz = jit * (Math.random() - 0.5);
       r.group.position.set(c.x + jx, y, c.z + jz); r.group.rotation.y = p.angle + c.angOff;
       r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: !this.ship });

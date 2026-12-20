@@ -14,9 +14,11 @@ export function generateFloor(floorNum, VW, VH, opts = {}) {
   const mk = (gx, gy, type) => { const r = { gx, gy, type, doors: {}, cleared: type !== 'normal' && type !== 'boss', seen: false, visited: false, blocks: [], ponds: [], pedestals: [], pickups: [], W: VW, H: VH }; rooms.set(key(gx, gy), r); return r; };
   const neighbours = (x, y) => Object.values(DIRS).filter(([dx, dy]) => rooms.has(key(x + dx, y + dy))).length;
   // a free cell next to exactly one room
-  const spots = () => { const out = []; for (const r of rooms.values()) for (const [dx, dy] of Object.values(DIRS)) { const x = r.gx + dx, y = r.gy + dy; if (!rooms.has(key(x, y)) && neighbours(x, y) === 1) out.push([x, y, r]); } return out; };
+  // (opts.shore: the start room's side that's open sea, where Rae lands on floor 1; nothing goes there)
+  const sea = opts.shore ? key(...DIRS[opts.shore]) : null;
+  const spots = () => { const out = []; for (const r of rooms.values()) for (const [dx, dy] of Object.values(DIRS)) { const x = r.gx + dx, y = r.gy + dy; if (!rooms.has(key(x, y)) && key(x, y) !== sea && neighbours(x, y) === 1) out.push([x, y, r]); } return out; };
 
-  const start = mk(0, 0, 'start');
+  const start = mk(0, 0, 'start'); start.shore = opts.shore;
   const want = Math.min(11, 5 + floorNum * 2 + rnd(2));
   while (rooms.size < want) { const s = spots(); if (!s.length) break; const [x, y] = pick(s); mk(x, y, 'normal'); }
 

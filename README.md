@@ -265,11 +265,13 @@ every file a new address so phones don't keep using old copies (the version show
   a plank deck with a rail, its leafy top for sails at the back, and the ship's wheel at the point. Rae has no
   sword on board. The counter shows carrots and rabbits saved, and the rabbits you've saved (the latest 16) hop
   about on deck. Walk to the wheel to set sail: the ship speeds off down the pond and out of sight, leaving a
-  wake, and the run begins; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
+  wake, and the run begins with Rae drifting in on a little log raft: one side of the first room (any of the
+  four) is open sea with a sandy beach, the camera follows the raft in, it bumps the shore and she hops off.
+  The raft stays tied up there; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
   jobs for the rabbits, come later.)
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
 `chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget carrots, unlocks and rabbits), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
-`&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor).
+`&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e).

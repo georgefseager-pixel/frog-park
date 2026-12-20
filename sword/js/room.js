@@ -52,6 +52,7 @@ export function buildRoom(room, W, H, floorNum) {
   const doorColor = o => o.type === 'boss' ? 0xe5484d : o.type === 'item' ? 0xffd23f : o.type === 'rabbit' ? 0xff8fc7 : 0x9a6b4b;
   // each wall: one piece, or two pieces with a gap for the door
   const wall = (d, horizontal, fixed, len, h) => {
+    if (d === room.shore) return;   // the sea: no wall
     const other = room.doors[d];
     const piece = (from, to) => { const l = to - from, c = (from + to) / 2; if (horizontal) box(l, h, WALL_T, th.wall, c, h / 2, fixed); else box(WALL_T, h, l, th.wall, fixed, h / 2, c); };
     const half = len / 2 + WALL_T;
@@ -67,6 +68,7 @@ export function buildRoom(room, W, H, floorNum) {
   const hedge = (x0, z0, x1, z1, y) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.75); for (let i = 0; i <= n; i++) { const k = i / n, m = new THREE.Mesh(bushG, bushM), r = 0.36 + ((i * 7) % 5) * 0.03; m.scale.set(r, r * 0.8, r); m.position.set(x0 + (x1 - x0) * k, y, z0 + (z1 - z0) * k); m.castShadow = true; g.add(m); } };
   const ex = W / 2 + WALL_T / 2, ez = H / 2 + WALL_T / 2;
   for (const [d, x0, z0, x1, z1, y] of [['n', -ex, -ez, ex, -ez, WALL_H], ['w', -ex, -ez, -ex, ez, WALL_H], ['e', ex, -ez, ex, ez, WALL_H]]) {
+    if (d === room.shore) continue;
     if (room.doors[d]) { const hz = d === 'n'; hedge(x0, z0, hz ? -DOOR_W / 2 - 0.3 : x1, hz ? z1 : -DOOR_W / 2 - 0.3, y); hedge(hz ? DOOR_W / 2 + 0.3 : x0, hz ? z0 : DOOR_W / 2 + 0.3, x1, z1, y); }
     else hedge(x0, z0, x1, z1, y);
   }
@@ -76,6 +78,7 @@ export function buildRoom(room, W, H, floorNum) {
   wall('e', false, W / 2 + WALL_T / 2, H, WALL_H);
 
   decorate(g, room, W, H, th);
+  if (room.shore) seaside(g, room.shore, W, H, th);
   room.blocks.forEach((b, i) => {
     const m = box(0.92, 0.7, 0.92, th.blocks[(i * 7 + room.gx * 3 + room.gy * 5 + 40) % th.blocks.length], b.x, 0.35, b.z);
     m.rotation.y = ((i * 37) % 7 - 3) * 0.02;
@@ -145,6 +148,39 @@ function decorate(g, room, W, H, th) {
       const mid = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), M(0xffd23f)); mid.position.set(x, 0.04, z); g.add(mid);
     }
   }
+}
+
+// The start of a run: one side of the first room is open sea, with a sandy beach (see makeRaft)
+export const SEA_Y = -0.25;
+function seaside(g, dir, W, H, th) {
+  const s = new THREE.Group(); s.rotation.y = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[dir]; g.add(s);   // made facing north (the sea at -z), then turned
+  const e = dir === 'n' || dir === 's' ? H / 2 : W / 2, L = dir === 'n' || dir === 's' ? W : H;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = th.water; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 3; x.lineCap = 'round';
+  const r = seeded(9); for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(r() * 128, r() * 128, 6 + r() * 8, 3.6, 5.8); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 8);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.3 }));
+  water.position.set(0, SEA_Y, -e - WALL_T - 20); water.receiveShadow = true; s.add(water); g.userData.sea = t;
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(L + WALL_T * 2, WALL_T + 0.7).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: th.bank, roughness: 1 }));
+  sand.position.set(0, 0.004, -e - WALL_T / 2 + 0.35); sand.receiveShadow = true; s.add(sand);
+  const bank = new THREE.Mesh(new THREE.BoxGeometry(L + WALL_T * 2, -SEA_Y + 0.02, 0.12), new THREE.MeshStandardMaterial({ color: 0xc9a46e, roughness: 1 }));
+  bank.position.set(0, SEA_Y / 2, -e - WALL_T); s.add(bank);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(L + WALL_T * 2, 0.16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+  foam.position.set(0, SEA_Y + 0.01, -e - WALL_T - 0.12); s.add(foam);
+  for (let i = 0; i < 5; i++) {   // shells and pebbles on the sand
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + r() * 0.04, 8, 6), new THREE.MeshStandardMaterial({ color: [0xffffff, 0xffc2cf, 0xd9d2c4][i % 3] }));
+    m.scale.y = 0.5; m.position.set((r() - 0.5) * (L - 1), 0.02, -e - WALL_T / 2 + r() * 0.6); s.add(m);
+  }
+}
+// The raft Rae arrives on: a few logs lashed together, with a little flag
+export function makeRaft() {
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xa8714f, roughness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: 0x7a4a30, roughness: 0.9 });
+  for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.45 - (i % 2) * 0.1, 10).rotateZ(Math.PI / 2), wood); l.position.set(0, -0.1, (i - 2) * 0.28); l.castShadow = true; l.receiveShadow = true; g.add(l);
+    for (const sx of [-1, 1]) { const end = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), new THREE.MeshStandardMaterial({ color: 0xe8c48f })); end.rotation.y = sx * Math.PI / 2; end.position.set(sx * (0.725 - (i % 2) * 0.05 + 0.002), -0.1, (i - 2) * 0.28); g.add(end); } }
+  for (const x of [-0.45, 0.45]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 1.5), dark); b.position.set(x, 0.05, 0); g.add(b); }
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), dark); pole.position.set(0.55, 0.5, -0.55); g.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.26), new THREE.MeshStandardMaterial({ color: 0xff7fb0, side: THREE.DoubleSide })); flag.position.set(0.76, 0.86, -0.55); g.add(flag);
+  return g;
 }
 
 export function makePedestal(id) {
