@@ -138,6 +138,8 @@ export function createFx(scene) {
     block() { tone(1200, 1500, 0.06, 'triangle', 0.07); },
     boss() { tone(110, 55, 0.8, 'sawtooth', 0.12); },
     fall() { tone(500, 80, 0.5, 'sine', 0.14); },
+    creak() { tone(140 + Math.random() * 60, 90, 0.12, 'sawtooth', 0.04); },
+    splash() { tone(700, 90, 0.35, 'sine', 0.16); tone(1500, 300, 0.18, 'triangle', 0.06, 0.04); tone(400, 120, 0.3, 'sine', 0.08, 0.12); },
   };
   return fx;
 }

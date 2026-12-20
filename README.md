@@ -222,8 +222,11 @@ every file a new address so phones don't keep using old copies (the version show
   them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
 - The game comes in chapters of three floors. **Chapter 1** (floors 1–3) is the pond. **Chapter 2,
   The Frozen Pond** (floors 4 on), is snowy, with fairy lights round the walls. Ponds are frozen: ice is
-  slippy (Rae slides), it cracks while she stands on it and breaks into open water for a few seconds
-  before freezing again, and bosses' stomps crack it too. Its frogs: Snowball, Icicle, Skater, Snow Frog,
+  slippy (Rae slides), and it cracks under her: fast if she stands still (about a second and a half),
+  slowly if she keeps moving, and cracks heal when no one's on them. Ice about to go shudders, creaks and
+  shows dark water through it. If it breaks under her she falls in (half a heart), then scrambles out onto
+  the nearest safe ground (dry land if there's some nearby). The hole is open water for a few seconds before
+  freezing again. Bosses' stomps crack it too. With the Mermaid Tail she just swims. Its frogs: Snowball, Icicle, Skater, Snow Frog,
   Mitten frogs (in pairs, on a string), Puffer (blows Rae about, from floor 5) and little Flakes.
   Its bosses: Chriggle, Glitter and Peppermint (moved here from chapter 1), and three new ones with their
   own models: **Moss**, a big goblin (smashes, throws rocks, charges and knocks icicles down), **Snow**,
