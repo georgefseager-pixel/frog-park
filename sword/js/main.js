@@ -45,8 +45,13 @@ async function start() {
   const zoom = +new URLSearchParams(location.search).get('zoom') || 0;   // for looking at Rae up close
   let camDist = 30;
   const corners = [];
+  // The screen's shape decides the shape of the rooms (upright 7 x 9, sideways 11 x 7). Turning the phone
+  // mid-floor keeps the rooms already made, so the camera frames the shape the floor was made for (the
+  // whole room still shows, with more around it) and the next floor is made for the new shape.
+  const screenShape = () => innerHeight > innerWidth ? [7, 9] : [11, 7];
+  let game = null, fitted = '';
   const dims = () => {
-    const portrait = innerHeight > innerWidth; W = portrait ? 7 : 11; H = portrait ? 9 : 7;
+    [W, H] = (game && game.shape) || screenShape(); fitted = W + 'x' + H;
     corners.length = 0;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(sx * (W / 2 + 0.8), sz < 0 ? 0.8 : 0, sz * (H / 2 + 0.8)));
   };
@@ -70,7 +75,8 @@ async function start() {
     if (zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); return; }
     camera.setViewOffset(w, h, cx - (rect.l + rect.r) / 2, cy - (tall ? rect.t + (b.y1 - b.y0) * h / 4 : (rect.t + rect.b) / 2), w, h);
   }
-  fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
+  const resized = () => { if (game) [game.VW, game.VH] = screenShape(); fit(); };
+  fit(); addEventListener('resize', resized); addEventListener('orientationchange', () => setTimeout(resized, 300));
 
   let viewCam = camera;   // the camera the last frame was drawn with (the ship's close-up, the boss intro)
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -87,8 +93,7 @@ async function start() {
   $('loading').textContent = 'Painting the icons…';
   await Promise.race([icons, new Promise(ok => setTimeout(ok, 15000))]);   // (on a very slow connection, don't wait forever)
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
-  const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
-  addEventListener('resize', () => { game.VW = W; game.VH = H; });   // (the next floor, or the ship, is made for the new shape)
+  game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
   window.G = game;
 
   const q = new URLSearchParams(location.search);
@@ -208,6 +213,7 @@ async function start() {
     playMusic(tune());
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // never backwards (the first frame can be stamped early)
     if (!paused && !hud.open && !settingsOpen) { input.poll(); game.update(dt); hud.tick(dt); }
+    if (game.shape && game.shape.join('x') !== fitted) fit();   // (a new floor, made for a turned screen)
     const s = fx.shake * fx.shake * 0.35;
     if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room
       const free = game.arrival ? 3.2 : 0;   // arriving by raft: the camera follows it in from the sea

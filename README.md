@@ -229,8 +229,10 @@ every file a new address so phones don't keep using old copies (the version show
   had left icons missing for the first half-minute or more. If the sheet can't be fetched, each icon falls
   back to its own file. The title logo and the menu picture are fetched during loading too. Icons are
   versioned by what's in them (`ART_VERSION`), so a code-only update doesn't make phones download them again.
-- **Sideways too.** The game plays upright or sideways (turn the phone at any time). Sideways, rooms are
-  wider than they are tall (11 by 7 instead of 7 by 9; the next floor is made for the new shape), the menu
+- **Sideways too.** The game plays upright or sideways (turn the phone at any time; the Home Screen app isn't
+  locked upright). Sideways, rooms are wider than they are tall (11 by 7 instead of 7 by 9). Turning the phone
+  mid-floor keeps the floor's rooms and the camera frames the whole room in the new shape of screen; the next
+  floor (or the ship, next time) is made for the new shape. The menu
   lays the save slots out beside the title, and the tall story pictures are shown whole with a soft,
   blurred copy filling the sides.
 - **Falling through the ice** always costs half a heart, even straight after a hit or with a shield.

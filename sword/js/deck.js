@@ -32,6 +32,7 @@ export const deck = {
     this.p = this.freshRae(); this.tally = { rooms: 0, floors: 0 }; this.god = !!opts.god;
     this.recompute(true); this.p.hp = this.S.maxHp;
     this.hud.mode('ship'); this.hud.carrots(save.carrots); this.shipPill();
+    this.shape = [this.VW, this.VH];
     const room = { type: 'ship', gx: 0, gy: 0, W: Math.max(this.VW, 10.4), H: this.VH + 13, doors: {}, cleared: true, seen: true, visited: true, blocks: [], ponds: [], pedestals: [], pickups: [] };
     this.floor = { rooms: new Map([['0,0', room]]), start: room, boss: room };
     this.state = 'play'; this.trans = null;
