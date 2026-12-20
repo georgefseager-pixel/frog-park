@@ -43,7 +43,7 @@ const loader = new THREE.TextureLoader();
 // the little pictures cut from the icon sheets (see art/make_art.py)
 export function iconTexture(id) {
   if (texCache[id]) return texCache[id];
-  const t = loader.load(`ui/${id}.png?v=${window.GAME_VERSION || ''}`); t.colorSpace = THREE.SRGBColorSpace;
+  const t = loader.load(`ui/${id}.png?v=${window.ART_VERSION || window.GAME_VERSION || ''}`); t.colorSpace = THREE.SRGBColorSpace;
   return texCache[id] = t;
 }
 function arrowTexture() {

@@ -3,12 +3,20 @@ import { ITEM, ITEMS, SYNERGIES } from './items.js';
 import { save, slotInfo, deleteSlot, SLOTS } from './save.js';
 
 const $ = id => document.getElementById(id);
-const V = window.GAME_VERSION || '';
+const V = window.ART_VERSION || window.GAME_VERSION || '';   // (icons: versioned by what's in them, tools/stamp.py)
 // every icon is a little picture in ui/ (cut from the icon sheets made by art/make_art.py)
 export const iconUrl = id => `ui/${id}.png?v=${V}`;
 export const icon = (id, cls = 'ic') => `<img class="${cls}" src="${iconUrl(id)}" alt="">`;
 const pics = {};
 const pic = id => pics[id] || (pics[id] = Object.assign(new Image(), { src: iconUrl(id) }));
+
+// Fetch every icon early (quietly, a few at a time, once the game is up), so none is still loading the
+// first time it's shown: in a banner, a shop, or over an item on its pedestal.
+export function preloadIcons() {
+  const list = (window.ICONS || []).slice();
+  const next = () => { const id = list.shift(); if (!id) return; const im = pic(id); if (im.complete) next(); else { im.onload = im.onerror = next; } };
+  for (let i = 0; i < 6; i++) next();
+}
 
 export function createHud() {
   const hud = {};
@@ -98,6 +106,8 @@ export function createHud() {
   hud.banner = (title, sub, secs = 2.5, special = false, ic = null) => { queue.push({ title, sub, secs, special, ic }); };
   hud.tick = dt => {
     showing -= dt;
+    // (a banner waits a moment for its picture, so it never pops up with a blank space)
+    if (showing <= 0 && queue.length && queue[0].ic && !pic(queue[0].ic).complete && (queue[0].wait = (queue[0].wait || 0) + dt) < 0.5) return;
     if (showing <= 0 && queue.length) {
       const b = queue.shift(), el = $('banner');
       el.innerHTML = (b.ic ? icon(b.ic, 'bic') : '') + `<div><b>${b.title}</b><span>${b.sub || ''}</span></div>`;
