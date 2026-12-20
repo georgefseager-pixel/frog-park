@@ -488,7 +488,7 @@ const UI = {
     $('overTitle').textContent = win ? 'You survived!' : 'You died';
     $('overStats').innerHTML = `${G.stage.icon} ${G.stage.name} · Survived <b>${fmtTime(G.time)}</b> · Level <b>${G.level}</b> · <b>${G.kills}</b> kills` +
       (G.grumpy ? ' · 😤 Grumpy' : '') + (best ? '<br><b>New best!</b>' : '');
-    $('againBtn').textContent = G.random ? '🎲 Roll again' : 'Play again';
+    $('againBtn').textContent = G.random ? '🎲 Play again' : 'Play again';
     $('overEarn').innerHTML = `+${buttons} ${btnIcon()} shiny buttons` + (bonus ? ` <small>(incl. ${bonus} for surviving)</small>` : '') +
       (G.run.tokens ? `<br><b class="token">+${G.run.tokens} 🎲 Random Token</b> <small>(you have ${fmtN(Save.d.tokens)})</small>` : '') +
       `<br><small>You have ${fmtN(Save.d.buttons)} to spend in the Sewing Box</small>`;
@@ -707,22 +707,11 @@ const UI = {
       }]]);
   },
 
-  // ---------- Randomiser (js/random.js): roll a run, show what came up, then go ----------
+  // ---------- Randomiser (js/random.js): straight into a run. No peeking at what came up, and no rerolls. ----------
   randomiser() {
-    const r = Randomiser.roll(), k = r.outfit, S = r.stage, W = WEAPONS[r.kit.weapon];
-    const hero = CHARACTERS[k.char], who = k.name === hero.name ? k.name : `${k.name} <small>(${hero.name})</small>`;
-    const toys = r.pool.map(id => `<span title="${WEAPONS[id].name}">${iconHTML(WEAPONS[id], 'inl')}</span>`).join(' ');
-    const from = S.from.map(id => STAGES[id].icon).join(' ');
-    Sfx.twinkle();
-    this.popup(`<h3 class="popTitle">🎲 Randomiser 🎲</h3>` +
-      `<div class="rndHero" style="background-image:url(${k.src})"></div><p class="rndWho">${who}</p>` +
-      `<div class="rndList"><div><span>Stage</span><b>${r.base.icon} ${r.base.name}</b></div>` +
-      `<div><span>Starting toy</span><b>${iconHTML(W, 'inl')} ${W.name}</b></div>` +
-      `<div><span>Toy box</span><b>${toys}</b></div>` +
-      `<div><span>Baddies from</span><b>${from}</b></div>` +
-      `<div><span>Bosses</span><b>${S.bosses.map(() => '❓').join(' ')}</b></div></div>` +
-      `<p class="popText"><small>Survive all 15 minutes to win a 🎲 Random Token.${Save.d.tokens ? ` You have ${fmtN(Save.d.tokens)}.` : ''}</small></p>`,
-      [["Let's go!", 'big', () => { Sfx.init(); Game.start(r.kit, null, r); }], ['🎲 Roll again', 'small', () => this.randomiser()], ['Back', 'small', null]]);
+    const r = Randomiser.roll();
+    Sfx.pick(); Game.start(r.kit, null, r);
+    UI.banner('🎲 Randomiser! Good luck...');
   },
 
   // ---------- What's new: shown once to players who'd already played before an update (Save.d.news) ----------

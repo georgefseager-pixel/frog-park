@@ -167,11 +167,10 @@ from things you've already unlocked (`js/random.js`):
   found, it always has at least two bunny toys and two frog toys; Rosie's and George's own toys can turn up once
   they're found.
 
-Before the run, a pop-up shows what came up (the outfit, stage, starting toy, toy box and which stages the baddies
-are from; the bosses are a surprise), with **Let's go!**, **Roll again** and **Back**. Randomiser runs are saved
+Tapping it starts the run straight away: there's no peeking at what came up and no rerolling. Randomiser runs are saved
 under their own stage (`random`), so they count towards things like runs, kills, bosses beaten and "survive with
 any bunny", but never towards a particular stage's goals. **Surviving all 15 minutes earns a 🎲 Random Token**
-(`Save.d.tokens`, shown on the home screen, the results screen and in the stats). They don't do anything yet.
+(`Save.d.tokens`, shown on the home screen, the results screen and in the stats; "Play again" after a Randomiser run rolls a brand new one). They don't do anything yet.
 
 Players who'd played before this update get a one-time "✨ New: Randomiser!" pop-up when they open the game
 (`UI.news`, `news` in the save).
