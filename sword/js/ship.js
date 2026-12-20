@@ -1,6 +1,7 @@
 // The Carrot: Rae's ship, where she waits between runs, out on the pond. A big carrot hull with a deck of
 // planks, a rail round the edge, its leafy top for sails at the back, and the ship's wheel at the point
-// (walk to it to set sail on a new run: the ship sails off down the pond). The rabbits she has saved hop about on deck.
+// (walk to it to set sail on a new run: the ship sails off down the pond). The rabbits she has saved hop
+// about on deck, and there's room for the buildings they put up (deck.js).
 import * as THREE from 'three';
 import { iconTexture } from './room.js';
 
@@ -13,7 +14,7 @@ export function deckShape(z0, z1, half) {
     const t = (z - z0) / (z1 - z0);
     if (t < 0 || t > 1) return 0;
     if (t < 0.14) return half * Math.sqrt(1 - ((0.14 - t) / 0.14) ** 2);
-    return half * (1 - 0.85 * ((t - 0.14) / 0.86) ** 1.25);
+    return half * (1 - 0.85 * ((t - 0.14) / 0.86) ** 2);
   };
 }
 
@@ -40,7 +41,7 @@ function waterTexture() {
 
 export function buildShip(room, W, H) {
   const root = new THREE.Group(), g = new THREE.Group(); root.add(g);   // g: the ship itself (it sails off); root: the ship and the pond
-  const z0 = -H / 2 + 0.4, z1 = H / 2 - 0.2, half = Math.min(W / 2, 3.3), width = deckShape(z0, z1, half);
+  const z0 = -H / 2 + 0.4, z1 = H / 2 - 0.2, half = Math.min(W / 2, 4.6), width = deckShape(z0, z1, half);
   const pts = []; const N = 60;
   for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N; pts.push([width(z), z]); }
   const outline = new THREE.Shape();
@@ -50,8 +51,8 @@ export function buildShip(room, W, H) {
   const hullGeo = new THREE.ExtrudeGeometry(outline, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.16, bevelSegments: 4, curveSegments: 4 }).rotateX(Math.PI / 2);
   const hull = new THREE.Mesh(hullGeo, M(0xff8a2a, { emissive: 0xff6a00, emissiveIntensity: 0.08 })); hull.position.y = -0.12; hull.castShadow = true; hull.receiveShadow = true; g.add(hull);
   // carrot ridges round the hull
-  for (let k = 1; k < 9; k++) {
-    const z = z0 + (z1 - z0) * (0.1 + k * 0.1), w = width(z) + 0.17;
+  for (let k = 1; k < 14; k++) {
+    const z = z0 + (z1 - z0) * (0.08 + k * 0.065), w = width(z) + 0.17;
     if (w < 0.25) continue;
     const r = new THREE.Mesh(new THREE.BoxGeometry(w * 2 + 0.02, 0.05, 0.07), M(0xe0661a)); r.position.set(0, -0.45 - (k % 2) * 0.15, z); g.add(r);
   }
@@ -66,13 +67,13 @@ export function buildShip(room, W, H) {
   const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts), 160, 0.035, 6), M(0xfff1d6)); rail.castShadow = true; g.add(rail);
   // its leafy top: the sails, at the back
   const leafM = M(0x4cc35b), darkM = M(0x3a9f48);
-  [[-0.9, 2.3, -0.35, 0.5], [0, 2.9, 0, 0.55], [0.9, 2.3, 0.35, 0.5], [-0.45, 1.8, -0.15, 0.4], [0.45, 1.8, 0.15, 0.4]].forEach(([x, h, tilt, w], i) => {
+  [[-0.9, 2.3, -0.35, 0.5], [0, 2.9, 0, 0.55], [0.9, 2.3, 0.35, 0.5], [-0.45, 1.8, -0.15, 0.4], [0.45, 1.8, 0.15, 0.4]].map(([x, h, t, w]) => [x * 1.35, h * 1.3, t, w * 1.3]).forEach(([x, h, tilt, w], i) => {
     const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), i < 3 ? leafM : darkM);
     leaf.scale.set(w, h / 2, 0.12); leaf.position.set(x * 0.8, h / 2 + 0.2, z0 + 0.25 + (i < 3 ? 0 : 0.2)); leaf.rotation.z = -tilt; leaf.castShadow = true; g.add(leaf);
     const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, h * 0.9, 6), darkM); vein.position.copy(leaf.position); vein.position.z += 0.11; vein.rotation.z = -tilt; g.add(vein);
   });
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), M(0xff7fb0, { side: THREE.DoubleSide })); flag.position.set(0.35, 3.25, z0 + 0.25); g.add(flag);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), M(0xffffff)); pole.position.set(0, 3.1, z0 + 0.25); g.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), M(0xff7fb0, { side: THREE.DoubleSide })); flag.position.set(0.35, 4.1, z0 + 0.25); g.add(flag);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), M(0xffffff)); pole.position.set(0, 3.95, z0 + 0.25); g.add(pole);
   // the ship's wheel, on a little stand right up at the point
   const wheel = { x: 0, z: z1 - 1.5 };
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 10), M(0x8a5a3b)); stand.position.set(wheel.x, 0.35, wheel.z - 0.05); stand.castShadow = true; g.add(stand);

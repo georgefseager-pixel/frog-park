@@ -16,7 +16,10 @@ import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'bar': 'Bar (the juice bar on the ship)', 'trinket': 'Trinket shop (the charm stall on the ship)', 'workshop': 'Toy workshop (the toymaker\'s shed on the ship)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+
+
+BUILDINGS = ('bar', 'trinket', 'workshop')   # the ship's buildings: their own style block, one cheap Meshy call each
 
 
 def block(heading):
@@ -56,7 +59,8 @@ def multipart(fields, files):
 
 
 def concept(name, variant=''):
-    style, subject = block('## Style block'), block('### ' + SUBJECTS[name])
+    style = block('## Building style block' if name in BUILDINGS else '## Style block')
+    subject = block('### ' + SUBJECTS[name])
     prompt = style + '\n\n' + subject
     auth = {'Authorization': 'Bearer ' + openai_key()}
     # subjects drawn from photos: reference/<name>-*.png (kept out of git: see .gitignore)
@@ -90,6 +94,7 @@ SETTINGS = {'ai_model': 'latest', 'should_texture': True, 'enable_pbr': False, '
 def model(name, src=None):
     src = src or os.path.join(HERE, 'concepts', name + '.png')
     body = {**SETTINGS, 'image_url': 'data:image/png;base64,' + base64.b64encode(open(src, 'rb').read()).decode()}
+    if name in BUILDINGS: body.update(symmetry_mode='auto', target_polycount=POLYCOUNT[name])
     if name in ('rae', 'boss', 'merm', 'moss', 'mucky', 'crusty'): body['pose_mode'] = 'a-pose'   # not Snow: her wings stay spread
     auth = {'Authorization': 'Bearer ' + meshy_key()}
     task = json.loads(http(MESHY, json.dumps(body).encode(), {**auth, 'Content-Type': 'application/json'}))['result']
@@ -105,10 +110,11 @@ def model(name, src=None):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'wb').write(http(t['model_urls']['glb']))
     if t.get('thumbnail_url'): open(os.path.join(HERE, 'concepts', name + '-meshy.png'), 'wb').write(http(t['thumbnail_url']))
+    if name in BUILDINGS: shrink(out)
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000, 'bar': 6000, 'trinket': 6000, 'workshop': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -250,6 +256,42 @@ ICON_SHEETS = {
         ('pawprint', 'a soft pink rabbit paw print'),
         ('flowercrown', 'a little crown made of white daisies and pink flowers'),
     ],
+    'ship': [
+        ('boomerang', 'a chunky wooden toy boomerang painted pink with a yellow stripe'),
+        ('windup', 'a shiny golden wind-up key, the kind that winds up a clockwork toy'),
+        ('hammer', 'a squeaky toy hammer with a big red and yellow plastic head'),
+        ('kite', 'a diamond kite in pink and sky-blue patches with a curly string tail and little bows'),
+        ('marbles', 'a little drawstring bag spilling out four shiny coloured glass marbles'),
+        ('pinwheel', 'a paper pinwheel on a stick, four curled petals in pink, yellow, blue and green'),
+        ('soldier', 'a little wooden toy soldier with a red jacket and a tall black hat'),
+        ('juice', 'a tall glass of orange carrot juice with a bendy straw and a little carrot on the rim'),
+        ('fizzy', 'a glass bottle of pink fizzy pop with bubbles rising and a swirly straw'),
+        ('lemonade', 'a glass of yellow lemonade with a lemon slice on the rim and a green four-leaf clover floating in it'),
+        ('smoothie', 'a tall purple berry smoothie with whipped cream and a strawberry on top'),
+        ('compass', 'a round golden compass with a pink needle'),
+        ('goldcarrot', 'a shiny solid gold carrot with a little sparkle'),
+        ('noticeboard', 'a little wooden notice board on two legs with three paper notes pinned to it'),
+        ('blueprint', 'a rolled-up blue blueprint scroll tied with a pink ribbon'),
+        ('sprout', 'a little mound of brown soil with three leafy carrot tops poking up'),
+    ],
+    'shop': [
+        ('piggybank', 'a pink piggy bank with a gold coin going into the slot on its back'),
+        ('purse', 'a little pink coin purse with a gold clasp, a gold coin peeking out'),
+        ('horseshoe', 'a shiny golden lucky horseshoe with a little sparkle'),
+        ('coins', 'a small stack of three shiny gold coins, a bunny face stamped on the top one'),
+        ('pip', 'the head of the frog from the reference image, but lilac purple all over, smiling kindly, with a little gold bow tie under its chin'),
+        ('stall', 'a little market stall with a purple and white striped awning over a wooden counter'),
+        ('tag', 'a paper price tag on a loop of string, with a gold coin drawn on it'),
+        ('rabbitbox', 'a cardboard carry box with air holes, a white bunny\'s face and tall ears peeking out of the top'),
+        ('hearts', 'two puffy red heart cushions tied together with a pink ribbon'),
+        ('coinbag', 'a little brown sack bulging with gold coins, tied with string'),
+        ('coinjar', 'a glass jar full of shiny gold coins with a pink lid'),
+        ('receipt', 'a long curly paper shop receipt'),
+        ('scales', 'a little golden weighing scale with two pans'),
+        ('parcel', 'a parcel wrapped in brown paper and tied with string'),
+        ('lantern', 'a round paper lantern, purple with gold stripes'),
+        ('tophat', 'a small purple top hat with a gold band'),
+    ],
     'pickups': [
         ('key', 'a chunky golden key with a heart-shaped bow, lying diagonally'),
         ('padlock', 'a chunky golden padlock with a heart-shaped keyhole, shackle closed'),
@@ -289,7 +331,7 @@ ICON_SHEETS = {
 }
 
 
-SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop']}   # concept images that icons on a sheet are drawn from
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop'], 'shop': ['boss']}   # concept images that icons on a sheet are drawn from
 
 
 def gen_image(prompt, size, refs=(), background='opaque'):

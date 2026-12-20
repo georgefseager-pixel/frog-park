@@ -139,6 +139,11 @@ export function createFx(scene) {
     boss() { tone(110, 55, 0.8, 'sawtooth', 0.12); },
     fall() { tone(500, 80, 0.5, 'sine', 0.14); },
     creak() { tone(140 + Math.random() * 60, 90, 0.12, 'sawtooth', 0.04); },
+    coin() { tone(988, 988, 0.06, 'square', 0.05); tone(1319, 1319, 0.16, 'square', 0.05, 0.06); },
+    squeak() { tone(900, 1500, 0.08, 'square', 0.06); tone(1500, 800, 0.1, 'square', 0.05, 0.08); tone(140, 60, 0.2, 'sine', 0.16); },
+    whoosh() { tone(300, 900, 0.18, 'triangle', 0.05); },
+    build() { tone(200, 400, 0.15, 'sine', 0.16); [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.12, 0.15 + i * 0.07)); },
+    plop() { tone(500, 900, 0.07, 'sine', 0.1); },
     splash() { tone(700, 90, 0.35, 'sine', 0.16); tone(1500, 300, 0.18, 'triangle', 0.06, 0.04); tone(400, 120, 0.3, 'sine', 0.08, 0.12); },
   };
   return fx;

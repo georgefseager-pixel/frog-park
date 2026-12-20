@@ -23,15 +23,39 @@ export function createHud() {
   // carrots: money kept between runs
   // and keys, for this run only (locked treasure rooms, chests)
   // (on the ship: carrots and rabbits saved)
-  let carrotN = 0, keyN = 0, rabbitN = 0, mode = 'run';
+  // (and the trinket she's wearing, and on the ship the drink waiting for the next run)
+  let carrotN = 0, keyN = 0, coinN = 0, rabbitN = 0, mode = 'run', gear = [];
   const pill = pop => {
-    const el = $('carrots'); el.innerHTML = `<span>${icon('carrots')}<b>${carrotN}</b></span>` + (mode === 'ship' ? `<span>${icon('bunny')}<b>${rabbitN}</b></span>` : `<span>${icon('key')}<b>${keyN}</b></span>`); el.className = 'on' + (mode === 'ship' ? ' ship' : '');
+    const el = $('carrots'); el.innerHTML = `<span>${icon('carrots')}<b>${carrotN}</b></span>` + (mode === 'ship' ? `<span>${icon('bunny')}<b>${rabbitN}</b></span>` : `<span>${icon('key')}<b>${keyN}</b></span><span>${icon('coin')}<b>${coinN}</b></span>`)
+      + (gear.length ? `<span class="gear">${gear.map(g => icon(g)).join('')}</span>` : ''); el.className = 'on' + (mode === 'ship' ? ' ship' : '');
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   };
   hud.carrots = (n, pop) => { carrotN = n; pill(pop); };
   hud.keys = (n, pop) => { keyN = n; pill(pop); };
+  hud.coins = (n, pop) => { coinN = n; pill(pop); };   // coins: spent in Pip's shop, this run only
   hud.rabbits = (n, pop) => { rabbitN = n; pill(pop); };
   hud.mode = m => { mode = m; pill(); };
+  hud.gear = (trinket, drink) => { gear = [trinket, mode === 'ship' ? drink : null].filter(Boolean); pill(); };
+
+  // A shop or the Notice Board: a list of rows (icon, name, what it does, a tag, a button with a price).
+  // build() makes the list; it's made again after every button press. The game waits while it's open.
+  hud.open = false;
+  hud.panel = build => {
+    const draw = () => {
+      const P = build();
+      $('shophead').innerHTML = icon(P.icon, 'big') + `<div><h1>${P.title}</h1><p>${P.sub || ''}</p></div>`;
+      $('shopbody').innerHTML = P.rows.map((r, i) => `<div class="row${r.dim ? ' dim' : ''}"><em>${icon(r.icon)}</em><div><b>${r.name}</b>${r.tag ? ` <i>${r.tag}</i>` : ''}<br>${r.desc}</div>`
+        + (r.btn ? `<button data-i="${i}" ${r.btn.disabled ? 'disabled' : ''}>${r.btn.label}${r.btn.price !== undefined ? `<span>${icon('carrots')}${r.btn.price}</span>` : ''}</button>` : '') + '</div>').join('')
+        + (P.foot ? `<p class="foot">${P.foot}</p>` : '');
+      $('shopcarrots').innerHTML = `${icon('carrots')}<b>${save.carrots}</b>`;
+      $('shopbody').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const r = P.rows[+b.dataset.i]; if (r.btn && !r.btn.disabled) { r.btn.on(); draw(); } }));
+    };
+    draw(); hud.open = true; $('shop').style.display = 'flex';
+  };
+  hud.closePanel = () => { hud.open = false; $('shop').style.display = 'none'; };
+  $('closeshop').addEventListener('click', () => hud.closePanel());
+  $('shop').addEventListener('click', e => { if (e.target.id === 'shop') hud.closePanel(); });
+  addEventListener('keydown', e => { if (hud.open && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); hud.closePanel(); } });
   // on the title screen: carrots, and how many boss items have turned up so far
   hud.title = () => {
     const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
@@ -81,10 +105,10 @@ export function createHud() {
       box(x, y, cw, ch, 4);
       g.fillStyle = r === cur ? '#ff8db0' : r.visited ? '#f3e3c3' : '#b8d9a6'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#5a3a2e'; g.stroke();
-      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : r.type === 'rabbit' ? (r.freed ? 'cage-open' : 'cage') : null;
+      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : r.type === 'shop' ? (r.locked ? 'padlock' : 'stall') : r.type === 'rabbit' ? (r.freed ? 'cage-open' : 'cage') : null;
       if (ic && pic(ic).complete && pic(ic).naturalWidth) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
     }
-    for (const k of ['boss', 'chest', 'padlock', 'cage', 'cage-open', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
+    for (const k of ['boss', 'chest', 'padlock', 'cage', 'cage-open', 'stall', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
   };
 
   hud.showItems = () => {

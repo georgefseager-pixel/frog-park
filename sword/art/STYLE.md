@@ -128,6 +128,32 @@ the pink and black bits stay as they are.
 > shine, chubby front paws held together in front of its tummy, big round feet. Plain pure white all
 > over (no markings, no clothes), so it can be recoloured. Sweet and hopeful looking.
 
+## Building style block (instead of the style block, for the ship's buildings)
+
+> Stylised 3D building for a cute top-down video game: a small toy-like structure that stands on the
+> deck of a ship. Chunky, rounded, soft shapes, slightly squashed proportions, like a soft vinyl
+> designer-toy playset. Smooth matte surfaces painted in large flat areas with a gentle soft gradient,
+> no realistic texture, no tiny detail. Pastel-bright palette with a few strong accent colours. Simple,
+> readable silhouette that still reads when it is small on a phone screen and seen from above. Soft even
+> studio lighting, no dramatic shadows. One single building, whole, centred, standing on a small flat
+> square wooden base, three-quarter front view from slightly above, plain flat light grey background,
+> nothing else in the picture, no people, no animals, no text, no letters, no numbers, no logo.
+
+### Bar (the juice bar on the ship)
+> A tiny beach-hut juice bar: a rounded wooden counter across the front, a pink and cream striped awning
+> roof on two chunky posts, a big orange carrot-juice jug and a few chunky cups on the counter, two round
+> stools in front of it, a big cut lemon and a strawberry shape stuck on the top of the awning.
+
+### Trinket shop (the charm stall on the ship)
+> A small charm stall: a rounded purple wooden kiosk with gold trim, a pointy purple and gold striped tent
+> roof with a little gold star on its tip, a glass display counter across the front with tiny shiny
+> trinkets inside (a dice, a gold coin, a key), a velvet curtain at the back.
+
+### Toy workshop (the toymaker's shed on the ship)
+> A small toymaker's shed: chunky cream wooden walls, a rounded sky-blue roof with a big golden wind-up
+> key sticking out of the top, a wide open front with a workbench inside holding little toys (a tin
+> soldier, a pinwheel), a round window on the side, a few colourful wooden toy blocks stacked beside it.
+
 ## Flesh texture (what you see inside a frog cut in half)
 Not a model: a square seamless texture made straight with `gpt-image-2`.
 
@@ -167,6 +193,7 @@ drawn shape whose middle is in its cell. `make_art.py recut` does the cutting ag
 - Image-to-3D, latest model, textured, no PBR maps (flat, matte look), symmetry on.
 - Triangle mesh around 20k faces: plenty for a phone, keeps the soft round shapes.
 - Rae and the boss frog: A-pose. Other frogs: as designed.
+- Ship buildings: symmetry auto, and straight to their small triangle count (no separate remesh).
 
 The prompts, settings and the outputs live next to this file: `make_art.py` makes everything again
 (it needs the OpenAI and Meshy services connected), concept images go in `art/concepts/`, models in `models/`.

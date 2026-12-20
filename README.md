@@ -270,11 +270,37 @@ every file a new address so phones don't keep using old copies (the version show
   about on deck. Walk to the wheel to set sail: the ship speeds off down the pond and out of sight, leaving a
   wake, and the run begins with Rae drifting in on a little log raft: one side of the first room (any of the
   four) is open sea with a sandy beach, the camera follows the raft in, it bumps the shore and she hops off.
-  The raft stays tied up there; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
-  jobs for the rabbits, come later.)
+  The raft stays tied up there; when a run ends, "Back to the ship" brings you home.
+- **Building on the ship.** The deck has plots for buildings (`sword/js/deck.js`, `sword/js/shipyard.js`),
+  staggered left and right down the ship. Each one's blueprint turns up on the Notice Board (there from the
+  start) once you've reached a goal: save a rabbit (Juice Bar, 2 rabbits), collect 30 carrots in all (Carrot
+  Patch, 2), beat a boss (Trinket Shop, 3), reach floor 4 (Toy Workshop, 4). Stand on its plot and your free
+  rabbits hop over one by one and vanish into it; with the last one in, the building pops up and they come
+  out to work there (they're staff, not spent: the counter shows free / saved). Step up to a counter to shop:
+  - **Juice Bar**: one drink, for your next run only: Carrot Juice (+1 heart), Berry Smoothie (faster,
+    stronger), Lucky Lemonade (luck), Hot Cocoa (ice never cracks under you), Fizzy Pop (start with an item).
+  - **Trinket Shop**: trinkets are yours to keep, one worn at a time on every run: Reroll Die (once a run a
+    die sits by an item: step on it to swap the item), Spare Keys (start with 2), Compass (special rooms on
+    the map), Magnet (pickups drift to you), Golden Carrot (twice the carrot drops), Lucky Horseshoe (first
+    chest each floor needs no key), Coin Purse (start with 5 coins).
+  - **Toy Workshop**: eight new items, made once for carrots, that then turn up in runs: Boomerang,
+    Wind-up Key, Squeaky Hammer, Kite, Snow Globe, Bag of Marbles, Pinwheel, Toy Soldier (synergies:
+    Blizzard, Storm Kite, Toy Parade).
+  - **Carrot Patch**: grows 3 carrots for every run (up to 9); walk through it to pick them.
+  The Juice Bar, Trinket Shop and Toy Workshop are Meshy models (`models/bar.glb`, `trinket.glb`,
+  `workshop.glb`, one generation each, with their own building style block in `art/STYLE.md`); the board,
+  patch and plots are made in code. Icons: the `ship` and `shop` sheets.
+- **Coins and Pip's shop.** Coins drop in runs (from frogs, cleared rooms, chests and bosses) and are spent
+  the same run; they're not kept. Chests now throw out carrots, coins and hearts, and keys only now and then.
+  About one floor in three has a shop room (purple door, sometimes locked) run by Pip, a friendly purple
+  frog (the boss frog model in a purple skin with a gold tie). He stands behind three things for sale,
+  watches Rae, shows off his wares and cheers when she buys: an item, a bundle (keys, carrots for the ship,
+  hearts), or now and then a caged rabbit to set free. New item: Piggy Bank (twice the coins, and the more
+  coins you hold the harder you hit).
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
 `chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
-`&unlock=all` (unlock every boss item), `&wipe` (forget carrots, unlocks and rabbits), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
-`&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e).
+`&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
+`&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
+`&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale).
