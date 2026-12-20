@@ -203,8 +203,10 @@ every file a new address so phones don't keep using old copies (the version show
 - Art: Rae and three frog models made with Meshy from concept images made with OpenAI, all from the
   prompts in `sword/art/STYLE.md` (run `sword/art/make_art.py` to make them again). The normal frog
   enemies are two of those models recoloured and dressed up in code (`sword/js/frogs.js`), plus tadpoles.
-- Icons and the title logo are OpenAI art too, drawn sixteen icons to a picture and cut apart by
+- Icons and the title logo are OpenAI art too, drawn sixteen icons to a picture on plain white and cut apart by
   `make_art.py icons` into `sword/ui/` (Rae faces for health, every item, the map and boss bar icons).
+  The white is keyed out in code; `make_art.py recut` keys and cuts the saved pictures again without
+  drawing them again.
   The HUD, menus and boss bar are styled to match them (cream cards, dark cocoa outlines, candy pink).
 - Bosses are a real gang of stuffed frogs. They all use one model (made from a photo of one of them), rigged in
   code (`sword/js/bossfrog.js`) and painted in code with each frog's pattern and clothes (`sword/js/skins.js`):
@@ -218,8 +220,20 @@ every file a new address so phones don't keep using old copies (the version show
 - Rooms are a screen big or bigger (the camera follows Rae), with ponds instead of blocks: Rae can't
   cross them, but frogs swim through and shots fly over, so there's nowhere to hide. Pond Lurkers live in
   them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
+- The game comes in chapters of three floors. **Chapter 1** (floors 1–3) is the pond. **Chapter 2,
+  The Frozen Pond** (floors 4 on), is snowy, with fairy lights round the walls. Ponds are frozen: ice is
+  slippy (Rae slides), it cracks while she stands on it and breaks into open water for a few seconds
+  before freezing again, and bosses' stomps crack it too. Its frogs: Snowball, Icicle, Skater, Snow Frog,
+  Mitten frogs (in pairs, on a string), Puffer (blows Rae about, from floor 5) and little Flakes.
+  Its bosses: Chriggle, Glitter and Peppermint (moved here from chapter 1), and three new ones with their
+  own models: **Moss**, a big goblin (smashes, throws rocks, charges and knocks icicles down), **Snow**,
+  a white bat (circles out of reach, swoops, perches, screeches, and calls a blizzard when angry), and
+  **Mucky & Crusty**, a pair of dogs in fluffy hats fought together with one health bar (they pincer,
+  tug a rope between them, Mucky digs and throws mud, Crusty fetches and barks; when one goes down the
+  other howls and gets angry).
 - 34 items and 10 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `chriggle`, `princess`, `rhubab`, `tilly`, `mermiggle`, `fig`, `glitter`, `peppermint`), `&god` (can't be hurt), `&auto` (skip the title).
+`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubab`, `tilly`, `mermiggle`, `fig`; chapter 2:
+`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title).

@@ -1,6 +1,7 @@
 // Random floors: a little map of rooms, how big each is, where its ponds are, and which enemies turn up.
 // Rooms come in sizes measured from the screen's view (VW x VH): the bigger ones scroll.
 import { TYPES, BOSSES } from './enemies.js';
+import { chapterOf } from './room.js';
 
 export const DIRS = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 export const OPP = { n: 's', s: 'n', w: 'e', e: 'w' };
@@ -65,17 +66,19 @@ function bossPonds(W, H) {
 // Which enemies show up in a room.
 export function makeFormation(floorNum, room) {
   const wet = room && room.ponds.length > 0;
-  const pool = Object.keys(TYPES).filter(t => !TYPES[t].boss && !TYPES[t].rare && TYPES[t].floor <= floorNum && (wet || !TYPES[t].needsPond));
+  // each chapter has its own frogs (TYPES[t].ch, 1 if not given); floor is the first floor they turn up on, counted within the chapter
+  const ch = chapterOf(floorNum), first = ch === 1 ? 1 : 4, filler = ch === 1 ? 'wobble' : 'flake';
+  const pool = Object.keys(TYPES).filter(t => { const T = TYPES[t]; return !T.boss && !T.rare && (T.ch || 1) === ch && first - 1 + T.floor <= floorNum && (wet || !T.needsPond); });
   const area = room ? room.W * room.H / 63 : 1;   // bigger rooms, more frogs
   let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area);
   const out = [];
   const kinds = Math.random() < 0.35 ? [pick(pool)] : [pick(pool), pick(pool)];
   while (budget >= 1 && out.length < 14) {
     const t = kinds[out.length % kinds.length], c = TYPES[t].cost;
-    if (c > budget) { if (budget >= 1) out.push('wobble'); budget -= 1; continue; }
+    if (c > budget) { if (budget >= 1) out.push(filler); budget -= 1; continue; }
     out.push(t); budget -= c;
   }
   // now and then, some of Friggle Fraggle's team turn up
-  if (Math.random() < 0.08) out.splice(0, 2, Math.random() < 0.5 ? 'biggle' : 'tiggle', 'tiggle');
+  if (ch === 1 && Math.random() < 0.08) out.splice(0, 2, Math.random() < 0.5 ? 'biggle' : 'tiggle', 'tiggle');
   return out;
 }

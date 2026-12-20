@@ -80,6 +80,37 @@ references: the photo of the real plush, and the boss frog concept (so he matche
 > ground, ending in a wide two-lobed fin lying flat on the floor in front of him, so he stands upright
 > on his tail. Relaxed A-pose, facing forward.
 
+### Moss (the goblin boss, chapter 2)
+> The character is Moss, a big stuffed goblin boss, much bulkier than the others: a huge round head
+> with long pointy ears sticking out to the sides, a big round knobbly nose, a wide toothy grin with two
+> little tusks poking up, big glossy black eyes under bushy brows. His skin is a soft sage green with
+> darker mossy green fluffy patches growing on top of his head, his shoulders and his forearms, like
+> moss on a rock. He wears a ragged brown sackcloth tunic tied with a rope belt. Big heavy body, thick
+> arms with big round fists held slightly out from the body, short thick legs with big bare flat feet.
+> Relaxed A-pose, facing forward.
+
+### Snow (the white bat boss, chapter 2)
+> The character is Snow, a stuffed white bat boss. A round fluffy snow-white body and a big round head,
+> big pointed ears with pale pink insides, a tiny pink nose, two tiny white fangs in a little smile, big
+> glossy black eyes, rosy cheeks. Two big soft wings held out wide to the sides like arms, the wing
+> skin pale icy blue with white bony fingers along the edge, scalloped at the bottom. Short little legs
+> with tiny pink feet. Arms-and-wings held out in a relaxed A-pose, facing forward.
+
+### Mucky (one of the dog pair, chapter 2)
+> The character is Mucky, a stuffed puppy dog boss that stands upright like a teddy bear. Chocolate
+> brown all over with a lighter tan muzzle and tummy, long floppy ears, a black button nose, a little
+> pink tongue poking out of a happy open mouth, big glossy black eyes. On his head a big fluffy knitted
+> winter bobble hat in bright blue with a big fluffy blue pompom on top. Short chunky arms held slightly
+> out from the body, short legs with round paws. Relaxed A-pose, facing forward.
+
+### Crusty (the other dog, chapter 2)
+Drawn from Mucky's concept (reference/crusty-1.png is a copy of it) so the pair match.
+
+> The character is Crusty, a stuffed puppy dog boss drawn exactly like the dog in the reference image,
+> the same shape, pose and style, but black all over with a soft grey muzzle and tummy, and his big
+> fluffy knitted winter bobble hat and pompom are bright red. A slightly grumpier little frown, no
+> tongue. Relaxed A-pose, facing forward.
+
 ## Flesh texture (what you see inside a frog cut in half)
 Not a model: a square seamless texture made straight with `gpt-image-2`.
 
@@ -93,7 +124,10 @@ Not a model: a square seamless texture made straight with `gpt-image-2`.
 Icons are made sixteen to an image (4 by 4), then cut apart by `make_art.py icons`. The list of
 icons for each sheet is in `make_art.py` (ICON_SHEETS). The image model can't draw on a transparent
 background, so it draws on plain white and `make_art.py` cuts the white away: the white touching the
-edges, and white holes the dark outline goes all round (shines and highlights stay). Each icon is every
+edges, and big white holes the dark outline goes all round (a handle, a collar). The fill from the edges
+can't squeeze through gaps narrower than a few pixels, so white parts of a drawing (a skate's fur cuff,
+a shoe's sole, a wing) stay even where the outline has a small break, and small white bits (eye glints,
+shines) always stay. Each icon is every
 drawn shape whose middle is in its cell. `make_art.py recut` does the cutting again without new art.
 
 > A sheet of cute chunky game icons for a cosy toy-box game, all in one consistent style: soft rounded

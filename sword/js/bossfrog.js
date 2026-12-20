@@ -23,7 +23,29 @@ const JOINTS = {
     headC: [0, 0.86, -0.03], headR: [0.31, 0.24, 0.26], torsoR: 0.2, headSegR: 0.28, armR: 0.07, tailR: 0.22, finR: 0.16,
     top: 0.44, own: true,
   },
+  // Moss the goblin (models/moss.glb): big, with long ears (they count as head) and fists hanging low.
+  moss: {
+    hips: [0, 0.2, 0], chest: [0, 0.5, 0], neck: [0, 0.64, 0], headA: [0, 0.72, 0], headB: [0, 1.0, 0],
+    shoulder: [0.32, 0.55, 0], hand: [0.5, 0.22, 0.02], hip: [0.18, 0.17, 0], foot: [0.21, 0.03, 0.02],
+    headC: [0, 0.86, 0], headR: [0.53, 0.25, 0.3], torsoR: 0.28, headSegR: 0.3, armR: 0.11, legR: 0.12,
+    top: 0.46, own: true,
+  },
+  // Snow the bat (models/snow.glb): her arms are her wings, and they flap.
+  snow: {
+    hips: [0, 0.15, 0], chest: [0, 0.42, 0], neck: [0, 0.54, 0], headA: [0, 0.62, 0], headB: [0, 0.98, 0],
+    shoulder: [0.22, 0.45, 0], hand: [0.6, 0.22, 0], hip: [0.1, 0.12, 0], foot: [0.13, 0.02, 0.02],
+    headC: [0, 0.78, 0], headR: [0.37, 0.3, 0.3], torsoR: 0.25, headSegR: 0.3, armR: 0.14, legR: 0.08,
+    top: 0.5, own: true, flap: true,
+  },
+  // Mucky and Crusty, the dogs (models/mucky.glb, crusty.glb: the same shape), floppy ears and bobble hats
+  mucky: {
+    hips: [0, 0.14, 0], chest: [0, 0.36, 0], neck: [0, 0.43, 0], headA: [0, 0.5, 0], headB: [0, 0.98, -0.08],
+    shoulder: [0.18, 0.4, 0], hand: [0.33, 0.28, 0.02], hip: [0.11, 0.13, 0], foot: [0.14, 0.03, 0.04],
+    headC: [0, 0.7, -0.02], headR: [0.37, 0.33, 0.3], torsoR: 0.18, headSegR: 0.3, armR: 0.07, legR: 0.08,
+    top: 0.66, own: true,
+  },
 };
+JOINTS.crusty = JOINTS.mucky;
 export const BOSS_HEAD_TOP = JOINTS.boss.top;
 export const headTop = kind => JOINTS[kind].top;
 // Paint a skin ahead of time (it takes a moment), so the fight doesn't stutter when it starts.
@@ -106,7 +128,11 @@ export class BossFrog {
     }
     for (const l of this.limbs) {
       const tg = this._tg.copy(l.bind);
-      if (l.kind === 'arm') {
+      if (l.kind === 'arm' && this.J.flap) {   // wings: flap, faster and harder when flying (e.flapping 0..1)
+        const f = e.flapping ?? 0.3, a = Math.sin(t * (6 + 8 * f)) * (0.35 + 0.6 * f);
+        tg.set(l.bind.x * Math.cos(a) , l.bind.y + Math.sin(a) * 0.9, l.bind.z + 0.15 * Math.sin(a + 1));
+        tg.lerp(new THREE.Vector3(l.sx * 0.35, 1, 0.1), up); tg.lerp(new THREE.Vector3(l.sx * 0.3, 0.1, 1), fwd);
+      } else if (l.kind === 'arm') {
         const a = -sw * l.sx * 0.7 * walk;
         tg.set(l.bind.x, l.bind.y * Math.cos(a), Math.sin(a) * 0.8);
         tg.lerp(new THREE.Vector3(l.sx * 0.35, 1, 0.1), up);                 // arms in the air

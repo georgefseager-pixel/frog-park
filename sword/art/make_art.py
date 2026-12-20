@@ -16,7 +16,7 @@ import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
 def block(heading):
@@ -90,7 +90,7 @@ SETTINGS = {'ai_model': 'latest', 'should_texture': True, 'enable_pbr': False, '
 def model(name, src=None):
     src = src or os.path.join(HERE, 'concepts', name + '.png')
     body = {**SETTINGS, 'image_url': 'data:image/png;base64,' + base64.b64encode(open(src, 'rb').read()).decode()}
-    if name in ('rae', 'boss', 'merm'): body['pose_mode'] = 'a-pose'
+    if name in ('rae', 'boss', 'merm', 'moss', 'mucky', 'crusty'): body['pose_mode'] = 'a-pose'   # not Snow: her wings stay spread
     auth = {'Authorization': 'Bearer ' + meshy_key()}
     task = json.loads(http(MESHY, json.dumps(body).encode(), {**auth, 'Content-Type': 'application/json'}))['result']
     print('meshy task', task, flush=True)
@@ -108,7 +108,7 @@ def model(name, src=None):
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'merm': 9000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -196,6 +196,24 @@ ICON_SHEETS = {
         ('cloud', 'a small fluffy grey storm cloud with a yellow lightning bolt'),
         ('mirror', 'a pink hand mirror with a sparkle on the glass'),
     ],
+    'winter': [
+        ('snowflake', 'a big sparkly pale blue snowflake'),
+        ('boss-moss', 'the head of the goblin in the first reference image: sage green, long pointy ears, mossy green tufts on top, big knobbly nose, a toothy grin with two tusks'),
+        ('boss-snow', 'the head of the white bat in the second reference image: round and fluffy white, big pointed ears with pink insides, tiny pink nose, two little fangs'),
+        ('boss-dogs', 'the heads of the two puppy dogs in the last two reference images side by side, cheek to cheek: the brown one in his blue bobble hat and the black one in his red bobble hat'),
+        ('snowman', 'a cute little snowman with a carrot nose and a red scarf'),
+        ('mitten', 'a red knitted mitten with a white snowflake pattern'),
+        ('icicle', 'a shiny pale blue icicle'),
+        ('fir', 'a small snowy fir tree wrapped in coloured fairy lights'),
+        ('iceblock', 'a cracked block of clear pale blue ice'),
+        ('cocoa', 'a mug of hot chocolate with marshmallows and a little steam'),
+        ('globe', 'a snow globe with a tiny green frog inside'),
+        ('skate', 'one white ice skate with a silver blade and pink laces'),
+        ('bobble', 'a fluffy knitted blue bobble hat with a big pompom'),
+        ('candycane', 'a red and white striped candy cane'),
+        ('present', 'a wrapped present box, pink paper with a gold ribbon bow'),
+        ('sledge', 'a little wooden sledge with red runners'),
+    ],
     'ui': [
         ('glass', 'a sword made of clear blue glass crystal'),
         ('cake', 'a slice of pink birthday cake with one candle'),
@@ -217,6 +235,9 @@ ICON_SHEETS = {
 }
 
 
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty']}   # concept images that icons on a sheet are drawn from
+
+
 def gen_image(prompt, size, refs=(), background='opaque'):
     auth = {'Authorization': 'Bearer ' + openai_key()}
     fields = {'model': 'gpt-image-2', 'prompt': prompt, 'size': size, 'quality': 'high', 'background': background, 'output_format': 'png'}
@@ -235,6 +256,7 @@ def icons(names):
         items = ICON_SHEETS[name]
         prompt = style + '\n\nThe 16 icons, in order:\n' + '\n'.join(f'{i + 1}. {d}.' for i, (_, d) in enumerate(items))
         refs = [os.path.join(HERE, 'concepts', 'rae.png')] if any(k.startswith('rae') for k, _ in items) else []
+        refs += [os.path.join(HERE, 'concepts', n + '.png') for n in SHEET_REFS.get(name, [])]
         path = os.path.join(HERE, 'sheets', name + '.png')
         open(path, 'wb').write(gen_image(prompt, '1024x1024', refs))
         keyed(path, 4)
@@ -264,36 +286,50 @@ def blobs(mask):
     return lab, n
 
 
+PINCH = 9   # keyed(): the fill from the edge cannot pass a gap narrower than this
+
+
 def keyed(path, cells=1):
     """gpt-image-2 cannot draw on a transparent background, so the art is drawn on plain white and the
-    white is made see-through: all the white that touches the edge of the picture (or of a grid cell),
-    and white holes inside a drawing (a collar, a handle) that the dark outline goes all round. White
-    shines and highlights sit on light colours, not on the outline, so they stay."""
+    white is made see-through: the white that touches the edge of the picture (or of a grid cell), and
+    big white holes inside a drawing (a collar, a handle) that the dark outline goes all round.
+    The fill from the edge cannot squeeze through gaps under PINCH pixels wide, so it does not leak through
+    a tiny break in the outline into a white sole, cuff or wing. Small white bits (eye glints, shines)
+    stay, unless they touch the background (white caught in a tight corner). Only the colours are read, so it can be run again on a sheet it already keyed."""
     import numpy as np
     from PIL import Image, ImageDraw, ImageFilter, ImageChops
     im = Image.open(path).convert('RGBA')
     W, H = im.size
-    r, g, b = im.convert('RGB').split()
+    rgb8 = im.convert('RGB')
+    r, g, b = rgb8.split()
     m = ImageChops.darker(ImageChops.darker(r, g), b).point(lambda v: 255 if v > 226 else 0)
+    core = m.filter(ImageFilter.MinFilter(PINCH))                      # white with the narrow necks pinched shut
     for k in range(cells + 1):
-        x = min(W - 1, k * W // cells); y = min(H - 1, k * H // cells)
-        for t in range(0, max(W, H), 3):
-            for s in ((x, min(t, H - 1)), (min(t, W - 1), y)):
-                if m.getpixel(s) == 255: ImageDraw.floodfill(m, s, 128)
-    bg = np.asarray(m) == 128
-    rgb = np.asarray(im.convert('RGB')).astype(int); L = rgb.mean(2)
-    white = (np.asarray(m) == 255) & (np.asarray(im.getchannel('A')) > 128)
-    lab, n = blobs(white)
+        x = min(W - 1, max(2, k * W // cells)); y = min(H - 1, max(2, k * H // cells))
+        x = min(x, W - 3); y = min(y, H - 3)
+        for t in range(2, max(W, H) - 2, 3):
+            for s in ((x, min(t, H - 3)), (min(t, W - 3), y)):
+                if core.getpixel(s) == 255: ImageDraw.floodfill(core, s, 128)
+    seed = Image.fromarray(((np.asarray(core) == 128) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(PINCH + 2))
+    white = np.asarray(m) == 255
+    bg = (np.asarray(seed) > 0) & white
+    rgb = np.asarray(rgb8).astype(int); L = rgb.mean(2)
+    rest = white & ~bg
+    lab, n = blobs(rest)
+    big = 0.004 * (W // cells) * (H // cells)                          # a handle hole, not a glint
+    near = np.asarray(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
     for k in range(1, n + 1):
         sel = lab == k
-        if sel.sum() < 40: continue
         mu = rgb[sel].mean(0)
         if mu.min() < 248 or mu.max() - mu.min() > 3: continue        # not plain background white
+        if sel.sum() < big:
+            if (sel & near).any() and mu.min() >= 250: bg |= sel        # background left in a tight corner
+            continue
         ring = np.asarray(Image.fromarray((sel * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
-        ring &= ~white & ~bg
+        ring &= ~white
         if ring.any() and (L[ring] < 120).mean() > 0.4: bg |= sel
     cut = Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))
-    a = ImageChops.subtract(im.getchannel('A'), cut).filter(ImageFilter.GaussianBlur(0.6))
+    a = ImageChops.invert(cut).filter(ImageFilter.GaussianBlur(0.6))
     im.putalpha(a)
     im.save(path)
 

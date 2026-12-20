@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEM, ITEMS, SYNERGIES, computeStats } from './items.js';
 import { generateFloor, makeFormation, OPP } from './dungeon.js';
-import { buildRoom, makePedestal, makeHeart, makeTrapdoor } from './room.js';
+import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS } from './room.js';
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
@@ -28,6 +28,36 @@ function bulletShapes() {
   return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2) };
 }
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+// what a tile of ice looks like when it's cracked (lines spreading from the middle), or broken through
+// (dark water with white chunks of ice round the edge). The pictures are made once.
+const iceTex = {};
+function icePic(kind) {
+  if (iceTex[kind]) return iceTex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  let s = kind === 'crack' ? 3 : 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  if (kind === 'crack') {
+    for (let i = 0; i < 7; i++) {
+      let x = 64, y = 64, a = i / 7 * Math.PI * 2 + r() * 0.6; g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); }
+      g.strokeStyle = 'rgba(70,120,170,0.75)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.stroke();
+    }
+  } else {
+    g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = 56 + r() * 8; g.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.fill();
+    g.fillStyle = '#2f6fae'; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = 44 + r() * 10; g.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(50, 50, 16, 6, -0.6, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return iceTex[kind] = t;
+}
+function iceTile(th) {
+  const g = new THREE.Group(), plane = new THREE.PlaneGeometry(1.08, 1.08).rotateX(-Math.PI / 2);
+  const crack = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: icePic('crack'), transparent: true, opacity: 0, depthWrite: false }));
+  const hole = new THREE.Mesh(plane.clone(), new THREE.MeshBasicMaterial({ map: icePic('hole'), color: new THREE.Color(th.hole || 0x2f6fae).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, depthWrite: false }));
+  hole.position.y = 0.004; hole.visible = false;
+  g.add(crack, hole); g.userData = { crack, hole };
+  return g;
+}
 
 export class Game {
   constructor({ scene, fx, hud, input, rae, W, H, groundAt }) {
@@ -64,34 +94,39 @@ export class Game {
   nextFloor(jumpTo) {
     this.floorNum++;
     this.floor = generateFloor(this.floorNum, this.VW, this.VH);
-    // a boss not met yet this run (once all are met, any of them)
-    let fresh = BOSSES.filter(b => !this.metBosses.includes(b) && (TYPES[b].minFloor || 1) <= this.floorNum);
-    if (!fresh.length) fresh = BOSSES.filter(b => (TYPES[b].minFloor || 1) <= this.floorNum);
+    // a boss of this chapter not met yet this run (once all are met, any of this chapter's)
+    const ch = chapterOf(this.floorNum), ours = BOSSES.filter(b => (TYPES[b].ch || 1) === ch && (TYPES[b].minFloor || 1) <= this.floorNum);
+    let fresh = ours.filter(b => !this.metBosses.includes(b));
+    if (!fresh.length) fresh = ours;
     this.floor.boss.boss = this.forceBoss || fresh[(Math.random() * fresh.length) | 0];
-    this.metBosses.push(this.floor.boss.boss);
+    this.metBosses.push(this.floor.boss.boss); this.floor.boss.icon = TYPES[this.floor.boss.boss].icon;
     prepEnemy(this.floor.boss.boss);
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
     let room = this.floor.start;
     if (jumpTo) room = [...this.floor.rooms.values()].find(r => r.type === jumpTo) || room;
     this.enterRoom(room, null);
-    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, 'lily');
+    if (this.floorNum > 1 && chapterOf(this.floorNum) !== chapterOf(this.floorNum - 1)) this.hud.banner('Chapter ' + ch, CHAPTERS[ch - 1].name, 2.6, true, 'sparkle');
+    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : 'lily');
   }
 
   enterRoom(room, dir) {
     this.W = room.W; this.H = room.H;
-    this.pondSet = new Set(room.ponds.map(t => Math.round(t.x) + ',' + Math.round(t.z)));
     const { scene, W, H, p } = this;
     if (this.built) { scene.remove(this.built.group); this.built.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.actors.clear();
     this.enemies = []; this.bullets = []; this.shots = []; this.zones = []; this.timers = []; this.things = []; this.props = [];
-    this.fx.clear(); this.boss = null; this.hud.boss(null);
+    this.fx.clear(); this.boss = null; this.bosses = null; this.hud.boss(null);
     this.room = room; room.visited = room.seen = true;
     for (const d in room.doors) room.doors[d].seen = true;
     this.built = buildRoom(room, W, H, this.floorNum);
     scene.add(this.built.group);
+    // ponds: open water (pondSet, water), or in winter ice (this.ice) that cracks into open water
+    const tk = t => Math.round(t.x) + ',' + Math.round(t.z);
+    if (this.built.theme.ice) { this.ice = new Map(room.ponds.map(t => [tk(t), { x: t.x, z: t.z, crack: 0, open: 0, m: null }])); this.pondSet = new Set(); this.water = []; }
+    else { this.ice = null; this.pondSet = new Set(room.ponds.map(tk)); this.water = room.ponds; }
     scene.background = new THREE.Color(this.built.theme.bg);
 
-    p.x = 0; p.z = 0;
+    p.x = 0; p.z = 0; p.vx = p.vz = p.kx = p.kz = 0;
     if (dir === 'n') p.z = H / 2 - 0.9; if (dir === 's') p.z = -H / 2 + 0.9;
     if (dir === 'w') p.x = W / 2 - 0.9; if (dir === 'e') p.x = -W / 2 + 0.9;
     if (!dir && room.type === 'boss') p.z = H / 2 - 0.9;
@@ -100,8 +135,9 @@ export class Game {
 
     if (!room.cleared) {
       if (room.type === 'boss') {
-        const b = this.spawn(room.boss, 0, -H / 4, {}); this.boss = b; this.hud.boss(b.T.name, 1);
-        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8, false, 'boss');
+        const T = TYPES[room.boss], b = this.spawn(room.boss, T.partner ? -1.8 : 0, -H / 4, {}); this.boss = b; this.hud.boss(b.T.name, 1, T.icon);
+        if (T.partner) { const c = this.spawn(T.partner, 1.8, -H / 4, {}); b.pal = c; c.pal = b; this.bosses = [b, c]; }   // a pair: one bar between them
+        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8, false, b.T.icon || 'boss');
       } else for (const t of makeFormation(this.floorNum, room)) {
         const T = TYPES[t], s = T.needsPond ? this.pondSpot() : this.randomSpot(3.6);
         for (let k = 0; k < (T.pack || 1); k++) this.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.4 : 0), s.z + (k ? (Math.random() - 0.5) * 1.4 : 0), {});
@@ -238,13 +274,49 @@ export class Game {
     return { x: 0, z: 0 };
   }
   collidePonds(o, r) {
-    for (const t of this.room.ponds) {
+    for (const t of this.water) {
       const nx = clamp(o.x, t.x - 0.5, t.x + 0.5), nz = clamp(o.z, t.z - 0.5, t.z + 0.5);
       let dx = o.x - nx, dz = o.z - nz; const d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
       if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x += dx / d * (r - d); o.z += dz / d * (r - d); }
       else { dx = o.x - t.x; dz = o.z - t.z; if (Math.abs(dx) > Math.abs(dz)) o.x = t.x + Math.sign(dx || 1) * (0.5 + r); else o.z = t.z + Math.sign(dz || 1) * (0.5 + r); }
     }
+  }
+  // ---- ice (winter): Rae slides on it, and it cracks while she stands on it, then breaks into open
+  // water for a while (Rae can't cross it, frogs swim through it) before it freezes over again.
+  push(vx, vz, dt) { const p = this.p; p.kx = (p.kx || 0) + vx * dt * 6; p.kz = (p.kz || 0) + vz * dt * 6; const m = Math.hypot(p.kx, p.kz); if (m > 7) { p.kx *= 7 / m; p.kz *= 7 / m; } }   // wind
+  iceAt(x, z) { if (!this.ice) return null; const t = this.ice.get(Math.round(x) + ',' + Math.round(z)); return t && !t.open ? t : null; }
+  crackAt(x, z, r, amount) {   // bosses stomping and smashing
+    if (!this.ice) return;
+    for (const t of this.ice.values()) if (!t.open && Math.hypot(t.x - x, t.z - z) < r + 0.5) this.crack(t, amount * (1 - 0.5 * Math.hypot(t.x - x, t.z - z) / (r + 0.5)));
+  }
+  crack(t, amount) {
+    const was = t.crack; t.crack = Math.min(1, t.crack + amount);
+    if ((was < 0.35) !== (t.crack < 0.35) || (was < 0.7) !== (t.crack < 0.7)) { this.fx.sfx.block(); this.fx.puff(t.x, 0.05, t.z, 4, [0xffffff, 0xcfefff], 1.5, 0.05); }
+    if (t.crack >= 1) {
+      t.open = 7 + Math.random() * 3; this.pondSet.add(Math.round(t.x) + ',' + Math.round(t.z)); this.water.push(t);
+      this.fx.sfx.pop(); this.fx.ring(t.x, t.z, 0.9, 0xdff6ff); this.fx.puff(t.x, 0.15, t.z, 12, [0xffffff, 0xbfe9ff, 0x7fc4ec], 3, 0.08); this.fx.shake = Math.max(this.fx.shake, 0.15);
+    }
+    this.iceLook(t);
+  }
+  iceLook(t) {
+    if (!t.m) { t.m = iceTile(this.built.theme); t.m.position.set(t.x, 0.012, t.z); t.m.rotation.y = ((t.x * 7 + t.z * 13) % 4) * Math.PI / 2; this.built.group.add(t.m); }
+    t.m.userData.crack.material.opacity = t.open ? 0 : Math.pow(t.crack, 0.7);
+    t.m.userData.hole.visible = !!t.open;
+  }
+  updateIce(dt) {
+    if (!this.ice) return;
+    const p = this.p, under = this.iceAt(p.x, p.z);
+    if (under) this.crack(under, dt / 1.6);
+    for (const t of this.water) {
+      if (!this.ice.has(Math.round(t.x) + ',' + Math.round(t.z))) continue;
+      t.open -= dt;
+      if (t.open <= 0) {   // freezes over again, still a bit cracked (not under Rae)
+        if (Math.abs(p.x - t.x) < 0.5 + p.r && Math.abs(p.z - t.z) < 0.5 + p.r) { t.open = 0.5; continue; }
+        t.open = 0; t.crack = 0.45; this.pondSet.delete(Math.round(t.x) + ',' + Math.round(t.z)); this.fx.puff(t.x, 0.05, t.z, 6, 0xffffff, 1.5, 0.06); this.iceLook(t);
+      }
+    }
+    this.water = this.water.filter(t => !this.ice.has(Math.round(t.x) + ',' + Math.round(t.z)) || t.open > 0);
   }
   blocked(x, z, r) { for (const b of this.room.blocks) if (Math.abs(x - b.x) < 0.47 + r && Math.abs(z - b.z) < 0.47 + r) return true; return false; }
   freeSpot(x, z, r) {
@@ -319,6 +391,11 @@ export class Game {
     if (S.ice && e.chill > 0) for (let i = 0; i < 6; i++) this.shot(e.x, e.z, i / 6 * Math.PI * 2 + e.seed, 7, { dmg: S.dmg * 0.5, kind: 'shard', life: 0.55 });
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
+    if (this.bosses && this.bosses.includes(e)) {   // one of a pair down: the other carries on, cross
+      const left = this.bosses.find(b => !b.dead);
+      if (left) { this.boss = left; if (left.T.palDown) left.T.palDown(left, this); return; }
+      this.boss = e;
+    }
     if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; this.clearProps(); }
   }
   dropHeart(x, z) { const d = this.dry(x, z); this.room.pickups.push(d); this.addThing('heart', d); }
@@ -349,6 +426,7 @@ export class Game {
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
     this.updatePlayer(dt);
+    this.updateIce(dt);
     for (const c of this.carriers) this.sweep(c);
     this.updateHelpers(dt);
     this.updateEnemies(dt);
@@ -359,14 +437,19 @@ export class Game {
     this.syncPlayer(dt);
     fx.update(dt);
     this.hud.hearts(this.p.hp, this.S.maxHp);
-    if (this.boss) this.hud.boss(this.boss.T.name, Math.max(0, this.boss.hp / this.boss.maxHp));
+    if (this.boss) { const bs = this.bosses || [this.boss]; const T0 = (this.bosses ? this.bosses[0] : this.boss).T; this.hud.boss(T0.name, Math.max(0, bs.reduce((a, b) => a + Math.max(0, b.dead ? 0 : b.hp), 0) / bs.reduce((a, b) => a + b.maxHp, 0)), T0.icon); }
   }
 
   updatePlayer(dt) {
     const { p, S, input, W, H, room } = this;
     const mv = input.move;
-    p.x += mv.x * S.speed * dt; p.z += mv.y * S.speed * dt;
-    p.moveSpeed = Math.hypot(mv.x, mv.y) * S.speed;
+    // on ice Rae only slowly speeds up, slows down and turns: she slides
+    const k = this.iceAt(p.x, p.z) ? 1 - Math.exp(-2.4 * dt) : 1;
+    p.vx = (p.vx || 0) + (mv.x * S.speed - (p.vx || 0)) * k; p.vz = (p.vz || 0) + (mv.y * S.speed - (p.vz || 0)) * k;
+    const ox = p.x, oz = p.z;
+    p.x += (p.vx + (p.kx || 0)) * dt; p.z += (p.vz + (p.kz || 0)) * dt;
+    const kf = Math.exp(-(k < 1 ? 1.2 : 5) * dt); p.kx = (p.kx || 0) * kf; p.kz = (p.kz || 0) * kf;   // pushes last longer on ice
+    p.moveSpeed = Math.hypot(p.vx, p.vz);
     this.collide(p, p.r, false); this.collidePonds(p, p.r);
     // walls and doorways
     const bx = W / 2 - p.r, bz = H / 2 - p.r, open = room.cleared, D = room.doors;
@@ -375,6 +458,7 @@ export class Game {
     if (p.z > bz && !through('s', p.x, p.z - H / 2)) p.z = bz;
     if (p.x < -bx && !through('w', p.z, -p.x - W / 2)) p.x = -bx;
     if (p.x > bx && !through('e', p.z, p.x - W / 2)) p.x = bx;
+    if (dt > 0 && k < 1) { p.vx = (p.x - ox) / dt - p.kx; p.vz = (p.z - oz) / dt - p.kz; }   // on ice, bumping into something stops the slide
 
     // aim
     const aim = input.aim;

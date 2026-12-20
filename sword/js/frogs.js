@@ -8,30 +8,35 @@ const MODELS = {};
 const textures = new Map();
 let flesh = null;
 
-// Load both frogs and the flesh texture, and make every colour the game uses up front.
+async function loadModel(loader, kind) {
+  const gltf = await loader.loadAsync(`models/${kind}.glb?v=${window.GAME_VERSION}`);
+  let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+  const geo = src.geometry.clone();
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, k = 1 / (bb.max.x - bb.min.x);   // 1 wide, feet on y = 0, centred
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  geo.scale(k, k, k);
+  geo.computeBoundingBox();
+  geo.userData.shared = true;   // every frog uses it: never dispose
+  const img = src.material.map.image;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  MODELS[kind] = { geo, height: geo.boundingBox.max.y, pixels: g.getImageData(0, 0, c.width, c.height), normalMap: src.material.normalMap, map: src.material.map };
+}
+
+// Load the frogs and the flesh texture, and make every colour the game uses up front.
 export async function loadFrogs(colours) {
   const loader = new GLTFLoader();
-  for (const kind of ['grunt', 'brute', 'boss', 'merm']) {
-    const gltf = await loader.loadAsync(`models/${kind}.glb?v=${window.GAME_VERSION}`);
-    let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
-    const geo = src.geometry.clone();
-    geo.computeBoundingBox();
-    const bb = geo.boundingBox, k = 1 / (bb.max.x - bb.min.x);   // 1 wide, feet on y = 0, centred
-    geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
-    geo.scale(k, k, k);
-    geo.computeBoundingBox();
-    geo.userData.shared = true;   // every frog uses it: never dispose
-    const img = src.material.map.image;
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-    MODELS[kind] = { geo, height: geo.boundingBox.max.y, pixels: g.getImageData(0, 0, c.width, c.height), normalMap: src.material.normalMap, map: src.material.map };
-  }
+  await Promise.all(['grunt', 'brute', 'boss', 'merm'].map(k => loadModel(loader, k)));
   flesh = await new THREE.TextureLoader().loadAsync(`textures/flesh.jpg?v=${window.GAME_VERSION}`);
   flesh.colorSpace = THREE.SRGBColorSpace; flesh.wrapS = flesh.wrapT = THREE.RepeatWrapping;
   for (const kind of ['grunt', 'brute']) for (const c of colours) texture(kind, c);   // the boss frog is painted instead (js/skins.js)
 }
 
 export const frogModel = kind => MODELS[kind];
+// The chapter 2 bosses (Moss, Snow, Mucky and Crusty) load in the background once the game is up.
+let extras = null;
+export const loadExtras = () => extras || (extras = Promise.all(['moss', 'snow', 'mucky', 'crusty'].map(k => loadModel(new GLTFLoader(), k).catch(err => console.warn('model', k, err)))));
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 

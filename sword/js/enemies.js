@@ -16,6 +16,7 @@ export const COLOURS = {
   green: null, lime: { hue: 58, sat: 1.1, val: 1.05 }, red: { hue: 2, sat: 1.15 }, blue: { hue: 205 }, purple: { hue: 280 },
   pink: { hue: 335, sat: 0.9, val: 1.05 }, orange: { hue: 28, sat: 1.1 }, teal: { hue: 172 }, slate: { hue: 222, sat: 0.45, val: 0.75 },
   swamp: { hue: 88, sat: 0.7, val: 0.7 }, rose: { hue: 318, sat: 0.95 }, lilac: { hue: 262, sat: 0.55, val: 1.1 }, olive: { hue: 62, sat: 0.75, val: 0.85 }, brown: { hue: 28, sat: 0.6, val: 0.72 },
+  frost: { hue: 198, sat: 0.4, val: 1.25 }, ice: { hue: 192, sat: 0.85, val: 1.1 }, snowy: { hue: 210, sat: 0.1, val: 1.4 }, navy: { hue: 225, sat: 0.9, val: 0.7 },
 };
 
 // Put a frog in g, `r` being its hit radius. Returns its height.
@@ -85,6 +86,51 @@ function startLeap(e, G, range) {
   e.fx0 = e.x; e.fz0 = e.z; e.tx = spot.x; e.tz = spot.z; e.j = 0; e.face = angTo(e, p); e.sq = 0.3;
 }
 
+// ---- winter things
+// a bobble hat on top of a frog `h` tall
+function bobble(g, h, r, color) {
+  const m = M(color, { roughness: 0.95 }), hat = add(g, new THREE.SphereGeometry(r * 0.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, h * 0.82, -r * 0.1);
+  hat.scale.set(1, 0.9, 1); add(g, new THREE.TorusGeometry(r * 0.4, r * 0.09, 6, 16), M(0xffffff, { roughness: 1 }), 0, h * 0.83, -r * 0.1).rotation.x = Math.PI / 2;
+  add(g, sphere(r * 0.15), M(0xffffff, { roughness: 1 }), 0, h * 0.82 + r * 0.42, -r * 0.1);
+}
+function frogScarf(g, h, r, color) {
+  const m = M(color, { roughness: 0.95 }); add(g, new THREE.TorusGeometry(r * 0.55, r * 0.11, 6, 16), m, 0, h * 0.42, 0).rotation.x = Math.PI / 2;
+  const t = add(g, new THREE.BoxGeometry(r * 0.2, r * 0.05, r * 0.55), m, r * 0.25, h * 0.38, -r * 0.6); t.rotation.x = 0.5;
+}
+// an icicle that falls from the sky at (x, z) after `t` seconds; a shadow grows where it will land
+function icicleDrop(G, x, z, t) {
+  if (G.blocked(x, z, 0.2)) return;
+  x = clamp(x, -G.W / 2 + 0.3, G.W / 2 - 0.3); z = clamp(z, -G.H / 2 + 0.3, G.H / 2 - 0.3);
+  const g = new THREE.Group(), sh = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a3a6a, transparent: true, opacity: 0, depthWrite: false }));
+  sh.position.set(x, 0.025, z); g.add(sh);
+  const ic = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.75, 7), M(0xcff4ff, { roughness: 0.15, transparent: true, opacity: 0.92 })); ic.rotation.x = Math.PI; g.add(ic);
+  let k = 0;
+  G.prop(g, dt => {
+    k += dt / t; sh.material.opacity = Math.min(0.45, k * 0.5); sh.scale.setScalar(0.4 + 0.6 * Math.min(1, k));
+    ic.position.set(x, 0.4 + Math.max(0, 1 - k) * 9, z);
+    if (k >= 1) { G.fx.puff(x, 0.3, z, 10, [0xcff4ff, 0xffffff], 3, 0.07); G.fx.sfx.block(); G.crackAt(x, z, 0, 0.35); if (dist(G.p, { x, z }) < 0.42 + G.p.r * 0.5) G.hurt(1); return false; }
+  });
+}
+// the string between two Mitten Frogs: it hurts to touch
+const mittenString = (G, a, b) => rope(G, a, b, 0.035, 0xfff1e0);
+// a rope between two enemies that hurts Rae; gone when either is (or when until() says so)
+function rope(G, a, b, w, color, until = () => false) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(w, w, 1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.5), M(color, { roughness: 1 }));
+  G.prop(m, () => {
+    if (a.dead || b.dead || until()) return false;
+    const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+    m.position.set(a.x, 0.35, a.z); m.rotation.y = Math.atan2(dx, dz); m.scale.set(1, 1, L);
+    if (!a.spawnT && !b.spawnT && segDist(G.p.x, G.p.z, a.x, a.z, b.x, b.z) < G.p.r * 0.6 + 0.05 && dist(G.p, a) > a.r && dist(G.p, b) > b.r) G.hurt(1);
+  });
+}
+
+// a line on the floor showing where something is about to come (fades after t seconds)
+function lineWarn(G, x0, z0, x1, z1, t, color = 0xff4d6d) {
+  const L = Math.hypot(x1 - x0, z1 - z0), m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(x0, 0.03, z0); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.scale.set(1, 1, L);
+  let k = 0; G.prop(m, dt => { k += dt; m.material.opacity = 0.25 + 0.2 * Math.sin(k * 25); return k < t; });
+}
+
 // ---- shots
 const PAPER = { color: 0xf6f3ea, shape: 'paper', r: 0.17 };
 const BEAN = { color: 0x6b3e1f, shape: 'bean', r: 0.15 };
@@ -93,6 +139,7 @@ const WATER = { color: 0x3fc4ff, r: 0.16 };
 const GOLD = { color: 0xf2c230, r: 0.15 };
 const RED = { color: 0xff2040, r: 0.17 };
 const SNOW = { color: 0xffffff, r: 0.2 };
+const ICE = { color: 0x9fe3ff, r: 0.15, shape: 'cube' };
 const BUBBLE = { color: 0xbfe9ff, r: 0.34, opacity: 0.55, home: 0.7, life: 4.5, pop: { n: 6, speed: 3, color: 0x7fd0f5, r: 0.13 } };
 const BAUBLES = [0xff5252, 0xffe066, 0x8fd9ff, 0xff8fb8, 0xb9a3ff];
 const RAINBOW = [0xff4b4b, 0xff9a3c, 0xffe14d, 0x5fd35a, 0x3fa7ff, 0x9a5cff];
@@ -333,6 +380,107 @@ export const TYPES = {
       if (e.t <= 0) { e.t = 3.6 + Math.random(); e.sq = -0.35; if (G.enemies.length < 16) for (let k = 0; k < 3; k++) G.spawn('tad', e.x + (Math.random() - 0.5), e.z + (Math.random() - 0.5), { quick: true }); }
     } },
 
+  // ------------------------------------------------------------ chapter 2: the frogs of the Frozen Pond (ch: 2)
+  flake: { name: 'Frost Froglet', ch: 2, hp: 8, r: 0.38, speed: 2, cost: 1, floor: 1,
+    build(g, r) { const h = frog(g, 'grunt', r, 'frost'); bobble(g, h, r, 0xff6b6b); return look(h); },
+    ai(e, dt, G) { go(e, angTo(e, G.p) + Math.sin(e.age * 2 + e.seed) * 0.4, e.speed); e.hop = 6; } },
+  // rolls at you inside a snowball that grows as it goes, and bursts against walls
+  snowball: { name: 'Snowball Frog', ch: 2, hp: 12, r: 0.4, speed: 0, cost: 2, floor: 1,
+    build(g, r, e) {
+      const h = frog(g, 'grunt', r * 0.7, 'ice', { lift: r * 0.9 });
+      e.ball = add(g, new THREE.IcosahedronGeometry(r * 0.95, 2), M(0xffffff, { roughness: 0.95, flatShading: true }), 0, r * 0.9, 0);
+      e.r0 = e.r; return look(h + r * 0.9);
+    },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'roll') {
+        const want = angTo(e, G.p), a = e.face + clamp(wrap(want - e.face), -1, 1) * dt * 0.9;
+        e.v = Math.min(6.5, (e.v || 1) + dt * 3); go(e, a, e.v);
+        e.grow = Math.min(1.7, (e.grow || 1) + dt * 0.18); e.r = e.r0 * e.grow; e.ball.scale.setScalar(e.grow);
+        e.ball.rotation.x += dt * e.v * 2;
+        if (e.hitX || e.hitZ || e.t <= 0) {   // splat!
+          G.fx.puff(e.x, 0.5, e.z, 18, [0xffffff, 0xdff3ff], 4, 0.12); G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 1.2 * e.grow, 0xffffff);
+          ringShot(e, G, Math.round(4 + e.grow * 4), 3.4, Math.random() * 6, SNOW); G.crackAt(e.x, e.z, 0.8, 0.5);
+          e.grow = 1; e.r = e.r0; e.ball.scale.setScalar(1); e.v = 0; state(e, 'dizzy', 1.4); e.sq = -0.4;
+        }
+      } else { e.mvx = e.mvz = 0; e.face = angTo(e, G.p); e.jit = e.t < 0.4 ? 0.5 : 0; if (e.t <= 0) { e.jit = 0; state(e, 'roll', 4); } }
+    } },
+  // keeps away, and drops icicles round you: a shadow shows where each will land
+  icicle: { name: 'Icicle Frog', ch: 2, hp: 10, r: 0.36, speed: 1.5, cost: 2, floor: 1,
+    build(g, r) { const h = frog(g, 'grunt', r, 'ice'); const m = M(0xcff4ff, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9 });
+      for (let i = -1; i <= 1; i++) { const c = add(g, new THREE.ConeGeometry(r * 0.12, r * (i ? 0.45 : 0.65), 6), m, i * r * 0.28, h * 0.98, 0); c.rotation.z = -i * 0.25; } return look(h); },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p);
+      if (d < 3.2) go(e, a + Math.PI, e.speed); else if (d > 5) go(e, a, e.speed); else go(e, a + e.side * Math.PI / 2, e.speed * 0.6);
+      e.face = a; e.t -= dt;
+      if (e.t <= 0) { e.t = 2.6 + Math.random(); e.sq = -0.35; G.fx.sfx.shoot();
+        const n = G.floorNum >= 5 ? 4 : 3; for (let i = 0; i < n; i++) { const r = i ? 0.9 + Math.random() * 0.9 : 0, b = Math.random() * 6; icicleDrop(G, G.p.x + Math.sin(b) * r + G.p.vx * 0.4, G.p.z + Math.cos(b) * r + G.p.vz * 0.4, 0.9 + i * 0.15); } }
+    } },
+  // zooms in a straight line, bouncing off the walls, then stops to spin and pick a new line
+  skater: { name: 'Skater Frog', ch: 2, hp: 9, r: 0.34, speed: 7, cost: 2, floor: 1,
+    build(g, r) { const h = frog(g, 'grunt', r, 'blue'); frogScarf(g, h, r, 0xff5a7a);
+      const bl = M(0xdfe6ee, { metalness: 0.7, roughness: 0.25 }); for (const sx of [-1, 1]) add(g, new THREE.BoxGeometry(r * 0.08, r * 0.08, r * 0.9), bl, sx * r * 0.35, r * 0.04, 0); return look(h); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'skate') {
+        if (e.hitX) e.dx = -e.dx; if (e.hitZ) e.dz = -e.dz; if (e.hitX || e.hitZ) { e.n++; G.fx.ring(e.x, e.z, 0.6, 0xdff6ff, 0.3); }
+        e.mvx = e.dx * e.speed; e.mvz = e.dz * e.speed; e.face = Math.atan2(e.dx, e.dz);
+        e.tr = (e.tr || 0) - dt; if (e.tr <= 0) { e.tr = 0.08; G.fx.puff(e.x, 0.05, e.z, 1, 0xffffff, 0.5, 0.05); }
+        if (e.n >= 3 || e.t <= 0) state(e, 'spin', 0.9);
+      } else { e.mvx = e.mvz = 0; e.face += dt * 14; if (e.t <= 0) { const a = angTo(e, G.p) + (Math.random() - 0.5) * 0.3; e.dx = Math.sin(a); e.dz = Math.cos(a); state(e, 'skate', 4); } }
+    } },
+  // hides as a heap of snow that creeps up on you, then bursts out
+  drift: { name: 'Snow Frog', ch: 2, hp: 14, r: 0.4, speed: 2.6, cost: 2, floor: 1,
+    build(g, r, e) { e.h = frog(g, 'grunt', r, 'snowy'); e.frog = g.children[g.children.length - 1];
+      e.heap = add(g, new THREE.SphereGeometry(r * 1.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, { roughness: 1 }), 0, 0, 0); e.heap.scale.y = 0.55; return look(e.h); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'out') {
+        go(e, angTo(e, G.p), e.speed); e.hop = 7;
+        if (e.t <= 0) {   // back under the snow
+          e.mvx = e.mvz = 0; ringShot(e, G, 6, 3, Math.random() * 6, SNOW); G.fx.puff(e.x, 0.2, e.z, 12, 0xffffff, 2.5, 0.1);
+          e.hidden = e.harmless = true; e.heap.visible = true; e.frog.visible = false; e.hop = 0; state(e, 'hide', 1.5);
+        }
+        return;
+      }
+      e.hidden = e.harmless = true; e.heap.visible = true; e.frog.visible = false;
+      go(e, angTo(e, G.p), 0.9); e.heap.scale.y = 0.55 + Math.sin(e.age * 8) * 0.05;
+      if (dist(e, G.p) < 2.3 && e.t <= 0) {   // burst out
+        e.hidden = e.harmless = false; e.heap.visible = false; e.frog.visible = true; e.sq = 0.5;
+        G.fx.puff(e.x, 0.4, e.z, 20, [0xffffff, 0xe6f4ff], 4, 0.12); G.fx.sfx.pop(); state(e, 'out', 2.6);
+      }
+    } },
+  // come in twos, tied together by a mitten string that hurts: they circle you on opposite sides
+  mitten: { name: 'Mitten Frogs', ch: 2, hp: 10, r: 0.34, speed: 2.4, cost: 2, floor: 1, pack: 2,
+    build(g, r, e) { const c = Math.random() < 0.5 ? ['red', 0xff4d5e] : ['navy', 0x5b8cff]; const h = frog(g, 'grunt', r, c[0]); bobble(g, h, r, c[1]);
+      for (const sx of [-1, 1]) add(g, sphere(r * 0.2), M(c[1], { roughness: 0.9 }), sx * r * 0.75, h * 0.3, r * 0.2).scale.set(1, 1.2, 0.8); return look(h); },
+    ai(e, dt, G) {
+      if (!e.partner) { const o = G.enemies.find(o => o !== e && o.type === 'mitten' && !o.partner && !o.dead); if (o) { e.partner = o; o.partner = e; e.lead = true; mittenString(G, e, o); } else e.partner = 'none'; }
+      const pt = e.partner !== 'none' && !e.partner.dead ? e.partner : null;
+      const mad = !pt && e.partner !== 'none';
+      if (pt && !e.lead) e.orb = pt.orb + Math.PI;   // always on the other side of Rae from its partner
+      else e.orb = (e.orb ?? angTo(G.p, e)) + dt * (mad ? 1.6 : 1.1);
+      const R = 2.2 + Math.sin(e.age * 0.8) * 0.8, tx = G.p.x + Math.sin(e.orb) * R, tz = G.p.z + Math.cos(e.orb) * R;
+      const d = Math.hypot(tx - e.x, tz - e.z); go(e, Math.atan2(tx - e.x, tz - e.z), Math.min(e.speed * (mad ? 1.6 : 1), d * 3)); e.face = angTo(e, G.p); e.hop = 7;
+    } },
+  // breathes in, then blows a freezing wind that pushes you across the ice, with a few snowflakes in it
+  puffer: { name: 'Frosty Puffer', ch: 2, hp: 16, r: 0.48, speed: 1, cost: 3, floor: 2, heavy: true,
+    build(g, r) { const h = frog(g, 'brute', r, 'frost'); bobble(g, h, r, 0x7fd3ff); return look(h); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'inhale') { e.mvx = e.mvz = 0; e.face = angTo(e, G.p); e.sq = 0.25 * (1 - e.t / 1); e.jit = 0.3; if (e.t <= 0) { e.jit = 0; state(e, 'blow', 1.6); e.sq = -0.4; G.fx.sfx.shoot(); } return; }
+      if (e.state === 'blow') {
+        e.mvx = e.mvz = 0;
+        const a = e.face, d = dist(e, G.p), off = Math.abs(wrap(angTo(e, G.p) - a));
+        if (d < 7 && off < 0.5) G.push(Math.sin(a) * 9, Math.cos(a) * 9, dt);
+        e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = 0.12; G.fx.puff(e.x + Math.sin(a) * 0.6, 0.4, e.z + Math.cos(a) * 0.6, 3, [0xffffff, 0xcfefff], 6, 0.06); if (Math.random() < 0.4) G.shoot(e.x, e.z, a + (Math.random() - 0.5) * 0.7, 4.5, SNOW); }
+        if (e.t <= 0) state(e, 'walk', 2.5 + Math.random());
+        return;
+      }
+      go(e, angTo(e, G.p), e.speed); e.hop = 3;
+      if (e.t <= 0 && dist(e, G.p) < 6) state(e, 'inhale', 1);
+    } },
+
   // ------------------------------------------------------------ Friggle Fraggle's team (rare in normal rooms)
   biggle: { name: 'Biggle Baggle', skin: 'biggle', hp: 16, r: 0.48, speed: 1.5, cost: 3, floor: 1, rare: true,
     build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae, 2.6); return look(2 * r); },
@@ -489,7 +637,7 @@ export const TYPES = {
 
   // Chriggle Chraggle: throws presents (that burst into baubles, or a frog), strings of fairy lights
   // and snowballs.
-  chriggle: { name: 'Chriggle Chraggle', title: 'Mistle-Toad', skin: 'chriggle', boss: true, hp: 220, r: 1, speed: 1.7, heavy: true,
+  chriggle: { name: 'Chriggle Chraggle', title: 'Mistle-Toad', skin: 'chriggle', ch: 2, boss: true, hp: 220, r: 1, speed: 1.7, heavy: true,
     build(g, r, e) { const b = bossFrog(g, e, r, 'chriggle'); santaHat(b.head); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -676,7 +824,7 @@ export const TYPES = {
 
   // Glitter: vanishes in a puff of sparkles and pops up somewhere else, throwing glitter that bounces
   // off the walls, or a ring of sparkles that stops, then all comes at you.
-  glitter: { name: 'Glitter', title: 'Sparkle Sparkle', skin: 'glitter', boss: true, hp: 200, r: 0.9, speed: 1.6,
+  glitter: { name: 'Glitter', title: 'Sparkle Sparkle', skin: 'glitter', ch: 2, boss: true, hp: 200, r: 0.9, speed: 1.6,
     build(g, r, e) { const b = bossFrog(g, e, r, 'glitter'); starClip(b.head); e.alpha = 1; return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -706,7 +854,7 @@ export const TYPES = {
 
   // Peppermint the gingerbread frog runs away (you can't catch him...), leaving peppermint mines
   // behind. Corner him and he spins out in a whirl of candy.
-  peppermint: { name: 'Peppermint', title: 'Run, Run, Run', skin: 'peppermint', boss: true, hp: 200, r: 0.85, speed: 3.6,
+  peppermint: { name: 'Peppermint', title: 'Run, Run, Run', skin: 'peppermint', ch: 2, boss: true, hp: 200, r: 0.85, speed: 3.6,
     build(g, r, e) { const b = bossFrog(g, e, r, 'peppermint'); scarf(b.torso); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -725,6 +873,111 @@ export const TYPES = {
       e.close = dist(e, G.p) < 2 ? (e.close || 0) + dt : 0;
       if (e.close > 0.5 || e.t <= 0) { state(e, 'whirl', 1.3); e.close = 0; e.sq = -0.3; }
     } },
+
+  // ------------------------------------------------------------ chapter 2 bosses (the Frozen Pond)
+  // Moss the goblin: smashes the ice round him into open water, throws snowy rocks, and charges, and
+  // when he hits a wall icicles come down.
+  moss: { name: 'Moss', title: 'The Goblin', ch: 2, model: 'moss', icon: 'boss-moss', boss: true, hp: 270, r: 1.2, speed: 1.5, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, null, 'moss'); return look(2 * r); },
+    ai(e, dt, G) {
+      e.t -= dt; const mad = isMad(e);
+      if (e.state === 'lift') {   // fists up... and SMASH
+        e.mvx = e.mvz = 0; pose(e, { up: 1 }); e.jit = 0.4;
+        if (e.t <= 0) {
+          e.jit = 0; e.sq = -0.5; G.fx.shake = 0.8; G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 3.4, 0xdff6ff); G.fx.puff(e.x, 0.3, e.z, 30, [0xffffff, 0xcfefff, 0x8fbf6a], 5, 0.12);
+          G.crackAt(e.x, e.z, mad ? 3.2 : 2.4, 1.2); ringShot(e, G, mad ? 20 : 15, 3.2, Math.random() * 6, SNOW);
+          G.later(0.3, () => { if (!e.dead) ringShot(e, G, mad ? 20 : 15, 2.3, Math.random() * 6, ICE); });
+          e.smash = (e.smash || 0) + 1; state(e, mad && e.smash % 2 ? 'lift' : 'rest', mad && e.smash % 2 ? 0.5 : 1.1);
+        }
+        return;
+      }
+      if (e.state === 'throw') {   // snowy rocks, lobbed where you're going
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { fwd: (e.t % 0.6) > 0.3 ? 1 : 0.2 });
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0 && e.n < (mad ? 5 : 3)) {
+          e.st = 0.55; e.n++;
+          const tx = clamp(G.p.x + G.p.vx * 0.6 + (Math.random() - 0.5) * 1.6, -G.W / 2 + 0.5, G.W / 2 - 0.5), tz = clamp(G.p.z + G.p.vz * 0.6 + (Math.random() - 0.5) * 1.6, -G.H / 2 + 0.5, G.H / 2 - 0.5);
+          const rock = new THREE.Group(); add(rock, new THREE.DodecahedronGeometry(0.34), M(0x8f949c, { flatShading: true, roughness: 0.9 })); add(rock, new THREE.SphereGeometry(0.26, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff), 0, 0.12, 0);
+          lob(G, e.x, e.z, tx, tz, 0.9, rock, (x, z) => {
+            G.fx.puff(x, 0.3, z, 14, [0xffffff, 0x8f949c], 3.5, 0.1); G.fx.sfx.pop(); G.crackAt(x, z, 0.7, 0.8);
+            for (let i = 0; i < 6; i++) G.shoot(x, z, i / 6 * Math.PI * 2 + Math.random(), 3, SNOW);
+            if (dist(G.p, { x, z }) < 0.6) G.hurt(1);
+          });
+        }
+        if (e.t <= 0) state(e, 'rest', 0.7);
+        return;
+      }
+      if (e.state === 'aim') { e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { crouch: 0.7 }); e.jit = 0.5; if (e.t <= 0) { e.jit = 0; state(e, 'charge', 2); } return; }
+      if (e.state === 'charge') {
+        pose(e, { fwd: 1 }); go(e, e.face, mad ? 8.5 : 7);
+        if (e.hitX || e.hitZ) {   // CRASH: down come the icicles
+          G.fx.shake = 0.9; G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 2.4, 0xffffff); e.sq = -0.5;
+          for (let i = 0; i < (mad ? 8 : 5); i++) { const a = Math.random() * 6, r = Math.random() * 3; icicleDrop(G, G.p.x + Math.sin(a) * r, G.p.z + Math.cos(a) * r, 0.7 + i * 0.12); }
+          state(e, 'dizzy', 1.5);
+        } else if (e.t <= 0) state(e, 'rest', 0.6);
+        return;
+      }
+      if (e.state === 'dizzy') { e.mvx = e.mvz = 0; pose(e, { dizzy: 1 }); if (e.t <= 0) state(e, 'walk', 1.2); return; }
+      pose(e); e.face = angTo(e, G.p);
+      if (e.state === 'rest') { e.mvx = e.mvz = 0; } else go(e, e.face, e.speed * (mad ? 1.3 : 1));
+      if (e.t <= 0) { const d = dist(e, G.p), r = Math.random(); state(e, d < 3.4 && r < 0.55 ? 'lift' : r < 0.5 ? 'throw' : r < 0.8 ? 'aim' : 'lift', d < 3.4 ? 0.7 : r < 0.5 ? 2.2 : 0.6); if (e.state === 'lift') e.t = 0.75; }
+    } },
+
+  // Snow the bat: flies too high to reach, swoops low across the room along a line shown on the floor,
+  // then perches, puffed out: hit her then. Screeches rings of snowflakes; angry, she brings a blizzard.
+  snow: { name: 'Snow', title: 'Night Flyer', ch: 2, model: 'snow', icon: 'boss-snow', boss: true, hp: 230, r: 0.85, speed: 3, flying: true,
+    build(g, r, e) { bossFrog(g, e, r, null, 'snow'); e.y = 2.4; e.flapping = 1; return look(2 * r); },
+    ai(e, dt, G) {
+      e.t -= dt; const mad = isMad(e), high = 2.4, fly = (y, k = 3) => { e.y += (y - e.y) * Math.min(1, dt * k); };
+      e.mvx = e.mvz = 0; e.flapping = e.state === 'perch' ? 0.08 : 1;
+      if (e.state === 'swoop') {
+        const s = e.sw; s.k += dt / s.dur; const k = Math.min(1, s.k);
+        e.x = s.x0 + (s.x1 - s.x0) * k; e.z = s.z0 + (s.z1 - s.z0) * k; e.face = Math.atan2(s.x1 - s.x0, s.z1 - s.z0);
+        e.y = 0.15 + (high - 0.15) * Math.pow(Math.abs(Math.cos(Math.PI * k)), 3); pose(e, { fwd: 0.6 });
+        if (k >= 1) { e.n++; if (e.n >= (mad ? 3 : 2)) state(e, 'perch', mad ? 1.8 : 2.4); else { e.t = 0.5; e.state = 'aim'; } }
+      } else if (e.state === 'aim') {   // pick a line through Rae, show it, then dive along it
+        fly(high); e.face = angTo(e, G.p); pose(e);
+        if (!e.sw || e.sw.k >= 1) {
+          const a = angTo(e, G.p), x1 = clamp(G.p.x + Math.sin(a) * 4, -G.W / 2 + 1, G.W / 2 - 1), z1 = clamp(G.p.z + Math.cos(a) * 4, -G.H / 2 + 1, G.H / 2 - 1);
+          e.sw = { x0: e.x, z0: e.z, x1, z1, k: 0, dur: Math.max(0.6, Math.hypot(x1 - e.x, z1 - e.z) / (mad ? 11 : 9)) };
+          lineWarn(G, e.x, e.z, x1, z1, Math.max(0.1, e.t), 0x7fd3ff); e.sw.k = -0.001;
+        }
+        if (e.t <= 0) { e.sw.k = 0; e.state = 'swoop'; G.fx.sfx.shoot(); }
+      } else if (e.state === 'perch') {   // landed, puffed out: hittable
+        fly(0, 6); pose(e, { crouch: 0.4 });
+        if (e.t <= 0) { state(e, 'screech', 1.4); }
+      } else if (e.state === 'screech') {   // three rings of snowflakes, each with a gap
+        fly(0.9, 4); pose(e, { up: 0.6 }); e.st = (e.st || 0) - dt;
+        if (e.st <= 0 && e.n < 3) { e.st = 0.38; e.n++; G.fx.ring(e.x, e.z, 2.5, 0xffc2e2); const gap = Math.random() * 6; for (let i = 0; i < 22; i++) { const a = gap + i / 22 * Math.PI * 2; if (i < 3) continue; G.shoot(e.x, e.z, a, 2.8 + e.n * 0.4, SNOW); } G.fx.sfx.pop(); }
+        if (e.t <= 0) state(e, mad && Math.random() < 0.6 ? 'blizzard' : 'circle', mad ? 3 : 3.4);
+      } else if (e.state === 'blizzard') {   // wind across the room, with snow in it
+        fly(high); if (!e.wind) { const a = (Math.random() * 4 | 0) * Math.PI / 2; e.wind = { x: Math.sin(a), z: Math.cos(a) }; }
+        G.push(e.wind.x * 7, e.wind.z * 7, dt);
+        e.st = (e.st || 0) - dt;
+        if (e.st <= 0) { e.st = 0.11; const w = e.wind, sx = -w.x * (G.W / 2 - 0.2) + (w.x ? 0 : (Math.random() - 0.5) * G.W), sz = -w.z * (G.H / 2 - 0.2) + (w.z ? 0 : (Math.random() - 0.5) * G.H); G.shoot(sx, sz, Math.atan2(w.x, w.z) + (Math.random() - 0.5) * 0.3, 4.2, SNOW); G.fx.puff(G.p.x - w.x * 3 + (Math.random() - 0.5) * 4, 1, G.p.z - w.z * 3 + (Math.random() - 0.5) * 4, 1, 0xffffff, 6, 0.06); }
+        if (e.t <= 0) { e.wind = null; state(e, 'circle', 2.6); }
+      } else {   // circle high over the room, dropping a spiral of snowflakes
+        fly(high); e.ca = (e.ca ?? angTo({ x: 0, z: 0 }, e)) + dt * 0.9;
+        const R = Math.min(G.W, G.H) / 2 - 1.2, tx = Math.sin(e.ca) * R, tz = Math.cos(e.ca) * R;
+        e.x += (tx - e.x) * Math.min(1, dt * 2); e.z += (tz - e.z) * Math.min(1, dt * 2); e.face = e.ca + Math.PI / 2; pose(e);
+        e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = mad ? 0.16 : 0.22; e.sa = (e.sa || 0) + 0.7; G.shoot(e.x, e.z, e.sa, 2.6, SNOW); }
+        if (e.t <= 0 && e.state) { e.n = 0; e.sw = null; state(e, 'aim', 0.9); }
+        if (!e.state) state(e, 'circle', 2.5);
+      }
+      e.hidden = e.y > 1.25;   // too high for the sword (and too high to bump into)
+    } },
+
+  // Mucky & Crusty, the dogs: one health bar between them. Mucky digs under the snow and leaves mud;
+  // Crusty plays fetch with a bouncing ball and barks. Together they come at you from both sides, or run
+  // round you with a rope between them. Knock one out and the other gets cross.
+  mucky: { name: 'Mucky & Crusty', short: 'Mucky', title: 'Good Boys', ch: 2, model: 'mucky', partner: 'crusty', icon: 'boss-dogs', boss: true, hp: 150, r: 0.82, speed: 3.4, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, null, 'mucky'); return look(2 * r); },
+    ai(e, dt, G) { dog(e, dt, G, true); },
+    palDown(e, G) { howl(e, G); } },
+  crusty: { name: 'Crusty', ch: 2, model: 'crusty', icon: 'boss-dogs', boss: true, hp: 150, r: 0.82, speed: 3.6, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, null, 'crusty'); return look(2 * r); },
+    ai(e, dt, G) { dog(e, dt, G, false); },
+    palDown(e, G) { howl(e, G); } },
 };
 // a present: thrown at Rae, it sits and wobbles, then bursts into baubles (or out hops a frog)
 function present(e, G) {
@@ -775,9 +1028,73 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
-export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint'];
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubab', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky'];
 // paint a frog's skin (and its helpers' skins) before it is needed
-export function prepEnemy(type) { const T = TYPES[type]; if (T.skin) prepSkin(T.skin, T.model); for (const a of T.adds || []) prepEnemy(a); }
+export function prepEnemy(type) { const T = TYPES[type]; if (T.skin || T.model) prepSkin(T.skin, T.model); for (const a of [...(T.adds || []), ...(T.partner ? [T.partner] : [])]) prepEnemy(a); }
+
+// ---- the dogs (Mucky is `lead`: he starts their moves together)
+function howl(e, G) { e.sq = 0.5; pose(e, { up: 1 }); G.fx.ring(e.x, e.z, 3, 0xffc2e2); ringShot(e, G, 18, 3, Math.random() * 6, RED); state(e, 'walk', 0.8); }
+function dog(e, dt, G, lead) {
+  const pal = e.pal && !e.pal.dead ? e.pal : null, cross = !pal, sp = e.speed * (cross ? 1.35 : 1);
+  e.t -= dt; e.face = angTo(e, G.p);
+  // together: the lead dog calls a move every so often, when both are free
+  if (lead && pal) {
+    e.tt = (e.tt ?? 4) - dt;
+    if (e.tt <= 0 && e.state !== 'dig' && pal.state !== 'dig' && pal.state !== 'fetch') {
+      e.tt = 7 + Math.random() * 2; const mv = Math.random() < 0.5 ? 'set' : 'tug';
+      for (const d of [e, pal]) { state(d, mv, mv === 'set' ? 1.1 : 4.2); d.y = 0; d.hidden = false; }
+      if (mv === 'tug') { e.orb = angTo(G.p, e); rope(G, e, pal, 0.07, 0xd94a78, () => e.state !== 'tug'); }
+    }
+  }
+  if (e.state === 'set') {   // get either side of Rae...
+    const side = lead ? 1 : -1, a = angTo(G.p, lead ? e : pal || e) + (lead ? 0 : Math.PI), tx = G.p.x + Math.sin(a) * 3.6, tz = G.p.z + Math.cos(a) * 3.6;
+    go(e, Math.atan2(tx - e.x, tz - e.z), Math.min(sp * 1.6, Math.hypot(tx - e.x, tz - e.z) * 4)); pose(e, { crouch: 0.4 }); void side;
+    if (e.t <= 0) { state(e, 'dash', 0.9); e.da = angTo(e, G.p); G.fx.sfx.shoot(); }
+    return;
+  }
+  if (e.state === 'dash') { go(e, e.da, 10); pose(e, { fwd: 1 }); if (e.t <= 0) state(e, 'walk', 1.2); return; }   // ...and run straight through
+  if (e.state === 'tug') {   // run round Rae on opposite sides, the rope between them
+    if (lead || !pal) e.orb = (e.orb ?? 0) + dt * 1.25; else e.orb = (pal.orb ?? 0) + Math.PI;
+    const R = 2.4 + Math.sin(e.age * 1.1) * 0.7, tx = G.p.x + Math.sin(e.orb) * R, tz = G.p.z + Math.cos(e.orb) * R;
+    go(e, Math.atan2(tx - e.x, tz - e.z), Math.min(sp * 2, Math.hypot(tx - e.x, tz - e.z) * 4)); pose(e, { fwd: 0.5 });
+    if (e.t <= 0) state(e, 'walk', 1.5);
+    return;
+  }
+  if (lead) {   // Mucky: digs under the snow and comes up under you; leaves mud about
+    if (e.state === 'dig') {
+      e.hidden = true; e.y += (-2 * e.r - 0.5 - e.y) * Math.min(1, dt * 6); go(e, angTo(e, G.p), sp * 1.2);
+      e.rt = (e.rt || 0) - dt; if (e.rt <= 0) { e.rt = 0.15; G.fx.puff(e.x, 0.1, e.z, 3, [0xffffff, 0x8a6a4a], 2, 0.09); G.fx.ring(e.x, e.z, 0.8, 0xffffff, 0.3); }
+      if (e.t <= 0 || dist(e, G.p) < 0.6) {
+        e.mvx = e.mvz = 0; e.y = 0; e.hidden = false; e.sq = 0.6; pose(e, { up: 1 }); G.fx.shake = 0.5; G.fx.sfx.pop();
+        G.fx.puff(e.x, 0.4, e.z, 24, [0xffffff, 0x8a6a4a, 0x6b4a2b], 5, 0.12); ringShot(e, G, cross ? 14 : 10, 3.2, Math.random() * 6, SNOW); G.crackAt(e.x, e.z, 1.2, 1);
+        state(e, 'walk', 1.6);
+      }
+      return;
+    }
+    pose(e); go(e, angTo(e, G.p) + Math.sin(e.age * 1.7) * 0.5, sp);
+    e.mud = (e.mud || 0) - dt; if (e.mud <= 0) { e.mud = cross ? 0.55 : 0.8; puddle(G, e.x, e.z, 0.6, 3.5, 0x6b4a2b, 0.6); }
+    if (e.t <= 0) { state(e, 'dig', cross ? 1.8 : 2.4); G.fx.puff(e.x, 0.2, e.z, 16, [0xffffff, 0x8a6a4a], 3, 0.1); }
+    return;
+  }
+  // Crusty: plays fetch (throws a bouncy ball and runs after it) and barks
+  if (e.state === 'fetch') {
+    const b = e.ball && G.bullets.includes(e.ball) ? e.ball : null;
+    if (b) go(e, Math.atan2(b.x - e.x, b.z - e.z), sp * 1.4); else e.mvx = e.mvz = 0;
+    pose(e, { fwd: 0.5 }); if (e.t <= 0 || !b) state(e, 'walk', 1);
+    return;
+  }
+  if (e.state === 'bark') {
+    e.mvx = e.mvz = 0; e.st = (e.st || 0) - dt; pose(e, { fwd: e.st > 0.15 ? 0.2 : 1 });
+    if (e.st <= 0 && e.n < 3) { e.st = 0.4; e.n++; e.sq = -0.3; fan(e, G, cross ? 7 : 5, 0.2, 4.2, { color: 0x2b2b33, r: 0.16, shape: 'bean' }); G.fx.ring(e.x + Math.sin(e.face) * 0.8, e.z + Math.cos(e.face) * 0.8, 0.6, 0xff6b6b, 0.25); }
+    if (e.t <= 0) state(e, 'walk', 1.4);
+    return;
+  }
+  pose(e); const d = dist(e, G.p); go(e, angTo(e, G.p) + (d < 3 ? Math.PI * 0.6 * e.side : 0), sp * 0.8);
+  if (e.t <= 0) {
+    if (Math.random() < 0.5) { e.ball = G.shoot(e.x, e.z, angTo(e, G.p), 5.5, { color: 0xff4d5e, r: 0.34, bounce: cross ? 5 : 3, life: 4 }); G.fx.sfx.shoot(); pose(e, { fwd: 1 }); state(e, 'fetch', 3); }
+    else state(e, 'bark', 1.3);
+  }
+}
 
 const K = 1.2;   // everything a bit chunkier so it reads on a phone
 export function makeEnemy(type, x, z, floorNum) {
