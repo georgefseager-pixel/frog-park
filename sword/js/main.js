@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
 import { createHud, preloadIcons } from './hud.js';
+import { loadIcons, iconUrl } from './icons.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
 import { loadFrogs, loadExtras } from './frogs.js';
@@ -35,20 +36,25 @@ async function start() {
   scene.add(sun, sun.target);
 
   // What the screen shows: wide on a wide screen and tall on a tall one. Rooms are this size or
-  // bigger; in a bigger room the camera follows Rae.
-  const portrait = innerHeight > innerWidth;
-  const W = portrait ? 7 : 11, H = portrait ? 9 : 7;
+  // bigger; in a bigger room the camera follows Rae. (Turning the phone changes it; rooms already made
+  // keep their size, and the camera follows Rae round any part that doesn't fit.)
+  let W = 7, H = 9;
   const look = new THREE.Vector3();
 
   // Fit the whole room on screen; on a tall screen leave the bottom free for thumbs.
   const zoom = +new URLSearchParams(location.search).get('zoom') || 0;   // for looking at Rae up close
   let camDist = 30;
   const corners = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(sx * (W / 2 + 0.8), sz < 0 ? 0.8 : 0, sz * (H / 2 + 0.8)));
+  const dims = () => {
+    const portrait = innerHeight > innerWidth; W = portrait ? 7 : 11; H = portrait ? 9 : 7;
+    corners.length = 0;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) corners.push(new THREE.Vector3(sx * (W / 2 + 0.8), sz < 0 ? 0.8 : 0, sz * (H / 2 + 0.8)));
+  };
   const v = new THREE.Vector3();
   function place(d) { camera.position.set(look.x, d * Math.sin(TILT), look.z + d * Math.cos(TILT)); camera.lookAt(look.x, zoom ? 0.6 : 0, look.z); camera.updateMatrixWorld(); }
   function bounds() { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const c of corners) { v.copy(c).project(camera); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } return { x0, x1, y0, y1 }; }
   function fit() {
+    dims();
     const keep = look.clone(); look.set(0, 0, 0);   // fitted for a view centred on the middle
     try { fitView(); } finally { look.copy(keep); }
   }
@@ -70,14 +76,19 @@ async function start() {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
   const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, viewCam); return ray.ray.intersectPlane(ground, hit); };
 
+  const icons = loadIcons();   // the icon sheet (js/icons.js), fetched alongside the models
+  for (const f of ['title.webp', 'story/menu-tall.webp']) new Image().src = `ui/${f}?v=${window.GAME_VERSION}`;   // (and the menu's pictures, so they're in when it shows)
   const rae = await Rae.load(`models/rae.glb?v=${window.GAME_VERSION}`, 1.05);
   rae.setCentreHeight(0);
   $('loading').textContent = 'Waking the frogs…';
   await loadFrogs(Object.values(COLOURS));
   prepEnemy('biggle'); prepEnemy('tiggle');   // they can turn up in any room
   const extras = loadExtras(); loadRabbits();
+  $('loading').textContent = 'Painting the icons…';
+  await Promise.race([icons, new Promise(ok => setTimeout(ok, 15000))]);   // (on a very slow connection, don't wait forever)
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
   const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
+  addEventListener('resize', () => { game.VW = W; game.VH = H; });   // (the next floor, or the ship, is made for the new shape)
   window.G = game;
 
   const q = new URLSearchParams(location.search);
@@ -101,7 +112,7 @@ async function start() {
   game.playEnding = () => playStory('ending', () => fx.sfx.whoosh());
   $('watch').addEventListener('click', () => { fx.unlockAudio(); playStory('intro', () => fx.sfx.whoosh()); });
   preloadStory('intro');
-  const menuBtn = $('menubtn'); menuBtn.innerHTML = `<img src="ui/hutch.png?v=${window.GAME_VERSION}" alt="">`;
+  const menuBtn = $('menubtn'); menuBtn.innerHTML = `<img src="${iconUrl('hutch')}" alt="">`;
   menuBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
   menuBtn.addEventListener('click', ev => { ev.stopPropagation(); showMenu(); });
   // Settings (js/settings.js): from the menu, the cog on the ship, and the pause card in a run
@@ -126,7 +137,7 @@ async function start() {
     im.onerror = () => { if (tall && im.src.includes('-tall')) im.src = `ui/story/menu.webp?v=${window.GAME_VERSION}`; };
     im.src = `ui/story/menu${tall ? '-tall' : ''}.webp?v=${window.GAME_VERSION}`;
     const pics = { f1: 'frog', f2: 'frog', f3: 'frogking', b1: 'bunny', r1: 'rae-full', pad1: 'lily', pad2: 'lily' };
-    for (const k in pics) bg.querySelector('.' + k).src = `ui/${pics[k]}.png?v=${window.GAME_VERSION}`;
+    for (const k in pics) bg.querySelector('.' + k).src = iconUrl(pics[k]);
   }
   // a boss's entrance (game.startIntro): close on its face, the camera creeping in, the boss high enough
   // to leave room below for its name card
@@ -144,7 +155,7 @@ async function start() {
   // On the ship: a button to swap the overhead view for a low close-up that follows Rae, to see the models
   const closeCam = new THREE.PerspectiveCamera(34, 1, 0.2, 150), zb = $('zoombtn');
   let shipZoom = false, zk = 0;
-  const zoomIcon = () => { zb.innerHTML = `<img src="ui/${shipZoom ? 'zoomout' : 'zoomin'}.png?v=${window.GAME_VERSION}" alt="">`; zb.setAttribute('aria-label', shipZoom ? 'Zoom out' : 'Zoom in'); };
+  const zoomIcon = () => { zb.innerHTML = `<img src="${iconUrl(shipZoom ? 'zoomout' : 'zoomin')}" alt="">`; zb.setAttribute('aria-label', shipZoom ? 'Zoom out' : 'Zoom in'); };
   zoomIcon();
   zb.addEventListener('pointerdown', ev => ev.stopPropagation());
   zb.addEventListener('click', ev => { ev.stopPropagation(); shipZoom = !shipZoom; zoomIcon(); fx.sfx.whoosh(); });
@@ -174,7 +185,7 @@ async function start() {
   hud.title(pick);
   $('loading').style.display = 'none';
   if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
-  setTimeout(preloadIcons, 600);   // every icon, quietly, so none is still loading when first shown
+  preloadIcons();   // (only if the icon sheet couldn't be fetched: every icon on its own)
   watchUpdates(() => storyPlaying() || (game.state === 'play' && !game.ship));   // never mid-run
 
   // the tune for where Rae is (js/audio.js crossfades when it changes)

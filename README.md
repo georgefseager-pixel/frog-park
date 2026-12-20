@@ -214,8 +214,6 @@ every file a new address so phones don't keep using old copies (the version show
   full-size source in `art/story/`; prompts in `STORY` and the story block in `art/STYLE.md`).
   `make_art.py storylogo` paints the title logo as `ui/title.webp`. If a painting is missing, the page falls back
   to a stand-in drawn from the game's icons.
-- **Portrait only.** The game is played with the phone upright. A phone turned sideways gets a "Turn your phone
-  upright to play" screen until it's turned back.
 - **Settings** (`sword/js/settings.js`; from the menu, the cog on the ship, or the pause card in a run):
   - **Moving.** *Gentle* is a wider stick with a curve, so small thumb moves are a slow walk and Rae is easy
     to place exactly. *Normal* is as it always was. *Quick* is a short stick: a flick is full speed.
@@ -224,9 +222,18 @@ every file a new address so phones don't keep using old copies (the version show
   - **Music** and **Sounds** on or off.
   These are kept on the phone, not in a save slot. The pause button (under the counters in a run) shows
   your items, with Settings.
-- **Icons load early.** Every icon is fetched quietly while you're on the menu, and a banner waits up to
-  half a second for its picture, so nothing pops up blank. Icons are versioned by what's in them
-  (`ART_VERSION`, `tools/stamp.py`), so a code-only update doesn't make phones download them all again.
+- **Icons load early, all in one go.** `tools/stamp.py` packs every icon (`ui/*.png`, 128px) into one
+  picture, `ui/icons.webp` (16 to a row, in the order of `window.ICONS`, about 0.9 MB). The game fetches
+  it alongside the models while it loads and cuts it up (`sword/js/icons.js`), so by the time the menu
+  shows, every icon is already here: one download instead of about 220, which on a slow phone connection
+  had left icons missing for the first half-minute or more. If the sheet can't be fetched, each icon falls
+  back to its own file. The title logo and the menu picture are fetched during loading too. Icons are
+  versioned by what's in them (`ART_VERSION`), so a code-only update doesn't make phones download them again.
+- **Sideways too.** The game plays upright or sideways (turn the phone at any time). Sideways, rooms are
+  wider than they are tall (11 by 7 instead of 7 by 9; the next floor is made for the new shape), the menu
+  lays the save slots out beside the title, and the tall story pictures are shown whole with a soft,
+  blurred copy filling the sides.
+- **Falling through the ice** always costs half a heart, even straight after a hit or with a shield.
 - **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
   sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,
   graveyard), Pip's shop and Willow's Lab, boss fights and Jiggle Jaggle. Each tune is a recipe (speed, key,
