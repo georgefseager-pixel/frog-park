@@ -695,9 +695,14 @@ export class Game {
     for (let i = this.things.length - 1; i >= 0; i--) {
       const t = this.things[i]; t.t += dt;
       const d = Math.hypot(p.x - t.data.x, p.z - t.data.z);
+      // a pedestal or hole that appears under Rae (when a boss dies where she's standing) only works once
+      // she has stepped off it, so she can't grab an item or fall down the hole without seeing them
+      const reach = t.kind === 'ped' ? 0.55 + p.r : t.kind === 'heart' ? 0.4 + p.r : 0.4;
+      if (t.armed === undefined) t.armed = d > reach;
+      else if (!t.armed && d > reach + 0.15) t.armed = true;
       if (t.kind === 'ped') {
         t.m.userData.spr.position.y = 0.95 + Math.sin(t.t * 2.5) * 0.08;
-        if (d < 0.55 + p.r) {
+        if (d < reach && t.armed) {
           t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1);
           if (t.data.choice) for (let k = this.things.length - 1; k >= 0; k--) { const o = this.things[k]; if (o.kind === 'ped' && o.data.choice === t.data.choice) { o.data.taken = true; this.pool.unshift(o.data.item); fx.puff(o.data.x, 0.5, o.data.z, 8, 0xffffff, 2, 0.08); this.actors.remove(o.m); this.things.splice(k, 1); } }
           this.give(t.data.item);
@@ -708,7 +713,7 @@ export class Game {
         if (d < 0.4 + p.r && this.heal(2)) { t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1); }
       } else {
         t.m.userData.spr.position.y = 1 + Math.sin(t.t * 3) * 0.1;
-        if (d < 0.4) { this.leave('down'); return; }
+        if (d < reach && t.armed) { this.leave('down'); return; }
       }
     }
   }
