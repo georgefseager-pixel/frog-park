@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Rae Rabbit vs the Frogs</title>
+<title>The Hopping of Rae</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,7 +86,54 @@
   button.big { margin-top: 12px; font: inherit; font-weight: 900; font-size: 20px; border: 3px solid var(--ink); border-radius: 99px; padding: 11px 36px; background: linear-gradient(#ff9dbd, var(--pink) 60%); color: #fff;
     text-shadow: 0 2px 0 var(--pinkd); box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.4); }
   button.big:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,.4); }
-  #title { display: flex; }
+  #title { display: flex; background: none; overflow: hidden; }
+  /* the main menu: a summer pond (or the painted picture, ui/story/menu.webp, when there is one) */
+  .menubg { position: absolute; inset: 0; background: linear-gradient(#9fdcff, #d8f2ff 45%, #bfe8c8 46%, #8fd19e); background-size: cover; background-position: 40% 50%; }
+  .menubg.painted > * { display: none; }
+  .menubg i { position: absolute; display: block; }
+  .menubg .sun { width: 160px; height: 160px; right: 8%; top: 7%; border-radius: 50%; background: radial-gradient(#fff9d0, #ffe17a 60%, rgba(255,225,122,0) 72%); }
+  .menubg .hill { left: -10%; right: -10%; top: 28%; height: 18%; border-radius: 50% 50% 0 0; background: #a8dca0; }
+  .menubg .pond { left: -15%; right: -15%; top: 36%; height: 64%; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #8fd6f2, #4fa6cf 70%); box-shadow: inset 0 8px 0 rgba(255,255,255,.35); }
+  .menubg .isle { left: 50%; top: 45%; width: 34%; max-width: 260px; aspect-ratio: 2.4; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(#9ee07f, #5fb85a); box-shadow: 0 6px 0 #3f8f4a; }
+  .menubg .fl { position: absolute; width: 64px; height: 64px; animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 4px 0 rgba(40,60,40,.25)); }
+  .menubg .f1 { left: 40%; top: 40%; } .menubg .f2 { left: 51%; top: 39%; animation-delay: -.8s; width: 52px; height: 52px; } .menubg .f3 { left: 59%; top: 43%; animation-delay: -1.6s; width: 46px; height: 46px; }
+  .menubg .b1 { left: 31%; top: 43%; animation-delay: -1.2s; width: 48px; height: 48px; }
+  .menubg .r1 { left: 7%; top: 50%; width: 86px; height: 86px; animation-duration: 3.4s; }
+  .menubg .pad1 { left: 72%; top: 54%; width: 70px; height: 70px; animation-duration: 4s; } .menubg .pad2 { right: 6%; top: 37%; width: 56px; height: 56px; animation-duration: 3.6s; animation-delay: -2s; }
+    @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+  .menuin { position: relative; width: 100%; max-width: 440px; height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .menuin .gap { flex: 1 1 auto; min-height: 8px; }
+  .gametitle { margin: 0 0 6px; font-weight: 900; line-height: .95; color: #fff6e6; font-size: clamp(42px, 12vw, 64px); letter-spacing: .01em;
+    text-shadow: 0 0 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 9px 0 var(--ink); }
+  .gametitle span { display: block; } .gametitle span + span { color: #ffb3cb; font-size: 1.15em; }
+  #slots { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .slot { display: flex; gap: 8px; align-items: stretch; }
+  .slot .go { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 20px; padding: 8px 14px 8px 8px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  .slot .go:active, .slot .del:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  .slot .go img { width: 50px; height: 50px; flex: none; }
+  .slot .go b { display: block; font-size: 19px; font-weight: 900; } .slot .go small { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: #8a5a66; margin-top: 2px; }
+  .slot .go small span { display: inline-flex; align-items: center; gap: 2px; } .slot .go small img { width: 18px; height: 18px; }
+  .slot.empty .go { background: linear-gradient(#ffe0ea, #ffc2d6); } .slot.empty .go b { color: var(--pinkd); }
+  .slot .del { flex: none; width: 46px; font: inherit; font-weight: 900; font-size: 18px; color: var(--ink); background: #f3e2d6; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; }
+  .slot .del.sure { width: 84px; font-size: 14px; background: #ff7d8f; color: #fff; }
+  #how { margin: 4px 0 0; font-size: 14px; line-height: 1.35; background: rgba(255,246,230,.86); border: 2px solid var(--ink); border-radius: 14px; padding: 6px 12px; }
+  .menurow { display: flex; gap: 8px; justify-content: center; }
+  button.small { font: inherit; font-weight: 800; font-size: 15px; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 99px; padding: 6px 16px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+  button.small:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+  #ver { font-size: 11px; opacity: .55; margin: 2px 0 0; }
+  /* cutscenes (js/story.js): a picture panning and zooming, a line of text under it */
+  #story { position: fixed; inset: 0; display: none; background: #1d1420; overflow: hidden; opacity: 0; transition: opacity .4s; z-index: 20; pointer-events: auto; cursor: pointer; }
+  #story.on { opacity: 1; }
+  #story .page { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: 100% 100%; opacity: 0; transition: opacity .9s; will-change: transform; }
+  #story .veil { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background: linear-gradient(rgba(20,10,20,0), rgba(20,10,20,.72)); }
+  #storytext { position: absolute; left: 50%; bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px)); transform: translateX(-50%); width: min(92%, 640px); margin: 0; text-align: center; color: #fff6e6; font-size: clamp(19px, 5vw, 26px); font-weight: 800; line-height: 1.3; text-shadow: 0 2px 0 #3a1f2b, 0 0 12px rgba(0,0,0,.5); opacity: 0; }
+  #storytext.show { animation: words 1s ease-out forwards; }
+  @keyframes words { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  #storyskip { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); font: inherit; font-weight: 800; font-size: 15px; color: #fff6e6; background: rgba(40,20,30,.5); border: 2px solid rgba(255,246,230,.7); border-radius: 99px; padding: 6px 16px; cursor: pointer; }
+  #story .tap { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; color: rgba(255,246,230,.6); font-size: 12px; font-weight: 700; }
+  /* back to the main menu, from the ship */
+  #menubtn { position: fixed; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 98px); display: none; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #menubtn.on { display: block; } #menubtn img { width: 100%; height: 100%; display: block; }
   #listbody { text-align: left; }
   #listbody p { padding-left: 50px; position: relative; font-size: 14px; min-height: 42px; }
   #listbody em { position: absolute; left: 0; top: 0; width: 42px; height: 42px; }
@@ -129,6 +176,7 @@
   #intro .card small { display: block; font-size: 14px; font-weight: 900; color: var(--pinkd); text-transform: uppercase; letter-spacing: .08em; }
   #intro .card b { display: block; font-size: 32px; font-weight: 900; line-height: 1.05; }
   body.intro #hud, body.intro #hud * { visibility: hidden !important; }
+  @media (orientation: landscape) { .menuin { max-width: 760px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto; align-content: center; height: auto; max-height: 100%; column-gap: 18px; align-items: start; } .menuin .gametitle { grid-column: 1; grid-row: 1; align-self: center; } .menuin .gap { display: none; } #slots { grid-column: 2; grid-row: 1 / 3; } #how { grid-column: 1; grid-row: 2; align-self: end; } .menurow { grid-column: 1; } #ver { grid-column: 2; } }
 </style>
 </head>
 <body>
@@ -145,15 +193,21 @@
 <div id="intro"><div class="bar t"></div><div class="bar b"></div><div class="card"><small id="introtitle"></small><b id="introname"></b></div></div>
 <div id="hurt"></div>
 <div id="fade"></div>
-<div id="title" class="screen"><div class="card">
-  <img id="logo" alt="Rae Rabbit vs the Frogs" onerror="this.remove()">
-  <h1>Rae Rabbit<small>vs the Frogs</small></h1>
-  <p id="how"></p>
-  <p>The frogs have taken over. Cut them in half. Clear rooms. Grab every item you find: they stack up in silly ways.</p>
-  <p id="stats"></p>
-  <button class="big" id="play">Play</button>
-  <p id="ver" style="font-size:11px;opacity:.45;margin:10px 0 0"></p>
-</div></div>
+<div id="title" class="screen">
+  <div class="menubg"><i class="sun"></i><i class="hill"></i><i class="pond"></i><i class="isle"></i>
+    <img class="fl f1" alt=""><img class="fl f2" alt=""><img class="fl f3" alt=""><img class="fl b1" alt=""><img class="fl r1" alt=""><img class="fl pad1" alt=""><img class="fl pad2" alt=""></div>
+  <div class="menuin">
+    <img id="logo" alt="The Hopping of Rae" onerror="this.remove()">
+    <h1 class="gametitle"><span>The Hopping</span><span>of Rae</span></h1>
+    <div class="gap"></div>
+    <div id="slots"></div>
+    <p id="how"></p>
+    <div class="menurow"><button class="small" id="watch">Watch the story</button></div>
+    <p id="ver"></p>
+  </div>
+</div>
+<div id="story"><div class="page"></div><div class="page"></div><div class="veil"></div><p id="storytext"></p><button id="storyskip">Skip</button><small class="tap">Tap to go on</small></div>
+<button id="menubtn" aria-label="Main menu"></button>
 <div id="over" class="screen"><div class="card">
   <h1>Out of stuffing!</h1>
   <p id="overtext"></p>
@@ -172,40 +226,41 @@
 </div></div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261220-1757";</script>
+<script>window.GAME_VERSION = "20261220-1814";</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261220-1757",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1757",
-  "./js/buildings.js": "./js/buildings.js?v=20261220-1757",
-  "./js/deck.js": "./js/deck.js?v=20261220-1757",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1757",
-  "./js/enemies.js": "./js/enemies.js?v=20261220-1757",
-  "./js/frogs.js": "./js/frogs.js?v=20261220-1757",
-  "./js/fx.js": "./js/fx.js?v=20261220-1757",
-  "./js/game.js": "./js/game.js?v=20261220-1757",
-  "./js/hud.js": "./js/hud.js?v=20261220-1757",
-  "./js/ice.js": "./js/ice.js?v=20261220-1757",
-  "./js/input.js": "./js/input.js?v=20261220-1757",
-  "./js/items.js": "./js/items.js?v=20261220-1757",
-  "./js/lab.js": "./js/lab.js?v=20261220-1757",
-  "./js/looks.js": "./js/looks.js?v=20261220-1757",
-  "./js/main.js": "./js/main.js?v=20261220-1757",
-  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1757",
-  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1757",
-  "./js/rae.js": "./js/rae.js?v=20261220-1757",
-  "./js/rig.js": "./js/rig.js?v=20261220-1757",
-  "./js/room.js": "./js/room.js?v=20261220-1757",
-  "./js/save.js": "./js/save.js?v=20261220-1757",
-  "./js/ship.js": "./js/ship.js?v=20261220-1757",
-  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1757",
-  "./js/skins.js": "./js/skins.js?v=20261220-1757",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1757",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1757",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1757"
+  "three": "./vendor/three.module.min.js?v=20261220-1814",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1814",
+  "./js/buildings.js": "./js/buildings.js?v=20261220-1814",
+  "./js/deck.js": "./js/deck.js?v=20261220-1814",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1814",
+  "./js/enemies.js": "./js/enemies.js?v=20261220-1814",
+  "./js/frogs.js": "./js/frogs.js?v=20261220-1814",
+  "./js/fx.js": "./js/fx.js?v=20261220-1814",
+  "./js/game.js": "./js/game.js?v=20261220-1814",
+  "./js/hud.js": "./js/hud.js?v=20261220-1814",
+  "./js/ice.js": "./js/ice.js?v=20261220-1814",
+  "./js/input.js": "./js/input.js?v=20261220-1814",
+  "./js/items.js": "./js/items.js?v=20261220-1814",
+  "./js/lab.js": "./js/lab.js?v=20261220-1814",
+  "./js/looks.js": "./js/looks.js?v=20261220-1814",
+  "./js/main.js": "./js/main.js?v=20261220-1814",
+  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1814",
+  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1814",
+  "./js/rae.js": "./js/rae.js?v=20261220-1814",
+  "./js/rig.js": "./js/rig.js?v=20261220-1814",
+  "./js/room.js": "./js/room.js?v=20261220-1814",
+  "./js/save.js": "./js/save.js?v=20261220-1814",
+  "./js/ship.js": "./js/ship.js?v=20261220-1814",
+  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1814",
+  "./js/skins.js": "./js/skins.js?v=20261220-1814",
+  "./js/story.js": "./js/story.js?v=20261220-1814",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1814",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1814",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1814"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261220-1757"></script>
+<script type="module" src="./js/main.js?v=20261220-1814"></script>
 <!-- /stamp -->
 </body>
 </html>

@@ -57,15 +57,16 @@ export function makeBoard() {
 }
 
 // The Carrot Patch: a bed of soil in a wooden frame. setCarrots(n): that many carrots poking up.
-export function makePatch() {
-  const g = new THREE.Group(), W = 1.9, D = 1.5;
-  const frame = M(0xb9773e);
+export function makePatch(lv = 1) {   // bigger at each level: 3x3 carrots, then 5x3, then 6x4
+  const g = new THREE.Group(), W = 1.9, D = 1.5, [cols, rows] = [null, [3, 3], [5, 3], [6, 4]][lv] || [3, 3];
+  const frame = M(lv >= 3 ? 0xd9a441 : 0xb9773e);
   for (const [x, z, w, d] of [[0, -D / 2, W + 0.16, 0.12], [0, D / 2, W + 0.16, 0.12], [-W / 2, 0, 0.12, D], [W / 2, 0, 0.12, D]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), frame); b.position.set(x, 0.1, z); b.castShadow = true; g.add(b); }
   const soil = new THREE.Mesh(new THREE.BoxGeometry(W, 0.14, D), M(0x6b4226, { roughness: 1 })); soil.position.y = 0.07; soil.receiveShadow = true; g.add(soil);
-  for (let i = 0; i < 3; i++) { const row = new THREE.Mesh(new THREE.BoxGeometry(W - 0.2, 0.06, 0.16), M(0x5a361e)); row.position.set(0, 0.15, -D / 2 + 0.3 + i * 0.45); g.add(row); }
+  const dz = rows > 1 ? (D - 0.6) / (rows - 1) : 0, dx = cols > 1 ? (W - 0.7) / (cols - 1) : 0, sc = cols > 3 ? 0.8 : 1;
+  for (let i = 0; i < rows; i++) { const row = new THREE.Mesh(new THREE.BoxGeometry(W - 0.2, 0.06, 0.16 * sc), M(0x5a361e)); row.position.set(0, 0.15, -D / 2 + 0.3 + i * dz); g.add(row); }
   const carrots = [];
-  for (let i = 0; i < 9; i++) {
-    const c = new THREE.Group(); c.position.set(-W / 2 + 0.35 + (i % 3) * 0.6, 0.15, -D / 2 + 0.3 + Math.floor(i / 3) * 0.45);
+  for (let i = 0; i < cols * rows; i++) {
+    const c = new THREE.Group(); c.position.set(-W / 2 + 0.35 + (i % cols) * dx, 0.15, -D / 2 + 0.3 + Math.floor(i / cols) * dz); c.scale.setScalar(sc);
     const top = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.14, 8).rotateX(Math.PI), M(0xff8a2a)); top.position.y = 0.04; c.add(top);
     for (let k = 0; k < 3; k++) { const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0x4cc35b)); leaf.scale.set(0.5, 1.8, 0.5); leaf.position.set(Math.sin(k * 2.1) * 0.05, 0.2, Math.cos(k * 2.1) * 0.05); leaf.rotation.z = Math.sin(k * 2.1) * 0.4; leaf.castShadow = true; c.add(leaf); }
     g.add(c); carrots.push(c);
@@ -73,6 +74,16 @@ export function makePatch() {
   g.userData.setCarrots = n => carrots.forEach((c, i) => { c.visible = i < n; });
   g.userData.carrots = carrots;
   g.userData.setCarrots(0);
+  return g;
+}
+
+// gold stars floating over an upgraded building: one for each level past the first
+export function makeStars(n) {
+  const g = new THREE.Group(), sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.1 : 0.24; if (i) sh.lineTo(Math.sin(a) * r, Math.cos(a) * r); else sh.moveTo(Math.sin(a) * r, Math.cos(a) * r); }
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).center();
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa31a, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.35 });
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, gold); m.position.x = (i - (n - 1) / 2) * 0.58; m.castShadow = true; g.add(m); }
   return g;
 }
 

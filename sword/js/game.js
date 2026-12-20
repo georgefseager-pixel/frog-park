@@ -7,7 +7,7 @@ import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
 import { save, store, available, unlockFor, addCarrots, addRabbit, tally } from './save.js';
-import { DRINKS } from './shipyard.js';
+import { DRINKS, drinks, worn } from './shipyard.js';
 import { makeSign } from './buildings.js';
 import { BossFrog, prepSkin } from './bossfrog.js';
 import { makeStall, makeStand, dressPip } from './pipshop.js';
@@ -170,6 +170,40 @@ function makeKite() {
   g.userData = { k, string };
   return g;
 }
+// the upgraded Toy Workshop's toys: a jack-in-the-box, a spinning top and a paper plane
+function makeJackBox() {
+  const g = new THREE.Group(), box = new THREE.Group(); g.add(box);
+  const sides = [0xff5a7a, 0xffd23f, 0x5fd6c9, 0x7fb4ff];
+  for (let i = 0; i < 4; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.04), mat(sides[i])); const a = i * Math.PI / 2; w.position.set(Math.sin(a) * 0.23, 0.21, Math.cos(a) * 0.23); w.rotation.y = a; w.castShadow = true; box.add(w); }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.5), mat(0xfff6e8)); base.position.y = 0.02; box.add(base);
+  const lidP = new THREE.Group(); lidP.position.set(0, 0.42, -0.25); box.add(lidP);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.05, 0.52), mat(0xff5a7a)); lid.position.z = 0.25; lidP.add(lid);
+  const jack = new THREE.Group(); jack.position.y = 0.1; g.add(jack);
+  const spring = new THREE.Mesh(new THREE.TorusKnotGeometry(0.07, 0.015, 40, 5, 1, 6).scale(1, 1, 3).rotateX(Math.PI / 2), mat(0xcfd6e0, { metalness: 0.6, roughness: 0.3 })); spring.position.y = 0.12; jack.add(spring);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), mat(0x8fdc6a)); head.position.y = 0.38; head.scale.set(1.15, 0.9, 1); jack.add(head);
+  for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0xffffff)); eye.position.set(sx * 0.08, 0.5, 0.1); jack.add(eye); const pu = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), mat(0x222222)); pu.position.set(sx * 0.08, 0.5, 0.145); jack.add(pu); }
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 10), mat(0xb58cff)); hat.position.y = 0.6; jack.add(hat);
+  g.userData = { lid: lidP, jack };
+  return g;
+}
+function makeTop() {
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const cols = [0xff5a7a, 0xfff6e8, 0x5fd6c9, 0xffd23f];
+  for (let i = 0; i < 4; i++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.14, 16, 1, false, i * Math.PI / 2, Math.PI / 2), mat(cols[i])); seg.position.y = 0.32; spin.add(seg); }
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.25, 16).rotateX(Math.PI), mat(0xff8fc7)); cone.position.y = 0.13; spin.add(cone);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.12, 16), mat(0x7fb4ff)); cap.position.y = 0.45; spin.add(cap);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8), mat(0xffd23f)); knob.position.y = 0.56; spin.add(knob);
+  spin.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  g.userData.spin = spin;
+  return g;
+}
+function makePlane() {
+  const geo = new THREE.BufferGeometry(), v = [0, 0, 0.32, -0.22, 0.02, -0.2, 0, 0, -0.12, 0, 0, 0.32, 0, 0, -0.12, 0.22, 0.02, -0.2, 0, 0, 0.32, 0, -0.08, -0.15, 0, 0, -0.12];
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xfff6f0, emissive: 0xff8fc7, emissiveIntensity: 0.15, side: THREE.DoubleSide }));
+  m.scale.setScalar(1.3);
+  return m;
+}
 function makeSoldier() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const part = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); m.castShadow = true; body.add(m); return m; };
@@ -234,6 +268,9 @@ export class Game {
 
   freshRae(keys = 0) { return { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false, keys, coins: 0, rabbits: 0 }; }
 
+  // the trinkets she's wearing and the drinks she had before setting off (from the ship)
+  wears(id) { return !!this.trinkets && this.trinkets.includes(id); }
+  sipped(id) { return !!this.drinks && this.drinks.includes(id); }
   newRun(opts = {}) {
     this.runOpts = opts;
     this.floorNum = (opts.floor || 1) - 1;
@@ -241,24 +278,23 @@ export class Game {
     this.pool = available().sort(() => Math.random() - 0.5);
     // from the ship: the drink bought at the bar (drunk now), and the trinket she's wearing
     tally('runs');
-    this.drink = save.drink; if (save.drink) { save.drink = null; store(); }
+    this.drinks = drinks(); this.drink = this.drinks[0] || null; if (this.drinks.length) { save.drink = save.drink2 = null; store(); }
     this.pillMods = { maxHp: 0, dmg: 1, speed: 1, luck: 0, crit: 0, len: 1, size: 1, turn: 1 };   // what love pills have done this run
-    this.trinket = save.trinkets.includes(save.equipped) ? save.equipped : null;
+    this.trinkets = worn(); this.footUsed = false;
     this.diceUsed = false; this.coinFloor = 0;
-    this.p = this.freshRae((opts.keys || 0) + (this.trinket === 'keys' ? 2 : 0));
+    this.p = this.freshRae((opts.keys || 0) + (this.wears('keys') ? 2 : 0) + (this.sipped('icedtea') ? 2 : 0));
     this.tally = { rooms: 0, floors: 0 };
     this.S = computeStats([]);
     this.god = !!opts.god; this.forceBoss = opts.boss; this.metBosses = [];
     for (const id of opts.items || []) if (ITEM[id]) { this.owned.push(id); this.pool = this.pool.filter(x => x !== id); }
-    if (this.drink === 'fizzy') { const it = this.draw(); if (it) this.owned.push(it); }   // Fizzy Pop: a surprise item
+    if (this.sipped('fizzy')) { const it = this.draw(); if (it) this.owned.push(it); }   // Fizzy Pop: a surprise item
     this.recompute(true);
     this.p.hp = this.S.maxHp;
-    if (this.trinket === 'purse') this.p.coins = 5;   // Coin Purse
-    this.hud.mode('run'); this.hud.gear(this.trinket, null); this.hud.coins(this.p.coins); this.hud.carrots(save.carrots); this.hud.keys(this.p.keys);
+    if (this.wears('purse')) this.p.coins = 5;   // Coin Purse
+    this.hud.mode('run'); this.hud.gear(this.trinkets, null); this.hud.coins(this.p.coins); this.hud.carrots(save.carrots); this.hud.keys(this.p.keys);
     this.state = 'play';
     this.nextFloor(opts.room);
-    const d = DRINKS.find(x => x.id === this.drink);
-    if (d) this.hud.banner(d.name, d.id === 'fizzy' && this.owned.length ? 'Surprise! ' + ITEM[this.owned[this.owned.length - 1]].name : d.desc, 2.6, false, d.id);
+    for (const id of this.drinks) { const d = DRINKS.find(x => x.id === id); if (d) this.hud.banner(d.name, d.id === 'fizzy' && this.owned.length ? 'Surprise! ' + ITEM[this.owned[this.owned.length - 1]].name : d.desc, 2.6, false, d.id); }
   }
 
   draw() { return this.pool.pop() || null; }
@@ -267,13 +303,13 @@ export class Game {
     this.floorNum++;
     const shore = this.floorNum === 1 && !jumpTo ? new URLSearchParams(location.search).get('shore') || ['n', 's', 'w', 'e'][(Math.random() * 4) | 0] : null;   // (?shore=n to choose)   // floor 1: Rae lands on a raft
     const arena = this.floorNum > LAST_FLOOR;   // under the last floor: Jiggle Jaggle's arena
-    this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit', shop: jumpTo === 'shop', lab: jumpTo === 'lab', shore, arena });
+    this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit' || this.wears('whistle'), shop: jumpTo === 'shop', lab: jumpTo === 'lab', anyShop: this.wears('doorbell'), shore, arena });
     if (jumpTo === 'lab') jumpTo = 'shop';   // (?room=lab: start in Willow's Lab)
     if ([...this.floor.rooms.values()].some(r => r.type === 'shop' && !r.lab)) prepSkin('pip');
     if ([...this.floor.rooms.values()].some(r => r.lab)) loadRabbits();
     if ([...this.floor.rooms.values()].some(r => r.type === 'rabbit')) loadRabbits();
     tally('maxFloor', this.floorNum);
-    if (this.trinket === 'compass') for (const r of this.floor.rooms.values()) if (r.type === 'item' || r.type === 'boss' || r.type === 'rabbit' || r.type === 'shop') r.seen = true;   // Compass
+    if (this.wears('compass')) for (const r of this.floor.rooms.values()) if (r.type === 'item' || r.type === 'boss' || r.type === 'rabbit' || r.type === 'shop') r.seen = true;   // Compass
     // a boss of this chapter not met yet this run (once all are met, any of this chapter's)
     const ch = chapterOf(this.floorNum), ours = BOSSES.filter(b => (TYPES[b].ch || 1) === ch && (TYPES[b].minFloor || 1) <= this.floorNum);
     let fresh = ours.filter(b => !this.metBosses.includes(b));
@@ -375,7 +411,7 @@ export class Game {
     const t = { kind, data, m, t: Math.random() * 6 };
     if (from) t.fly = { x: from.x, z: from.z, t: 0, dur: 0.5 + Math.random() * 0.15, h: 1 + Math.random() * 0.5 };
     this.things.push(t);
-    if (kind === 'ped' && this.trinket === 'dice' && !this.diceUsed && !this.things.some(o => o.kind === 'dice')) {   // Reroll Die: sits by the first item of the run she finds
+    if (kind === 'ped' && this.wears('dice') && !this.diceUsed && !this.things.some(o => o.kind === 'dice')) {   // Reroll Die: sits by the first item of the run she finds
       const q = this.dry(data.choice ? 0 : data.x + (data.x > 1 ? -1.3 : 1.3), data.choice ? data.z + 1.3 : data.z + 0.5); this.addThing('dice', q);
     }
     return t;
@@ -453,6 +489,7 @@ export class Game {
     // the toys: a kite on a string, toy soldiers (two with Toy Parade), a pinwheel
     if (S.kite && !this.kiteM) { this.kiteM = makeKite(); this.kiteM.add(this.kiteM.userData.string); }
     if (this.kiteM) { if (S.kite) this.scene.add(this.kiteM); else this.scene.remove(this.kiteM); this.kiteM.visible = !!S.kite; }
+    if (this.topM) this.topM.visible = !!S.spintop;
     for (const o of this.soldiers || []) this.scene.remove(o.m);
     this.soldiers = S.soldier ? Array.from({ length: S.syn.march ? 2 : 1 }, (_, i) => ({ m: makeSoldier(), x: p.x, z: p.z, side: i ? -1 : 1, t: 0.5 + i * 0.5, face: 0 })) : [];
     for (const o of this.soldiers) this.scene.add(o.m);
@@ -525,6 +562,14 @@ export class Game {
   shot(x, z, ang, speed, o) {
     if (this.shots.length > 120) return;
     const kind = o.kind || 'star';
+    if (kind === 'water' || kind === 'plane') {   // the Water Pistol's squirts and the Paper Plane
+      let m;
+      if (kind === 'water') m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6).scale(0.8, 0.8, 1.8), new THREE.MeshStandardMaterial({ color: 0x7fe0ff, emissive: 0x3fb0ff, emissiveIntensity: 0.4, transparent: true, opacity: 0.8 }));
+      else m = makePlane();
+      m.position.set(x, 0.42, z); m.rotation.y = ang; this.actors.add(m);
+      this.shots.push({ x, z, vx: Math.sin(ang) * speed, vz: Math.cos(ang) * speed, r: kind === 'plane' ? 0.24 : 0.16, life: o.life || 1.6, dmg: o.dmg, pierce: !!o.pierce, hit: new Set(), m, kind, ang, home: !!o.home, sp: speed, slow: o.slow || 0 });
+      return;
+    }
     const geo = kind === 'marble' || kind === 'pea' ? new THREE.SphereGeometry(kind === 'pea' ? 0.09 : 0.12, 10, 8) : kind === 'carrot' ? new THREE.ConeGeometry(0.16, 0.6, 8).rotateX(Math.PI / 2) : kind === 'shard' ? new THREE.TetrahedronGeometry(0.14) : kind === 'bubble' ? new THREE.SphereGeometry(0.17, 12, 8) : kind === 'glitter' ? new THREE.OctahedronGeometry(0.09) : kind === 'heart' ? new THREE.SphereGeometry(0.13, 10, 8) : new THREE.OctahedronGeometry(0.15);
     const col = kind === 'marble' ? [0xff5a7a, 0x5fd6c9, 0x7fb4ff, 0xffd23f, 0xb58cff][(Math.random() * 5) | 0] : kind === 'pea' ? 0x6fd34a : kind === 'carrot' ? 0xff8a2a : kind === 'shard' ? 0xa8e6ff : kind === 'bounce' ? 0xff9ec4 : kind === 'bubble' ? 0xbfefff : kind === 'glitter' ? CONFETTI[(Math.random() * CONFETTI.length) | 0] : kind === 'heart' ? 0xff7fb8 : 0xffe66d;
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: kind === 'bubble' ? 0.2 : 0.6, ...(kind === 'bubble' ? { transparent: true, opacity: 0.6, roughness: 0.1 } : {}) }));
@@ -741,9 +786,9 @@ export class Game {
     if (S.ice && e.chill > 0) for (let i = 0; i < 6; i++) this.shot(e.x, e.z, i / 6 * Math.PI * 2 + e.seed, 7, { dmg: S.dmg * 0.5, kind: 'shard', life: 0.55 });
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
-    if (!e.boss && !e.harmless && Math.random() < 0.015 * (S.sack ? 3 : 1) * (this.trinket === 'goldcarrot' ? 2 : 1)) this.dropCarrot(e.x, e.z);
+    if (!e.boss && !e.harmless && Math.random() < 0.015 * (S.sack ? 3 : 1) * (this.wears('goldcarrot') ? 2 : 1) * (this.sipped('goldjuice') ? 3 : 1)) this.dropCarrot(e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.012 + S.luck * 0.04) this.drop('key', e.x, e.z);
-    if (!e.boss && !e.harmless && Math.random() < 0.07 * (S.piggy ? 2 : 1)) this.drop('coin', e.x, e.z);
+    if (!e.boss && !e.harmless && Math.random() < 0.07 * (S.piggy ? 2 : 1) * (this.wears('luckycat') ? 2 : 1)) this.drop('coin', e.x, e.z);
     if (S.rosegarden && !e.boss && !e.harmless && Math.random() < 0.1) { const d = { ...this.dry(e.x, e.z), kind: 'heart', rose: true }; this.room.pickups.push(d); this.addThing('heart', d); }   // Rose Garden
     if (S.glitter) { const n = (e.boss ? 10 : 4) * (S.syn.party ? 2 : 1); for (let i = 0; i < n; i++) this.shot(e.x, e.z, Math.random() * 6.28, 5 + Math.random() * 2, { dmg: S.dmg * 0.5, kind: 'glitter', life: 1.8, home: true }); }
     if (this.bosses && this.bosses.includes(e)) {   // one of a pair down: the other carries on, cross
@@ -752,8 +797,8 @@ export class Game {
       this.boss = e;
     }
     if (e === this.boss) {
-      for (let i = 0, n = (2 + (Math.random() * 2 | 0)) * (S.sack ? 2 : 1); i < n; i++) this.dropCarrot(e.x + (Math.random() - 0.5) * 2, e.z + (Math.random() - 0.5) * 2);
-      for (let i = 0, n = (2 + (Math.random() * 3 | 0)) * (S.piggy ? 2 : 1); i < n; i++) this.drop('coin', e.x + (Math.random() - 0.5) * 2.4, e.z + (Math.random() - 0.5) * 2.4);
+      for (let i = 0, n = (2 + (Math.random() * 2 | 0) + (this.sipped('goldjuice') ? 3 : 0)) * (S.sack ? 2 : 1); i < n; i++) this.dropCarrot(e.x + (Math.random() - 0.5) * 2, e.z + (Math.random() - 0.5) * 2);
+      for (let i = 0, n = (2 + (Math.random() * 3 | 0)) * (S.piggy ? 2 : 1) * (this.wears('luckycat') ? 2 : 1); i < n; i++) this.drop('coin', e.x + (Math.random() - 0.5) * 2.4, e.z + (Math.random() - 0.5) * 2.4);
       const it = unlockFor(this.room.boss);   // beaten for the first time ever: its item turns up from now on
       if (it) {
         if (!this.owned.includes(it.id)) this.pool.splice((Math.random() * (this.pool.length + 1)) | 0, 0, it.id);
@@ -778,7 +823,7 @@ export class Game {
     this.won = true; tally('wins'); addCarrots(bonus); p.carrots += bonus; this.hud.carrots(save.carrots, true);
     this.later(1.2, () => { this.hud.banner('You won!', 'The frogs are beaten', 3, true, 'wincup'); fx.sfx.synergy(); });
     for (let i = 0; i < 8; i++) this.later(1 + i * 0.4, () => { const s = this.randomSpot(1); fx.puff(s.x, 1.5, s.z, 30, CONFETTI, 5, 0.1); fx.ring(s.x, s.z, 1.5, CONFETTI[i % CONFETTI.length]); fx.sfx.pop(); });
-    this.later(5, () => { this.state = 'won'; this.hud.win(this, bonus); });
+    this.later(5, async () => { this.state = 'won'; if (this.playEnding) await this.playEnding(); this.hud.win(this, bonus); });   // the ending, then the scores
   }
   // Keys: a locked door, or a chest. Without one, a little reminder (not every frame).
   noKey(sub) { if (this.hintT > 0) return false; this.hintT = 2.5; this.fx.sfx.block(); this.hud.banner('Locked', sub, 1.6, false, 'padlock'); return true; }
@@ -795,7 +840,7 @@ export class Game {
   }
   openChest(t) {
     const p = this.p, S = this.S, fx = this.fx, { x, z } = t.data;
-    const lucky = p.keys <= 0 && !S.skelkey && this.trinket === 'horseshoe' && this.coinFloor !== this.floorNum;   // Lucky Horseshoe: the first chest on a floor is free
+    const lucky = p.keys <= 0 && !S.skelkey && this.wears('horseshoe') && this.coinFloor !== this.floorNum;   // Lucky Horseshoe: the first chest on a floor is free
     if (p.keys <= 0 && !lucky && !S.skelkey) { if (this.noKey('A key opens it')) t.wob = 0.4; return; }
     if (S.skelkey) { /* Skeleton Key: no key used */ } else if (lucky) { this.coinFloor = this.floorNum; this.hud.banner('Lucky Horseshoe!', 'This one\'s on the house', 1.6, false, 'horseshoe'); } else { p.keys--; this.hud.keys(p.keys, true); }
     t.data.opened = true; t.m.userData.glow.visible = false; tally('chests');
@@ -812,7 +857,7 @@ export class Game {
       this.drop(kind, tx, tz, { x, z });
     }
   }
-  heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
+  heal(n) { if (this.wears('sunhat')) n *= 2; const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n, o = {}) {
     const p = this.p, S = this.S, fx = this.fx;
     if (p.inv > 0 || this.god || this.won || this.state !== 'play') return;
@@ -833,6 +878,11 @@ export class Game {
       this.owned = this.owned.filter(id => id !== 'ginger'); p.ginger = true; this.recompute(true);
       p.hp = this.S.maxHp; p.inv = 2.5; fx.puff(p.x, 0.6, p.z, 40, [0xc98a55, 0xffffff, 0xff4d4d], 5, 0.13);
       this.aoe(p.x, p.z, 3.2, S.dmg * 4, 0xc98a55); this.hud.banner('Gingerbread Rae!', 'Back for more, now with icing', 2.6, true, 'ginger'); fx.sfx.synergy();
+      return;
+    }
+    if (p.hp <= 0 && this.wears('rabbitfoot') && !this.footUsed) {   // Rabbit's Foot: once a run, saved on one heart
+      this.footUsed = true; p.hp = 2; p.inv = 2; fx.puff(p.x, 0.8, p.z, 30, [0xffffff, 0xffd23f, 0xff8fc7], 4, 0.1); fx.ring(p.x, p.z, 2, 0xffd23f); fx.sfx.synergy();
+      this.hud.banner("Rabbit's Foot!", 'That was lucky: hang on in there', 2.4, true, 'rabbitfoot');
       return;
     }
     if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
@@ -886,6 +936,7 @@ export class Game {
         if (r < 0.9 && !(i === 2 && q.has('shoprabbit'))) return { kind: 'bundle', ...BUNDLES[rnd(BUNDLES.length)] };
         return { kind: 'rabbit', rabbit: randomRabbit(), price: 15 };
       });
+      if (this.wears('luckycat')) for (const w of room.wares) w.price = Math.max(1, w.price - 1);   // Lucky Cat: a coin off
       room.wares.forEach((w, i) => { const a = (i - 1) * 1.9, b = E - 3.2; w.x = -dx * b + (dx ? 0 : a); w.z = -dz * b + (dz ? 0 : a); });
     }
     if (room.wares.some(w => w.kind === 'rabbit' && !w.taken)) loadRabbits();
@@ -959,6 +1010,7 @@ export class Game {
     if (!room.wares) {
       const bottle = this.pool.includes('pillbottle') && Math.random() < 0.3 ? (Math.random() * 3) | 0 : -1;
       room.wares = [0, 1, 2].map(i => i === bottle ? { kind: 'item', item: 'pillbottle', price: 10, lab: true } : { kind: 'pill', col: this.pillColour(), price: 1 + ((Math.random() * 3) | 0), lab: true });
+      if (this.wears('luckycat')) for (const w of room.wares) w.price = Math.max(1, w.price - 1);   // Lucky Cat: a coin off
       if (bottle >= 0) this.pool = this.pool.filter(x => x !== 'pillbottle');   // (it's here now: not in a treasure room too)
       room.wares.forEach((w, i) => { const a = (i - 1) * 1.9, b = E - 3.2; w.x = -dx * b + (dx ? 0 : a); w.z = -dz * b + (dz ? 0 : a); });
     }
@@ -1318,15 +1370,19 @@ export class Game {
     }
   }
 
-  // the drink from the Juice Bar, for this run
+  // the drinks from the Juice Bar, for this run
   boostStats(S) {
     const P = this.pillMods;
     if (P) { S.maxHp = Math.max(2, Math.min(20, S.maxHp + P.maxHp)); S.dmg *= P.dmg; S.speed *= P.speed; S.luck += P.luck; S.crit = Math.max(0, S.crit + P.crit); S.len *= P.len; S.size *= P.size; S.turn *= P.turn; }
-    const d = this.drink;
-    if (d === 'juice') S.maxHp = Math.min(20, S.maxHp + 2);
-    if (d === 'smoothie') { S.speed *= 1.12; S.dmg *= 1.15; }
-    if (d === 'lemonade') { S.luck += 0.15; S.crit += 0.05; }
-    if (d === 'cocoa') S.warm = true;
+    const d = id => this.sipped(id);
+    if (d('juice')) S.maxHp = Math.min(20, S.maxHp + 2);
+    if (d('smoothie')) { S.speed *= 1.12; S.dmg *= 1.15; }
+    if (d('lemonade')) { S.luck += 0.15; S.crit += 0.05; }
+    if (d('cocoa')) S.warm = true;
+    if (d('milkshake')) { S.len *= 1.15; S.dmg *= 1.08; }
+    if (d('icedtea')) S.turn *= 1.25;
+    if (d('slushie')) { S.maxHp = Math.min(20, S.maxHp + 2); S.speed *= 1.06; S.dmg *= 1.08; S.luck += 0.06; }
+    if (this.wears('teddy')) S.maxHp = Math.min(20, S.maxHp + 2);   // (and a trinket: the Teddy Bear)
   }
   // the Toy Workshop's toys
   updateToys(dt) {
@@ -1424,6 +1480,56 @@ export class Game {
         e.cdK = 0.35; this.damage(e, S.dmg * 0.6, { elem: true, silent: true }); fx.puff(e.x, 0.4, e.z, 2, FLESH, 1.5, 0.06);
         if (S.syn.stormkite) { fx.bolt({ x: K.x, y, z: K.z }, { x: e.x, y: 0.4, z: e.z }, 0xfff04a); this.chain(e, S.dmg * 0.5, 2); }
       }
+    }
+    // Water Pistol: a squirt at the nearest frog every second; soggy frogs slow down
+    if (S.squirt) {
+      this.squirtT = (this.squirtT ?? 0.8) - dt;
+      const e = this.squirtT <= 0 && nearest(p.x, p.z, 6);
+      if (e) { this.squirtT = 0.9; const a = Math.atan2(e.x - p.x, e.z - p.z); this.shot(p.x + Math.sin(a) * 0.3, p.z + Math.cos(a) * 0.3, a, 11, { dmg: S.dmg * 0.45, kind: 'water', life: 0.7, slow: 1.3 }); fx.sfx.plop(); }
+    }
+    // Toy Drum: BOOM, every few seconds, when a frog is close: a ring that hurts and knocks back
+    if (S.drum) {
+      this.drumT = (this.drumT ?? 2) - dt;
+      if (this.drumT <= 0 && nearest(p.x, p.z, 2.2)) {
+        this.drumT = 3; fx.ring(p.x, p.z, 2.6, 0xff5a7a); fx.ring(p.x, p.z, 1.8, 0xffd23f); fx.shake = Math.max(fx.shake, 0.25); fx.sfx.pop();
+        for (const e of live) if (Math.hypot(e.x - p.x, e.z - p.z) < 2.6 + e.r) this.damage(e, S.dmg * 1.2, { ang: Math.atan2(e.x - p.x, e.z - p.z), kb: e.boss ? 2 : 9 });
+      }
+    }
+    // Bubble Wand: a slow bubble floats off now and then, drifts after a frog and pops on it
+    if (S.bubbles) {
+      this.wandT = (this.wandT ?? 1) - dt;
+      if (this.wandT <= 0 && live.length) { this.wandT = 1.2; const e = nearest(p.x, p.z), a = e ? Math.atan2(e.x - p.x, e.z - p.z) + (Math.random() - 0.5) : Math.random() * 6; this.shot(p.x, p.z, a, 2.6, { dmg: S.dmg * 1.1, kind: 'bubble', home: true, life: 4 }); }
+    }
+    // Jack-in-the-Box: springs up under a frog: BOING, and it comes down hard
+    if (S.jackbox) {
+      this.jackT = (this.jackT ?? 1.5) - dt;
+      const e = this.jackT <= 0 && nearest(p.x, p.z, 6.5);
+      if (e) {
+        this.jackT = 2.8; const g = makeJackBox(), u = g.userData; g.position.set(e.x, 0, e.z); fx.puff(e.x, 0.2, e.z, 8, CONFETTI, 2, 0.07);
+        let k = 0, hit = false;
+        this.prop(g, dt => {
+          k += dt; const pop = clamp((k - 0.25) / 0.12, 0, 1); u.lid.rotation.x = -pop * 2; u.jack.position.y = 0.1 + pop * (0.55 + Math.sin(k * 30) * 0.06 * (1 - Math.min(1, (k - 0.37) * 3)));
+          if (!hit && k > 0.3) { hit = true; if (!e.dead) { this.damage(e, S.dmg * 2.2, {}); if (!e.boss && !e.T.heavy) { e.slowT = Math.max(e.slowT || 0, 1); e.sq = 0.4; } } fx.sfx.squeak(); }
+          g.scale.setScalar(k > 0.9 ? Math.max(0.01, 1 - (k - 0.9) * 5) : Math.min(1, k * 8));
+          return k < 1.1;
+        });
+      }
+    }
+    // Spinning Top: whizzes round the room on its own, bouncing off the walls, cutting frogs
+    if (S.spintop) {
+      if (!this.topM) { this.topM = makeTop(); this.scene.add(this.topM); }
+      const T = this.top && this.top.room === this.room ? this.top : (this.top = { room: this.room, x: p.x, z: p.z, vx: 3.2, vz: 2.4 });
+      const sp = live.length ? 1 : 0.4; T.x += T.vx * sp * dt; T.z += T.vz * sp * dt;
+      const bx = this.W / 2 - 0.6, bz = this.H / 2 - 0.6;
+      if (Math.abs(T.x) > bx) { T.x = Math.sign(T.x) * bx; T.vx *= -1; } if (Math.abs(T.z) > bz) { T.z = Math.sign(T.z) * bz; T.vz *= -1; }
+      if (this.blocked(T.x, T.z, 0.2)) { T.vx *= -1; T.vz *= -1; T.x += T.vx * dt * 2; T.z += T.vz * dt * 2; }
+      this.topM.visible = true; this.topM.position.set(T.x, 0, T.z); this.topM.userData.spin.rotation.y += dt * 25; this.topM.userData.spin.rotation.z = Math.sin(this.clock * 3) * 0.12;
+      for (const e of live) if ((e.cdTop = (e.cdTop || 0) - dt) <= 0 && Math.hypot(e.x - T.x, e.z - T.z) < e.r + 0.3) { e.cdTop = 0.4; this.damage(e, S.dmg * 0.8, { ang: Math.atan2(e.x - T.x, e.z - T.z), kb: 3, elem: true }); fx.puff(T.x, 0.3, T.z, 3, CONFETTI, 2, 0.05); }
+    } else if (this.topM) this.topM.visible = false;
+    // Paper Plane: thrown every few seconds; it loops about and homes in on a frog
+    if (S.plane) {
+      this.planeT = (this.planeT ?? 1.5) - dt;
+      if (this.planeT <= 0 && live.length) { this.planeT = 2.2; this.shot(p.x, p.z, p.angle + Math.PI * (Math.random() < 0.5 ? 0.5 : -0.5), 6, { dmg: S.dmg * 1.6, kind: 'plane', home: true, life: 3 }); fx.sfx.whoosh(); }
     }
     // Toy Soldier: marches beside Rae and fires peas
     for (const o of this.soldiers || []) {
@@ -1667,11 +1773,13 @@ export class Game {
         if (t) { const want = Math.atan2(t.x - s.x, t.z - s.z), have = Math.atan2(s.vx, s.vz), a = have + clamp(wrap(want - have), -9 * dt, 9 * dt); s.vx = Math.sin(a) * s.sp * 1.4; s.vz = Math.cos(a) * s.sp * 1.4; }
       }
       s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt; s.m.position.set(s.x, 0.42, s.z);
-      if (s.kind !== 'carrot' && s.kind !== 'bubble') { s.m.rotation.y += dt * 9; s.m.rotation.x += dt * 5; }
+      if (s.kind === 'water' || s.kind === 'plane') { s.m.rotation.y = Math.atan2(s.vx, s.vz); if (s.kind === 'plane') { s.m.position.y = 0.6 + Math.sin(s.life * 6) * 0.08; s.m.rotation.z = Math.sin(s.life * 5) * 0.3; } }
+      else if (s.kind !== 'carrot' && s.kind !== 'bubble') { s.m.rotation.y += dt * 9; s.m.rotation.x += dt * 5; }
       let gone = s.life <= 0 || Math.abs(s.x) > W / 2 || Math.abs(s.z) > H / 2 || (!s.pierce && this.blocked(s.x, s.z, 0.05));
       if (!gone) for (const e of this.enemies) {
         if (e.dead || e.spawnT > 0 || s.hit.has(e) || Math.hypot(e.x - s.x, e.z - s.z) > e.r + s.r) continue;
         s.hit.add(e); this.damage(e, s.dmg, { ang: s.ang, kb: 2, elem: true });
+        if (s.slow && !e.dead) { e.slowT = Math.max(e.slowT || 0, s.slow); if (s.kind === 'water') this.fx.puff(s.x, 0.4, s.z, 5, [0x7fe0ff, 0xffffff], 1.6, 0.05); }
         if (!s.pierce) { gone = true; break; }
       }
       if (gone) { this.actors.remove(s.m); s.m.geometry.dispose(); s.m.material.dispose(); this.shots.splice(i, 1); }
@@ -1703,7 +1811,7 @@ export class Game {
       else {
         if (Math.random() < 0.22 + S.luck) { const s = this.randomSpot(1); this.dropHeart(s.x, s.z); }
         if (room.keyRoom || Math.random() < 0.1 + S.luck * 0.3) { const s = this.randomSpot(1); this.drop('key', s.x, s.z); }
-        if (Math.random() < 0.4 + S.luck) for (let k = 1 + (Math.random() < 0.35) + (S.piggy ? 1 : 0); k--;) { const s = this.randomSpot(1); this.drop('coin', s.x, s.z); }
+        if (Math.random() < (this.wears('luckycat') ? 0.7 : 0.4) + S.luck) for (let k = 1 + (Math.random() < 0.35) + (S.piggy ? 1 : 0) + (this.wears('luckycat') ? 1 : 0); k--;) { const s = this.randomSpot(1); this.drop('coin', s.x, s.z); }
         if (Math.random() < 0.08 + S.luck * 0.3) { const s = this.chestSpot(); this.drop('chest', s.x, s.z); fx.puff(s.x, 0.5, s.z, 12, [0xffd23f, 0xffffff], 2.5, 0.08); }
         if (Math.random() < 0.04 + S.luck * 0.5) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
       }
@@ -1719,7 +1827,7 @@ export class Game {
         if (k < 1) continue;
         t.fly = null; t.m.position.y = t.kind === 'heart' ? 0.4 : 0;
       }
-      if (this.trinket === 'magnet' && (t.kind === 'carrot' || t.kind === 'key' || t.kind === 'coin' || (t.kind === 'heart' && p.hp < this.S.maxHp))) {   // Magnet: pickups drift over
+      if (this.wears('magnet') && (t.kind === 'carrot' || t.kind === 'key' || t.kind === 'coin' || (t.kind === 'heart' && p.hp < this.S.maxHp))) {   // Magnet: pickups drift over
         const dx = p.x - t.data.x, dz = p.z - t.data.z, dd = Math.hypot(dx, dz);
         if (dd < 3 && dd > 0.05) { const v = Math.min(dd, dt * (1.5 + (3 - dd) * 2.5)); t.data.x += dx / dd * v; t.data.z += dz / dd * v; t.m.position.x = t.data.x; t.m.position.z = t.data.z; }
       }
