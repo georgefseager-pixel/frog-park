@@ -254,7 +254,21 @@ every file a new address so phones don't keep using old copies (the version show
   and it pops open and throws out carrots, hearts and sometimes another key, or now and then an item. Opened
   chests stay open. The icons for these are on a new sheet (`pickups`), with spares for later.
 
+- **Rabbit rooms.** Now and then (about one floor in five) there's a room with a pink door and a rabbit
+  stuck in a cage in the middle. Touch the cage and the doors slam: three waves of frogs (four in chapter 2),
+  the last one tougher. Beat them and the cage flies off and the rabbit floats home on balloons. Rescued
+  rabbits are saved on the phone with their name, look and coat (`sword/js/save.js`). There are two rabbit
+  models (`models/bunny.glb`, a bunny with upright ears, and `models/lop.glb`, a lop-eared one), made plain
+  white and recoloured in code (`sword/js/rabbits.js`): only the white fur is tinted, so noses, inner ears and
+  eyes keep their colours. Coats: white, cream, brown, grey, black, ginger, lilac, honey.
+- **The ship.** Between runs Rae is on The Carrot, a big carrot-shaped ship out on the pond (`sword/js/ship.js`):
+  a plank deck with a rail, its leafy top for sails at the back, and the ship's wheel. The counter shows carrots
+  and rabbits saved, and the rabbits you've saved (the latest 16) hop about on deck. Walk to the wheel to set
+  sail on a new run; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
+  jobs for the rabbits, come later.)
+
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
 `chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
-`&unlock=all` (unlock every boss item), `&wipe` (forget carrots and unlocks), `&keys=3` (start with keys).
+`&unlock=all` (unlock every boss item), `&wipe` (forget carrots, unlocks and rabbits), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
+`&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor).

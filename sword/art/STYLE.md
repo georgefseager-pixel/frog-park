@@ -111,6 +111,23 @@ Drawn from Mucky's concept (reference/crusty-1.png is a copy of it) so the pair 
 > fluffy knitted winter bobble hat and pompom are bright red. A slightly grumpier little frown, no
 > tongue. Relaxed A-pose, facing forward.
 
+### Bunny (a caged rabbit to rescue)
+Plain white so the game can recolour it (brown, grey, black, cream, spotty): only the fur is tinted,
+the pink and black bits stay as they are.
+
+> The character is a small stuffed toy rabbit sitting on all fours like a real bunny, side-on three
+> quarters view, round chubby body, big round head, two tall upright ears with pale pink insides, a
+> tiny pink nose, big glossy black eyes with a white shine, a round fluffy cotton tail, short front
+> paws together. Plain pure white all over (no markings, no clothes), so it can be recoloured. Sweet
+> and a bit worried looking.
+
+### Lop (another caged rabbit, with floppy ears)
+> The character is a small stuffed toy lop-eared rabbit sitting upright on its bottom like a teddy,
+> facing forward, very round pear-shaped body, big round head, two long floppy ears hanging down
+> beside its cheeks with pale pink insides, a tiny pink nose, big glossy black eyes with a white
+> shine, chubby front paws held together in front of its tummy, big round feet. Plain pure white all
+> over (no markings, no clothes), so it can be recoloured. Sweet and hopeful looking.
+
 ## Flesh texture (what you see inside a frog cut in half)
 Not a model: a square seamless texture made straight with `gpt-image-2`.
 

@@ -16,7 +16,7 @@ import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
 def block(heading):
@@ -108,7 +108,7 @@ def model(name, src=None):
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -232,6 +232,24 @@ ICON_SHEETS = {
         ('puppy', 'a tiny round brown puppy in a little blue bobble hat, sitting, tongue out, a red ball by its paws'),
         ('carrots', 'a bunch of three cute little orange carrots tied together with a pink ribbon'),
     ],
+    'rabbits': [
+        ('cage', 'the white bunny from the reference image sitting inside a round dark plum-coloured iron birdcage with a little gold padlock'),
+        ('bunny', 'the face of the white bunny from the reference image: just its round head and two tall upright ears with pink insides, happy'),
+        ('balloons', 'a bunch of three shiny balloons, pink, yellow and sky blue, with curly strings tied together'),
+        ('lop-face', 'the face of the white lop-eared bunny from the reference image: round head with long floppy ears hanging down'),
+        ('bunny-brown', 'the same upright-eared bunny face, but chocolate brown fur'),
+        ('bunny-grey', 'the same upright-eared bunny face, but soft grey fur'),
+        ('bunny-black', 'the same upright-eared bunny face, but black fur'),
+        ('bunny-ginger', 'the same lop-eared bunny face, but ginger orange fur'),
+        ('hutch', 'a little wooden rabbit hutch with a heart-shaped window and a red roof'),
+        ('burrow', 'a grassy mound with a round dark rabbit burrow hole in the front'),
+        ('carrotcake', 'a slice of carrot cake with thick cream icing and a tiny icing carrot on top'),
+        ('rosette', 'a pink prize rosette ribbon with a white bunny silhouette in the middle'),
+        ('cage-open', 'an empty round dark plum-coloured iron birdcage with its little door swung wide open'),
+        ('gauntlet', 'three cross little green frog heads in a row, angry eyebrows'),
+        ('pawprint', 'a soft pink rabbit paw print'),
+        ('flowercrown', 'a little crown made of white daisies and pink flowers'),
+    ],
     'pickups': [
         ('key', 'a chunky golden key with a heart-shaped bow, lying diagonally'),
         ('padlock', 'a chunky golden padlock with a heart-shaped keyhole, shackle closed'),
@@ -271,7 +289,7 @@ ICON_SHEETS = {
 }
 
 
-SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae']}   # concept images that icons on a sheet are drawn from
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop']}   # concept images that icons on a sheet are drawn from
 
 
 def gen_image(prompt, size, refs=(), background='opaque'):

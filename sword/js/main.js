@@ -5,6 +5,7 @@ import { createHud } from './hud.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
 import { loadFrogs, loadExtras } from './frogs.js';
+import { loadRabbits } from './rabbits.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
 
 const $ = id => document.getElementById(id);
@@ -67,7 +68,7 @@ async function start() {
   $('loading').textContent = 'Waking the frogs…';
   await loadFrogs(Object.values(COLOURS));
   prepEnemy('biggle'); prepEnemy('tiggle');   // they can turn up in any room
-  const extras = loadExtras();
+  const extras = loadExtras(); loadRabbits();
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
   const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
   window.G = game;
@@ -79,8 +80,10 @@ async function start() {
   $('how').innerHTML = matchMedia('(pointer: coarse)').matches
     ? '<b>Left thumb</b> moves Rae.<br><b>Right thumb</b> points her sword.'
     : '<b>WASD</b> moves Rae.<br><b>Mouse</b> or <b>arrow keys</b> point her sword.';
-  $('play').addEventListener('click', begin);
-  $('again').addEventListener('click', begin);
+  // Play, and Back to the ship: Rae's ship between runs (?auto skips straight into a run, ?ship to the ship)
+  const toShip = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.goShip(opts); };
+  $('play').addEventListener('click', toShip);
+  $('again').addEventListener('click', toShip);
   let paused = false;
   $('items').addEventListener('click', () => { if (game.state !== 'play') return; paused = true; hud.showItems(); });
   $('closelist').addEventListener('click', () => { paused = false; $('list').style.display = 'none'; });
@@ -90,7 +93,7 @@ async function start() {
   if ($('logo')) $('logo').src = 'ui/logo.webp?v=' + window.GAME_VERSION;
   hud.title();
   $('loading').style.display = 'none';
-  if (q.has('auto')) begin();
+  if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
 
   let last = performance.now();
   function frame(now) {

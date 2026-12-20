@@ -22,17 +22,20 @@ export function createHud() {
   hud.items = (owned, temp) => { $('items').innerHTML = owned.map(id => `<span>${icon(id)}</span>`).join('') + (temp ? `<span class="temp">${icon(temp)}</span>` : ''); hud.owned = owned; hud.temp = temp; };
   // carrots: money kept between runs
   // and keys, for this run only (locked treasure rooms, chests)
-  let carrotN = 0, keyN = 0;
+  // (on the ship: carrots and rabbits saved)
+  let carrotN = 0, keyN = 0, rabbitN = 0, mode = 'run';
   const pill = pop => {
-    const el = $('carrots'); el.innerHTML = `<span>${icon('carrots')}<b>${carrotN}</b></span><span>${icon('key')}<b>${keyN}</b></span>`; el.className = 'on';
+    const el = $('carrots'); el.innerHTML = `<span>${icon('carrots')}<b>${carrotN}</b></span>` + (mode === 'ship' ? `<span>${icon('bunny')}<b>${rabbitN}</b></span>` : `<span>${icon('key')}<b>${keyN}</b></span>`); el.className = 'on' + (mode === 'ship' ? ' ship' : '');
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   };
   hud.carrots = (n, pop) => { carrotN = n; pill(pop); };
   hud.keys = (n, pop) => { keyN = n; pill(pop); };
+  hud.rabbits = (n, pop) => { rabbitN = n; pill(pop); };
+  hud.mode = m => { mode = m; pill(); };
   // on the title screen: carrots, and how many boss items have turned up so far
   hud.title = () => {
     const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
-    $('stats').innerHTML = `<span>${icon('carrots')}<b>${save.carrots}</b></span><span>${icon('sparkle')}<b>${got.length} / ${all.length}</b> boss items found</span>`
+    $('stats').innerHTML = `<span>${icon('carrots')}<b>${save.carrots}</b></span>` + (save.rescued.length ? `<span>${icon('bunny')}<b>${save.rescued.length}</b> rabbit${save.rescued.length > 1 ? 's' : ''} saved</span>` : '') + `<span>${icon('sparkle')}<b>${got.length} / ${all.length}</b> boss items found</span>`
       + (got.length ? `<span class="row">${got.map(i => icon(i.id)).join('')}</span>` : '');
   };
 
@@ -65,7 +68,9 @@ export function createHud() {
   hud.hurt = () => { const el = $('hurt'); el.className = ''; void el.offsetWidth; el.className = 'on'; };
 
   hud.map = (floor, cur) => {
-    const c = $('map'), g = c.getContext('2d'); c.className = 'on'; const rooms = [...floor.rooms.values()].filter(r => r.seen);
+    const c = $('map'), g = c.getContext('2d'); c.className = 'on';
+    if (cur.type === 'ship') { c.className = ''; return; }   // no map on the ship
+    const rooms = [...floor.rooms.values()].filter(r => r.seen);
     const dpr = Math.min(devicePixelRatio || 1, 2); c.width = c.height = 96 * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, 96, 96);
     const cw = 15, ch = 11;
@@ -76,10 +81,10 @@ export function createHud() {
       box(x, y, cw, ch, 4);
       g.fillStyle = r === cur ? '#ff8db0' : r.visited ? '#f3e3c3' : '#b8d9a6'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#5a3a2e'; g.stroke();
-      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : null;
+      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : r.type === 'rabbit' ? (r.freed ? 'cage-open' : 'cage') : null;
       if (ic && pic(ic).complete && pic(ic).naturalWidth) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
     }
-    for (const k of ['boss', 'chest', 'padlock', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
+    for (const k of ['boss', 'chest', 'padlock', 'cage', 'cage-open', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
   };
 
   hud.showItems = () => {
@@ -92,6 +97,7 @@ export function createHud() {
   hud.gameOver = G => {
     $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> frogs in half.`
       + (G.p.carrots ? `<br>You found <b>${G.p.carrots}</b> carrot${G.p.carrots > 1 ? 's' : ''} (<b>${save.carrots}</b> in the bank).` : '')
+      + (G.p.rabbits ? `<br>You saved <b>${G.p.rabbits}</b> rabbit${G.p.rabbits > 1 ? 's' : ''} (<b>${save.rescued.length}</b> in all).` : '')
       + `<br><span class="row">${G.owned.map(id => icon(id)).join('')}</span>`;
     setTimeout(() => { $('over').style.display = 'flex'; }, 900);
   };
