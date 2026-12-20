@@ -275,7 +275,8 @@ every file a new address so phones don't keep using old copies (the version show
   staggered left and right down the ship. Each one's blueprint turns up on the Notice Board (there from the
   start) once you've reached a goal: save a rabbit (Juice Bar, 2 rabbits), collect 30 carrots in all (Carrot
   Patch, 2), beat a boss (Trinket Shop, 3), reach floor 4 (Toy Workshop, 4). Stand on its plot and your free
-  rabbits hop over one by one and vanish into it; with the last one in, the building pops up and they come
+  rabbits hop over one by one and vanish into it (as many as you have: a plot can be part filled and finished
+  later, and the ones in it stay there); with the last one in, the building pops up and they come
   out to work there (they're staff, not spent: the counter shows free / saved). Step up to a counter to shop:
   - **Juice Bar**: one drink, for your next run only: Carrot Juice (+1 heart), Berry Smoothie (faster,
     stronger), Lucky Lemonade (luck), Hot Cocoa (ice never cracks under you), Fizzy Pop (start with an item).
