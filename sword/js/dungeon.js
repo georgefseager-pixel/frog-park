@@ -9,7 +9,7 @@ const rnd = n => (Math.random() * n) | 0;
 const pick = a => a[rnd(a.length)];
 const key = (x, y) => x + ',' + y;
 
-export function generateFloor(floorNum, VW, VH) {
+export function generateFloor(floorNum, VW, VH, opts = {}) {
   const rooms = new Map();
   const mk = (gx, gy, type) => { const r = { gx, gy, type, doors: {}, cleared: type !== 'normal' && type !== 'boss', seen: false, visited: false, blocks: [], ponds: [], pedestals: [], pickups: [], W: VW, H: VH }; rooms.set(key(gx, gy), r); return r; };
   const neighbours = (x, y) => Object.values(DIRS).filter(([dx, dy]) => rooms.has(key(x + dx, y + dy))).length;
@@ -29,6 +29,11 @@ export function generateFloor(floorNum, VW, VH) {
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) mk(...pick(s).slice(0, 2), 'item').locked = floorNum > 1;   // from floor 2 on its door is locked: it takes a key
   }
+  // now and then a rabbit room: a rabbit in a cage, freed by beating waves of frogs
+  if (opts.rabbit || Math.random() < (new URLSearchParams(location.search).has('rabbitrooms') ? 1 : 0.2)) {   // ?rabbitrooms: one on every floor (testing)
+    s = spots().filter(c => c[2].type === 'normal');
+    if (s.length) mk(...pick(s).slice(0, 2), 'rabbit');
+  }
   // one room on each floor always drops a key when it's cleared
   const plain = [...rooms.values()].filter(r => r.type === 'normal');
   if (plain.length) pick(plain).keyRoom = true;
@@ -36,6 +41,7 @@ export function generateFloor(floorNum, VW, VH) {
   for (const r of rooms.values()) {
     if (r.type === 'normal') { const [dw, dh] = pick([[0, 0], [4, 0], [0, 4], [4, 4], [4, 2], [2, 4]]); r.W = VW + dw; r.H = VH + dh; r.ponds = layout(r.W, r.H); }
     if (r.type === 'boss') { r.W = VW + 2; r.H = VH + 2; r.ponds = bossPonds(r.W, r.H); }
+    if (r.type === 'rabbit') { r.W = VW + 2; r.H = VH + 2; }   // room to fight in, no ponds
   }
   return { rooms, start, boss };
 }
@@ -67,13 +73,13 @@ function bossPonds(W, H) {
 }
 
 // Which enemies show up in a room.
-export function makeFormation(floorNum, room) {
+export function makeFormation(floorNum, room, boost = 0) {
   const wet = room && room.ponds.length > 0;
   // each chapter has its own frogs (TYPES[t].ch, 1 if not given); floor is the first floor they turn up on, counted within the chapter
   const ch = chapterOf(floorNum), first = ch === 1 ? 1 : 4, filler = ch === 1 ? 'wobble' : 'flake';
   const pool = Object.keys(TYPES).filter(t => { const T = TYPES[t]; return !T.boss && !T.rare && (T.ch || 1) === ch && first - 1 + T.floor <= floorNum && (wet || !T.needsPond); });
   const area = room ? room.W * room.H / 63 : 1;   // bigger rooms, more frogs
-  let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area);
+  let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area) + boost;   // boost: a rabbit room's waves
   const out = [];
   const kinds = Math.random() < 0.35 ? [pick(pool)] : [pick(pool), pick(pool)];
   while (budget >= 1 && out.length < 14) {

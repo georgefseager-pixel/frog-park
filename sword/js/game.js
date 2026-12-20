@@ -6,7 +6,9 @@ import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS, 
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
-import { save, available, unlockFor, addCarrots } from './save.js';
+import { save, available, unlockFor, addCarrots, addRabbit } from './save.js';
+import { makeRabbit, makeCage, makeBalloons, randomRabbit, loadRabbits } from './rabbits.js';
+import { buildShip } from './ship.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
@@ -154,18 +156,81 @@ export class Game {
 
   // ------------------------------------------------------------ run / floors / rooms
 
+  freshRae(keys = 0) { return { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false, keys, rabbits: 0 }; }
+
+  // ------------------------------------------------------------ the ship (between runs)
+  // Rae's ship, The Carrot, out on the pond. She walks about the deck with her sword; the rabbits she has
+  // saved hop about; walking to the wheel sets sail on a new run.
+  goShip(opts = this.runOpts || {}) {
+    this.runOpts = opts;
+    this.floorNum = 0; this.owned = []; this.temp = null; this.clock = 0; this.pool = []; this.metBosses = [];
+    this.p = this.freshRae(); this.tally = { rooms: 0, floors: 0 }; this.S = computeStats([]); this.god = !!opts.god;
+    this.recompute(true); this.p.hp = this.S.maxHp;
+    this.hud.mode('ship'); this.hud.carrots(save.carrots); this.hud.rabbits(save.rescued.length);
+    const room = { type: 'ship', gx: 0, gy: 0, W: this.VW, H: this.VH + 5, doors: {}, cleared: true, seen: true, visited: true, blocks: [], ponds: [], pedestals: [], pickups: [] };
+    this.floor = { rooms: new Map([['0,0', room]]), start: room, boss: room };
+    this.state = 'play'; this.trans = null;
+    this.enterRoom(room, null);
+    const s = this.ship, p = this.p; p.x = 0; p.z = s.wheel.z + 2.6; p.angle = Math.PI; this.snapCam = true;
+    for (const c of this.carriers) { c.x = p.x; c.z = p.z; }
+    this.hud.banner('The Carrot', 'Walk to the wheel to set sail', 2.6, false, 'map');
+    loadRabbits().then(() => { if (this.ship === s) this.deckRabbits(); });
+  }
+  // the saved rabbits (the latest 16 of them), hopping about on deck
+  deckRabbits() {
+    const s = this.ship; s.bunnies = [];
+    for (const r of save.rescued.slice(-16)) {
+      const m = makeRabbit(r), q = this.deckSpot(); m.position.set(q.x, 0, q.z); m.rotation.y = Math.random() * 6; this.actors.add(m);
+      s.bunnies.push({ m, x: q.x, z: q.z, tx: q.x, tz: q.z, wait: Math.random() * 2, t: Math.random() * 5, face: m.rotation.y });
+    }
+  }
+  deckSpot() {
+    const s = this.ship;
+    for (let i = 0; i < 30; i++) { const z = s.z0 + 2.4 + Math.random() * (s.z1 - s.z0 - 4.2), w = s.width(z) - 0.5; if (w <= 0) continue; const x = (Math.random() * 2 - 1) * w; if (Math.hypot(x - s.wheel.x, z - s.wheel.z) > 1) return { x, z }; }
+    return { x: 0, z: 0 };
+  }
+  setSail() {
+    if (this.trans) return;
+    if (this.ship.sailing) return;
+    this.ship.sailing = true; this.fx.sfx.pickup(); this.hud.banner('Set sail!', 'Off to find the frogs', 1.4, false, 'map');
+    this.later(0.8, () => { this.trans = { t: 0, dir: 'run' }; this.hud.fade(true); this.fx.sfx.door(); });
+  }
+  updateShip(dt) {
+    const s = this.ship, p = this.p;
+    s.wt.offset.x += dt * 0.01; s.wt.offset.y -= dt * 0.025;   // the pond drifts past
+    s.pads.forEach((m, i) => { m.position.y = -0.43 + Math.sin(this.clock * 1.3 + i) * 0.015; m.position.z += dt * 0.15; if (m.position.z > s.z1 + 3) m.position.z = s.z0 - 3; });
+    s.sign.position.y = 1.75 + Math.sin(this.clock * 3) * 0.08;
+    s.wg.rotation.z += dt * (s.sailing ? 9 : 0.3 * Math.sin(this.clock * 0.7));
+    if (!s.sailing && Math.hypot(p.x - s.wheel.x, p.z - s.wheel.z) < 0.55 + p.r) this.setSail();
+    for (const b of s.bunnies || []) {   // hop to a spot, sit a while, hop somewhere else; out of Rae's way
+      b.t += dt; b.wait -= dt;
+      const near = Math.hypot(b.x - p.x, b.z - p.z) < 0.9;
+      if (near && b.wait > 0.3) b.wait = 0;
+      if (b.wait <= 0 && Math.hypot(b.tx - b.x, b.tz - b.z) < 0.05) { const q = this.deckSpot(); b.tx = q.x; b.tz = q.z; }
+      const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
+      let hop = 0;
+      if (d > 0.05 && b.wait <= 0) {
+        const v = Math.min(d, dt * 1.6); b.x += dx / d * v; b.z += dz / d * v; b.face = Math.atan2(dx, dz); hop = Math.abs(Math.sin(b.t * 9)) * 0.14;
+        if (d - v <= 0.05) b.wait = 1.5 + Math.random() * 4;
+      } else if (Math.hypot(p.x - b.x, p.z - b.z) < 2.5) b.face = Math.atan2(p.x - b.x, p.z - b.z);   // watches Rae
+      b.m.position.set(b.x, hop, b.z);
+      b.m.rotation.y += wrap(b.face - b.m.rotation.y) * (1 - Math.exp(-8 * dt));
+    }
+  }
+
   newRun(opts = {}) {
+    this.runOpts = opts;
     this.floorNum = (opts.floor || 1) - 1;
     this.owned = []; this.temp = null; this.clock = 0;
     this.pool = available().sort(() => Math.random() - 0.5);
-    this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false, keys: opts.keys || 0 };
+    this.p = this.freshRae(opts.keys || 0);
     this.tally = { rooms: 0, floors: 0 };
     this.S = computeStats([]);
     this.god = !!opts.god; this.forceBoss = opts.boss; this.metBosses = [];
     for (const id of opts.items || []) if (ITEM[id]) { this.owned.push(id); this.pool = this.pool.filter(x => x !== id); }
     this.recompute(true);
     this.p.hp = this.S.maxHp;
-    this.hud.carrots(save.carrots); this.hud.keys(this.p.keys);
+    this.hud.mode('run'); this.hud.carrots(save.carrots); this.hud.keys(this.p.keys);
     this.state = 'play';
     this.nextFloor(opts.room);
   }
@@ -174,7 +239,8 @@ export class Game {
 
   nextFloor(jumpTo) {
     this.floorNum++;
-    this.floor = generateFloor(this.floorNum, this.VW, this.VH);
+    this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit' });
+    if ([...this.floor.rooms.values()].some(r => r.type === 'rabbit')) loadRabbits();
     // a boss of this chapter not met yet this run (once all are met, any of this chapter's)
     const ch = chapterOf(this.floorNum), ours = BOSSES.filter(b => (TYPES[b].ch || 1) === ch && (TYPES[b].minFloor || 1) <= this.floorNum);
     let fresh = ours.filter(b => !this.metBosses.includes(b));
@@ -199,7 +265,8 @@ export class Game {
     this.fx.clear(); this.boss = null; this.bosses = null; this.hud.boss(null);
     this.room = room; room.visited = room.seen = true;
     for (const d in room.doors) room.doors[d].seen = true;
-    this.built = buildRoom(room, W, H, this.floorNum);
+    this.built = room.type === 'ship' ? buildShip(room, W, H) : buildRoom(room, W, H, this.floorNum);
+    this.ship = this.built.ship || null;
     scene.add(this.built.group);
     // ponds: open water (pondSet, water), or in winter ice (this.ice) that cracks into open water
     const tk = t => Math.round(t.x) + ',' + Math.round(t.z);
@@ -237,7 +304,8 @@ export class Game {
     for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.kind, pk);
     if (room.trapdoor) this.addThing('trap', room.trapdoor);
     this.hud.map(this.floor, room);
-    this.pup = null; this.tongue = null;
+    this.pup = null; this.tongue = null; this.cage = null;
+    if (room.type === 'rabbit') this.rabbitRoom(room);
     // Christmas Cracker: a surprise item for this room only
     if (this.S.cracker && !room.cleared && this.enemies.length) {
       const ids = ITEMS.map(i => i.id).filter(id => !this.owned.includes(id) && id !== 'cracker' && id !== 'ginger' && (!ITEM[id].boss || available().includes(id)));
@@ -468,6 +536,8 @@ export class Game {
     return { x: 0, z: 0 };
   }
   collide(o, r, flying) {
+    const c = this.cage;
+    if (c && !flying) { const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-4) { o.x = c.x + dx / d * m; o.z = c.z + dz / d * m; } }
     if (!flying) for (const b of this.room.blocks) {
       const nx = clamp(o.x, b.x - 0.47, b.x + 0.47), nz = clamp(o.z, b.z - 0.47, b.z + 0.47);
       let dx = o.x - nx, dz = o.z - nz; const d2 = dx * dx + dz * dz;
@@ -622,6 +692,76 @@ export class Game {
     if (p.hp <= 0) { p.hp = 0; this.state = 'over'; fx.puff(p.x, 0.5, p.z, 40, STUFFING, 5, 0.13); this.hud.gameOver(this); }
   }
 
+  // ------------------------------------------------------------ rabbit rooms
+  // A rabbit in a cage in the middle of the room. Touch the cage and the doors shut: waves of frogs come,
+  // and once the last is beaten the cage falls open and the rabbit floats home on balloons.
+  rabbitRoom(room) {
+    room.rabbit = room.rabbit || randomRabbit();
+    const m = makeCage(), c = this.cage = { x: 0, z: 0, r: 0.82, m, t: 0 };
+    this.actors.add(m);
+    if (room.freed) { m.userData.lift.visible = false; c.r = 0.6; return; }
+    c.rab = makeRabbit(room.rabbit); c.rab.position.y = 0.12; m.add(c.rab);
+    if (c.rab.userData.stand) loadRabbits().then(() => { if (this.cage !== c || !c.rab || !c.rab.userData.stand) return; const r = makeRabbit(room.rabbit); r.position.copy(c.rab.position); r.rotation.copy(c.rab.rotation); m.remove(c.rab); c.rab = r; m.add(r); });
+    if (!room.wave) this.hud.banner('Help!', room.rabbit.name + ' is stuck in a cage. Touch it to start', 2.6, true, 'cage');
+  }
+  startGauntlet() {
+    const room = this.room, fx = this.fx;
+    room.cleared = false; room.wave = 0; room.waves = chapterOf(this.floorNum) === 1 ? 3 : 4; this.waveT = 1.2;
+    this.hud.banner('Gauntlet!', room.waves + ' waves of frogs. Hold on, ' + room.rabbit.name + '!', 2, true, 'gauntlet');
+    fx.sfx.boss(); fx.shake = Math.max(fx.shake, 0.3);
+  }
+  nextWave() {
+    const room = this.room, w = ++room.wave, last = w === room.waves;
+    this.hud.banner('Wave ' + w + ' of ' + room.waves, last ? 'The last one!' : '', 1.4, false, 'gauntlet');
+    const list = makeFormation(this.floorNum, room, w + (last ? 2 : 0));
+    if (last && chapterOf(this.floorNum) === 1) list.push(Math.random() < 0.5 ? 'biggle' : 'tiggle');
+    for (const t of list) { const T = TYPES[t], s = this.randomSpot(3.2); for (let k = 0; k < (T.pack || 1); k++) this.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.4 : 0), s.z + (k ? (Math.random() - 0.5) * 1.4 : 0), {}); }
+    this.fx.sfx.door();
+  }
+  freeRabbit() {
+    const room = this.room, c = this.cage, fx = this.fx, p = this.p;
+    room.freed = true; addRabbit(room.rabbit); p.rabbits++;
+    if (c) c.free = 0;
+    const n = save.rescued.length;
+    this.hud.banner(room.rabbit.name + ' is free!', 'Off home by balloon. ' + n + ' rabbit' + (n > 1 ? 's' : '') + ' saved', 3.2, true, 'bunny');
+    this.later(0.4, () => fx.sfx.synergy());
+    fx.puff(0, 1, 0, 30, CONFETTI, 4, 0.1);
+    this.dropHeart(-1.4, 1.4); this.dropHeart(1.4, 1.4);
+    if (Math.random() < 0.5) this.drop('key', 0, 1.8);
+    this.hud.map(this.floor, room);
+  }
+  updateRabbit(dt) {
+    const c = this.cage; if (!c) return;
+    const { p, room, fx } = this; c.t += dt;
+    const u = c.m.userData, r = c.rab;
+    if (r && c.free === undefined) {   // waiting: watches Rae, hops about; panics in a fight
+      const scared = !room.cleared;
+      r.rotation.y += wrap(Math.atan2(p.x - c.x, p.z - c.z) - r.rotation.y) * (1 - Math.exp(-4 * dt));
+      r.userData.body.position.y = Math.abs(Math.sin(c.t * (scared ? 9 : 2.5))) * (scared ? 0.1 : 0.04);
+      r.userData.body.position.x = scared ? Math.sin(c.t * 37) * 0.015 : 0;
+      if (!room.wave && room.cleared && Math.hypot(p.x - c.x, p.z - c.z) < c.r + p.r + 0.2) this.startGauntlet();
+    }
+    if (!room.cleared && room.wave < room.waves && !this.enemies.some(e => !e.dead)) { this.waveT -= dt; if (this.waveT <= 0) { this.waveT = 1.6; this.nextWave(); } }
+    if (c.free !== undefined) {   // free: the bars fall open, the lid flies off, up go the balloons
+      const t = c.free += dt;
+      if (u.lock.visible && t > 0.05) { u.lock.visible = false; fx.puff(c.x, 0.6, c.z + 0.75, 10, 0xffc93d, 2, 0.07); fx.sfx.pop(); }
+      if (u.lift.visible) {   // the cage lifts off, spinning, and is gone
+        const k = Math.max(0, t - 0.15); u.lift.position.y = k * k * 9; u.lift.rotation.y = k * k * 6;
+        if (t > 0.9) { u.lift.visible = false; fx.puff(c.x, u.lift.position.y + 1, c.z, 14, [0x5b3f63, 0xffffff], 3, 0.1); }
+      }
+      if (r) {
+        if (t > 0.6 && !c.balloons) { c.balloons = makeBalloons(); r.add(c.balloons); c.balloons.scale.setScalar(0.01); fx.sfx.pop(); }
+        if (c.balloons) c.balloons.scale.setScalar(Math.min(1, (t - 0.6) * 3));
+        r.rotation.y += wrap(0 - r.rotation.y) * (1 - Math.exp(-3 * dt));   // turns to wave goodbye
+        const up = Math.max(0, t - 1.4);
+        r.position.y = 0.12 + up * up * 0.9; r.rotation.z = Math.sin(c.t * 2.2) * 0.12 * Math.min(1, up);
+        r.userData.body.position.y = 0;
+        if (r.position.y > 14) { c.m.remove(r); c.rab = null; }
+      }
+      if (t > 0.3) c.r = 0.6;
+    }
+  }
+
   // ------------------------------------------------------------ update
 
   update(dt) {
@@ -630,7 +770,7 @@ export class Game {
     this.rae.group.visible = true;
     if (this.trans) {
       const t = this.trans; t.t += dt;
-      if (!t.done && t.t > 0.17) { t.done = true; if (t.dir === 'down') { this.tally.floors++; this.nextFloor(); } else this.enterRoom(t.to, t.dir); this.hud.fade(false); }
+      if (!t.done && t.t > 0.17) { t.done = true; if (t.dir === 'run') this.newRun(this.runOpts); else if (t.dir === 'down') { this.tally.floors++; this.nextFloor(); } else this.enterRoom(t.to, t.dir); this.hud.fade(false); }
       if (t.t > 0.34) this.trans = null;
       this.syncPlayer(dt * 0.2); return;
     }
@@ -646,6 +786,8 @@ export class Game {
     this.updateShots(dt);
     for (let i = this.props.length - 1; i >= 0; i--) { const o = this.props[i]; if (o.step(dt) === false) { this.props.splice(i, 1); if (o.m) { this.actors.remove(o.m); o.m.traverse(c => { if (c.isMesh) { c.geometry.dispose(); if (!c.material.userData.keep) c.material.dispose(); } }); } } }
     this.updateRoom(dt);
+    this.updateRabbit(dt);
+    if (this.ship) this.updateShip(dt);
     this.enemies = this.enemies.filter(e => !e.dead);
     this.syncPlayer(dt);
     fx.update(dt);
@@ -678,6 +820,10 @@ export class Game {
     if (p.z > bz && !through('s', p.x, p.z - H / 2)) p.z = bz;
     if (p.x < -bx && !through('w', p.z, -p.x - W / 2)) p.x = -bx;
     if (p.x > bx && !through('e', p.z, p.x - W / 2)) p.x = bx;
+    const sh = this.ship;
+    if (sh) {   // on the ship: the rail all round, and the wheel's stand
+      p.z = clamp(p.z, sh.z0 + 0.9, sh.z1 - 1.2); const w = Math.max(0, sh.width(p.z) - p.r - 0.1); p.x = clamp(p.x, -w, w);
+    }
     if (dt > 0 && k < 1) { p.vx = (p.x - ox) / dt - p.kx; p.vz = (p.z - oz) / dt - p.kz; }   // on ice, bumping into something stops the slide
 
     // aim
@@ -1000,7 +1146,7 @@ export class Game {
 
   updateRoom(dt) {
     const { room, p, S, fx, H } = this;
-    if (!room.cleared && !this.enemies.some(e => !e.dead)) {
+    if (!room.cleared && !this.enemies.some(e => !e.dead) && !(room.type === 'rabbit' && room.wave < room.waves)) {
       room.cleared = true; fx.sfx.clear(); this.tally.rooms++;
       if (this.temp) { this.temp = null; this.recompute(true); fx.puff(p.x, 1, p.z, 10, 0xffffff, 2, 0.08); }
       if (room.type === 'boss') {
@@ -1010,7 +1156,8 @@ export class Game {
         this.dropHeart(-1.8, 1.8); this.dropHeart(1.8, 1.8);
         if (Math.random() < 0.3 + S.luck) this.drop('chest', 0, -H / 2 + 1.4);
         this.hud.banner('Pick one!', 'Then hop down the hole', 2.5, false, 'trophy');
-      } else {
+      } else if (room.type === 'rabbit') this.freeRabbit();
+      else {
         if (Math.random() < 0.22 + S.luck) { const s = this.randomSpot(1); this.dropHeart(s.x, s.z); }
         if (room.keyRoom || Math.random() < 0.1 + S.luck * 0.3) { const s = this.randomSpot(1); this.drop('key', s.x, s.z); }
         if (Math.random() < 0.08 + S.luck * 0.3) { const s = this.chestSpot(); this.drop('chest', s.x, s.z); fx.puff(s.x, 0.5, s.z, 12, [0xffd23f, 0xffffff], 2.5, 0.08); }
