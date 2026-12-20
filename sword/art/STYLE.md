@@ -143,6 +143,36 @@ Made from a photo of a real stuffed rose: the concept step is an image edit with
 > like a collar, a thick soft green stem body standing straight up, and two big green leaves sticking
 > out from the stem like arms. She stands upright on the flat bottom of her stem. Facing forward.
 
+### Skelefrog (the skeleton boss, and the graveyard's skeletons, chapter 4)
+One model for the boss and the little skeleton frogs (the game shrinks it and adds props). Bone colours
+are kept as made: nothing on it is green.
+
+> The character is Skelefrog, a stuffed toy skeleton frog that stands upright like a teddy bear. A big
+> wide round frog skull for a head, ivory bone-white, with two round eye bumps on top, each with a deep
+> round dark socket holding a big glossy black eye with a white highlight, and a wide happy grin of
+> little square teeth. The body is a chunky rounded ribcage: a thick spine down the middle and four big
+> soft rounded ribs on each side, over a solid dark charcoal-purple body underneath so it is all one
+> solid toy with no holes. A round bony pelvis, arms and legs made of chunky rounded bones with knobbly
+> joints, three-fingered bony hands, big flat bony frog feet. Relaxed A-pose, facing forward.
+
+### Love Ghost (the kind pink ghost boss, chapter 4)
+> The character is Love Ghost, a stuffed toy ghost. A soft rounded dome of a head flowing down into a
+> plump body that ends in a wavy, scalloped hem like a sheet, with no legs: it floats. Two little stubby
+> round arms held out to the sides. Soft candy pink all over, slightly paler at the hem, with a small
+> darker pink heart on its tummy. A kindly face: gentle happy eyes curved like smiling half-moons, big
+> rosy cheeks and a small sweet smile. Facing forward.
+
+### Gengar (the grinning ghost boss, and the graveyard's ghosts, chapter 4)
+Made mid-green on purpose: the game recolours it purple for Gengar and white, grey or pale blue for the
+ghost enemies. Keep eyes and mouth unsaturated.
+
+> The character is a stuffed toy ghost. A big round dome of a head flowing down into a plump pear-shaped
+> body that ends in a wavy, scalloped hem like a sheet, with no legs: it floats. A little soft curl
+> like a wisp of smoke on top of the head. Two short stubby round arms held out to the sides. One even
+> mid-green colour all over (a plush toy colour). Big glossy black eyes with a white highlight, and a
+> huge mischievous open grin stretching almost from side to side, dark inside with a row of little
+> rounded white teeth along the top. Facing forward.
+
 ### Bunny (a caged rabbit to rescue)
 Plain white so the game can recolour it (brown, grey, black, cream, spotty): only the fur is tinted,
 the pink and black bits stay as they are.

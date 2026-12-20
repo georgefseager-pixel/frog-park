@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEM, ITEMS, SYNERGIES, computeStats } from './items.js';
 import { generateFloor, makeFormation, OPP } from './dungeon.js';
-import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS, iconTexture, makeRaft, SEA_Y } from './room.js';
+import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, LAST_FLOOR, CHAPTERS, iconTexture, makeRaft, SEA_Y } from './room.js';
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
@@ -12,6 +12,7 @@ import { makeSign } from './buildings.js';
 import { BossFrog, prepSkin } from './bossfrog.js';
 import { makeStall, makeStand, dressPip } from './pipshop.js';
 import { makeIceSheet } from './ice.js';
+import { frogModel, makeFrog } from './frogs.js';
 import { makeRabbit, makeCage, makeBalloons, randomRabbit, loadRabbits } from './rabbits.js';
 import { buildShip } from './ship.js';
 import { deck } from './deck.js';
@@ -36,7 +37,9 @@ function bulletShapes() {
   const bean = new THREE.SphereGeometry(1, 10, 8); bean.scale(0.75, 0.55, 1);
   const banana = new THREE.TorusGeometry(0.8, 0.26, 6, 12, 2.3); banana.rotateX(Math.PI / 2); banana.translate(0, 0, -0.5);   // a curved banana, lying flat
   const petal = new THREE.SphereGeometry(1, 10, 6); petal.scale(0.8, 0.22, 1.1);
-  return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2), banana, petal };
+  const bone = new THREE.CapsuleGeometry(0.22, 1.3, 4, 8); bone.rotateZ(Math.PI / 2);   // lying flat, crossways: it spins
+  const arrow = new THREE.ConeGeometry(0.22, 2, 6); arrow.rotateX(Math.PI / 2);   // long and thin, pointing the way it flies
+  return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2), banana, petal, bone, arrow };
 }
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 // what a tile of ice looks like broken through (dark water with white chunks of ice round the edge).
@@ -233,7 +236,7 @@ export class Game {
   newRun(opts = {}) {
     this.runOpts = opts;
     this.floorNum = (opts.floor || 1) - 1;
-    this.owned = []; this.temp = null; this.clock = 0;
+    this.owned = []; this.temp = null; this.clock = 0; this.won = false;
     this.pool = available().sort(() => Math.random() - 0.5);
     // from the ship: the drink bought at the bar (drunk now), and the trinket she's wearing
     tally('runs');
@@ -273,14 +276,14 @@ export class Game {
     this.floor.boss.boss = this.forceBoss || fresh[(Math.random() * fresh.length) | 0];
     this.metBosses.push(this.floor.boss.boss); this.floor.boss.icon = TYPES[this.floor.boss.boss].icon;
     prepEnemy(this.floor.boss.boss);
-    if (ch === 3) for (const t in TYPES) if (TYPES[t].ch === 3 && TYPES[t].model === 'monkey') prepEnemy(t);   // the monkeys: rig and tint them now, not mid-fight
+    if (ch >= 3) for (const t in TYPES) if (TYPES[t].ch === ch && TYPES[t].model && !TYPES[t].boss) prepEnemy(t);   // the monkeys and skeletons: rig them now, not mid-fight
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
     let room = this.floor.start;
     if (jumpTo) room = [...this.floor.rooms.values()].find(r => r.type === jumpTo) || room;
     this.enterRoom(room, null);
     if (shore) this.arrive();
     if (this.floorNum > 1 && chapterOf(this.floorNum) !== chapterOf(this.floorNum - 1)) this.hud.banner('Chapter ' + ch, CHAPTERS[ch - 1].name, 2.6, true, 'sparkle');
-    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : this.built.theme.jungle ? 'palm' : 'lily');
+    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : this.built.theme.jungle ? 'palm' : this.built.theme.grave ? 'tombstone' : 'lily');
   }
 
   enterRoom(room, dir) {
@@ -429,6 +432,7 @@ export class Game {
     // Good Boy, the tongue, the frost ring: made once, shown when owned
     if (S.puppy && !this.pupMesh) this.pupMesh = makePuppy();
     if (this.pupMesh) { if (S.puppy) this.scene.add(this.pupMesh); else this.scene.remove(this.pupMesh); }
+    if (this.loveM && !S.ghosthug) this.scene.remove(this.loveM);   // (Little Love Ghost: added once her model is loaded, in updateToys)
     if (!this.tongueM) {
       const t = this.tongueM = new THREE.Group(), pink = mat(0xff7f9a, { roughness: 0.35 });
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8).translate(0, 0.5, 0).rotateX(Math.PI / 2), pink);
@@ -502,7 +506,7 @@ export class Game {
     const m = new THREE.Mesh(geos[shape], mats.get(mk));
     m.scale.setScalar(r); m.position.set(x, 0.4, z); m.rotation.y = ang; m.castShadow = shape !== 'ball'; this.actors.add(m);
     const sp = speed + 0.3 * (this.floorNum - 1);
-    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: this.floorNum >= 3 ? 2 : 1, sp, age: 0, pop: o.pop, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' || shape === 'banana' };
+    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: this.floorNum >= 3 ? 2 : 1, sp, age: 0, pop: o.pop, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' || shape === 'banana' || shape === 'bone' };
     this.bullets.push(b);
     return b;
   }
@@ -514,8 +518,8 @@ export class Game {
   shot(x, z, ang, speed, o) {
     if (this.shots.length > 120) return;
     const kind = o.kind || 'star';
-    const geo = kind === 'marble' || kind === 'pea' ? new THREE.SphereGeometry(kind === 'pea' ? 0.09 : 0.12, 10, 8) : kind === 'carrot' ? new THREE.ConeGeometry(0.16, 0.6, 8).rotateX(Math.PI / 2) : kind === 'shard' ? new THREE.TetrahedronGeometry(0.14) : kind === 'bubble' ? new THREE.SphereGeometry(0.17, 12, 8) : kind === 'glitter' ? new THREE.OctahedronGeometry(0.09) : new THREE.OctahedronGeometry(0.15);
-    const col = kind === 'marble' ? [0xff5a7a, 0x5fd6c9, 0x7fb4ff, 0xffd23f, 0xb58cff][(Math.random() * 5) | 0] : kind === 'pea' ? 0x6fd34a : kind === 'carrot' ? 0xff8a2a : kind === 'shard' ? 0xa8e6ff : kind === 'bounce' ? 0xff9ec4 : kind === 'bubble' ? 0xbfefff : kind === 'glitter' ? CONFETTI[(Math.random() * CONFETTI.length) | 0] : 0xffe66d;
+    const geo = kind === 'marble' || kind === 'pea' ? new THREE.SphereGeometry(kind === 'pea' ? 0.09 : 0.12, 10, 8) : kind === 'carrot' ? new THREE.ConeGeometry(0.16, 0.6, 8).rotateX(Math.PI / 2) : kind === 'shard' ? new THREE.TetrahedronGeometry(0.14) : kind === 'bubble' ? new THREE.SphereGeometry(0.17, 12, 8) : kind === 'glitter' ? new THREE.OctahedronGeometry(0.09) : kind === 'heart' ? new THREE.SphereGeometry(0.13, 10, 8) : new THREE.OctahedronGeometry(0.15);
+    const col = kind === 'marble' ? [0xff5a7a, 0x5fd6c9, 0x7fb4ff, 0xffd23f, 0xb58cff][(Math.random() * 5) | 0] : kind === 'pea' ? 0x6fd34a : kind === 'carrot' ? 0xff8a2a : kind === 'shard' ? 0xa8e6ff : kind === 'bounce' ? 0xff9ec4 : kind === 'bubble' ? 0xbfefff : kind === 'glitter' ? CONFETTI[(Math.random() * CONFETTI.length) | 0] : kind === 'heart' ? 0xff7fb8 : 0xffe66d;
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: kind === 'bubble' ? 0.2 : 0.6, ...(kind === 'bubble' ? { transparent: true, opacity: 0.6, roughness: 0.1 } : {}) }));
     m.position.set(x, 0.42, z); m.rotation.y = ang; this.actors.add(m);
     this.shots.push({ x, z, vx: Math.sin(ang) * speed, vz: Math.cos(ang) * speed, r: kind === 'carrot' ? 0.26 : 0.18, life: o.life || 1.6, dmg: o.dmg, pierce: !!o.pierce, hit: new Set(), m, kind, ang, home: !!o.home, sp: speed });
@@ -759,12 +763,21 @@ export class Game {
     for (let i = 0; i < 40; i++) { const s = this.randomSpot(1.5); if (Math.hypot(s.x, s.z) > 1.2 && doors.every(([x, z]) => Math.hypot(s.x - x, s.z - z) > 2.2)) return s; }
     return this.randomSpot(1.5);
   }
+  // The last floor's boss is beaten: the run is won. Fireworks, a prize of carrots, then the card.
+  winRun() {
+    const { p, fx } = this, bonus = 25 + 5 * this.tally.rooms;
+    this.won = true; tally('wins'); addCarrots(bonus); p.carrots += bonus; this.hud.carrots(save.carrots, true);
+    this.later(1.2, () => { this.hud.banner('You won!', 'The frogs are beaten', 3, true, 'wincup'); fx.sfx.synergy(); });
+    for (let i = 0; i < 8; i++) this.later(1 + i * 0.4, () => { const s = this.randomSpot(1); fx.puff(s.x, 1.5, s.z, 30, CONFETTI, 5, 0.1); fx.ring(s.x, s.z, 1.5, CONFETTI[i % CONFETTI.length]); fx.sfx.pop(); });
+    this.later(5, () => { this.state = 'won'; this.hud.win(this, bonus); });
+  }
   // Keys: a locked door, or a chest. Without one, a little reminder (not every frame).
   noKey(sub) { if (this.hintT > 0) return false; this.hintT = 2.5; this.fx.sfx.block(); this.hud.banner('Locked', sub, 1.6, false, 'padlock'); return true; }
   unlockDoor(d) {
     const p = this.p, fx = this.fx, door = this.built.doors[d];
-    if (p.keys <= 0) return this.noKey('Find a key to open it');
-    p.keys--; this.hud.keys(p.keys, true); this.room.doors[d].locked = false;
+    if (p.keys <= 0 && !this.S.skelkey) return this.noKey('Find a key to open it');
+    if (this.S.skelkey) this.hud.banner('Skeleton Key', 'Click!', 1, false, 'skelkey'); else { p.keys--; this.hud.keys(p.keys, true); }   // Skeleton Key: opens it, keeps the key
+    this.room.doors[d].locked = false;
     const x = door.leaf.position.x, z = door.leaf.position.z;
     fx.sfx.pickup(); fx.puff(x, 0.6, z, 22, [0xffd23f, 0xffffff, 0xfff1a8], 3, 0.09); fx.ring(x, z, 1.2, 0xffd23f);
     const s = door.lock; door.lock = null;
@@ -773,9 +786,9 @@ export class Game {
   }
   openChest(t) {
     const p = this.p, S = this.S, fx = this.fx, { x, z } = t.data;
-    const lucky = p.keys <= 0 && this.trinket === 'horseshoe' && this.coinFloor !== this.floorNum;   // Lucky Horseshoe: the first chest on a floor is free
-    if (p.keys <= 0 && !lucky) { if (this.noKey('A key opens it')) t.wob = 0.4; return; }
-    if (lucky) { this.coinFloor = this.floorNum; this.hud.banner('Lucky Horseshoe!', 'This one\'s on the house', 1.6, false, 'horseshoe'); } else { p.keys--; this.hud.keys(p.keys, true); }
+    const lucky = p.keys <= 0 && !S.skelkey && this.trinket === 'horseshoe' && this.coinFloor !== this.floorNum;   // Lucky Horseshoe: the first chest on a floor is free
+    if (p.keys <= 0 && !lucky && !S.skelkey) { if (this.noKey('A key opens it')) t.wob = 0.4; return; }
+    if (S.skelkey) { /* Skeleton Key: no key used */ } else if (lucky) { this.coinFloor = this.floorNum; this.hud.banner('Lucky Horseshoe!', 'This one\'s on the house', 1.6, false, 'horseshoe'); } else { p.keys--; this.hud.keys(p.keys, true); }
     t.data.opened = true; t.m.userData.glow.visible = false; tally('chests');
     fx.sfx.pickup(); this.rae.kick(3); fx.puff(x, 0.7, z, 20, [0xffd23f, 0xffffff, 0xff8a2a, 0xff5a7a], 3.5, 0.08);
     if (Math.random() < 0.06 + S.luck * 0.2) {   // now and then, an item
@@ -793,7 +806,7 @@ export class Game {
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n, o = {}) {
     const p = this.p, S = this.S, fx = this.fx;
-    if (p.inv > 0 || this.god || this.state !== 'play') return;
+    if (p.inv > 0 || this.god || this.won || this.state !== 'play') return;
     if (p.shield) { p.shield = false; p.inv = 0.7; fx.ring(p.x, p.z, 1.3, 0x9fe8ff); fx.sfx.block(); return; }
     if (S.hanky && !o.noDodge && Math.random() < 0.33) {   // Shy Hanky: poof! somewhere quieter, and the puff goes bang
       const ox = p.x, oz = p.z; let best = null, far = -1;
@@ -1021,7 +1034,7 @@ export class Game {
 
   update(dt) {
     const fx = this.fx;
-    if (this.state !== 'play') { fx.update(dt); if (this.state === 'over') { this.rae.group.visible = false; for (const c of this.carriers) { c.sword.visible = false; c.rae.group.visible = false; } for (const m of [this.pupMesh, this.tongueM, this.frostM, this.kiteM, this.pinM, ...(this.soldiers || []).map(o => o.m)]) if (m) m.visible = false; } return; }
+    if (this.state !== 'play') { fx.update(dt); if (this.state === 'over') { this.rae.group.visible = false; for (const c of this.carriers) { c.sword.visible = false; c.rae.group.visible = false; } for (const m of [this.pupMesh, this.loveM, this.tongueM, this.frostM, this.kiteM, this.pinM, ...(this.soldiers || []).map(o => o.m)]) if (m) m.visible = false; } return; }
     this.rae.group.visible = true;
     if (this.trans) {
       const t = this.trans; t.t += dt;
@@ -1036,6 +1049,8 @@ export class Game {
     if (this.built && this.built.group.userData.flies) for (const f of this.built.group.userData.flies) {   // fireflies drift and blink
       const t = this.clock * f.s + f.p; f.m.position.set(f.x + Math.sin(t) * 0.5, f.y + Math.sin(t * 1.7) * 0.15, f.z + Math.cos(t * 0.8) * 0.5); f.m.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.3));
     }
+    const mist = this.built && this.built.group.userData.mist;   // the graveyard's mist drifts slowly across and wraps round
+    if (mist) for (const o of mist.list) { o.x += dt * o.s; if (o.x > mist.W / 2 + 1.5) o.x -= mist.W + 3; o.m.position.x = o.x; o.m.position.z = o.z + Math.sin(this.clock * 0.3 + o.p) * 0.3; }
     if (this.raft) { const m = this.raft.m; m.position.y = SEA_Y + 0.12 + Math.sin(this.clock * 2.2) * 0.03; m.rotation.z = Math.sin(this.clock * 1.7) * 0.03; if (this.built.group.userData.sea) this.built.group.userData.sea.offset.y += dt * 0.02; }
     if (this.arrival) { this.placeArrival(dt); this.syncPlayer(dt); fx.update(dt); this.hud.hearts(this.p.hp, this.S.maxHp); return; }
     if (this.ship && this.ship.sailing) { this.sailAway(dt); this.updateShip(dt); this.syncPlayer(dt); fx.update(dt); return; }
@@ -1226,6 +1241,44 @@ export class Game {
           this.aoe(tx, tz, 1.1, S.dmg * 2.2, 0xfff6e8); fx.puff(tx, 0.3, tz, 12, [0xffffff, 0x6b4a2b], 3, 0.08); fx.sfx.pop();
           return false;
         });
+      }
+    }
+    // Grabby Hand: a zombie hand bursts up under the nearest frog, holds it still and squeezes
+    if (S.zhand) {
+      this.zhandT = (this.zhandT ?? 1.5) - dt;
+      const e = this.zhandT <= 0 && nearest(p.x, p.z, 6);
+      if (e) {
+        this.zhandT = 2.6; e.slowT = 1.4; e.kx = e.kz = 0;
+        const h = new THREE.Group(), skin = mat(0x8fae7a, { roughness: 0.8 }), palm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), skin);
+        palm.scale.set(1, 1.3, 0.6); h.add(palm);
+        for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 6), skin); f.position.set((i - 1.5) * 0.065, 0.24, 0); f.rotation.z = (i - 1.5) * -0.12; h.add(f); }
+        const dirt = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16).rotateX(-Math.PI / 2), mat(0x6b5340, { roughness: 1 })); dirt.position.y = 0.02;
+        const g = new THREE.Group(); g.add(h, dirt); g.position.set(e.x, 0, e.z); fx.puff(e.x, 0.2, e.z, 10, [0x6b5340, 0x8a6f4f], 2.5, 0.08);
+        let k = 0, hit = false;
+        this.prop(g, dt => {
+          k += dt; g.position.set(e.x, 0, e.z); h.position.y = Math.min(1, k / 0.15) * 0.25 - Math.max(0, k - 0.9) * 2; h.scale.setScalar(k > 0.3 && k < 0.8 ? 1 + Math.sin(k * 30) * 0.06 : 1);
+          if (!hit && k > 0.3) { hit = true; if (!e.dead) this.damage(e, S.dmg * 1.8, {}); }
+          return k < 1.05 && !(e.dead && k > 0.4);
+        });
+      }
+    }
+    // Little Love Ghost: floats by Rae, and every so often blows a heart that chases the nearest frog
+    if (S.ghosthug) {
+      if (!this.loveM && frogModel('loveghost')) { this.loveM = makeFrog('loveghost', 0.42, null); this.loveM.material.transparent = true; this.loveM.material.opacity = 0.85; }
+      if (this.loveM && !this.loveM.parent) this.scene.add(this.loveM);
+      if (this.loveM) {
+        const L = this.loveM; L.visible = true; L.position.set(p.x - 0.65, 0.75 + Math.sin(this.clock * 2.4) * 0.1, p.z + 0.25); L.rotation.y = Math.sin(this.clock) * 0.3;
+        this.kissT = (this.kissT ?? 1) - dt;
+        const e = this.kissT <= 0 && nearest(L.position.x, L.position.z, 6);
+        if (e) { this.kissT = 1.5; this.shot(L.position.x, L.position.z, Math.atan2(e.x - L.position.x, e.z - L.position.z), 6, { dmg: S.dmg * 0.9, home: true, kind: 'heart', life: 1.8 }); fx.sfx.pop(); }
+      }
+    }
+    // Big Grin: a fright for every frog near her (bosses just flinch)
+    if (S.grin) {
+      this.grinT = (this.grinT ?? 3) - dt;
+      if (this.grinT <= 0 && nearest(p.x, p.z, 2.6)) {
+        this.grinT = 3.6; fx.ring(p.x, p.z, 2.6, 0xb36bff); fx.puff(p.x, 1.2, p.z, 10, [0xb36bff, 0xffffff], 2, 0.08);
+        for (const e of live) if (Math.hypot(e.x - p.x, e.z - p.z) < 2.6 + e.r) { if (!e.boss) e.muddle = 1.8; this.damage(e, S.dmg * 0.7, { ang: Math.atan2(e.x - p.x, e.z - p.z), kb: 5 }); }
       }
     }
     // Banana Peels: dropped as she runs; a frog that steps on one skids off and falls over
@@ -1530,7 +1583,8 @@ export class Game {
     if (!room.cleared && !this.enemies.some(e => !e.dead) && !(room.type === 'rabbit' && room.wave < room.waves)) {
       room.cleared = true; fx.sfx.clear(); this.tally.rooms++;
       if (this.temp) { this.temp = null; this.recompute(true); fx.puff(p.x, 1, p.z, 10, 0xffffff, 2, 0.08); }
-      if (room.type === 'boss') {
+      if (room.type === 'boss' && this.floorNum >= LAST_FLOOR) this.winRun();
+      else if (room.type === 'boss') {
         const xs = [-2.2, 0, 2.2];
         xs.forEach(x => { const it = this.draw(); if (it) { const d = { x, z: -1.2, item: it, choice: 'boss' }; room.pedestals.push(d); this.addThing('ped', d); } });
         room.trapdoor = { x: 0, z: 1.8 }; this.addThing('trap', room.trapdoor);

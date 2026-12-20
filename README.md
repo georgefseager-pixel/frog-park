@@ -211,7 +211,7 @@ every file a new address so phones don't keep using old copies (the version show
 - Bosses are a real gang of stuffed frogs. They all use one model (made from a photo of one of them), rigged in
   code (`sword/js/bossfrog.js`) and painted in code with each frog's pattern and clothes (`sword/js/skins.js`):
   Friggle Fraggle, Fraggle Friggle, Gecko, Cino, Chriggle Chraggle, Princess, Rhubarb, Tilly Tealbottom, Fig,
-  Glitter and Peppermint, each with its own fight (`sword/js/enemies.js`). Mermiggle Mermaggle, the mermaid
+  Glitter, Peppermint and Zombiggle Zombaggle, each with its own fight (`sword/js/enemies.js`). Mermiggle Mermaggle, the mermaid
   frog, has his own model (`models/merm.glb`) with a tail rigged where the legs would be. Friggle's team, Biggle Baggle and
   Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
   See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
@@ -235,13 +235,13 @@ every file a new address so phones don't keep using old copies (the version show
   **Mucky & Crusty**, a pair of dogs in fluffy hats fought together with one health bar (they pincer,
   tug a rope between them, Mucky digs and throws mud, Crusty fetches and barks; when one goes down the
   other howls and gets angry).
-- **Chapter 3, The Jungle** (floors 7 on): Jungle Clearing, The Banana Grove and The Jungle at Night (with
+- **Chapter 3, The Jungle** (floors 7–9): Jungle Clearing, The Banana Grove and The Jungle at Night (with
   fireflies). Palms and ferns along the walls, vines over the hedges, hibiscus and big leaves on the grass.
   The enemies are monkeys, one rigged Meshy model (`models/monkey.glb`) tinted a different colour for each:
   Cheeky Monkey (the filler), Banana Monkey (boomerang bananas), Coconut Monkey (lobs coconuts that crack
   into a ring of shots), Vine Swinger (swings in and lands with a ring), Baby Monkeys (three at a time), and
   from floor 8 Bongo Monkey (drums out rings), Sneaky Monkey (steals a coin, or a key, and runs: catch it to
-  get it back) and Big Ape (beats its chest, then charges). Its bosses: Gecko, Tilly Tealbottom and
+  get it back) and Big Ape (beats its chest, then charges). Its bosses: Gecko and
   Mermiggle Mermaggle (moved here from chapter 1), and four new ones: **Aurora**, a dark brown monkey with
   a hibiscus (swings across the room on vines, coconuts, boomerang bananas, drums when angry); **Speshul**,
   the same monkey in bright green with a propeller beanie (banana peels to slip on, cartwheels, copies
@@ -249,13 +249,32 @@ every file a new address so phones don't keep using old copies (the version show
   tie (lifts and slams, sweeping arm, throws durians, leaps); and **Rosita**, the rose in a pot, who never
   moves (petal spirals, lines of thorns bursting out of the ground, pollen clouds, rosebuds that walk over
   and pop, and a ring of thorns when angry).
-- **Boss pools.** Chapter 1: Friggle, Fraggle, Cino, Princess, Rhubarb, Fig. Chapter 2: Chriggle, Glitter,
-  Peppermint, Moss, Snow, Mucky & Crusty. Chapter 3: Gecko, Tilly, Mermiggle, Aurora, Speshul, Cornelius, Rosita.
+- **Chapter 4, The Graveyard** (floors 10–12, the last): The Old Graveyard, The Pumpkin Patch and Midnight
+  Graves (with wisps). Headstones, crosses, obelisks and dead trees round the walls; little graves with
+  candles, bones and pumpkins about; mist drifting over the grass. Its enemies: Zombie Froglets (the filler:
+  grey-green frogs with a bandage wrapped over one eye, painted into their skin), Ghosts (drift at you, fade out, come
+  back somewhere else and attack), Will-o'-the-Wisps (three at a time, circle you and dart in), Skeleton Frogs
+  (throw boomerang bones; when cut down they often fall into a Pile of Bones that pulls itself back together),
+  Grave Frogs (a mound of earth that creeps up and bursts out under you), and from floor 11 Big Zombies (sick
+  puddles, lurches), Skeleton Archers (a warning line, then a volley of arrows) and Wailing Ghosts (rings of
+  shots). Its bosses: **Fraggle Friggle** (moved here from chapter 1, and harder: sweeping crosses of beams,
+  three shadows), and four new ones: **Zombiggle Zombaggle**, Friggle back from the dead in his suit gone to
+  rags (rises from the grave with zombies, sick puddles, zombie hands that grab out of the ground, lurches);
+  **Skelefrog**, a skeleton frog (boomerang bones, lines of bone spikes, collapses into a heap and pulls himself
+  together somewhere else, bounces his skull when angry); **Love Ghost**, a kind pink ghost (spirals of hearts,
+  homing kisses, fades out and comes back for a hug, calls little ghost friends); and **Gengar**, a purple
+  ghost with a big grin (popping shadow balls, vanishes and pops up with a "boo", curse circles, and when
+  angry fake Gengars and spinning beams). Gengar is named after a real stuffed toy, but has his own design.
+- **Winning.** Beat the floor 12 boss and the run is won: confetti, a winner's prize of carrots (25 plus 5 a
+  room cleared), and a "You beat the frogs!" card. Runs won are counted on the title screen.
+- **Boss pools.** Chapter 1: Friggle, Cino, Princess, Rhubarb, Tilly, Fig. Chapter 2: Chriggle, Glitter,
+  Peppermint, Moss, Snow, Mucky & Crusty. Chapter 3: Gecko, Mermiggle, Aurora, Speshul, Cornelius, Rosita.
+  Chapter 4: Fraggle, Zombiggle, Skelefrog, Love Ghost, Gengar.
 - **Later bosses are harder**, not just tougher. As well as more health every floor (and faster, harder
-  shots), each chapter's bosses think faster (chapter 2 ×1.15, chapter 3 on ×1.3: shorter rests and wind-ups,
-  more attacks), move faster (+12% a chapter) and get angry sooner (below 60% health in chapter 2, 70% from
-  chapter 3, instead of half).
-- 34 items, plus 19 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+  shots), each chapter's bosses think faster (chapter 2 ×1.15, chapter 3 ×1.3, chapter 4 ×1.45: shorter rests
+  and wind-ups, more attacks), move faster (+12% a chapter) and get angry sooner (below 60% health in chapter 2,
+  70% from chapter 3, instead of half).
+- 34 items, plus 23 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 - **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
   boss's item: from then on it can turn up in this run and every run after. Friggle: Office Tie (every hit
@@ -270,7 +289,10 @@ every file a new address so phones don't keep using old copies (the version show
   Mucky & Crusty: Good Boy (a puppy that grabs frogs and shakes them). Aurora: Coconut Shy (a coconut lobbed
   at the nearest frog every few seconds). Speshul: Banana Peels (dropped as you run; frogs skid and fall).
   Cornelius: Monocle (more, and harder, critical hits). Rosita: Rose Garden (frogs sometimes leave a rose:
-  half a heart).
+  half a heart). Zombiggle: Grabby Hand (a zombie hand grabs the nearest frog out of the ground). Skelefrog:
+  Skeleton Key (locked doors and chests open without a key). Love Ghost: Little Love Ghost (a little ghost
+  follows you and shoots homing hearts). Gengar: Big Grin (frogs that get close are grinned at: hurt, knocked
+  back and muddled).
 - **Carrots** are money kept between runs (nothing to spend them on yet): now and then a frog drops one,
   and bosses drop a handful. The count is under the map, and on the title screen with the boss items found.
   Carrots and unlocks are saved on the phone (`sword/js/save.js`).
@@ -327,9 +349,10 @@ every file a new address so phones don't keep using old copies (the version show
   coins you hold the harder you hit).
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=friggle` (or `fraggle`, `cino`, `princess`, `rhubarb`, `fig`; chapter 2:
-`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`; chapter 3: `gecko`, `tilly`, `mermiggle`,
-`aurora`, `speshul`, `cornelius`, `rosita`, with `&floor=7`), `&god` (can't be hurt), `&auto` (skip the title),
+`&boss=friggle` (or `cino`, `princess`, `rhubarb`, `tilly`, `fig`; chapter 2:
+`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`; chapter 3: `gecko`, `mermiggle`,
+`aurora`, `speshul`, `cornelius`, `rosita`, with `&floor=7`; chapter 4: `fraggle`, `zombiggle`, `skelefrog`, `loveghost`,
+`gengar`, with `&floor=10`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
 `&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
 `&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale).

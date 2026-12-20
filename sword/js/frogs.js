@@ -34,10 +34,11 @@ export async function loadFrogs(colours) {
 }
 
 export const frogModel = kind => MODELS[kind];
-// The chapter 2 bosses (Moss, Snow, Mucky and Crusty) and the jungle's (the monkey, Cornelius, Rosita)
+// The chapter 2 bosses (Moss, Snow, Mucky and Crusty), the jungle's (the monkey, Cornelius, Rosita) and the
+// graveyard's (Skelefrog, Love Ghost, Gengar)
 // load in the background once the game is up.
 let extras = null;
-export const loadExtras = () => extras || (extras = Promise.all(['moss', 'snow', 'mucky', 'crusty', 'monkey', 'cornelius', 'rosita'].map(k => loadModel(new GLTFLoader(), k).catch(err => console.warn('model', k, err)))));
+export const loadExtras = () => extras || (extras = Promise.all(['moss', 'snow', 'mucky', 'crusty', 'monkey', 'cornelius', 'rosita', 'skelefrog', 'loveghost', 'gengar'].map(k => loadModel(new GLTFLoader(), k).catch(err => console.warn('model', k, err)))));
 
 // The jungle's monkeys (models/monkey.glb, made mid-green like the frogs): their colours, by name.
 export const APE = {
@@ -46,9 +47,96 @@ export const APE = {
   purple: { hue: 275, sat: 0.8, val: 0.95 }, slate: { hue: 220, sat: 0.25, val: 0.55 },
   aurora: { hue: 24, sat: 0.72, val: 0.42 }, speshul: { hue: 100, sat: 1.35, val: 1.25 },
 };
+// The graveyard's ghosts (models/gengar.glb, made mid-green too): Gengar himself, and the little ghosts.
+export const GHOST = {
+  gengar: { hue: 272, sat: 0.7, val: 1.02 }, white: { hue: 220, sat: 0.06, val: 1.4 }, blue: { hue: 196, sat: 0.38, val: 1.3 },
+  grey: { hue: 230, sat: 0.12, val: 0.92 }, pink: { hue: 330, sat: 0.45, val: 1.3 },
+};
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// colour: { hue (degrees), sat (multiplier), val (multiplier) }, or null to keep the green.
+// ---- painting by place: for each texel of a model's texture, the point on the model it covers
+const places = {};
+export function texelPlaces(kind) {
+  if (places[kind]) return places[kind];
+  const M = MODELS[kind], W = M.pixels.width, H = M.pixels.height, geo = M.geo;
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  const P = new Float32Array(W * H * 3), N = new Float32Array(W * H * 3), hit = new Uint8Array(W * H);
+  const n = geo.index ? geo.index.count : pos.count, at = t => geo.index ? geo.index.getX(t) : t, U = [0, 0, 0], V = [0, 0, 0];
+  for (let t = 0; t < n; t += 3) {
+    const vi = [at(t), at(t + 1), at(t + 2)];
+    for (let k = 0; k < 3; k++) { U[k] = uv.getX(vi[k]) * W - 0.5; V[k] = uv.getY(vi[k]) * H - 0.5; }
+    const den = (V[1] - V[2]) * (U[0] - U[2]) + (U[2] - U[1]) * (V[0] - V[2]);
+    if (Math.abs(den) < 1e-9) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(...U))), x1 = Math.min(W - 1, Math.ceil(Math.max(...U)));
+    const y0 = Math.max(0, Math.floor(Math.min(...V))), y1 = Math.min(H - 1, Math.ceil(Math.max(...V)));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const a = ((V[1] - V[2]) * (x - U[2]) + (U[2] - U[1]) * (y - V[2])) / den;
+      const b = ((V[2] - V[0]) * (x - U[2]) + (U[0] - U[2]) * (y - V[2])) / den, c = 1 - a - b;
+      if (a < -0.02 || b < -0.02 || c < -0.02) continue;
+      const i = y * W + x; hit[i] = 1;
+      for (let k = 0; k < 3; k++) {
+        P[i * 3 + k] = a * pos.getComponent(vi[0], k) + b * pos.getComponent(vi[1], k) + c * pos.getComponent(vi[2], k);
+        if (nor) N[i * 3 + k] = a * nor.getComponent(vi[0], k) + b * nor.getComponent(vi[1], k) + c * nor.getComponent(vi[2], k);
+      }
+    }
+  }
+  return places[kind] = { W, H, P, N, hit };
+}
+// where a frog's eye is (on its +x side): the middle of the dark texels high on the front of its face,
+// and how big it is. P, N: places (as above); px: the texture's pixels; ok(i): which texels count
+export function findEye(P, N, px, W, H, ok, top) {
+  let sx = 0, sy = 0, sz = 0, n = 0;
+  const dark = i => { const o = i * 4; return Math.max(px[o], px[o + 1], px[o + 2]) < 50; };
+  const want = i => ok(i) && dark(i) && P[i * 3] > 0.02 && P[i * 3 + 1] > top && N[i * 3 + 2] > 0.2;
+  for (let i = 0; i < W * H; i++) if (want(i)) { sx += P[i * 3]; sy += P[i * 3 + 1]; sz += P[i * 3 + 2]; n++; }
+  if (!n) return null;
+  const c = [sx / n, sy / n, sz / n];
+  let d2 = 0, m = 0;
+  for (let i = 0; i < W * H; i++) if (want(i)) { const d = Math.hypot(P[i * 3] - c[0], P[i * 3 + 1] - c[1], P[i * 3 + 2] - c[2]); if (d < 0.2) { d2 += d * d; m++; } }
+  return { at: c, r: Math.sqrt(2 * d2 / (m || 1)) };   // (a disc's radius, from how spread its texels are)
+}
+// A grubby bandage wrapped round a frog's head and over one eye, with a short strip crossed over it:
+// returns paint(x, y, z) giving its colour there, or null off the bandage.
+const vnoise = (x, y, z) => {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = x - X, v = y - Y, w = z - Z;
+  const h = (a, b, c) => { let q = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1440662683); q = Math.imul(q ^ q >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+  const s = t => t * t * (3 - 2 * t), U = s(u), V = s(v), Wt = s(w), l = (a, b, t) => a + (b - a) * t;
+  return l(l(l(h(X, Y, Z), h(X + 1, Y, Z), U), l(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), U), V),
+           l(l(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), U), l(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), U), V), Wt);
+};
+export function bandagePaint(eye, o = {}) {
+  const [ex, ey, ez] = eye.at, r = eye.r * (o.size || 1);
+  const strip = (dx, dy) => {   // a slab through the eye, front to back, running (dx, dy) across the face
+    const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+    return { d: [dx, dy, 0], n: [dy, -dx, 0] };
+  };
+  const main = strip(1, -(o.slope ?? 0.75)), cross = strip(1, 1);
+  const cloth = [0.94, 0.91, 0.83], grime = [0.8, 0.74, 0.58];
+  const band = (s, x, y, z, half) => {
+    const qx = x - ex, qy = y - ey, qz = z - ez;
+    const u = qx * s.d[0] + qy * s.d[1] + qz * s.d[2], v = qx * s.n[0] + qy * s.n[1] + qz * s.n[2];
+    const ragged = half * (1 + 0.14 * (vnoise(u / r * 6, z / r * 3, 1) - 0.5));
+    return Math.abs(v) < ragged ? { u: u / r, v: v / ragged } : null;
+  };
+  return (x, y, z) => {
+    if (y < ey - 3.2 * r) return null;
+    let b = band(cross, x, y, z, 0.62 * r), top = true;
+    if (b && Math.abs(b.u) > 1.7) b = null;                          // the crossed strip is short, just over the eye
+    if (!b) { b = band(main, x, y, z, 1.25 * r); top = false; }
+    if (!b) return null;
+    const g = vnoise(x / r * 1.3 + 7, y / r * 1.3, z / r * 1.3), fine = vnoise(x / r * 11, y / r * 11, z / r * 11);
+    let c = cloth.map((a, k) => a + (grime[k] - a) * Math.max(0, Math.min(1, (g - 0.5) * 2)) * 0.45);
+    // each turn of the wrap lies over the last: a soft shadow just under each turn's edge
+    const lap = top ? 1 : (((b.u * 0.5 + b.v * 0.3) % 1.6 + 1.6) % 1.6) / 1.6;
+    let k = top ? 1 : 0.86 + 0.14 * Math.min(1, lap * 4);
+    if (Math.abs(b.v) > 0.87) k *= 0.82;                                   // the hems
+    if ((((b.u - b.v * 0.5) * 5) % 1 + 1) % 1 < 0.1) k *= 0.96;            // a faint gauzy weave
+    k *= 0.95 + fine * 0.07;
+    return [c[0] * k, c[1] * k, c[2] * k];
+  };
+}
+
+// colour: { hue (degrees), sat (multiplier), val (multiplier), bandage (true: wrap one eye) }, or null to keep the green.
 export function texture(kind, colour) {
   const key = kind + JSON.stringify(colour);
   if (textures.has(key)) return textures.get(key);
@@ -67,6 +155,16 @@ export function texture(kind, colour) {
     const p = V * (1 - S), q = V * (1 - S * t), u = V * (1 - S * (1 - t));
     const [R, G, B] = [[V, u, p], [q, V, p], [p, V, u], [p, q, V], [u, p, V], [V, p, q]][k % 6];
     b[i] = (r + (R - r) * w) * 255; b[i + 1] = (g + (G - g) * w) * 255; b[i + 2] = (bl + (B - bl) * w) * 255; b[i + 3] = 255;
+  }
+  if (colour && colour.bandage) {   // painted by where each texel is on the frog, over the eye too
+    const { P, N, hit } = texelPlaces(kind), W = src.width, H = src.height;
+    const eye = findEye(P, N, a, W, H, i => hit[i], MODELS[kind].height * 0.5);
+    const paint = eye && bandagePaint(eye, { size: colour.bandage });
+    if (paint) for (let i = 0; i < W * H; i++) {
+      if (!hit[i]) continue;
+      const c = paint(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (!c) continue;
+      b[i * 4] = c[0] * 255; b[i * 4 + 1] = c[1] * 255; b[i * 4 + 2] = c[2] * 255;
+    }
   }
   const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
   c.getContext('2d').putImageData(out, 0, 0);

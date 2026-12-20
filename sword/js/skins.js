@@ -4,7 +4,7 @@
 // it is on, then shaded by the model's own fur so it still looks plush.
 // To add a frog: add an entry to SKINS. paint(p) gets a point on the frog and returns its colour.
 import * as THREE from 'three';
-import { frogModel } from './frogs.js';
+import { frogModel, findEye, bandagePaint } from './frogs.js';
 
 // ---- colours and noise
 const hex = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
@@ -154,6 +154,35 @@ const icing = white => p => {
   return null;
 };
 
+// a zombie: mottled grey-green skin with a stitched scar across the forehead and a stitched-on patch,
+// in Friggle's suit gone to rags (faded, torn at the cuffs and hems)
+const zombie = p => {
+  const n = fbm(p.x * 7, p.y * 7, p.z * 7), base = lerp3(hex(0x7f9a74), hex(0x9cb08a), sstep(0.35, 0.65, n));
+  const blot = noise(p.x * 13 + 4, p.y * 13, p.z * 13) > 0.72 ? lerp3(base, hex(0x5f7a5a), 0.6) : base;
+  if (p.part === 'head' && front(p)) {   // the scar: a line across the forehead with little stitches across it
+    const sy = 0.98 + Math.sin(p.x * 18) * 0.008, d = Math.abs(p.y - sy);
+    if (Math.abs(p.x) < 0.17 && (d < 0.004 || (d < 0.022 && fract(p.x / 0.035) < 0.22))) return hex(0x2f2a33);
+  }
+  return blot;
+};
+const rags = (jacket, shirt, tie) => p => {
+  const tear = noise(p.x * 40, p.y * 40, p.z * 40);
+  if (p.part === 'torso') {
+    if (tieShape(p)) return tie;
+    const dx = Math.abs(p.x);
+    if (front(p) && p.y > 0.33 && dx < (p.y - 0.33) * 0.62) return shirt;
+    if (front(p) && Math.abs(p.x + 0.09) < 0.045 && Math.abs(p.y - 0.2) < 0.04) {   // a patch sewn on, a different cloth
+      if (Math.abs(p.x + 0.09) > 0.038 || Math.abs(p.y - 0.2) > 0.033) return fract((p.x + p.y) / 0.012) < 0.5 ? hex(0x2f2a33) : hex(0x8a6f4f);
+      return gingham(hex(0x8a6f4f), hex(0x6f553a), 0.02)(p);
+    }
+    if (p.y < 0.14 + tear * 0.06) return null;   // the jacket's hem, torn
+    return jacket;
+  }
+  if (isArm(p)) return p.armT < 0.55 + tear * 0.15 ? jacket : null;   // the sleeves, torn off short
+  if (isLeg(p)) return p.y > 0.16 + tear * 0.07 ? jacket : null;      // ragged trouser legs
+  return null;
+};
+
 const C = {
   spring: hex(0x86cc5c), navy: hex(0x23305e), white: hex(0xf4f1ea), red: hex(0xd62839), grey: hex(0x8d929c),
 };
@@ -171,6 +200,7 @@ export const SKINS = {
   fig: { paint: rainbow },
   glitter: { paint: outfit(sparkle(tiedye([0xffb3d9, 0xfff0a8, 0xa8e6ff, 0xc9b6ff, 0xb5f5d0].map(hex), 2.8), 0.015), tshirt(hex(0x2a9d9a), 0.28)) },
   rhubarb: { paint: outfit(tiedye([0xff4fa0, 0xff9cd0, 0xe0218a, 0xffd1e8].map(hex), 2.6), tunic(hex(0xd11f2f), hex(0xf2c230), hex(0xf7f7f2), hex(0x1d2340))) },
+  zombiggle: { paint: outfit(zombie, rags(hex(0x4f5670), hex(0xd6cfb8), hex(0x9a3a3f))), cheeks: [0.62, 0.72, 0.55], bandage: 1.45 },   // Zombiggle Zombaggle: Friggle, back from the dead
   pip: { paint: outfit(plain(hex(0x9d78ee)), tieOnly(hex(0xffc93d)), apron(hex(0xfff6e8), hex(0xc9b2ff), hex(0xffc93d))) },   // the shopkeeper: not a boss, a friend
   peppermint: { paint: outfit(plain(hex(0xb8692e)), icing(hex(0xfffaf2))), cheeks: [0.85, 0.12, 0.12] },
 };
@@ -231,6 +261,9 @@ export function skinTexture(kind, geo, J, name) {
   let L0 = 0, n0 = 0;
   for (let i = 0; i < W * H; i += 7) { if (part[i] < 0) continue; const [h, s, , L] = hsv(i * 4); if (h > 70 && h < 140 && s > 0.25) { L0 += L; n0++; } }
   L0 /= n0 || 1;
+  // a bandage over one eye (painted over everything there, eye included)
+  const eye = S.bandage && findEye(P, N, src, W, H, i => part[i] === 0, J.neck[1] + 0.1);
+  const wrap = eye ? bandagePaint(eye, { size: S.bandage, slope: 0.4 }) : null;
   for (let i = 0; i < W * H; i++) {
     if (part[i] < 0) continue;
     const [h, s, v, L] = hsv(i * 4);
@@ -247,7 +280,9 @@ export function skinTexture(kind, geo, J, name) {
     p.ang = Math.atan2(p.x, p.z + 0.03);
     if (p.part === 'armL' || p.part === 'armR') { const t = ((Math.abs(p.x) - sh[0]) * ax + (p.y - sh[1]) * ay) / al; p.armT = t; p.armY = sh[1] + ay * Math.max(0, Math.min(1, t)); }
     let col = null, w = 0, shade = 1;
-    if (green > 0) { col = S.paint(p); w = green; shade = Math.min(1.3, Math.max(0.55, L / L0)); }
+    const band = wrap && wrap(p.x, p.y, p.z);
+    if (band) { col = band; w = 1; shade = Math.min(1.1, Math.max(0.85, 0.5 + 0.5 * L / L0)); }
+    else if (green > 0) { col = S.paint(p); w = green; shade = Math.min(1.3, Math.max(0.55, L / L0)); }
     else if (S.cheeks && p.part === 'head' && (cheek || (S.cheeks === 'skin' && v > 0.3 && p.y < 0.85))) { col = S.cheeks === 'skin' ? S.paint(p) : S.cheeks; w = 1; shade = 0.95; }
     else if (S.eyes && p.part === 'head' && p.y > 0.85 && v < 0.25) { col = S.eyes; w = 1; shade = 1; }
     if (!col) continue;

@@ -83,16 +83,17 @@ function bossPonds(W, H) {
 export function makeFormation(floorNum, room, boost = 0) {
   const wet = room && room.ponds.length > 0;
   // each chapter has its own frogs (TYPES[t].ch, 1 if not given); floor is the first floor they turn up on, counted within the chapter
-  const ch = chapterOf(floorNum), first = chapterStart(ch), filler = ['wobble', 'flake', 'monk'][ch - 1] || 'wobble';
+  const ch = chapterOf(floorNum), first = chapterStart(ch), filler = ['wobble', 'flake', 'monk', 'zomb'][ch - 1] || 'wobble';
   const pool = Object.keys(TYPES).filter(t => { const T = TYPES[t]; return !T.boss && !T.rare && (T.ch || 1) === ch && first - 1 + T.floor <= floorNum && (wet || !T.needsPond); });
   const area = room ? room.W * room.H / 63 : 1;   // bigger rooms, more frogs
   let budget = (3.5 + floorNum * 1.8 + Math.random() * 2) * (0.75 + 0.25 * area) + boost;   // boost: a rabbit room's waves
   const out = [];
   const kinds = Math.random() < 0.35 ? [pick(pool)] : [pick(pool), pick(pool)];
-  while (budget >= 1 && out.length < 14) {
+  let n = 0;   // how many frogs: a pack (three baby monkeys, three wisps) counts as three
+  while (budget >= 1 && n < 14) {
     const t = kinds[out.length % kinds.length], c = TYPES[t].cost;
-    if (c > budget) { if (budget >= 1) out.push(filler); budget -= 1; continue; }
-    out.push(t); budget -= c;
+    if (c > budget || n + (TYPES[t].pack || 1) > 14) { out.push(filler); n++; budget -= 1; continue; }
+    out.push(t); n += TYPES[t].pack || 1; budget -= c;
   }
   // now and then, some of Friggle Fraggle's team turn up
   if (ch === 1 && Math.random() < 0.08) out.splice(0, 2, Math.random() < 0.5 ? 'biggle' : 'tiggle', 'tiggle');
