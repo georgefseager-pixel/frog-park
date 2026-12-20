@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { save, addCarrots, store } from './save.js';
 import { makeRabbit, loadRabbits } from './rabbits.js';
-import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, UPGRADES, MAX_LEVEL, PATCH, isBuilt, hasBlueprint, freeRabbits, addToPlot, inPlot, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy, level, upCost, allBuilt, forSale, drinks, drinkSlots, worn } from './shipyard.js';
+import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, UPGRADES, MAX_LEVEL, PATCH, isBuilt, hasBlueprint, freeRabbits, addToPlot, inPlot, takeBack, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy, level, upCost, allBuilt, forSale, drinks, drinkSlots, worn } from './shipyard.js';
 import { makeBuilding, loadBuildings, makeBoard, makePatch, makePlot, makeSign, makeStars } from './buildings.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
@@ -108,6 +108,28 @@ export const deck = {
     const pl = PLACES[P.id], job = P.job;
     if (!hasBlueprint(P.id)) P.sign.userData.set('padlock', '');
     else P.sign.userData.set(pl.icon, inPlot(P.id) + '/' + pl.cost);
+  },
+  // not enough free rabbits for place P: the ones waiting in other half-finished places hop out to help
+  // (js/shipyard.js takeBack). They join the free rabbits on deck, and P's call brings them over.
+  recall(P, n) {
+    const s = this.ship, from = new Set();
+    const moved = takeBack(P.id, n, id => { const Q = s.places.find(q => q.id === id); return !Q || !Q.job; });
+    for (const { from: id, idx } of moved) {
+      const Q = s.places.find(q => q.id === id); from.add(id);
+      const w = Q ? Q.waiting.findIndex(r => r.idx === idx) : -1;
+      let m, x, z;
+      if (w >= 0) { ({ m, x, z } = Q.waiting[w]); Q.waiting.splice(w, 1); }
+      else {   // (an upgrade part way: they were inside the building) out of its door
+        m = makeRabbit(save.rescued[idx]); x = Q ? Q.x + (Math.random() - 0.5) * 0.6 : 0; z = Q ? (Q.fz ?? Q.z) + 0.3 : 0;
+        m.position.set(x, 0, z); s.stuff.add(m);
+      }
+      if (m.userData.body) m.userData.body.position.y = 0;
+      this.fx.puff(x, 0.3, z, 8, [0xffffff, 0xfff1a8], 1.5, 0.06);
+      s.bunnies.push({ m, idx, x, z, tx: x, tz: z, wait: 0, t: Math.random() * 5, face: m.rotation.y });
+    }
+    for (const id of from) { const Q = s.places.find(q => q.id === id); if (Q) this.signFor(Q); }
+    if (moved.length) this.shipPill();
+    return [...from].map(id => PLACES[id].name);
   },
   patchShow() { const P = this.ship.places.find(q => q.id === 'patch'); if (P && P.built) P.inner.userData.setCarrots(save.patch.n); },
 
@@ -260,13 +282,16 @@ export const deck = {
     // building: call the free rabbits over, one at a time
     // (as many as she has: a plot can be part filled, and finished once she has saved more)
     if (!P.job) {
-      const free = freeRabbits().length, need = pl.cost - inPlot(P.id);
+      const need = pl.cost - inPlot(P.id);
+      const came = freeRabbits().length < need ? this.recall(P, need - freeRabbits().length) : [];   // (help from other half-built plots)
+      const free = freeRabbits().length;
       if (!free) {
         if (P.armed) { P.armed = false; fx.sfx.block(); this.hud.banner(pl.name + ': ' + inPlot(P.id) + '/' + pl.cost + ' rabbits', 'No free rabbits. Save more from cages in the runs', 2.6, false, 'bunny'); }
         return;
       }
       P.job = { place: P, need, have: 0, sent: [], t: 0.2, x: P.x, z: P.z };
-      this.hud.banner('Building the ' + pl.name, free >= need ? 'Stay here while the rabbits hop in' : free + ' of the ' + need + ' rabbits it still needs. Stay here', 1.8, false, pl.icon);
+      this.hud.banner('Building the ' + pl.name, came.length ? 'Rabbits are coming over from the ' + came.join(' and the ') + '. Stay here'
+        : free >= need ? 'Stay here while the rabbits hop in' : free + ' of the ' + need + ' rabbits it still needs. Stay here', 2.2, false, pl.icon);
     }
     this.sendRabbits(P, dt);
   },
@@ -286,7 +311,9 @@ export const deck = {
   startUpgrade(id) {
     const P = this.ship.places.find(q => q.id === id), pl = PLACES[id];
     if (!P || P.job || !upCost(id)) return;
-    const free = Math.min(freeRabbits().length, this.ship.bunnies.length), need = upCost(id) - inPlot(id);
+    const need = upCost(id) - inPlot(id);
+    if (Math.min(freeRabbits().length, this.ship.bunnies.length) < need) this.recall(P, need - Math.min(freeRabbits().length, this.ship.bunnies.length));   // (help from other upgrades part way)
+    const free = Math.min(freeRabbits().length, this.ship.bunnies.length);
     if (!free) { this.fx.sfx.block(); return; }
     this.hud.closePanel();
     P.job = { place: P, need, have: 0, sent: [], t: 0.3, up: true };

@@ -412,7 +412,9 @@ every file a new address so phones don't keep using old copies (the version show
   start) once you've reached a goal: save a rabbit (Juice Bar, 2 rabbits), collect 30 carrots in all (Carrot
   Patch, 2), beat a boss (Trinket Shop, 3), reach floor 4 (Toy Workshop, 4). Stand on its plot and your free
   rabbits hop over one by one and sit down on it (as many as you have: a plot can be part filled and finished
-  later, and the ones already in it wait there on the plot); with the last one in, they vanish in a puff, the building pops up and they come
+  later, and the ones already in it wait there on the plot. If there aren't enough free rabbits, the ones
+  waiting in other half-built plots, least-finished first, hop out and come over to help, so saved rabbits never
+  get stuck spread across plots with none of them finished; upgrades part way work the same); with the last one in, they vanish in a puff, the building pops up and they come
   out to work there (they're staff, not spent: the counter shows free / saved). Step up to a counter to shop:
   - **Juice Bar**: one drink, for your next run only: Carrot Juice (+1 heart), Berry Smoothie (faster,
     stronger), Lucky Lemonade (luck), Hot Cocoa (ice never cracks under you), Fizzy Pop (start with an item).
