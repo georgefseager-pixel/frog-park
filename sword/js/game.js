@@ -274,7 +274,7 @@ export class Game {
     let fresh = ours.filter(b => !this.metBosses.includes(b));
     if (!fresh.length) fresh = ours;
     this.floor.boss.boss = this.forceBoss || fresh[(Math.random() * fresh.length) | 0];
-    this.metBosses.push(this.floor.boss.boss); this.floor.boss.icon = TYPES[this.floor.boss.boss].icon;
+    this.metBosses.push(this.floor.boss.boss);   // (the map always shows the crowned frog: no spoilers)
     prepEnemy(this.floor.boss.boss);
     if (ch >= 3) for (const t in TYPES) if (TYPES[t].ch === ch && TYPES[t].model && !TYPES[t].boss) prepEnemy(t);   // the monkeys and skeletons: rig them now, not mid-fight
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
@@ -320,7 +320,7 @@ export class Game {
       if (room.type === 'boss') {
         const T = TYPES[room.boss], b = this.spawn(room.boss, T.partner ? -1.8 : 0, -H / 4, {}); this.boss = b; this.hud.boss(b.T.name, 1, T.icon);
         if (T.partner) { const c = this.spawn(T.partner, 1.8, -H / 4, {}); b.pal = c; c.pal = b; this.bosses = [b, c]; }   // a pair: one bar between them
-        this.fx.sfx.boss(); this.hud.banner(b.T.name, b.T.title || 'Boss', 1.8, false, b.T.icon || 'boss');
+        this.startIntro(this.bosses || [b]);
       } else for (const t of makeFormation(this.floorNum, room)) {
         const T = TYPES[t], s = T.needsPond ? this.pondSpot() : this.randomSpot(3.6);
         for (let k = 0; k < (T.pack || 1); k++) this.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.4 : 0), s.z + (k ? (Math.random() - 0.5) * 1.4 : 0), {});
@@ -1042,6 +1042,7 @@ export class Game {
       if (t.t > 0.34) this.trans = null;
       this.syncPlayer(dt * 0.2); return;
     }
+    if (this.intro) { this.updateIntro(dt); return; }
     if (this.stop > 0) { this.stop -= dt; fx.update(dt * 0.15); return; }
     this.steamCd -= dt; this.clock += dt; this.hintT = (this.hintT || 0) - dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
@@ -1071,6 +1072,26 @@ export class Game {
     this.hud.hearts(this.p.hp, this.S.maxHp);
     if (this.boss) { const bs = this.bosses || [this.boss]; const T0 = (this.bosses ? this.bosses[0] : this.boss).T; this.hud.boss(T0.name, Math.max(0, bs.reduce((a, b) => a + Math.max(0, b.dead ? 0 : b.hp), 0) / bs.reduce((a, b) => a + b.maxHp, 0)), T0.icon); }
   }
+
+  // A boss's entrance: everything waits while the camera (js/main.js) looks the boss in the face and its
+  // name card slides in. A tap skips it.
+  startIntro(list) {
+    this.intro = { t: 0, dur: 2.8, list };
+    this.hud.intro('on', list[0].T);
+  }
+  updateIntro(dt) {
+    const I = this.intro; I.t += dt;
+    for (const e of I.list) { e.spawnT = 0; e.mesh.scale.setScalar(1); e.mesh.rotation.y = e.face = 0; e.mvx = e.mvz = 0; if (e.anim) e.anim.update(dt, e); }
+    if (!I.named && I.t > 0.35) { I.named = true; this.hud.intro('named'); this.fx.sfx.boss(); }
+    if (!I.out && I.t > I.dur - 0.3) { I.out = true; this.hud.intro('out'); }
+    this.syncPlayer(0); this.fx.update(dt);
+    // the shot is the boss's alone: Rae, her swords and her helpers step out of it
+    const extra = [this.pupMesh, this.loveM, this.tongueM, this.frostM, this.kiteM, this.pinM, ...(this.soldiers || []).map(o => o.m)].filter(m => m);
+    if (!I.hid) I.hid = extra.filter(m => m.visible);
+    for (const m of [this.rae.group, ...this.carriers.flatMap(c => [c.sword, c.rae.group]), ...extra]) m.visible = false;
+    if (I.t >= I.dur) { this.intro = null; this.hud.intro('off'); this.snapCam = true; this.p.inv = Math.max(this.p.inv, 0.6); for (const m of I.hid) m.visible = true; this.syncPlayer(0); }
+  }
+  skipIntro() { const I = this.intro; if (I && I.t > 0.9 && I.t < I.dur - 0.3) I.t = I.dur - 0.3; }
 
   updatePlayer(dt) {
     const { p, S, input, W, H, room } = this;

@@ -217,6 +217,9 @@ every file a new address so phones don't keep using old copies (the version show
   See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
 - Every floor is a random map of rooms with random enemies, one treasure room (gold door, locked from floor 2;
   sometimes two from floor 3) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+  The map always marks the boss room with the crowned frog, so it never gives away which boss is waiting. Walking
+  in plays a short entrance: black bars, the camera close on the boss's face, and a card with its name and title
+  (a tap skips it). Everything waits until it's over.
 - Rooms are a screen big or bigger (the camera follows Rae), with ponds instead of blocks: Rae can't
   cross them, but frogs swim through and shots fly over, so there's nowhere to hide. Pond Lurkers live in
   them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
