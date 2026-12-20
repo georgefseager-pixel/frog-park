@@ -5,7 +5,7 @@ Browsers keep copies of the game's files for a while. Each publish gives every f
 address (file.js?v=VERSION) through the import map, and the models and textures too, so an
 old copy can't be used by mistake. Run before publishing:  python3 sword/tools/stamp.py
 """
-import json, os, re, time
+import hashlib, json, os, re, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 v = time.strftime('%Y%m%d-%H%M', time.gmtime())
@@ -13,8 +13,18 @@ imports = {'three': f'./vendor/three.module.min.js?v={v}'}
 for d in ('js', 'vendor'):
     for f in sorted(os.listdir(os.path.join(ROOT, d))):
         if f.endswith('.js'): imports[f'./{d}/{f}'] = f'./{d}/{f}?v={v}'
+# The icons get their own version, from what's in them, so a publish that only changes code doesn't
+# make every phone download all the icons again. ICONS lists them so the game can fetch them all early.
+h = hashlib.sha1()
+icons = []
+for dp, dn, fn in sorted(os.walk(os.path.join(ROOT, 'ui'))):
+    dn.sort()
+    for f in sorted(fn):
+        fp = os.path.join(dp, f); h.update(os.path.relpath(fp, ROOT).encode()); h.update(open(fp, 'rb').read())
+        if dp == os.path.join(ROOT, 'ui') and f.endswith('.png'): icons.append(f[:-4])
+art = h.hexdigest()[:10]
 block = ('<!-- stamp: made by tools/stamp.py -->\n'
-         f'<script>window.GAME_VERSION = "{v}";</script>\n'
+         f'<script>window.GAME_VERSION = "{v}"; window.ART_VERSION = "{art}"; window.ICONS = {json.dumps(icons, separators=(",", ":"))};</script>\n'
          f'<script type="importmap">{json.dumps({"imports": imports}, indent=1)}</script>\n'
          f'<script type="module" src="./js/main.js?v={v}"></script>\n'
          '<!-- /stamp -->')

@@ -1,6 +1,9 @@
 // Two thumbs: left half of the screen moves Rae, right half points the sword.
 // Keyboard: WASD to move, arrow keys or the mouse to point.
-const R = 52;
+// How they feel is in Settings (js/settings.js): the stick's size and curve, and whether the sticks
+// appear where a thumb lands or sit fixed in the bottom corners.
+import { onPrefs, SENS } from './settings.js';
+let R = 52, curve = 1, fixed = false;
 
 export function createInput(layer) {
   const input = { move: { x: 0, y: 0 }, aim: { x: 0, y: 0, active: false }, mouse: { x: 0, y: 0, active: false }, touch: false };
@@ -11,6 +14,23 @@ export function createInput(layer) {
     return { side, el, knob, id: null, ox: 0, oy: 0, x: 0, y: 0 };
   });
   const keys = new Set();
+  // fixed sticks: where they sit (low in the corners, clear of the screen edges)
+  const home = s => ({ x: s.side === 'L' ? Math.max(R + 26, innerWidth * 0.2) : innerWidth - Math.max(R + 26, innerWidth * 0.2), y: innerHeight - Math.max(R + 50, innerHeight * 0.13) });
+  const place = s => { s.el.style.left = s.ox + 'px'; s.el.style.top = s.oy + 'px'; };
+  const rest = s => { const h = home(s); s.ox = h.x; s.oy = h.y; place(s); s.knob.style.transform = ''; };
+  let shown = false;
+  const layout = () => {
+    for (const s of sticks) {
+      s.el.style.width = s.el.style.height = 2 * R + 'px'; s.el.style.margin = -R + 'px 0 0 ' + -R + 'px';
+      s.el.classList.toggle('fixed', fixed);
+      if (fixed && s.id === null) rest(s);
+      s.el.style.display = s.id !== null || (fixed && shown) ? 'block' : 'none';
+    }
+  };
+  onPrefs(p => { ({ R, curve } = SENS[p.sens]); fixed = p.sticks === 'fixed'; layout(); });
+  addEventListener('resize', layout);
+  // (fixed sticks show while Rae can move: main.js says when)
+  input.show = v => { if (v === shown) return; shown = v; layout(); };
 
   // Mouse (desktop) points the sword.
   const mouse = e => { if (e.pointerType !== 'mouse' || input.touch) return; input.mouse.active = true; input.mouse.x = e.clientX; input.mouse.y = e.clientY; };
@@ -18,28 +38,34 @@ export function createInput(layer) {
 
   // Thumbs. Every touch event carries the full list of fingers still on the screen, so a stick whose
   // finger has gone is always let go, even if the browser never told us the finger lifted.
-  const release = s => { s.id = null; s.x = s.y = 0; s.el.style.display = 'none'; };
+  const release = s => { s.id = null; s.x = s.y = 0; s.el.classList.remove('held'); if (fixed) { rest(s); s.el.style.display = shown ? 'block' : 'none'; } else s.el.style.display = 'none'; };
+  // a thumb on a stick: how far it is from the middle (fixed sticks don't follow a thumb that drifts away)
+  const feel = (s, cx, cy) => {
+    let dx = cx - s.ox, dy = cy - s.oy; const d = Math.hypot(dx, dy);
+    if (d > R) {
+      if (!fixed) { s.ox += dx * (1 - R / d); s.oy += dy * (1 - R / d); place(s); }
+      dx *= R / d; dy *= R / d;
+    }
+    s.x = dx / R; s.y = dy / R;
+    s.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
   const sync = e => { for (const s of sticks) if (s.id !== null && ![...e.touches].some(t => t.identifier === s.id)) release(s); };
   layer.addEventListener('touchstart', e => {
     e.preventDefault(); sync(e);
     input.touch = true; input.mouse.active = false;
     for (const t of e.changedTouches) {
       const s = sticks[t.clientX < innerWidth / 2 ? 0 : 1];   // a new finger on a side always takes that side's stick
-      s.id = t.identifier; s.ox = t.clientX; s.oy = t.clientY; s.x = s.y = 0;
-      s.el.style.display = 'block'; s.el.style.left = s.ox + 'px'; s.el.style.top = s.oy + 'px'; s.knob.style.transform = '';
+      s.id = t.identifier; s.x = s.y = 0; s.el.classList.add('held');
+      if (fixed) { rest(s); feel(s, t.clientX, t.clientY); }
+      else { s.ox = t.clientX; s.oy = t.clientY; place(s); s.knob.style.transform = ''; }
+      s.el.style.display = 'block';
     }
   }, { passive: false });
   layer.addEventListener('touchmove', e => {
     e.preventDefault(); sync(e);
     for (const t of e.changedTouches) {
       const s = sticks.find(o => o.id === t.identifier); if (!s) continue;
-      let dx = t.clientX - s.ox, dy = t.clientY - s.oy; const d = Math.hypot(dx, dy);
-      if (d > R) { // the stick follows a thumb that drifts away
-        s.ox += dx * (1 - R / d); s.oy += dy * (1 - R / d); dx *= R / d; dy *= R / d;
-        s.el.style.left = s.ox + 'px'; s.el.style.top = s.oy + 'px';
-      }
-      s.x = dx / R; s.y = dy / R;
-      s.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      feel(s, t.clientX, t.clientY);
     }
   }, { passive: false });
   layer.addEventListener('touchend', sync); layer.addEventListener('touchcancel', sync);
@@ -57,7 +83,11 @@ export function createInput(layer) {
     let x = L.x, y = L.y;
     if (keys.has('KeyA')) x -= 1; if (keys.has('KeyD')) x += 1; if (keys.has('KeyW')) y -= 1; if (keys.has('KeyS')) y += 1;
     let d = Math.hypot(x, y);
-    if (d < 0.15) x = y = 0; else if (d > 1) { x /= d; y /= d; }
+    if (d < 0.15) x = y = 0;
+    else {   // past the dead middle, through the stick's curve (gentle: small pushes walk slowly; normal: as it always was)
+      const m = curve === 1 ? Math.min(1, d) : Math.max(0.06, Math.pow(Math.min(1, (d - 0.15) / 0.85), curve));
+      x *= m / d; y *= m / d;
+    }
     input.move.x = x; input.move.y = y;
     let ax = Rt.x, ay = Rt.y;
     const k = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), l = (keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0);

@@ -216,6 +216,17 @@ every file a new address so phones don't keep using old copies (the version show
   to a stand-in drawn from the game's icons.
 - **Portrait only.** The game is played with the phone upright. A phone turned sideways gets a "Turn your phone
   upright to play" screen until it's turned back.
+- **Settings** (`sword/js/settings.js`; from the menu, the cog on the ship, or the pause card in a run):
+  - **Moving.** *Gentle* is a wider stick with a curve, so small thumb moves are a slow walk and Rae is easy
+    to place exactly. *Normal* is as it always was. *Quick* is a short stick: a flick is full speed.
+  - **Thumb sticks.** *Where I touch*: the sticks appear wherever your thumbs land, as before. *Fixed*: they
+    always sit faintly in the bottom corners, and a touch anywhere on that half of the screen works the stick.
+  - **Music** and **Sounds** on or off.
+  These are kept on the phone, not in a save slot. The pause button (under the counters in a run) shows
+  your items, with Settings.
+- **Icons load early.** Every icon is fetched quietly while you're on the menu, and a banner waits up to
+  half a second for its picture, so nothing pops up blank. Icons are versioned by what's in them
+  (`ART_VERSION`, `tools/stamp.py`), so a code-only update doesn't make phones download them all again.
 - **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
   sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,
   graveyard), Pip's shop and Willow's Lab, boss fights and Jiggle Jaggle. Each tune is a recipe (speed, key,
@@ -223,7 +234,7 @@ every file a new address so phones don't keep using old copies (the version show
   loops through A, B, A and a quieter part without the tune. Moving between places crossfades. Sounds have
   some body (filtered noise, a soft room echo) and vary a touch in pitch each time. There's a fanfare when a
   boss falls and a sad little tune when Rae runs out of stuffing. Music and Sounds can each be turned off on
-  the menu, and music with the note button on the ship. The choice is kept on the phone, and the phone's
+  the menu, the ship's cog or the pause card (Settings). The choice is kept on the phone, and the phone's
   silent switch mutes the game too.
 - **Polish.** Every room sits in its own little landscape in the chapter's colours: ground, a path out of
   each door, and bushes and flowers (snow mounds on ice, gravestones in the graveyard). Cards and panels pop

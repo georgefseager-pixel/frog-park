@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
-import { createHud } from './hud.js';
+import { createHud, preloadIcons } from './hud.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
 import { loadFrogs, loadExtras } from './frogs.js';
@@ -9,7 +9,8 @@ import { loadRabbits } from './rabbits.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
 import { playStory, preloadStory, storyPlaying } from './story.js';
 import { watchUpdates } from './update.js';
-import { playMusic, sound } from './audio.js';
+import { playMusic } from './audio.js';
+import { settingsScreen } from './settings.js';
 import { chapterOf, LAST_FLOOR } from './room.js';
 import { useSlot } from './save.js';
 
@@ -103,19 +104,20 @@ async function start() {
   const menuBtn = $('menubtn'); menuBtn.innerHTML = `<img src="ui/hutch.png?v=${window.GAME_VERSION}" alt="">`;
   menuBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
   menuBtn.addEventListener('click', ev => { ev.stopPropagation(); showMenu(); });
-  // music on/off: a note button on the ship, and Music / Sounds on the menu
-  const noteSvg = on => `<svg viewBox="0 0 32 32"><path d="M12 6v15.5a4.5 4.5 0 1 1-3-4.2V9l15-3.5v13a4.5 4.5 0 1 1-3-4.2V9.3l-9 2" fill="none" stroke="#5a3a2e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>${on ? '' : '<path d="M5 5l22 22" stroke="#d94a78" stroke-width="3.2" stroke-linecap="round"/>'}</svg>`;
-  const soundBtn = $('soundbtn');
-  const showSound = () => {
-    soundBtn.innerHTML = noteSvg(sound.music); soundBtn.setAttribute('aria-label', sound.music ? 'Music off' : 'Music on');
-    $('musictog').textContent = '♪ Music'; $('musictog').classList.toggle('off', !sound.music);
-    $('sfxtog').textContent = 'Sounds'; $('sfxtog').classList.toggle('off', !sound.sfx);
-  };
-  showSound();
+  // Settings (js/settings.js): from the menu, the cog on the ship, and the pause card in a run
+  const ink = '#5a3a2e';
+  const cogSvg = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="${ink}" stroke-width="5" stroke-dasharray="4.3 4.34"/><circle cx="16" cy="16" r="8" fill="none" stroke="${ink}" stroke-width="3"/><circle cx="16" cy="16" r="2.6" fill="${ink}"/></svg>`;
+  const pauseSvg = `<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="${ink}"/><rect x="14" y="4" width="5" height="16" rx="2" fill="${ink}"/></svg>`;
+  let settingsOpen = false;
+  const openSettings = settingsScreen(o => { settingsOpen = o; input.release(); });
+  const soundBtn = $('soundbtn'); soundBtn.innerHTML = cogSvg;
   soundBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
-  soundBtn.addEventListener('click', ev => { ev.stopPropagation(); fx.unlockAudio(); sound.setMusic(!sound.music); showSound(); });
-  $('musictog').addEventListener('click', () => { fx.unlockAudio(); sound.setMusic(!sound.music); showSound(); });
-  $('sfxtog').addEventListener('click', () => { fx.unlockAudio(); sound.setSfx(!sound.sfx); showSound(); });
+  soundBtn.addEventListener('click', ev => { ev.stopPropagation(); fx.unlockAudio(); openSettings(); });
+  $('setbtn').addEventListener('click', () => { fx.unlockAudio(); openSettings(); });
+  $('listset').addEventListener('click', () => openSettings());
+  const pauseBtn = $('pausebtn'); pauseBtn.innerHTML = pauseSvg;
+  pauseBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
+  pauseBtn.addEventListener('click', ev => { ev.stopPropagation(); if (game.state !== 'play') return; paused = true; input.release(); hud.showItems(); });
   document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('button')) fx.sfx.tap(); }, true);   // a soft tick on every button
   {   // the menu's picture: painted (ui/story/menu.webp) if there is one; else a pond drawn in CSS with icons bobbing on it
     const bg = document.querySelector('.menubg'), im = new Image();
@@ -172,6 +174,7 @@ async function start() {
   hud.title(pick);
   $('loading').style.display = 'none';
   if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
+  setTimeout(preloadIcons, 600);   // every icon, quietly, so none is still loading when first shown
   watchUpdates(() => storyPlaying() || (game.state === 'play' && !game.ship));   // never mid-run
 
   // the tune for where Rae is (js/audio.js crossfades when it changes)
@@ -193,7 +196,7 @@ async function start() {
     requestAnimationFrame(frame);
     playMusic(tune());
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // never backwards (the first frame can be stamped early)
-    if (!paused && !hud.open) { input.poll(); game.update(dt); hud.tick(dt); }
+    if (!paused && !hud.open && !settingsOpen) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
     if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room
       const free = game.arrival ? 3.2 : 0;   // arriving by raft: the camera follows it in from the sea
@@ -207,6 +210,9 @@ async function start() {
     const onShip = !!(game.ship && game.state === 'play' && game.p);
     const deckBtns = onShip && !hud.open && !game.ship.sailing && $('title').style.display === 'none';
     zb.classList.toggle('on', deckBtns); menuBtn.classList.toggle('on', deckBtns); soundBtn.classList.toggle('on', deckBtns);
+    const inRun = game.state === 'play' && !game.ship && !!game.p && $('title').style.display === 'none' && !storyPlaying();
+    pauseBtn.classList.toggle('on', inRun && !paused && !hud.open && !settingsOpen);
+    input.show(game.state === 'play' && !!game.p && !(game.ship && game.ship.sailing) && $('title').style.display === 'none' && !storyPlaying() && !paused && !hud.open && !settingsOpen && !game.intro);
     if (!onShip) { if (shipZoom) { shipZoom = false; zoomIcon(); } zk = 0; }
     else {   // (setting sail pulls back to the overhead view, so the Carrot can sail off the screen)
       const sailing = !!game.ship.sailing, zt = shipZoom && !sailing ? 1 : 0;
