@@ -41,7 +41,7 @@ export const deck = {
     s.stuff = new THREE.Group(); this.actors.add(s.stuff);   // everything on deck that sails off with it
     s.places = ORDER.map(id => {
       const [x, t] = LAYOUT[id], [w, d] = SIZE[id], z = s.z0 + (s.z1 - s.z0) * t;
-      return { id, x, z, w, d, fz: z + d + 0.55, armed: true, inT: 0, staff: [] };
+      return { id, x, z, w, d, fz: z + d + 0.55, armed: true, inT: 0, staff: [], waiting: [] };
     });
     s.bunnies = [];
     for (const P of s.places) this.dressPlace(P);
@@ -59,8 +59,8 @@ export const deck = {
   dressPlace(P) {
     const s = this.ship;
     if (P.m) s.stuff.remove(P.m);
-    for (const r of P.staff) s.stuff.remove(r.m);
-    P.staff = [];
+    for (const r of P.staff.concat(P.waiting || [])) s.stuff.remove(r.m);
+    P.staff = []; P.waiting = [];
     const g = P.m = new THREE.Group(); g.position.set(P.x, 0, P.z); s.stuff.add(g);
     P.built = isBuilt(P.id);
     P.solid = P.built && P.id !== 'patch';
@@ -71,7 +71,14 @@ export const deck = {
       P.inner = makePlot(P.w, P.d); g.add(P.inner);
       P.sign = makeSign('padlock', ''); P.sign.position.y = 1.2; g.add(P.sign);
       this.signFor(P);
+      // the rabbits already in a part-built plot: they sit on it and wait for the rest
+      (save.progress[P.id] || []).forEach((idx, i) => {
+        const r = save.rescued[idx]; if (!r) return;
+        const m = makeRabbit(r), q = this.plotSlot(P, i); m.position.set(q.x, 0, q.z); s.stuff.add(m);
+        P.waiting.push({ m, idx, x: q.x, z: q.z, t: Math.random() * 5, face: 0 });
+      });
     }
+    if (P.waiting.some(r => r.m.userData.stand)) loadRabbits().then(() => { if (this.ship === s && P.waiting.some(r => r.m.userData.stand)) this.dressPlace(P); });
     if (P.built && P.id !== 'board') {   // the rabbits who work here: by the counter, then round the outer side
       // (only spots with room on deck: by the counter, round the outer side, then the inner side)
       const out = Math.sign(P.x) || 1, spots = [[-(P.w - 0.3), P.d + 0.2], [P.w - 0.3, P.d + 0.2], [out * (P.w + 0.4), 0.35], [out * (P.w + 0.4), -0.45], [-out * (P.w + 0.4), 0.35], [-(P.w + 0.2), P.d + 0.6], [P.w + 0.2, P.d + 0.6]]
@@ -83,6 +90,11 @@ export const deck = {
       });
       if (P.staff.some(r => r.m.userData.stand)) loadRabbits().then(() => { if (this.ship === s && P.staff.some(r => r.m.userData.stand)) this.dressPlace(P); });
     }
+  },
+  // where the i-th rabbit sits in a plot: the corners, clear of the sign
+  plotSlot(P, i) {
+    const k = [[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.45], [0.55, 0.45]][i % 4];
+    return { x: P.x + k[0] * P.w, z: P.z + k[1] * P.d };
   },
   signFor(P) {
     if (!P.sign) return;
@@ -159,7 +171,7 @@ export const deck = {
     // the free rabbits: hop to a spot, sit a while, hop somewhere else; out of Rae's way. Called to a plot: hop over and in.
     for (let i = s.bunnies.length - 1; i >= 0; i--) {
       const b = s.bunnies[i]; b.t += dt; b.wait -= dt;
-      if (b.job) { b.tx = b.job.x; b.tz = b.job.z; b.wait = 0; }
+      if (b.job) { b.tx = b.gx; b.tz = b.gz; b.wait = 0; }
       else {
         const near = Math.hypot(b.x - p.x, b.z - p.z) < 0.9;
         if (near && b.wait > 0.3) b.wait = 0;
@@ -173,12 +185,16 @@ export const deck = {
       } else if (Math.hypot(p.x - b.x, p.z - b.z) < 2.5) b.face = Math.atan2(p.x - b.x, p.z - b.z);   // watches Rae
       b.m.position.set(b.x, hop, b.z);
       b.m.rotation.y += wrap(b.face - b.m.rotation.y) * (1 - Math.exp(-8 * dt));
-      if (b.job && d < 0.3) {   // in it goes
-        const P = b.job.place; s.stuff.remove(b.m); s.bunnies.splice(i, 1);
-        fx.puff(b.x, 0.4, b.z, 10, [0xffffff, 0xffc2d6, 0xfff1a8], 2, 0.07); fx.sfx.plop();
-        const J = b.job; J.have++;
-        if (addToPlot(P.id, b.idx)) this.raise(P);   // (kept straight away: a plot can be filled a bit at a time)
-        else {
+      if (b.job && d < 0.08) {   // on the plot: sits and waits for the rest, or the last one in and up it goes
+        const P = b.job.place, J = b.job; s.bunnies.splice(i, 1); J.have++;
+        fx.sfx.plop();
+        if (addToPlot(P.id, b.idx)) {   // (kept straight away: a plot can be filled a bit at a time)
+          for (const r of P.waiting.concat([b])) { s.stuff.remove(r.m); fx.puff(r.x, 0.4, r.z, 10, [0xffffff, 0xffc2d6, 0xfff1a8], 2, 0.07); }
+          P.waiting = []; this.raise(P);
+        } else {
+          b.m.position.set(b.gx, 0, b.gz);
+          P.waiting.push({ m: b.m, idx: b.idx, x: b.gx, z: b.gz, t: Math.random() * 5, face: b.face });
+          fx.puff(b.gx, 0.15, b.gz, 6, [0xffffff, 0xfff1a8], 1.2, 0.05);
           this.signFor(P); P.sign.scale.set(1.6, 0.7, 1); this.shipPill();
           if (J.have === J.sent.length && !s.bunnies.some(o => !o.job)) {   // that's everyone free: the rest another time
             P.job = null; const left = PLACES[P.id].cost - inPlot(P.id);
@@ -188,7 +204,7 @@ export const deck = {
       }
     }
     // the rabbits at work: bob about and watch Rae go by
-    for (const P of s.places) for (const r of P.staff) {
+    for (const P of s.places) for (const r of P.staff.concat(P.waiting)) {
       r.t += dt;
       const look = Math.hypot(p.x - r.x, p.z - r.z) < 2.6 ? Math.atan2(p.x - r.x, p.z - r.z) : 0;
       r.m.rotation.y += wrap(look - r.m.rotation.y) * (1 - Math.exp(-5 * dt));
@@ -240,7 +256,7 @@ export const deck = {
     J.t -= dt;
     if (J.t <= 0 && J.sent.length < J.need) {
       const b = this.ship.bunnies.filter(o => !o.job).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
-      if (b) { b.job = J; J.sent.push(b.idx); J.t = 0.45; fx.sfx.plop(); }
+      if (b) { const q = this.plotSlot(P, inPlot(P.id) + J.sent.length); b.gx = q.x; b.gz = q.z; b.job = J; J.sent.push(b.idx); J.t = 0.45; fx.sfx.plop(); }
     }
   },
   // the last rabbit is in: up it goes
