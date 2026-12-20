@@ -7,6 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#8fc79a">
+<meta name="apple-mobile-web-app-title" content="Rae">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ui/app/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="ui/app/favicon.png">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc79a; overscroll-behavior: none; }
   body { font-family: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif; color: #3a2b33;
@@ -45,6 +50,8 @@
   #boss.low #bossfill { animation: low .5s ease-in-out infinite alternate; }
   @keyframes low { to { filter: brightness(1.3); } }
   #map { visibility: hidden; } #map.on { visibility: visible; }
+  #items { flex-wrap: nowrap; overflow: hidden; }
+  #items span.more { width: auto; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fff; background: var(--pink); }
   #items span.temp { border-color: #e8343a; background: linear-gradient(135deg, #fff3b0, #ffc2e2); }
   #carrots { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 102px); display: none; align-items: center; gap: 2px;
     background: var(--cream); border: 2px solid var(--ink); border-radius: 99px; padding: 1px 9px 1px 3px; box-shadow: 0 2px 0 rgba(60,30,30,.3); color: var(--ink); font-weight: 900; font-size: 15px; }
@@ -75,7 +82,7 @@
   .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center;
     background: rgba(60,35,60,.55); padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; pointer-events: auto; }
   .card { background: var(--cream); border: 4px solid var(--ink); border-radius: 28px; padding: 22px 22px 18px; max-width: 420px; width: 100%; box-shadow: 0 8px 0 rgba(60,30,30,.35); max-height: 100%; overflow: auto; box-sizing: border-box; color: var(--ink); }
-  #logo { display: block; width: 100%; max-width: 340px; margin: -6px auto 4px; }
+  #logo { display: block; width: 78%; max-width: 300px; margin: 0 auto; filter: drop-shadow(0 4px 0 rgba(60,30,30,.25)); }
   #logo + h1 { display: none; }
   .card h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; }
   .card h1 small { display: block; font-size: 15px; font-weight: 600; color: #b0607f; }
@@ -177,6 +184,24 @@
   #intro .card b { display: block; font-size: 32px; font-weight: 900; line-height: 1.05; }
   body.intro #hud, body.intro #hud * { visibility: hidden !important; }
   @media (orientation: landscape) { .menuin { max-width: 760px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto auto; align-content: center; height: auto; max-height: 100%; column-gap: 18px; align-items: start; } .menuin .gametitle { grid-column: 1; grid-row: 1; align-self: center; } .menuin .gap { display: none; } #slots { grid-column: 2; grid-row: 1 / 3; } #how { grid-column: 1; grid-row: 2; align-self: end; } .menurow { grid-column: 1; } #ver { grid-column: 2; } }
+  /* the game is played upright: a phone held sideways is asked to turn */
+  #update { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 70; width: min(92vw, 440px); box-sizing: border-box;
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: var(--cream); border: 3px solid var(--ink); border-radius: 20px;
+    box-shadow: 0 6px 0 rgba(60,30,30,.3); color: var(--ink); transform: translate(-50%, 140%); opacity: 0; pointer-events: none;
+    transition: transform .4s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+  #update.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  #update img { width: 46px; height: 46px; border-radius: 12px; flex: none; border: 2px solid var(--ink); }
+  #update .ut { flex: 1; min-width: 0; line-height: 1.15; }
+  #update b { display: block; font-size: 16px; font-weight: 900; }
+  #update span { font-size: 13px; color: #7a5848; }
+  #update button { font: inherit; font-weight: 900; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; }
+  #update .go { background: var(--pink); color: #fff; padding: 8px 12px; font-size: 15px; box-shadow: 0 3px 0 var(--pinkd); white-space: nowrap; }
+  #update .go:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--pinkd); }
+  #update .later { background: none; border: none; color: #a08070; font-size: 18px; padding: 4px; }
+  #turn { display: none; position: fixed; inset: 0; z-index: 60; background: linear-gradient(#9fdcff, #8fd19e); align-items: center; justify-content: center; flex-direction: column; gap: 10px; text-align: center; color: var(--ink); font-weight: 900; font-size: 22px; }
+  #turn img { width: 110px; height: 110px; animation: tilt 1.6s ease-in-out infinite; }
+  @keyframes tilt { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+  @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) { #turn { display: flex; } }
 </style>
 </head>
 <body>
@@ -224,43 +249,45 @@
   <div id="shopbody"></div>
   <button class="big" id="closeshop">Done</button>
 </div></div>
+<div id="turn"><img src="ui/rae-full.png" alt="">Turn your phone upright to play</div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261220-1814";</script>
+<script>window.GAME_VERSION = "20261220-1912";</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261220-1814",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1814",
-  "./js/buildings.js": "./js/buildings.js?v=20261220-1814",
-  "./js/deck.js": "./js/deck.js?v=20261220-1814",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1814",
-  "./js/enemies.js": "./js/enemies.js?v=20261220-1814",
-  "./js/frogs.js": "./js/frogs.js?v=20261220-1814",
-  "./js/fx.js": "./js/fx.js?v=20261220-1814",
-  "./js/game.js": "./js/game.js?v=20261220-1814",
-  "./js/hud.js": "./js/hud.js?v=20261220-1814",
-  "./js/ice.js": "./js/ice.js?v=20261220-1814",
-  "./js/input.js": "./js/input.js?v=20261220-1814",
-  "./js/items.js": "./js/items.js?v=20261220-1814",
-  "./js/lab.js": "./js/lab.js?v=20261220-1814",
-  "./js/looks.js": "./js/looks.js?v=20261220-1814",
-  "./js/main.js": "./js/main.js?v=20261220-1814",
-  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1814",
-  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1814",
-  "./js/rae.js": "./js/rae.js?v=20261220-1814",
-  "./js/rig.js": "./js/rig.js?v=20261220-1814",
-  "./js/room.js": "./js/room.js?v=20261220-1814",
-  "./js/save.js": "./js/save.js?v=20261220-1814",
-  "./js/ship.js": "./js/ship.js?v=20261220-1814",
-  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1814",
-  "./js/skins.js": "./js/skins.js?v=20261220-1814",
-  "./js/story.js": "./js/story.js?v=20261220-1814",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1814",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1814",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1814"
+  "three": "./vendor/three.module.min.js?v=20261220-1912",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-1912",
+  "./js/buildings.js": "./js/buildings.js?v=20261220-1912",
+  "./js/deck.js": "./js/deck.js?v=20261220-1912",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261220-1912",
+  "./js/enemies.js": "./js/enemies.js?v=20261220-1912",
+  "./js/frogs.js": "./js/frogs.js?v=20261220-1912",
+  "./js/fx.js": "./js/fx.js?v=20261220-1912",
+  "./js/game.js": "./js/game.js?v=20261220-1912",
+  "./js/hud.js": "./js/hud.js?v=20261220-1912",
+  "./js/ice.js": "./js/ice.js?v=20261220-1912",
+  "./js/input.js": "./js/input.js?v=20261220-1912",
+  "./js/items.js": "./js/items.js?v=20261220-1912",
+  "./js/lab.js": "./js/lab.js?v=20261220-1912",
+  "./js/looks.js": "./js/looks.js?v=20261220-1912",
+  "./js/main.js": "./js/main.js?v=20261220-1912",
+  "./js/pipshop.js": "./js/pipshop.js?v=20261220-1912",
+  "./js/rabbits.js": "./js/rabbits.js?v=20261220-1912",
+  "./js/rae.js": "./js/rae.js?v=20261220-1912",
+  "./js/rig.js": "./js/rig.js?v=20261220-1912",
+  "./js/room.js": "./js/room.js?v=20261220-1912",
+  "./js/save.js": "./js/save.js?v=20261220-1912",
+  "./js/ship.js": "./js/ship.js?v=20261220-1912",
+  "./js/shipyard.js": "./js/shipyard.js?v=20261220-1912",
+  "./js/skins.js": "./js/skins.js?v=20261220-1912",
+  "./js/story.js": "./js/story.js?v=20261220-1912",
+  "./js/update.js": "./js/update.js?v=20261220-1912",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-1912",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-1912",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-1912"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261220-1814"></script>
+<script type="module" src="./js/main.js?v=20261220-1912"></script>
 <!-- /stamp -->
 </body>
 </html>

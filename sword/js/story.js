@@ -66,21 +66,32 @@ async function standIn(s) {
   g.fillStyle = v; g.fillRect(0, 0, W, H);
   return c.toDataURL('image/jpeg', 0.9);
 }
-// the page's picture: painted if there is one, else the stand-in
+// the page's picture: { src, w, h }. On a screen held upright the tall painting (<pic>-tall.webp), else the
+// wide one; whichever there is; and if neither has been painted yet, the stand-in.
+export const tallScreen = () => true;   // (the game is played upright: the tall paintings everywhere)
 const pageCache = new Map();
 function pagePic(s) {
-  if (!pageCache.has(s.pic)) pageCache.set(s.pic, loadImg(`ui/story/${s.pic}.webp?v=${V()}`).then(im => im ? im.src : standIn(s)));
-  return pageCache.get(s.pic);
+  const tall = tallScreen(), key = s.pic + (tall ? '-tall' : '');
+  if (!pageCache.has(key)) {
+    const names = tall ? [s.pic + '-tall', s.pic] : [s.pic, s.pic + '-tall'];
+    pageCache.set(key, (async () => {
+      for (const n of names) { const im = await loadImg(`ui/story/${n}.webp?v=${V()}`); if (im) return { src: im.src, w: im.naturalWidth, h: im.naturalHeight, tall: im.naturalHeight > im.naturalWidth }; }
+      return { src: await standIn(s), w: W, h: H, tall: false };
+    })());
+  }
+  return pageCache.get(key);
 }
 export function preloadStory(name) { for (const s of STORIES[name] || []) pagePic(s); }
 
-// where the picture sits for focus f = [x, y, zoom]: covering the screen, the focus as near the middle as it can be
-function place(el, f) {
-  const sw = innerWidth, sh = innerHeight, k = Math.max(sw / W, sh / H) * f[2], w = W * k, h = H * k;
+// where a picture (pw x ph) sits for focus f = [x, y, zoom]: covering the screen, the focus as near the middle as it can be
+function place(el, f, pw, ph) {
+  const sw = innerWidth, sh = innerHeight, k = Math.max(sw / pw, sh / ph) * f[2], w = pw * k, h = ph * k;
   const x = Math.min(0, Math.max(sw - w, sw / 2 - f[0] * w)), y = Math.min(0, Math.max(sh - h, sh / 2 - f[1] * h));
-  el.style.width = W + 'px'; el.style.height = H + 'px';
+  el.style.width = pw + 'px'; el.style.height = ph + 'px';
   el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
 }
+// a tall page's pan and zoom: its own (s.tall), or a slow push in, drifting up from the words
+const TALL_MOVE = { from: [0.5, 0.42, 1.12], to: [0.5, 0.36, 1.0] };
 const ease = t => t * t * (3 - 2 * t);
 
 let playing = null;
@@ -90,14 +101,15 @@ export function playStory(name, sfx) {
   const pages = STORIES[name]; if (!pages) return Promise.resolve();
   const box = $('story'), text = $('storytext'), skip = $('storyskip'), layers = [...box.querySelectorAll('.page')];
   return new Promise(done => {
-    let i = -1, t = 0, dur = 0, live = 0, raf = 0, last = performance.now(), busy = false;
+    let i = -1, t = 0, dur = 0, live = 0, raf = 0, last = performance.now(), busy = false, pic = null, move = null;
     const end = () => { cancelAnimationFrame(raf); box.classList.remove('on'); box.onclick = null; skip.onclick = null; playing = null; setTimeout(() => { box.style.display = 'none'; }, 400); done(); };
     const next = async () => {
       if (busy) return; busy = true;
       i++; if (i >= pages.length) { busy = false; return end(); }
-      const s = pages[i], src = await pagePic(s);
+      const s = pages[i]; pic = await pagePic(s); move = pic.tall ? (s.tall || TALL_MOVE) : s;
+      if (pages[i + 1]) pagePic(pages[i + 1]);   // (the next one, ready)
       live = 1 - live; const L = layers[live], O = layers[1 - live];
-      L.style.backgroundImage = `url("${src}")`; place(L, s.from); L.style.opacity = 1; O.style.opacity = 0;
+      L.style.backgroundImage = `url("${pic.src}")`; place(L, move.from, pic.w, pic.h); L.style.opacity = 1; O.style.opacity = 0;
       text.classList.remove('show'); void text.offsetWidth; text.textContent = s.text; text.classList.add('show');
       dur = 3.2 + s.text.length * 0.045; t = 0; busy = false;
       if (sfx) sfx();
@@ -107,7 +119,7 @@ export function playStory(name, sfx) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const s = pages[i]; if (!s || busy) return;
       t += dt; const k = ease(Math.min(1, t / (dur + 0.8)));
-      place(layers[live], s.from.map((a, j) => a + (s.to[j] - a) * k));
+      place(layers[live], move.from.map((a, j) => a + (move.to[j] - a) * k), pic.w, pic.h);
       if (t >= dur) next();
     };
     playing = { name };

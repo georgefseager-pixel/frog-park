@@ -7,7 +7,8 @@ import { Game } from './game.js';
 import { loadFrogs, loadExtras } from './frogs.js';
 import { loadRabbits } from './rabbits.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
-import { playStory, preloadStory } from './story.js';
+import { playStory, preloadStory, storyPlaying } from './story.js';
+import { watchUpdates } from './update.js';
 import { useSlot } from './save.js';
 
 const $ = id => document.getElementById(id);
@@ -103,7 +104,9 @@ async function start() {
   {   // the menu's picture: painted (ui/story/menu.webp) if there is one; else a pond drawn in CSS with icons bobbing on it
     const bg = document.querySelector('.menubg'), im = new Image();
     im.onload = () => { bg.style.backgroundImage = `url("${im.src}")`; bg.classList.add('painted'); };
-    im.src = `ui/story/menu.webp?v=${window.GAME_VERSION}`;
+    const tall = true;   // (the game is played upright: the tall painting)
+    im.onerror = () => { if (tall && im.src.includes('-tall')) im.src = `ui/story/menu.webp?v=${window.GAME_VERSION}`; };
+    im.src = `ui/story/menu${tall ? '-tall' : ''}.webp?v=${window.GAME_VERSION}`;
     const pics = { f1: 'frog', f2: 'frog', f3: 'frogking', b1: 'bunny', r1: 'rae-full', pad1: 'lily', pad2: 'lily' };
     for (const k in pics) bg.querySelector('.' + k).src = `ui/${pics[k]}.png?v=${window.GAME_VERSION}`;
   }
@@ -153,6 +156,7 @@ async function start() {
   hud.title(pick);
   $('loading').style.display = 'none';
   if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
+  watchUpdates(() => storyPlaying() || (game.state === 'play' && !game.ship));   // never mid-run
 
   let last = performance.now();
   function frame(now) {

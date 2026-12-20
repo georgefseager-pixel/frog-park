@@ -19,7 +19,14 @@ export function createHud() {
     for (let i = 0; i < max / 2; i++) h += icon('rae-' + (hp >= i * 2 + 2 ? 'full' : hp >= i * 2 + 1 ? 'half' : 'empty'), 'face');
     $('hearts').innerHTML = h;
   };
-  hud.items = (owned, temp) => { $('items').innerHTML = owned.map(id => `<span>${icon(id)}</span>`).join('') + (temp ? `<span class="temp">${icon(temp)}</span>` : ''); hud.owned = owned; hud.temp = temp; };
+  // the items she's carrying: one row of the newest (tap for the whole list), and how many more
+  hud.items = (owned, temp) => {
+    hud.owned = owned; hud.temp = temp;
+    const all = temp ? [...owned, temp] : owned, cap = Math.max(4, Math.floor(Math.min(innerWidth * 0.6, 420) / 32)), more = all.length > cap ? all.length - (cap - 1) : 0;
+    const show = more ? all.slice(-(cap - 1)) : all;
+    $('items').innerHTML = (more ? `<span class="more">+${more}</span>` : '') + show.map(id => `<span${id === temp && temp ? ' class="temp"' : ''}>${icon(id)}</span>`).join('');
+  };
+  addEventListener('resize', () => { if (hud.owned) hud.items(hud.owned, hud.temp); });
   // carrots: money kept between runs
   // and keys, for this run only (locked treasure rooms, chests)
   // (on the ship: carrots and rabbits saved)

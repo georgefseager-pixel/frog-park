@@ -275,6 +275,15 @@ drawn shape whose middle is in its cell. `make_art.py recut` does the cutting ag
 > round green plush frog peeking from behind the last letter. Cosy toy-box style, soft pastel colours,
 > nothing else in the picture.
 
+## App icon
+> A square app icon for a cosy cute video game, painted edge to edge with no border, no rounded corners and
+> no text. Close-up of the tan plush bunny from the reference image (long floppy ears with pink insides,
+> big glossy black eyes, rosy cheeks, black T-shirt) with a brave happy grin, holding a big silver sword
+> up beside her face, her head and ears filling most of the picture and centred. Behind her a soft blurred
+> summer pond in sky blue and fresh green with a lily pad. Chunky chibi plush-toy style, soft vinyl crossed
+> with a plush, warm gentle lighting, pastel-bright colours. Keep her whole face and ears well inside the
+> middle four-fifths of the square so it still reads when the corners are rounded off.
+
 ## Title logo
 > A game title logo on a plain flat pure white background. The words "Rae Rabbit" on the first line and "vs the
 > Frogs" on the second line, in big chunky rounded bubbly cartoon letters, cream and soft pink with a thick

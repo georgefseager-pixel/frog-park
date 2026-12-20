@@ -198,8 +198,8 @@ three.js and the Rae model) and is published by copying it to the `gh-pages` bra
 every file a new address so phones don't keep using old copies (the version shows on the title screen). Open `sword/index.html` through the website
 (it needs to be served, not double-clicked).
 
-- **Main menu.** The title, a summer pond with frogs partying on an island (drawn in CSS with icons bobbing on
-  it, or the painted picture `ui/story/menu.webp` once it's made), and three save slots: each is its own game,
+- **Main menu.** The painted title logo over a summer pond with frogs partying on an island (the painting
+  `ui/story/menu-tall.webp`, or a CSS pond of bobbing icons if it's missing), and three save slots: each is its own game,
   showing its rabbits, carrots, furthest floor, boss items found and wins, or "New game". ✕ deletes a game (tap
   twice). Saves from before the slots are in Game 1. "Watch the story" plays the opening again. On the ship, the
   little house button (under the zoom button) goes back to the menu.
@@ -210,9 +210,17 @@ every file a new address so phones don't keep using old copies (the version show
   Rae declared war, found a big sword in the kitchen drawer and a carrot-shaped basket on a bedside table, and
   set sail. Beating Jiggle Jaggle plays the ending: the pond scum are beaten and the rabbits safe once more...
   for now. But darker things lurk beneath these waters. Oh well: back to the ship to celebrate! The pages are
-  meant to be painted OpenAI pictures (`make_art.py story`, prompts in `STORY` and the story block in
-  `art/STYLE.md`; `make_art.py storylogo` paints the title as `ui/title.webp`). Until they're made, each page is
-  a stand-in drawn from the game's icons.
+  tall OpenAI paintings (1024x1536, `make_art.py storytall`, saved as `ui/story/<scene>-tall.webp` with the
+  full-size source in `art/story/`; prompts in `STORY` and the story block in `art/STYLE.md`).
+  `make_art.py storylogo` paints the title logo as `ui/title.webp`. If a painting is missing, the page falls back
+  to a stand-in drawn from the game's icons.
+- **Portrait only.** The game is played with the phone upright. A phone turned sideways gets a "Turn your phone
+  upright to play" screen until it's turned back.
+- **Home Screen app.** "Add to Home Screen" gives a painted Rae icon (`make_art.py appicon`, sizes in
+  `sword/ui/app/`, details in `sword/manifest.webmanifest`) and opens full screen. Each publish writes
+  `sword/version.json` (`tools/stamp.py`). The game checks it when it opens, when it comes back to the front
+  and every 5 minutes. If there's a newer version, an "Update ready! / Update now" card pops up at the bottom.
+  It only shows on the menu or the ship, never mid-run, and ✕ hides it until the game is next reopened.
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
 - The sword hurts whatever it touches. Frogs get sliced in half (flesh texture inside).
 - Art: Rae and three frog models made with Meshy from concept images made with OpenAI, all from the
@@ -230,8 +238,8 @@ every file a new address so phones don't keep using old copies (the version show
   frog, has his own model (`models/merm.glb`) with a tail rigged where the legs would be. Friggle's team, Biggle Baggle and
   Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
   See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
-- Every floor is a random map of rooms with random enemies, one treasure room (gold door, locked from floor 2;
-  sometimes two from floor 3) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+- Every floor is a random map of rooms with random enemies, a treasure room (gold door, locked from floor 2;
+  on the first two floors always, then on about three floors in five) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
   The map always marks the boss room with the crowned frog, so it never gives away which boss is waiting. Walking
   in plays a short entrance: black bars, the camera close on the boss's face, and a card with its name and title
   (a tap skips it). Everything waits until it's over.
@@ -292,7 +300,7 @@ every file a new address so phones don't keep using old copies (the version show
   swingers, then archers, banshees and big zombies). His moves: body slams that land on a warning circle and
   throw out rings (two or three in a row later on), tongue beams (one, then three, then five that sweep),
   tadpole rain, spirals, lily pad puddles and croaks that call more frogs. In phase 3 he goes red in the face.
-- **Winning.** Beat Jiggle Jaggle and the run is won: confetti, a winner's prize of carrots (25 plus 5 a
+- **Winning.** Beat Jiggle Jaggle and the run is won: confetti, a winner's prize of carrots (20 plus 2 a
   room cleared), and a "You beat the frogs!" card. Runs won are counted on the title screen.
 - **Boss pools.** Chapter 1: Friggle, Cino, Princess, Rhubarb, Tilly, Fig. Chapter 2: Chriggle, Glitter,
   Peppermint, Moss, Snow, Mucky & Crusty. Chapter 3: Gecko, Mermiggle, Aurora, Speshul, Cornelius, Rosita.
@@ -321,8 +329,11 @@ every file a new address so phones don't keep using old copies (the version show
   follows you and shoots homing hearts). Gengar: Big Grin (frogs that get close are grinned at: hurt, knocked
   back and muddled). Jiggle Jaggle: Jiggle Jelly (frogs you hit go wobbly: slower, and they take 30% more
   damage for a moment).
-- **Carrots** are money kept between runs, spent on the ship: now and then a frog drops one (rarely: 1.5%),
-  and bosses drop two or three. The count is under the map, and on the title screen with the boss items found.
+- **Carrots** are money kept between runs, spent on the ship: now and then a frog drops one (rarely: 1%),
+  bosses drop one or two, and chests now and then. The count is under the map, and on the menu's save slots.
+- **How many items.** About 25 in a full run: a boss's pick of three on every floor, the treasure rooms, and
+  now and then one from a cleared room (1.5%, a bit more with luck), a chest (4%) or a shop. The items you
+  carry show in one row at the top (the newest, with "+N" for the rest); tap it for the whole list.
   Carrots and unlocks are saved on the phone (`sword/js/save.js`).
 - **Keys and chests.** From floor 2 the treasure room's gold door is locked (a padlock on it, and on the map):
   walk into it with a key to open it. Keys turn up now and then when a room is cleared or a frog dies, and

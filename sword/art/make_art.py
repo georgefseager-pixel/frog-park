@@ -9,6 +9,7 @@
   python3 make_art.py logo                                title logo     -> ../ui/logo.webp
   python3 make_art.py storylogo                           The Hopping of Rae title -> ../ui/title.webp
   python3 make_art.py story [scene ...]                   cutscene and menu pictures -> ../ui/story/<scene>.webp
+  python3 make_art.py storytall [scene ...]               tall ones, for phones held upright -> ../ui/story/<scene>-tall.webp
 
 Needs the OpenAI and Meshy services (their keys are added by the network proxy here; elsewhere set
 OPENAI_API_KEY and MESHY_API_KEY).
@@ -575,7 +576,16 @@ STORY = {
 }
 
 
-def story(names):
+TALL = ('A tall portrait picture (for a phone held upright): compose the scene vertically, with the main '
+        'characters and action in the upper two thirds, and the bottom third calm and simple (floor, grass or water) '
+        'because words will be written over it. Ignore any instruction above about a wide picture.')
+TALL_MENU = ('A tall portrait picture (for a phone held upright): keep the top fifth as calm open sky for the title, '
+             'the main scene (the island party, Rae and her boat) in the middle, and the bottom third calm water and '
+             'bank, because buttons go over it. Ignore any instruction above about a wide picture.')
+
+
+def story(names, tall=False):
+    """The story pages: wide (ui/story/<scene>.webp), or with tall=True tall ones for phones held upright (<scene>-tall.webp)."""
     from PIL import Image
     import io
     style = block('## Story illustration block')
@@ -583,11 +593,13 @@ def story(names):
     os.makedirs(os.path.join(HERE, 'story'), exist_ok=True)
     for name in names or list(STORY):
         refs, desc = STORY[name]
-        data = gen_image(style + '\n\nThe scene: ' + desc + '.', '1536x1024', [os.path.join(HERE, 'concepts', r + '.png') for r in refs])
-        open(os.path.join(HERE, 'story', name + '.png'), 'wb').write(data)
+        prompt = style + '\n\nThe scene: ' + desc + '.' + ('\n\n' + (TALL_MENU if name == 'menu' else TALL) if tall else '')
+        data = gen_image(prompt, '1024x1536' if tall else '1536x1024', [os.path.join(HERE, 'concepts', r + '.png') for r in refs])
+        key = name + ('-tall' if tall else '')
         im = Image.open(io.BytesIO(data)).convert('RGB')
-        im.save(os.path.join(out, name + '.webp'), quality=80, method=6)
-        print('story', name, flush=True)
+        im.save(os.path.join(HERE, 'story', key + '.jpg'), quality=92)   # (the painting, kept small)
+        im.save(os.path.join(out, key + '.webp'), quality=80, method=6)
+        print('story', key, flush=True)
 
 
 def story_logo():
@@ -601,6 +613,18 @@ def story_logo():
     im.thumbnail((900, 900), Image.LANCZOS)
     im.save(os.path.join(ROOT, 'ui', 'title.webp'), quality=90, method=6)
     print('logo', im.size)
+
+
+def app_icon():
+    """The Home Screen icon: one square painting cut to every size the phones ask for."""
+    from PIL import Image
+    data = gen_image(block('## App icon'), '1024x1024', [os.path.join(HERE, 'concepts', 'rae.png')])
+    path = os.path.join(HERE, 'sheets', 'appicon.png')
+    open(path, 'wb').write(data)
+    im = Image.open(path).convert('RGB')
+    for name, size in (('icon-512.png', 512), ('icon-192.png', 192), ('apple-touch-icon.png', 180), ('favicon.png', 48)):
+        im.resize((size, size), Image.LANCZOS).save(os.path.join(ROOT, 'ui', 'app', name), optimize=True)
+    print('app icon made')
 
 
 def logo():
@@ -625,5 +649,7 @@ if __name__ == '__main__':
         for n in args or list(ICON_SHEETS): keyed(os.path.join(HERE, 'sheets', n + '.png'), 4); cut(n)
     elif cmd == 'logo': logo()
     elif cmd == 'storylogo': story_logo()
+    elif cmd == 'appicon': os.makedirs(os.path.join(ROOT, 'ui', 'app'), exist_ok=True); app_icon()
     elif cmd == 'story': story(args)
+    elif cmd == 'storytall': story(args, tall=True)
     else: {'concept': concept, 'model': model, 'texture': texture, 'remesh': remesh}[cmd](*args)
