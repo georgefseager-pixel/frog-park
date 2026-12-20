@@ -16,10 +16,11 @@ import base64, json, os, re, sys, time, urllib.error, urllib.request, uuid
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 REF = os.path.join(HERE, 'reference')
-SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'bar': 'Bar (the juice bar on the ship)', 'trinket': 'Trinket shop (the charm stall on the ship)', 'workshop': 'Toy workshop (the toymaker\'s shed on the ship)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
+SUBJECTS = {'boss': 'Boss frog (the base for every boss)', 'merm': 'Mermiggle Mermaggle (the mermaid frog boss)', 'moss': 'Moss (the goblin boss, chapter 2)', 'snow': 'Snow (the white bat boss, chapter 2)', 'mucky': 'Mucky (one of the dog pair, chapter 2)', 'crusty': 'Crusty (the other dog, chapter 2)', 'monkey': 'Monkey (the jungle\'s enemies, and Aurora and Speshul, chapter 3)', 'cornelius': 'Cornelius (the orangutan boss, chapter 3)', 'rosita': 'Rosita (the rose boss, chapter 3)', 'bunny': 'Bunny (a caged rabbit to rescue)', 'lop': 'Lop (another caged rabbit, with floppy ears)', 'rae': 'Rae (the hero)', 'grunt': 'Frog grunt (the common enemy)', 'brute': 'Frog brute (the big enemy, also used for bosses)', 'bar': 'Bar (the juice bar on the ship)', 'trinket': 'Trinket shop (the charm stall on the ship)', 'workshop': 'Toy workshop (the toymaker\'s shed on the ship)', 'flesh': 'Flesh texture (what you see inside a frog cut in half)'}
 
 
-BUILDINGS = ('bar', 'trinket', 'workshop')   # the ship's buildings: their own style block, one cheap Meshy call each
+BUILDINGS = ('bar', 'trinket', 'workshop')
+DIRECT = ('monkey', 'cornelius', 'rosita')   # chapter 3: made at their final size in one call   # the ship's buildings: their own style block, one cheap Meshy call each
 
 
 def block(heading):
@@ -95,7 +96,9 @@ def model(name, src=None):
     src = src or os.path.join(HERE, 'concepts', name + '.png')
     body = {**SETTINGS, 'image_url': 'data:image/png;base64,' + base64.b64encode(open(src, 'rb').read()).decode()}
     if name in BUILDINGS: body.update(symmetry_mode='auto', target_polycount=POLYCOUNT[name])
-    if name in ('rae', 'boss', 'merm', 'moss', 'mucky', 'crusty'): body['pose_mode'] = 'a-pose'   # not Snow: her wings stay spread
+    if name in DIRECT: body.update(target_polycount=POLYCOUNT[name])   # straight to its triangle count: no remesh call
+    if name == 'rosita': body['symmetry_mode'] = 'auto'   # her petals wrap round one way
+    if name in ('rae', 'boss', 'merm', 'moss', 'mucky', 'crusty', 'monkey', 'cornelius'): body['pose_mode'] = 'a-pose'   # not Snow: her wings stay spread
     auth = {'Authorization': 'Bearer ' + meshy_key()}
     task = json.loads(http(MESHY, json.dumps(body).encode(), {**auth, 'Content-Type': 'application/json'}))['result']
     print('meshy task', task, flush=True)
@@ -110,11 +113,11 @@ def model(name, src=None):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, 'wb').write(http(t['model_urls']['glb']))
     if t.get('thumbnail_url'): open(os.path.join(HERE, 'concepts', name + '-meshy.png'), 'wb').write(http(t['thumbnail_url']))
-    if name in BUILDINGS: shrink(out)
+    if name in BUILDINGS or name in DIRECT: shrink(out)
     print(out)
 
 
-POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000, 'bar': 6000, 'trinket': 6000, 'workshop': 6000}   # what the game uses: lots of frogs on a phone
+POLYCOUNT = {'boss': 9000, 'merm': 9000, 'moss': 9000, 'snow': 8000, 'mucky': 8000, 'crusty': 8000, 'bunny': 5000, 'lop': 5000, 'rae': 12000, 'grunt': 5000, 'brute': 6000, 'bar': 6000, 'trinket': 6000, 'workshop': 6000, 'monkey': 7000, 'cornelius': 9000, 'rosita': 8000}   # what the game uses: lots of frogs on a phone
 
 
 def remesh(name):
@@ -292,6 +295,24 @@ ICON_SHEETS = {
         ('lantern', 'a round paper lantern, purple with gold stripes'),
         ('tophat', 'a small purple top hat with a gold band'),
     ],
+    'jungle': [   # chapter 3: the bosses' faces, their items, and the jungle
+        ('boss-aurora', 'the head of the monkey in the first reference image, but with dark chocolate brown fur (the cream face and ears stay cream), a confident cheeky smile'),
+        ('boss-speshul', 'the head of the monkey in the first reference image, bright lime green fur, a goofy lopsided grin with the tongue poking out, one eye winking'),
+        ('boss-cornelius', 'the head of the orange orangutan in the second reference image, with a round gold monocle over one eye'),
+        ('boss-rosita', 'the head of the stuffed rose in the third reference image: red rose petals round a brown smiling face with heart-shine eyes, green leaf collar'),
+        ('coconut', 'a hairy brown coconut, cracked open showing the white inside'),
+        ('banana', 'a yellow banana peel lying open, the slippery kind'),
+        ('monocle', 'a round gold monocle on a little gold chain, with a shine on the glass'),
+        ('thorns', 'a red rose on a green stem covered in sharp little thorns'),
+        ('palm', 'a little palm tree with a curved trunk and two coconuts'),
+        ('vine', 'a hanging green jungle vine with heart-shaped leaves'),
+        ('hibiscus', 'a big pink hibiscus flower with a long yellow middle'),
+        ('bananas', 'a bunch of three ripe yellow bananas'),
+        ('bongo', 'a pair of little bongo drums tied together'),
+        ('pineapple', 'a chunky pineapple with a spiky green top'),
+        ('monkey', 'a cute round brown plush monkey head with a cream face, smiling'),
+        ('leaf', 'a big green monstera jungle leaf with holes in it'),
+    ],
     'pickups': [
         ('key', 'a chunky golden key with a heart-shaped bow, lying diagonally'),
         ('padlock', 'a chunky golden padlock with a heart-shaped keyhole, shackle closed'),
@@ -331,7 +352,7 @@ ICON_SHEETS = {
 }
 
 
-SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop'], 'shop': ['boss']}   # concept images that icons on a sheet are drawn from
+SHEET_REFS = {'winter': ['moss', 'snow', 'mucky', 'crusty'], 'bossitems': ['rae'], 'rabbits': ['bunny', 'lop'], 'shop': ['boss'], 'jungle': ['monkey', 'cornelius', 'rosita']}   # concept images that icons on a sheet are drawn from
 
 
 def gen_image(prompt, size, refs=(), background='opaque'):

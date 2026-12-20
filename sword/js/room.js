@@ -15,8 +15,17 @@ export const CHAPTERS = [
     { name: 'The Frozen Pond', ice: true, a: '#e3edf9', b: '#d3e1f2', tuft: '#bdd1ea', wall: 0xb9d3ec, bush: 0xe4effa, trim: 0xb9cbe2, bg: 0x93b4d8, water: '#a9def3', deep: '#8bcdec', bank: '#f4f9ff', hole: 0x2f6fae, blocks: [], flowers: [0xff8fb8, 0xffe680, 0x8fdcff, 0xc3a8ff], lights: true },
     { name: 'Snowy Night', ice: true, a: '#c7d1ee', b: '#bcc7e8', tuft: '#aab7e0', wall: 0x7f8fc8, bush: 0xc9d3f0, trim: 0x7c87bf, bg: 0x3e4680, water: '#8fb6e6', deep: '#7aa3dc', bank: '#dfe6fa', hole: 0x23306e, blocks: [], flowers: [0xffe066, 0xff6b9a, 0x7ff0ff, 0xb98cff], lights: true },
   ] },
+  // Chapter 3: the jungle. Monkeys, palm trees, vines over the walls, mossy old temple stones, and at
+  // night fireflies.
+  { name: 'The Jungle', themes: [
+    { name: 'Jungle Clearing', jungle: true, a: '#9fd67a', b: '#93cc6d', tuft: '#74b552', wall: 0x4f9a45, bush: 0x3f8f3c, trim: 0x8a6a42, bg: 0x4f8f5a, water: '#5fbfa8', deep: '#45a892', bank: '#b89a62', blocks: [0xa7b08a, 0xb9b393, 0x95a882], flowers: [0xff5a7a, 0xffb43d, 0xff7ac8, 0xfff07a] },
+    { name: 'The Banana Grove', jungle: true, a: '#c2dd7a', b: '#b6d46d', tuft: '#9bc255', wall: 0x6aa548, bush: 0x5a9c3c, trim: 0xa07a48, bg: 0x7fa85a, water: '#6cc9b0', deep: '#52b49a', bank: '#d1b06e', blocks: [0xc9bd8f, 0xb4a985, 0xa8b38a], flowers: [0xffd23f, 0xff8a3d, 0xff5a7a, 0xffffff] },
+    { name: 'The Jungle at Night', jungle: true, flies: true, a: '#5f8f6c', b: '#578664', tuft: '#47785a', wall: 0x2f5f45, bush: 0x2a5a40, trim: 0x4f4a3a, bg: 0x1f3a3a, water: '#3f8f9a', deep: '#337d88', bank: '#6f6a4f', blocks: [0x7f8f7a, 0x8a8a72, 0x6f8670], flowers: [0xff7ac8, 0x8fe3ff, 0xfff07a, 0xb98cff] },
+  ] },
 ];
-export const chapterOf = floorNum => floorNum <= 3 ? 1 : 2;   // floors 1-3: chapter 1, 4 on: chapter 2 (for now)
+// floors 1-3: chapter 1, 4-6: chapter 2, 7 on: chapter 3 (for now)
+export const chapterOf = floorNum => floorNum <= 3 ? 1 : floorNum <= 6 ? 2 : 3;
+export const chapterStart = ch => (ch - 1) * 3 + 1;   // its first floor
 export const themeFor = floorNum => { const c = CHAPTERS[chapterOf(floorNum) - 1]; return c.themes[(floorNum - 1) % c.themes.length]; };
 const DOOR_W = 1.5, WALL_H = 0.8, WALL_T = 0.8;
 const texCache = {};
@@ -120,6 +129,7 @@ function seeded(n) { let x = ((n * 9301 + 49297) % 233280 + 233280) % 233280; re
 // Lily pads on the ponds, reeds at their edges, toadstools and flowers on the grass. None of it gets in the way.
 function decorate(g, room, W, H, th) {
   if (th.ice) return winter(g, room, W, H, th);
+  if (th.jungle) jungle(g, room, W, H, th);
   const rnd = seeded(room.gx * 13 + room.gy * 29 + 11), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
   const pad = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 18, 1, false, 0.3, Math.PI * 2 - 0.6), padM = M(0x5fb84a);
   const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
@@ -133,12 +143,12 @@ function decorate(g, room, W, H, th) {
         if (k === 0) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 8), M(0x8a5a3b)); t.position.set(r.position.x, h - 0.02, r.position.z); g.add(t); } }
     }
   }
-  // toadstools and flowers, kept away from the middle and the doors
-  const n = Math.round(W * H / 18);
+  // toadstools and flowers, kept away from the middle and the doors (in the jungle: just flowers)
+  const n = Math.round(W * H / (th.jungle ? 26 : 18));
   for (let k = 0; k < n; k++) {
     const x = (rnd() - 0.5) * (W - 0.8), z = (rnd() - 0.5) * (H - 0.8);
     if (Math.abs(x) < 1 || Math.abs(z) < 1 || wet.has(Math.round(x) + ',' + Math.round(z))) continue;
-    if (rnd() < 0.35) {
+    if (rnd() < 0.35 && !th.jungle) {
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 0.14, 8), M(0xfff6e6)); st.position.set(x, 0.07, z); g.add(st);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M(rnd() < 0.7 ? 0xe5484d : 0xf2a03d)); cap.position.set(x, 0.13, z); cap.castShadow = true; g.add(cap);
       for (let d = 0; d < 3; d++) { const dot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), M(0xffffff)); const a = d * 2.1 + rnd(); dot.position.set(x + Math.sin(a) * 0.08, 0.21, z + Math.cos(a) * 0.08); g.add(dot); }
@@ -198,8 +208,8 @@ export function makePedestal(id) {
   spr.scale.setScalar(0.95); spr.position.y = 1; g.add(spr); g.userData.spr = spr;
   return g;
 }
-export function makeHeart() {
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture('heart'), transparent: true }));
+export function makeHeart(rose) {   // (rose: Rose Garden's rose, half a heart)
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(rose ? 'thorns' : 'heart'), transparent: true }));
   spr.scale.setScalar(0.6); spr.position.y = 0.4; return spr;
 }
 export function makeTrapdoor() {
@@ -244,4 +254,78 @@ function winter(g, room, W, H, th) {
   let i = 0;
   const run = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), m = Math.ceil(L / 0.45); for (let k = 0; k <= m; k++) { const t = k / m, b = new THREE.Mesh(geo, mats[i++ % mats.length]); b.position.set(x0 + (x1 - x0) * t, 1.05 + Math.sin(t * Math.PI * Math.max(1, L / 1.6)) * -0.08, z0 + (z1 - z0) * t); g.add(b); } };
   run(-ex, -ez, ex, -ez); run(-ex, -ez, -ex, ez); run(ex, -ez, ex, ez);
+}
+
+// The jungle: palm trees and big ferns round the edges (never in the way, and not along the near wall where
+// they would hide Rae), vines hanging over the hedges, big leaves on the ground, and at night fireflies.
+// The fireflies drift about: g.userData.flies (see game.js).
+function jungle(g, room, W, H, th) {
+  const rnd = seeded(room.gx * 17 + room.gy * 31 + 5), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+  const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
+  const leafM = M(0x3f9a48, { side: THREE.DoubleSide }), leafM2 = M(0x5cb84f, { side: THREE.DoubleSide }), bark = M(0x9a7048), barkD = M(0x7a5435);
+  const leafGeo = (() => {   // a long leaf: a flat diamond with a fold down the middle
+    const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.16, 0.3, 0, 0.9); s.quadraticCurveTo(-0.16, 0.3, 0, 0);
+    return new THREE.ShapeGeometry(s, 6);
+  })();
+  const blocked = (x, z) => wet.has(Math.round(x) + ',' + Math.round(z)) || room.blocks.some(b => Math.abs(b.x - x) < 0.9 && Math.abs(b.z - z) < 0.9) || (Math.abs(x) < 1.1 && Math.abs(z) > H / 2 - 1.5) || (Math.abs(z) < 1.1 && Math.abs(x) > W / 2 - 1.5);
+  const palm = (x, z, s) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); t.rotation.y = rnd() * 6; g.add(t);
+    let px = 0, py = 0; const lean = (rnd() - 0.5) * 0.25;
+    for (let i = 0; i < 6; i++) {   // the trunk: rings, leaning a little
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.075 - i * 0.004, 0.09 - i * 0.004, 0.27, 8), i % 2 ? bark : barkD);
+      seg.position.set(px, py + 0.13, 0); seg.rotation.z = -lean; seg.castShadow = true; t.add(seg); px += Math.sin(lean) * 0.26; py += 0.25;
+    }
+    for (let i = 0; i < 7; i++) {   // the fronds, drooping
+      const a = i / 7 * Math.PI * 2 + rnd() * 0.4, f = new THREE.Mesh(leafGeo, i % 2 ? leafM : leafM2);
+      f.scale.set(1.5, 1.15, 1); f.position.set(px, py + 0.05, 0);
+      f.rotation.set(0, a, 0, 'YXZ'); f.rotateX(-1.95 + rnd() * 0.3); f.castShadow = true; t.add(f);
+    }
+    for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M(0x6b4a2b)); c.position.set(px + Math.sin(i * 2.1) * 0.08, py - 0.06, Math.cos(i * 2.1) * 0.08); t.add(c); }
+  };
+  const fern = (x, z, s) => {
+    const f = new THREE.Group(); f.position.set(x, 0, z); f.scale.setScalar(s); g.add(f);
+    for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(leafGeo, i % 2 ? leafM : leafM2); l.rotation.set(0, i / 6 * Math.PI * 2 + rnd(), 0, 'YXZ'); l.rotateX(-1.1 - rnd() * 0.3); l.castShadow = true; f.add(l); }
+  };
+  const flower = (x, z, c) => {   // a hibiscus: five big petals and a long yellow middle
+    const f = new THREE.Group(); f.position.set(x, 0.05, z); f.rotation.y = rnd() * 6; g.add(f);
+    for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M(c)); p.scale.set(1, 0.35, 0.65); const a = i / 5 * Math.PI * 2; p.position.set(Math.sin(a) * 0.07, 0, Math.cos(a) * 0.07); p.rotation.y = a; f.add(p); }
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 4), M(0xffd23f)); st.position.y = 0.06; st.rotation.x = 0.4; f.add(st);
+  };
+  // round the edges: palms and ferns along the far wall and the far halves of the sides
+  const spots = [];
+  for (let x = -W / 2 + 0.7; x <= W / 2 - 0.7; x += 1.4 + rnd() * 0.8) spots.push([x, -H / 2 + 0.55 + rnd() * 0.25]);
+  for (const sx of [-1, 1]) for (let z = -H / 2 + 1.6; z < 0.6; z += 1.5 + rnd() * 0.8) spots.push([sx * (W / 2 - 0.55 - rnd() * 0.2), z]);
+  for (const [x, z] of spots) {
+    if (blocked(x, z)) continue;
+    const r = rnd();
+    if (r < 0.32) palm(x, z, 0.85 + rnd() * 0.35); else if (r < 0.75) fern(x, z, 0.6 + rnd() * 0.4);
+  }
+  // ferns, big leaves and flowers dotted about (out of the middle)
+  const n = Math.round(W * H / 14);
+  for (let k = 0; k < n; k++) {
+    const x = (rnd() - 0.5) * (W - 0.9), z = (rnd() - 0.5) * (H - 0.9);
+    if (Math.abs(x) < 1.2 && Math.abs(z) < 1.2 || blocked(x, z)) continue;
+    const r = rnd();
+    if (r < 0.3) { const l = new THREE.Mesh(leafGeo, rnd() < 0.5 ? leafM : leafM2); l.scale.setScalar(0.7 + rnd() * 0.5); l.rotation.set(-Math.PI / 2, 0, rnd() * 6); l.position.set(x, 0.012, z); l.receiveShadow = true; g.add(l); }
+    else if (r < 0.5) fern(x, z, 0.35 + rnd() * 0.2);
+    else if (r < 0.72) flower(x, z, th.flowers[(rnd() * th.flowers.length) | 0]);
+  }
+  // vines hanging over the hedges, with leaves on
+  const ex = W / 2 + 0.4, ez = H / 2 + 0.4, vineM = M(0x2f7a35);
+  const vine = (x, z, len) => {
+    const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector3(x + Math.sin(t * 5 + x) * 0.05, 1.05 - t * len, z + Math.cos(t * 4 + z) * 0.05)); }
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.02, 4), vineM); tube.castShadow = true; g.add(tube);
+    for (let i = 1; i < 6; i++) { const l = new THREE.Mesh(leafGeo, leafM2); l.scale.setScalar(0.22); l.position.copy(pts[i]); l.rotation.set(0.4, rnd() * 6, (rnd() - 0.5) * 1.5); g.add(l); }
+  };
+  for (let x = -ex + 0.3; x < ex; x += 0.9 + rnd() * 1.2) if (Math.abs(x) > 1.1 || !room.doors.n) vine(x, -ez + 0.25, 0.4 + rnd() * 0.45);
+  for (const sx of [-1, 1]) for (let z = -ez + 0.6; z < ez - 0.5; z += 1 + rnd() * 1.3) if (Math.abs(z) > 1.1 || !room.doors[sx < 0 ? 'w' : 'e']) vine(sx * (ex - 0.25), z, 0.35 + rnd() * 0.4);
+  if (!th.flies) return;
+  // fireflies: little glowing dots that drift about (moved by the game: userData.flies)
+  const fm = new THREE.MeshBasicMaterial({ color: 0xfff27a }), geo = new THREE.SphereGeometry(0.035, 6, 4), flies = [];
+  for (let i = 0; i < Math.round(W * H / 6); i++) {
+    const m = new THREE.Mesh(geo, fm.clone()); m.material.transparent = true;
+    const f = { m, x: (rnd() - 0.5) * W, z: (rnd() - 0.5) * H, y: 0.4 + rnd() * 1.2, p: rnd() * 6, s: 0.4 + rnd() * 0.5 };
+    m.position.set(f.x, f.y, f.z); g.add(m); flies.push(f);
+  }
+  g.userData.flies = flies;
 }

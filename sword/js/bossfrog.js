@@ -3,7 +3,7 @@
 // crouch and wobble its head. Each boss is this frog in its own colour, size and props.
 // Later boss frogs from other plushes: add a model, measure its joints into a JOINTS entry.
 import * as THREE from 'three';
-import { frogModel } from './frogs.js';
+import { frogModel, texture, APE } from './frogs.js';
 import { skinTexture } from './skins.js';
 import { autoSkin } from './rig.js';
 
@@ -46,10 +46,25 @@ const JOINTS = {
   },
 };
 JOINTS.crusty = JOINTS.mucky;
+// The monkey (models/monkey.glb): every monkey in the jungle, recoloured (tint: its skin is a colour,
+// see COLOURS in js/enemies.js, not a pattern). The tail curls up over its head: it goes with the head.
+JOINTS.monkey = {
+  hips: [0, 0.18, 0], chest: [0, 0.38, 0], neck: [0, 0.45, 0], headA: [0, 0.5, 0], headB: [0, 1.08, -0.02],
+  shoulder: [0.17, 0.4, 0], hand: [0.35, 0.28, 0.02], hip: [0.09, 0.16, 0], foot: [0.11, 0.03, 0.02],
+  headC: [0, 0.65, 0], headR: [0.42, 0.25, 0.27], torsoR: 0.17, headSegR: 0.25, armR: 0.07, legR: 0.08,
+  top: 0.42, tint: true,
+};
+// Cornelius the orangutan (models/cornelius.glb): long arms, his hands nearly on the floor.
+JOINTS.cornelius = {
+  hips: [0, 0.24, -0.02], chest: [0, 0.5, -0.02], neck: [0, 0.62, 0], headA: [0, 0.7, 0], headB: [0, 1.04, 0],
+  shoulder: [0.36, 0.6, 0], hand: [0.56, 0.12, 0.02], hip: [0.15, 0.22, 0], foot: [0.17, 0.03, 0.02],
+  headC: [0, 0.84, 0.02], headR: [0.33, 0.25, 0.3], torsoR: 0.3, headSegR: 0.28, armR: 0.11, legR: 0.1,
+  top: 0.44, own: true,
+};
 export const BOSS_HEAD_TOP = JOINTS.boss.top;
 export const headTop = kind => JOINTS[kind].top;
 // Paint a skin ahead of time (it takes a moment), so the fight doesn't stutter when it starts.
-export const prepSkin = (skin, kind = 'boss') => JOINTS[kind].own ? rigged(kind) : skinTexture(kind, rigged(kind), JOINTS[kind], skin);
+export const prepSkin = (skin, kind = 'boss') => !JOINTS[kind] ? null : JOINTS[kind].tint ? (rigged(kind), texture(kind, APE[skin] || skin)) : JOINTS[kind].own ? rigged(kind) : skinTexture(kind, rigged(kind), JOINTS[kind], skin);
 const vec = (a, sx = 1) => new THREE.Vector3(a[0] * sx, a[1], a[2]);
 const geoCache = {};
 
@@ -98,7 +113,7 @@ export class BossFrog {
       }
       bones = [this.torso, this.head, ...this.limbs.map(l => l.pivot)];
     }
-    const mat = new THREE.MeshStandardMaterial({ map: J.own ? M.map : skinTexture(kind, rigged(kind), J, skin), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ map: J.own ? M.map : J.tint ? texture(kind, APE[skin] || skin) : skinTexture(kind, rigged(kind), J, skin), normalMap: M.normalMap, roughness: 0.65, metalness: 0 });
     this.mesh = new THREE.SkinnedMesh(rigged(kind), mat);
     this.mesh.castShadow = true; this.mesh.frustumCulled = false;
     this.group.add(this.mesh);

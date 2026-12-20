@@ -111,6 +111,38 @@ Drawn from Mucky's concept (reference/crusty-1.png is a copy of it) so the pair 
 > fluffy knitted winter bobble hat and pompom are bright red. A slightly grumpier little frown, no
 > tongue. Relaxed A-pose, facing forward.
 
+### Monkey (the jungle's enemies, and Aurora and Speshul, chapter 3)
+One model for every monkey. Made mid-green on purpose, like the frogs: the game recolours the green (dark
+brown for Aurora, bright green for Speshul, golden, grey, orange and so on for the monkey gang) and leaves
+the cream face, ears, hands and tummy alone. Its tail goes straight up the middle of its back so that
+symmetry doesn't give it two.
+
+> The character is a cheeky stuffed toy monkey that stands upright like a teddy bear. A big round head
+> with a wide pale cream heart-shaped face patch around big glossy black eyes, a round cream muzzle
+> with a little smile and two tiny nostrils, two round cream-lined ears sticking out at the sides.
+> Fur is one even mid-green colour all over (a plush toy colour, no fur strands), with a pale cream oval
+> tummy, cream palms and cream soles. Long-ish arms held slightly out from the body with round hands,
+> short legs with big round feet. A long thin tail rising straight up behind the middle of its back and
+> curling into one round spiral above its head. Relaxed A-pose, facing forward.
+
+### Cornelius (the orangutan boss, chapter 3)
+> The character is Cornelius, a big stuffed orangutan boss that stands upright. Very wide and heavy,
+> with a round pot belly. A big round face with two wide flat cheek pads making a broad disc around it,
+> a pale peach-tan face with small kind glossy black eyes, a wide flat nose and a big gentle grin, a
+> little tuft of shaggy hair sticking up on top. Long shaggy bright orange fur in big soft clumps (no fur
+> strands, chunky plush shapes), very long arms hanging down nearly to the ground with big round
+> peach-tan hands, short bowed legs with big flat feet. Relaxed A-pose, facing forward.
+
+### Rosita (the rose boss, chapter 3)
+Made from a photo of a real stuffed rose: the concept step is an image edit with the photo as reference.
+
+> The character is Rosita, a stuffed toy rose made to look like the plush in the reference photo but
+> restyled into the style above. A big soft bright red rose head made of a few chunky rounded petals
+> wrapping round a round warm brown face, which has two big glossy black eyes with a little white heart
+> shine in each, round pink cheeks and a small happy smile. Under the head a ring of soft green leaves
+> like a collar, a thick soft green stem body standing straight up, and two big green leaves sticking
+> out from the stem like arms. She stands upright on the flat bottom of her stem. Facing forward.
+
 ### Bunny (a caged rabbit to rescue)
 Plain white so the game can recolour it (brown, grey, black, cream, spotty): only the fur is tinted,
 the pink and black bits stay as they are.

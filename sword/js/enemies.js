@@ -3,7 +3,7 @@
 // few props made here. Bosses (and Biggle and Tiggle) are the rigged stuffed frog (js/bossfrog.js),
 // each painted with its own skin (js/skins.js). AI sets e.mvx / e.mvz (the speed it wants to move at); the game does the moving.
 import * as THREE from 'three';
-import { makeFrog } from './frogs.js';
+import { makeFrog, frogModel } from './frogs.js';
 import { BossFrog, BOSS_HEAD_TOP, prepSkin } from './bossfrog.js';
 import { ginghamTexture } from './skins.js';
 
@@ -262,7 +262,7 @@ function bowtie(torso, color, size = 1) {
   const g = new THREE.Group(); g.position.set(0, 0.32, 0.16); g.scale.setScalar(size); g.rotation.x = -0.45 * Math.min(1, size - 1); torso.add(g);
   const m = M(color);
   for (const sx of [-1, 1]) { const c = add(g, new THREE.ConeGeometry(0.045, 0.08, 10), m, sx * 0.04, 0, 0); c.rotation.z = sx * Math.PI / 2; }
-  add(g, sphere(0.022), m);
+  add(g, sphere(0.022), m); return g;
 }
 function briefcase(b) {
   const arm = b.limbs[1].pivot, g = new THREE.Group(); g.position.set(0.27, -0.29, 0.03); arm.add(g);
@@ -482,6 +482,88 @@ export const TYPES = {
     } },
 
   // ------------------------------------------------------------ Friggle Fraggle's team (rare in normal rooms)
+  // ------------------------------------------------------------ chapter 3: the monkeys of the Jungle (ch: 3)
+  // All one model (models/monkey.glb), rigged like the stuffed frogs and recoloured (APE colours).
+  monk: { name: 'Cheeky Monkey', ch: 3, model: 'monkey', skin: 'chimp', hp: 9, r: 0.38, speed: 2.2, cost: 1, floor: 1,
+    build(g, r, e) { return ape(g, e, r, 'chimp'); },
+    ai(e, dt, G) { const d = dist(e, G.p); go(e, angTo(e, G.p) + Math.sin(e.age * 2.6 + e.seed) * 0.55, e.speed); pose(e, { up: d < 1.8 ? 0.6 + 0.4 * Math.sin(e.age * 14) : 0 }); } },
+  // keeps back and throws bananas that loop round like boomerangs
+  tosser: { name: 'Banana Monkey', ch: 3, model: 'monkey', skin: 'golden', hp: 10, r: 0.36, speed: 1.8, cost: 2, floor: 1,
+    build(g, r, e) { return ape(g, e, r, 'golden'); },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p);
+      if (d < 3.4) go(e, a + Math.PI, e.speed); else if (d > 5.5) go(e, a, e.speed); else go(e, a + e.side * Math.PI / 2, e.speed * 0.6);
+      e.face = a; e.t -= dt; pose(e, { fwd: e.t > 2.1 ? 1 : 0 });
+      if (e.t <= 0) { e.t = 2.4 + Math.random(); e.sq = -0.25; for (const s of [-1, 1]) G.shoot(e.x, e.z, a - s * 0.55, 4, { ...BANANA, turn: s * 1.5, life: 3.2 }); G.fx.sfx.shoot(); }
+    } },
+  // lobs coconuts at where you're going: they crack open into a ring of shots
+  coco: { name: 'Coconut Monkey', ch: 3, model: 'monkey', skin: 'grey', hp: 12, r: 0.38, speed: 1.5, cost: 2, floor: 1,
+    build(g, r, e) { return ape(g, e, r, 'grey'); },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p);
+      if (d < 3) go(e, a + Math.PI, e.speed); else if (d > 6) go(e, a, e.speed); else go(e, a + e.side * Math.PI / 2, e.speed * 0.4);
+      e.face = a; e.t -= dt; pose(e, { up: e.t < 0.4 ? 1 : 0 });
+      if (e.t <= 0) { e.t = 3 + Math.random(); coconut(e, G, G.p.x + G.p.vx * 0.5, G.p.z + G.p.vz * 0.5, 6); }
+    } },
+  // swings in on a vine: a big leap to near you, and a ring of shots where it lands
+  swinger: { name: 'Vine Swinger', ch: 3, model: 'monkey', skin: 'orange', hp: 13, r: 0.4, speed: 0, cost: 3, floor: 1,
+    build(g, r, e) { return ape(g, e, r, 'orange'); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0;
+      if (e.state !== 'jump') { e.t -= dt; e.face = angTo(e, G.p); pose(e, { crouch: e.t < 0.4 ? 0.8 : 0 }); e.jit = e.t < 0.3 ? 0.6 : 0; if (e.t <= 0) { e.state = 'jump'; e.jit = 0; startLeap(e, G, 4); } }
+      else { pose(e, { up: 1 }); if (leap(e, dt, G, 0.75, 2.2)) { e.state = 'sit'; e.t = 1.3 + Math.random() * 0.5; e.sq = -0.4; ringShot(e, G, 8, 3.4, Math.random() * 6, { color: 0xffb43d, r: 0.16 }); G.fx.ring(e.x, e.z, 1.1, 0xffb43d); } }
+    } },
+  // little ones, three at a time, circling in
+  babymonk: { name: 'Baby Monkey', ch: 3, model: 'monkey', skin: 'pinky', hp: 4, r: 0.25, speed: 3.2, cost: 2, floor: 1, pack: 3,
+    build(g, r, e) { return ape(g, e, r, 'pinky'); },
+    ai(e, dt, G) { const d = dist(e, G.p); go(e, angTo(e, G.p) + (d > 1.3 ? e.side * 0.9 : 0), e.speed); pose(e, { up: Math.max(0, Math.sin(e.age * 10 + e.seed)) * 0.6 }); } },
+  // sits behind its bongos and drums out rings of shots
+  drummer: { name: 'Bongo Monkey', ch: 3, model: 'monkey', skin: 'red', hp: 20, r: 0.5, speed: 0.7, cost: 3, floor: 2, heavy: true,
+    build(g, r, e) { const l = ape(g, e, r, 'red'); bongos(g, r); return l; },
+    ai(e, dt, G) {
+      e.t -= dt; e.face = angTo(e, G.p);
+      if (e.state === 'drum') {
+        e.mvx = e.mvz = 0; e.st = (e.st || 0) - dt; pose(e, { fwd: 0.5 + 0.5 * Math.sin(e.age * 22) });
+        if (e.st <= 0 && e.n < 3) { e.st = 0.42; e.n++; e.sq = -0.2; ringShot(e, G, 10, 3, e.n * 0.31, { color: 0xff7a3d, r: 0.15 }); G.fx.ring(e.x, e.z, 1.2, 0xffb43d, 0.25); }
+        if (e.t <= 0) state(e, 'walk', 2.4 + Math.random());
+        return;
+      }
+      pose(e); go(e, angTo(e, G.p) + e.side * 0.8, e.speed);
+      if (e.t <= 0) state(e, 'drum', 1.4);
+    } },
+  // runs in, grabs a coin (or a key) and runs off with it: catch it to get it back
+  thief: { name: 'Sneaky Monkey', ch: 3, model: 'monkey', skin: 'purple', hp: 8, r: 0.34, speed: 3.4, cost: 2, floor: 2,
+    build(g, r, e) { return ape(g, e, r, 'purple'); },
+    ai(e, dt, G) {
+      const p = G.p;
+      if (e.loot) { flee(e, G, e.speed * 1.25); pose(e, { up: 1 }); return; }
+      go(e, angTo(e, p), e.speed); pose(e, { fwd: dist(e, p) < 1.6 ? 1 : 0 });
+      if (dist(e, p) < p.r + e.r + 0.05) {
+        if (p.coins > 0) { p.coins--; G.hud.coins(p.coins, true); e.loot = 'coin'; }
+        else if (p.keys > 0) { p.keys--; G.hud.keys(p.keys, true); e.loot = 'key'; }
+        else e.loot = 'none';
+        e.harmless = true; G.fx.sfx.pickup(); G.fx.puff(e.x, 0.8, e.z, 8, 0xfff27a, 2, 0.06); e.sq = 0.4;
+        if (e.loot !== 'none') { e.bag = add(e.body, sphere(e.r * 0.35), M(e.loot === 'coin' ? 0xf2c230 : 0xffd23f, { metalness: 0.4 }), 0, e.r * 2.3, 0); G.hud.banner('Hey!', 'A monkey took your ' + e.loot + '. Catch it!', 1.6, false, e.loot); }
+        G.later(0.6, () => { e.harmless = false; });
+      }
+    },
+    death(e, G) { if (e.loot === 'coin' || e.loot === 'key') G.addThing(e.loot, { x: e.x, z: e.z }, { x: e.x, z: e.z }); } },
+  // a big ape: beats its chest (a ring of shots), then charges
+  bigape: { name: 'Big Ape', ch: 3, model: 'monkey', skin: 'slate', hp: 32, r: 0.68, speed: 1, cost: 4, floor: 2, heavy: true,
+    build(g, r, e) { return ape(g, e, r, 'slate'); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'beat') {
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { fwd: 0.6 + 0.4 * Math.sin(e.age * 26) }); e.jit = 0.3;
+        if (e.t <= 0) { e.jit = 0; e.sq = -0.4; ringShot(e, G, 14, 3.2, Math.random() * 6, { color: 0x8a6a4a, r: 0.17 }); G.fx.ring(e.x, e.z, 1.8, 0xc9a27a); G.fx.sfx.pop(); state(e, 'aim', 0.5); }
+        return;
+      }
+      if (e.state === 'aim') { e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { crouch: 0.8 }); if (e.t <= 0) { e.dir = e.face; state(e, 'charge', 1.1); G.fx.sfx.shoot(); } return; }
+      if (e.state === 'charge') { go(e, e.dir, 6.5); pose(e, { fwd: 1 }); if (e.hitX || e.hitZ) { G.fx.shake = Math.max(G.fx.shake, 0.3); e.sq = -0.4; state(e, 'walk', 1.6); } else if (e.t <= 0) state(e, 'walk', 2); return; }
+      pose(e); go(e, angTo(e, G.p), e.speed); e.hop = 3;
+      if (e.t <= 0) state(e, 'beat', 1);
+    } },
+
   biggle: { name: 'Biggle Baggle', skin: 'biggle', hp: 16, r: 0.48, speed: 1.5, cost: 3, floor: 1, rare: true,
     build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae, 2.6); return look(2 * r); },
     ai(e, dt, G) {
@@ -978,6 +1060,186 @@ export const TYPES = {
     build(g, r, e) { bossFrog(g, e, r, null, 'crusty'); return look(2 * r); },
     ai(e, dt, G) { dog(e, dt, G, false); },
     palDown(e, G) { howl(e, G); } },
+
+  // ------------------------------------------------------------ chapter 3 bosses (the Jungle)
+  // Aurora: the dark brown monkey, queen of the trees. Swings across the room on a vine (high up, then
+  // low through the middle: the line on the floor shows where), lobs coconuts, and throws bananas that
+  // loop back like boomerangs. Cross, she drums on her chest.
+  aurora: { name: 'Aurora', title: 'Queen of the Canopy', ch: 3, model: 'monkey', skin: 'aurora', icon: 'boss-aurora', boss: true, hp: 230, r: 0.95, speed: 3.4, heavy: true,
+    build(g, r, e) { const l = ape(g, e, r, 'aurora'); hibiscus(e.anim.head, 0xff5a8a); return l; },
+    ai(e, dt, G) {
+      e.t -= dt; const mad = isMad(e), high = 2.3;
+      e.hidden = e.y > 1.25;
+      if (e.state === 'up') {   // up into the trees...
+        e.mvx = e.mvz = 0; pose(e, { up: 1 }); e.y += (high - e.y) * Math.min(1, dt * 6);
+        if (e.t <= 0) {   // ...pick a line through Rae to the far side, and show it
+          const a = angTo(e, G.p), L = 4.5, x1 = clamp(G.p.x + Math.sin(a) * L, -G.W / 2 + 1, G.W / 2 - 1), z1 = clamp(G.p.z + Math.cos(a) * L, -G.H / 2 + 1, G.H / 2 - 1);
+          e.sw = { x0: e.x, z0: e.z, x1, z1, k: 0, dur: Math.max(0.8, Math.hypot(x1 - e.x, z1 - e.z) / (mad ? 9 : 7.5)) };
+          lineWarn(G, e.x, e.z, x1, z1, 0.7, 0xffb43d); state(e, 'warn', 0.7);
+        }
+        return;
+      }
+      if (e.state === 'warn') { e.mvx = e.mvz = 0; e.face = Math.atan2(e.sw.x1 - e.x, e.sw.z1 - e.z); if (e.t <= 0) { state(e, 'swing', 9); G.fx.sfx.whoosh ? G.fx.sfx.whoosh() : G.fx.sfx.shoot(); } return; }
+      if (e.state === 'swing') {   // down along the vine, low through the middle, and up the other side
+        const s = e.sw; s.k += dt / s.dur; const k = Math.min(1, s.k);
+        e.mvx = e.mvz = 0; e.x = s.x0 + (s.x1 - s.x0) * k; e.z = s.z0 + (s.z1 - s.z0) * k; e.y = high * (1 - Math.sin(Math.PI * k)) ** 1.5; pose(e, { up: 1 });
+        e.st = (e.st || 0) - dt; if (e.st <= 0 && e.y < 1.2) { e.st = 0.16; G.shoot(e.x, e.z, e.face + Math.PI / 2 * (e.n++ % 2 ? 1 : -1), 2.6, BANANA); }
+        if (k >= 1) { e.swings = (e.swings || 0) + 1; if (mad && e.swings % 2) state(e, 'up', 0.15); else state(e, 'drop', 0.4); }
+        return;
+      }
+      if (e.state === 'drop') { e.mvx = e.mvz = 0; e.y += (0 - e.y) * Math.min(1, dt * 10); pose(e, { crouch: 0.6 }); if (e.t <= 0) { e.y = 0; e.sq = -0.4; ringShot(e, G, mad ? 14 : 10, 3, Math.random() * 6, BANANA); state(e, 'walk', 1.4); } return; }
+      if (e.state === 'coco') {   // coconuts, lobbed where you're going
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { up: (e.t % 0.45) > 0.22 ? 1 : 0.3 }); e.st = (e.st || 0) - dt;
+        if (e.st <= 0 && e.n < (mad ? 5 : 3)) { e.st = 0.45; e.n++; coconut(e, G, G.p.x + G.p.vx * 0.55 + (Math.random() - 0.5) * 1.4, G.p.z + G.p.vz * 0.55 + (Math.random() - 0.5) * 1.4, 7); }
+        if (e.t <= 0) state(e, 'walk', 1.2);
+        return;
+      }
+      if (e.state === 'bananas') {   // a fan of boomerang bananas, looping out and back
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { fwd: 1 });
+        if (!e.n) { e.n = 1; const n = mad ? 7 : 5; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, off = (i - (n - 1) / 2) * 0.32; G.shoot(e.x, e.z, e.face + off - s * 0.6, 4.6, { ...BANANA, turn: s * 1.9, life: 3.3 }); } G.fx.sfx.shoot(); e.sq = -0.3; }
+        if (e.t <= 0) state(e, 'walk', 1.1);
+        return;
+      }
+      if (e.state === 'drums') {   // cross: drums on her chest, rings of shots
+        e.mvx = e.mvz = 0; pose(e, { fwd: 0.6 + 0.4 * Math.sin(e.age * 28) }); e.st = (e.st || 0) - dt;
+        if (e.st <= 0 && e.n < 3) { e.st = 0.4; e.n++; ringShot(e, G, 16, 3.1, e.n * 0.2, { color: 0x8a5a3b, r: 0.16 }); G.fx.ring(e.x, e.z, 2, 0xffb43d, 0.3); G.fx.shake = Math.max(G.fx.shake, 0.2); }
+        if (e.t <= 0) state(e, 'walk', 1);
+        return;
+      }
+      pose(e); e.y = 0; e.face = angTo(e, G.p); go(e, e.face + Math.sin(e.age * 1.8) * 0.5, e.speed * (mad ? 1.2 : 1));
+      if (e.t <= 0) { const r = Math.random(); if (mad && r < 0.22) state(e, 'drums', 1.4); else if (r < 0.55) state(e, 'up', 0.45); else if (r < 0.8) state(e, 'coco', 1.6); else state(e, 'bananas', 0.8); }
+    } },
+
+  // Speshul: the bright green monkey, a bit much. Leaves banana peels about (step on one and Rae
+  // skids), cartwheels round the room off the walls, copies you from the far side of the room
+  // (monkey see, monkey do), and cross, has a tantrum: big bouncy stomps and his baby monkeys join in.
+  speshul: { name: 'Speshul', title: 'Totally Speshul', ch: 3, model: 'monkey', skin: 'speshul', icon: 'boss-speshul', boss: true, hp: 220, r: 0.9, speed: 4,
+    build(g, r, e) { const l = ape(g, e, r, 'speshul'); e.beanie = beanie(e.anim.head); return l; },
+    ai(e, dt, G) {
+      e.t -= dt; const mad = isMad(e), p = G.p;
+      e.beanie.rotation.y += dt * (e.state === 'cartwheel' ? 30 : 9);
+      if (e.state === 'peels') {
+        e.mvx = e.mvz = 0; e.face = angTo(e, p); pose(e, { up: (e.t % 0.4) > 0.2 ? 1 : 0.2 }); e.st = (e.st || 0) - dt;
+        if (e.st <= 0 && e.n < (mad ? 5 : 3)) { e.st = 0.35; e.n++; const a = Math.random() * 6, d = 0.8 + Math.random() * 2; peel(e, G, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d); }
+        if (e.t <= 0) state(e, 'walk', 1);
+        return;
+      }
+      if (e.state === 'cartwheel') {   // round and round, off the walls
+        if (e.hitX) e.dir = -e.dir;
+        if (e.hitZ) e.dir = Math.PI - e.dir;
+        go(e, e.dir, mad ? 8 : 7); e.anim.group.rotation.z += dt * 14; pose(e, { up: 1 });
+        e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = mad ? 0.22 : 0.3; G.shoot(e.x, e.z, e.dir + Math.PI, 2.4, BANANA); }
+        if (e.t <= 0) { e.anim.group.rotation.z = 0; state(e, 'walk', 1.2); e.sq = -0.3; }
+        return;
+      }
+      if (e.state === 'copy') {   // the mirror image of Rae through the middle of the room, and shooting at her
+        const tx = clamp(-p.x, -G.W / 2 + e.r, G.W / 2 - e.r), tz = clamp(-p.z, -G.H / 2 + e.r, G.H / 2 - e.r), d = Math.hypot(tx - e.x, tz - e.z);
+        go(e, Math.atan2(tx - e.x, tz - e.z), Math.min(9, d * 5)); e.face = angTo(e, p); pose(e, { fwd: (e.t % 0.6) > 0.4 ? 1 : 0 });
+        e.st = (e.st || 0) - dt; if (e.st <= 0) { e.st = mad ? 0.5 : 0.65; fan(e, G, 3, 0.25, 4, BANANA); }
+        if (e.t <= 0) state(e, 'walk', 1);
+        return;
+      }
+      if (e.state === 'tantrum') {   // big bouncy stomps
+        e.mvx = e.mvz = 0; pose(e, { up: 1 }); e.j = (e.j || 0) + dt * 2.2;
+        e.y = Math.abs(Math.sin(e.j * Math.PI)) * 1.3;
+        if (Math.floor(e.j) > e.n) { e.n++; e.sq = -0.5; G.fx.shake = Math.max(G.fx.shake, 0.4); G.fx.ring(e.x, e.z, 2.6, 0x9fe35a); ringShot(e, G, 14, 3, e.n * 0.25, { color: 0x9fe35a, r: 0.16 }); G.fx.sfx.pop(); }
+        if (e.n >= 3) { e.y = 0; e.j = 0; if (G.enemies.length < 9) for (let k = 0; k < 2; k++) G.spawn('babymonk', e.x + (Math.random() - 0.5) * 1.5, e.z + (Math.random() - 0.5) * 1.5, { quick: true }); state(e, 'walk', 1.4); }
+        return;
+      }
+      // dashing about all over the place, more or less at Rae
+      pose(e); e.y = 0; e.wt = (e.wt || 0) - dt;
+      if (e.wt <= 0) { e.wt = 0.35 + Math.random() * 0.3; e.wa = angTo(e, p) + (Math.random() - 0.5) * 2.2; }
+      go(e, e.wa, e.speed); e.face = e.wa; e.hop = 9;
+      if (e.t <= 0) { const r = Math.random(); e.hop = 0; if (mad && r < 0.25) state(e, 'tantrum', 9); else if (r < 0.5) state(e, 'peels', 1.4); else if (r < 0.75) { state(e, 'cartwheel', mad ? 3.2 : 2.6); e.dir = angTo(e, p); } else state(e, 'copy', 3.5); }
+    } },
+
+  // Cornelius: the big old orangutan, in his monocle and bow tie. Slow, heavy and very long-armed:
+  // slams both fists (rings of shots), sweeps an arm right round him, throws big spiky durian fruit,
+  // and leaps across the room to land on you.
+  cornelius: { name: 'Cornelius', title: 'Old Man of the Forest', ch: 3, model: 'cornelius', icon: 'boss-cornelius', boss: true, hp: 280, r: 1.25, speed: 1.3, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, null, 'cornelius'); monocle(b.head); bowtie(b.torso, 0x3f7fe0, 1.6).position.set(0, 0.36, 0.27); return look(2 * r); },
+    ai(e, dt, G) {
+      e.t -= dt; const mad = isMad(e);
+      if (e.state === 'lift') {   // both fists up... SLAM
+        e.mvx = e.mvz = 0; pose(e, { up: 1 }); e.jit = 0.4;
+        if (e.t <= 0) {
+          e.jit = 0; e.sq = -0.5; G.fx.shake = 0.8; G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 3.6, 0xffb43d); G.fx.puff(e.x, 0.3, e.z, 26, [0xc9a27a, 0x8a6a4a, 0x7fb069], 5, 0.12);
+          ringShot(e, G, mad ? 20 : 16, 3, Math.random() * 6, { color: 0xff8a3d, r: 0.17 });
+          G.later(0.35, () => { if (!e.dead) ringShot(e, G, mad ? 16 : 12, 2.2, Math.random() * 6, { color: 0xffb43d, r: 0.15 }); });
+          state(e, 'rest', 1);
+        }
+        return;
+      }
+      if (e.state === 'sweep') {   // a long arm sweeping round (once it starts it's on for a while: get out of reach)
+        e.mvx = e.mvz = 0; pose(e, { fwd: 1, crouch: 0.3 });
+        if (!e.n) { e.n = 1; const a = angTo(e, G.p), s = Math.random() < 0.5 ? 1 : -1; for (const o of mad ? [0, Math.PI] : [0]) beam(G, { follow: e, x: e.x, z: e.z, ang: a - s * 1.4 + o, len: 3.4, w: 0.75, warn: 0.6, on: 1.1, spin: s * 2.6, colors: [0xff8a3d, 0xffb43d] }); }
+        if (e.t <= 0) state(e, 'rest', 0.6);
+        return;
+      }
+      if (e.state === 'throw') {   // a big spiky durian
+        e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { up: e.t > 0.5 ? 1 : 0.2 });
+        if (e.t <= 0.5 && !e.n) { e.n = 1; for (let i = 0; i < (mad ? 2 : 1); i++) durian(e, G, G.p.x + G.p.vx * 0.6 + (i ? (Math.random() - 0.5) * 3 : 0), G.p.z + G.p.vz * 0.6 + (i ? (Math.random() - 0.5) * 3 : 0)); }
+        if (e.t <= 0) state(e, 'walk', 1.2);
+        return;
+      }
+      if (e.state === 'crouch') { e.mvx = e.mvz = 0; e.face = angTo(e, G.p); pose(e, { crouch: 1 }); e.jit = 0.5; if (e.t <= 0) { e.jit = 0; startLeap(e, G, 5); state(e, 'leap', 9); } return; }
+      if (e.state === 'leap') {
+        pose(e, { up: 1 });
+        if (leap(e, dt, G, 1, 2.6)) { e.sq = -0.6; G.fx.shake = 0.7; G.fx.sfx.pop(); G.fx.ring(e.x, e.z, 3, 0xffb43d); ringShot(e, G, mad ? 18 : 14, 3.2, Math.random() * 6, { color: 0xff8a3d, r: 0.17 }); state(e, 'rest', 1.1); }
+        return;
+      }
+      if (e.state === 'rest') { e.mvx = e.mvz = 0; pose(e, { crouch: 0.3 }); if (e.t <= 0) state(e, 'walk', 1.2); return; }
+      pose(e); e.face = angTo(e, G.p); go(e, e.face, e.speed * (mad ? 1.3 : 1));
+      if (e.t <= 0) { const d = dist(e, G.p), r = Math.random(); if (d < 3.2 && r < 0.5) state(e, 'lift', 0.8); else if (d < 4 && r < 0.75) state(e, 'sweep', 1.9); else if (r < 0.6) state(e, 'throw', 1.1); else state(e, 'crouch', 0.7); }
+    } },
+
+  // Rosita: the stuffed rose, planted in a big flowerpot in the middle of the room. She can't move, so
+  // everything comes to you: spirals of petals, thorny vines that burst up out of the ground along a line
+  // to you, clouds of pollen, and little rosebuds that walk over and pop. Cross, a ring of thorns grows
+  // round her pot, so keep your distance.
+  rosita: { name: 'Rosita', title: 'Every Rose Has Its Thorns', ch: 3, model: 'rosita', icon: 'boss-rosita', boss: true, hp: 240, r: 1, speed: 0, heavy: true, rooted: true,
+    build(g, r, e) { return rose(g, e, r); },
+    ai(e, dt, G) {
+      if (e.ax === undefined) { e.ax = e.x; e.az = e.z; }
+      e.t -= dt; e.mvx = e.mvz = 0; e.kx = e.kz = 0; e.x = e.ax; e.z = e.az; e.face = angTo(e, G.p); const mad = isMad(e);
+      if (mad && !e.ring) { e.ring = true; thornRing(e, G); }
+      if (e.state === 'petals') {   // a spiral of petals
+        e.st = (e.st || 0) - dt; e.sa = (e.sa || 0) + dt * (mad ? 3.2 : 2.6); e.bloom = 1;
+        if (e.st <= 0) { e.st = mad ? 0.07 : 0.09; for (let k = 0; k < (mad ? 3 : 2); k++) G.shoot(e.x, e.z, e.sa + k * Math.PI * 2 / (mad ? 3 : 2), 3.1, PETAL); }
+        if (e.t <= 0) state(e, 'rest', 0.9);
+        return;
+      }
+      if (e.state === 'thorns') {   // thorny vines burst up along lines to Rae
+        e.bloom = 0.5;
+        if (!e.n) { e.n = 1; const a = angTo(e, G.p); for (const o of mad ? [-0.5, 0, 0.5] : [0]) thornLine(e, G, a + o); }
+        if (e.t <= 0) state(e, 'rest', 0.7);
+        return;
+      }
+      if (e.state === 'pollen') {   // clouds of pollen: they hang about and sting
+        e.bloom = 0.8;
+        if (!e.n) { e.n = 1; for (let i = 0; i < (mad ? 4 : 3); i++) { const a = Math.random() * 6, d = i ? 1 + Math.random() * 2 : 0; G.later(i * 0.3, () => { if (!e.dead) pollen(G, G.p.x + Math.sin(a) * d, G.p.z + Math.cos(a) * d); }); } G.fx.puff(e.x, 2, e.z, 20, [0xfff27a, 0xffe14d], 3, 0.1); }
+        if (e.t <= 0) state(e, 'rest', 0.8);
+        return;
+      }
+      if (e.state === 'buds') {   // little rosebuds hop out of the pot
+        e.bloom = 0.3;
+        if (!e.n) { e.n = 1; if (G.enemies.length < 9) for (let k = 0; k < (mad ? 3 : 2); k++) { const a = Math.random() * 6; G.spawn('bud', e.x + Math.sin(a) * 1.4, e.z + Math.cos(a) * 1.4, { quick: true }); } }
+        if (e.t <= 0) state(e, 'rest', 0.8);
+        return;
+      }
+      e.bloom = 0;
+      if (e.t <= 0) { const r = Math.random(); state(e, r < 0.35 ? 'petals' : r < 0.65 ? 'thorns' : r < 0.85 ? 'pollen' : 'buds', r < 0.35 ? 3 : 1.2); }
+    } },
+  // Rosita's little rosebuds: hop over and pop into petals
+  bud: { name: 'Rosebud', ch: 3, hp: 5, r: 0.28, speed: 2.4, cost: 99, floor: 99,
+    build(g, r, e) {
+      const s = add(g, new THREE.CylinderGeometry(r * 0.12, r * 0.15, r * 0.9, 6), M(0x5fae4f), 0, r * 0.45, 0);
+      e.bud = add(g, sphere(r * 0.62), M(0xe8203a, { roughness: 0.5 }), 0, r * 1.15, 0); e.bud.scale.set(1, 1.25, 1);
+      for (let i = 0; i < 3; i++) { const l = add(g, new THREE.ConeGeometry(r * 0.25, r * 0.55, 4), M(0x5fae4f), Math.sin(i * 2.1) * r * 0.4, r * 0.85, Math.cos(i * 2.1) * r * 0.4); l.rotation.set(Math.cos(i * 2.1) * 0.9, 0, -Math.sin(i * 2.1) * 0.9); }
+      void s; return look(r * 1.8);
+    },
+    ai(e, dt, G) { go(e, angTo(e, G.p), e.speed); e.hop = 9; e.bud.scale.setScalar(1 + Math.max(0, e.age - 3) * 0.12); if (e.age > 4.5 || dist(e, G.p) < 0.9) G.damage(e, 999, { silent: true }); },
+    death(e, G) { ringShot(e, G, 8, 3, Math.random() * 6, PETAL); G.fx.puff(e.x, 0.4, e.z, 10, [0xe8203a, 0xff7a8a], 3, 0.08); } },
 };
 // a present: thrown at Rae, it sits and wobbles, then bursts into baubles (or out hops a frog)
 function present(e, G) {
@@ -1028,7 +1290,7 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
-export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky'];
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky', 'aurora', 'speshul', 'cornelius', 'rosita'];
 // paint a frog's skin (and its helpers' skins) before it is needed
 export function prepEnemy(type) { const T = TYPES[type]; if (T.skin || T.model) prepSkin(T.skin, T.model); for (const a of [...(T.adds || []), ...(T.partner ? [T.partner] : [])]) prepEnemy(a); }
 
@@ -1114,4 +1376,150 @@ export function makeEnemy(type, x, z, floorNum) {
   e.mats = []; e.mesh.traverse(o => { if (o.isMesh) e.mats.push(o.material); });
   e.mesh.position.set(x, 0, z);
   return e;
+}
+
+// ---- the jungle
+const BANANA = { color: 0xffe14d, r: 0.2, shape: 'banana' };
+const PETAL = { color: 0xff3d5e, r: 0.18, shape: 'petal' };
+// a monkey: the rigged monkey model in one of its colours (APE in js/frogs.js), a bit taller than 2r for its tail
+function ape(g, e, r, colour) {
+  const b = new BossFrog('monkey', 2.3 * r, colour);
+  g.add(b.group); e.anim = b;
+  return look(2 * r);
+}
+function bongos(g, r) {
+  const wood = M(0x9a6438), skin = M(0xfff1d6, { roughness: 0.9 });
+  for (const sx of [-1, 1]) {
+    const d = add(g, new THREE.CylinderGeometry(r * 0.26, r * 0.2, r * 0.55, 12), wood, sx * r * 0.3, r * 0.28, r * 0.95);
+    add(g, new THREE.CylinderGeometry(r * 0.27, r * 0.27, r * 0.03, 12), skin, sx * r * 0.3, r * 0.56, r * 0.95); void d;
+  }
+}
+// a hibiscus flower tucked behind Aurora's ear (head bone units)
+function hibiscus(head, color) {
+  const f = new THREE.Group(); f.position.set(0.25, 0.31, 0.06); f.rotation.set(0.5, 0, -0.6); head.add(f);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = add(f, sphere(0.06), M(color)); p.scale.set(1, 0.35, 0.7); p.position.set(Math.sin(a) * 0.055, 0, Math.cos(a) * 0.055); p.rotation.y = a; }
+  add(f, sphere(0.022), M(0xffd23f), 0, 0.02, 0);
+}
+// Speshul's propeller beanie: returns the propeller, to spin
+function beanie(head) {
+  const g = new THREE.Group(); g.position.set(0, 0.36, 0.07); g.rotation.x = 0.35; head.add(g);
+  const cols = [0xff4b4b, 0xffe14d, 0x3fa7ff, 0x5fd35a];
+  for (let i = 0; i < 4; i++) add(g, new THREE.SphereGeometry(0.17, 12, 6, i * Math.PI / 2, Math.PI / 2, 0, Math.PI / 2), M(cols[i]));
+  add(g, new THREE.TorusGeometry(0.17, 0.02, 6, 20).rotateX(Math.PI / 2), M(0x3fa7ff));
+  add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6), M(0xffd23f), 0, 0.2, 0);
+  const prop = new THREE.Group(); prop.position.y = 0.25; g.add(prop);
+  for (const sx of [-1, 1]) { const b = add(prop, new THREE.BoxGeometry(0.16, 0.01, 0.05), M(sx > 0 ? 0xff4b4b : 0x5fd35a), sx * 0.08, 0, 0); b.rotation.x = sx * 0.3; }
+  return prop;
+}
+// Cornelius's monocle, on its chain (head bone units: his right eye), and his bow tie
+function monocle(head) {
+  const gold = M(0xffd23f, { metalness: 0.6, roughness: 0.3 });
+  add(head, new THREE.TorusGeometry(0.065, 0.012, 8, 24), gold, -0.095, 0.25, 0.31);
+  const glass = add(head, new THREE.CircleGeometry(0.06, 20), M(0xe8f6ff, { transparent: true, opacity: 0.35, roughness: 0.05 }), -0.095, 0.25, 0.312); glass.castShadow = false;
+  const pts = [new THREE.Vector3(-0.15, 0.22, 0.3), new THREE.Vector3(-0.2, 0.1, 0.28), new THREE.Vector3(-0.17, -0.02, 0.27)];
+  add(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.006, 4), gold);
+}
+// a coconut, lobbed: it cracks open where it lands into a ring of n shots
+function coconut(e, G, tx, tz, n) {
+  tx = clamp(tx, -G.W / 2 + 0.5, G.W / 2 - 0.5); tz = clamp(tz, -G.H / 2 + 0.5, G.H / 2 - 0.5);
+  const c = new THREE.Group(); add(c, new THREE.SphereGeometry(0.2, 10, 8), M(0x6b4a2b, { roughness: 1 })); add(c, new THREE.SphereGeometry(0.06, 6, 4), M(0x3a2414), 0, 0.12, 0.13);
+  lob(G, e.x, e.z, tx, tz, 0.9, c, (x, z) => {
+    G.fx.puff(x, 0.3, z, 12, [0xffffff, 0x6b4a2b], 3, 0.08); G.fx.sfx.pop();
+    const off = Math.random() * 6; for (let i = 0; i < n; i++) G.shoot(x, z, off + i / n * Math.PI * 2, 3, { color: 0xfff6e8, r: 0.14 });
+    if (dist(G.p, { x, z }) < 0.6) G.hurt(1);
+  }, 2.2);
+}
+// a big spiky durian: lands with a thump and bursts
+function durian(e, G, tx, tz) {
+  tx = clamp(tx, -G.W / 2 + 0.6, G.W / 2 - 0.6); tz = clamp(tz, -G.H / 2 + 0.6, G.H / 2 - 0.6);
+  const d = new THREE.Group(), green = M(0x9fc34a, { roughness: 0.8, flatShading: true });
+  add(d, new THREE.IcosahedronGeometry(0.36, 1), green);
+  const ico = new THREE.IcosahedronGeometry(0.36, 0), v = ico.attributes.position;
+  for (let i = 0; i < v.count; i += 3) { const n = new THREE.Vector3(v.getX(i), v.getY(i), v.getZ(i)).normalize(), c = add(d, new THREE.ConeGeometry(0.06, 0.16, 5), M(0x7f9a35)); c.position.copy(n.clone().multiplyScalar(0.38)); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); }
+  lob(G, e.x, e.z, tx, tz, 1.1, d, (x, z) => {
+    G.fx.puff(x, 0.3, z, 18, [0x9fc34a, 0xfff1a8], 4, 0.1); G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.35); G.fx.ring(x, z, 1.6, 0xfff1a8);
+    const off = Math.random() * 6; for (let i = 0; i < 10; i++) G.shoot(x, z, off + i / 10 * Math.PI * 2, 3.2, { color: 0xd9e07a, r: 0.16 });
+    G.later(0.35, () => { for (let i = 0; i < 8; i++) G.shoot(x, z, off + (i + 0.5) / 8 * Math.PI * 2, 2.2, { color: 0xfff1a8, r: 0.14 }); });
+    if (dist(G.p, { x, z }) < 0.85) G.hurt(1);
+  }, 3);
+}
+// a banana peel, thrown down: step on it and Rae skids off the way she was going (it's gone after a while)
+function peel(e, G, tx, tz) {
+  tx = clamp(tx, -G.W / 2 + 0.5, G.W / 2 - 0.5); tz = clamp(tz, -G.H / 2 + 0.5, G.H / 2 - 0.5);
+  const mk = () => { const m = new THREE.Group(), y = M(0xffe14d, { roughness: 0.6 }); for (let i = 0; i < 3; i++) { const l = add(m, new THREE.SphereGeometry(0.12, 8, 6), y, Math.sin(i * 2.1) * 0.1, 0.03, Math.cos(i * 2.1) * 0.1); l.scale.set(0.6, 0.25, 1.4); l.rotation.y = i * 2.1; } add(m, new THREE.SphereGeometry(0.05, 6, 4), M(0x6b4a2b), 0, 0.06, 0); return m; };
+  lob(G, e.x, e.z, tx, tz, 0.7, mk(), (x, z) => {
+    const m = mk(); m.position.set(x, 0, z); m.rotation.y = Math.random() * 6; let t = 0;
+    G.prop(m, dt => {
+      t += dt; if (t > 8 || e.dead) return false;
+      const p = G.p;
+      if (t > 0.3 && dist(p, { x, z }) < 0.42 + p.r * 0.4) {   // whoops!
+        const sp = Math.hypot(p.vx, p.vz), a = sp > 0.5 ? Math.atan2(p.vx, p.vz) : Math.atan2(p.x - x, p.z - z) || Math.random() * 6;
+        p.kx = Math.sin(a) * 11; p.kz = Math.cos(a) * 11;
+        G.fx.puff(x, 0.2, z, 8, [0xffe14d, 0xffffff], 2.5, 0.07); G.fx.sfx.squeak ? G.fx.sfx.squeak() : G.fx.sfx.pop();
+        if (!G.hintT || G.hintT <= 0) { G.hintT = 1; G.hud.banner('Whoops!', 'Banana peel', 0.9, false, 'banana'); }
+        return false;
+      }
+    });
+  }, 1.6);
+}
+// Rosita: the rose model in a big terracotta pot. e.anim sways her about and opens her up (e.bloom 0..1).
+function rose(g, e, r) {
+  const Mo = frogModel('rosita'), potH = 0.62 * r, H = 2.1 * r, k = H / Mo.height;
+  const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector2(0.5 * r + 0.16 * r * t, t * potH)); }
+  const terracotta = M(0xd9774a, { roughness: 0.9 });
+  add(g, new THREE.LatheGeometry(pts, 24), terracotta);
+  add(g, new THREE.TorusGeometry(0.68 * r, 0.07 * r, 8, 28).rotateX(Math.PI / 2), M(0xe0875a, { roughness: 0.9 }), 0, potH, 0);
+  add(g, new THREE.CircleGeometry(0.64 * r, 24).rotateX(-Math.PI / 2), M(0x5a3a22, { roughness: 1 }), 0, potH - 0.04 * r, 0);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3, h = add(g, new THREE.SphereGeometry(0.07 * r, 8, 6), M(0xff8fb8)); h.scale.set(1, 0.6, 1); h.position.set(Math.sin(a) * 0.6 * r, potH * 0.5, Math.cos(a) * 0.6 * r); }   // little hearts painted on the pot
+  const sway = new THREE.Group(); sway.position.y = potH - 0.15 * r; g.add(sway);
+  const mesh = new THREE.Mesh(Mo.geo, new THREE.MeshStandardMaterial({ map: Mo.map, normalMap: Mo.normalMap, roughness: 0.65, metalness: 0 }));
+  mesh.scale.setScalar(k); mesh.castShadow = true; sway.add(mesh);
+  let t = Math.random() * 5, open = 0;
+  e.anim = { group: sway, update(dt, e) {
+    t += dt; open += ((e.bloom || 0) - open) * Math.min(1, dt * 5);
+    sway.rotation.z = Math.sin(t * 1.3) * 0.07 + Math.sin(t * 9) * 0.04 * open; sway.rotation.x = Math.sin(t * 0.9) * 0.05;
+    mesh.scale.set(k * (1 + 0.08 * open), k * (1 + Math.sin(t * 2.2) * 0.02 - 0.03 * open), k * (1 + 0.08 * open));
+  } };
+  return look(potH + H * 0.85);
+}
+// thorny vines: they burst up out of the ground one after another along a line from Rosita
+function thornLine(e, G, a) {
+  for (let i = 0; i < 14; i++) {
+    const d = e.r + 0.6 + i * 0.55, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
+    if (Math.abs(x) > G.W / 2 - 0.2 || Math.abs(z) > G.H / 2 - 0.2) break;
+    G.later(i * 0.06, () => { if (!e.dead) spike(G, x, z); });
+  }
+}
+function spike(G, x, z) {
+  const g = new THREE.Group(), warn = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3f6a2a, transparent: true, opacity: 0, depthWrite: false }));
+  warn.position.set(x, 0.025, z); g.add(warn);
+  const th = new THREE.Group(); th.position.set(x, 0, z); g.add(th);
+  for (let i = 0; i < 3; i++) { const c = add(th, new THREE.ConeGeometry(0.09, 0.6, 5), M(i ? 0x5f8f3a : 0x7a5a2a), (i - 1) * 0.13, 0.3, (i % 2) * 0.1); c.rotation.z = (i - 1) * 0.3; }
+  th.scale.set(1, 0.01, 1);
+  let t = 0; const arm = 0.55;
+  G.prop(g, dt => {
+    t += dt; warn.material.opacity = t < arm ? 0.25 + 0.2 * Math.sin(t * 30) : 0.35;
+    if (t > arm) { const k = Math.min(1, (t - arm) / 0.08); th.scale.set(1, k * (t > arm + 0.6 ? Math.max(0.01, 1 - (t - arm - 0.6) / 0.25) : 1), 1); if (t < arm + 0.6 && dist(G.p, { x, z }) < 0.3 + G.p.r * 0.6) G.hurt(1); }
+    return t < arm + 0.85;
+  });
+}
+// a cloud of pollen that hangs about and stings
+function pollen(G, x, z) {
+  x = clamp(x, -G.W / 2 + 0.6, G.W / 2 - 0.6); z = clamp(z, -G.H / 2 + 0.6, G.H / 2 - 0.6);
+  puddle(G, x, z, 0.85, 4.5, 0xffe14d, 0.8);
+  let t = 0; G.prop(null, dt => { t += dt; if (Math.random() < dt * 8) G.fx.puff(x + (Math.random() - 0.5) * 1.4, 0.3 + Math.random() * 0.6, z + (Math.random() - 0.5) * 1.4, 1, [0xfff27a, 0xffe14d], 0.6, 0.06); return t < 4.3; });
+}
+// once Rosita's cross: a ring of thorns round her pot. Too close and it hurts (and pushes Rae back)
+function thornRing(e, G) {
+  const g = new THREE.Group(), R = e.r + 0.45;
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, c = add(g, new THREE.ConeGeometry(0.08, 0.5, 5), M(i % 2 ? 0x5f8f3a : 0x7a5a2a), Math.sin(a) * R, 0.2, Math.cos(a) * R); c.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); }
+  g.position.set(e.x, 0, e.z); g.scale.set(1, 0.01, 1);
+  let t = 0;
+  G.prop(g, dt => {
+    if (e.dead) return false;
+    t += dt; g.scale.set(1, Math.min(1, t / 0.4), 1);
+    const p = G.p, d = dist(p, e);
+    if (d < R + p.r * 0.5 && d > 1e-3) { G.hurt(1); const k = (R + p.r * 0.5) / d; p.x = e.x + (p.x - e.x) * k; p.z = e.z + (p.z - e.z) * k; }
+  });
+  G.fx.sfx.pop(); G.hud.banner('Thorns!', 'Rosita\'s cross. Keep your distance', 1.6, false, 'thorns');
 }

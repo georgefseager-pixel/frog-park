@@ -34,7 +34,9 @@ function bulletShapes() {
   const h = new THREE.ExtrudeGeometry(heart, { depth: 0.5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 8 });
   h.translate(0, 0, -0.25); h.rotateX(-Math.PI / 2); h.rotateY(Math.PI);   // lying flat, pointing the way it flies
   const bean = new THREE.SphereGeometry(1, 10, 8); bean.scale(0.75, 0.55, 1);
-  return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2) };
+  const banana = new THREE.TorusGeometry(0.8, 0.26, 6, 12, 2.3); banana.rotateX(Math.PI / 2); banana.translate(0, 0, -0.5);   // a curved banana, lying flat
+  const petal = new THREE.SphereGeometry(1, 10, 6); petal.scale(0.8, 0.22, 1.1);
+  return { ball: new THREE.SphereGeometry(1, 12, 8), heart: h, paper: new THREE.BoxGeometry(1.5, 0.12, 1.1), bean, cube: new THREE.BoxGeometry(1.2, 1.2, 1.2), banana, petal };
 }
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
 // what a tile of ice looks like broken through (dark water with white chunks of ice round the edge).
@@ -271,13 +273,14 @@ export class Game {
     this.floor.boss.boss = this.forceBoss || fresh[(Math.random() * fresh.length) | 0];
     this.metBosses.push(this.floor.boss.boss); this.floor.boss.icon = TYPES[this.floor.boss.boss].icon;
     prepEnemy(this.floor.boss.boss);
+    if (ch === 3) for (const t in TYPES) if (TYPES[t].ch === 3 && TYPES[t].model === 'monkey') prepEnemy(t);   // the monkeys: rig and tint them now, not mid-fight
     for (const r of this.floor.rooms.values()) if (r.type === 'item') { const it = this.draw(); if (it) r.pedestals.push({ x: 0, z: 0, item: it }); }
     let room = this.floor.start;
     if (jumpTo) room = [...this.floor.rooms.values()].find(r => r.type === jumpTo) || room;
     this.enterRoom(room, null);
     if (shore) this.arrive();
     if (this.floorNum > 1 && chapterOf(this.floorNum) !== chapterOf(this.floorNum - 1)) this.hud.banner('Chapter ' + ch, CHAPTERS[ch - 1].name, 2.6, true, 'sparkle');
-    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : 'lily');
+    this.hud.banner('Floor ' + this.floorNum, this.built.theme.name, 2, false, this.built.theme.ice ? 'snowflake' : this.built.theme.jungle ? 'palm' : 'lily');
   }
 
   enterRoom(room, dir) {
@@ -356,7 +359,7 @@ export class Game {
 
   // from: where it flies out of (a chest), in a little hop
   addThing(kind, data, from) {
-    const m = kind === 'coin' ? makeCoin() : kind === 'ware' ? this.makeWare(data) : kind === 'dice' ? makeDie() : kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : kind === 'carrot' ? makeCarrot() : kind === 'key' ? makeKey() : kind === 'chest' ? makeChest() : makeTrapdoor();
+    const m = kind === 'coin' ? makeCoin() : kind === 'ware' ? this.makeWare(data) : kind === 'dice' ? makeDie() : kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart(data.rose) : kind === 'carrot' ? makeCarrot() : kind === 'key' ? makeKey() : kind === 'chest' ? makeChest() : makeTrapdoor();
     m.position.x = data.x; m.position.z = data.z; this.actors.add(m);
     if (kind === 'chest' && data.opened) { m.userData.lid.rotation.x = -1.9; m.userData.glow.visible = false; }
     const t = { kind, data, m, t: Math.random() * 6 };
@@ -499,7 +502,7 @@ export class Game {
     const m = new THREE.Mesh(geos[shape], mats.get(mk));
     m.scale.setScalar(r); m.position.set(x, 0.4, z); m.rotation.y = ang; m.castShadow = shape !== 'ball'; this.actors.add(m);
     const sp = speed + 0.3 * (this.floorNum - 1);
-    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: this.floorNum >= 3 ? 2 : 1, sp, age: 0, pop: o.pop, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' };
+    const b = { x, z, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, r, life: o.life ?? 7, m, dmg: this.floorNum >= 3 ? 2 : 1, sp, age: 0, pop: o.pop, turn: o.turn || 0, accel: o.accel || 0, home: o.home || 0, bounce: o.bounce || 0, stopAt: o.stopAt, wait: o.wait ?? 0.5, go: o.go ?? 1.4, spin: shape === 'cube' || shape === 'bean' || shape === 'banana' };
     this.bullets.push(b);
     return b;
   }
@@ -728,6 +731,7 @@ export class Game {
     if (!e.boss && !e.harmless && Math.random() < 0.035 * (S.sack ? 3 : 1) * (this.trinket === 'goldcarrot' ? 2 : 1)) this.dropCarrot(e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.012 + S.luck * 0.04) this.drop('key', e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.07 * (S.piggy ? 2 : 1)) this.drop('coin', e.x, e.z);
+    if (S.rosegarden && !e.boss && !e.harmless && Math.random() < 0.1) { const d = { ...this.dry(e.x, e.z), kind: 'heart', rose: true }; this.room.pickups.push(d); this.addThing('heart', d); }   // Rose Garden
     if (S.glitter) { const n = (e.boss ? 10 : 4) * (S.syn.party ? 2 : 1); for (let i = 0; i < n; i++) this.shot(e.x, e.z, Math.random() * 6.28, 5 + Math.random() * 2, { dmg: S.dmg * 0.5, kind: 'glitter', life: 1.8, home: true }); }
     if (this.bosses && this.bosses.includes(e)) {   // one of a pair down: the other carries on, cross
       const left = this.bosses.find(b => !b.dead);
@@ -1029,6 +1033,9 @@ export class Game {
     this.steamCd -= dt; this.clock += dt; this.hintT = (this.hintT || 0) - dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
+    if (this.built && this.built.group.userData.flies) for (const f of this.built.group.userData.flies) {   // fireflies drift and blink
+      const t = this.clock * f.s + f.p; f.m.position.set(f.x + Math.sin(t) * 0.5, f.y + Math.sin(t * 1.7) * 0.15, f.z + Math.cos(t * 0.8) * 0.5); f.m.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.3));
+    }
     if (this.raft) { const m = this.raft.m; m.position.y = SEA_Y + 0.12 + Math.sin(this.clock * 2.2) * 0.03; m.rotation.z = Math.sin(this.clock * 1.7) * 0.03; if (this.built.group.userData.sea) this.built.group.userData.sea.offset.y += dt * 0.02; }
     if (this.arrival) { this.placeArrival(dt); this.syncPlayer(dt); fx.update(dt); this.hud.hearts(this.p.hp, this.S.maxHp); return; }
     if (this.ship && this.ship.sailing) { this.sailAway(dt); this.updateShip(dt); this.syncPlayer(dt); fx.update(dt); return; }
@@ -1204,6 +1211,45 @@ export class Game {
     const { S, p, fx } = this;
     const live = this.enemies.filter(e => !e.dead && e.spawnT <= 0 && !e.hidden);
     const nearest = (x, z, max = 99) => { let b = null, bd = max; for (const e of live) { const d = Math.hypot(e.x - x, e.z - z) - e.r; if (d < bd) { bd = d; b = e; } } return b; };
+    // Coconut Shy: a coconut lobbed at the nearest frog every few seconds; it lands with a bonk
+    if (S.coconut) {
+      this.cocoT = (this.cocoT ?? 1.5) - dt;
+      const e = this.cocoT <= 0 && nearest(p.x, p.z, 7);
+      if (e) {
+        this.cocoT = 2.6;
+        const tx = e.x + (e.mvx || 0) * 0.3, tz = e.z + (e.mvz || 0) * 0.3, x0 = p.x, z0 = p.z, c = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), mat(0x6b4a2b, { roughness: 1 }));
+        let k = 0; fx.sfx.whoosh();
+        this.prop(c, dt => {
+          k += dt / 0.6; const q = Math.min(1, k);
+          c.position.set(x0 + (tx - x0) * q, 0.6 + Math.sin(Math.PI * q) * 1.8, z0 + (tz - z0) * q); c.rotation.x += dt * 9;
+          if (q < 1) return true;
+          this.aoe(tx, tz, 1.1, S.dmg * 2.2, 0xfff6e8); fx.puff(tx, 0.3, tz, 12, [0xffffff, 0x6b4a2b], 3, 0.08); fx.sfx.pop();
+          return false;
+        });
+      }
+    }
+    // Banana Peels: dropped as she runs; a frog that steps on one skids off and falls over
+    if (S.peel) {
+      this.peels = this.peels || [];
+      this.peelT = (this.peelT ?? 2) - dt;
+      if (this.peelT <= 0 && p.moveSpeed > 1 && live.length) {
+        this.peelT = 2.2;
+        const m = new THREE.Group(), y = mat(0xffe14d);
+        for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), y); l.scale.set(0.6, 0.25, 1.4); l.position.set(Math.sin(i * 2.1) * 0.08, 0.03, Math.cos(i * 2.1) * 0.08); l.rotation.y = i * 2.1; m.add(l); }
+        m.position.set(p.x, 0, p.z); m.rotation.y = Math.random() * 6;
+        const P = { x: p.x, z: p.z, t: 0 }; this.peels.push(P);
+        this.prop(m, dt => {
+          P.t += dt; if (P.t > 9 || P.used) { this.peels.splice(this.peels.indexOf(P), 1); return false; }
+          for (const e of this.enemies) {
+            if (e.dead || e.flying || e.air || e.hidden || Math.hypot(e.x - P.x, e.z - P.z) > e.r * 0.7 + 0.25) continue;
+            P.used = true; const a = Math.atan2(e.mvx || Math.random() - 0.5, e.mvz || Math.random() - 0.5);
+            if (!e.boss && !e.T.heavy) { e.kx = Math.sin(a) * 10; e.kz = Math.cos(a) * 10; e.slowT = 1.2; }
+            this.damage(e, S.dmg * (e.boss ? 1 : 1.6), {}); fx.puff(P.x, 0.2, P.z, 8, [0xffe14d, 0xffffff], 2.5, 0.07); fx.sfx.squeak();
+            break;
+          }
+        });
+      }
+    }
     // Kite: flies along behind Rae; its string cuts frogs
     if (this.kiteM && S.kite) {
       const K = this.kite || (this.kite = { x: p.x, z: p.z + 2 });
@@ -1566,7 +1612,7 @@ export class Game {
         if (d < 0.4 + p.r && t.armed) { this.actors.remove(t.m); this.things.splice(i, 1); this.reroll(); }
       } else if (t.kind === 'heart') {
         t.m.position.y = 0.4 + Math.sin(t.t * 4) * 0.05;
-        if (d < 0.4 + p.r && this.heal(2)) { t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1); }
+        if (d < 0.4 + p.r && this.heal(t.data.rose ? 1 : 2)) { t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1); }
       } else {
         t.m.userData.spr.position.y = 1 + Math.sin(t.t * 3) * 0.1;
         if (d < reach && t.armed) { this.leave('down'); return; }

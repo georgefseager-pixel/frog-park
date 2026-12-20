@@ -53,6 +53,10 @@ export const ITEMS = [
   { id: 'ginger', boss: 'peppermint', name: 'Gingerbread Rae', desc: 'An extra life: run out of stuffing and you come back as a biscuit, with full hearts.', apply: S => { S.ginger = true; } },
   { id: 'sack', boss: 'moss', name: 'Goblin Sack', desc: 'Greedy! Three times the carrots, and every carrot you grab this run makes your sword stronger.', apply: S => { S.sack = true; } },
   { id: 'frost', boss: 'snow', name: 'Frost Bite', desc: 'An icy chill round you slowly freezes frogs solid. Frozen frogs shatter in one hit.', apply: S => { S.frost = true; } },
+  { id: 'coconut', boss: 'aurora', name: 'Coconut Shy', desc: 'Every few seconds you lob a coconut at the nearest frog. Bonk!', apply: S => { S.coconut = true; } },
+  { id: 'banana', boss: 'speshul', name: 'Banana Peels', desc: 'You drop banana peels as you run. Frogs that step on one skid, fall over and get hurt.', apply: S => { S.peel = true; } },
+  { id: 'monocle', boss: 'cornelius', name: 'Monocle', desc: 'You spot every weak point: far more critical hits, and they hit harder.', apply: S => { S.crit += 0.15; S.critMult += 0.75; } },
+  { id: 'thorns', boss: 'rosita', name: 'Rose Garden', desc: 'Frogs you beat sometimes leave a rose behind. Pick it up for half a heart.', apply: S => { S.rosegarden = true; } },
   { id: 'puppy', boss: 'mucky', name: 'Good Boy', desc: 'A puppy in a bobble hat joins you. He runs off, grabs frogs and shakes them about.', apply: S => { S.puppy = true; } },
 
   // Toys from the Toy Workshop on Rae's ship: they turn up in runs once she has had them made (shop: the price in carrots).

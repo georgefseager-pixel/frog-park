@@ -221,7 +221,7 @@ every file a new address so phones don't keep using old copies (the version show
   cross them, but frogs swim through and shots fly over, so there's nowhere to hide. Pond Lurkers live in
   them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
 - The game comes in chapters of three floors. **Chapter 1** (floors 1–3) is the pond. **Chapter 2,
-  The Frozen Pond** (floors 4 on), is snowy, with fairy lights round the walls. Ponds are frozen: ice is
+  The Frozen Pond** (floors 4–6), is snowy, with fairy lights round the walls. Ponds are frozen: ice is
   slippy (Rae slides), and it cracks under her: fast if she stands still (about a second and a half),
   slowly if she keeps moving, and cracks heal when no one's on them. The cracks (js/ice.js) are painted over
   the whole pond and clipped to its outline, so they never run onto the snow. Ice about to go creaks and
@@ -235,7 +235,20 @@ every file a new address so phones don't keep using old copies (the version show
   **Mucky & Crusty**, a pair of dogs in fluffy hats fought together with one health bar (they pincer,
   tug a rope between them, Mucky digs and throws mud, Crusty fetches and barks; when one goes down the
   other howls and gets angry).
-- 34 items, plus 15 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+- **Chapter 3, The Jungle** (floors 7 on): Jungle Clearing, The Banana Grove and The Jungle at Night (with
+  fireflies). Palms and ferns along the walls, vines over the hedges, hibiscus and big leaves on the grass.
+  The enemies are monkeys, one rigged Meshy model (`models/monkey.glb`) tinted a different colour for each:
+  Cheeky Monkey (the filler), Banana Monkey (boomerang bananas), Coconut Monkey (lobs coconuts that crack
+  into a ring of shots), Vine Swinger (swings in and lands with a ring), Baby Monkeys (three at a time), and
+  from floor 8 Bongo Monkey (drums out rings), Sneaky Monkey (steals a coin, or a key, and runs: catch it to
+  get it back) and Big Ape (beats its chest, then charges). Four bosses: **Aurora**, a dark brown monkey with
+  a hibiscus (swings across the room on vines, coconuts, boomerang bananas, drums when angry); **Speshul**,
+  the same monkey in bright green with a propeller beanie (banana peels to slip on, cartwheels, copies
+  Rae's moves, tantrums that bring baby monkeys); **Cornelius**, an orange orangutan with a monocle and bow
+  tie (lifts and slams, sweeping arm, throws durians, leaps); and **Rosita**, the rose in a pot, who never
+  moves (petal spirals, lines of thorns bursting out of the ground, pollen clouds, rosebuds that walk over
+  and pop, and a ring of thorns when angry).
+- 34 items, plus 19 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 - **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
   boss's item: from then on it can turn up in this run and every run after. Friggle: Office Tie (every hit
@@ -247,7 +260,10 @@ every file a new address so phones don't keep using old copies (the version show
   ponds, blow bubbles). Fig: Rainbow Road (frogs that touch your rainbow walk backwards). Glitter: Glitter Bomb
   (frogs burst into homing glitter). Peppermint: Gingerbread Rae (an extra life). Moss: Goblin Sack (more
   carrots, and each one makes the sword stronger). Snow: Frost Bite (frogs near you freeze solid and shatter).
-  Mucky & Crusty: Good Boy (a puppy that grabs frogs and shakes them).
+  Mucky & Crusty: Good Boy (a puppy that grabs frogs and shakes them). Aurora: Coconut Shy (a coconut lobbed
+  at the nearest frog every few seconds). Speshul: Banana Peels (dropped as you run; frogs skid and fall).
+  Cornelius: Monocle (more, and harder, critical hits). Rosita: Rose Garden (frogs sometimes leave a rose:
+  half a heart).
 - **Carrots** are money kept between runs (nothing to spend them on yet): now and then a frog drops one,
   and bosses drop a handful. The count is under the map, and on the title screen with the boss items found.
   Carrots and unlocks are saved on the phone (`sword/js/save.js`).
@@ -259,7 +275,7 @@ every file a new address so phones don't keep using old copies (the version show
   chests stay open. The icons for these are on a new sheet (`pickups`), with spares for later.
 
 - **Rabbit rooms.** Now and then (about one floor in five) there's a room with a pink door and a rabbit
-  stuck in a cage in the middle. Touch the cage and the doors slam: three waves of frogs (four in chapter 2),
+  stuck in a cage in the middle. Touch the cage and the doors slam: three waves of frogs (four from chapter 2 on),
   the last one tougher. Beat them and the cage flies off and the rabbit floats home on balloons. Rescued
   rabbits are saved on the phone with their name, look and coat (`sword/js/save.js`). There are two rabbit
   models (`models/bunny.glb`, a bunny with upright ears, and `models/lop.glb`, a lop-eared one), made plain
@@ -305,7 +321,8 @@ every file a new address so phones don't keep using old copies (the version show
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
-`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
+`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`; chapter 3: `aurora`, `speshul`,
+`cornelius`, `rosita`, with `&floor=7`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
 `&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
 `&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale).
