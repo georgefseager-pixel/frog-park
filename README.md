@@ -262,9 +262,10 @@ every file a new address so phones don't keep using old copies (the version show
   white and recoloured in code (`sword/js/rabbits.js`): only the white fur is tinted, so noses, inner ears and
   eyes keep their colours. Coats: white, cream, brown, grey, black, ginger, lilac, honey.
 - **The ship.** Between runs Rae is on The Carrot, a big carrot-shaped ship out on the pond (`sword/js/ship.js`):
-  a plank deck with a rail, its leafy top for sails at the back, and the ship's wheel. The counter shows carrots
-  and rabbits saved, and the rabbits you've saved (the latest 16) hop about on deck. Walk to the wheel to set
-  sail on a new run; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
+  a plank deck with a rail, its leafy top for sails at the back, and the ship's wheel at the point. Rae has no
+  sword on board. The counter shows carrots and rabbits saved, and the rabbits you've saved (the latest 16) hop
+  about on deck. Walk to the wheel to set sail: the ship speeds off down the pond and out of sight, leaving a
+  wake, and the run begins; when a run ends, "Back to the ship" brings you home. (Things to buy with carrots, and
   jobs for the rabbits, come later.)
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,

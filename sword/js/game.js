@@ -171,7 +171,7 @@ export class Game {
     this.floor = { rooms: new Map([['0,0', room]]), start: room, boss: room };
     this.state = 'play'; this.trans = null;
     this.enterRoom(room, null);
-    const s = this.ship, p = this.p; p.x = 0; p.z = s.wheel.z + 2.6; p.angle = Math.PI; this.snapCam = true;
+    const s = this.ship, p = this.p; p.x = 0; p.z = s.z0 + 2.3; p.angle = 0; this.snapCam = true;
     for (const c of this.carriers) { c.x = p.x; c.z = p.z; }
     this.hud.banner('The Carrot', 'Walk to the wheel to set sail', 2.6, false, 'map');
     loadRabbits().then(() => { if (this.ship === s) this.deckRabbits(); });
@@ -186,14 +186,28 @@ export class Game {
   }
   deckSpot() {
     const s = this.ship;
-    for (let i = 0; i < 30; i++) { const z = s.z0 + 2.4 + Math.random() * (s.z1 - s.z0 - 4.2), w = s.width(z) - 0.5; if (w <= 0) continue; const x = (Math.random() * 2 - 1) * w; if (Math.hypot(x - s.wheel.x, z - s.wheel.z) > 1) return { x, z }; }
+    for (let i = 0; i < 30; i++) { const z = s.z0 + 2.4 + Math.random() * (s.z1 - s.z0 - 5.2), w = s.width(z) - 0.5; if (w <= 0) continue; const x = (Math.random() * 2 - 1) * w; if (Math.hypot(x - s.wheel.x, z - s.wheel.z) > 1) return { x, z }; }
     return { x: 0, z: 0 };
   }
   setSail() {
     if (this.trans) return;
     if (this.ship.sailing) return;
-    this.ship.sailing = true; this.fx.sfx.pickup(); this.hud.banner('Set sail!', 'Off to find the frogs', 1.4, false, 'map');
-    this.later(0.8, () => { this.trans = { t: 0, dir: 'run' }; this.hud.fade(true); this.fx.sfx.door(); });
+    this.ship.sailing = true; this.ship.sailT = 0; this.fx.sfx.pickup(); this.hud.banner('Set sail!', 'Off to find the frogs', 1.6, false, 'map');
+  }
+  // setting sail: the wheel spins, then the ship (Rae and the rabbits on it) speeds off down the pond and
+  // out of sight, leaving a wake; then the run begins
+  sailAway(dt) {
+    const s = this.ship, p = this.p, fx = this.fx; s.sailT += dt;
+    const t = Math.max(0, s.sailT - 0.6), v = Math.min(14, t * t * 7 + t * 2), dz = v * dt;
+    s.off += dz; s.vessel.position.z = s.off; p.z += dz; p.angle = 0; p.moveSpeed = 0;
+    this.carriers[0].x = p.x; this.carriers[0].z = p.z;
+    for (const b of s.bunnies || []) { b.z += dz; b.tz += dz; b.m.position.z = b.z; }
+    s.wg.rotation.z += dt * 9;
+    if (v > 0.5) {   // the wake: foam rings behind and spray off the sides
+      s.wakeT = (s.wakeT || 0) - dt;
+      if (s.wakeT <= 0) { s.wakeT = 0.08; fx.ring((Math.random() - 0.5) * 1.5, s.z0 + s.off - 0.2, 0.7 + Math.random() * 0.5, 0xffffff, 0.6, -0.42); const zz = s.z1 + s.off - 1 - Math.random() * 3; for (const sx of [-1, 1]) fx.puff(sx * (s.width(zz - s.off) + 0.2), -0.2, zz, 3, [0xffffff, 0xdff6ff], 2, 0.08); }
+    }
+    if (s.off > this.H + 4 && !this.trans) { this.trans = { t: 0, dir: 'run' }; this.hud.fade(true); this.fx.sfx.door(); }
   }
   updateShip(dt) {
     const s = this.ship, p = this.p;
@@ -778,9 +792,10 @@ export class Game {
     this.steamCd -= dt; this.clock += dt; this.hintT = (this.hintT || 0) - dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
+    if (this.ship && this.ship.sailing) { this.sailAway(dt); this.updateShip(dt); this.syncPlayer(dt); fx.update(dt); return; }
     this.updatePlayer(dt);
     this.updateIce(dt);
-    for (const c of this.carriers) this.sweep(c);
+    if (!this.ship) for (const c of this.carriers) this.sweep(c);   // no sword on the ship
     this.updateHelpers(dt);
     this.updateEnemies(dt);
     this.updateShots(dt);
@@ -1230,12 +1245,12 @@ export class Game {
       const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink : 0;
       const jx = jit * (Math.random() - 0.5), jz = jit * (Math.random() - 0.5);
       r.group.position.set(c.x + jx, y, c.z + jz); r.group.rotation.y = p.angle + c.angOff;
-      r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: true });
+      r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: !this.ship });
       c.sword.position.set(c.x + jx, c.h + y, c.z + jz); c.sword.rotation.y = p.angle + c.angOff;
     });
     for (const s of rae.spinners || []) s.rotation.y += dt * 25;
     rae.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 === 0 && p.hp > 0 && p.inv < 1.2);
-    for (const c of this.carriers) { c.sword.visible = true; if (c.rae !== rae) c.rae.group.visible = true; }
+    for (const c of this.carriers) { c.sword.visible = !this.ship; if (c.rae !== rae) c.rae.group.visible = true; }
     this.bubble.visible = !!p.shield; this.bubble.position.set(p.x, 0.5 * S.size, p.z); this.bubble.scale.setScalar(S.size);
   }
 }
