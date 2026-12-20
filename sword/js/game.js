@@ -303,6 +303,7 @@ export class Game {
     this.floorNum++;
     const shore = this.floorNum === 1 && !jumpTo ? new URLSearchParams(location.search).get('shore') || ['n', 's', 'w', 'e'][(Math.random() * 4) | 0] : null;   // (?shore=n to choose)   // floor 1: Rae lands on a raft
     const arena = this.floorNum > LAST_FLOOR;   // under the last floor: Jiggle Jaggle's arena
+    this.shape = [this.VW, this.VH];   // (the screen shape this floor is made for: main.js frames it)
     this.floor = generateFloor(this.floorNum, this.VW, this.VH, { rabbit: jumpTo === 'rabbit' || this.wears('whistle'), shop: jumpTo === 'shop', lab: jumpTo === 'lab', anyShop: this.wears('doorbell'), shore, arena });
     if (jumpTo === 'lab') jumpTo = 'shop';   // (?room=lab: start in Willow's Lab)
     if ([...this.floor.rooms.values()].some(r => r.type === 'shop' && !r.lab)) prepSkin('pip');
