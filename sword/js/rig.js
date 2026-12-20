@@ -47,12 +47,13 @@ function surfaceParts(geo, segs) {
 
 // Give every vertex up to four bones to follow, by how close it is to each bone of its own body part
 // and of the parts next to it.
-export function autoSkin(geo, segs, headIndex, HEAD_C, HEAD_R) {
+export function autoSkin(geo, segs, headIndex, HEAD_C, HEAD_R, fixParts) {
   const pos = geo.attributes.position, n = pos.count;
   const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   const p = new THREE.Vector3(), w = new Float32Array(segs.length);
   const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const part = geo.userData.parts = surfaceParts(geo, segs);   // kept: the boss skins paint by body part
+  if (fixParts) fixParts(part, pos);
   const near = { earL: ['earL', 'head'], earR: ['earR', 'head'], head: ['head', 'torso', 'earL', 'earR'], torso: ['torso', 'head', 'armL', 'armR', 'legL', 'legR', 'tail1'], armL: ['armL', 'torso'], armR: ['armR', 'torso'], legL: ['legL', 'torso'], legR: ['legR', 'torso'],
     tail1: ['tail1', 'tail2', 'torso'], tail2: ['tail2', 'tail1'] };
   for (let i = 0; i < n; i++) {
@@ -78,3 +79,68 @@ export function autoSkin(geo, segs, headIndex, HEAD_C, HEAD_R) {
 
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
+
+// Cut a one-piece model apart where two parts touch (cut(partA, partB) says which), then close each
+// opening left behind with a little cap, so the two pieces can move apart without stretching between
+// them or showing a hole. Call after autoSkin (it needs the parts and the skin weights).
+export function separate(geo, cut) {
+  const parts = geo.userData.parts, ix = geo.index.array, pos = geo.attributes.position, n = pos.count;
+  const kept = [], removedTri = [];
+  for (let t = 0; t < ix.length; t += 3) {
+    const tri = [ix[t], ix[t + 1], ix[t + 2]], ps = tri.map(v => parts[v]);
+    let bad = false; for (let a = 0; a < 3 && !bad; a++) for (let b = 0; b < 3; b++) if (ps[a] && ps[b] && cut(ps[a], ps[b])) { bad = true; break; }
+    (bad ? removedTri : kept).push(...tri);
+  }
+  if (!removedTri.length) return 0;
+  // vertices split by UV seams share a position: weld them to find the edges of the openings
+  const key = new Map(), root = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 2e4) + ',' + Math.round(pos.getY(i) * 2e4) + ',' + Math.round(pos.getZ(i) * 2e4); if (!key.has(k)) key.set(k, i); root[i] = key.get(k); }
+  const ekey = (a, b) => root[a] < root[b] ? root[a] + '_' + root[b] : root[b] + '_' + root[a];
+  const uses = new Map();
+  for (let t = 0; t < kept.length; t += 3) for (let k = 0; k < 3; k++) { const e = ekey(kept[t + k], kept[t + (k + 1) % 3]); uses.set(e, (uses.get(e) || 0) + 1); }
+  const touched = new Set(removedTri.map(v => root[v]));
+  // open edges next to the cut, as they run round the kept triangles (a -> b)
+  const next = new Map();
+  for (let t = 0; t < kept.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = kept[t + k], b = kept[t + (k + 1) % 3];
+    if (uses.get(ekey(a, b)) === 1 && touched.has(root[a]) && touched.has(root[b])) next.set(root[b], a);   // the cap runs the other way: b -> a
+  }
+  // walk the loops
+  const loops = [], seen = new Set();
+  for (const start of next.keys()) {
+    if (seen.has(start)) continue;
+    const loop = []; let cur = start, guard = 0;
+    while (!seen.has(cur) && next.has(cur) && guard++ < 2000) { seen.add(cur); const v = next.get(cur); loop.push(v); cur = root[v]; }
+    if (loop.length >= 3 && cur === start) loops.push(loop);
+  }
+  // each cap: copies of its rim's vertices (so it bends with them) and one in the middle, all coloured
+  // from one spot of the texture (the rim's own spots can be far apart on the texture: a cap stretched
+  // between them came out stripy), and a fan of triangles
+  const attrs = geo.attributes, names = Object.keys(attrs);
+  const extra = loops.reduce((s, l) => s + l.length + 1, 0), grown = {};
+  for (const nm of names) { const a = attrs[nm], arr = new a.array.constructor((n + extra) * a.itemSize); arr.set(a.array); grown[nm] = arr; }
+  const caps = [], newParts = [], P = grown.position, N = grown.normal, cc = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), nrm = new THREE.Vector3();
+  let at = n;
+  for (const loop of loops) {
+    const L = loop.length, c = at + L;
+    cc.set(0, 0, 0); for (const r of loop) cc.add(u.set(pos.getX(r), pos.getY(r), pos.getZ(r))); cc.divideScalar(L);
+    nrm.set(0, 0, 0);
+    for (let k = 0; k < L; k++) { const p0 = loop[k], p1 = loop[(k + 1) % L]; u.set(pos.getX(p0), pos.getY(p0), pos.getZ(p0)).sub(cc); v.set(pos.getX(p1), pos.getY(p1), pos.getZ(p1)).sub(cc); nrm.add(u.cross(v)); }
+    nrm.normalize();
+    const copy = (to, from) => { for (const nm of names) { const s2 = attrs[nm].itemSize; for (let k = 0; k < s2; k++) grown[nm][to * s2 + k] = attrs[nm].array[from * s2 + k]; } };
+    loop.forEach((r, k) => { copy(at + k, r); newParts.push(parts[r]); });
+    copy(c, loop[0]); newParts.push(parts[loop[0]]);
+    P[c * 3] = cc.x; P[c * 3 + 1] = cc.y; P[c * 3 + 2] = cc.z;
+    for (let k = 0; k <= L; k++) {
+      const i = at + k;
+      if (grown.uv) { grown.uv[i * 2] = attrs.uv.array[loop[0] * 2]; grown.uv[i * 2 + 1] = attrs.uv.array[loop[0] * 2 + 1]; }
+      if (N) { N[i * 3] = nrm.x; N[i * 3 + 1] = nrm.y; N[i * 3 + 2] = nrm.z; }
+    }
+    for (let k = 0; k < L; k++) caps.push(at + k, at + (k + 1) % L, c);
+    at += L + 1;
+  }
+  for (const nm of names) { const a = attrs[nm]; geo.setAttribute(nm, new THREE.BufferAttribute(grown[nm], a.itemSize, a.normalized)); }
+  parts.push(...newParts);
+  geo.setIndex([...kept, ...caps]);
+  return loops.length;
+}

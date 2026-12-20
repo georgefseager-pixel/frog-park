@@ -216,6 +216,26 @@ every file a new address so phones don't keep using old copies (the version show
   to a stand-in drawn from the game's icons.
 - **Portrait only.** The game is played with the phone upright. A phone turned sideways gets a "Turn your phone
   upright to play" screen until it's turned back.
+- **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
+  sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,
+  graveyard), Pip's shop and Willow's Lab, boss fights and Jiggle Jaggle. Each tune is a recipe (speed, key,
+  chords, instruments, drum groove, a seed). Its melody is written from that the first time it plays, then
+  loops through A, B, A and a quieter part without the tune. Moving between places crossfades. Sounds have
+  some body (filtered noise, a soft room echo) and vary a touch in pitch each time. There's a fanfare when a
+  boss falls and a sad little tune when Rae runs out of stuffing. Music and Sounds can each be turned off on
+  the menu, and music with the note button on the ship. The choice is kept on the phone, and the phone's
+  silent switch mutes the game too.
+- **Polish.** Every room sits in its own little landscape in the chapter's colours: ground, a path out of
+  each door, and bushes and flowers (snow mounds on ice, gravestones in the graveyard). Cards and panels pop
+  in. The menu's save slots slide in and the logo bobs gently. A heart Rae loses shakes, one she gains
+  bounces in, and on her last heart it beats with a soft pink glow round the screen. A new item pops into
+  the item strip. Dust (or snow) puffs from her feet as she runs, a soft streak follows the sword on fast
+  swings, sparkles burst from the doors when a room is cleared, and every button gives a soft tick.
+- **Rae's model.** It was made in one piece with her ear tips resting on her hands, so her ears used to
+  stretch after her arms. Her hands now belong to her arms, and the ears are cut free and capped
+  (`separate` in `sword/js/rig.js`).
+- **Ship zoom and sailing.** Setting sail while zoomed in pulls the camera back to the overhead view, so
+  the Carrot still sails off the screen.
 - **Home Screen app.** "Add to Home Screen" gives a painted Rae icon (`make_art.py appicon`, sizes in
   `sword/ui/app/`, details in `sword/manifest.webmanifest`) and opens full screen. Each publish writes
   `sword/version.json` (`tools/stamp.py`). The game checks it when it opens, when it comes back to the front

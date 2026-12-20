@@ -1,3 +1,4 @@
+import { sfx, unlockAudio } from './audio.js';
 // Juice: puffs, rings, lightning, frogs cut in half, sounds.
 import * as THREE from 'three';
 import { fleshInside } from './frogs.js';
@@ -112,39 +113,8 @@ export function createFx(scene) {
   function kill(m) { root.remove(m); m.traverse(o => { if (o.isMesh) { if (!o.geometry.userData.shared) o.geometry.dispose(); o.material.dispose(); } }); }
   fx.clear = () => { for (const t of temps) kill(t.m); temps.length = 0; for (let i = 0; i < N; i++) { parts[i].life = 0; inst.setMatrixAt(i, m4.makeScale(0, 0, 0)); } inst.instanceMatrix.needsUpdate = true; };
 
-  // ---- sound: tiny synth
-  let ac = null;
-  fx.unlockAudio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { /* no sound */ } };
-  let lastHit = 0;
-  function tone(f0, f1, dur, type = 'sine', vol = 0.12, delay = 0) {
-    if (!ac || ac.state !== 'running') return;
-    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
-  }
-  fx.sfx = {
-    hit() { const n = performance.now(); if (n - lastHit < 45) return; lastHit = n; tone(520 + Math.random() * 120, 260, 0.07, 'triangle', 0.1); },
-    cut() { tone(900, 180, 0.16, 'sawtooth', 0.08); tone(300, 80, 0.2, 'sine', 0.14); },
-    hurt() { tone(220, 70, 0.3, 'square', 0.12); },
-    pickup() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.12, i * 0.08)); },
-    synergy() { [523, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, f, 0.18, 'triangle', 0.12, 0.4 + i * 0.07)); },
-    clear() { tone(660, 660, 0.1, 'triangle', 0.1); tone(990, 990, 0.2, 'triangle', 0.1, 0.1); },
-    door() { tone(180, 120, 0.12, 'sine', 0.12); },
-    shoot() { tone(700, 400, 0.08, 'square', 0.04); },
-    zap() { tone(1400, 300, 0.09, 'sawtooth', 0.05); },
-    pop() { tone(160, 50, 0.25, 'sine', 0.2); tone(1200, 400, 0.1, 'square', 0.04); },
-    heart() { tone(700, 1100, 0.15, 'sine', 0.12); },
-    block() { tone(1200, 1500, 0.06, 'triangle', 0.07); },
-    boss() { tone(110, 55, 0.8, 'sawtooth', 0.12); },
-    fall() { tone(500, 80, 0.5, 'sine', 0.14); },
-    creak() { tone(140 + Math.random() * 60, 90, 0.12, 'sawtooth', 0.04); },
-    coin() { tone(988, 988, 0.06, 'square', 0.05); tone(1319, 1319, 0.16, 'square', 0.05, 0.06); },
-    squeak() { tone(900, 1500, 0.08, 'square', 0.06); tone(1500, 800, 0.1, 'square', 0.05, 0.08); tone(140, 60, 0.2, 'sine', 0.16); },
-    whoosh() { tone(300, 900, 0.18, 'triangle', 0.05); },
-    build() { tone(200, 400, 0.15, 'sine', 0.16); [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.12, 0.15 + i * 0.07)); },
-    plop() { tone(500, 900, 0.07, 'sine', 0.1); },
-    splash() { tone(700, 90, 0.35, 'sine', 0.16); tone(1500, 300, 0.18, 'triangle', 0.06, 0.04); tone(400, 120, 0.3, 'sine', 0.08, 0.12); },
-  };
+  // ---- sound (js/audio.js)
+  fx.unlockAudio = unlockAudio;
+  fx.sfx = sfx;
   return fx;
 }

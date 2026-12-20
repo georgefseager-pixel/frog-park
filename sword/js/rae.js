@@ -5,7 +5,7 @@
 // (Started as a copy of the Rae feel prototype, with a sword-holding pose added.)
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { autoSkin } from './rig.js';
+import { autoSkin, separate } from './rig.js';
 
 // ---------------------------------------------------------------- skeleton
 
@@ -110,8 +110,20 @@ export class Rae {
       this.limbs.push({ kind: 'leg', sx, foot: b.clone().sub(a), pivot: bones[idx], bind: rest.clone(), L: a.distanceTo(b), rest, target: rest.clone(), pos: null, prev: null });
     }
 
-    autoSkin(geo, segs, iHead, HEAD_C, HEAD_R);
-    const mat = new THREE.MeshStandardMaterial({ map: src.material.map, roughness: 0.75, metalness: 0 });
+    // The model was made in one piece with her ear tips resting on her hands: the tip of each ear and the
+    // back of the hand are one lump. Everything in the hand goes with the arm, then the ear and the arm are
+    // cut apart (rig.js separate) so she can move her arms without her ears stretching after them.
+    const handFix = (part, pos) => {
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), side = x < 0 ? 'L' : 'R';
+        if (part[i] !== 'ear' + side) continue;
+        const e = Math.hypot((Math.abs(x) - 0.31) / 0.125, (pos.getY(i) - 0.36) / 0.068, pos.getZ(i) / 0.1);
+        if (e < 1) part[i] = 'arm' + side;
+      }
+    };
+    autoSkin(geo, segs, iHead, HEAD_C, HEAD_R, handFix);
+    separate(geo, (a, b) => (a[0] === 'e' && b[0] === 'a' || a[0] === 'a' && b[0] === 'e') && a.slice(3) === b.slice(3));
+    const mat = new THREE.MeshStandardMaterial({ map: src.material.map, roughness: 0.75, metalness: 0, });
     const mesh = this.mesh = new THREE.SkinnedMesh(geo, mat);
     mesh.castShadow = true; mesh.frustumCulled = false;
     this.squashG.add(mesh);

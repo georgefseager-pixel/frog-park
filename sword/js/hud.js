@@ -12,19 +12,29 @@ const pic = id => pics[id] || (pics[id] = Object.assign(new Image(), { src: icon
 
 export function createHud() {
   const hud = {};
-  let lastHearts = '';
+  let lastHearts = '', lastHp = null;
+  // Rae's faces for hearts: the one lost shakes (and the row with it), one gained bounces in, and on the
+  // last heart it beats (with a soft pink glow round the screen)
   hud.hearts = (hp, max) => {
     const k = hp + '/' + max; if (k === lastHearts) return; lastHearts = k;
+    const was = lastHp; lastHp = hp;
     let h = '';
-    for (let i = 0; i < max / 2; i++) h += icon('rae-' + (hp >= i * 2 + 2 ? 'full' : hp >= i * 2 + 1 ? 'half' : 'empty'), 'face');
+    for (let i = 0; i < max / 2; i++) {
+      const lo = i * 2, cls = was === null ? '' : hp < was && was > lo && hp <= lo + 1 ? ' lost' : hp > was && hp > lo && was <= lo + 1 ? ' gain' : '';
+      h += icon('rae-' + (hp >= lo + 2 ? 'full' : hp >= lo + 1 ? 'half' : 'empty'), 'face' + (cls || (hp > 0 && hp <= 2 && i === 0 ? ' beat' : '')));
+    }
     $('hearts').innerHTML = h;
+    if (was !== null && hp < was) { const el = $('hearts'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    $('low').classList.toggle('on', hp > 0 && hp <= 2 && max > 2);
   };
   // the items she's carrying: one row of the newest (tap for the whole list), and how many more
+  let lastCount = null;
   hud.items = (owned, temp) => {
+    const grew = lastCount !== null && owned.length + (temp ? 1 : 0) > lastCount; lastCount = owned.length + (temp ? 1 : 0);
     hud.owned = owned; hud.temp = temp;
     const all = temp ? [...owned, temp] : owned, cap = Math.max(4, Math.floor(Math.min(innerWidth * 0.6, 420) / 32)), more = all.length > cap ? all.length - (cap - 1) : 0;
     const show = more ? all.slice(-(cap - 1)) : all;
-    $('items').innerHTML = (more ? `<span class="more">+${more}</span>` : '') + show.map(id => `<span${id === temp && temp ? ' class="temp"' : ''}>${icon(id)}</span>`).join('');
+    $('items').innerHTML = (more ? `<span class="more">+${more}</span>` : '') + show.map((id, i) => `<span class="${id === temp && temp ? 'temp' : ''}${grew && i === show.length - 1 ? ' new' : ''}">${icon(id)}</span>`).join('');
   };
   addEventListener('resize', () => { if (hud.owned) hud.items(hud.owned, hud.temp); });
   // carrots: money kept between runs
