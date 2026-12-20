@@ -34,8 +34,8 @@ export const DRINKS = [
 export const TRINKETS = [
   { id: 'dice', name: 'Reroll Die', price: 15, desc: 'Once a run, a die sits by an item. Step on it to swap the item for another.' },
   { id: 'keys', name: 'Spare Keys', price: 12, desc: 'Start every run with two keys.' },
-  { id: 'compass', name: 'Compass', price: 14, desc: 'Treasure, rabbit and boss rooms show on the map from the start.' },
-  { id: 'magnet', name: 'Magnet', price: 16, desc: 'Carrots, hearts and keys drift over to you.' },
+  { id: 'compass', name: 'Compass', price: 14, desc: 'Treasure, shop, rabbit and boss rooms show on the map from the start.' },
+  { id: 'magnet', name: 'Magnet', price: 16, desc: 'Carrots, coins, hearts and keys drift over to you.' },
   { id: 'goldcarrot', name: 'Golden Carrot', price: 20, desc: 'Frogs drop carrots twice as often.' },
   { id: 'horseshoe', name: 'Lucky Horseshoe', price: 18, desc: 'The first chest on every floor opens without a key.' },
   { id: 'purse', name: 'Coin Purse', price: 15, desc: 'Start every run with 5 coins for Pip\'s shop.' },
@@ -44,10 +44,17 @@ export const TOYS = ITEMS.filter(i => i.shop);   // the Toy Workshop's: made onc
 
 export const isBuilt = id => id === 'board' || !!save.built[id];
 export const hasBlueprint = id => id === 'board' || isBuilt(id) || PLACES[id].goal.have() >= PLACES[id].goal.need;
-export const staffed = () => new Set(Object.values(save.built).flat());
+export const staffed = () => new Set([...Object.values(save.built), ...Object.values(save.progress)].flat());   // (at work, or in a half-built plot)
 // the rabbits not working anywhere, newest first (their place in save.rescued)
 export const freeRabbits = () => { const s = staffed(); return save.rescued.map((_, i) => i).filter(i => !s.has(i)).reverse(); };
-export function build(id, who) { save.built[id] = who; if (id === 'patch') save.patch = { n: 3, at: save.stats.runs }; store(); }
+export function build(id, who) { save.built[id] = who; delete save.progress[id]; if (id === 'patch') save.patch = { n: 3, at: save.stats.runs }; store(); }
+// one more rabbit into a plot (kept, so a plot can be filled a bit at a time); true when that finishes it
+export const inPlot = id => (save.progress[id] || []).length;
+export function addToPlot(id, idx) {
+  const who = save.progress[id] = [...(save.progress[id] || []), idx];
+  if (who.length >= PLACES[id].cost) { build(id, who); return true; }
+  store(); return false;
+}
 
 // blueprints that are new since Rae last looked at the board (so the ship can say so)
 export function newBlueprints() { return ORDER.filter(id => id !== 'board' && !isBuilt(id) && hasBlueprint(id) && !save.seen.includes(id)); }

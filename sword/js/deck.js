@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { save, addCarrots, store } from './save.js';
 import { makeRabbit, loadRabbits } from './rabbits.js';
-import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, isBuilt, hasBlueprint, freeRabbits, build, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy } from './shipyard.js';
+import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, isBuilt, hasBlueprint, freeRabbits, addToPlot, inPlot, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy } from './shipyard.js';
 import { makeBuilding, loadBuildings, makeBoard, makePatch, makePlot, makeSign } from './buildings.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
@@ -88,7 +88,7 @@ export const deck = {
     if (!P.sign) return;
     const pl = PLACES[P.id], job = P.job;
     if (!hasBlueprint(P.id)) P.sign.userData.set('padlock', '');
-    else P.sign.userData.set(pl.icon, (job ? job.have : 0) + '/' + pl.cost);
+    else P.sign.userData.set(pl.icon, inPlot(P.id) + '/' + pl.cost);
   },
   patchShow() { const P = this.ship.places.find(q => q.id === 'patch'); if (P && P.built) P.inner.userData.setCarrots(save.patch.n); },
 
@@ -176,8 +176,15 @@ export const deck = {
       if (b.job && d < 0.3) {   // in it goes
         const P = b.job.place; s.stuff.remove(b.m); s.bunnies.splice(i, 1);
         fx.puff(b.x, 0.4, b.z, 10, [0xffffff, 0xffc2d6, 0xfff1a8], 2, 0.07); fx.sfx.plop();
-        P.job.have++; this.signFor(P); P.sign.scale.set(1.6, 0.7, 1);
-        if (P.job.have >= P.job.need) this.raise(P);
+        const J = b.job; J.have++;
+        if (addToPlot(P.id, b.idx)) this.raise(P);   // (kept straight away: a plot can be filled a bit at a time)
+        else {
+          this.signFor(P); P.sign.scale.set(1.6, 0.7, 1); this.shipPill();
+          if (J.have === J.sent.length && !s.bunnies.some(o => !o.job)) {   // that's everyone free: the rest another time
+            P.job = null; const left = PLACES[P.id].cost - inPlot(P.id);
+            this.hud.banner(PLACES[P.id].name + ': ' + inPlot(P.id) + '/' + PLACES[P.id].cost, 'Save ' + left + ' more rabbit' + (left > 1 ? 's' : '') + ' to finish it', 2.6, false, PLACES[P.id].icon);
+          }
+        }
       }
     }
     // the rabbits at work: bob about and watch Rae go by
@@ -219,14 +226,15 @@ export const deck = {
       return;
     }
     // building: call the free rabbits over, one at a time
+    // (as many as she has: a plot can be part filled, and finished once she has saved more)
     if (!P.job) {
-      const free = freeRabbits().length;
-      if (free < pl.cost) {
-        if (P.armed) { P.armed = false; fx.sfx.block(); this.hud.banner(pl.name + ': needs ' + pl.cost + ' rabbits', 'You have ' + free + ' free. Save more from cages in the runs', 2.6, false, 'bunny'); }
+      const free = freeRabbits().length, need = pl.cost - inPlot(P.id);
+      if (!free) {
+        if (P.armed) { P.armed = false; fx.sfx.block(); this.hud.banner(pl.name + ': ' + inPlot(P.id) + '/' + pl.cost + ' rabbits', 'No free rabbits. Save more from cages in the runs', 2.6, false, 'bunny'); }
         return;
       }
-      P.job = { place: P, need: pl.cost, have: 0, sent: [], t: 0.2, x: P.x, z: P.z };
-      this.hud.banner('Building the ' + pl.name, 'Stay here while the rabbits hop in', 1.8, false, pl.icon);
+      P.job = { place: P, need, have: 0, sent: [], t: 0.2, x: P.x, z: P.z };
+      this.hud.banner('Building the ' + pl.name, free >= need ? 'Stay here while the rabbits hop in' : free + ' of the ' + need + ' rabbits it still needs. Stay here', 1.8, false, pl.icon);
     }
     const J = P.job;
     J.t -= dt;
@@ -238,7 +246,7 @@ export const deck = {
   // the last rabbit is in: up it goes
   raise(P) {
     const fx = this.fx, pl = PLACES[P.id];
-    build(P.id, P.job.sent); P.job = null; P.sign = null; P.armed = false;   // (no shopping till she has stepped away and back)
+    P.job = null; P.sign = null; P.armed = false;   // (no shopping till she has stepped away and back)
     this.dressPlace(P); P.pop = 0; P.inner.scale.setScalar(0.01);
     for (const r of P.staff) { r.m.scale.setScalar(0.01); let k = 0; this.prop(null, dt => { k += dt / 0.4; r.m.scale.setScalar(Math.min(1, 0.01 + k)); return k < 1; }); }
     fx.sfx.build(); fx.puff(P.x, 1.2, P.z, 50, CONFETTI, 5, 0.1); fx.ring(P.x, P.z, 2.2, 0xfff1a8); fx.shake = Math.max(fx.shake, 0.35);
@@ -258,7 +266,7 @@ export const deck = {
         title: 'Notice Board', icon: 'noticeboard', sub: `${save.rescued.length} rabbit${save.rescued.length === 1 ? '' : 's'} saved, ${freeRabbits().length} free to build with`,
         rows: ORDER.filter(k => k !== 'board').map(k => {
           const pl = PLACES[k], built = isBuilt(k), bp = hasBlueprint(k);
-          return { icon: bp ? pl.icon : 'padlock', name: pl.name, desc: built ? pl.sub + '. Built.' : bp ? `Blueprint ready! Stand on its plot: it needs ${pl.cost} rabbits.` : `Goal: ${pl.goal.text} (${Math.min(pl.goal.have(), pl.goal.need)}/${pl.goal.need}). Then it needs ${pl.cost} rabbits.`, tag: built ? 'Built' : bp ? 'Ready' : '', dim: !bp };
+          return { icon: bp ? pl.icon : 'padlock', name: pl.name, desc: built ? pl.sub + '. Built.' : bp ? `Blueprint ready! Stand on its plot: it needs ${pl.cost} rabbits` + (inPlot(k) ? ` (${inPlot(k)} in so far).` : '.') : `Goal: ${pl.goal.text} (${Math.min(pl.goal.have(), pl.goal.need)}/${pl.goal.need}). Then it needs ${pl.cost} rabbits.`, tag: built ? 'Built' : bp ? 'Ready' : '', dim: !bp };
         }),
         foot: 'Rescue rabbits from cages in the runs. The ones who help build stay on to work there.',
       }),
