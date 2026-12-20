@@ -7,6 +7,8 @@ import { Game } from './game.js';
 import { loadFrogs, loadExtras } from './frogs.js';
 import { loadRabbits } from './rabbits.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
+import { playStory, preloadStory } from './story.js';
+import { useSlot } from './save.js';
 
 const $ = id => document.getElementById(id);
 const TILT = (+new URLSearchParams(location.search).get('tilt') || 62) * Math.PI / 180;
@@ -83,8 +85,28 @@ async function start() {
     : '<b>WASD</b> moves Rae.<br><b>Mouse</b> or <b>arrow keys</b> point her sword.';
   // Play, and Back to the ship: Rae's ship between runs (?auto skips straight into a run, ?ship to the ship)
   const toShip = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.goShip(opts); };
-  $('play').addEventListener('click', toShip);
   $('again').addEventListener('click', toShip);
+  // The main menu: three save slots. A new game starts with the story, then the ship.
+  const showMenu = () => { hud.closePanel(); hud.title(pick); $('title').style.display = 'flex'; $('over').style.display = 'none'; };
+  const pick = async n => {
+    fx.unlockAudio();
+    const fresh = useSlot(n);
+    if (fresh) { $('title').style.display = 'none'; await playStory('intro', () => fx.sfx.whoosh()); }
+    toShip();
+  };
+  game.playEnding = () => playStory('ending', () => fx.sfx.whoosh());
+  $('watch').addEventListener('click', () => { fx.unlockAudio(); playStory('intro', () => fx.sfx.whoosh()); });
+  preloadStory('intro');
+  const menuBtn = $('menubtn'); menuBtn.innerHTML = `<img src="ui/hutch.png?v=${window.GAME_VERSION}" alt="">`;
+  menuBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
+  menuBtn.addEventListener('click', ev => { ev.stopPropagation(); showMenu(); });
+  {   // the menu's picture: painted (ui/story/menu.webp) if there is one; else a pond drawn in CSS with icons bobbing on it
+    const bg = document.querySelector('.menubg'), im = new Image();
+    im.onload = () => { bg.style.backgroundImage = `url("${im.src}")`; bg.classList.add('painted'); };
+    im.src = `ui/story/menu.webp?v=${window.GAME_VERSION}`;
+    const pics = { f1: 'frog', f2: 'frog', f3: 'frogking', b1: 'bunny', r1: 'rae-full', pad1: 'lily', pad2: 'lily' };
+    for (const k in pics) bg.querySelector('.' + k).src = `ui/${pics[k]}.png?v=${window.GAME_VERSION}`;
+  }
   // a boss's entrance (game.startIntro): close on its face, the camera creeping in, the boss high enough
   // to leave room below for its name card
   const introCam = new THREE.PerspectiveCamera(30, 1, 0.3, 120);
@@ -127,8 +149,8 @@ async function start() {
   addEventListener('pointerdown', () => fx.unlockAudio(), { once: true });
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   $('ver').textContent = 'version ' + window.GAME_VERSION;
-  if ($('logo')) $('logo').src = 'ui/logo.webp?v=' + window.GAME_VERSION;
-  hud.title();
+  if ($('logo')) $('logo').src = 'ui/title.webp?v=' + window.GAME_VERSION;   // the painted title (art/make_art.py storylogo), if made
+  hud.title(pick);
   $('loading').style.display = 'none';
   if (q.has('auto')) begin(); else if (q.has('ship')) toShip();
 
@@ -149,6 +171,7 @@ async function start() {
     place(camDist);
     const onShip = !!(game.ship && game.state === 'play' && game.p);
     zb.classList.toggle('on', onShip && !hud.open);
+    menuBtn.classList.toggle('on', onShip && !hud.open && $('title').style.display === 'none');
     if (!onShip) { if (shipZoom) { shipZoom = false; zoomIcon(); } zk = 0; }
     else { const zt = shipZoom ? 1 : 0; zk += (zt - zk) * (1 - Math.exp(-4 * dt)); if (Math.abs(zt - zk) < 0.002) zk = zt; }
     if (zk > 0) { renderer.render(scene, viewCam = closeView(zk)); return; }

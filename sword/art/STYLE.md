@@ -253,6 +253,28 @@ drawn shape whose middle is in its cell. `make_art.py recut` does the cutting ag
 > another cell. No text, no letters, no numbers, no labels, no grid lines, no frames, no shadows on the
 > ground. Plain flat pure white background.
 
+## Story illustration block (cutscenes and the main menu)
+> A wide storybook illustration for a cosy cute video game, like a painted picture-book page: soft
+> rounded shapes, warm gentle lighting, pastel-bright colours with a few strong accents, soft painterly
+> shading, a little depth of field. The characters are chunky chibi plush toys (soft vinyl crossed with a
+> plush, smooth matte, big glossy black eyes with one white highlight, small rosy cheeks), drawn to match
+> the reference images exactly: Rae is the small beige-tan bunny with long floppy ears with pink insides
+> and a black T-shirt with "EMOTIONAL" and a small red cross on it; the other rabbits are plush bunnies
+> like the reference rabbits in assorted soft colours; the frogs are round green plush frogs like the
+> reference frog. Any grown-up people are only seen from the chest down (hands, arms, jumpers, slippers),
+> never their faces. The scene fills the whole wide picture edge to edge with the main action near the
+> middle (it will be cropped and panned on a tall phone screen). No text, no letters, no speech bubbles,
+> no borders, no logo.
+
+## Story title logo
+> A game title logo on a plain flat pure white background. The words "The Hopping" on the first line and "of
+> Rae" on the second line, in big chunky rounded bubbly cartoon letters, cream and soft pink with a thick
+> dark brown outline and a little glossy shine, slightly bouncy, with a little orange carrot tucked by the word
+> "Hopping". Sitting on top of the letters: the tan plush bunny from the reference image
+> (long floppy ears with pink insides, black T-shirt) proudly holding up a big silver sword, with a cute
+> round green plush frog peeking from behind the last letter. Cosy toy-box style, soft pastel colours,
+> nothing else in the picture.
+
 ## Title logo
 > A game title logo on a plain flat pure white background. The words "Rae Rabbit" on the first line and "vs the
 > Frogs" on the second line, in big chunky rounded bubbly cartoon letters, cream and soft pink with a thick

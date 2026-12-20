@@ -74,6 +74,13 @@ export const ITEMS = [
   { id: 'marbles', shop: 25, name: 'Bag of Marbles', desc: 'Getting hurt spills marbles everywhere, bowling frogs over.', apply: S => { S.marbles = true; } },
   { id: 'pinwheel', shop: 35, name: 'Pinwheel', desc: 'A breeze blows round you: frog shots near you slow right down.', apply: S => { S.pinwheel = true; } },
   { id: 'soldier', shop: 45, name: 'Toy Soldier', desc: 'A little toy soldier marches along with you and fires peas at frogs.', apply: S => { S.soldier = true; } },
+  // (lv: made once the Toy Workshop is upgraded to that level)
+  { id: 'waterpistol', shop: 30, lv: 2, name: 'Water Pistol', desc: 'Squirts the nearest frog every second. Soggy frogs are slow.', apply: S => { S.squirt = true; } },
+  { id: 'toydrum', shop: 35, lv: 2, name: 'Toy Drum', desc: 'Every few seconds: BOOM! A ring knocks nearby frogs back and hurts them.', apply: S => { S.drum = true; } },
+  { id: 'bubblewand', shop: 30, lv: 2, name: 'Bubble Wand', desc: 'Bubbles float off you, drift after frogs and pop on them.', apply: S => { S.bubbles = true; } },
+  { id: 'jackbox', shop: 40, lv: 3, name: 'Jack-in-the-Box', desc: 'Every few seconds a jack-in-the-box springs up under a frog: BOING! Up it goes, and down it comes hard.', apply: S => { S.jackbox = true; } },
+  { id: 'spintop', shop: 45, lv: 3, name: 'Spinning Top', desc: 'A spinning top whizzes round the room, bouncing off the walls and cutting through frogs.', apply: S => { S.spintop = true; } },
+  { id: 'paperplane', shop: 35, lv: 3, name: 'Paper Plane', desc: 'Every few seconds you throw a paper plane. It loops round and homes in on a frog.', apply: S => { S.plane = true; } },
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 

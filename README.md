@@ -192,12 +192,27 @@ beginning (fresh litter, quotas reset).
 - `js/menu.js`: settings, saved progress, menu navigation, and the vignette / grain / danger pulse
 - `js/main.js`: title screen with scene / night select, pausing, and the game loop
 
-## Rae Rabbit vs the Frogs (prototype)
-A cutesy top-down room-crawler in `sword/`, made for phones: Rae and her very big sword against a frog army. The folder is self-contained (its own copy of
+## The Hopping of Rae (prototype)
+(Once called Rae Rabbit vs the Frogs.) A cutesy top-down room-crawler in `sword/`, made for phones: Rae and her very big sword against a frog army. The folder is self-contained (its own copy of
 three.js and the Rae model) and is published by copying it to the `gh-pages` branch. Run `python3 sword/tools/stamp.py` first: it gives
 every file a new address so phones don't keep using old copies (the version shows on the title screen). Open `sword/index.html` through the website
 (it needs to be served, not double-clicked).
 
+- **Main menu.** The title, a summer pond with frogs partying on an island (drawn in CSS with icons bobbing on
+  it, or the painted picture `ui/story/menu.webp` once it's made), and three save slots: each is its own game,
+  showing its rabbits, carrots, furthest floor, boss items found and wins, or "New game". ✕ deletes a game (tap
+  twice). Saves from before the slots are in Game 1. "Watch the story" plays the opening again. On the ship, the
+  little house button (under the zoom button) goes back to the menu.
+- **Cutscenes** (`sword/js/story.js`): picture-book pages that slowly pan and zoom and cross-fade, with a line
+  of text under each; tap for the next one, or Skip. A new game opens with the story: Rae and the rabbits lived
+  in peace in a lovely house; the frogs came and took all the attention and cuddles from Mum and Dad; even the
+  other rabbits fell for their wiles and went to the frogs' party on the island in the middle of the pond; so
+  Rae declared war, found a big sword in the kitchen drawer and a carrot-shaped basket on a bedside table, and
+  set sail. Beating Jiggle Jaggle plays the ending: the pond scum are beaten and the rabbits safe once more...
+  for now. But darker things lurk beneath these waters. Oh well: back to the ship to celebrate! The pages are
+  meant to be painted OpenAI pictures (`make_art.py story`, prompts in `STORY` and the story block in
+  `art/STYLE.md`; `make_art.py storylogo` paints the title as `ui/title.webp`). Until they're made, each page is
+  a stand-in drawn from the game's icons.
 - **Left thumb** moves Rae, **right thumb** points her sword (desktop: WASD, and mouse or arrow keys).
 - The sword hurts whatever it touches. Frogs get sliced in half (flesh texture inside).
 - Art: Rae and three frog models made with Meshy from concept images made with OpenAI, all from the
@@ -286,7 +301,7 @@ every file a new address so phones don't keep using old copies (the version show
   shots), each chapter's bosses think faster (chapter 2 ×1.15, chapter 3 ×1.3, chapter 4 ×1.45: shorter rests
   and wind-ups, more attacks), move faster (+12% a chapter) and get angry sooner (below 60% health in chapter 2,
   70% from chapter 3, instead of half).
-- 35 items, plus 24 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
+- 41 items (35, and the six upgraded Toy Workshop toys), plus 24 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 - **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
   boss's item: from then on it can turn up in this run and every run after. Friggle: Office Tie (every hit
@@ -347,6 +362,20 @@ every file a new address so phones don't keep using old copies (the version show
     Wind-up Key, Squeaky Hammer, Kite, Snow Globe, Bag of Marbles, Pinwheel, Toy Soldier (synergies:
     Blizzard, Storm Kite, Toy Parade).
   - **Carrot Patch**: grows 3 carrots for every run (up to 9); walk through it to pick them.
+  - **Upgrades.** Once every building is up, each can be upgraded twice with more rabbits (they stay on to work
+    there): press Upgrade at its counter or on the Notice Board and the free rabbits hop over and in (a part-done
+    upgrade is kept). Gold stars float over an upgraded building. Juice Bar (3, then 5 rabbits): level 2 adds
+    Strawberry Milkshake (longer sword, a little more damage) and Iced Tea (sword turns faster, start with 2
+    keys); level 3 adds Rainbow Slushie (+1 heart, faster, stronger, luckier) and Golden Juice (three times the
+    carrot drops, bosses drop more), and you can have two drinks a run. Carrot Patch (3, then 5): 5 carrots a
+    run up to 15, then 8 up to 24, in a bigger patch. Trinket Shop (4, then 6): level 2 adds Teddy Bear (+1
+    heart), Bunny Whistle (a rabbit room on every floor) and Shop Bell (a shop or lab on every floor); level 3
+    adds Lucky Cat (twice the coins, a coin off in shops), Sun Hat (hearts heal double) and Rabbit's Foot
+    (once a run, a knockout leaves you on one heart), and you can wear two trinkets. Toy Workshop (5, then 7):
+    level 2 makes Water Pistol (squirts the nearest frog: soggy, slow), Toy Drum (a BOOM ring that knocks frogs
+    back) and Bubble Wand (bubbles drift after frogs and pop); level 3 makes Jack-in-the-Box (springs up under a
+    frog), Spinning Top (whizzes round the room bouncing off the walls) and Paper Plane (loops round and homes in).
+    Icons: the `upgrades` sheet.
   The Juice Bar, Trinket Shop and Toy Workshop are Meshy models (`models/bar.glb`, `trinket.glb`,
   `workshop.glb`, one generation each, with their own building style block in `art/STYLE.md`); the board,
   patch and plots are made in code. Icons: the `ship` and `shop` sheets.
@@ -383,4 +412,4 @@ For testing, add to the address: `?items=fire,ice,twin` (start with items), `&fl
 `gengar`, with `&floor=10`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
 `&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
-`&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale), `&room=lab` (start in Willow's Lab), `&labrooms` (a lab on every floor), `&floor=13&room=boss` (straight to Jiggle Jaggle).
+`&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale), `&room=lab` (start in Willow's Lab), `&labrooms` (a lab on every floor), `&floor=13&room=boss` (straight to Jiggle Jaggle), `&levels=3` (or `bar:2,patch:3`: buildings already upgraded, with `&built=all`). `?auto` and `?ship` skip the menu and play in the last save slot.

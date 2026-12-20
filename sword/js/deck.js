@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import { save, addCarrots, store } from './save.js';
 import { makeRabbit, loadRabbits } from './rabbits.js';
-import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, isBuilt, hasBlueprint, freeRabbits, addToPlot, inPlot, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy } from './shipyard.js';
-import { makeBuilding, loadBuildings, makeBoard, makePatch, makePlot, makeSign } from './buildings.js';
+import { PLACES, ORDER, DRINKS, TRINKETS, TOYS, UPGRADES, MAX_LEVEL, PATCH, isBuilt, hasBlueprint, freeRabbits, addToPlot, inPlot, newBlueprints, markSeen, growPatch, buyDrink, buyTrinket, equip, buyToy, level, upCost, allBuilt, forSale, drinks, drinkSlots, worn } from './shipyard.js';
+import { makeBuilding, loadBuildings, makeBoard, makePatch, makePlot, makeSign, makeStars } from './buildings.js';
 
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -28,7 +28,7 @@ export const deck = {
   // ------------------------------------------------------------ arriving on the ship
   goShip(opts = this.runOpts || {}) {
     this.runOpts = opts;
-    this.floorNum = 0; this.owned = []; this.temp = null; this.clock = 0; this.pool = []; this.metBosses = []; this.drink = this.trinket = null;
+    this.floorNum = 0; this.owned = []; this.temp = null; this.clock = 0; this.pool = []; this.metBosses = []; this.drinks = []; this.drink = null; this.trinkets = [];
     this.p = this.freshRae(); this.tally = { rooms: 0, floors: 0 }; this.god = !!opts.god;
     this.recompute(true); this.p.hp = this.S.maxHp;
     this.hud.mode('ship'); this.hud.carrots(save.carrots); this.shipPill();
@@ -53,7 +53,7 @@ export const deck = {
     loadRabbits().then(() => { if (this.ship === s) this.deckRabbits(); });
     if (ORDER.some(id => isBuilt(id) && id !== 'board' && id !== 'patch')) loadBuildings().then(() => { if (this.ship === s) for (const P of s.places) if (P.inner && P.inner.userData.stand) this.dressPlace(P); });
   },
-  shipPill() { const free = freeRabbits().length, all = save.rescued.length; this.hud.rabbits(all > free ? free + '/' + all : all); this.hud.gear(save.trinkets.includes(save.equipped) ? save.equipped : null, save.drink); },
+  shipPill() { const free = freeRabbits().length, all = save.rescued.length; this.hud.rabbits(all > free ? free + '/' + all : all); this.hud.gear(worn(), drinks()); },
 
   // what stands on a place: its building, or a plot with a sign
   dressPlace(P) {
@@ -65,7 +65,7 @@ export const deck = {
     P.built = isBuilt(P.id);
     P.solid = P.built && P.id !== 'patch';
     if (P.id === 'board') { P.inner = makeBoard(); g.add(P.inner); P.inner.userData.bang.visible = newBlueprints().length > 0; }
-    else if (P.built && P.id === 'patch') { P.inner = makePatch(); g.add(P.inner); P.inner.userData.setCarrots(save.patch.n); }
+    else if (P.built && P.id === 'patch') { P.inner = makePatch(level('patch')); g.add(P.inner); P.inner.userData.setCarrots(save.patch.n); }
     else if (P.built) { P.inner = makeBuilding(P.id); g.add(P.inner); }
     else {
       P.inner = makePlot(P.w, P.d); g.add(P.inner);
@@ -77,6 +77,12 @@ export const deck = {
         const m = makeRabbit(r), q = this.plotSlot(P, i); m.position.set(q.x, 0, q.z); s.stuff.add(m);
         P.waiting.push({ m, idx, x: q.x, z: q.z, t: Math.random() * 5, face: 0 });
       });
+    }
+    // an upgraded building: a gold star over it for each level past the first
+    P.stars = null;
+    if (P.built && level(P.id) > 1) {
+      const top = new THREE.Box3().setFromObject(P.inner).max.y;
+      P.stars = makeStars(level(P.id) - 1); P.stars.position.y = Math.max(0.9, isFinite(top) ? top + 0.35 : 2.2); g.add(P.stars);
     }
     if (P.waiting.some(r => r.m.userData.stand)) loadRabbits().then(() => { if (this.ship === s && P.waiting.some(r => r.m.userData.stand)) this.dressPlace(P); });
     if (P.built && P.id !== 'board') {   // the rabbits who work here: by the counter, then round the outer side
@@ -188,9 +194,16 @@ export const deck = {
       if (b.job && d < 0.08) {   // on the plot: sits and waits for the rest, or the last one in and up it goes
         const P = b.job.place, J = b.job; s.bunnies.splice(i, 1); J.have++;
         fx.sfx.plop();
+        const up = P.built;
         if (addToPlot(P.id, b.idx)) {   // (kept straight away: a plot can be filled a bit at a time)
           for (const r of P.waiting.concat([b])) { s.stuff.remove(r.m); fx.puff(r.x, 0.4, r.z, 10, [0xffffff, 0xffc2d6, 0xfff1a8], 2, 0.07); }
-          P.waiting = []; this.raise(P);
+          P.waiting = []; this.raise(P, up);
+        } else if (up) {   // an upgrade: in they go, to get to work
+          s.stuff.remove(b.m); fx.puff(b.gx, 0.4, b.gz, 10, [0xffffff, 0xffc2d6, 0xfff1a8], 2, 0.07); this.shipPill();
+          if (J.have === J.sent.length && !s.bunnies.some(o => !o.job)) {
+            P.job = null; const need = upCost(P.id), left = need - inPlot(P.id);
+            this.hud.banner(PLACES[P.id].name + ': ' + inPlot(P.id) + '/' + need, 'Save ' + left + ' more rabbit' + (left > 1 ? 's' : '') + ' for level ' + (level(P.id) + 1), 2.6, false, PLACES[P.id].icon);
+          }
         } else {
           b.m.position.set(b.gx, 0, b.gz);
           P.waiting.push({ m: b.m, idx: b.idx, x: b.gx, z: b.gz, t: Math.random() * 5, face: b.face });
@@ -221,6 +234,8 @@ export const deck = {
       if (k >= 1) P.pop = undefined;
     }
     if (P.sign) { P.sign.position.y = 1.2 + Math.sin(this.clock * 2.5 + P.x) * 0.06; P.sign.scale.x += (1.3 - P.sign.scale.x) * (1 - Math.exp(-8 * dt)); P.sign.scale.y += (0.57 - P.sign.scale.y) * (1 - Math.exp(-8 * dt)); }
+    if (P.stars) { P.stars.rotation.y += dt * 1.2; P.stars.children.forEach((m, i) => { m.position.y = Math.sin(this.clock * 2.5 + i) * 0.06; }); }
+    if (P.job && P.job.up) this.sendRabbits(P, dt);
     if (P.id === 'board' && P.inner.userData.bang.visible) P.inner.userData.bang.position.y = 2.35 + Math.abs(Math.sin(this.clock * 4)) * 0.15;
     // where she has to stand: at a shop, in front of its counter; on a plot or the patch, on it
     const front = SHOP[P.id] && P.built;
@@ -252,23 +267,42 @@ export const deck = {
       P.job = { place: P, need, have: 0, sent: [], t: 0.2, x: P.x, z: P.z };
       this.hud.banner('Building the ' + pl.name, free >= need ? 'Stay here while the rabbits hop in' : free + ' of the ' + need + ' rabbits it still needs. Stay here', 1.8, false, pl.icon);
     }
+    this.sendRabbits(P, dt);
+  },
+  // the free rabbits hop over one at a time: onto a plot, or (an upgrade) up to the building's front
+  sendRabbits(P, dt) {
     const J = P.job;
     J.t -= dt;
     if (J.t <= 0 && J.sent.length < J.need) {
       const b = this.ship.bunnies.filter(o => !o.job).sort((a, c) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(c.x - P.x, c.z - P.z))[0];
-      if (b) { const q = this.plotSlot(P, inPlot(P.id) + J.sent.length); b.gx = q.x; b.gz = q.z; b.job = J; J.sent.push(b.idx); J.t = 0.45; fx.sfx.plop(); }
+      if (b) {
+        const i = inPlot(P.id) + J.sent.length, q = J.up ? { x: P.x + ((i % 3) - 1) * 0.45, z: P.fz - 0.2 } : this.plotSlot(P, i);
+        b.gx = q.x; b.gz = q.z; b.job = J; J.sent.push(b.idx); J.t = 0.45; this.fx.sfx.plop();
+      } else if (!J.sent.length) P.job = null;
     }
   },
+  // Upgrade (from a counter or the Notice Board): the free rabbits hop over and in
+  startUpgrade(id) {
+    const P = this.ship.places.find(q => q.id === id), pl = PLACES[id];
+    if (!P || P.job || !upCost(id)) return;
+    const free = Math.min(freeRabbits().length, this.ship.bunnies.length), need = upCost(id) - inPlot(id);
+    if (!free) { this.fx.sfx.block(); return; }
+    this.hud.closePanel();
+    P.job = { place: P, need, have: 0, sent: [], t: 0.3, up: true };
+    this.hud.banner('Upgrading the ' + pl.name, free >= need ? 'Here come the rabbits' : free + ' of the ' + need + ' rabbits it needs', 2, false, pl.icon);
+  },
   // the last rabbit is in: up it goes
-  raise(P) {
+  raise(P, up = false) {
     const fx = this.fx, pl = PLACES[P.id];
     P.job = null; P.sign = null; P.armed = false;   // (no shopping till she has stepped away and back)
     this.dressPlace(P); P.pop = 0; P.inner.scale.setScalar(0.01);
     for (const r of P.staff) { r.m.scale.setScalar(0.01); let k = 0; this.prop(null, dt => { k += dt / 0.4; r.m.scale.setScalar(Math.min(1, 0.01 + k)); return k < 1; }); }
     fx.sfx.build(); fx.puff(P.x, 1.2, P.z, 50, CONFETTI, 5, 0.1); fx.ring(P.x, P.z, 2.2, 0xfff1a8); fx.shake = Math.max(fx.shake, 0.35);
-    this.hud.banner(pl.name + ' built!', pl.sub, 3, true, pl.icon);
+    if (up) { this.hud.banner(pl.name + ': level ' + level(P.id) + '!', UPGRADES[P.id].adds[level(P.id) - 2], 3.4, true, pl.icon); fx.sfx.synergy(); }
+    else this.hud.banner(pl.name + ' built!', pl.sub, 3, true, pl.icon);
+    if (!up && allBuilt()) this.hud.banner('Every building is up!', 'Now rabbits can upgrade them: see the Notice Board', 3, true, 'blueprint');
     this.shipPill();
-    if (P.id === 'patch') this.patchShow();
+    if (P.id === 'patch') { growPatch(); this.patchShow(); }
     else loadBuildings().then(() => { if (this.ship && P.m && P.inner.userData.stand) { const pop = P.pop; this.dressPlace(P); P.pop = pop; } });
   },
 
@@ -277,32 +311,47 @@ export const deck = {
     this.input.release && this.input.release();
     const done = () => { this.shipPill(); this.hud.carrots(save.carrots); };
     const money = n => save.carrots >= n;
+    // the row for going up a level (once every building is up)
+    const upRow = k => {
+      if (!allBuilt()) return [];
+      const pl = PLACES[k], lv = level(k), need = upCost(k), busy = this.ship.places.find(q => q.id === k)?.job;
+      if (lv >= MAX_LEVEL) return [{ icon: pl.icon, name: pl.name + ': level ' + lv, desc: 'All the way up.', tag: 'Max level' }];
+      const left = need - inPlot(k), free = freeRabbits().length;
+      return [{ icon: pl.icon, name: 'Upgrade to level ' + (lv + 1), desc: UPGRADES[k].adds[lv - 1] + '.' + (inPlot(k) ? ` (${inPlot(k)} of ${need} rabbits in so far.)` : '') + (free ? '' : ' No free rabbits: save more from cages in the runs.'),
+        tag: busy ? 'Rabbits on the way' : '', btn: { price: left, unit: 'bunny', label: 'Upgrade', disabled: !free || !!busy, on: () => this.startUpgrade(k) } }];
+    };
+    const lvl = k => level(k) > 1 ? ' (level ' + level(k) + ')' : '';
     const panel = {
       board: () => ({
         title: 'Notice Board', icon: 'noticeboard', sub: `${save.rescued.length} rabbit${save.rescued.length === 1 ? '' : 's'} saved, ${freeRabbits().length} free to build with`,
-        rows: ORDER.filter(k => k !== 'board').map(k => {
+        rows: allBuilt() ? ORDER.filter(k => k !== 'board').map(k => {   // all up: upgrades
+          const pl = PLACES[k], lv = level(k), need = upCost(k), left = need - inPlot(k), busy = this.ship.places.find(q => q.id === k)?.job;
+          if (lv >= MAX_LEVEL) return { icon: pl.icon, name: pl.name, desc: pl.sub + '. All the way up.', tag: 'Level ' + lv };
+          return { icon: pl.icon, name: pl.name, tag: busy ? 'Rabbits on the way' : 'Level ' + lv, desc: 'Level ' + (lv + 1) + ': ' + UPGRADES[k].adds[lv - 1] + '.' + (inPlot(k) ? ` (${inPlot(k)} of ${need} in so far.)` : ''),
+            btn: { price: left, unit: 'bunny', label: 'Upgrade', disabled: !freeRabbits().length || !!busy, on: () => this.startUpgrade(k) } };
+        }) : ORDER.filter(k => k !== 'board').map(k => {
           const pl = PLACES[k], built = isBuilt(k), bp = hasBlueprint(k);
           return { icon: bp ? pl.icon : 'padlock', name: pl.name, desc: built ? pl.sub + '. Built.' : bp ? `Blueprint ready! Stand on its plot: it needs ${pl.cost} rabbits` + (inPlot(k) ? ` (${inPlot(k)} in so far).` : '.') : `Goal: ${pl.goal.text} (${Math.min(pl.goal.have(), pl.goal.need)}/${pl.goal.need}). Then it needs ${pl.cost} rabbits.`, tag: built ? 'Built' : bp ? 'Ready' : '', dim: !bp };
         }),
-        foot: 'Rescue rabbits from cages in the runs. The ones who help build stay on to work there.',
+        foot: allBuilt() ? 'Upgrade a building with more rabbits: they stay on to work there too. Each one goes up to level 3.' : 'Rescue rabbits from cages in the runs. The ones who help build stay on to work there. Once every building is up, more rabbits can upgrade them.',
       }),
       bar: () => ({
-        title: 'Juice Bar', icon: 'juice', sub: save.drink ? `Your ${DRINKS.find(d => d.id === save.drink).name} is waiting for your next run.` : 'One drink, good for your next run.',
-        rows: DRINKS.map(d => ({ icon: d.id, name: d.name, desc: d.desc, tag: save.drink === d.id ? 'Ready' : '', btn: save.drink ? null : { price: d.price, label: 'Buy', disabled: !money(d.price), on: () => { if (buyDrink(d.id)) { this.fx.sfx.pickup(); done(); } } } })),
+        title: 'Juice Bar' + lvl('bar'), icon: 'juice', sub: (drinks().length ? `Your ${drinks().map(id => DRINKS.find(d => d.id === id).name).join(' and ')} ${drinks().length > 1 ? 'are' : 'is'} waiting for your next run.` : drinkSlots() > 1 ? 'Two drinks, good for your next run.' : 'One drink, good for your next run.') + (drinks().length && drinks().length < drinkSlots() ? ' Room for one more.' : ''),
+        rows: forSale(DRINKS, 'bar').map(d => ({ icon: d.id, name: d.name, desc: d.desc, tag: drinks().includes(d.id) ? 'Ready' : (d.lv || 1) > 1 ? 'New' : '', btn: drinks().length >= drinkSlots() || drinks().includes(d.id) ? null : { price: d.price, label: 'Buy', disabled: !money(d.price), on: () => { if (buyDrink(d.id)) { this.fx.sfx.pickup(); done(); } } } })).concat(upRow('bar')),
       }),
       trinket: () => ({
-        title: 'Trinket Shop', icon: 'compass', sub: 'Trinkets are yours to keep. Wear one at a time, on every run.',
-        rows: TRINKETS.map(t => {
-          const own = save.trinkets.includes(t.id), worn = own && save.equipped === t.id;
-          return { icon: t.id, name: t.name, desc: t.desc, tag: worn ? 'Wearing' : '', btn: own ? { label: worn ? 'Take off' : 'Wear', on: () => { equip(t.id); this.fx.sfx.block(); done(); } } : { price: t.price, label: 'Buy', disabled: !money(t.price), on: () => { if (buyTrinket(t.id)) { this.fx.sfx.pickup(); done(); } } } };
-        }),
+        title: 'Trinket Shop' + lvl('trinket'), icon: 'compass', sub: level('trinket') >= 3 ? 'Trinkets are yours to keep. Wear two at a time, on every run.' : 'Trinkets are yours to keep. Wear one at a time, on every run.',
+        rows: forSale(TRINKETS, 'trinket').map(t => {
+          const own = save.trinkets.includes(t.id), on = own && worn().includes(t.id);
+          return { icon: t.id, name: t.name, desc: t.desc, tag: on ? 'Wearing' : !own && (t.lv || 1) > 1 ? 'New' : '', btn: own ? { label: on ? 'Take off' : 'Wear', on: () => { equip(t.id); this.fx.sfx.block(); done(); } } : { price: t.price, label: 'Buy', disabled: !money(t.price), on: () => { if (buyTrinket(t.id)) { this.fx.sfx.pickup(); done(); } } } };
+        }).concat(upRow('trinket')),
       }),
       workshop: () => ({
-        title: 'Toy Workshop', icon: 'windup', sub: 'Have a toy made and it can turn up as an item in your runs from then on.',
-        rows: TOYS.map(t => {
+        title: 'Toy Workshop' + lvl('workshop'), icon: 'windup', sub: 'Have a toy made and it can turn up as an item in your runs from then on.',
+        rows: forSale(TOYS, 'workshop').map(t => {
           const made = save.bought.includes(t.id);
-          return { icon: t.id, name: t.name, desc: t.desc, tag: made ? 'In the item pool' : '', btn: made ? null : { price: t.shop, label: 'Make', disabled: !money(t.shop), on: () => { if (buyToy(t.id)) { this.fx.sfx.synergy(); done(); } } } };
-        }),
+          return { icon: t.id, name: t.name, desc: t.desc, tag: made ? 'In the item pool' : (t.lv || 1) > 1 ? 'New' : '', btn: made ? null : { price: t.shop, label: 'Make', disabled: !money(t.shop), on: () => { if (buyToy(t.id)) { this.fx.sfx.synergy(); done(); } } } };
+        }).concat(upRow('workshop')),
       }),
     }[id];
     if (id === 'board') { markSeen(); const B = this.ship.places.find(q => q.id === 'board'); if (B) B.inner.userData.bang.visible = false; }

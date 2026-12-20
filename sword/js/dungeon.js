@@ -45,7 +45,7 @@ export function generateFloor(floorNum, VW, VH, opts = {}) {
   // now and then a shop: Pip sells three things for coins (or, about one time in three, it's Willow's Lab,
   // with love pills). Sometimes its door is locked too.
   const q = new URLSearchParams(location.search);
-  if (opts.shop || opts.lab || Math.random() < (q.has('shoprooms') || q.has('labrooms') ? 1 : 0.3)) {   // ?shoprooms / ?labrooms: one on every floor (testing)
+  if (opts.shop || opts.lab || opts.anyShop || Math.random() < (q.has('shoprooms') || q.has('labrooms') ? 1 : 0.3)) {   // ?shoprooms / ?labrooms: one on every floor (testing)
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) { const r = mk(...pick(s).slice(0, 2), 'shop'); r.locked = !opts.shop && !opts.lab && Math.random() < 0.35; r.lab = !!opts.lab || q.has('labrooms') || (!opts.shop && !q.has('shoprooms') && Math.random() < 0.35); }
   }

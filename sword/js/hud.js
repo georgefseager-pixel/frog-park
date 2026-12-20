@@ -1,6 +1,6 @@
 // Hearts, items, map, banners and the menus.
 import { ITEM, ITEMS, SYNERGIES } from './items.js';
-import { save } from './save.js';
+import { save, slotInfo, deleteSlot, SLOTS } from './save.js';
 
 const $ = id => document.getElementById(id);
 const V = window.GAME_VERSION || '';
@@ -35,7 +35,7 @@ export function createHud() {
   hud.coins = (n, pop) => { coinN = n; pill(pop); };   // coins: spent in Pip's shop, this run only
   hud.rabbits = (n, pop) => { rabbitN = n; pill(pop); };
   hud.mode = m => { mode = m; pill(); };
-  hud.gear = (trinket, drink) => { gear = [trinket, mode === 'ship' ? drink : null].filter(Boolean); pill(); };
+  hud.gear = (trinkets, drinks) => { gear = [...[].concat(trinkets || []), ...(mode === 'ship' ? [].concat(drinks || []) : [])].filter(Boolean); pill(); };
 
   // A shop or the Notice Board: a list of rows (icon, name, what it does, a tag, a button with a price).
   // build() makes the list; it's made again after every button press. The game waits while it's open.
@@ -45,7 +45,7 @@ export function createHud() {
       const P = build();
       $('shophead').innerHTML = icon(P.icon, 'big') + `<div><h1>${P.title}</h1><p>${P.sub || ''}</p></div>`;
       $('shopbody').innerHTML = P.rows.map((r, i) => `<div class="row${r.dim ? ' dim' : ''}"><em>${icon(r.icon)}</em><div><b>${r.name}</b>${r.tag ? ` <i>${r.tag}</i>` : ''}<br>${r.desc}</div>`
-        + (r.btn ? `<button data-i="${i}" ${r.btn.disabled ? 'disabled' : ''}>${r.btn.label}${r.btn.price !== undefined ? `<span>${icon('carrots')}${r.btn.price}</span>` : ''}</button>` : '') + '</div>').join('')
+        + (r.btn ? `<button data-i="${i}" ${r.btn.disabled ? 'disabled' : ''}>${r.btn.label}${r.btn.price !== undefined ? `<span>${icon(r.btn.unit || 'carrots')}${r.btn.price}</span>` : ''}</button>` : '') + '</div>').join('')
         + (P.foot ? `<p class="foot">${P.foot}</p>` : '');
       $('shopcarrots').innerHTML = `${icon('carrots')}<b>${save.carrots}</b>`;
       $('shopbody').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { const r = P.rows[+b.dataset.i]; if (r.btn && !r.btn.disabled) { r.btn.on(); draw(); } }));
@@ -56,12 +56,24 @@ export function createHud() {
   $('closeshop').addEventListener('click', () => hud.closePanel());
   $('shop').addEventListener('click', e => { if (e.target.id === 'shop') hud.closePanel(); });
   addEventListener('keydown', e => { if (hud.open && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); hud.closePanel(); } });
-  // on the title screen: carrots, and how many boss items have turned up so far
-  hud.title = () => {
-    const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
-    $('stats').innerHTML = `<span>${icon('carrots')}<b>${save.carrots}</b></span>` + (save.rescued.length ? `<span>${icon('bunny')}<b>${save.rescued.length}</b> rabbit${save.rescued.length > 1 ? 's' : ''} saved</span>` : '') + `<span>${icon('sparkle')}<b>${got.length} / ${all.length}</b> boss items found</span>`
-      + (save.stats.wins ? `<span>${icon('wincup')}<b>${save.stats.wins}</b> run${save.stats.wins > 1 ? 's' : ''} won</span>` : '')
-      + (got.length ? `<span class="row">${got.map(i => icon(i.id)).join('')}</span>` : '');
+  // the main menu's save slots: each game's rabbits, carrots, furthest floor, boss items and wins (or New game).
+  // pick(n) plays slot n. Delete asks twice.
+  hud.title = pick => {
+    const all = ITEMS.filter(i => i.boss);
+    $('slots').innerHTML = Array.from({ length: SLOTS }, (_, k) => {
+      const n = k + 1, s = slotInfo(n);
+      if (!s) return `<div class="slot empty"><button class="go" data-n="${n}">${icon('bunny')}<div><b>Game ${n}</b><small>New game</small></div></button></div>`;
+      const got = all.filter(i => s.unlocked.includes(i.id)).length;
+      return `<div class="slot"><button class="go" data-n="${n}">${icon('rae-full')}<div><b>Game ${n}</b><small>`
+        + `<span>${icon('bunny')}${s.rescued.length}</span><span>${icon('carrots')}${s.carrots}</span><span>${icon('map')}floor ${Math.max(1, s.stats.maxFloor || 1)}</span>`
+        + `<span>${icon('sparkle')}${got}/${all.length}</span>` + (s.stats.wins ? `<span>${icon('wincup')}${s.stats.wins}</span>` : '')
+        + `</small></div></button><button class="del" data-n="${n}" aria-label="Delete game ${n}">✕</button></div>`;
+    }).join('');
+    $('slots').querySelectorAll('.go').forEach(b => b.addEventListener('click', () => pick(+b.dataset.n)));
+    $('slots').querySelectorAll('.del').forEach(b => b.addEventListener('click', () => {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '✕'; } }, 3000); return; }
+      deleteSlot(+b.dataset.n); hud.title(pick);
+    }));
   };
 
   // banners queue up so a synergy shows after the item that caused it

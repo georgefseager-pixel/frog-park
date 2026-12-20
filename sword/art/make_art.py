@@ -7,6 +7,8 @@
   python3 make_art.py texture flesh                       flesh texture  -> ../textures/flesh.jpg
   python3 make_art.py icons [sheet ...]                    icon sheets    -> sheets/, cut up into ../ui/<id>.png
   python3 make_art.py logo                                title logo     -> ../ui/logo.webp
+  python3 make_art.py storylogo                           The Hopping of Rae title -> ../ui/title.webp
+  python3 make_art.py story [scene ...]                   cutscene and menu pictures -> ../ui/story/<scene>.webp
 
 Needs the OpenAI and Meshy services (their keys are added by the network proxy here; elsewhere set
 OPENAI_API_KEY and MESHY_API_KEY).
@@ -367,6 +369,24 @@ ICON_SHEETS = {
         ('fireworks', 'colourful fireworks bursting in pink, gold and blue'),
         ('confetti', 'a party popper bursting with confetti'),
     ],
+    'upgrades': [   # the ship's upgraded buildings: new drinks, trinkets and toys
+        ('milkshake', 'a tall strawberry milkshake in a glass with whipped cream, a cherry and a striped straw'),
+        ('icedtea', 'a glass of iced tea with ice cubes, a lemon slice and a mint leaf'),
+        ('slushie', 'a rainbow slushie in a cup with a dome lid and a bendy straw, stripes of every colour'),
+        ('goldjuice', 'a sparkling glass of golden juice with a little gold carrot on the rim'),
+        ('teddy', 'a soft brown teddy bear with a pink heart on its tummy'),
+        ('whistle', 'a little pink whistle shaped like a rabbit head, on a cord'),
+        ('doorbell', 'a shiny gold shop counter bell with a little pink bow'),
+        ('luckycat', 'a white lucky cat waving one paw, holding a gold coin'),
+        ('sunhat', 'a big straw sun hat with a pink ribbon and a daisy'),
+        ('rabbitfoot', 'a fluffy white lucky rabbit foot charm on a gold chain'),
+        ('waterpistol', 'a bright turquoise toy water pistol squirting a splash of water'),
+        ('toydrum', 'a toy drum with red and white sides, gold trim and two drumsticks'),
+        ('bubblewand', 'a pink bubble wand with shiny rainbow bubbles floating off it'),
+        ('jackbox', 'a jack-in-the-box: a striped box with a crank and a grinning clown frog on a spring popping out'),
+        ('spintop', 'a colourful striped spinning top, spinning with motion lines'),
+        ('paperplane', 'a folded paper aeroplane with pink stripes, gliding'),
+    ],
     'pickups': [
         ('key', 'a chunky golden key with a heart-shaped bow, lying diagonally'),
         ('padlock', 'a chunky golden padlock with a heart-shaped keyhole, shackle closed'),
@@ -538,6 +558,51 @@ def cut(name, size=128):
     print('cut', name)
 
 
+# the story: cutscene pictures (wide, panned across on a phone), and the main menu's picture
+STORY = {
+    'home': (['rae', 'bunny', 'lop'], 'Inside a lovely cosy cottage living room on a sunny afternoon: a squashy sofa with knitted blankets, a rug, potted plants, a window looking out over a garden and a pond. Rae and five other plush rabbits of different soft colours play happily on the rug and sofa while a grown-up\'s hands gently stroke one of them. Peaceful, warm, golden light'),
+    'frogs': (['rae', 'grunt'], 'The same cosy living room. Three round green plush frogs have arrived and sit on the sofa being cuddled and fussed over by two grown-ups (seen from the chest down, arms full of frogs, offering them treats). In the foreground Rae sits alone on the rug, ears drooping, looking up at them sadly'),
+    'party': (['bunny', 'lop', 'grunt'], 'Evening at a big garden pond. On a little island in the middle of the pond there is a huge party: string lights, lanterns, a cake, balloons, frogs dancing with the other plush rabbits, who have all gone over to join them, crossing on lily pads. On the near shore, small and alone, Rae watches from behind a reed'),
+    'war': (['rae'], 'Rae standing on top of a kitchen table at night, fist raised high, a fierce, determined little frown on her cute face, a pencil-drawn map of the pond and the frog island spread out under her feet with big red crosses on it. Dramatic but cute, warm lamp light'),
+    'sword': (['rae'], 'A cosy kitchen at night. Rae, standing on the counter, hauls a huge shiny silver sword (much bigger than her) out of an open kitchen drawer full of spoons and whisks, with a sparkle of light running along the blade, eyes wide with delight'),
+    'basket': (['rae'], 'A cosy bedroom at night, moonlight through the window. On a bedside table next to a lamp sits a big basket woven in the shape of a carrot, orange with a tuft of green leaves at the back. Rae, holding her big sword, stands beside it looking at it with a clever idea, one ear raised'),
+    'sail': (['rae'], 'Dawn over a wide garden pond. Rae sails across the water standing in a boat that is a big orange carrot-shaped basket with green leaves at the back and a little pink flag, holding her big silver sword high, determined. Far off in the middle of the pond: a little island covered in frogs. Lily pads, reeds, mist, golden sunrise'),
+    'victory': (['rae', 'boss', 'bunny'], 'A grassy island arena in the middle of the pond, with torches and lily ponds. A giant round bright spring-green plush frog with no clothes lies flat on his back, dizzy, with little stars circling his head. Rae stands in front holding her big silver sword up in triumph, and rescued plush rabbits of many colours cheer and hop around her'),
+    'sunset': (['rae'], 'A calm garden pond at sunset, very peaceful: the water glowing pink and gold, lily pads, reeds, fireflies coming out. Far away the little frog island is quiet now. In the corner, small, Rae sits on a lily pad with her sword beside her, looking out over the water'),
+    'deep': ([], 'Deep under the water of a pond at dusk, murky green-blue gloom, weeds and roots, shafts of fading light from the surface far above, where a small carrot-shaped boat floats as a dark silhouette. In the darkness below, something enormous lurks: just two huge glowing yellow eyes and the faint outline of a gigantic shape. Ominous and mysterious but still storybook-cute, not gory'),
+    'celebrate': (['rae', 'bunny', 'lop'], 'A big happy party on the deck of a carrot-shaped ship on the pond on a sunny day: bunting, balloons, confetti, glasses of carrot juice, a cake. Rae in the middle with her sword raised, surrounded by many cheering plush rabbits of all colours dancing. Joyful'),
+    'menu': (['rae', 'grunt', 'bunny'], 'The main title picture. A wide garden pond on a bright summer day: in the foreground on the near bank, Rae stands heroically with her big silver sword resting on her shoulder, next to a carrot-shaped boat pulled up on the bank. Across the water, a little island crowded with mischievous round green plush frogs having a party, and some plush rabbits among them. Lily pads, reeds, dragonflies, a cosy cottage in the far background. Leave calm open sky across the top third for the title'),
+}
+
+
+def story(names):
+    from PIL import Image
+    import io
+    style = block('## Story illustration block')
+    out = os.path.join(ROOT, 'ui', 'story'); os.makedirs(out, exist_ok=True)
+    os.makedirs(os.path.join(HERE, 'story'), exist_ok=True)
+    for name in names or list(STORY):
+        refs, desc = STORY[name]
+        data = gen_image(style + '\n\nThe scene: ' + desc + '.', '1536x1024', [os.path.join(HERE, 'concepts', r + '.png') for r in refs])
+        open(os.path.join(HERE, 'story', name + '.png'), 'wb').write(data)
+        im = Image.open(io.BytesIO(data)).convert('RGB')
+        im.save(os.path.join(out, name + '.webp'), quality=80, method=6)
+        print('story', name, flush=True)
+
+
+def story_logo():
+    from PIL import Image
+    data = gen_image(block('## Story title logo'), '1536x1024', [os.path.join(HERE, 'concepts', 'rae.png'), os.path.join(HERE, 'concepts', 'grunt.png')])
+    path = os.path.join(HERE, 'sheets', 'logo2.png')
+    open(path, 'wb').write(data)
+    keyed(path)
+    im = Image.open(path).convert('RGBA')
+    im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox())
+    im.thumbnail((900, 900), Image.LANCZOS)
+    im.save(os.path.join(ROOT, 'ui', 'title.webp'), quality=90, method=6)
+    print('logo', im.size)
+
+
 def logo():
     from PIL import Image
     import io
@@ -559,4 +624,6 @@ if __name__ == '__main__':
     elif cmd == 'recut':   # key and cut the sheets again without drawing them again
         for n in args or list(ICON_SHEETS): keyed(os.path.join(HERE, 'sheets', n + '.png'), 4); cut(n)
     elif cmd == 'logo': logo()
+    elif cmd == 'storylogo': story_logo()
+    elif cmd == 'story': story(args)
     else: {'concept': concept, 'model': model, 'texture': texture, 'remesh': remesh}[cmd](*args)
