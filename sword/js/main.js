@@ -4,7 +4,7 @@ import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { createFx } from './fx.js';
 import { Game } from './game.js';
-import { loadFrogs } from './frogs.js';
+import { loadFrogs, loadExtras } from './frogs.js';
 import { COLOURS, prepEnemy, makeEnemy, BOSSES, TYPES } from './enemies.js';
 
 const $ = id => document.getElementById(id);
@@ -67,14 +67,15 @@ async function start() {
   $('loading').textContent = 'Waking the frogs…';
   await loadFrogs(Object.values(COLOURS));
   prepEnemy('biggle'); prepEnemy('tiggle');   // they can turn up in any room
+  const extras = loadExtras();
   const fx = createFx(scene), hud = createHud(), input = createInput($('touch'));
   const game = new Game({ scene, fx, hud, input, rae, W, H, groundAt });
   window.G = game;
 
   const q = new URLSearchParams(location.search);
-  if (q.has('lineup')) return lineup(renderer, q);
+  if (q.has('lineup')) { await extras; return lineup(renderer, q); }
   const opts = { items: (q.get('items') || '').split(',').filter(Boolean), floor: +q.get('floor') || 1, room: q.get('room'), boss: q.get('boss'), god: q.has('god') };
-  const begin = () => { fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.newRun(opts); };
+  const begin = async () => { if (opts.floor >= 4 || opts.boss) await extras; fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.newRun(opts); };
   $('how').innerHTML = matchMedia('(pointer: coarse)').matches
     ? '<b>Left thumb</b> moves Rae.<br><b>Right thumb</b> points her sword.'
     : '<b>WASD</b> moves Rae.<br><b>Mouse</b> or <b>arrow keys</b> point her sword.';
@@ -111,7 +112,7 @@ async function start() {
 // ?lineup: every boss (and Biggle and Tiggle) standing in rows, front on, at their real sizes.
 // &yaw=180 turns them round, &only=fig,cino shows just those.
 function lineup(renderer, q) {
-  const names = q.get('only') ? q.get('only').split(',') : ['friggle', 'biggle', 'tiggle', ...BOSSES.filter(b => b !== 'friggle')];
+  const names = q.get('only') ? q.get('only').split(',') : ['friggle', 'biggle', 'tiggle', ...BOSSES.filter(b => b !== 'friggle').flatMap(b => TYPES[b].partner ? [b, TYPES[b].partner] : [b])];
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf3ead8);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8e8, 1.9));
   const sun = new THREE.DirectionalLight(0xfff4e0, 1.6); sun.position.set(-4, 8, 10); scene.add(sun);
@@ -125,7 +126,7 @@ function lineup(renderer, q) {
     e.mesh.position.set(x, y, 0); e.mesh.rotation.y = yaw; scene.add(e.mesh);
     if (e.anim) for (let k = 0; k < 30; k++) e.anim.update(1 / 30, e);
     e.mesh.traverse(o => { if (o.isMesh) o.material.opacity = 1; });
-    const l = document.createElement('div'); l.textContent = TYPES[t].name;
+    const l = document.createElement('div'); l.textContent = TYPES[t].short || TYPES[t].name;
     l.style.cssText = 'position:fixed;font:700 15px system-ui;color:#4a3b2a;transform:translate(-50%,0);white-space:nowrap';
     l.dataset.x = x; l.dataset.y = y - 0.25; labels.appendChild(l);
   });

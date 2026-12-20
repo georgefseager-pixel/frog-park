@@ -2,11 +2,22 @@
 // lily pads, reeds and toadstools.
 import * as THREE from 'three';
 
-export const THEMES = [
-  { name: 'The Meadow', a: '#c4e8a6', b: '#b6df97', tuft: '#9fd27f', wall: 0x8fcf73, bush: 0x79c262, trim: 0xd9b98a, bg: 0x8fc79a, water: '#8fd6e6', deep: '#6cc0d8', bank: '#d9c08f', blocks: [0xff9aa2, 0xffdac1, 0xb5ead7, 0xc7ceea], flowers: [0xff8fb8, 0xfff07a, 0xffffff] },
-  { name: 'The Lily Pond', a: '#c6ebdd', b: '#b6e2d1', tuft: '#98d4bd', wall: 0x6fc4a8, bush: 0x5fb596, trim: 0x6db8a3, bg: 0x5fae9c, water: '#7fcfd9', deep: '#5ab8c9', bank: '#a8d9b0', blocks: [0x9ad97f, 0xf7a8c9, 0xfff1a8, 0xb8e0ff], flowers: [0xf7a8c9, 0xffffff, 0xfff1a8] },
-  { name: 'The Bog at Night', a: '#b9c3e6', b: '#adb6dd', tuft: '#98a3d2', wall: 0x5f6fb3, bush: 0x50609f, trim: 0x4f58a8, bg: 0x4a4f8a, water: '#6b7fc9', deep: '#5466b3', bank: '#8f8fc4', blocks: [0xffd166, 0xef8fb0, 0x8fd3ef, 0xa5e6a0], flowers: [0xffe680, 0xb8f0ff, 0xef8fb0] },
+// Each chapter of the run (three floors) has its own look; each floor of a chapter one of its themes.
+export const CHAPTERS = [
+  { name: 'The Pond', themes: [
+    { name: 'The Meadow', a: '#c4e8a6', b: '#b6df97', tuft: '#9fd27f', wall: 0x8fcf73, bush: 0x79c262, trim: 0xd9b98a, bg: 0x8fc79a, water: '#8fd6e6', deep: '#6cc0d8', bank: '#d9c08f', blocks: [0xff9aa2, 0xffdac1, 0xb5ead7, 0xc7ceea], flowers: [0xff8fb8, 0xfff07a, 0xffffff] },
+    { name: 'The Lily Pond', a: '#c6ebdd', b: '#b6e2d1', tuft: '#98d4bd', wall: 0x6fc4a8, bush: 0x5fb596, trim: 0x6db8a3, bg: 0x5fae9c, water: '#7fcfd9', deep: '#5ab8c9', bank: '#a8d9b0', blocks: [0x9ad97f, 0xf7a8c9, 0xfff1a8, 0xb8e0ff], flowers: [0xf7a8c9, 0xffffff, 0xfff1a8] },
+    { name: 'The Bog at Night', a: '#b9c3e6', b: '#adb6dd', tuft: '#98a3d2', wall: 0x5f6fb3, bush: 0x50609f, trim: 0x4f58a8, bg: 0x4a4f8a, water: '#6b7fc9', deep: '#5466b3', bank: '#8f8fc4', blocks: [0xffd166, 0xef8fb0, 0x8fd3ef, 0xa5e6a0], flowers: [0xffe680, 0xb8f0ff, 0xef8fb0] },
+  ] },
+  // Chapter 2: the ponds are frozen. Rae can walk (and slide) on the ice, but it cracks under her.
+  { name: 'The Frozen Pond', themes: [
+    { name: 'Frosty Meadow', ice: true, a: '#eaf1fa', b: '#dbe6f4', tuft: '#c6d7ec', wall: 0xcfdff0, bush: 0xeef5fc, trim: 0xd4e0ee, bg: 0xb8cde3, water: '#bfe7f6', deep: '#a6daf0', bank: '#ffffff', hole: 0x3f86bd, blocks: [], flowers: [0xff6b6b, 0xffd84d, 0x6fd3ff, 0x8fe388], lights: true },
+    { name: 'The Frozen Pond', ice: true, a: '#e3edf9', b: '#d3e1f2', tuft: '#bdd1ea', wall: 0xb9d3ec, bush: 0xe4effa, trim: 0xb9cbe2, bg: 0x93b4d8, water: '#a9def3', deep: '#8bcdec', bank: '#f4f9ff', hole: 0x2f6fae, blocks: [], flowers: [0xff8fb8, 0xffe680, 0x8fdcff, 0xc3a8ff], lights: true },
+    { name: 'Snowy Night', ice: true, a: '#c7d1ee', b: '#bcc7e8', tuft: '#aab7e0', wall: 0x7f8fc8, bush: 0xc9d3f0, trim: 0x7c87bf, bg: 0x3e4680, water: '#8fb6e6', deep: '#7aa3dc', bank: '#dfe6fa', hole: 0x23306e, blocks: [], flowers: [0xffe066, 0xff6b9a, 0x7ff0ff, 0xb98cff], lights: true },
+  ] },
 ];
+export const chapterOf = floorNum => floorNum <= 3 ? 1 : 2;   // floors 1-3: chapter 1, 4 on: chapter 2 (for now)
+export const themeFor = floorNum => { const c = CHAPTERS[chapterOf(floorNum) - 1]; return c.themes[(floorNum - 1) % c.themes.length]; };
 const DOOR_W = 1.5, WALL_H = 0.8, WALL_T = 0.8;
 const texCache = {};
 const loader = new THREE.TextureLoader();
@@ -27,7 +38,7 @@ function arrowTexture() {
 }
 
 export function buildRoom(room, W, H, floorNum) {
-  const th = THEMES[(floorNum - 1) % THEMES.length];
+  const th = themeFor(floorNum);
   const g = new THREE.Group();
   const box = (w, h, d, color, x, y, z, shadow = true) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.9 })); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
 
@@ -78,7 +89,11 @@ function floorTexture(room, W, H, th) {
   const T = 40, c = document.createElement('canvas'); c.width = W * T; c.height = H * T;
   const g = c.getContext('2d'), rnd = seeded(room.gx * 31 + room.gy * 17 + 5);
   for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { g.fillStyle = (i + j) % 2 ? th.a : th.b; g.fillRect(i * T, j * T, T, T); }
-  for (let n = W * H * 3; n--;) { const x = rnd() * c.width, y = rnd() * c.height; g.strokeStyle = th.tuft; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x - 4, y - 3); g.moveTo(x, y + 3); g.lineTo(x, y - 5); g.moveTo(x + 3, y + 3); g.lineTo(x + 4, y - 3); g.stroke(); }
+  if (th.ice) {   // soft snow: drifts of shade and little sparkles
+    for (let n = W * H * 2; n--;) { const x = rnd() * c.width, y = rnd() * c.height; g.fillStyle = th.tuft; g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x, y, 6 + rnd() * 8, 2 + rnd() * 3, 0, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = '#ffffff';
+    for (let n = W * H * 4; n--;) { const x = rnd() * c.width, y = rnd() * c.height, r = 0.8 + rnd() * 1.4; g.fillRect(x - r, y - r * 0.3, r * 2, r * 0.6); g.fillRect(x - r * 0.3, y - r, r * 0.6, r * 2); }
+  } else for (let n = W * H * 3; n--;) { const x = rnd() * c.width, y = rnd() * c.height; g.strokeStyle = th.tuft; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x - 4, y - 3); g.moveTo(x, y + 3); g.lineTo(x, y - 5); g.moveTo(x + 3, y + 3); g.lineTo(x + 4, y - 3); g.stroke(); }
   const cx = (W - 1) / 2, cy = (H - 1) / 2, wet = new Set(room.ponds.map(p => Math.round(p.x + cx) + ',' + Math.round(p.z + cy)));
   const has = (i, j) => wet.has(i + ',' + j);
   const shape = (i, j, grow, r) => {
@@ -91,13 +106,17 @@ function floorTexture(room, W, H, th) {
   g.fillStyle = th.water; for (const k of wet) { const [i, j] = k.split(',').map(Number); shape(i, j, 0, T * 0.42); }
   g.fillStyle = th.deep; for (const k of wet) { const [i, j] = k.split(',').map(Number); if (has(i - 1, j) && has(i + 1, j) && has(i, j - 1) && has(i, j + 1)) { g.beginPath(); g.arc(i * T + T / 2, j * T + T / 2, T * 0.55, 0, 7); g.fill(); } }
   g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2;
-  for (const k of wet) { const [i, j] = k.split(',').map(Number); if (rnd() < 0.6) { g.beginPath(); g.arc(i * T + T * (0.3 + rnd() * 0.4), j * T + T * (0.3 + rnd() * 0.4), T * 0.12, 3.6, 5.8); g.stroke(); } }
+  if (th.ice) {   // shine on the ice: short diagonal streaks
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineCap = 'round';
+    for (const k of wet) { const [i, j] = k.split(',').map(Number); if (rnd() < 0.7) { const x = i * T + T * (0.2 + rnd() * 0.4), y = j * T + T * (0.3 + rnd() * 0.4); g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + 8); g.lineTo(x + 8, y); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(x + 6, y + 10); g.lineTo(x + 11, y + 5); g.stroke(); } }
+  } else for (const k of wet) { const [i, j] = k.split(',').map(Number); if (rnd() < 0.6) { g.beginPath(); g.arc(i * T + T * (0.3 + rnd() * 0.4), j * T + T * (0.3 + rnd() * 0.4), T * 0.12, 3.6, 5.8); g.stroke(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
-function seeded(n) { let x = n * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+function seeded(n) { let x = ((n * 9301 + 49297) % 233280 + 233280) % 233280; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }   // 0..1, also for rooms left of or above the start
 // Lily pads on the ponds, reeds at their edges, toadstools and flowers on the grass. None of it gets in the way.
 function decorate(g, room, W, H, th) {
+  if (th.ice) return winter(g, room, W, H, th);
   const rnd = seeded(room.gx * 13 + room.gy * 29 + 11), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
   const pad = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 18, 1, false, 0.3, Math.PI * 2 - 0.6), padM = M(0x5fb84a);
   const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
@@ -153,4 +172,40 @@ export function makeTrapdoor() {
   const rim = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 28).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffd23f, emissiveIntensity: 0.4 })); rim.position.y = 0.025; g.add(rim);
   const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrowTexture(), transparent: true })); spr.scale.setScalar(0.6); spr.position.y = 1; g.add(spr); g.userData.spr = spr;
   return g;
+}
+// Winter: frosty reeds by the ice, snow heaps, little fir trees, the odd snowman, and fairy lights
+// strung along the hedges.
+function winter(g, room, W, H, th) {
+  const rnd = seeded(room.gx * 13 + room.gy * 29 + 11), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+  const wet = new Set(room.ponds.map(p => p.x + ',' + p.z)), snow = M(0xffffff, { roughness: 1 });
+  for (const p of room.ponds) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!wet.has((p.x + dx) + ',' + (p.z + dz)) && rnd() < 0.12) {
+    const x = p.x + dx * 0.45, z = p.z + dz * 0.45;
+    for (let k = 0; k < 3; k++) { const h = 0.35 + rnd() * 0.3, r = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, h, 5), M(0xa9c7a0)); r.position.set(x + (rnd() - 0.5) * 0.25, h / 2, z + (rnd() - 0.5) * 0.25); r.rotation.z = (rnd() - 0.5) * 0.3; g.add(r);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), snow); cap.position.set(r.position.x, h, r.position.z); g.add(cap); }
+  }
+  const n = Math.round(W * H / 16);
+  for (let k = 0; k < n; k++) {
+    const x = (rnd() - 0.5) * (W - 0.8), z = (rnd() - 0.5) * (H - 0.8);
+    if (Math.abs(x) < 1 || Math.abs(z) < 1 || wet.has(Math.round(x) + ',' + Math.round(z))) continue;
+    const near = Math.abs(x) > W / 2 - 1.2 || Math.abs(z) > H / 2 - 1.2, roll = rnd();
+    if (near && roll < 0.45) {   // a little fir tree, near the edge so it's out of the way
+      const s = 0.7 + rnd() * 0.5, tr = new THREE.Group(); tr.position.set(x, 0, z); tr.scale.setScalar(s); g.add(tr);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.15, 6), M(0x8a5a3b)); trunk.position.y = 0.07; tr.add(trunk);
+      [[0.32, 0.36, 0.3], [0.25, 0.3, 0.52], [0.16, 0.24, 0.72]].forEach(([r, h, y]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), M(0x3f8f6a)); c.position.y = y; c.castShadow = true; tr.add(c); const sc = new THREE.Mesh(new THREE.ConeGeometry(r * 0.75, h * 0.35, 8), snow); sc.position.y = y + h * 0.3; tr.add(sc); });
+    } else if (roll < 0.06) {   // a snowman
+      const sm = new THREE.Group(); sm.position.set(x, 0, z); sm.rotation.y = rnd() * 6; g.add(sm);
+      [[0.2, 0.18], [0.14, 0.46], [0.1, 0.66]].forEach(([r, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), snow); b.position.y = y; b.castShadow = true; sm.add(b); });
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 6), M(0xff8a2a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.66, 0.13); sm.add(nose);
+      const sc = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 6, 12), M(th.flowers[0])); sc.rotation.x = Math.PI / 2; sc.position.y = 0.56; sm.add(sc);
+    } else {   // a heap of snow
+      const hp = new THREE.Mesh(new THREE.SphereGeometry(0.2 + rnd() * 0.15, 10, 6), snow); hp.scale.y = 0.35; hp.position.set(x, 0, z); g.add(hp);
+    }
+  }
+  if (!th.lights) return;
+  // fairy lights along the top of the walls
+  const ex = W / 2 + 0.4, ez = H / 2 + 0.4, geo = new THREE.SphereGeometry(0.06, 8, 6);
+  const mats = th.flowers.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 }));
+  let i = 0;
+  const run = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), m = Math.ceil(L / 0.45); for (let k = 0; k <= m; k++) { const t = k / m, b = new THREE.Mesh(geo, mats[i++ % mats.length]); b.position.set(x0 + (x1 - x0) * t, 1.05 + Math.sin(t * Math.PI * Math.max(1, L / 1.6)) * -0.08, z0 + (z1 - z0) * t); g.add(b); } };
+  run(-ex, -ez, ex, -ez); run(-ex, -ez, -ex, ez); run(ex, -ez, ex, ez);
 }

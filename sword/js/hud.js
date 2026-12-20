@@ -33,10 +33,10 @@ export function createHud() {
     } else if (showing <= 0) $('banner').className = '';
   };
   let bossName = '';
-  hud.boss = (name, frac) => {
+  hud.boss = (name, frac, ic = 'boss') => {
     const el = $('boss');
     if (!name) { el.style.display = 'none'; bossName = ''; hud.bossF = -1; $('bosslag').style.width = '100%'; return; }
-    if (name !== bossName) { bossName = name; $('bossname').textContent = name; $('bossic').src = iconUrl('boss'); }
+    if (name !== bossName) { bossName = name; $('bossname').textContent = name; $('bossic').src = iconUrl(ic); }
     const f = Math.max(0, Math.min(1, frac)), fill = $('bossfill'), lag = $('bosslag');
     if (el.style.display === 'flex' && f === hud.bossF) return;
     el.style.display = 'flex'; hud.bossF = f;
@@ -60,10 +60,10 @@ export function createHud() {
       box(x, y, cw, ch, 4);
       g.fillStyle = r === cur ? '#ff8db0' : r.visited ? '#f3e3c3' : '#b8d9a6'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#5a3a2e'; g.stroke();
-      const ic = r.type === 'boss' ? 'boss' : r.type === 'item' ? 'chest' : null;
-      if (ic && pic(ic).complete) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
+      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? 'chest' : null;
+      if (ic && pic(ic).complete && pic(ic).naturalWidth) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
     }
-    if (!hud.mapLoaded) { hud.mapLoaded = true; for (const k of ['boss', 'chest']) pic(k).onload = () => hud.map(floor, cur); }
+    for (const k of ['boss', 'chest', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
   };
 
   hud.showItems = () => {
