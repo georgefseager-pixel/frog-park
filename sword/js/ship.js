@@ -1,6 +1,6 @@
 // The Carrot: Rae's ship, where she waits between runs, out on the pond. A big carrot hull with a deck of
-// planks, a rail round the edge, its leafy top for sails at the back, and the ship's wheel (walk to it to
-// set sail on a new run). The rabbits she has saved hop about on deck.
+// planks, a rail round the edge, its leafy top for sails at the back, and the ship's wheel at the point
+// (walk to it to set sail on a new run: the ship sails off down the pond). The rabbits she has saved hop about on deck.
 import * as THREE from 'three';
 import { iconTexture } from './room.js';
 
@@ -39,7 +39,7 @@ function waterTexture() {
 }
 
 export function buildShip(room, W, H) {
-  const g = new THREE.Group();
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);   // g: the ship itself (it sails off); root: the ship and the pond
   const z0 = -H / 2 + 0.4, z1 = H / 2 - 0.2, half = Math.min(W / 2, 3.3), width = deckShape(z0, z1, half);
   const pts = []; const N = 60;
   for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N; pts.push([width(z), z]); }
@@ -73,8 +73,8 @@ export function buildShip(room, W, H) {
   });
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), M(0xff7fb0, { side: THREE.DoubleSide })); flag.position.set(0.35, 3.25, z0 + 0.25); g.add(flag);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 6), M(0xffffff)); pole.position.set(0, 3.1, z0 + 0.25); g.add(pole);
-  // the ship's wheel, on a little stand near the back
-  const wheel = { x: 0, z: z0 + 1.7 };
+  // the ship's wheel, on a little stand right up at the point
+  const wheel = { x: 0, z: z1 - 1.5 };
   const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 10), M(0x8a5a3b)); stand.position.set(wheel.x, 0.35, wheel.z - 0.05); stand.castShadow = true; g.add(stand);
   const wg = new THREE.Group(); wg.position.set(wheel.x, 0.78, wheel.z); g.add(wg);
   const wood = M(0x9a6438), gold = M(0xffc93d, { emissive: 0xffa000, emissiveIntensity: 0.25, metalness: 0.3, roughness: 0.4 });
@@ -88,15 +88,15 @@ export function buildShip(room, W, H) {
   const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture('map'), transparent: true })); sign.scale.setScalar(0.75); sign.position.set(wheel.x, 1.75, wheel.z); g.add(sign);
   // the pond all round, and lily pads drifting on it
   const wt = waterTexture();
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.3 })); water.position.y = -0.45; water.receiveShadow = true; g.add(water);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: wt, roughness: 0.3 })); water.position.y = -0.45; water.receiveShadow = true; root.add(water);
   const pads = [];
   for (let i = 0; i < 10; i++) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 18, 1, false, 0.3, Math.PI * 2 - 0.6), M(0x5fb84a));
-    const side = i % 2 ? 1 : -1; p.position.set(side * (half + 1.2 + Math.random() * 3), -0.43, z0 + Math.random() * (z1 - z0)); p.rotation.y = Math.random() * 6; p.scale.setScalar(0.7 + Math.random() * 0.7); g.add(p); pads.push(p);
+    const side = i % 2 ? 1 : -1; p.position.set(side * (half + 1.2 + Math.random() * 3), -0.43, z0 + Math.random() * (z1 - z0)); p.rotation.y = Math.random() * 6; p.scale.setScalar(0.7 + Math.random() * 0.7); root.add(p); pads.push(p);
     if (i % 3 === 0) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), M(0xff8fb8)); f.scale.y = 0.6; f.position.y = 0.06; p.add(f); }
   }
   return {
-    group: g, doors: {}, theme: { name: 'The Carrot', bg: 0x7fcfdf },
-    ship: { z0, z1, width, wheel, wg, sign, wt, pads },
+    group: root, doors: {}, theme: { name: 'The Carrot', bg: 0x7fcfdf },
+    ship: { z0, z1, width, wheel, wg, sign, wt, pads, vessel: g, off: 0 },
   };
 }

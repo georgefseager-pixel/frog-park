@@ -28,9 +28,9 @@ export function createFx(scene) {
 
   // ---- short-lived things: rings, bolts, halves
   const temps = [];
-  fx.ring = (x, z, r, color, life = 0.35) => {
+  fx.ring = (x, z, r, color, life = 0.35, y = 0.08) => {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
-    m.position.set(x, 0.08, z); root.add(m);
+    m.position.set(x, y, z); root.add(m);
     temps.push({ m, t: 0, life, step(k) { m.scale.setScalar(r * (0.25 + 0.75 * Math.sqrt(k))); m.material.opacity = 1 - k; } });
   };
   fx.bolt = (a, b, color = 0xfff04a) => {
