@@ -241,13 +241,20 @@ every file a new address so phones don't keep using old copies (the version show
   Cheeky Monkey (the filler), Banana Monkey (boomerang bananas), Coconut Monkey (lobs coconuts that crack
   into a ring of shots), Vine Swinger (swings in and lands with a ring), Baby Monkeys (three at a time), and
   from floor 8 Bongo Monkey (drums out rings), Sneaky Monkey (steals a coin, or a key, and runs: catch it to
-  get it back) and Big Ape (beats its chest, then charges). Four bosses: **Aurora**, a dark brown monkey with
+  get it back) and Big Ape (beats its chest, then charges). Its bosses: Gecko, Tilly Tealbottom and
+  Mermiggle Mermaggle (moved here from chapter 1), and four new ones: **Aurora**, a dark brown monkey with
   a hibiscus (swings across the room on vines, coconuts, boomerang bananas, drums when angry); **Speshul**,
   the same monkey in bright green with a propeller beanie (banana peels to slip on, cartwheels, copies
   Rae's moves, tantrums that bring baby monkeys); **Cornelius**, an orange orangutan with a monocle and bow
   tie (lifts and slams, sweeping arm, throws durians, leaps); and **Rosita**, the rose in a pot, who never
   moves (petal spirals, lines of thorns bursting out of the ground, pollen clouds, rosebuds that walk over
   and pop, and a ring of thorns when angry).
+- **Boss pools.** Chapter 1: Friggle, Fraggle, Cino, Princess, Rhubarb, Fig. Chapter 2: Chriggle, Glitter,
+  Peppermint, Moss, Snow, Mucky & Crusty. Chapter 3: Gecko, Tilly, Mermiggle, Aurora, Speshul, Cornelius, Rosita.
+- **Later bosses are harder**, not just tougher. As well as more health every floor (and faster, harder
+  shots), each chapter's bosses think faster (chapter 2 ×1.15, chapter 3 on ×1.3: shorter rests and wind-ups,
+  more attacks), move faster (+12% a chapter) and get angry sooner (below 60% health in chapter 2, 70% from
+  chapter 3, instead of half).
 - 34 items, plus 19 boss items, and 15 synergies in `sword/js/items.js`. Items stack and change how Rae and her sword look.
   Tap the item icons in the corner to read what you're carrying.
 - **Boss items.** Beating a boss for the first time ever shows "A New Item has Surfaced..." and unlocks that
@@ -320,9 +327,9 @@ every file a new address so phones don't keep using old copies (the version show
   coins you hold the harder you hit).
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
-`&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
-`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`; chapter 3: `aurora`, `speshul`,
-`cornelius`, `rosita`, with `&floor=7`), `&god` (can't be hurt), `&auto` (skip the title),
+`&boss=friggle` (or `fraggle`, `cino`, `princess`, `rhubarb`, `fig`; chapter 2:
+`chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`; chapter 3: `gecko`, `tilly`, `mermiggle`,
+`aurora`, `speshul`, `cornelius`, `rosita`, with `&floor=7`), `&god` (can't be hurt), `&auto` (skip the title),
 `&unlock=all` (unlock every boss item), `&wipe` (forget everything saved: carrots, unlocks, rabbits, buildings), `&keys=3` (start with keys), `?ship` (straight to the ship), `&rabbits=8` (pretend 8 rabbits are saved),
 `&room=rabbit` (start in a rabbit room), `&rabbitrooms` (a rabbit room on every floor), `&shore=n` (which side the raft lands on: n, s, w, e),
 `&built=all` (or `bar,patch,trinket,workshop`: buildings already up), `&carrots=200`, `&room=shop` (start in Pip's shop), `&shoprooms` (a shop on every floor), `&shoprabbit` (a rabbit for sale).

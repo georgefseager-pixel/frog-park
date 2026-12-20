@@ -1417,7 +1417,7 @@ export class Game {
         if (e.globeT <= 0 && e.globeF) { e.frozen = e.globeF = false; fx.puff(e.x, e.cap.y, e.z, 8, [0xffffff, 0xbfefff], 2, 0.07); }
       }
 
-      if (e.frozen) { e.mvx = e.mvz = 0; e.jit = 0; } else e.T.ai(e, dt, this);   // frozen solid: does nothing at all
+      if (e.frozen) { e.mvx = e.mvz = 0; e.jit = 0; } else e.T.ai(e, dt * (e.tempo || 1), this);   // (tempo: later chapters' bosses think faster) frozen solid: does nothing at all
       if (e.dead) continue;
       if (e.muddle > 0) { e.muddle -= dt; e.mvx = -e.mvx; e.mvz = -e.mvz; }    // Rainbow Road: the wrong way
       const hadX = e.hitX, hadZ = e.hitZ; e.hitX = e.hitZ = false;
