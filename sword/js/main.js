@@ -102,9 +102,10 @@ async function start() {
     if (!paused) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
     if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room
-      const ox = Math.max(0, (game.W - W) / 2), oz = Math.max(0, (game.H - H) / 2);
+      const free = game.arrival ? 3.2 : 0;   // arriving by raft: the camera follows it in from the sea
+      const ox = Math.max(0, (game.W - W) / 2) + free, oz = Math.max(0, (game.H - H) / 2) + free;
       const tx = Math.max(-ox, Math.min(ox, game.p.x)), tz = Math.max(-oz, Math.min(oz, game.p.z));
-      const k = game.trans || game.snapCam ? 1 : 1 - Math.exp(-6 * dt); game.snapCam = false;
+      const k = game.trans || game.snapCam ? 1 : 1 - Math.exp(-(game.arrival || game.settle > 0 ? 2.5 : 6) * dt); game.snapCam = false; game.settle = (game.settle || 0) - dt;
       look.x += (tx - look.x) * k; look.z += (tz - look.z) * k;
     }
     place(camDist);
