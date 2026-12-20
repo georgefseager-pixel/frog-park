@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ITEM, ITEMS, SYNERGIES, computeStats } from './items.js';
 import { generateFloor, makeFormation, OPP } from './dungeon.js';
-import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS } from './room.js';
+import { buildRoom, makePedestal, makeHeart, makeTrapdoor, chapterOf, CHAPTERS, iconTexture } from './room.js';
 import { makeEnemy, prepEnemy, BOSSES, TYPES } from './enemies.js';
 import { applyLooks, buildSwords, elementColor } from './looks.js';
 import { Rae } from './rae.js';
@@ -69,6 +69,38 @@ function makeCarrot() {
   const glow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.55, depthWrite: false })); glow.position.y = 0.02; g.add(glow);
   return g;
 }
+// a key lying on the floor (opens the locked treasure rooms, and chests)
+const GOLD = () => mat(0xffc93d, { emissive: 0xffa000, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0.3 });
+function makeKey() {
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin); const gold = GOLD();
+  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 8, 18), gold); bow.position.y = 0.17; bow.castShadow = true; spin.add(bow);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), gold); shaft.position.y = -0.07; shaft.castShadow = true; spin.add(shaft);
+  for (const [y, w] of [[-0.2, 0.11], [-0.12, 0.08]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(w, 0.045, 0.045), gold); t.position.set(w / 2, y, 0); spin.add(t); }
+  const gem = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(0xff5a8a, { emissive: 0xff2d6a, emissiveIntensity: 0.4 })); gem.position.y = 0.17; gem.scale.z = 0.5; spin.add(gem);
+  spin.rotation.z = 0.5; spin.position.y = 0.5; spin.scale.setScalar(1.5); g.userData.spr = spin;
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.55, depthWrite: false })); glow.position.y = 0.02; g.add(glow);
+  return g;
+}
+// a treasure chest: wooden, with gold bands and a keyhole. The lid swings open on a hinge at the back.
+function makeChest() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const wood = mat(0xb9773e, { roughness: 0.85 }), gold = GOLD(), W = 0.74, D = 0.5, Hb = 0.34;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(W, Hb, D), wood); base.position.y = Hb / 2; base.castShadow = true; body.add(base);
+  const inside = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.06, D - 0.06).rotateX(-Math.PI / 2), mat(0x4a2a17)); inside.position.y = Hb + 0.002; body.add(inside);
+  const lid = new THREE.Group(); lid.position.set(0, Hb, -D / 2); body.add(lid);
+  const dome = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), wood); dome.position.z = D / 2; dome.castShadow = true; lid.add(dome);
+  for (const x of [-0.24, 0.24]) {   // gold bands over the lid and down the front
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(D / 2 + 0.015, D / 2 + 0.015, 0.07, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), gold); b.position.set(x, 0, D / 2); lid.add(b);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.07, Hb + 0.01, D + 0.03), gold); f.position.set(x, Hb / 2, 0); body.add(f);
+  }
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.04), gold); plate.position.set(0, Hb - 0.06, D / 2 + 0.01); body.add(plate);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.035, 12), mat(0x2b1a10)); hole.position.set(0, Hb - 0.05, D / 2 + 0.032); body.add(hole);
+  const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.06), mat(0x2b1a10)); slot.position.set(0, Hb - 0.09, D / 2 + 0.032); body.add(slot);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0.4, depthWrite: false })); glow.position.y = 0.015; g.add(glow);
+  g.scale.setScalar(1.15);
+  g.userData = { body, lid, glow };
+  return g;
+}
 // Good Boy: a little brown puppy in a blue bobble hat
 function makePuppy() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -111,14 +143,14 @@ export class Game {
     this.floorNum = (opts.floor || 1) - 1;
     this.owned = []; this.temp = null; this.clock = 0;
     this.pool = available().sort(() => Math.random() - 0.5);
-    this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false };
+    this.p = { x: 0, z: 0, r: 0.38, hp: 6, inv: 0, angle: 0, angVel: 0, kills: 0, shield: false, beamT: 0, trailT: 0, cloudT: 1, moveSpeed: 0, aimed: 0, carrots: 0, ginger: false, keys: opts.keys || 0 };
     this.tally = { rooms: 0, floors: 0 };
     this.S = computeStats([]);
     this.god = !!opts.god; this.forceBoss = opts.boss; this.metBosses = [];
     for (const id of opts.items || []) if (ITEM[id]) { this.owned.push(id); this.pool = this.pool.filter(x => x !== id); }
     this.recompute(true);
     this.p.hp = this.S.maxHp;
-    this.hud.carrots(save.carrots);
+    this.hud.carrots(save.carrots); this.hud.keys(this.p.keys);
     this.state = 'play';
     this.nextFloor(opts.room);
   }
@@ -177,9 +209,17 @@ export class Game {
         for (let k = 0; k < (T.pack || 1); k++) this.spawn(t, s.x + (k ? (Math.random() - 0.5) * 1.4 : 0), s.z + (k ? (Math.random() - 0.5) * 1.4 : 0), {});
       }
     }
-    for (const d in this.built.doors) this.built.doors[d].leaf.position.y = room.cleared ? -1 : this.built.doors[d].h / 2;
+    for (const d in this.built.doors) {
+      const door = this.built.doors[d];
+      door.leaf.position.y = room.cleared && !room.doors[d].locked ? -1 : door.h / 2;
+      if (room.doors[d].locked) {   // a locked treasure room: a big padlock on its door
+        const s = door.lock = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture('padlock'), transparent: true, depthTest: false }));
+        const [nx, nz] = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[d];
+        s.scale.setScalar(0.85); s.position.set(nx * 0.55, d === 's' ? 0.3 : 0.45, nz * 0.55); s.renderOrder = 5; door.leaf.add(s);
+      }
+    }
     for (const ped of room.pedestals) if (!ped.taken) this.addThing('ped', ped);
-    for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.carrot ? 'carrot' : 'heart', pk);
+    for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.kind, pk);
     if (room.trapdoor) this.addThing('trap', room.trapdoor);
     this.hud.map(this.floor, room);
     this.pup = null; this.tongue = null;
@@ -191,10 +231,15 @@ export class Game {
     }
   }
 
-  addThing(kind, data) {
-    const m = kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : kind === 'carrot' ? makeCarrot() : makeTrapdoor();
+  // from: where it flies out of (a chest), in a little hop
+  addThing(kind, data, from) {
+    const m = kind === 'ped' ? makePedestal(data.item) : kind === 'heart' ? makeHeart() : kind === 'carrot' ? makeCarrot() : kind === 'key' ? makeKey() : kind === 'chest' ? makeChest() : makeTrapdoor();
     m.position.x = data.x; m.position.z = data.z; this.actors.add(m);
-    this.things.push({ kind, data, m, t: Math.random() * 6 });
+    if (kind === 'chest' && data.opened) { m.userData.lid.rotation.x = -1.9; m.userData.glow.visible = false; }
+    const t = { kind, data, m, t: Math.random() * 6 };
+    if (from) t.fly = { x: from.x, z: from.z, t: 0, dur: 0.5 + Math.random() * 0.15, h: 1 + Math.random() * 0.5 };
+    this.things.push(t);
+    return t;
   }
 
   // ------------------------------------------------------------ items
@@ -481,6 +526,7 @@ export class Game {
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.035 * (S.sack ? 3 : 1)) this.dropCarrot(e.x, e.z);
+    if (!e.boss && !e.harmless && Math.random() < 0.012 + S.luck * 0.04) this.drop('key', e.x, e.z);
     if (S.glitter) { const n = (e.boss ? 10 : 4) * (S.syn.party ? 2 : 1); for (let i = 0; i < n; i++) this.shot(e.x, e.z, Math.random() * 6.28, 5 + Math.random() * 2, { dmg: S.dmg * 0.5, kind: 'glitter', life: 1.8, home: true }); }
     if (this.bosses && this.bosses.includes(e)) {   // one of a pair down: the other carries on, cross
       const left = this.bosses.find(b => !b.dead);
@@ -497,8 +543,45 @@ export class Game {
     }
     if (e === this.boss) { this.hud.boss(null); this.boss = null; for (const o of [...this.enemies]) if (o !== e) this.kill(o, Math.random() * 6); for (const b of this.bullets) this.actors.remove(b.m); this.bullets = []; this.clearProps(); }
   }
-  dropHeart(x, z) { const d = this.dry(x, z); this.room.pickups.push(d); this.addThing('heart', d); }
-  dropCarrot(x, z) { const d = { ...this.dry(x, z), carrot: true }; this.room.pickups.push(d); this.addThing('carrot', d); }
+  // something left lying in the room (it stays there if Rae leaves): heart, carrot, key, chest
+  drop(kind, x, z, from) { const d = { ...this.dry(x, z), kind }; this.room.pickups.push(d); return this.addThing(kind, d, from); }
+  dropHeart(x, z) { this.drop('heart', x, z); }
+  dropCarrot(x, z) { this.drop('carrot', x, z); }
+  // a spot for a chest: not in front of a door (walking past it would spend the key) or in the middle
+  chestSpot() {
+    const doors = Object.keys(this.room.doors).map(d => ({ n: [0, -this.H / 2], s: [0, this.H / 2], w: [-this.W / 2, 0], e: [this.W / 2, 0] })[d]);
+    for (let i = 0; i < 40; i++) { const s = this.randomSpot(1.5); if (Math.hypot(s.x, s.z) > 1.2 && doors.every(([x, z]) => Math.hypot(s.x - x, s.z - z) > 2.2)) return s; }
+    return this.randomSpot(1.5);
+  }
+  // Keys: a locked door, or a chest. Without one, a little reminder (not every frame).
+  noKey(sub) { if (this.hintT > 0) return false; this.hintT = 2.5; this.fx.sfx.block(); this.hud.banner('Locked', sub, 1.6, false, 'padlock'); return true; }
+  unlockDoor(d) {
+    const p = this.p, fx = this.fx, door = this.built.doors[d];
+    if (p.keys <= 0) return this.noKey('Find a key to open it');
+    p.keys--; this.hud.keys(p.keys, true); this.room.doors[d].locked = false;
+    const x = door.leaf.position.x, z = door.leaf.position.z;
+    fx.sfx.pickup(); fx.puff(x, 0.6, z, 22, [0xffd23f, 0xffffff, 0xfff1a8], 3, 0.09); fx.ring(x, z, 1.2, 0xffd23f);
+    const s = door.lock; door.lock = null;
+    if (s) { let k = 0; this.prop(null, dt => { k += dt / 0.35; s.scale.setScalar(0.85 * (1 + k)); s.material.opacity = 1 - k; if (k >= 1) { s.parent && s.parent.remove(s); return false; } }); }
+    this.hud.map(this.floor, this.room);
+  }
+  openChest(t) {
+    const p = this.p, S = this.S, fx = this.fx, { x, z } = t.data;
+    if (p.keys <= 0) { if (this.noKey('A key opens it')) t.wob = 0.4; return; }
+    p.keys--; this.hud.keys(p.keys, true); t.data.opened = true; t.m.userData.glow.visible = false;
+    fx.sfx.pickup(); this.rae.kick(3); fx.puff(x, 0.7, z, 20, [0xffd23f, 0xffffff, 0xff8a2a, 0xff5a7a], 3.5, 0.08);
+    if (Math.random() < 0.06 + S.luck * 0.2) {   // now and then, an item
+      const it = this.draw();
+      if (it) { const s = this.dry(x + (x > 0 ? -1.4 : 1.4), z), d = { x: s.x, z: s.z, item: it }; this.room.pedestals.push(d); this.addThing('ped', d); fx.puff(s.x, 0.6, s.z, 14, CONFETTI, 3, 0.08); return; }
+    }
+    // a handful of pickups, flung out round the chest
+    const n = 2 + ((Math.random() * 3) | 0), a0 = Math.random() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const r = Math.random(), kind = r < 0.5 ? 'carrot' : r < 0.85 ? 'heart' : 'key', a = a0 + i / n * Math.PI * 2, R = 1 + Math.random() * 0.4;
+      const tx = clamp(x + Math.sin(a) * R, -this.W / 2 + 0.5, this.W / 2 - 0.5), tz = clamp(z + Math.cos(a) * R, -this.H / 2 + 0.5, this.H / 2 - 0.5);
+      this.drop(kind, tx, tz, { x, z });
+    }
+  }
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
   hurt(n) {
     const p = this.p, S = this.S, fx = this.fx;
@@ -537,7 +620,7 @@ export class Game {
       this.syncPlayer(dt * 0.2); return;
     }
     if (this.stop > 0) { this.stop -= dt; fx.update(dt * 0.15); return; }
-    this.steamCd -= dt; this.clock += dt;
+    this.steamCd -= dt; this.clock += dt; this.hintT = (this.hintT || 0) - dt;
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
     this.updatePlayer(dt);
@@ -570,7 +653,12 @@ export class Game {
     this.collide(p, p.r, false); if (!S.swim) this.collidePonds(p, p.r);
     // walls and doorways
     const bx = W / 2 - p.r, bz = H / 2 - p.r, open = room.cleared, D = room.doors;
-    const through = (d, lateral, depth) => open && D[d] && Math.abs(lateral) < 0.5 && (depth > 0.35 ? (this.leave(d), true) : true);
+    const through = (d, lateral, depth) => {
+      if (!open || !D[d] || Math.abs(lateral) >= 0.5) return false;
+      if (D[d].locked) { this.unlockDoor(d); return false; }   // a key opens it (if she has one)
+      if (depth > 0.35) this.leave(d);
+      return true;
+    };
     if (p.z < -bz && !through('n', p.x, -p.z - H / 2)) p.z = -bz;
     if (p.z > bz && !through('s', p.x, p.z - H / 2)) p.z = bz;
     if (p.x < -bx && !through('w', p.z, -p.x - W / 2)) p.x = -bx;
@@ -896,7 +984,7 @@ export class Game {
   }
 
   updateRoom(dt) {
-    const { room, p, S, fx } = this;
+    const { room, p, S, fx, H } = this;
     if (!room.cleared && !this.enemies.some(e => !e.dead)) {
       room.cleared = true; fx.sfx.clear(); this.tally.rooms++;
       if (this.temp) { this.temp = null; this.recompute(true); fx.puff(p.x, 1, p.z, 10, 0xffffff, 2, 0.08); }
@@ -905,21 +993,30 @@ export class Game {
         xs.forEach(x => { const it = this.draw(); if (it) { const d = { x, z: -1.2, item: it, choice: 'boss' }; room.pedestals.push(d); this.addThing('ped', d); } });
         room.trapdoor = { x: 0, z: 1.8 }; this.addThing('trap', room.trapdoor);
         this.dropHeart(-1.8, 1.8); this.dropHeart(1.8, 1.8);
+        if (Math.random() < 0.3 + S.luck) this.drop('chest', 0, -H / 2 + 1.4);
         this.hud.banner('Pick one!', 'Then hop down the hole', 2.5, false, 'trophy');
       } else {
         if (Math.random() < 0.22 + S.luck) { const s = this.randomSpot(1); this.dropHeart(s.x, s.z); }
+        if (room.keyRoom || Math.random() < 0.1 + S.luck * 0.3) { const s = this.randomSpot(1); this.drop('key', s.x, s.z); }
+        if (Math.random() < 0.08 + S.luck * 0.3) { const s = this.chestSpot(); this.drop('chest', s.x, s.z); fx.puff(s.x, 0.5, s.z, 12, [0xffd23f, 0xffffff], 2.5, 0.08); }
         if (Math.random() < 0.04 + S.luck * 0.5) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
       }
       this.hud.map(this.floor, room);
     }
-    for (const d in this.built.doors) { const door = this.built.doors[d], y = room.cleared ? -door.h : door.h / 2; door.leaf.position.y += (y - door.leaf.position.y) * (1 - Math.exp(-10 * dt)); }
+    for (const d in this.built.doors) { const door = this.built.doors[d], y = room.cleared && !room.doors[d].locked ? -door.h : door.h / 2; door.leaf.position.y += (y - door.leaf.position.y) * (1 - Math.exp(-10 * dt)); }
 
     for (let i = this.things.length - 1; i >= 0; i--) {
       const t = this.things[i]; t.t += dt;
+      if (t.fly) {   // flying out of a chest
+        const f = t.fly; f.t += dt; const k = Math.min(1, f.t / f.dur);
+        t.m.position.set(f.x + (t.data.x - f.x) * k, (t.kind === 'heart' ? 0.4 : 0) + Math.sin(k * Math.PI) * f.h, f.z + (t.data.z - f.z) * k);
+        if (k < 1) continue;
+        t.fly = null; t.m.position.y = t.kind === 'heart' ? 0.4 : 0;
+      }
       const d = Math.hypot(p.x - t.data.x, p.z - t.data.z);
       // a pedestal or hole that appears under Rae (when a boss dies where she's standing) only works once
       // she has stepped off it, so she can't grab an item or fall down the hole without seeing them
-      const reach = t.kind === 'ped' ? 0.55 + p.r : t.kind === 'heart' ? 0.4 + p.r : 0.4;
+      const reach = t.kind === 'ped' ? 0.55 + p.r : t.kind === 'heart' ? 0.4 + p.r : t.kind === 'chest' ? 0.5 + p.r : 0.4;
       if (t.armed === undefined) t.armed = d > reach;
       else if (!t.armed && d > reach + 0.15) t.armed = true;
       if (!t.armed && t.kind === 'ped' && !t.data.choice) { t.wait = (t.wait || 0) + dt; if (t.wait > 0.8) t.armed = true; }   // a lone item: picked up after a moment to look at it (a boss's pick-one-of-three, and the hole, wait till she steps off)
@@ -937,6 +1034,21 @@ export class Game {
           t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1);
           addCarrots(1); p.carrots++; this.hud.carrots(save.carrots, true);
           fx.sfx.pickup(); fx.puff(t.data.x, 0.5, t.data.z, 8, [0xff8a2a, 0x4cc35b, 0xffffff], 2, 0.07);
+        }
+      } else if (t.kind === 'key') {
+        t.m.userData.spr.rotation.y += dt * 2.5; t.m.userData.spr.position.y = 0.5 + Math.sin(t.t * 4) * 0.06;
+        if (d < 0.45 + p.r) {
+          t.data.taken = true; this.actors.remove(t.m); this.things.splice(i, 1);
+          p.keys++; this.hud.keys(p.keys, true);
+          fx.sfx.pickup(); fx.puff(t.data.x, 0.5, t.data.z, 8, [0xffd23f, 0xffffff], 2, 0.07);
+        }
+      } else if (t.kind === 'chest') {
+        const u = t.m.userData;
+        if (t.data.opened) u.lid.rotation.x += (-1.9 - u.lid.rotation.x) * (1 - Math.exp(-10 * dt));
+        else {
+          t.wob = Math.max(0, (t.wob || 0) - dt); u.body.rotation.z = Math.sin(t.t * 40) * 0.08 * t.wob / 0.4;   // rattles when it won't open
+          u.glow.material.opacity = 0.3 + 0.15 * Math.sin(t.t * 3);
+          if (d < reach && t.armed) this.openChest(t);
         }
       } else if (t.kind === 'heart') {
         t.m.position.y = 0.4 + Math.sin(t.t * 4) * 0.05;

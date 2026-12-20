@@ -74,7 +74,7 @@ async function start() {
 
   const q = new URLSearchParams(location.search);
   if (q.has('lineup')) { await extras; return lineup(renderer, q); }
-  const opts = { items: (q.get('items') || '').split(',').filter(Boolean), floor: +q.get('floor') || 1, room: q.get('room'), boss: q.get('boss'), god: q.has('god') };
+  const opts = { items: (q.get('items') || '').split(',').filter(Boolean), floor: +q.get('floor') || 1, room: q.get('room'), boss: q.get('boss'), god: q.has('god'), keys: +q.get('keys') || 0 };
   const begin = async () => { if (opts.floor >= 4 || opts.boss) await extras; fx.unlockAudio(); $('title').style.display = 'none'; $('over').style.display = 'none'; game.newRun(opts); };
   $('how').innerHTML = matchMedia('(pointer: coarse)').matches
     ? '<b>Left thumb</b> moves Rae.<br><b>Right thumb</b> points her sword.'

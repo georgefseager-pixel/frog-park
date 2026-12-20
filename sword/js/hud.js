@@ -21,10 +21,14 @@ export function createHud() {
   };
   hud.items = (owned, temp) => { $('items').innerHTML = owned.map(id => `<span>${icon(id)}</span>`).join('') + (temp ? `<span class="temp">${icon(temp)}</span>` : ''); hud.owned = owned; hud.temp = temp; };
   // carrots: money kept between runs
-  hud.carrots = (n, pop) => {
-    const el = $('carrots'); el.innerHTML = icon('carrots') + `<b>${n}</b>`; el.className = 'on';
+  // and keys, for this run only (locked treasure rooms, chests)
+  let carrotN = 0, keyN = 0;
+  const pill = pop => {
+    const el = $('carrots'); el.innerHTML = `<span>${icon('carrots')}<b>${carrotN}</b></span><span>${icon('key')}<b>${keyN}</b></span>`; el.className = 'on';
     if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
   };
+  hud.carrots = (n, pop) => { carrotN = n; pill(pop); };
+  hud.keys = (n, pop) => { keyN = n; pill(pop); };
   // on the title screen: carrots, and how many boss items have turned up so far
   hud.title = () => {
     const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
@@ -72,10 +76,10 @@ export function createHud() {
       box(x, y, cw, ch, 4);
       g.fillStyle = r === cur ? '#ff8db0' : r.visited ? '#f3e3c3' : '#b8d9a6'; g.fill();
       g.lineWidth = 2; g.strokeStyle = '#5a3a2e'; g.stroke();
-      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? 'chest' : null;
+      const ic = r.type === 'boss' ? r.icon || 'boss' : r.type === 'item' ? (r.locked ? 'padlock' : 'chest') : null;
       if (ic && pic(ic).complete && pic(ic).naturalWidth) g.drawImage(pic(ic), x + cw / 2 - 8, y + ch / 2 - 8, 16, 16);
     }
-    for (const k of ['boss', 'chest', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
+    for (const k of ['boss', 'chest', 'padlock', ...rooms.map(r => r.icon).filter(Boolean)]) if (!pic(k).complete && !pic(k).onload) pic(k).onload = () => hud.map(floor, cur);
   };
 
   hud.showItems = () => {

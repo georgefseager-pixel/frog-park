@@ -215,8 +215,8 @@ every file a new address so phones don't keep using old copies (the version show
   frog, has his own model (`models/merm.glb`) with a tail rigged where the legs would be. Friggle's team, Biggle Baggle and
   Tiggle Taggle, help him and now and then turn up in normal rooms. A run meets a different boss each floor.
   See them all lined up with `sword/?lineup` (`&yaw=180` from behind, `&only=fig,cino` for some).
-- Every floor is a random map of rooms with random enemies, one treasure room (gold door; sometimes two from
-  floor 3) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
+- Every floor is a random map of rooms with random enemies, one treasure room (gold door, locked from floor 2;
+  sometimes two from floor 3) and a random boss (red door). Beat the boss, pick one of three items, and hop down the hole.
 - Rooms are a screen big or bigger (the camera follows Rae), with ponds instead of blocks: Rae can't
   cross them, but frogs swim through and shots fly over, so there's nowhere to hide. Pond Lurkers live in
   them. Three themes: The Meadow, The Lily Pond, The Bog at Night.
@@ -247,8 +247,14 @@ every file a new address so phones don't keep using old copies (the version show
 - **Carrots** are money kept between runs (nothing to spend them on yet): now and then a frog drops one,
   and bosses drop a handful. The count is under the map, and on the title screen with the boss items found.
   Carrots and unlocks are saved on the phone (`sword/js/save.js`).
+- **Keys and chests.** From floor 2 the treasure room's gold door is locked (a padlock on it, and on the map):
+  walk into it with a key to open it. Keys turn up now and then when a room is cleared or a frog dies, and
+  one room on every floor always drops one. Keys last the whole run (the count is next to the carrots).
+  Sometimes a treasure chest turns up when a room is cleared (and after some bosses): walk into it with a key
+  and it pops open and throws out carrots, hearts and sometimes another key, or now and then an item. Opened
+  chests stay open. The icons for these are on a new sheet (`pickups`), with spares for later.
 
 For testing, add to the address: `?items=fire,ice,twin` (start with items), `&floor=2`, `&room=boss`,
 `&boss=friggle` (or `fraggle`, `gecko`, `cino`, `princess`, `rhubarb`, `tilly`, `mermiggle`, `fig`; chapter 2:
 `chriggle`, `glitter`, `peppermint`, `moss`, `snow`, `mucky`, best with `&floor=4`), `&god` (can't be hurt), `&auto` (skip the title),
-`&unlock=all` (unlock every boss item), `&wipe` (forget carrots and unlocks).
+`&unlock=all` (unlock every boss item), `&wipe` (forget carrots and unlocks), `&keys=3` (start with keys).
