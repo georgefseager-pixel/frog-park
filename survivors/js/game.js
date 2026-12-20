@@ -214,10 +214,20 @@ const Game = {
     }
   },
   openLevelUp() {
+    const choices = this.rollChoices(Math.random() < 0.1 + G.stats.luck ? 4 : 3);
+    // Everything maxed: the only choice is a Cookie. With Auto cookies on, eat them without stopping the game
+    // (nothing new can turn up once the pool is empty, so every level waiting is a cookie too)
+    if (UI.autoCookies && choices.every(c => c.kind === 'heal')) {
+      let n = 0;
+      while (G.pendingLv > 0) { this.apply({ kind: 'heal' }); G.pendingLv--; n++; }
+      UI.cookie(`🍪 Level up! Cookie${n > 1 ? ' ×' + n : ''}`);
+      if (G.state !== 'play') this.resume();
+      return;
+    }
     G.state = 'levelup';
     Input.release();
     Sfx.levelUp();
-    UI.showLevelUp(this.rollChoices(Math.random() < 0.1 + G.stats.luck ? 4 : 3));
+    UI.showLevelUp(choices);
   },
   reroll() {
     if (G.state !== 'levelup' || G.rerolls <= 0) return;
@@ -233,9 +243,6 @@ const Game = {
 
   // ---------- treasure ----------
   openChest() {
-    G.state = 'chest';
-    Input.release();
-    Sfx.chest();
     G.run.chests++;
     const count = Math.random() < 0.15 + G.stats.luck ? 3 : 1, got = [];
     // a maxed toy whose partner passive you carry evolves (from 5:00 on)
@@ -243,6 +250,13 @@ const Game = {
     if (evo) { const ch = { kind: 'evo', id: evo.id }; this.apply(ch); got.push(ch); }
     for (let i = got.length; i < count; i++) { const ch = this.rollChoices(1, true)[0]; this.apply(ch); got.push(ch); }
     const btn = this.earn(randInt(4, 10));
+    if (UI.autoCookies && got.every(c => c.kind === 'heal')) { // only cookies inside: Auto cookies opens it on the move
+      UI.cookie(`🍪 Treasure! Cookie${got.length > 1 ? ' ×' + got.length : ''}${btn ? ` · +${btn} ${btnIcon()}` : ''}`);
+      return;
+    }
+    G.state = 'chest';
+    Input.release();
+    Sfx.chest();
     UI.showChest(got, btn);
   },
   closeChest() { if (G.state === 'chest') this.resume(); },

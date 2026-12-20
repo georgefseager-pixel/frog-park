@@ -742,6 +742,12 @@ Double Trouble (+1 projectile), Fridge Magnet (pickup range), Gold Star (experie
 For Friggle Fraggle, Long Ears is Big Mouth and Bunny Hop is Leap Frog.
 The heal option when everything is maxed is a Cookie.
 
+**Auto cookies** (pause menu, off by default; saved on the device): once everything is maxed and a level-up
+would only offer a Cookie, it's eaten without stopping the game, and a little 🍪 pop-up says so
+(several levels at once show as "Cookie ×3"). Treasure chests with only Cookies inside open the same way,
+buttons included; a chest with an evolution still opens its screen. The first cookie-only level-up shows a
+"🍪 Eat it, and auto-eat cookies from now on" button, so players find the setting.
+
 ## Tuning
 Everything numeric is in `js/data.js`: weapon stats and what each level adds, passives,
 Rae's starting kits, enemy stats, the wave table (which enemies, how many per second, minimum on screen),
