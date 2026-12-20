@@ -786,7 +786,7 @@ export class Game {
     if (S.ice && e.chill > 0) for (let i = 0; i < 6; i++) this.shot(e.x, e.z, i / 6 * Math.PI * 2 + e.seed, 7, { dmg: S.dmg * 0.5, kind: 'shard', life: 0.55 });
     if (S.jar) this.zone(e.x, e.z, 0.95, 5, 'honey');
     if (!e.boss && Math.random() < 0.03 + S.luck * 0.3) this.dropHeart(e.x, e.z);
-    if (!e.boss && !e.harmless && Math.random() < 0.015 * (S.sack ? 3 : 1) * (this.wears('goldcarrot') ? 2 : 1) * (this.sipped('goldjuice') ? 3 : 1)) this.dropCarrot(e.x, e.z);
+    if (!e.boss && !e.harmless && Math.random() < 0.01 * (S.sack ? 3 : 1) * (this.wears('goldcarrot') ? 2 : 1) * (this.sipped('goldjuice') ? 3 : 1)) this.dropCarrot(e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.012 + S.luck * 0.04) this.drop('key', e.x, e.z);
     if (!e.boss && !e.harmless && Math.random() < 0.07 * (S.piggy ? 2 : 1) * (this.wears('luckycat') ? 2 : 1)) this.drop('coin', e.x, e.z);
     if (S.rosegarden && !e.boss && !e.harmless && Math.random() < 0.1) { const d = { ...this.dry(e.x, e.z), kind: 'heart', rose: true }; this.room.pickups.push(d); this.addThing('heart', d); }   // Rose Garden
@@ -797,7 +797,7 @@ export class Game {
       this.boss = e;
     }
     if (e === this.boss) {
-      for (let i = 0, n = (2 + (Math.random() * 2 | 0) + (this.sipped('goldjuice') ? 3 : 0)) * (S.sack ? 2 : 1); i < n; i++) this.dropCarrot(e.x + (Math.random() - 0.5) * 2, e.z + (Math.random() - 0.5) * 2);
+      for (let i = 0, n = (1 + (Math.random() * 2 | 0) + (this.sipped('goldjuice') ? 3 : 0)) * (S.sack ? 2 : 1); i < n; i++) this.dropCarrot(e.x + (Math.random() - 0.5) * 2, e.z + (Math.random() - 0.5) * 2);
       for (let i = 0, n = (2 + (Math.random() * 3 | 0)) * (S.piggy ? 2 : 1) * (this.wears('luckycat') ? 2 : 1); i < n; i++) this.drop('coin', e.x + (Math.random() - 0.5) * 2.4, e.z + (Math.random() - 0.5) * 2.4);
       const it = unlockFor(this.room.boss);   // beaten for the first time ever: its item turns up from now on
       if (it) {
@@ -819,7 +819,7 @@ export class Game {
   }
   // The last floor's boss is beaten: the run is won. Fireworks, a prize of carrots, then the card.
   winRun() {
-    const { p, fx } = this, bonus = 25 + 5 * this.tally.rooms;
+    const { p, fx } = this, bonus = 20 + 2 * this.tally.rooms;
     this.won = true; tally('wins'); addCarrots(bonus); p.carrots += bonus; this.hud.carrots(save.carrots, true);
     this.later(1.2, () => { this.hud.banner('You won!', 'The frogs are beaten', 3, true, 'wincup'); fx.sfx.synergy(); });
     for (let i = 0; i < 8; i++) this.later(1 + i * 0.4, () => { const s = this.randomSpot(1); fx.puff(s.x, 1.5, s.z, 30, CONFETTI, 5, 0.1); fx.ring(s.x, s.z, 1.5, CONFETTI[i % CONFETTI.length]); fx.sfx.pop(); });
@@ -845,14 +845,14 @@ export class Game {
     if (S.skelkey) { /* Skeleton Key: no key used */ } else if (lucky) { this.coinFloor = this.floorNum; this.hud.banner('Lucky Horseshoe!', 'This one\'s on the house', 1.6, false, 'horseshoe'); } else { p.keys--; this.hud.keys(p.keys, true); }
     t.data.opened = true; t.m.userData.glow.visible = false; tally('chests');
     fx.sfx.pickup(); this.rae.kick(3); fx.puff(x, 0.7, z, 20, [0xffd23f, 0xffffff, 0xff8a2a, 0xff5a7a], 3.5, 0.08);
-    if (Math.random() < 0.06 + S.luck * 0.2) {   // now and then, an item
+    if (Math.random() < 0.04 + S.luck * 0.1) {   // now and then, an item
       const it = this.draw();
       if (it) { const s = this.dry(x + (x > 0 ? -1.4 : 1.4), z), d = { x: s.x, z: s.z, item: it }; this.room.pedestals.push(d); this.addThing('ped', d); fx.puff(s.x, 0.6, s.z, 14, CONFETTI, 3, 0.08); return; }
     }
     // a handful of pickups, flung out round the chest
     const n = 2 + ((Math.random() * 3) | 0), a0 = Math.random() * 6.28;
     for (let i = 0; i < n; i++) {
-      const r = Math.random(), kind = r < 0.15 ? 'carrot' : r < 0.55 ? 'coin' : r < 0.9 ? 'heart' : 'key', a = a0 + i / n * Math.PI * 2, R = 1 + Math.random() * 0.4;   // keys only now and then
+      const r = Math.random(), kind = r < 0.08 ? 'carrot' : r < 0.5 ? 'coin' : r < 0.88 ? 'heart' : 'key', a = a0 + i / n * Math.PI * 2, R = 1 + Math.random() * 0.4;   // keys only now and then
       const tx = clamp(x + Math.sin(a) * R, -this.W / 2 + 0.5, this.W / 2 - 0.5), tz = clamp(z + Math.cos(a) * R, -this.H / 2 + 0.5, this.H / 2 - 0.5);
       this.drop(kind, tx, tz, { x, z });
     }
@@ -929,7 +929,7 @@ export class Game {
     const [bx, bz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[room.back], dx = -bx, dz = -bz, E = dx ? W / 2 : H / 2;
     if (!room.wares) {   // what's for sale: made the first time she comes in
       const rnd = n => (Math.random() * n) | 0, q = new URLSearchParams(location.search);
-      const BUNDLES = [{ what: 'keys', n: 2, price: 5, icon: 'keys' }, { what: 'keys', n: 1, price: 3, icon: 'key' }, { what: 'carrots', n: 5, price: 4, icon: 'carrots' }, { what: 'hearts', n: 4, price: 3, icon: 'hearts' }, { what: 'hearts', n: 2, price: 2, icon: 'heart' }];
+      const BUNDLES = [{ what: 'keys', n: 2, price: 5, icon: 'keys' }, { what: 'keys', n: 1, price: 3, icon: 'key' }, { what: 'carrots', n: 3, price: 4, icon: 'carrots' }, { what: 'hearts', n: 4, price: 3, icon: 'hearts' }, { what: 'hearts', n: 2, price: 2, icon: 'heart' }];
       room.wares = [0, 1, 2].map(i => {
         const r = Math.random(), it = (i === 0 || r < 0.35) && !(i === 2 && q.has('shoprabbit')) ? this.draw() : null;
         if (it) return { kind: 'item', item: it, price: ITEM[it].boss ? 15 : ITEM[it].shop ? 13 : 10 + rnd(4) };
@@ -1813,7 +1813,7 @@ export class Game {
         if (room.keyRoom || Math.random() < 0.1 + S.luck * 0.3) { const s = this.randomSpot(1); this.drop('key', s.x, s.z); }
         if (Math.random() < (this.wears('luckycat') ? 0.7 : 0.4) + S.luck) for (let k = 1 + (Math.random() < 0.35) + (S.piggy ? 1 : 0) + (this.wears('luckycat') ? 1 : 0); k--;) { const s = this.randomSpot(1); this.drop('coin', s.x, s.z); }
         if (Math.random() < 0.08 + S.luck * 0.3) { const s = this.chestSpot(); this.drop('chest', s.x, s.z); fx.puff(s.x, 0.5, s.z, 12, [0xffd23f, 0xffffff], 2.5, 0.08); }
-        if (Math.random() < 0.04 + S.luck * 0.5) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
+        if (Math.random() < 0.015 + S.luck * 0.1) { const it = this.draw(), s = this.freeSpot(0, 0, 0.5); if (it && s) { const d = { x: 0, z: 0, item: it }; room.pedestals.push(d); this.addThing('ped', d); fx.puff(0, 0.5, 0, 14, CONFETTI, 3, 0.08); } }
       }
       this.hud.map(this.floor, room);
     }

@@ -32,8 +32,8 @@ export function generateFloor(floorNum, VW, VH, opts = {}) {
   // boss: as far from the start as possible; treasure rooms: anywhere but beside the start or the boss
   let s = spots().filter(c => c[2] !== start).sort((a, b) => far({ gx: b[0], gy: b[1] }) - far({ gx: a[0], gy: a[1] }));
   const boss = mk(s[0][0], s[0][1], 'boss'); boss.boss = pick(BOSSES);
-  // one treasure room (a second, now and then, deeper down)
-  for (let i = 0; i < (floorNum >= 3 && Math.random() < 0.35 ? 2 : 1); i++) {
+  // a treasure room: always on the first two floors, then on about three floors in five
+  for (let i = 0; i < (floorNum <= 2 || Math.random() < 0.6 || new URLSearchParams(location.search).get('room') === 'item' ? 1 : 0); i++) {
     s = spots().filter(c => c[2].type === 'normal');
     if (s.length) mk(...pick(s).slice(0, 2), 'item').locked = floorNum > 1;   // from floor 2 on its door is locked: it takes a key
   }

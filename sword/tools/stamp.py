@@ -23,4 +23,6 @@ s = open(p).read()
 s, n = re.subn(r'<!-- stamp: .*?<!-- /stamp -->', lambda m: block, s, flags=re.S)
 assert n == 1, 'stamp markers not found in index.html'
 open(p, 'w').write(s)
+# what the game asks for to see if it's out of date (js/update.js)
+open(os.path.join(ROOT, 'version.json'), 'w').write(json.dumps({'version': v}) + '\n')
 print('version', v)
