@@ -60,6 +60,7 @@ export function createHud() {
   hud.title = () => {
     const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
     $('stats').innerHTML = `<span>${icon('carrots')}<b>${save.carrots}</b></span>` + (save.rescued.length ? `<span>${icon('bunny')}<b>${save.rescued.length}</b> rabbit${save.rescued.length > 1 ? 's' : ''} saved</span>` : '') + `<span>${icon('sparkle')}<b>${got.length} / ${all.length}</b> boss items found</span>`
+      + (save.stats.wins ? `<span>${icon('wincup')}<b>${save.stats.wins}</b> run${save.stats.wins > 1 ? 's' : ''} won</span>` : '')
       + (got.length ? `<span class="row">${got.map(i => icon(i.id)).join('')}</span>` : '');
   };
 
@@ -119,11 +120,22 @@ export function createHud() {
     $('list').style.display = 'flex';
   };
   hud.gameOver = G => {
+    $('over').querySelector('h1').textContent = 'Out of stuffing!';
     $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> frogs in half.`
       + (G.p.carrots ? `<br>You found <b>${G.p.carrots}</b> carrot${G.p.carrots > 1 ? 's' : ''} (<b>${save.carrots}</b> in the bank).` : '')
       + (G.p.rabbits ? `<br>You saved <b>${G.p.rabbits}</b> rabbit${G.p.rabbits > 1 ? 's' : ''} (<b>${save.rescued.length}</b> in all).` : '')
       + `<br><span class="row">${G.owned.map(id => icon(id)).join('')}</span>`;
     setTimeout(() => { $('over').style.display = 'flex'; }, 900);
+  };
+  // the run is won: the graveyard's boss on the last floor is beaten
+  hud.win = (G, bonus) => {
+    $('over').querySelector('h1').textContent = 'You beat the frogs!';
+    $('overtext').innerHTML = `${icon('wincup')}<br>All <b>${G.floorNum}</b> floors cleared: <b>${G.tally.rooms}</b> rooms and <b>${G.p.kills}</b> frogs cut in half.`
+      + `<br>A winner's prize: <b>${bonus}</b> carrots (<b>${save.carrots}</b> in the bank).`
+      + (G.p.rabbits ? `<br>You saved <b>${G.p.rabbits}</b> rabbit${G.p.rabbits > 1 ? 's' : ''} (<b>${save.rescued.length}</b> in all).` : '')
+      + `<br>Runs won: <b>${save.stats.wins}</b>`
+      + `<br><span class="row">${G.owned.map(id => icon(id)).join('')}</span>`;
+    $('over').style.display = 'flex';
   };
   return hud;
 }

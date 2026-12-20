@@ -9,7 +9,7 @@ const blank = () => ({
   carrots: 0, unlocked: [], rescued: [],   // rescued: { kind, coat, name } for each rabbit saved
   built: {}, progress: {}, seen: [],   // progress: { workshop: [rabbits already in a half-built plot] }
    drink: null, trinkets: [], equipped: null, bought: [], patch: { n: 0, at: 0 },   // built: { bar: [rabbits working there (places in rescued)] }
-  stats: { carrots: 0, runs: 0, maxFloor: 0, chests: 0 },   // totals, ever
+  stats: { carrots: 0, runs: 0, maxFloor: 0, chests: 0, wins: 0 },   // totals, ever
 });
 
 function read() {

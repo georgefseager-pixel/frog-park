@@ -61,6 +61,13 @@ JOINTS.cornelius = {
   headC: [0, 0.84, 0.02], headR: [0.33, 0.25, 0.3], torsoR: 0.3, headSegR: 0.28, armR: 0.11, legR: 0.1,
   top: 0.44, own: true,
 };
+// Skelefrog (models/skelefrog.glb): the skeleton boss, and (smaller) the graveyard's skeletons. Bone colours as made.
+JOINTS.skelefrog = {
+  hips: [0, 0.27, 0.03], chest: [0, 0.5, 0.03], neck: [0, 0.63, 0.03], headA: [0, 0.68, 0.02], headB: [0, 1.08, 0.02],
+  shoulder: [0.2, 0.52, 0.03], hand: [0.41, 0.28, 0.05], hip: [0.17, 0.24, 0.03], foot: [0.2, 0.03, 0.08],
+  headC: [0, 0.86, 0.02], headR: [0.33, 0.24, 0.24], torsoR: 0.2, headSegR: 0.3, armR: 0.07, legR: 0.08,
+  top: 0.46, own: true,
+};
 export const BOSS_HEAD_TOP = JOINTS.boss.top;
 export const headTop = kind => JOINTS[kind].top;
 // Paint a skin ahead of time (it takes a moment), so the fight doesn't stutter when it starts.

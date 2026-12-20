@@ -3,7 +3,7 @@
 // few props made here. Bosses (and Biggle and Tiggle) are the rigged stuffed frog (js/bossfrog.js),
 // each painted with its own skin (js/skins.js). AI sets e.mvx / e.mvz (the speed it wants to move at); the game does the moving.
 import * as THREE from 'three';
-import { makeFrog, frogModel } from './frogs.js';
+import { makeFrog, frogModel, GHOST } from './frogs.js';
 import { BossFrog, BOSS_HEAD_TOP, prepSkin } from './bossfrog.js';
 import { ginghamTexture } from './skins.js';
 
@@ -17,6 +17,7 @@ export const COLOURS = {
   pink: { hue: 335, sat: 0.9, val: 1.05 }, orange: { hue: 28, sat: 1.1 }, teal: { hue: 172 }, slate: { hue: 222, sat: 0.45, val: 0.75 },
   swamp: { hue: 88, sat: 0.7, val: 0.7 }, rose: { hue: 318, sat: 0.95 }, lilac: { hue: 262, sat: 0.55, val: 1.1 }, olive: { hue: 62, sat: 0.75, val: 0.85 }, brown: { hue: 28, sat: 0.6, val: 0.72 },
   frost: { hue: 198, sat: 0.4, val: 1.25 }, ice: { hue: 192, sat: 0.85, val: 1.1 }, snowy: { hue: 210, sat: 0.1, val: 1.4 }, navy: { hue: 225, sat: 0.9, val: 0.7 },
+  zombie: { hue: 100, sat: 0.32, val: 0.78, bandage: 1 }, rot: { hue: 75, sat: 0.38, val: 0.62, bandage: 1 },
 };
 
 // Put a frog in g, `r` being its hit radius. Returns its height.
@@ -564,6 +565,111 @@ export const TYPES = {
       if (e.t <= 0) state(e, 'beat', 1);
     } },
 
+  // ------------------------------------------------------------ chapter 4: the Graveyard (ch: 4)
+  // Zombie frogs (the frog model, gone grey-green, with bandages), ghosts (models/gengar.glb, pale), and
+  // skeletons (models/skelefrog.glb, small). The skeletons fall to pieces when beaten, and some get up again.
+  // shambles at you, then lunges when it gets close
+  zomb: { name: 'Zombie Froglet', ch: 4, hp: 10, r: 0.38, speed: 1.15, cost: 1, floor: 1,
+    build(g, r) { const h = frog(g, 'grunt', r, 'zombie'); return look(h); },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state === 'lunge') { go(e, e.dir, 5.2); if (e.t <= 0) state(e, 'walk', 1.3); return; }
+      go(e, angTo(e, G.p) + Math.sin(e.age * 1.7 + e.seed) * 0.35, e.speed * (0.6 + 0.4 * Math.abs(Math.sin(e.age * 2.2 + e.seed)))); e.hop = 4;
+      if (dist(e, G.p) < 1.9 && e.t <= 0) { e.dir = angTo(e, G.p); state(e, 'lunge', 0.3); e.sq = 0.3; }
+    } },
+  // a little ghost: drifts through anything, fades away, and comes back near you to spit a wisp
+  ghost: { name: 'Ghost', ch: 4, model: 'gengar', hp: 9, r: 0.36, speed: 1.5, cost: 2, floor: 1, flying: true,
+    build(g, r, e) { return spirit(g, e, r, 'gengar', 'white'); },
+    ai(e, dt, G) { haunt(e, dt, G, () => G.shoot(e.x, e.z, angTo(e, G.p), 3.6, WISP)); } },
+  // a little flame spirit: three at a time, circling you, then darting in
+  wisp: { name: "Will-o'-the-Wisp", ch: 4, hp: 5, r: 0.28, speed: 2.4, cost: 3, floor: 1, pack: 3, flying: true,
+    build(g, r, e) {
+      const f = new THREE.Group(); f.position.y = r * 1.6; g.add(f); e.flame = f;
+      const glow = new THREE.MeshStandardMaterial({ color: 0xbff6ff, emissive: 0x5fe0ff, emissiveIntensity: 0.9, roughness: 0.3 });
+      add(f, sphere(r * 0.75), glow); const tip = add(f, new THREE.ConeGeometry(r * 0.55, r * 1.3, 12), glow, 0, r * 0.75, 0); tip.castShadow = false;
+      for (const sx of [-1, 1]) add(f, sphere(r * 0.13), M(0x1d2340), sx * r * 0.28, r * 0.12, r * 0.62);
+      return look(r * 2.4);
+    },
+    ai(e, dt, G) {
+      e.t -= dt; e.flame.scale.set(1 + Math.sin(e.age * 13 + e.seed) * 0.08, 1 + Math.sin(e.age * 9 + e.seed) * 0.12, 1); e.flame.position.y = e.r * 1.6 + Math.sin(e.age * 3 + e.seed) * 0.08;
+      if (e.state === 'dart') { go(e, e.dir, 6.5); if (e.t <= 0) state(e, 'walk', 1.8 + Math.random() * 1.5); return; }
+      const a = angTo(G.p, e) + e.side * 0.9, R = 2.3;   // round and round her
+      const tx = G.p.x + Math.sin(a) * R, tz = G.p.z + Math.cos(a) * R; go(e, Math.atan2(tx - e.x, tz - e.z), e.speed);
+      if (e.t <= 0) { e.dir = angTo(e, G.p); state(e, 'dart', 0.45); G.fx.sfx.whoosh(); }
+    } },
+  // a skeleton frog: throws bones that loop back like boomerangs. Beaten, it may fall into a heap of
+  // bones that pulls itself together again (hit the heap to finish it)
+  skelly: { name: 'Skeleton Frog', ch: 4, model: 'skelefrog', hp: 11, r: 0.38, speed: 1.7, cost: 2, floor: 1,
+    build(g, r, e) { return skeleton(g, e, r); },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p); e.t -= dt;
+      if (e.state === 'throw') { e.mvx = e.mvz = 0; e.face = a; pose(e, { up: 1 }); if (e.t <= 0) { G.shoot(e.x, e.z, a + e.side * 0.5, 4, { ...BONE, turn: -e.side * 1.35, life: 3.2 }); G.fx.sfx.shoot(); state(e, 'walk', 2 + Math.random()); } return; }
+      pose(e); go(e, d < 2.6 ? a + e.side * Math.PI / 2 : a, e.speed);
+      if (e.t <= 0) state(e, 'throw', 0.45);
+    },
+    death(e, G) { regroup(e, G); } },
+  // the heap a skeleton falls into: it rattles, then gets back up (once)
+  bonepile: { name: 'Pile of Bones', ch: 4, hp: 5, r: 0.36, speed: 0, cost: 99, floor: 99,
+    build(g, r) { heap(g, r); return look(r * 0.8); },
+    ai(e, dt, G) {
+      e.harmless = true; e.mvx = e.mvz = 0; e.t -= dt; e.jit = e.t < 0.8 ? 0.7 : 0;
+      if (e.t <= 0) {   // up it gets: not a kill, the same skeleton
+        const s = G.spawn(e.kind || 'skelly', e.x, e.z, { quick: true }); s.reborn = true; s.hp = s.maxHp * 0.6;
+        G.fx.puff(e.x, 0.4, e.z, 12, [0xf2ead8, 0xffffff], 2.5, 0.07); e.dead = true; G.actors.remove(e.mesh);
+      }
+    } },
+  // waits underground (a mound of earth that moves), bursts up under you, swipes, and digs back down
+  digger: { name: 'Grave Frog', ch: 4, hp: 13, r: 0.4, speed: 2.2, cost: 2, floor: 1,
+    build(g, r, e) {
+      e.frog = new THREE.Group(); g.add(e.frog); const h = frog(e.frog, 'grunt', r, 'rot');
+      e.heap = add(g, sphere(r * 0.9), M(0x6b5340, { roughness: 1 }), 0, 0, 0); e.heap.scale.set(1, 0.35, 1.2);
+      return look(h);
+    },
+    ai(e, dt, G) {
+      e.t -= dt;
+      if (e.state !== 'up' && e.state !== 'rise') {   // under the ground
+        e.hidden = e.harmless = true; e.frog.visible = false; e.heap.visible = true; e.hop = 0;
+        go(e, angTo(e, G.p), e.speed); e.heap.rotation.y += dt * 4;
+        if (e.t <= 0 || dist(e, G.p) < 0.5) { e.mvx = e.mvz = 0; state(e, 'rise', 0.55); G.fx.ring(e.x, e.z, 0.8, 0x6b5340); }
+        return;
+      }
+      if (e.state === 'rise') { e.mvx = e.mvz = 0; e.jit = 0.8; if (e.t <= 0) { e.jit = 0; e.hidden = e.harmless = false; e.frog.visible = true; e.heap.visible = false; e.sq = 0.6; ringShot(e, G, 8, 3.2, Math.random(), { color: 0x7a5a3a, r: 0.15 }); G.fx.puff(e.x, 0.3, e.z, 14, [0x6b5340, 0x8a6f4f], 3, 0.09); state(e, 'up', 2.6); } return; }
+      go(e, angTo(e, G.p), e.speed * 0.45); e.hop = 4;
+      if (e.t <= 0) { G.fx.puff(e.x, 0.3, e.z, 10, [0x6b5340, 0x8a6f4f], 2, 0.08); state(e, 'under', 2.2 + Math.random()); }
+    } },
+  // a big zombie: slow, heavy, and sick everywhere (puddles that sting), then it lurches at you
+  bigzomb: { name: 'Big Zombie', ch: 4, hp: 34, r: 0.66, speed: 0.9, cost: 4, floor: 2, heavy: true,
+    build(g, r) { const h = frog(g, 'brute', r, 'zombie'); return look(h); },
+    ai(e, dt, G) {
+      e.t -= dt; const a = angTo(e, G.p);
+      if (e.state === 'sick') { e.mvx = e.mvz = 0; e.face = a; e.jit = 0.4; if (e.t <= 0) { e.jit = 0; e.sq = -0.3; for (let i = 0; i < 3; i++) { const d = 1.4 + i * 1.1, x = e.x + Math.sin(a + (i - 1) * 0.3) * d, z = e.z + Math.cos(a + (i - 1) * 0.3) * d; if (!G.blocked(x, z, 0.3)) puddle(G, x, z, 0.55, 4, 0x8fd14a); } fan(e, G, 5, 0.3, 3.4, SLIME); state(e, 'walk', 1.2); } return; }
+      if (e.state === 'lurch') { go(e, e.dir, 5); if (e.t <= 0 || e.hitX || e.hitZ) state(e, 'walk', 2.4); return; }
+      go(e, a, e.speed); e.hop = 3;
+      if (e.t <= 0) { if (Math.random() < 0.5) state(e, 'sick', 0.8); else { e.dir = a; state(e, 'lurch', 0.7); e.sq = 0.4; } }
+    } },
+  // a skeleton with a bow: keeps its distance, takes aim (a line on the floor) and looses three arrows
+  archer: { name: 'Skeleton Archer', ch: 4, model: 'skelefrog', hp: 12, r: 0.4, speed: 1.6, cost: 3, floor: 2,
+    build(g, r, e) { const l = skeleton(g, e, r); bow(e); return l; },
+    ai(e, dt, G) {
+      const d = dist(e, G.p), a = angTo(e, G.p); e.t -= dt;
+      if (e.state === 'aim') { e.mvx = e.mvz = 0; e.face = e.dir; pose(e, { fwd: 1 }); if (e.t <= 0) { for (let i = 0; i < 3; i++) G.later(i * 0.12, () => { if (!e.dead) G.shoot(e.x, e.z, e.dir + (i - 1) * 0.1, 6.5, ARROW); }); G.fx.sfx.shoot(); state(e, 'walk', 2.2 + Math.random()); } return; }
+      pose(e); if (d < 3.2) flee(e, G, e.speed); else if (d > 5.5) go(e, a, e.speed); else go(e, a + e.side * Math.PI / 2, e.speed * 0.5);
+      if (e.t <= 0) { e.dir = a; lineWarn(G, e.x, e.z, e.x + Math.sin(a) * 12, e.z + Math.cos(a) * 12, 0.7, 0xd8c8a8); state(e, 'aim', 0.75); }
+    },
+    death(e, G) { regroup(e, G); } },
+  // a wailing ghost: fades in and out like the others, and wails out rings of sound
+  banshee: { name: 'Wailing Ghost', ch: 4, model: 'gengar', hp: 16, r: 0.46, speed: 1.3, cost: 3, floor: 2, flying: true,
+    build(g, r, e) { return spirit(g, e, r, 'gengar', 'blue'); },
+    ai(e, dt, G) { haunt(e, dt, G, () => { ringShot(e, G, 12, 2.8, 0, WISP); G.later(0.35, () => { if (!e.dead) ringShot(e, G, 12, 2.8, Math.PI / 12, WISP); }); G.fx.ring(e.x, e.z, 1.6, 0x9ff0ff); }); } },
+  // Zombiggle's hand: thrown, it lands and scuttles after you on its fingers
+  zhand: { name: 'Zombie Hand', ch: 4, hp: 6, r: 0.32, speed: 2.6, cost: 99, floor: 99,
+    build(g, r) { handMesh(g, r); return look(r * 1.3); },
+    ai(e, dt, G) { go(e, angTo(e, G.p) + Math.sin(e.age * 6 + e.seed) * 0.4, e.speed); e.hop = 16; } },
+  // Gengar's look-alikes: gone in one hit
+  fakegar: { name: 'Gengar?', ch: 4, model: 'gengar', hp: 1, r: 0.6, speed: 2, cost: 99, floor: 99, flying: true,
+    build(g, r, e) { return spirit(g, e, r, 'gengar', 'gengar'); },
+    ai(e, dt, G) { ghostly(e, dt, 0.55); go(e, angTo(e, G.p) + e.side * 0.7, e.speed); e.t -= dt; if (e.t <= 0) { e.t = 2.4; G.shoot(e.x, e.z, angTo(e, G.p), 3.4, { ...SHADOW, r: 0.2, pop: null, home: 0 }); } } },
+
   biggle: { name: 'Biggle Baggle', skin: 'biggle', hp: 16, r: 0.48, speed: 1.5, cost: 3, floor: 1, rare: true,
     build(g, r, e) { const b = bossFrog(g, e, r, 'biggle'); bowtie(b.torso, 0xff6fae, 2.6); return look(2 * r); },
     ai(e, dt, G) {
@@ -621,7 +727,7 @@ export const TYPES = {
 
   // Fraggle Friggle, the evil twin: copies Rae from the other side of the room, fires red eye lasers
   // and sends shadow frogs.
-  fraggle: { name: 'Fraggle Friggle', title: 'The Evil Twin', skin: 'fraggle', adds: ['shade'], boss: true, hp: 240, r: 1.05, speed: 3.2, heavy: true,
+  fraggle: { name: 'Fraggle Friggle', title: 'The Evil Twin', ch: 4, skin: 'fraggle', adds: ['shade'], boss: true, hp: 240, r: 1.05, speed: 3.2, heavy: true,
     build(g, r, e) { bossFrog(g, e, r, 'fraggle'); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -636,7 +742,7 @@ export const TYPES = {
         pose(e, { up: 1 });
         if (e.t <= 0) {
           const have = G.enemies.filter(o => o.type === 'shade' && !o.dead).length;
-          for (const [x, z] of [[p.x, -p.z], [-p.x, p.z]].slice(0, Math.max(0, (mad ? 3 : 2) - have))) { const s = G.freeSpot(x, z, 0.5); if (s && dist(s, p) > 1.5) G.spawn('shade', s.x, s.z, { quick: true }); }
+          for (const [x, z] of [[p.x, -p.z], [-p.x, p.z], [-p.x, -p.z]].slice(0, Math.max(0, (mad ? 3 : 2) - have))) { const s = G.freeSpot(x, z, 0.5); if (s && dist(s, p) > 1.5) G.spawn('shade', s.x, s.z, { quick: true }); }
           G.fx.puff(e.x, 1, e.z, 20, [0x141417, 0xd8203a], 4, 0.12); state(e, 'walk', 1.6);
         }
         return;
@@ -647,8 +753,12 @@ export const TYPES = {
       pose(e);
       if (e.t <= 0) {
         e.k = (e.k || 0) + 1;
-        if (e.k % 3 === 0) { state(e, 'shadows', 0.8); return; }
-        const n = mad ? 3 : 1, warn = 0.95;
+        if (e.k % 4 === 0) { state(e, 'shadows', 0.8); return; }
+        if (e.k % 4 === 2) {   // (in the graveyard) a cross of beams that sweeps round the room
+          for (let i = 0; i < 4; i++) beam(G, { follow: e, x: e.x, z: e.z, ang: e.face + i * Math.PI / 2, w: 0.42, warn: 1, on: mad ? 2.2 : 1.6, spin: e.side * (mad ? 1.1 : 0.8), colors: [0xff2040] });
+          state(e, 'aim', mad ? 3.2 : 2.6); return;
+        }
+        const n = mad ? 3 : 2, warn = 0.95;
         for (let i = 0; i < n; i++) beam(G, { follow: e, x: e.x, z: e.z, ang: e.face, w: 0.42, warn, on: 0.45, track: true, off: (i - (n - 1) / 2) * 0.45, colors: [0xff2040] });
         state(e, 'aim', warn + 0.5);
       }
@@ -847,7 +957,7 @@ export const TYPES = {
 
   // Tilly Tealbottom: hops about the room with a splash every landing, and blows big bubbles that drift
   // after you and burst into a ring of shots when they pop (cut them from far away, or dodge them).
-  tilly: { name: 'Tilly Tealbottom', title: 'Bubble Bath', ch: 3, skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 0, heavy: true,
+  tilly: { name: 'Tilly Tealbottom', title: 'Bubble Bath', skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 0, heavy: true,
     build(g, r, e) { bossFrog(g, e, r, 'tilly'); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -1240,6 +1350,159 @@ export const TYPES = {
     },
     ai(e, dt, G) { go(e, angTo(e, G.p), e.speed); e.hop = 9; e.bud.scale.setScalar(1 + Math.max(0, e.age - 3) * 0.12); if (e.age > 4.5 || dist(e, G.p) < 0.9) G.damage(e, 999, { silent: true }); },
     death(e, G) { ringShot(e, G, 8, 3, Math.random() * 6, PETAL); G.fx.puff(e.x, 0.4, e.z, 10, [0xe8203a, 0xff7a8a], 3, 0.08); } },
+
+  // ------------------------------------------------------------ chapter 4 bosses: the Graveyard
+  // Zombiggle Zombaggle: Friggle Fraggle back from the dead. Shambles at you with his arms out, is sick
+  // (puddles), throws his hand (it scuttles after you), raises zombies from the ground, and when angry
+  // lurches across the room.
+  zombiggle: { name: 'Zombiggle Zombaggle', title: 'Back from the Dead', ch: 4, skin: 'zombiggle', icon: 'boss-zombiggle', adds: ['zomb', 'zhand'], boss: true, hp: 260, r: 1.05, speed: 1.3, heavy: true,
+    build(g, r, e) { bossFrog(g, e, r, 'zombiggle'); return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt; e.sway = 0;
+      const p = G.p, mad = isMad(e), a = angTo(e, p);
+      if (e.state === 'rise') {   // arms up: zombies claw their way out of the ground
+        pose(e, { up: 1 }); e.jit = 0.4; e.face = a;
+        if (e.t <= 0) {
+          e.jit = 0; const have = G.enemies.filter(o => o.type === 'zomb' && !o.dead).length;
+          for (let i = 0; i < (mad ? 4 : 3) - have; i++) { const s = G.randomSpot(2.5); if (dist(s, p) < 2) continue; G.fx.puff(s.x, 0.2, s.z, 12, [0x6b5340, 0x8a6f4f], 2.5, 0.09); G.spawn('zomb', s.x, s.z, { quick: true }); }
+          G.fx.sfx.boss(); state(e, 'walk', 2.6);
+        }
+        return;
+      }
+      if (e.state === 'sick') {   // green sick in a fan, and puddles where it lands
+        e.face = a; pose(e, { fwd: 0.5, crouch: 0.4 }); e.jit = 0.3;
+        if (e.t <= 0) {
+          e.jit = 0; e.sq = -0.3; fan(e, G, mad ? 7 : 5, 0.26, 3.6, SLIME);
+          for (let i = 0; i < (mad ? 3 : 2); i++) { const tx = p.x + (Math.random() - 0.5) * 3, tz = p.z + (Math.random() - 0.5) * 3; if (!G.blocked(tx, tz, 0.3)) lob(G, e.x, e.z, tx, tz, 0.8, add(new THREE.Group(), sphere(0.2), M(0x8fd14a)), (x, z) => puddle(G, x, z, 0.65, 4.5, 0x8fd14a), 2); }
+          state(e, 'walk', 2);
+        }
+        return;
+      }
+      if (e.state === 'hand') {   // off comes his hand, and he throws it
+        e.face = a; pose(e, { fwd: 1 });
+        if (e.t <= 0) {
+          for (let i = 0; i < (mad ? 2 : 1); i++) { const s = G.freeSpot(p.x + (Math.random() - 0.5) * 2, p.z + (Math.random() - 0.5) * 2, 0.3); if (s) { const m = new THREE.Group(); handMesh(m, 0.26); lob(G, e.x, e.z, s.x, s.z, 0.75, m, (x, z) => G.spawn('zhand', x, z, { quick: true }), 2.2); } }
+          G.fx.sfx.whoosh(); state(e, 'walk', 1.8);
+        }
+        return;
+      }
+      if (e.state === 'aim') { e.face = e.dir; pose(e, { crouch: 0.7, fwd: 1 }); e.jit = 0.5; if (e.t <= 0) { e.jit = 0; state(e, 'lurch', 1.1); G.fx.sfx.shoot(); } return; }
+      if (e.state === 'lurch') {
+        go(e, e.dir, 7.5); pose(e, { fwd: 1 });
+        if (e.hitX || e.hitZ) { G.fx.shake = Math.max(G.fx.shake, 0.5); e.sq = -0.4; ringShot(e, G, 12, 3, 0, SLIME); state(e, 'walk', 1.6); } else if (e.t <= 0) state(e, 'walk', 1.4);
+        return;
+      }
+      // shambling, arms out, swaying
+      pose(e, { fwd: 1 }); go(e, a + Math.sin(e.age * 1.5) * 0.35, e.speed * (0.6 + 0.4 * Math.abs(Math.sin(e.age * 2)))); e.sway = 1;
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1; const m = e.k % 4;
+        if (m === 1) state(e, 'sick', 0.8); else if (m === 2) state(e, 'hand', 0.6);
+        else if (m === 3 && mad) { e.dir = a; lineWarn(G, e.x, e.z, e.x + Math.sin(a) * 14, e.z + Math.cos(a) * 14, 0.85, 0x8fd14a); state(e, 'aim', 0.85); }
+        else state(e, 'rise', 1);
+      }
+    } },
+
+  // Skelefrog: all bones. Throws boomerang bones, makes bones burst out of the ground in lines, falls to
+  // pieces (can't be hurt) and pulls himself together somewhere else, and when angry throws his own skull.
+  skelefrog: { name: 'Skelefrog', title: 'Bad to the Bone', ch: 4, model: 'skelefrog', icon: 'boss-skelefrog', boss: true, hp: 250, r: 1, speed: 2.4, heavy: true,
+    build(g, r, e) { const b = bossFrog(g, e, r, null, 'skelefrog'); e.b = b; e.pile = heap(g, r); e.pile.visible = false; return look(2 * r); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt;
+      const p = G.p, mad = isMad(e), a = angTo(e, p);
+      if (e.state === 'bones') {
+        e.face = a; pose(e, { up: 1 });
+        if (e.t <= 0) { const n = mad ? 5 : 3; for (let i = 0; i < n; i++) { const k = i - (n - 1) / 2; G.shoot(e.x, e.z, a + k * 0.45, 4.2, { ...BONE, r: 0.22, turn: (k < 0 ? 1 : k > 0 ? -1 : e.side) * 1.3, life: 3.6 }); } G.fx.sfx.shoot(); state(e, 'walk', 1.8); }
+        return;
+      }
+      if (e.state === 'spikes') {
+        e.face = a; pose(e, { crouch: 1 }); e.jit = 0.3;
+        if (e.t <= 0) { e.jit = 0; e.sq = -0.4; const n = mad ? 3 : 2; for (let i = 0; i < n; i++) thornLine(e, G, a + (i - (n - 1) / 2) * 0.5, BONES); G.fx.shake = Math.max(G.fx.shake, 0.4); state(e, 'walk', 1.8); }
+        return;
+      }
+      if (e.state === 'collapse') {   // a heap of bones: can't be hurt
+        e.hidden = e.harmless = true; e.b.group.visible = false; e.pile.visible = true; e.jit = e.t < 0.4 ? 0.6 : 0;
+        if (e.t <= 0) {
+          let s = null; for (let i = 0; i < 12 && !s; i++) { const q = G.randomSpot(3.5); if (dist(q, p) > 3) s = q; }
+          s = s || G.randomSpot(3.5);
+          for (let i = 0; i < 7; i++) { const m = new THREE.Group(); boneMesh(m, 0.5); lob(G, e.x, e.z, s.x + (Math.random() - 0.5), s.z + (Math.random() - 0.5), 0.6 + Math.random() * 0.2, m, () => {}, 1.8); }
+          e.x = s.x; e.z = s.z; e.pile.visible = false; e.jit = 0; state(e, 'gather', 0.8);
+        }
+        return;
+      }
+      if (e.state === 'gather') {
+        if (e.t <= 0) { e.hidden = e.harmless = false; e.b.group.visible = true; e.sq = 0.6; ringShot(e, G, mad ? 16 : 12, 3.2, Math.random(), BONE); G.fx.puff(e.x, 0.8, e.z, 16, [0xf2ead8, 0xffffff], 3, 0.09); state(e, 'walk', 1.5); }
+        return;
+      }
+      if (e.state === 'skull') {   // throws his head: it bounces round the room
+        e.face = a; pose(e, { up: 1 });
+        if (e.t <= 0) { G.shoot(e.x, e.z, a, 5.5, { color: 0xf2ead8, r: 0.38, bounce: 4, life: 6 }); G.fx.sfx.boss(); state(e, 'walk', 2); }
+        return;
+      }
+      pose(e); go(e, a + e.side * 0.7, e.speed); if (e.hitX || e.hitZ) e.side = -e.side;
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1; const m = e.k % 4;
+        if (m === 1) state(e, 'bones', 0.5); else if (m === 2) state(e, 'spikes', 0.7);
+        else if (m === 3) { state(e, 'collapse', 1.3); e.pile.visible = true; e.b.group.visible = false; G.fx.puff(e.x, 0.6, e.z, 16, [0xf2ead8, 0xffffff], 3, 0.09); G.fx.sfx.block(); }
+        else state(e, mad ? 'skull' : 'bones', 0.5);
+      }
+    } },
+
+  // Love Ghost: kind, but a boss all the same. She floats round you blowing hearts in spirals and kisses
+  // (hearts that follow you), fades away and comes back for a hug, and when angry brings friends.
+  loveghost: { name: 'Love Ghost', title: 'Killing You with Kindness', ch: 4, model: 'loveghost', icon: 'boss-loveghost', adds: ['ghost'], boss: true, hp: 240, r: 0.85, speed: 2.2, flying: true,
+    build(g, r, e) { return spirit(g, e, r, 'loveghost', null); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt; ghostly(e, dt);
+      const p = G.p, mad = isMad(e), a = angTo(e, p);
+      if (e.state === 'spiral') {   // hearts in a spiral, two arms (three when angry)
+        e.face = a; e.st = (e.st || 0) - dt; e.spin = (e.spin || 0) + dt * 2.2;
+        if (e.st <= 0) { e.st = 0.11; const n = mad ? 3 : 2; for (let i = 0; i < n; i++) G.shoot(e.x, e.z, e.spin + i / n * Math.PI * 2, 3.4, { ...HEART, r: 0.17 }); }
+        if (e.t <= 0) state(e, 'walk', 1.6);
+        return;
+      }
+      if (e.state === 'kiss') { e.face = a; e.sq = 0.2; if (e.t <= 0) { for (let i = 0; i < (mad ? 4 : 3); i++) G.shoot(e.x, e.z, a + (i - 1) * 0.6, 2.6, { ...HEART, r: 0.26, home: 0.9, life: 4.5 }); G.fx.sfx.pop(); state(e, 'walk', 1.6); } return; }
+      if (e.state === 'fade') {
+        e.fadeTo = 0.12; e.hidden = e.harmless = true;
+        if (e.t <= 0) { const b = Math.random() * 6; const s = G.freeSpot(p.x + Math.sin(b) * 2.8, p.z + Math.cos(b) * 2.8, e.r) || G.randomSpot(3); e.x = s.x; e.z = s.z; state(e, 'appear', 0.7); }
+        return;
+      }
+      if (e.state === 'appear') { e.fadeTo = 1; e.face = a; if (e.t <= 0) { e.hidden = e.harmless = false; e.dir = a; state(e, 'hug', 0.7); G.fx.sfx.whoosh(); } return; }
+      if (e.state === 'hug') { go(e, e.dir, 6.5); if (e.t <= 0 || e.hitX || e.hitZ) { ringShot(e, G, 10, 3, 0, { ...HEART, r: 0.17 }); state(e, 'walk', 1.4); } return; }
+      if (e.state === 'friends') { e.sq = 0.3; if (e.t <= 0) { const have = G.enemies.filter(o => o.type === 'ghost' && !o.dead).length; for (let i = have; i < 2; i++) { const s = G.randomSpot(3); G.spawn('ghost', s.x, s.z, { quick: true }); } state(e, 'walk', 1.5); } return; }
+      // float round Rae, about three away
+      const d = dist(e, p); go(e, a + e.side * (d < 2.4 ? 2 : d > 4 ? 0.3 : 1.4), e.speed); e.face = a; if (e.hitX || e.hitZ) e.side = -e.side;
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1; const m = e.k % 4;
+        if (m === 1) state(e, 'spiral', 2); else if (m === 2) state(e, 'kiss', 0.6); else if (m === 3) state(e, 'fade', 1.1);
+        else state(e, mad ? 'friends' : 'spiral', mad ? 0.6 : 2);
+      }
+    } },
+
+  // Gengar: up to no good. Throws big slow shadow balls that burst, vanishes and pops up beside you,
+  // curses the ground under you, and when angry makes look-alikes and spins a purple beam.
+  gengar: { name: 'Gengar', title: 'Up to No Good', ch: 4, model: 'gengar', icon: 'boss-gengar', adds: ['fakegar'], boss: true, hp: 240, r: 0.95, speed: 2.6, flying: true,
+    build(g, r, e) { return spirit(g, e, r, 'gengar', 'gengar'); },
+    ai(e, dt, G) {
+      e.mvx = e.mvz = 0; e.t -= dt; ghostly(e, dt);
+      const p = G.p, mad = isMad(e), a = angTo(e, p);
+      if (e.state === 'balls') { e.face = a; e.sq = 0.15; if (e.t <= 0) { for (let i = 0; i < (mad ? 3 : 2); i++) G.shoot(e.x, e.z, a + (i - (mad ? 1 : 0.5)) * 0.7, 2.4, SHADOW); G.fx.sfx.shoot(); state(e, 'walk', 1.8); } return; }
+      if (e.state === 'vanish') {
+        e.fadeTo = 0; e.hidden = e.harmless = true;
+        if (e.t <= 0) { const b = Math.random() * 6; const s = G.freeSpot(p.x + Math.sin(b) * 2.3, p.z + Math.cos(b) * 2.3, e.r) || G.randomSpot(3); e.x = s.x; e.z = s.z; state(e, 'boo', 0.65); G.fx.ring(e.x, e.z, 1.2, 0xb36bff); }
+        return;
+      }
+      if (e.state === 'boo') { e.fadeTo = 1; e.face = a; e.jit = 0.4; if (e.t <= 0) { e.jit = 0; e.hidden = e.harmless = false; e.sq = 0.5; fan(e, G, 7, 0.2, 4.6, { color: 0xb36bff, r: 0.16 }); state(e, 'walk', 1.6); } return; }
+      if (e.state === 'curse') { e.face = a; pose(e, { up: 1 }); if (e.t <= 0) { curse(G, p.x, p.z); for (let i = 0; i < (mad ? 4 : 2); i++) { const s = G.randomSpot(1.5); curse(G, s.x, s.z); } state(e, 'walk', 1.6); } return; }
+      if (e.state === 'tricks') { if (e.t <= 0) { const have = G.enemies.filter(o => o.type === 'fakegar' && !o.dead).length; for (let i = have; i < 2; i++) { const s = G.randomSpot(3); G.spawn('fakegar', s.x, s.z, { quick: true }); } G.fx.puff(e.x, 1, e.z, 20, [0xb36bff, 0x3a2050], 4, 0.12); state(e, 'spin', 2.6); beam(G, { follow: e, x: e.x, z: e.z, ang: a, w: 0.4, warn: 0.9, on: 1.6, spin: 1, colors: [0xb36bff] }); beam(G, { follow: e, x: e.x, z: e.z, ang: a + Math.PI, w: 0.4, warn: 0.9, on: 1.6, spin: 1, colors: [0xb36bff] }); } return; }
+      if (e.state === 'spin') { e.face += dt * 3; if (e.t <= 0) state(e, 'walk', 1.2); return; }
+      // zig-zags about, grinning, keeping a little way off
+      const d = dist(e, p); go(e, a + e.side * (d < 2.6 ? 2.2 : 1) + Math.sin(e.age * 3) * 0.5, e.speed); e.face = a; if (e.hitX || e.hitZ) e.side = -e.side;
+      if (e.t <= 0) {
+        e.k = (e.k || 0) + 1; const m = e.k % 4;
+        if (m === 1) state(e, 'balls', 0.5); else if (m === 2) state(e, 'vanish', 0.8); else if (m === 3) state(e, 'curse', 0.6);
+        else state(e, mad ? 'tricks' : 'balls', 0.5);
+      }
+    } },
 };
 // a present: thrown at Rae, it sits and wobbles, then bursts into baubles (or out hops a frog)
 function present(e, G) {
@@ -1290,7 +1553,7 @@ function volley(e, G) {
   G.fx.sfx.pop(); G.fx.shake = Math.max(G.fx.shake, 0.25); e.sq = -0.3;
 }
 
-export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky', 'aurora', 'speshul', 'cornelius', 'rosita'];
+export const BOSSES = ['friggle', 'fraggle', 'gecko', 'cino', 'chriggle', 'princess', 'rhubarb', 'tilly', 'mermiggle', 'fig', 'glitter', 'peppermint', 'moss', 'snow', 'mucky', 'aurora', 'speshul', 'cornelius', 'rosita', 'zombiggle', 'skelefrog', 'loveghost', 'gengar'];
 // paint a frog's skin (and its helpers' skins) before it is needed
 export function prepEnemy(type) { const T = TYPES[type]; if (T.skin || T.model) prepSkin(T.skin, T.model); for (const a of [...(T.adds || []), ...(T.partner ? [T.partner] : [])]) prepEnemy(a); }
 
@@ -1371,7 +1634,7 @@ export function makeEnemy(type, x, z, floorNum) {
   e.maxHp = e.hp;
   // bosses in later chapters are harder, not just tougher: they think faster (their timers run quicker, so
   // they rest less and attack more often), move faster, and get angry sooner
-  if (T.boss) { const tier = Math.min(2, Math.floor((floorNum - 1) / 3)); e.tempo = 1 + 0.15 * tier; e.speed *= 1 + 0.12 * tier; e.madAt = 0.5 + 0.1 * tier; }
+  if (T.boss) { const tier = Math.min(3, Math.floor((floorNum - 1) / 3)); e.tempo = 1 + 0.15 * tier; e.speed *= 1 + 0.12 * tier; e.madAt = Math.min(0.7, 0.5 + 0.1 * tier); }
   e.mesh = new THREE.Group();
   e.body = new THREE.Group(); e.mesh.add(e.body);
   const cap = T.build(e.body, e.r, e);
@@ -1486,18 +1749,19 @@ function rose(g, e, r) {
   return look(potH + H * 0.85);
 }
 // thorny vines: they burst up out of the ground one after another along a line from Rosita
-function thornLine(e, G, a) {
+const THORNS = { cols: [0x5f8f3a, 0x7a5a2a], warn: 0x3f6a2a }, BONES = { cols: [0xf2ead8, 0xe2d6bc], warn: 0x4a3a5a };
+function thornLine(e, G, a, look = THORNS) {
   for (let i = 0; i < 14; i++) {
     const d = e.r + 0.6 + i * 0.55, x = e.x + Math.sin(a) * d, z = e.z + Math.cos(a) * d;
     if (Math.abs(x) > G.W / 2 - 0.2 || Math.abs(z) > G.H / 2 - 0.2) break;
-    G.later(i * 0.06, () => { if (!e.dead) spike(G, x, z); });
+    G.later(i * 0.06, () => { if (!e.dead) spike(G, x, z, look); });
   }
 }
-function spike(G, x, z) {
-  const g = new THREE.Group(), warn = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3f6a2a, transparent: true, opacity: 0, depthWrite: false }));
+function spike(G, x, z, look = THORNS) {
+  const g = new THREE.Group(), warn = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: look.warn, transparent: true, opacity: 0, depthWrite: false }));
   warn.position.set(x, 0.025, z); g.add(warn);
   const th = new THREE.Group(); th.position.set(x, 0, z); g.add(th);
-  for (let i = 0; i < 3; i++) { const c = add(th, new THREE.ConeGeometry(0.09, 0.6, 5), M(i ? 0x5f8f3a : 0x7a5a2a), (i - 1) * 0.13, 0.3, (i % 2) * 0.1); c.rotation.z = (i - 1) * 0.3; }
+  for (let i = 0; i < 3; i++) { const c = add(th, new THREE.ConeGeometry(0.09, 0.6, 5), M(look.cols[i ? 0 : 1]), (i - 1) * 0.13, 0.3, (i % 2) * 0.1); c.rotation.z = (i - 1) * 0.3; }
   th.scale.set(1, 0.01, 1);
   let t = 0; const arm = 0.55;
   G.prop(g, dt => {
@@ -1525,4 +1789,94 @@ function thornRing(e, G) {
     if (d < R + p.r * 0.5 && d > 1e-3) { G.hurt(1); const k = (R + p.r * 0.5) / d; p.x = e.x + (p.x - e.x) * k; p.z = e.z + (p.z - e.z) * k; }
   });
   G.fx.sfx.pop(); G.hud.banner('Thorns!', 'Rosita\'s cross. Keep your distance', 1.6, false, 'thorns');
+}
+
+// ---- the graveyard
+const WISP = { color: 0x9ff0ff, r: 0.16 };
+const BONE = { color: 0xf2ead8, shape: 'bone', r: 0.2 };
+const ARROW = { color: 0xd8c8a8, shape: 'arrow', r: 0.18 };
+const SLIME = { color: 0x8fd14a, r: 0.17 };
+const SHADOW = { color: 0x7a3fbf, r: 0.38, opacity: 0.8, home: 0.4, life: 3.2, pop: { n: 8, speed: 3, color: 0xb36bff, r: 0.13 } };
+// a ghost: models/gengar.glb (or loveghost.glb) floating a little off the ground, bobbing and swaying;
+// colour: a name in GHOST, or null to keep the model's own colours
+function spirit(g, e, r, kind, colour) {
+  const Mo = frogModel(kind), H = 2.2 * r, f = new THREE.Group(); f.position.y = 0.2 * r; g.add(f);
+  f.add(makeFrog(kind, H / Mo.height, colour ? GHOST[colour] : null));
+  e.alpha = 1; e.fadeTo = 1;
+  let t = Math.random() * 6;
+  e.anim = { group: f, update(dt, e) {
+    t += dt; f.position.y = 0.2 * r + Math.sin(t * 2.2) * 0.08 * r;
+    f.rotation.z = Math.sin(t * 1.4) * 0.06; f.rotation.x = Math.min(0.25, Math.hypot(e.mvx, e.mvz) * 0.05);
+  } };
+  return look(0.2 * r + H * 0.8);
+}
+// see-through, and fading towards e.fadeTo (1 there, 0 gone)
+function ghostly(e, dt, most = 0.82) {
+  const want = (e.fadeTo ?? 1) * most; e.alpha = (e.alpha ?? most) + (want - (e.alpha ?? most)) * Math.min(1, dt * 6);
+  if (Math.abs(e.alpha - (e.shown ?? -1)) > 0.01) { fade(e, e.alpha); e.shown = e.alpha; }
+}
+// what the little ghosts do: drift at you, fade away, come back near you and attack()
+function haunt(e, dt, G, attack) {
+  e.t -= dt; ghostly(e, dt);
+  const p = G.p;
+  if (e.state === 'gone') {
+    e.mvx = e.mvz = 0; e.fadeTo = 0.06; e.hidden = e.harmless = true;
+    if (e.t <= 0) { const b = Math.random() * 6, s = G.freeSpot(p.x + Math.sin(b) * 2.8, p.z + Math.cos(b) * 2.8, e.r) || G.randomSpot(2); e.x = s.x; e.z = s.z; state(e, 'back', 0.6); }
+    return;
+  }
+  if (e.state === 'back') { e.mvx = e.mvz = 0; e.fadeTo = 1; e.face = angTo(e, p); if (e.t <= 0) { e.hidden = e.harmless = false; attack(); state(e, 'walk', 2.6 + Math.random() * 1.5); } return; }
+  go(e, angTo(e, p) + Math.sin(e.age * 1.3 + e.seed) * 0.6, e.speed);
+  if (e.t <= 0) state(e, 'gone', 1 + Math.random() * 0.6);
+}
+// a skeleton: models/skelefrog.glb, rigged, small
+function skeleton(g, e, r) {
+  const b = new BossFrog('skelefrog', 2.15 * r, null);
+  g.add(b.group); e.anim = b; e.b = b;
+  return look(2 * r);
+}
+function boneMesh(g, len) {
+  const m = M(0xf2ead8), s = add(g, new THREE.CylinderGeometry(len * 0.07, len * 0.07, len * 0.8, 6), m); s.rotation.z = Math.PI / 2;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, sphere(len * 0.1), m, sx * len * 0.4, 0, sz * len * 0.08);
+  return g;
+}
+// a heap of bones with a skull on top
+function heap(g, r) {
+  const h = new THREE.Group(); g.add(h);
+  for (let i = 0; i < 7; i++) { const b = boneMesh(new THREE.Group(), r * 0.9); b.position.set((Math.random() - 0.5) * r * 1.2, r * 0.07 + i * 0.012 * r, (Math.random() - 0.5) * r * 1.2); b.rotation.set(0, Math.random() * 6, (Math.random() - 0.5) * 0.4); h.add(b); }
+  const sk = add(h, sphere(r * 0.42), M(0xf2ead8), 0, r * 0.3, 0); sk.scale.set(1.25, 0.85, 1);
+  for (const sx of [-1, 1]) add(h, sphere(r * 0.12), M(0x2a2233), sx * r * 0.2, r * 0.38, r * 0.3);
+  return h;
+}
+// a beaten skeleton sometimes falls into a heap that gets up again (once)
+function regroup(e, G) {
+  if (e.reborn || Math.random() > 0.6) return;
+  const p = G.spawn('bonepile', e.x, e.z, { quick: true }); p.kind = e.type; p.t = 2.8; p.harmless = true;
+}
+// a bow in a skeleton's right hand
+function bow(e) {
+  const arm = e.b.limbs[1].pivot, g = new THREE.Group(); g.position.set(0.21, -0.24, 0.07); arm.add(g);
+  add(g, new THREE.TorusGeometry(0.16, 0.014, 6, 16, Math.PI), M(0x8a5a32), 0, 0, 0).rotation.set(0, Math.PI / 2, Math.PI / 2);
+  add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.32, 4), M(0xfff6e6), 0, 0, -0.01);
+}
+// a green zombie hand, crawling on its fingers, with a scrap of sleeve
+function handMesh(g, r) {
+  const skin = M(0x8fae7a, { roughness: 0.8 });
+  const palm = add(g, sphere(r * 0.6), skin, 0, r * 0.45, 0); palm.scale.set(1, 0.5, 1.1);
+  for (let i = 0; i < 4; i++) { const f = add(g, new THREE.CylinderGeometry(r * 0.09, r * 0.11, r * 0.7, 6), skin, (i - 1.5) * r * 0.22, r * 0.28, r * 0.55); f.rotation.x = 1; }
+  const th = add(g, new THREE.CylinderGeometry(r * 0.1, r * 0.12, r * 0.6, 6), skin, r * 0.55, r * 0.3, r * 0.1); th.rotation.z = -1;
+  const cuff = add(g, new THREE.CylinderGeometry(r * 0.42, r * 0.48, r * 0.35, 8), M(0x4f5670), 0, r * 0.45, -r * 0.62); cuff.rotation.x = Math.PI / 2;
+  return g;
+}
+// Gengar's curse: a purple ring on the floor that bursts a second later
+function curse(G, x, z) {
+  x = clamp(x, -G.W / 2 + 0.5, G.W / 2 - 0.5); z = clamp(z, -G.H / 2 + 0.5, G.H / 2 - 0.5);
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.78, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xb36bff, transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(x, 0.03, z); let t = 0;
+  G.prop(m, dt => {
+    t += dt; m.material.opacity = 0.35 + 0.3 * Math.sin(t * 20); m.scale.setScalar(1.25 - 0.25 * Math.min(1, t));
+    if (t < 1) return true;
+    G.fx.ring(x, z, 0.9, 0xb36bff); G.fx.puff(x, 0.3, z, 12, [0xb36bff, 0x3a2050], 3, 0.09); G.fx.sfx.pop();
+    if (dist(G.p, { x, z }) < 0.78 + G.p.r * 0.4) G.hurt(1);
+    return false;
+  });
 }

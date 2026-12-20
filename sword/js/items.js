@@ -57,6 +57,10 @@ export const ITEMS = [
   { id: 'banana', boss: 'speshul', name: 'Banana Peels', desc: 'You drop banana peels as you run. Frogs that step on one skid, fall over and get hurt.', apply: S => { S.peel = true; } },
   { id: 'monocle', boss: 'cornelius', name: 'Monocle', desc: 'You spot every weak point: far more critical hits, and they hit harder.', apply: S => { S.crit += 0.15; S.critMult += 0.75; } },
   { id: 'thorns', boss: 'rosita', name: 'Rose Garden', desc: 'Frogs you beat sometimes leave a rose behind. Pick it up for half a heart.', apply: S => { S.rosegarden = true; } },
+  { id: 'zhand', boss: 'zombiggle', name: 'Grabby Hand', desc: 'Every few seconds a zombie hand bursts out of the ground under a frog, grabs it and squeezes.', apply: S => { S.zhand = true; } },
+  { id: 'skelkey', boss: 'skelefrog', name: 'Skeleton Key', desc: 'Opens every lock: gold doors and chests, without using up a key.', apply: S => { S.skelkey = true; } },
+  { id: 'ghosthug', boss: 'loveghost', name: 'Little Love Ghost', desc: 'A little pink ghost floats along with you and blows kisses: hearts that chase frogs down.', apply: S => { S.ghosthug = true; } },
+  { id: 'grin', boss: 'gengar', name: 'Big Grin', desc: 'Every so often you flash a horrible grin: frogs nearby get a fright, run the wrong way, and get hurt.', apply: S => { S.grin = true; } },
   { id: 'puppy', boss: 'mucky', name: 'Good Boy', desc: 'A puppy in a bobble hat joins you. He runs off, grabs frogs and shakes them about.', apply: S => { S.puppy = true; } },
 
   // Toys from the Toy Workshop on Rae's ship: they turn up in runs once she has had them made (shop: the price in carrots).

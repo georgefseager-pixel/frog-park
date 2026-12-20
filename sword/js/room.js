@@ -22,9 +22,17 @@ export const CHAPTERS = [
     { name: 'The Banana Grove', jungle: true, a: '#c2dd7a', b: '#b6d46d', tuft: '#9bc255', wall: 0x6aa548, bush: 0x5a9c3c, trim: 0xa07a48, bg: 0x7fa85a, water: '#6cc9b0', deep: '#52b49a', bank: '#d1b06e', blocks: [0xc9bd8f, 0xb4a985, 0xa8b38a], flowers: [0xffd23f, 0xff8a3d, 0xff5a7a, 0xffffff] },
     { name: 'The Jungle at Night', jungle: true, flies: true, a: '#5f8f6c', b: '#578664', tuft: '#47785a', wall: 0x2f5f45, bush: 0x2a5a40, trim: 0x4f4a3a, bg: 0x1f3a3a, water: '#3f8f9a', deep: '#337d88', bank: '#6f6a4f', blocks: [0x7f8f7a, 0x8a8a72, 0x6f8670], flowers: [0xff7ac8, 0x8fe3ff, 0xfff07a, 0xb98cff] },
   ] },
+  // Chapter 4: the graveyard, the last three floors. Zombies, ghosts and skeletons; tombstones, dead
+  // trees, candles and mist, and will-o'-the-wisps at midnight. Beat its boss on floor 12 and the run is won.
+  { name: 'The Graveyard', themes: [
+    { name: 'The Old Graveyard', grave: true, a: '#a7b39a', b: '#9da990', tuft: '#88987a', wall: 0x8a8c96, bush: 0x4c634f, trim: 0x8a8476, bg: 0x5c5f78, water: '#6f8f82', deep: '#5c7a6e', bank: '#8f8a78', blocks: [0x9a9aa6, 0x8c8c98, 0xa8a49a], flowers: [0xd8c8f0, 0xffffff, 0xf0b0cc] },
+    { name: 'The Pumpkin Patch', grave: true, pumpkins: true, a: '#b9ab86', b: '#afa17c', tuft: '#978a66', wall: 0x8f8378, bush: 0x6a5a3c, trim: 0x8f7a5c, bg: 0x6f5a5a, water: '#7a8f7a', deep: '#667a66', bank: '#a8946e', blocks: [0xa29a8c, 0x948c80, 0xb0a596], flowers: [0xff9a3c, 0xffd23f, 0xd8c8f0] },
+    { name: 'Midnight Graves', grave: true, flies: 0x9ff0ff, a: '#626a86', b: '#5a627d', tuft: '#4c5372', wall: 0x4d5068, bush: 0x2c3848, trim: 0x403f57, bg: 0x1b1d33, water: '#3f5a7f', deep: '#344b6d', bank: '#5f5f7a', blocks: [0x70728a, 0x7c7c94, 0x66687e], flowers: [0xb8a8ff, 0x8fe3ff, 0xffffff] },
+  ] },
 ];
-// floors 1-3: chapter 1, 4-6: chapter 2, 7 on: chapter 3 (for now)
-export const chapterOf = floorNum => floorNum <= 3 ? 1 : floorNum <= 6 ? 2 : 3;
+// floors 1-3: chapter 1, 4-6: chapter 2, 7-9: chapter 3, 10-12: chapter 4 (the last)
+export const LAST_FLOOR = 12;
+export const chapterOf = floorNum => floorNum <= 3 ? 1 : floorNum <= 6 ? 2 : floorNum <= 9 ? 3 : 4;
 export const chapterStart = ch => (ch - 1) * 3 + 1;   // its first floor
 export const themeFor = floorNum => { const c = CHAPTERS[chapterOf(floorNum) - 1]; return c.themes[(floorNum - 1) % c.themes.length]; };
 const DOOR_W = 1.5, WALL_H = 0.8, WALL_T = 0.8;
@@ -130,6 +138,7 @@ function seeded(n) { let x = ((n * 9301 + 49297) % 233280 + 233280) % 233280; re
 function decorate(g, room, W, H, th) {
   if (th.ice) return winter(g, room, W, H, th);
   if (th.jungle) jungle(g, room, W, H, th);
+  if (th.grave) graveyard(g, room, W, H, th);
   const rnd = seeded(room.gx * 13 + room.gy * 29 + 11), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
   const pad = new THREE.CylinderGeometry(0.28, 0.28, 0.03, 18, 1, false, 0.3, Math.PI * 2 - 0.6), padM = M(0x5fb84a);
   const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
@@ -144,7 +153,7 @@ function decorate(g, room, W, H, th) {
     }
   }
   // toadstools and flowers, kept away from the middle and the doors (in the jungle: just flowers)
-  const n = Math.round(W * H / (th.jungle ? 26 : 18));
+  const n = Math.round(W * H / (th.jungle || th.grave ? 26 : 18));
   for (let k = 0; k < n; k++) {
     const x = (rnd() - 0.5) * (W - 0.8), z = (rnd() - 0.5) * (H - 0.8);
     if (Math.abs(x) < 1 || Math.abs(z) < 1 || wet.has(Math.round(x) + ',' + Math.round(z))) continue;
@@ -319,13 +328,107 @@ function jungle(g, room, W, H, th) {
   };
   for (let x = -ex + 0.3; x < ex; x += 0.9 + rnd() * 1.2) if (Math.abs(x) > 1.1 || !room.doors.n) vine(x, -ez + 0.25, 0.4 + rnd() * 0.45);
   for (const sx of [-1, 1]) for (let z = -ez + 0.6; z < ez - 0.5; z += 1 + rnd() * 1.3) if (Math.abs(z) > 1.1 || !room.doors[sx < 0 ? 'w' : 'e']) vine(sx * (ex - 0.25), z, 0.35 + rnd() * 0.4);
-  if (!th.flies) return;
-  // fireflies: little glowing dots that drift about (moved by the game: userData.flies)
-  const fm = new THREE.MeshBasicMaterial({ color: 0xfff27a }), geo = new THREE.SphereGeometry(0.035, 6, 4), flies = [];
+  if (th.flies) fireflies(g, W, H, rnd, 0xfff27a);
+}
+// fireflies (or will-o'-the-wisps): little glowing dots that drift about (moved by the game: userData.flies)
+function fireflies(g, W, H, rnd, color) {
+  const fm = new THREE.MeshBasicMaterial({ color }), geo = new THREE.SphereGeometry(0.035, 6, 4), flies = [];
   for (let i = 0; i < Math.round(W * H / 6); i++) {
     const m = new THREE.Mesh(geo, fm.clone()); m.material.transparent = true;
     const f = { m, x: (rnd() - 0.5) * W, z: (rnd() - 0.5) * H, y: 0.4 + rnd() * 1.2, p: rnd() * 6, s: 0.4 + rnd() * 0.5 };
     m.position.set(f.x, f.y, f.z); g.add(m); flies.push(f);
   }
   g.userData.flies = flies;
+}
+
+// The graveyard: tombstones, crosses and dead trees round the edges, little graves, bones, candles and
+// toadstools dotted about (none of it in the way), drifting mist, pumpkins in the pumpkin patch, and at
+// midnight will-o'-the-wisps.
+function graveyard(g, room, W, H, th) {
+  const rnd = seeded(room.gx * 23 + room.gy * 37 + 9), M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
+  const wet = new Set(room.ponds.map(p => p.x + ',' + p.z));
+  const blocked = (x, z) => wet.has(Math.round(x) + ',' + Math.round(z)) || room.blocks.some(b => Math.abs(b.x - x) < 0.9 && Math.abs(b.z - z) < 0.9) || (Math.abs(x) < 1.1 && Math.abs(z) > H / 2 - 1.5) || (Math.abs(z) < 1.1 && Math.abs(x) > W / 2 - 1.5);
+  const stones = [M(0xa3a3ad), M(0x8f9099), M(0xb3aea2)], moss = M(0x6f8f5a), dirt = M(0x6b5340), bark = M(0x4a3f3a), bone = M(0xf2ead8), wax = M(0xfff4dc);
+  const flame = new THREE.MeshBasicMaterial({ color: 0xffb43d });
+  const put = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  // a headstone: rounded on top, leaning a little; or a cross; or a little pointed obelisk
+  const stone = (x, z, s, kind) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); t.rotation.set((rnd() - 0.5) * 0.15, (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.2); g.add(t);
+    const m = stones[(rnd() * stones.length) | 0];
+    if (kind < 0.55) {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.1), m); slab.position.y = 0.21; t.add(slab);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.1, 16, 1, false, 0, Math.PI), m); top.rotation.set(Math.PI / 2, 0, Math.PI / 2); top.position.y = 0.42; t.add(top);
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.02), M(0x6f707a)); line.position.set(0, 0.38, 0.055); t.add(line);
+      const line2 = line.clone(); line2.scale.x = 0.7; line2.position.y = 0.31; t.add(line2);
+      if (rnd() < 0.5) { const mo = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), moss); mo.scale.set(1.3, 0.5, 0.8); mo.position.set(0.12, 0.04, 0.05); t.add(mo); }
+    } else if (kind < 0.85) {
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.1), m); v.position.y = 0.3; t.add(v);
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.1), m); h.position.y = 0.43; t.add(h);
+    } else {
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, 0.7, 4), m); o.position.y = 0.35; o.rotation.y = Math.PI / 4; t.add(o);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 4), m); c.position.y = 0.78; c.rotation.y = Math.PI / 4; t.add(c);
+    }
+    t.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  };
+  // a dead tree: a crooked trunk with bare branches that fork
+  const tree = (x, z, s) => {
+    const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); t.rotation.y = rnd() * 6; g.add(t);
+    const branch = (from, dir, len, r, depth) => {
+      const to = from.clone().addScaledVector(dir, len), mid = from.clone().lerp(to, 0.5);
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 6), bark); b.position.copy(mid);
+      b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); b.castShadow = true; t.add(b);
+      if (depth > 0) for (let k = 0; k < 2; k++) {
+        const d = dir.clone().add(new THREE.Vector3((rnd() - 0.5) * 1.6, 0.15 + rnd() * 0.3, (rnd() - 0.5) * 1.6)).normalize();
+        branch(to, d, len * 0.68, r * 0.62, depth - 1);
+      }
+    };
+    branch(new THREE.Vector3(0, 0, 0), new THREE.Vector3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3).normalize(), 0.75, 0.09, 3);
+  };
+  const candle = (x, z) => {
+    const h = 0.12 + rnd() * 0.12, c = put(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, h, 8), wax), x, h / 2, z);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), flame); f.scale.y = 1.8; f.position.set(x, h + 0.04, z); g.add(f);
+    void c;
+  };
+  const grave = (x, z) => {   // a little grave: a mound of earth with a small headstone at its head
+    const ry = (rnd() - 0.5) * 0.3, mound = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), dirt);
+    mound.scale.set(0.9, 0.22, 1.5); put(mound, x, 0, z + 0.15, ry); stone(x, z - 0.32, 0.6, rnd() * 0.8);
+    if (rnd() < 0.4) candle(x + 0.25, z - 0.3);
+  };
+  const bones = (x, z) => {
+    const b = new THREE.Group(); b.position.set(x, 0.03, z); b.rotation.y = rnd() * 6; g.add(b);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6), bone); shaft.rotation.z = Math.PI / 2; b.add(shaft);
+    for (const sx of [-0.1, 0.1]) for (const sz of [-0.022, 0.022]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 4), bone); k.position.set(sx, 0, sz); b.add(k); }
+  };
+  const pumpkin = (x, z, s) => {
+    const p = new THREE.Group(); p.position.set(x, 0, z); p.scale.setScalar(s); p.rotation.y = rnd() * 6; g.add(p);
+    const o = M(0xf28a2e, { roughness: 0.6 });
+    for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), o); const a = i / 6 * Math.PI * 2; l.scale.set(0.55, 0.85, 1); l.position.set(Math.sin(a) * 0.08, 0.13, Math.cos(a) * 0.08); l.rotation.y = a; l.castShadow = true; p.add(l); }
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.08, 6), M(0x5a7a35)); st.position.y = 0.28; st.rotation.z = 0.3; p.add(st);
+  };
+  // round the edges: headstones, crosses and dead trees along the far wall and the far halves of the sides
+  const spots = [];
+  for (let x = -W / 2 + 0.6; x <= W / 2 - 0.6; x += 0.9 + rnd() * 0.7) spots.push([x, -H / 2 + 0.45 + rnd() * 0.25]);
+  for (const sx of [-1, 1]) for (let z = -H / 2 + 1.4; z < 0.6; z += 1.1 + rnd() * 0.8) spots.push([sx * (W / 2 - 0.45 - rnd() * 0.2), z]);
+  for (const [x, z] of spots) {
+    if (blocked(x, z)) continue;
+    const r = rnd();
+    if (r < 0.18) tree(x, z, 0.9 + rnd() * 0.4); else if (r < 0.8) stone(x, z, 0.8 + rnd() * 0.45, rnd()); else if (th.pumpkins) pumpkin(x, z, 0.8 + rnd() * 0.5); else candle(x, z);
+  }
+  // dotted about (out of the middle): little graves, bones, candles, pumpkins
+  const n = Math.round(W * H / 12);
+  for (let k = 0; k < n; k++) {
+    const x = (rnd() - 0.5) * (W - 1.2), z = (rnd() - 0.5) * (H - 1.2);
+    if (Math.abs(x) < 1.4 && Math.abs(z) < 1.4 || blocked(x, z)) continue;
+    const r = rnd();
+    if (r < 0.22) grave(x, z); else if (r < 0.45) bones(x, z); else if (r < 0.58) candle(x, z); else if (r < 0.75 && th.pumpkins) pumpkin(x, z, 0.5 + rnd() * 0.4);
+  }
+  // mist: soft pale patches low over the ground, drifting (userData.mist, moved by the game)
+  const mist = [], mm = new THREE.MeshBasicMaterial({ color: 0xeef0ff, transparent: true, opacity: 0.16, depthWrite: false });
+  for (let i = 0; i < Math.round(W * H / 10); i++) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.8 + rnd() * 0.9, 20).rotateX(-Math.PI / 2), mm);
+    const o = { m, x: (rnd() - 0.5) * W, z: (rnd() - 0.5) * H, p: rnd() * 6, s: 0.15 + rnd() * 0.2 };
+    m.scale.set(1.6, 1, 1); m.position.set(o.x, 0.06 + i * 0.002, o.z); m.renderOrder = 1; g.add(m); mist.push(o);
+  }
+  g.userData.mist = { list: mist, W, H };
+  if (th.flies) fireflies(g, W, H, rnd, th.flies);
 }
