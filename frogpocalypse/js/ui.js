@@ -46,6 +46,9 @@ const UI = {
     $('chestBtn').onclick = () => { if (this.guard()) Game.closeChest(); };
     for (const b of [$('muteBtn'), $('muteBtn2')]) b.onclick = () => { Sfx.init(); Sfx.setMuted(!Sfx.muted); this.syncMute(); try { localStorage.setItem('surv.muted', Sfx.muted ? '1' : ''); } catch (_) {} };
     for (const b of [$('musicBtn'), $('musicBtn2')]) b.onclick = () => { Sfx.init(); Music.setOn(!Music.on); Music.wake(); this.syncMute(); };
+    try { this.autoCookies = localStorage.getItem('surv.autoCookies') === '1'; } catch (_) {}
+    $('cookieBtn').onclick = () => this.setAutoCookies(!this.autoCookies);
+    $('cookieHint').onclick = () => { if (!this.guard()) return; this.setAutoCookies(true); Game.choose({ kind: 'heal' }); };
     try { Sfx.muted = !!localStorage.getItem('surv.muted'); Music.on = localStorage.getItem('surv.music') !== 'off'; } catch (_) {}
     this.syncMute();
     // the live copy looks for a newer version on launch, every 10 minutes and whenever it's brought back up
@@ -68,6 +71,7 @@ const UI = {
     $('muteBtn2').textContent = 'Sound: ' + (Sfx.muted ? 'off' : 'on');
     $('musicBtn').classList.toggle('off', !Music.on || Sfx.muted);
     $('musicBtn2').textContent = 'Music: ' + (Music.on ? 'on' : 'off');
+    $('cookieBtn').textContent = '🍪 Auto cookies: ' + (this.autoCookies ? 'on' : 'off');
   },
 
   // An outfit's standing sprite on a small canvas; locked outfits are a dark silhouette.
@@ -492,6 +496,17 @@ const UI = {
     } else if (ch.kind === 'heal') { icon = '🍪'; name = 'Cookie'; tag = ''; desc = 'Restore 40 health.'; }
     return `<div class="ic${cls === 'evo' ? ' evo' : ''}">${icon}</div><div><b>${name}</b>${tag}<p>${desc}</p></div>`;
   },
+  // Auto cookies: when a level-up or chest only has Cookies, eat them without pausing (just a little pop-up)
+  setAutoCookies(on) {
+    this.autoCookies = on; Sfx.pick(); this.syncMute();
+    try { localStorage.setItem('surv.autoCookies', on ? '1' : ''); } catch (_) {}
+  },
+  cookie(html) {
+    const t = $('cookieToast'); t.innerHTML = html;
+    t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); // restart the pop if one is already up
+    Sfx.pick();
+    clearTimeout(this.cookieT); this.cookieT = setTimeout(() => t.classList.remove('show'), 1800);
+  },
   showLevelUp(choices) {
     const box = $('cards'); box.innerHTML = '';
     for (const ch of choices) {
@@ -504,6 +519,7 @@ const UI = {
     const rb = $('rerollBtn');
     rb.classList.toggle('hidden', !(G.rerolls > 0));
     rb.textContent = `🎲 Shake the box (${G.rerolls} left)`;
+    $('cookieHint').classList.toggle('hidden', !choices.every(c => c.kind === 'heal')); // nothing left but cookies: offer to skip these screens
     this.open('levelup'); Music.duck('soft');
   },
   showChest(items, buttons) {
