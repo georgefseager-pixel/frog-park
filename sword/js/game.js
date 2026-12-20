@@ -42,7 +42,7 @@ function icePic(kind) {
   if (kind === 'crack') {
     for (let i = 0; i < 7; i++) {
       let x = 64, y = 64, a = i / 7 * Math.PI * 2 + r() * 0.6; g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 5; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); }
+      for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 10; y += Math.sin(a) * 10; g.lineTo(x, y); }
       g.strokeStyle = 'rgba(70,120,170,0.75)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 2; g.stroke();
     }
   } else {
@@ -55,10 +55,13 @@ function icePic(kind) {
 }
 function iceTile(th) {
   const g = new THREE.Group(), plane = new THREE.PlaneGeometry(1.08, 1.08).rotateX(-Math.PI / 2);
-  const crack = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: icePic('crack'), transparent: true, opacity: 0, depthWrite: false }));
+  // as it weakens, dark water shows through, and the cracks spread past the tile (so they show round Rae)
+  const thin = new THREE.Mesh(new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(th.hole || 0x2f6fae), transparent: true, opacity: 0, depthWrite: false }));
+  thin.position.y = -0.002; g.add(thin);
+  const crack = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: icePic('crack'), transparent: true, opacity: 0, depthWrite: false }));
   const hole = new THREE.Mesh(plane.clone(), new THREE.MeshBasicMaterial({ map: icePic('hole'), color: new THREE.Color(th.hole || 0x2f6fae).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, depthWrite: false }));
   hole.position.y = 0.004; hole.visible = false;
-  g.add(crack, hole); g.userData = { crack, hole };
+  g.add(crack, hole); g.userData = { crack, hole, thin };
   return g;
 }
 
@@ -320,7 +323,7 @@ export class Game {
     for (const pk of room.pickups) if (!pk.taken) this.addThing(pk.kind, pk);
     if (room.trapdoor) this.addThing('trap', room.trapdoor);
     this.hud.map(this.floor, room);
-    this.pup = null; this.tongue = null; this.cage = null; this.raft = null; this.arrival = null;
+    this.pup = null; this.tongue = null; this.cage = null; this.raft = null; this.arrival = null; this.fall = null; this.raeY = 0;
     if (room.shore) {   // the raft, tied up at the beach
       const [ox, oz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[room.shore], e = ox ? W / 2 : H / 2, m = makeRaft();
       m.rotation.y = ox ? Math.PI / 2 : 0; this.actors.add(m);
@@ -527,22 +530,75 @@ export class Game {
   }
   iceLook(t) {
     if (!t.m) { t.m = iceTile(this.built.theme); t.m.position.set(t.x, 0.012, t.z); t.m.rotation.y = ((t.x * 7 + t.z * 13) % 4) * Math.PI / 2; this.built.group.add(t.m); }
-    t.m.userData.crack.material.opacity = t.open ? 0 : Math.pow(t.crack, 0.7);
+    this.iceShade(t);
     t.m.userData.hole.visible = !!t.open;
+  }
+  iceShade(t) {
+    const u = t.m.userData;
+    u.crack.material.opacity = t.open ? 0 : Math.pow(t.crack, 0.7);
+    u.thin.material.opacity = t.open ? 0 : Math.pow(t.crack, 1.6) * 0.55;
   }
   updateIce(dt) {
     if (!this.ice) return;
-    const p = this.p, under = this.iceAt(p.x, p.z);
-    if (under) this.crack(under, dt / 1.6);
+    const p = this.p, here = this.fall ? null : this.ice.get(Math.round(p.x) + ',' + Math.round(p.z)), fx = this.fx;
+    if (here && here.open && !this.S.swim) this.fallIn(here);   // smashed open under her (a boss's stomp)
+    const under = here && !here.open ? here : null;
+    if (under && !this.S.swim) {   // standing still it soon gives way; walking over it, only slowly
+      this.crack(under, dt / (p.moveSpeed < 1 ? 1.3 : 4.5));
+      if (under.open) this.fallIn(under);
+      else if (under.crack > 0.6) {   // about to go: it shudders, creaks and spits chips of ice
+        under.creak = (under.creak || 0) - dt;
+        if (under.creak <= 0) { under.creak = 0.3 - under.crack * 0.15; fx.sfx.creak(); fx.puff(under.x + (Math.random() - 0.5) * 0.6, 0.05, under.z + (Math.random() - 0.5) * 0.6, 2, [0xffffff, 0xcfefff], 1.2, 0.04); }
+        if (under.m) { const j = (under.crack - 0.6) * 0.06; under.m.position.x = under.x + (Math.random() - 0.5) * j; under.m.position.z = under.z + (Math.random() - 0.5) * j; }
+      }
+    }
+    for (const t of this.ice.values()) if (t !== under && !t.open && t.crack > 0 && t.m) {   // cracks heal slowly when no one's on them
+      t.crack = Math.max(0, t.crack - dt * 0.05); t.m.position.x = t.x; t.m.position.z = t.z; this.iceShade(t);
+    }
     for (const t of this.water) {
       if (!this.ice.has(Math.round(t.x) + ',' + Math.round(t.z))) continue;
       t.open -= dt;
       if (t.open <= 0) {   // freezes over again, still a bit cracked (not under Rae)
         if (Math.abs(p.x - t.x) < 0.5 + p.r && Math.abs(p.z - t.z) < 0.5 + p.r) { t.open = 0.5; continue; }
-        t.open = 0; t.crack = 0.45; this.pondSet.delete(Math.round(t.x) + ',' + Math.round(t.z)); this.fx.puff(t.x, 0.05, t.z, 6, 0xffffff, 1.5, 0.06); this.iceLook(t);
+        t.open = 0; t.crack = 0.3; this.pondSet.delete(Math.round(t.x) + ',' + Math.round(t.z)); this.fx.puff(t.x, 0.05, t.z, 6, 0xffffff, 1.5, 0.06); this.iceLook(t);
       }
     }
     this.water = this.water.filter(t => !this.ice.has(Math.round(t.x) + ',' + Math.round(t.z)) || t.open > 0);
+  }
+  // Through the ice! Rae falls in with a splash, loses half a heart, and scrambles out onto the nearest
+  // safe ground (dry land, or ice that isn't cracked much).
+  fallIn(t) {
+    const p = this.p, fx = this.fx;
+    this.fall = { t: 0, x: p.x, z: p.z, to: this.safeSpot(t.x, t.z), hurt: false };
+    p.vx = p.vz = p.kx = p.kz = 0; p.moveSpeed = 0;
+    fx.sfx.splash(); fx.shake = Math.max(fx.shake, 0.3);
+    fx.puff(p.x, 0.1, p.z, 22, [0xffffff, 0xbfe9ff, 0x7fc4ec], 3.5, 0.09); fx.ring(t.x, t.z, 1.1, 0xdff6ff, 0.6, 0.02);
+  }
+  safeSpot(x, z) {
+    const r = this.p.r, ok = (qx, qz, land) => {
+      if (Math.abs(qx) > this.W / 2 - r || Math.abs(qz) > this.H / 2 - r || this.wet(qx, qz, r * 0.8) || this.blocked(qx, qz, r)) return false;
+      for (let i = Math.round(qx - r); i <= Math.round(qx + r); i++) for (let j = Math.round(qz - r); j <= Math.round(qz + r); j++) { const t = this.ice && this.ice.get(i + ',' + j); if (t && (land || t.open || t.crack > 0.3)) return false; }
+      return true;
+    };
+    // land if there's some near enough to hop to, otherwise ice that's still sound
+    for (const [land, max] of [[true, 3.6], [false, 12]]) for (let d = 0.8; d < max; d += 0.4) for (let a = 0; a < 16; a++) { const qx = x + Math.sin(a * 0.3927) * d, qz = z + Math.cos(a * 0.3927) * d; if (ok(qx, qz, land)) return { x: qx, z: qz }; }
+    return this.dry(x, z, r);
+  }
+  updateFall(dt) {
+    const F = this.fall, p = this.p, fx = this.fx; F.t += dt;
+    const SINK = 0.3, UNDER = 0.45, OUT = 0.45;
+    if (F.t < SINK) this.raeY = -0.75 * (F.t / SINK) ** 2;   // down she goes
+    else if (F.t < SINK + UNDER) {   // under the water: bubbles, and it hurts
+      this.raeY = -0.75;
+      if (!F.hurt) { F.hurt = true; this.hurt(1, { noDodge: true }); if (this.state !== 'play') return; p.inv = Math.max(p.inv, 1.4); }
+      if (Math.random() < dt * 12) fx.puff(F.x + (Math.random() - 0.5) * 0.4, -0.1, F.z + (Math.random() - 0.5) * 0.4, 1, 0xdff6ff, 1, 0.05);
+    } else {   // a big hop out onto safe ground
+      const h = Math.min(1, (F.t - SINK - UNDER) / OUT);
+      p.x = F.x + (F.to.x - F.x) * h; p.z = F.z + (F.to.z - F.z) * h; this.raeY = -0.75 * (1 - h) + Math.sin(h * Math.PI) * 0.9;
+      if (!F.jump) { F.jump = true; fx.sfx.door(); fx.puff(F.x, 0.1, F.z, 12, [0xffffff, 0xbfe9ff], 2.5, 0.08); this.rae.kick(5); }
+      if (h >= 1) { this.raeY = 0; this.fall = null; fx.puff(p.x, 0.05, p.z, 8, 0xffffff, 1.5, 0.06); }
+    }
+    p.vx = p.vz = 0; p.moveSpeed = 0; p.inv -= dt;
   }
   blocked(x, z, r) { for (const b of this.room.blocks) if (Math.abs(x - b.x) < 0.47 + r && Math.abs(z - b.z) < 0.47 + r) return true; return false; }
   freeSpot(x, z, r) {
@@ -690,11 +746,11 @@ export class Game {
     }
   }
   heal(n) { const p = this.p; if (p.hp >= this.S.maxHp) return false; p.hp = Math.min(this.S.maxHp, p.hp + n); this.fx.sfx.heart(); this.fx.puff(p.x, 0.9, p.z, 6, 0xff5a7a, 2, 0.07); return true; }
-  hurt(n) {
+  hurt(n, o = {}) {
     const p = this.p, S = this.S, fx = this.fx;
     if (p.inv > 0 || this.god || this.state !== 'play') return;
     if (p.shield) { p.shield = false; p.inv = 0.7; fx.ring(p.x, p.z, 1.3, 0x9fe8ff); fx.sfx.block(); return; }
-    if (S.hanky && Math.random() < 0.33) {   // Shy Hanky: poof! somewhere quieter, and the puff goes bang
+    if (S.hanky && !o.noDodge && Math.random() < 0.33) {   // Shy Hanky: poof! somewhere quieter, and the puff goes bang
       const ox = p.x, oz = p.z; let best = null, far = -1;
       for (let i = 0; i < 12; i++) { const q = this.randomSpot(2.5), m = Math.min(9, ...this.enemies.map(e => Math.hypot(e.x - q.x, e.z - q.z))); if (m > far) { far = m; best = q; } }
       fx.puff(ox, 0.6, oz, 26, [0xb9a3ff, 0x9ff0d0, 0xffffff], 4, 0.13); fx.sfx.pop();
@@ -831,9 +887,9 @@ export class Game {
     if (this.raft) { const m = this.raft.m; m.position.y = SEA_Y + 0.12 + Math.sin(this.clock * 2.2) * 0.03; m.rotation.z = Math.sin(this.clock * 1.7) * 0.03; if (this.built.group.userData.sea) this.built.group.userData.sea.offset.y += dt * 0.02; }
     if (this.arrival) { this.placeArrival(dt); this.syncPlayer(dt); fx.update(dt); this.hud.hearts(this.p.hp, this.S.maxHp); return; }
     if (this.ship && this.ship.sailing) { this.sailAway(dt); this.updateShip(dt); this.syncPlayer(dt); fx.update(dt); return; }
-    this.updatePlayer(dt);
+    if (this.fall) this.updateFall(dt); else this.updatePlayer(dt);
     this.updateIce(dt);
-    if (!this.ship) for (const c of this.carriers) this.sweep(c);   // no sword on the ship
+    if (!this.ship && !this.fall) for (const c of this.carriers) this.sweep(c);   // no sword on the ship (or underwater)
     this.updateHelpers(dt);
     this.updateEnemies(dt);
     this.updateShots(dt);
@@ -1280,7 +1336,7 @@ export class Game {
     const { p, S, rae } = this;
     const sink = this.swimming ? -0.2 : 0, jit = S.espresso ? 0.035 : 0;   // low in the water; far too much coffee
     this.carriers.forEach(c => {
-      const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink + (this.arrival ? this.raeY : 0) : 0;
+      const r = c.rae, sp = c.kind === 'rae' || c.kind === 'shadow' ? p.moveSpeed : c.speed || 0, y = c.kind === 'rae' ? sink + (this.arrival || this.fall ? this.raeY : 0) : 0;
       const jx = jit * (Math.random() - 0.5), jz = jit * (Math.random() - 0.5);
       r.group.position.set(c.x + jx, y, c.z + jz); r.group.rotation.y = p.angle + c.angOff;
       r.update(dt, { mode: 'walk', speed: sp * 0.8, grounded: true, hold: !this.ship });
@@ -1288,7 +1344,7 @@ export class Game {
     });
     for (const s of rae.spinners || []) s.rotation.y += dt * 25;
     rae.group.visible = !(p.inv > 0 && Math.floor(p.inv * 14) % 2 === 0 && p.hp > 0 && p.inv < 1.2);
-    for (const c of this.carriers) { c.sword.visible = !this.ship; if (c.rae !== rae) c.rae.group.visible = true; }
+    for (const c of this.carriers) { c.sword.visible = !this.ship && !(this.fall && this.raeY < -0.2); if (c.rae !== rae) c.rae.group.visible = true; }
     this.bubble.visible = !!p.shield; this.bubble.position.set(p.x, 0.5 * S.size, p.z); this.bubble.scale.setScalar(S.size);
   }
 }
