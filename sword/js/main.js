@@ -1,3 +1,4 @@
+import './net.js';   // (downloads that drop are tried again)
 import * as THREE from 'three';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
@@ -273,4 +274,13 @@ function lineup(renderer, q) {
   for (const el of document.body.children) if (el !== labels && el.id !== 'game' && el.tagName !== 'SCRIPT') el.style.display = 'none';
   window.LINEUP = true;
 }
-start().catch(e => { $('loading').textContent = 'Something went wrong: ' + e.message; console.error(e); });
+// If it still can't load (no signal at all): say so kindly, with a button to try again
+start().catch(e => {
+  console.error(e);
+  const box = $('loading'); box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.gap = '14px'; box.style.textAlign = 'center'; box.style.padding = '24px';
+  const net = /load failed|failed to fetch|network/i.test(e && e.message || '');
+  box.innerHTML = `<div>${net ? 'Rae couldn\'t download everything.<br>Check your connection.' : 'Something went wrong.'}</div>
+    <button style="font: inherit; font-size: 18px; padding: 10px 26px; border-radius: 16px; border: 3px solid #5a3a2e; background: #fff6e8; color: #5a3a2e; text-shadow: none">Try again</button>
+    <div style="font-size: 12px; font-weight: 600; opacity: 0.8">${String(e && e.message || e).replace(/[<&]/g, '')}</div>`;
+  box.querySelector('button').addEventListener('click', () => location.reload());
+});
