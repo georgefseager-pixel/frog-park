@@ -50,7 +50,7 @@ function bossFrog(g, e, r, skin, kind = 'boss') {
 // what a boss's AI asks its body to do this frame (BossFrog.update reads these)
 const pose = (e, o = {}) => { e.armsUp = o.up || 0; e.armsFwd = o.fwd || 0; e.crouch = o.crouch || 0; e.dizzy = o.dizzy || 0; };
 const state = (e, s, t) => { e.state = s; e.t = t; e.n = 0; };
-const isMad = e => e.hp < e.maxHp / 2;
+const isMad = e => e.hp < e.maxHp * (e.madAt || 0.5);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return (a < 0 ? a + Math.PI * 2 : a) - Math.PI; };
@@ -656,7 +656,7 @@ export const TYPES = {
 
   // Gecko is shy: point your sword at him and he hides his face and runs; look away and he peeks out
   // and shoots. Hit him too much and he vanishes in a puff, and pops up somewhere else.
-  gecko: { name: 'Gecko', title: 'Too Shy to Fight', skin: 'gecko', boss: true, hp: 200, r: 0.85, speed: 3,
+  gecko: { name: 'Gecko', title: 'Too Shy to Fight', ch: 3, skin: 'gecko', boss: true, hp: 200, r: 0.85, speed: 3,
     build(g, r, e) { bossFrog(g, e, r, 'gecko'); e.alpha = 1; return look(2 * r); },
     onHit(e) { e.shy = (e.shy || 0) + 1; },
     ai(e, dt, G) {
@@ -814,7 +814,7 @@ export const TYPES = {
 
   // Mermiggle Mermaggle, the mermaid: dives into the floor and swims under it towards you (only a ripple
   // shows), bursts up in a ring of water, then spits curling streams.
-  mermiggle: { name: 'Mermiggle Mermaggle', title: 'From the Deep', skin: 'mermiggle', model: 'merm', boss: true, hp: 210, r: 0.95, speed: 3.3, heavy: true,
+  mermiggle: { name: 'Mermiggle Mermaggle', title: 'From the Deep', ch: 3, skin: 'mermiggle', model: 'merm', boss: true, hp: 210, r: 0.95, speed: 3.3, heavy: true,
     build(g, r, e) { bossFrog(g, e, r, 'mermiggle', 'merm'); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -847,7 +847,7 @@ export const TYPES = {
 
   // Tilly Tealbottom: hops about the room with a splash every landing, and blows big bubbles that drift
   // after you and burst into a ring of shots when they pop (cut them from far away, or dodge them).
-  tilly: { name: 'Tilly Tealbottom', title: 'Bubble Bath', skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 0, heavy: true,
+  tilly: { name: 'Tilly Tealbottom', title: 'Bubble Bath', ch: 3, skin: 'tilly', boss: true, hp: 210, r: 0.95, speed: 0, heavy: true,
     build(g, r, e) { bossFrog(g, e, r, 'tilly'); return look(2 * r); },
     ai(e, dt, G) {
       e.mvx = e.mvz = 0; e.t -= dt;
@@ -1369,6 +1369,9 @@ export function makeEnemy(type, x, z, floorNum) {
     dmg: floorNum >= 2 ? 2 : 1,
   };
   e.maxHp = e.hp;
+  // bosses in later chapters are harder, not just tougher: they think faster (their timers run quicker, so
+  // they rest less and attack more often), move faster, and get angry sooner
+  if (T.boss) { const tier = Math.min(2, Math.floor((floorNum - 1) / 3)); e.tempo = 1 + 0.15 * tier; e.speed *= 1 + 0.12 * tier; e.madAt = 0.5 + 0.1 * tier; }
   e.mesh = new THREE.Group();
   e.body = new THREE.Group(); e.mesh.add(e.body);
   const cap = T.build(e.body, e.r, e);
