@@ -1,4 +1,5 @@
 import './net.js';   // (downloads that drop are tried again)
+import { view, onView } from './screen.js';
 import * as THREE from 'three';
 import { Rae } from './rae.js';
 import { createInput } from './input.js';
@@ -49,7 +50,7 @@ async function start() {
   // The screen's shape decides the shape of the rooms (upright 7 x 9, sideways 11 x 7). Turning the phone
   // mid-floor keeps the rooms already made, so the camera frames the shape the floor was made for (the
   // whole room still shows, with more around it) and the next floor is made for the new shape.
-  const screenShape = () => innerHeight > innerWidth ? [7, 9] : [11, 7];
+  const screenShape = () => view.h > view.w ? [7, 9] : [11, 7];
   let game = null, fitted = '';
   const dims = () => {
     [W, H] = (game && game.shape) || screenShape(); fitted = W + 'x' + H;
@@ -65,7 +66,7 @@ async function start() {
     try { fitView(); } finally { look.copy(keep); }
   }
   function fitView() {
-    const w = innerWidth, h = innerHeight, tall = h > w;
+    const w = view.w, h = view.h, tall = h > w;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.clearViewOffset(); camera.updateProjectionMatrix();
     const rect = tall ? { l: 4, r: w - 4, t: 112, b: Math.max(h * 0.5, h - 250) } : { l: 8, r: w - 8, t: 30, b: h - 6 };
@@ -77,11 +78,11 @@ async function start() {
     camera.setViewOffset(w, h, cx - (rect.l + rect.r) / 2, cy - (tall ? rect.t + (b.y1 - b.y0) * h / 4 : (rect.t + rect.b) / 2), w, h);
   }
   const resized = () => { if (game) [game.VW, game.VH] = screenShape(); fit(); };
-  fit(); addEventListener('resize', resized); addEventListener('orientationchange', () => setTimeout(resized, 300));
+  fit(); onView(resized);   // (js/screen.js: the window changed shape, or the game turned itself)
 
   let viewCam = camera;   // the camera the last frame was drawn with (the ship's close-up, the boss intro)
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
-  const groundAt = (x, y) => { ndc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(ndc, viewCam); return ray.ray.intersectPlane(ground, hit); };
+  const groundAt = (x, y) => { ndc.set(x / view.w * 2 - 1, 1 - y / view.h * 2); ray.setFromCamera(ndc, viewCam); return ray.ray.intersectPlane(ground, hit); };
 
   const icons = loadIcons();   // the icon sheet (js/icons.js), fetched alongside the models
   for (const f of ['title.webp', 'story/menu-tall.webp']) new Image().src = `ui/${f}?v=${window.GAME_VERSION}`;   // (and the menu's pictures, so they're in when it shows)
@@ -151,7 +152,7 @@ async function start() {
   function introView(I) {
     const L = I.list, cx = L.reduce((a, e) => a + e.x, 0) / L.length, cz = L.reduce((a, e) => a + e.z, 0) / L.length;
     const h = Math.max(...L.map(e => e.cap.y * 2)), wide = L.length > 1 ? Math.abs(L[0].x - L[1].x) + h * 1.1 : h * 1.15;
-    const a = innerWidth / innerHeight, tf = Math.tan(introCam.fov / 2 * Math.PI / 180), k = Math.min(1, I.t / I.dur);
+    const a = view.w / view.h, tf = Math.tan(introCam.fov / 2 * Math.PI / 180), k = Math.min(1, I.t / I.dur);
     const d = Math.max(h * 1.65 / (2 * tf), wide * (L.length > 1 ? 1.02 : 1.2) / (2 * tf * a)) * (1.15 - 0.15 * k * (2 - k));
     introCam.aspect = a; introCam.updateProjectionMatrix();
     introCam.position.set(cx + d * 0.1, h * 0.6 + d * 0.1, cz + d);
@@ -167,7 +168,7 @@ async function start() {
   zb.addEventListener('click', ev => { ev.stopPropagation(); shipZoom = !shipZoom; zoomIcon(); fx.sfx.whoosh(); });
   const tA = new THREE.Vector3(), tB = new THREE.Vector3(), pB = new THREE.Vector3();
   function closeView(k) {   // k: 0 the overhead camera, 1 the close-up
-    const e = k * k * (3 - 2 * k), p = game.p, w = innerWidth, h = innerHeight, tall = h > w;
+    const e = k * k * (3 - 2 * k), p = game.p, w = view.w, h = view.h, tall = h > w;
     const d = tall ? 5.6 : 4.4;
     tA.set(look.x, 0, look.z); tB.set(p.x, 0.62, p.z); pB.set(p.x, 0.62 + d * Math.sin(0.3), p.z + d * Math.cos(0.3));
     closeCam.position.copy(camera.position).lerp(pB, e);
@@ -264,7 +265,7 @@ function lineup(renderer, q) {
     l.style.cssText = 'position:fixed;font:700 15px system-ui;color:#4a3b2a;transform:translate(-50%,0);white-space:nowrap';
     l.dataset.x = x; l.dataset.y = y - 0.25; labels.appendChild(l);
   });
-  const w = innerWidth, h = innerHeight, worldW = cols * cw + 0.4, worldH = rows * rh + 0.2, k = Math.max(worldW / w, worldH / h);
+  const w = view.w, h = view.h, worldW = cols * cw + 0.4, worldH = rows * rh + 0.2, k = Math.max(worldW / w, worldH / h);
   const cam = new THREE.OrthographicCamera(-w * k / 2, w * k / 2, h * k / 2, -h * k / 2, 0.1, 100);
   const cy = 2.6 - (rows * rh) / 2 + 0.2;
   cam.position.set(0, cy + 2, 30); cam.lookAt(0, cy, 0);

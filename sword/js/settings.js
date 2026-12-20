@@ -5,6 +5,7 @@
 //   normal: as it always was
 //   quick:  a short stick: a flick is full speed
 // Thumb sticks: 'float' appear wherever a thumb lands (as always), 'fixed' always sit in the bottom corners.
+// Screen: 'auto' turns with the phone, 'upright' or 'sideways' stay that way (js/screen.js).
 import { sound } from './audio.js';
 
 const KEY = 'hoppingOfRae.controls';
@@ -15,7 +16,8 @@ export const SENS = {
 };
 export const prefs = (() => {
   let p = {}; try { p = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* private mode */ }
-  return { sens: SENS[p.sens] ? p.sens : 'normal', sticks: p.sticks === 'fixed' ? 'fixed' : 'float' };
+  return { sens: SENS[p.sens] ? p.sens : 'normal', sticks: p.sticks === 'fixed' ? 'fixed' : 'float',
+    screen: ['upright', 'sideways'].includes(p.screen) ? p.screen : 'auto' };
 })();
 const listeners = [];
 export const onPrefs = f => { listeners.push(f); f(prefs); };

@@ -3,6 +3,7 @@
 // How they feel is in Settings (js/settings.js): the stick's size and curve, and whether the sticks
 // appear where a thumb lands or sit fixed in the bottom corners.
 import { onPrefs, SENS } from './settings.js';
+import { view, toView, onView } from './screen.js';
 let R = 52, curve = 1, fixed = false;
 
 export function createInput(layer) {
@@ -15,7 +16,7 @@ export function createInput(layer) {
   });
   const keys = new Set();
   // fixed sticks: where they sit (low in the corners, clear of the screen edges)
-  const home = s => ({ x: s.side === 'L' ? Math.max(R + 26, innerWidth * 0.2) : innerWidth - Math.max(R + 26, innerWidth * 0.2), y: innerHeight - Math.max(R + 50, innerHeight * 0.13) });
+  const home = s => ({ x: s.side === 'L' ? Math.max(R + 26, view.w * 0.2) : view.w - Math.max(R + 26, view.w * 0.2), y: view.h - Math.max(R + 50, view.h * 0.13) });
   const place = s => { s.el.style.left = s.ox + 'px'; s.el.style.top = s.oy + 'px'; };
   const rest = s => { const h = home(s); s.ox = h.x; s.oy = h.y; place(s); s.knob.style.transform = ''; };
   let shown = false;
@@ -28,12 +29,12 @@ export function createInput(layer) {
     }
   };
   onPrefs(p => { ({ R, curve } = SENS[p.sens]); fixed = p.sticks === 'fixed'; layout(); });
-  addEventListener('resize', layout);
+  onView(layout);
   // (fixed sticks show while Rae can move: main.js says when)
   input.show = v => { if (v === shown) return; shown = v; layout(); };
 
   // Mouse (desktop) points the sword.
-  const mouse = e => { if (e.pointerType !== 'mouse' || input.touch) return; input.mouse.active = true; input.mouse.x = e.clientX; input.mouse.y = e.clientY; };
+  const mouse = e => { if (e.pointerType !== 'mouse' || input.touch) return; input.mouse.active = true; [input.mouse.x, input.mouse.y] = toView(e.clientX, e.clientY); };
   layer.addEventListener('pointerdown', mouse); layer.addEventListener('pointermove', mouse);
 
   // Thumbs. Every touch event carries the full list of fingers still on the screen, so a stick whose
@@ -54,10 +55,11 @@ export function createInput(layer) {
     e.preventDefault(); sync(e);
     input.touch = true; input.mouse.active = false;
     for (const t of e.changedTouches) {
-      const s = sticks[t.clientX < innerWidth / 2 ? 0 : 1];   // a new finger on a side always takes that side's stick
+      const [tx, ty] = toView(t.clientX, t.clientY);   // (where the finger is in the game's view: js/screen.js)
+      const s = sticks[tx < view.w / 2 ? 0 : 1];   // a new finger on a side always takes that side's stick
       s.id = t.identifier; s.x = s.y = 0; s.el.classList.add('held');
-      if (fixed) { rest(s); feel(s, t.clientX, t.clientY); }
-      else { s.ox = t.clientX; s.oy = t.clientY; place(s); s.knob.style.transform = ''; }
+      if (fixed) { rest(s); feel(s, tx, ty); }
+      else { s.ox = tx; s.oy = ty; place(s); s.knob.style.transform = ''; }
       s.el.style.display = 'block';
     }
   }, { passive: false });
@@ -65,7 +67,7 @@ export function createInput(layer) {
     e.preventDefault(); sync(e);
     for (const t of e.changedTouches) {
       const s = sticks.find(o => o.id === t.identifier); if (!s) continue;
-      feel(s, t.clientX, t.clientY);
+      feel(s, ...toView(t.clientX, t.clientY));
     }
   }, { passive: false });
   layer.addEventListener('touchend', sync); layer.addEventListener('touchcancel', sync);
