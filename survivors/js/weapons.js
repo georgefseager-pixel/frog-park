@@ -161,7 +161,7 @@ const Weapons = {
         ctx.drawImage(spr, -sz / 2, -sz / 2, sz, sz); ctx.restore(); ctx.globalAlpha = 1;
       } else if (f.kind === 'rain') { // the wet patch under a rain cloud
         const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.2);
-        ctx.globalAlpha = 0.3 * fade; ctx.fillStyle = '#5aa0e6';
+        ctx.globalAlpha = 0.17 * fade; ctx.fillStyle = '#5aa0e6';
         ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r, f.r * 0.75, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       }
     }
@@ -310,15 +310,18 @@ const Weapons = {
         }
         ctx.globalAlpha = 1;
       } else if (f.kind === 'rain') { // a rain cloud with streaks of rain
-        const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.2), cy = f.y - 70, spr = Sprites.proj[f.follow ? 'storm' : 'cloud'], sz = f.r * 1.7;
-        ctx.globalAlpha = 0.75 * fade; ctx.strokeStyle = '#7fb6f0'; ctx.lineWidth = 1.4;
+        const fade = Math.min(1, (f.life - f.t) / 0.4, f.t / 0.2), cy = f.y - 70, spr = Sprites.proj[f.follow ? 'storm' : 'cloud'], sz = Math.min(105, f.r * 1.25);
+        ctx.globalAlpha = 0.5 * fade; ctx.strokeStyle = '#7fb6f0'; ctx.lineWidth = 1.4;
         ctx.beginPath();
         for (let j = 0; j < 10; j++) {
           const q = ((G.time * 2.2 + j * 0.37 + f.seed) % 1), rx = f.x + ((j * 0.61 + f.seed) % 1 - 0.5) * f.r * 1.4, ry = cy + 8 + q * 70;
           ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 9);
         }
         ctx.stroke();
-        ctx.globalAlpha = (f.follow ? 0.6 : 0.8) * fade; ctx.drawImage(spr, f.x - sz / 2 + Math.sin(G.time + f.seed) * 3, cy - sz / 2, sz, sz);
+        // the cloud itself is see-through, and fades right back when it's over Friggle, so he's never hidden
+        const P = G.player, near = Math.hypot(P.x - f.x, P.y - 20 - cy) < sz * 0.6;
+        ctx.globalAlpha = (f.follow ? 0.42 : 0.55) * (near ? 0.35 : 1) * fade;
+        ctx.drawImage(spr, f.x - sz / 2 + Math.sin(G.time + f.seed) * 3, cy - sz / 2, sz, sz);
         ctx.globalAlpha = 1;
       } else if (f.kind === 'zap') { // Thunderstorm: a lightning bolt
         ctx.globalAlpha = 1 - k; ctx.lineJoin = 'round';
@@ -755,6 +758,9 @@ const TYPES = {
     shot(w, i) {
       const p = G.player, t = w.targets[i % w.targets.length], ok = t && !t.dead;
       const x = ok ? t.x + rand(-20, 20) : p.x + rand(-140, 140), y = ok ? t.y + rand(-20, 20) : p.y + rand(-140, 140);
+      // only so many clouds at once (storm clouds follow him, so they'd pile up overhead): the oldest drifts off
+      const mine = G.fx.filter(f => f.kind === 'rain' && f.w === w && f.life - f.t > 0.4);
+      if (mine.length >= (w.evo ? w.s.amount : w.s.amount * 2)) { const o = mine[0]; o.life = o.t + 0.4; }
       G.fx.push({ kind: 'rain', x, y, r: 50 * w.s.area, w, tick: 0.1, zapT: 0.6, t: 0, life: w.s.duration, seed: rand(0, 10),
         follow: w.evo ? { ox: x - p.x, oy: y - p.y } : null });
     },
