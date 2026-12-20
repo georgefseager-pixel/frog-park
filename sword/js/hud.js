@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 // every icon is a little picture in ui/ (cut from the icon sheets made by art/make_art.py), all packed
 // into one sheet the game fetches while it loads (js/icons.js)
 import { iconUrl, loadIcons } from './icons.js';
+import { view, onView } from './screen.js';
 export { iconUrl };
 export const icon = (id, cls = 'ic') => `<img class="${cls}" src="${iconUrl(id)}" alt="">`;
 const pics = {};
@@ -42,11 +43,11 @@ export function createHud() {
   hud.items = (owned, temp) => {
     const grew = lastCount !== null && owned.length + (temp ? 1 : 0) > lastCount; lastCount = owned.length + (temp ? 1 : 0);
     hud.owned = owned; hud.temp = temp;
-    const all = temp ? [...owned, temp] : owned, cap = Math.max(4, Math.floor(Math.min(innerWidth * 0.6, 420) / 32)), more = all.length > cap ? all.length - (cap - 1) : 0;
+    const all = temp ? [...owned, temp] : owned, cap = Math.max(4, Math.floor(Math.min(view.w * 0.6, 420) / 32)), more = all.length > cap ? all.length - (cap - 1) : 0;
     const show = more ? all.slice(-(cap - 1)) : all;
     $('items').innerHTML = (more ? `<span class="more">+${more}</span>` : '') + show.map((id, i) => `<span class="${id === temp && temp ? 'temp' : ''}${grew && i === show.length - 1 ? ' new' : ''}">${icon(id)}</span>`).join('');
   };
-  addEventListener('resize', () => { if (hud.owned) hud.items(hud.owned, hud.temp); });
+  onView(() => { if (hud.owned) hud.items(hud.owned, hud.temp); });
   // carrots: money kept between runs
   // and keys, for this run only (locked treasure rooms, chests)
   // (on the ship: carrots and rabbits saved)

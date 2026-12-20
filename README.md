@@ -239,6 +239,13 @@ every file a new address so phones don't keep using old copies (the version show
   Safari reports it as "TypeError: Load failed"; one model failing to download used to stop the game loading.
   Every download is now tried up to five times, waiting a little longer each time. If it still can't load,
   the loading screen says so and has a Try again button.
+- **Screen setting** (`sword/js/screen.js`, Settings > Screen): *Turn with phone*, *Upright* or *Sideways*.
+  Upright or Sideways first asks the phone to turn and stay that way (Android allows this in the Home Screen
+  app, or by going full screen from the Settings tap). If the phone won't (a browser tab, an iPhone, auto-rotate
+  switched off), the game turns itself: the whole page is drawn a quarter-turn round and you hold the phone the
+  other way (Sideways: the phone's top to the left). Everything that measures the screen uses the game's own
+  width and height (`view`), and fingers are turned the same way (`toView`). The CSS uses `html.land` /
+  `html.port` and `--vw` / `--vh` instead of orientation media queries and vw / vh, so it follows the turn too.
 - **Falling through the ice** always costs half a heart, even straight after a hit or with a shield.
 - **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
   sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,

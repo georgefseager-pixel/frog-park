@@ -10,6 +10,7 @@
 
 const $ = id => document.getElementById(id);
 import { iconUrl } from './icons.js';
+import { view } from './screen.js';
 const V = () => window.GAME_VERSION || '1';
 
 // focus [x, y] (0..1 across the picture) and zoom (1: the picture just covers the screen), at the start and the end
@@ -88,7 +89,7 @@ export function preloadStory(name) { for (const s of STORIES[name] || []) pagePi
 // as it can be. A tall painting on a wide screen is shown whole instead (as tall as the screen, in the
 // middle, a soft blurred copy of it filling the sides: index.html #story .back), not cut to a thin strip.
 function place(el, f, pw, ph) {
-  const sw = innerWidth, sh = innerHeight, whole = ph > pw && sw > sh;
+  const sw = view.w, sh = view.h, whole = ph > pw && sw > sh;
   const k = (whole ? sh / ph : Math.max(sw / pw, sh / ph)) * f[2], w = pw * k, h = ph * k;
   const x = whole ? sw / 2 - w / 2 : Math.min(0, Math.max(sw - w, sw / 2 - f[0] * w)), y = Math.min(0, Math.max(sh - h, sh / 2 - f[1] * h));
   el.style.width = pw + 'px'; el.style.height = ph + 'px';
