@@ -88,13 +88,14 @@ async function start() {
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
   $('ver').textContent = 'version ' + window.GAME_VERSION;
   if ($('logo')) $('logo').src = 'ui/logo.webp?v=' + window.GAME_VERSION;
+  hud.title();
   $('loading').style.display = 'none';
   if (q.has('auto')) begin();
 
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;   // never backwards (the first frame can be stamped early)
     if (!paused) { input.poll(); game.update(dt); hud.tick(dt); }
     const s = fx.shake * fx.shake * 0.35;
     if (game.state === 'play' && game.p) {   // follow Rae, but never past the edge of the room

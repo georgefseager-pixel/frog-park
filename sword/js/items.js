@@ -36,6 +36,23 @@ export const ITEMS = [
   { id: 'mirror', icon: '🪞', name: 'Mirror Polish', desc: 'Your sword bounces enemy shots straight back.', apply: S => { S.mirror = true; } },
   { id: 'glass', icon: '🔮', name: 'Glass Sword', desc: 'Triple damage. But you take double.', apply: S => { S.dmg *= 3; S.dmgTaken *= 2; S.glass = true; } },
   { id: 'cake', icon: '🎂', name: 'Birthday Cake', desc: 'Everything gets a little better. One more heart.', apply: S => { S.dmg *= 1.2; S.speed *= 1.1; S.len *= 1.1; S.maxHp += 2; } },
+
+  // Boss items: each one turns up (in this run and every run after) once that boss has been beaten for the first time.
+  { id: 'tie', boss: 'friggle', name: 'Office Tie', desc: 'Team building! Every hit also hurts every other frog in the room a bit.', apply: S => { S.tie = true; } },
+  { id: 'shadow', boss: 'fraggle', name: 'Evil Twin', desc: 'A wicked shadow Rae copies you from the far side of the room, sword and all.', apply: S => { S.shadow = true; } },
+  { id: 'hanky', boss: 'gecko', name: 'Shy Hanky', desc: 'Too shy to get hit: sometimes you vanish in a puff instead, and the puff goes bang.', apply: S => { S.hanky = true; } },
+  { id: 'espresso', boss: 'cino', name: 'Triple Espresso', desc: 'Far too much coffee. Everything is faster, and you spill hot coffee everywhere.', apply: S => { S.speed *= 1.35; S.turn *= 1.6; S.hitCd *= 0.7; S.espresso = true; } },
+  { id: 'cracker', boss: 'chriggle', name: 'Christmas Cracker', desc: 'Pull a cracker in every room: a surprise item that lasts until the room is clear.', apply: S => { S.cracker = true; } },
+  { id: 'kiss', boss: 'princess', name: 'Magic Kiss', desc: 'Hits sometimes turn frogs back into harmless tadpoles. Bosses just blush.', apply: S => { S.kiss = true; } },
+  { id: 'tiedye', boss: 'rhubarb', name: 'Tie-Dye Shirt', desc: 'Your sword goes fire, ice, sour, zap, fire, ice, sour, zap, one a second.', apply: S => { S.tiedye = true; } },
+  { id: 'tongue', boss: 'tilly', name: 'Frog Tongue', desc: 'A sticky tongue snaps at frogs, yanks them onto your sword, and swallows little ones whole.', apply: S => { S.tongue = true; } },
+  { id: 'tail', boss: 'mermiggle', name: 'Mermaid Tail', desc: 'Swim through ponds! You\'re quicker in water and blow bubbles at frogs.', apply: S => { S.swim = true; } },
+  { id: 'rainbow', boss: 'fig', name: 'Rainbow Road', desc: 'You leave a rainbow behind you. Frogs that touch it get muddled and walk backwards.', apply: S => { S.rainbow = true; } },
+  { id: 'glitterbomb', boss: 'glitter', name: 'Glitter Bomb', desc: 'Frogs burst into homing glitter when they die. It chains.', apply: S => { S.glitter = true; } },
+  { id: 'ginger', boss: 'peppermint', name: 'Gingerbread Rae', desc: 'An extra life: run out of stuffing and you come back as a biscuit, with full hearts.', apply: S => { S.ginger = true; } },
+  { id: 'sack', boss: 'moss', name: 'Goblin Sack', desc: 'Greedy! Three times the carrots, and every carrot you grab this run makes your sword stronger.', apply: S => { S.sack = true; } },
+  { id: 'frost', boss: 'snow', name: 'Frost Bite', desc: 'An icy chill round you slowly freezes frogs solid. Frozen frogs shatter in one hit.', apply: S => { S.frost = true; } },
+  { id: 'puppy', boss: 'mucky', name: 'Good Boy', desc: 'A puppy in a bobble hat joins you. He runs off, grabs frogs and shakes them about.', apply: S => { S.puppy = true; } },
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 
@@ -50,6 +67,11 @@ export const SYNERGIES = [
   { id: 'hive', needs: ['bee', 'jar'], name: 'Beehive', desc: 'Two more bees move in.', apply: S => { S.bees += 2; } },
   { id: 'wobble', needs: ['cookie', 'tea'], name: 'Mixed Messages', desc: 'Small body, enormous sword.', apply: S => { S.swordSize *= 1.3; } },
   { id: 'disco', needs: ['shades', 'daisy'], name: 'Disco Bun', desc: 'Critical hits hit everything nearby too.' },
+  { id: 'deepfreeze', needs: ['frost', 'ice'], name: 'Deep Freeze', desc: 'Frogs freeze solid twice as fast.' },
+  { id: 'party', needs: ['glitterbomb', 'popper'], name: 'Party Time', desc: 'Twice the glitter.' },
+  { id: 'gulp', needs: ['tongue', 'fangs'], name: 'Big Gulp', desc: 'Every frog you swallow heals half a heart.' },
+  { id: 'guard', needs: ['puppy', 'collar'], name: 'Guard Dog', desc: 'Your puppy bites much harder.' },
+  { id: 'twins', needs: ['shadow', 'baby'], name: 'Family Reunion', desc: 'Your evil twin brings her own little shadow bun.' },
 ];
 
 export function computeStats(owned) {

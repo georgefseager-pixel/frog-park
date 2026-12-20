@@ -1,5 +1,6 @@
 // Hearts, items, map, banners and the menus.
-import { ITEM, SYNERGIES } from './items.js';
+import { ITEM, ITEMS, SYNERGIES } from './items.js';
+import { save } from './save.js';
 
 const $ = id => document.getElementById(id);
 const V = window.GAME_VERSION || '';
@@ -18,7 +19,18 @@ export function createHud() {
     for (let i = 0; i < max / 2; i++) h += icon('rae-' + (hp >= i * 2 + 2 ? 'full' : hp >= i * 2 + 1 ? 'half' : 'empty'), 'face');
     $('hearts').innerHTML = h;
   };
-  hud.items = owned => { $('items').innerHTML = owned.map(id => `<span>${icon(id)}</span>`).join(''); hud.owned = owned; };
+  hud.items = (owned, temp) => { $('items').innerHTML = owned.map(id => `<span>${icon(id)}</span>`).join('') + (temp ? `<span class="temp">${icon(temp)}</span>` : ''); hud.owned = owned; hud.temp = temp; };
+  // carrots: money kept between runs
+  hud.carrots = (n, pop) => {
+    const el = $('carrots'); el.innerHTML = icon('carrots') + `<b>${n}</b>`; el.className = 'on';
+    if (pop) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  };
+  // on the title screen: carrots, and how many boss items have turned up so far
+  hud.title = () => {
+    const all = ITEMS.filter(i => i.boss), got = all.filter(i => save.unlocked.includes(i.id));
+    $('stats').innerHTML = `<span>${icon('carrots')}<b>${save.carrots}</b></span><span>${icon('sparkle')}<b>${got.length} / ${all.length}</b> boss items found</span>`
+      + (got.length ? `<span class="row">${got.map(i => icon(i.id)).join('')}</span>` : '');
+  };
 
   // banners queue up so a synergy shows after the item that caused it
   const queue = []; let showing = 0;
@@ -28,8 +40,8 @@ export function createHud() {
     if (showing <= 0 && queue.length) {
       const b = queue.shift(), el = $('banner');
       el.innerHTML = (b.ic ? icon(b.ic, 'bic') : '') + `<div><b>${b.title}</b><span>${b.sub || ''}</span></div>`;
-      el.className = 'show' + (b.special ? ' special' : '') + (b.ic ? ' withic' : ''); showing = b.secs;
-      if (queue.length) showing = Math.min(showing, 1.6);
+      el.className = 'show' + (b.special ? ' special' : '') + (b.ic ? ' withic' : '') + (b.title.length > 18 ? ' long' : ''); showing = b.secs;
+      if (queue.length) showing = Math.min(showing, b.special ? 3 : 1.6);   // an unlock or synergy stays up long enough to read
     } else if (showing <= 0) $('banner').className = '';
   };
   let bossName = '';
@@ -67,14 +79,16 @@ export function createHud() {
   };
 
   hud.showItems = () => {
-    const owned = hud.owned || [];
+    const owned = hud.temp ? [...(hud.owned || []), hud.temp] : hud.owned || [];
     const syn = SYNERGIES.filter(s => s.needs.every(n => owned.includes(n)));
-    $('listbody').innerHTML = (owned.length ? owned.map(id => `<p><em>${icon(id)}</em><b>${ITEM[id].name}</b><br>${ITEM[id].desc}</p>`).join('') : '<p>No items yet. Look for the gold doors.</p>')
+    $('listbody').innerHTML = (owned.length ? owned.map(id => `<p><em>${icon(id)}</em><b>${ITEM[id].name}</b>${id === hud.temp ? ' <i>(cracker, this room only)</i>' : ''}<br>${ITEM[id].desc}</p>`).join('') : '<p>No items yet. Look for the gold doors.</p>')
       + syn.map(s => `<p class="syn"><em>${icon('sparkle')}</em><b>${s.name}</b><br>${s.desc}</p>`).join('');
     $('list').style.display = 'flex';
   };
   hud.gameOver = G => {
-    $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> frogs in half.<br><span class="row">${G.owned.map(id => icon(id)).join('')}</span>`;
+    $('overtext').innerHTML = `You reached floor <b>${G.floorNum}</b>, cleared <b>${G.tally.rooms}</b> rooms and cut <b>${G.p.kills}</b> frogs in half.`
+      + (G.p.carrots ? `<br>You found <b>${G.p.carrots}</b> carrot${G.p.carrots > 1 ? 's' : ''} (<b>${save.carrots}</b> in the bank).` : '')
+      + `<br><span class="row">${G.owned.map(id => icon(id)).join('')}</span>`;
     setTimeout(() => { $('over').style.display = 'flex'; }, 900);
   };
   return hud;
