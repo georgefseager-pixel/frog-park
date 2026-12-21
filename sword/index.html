@@ -13,13 +13,19 @@
 <link rel="apple-touch-icon" href="ui/app/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="ui/app/favicon.png">
 <style>
+  /* the phone's safe areas (notch, rounded corners), as the game sees them: turned with it when it turns
+     itself (js/screen.js), and turned scrolling (html.rot: the browser can't scroll a turned list, so the game does) */
+  :root { --sa-top: env(safe-area-inset-top); --sa-right: env(safe-area-inset-right); --sa-bottom: env(safe-area-inset-bottom); --sa-left: env(safe-area-inset-left); }
+  html.rot90 { --sa-top: env(safe-area-inset-right); --sa-right: env(safe-area-inset-bottom); --sa-bottom: env(safe-area-inset-left); --sa-left: env(safe-area-inset-top); }
+  html.rot-90 { --sa-top: env(safe-area-inset-left); --sa-right: env(safe-area-inset-top); --sa-bottom: env(safe-area-inset-right); --sa-left: env(safe-area-inset-bottom); }
+  html.rot90 *, html.rot-90 * { touch-action: none !important; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fc79a; overscroll-behavior: none; }
   body { font-family: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, "Helvetica Neue", Arial, sans-serif; color: #3a2b33;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #touch { position: fixed; inset: 0; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
-  #top { position: absolute; left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); right: 120px; }
+  #top { position: absolute; left: max(10px, var(--sa-left)); top: max(8px, var(--sa-top)); right: 120px; }
   /* palette: cream card, dark cocoa outline, candy pink, like the icon art */
   :root { --ink: #5a3a2e; --cream: #fff6e6; --pink: #ff6f9c; --pinkd: #d94a78; }
   img.ic { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -27,7 +33,7 @@
   #hearts img.face { width: 34px; height: 34px; margin-right: -3px; }
   #items { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: auto; min-height: 28px; max-width: calc(60 * var(--vw, 1vw)); }
   #items span { width: 28px; height: 28px; padding: 2px; box-sizing: border-box; background: var(--cream); border: 2px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 rgba(60,30,30,.3); }
-  #map { position: absolute; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 96px; height: 96px;
+  #map { position: absolute; right: max(8px, var(--sa-right)); top: max(8px, var(--sa-top)); width: 96px; height: 96px;
     background: rgba(255,246,230,.55); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 rgba(60,30,30,.3); box-sizing: border-box; }
   #banner { position: absolute; left: 50%; top: 8px; transform: translate(-50%, -8px) scale(.9); opacity: 0; transition: opacity .25s, transform .25s; text-align: center;
     background: var(--cream); border: 3px solid var(--ink); border-radius: 20px; padding: 9px 18px; width: max-content; max-width: min(calc(86 * var(--vw, 1vw)), 440px); box-sizing: border-box; box-shadow: 0 5px 0 rgba(60,30,30,.3);
@@ -39,7 +45,7 @@
   #banner b { display: block; font-size: 20px; font-weight: 900; }
   #banner.long b { font-size: 17px; }
   #banner span { display: block; font-size: 14px; margin-top: 2px; color: #7a5848; }
-  #boss { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(78 * var(--vw, 1vw)), 440px); display: none; align-items: center; }
+  #boss { position: absolute; left: 50%; bottom: max(12px, var(--sa-bottom)); transform: translateX(-50%); width: min(calc(78 * var(--vw, 1vw)), 440px); display: none; align-items: center; }
   #bossic { width: 58px; height: 58px; flex: none; margin-right: -14px; position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(60,30,30,.35)); }
   #boss .bw { flex: 1; }
   #bossname { font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); padding: 2px 0 2px 20px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -53,12 +59,12 @@
   #items { flex-wrap: nowrap; overflow: hidden; }
   #items span.more { width: auto; min-width: 28px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #fff; background: var(--pink); }
   #items span.temp { border-color: #e8343a; background: linear-gradient(135deg, #fff3b0, #ffc2e2); }
-  #carrots { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 102px); display: none; align-items: center; gap: 2px;
+  #carrots { position: absolute; right: max(8px, var(--sa-right)); top: calc(max(8px, var(--sa-top)) + 102px); display: none; align-items: center; gap: 2px;
     background: var(--cream); border: 2px solid var(--ink); border-radius: 99px; padding: 1px 9px 1px 3px; box-shadow: 0 2px 0 rgba(60,30,30,.3); color: var(--ink); font-weight: 900; font-size: 15px; }
-  #carrots.on { display: flex; } #carrots.ship { top: max(8px, env(safe-area-inset-top)); } #carrots img { width: 24px; height: 24px; }
+  #carrots.on { display: flex; } #carrots.ship { top: max(8px, var(--sa-top)); } #carrots img { width: 24px; height: 24px; }
   #carrots span { display: inline-flex; align-items: center; gap: 2px; } #carrots span + span { margin-left: 6px; }
   #carrots.pop { animation: pop .35s ease-out; }
-  #zoombtn { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 44px); display: none; pointer-events: auto; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #zoombtn { position: absolute; right: max(8px, var(--sa-right)); top: calc(max(8px, var(--sa-top)) + 44px); display: none; pointer-events: auto; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
   #zoombtn.on { display: block; } #zoombtn img { width: 100%; height: 100%; display: block; } #zoombtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(60,30,30,.3); }
   @keyframes pop { 40% { transform: scale(1.3); } }
   #stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 4px 0 2px; font-size: 15px; }
@@ -69,7 +75,7 @@
   #listbody i { font-weight: 400; color: #b0607f; }
   /* on a tall screen the room sits at the top and the bottom is left for thumbs: the bar and banners go just under the room */
   /* (iPhone: % of the screen, never vh, which counts the space behind Safari's toolbars) */
-  html.port #banner { top: calc(max(50%, 100% - 250px) + 72px); max-height: calc(min(50%, 250px) - 72px - max(10px, env(safe-area-inset-bottom))); overflow: hidden; } html.port #boss { bottom: auto; top: calc(max(50%, 100% - 250px) + 6px); }
+  html.port #banner { top: calc(max(50%, 100% - 250px) + 72px); max-height: calc(min(50%, 250px) - 72px - max(10px, var(--sa-bottom))); overflow: hidden; } html.port #boss { bottom: auto; top: calc(max(50%, 100% - 250px) + 6px); }
   .stick { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75); background: rgba(255,255,255,.16); display: none; }
   .stick.R { border-color: rgba(255,120,160,.9); }
   .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255,255,255,.85); }
@@ -80,7 +86,7 @@
   #hurt.on { animation: hurt .5s ease-out; }
   @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
   .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center;
-    background: rgba(60,35,60,.55); padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); box-sizing: border-box; pointer-events: auto; }
+    background: rgba(60,35,60,.55); padding: max(14px, var(--sa-top)) max(12px, var(--sa-right)) max(14px, var(--sa-bottom)) max(12px, var(--sa-left)); box-sizing: border-box; pointer-events: auto; }
   .card { background: var(--cream); border: 4px solid var(--ink); border-radius: 28px; padding: 22px 22px 18px; max-width: 420px; width: 100%; box-shadow: 0 8px 0 rgba(60,30,30,.35); max-height: 100%; overflow: auto; box-sizing: border-box; color: var(--ink); }
   #logo { display: block; width: 78%; max-width: 300px; margin: 0 auto; filter: drop-shadow(0 4px 0 rgba(60,30,30,.25)); }
   #logo + h1 { display: none; }
@@ -136,18 +142,26 @@
   html.land #story .back { display: block; }
   #story .page { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: 100% 100%; opacity: 0; transition: opacity .9s; will-change: transform; }
   #story .veil { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; background: linear-gradient(rgba(20,10,20,0), rgba(20,10,20,.72)); }
-  #storytext { position: absolute; left: 50%; bottom: max(44px, calc(env(safe-area-inset-bottom) + 34px)); transform: translateX(-50%); width: min(92%, 640px); margin: 0; text-align: center; color: #fff6e6; font-size: clamp(19px, calc(5 * var(--vw, 1vw)), 26px); font-weight: 800; line-height: 1.3; text-shadow: 0 2px 0 #3a1f2b, 0 0 12px rgba(0,0,0,.5); opacity: 0; }
+  #storytext { position: absolute; left: 50%; bottom: max(44px, calc(var(--sa-bottom) + 34px)); transform: translateX(-50%); width: min(92%, 640px); margin: 0; text-align: center; color: #fff6e6; font-size: clamp(19px, calc(5 * var(--vw, 1vw)), 26px); font-weight: 800; line-height: 1.3; text-shadow: 0 2px 0 #3a1f2b, 0 0 12px rgba(0,0,0,.5); opacity: 0; }
   #storytext.show { animation: words 1s ease-out forwards; }
   @keyframes words { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  #storyskip { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); font: inherit; font-weight: 800; font-size: 15px; color: #fff6e6; background: rgba(40,20,30,.5); border: 2px solid rgba(255,246,230,.7); border-radius: 99px; padding: 6px 16px; cursor: pointer; }
-  #story .tap { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; color: rgba(255,246,230,.6); font-size: 12px; font-weight: 700; }
+  #storyskip { position: absolute; right: max(12px, var(--sa-right)); top: max(12px, var(--sa-top)); font: inherit; font-weight: 800; font-size: 15px; color: #fff6e6; background: rgba(40,20,30,.5); border: 2px solid rgba(255,246,230,.7); border-radius: 99px; padding: 6px 16px; cursor: pointer; }
+  #story .tap { position: absolute; left: 0; right: 0; bottom: max(12px, var(--sa-bottom)); text-align: center; color: rgba(255,246,230,.6); font-size: 12px; font-weight: 700; }
   /* back to the main menu, from the ship */
-  #menubtn { position: fixed; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 98px); display: none; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
-  #soundbtn { position: fixed; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 152px); display: none; width: 46px; height: 46px; padding: 7px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #menubtn { position: fixed; right: max(8px, var(--sa-right)); top: calc(max(8px, var(--sa-top)) + 98px); display: none; width: 46px; height: 46px; padding: 4px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #soundbtn { position: fixed; right: max(8px, var(--sa-right)); top: calc(max(8px, var(--sa-top)) + 152px); display: none; width: 46px; height: 46px; padding: 7px; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
   #soundbtn.on { display: block; } #soundbtn svg { width: 100%; height: 100%; display: block; }
   #soundbtn:active, #menubtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(60,30,30,.3); }
   #menubtn.on { display: block; } #menubtn img { width: 100%; height: 100%; display: block; }
   #listbody { text-align: left; }
+  /* the pause card: only the items scroll, so its buttons always show (sideways: side by side at the bottom) */
+  #list .card { display: flex; flex-direction: column; }
+  #listbody { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  html.land #list .card { display: grid; grid-template-columns: 1fr auto auto 1fr; grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 12px; max-width: 560px; padding-top: 12px; padding-bottom: 12px; }
+  html.land #list h1 { grid-column: 1 / 5; margin: 0 0 4px; font-size: 24px; }
+  html.land #listbody { grid-column: 1 / 5; }
+  html.land #list .listbtns { grid-column: 2; margin: 10px 0 0; align-self: center; }
+  html.land #closelist { grid-column: 3; margin: 10px 0 0; }
   #listbody p { padding-left: 50px; position: relative; font-size: 14px; min-height: 42px; }
   #listbody em { position: absolute; left: 0; top: 0; width: 42px; height: 42px; }
   #listbody p.syn { background: linear-gradient(135deg, #fff3b0, #ffd6ea); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 8px 8px 56px; }
@@ -233,11 +247,11 @@
   html.land #settings .opt small { font-size: 12px; margin-bottom: 5px; }
   html.land #settings #closesettings { grid-column: 1 / 3; margin: 10px auto 0; }
   .listbtns { display: flex; justify-content: center; margin: 10px 0 4px; }
-  #pausebtn { position: fixed; right: max(8px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 140px); display: none; width: 40px; height: 40px; padding: 8px; background: var(--cream); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
+  #pausebtn { position: fixed; right: max(8px, var(--sa-right)); top: calc(max(8px, var(--sa-top)) + 140px); display: none; width: 40px; height: 40px; padding: 8px; background: var(--cream); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 rgba(60,30,30,.3); cursor: pointer; }
   #pausebtn.on { display: block; } #pausebtn svg, #soundbtn svg { width: 100%; height: 100%; display: block; }
   #pausebtn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(60,30,30,.3); }
   .stick.fixed { opacity: .55; transition: opacity .15s; } .stick.fixed.held { opacity: 1; }
-  #update { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 70; width: min(calc(92 * var(--vw, 1vw)), 440px); box-sizing: border-box;
+  #update { position: fixed; left: 50%; bottom: max(14px, var(--sa-bottom)); z-index: 70; width: min(calc(92 * var(--vw, 1vw)), 440px); box-sizing: border-box;
     display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: var(--cream); border: 3px solid var(--ink); border-radius: 20px;
     box-shadow: 0 6px 0 rgba(60,30,30,.3); color: var(--ink); transform: translate(-50%, 140%); opacity: 0; pointer-events: none;
     transition: transform .4s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
@@ -328,47 +342,47 @@
 </div></div>
 <div id="loading">Stuffing Rae…</div>
 <!-- stamp: made by tools/stamp.py -->
-<script>window.GAME_VERSION = "20261220-2254"; window.ART_VERSION = "fd30c13ef9"; window.ICONS = ["baby","bag","balloons","banana","bananas","battery","beaker","bee","bell","bigcrown","binoculars","blueheart","blueprint","bobble","bomb","bone","bongo","boomerang","boss","boss-aurora","boss-cornelius","boss-dogs","boss-gengar","boss-jiggle","boss-loveghost","boss-moss","boss-rosita","boss-skelefrog","boss-snow","boss-speshul","boss-zombiggle","brokenheart","bubble","bubblewand","bunny","bunny-black","bunny-brown","bunny-ginger","bunny-grey","burrow","cage","cage-open","cake","camera","candle","candycane","card","carrot","carrotcake","carrots","chest","chest-open","chest-wood","clipboard","cloud","clover","cocoa","coconut","coffin","coin","coinbag","coinjar","coins","collar","compass","confetti","cookie","cracker","crown","daisy","dice","doorbell","espresso","eye","fangs","feather","fir","fire","fireworks","fizzy","flowercrown","fork","frog","frogking","frost","gauntlet","ghost","ghosthug","ginger","glass","glitterbomb","globe","goldcarrot","goldheart","goldjuice","grin","hammer","hanky","heart","hearts","heavy","hibiscus","hole","horseshoe","hutch","ice","iceblock","icedtea","icicle","jackbox","jar","jelly","juice","key","keys","kiss","kite","knife","lab","lantern","leaf","lemonade","lily","lilyring","locket","lop-face","lovepotion","luckycat","magnet","map","marbles","medal","microscope","milkshake","mirror","mitten","monkey","monocle","moon","noticeboard","padlock","palm","paperplane","parcel","pawprint","piggybank","pill","pill-blue","pill-green","pill-orange","pill-pink","pill-purple","pill-yellow","pillbottle","pineapple","pinwheel","pip","popper","present","prop","pumpkin","puppy","purse","rabbitbox","rabbitfoot","rae-empty","rae-full","rae-half","rainbow","receipt","rosette","rubber","sack","scales","shades","shadow","shoes","shopbell","skate","skelkey","skull","sledge","slushie","smoothie","snowflake","snowman","soldier","sour","sparkle","spintop","sprout","stall","stethoscope","sunhat","sword","tadpole","tag","tail","tea","teddy","testtubes","thorns","throne","tie","tiedye","tombstone","tongue","tophat","torch","toydrum","trophy","twin","vine","wand","waterpistol","whistle","willow","wincup","windup","wizard","zap","zhand","zoomin","zoomout"];</script>
+<script>window.GAME_VERSION = "20261221-1832"; window.ART_VERSION = "fd30c13ef9"; window.ICONS = ["baby","bag","balloons","banana","bananas","battery","beaker","bee","bell","bigcrown","binoculars","blueheart","blueprint","bobble","bomb","bone","bongo","boomerang","boss","boss-aurora","boss-cornelius","boss-dogs","boss-gengar","boss-jiggle","boss-loveghost","boss-moss","boss-rosita","boss-skelefrog","boss-snow","boss-speshul","boss-zombiggle","brokenheart","bubble","bubblewand","bunny","bunny-black","bunny-brown","bunny-ginger","bunny-grey","burrow","cage","cage-open","cake","camera","candle","candycane","card","carrot","carrotcake","carrots","chest","chest-open","chest-wood","clipboard","cloud","clover","cocoa","coconut","coffin","coin","coinbag","coinjar","coins","collar","compass","confetti","cookie","cracker","crown","daisy","dice","doorbell","espresso","eye","fangs","feather","fir","fire","fireworks","fizzy","flowercrown","fork","frog","frogking","frost","gauntlet","ghost","ghosthug","ginger","glass","glitterbomb","globe","goldcarrot","goldheart","goldjuice","grin","hammer","hanky","heart","hearts","heavy","hibiscus","hole","horseshoe","hutch","ice","iceblock","icedtea","icicle","jackbox","jar","jelly","juice","key","keys","kiss","kite","knife","lab","lantern","leaf","lemonade","lily","lilyring","locket","lop-face","lovepotion","luckycat","magnet","map","marbles","medal","microscope","milkshake","mirror","mitten","monkey","monocle","moon","noticeboard","padlock","palm","paperplane","parcel","pawprint","piggybank","pill","pill-blue","pill-green","pill-orange","pill-pink","pill-purple","pill-yellow","pillbottle","pineapple","pinwheel","pip","popper","present","prop","pumpkin","puppy","purse","rabbitbox","rabbitfoot","rae-empty","rae-full","rae-half","rainbow","receipt","rosette","rubber","sack","scales","shades","shadow","shoes","shopbell","skate","skelkey","skull","sledge","slushie","smoothie","snowflake","snowman","soldier","sour","sparkle","spintop","sprout","stall","stethoscope","sunhat","sword","tadpole","tag","tail","tea","teddy","testtubes","thorns","throne","tie","tiedye","tombstone","tongue","tophat","torch","toydrum","trophy","twin","vine","wand","waterpistol","whistle","willow","wincup","windup","wizard","zap","zhand","zoomin","zoomout"];</script>
 <script type="importmap">{
  "imports": {
-  "three": "./vendor/three.module.min.js?v=20261220-2254",
-  "./js/audio.js": "./js/audio.js?v=20261220-2254",
-  "./js/bossfrog.js": "./js/bossfrog.js?v=20261220-2254",
-  "./js/buildings.js": "./js/buildings.js?v=20261220-2254",
-  "./js/deck.js": "./js/deck.js?v=20261220-2254",
-  "./js/dungeon.js": "./js/dungeon.js?v=20261220-2254",
-  "./js/enemies.js": "./js/enemies.js?v=20261220-2254",
-  "./js/frogs.js": "./js/frogs.js?v=20261220-2254",
-  "./js/fx.js": "./js/fx.js?v=20261220-2254",
-  "./js/game.js": "./js/game.js?v=20261220-2254",
-  "./js/hud.js": "./js/hud.js?v=20261220-2254",
-  "./js/ice.js": "./js/ice.js?v=20261220-2254",
-  "./js/icons.js": "./js/icons.js?v=20261220-2254",
-  "./js/input.js": "./js/input.js?v=20261220-2254",
-  "./js/items.js": "./js/items.js?v=20261220-2254",
-  "./js/lab.js": "./js/lab.js?v=20261220-2254",
-  "./js/looks.js": "./js/looks.js?v=20261220-2254",
-  "./js/main.js": "./js/main.js?v=20261220-2254",
-  "./js/net.js": "./js/net.js?v=20261220-2254",
-  "./js/pipshop.js": "./js/pipshop.js?v=20261220-2254",
-  "./js/rabbits.js": "./js/rabbits.js?v=20261220-2254",
-  "./js/rae.js": "./js/rae.js?v=20261220-2254",
-  "./js/rig.js": "./js/rig.js?v=20261220-2254",
-  "./js/room.js": "./js/room.js?v=20261220-2254",
-  "./js/save.js": "./js/save.js?v=20261220-2254",
-  "./js/screen.js": "./js/screen.js?v=20261220-2254",
-  "./js/settings.js": "./js/settings.js?v=20261220-2254",
-  "./js/ship.js": "./js/ship.js?v=20261220-2254",
-  "./js/shipyard.js": "./js/shipyard.js?v=20261220-2254",
-  "./js/skins.js": "./js/skins.js?v=20261220-2254",
-  "./js/story.js": "./js/story.js?v=20261220-2254",
-  "./js/update.js": "./js/update.js?v=20261220-2254",
-  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261220-2254",
-  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261220-2254",
-  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261220-2254"
+  "three": "./vendor/three.module.min.js?v=20261221-1832",
+  "./js/audio.js": "./js/audio.js?v=20261221-1832",
+  "./js/bossfrog.js": "./js/bossfrog.js?v=20261221-1832",
+  "./js/buildings.js": "./js/buildings.js?v=20261221-1832",
+  "./js/deck.js": "./js/deck.js?v=20261221-1832",
+  "./js/dungeon.js": "./js/dungeon.js?v=20261221-1832",
+  "./js/enemies.js": "./js/enemies.js?v=20261221-1832",
+  "./js/frogs.js": "./js/frogs.js?v=20261221-1832",
+  "./js/fx.js": "./js/fx.js?v=20261221-1832",
+  "./js/game.js": "./js/game.js?v=20261221-1832",
+  "./js/hud.js": "./js/hud.js?v=20261221-1832",
+  "./js/ice.js": "./js/ice.js?v=20261221-1832",
+  "./js/icons.js": "./js/icons.js?v=20261221-1832",
+  "./js/input.js": "./js/input.js?v=20261221-1832",
+  "./js/items.js": "./js/items.js?v=20261221-1832",
+  "./js/lab.js": "./js/lab.js?v=20261221-1832",
+  "./js/looks.js": "./js/looks.js?v=20261221-1832",
+  "./js/main.js": "./js/main.js?v=20261221-1832",
+  "./js/net.js": "./js/net.js?v=20261221-1832",
+  "./js/pipshop.js": "./js/pipshop.js?v=20261221-1832",
+  "./js/rabbits.js": "./js/rabbits.js?v=20261221-1832",
+  "./js/rae.js": "./js/rae.js?v=20261221-1832",
+  "./js/rig.js": "./js/rig.js?v=20261221-1832",
+  "./js/room.js": "./js/room.js?v=20261221-1832",
+  "./js/save.js": "./js/save.js?v=20261221-1832",
+  "./js/screen.js": "./js/screen.js?v=20261221-1832",
+  "./js/settings.js": "./js/settings.js?v=20261221-1832",
+  "./js/ship.js": "./js/ship.js?v=20261221-1832",
+  "./js/shipyard.js": "./js/shipyard.js?v=20261221-1832",
+  "./js/skins.js": "./js/skins.js?v=20261221-1832",
+  "./js/story.js": "./js/story.js?v=20261221-1832",
+  "./js/update.js": "./js/update.js?v=20261221-1832",
+  "./vendor/BufferGeometryUtils.js": "./vendor/BufferGeometryUtils.js?v=20261221-1832",
+  "./vendor/GLTFLoader.js": "./vendor/GLTFLoader.js?v=20261221-1832",
+  "./vendor/three.module.min.js": "./vendor/three.module.min.js?v=20261221-1832"
  }
 }</script>
-<script type="module" src="./js/main.js?v=20261220-2254"></script>
+<script type="module" src="./js/main.js?v=20261221-1832"></script>
 <!-- /stamp -->
 </body>
 </html>

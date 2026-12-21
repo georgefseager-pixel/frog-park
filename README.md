@@ -246,6 +246,10 @@ every file a new address so phones don't keep using old copies (the version show
   other way (Sideways: the phone's top to the left). Everything that measures the screen uses the game's own
   width and height (`view`), and fingers are turned the same way (`toView`). The CSS uses `html.land` /
   `html.port` and `--vw` / `--vh` instead of orientation media queries and vw / vh, so it follows the turn too.
+  Phone safe areas (`--sa-top` and so on) are turned with it. When the game has turned itself, the browser would
+  scroll a turned list along the wrong side (a swipe did nothing), so then `screen.js` scrolls lists itself:
+  drags are turned to the game's view, a flick carries on and slows, and a drag never counts as a tap.
+  The pause card scrolls only its list of items, so its buttons always show (side by side when sideways).
 - **Falling through the ice** always costs half a heart, even straight after a hit or with a shield.
 - **Music and sounds** (`sword/js/audio.js`): all made in code with Web Audio, no sound files. A little
   sequencer plays a tune for each place: the menu, the story, the ship, each chapter (meadow, ice, jungle,
