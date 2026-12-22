@@ -9,7 +9,9 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 const KEY = 'pixel-clear:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
-const TAKE_MS = 30, FREE_MS = 140;
+const LICK = 4;                    // treats per lick
+const OUT_MS = 70, BACK_MS = 100;  // tongue out, tongue back
+const FREE_MS = 140;
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
@@ -60,12 +62,12 @@ function saveStore() {
 
 // view.slots are places on screen, not the rules' slots: a box that has already
 // finished in the rules keeps its place here until its replay is done.
-// Each holds { id, r: number shown, q: events still to replay, acc: time banked }.
+// Each holds { id, r: number shown, q: events still to replay, lick: the mouthful in progress }.
 function viewOf(s) {
-  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], acc: 0 })) };
+  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], lick: null })) };
 }
 const place = (id) => view.slots.findIndex((v) => v && v.id === id);
-const busy = () => view.slots.some((v) => v && v.q.length);
+const busy = () => view.slots.some((v) => v && (v.q.length || v.lick));
 
 function startLevel(i, saved) {
   idx = i; level = LEVELS[i];
@@ -97,7 +99,7 @@ function onTap(col) {
     if (ev.t === 'enter') {
       let k = view.slots.indexOf(null);
       if (k < 0) k = finishOne();
-      view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], acc: 0 };
+      view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], lick: null };
     } else if (ev.t === 'take' || ev.t === 'free') {
       const k = place(ev.id);
       if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
@@ -115,7 +117,9 @@ function finishOne() {
   view.slots.forEach((v, k) => {
     if (state.boxes[v.id].where === 'gone' && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
   });
-  for (const ev of view.slots[best].q) if (ev.t === 'take') view.grid[ev.i] = null;
+  const done = view.slots[best];
+  for (const ev of [...(done.lick ? done.lick.evs : []), ...done.q]) if (ev.t === 'take') view.grid[ev.i] = null;
+  tongues[best].hidden = true;
   view.slots[best] = null;
   return best;
 }
@@ -137,58 +141,89 @@ function reject(col, reason) {
 
 // ---------- event replay ----------
 
-const cost = (ev) => (ev.t === 'take' ? TAKE_MS : FREE_MS);
+// A frog eats in licks: the tongue shoots out to a treat, sticks, and snaps
+// back pulling a small mouthful with it.
+const hasTreats = (v) => !!v.lick || v.q.some((e) => e.t === 'take');
 
-// A linked box stays in the row until its partner has collected everything.
+// A linked frog stays on its pad until its partner has eaten everything.
 function mustWait(v) {
-  if (v.q[0].t !== 'free') return false;
   const k = place(state.boxes[v.id].link);
-  return k >= 0 && view.slots[k].q.some((e) => e.t === 'take');
+  return k >= 0 && hasTreats(view.slots[k]);
 }
 
 function frame(t) {
-  const dt = Math.min(100, t - lastT);
   lastT = t;
   let changed = false;
   view.slots.forEach((v, k) => {
-    if (!v || !v.q.length) return;
-    if (mustWait(v)) { v.acc = 0; return; }
-    v.acc += dt * store.speed * (v.q[0].gen < state.taps ? CATCH_UP : 1);
-    while (v.q.length && v.acc >= cost(v.q[0]) && !mustWait(v)) {
-      const ev = v.q.shift();
-      v.acc -= cost(ev);
-      changed = true;
-      if (ev.t === 'free') { view.slots[k] = null; splash(k); break; }
-      view.grid[ev.i] = null; v.r--;
-      fly(ev, k);
+    if (!v) return;
+    const lick = v.lick;
+    if (lick) {
+      if (!lick.hit && t >= lick.hitAt) {
+        lick.hit = true; changed = true;
+        for (const ev of lick.evs) view.grid[ev.i] = null;
+        pull(lick);
+      }
+      if (t < lick.endAt) return;
+      v.r -= lick.evs.length; v.lick = null; changed = true;
+    }
+    if (!v.q.length) return;
+    const rate = store.speed * (v.q[0].gen < state.taps ? CATCH_UP : 1);
+    if (v.q[0].t === 'take') {
+      const evs = [];
+      while (evs.length < LICK && v.q.length && v.q[0].t === 'take') evs.push(v.q.shift());
+      v.lick = { evs, rate, hit: false, hitAt: t + OUT_MS / rate, endAt: t + (OUT_MS + BACK_MS) / rate };
+      v.freeAt = 0; changed = true;
+      shoot(v.lick, k);
+    } else if (mustWait(v)) {
+      v.freeAt = 0;
+    } else if (!v.freeAt) {
+      v.freeAt = t + FREE_MS / rate;
+    } else if (t >= v.freeAt) {
+      v.q.shift(); view.slots[k] = null; changed = true;
+      splash(k);
     }
   });
   // Only the picture and the row change during a replay. The columns are left
   // alone, so a finger that is down on one is never pulled out from under.
   if (changed) { drawPicture(); drawSlots(); drawLinks(); }
-  view.slots.forEach((v, k) => { if (!v || !v.q.some((e) => e.t === 'take')) tongues[k].hidden = true; });
   if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
 
-// The frog in place k flicks its tongue to the treat and whips it back.
-function fly(ev, k) {
-  const from = el.pic.getBoundingClientRect(), slot = el.slots.children[k];
-  if (!slot) return;
-  const to = slot.getBoundingClientRect();
-  const x = from.left + el.pic.clientLeft + (ev.i % state.w) * cell, y = from.top + el.pic.clientTop + Math.floor(ev.i / state.w) * cell;
-  const mx = to.left + to.width / 2, my = to.top + to.height * 0.46; // the frog's mouth
-  const dx = x + cell / 2 - mx, dy = y + cell / 2 - my;
+const tileXY = (i) => {
+  const r = el.pic.getBoundingClientRect();
+  return [r.left + el.pic.clientLeft + (i % state.w) * cell, r.top + el.pic.clientTop + Math.floor(i / state.w) * cell];
+};
+
+// Tongue out to the first treat of the mouthful, then back.
+function shoot(lick, k) {
+  const pad = el.slots.children[k];
+  if (!pad) return;
+  const to = pad.getBoundingClientRect();
+  lick.mx = to.left + to.width / 2; lick.my = to.top + to.height * 0.46; // the frog's mouth
+  const [x, y] = tileXY(lick.evs[0].i);
+  const dx = x + cell / 2 - lick.mx, dy = y + cell / 2 - lick.my, len = Math.hypot(dx, dy);
   const t = tongues[k];
+  for (const a of t.getAnimations()) a.cancel();
   t.hidden = false;
-  t.style.cssText = `left:${mx}px;top:${my}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
-  if (el.fx.childElementCount > 60) return;
-  const dot = document.createElement('div');
-  dot.className = 'px';
-  dot.style.cssText = `left:${x}px;top:${y}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
-  el.fx.append(dot);
-  dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-dx}px,${-dy}px) scale(.45)`, opacity: 0.7 }],
-    { duration: 220 / store.speed, easing: 'ease-in' }).onfinish = () => dot.remove();
+  t.style.cssText = `left:${lick.mx}px;top:${lick.my}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+  const total = (OUT_MS + BACK_MS) / lick.rate;
+  t.animate([{ width: '0px' }, { width: len + 'px', offset: OUT_MS / (OUT_MS + BACK_MS), easing: 'ease-in' }, { width: '0px' }],
+    { duration: total, easing: 'ease-out' }).onfinish = () => { t.hidden = true; };
+}
+
+// The mouthful rides back to the frog's mouth.
+function pull(lick) {
+  if (lick.mx === undefined) return;
+  for (const ev of lick.evs) {
+    const [x, y] = tileXY(ev.i);
+    const dot = document.createElement('div');
+    dot.className = 'px';
+    dot.style.cssText = `left:${x}px;top:${y}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
+    el.fx.append(dot);
+    dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${lick.mx - x - cell / 2}px,${lick.my - y - cell / 2}px) scale(.4)` }],
+      { duration: BACK_MS / lick.rate, easing: 'ease-in' }).onfinish = () => dot.remove();
+  }
 }
 
 // A full frog hops off its lily pad.
@@ -266,7 +301,7 @@ function drawSlots() {
     const b = state.boxes[v.id];
     if (!node || node.dataset.id !== v.id) { pad.textContent = ''; node = boxNode(b, v.r); pad.append(node); }
     node.querySelector('.num').textContent = v.r;
-    const tag = v.q.some((e) => e.t === 'take') ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
+    const tag = hasTreats(v) ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
     for (const t of ['eat', 'held', 'stalled']) node.classList.toggle(t, t === tag);
     const snore = node.querySelector('small');
     if (tag === 'stalled' && !snore) node.insertAdjacentHTML('beforeend', '<small>z z</small>');
