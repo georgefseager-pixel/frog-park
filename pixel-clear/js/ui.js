@@ -4,9 +4,10 @@
 // has to wait for the others.
 
 import { LEVELS, LEVELS_VERSION } from './levels.js';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js';
 import { createState, tap, whyNot, analyse } from './rules.js';
 
-const KEY = 'pixel-clear:v1';
+const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
 const LICK = 6;                    // treats per lick
@@ -30,7 +31,6 @@ sheet.onload = () => {
   c.width = sheet.width; c.height = sheet.height;
   c.getContext('2d').drawImage(sheet, 0, 0);
   sheetData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
-  $('endFrog').innerHTML = frogHTML('#46b85e');
   if (state) render();
 };
 sheet.src = 'art/frogs.png';
@@ -83,22 +83,54 @@ const LEAF = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 
 let store = loadStore();
 let idx = 0, level = null, state = null;
+let chapter = null;      // the frog whose chapter the level belongs to
 let view = null;          // what is on screen: lags behind state while events replay
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let pairName = {};       // box id -> letter shared by the two halves of a link
 let lastT = 0, cell = 10, endShown = false;
 let tongues = [];        // one tongue per place in the row, re-aimed at each treat
+let warned = false;      // the frog has already said that the lily pads are running out
 
+// Finished levels are remembered by id, so they survive new levels being
+// added. Only a half-played level is dropped when the levels are rebuilt.
 function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
-  if (!s || s.version !== LEVELS_VERSION) s = { version: LEVELS_VERSION, idx: 0, state: null, done: {}, speed: 1, reach: false };
+  s = { levelId: null, state: null, done: {}, speed: 1, reach: false, ...(s && typeof s === 'object' ? s : {}) };
+  if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
   return s;
 }
 function saveStore() {
-  store.idx = idx; store.state = state;
+  store.levelId = level.id; store.state = state;
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ }
 }
+
+// ---------- the frogs and their chapters ----------
+
+const CHAPTER = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
+const levelsOf = (ch) => LEVELS.filter((l) => l.chapter === ch.id);
+const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
+
+// A short remark from the chapter's frog, in a bubble beside its face in the
+// top bar. It never takes a tap and never covers the puzzle, and the frog
+// stays quiet for a while afterwards unless `now` is set.
+let saidAt = -1e9, sayTimer = 0;
+function say(lines, now) {
+  const t = performance.now();
+  if (!lines || sheetOpen() || (!now && t - saidAt < 9000)) return;
+  saidAt = t;
+  const box = $('say'), r = $('btnLevels').getBoundingClientRect(), a = el.app.getBoundingClientRect();
+  box.style.left = r.right - a.left + 8 + 'px';
+  box.style.top = r.top - a.top + 'px';
+  box.style.height = r.height + 'px';
+  box.firstElementChild.textContent = pick(lines);
+  box.classList.add('on');
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => box.classList.remove('on'), 2600);
+}
+const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
 
 // view.slots are places on screen, not the rules' slots: a box that has already
 // finished in the rules keeps its place here until its replay is done.
@@ -110,15 +142,18 @@ const place = (id) => view.slots.findIndex((v) => v && v.id === id);
 const busy = () => view.slots.some((v) => v && (v.q.length || v.lick));
 
 function startLevel(i, saved) {
-  idx = i; level = LEVELS[i];
-  pairName = {}; mystery = {};
+  idx = i; level = LEVELS[i]; chapter = CHAPTER[level.chapter];
+  pairName = {}; mystery = {}; warned = false;
   for (const col of level.columns) for (const b of col) if (b.q) mystery[b.id] = true;
   level.links.forEach(([a, b], n) => { pairName[a] = pairName[b] = 'ABCDEFGH'[n] || '+'; });
   state = saved && saved.levelId === level.id ? saved : createState(level);
   view = viewOf(state);
   endShown = false;
-  $('btnLevels').textContent = 'Level ' + (i + 1);
-  $('endCard').hidden = true; $('levelCard').hidden = true;
+  $('btnLevels').innerHTML = `<img src="${face(chapter, 'neutral')}" alt=""><span>${level.n}<small>/${LEVELS_PER_CHAPTER}</small></span>`;
+  $('btnLevels').setAttribute('aria-label', `${chapter.name}, level ${level.n}. Show levels`);
+  for (const mood of chapter.moods) new Image().src = face(chapter, mood); // ready for the end card
+  for (const id of ['endCard', 'chapterCard', 'menu']) $(id).hidden = true;
+  hush();
   el.fx.textContent = ''; el.slots.textContent = '';
   tongues = view.slots.map(() => {
     const t = document.createElement('div');
@@ -128,6 +163,7 @@ function startLevel(i, saved) {
   });
   saveStore();
   layout();
+  setTimeout(() => { if (level === LEVELS[i]) say(chapter.start, true); }, 500);
 }
 
 // ---------- input ----------
@@ -148,6 +184,7 @@ function onTap(col) {
   }
   saveStore();
   render();
+  if (!warned && state.status === 'play' && state.slots.filter((v) => v === null).length === 1) { warned = true; say(chapter.tight, true); }
 }
 
 // Every place on screen is taken, but the rules have room: some box here has
@@ -222,6 +259,7 @@ function frame(t) {
     } else if (t >= v.freeAt) {
       v.q.shift(); view.slots[k] = null; changed = true;
       hopAway(k, v.id);
+      if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer);
     }
   });
   // Only the picture and the row change during a replay. The columns are left
@@ -422,33 +460,71 @@ function drawLinks() {
 
 // ---------- cards ----------
 
+const nextInChapter = () => LEVELS.find((l) => l.chapter === level.chapter && l.n === level.n + 1);
+
 function showEnd() {
   endShown = true;
-  const won = state.status === 'won';
+  hush();
+  const won = state.status === 'won', next = nextInChapter();
   if (won) { store.done[level.id] = true; saveStore(); }
+  $('endFace').src = face(chapter, won ? 'happy' : 'sad');
+  $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
-  $('endFrog').className = 'box ' + (won ? 'held' : 'stalled');
   $('endText').textContent = won
-    ? `Every treat eaten in ${state.taps} hops.`
+    ? `Every treat eaten in ${state.taps} hops.` + (next ? '' : ` That is every level ${chapter.name} has for now.`)
     : `${state.pixels} treats left and every lily pad is taken.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
-  $('endNext').hidden = !won || idx + 1 >= LEVELS.length;
+  $('endNext').hidden = !won;
+  $('endNext').textContent = next ? 'Next level' : 'More frogs';
   $('endCard').hidden = false;
 }
 
-function showLevels() {
+// The main menu: one card for each frog.
+function showMenu() {
+  hush();
+  const box = $('frogs');
+  box.textContent = '';
+  for (const ch of CHAPTERS) {
+    const done = levelsOf(ch).filter((l) => store.done[l.id]).length;
+    const b = document.createElement('button');
+    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '');
+    b.style.setProperty('--tint', ch.tint);
+    b.innerHTML = `<img src="${face(ch, 'neutral')}" alt=""><b>${ch.name}</b><span>${ch.theme}</span><i>${done} / ${LEVELS_PER_CHAPTER}</i>`;
+    b.addEventListener('click', () => showChapter(ch));
+    box.append(b);
+  }
+  $('chapterCard').hidden = true;
+  $('menu').hidden = false;
+}
+
+// One frog's chapter: every level it will have, most of them still to come.
+function showChapter(ch) {
+  hush();
+  const made = levelsOf(ch), todo = made.find((l) => !store.done[l.id]) || made[0];
+  const playing = ch === chapter && state.status === 'play';
+  $('chFace').src = face(ch, 'neutral');
+  $('chFace').classList.toggle('small', !!ch.small);
+  $('chName').textContent = ch.name;
+  $('chSay').textContent = pick(ch.hello);
   const list = $('levelList');
   list.textContent = '';
-  LEVELS.forEach((l, i) => {
+  for (let n = 1; n <= LEVELS_PER_CHAPTER; n++) {
+    const l = made.find((m) => m.n === n);
     const b = document.createElement('button');
-    b.className = (store.done[l.id] ? 'done ' : '') + (i === idx ? 'current' : '');
-    b.innerHTML = `<b>${i + 1}${store.done[l.id] ? ' ✓' : ''}</b>` +
-      `<span>${l.slots} slots · ${l.links.length} linked</span>` +
-      `<span>random play: ${Math.round(l.meta.random * 100)}%</span>`;
-    b.addEventListener('click', () => startLevel(i));
+    b.textContent = n;
+    if (!l) { b.disabled = true; b.className = 'soon'; b.setAttribute('aria-label', `Level ${n}, coming soon`); }
+    else {
+      b.className = (store.done[l.id] ? 'done ' : '') + (l === level ? 'current' : '');
+      b.addEventListener('click', () => startLevel(LEVELS.indexOf(l)));
+    }
     list.append(b);
-  });
-  $('levelCard').hidden = false;
+  }
+  $('chNote').textContent = `${made.length} of ${LEVELS_PER_CHAPTER} levels ready. More are on the way!`;
+  $('chPlay').textContent = playing ? 'Keep playing' : made.every((l) => store.done[l.id]) ? 'Play again' : 'Play';
+  $('chPlay').onclick = () => {
+    if (playing) { $('chapterCard').hidden = true; $('menu').hidden = true; } else startLevel(LEVELS.indexOf(todo));
+  };
+  $('chapterCard').hidden = false;
 }
 
 // Stop the phone treating the game as a web page: no pinch or double-tap zoom,
@@ -458,10 +534,10 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', '
   document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
 }
 document.addEventListener('touchstart', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('button, .card')) e.preventDefault();
+  if (e.touches.length > 1 || !e.target.closest('button, .card, .panel')) e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('.card')) e.preventDefault();
+  if (e.touches.length > 1 || !e.target.closest('.card, .panel')) e.preventDefault();
 }, { passive: false });
 
 // Taps act the moment the finger lands, not on release.
@@ -469,11 +545,14 @@ el.cols.addEventListener('pointerdown', (e) => {
   const col = e.target.closest('.col');
   if (col) onTap([...el.cols.children].indexOf(col));
 });
-$('btnLevels').addEventListener('click', showLevels);
-$('levelClose').addEventListener('click', () => { $('levelCard').hidden = true; });
+$('btnLevels').addEventListener('click', () => showChapter(chapter));
+$('chFrogs').addEventListener('click', showMenu);
 $('btnRestart').addEventListener('click', () => startLevel(idx));
 $('endRetry').addEventListener('click', () => startLevel(idx));
-$('endNext').addEventListener('click', () => startLevel(idx + 1));
+$('endNext').addEventListener('click', () => {
+  const next = nextInChapter();
+  if (next) startLevel(LEVELS.indexOf(next)); else showMenu();
+});
 $('btnSpeed').addEventListener('click', () => {
   store.speed = SPEEDS[(SPEEDS.indexOf(store.speed) + 1) % SPEEDS.length];
   $('btnSpeed').textContent = store.speed + 'x';
@@ -486,9 +565,8 @@ $('btnReach').addEventListener('click', () => {
 });
 window.addEventListener('resize', layout);
 
-$('endFrog').innerHTML = FROG;
-$('splashPlay').addEventListener('click', () => { $('splash').hidden = true; });
+$('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
 $('btnSpeed').textContent = store.speed + 'x';
 $('btnReach').setAttribute('aria-pressed', store.reach);
-startLevel(Math.min(store.idx || 0, LEVELS.length - 1), store.state);
+startLevel(Math.max(0, LEVELS.findIndex((l) => l.id === store.levelId)), store.state);
 requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });

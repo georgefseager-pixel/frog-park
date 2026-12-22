@@ -1,0 +1,154 @@
+// The frogs. Each one hosts a chapter of LEVELS_PER_CHAPTER levels and talks in
+// their own voice. Edit the lines here freely: nothing else depends on the words.
+//
+//   id      also the name of the art files: art/who/<id>-<mood>.webp
+//   small   drawn smaller on the menu: the littlest frogs
+//   moods   which pictures exist (neutral, happy, sad). A missing mood shows neutral.
+//   art     the level pictures made so far, in play order (names from
+//           tools/pictures.mjs). Every other level of the chapter is a placeholder.
+//           After changing this, run: node pixel-clear/tools/generate.mjs
+//   hello   said on the chapter screen
+//   win, lose          said on the end cards
+//   start, tight, cheer  short remarks during play: at the start of a level,
+//                        when one lily pad is left, and when a frog hops away full
+
+export const LEVELS_PER_CHAPTER = 30;
+
+export const CHAPTERS = [
+  {
+    id: 'friggle', name: 'Friggle Fraggle', theme: 'Tea time', tint: '#4f79c9',
+    moods: ['neutral', 'happy', 'sad'], art: ['teacup', 'house'],
+    hello: ['Good day! How kind of you to join me.'],
+    win: ['Splendid! Thank you ever so much.', 'Oh, well played! Most gracious of you.'],
+    lose: ['Oh dear. I do beg your pardon.', 'No matter. Shall we try again, if you please?'],
+    start: ['After you, I insist.'], tight: ['Pardon me, we are rather short of lily pads.'], cheer: ['Thank you kindly!', 'Marvellous!'],
+  },
+  {
+    id: 'biggle', name: 'Biggle Baggle', theme: 'Mischief', tint: '#f48fb8',
+    moods: ['neutral', 'sad'], art: ['bow', 'cherries'],
+    hello: ['HEHEHE!'],
+    win: ['HEHEHE!', 'HEHEHEHEHE!'],
+    lose: ['Heh... hehe...', 'Hehehe?'],
+    start: ['Hehe!'], tight: ['Heh... heh?'], cheer: ['HEHE!', 'Hehehe!'],
+  },
+  {
+    id: 'tiggle', name: 'Tiggle Taggle', theme: 'Bath time', tint: '#9aa3ad', small: true,
+    moods: ['neutral', 'happy', 'sad'], art: ['duck'],
+    hello: ['Tiggle here! Play now?'],
+    win: ['Frogs full! Yay!', 'We did! We did it!'],
+    lose: ['No room. Tiggle sad.', 'Oh no. Again? Please?'],
+    start: ['Go go go!'], tight: ['Pads... nearly gone!'], cheer: ['Yum yum!'],
+  },
+  {
+    id: 'princess', name: 'Princess', theme: 'The castle', tint: '#f7a1c0',
+    moods: ['neutral', 'sad'], art: ['castle'],
+    hello: ['You may serve me. Do try to keep up.'],
+    win: ['Finally. I suppose that will do.', 'Obviously. I am the best.'],
+    lose: ['Ugh! This is YOUR fault.', 'Unacceptable. Do it again.'],
+    start: ["Don't mess this up."], tight: ['Excuse me? Where is MY lily pad?'], cheer: ['As it should be.'],
+  },
+  {
+    id: 'tilly', name: 'Tilly Tealbottom', theme: 'The garden', tint: '#5fc4bd',
+    moods: ['neutral', 'sad'], art: ['flower', 'butterfly'],
+    hello: ['Hello, dear! Lovely to see you.'],
+    win: ['Oh, wonderful! Well done, dear.', "How lovely! You're so clever."],
+    lose: ["Never mind, dear. You'll get it next time.", 'Oh, bad luck! Have another go.'],
+    start: ['Take your time, dear.'], tight: ["Careful now, we're nearly full."], cheer: ['Lovely!'],
+  },
+  {
+    id: 'pip', name: "Philip 'Pip' Periwinkle", theme: "The gentlefrogs' club", tint: '#a98bd9',
+    moods: ['neutral', 'sad'], art: ['tophat'],
+    hello: ['How do you do? Philip Periwinkle, at your service.'],
+    win: ['I say! Capital work, old bean.', 'Jolly good show! Simply ripping.'],
+    lose: ['Good heavens. Most irregular.', 'Botheration! Chin up, once more.'],
+    start: ['Tally-ho!'], tight: ['I say, steady on! We are running out of pads.'], cheer: ['Splendid, what?'],
+  },
+  {
+    id: 'rhubarb', name: 'Rhubarb', theme: 'The allotment', tint: '#ec6f9a',
+    moods: ['neutral', 'sad'], art: ['rhubarb'],
+    hello: ['Ey up, love! Fancy a game?'],
+    win: ["That's proper champion, that!", "By 'eck, tha's smashed it!"],
+    lose: ["Eee, that's gone a bit wrong, love.", 'Never mind, pet. Put kettle on and go again.'],
+    start: ["Reet, let's crack on."], tight: ["Ey, steady! We're nearly out o' pads."], cheer: ['Grand!'],
+  },
+  {
+    id: 'fraggle', name: 'Fraggle Friggle', theme: 'The secret lair', tint: '#7a4aa6',
+    moods: ['neutral', 'happy', 'sad'], art: ['bomb'],
+    hello: ['It is I... er, a perfectly ordinary frog. Mwahaha!'],
+    win: ['Mwahaha! All according to my evil plan!', 'Yes! YES! The pond is MINE!'],
+    lose: ['Curses! Foiled again!', 'Nooo! My beautiful evil plan!'],
+    start: ['Nobody suspects a thing...'], tight: ['Drat! Too many frogs, not enough pads!'], cheer: ['Excellent. Most evil.'],
+  },
+  {
+    id: 'chriggle', name: 'Chriggle Chraggle', theme: 'Christmas Eve', tint: '#3d8b4a',
+    moods: ['neutral', 'sad'], art: ['tree'],
+    hello: ["Is it Christmas yet? Let's play until it is!"],
+    win: ['Best present ever! Merry Christmas!', "It's like Christmas morning!"],
+    lose: ['Oh no... like Christmas with no presents.', "That's going on the naughty list. Try again!"],
+    start: ['Unwrap them all!'], tight: ['Fuller than a stocking on Christmas Eve!'], cheer: ['Ho ho ho!'],
+  },
+  {
+    id: 'ilc', name: 'ILC', theme: 'Winter wonderland', tint: '#d9534f', small: true,
+    moods: ['neutral', 'sad'], art: ['snowman'],
+    hello: ['I love Christmas!'],
+    win: ['I love Christmas!', 'I LOVE CHRISTMAS!'],
+    lose: ['I love Christmas...', 'I... love Christmas?'],
+    start: ['I love Christmas!'], tight: ['I love Christmas?!'], cheer: ['I love Christmas!'],
+  },
+  {
+    id: 'mermiggle', name: 'Mermiggle Mermaggle', theme: 'Under the sea', tint: '#35b3a2',
+    moods: ['neutral', 'sad'], art: ['fish', 'sailboat', 'lighthouse'],
+    hello: ['Ladies and gentlefrogs... Mermiggle Mermaggle!'],
+    win: ['Mermiggle Mermaggle! Mermiggle Mermaggle!', 'Take a bow! Mermiggle Mermaggle!'],
+    lose: ['Mermiggle... Mermaggle...', 'The show must go on! Encore!'],
+    start: ['And a-one, and a-two...'], tight: ['A full house! Too full, darling!'], cheer: ['Mermiggle Mermaggle!'],
+  },
+  {
+    id: 'glitter', name: 'Glitter', theme: 'Over the rainbow', tint: '#b9a5f0',
+    moods: ['neutral', 'happy', 'sad'], art: ['rainbow', 'planet'],
+    hello: ['Hi! I brought extra sparkles today.'],
+    win: ['Magic! Sparkles for everyone!', 'Ta-da! I knew you could do it!'],
+    lose: ['Oh no, my magic fizzled.', "Poof... let's wish for another go."],
+    start: ['Sprinkle sprinkle!'], tight: ["Uh oh, my wand can't make more pads!"], cheer: ['Sparkly!'],
+  },
+  {
+    id: 'cino', name: 'Cino', theme: 'The coffee shack', tint: '#c9a27a',
+    moods: ['neutral', 'sad'], art: ['coffee', 'donut'],
+    hello: ["Yo, dude. Grab a coffee, let's hang."],
+    win: ['Duuude! Smooth as a flat white.', "Totally tubular, bro. Coffee's on me."],
+    lose: ['Bummer, bro. Total wipeout.', 'No stress, dude. Sip, breathe, go again.'],
+    start: ['Chill vibes only, bro.'], tight: ['Whoa, dude, the pads are gnarly full.'], cheer: ['Rad!'],
+  },
+  {
+    id: 'pep', name: 'Peppermint', theme: 'The bakery', tint: '#b5763f',
+    moods: ['neutral', 'sad'], art: ['gingerbread'],
+    hello: ["Hi, I'm Pep! Want to play?"],
+    win: ['Sweet! That was a treat!', 'Yes! Fresh out of the oven!'],
+    lose: ['Aw, crumbs.', 'Oh, biscuits! Can we try again?'],
+    start: ['Ready, steady, bake!'], tight: ["Uh oh, we're crammed like a cookie jar!"], cheer: ['Yummy!'],
+  },
+  {
+    id: 'fig', name: 'Fig', theme: 'The dance floor', tint: '#f59a3a',
+    moods: ['neutral', 'happy', 'sad'], art: ['music'],
+    hello: ['(does a little hello dance)'],
+    win: ['(does a very happy little dance)', '(spins, points, takes a bow)'],
+    lose: ['(does a slow, sad little dance)', '(shuffles sadly)'],
+    start: ['(wiggles)'], tight: ['(worried little dance)'], cheer: ['(happy wiggle)'],
+  },
+  {
+    id: 'zombiggle', name: 'Zombiggle Zombaggle', theme: 'The graveyard', tint: '#8fa08a',
+    moods: ['neutral', 'happy', 'sad'], art: ['tombstone', 'owl'],
+    hello: ['Uuuurgh... helloooo...'],
+    win: ['Braaains! Er... I mean, well done!', 'Uuurgh! So fuuull!'],
+    lose: ['Uuuurgh... no rooom...', 'Zombiggle... try agaaain...'],
+    start: ['Treeeats...'], tight: ['Paaads... nearly gooone...'], cheer: ['Nom nom!'],
+  },
+  {
+    id: 'froggle', name: 'Froggle', theme: 'The pond', tint: '#7cc65a',
+    moods: ['neutral', 'happy', 'sad'], art: ['mushroom', 'cactus'],
+    hello: ['Ribbit!'],
+    win: ['Ribbit ribbit!', 'RIBBIT!'],
+    lose: ['Ribbit...', 'Croak.'],
+    start: ['Ribbit?'], tight: ['Ribbit?!'], cheer: ['Ribbit!'],
+  },
+];

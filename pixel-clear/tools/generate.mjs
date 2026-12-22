@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createState, tap, legalTaps } from '../js/rules.js';
 import { art as drawArt } from './pictures.mjs';
+import { CHAPTERS } from '../js/chapters.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -25,27 +26,24 @@ export function rngFrom(seed) {
 const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-// One level per entry, in play order.
-//   art      picture name in tools/pictures.mjs
+// Which levels exist comes from js/chapters.js: each frog's chapter lists its
+// pictures in play order. How hard each one is comes from the steps below: a
+// level sits one step further along for each place it is into its chapter,
+// and chapters further down the menu start further along.
 //   slots    slots the player gets; slack = how many of them the designed
 //            solution leaves unused (0 = no room for error)
 //   stall    how often the designer plays a box that cannot finish at once
 //   links    linked pairs; mystery = boxes shown as "?" until they reach the front
 //   target   wanted win rate for random play (see randomRate)
-const SPECS = [
-  { art: 'sailboat', cols: 4, slots: 5, slack: 0, stall: 0.5, links: 0, mystery: 0, target: 0.3 },
-  { art: 'mushroom', cols: 4, slots: 5, slack: 0, stall: 0.55, links: 0, mystery: 0, target: 0.25 },
-  { art: 'house', cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.2 },
-  { art: 'cherries', cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.15 },
-  { art: 'cactus', cols: 5, slots: 5, slack: 0, stall: 0.65, links: 1, mystery: 2, target: 0.12 },
-  { art: 'fish', cols: 5, slots: 5, slack: 0, stall: 0.65, links: 2, mystery: 2, target: 0.1 },
-  { art: 'donut', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 2, target: 0.08 },
-  { art: 'lighthouse', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.06 },
-  { art: 'butterfly', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.05 },
-  { art: 'owl', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.04 },
-  { art: 'rainbow', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.03 },
-  { art: 'planet', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 5, target: 0.03 },
+const STEPS = [
+  { cols: 4, slots: 5, slack: 0, stall: 0.5, links: 0, mystery: 0, target: 0.3 },
+  { cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.2 },
+  { cols: 5, slots: 5, slack: 0, stall: 0.65, links: 1, mystery: 2, target: 0.12 },
+  { cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 2, target: 0.08 },
+  { cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.05 },
+  { cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.03 },
 ];
+const CHAPTERS_PER_STEP = 4;
 
 // Box capacities are multiples of 5 in this range; the last box of a colour takes what is left.
 const BOX = [10, 50];
@@ -200,32 +198,45 @@ function candidate(spec, id, art, rng) {
   return { level, order: ids, minSlots };
 }
 
+function best(spec, id, art, seed) {
+  const rng = rngFrom(seed);
+  let top = null;
+  for (let tries = 0, made = 0; tries < 900 && made < 60; tries++) {
+    const c = candidate(spec, id, art, rng);
+    if (!c) continue;
+    if (c.minSlots < spec.slots) continue; // the solution must need every slot
+    made++;
+    c.rate = randomRate(c.level, 120, rng);
+    if (!top || Math.abs(c.rate - spec.target) < Math.abs(top.rate - spec.target)) top = c;
+  }
+  if (top) top.rng = rng;
+  return top;
+}
+
 function generate() {
   const levels = [], solutions = {};
-  SPECS.forEach((spec, n) => {
-    const id = n + 1;
-    const rng = rngFrom(1000 + id * 7919);
-    const art = drawArt(spec.art);
-    let best = null;
-    for (let tries = 0, made = 0; tries < 900 && made < 60; tries++) {
-      const c = candidate(spec, id, art, rng);
-      if (!c) continue;
-      if (c.minSlots < spec.slots) continue; // the solution must need every slot
-      made++;
-      c.rate = randomRate(c.level, 120, rng);
-      if (!best || Math.abs(c.rate - spec.target) < Math.abs(best.rate - spec.target)) best = c;
-    }
-    if (!best) throw new Error(`Level ${id}: no valid candidate`);
-    const careful = carefulRate(best.level, 1000, rng), random = randomRate(best.level, 2000, rng);
-    const boxes = best.order.length;
-    best.level.meta = { careful: Math.round(careful * 100) / 100, random: Math.round(random * 1000) / 1000, boxes, minSlots: best.minSlots };
-    levels.push(best.level);
-    solutions[id] = best.order;
-    const depth = Math.max(...best.level.columns.map((c) => c.length));
-    console.log(`level ${String(id).padStart(2)} ${spec.art.padEnd(10)} ${art.picture[0].length}x${art.picture.length}  ${boxes} boxes  depth ${depth}  ` +
-      `slots ${best.level.slots} (min ${best.minSlots})  links ${best.level.links.length}  ` +
+  CHAPTERS.forEach((chapter, ci) => chapter.art.forEach((name, k) => {
+    const id = `${chapter.id}-${k + 1}`;
+    let seed = 1000;
+    for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+    const art = drawArt(name);
+    // Some pictures cannot be made to need few slots: step back until one can.
+    let step = Math.min(STEPS.length - 1, k + Math.floor(ci / CHAPTERS_PER_STEP)), made = null;
+    for (; step >= 0 && !made; step--) made = best(STEPS[step], id, art, seed);
+    if (!made) throw new Error(`Level ${id}: no valid candidate`);
+    step++;
+    const spec = STEPS[step], rng = made.rng;
+    const careful = carefulRate(made.level, 1000, rng), random = randomRate(made.level, 2000, rng);
+    const boxes = made.order.length;
+    made.level.chapter = chapter.id; made.level.n = k + 1;
+    made.level.meta = { careful: Math.round(careful * 100) / 100, random: Math.round(random * 1000) / 1000, boxes, minSlots: made.minSlots, step };
+    levels.push(made.level);
+    solutions[id] = made.order;
+    const depth = Math.max(...made.level.columns.map((c) => c.length));
+    console.log(`${id.padEnd(13)} ${name.padEnd(11)} step ${step}  ${boxes} boxes  depth ${depth}  ` +
+      `slots ${made.level.slots} (min ${made.minSlots})  links ${made.level.links.length}  ` +
       `random ${(random * 100).toFixed(1)}% (target ${Math.round(spec.target * 100)}%)  careful ${(careful * 100).toFixed(1)}%`);
-  });
+  }));
 
   const body = JSON.stringify(levels);
   let hash = 5381;

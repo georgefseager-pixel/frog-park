@@ -1,0 +1,84 @@
+"""Cuts the character sticker sheets in tools/art-src/chars into one picture per frog and mood
+(art/who/<frog>-<mood>.webp). Makes no network calls. Run: python3 pixel-clear/tools/cut_chars.py
+
+Every sticker has a white border, and the sheet's background is never white, so the background is
+whatever can be reached from the edge of the sheet without crossing white."""
+import os, sys
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC, OUT = os.path.join(HERE, 'art-src', 'chars'), os.path.join(HERE, '..', 'art', 'who')
+SIZE = 288  # square, the frog centred in it
+
+# sheet -> (columns, rows, [name-mood for each cell, left to right, top to bottom; None = not used])
+SHEETS = {
+    'yours-friggle': (3, 2, ['friggle-neutral', 'friggle-happy', None, 'friggle-sad', None, None]),
+    'yours-pip-rhubarb-biggle-mermiggle': (3, 2, ['pip-neutral', 'rhubarb-neutral', 'biggle-neutral', 'mermiggle-neutral', None, None]),
+    'yours-princess-tilly-chriggle-ilc-pep-cino': (3, 2, ['princess-neutral', 'tilly-neutral', 'chriggle-neutral', 'ilc-neutral', 'pep-neutral', 'cino-neutral']),
+    'yours-fig-glitter': (3, 2, ['fig-neutral', 'glitter-neutral', None, None, 'fig-happy', 'glitter-happy']),
+    'yours-froggle': (3, 2, ['froggle-neutral', 'froggle-happy', None, None, None, None]),
+    'yours-zombiggle': (3, 3, ['zombiggle-neutral', 'zombiggle-happy', None, None, None, None, None, None, None]),
+    'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
+    'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
+    'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', 'froggle-sad', 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
+}
+
+def stickers(im):
+    """Yields (box, mask) for every sticker: the pieces of the sheet enclosed by a white border."""
+    a = np.asarray(im.convert('RGB')).astype(np.int16)
+    white = a.min(axis=2) >= 236
+    h, w = white.shape
+    # background: flood from a frame added around the sheet, through everything that is not white
+    m = Image.fromarray(np.pad(np.where(white, 255, 0).astype(np.uint8), 1)).copy()  # a copy, so it can be drawn on
+    ImageDraw.floodfill(m, (0, 0), 128)
+    obj = np.asarray(m)[1:-1, 1:-1] != 128
+    lab = Image.fromarray(np.where(obj, 255, 0).astype(np.uint8)).copy()
+    out = []
+    for _ in range(250):
+        left = np.asarray(lab) == 255
+        if not left.any(): break
+        y, x = np.unravel_index(np.argmax(left), left.shape)
+        ImageDraw.floodfill(lab, (int(x), int(y)), 7)
+        piece = np.asarray(lab) == 7
+        ys, xs = np.where(piece)
+        out.append(((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1), piece.copy()))
+        ImageDraw.floodfill(lab, (int(x), int(y)), 0)
+    return out
+
+def cut(sheet):
+    cols, rows, names = SHEETS[sheet]
+    path = os.path.join(SRC, sheet + '.webp')
+    if not os.path.exists(path): return print('missing', sheet)
+    im = Image.open(path).convert('RGBA')
+    w, h = im.size
+    cells = {}
+    for box, piece in stickers(im):
+        area = int(piece.sum())
+        if area < 120: continue
+        cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        cells.setdefault((min(rows - 1, int(cy * rows / h)), min(cols - 1, int(cx * cols / w))), []).append((area, box, piece))
+    for i, name in enumerate(names):
+        if not name: continue
+        parts = sorted(cells.get((i // cols, i % cols), []), key=lambda p: -p[0])
+        if not parts: print('  nothing found for', name); continue
+        main = parts[0]
+        # keep the frog and any small stickers that belong with it (sparkles, tears), not stray specks far away
+        keep = [p for p in parts if p[0] >= main[0] * 0.004]
+        mask = np.zeros((h, w), bool)
+        for p in keep: mask |= p[2]
+        ys, xs = np.where(mask)
+        box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+        rgba = np.asarray(im).copy(); rgba[..., 3] = np.where(mask, 255, 0)
+        s = Image.fromarray(rgba).crop(box)
+        k = (SIZE - 8) / max(s.size)
+        s = s.resize((max(1, round(s.width * k)), max(1, round(s.height * k))), Image.LANCZOS)
+        tile = Image.new('RGBA', (SIZE, SIZE))
+        tile.alpha_composite(s, ((SIZE - s.width) // 2, (SIZE - s.height) // 2))
+        tile.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
+        print(' ', name, s.size, len(keep), 'pieces')
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for sheet in SHEETS:
+        if len(sys.argv) < 2 or sys.argv[1] in sheet: cut(sheet)
