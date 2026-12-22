@@ -159,7 +159,7 @@ function finishOne() {
   });
   const done = view.slots[best];
   for (const ev of [...(done.lick ? done.lick.evs : []), ...done.q]) if (ev.t === 'take') view.grid[ev.i] = null;
-  tongues[best].hidden = true;
+  tongues[best].hidden = true; tongues[best].replaceChildren();
   hopAway(best, done.id);
   view.slots[best] = null;
   return best;
@@ -246,6 +246,8 @@ function shoot(lick, k) {
   const dx = x + cell / 2 - lick.mx, dy = y + cell / 2 - lick.my, len = Math.hypot(dx, dy);
   const t = tongues[k];
   for (const a of t.getAnimations()) a.cancel();
+  t.replaceChildren();
+  lick.k = k; lick.ang = Math.atan2(dy, dx);
   t.hidden = false;
   t.style.cssText = `left:${lick.mx}px;top:${lick.my}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
   const total = (OUT_MS + BACK_MS) / lick.rate;
@@ -253,18 +255,28 @@ function shoot(lick, k) {
     { duration: total }).onfinish = () => { t.hidden = true; };
 }
 
-// The mouthful rides back to the frog's mouth.
+// The mouthful sticks to the tip of the tongue: the treats snap onto it, then
+// ride it back into the mouth. They are attached to the tongue itself, so
+// they cannot drift away from it.
 function pull(lick) {
   if (lick.mx === undefined) return;
-  for (const ev of lick.evs) {
+  const t = tongues[lick.k], back = BACK_MS / lick.rate;
+  const [tx, ty] = tileXY(lick.evs[0].i);
+  const hold = document.createElement('div');
+  hold.className = 'catch';
+  lick.evs.forEach((ev, n) => {
     const [x, y] = tileXY(ev.i);
     const dot = document.createElement('div');
     dot.className = 'px';
-    dot.style.cssText = `left:${x}px;top:${y}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
-    el.fx.append(dot);
-    dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${lick.mx - x - cell / 2}px,${lick.my - y - cell / 2}px) scale(.5)` }],
-      { duration: BACK_MS / lick.rate, easing: 'ease-in' }).onfinish = () => dot.remove();
-  }
+    dot.style.cssText = `left:${-cell / 2}px;top:${-cell / 2}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
+    const a = n * 2.4, r = n ? cell * 0.45 : 0; // a tight clump around the tip
+    dot.animate([{ transform: `translate(${x - tx}px,${y - ty}px)` }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.8)` }],
+      { duration: back * 0.4, easing: 'ease-out', fill: 'forwards' });
+    hold.append(dot);
+  });
+  t.append(hold);
+  hold.animate([{ transform: `rotate(${-lick.ang}rad) scale(1)` }, { transform: `rotate(${-lick.ang}rad) scale(1)`, offset: 0.6 }, { transform: `rotate(${-lick.ang}rad) scale(.35)` }],
+    { duration: back, fill: 'forwards' }).onfinish = () => hold.remove();
 }
 
 // A full frog hops off its lily pad, arcs down the screen and plops into the pond.
