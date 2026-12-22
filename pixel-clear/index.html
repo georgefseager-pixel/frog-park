@@ -3,11 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#ffdcec">
+<meta name="theme-color" content="#8fd8e8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Pixel Clear</title>
-<link rel="stylesheet" href="style.css?v=8">
+<title>Froggy Feast</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -25,12 +28,21 @@
 
   <div id="endCard" class="sheet" hidden>
     <div class="card">
+      <div id="endFrog" class="box" style="--c:#46b85e"></div>
       <h2 id="endTitle"></h2>
       <p id="endText"></p>
       <div class="row">
         <button id="endRetry">Play again</button>
         <button id="endNext" class="primary">Next level</button>
       </div>
+    </div>
+  </div>
+
+  <div id="splash" class="sheet">
+    <div class="card">
+      <h1 id="logo"><img src="art/logo.png" alt="Froggy Feast" width="840" height="560"></h1>
+      <p>Feed the frogs. Clear the pond.</p>
+      <div class="row"><button id="splashPlay" class="primary">Play</button></div>
     </div>
   </div>
 
@@ -42,6 +54,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/ui.js?v=8"></script>
+<script type="module" src="js/ui.js?v=10"></script>
 </body>
 </html>
