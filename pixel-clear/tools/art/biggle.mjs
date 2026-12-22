@@ -336,7 +336,7 @@ export const pictures = [
     const spring = part().rect(9, 12, 13, 12, 'S').rect(10, 14, 14, 14, 'S').rect(9, 16, 13, 16, 'S').px('S', [13, 13], [14, 13], [9, 15], [10, 15]).outline();
     spring.px('W', [9, 12], [10, 14], [9, 16]);
     const head = part().circ(6.5, 6.5, 1.6, 'R').circ(16.5, 6.5, 1.6, 'R').circ(11.5, 6, 4.5, 'W').outline();
-    head.px('K', [10, 5], [13, 5], [10, 6], [13, 6], [9, 8], [14, 8], [10, 9], [11, 9], [12, 9], [13, 9]).px('R', [11, 7], [12, 7]);
+    head.px('K', [10, 5], [13, 5], [10, 6], [13, 6], [10, 8], [13, 8], [11, 9], [12, 9]).px('R', [11, 7], [12, 7]);
     const hat = part().poly([[11.5, 1], [9, 3], [14, 3]], 'B').outline();
     return s.draw(crank).draw(box).draw(spring).draw(head).draw(hat);
   }],

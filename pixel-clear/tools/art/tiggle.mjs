@@ -93,4 +93,80 @@ export const pictures = [
     };
     return s.draw(towel(15, 'C', 'B', 2, 21, 'W')).draw(towel(9, 'W', 'S', 3, 20, null)).draw(towel(3, 'M', 'R', 4, 19, 'W'));
   }],
+
+  ['sponge', () => {
+    const s = scene(S, S, 'P');
+    const sp = part().rrect(3, 7, 20, 20, 3, 'Y').outline();
+    sp.shade('Y', 'O');
+    for (const [x, y, w, h] of [[5, 9, 2, 2], [11, 8, 2, 1], [17, 10, 2, 2], [5, 17, 2, 2], [11, 18, 3, 1], [17, 16, 1, 2], [15, 8, 1, 1], [8, 18, 1, 1]]) sp.rect(x, y, x + w - 1, y + h - 1, 'O');
+    sp.px('K', [9, 12], [9, 13], [14, 12], [14, 13], [10, 15], [11, 16], [12, 16], [13, 15]).px('M', [7, 15], [8, 15], [15, 15], [16, 15]);
+    const foam = part().circ(17.5, 6, 2.6, 'W').circ(21, 8.5, 1.6, 'W').circ(14, 5.5, 1.7, 'W').outline();
+    foam.shade('W', 'C');
+    s.draw(sp).draw(foam);
+    bubble(s, 4, 3, 1.5); bubble(s, 9.5, 2, 0.8); bubble(s, 21.5, 2, 1); bubble(s, 2, 22, 0.8);
+    return s;
+  }],
+
+  ['toy boat', () => {
+    const s = scene(S, S, 'C').cloud(4, 5, 7, 'W').cloud(20, 9, 6, 'W');
+    const mast = part().rect(11, 1, 11, 16, 'K').px('R', [8, 1], [9, 1], [10, 1], [9, 2], [10, 2]);
+    const main = part().poly([[13, 3], [13, 14], [21, 14]], 'W').outline();
+    main.shade('W', 'S').where((x, y) => main.get(x, y) !== null && main.get(x, y) !== 'K' && y >= 10 && y <= 11, 'R');
+    const jib = part().poly([[9, 5], [9, 14], [3, 14]], 'Y').outline();
+    const hull = part().poly([[2, 16], [21, 16], [18, 21], [5, 21]], 'R').outline();
+    hull.rect(2, 16, 21, 16, 'W').shade('R', 'U').px('W', [7, 18], [11, 18], [15, 18]);
+    s.draw(mast).draw(main).draw(jib).draw(hull);
+    s.band(20, 23, 'B').px('W', [0, 20], [1, 20], [2, 20], [21, 20], [22, 20], [23, 20], [4, 22], [5, 22], [6, 22], [13, 22], [14, 22], [15, 22], [19, 21], [9, 21], [10, 21]);
+    return s;
+  }],
+
+  ['shampoo', () => {
+    const s = scene(S, S, 'M').band(21, 23, 'W');
+    const pump = part().rect(11, 4, 12, 8, 'W').rect(8, 2, 14, 3, 'W').px('W', [7, 3], [7, 4]).outline();
+    pump.px('S', [12, 4], [12, 5], [12, 6], [14, 3], [13, 3]);
+    const body = part().rrect(5, 11, 18, 21, 3, 'P').poly([[8, 9], [15, 9], [17, 11], [6, 11]], 'P').outline();
+    body.shade('P', 'V').glint(6, 12, 'W', 3);
+    body.rrect(8, 13, 15, 19, 1, 'W').rows(10, 14, ['.CC.', 'CCCC', 'CWCC', 'CCCC', '.CC.']).px('C', [11, 13], [12, 13]);
+    const collar = part().rect(9, 7, 14, 8, 'W').outline().px('S', [14, 7], [14, 8], [13, 8]);
+    s.draw(pump).draw(body).draw(collar);
+    bubble(s, 3, 5, 1.4); bubble(s, 20.5, 5.5, 1.8); bubble(s, 18, 1.5, 0.8); bubble(s, 21.5, 14, 0.8); bubble(s, 1.5, 12, 0.8);
+    return s;
+  }],
+
+  ['dripping tap', () => {
+    const s = scene(S, S, 'Y');
+    const tap = part().rect(1, 7, 2, 15, 'S').rect(3, 9, 16, 12, 'S').rrect(14, 9, 20, 13, 2, 'S').rect(16, 12, 20, 15, 'S').rect(15, 15, 21, 16, 'S');
+    tap.rect(8, 6, 10, 8, 'S').outline();
+    tap.shade('S', 'V').rect(3, 9, 13, 9, 'W').px('W', [1, 7], [1, 8], [16, 10], [17, 11], [16, 15]);
+    const handle = part().rrect(4, 3, 14, 5, 1, 'S').outline();
+    handle.shade('S', 'V').rect(8, 3, 10, 4, 'R').px('W', [5, 3], [6, 3]);
+    const drop = part().rows(17, 18, ['.C.', '.C.', 'CCC', 'CCC', '.C.']).outline().px('W', [17, 20]);
+    return s.draw(tap).draw(handle).draw(drop);
+  }],
+
+  ['bath bomb', () => {
+    const s = scene(S, S, 'V');
+    s.twinkle(3, 3, 'W').twinkle(20, 4, 'W').px('W', [8, 1], [15, 1], [1, 9], [22, 10]);
+    const ball = part().circ(11.5, 10.5, 7, 'M').outline();
+    ball.where((x, y) => ball.get(x, y) === 'M' && Math.abs(y - 10.5 + 0.5 * (x - 11.5)) < 1.6, 'P');
+    ball.edge('M', 'R', 'br', { against: 'K' }).glint(7, 6, 'W', 3).star(13.5, 13.5, 2.6, 'Y');
+    s.draw(ball);
+    s.band(18, 23, 'C');
+    for (const [x, y, r] of [[2.5, 18, 1.6], [5.5, 17.5, 1.8], [8.5, 18.5, 1.5], [14.5, 18.5, 1.5], [17.5, 17.5, 1.8], [20.5, 18, 1.6], [11.5, 19, 1.5]]) s.circ(x, y, r, 'W');
+    s.px('W', [2, 14], [4, 12], [20, 13], [21, 15], [18, 14], [6, 15]).px('M', [3, 21], [4, 21], [5, 22], [6, 22], [15, 21], [16, 22], [17, 22], [18, 21], [10, 22], [11, 22]);
+    return s;
+  }],
+
+  ['bunny slippers', () => {
+    const s = scene(S, S, 'B').band(19, 23, 'C');
+    const sl = part();
+    sl.rrect(2, 2, 3, 10, 1, 'W').rrect(8, 2, 9, 10, 1, 'W').ell(5.5, 9, 4.5, 3.5, 'W');
+    sl.ell(5.5, 19.5, 4.5, 2, 'M').ell(5.5, 15.5, 5, 5, 'W');
+    sl.mirror(11.5).outline();
+    const det = part();
+    det.ell(5.5, 9, 2.4, 1.6, 'U').rect(3, 3, 3, 8, 'M').rect(8, 3, 8, 8, 'M');
+    det.px('K', [3, 15], [3, 16], [8, 15], [8, 16], [5, 18], [6, 18]).px('M', [5, 17], [6, 17], [2, 18], [9, 18]);
+    det.mirror(11.5);
+    return s.draw(sl).draw(det);
+  }],
 ];

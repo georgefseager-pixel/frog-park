@@ -53,17 +53,26 @@ export const pictures = [
     const cup = part().poly([[5, 14], [18, 14], [16.5, 21], [6.5, 21]], 'C').outline();
     for (const x of [7, 10, 13, 16]) cup.rect(x, 15, x, 21, 'B');
     cup.swap('B', 'C', (x, y) => y > 21);
-    const top = part().ell(11.5, 11.5, 8.5, 2.4, 'M').ell(11.5, 8.6, 6.5, 2.2, 'M').ell(11.5, 6.3, 4.2, 1.8, 'M').outline();
-    top.shade('M', 'R').arc(11.5, 8.6, 6.5, 2.4, 25, 155, 'R').arc(11.5, 6.3, 4.2, 2, 30, 150, 'R');
-    top.glint(8, 6, 'W', 2).px('W', [5, 11], [14, 10], [9, 12]).px('C', [10, 9], [16, 12], [13, 6]).px('Y', [7, 9], [12, 12]);
-    const cherry = part().circ(11.5, 3.2, 1.7, 'R').outline().px('W', [11, 2]);
+    const top = part().rows(3, 5, [
+      '.......MMMM.......',
+      '.....MMMMMMMM.....',
+      '....MWMMMMMRRR....',
+      '...MMMMRRRRMMMR...',
+      '..MMRRRMMMMMMMMR..',
+      '..MWMMMMMMMMRRRR..',
+      '.MMMMMMMRRRRMMMMR.',
+      '.MMMRRRRMMMMMMMMR.',
+      '..RRRMMMMMMMMRRR..',
+    ]).outline();
+    top.px('W', [9, 6], [13, 9], [8, 11], [15, 12], [11, 13]);
+    const cherry = part().circ(11.5, 3.2, 1.7, 'R').outline().px('W', [11, 2]).px('K', [12, 0], [13, 0]);
     return s.draw(cup).draw(top).draw(cherry);
   }],
 
   ['teapot', () => {
     const s = scene(S, S, 'M').band(20, 23, 'W').dots('R', 6, 2, { x0: 1, y0: 21 });
-    const spout = part().rows(2, 8, ['BB.....', 'BBB....', '.BBB...', '.BBBB..', '..BBBB.', '..BBBBB', '...BBBB', '...BBBB', '....BBB']).outline();
-    spout.px('V', [3, 10], [4, 11], [5, 12], [5, 13]).px('W', [2, 9]);
+    const spout = part().rows(2, 7, ['BB....', 'BB....', 'BBB...', '.BB...', '.BBB..', '.BBBB.', '..BBBB', '..BBBB', '...BBB']).outline();
+    spout.px('W', [2, 8]).px('V', [3, 10], [3, 11], [4, 13], [4, 14]);
     const handle = part().rows(18, 9, ['BBB.', 'BBBB', '..BB', '..BB', '..BB', '..BB', 'BBBB', 'BBB.']).outline();
     handle.rect(19, 11, 19, 14, '.').px('V', [21, 12], [21, 13], [21, 14], [21, 15], [20, 16], [19, 16]);
     const body = part().ell(11, 14, 6.5, 5.5, 'B').rect(7, 19, 15, 19, 'B').outline();
@@ -110,62 +119,91 @@ export const pictures = [
     const s = scene(S, S, 'P').dots('M', 6, 6, { x0: 2, y0: 2 });
     const plate = part().ell(11.5, 20, 10.4, 1.6, 'W').outline();
     plate.edge('W', 'S', 'b', { against: 'K' });
-    const top = part().poly([[3, 10], [19, 10], [15, 5]], 'W').outline();
+    const top = part().poly([[3, 10], [19, 10], [18, 5], [14, 5]], 'W').outline();
+    top.px('S', [18, 6], [18, 7], [18, 8], [18, 9], [17, 5], [18, 5]);
     const front = part().rect(3, 11, 19, 19, 'A').outline();
     front.rect(3, 11, 19, 11, 'W').px('W', [5, 12], [9, 12], [10, 12], [14, 12], [18, 12], [18, 13]);
     front.rect(3, 15, 19, 15, 'W').rect(3, 16, 19, 16, 'M');
-    const berry = part().ell(12.5, 5.5, 2.4, 2.6, 'R').outline();
-    berry.px('G', [11, 3], [12, 3], [13, 3], [14, 3], [12, 2], [13, 2]).px('M', [11, 5]);
+    const berry = part().ell(10.5, 6, 2.4, 2.6, 'R').outline();
+    berry.px('G', [9, 3], [10, 3], [11, 3], [12, 3], [10, 2], [11, 2]).px('M', [9, 5]);
     return s.draw(plate).draw(top).draw(front).draw(berry);
   }],
 
   ['umbrella', () => {
-    const s = scene(S, S, 'S').band(21, 23, 'C');
-    for (const [x, y] of [[2, 2], [7, 1], [20, 1], [16, 16], [4, 15], [21, 14], [18, 19], [6, 18]]) s.px('W', [x, y], [x, y + 1]);
-    const stick = part().rect(11, 2, 12, 19, 'N').arc(9.5, 19, 2, 2.4, 0, 180, 'N', 1.4).outline();
-    const top = part().ell(11.5, 12, 10.6, 9.2, 'R').rect(0, 12, 23, 23, '.');
-    top.where((x, y) => {
-      if (top.get(x, y) !== 'R') return false;
-      const u = (x - 11.5) / (10.6 * Math.sqrt(Math.max(0.01, 1 - ((y - 12) / 9.2) ** 2)));
-      const k = Math.floor(((u + 1) / 2) * 5);
-      return k === 1 || k === 3;
-    }, 'W');
-    for (const x of [3.1, 7.3, 11.5, 15.7, 19.9]) top.circ(x, 12.3, 1.8, '.');
-    top.outline().shade('R', 'U').shade('W', 'S');
+    const s = scene(S, S, 'B').band(21, 23, 'V');
+    for (const [x, y] of [[1, 2], [5, 1], [19, 1], [22, 4], [1, 14], [4, 17], [21, 15], [18, 18]]) s.px('C', [x, y], [x, y + 1]);
+    s.rect(2, 22, 6, 22, 'C').rect(16, 22, 21, 22, 'C');
+    const stick = part().rect(11, 1, 12, 19, 'N').arc(9.5, 19, 2, 2.4, 0, 180, 'N', 1.4).outline();
+    const top = part().rows(2, 3, [
+      '.......RWRRWR.......',
+      '.....RRWWRUWWRU.....',
+      '...RRUWWWRUWWWRRU...',
+      '..RRUWWWRRRUWWWRRU..',
+      '.RRRUWWWRRRUWWWRRRU.',
+      '.RRRUWWWRRRUWWWRRRU.',
+      'RRRUWWWWRRRUWWWWRRRU',
+      'RRRUWWWWRRRUWWWWRRRU',
+      'R..UW..WR..UW..WR..U',
+    ]).outline();
     return s.draw(stick).draw(top);
   }],
 
   ['house', () => {
     const s = scene(S, S, 'C').band(20, 23, 'G');
-    s.circ(20, 3.5, 2.4, 'Y').cloud(4, 6, 7, 'W');
-    const chimney = part().rect(15, 4, 17, 9, 'R').outline();
-    chimney.px('U', [17, 5], [17, 6], [17, 7], [15, 6], [16, 8]);
+    s.circ(3, 3, 2.5, 'Y').cloud(19, 7, 7, 'W');
+    const bushes = part().circ(2.5, 19, 2, 'G').circ(20.5, 19, 2, 'G').outline();
+    bushes.px('R', [2, 18], [21, 19]).px('Y', [3, 20], [20, 18]);
+    const chimney = part().rect(15, 4, 17, 9, 'W').outline();
+    chimney.rect(15, 4, 17, 4, 'R');
     const walls = part().rect(4, 13, 19, 21, 'W').outline();
-    walls.rect(10, 16, 13, 21, 'R').rect(13, 16, 13, 21, 'U').px('Y', [12, 19]);
+    walls.rect(10, 16, 13, 21, 'R').rect(13, 17, 13, 21, 'U').px('W', [10, 16], [13, 16]).px('Y', [12, 19]);
     walls.rect(5, 15, 7, 17, 'B').rect(16, 15, 18, 17, 'B').px('C', [5, 15], [16, 15]);
     const roof = part().poly([[11.5, 2], [2, 12], [21, 12]], 'R').outline();
-    roof.shade('R', 'U');
-    s.px('Y', [1, 21], [22, 22]).px('R', [2, 22], [21, 21]).px('W', [0, 22], [23, 21]);
-    return s.draw(chimney).draw(walls).draw(roof);
+    roof.shade('R', 'U').circ(11.5, 8, 1.2, 'Y');
+    s.px('Y', [7, 22], [16, 23]).px('R', [1, 23], [22, 23]).px('W', [12, 23], [5, 23]);
+    return s.draw(bushes).draw(chimney).draw(walls).draw(roof);
   }],
 
   ['biscuit', () => {
     const s = scene(S, S, 'M').dots('W', 6, 6, { x0: 2, y0: 2 });
     const b = part().circ(11.5, 12, 9, 'A');
-    for (const [x, y, r] of [[19, 4.5, 2.6], [16, 3, 2], [21, 7.5, 2.2]]) b.circ(x, y, r, '.');
+    for (const [x, y, r] of [[19.5, 4, 3.2], [15.5, 2.5, 2.2], [21.5, 8, 2.4]]) b.circ(x, y, r, '.');
     b.outline().edge('A', 'O', 'br', { against: 'K' });
     for (const [x, y] of [[6, 8], [11, 6], [9, 12], [14, 10], [6, 15], [12, 16], [16, 14], [10, 19]]) b.rect(x, y, x + 1, y + 1, 'N');
     b.px('N', [4, 12], [17, 18], [15, 7]);
-    const crumbs = part().px('A', [20, 3], [22, 5]).outline();
-    return s.draw(b).draw(crumbs);
+    s.px('A', [20, 2], [22, 4], [18, 1]).px('N', [21, 6]);
+    return s.draw(b);
   }],
 
   ['milk bottle', () => {
     const s = scene(S, S, 'B').band(20, 23, 'V');
-    const glass = part().poly([[14, 12], [21, 12], [20, 21], [15, 21]], 'C').outline();
-    glass.rect(15, 14, 20, 21, 'W').swap('W', 'C', (x, y) => glass.get(x - 1, y) === 'K' && false);
-    const bottle = part().rrect(3, 10, 11, 21, 2, 'W').rect(5, 4, 9, 10, 'W').outline();
-    bottle.rect(5, 4, 9, 6, 'C').shade('W', 'S').rect(4, 2, 10, 3, 'R').px('K', [3, 2], [3, 3], [11, 2], [11, 3], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1]);
-    return s.draw(glass).draw(bottle);
+    const straw = part().line(17, 14, 21, 5, 'R').outline();
+    straw.px('W', [18, 12], [19, 9], [20, 7]);
+    const glass = part().poly([[14, 12], [20, 12], [19.4, 21], [14.6, 21]], 'C').outline();
+    glass.swap('C', 'W', (x, y) => y >= 15).shade('W', 'S').px('W', [15, 13]);
+    const bottle = part().rows(3, 2, [
+      '..RRRRR..',
+      '..RRRRR..',
+      '...CCC...',
+      '...CCC...',
+      '...CCC...',
+      '..CCCCC..',
+      '.CCCCCCC.',
+      'WWWWWWWWW',
+      'WWWWWWWWW',
+      'WWWWWWWWW',
+      'WWBBBBBWW',
+      'WWBBWBBWW',
+      'WWBWWWBWW',
+      'WWBWWWBWW',
+      'WWBBWBBWW',
+      'WWBBBBBWW',
+      'WWWWWWWWW',
+      'WWWWWWWWW',
+      'WWWWWWWWW',
+      '.WWWWWWW.',
+    ]).outline();
+    bottle.shade('W', 'S', { against: 'K' }).px('W', [6, 4], [4, 8]).px('U', [9, 2], [9, 3]);
+    return s.draw(straw).draw(glass).draw(bottle);
   }],
 ];

@@ -151,7 +151,7 @@ export const pictures = [
     pole.rect(12, 22, 12, 27, 'A');
     const box = part().rect(6, 11, 21, 21, 'A').outline();
     box.shade('A', 'N').rect(6, 16, 20, 16, 'N').circ(13.5, 14.5, 3.2, 'K');
-    box.rows(12, 13, ['YYYY', 'KYYK', 'YRRY', '.YY.']);
+    box.rows(12, 13, ['YYYY', 'KYYK', 'YNNY', '.YY.']);
     const perch = part().rect(12, 19, 15, 19, 'N').outline();
     const roof = part().poly([[13.5, 2], [2, 11], [25, 11]], 'B').outline();
     roof.shade('B', 'V').px('W', [12, 5], [11, 6]);
@@ -174,44 +174,128 @@ export const pictures = [
   }],
 
   ['butterfly', () => {
-    const s = scene(S, S, 'Y').dots('W', 7, 7, { x0: 3, y0: 3 });
+    const s = scene(S, S, 'Y').dots('W', 7, 7, { x0: 6, y0: 1 });
     const low = part().poly([[13, 14], [8, 15], [4, 17], [3, 21], [5, 24], [8, 25], [11, 23], [13, 19]], 'P').mirror(13.5).outline();
-    low.shade('P', 'V').circ(7.5, 20.5, 2, 'M').px('Y', [7, 20], [8, 20], [7, 21], [8, 21]).mirror(13.5);
+    low.shade('P', 'V', { sides: 'b' }).circ(7.5, 20.5, 2, 'M').px('Y', [7, 20], [8, 20], [7, 21], [8, 21]).mirror(13.5);
     const up = part().poly([[13, 12], [12, 9], [10, 6], [7, 4], [3, 4], [1, 6], [1, 11], [4, 14], [9, 15], [13, 14]], 'P').mirror(13.5).outline();
-    up.shade('P', 'V').poly([[10, 12], [9, 8], [6, 6], [4, 6], [3, 7], [3, 10], [5, 12], [8, 13]], 'M').circ(6, 9, 1.6, 'Y').px('W', [2, 5], [3, 5], [2, 6]).mirror(13.5);
+    up.shade('P', 'V', { sides: 'b' }).poly([[10, 12], [9, 8], [6, 6], [4, 6], [3, 7], [3, 10], [5, 12], [8, 13]], 'M').circ(6, 9, 1.6, 'Y').px('W', [2, 5], [3, 5], [2, 6]).mirror(13.5);
     const body = part().rect(13, 7, 14, 21, 'K').px('K', [12, 5], [12, 4], [11, 3], [11, 2], [10, 1], [13, 6]).mirror(13.5);
     return s.draw(low).draw(up).draw(body);
   }],
 
   ['robin', () => {
     const s = scene(S, S, 'B');
-    s.px('W', [2, 2], [8, 1], [15, 2], [22, 1], [26, 5], [1, 8], [25, 22], [2, 16], [4, 21], [24, 2], [0, 12], [27, 15]);
+    s.px('W', [2, 2], [8, 1], [15, 2], [22, 1], [26, 5], [1, 8], [25, 21], [2, 16], [4, 20], [24, 2], [0, 12], [27, 15]);
     const branch = part().rect(0, 24, 27, 25, 'N').outline();
-    branch.rect(0, 23, 5, 23, 'W').rect(18, 23, 27, 23, 'W').rect(1, 22, 3, 22, 'W').rect(21, 22, 25, 22, 'W');
-    const legs = part().px('K', [10, 22], [10, 23], [15, 22], [15, 23], [9, 23], [14, 23]);
-    const tail = part().poly([[19, 14], [25, 8], [27, 10], [21, 17]], 'N').outline();
+    branch.rect(0, 23, 5, 23, 'W').rect(20, 23, 27, 23, 'W').rect(1, 22, 3, 22, 'W').rect(22, 22, 25, 22, 'W');
+    const legs = part().px('K', [11, 22], [11, 23], [16, 22], [16, 23], [10, 23], [15, 23]);
+    const tail = part().poly([[20, 14], [25, 8], [27, 10], [22, 17]], 'N').outline();
     tail.px('A', [24, 10], [23, 11]);
-    const bird = part().circ(12.5, 13, 9.3, 'N').outline();
-    bird.where((x, y) => bird.get(x, y) === 'N' && ((x - 9.5) / 6.5) ** 2 + ((y - 13) / 6.5) ** 2 <= 1, 'O');
-    bird.where((x, y) => 'NO'.includes(bird.get(x, y) || '.') && ((x - 11.5) / 6.5) ** 2 + ((y - 21) / 3.6) ** 2 <= 1, 'W');
-    bird.edge('O', 'R', 'b').rect(8, 8, 9, 9, 'K').px('W', [8, 8]);
-    bird.px('K', [15, 11], [16, 12], [17, 13], [18, 14], [19, 15], [20, 16], [19, 17], [18, 18], [17, 18], [16, 19]);
-    bird.px('A', [13, 5], [14, 5], [15, 6], [16, 6], [17, 15], [18, 16], [16, 14]);
-    const beak = part().poly([[3, 11], [0, 12], [3, 13]], 'Y').outline();
+    const bird = part().circ(13.5, 13, 9.3, 'N').outline();
+    bird.where((x, y) => bird.get(x, y) === 'N' && ((x - 10.5) / 6.5) ** 2 + ((y - 13) / 6.5) ** 2 <= 1, 'O');
+    bird.where((x, y) => 'NO'.includes(bird.get(x, y) || '.') && ((x - 12.5) / 6.5) ** 2 + ((y - 21) / 3.6) ** 2 <= 1, 'W');
+    bird.edge('O', 'R', 'b', { against: 'W' }).rect(9, 8, 10, 9, 'K').px('W', [9, 8]);
+    bird.px('K', [16, 11], [17, 12], [18, 13], [19, 14], [20, 15], [21, 16], [20, 17], [19, 18], [18, 18], [17, 19]);
+    bird.px('A', [14, 5], [15, 5], [16, 6], [17, 6], [18, 15], [19, 16], [17, 14]);
+    const beak = part().poly([[4, 11], [1, 12], [4, 13]], 'Y').outline();
     return s.draw(branch).draw(tail).draw(legs).draw(bird).draw(beak);
   }],
 
   ['sun hat', () => {
     const s = scene(S, S, 'M').dots('W', 7, 7, { x0: 3, y0: 3 });
     const brim = part().ell(13.5, 18, 12.5, 6, 'Y').outline();
-    brim.shade('Y', 'O', { depth: 2 }).px('O', [4, 17], [5, 17], [8, 21], [9, 21], [13, 22], [14, 22], [18, 21], [19, 21], [22, 17], [23, 17], [3, 20]);
-    const sag = (x) => 13 + Math.round(2.6 * Math.sqrt(Math.max(0, 1 - ((x - 13.5) / 7.2) ** 2)));
+    brim.shade('Y', 'O', { depth: 2 });
+    const sag = (x) => 14 + Math.round(2.6 * Math.sqrt(Math.max(0, 1 - ((x - 13.5) / 7.2) ** 2)));
     const crown = part().ell(13.5, 10, 7, 6, 'Y').where((x, y) => x >= 7 && x <= 20 && y >= 10 && y <= sag(x), 'Y').outline();
-    crown.shade('Y', 'O').glint(9, 6, 'W', 3).px('O', [12, 8], [13, 8], [16, 6], [17, 6], [10, 10], [11, 10]);
-    crown.where((x, y) => 'YO'.includes(crown.get(x, y) || '.') && y >= sag(x) - 2 && y <= sag(x), 'B');
-    crown.edge('B', 'V', 'b');
-    const bow = part().rows(17, 12, ['BB...BB', 'BBB.BBB', 'BBBBBBB', 'BBB.BBB', 'BB.B.BB', '..B.B..', '..B.B..']).outline();
-    bow.px('V', [20, 14], [17, 16], [23, 16], [18, 15], [22, 15]);
+    crown.edge('Y', 'O', 'r', { against: 'K', depth: 2 }).glint(9, 6, 'W', 3);
+    crown.where((x, y) => 'YO'.includes(crown.get(x, y) || '.') && y >= sag(x) - 3 && y <= sag(x), 'B');
+    crown.edge('B', 'V', 'b').twinkle(10, 14, 'W').px('O', [10, 14]);
+    const bow = part().poly([[19, 14], [23, 11], [23, 17]], 'B').poly([[19, 14], [16, 11], [16, 17]], 'B').outline();
+    bow.px('V', [19, 14], [20, 14], [22, 16], [17, 16], [23, 16], [16, 16]).px('C', [17, 12], [22, 12]);
     return s.draw(brim).draw(crown).draw(bow);
+  }],
+
+  ['deckchair', () => {
+    const s = scene(S, S, 'C').band(23, 27, 'G').circ(4.5, 4.5, 3.2, 'Y');
+    s.px('D', [1, 24], [2, 24], [10, 26], [11, 26], [17, 25], [26, 24], [22, 26]);
+    const sling = (x) => 17 - (10 * (x - 5)) / 17 + 10 * ((x - 5) / 17) * (1 - (x - 5) / 17);
+    const propL = part().line(19, 9, 23, 24, 'A', 2).outline();
+    const railA = part().line(3, 24, 22, 4, 'A', 2).outline();
+    const railB = part().line(25, 24, 5, 15, 'A', 2).outline();
+    railB.edge('A', 'N', 'b', { against: 'K' });
+    const cloth = part().where((x, y) => x >= 5 && x <= 22 && y <= Math.round(sling(x)) && y >= Math.round(sling(x)) - 5, 'R');
+    cloth.swap('R', 'W', (x, y) => Math.floor((Math.round(sling(x)) - y) / 2) % 2 === 1).outline();
+    return s.draw(propL).draw(railA).draw(railB).draw(cloth);
+  }],
+
+  ['bird bath', () => {
+    const s = scene(S, S, 'G').dots('D', 7, 7, { x0: 3, y0: 3 }).band(25, 27, 'D');
+    s.px('Y', [1, 6], [25, 12], [3, 19], [24, 21], [26, 3], [2, 13]);
+    const base = part().rrect(7, 23, 20, 25, 1, 'S').rect(9, 21, 18, 22, 'S').rect(11, 14, 16, 22, 'S').outline();
+    base.shade('S', 'V').rect(11, 14, 11, 20, 'W').rect(7, 23, 12, 23, 'W');
+    const bowl = part().ell(13.5, 11, 11.5, 3, 'S').ell(13.5, 12.5, 9, 3, 'S').outline();
+    bowl.shade('S', 'V').ell(13.5, 10.5, 10, 1.8, 'C').rect(6, 10, 10, 10, 'W').px('W', [3, 11], [4, 12]);
+    const bird = part().circ(8, 5.5, 3, 'B').poly([[10, 6], [14, 4], [14, 7]], 'B').outline();
+    bird.px('K', [7, 4]).px('W', [7, 7], [8, 7], [9, 7], [8, 8]).px('Y', [4, 5], [3, 5]).px('K', [7, 9], [9, 9]);
+    const splash = part().px('W', [17, 6], [19, 4], [21, 7], [18, 8], [22, 5]).px('C', [17, 7], [19, 5], [21, 8], [22, 6]);
+    return s.draw(base).draw(bowl).draw(bird).draw(splash);
+  }],
+
+  ['garden hose', () => {
+    const s = scene(S, S, 'W');
+    for (let y = 2; y < S; y += 5) s.rect(0, y, 27, y, 'S');
+    for (let y = 2, r = 0; y < S + 5; y += 5, r++) for (let x = r % 2 ? 3 : 10; x < S; x += 14) s.rect(x, y - 4, x, y - 1, 'S');
+    const end = part().curve([18, 19], [25, 19], [24, 11], 'G', 2.6).outline();
+    end.edge('G', 'D', 'r', { against: 'K' });
+    const coil = part().ell(10.5, 16.5, 9.5, 8.5, 'G').ell(10.5, 16.5, 3.5, 3, '.').outline();
+    coil.arc(10.5, 16.5, 7.5, 6.6, 0, 360, 'D').arc(10.5, 16.5, 5.5, 4.8, 0, 360, 'D').edge('G', 'D', 'br', { against: 'K' });
+    coil.px('Y', [5, 11], [6, 10], [4, 14], [8, 12], [9, 12]);
+    const nozzle = capsule(part(), 23.5, 9, 21, 5, 1.5, 'Y').rect(22, 9, 25, 10, 'O').outline();
+    nozzle.edge('Y', 'O', 'br', { against: 'K' });
+    const spray = part().px('C', [18, 3], [16, 2], [14, 2], [12, 3], [10, 5], [18, 1], [15, 0], [12, 0], [9, 1], [7, 3], [17, 5], [15, 5], [13, 6]);
+    return s.draw(spray).draw(end).draw(coil).draw(nozzle);
+  }],
+
+  ['greenhouse', () => {
+    const s = scene(S, S, 'B').band(24, 27, 'G').cloud(23, 6, 7, 'W');
+    s.px('D', [1, 25], [2, 25], [25, 25], [26, 26], [8, 26], [19, 26], [13, 25]);
+    const h = part().poly([[13.5, 2], [3, 11], [3, 24], [24, 24], [24, 11]], 'C').outline();
+    // plants inside
+    h.rect(4, 21, 9, 23, 'N').rect(18, 21, 23, 23, 'N');
+    h.rows(4, 15, ['..G.G.', '.GGGG.', 'GGRGGG', '.GGGRG', 'GRGGG.', '.GGGGG']).rows(18, 15, ['.G..G.', 'GGG.GG', '.GGGG.', 'GGGGRG', 'GRGGGG', '.GGGG.']);
+    // glazing bars
+    h.rect(3, 11, 24, 11, 'W').rect(3, 12, 3, 24, 'W').rect(24, 12, 24, 24, 'W').rect(10, 12, 10, 24, 'W').rect(17, 12, 17, 24, 'W').rect(11, 13, 16, 13, 'W');
+    h.rect(13, 3, 14, 10, 'W').rect(8, 7, 8, 10, 'W').rect(19, 7, 19, 10, 'W').rect(4, 18, 9, 18, 'W').rect(18, 18, 23, 18, 'W');
+    h.line(13, 3, 4, 11, 'W').line(14, 3, 23, 11, 'W').rect(13, 14, 14, 24, 'W');
+    h.px('K', [12, 19], [15, 19]).px('W', [5, 13], [6, 12], [20, 13], [21, 12]);
+    return s.draw(h);
+  }],
+
+  ['basket of flowers', () => {
+    const s = scene(S, S, 'B').dots('C', 7, 7, { x0: 3, y0: 3 });
+    const handle = part().arc(13.5, 15, 9, 12.5, 180, 360, 'N', 2.2).outline();
+    handle.px('A', [6, 8], [7, 6], [8, 5], [9, 4]);
+    const fl = part().ell(13.5, 11.5, 9.5, 4, 'G');
+    bloom(fl, 6, 10, 'M'); bloom(fl, 21, 10, 'M'); bloom(fl, 13, 7, 'Y', 'N'); bloom(fl, 10, 12, 'W'); bloom(fl, 17, 12, 'W');
+    fl.outline();
+    const b = part().poly([[4, 15], [23, 15], [20, 25], [7, 25]], 'A').outline();
+    b.where((x, y) => b.get(x, y) === 'A' && y >= 17 && ((y % 2 === 0 && (x + (y % 4 === 0 ? 0 : 2)) % 4 < 2)), 'N');
+    b.rect(4, 15, 23, 16, 'N').rect(4, 15, 23, 15, 'A').edge('A', 'N', 'r', { against: 'K' });
+    return s.draw(handle).draw(fl).draw(b);
+  }],
+
+  ['rose', () => {
+    const s = scene(S, S, 'W').dots('M', 7, 7, { x0: 3, y0: 3 });
+    const stem = part().curve([13, 17], [12, 22], [15, 27], 'G', 2).outline();
+    const lv = part();
+    leaf(lv, 12, 22, 3, 19, 5, 'G'); leaf(lv, 15, 24, 24, 20, 5, 'G');
+    lv.outline().shade('G', 'D').line(5, 20, 11, 22, 'D').line(22, 21, 16, 24, 'D');
+    const head = part().circ(13.5, 9.5, 7, 'R');
+    for (let k = 0; k < 5; k++) head.circ(13.5 + Math.cos(rad(k * 72 - 90)) * 5.4, 9.5 + Math.sin(rad(k * 72 - 90)) * 5.4, 3.5, 'R');
+    head.outline().shade('R', 'U');
+    const pts = [];
+    for (let t = 0; t <= 14.2; t += 0.05) pts.push([13.5 + Math.cos(t + 2.4) * (0.6 + 0.5 * t), 9.5 + Math.sin(t + 2.4) * (0.6 + 0.5 * t)]);
+    head.stroke(pts, 'U').px('M', [9, 4], [10, 3], [8, 5], [12, 7], [13, 7]);
+    return s.draw(stem).draw(lv).draw(head);
   }],
 ];

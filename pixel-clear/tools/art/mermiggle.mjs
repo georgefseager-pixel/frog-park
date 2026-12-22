@@ -83,34 +83,33 @@ export const pictures = [
     for (let x = 0; x < S; x++) if (Math.sin(x / 2.5) > 0.2) s.set(x, 4, 'B');
     seabed(s, 30, 'A', 'N', 2, 1, 5);
     const back = part();
-    weed(back, 2, 31, 12, 'G', 0); weed(back, 5, 31, 7, 'D', 3); weed(back, 31, 31, 14, 'G', 2); weed(back, 33, 31, 6, 'D', 5);
+    weed(back, 1, 31, 13, 'G', 0); weed(back, 4, 31, 7, 'D', 3); weed(back, 32, 31, 15, 'G', 2); weed(back, 34, 31, 7, 'D', 5);
     const sh = part();
-    const hx = 17.5, hy = 28.5;
-    sh.where((x, y) => ((x - 17.5) / 14) ** 2 + ((y - 15.5) / 12.5) ** 2 <= 1 && Math.abs(Math.atan2(x - hx, hy - y)) <= 1.12, 'M');
-    const lobes = [];
-    for (let i = 0; i < 7; i++) {
-      const t = ((166 + i * 34.7) * Math.PI) / 180;
-      lobes.push([17.5 + Math.cos(t) * 13, 15.5 + Math.sin(t) * 11.6]);
+    const hx = 17.5, hy = 28.5, half = 1.13, n = 7;
+    const inEll = (x, y) => ((x - 17.5) / 14) ** 2 + ((y - 15.5) / 12.5) ** 2 <= 1;
+    sh.where((x, y) => inEll(x, y) && Math.abs(Math.atan2(x - hx, hy - y)) <= half, 'M');
+    for (let i = 0; i < n; i++) {
+      const th = -half + (2 * half * (i + 0.5)) / n;
+      let d = 4;
+      while (inEll(hx + Math.sin(th) * d, hy - Math.cos(th) * d)) d += 0.25;
+      sh.circ(hx + Math.sin(th) * (d - 1.3), hy - Math.cos(th) * (d - 1.3), 2.8, 'M');
     }
-    for (const [x, y] of lobes) sh.circ(x, y, 2.9, 'M');
-    sh.poly([[12, 27], [23, 27], [21, 30], [14, 30]], 'M');
+    sh.poly([[11, 27], [24, 27], [22, 30], [13, 30]], 'M');
     sh.outline();
-    for (let i = 0; i < 6; i++) {
-      const mx = (lobes[i][0] + lobes[i + 1][0]) / 2, my = (lobes[i][1] + lobes[i + 1][1]) / 2;
-      const ex = hx + (mx - hx) * 0.9, ey = hy + (my - hy) * 0.9;
-      const ln = part().line(hx + (mx - hx) * 0.12, hy + (my - hy) * 0.12, ex, ey, 'R');
-      sh.where((x, y) => ln.get(x, y) === 'R' && sh.get(x, y) === 'M', 'R');
-    }
-    // a growth band and a shadowed rim
-    sh.where((x, y) => sh.get(x, y) === 'M' && Math.abs(Math.hypot(x - hx, (y - hy) * 1.08) - 13.4) < 0.55, 'W');
-    sh.edge('M', 'R', 'br', { against: 'K', depth: 2 });
-    sh.where((x, y) => sh.get(x, y) === 'M' && Math.hypot(x - hx, y - hy) < 6.2, 'R');
-    sh.rect(13, 28, 22, 28, 'U').px('U', [14, 29], [15, 30], [20, 30], [21, 29], [17, 30], [18, 30]).px('M', [13, 27], [14, 27]);
-    for (const [x, y] of lobes.slice(1, 4)) sh.px('W', [Math.round(x - 1), Math.round(y - 2)], [Math.round(x), Math.round(y - 2)]);
+    // fluted ribs: a groove down the right of each, a lit edge down the left, the two right-hand ribs in shadow
+    const ribAt = (x, y) => { const f = ((Math.atan2(x - hx, hy - y) + half) / (2 * half)) * n; return [Math.floor(f), f - Math.floor(f)]; };
+    const wide = (x, y) => ((2 * half) / n) * Math.hypot(x - hx, y - hy);
+    sh.where((x, y) => sh.get(x, y) === 'M' && y < 27 && ribAt(x, y)[0] >= 5, 'R');
+    sh.where((x, y) => { const c = sh.get(x, y); if ((c !== 'M' && c !== 'R') || y >= 27) return false; const [i, fr] = ribAt(x, y); return i >= 0 && i < n - 1 && (1 - fr) * wide(x, y) < 1.05 && c === 'R'; }, 'U');
+    sh.where((x, y) => { if (sh.get(x, y) !== 'M' || y >= 27) return false; const [i, fr] = ribAt(x, y); return i >= 0 && i < n - 1 && (1 - fr) * wide(x, y) < 1.05; }, 'R');
+    sh.where((x, y) => { if (sh.get(x, y) !== 'M' || y >= 26) return false; const [, fr] = ribAt(x, y); return wide(x, y) > 3.6 && fr * wide(x, y) < 1; }, 'W');
+    sh.edge('M', 'R', 'b', { against: 'K' });
+    sh.where((x, y) => 'MW'.includes(sh.get(x, y) || '-') && y < 27 && Math.hypot(x - hx, y - hy) < 5.5, 'R');
+    sh.rect(12, 27, 23, 27, 'U').swap('M', 'R', (x, y) => y >= 29 || x >= 21 && y >= 28).px('W', [12, 28], [13, 28]);
     const star = part().rows(27, 28, ['...Y...', '...Y...', 'YYYYYYY', '.YYYYY.', '..YYY..', '.YY.YY.', '.Y...Y.']).outline();
     star.px('O', [30, 31], [33, 30], [31, 32], [32, 33], [32, 34], [30, 30]);
     s.draw(back).draw(sh).draw(star);
-    bubble(s, 2, 8, 4); bubble(s, 6, 14, 3); bubble(s, 30, 7, 3); bubble(s, 33, 12, 1); bubble(s, 1, 6, 1);
+    bubble(s, 1, 6, 4); bubble(s, 4, 12, 3); bubble(s, 32, 5, 3); bubble(s, 34, 10, 1); bubble(s, 6, 8, 1); bubble(s, 30, 2, 1);
     return s;
   }],
 

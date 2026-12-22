@@ -67,7 +67,7 @@ export const pictures = [
   }],
 
   ['pretzel', () => {
-    const s = scene(S, S, 'B').dots('C', 8, 8, { x0: 3, y0: 3 });
+    const s = scene(S, S, 'B').dots('C', 6, 6, { x0: 1, y0: 1 });
     const T = 4.4;
     const u = part().stroke(arcPts(15.5, 13.5, 12, 12.5, -20, 200), 'N', T).outline();
     const strand = () => {
@@ -92,7 +92,7 @@ export const pictures = [
     const top = part().ell(15.5, 11.5, 12.5, 7.5, 'O').ell(15.5, 10.5, 4.4, 2.4, '.').outline();
     top.fill(15, 10, 'N').px('W', [14, 11], [15, 11], [16, 11], [17, 11]);
     top.shade('O', 'N', { depth: 2 }).arc(15.5, 11.5, 10.5, 5.6, 195, 250, 'Y');
-    top.px('A', [9, 8], [10, 8], [20, 6], [21, 6], [23, 10], [24, 10], [6, 12], [7, 12], [11, 14], [12, 14], [18, 15], [19, 15], [22, 13], [14, 6], [25, 13], [9, 16], [15, 17]);
+    top.px('W', [9, 8], [10, 8], [20, 6], [21, 6], [23, 10], [24, 10], [6, 12], [7, 12], [11, 14], [12, 14], [18, 15], [19, 15], [22, 13], [14, 6], [25, 13], [9, 16], [15, 17]);
     return s.draw(bottom).draw(salmon).draw(cheese).draw(top);
   }],
 
@@ -102,7 +102,7 @@ export const pictures = [
     s.band(28, 31, 'D');
     const bun = dome(part(), 15.5, 17, 13.5, 11.5, 10, 'O').outline();
     bun.shade('O', 'N', { depth: 2 });
-    const bar = part().stroke(arcPts(15.5, 20, 14.5, 9.5, 180, 360), 'W', 3).rect(14, 5, 17, 27, 'W');
+    const bar = part().stroke(arcPts(15.5, 24, 16.5, 11, 190, 350), 'W', 3).rect(14, 5, 17, 27, 'W');
     bun.where((x, y) => bar.get(x, y) && 'ON'.includes(bun.get(x, y) || '.'), 'W');
     bun.shade('W', 'S');
     bun.arc(15.5, 17, 11, 9, 205, 250, 'Y').px('W', [6, 12], [7, 11]);
@@ -116,11 +116,10 @@ export const pictures = [
     const loaf = dome(part(), 15.5, 17, 13.5, 8.5, 9.5, 'O', 4).outline();
     loaf.shade('O', 'N', { depth: 2 });
     for (const x of [7.5, 15.5, 23.5]) {
-      const y = x === 15.5 ? 10 : 11;
-      capsule(loaf, x - 1.6, y + 1.5, x + 1.6, y - 2.5, 1.3, 'A');
-      loaf.px('N', [x - 1.5, y + 3], [x - 0.5, y + 3], [x + 0.5, y + 2], [x + 1.5, y + 1], [x + 2.5, y]);
+      const y = x === 15.5 ? 12 : 14, cut = capsule(part(), x - 1.6, y + 2, x + 1.6, y - 2, 1.3, 'A');
+      loaf.where((px, py) => cut.get(px - 1, py - 1) && loaf.get(px, py) === 'O', 'N').where((px, py) => cut.get(px, py) && 'ON'.includes(loaf.get(px, py) || '.'), 'A');
     }
-    loaf.arc(15.5, 17, 11.5, 6.5, 185, 215, 'Y');
+    loaf.arc(15.5, 17, 11.5, 6.5, 180, 222, 'Y');
     loaf.face(15.5, 20, { gap: 8, blush: 'M' });
     return s.draw(steam).draw(loaf);
   }],
@@ -137,5 +136,90 @@ export const pictures = [
     pipe(g, [[7, 26], [8, 27], [9, 26], [10, 27], [11, 26], [12, 27], [13, 26], [18, 26], [19, 27], [20, 26], [21, 27], [22, 26], [23, 27], [24, 26]], 'W', 'NUA');
     g.rows(13, 15, ['RR..RR', 'RRUURR', 'RR..RR']).rect(15, 19, 16, 20, 'G').rect(15, 22, 16, 23, 'G');
     return s.draw(g);
+  }],
+
+  ['cinnamon bun', () => {
+    const s = scene(S, S, 'C').dots('W', 8, 8, { x0: 3, y0: 3, y1: 20 }).band(24, 31, 'N').band(24, 24, 'A');
+    const plate = part().ell(15.5, 26, 14.5, 3.6, 'W').outline();
+    plate.shade('W', 'S');
+    const cx = 15.5, cy = 11.5, rx = 12.5, ry = 6.5, rim = (x) => cy + ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) ** 2));
+    const bun = part().ell(cx, cy, rx, ry, 'O').rect(3, 12, 28, 19, 'O').ell(cx, 19.5, rx, ry, 'O').outline();
+    bun.shade('O', 'N', { depth: 2 });
+    bun.ell(cx, cy, rx, ry, 'W');
+    // icing running over the rim and down the side
+    for (let x = 3; x <= 28; x++) { const y = Math.round(rim(x)); bun.px('W', [x, y], [x, y + 1]); }
+    for (const [x, len] of [[5, 3], [9, 6], [14, 4], [19, 7], [24, 4]]) { const y = Math.round(rim(x + 0.5)); bun.rect(x, y, x + 1, y + len, 'W'); }
+    bun.swap('W', 'O', (x, y) => bun.get(x + 1, y) === 'K' || bun.get(x - 1, y) === 'K' && y > 12);
+    const sp = [];
+    for (let i = 0; i <= 300; i++) { const t = i / 300, a = 1.2 + t * Math.PI * 2 * 2.4; sp.push([cx + Math.cos(a) * t * 10.6, cy + Math.sin(a) * t * 5.2]); }
+    bun.stroke(sp, 'N');
+    bun.face(15.5, 22, { gap: 6, blush: 'M' });
+    return s.draw(plate).draw(bun);
+  }],
+
+  ['jam tart', () => {
+    const s = scene(S, S, 'W');
+    for (let y = 1, r = 0; y < S; y += 7, r++) for (let x = r % 2 ? 5 : 1; x < S; x += 8) s.rows(x, y, ['M.M', 'MMM', '.M.']);
+    const cx = 15.5, cy = 12.5;
+    const t = part().poly([[3, 13], [28, 13], [25, 25], [6, 25]], 'A').ell(cx, 25, 9.6, 2.6, 'A');
+    for (let i = 0; i < 16; i++) { const a = (i * Math.PI * 2) / 16; t.circ(cx + Math.cos(a) * 11.6, cy + Math.sin(a) * 6.6, 2, 'A'); }
+    t.ell(cx, cy, 11.6, 6.6, 'A').outline();
+    t.shade('A', 'O', { depth: 2 });
+    for (let i = 0; i <= 8; i++) { const a = ((i + 0.5) * Math.PI) / 8 - Math.PI / 16; t.line(Math.round(cx + Math.cos(a) * 11), Math.round(cy + Math.sin(a) * 6.4) + 3, Math.round(cx + Math.cos(a) * 9), Math.round(24.5 + Math.sin(a) * 2), 'N'); }
+    t.ell(cx, cy, 9.4, 4.8, 'R').edge('R', 'U', 'tl', { depth: 1 }).arc(cx, cy, 7.4, 3.2, 20, 70, 'M');
+    t.px('W', [20, 15], [21, 14]);
+    const h = part().heart(15.5, 10, 7, 'A').outline('N');
+    return s.draw(t).draw(h);
+  }],
+
+  ['toffee apple', () => {
+    const s = scene(S, S, 'V').band(28, 31, 'N').band(28, 28, 'A');
+    s.curve([0, 2], [15.5, 9], [31, 2], 'B');
+    for (const [x, y, c] of [[2, 3, 'Y'], [7, 5, 'M'], [22, 5, 'Y'], [27, 3, 'M']]) s.rect(x, y, x + 1, y + 1, c);
+    s.px('B', [3, 12], [27, 14], [2, 21], [29, 22], [5, 17], [26, 9]);
+    const stick = part().rect(15, 0, 16, 10, 'A').outline();
+    stick.rect(16, 0, 16, 10, 'N');
+    const a = part().ell(15.5, 17.5, 10.5, 9.5, 'R').ell(15.5, 27, 8.5, 2, 'R').px('.', [15, 8], [16, 8]).outline();
+    a.shade('R', 'U', { depth: 2 }).edge('R', 'M', 'tl', { against: 'K' });
+    a.arc(15.5, 17.5, 7.5, 6.5, 190, 250, 'W', 2).px('W', [8, 20]);
+    a.px('U', [13, 27], [14, 27], [15, 27], [16, 27], [17, 27], [18, 27]);
+    return s.draw(stick).draw(a);
+  }],
+
+  ["chef's hat", () => {
+    const s = scene(S, S, 'R').dots('M', 8, 8, { x0: 3, y0: 3 });
+    const hat = part().circ(8.5, 10, 6, 'W').circ(15.5, 7.5, 7, 'W').circ(22.5, 10, 6, 'W').poly([[6, 12], [25, 12], [23.5, 22], [7.5, 22]], 'W').rect(7, 22, 24, 28, 'W');
+    hat.outline().shade('W', 'S', { depth: 2 });
+    hat.arc(8.5, 10, 6, 6, -40, 30, 'S').arc(22.5, 10, 6, 6, 150, 215, 'S');
+    hat.line(11, 16, 11, 20, 'S').line(15, 15, 15, 20, 'S').line(20, 16, 20, 20, 'S');
+    hat.rect(7, 22, 24, 22, 'S').rect(7, 25, 24, 26, 'B').swap('B', 'V', (x) => x >= 23);
+    hat.px('W', [5, 8], [6, 7]);
+    return s.draw(hat);
+  }],
+
+  ['oven glove', () => {
+    const s = scene(S, S, 'Y').stripes('O', 8, 2);
+    const loop = part().arc(23, 29, 2.5, 2.5, -90, 180, 'R').outline();
+    const g = part().rrect(10, 2, 25, 23, 7, 'R');
+    capsule(g, 10, 16, 5.5, 10.5, 3.2, 'R');
+    g.outline();
+    g.where((x, y) => g.get(x, y) === 'R' && ((x + y) % 6 === 0 || (x - y + 60) % 6 === 0), 'U');
+    g.shade('R', 'U', { depth: 2 }).edge('R', 'M', 'tl', { against: 'K' });
+    const cuff = part().rrect(9, 23, 26, 29, 1, 'W').outline();
+    cuff.shade('W', 'S');
+    for (let x = 11; x <= 24; x += 3) cuff.rect(x, 24, x, 28, 'S');
+    const h = part().heart(17.5, 9, 9, 'W').outline();
+    return s.draw(loop).draw(g).draw(h).draw(cuff);
+  }],
+
+  ['rolling pin', () => {
+    const s = scene(S, S, 'D').dots('G', 8, 8, { x0: 3, y0: 3 });
+    const dough = part().ell(15.5, 17, 14, 10.5, 'Y').circ(6, 11, 4, 'Y').circ(25, 23, 5, 'Y').circ(24, 10, 4, 'Y').outline();
+    dough.shade('Y', 'O', { depth: 2 });
+    const handles = capsule(part(), 2.5, 28.5, 28.5, 2.5, 1.6, 'R').outline();
+    handles.shade('R', 'U');
+    const pin = capsule(part(), 8, 23, 23, 8, 4.3, 'A').outline();
+    pin.shade('A', 'N', { depth: 2 }).line(7, 19, 19, 7, 'W');
+    return s.draw(dough).draw(handles).draw(pin).px('W', [3, 4], [28, 27], [12, 28], [4, 20]);
   }],
 ];

@@ -154,19 +154,19 @@ export const pictures = [
 
   ['headphones', () => {
     const s = scene(S, S, 'V');
-    s.arc(17.5, 17, 20, 20, 150, 210, 'B').arc(17.5, 17, 20, 20, -30, 30, 'B');
-    const band = part().arc(17.5, 18, 14.5, 14.5, 180, 360, 'W', 3).outline();
-    band.shade('W', 'S');
-    const f = part().ell(17.5, 23, 12.5, 9.5, 'G').circ(10.5, 13, 5.2, 'G').circ(24.5, 13, 5.2, 'G');
-    bands(f, 'G', ['R', 'O', 'Y', 'G', 'B'], [0, 14, 18, 23, 28]);
+    for (const r of [17, 21]) s.arc(17.5, 22, r, r, 150, 215, 'B').arc(17.5, 22, r, r, -35, 30, 'B');
+    const band = part().arc(17.5, 19, 14.5, 12.5, 180, 360, 'M', 3.2).outline();
+    band.shade('M', 'R').px('W', [9, 8], [10, 7], [11, 7]);
+    const f = part().ell(17.5, 24, 12, 9.4, 'G').circ(11, 14, 5, 'G').circ(24, 14, 5, 'G');
+    bands(f, 'G', ['R', 'O', 'Y', 'G', 'B'], [0, 15, 19, 24, 29]);
     f.outline();
-    f.circ(10.5, 13, 3, 'K').circ(24.5, 13, 3, 'K').px('W', [9, 11], [10, 11], [9, 12], [23, 11], [24, 11], [23, 12]);
-    f.px('K', [14, 23], [15, 24], [16, 25], [17, 25], [18, 25], [19, 25], [20, 24], [21, 23]);
-    f.rect(8, 23, 10, 24, 'M').rect(25, 23, 27, 24, 'M');
-    const cups = part().rrect(1, 15, 6, 28, 2, 'W').rrect(29, 15, 34, 28, 2, 'W').outline();
-    cups.shade('W', 'S', { depth: 2 }).rect(6, 17, 7, 26, 'M').rect(28, 17, 29, 26, 'M');
+    f.circ(11, 14, 2.9, 'K').circ(24, 14, 2.9, 'K').px('W', [9, 13], [10, 12], [10, 13], [22, 13], [23, 12], [23, 13]);
+    f.px('K', [13, 24], [14, 25], [15, 26], [16, 26], [17, 26], [18, 26], [19, 26], [20, 26], [21, 25], [22, 24]);
+    f.rect(9, 24, 11, 25, 'M').rect(24, 24, 26, 25, 'M');
+    const cups = part().rrect(1, 16, 5, 30, 2, 'M').rect(6, 18, 6, 28, 'S').rrect(30, 16, 34, 30, 2, 'M').rect(29, 18, 29, 28, 'S').outline();
+    cups.shade('M', 'R').px('W', [2, 18], [2, 19], [2, 20], [31, 18], [31, 19], [31, 20]);
     const notes = part();
-    quaver(notes, 1, 2, 'C'); quaver(notes, 30, 1, 'M');
+    quaver(notes, 1, 2, 'C'); pair(notes, 28, 2, 'Y');
     return s.draw(band).draw(f).draw(cups).draw(notes);
   }],
 
@@ -187,7 +187,7 @@ export const pictures = [
     }
     b.rect(16, 18, 19, 19, 'Y').rect(16, 21, 19, 22, 'C').rect(16, 24, 19, 25, 'W').rect(16, 27, 19, 28, 'W');
     const notes = part();
-    quaver(notes, 1, 1, 'W'); pair(notes, 0, 0, '.');
+    quaver(notes, 1, 1, 'W');
     return s.draw(handle).draw(aerial).draw(b).draw(notes);
   }],
 
@@ -198,11 +198,11 @@ export const pictures = [
     const low = part().rect(7, 18, 28, 32, 'V').outline();
     low.edge('V', 'B', 'tl', { against: 'K' });
     low.circ(17.5, 25, 6.4, 'K').circ(17.5, 25, 5.4, 'S').circ(17.5, 25, 3.6, 'K').circ(17.5, 25, 1.5, 'S').px('W', [13, 23], [14, 22], [13, 24], [16, 24]);
-    low.px('S', [8, 19], [27, 19], [8, 31], [27, 31]);
+    low.px('S', [8, 19], [27, 19], [8, 31], [27, 31]).rect(24, 20, 25, 21, 'R');
     const top = part().rect(9, 3, 26, 16, 'V').outline();
     top.edge('V', 'B', 'tl', { against: 'K' });
     top.circ(17.5, 11, 4.4, 'K').circ(17.5, 11, 3.4, 'S').circ(17.5, 11, 1.8, 'K').px('W', [15, 9], [15, 10], [16, 9]);
-    top.circ(12, 6, 1.6, 'K').px('S', [12, 6]).circ(23, 6, 1.6, 'K').px('S', [23, 6]);
+    top.circ(12, 6, 1.6, 'K').px('S', [12, 6]).circ(23, 6, 1.6, 'K').px('S', [23, 6]).rect(22, 13, 23, 14, 'R');
     const waves = part();
     for (const [r, a] of [[3, 30], [6, 38], [9, 44]]) waves.arc(28, 13, r + 2, r + 3, -a, a, 'W').arc(7, 13, r + 2, r + 3, 180 - a, 180 + a, 'W');
     return s.draw(waves).draw(low).draw(top);
@@ -210,41 +210,56 @@ export const pictures = [
 
   ['maracas', () => {
     const s = scene(S, S, 'C');
-    s.sprinkle('W', 9, 4, { y0: 8 }).sprinkle('M', 6, 9, { y0: 8 }).sprinkle('Y', 6, 2, { y0: 8 });
-    const one = (hx, hy, tx, ty, c, lo) => {
+    // bunting along the top
+    s.curve([0, 1], [17.5, 5], [35, 1], 'K');
+    [[2, 'R'], [8, 'Y'], [14, 'M'], [20, 'G'], [26, 'R'], [32, 'Y']].forEach(([x, c]) => {
+      const y = Math.round(1.6 + 2.2 * (1 - ((x - 16) / 17.5) ** 2));
+      s.rows(x, y + 1, ['ccccc', '.ccc.', '.ccc.', '..c..'].map((r) => r.replaceAll('c', c)));
+    });
+    const one = (hx, hy, dx, dy, c, lo) => {
+      const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
       const m = part();
-      capsule(m, hx, hy, tx, ty, 1.3, 'N');
-      m.outline();
+      capsule(m, hx + ux * 6, hy + uy * 6, hx + ux * 21, hy + uy * 21, 1.5, 'N');
+      m.outline().edge('N', 'A', 'tl', { against: 'K' });
       const head = part();
-      rell(head, hx, hy, 6.2, 7.4, hx < 17 ? -28 : 28, c);
+      head.where((x, y) => { const u = (x - hx) * ux + (y - hy) * uy, v = -(x - hx) * uy + (y - hy) * ux; return (u / 8.2) ** 2 + (v / 6.6) ** 2 <= 1; }, c);
       head.outline().shade(c, lo, { depth: 2 });
+      head.where((x, y) => { const u = (x - hx) * ux + (y - hy) * uy; return 'RGUD'.includes(head.get(x, y) || '-') && Math.abs(u - 0.5) <= 1.7; }, 'Y');
+      head.where((x, y) => { const u = (x - hx) * ux + (y - hy) * uy; return 'RGUD'.includes(head.get(x, y) || '-') && Math.abs(Math.abs(u - 0.5) - 3.2) <= 0.5; }, 'W');
+      head.edge('Y', 'O', 'r', { against: 'K', depth: 2 });
       return m.draw(head);
     };
-    const a = one(26, 12, 11, 33, 'G', 'D'), b = one(9, 12, 24, 33, 'R', 'U');
+    const a = one(26, 15, -13, 20, 'G', 'D'), b = one(9, 15, 13, 20, 'R', 'U');
+    b.glint(5, 11, 'W', 3); a.glint(23, 10, 'W', 3);
+    s.px('W', [2, 24], [3, 27], [33, 25], [32, 28], [17, 10], [17, 31], [6, 33], [30, 33]).px('M', [1, 30], [34, 22], [14, 22]).px('Y', [20, 33], [3, 20], [33, 31]);
     return s.draw(a).draw(b);
   }],
 
   ['tambourine', () => {
     const s = scene(S, S, 'B').dots('C', 6, 6, { x0: 1, y0: 1 });
-    const t = part().circ(17.5, 16.5, 13.5, 'N').outline();
-    t.shade('N', 'K').circ(17.5, 16.5, 10, 'W');
-    t.edge('W', 'A', 'br', { depth: 2 });
-    for (let i = 0; i < 6; i++) {
-      const a = (i * 60 + 30) * Math.PI / 180, x = 17.5 + Math.cos(a) * 11.8, y = 16.5 + Math.sin(a) * 11.8;
-      t.circ(x, y, 1.9, 'K').circ(x, y, 1.1, 'Y');
+    const cy = 12.5;
+    const rib = part().curve([8, 25], [4, 30], [8, 35], 'R', 2.2).curve([11, 27], [13, 31], [10, 35], 'M', 2.2).outline();
+    const t = part().ell(17.5, cy + 7, 14.5, 9.5, 'N').rect(3, cy, 32, cy + 7, 'N').ell(17.5, cy, 14.5, 9.5, 'N').outline();
+    t.shade('N', 'U', { depth: 2 });
+    t.ell(17.5, cy, 14.5, 9.5, 'A').ell(17.5, cy, 13, 8.1, 'W');
+    t.edge('W', 'S', 'br', { depth: 2, against: 'A' });
+    t.px('S', [9, 9], [10, 8], [11, 8], [12, 7]);
+    for (const x of [5, 12, 19, 26]) {
+      const y = Math.round(cy + 9.5 * Math.sqrt(1 - ((x + 2.5 - 17.5) / 14.5) ** 2) + 1.6);
+      t.rows(x, y, ['KKKKKK', 'KYYWYK', 'KOOOOK', 'KKKKKK']);
     }
-    return s.draw(t);
+    return s.draw(rib).draw(t);
   }],
 
   ['lava lamp', () => {
     const s = scene(S, S, 'V').band(31, 35, 'N').band(31, 31, 'A');
-    s.circ(17.5, 16, 14, 'B');
-    const glass = part().poly([[14, 4], [21, 4], [25, 24], [10, 24]], 'P').outline();
-    glass.shade('P', 'V', { depth: 1 });
-    glass.ell(17, 19, 3.6, 3, 'M').ell(18.5, 12, 2.2, 2.6, 'M').circ(15.5, 8, 1.4, 'M').ell(20, 22, 2.4, 1.6, 'M');
-    glass.px('W', [13, 8], [13, 9], [12, 12], [12, 13], [12, 14]);
-    const base = part().poly([[10, 25], [25, 25], [22, 28], [26, 33], [9, 33], [13, 28]], 'S').rect(14, 1, 21, 3, 'S').outline();
-    base.shade('S', 'V').px('W', [11, 26], [12, 26], [14, 2], [15, 2], [12, 31], [12, 32]);
-    return s.draw(glass).draw(base).twinkle(4, 6, 'Y').twinkle(31, 10, 'Y').px('W', [3, 20], [32, 22], [29, 3], [6, 27]);
+    s.circ(17.5, 15, 15, 'B');
+    const glass = part().poly([[13, 5], [22, 5], [26, 25], [9, 25]], 'P').outline();
+    glass.shade('P', 'V', { depth: 2, sides: 'r' });
+    glass.ell(16.5, 23, 5, 2.6, 'M').ell(15, 20.5, 2.4, 2.4, 'M').ell(19.5, 13.5, 2.6, 3, 'M').circ(16, 8.5, 1.5, 'M').circ(21.5, 20, 1.3, 'M');
+    glass.px('W', [18, 12], [18, 13], [14, 19], [15, 7]).rect(11, 9, 11, 16, 'W').px('W', [12, 7], [12, 8]);
+    const base = part().poly([[8, 26], [27, 26], [22, 29], [27, 34], [8, 34], [13, 29]], 'S').poly([[14, 1], [21, 1], [22, 4], [13, 4]], 'S').outline();
+    base.shade('S', 'V', { depth: 2 }).px('W', [10, 27], [11, 27], [14, 2], [15, 2], [11, 32], [11, 33], [12, 31]);
+    return s.draw(glass).draw(base).twinkle(3, 5, 'Y').twinkle(32, 9, 'Y').px('W', [2, 19], [33, 21], [30, 2], [5, 27]).px('Y', [31, 27], [4, 13]);
   }],
 ];

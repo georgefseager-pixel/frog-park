@@ -74,15 +74,39 @@ export const pictures = [
   }],
 
   ['flat cap', () => {
-    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2, y1: 20 }).band(23, 29, 'N').band(23, 23, 'W');
-    const shadow = part().ell(15, 25.5, 13, 1.6, 'K');
-    const check = (l) => l.where((x, y) => l.get(x, y) === 'A' && (x % 5 === 1 || y % 5 === 0), 'N').where((x, y) => l.get(x, y) === 'N' && (x === 11 || x === 21 || y === 15), 'R');
-    const peak = part().ell(8, 21, 8, 3.2, 'A').outline();
-    check(peak).edge('A', 'N', 'b', { against: 'K' });
-    const crown = part().ell(16.5, 14.5, 11, 8, 'A').poly([[2.5, 19], [8, 11.5], [16, 7], [16, 19]], 'A');
-    crown.where((x, y) => y > 19, '.').ell(15, 19, 12.5, 2.5, 'A').outline();
-    check(crown).edge('A', 'N', 'br', { against: 'K' });
+    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2, y1: 20 }).band(24, 29, 'A').band(24, 24, 'W');
+    const shadow = part().ell(15, 25.5, 13, 1.4, 'N');
+    const peak = part().poly([[0.5, 21], [2, 19], [7, 18], [14, 19.5], [14, 22], [3, 23]], 'N').outline();
+    peak.swap('N', 'U').rect(2, 19, 8, 19, 'N');
+    const crown = part().poly([[5, 20], [5, 17], [7, 13], [11, 10], [16, 8], [21, 7.5], [25, 9], [27.5, 12.5], [28, 17], [27, 20.5], [16, 21.5]], 'N').outline();
+    crown.where((x, y) => crown.get(x, y) === 'N' && (Math.floor(x / 4) % 2 ? (x + y) % 4 === 0 : (x - y + 40) % 4 === 0), 'U');
+    crown.edge('N', 'U', 'br', { against: 'K' }).edge('N', 'A', 't', { against: 'K' });
     return s.draw(shadow).draw(peak).draw(crown);
+  }],
+
+  ['flat cap b', () => {
+    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2, y1: 20 }).band(24, 29, 'A').band(24, 24, 'W');
+    const shadow = part().ell(15, 25.5, 13, 1.4, 'N');
+    const peak = part().poly([[0.5, 21], [2, 19], [7, 18], [14, 19.5], [14, 22], [3, 23]], 'N').outline();
+    peak.swap('N', 'U').rect(2, 19, 8, 19, 'N');
+    const crown = part().poly([[5, 20], [5, 17], [7, 13], [11, 10], [16, 8], [21, 7.5], [25, 9], [27.5, 12.5], [28, 17], [27, 20.5], [16, 21.5]], 'N').outline();
+    crown.edge('N', 'U', 'br', { against: 'K', depth: 2 });
+    crown.curve([20, 7], [12, 12], [8, 20], 'U').curve([21, 7], [20, 14], [17, 21], 'U').curve([22, 7], [27, 12], [26, 20], 'U');
+    crown.edge('N', 'A', 't', { against: 'K' });
+    const button = part().rect(20, 6, 22, 6, 'U').outline();
+    return s.draw(shadow).draw(peak).draw(crown).draw(button);
+  }],
+
+  ['flat cap c', () => {
+    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2, y1: 20 }).band(24, 29, 'A').band(24, 24, 'W');
+    const shadow = part().ell(15, 26, 12, 1.4, 'N');
+    const peak = part().ell(14.5, 20.5, 10, 4.6, 'U').outline();
+    peak.arc(14.5, 20.5, 9, 3.6, 20, 160, 'N');
+    const crown = part().ell(14.5, 12.5, 13, 8.5, 'N').outline();
+    crown.where((x, y) => crown.get(x, y) === 'N' && (Math.floor(x / 4) % 2 ? (x + y) % 4 === 0 : (x - y + 40) % 4 === 0), 'U');
+    crown.edge('N', 'U', 'br', { against: 'K' }).edge('N', 'A', 't', { against: 'K' });
+    const button = part().rect(14, 8, 15, 9, 'U').outline();
+    return s.draw(shadow).draw(peak).draw(crown).draw(button);
   }],
 
   ['rhubarb crumble', () => {
