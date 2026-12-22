@@ -399,16 +399,27 @@ export function candidate(spec, id, art, rng) {
 
 export function best(spec, id, art, seed, effort) {
   const rng = rngFrom(seed);
-  let top = null, spare = null;
-  for (let tries = 0, made = 0; tries < effort.tries && made < effort.made; tries++) {
-    const c = candidate(spec, id, art, rng);
+  const pool = [];
+  let spare = null;
+  for (let tries = 0; tries < effort.tries && pool.length < effort.made; tries++) {
+    // a little more or less stalling each time, so that the designs on offer cover a range of difficulty
+    const stall = Math.max(0.1, Math.min(0.95, spec.stall + (rng() - 0.5) * 0.4));
+    const c = candidate({ ...spec, stall }, id, art, rng);
     if (!c) continue;
     if (c.minSlots < spec.slots) { spare = spare || c; continue; } // the solution should need every slot
-    made++;
+    c.games = effort.games;
     c.rate = casualRate(c.level, effort.games, rng);
-    if (!top || Math.abs(c.rate - spec.target) < Math.abs(top.rate - spec.target)) top = c;
+    pool.push(c);
   }
-  top = top || spare;
+  // A score from a few games is rough, and the design that looks nearest the
+  // target is partly just lucky. Play the nearest few many more times, then choose.
+  const miss = (c) => Math.abs(c.rate - spec.target);
+  const finalists = pool.sort((a, b) => miss(a) - miss(b)).slice(0, effort.finalists);
+  for (const c of finalists) {
+    c.rate = (c.rate * c.games + casualRate(c.level, effort.more, rng) * effort.more) / (c.games + effort.more);
+    c.games += effort.more;
+  }
+  const top = finalists.sort((a, b) => miss(a) - miss(b))[0] || spare;
   if (top) top.rng = rng;
   return top;
 }
@@ -434,7 +445,7 @@ async function readLevels(id) {
 
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
-  const effort = opts.quick ? { tries: 200, made: 6, games: 40 } : { tries: 900, made: 40, games: 100 };
+  const effort = opts.quick ? { tries: 200, made: 6, games: 40, finalists: 2, more: 100 } : { tries: 900, made: 40, games: 100, finalists: 6, more: 500 };
   const old = await readLevels(chapter.id);
   const oldSolutions = existsSync(solutionPath(chapter.id)) ? JSON.parse(readFileSync(solutionPath(chapter.id))) : {};
   const levels = [], solutions = {};

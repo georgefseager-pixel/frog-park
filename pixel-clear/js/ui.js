@@ -4,10 +4,10 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js?v=27';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=27';
-import { MOTIFS, INK } from './motifs.js?v=27';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=27';
+import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js?v=28';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=28';
+import { MOTIFS, INK } from './motifs.js?v=28';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=28';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
