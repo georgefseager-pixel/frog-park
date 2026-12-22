@@ -3,7 +3,8 @@
 //
 // A level is { picture, palette, slots, entry, columns, links } plus, for the
 // later chapters, any of these extras:
-//   a box with c: '*'           eats any colour (a rainbow frog)
+//   a box with c: '*'           eats any colour (a rainbow frog). It is extra:
+//                               the other boxes can clear the picture without it
 //   a box with g: { k, ... }    cannot be sent until its gate opens:
 //       { k: 'timer', n }         after n taps made while it waits at the front
 //       { k: 'lock', i }          when the key on picture cell i is eaten
@@ -43,7 +44,6 @@ export function validateLevel(level, { checkCapacity = true } = {}) {
   if (!Array.isArray(columns)) fail('columns is missing');
   const colOf = {};
   const capacity = {};
-  let wild = 0;
   columns.forEach((col, ci) => {
     if (!Array.isArray(col)) fail(`column ${ci} is not a list`);
     for (const b of col) {
@@ -61,7 +61,7 @@ export function validateLevel(level, { checkCapacity = true } = {}) {
         } else fail(`box "${b.id}" has an unknown gate`);
       }
       colOf[b.id] = ci;
-      if (b.c === ANY) wild += b.n; else capacity[b.c] = (capacity[b.c] || 0) + b.n;
+      if (b.c !== ANY) capacity[b.c] = (capacity[b.c] || 0) + b.n;
     }
   });
   const linked = {};
@@ -80,9 +80,12 @@ export function validateLevel(level, { checkCapacity = true } = {}) {
   }
   for (const n of level.closed || []) if (!Number.isInteger(n) || n < 1) fail('a closed slot needs a count');
   if (checkCapacity) {
+    // Rainbow boxes do not count. The coloured boxes must cover the picture by
+    // themselves, or a rainbow box sent at the wrong moment would eat what
+    // they needed and leave pixels that nothing can take.
     let short = 0;
     for (const c of Object.keys(pixelCount)) short += Math.max(0, pixelCount[c] - (capacity[c] || 0));
-    if (short > wild) fail(`the boxes cannot hold the whole picture (${short - wild} pixels too many)`);
+    if (short > 0) fail(`the boxes cannot hold the whole picture (${short} pixels too many)`);
   }
   return true;
 }
