@@ -20,6 +20,10 @@ SHEETS = {
     # Froggle sits on Bobo, the dumpling she loves. Her own sheet (yours-froggle) was the model for it.
     'made-froggle-bobo': (3, 1, ['froggle-neutral', 'froggle-happy', 'froggle-sad']),
     'yours-zombiggle': (3, 3, ['zombiggle-neutral', 'zombiggle-happy', None, None, None, None, None, None, None]),
+    # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
+    'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
+    # his curled-up sticker, made again so that his eyes sit in the bumps on top of his head
+    'made-gecko-sad': (1, 1, ['gecko-sad']),
     # Jiggle Jaggle, the giant: Friggle's sheet was the model for him.
     'made-jiggle': (3, 1, ['jiggle-neutral', 'jiggle-happy', 'jiggle-sad']),
     # The player as a frog at each rank (js/ranks.js), red bob and pink glasses throughout: these go to art/rank.

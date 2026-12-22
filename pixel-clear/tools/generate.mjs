@@ -74,11 +74,12 @@ const HOW_MANY = {
 const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 2, rainbow: 2 };
 
 // The first seventeen chapters are the rungs of the ladder, Friggle at 0 and
-// Fraggle at 16. The skull chapter stands two rungs above the top. (The rungs
-// are fixed so that adding a chapter never changes the levels of the others.)
+// Fraggle at 16, by their place on the menu. A chapter added since says where
+// it stands itself (`rung` in chapters.js), so that adding one never changes
+// the levels of the others: Gecko on 17, the skull chapter on 18.
 const TOP_RUNG = 16;
 export function specFor(chapter, ci, k, size) {
-  const rung = chapter.stars >= 6 ? TOP_RUNG + 2 : Math.min(ci, TOP_RUNG);
+  const rung = chapter.rung ?? Math.min(ci, TOP_RUNG);
   const t = k / (LEVELS_PER_CHAPTER - 1), d = (rung / TOP_RUNG) * 0.8 + t * 0.2;
   const spec = {
     d, slots: d < 0.15 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: d < 0.6 ? 0.62 + 0.05 * d : 0.5 + 0.25 * d,

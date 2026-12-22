@@ -15,8 +15,11 @@
 //           links, mystery, timer, lock, nap, closed, wall, rainbow.
 //           The level pictures are in tools/art/<id>.mjs. After changing
 //           either, run: node pixel-clear/tools/generate.mjs
-//   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage, jelly),
-//           wall (ice, cloud, fog, shield, jelly), mystery (leaf, present, disguise, cloche)
+//   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage, jelly, blanket),
+//           wall (ice, cloud, fog, shield, jelly, blanket), mystery (leaf, present, disguise, cloche)
+//   rung    only for chapters added after the first seventeen: where the chapter
+//           stands on the generator's ladder of difficulty (Fraggle is 16). The
+//           first seventeen take their rung from their place in this list.
 //   hello   said on the chapter screen
 //   win, lose          said on the end cards
 //   done               said once, when the last of the chapter's levels is finished
@@ -248,7 +251,20 @@ export const CHAPTERS = [
     done: ['You finished my ENTIRE evil plan?! Mwahaha! I... I have never been so proud. Do not tell anyone.'],
   },
   {
-    id: 'jiggle', name: 'Jiggle Jaggle', theme: 'The giant feast', tint: '#8fce3a', big: true,
+    id: 'gecko', name: 'Gecko', theme: 'The cosy hideaway', tint: '#9d8be8', rung: 17,
+    stars: 5, extras: ['mystery', 'timer', 'nap', 'links', 'wall', 'closed', 'rainbow'], skin: { timer: 'blanket', wall: 'blanket' },
+    look: { bg: 'linear-gradient(170deg, #cfe9f5, #c3b4f0)', accent: '#7d6fe0', accentInk: '#fff', motifs: ['moon', 'swirl'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['oh... um... hello.', '(peeks out) ...you came back?', 'hi. sorry. is it okay if we play quietly?'],
+    win: ['oh! we... we did it. (tiny smile)', 'that was... really nice. thank you.', '(happy little wiggle) ...sorry. got excited.', 'you are very good at this. um. if that is okay to say.', 'yay. (whispered)'],
+    lose: ['eep! (curls up into a ball)', '(from inside the ball) ...sorry. that was my fault.', 'oh no. oh no. (rolls slowly away)', '...can we try again? only if you want to.'],
+    start: ['um... good luck.', '(watching from behind a cushion)', 'I will just be... over here.'],
+    tight: ['eep! so many frogs...', '(starts to curl up)', 'um. um. um. careful?'],
+    cheer: ['oh! nice.', '(tiny clap)', 'yay.'],
+    done: ['you finished all of them...? for me? (uncurls all the way) ...thank you. you are my favourite person. please do not tell the others I said so much.'],
+  },
+  {
+    id: 'jiggle', name: 'Jiggle Jaggle', theme: 'The giant feast', tint: '#8fce3a', big: true, rung: 18,
     stars: 6, extras: ['mystery', 'timer', 'links', 'lock', 'wall', 'nap', 'closed', 'rainbow'], skin: { timer: 'jelly', wall: 'jelly', mystery: 'cloche' },
     look: { bg: 'linear-gradient(170deg, #ffe9a8, #ffb65c)', accent: '#e5484d', accentInk: '#fff', motifs: ['burger', 'doughnut'] },
     moods: ['neutral', 'happy', 'sad'],

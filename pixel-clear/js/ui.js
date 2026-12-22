@@ -167,6 +167,9 @@ function earn(id, s = store) {
   s.xp += XP_FOR[ch.stars];
   return XP_FOR[ch.stars];
 }
+// Within a chapter the levels open one at a time: the first, any level already
+// finished, and the one after each finished level.
+const levelOpen = (list, l) => l.n === 1 || isDone(l.id) || list.some((m) => m.n === l.n - 1 && isDone(m.id));
 // A chapter stays shut until the rank that opens its difficulty is reached.
 const locked = (ch) => rankAt(store.xp) < gateFor(ch.stars);
 const rankPic = (r) => `art/rank/${r.id}.webp`;
@@ -326,7 +329,9 @@ function play(ch, n, saved) {
   return loadLevels(ch).then((list) => {
     if (!list.length) return false;
     levels = list;
-    startLevel(list.find((x) => x.n === n) || list[0], saved);
+    const want = list.find((x) => x.n === n) || list[0];
+    // a level that is not open yet gives way to the first one still to do
+    startLevel(levelOpen(list, want) ? want : list.find((x) => !isDone(x.id)) || list[0], saved);
     return true;
   });
 }
@@ -840,11 +845,13 @@ const WORDS = {
     web: ['Tangled frogs', `A frog caught in a web cannot hop. ${COUNTS} At zero it is free.`],
     cage: ['Caged frogs', `A caged frog cannot hop. ${COUNTS} At zero the cage opens.`],
     jelly: ['Jellied frogs', `A frog set in jelly cannot hop. ${COUNTS} At zero it wobbles free.`],
+    blanket: ['Bashful frogs', `A frog hiding under its blanket cannot hop. ${COUNTS} At zero it peeks out.`],
   },
   wall: {
     ice: ['Ice', 'Part of the picture is frozen. Nothing in the ice can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     cloud: ['Clouds', 'Part of the picture is hidden in cloud. Nothing in the cloud can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     fog: ['Fog', 'Part of the picture is lost in fog. Nothing in the fog can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+    blanket: ['Blankets', 'Part of the picture is tucked under a blanket. Nothing under the blanket can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     jelly: ['Jelly', 'Part of the picture is set in jelly. Nothing in the jelly can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     shield: ['Force field', 'Part of the picture is behind a force field. Nothing inside can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
   },
@@ -1094,11 +1101,14 @@ function showChapter(ch) {
         b.style.background = stamp(ch.look.motifs[n % 2]);
         b.setAttribute('aria-label', `Level ${n}, coming soon`);
       } else {
-        const done = isDone(l.id);
-        b.className = (done ? 'done ' : '') + (l === level ? 'current' : '');
-        b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : ''}`;
-        b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : ''}`);
-        b.addEventListener('click', () => { levels = made; startLevel(l); });
+        const done = isDone(l.id), shut = !levelOpen(made, l);
+        b.className = (done ? 'done ' : '') + (shut ? 'shut ' : '') + (l === level ? 'current' : '');
+        b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : shut ? `<u>${LOCK}</u>` : ''}`;
+        b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : shut ? ', locked: finish the level before it first' : ''}`);
+        b.addEventListener('click', () => {
+          if (levelOpen(made, l)) { levels = made; return startLevel(l); }
+          b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); // not yet
+        });
       }
       list.append(b);
     }
