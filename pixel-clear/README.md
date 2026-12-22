@@ -6,8 +6,14 @@ In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
 The game is split into 17 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
-list of frogs, easiest first, with one to five stars under each. Every chapter is open from the start. The frog
-talks in their own voice on the chapter screen, on the win and lose cards, and now and then during play.
+list of frogs, easiest first, under a bar for each difficulty (one to five stars); a chapter with every level
+finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
+their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
+send-off screen (`showParty` in `js/ui.js`) when the last of their levels is finished.
+
+While the game is open it checks the site for a newer version (the `?v=` number in `index.html`) when it comes
+back to the front and every five minutes, and offers to load it. How fast the frogs eat at 1x is `PACE` in
+`js/ui.js`.
 
 ## Twists
 
@@ -59,7 +65,7 @@ The level pictures are drawn in code and cost nothing to redo. The rest was gene
 API, which is paid: ask before making more.
 
 - `art/pond.jpg`, `art/logo.png`, `art/frogs.png`: from three generated images. The originals are in
-  `tools/art-src/`, and `python3 pixel-clear/tools/cut_art.py` re-cuts the frog sheet and icons from them without
+  `tools/art-src/`, and `python3 pixel-clear/tools/cut_art.py` re-cuts the frog sheet from them without
   any network call. `frogs.png` is one green frog in four expressions; `tint()` in `js/ui.js` recolours it for
   every box colour. Lily pads and tongues are drawn in code.
 - `art/covers.png`, `art/extras.png`: the art for the twists, from one generated sheet
@@ -69,7 +75,10 @@ API, which is paid: ask before making more.
 - `art/who/<frog>-<mood>.webp`: the character frogs (neutral, and happy or sad where they exist). They are cut
   from the sticker sheets in `tools/art-src/chars/` by `python3 pixel-clear/tools/cut_chars.py` (no network, takes
   about a minute and a half). `yours-*.webp` are the owner's own sheets; `made-*.webp` were generated from them
-  as reference: the sad faces, Fraggle Friggle without his moustache, and Tiggle Taggle.
+  as reference: the sad faces, Fraggle Friggle without his moustache, Tiggle Taggle, and Froggle sitting on Bobo
+  the dumpling.
+- `art/icon-*.png`: the app icon, Friggle Fraggle's face in front of the pond, put together from the two above by
+  `python3 pixel-clear/tools/make_icon.py` (no network).
 
 Published by copying `index.html`, `style.css`, `manifest.webmanifest`, `js/` and `art/` to `pixel-clear/` on the
 `gh-pages` branch. Before each publish the `?v=` number goes up by one everywhere it appears:

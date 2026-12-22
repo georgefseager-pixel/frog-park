@@ -4,14 +4,15 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=29';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=29';
-import { MOTIFS, INK } from './motifs.js?v=29';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=29';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=30';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=30';
+import { MOTIFS, INK } from './motifs.js?v=30';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=30';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
+const PACE = 0.6;     // how fast the eating runs at 1x. Everything below is timed for a pace of 1; smaller is slower
 const STEP_MS = 36;   // a treat leaves the picture this often
 const SLIDE_MS = 210; // and takes this long to slide down the tongue into the mouth
 const SPRING = 55;    // how briskly the tip of the tongue follows the treat it is after (per second)
@@ -276,7 +277,7 @@ function startLevel(l, saved) {
   $('btnLevels').innerHTML = `<img src="${face(chapter, 'neutral')}" alt=""><span>${level.n}<small>/${LEVELS_PER_CHAPTER}</small></span>`;
   $('btnLevels').setAttribute('aria-label', `${chapter.name}, level ${level.n}. Show levels`);
   for (const mood of chapter.moods) new Image().src = face(chapter, mood); // ready for the end card
-  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
+  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard', 'partyCard']) $(id).hidden = true;
   hush();
   el.fx.textContent = ''; el.slots.textContent = ''; el.over.textContent = '';
   tongues = view.slots.map(() => {
@@ -446,7 +447,7 @@ function frame(t) {
   dirty.row = dirty.pic = dirty.links = dirty.over = false;
   view.slots.forEach((v, k) => {
     if (!v) return;
-    const rate = store.speed * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
+    const rate = store.speed * PACE * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
     if (!v.meal && v.q.length && v.q[0].t === 'take') { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
     if (v.meal) {
       slurp(v, v.meal, t, dt, rate);
@@ -787,7 +788,8 @@ function drawLinks() {
 
 // ---------- cards ----------
 
-const nextInChapter = () => levels.find((l) => l.n === level.n + 1);
+// After a win: the next level, or once the last one is done, whichever level is still to do.
+const nextInChapter = () => levels.find((l) => l.n === level.n + 1) || levels.find((l) => l !== level && !isDone(l.id));
 
 // The twists a level has, and a few words about each. A twist is explained the
 // first time a level has it (once for each look it comes in), and again
@@ -858,40 +860,122 @@ function showTips(tips, again) {
 function showEnd() {
   endShown = true;
   hush();
-  const won = state.status === 'won', next = nextInChapter();
+  const won = state.status === 'won', fresh = won && !isDone(level.id);
   if (won) { store.done[level.id] = sigOf(level.id); saveStore(); }
+  if (fresh && fullyDone(chapter)) return showParty(chapter, levels); // the last level of the chapter: a proper send-off
+  const next = nextInChapter();
   $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
   $('endText').textContent = won
-    ? `Every treat eaten in ${state.taps} hops.` + (next ? '' : ` That is every level ${chapter.name} has for now.`)
+    ? `Every treat eaten in ${state.taps} hops.`
     : `${state.pixels} treats left and ${freeSlots(state) ? 'no frog can hop' : 'every lily pad is taken'}.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
   $('endNext').hidden = !won;
-  $('endNext').textContent = next ? 'Next level' : 'More frogs';
+  $('endNext').textContent = !next ? 'More frogs' : next.n === level.n + 1 ? 'Next level' : `Level ${next.n}`;
   $('endCard').hidden = false;
 }
 
 // How hard a chapter is: one to five stars.
 const starsHTML = (ch) => `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
 
-// The main menu: one card for each frog, from the gentlest chapter to the hardest.
+// A chapter is finished when every one of its levels has its tick.
+const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish']; // what one to five stars are called
+
+// The main menu: a card for each frog under a bar for its difficulty, from the
+// gentlest to the hardest. Finished chapters move to their own section at the bottom.
 function showMenu() {
   hush();
   const box = $('frogs');
   box.textContent = '';
-  for (const ch of CHAPTERS) {
+  const bar = (cls, html) => {
+    const h = document.createElement('h3');
+    h.className = 'grade ' + cls; h.innerHTML = html;
+    box.append(h);
+  };
+  const card = (ch, fin) => {
     const b = document.createElement('button');
-    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '');
+    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '');
     b.style.setProperty('--tint', ch.tint);
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
-      `<b>${ch.name}</b><span>${ch.theme}</span>${starsHTML(ch)}<i>${doneIn(ch)} / ${LEVELS_PER_CHAPTER}</i>`;
+      `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}</i>`;
     b.addEventListener('click', () => showChapter(ch));
     box.append(b);
+  };
+  for (let stars = 1; stars <= 5; stars++) {
+    const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
+    if (!set.length) continue;
+    bar('g' + stars, `<span>${GRADES[stars]}</span>${starsHTML({ stars })}`);
+    for (const ch of set) card(ch, false);
   }
-  $('chapterCard').hidden = true;
+  const fin = CHAPTERS.filter(fullyDone);
+  if (fin.length) {
+    bar('fin', `<span>✓ Completed</span><small>${fin.length} of ${CHAPTERS.length} frogs</small>`);
+    for (const ch of fin) card(ch, true);
+  }
+  $('lead').textContent = fin.length === CHAPTERS.length ? 'Every frog is fed! Fancy seconds?' : 'Who shall we feed today?';
+  $('chapterCard').hidden = $('partyCard').hidden = true;
   $('menu').hidden = false;
+}
+
+// The send-off when the last level of a chapter is finished: the frog at its
+// happiest, every picture that was cleared, and where to go next.
+const sprites = {};
+function sprite(name) {
+  if (!sprites[name]) {
+    const rows = MOTIFS[name], w = Math.max(...rows.map((r) => r.length)), k = 4;
+    const c = document.createElement('canvas');
+    c.width = w * k; c.height = rows.length * k;
+    const g = c.getContext('2d');
+    rows.forEach((row, y) => [...row].forEach((ink, x) => { if (ink !== '.') { g.fillStyle = INK[ink]; g.fillRect(x * k, y * k, k, k); } }));
+    sprites[name] = c.toDataURL();
+  }
+  return sprites[name];
+}
+function showParty(ch, made) {
+  hush();
+  const fin = CHAPTERS.filter(fullyDone).length, all = fin === CHAPTERS.length;
+  const at = CHAPTERS.indexOf(ch);
+  const next = [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id]);
+  $('partyCard').style.background = wallpaper(ch);
+  $('partyRibbon').textContent = all ? 'Every frog is fed!' : 'Chapter complete!';
+  $('partyFace').src = face(ch, 'happy');
+  $('partyFace').classList.toggle('small', !!ch.small);
+  $('partyName').textContent = ch.name;
+  $('partyTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
+  $('partySay').textContent = pick(ch.done);
+  $('partyTitle').textContent = `All ${made.length} feasts finished!`;
+  const pics = $('partyPics');
+  pics.textContent = '';
+  made.forEach((l, n) => {
+    const img = document.createElement('img');
+    img.src = thumb(l); img.alt = ''; img.style.animationDelay = 300 + n * 45 + 'ms';
+    pics.append(img);
+  });
+  $('partyNote').innerHTML = all
+    ? `All ${CHAPTERS.length} frogs and all ${CHAPTERS.length * LEVELS_PER_CHAPTER} levels. The whole pond is full, and it is all thanks to you.`
+    : `<b>${fin} of ${CHAPTERS.length}</b> frogs are now full to the brim.` + (next ? ` ${next.name} is waiting ${starsHTML(next)}` : '');
+  const go = $('partyNext');
+  go.hidden = !next;
+  if (next) {
+    go.textContent = `Visit ${next.name.split(' ')[0]}`;
+    go.style.background = ch.look.accent; go.style.color = ch.look.accentInk;
+    go.onclick = () => showChapter(next);
+  }
+  // the frog's own two motifs, raining down behind everything
+  const rain = $('partyRain');
+  rain.textContent = '';
+  for (let n = 0; n < 16; n++) {
+    const d = document.createElement('i');
+    d.style.cssText = `left:${(n * 37 + 11) % 96}%; background-image:url(${sprite(ch.look.motifs[n % 2])}); ` +
+      `animation-duration:${4.6 + (n % 5) * 0.7}s; animation-delay:${-((n * 1.37) % 6)}s; --spin:${n % 2 ? 40 : -40}deg`;
+    rain.append(d);
+  }
+  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
+  $('partyCard').hidden = false;
+  $('partyCard').lastElementChild.scrollTop = 0;
 }
 
 // One frog's chapter, in that frog's own style: how hard it is, what twists it
@@ -900,6 +984,8 @@ let showing = null; // the chapter whose page is open
 function showChapter(ch) {
   hush();
   showing = ch;
+  $('partyCard').hidden = true;
+  $('chParty').hidden = true;
   const playing = ch === chapter && state && state.status === 'play';
   $('chapterCard').style.background = wallpaper(ch);
   $('chFace').src = face(ch, 'neutral');
@@ -954,6 +1040,8 @@ function showChapter(ch) {
       play.textContent = done === made.length ? 'Play again' : 'Play';
       play.onclick = () => { levels = made; startLevel(todo); };
     }
+    $('chParty').hidden = !fullyDone(ch);
+    $('chParty').onclick = () => showParty(ch, made);
   });
   $('chapterCard').hidden = false;
   $('chapterCard').firstElementChild.scrollTop = 0;
@@ -981,6 +1069,7 @@ el.cols.addEventListener('pointerdown', (e) => {
 });
 $('btnLevels').addEventListener('click', () => showChapter(chapter));
 $('chFrogs').addEventListener('click', showMenu);
+$('partyMenu').addEventListener('click', showMenu);
 $('btnRestart').addEventListener('click', () => startLevel(level));
 $('endRetry').addEventListener('click', () => startLevel(level));
 $('endNext').addEventListener('click', () => {
@@ -999,6 +1088,27 @@ $('btnReach').addEventListener('click', () => {
   saveStore(); render();
 });
 window.addEventListener('resize', layout);
+
+// A newer version on the site: the page compares its own ?v= number with the
+// one in the page on the server, whenever the game comes back to the front and
+// every few minutes while it is open, and offers to load the new one.
+const RUNNING = +new URL(import.meta.url).searchParams.get('v') || 0;
+let offered = 0, checkedAt = 0;
+async function checkForUpdate() {
+  const t = Date.now();
+  if (!RUNNING || document.hidden || t - checkedAt < 60000) return;
+  checkedAt = t;
+  try {
+    const page = await (await fetch(`index.html?check=${t}`, { cache: 'no-store' })).text();
+    const latest = +(/js\/ui\.js\?v=(\d+)/.exec(page) || [])[1] || 0;
+    if (latest > RUNNING && latest !== offered) { offered = latest; $('update').hidden = false; }
+  } catch (e) { /* offline: ask again later */ }
+}
+document.addEventListener('visibilitychange', checkForUpdate);
+setInterval(checkForUpdate, 5 * 60000);
+checkForUpdate();
+$('updateGo').addEventListener('click', () => { saveStore(); location.replace(`./?v=${offered}`); }); // a new address, so nothing old is reused
+$('updateLater').addEventListener('click', () => { $('update').hidden = true; });
 
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
 $('btnSpeed').textContent = store.speed + 'x';

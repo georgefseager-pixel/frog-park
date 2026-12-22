@@ -1,6 +1,7 @@
 """Cuts the generated source art in tools/art-src into the files the game uses.
 Makes no network calls. Run: python3 pixel-clear/tools/cut_art.py
-  frogs-source.png -> art/frogs.png (4 frames in a row: idle, eating, asleep, happy) and the app icons"""
+  frogs-source.png -> art/frogs.png (4 frames in a row: idle, eating, asleep, happy)
+The app icons are made by make_icon.py."""
 import os
 from collections import deque
 from PIL import Image
@@ -54,12 +55,4 @@ if __name__ == '__main__':
     sheet = Image.new('RGBA', (FW * 4, FH))
     for i, f in enumerate(fs): sheet.alpha_composite(f, (i * FW, 0))
     sheet.save(os.path.join(OUT, 'frogs.png'), optimize=True)
-    for size in (512, 192, 180):
-        icon = Image.new('RGBA', (size, size))
-        for y in range(size):
-            t = y / size
-            icon.paste((int(184 - 73 * t), int(236 - 37 * t), int(217 + 13 * t), 255), (0, y, size, y + 1))
-        frog = fs[0].resize((round(size * 0.8), round(size * 0.8 * FH / FW)), Image.LANCZOS)
-        icon.alpha_composite(frog, ((size - frog.width) // 2, (size - frog.height) // 2 + size // 40))
-        icon.convert('RGB').save(os.path.join(OUT, f'icon-{size}.png'), optimize=True)
     print('frogs.png', sheet.size, os.path.getsize(os.path.join(OUT, 'frogs.png')))

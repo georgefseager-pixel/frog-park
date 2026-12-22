@@ -17,11 +17,12 @@ SHEETS = {
     'yours-pip-rhubarb-biggle-mermiggle': (3, 2, ['pip-neutral', 'rhubarb-neutral', 'biggle-neutral', 'mermiggle-neutral', None, None]),
     'yours-princess-tilly-chriggle-ilc-pep-cino': (3, 2, ['princess-neutral', 'tilly-neutral', 'chriggle-neutral', 'ilc-neutral', 'pep-neutral', 'cino-neutral']),
     'yours-fig-glitter': (3, 2, ['fig-neutral', 'glitter-neutral', None, None, 'fig-happy', 'glitter-happy']),
-    'yours-froggle': (3, 2, ['froggle-neutral', 'froggle-happy', None, None, None, None]),
+    # Froggle sits on Bobo, the dumpling she loves. Her own sheet (yours-froggle) was the model for it.
+    'made-froggle-bobo': (3, 1, ['froggle-neutral', 'froggle-happy', 'froggle-sad']),
     'yours-zombiggle': (3, 3, ['zombiggle-neutral', 'zombiggle-happy', None, None, None, None, None, None, None]),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
-    'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', 'froggle-sad', 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
+    'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
 }
 
 def stickers(im):

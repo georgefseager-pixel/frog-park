@@ -436,3 +436,15 @@ test('chapters get harder down the menu', () => {
   // the stars on the menu never go down either
   for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].stars >= CHAPTERS[i - 1].stars);
 });
+
+test('every frog has several things to say at each moment', () => {
+  for (const ch of CHAPTERS) {
+    for (const when of ['hello', 'win', 'lose', 'start', 'tight', 'cheer']) {
+      assert.ok(Array.isArray(ch[when]) && ch[when].length >= 2, `${ch.id} needs at least two "${when}" lines`);
+      assert.equal(new Set(ch[when]).size, ch[when].length, `${ch.id} repeats a "${when}" line`);
+    }
+    assert.ok(ch.done && ch.done.length >= 1, `${ch.id} needs a line for finishing the chapter`);
+  }
+  const tiggle = CHAPTERS.find((ch) => ch.id === 'tiggle');
+  for (const when of ['win', 'lose']) assert.ok(tiggle[when].some((line) => /big brother/i.test(line)), `Tiggle talks about his big brother when you ${when}`);
+});
