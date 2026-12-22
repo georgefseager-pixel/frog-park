@@ -96,6 +96,7 @@ header button { flex: 1 1 0; }
   background: linear-gradient(to right, #75282c 0, #75282c 4px, rgba(117, 40, 44, 0) 15px), linear-gradient(#c9505e, #f58f95 28%, #fbb0b3 45%, #f58f95 62%, #c9505e);
   clip-path: polygon(0 0, calc(100% - 4px) 14%, calc(100% - 1.5px) 26%, 100% 50%, calc(100% - 1.5px) 74%, calc(100% - 4px) 86%, 0 100%); }
 .tongue[hidden] { display: none; }
+.catch { position: absolute; right: 0; top: 50%; width: 0; height: 0; }
 .hopper { position: absolute; }
 .splash { position: absolute; width: 20px; height: 10px; margin: -5px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; animation: splash .45s ease-out forwards; }
 @keyframes splash { to { transform: scale(4.5); opacity: 0; } }
