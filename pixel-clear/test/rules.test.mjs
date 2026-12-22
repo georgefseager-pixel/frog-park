@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots } from '../js/rules.js';
-import { LEVEL_COUNT } from '../js/levels/index.js';
+import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { replay } from '../tools/generate.mjs';
 
@@ -212,18 +212,39 @@ test('a box leaves early once the picture has none of its colour left', () => {
 });
 
 test('a rainbow box eats any colour, lowest row first, then leftmost', () => {
-  const s = createState(lvl({ slots: 2, entry: 'bottom', picture: ['RG', 'BR', 'GB'], columns: [[box('w', '*', 4)], [box('r', 'R', 1), box('g', 'G', 1)]] }));
+  const s = createState(lvl({ slots: 2, entry: 'bottom', picture: ['RG', 'BR', 'GB'], columns: [[box('w', '*', 4)], [box('r', 'R', 2), box('g', 'G', 2), box('b', 'B', 2)]] }));
   const takes = tap(s, 0).events.filter((e) => e.t === 'take');
   assert.deepEqual(takes.map((e) => e.i), [4, 5, 2, 3]);
   assert.deepEqual(takes.map((e) => e.c), ['G', 'B', 'B', 'R']);
   assert.equal(s.boxes.w.where, 'gone');
-  tap(s, 1); tap(s, 1);
-  assert.equal(s.status, 'won');
+  // the red and green boxes find one treat each where they had room for two, and leave when their colour is gone
+  tap(s, 1);
+  assert.equal(s.boxes.r.r, 1);
+  assert.equal(s.boxes.r.where, 'gone');
+  tap(s, 1);
+  assert.equal(s.status, 'won'); // with the blue box never sent: the rainbow ate its treats
 });
 
-test('rainbow boxes count towards the capacity a level needs', () => {
-  assert.equal(validateLevel(lvl({ picture: ['RG'], columns: [[box('w', '*', 1), box('r', 'R', 1)]] })), true);
-  assert.throws(() => validateLevel(lvl({ picture: ['RGB'], columns: [[box('w', '*', 1), box('r', 'R', 1)]] })), /1 pixels too many/);
+test('rainbow boxes are a bonus: the coloured boxes must cover the picture without them', () => {
+  assert.equal(validateLevel(lvl({ picture: ['RG'], columns: [[box('w', '*', 1), box('r', 'R', 1), box('g', 'G', 1)]] })), true);
+  assert.throws(() => validateLevel(lvl({ picture: ['RG'], columns: [[box('w', '*', 1), box('r', 'R', 1)]] })), /1 pixels too many/);
+});
+
+test('however a rainbow box is used, no treat is left that nothing can eat', () => {
+  // every shipped level with a rainbow frog, played at random: whenever no
+  // move is left, it is for want of lily pads and never for want of a frog
+  for (const level of LEVELS.filter((l) => l.columns.flat().some((b) => b.c === '*'))) {
+    let seed = 11;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let game = 0; game < 3; game++) {
+      const s = createState(level);
+      while (s.status === 'play') { const moves = legalTaps(s); tap(s, moves[Math.floor(rnd() * moves.length)]); }
+      const waiting = Object.values(s.boxes).filter((b) => b.where !== 'gone' && b.c !== '*');
+      for (const c of Object.keys(s.left)) {
+        if (s.left[c] > 0) assert.ok(waiting.filter((b) => b.c === c).reduce((sum, b) => sum + b.r, 0) >= s.left[c], `${level.id}: ${c} is stranded`);
+      }
+    }
+  }
 });
 
 test('a timer box opens after that many taps made while it waits at the front', () => {
@@ -346,7 +367,7 @@ test('a closed slot cannot be used until enough has been eaten', () => {
 test('a state with every extra in it survives being saved and loaded', () => {
   const level = lvl({
     slots: 3, entry: 'bottom', picture: ['GGB', 'RRB', 'BBR'], walls: [{ rect: [0, 0, 2, 0], n: 2 }], closed: [1],
-    columns: [[box('b', 'B', 4), { id: 'g', c: 'G', n: 2, g: { k: 'nap', c: 'R', n: 3 } }], [box('w', '*', 1), { id: 'r', c: 'R', n: 2, g: { k: 'lock', i: 6 } }]],
+    columns: [[box('b', 'B', 4), { id: 'g', c: 'G', n: 2, g: { k: 'nap', c: 'R', n: 3 } }], [box('w', '*', 1), { id: 'r', c: 'R', n: 3, g: { k: 'lock', i: 6 } }]],
   });
   const a = createState(level);
   tap(a, 0);
@@ -361,8 +382,8 @@ test('every shipped level loads and is won by its recorded solution', () => {
   for (const ch of CHAPTERS) {
     const levels = SHIPPED[ch.id];
     assert.equal(LEVEL_COUNT[ch.id] || 0, levels.length, ch.id);
-    assert.ok(levels.length <= 30, ch.id);
-    if (!levels.length) continue;
+    assert.equal((LEVEL_SIGS[ch.id] || []).length, levels.length, `${ch.id}: one stamp per level`);
+    assert.equal(levels.length, 30, `${ch.id} should have all 30 of its levels`);
     const solutions = JSON.parse(readFileSync(new URL(`../tools/solutions/${ch.id}.json`, import.meta.url)));
     levels.forEach((level, k) => {
       assert.equal(level.id, `${ch.id}-${k + 1}`);
@@ -391,20 +412,21 @@ test('levels use only the twists their chapter lists, and each chapter opens wit
 
 test('chapters get harder down the menu', () => {
   const full = CHAPTERS.filter((ch) => SHIPPED[ch.id].length === 30);
-  // Two test players grade a level: the casual one (how forgiving it is) and
-  // the planner (whether thinking ahead is enough). A level that was never
-  // put to the planner is one the planner always wins.
+  // Two measures grade a level: how often the best simple way of playing wins
+  // it (how forgiving it is), and how often the planner does (whether thinking
+  // ahead is enough). A level never put to the planner is one it always wins.
   const mean = (ch, f) => SHIPPED[ch.id].reduce((sum, l) => sum + f(l.meta), 0) / 30;
-  const casual = full.map((ch) => mean(ch, (m) => m.casual)), plan = full.map((ch) => mean(ch, (m) => m.plan ?? 1));
-  // Between them they win less and less, chapter after chapter. The planner's
-  // score comes from few games, so neighbours may sit a point or two apart either way.
+  const ease = full.map((ch) => mean(ch, (m) => m.ease)), plan = full.map((ch) => mean(ch, (m) => m.plan ?? 1));
+  // Between them they fall, chapter after chapter. The scores come from a
+  // limited number of games, so neighbours may sit a point or two apart either way.
   for (let i = 1; i < full.length; i++) {
-    const now = casual[i] + plan[i], before = casual[i - 1] + plan[i - 1];
+    const now = ease[i] + plan[i], before = ease[i - 1] + plan[i - 1];
     assert.ok(now < before + 0.02, `${full[i].id} ${now.toFixed(2)} vs ${full[i - 1].id} ${before.toFixed(2)}`);
   }
   full.forEach((ch, i) => {
-    // one and two star chapters are forgiving; five star ones are not won by planning alone
-    if (ch.stars <= 2) assert.ok(casual[i] > 0.3 && plan[i] === 1, `${ch.id} should be gentle`);
+    // One and two star chapters already need thought (the player knows this
+    // kind of game) but always fall to planning; five star ones do not.
+    if (ch.stars <= 2) assert.ok(ease[i] > 0.25 && ease[i] < 0.6 && plan[i] === 1, `${ch.id}: the best simple player wins ${(ease[i] * 100).toFixed(0)}%`);
     if (ch.stars === 5) assert.ok(plan[i] < 0.85, `${ch.id}: the planner wins ${(plan[i] * 100).toFixed(0)}%`);
   });
   // and the pictures never shrink

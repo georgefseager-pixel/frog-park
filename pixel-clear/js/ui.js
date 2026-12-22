@@ -4,10 +4,10 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js?v=28';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=28';
-import { MOTIFS, INK } from './motifs.js?v=28';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=28';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=29';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=29';
+import { MOTIFS, INK } from './motifs.js?v=29';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=29';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
@@ -120,7 +120,6 @@ const TIES = [
 ];
 const tieHTML = (id) => `<i class="tie" data-tie="${id}" style="--tie:${TIES[tieOf[id] % TIES.length].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIES[tieOf[id] % TIES.length].icon}</svg></i>`;
 
-const ERA = 2; // goes up when every level is replaced
 let store = loadStore();
 let level = null, state = null;
 let levels = [];         // every level of the chapter being played
@@ -136,14 +135,22 @@ let picAt = [0, 0];      // where the top left treat of the picture is on screen
 const dirty = { row: false, pic: false, links: false, over: false }; // what a frame of replay has changed
 let warned = false;      // the frog has already said that the lily pads are running out
 
-// Finished levels are remembered by id, so they survive new levels being
-// added. Only a half-played level is dropped when the levels are rebuilt.
+// A finished level is remembered by its id and by a stamp of what the level
+// was. Ticks survive new levels being added; if a level is rebuilt its stamp
+// changes and its own tick goes, since the level that was beaten is no more.
+// A half-played level is dropped whenever any level is rebuilt.
+function sigOf(id) {
+  const i = id.lastIndexOf('-');
+  return (LEVEL_SIGS[id.slice(0, i)] || [])[+id.slice(i + 1) - 1] || null;
+}
+const isDone = (id) => !!store.done[id] && store.done[id] === sigOf(id);
 function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
   s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, ...(s && typeof s === 'object' ? s : {}) };
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
-  if (s.era !== ERA) { s.era = ERA; s.done = {}; } // every level was redrawn: ticks from the old ones mean nothing now
+  for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
+  delete s.era;
   return s;
 }
 function saveStore() {
@@ -163,7 +170,7 @@ function loadLevels(ch) {
   }
   return fetched[ch.id];
 }
-const doneIn = (ch) => Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && +id.slice(ch.id.length + 1) <= (LEVEL_COUNT[ch.id] || 0)).length;
+const doneIn = (ch) => Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length;
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
@@ -828,7 +835,7 @@ const TIPS = {
   closed: () => ['Lily buds', 'A bud is a lily pad that is not open yet. It opens once that many treats have been eaten.',
     '<span class="demo slot shut"><i class="bud"><b>50</b></i></span>'],
   wall: (skin) => [...WORDS.wall[skin], `<span class="demo wall ${skin}"><b>200</b></span>`],
-  rainbow: () => ['Rainbow frog', 'The rainbow frog eats every colour. It takes the lowest treats it can reach, whatever they are.',
+  rainbow: () => ['Rainbow frog', 'A bonus frog that eats every colour, lowest treats first. The other frogs can clear the picture without it, so send it whenever it helps you most.',
     `<span class="demo box rainbow">${frogHTML(RAINBOW)}</span>`],
 };
 const SKINS = { mystery: 'leaf', timer: 'bubble', wall: 'ice' }; // the look a twist has where the chapter does not give it one
@@ -852,7 +859,7 @@ function showEnd() {
   endShown = true;
   hush();
   const won = state.status === 'won', next = nextInChapter();
-  if (won) { store.done[level.id] = true; saveStore(); }
+  if (won) { store.done[level.id] = sigOf(level.id); saveStore(); }
   $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
@@ -920,7 +927,7 @@ function showChapter(ch) {
         b.style.background = stamp(ch.look.motifs[n % 2]);
         b.setAttribute('aria-label', `Level ${n}, coming soon`);
       } else {
-        const done = !!store.done[l.id];
+        const done = isDone(l.id);
         b.className = (done ? 'done ' : '') + (l === level ? 'current' : '');
         b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : ''}`;
         b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : ''}`);
@@ -939,7 +946,7 @@ function showChapter(ch) {
     if (showing !== ch) return;
     fill(made);
     if (!made.length) { if (LEVEL_COUNT[ch.id]) $('chNote').textContent = 'The levels would not load. Check the connection and try again.'; return; }
-    const todo = made.find((l) => !store.done[l.id]) || made[0], done = made.filter((l) => store.done[l.id]).length;
+    const todo = made.find((l) => !isDone(l.id)) || made[0], done = made.filter((l) => isDone(l.id)).length;
     $('chNote').textContent = made.length < LEVELS_PER_CHAPTER ? `${made.length} of ${LEVELS_PER_CHAPTER} levels ready. More are on the way!`
       : done === made.length ? 'Every level finished!' : `${done} of ${made.length} finished`;
     play.disabled = false;

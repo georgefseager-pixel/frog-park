@@ -51,8 +51,10 @@ const MAX_DEPTH = 14;
 // (js/chapters.js), which come in one at a time.
 //   slots    slots the player gets; the designed solution needs every one
 //   stall    how often the designer plays a box that cannot finish at once
-//   target   wanted win rate for the casual player (see casualRate): how
-//            forgiving the level is. This is what grades the first half.
+//   target   wanted win rate for the best of three simple ways to play (see
+//            simpleRates): how forgiving the level is. This is what grades
+//            the first half. The owner found levels far too easy at 80% and
+//            good fun, won mostly first time, at 46%.
 //   plan     wanted win rate for the planner (see plannerRate). A person who
 //            thinks ahead plays like the planner, and the planner wins every
 //            level that is merely unforgiving. So past d = 0.6 a level must
@@ -74,8 +76,10 @@ const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 
 export function specFor(chapter, ci, k, size) {
   const t = k / (LEVELS_PER_CHAPTER - 1), d = (ci / (CHAPTERS.length - 1)) * 0.8 + t * 0.2;
   const spec = {
-    d, slots: d < 0.35 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: 0.5 + 0.25 * d,
-    target: Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(0.3, 1 - 1.6 * (d - 0.6)),
+    d, slots: d < 0.15 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: d < 0.6 ? 0.62 + 0.05 * d : 0.5 + 0.25 * d,
+    // The player is at home in this kind of game, so even the first chapter
+    // has to be thought about: no simple way of playing wins it reliably.
+    target: d < 0.6 ? 0.6 - 0.8 * d : Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(0.3, 1 - 1.6 * (d - 0.6)),
     hi: round5(50 + ((size - 24) / 16) * 40),
     links: 0, mystery: 0, timer: 0, lock: 0, nap: 0, closed: 0, wall: 0, rainbow: 0,
   };
@@ -161,10 +165,23 @@ function greedyMove(s, moves, rng) {
 
 export const randomRate = (level, games, rng) => playouts(level, games, rng, anyMove);
 export const carefulRate = (level, games, rng) => playouts(level, games, rng, greedyMove);
-// The difficulty score: a casual player, careful seven moves in ten and
-// careless the rest. Levels this bot wins often are easy for a person.
+// A casual player: careful seven moves in ten and careless the rest.
 export const casualRate = (level, games, rng) =>
   playouts(level, games, rng, (s, moves) => (rng() < 0.3 ? anyMove : greedyMove)(s, moves, rng));
+// How forgiving a level is: the win rate of the best of the three simple ways
+// to play. Any one alone can be fooled: a level that trips the greedy player
+// every time may still be won half the time by tapping at random, and one the
+// casual player rarely wins may fall every time to plain greed. A person does
+// at least as well as the best of them. `into` carries a running tally, so
+// more games can be added to an earlier score.
+export function simpleRates(level, games, rng, into) {
+  const t = into || { n: 0, casual: 0, greedy: 0, random: 0, ease: 0 };
+  const more = { casual: casualRate(level, games, rng), greedy: carefulRate(level, games, rng), random: randomRate(level, games, rng) };
+  for (const k of ['casual', 'greedy', 'random']) t[k] = (t[k] * t.n + more[k] * games) / (t.n + games);
+  t.n += games;
+  t.ease = Math.max(t.casual, t.greedy, t.random);
+  return t;
+}
 
 // A player who thinks ahead. Before each move it plays every choice out k
 // times, greedily from there on, and takes the one that does best (a win, or
@@ -273,7 +290,7 @@ function design(spec, base, rng) {
   let s = createState({ ...base, slots: spec.slots, columns: [[]], links: [] }, { checkCapacity: false });
   s.status = 'play';
   const lo = 10, hi = spec.hi, size = (a, b) => 5 * randInt(rng, a / 5, b / 5);
-  const order = [], counter = {};
+  const order = [], counter = {}, meals = []; // meals: what each rainbow box ate, and where in the order it came
   let wild = 0;
   const weighted = (keys, w) => {
     let pick = rng() * keys.reduce((sum, c) => sum + w[c], 0);
@@ -322,8 +339,11 @@ function design(spec, base, rng) {
             break;
           }
         }
+        if (colour === ANY) {
+          wild++;
+          meals.push({ at: order.length, ate: Object.fromEntries(Object.keys(s.left).map((c) => [c, s.left[c] - t.left[c]]).filter((e) => e[1] > 0)) });
+        }
         s = t; counter[key] = (counter[key] || 0) + 1;
-        if (colour === ANY) wild++;
         order.push({ id, c: colour, n });
         done = true;
       }
@@ -331,6 +351,27 @@ function design(spec, base, rng) {
     if (!done) return null;
   }
   if (wild < spec.rainbow) return null;
+  // A rainbow box is a bonus. The coloured boxes must be able to clear the
+  // picture without it, or a player who sends it at another moment than this
+  // design does is left with treats that nothing can eat. So whatever it ate
+  // here is also given to a coloured box: the last of that colour, which then
+  // leaves when its colour runs out, as it did before. If no box of that
+  // colour comes after the rainbow, a new one does, straight after it. (In
+  // this order it finds its colour gone and hops off; the level is replayed
+  // by the real rules afterwards, which throws out any design this spoils.)
+  const owed = {};
+  for (const meal of meals) for (const c of Object.keys(meal.ate)) owed[c] = { n: (owed[c] ? owed[c].n : 0) + meal.ate[c], after: meal.at };
+  const extra = [];
+  for (const c of Object.keys(owed)) {
+    let last = -1;
+    order.forEach((b, i) => { if (b.c === c) last = i; });
+    if (last > owed[c].after) { order[last].n += owed[c].n; continue; }
+    const key = c.toLowerCase();
+    counter[key] = (counter[key] || 0) + 1;
+    extra.push({ after: owed[c].after, box: { id: key + counter[key], c, n: owed[c].n } });
+  }
+  extra.sort((a, b) => b.after - a.after);
+  for (const e of extra) order.splice(e.after + 1, 0, e.box);
   return order;
 }
 
@@ -452,8 +493,8 @@ export function best(spec, id, art, seed, effort) {
     const c = candidate({ ...spec, stall }, id, art, rng);
     if (!c) continue;
     if (c.minSlots < spec.slots) { spare = spare || c; continue; } // the solution should need every slot
-    c.games = effort.games;
-    c.rate = casualRate(c.level, effort.games, rng);
+    c.tally = simpleRates(c.level, effort.games, rng);
+    c.rate = c.tally.ease;
     pool.push(c);
   }
   if (!pool.length) return spare ? Object.assign(spare, { rng }) : null;
@@ -463,29 +504,32 @@ export function best(spec, id, art, seed, effort) {
     // target is partly just lucky. Play the nearest few many more times, then choose.
     const miss = (c) => Math.abs(c.rate - spec.target);
     const finalists = pool.sort((a, b) => miss(a) - miss(b)).slice(0, effort.finalists);
-    for (const c of finalists) {
-      c.rate = (c.rate * c.games + casualRate(c.level, effort.more, rng) * effort.more) / (c.games + effort.more);
-      c.games += effort.more;
-    }
+    for (const c of finalists) c.rate = simpleRates(c.level, effort.more, rng, c.tally).ease;
     top = finalists.sort((a, b) => miss(a) - miss(b))[0];
   } else {
-    // The level has to trouble the planner. Forgiving designs never do, so
-    // only those as unforgiving as the target asks are worth its time (by
-    // here the target is low, and soon nothing). As above: a rough score for
-    // each, then many more games for the nearest few.
+    // The level has to trouble the planner, but only as much as asked: among
+    // designs that no simple player wins, some the planner always wins and
+    // some it never does, and the simple scores cannot tell which. So the
+    // planner plays a few games of every design that is unforgiving enough,
+    // and then, as above, many more of the nearest few. If none of those
+    // comes close, the next few get the same.
     const unkind = (c) => Math.abs(c.rate - spec.target);
     const hard = pool.sort((a, b) => unkind(a) - unkind(b)).slice(0, effort.hard);
     for (const c of hard) c.plan = plannerRate(c.level, effort.planGames, 1, rng);
-    const miss = (c) => Math.abs(c.plan - spec.plan);
-    const finalists = hard.sort((a, b) => miss(a) - miss(b) || unkind(a) - unkind(b)).slice(0, effort.planFinalists);
-    for (const c of finalists) {
-      c.plan = (c.plan * effort.planGames + plannerRate(c.level, effort.planMore, 1, rng) * effort.planMore) / (effort.planGames + effort.planMore);
-      // One the quick planner never wins must still fall to a more careful
-      // one. If it does not, winning it is closer to luck than to skill: out.
-      if (c.plan === 0) c.plan = plannerRate(c.level, 6, 3, rng) > 0 ? 0.02 : -1;
+    const miss = (c) => Math.abs(c.plan - spec.plan) + unkind(c);
+    hard.sort((a, b) => miss(a) - miss(b));
+    const fair = [];
+    for (let at = 0; at < Math.min(hard.length, effort.planFinalists * 3) && !(fair.length && miss(fair[0]) <= 0.15); at += effort.planFinalists) {
+      for (const c of hard.slice(at, at + effort.planFinalists)) {
+        c.plan = (c.plan * effort.planGames + plannerRate(c.level, effort.planMore, 1, rng) * effort.planMore) / (effort.planGames + effort.planMore);
+        // One the quick planner never wins must still fall to a more careful
+        // one. If it does not, winning it is closer to luck than to skill: out.
+        if (c.plan === 0 && !(plannerRate(c.level, 6, 3, rng) > 0)) continue;
+        fair.push(c);
+      }
+      fair.sort((a, b) => miss(a) - miss(b));
     }
-    top = finalists.filter((c) => c.plan >= 0).sort((a, b) => miss(a) - miss(b) || unkind(a) - unkind(b))[0]
-      || hard.filter((c) => !finalists.includes(c) && c.plan > 0)[0] || null;
+    top = fair[0] || null;
   }
   if (top) top.rng = rng;
   return top;
@@ -512,8 +556,8 @@ async function readLevels(id) {
 
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
-  const effort = opts.quick ? { tries: 200, made: 8, games: 40, finalists: 2, more: 100, hard: 3, planGames: 4, planFinalists: 1, planMore: 4 }
-    : { tries: 900, made: 48, games: 100, finalists: 6, more: 500, hard: 14, planGames: 8, planFinalists: 4, planMore: 24 };
+  const effort = opts.quick ? { tries: 200, made: 8, games: 30, finalists: 2, more: 60, hard: 3, planGames: 4, planFinalists: 1, planMore: 4 }
+    : { tries: 900, made: 48, games: 60, finalists: 6, more: 300, hard: 30, planGames: 6, planFinalists: 4, planMore: 24 };
   const old = await readLevels(chapter.id);
   const oldSolutions = existsSync(solutionPath(chapter.id)) ? JSON.parse(readFileSync(solutionPath(chapter.id))) : {};
   const levels = [], solutions = {};
@@ -532,20 +576,20 @@ async function generateChapter(chapter, opts) {
     if (!made) throw new Error(`Level ${id} (${art[k].name}): no valid candidate`);
     step--;
     const rng = made.rng, level = made.level;
-    const casual = casualRate(level, opts.quick ? 200 : 600, rng), random = randomRate(level, opts.quick ? 200 : 600, rng);
+    const simple = simpleRates(level, opts.quick ? 150 : 400, rng), two = (x) => Math.round(x * 100) / 100;
     const plan = made.plan === undefined ? null : plannerRate(level, opts.quick ? 6 : 30, 1, rng);
     level.chapter = chapter.id; level.n = k + 1;
-    level.meta = { d: Math.round(spec.d * 100) / 100, casual: Math.round(casual * 100) / 100, random: Math.round(random * 1000) / 1000, boxes: made.order.length, minSlots: made.minSlots };
-    if (plan !== null) level.meta.plan = Math.round(plan * 100) / 100;
+    level.meta = { d: two(spec.d), ease: two(simple.ease), casual: two(simple.casual), greedy: two(simple.greedy), random: two(simple.random), boxes: made.order.length, minSlots: made.minSlots };
+    if (plan !== null) level.meta.plan = two(plan);
     levels.push(level);
     solutions[id] = made.order;
-    const all = level.columns.flat(), gates = (k2) => all.filter((b) => b.g && b.g.k === k2).length;
+    const all = level.columns.flat(), gates = (k2) => all.filter((b) => b.g && b.g.k === k2).length, pct = (x) => (x * 100).toFixed(0).padStart(3);
     const extras = [['links', level.links.length], ['mystery', all.filter((b) => b.q).length], ['timer', gates('timer')], ['lock', gates('lock')], ['nap', gates('nap')],
       ['closed', (level.closed || []).length], ['wall', (level.walls || []).length], ['rainbow', all.filter((b) => b.c === ANY).length]]
       .filter((e) => e[1]).map((e) => `${e[0]} ${e[1]}`).join(', ');
     console.log(`${id.padEnd(13)} ${art[k].name.padEnd(20).slice(0, 20)} d ${spec.d.toFixed(2)}  ${String(made.order.length).padStart(2)} boxes in ${level.columns.length}  ` +
-      `slots ${level.slots} (min ${made.minSlots})  casual ${(casual * 100).toFixed(0).padStart(3)}% (want ${Math.round(spec.target * 100)}%)  ` +
-      `${plan === null ? 'planner  -  ' : `planner ${(plan * 100).toFixed(0).padStart(3)}% (want ${Math.round(spec.plan * 100)}%)`}  random ${(random * 100).toFixed(1)}%` +
+      `slots ${level.slots} (min ${made.minSlots})  simple ${pct(simple.ease)}% (want ${Math.round(spec.target * 100)}%)  ` +
+      `${plan === null ? 'planner  -  ' : `planner ${pct(plan)}% (want ${Math.round(spec.plan * 100)}%)`}  casual ${pct(simple.casual)}% greedy ${pct(simple.greedy)}% random ${pct(simple.random)}%` +
       `${extras ? '  ' + extras : ''}${step ? `  [relaxed ${step}]` : ''}`);
   }
   mkdirSync(dirname(levelPath(chapter.id)), { recursive: true });
@@ -559,18 +603,27 @@ async function generateChapter(chapter, opts) {
 // a stamp that changes whenever any level does (a half-played level saved on
 // the phone is dropped when it no longer matches).
 function writeIndex() {
+  const djb = (text, h = 5381) => { for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0; return h; };
   let hash = 5381;
-  const counts = {};
+  const counts = {}, sigs = {};
   for (const chapter of CHAPTERS) {
     if (!existsSync(levelPath(chapter.id))) continue;
     const body = readFileSync(levelPath(chapter.id), 'utf8');
-    for (let i = 0; i < body.length; i++) hash = ((hash * 33) ^ body.charCodeAt(i)) >>> 0;
-    counts[chapter.id] = (body.match(/^ {2}\{"id"/gm) || []).length;
+    hash = djb(body, hash);
+    // A stamp for each level, of what the player meets (not the notes on how
+    // hard it is). The game keeps it with the tick for a finished level, so
+    // the tick lasts exactly as long as the level stays the same.
+    sigs[chapter.id] = body.split('\n').filter((line) => line.startsWith('  {"id"')).map((line) => {
+      const { meta, ...played } = JSON.parse(line.replace(/,$/, ''));
+      return djb(JSON.stringify(played)).toString(36);
+    });
+    counts[chapter.id] = sigs[chapter.id].length;
   }
   writeFileSync(join(here, '../js/levels/index.js'),
     `// Generated by tools/generate.mjs. Do not edit by hand.\n` +
     `export const LEVELS_VERSION = "${hash.toString(36)}";\n` +
-    `export const LEVEL_COUNT = ${JSON.stringify(counts)};\n`);
+    `export const LEVEL_COUNT = ${JSON.stringify(counts)};\n` +
+    `export const LEVEL_SIGS = ${JSON.stringify(sigs)};\n`);
 }
 
 async function main() {
@@ -578,6 +631,7 @@ async function main() {
   const opts = { quick: flags.includes('--quick'), levels: null };
   const range = flags.find((f) => f.startsWith('--levels='));
   if (range) { const [a, b] = range.split('=')[1].split('-').map(Number); opts.levels = [a, b || a]; }
+  if (flags.includes('--index')) return writeIndex(); // only rebuild js/levels/index.js from the level files
   const hasArt = (c) => existsSync(join(here, `art/${c.id}.mjs`));
   const chapters = (names.length ? names.map((n) => CHAPTERS.find((c) => c.id === n) || (() => { throw new Error(`No chapter called ${n}`); })()) : CHAPTERS).filter(hasArt);
   if (flags.includes('--child') || chapters.length === 1) {
