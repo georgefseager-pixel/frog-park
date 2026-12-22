@@ -75,29 +75,50 @@ header button { flex: 1 1 0; }
   text-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), 0 -1.5px var(--ink), 0 2px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1.5px var(--ink), 1px 1.5px var(--ink); }
 .box small { position: absolute; right: -6px; top: -8px; font-size: 11px; color: var(--ink); background: #fff; border-radius: 9px 9px 9px 2px; padding: 1px 5px;
   box-shadow: 0 2px 0 rgba(74, 59, 99, .25); animation: bob 1.8s ease-in-out infinite; }
-.slot .box { width: 100%; height: 100%; animation: pop .22s; }
+.slot .box { width: 100%; height: 100%; }
+.slot .box.arrive { animation: pop .22s; }
 .box.eat { animation: none; } /* stays still so the tongue stays in its mouth */
-.col .box { width: 52px; height: 50px; flex: 0 0 auto; filter: saturate(.7) brightness(1.06); }
+.col .box { width: 52px; height: 50px; flex: 0 0 auto; }
+/* frogs further back are paler. The fading is on the frog and its number, not the whole box, so a link badge keeps its full colour. */
+.col .box > .spr { filter: saturate(.7) brightness(1.06) drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.col .box > .frog, .col .box > .num { filter: saturate(.7) brightness(1.06); }
+.col .box.far > .spr { filter: saturate(.45) brightness(1.14) drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.col .box.far > .frog, .col .box.far > .num { filter: saturate(.45) brightness(1.14); }
+.col .box.front.ok > .spr { filter: drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.col .box.front.ok > .frog, .col .box.front.ok > .num { filter: none; }
 .col .box .num { font-size: 15px; }
-.col .box.far { width: 42px; height: 40px; filter: saturate(.45) brightness(1.14); }
+.col .box.far { width: 42px; height: 40px; }
 .col .box.far .num { font-size: 12px; }
 .col .box.front { width: 70px; height: 67px; }
 .col .box.front .num { font-size: 20px; }
 .col .box.front.ok { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff); animation: bob 1.6s ease-in-out infinite; }
 .col:nth-child(2n) .box.front.ok { animation-delay: -.5s; }
 .col:nth-child(3n) .box.front.ok { animation-delay: -1s; }
-.box.linked::after { content: attr(data-pair); position: absolute; left: -3px; top: 30%; width: 17px; height: 17px; border-radius: 50%;
-  background: #ff8fc0; color: #fff; font-size: 10px; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
-.more { text-align: center; color: #3f7fa0; font-size: 14px; }
+/* a linked frog's badge: its pair's colour and shape, on the side facing its partner */
+.tie { position: absolute; z-index: 1; left: -8px; top: 40%; width: 24px; height: 24px; border-radius: 50%; background: var(--tie); display: grid; place-items: center;
+  box-shadow: 0 0 0 2.5px #fff, 0 3px 0 2px rgba(74, 59, 99, .22); }
+.tie svg { display: block; width: 68%; height: 68%; fill: #fff; }
+.tieR > .tie { left: auto; right: -8px; }
+.col .box:not(.front) > .tie { width: 20px; height: 20px; left: -7px; }
+.col .box.tieR:not(.front) > .tie { left: auto; right: -7px; }
+.col .box.far > .tie { width: 17px; height: 17px; }
+.slot .tie { width: 19px; height: 19px; left: -6px; top: 48%; }
+.slot .tieR > .tie { left: auto; right: -6px; }
+.more .tie { position: static; flex: none; width: 17px; height: 17px; box-shadow: 0 0 0 2px #fff; }
+.more { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 19px; color: #3f7fa0; font-size: 14px; }
 .shake { animation: shake .25s; }
 @keyframes shake { 25% { transform: translateX(-6px) rotate(-4deg); } 75% { transform: translateX(6px) rotate(4deg); } }
 @keyframes pop { 0% { transform: scale(.5) translateY(14px); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes bob { 50% { transform: translateY(-3px); } }
 @keyframes gulp { 50% { transform: scale(1.05, .95); } }
 
-#links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#links, #linksTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#linksTop { z-index: 2; }
+.rope { fill: none; stroke-width: 6; stroke-linecap: round; }
+.rope.case { stroke: #fff; stroke-width: 11; }
+.rope.waiting { stroke-dasharray: 1 10; } /* dotted: leads to a frog that is not on show yet */
 #fx { z-index: 4; position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.px { position: absolute; border-radius: 30%; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2); }
+.px { position: absolute; left: 0; top: 0; border-radius: 30%; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2); will-change: transform, opacity; }
 /* Starts inside the frog's open mouth: one shape, a thin tongue that fades out of the dark of the mouth,
    narrows slightly and swells into a soft nub at the tip. */
 .tongue { position: absolute; width: 0; height: 8px; margin-top: -4px; transform-origin: 0 50%; }
@@ -107,7 +128,6 @@ header button { flex: 1 1 0; }
   clip-path: polygon(0 19%, calc(100% - 11px) 30%, calc(100% - 8px) 14%, calc(100% - 5.5px) 3%, calc(100% - 3.5px) 3%, calc(100% - 1.2px) 20%, 100% 50%,
     calc(100% - 1.2px) 80%, calc(100% - 3.5px) 97%, calc(100% - 5.5px) 97%, calc(100% - 8px) 86%, calc(100% - 11px) 70%, 0 81%); }
 .tongue[hidden] { display: none; }
-.catch { position: absolute; right: 0; top: 50%; width: 0; height: 0; }
 .hopper { position: absolute; }
 .splash { position: absolute; width: 20px; height: 10px; margin: -5px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; animation: splash .45s ease-out forwards; }
 @keyframes splash { to { transform: scale(4.5); opacity: 0; } }
