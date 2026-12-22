@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16181d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pixel Clear (mechanics prototype)</title>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="btnLevels">Levels</button>
+    <button id="btnReach" aria-pressed="false">Reach</button>
+    <button id="btnSpeed">1x</button>
+    <button id="btnRestart">Restart</button>
+  </header>
+  <div id="info"></div>
+  <div id="picWrap"><canvas id="pic"></canvas></div>
+  <div id="slots"></div>
+  <div id="cols"></div>
+  <svg id="links"></svg>
+  <div id="fx"></div>
+
+  <div id="endCard" class="sheet" hidden>
+    <div class="card">
+      <h2 id="endTitle"></h2>
+      <p id="endText"></p>
+      <div class="row">
+        <button id="endRetry">Play again</button>
+        <button id="endNext" class="primary">Next level</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="levelCard" class="sheet" hidden>
+    <div class="card">
+      <h2>Levels</h2>
+      <div id="levelList"></div>
+      <div class="row"><button id="levelClose">Close</button></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/ui.js?v=1"></script>
+</body>
+</html>
