@@ -133,7 +133,9 @@ function frame(t) {
       fly(ev, k);
     }
   });
-  if (changed) render();
+  // Only the picture and the row change during a replay. The columns are left
+  // alone, so a finger that is down on one is never pulled out from under.
+  if (changed) { drawPicture(); drawSlots(); drawLinks(); }
   if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
@@ -223,10 +225,9 @@ function drawSlots() {
 
 function drawColumns() {
   el.cols.textContent = '';
-  state.columns.forEach((ids, ci) => {
+  state.columns.forEach((ids, ci) => { // ci: column index, matched by position in the tap handler
     const col = document.createElement('div');
     col.className = 'col';
-    col.addEventListener('click', () => onTap(ci));
     ids.slice(0, VISIBLE).forEach((id, n) => {
       const node = boxNode(state.boxes[id], state.boxes[id].n);
       if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.style.background = ''; node.textContent = '?'; }
@@ -289,6 +290,11 @@ function showLevels() {
   $('levelCard').hidden = false;
 }
 
+// Taps act the moment the finger lands, not on release.
+el.cols.addEventListener('pointerdown', (e) => {
+  const col = e.target.closest('.col');
+  if (col) onTap([...el.cols.children].indexOf(col));
+});
 $('btnLevels').addEventListener('click', showLevels);
 $('levelClose').addEventListener('click', () => { $('levelCard').hidden = true; });
 $('btnRestart').addEventListener('click', () => startLevel(idx));
