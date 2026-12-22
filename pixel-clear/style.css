@@ -34,7 +34,8 @@ header button { flex: 1 1 0; }
 .slot .box { width: 100%; height: 100%; }
 #links { z-index: 1; }
 .box.linked::after { z-index: 2; }
-.col .box { height: var(--qh, 34px); flex: 0 0 auto; opacity: .72; font-size: var(--qf, 15px); }
+.more { text-align: center; color: #7d8598; font-size: 13px; font-weight: 600; padding-top: 2px; }
+.col .box { height: 38px; flex: 0 0 auto; opacity: .72; font-size: 17px; }
 .col .box.front { height: 48px; opacity: .72; font-size: 22px; }
 .col .box.front.ok, .col .box.front.ok.dark { opacity: 1; box-shadow: 0 0 0 2px #16181d, 0 0 0 4px #e8eaee; }
 .box.linked::after { content: attr(data-pair); position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%;

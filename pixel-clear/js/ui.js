@@ -6,6 +6,7 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 
 const KEY = 'pixel-clear:v1';
 const SPEEDS = [1, 2, 4];
+const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
 const TAKE_MS = 30, FREE_MS = 140, END_MS = 250;
 const PIC_BG = '104,112,138'; // mid tone, so both the darkest and the lightest pixels show
 const $ = (id) => document.getElementById(id);
@@ -206,22 +207,23 @@ function drawSlots() {
 }
 
 function drawColumns() {
-  const depth = Math.max(2, ...level.columns.map((c) => c.length));
-  const room = el.cols.clientHeight - 10 - 48 - 4 * (depth - 1);
-  const qh = Math.max(12, Math.min(40, Math.floor(room / (depth - 1))));
-  el.cols.style.setProperty('--qh', qh + 'px');
-  el.cols.style.setProperty('--qf', Math.max(10, Math.min(17, qh - 3)) + 'px');
   el.cols.textContent = '';
   state.columns.forEach((ids, ci) => {
     const col = document.createElement('div');
     col.className = 'col';
     col.addEventListener('click', () => onTap(ci));
-    ids.forEach((id, n) => {
+    ids.slice(0, VISIBLE).forEach((id, n) => {
       const node = boxNode(state.boxes[id], state.boxes[id].n);
       if (n === 0) node.classList.add('front');
       if (n === 0 && !whyNot(state, ci)) node.classList.add('ok');
       col.append(node);
     });
+    if (ids.length > VISIBLE) {
+      const more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = '+' + (ids.length - VISIBLE);
+      col.append(more);
+    }
     el.cols.append(col);
   });
 }

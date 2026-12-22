@@ -2,6 +2,7 @@
 
 A phone puzzle with no theme yet: tap the front box of a column to move it into a slot, and it
 takes matching pixels it can reach until its number runs out. Clear the picture to win.
+Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
 - `index.html`, `style.css`, `js/ui.js`: the phone interface (portrait, tap only).
 - `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, win and lose). No graphics.
