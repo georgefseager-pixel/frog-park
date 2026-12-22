@@ -36,6 +36,15 @@ const taper = (l, a, b, c, t0, t1, col) => {
   return l;
 };
 
+// A playing card (a rectangle with the corners nipped off), w x h, turned by deg about its centre.
+const card = (l, cx, cy, w, h, deg, c) => {
+  const a = (deg * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+  return l.where((x, y) => {
+    const dx = x - cx, dy = y - cy, u = Math.abs(dx * co + dy * si), v = Math.abs(-dx * si + dy * co);
+    return u <= w / 2 && v <= h / 2 && !(u > w / 2 - 1 && v > h / 2 - 1);
+  }, c);
+};
+
 export const pictures = [
   ['top hat', () => {
     const s = scene(S, S, 'M');
