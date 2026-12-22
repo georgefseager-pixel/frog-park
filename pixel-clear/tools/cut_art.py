@@ -40,6 +40,12 @@ def frames():
     for c, b in zip(cells, boxes):
         f = c.crop(b); f = f.resize((round(f.width * scale), round(f.height * scale)), Image.LANCZOS)
         cell = Image.new('RGBA', (FW, FH)); cell.alpha_composite(f, ((FW - f.width) // 2, FH - 2 - f.height))  # stand on the bottom edge
+        if len(out) == 1:  # eating: paint out the drawn tongue, the game draws its own
+            px = cell.load()
+            for y in range(int(FH * .22), int(FH * .5)):
+                for x in range(int(FW * .38), int(FW * .62)):
+                    r, g, b, a = px[x, y]
+                    if a and r > g + 30: px[x, y] = (117, 40, 44, a)
         out.append(cell)
     return out
 
