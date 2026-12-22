@@ -1,5 +1,5 @@
 """Cuts the character sticker sheets in tools/art-src/chars into one picture per frog and mood
-(art/who/<frog>-<mood>.webp). Makes no network calls. Run: python3 pixel-clear/tools/cut_chars.py
+(art/who/<frog>-<mood>.webp), and the rank sheet into one picture per rank (art/rank/<rank>.webp). Makes no network calls. Run: python3 pixel-clear/tools/cut_chars.py
 
 Every sticker has a white border, and the sheet's background is never white, so the background is
 whatever can be reached from the edge of the sheet without crossing white."""
@@ -22,6 +22,8 @@ SHEETS = {
     'yours-zombiggle': (3, 3, ['zombiggle-neutral', 'zombiggle-happy', None, None, None, None, None, None, None]),
     # Jiggle Jaggle, the giant: Friggle's sheet was the model for him.
     'made-jiggle': (3, 1, ['jiggle-neutral', 'jiggle-happy', 'jiggle-sad']),
+    # The player as a frog at each rank (js/ranks.js), red bob and pink glasses throughout: these go to art/rank.
+    'made-ranks': (5, 2, ['tadpole', 'polliwog', 'froglet', 'hopper', 'lilyleaper', 'flycatcher', 'treefrog', 'bullfrog', 'guardian', 'frogprincess'], '..', 'rank'),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
@@ -50,7 +52,9 @@ def stickers(im):
     return out
 
 def cut(sheet):
-    cols, rows, names = SHEETS[sheet]
+    cols, rows, names, *where = SHEETS[sheet]
+    out = os.path.join(OUT, *where)  # art/who, or a folder beside it
+    os.makedirs(out, exist_ok=True)
     path = os.path.join(SRC, sheet + '.webp')
     if not os.path.exists(path): return print('missing', sheet)
     im = Image.open(path).convert('RGBA')
@@ -78,7 +82,7 @@ def cut(sheet):
         s = s.resize((max(1, round(s.width * k)), max(1, round(s.height * k))), Image.LANCZOS)
         tile = Image.new('RGBA', (SIZE, SIZE))
         tile.alpha_composite(s, ((SIZE - s.width) // 2, (SIZE - s.height) // 2))
-        tile.save(os.path.join(OUT, name + '.webp'), quality=90, method=6)
+        tile.save(os.path.join(out, name + '.webp'), quality=90, method=6)
         print(' ', name, s.size, len(keep), 'pieces')
 
 if __name__ == '__main__':

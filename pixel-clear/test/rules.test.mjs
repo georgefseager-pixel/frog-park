@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots } from '../js/rules.js';
 import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
+import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
 import { replay } from '../tools/generate.mjs';
 
 // Every shipped level, chapter by chapter in menu order. A chapter whose
@@ -448,4 +449,26 @@ test('every frog has several things to say at each moment', () => {
   }
   const tiggle = CHAPTERS.find((ch) => ch.id === 'tiggle');
   for (const when of ['win', 'lose']) assert.ok(tiggle[when].some((line) => /big brother/i.test(line)), `Tiggle talks about his big brother when you ${when}`);
+});
+
+test('ranks: every difficulty has a gate, and each gate can be reached from what is open below it', () => {
+  assert.equal(RANKS[0].xp, 0);
+  for (let i = 1; i < RANKS.length; i++) assert.ok(RANKS[i].xp > RANKS[i - 1].xp, `${RANKS[i].name} must need more than ${RANKS[i - 1].name}`);
+  assert.equal(new Set(RANKS.map((r) => r.id)).size, RANKS.length);
+  const worth = (stars) => CHAPTERS.filter((ch) => ch.stars === stars).length * 30 * XP_FOR[stars];
+  let open = 0, total = 0;
+  for (const stars of [...new Set(CHAPTERS.map((ch) => ch.stars))].sort()) {
+    const gate = RANKS[gateFor(stars)];
+    assert.equal(gate.opens, stars, `no rank opens the ${stars}-star chapters`);
+    assert.ok(XP_FOR[stars] > 0, `${stars}-star levels must be worth something`);
+    // a gate may ask for most of what came before, never for all of it
+    assert.ok(gate.xp <= open * 0.8, `${gate.name} needs ${gate.xp} XP but only ${open} can be earned before it`);
+    open += worth(stars); total += worth(stars);
+  }
+  assert.equal(rankAt(0), 0);
+  assert.equal(rankAt(RANKS[1].xp - 1), 0);
+  assert.equal(rankAt(RANKS[1].xp), 1);
+  // finishing everything reaches the last rank with room to spare, and still stops short of the mystery rank above it
+  assert.equal(rankAt(total), RANKS.length - 1);
+  assert.ok(total < BEYOND && RANKS[RANKS.length - 1].xp < total);
 });
