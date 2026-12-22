@@ -698,9 +698,11 @@ document.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 // Taps act the moment the finger lands, not on release.
+// Only the frog at the front of a column answers a tap. The frogs waiting
+// behind it do nothing, so a stray finger cannot send the wrong one.
 el.cols.addEventListener('pointerdown', (e) => {
-  const col = e.target.closest('.col');
-  if (col) onTap([...el.cols.children].indexOf(col));
+  const front = e.target.closest('.box.front');
+  if (front) onTap([...el.cols.children].indexOf(front.parentNode));
 });
 $('btnLevels').addEventListener('click', () => showChapter(chapter));
 $('chFrogs').addEventListener('click', showMenu);
