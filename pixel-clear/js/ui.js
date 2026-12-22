@@ -145,11 +145,12 @@ function sigOf(id) {
   const i = id.lastIndexOf('-');
   return (LEVEL_SIGS[id.slice(0, i)] || [])[+id.slice(i + 1) - 1] || null;
 }
-const isDone = (id) => !!store.done[id] && store.done[id] === sigOf(id);
+// (Debug's "Beat all levels" makes every level count as finished without touching what was really won.)
+const isDone = (id) => (store.debug.beaten ? !!sigOf(id) : !!store.done[id] && store.done[id] === sigOf(id));
 function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
-  s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, xp: 0, paid: {}, ...(s && typeof s === 'object' ? s : {}) };
+  s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, xp: 0, paid: {}, debug: {}, ...(s && typeof s === 'object' ? s : {}) };
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
   for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
   delete s.era;
@@ -169,14 +170,17 @@ function earn(id, s = store) {
 }
 // Within a chapter the levels open one at a time: the first, any level already
 // finished, and the one after each finished level.
-const levelOpen = (list, l) => l.n === 1 || isDone(l.id) || list.some((m) => m.n === l.n - 1 && isDone(m.id));
+const levelOpen = (list, l) => store.debug.unlock || l.n === 1 || isDone(l.id) || list.some((m) => m.n === l.n - 1 && isDone(m.id));
 // A chapter stays shut until the rank that opens its difficulty is reached.
-const locked = (ch) => rankAt(store.xp) < gateFor(ch.stars);
+const locked = (ch) => !store.debug.unlock && rankAt(xpNow()) < gateFor(ch.stars);
+// The experience that counts: what has been earned, or with Debug's "Beat all levels" all there is.
+const ALL_XP = CHAPTERS.reduce((sum, ch) => sum + (LEVEL_COUNT[ch.id] || 0) * XP_FOR[ch.stars], 0);
+const xpNow = () => (store.debug.beaten ? ALL_XP : store.xp);
 const rankPic = (r) => `art/rank/${r.id}.webp`;
 // Where the experience bar stands: this rank, the next (a mystery above the last), and how full the bar is.
 function standing() {
-  const at = rankAt(store.xp), rank = RANKS[at], next = RANKS[at + 1] || { name: '???', xp: BEYOND };
-  return { at, rank, next, part: Math.max(0, Math.min(1, (store.xp - rank.xp) / (next.xp - rank.xp))) };
+  const xp = xpNow(), at = rankAt(xp), rank = RANKS[at], next = RANKS[at + 1] || { name: '???', xp: BEYOND };
+  return { at, rank, next, part: Math.max(0, Math.min(1, (xp - rank.xp) / (next.xp - rank.xp))) };
 }
 function saveStore() {
   if (level) { store.levelId = level.id; store.state = state; }
@@ -195,7 +199,7 @@ function loadLevels(ch) {
   }
   return fetched[ch.id];
 }
-const doneIn = (ch) => Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length;
+const doneIn = (ch) => (store.debug.beaten ? LEVEL_COUNT[ch.id] || 0 : Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length);
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
@@ -892,9 +896,9 @@ function showEnd() {
   endShown = true;
   hush();
   const won = state.status === 'won', fresh = won && !isDone(level.id);
-  const rankBefore = rankAt(store.xp), gained = won ? earn(level.id) : 0;
+  const rankBefore = rankAt(xpNow()), gained = won ? earn(level.id) : 0;
   if (won) { store.done[level.id] = sigOf(level.id); saveStore(); }
-  if (rankAt(store.xp) > rankBefore) showRankUp(rankBefore); // over whichever card comes next, until it is tapped away
+  if (rankAt(xpNow()) > rankBefore) showRankUp(rankBefore); // over whichever card comes next, until it is tapped away
   if (fresh && fullyDone(chapter)) return showParty(chapter, levels); // the last level of the chapter: a proper send-off
   const next = nextInChapter(), now = standing();
   $('endXp').hidden = !gained;
@@ -949,7 +953,7 @@ function showMenu() {
     const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
     if (!set.length) continue;
     const gate = RANKS[gateFor(stars)];
-    bar('g' + stars, `<span>${GRADES[stars]}</span>${rankAt(store.xp) < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
+    bar('g' + stars, `<span>${GRADES[stars]}</span>${!store.debug.unlock && rankAt(xpNow()) < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
@@ -970,7 +974,7 @@ function drawProfile() {
   $('profPic').src = rankPic(rank);
   $('profName').textContent = `${PLAYER} the ${rank.name}`;
   $('profFill').style.width = part * 100 + '%';
-  $('profNote').textContent = `${store.xp.toLocaleString('en')} / ${next.xp.toLocaleString('en')} XP to ${next.name === '???' ? 'the next rank' : next.name}`;
+  $('profNote').textContent = `${xpNow().toLocaleString('en')} / ${next.xp.toLocaleString('en')} XP to ${next.name === '???' ? 'the next rank' : next.name}`;
 }
 
 // Every rank, what it takes and what it opens. Ranks still to come are
@@ -1142,7 +1146,7 @@ function showChapter(ch) {
 // no long-press magnifier or menu. Buttons still get their normal taps, and
 // the cards can still scroll.
 for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
-  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener(type, (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }, { passive: false }); // the one text box (Debug's password) works as usual
 }
 document.addEventListener('touchstart', (e) => {
   if (e.touches.length > 1 || !e.target.closest('button, .card, .panel')) e.preventDefault();
@@ -1162,6 +1166,40 @@ $('btnLevels').addEventListener('click', () => showChapter(chapter));
 $('chFrogs').addEventListener('click', showMenu);
 $('partyMenu').addEventListener('click', showMenu);
 $('profile').addEventListener('click', showRanks);
+
+// Debug, at the very bottom of the menu, behind a password. Its switches lie
+// on top of the real progress and never change it, so "Undo changes" puts
+// everything back exactly as it was: what has really been won, and no more.
+const DEBUG_WORD = 'scrumbly';
+function drawDebug() {
+  $('debugUnlock').setAttribute('aria-pressed', !!store.debug.unlock);
+  $('debugBeat').setAttribute('aria-pressed', !!store.debug.beaten);
+  $('debugUndo').disabled = !store.debug.unlock && !store.debug.beaten;
+  $('debugNote').textContent = store.debug.beaten ? 'Every level counts as beaten.' : store.debug.unlock ? 'Every frog and level is open.' : 'Nothing is switched on.';
+}
+function setDebug(change) {
+  store.debug = { ...store.debug, ...change };
+  saveStore(); drawDebug(); showMenu();
+}
+$('btnDebug').addEventListener('click', () => {
+  $('debugForm').hidden = false; $('debugTools').hidden = true; $('debugWrong').hidden = true;
+  $('debugWord').value = '';
+  $('debugCard').hidden = false;
+  $('debugWord').focus();
+});
+$('debugForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ok = $('debugWord').value.trim().toLowerCase() === DEBUG_WORD;
+  $('debugWrong').hidden = ok;
+  if (!ok) return $('debugWord').select();
+  $('debugWord').blur();
+  $('debugForm').hidden = true; $('debugTools').hidden = false;
+  drawDebug();
+});
+$('debugUnlock').addEventListener('click', () => setDebug({ unlock: true }));
+$('debugBeat').addEventListener('click', () => setDebug({ beaten: true }));
+$('debugUndo').addEventListener('click', () => setDebug({ unlock: false, beaten: false }));
+for (const id of ['debugCancel', 'debugClose']) $(id).addEventListener('click', () => { $('debugCard').hidden = true; });
 $('ranksOk').addEventListener('click', () => { $('ranksCard').hidden = true; });
 $('rankOk').addEventListener('click', () => { $('rankCard').hidden = true; });
 $('btnRestart').addEventListener('click', () => startLevel(level));

@@ -61,6 +61,7 @@
       <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
       <p id="lead" class="lead">Who shall we feed today?</p>
       <div id="frogs"></div>
+      <button id="btnDebug">Debug</button>
     </div>
   </div>
 
@@ -112,6 +113,25 @@
       <h2 id="ranksTitle"></h2>
       <div id="ranksList"></div>
       <div class="row"><button id="ranksOk" class="primary">Close</button></div>
+    </div>
+  </div>
+
+  <div id="debugCard" class="sheet" hidden>
+    <div class="card">
+      <h2>Debug</h2>
+      <form id="debugForm" autocomplete="off">
+        <p>Password, please.</p>
+        <input id="debugWord" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+        <p id="debugWrong" hidden>That is not it.</p>
+        <div class="row"><button type="button" id="debugCancel">Cancel</button><button type="submit" class="primary">Enter</button></div>
+      </form>
+      <div id="debugTools" hidden>
+        <p id="debugNote"></p>
+        <button id="debugUnlock">Unlock all levels</button>
+        <button id="debugBeat">Beat all levels</button>
+        <button id="debugUndo">Undo changes</button>
+        <div class="row"><button id="debugClose" class="primary">Close</button></div>
+      </div>
     </div>
   </div>
 
