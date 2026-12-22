@@ -9,8 +9,8 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 const KEY = 'pixel-clear:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
-const LICK = 4;                    // treats per lick
-const OUT_MS = 70, BACK_MS = 100;  // tongue out, tongue back
+const LICK = 6;                    // treats per lick
+const OUT_MS = 90, BACK_MS = 140;  // tongue out, tongue back
 const FREE_MS = 140;
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
@@ -160,6 +160,7 @@ function finishOne() {
   const done = view.slots[best];
   for (const ev of [...(done.lick ? done.lick.evs : []), ...done.q]) if (ev.t === 'take') view.grid[ev.i] = null;
   tongues[best].hidden = true;
+  hopAway(best, done.id);
   view.slots[best] = null;
   return best;
 }
@@ -220,7 +221,7 @@ function frame(t) {
       v.freeAt = t + FREE_MS / rate;
     } else if (t >= v.freeAt) {
       v.q.shift(); view.slots[k] = null; changed = true;
-      splash(k);
+      hopAway(k, v.id);
     }
   });
   // Only the picture and the row change during a replay. The columns are left
@@ -240,7 +241,7 @@ function shoot(lick, k) {
   const pad = el.slots.children[k];
   if (!pad) return;
   const to = pad.getBoundingClientRect();
-  lick.mx = to.left + to.width / 2; lick.my = to.top + to.height * 0.42; // the frog's mouth
+  lick.mx = to.left + to.width * 0.49; lick.my = to.top + to.height * 0.375; // the middle of the open mouth
   const [x, y] = tileXY(lick.evs[0].i);
   const dx = x + cell / 2 - lick.mx, dy = y + cell / 2 - lick.my, len = Math.hypot(dx, dy);
   const t = tongues[k];
@@ -248,8 +249,8 @@ function shoot(lick, k) {
   t.hidden = false;
   t.style.cssText = `left:${lick.mx}px;top:${lick.my}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
   const total = (OUT_MS + BACK_MS) / lick.rate;
-  t.animate([{ width: '0px' }, { width: len + 'px', offset: OUT_MS / (OUT_MS + BACK_MS), easing: 'ease-in' }, { width: '0px' }],
-    { duration: total, easing: 'ease-out' }).onfinish = () => { t.hidden = true; };
+  t.animate([{ width: '0px', easing: 'ease-out' }, { width: len + 'px', offset: OUT_MS / (OUT_MS + BACK_MS), easing: 'ease-in' }, { width: '0px' }],
+    { duration: total }).onfinish = () => { t.hidden = true; };
 }
 
 // The mouthful rides back to the frog's mouth.
@@ -261,19 +262,39 @@ function pull(lick) {
     dot.className = 'px';
     dot.style.cssText = `left:${x}px;top:${y}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
     el.fx.append(dot);
-    dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${lick.mx - x - cell / 2}px,${lick.my - y - cell / 2}px) scale(.4)` }],
+    dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${lick.mx - x - cell / 2}px,${lick.my - y - cell / 2}px) scale(.5)` }],
       { duration: BACK_MS / lick.rate, easing: 'ease-in' }).onfinish = () => dot.remove();
   }
 }
 
-// A full frog hops off its lily pad.
-function splash(k) {
-  const slot = el.slots.children[k];
-  if (!slot) return;
-  const r = slot.getBoundingClientRect();
+// A full frog hops off its lily pad, arcs down the screen and plops into the pond.
+function hopAway(k, id) {
+  const pad = el.slots.children[k];
+  if (!pad) return;
+  const r = pad.getBoundingClientRect(), speed = store.speed;
+  const frog = document.createElement('div');
+  frog.className = 'box held hopper';
+  frog.innerHTML = frogHTML(level.palette[state.boxes[id].c]);
+  frog.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${level.palette[state.boxes[id].c]}`;
+  el.fx.append(frog);
+  ripple(r.left + r.width / 2, r.top + r.height * 0.75);
+  // land somewhere in the open water near the bottom of the screen
+  const x = Math.max(30, Math.min(window.innerWidth - 30, r.left + r.width / 2 + (Math.random() - 0.5) * 200));
+  const y = window.innerHeight - 50 - Math.random() * 70;
+  const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+  frog.animate([
+    { transform: 'translate(0,0) scale(1.12,.82)', easing: 'ease-out' },
+    { transform: `translate(${dx * 0.45}px,${Math.min(-70, dy * 0.1 - 70)}px) scale(.95,1.08)`, offset: 0.4, easing: 'ease-in' },
+    { transform: `translate(${dx}px,${dy}px) scale(.55)`, opacity: 1, offset: 0.88 },
+    { transform: `translate(${dx}px,${dy + 14}px) scale(.5,.1)`, opacity: 0 },
+  ], { duration: 720 / speed }).onfinish = () => frog.remove();
+  setTimeout(() => ripple(x, y + 8), 620 / speed);
+}
+
+function ripple(x, y) {
   const ring = document.createElement('div');
   ring.className = 'splash';
-  ring.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.62}px`;
+  ring.style.cssText = `left:${x}px;top:${y}px`;
   el.fx.append(ring);
   ring.addEventListener('animationend', () => ring.remove());
 }
