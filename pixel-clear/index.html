@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="app">
@@ -20,7 +20,7 @@
     <button id="btnSpeed">1x</button>
     <button id="btnRestart">Restart</button>
   </header>
-  <div id="picWrap"><canvas id="pic"></canvas></div>
+  <div id="picWrap"><div id="picBox"><canvas id="pic"></canvas><div id="over"></div></div></div>
   <div id="slots"></div>
   <div id="cols"></div>
   <svg id="links"></svg>
@@ -57,11 +57,20 @@
       <img id="chFace" class="face" alt="">
       <div class="plate"><h2 id="chName"></h2><span id="chTheme"></span></div>
       <p id="chSay" class="speech"></p>
+      <div id="chExtras"></div>
       <div class="chBox">
         <div id="levelList"></div>
         <p id="chNote"></p>
         <button id="chPlay" class="primary">Play</button>
       </div>
+    </div>
+  </div>
+
+  <div id="tipCard" class="sheet" hidden>
+    <div class="card">
+      <h2 id="tipTitle">Something new!</h2>
+      <div id="tipList"></div>
+      <div class="row"><button id="tipOk" class="primary">Got it</button></div>
     </div>
   </div>
 
@@ -73,6 +82,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/ui.js?v=25"></script>
+<script type="module" src="js/ui.js?v=26"></script>
 </body>
 </html>
