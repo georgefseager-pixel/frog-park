@@ -90,13 +90,11 @@ header button { flex: 1 1 0; }
 #links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 #fx { z-index: 4; position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .px { position: absolute; border-radius: 30%; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2); }
-/* Starts inside the frog's open mouth: a thin shaft that tapers away from the mouth, with a soft sticky pad on the end. */
+/* Starts inside the frog's open mouth: a thin tongue that narrows slightly and ends in a soft rounded tip. */
 .tongue { position: absolute; width: 0; height: 5px; margin-top: -2.5px; transform-origin: 0 50%; }
-.tongue::before { content: ""; position: absolute; inset: 0; border-radius: 3px;
+.tongue::before { content: ""; position: absolute; inset: 0 -3px 0 0; border-radius: 3px;
   background: linear-gradient(#c9505e, #f58f95 28%, #fbb0b3 45%, #f58f95 62%, #c9505e);
-  clip-path: polygon(0 0, 100% 28%, 100% 72%, 0 100%); }
-.tongue::after { content: ""; position: absolute; right: -6px; top: -1.5px; width: 9px; height: 8px; border-radius: 45% 55% 55% 45% / 50%;
-  background: radial-gradient(ellipse at 45% 35%, #fcc0c2, #f58f95 55%, #d9606c); box-shadow: 0 0 0 1px #b8485a; }
+  clip-path: polygon(0 0, calc(100% - 4px) 14%, calc(100% - 1.5px) 26%, 100% 50%, calc(100% - 1.5px) 74%, calc(100% - 4px) 86%, 0 100%); }
 .tongue[hidden] { display: none; }
 .hopper { position: absolute; }
 .splash { position: absolute; width: 20px; height: 10px; margin: -5px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; animation: splash .45s ease-out forwards; }
