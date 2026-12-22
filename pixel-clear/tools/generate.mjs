@@ -149,7 +149,7 @@ function design(spec, base, rng) {
 }
 
 function candidate(spec, id, art, rng) {
-  const base = { id, name: art.name, entry: spec.entry || 'all', slots: spec.slots, palette: art.palette, picture: art.picture };
+  const base = { id, name: art.name, entry: spec.entry || 'bottom', slots: spec.slots, palette: art.palette, picture: art.picture };
   const order = design(spec, base, rng);
   if (!order) return null;
 
