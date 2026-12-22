@@ -73,19 +73,24 @@ const HOW_MANY = {
 };
 const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 2, rainbow: 2 };
 
+// The first seventeen chapters are the rungs of the ladder, Friggle at 0 and
+// Fraggle at 16. The skull chapter stands two rungs above the top. (The rungs
+// are fixed so that adding a chapter never changes the levels of the others.)
+const TOP_RUNG = 16;
 export function specFor(chapter, ci, k, size) {
-  const t = k / (LEVELS_PER_CHAPTER - 1), d = (ci / (CHAPTERS.length - 1)) * 0.8 + t * 0.2;
+  const rung = chapter.stars >= 6 ? TOP_RUNG + 2 : Math.min(ci, TOP_RUNG);
+  const t = k / (LEVELS_PER_CHAPTER - 1), d = (rung / TOP_RUNG) * 0.8 + t * 0.2;
   const spec = {
     d, slots: d < 0.15 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: d < 0.6 ? 0.62 + 0.05 * d : 0.5 + 0.25 * d,
     // The player is at home in this kind of game, so even the first chapter
     // has to be thought about: no simple way of playing wins it reliably.
-    target: d < 0.6 ? 0.6 - 0.8 * d : Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(0.3, 1 - 1.6 * (d - 0.6)),
+    target: d < 0.6 ? 0.6 - 0.8 * d : Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(0.15, 1 - 1.6 * (d - 0.6)),
     hi: round5(50 + ((size - 24) / 16) * 40),
     links: 0, mystery: 0, timer: 0, lock: 0, nap: 0, closed: 0, wall: 0, rainbow: 0,
   };
   // The gentler chapters bring their extras in slowly: level 4, 7, 10... The
   // four and five star chapters cannot wait that long, and mix more at once.
-  const [first, step, most] = chapter.stars >= 5 ? [1, 2, 4] : chapter.stars === 4 ? [2, 2, 3] : [3, 3, 3];
+  const [first, step, most] = chapter.stars >= 6 ? [1, 1, 4] : chapter.stars === 5 ? [1, 2, 4] : chapter.stars === 4 ? [2, 2, 3] : [3, 3, 3];
   const live = [];
   chapter.extras.forEach((x, p) => {
     const intro = first + step * p;

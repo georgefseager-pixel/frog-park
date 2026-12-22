@@ -427,7 +427,8 @@ test('chapters get harder down the menu', () => {
     // One and two star chapters already need thought (the player knows this
     // kind of game) but always fall to planning; five star ones do not.
     if (ch.stars <= 2) assert.ok(ease[i] > 0.25 && ease[i] < 0.6 && plan[i] === 1, `${ch.id}: the best simple player wins ${(ease[i] * 100).toFixed(0)}%`);
-    if (ch.stars === 5) assert.ok(plan[i] < 0.85, `${ch.id}: the planner wins ${(plan[i] * 100).toFixed(0)}%`);
+    if (ch.stars >= 5) assert.ok(plan[i] < 0.85, `${ch.id}: the planner wins ${(plan[i] * 100).toFixed(0)}%`);
+    if (ch.stars >= 6) assert.ok(plan[i] < 0.5, `${ch.id}: the skull chapter must be the hardest by a clear step; the planner wins ${(plan[i] * 100).toFixed(0)}%`);
   });
   // and the pictures never shrink
   const shipped = CHAPTERS.filter((ch) => SHIPPED[ch.id].length);

@@ -24,6 +24,7 @@ clearly (do not borrow a subject from another chapter's list).
 | 15 | glitter | Glitter, a rainbow tie-dye frog who can fly: over the rainbow | 38 | 9 to 13 |
 | 16 | zombiggle | Zombiggle Zombaggle, a zombie frog: the graveyard (spooky but cute, never gory) | 40 | 9 to 13 |
 | 17 | fraggle | Fraggle Friggle, a black frog with red eyes, a comically evil master of disguise: the secret lair | 40 | 9 to 13 |
+| 18 | jiggle | Jiggle Jaggle, a giant, enormously fat, jolly spring green frog: giant food and very big things | 44 | 10 to 14 |
 
 ## Subjects
 
@@ -60,3 +61,5 @@ clearly (do not borrow a subject from another chapter's list).
 **zombiggle**: tombstone, zombie hand rising from the ground, skull, ghost, bat, spider on a web, jack-o'-lantern, cauldron, witch's hat, haunted house, coffin, dripping candle, brain in a jar, eyeball, black cat, crow, full moon with bats, dead tree, crypt, crossed bones, dancing skeleton, mummy, vampire, stitched-together monster, broomstick, graveyard gate, zombie frog, apple with a worm, poison bottle, werewolf howling
 
 **fraggle** (the first three are drawn): bomb, disguise, volcano lair, ray gun, rocket, giant laser, shark tank, villain's big chair, big red button, robot henchman, world map with pins, vault door, money bag, diamond guarded by laser beams, wanted poster (a picture, no words), top-secret folder, horseshoe magnet, spy camera, submarine, helicopter, airship, dynamite with a clock, cape and mask, black frog face with red eyes, ginger moustache disguise, bubbling flask, Tesla coil, flying saucer, giant robot, castle in a lightning storm
+
+**jiggle** (drawn in two files, jiggle-a.mjs and jiggle-b.mjs, joined by jiggle.mjs). Giant food: towering burger, stack of pancakes with syrup, wobbling jelly on a plate, whole watermelon with a slice cut, cheese wheel with a wedge cut out, roast turkey on a platter, huge ice cream sundae, giant pretzel, hot dog, big bowl of spaghetti and meatballs, three-tier cake, prize pumpkin with a rosette, whole pizza, club sandwich tower, enormous doughnut tower. Very big things: whale spouting, elephant, hot air balloon, snowy mountain with a tiny hut, hippo in a river, giant tree with a tiny door, ocean liner, long-necked dinosaur, jumbo jet, giant fat frog on a tiny lily pad, skyscrapers, Ferris wheel, feast table, ringed planet, circus big top

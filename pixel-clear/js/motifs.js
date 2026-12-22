@@ -7,6 +7,8 @@ export const INK = {
 };
 
 export const MOTIFS = {
+  burger: ['.OOOOO.', 'OOOOOOO', 'GGGGGGG', 'NNNNNNN', 'YYYYYYY', 'OOOOOOO', '.OOOOO.'],
+  doughnut: ['.MMMM.', 'MMWMMM', 'MM..MM', 'MM..MM', 'MMMMWM', '.MMMM.'],
   tie: ['.RRR.', '..R..', '.RRR.', '.RRR.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'],
   teacup: ['.W.W....', '........', 'WWWWWW..', 'WBBBBWWW', 'WWWWWW.W', 'WWWWWWW.', '.WWWW...', 'WWWWWW..'],
   bow: ['MM...MM', 'MMM.MMM', 'MMMRMMM', 'MMM.MMM', 'MM...MM'],

@@ -3,18 +3,20 @@
 //
 //   id      also the name of the art files: art/who/<id>-<mood>.webp
 //   small   drawn smaller on the menu: the littlest frogs
+//   big     drawn much bigger, on a card as wide as the menu: the giant
 //   look    the frog's own menu style: background, button colour and its text colour,
 //           and two pixel motifs from motifs.js that are tiled as wallpaper
 //   moods   which pictures exist (neutral, happy, sad). A missing mood shows neutral.
 //   stars   how hard the chapter is, 1 to 5, shown under it on the menu. The
-//           chapters are listed from the gentlest to the hardest.
+//           chapters are listed from the gentlest to the hardest. 6 is harder
+//           than five stars, and is shown as a single skull.
 //   extras  the twists this chapter's levels have, in the order they come in
 //           (the first at level 4, the next at level 7, and so on):
 //           links, mystery, timer, lock, nap, closed, wall, rainbow.
 //           The level pictures are in tools/art/<id>.mjs. After changing
 //           either, run: node pixel-clear/tools/generate.mjs
-//   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage),
-//           wall (ice, cloud, fog, shield), mystery (leaf, present, disguise)
+//   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage, jelly),
+//           wall (ice, cloud, fog, shield, jelly), mystery (leaf, present, disguise, cloche)
 //   hello   said on the chapter screen
 //   win, lose          said on the end cards
 //   done               said once, when the last of the chapter's levels is finished
@@ -244,5 +246,18 @@ export const CHAPTERS = [
     tight: ['Drat! Too many frogs, not enough pads!', 'My plan! It is unravelling!', 'Careful, you fool! Er... dear friend.'],
     cheer: ['Excellent. Most evil.', 'Mwaha!', 'One step closer!'],
     done: ['You finished my ENTIRE evil plan?! Mwahaha! I... I have never been so proud. Do not tell anyone.'],
+  },
+  {
+    id: 'jiggle', name: 'Jiggle Jaggle', theme: 'The giant feast', tint: '#8fce3a', big: true,
+    stars: 6, extras: ['mystery', 'timer', 'links', 'lock', 'wall', 'nap', 'closed', 'rainbow'], skin: { timer: 'jelly', wall: 'jelly', mystery: 'cloche' },
+    look: { bg: 'linear-gradient(170deg, #ffe9a8, #ffb65c)', accent: '#e5484d', accentInk: '#fff', motifs: ['burger', 'doughnut'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Ho ho ho! Come in, come in! There is plenty for everyone!', 'There you are, my little friend! Pull up a chair. A BIG one!', 'Welcome to the feast! I saved you the biggest slice.'],
+    win: ['Ho ho ho! What a feast!', 'Magnificent! My belly is jiggling with joy!', 'Ooh, that hit the spot. Seconds, anyone?', 'You did it! Big hug! Careful, I am very squishy.', 'Ha ha! Now THAT is what I call a proper dinner!'],
+    lose: ['Oh, never mind, my friend! There is always more.', 'Ho ho! Even giants drop their sandwiches sometimes.', 'Oof. My tummy is rumbling. Shall we try again?', 'Not to worry! That one was a big one, even for me.'],
+    start: ['Tuck in, my friend!', 'Ho ho! Dinner is served!', 'Big appetite today? Good!'],
+    tight: ['Ooh, it is getting squashed in here. And not just me!', 'Careful, my friend! Not much room at the table!', 'Ho ho... oh. That is a bit tight.'],
+    cheer: ['Ho ho!', 'Delicious!', 'Jiggle jiggle!'],
+    done: ['The WHOLE giant feast! Ho ho ho! Nobody has ever finished it before. You, my friend, are the biggest of us all!'],
   },
 ];

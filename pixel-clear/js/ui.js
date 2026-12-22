@@ -93,9 +93,9 @@ const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 <ellipse class="gape" cx="32" cy="29.5" rx="7.5" ry="5.5"/>
 </svg>`;
 // A mystery frog hides until it reaches the front: under a lily leaf, or by
-// chapter in a present or behind a disguise (art/covers.png).
+// chapter in a present, behind a disguise (art/covers.png) or under a dish cover.
 const cover = (skin) => `<i class="spr cover ${skin in COVERS ? skin : 'leaf'}"></i>`;
-const COVERS = { disguise: 0, present: 1, leaf: 2 };
+const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3 }; // the cloche is a drawing of its own: art/cloche.svg
 
 // A frog behind a gate cannot hop yet. A timer (a bubble, ice, a web or a cage,
 // by chapter) counts hops made while it waits at the front; a padlock waits for
@@ -811,17 +811,20 @@ const WORDS = {
     leaf: ['Hiding frogs', 'A frog under a leaf keeps its colour a secret until it reaches the front.'],
     present: ['Presents', 'Who is inside? A wrapped frog shows its colour when it reaches the front.'],
     disguise: ['Disguises', 'A frog in disguise shows its true colour only when it reaches the front.'],
+    cloche: ['Covered dishes', 'What is for dinner? A frog under a dish cover shows its colour when it reaches the front.'],
   },
   timer: {
     bubble: ['Bubble frogs', `A frog in a bubble cannot hop. ${COUNTS} At zero the bubble pops.`],
     ice: ['Frozen frogs', `A frozen frog cannot hop. ${COUNTS} At zero it thaws.`],
     web: ['Tangled frogs', `A frog caught in a web cannot hop. ${COUNTS} At zero it is free.`],
     cage: ['Caged frogs', `A caged frog cannot hop. ${COUNTS} At zero the cage opens.`],
+    jelly: ['Jellied frogs', `A frog set in jelly cannot hop. ${COUNTS} At zero it wobbles free.`],
   },
   wall: {
     ice: ['Ice', 'Part of the picture is frozen. Nothing in the ice can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     cloud: ['Clouds', 'Part of the picture is hidden in cloud. Nothing in the cloud can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     fog: ['Fog', 'Part of the picture is lost in fog. Nothing in the fog can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+    jelly: ['Jelly', 'Part of the picture is set in jelly. Nothing in the jelly can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
     shield: ['Force field', 'Part of the picture is behind a force field. Nothing inside can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
   },
 };
@@ -877,12 +880,13 @@ function showEnd() {
   $('endCard').hidden = false;
 }
 
-// How hard a chapter is: one to five stars.
-const starsHTML = (ch) => `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
+// How hard a chapter is: one to five stars, or for the hardest of all a single skull.
+const SKULL = '<svg class="skull" viewBox="0 0 24 24" aria-hidden="true"><path class="bone" d="M12 2.200C6.600 2.200 2.800 5.900 2.800 10.700c0 2.700 1.200 4.700 3 6v3.100c0 1.100.9 2 2 2h8.400c1.100 0 2-.9 2-2v-3.100c1.800-1.300 3-3.300 3-6 0-4.800-3.800-8.500-9.200-8.500z"/><circle cx="8.300" cy="11.200" r="2.500"/><circle cx="15.700" cy="11.200" r="2.500"/><path d="M12 13.800l-1.300 2.400h2.600z"/><path class="teeth" d="M9.700 18.300v3.300M12 18.300v3.300M14.300 18.300v3.300"/></svg>';
+const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: the hardest of all">${SKULL}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
 
 // A chapter is finished when every one of its levels has its tick.
 const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
-const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish']; // what one to five stars are called
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Colossal']; // what one to five stars are called, and the skull
 
 // The main menu: a card for each frog under a bar for its difficulty, from the
 // gentlest to the hardest. Finished chapters move to their own section at the bottom.
@@ -897,14 +901,14 @@ function showMenu() {
   };
   const card = (ch, fin) => {
     const b = document.createElement('button');
-    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '');
+    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (ch.big ? ' big' : '') + (fin ? ' fin' : '');
     b.style.setProperty('--tint', ch.tint);
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}</i>`;
     b.addEventListener('click', () => showChapter(ch));
     box.append(b);
   };
-  for (let stars = 1; stars <= 5; stars++) {
+  for (let stars = 1; stars < GRADES.length; stars++) {
     const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
     if (!set.length) continue;
     bar('g' + stars, `<span>${GRADES[stars]}</span>${starsHTML({ stars })}`);
@@ -943,6 +947,7 @@ function showParty(ch, made) {
   $('partyRibbon').textContent = all ? 'Every frog is fed!' : 'Chapter complete!';
   $('partyFace').src = face(ch, 'happy');
   $('partyFace').classList.toggle('small', !!ch.small);
+  $('partyFace').classList.toggle('big', !!ch.big);
   $('partyName').textContent = ch.name;
   $('partyTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('partySay').textContent = pick(ch.done);
@@ -990,6 +995,7 @@ function showChapter(ch) {
   $('chapterCard').style.background = wallpaper(ch);
   $('chFace').src = face(ch, 'neutral');
   $('chFace').classList.toggle('small', !!ch.small);
+  $('chFace').classList.toggle('big', !!ch.big);
   $('chName').textContent = ch.name;
   $('chTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('chSay').textContent = pick(ch.hello);

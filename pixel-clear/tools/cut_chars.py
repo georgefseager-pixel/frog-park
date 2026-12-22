@@ -20,6 +20,8 @@ SHEETS = {
     # Froggle sits on Bobo, the dumpling she loves. Her own sheet (yours-froggle) was the model for it.
     'made-froggle-bobo': (3, 1, ['froggle-neutral', 'froggle-happy', 'froggle-sad']),
     'yours-zombiggle': (3, 3, ['zombiggle-neutral', 'zombiggle-happy', None, None, None, None, None, None, None]),
+    # Jiggle Jaggle, the giant: Friggle's sheet was the model for him.
+    'made-jiggle': (3, 1, ['jiggle-neutral', 'jiggle-happy', 'jiggle-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
