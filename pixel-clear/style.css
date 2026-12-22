@@ -94,7 +94,7 @@ header button { flex: 1 1 0; }
    narrows slightly and swells into a soft nub at the tip. */
 .tongue { position: absolute; width: 0; height: 8px; margin-top: -4px; transform-origin: 0 50%; }
 .tongue::before { content: ""; position: absolute; inset: 0 -4px 0 0;
-  background: linear-gradient(to right, rgba(117, 40, 44, .5) 0, rgba(117, 40, 44, 0) 8px), linear-gradient(#e27480, #f58f95 30%, #fbb0b3 46%, #f58f95 64%, #e27480);
+  background: linear-gradient(to right, rgba(117, 40, 44, .9) 0, rgba(117, 40, 44, .8) 2px, rgba(117, 40, 44, 0) 13px), linear-gradient(#e27480, #f58f95 30%, #fbb0b3 46%, #f58f95 64%, #e27480);
   clip-path: polygon(0 19%, calc(100% - 11px) 30%, calc(100% - 8px) 14%, calc(100% - 5.5px) 3%, calc(100% - 3.5px) 3%, calc(100% - 1.2px) 20%, 100% 50%,
     calc(100% - 1.2px) 80%, calc(100% - 3.5px) 97%, calc(100% - 5.5px) 97%, calc(100% - 8px) 86%, calc(100% - 11px) 70%, 0 81%); }
 .tongue[hidden] { display: none; }
