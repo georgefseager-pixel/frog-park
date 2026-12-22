@@ -409,3 +409,24 @@ header button { flex: 1 1 0; }
 #rankCard .ribbon { margin: 0 auto 10px; color: #fff; }
 #rankNote { font-size: 15px; line-height: 1.35; }
 #rankNote b { color: var(--ink); }
+
+/* the title screen: frogs popping up to say hello, behind the title */
+#splashCast { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pop { position: absolute; width: 136px; height: 136px; animation: 3.4s both; }
+.pop img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 0 rgba(40, 80, 110, .28)); }
+.pop.small img { transform: scale(.78); transform-origin: 50% 100%; }
+.pop.big img { transform: scale(1.28); transform-origin: 50% 100%; }
+.pop.bottom { bottom: -10px; margin-left: -68px; animation-name: popBottom; }
+.pop.left { left: -38px; animation-name: popLeft; }
+.pop.right { right: -38px; animation-name: popRight; }
+@keyframes popBottom { 0% { transform: translateY(118%); } 12% { transform: translateY(-10%); } 18% { transform: translateY(2%); } 24%, 78% { transform: translateY(0); }
+  84% { transform: translateY(-8%); } 100% { transform: translateY(118%); } }
+@keyframes popLeft { 0% { transform: translateX(-118%) rotate(26deg); } 12% { transform: translateX(8%) rotate(30deg); } 20%, 78% { transform: translateX(0) rotate(26deg); }
+  84% { transform: translateX(6%) rotate(24deg); } 100% { transform: translateX(-118%) rotate(26deg); } }
+@keyframes popRight { 0% { transform: translateX(118%) rotate(-26deg); } 12% { transform: translateX(-8%) rotate(-30deg); } 20%, 78% { transform: translateX(0) rotate(-26deg); }
+  84% { transform: translateX(-6%) rotate(-24deg); } 100% { transform: translateX(118%) rotate(-26deg); } }
+.pop q { position: absolute; left: 50%; bottom: 100%; margin-bottom: 4px; padding: 5px 11px 6px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; quotes: none;
+  box-shadow: 0 3px 0 rgba(74, 59, 99, .16), 0 0 0 2px rgba(74, 59, 99, .08); animation: popSay 3.4s both; }
+.pop.big q { margin-bottom: 30px; }
+.pop.small q { margin-bottom: -22px; }
+@keyframes popSay { 0%, 22% { opacity: 0; transform: translateX(-50%) scale(.6); } 30%, 72% { opacity: 1; transform: translateX(-50%) scale(1); } 80%, 100% { opacity: 0; transform: translateX(-50%) scale(.8); } }

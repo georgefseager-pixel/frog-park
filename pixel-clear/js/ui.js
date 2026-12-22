@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=33';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=33';
-import { MOTIFS, INK } from './motifs.js?v=33';
-import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=33';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=33';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=34';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=34';
+import { MOTIFS, INK } from './motifs.js?v=34';
+import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=34';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=34';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
@@ -1195,6 +1195,37 @@ $('updateGo').addEventListener('click', () => { saveStore(); location.replace(`.
 $('updateLater').addEventListener('click', () => { $('update').hidden = true; });
 
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
+
+// The title screen: the frogs pop up to say hello. They bob up from the bottom
+// edge or lean in from a side, a few at a time and never the same frog twice
+// at once, for as long as the title is showing.
+const SPOTS = [
+  { from: 'bottom', at: 15 }, { from: 'bottom', at: 39, talks: true }, { from: 'bottom', at: 62, talks: true }, { from: 'bottom', at: 85 },
+  { from: 'left', at: 13 }, { from: 'right', at: 7 },
+];
+function popUp() {
+  const cast = $('splashCast');
+  if ($('splash').hidden) { clearInterval(castTimer); cast.textContent = ''; return; }
+  const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !cast.querySelector(`[data-who="${c.id}"]`));
+  if (document.hidden || !free.length || !waiting.length) return;
+  const spot = pick(free), ch = pick(waiting), d = document.createElement('div'), img = new Image();
+  d.className = `pop ${spot.from}` + (ch.small ? ' small' : ch.big ? ' big' : '');
+  d.dataset.who = ch.id;
+  d.style[spot.from === 'bottom' ? 'left' : 'top'] = spot.at + '%';
+  img.alt = '';
+  d.append(img);
+  if (spot.talks && !cast.querySelector('q') && Math.random() < 0.5) { // one of them at a time has something to say
+    const q = document.createElement('q');
+    q.textContent = pick(ch.cheer);
+    d.append(q);
+  }
+  spot.busy = true;
+  img.onload = () => cast.append(d); // only once its picture is there
+  img.onerror = () => { spot.busy = false; };
+  img.src = face(ch, Math.random() < 0.5 ? 'happy' : 'neutral');
+  d.addEventListener('animationend', (e) => { if (e.target === d) { d.remove(); spot.busy = false; } });
+}
+const castTimer = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(popUp, 600);
 $('btnSpeed').textContent = store.speed + 'x';
 $('btnReach').setAttribute('aria-pressed', store.reach);
 // Pick up where the last visit left off, or start at the very beginning.
