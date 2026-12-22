@@ -343,6 +343,19 @@ function showLevels() {
   $('levelCard').hidden = false;
 }
 
+// Stop the phone treating the game as a web page: no pinch or double-tap zoom,
+// no long-press magnifier or menu. Buttons still get their normal taps, and
+// the cards can still scroll.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
+  document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('touchstart', (e) => {
+  if (e.touches.length > 1 || !e.target.closest('button, .card')) e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1 || !e.target.closest('.card')) e.preventDefault();
+}, { passive: false });
+
 // Taps act the moment the finger lands, not on release.
 el.cols.addEventListener('pointerdown', (e) => {
   const col = e.target.closest('.col');
