@@ -12,6 +12,8 @@ chapter screen, on the win and lose cards, and now and then during play.
 - `index.html`, `style.css`, `js/ui.js`: the phone interface (portrait, tap only).
 - `js/chapters.js`: the frogs. Name, theme, every line they say, and which level pictures their chapter has so
   far. To add a level, add a picture name to a frog's `art` list and run the generator.
+- `js/motifs.js`: tiny pixel pictures (crowns, teacups, bones...). Each frog's `look` in `chapters.js` names two
+  of them plus a background and a button colour; the menu card, chapter page and end card are styled from that.
 - `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, win and lose). No graphics.
 - `js/levels.js`: generated level data. Do not edit by hand.
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs` rewrites

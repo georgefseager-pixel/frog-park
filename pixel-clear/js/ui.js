@@ -5,6 +5,7 @@
 
 import { LEVELS, LEVELS_VERSION } from './levels.js';
 import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js';
+import { MOTIFS, INK } from './motifs.js';
 import { createState, tap, whyNot, analyse } from './rules.js';
 
 const KEY = 'froggy-feast:v1';
@@ -112,6 +113,58 @@ const levelsOf = (ch) => LEVELS.filter((l) => l.chapter === ch.id);
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
+
+// Each frog's menus have their own wallpaper: the frog's colours with its two
+// pixel motifs tiled over them. Returns a CSS background.
+const papers = {};
+function wallpaper(ch) {
+  if (!papers[ch.id]) {
+    const TILE = 104, PX = 4, k = 2; // CSS size of one tile and of one motif pixel; drawn at 2x to stay sharp
+    const c = document.createElement('canvas');
+    c.width = c.height = TILE * k;
+    const g = c.getContext('2d');
+    g.globalAlpha = 0.6;
+    ch.look.motifs.forEach((name, n) => {
+      const rows = MOTIFS[name], w = Math.max(...rows.map((r) => r.length));
+      const mid = TILE * (n ? 0.75 : 0.25), ox = Math.round(mid - (w * PX) / 2), oy = Math.round(mid - (rows.length * PX) / 2);
+      rows.forEach((row, y) => [...row].forEach((ink, x) => {
+        if (ink === '.') return;
+        g.fillStyle = INK[ink];
+        g.fillRect((ox + x * PX) * k, (oy + y * PX) * k, PX * k, PX * k);
+      }));
+    });
+    papers[ch.id] = `url(${c.toDataURL()}) 0 0 / ${TILE}px ${TILE}px, ${ch.look.bg}`;
+  }
+  return papers[ch.id];
+}
+
+// One motif on its own, faint: it marks a level that is still to come.
+const stamps = {};
+function stamp(name) {
+  if (!stamps[name]) {
+    const rows = MOTIFS[name], w = Math.max(...rows.map((r) => r.length)), k = 6;
+    const c = document.createElement('canvas');
+    c.width = w * k; c.height = rows.length * k;
+    const g = c.getContext('2d');
+    g.globalAlpha = 0.34;
+    rows.forEach((row, y) => [...row].forEach((ink, x) => { if (ink !== '.') { g.fillStyle = INK[ink] === '#ffffff' ? '#b9a9d6' : INK[ink]; g.fillRect(x * k, y * k, k, k); } }));
+    stamps[name] = `url(${c.toDataURL()}) center / ${w * 3}px ${rows.length * 3}px no-repeat`;
+  }
+  return stamps[name];
+}
+
+// A level's picture, small, for its button on the chapter page.
+const thumbs = {};
+function thumb(l) {
+  if (!thumbs[l.id]) {
+    const k = 3, c = document.createElement('canvas');
+    c.width = l.picture[0].length * k; c.height = l.picture.length * k;
+    const g = c.getContext('2d');
+    l.picture.forEach((row, y) => [...row].forEach((ink, x) => { g.fillStyle = l.palette[ink]; g.fillRect(x * k, y * k, k, k); }));
+    thumbs[l.id] = c.toDataURL();
+  }
+  return thumbs[l.id];
+}
 
 // A short remark from the chapter's frog, in a bubble beside its face in the
 // top bar. It never takes a tap and never covers the puzzle, and the frog
@@ -467,6 +520,7 @@ function showEnd() {
   hush();
   const won = state.status === 'won', next = nextInChapter();
   if (won) { store.done[level.id] = true; saveStore(); }
+  $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
@@ -489,7 +543,8 @@ function showMenu() {
     const b = document.createElement('button');
     b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '');
     b.style.setProperty('--tint', ch.tint);
-    b.innerHTML = `<img src="${face(ch, 'neutral')}" alt=""><b>${ch.name}</b><span>${ch.theme}</span><i>${done} / ${LEVELS_PER_CHAPTER}</i>`;
+    b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
+      `<b>${ch.name}</b><span>${ch.theme}</span><i>${done} / ${LEVELS_PER_CHAPTER}</i>`;
     b.addEventListener('click', () => showChapter(ch));
     box.append(b);
   }
@@ -497,34 +552,47 @@ function showMenu() {
   $('menu').hidden = false;
 }
 
-// One frog's chapter: every level it will have, most of them still to come.
+// One frog's chapter, in that frog's own style: every level it will have,
+// most of them still to come.
 function showChapter(ch) {
   hush();
   const made = levelsOf(ch), todo = made.find((l) => !store.done[l.id]) || made[0];
   const playing = ch === chapter && state.status === 'play';
+  $('chapterCard').style.background = wallpaper(ch);
   $('chFace').src = face(ch, 'neutral');
   $('chFace').classList.toggle('small', !!ch.small);
   $('chName').textContent = ch.name;
+  $('chTheme').textContent = ch.theme;
   $('chSay').textContent = pick(ch.hello);
   const list = $('levelList');
   list.textContent = '';
   for (let n = 1; n <= LEVELS_PER_CHAPTER; n++) {
     const l = made.find((m) => m.n === n);
     const b = document.createElement('button');
-    b.textContent = n;
-    if (!l) { b.disabled = true; b.className = 'soon'; b.setAttribute('aria-label', `Level ${n}, coming soon`); }
+    if (!l) {
+      b.disabled = true; b.className = 'soon';
+      b.innerHTML = `<b>${n}</b>`;
+      b.style.background = stamp(ch.look.motifs[n % 2]);
+      b.setAttribute('aria-label', `Level ${n}, coming soon`);
+    }
     else {
-      b.className = (store.done[l.id] ? 'done ' : '') + (l === level ? 'current' : '');
+      const done = !!store.done[l.id];
+      b.className = (done ? 'done ' : '') + (l === level ? 'current' : '');
+      b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : ''}`;
+      b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : ''}`);
       b.addEventListener('click', () => startLevel(LEVELS.indexOf(l)));
     }
     list.append(b);
   }
   $('chNote').textContent = `${made.length} of ${LEVELS_PER_CHAPTER} levels ready. More are on the way!`;
-  $('chPlay').textContent = playing ? 'Keep playing' : made.every((l) => store.done[l.id]) ? 'Play again' : 'Play';
-  $('chPlay').onclick = () => {
+  const play = $('chPlay');
+  play.textContent = playing ? 'Keep playing' : made.every((l) => store.done[l.id]) ? 'Play again' : 'Play';
+  play.style.background = ch.look.accent; play.style.color = ch.look.accentInk;
+  play.onclick = () => {
     if (playing) { $('chapterCard').hidden = true; $('menu').hidden = true; } else startLevel(LEVELS.indexOf(todo));
   };
   $('chapterCard').hidden = false;
+  $('chapterCard').firstElementChild.scrollTop = 0;
 }
 
 // Stop the phone treating the game as a web page: no pinch or double-tap zoom,

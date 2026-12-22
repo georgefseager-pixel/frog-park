@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <div id="app">
@@ -30,6 +30,7 @@
 
   <div id="endCard" class="sheet" hidden>
     <div class="card">
+      <div id="endBand" class="band"></div>
       <img id="endFace" class="face" alt="">
       <p id="endSay" class="speech"></p>
       <h2 id="endTitle"></h2>
@@ -49,15 +50,15 @@
     </div>
   </div>
 
-  <div id="chapterCard" class="sheet" hidden>
-    <div class="card">
+  <div id="chapterCard" class="sheet full" hidden>
+    <div class="panel">
+      <div class="chTop"><button id="chFrogs">&lsaquo; All frogs</button></div>
       <img id="chFace" class="face" alt="">
-      <h2 id="chName"></h2>
+      <div class="plate"><h2 id="chName"></h2><span id="chTheme"></span></div>
       <p id="chSay" class="speech"></p>
-      <div id="levelList"></div>
-      <p id="chNote"></p>
-      <div class="row">
-        <button id="chFrogs">All frogs</button>
+      <div class="chBox">
+        <div id="levelList"></div>
+        <p id="chNote"></p>
         <button id="chPlay" class="primary">Play</button>
       </div>
     </div>
@@ -71,6 +72,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/ui.js?v=22"></script>
+<script type="module" src="js/ui.js?v=23"></script>
 </body>
 </html>
