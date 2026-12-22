@@ -1,0 +1,43 @@
+{
+ "palette": {
+  "K": "#2b2d3a",
+  "W": "#f4f1e6",
+  "R": "#e5484d",
+  "Y": "#f3d34a",
+  "N": "#96603a"
+ },
+ "picture": [
+  ".................YYN...................",
+  "..................KK...................",
+  "..................YN...................",
+  "................WRWWKW.................",
+  "...............WRWWWWNW................",
+  ".............RWRRWRRWKKWN..............",
+  "...........WRWRRWWRRWWKKWWN............",
+  ".........WRWYRRWWRRRRWWKKKNN...........",
+  "........RYWYNYNYYNYNNYYYYNNWNK.........",
+  "....YYRYWYRRYYKYKYRNKYKNYNRNNNNNN......",
+  "YY.YYKYNKKKYYKYYYYYYYYYKYNKKKKKKNN.NN..",
+  "YYRYWYYYYYYNNYRRKKKKKKKNNNNNNNNNKNNNN..",
+  "YNKYYYRRKKKKKKKKKKKKKKKKKKKKKKKKNNKNK..",
+  ".YYRKKKKKKKKNKKKKKKKKKKNKKKKKKKKKKNN...",
+  ".YKKKNKKKKKKNKKKKKKKKKKNKKKKKKNKKKKK...",
+  "..KKKNKNKKKKKKKKKKKKKKKNKKKKKKNKNKK....",
+  "....KNKNKKKKKKKKKKKKKKKYKKKKKKNKYN.....",
+  ".....N.N....KRKKKKKKKKKY......N.N......",
+  ".....N.N....RNKKKKKKKKKY......N.Y......",
+  ".....N.N....YKKKYKKKKKKY......N.N......",
+  ".....K.N....YKKKYKKKKKYN......N.NN.....",
+  "....NN.N....WKKRYRKKKYYYN.....NNKKK....",
+  ".....YKN....WKKRKWYRYYKYK.....NKNK.....",
+  ".....KKNNK..WKKYYYRRYYYKK..KKKNNN.K....",
+  ".....YKKKK..RKKNYYYKYNYNK..KKKKKKK.N...",
+  ".....NKKNKN.RKYYYKKKKKNNK.NKKNN.N.K....",
+  ".....K.K.K..KKYNKKKKKYKNK.NK..N.N......",
+  "..RRYYYYYYYYYYYYYYYYYYYYYYYNNNNNNKK....",
+  "...KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....",
+  "...RRRRRRRRRRRRRRRRRKKKKKKKKKKKKKKKKKK.",
+  "....KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK....K"
+ ],
+ "name": "carousel"
+}

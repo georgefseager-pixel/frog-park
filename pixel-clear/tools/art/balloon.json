@@ -1,0 +1,42 @@
+{
+ "palette": {
+  "K": "#2b2d3a",
+  "W": "#f4f1e6",
+  "G": "#46b85e",
+  "N": "#96603a"
+ },
+ "picture": [
+  ".........KKKK........",
+  "......KKKNWNWKKK.....",
+  ".....KNWNNWNNWNNK....",
+  "....KNWNNWWNNWWNNK...",
+  "...KNWWNNWWNNWWNNNK..",
+  "..KNWWNNWWWNNNWGNNNK.",
+  ".KWNWWNNWWWNNNWGNNNK.",
+  ".KNWWWNNWWWNNNWWNNNGK",
+  "KWNWWNNNWWWNNNWGGNNGK",
+  "KWNWWNNNWWWNNNWGGNNGK",
+  "KWNWWNNNWWWNNNWGGNNGK",
+  "KWNWWNNNWWWNNNNGGNNGK",
+  "KNNWWNNNWWWNNNNGNNNGK",
+  ".KWNWWNNWWWNNNGNNNNGK",
+  ".KNNWWNKWWNNNNGGNNNK.",
+  "..KGNGGNNNNNNNNNNNNK.",
+  "...KNGNNNNNNNNNNNNK..",
+  "....KNNNNNNNNNNNNK...",
+  ".....KGGNNNNNGNNK....",
+  "......KNNNNNNNNK.....",
+  "......KNNNNNNNN......",
+  ".......KNNGNNNK......",
+  "........KNNNNK.......",
+  ".........KKKK........",
+  ".........KKKK........",
+  ".........KWK.........",
+  ".........KWK.........",
+  ".........KKKK........",
+  ".........KKNK........",
+  ".........KKNK........",
+  ".........KKKK........"
+ ],
+ "name": "balloon"
+}
