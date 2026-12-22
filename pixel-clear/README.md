@@ -15,8 +15,9 @@ Only the front box and the next two in each column are shown (`VISIBLE` in `js/u
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs 3` plays level 3.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`.
 
-- `art/`: `pond.jpg` and `logo.png` were generated once with the OpenAI image API (paid: ask before
-  generating more). The icons are rendered from the code-drawn frog by `node pixel-clear/tools/icon.cjs pixel-clear`.
-  The frogs, lily pads and tongues are drawn in code (`FROG` in `js/ui.js`, `style.css`).
+- `art/`: `pond.jpg`, `logo.png` and `frogs.png` come from three images generated once with the OpenAI image API
+  (paid: ask before generating more). The originals are in `tools/art-src/`, and `python3 pixel-clear/tools/cut_art.py`
+  re-cuts the frog sheet and icons from them without any network call. `frogs.png` is one green frog in four
+  expressions; `tint()` in `js/ui.js` recolours it for every box colour. Lily pads and tongues are drawn in code.
 
 Published by copying `index.html`, `style.css`, `manifest.webmanifest`, `js/` and `art/` to `pixel-clear/` on the `gh-pages` branch.
