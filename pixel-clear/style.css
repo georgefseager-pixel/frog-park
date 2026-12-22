@@ -90,10 +90,10 @@ header button { flex: 1 1 0; }
 #links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 #fx { z-index: 4; position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .px { position: absolute; border-radius: 30%; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2); }
-/* Starts inside the frog's open mouth: a thin tongue that narrows slightly and ends in a soft rounded tip. */
+/* Starts inside the frog's open mouth: a thin tongue that fades out of the dark of the mouth, narrows slightly and ends in a soft rounded tip. */
 .tongue { position: absolute; width: 0; height: 5px; margin-top: -2.5px; transform-origin: 0 50%; }
 .tongue::before { content: ""; position: absolute; inset: 0 -3px 0 0; border-radius: 3px;
-  background: linear-gradient(#c9505e, #f58f95 28%, #fbb0b3 45%, #f58f95 62%, #c9505e);
+  background: linear-gradient(to right, #75282c 0, #75282c 4px, rgba(117, 40, 44, 0) 15px), linear-gradient(#c9505e, #f58f95 28%, #fbb0b3 45%, #f58f95 62%, #c9505e);
   clip-path: polygon(0 0, calc(100% - 4px) 14%, calc(100% - 1.5px) 26%, 100% 50%, calc(100% - 1.5px) 74%, calc(100% - 4px) 86%, 0 100%); }
 .tongue[hidden] { display: none; }
 .hopper { position: absolute; }
