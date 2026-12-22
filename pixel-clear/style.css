@@ -1,5 +1,10 @@
 /* Placeholder "cute mobile game" look: pastel, chunky, bouncy. No real theme yet. */
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* No zooming, no text magnifier, no drag-out images: this is a game, not a page. */
+html, body, #app { touch-action: none; }
+.card { touch-action: pan-y; }
+img, svg { pointer-events: none; -webkit-user-drag: none; }
 :root { --ink: #4a3b63; --cream: #fff8ec; --lip: rgba(74, 59, 99, .22); }
 html, body { margin: 0; height: 100%; color: var(--ink); overflow: hidden;
   font: 700 16px/1.25 ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Arial Rounded MT Bold", system-ui, sans-serif;
