@@ -99,13 +99,15 @@ export function createState(level, opts) {
   for (const row of level.picture) for (const ch of row) grid.push(ch === EMPTY ? null : ch);
   const entry = level.entry || 'all';
   const { flooded, rmask } = analyse(grid, w, h, entry);
-  const reach = {};
-  for (const c of Object.keys(level.palette)) reach[c] = 0;
+  // reach: reachable pixels per colour. rows: the same, split by picture row,
+  // so the lowest reachable pixel of a colour is found without a full scan.
+  const reach = {}, rows = {};
+  for (const c of Object.keys(level.palette)) { reach[c] = 0; rows[c] = new Array(h).fill(0); }
   let pixels = 0;
   for (let i = 0; i < grid.length; i++) {
     if (grid[i] === null) continue;
     pixels++;
-    if (rmask[i]) reach[grid[i]]++;
+    if (rmask[i]) { reach[grid[i]]++; rows[grid[i]][(i / w) | 0]++; }
   }
   const boxes = {};
   const columns = level.columns.map((col, ci) => col.map((b) => {
@@ -114,7 +116,7 @@ export function createState(level, opts) {
   }));
   for (const [a, b] of level.links || []) { boxes[a].link = b; boxes[b].link = a; }
   const s = {
-    levelId: level.id, w, h, entry, grid, flooded, rmask, reach, pixels,
+    levelId: level.id, w, h, entry, grid, flooded, rmask, reach, rows, pixels,
     slots: new Array(level.slots === undefined ? 5 : level.slots).fill(null),
     columns, boxes, status: 'play', taps: 0,
   };
@@ -125,7 +127,9 @@ export function createState(level, opts) {
 // Lowest on screen first, then leftmost. Returns a cell index, or -1.
 export function pickPixel(s, c) {
   if (!s.reach[c]) return -1;
+  const rows = s.rows[c];
   for (let y = s.h - 1; y >= 0; y--) {
+    if (!rows[y]) continue;
     const base = y * s.w;
     for (let x = 0; x < s.w; x++) {
       if (s.grid[base + x] === c && s.rmask[base + x]) return base + x;
@@ -137,14 +141,14 @@ export function pickPixel(s, c) {
 // Removes a reachable pixel and grows reachability from the hole it leaves.
 export function removePixel(s, i) {
   const c = s.grid[i];
-  s.grid[i] = null; s.rmask[i] = 0; s.reach[c]--; s.pixels--;
+  s.grid[i] = null; s.rmask[i] = 0; s.reach[c]--; s.rows[c][(i / s.w) | 0]--; s.pixels--;
   s.flooded[i] = 1;
   const stack = [i];
   while (stack.length) {
     for (const j of nbs(stack.pop(), s.w, s.h)) {
       if (s.grid[j] === null) {
         if (!s.flooded[j]) { s.flooded[j] = 1; stack.push(j); }
-      } else if (!s.rmask[j]) { s.rmask[j] = 1; s.reach[s.grid[j]]++; }
+      } else if (!s.rmask[j]) { s.rmask[j] = 1; s.reach[s.grid[j]]++; s.rows[s.grid[j]][(j / s.w) | 0]++; }
     }
   }
 }
