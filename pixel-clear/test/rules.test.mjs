@@ -2,9 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createState, tap, whyNot, legalTaps, validateLevel, analyse } from '../js/rules.js';
-import { LEVELS } from '../js/levels.js';
+import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots } from '../js/rules.js';
+import { LEVEL_COUNT } from '../js/levels/index.js';
+import { CHAPTERS } from '../js/chapters.js';
 import { replay } from '../tools/generate.mjs';
+
+// Every shipped level, chapter by chapter in menu order.
+const SHIPPED = {};
+for (const ch of CHAPTERS) SHIPPED[ch.id] = (await import(`../js/levels/${ch.id}.js`)).LEVELS;
+const LEVELS = CHAPTERS.flatMap((ch) => SHIPPED[ch.id]);
 
 const PAL = { R: '#d33', G: '#3a3', B: '#36c' };
 const DOC_LEVEL = {
@@ -67,7 +73,7 @@ test('incremental reachability always matches a fresh flood fill', () => {
       const moves = legalTaps(s);
       seed = (seed * 1103515245 + 12345) >>> 0;
       tap(s, moves[seed % moves.length]);
-      const a = analyse(s.grid, s.w, s.h, s.entry);
+      const a = analyse(s.grid, s.w, s.h, s.entry, s.frozen);
       assert.deepEqual(s.rmask, a.rmask);
       assert.deepEqual(s.flooded, a.flooded);
     }
@@ -117,11 +123,11 @@ test('a linked pair needs both boxes at the front and two free slots', () => {
 
 test('a linked pair is refused when only one slot is free', () => {
   const s = createState(lvl({
-    slots: 2, picture: ['RB', 'GG'],
+    slots: 2, entry: 'bottom', picture: ['GR', 'RB', 'GG'],
     columns: [[box('g', 'G', 3)], [box('a', 'R', 1)], [box('b', 'B', 1)], [box('z', 'R', 1)]],
     links: [['a', 'b']],
   }));
-  tap(s, 0); // g takes 2 of 3 and stays
+  tap(s, 0); // g takes 2 of 3 and stays: the last G is under the R
   assert.equal(s.status, 'play'); // z can still be placed
   assert.equal(whyNot(s, 1), 'slots');
   assert.deepEqual(legalTaps(s), [3]);
@@ -185,15 +191,204 @@ test('the loader names the level and the rule broken', () => {
   bad({ columns: [[box('a', 'R', 1), box('a', 'R', 1)]] }, /used twice/);
   bad({ columns: [[box('a', 'R', 1), box('b', 'R', 1)]], links: [['a', 'b']] }, /different columns/);
   bad({ links: [['a', 'nope']] }, /does not exist/);
-  bad({ picture: ['RR'] }, /colour R has 2 pixels but box capacity of only 1/);
+  bad({ picture: ['RR'] }, /cannot hold the whole picture \(1 pixels too many\)/);
   bad({ entry: 'top' }, /entry must be/);
 });
 
-test('every shipped level loads and its recorded solution wins', () => {
-  const solutions = JSON.parse(readFileSync(new URL('../tools/solutions.json', import.meta.url)));
-  assert.ok(LEVELS.length > 0);
-  for (const level of LEVELS) {
-    assert.equal(validateLevel(level), true);
-    assert.equal(replay(level, solutions[level.id]), true, `level ${level.id}`);
+// ---------- the extras of the later chapters ----------
+
+test('a box leaves early once the picture has none of its colour left', () => {
+  const s = createState(lvl({ slots: 1, entry: 'bottom', picture: ['B', 'R'], columns: [[box('a', 'R', 4), box('b', 'B', 1)]] }));
+  const ev = tap(s, 0).events;
+  assert.equal(s.boxes.a.r, 3);
+  assert.equal(s.boxes.a.where, 'gone'); // it could never be filled, so it does not block the slot
+  assert.ok(ev.some((e) => e.t === 'free' && e.id === 'a'));
+  tap(s, 0);
+  assert.equal(s.status, 'won');
+});
+
+test('a rainbow box eats any colour, lowest row first, then leftmost', () => {
+  const s = createState(lvl({ slots: 2, entry: 'bottom', picture: ['RG', 'BR', 'GB'], columns: [[box('w', '*', 4)], [box('r', 'R', 1), box('g', 'G', 1)]] }));
+  const takes = tap(s, 0).events.filter((e) => e.t === 'take');
+  assert.deepEqual(takes.map((e) => e.i), [4, 5, 2, 3]);
+  assert.deepEqual(takes.map((e) => e.c), ['G', 'B', 'B', 'R']);
+  assert.equal(s.boxes.w.where, 'gone');
+  tap(s, 1); tap(s, 1);
+  assert.equal(s.status, 'won');
+});
+
+test('rainbow boxes count towards the capacity a level needs', () => {
+  assert.equal(validateLevel(lvl({ picture: ['RG'], columns: [[box('w', '*', 1), box('r', 'R', 1)]] })), true);
+  assert.throws(() => validateLevel(lvl({ picture: ['RGB'], columns: [[box('w', '*', 1), box('r', 'R', 1)]] })), /1 pixels too many/);
+});
+
+test('a timer box opens after that many taps made while it waits at the front', () => {
+  const s = createState(lvl({
+    slots: 5, entry: 'bottom', picture: ['GGGG', 'RRRR'],
+    columns: [[box('a', 'R', 1), { id: 't', c: 'G', n: 4, g: { k: 'timer', n: 2 } }], [box('b', 'R', 1), box('c', 'R', 1), box('d', 'R', 1)]],
+  }));
+  tap(s, 1);                                   // t is not at the front yet: no tick
+  assert.equal(s.boxes.t.g.left, 2);
+  tap(s, 0);                                   // the tap that brings it to the front does not count either
+  assert.equal(s.boxes.t.g.left, 2);
+  assert.equal(whyNot(s, 0), 'gate');
+  assert.deepEqual(legalTaps(s), [1]);
+  assert.deepEqual(tap(s, 1).events.find((e) => e.t === 'tick'), { t: 'tick', id: 't', left: 1 });
+  assert.equal(tap(s, 0).ok, false);
+  tap(s, 1);
+  assert.equal(s.boxes.t.g.open, true);
+  assert.equal(whyNot(s, 0), null);
+  tap(s, 0);
+  assert.equal(s.status, 'won');
+});
+
+test('lost when the only boxes left to send are behind gates that cannot open', () => {
+  const s = createState(lvl({ slots: 3, picture: ['RG'], columns: [[box('a', 'R', 1)], [{ id: 't', c: 'G', n: 1, g: { k: 'timer', n: 2 } }]] }));
+  tap(s, 0);
+  assert.equal(s.status, 'lost');
+});
+
+test('a locked box opens when the key on the picture is eaten', () => {
+  const s = createState(lvl({
+    slots: 2, entry: 'bottom', picture: ['GR', 'RR'],
+    columns: [[{ id: 'l', c: 'G', n: 1, g: { k: 'lock', i: 1 } }], [box('a', 'R', 2), box('b', 'R', 1)]],
+  }));
+  assert.equal(whyNot(s, 0), 'gate');
+  assert.equal(tap(s, 1).events.some((e) => e.t === 'key'), false); // the key is on the top right pixel
+  assert.equal(whyNot(s, 0), 'gate');
+  assert.deepEqual(tap(s, 1).events.find((e) => e.t === 'key'), { t: 'key', i: 1, id: 'l' });
+  assert.equal(whyNot(s, 0), null);
+  tap(s, 0);
+  assert.equal(s.status, 'won');
+  assert.throws(() => validateLevel(lvl({ picture: ['R.'], columns: [[{ id: 'l', c: 'R', n: 1, g: { k: 'lock', i: 1 } }]] })), /key is not on the picture/);
+});
+
+test('a sleeping box wakes once enough of its colour has been eaten', () => {
+  const s = createState(lvl({
+    slots: 2, entry: 'bottom', picture: ['G', 'R', 'B', 'R'],
+    columns: [[{ id: 'z', c: 'G', n: 1, g: { k: 'nap', c: 'R', n: 2 } }], [box('a', 'R', 1), box('b', 'B', 1), box('c', 'R', 1)]],
+  }));
+  tap(s, 1);
+  assert.equal(whyNot(s, 0), 'gate');
+  tap(s, 1);                                   // blue does not count
+  assert.equal(whyNot(s, 0), 'gate');
+  assert.ok(tap(s, 1).events.some((e) => e.t === 'wake' && e.id === 'z'));
+  assert.equal(whyNot(s, 0), null);
+  assert.throws(() => validateLevel(lvl({ picture: ['RG'], columns: [[{ id: 'z', c: 'G', n: 1, g: { k: 'nap', c: 'R', n: 2 } }, box('a', 'R', 1)]] })), /sleeps for more/);
+});
+
+test('a frozen wall cannot be eaten, and seals what is behind it, until enough has been eaten', () => {
+  const s = createState(lvl({
+    slots: 3, entry: 'bottom', picture: ['GG', 'RR', 'BB', 'BB'],
+    walls: [{ rect: [0, 1, 1, 1], n: 3 }],
+    columns: [[box('r', 'R', 2)], [box('b', 'B', 4)], [box('g', 'G', 2)]],
+  }));
+  assert.equal(s.reach.R, 0);
+  let ev = tap(s, 0).events;                   // red can do nothing yet
+  assert.equal(ev.filter((e) => e.t === 'take').length, 0);
+  ev = tap(s, 1).events;                       // the third blue melts the wall; red then eats in the same tap
+  const order = ev.filter((e) => e.t === 'take' || e.t === 'melt').map((e) => (e.t === 'melt' ? 'melt' : e.c)).join(' ');
+  assert.equal(order, 'B B B melt R B R');
+  assert.equal(s.walls[0].open, true);
+  tap(s, 2);
+  assert.equal(s.status, 'won');
+});
+
+test('reachability stays right with walls: incremental always matches a fresh flood fill', () => {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let round = 0; round < 30; round++) {
+    const w = 6, h = 6, letters = 'RGB';
+    const picture = Array.from({ length: h }, () => Array.from({ length: w }, () => letters[Math.floor(rnd() * 3)]).join(''));
+    const count = { R: 0, G: 0, B: 0 };
+    for (const row of picture) for (const ch of row) count[ch]++;
+    const y0 = 1 + Math.floor(rnd() * 3), x0 = Math.floor(rnd() * 4);
+    const s = createState(lvl({
+      slots: 3, entry: 'bottom', picture, walls: [{ rect: [x0, y0, x0 + 2, y0 + 1], n: 4 + Math.floor(rnd() * 8) }],
+      columns: [[box('w1', '*', 6), box('r', 'R', count.R)], [box('w2', '*', 6), box('g', 'G', count.G)], [box('w3', '*', 6), box('b', 'B', count.B)]],
+    }));
+    while (s.status === 'play') {
+      const moves = legalTaps(s);
+      tap(s, moves[Math.floor(rnd() * moves.length)]);
+      const fresh = analyse(s.grid, s.w, s.h, s.entry, s.frozen);
+      assert.deepEqual(s.rmask, fresh.rmask);
+      assert.equal(s.open, fresh.rmask.reduce((a, b) => a + b, 0));
+      for (const c of letters) assert.equal(s.reach[c], s.grid.filter((v, i) => v === c && fresh.rmask[i]).length);
+    }
   }
+});
+
+test('a closed slot cannot be used until enough has been eaten', () => {
+  const s = createState(lvl({
+    slots: 3, entry: 'bottom', picture: ['GG', 'RB', 'RR'], closed: [2, 3],
+    columns: [[box('g', 'G', 2)], [box('r1', 'R', 1), box('r2', 'R', 2)], [box('b', 'B', 1)]],
+  }));
+  assert.deepEqual(s.shut, [0, 3, 2]);
+  assert.equal(freeSlots(s), 1);
+  tap(s, 0);                                   // green takes the one open slot and can eat nothing
+  assert.equal(s.status, 'lost');
+  const t = createState(lvl({
+    slots: 3, entry: 'bottom', picture: ['GG', 'RB', 'RR'], closed: [2, 3],
+    columns: [[box('g', 'G', 2)], [box('r1', 'R', 1), box('r2', 'R', 2)], [box('b', 'B', 1)]],
+  }));
+  tap(t, 1);
+  assert.equal(freeSlots(t), 1);               // one eaten: both still shut
+  assert.deepEqual(tap(t, 1).events.filter((e) => e.t === 'bloom').map((e) => e.slot), [2, 1]);
+  assert.equal(freeSlots(t), 3);
+  tap(t, 2); tap(t, 0);
+  assert.equal(t.status, 'won');
+});
+
+test('a state with every extra in it survives being saved and loaded', () => {
+  const level = lvl({
+    slots: 3, entry: 'bottom', picture: ['GGB', 'RRB', 'BBR'], walls: [{ rect: [0, 0, 2, 0], n: 2 }], closed: [1],
+    columns: [[box('b', 'B', 4), { id: 'g', c: 'G', n: 2, g: { k: 'nap', c: 'R', n: 3 } }], [box('w', '*', 1), { id: 'r', c: 'R', n: 2, g: { k: 'lock', i: 6 } }]],
+  });
+  const a = createState(level);
+  tap(a, 0);
+  const b = JSON.parse(JSON.stringify(a));
+  for (const col of [1, 1, 0]) { tap(a, col); tap(b, col); }
+  assert.deepEqual(b, JSON.parse(JSON.stringify(a)));
+  assert.equal(a.status, 'won');
+});
+
+test('every chapter ships thirty levels, and each one loads and is won by its recorded solution', () => {
+  for (const ch of CHAPTERS) {
+    const levels = SHIPPED[ch.id];
+    const solutions = JSON.parse(readFileSync(new URL(`../tools/solutions/${ch.id}.json`, import.meta.url)));
+    assert.equal(levels.length, 30, ch.id);
+    assert.equal(LEVEL_COUNT[ch.id], 30, ch.id);
+    levels.forEach((level, k) => {
+      assert.equal(level.id, `${ch.id}-${k + 1}`);
+      assert.equal(validateLevel(level), true);
+      assert.equal(replay(level, solutions[level.id]), true, `level ${level.id}`);
+    });
+  }
+});
+
+test('levels use only the twists their chapter lists, and the first three of a chapter use none', () => {
+  for (const ch of CHAPTERS) {
+    SHIPPED[ch.id].forEach((level, k) => {
+      const all = level.columns.flat(), used = new Set();
+      if (level.links.length) used.add('links');
+      if (all.some((b) => b.q)) used.add('mystery');
+      for (const b of all) { if (b.g) used.add(b.g.k); if (b.c === '*') used.add('rainbow'); }
+      if (level.closed) used.add('closed');
+      if (level.walls) used.add('wall');
+      for (const x of used) assert.ok(ch.extras.includes(x), `${level.id} uses ${x}`);
+      if (k < 3) assert.equal(used.size, 0, `${level.id} should be plain`);
+    });
+  }
+});
+
+test('chapters get harder down the menu', () => {
+  const mean = (ch) => SHIPPED[ch.id].reduce((sum, l) => sum + l.meta.casual, 0) / SHIPPED[ch.id].length;
+  const rates = CHAPTERS.map(mean);
+  // the casual bot wins less and less: compare each chapter with the one three before it, to allow for noise
+  for (let i = 3; i < rates.length; i++) assert.ok(rates[i] < rates[i - 3], `${CHAPTERS[i].id} ${rates[i].toFixed(2)} vs ${CHAPTERS[i - 3].id} ${rates[i - 3].toFixed(2)}`);
+  // and the pictures never shrink
+  const sizes = CHAPTERS.map((ch) => SHIPPED[ch.id][0].picture.length);
+  for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] >= sizes[i - 1]);
+  // the stars on the menu never go down either
+  for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].stars >= CHAPTERS[i - 1].stars);
 });

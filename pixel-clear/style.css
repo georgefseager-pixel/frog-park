@@ -55,6 +55,9 @@ header button { flex: 1 1 0; }
 /* painted frog: four frames in a row, picked by state */
 .spr { display: block; width: 100%; height: 100%; background-size: 400% 100%; background-position: 0 0; background-repeat: no-repeat;
   filter: drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.spr.cover { background-image: url(art/covers.png); background-size: 300% 100%; }
+.spr.cover.present { background-position: 50% 0; }
+.spr.cover.leaf { background-position: 100% 0; }
 .box.eat .spr { background-position: 33.333% 0; }
 .box.stalled .spr { background-position: 66.667% 0; }
 .box.held .spr { background-position: 100% 0; }
@@ -198,3 +201,102 @@ header button { flex: 1 1 0; }
 .frogCard i { font-style: normal; font-size: 12px; margin-top: 6px; padding: 2px 10px; border-radius: 10px; color: #fff; background: color-mix(in srgb, var(--tint) 75%, #4a3b63); }
 
 @media (prefers-reduced-motion: reduce) { .col .box.front.ok, .slot .box, .box.eat, .box small, .card { animation: none; } }
+
+/* ---------- the twists of the later chapters ---------- */
+
+/* over the picture: keys and frozen walls */
+#picBox { position: relative; }
+#over { position: absolute; left: 7px; top: 7px; right: 7px; bottom: 7px; pointer-events: none; }
+.wall { position: absolute; display: grid; place-items: center; border-radius: 5px; overflow: hidden; }
+.wall b { font-size: 22px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), 0 -1.5px var(--ink), 0 2px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1.5px var(--ink), 1px 1.5px var(--ink); }
+.wall.ice { background: linear-gradient(135deg, rgba(232, 249, 255, .86), rgba(160, 216, 248, .72) 38%, rgba(226, 246, 255, .88) 50%, rgba(146, 206, 242, .74) 82%, rgba(214, 240, 255, .86));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset 0 -4px 0 rgba(70, 140, 200, .4), 0 0 0 1.5px rgba(70, 140, 200, .7); }
+.wall.cloud { border-radius: 16px; background: radial-gradient(circle at 30% 30%, #fff 0 30%, rgba(255, 255, 255, 0) 60%), rgba(244, 248, 255, .9);
+  box-shadow: inset 0 -6px 0 rgba(150, 170, 220, .45), 0 0 0 1.5px rgba(150, 170, 220, .7); }
+.wall.fog { background: linear-gradient(180deg, rgba(150, 160, 150, .82), rgba(96, 108, 104, .88)); box-shadow: inset 0 0 14px 6px rgba(60, 72, 70, .5), 0 0 0 1.5px rgba(60, 72, 70, .6); }
+.wall.shield { background: repeating-linear-gradient(45deg, rgba(229, 72, 77, .7) 0 7px, rgba(70, 24, 60, .78) 7px 14px);
+  box-shadow: inset 0 0 0 2px #ff7d81, 0 0 0 1.5px #5a1c3c; }
+.wall.melting { animation: melt .45s ease-in forwards; }
+@keyframes melt { 30% { transform: scale(1.04); filter: brightness(1.3); } 100% { transform: scale(1.1); opacity: 0; filter: blur(3px) brightness(1.4); } }
+.key { position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .5)); }
+.key > i { display: block; width: 100%; height: 100%; background: url(art/extras.png) 80% 0 / 600% 100% no-repeat; animation: bob 1.5s ease-in-out infinite; }
+.key.flying > i, .key.demo > i { animation: none; }
+.key.hint { animation: hint .7s; }
+@keyframes hint { 30%, 70% { transform: translate(-50%, -50%) scale(1.9) rotate(-12deg); } 50% { transform: translate(-50%, -50%) scale(1.9) rotate(12deg); } }
+
+/* on a frog that cannot hop yet */
+.gate, .bud, .key, .wall { font-style: normal; }
+.col .box.gated > .num { z-index: 2; } /* its number stays readable through whatever holds it */
+.gate { position: absolute; inset: -5% -3% 6% -3%; z-index: 1; pointer-events: none; }
+.gate > b { position: absolute; right: -5px; top: -7px; min-width: 25px; height: 25px; padding: 0 5px; border-radius: 13px; background: #fff; color: var(--ink);
+  font-size: 16px; line-height: 25px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 2px 0 rgba(74, 59, 99, .3), 0 0 0 2px rgba(74, 59, 99, .14); }
+.col .box:not(.front) .gate > b { min-width: 19px; height: 19px; font-size: 12px; line-height: 19px; right: -6px; }
+.gate.timer.bubble { border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .95) 0 5%, rgba(255, 255, 255, 0) 15%), radial-gradient(circle, rgba(200, 238, 255, .12) 42%, rgba(140, 210, 250, .6) 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 1.5px rgba(80, 150, 205, .55); }
+.gate.timer.ice { border-radius: 16%;
+  background: linear-gradient(135deg, rgba(232, 249, 255, .62), rgba(165, 218, 248, .22) 40%, rgba(228, 246, 255, .6) 52%, rgba(150, 208, 242, .3));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset -3px -5px 0 rgba(80, 150, 210, .35), 0 0 0 1.5px rgba(80, 150, 210, .65); }
+/* painted: the web and the cage go right over the frog */
+.gate.timer.web, .gate.timer.cage { inset: -12% -6% -2% -6%; background: url(art/extras.png) 0 50% / 600% 100% no-repeat; filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .35)); }
+.gate.timer.cage { inset: -22% -8% -6% -8%; background-position: 20% 50%; }
+/* the web wraps the frog's body and leaves its face free, so its colour is never in doubt */
+.gate.timer.web { inset: 24% -10% -14% -10%; }
+.gate.timer.web > b { top: -24px; }
+.gate.lock > i { position: absolute; left: 50%; top: 46%; width: 56%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url(art/extras.png) 60% 0 / 600% 100% no-repeat; }
+.gate.lock { filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .4)); }
+/* a sleepy frog wears a nightcap */
+.gate.nap::before { content: ""; position: absolute; left: 2%; top: -30%; width: 66%; aspect-ratio: 1; background: url(art/extras.png) 40% 0 / 600% 100% no-repeat; transform: rotate(-10deg);
+  filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .3)); }
+.gate.nap > b { display: flex; align-items: center; gap: 3px; padding: 0 5px 0 4px; }
+.gate.nap > b i { flex: none; width: 13px; height: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(74, 59, 99, .5), inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.col .box:not(.front) .gate.nap > b i { width: 10px; height: 10px; }
+.col .box.gated > .spr { filter: saturate(.55) brightness(.94) drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.col .box.gated > .frog { filter: saturate(.55) brightness(.94); }
+.col .box.freed { animation: pop .3s; }
+
+/* a lily pad that has not opened yet */
+.slot.shut::before { filter: saturate(.55) brightness(.92) drop-shadow(0 3px 0 rgba(40, 90, 120, .25)); }
+.bud { position: absolute; left: 50%; bottom: 4px; width: 46px; height: 46px; margin-left: -23px; background: url(art/extras.png) 100% 0 / 600% 100% no-repeat; filter: drop-shadow(0 3px 0 rgba(74, 59, 99, .22)); }
+.bud b { position: absolute; left: -8px; right: -8px; top: 14px; text-align: center; font-size: 15px; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), 0 -1.5px var(--ink), 0 2px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1.5px var(--ink), 1px 1.5px var(--ink); }
+.slot.bloom::before { animation: bloom .45s; }
+@keyframes bloom { 0% { transform: scale(.55); } 60% { transform: scale(1.18); } }
+
+/* how hard a chapter is */
+.stars { font-style: normal; font-size: 14px; letter-spacing: 1px; color: rgba(74, 59, 99, .2); }
+.stars u { text-decoration: none; color: #ffb21a; text-shadow: 0 1px 0 rgba(120, 70, 0, .35); }
+.frogCard .stars { margin-top: 4px; }
+.plate .stars { display: block; margin-top: 2px; font-size: 16px; }
+
+/* a chapter's twists, each a button that explains it */
+#chExtras { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 0 0 14px; }
+#chExtras button { min-height: 34px; padding: 0 12px 3px; font-size: 13px; border-radius: 17px; }
+#chExtras button::after { content: "?"; display: inline-block; width: 17px; height: 17px; margin-left: 6px; border-radius: 50%; background: #c9b6ff; color: #fff; font-size: 12px; line-height: 17px; }
+#tipCard { z-index: 6; }
+#tipList { margin: 12px 0 4px; max-height: calc(100dvh - 250px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 0 0; }
+.tip { display: flex; gap: 12px; align-items: center; text-align: left; margin: 0 0 14px; }
+.tipDemo { position: relative; flex: 0 0 78px; height: 74px; display: grid; place-items: center; }
+.demo { position: relative; display: block; }
+.demo.box { width: 66px; height: 62px; }
+.demo.wall { display: grid; width: 72px; height: 48px; }
+.demo.slot { width: 62px; height: 60px; }
+.key.demo { left: auto; top: auto; right: -12px; bottom: 8px; width: 30px; height: 30px; transform: none; }
+.tip b { font-size: 17px; }
+.card .tip p { margin: 2px 0 0; font-size: 14px; line-height: 1.25; color: #7a6a96; }
+.chBox > button:disabled { opacity: .6; }
+
+/* Narrow phones: five columns of frogs still fit side by side. */
+@media (max-width: 385px) {
+  #cols { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .col .box { width: 48px; height: 46px; }
+  .col .box.front { width: 62px; height: 59px; }
+  .col .box.front .num { font-size: 18px; }
+}
+@media (max-width: 340px) {
+  .col .box { width: 44px; height: 42px; }
+  .col .box.far { width: 38px; height: 36px; }
+  .col .box.front { width: 55px; height: 53px; }
+  .col .box.front .num { font-size: 16px; }
+}

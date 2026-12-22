@@ -3,10 +3,10 @@
 // events at its own pace, so boxes collect side by side and a new tap never
 // has to wait for the others.
 
-import { LEVELS, LEVELS_VERSION } from './levels.js';
+import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js';
 import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js';
 import { MOTIFS, INK } from './motifs.js';
-import { createState, tap, whyNot, analyse } from './rules.js';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
@@ -19,7 +19,7 @@ const FREE_MS = 140;
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
-const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), linksTop: $('linksTop'), fx: $('fx') };
+const el = { app: $('app'), pic: $('pic'), over: $('over'), slots: $('slots'), cols: $('cols'), links: $('links'), linksTop: $('linksTop'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
 
 // The frog art is one green sheet of four expressions (art/frogs.png: idle,
@@ -35,18 +35,28 @@ sheet.onload = () => {
   c.getContext('2d').drawImage(sheet, 0, 0);
   sheetData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
   if (state) render();
+  if (tipsUp && !$('tipCard').hidden) showTips(tipsUp.map((t) => t.again()), true); // its frogs were stand-ins until now
 };
 sheet.src = 'art/frogs.png';
 
 const SKIN_LIGHT = 0.47; // lightness of the plain green skin in the art
+const RAINBOW = 'rainbow'; // in place of a colour: the frog that eats everything
+const BANDS = [[229, 72, 77], [245, 147, 58], [243, 211, 74], [70, 184, 94], [63, 116, 224], [166, 107, 240]];
 function tint(hex) {
   if (tinted[hex]) return tinted[hex];
-  const v = parseInt(hex.slice(1), 16), target = [v >> 16, (v >> 8) & 255, v & 255];
+  const v = hex === RAINBOW ? 0 : parseInt(hex.slice(1), 16);
+  let target = [v >> 16, (v >> 8) & 255, v & 255];
   const out = new ImageData(new Uint8ClampedArray(sheetData.data), sheetData.width, sheetData.height), d = out.data;
+  const frame = out.width / 4;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const r = d[i], g = d[i + 1], b = d[i + 2], max = Math.max(r, g, b), min = Math.min(r, g, b);
     if (g !== max || max - min < 28 || g - Math.max(r, b) < 14) continue; // not green: eyes, cheeks, mouth
+    if (hex === RAINBOW) { // slanted stripes, blended where they meet
+      const x = (i / 4) % out.width, y = Math.floor(i / 4 / out.width);
+      const at = ((((x % frame) / frame) * 0.9 + (y / out.height) * 0.45 + 0.02) * BANDS.length) % BANDS.length, k = Math.floor(at), f = Math.min(1, Math.max(0, (at - k - 0.8) * 5));
+      target = BANDS[k].map((c, n) => c + (BANDS[(k + 1) % BANDS.length][n] - c) * f);
+    }
     const light = (max + min) / 510;
     for (let k = 0; k < 3; k++) {
       d[i + k] = light <= SKIN_LIGHT ? target[k] * (0.25 + 0.75 * light / SKIN_LIGHT)
@@ -60,6 +70,9 @@ function tint(hex) {
 }
 // Until the art has loaded (or if it fails to), the code-drawn frog below stands in.
 const frogHTML = (hex) => (sheetData ? `<i class="spr" style="background-image:url(${tint(hex)})"></i>` : FROG);
+// A box's colour: its treats' colour, or the rainbow.
+const hueOf = (b) => (b.c === ANY ? RAINBOW : level.palette[b.c]);
+const inkOf = (b) => (b.c === ANY ? '#ff8fc0' : level.palette[b.c]);
 
 // Stand-in frog, drawn in code: takes any colour (--c on the parent) and
 // changes expression with a class: .eat (mouth open), .stalled (asleep), .held.
@@ -77,12 +90,24 @@ const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 <path class="smile" d="M24 27.5 Q32 34 40 27.5"/>
 <ellipse class="gape" cx="32" cy="29.5" rx="7.5" ry="5.5"/>
 </svg>`;
-// A mystery frog hides under a lily leaf until it reaches the front.
-const LEAF = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
-<ellipse class="ground" cx="32" cy="55.5" rx="23" ry="4"/>
-<path d="M32 6 C52 6 60 22 58 36 C56 50 44 56 32 56 C20 56 8 50 6 36 C4 22 12 6 32 6 Z M32 6 L32 30" fill="#6fcf7f" stroke="#3f9a58" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M32 30 L14 20 M32 30 L50 20 M32 30 L12 40 M32 30 L52 40" stroke="#3f9a58" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".6"/>
-</svg>`;
+// A mystery frog hides until it reaches the front: under a lily leaf, or by
+// chapter in a present or behind a disguise (art/covers.png).
+const cover = (skin) => `<i class="spr cover ${skin in COVERS ? skin : 'leaf'}"></i>`;
+const COVERS = { disguise: 0, present: 1, leaf: 2 };
+
+// A frog behind a gate cannot hop yet. A timer (a bubble, ice, a web or a cage,
+// by chapter) counts hops made while it waits at the front; a padlock waits for
+// its key, which sits on the picture; a sleepy frog waits for a colour.
+// The web, cage, nightcap, padlock, key and bud are painted (art/extras.png).
+const KEYS = ['none', 'grayscale(1) brightness(1.2)', 'hue-rotate(-80deg) saturate(1.25)']; // a lock and its key share a colour: gold, silver, pink
+const keyHTML = (n, attrs, style) => `<i class="key" ${attrs} style="${style}"><i style="filter:${KEYS[n % KEYS.length]}"></i></i>`;
+function gateHTML(b) {
+  const g = b.g;
+  if (!g || g.open) return '';
+  if (g.k === 'timer') return `<i class="gate timer ${chapter.skin.timer || 'bubble'}"><b>${g.left}</b></i>`;
+  if (g.k === 'lock') return `<i class="gate lock"><i style="filter:${KEYS[keyOf[b.id] % KEYS.length]}"></i></i>`;
+  return `<i class="gate nap"><b><i style="background:${level.palette[g.c]}"></i>${g.n - state.ate[g.c]}</b></i>`;
+}
 
 // Linked frogs go to the lily pads together. Each pair has its own colour and
 // badge, worn by both frogs, and a rope in that colour between the two.
@@ -94,16 +119,20 @@ const TIES = [
 ];
 const tieHTML = (id) => `<i class="tie" data-tie="${id}" style="--tie:${TIES[tieOf[id] % TIES.length].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIES[tieOf[id] % TIES.length].icon}</svg></i>`;
 
+const ERA = 2; // goes up when every level is replaced
 let store = loadStore();
-let idx = 0, level = null, state = null;
+let level = null, state = null;
+let levels = [];         // every level of the chapter being played
 let chapter = null;      // the frog whose chapter the level belongs to
 let view = null;          // what is on screen: lags behind state while events replay
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let tieOf = {};          // box id -> which link it is half of (its number in the level's list)
+let keyOf = {};          // box id -> which of the level's locks it wears
+let wasGated = {};       // box id -> it was behind its gate when the columns were last drawn
 let lastT = 0, cell = 10, endShown = false;
 let tongues = [];        // one tongue per place in the row
 let picAt = [0, 0];      // where the top left treat of the picture is on screen
-const dirty = { row: false, pic: false, links: false }; // what a frame of replay has changed
+const dirty = { row: false, pic: false, links: false, over: false }; // what a frame of replay has changed
 let warned = false;      // the frog has already said that the lily pads are running out
 
 // Finished levels are remembered by id, so they survive new levels being
@@ -111,19 +140,29 @@ let warned = false;      // the frog has already said that the lily pads are run
 function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
-  s = { levelId: null, state: null, done: {}, speed: 1, reach: false, ...(s && typeof s === 'object' ? s : {}) };
+  s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, ...(s && typeof s === 'object' ? s : {}) };
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
+  if (s.era !== ERA) { s.era = ERA; s.done = {}; } // every level was redrawn: ticks from the old ones mean nothing now
   return s;
 }
 function saveStore() {
-  store.levelId = level.id; store.state = state;
+  if (level) { store.levelId = level.id; store.state = state; }
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ }
 }
 
 // ---------- the frogs and their chapters ----------
 
 const CHAPTER = Object.fromEntries(CHAPTERS.map((c) => [c.id, c]));
-const levelsOf = (ch) => LEVELS.filter((l) => l.chapter === ch.id);
+// A chapter's levels are a file of their own, fetched when the chapter is first opened.
+const fetched = {};
+function loadLevels(ch) {
+  if (!fetched[ch.id]) {
+    fetched[ch.id] = (LEVEL_COUNT[ch.id] ? import(`./levels/${ch.id}.js?v=${LEVELS_VERSION}`).then((m) => m.LEVELS) : Promise.resolve([]))
+      .catch(() => { delete fetched[ch.id]; return []; }); // offline: try again next time
+  }
+  return fetched[ch.id];
+}
+const doneIn = (ch) => Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && +id.slice(ch.id.length + 1) <= (LEVEL_COUNT[ch.id] || 0)).length;
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
@@ -202,16 +241,26 @@ const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
 // view.slots are places on screen, not the rules' slots: a box that has already
 // finished in the rules keeps its place here until its replay is done.
 // Each holds { id, r: number shown, q: events still to replay, meal: the slurp in progress, gen: the tap it arrived on }.
+// The view also keeps its own count of treats eaten, and with it which frozen
+// walls still stand and which lily pads are still shut, as far as the replay
+// has shown.
 function viewOf(s) {
-  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], meal: null, gen: 0 })) };
+  return {
+    grid: s.grid.slice(), eaten: s.eaten, walls: s.walls.map((w) => !w.open), shut: s.shut.slice(),
+    slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], meal: null, gen: 0 })),
+  };
 }
 const place = (id) => view.slots.findIndex((v) => v && v.id === id);
 const busy = () => view.slots.some((v) => v && (v.q.length || v.meal));
 
-function startLevel(i, saved) {
-  idx = i; level = LEVELS[i]; chapter = CHAPTER[level.chapter];
-  tieOf = {}; mystery = {}; warned = false;
-  for (const col of level.columns) for (const b of col) if (b.q) mystery[b.id] = true;
+function startLevel(l, saved) {
+  level = l; chapter = CHAPTER[level.chapter];
+  tieOf = {}; keyOf = {}; mystery = {}; wasGated = {}; warned = false;
+  let locks = 0;
+  for (const col of level.columns) for (const b of col) {
+    if (b.q) mystery[b.id] = true;
+    if (b.g && b.g.k === 'lock') keyOf[b.id] = locks++;
+  }
   level.links.forEach(([a, b], n) => { tieOf[a] = tieOf[b] = n; });
   state = saved && saved.levelId === level.id ? saved : createState(level);
   view = viewOf(state);
@@ -219,9 +268,9 @@ function startLevel(i, saved) {
   $('btnLevels').innerHTML = `<img src="${face(chapter, 'neutral')}" alt=""><span>${level.n}<small>/${LEVELS_PER_CHAPTER}</small></span>`;
   $('btnLevels').setAttribute('aria-label', `${chapter.name}, level ${level.n}. Show levels`);
   for (const mood of chapter.moods) new Image().src = face(chapter, mood); // ready for the end card
-  for (const id of ['endCard', 'chapterCard', 'menu']) $(id).hidden = true;
+  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
   hush();
-  el.fx.textContent = ''; el.slots.textContent = '';
+  el.fx.textContent = ''; el.slots.textContent = ''; el.over.textContent = '';
   tongues = view.slots.map(() => {
     const t = document.createElement('div');
     t.className = 'tongue'; t.hidden = true;
@@ -230,7 +279,26 @@ function startLevel(i, saved) {
   });
   saveStore();
   layout();
-  setTimeout(() => { if (level === LEVELS[i]) say(chapter.start, true); }, 500);
+  if (!newTips()) setTimeout(() => { if (level === l) say(chapter.start, true); }, 500);
+}
+
+// Explains any twist of this level that has not been explained before. Only
+// once the level itself is on show: never over the title screen or the menus.
+function newTips() {
+  if (!level || !$('splash').hidden || !$('menu').hidden || !$('chapterCard').hidden) return false;
+  const fresh = extrasIn(level).map((x) => tipFor(chapter, x)).filter((tip) => !store.seen[tip.key]);
+  if (fresh.length) showTips(fresh);
+  return fresh.length > 0;
+}
+
+// Opens a chapter's level by number, fetching the chapter first if need be.
+function play(ch, n, saved) {
+  return loadLevels(ch).then((list) => {
+    if (!list.length) return false;
+    levels = list;
+    startLevel(list.find((x) => x.n === n) || list[0], saved);
+    return true;
+  });
 }
 
 // ---------- input ----------
@@ -240,18 +308,73 @@ function onTap(col) {
   if (!result.ok) return reject(col, result.reason);
   for (const ev of result.events) {
     if (ev.t === 'enter') {
-      let k = view.slots.indexOf(null);
-      if (k < 0) k = finishOne();
+      let k = view.slots.findIndex((v, j) => v === null && !view.shut[j]);
+      if (k < 0) {
+        // the rules have opened a lily pad that the replay has not reached yet: open it now
+        k = view.slots.findIndex((v, j) => v === null && !state.shut[j]);
+        if (k >= 0) bloom(k); else k = finishOne();
+      }
       view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], meal: null, gen: state.taps };
     } else if (ev.t === 'take' || ev.t === 'free') {
       const k = place(ev.id);
       if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
-      else if (ev.t === 'take') view.grid[ev.i] = null;
+      else if (ev.t === 'take') gone(ev.i);
     }
   }
   saveStore();
   render();
-  if (!warned && state.status === 'play' && state.slots.filter((v) => v === null).length === 1) { warned = true; say(chapter.tight, true); }
+  if (!warned && state.status === 'play' && freeSlots(state) === 1) { warned = true; say(chapter.tight, true); }
+}
+
+// A treat has left the picture on screen. Counts it, and lets go of whatever
+// was waiting for it: a key, a frozen wall, a shut lily pad.
+function gone(i) {
+  view.grid[i] = null;
+  view.eaten++;
+  dirty.over = true;
+  const key = el.over.querySelector(`.key[data-i="${i}"]`);
+  if (key) flyKey(key);
+  state.walls.forEach((w, k) => {
+    const [x0, y0, x1, y1] = w.rect, x = i % state.w, y = Math.floor(i / state.w);
+    if (view.walls[k] && (view.eaten >= w.n || (x >= x0 && x <= x1 && y >= y0 && y <= y1))) melt(k);
+  });
+  view.shut.forEach((n, k) => { if (n && view.eaten >= n) bloom(k); });
+}
+
+function melt(k) {
+  view.walls[k] = false;
+  dirty.pic = true;
+  const wall = el.over.querySelector(`.wall[data-w="${k}"]`);
+  if (!wall) return;
+  wall.removeAttribute('data-w');
+  wall.classList.add('melting');
+  wall.addEventListener('animationend', () => wall.remove());
+}
+
+function bloom(k) {
+  view.shut[k] = 0;
+  dirty.row = true;
+  const pad = el.slots.children[k];
+  if (pad) { pad.classList.add('bloom'); setTimeout(() => pad.classList.remove('bloom'), 500); }
+}
+
+// The key leaves the picture and flies to its padlock (if that frog is on show).
+function flyKey(key) {
+  const from = key.getBoundingClientRect(), lock = el.cols.querySelector(`[data-id="${key.dataset.id}"]`);
+  key.remove();
+  const k = document.createElement('i');
+  k.className = 'key flying';
+  k.style.cssText = `left:${from.left + from.width / 2}px;top:${from.top + from.height / 2}px;width:${from.width}px;height:${from.height}px`;
+  k.innerHTML = key.innerHTML;
+  el.fx.append(k);
+  const to = lock ? lock.getBoundingClientRect() : null;
+  const dx = to ? to.left + to.width / 2 - from.left - from.width / 2 : 0, dy = to ? to.top + to.height / 2 - from.top - from.height / 2 : -40;
+  k.animate([
+    { transform: 'translate(-50%,-50%) scale(1)' },
+    { transform: 'translate(-50%,-50%) scale(1.9) rotate(-20deg)', offset: 0.25 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.2) rotate(40deg)`, opacity: 1, offset: 0.9 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.4) rotate(90deg)`, opacity: 0 },
+  ], { duration: 650 / store.speed, easing: 'ease-in-out' }).onfinish = () => k.remove();
 }
 
 // Every place on screen is taken, but the rules have room: some box here has
@@ -261,10 +384,10 @@ function onTap(col) {
 function finishOne() {
   let best = -1;
   view.slots.forEach((v, k) => {
-    if (state.boxes[v.id].where === 'gone' && v.gen < state.taps && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
+    if (v && state.boxes[v.id].where === 'gone' && v.gen < state.taps && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
   });
   const done = view.slots[best];
-  for (const ev of done.q) if (ev.t === 'take') view.grid[ev.i] = null;
+  for (const ev of done.q) if (ev.t === 'take') gone(ev.i);
   if (done.meal) endMeal(done.meal);
   hopAway(best, done.id);
   view.slots[best] = null;
@@ -287,6 +410,10 @@ function reject(col, reason) {
     el.slots.classList.add('full');
     setTimeout(() => el.slots.classList.remove('full'), 350);
   }
+  if (reason === 'gate') { // show what it is waiting for: its key on the picture, if it has one
+    const key = el.over.querySelector(`.key[data-id="${front}"]`);
+    if (key) { key.classList.remove('hint'); void key.offsetWidth; key.classList.add('hint'); }
+  }
 }
 
 // ---------- event replay ----------
@@ -308,7 +435,7 @@ function mustWait(v) {
 function frame(t) {
   const dt = Math.min(64, t - lastT);
   lastT = t;
-  dirty.row = dirty.pic = dirty.links = false;
+  dirty.row = dirty.pic = dirty.links = dirty.over = false;
   view.slots.forEach((v, k) => {
     if (!v) return;
     const rate = store.speed * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
@@ -333,6 +460,7 @@ function frame(t) {
   if (dirty.pic) drawPicture();
   if (dirty.row) drawSlots();
   if (dirty.links) drawLinks();
+  if (dirty.over) countDown();
   if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
@@ -394,7 +522,7 @@ function slurp(v, m, t, dt, rate) {
     if (!next || now < m.nextAt || Math.hypot(m.x - tx, m.y - ty) > near) continue;
     // the tip has reached the treat: it lets go of the picture
     v.q.shift();
-    view.grid[next.i] = null;
+    gone(next.i);
     if (store.reach) dirty.pic = true; else eraseTile(next.i);
     const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
     m.nextAt = born + step;
@@ -437,8 +565,8 @@ function hopAway(k, id) {
   const r = pad.getBoundingClientRect(), speed = store.speed;
   const frog = document.createElement('div');
   frog.className = 'box held hopper';
-  frog.innerHTML = frogHTML(level.palette[state.boxes[id].c]);
-  frog.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${level.palette[state.boxes[id].c]}`;
+  frog.innerHTML = frogHTML(hueOf(state.boxes[id]));
+  frog.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${inkOf(state.boxes[id])}`;
   el.fx.append(frog);
   ripple(r.left + r.width / 2, r.top + r.height * 0.75);
   // land somewhere in the open water near the bottom of the screen
@@ -473,6 +601,7 @@ function layout() {
   el.pic.width = cell * state.w * dpr; el.pic.height = cell * state.h * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   el.pic.className = state.entry;
+  drawOver();
   render();
   measure();
   for (const v of view.slots) if (v && v.meal) aim(v.meal);
@@ -489,7 +618,12 @@ function drawPicture() {
   ctx.fillStyle = `rgb(${PIC_BG})`;
   ctx.fillRect(0, 0, cell * state.w, cell * state.h);
   const lip = Math.max(1, Math.round(cell * 0.1));
-  const rmask = store.reach ? analyse(view.grid, state.w, state.h, state.entry).rmask : null;
+  let frozen = null;
+  if (store.reach && view.walls.some(Boolean)) {
+    frozen = new Array(view.grid.length).fill(0);
+    state.walls.forEach((w, k) => { if (view.walls[k]) for (let y = w.rect[1]; y <= w.rect[3]; y++) for (let x = w.rect[0]; x <= w.rect[2]; x++) frozen[y * state.w + x] = 1; });
+  }
+  const rmask = store.reach ? analyse(view.grid, state.w, state.h, state.entry, frozen).rmask : null;
   for (let i = 0; i < view.grid.length; i++) {
     const c = view.grid[i];
     if (c === null) continue;
@@ -503,13 +637,45 @@ function drawPicture() {
   }
 }
 
+// What lies over the picture: the keys, each on the treat that holds it, and
+// the frozen walls with their counts. Rebuilt when the level is laid out;
+// after that the pieces only ever leave.
+function drawOver() {
+  let out = '';
+  state.walls.forEach((w, k) => {
+    if (!view.walls[k]) return;
+    const [x0, y0, x1, y1] = w.rect;
+    out += `<div class="wall ${chapter.skin.wall || 'ice'}" data-w="${k}" style="left:${x0 * cell}px;top:${y0 * cell}px;width:${(x1 - x0 + 1) * cell}px;height:${(y1 - y0 + 1) * cell}px"><b></b></div>`;
+  });
+  const size = Math.max(26, Math.round(cell * 3));
+  for (const col of level.columns) for (const b of col) {
+    if (!b.g || b.g.k !== 'lock' || view.grid[b.g.i] === null) continue;
+    const [x, y] = [(b.g.i % state.w + 0.5) * cell, (Math.floor(b.g.i / state.w) + 0.5) * cell];
+    out += keyHTML(keyOf[b.id], `data-i="${b.g.i}" data-id="${b.id}"`, `left:${x}px;top:${y}px;width:${size}px;height:${size}px`);
+  }
+  el.over.innerHTML = out;
+  countDown();
+}
+
+// The numbers that tick down as treats are eaten: on the walls and on the shut lily pads.
+function countDown() {
+  state.walls.forEach((w, k) => {
+    const label = el.over.querySelector(`.wall[data-w="${k}"] b`);
+    if (label) label.textContent = Math.max(1, w.n - view.eaten);
+  });
+  view.shut.forEach((n, k) => {
+    const label = n && el.slots.children[k] && el.slots.children[k].querySelector('.bud b');
+    if (label) label.textContent = Math.max(1, n - view.eaten);
+  });
+}
+
 function boxNode(b, number) {
   const d = document.createElement('div');
   // a linked frog wears its badge on the side that faces its partner
-  d.className = 'box' + (b.link ? (state.boxes[b.link].col > b.col ? ' linked tieR' : ' linked') : '');
+  d.className = 'box' + (b.link ? (state.boxes[b.link].col > b.col ? ' linked tieR' : ' linked') : '') + (b.c === ANY ? ' rainbow' : '');
   d.dataset.id = b.id;
-  d.style.setProperty('--c', level.palette[b.c]);
-  d.innerHTML = `${frogHTML(level.palette[b.c])}<span class="num">${number}</span>${b.link ? tieHTML(b.id) : ''}`;
+  d.style.setProperty('--c', inkOf(b));
+  d.innerHTML = `${frogHTML(hueOf(b))}<span class="num">${number}</span>${b.link ? tieHTML(b.id) : ''}`;
   return d;
 }
 
@@ -523,13 +689,20 @@ function drawSlots() {
   view.slots.forEach((v, k) => {
     const pad = el.slots.children[k];
     let node = pad.firstElementChild;
+    // a shut lily pad is a bud, with the number of treats still to be eaten before it opens
+    if (!v && view.shut[k]) {
+      if (!node || !node.classList.contains('bud')) { pad.innerHTML = `<i class="bud"><b>${Math.max(1, view.shut[k] - view.eaten)}</b></i>`; pad.classList.add('shut'); }
+      return;
+    }
+    pad.classList.remove('shut');
+    if (node && node.classList.contains('bud')) { pad.textContent = ''; node = null; }
     if (!v) { if (node) pad.textContent = ''; return; }
     const b = state.boxes[v.id];
     if (!node || node.dataset.id !== v.id) { pad.textContent = ''; node = boxNode(b, v.r); node.classList.add('arrive'); pad.append(node); }
     const num = node.querySelector('.num');
     if (num.textContent !== String(v.r)) num.textContent = v.r;
     if (b.link && place(b.link) >= 0) node.classList.toggle('tieR', place(b.link) > k);
-    const tag = hasTreats(v) ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
+    const tag = hasTreats(v) ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : canEat(state, b.c) === 0 ? 'stalled' : '';
     for (const t of ['eat', 'held', 'stalled']) node.classList.toggle(t, t === tag);
     if (tag === 'eat') node.classList.remove('arrive'); // the little hop of arriving is over; it must not play again after the meal
     const snore = node.querySelector('small');
@@ -544,8 +717,12 @@ function drawColumns() {
     const col = document.createElement('div');
     col.className = 'col';
     ids.slice(0, VISIBLE).forEach((id, n) => {
-      const node = boxNode(state.boxes[id], state.boxes[id].n);
-      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.innerHTML = `${LEAF}<span class="num">?</span>${state.boxes[id].link ? tieHTML(id) : ''}`; }
+      const b = state.boxes[id], shut = !!(b.g && !b.g.open);
+      const node = boxNode(b, b.n);
+      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.innerHTML = `${cover(chapter.skin.mystery)}<span class="num">?</span>${b.link ? tieHTML(id) : ''}`; }
+      if (shut) { node.classList.add('gated'); node.insertAdjacentHTML('beforeend', gateHTML(b)); }
+      else if (wasGated[id]) node.classList.add('freed'); // its gate has just opened
+      wasGated[id] = shut;
       if (n === 0) node.classList.add('front');
       if (n === VISIBLE - 1) node.classList.add('far');
       if (n === 0 && !whyNot(state, ci)) node.classList.add('ok');
@@ -602,7 +779,73 @@ function drawLinks() {
 
 // ---------- cards ----------
 
-const nextInChapter = () => LEVELS.find((l) => l.chapter === level.chapter && l.n === level.n + 1);
+const nextInChapter = () => levels.find((l) => l.n === level.n + 1);
+
+// The twists a level has, and a few words about each. A twist is explained the
+// first time a level has it (once for each look it comes in), and again
+// whenever its chip on the chapter page is tapped.
+function extrasIn(l) {
+  const all = l.columns.flat(), out = [];
+  if (l.links.length) out.push('links');
+  if (all.some((b) => b.q)) out.push('mystery');
+  for (const k of ['timer', 'lock', 'nap']) if (all.some((b) => b.g && b.g.k === k)) out.push(k);
+  if (l.closed) out.push('closed');
+  if (l.walls) out.push('wall');
+  if (all.some((b) => b.c === ANY)) out.push('rainbow');
+  return out;
+}
+const DEMO = (inner, cls = '') => `<span class="demo box ${cls}" style="--c:#46b85e">${frogHTML('#46b85e')}${inner}</span>`;
+const COUNTS = 'While it waits at the front, every other frog you send takes one off its number.';
+const WORDS = {
+  mystery: {
+    leaf: ['Hiding frogs', 'A frog under a leaf keeps its colour a secret until it reaches the front.'],
+    present: ['Presents', 'Who is inside? A wrapped frog shows its colour when it reaches the front.'],
+    disguise: ['Disguises', 'A frog in disguise shows its true colour only when it reaches the front.'],
+  },
+  timer: {
+    bubble: ['Bubble frogs', `A frog in a bubble cannot hop. ${COUNTS} At zero the bubble pops.`],
+    ice: ['Frozen frogs', `A frozen frog cannot hop. ${COUNTS} At zero it thaws.`],
+    web: ['Tangled frogs', `A frog caught in a web cannot hop. ${COUNTS} At zero it is free.`],
+    cage: ['Caged frogs', `A caged frog cannot hop. ${COUNTS} At zero the cage opens.`],
+  },
+  wall: {
+    ice: ['Ice', 'Part of the picture is frozen. Nothing in the ice can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+    cloud: ['Clouds', 'Part of the picture is hidden in cloud. Nothing in the cloud can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+    fog: ['Fog', 'Part of the picture is lost in fog. Nothing in the fog can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+    shield: ['Force field', 'Part of the picture is behind a force field. Nothing inside can be eaten until its number reaches zero. Every treat eaten anywhere counts.'],
+  },
+};
+const TIPS = {
+  links: () => ['Tied frogs', 'Two frogs with the same badge hop together. Both must be at the front, and they need two free lily pads.',
+    DEMO(`<i class="tie" style="--tie:${TIES[0].c}"><svg viewBox="0 0 24 24">${TIES[0].icon}</svg></i>`)],
+  mystery: (skin) => [...WORDS.mystery[skin], `<span class="demo box">${cover(skin)}<span class="num">?</span></span>`],
+  timer: (skin) => [...WORDS.timer[skin], DEMO(`<i class="gate timer ${skin}"><b>3</b></i>`, 'gated')],
+  lock: () => ['Lock and key', 'A locked frog waits for its key. The key is on the picture: eat the treat under it and the frog is free.',
+    DEMO('<i class="gate lock"><i></i></i>', 'gated') + '<i class="key demo"><i></i></i>'],
+  nap: () => ['Sleepy frogs', 'A sleepy frog dreams of one colour. It wakes up once that many treats of that colour have been eaten.',
+    DEMO('<i class="gate nap"><b><i style="background:#96603a"></i>20</b></i>', 'gated')],
+  closed: () => ['Lily buds', 'A bud is a lily pad that is not open yet. It opens once that many treats have been eaten.',
+    '<span class="demo slot shut"><i class="bud"><b>50</b></i></span>'],
+  wall: (skin) => [...WORDS.wall[skin], `<span class="demo wall ${skin}"><b>200</b></span>`],
+  rainbow: () => ['Rainbow frog', 'The rainbow frog eats every colour. It takes the lowest treats it can reach, whatever they are.',
+    `<span class="demo box rainbow">${frogHTML(RAINBOW)}</span>`],
+};
+const SKINS = { mystery: 'leaf', timer: 'bubble', wall: 'ice' }; // the look a twist has where the chapter does not give it one
+function tipFor(ch, x) {
+  const skin = SKINS[x] ? ch.skin[x] || SKINS[x] : '', [name, text, demo] = TIPS[x](skin);
+  return { name, text, demo, key: skin ? `${x}:${skin}` : x, again: () => tipFor(ch, x) };
+}
+
+let tipsUp = null; // what the card is showing, so it can be drawn again when the painted frogs arrive
+function showTips(tips, again) {
+  tipsUp = tips;
+  $('tipList').innerHTML = tips.map((t) => `<div class="tip"><div class="tipDemo">${t.demo}</div><div><b>${t.name}</b><p>${t.text}</p></div></div>`).join('');
+  if (again) return;
+  $('tipTitle').textContent = tips.some((t) => !store.seen[t.key]) ? 'Something new!' : 'How it works';
+  for (const t of tips) store.seen[t.key] = true;
+  saveStore();
+  $('tipCard').hidden = false;
+}
 
 function showEnd() {
   endShown = true;
@@ -615,25 +858,27 @@ function showEnd() {
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
   $('endText').textContent = won
     ? `Every treat eaten in ${state.taps} hops.` + (next ? '' : ` That is every level ${chapter.name} has for now.`)
-    : `${state.pixels} treats left and every lily pad is taken.`;
+    : `${state.pixels} treats left and ${freeSlots(state) ? 'no frog can hop' : 'every lily pad is taken'}.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
   $('endNext').hidden = !won;
   $('endNext').textContent = next ? 'Next level' : 'More frogs';
   $('endCard').hidden = false;
 }
 
-// The main menu: one card for each frog.
+// How hard a chapter is: one to five stars.
+const starsHTML = (ch) => `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
+
+// The main menu: one card for each frog, from the gentlest chapter to the hardest.
 function showMenu() {
   hush();
   const box = $('frogs');
   box.textContent = '';
   for (const ch of CHAPTERS) {
-    const done = levelsOf(ch).filter((l) => store.done[l.id]).length;
     const b = document.createElement('button');
     b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '');
     b.style.setProperty('--tint', ch.tint);
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
-      `<b>${ch.name}</b><span>${ch.theme}</span><i>${done} / ${LEVELS_PER_CHAPTER}</i>`;
+      `<b>${ch.name}</b><span>${ch.theme}</span>${starsHTML(ch)}<i>${doneIn(ch)} / ${LEVELS_PER_CHAPTER}</i>`;
     b.addEventListener('click', () => showChapter(ch));
     box.append(b);
   }
@@ -641,45 +886,67 @@ function showMenu() {
   $('menu').hidden = false;
 }
 
-// One frog's chapter, in that frog's own style: every level it will have,
-// most of them still to come.
+// One frog's chapter, in that frog's own style: how hard it is, what twists it
+// has, and all of its levels.
+let showing = null; // the chapter whose page is open
 function showChapter(ch) {
   hush();
-  const made = levelsOf(ch), todo = made.find((l) => !store.done[l.id]) || made[0];
-  const playing = ch === chapter && state.status === 'play';
+  showing = ch;
+  const playing = ch === chapter && state && state.status === 'play';
   $('chapterCard').style.background = wallpaper(ch);
   $('chFace').src = face(ch, 'neutral');
   $('chFace').classList.toggle('small', !!ch.small);
   $('chName').textContent = ch.name;
-  $('chTheme').textContent = ch.theme;
+  $('chTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('chSay').textContent = pick(ch.hello);
-  const list = $('levelList');
-  list.textContent = '';
-  for (let n = 1; n <= LEVELS_PER_CHAPTER; n++) {
-    const l = made.find((m) => m.n === n);
-    const b = document.createElement('button');
-    if (!l) {
-      b.disabled = true; b.className = 'soon';
-      b.innerHTML = `<b>${n}</b>`;
-      b.style.background = stamp(ch.look.motifs[n % 2]);
-      b.setAttribute('aria-label', `Level ${n}, coming soon`);
-    }
-    else {
-      const done = !!store.done[l.id];
-      b.className = (done ? 'done ' : '') + (l === level ? 'current' : '');
-      b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : ''}`;
-      b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : ''}`);
-      b.addEventListener('click', () => startLevel(LEVELS.indexOf(l)));
-    }
-    list.append(b);
+  const chips = $('chExtras');
+  chips.textContent = '';
+  for (const x of ch.extras) {
+    const tip = tipFor(ch, x), b = document.createElement('button');
+    b.textContent = tip.name;
+    b.addEventListener('click', () => showTips([tip]));
+    chips.append(b);
   }
-  $('chNote').textContent = `${made.length} of ${LEVELS_PER_CHAPTER} levels ready. More are on the way!`;
-  const play = $('chPlay');
-  play.textContent = playing ? 'Keep playing' : made.every((l) => store.done[l.id]) ? 'Play again' : 'Play';
-  play.style.background = ch.look.accent; play.style.color = ch.look.accentInk;
-  play.onclick = () => {
-    if (playing) { $('chapterCard').hidden = true; $('menu').hidden = true; } else startLevel(LEVELS.indexOf(todo));
+  const list = $('levelList'), play = $('chPlay');
+  const fill = (made) => {
+    list.textContent = '';
+    for (let n = 1; n <= LEVELS_PER_CHAPTER; n++) {
+      const l = made.find((m) => m.n === n);
+      const b = document.createElement('button');
+      if (!l) {
+        b.disabled = true; b.className = 'soon';
+        b.innerHTML = `<b>${n}</b>`;
+        b.style.background = stamp(ch.look.motifs[n % 2]);
+        b.setAttribute('aria-label', `Level ${n}, coming soon`);
+      } else {
+        const done = !!store.done[l.id];
+        b.className = (done ? 'done ' : '') + (l === level ? 'current' : '');
+        b.innerHTML = `<img src="${thumb(l)}" alt=""><b>${n}</b>${done ? '<i>✓</i>' : ''}`;
+        b.setAttribute('aria-label', `Level ${n}${done ? ', finished' : ''}`);
+        b.addEventListener('click', () => { levels = made; startLevel(l); });
+      }
+      list.append(b);
+    }
   };
+  fill([]);
+  $('chNote').textContent = LEVEL_COUNT[ch.id] ? 'Fetching the levels...' : 'These levels are on the way!';
+  play.disabled = !playing;
+  play.textContent = playing ? 'Keep playing' : 'Play';
+  play.style.background = ch.look.accent; play.style.color = ch.look.accentInk;
+  play.onclick = () => { $('chapterCard').hidden = true; $('menu').hidden = true; newTips(); };
+  loadLevels(ch).then((made) => {
+    if (showing !== ch) return;
+    fill(made);
+    if (!made.length) { if (LEVEL_COUNT[ch.id]) $('chNote').textContent = 'The levels would not load. Check the connection and try again.'; return; }
+    const todo = made.find((l) => !store.done[l.id]) || made[0], done = made.filter((l) => store.done[l.id]).length;
+    $('chNote').textContent = made.length < LEVELS_PER_CHAPTER ? `${made.length} of ${LEVELS_PER_CHAPTER} levels ready. More are on the way!`
+      : done === made.length ? 'Every level finished!' : `${done} of ${made.length} finished`;
+    play.disabled = false;
+    if (!playing) {
+      play.textContent = done === made.length ? 'Play again' : 'Play';
+      play.onclick = () => { levels = made; startLevel(todo); };
+    }
+  });
   $('chapterCard').hidden = false;
   $('chapterCard').firstElementChild.scrollTop = 0;
 }
@@ -706,12 +973,13 @@ el.cols.addEventListener('pointerdown', (e) => {
 });
 $('btnLevels').addEventListener('click', () => showChapter(chapter));
 $('chFrogs').addEventListener('click', showMenu);
-$('btnRestart').addEventListener('click', () => startLevel(idx));
-$('endRetry').addEventListener('click', () => startLevel(idx));
+$('btnRestart').addEventListener('click', () => startLevel(level));
+$('endRetry').addEventListener('click', () => startLevel(level));
 $('endNext').addEventListener('click', () => {
   const next = nextInChapter();
-  if (next) startLevel(LEVELS.indexOf(next)); else showMenu();
+  if (next) startLevel(next); else showMenu();
 });
+$('tipOk').addEventListener('click', () => { $('tipCard').hidden = true; });
 $('btnSpeed').addEventListener('click', () => {
   store.speed = SPEEDS[(SPEEDS.indexOf(store.speed) + 1) % SPEEDS.length];
   $('btnSpeed').textContent = store.speed + 'x';
@@ -727,5 +995,8 @@ window.addEventListener('resize', layout);
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
 $('btnSpeed').textContent = store.speed + 'x';
 $('btnReach').setAttribute('aria-pressed', store.reach);
-startLevel(Math.max(0, LEVELS.findIndex((l) => l.id === store.levelId)), store.state);
-requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
+// Pick up where the last visit left off, or start at the very beginning.
+const [lastChapter, lastN] = (store.levelId || '').split('-');
+play(CHAPTER[lastChapter] || CHAPTERS[0], +lastN || 1, store.state)
+  .then((ok) => ok || play(CHAPTERS.find((c) => LEVEL_COUNT[c.id]), 1))
+  .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));

@@ -1,16 +1,24 @@
-// Offline level generator. Run: node pixel-clear/tools/generate.mjs
-// Designs each level by playing its picture with the real rules: boxes are
+// Offline level generator.
+//   node pixel-clear/tools/generate.mjs              every chapter that has art (one process per core)
+//   node pixel-clear/tools/generate.mjs cino pep     just those chapters
+//   ... --quick                                      fewer candidates per level: fast, for trying things out
+//   ... --levels=1-5                                 only those levels of each chapter (the rest are kept)
+//
+// Each level is designed by playing its picture with the real rules: boxes are
 // invented one at a time and tapped in, some of them too big to finish at
 // once, so the winning order genuinely needs several slots. The boxes are then
-// dealt into columns and linked, and the result is proven by replay.
-// Writes js/levels.js (shipped) and tools/solutions.json (for the tests).
+// dealt into columns, linked and given their gates, and the result is proven
+// by replay. Writes js/levels/<chapter>.js and js/levels/index.js (shipped)
+// and tools/solutions/<chapter>.json (for the tests).
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { createState, tap, legalTaps } from '../js/rules.js';
-import { art as drawArt } from './pictures.mjs';
-import { CHAPTERS } from '../js/chapters.js';
+import { spawn } from 'node:child_process';
+import { cpus } from 'node:os';
+import { createState, tap, legalTaps, freeSlots, canEat, ANY } from '../js/rules.js';
+import { chapterArt } from './art/index.mjs';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from '../js/chapters.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -25,30 +33,68 @@ export function rngFrom(seed) {
 }
 const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const round5 = (v) => 5 * Math.round(v / 5);
+const shuffle = (list, rng) => {
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+};
 
-// Which levels exist comes from js/chapters.js: each frog's chapter lists its
-// pictures in play order. How hard each one is comes from the steps below: a
-// level sits one step further along for each place it is into its chapter,
-// and chapters further down the menu start further along.
-//   slots    slots the player gets; slack = how many of them the designed
-//            solution leaves unused (0 = no room for error)
+const MAX_DEPTH = 14;
+
+// ---------- how hard each level should be ----------
+
+// d runs from 0 (the first level of the first chapter) to 1 (the last level of
+// the last chapter): 80% from how far down the menu the chapter is, 20% from
+// how far into its chapter the level is. So each chapter climbs, and the next
+// one starts a little below where the last one ended: a breather, then on up. Everything else follows from d and
+// from the chapter's own list of extras (js/chapters.js), which come in one at
+// a time: the first at level 4, the next at level 7, and so on.
+//   slots    slots the player gets; the designed solution needs every one
 //   stall    how often the designer plays a box that cannot finish at once
-//   links    linked pairs; mystery = boxes shown as "?" until they reach the front
-//   target   wanted win rate for random play (see randomRate)
-const STEPS = [
-  { cols: 4, slots: 5, slack: 0, stall: 0.5, links: 0, mystery: 0, target: 0.3 },
-  { cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.2 },
-  { cols: 5, slots: 5, slack: 0, stall: 0.65, links: 1, mystery: 2, target: 0.12 },
-  { cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 2, target: 0.08 },
-  { cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.05 },
-  { cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.03 },
-];
-const CHAPTERS_PER_STEP = 4;
+//   target   wanted win rate for the casual bot (see casualRate)
+//   hi       the largest box; bigger pictures get bigger boxes
+const HOW_MANY = {
+  links: (u, d) => 1 + Math.round(u * (1 + 2 * d)),
+  mystery: (u, d) => 1 + Math.round(u * (2 + 3 * d)),
+  timer: (u, d) => 1 + Math.round(u * (1 + 2 * d)),
+  lock: (u, d) => 1 + Math.round(u * (0.5 + 1.5 * d)),
+  nap: (u, d) => 1 + Math.round(u * (1 + 2 * d)),
+  closed: (u) => (u > 0.5 ? 2 : 1),
+  wall: (u, d) => (u > 0.6 && d > 0.6 ? 2 : 1),
+  rainbow: (u) => (u > 0.5 ? 2 : 1),
+};
+const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 2, rainbow: 2 };
 
-// Box capacities are multiples of 5 in this range; the last box of a colour takes what is left.
-const BOX = [10, 50];
+export function specFor(chapter, ci, k, size) {
+  const t = k / (LEVELS_PER_CHAPTER - 1), d = (ci / (CHAPTERS.length - 1)) * 0.8 + t * 0.2;
+  const spec = {
+    d, slots: d < 0.45 ? 5 : 4, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: 0.5 + 0.25 * d, target: 0.75 - 0.65 * d,
+    hi: round5(50 + ((size - 24) / 16) * 40),
+    links: 0, mystery: 0, timer: 0, lock: 0, nap: 0, closed: 0, wall: 0, rainbow: 0,
+  };
+  const live = [];
+  chapter.extras.forEach((x, p) => {
+    const intro = 3 + 3 * p;
+    if (k < intro) return;
+    const u = (k - intro) / (LEVELS_PER_CHAPTER - 1 - intro);
+    live.push({ x, n: Math.min(CAP[x], HOW_MANY[x](u, d)), fresh: k - intro < 2 });
+  });
+  // Links and mystery frogs go with anything. Of the rest a level has three
+  // kinds at most, so that it stays readable: always the newest, and the
+  // others take turns.
+  const plain = live.filter((e) => e.x === 'links' || e.x === 'mystery');
+  const rest = live.filter((e) => e.x !== 'links' && e.x !== 'mystery');
+  let keep = rest;
+  if (rest.length > 3) {
+    const fresh = rest.filter((e) => e.fresh), old = rest.filter((e) => !e.fresh);
+    keep = fresh.slice(0, 3);
+    for (let j = 0; keep.length < 3 && j < old.length; j++) keep.push(old[(k + j) % old.length]);
+  }
+  for (const e of [...plain, ...keep]) spec[e.x] = e.n;
+  return spec;
+}
 
-const MAX_DEPTH = 12;
+// ---------- playing ----------
 
 // Treats a linked pair as one tap. True when the order clears the picture.
 export function replay(level, order) {
@@ -59,6 +105,21 @@ export function replay(level, order) {
     if (!tap(s, b.col).ok) return false;
   }
   return s.status === 'won';
+}
+
+// The same, keeping a record: which tap sent each box, what had been eaten
+// before each tap, and which pixels each tap ate.
+function trace(level, order) {
+  const s = createState(level), steps = [], tapOf = {};
+  for (const id of order) {
+    const b = s.boxes[id];
+    if (b.where !== 'col') continue;
+    const before = { ...s.ate }, result = tap(s, b.col);
+    if (!result.ok) return null;
+    for (const e of result.events) if (e.t === 'enter') tapOf[e.id] = steps.length;
+    steps.push({ before, takes: result.events.filter((e) => e.t === 'take').map((e) => e.i) });
+  }
+  return s.status === 'won' ? { steps, tapOf } : null;
 }
 
 function playouts(level, games, rng, choose) {
@@ -72,89 +133,182 @@ function playouts(level, games, rng, choose) {
   return wins / games;
 }
 
-// Difficulty score 1: a uniformly random legal box each move.
-export const randomRate = (level, games, rng) =>
-  playouts(level, games, rng, (s, moves) => moves[Math.floor(rng() * moves.length)]);
+const anyMove = (s, moves, rng) => moves[Math.floor(rng() * moves.length)];
 
-// Difficulty score 2: a careful but short-sighted player. It always takes the
-// move whose boxes can fill the largest share of themselves right now, and
-// never looks ahead. Levels this bot wins easily are easy for a person.
-export const carefulRate = (level, games, rng) =>
-  playouts(level, games, rng, (s, moves) => {
-    let best = [], top = -1;
-    for (const col of moves) {
-      const b = s.boxes[s.columns[col][0]];
-      const group = b.link ? [b, s.boxes[b.link]] : [b];
-      const score = group.reduce((sum, g) => sum + Math.min(g.n, s.reach[g.c]) / g.n, 0) / group.length;
-      if (score > top + 1e-9) { top = score; best = [col]; } else if (score > top - 1e-9) best.push(col);
+// A careful but short-sighted player: always the move whose boxes can fill the
+// largest share of themselves right now, never looking ahead.
+function greedyMove(s, moves, rng) {
+  let best = [], top = -1;
+  for (const col of moves) {
+    const b = s.boxes[s.columns[col][0]];
+    const group = b.link ? [b, s.boxes[b.link]] : [b];
+    const score = group.reduce((sum, g) => sum + Math.min(g.n, canEat(s, g.c)) / g.n, 0) / group.length;
+    if (score > top + 1e-9) { top = score; best = [col]; } else if (score > top - 1e-9) best.push(col);
+  }
+  return best[Math.floor(rng() * best.length)];
+}
+
+export const randomRate = (level, games, rng) => playouts(level, games, rng, anyMove);
+export const carefulRate = (level, games, rng) => playouts(level, games, rng, greedyMove);
+// The difficulty score: a casual player, careful seven moves in ten and
+// careless the rest. Levels this bot wins often are easy for a person.
+export const casualRate = (level, games, rng) =>
+  playouts(level, games, rng, (s, moves) => (rng() < 0.3 ? anyMove : greedyMove)(s, moves, rng));
+
+// ---------- extras that shape the design ----------
+
+// Frozen walls: a band right across the picture, or a block. Each melts after a
+// share of what can be eaten while it still stands, so it can never seal the
+// level shut.
+function makeWalls(w, h, count, rng) {
+  const rects = [];
+  for (let k = 0; k < count; k++) {
+    let made = null;
+    for (let attempt = 0; attempt < 30 && !made; attempt++) {
+      let r;
+      if (rng() < 0.5) {
+        const thick = randInt(rng, Math.max(2, Math.round(h * 0.12)), Math.round(h * 0.24));
+        const y0 = randInt(rng, Math.round(h * 0.08), Math.round(h * 0.6));
+        r = [0, y0, w - 1, Math.min(h - 5, y0 + thick - 1)];
+      } else {
+        const bw = randInt(rng, Math.round(w * 0.35), Math.round(w * 0.62)), bh = randInt(rng, Math.round(h * 0.22), Math.round(h * 0.42));
+        const x0 = randInt(rng, 0, w - bw), y0 = randInt(rng, 0, h - bh - 4);
+        r = [x0, y0, x0 + bw - 1, y0 + bh - 1];
+      }
+      if (r[3] < r[1] + 1) continue;
+      if (rects.some((o) => r[0] <= o[2] + 1 && o[0] <= r[2] + 1 && r[1] <= o[3] + 1 && o[1] <= r[3] + 1)) continue;
+      made = r;
     }
-    return best[Math.floor(rng() * best.length)];
-  });
+    if (!made) return null;
+    rects.push(made);
+  }
+  // what can be eaten while walls k and later still stand
+  const eatable = (from) => {
+    const solid = new Uint8Array(w * h), seen = new Uint8Array(w * h), stack = [];
+    for (const r of rects.slice(from)) for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) solid[y * w + x] = 1;
+    for (let x = 0; x < w; x++) { const i = (h - 1) * w + x; if (!solid[i]) { seen[i] = 1; stack.push(i); } }
+    let n = 0;
+    while (stack.length) {
+      const i = stack.pop(), x = i % w, y = (i - x) / w;
+      n++;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || solid[j] || seen[j]) continue;
+        seen[j] = 1; stack.push(j);
+      }
+    }
+    return n;
+  };
+  const walls = [];
+  let last = 0;
+  for (let k = 0; k < rects.length; k++) {
+    const room = eatable(k), n = Math.max(last + 15, round5(room * (0.45 + 0.4 * rng())));
+    if (n > room * 0.9 || n < 10) return null;
+    walls.push({ rect: rects[k], n });
+    last = n;
+  }
+  return walls;
+}
 
-const freeCount = (s) => s.slots.filter((v) => v === null).length;
+// ---------- designing one level ----------
+
+// What is left of each colour that no box on a slot is already waiting for.
+function unclaimed(s) {
+  const rem = { ...s.left };
+  for (const id of s.slots) {
+    if (id === null) continue;
+    const b = s.boxes[id];
+    if (b.c !== ANY) rem[b.c] = Math.max(0, rem[b.c] - b.r);
+  }
+  return rem;
+}
 
 // 1. Design a winning order by playing the picture with the real rules.
 function design(spec, base, rng) {
-  let s = createState({ ...base, slots: spec.slots - spec.slack, columns: [[]], links: [] }, { checkCapacity: false });
+  let s = createState({ ...base, slots: spec.slots, columns: [[]], links: [] }, { checkCapacity: false });
   s.status = 'play';
-  const rem = {};
-  for (const c of s.grid) if (c !== null) rem[c] = (rem[c] || 0) + 1;
-  const [lo, hi] = BOX, size = (a, b) => 5 * randInt(rng, a / 5, b / 5);
+  const lo = 10, hi = spec.hi, size = (a, b) => 5 * randInt(rng, a / 5, b / 5);
   const order = [], counter = {};
+  let wild = 0;
   const weighted = (keys, w) => {
     let pick = rng() * keys.reduce((sum, c) => sum + w[c], 0);
     for (const c of keys) { pick -= w[c]; if (pick < 0) return c; }
     return keys[keys.length - 1];
   };
   while (s.pixels > 0) {
+    if (order.length > 5 * MAX_DEPTH) return null;
+    const rem = unclaimed(s);
+    const any = Object.keys(rem).filter((c) => rem[c] > 0);
+    if (!any.length) return null;
     let done = false;
     for (let attempt = 0; attempt < 40 && !done; attempt++) {
-      const ready = Object.keys(rem).filter((c) => rem[c] > 0 && s.reach[c] > 0);
-      const any = Object.keys(rem).filter((c) => rem[c] > 0);
-      const bold = freeCount(s) >= 2 && rng() < spec.stall;
-      if (!bold && !ready.length) break;
-      // A bold box is one that cannot finish yet: a buried colour if there is
-      // one, and on the large side.
-      const buried = any.filter((c) => s.reach[c] === 0);
-      const colour = bold ? weighted(buried.length ? buried : any, rem) : weighted(ready, s.reach);
-      let n = Math.min(rem[colour], bold ? size(30, hi) : size(lo, hi));
-      if (rem[colour] - n < lo) n = rem[colour];
+      const ready = any.filter((c) => s.reach[c] > 0);
+      let colour, n;
+      // A rainbow box comes when things are tight (little to choose from), and now and then besides.
+      if (wild < spec.rainbow && order.length >= 3 && s.open >= 10 && rng() < (ready.length <= 1 ? 0.6 : 0.06)) {
+        colour = ANY;
+        n = Math.min(size(10, 30), s.pixels);
+      } else {
+        const bold = freeSlots(s) >= 2 && rng() < spec.stall;
+        if (!bold && !ready.length) break;
+        // A bold box is one that cannot finish yet: a buried colour if there is
+        // one, and on the large side.
+        const buried = any.filter((c) => s.reach[c] === 0);
+        colour = bold ? weighted(buried.length ? buried : any, rem) : weighted(ready, s.reach);
+        n = Math.min(rem[colour], bold ? size(Math.min(30, hi), hi) : size(lo, hi));
+        if (rem[colour] - n < lo) n = rem[colour];
+      }
       for (let pass = 0; pass < 2 && !done; pass++) {
         const t = clone(s);
-        const id = colour.toLowerCase() + ((counter[colour] || 0) + 1);
-        t.boxes[id] = { id, c: colour, n, r: n, link: null, col: 0, where: 'col', slot: -1 };
+        const key = colour === ANY ? 'x' : colour.toLowerCase(); // no colour is called X
+        const id = key + ((counter[key] || 0) + 1);
+        t.boxes[id] = { id, c: colour, n, r: n, link: null, col: 0, where: 'col', slot: -1, g: null };
         t.columns[0] = [id];
         tap(t, 0);
         const took = n - t.boxes[id].r;
+        if (colour === ANY && took < n) { if (pass === 0 && took >= 5) { n = took; continue; } break; }
         if (t.pixels > 0) {
           t.status = 'play';
-          const next = { ...rem, [colour]: rem[colour] - n };
-          const alive = freeCount(t) >= 1 && Object.keys(next).some((c) => next[c] > 0 && t.reach[c] > 0);
+          const next = unclaimed(t);
+          const alive = freeSlots(t) >= 1 && Object.keys(next).some((c) => next[c] > 0 && t.reach[c] > 0);
           if (!alive) {
             // Too greedy for the room left: shrink to what it could take, once.
             if (pass === 0 && took >= 1 && took < n) { n = took; continue; }
             break;
           }
         }
-        s = t; rem[colour] -= n; counter[colour] = (counter[colour] || 0) + 1;
+        s = t; counter[key] = (counter[key] || 0) + 1;
+        if (colour === ANY) wild++;
         order.push({ id, c: colour, n });
         done = true;
       }
     }
     if (!done) return null;
   }
+  if (wild < spec.rainbow) return null;
   return order;
 }
 
-function candidate(spec, id, art, rng) {
-  const base = { id, name: art.name, entry: spec.entry || 'bottom', slots: spec.slots, palette: art.palette, picture: art.picture };
+export function candidate(spec, id, art, rng) {
+  const h = art.picture.length, w = art.picture[0].length;
+  const base = { id, name: art.name, entry: 'bottom', slots: spec.slots, palette: art.palette, picture: art.picture };
+  if (spec.wall) {
+    base.walls = makeWalls(w, h, spec.wall, rng);
+    if (!base.walls) return null;
+  }
+  if (spec.closed) {
+    base.closed = [round5(w * h * (0.08 + 0.12 * rng()))];
+    if (spec.closed > 1) base.closed.push(round5(w * h * (0.25 + 0.15 * rng())));
+  }
   const order = design(spec, base, rng);
   if (!order) return null;
 
   // 2. Deal into columns, keeping solution order inside each column.
-  const cap = Math.ceil(order.length / spec.cols) + 1;
+  let cols = spec.cols;
+  while (cols < 5 && Math.ceil(order.length / cols) + 1 > MAX_DEPTH) cols++;
+  const cap = Math.ceil(order.length / cols) + 1;
   if (cap > MAX_DEPTH) return null;
-  const columns = Array.from({ length: spec.cols }, () => []);
+  const columns = Array.from({ length: cols }, () => []);
   const colOf = {};
   for (const b of order) {
     const room = columns.map((c, i) => i).filter((i) => columns[i].length < cap);
@@ -169,10 +323,7 @@ function candidate(spec, id, art, rng) {
   //    real rules still win.
   const spots = [];
   for (let i = 0; i + 1 < order.length; i++) if (colOf[ids[i]] !== colOf[ids[i + 1]]) spots.push(i);
-  for (let i = spots.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [spots[i], spots[j]] = [spots[j], spots[i]];
-  }
+  shuffle(spots, rng);
   const used = new Set();
   // Prefer partners that end up side by side, so the link reads at a glance.
   const depthOf = {};
@@ -187,65 +338,186 @@ function candidate(spec, id, art, rng) {
   }
   if (level.links.length < spec.links) return null;
 
-  // 4. Slot check: the smallest slot count that wins with the solution order.
+  // 4. Gates. Each is set so that the designed order still works: the box is
+  //    sent in that order only after its gate would have opened.
+  if (spec.timer || spec.lock || spec.nap) {
+    const tr = trace(level, ids);
+    if (!tr) return null;
+    const linked = new Set(level.links.flat());
+    const pool = shuffle(order.filter((b) => b.c !== ANY && !linked.has(b.id)), rng);
+    const start = createState(level);
+    let timers = 0, locks = 0, naps = 0;
+    const keys = new Set();
+    // a key is drawn three cells wide: keep it off the number on a wall, and off other keys
+    const wide = level.picture[0].length, xy = (i) => [i % wide, Math.floor(i / wide)];
+    const labels = (level.walls || []).map((wl) => [(wl.rect[0] + wl.rect[2]) / 2, (wl.rect[1] + wl.rect[3]) / 2]);
+    const roomFor = (i) => {
+      const [x, y] = xy(i);
+      return labels.every(([cx, cy]) => Math.abs(x - cx) > 4 || Math.abs(y - cy) > 2.5)
+        && [...keys].every((k) => Math.abs(xy(k)[0] - x) > 3 || Math.abs(xy(k)[1] - y) > 3);
+    };
+    for (const b of pool) {
+      const at = tr.tapOf[b.id], depth = depthOf[b.id];
+      if (timers < spec.timer) {
+        // taps made in the designed order while this box waits at the front
+        const gap = at - (depth ? tr.tapOf[columns[colOf[b.id]][depth - 1].id] + 1 : 0);
+        if (gap >= 2) { b.g = { k: 'timer', n: Math.min(gap, randInt(rng, 2, 5)) }; timers++; continue; }
+      }
+      if (locks < spec.lock && at >= 3) {
+        // the key sits on a pixel that the designed order eats shortly before, and that starts out buried
+        let cell = -1;
+        for (let back = 1; back <= 3 && cell < 0; back++) {
+          const takes = tr.steps[at - back].takes.filter((i) => !keys.has(i) && !start.rmask[i] && roomFor(i));
+          if (takes.length) cell = takes[Math.floor(rng() * takes.length)];
+        }
+        if (cell >= 0) { b.g = { k: 'lock', i: cell }; keys.add(cell); locks++; continue; }
+      }
+      if (naps < spec.nap && at >= 2) {
+        const before = tr.steps[at].before;
+        const colours = Object.keys(before).filter((c) => before[c] >= 10 && c !== b.c);
+        if (colours.length) {
+          const c = colours[Math.floor(rng() * colours.length)];
+          b.g = { k: 'nap', c, n: Math.max(5, 5 * Math.floor((before[c] * (0.6 + 0.4 * rng())) / 5)) };
+          naps++;
+        }
+      }
+    }
+    if ((spec.timer && !timers) || (spec.lock && !locks) || (spec.nap && !naps)) return null;
+    if (!replay(level, ids)) return null;
+  }
+
+  // 5. Slot check: the smallest slot count that wins with the solution order.
   let minSlots = 1;
   while (!replay({ ...level, slots: minSlots }, ids)) minSlots++;
   if (minSlots > spec.slots) return null;
 
-  // 5. Mystery boxes: hidden until they reach the front. Display only.
-  const deep = order.filter((b) => depthOf[b.id] >= 1);
+  // 6. Mystery boxes: hidden until they reach the front. Display only.
+  const deep = order.filter((b) => depthOf[b.id] >= 1 && !b.g && b.c !== ANY);
   for (let k = 0; k < spec.mystery && deep.length; k++) deep.splice(Math.floor(rng() * deep.length), 1)[0].q = 1;
   return { level, order: ids, minSlots };
 }
 
-function best(spec, id, art, seed) {
+export function best(spec, id, art, seed, effort) {
   const rng = rngFrom(seed);
-  let top = null;
-  for (let tries = 0, made = 0; tries < 900 && made < 60; tries++) {
+  let top = null, spare = null;
+  for (let tries = 0, made = 0; tries < effort.tries && made < effort.made; tries++) {
     const c = candidate(spec, id, art, rng);
     if (!c) continue;
-    if (c.minSlots < spec.slots) continue; // the solution must need every slot
+    if (c.minSlots < spec.slots) { spare = spare || c; continue; } // the solution should need every slot
     made++;
-    c.rate = randomRate(c.level, 120, rng);
+    c.rate = casualRate(c.level, effort.games, rng);
     if (!top || Math.abs(c.rate - spec.target) < Math.abs(top.rate - spec.target)) top = c;
   }
+  top = top || spare;
   if (top) top.rng = rng;
   return top;
 }
 
-function generate() {
-  const levels = [], solutions = {};
-  CHAPTERS.forEach((chapter, ci) => chapter.art.forEach((name, k) => {
-    const id = `${chapter.id}-${k + 1}`;
-    let seed = 1000;
-    for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
-    const art = drawArt(name);
-    // Some pictures cannot be made to need few slots: step back until one can.
-    let step = Math.min(STEPS.length - 1, k + Math.floor(ci / CHAPTERS_PER_STEP)), made = null;
-    for (; step >= 0 && !made; step--) made = best(STEPS[step], id, art, seed);
-    if (!made) throw new Error(`Level ${id}: no valid candidate`);
-    step++;
-    const spec = STEPS[step], rng = made.rng;
-    const careful = carefulRate(made.level, 1000, rng), random = randomRate(made.level, 2000, rng);
-    const boxes = made.order.length;
-    made.level.chapter = chapter.id; made.level.n = k + 1;
-    made.level.meta = { careful: Math.round(careful * 100) / 100, random: Math.round(random * 1000) / 1000, boxes, minSlots: made.minSlots, step };
-    levels.push(made.level);
-    solutions[id] = made.order;
-    const depth = Math.max(...made.level.columns.map((c) => c.length));
-    console.log(`${id.padEnd(13)} ${name.padEnd(11)} step ${step}  ${boxes} boxes  depth ${depth}  ` +
-      `slots ${made.level.slots} (min ${made.minSlots})  links ${made.level.links.length}  ` +
-      `random ${(random * 100).toFixed(1)}% (target ${Math.round(spec.target * 100)}%)  careful ${(careful * 100).toFixed(1)}%`);
-  }));
-
-  const body = JSON.stringify(levels);
-  let hash = 5381;
-  for (let i = 0; i < body.length; i++) hash = ((hash * 33) ^ body.charCodeAt(i)) >>> 0;
-  const lines = levels.map((l) => '  ' + JSON.stringify(l)).join(',\n');
-  writeFileSync(join(here, '../js/levels.js'),
-    `// Generated by tools/generate.mjs. Do not edit by hand.\n` +
-    `export const LEVELS_VERSION = "${hash.toString(36)}";\n\nexport const LEVELS = [\n${lines}\n];\n`);
-  writeFileSync(join(here, 'solutions.json'), JSON.stringify(solutions, null, 1) + '\n');
+// Some pictures cannot carry everything asked of them. Ask for a little less
+// each time until a level comes out.
+function relaxed(spec, step) {
+  const s = { ...spec };
+  if (step >= 1) { for (const x of ['timer', 'lock', 'nap', 'links', 'mystery']) s[x] = Math.ceil(s[x] / 2); s.wall = Math.min(1, s.wall); s.closed = Math.min(1, s.closed); }
+  if (step >= 2) { s.wall = 0; s.closed = 0; s.rainbow = Math.min(1, s.rainbow); }
+  if (step >= 3) { s.timer = s.lock = s.nap = 0; s.links = Math.min(1, s.links); }
+  if (step >= 4) { s.slots = 5; s.links = 0; s.rainbow = 0; }
+  return s;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) generate();
+const levelPath = (id) => join(here, `../js/levels/${id}.js`);
+const solutionPath = (id) => join(here, `solutions/${id}.json`);
+
+async function readLevels(id) {
+  if (!existsSync(levelPath(id))) return [];
+  return (await import(`${levelPath(id)}?t=${Date.now()}`)).LEVELS;
+}
+
+async function generateChapter(chapter, opts) {
+  const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
+  const effort = opts.quick ? { tries: 200, made: 6, games: 40 } : { tries: 900, made: 40, games: 100 };
+  const old = await readLevels(chapter.id);
+  const oldSolutions = existsSync(solutionPath(chapter.id)) ? JSON.parse(readFileSync(solutionPath(chapter.id))) : {};
+  const levels = [], solutions = {};
+  for (let k = 0; k < Math.min(art.length, LEVELS_PER_CHAPTER); k++) {
+    const id = `${chapter.id}-${k + 1}`;
+    if (opts.levels && (k + 1 < opts.levels[0] || k + 1 > opts.levels[1])) {
+      const kept = old.find((l) => l.id === id);
+      if (kept) { levels.push(kept); solutions[id] = oldSolutions[id]; }
+      continue;
+    }
+    let seed = 1000;
+    for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+    const size = art[k].picture.length, asked = specFor(chapter, ci, k, size);
+    let made = null, step = 0, spec = asked;
+    for (; step <= 4 && !made; step++) { spec = relaxed(asked, step); made = best(spec, id, art[k], seed + step, effort); }
+    if (!made) throw new Error(`Level ${id} (${art[k].name}): no valid candidate`);
+    step--;
+    const rng = made.rng, level = made.level;
+    const casual = casualRate(level, opts.quick ? 200 : 600, rng), random = randomRate(level, opts.quick ? 200 : 600, rng);
+    level.chapter = chapter.id; level.n = k + 1;
+    level.meta = { d: Math.round(spec.d * 100) / 100, casual: Math.round(casual * 100) / 100, random: Math.round(random * 1000) / 1000, boxes: made.order.length, minSlots: made.minSlots };
+    levels.push(level);
+    solutions[id] = made.order;
+    const all = level.columns.flat(), gates = (k2) => all.filter((b) => b.g && b.g.k === k2).length;
+    const extras = [['links', level.links.length], ['mystery', all.filter((b) => b.q).length], ['timer', gates('timer')], ['lock', gates('lock')], ['nap', gates('nap')],
+      ['closed', (level.closed || []).length], ['wall', (level.walls || []).length], ['rainbow', all.filter((b) => b.c === ANY).length]]
+      .filter((e) => e[1]).map((e) => `${e[0]} ${e[1]}`).join(', ');
+    console.log(`${id.padEnd(13)} ${art[k].name.padEnd(20).slice(0, 20)} d ${spec.d.toFixed(2)}  ${String(made.order.length).padStart(2)} boxes in ${level.columns.length}  ` +
+      `slots ${level.slots} (min ${made.minSlots})  casual ${(casual * 100).toFixed(0).padStart(3)}% (want ${Math.round(spec.target * 100)}%)  random ${(random * 100).toFixed(1)}%` +
+      `${extras ? '  ' + extras : ''}${step ? `  [relaxed ${step}]` : ''}`);
+  }
+  mkdirSync(dirname(levelPath(chapter.id)), { recursive: true });
+  mkdirSync(dirname(solutionPath(chapter.id)), { recursive: true });
+  const lines = levels.map((l) => '  ' + JSON.stringify(l)).join(',\n');
+  writeFileSync(levelPath(chapter.id), `// Generated by tools/generate.mjs. Do not edit by hand.\nexport const LEVELS = [\n${lines}\n];\n`);
+  writeFileSync(solutionPath(chapter.id), JSON.stringify(solutions, null, 1) + '\n');
+}
+
+// The list of what exists, for the menu: how many levels each chapter has, and
+// a stamp that changes whenever any level does (a half-played level saved on
+// the phone is dropped when it no longer matches).
+function writeIndex() {
+  let hash = 5381;
+  const counts = {};
+  for (const chapter of CHAPTERS) {
+    if (!existsSync(levelPath(chapter.id))) continue;
+    const body = readFileSync(levelPath(chapter.id), 'utf8');
+    for (let i = 0; i < body.length; i++) hash = ((hash * 33) ^ body.charCodeAt(i)) >>> 0;
+    counts[chapter.id] = (body.match(/^ {2}\{"id"/gm) || []).length;
+  }
+  writeFileSync(join(here, '../js/levels/index.js'),
+    `// Generated by tools/generate.mjs. Do not edit by hand.\n` +
+    `export const LEVELS_VERSION = "${hash.toString(36)}";\n` +
+    `export const LEVEL_COUNT = ${JSON.stringify(counts)};\n`);
+}
+
+async function main() {
+  const args = process.argv.slice(2), flags = args.filter((a) => a.startsWith('--')), names = args.filter((a) => !a.startsWith('--'));
+  const opts = { quick: flags.includes('--quick'), levels: null };
+  const range = flags.find((f) => f.startsWith('--levels='));
+  if (range) { const [a, b] = range.split('=')[1].split('-').map(Number); opts.levels = [a, b || a]; }
+  const hasArt = (c) => existsSync(join(here, `art/${c.id}.mjs`));
+  const chapters = (names.length ? names.map((n) => CHAPTERS.find((c) => c.id === n) || (() => { throw new Error(`No chapter called ${n}`); })()) : CHAPTERS).filter(hasArt);
+  if (flags.includes('--child') || chapters.length === 1) {
+    for (const chapter of chapters) await generateChapter(chapter, opts);
+  } else {
+    // one process per chapter, as many at once as there are cores
+    const queue = chapters.slice(), jobs = Math.max(1, Math.min(cpus().length, queue.length));
+    let failed = false;
+    await Promise.all(Array.from({ length: jobs }, async () => {
+      while (queue.length) {
+        const chapter = queue.shift();
+        await new Promise((done) => {
+          const child = spawn(process.execPath, [fileURLToPath(import.meta.url), chapter.id, '--child', ...flags], { stdio: ['ignore', 'pipe', 'inherit'] });
+          let out = '';
+          child.stdout.on('data', (chunk) => { out += chunk; });
+          child.on('close', (code) => { process.stdout.write(out); if (code) { failed = true; console.error(`${chapter.id}: failed`); } done(); });
+        });
+      }
+    }));
+    if (failed) process.exitCode = 1;
+  }
+  writeIndex();
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

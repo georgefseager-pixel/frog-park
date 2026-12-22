@@ -5,32 +5,63 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into chapters, one for each of the family's frogs. The main menu is the list of frogs; each
-frog's chapter has 30 level places, most of them still placeholders, and the frog talks in their own voice on the
-chapter screen, on the win and lose cards, and now and then during play.
+The game is split into 17 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+list of frogs, easiest first, with one to five stars under each. Every chapter is open from the start. The frog
+talks in their own voice on the chapter screen, on the win and lose cards, and now and then during play.
+
+## Twists
+
+Later levels add twists. Each chapter lists its own in `js/chapters.js` (`extras`), in the order they come in:
+the first at level 4, the next at level 7, and so on. The first time one appears the game explains it.
+
+| In the data | What the player sees |
+| --- | --- |
+| `links` | Tied frogs: two frogs that hop together. |
+| `q` on a box (`mystery`) | A frog that hides its colour until it reaches the front: under a leaf, in a present, in disguise. |
+| `g: { k: 'timer', n }` | A frog in a bubble, ice, a web or a cage. Opens after `n` other hops made while it waits at the front. |
+| `g: { k: 'lock', i }` | A padlocked frog. Its key sits on picture cell `i`; eating that treat frees it. |
+| `g: { k: 'nap', c, n }` | A sleepy frog. Wakes once `n` treats of colour `c` have been eaten. |
+| `closed: [n, ...]` | Lily buds: pads that open once `n` treats have been eaten. |
+| `walls: [{ rect, n }]` | Ice, cloud, fog or a force field over part of the picture. Melts once `n` treats have been eaten. |
+| box colour `*` (`rainbow`) | The rainbow frog, which eats any colour. |
+
+How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
+
+## Files
 
 - `index.html`, `style.css`, `js/ui.js`: the phone interface (portrait, tap only).
   At the top of `js/ui.js`: `STEP_MS`, `SLIDE_MS` and `SPRING` set the pace of eating, and `TIES` holds the
   colour and badge of each pair of linked frogs.
-- `js/chapters.js`: the frogs. Name, theme, every line they say, and which level pictures their chapter has so
-  far. To add a level, add a picture name to a frog's `art` list and run the generator.
+- `js/chapters.js`: the frogs, in menu order. Name, theme, every line they say, stars, twists and skins.
 - `js/motifs.js`: tiny pixel pictures (crowns, teacups, bones...). Each frog's `look` in `chapters.js` names two
   of them plus a background and a button colour; the menu card, chapter page and end card are styled from that.
-- `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, win and lose). No graphics.
-- `js/levels.js`: generated level data. Do not edit by hand.
-- `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs` rewrites
-  `js/levels.js` and `tools/solutions.json`. Difficulty settings are the `STEPS` list at the top.
-- `tools/pictures.mjs`: the level pictures, drawn in code. `tools/unused-pixellab-art/` holds earlier
-  generated pictures that the game no longer uses.
-- `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs 3` plays the third level.
-- `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`.
+- `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, twists, win and lose). No graphics.
+- `js/levels/<chapter>.js` and `js/levels/index.js`: generated level data, loaded a chapter at a time.
+  Do not edit by hand.
+- `tools/art/`: the level pictures, drawn in code, one file of 30 per chapter. `STYLE.md` is the house style,
+  `PLAN.md` the subjects, `draw.mjs` the drawing toolkit. To look at a chapter:
+  `node pixel-clear/tools/art/sheet.mjs <chapter> out.png`.
+- `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs [chapters...]` turns the
+  pictures into levels: it writes `js/levels/` and `tools/solutions/` (one winning order per level). How hard
+  each level should be is `specFor()` near the top. All 17 chapters take a few minutes.
+- `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs cino 3` plays Cino's third level.
+- `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`. Also checks every shipped level
+  against its recorded solution.
+- `tools/unused-pixellab-art/`: earlier generated pictures that the game no longer uses.
 
-Art (all generation is paid: ask before making more):
+## Art
 
-- `art/pond.jpg`, `art/logo.png`, `art/frogs.png`: from three images generated once with the OpenAI image API.
-  The originals are in `tools/art-src/`, and `python3 pixel-clear/tools/cut_art.py` re-cuts the frog sheet and
-  icons from them without any network call. `frogs.png` is one green frog in four expressions; `tint()` in
-  `js/ui.js` recolours it for every box colour. Lily pads and tongues are drawn in code.
+The level pictures are drawn in code and cost nothing to redo. The rest was generated with the OpenAI image
+API, which is paid: ask before making more.
+
+- `art/pond.jpg`, `art/logo.png`, `art/frogs.png`: from three generated images. The originals are in
+  `tools/art-src/`, and `python3 pixel-clear/tools/cut_art.py` re-cuts the frog sheet and icons from them without
+  any network call. `frogs.png` is one green frog in four expressions; `tint()` in `js/ui.js` recolours it for
+  every box colour. Lily pads and tongues are drawn in code.
+- `art/covers.png`, `art/extras.png`: the art for the twists, from one generated sheet
+  (`tools/art-src/extras-source.png`), cut by `python3 pixel-clear/tools/cut_extras.py` (no network). Covers are
+  where a mystery frog hides: disguise, present, leaf. Extras are the web, cage, nightcap, padlock, key and bud.
+  Bubbles, ice and the walls over the picture are drawn in CSS.
 - `art/who/<frog>-<mood>.webp`: the character frogs (neutral, and happy or sad where they exist). They are cut
   from the sticker sheets in `tools/art-src/chars/` by `python3 pixel-clear/tools/cut_chars.py` (no network, takes
   about a minute and a half). `yours-*.webp` are the owner's own sheets; `made-*.webp` were generated from them

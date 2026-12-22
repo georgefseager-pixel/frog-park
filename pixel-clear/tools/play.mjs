@@ -1,12 +1,13 @@
-// Throwaway text-mode view. Run: node pixel-clear/tools/play.mjs [level number]
+// Throwaway text-mode view. Run: node pixel-clear/tools/play.mjs [chapter] [level number]
 // Type a column number to tap its front box, r to restart, q to quit.
 
 import { createInterface } from 'node:readline';
-import { LEVELS } from '../js/levels.js';
 import { createState, tap, whyNot } from '../js/rules.js';
 
-const level = LEVELS[(Number(process.argv[2]) || 1) - 1];
-if (!level) { console.error(`No such level. There are ${LEVELS.length}.`); process.exit(1); }
+const chapterId = process.argv[2] || 'friggle';
+const { LEVELS } = await import(`../js/levels/${chapterId}.js`).catch(() => { console.error(`No chapter called ${chapterId}.`); process.exit(1); });
+const level = LEVELS[(Number(process.argv[3]) || 1) - 1];
+if (!level) { console.error(`No such level. ${chapterId} has ${LEVELS.length}.`); process.exit(1); }
 let s = createState(level);
 
 function show() {
@@ -29,10 +30,10 @@ function show() {
       const b = s.boxes[col[d]];
       if (!b) return '       ';
       const mark = d === 0 ? (whyNot(s, ci) ? ' ' : '*') : ' ';
-      return (mark + b.c + b.n + (b.link ? '~' + b.link : '')).padEnd(7);
+      return (mark + b.c + b.n + (b.link ? '~' + b.link : '') + (b.g && !b.g.open ? '!' : '')).padEnd(7);
     }).join(''));
   }
-  out.push('', `  ${s.pixels} pixels left. * = can be tapped, ~ = linked.`);
+  out.push('', `  ${s.pixels} pixels left. * = can be tapped, ~ = linked, ! = held back (timer, lock or nap).`);
   if (s.status !== 'play') out.push(`  ${s.status === 'won' ? 'CLEARED' : 'STUCK'} after ${s.taps} taps. r to restart, q to quit.`);
   console.log(out.join('\n'));
 }
