@@ -16,6 +16,7 @@ const ctx = el.pic.getContext('2d');
 let store = loadStore();
 let idx = 0, level = null, state = null;
 let view = null;          // what is on screen: lags behind state while events replay
+let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let pairName = {};       // box id -> letter shared by the two halves of a link
 let queue = [], acc = 0, lastT = 0, cell = 10, endShown = false;
 
@@ -36,7 +37,8 @@ function viewOf(s) {
 
 function startLevel(i, saved) {
   idx = i; level = LEVELS[i];
-  pairName = {};
+  pairName = {}; mystery = {};
+  for (const col of level.columns) for (const b of col) if (b.q) mystery[b.id] = true;
   level.links.forEach(([a, b], n) => { pairName[a] = pairName[b] = 'ABCDEFGH'[n] || '+'; });
   state = saved && saved.levelId === level.id ? saved : createState(level);
   view = viewOf(state);
@@ -214,7 +216,9 @@ function drawColumns() {
     col.addEventListener('click', () => onTap(ci));
     ids.slice(0, VISIBLE).forEach((id, n) => {
       const node = boxNode(state.boxes[id], state.boxes[id].n);
+      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.style.background = ''; node.textContent = '?'; }
       if (n === 0) node.classList.add('front');
+      if (n === VISIBLE - 1) node.classList.add('far');
       if (n === 0 && !whyNot(state, ci)) node.classList.add('ok');
       col.append(node);
     });
@@ -235,9 +239,9 @@ function drawLinks() {
     const na = el.app.querySelector(`.box[data-id="${a}"]`), nb = el.app.querySelector(`.box[data-id="${b}"]`);
     if (!na || !nb) continue;
     const ra = na.getBoundingClientRect(), rb = nb.getBoundingClientRect();
-    const x1 = ra.right - 9 - base.left, y1 = ra.top + 9 - base.top, x2 = rb.right - 9 - base.left, y2 = rb.top + 9 - base.top;
-    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#14161a" stroke-width="4" stroke-linecap="round" opacity=".45"/>` +
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>`;
+    const x1 = ra.left + ra.width / 2 - base.left, y1 = ra.top + ra.height / 2 - base.top;
+    const x2 = rb.left + rb.width / 2 - base.left, y2 = rb.top + rb.height / 2 - base.top;
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8eaee" stroke-width="12" stroke-linecap="round"/>`;
   }
   el.links.innerHTML = out;
 }

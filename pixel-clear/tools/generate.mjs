@@ -5,10 +5,11 @@
 // dealt into columns and linked, and the result is proven by replay.
 // Writes js/levels.js (shipped) and tools/solutions.json (for the tests).
 
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createState, tap, legalTaps } from '../js/rules.js';
+import { art as drawArt } from './pictures.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -25,26 +26,29 @@ const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // One level per entry, in play order.
-//   art     picture file in tools/art
-//   boxes   roughly how many boxes to cut the picture into
-//   slots   slots the player gets; slack = how many of them the designed
-//           solution leaves unused (0 = no room for error)
-//   stall   how often the designer plays a box that cannot finish at once
-//   target  wanted win rate for random play (see randomRate)
+//   art      picture name in tools/pictures.mjs
+//   slots    slots the player gets; slack = how many of them the designed
+//            solution leaves unused (0 = no room for error)
+//   stall    how often the designer plays a box that cannot finish at once
+//   links    linked pairs; mystery = boxes shown as "?" until they reach the front
+//   target   wanted win rate for random play (see randomRate)
 const SPECS = [
-  { art: 'koi', cols: 5, slots: 3, slack: 0, boxes: 46, stall: 0.75, links: 3, target: 0.3 },
-  { art: 'balloon', cols: 4, slots: 4, slack: 0, boxes: 20, stall: 0.5, links: 0, target: 0.3 },
-  { art: 'parrot', cols: 4, slots: 3, slack: 0, boxes: 28, stall: 0.6, links: 1, target: 0.25 },
-  { art: 'lighthouse', cols: 4, slots: 3, slack: 0, boxes: 30, stall: 0.6, links: 1, target: 0.2 },
-  { art: 'toucan', cols: 5, slots: 3, slack: 0, boxes: 34, stall: 0.65, links: 1, target: 0.15 },
-  { art: 'rocket', cols: 5, slots: 3, slack: 0, boxes: 38, stall: 0.65, links: 2, target: 0.12 },
-  { art: 'cupcake', cols: 5, slots: 3, slack: 0, boxes: 42, stall: 0.7, links: 2, target: 0.1 },
-  { art: 'ship', cols: 5, slots: 3, slack: 0, boxes: 42, stall: 0.7, links: 2, target: 0.08 },
-  { art: 'carousel', cols: 5, slots: 3, slack: 0, boxes: 46, stall: 0.7, links: 3, target: 0.06 },
-  { art: 'fox', cols: 5, slots: 3, slack: 0, boxes: 48, stall: 0.7, links: 3, target: 0.05 },
-  { art: 'dragon', cols: 5, slots: 3, slack: 0, boxes: 50, stall: 0.75, links: 3, target: 0.04 },
-  { art: 'castle', cols: 5, slots: 3, slack: 0, boxes: 54, stall: 0.75, links: 4, target: 0.03 },
+  { art: 'sailboat', cols: 4, slots: 5, slack: 0, stall: 0.5, links: 0, mystery: 0, target: 0.3 },
+  { art: 'mushroom', cols: 4, slots: 5, slack: 0, stall: 0.55, links: 0, mystery: 0, target: 0.25 },
+  { art: 'house', cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.2 },
+  { art: 'cherries', cols: 4, slots: 5, slack: 0, stall: 0.6, links: 1, mystery: 0, target: 0.15 },
+  { art: 'cactus', cols: 5, slots: 5, slack: 0, stall: 0.65, links: 1, mystery: 2, target: 0.12 },
+  { art: 'fish', cols: 5, slots: 5, slack: 0, stall: 0.65, links: 2, mystery: 2, target: 0.1 },
+  { art: 'donut', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 2, target: 0.08 },
+  { art: 'lighthouse', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.06 },
+  { art: 'butterfly', cols: 5, slots: 4, slack: 0, stall: 0.7, links: 2, mystery: 3, target: 0.05 },
+  { art: 'owl', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.04 },
+  { art: 'rainbow', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 4, target: 0.03 },
+  { art: 'planet', cols: 5, slots: 4, slack: 0, stall: 0.75, links: 3, mystery: 5, target: 0.03 },
 ];
+
+// Box capacities are multiples of 5 in this range; the last box of a colour takes what is left.
+const BOX = [10, 50];
 
 const MAX_DEPTH = 12;
 
@@ -97,7 +101,7 @@ function design(spec, base, rng) {
   s.status = 'play';
   const rem = {};
   for (const c of s.grid) if (c !== null) rem[c] = (rem[c] || 0) + 1;
-  const avg = s.pixels / spec.boxes, lo = Math.max(2, Math.round(avg * 0.4)), hi = Math.round(avg * 1.6);
+  const [lo, hi] = BOX, size = (a, b) => 5 * randInt(rng, a / 5, b / 5);
   const order = [], counter = {};
   const weighted = (keys, w) => {
     let pick = rng() * keys.reduce((sum, c) => sum + w[c], 0);
@@ -115,7 +119,7 @@ function design(spec, base, rng) {
       // one, and on the large side.
       const buried = any.filter((c) => s.reach[c] === 0);
       const colour = bold ? weighted(buried.length ? buried : any, rem) : weighted(ready, s.reach);
-      let n = Math.min(rem[colour], bold ? randInt(rng, Math.round(avg), hi) : randInt(rng, lo, hi));
+      let n = Math.min(rem[colour], bold ? size(30, hi) : size(lo, hi));
       if (rem[colour] - n < lo) n = rem[colour];
       for (let pass = 0; pass < 2 && !done; pass++) {
         const t = clone(s);
@@ -172,6 +176,11 @@ function candidate(spec, id, art, rng) {
     [spots[i], spots[j]] = [spots[j], spots[i]];
   }
   const used = new Set();
+  // Prefer partners that end up side by side, so the link reads at a glance.
+  const depthOf = {};
+  columns.forEach((col) => col.forEach((b, d) => { depthOf[b.id] = d; }));
+  const apart = (i) => Math.abs(colOf[ids[i]] - colOf[ids[i + 1]]) * 2 + Math.abs(depthOf[ids[i]] - depthOf[ids[i + 1]]);
+  spots.sort((x, y) => apart(x) - apart(y));
   for (const i of spots) {
     if (level.links.length >= spec.links) break;
     if (used.has(i) || used.has(i + 1)) continue;
@@ -184,6 +193,10 @@ function candidate(spec, id, art, rng) {
   let minSlots = 1;
   while (!replay({ ...level, slots: minSlots }, ids)) minSlots++;
   if (minSlots > spec.slots) return null;
+
+  // 5. Mystery boxes: hidden until they reach the front. Display only.
+  const deep = order.filter((b) => depthOf[b.id] >= 1);
+  for (let k = 0; k < spec.mystery && deep.length; k++) deep.splice(Math.floor(rng() * deep.length), 1)[0].q = 1;
   return { level, order: ids, minSlots };
 }
 
@@ -192,7 +205,7 @@ function generate() {
   SPECS.forEach((spec, n) => {
     const id = n + 1;
     const rng = rngFrom(1000 + id * 7919);
-    const art = JSON.parse(readFileSync(join(here, 'art', spec.art + '.json')));
+    const art = drawArt(spec.art);
     let best = null;
     for (let tries = 0, made = 0; tries < 900 && made < 60; tries++) {
       const c = candidate(spec, id, art, rng);

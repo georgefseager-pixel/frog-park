@@ -9,8 +9,8 @@ Only the front box and the next two in each column are shown (`VISIBLE` in `js/u
 - `js/levels.js`: generated level data. Do not edit by hand.
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs` rewrites
   `js/levels.js` and `tools/solutions.json`. Level settings are the `SPECS` list at the top.
-- `tools/art/`: the level pictures as letter grids (`.json`, read by the generator) with a `.png` of each.
-  `tools/art.py` made them with the PixelLab service, which is paid: do not rerun it without asking.
+- `tools/pictures.mjs`: the level pictures, drawn in code. `tools/unused-pixellab-art/` holds earlier
+  generated pictures that the game no longer uses.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs 3` plays level 3.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`.
 
