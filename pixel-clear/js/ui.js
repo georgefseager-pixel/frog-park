@@ -11,13 +11,15 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
-const LICK = 6;                    // treats per lick
-const OUT_MS = 90, BACK_MS = 140;  // tongue out, tongue back
+const STEP_MS = 36;   // a treat leaves the picture this often
+const SLIDE_MS = 210; // and takes this long to slide down the tongue into the mouth
+const SPRING = 55;    // how briskly the tip of the tongue follows the treat it is after (per second)
+const HOME = 0.45;    // and how much more gently it goes back in, carrying the last treats
 const FREE_MS = 140;
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
-const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
+const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), linksTop: $('linksTop'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
 
 // The frog art is one green sheet of four expressions (art/frogs.png: idle,
@@ -82,14 +84,26 @@ const LEAF = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 <path d="M32 30 L14 20 M32 30 L50 20 M32 30 L12 40 M32 30 L52 40" stroke="#3f9a58" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".6"/>
 </svg>`;
 
+// Linked frogs go to the lily pads together. Each pair has its own colour and
+// badge, worn by both frogs, and a rope in that colour between the two.
+const TIES = [
+  { c: '#ff4f9a', icon: '<path d="M12 20.6C5.6 15.7 3 12.5 3 9c0-2.7 2.1-4.8 4.6-4.8 1.8 0 3.4 1 4.4 2.6 1-1.6 2.6-2.6 4.4-2.6C18.9 4.2 21 6.3 21 9c0 3.5-2.6 6.7-9 11.6z"/>' },
+  { c: '#7a5cff', icon: '<path d="M12 2.6l2.8 6 6.6.7-4.9 4.4 1.4 6.5L12 16.9l-5.9 3.3 1.4-6.5-4.9-4.4 6.6-.7z"/>' },
+  { c: '#ff8a1f', icon: '<path d="M12 2.4l8.2 9.6-8.2 9.6L3.8 12z"/>' },
+  { c: '#12a89b', icon: '<circle cx="12" cy="7.2" r="4.3"/><circle cx="12" cy="16.8" r="4.3"/><circle cx="7.2" cy="12" r="4.3"/><circle cx="16.8" cy="12" r="4.3"/>' },
+];
+const tieHTML = (id) => `<i class="tie" data-tie="${id}" style="--tie:${TIES[tieOf[id] % TIES.length].c}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIES[tieOf[id] % TIES.length].icon}</svg></i>`;
+
 let store = loadStore();
 let idx = 0, level = null, state = null;
 let chapter = null;      // the frog whose chapter the level belongs to
 let view = null;          // what is on screen: lags behind state while events replay
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
-let pairName = {};       // box id -> letter shared by the two halves of a link
+let tieOf = {};          // box id -> which link it is half of (its number in the level's list)
 let lastT = 0, cell = 10, endShown = false;
-let tongues = [];        // one tongue per place in the row, re-aimed at each treat
+let tongues = [];        // one tongue per place in the row
+let picAt = [0, 0];      // where the top left treat of the picture is on screen
+const dirty = { row: false, pic: false, links: false }; // what a frame of replay has changed
 let warned = false;      // the frog has already said that the lily pads are running out
 
 // Finished levels are remembered by id, so they survive new levels being
@@ -187,18 +201,18 @@ const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
 
 // view.slots are places on screen, not the rules' slots: a box that has already
 // finished in the rules keeps its place here until its replay is done.
-// Each holds { id, r: number shown, q: events still to replay, lick: the mouthful in progress }.
+// Each holds { id, r: number shown, q: events still to replay, meal: the slurp in progress, gen: the tap it arrived on }.
 function viewOf(s) {
-  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], lick: null })) };
+  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], meal: null, gen: 0 })) };
 }
 const place = (id) => view.slots.findIndex((v) => v && v.id === id);
-const busy = () => view.slots.some((v) => v && (v.q.length || v.lick));
+const busy = () => view.slots.some((v) => v && (v.q.length || v.meal));
 
 function startLevel(i, saved) {
   idx = i; level = LEVELS[i]; chapter = CHAPTER[level.chapter];
-  pairName = {}; mystery = {}; warned = false;
+  tieOf = {}; mystery = {}; warned = false;
   for (const col of level.columns) for (const b of col) if (b.q) mystery[b.id] = true;
-  level.links.forEach(([a, b], n) => { pairName[a] = pairName[b] = 'ABCDEFGH'[n] || '+'; });
+  level.links.forEach(([a, b], n) => { tieOf[a] = tieOf[b] = n; });
   state = saved && saved.levelId === level.id ? saved : createState(level);
   view = viewOf(state);
   endShown = false;
@@ -228,7 +242,7 @@ function onTap(col) {
     if (ev.t === 'enter') {
       let k = view.slots.indexOf(null);
       if (k < 0) k = finishOne();
-      view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], lick: null };
+      view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], meal: null, gen: state.taps };
     } else if (ev.t === 'take' || ev.t === 'free') {
       const k = place(ev.id);
       if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
@@ -242,14 +256,16 @@ function onTap(col) {
 
 // Every place on screen is taken, but the rules have room: some box here has
 // already finished and is only replaying. Complete the one nearest its end.
+// Never one that arrived on this same tap: a linked partner that has only just
+// landed must stay and eat.
 function finishOne() {
   let best = -1;
   view.slots.forEach((v, k) => {
-    if (state.boxes[v.id].where === 'gone' && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
+    if (state.boxes[v.id].where === 'gone' && v.gen < state.taps && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
   });
   const done = view.slots[best];
-  for (const ev of [...(done.lick ? done.lick.evs : []), ...done.q]) if (ev.t === 'take') view.grid[ev.i] = null;
-  tongues[best].hidden = true; tongues[best].replaceChildren();
+  for (const ev of done.q) if (ev.t === 'take') view.grid[ev.i] = null;
+  if (done.meal) endMeal(done.meal);
   hopAway(best, done.id);
   view.slots[best] = null;
   return best;
@@ -263,7 +279,10 @@ function reject(col, reason) {
   const front = state.columns[col] && state.columns[col][0];
   if (!front) return;
   shake(el.cols.querySelector(`[data-id="${front}"]`));
-  if (reason === 'partner') shake(el.cols.querySelector(`[data-id="${state.boxes[front].link}"]`));
+  if (reason === 'partner') { // its partner is not at the front yet: show where the partner is
+    const mate = state.boxes[front].link, far = el.cols.querySelector(`.more .tie[data-tie="${mate}"]`);
+    shake(far ? far.parentNode : el.cols.querySelector(`[data-id="${mate}"]`));
+  }
   if (reason === 'slots') {
     el.slots.classList.add('full');
     setTimeout(() => el.slots.classList.remove('full'), 350);
@@ -272,9 +291,13 @@ function reject(col, reason) {
 
 // ---------- event replay ----------
 
-// A frog eats in licks: the tongue shoots out to a treat, sticks, and snaps
-// back pulling a small mouthful with it.
-const hasTreats = (v) => !!v.lick || v.q.some((e) => e.t === 'take');
+// A frog eats in one long slurp. Its tongue comes out to the first treat and
+// stays out: the tip glides from treat to treat, and each treat it touches
+// lets go of the picture and slides down the tongue into the mouth, one after
+// another, until none are left and the tongue slips back in.
+// A meal is { k: place in the row, mx, my: the mouth, x, y, vx, vy: the tip of
+// the tongue, nextAt: when the next treat may go, dots: treats on their way down }.
+const hasTreats = (v) => !!v.meal || v.q.some((e) => e.t === 'take');
 
 // A linked frog stays on its pad until its partner has eaten everything.
 function mustWait(v) {
@@ -283,91 +306,128 @@ function mustWait(v) {
 }
 
 function frame(t) {
+  const dt = Math.min(64, t - lastT);
   lastT = t;
-  let changed = false;
+  dirty.row = dirty.pic = dirty.links = false;
   view.slots.forEach((v, k) => {
     if (!v) return;
-    const lick = v.lick;
-    if (lick) {
-      if (!lick.hit && t >= lick.hitAt) {
-        lick.hit = true; changed = true;
-        for (const ev of lick.evs) view.grid[ev.i] = null;
-        pull(lick);
-      }
-      if (t < lick.endAt) return;
-      v.r -= lick.evs.length; v.lick = null; changed = true;
+    const rate = store.speed * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
+    if (!v.meal && v.q.length && v.q[0].t === 'take') { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
+    if (v.meal) {
+      slurp(v, v.meal, t, dt, rate);
+      if (v.meal) return;
     }
     if (!v.q.length) return;
-    const rate = store.speed * (v.q[0].gen < state.taps ? CATCH_UP : 1);
-    if (v.q[0].t === 'take') {
-      const evs = [];
-      while (evs.length < LICK && v.q.length && v.q[0].t === 'take') evs.push(v.q.shift());
-      v.lick = { evs, rate, hit: false, hitAt: t + OUT_MS / rate, endAt: t + (OUT_MS + BACK_MS) / rate };
-      v.freeAt = 0; changed = true;
-      shoot(v.lick, k);
-    } else if (mustWait(v)) {
+    if (mustWait(v)) {
       v.freeAt = 0;
     } else if (!v.freeAt) {
       v.freeAt = t + FREE_MS / rate;
     } else if (t >= v.freeAt) {
-      v.q.shift(); view.slots[k] = null; changed = true;
+      v.q.shift(); view.slots[k] = null; dirty.row = dirty.links = true;
       hopAway(k, v.id);
       if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer);
     }
   });
   // Only the picture and the row change during a replay. The columns are left
   // alone, so a finger that is down on one is never pulled out from under.
-  if (changed) { drawPicture(); drawSlots(); drawLinks(); }
+  if (dirty.pic) drawPicture();
+  if (dirty.row) drawSlots();
+  if (dirty.links) drawLinks();
   if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
 
-const tileXY = (i) => {
-  const r = el.pic.getBoundingClientRect();
-  return [r.left + el.pic.clientLeft + (i % state.w) * cell, r.top + el.pic.clientTop + Math.floor(i / state.w) * cell];
-};
+const tileMid = (i) => [picAt[0] + ((i % state.w) + 0.5) * cell, picAt[1] + (Math.floor(i / state.w) + 0.5) * cell];
 
-// Tongue out to the first treat of the mouthful, then back.
-function shoot(lick, k) {
-  const pad = el.slots.children[k];
-  if (!pad) return;
-  const to = pad.getBoundingClientRect();
-  lick.mx = to.left + to.width * 0.49; lick.my = to.top + to.height * 0.375; // the middle of the open mouth
-  const [x, y] = tileXY(lick.evs[0].i);
-  const dx = x + cell / 2 - lick.mx, dy = y + cell / 2 - lick.my, len = Math.hypot(dx, dy);
-  const t = tongues[k];
-  for (const a of t.getAnimations()) a.cancel();
-  t.replaceChildren();
-  lick.k = k; lick.ang = Math.atan2(dy, dx);
-  t.hidden = false;
-  t.style.cssText = `left:${lick.mx}px;top:${lick.my}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
-  const total = (OUT_MS + BACK_MS) / lick.rate;
-  t.animate([{ width: '0px', easing: 'ease-out' }, { width: len + 'px', offset: OUT_MS / (OUT_MS + BACK_MS), easing: 'ease-in' }, { width: '0px' }],
-    { duration: total }).onfinish = () => { t.hidden = true; };
+function measure() {
+  const r = el.pic.getBoundingClientRect();
+  picAt = [r.left + el.pic.clientLeft, r.top + el.pic.clientTop];
 }
 
-// The mouthful sticks to the tip of the tongue: the treats snap onto it, then
-// ride it back into the mouth. They are attached to the tongue itself, so
-// they cannot drift away from it.
-function pull(lick) {
-  if (lick.mx === undefined) return;
-  const t = tongues[lick.k], back = BACK_MS / lick.rate;
-  const [tx, ty] = tileXY(lick.evs[0].i);
-  const hold = document.createElement('div');
-  hold.className = 'catch';
-  lick.evs.forEach((ev, n) => {
-    const [x, y] = tileXY(ev.i);
-    const dot = document.createElement('div');
-    dot.className = 'px';
-    dot.style.cssText = `left:${-cell / 2}px;top:${-cell / 2}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
-    const a = n * 2.4, r = n ? cell * 0.45 : 0; // a tight clump around the tip
-    dot.animate([{ transform: `translate(${x - tx}px,${y - ty}px)` }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.8)` }],
-      { duration: back * 0.4, easing: 'ease-out', fill: 'forwards' });
-    hold.append(dot);
+// Puts a meal's tongue in its frog's mouth.
+function aim(m) {
+  const to = el.slots.children[m.k].getBoundingClientRect();
+  m.mx = to.left + to.width * 0.49; m.my = to.top + to.height * 0.375; // the middle of the open mouth
+  tongues[m.k].style.left = m.mx + 'px'; tongues[m.k].style.top = m.my + 'px';
+}
+
+function startMeal(k, t) {
+  measure();
+  const m = { k, mx: 0, my: 0, x: 0, y: 0, vx: 0, vy: 0, nextAt: t, dots: [] };
+  aim(m);
+  m.x = m.mx; m.y = m.my;
+  tongues[k].style.width = '0px';
+  tongues[k].hidden = false;
+  return m;
+}
+
+function endMeal(m) {
+  for (const dot of m.dots) dot.node.remove();
+  m.dots = [];
+  tongues[m.k].hidden = true;
+}
+
+// One frame of a meal, `dt` milliseconds long.
+function slurp(v, m, t, dt, rate) {
+  // treats already on the tongue slide on down; at the mouth they are swallowed
+  m.dots = m.dots.filter((dot) => {
+    dot.u += (dt * rate) / SLIDE_MS;
+    if (dot.u < 1) return true;
+    dot.node.remove(); v.r--; dirty.row = true;
+    return false;
   });
-  t.append(hold);
-  hold.animate([{ transform: `rotate(${-lick.ang}rad) scale(1)` }, { transform: `rotate(${-lick.ang}rad) scale(1)`, offset: 0.6 }, { transform: `rotate(${-lick.ang}rad) scale(.35)` }],
-    { duration: back, fill: 'forwards' }).onfinish = () => hold.remove();
+
+  // The tip follows the next treat (or heads home to the mouth) like a damped
+  // spring, so it never starts or stops with a jerk. Worked out in short
+  // slices of time so that it runs the same at any speed and frame rate.
+  const step = STEP_MS / rate, w = (SPRING * rate) / 1000, near = cell * 1.3;
+  for (let now = t - dt; now < t;) {
+    const h = Math.min(t - now, step / 2);
+    const next = v.q.length && v.q[0].t === 'take' ? v.q[0] : null;
+    const [tx, ty] = next ? tileMid(next.i) : [m.mx, m.my];
+    const k = next ? w : w * HOME, e = Math.exp(-k * h);
+    let d = m.x - tx, push = (m.vx + k * d) * h;
+    m.vx = (m.vx - k * push) * e; m.x = tx + (d + push) * e;
+    d = m.y - ty; push = (m.vy + k * d) * h;
+    m.vy = (m.vy - k * push) * e; m.y = ty + (d + push) * e;
+    now += h;
+    if (!next || now < m.nextAt || Math.hypot(m.x - tx, m.y - ty) > near) continue;
+    // the tip has reached the treat: it lets go of the picture
+    v.q.shift();
+    view.grid[next.i] = null;
+    if (store.reach) dirty.pic = true; else eraseTile(next.i);
+    const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
+    m.nextAt = born + step;
+    const node = document.createElement('div');
+    node.className = 'px';
+    node.style.cssText = `width:${cell}px;height:${cell}px;background:${level.palette[next.c]}`;
+    el.fx.append(node);
+    m.dots.push({ node, x: tx, y: ty, u: ((t - born) * rate) / SLIDE_MS });
+  }
+
+  const dx = m.x - m.mx, dy = m.y - m.my, len = Math.hypot(dx, dy);
+  const goingHome = !(v.q.length && v.q[0].t === 'take');
+  const tongue = tongues[m.k];
+  tongue.style.width = len + 'px';
+  tongue.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+  m.dots = m.dots.filter((dot) => {
+    const u = dot.u;
+    const join = Math.min(1, u / 0.3), on = join * join * (3 - 2 * join); // leaves its square and joins the tongue
+    const f = 1 - u ** 1.6;                                               // then gathers speed towards the mouth
+    // the last treats ride the tongue as it goes back in, and are swallowed as they arrive
+    if (goingHome && on === 1 && f * len < 5) { dot.node.remove(); v.r--; dirty.row = true; return false; }
+    const x = dot.x + (m.mx + dx * f - dot.x) * on, y = dot.y + (m.my + dy * f - dot.y) * on;
+    const size = u < 0.25 ? 1 - 0.88 * u : 0.78 - 0.4 * ((u - 0.25) / 0.75) ** 2;
+    dot.node.style.transform = `translate(${x - cell / 2}px,${y - cell / 2}px) scale(${size})`;
+    dot.node.style.opacity = u > 0.86 ? (1 - u) / 0.14 : 1;
+    return true;
+  });
+  if (goingHome && !m.dots.length && len < 2) { endMeal(m); v.meal = null; dirty.row = true; }
+}
+
+function eraseTile(i) {
+  ctx.fillStyle = `rgb(${PIC_BG})`;
+  ctx.fillRect((i % state.w) * cell, Math.floor(i / state.w) * cell, cell, cell);
 }
 
 // A full frog hops off its lily pad, arcs down the screen and plops into the pond.
@@ -414,6 +474,8 @@ function layout() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   el.pic.className = state.entry;
   render();
+  measure();
+  for (const v of view.slots) if (v && v.meal) aim(v.meal);
 }
 
 function render() {
@@ -443,11 +505,11 @@ function drawPicture() {
 
 function boxNode(b, number) {
   const d = document.createElement('div');
-  d.className = 'box' + (b.link ? ' linked' : '');
-  if (b.link) d.dataset.pair = pairName[b.id];
+  // a linked frog wears its badge on the side that faces its partner
+  d.className = 'box' + (b.link ? (state.boxes[b.link].col > b.col ? ' linked tieR' : ' linked') : '');
   d.dataset.id = b.id;
   d.style.setProperty('--c', level.palette[b.c]);
-  d.innerHTML = `${frogHTML(level.palette[b.c])}<span class="num">${number}</span>`;
+  d.innerHTML = `${frogHTML(level.palette[b.c])}<span class="num">${number}</span>${b.link ? tieHTML(b.id) : ''}`;
   return d;
 }
 
@@ -463,10 +525,13 @@ function drawSlots() {
     let node = pad.firstElementChild;
     if (!v) { if (node) pad.textContent = ''; return; }
     const b = state.boxes[v.id];
-    if (!node || node.dataset.id !== v.id) { pad.textContent = ''; node = boxNode(b, v.r); pad.append(node); }
-    node.querySelector('.num').textContent = v.r;
+    if (!node || node.dataset.id !== v.id) { pad.textContent = ''; node = boxNode(b, v.r); node.classList.add('arrive'); pad.append(node); }
+    const num = node.querySelector('.num');
+    if (num.textContent !== String(v.r)) num.textContent = v.r;
+    if (b.link && place(b.link) >= 0) node.classList.toggle('tieR', place(b.link) > k);
     const tag = hasTreats(v) ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
     for (const t of ['eat', 'held', 'stalled']) node.classList.toggle(t, t === tag);
+    if (tag === 'eat') node.classList.remove('arrive'); // the little hop of arriving is over; it must not play again after the meal
     const snore = node.querySelector('small');
     if (tag === 'stalled' && !snore) node.insertAdjacentHTML('beforeend', '<small>z z</small>');
     if (tag !== 'stalled' && snore) snore.remove();
@@ -480,7 +545,7 @@ function drawColumns() {
     col.className = 'col';
     ids.slice(0, VISIBLE).forEach((id, n) => {
       const node = boxNode(state.boxes[id], state.boxes[id].n);
-      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.innerHTML = `${LEAF}<span class="num">?</span>`; }
+      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.innerHTML = `${LEAF}<span class="num">?</span>${state.boxes[id].link ? tieHTML(id) : ''}`; }
       if (n === 0) node.classList.add('front');
       if (n === VISIBLE - 1) node.classList.add('far');
       if (n === 0 && !whyNot(state, ci)) node.classList.add('ok');
@@ -489,26 +554,50 @@ function drawColumns() {
     if (ids.length > VISIBLE) {
       const more = document.createElement('div');
       more.className = 'more';
-      more.textContent = '+' + (ids.length - VISIBLE);
+      more.innerHTML = `<span>+${ids.length - VISIBLE}</span>`;
+      // A frog on show whose partner is still waiting further back in this
+      // column: the partner's badge sits here, so the rope has somewhere to go.
+      for (const id of ids.slice(VISIBLE)) {
+        const mate = state.boxes[state.boxes[id].link];
+        if (mate && state.columns[mate.col].indexOf(mate.id) < VISIBLE) more.insertAdjacentHTML(mate.col < ci ? 'afterbegin' : 'beforeend', tieHTML(id));
+      }
       col.append(more);
     }
     el.cols.append(col);
   });
 }
 
+// A rope for every pair with at least one frog on show. It is drawn twice:
+// once behind the frogs, and once over them (faintly, in the columns) so that
+// it can be followed where it passes a frog.
 function drawLinks() {
   const base = el.links.getBoundingClientRect();
-  let out = '';
-  for (const [a, b] of level.links) {
-    const na = el.app.querySelector(`.box[data-id="${a}"]`), nb = el.app.querySelector(`.box[data-id="${b}"]`);
-    if (!na || !nb) continue;
-    const ra = na.getBoundingClientRect(), rb = nb.getBoundingClientRect();
-    const x1 = ra.left + ra.width / 2 - base.left, y1 = ra.top + ra.height / 2 - base.top;
-    const x2 = rb.left + rb.width / 2 - base.left, y2 = rb.top + rb.height / 2 - base.top;
-    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="13" stroke-linecap="round"/>` +
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff8fc0" stroke-width="7" stroke-linecap="round"/>`;
-  }
+  const mid = (node) => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2 - base.left, r.top + r.height / 2 - base.top]; };
+  let out = '', over = '';
+  level.links.forEach(([a, b], n) => {
+    let na = el.app.querySelector(`.tie[data-tie="${a}"]`), nb = el.app.querySelector(`.tie[data-tie="${b}"]`);
+    if (!na || !nb) return;
+    const waiting = !!(na.closest('.more') || nb.closest('.more'));
+    if (na.closest('.more')) [na, nb] = [nb, na];
+    const [x1, y1] = mid(na), [x2, y2] = mid(nb);
+    // To a partner still waiting further back: down beside the frog, then along
+    // to the partner's column. Between two frogs in the columns: straight, with
+    // a little slack. On the lily pads it hangs below any frog sitting between the two.
+    const pads = !!na.closest('#slots'), far = Math.hypot(x2 - x1, y2 - y1);
+    const slack = pads ? (far > 60 ? 58 : 6) : Math.min(14, far * 0.1);
+    const d = waiting ? `M${x1} ${y1}Q${x1} ${y2} ${x2} ${y2}` : `M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + slack} ${x2} ${y2}`;
+    const rope = `<path class="rope case" d="${d}"/><path class="rope${waiting ? ' waiting' : ''}" d="${d}" stroke="${TIES[n % TIES.length].c}"/>`;
+    out += rope;
+    if (pads) over += `<g>${rope}</g>`; else if (!waiting) over += `<g opacity=".4">${rope}</g>`;
+  });
   el.links.innerHTML = out;
+  el.linksTop.innerHTML = over;
+  // the copy on top stops short of the badges at each end, so they stay crisp
+  for (const path of el.linksTop.querySelectorAll('path')) {
+    const length = path.getTotalLength(), gap = 14;
+    if (length < gap * 2 + 6) path.style.display = 'none';
+    else { path.style.strokeDasharray = `${length - gap * 2} ${length}`; path.style.strokeDashoffset = -gap; }
+  }
 }
 
 // ---------- cards ----------
