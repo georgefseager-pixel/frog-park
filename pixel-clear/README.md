@@ -43,7 +43,10 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   `node pixel-clear/tools/art/sheet.mjs <chapter> out.png`.
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs [chapters...]` turns the
   pictures into levels: it writes `js/levels/` and `tools/solutions/` (one winning order per level). How hard
-  each level should be is `specFor()` near the top. All 17 chapters take a few minutes.
+  each level should be is `specFor()` near the top. Two test players grade every design: a casual one (how
+  forgiving the level is, which grades the first half of the game) and a planner that tries each move out before
+  making it (which grades the second half; a level the planner always wins is one a careful person mostly wins
+  first time). All 17 chapters take about half an hour.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs cino 3` plays Cino's third level.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`. Also checks every shipped level
   against its recorded solution.

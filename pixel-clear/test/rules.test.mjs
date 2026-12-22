@@ -372,7 +372,7 @@ test('every shipped level loads and is won by its recorded solution', () => {
   }
 });
 
-test('levels use only the twists their chapter lists, and the first three of a chapter use none', () => {
+test('levels use only the twists their chapter lists, and each chapter opens with plain levels', () => {
   for (const ch of CHAPTERS) {
     SHIPPED[ch.id].forEach((level, k) => {
       const all = level.columns.flat(), used = new Set();
@@ -382,17 +382,31 @@ test('levels use only the twists their chapter lists, and the first three of a c
       if (level.closed) used.add('closed');
       if (level.walls) used.add('wall');
       for (const x of used) assert.ok(ch.extras.includes(x), `${level.id} uses ${x}`);
-      if (k < 3) assert.equal(used.size, 0, `${level.id} should be plain`);
+      // three plain levels to settle in; the four and five star chapters get going sooner
+      const plain = ch.stars >= 5 ? 1 : ch.stars === 4 ? 2 : 3;
+      if (k < plain) assert.equal(used.size, 0, `${level.id} should be plain`);
     });
   }
 });
 
 test('chapters get harder down the menu', () => {
   const full = CHAPTERS.filter((ch) => SHIPPED[ch.id].length === 30);
-  const mean = (ch) => SHIPPED[ch.id].reduce((sum, l) => sum + l.meta.casual, 0) / 30;
-  const rates = full.map(mean);
-  // the casual bot wins less and less, chapter after chapter
-  for (let i = 1; i < rates.length; i++) assert.ok(rates[i] < rates[i - 1], `${full[i].id} ${rates[i].toFixed(2)} vs ${full[i - 1].id} ${rates[i - 1].toFixed(2)}`);
+  // Two test players grade a level: the casual one (how forgiving it is) and
+  // the planner (whether thinking ahead is enough). A level that was never
+  // put to the planner is one the planner always wins.
+  const mean = (ch, f) => SHIPPED[ch.id].reduce((sum, l) => sum + f(l.meta), 0) / 30;
+  const casual = full.map((ch) => mean(ch, (m) => m.casual)), plan = full.map((ch) => mean(ch, (m) => m.plan ?? 1));
+  // Between them they win less and less, chapter after chapter. The planner's
+  // score comes from few games, so neighbours may sit a point or two apart either way.
+  for (let i = 1; i < full.length; i++) {
+    const now = casual[i] + plan[i], before = casual[i - 1] + plan[i - 1];
+    assert.ok(now < before + 0.02, `${full[i].id} ${now.toFixed(2)} vs ${full[i - 1].id} ${before.toFixed(2)}`);
+  }
+  full.forEach((ch, i) => {
+    // one and two star chapters are forgiving; five star ones are not won by planning alone
+    if (ch.stars <= 2) assert.ok(casual[i] > 0.3 && plan[i] === 1, `${ch.id} should be gentle`);
+    if (ch.stars === 5) assert.ok(plan[i] < 0.85, `${ch.id}: the planner wins ${(plan[i] * 100).toFixed(0)}%`);
+  });
   // and the pictures never shrink
   const shipped = CHAPTERS.filter((ch) => SHIPPED[ch.id].length);
   const sizes = shipped.map((ch) => SHIPPED[ch.id][0].picture.length);
