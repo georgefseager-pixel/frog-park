@@ -10,12 +10,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="app">
   <header>
-    <button id="btnLevels">Levels</button>
+    <button id="btnLevels"></button>
     <button id="btnReach" aria-pressed="false">Reach</button>
     <button id="btnSpeed">1x</button>
     <button id="btnRestart">Restart</button>
@@ -26,9 +26,12 @@
   <svg id="links"></svg>
   <div id="fx"></div>
 
+  <div id="say" aria-live="polite"><span></span></div>
+
   <div id="endCard" class="sheet" hidden>
     <div class="card">
-      <div id="endFrog" class="box" style="--c:#46b85e"></div>
+      <img id="endFace" class="face" alt="">
+      <p id="endSay" class="speech"></p>
       <h2 id="endTitle"></h2>
       <p id="endText"></p>
       <div class="row">
@@ -38,22 +41,36 @@
     </div>
   </div>
 
+  <div id="menu" class="sheet full" hidden>
+    <div class="panel">
+      <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
+      <p class="lead">Who shall we feed today?</p>
+      <div id="frogs"></div>
+    </div>
+  </div>
+
+  <div id="chapterCard" class="sheet" hidden>
+    <div class="card">
+      <img id="chFace" class="face" alt="">
+      <h2 id="chName"></h2>
+      <p id="chSay" class="speech"></p>
+      <div id="levelList"></div>
+      <p id="chNote"></p>
+      <div class="row">
+        <button id="chFrogs">All frogs</button>
+        <button id="chPlay" class="primary">Play</button>
+      </div>
+    </div>
+  </div>
+
   <div id="splash" class="sheet">
     <div class="card">
-      <h1 id="logo"><img src="art/logo.png" alt="Froggy Feast" width="840" height="560"></h1>
+      <h1 id="logo"><img src="art/logo.png" alt="Froggy Feast" width="640" height="421"></h1>
       <p>Feed the frogs. Clear the pond.</p>
       <div class="row"><button id="splashPlay" class="primary">Play</button></div>
     </div>
   </div>
-
-  <div id="levelCard" class="sheet" hidden>
-    <div class="card">
-      <h2>Levels</h2>
-      <div id="levelList"></div>
-      <div class="row"><button id="levelClose">Close</button></div>
-    </div>
-  </div>
 </div>
-<script type="module" src="js/ui.js?v=21"></script>
+<script type="module" src="js/ui.js?v=22"></script>
 </body>
 </html>
