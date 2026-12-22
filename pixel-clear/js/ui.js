@@ -1,5 +1,7 @@
 // Phone interface. The rules run instantly on every tap; everything here only
-// replays the event list that the rules return.
+// replays the events that the rules return. Each box in the row replays its own
+// events at its own pace, so boxes collect side by side and a new tap never
+// has to wait for the others.
 
 import { LEVELS, LEVELS_VERSION } from './levels.js';
 import { createState, tap, whyNot, analyse } from './rules.js';
@@ -7,10 +9,11 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 const KEY = 'pixel-clear:v1';
 const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
-const TAKE_MS = 30, FREE_MS = 140, END_MS = 250;
-const PIC_BG = '104,112,138'; // mid tone, so both the darkest and the lightest pixels show
+const TAKE_MS = 30, FREE_MS = 140;
+const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
+const PIC_BG = '207,211,234'; // board colour behind the picture
 const $ = (id) => document.getElementById(id);
-const el = { app: $('app'), info: $('info'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
+const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
 
 let store = loadStore();
@@ -18,7 +21,7 @@ let idx = 0, level = null, state = null;
 let view = null;          // what is on screen: lags behind state while events replay
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let pairName = {};       // box id -> letter shared by the two halves of a link
-let queue = [], acc = 0, lastT = 0, cell = 10, endShown = false;
+let lastT = 0, cell = 10, endShown = false;
 
 function loadStore() {
   let s = null;
@@ -31,9 +34,14 @@ function saveStore() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked */ }
 }
 
+// view.slots are places on screen, not the rules' slots: a box that has already
+// finished in the rules keeps its place here until its replay is done.
+// Each holds { id, r: number shown, q: events still to replay, acc: time banked }.
 function viewOf(s) {
-  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r })) };
+  return { grid: s.grid.slice(), slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], acc: 0 })) };
 }
+const place = (id) => view.slots.findIndex((v) => v && v.id === id);
+const busy = () => view.slots.some((v) => v && v.q.length);
 
 function startLevel(i, saved) {
   idx = i; level = LEVELS[i];
@@ -42,7 +50,8 @@ function startLevel(i, saved) {
   level.links.forEach(([a, b], n) => { pairName[a] = pairName[b] = 'ABCDEFGH'[n] || '+'; });
   state = saved && saved.levelId === level.id ? saved : createState(level);
   view = viewOf(state);
-  queue = []; acc = 0; endShown = false;
+  endShown = false;
+  $('btnLevels').textContent = 'Level ' + (i + 1);
   $('endCard').hidden = true; $('levelCard').hidden = true;
   el.fx.textContent = '';
   saveStore();
@@ -52,15 +61,33 @@ function startLevel(i, saved) {
 // ---------- input ----------
 
 function onTap(col) {
-  if (queue.length) flush();
   const result = tap(state, col);
   if (!result.ok) return reject(col, result.reason);
   for (const ev of result.events) {
-    if (ev.t === 'enter') view.slots[ev.slot] = { id: ev.id, r: state.boxes[ev.id].n };
-    else queue.push(ev);
+    if (ev.t === 'enter') {
+      let k = view.slots.indexOf(null);
+      if (k < 0) k = finishOne();
+      view.slots[k] = { id: ev.id, r: state.boxes[ev.id].n, q: [], acc: 0 };
+    } else if (ev.t === 'take' || ev.t === 'free') {
+      const k = place(ev.id);
+      if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
+      else if (ev.t === 'take') view.grid[ev.i] = null;
+    }
   }
   saveStore();
   render();
+}
+
+// Every place on screen is taken, but the rules have room: some box here has
+// already finished and is only replaying. Complete the one nearest its end.
+function finishOne() {
+  let best = -1;
+  view.slots.forEach((v, k) => {
+    if (state.boxes[v.id].where === 'gone' && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
+  });
+  for (const ev of view.slots[best].q) if (ev.t === 'take') view.grid[ev.i] = null;
+  view.slots[best] = null;
+  return best;
 }
 
 function reject(col, reason) {
@@ -80,43 +107,39 @@ function reject(col, reason) {
 
 // ---------- event replay ----------
 
-function apply(ev, animate) {
-  if (ev.t === 'take') {
-    view.grid[ev.i] = null;
-    const v = view.slots[ev.slot];
-    if (v) v.r--;
-    if (animate) fly(ev);
-  } else if (ev.t === 'free') {
-    view.slots[ev.slot] = null;
-  }
+const cost = (ev) => (ev.t === 'take' ? TAKE_MS : FREE_MS);
+
+// A linked box stays in the row until its partner has collected everything.
+function mustWait(v) {
+  if (v.q[0].t !== 'free') return false;
+  const k = place(state.boxes[v.id].link);
+  return k >= 0 && view.slots[k].q.some((e) => e.t === 'take');
 }
-function flush() {
-  for (const ev of queue) apply(ev, false);
-  queue = []; acc = 0;
-}
-const cost = (ev) => (ev.t === 'take' ? TAKE_MS : ev.t === 'free' ? FREE_MS : END_MS);
 
 function frame(t) {
   const dt = Math.min(100, t - lastT);
   lastT = t;
-  if (queue.length) {
-    acc += dt * store.speed;
-    let changed = false;
-    while (queue.length && acc >= cost(queue[0])) {
-      acc -= cost(queue[0]);
-      apply(queue.shift(), true);
+  let changed = false;
+  view.slots.forEach((v, k) => {
+    if (!v || !v.q.length) return;
+    if (mustWait(v)) { v.acc = 0; return; }
+    v.acc += dt * store.speed * (v.q[0].gen < state.taps ? CATCH_UP : 1);
+    while (v.q.length && v.acc >= cost(v.q[0]) && !mustWait(v)) {
+      const ev = v.q.shift();
+      v.acc -= cost(ev);
       changed = true;
+      if (ev.t === 'free') { view.slots[k] = null; break; }
+      view.grid[ev.i] = null; v.r--;
+      fly(ev, k);
     }
-    if (changed) render();
-  } else {
-    acc = 0;
-    if (state.status !== 'play' && !endShown) showEnd();
-  }
+  });
+  if (changed) render();
+  if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
 
-function fly(ev) {
-  const from = el.pic.getBoundingClientRect(), slot = el.slots.children[ev.slot];
+function fly(ev, k) {
+  const from = el.pic.getBoundingClientRect(), slot = el.slots.children[k];
   if (!slot || el.fx.childElementCount > 40) return;
   const to = slot.getBoundingClientRect();
   const x = from.left + el.pic.clientLeft + (ev.i % state.w) * cell, y = from.top + el.pic.clientTop + Math.floor(ev.i / state.w) * cell;
@@ -132,11 +155,11 @@ function fly(ev) {
 // ---------- drawing ----------
 
 function layout() {
-  const maxW = el.app.clientWidth - 26, maxH = Math.max(120, window.innerHeight * 0.4);
+  const maxW = el.app.clientWidth - 40, maxH = Math.max(120, window.innerHeight * 0.4);
   cell = Math.max(4, Math.floor(Math.min(maxW / state.w, maxH / state.h)));
   const dpr = window.devicePixelRatio || 1;
-  el.pic.style.width = cell * state.w + 6 + 'px';
-  el.pic.style.height = cell * state.h + 6 + 'px';
+  el.pic.style.width = cell * state.w + 14 + 'px';
+  el.pic.style.height = cell * state.h + 14 + 'px';
   el.pic.width = cell * state.w * dpr; el.pic.height = cell * state.h * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   el.pic.className = state.entry;
@@ -145,7 +168,6 @@ function layout() {
 
 function render() {
   drawPicture();
-  drawInfo();
   drawSlots();
   drawColumns();
   drawLinks();
@@ -154,6 +176,7 @@ function render() {
 function drawPicture() {
   ctx.fillStyle = `rgb(${PIC_BG})`;
   ctx.fillRect(0, 0, cell * state.w, cell * state.h);
+  const lip = Math.max(1, Math.round(cell * 0.1));
   const rmask = store.reach ? analyse(view.grid, state.w, state.h, state.entry).rmask : null;
   for (let i = 0; i < view.grid.length; i++) {
     const c = view.grid[i];
@@ -161,19 +184,11 @@ function drawPicture() {
     const x = (i % state.w) * cell, y = Math.floor(i / state.w) * cell;
     ctx.fillStyle = level.palette[c];
     ctx.fillRect(x, y, cell, cell);
-    if (rmask && !rmask[i]) { ctx.fillStyle = `rgba(${PIC_BG},.7)`; ctx.fillRect(x, y, cell, cell); }
+    // little raised tile: light on the top and left edges, shade on the bottom and right
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x, y, cell - lip, lip); ctx.fillRect(x, y + lip, lip, cell - 2 * lip);
+    ctx.fillStyle = 'rgba(40,20,60,.2)'; ctx.fillRect(x, y + cell - lip, cell, lip); ctx.fillRect(x + cell - lip, y, lip, cell - lip);
+    if (rmask && !rmask[i]) { ctx.fillStyle = `rgba(${PIC_BG},.72)`; ctx.fillRect(x, y, cell, cell); }
   }
-}
-
-function drawInfo() {
-  const left = view.grid.reduce((n, c) => n + (c === null ? 0 : 1), 0);
-  el.info.innerHTML = `<b>Level ${idx + 1}</b> of ${LEVELS.length} · ${left} pixels left · ` +
-    (state.entry === 'bottom' ? 'opens from the bottom only' : 'opens from every side');
-}
-
-function isDark(hex) {
-  const v = parseInt(hex.slice(1), 16);
-  return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255) < 90;
 }
 
 function boxNode(b, number) {
@@ -182,24 +197,22 @@ function boxNode(b, number) {
   if (b.link) d.dataset.pair = pairName[b.id];
   d.dataset.id = b.id;
   d.style.background = level.palette[b.c];
-  if (isDark(level.palette[b.c])) d.classList.add('dark');
   d.textContent = number;
   return d;
 }
 
 function drawSlots() {
-  const idle = queue.length === 0;
   el.slots.textContent = '';
   for (const v of view.slots) {
     const s = document.createElement('div');
     s.className = 'slot';
     if (v) {
       const b = state.boxes[v.id], node = boxNode(b, v.r);
-      const tag = !idle ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
+      const tag = v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
       if (tag) {
         node.classList.add(tag);
         const label = document.createElement('small');
-        label.textContent = tag === 'held' ? 'held' : 'waiting';
+        label.textContent = tag === 'held' ? 'held' : 'zzz';
         node.append(label);
       }
       s.append(node);
@@ -241,7 +254,7 @@ function drawLinks() {
     const ra = na.getBoundingClientRect(), rb = nb.getBoundingClientRect();
     const x1 = ra.left + ra.width / 2 - base.left, y1 = ra.top + ra.height / 2 - base.top;
     const x2 = rb.left + rb.width / 2 - base.left, y2 = rb.top + rb.height / 2 - base.top;
-    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8eaee" stroke-width="12" stroke-linecap="round"/>`;
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="13" stroke-linecap="round"/>`;
   }
   el.links.innerHTML = out;
 }
@@ -252,10 +265,10 @@ function showEnd() {
   endShown = true;
   const won = state.status === 'won';
   if (won) { store.done[level.id] = true; saveStore(); }
-  $('endTitle').textContent = won ? 'Cleared' : 'Stuck';
+  $('endTitle').textContent = won ? 'Yay! All clear!' : 'Oh no, stuck!';
   $('endText').textContent = won
-    ? `Every pixel is gone. ${state.taps} taps.`
-    : `${state.pixels} pixels remain and no box can be placed.`;
+    ? `Every pixel is gone, in ${state.taps} taps.`
+    : `${state.pixels} pixels left and no room for another box.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
   $('endNext').hidden = !won || idx + 1 >= LEVELS.length;
   $('endCard').hidden = false;
@@ -268,7 +281,7 @@ function showLevels() {
     const b = document.createElement('button');
     b.className = (store.done[l.id] ? 'done ' : '') + (i === idx ? 'current' : '');
     b.innerHTML = `<b>${i + 1}${store.done[l.id] ? ' ✓' : ''}</b>` +
-      `<span>${l.slots} slots · ${l.links.length} links${l.entry === 'bottom' ? ' · bottom' : ''}</span>` +
+      `<span>${l.slots} slots · ${l.links.length} linked</span>` +
       `<span>random play: ${Math.round(l.meta.random * 100)}%</span>`;
     b.addEventListener('click', () => startLevel(i));
     list.append(b);
