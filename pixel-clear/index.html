@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="app">
@@ -36,6 +36,11 @@
       <p id="endSay" class="speech"></p>
       <h2 id="endTitle"></h2>
       <p id="endText"></p>
+      <div id="endXp" hidden>
+        <b id="endXpGain"></b>
+        <span class="xpBar"><i id="endXpFill"></i></span>
+        <small id="endXpNote"></small>
+      </div>
       <div class="row">
         <button id="endRetry">Play again</button>
         <button id="endNext" class="primary">Next level</button>
@@ -45,6 +50,14 @@
 
   <div id="menu" class="sheet full" hidden>
     <div class="panel">
+      <button id="profile" aria-label="Your ranks">
+        <img id="profPic" alt="">
+        <span class="profText">
+          <b id="profName"></b>
+          <span class="xpBar"><i id="profFill"></i></span>
+          <small id="profNote"></small>
+        </span>
+      </button>
       <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
       <p id="lead" class="lead">Who shall we feed today?</p>
       <div id="frogs"></div>
@@ -94,6 +107,24 @@
     </div>
   </div>
 
+  <div id="ranksCard" class="sheet" hidden>
+    <div class="card">
+      <h2 id="ranksTitle"></h2>
+      <div id="ranksList"></div>
+      <div class="row"><button id="ranksOk" class="primary">Close</button></div>
+    </div>
+  </div>
+
+  <div id="rankCard" class="sheet" hidden>
+    <div class="card">
+      <p class="ribbon">Rank up!</p>
+      <img id="rankPic" class="face" alt="">
+      <h2 id="rankName"></h2>
+      <p id="rankNote"></p>
+      <div class="row"><button id="rankOk" class="primary">Hooray!</button></div>
+    </div>
+  </div>
+
   <div id="splash" class="sheet">
     <div class="card">
       <h1 id="logo"><img src="art/logo.png" alt="Froggy Feast" width="640" height="421"></h1>
@@ -107,6 +138,6 @@
   <button id="updateGo" class="primary">Update</button>
   <button id="updateLater">Later</button>
 </div>
-<script type="module" src="js/ui.js?v=31"></script>
+<script type="module" src="js/ui.js?v=32"></script>
 </body>
 </html>

@@ -4,10 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=31';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=31';
-import { MOTIFS, INK } from './motifs.js?v=31';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=31';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=32';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=32';
+import { MOTIFS, INK } from './motifs.js?v=32';
+import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=32';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=32';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];
@@ -148,11 +149,31 @@ const isDone = (id) => !!store.done[id] && store.done[id] === sigOf(id);
 function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
-  s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, ...(s && typeof s === 'object' ? s : {}) };
+  s = { levelId: null, state: null, done: {}, seen: {}, speed: 1, reach: false, xp: 0, paid: {}, ...(s && typeof s === 'object' ? s : {}) };
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
   for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
   delete s.era;
+  for (const id of Object.keys(s.done)) earn(id, s); // levels finished before there was any experience to earn
   return s;
+}
+
+// Experience. Each level pays once, the first time it is won, and what has
+// been earned is never taken back: not even if the level is later rebuilt and
+// its tick goes. Returns what this win earned.
+function earn(id, s = store) {
+  const ch = CHAPTERS.find((c) => id.startsWith(c.id + '-'));
+  if (!ch || s.paid[id]) return 0;
+  s.paid[id] = 1;
+  s.xp += XP_FOR[ch.stars];
+  return XP_FOR[ch.stars];
+}
+// A chapter stays shut until the rank that opens its difficulty is reached.
+const locked = (ch) => rankAt(store.xp) < gateFor(ch.stars);
+const rankPic = (r) => `art/rank/${r.id}.webp`;
+// Where the experience bar stands: this rank, the next (a mystery above the last), and how full the bar is.
+function standing() {
+  const at = rankAt(store.xp), rank = RANKS[at], next = RANKS[at + 1] || { name: '???', xp: BEYOND };
+  return { at, rank, next, part: Math.max(0, Math.min(1, (store.xp - rank.xp) / (next.xp - rank.xp))) };
 }
 function saveStore() {
   if (level) { store.levelId = level.id; store.state = state; }
@@ -277,7 +298,7 @@ function startLevel(l, saved) {
   $('btnLevels').innerHTML = `<img src="${face(chapter, 'neutral')}" alt=""><span>${level.n}<small>/${LEVELS_PER_CHAPTER}</small></span>`;
   $('btnLevels').setAttribute('aria-label', `${chapter.name}, level ${level.n}. Show levels`);
   for (const mood of chapter.moods) new Image().src = face(chapter, mood); // ready for the end card
-  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard', 'partyCard']) $(id).hidden = true;
+  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard', 'partyCard', 'ranksCard']) $(id).hidden = true;
   hush();
   el.fx.textContent = ''; el.slots.textContent = ''; el.over.textContent = '';
   tongues = view.slots.map(() => {
@@ -864,9 +885,15 @@ function showEnd() {
   endShown = true;
   hush();
   const won = state.status === 'won', fresh = won && !isDone(level.id);
+  const rankBefore = rankAt(store.xp), gained = won ? earn(level.id) : 0;
   if (won) { store.done[level.id] = sigOf(level.id); saveStore(); }
+  if (rankAt(store.xp) > rankBefore) showRankUp(rankBefore); // over whichever card comes next, until it is tapped away
   if (fresh && fullyDone(chapter)) return showParty(chapter, levels); // the last level of the chapter: a proper send-off
-  const next = nextInChapter();
+  const next = nextInChapter(), now = standing();
+  $('endXp').hidden = !gained;
+  $('endXpGain').textContent = `+${gained} XP`;
+  $('endXpFill').style.width = now.part * 100 + '%';
+  $('endXpNote').textContent = `${PLAYER} the ${now.rank.name}`;
   $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
@@ -900,18 +927,22 @@ function showMenu() {
     box.append(h);
   };
   const card = (ch, fin) => {
-    const b = document.createElement('button');
-    b.className = 'frogCard' + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (ch.big ? ' big' : '') + (fin ? ' fin' : '');
+    const b = document.createElement('button'), shut = locked(ch);
+    b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (ch.big ? ' big' : '') + (fin ? ' fin' : '');
     b.style.setProperty('--tint', ch.tint);
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
-      `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}</i>`;
-    b.addEventListener('click', () => showChapter(ch));
+      `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>`;
+    b.addEventListener('click', () => {
+      if (!locked(ch)) return showChapter(ch);
+      b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); // not yet: a shake of the head
+    });
     box.append(b);
   };
   for (let stars = 1; stars < GRADES.length; stars++) {
     const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
     if (!set.length) continue;
-    bar('g' + stars, `<span>${GRADES[stars]}</span>${starsHTML({ stars })}`);
+    const gate = RANKS[gateFor(stars)];
+    bar('g' + stars, `<span>${GRADES[stars]}</span>${rankAt(store.xp) < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);
@@ -919,9 +950,52 @@ function showMenu() {
     bar('fin', `<span>✓ Completed</span><small>${fin.length} of ${CHAPTERS.length} frogs</small>`);
     for (const ch of fin) card(ch, true);
   }
+  drawProfile();
   $('lead').textContent = fin.length === CHAPTERS.length ? 'Every frog is fed! Fancy seconds?' : 'Who shall we feed today?';
   $('chapterCard').hidden = $('partyCard').hidden = true;
   $('menu').hidden = false;
+}
+
+// The profile at the top of the menu: who is playing, her rank, and how far it is to the next.
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path class="hoop" d="M7.500 10.500V7.500a4.500 4.500 0 0 1 9 0v3"/><rect x="4.500" y="10" width="15" height="11.500" rx="3"/><circle class="hole" cx="12" cy="15.500" r="1.800"/></svg>';
+function drawProfile() {
+  const { rank, next, part } = standing();
+  $('profPic').src = rankPic(rank);
+  $('profName').textContent = `${PLAYER} the ${rank.name}`;
+  $('profFill').style.width = part * 100 + '%';
+  $('profNote').textContent = `${store.xp.toLocaleString('en')} / ${next.xp.toLocaleString('en')} XP to ${next.name === '???' ? 'the next rank' : next.name}`;
+}
+
+// Every rank, what it takes and what it opens. Ranks still to come are
+// shadows, and above the last there is always one more.
+function showRanks() {
+  const { at } = standing();
+  const opens = (r) => {
+    const set = r.opens > 1 ? CHAPTERS.filter((c) => c.stars === r.opens) : [];
+    return set.length > 1 ? `Opens the ${GRADES[r.opens]} frogs` : set.length ? `Opens ${set[0].name}` : '';
+  };
+  $('ranksTitle').textContent = `${PLAYER}'s ranks`;
+  $('ranksList').innerHTML = RANKS.map((r, i) => `<div class="rank${i < at ? ' had' : i === at ? ' now' : ' todo'}">` +
+    `<img src="${rankPic(r)}" alt=""><div><b>${r.name}</b><p>${r.xp.toLocaleString('en')} XP${opens(r) ? ' · ' + opens(r) : ''}</p></div>${i <= at ? '<i>✓</i>' : ''}</div>`).join('') +
+    '<div class="rank todo"><span class="who">?</span><div><b>???</b><p>More to come</p></div></div>';
+  $('ranksCard').hidden = false;
+  const now = $('ranksList').querySelector('.now');
+  if (now) now.scrollIntoView({ block: 'center' });
+}
+
+// A new rank: shown over the win card until it is tapped away.
+function showRankUp(before) {
+  const { at, rank } = standing();
+  const opened = RANKS.slice(before + 1, at + 1).filter((r) => r.opens).map((r) => r.opens);
+  $('rankPic').src = rankPic(rank);
+  $('rankName').textContent = `${PLAYER} the ${rank.name}`;
+  $('rankNote').innerHTML = opened.length
+    ? opened.map((stars) => {
+      const set = CHAPTERS.filter((c) => c.stars === stars).map((c) => c.name);
+      return set.length > 1 ? `The <b>${GRADES[stars]}</b> frogs are open: ${set.join(', ')}.` : `<b>${set[0]}</b> is ready for you. ${GRADES[stars]}!`;
+    }).join(' ')
+    : 'Keep feeding those frogs!';
+  $('rankCard').hidden = false;
 }
 
 // The send-off when the last level of a chapter is finished: the frog at its
@@ -942,7 +1016,7 @@ function showParty(ch, made) {
   hush();
   const fin = CHAPTERS.filter(fullyDone).length, all = fin === CHAPTERS.length;
   const at = CHAPTERS.indexOf(ch);
-  const next = [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id]);
+  const next = [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id] && !locked(c));
   $('partyCard').style.background = wallpaper(ch);
   $('partyRibbon').textContent = all ? 'Every frog is fed!' : 'Chapter complete!';
   $('partyFace').src = face(ch, 'happy');
@@ -987,6 +1061,7 @@ function showParty(ch, made) {
 // has, and all of its levels.
 let showing = null; // the chapter whose page is open
 function showChapter(ch) {
+  if (locked(ch)) return showMenu();
   hush();
   showing = ch;
   $('partyCard').hidden = true;
@@ -1076,6 +1151,9 @@ el.cols.addEventListener('pointerdown', (e) => {
 $('btnLevels').addEventListener('click', () => showChapter(chapter));
 $('chFrogs').addEventListener('click', showMenu);
 $('partyMenu').addEventListener('click', showMenu);
+$('profile').addEventListener('click', showRanks);
+$('ranksOk').addEventListener('click', () => { $('ranksCard').hidden = true; });
+$('rankOk').addEventListener('click', () => { $('rankCard').hidden = true; });
 $('btnRestart').addEventListener('click', () => startLevel(level));
 $('endRetry').addEventListener('click', () => startLevel(level));
 $('endNext').addEventListener('click', () => {
@@ -1121,6 +1199,6 @@ $('btnSpeed').textContent = store.speed + 'x';
 $('btnReach').setAttribute('aria-pressed', store.reach);
 // Pick up where the last visit left off, or start at the very beginning.
 const [lastChapter, lastN] = (store.levelId || '').split('-');
-play(CHAPTER[lastChapter] || CHAPTERS[0], +lastN || 1, store.state)
+play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter] : CHAPTERS[0], +lastN || 1, store.state)
   .then((ok) => ok || play(CHAPTERS.find((c) => LEVEL_COUNT[c.id]), 1))
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));
