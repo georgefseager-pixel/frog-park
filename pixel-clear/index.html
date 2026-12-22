@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <div id="app">
@@ -46,7 +46,7 @@
   <div id="menu" class="sheet full" hidden>
     <div class="panel">
       <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
-      <p class="lead">Who shall we feed today?</p>
+      <p id="lead" class="lead">Who shall we feed today?</p>
       <div id="frogs"></div>
     </div>
   </div>
@@ -62,6 +62,26 @@
         <div id="levelList"></div>
         <p id="chNote"></p>
         <button id="chPlay" class="primary">Play</button>
+        <button id="chParty" hidden>See the celebration again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="partyCard" class="sheet full" hidden>
+    <div id="partyRain" aria-hidden="true"></div>
+    <div class="panel">
+      <p id="partyRibbon" class="ribbon"></p>
+      <img id="partyFace" class="face" alt="">
+      <div class="plate"><h2 id="partyName"></h2><span id="partyTheme"></span></div>
+      <p id="partySay" class="speech"></p>
+      <div class="chBox">
+        <h3 id="partyTitle"></h3>
+        <div id="partyPics"></div>
+        <p id="partyNote"></p>
+        <div class="row">
+          <button id="partyMenu">All frogs</button>
+          <button id="partyNext" class="primary"></button>
+        </div>
       </div>
     </div>
   </div>
@@ -82,6 +102,11 @@
     </div>
   </div>
 </div>
-<script type="module" src="js/ui.js?v=29"></script>
+<div id="update" role="alert" hidden>
+  <span>A new version is ready!</span>
+  <button id="updateGo" class="primary">Update</button>
+  <button id="updateLater">Later</button>
+</div>
+<script type="module" src="js/ui.js?v=30"></script>
 </body>
 </html>
