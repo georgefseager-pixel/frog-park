@@ -99,7 +99,7 @@ export const pictures = [
     const sp = part().rrect(3, 7, 20, 20, 3, 'Y').outline();
     sp.shade('Y', 'O');
     for (const [x, y, w, h] of [[5, 9, 2, 2], [11, 8, 2, 1], [17, 10, 2, 2], [5, 17, 2, 2], [11, 18, 3, 1], [17, 16, 1, 2], [15, 8, 1, 1], [8, 18, 1, 1]]) sp.rect(x, y, x + w - 1, y + h - 1, 'O');
-    sp.px('K', [9, 12], [9, 13], [14, 12], [14, 13], [10, 15], [11, 16], [12, 16], [13, 15]).px('M', [7, 15], [8, 15], [15, 15], [16, 15]);
+    sp.px('K', [9, 12], [9, 13], [14, 12], [14, 13], [10, 15], [11, 16], [12, 16], [13, 15]).px('M', [6, 15], [7, 15], [8, 15], [15, 15], [16, 15], [17, 15]);
     const foam = part().circ(17.5, 6, 2.6, 'W').circ(21, 8.5, 1.6, 'W').circ(14, 5.5, 1.7, 'W').outline();
     foam.shade('W', 'C');
     s.draw(sp).draw(foam);
@@ -114,59 +114,307 @@ export const pictures = [
     main.shade('W', 'S').where((x, y) => main.get(x, y) !== null && main.get(x, y) !== 'K' && y >= 10 && y <= 11, 'R');
     const jib = part().poly([[9, 5], [9, 14], [3, 14]], 'Y').outline();
     const hull = part().poly([[2, 16], [21, 16], [18, 21], [5, 21]], 'R').outline();
-    hull.rect(2, 16, 21, 16, 'W').shade('R', 'U').px('W', [7, 18], [11, 18], [15, 18]);
+    hull.rect(2, 16, 21, 16, 'W').swap('R', 'U', (x, y) => y === 19 || x + y >= 37).px('W', [7, 18], [11, 18], [15, 18]);
     s.draw(mast).draw(main).draw(jib).draw(hull);
     s.band(20, 23, 'B').px('W', [0, 20], [1, 20], [2, 20], [21, 20], [22, 20], [23, 20], [4, 22], [5, 22], [6, 22], [13, 22], [14, 22], [15, 22], [19, 21], [9, 21], [10, 21]);
     return s;
   }],
 
   ['shampoo', () => {
-    const s = scene(S, S, 'M').band(21, 23, 'W');
-    const pump = part().rect(11, 4, 12, 8, 'W').rect(8, 2, 14, 3, 'W').px('W', [7, 3], [7, 4]).outline();
-    pump.px('S', [12, 4], [12, 5], [12, 6], [14, 3], [13, 3]);
-    const body = part().rrect(5, 11, 18, 21, 3, 'P').poly([[8, 9], [15, 9], [17, 11], [6, 11]], 'P').outline();
-    body.shade('P', 'V').glint(6, 12, 'W', 3);
-    body.rrect(8, 13, 15, 19, 1, 'W').rows(10, 14, ['.CC.', 'CCCC', 'CWCC', 'CCCC', '.CC.']).px('C', [11, 13], [12, 13]);
-    const collar = part().rect(9, 7, 14, 8, 'W').outline().px('S', [14, 7], [14, 8], [13, 8]);
+    const s = scene(S, S, 'M').band(22, 23, 'W');
+    const pump = part().rect(11, 3, 12, 6, 'W').rect(8, 1, 14, 2, 'W').px('W', [7, 2], [7, 3]).outline();
+    pump.px('S', [12, 3], [12, 4], [12, 5], [13, 2], [14, 2]);
+    const body = part().rrect(6, 10, 17, 21, 2, 'P').poly([[8, 8], [15, 8], [17, 10], [6, 10]], 'P').outline();
+    body.shade('P', 'V').glint(7, 10, 'W', 3);
+    body.rrect(8, 12, 15, 19, 1, 'W').rows(10, 13, ['.CC.', '.CC.', 'CCCC', 'CWCC', '.CC.']).px('S', [15, 13], [15, 14], [15, 15], [15, 16], [15, 17], [15, 18]);
+    const collar = part().rect(9, 6, 14, 7, 'W').outline().px('S', [14, 6], [14, 7], [13, 7]);
     s.draw(pump).draw(body).draw(collar);
-    bubble(s, 3, 5, 1.4); bubble(s, 20.5, 5.5, 1.8); bubble(s, 18, 1.5, 0.8); bubble(s, 21.5, 14, 0.8); bubble(s, 1.5, 12, 0.8);
+    bubble(s, 3, 6, 1.6); bubble(s, 20.5, 5.5, 1.8); bubble(s, 21, 14, 0.8); bubble(s, 2.5, 15.5, 0.8);
     return s;
   }],
 
   ['dripping tap', () => {
-    const s = scene(S, S, 'Y');
-    const tap = part().rect(1, 7, 2, 15, 'S').rect(3, 9, 16, 12, 'S').rrect(14, 9, 20, 13, 2, 'S').rect(16, 12, 20, 15, 'S').rect(15, 15, 21, 16, 'S');
+    const s = scene(S, S, 'Y').band(21, 23, 'C').px('W', [1, 21], [2, 21], [3, 21], [9, 22], [10, 22], [11, 22], [21, 21], [22, 21], [14, 21], [15, 21], [20, 21]);
+    const tap = part().rect(1, 7, 2, 15, 'S').rect(3, 9, 16, 12, 'S').rrect(14, 9, 20, 13, 2, 'S').rect(16, 12, 20, 14, 'S').rect(15, 14, 21, 15, 'S');
     tap.rect(8, 6, 10, 8, 'S').outline();
-    tap.shade('S', 'V').rect(3, 9, 13, 9, 'W').px('W', [1, 7], [1, 8], [16, 10], [17, 11], [16, 15]);
+    tap.shade('S', 'V').rect(3, 9, 13, 9, 'W').px('W', [1, 7], [1, 8], [16, 10], [17, 11], [16, 14]);
     const handle = part().rrect(4, 3, 14, 5, 1, 'S').outline();
     handle.shade('S', 'V').rect(8, 3, 10, 4, 'R').px('W', [5, 3], [6, 3]);
-    const drop = part().rows(17, 18, ['.C.', '.C.', 'CCC', 'CCC', '.C.']).outline().px('W', [17, 20]);
+    const drop = part().rows(17, 17, ['.C.', '.C.', 'CCC', 'CCC', '.C.']).outline().px('W', [17, 19]);
     return s.draw(tap).draw(handle).draw(drop);
   }],
 
   ['bath bomb', () => {
     const s = scene(S, S, 'V');
-    s.twinkle(3, 3, 'W').twinkle(20, 4, 'W').px('W', [8, 1], [15, 1], [1, 9], [22, 10]);
-    const ball = part().circ(11.5, 10.5, 7, 'M').outline();
-    ball.where((x, y) => ball.get(x, y) === 'M' && Math.abs(y - 10.5 + 0.5 * (x - 11.5)) < 1.6, 'P');
-    ball.edge('M', 'R', 'br', { against: 'K' }).glint(7, 6, 'W', 3).star(13.5, 13.5, 2.6, 'Y');
+    bubble(s, 2.5, 5.5, 1.3); bubble(s, 20.5, 3.5, 1.6); bubble(s, 21.5, 10.5, 0.8); bubble(s, 2, 12, 0.7); bubble(s, 6, 1.5, 0.7);
+    const ball = part().circ(11.5, 10, 7, 'M').outline();
+    ball.swap('M', 'P', (x, y) => y > 9.5 + 1.6 * (1 - ((x - 11.5) / 7) ** 2));
+    ball.edge('M', 'R', 'r', { against: 'K' }).edge('P', 'V', 'br', { against: 'K' }).glint(7, 5, 'W', 3).star(11.5, 10.5, 3.4, 'Y');
     s.draw(ball);
     s.band(18, 23, 'C');
     for (const [x, y, r] of [[2.5, 18, 1.6], [5.5, 17.5, 1.8], [8.5, 18.5, 1.5], [14.5, 18.5, 1.5], [17.5, 17.5, 1.8], [20.5, 18, 1.6], [11.5, 19, 1.5]]) s.circ(x, y, r, 'W');
-    s.px('W', [2, 14], [4, 12], [20, 13], [21, 15], [18, 14], [6, 15]).px('M', [3, 21], [4, 21], [5, 22], [6, 22], [15, 21], [16, 22], [17, 22], [18, 21], [10, 22], [11, 22]);
+    s.px('W', [3, 14], [5, 13], [19, 14], [18, 12], [21, 15], [1, 16]);
+    s.px('M', [3, 21], [4, 21], [5, 22], [6, 22], [15, 21], [16, 22], [17, 22], [18, 21]).px('P', [9, 22], [10, 21], [11, 21], [12, 22], [20, 22], [21, 21], [0, 22], [1, 22]);
     return s;
   }],
 
   ['bunny slippers', () => {
-    const s = scene(S, S, 'B').band(19, 23, 'C');
-    const sl = part();
-    sl.rrect(2, 2, 3, 10, 1, 'W').rrect(8, 2, 9, 10, 1, 'W').ell(5.5, 9, 4.5, 3.5, 'W');
-    sl.ell(5.5, 19.5, 4.5, 2, 'M').ell(5.5, 15.5, 5, 5, 'W');
-    sl.mirror(11.5).outline();
-    const det = part();
-    det.ell(5.5, 9, 2.4, 1.6, 'U').rect(3, 3, 3, 8, 'M').rect(8, 3, 8, 8, 'M');
-    det.px('K', [3, 15], [3, 16], [8, 15], [8, 16], [5, 18], [6, 18]).px('M', [5, 17], [6, 17], [2, 18], [9, 18]);
-    det.mirror(11.5);
-    return s.draw(sl).draw(det);
+    const s = scene(S, S, 'B').band(20, 23, 'C').dots('W', 4, 2, { x0: 1, y0: 22 });
+    const slipper = (x, y) => {
+      const l = part().rows(x, y, [
+        '.........WW.WW...',
+        '.........WW.WW...',
+        '.........WW.WW...',
+        '.WWWWWW.WWWWWWW..',
+        'WWWWWWWWWWWWWWWW.',
+        'WWWWWWWWWWWWWWWWW',
+        'WWWWWWWWWWWWWWWWW',
+        'WWWWWWWWWWWWWWWWW',
+        'WWWWWWWWWWWWWWWW.',
+        'MMMMMMMMMMMMMMM..',
+      ]).outline();
+      l.shade('W', 'S').rows(x, y, [
+        '.................',
+        '..........M..M...',
+        '..........M..M...',
+        '.................',
+        '.UUUUUU..........',
+        '..MMMM.......K...',
+        '.............K..M',
+        '..........MM.....',
+      ]);
+      return l;
+    };
+    return s.draw(slipper(1, 1)).draw(slipper(5, 12));
+  }],
+
+  ['bathrobe', () => {
+    const s = scene(S, S, 'G');
+    for (const [x, y] of [[1, 1], [21, 1], [1, 19], [21, 19], [3, 8], [19, 8]]) s.rect(x, y, x + 1, y + 1, 'D');
+    const sleeves = part().poly([[7, 4], [9, 6], [6, 15], [2, 14]], 'W').mirror(11.5).outline();
+    sleeves.shade('W', 'S').swap('W', 'M', (x, y) => y >= 13).swap('S', 'R', (x, y) => y >= 13);
+    const body = part().poly([[8, 3], [15, 3], [18, 21], [5, 21]], 'W').outline();
+    body.shade('W', 'S');
+    for (let y = 3; y <= 11; y++) {
+      const x = Math.round(8 + ((y - 3) * 3) / 8);
+      body.rect(x, y, 23 - x, y, 'S').rect(x, y, x + 1, y, 'M').rect(22 - x, y, 23 - x, y, 'M');
+    }
+    body.rect(6, 12, 17, 13, 'M').rect(10, 12, 13, 14, 'R').rect(10, 15, 11, 18, 'M').rect(13, 15, 13, 17, 'M').px('R', [11, 16], [11, 17], [11, 18]);
+    body.rect(7, 16, 8, 16, 'S').rect(15, 16, 16, 16, 'S');
+    const hook = part().px('K', [11, 1], [11, 0], [12, 0], [13, 1]);
+    return s.draw(hook).draw(sleeves).draw(body);
+  }],
+
+  ['toilet roll', () => {
+    const s = scene(S, S, 'C').band(20, 23, 'B').dots('W', 6, 6, { x0: 2, y0: 2, y1: 18 });
+    const sheet = part().rect(14, 6, 21, 20, 'W').px('.', [21, 20], [20, 20], [14, 20]).outline();
+    sheet.rect(21, 6, 21, 19, 'S').px('S', [16, 14], [18, 14], [20, 14], [17, 20], [18, 20], [19, 20]).px('M', [18, 10], [19, 10], [18, 17], [19, 17]);
+    const roll = part().rect(2, 6, 14, 17, 'W').ell(8, 17, 6.5, 2.6, 'W').ell(8, 6, 6.5, 2.6, 'W').outline();
+    roll.shade('W', 'S').arc(8, 6, 6.5, 2.6, 10, 170, 'S');
+    roll.ell(8, 5.6, 2.6, 1.3, 'N').px('K', [7, 6], [8, 6], [9, 6]);
+    roll.px('K', [6, 12], [6, 13], [10, 12], [10, 13], [7, 15], [8, 16], [9, 15]).px('M', [3, 15], [4, 15], [12, 15], [13, 15]);
+    return s.draw(sheet).draw(roll);
+  }],
+
+  ['hand mirror', () => {
+    const s = scene(S, S, 'U');
+    s.twinkle(3, 3, 'W').twinkle(20, 19, 'W').px('W', [21, 2], [2, 14], [19, 13], [4, 20]);
+    const handle = part().rrect(10, 15, 13, 22, 1, 'Y').outline();
+    handle.shade('Y', 'O').px('W', [10, 17], [10, 18]);
+    const frame = part().circ(11.5, 8.5, 7.6, 'Y').outline();
+    frame.edge('Y', 'O', 'br', { against: 'K' }).circ(11.5, 8.5, 5.6, 'K').circ(11.5, 8.5, 4.9, 'C');
+    frame.line(8, 9, 11, 6, 'W').line(9, 11, 14, 6, 'W').px('B', [15, 10], [15, 11], [14, 12], [13, 12], [12, 13], [14, 11]);
+    const gem = part().rows(10, 15, ['MMMM', '.MM.']).outline().px('W', [10, 15]);
+    return s.draw(handle).draw(frame).draw(gem);
+  }],
+
+  ['comb and brush', () => {
+    const s = scene(S, S, 'A');
+    const brush = part().ell(6.5, 7.5, 4.6, 6, 'P').rect(5, 13, 8, 21, 'P').outline();
+    brush.shade('P', 'V').ell(6.5, 7.5, 3, 4.4, 'M');
+    brush.px('W', [5, 5], [7, 5], [6, 7], [8, 7], [4, 7], [5, 9], [7, 9], [6, 11], [6, 3]).px('W', [5, 15], [5, 16]);
+    const comb = part().rect(18, 2, 20, 21, 'G');
+    for (let y = 3; y <= 20; y += 2) comb.rect(14, y, 17, y, 'G');
+    comb.outline().rect(20, 2, 20, 21, 'D').px('W', [18, 3], [18, 4]);
+    s.px('W', [12, 2], [11, 22], [1, 18], [22, 23]);
+    return s.draw(brush).draw(comb);
+  }],
+
+  ['snorkel mask', () => {
+    const s = scene(S, S, 'A').px('N', [2, 3], [9, 2], [14, 5], [3, 21], [12, 22], [22, 20], [1, 8], [16, 1]).px('W', [5, 5], [11, 4], [7, 22], [1, 17]);
+    const strap = part().rect(0, 12, 2, 15, 'K').rect(18, 12, 19, 15, 'K');
+    const tube = part().rect(20, 3, 21, 19, 'R').rect(17, 2, 21, 3, 'R').rect(16, 19, 21, 20, 'R').outline();
+    tube.px('W', [20, 7], [21, 7], [20, 8], [21, 8]).px('K', [16, 19], [16, 20], [17, 19], [17, 20]);
+    const mask = part().rrect(2, 8, 17, 18, 3, 'B').outline();
+    mask.shade('B', 'V').rrect(4, 10, 15, 16, 2, 'C').rect(9, 14, 10, 16, 'B').px('B', [8, 16], [11, 16]);
+    mask.line(5, 13, 7, 11, 'W').line(12, 13, 14, 11, 'W').px('W', [3, 9], [4, 9]);
+    return s.draw(strap).draw(tube).draw(mask);
+  }],
+
+  ['submarine', () => {
+    const s = scene(S, S, 'B').band(21, 23, 'V');
+    bubble(s, 19.5, 3.5, 1.3); bubble(s, 21, 7.5, 0.8); bubble(s, 3, 3.5, 0.8);
+    const prop = part().rect(1, 9, 1, 16, 'R').rect(2, 12, 2, 13, 'R').outline();
+    const hull = part().ell(12, 13.5, 9.5, 5.5, 'Y').rect(9, 5, 14, 9, 'Y').rect(11, 3, 12, 5, 'Y').rect(11, 1, 14, 2, 'Y').outline();
+    hull.shade('Y', 'O').glint(6, 10, 'W', 3).px('C', [14, 1], [14, 2]).px('Y', [12, 3], [12, 4], [13, 2]).px('K', [10, 6], [11, 6], [12, 6], [13, 6]);
+    for (const x of [6, 11, 16]) hull.rows(x, 12, ['.KK.', 'KWCK', 'KCCK', '.KK.']);
+    s.px('W', [3, 22], [4, 22], [15, 22], [16, 22], [17, 22]);
+    return s.draw(prop).draw(hull);
+  }],
+
+  ['whale', () => {
+    const s = scene(S, S, 'M').dots('W', 6, 5, { x0: 2, y0: 1, y1: 17 });
+    const w = part().ell(10, 13, 8.5, 6, 'B').rows(16, 4, ['.BB..BB', '.BBBBBB', '..BBBB.', '...BB..', '..BBB..', '.BBB...', 'BBBB...', 'BBB....']).outline();
+    const belly = part().ell(8.5, 19.5, 7.5, 4.6, 'W');
+    w.where((x, y) => w.get(x, y) === 'B' && belly.get(x, y) === 'W', 'W');
+    w.shade('B', 'V').shade('W', 'S');
+    w.px('K', [5, 11], [5, 12], [6, 11], [6, 12], [3, 14], [4, 15], [5, 15]).px('W', [5, 11]).px('M', [7, 14], [8, 14]).px('C', [8, 9], [9, 8], [10, 8], [11, 8]).px('S', [6, 17], [9, 17], [12, 17]).rows(11, 13, ['VVV', '.VV']);
+    s.px('W', [7, 5], [7, 4], [6, 3], [5, 2], [4, 2], [3, 3], [8, 3], [9, 2], [10, 2], [11, 3], [7, 6]).px('C', [3, 4], [11, 4], [3, 6], [11, 6], [7, 3]);
+    s.draw(w);
+    s.band(20, 23, 'C').px('W', [0, 20], [1, 20], [18, 20], [19, 20], [20, 20], [5, 22], [6, 22], [7, 22], [14, 22], [15, 22]).px('B', [21, 21], [22, 21], [23, 21], [10, 23], [11, 23], [12, 23], [0, 22], [1, 22], [18, 23], [19, 23]);
+    return s;
+  }],
+
+  ['octopus', () => {
+    const s = scene(S, S, 'Y').dots('O', 6, 6, { x0: 2, y0: 2 }).px('O', [1, 12], [22, 12], [11, 23], [1, 23], [22, 23]);
+    const legs = part().rows(0, 14, [
+      '....PP.PP..P',
+      '...PP..PP..P',
+      '..PP...PP..P',
+      '..PP..PP...P',
+      '.PP...PP...P',
+      '.PP....PP..P',
+      '..PP...PP..P',
+      '...P....P...',
+    ]).mirror(11.5).outline();
+    legs.px('M', [2, 18], [2, 19], [7, 18], [7, 19], [21, 18], [21, 19], [16, 18], [16, 19], [11, 19], [12, 19]);
+    const head = part().ell(11.5, 8.5, 8, 7, 'P').outline();
+    head.shade('P', 'V').glint(6, 4, 'W', 3);
+    head.rect(7, 8, 8, 10, 'K').rect(15, 8, 16, 10, 'K').px('W', [7, 8], [15, 8]).px('K', [10, 12], [11, 13], [12, 13], [13, 12]).px('M', [5, 12], [6, 12], [17, 12], [18, 12]);
+    return s.draw(legs).draw(head);
+  }],
+
+  ['bucket', () => {
+    const s = scene(S, S, 'Y').band(20, 23, 'O').px('Y', [2, 21], [3, 21], [20, 22], [21, 22], [12, 23], [13, 23]);
+    const handle = part().arc(11.5, 9, 8.5, 7.5, 180, 360, 'S', 1.6).outline();
+    const pail = part().poly([[4, 9], [19, 9], [17, 21], [6, 21]], 'B').outline();
+    pail.shade('B', 'V').rect(5, 12, 18, 12, 'C').rect(6, 17, 17, 17, 'C').px('W', [6, 14], [6, 15], [7, 14]);
+    const foam = part().circ(6, 8, 2.2, 'W').circ(10, 6.5, 3, 'W').circ(14.5, 7.5, 2.6, 'W').circ(18, 8.5, 1.8, 'W').rect(5, 8, 18, 9, 'W').outline();
+    foam.shade('W', 'C');
+    s.draw(handle).draw(pail).draw(foam);
+    bubble(s, 3, 3, 1.3); bubble(s, 20.5, 14, 0.8); bubble(s, 17, 1.5, 0.8);
+    return s;
+  }],
+
+  ['water pistol', () => {
+    const s = scene(S, S, 'P');
+    s.px('C', [20, 9], [21, 9], [22, 10], [23, 11], [21, 12], [22, 14], [23, 15], [20, 11]).px('W', [21, 10], [23, 12], [22, 15]);
+    s.twinkle(19, 3, 'W').px('W', [2, 22], [14, 21], [21, 20]);
+    const tank = part().rrect(5, 2, 13, 6, 2, 'C').outline();
+    tank.swap('C', 'B', (x, y) => y >= 5).px('W', [6, 3], [7, 3]).px('O', [9, 1], [10, 1]);
+    const grip = part().poly([[4, 12], [9, 12], [8, 21], [3, 21]], 'G').outline();
+    grip.shade('G', 'D').px('D', [5, 15], [6, 15], [5, 17], [6, 17]);
+    const guard = part().rect(10, 12, 13, 15, 'O').rect(10, 12, 12, 14, '.').outline().px('O', [10, 12], [10, 13]);
+    const body = part().rrect(2, 7, 16, 11, 1, 'G').rect(17, 8, 18, 10, 'O').outline();
+    body.shade('G', 'D').rect(4, 9, 13, 9, 'O').px('W', [3, 7], [4, 7], [5, 7]);
+    return s.draw(tank).draw(guard).draw(grip).draw(body);
+  }],
+
+  ['swim ring', () => {
+    const s = scene(S, S, 'B');
+    s.px('C', [1, 2], [2, 2], [3, 2], [20, 1], [21, 1], [0, 21], [1, 21], [2, 21], [20, 22], [21, 22], [22, 22], [10, 11], [11, 11], [12, 12], [13, 12], [22, 11], [0, 12]);
+    const ring = part().circ(11.5, 11.5, 9.6, 'W').circ(11.5, 11.5, 3.6, '.');
+    ring.where((x, y) => ring.get(x, y) === 'W' && Math.floor(((Math.atan2(y - 11.5, x - 11.5) / Math.PI) * 4 + 8.5)) % 2 === 0, 'R');
+    ring.outline().edge('W', 'S', 'br', { against: 'K' }).edge('R', 'U', 'br', { against: 'K' });
+    ring.px('W', [6, 5], [7, 4], [5, 6]);
+    return s.draw(ring);
+  }],
+
+  ['beach ball', () => {
+    const s = scene(S, S, 'C').band(19, 23, 'A').cloud(4, 5, 7, 'W').cloud(21, 9, 6, 'W');
+    s.ell(11.5, 21.5, 6, 1.2, 'N');
+    const ball = part().circ(11.5, 10, 8.6, 'W');
+    const pole = [-0.3, -0.52, 0.8], cols = ['R', 'Y', 'B', 'W', 'R', 'W'];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (ball.get(x, y) === null) continue;
+      const X = (x - 11.5) / 8.8, Y = (y - 10) / 8.8, Z = Math.sqrt(Math.max(0, 1 - X * X - Y * Y));
+      const d = X * pole[0] + Y * pole[1] + Z * pole[2];
+      const px = X - d * pole[0], py = Y - d * pole[1], pz = Z - d * pole[2];
+      // two axes across the pole
+      const ux = 0.87, uy = -0.5, uz = 0, vx = pole[1] * uz - pole[2] * uy, vy = pole[2] * ux - pole[0] * uz, vz = pole[0] * uy - pole[1] * ux;
+      const a = Math.atan2(px * vx + py * vy + pz * vz, px * ux + py * uy + pz * uz);
+      ball.set(x, y, d > 0.95 ? 'W' : cols[Math.floor(((a / (2 * Math.PI)) * 6 + 6.25)) % 6]);
+    }
+    ball.outline();
+    return s.draw(ball);
+  }],
+
+  ['goldfish bowl', () => {
+    const s = scene(S, S, 'O').band(20, 23, 'N').dots('Y', 6, 6, { x0: 2, y0: 2, y1: 18 });
+    const bowl = part().circ(11.5, 12, 9, 'C').rect(0, 0, 23, 4, '.').rect(7, 3, 16, 4, 'W').outline();
+    bowl.where((x, y) => bowl.get(x, y) === 'C' && y <= 6, 'W').where((x, y) => bowl.get(x, y) === 'C' && y >= 18, 'A');
+    bowl.px('N', [7, 19], [10, 18], [13, 19], [16, 18], [11, 20], [8, 20], [14, 20]).px('W', [4, 9], [4, 10], [5, 8], [3, 11]);
+    bowl.rect(6, 13, 6, 17, 'G').px('G', [5, 14], [7, 15], [5, 16], [7, 12], [17, 16], [17, 17], [18, 15]);
+    const fish = part().ell(12.5, 12, 3.6, 2.6, 'O').poly([[9, 12], [6, 9], [6, 15]], 'O').outline();
+    fish.px('K', [14, 11]).px('W', [14, 10]).px('Y', [11, 12], [12, 13], [11, 13], [10, 12], [7, 11], [7, 13]);
+    bowl.draw(fish).px('W', [17, 9], [18, 7], [16, 8]);
+    return s.draw(bowl);
+  }],
+
+  ['grey tie', () => {
+    const s = scene(S, S, 'G');
+    for (const [x, y] of [[2, 11], [20, 12], [3, 19], [19, 20], [1, 15]]) s.rect(x, y, x + 1, y + 1, 'D');
+    const collar = part().poly([[2, 0], [11, 0], [11, 3], [5, 8]], 'W').mirror(11.5).outline();
+    collar.shade('W', 'S');
+    const tie = part().poly([[9, 8], [14, 8], [17, 17], [11.5, 22.4], [6, 17]], 'S').outline();
+    tie.where((x, y) => tie.get(x, y) === 'S' && (((x + y) % 5) + 5) % 5 === 0, 'V').edge('S', 'V', 'r', { against: 'K' });
+    tie.px('W', [9, 10], [8, 12], [8, 13], [7, 15]);
+    const knot = part().poly([[8, 2], [15, 2], [13, 7], [10, 7]], 'S').outline();
+    knot.edge('S', 'V', 'br', { against: 'K' }).px('W', [9, 3], [10, 3]);
+    const pin = part().rect(8, 13, 15, 13, 'Y').outline().px('W', [8, 13]);
+    return s.draw(collar).draw(tie).draw(knot).draw(pin);
+  }],
+
+  ['hot-water bottle', () => {
+    const s = scene(S, S, 'S').dots('W', 6, 6, { x0: 2, y0: 3 });
+    const b = part().rrect(5, 8, 18, 21, 3, 'R').rect(9, 5, 14, 8, 'R').rect(8, 3, 15, 4, 'R').outline();
+    b.where((x, y) => b.get(x, y) === 'R' && y >= 10 && y <= 19 && x >= 7 && x <= 16 && ((x + y) % 4 === 0 || (((x - y) % 4) + 4) % 4 === 0), 'U');
+    b.edge('R', 'U', 'br', { against: 'K' }).glint(6, 9, 'M', 3).px('M', [8, 3], [9, 3]).rect(10, 6, 13, 6, 'U');
+    const stopper = part().rect(10, 1, 13, 2, 'W').outline();
+    s.px('W', [3, 9], [2, 8], [3, 7], [20, 12], [21, 11], [20, 10]);
+    return s.draw(b).draw(stopper);
+  }],
+
+  ['pyjamas', () => {
+    const s = scene(S, S, 'U');
+    s.twinkle(3, 3, 'Y').twinkle(20, 5, 'Y').px('Y', [2, 15], [21, 14], [1, 21], [22, 21], [19, 1]);
+    const stripe = (l) => l.where((x, y) => l.get(x, y) === 'W' && x % 2 === 0, 'B');
+    const legs = part().rect(7, 13, 16, 21, 'W').rect(11, 16, 12, 21, '.');
+    stripe(legs).rect(7, 21, 10, 21, 'B').rect(13, 21, 16, 21, 'B').outline();
+    const arms = part().poly([[7, 3], [9, 6], [6, 12], [2, 10]], 'W').mirror(11.5);
+    stripe(arms).outline();
+    const top = part().rect(7, 3, 16, 13, 'W');
+    stripe(top).rect(7, 13, 16, 13, 'B').outline();
+    top.poly([[9, 3], [14, 3], [11.5, 6]], 'U').px('B', [8, 3], [9, 4], [10, 5], [15, 3], [14, 4], [13, 5]).px('Y', [11, 7], [11, 9], [11, 11]).rect(12, 7, 12, 12, 'W');
+    return s.draw(legs).draw(arms).draw(top);
+  }],
+
+  ['sleepy moon', () => {
+    const s = scene(S, S, 'V');
+    s.twinkle(20, 14, 'W').twinkle(2, 3, 'W').px('W', [16, 21], [22, 20], [1, 12], [21, 2], [15, 12]);
+    const cut = part().circ(17, 14.5, 7.6, 'K');
+    const moon = part().circ(10.5, 14.5, 8.3, 'Y').where((x, y) => cut.get(x, y) !== null, '.').outline();
+    moon.shade('Y', 'O');
+    return s.draw(moon);
+  }],
+
+  ['bubble wand', () => {
+    const s = scene(S, S, 'G');
+    const handle = part().line(3, 21, 9, 15, 'M', 2.2).outline();
+    const ring = part().circ(13.5, 10.5, 5.2, 'M').circ(13.5, 10.5, 3.4, 'C').outline();
+    ring.edge('M', 'R', 'br', { against: 'K' }).px('W', [12, 8], [13, 8], [12, 9], [15, 12]);
+    s.draw(handle).draw(ring);
+    bubble(s, 5, 5, 2.6); bubble(s, 20, 3.5, 1.8); bubble(s, 20.5, 19, 1.4); bubble(s, 12, 1.5, 0.8); bubble(s, 21.5, 11.5, 0.8); bubble(s, 14, 20.5, 0.8);
+    return s;
   }],
 ];

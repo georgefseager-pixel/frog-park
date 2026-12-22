@@ -3,10 +3,11 @@
 // events at its own pace, so boxes collect side by side and a new tap never
 // has to wait for the others.
 
-import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js';
-import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js';
-import { MOTIFS, INK } from './motifs.js';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js';
+// The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
+import { LEVELS_VERSION, LEVEL_COUNT } from './levels/index.js?v=26';
+import { CHAPTERS, LEVELS_PER_CHAPTER } from './chapters.js?v=26';
+import { MOTIFS, INK } from './motifs.js?v=26';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=26';
 
 const KEY = 'froggy-feast:v1';
 const SPEEDS = [1, 2, 4];

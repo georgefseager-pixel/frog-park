@@ -67,4 +67,6 @@ API, which is paid: ask before making more.
   about a minute and a half). `yours-*.webp` are the owner's own sheets; `made-*.webp` were generated from them
   as reference: the sad faces, Fraggle Friggle without his moustache, and Tiggle Taggle.
 
-Published by copying `index.html`, `style.css`, `manifest.webmanifest`, `js/` and `art/` to `pixel-clear/` on the `gh-pages` branch.
+Published by copying `index.html`, `style.css`, `manifest.webmanifest`, `js/` and `art/` to `pixel-clear/` on the
+`gh-pages` branch. Before each publish the `?v=` number goes up by one everywhere it appears:
+`sed -i -E 's/\?v=[0-9]+/?v=N/g' index.html js/ui.js`.

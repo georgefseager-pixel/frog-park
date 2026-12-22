@@ -1,15 +1,19 @@
 // Run: node --test pixel-clear/test/rules.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots } from '../js/rules.js';
 import { LEVEL_COUNT } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { replay } from '../tools/generate.mjs';
 
-// Every shipped level, chapter by chapter in menu order.
+// Every shipped level, chapter by chapter in menu order. A chapter whose
+// pictures are not drawn yet has no file.
 const SHIPPED = {};
-for (const ch of CHAPTERS) SHIPPED[ch.id] = (await import(`../js/levels/${ch.id}.js`)).LEVELS;
+for (const ch of CHAPTERS) {
+  const there = existsSync(new URL(`../js/levels/${ch.id}.js`, import.meta.url));
+  SHIPPED[ch.id] = there ? (await import(`../js/levels/${ch.id}.js`)).LEVELS : [];
+}
 const LEVELS = CHAPTERS.flatMap((ch) => SHIPPED[ch.id]);
 
 const PAL = { R: '#d33', G: '#3a3', B: '#36c' };
@@ -352,12 +356,14 @@ test('a state with every extra in it survives being saved and loaded', () => {
   assert.equal(a.status, 'won');
 });
 
-test('every chapter ships thirty levels, and each one loads and is won by its recorded solution', () => {
+test('every shipped level loads and is won by its recorded solution', () => {
+  assert.ok(LEVELS.length > 0);
   for (const ch of CHAPTERS) {
     const levels = SHIPPED[ch.id];
+    assert.equal(LEVEL_COUNT[ch.id] || 0, levels.length, ch.id);
+    assert.ok(levels.length <= 30, ch.id);
+    if (!levels.length) continue;
     const solutions = JSON.parse(readFileSync(new URL(`../tools/solutions/${ch.id}.json`, import.meta.url)));
-    assert.equal(levels.length, 30, ch.id);
-    assert.equal(LEVEL_COUNT[ch.id], 30, ch.id);
     levels.forEach((level, k) => {
       assert.equal(level.id, `${ch.id}-${k + 1}`);
       assert.equal(validateLevel(level), true);
@@ -382,12 +388,14 @@ test('levels use only the twists their chapter lists, and the first three of a c
 });
 
 test('chapters get harder down the menu', () => {
-  const mean = (ch) => SHIPPED[ch.id].reduce((sum, l) => sum + l.meta.casual, 0) / SHIPPED[ch.id].length;
-  const rates = CHAPTERS.map(mean);
-  // the casual bot wins less and less: compare each chapter with the one three before it, to allow for noise
-  for (let i = 3; i < rates.length; i++) assert.ok(rates[i] < rates[i - 3], `${CHAPTERS[i].id} ${rates[i].toFixed(2)} vs ${CHAPTERS[i - 3].id} ${rates[i - 3].toFixed(2)}`);
+  const full = CHAPTERS.filter((ch) => SHIPPED[ch.id].length === 30);
+  const mean = (ch) => SHIPPED[ch.id].reduce((sum, l) => sum + l.meta.casual, 0) / 30;
+  const rates = full.map(mean);
+  // the casual bot wins less and less, chapter after chapter
+  for (let i = 1; i < rates.length; i++) assert.ok(rates[i] < rates[i - 1], `${full[i].id} ${rates[i].toFixed(2)} vs ${full[i - 1].id} ${rates[i - 1].toFixed(2)}`);
   // and the pictures never shrink
-  const sizes = CHAPTERS.map((ch) => SHIPPED[ch.id][0].picture.length);
+  const shipped = CHAPTERS.filter((ch) => SHIPPED[ch.id].length);
+  const sizes = shipped.map((ch) => SHIPPED[ch.id][0].picture.length);
   for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] >= sizes[i - 1]);
   // the stars on the menu never go down either
   for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].stars >= CHAPTERS[i - 1].stars);

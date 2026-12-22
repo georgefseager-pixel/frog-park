@@ -30,6 +30,18 @@ const sausage = (l, x0, y0, x1, y1, r, c) => l.where((x, y) => {
   return Math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= r;
 }, c);
 
+// Points along a curve from a to c, pulled towards b.
+const bez = (a, b, c, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
+  const u = i / n, v = 1 - u;
+  return [v * v * a[0] + 2 * v * u * b[0] + u * u * c[0], v * v * a[1] + 2 * v * u * b[1] + u * u * c[1]];
+});
+
+// A round-brushed tube through points, its radius running from r0 to r1.
+const tube = (l, pts, r0, r1, c) => {
+  pts.forEach(([x, y], i) => l.circ(x, y, r0 + ((r1 - r0) * i) / Math.max(1, pts.length - 1), c));
+  return l;
+};
+
 // Mirror a little bitmap left to right, or turn it so that what faced right faces down.
 const flipRows = (rows) => rows.map((r) => [...r].reverse().join(''));
 const turnRows = (rows) => [...rows[0]].map((_, x) => rows.map((r) => r[x]).join(''));
@@ -37,11 +49,11 @@ const turnRows = (rows) => [...rows[0]].map((_, x) => rows.map((r) => r[x]).join
 export const pictures = [
   ['lily pad', () => {
     const s = scene(S, S, 'B');
-    for (const [x, y, w] of [[1, 3, 4], [20, 5, 4], [0, 8, 2], [23, 10, 3], [1, 24, 3], [20, 24, 5]]) s.rect(x, y, x + w - 1, y, 'C');
+    for (const [x, y, w] of [[1, 3, 4], [20, 5, 4], [0, 8, 2], [23, 10, 3], [1, 24, 3], [21, 25, 4]]) s.rect(x, y, x + w - 1, y, 'C');
     const pad = part().ell(12.5, 18, 11, 6, 'G');
-    pad.poly([[13, 19], [16, 26], [22, 26]], '.');
+    pad.poly([[13, 18], [15, 26], [21, 26]], '.');
     pad.outline().shade('G', 'D');
-    pad.line(10, 19, 5, 18, 'D').line(11, 21, 8, 23, 'D').line(16, 18, 21, 17, 'D').px('Y', [3, 16], [4, 15], [5, 14], [6, 14], [3, 17]);
+    pad.px('D', [6, 19], [7, 20], [8, 20], [10, 22], [10, 21], [20, 18], [19, 18], [18, 19]);
     const petal = (x0, y0, x1, y1, w) => blade(part(), x0, y0, x1, y1, w, 'M');
     const outer = petal(12.5, 14, 1.5, 10, 5).mirror(12.5).outline();
     outer.shade('M', 'R');
@@ -70,14 +82,14 @@ export const pictures = [
 
   ['tadpoles', () => {
     const s = scene(S, S, 'C');
-    s.circ(0, 26, 7, 'G').circ(0, 26, 5, 'D').circ(0, 26, 4, 'G');
-    for (const [x, y, w] of [[19, 13, 5], [1, 1, 5], [20, 18, 3], [2, 11, 3], [9, 22, 2]]) s.rect(x, y, x + w - 1, y, 'B');
-    const big = ['..............KKKKK....', '............KKVVVKKKK..', '...KK......KKVVKKWWKKK.', '..KKKKK...KKVKKKKWKKKKK', '.KK..KKKKKKKKKKKKKKKKKK',
-      'KK.....KKKKKKKKKKWKKKKK', 'K..........KKKKKKWWKKK.', '............KKKKKKKKK..', '..............KKKKK....'];
-    const mid = ['..........KKKK...', '..KK.....KKVWKK..', '.KKKK...KKVKWKKK.', 'KK..KKKKKKKKKKKKK', 'K.....KKKKKKWKKK.', '.........KKKWKK..', '..........KKKK...'];
+    s.circ(0, 26, 9, 'G').circ(0, 26, 7, 'D').circ(0, 26, 6, 'G').circ(25, 0, 4, 'G');
+    for (const [x, y, w] of [[18, 13, 6], [8, 1, 6], [20, 18, 4], [1, 11, 4], [10, 23, 3], [19, 25, 6], [12, 11, 3]]) s.rect(x, y, x + w - 1, y, 'B');
+    const big = ['..............KKKKK....', '............KKVVKWWKK..', '...KK......KKVVKKWKKKK.', '..KKKKK...KKVKKKKKKKKKK', '.KK..KKKKKKKKKKKKKKKKKK',
+      'KK.....KKKKKKKKKKKKKKKK', 'K..........KKKKKKWKKKK.', '............KKKKKWWKK..', '..............KKKKK....'];
+    const mid = ['..........KKKK...', '..KK.....KKVWWK..', '.KKKK...KKVKKKKK.', 'KK..KKKKKKKKKKKKK', 'K.....KKKKKKKKKK.', '.........KKKWWK..', '..........KKKK...'];
     const small = ['.......KKK..', '.KK...KVWKK.', 'K.KKKKKKKKK.', '......KKWKK.', '.......KKK..'];
-    s.rows(2, 2, big).rows(2, 13, flipRows(mid)).rows(12, 20, small);
-    return s.px('W', [22, 13], [3, 20], [23, 1]);
+    s.rows(1, 2, big).rows(3, 13, flipRows(mid)).rows(12, 19, small);
+    return s.px('W', [23, 15], [12, 21], [3, 9]);
   }],
 
   ['bulrushes', () => {
@@ -120,57 +132,57 @@ export const pictures = [
   }],
 
   ['snail', () => {
-    const s = scene(S, S, 'G').band(23, 25, 'D');
-    s.px('D', [2, 3], [3, 4], [4, 3], [20, 2], [21, 3], [22, 2], [10, 1], [11, 2], [12, 1], [1, 12], [2, 13], [3, 12]);
+    const s = scene(S, S, 'W').band(22, 25, 'G').band(25, 25, 'D');
+    for (const [x, y] of [[5, 0], [13, 1], [19, 0], [24, 5], [24, 14], [0, 13], [12, 3]]) s.px('C', [x, y], [x, y + 1]);
+    s.px('D', [1, 23], [2, 22], [3, 23], [22, 23], [23, 22], [24, 23]);
     const body = part();
-    sausage(body, 4, 20.5, 21, 20.5, 1.8, 'A'); sausage(body, 4.5, 19, 4.5, 13.5, 2, 'A');
-    body.poly([[20, 19], [24, 22], [20, 22]], 'A').line(3, 12, 2, 8, 'A').line(6, 12, 7, 8, 'A').outline();
-    body.shade('A', 'N').rect(1, 6, 2, 7, 'K').rect(7, 6, 8, 7, 'K').px('W', [1, 6], [7, 6]);
-    body.px('K', [3, 15], [6, 15], [4, 17], [5, 17]).px('M', [2, 16], [7, 16]);
-    const shell = part().circ(15, 12.5, 7.2, 'O').outline();
+    sausage(body, 5, 20, 21, 20, 1.8, 'A'); sausage(body, 5, 19, 5, 13, 2.2, 'A');
+    body.poly([[20, 19], [24, 22], [20, 22]], 'A').px('A', [3, 10], [3, 9], [2, 8], [2, 7], [7, 10], [7, 9], [8, 8], [8, 7]).outline();
+    body.edge('A', 'N', 'b', { against: 'K' }).px('K', [4, 15], [5, 16], [6, 15]).px('A', [3, 10], [7, 10]);
+    body.rect(1, 4, 3, 6, 'K').rect(7, 4, 9, 6, 'K').px('W', [1, 4], [2, 4], [1, 5], [7, 4], [8, 4], [7, 5]);
+    const shell = part().circ(16.5, 12.5, 7, 'O').outline();
     shell.shade('O', 'R');
     const pts = [];
-    for (let t = 0; t <= 1; t += 0.01) { const a = 2.4 - t * 4.2 * Math.PI, r = 5.4 * (1 - t); pts.push([15 + r * Math.cos(a), 12.5 + r * Math.sin(a)]); }
-    shell.stroke(pts, 'N').glint(10, 8, 'Y', 3);
+    for (let t = 0; t <= 1; t += 0.01) { const a = 2.4 - t * 4.2 * Math.PI, r = 5.2 * (1 - t); pts.push([16.5 + r * Math.cos(a), 12.5 + r * Math.sin(a)]); }
+    shell.stroke(pts, 'N').glint(11, 8, 'W', 3);
     return s.draw(body).draw(shell);
   }],
 
   ['ladybird', () => {
-    const s = scene(S, S, 'Y');
-    const leaf = blade(part(), 0, 25, 25, 0, 17, 'G').outline('D');
-    leaf.line(3, 22, 22, 3, 'D');
-    const legs = part().line(6, 9, 2, 7, 'K').line(5, 14, 1, 14, 'K').line(6, 19, 3, 22, 'K').mirror(12.5).line(10, 4, 8, 1, 'K').line(15, 4, 17, 1, 'K');
-    const head = part().ell(12.5, 5.5, 4, 2.8, 'K').px('W', [9, 5], [10, 5], [15, 5], [16, 5], [10, 4], [15, 4]);
-    const body = part().circ(12.5, 14, 8, 'R').outline();
+    const s = scene(S, S, 'G');
+    s.line(0, 25, 25, 0, 'D').line(4, 21, 4, 25, 'D').line(21, 4, 25, 4, 'D').line(0, 14, 5, 20, 'D').line(11, 0, 20, 5, 'D').line(21, 4, 21, 0, 'D').line(4, 21, 0, 21, 'D');
+    const legs = part().line(6, 10, 3, 8, 'K').line(5, 15, 2, 15, 'K').line(6, 20, 4, 23, 'K').mirror(12.5).line(10, 4, 9, 2, 'K').line(15, 4, 16, 2, 'K').px('K', [8, 1], [17, 1]);
+    const head = part().ell(12.5, 5.6, 4, 2.6, 'K').px('W', [9, 5], [10, 5], [15, 5], [16, 5], [10, 4], [15, 4]);
+    const body = part().circ(12.5, 14.5, 8, 'R').outline();
     body.shade('R', 'U').rect(12, 7, 13, 22, 'K');
-    for (const [x, y, r] of [[8, 10.5, 1.5], [7.5, 16, 1.6], [10, 20, 1.2]]) body.circ(x, y, r, 'K').circ(25 - x, y, r, 'K');
-    body.glint(7, 8, 'M', 3);
-    return s.draw(leaf).draw(legs).draw(head).draw(body);
+    for (const [x, y, w] of [[8, 10, 2], [6, 14, 3], [9, 19, 2]]) body.rect(x, y, x + w - 1, y + w - 1, 'K').rect(26 - x - w, y, 25 - x, y + w - 1, 'K');
+    body.glint(8, 8, 'W', 3);
+    return s.draw(legs).draw(head).draw(body);
   }],
 
   ['goldfish', () => {
     const s = scene(S, S, 'B').band(23, 25, 'A');
-    s.px('C', [2, 5], [3, 4], [4, 5], [3, 6], [1, 10], [5, 1], [6, 1]).px('W', [3, 5]);
-    const weed = part().curve([22, 25], [20, 21], [23, 17], 'G', 2).curve([3, 25], [5, 22], [2, 19], 'G', 2);
+    s.rows(1, 3, ['.CC.', 'C..C', 'C..C', '.CC.']).rows(5, 0, ['CC', 'CC']).px('C', [1, 9], [23, 2]).px('W', [2, 4]);
+    s.rows(2, 17, ['.GG', '.GG', 'GG.', 'GG.', '.GG', '.GG', 'GG.', 'GG.']).rows(21, 19, ['GG.', 'GG.', '.GG', '.GG', 'GG.', 'GG.']);
     const tail = part().poly([[17, 13], [23, 5], [24, 9], [22, 13], [24, 17], [23, 21]], 'Y').outline();
     tail.shade('Y', 'O').line(19, 12, 22, 8, 'O').line(19, 14, 22, 18, 'O');
     const fins = part().poly([[9, 8], [13, 3], [16, 5], [16, 9]], 'Y').poly([[10, 17], [12, 21], [15, 20], [14, 17]], 'Y').outline();
     fins.shade('Y', 'O');
     const body = part().ell(11, 12.5, 7.5, 5.4, 'O').outline();
-    body.shade('O', 'R').ell(9, 15, 4, 1.6, 'Y').circ(6.5, 11, 1.8, 'W').rect(6, 11, 7, 12, 'K').px('W', [6, 11]);
-    body.px('K', [3, 14], [4, 14]).px('R', [11, 10], [12, 11], [11, 12], [14, 9], [15, 10], [14, 11], [14, 13], [15, 14], [14, 15]).glint(8, 8, 'Y', 2);
-    return s.draw(weed).draw(tail).draw(fins).draw(body);
+    body.shade('O', 'R').ell(9, 15, 4, 1.6, 'Y').rows(5, 9, ['WWW', 'KKW', 'KKW']);
+    body.px('K', [3, 14], [4, 14]).px('R', [11, 10], [12, 11], [11, 12], [14, 9], [15, 10], [14, 11], [14, 13], [15, 14], [14, 15]).glint(9, 8, 'Y', 2);
+    return s.draw(tail).draw(fins).draw(body);
   }],
 
   ['duckling', () => {
     const s = scene(S, S, 'M').dots('W', 6, 6, { x0: 3, y0: 2 });
-    s.ell(13, 23.5, 9, 1.6, 'C');
+    s.ell(13, 23.5, 9, 1.6, 'C').rect(5, 24, 9, 24, 'W');
     const feet = part().rect(11, 21, 12, 22, 'O').rect(9, 23, 12, 23, 'O').rect(16, 21, 17, 22, 'O').rect(14, 23, 17, 23, 'O').outline();
     const body = part().ell(14.5, 16.5, 7, 5, 'Y').poly([[19, 13], [23, 10], [22, 15]], 'Y').outline();
     body.shade('Y', 'O');
     body.arc(15.5, 16, 3.6, 2.6, 20, 200, 'O');
-    const beak = part().ell(3.5, 10.5, 2.4, 1.5, 'O').outline();
-    beak.px('R', [3, 11], [4, 11], [5, 11]);
+    const beak = part().ell(4, 10.5, 2, 1.5, 'O').outline();
+    beak.px('K', [4, 11], [5, 11]);
     const head = part().circ(9.5, 8.5, 5.4, 'Y').px('Y', [9, 2], [10, 1], [11, 2]).outline();
     head.shade('Y', 'O').rect(7, 7, 7, 8, 'K').px('W', [7, 7]).px('O', [10, 10], [11, 10]).glint(11, 5, 'W', 2);
     return s.draw(feet).draw(body).draw(head).draw(beak);
@@ -178,28 +190,205 @@ export const pictures = [
 
   ['swan', () => {
     const s = scene(S, S, 'V').band(19, 25, 'B');
-    s.circ(21, 4.5, 2.6, 'Y').px('W', [2, 2], [12, 1], [16, 7], [1, 10], [24, 11]);
+    s.circ(21, 4.5, 2.6, 'Y').circ(20, 3.8, 2.2, 'V').px('W', [2, 2], [13, 1], [16, 6], [1, 10], [24, 9], [13, 7]);
     for (const [x, y, w] of [[1, 21, 4], [20, 22, 5], [8, 24, 6], [0, 25, 3], [17, 20, 3]]) s.rect(x, y, x + w - 1, y, 'C');
-    const body = part().ell(14.5, 16, 8, 4, 'W').poly([[19, 14], [24, 10], [23, 16]], 'W').rect(0, 20, 25, 25, '.');
-    body.curve([9, 16], [4, 13], [7, 9], 'W', 3).curve([7, 9], [10, 6], [7, 4], 'W', 3).circ(7, 4, 1.8, 'W').outline();
-    body.shade('W', 'S');
-    const wing = part().ell(16, 14.5, 5, 3, 'W').poly([[18, 12], [22, 9], [21, 14]], 'W').outline('S');
-    wing.px('S', [14, 14], [15, 15], [17, 14], [18, 15]);
-    const beak = part().poly([[5, 4], [2, 5], [2, 6], [5, 6]], 'O').outline().px('K', [5, 4], [6, 4]);
-    body.px('K', [7, 4]);
-    return s.draw(body).draw(wing).draw(beak).rect(6, 20, 21, 20, 'C');
+    const swan = part().rows(0, 3, [
+      '......WWWW................',
+      '....OWWWWWW...............',
+      '..OOOWWWWWW...............',
+      '...OO...WWW...............',
+      '........WWW...............',
+      '........WWW...............',
+      '.......WWW................',
+      '......WWW.........WWW.....',
+      '......WWW......WWWWWWWW...',
+      '......WWWW..WWWWWWWWWWWW..',
+      '......WWWWWWWWWWWWWWWWWWW.',
+      '.....WWWWWWWWWWWWWWWWWWW..',
+      '.....WWWWWWWWWWWWWWWWWWW..',
+      '.....WWWWWWWWWWWWWWWWWW...',
+      '......WWWWWWWWWWWWWWWW....',
+      '.......WWWWWWWWWWWWWW.....',
+    ]).outline();
+    swan.edge('W', 'S', 'br', { against: 'K' }).px('K', [5, 4], [5, 5], [7, 4]);
+    swan.px('S', [11, 14], [11, 15], [12, 16], [13, 17], [14, 17], [15, 17], [16, 17], [17, 17], [18, 16], [19, 16], [20, 15], [21, 14], [17, 12], [18, 13], [19, 13], [20, 12], [15, 14], [16, 15], [17, 15]);
+    return s.draw(swan).rect(4, 20, 22, 20, 'C').rect(7, 22, 18, 22, 'S');
   }],
 
   ['turtle', () => {
     const s = scene(S, S, 'Y').band(21, 25, 'B');
-    s.rect(0, 23, 3, 23, 'W').rect(20, 24, 24, 24, 'W');
-    const rock = part().ell(12.5, 21.5, 10.5, 3, 'S').outline();
-    rock.shade('S', 'V').px('W', [5, 20], [6, 19], [7, 19]);
-    const limbs = part().rect(5, 15, 7, 18, 'G').rect(16, 15, 18, 18, 'G').poly([[4, 14], [1, 16], [4, 16]], 'G');
-    limbs.ell(21.5, 10.5, 2.8, 2.6, 'G').rect(19, 11, 21, 15, 'G').outline();
-    limbs.shade('G', 'D').px('K', [22, 10], [22, 9]).px('W', [22, 9]).px('K', [22, 12], [23, 12]);
-    const shell = part().ell(11.5, 15, 8.5, 8.5, 'N').rect(0, 16, 25, 25, '.').outline();
-    shell.rect(3, 14, 20, 15, 'O').rrect(9, 8, 14, 12, 1, 'O').rrect(4, 10, 7, 12, 1, 'O').rrect(16, 10, 19, 12, 1, 'O');
+    s.rect(0, 23, 3, 23, 'W').rect(20, 24, 24, 24, 'W').circ(3.5, 4, 2.4, 'W').rect(1, 5, 7, 6, 'W');
+    const rock = part().ell(11.5, 22, 10.5, 2.6, 'S').outline();
+    rock.px('W', [4, 21], [5, 20], [6, 20]);
+    const limbs = part().rect(4, 16, 7, 19, 'G').rect(13, 16, 16, 19, 'G').poly([[3, 13], [0, 15], [3, 15]], 'G');
+    limbs.circ(21, 10.5, 2.9, 'G').rect(18, 11, 20, 15, 'G').outline();
+    limbs.shade('G', 'D').rect(21, 9, 21, 10, 'K').px('W', [21, 9]).px('K', [21, 12], [22, 12], [23, 11]);
+    const shell = part().ell(10.5, 15, 8.5, 9, 'O').rect(0, 16, 25, 25, '.').outline();
+    shell.edge('O', 'N', 'br', { against: 'K' }).rect(2, 13, 19, 13, 'N');
+    shell.line(8, 8, 13, 8, 'N').line(8, 8, 6, 12, 'N').line(13, 8, 15, 12, 'N').line(8, 8, 7, 6, 'N').line(13, 8, 14, 6, 'N').glint(5, 9, 'Y', 2);
     return s.draw(rock).draw(limbs).draw(shell);
+  }],
+
+  ['newt', () => {
+    const s = scene(S, S, 'S');
+    s.ell(22, 3, 5, 3.5, 'G').ell(23, 4, 4, 2.5, 'D').ell(2, 23, 4.5, 3, 'G').ell(1, 24, 3.5, 2, 'D');
+    s.px('W', [3, 16], [4, 16], [20, 16], [21, 16], [8, 23], [9, 23], [17, 8], [1, 9]);
+    const legs = part();
+    tube(legs, [[10, 7], [12, 4]], 1, 1, 'O'); tube(legs, [[9, 8], [6, 11]], 1, 1, 'O');
+    tube(legs, [[15, 15], [18, 13]], 1, 1, 'O'); tube(legs, [[12, 16], [9, 18]], 1, 1, 'O');
+    legs.rows(11, 1, ['O.O', 'OOO', '.OO']).rows(3, 11, ['.OO.', 'OOO.', 'O.O.']).rows(18, 11, ['.O.O', 'OOOO', '.O.O']).rows(6, 18, ['.OOO', 'OOO.', 'O.O.']).outline();
+    const body = part();
+    tube(body, bez([6, 5], [12, 6], [13, 12]), 2.3, 2.4, 'O'); tube(body, bez([13, 12], [14, 16], [14, 18]), 2.4, 2, 'O');
+    tube(body, bez([14, 18], [14, 24], [20, 22]), 2, 1.1, 'O'); tube(body, bez([20, 22], [23, 21], [23, 17]), 1.1, 0.5, 'O');
+    tilt(body, 5.5, 5, 3, 2.6, 30, 'O').outline();
+    body.shade('O', 'R').px('Y', [9, 6], [11, 8], [13, 10], [13, 13], [14, 16], [14, 19], [16, 22], [19, 22]);
+    body.px('K', [3, 5], [6, 2]).px('W', [4, 4]);
+    return s.draw(legs).draw(body);
+  }],
+
+  ['kingfisher', () => {
+    const s = scene(S, S, 'A').dots('W', 6, 6, { x0: 2, y0: 2 });
+    const branch = part().rect(0, 21, 25, 22, 'N').outline();
+    branch.px('A', [2, 21], [3, 21], [4, 21], [17, 21], [18, 21], [22, 21]);
+    const tail = part().poly([[16, 17], [22, 23], [19, 24], [14, 19]], 'B').outline();
+    tail.shade('B', 'V');
+    const bird = part().circ(11, 8, 4.6, 'B').ell(13.5, 14, 5.5, 6, 'B').outline();
+    bird.where((x, y) => bird.get(x, y) === 'B' && ((x - 11) / 4.2) ** 2 + ((y - 15.5) / 5) ** 2 <= 1, 'O');
+    bird.rect(10, 9, 12, 10, 'O').rect(8, 11, 10, 12, 'W').px('W', [13, 10], [14, 10], [14, 11]);
+    bird.shade('B', 'V').edge('O', 'N', 'b', { against: 'K' }).px('C', [10, 4], [12, 5], [9, 5], [13, 7], [11, 6], [16, 12], [17, 14], [16, 16], [18, 16], [14, 5]);
+    bird.px('K', [9, 7], [9, 8]).px('W', [9, 7]);
+    const beak = part().poly([[7, 6], [0, 9], [7, 10]], 'K');
+    const feet = part().px('O', [11, 20], [12, 20], [14, 20], [15, 20]).outline();
+    return s.draw(tail).draw(branch).draw(feet).draw(bird).draw(beak);
+  }],
+
+  ['toadstool', () => {
+    const s = scene(S, S, 'D').band(23, 25, 'G');
+    s.px('Y', [2, 3], [23, 2], [3, 14], [1, 9], [24, 13]).twinkle(21, 7, 'Y').twinkle(4, 6, 'Y');
+    s.px('G', [1, 22], [2, 21], [3, 22], [6, 22], [5, 21]);
+    const baby = part().rect(20, 19, 21, 22, 'W').outline();
+    const babyCap = part().ell(20.5, 19, 3.2, 3, 'R').rect(0, 20, 25, 25, '.').outline();
+    babyCap.px('W', [19, 17], [22, 18]).px('U', [23, 19], [22, 19]);
+    const stalk = part().rrect(9, 12, 16, 22, 2, 'W').ell(12.5, 21, 4.6, 2, 'W').outline();
+    stalk.shade('W', 'S').rect(9, 15, 16, 15, 'S').px('S', [8, 21], [9, 21], [10, 22]);
+    const cap = part().ell(12.5, 12, 10.4, 8.4, 'R').rect(0, 13, 25, 25, '.').outline();
+    cap.shade('R', 'U').rect(4, 12, 21, 12, 'A');
+    cap.circ(8, 8, 1.6, 'W').circ(14.5, 6.5, 2, 'W').circ(19, 10, 1.2, 'W').px('W', [4, 10], [5, 10], [11, 11], [12, 11], [10, 5]);
+    return s.draw(baby).draw(babyCap).draw(stalk).draw(cap);
+  }],
+
+  ['caterpillar', () => {
+    const s = scene(S, S, 'P').dots('W', 6, 6, { x0: 2, y0: 2 });
+    const twig = part().rect(0, 21, 25, 22, 'N').outline();
+    twig.px('A', [1, 21], [2, 21], [3, 21], [13, 21], [14, 21], [21, 21]);
+    const seg = (x, y, r) => { const l = part().circ(x, y, r, 'G').outline(); return l.shade('G', 'D').rect(Math.floor(x), Math.floor(y - 1), Math.floor(x) + 1, Math.floor(y), 'Y'); };
+    const head = part().circ(5.5, 12, 4.4, 'G').outline();
+    head.shade('G', 'D').face(5.5, 12, { gap: 4, blush: null }).glint(3, 9, 'Y', 2);
+    head.px('K', [3, 6], [2, 5], [2, 4], [8, 6], [9, 5], [9, 4], [1, 3], [2, 3], [9, 3], [10, 3]);
+    return s.draw(twig).draw(seg(23, 17.5, 2.2)).draw(seg(19.5, 16, 3.2)).draw(seg(15, 14.5, 3.2)).draw(seg(10.5, 16, 3.2)).draw(head);
+  }],
+
+  ['worm', () => {
+    const s = scene(S, S, 'C').band(16, 25, 'N').band(15, 16, 'G').cloud(21, 6, 8, 'W');
+    s.px('G', [1, 14], [2, 13], [3, 14], [22, 14], [23, 13], [24, 14], [7, 14]).px('A', [3, 20], [4, 20], [21, 23], [22, 23], [6, 24], [23, 19], [2, 23]);
+    s.ell(15, 20.5, 5, 1.8, 'K');
+    const worm = part();
+    const path = [...bez([15, 21], [21, 13], [13, 12.5]), ...bez([13, 12.5], [5, 12], [9, 6])];
+    tube(worm, path, 2.5, 2.5, 'M').circ(9.5, 5.5, 3, 'M').rect(0, 21, 25, 25, '.').outline();
+    worm.edge('M', 'R', 'br', { against: 'K' });
+    for (const i of [9, 18, 34]) {
+      const [x, y] = path[i], [x2, y2] = path[i + 1], d = Math.hypot(x2 - x, y2 - y), nx = -(y2 - y) / d, ny = (x2 - x) / d;
+      worm.line(x - nx * 2.4, y - ny * 2.4, x + nx * 2.4, y + ny * 2.4, 'R');
+    }
+    worm.px('K', [8, 5], [8, 4], [11, 5], [11, 4], [9, 7], [10, 7]).px('W', [7, 3], [8, 3]);
+    return s.draw(worm);
+  }],
+
+  ['acorn', () => {
+    const s = scene(S, S, 'C').dots('W', 6, 6, { x0: 2, y0: 2 });
+    const leaf = part();
+    for (const [x, y, r] of [[14, 21, 1.5], [16.5, 19, 2.8], [18, 16.5, 1.6], [19.5, 13.5, 3], [20.5, 10.5, 1.6], [21.5, 8, 2.6], [22, 5, 1.4]]) leaf.circ(x, y, r, 'G');
+    leaf.outline().shade('G', 'D').line(15, 20, 22, 6, 'D');
+    const nut = part().ell(10.5, 15, 6, 7, 'O').px('O', [10, 22], [11, 22]).outline();
+    nut.shade('O', 'N').glint(7, 13, 'W', 3);
+    const cap = part().ell(10.5, 10, 7.4, 5, 'N').rect(0, 12, 25, 25, '.').rect(10, 3, 11, 5, 'N').px('N', [12, 2], [12, 3]).outline();
+    cap.dither(3, 6, 18, 11, 'N', 'A', 0).edge('N', 'K', 'b', { against: 'K' });
+    return s.draw(leaf).draw(nut).draw(cap);
+  }],
+
+  ['autumn leaf', () => {
+    const s = scene(S, S, 'C');
+    s.rect(1, 3, 5, 3, 'W').rect(3, 5, 6, 5, 'W').rect(19, 21, 24, 21, 'W').rect(17, 23, 21, 23, 'W').rect(20, 2, 23, 2, 'W');
+    const half = [[12.5, 0.5], [10.5, 5.5], [8.5, 4.5], [9.5, 10], [5, 5.5], [5.5, 9.5], [1.5, 8.5], [4, 12.5], [1, 14.5], [6, 17], [5, 20], [11.5, 18.5]];
+    const a = (-14 * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
+    const turn = ([x, y]) => [12.5 + (x - 12.5) * co - (y - 12) * si, 12 + (x - 12.5) * si + (y - 12) * co];
+    const all = [...half, ...half.slice().reverse().map(([x, y]) => [25 - x, y])].map(turn);
+    const leaf = part().poly(all, 'O');
+    leaf.where((x, y) => leaf.get(x, y) === 'O' && Math.hypot(x - 12.5, y - 13) > 8.2, 'R').where((x, y) => leaf.get(x, y) === 'O' && Math.hypot(x - 12.5, y - 14) < 4.2, 'Y');
+    const base = turn([12.5, 18.5]);
+    const stem = part().curve(base, turn([12.5, 22]), turn([14.5, 25]), 'N', 1.6).outline();
+    leaf.outline();
+    for (const tip of [[12.5, 3], [6, 7.5], [19, 7.5], [3.5, 13.5], [21.5, 13.5]]) leaf.line(...base, ...turn(tip), 'N');
+    return s.draw(stem).draw(leaf);
+  }],
+
+  ['mossy log', () => {
+    const s = scene(S, S, 'Y').band(21, 25, 'G');
+    s.px('D', [1, 22], [2, 21], [3, 22], [22, 23], [23, 22], [24, 23], [10, 24], [11, 23], [12, 24]).circ(4, 4, 2.6, 'W').rect(1, 5, 8, 6, 'W');
+    const log = part().rrect(2, 9, 19, 20, 3, 'N').outline();
+    log.edge('N', 'K', 'b', { against: 'K' }).rect(4, 15, 8, 15, 'K').rect(11, 17, 15, 17, 'K').rect(5, 18, 7, 18, 'K').rect(12, 13, 14, 13, 'K').px('A', [3, 13], [3, 14], [4, 12]);
+    const end = part().ell(19.5, 14.5, 3.6, 5.6, 'A').outline();
+    end.ell(19.5, 14.5, 2.4, 4.2, 'N').ell(19.5, 14.5, 1.6, 3.2, 'K').px('W', [19, 13], [20, 13], [19, 15], [20, 15]).px('K', [19, 14], [20, 14]);
+    const moss = part().rrect(2, 8, 16, 10, 1, 'G');
+    for (const [x, y, r] of [[4, 8, 2], [8, 7.5, 2.4], [12, 8, 2], [15, 8.5, 1.6], [5, 11, 1.4], [10, 11.5, 1.6], [14, 11, 1.2]]) moss.circ(x, y, r, 'G');
+    moss.outline().shade('G', 'D').px('M', [4, 7], [9, 6], [13, 8], [7, 9], [11, 9]);
+    return s.draw(log).draw(end).draw(moss);
+  }],
+
+  ['rain cloud', () => {
+    const s = scene(S, S, 'B').band(22, 25, 'V');
+    s.rect(2, 23, 7, 23, 'C').rect(15, 24, 22, 24, 'C').rect(10, 23, 12, 23, 'C');
+    for (const [x, y] of [[4, 16], [9, 18], [14, 16], [19, 18], [22, 15], [6, 20], [16, 20]]) s.rows(x, y, ['.C', 'CC', 'CC']).px('W', [x, y + 1]);
+    const cloud = part().circ(7, 9, 4.4, 'W').circ(13, 7, 5.6, 'W').circ(18.5, 9.5, 4.2, 'W').rrect(3, 9, 22, 13, 2, 'W').outline();
+    cloud.shade('W', 'S').face(12.5, 10, { gap: 5, blush: 'M' });
+    return s.draw(cloud);
+  }],
+
+  ['fishing net', () => {
+    const s = scene(S, S, 'G');
+    s.px('D', [2, 2], [3, 3], [4, 2], [21, 22], [22, 23], [23, 22], [3, 12], [4, 13], [5, 12], [22, 2], [23, 3], [24, 2]);
+    const pole = part();
+    sausage(pole, 1.5, 24, 9, 15, 0.9, 'A');
+    pole.outline().edge('A', 'N', 'br', { against: 'K' });
+    const bag = part().ell(15.5, 9, 7.6, 5.6, 'W').poly([[9, 11], [22, 11], [17, 22], [14, 22]], 'W').outline();
+    bag.where((x, y) => bag.get(x, y) === 'W' && ((x + y) % 4 === 0 || (((x - y) % 4) + 4) % 4 === 0), 'S');
+    const fish = part().ell(15, 15.5, 3, 2, 'O').poly([[18, 15.5], [20, 13.5], [20, 17.5]], 'O').outline();
+    fish.px('K', [13, 15]).px('Y', [14, 16], [15, 16], [16, 16]);
+    const hoop = part().ell(15.5, 9, 8, 6, 'S').ell(15.5, 9, 6.4, 4.4, '.').outline();
+    hoop.px('W', [9, 6], [10, 5], [11, 5]);
+    return s.draw(pole).draw(bag).draw(fish).draw(hoop);
+  }],
+
+  ['fishing float', () => {
+    const s = scene(S, S, 'C').band(16, 25, 'B');
+    s.circ(21, 4, 2.6, 'Y').cloud(5, 7, 8, 'W');
+    for (const [x, y, w] of [[0, 19, 4], [20, 18, 5], [2, 23, 6], [17, 24, 6]]) s.rect(x, y, x + w - 1, y, 'C');
+    const line = part().curve([13, 2], [18, 3], [25, 12], 'K');
+    const f = part().circ(12.5, 12.5, 6.4, 'W').rect(12, 2, 13, 6, 'R').rect(12, 19, 13, 21, 'S').outline();
+    f.where((x, y) => f.get(x, y) === 'W' && y <= 12, 'R').shade('R', 'U').shade('W', 'S').glint(8, 9, 'W', 3).px('Y', [12, 2], [13, 2], [12, 3], [13, 3]);
+    f.swap('W', 'C', (x, y) => y >= 18).swap('K', 'V', (x, y) => y >= 18).swap('S', 'C', (x, y) => y >= 18);
+    s.draw(line).draw(f);
+    return s.rect(3, 17, 9, 17, 'W').rect(16, 17, 22, 17, 'W').rect(6, 20, 19, 20, 'C').rect(9, 22, 16, 22, 'C');
+  }],
+
+  ['paper boat', () => {
+    const s = scene(S, S, 'O').band(19, 25, 'B');
+    s.circ(20, 6, 3.4, 'Y').rect(1, 4, 6, 4, 'Y').rect(3, 6, 9, 6, 'Y').rect(17, 13, 24, 13, 'Y');
+    for (const [x, y, w] of [[0, 21, 5], [19, 22, 6], [6, 24, 8], [21, 25, 4]]) s.rect(x, y, x + w - 1, y, 'C');
+    const sail = part().poly([[12.5, 3], [6, 15], [19, 15]], 'W').outline();
+    sail.where((x, y) => sail.get(x, y) === 'W' && x >= 13, 'S');
+    const hull = part().poly([[1, 12], [9, 16], [16, 16], [24, 12], [19, 20], [6, 20]], 'W').outline();
+    hull.edge('W', 'S', 'b', { against: 'K' }).line(9, 16, 6, 20, 'S').line(16, 16, 19, 20, 'S').where((x, y) => hull.get(x, y) === 'W' && x > 17 && y > 14, 'S');
+    return s.draw(sail).draw(hull).rect(4, 22, 20, 22, 'C').rect(8, 23, 17, 23, 'W');
   }],
 ];
