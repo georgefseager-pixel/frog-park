@@ -8,6 +8,8 @@ takes matching pixels it can reach until its number runs out. Clear the picture 
 - `js/levels.js`: generated level data. Do not edit by hand.
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs` rewrites
   `js/levels.js` and `tools/solutions.json`. Level settings are the `SPECS` list at the top.
+- `tools/art/`: the level pictures as letter grids (`.json`, read by the generator) with a `.png` of each.
+  `tools/art.py` made them with the PixelLab service, which is paid: do not rerun it without asking.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs 3` plays level 3.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`.
 

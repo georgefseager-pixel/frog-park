@@ -6,7 +6,8 @@ import { createState, tap, whyNot, analyse } from './rules.js';
 
 const KEY = 'pixel-clear:v1';
 const SPEEDS = [1, 2, 4];
-const TAKE_MS = 55, FREE_MS = 140, END_MS = 250;
+const TAKE_MS = 30, FREE_MS = 140, END_MS = 250;
+const PIC_BG = '104,112,138'; // mid tone, so both the darkest and the lightest pixels show
 const $ = (id) => document.getElementById(id);
 const el = { app: $('app'), info: $('info'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
@@ -113,7 +114,7 @@ function frame(t) {
 
 function fly(ev) {
   const from = el.pic.getBoundingClientRect(), slot = el.slots.children[ev.slot];
-  if (!slot) return;
+  if (!slot || el.fx.childElementCount > 40) return;
   const to = slot.getBoundingClientRect();
   const x = from.left + el.pic.clientLeft + (ev.i % state.w) * cell, y = from.top + el.pic.clientTop + Math.floor(ev.i / state.w) * cell;
   const dot = document.createElement('div');
@@ -128,7 +129,7 @@ function fly(ev) {
 // ---------- drawing ----------
 
 function layout() {
-  const maxW = el.app.clientWidth - 26, maxH = Math.max(120, window.innerHeight * 0.36);
+  const maxW = el.app.clientWidth - 26, maxH = Math.max(120, window.innerHeight * 0.4);
   cell = Math.max(4, Math.floor(Math.min(maxW / state.w, maxH / state.h)));
   const dpr = window.devicePixelRatio || 1;
   el.pic.style.width = cell * state.w + 6 + 'px';
@@ -148,7 +149,8 @@ function render() {
 }
 
 function drawPicture() {
-  ctx.clearRect(0, 0, cell * state.w, cell * state.h);
+  ctx.fillStyle = `rgb(${PIC_BG})`;
+  ctx.fillRect(0, 0, cell * state.w, cell * state.h);
   const rmask = store.reach ? analyse(view.grid, state.w, state.h, state.entry).rmask : null;
   for (let i = 0; i < view.grid.length; i++) {
     const c = view.grid[i];
@@ -156,7 +158,7 @@ function drawPicture() {
     const x = (i % state.w) * cell, y = Math.floor(i / state.w) * cell;
     ctx.fillStyle = level.palette[c];
     ctx.fillRect(x, y, cell, cell);
-    if (rmask && !rmask[i]) { ctx.fillStyle = 'rgba(14,16,20,.62)'; ctx.fillRect(x, y, cell, cell); }
+    if (rmask && !rmask[i]) { ctx.fillStyle = `rgba(${PIC_BG},.7)`; ctx.fillRect(x, y, cell, cell); }
   }
 }
 
@@ -166,12 +168,18 @@ function drawInfo() {
     (state.entry === 'bottom' ? 'opens from the bottom only' : 'opens from every side');
 }
 
+function isDark(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255) < 90;
+}
+
 function boxNode(b, number) {
   const d = document.createElement('div');
   d.className = 'box' + (b.link ? ' linked' : '');
   if (b.link) d.dataset.pair = pairName[b.id];
   d.dataset.id = b.id;
   d.style.background = level.palette[b.c];
+  if (isDark(level.palette[b.c])) d.classList.add('dark');
   d.textContent = number;
   return d;
 }
@@ -199,10 +207,10 @@ function drawSlots() {
 
 function drawColumns() {
   const depth = Math.max(2, ...level.columns.map((c) => c.length));
-  const room = el.cols.clientHeight - 10 - 52 - 5 * (depth - 1);
-  const qh = Math.max(14, Math.min(40, Math.floor(room / (depth - 1))));
+  const room = el.cols.clientHeight - 10 - 48 - 4 * (depth - 1);
+  const qh = Math.max(12, Math.min(40, Math.floor(room / (depth - 1))));
   el.cols.style.setProperty('--qh', qh + 'px');
-  el.cols.style.setProperty('--qf', Math.max(10, Math.min(17, qh - 6)) + 'px');
+  el.cols.style.setProperty('--qf', Math.max(10, Math.min(17, qh - 3)) + 'px');
   el.cols.textContent = '';
   state.columns.forEach((ids, ci) => {
     const col = document.createElement('div');
@@ -255,7 +263,7 @@ function showLevels() {
     b.className = (store.done[l.id] ? 'done ' : '') + (i === idx ? 'current' : '');
     b.innerHTML = `<b>${i + 1}${store.done[l.id] ? ' ✓' : ''}</b>` +
       `<span>${l.slots} slots · ${l.links.length} links${l.entry === 'bottom' ? ' · bottom' : ''}</span>` +
-      `<span>random play: ${Math.round(l.meta.winRate * 100)}%</span>`;
+      `<span>random play: ${Math.round(l.meta.random * 100)}%</span>`;
     b.addEventListener('click', () => startLevel(i));
     list.append(b);
   });

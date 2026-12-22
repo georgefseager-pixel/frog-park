@@ -1,20 +1,16 @@
 // Offline level generator. Run: node pixel-clear/tools/generate.mjs
-// Plays each picture backwards to get a winning order, deals the boxes into
-// columns, adds links, then proves the result with the real rules code.
+// Designs each level by playing its picture with the real rules: boxes are
+// invented one at a time and tapped in, some of them too big to finish at
+// once, so the winning order genuinely needs several slots. The boxes are then
+// dealt into columns and linked, and the result is proven by replay.
 // Writes js/levels.js (shipped) and tools/solutions.json (for the tests).
 
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { createState, tap, legalTaps, pickPixel, removePixel } from '../js/rules.js';
-import * as pic from './pictures.mjs';
+import { createState, tap, legalTaps } from '../js/rules.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-const PALETTE = {
-  R: '#f0585d', O: '#f59a3c', Y: '#f1d54a', G: '#4cc468',
-  C: '#45cbd6', B: '#5b93ff', P: '#b07cf5', K: '#ff8fc0',
-};
 
 export function rngFrom(seed) {
   let a = seed | 0;
@@ -26,31 +22,31 @@ export function rngFrom(seed) {
   };
 }
 const randInt = (rng, lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+const clone = (o) => JSON.parse(JSON.stringify(o));
 
-// One level per entry. box = [smallest, largest] target capacity.
-// target = wanted win rate for random play (the difficulty score).
+// One level per entry, in play order.
+//   art     picture file in tools/art
+//   boxes   roughly how many boxes to cut the picture into
+//   slots   slots the player gets; slack = how many of them the designed
+//           solution leaves unused (0 = no room for error)
+//   stall   how often the designer plays a box that cannot finish at once
+//   target  wanted win rate for random play (see randomRate)
 const SPECS = [
-  { picture: () => pic.bands(6, 6, 'RGB'), cols: 2, slots: 5, box: [6, 12], links: 0, target: 0.97 },
-  { picture: () => pic.rings(6, 'BYR'), cols: 3, slots: 5, box: [4, 10], links: 0, target: 0.92 },
-  { picture: () => pic.diamond(9, 'GRB'), cols: 3, slots: 4, box: [3, 8], links: 0, target: 0.8 },
-  { picture: (r) => pic.blocks(8, 8, 2, 'RGBY', r), cols: 3, slots: 3, box: [3, 8], links: 0, target: 0.6 },
-  { picture: () => pic.rings(10, 'PYGB'), cols: 4, slots: 3, box: [4, 10], links: 0, target: 0.45 },
-  { picture: () => pic.disc(11, 'RBYG'), cols: 4, slots: 4, box: [4, 10], links: 1, target: 0.75 },
-  { picture: () => pic.bands(10, 12, 'CROB', 3), entry: 'bottom', cols: 4, slots: 4, box: [4, 10], links: 1, target: 0.5 },
-  { picture: (r) => pic.blocks(12, 12, 3, 'RGBYP', r), cols: 4, slots: 3, box: [4, 10], links: 2, target: 0.35 },
-  { picture: () => pic.quads(12, 'RGBYP'), cols: 5, slots: 4, box: [5, 12], links: 2, target: 0.65 },
-  { picture: () => pic.diamond(15, 'OBGPR', 2), cols: 5, slots: 3, box: [4, 10], links: 2, target: 0.2 },
-  { picture: (r) => pic.blocks(16, 14, 2, 'RGBYPC', r), entry: 'bottom', cols: 5, slots: 4, box: [5, 12], links: 3, target: 0.3 },
-  { picture: () => pic.disc(19, 'RYBGPC', 2), cols: 5, slots: 3, box: [6, 14], links: 3, target: 0.1 },
+  { art: 'koi', cols: 5, slots: 3, slack: 0, boxes: 46, stall: 0.75, links: 3, target: 0.3 },
+  { art: 'balloon', cols: 4, slots: 4, slack: 0, boxes: 20, stall: 0.5, links: 0, target: 0.3 },
+  { art: 'parrot', cols: 4, slots: 3, slack: 0, boxes: 28, stall: 0.6, links: 1, target: 0.25 },
+  { art: 'lighthouse', cols: 4, slots: 3, slack: 0, boxes: 30, stall: 0.6, links: 1, target: 0.2 },
+  { art: 'toucan', cols: 5, slots: 3, slack: 0, boxes: 34, stall: 0.65, links: 1, target: 0.15 },
+  { art: 'rocket', cols: 5, slots: 3, slack: 0, boxes: 38, stall: 0.65, links: 2, target: 0.12 },
+  { art: 'cupcake', cols: 5, slots: 3, slack: 0, boxes: 42, stall: 0.7, links: 2, target: 0.1 },
+  { art: 'ship', cols: 5, slots: 3, slack: 0, boxes: 42, stall: 0.7, links: 2, target: 0.08 },
+  { art: 'carousel', cols: 5, slots: 3, slack: 0, boxes: 46, stall: 0.7, links: 3, target: 0.06 },
+  { art: 'fox', cols: 5, slots: 3, slack: 0, boxes: 48, stall: 0.7, links: 3, target: 0.05 },
+  { art: 'dragon', cols: 5, slots: 3, slack: 0, boxes: 50, stall: 0.75, links: 3, target: 0.04 },
+  { art: 'castle', cols: 5, slots: 3, slack: 0, boxes: 54, stall: 0.75, links: 4, target: 0.03 },
 ];
 
-const MAX_DEPTH = 9;
-
-function paletteFor(picture) {
-  const out = {};
-  for (const k of Object.keys(PALETTE)) if (picture.some((row) => row.includes(k))) out[k] = PALETTE[k];
-  return out;
-}
+const MAX_DEPTH = 12;
 
 // Treats a linked pair as one tap. True when the order clears the picture.
 export function replay(level, order) {
@@ -63,43 +59,95 @@ export function replay(level, order) {
   return s.status === 'won';
 }
 
-export function winRate(level, games, rng) {
+function playouts(level, games, rng, choose) {
   const template = JSON.stringify(createState(level));
   let wins = 0;
   for (let g = 0; g < games; g++) {
     const s = JSON.parse(template);
-    while (s.status === 'play') {
-      const moves = legalTaps(s);
-      tap(s, moves[Math.floor(rng() * moves.length)]);
-    }
+    while (s.status === 'play') tap(s, choose(s, legalTaps(s), rng));
     if (s.status === 'won') wins++;
   }
   return wins / games;
 }
 
-function candidate(spec, id, picture, rng) {
-  const palette = paletteFor(picture);
-  const entry = spec.entry || 'all';
-  const base = { id, entry, slots: spec.slots, palette, picture, columns: [], links: [] };
+// Difficulty score 1: a uniformly random legal box each move.
+export const randomRate = (level, games, rng) =>
+  playouts(level, games, rng, (s, moves) => moves[Math.floor(rng() * moves.length)]);
 
-  // 1. Simulate a full clear to get a winning order of boxes.
-  const s = createState(base, { checkCapacity: false });
-  const order = [];
-  const counter = {};
-  while (s.pixels > 0) {
-    const open = Object.keys(s.reach).filter((c) => s.reach[c] > 0);
-    let pick = rng() * open.reduce((sum, c) => sum + s.reach[c], 0), colour = open[0];
-    for (const c of open) { pick -= s.reach[c]; if (pick < 0) { colour = c; break; } }
-    const want = randInt(rng, spec.box[0], spec.box[1]);
-    let n = 0;
-    while (n < want) {
-      const p = pickPixel(s, colour);
-      if (p < 0) break;
-      removePixel(s, p); n++;
+// Difficulty score 2: a careful but short-sighted player. It always takes the
+// move whose boxes can fill the largest share of themselves right now, and
+// never looks ahead. Levels this bot wins easily are easy for a person.
+export const carefulRate = (level, games, rng) =>
+  playouts(level, games, rng, (s, moves) => {
+    let best = [], top = -1;
+    for (const col of moves) {
+      const b = s.boxes[s.columns[col][0]];
+      const group = b.link ? [b, s.boxes[b.link]] : [b];
+      const score = group.reduce((sum, g) => sum + Math.min(g.n, s.reach[g.c]) / g.n, 0) / group.length;
+      if (score > top + 1e-9) { top = score; best = [col]; } else if (score > top - 1e-9) best.push(col);
     }
-    counter[colour] = (counter[colour] || 0) + 1;
-    order.push({ id: colour.toLowerCase() + counter[colour], c: colour, n });
+    return best[Math.floor(rng() * best.length)];
+  });
+
+const freeCount = (s) => s.slots.filter((v) => v === null).length;
+
+// 1. Design a winning order by playing the picture with the real rules.
+function design(spec, base, rng) {
+  let s = createState({ ...base, slots: spec.slots - spec.slack, columns: [[]], links: [] }, { checkCapacity: false });
+  s.status = 'play';
+  const rem = {};
+  for (const c of s.grid) if (c !== null) rem[c] = (rem[c] || 0) + 1;
+  const avg = s.pixels / spec.boxes, lo = Math.max(2, Math.round(avg * 0.4)), hi = Math.round(avg * 1.6);
+  const order = [], counter = {};
+  const weighted = (keys, w) => {
+    let pick = rng() * keys.reduce((sum, c) => sum + w[c], 0);
+    for (const c of keys) { pick -= w[c]; if (pick < 0) return c; }
+    return keys[keys.length - 1];
+  };
+  while (s.pixels > 0) {
+    let done = false;
+    for (let attempt = 0; attempt < 40 && !done; attempt++) {
+      const ready = Object.keys(rem).filter((c) => rem[c] > 0 && s.reach[c] > 0);
+      const any = Object.keys(rem).filter((c) => rem[c] > 0);
+      const bold = freeCount(s) >= 2 && rng() < spec.stall;
+      if (!bold && !ready.length) break;
+      // A bold box is one that cannot finish yet: a buried colour if there is
+      // one, and on the large side.
+      const buried = any.filter((c) => s.reach[c] === 0);
+      const colour = bold ? weighted(buried.length ? buried : any, rem) : weighted(ready, s.reach);
+      let n = Math.min(rem[colour], bold ? randInt(rng, Math.round(avg), hi) : randInt(rng, lo, hi));
+      if (rem[colour] - n < lo) n = rem[colour];
+      for (let pass = 0; pass < 2 && !done; pass++) {
+        const t = clone(s);
+        const id = colour.toLowerCase() + ((counter[colour] || 0) + 1);
+        t.boxes[id] = { id, c: colour, n, r: n, link: null, col: 0, where: 'col', slot: -1 };
+        t.columns[0] = [id];
+        tap(t, 0);
+        const took = n - t.boxes[id].r;
+        if (t.pixels > 0) {
+          t.status = 'play';
+          const next = { ...rem, [colour]: rem[colour] - n };
+          const alive = freeCount(t) >= 1 && Object.keys(next).some((c) => next[c] > 0 && t.reach[c] > 0);
+          if (!alive) {
+            // Too greedy for the room left: shrink to what it could take, once.
+            if (pass === 0 && took >= 1 && took < n) { n = took; continue; }
+            break;
+          }
+        }
+        s = t; rem[colour] -= n; counter[colour] = (counter[colour] || 0) + 1;
+        order.push({ id, c: colour, n });
+        done = true;
+      }
+    }
+    if (!done) return null;
   }
+  return order;
+}
+
+function candidate(spec, id, art, rng) {
+  const base = { id, name: art.name, entry: spec.entry || 'all', slots: spec.slots, palette: art.palette, picture: art.picture };
+  const order = design(spec, base, rng);
+  if (!order) return null;
 
   // 2. Deal into columns, keeping solution order inside each column.
   const cap = Math.ceil(order.length / spec.cols) + 1;
@@ -111,7 +159,7 @@ function candidate(spec, id, picture, rng) {
     const ci = room[Math.floor(rng() * room.length)];
     columns[ci].push(b); colOf[b.id] = ci;
   }
-  const level = { ...base, columns };
+  const level = { ...base, columns, links: [] };
   const ids = order.map((b) => b.id);
   if (!replay(level, ids)) return null;
 
@@ -144,25 +192,26 @@ function generate() {
   SPECS.forEach((spec, n) => {
     const id = n + 1;
     const rng = rngFrom(1000 + id * 7919);
-    const picture = spec.picture(rng);
+    const art = JSON.parse(readFileSync(join(here, 'art', spec.art + '.json')));
     let best = null;
-    for (let tries = 0, made = 0; tries < 400 && made < 40; tries++) {
-      const c = candidate(spec, id, picture, rng);
+    for (let tries = 0, made = 0; tries < 900 && made < 60; tries++) {
+      const c = candidate(spec, id, art, rng);
       if (!c) continue;
+      if (c.minSlots < spec.slots) continue; // the solution must need every slot
       made++;
-      c.rate = winRate(c.level, 200, rng);
+      c.rate = randomRate(c.level, 120, rng);
       if (!best || Math.abs(c.rate - spec.target) < Math.abs(best.rate - spec.target)) best = c;
     }
     if (!best) throw new Error(`Level ${id}: no valid candidate`);
-    const rate = winRate(best.level, 2000, rng);
+    const careful = carefulRate(best.level, 1000, rng), random = randomRate(best.level, 2000, rng);
     const boxes = best.order.length;
-    best.level.meta = { winRate: Math.round(rate * 100) / 100, boxes, minSlots: best.minSlots };
+    best.level.meta = { careful: Math.round(careful * 100) / 100, random: Math.round(random * 1000) / 1000, boxes, minSlots: best.minSlots };
     levels.push(best.level);
     solutions[id] = best.order;
     const depth = Math.max(...best.level.columns.map((c) => c.length));
-    console.log(`level ${String(id).padStart(2)}  ${picture[0].length}x${picture.length}  ${boxes} boxes  depth ${depth}  ` +
+    console.log(`level ${String(id).padStart(2)} ${spec.art.padEnd(10)} ${art.picture[0].length}x${art.picture.length}  ${boxes} boxes  depth ${depth}  ` +
       `slots ${best.level.slots} (min ${best.minSlots})  links ${best.level.links.length}  ` +
-      `entry ${best.level.entry}  win rate ${(rate * 100).toFixed(1)}% (target ${spec.target * 100}%)`);
+      `random ${(random * 100).toFixed(1)}% (target ${Math.round(spec.target * 100)}%)  careful ${(careful * 100).toFixed(1)}%`);
   });
 
   const body = JSON.stringify(levels);
