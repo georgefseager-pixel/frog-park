@@ -291,24 +291,37 @@ export const pictures = [
   }],
 
   ['kettle', () => {
-    const s = scene(S, S, 'A').dots('W', 6, 6, { x0: 5, y0: 2, y1: 8 }).band(21, 23, 'N');
-    s.px('W', [3, 7], [2, 6], [2, 5], [3, 4], [3, 3], [2, 2], [5, 5], [5, 4]);
-    const handle = part().arc(12.5, 11, 6.5, 8, 180, 360, 'N', 2).outline();
-    const spout = part().rows(2, 9, ['RR...', 'RRR..', '.RRR.', '..RRR', '..RRR', '...RR']).outline();
-    const body = part().ell(12.5, 17, 8, 7.5, 'R').rect(0, 18, 23, 23, '.').rrect(5, 15, 20, 20, 2, 'R').outline();
-    body.shade('R', 'U').glint(8, 12, 'W', 3).rect(6, 19, 19, 19, 'U');
-    const lid = part().ell(12.5, 10.6, 3.6, 1.2, 'R').rect(12, 7, 13, 8, 'N').outline();
-    lid.px('U', [15, 11], [16, 11]);
-    return s.draw(handle).draw(spout).draw(body).draw(lid);
+    const s = scene(S, S, 'S').band(21, 23, 'N');
+    s.where((x, y) => y < 21 && (x % 6 === 5 || y % 6 === 2), 'W');           // wall tiles
+    const steam = part().circ(3, 6.6, 1.1, 'W').circ(2.5, 3.5, 1.6, 'W').outline('C');
+    const handle = part().arc(12.5, 10, 6, 7.5, 180, 360, 'N').outline();
+    const spout = part().rows(2, 10, ['RR..', 'RRR.', '.RR.', '.RRR', '..RR', '..RR']).outline();
+    const body = part().rows(5, 10, [
+      '....RRRRRRRR....',
+      '..RRRRRRRRRRRR..',
+      '.RRRRRRRRRRRRRR.',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRR',
+      '.RRRRRRRRRRRRRR.',
+    ]).outline();
+    body.shade('R', 'U').rect(6, 19, 19, 19, 'U').glint(7, 12, 'W', 3).px('W', [6, 14], [6, 15]);
+    const lid = part().rect(10, 8, 15, 9, 'R').rect(12, 6, 13, 7, 'N').outline();
+    lid.px('U', [15, 9], [14, 9]);
+    return s.draw(steam).draw(handle).draw(spout).draw(body).draw(lid);
   }],
 
   ['honey pot', () => {
-    const s = scene(S, S, 'P').dots('M', 6, 6, { x0: 2, y0: 2 });
+    const s = scene(S, S, 'P').dots('W', 6, 6, { x0: 2, y0: 2 });
     const stick = part().line(12, 5, 21, 2, 'N', 1.8).outline();
     const bulb = part().rect(6, 3, 11, 7, 'Y').px('.', [6, 3], [6, 7], [11, 3], [11, 7]).outline();
     bulb.rect(7, 3, 7, 7, 'O').rect(9, 3, 9, 7, 'O').px('O', [11, 4], [11, 5], [11, 6]);
     const pot = part().ell(11, 16, 8, 5.6, 'O').rrect(5, 10, 17, 12, 1, 'O').outline();
-    pot.shade('O', 'N').px('A', [5, 14], [4, 15], [4, 16], [6, 13]);
+    pot.shade('O', 'N').px('A', [5, 14], [4, 15], [4, 16], [4, 17], [6, 13], [5, 18]);
     pot.rect(5, 10, 17, 11, 'Y').rect(6, 12, 8, 13, 'Y').px('Y', [7, 14], [7, 15]).rect(11, 12, 12, 16, 'Y').px('Y', [15, 12], [16, 12], [15, 13]);
     pot.px('W', [6, 10], [7, 10], [11, 13]).px('Y', [8, 8], [8, 9], [9, 9]);
     return s.draw(stick).draw(pot).draw(bulb);
@@ -316,15 +329,17 @@ export const pictures = [
 
   ['croissant', () => {
     const s = scene(S, S, 'V');
-    s.twinkle(3, 3, 'W').twinkle(20, 4, 'W').px('W', [11, 2], [1, 9], [22, 11], [7, 21], [17, 20]).px('Y', [7, 4], [16, 2], [12, 19], [2, 20], [21, 18]);
+    s.twinkle(3, 3, 'W').twinkle(20, 4, 'W').px('W', [11, 2], [1, 9], [22, 11], [7, 22], [17, 22]).px('Y', [7, 4], [16, 2], [12, 22], [2, 21], [21, 20]);
+    const plate = part().ell(11.5, 17.5, 10.6, 2.2, 'W').outline();
+    plate.edge('W', 'N', 'b', { against: 'K' });
     const seg = (l) => l.outline().shade('O', 'N');
-    const tips = seg(part().poly([[2, 17], [1, 14], [3, 11], [6, 11], [6, 15]], 'O').mirror(11.5));
-    tips.px('Y', [3, 12], [2, 14]).px('Y', [19, 12], [18, 12]);
-    const mids = seg(part().ell(6.5, 12, 3.2, 4.6, 'O').mirror(11.5));
-    mids.px('Y', [5, 9], [4, 10], [4, 11], [15, 9], [14, 10], [14, 11]);
-    const mid = seg(part().ell(11.5, 11, 4.2, 5.6, 'O'));
-    mid.px('Y', [9, 7], [10, 6], [9, 8], [8, 9]);
-    return s.draw(tips).draw(mids).draw(mid);
+    const tips = seg(part().poly([[2, 16], [1, 13], [3, 10], [6, 10], [6, 14]], 'O').mirror(11.5));
+    tips.px('Y', [3, 11], [2, 13]).px('Y', [19, 11], [18, 11]);
+    const mids = seg(part().ell(6.5, 11, 3.2, 4.6, 'O').mirror(11.5));
+    mids.px('Y', [5, 8], [4, 9], [4, 10], [15, 8], [14, 9], [14, 10]);
+    const mid = seg(part().ell(11.5, 10, 4.2, 5.6, 'O'));
+    mid.px('Y', [9, 6], [10, 5], [9, 7], [8, 8]);
+    return s.draw(plate).draw(tips).draw(mids).draw(mid);
   }],
 
   ['fried egg', () => {
@@ -333,24 +348,40 @@ export const pictures = [
     handle.px('V', [18, 17], [19, 18], [20, 19], [21, 20], [22, 21]);
     const pan = part().circ(10, 11, 8.6, 'S').outline();
     pan.circ(10, 11, 7.4, 'V').px('W', [4, 6], [5, 5], [6, 4]);
-    const egg = part().circ(9.5, 11, 4.6, 'W').circ(12.5, 8.5, 2.8, 'W').circ(6.5, 13.5, 2.6, 'W').circ(12.5, 14, 2.8, 'W');
-    egg.edge('W', 'S', 'br').circ(9.5, 10.5, 2.5, 'Y').px('O', [11, 12], [10, 12], [11, 11], [9, 12]).px('W', [8, 9], [9, 9], [8, 10]);
+    const egg = part().circ(10, 11, 4.8, 'W').circ(13, 8.5, 2.8, 'W').circ(6.5, 13.5, 2.8, 'W').circ(12.5, 14.5, 2.6, 'W').circ(7, 8, 2, 'W');
+    egg.edge('W', 'S', 'br').circ(10, 11, 3, 'Y').px('O', [12, 12], [11, 13], [12, 13], [10, 13], [12, 11]).px('W', [8, 9], [9, 9], [8, 10]);
     return s.draw(handle).draw(pan).draw(egg);
   }],
 
   ['apple', () => {
     const s = scene(S, S, 'Y').dots('W', 6, 6, { x0: 2, y0: 2 });
-    const stem = part().rect(11, 2, 12, 7, 'N').px('N', [12, 1], [13, 1]).outline();
+    const stem = part().rect(11, 3, 12, 7, 'N').px('N', [12, 2], [13, 2]).outline();
     const leaf = part().poly([[13, 5], [15, 2], [19, 2], [17, 5], [14, 6]], 'G').outline();
     leaf.px('D', [14, 5], [15, 4], [16, 3], [17, 4], [16, 5], [18, 2]);
-    const a = part().ell(8, 12.5, 5.6, 6.6, 'R').ell(15, 12.5, 5.6, 6.6, 'R').rect(8, 8, 15, 18, 'R').ell(9, 17, 4, 3, 'R').ell(14, 17, 4, 3, 'R').outline();
-    a.shade('R', 'U').glint(5, 9, 'W', 3).px('W', [5, 11]).px('K', [11, 7], [12, 7]).px('U', [11, 8], [12, 8], [10, 7], [13, 7]);
+    const a = part().rows(3, 6, [
+      '...RRRRR..RRRRR...',
+      '.RRRRRRRRRRRRRRRR.',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      '.RRRRRRRRRRRRRRRR.',
+      '.RRRRRRRRRRRRRRRR.',
+      '..RRRRRRRRRRRRRR..',
+      '...RRRRRRRRRRRR...',
+      '....RRRRRRRRRR....',
+      '.....RRRRRRRR.....',
+    ]).outline();
+    a.shade('R', 'U').edge('R', 'U', 'br', { against: 'U' }).glint(5, 9, 'W', 3).px('W', [5, 11]).px('U', [10, 8], [11, 8], [12, 8], [13, 8]);
     return s.draw(a).draw(stem).draw(leaf);
   }],
 
   ['picnic basket', () => {
     const s = scene(S, S, 'C').band(19, 23, 'G').cloud(4, 5, 7, 'W').cloud(20, 9, 6, 'W');
-    s.px('Y', [1, 21], [22, 20], [12, 23]).px('W', [3, 22], [20, 22]);
+    s.px('Y', [1, 21], [22, 20], [12, 23], [2, 23], [21, 23]).px('W', [0, 20], [23, 22]);
     const handle = part().arc(11.5, 12, 7, 9, 180, 360, 'N', 2).outline();
     handle.px('A', [6, 7], [7, 5], [9, 4], [11, 3]);
     const body = part().poly([[3, 12], [20, 12], [19, 21], [4, 21]], 'A').outline();
@@ -359,5 +390,97 @@ export const pictures = [
     const cloth = part().poly([[7, 11], [16, 11], [16, 13], [11.5, 17], [7, 13]], 'W').outline();
     cloth.where((x, y) => cloth.get(x, y) === 'W' && (x + y) % 2 === 0, 'R');
     return s.draw(handle).draw(body).draw(cloth);
+  }],
+
+  ['tulips', () => {
+    const s = scene(S, S, 'A').dots('W', 6, 6, { x0: 2, y0: 2, y1: 18 }).band(21, 23, 'W');
+    const stems = part().rect(11, 7, 12, 14, 'G').line(5, 10, 10, 14, 'G').line(18, 10, 13, 14, 'G');
+    stems.poly([[9, 14], [6, 12], [4, 13], [7, 15]], 'G').poly([[14, 14], [17, 12], [19, 13], [16, 15]], 'G').outline();
+    const tulip = (x, y, c) => part().rows(x, y, ['c.c.c', 'ccccc', 'ccccc', 'ccccc', '.ccc.'].map((r) => r.replaceAll('c', c))).outline();
+    const vase = part().rect(9, 14, 14, 15, 'W').ell(11.5, 18.5, 5, 3, 'W').outline();
+    vase.rect(7, 17, 16, 17, 'B').rect(7, 19, 16, 19, 'B').swap('B', 'W', (x, y) => vase.get(x, y - 2) === null).px('B', [9, 15], [11, 15], [13, 15]);
+    return s.draw(stems).draw(tulip(2, 5, 'M')).draw(tulip(16, 5, 'Y')).draw(tulip(9, 1, 'R')).draw(vase);
+  }],
+
+  ['jelly', () => {
+    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2 });
+    s.px('W', [2, 6], [1, 7], [1, 8], [2, 9], [21, 6], [22, 7], [22, 8], [21, 9]);
+    const plate = part().ell(11.5, 19.6, 11, 1.8, 'W').outline();
+    plate.edge('W', 'S', 'b', { against: 'K' });
+    const j = part().rows(3, 4, [
+      '.......RRRR.......',
+      '......RRRRRR......',
+      '......RRRRRR......',
+      '....RRRRRRRRRR....',
+      '...RRRRRRRRRRRR...',
+      '...RRRRRRRRRRRR...',
+      '...RRRRRRRRRRRR...',
+      '.RRRRRRRRRRRRRRRR.',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RRRRRRRRRRRRRRRRRR',
+      'RR.RRRR.RR.RRRR.RR',
+    ]).outline();
+    j.shade('R', 'U').px('M', [10, 5], [10, 6], [7, 8], [7, 9], [4, 13], [4, 14], [4, 15], [5, 12]).px('W', [11, 4], [8, 7], [5, 13]);
+    j.px('K', [9, 13], [9, 14], [14, 13], [14, 14], [10, 15], [11, 16], [12, 16], [13, 15]).px('M', [7, 15], [8, 15], [15, 15], [16, 15]);
+    return s.draw(plate).draw(j);
+  }],
+
+  ['boiled egg', () => {
+    const s = scene(S, S, 'O').dots('Y', 6, 6, { x0: 2, y0: 2 });
+    const soldier = part().line(19.5, 20, 20.5, 8, 'A', 2).outline();
+    soldier.px('Y', [20, 8], [21, 8], [20, 9], [21, 9]);
+    const egg = part().ell(9.5, 8.5, 5, 6, 'W').rect(0, 0, 23, 2, '.').outline();
+    egg.edge('W', 'A', 'r', { against: 'K' }).rect(7, 3, 12, 4, 'Y').px('W', [7, 4], [12, 4]).px('O', [11, 4], [10, 4]);
+    egg.px('K', [7, 7], [7, 8], [12, 7], [12, 8], [8, 9], [9, 10], [10, 10], [11, 9]);
+    const cup = part().ell(9.5, 11, 6.5, 5.5, 'B').rect(0, 0, 23, 10, '.').rect(8, 16, 11, 18, 'B').ell(9.5, 19.5, 4.6, 1.4, 'B').outline();
+    cup.shade('B', 'V').rect(4, 13, 15, 13, 'W').px('B', [3, 13], [16, 13]).px('W', [5, 11]);
+    return s.draw(soldier).draw(egg).draw(cup);
+  }],
+
+  ['bumblebee', () => {
+    const s = scene(S, S, 'C').cloud(3, 22, 7, 'W').cloud(20, 4, 6, 'W');
+    const wings = part().ell(4.5, 9.5, 3.4, 4.4, 'W').mirror(11.5).outline();
+    wings.edge('W', 'S', 'b', { against: 'K' });
+    const feelers = part().px('K', [9, 5], [8, 4], [8, 3], [7, 2], [6, 2], [6, 1], [7, 1]).mirror(11.5);
+    const body = part().ell(11.5, 13.5, 6.6, 7.4, 'Y').outline();
+    body.where((x, y) => body.get(x, y) === 'Y' && [14, 15, 18, 19].includes(Math.round(y - 1.2 * (1 - ((x - 11.5) / 6.6) ** 2))), 'K');
+    body.edge('Y', 'O', 'r', { against: 'K' });
+    body.px('K', [9, 9], [9, 10], [14, 9], [14, 10], [10, 11], [11, 12], [12, 12], [13, 11]).px('M', [7, 11], [8, 11], [15, 11], [16, 11]);
+    body.px('W', [8, 7], [9, 7]).px('K', [11, 22], [12, 22]);
+    return s.draw(wings).draw(feelers).draw(body);
+  }],
+
+  ['cake stand', () => {
+    const s = scene(S, S, 'P');
+    s.where((x) => x % 6 === 2 || x % 6 === 3, 'M').band(22, 23, 'V');
+    const treat = (x, y, top, c, w = 3) => {
+      const t = part().rect(x, y + 1, x + w - 1, y + 2, c).rect(x + 1, y, x + w - 2, y, top).outline();
+      return t.rect(0, y + 3, 23, y + 3, '.');
+    };
+    const plate = (x0, x1, y) => part().rect(x0, y, x1, y, 'W').rect(x0 + 1, y + 1, x1 - 1, y + 1, 'S').outline();
+    const pole = part().rect(11, 4, 12, 20, 'S').outline();
+    pole.rect(11, 4, 11, 20, 'W').rows(10, 0, ['.KK.', 'KSSK', 'KPPK', 'KSSK']);
+    s.draw(pole);
+    s.draw(plate(2, 21, 20)).draw(plate(5, 18, 14)).draw(plate(8, 15, 8));
+    s.draw(treat(2, 17, 'W', 'N')).draw(treat(6, 17, 'R', 'M')).draw(treat(15, 17, 'W', 'Y')).draw(treat(19, 17, 'R', 'M'));
+    s.draw(treat(5, 11, 'R', 'Y', 4)).draw(treat(15, 11, 'W', 'N', 4));
+    s.draw(treat(7, 5, 'R', 'M')).draw(treat(14, 5, 'W', 'Y'));
+    return s;
+  }],
+
+  ['pear', () => {
+    const s = scene(S, S, 'M').dots('W', 6, 6, { x0: 2, y0: 2 });
+    const stem = part().rect(11, 2, 12, 4, 'N').px('N', [12, 1], [13, 1]).outline();
+    const leaf = part().poly([[13, 4], [15, 2], [18, 2], [17, 4], [15, 5]], 'G').outline();
+    leaf.px('D', [14, 4], [15, 3], [16, 3], [17, 2], [16, 4]);
+    const p = part().ell(11.5, 8, 3.8, 4, 'G').ell(11.5, 15, 6.8, 6, 'G').poly([[8, 8], [15, 8], [17, 12], [6, 12]], 'G').outline();
+    p.shade('G', 'D').edge('G', 'D', 'br', { against: 'D' });
+    p.px('Y', [9, 6], [9, 7], [8, 8], [8, 9], [7, 11], [6, 12], [6, 13], [6, 14], [7, 12], [7, 13], [10, 5]).px('W', [9, 6], [7, 12]);
+    p.px('K', [9, 14], [9, 15], [14, 14], [14, 15], [10, 16], [11, 17], [12, 17], [13, 16]).px('Y', [7, 16], [8, 16], [15, 16], [16, 16]);
+    return s.draw(p).draw(stem).draw(leaf);
   }],
 ];
