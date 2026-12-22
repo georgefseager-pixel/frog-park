@@ -11,10 +11,33 @@ const SPEEDS = [1, 2, 4];
 const VISIBLE = 3; // boxes shown per column: the front one and the next two. The rest stay hidden.
 const TAKE_MS = 30, FREE_MS = 140;
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
-const PIC_BG = '207,211,234'; // board colour behind the picture
+const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
 const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
+
+// The frog, drawn in code so it takes any colour (--c on the parent) and can
+// change expression with a class: .eat (mouth open), .stalled (asleep), .held.
+const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
+<ellipse class="ground" cx="32" cy="55.5" rx="23" ry="4"/>
+<ellipse class="skin" cx="12" cy="50" rx="9" ry="5"/><ellipse class="skin" cx="52" cy="50" rx="9" ry="5"/>
+<circle class="skin" cx="17" cy="15" r="11.5"/><circle class="skin" cx="47" cy="15" r="11.5"/>
+<ellipse class="skin" cx="32" cy="37" rx="27.5" ry="19.5"/>
+<ellipse class="belly" cx="32" cy="44" rx="17" ry="11.5"/>
+<g class="eyes-open"><circle cx="17" cy="15" r="7.5" fill="#fff"/><circle cx="47" cy="15" r="7.5" fill="#fff"/>
+<circle class="ink" cx="18.5" cy="16" r="4"/><circle class="ink" cx="45.5" cy="16" r="4"/>
+<circle cx="20" cy="14.3" r="1.4" fill="#fff"/><circle cx="47" cy="14.3" r="1.4" fill="#fff"/></g>
+<g class="eyes-shut"><path d="M11 15 Q17 21 23 15"/><path d="M41 15 Q47 21 53 15"/></g>
+<circle class="cheek" cx="8.5" cy="32" r="3.6"/><circle class="cheek" cx="55.5" cy="32" r="3.6"/>
+<path class="smile" d="M24 27.5 Q32 34 40 27.5"/>
+<ellipse class="gape" cx="32" cy="29.5" rx="7.5" ry="5.5"/>
+</svg>`;
+// A mystery frog hides under a lily leaf until it reaches the front.
+const LEAF = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
+<ellipse class="ground" cx="32" cy="55.5" rx="23" ry="4"/>
+<path d="M32 6 C52 6 60 22 58 36 C56 50 44 56 32 56 C20 56 8 50 6 36 C4 22 12 6 32 6 Z M32 6 L32 30" fill="#6fcf7f" stroke="#3f9a58" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M32 30 L14 20 M32 30 L50 20 M32 30 L12 40 M32 30 L52 40" stroke="#3f9a58" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".6"/>
+</svg>`;
 
 let store = loadStore();
 let idx = 0, level = null, state = null;
@@ -22,6 +45,7 @@ let view = null;          // what is on screen: lags behind state while events r
 let mystery = {};        // box id -> true while it is shown as "?" (until it reaches the front)
 let pairName = {};       // box id -> letter shared by the two halves of a link
 let lastT = 0, cell = 10, endShown = false;
+let tongues = [];        // one tongue per place in the row, re-aimed at each treat
 
 function loadStore() {
   let s = null;
@@ -53,7 +77,13 @@ function startLevel(i, saved) {
   endShown = false;
   $('btnLevels').textContent = 'Level ' + (i + 1);
   $('endCard').hidden = true; $('levelCard').hidden = true;
-  el.fx.textContent = '';
+  el.fx.textContent = ''; el.slots.textContent = '';
+  tongues = view.slots.map(() => {
+    const t = document.createElement('div');
+    t.className = 'tongue'; t.hidden = true;
+    el.fx.append(t);
+    return t;
+  });
   saveStore();
   layout();
 }
@@ -128,7 +158,7 @@ function frame(t) {
       const ev = v.q.shift();
       v.acc -= cost(ev);
       changed = true;
-      if (ev.t === 'free') { view.slots[k] = null; break; }
+      if (ev.t === 'free') { view.slots[k] = null; splash(k); break; }
       view.grid[ev.i] = null; v.r--;
       fly(ev, k);
     }
@@ -136,22 +166,41 @@ function frame(t) {
   // Only the picture and the row change during a replay. The columns are left
   // alone, so a finger that is down on one is never pulled out from under.
   if (changed) { drawPicture(); drawSlots(); drawLinks(); }
+  view.slots.forEach((v, k) => { if (!v || !v.q.some((e) => e.t === 'take')) tongues[k].hidden = true; });
   if (!busy() && state.status !== 'play' && !endShown) showEnd();
   requestAnimationFrame(frame);
 }
 
+// The frog in place k flicks its tongue to the treat and whips it back.
 function fly(ev, k) {
   const from = el.pic.getBoundingClientRect(), slot = el.slots.children[k];
-  if (!slot || el.fx.childElementCount > 40) return;
+  if (!slot) return;
   const to = slot.getBoundingClientRect();
   const x = from.left + el.pic.clientLeft + (ev.i % state.w) * cell, y = from.top + el.pic.clientTop + Math.floor(ev.i / state.w) * cell;
+  const mx = to.left + to.width / 2, my = to.top + to.height * 0.46; // the frog's mouth
+  const dx = x + cell / 2 - mx, dy = y + cell / 2 - my;
+  const t = tongues[k];
+  t.hidden = false;
+  t.style.cssText = `left:${mx}px;top:${my}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+  if (el.fx.childElementCount > 60) return;
   const dot = document.createElement('div');
   dot.className = 'px';
   dot.style.cssText = `left:${x}px;top:${y}px;width:${cell}px;height:${cell}px;background:${level.palette[ev.c]}`;
   el.fx.append(dot);
-  const dx = to.left + to.width / 2 - x - cell / 2, dy = to.top + to.height / 2 - y - cell / 2;
-  dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0.6 }],
-    { duration: 260 / store.speed, easing: 'ease-in' }).onfinish = () => dot.remove();
+  dot.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-dx}px,${-dy}px) scale(.45)`, opacity: 0.7 }],
+    { duration: 220 / store.speed, easing: 'ease-in' }).onfinish = () => dot.remove();
+}
+
+// A full frog hops off its lily pad.
+function splash(k) {
+  const slot = el.slots.children[k];
+  if (!slot) return;
+  const r = slot.getBoundingClientRect();
+  const ring = document.createElement('div');
+  ring.className = 'splash';
+  ring.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.62}px`;
+  el.fx.append(ring);
+  ring.addEventListener('animationend', () => ring.remove());
 }
 
 // ---------- drawing ----------
@@ -198,29 +247,31 @@ function boxNode(b, number) {
   d.className = 'box' + (b.link ? ' linked' : '');
   if (b.link) d.dataset.pair = pairName[b.id];
   d.dataset.id = b.id;
-  d.style.background = level.palette[b.c];
-  d.textContent = number;
+  d.style.setProperty('--c', level.palette[b.c]);
+  d.innerHTML = `${FROG}<span class="num">${number}</span>`;
   return d;
 }
 
+// The row is updated in place, so a frog keeps its element (and its
+// animations) for as long as it sits on its lily pad.
 function drawSlots() {
-  el.slots.textContent = '';
-  for (const v of view.slots) {
-    const s = document.createElement('div');
-    s.className = 'slot';
-    if (v) {
-      const b = state.boxes[v.id], node = boxNode(b, v.r);
-      const tag = v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
-      if (tag) {
-        node.classList.add(tag);
-        const label = document.createElement('small');
-        label.textContent = tag === 'held' ? 'held' : 'zzz';
-        node.append(label);
-      }
-      s.append(node);
-    }
-    el.slots.append(s);
+  if (el.slots.children.length !== view.slots.length) {
+    el.slots.textContent = '';
+    for (const v of view.slots) el.slots.append(Object.assign(document.createElement('div'), { className: 'slot' }));
   }
+  view.slots.forEach((v, k) => {
+    const pad = el.slots.children[k];
+    let node = pad.firstElementChild;
+    if (!v) { if (node) pad.textContent = ''; return; }
+    const b = state.boxes[v.id];
+    if (!node || node.dataset.id !== v.id) { pad.textContent = ''; node = boxNode(b, v.r); pad.append(node); }
+    node.querySelector('.num').textContent = v.r;
+    const tag = v.q.some((e) => e.t === 'take') ? 'eat' : v.q.length ? '' : v.r === 0 ? 'held' : state.reach[b.c] === 0 ? 'stalled' : '';
+    for (const t of ['eat', 'held', 'stalled']) node.classList.toggle(t, t === tag);
+    const snore = node.querySelector('small');
+    if (tag === 'stalled' && !snore) node.insertAdjacentHTML('beforeend', '<small>z z</small>');
+    if (tag !== 'stalled' && snore) snore.remove();
+  });
 }
 
 function drawColumns() {
@@ -230,7 +281,7 @@ function drawColumns() {
     col.className = 'col';
     ids.slice(0, VISIBLE).forEach((id, n) => {
       const node = boxNode(state.boxes[id], state.boxes[id].n);
-      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.style.background = ''; node.textContent = '?'; }
+      if (n > 0 && mystery[id]) { node.classList.add('mystery'); node.innerHTML = `${LEAF}<span class="num">?</span>`; }
       if (n === 0) node.classList.add('front');
       if (n === VISIBLE - 1) node.classList.add('far');
       if (n === 0 && !whyNot(state, ci)) node.classList.add('ok');
@@ -255,7 +306,8 @@ function drawLinks() {
     const ra = na.getBoundingClientRect(), rb = nb.getBoundingClientRect();
     const x1 = ra.left + ra.width / 2 - base.left, y1 = ra.top + ra.height / 2 - base.top;
     const x2 = rb.left + rb.width / 2 - base.left, y2 = rb.top + rb.height / 2 - base.top;
-    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="13" stroke-linecap="round"/>`;
+    out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="13" stroke-linecap="round"/>` +
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff8fc0" stroke-width="7" stroke-linecap="round"/>`;
   }
   el.links.innerHTML = out;
 }
@@ -266,10 +318,11 @@ function showEnd() {
   endShown = true;
   const won = state.status === 'won';
   if (won) { store.done[level.id] = true; saveStore(); }
-  $('endTitle').textContent = won ? 'Yay! All clear!' : 'Oh no, stuck!';
+  $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
+  $('endFrog').className = 'box ' + (won ? 'held' : 'stalled');
   $('endText').textContent = won
-    ? `Every pixel is gone, in ${state.taps} taps.`
-    : `${state.pixels} pixels left and no room for another box.`;
+    ? `Every treat eaten in ${state.taps} hops.`
+    : `${state.pixels} treats left and every lily pad is taken.`;
   $('endRetry').textContent = won ? 'Play again' : 'Try again';
   $('endNext').hidden = !won || idx + 1 >= LEVELS.length;
   $('endCard').hidden = false;
@@ -312,6 +365,8 @@ $('btnReach').addEventListener('click', () => {
 });
 window.addEventListener('resize', layout);
 
+$('endFrog').innerHTML = FROG;
+$('splashPlay').addEventListener('click', () => { $('splash').hidden = true; });
 $('btnSpeed').textContent = store.speed + 'x';
 $('btnReach').setAttribute('aria-pressed', store.reach);
 startLevel(Math.min(store.idx || 0, LEVELS.length - 1), store.state);
