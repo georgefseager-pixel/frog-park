@@ -31,7 +31,7 @@ header button { flex: 1 1 0; }
 
 #slots { position: relative; z-index: 1; flex: 0 0 auto; display: flex; gap: 8px; justify-content: center; padding: 22px 0 10px; }
 /* a slot is a lily pad */
-.slot { position: relative; width: 60px; height: 60px; flex: 0 1 60px; }
+.slot { position: relative; width: 62px; height: 60px; flex: 0 1 62px; }
 .slot::before { content: ""; position: absolute; left: -3px; right: -3px; bottom: -6px; height: 34px; border-radius: 50%;
   background: conic-gradient(from 150deg at 50% 50%, transparent 0 34deg, #6fcf7f 34deg);
   box-shadow: inset 0 -4px 0 rgba(30, 100, 60, .28); filter: drop-shadow(0 3px 0 rgba(40, 90, 120, .25)); }
@@ -44,6 +44,12 @@ header button { flex: 1 1 0; }
 /* a box is a frog: --c is its colour */
 .box { position: relative; --edge: color-mix(in srgb, var(--c) 58%, #241a38); }
 .frog { display: block; width: 100%; height: 100%; overflow: visible; }
+/* painted frog: four frames in a row, picked by state */
+.spr { display: block; width: 100%; height: 100%; background-size: 400% 100%; background-position: 0 0; background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 0 rgba(40, 60, 100, .22)); }
+.box.eat .spr { background-position: 33.333% 0; }
+.box.stalled .spr { background-position: 66.667% 0; }
+.box.held .spr { background-position: 100% 0; }
 .frog .ground { fill: rgba(40, 60, 100, .18); }
 .frog .skin { fill: var(--c); stroke: var(--edge); stroke-width: 2.4; }
 .frog .belly { fill: color-mix(in srgb, var(--c) 45%, #fff); }
@@ -56,18 +62,18 @@ header button { flex: 1 1 0; }
 .box.stalled .eyes-shut, .box.held .eyes-shut { display: block; }
 .box.stalled .eyes-open, .box.held .eyes-open { display: none; }
 .box.held .eyes-shut { transform: translateY(30px) scaleY(-1); }
-.box .num { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; color: #fff; font-weight: 800; font-size: 17px; line-height: 1;
+.box .num { position: absolute; left: 0; right: 0; bottom: 15%; text-align: center; color: #fff; font-weight: 800; font-size: 17px; line-height: 1;
   font-variant-numeric: tabular-nums;
   text-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), 0 -1.5px var(--ink), 0 2px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1.5px var(--ink), 1px 1.5px var(--ink); }
 .box small { position: absolute; right: -6px; top: -8px; font-size: 11px; color: var(--ink); background: #fff; border-radius: 9px 9px 9px 2px; padding: 1px 5px;
   box-shadow: 0 2px 0 rgba(74, 59, 99, .25); animation: bob 1.8s ease-in-out infinite; }
 .slot .box { width: 100%; height: 100%; animation: pop .22s; }
 .box.eat { animation: gulp .17s linear infinite; }
-.col .box { width: 52px; height: 49px; flex: 0 0 auto; filter: saturate(.7) brightness(1.06); }
+.col .box { width: 52px; height: 50px; flex: 0 0 auto; filter: saturate(.7) brightness(1.06); }
 .col .box .num { font-size: 15px; }
 .col .box.far { width: 42px; height: 40px; filter: saturate(.45) brightness(1.14); }
 .col .box.far .num { font-size: 12px; }
-.col .box.front { width: 68px; height: 64px; }
+.col .box.front { width: 70px; height: 67px; }
 .col .box.front .num { font-size: 20px; }
 .col .box.front.ok { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff); animation: bob 1.6s ease-in-out infinite; }
 .col:nth-child(2n) .box.front.ok { animation-delay: -.5s; }

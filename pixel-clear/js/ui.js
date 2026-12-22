@@ -18,8 +18,48 @@ const $ = (id) => document.getElementById(id);
 const el = { app: $('app'), pic: $('pic'), slots: $('slots'), cols: $('cols'), links: $('links'), fx: $('fx') };
 const ctx = el.pic.getContext('2d');
 
-// The frog, drawn in code so it takes any colour (--c on the parent) and can
-// change expression with a class: .eat (mouth open), .stalled (asleep), .held.
+// The frog art is one green sheet of four expressions (art/frogs.png: idle,
+// eating, asleep, happy). It is recoloured here for each box colour: every
+// green pixel becomes the same shade of the new colour, and the eyes, cheeks
+// and mouth are left as painted.
+const sheet = new Image();
+const tinted = {};       // colour -> url of the recoloured sheet
+let sheetData = null;
+sheet.onload = () => {
+  const c = document.createElement('canvas');
+  c.width = sheet.width; c.height = sheet.height;
+  c.getContext('2d').drawImage(sheet, 0, 0);
+  sheetData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  $('endFrog').innerHTML = frogHTML('#46b85e');
+  if (state) render();
+};
+sheet.src = 'art/frogs.png';
+
+const SKIN_LIGHT = 0.47; // lightness of the plain green skin in the art
+function tint(hex) {
+  if (tinted[hex]) return tinted[hex];
+  const v = parseInt(hex.slice(1), 16), target = [v >> 16, (v >> 8) & 255, v & 255];
+  const out = new ImageData(new Uint8ClampedArray(sheetData.data), sheetData.width, sheetData.height), d = out.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2], max = Math.max(r, g, b), min = Math.min(r, g, b);
+    if (g !== max || max - min < 28 || g - Math.max(r, b) < 14) continue; // not green: eyes, cheeks, mouth
+    const light = (max + min) / 510;
+    for (let k = 0; k < 3; k++) {
+      d[i + k] = light <= SKIN_LIGHT ? target[k] * (0.25 + 0.75 * light / SKIN_LIGHT)
+        : target[k] + (255 - target[k]) * ((light - SKIN_LIGHT) / (1 - SKIN_LIGHT)) * 1.15;
+    }
+  }
+  const c = document.createElement('canvas');
+  c.width = out.width; c.height = out.height;
+  c.getContext('2d').putImageData(out, 0, 0);
+  return (tinted[hex] = c.toDataURL());
+}
+// Until the art has loaded (or if it fails to), the code-drawn frog below stands in.
+const frogHTML = (hex) => (sheetData ? `<i class="spr" style="background-image:url(${tint(hex)})"></i>` : FROG);
+
+// Stand-in frog, drawn in code: takes any colour (--c on the parent) and
+// changes expression with a class: .eat (mouth open), .stalled (asleep), .held.
 const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 <ellipse class="ground" cx="32" cy="55.5" rx="23" ry="4"/>
 <ellipse class="skin" cx="12" cy="50" rx="9" ry="5"/><ellipse class="skin" cx="52" cy="50" rx="9" ry="5"/>
@@ -200,7 +240,7 @@ function shoot(lick, k) {
   const pad = el.slots.children[k];
   if (!pad) return;
   const to = pad.getBoundingClientRect();
-  lick.mx = to.left + to.width / 2; lick.my = to.top + to.height * 0.46; // the frog's mouth
+  lick.mx = to.left + to.width / 2; lick.my = to.top + to.height * 0.42; // the frog's mouth
   const [x, y] = tileXY(lick.evs[0].i);
   const dx = x + cell / 2 - lick.mx, dy = y + cell / 2 - lick.my, len = Math.hypot(dx, dy);
   const t = tongues[k];
@@ -283,7 +323,7 @@ function boxNode(b, number) {
   if (b.link) d.dataset.pair = pairName[b.id];
   d.dataset.id = b.id;
   d.style.setProperty('--c', level.palette[b.c]);
-  d.innerHTML = `${FROG}<span class="num">${number}</span>`;
+  d.innerHTML = `${frogHTML(level.palette[b.c])}<span class="num">${number}</span>`;
   return d;
 }
 
