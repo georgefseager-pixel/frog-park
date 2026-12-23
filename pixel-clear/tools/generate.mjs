@@ -582,7 +582,8 @@ const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1,
   'frogpocalypse-16': 2,
   'frogpocalypse-25': 1,
   'frogpocalypse-30': 1,
-  'littleones-13': 1 };
+  'littleones-13': 1,
+  'impostor-1': 1 };
 
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
