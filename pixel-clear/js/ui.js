@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=41';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=41';
-import { MOTIFS, INK } from './motifs.js?v=41';
-import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=41';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=41';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=42';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=42';
+import { MOTIFS, INK } from './motifs.js?v=42';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=42';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=42';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -165,6 +165,10 @@ function loadStore() {
   for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
   delete s.era;
   for (const id of Object.keys(s.done)) earn(id, s); // levels finished before there was any experience to earn
+  // A rank once reached is kept, even when the ranks later ask for more. (A game saved before the highest rank
+  // was remembered had the rank its experience bought at the time: see WAS in ranks.js.)
+  if (s.best == null) s.best = had ? WAS.reduce((at, xp, i) => (s.xp >= xp ? i : at), 0) : 0;
+  s.best = Math.max(s.best, rankAt(s.xp));
   return s;
 }
 
@@ -182,18 +186,21 @@ function earn(id, s = store) {
 // finished, and the one after each finished level.
 const levelOpen = (list, l) => store.debug.unlock || l.n === 1 || isDone(l.id) || list.some((m) => m.n === l.n - 1 && isDone(m.id));
 // A chapter stays shut until the rank that opens its difficulty is reached.
-const locked = (ch) => !store.debug.unlock && rankAt(xpNow()) < gateFor(ch.stars);
+const locked = (ch) => !store.debug.unlock && rankNow() < gateFor(ch.stars);
 // A chapter wears a NEW stamp from the moment it opens (by rank, or by arriving in an update)
 // until its page is first visited. Debug's switches neither stamp a chapter nor wear a stamp off.
-const earned = (ch) => rankAt(store.xp) >= gateFor(ch.stars);
+const earned = (ch) => rankReal() >= gateFor(ch.stars);
 const isNew = (ch) => earned(ch) && !store.met[ch.id] && !fullyDone(ch);
 // The experience that counts: what has been earned, or with Debug's "Beat all levels" all there is.
 const ALL_XP = CHAPTERS.reduce((sum, ch) => sum + (LEVEL_COUNT[ch.id] || 0) * XP_FOR[ch.stars], 0);
 const xpNow = () => (store.debug.beaten ? ALL_XP : store.xp);
+// The rank that counts: the highest ever really reached, or with Debug's "Beat all levels" the rank all that experience buys.
+const rankReal = () => Math.max(rankAt(store.xp), store.best || 0);
+const rankNow = () => (store.debug.beaten ? rankAt(ALL_XP) : rankReal());
 const rankPic = (r) => `art/rank/${r.id}.webp`;
 // Where the experience bar stands: this rank, the next (a mystery above the last), and how full the bar is.
 function standing() {
-  const xp = xpNow(), at = rankAt(xp), rank = RANKS[at], next = RANKS[at + 1] || { name: '???', xp: BEYOND };
+  const xp = xpNow(), at = rankNow(), rank = RANKS[at], next = RANKS[at + 1] || { name: '???', xp: BEYOND };
   return { at, rank, next, part: Math.max(0, Math.min(1, (xp - rank.xp) / (next.xp - rank.xp))) };
 }
 function saveStore() {
@@ -912,9 +919,10 @@ function showEnd() {
   endShown = true;
   hush();
   const won = state.status === 'won', fresh = won && !isDone(level.id);
-  const rankBefore = rankAt(xpNow()), gained = won ? earn(level.id) : 0;
+  const rankBefore = rankNow(), gained = won ? earn(level.id) : 0;
+  store.best = Math.max(store.best || 0, rankAt(store.xp));
   if (won) { store.done[level.id] = sigOf(level.id); saveStore(); }
-  if (rankAt(xpNow()) > rankBefore) showRankUp(rankBefore); // over whichever card comes next, until it is tapped away
+  if (rankNow() > rankBefore) showRankUp(rankBefore); // over whichever card comes next, until it is tapped away
   if (fresh && fullyDone(chapter)) return showParty(chapter, levels); // the last level of the chapter: a proper send-off
   const next = nextInChapter(), now = standing();
   $('endXp').hidden = !gained;
@@ -971,7 +979,7 @@ function showMenu() {
     const set = CHAPTERS.filter((ch) => ch.stars === stars && !fullyDone(ch));
     if (!set.length) continue;
     const gate = RANKS[gateFor(stars)];
-    bar('g' + stars, `<span>${GRADES[stars]}</span>${!store.debug.unlock && rankAt(xpNow()) < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
+    bar('g' + stars, `<span>${GRADES[stars]}</span>${!store.debug.unlock && rankNow() < gateFor(stars) ? `<small>${LOCK} Opens at ${gate.name}</small>` : ''}${starsHTML({ stars })}`);
     for (const ch of set) card(ch, false);
   }
   const fin = CHAPTERS.filter(fullyDone);

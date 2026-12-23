@@ -79,6 +79,9 @@ const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 
 // the levels of the others: Gecko on 17, the skull chapter on 18, Frog Bros
 // on 2.5 (between Tiggle and Froggle) and Frighead on 5.5 (Princess and Pip).
 // The two-skull chapters stand on 21, three rungs above the skull chapters.
+// The group chapters close their grade: Girlbosses and The OGs on 9.5 (Pep and
+// Chriggle), Coffeeshop and Little Ones on 13.5 (Fig and Glitter), Myth & Magic
+// and Learn to Chill on 17 with Gecko.
 const TOP_RUNG = 16;
 const LADDER = CHAPTERS.filter((ch) => ch.rung == null); // the first seventeen, in menu order
 export function specFor(chapter, ci, k, size) {

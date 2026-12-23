@@ -15,7 +15,9 @@ The profile at the top of the menu is the player, as a frog: "Rosie the Tadpole"
 level gives experience (10 a star, 80 for a skull level); experience is never taken back. Ranks, what each
 needs, and which rank opens which difficulty are all in `js/ranks.js`, and each rank's picture is
 `art/rank/<id>.webp`. The ladder is meant to grow: add ranks at the end when chapters are added. A chapter
-whose difficulty has not been opened yet is shown locked.
+whose difficulty has not been opened yet is shown locked. A rank once reached is never taken back either: the
+save remembers the highest (`best`), so raising what the ranks ask for when chapters are added cannot lock
+anything that was open (`WAS` in `js/ranks.js` places saves from before that was remembered).
 
 While the game is open it checks the site for a newer version (the `?v=` number in `index.html`) when it comes
 back to the front and every five minutes, and offers to load it. How fast the frogs eat at 1x is `PACE` in
@@ -87,9 +89,8 @@ API, which is paid: ask before making more.
   as reference: the sad faces, Fraggle Friggle without his moustache, Tiggle Taggle, and Froggle sitting on Bobo
   the dumpling.
 - `art/rank/<id>.webp`: the player as a frog at each rank, cut from one generated sheet (`made-ranks.webp`) by
-  `cut_chars.py`. The reference for her hair and glasses is not kept in the repository. The Frog Queen
-  (`made-rank-queen.webp`) is a stand-in: the Frog Princess with a crown, collar and cape drawn on in code, until a
-  generated sticker replaces it.
+  `cut_chars.py`. The reference for her hair and glasses is not kept in the repository. The Frog Queen and the three ranks
+  above her come from a second sheet (`made-ranks-2.webp`), made with the Frog Princess sticker as its reference.
 - `art/icon-*.png`: the app icon, Friggle Fraggle's face in front of the pond, put together from the two above by
   `python3 pixel-clear/tools/make_icon.py` (no network).
 

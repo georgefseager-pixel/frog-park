@@ -44,9 +44,16 @@ SHEETS = {
     'made-jiggle': (3, 1, ['jiggle-neutral', 'jiggle-happy', 'jiggle-sad']),
     # The player as a frog at each rank (js/ranks.js), red bob and pink glasses throughout: these go to art/rank.
     'made-ranks': (5, 2, ['tadpole', 'polliwog', 'froglet', 'hopper', 'lilyleaper', 'flycatcher', 'treefrog', 'bullfrog', 'guardian', 'frogprincess'], '..', 'rank'),
-    # The Frog Queen is a STAND-IN, not a generated sticker: the Frog Princess with her tiara taken off and a crown, a collar
-    # and a cape drawn on in code. Replace this sheet with a generated one (the princess as the model) when there is one.
-    'made-rank-queen': (1, 1, ['frogqueen'], '..', 'rank'),
+    # The four ranks above the Frog Princess, made with her sticker as the model.
+    'made-ranks-2': (2, 2, ['frogqueen', 'frogempress', 'fairyfrogmother', 'froggoddess'], '..', 'rank'),
+    # The group chapters: two chapters to a sheet, one row each (calm, happy, sad).
+    'made-girlbosses-ogs': (3, 2, ['girlbosses-neutral', 'girlbosses-happy', 'girlbosses-sad', 'ogs-neutral', 'ogs-happy', 'ogs-sad']),
+    'made-coffeeshop-littleones': (3, 2, ['coffeeshop-neutral', 'coffeeshop-happy', 'coffeeshop-sad', 'littleones-neutral', 'littleones-happy', 'littleones-sad']),
+    'made-mythmagic-chill': (3, 2, [None, 'mythmagic-happy', None, 'chill-neutral', 'chill-happy', None]),
+    # (on that sheet two of Myth & Magic's moods came out as three separate stickers, so those were made again as one group,
+    # along with Learn to Chill's sad one)
+    'made-mythmagic-chill-2': (3, 1, ['mythmagic-neutral', 'mythmagic-sad', 'chill-sad']),
+    'made-village-frigglies': (3, 2, ['village-neutral', 'village-happy', 'village-sad', 'frigglies-neutral', 'frigglies-happy', 'frigglies-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),

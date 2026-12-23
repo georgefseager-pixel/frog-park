@@ -415,6 +415,10 @@ test('levels use only the twists their chapter lists, and each chapter opens wit
 
 test('chapters get harder down the menu', () => {
   const full = CHAPTERS.filter((ch) => SHIPPED[ch.id].length === 30);
+  // Gecko is listed before Fraggle (the villain closes the single frogs), but Gecko's levels are the harder of the
+  // two and were left as they are: for this check the pair stand in the order of their levels.
+  const g = full.findIndex((ch) => ch.id === 'gecko');
+  if (g >= 0 && full[g + 1] && full[g + 1].id === 'fraggle') [full[g], full[g + 1]] = [full[g + 1], full[g]];
   // Two measures grade a level: how often the best simple way of playing wins
   // it (how forgiving it is), and how often the planner does (whether thinking
   // ahead is enough). A level never put to the planner is one it always wins.

@@ -7,6 +7,8 @@ export const INK = {
 };
 
 export const MOTIFS = {
+  mushroom: ['.RRRRR.', 'RWRRRWR', 'RRRWRRR', '..WWW..', '..WKW..'],
+  apple: ['...N.G.', '.RRNRR.', 'RRRRRRR', 'RWRRRRR', '.RRRRR.', '..R.R..'],
   sword: ['...W...', '...W...', '...W...', '...W...', '.YYYYY.', '...N...', '...Y...'],
   froggy: ['GG...GG', 'GKG.GKG', 'GGGGGGG', 'GKGGGKG', '.GKKKG.'],
   ball: ['.WWWW.', 'WWKKWW', 'WKKKKW', 'WWKKWW', 'WWWWWW', '.WWWW.'],
