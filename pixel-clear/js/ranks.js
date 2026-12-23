@@ -17,24 +17,24 @@ export const RANKS = [
   { id: 'tadpole', name: 'Tadpole', xp: 0, opens: 1 },
   { id: 'polliwog', name: 'Polliwog', xp: 250, opens: 2 },
   { id: 'froglet', name: 'Froglet', xp: 900, opens: 3 },
-  { id: 'hopper', name: 'Hopper', xp: 2100 },
-  { id: 'lilyleaper', name: 'Lily Leaper', xp: 3600, opens: 4 },
-  { id: 'flycatcher', name: 'Fly Catcher', xp: 5500 },
-  { id: 'treefrog', name: 'Tree Frog', xp: 7500, opens: 5 },
-  { id: 'bullfrog', name: 'Bullfrog', xp: 10000 },
-  { id: 'guardian', name: 'Pond Guardian', xp: 12500, opens: 6 },
-  { id: 'frogprincess', name: 'Frog Princess', xp: 15500 },
-  { id: 'frogqueen', name: 'Frog Queen', xp: 20000, opens: 7 },
-  { id: 'frogempress', name: 'Frog Empress', xp: 30000 },
-  { id: 'fairyfrogmother', name: 'Fairy Frogmother', xp: 36000 },
-  { id: 'froggoddess', name: 'Frog Goddess', xp: 43000 },
+  { id: 'hopper', name: 'Hopper', xp: 2500 },
+  { id: 'lilyleaper', name: 'Lily Leaper', xp: 4500, opens: 4 },
+  { id: 'flycatcher', name: 'Fly Catcher', xp: 7000 },
+  { id: 'treefrog', name: 'Tree Frog', xp: 10000, opens: 5 },
+  { id: 'bullfrog', name: 'Bullfrog', xp: 13500 },
+  { id: 'guardian', name: 'Pond Guardian', xp: 17500, opens: 6 },
+  { id: 'frogprincess', name: 'Frog Princess', xp: 21000 },
+  { id: 'frogqueen', name: 'Frog Queen', xp: 25000, opens: 7 },
+  { id: 'frogempress', name: 'Frog Empress', xp: 32000 },
+  { id: 'fairyfrogmother', name: 'Fairy Frogmother', xp: 39000 },
+  { id: 'froggoddess', name: 'Frog Goddess', xp: 47000 },
 ];
 export const BEYOND = 60000;
 
 // The ranks ask for more as chapters are added. A rank once reached is never
 // taken back: the game remembers the highest (ui.js). WAS is what the first
-// eleven ranks cost before the last rise, and places a game that was saved
-// before ranks were remembered.
+// eleven ranks cost when the game first had ranks, and places a game that was
+// saved before ranks were remembered.
 export const WAS = [0, 250, 900, 2100, 3600, 5500, 7500, 10000, 12500, 15500, 20000];
 
 // The rank (its place in RANKS) that this much experience has reached.
