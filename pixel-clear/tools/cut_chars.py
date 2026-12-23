@@ -33,7 +33,9 @@ SHEETS = {
     # the heap made again with every frog separate (in the first, faces ran into one another), in the style of the character stickers
     'made-heap': (3, 1, ['frogpocalypse-neutral', None, None]),
     # its other two moods, made from that first sticker so the same nine frogs sit in the same places
-    'made-heap-moods': (2, 1, ['frogpocalypse-happy', 'frogpocalypse-sad']),
+    'made-heap-moods': (2, 1, [None, 'frogpocalypse-sad']),
+    # the happy one once more: in the sheet above several frogs cheered with a second pair of arms
+    'made-heap-happy': (1, 1, ['frogpocalypse-happy']),
     # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
     'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
     # his curled-up sticker, made again so that his eyes sit in the bumps on top of his head
