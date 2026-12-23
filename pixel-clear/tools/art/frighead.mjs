@@ -38,18 +38,18 @@ const tinCan = (x0, y0, label) => {
 export const pictures = [
   ['walkie-talkie', () => {
     const s = scene(S, S, 'B');
-    s.arc(8.5, 3, 4, 4, -40, 40, 'C').arc(8.5, 3, 7, 7, -32, 32, 'C').arc(8.5, 3, 4, 4, 140, 220, 'C').arc(8.5, 3, 7, 7, 148, 212, 'C');
-    s.px('C', [3, 22], [25, 24], [1, 10], [25, 14], [24, 3], [1, 25]);
-    const aerial = part().rect(8, 2, 9, 10, 'S').outline();
-    aerial.px('W', [8, 2], [8, 3]).px('V', [9, 6], [9, 7], [9, 8], [9, 9]);
-    const knob = part().rect(15, 7, 19, 10, 'S').outline();
-    knob.px('W', [15, 7], [16, 7]).px('V', [19, 8], [17, 8]);
-    const ptt = part().rect(3, 13, 6, 18, 'Y').outline();
-    const body = part().rrect(6, 10, 21, 25, 2, 'O').outline();
-    body.shade('O', 'R').rect(7, 25, 20, 25, 'R').glint(7, 11, 'Y', 2);
-    body.rect(8, 12, 19, 16, 'K').rect(9, 13, 18, 13, 'S').rect(9, 15, 18, 15, 'S');
-    body.rect(8, 18, 15, 22, 'K').rect(9, 19, 14, 21, 'C').px('W', [9, 19], [10, 19], [9, 20]);
-    body.rect(17, 18, 19, 19, 'Y').rect(17, 21, 19, 22, 'W');
+    s.arc(8.5, 5, 4, 4, -55, 40, 'C').arc(8.5, 5, 7, 7, -45, 12, 'C').arc(8.5, 5, 4, 4, 140, 235, 'C').arc(8.5, 5, 7, 7, 150, 225, 'C');
+    s.px('C', [3, 24], [25, 25], [24, 3], [1, 26], [25, 15], [20, 1]);
+    const aerial = part().rect(8, 4, 9, 12, 'S').outline();
+    aerial.px('W', [8, 4], [8, 5]).px('V', [9, 8], [9, 9], [9, 10], [9, 11]);
+    const knob = part().rect(15, 9, 19, 12, 'S').outline();
+    knob.px('W', [15, 9], [16, 9]).px('V', [19, 10], [17, 10]);
+    const ptt = part().rect(3, 15, 6, 20, 'Y').outline();
+    const body = part().rrect(6, 12, 21, 25, 2, 'O').outline();
+    body.shade('O', 'R').rect(7, 25, 20, 25, 'R').glint(7, 13, 'Y', 2);
+    body.rect(8, 13, 19, 17, 'K').rect(9, 14, 18, 14, 'S').rect(9, 16, 18, 16, 'S');
+    body.rect(8, 19, 15, 23, 'K').rect(9, 20, 14, 22, 'C').px('W', [9, 20], [10, 20], [9, 21]);
+    body.rect(17, 19, 19, 20, 'Y').rect(17, 22, 19, 23, 'W');
     return s.draw(aerial).draw(knob).draw(ptt).draw(body);
   }],
 
@@ -96,7 +96,7 @@ export const pictures = [
     const a = tinCan(3, 2, 'R');
     const b = tinCan(3, 2, 'G').flipX().shift(0, 13);
     const both = part().draw(a).draw(b);
-    s.sprinkle('M', 9, 4, { avoid: both, clear: 2, plus: true });
+    s.dots('M', 5, 5, { x0: 1, y0: 1 });
     s.curve([14, 7], [25, 6], [16, 14], 'W').curve([16, 14], [5, 21], [13, 20], 'W');
     return s.draw(both);
   }],
@@ -121,8 +121,8 @@ export const pictures = [
     back.edge('S', 'V', 'br', { against: 'K' });
     const face = rell(part(), 11.5, 12.5, 10, 5.2, 45, 'W').outline();
     face.edge('W', 'S', 'br', { against: 'K' });
-    rell(face, 11.5, 12.5, 6, 2.6, 45, 'S');
-    rell(face, 11.2, 12.2, 5.2, 2.2, 45, 'W');
+    rell(face, 12.5, 13.5, 6.5, 2.8, 45, 'S');
+    rell(face, 11.3, 12.3, 6.5, 2.8, 45, 'W');
     face.line(12, 12, 18, 6, 'K');
     const ball = part().circ(18.5, 5.5, 1.2, 'R').outline();
     const all = part().draw(back).draw(face).draw(ball).draw(post);
@@ -147,14 +147,14 @@ export const pictures = [
   }],
 
   ['television', () => {
-    const s = scene(S, S, 'G').dots('D', 7, 7, { x0: 3, y0: 3 });
+    const s = scene(S, S, 'G').dots('D', 6, 5, { x0: 2, y0: 2 }).band(25, 27, 'D');
     const ears = part().line(13, 7, 8, 2, 'K').line(14, 7, 19, 2, 'K').rect(11, 7, 16, 7, 'K');
-    ears.rows(6, 0, ['.K.', 'KSK', '.K.']).rows(19, 0, ['.K.', 'KSK', '.K.']);
+    ears.rows(6, 0, ['.K.', 'KYK', '.K.']).rows(19, 0, ['.K.', 'KYK', '.K.']);
     const legs = part().rect(6, 24, 7, 26, 'K').rect(20, 24, 21, 26, 'K').px('K', [5, 26], [22, 26]);
     const tv = part().rrect(3, 9, 24, 23, 2, 'A').outline();
     tv.shade('A', 'N').rect(4, 23, 23, 23, 'N').px('W', [4, 10], [5, 10], [4, 11]);
     tv.rrect(4, 10, 17, 22, 2, 'K').rrect(5, 11, 16, 21, 1, 'C');
-    tv.px('W', [6, 12], [7, 12], [6, 13], [8, 12]);
+    tv.px('W', [6, 12], [7, 12], [6, 13], [8, 12], [6, 14], [15, 20], [14, 20], [15, 19]);
     tv.rect(8, 14, 8, 16, 'K').rect(13, 14, 13, 16, 'K').px('K', [9, 18], [10, 19], [11, 19], [12, 18]);
     tv.rows(19, 10, ['.KKK.', 'KYYYK', 'KYYNK', 'KYNNK', '.KKK.']).rows(19, 15, ['.KKK.', 'KYYYK', 'KYYNK', 'KYNNK', '.KKK.']);
     tv.rect(20, 21, 22, 21, 'K');
@@ -169,7 +169,7 @@ export const pictures = [
     b.rect(11, 11, 16, 11, 'K').px('O', [12, 7], [13, 7], [14, 7], [15, 7], [15, 6], [15, 5]).px('W', [5, 2], [6, 2], [18, 2], [19, 2]);
     for (const cx of [6.5, 20.5]) {
       b.ell(cx, 21, 5, 4, 'S').ell(cx, 21, 3.7, 2.8, 'K').ell(cx, 21, 3, 2.1, 'C');
-      b.px('W', [cx - 1.5, 20], [cx - 0.5, 20], [cx - 1.5, 21]).px('B', [cx + 1.5, 22], [cx + 0.5, 22], [cx + 2.5, 21]);
+      b.px('W', [cx - 1.5, 20], [cx - 0.5, 20], [cx - 2.5, 21]).px('B', [cx + 1.5, 22], [cx + 0.5, 22], [cx + 2.5, 21], [cx - 0.5, 22]);
     }
     return s.draw(b);
   }],
@@ -204,5 +204,92 @@ export const pictures = [
     s.arc(13, 21.2, 5.6, 1.7, -10, 190, 'W');
     s.px('W', [2, 22], [3, 22], [4, 22], [22, 23], [23, 23], [24, 23], [25, 21], [1, 25], [2, 25]);
     return s;
+  }],
+
+  ['torch', () => {
+    const s = scene(S, S, 'V');
+    s.poly([[19, 8], [27, 1], [27, 26], [19, 19]], 'Y').poly([[19, 11], [27, 8], [27, 19], [19, 16]], 'W');
+    const t = part().rect(1, 10, 11, 17, 'R').poly([[11, 10], [14, 8], [18, 8], [18, 19], [14, 19], [11, 17]], 'S').rect(5, 8, 8, 9, 'Y').outline();
+    t.edge('R', 'U', 'b', { against: 'K', depth: 2 }).edge('S', 'V', 'b', { against: 'K', depth: 2 });
+    t.rect(2, 11, 10, 11, 'M').rect(12, 10, 17, 10, 'W').px('W', [14, 9], [15, 9], [16, 9], [17, 9]);
+    t.rect(1, 10, 1, 17, 'S').px('V', [1, 16], [1, 17]).rect(3, 12, 3, 17, 'U').rect(5, 12, 5, 17, 'U');
+    t.rect(11, 10, 11, 17, 'K').rect(18, 8, 18, 19, 'W').rect(19, 9, 19, 18, 'W').px('Y', [19, 8], [19, 19]);
+    s.sprinkle('W', 6, 3, { only: 'V', avoid: t, clear: 2 });
+    return s.draw(t);
+  }],
+
+  ['light bulb', () => {
+    const s = scene(S, S, 'P');
+    s.px('Y', [3, 2], [2, 1], [4, 3], [0, 10], [1, 10], [2, 10], [3, 19], [2, 20], [4, 18], [1, 21], [1, 0]).mirror(13.5);
+    const b = part().circ(13.5, 10.5, 8, 'Y').poly([[8, 14], [19, 14], [17, 20], [10, 20]], 'Y').rect(10, 21, 17, 24, 'S').rect(12, 25, 15, 25, 'K').outline();
+    b.shade('Y', 'O').rect(10, 22, 17, 22, 'V').rect(10, 24, 17, 24, 'V').px('W', [10, 21], [11, 21], [10, 23]);
+    b.px('W', [9, 6], [10, 5], [11, 4], [9, 7], [10, 6], [8, 8]);
+    b.face(13.5, 11, { gap: 5, eyes: 'tall', mouth: 'smile', blush: 'M' });
+    return s.draw(b);
+  }],
+
+  ['keys', () => {
+    const s = scene(S, S, 'B');
+    const key = (px, py, deg, len, bow, shaft, sign) => {
+      const co = Math.cos(rad(deg)), si = Math.sin(rad(deg));
+      const uv = (x, y) => [(x - px) * co + (y - py) * si, -(x - px) * si + (y - py) * co];
+      const k = part();
+      k.where((x, y) => { const [u, v] = uv(x, y); return u >= 5 && u <= len && Math.abs(v) <= 0.95; }, shaft);
+      k.where((x, y) => { const [u, v] = uv(x, y), w = v * sign; return w > 0.9 && w <= 3.1 && ((u >= len - 4.7 && u <= len - 3.1) || (u >= len - 1.7 && u <= len)); }, shaft);
+      k.where((x, y) => { const [u, v] = uv(x, y); return (u - 2.9) ** 2 + v ** 2 <= 3.3 ** 2; }, bow);
+      k.outline();
+      k.where((x, y) => { const [u, v] = uv(x, y); return (u - 1.7) ** 2 + v ** 2 <= 1.1 ** 2; }, 'K');
+      return k;
+    };
+    const ring = part().circ(13.5, 5.5, 4.6, 'S').outline();
+    ring.circ(13.5, 5.5, 3.1, 'K').circ(13.5, 5.5, 2.1, 'B').px('W', [10, 4], [11, 3], [10, 5]).px('V', [17, 6], [17, 7], [16, 8]);
+    const kl = key(10.6, 8.9, 130, 13, 'S', 'S', 1);
+    kl.edge('S', 'V', 'br', { against: 'K' });
+    const kr = key(16.4, 8.9, 50, 13, 'R', 'S', -1);
+    kr.edge('R', 'U', 'br', { against: 'K' }).edge('S', 'V', 'br', { against: 'K' });
+    const km = key(13.5, 10, 90, 15, 'Y', 'Y', -1);
+    km.edge('Y', 'O', 'br', { against: 'K' }).px('W', [11, 12], [12, 11]);
+    const all = part().draw(ring).draw(kl).draw(kr).draw(km);
+    s.sprinkle('W', 7, 6, { only: 'B', avoid: all, clear: 2 }).twinkle(3, 3, 'W').twinkle(24, 24, 'W');
+    return s.draw(ring).draw(kl).draw(kr).draw(km);
+  }],
+
+  ['door', () => {
+    const s = scene(S, S, 'A').band(26, 27, 'S').band(26, 26, 'K');
+    s.rows(0, 3, ['NN']).rows(24, 5, ['NNN']).rows(0, 13, ['NNN']).rows(25, 14, ['NNN']).rows(1, 21, ['NN']).rows(25, 22, ['NN']).rows(1, 8, ['N']).rows(26, 9, ['N']);
+    const frame = part().rect(4, 10, 23, 25, 'S').ell(13.5, 10, 9.5, 8.4, 'S').outline();
+    frame.edge('S', 'V', 'r', { against: 'K' }).px('K', [4, 14], [5, 14], [4, 20], [5, 20], [22, 14], [23, 14], [22, 20], [23, 20], [13, 2], [14, 2], [13, 3], [14, 3], [7, 5], [8, 6], [20, 5], [19, 6]);
+    const door = part().rect(6, 11, 21, 25, 'R').ell(13.5, 11, 7.5, 6.4, 'R').outline();
+    door.shade('R', 'U').rect(10, 5, 10, 25, 'U').rect(17, 5, 17, 25, 'U');
+    door.rect(6, 12, 8, 12, 'S').rect(6, 22, 8, 22, 'S').px('K', [9, 12], [9, 22], [6, 13], [7, 13], [8, 13], [6, 23], [7, 23], [8, 23]);
+    door.rrect(11, 11, 16, 21, 2, 'K').rrect(12, 12, 15, 20, 1, 'Y').rect(15, 13, 15, 19, 'O').rect(12, 20, 15, 20, 'O');
+    door.rows(12, 14, ['.KK.', 'KKKK', '.KK.', '.KK.', 'KKKK']);
+    return s.draw(frame).draw(door);
+  }],
+
+  ['sunglasses', () => {
+    const s = scene(S, S, 'C').band(20, 27, 'A').cloud(6, 5, 9, 'W');
+    s.circ(22.5, 3.5, 2.8, 'Y').px('Y', [18, 3], [17, 3], [19, 7], [18, 8], [26, 7], [27, 8], [22, 0]);
+    s.ell(13.5, 22.5, 11.5, 1.6, 'N').px('N', [2, 25], [8, 26], [20, 25], [25, 26], [14, 26]);
+    const g = part().rrect(2, 7, 12, 19, 4, 'R').rect(2, 7, 12, 11, 'R').mirror(13.5).rect(12, 9, 15, 10, 'R').rect(0, 8, 2, 9, 'R').rect(25, 8, 27, 9, 'R').outline();
+    g.edge('R', 'U', 'b', { against: 'K' });
+    for (const ox of [0, 13]) {
+      g.rrect(3 + ox, 8, 11 + ox, 18, 3, 'V').rect(3 + ox, 8, 11 + ox, 10, 'V');
+      g.where((x, y) => g.get(x, y) === 'V' && x >= 3 + ox && x <= 11 + ox && [16, 17, 20].includes(x - ox + y), 'B');
+      g.px('W', [4 + ox, 9], [5 + ox, 9], [4 + ox, 10]);
+    }
+    return s.draw(g);
+  }],
+
+  ['loudspeaker', () => {
+    const s = scene(S, S, 'P');
+    s.px('W', [4, 11], [3, 12], [3, 13], [3, 14], [3, 15], [3, 16], [4, 17], [2, 8], [1, 9], [1, 10], [0, 11], [0, 12], [0, 13], [0, 14], [0, 15], [0, 16], [0, 17], [1, 18], [1, 19], [2, 20]).mirror(13.5);
+    s.px('M', [2, 3], [3, 24], [1, 25]).mirror(13.5);
+    const c = part().rrect(6, 2, 21, 24, 1, 'N').rect(7, 25, 9, 25, 'K').rect(18, 25, 20, 25, 'K').outline();
+    c.rect(7, 2, 20, 2, 'A').rect(6, 3, 6, 23, 'A');
+    c.circ(13.5, 6.5, 3, 'K').circ(13.5, 6.5, 2, 'S').px('W', [12, 5], [13, 5]).px('V', [14, 8], [15, 7], [13, 8]);
+    c.circ(13.5, 16.5, 6.5, 'K').circ(13.5, 16.5, 5.5, 'S').circ(13.5, 16.5, 3.7, 'V').circ(13.5, 16.5, 2.3, 'K');
+    c.px('W', [9, 14], [10, 13], [11, 12], [9, 15], [13, 15]).px('A', [8, 4], [19, 4], [8, 22], [19, 22]);
+    return s.draw(c);
   }],
 ];

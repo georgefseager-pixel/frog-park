@@ -25,7 +25,9 @@ SHEETS = {
     # Friggle and Pip with Tiggle between them, for the Gentlefrogs chapter:
     'made-gentlefrogs': (3, 1, ['gentlefrogs-neutral', 'gentlefrogs-happy', 'gentlefrogs-sad']),
     # Fraggle and Zombiggle with Biggle between them, and Chriggle, ILC and Pep out carol singing:
-    'made-badboys-carollers': (3, 2, ['badboys-neutral', 'badboys-happy', 'badboys-sad', 'carollers-neutral', 'carollers-happy', 'carollers-sad']),
+    'made-badboys-carollers': (3, 2, ['badboys-neutral', 'badboys-happy', None, 'carollers-neutral', 'carollers-happy', 'carollers-sad']),
+    # the Bad Boys' sad sticker, made again: the first gave Zombiggle a third eye
+    'made-badboys-sad': (1, 1, ['badboys-sad']),
     # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
     'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
     # his curled-up sticker, made again so that his eyes sit in the bumps on top of his head

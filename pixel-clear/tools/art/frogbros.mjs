@@ -271,10 +271,10 @@ export const pictures = [
     const dome = part().where((x, y) => ((x - 10) / 8.6) ** 2 + ((y - 12) / 8.6) ** 2 <= 1 && y <= 16, 'B').outline();
     dome.shade('B', 'V', { sides: 'r' });
     dome.curve([9, 4], [4, 8], [4.5, 16], 'V').curve([12, 4], [16.5, 8], [16, 14], 'V');
-    dome.star(10.5, 10.5, 2.6, 'W').px('C', [4, 7], [5, 6], [6, 5]);
+    dome.star(10.5, 10.5, 2.6, 'W').px('W', [4, 7], [5, 6], [6, 5]);
     const button = part().rect(9, 2, 11, 3, 'R').outline();
     const bill = part().ell(15, 17.5, 8, 2.9, 'R').outline();
-    bill.shade('R', 'U').px('M', [10, 16], [11, 16], [12, 15]);
+    bill.shade('R', 'U').px('W', [10, 16], [11, 16], [12, 15]);
     return s.draw(dome).draw(button).draw(bill);
   }],
 
@@ -330,7 +330,7 @@ export const pictures = [
     };
     const ball = part().circ(11.5, 19.5, 2, 'W').outline();
     s.draw(bat(16.5, 7.5, 5, 20.5, 'B', 'V')).draw(bat(6.5, 7.5, 18, 20.5, 'R', 'U')).draw(ball);
-    s.px('M', [3, 5], [4, 4], [5, 3]).px('C', [13, 5], [14, 4], [15, 3]);
+    s.px('W', [3, 5], [4, 4], [5, 3], [13, 5], [14, 4], [15, 3]);
     return s;
   }],
 
@@ -357,44 +357,42 @@ export const pictures = [
 
   ['hula hoops', () => {
     const s = scene(S, S, 'P');
-    s.twinkle(20, 3, 'W').twinkle(3, 20, 'W').px('W', [22, 8], [1, 15], [17, 1]);
+    s.twinkle(20, 20, 'W').px('W', [22, 2], [1, 18], [2, 22], [22, 14]);
     const hoop = (cx, cy, r, c1, c2, turn) => {
-      const l = part().where((x, y) => Math.abs(Math.hypot(x - cx, y - cy) - r) <= 1, c1);
-      l.where((x, y) => l.get(x, y) === c1 && Math.floor(((Math.atan2(y - cy, x - cx) * 180) / Math.PI + 360 + turn) / 30) % 2 === 0, c2);
+      const l = part().arc(cx, cy, r, r, 0, 360, c1);
+      l.where((x, y) => l.get(x, y) === c1 && Math.floor(((Math.atan2(y - cy, x - cx) * 180) / Math.PI + 360 + turn) / 45) % 2 === 0, c2);
       return l.outline();
     };
-    return s.draw(hoop(14.5, 14, 7.5, 'Y', 'O', 0)).draw(hoop(9, 9.5, 7.5, 'M', 'W', 15));
+    return s.draw(hoop(15, 9, 7, 'B', 'C', 0)).draw(hoop(11, 15, 7, 'Y', 'O', 20)).draw(hoop(8, 8, 6.5, 'R', 'W', 10));
   }],
 
   ['egg and spoon', () => {
-    const s = scene(S, S, 'G').dots('D', 6, 6, { x0: 2, y0: 2 });
-    const spoon = part().ell(14.5, 16.5, 6.6, 3.4, 'A').line(9, 18, 2, 22, 'A', 2.6).outline();
+    const s = scene(S, S, 'G').dots('W', 6, 6, { x0: 2, y0: 2 });
+    const bowl = () => part().ell(13.5, 17, 7.2, 3.4, 'A');
+    const spoon = bowl().line(7, 19, 1, 22, 'A', 2.6).outline();
     spoon.shade('A', 'N');
-    const egg = part().ell(14.5, 9, 5, 6.3, 'W').outline();
+    const egg = part().ell(13.5, 8.5, 5.6, 6.8, 'W').outline();
     egg.shade('W', 'S').edge('W', 'S', 'br', { against: 'S' });
-    egg.face(14.5, 9, { gap: 4, mouth: 'o', blush: 'M' }).px('M', [10, 10], [19, 10]);
-    const lip = part().ell(14.5, 16.5, 6.6, 3.4, 'A').outline();
-    lip.shade('A', 'N').where((x, y) => y < 16, '.');
-    s.px('C', [21, 4], [21, 5], [22, 5]);
+    egg.face(13.5, 9, { gap: 4, mouth: 'o', blush: null }).px('M', [9, 10], [10, 10], [9, 11], [17, 10], [18, 10], [18, 11]);
+    egg.px('C', [21, 3], [21, 4], [22, 4], [20, 7], [20, 8]);
+    const lip = bowl().outline();
+    lip.shade('A', 'N').where((x, y) => y < 17, '.');
     return s.draw(spoon).draw(egg).draw(lip);
   }],
 
-  ['relay baton', () => {
+  ['hurdle', () => {
     const s = scene(S, S, 'R');
-    s.rect(0, 3, 23, 3, 'W').rect(0, 20, 23, 20, 'W');
-    const t = turned(11.5, 11.5, -32);
-    const b = part().where((x, y) => { const [u, v] = t(x, y); return Math.abs(u) <= 11 && Math.abs(v) <= 2.4; }, 'Y');
-    b.outline();
-    b.where((x, y) => b.get(x, y) === 'Y' && t(x, y)[1] > 0.9, 'O');
-    b.where((x, y) => { const [u] = t(x, y); return (b.get(x, y) === 'Y' || b.get(x, y) === 'O') && Math.abs(Math.abs(u) - 6.5) <= 0.9; }, 'B');
-    b.where((x, y) => { const [u, v] = t(x, y); return b.get(x, y) === 'Y' && Math.abs(v + 1.2) <= 0.5 && Math.abs(u) < 4; }, 'W');
-    s.rect(1, 9, 4, 9, 'W').rect(0, 12, 2, 12, 'W').rect(19, 14, 22, 14, 'W').rect(21, 11, 23, 11, 'W');
-    return s.draw(b);
+    s.line(5, 0, 1, 23, 'W').line(18, 0, 22, 23, 'W');
+    const legs = part().rect(4, 9, 5, 20, 'S').rect(18, 9, 19, 20, 'S').rect(2, 20, 8, 21, 'S').rect(15, 20, 21, 21, 'S').outline();
+    legs.shade('S', 'V');
+    const bar = part().rect(2, 4, 21, 8, 'W').outline();
+    bar.where((x, y) => bar.get(x, y) === 'W' && Math.floor((x - 2) / 4) % 2 === 1, 'K').shade('W', 'S', { sides: 'b' });
+    return s.draw(legs).draw(bar);
   }],
 
   ['chequered flag', () => {
     const s = scene(S, S, 'B');
-    s.twinkle(20, 19, 'Y').px('Y', [9, 20], [15, 22], [22, 1]).px('C', [12, 18], [18, 21], [7, 23]);
+    s.twinkle(20, 19, 'Y').px('Y', [9, 20], [15, 22], [22, 1], [12, 18], [18, 22], [7, 23]);
     const pole = part().rect(2, 3, 3, 23, 'A').circ(2.5, 1.5, 1.2, 'Y').outline();
     pole.shade('A', 'N', { sides: 'r' });
     const flag = part();
