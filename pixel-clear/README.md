@@ -52,7 +52,17 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - `index.html`, `style.css`, `js/ui.js`: the phone interface (portrait, tap only).
   At the top of `js/ui.js`: `STEP_MS`, `SLIDE_MS` and `SPRING` set the pace of eating, and `TIES` holds the
   colour and badge of each pair of linked frogs.
+  The rules settle a tap at once and the screen replays it, each frog at its own pace. A treat is only ever
+  shown going once the treats in front of it have gone on screen (`uncovered` in `js/ui.js`): a frog whose next
+  treat is still covered by another frog's waits, tongue held and then drawn in, until it is uncovered. A frog
+  that has to give up its pad early (tapping faster than the frogs eat) leaves its remaining treats `owed`; they
+  go by themselves, quickly, in the same front-first order.
 - `js/chapters.js`: the frogs, in menu order. Name, theme, every line they say, stars, twists and skins.
+  The last of them, The Frigging Gang (`gang`), is the whole cast in one sticker and the only three-skull chapter:
+  `banner` makes its card run right across the menu until it is finished, and shows its picture wide on its own
+  page and on the end cards. Its levels are the hardest the generator makes (`stars >= 8` in
+  `tools/generate.mjs`: the planner is asked to win about one game in twenty-five, twists come in two to a level,
+  and one level may carry every kind).
 - The letter (`#letter` in `index.html`, shown from `ui.js`): George's note to Rosie comes up over the title screen on
   every visit until its "I Love You" button is pressed (saved as `loved`); after that the heart in the title screen's
   top right corner brings it back. The words are his: leave them exactly as they are.
@@ -82,7 +92,9 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   Do not edit by hand.
 - `tools/art/`: the level pictures, drawn in code, one file of 30 per chapter. `STYLE.md` is the house style,
   `PLAN.md` the subjects, `draw.mjs` the drawing toolkit. To look at a chapter:
-  `node pixel-clear/tools/art/sheet.mjs <chapter> out.png`.
+  `node pixel-clear/tools/art/sheet.mjs <chapter> out.png`. The gang's pictures show the characters themselves:
+  `gang-kit.mjs` draws each of the nineteen frogs at three sizes, so that a frog looks the same in every picture
+  (`gang-kit-demo.mjs` shows them all: `sheet.mjs gang-kit-demo out.png`).
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs [chapters...]` turns the
   pictures into levels: it writes `js/levels/` and `tools/solutions/` (one winning order per level). How hard
   each level should be is `specFor()` near the top. Every design is graded twice. First by the best of
@@ -120,7 +132,8 @@ API, which is paid: ask before making more.
   from the sticker sheets in `tools/art-src/chars/` by `python3 pixel-clear/tools/cut_chars.py` (no network, takes
   about a minute and a half). `yours-*.webp` are the owner's own sheets; `made-*.webp` were generated from them
   as reference: the sad faces, Fraggle Friggle without his moustache, Tiggle Taggle, and Froggle sitting on Bobo
-  the dumpling.
+  the dumpling. The gang's three stickers (`made-gang-*.webp`) hold all nineteen frogs and are cut three times the
+  size of the others (`BIGGER` in `cut_chars.py`), since they are drawn right across the menu.
 - `art/rank/<id>.webp`: the player as a frog at each rank, cut from one generated sheet (`made-ranks.webp`) by
   `cut_chars.py`. The reference for her hair and glasses is not kept in the repository. The Frog Queen and the three ranks
   above her come from a second sheet (`made-ranks-2.webp`), made with the Frog Princess sticker as its reference.

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots } from '../js/rules.js';
+import { createState, tap, whyNot, legalTaps, validateLevel, analyse, exposed, freeSlots } from '../js/rules.js';
 import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
@@ -571,5 +571,32 @@ test('sticker book: a touch is placed on a sticker whatever its size, turn and f
     const u = 0.31, v = -0.22, a = (r * Math.PI) / 180, lx = (f ? -u : u) * BASE * k, ly = v * BASE * k;
     const px = 0.4 + lx * Math.cos(a) - ly * Math.sin(a), py = 0.6 + (lx * Math.sin(a) + ly * Math.cos(a)) / RATIO;
     assert.ok(near(onSticker(['x:y', 0.4, 0.6, k, r, f], px, py), [u, v]), `size ${k}, turned ${r}, flipped ${f}`);
+  }
+});
+
+test('treats leave the picture front first: every take is of a pixel that is exposed when its turn comes', () => {
+  // exposed() is what the renderer asks of the picture on screen before a frog may take its next treat.
+  // Played in the order of the events, every take passes it, so the earliest treat still to be shown can
+  // always go and no frog waits for ever; a pixel behind others does not pass it.
+  const grid = ['R', 'R', 'R', 'G', 'G', 'G', 'B', 'B', 'B']; // three rows of three, eaten from the bottom
+  const flat = analyse(grid, 3, 3, 'bottom').flooded;
+  assert.ok([6, 7, 8].every((i) => exposed(flat, 3, 3, 'bottom', i)), 'the bottom row can be reached');
+  assert.ok([0, 1, 2, 3, 4, 5].every((i) => !exposed(flat, 3, 3, 'bottom', i)), 'the rows behind it cannot');
+  grid[7] = null;
+  const dug = analyse(grid, 3, 3, 'bottom').flooded;
+  assert.ok(exposed(dug, 3, 3, 'bottom', 4) && !exposed(dug, 3, 3, 'bottom', 3) && !exposed(dug, 3, 3, 'bottom', 1), 'only what touches the hole is uncovered');
+  for (const id of ['friggle-8', 'pip-12', 'fraggle-20', 'frigglies-30']) {
+    const level = LEVELS.find((l) => l.id === id), s = createState(level), shown = s.grid.slice();
+    const solution = JSON.parse(readFileSync(new URL(`../tools/solutions/${level.chapter}.json`, import.meta.url)))[id];
+    for (const boxId of solution) {
+      const b = s.boxes[boxId];
+      if (b.where !== 'col') continue;
+      for (const ev of tap(s, b.col).events) {
+        if (ev.t !== 'take') continue;
+        assert.ok(exposed(analyse(shown, s.w, s.h, s.entry).flooded, s.w, s.h, s.entry, ev.i), `${id}: pixel ${ev.i} was taken from behind`);
+        shown[ev.i] = null;
+      }
+    }
+    assert.equal(s.status, 'won');
   }
 });

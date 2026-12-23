@@ -125,6 +125,12 @@ export function analyse(grid, w, h, entry, frozen) {
   return { flooded, rmask };
 }
 
+// Whether the pixel at cell i can be taken, going by which open cells are joined to the outside
+// (`flooded`, from analyse): it sits on the edge things are eaten from, or beside such a cell.
+// The renderer asks this of the picture as it stands on screen, so that a treat is never seen to
+// go while the treats in front of it are still there.
+export const exposed = (flooded, w, h, entry, i) => isEdge(entry, w, h, i % w, (i / w) | 0) || nbs(i, w, h).some((j) => flooded[j]);
+
 // Works out reach and rows from the grid: reachable pixels per colour, and the
 // same split by picture row, so the lowest reachable pixel of a colour is
 // found without a full scan.

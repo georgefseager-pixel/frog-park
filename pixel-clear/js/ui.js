@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=55';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=55';
-import { MOTIFS, INK } from './motifs.js?v=55';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=55';
-import { Music } from './music.js?v=55';
-import { makeBook } from './book.js?v=55';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=55';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=56';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=56';
+import { MOTIFS, INK } from './motifs.js?v=56';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=56';
+import { Music } from './music.js?v=56';
+import { makeBook } from './book.js?v=56';
+import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=56';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -25,6 +25,8 @@ const SLIDE_MS = 210; // and takes this long to slide down the tongue into the m
 const SPRING = 55;    // how briskly the tip of the tongue follows the treat it is after (per second)
 const HOME = 0.45;    // and how much more gently it goes back in, carrying the last treats
 const FREE_MS = 140;
+const WAIT_MS = 320;  // a tongue whose next treat is still covered waits where it is for this long, then goes back in until the treat is uncovered
+const OWED_MS = 280;  // treats left behind by a frog that had to make room are cleared in about this long, however many there are
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
@@ -310,15 +312,30 @@ const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
 // Each holds { id, r: number shown, q: events still to replay, meal: the slurp in progress, gen: the tap it arrived on }.
 // The view also keeps its own count of treats eaten, and with it which frozen
 // walls still stand and which lily pads are still shut, as far as the replay
-// has shown.
+// has shown. flood: the bare cells of the picture on screen that are joined to
+// its bottom edge (worked out when asked for, see uncovered). owed: treats
+// whose frog has already had to leave its pad (see finishOne), which still go
+// from the picture in their turn; owedDue: how many of them may go now.
 function viewOf(s) {
   return {
-    grid: s.grid.slice(), eaten: s.eaten, walls: s.walls.map((w) => !w.open), shut: s.shut.slice(),
+    grid: s.grid.slice(), eaten: s.eaten, walls: s.walls.map((w) => !w.open), shut: s.shut.slice(), flood: null, owed: [], owedDue: 0,
     slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], meal: null, gen: 0 })),
   };
 }
 const place = (id) => view.slots.findIndex((v) => v && v.id === id);
-const busy = () => view.slots.some((v) => v && (v.q.length || v.meal));
+
+// Can the treat at cell i be reached in the picture as it stands on screen? The rules settle a
+// tap at once, so a frog's next treat may be one that only another frog's eating uncovers, and
+// that frog may not have got that far on screen yet. A treat is never taken from behind the ones
+// in front of it: its frog waits for them to go. (The earliest treat still to be shown can always
+// be reached, since everything eaten before it has gone, so nobody waits for ever.)
+function uncovered(i) {
+  if (!view.flood) view.flood = analyse(view.grid, state.w, state.h, state.entry).flooded;
+  const x = i % state.w, y = (i - x) / state.w;
+  if (state.walls.some((w, k) => view.walls[k] && x >= w.rect[0] && x <= w.rect[2] && y >= w.rect[1] && y <= w.rect[3])) return false; // still frozen over, on screen
+  return exposed(view.flood, state.w, state.h, state.entry, i);
+}
+const busy = () => view.owed.length > 0 || view.slots.some((v) => v && (v.q.length || v.meal));
 
 function startLevel(l, saved) {
   level = l; chapter = CHAPTER[level.chapter];
@@ -387,7 +404,7 @@ function onTap(col) {
     } else if (ev.t === 'take' || ev.t === 'free') {
       const k = place(ev.id);
       if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
-      else if (ev.t === 'take') gone(ev.i);
+      else if (ev.t === 'take') view.owed.push(ev);
     }
   }
   saveStore();
@@ -399,6 +416,7 @@ function onTap(col) {
 // was waiting for it: a key, a frozen wall, a shut lily pad.
 function gone(i) {
   view.grid[i] = null;
+  view.flood = null;
   view.eaten++;
   dirty.over = true;
   const key = el.over.querySelector(`.key[data-i="${i}"]`);
@@ -447,7 +465,9 @@ function flyKey(key) {
 }
 
 // Every place on screen is taken, but the rules have room: some box here has
-// already finished and is only replaying. Complete the one nearest its end.
+// already finished and is only replaying. The one nearest its end hops off at
+// once to make room. The treats it had not got to are still owed: they leave
+// the picture by themselves, quickly, each as soon as it is uncovered (frame).
 // Never one that arrived on this same tap: a linked partner that has only just
 // landed must stay and eat.
 function finishOne() {
@@ -456,7 +476,7 @@ function finishOne() {
     if (v && state.boxes[v.id].where === 'gone' && v.gen < state.taps && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
   });
   const done = view.slots[best];
-  for (const ev of done.q) if (ev.t === 'take') gone(ev.i);
+  for (const ev of done.q) if (ev.t === 'take') view.owed.push(ev);
   if (done.meal) endMeal(done.meal);
   hopAway(best, done.id);
   view.slots[best] = null;
@@ -508,12 +528,12 @@ function frame(t) {
   view.slots.forEach((v, k) => {
     if (!v) return;
     const rate = store.speed * PACE * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
-    if (!v.meal && v.q.length && v.q[0].t === 'take') { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
+    if (!v.meal && v.q.length && v.q[0].t === 'take' && uncovered(v.q[0].i)) { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
     if (v.meal) {
       slurp(v, v.meal, t, dt, rate);
       if (v.meal) return;
     }
-    if (!v.q.length) return;
+    if (!v.q.length || v.q[0].t === 'take') return; // (a treat still to come: it is covered for now, and the frog waits with its tongue in)
     if (mustWait(v)) {
       v.freeAt = 0;
     } else if (!v.freeAt) {
@@ -524,6 +544,20 @@ function frame(t) {
       if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer);
     }
   });
+  // Treats owed by a frog that has already left go by themselves, and like any other only once
+  // the treats in front of them have gone: at the pace of a frog catching up, or faster when
+  // there are many, so that quick tapping is never kept waiting for long.
+  if (view.owed.length) {
+    view.owedDue += dt * Math.max((store.speed * PACE * CATCH_UP) / STEP_MS, view.owed.length / OWED_MS);
+    while (view.owedDue >= 1) {
+      const at = view.owed.findIndex((ev) => uncovered(ev.i));
+      if (at < 0) { view.owedDue = 1; break; } // all still covered: the next goes the moment it can
+      const [ev] = view.owed.splice(at, 1);
+      gone(ev.i);
+      eraseTile(ev.i);
+      view.owedDue -= 1;
+    }
+  } else view.owedDue = 0;
   // Only the picture and the row change during a replay. The columns are left
   // alone, so a finger that is down on one is never pulled out from under.
   if (dirty.pic) drawPicture();
@@ -550,9 +584,9 @@ function aim(m) {
 
 function startMeal(k, t) {
   measure();
-  const m = { k, mx: 0, my: 0, x: 0, y: 0, vx: 0, vy: 0, nextAt: t, dots: [] };
+  const m = { k, mx: 0, my: 0, x: 0, y: 0, vx: 0, vy: 0, nextAt: t, dots: [], hx: 0, hy: 0, wait: 0, out: true };
   aim(m);
-  m.x = m.mx; m.y = m.my;
+  m.x = m.hx = m.mx; m.y = m.hy = m.my;
   tongues[k].style.width = '0px';
   tongues[k].hidden = false;
   return m;
@@ -580,9 +614,15 @@ function slurp(v, m, t, dt, rate) {
   const step = STEP_MS / rate, w = (SPRING * rate) / 1000, near = cell * 1.3;
   for (let now = t - dt; now < t;) {
     const h = Math.min(t - now, step / 2);
-    const next = v.q.length && v.q[0].t === 'take' ? v.q[0] : null;
-    const [tx, ty] = next ? tileMid(next.i) : [m.mx, m.my];
-    const k = next ? w : w * HOME, e = Math.exp(-k * h);
+    // The next treat is taken only once it can be reached on screen. While it is still covered the
+    // tip stays where it last ate (hx, hy), and if the wait is a long one the tongue goes back in.
+    const head = v.q.length && v.q[0].t === 'take' ? v.q[0] : null;
+    const next = head && uncovered(head.i) ? head : null;
+    if (next || !head) m.wait = 0; else if (!m.wait) m.wait = now;
+    const held = !next && !!head && now - m.wait < WAIT_MS / rate;
+    m.out = !!next || held;
+    const [tx, ty] = next ? tileMid(next.i) : held ? [m.hx, m.hy] : [m.mx, m.my];
+    const k = m.out ? w : w * HOME, e = Math.exp(-k * h);
     let d = m.x - tx, push = (m.vx + k * d) * h;
     m.vx = (m.vx - k * push) * e; m.x = tx + (d + push) * e;
     d = m.y - ty; push = (m.vy + k * d) * h;
@@ -593,6 +633,7 @@ function slurp(v, m, t, dt, rate) {
     v.q.shift();
     gone(next.i);
     eraseTile(next.i);
+    m.hx = tx; m.hy = ty;
     const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
     m.nextAt = born + step;
     const node = document.createElement('div');
@@ -603,7 +644,7 @@ function slurp(v, m, t, dt, rate) {
   }
 
   const dx = m.x - m.mx, dy = m.y - m.my, len = Math.hypot(dx, dy);
-  const goingHome = !(v.q.length && v.q[0].t === 'take');
+  const goingHome = !m.out;
   const tongue = tongues[m.k];
   tongue.style.width = len + 'px';
   tongue.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
