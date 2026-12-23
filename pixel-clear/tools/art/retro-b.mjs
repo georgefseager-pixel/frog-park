@@ -78,15 +78,15 @@ export const pictures = [
 
   ['pocket game', () => {
     const s = scene(S, S, 'O');
-    s.stripes('R', 12, 4).stripes('Y', 12, 2, {}).stripes('O', 12, 0);
+    s.stripes('R', 12, 4).stripes('Y', 12, 2);
     const game = part().rrect(7, 2, 28, 32, 2, 'C').rrect(20, 24, 28, 32, 5, 'C').outline();
     game.shade('C', 'B', { depth: 1, against: 'K' }).rect(8, 2, 8, 30, 'W').rect(9, 2, 25, 2, 'W');
     game.rrect(10, 4, 25, 17, 1, 'K').rect(12, 6, 23, 15, 'G');
-    // the little game: a frog hops along lily pads after a star
-    game.rows(12, 6, ['.........D..', '........DDD.', '.KK..KK..D..', 'KGKKKKGK....', 'KKKKKKKK....', 'KGKKKKGK....', '.KGGGGK.....', '.KK..KK.....', '............', 'DDDDDDD..DDD']);
+    // the little game: a frog looks up at the stars
+    game.rows(12, 6, ['..........D.', '.........DDD', '.KKK.KKK..D.', 'KKGKKKGKK...', 'KKKKKKKKK...', 'KGKKKKKGK..D', 'KKGGGGGKK...', '.KKKKKKK.D..', '............', 'DDDDDDDDDDDD']);
     game.rect(11, 22, 17, 24, 'K').rect(13, 20, 15, 26, 'K').px('S', [13, 20], [14, 20], [13, 21], [11, 22], [12, 22], [11, 23]);
-    for (const [x, y] of [[23, 20], [19, 24]]) game.rrect(x - 1, y - 1, x + 2, y + 2, 1, 'K').rows(x - 1, y - 1, ['.RR.', 'RRRR', 'RRRU', '.RU.']).px('W', [x, y]).px('U', [x + 2, y]);
-    game.rect(11, 29, 13, 29, 'K').rect(15, 29, 17, 29, 'K');
+    for (const [x, y] of [[23, 20], [19, 24]]) game.rrect(x - 1, y - 1, x + 2, y + 2, 1, 'K').rows(x - 1, y - 1, ['.RR.', 'RRRR', 'RRRR', '.RR.']).px('W', [x, y]);
+    game.rect(11, 29, 13, 29, 'S').rect(15, 29, 17, 29, 'S').rect(11, 30, 13, 30, 'K').rect(15, 30, 17, 30, 'K');
     game.line(22, 30, 25, 27, 'B').line(24, 31, 27, 28, 'B').line(20, 29, 23, 26, 'B');
     // frog hands, in white cuffs and golden sleeves
     const arms = part().rect(0, 33, 5, 35, 'Y').rect(0, 30, 6, 32, 'W').rrect(1, 18, 7, 29, 3, 'G').outline();
@@ -110,7 +110,7 @@ export const pictures = [
     const base = part().rect(2, 21, 32, 26, 'A').outline().shade('A', 'N', { against: 'K' }).rect(2, 21, 31, 21, 'W');
     base.rect(18, 23, 28, 24, 'K').rect(5, 23, 5, 25, 'N').rect(7, 23, 7, 25, 'N').rect(9, 23, 9, 25, 'N').rect(11, 23, 11, 25, 'N').rect(14, 24, 15, 24, 'R');
     const keys = part().poly([[4, 29], [31, 29], [34, 34], [1, 34]], 'A').outline().shade('A', 'N', { against: 'K' });
-    for (let x = 5; x <= 29; x += 3) keys.rect(x, 30, x + 1, 30, 'W');
+    for (let x = 5; x <= 29; x += 3) keys.rect(x, 30, x + 1, 30, x === 5 ? 'R' : 'W');
     for (let x = 4; x <= 31; x += 3) keys.rect(x, 32, x + 1, 32, x === 31 || x === 4 ? 'R' : 'W');
     keys.rect(9, 34, 25, 34, 'W');
     return s.draw(base).draw(box).draw(keys);
@@ -125,14 +125,14 @@ export const pictures = [
     // the back pair lean out at a steady one in three; f flips the shape for the right-hand one
     const leaning = (f, c, lo) => {
       const l = part(), at = (pts) => pts.map(([x, y]) => [f ? 35 - x : x, y]);
-      l.poly(at([[1, 8], [19, 2], [25, 20], [7, 26]]), c).outline().shade(c, lo, { depth: 2, against: 'K' });
-      l.poly(at([[4, 7], [13, 4], [15, 10], [6, 13]]), 'S');
-      return f ? l.rect(28, 7, 29, 9, 'K') : l.rect(10, 7, 11, 9, 'K');
+      l.poly(at([[1, 8], [19, 2], [25, 20], [7, 26]]), c).outline().shade(c, lo, { depth: f ? 2 : 1, against: 'K' });
+      l.poly(at([[5, 7], [12, 4.7], [13.4, 8.8], [6.4, 11.1]]), 'S');
+      return f ? l.rect(28, 7, 29, 8, 'K') : l.rect(10, 7, 11, 8, 'V').px('W', [2, 9], [3, 8], [3, 9]);
     };
-    const front = part().rect(8, 14, 27, 33, 'Y').outline().shade('Y', 'O', { against: 'K' });
-    front.rect(12, 14, 23, 20, 'K').rect(13, 14, 22, 19, 'S').rect(19, 15, 21, 18, 'K').rect(13, 14, 13, 19, 'W');
-    front.rect(10, 23, 25, 33, 'K').rect(11, 24, 24, 33, 'W').rect(11, 24, 24, 25, 'O').rect(13, 28, 22, 28, 'S').rect(13, 30, 20, 30, 'S');
-    front.rect(8, 14, 8, 30, 'W').rect(8, 32, 8, 32, 'K').rect(27, 32, 27, 32, 'K');
+    const front = part().rect(8, 16, 27, 33, 'Y').outline().shade('Y', 'O', { against: 'K' });
+    front.rect(12, 16, 23, 21, 'K').rect(13, 16, 22, 20, 'S').rect(19, 17, 21, 19, 'K').rect(13, 16, 13, 20, 'W');
+    front.rect(10, 24, 25, 33, 'K').rect(11, 25, 24, 33, 'W').rect(11, 25, 24, 26, 'O').rect(13, 29, 22, 29, 'S').rect(13, 31, 20, 31, 'S');
+    front.rect(8, 16, 8, 30, 'W').rect(8, 32, 8, 32, 'K').rect(27, 32, 27, 32, 'K');
     return s.draw(leaning(false, 'B', 'V')).draw(leaning(true, 'R', 'U')).draw(front);
   }],
 
@@ -278,7 +278,7 @@ export const pictures = [
     // a sun on one flap, a moon on the other
     clock.circ(12, 17, 3.7, 'Y').px('Y', [12, 12], [12, 22], [8, 13], [16, 13], [8, 21], [16, 21]);
     clock.circ(23.5, 17, 4.3, 'Y').circ(26, 15.4, 3.5, 'V').px('W', [26, 13], [28, 15], [28, 21], [20, 12]);
-    clock.rect(7, 17, 29, 17, 'K').rect(6, 16, 6, 18, 'S').rect(18, 16, 18, 18, 'S').rect(30, 16, 30, 18, 'S');
+    clock.rect(7, 17, 29, 17, 'K').rect(6, 16, 6, 18, 'S').rect(18, 15, 18, 19, 'S').rect(30, 16, 30, 18, 'S');
     clock.rect(10, 26, 12, 26, 'K').rect(23, 26, 25, 26, 'K').rect(16, 26, 19, 26, 'W');
     return s.draw(clock);
   }],
@@ -315,8 +315,8 @@ export const pictures = [
     van.px('C', [23, 17], [24, 16], [25, 15], [24, 17], [25, 16], [26, 15], [23, 18]).rect(20, 21, 20, 26, 'K').rect(27, 21, 27, 24, 'K').rect(22, 22, 23, 22, 'W').rect(12, 21, 12, 24, 'K');
     van.rrect(30, 21, 33, 24, 0, 'K').rect(31, 22, 32, 23, 'Y').rect(3, 22, 3, 24, 'R').rect(4, 21, 4, 25, 'K');
     van.rect(8, 11, 9, 12, 'K').rect(25, 11, 26, 12, 'K');
-    const board = part().poly([[2, 8], [7, 6], [27, 6], [33, 7.5], [27, 10], [7, 10]], 'R').outline().rect(5, 8, 30, 8, 'W').shade('R', 'U', { against: 'K', sides: 'b' });
-    board.swap('U', 'R').px('K', [5, 11], [6, 11], [5, 12]);
+    const board = part().poly([[2, 8], [7, 6], [27, 6], [33, 7.5], [27, 10], [7, 10]], 'R').outline().rect(5, 8, 30, 8, 'W');
+    board.px('K', [5, 11], [6, 11], [5, 12]);
     const wheel = (x) => part().circ(x, 28.5, 5, 'K').circ(x, 28.5, 2.1, 'S').rect(x - 0.5, 27, x + 0.5, 28, 'W');
     return s.draw(van).draw(board).draw(wheel(9.5)).draw(wheel(25.5));
   }],
