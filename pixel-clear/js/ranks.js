@@ -19,11 +19,11 @@ export const RANKS = [
   { id: 'froglet', name: 'Froglet', xp: 900, opens: 3 },
   { id: 'hopper', name: 'Hopper', xp: 2100 },
   { id: 'lilyleaper', name: 'Lily Leaper', xp: 3600, opens: 4 },
-  { id: 'flycatcher', name: 'Fly Catcher', xp: 5000 },
-  { id: 'treefrog', name: 'Tree Frog', xp: 7000, opens: 5 },
-  { id: 'bullfrog', name: 'Bullfrog', xp: 9500 },
-  { id: 'guardian', name: 'Pond Guardian', xp: 12000, opens: 6 },
-  { id: 'frogprincess', name: 'Frog Princess', xp: 15000 },
+  { id: 'flycatcher', name: 'Fly Catcher', xp: 5500 },
+  { id: 'treefrog', name: 'Tree Frog', xp: 7500, opens: 5 },
+  { id: 'bullfrog', name: 'Bullfrog', xp: 10000 },
+  { id: 'guardian', name: 'Pond Guardian', xp: 12500, opens: 6 },
+  { id: 'frogprincess', name: 'Frog Princess', xp: 15500 },
 ];
 export const BEYOND = 30000;
 
