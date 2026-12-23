@@ -85,7 +85,8 @@ const CAP_MOST = { links: 5, mystery: 8, timer: 5, lock: 4, nap: 4, closed: 2, w
 // (see `plan` below), brings its twists in two to a level, and may use every
 // kind of them in one level.
 // The group chapters close their grade: Girlbosses and The OGs on 9.5 (Pep and
-// Chriggle), Coffeeshop and Little Ones on 13.5 (Fig and Glitter), Myth & Magic
+// Chriggle), Frog Hat, Friggle Fraggle (Retro), Coffeeshop and Little Ones on 13.5
+// (Fig and Glitter), Myth & Magic
 // and Learn to Chill on 17 with Gecko.
 const TOP_RUNG = 16;
 const LADDER = CHAPTERS.filter((ch) => ch.rung == null); // the first seventeen, in menu order
