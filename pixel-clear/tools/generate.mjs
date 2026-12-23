@@ -563,6 +563,11 @@ async function readLevels(id) {
   return (await import(`${levelPath(id)}?t=${Date.now()}`)).LEVELS;
 }
 
+// A level whose first draw came out far from its target can be drawn again: give it a number here
+// (1, 2, 3... each is a different draw) and run the chapter with --levels=n-n. Every other level
+// keeps its own seed, so nothing else changes.
+const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1 };
+
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
   const effort = opts.quick ? { tries: 200, made: 8, games: 30, finalists: 2, more: 60, hard: 3, planGames: 4, planFinalists: 1, planMore: 4 }
@@ -579,6 +584,7 @@ async function generateChapter(chapter, opts) {
     }
     let seed = 1000;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+    seed += (RESEED[id] || 0) * 7919;
     const size = art[k].picture.length, asked = specFor(chapter, ci, k, size);
     let made = null, step = 0, spec = asked;
     for (; step <= 4 && !made; step++) { spec = relaxed(asked, step); made = best(spec, id, art[k], seed + step, effort); }

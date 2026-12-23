@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=37';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=37';
-import { MOTIFS, INK } from './motifs.js?v=37';
-import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=37';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=37';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=38';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=38';
+import { MOTIFS, INK } from './motifs.js?v=38';
+import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=38';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=38';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1015,7 +1015,8 @@ function showRanks() {
 // A new rank: shown over the win card until it is tapped away.
 function showRankUp(before) {
   const { at, rank } = standing();
-  const opened = RANKS.slice(before + 1, at + 1).filter((r) => r.opens).map((r) => r.opens);
+  // (a rank can open a difficulty whose chapters are not in the game yet: then there is nothing to announce)
+  const opened = RANKS.slice(before + 1, at + 1).filter((r) => r.opens).map((r) => r.opens).filter((stars) => CHAPTERS.some((c) => c.stars === stars));
   $('rankPic').src = rankPic(rank);
   $('rankName').textContent = `${PLAYER} the ${rank.name}`;
   $('rankNote').innerHTML = opened.length

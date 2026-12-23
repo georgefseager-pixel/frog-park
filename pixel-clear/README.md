@@ -60,7 +60,9 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   grades the first half of the game. Then by a planner that tries each move out before making it, which grades
   the second half; a level the planner always wins is one a careful person mostly wins first time. The scores
   are kept in each level's `meta`. All 26 chapters take about an hour. Making one chapter again (`node pixel-clear/tools/generate.mjs jiggle`)
-  leaves the others, and the ticks players have earned in them, exactly as they were.
+  leaves the others, and the ticks players have earned in them, exactly as they were. One level that came out far
+  from its target can be drawn again on its own: give it a number in `RESEED` in the generator and run the chapter with
+  `--levels=n-n`.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs cino 3` plays Cino's third level.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`. Also checks every shipped level
   against its recorded solution.
@@ -85,7 +87,9 @@ API, which is paid: ask before making more.
   as reference: the sad faces, Fraggle Friggle without his moustache, Tiggle Taggle, and Froggle sitting on Bobo
   the dumpling.
 - `art/rank/<id>.webp`: the player as a frog at each rank, cut from one generated sheet (`made-ranks.webp`) by
-  `cut_chars.py`. The reference for her hair and glasses is not kept in the repository.
+  `cut_chars.py`. The reference for her hair and glasses is not kept in the repository. The Frog Queen
+  (`made-rank-queen.webp`) is a stand-in: the Frog Princess with a crown, collar and cape drawn on in code, until a
+  generated sticker replaces it.
 - `art/icon-*.png`: the app icon, Friggle Fraggle's face in front of the pond, put together from the two above by
   `python3 pixel-clear/tools/make_icon.py` (no network).
 

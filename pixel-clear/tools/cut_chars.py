@@ -44,6 +44,9 @@ SHEETS = {
     'made-jiggle': (3, 1, ['jiggle-neutral', 'jiggle-happy', 'jiggle-sad']),
     # The player as a frog at each rank (js/ranks.js), red bob and pink glasses throughout: these go to art/rank.
     'made-ranks': (5, 2, ['tadpole', 'polliwog', 'froglet', 'hopper', 'lilyleaper', 'flycatcher', 'treefrog', 'bullfrog', 'guardian', 'frogprincess'], '..', 'rank'),
+    # The Frog Queen is a STAND-IN, not a generated sticker: the Frog Princess with her tiara taken off and a crown, a collar
+    # and a cape drawn on in code. Replace this sheet with a generated one (the princess as the model) when there is one.
+    'made-rank-queen': (1, 1, ['frogqueen'], '..', 'rank'),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),

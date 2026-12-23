@@ -23,7 +23,8 @@ export const RANKS = [
   { id: 'treefrog', name: 'Tree Frog', xp: 7500, opens: 5 },
   { id: 'bullfrog', name: 'Bullfrog', xp: 10000 },
   { id: 'guardian', name: 'Pond Guardian', xp: 12500, opens: 6 },
-  { id: 'frogprincess', name: 'Frog Princess', xp: 15500, opens: 7 },
+  { id: 'frogprincess', name: 'Frog Princess', xp: 15500 },
+  { id: 'frogqueen', name: 'Frog Queen', xp: 20000, opens: 7 },
 ];
 export const BEYOND = 40000;
 
