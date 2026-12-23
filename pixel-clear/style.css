@@ -159,6 +159,9 @@ header #btnMusic { flex: 0 0 44px; }
   box-shadow: -2px -2px 0 rgba(74, 59, 99, .08); }
 #logo { margin: 0 0 4px; font-size: 40px; line-height: 1; color: #3fa85a; text-shadow: 0 3px 0 #2b7a45, 0 6px 0 rgba(74, 59, 99, .2); }
 #logo img { display: block; width: 100%; height: auto; }
+/* the title wiggles now and then (popUp in ui.js adds the class) */
+#logo img.wiggle { animation: logoWiggle .75s ease-in-out; }
+@keyframes logoWiggle { 0%, 100% { transform: none; } 15% { transform: rotate(-4deg) scale(1.04); } 35% { transform: rotate(4deg) scale(1.05); } 55% { transform: rotate(-3deg) scale(1.03); } 75% { transform: rotate(2deg) scale(1.01); } }
 #splash .card { background: none; box-shadow: none; }
 #splash p { display: table; margin: 6px auto 18px; padding: 7px 18px 10px; border-radius: 18px; font-size: 17px; background: var(--cream); color: var(--ink);
   box-shadow: inset 0 -4px 0 var(--lip), 0 4px 0 rgba(74, 59, 99, .2); }
@@ -308,19 +311,12 @@ header #btnMusic { flex: 0 0 44px; }
 
 /* Narrow phones: five columns of frogs still fit side by side. */
 @media (max-width: 385px) {
-  header { gap: 6px; } /* the top bar holds five buttons: closer together, with less room round the words */
-  header button { padding: 0 7px 4px; }
-  header #btnMusic { flex-basis: 40px; }
   #cols { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .col .box { width: 48px; height: 46px; }
   .col .box.front { width: 62px; height: 59px; }
   .col .box.front .num { font-size: 18px; }
 }
 @media (max-width: 340px) {
-  header { gap: 5px; }
-  header button { padding: 0 4px 4px; font-size: 15px; }
-  #btnLevels { font-size: 17px; padding: 0 5px 4px 2px; gap: 3px; }
-  header #btnMusic { flex-basis: 36px; }
   .col .box { width: 44px; height: 42px; }
   .col .box.far { width: 38px; height: 36px; }
   .col .box.front { width: 55px; height: 53px; }

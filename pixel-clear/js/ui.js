@@ -4,12 +4,12 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=51';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=51';
-import { MOTIFS, INK } from './motifs.js?v=51';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=51';
-import { Music } from './music.js?v=51';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=51';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=52';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=52';
+import { MOTIFS, INK } from './motifs.js?v=52';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=52';
+import { Music } from './music.js?v=52';
+import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=52';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -157,7 +157,7 @@ function loadStore() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
   const had = s && typeof s === 'object' ? s : null;
-  s = { levelId: null, state: null, done: {}, seen: {}, met: null, speed: 1, reach: false, xp: 0, paid: {}, debug: {}, ...had };
+  s = { levelId: null, state: null, done: {}, seen: {}, met: null, speed: 1, xp: 0, paid: {}, debug: {}, ...had };
   if (!s.met) {
     // a game saved before chapters wore a NEW stamp: the ones already played are not new
     s.met = {};
@@ -585,7 +585,7 @@ function slurp(v, m, t, dt, rate) {
     // the tip has reached the treat: it lets go of the picture
     v.q.shift();
     gone(next.i);
-    if (store.reach) dirty.pic = true; else eraseTile(next.i);
+    eraseTile(next.i);
     const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
     m.nextAt = born + step;
     const node = document.createElement('div');
@@ -680,12 +680,6 @@ function drawPicture() {
   ctx.fillStyle = `rgb(${PIC_BG})`;
   ctx.fillRect(0, 0, cell * state.w, cell * state.h);
   const lip = Math.max(1, Math.round(cell * 0.1));
-  let frozen = null;
-  if (store.reach && view.walls.some(Boolean)) {
-    frozen = new Array(view.grid.length).fill(0);
-    state.walls.forEach((w, k) => { if (view.walls[k]) for (let y = w.rect[1]; y <= w.rect[3]; y++) for (let x = w.rect[0]; x <= w.rect[2]; x++) frozen[y * state.w + x] = 1; });
-  }
-  const rmask = store.reach ? analyse(view.grid, state.w, state.h, state.entry, frozen).rmask : null;
   for (let i = 0; i < view.grid.length; i++) {
     const c = view.grid[i];
     if (c === null) continue;
@@ -695,7 +689,6 @@ function drawPicture() {
     // little raised tile: light on the top and left edges, shade on the bottom and right
     ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x, y, cell - lip, lip); ctx.fillRect(x, y + lip, lip, cell - 2 * lip);
     ctx.fillStyle = 'rgba(40,20,60,.2)'; ctx.fillRect(x, y + cell - lip, cell, lip); ctx.fillRect(x + cell - lip, y, lip, cell - lip);
-    if (rmask && !rmask[i]) { ctx.fillStyle = `rgba(${PIC_BG},.72)`; ctx.fillRect(x, y, cell, cell); }
   }
 }
 
@@ -1307,11 +1300,6 @@ $('btnSpeed').addEventListener('click', () => {
   $('btnSpeed').textContent = store.speed + 'x';
   saveStore();
 });
-$('btnReach').addEventListener('click', () => {
-  store.reach = !store.reach;
-  $('btnReach').setAttribute('aria-pressed', store.reach);
-  saveStore(); render();
-});
 window.addEventListener('resize', layout);
 
 // A newer version on the site: the page compares its own ?v= number with the
@@ -1360,6 +1348,11 @@ const SPOTS = [
 function popUp() {
   const cast = $('splashCast');
   if ($('splash').hidden) { clearInterval(castTimer); cast.textContent = ''; return; }
+  const title = $('logo').firstElementChild;
+  if (!document.hidden && !title.classList.contains('wiggle') && Math.random() < 0.13) { // the title wiggles every five seconds or so
+    title.classList.add('wiggle');
+    title.addEventListener('animationend', () => title.classList.remove('wiggle'), { once: true });
+  }
   const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !cast.querySelector(`[data-who="${c.id}"]`));
   if (document.hidden || !free.length || !waiting.length) return;
   const spot = pick(free), ch = pick(waiting), d = document.createElement('div'), img = new Image();
@@ -1381,7 +1374,6 @@ function popUp() {
 }
 const castTimer = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(popUp, 600);
 $('btnSpeed').textContent = store.speed + 'x';
-$('btnReach').setAttribute('aria-pressed', store.reach);
 // Pick up where the last visit left off, or start at the very beginning.
 const [lastChapter, lastN] = (store.levelId || '').split('-');
 play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter] : CHAPTERS[0], +lastN || 1, store.state)
