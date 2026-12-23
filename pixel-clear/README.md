@@ -95,6 +95,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   `node pixel-clear/tools/art/sheet.mjs <chapter> out.png`. The gang's pictures show the characters themselves:
   `gang-kit.mjs` draws each of the nineteen frogs at three sizes, so that a frog looks the same in every picture
   (`gang-kit-demo.mjs` shows them all: `sheet.mjs gang-kit-demo out.png`).
+  In the same way `froghat-kit.mjs` draws the Frog Hat for its chapter, and `wear()` puts it on a head.
 - `tools/generate.mjs`: offline level generator. `node pixel-clear/tools/generate.mjs [chapters...]` turns the
   pictures into levels: it writes `js/levels/` and `tools/solutions/` (one winning order per level). How hard
   each level should be is `specFor()` near the top. Every design is graded twice. First by the best of
