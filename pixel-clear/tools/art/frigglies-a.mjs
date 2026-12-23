@@ -356,11 +356,13 @@ export const pictures = [
     const cl = part().rect(0, 0, 43, 5, 'S');
     for (const [x, y, r] of [[3, 6, 6], [12, 7, 7], [23, 5.5, 6.5], [33, 8, 7], [42, 6, 5.5], [7, 11, 3.4], [28, 12, 3.4], [38, 12.5, 3], [18, 11, 3.2]]) cl.circ(x, y, r, 'S');
     cl.outline().shade('S', 'P', { depth: 3 });
+    cl.rect(40, 0, 43, 8, 'S'); // the cloud runs off the picture here: its edge is not a shaded side
     cl.px('W', [8, 3], [9, 2], [10, 2], [8, 4], [18, 4], [19, 3], [20, 3], [18, 5], [28, 3], [29, 2], [30, 2], [28, 4], [38, 4], [39, 3], [40, 3], [1, 3], [2, 2]);
-    const bolt = part().poly([[25, 11], [28, 11], [23, 20], [20, 20]], 'Y').poly([[22, 18], [26, 18], [17, 33]], 'Y').outline();
-    bolt.px('W', [25, 12], [24, 14], [23, 16], [22, 18], [23, 19], [23, 20], [22, 22], [21, 24], [20, 26]);
+    // a proper zigzag: wide at the cloud, a kink in the middle, a point at the sea
+    const bolt = part().line(27, 10, 23, 16, 'Y', 2.4).line(23, 16, 27, 17, 'Y', 2).line(27, 17, 21, 27, 'Y', 2.2).outline();
+    bolt.px('W', [26, 11], [25, 13], [24, 15], [25, 17], [26, 18], [25, 20], [24, 22], [23, 24]);
     s.line(7, 13, 9, 18, 'Y').line(9, 18, 7, 21, 'Y').line(7, 21, 8, 25, 'Y');
-    const fork = part().line(26, 19, 30, 22, 'Y').line(30, 22, 30, 26, 'Y').outline();
+    const fork = part().line(36, 13, 34, 17, 'Y').line(34, 17, 36, 18, 'Y').line(36, 18, 35, 21, 'Y');
     // the sea, in three rows of waves
     const waves = (y, c, x0) => {
       const l = part().rect(0, y + 6, 43, 43, c);
@@ -371,7 +373,7 @@ export const pictures = [
     };
     // the little raft, riding it out
     const raft = part().rows(31, 21, ['...N...', '..WN...', '.WWNW..', '.WYNWW.', '.WWNWW.', '...N...', 'NNNNNNN', '.AAAAA.']).outline();
-    s.draw(cl).draw(fork).draw(bolt).draw(waves(26, 'B', 8)).draw(raft).draw(waves(31, 'V', 15)).draw(waves(36, 'B', 5));
+    s.draw(cl).draw(fork).draw(waves(26, 'B', 8)).draw(bolt).draw(raft).draw(waves(31, 'V', 15)).draw(waves(36, 'B', 5));
     for (const [x, y, w] of [[2, 41, 5], [14, 43, 6], [28, 42, 5], [38, 43, 4], [20, 40, 3]]) s.rect(x, y, x + w - 1, y, 'C');
     return s;
   }],
