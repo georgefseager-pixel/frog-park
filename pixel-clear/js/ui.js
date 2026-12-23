@@ -5,7 +5,7 @@
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
 import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=57';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=57';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE, NEWS } from './chapters.js?v=57';
 import { MOTIFS, INK } from './motifs.js?v=57';
 import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=57';
 import { Music } from './music.js?v=57';
@@ -166,6 +166,7 @@ function loadStore() {
     s.met = {};
     if (had) for (const id of [...Object.keys(s.done), s.levelId || '']) if (id) s.met[id.slice(0, id.lastIndexOf('-'))] = true;
   }
+  if (!had) s.news = NEWS.id; // to somebody starting today nothing is news
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
   for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
   delete s.era;
@@ -1010,6 +1011,7 @@ function showMenu() {
     const b = document.createElement('button'), shut = locked(ch);
     const fresh = !shut && !fin && isNew(ch);
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
+    b.dataset.who = ch.id;
     b.style.setProperty('--tint', ch.tint);
     if (ch.banner && !fin) { b.classList.add('banner'); b.style.setProperty('--banner', ch.banner); } // everybody in one sticker: right across the menu, until it is finished
     else if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
@@ -1421,7 +1423,7 @@ $('letterOk').addEventListener('click', () => {
   if ($('letter').classList.contains('sent')) return;
   store.loved = true;
   saveStore();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('letter').hidden = true; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('letter').hidden = true; showNews(); return; }
   // a flutter of hearts from the button, and the letter folds away behind them
   const from = $('letterOk').getBoundingClientRect(), box = $('letter').getBoundingClientRect();
   let hearts = '';
@@ -1432,9 +1434,69 @@ $('letterOk').addEventListener('click', () => {
   }
   $('letterHearts').innerHTML = hearts;
   $('letter').classList.add('sent');
-  setTimeout(() => { $('letter').hidden = true; }, 1300);
+  setTimeout(() => { $('letter').hidden = true; showNews(); }, 1300);
 });
-if (!store.loved) showLetter();
+
+// What the last update added (NEWS in chapters.js). A game already under way is told once, over the title screen
+// (after the letter, if that is up): the new frogs are dealt out as two cards, drop into them, get their NEW
+// stamps, and take turns to say hello. It counts as told once either button, or a card, has been pressed.
+let newsTimer = 0;
+function showNews() {
+  const list = NEWS.chapters.map((id) => CHAPTERS.find((c) => c.id === id)).filter(Boolean);
+  if (store.news === NEWS.id || !list.length) return;
+  const pair = $('newsPair'), say = $('newsSay'), burst = $('newsBurst');
+  $('newsTitle').textContent = NEWS.title;
+  pair.textContent = burst.textContent = '';
+  list.forEach((ch, k) => {
+    const b = document.createElement('button');
+    b.className = 'newsCard' + (k % 2 ? ' right' : '');
+    b.style.setProperty('--at', 0.35 + k * 0.2 + 's'); // each a beat after the one before
+    b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><em class="newStamp">NEW</em></span><span class="who"><img src="${face(ch, 'happy')}" alt=""></span><b>${ch.name}</b>`;
+    b.addEventListener('click', () => closeNews(ch));
+    pair.append(b);
+  });
+  const shut = locked(list[0]);
+  $('newsNote').innerHTML = `<b>${list.length * LEVELS_PER_CHAPTER} new levels</b> ${starsHTML(list[0])}` + (shut ? `<br><small>${LOCK} Opens at ${RANKS[gateFor(list[0].stars)].name}</small>` : '');
+  // their own little pictures, and some stars, fly out from behind the card as the stamps land
+  const bits = [...list.flatMap((ch) => ch.look.motifs), 'star'];
+  for (let k = 0; k < 26; k++) {
+    const d = document.createElement('i'), turn = (k / 26) * 2 * Math.PI, far = 210 + (k * 67) % 130;
+    d.style.cssText = `background-image:url(${sprite(bits[k % bits.length])});--dx:${(Math.cos(turn) * far * 0.8).toFixed(0)}px;--dy:${(Math.sin(turn) * far * 1.25).toFixed(0)}px;` +
+      `--k:${(0.8 + (k % 4) * 0.2).toFixed(1)};--turn:${k % 2 ? 50 : -50}deg;animation-delay:${(1.15 + (k % 5) * 0.05).toFixed(2)}s`;
+    burst.append(d);
+  }
+  // the two of them take turns, and the speech bubble's tail moves to whoever is talking
+  let turn = -1;
+  const talk = () => {
+    turn++;
+    const k = turn % list.length, ch = list[k];
+    say.textContent = ch.hello[Math.floor(turn / list.length) % ch.hello.length];
+    say.style.setProperty('--tail', (k + 0.5) / list.length * 100 + '%');
+    say.style.animation = 'none'; void say.offsetWidth; say.style.animation = '';
+    say.style.animationDelay = turn ? '0s' : '1.1s'; // (the first of them has to land before it can speak)
+    [...pair.children].forEach((c, i) => c.classList.toggle('talks', i === k));
+  };
+  talk();
+  clearInterval(newsTimer);
+  newsTimer = setInterval(talk, 3600);
+  $('news').hidden = false;
+}
+function closeNews(ch) {
+  if ($('news').hidden) return;
+  clearInterval(newsTimer);
+  store.news = NEWS.id;
+  saveStore();
+  $('news').hidden = true;
+  if (!ch) return;
+  $('splash').hidden = true;
+  showMenu();
+  const card = $('frogs').querySelector(`[data-who="${ch.id}"]`);
+  if (card) card.scrollIntoView({ block: 'center' });
+}
+$('newsLater').addEventListener('click', () => closeNews());
+$('newsGo').addEventListener('click', () => closeNews(CHAPTERS.find((c) => c.id === NEWS.chapters[0])));
+
+if (!store.loved) showLetter(); else showNews();
 
 // Music: low-key, made in code (music.js), and on unless she has switched it off. A browser
 // lets no sound start before the first touch, so every touch offers to start it, and it

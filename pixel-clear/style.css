@@ -193,6 +193,44 @@ header #btnMusic { flex: 0 0 44px; }
 @keyframes flutter { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 15% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--k)) rotate(var(--turn)); } }
 @media (prefers-reduced-motion: reduce) { .letterHeart { animation: none; } #letter .card { transition: none; } }
+/* What the last update added: two cards dealt out over turning rays, the new frogs dropping into them */
+#news { z-index: 6; animation: dim .3s; }
+@keyframes dim { from { background-color: transparent; } }
+#news .card { max-width: 350px; overflow: visible; padding: 0 16px 20px; animation: pop .35s; }
+.rays { position: absolute; inset: 0; overflow: hidden; border-radius: 26px; }
+.rays::before { content: ""; position: absolute; left: 50%; top: 38%; width: 760px; height: 760px; margin: -380px 0 0 -380px; animation: turn 50s linear infinite;
+  background: repeating-conic-gradient(#ffe49a 0 10deg, transparent 10deg 20deg); -webkit-mask-image: radial-gradient(#000 12%, transparent 48%); mask-image: radial-gradient(#000 12%, transparent 48%); }
+@keyframes turn { to { transform: rotate(360deg); } }
+#news .ribbon { position: relative; z-index: 2; margin: 0 auto; top: -20px; font-size: 25px; white-space: nowrap; animation: pop .45s .1s both; }
+#newsPair { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 2px 16px; }
+.newsCard { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 5px 5px 9px; border-radius: 20px; background: #fff; transform: rotate(-3deg);
+  box-shadow: 0 5px 0 rgba(74, 59, 99, .2), 0 0 0 1px rgba(74, 59, 99, .06); animation: dealt .5s cubic-bezier(.2, 1.3, .5, 1) var(--at) both; --from: -130%; --tilt: -3deg; }
+.newsCard.right { transform: rotate(3deg); --from: 130%; --tilt: 3deg; }
+.newsCard:active { box-shadow: 0 2px 0 rgba(74, 59, 99, .2); }
+@keyframes dealt { from { transform: translateX(var(--from)) rotate(calc(var(--tilt) * -9)); opacity: 0; } to { transform: rotate(var(--tilt)); opacity: 1; } }
+/* (the stamp sits on the bottom corner of the wallpaper, clear of both faces) */
+.newsCard .art { position: relative; display: block; width: 100%; aspect-ratio: 1 / .92; border-radius: 15px; box-shadow: inset 0 -4px 0 rgba(74, 59, 99, .12); }
+/* the frog stands a little taller than its card, and drops in from above it */
+.newsCard .who { position: absolute; left: 0; right: 0; top: -12px; width: 100%; aspect-ratio: 1; transform-origin: 50% 92%; animation: dropIn .6s calc(var(--at) + .35s) both; }
+.newsCard .who img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(74, 59, 99, .22)); transform-origin: 50% 92%; }
+.newsCard.talks .who img { animation: natter .5s ease-in-out 3; }
+@keyframes dropIn { 0% { transform: translateY(-95vh); } 55% { transform: translateY(0) scale(.94, 1.08); } 68% { transform: scale(1.16, .8); } 84% { transform: scale(.95, 1.07); } 100% { transform: none; } }
+@keyframes natter { 50% { transform: translateY(-5px) rotate(2.5deg) scale(1.02); } }
+.newsCard b { flex: 1; display: grid; place-items: center; min-height: 36px; margin-top: 5px; font-size: 15px; line-height: 1.12; text-wrap: balance; }
+.newsCard .newStamp { top: auto; bottom: -9px; left: -12px; z-index: 2; font-size: 15px; padding: 4px 10px 5px; animation: stamped .3s cubic-bezier(.3, 0, .6, 1) calc(var(--at) + .95s) both; }
+.newsCard.right .newStamp { left: auto; right: -12px; transform: rotate(12deg); --slant: 12deg; }
+@keyframes stamped { from { transform: scale(3.4) rotate(-40deg); opacity: 0; } 70% { transform: scale(.86) rotate(var(--slant, -14deg)); opacity: 1; } to { transform: rotate(var(--slant, -14deg)); } }
+#news .speech { display: flex; align-items: center; justify-content: center; min-height: 58px; margin: 0 2px 12px; color: var(--ink); text-wrap: balance; animation: pop .3s both; }
+#news .speech::before { left: var(--tail, 25%); }
+@media (max-width: 340px) { #news .speech { font-size: 14px; } }
+#newsNote { position: relative; margin: 0 0 12px; font-size: 16px; color: var(--ink); }
+#newsNote small { font-size: 13px; color: #8d7ba8; }
+#news .row { position: relative; }
+#newsGo { flex-grow: 1.7; font-size: 18px; }
+#newsBurst { position: absolute; left: 50%; top: 46%; pointer-events: none; }
+#newsBurst i { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; background: center / contain no-repeat; image-rendering: pixelated; opacity: 0; animation: burst 1.9s cubic-bezier(.1, .7, .4, 1) both; }
+@keyframes burst { 0% { opacity: 0; transform: scale(.3); } 8%, 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--k)) rotate(var(--turn)); } }
+@media (prefers-reduced-motion: reduce) { #news, #news * , .rays::before { animation: none !important; } }
 /* the title screen is the pond and nothing else: the level waiting behind it must not show through */
 #splash { background: #8fd8e8 url(art/pond.jpg) center bottom / cover no-repeat; }
 .card p { margin: 0 0 16px; color: #8d7ba8; }

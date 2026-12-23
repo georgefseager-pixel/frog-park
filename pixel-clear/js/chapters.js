@@ -53,6 +53,10 @@ export const FINALE = [
   'Every tummy in the pond is full. {name}, you are a marvel! · HEHEHE! · Duuude. Legend.',
 ];
 
+// What the last update added. A game already under way is told once, when it next starts (see showNews in ui.js).
+// For the next update: a new id, and two chapters that are new.
+export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: ['froghat', 'retro'] };
+
 export const CHAPTERS = [
   {
     id: 'friggle', call: 'Friggle', name: 'Friggle Fraggle', theme: 'Tea time', tint: '#4f79c9',
