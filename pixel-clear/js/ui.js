@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=54';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=54';
-import { MOTIFS, INK } from './motifs.js?v=54';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=54';
-import { Music } from './music.js?v=54';
-import { makeBook } from './book.js?v=54';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=54';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=55';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=55';
+import { MOTIFS, INK } from './motifs.js?v=55';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=55';
+import { Music } from './music.js?v=55';
+import { makeBook } from './book.js?v=55';
+import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=55';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1238,10 +1238,10 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', '
   document.addEventListener(type, (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }, { passive: false }); // the one text box (Debug's password) works as usual
 }
 document.addEventListener('touchstart', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('button, .card, .panel, #bookTray')) e.preventDefault();
+  if (e.cancelable && (e.touches.length > 1 || !e.target.closest('button, .card, .panel, #bookTray'))) e.preventDefault(); // (a touch that lands on a scroll still coasting cannot be cancelled)
 }, { passive: false });
 document.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('.card, .panel, #bookTray')) e.preventDefault();
+  if (e.cancelable && (e.touches.length > 1 || !e.target.closest('.card, .panel, #bookTray'))) e.preventDefault();
 }, { passive: false });
 
 // Taps act the moment the finger lands, not on release.

@@ -1,5 +1,6 @@
 """Cuts the character sticker sheets in tools/art-src/chars into one picture per frog and mood
-(art/who/<frog>-<mood>.webp), and the rank sheet into one picture per rank (art/rank/<rank>.webp). Makes no network calls. Run: python3 pixel-clear/tools/cut_chars.py
+(art/who/<frog>-<mood>.webp), the rank sheets into one picture per rank (art/rank/<rank>.webp), and the
+sticker book's prop sheets into one picture per prop (art/prop/<prop>.webp). Makes no network calls. Run: python3 pixel-clear/tools/cut_chars.py
 
 Every sticker has a white border, and the sheet's background is never white, so the background is
 whatever can be reached from the edge of the sheet without crossing white."""
@@ -57,6 +58,10 @@ SHEETS = {
     'made-village-frigglies': (3, 2, ['village-neutral', 'village-happy', 'village-sad', 'frigglies-neutral', 'frigglies-happy', 'frigglies-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
+    # Props for the sticker book: things to wear, and little objects and furniture. These go to art/prop.
+    'made-props-wear': (4, 3, ['partyhat', 'tophat', 'crown', 'santahat', 'wizardhat', 'sunhat', 'cowboyhat', 'garland', 'sunglasses', 'bowtie', 'hairbow', 'scarf'], '..', 'prop'),
+    'made-props-more': (4, 3, ['moustache', 'wings', 'wand', 'heartglasses', 'table', 'bed', 'throne', 'bench', 'icecream', 'apple', 'coffee', 'tree'], '..', 'prop'),
+    'made-props-things': (4, 3, ['armchair', 'teaset', 'cake', 'balloons', 'present', 'plant', 'beachball', 'surfboard', 'duck', 'pumpkin', 'snowman', 'chest'], '..', 'prop'),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
 }
 

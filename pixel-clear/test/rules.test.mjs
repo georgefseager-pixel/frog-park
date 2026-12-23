@@ -7,7 +7,7 @@ import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
 import { composer, SCALE, CHORDS, BPM } from '../js/music.js';
-import { PAGES, RATIO, BASE, SIZES, FULL, stickerSrc, tidy, onSticker } from '../js/book.js';
+import { PAGES, PROPS, RATIO, BASE, SIZES, FULL, stickerSrc, tidy, onSticker } from '../js/book.js';
 import { replay } from '../tools/generate.mjs';
 
 // Every shipped level, chapter by chapter in menu order. A chapter whose
@@ -517,6 +517,14 @@ test('sticker book: every page and every sticker has its picture', () => {
   assert.equal(new Set(PAGES.map((p) => p.id)).size, PAGES.length, 'no page id twice');
   for (const page of PAGES) assert.ok(here(page.art || `art/book/${page.id}.webp`), `the page ${page.id} has no picture`);
   for (const rank of RANKS) assert.ok(here(stickerSrc('r:' + rank.id)), `no sticker for the rank ${rank.id}`);
+  assert.ok(PROPS.length >= 24, 'a couple of dozen props');
+  assert.equal(new Set(PROPS.map((p) => p.id)).size, PROPS.length, 'no prop id twice');
+  for (const prop of PROPS) {
+    assert.ok(/^[a-z0-9]+$/.test(prop.id) && prop.name, `${prop.id}: a prop needs a plain id and a name`);
+    assert.ok(here(stickerSrc('p:' + prop.id)), `no picture for the prop ${prop.id}`);
+    assert.ok(prop.size >= SIZES[0] && prop.size <= SIZES[1], `${prop.id}: its starting size is out of range`);
+  }
+  assert.deepEqual(tidy({ pages: { pond: [['p:crown', 0.5, 0.5, 0.5, 0, 0]] } }).pages.pond, [['p:crown', 0.5, 0.5, 0.5, 0, 0]], 'a prop on a page survives tidying');
   for (const ch of CHAPTERS) {
     assert.ok(/^[a-z0-9]+$/.test(ch.id), `${ch.id}: a chapter id must be letters and digits to be a sticker id`);
     for (const mood of ch.moods) assert.ok(here(stickerSrc(`${ch.id}:${mood}`)), `no sticker for ${ch.id} ${mood}`);

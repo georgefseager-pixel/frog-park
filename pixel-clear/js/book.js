@@ -5,8 +5,8 @@
 //   { at: page number, pages: { page id: [[sticker id, x, y, size, turn, flipped], ...] }, seen: { sticker id: 1 } }
 // x and y are the sticker's middle as fractions of the page, so a page looks
 // the same on every screen. Later in a page's list is higher in the pile.
-// A sticker id is "r:<rank id>" for one of the player's forms, or
-// "<chapter id>:<mood>" for a frog.
+// A sticker id is "r:<rank id>" for one of the player's forms, "p:<prop id>"
+// for a prop, or "<chapter id>:<mood>" for a frog.
 
 export const PAGES = [
   { id: 'pond', name: 'The Pond', art: 'art/pond.jpg' },
@@ -21,11 +21,57 @@ export const PAGES = [
 ];
 export const RATIO = 1.5;      // a page is two wide by three tall
 export const BASE = 0.34;      // a sticker's width at size 1, as a fraction of the page's width
-export const SIZES = [0.35, 2.6];
+export const SIZES = [0.25, 2.6];
 export const FULL = 60;        // stickers a page holds
 
+// Props: stickers that are there from the start, for dressing the frogs up and furnishing the scenes.
+// size: how big one is when it first goes down (a frog is 1), so a hat lands about the size of a head.
+// The pictures are art/prop/<id>.webp, cut from three sheets by tools/cut_chars.py.
+export const PROPS = [
+  // to wear
+  { id: 'partyhat', name: 'Party hat', size: 0.5 },
+  { id: 'tophat', name: 'Top hat', size: 0.55 },
+  { id: 'crown', name: 'Crown', size: 0.5 },
+  { id: 'santahat', name: 'Santa hat', size: 0.6 },
+  { id: 'wizardhat', name: 'Wizard hat', size: 0.65 },
+  { id: 'sunhat', name: 'Sun hat', size: 0.7 },
+  { id: 'cowboyhat', name: 'Cowboy hat', size: 0.7 },
+  { id: 'garland', name: 'Flower garland', size: 0.6 },
+  { id: 'sunglasses', name: 'Sunglasses', size: 0.5 },
+  { id: 'heartglasses', name: 'Heart glasses', size: 0.5 },
+  { id: 'moustache', name: 'Moustache', size: 0.35 },
+  { id: 'bowtie', name: 'Bow tie', size: 0.3 },
+  { id: 'hairbow', name: 'Hair bow', size: 0.35 },
+  { id: 'scarf', name: 'Scarf', size: 0.5 },
+  { id: 'wings', name: 'Fairy wings', size: 0.9 },
+  { id: 'wand', name: 'Magic wand', size: 0.5 },
+  // furniture
+  { id: 'armchair', name: 'Armchair', size: 1 },
+  { id: 'table', name: 'Round table', size: 0.8 },
+  { id: 'bed', name: 'Bed', size: 1.2 },
+  { id: 'throne', name: 'Throne', size: 1.1 },
+  { id: 'bench', name: 'Bench', size: 1.1 },
+  // little things
+  { id: 'teaset', name: 'Tea set', size: 0.6 },
+  { id: 'cake', name: 'Birthday cake', size: 0.6 },
+  { id: 'coffee', name: 'Coffee', size: 0.4 },
+  { id: 'icecream', name: 'Ice cream', size: 0.4 },
+  { id: 'apple', name: 'Apple', size: 0.35 },
+  { id: 'balloons', name: 'Balloons', size: 0.8 },
+  { id: 'present', name: 'Present', size: 0.5 },
+  { id: 'plant', name: 'Potted plant', size: 0.6 },
+  { id: 'beachball', name: 'Beach ball', size: 0.5 },
+  { id: 'surfboard', name: 'Surfboard', size: 1 },
+  { id: 'duck', name: 'Rubber duck', size: 0.45 },
+  { id: 'pumpkin', name: 'Pumpkin lantern', size: 0.5 },
+  { id: 'snowman', name: 'Snowman', size: 0.9 },
+  { id: 'tree', name: 'Christmas tree', size: 1.1 },
+  { id: 'chest', name: 'Treasure chest', size: 0.7 },
+];
+const propStickers = () => PROPS.map((p) => ({ id: 'p:' + p.id, src: `art/prop/${p.id}.webp`, name: p.name, size: p.size }));
+
 const artOf = (page) => page.art || `art/book/${page.id}.webp`;
-export const stickerSrc = (id) => (id.startsWith('r:') ? `art/rank/${id.slice(2)}.webp` : `art/who/${id.replace(':', '-')}.webp`);
+export const stickerSrc = (id) => (id.startsWith('r:') ? `art/rank/${id.slice(2)}.webp` : id.startsWith('p:') ? `art/prop/${id.slice(2)}.webp` : `art/who/${id.replace(':', '-')}.webp`);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const round = (v, places) => +v.toFixed(places);
 
@@ -72,8 +118,9 @@ const svg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}
 const TOOLS = [['smaller', 'Smaller'], ['bigger', 'Bigger'], ['left', 'Turn left'], ['right', 'Turn right'], ['flip', 'Flip'], ['bin', 'Take it off']];
 
 // makeBook({ stickers, load, save }): the book on the page (index.html holds its frame).
-//   stickers()  every sticker there is, in tray order: { id, src, name } for one that is earned,
-//               { locked: true, src (or none), how } for one that is not, with how to earn it
+//   stickers()  every character sticker there is, in tray order: { id, src, name } for one that is earned,
+//               { locked: true, src (or none), how } for one that is not, with how to earn it.
+//               (The props are the book's own: see PROPS. The tray has a tab for each kind.)
 //   load()      the book as saved (anything at all: it is tidied here); save(book) keeps it
 export function makeBook({ stickers, load, save }) {
   const $ = (id) => document.getElementById(id);
@@ -82,6 +129,10 @@ export function makeBook({ stickers, load, save }) {
   let book = null, built = false;
   let W = 0, H = 0, STEP = 0, pad = 0; // the page's size on screen, the distance from one page to the next, and the room beside it
   let sel = null;                       // the sticker that is picked out (its element), if any
+  let tab = 0;                          // which tray is showing: 0 the frogs, 1 the props
+  let fresh = new Set();                // stickers not seen before this visit to the book: each wears a dot in the tray
+  let looked = new Set();               // the trays looked into on this visit (the other wears a dot while it holds something new)
+  const trays = () => [stickers(), propStickers()];
   let drag = null, hand = null, pend = null;
   const pageEls = [], fingers = new Map();
 
@@ -336,9 +387,14 @@ export function makeBook({ stickers, load, save }) {
   // ----- the tray: drag a sticker up off it, or tap one and it hops onto the page -----
 
   function fillTray() {
+    const all = trays();
     tray.textContent = '';
-    let fresh = 0;
-    for (const s of stickers()) {
+    looked.add(tab);
+    [...$('bookTabs').children].forEach((b, k) => {
+      b.setAttribute('aria-selected', String(k === tab));
+      b.classList.toggle('new', !looked.has(k) && all[k].some((s) => fresh.has(s.id))); // something new waits in the other tray
+    });
+    for (const s of all[tab]) {
       const tile = document.createElement('div');
       tile.className = 'tile' + (s.locked ? ' locked' : '');
       tile.setAttribute('role', 'button');
@@ -346,14 +402,19 @@ export function makeBook({ stickers, load, save }) {
       tile.innerHTML = (s.src ? `<img src="${s.src}" alt="" draggable="false">` : '<b>?</b>') + (s.locked ? svg('lock') : '');
       tile.sticker = s;
       if (!s.locked) {
-        if (!book.seen[s.id]) { tile.classList.add('new'); book.seen[s.id] = 1; fresh++; }
+        if (fresh.has(s.id)) tile.classList.add('new');
         maskOf(s.src);
       }
       tray.append(tile);
     }
     tray.scrollLeft = 0;
-    return { fresh };
   }
+  $('bookTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || hand || pend) return;
+    tab = +b.dataset.tab;
+    fillTray();
+  });
   function carry(h, x, y) { // a peeled sticker, moved to a point of the screen
     const r = root.getBoundingClientRect();
     h.style.left = x - r.left + 'px'; h.style.top = y - r.top + 'px';
@@ -362,7 +423,7 @@ export function makeBook({ stickers, load, save }) {
   function peel(tile, x, y) { // a copy of the tile's sticker comes away, full size
     const h = document.createElement('div');
     h.className = 'bookHand';
-    h.style.setProperty('--s', W * BASE + 'px');
+    h.style.setProperty('--s', W * BASE * (tile.sticker.size || 1) + 'px');
     h.innerHTML = `<img src="${tile.sticker.src}" alt="">`;
     h.sticker = tile.sticker; h.t0 = performance.now(); h.tilt = 0;
     root.append(h);
@@ -388,7 +449,7 @@ export function makeBook({ stickers, load, save }) {
       return setTimeout(() => h.remove(), calm ? 0 : 200);
     }
     h.remove();
-    const entry = [h.sticker.id, round(clamp(px, 0.02, 0.98), 4), round(clamp(py, 0.02, 0.98), 4), 1, 0, 0];
+    const entry = [h.sticker.id, round(clamp(px, 0.02, 0.98), 4), round(clamp(py, 0.02, 0.98), 4), h.sticker.size || 1, 0, 0];
     list.push(entry);
     const el = stickerEl(entry);
     pageEls[book.at].append(el);
@@ -439,7 +500,7 @@ export function makeBook({ stickers, load, save }) {
   }
   tray.addEventListener('pointerup', trayEnd);
   tray.addEventListener('pointercancel', trayEnd);
-  tray.addEventListener('touchmove', (e) => { if (hand) e.preventDefault(); }, { passive: false }); // a sticker in the hand: the tray must not scroll under it
+  tray.addEventListener('touchmove', (e) => { if (hand && e.cancelable) e.preventDefault(); }, { passive: false }); // a sticker in the hand: the tray must not scroll under it
 
   // ----- starting again -----
 
@@ -475,15 +536,20 @@ export function makeBook({ stickers, load, save }) {
   window.addEventListener('resize', () => { if (!root.hidden && built) layout(); });
   return {
     // How many earned stickers have not been seen in the tray yet (for the badge on the book's button).
-    fresh() { const seen = (book || tidy(load())).seen; return stickers().filter((s) => !s.locked && !seen[s.id]).length; },
+    fresh() { const seen = (book || tidy(load())).seen; return trays().flat().filter((s) => !s.locked && !seen[s.id]).length; },
     open() {
       if (!built) { book = tidy(load()); build(); } // (read once: after that the pages on screen are the book)
       root.hidden = false;
       ask.hidden = true; $('bookSay').hidden = true;
-      const { fresh } = fillTray();
+      const known = Object.keys(book.seen).length;
+      fresh = new Set(trays().flat().filter((s) => !s.locked && !book.seen[s.id]).map((s) => s.id));
+      for (const id of fresh) book.seen[id] = 1;
+      looked = new Set();
+      if (fresh.size && ![...fresh].some((id) => !id.startsWith('p:'))) tab = 1; // only props are new: open on them
+      fillTray();
       layout();
       go(book.at, false);
-      if (fresh && Object.keys(book.seen).length > fresh) say(fresh === 1 ? 'A new sticker!' : `${fresh} new stickers!`);
+      if (fresh.size && known) say(fresh.size === 1 ? 'A new sticker!' : `${fresh.size} new stickers!`); // (not on the very first visit, when all of them are)
     },
     close() { root.hidden = true; if (book) keep(); },
   };
