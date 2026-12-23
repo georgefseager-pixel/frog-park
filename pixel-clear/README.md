@@ -5,7 +5,7 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 33 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+The game is split into 34 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, and two skulls for the two hardest of all, `stars: 7`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
