@@ -3,7 +3,8 @@
 //
 //   id      also the name of the art files: art/who/<id>-<mood>.webp
 //   small   drawn smaller on the menu: the littlest frogs
-//   big     drawn much bigger, on a card as wide as the menu: the giant
+//   big     drawn bigger on his own page, on the win card and on the title screen: the giant.
+//           His card on the menu is the same size as everybody's.
 //   look    the frog's own menu style: background, button colour and its text colour,
 //           and two pixel motifs from motifs.js that are tiled as wallpaper
 //   moods   which pictures exist (neutral, happy, sad). A missing mood shows neutral.
@@ -305,7 +306,7 @@ export const CHAPTERS = [
     done: ['The WHOLE giant feast! Ho ho ho! Nobody has ever finished it before. You, my friend, are the biggest of us all!'],
   },
   {
-    id: 'gentlefrogs', name: 'Gentlefrogs', theme: 'Lessons in being a gentlefrog', tint: '#7b6fd6', big: true, rung: 18,
+    id: 'gentlefrogs', name: 'Gentlefrogs', theme: 'Lessons in being a gentlefrog', tint: '#7b6fd6', rung: 18,
     stars: 6, extras: ['mystery', 'lock', 'timer', 'links', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'tophat', timer: 'bubble', wall: 'fog' },
     look: { bg: 'linear-gradient(170deg, #e6defa, #a9b8ee)', accent: '#4a3b63', accentInk: '#fff', motifs: ['tophat', 'tie'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -318,7 +319,7 @@ export const CHAPTERS = [
     done: ['Every lesson passed. I declare you a proper gentlefrog, little brother. · Tiggle gentlefrog! Tiggle GENTLEFROG! · And you, dear player, are the finest tutor of us all. Hats off!'],
   },
   {
-    id: 'badboys', name: 'Bad Boys', theme: 'Up to no good', tint: '#5a4a7a', big: true, rung: 18,
+    id: 'badboys', name: 'Bad Boys', theme: 'Up to no good', tint: '#5a4a7a', rung: 18,
     stars: 6, extras: ['mystery', 'lock', 'timer', 'wall', 'links', 'nap', 'closed', 'rainbow'], skin: { mystery: 'disguise', timer: 'web', wall: 'shield' },
     look: { bg: 'linear-gradient(170deg, #6a6f9c, #2c2440)', accent: '#e5484d', accentInk: '#fff', motifs: ['eyes', 'bone'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -331,7 +332,7 @@ export const CHAPTERS = [
     done: ['Every last bit of mischief, done! Mwahaha! You are officially one of the gang. · HEHEHE! HEHEHE! HEHEHE! · Beeest... gaaang... eeever. Do not tell Friiiggle.'],
   },
   {
-    id: 'carollers', name: 'Carollers', theme: 'Carols by lantern light', tint: '#c93f3a', big: true, rung: 18,
+    id: 'carollers', name: 'Carollers', theme: 'Carols by lantern light', tint: '#c93f3a', rung: 18,
     stars: 6, extras: ['mystery', 'timer', 'wall', 'links', 'nap', 'lock', 'closed', 'rainbow'], skin: { mystery: 'present', timer: 'ice', wall: 'ice' },
     look: { bg: 'linear-gradient(170deg, #5b8fd0, #223a73)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['note', 'snowflake'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -344,7 +345,7 @@ export const CHAPTERS = [
     done: ['Every carol sung, at every door in the pond! Merry Christmas! · I LOVE CHRISTMAS! I LOVE CHRISTMAS! · And we love you. Best choir a gingerbread frog ever had!'],
   },
   {
-    id: 'friggliarchy', name: 'The Friggliarchy', theme: 'For the kingdom!', tint: '#b8324a', big: true, rung: 21,
+    id: 'friggliarchy', name: 'The Friggliarchy', theme: 'For the kingdom!', tint: '#b8324a', rung: 21,
     stars: 7, extras: ['mystery', 'wall', 'lock', 'timer', 'links', 'nap', 'closed', 'rainbow'], skin: { mystery: 'helmet', timer: 'cage', wall: 'shield' },
     look: { bg: 'linear-gradient(170deg, #c9415a, #5e1a2e)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['crown', 'sword'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -357,7 +358,7 @@ export const CHAPTERS = [
     done: ['The kingdom is saved, every last lily pad of it. Kneel, and rise a Knight of the Pond. · HEHEHE! HEHEHE! · Tiggle and you. Best knights ever!'],
   },
   {
-    id: 'frogpocalypse', name: 'Frogpocalypse', theme: 'Here come the frogs', tint: '#2f9e8f', big: true, rung: 21,
+    id: 'frogpocalypse', name: 'Frogpocalypse', theme: 'Here come the frogs', tint: '#2f9e8f', rung: 21,
     stars: 7, extras: ['links', 'mystery', 'timer', 'nap', 'wall', 'lock', 'closed', 'rainbow'], skin: { timer: 'bubble', wall: 'cloud' },
     look: { bg: 'linear-gradient(170deg, #3fb3a2, #14506b)', accent: '#ff8fc0', accentInk: '#5a1f3d', motifs: ['froggy', 'gem'] },
     moods: ['neutral', 'happy', 'sad'],
