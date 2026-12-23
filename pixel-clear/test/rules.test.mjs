@@ -7,6 +7,7 @@ import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
 import { composer, SCALE, CHORDS, BPM } from '../js/music.js';
+import { PAGES, RATIO, BASE, SIZES, FULL, stickerSrc, tidy, onSticker } from '../js/book.js';
 import { replay } from '../tools/generate.mjs';
 
 // Every shipped level, chapter by chapter in menu order. A chapter whose
@@ -509,4 +510,57 @@ test('music: in key, sparse, and never the same tune twice', () => {
   assert.ok(thin / 16 < full / 48, 'every fourth bar breathes');
   assert.deepEqual(bars(7, 16), tune.slice(0, 16), 'the same seed plays the same tune');
   assert.notDeepEqual(bars(8, 16), tune.slice(0, 16), 'another seed plays another');
+});
+
+test('sticker book: every page and every sticker has its picture', () => {
+  const here = (path) => existsSync(new URL('../' + path, import.meta.url));
+  assert.equal(new Set(PAGES.map((p) => p.id)).size, PAGES.length, 'no page id twice');
+  for (const page of PAGES) assert.ok(here(page.art || `art/book/${page.id}.webp`), `the page ${page.id} has no picture`);
+  for (const rank of RANKS) assert.ok(here(stickerSrc('r:' + rank.id)), `no sticker for the rank ${rank.id}`);
+  for (const ch of CHAPTERS) {
+    assert.ok(/^[a-z0-9]+$/.test(ch.id), `${ch.id}: a chapter id must be letters and digits to be a sticker id`);
+    for (const mood of ch.moods) assert.ok(here(stickerSrc(`${ch.id}:${mood}`)), `no sticker for ${ch.id} ${mood}`);
+  }
+});
+
+test('sticker book: a saved book is made safe to use', () => {
+  assert.deepEqual(tidy(undefined), { at: 0, pages: {}, seen: {} });
+  assert.deepEqual(tidy('nonsense'), { at: 0, pages: {}, seen: {} });
+  const book = tidy({
+    at: 99, seen: { 'r:tadpole': 1 }, told: 1,
+    pages: {
+      pond: [['friggle:happy', 0.5, 0.25, 1, 0, 0], ['r:tadpole', -3, 7, 99, 725.4, 1], ['bad id!', 0.5, 0.5, 1, 0, 0], 'junk', ['friggle:sad', 'x', 0.5, 1, 0, 0], ['gecko:sad', '0.25', 0.75, 0.01, -30, 'yes']],
+      nowhere: [['friggle:happy', 0.5, 0.5, 1, 0, 0]],
+      bath: 'junk',
+      sea: [],
+    },
+  });
+  assert.equal(book.at, PAGES.length - 1);
+  assert.deepEqual(book.seen, { 'r:tadpole': 1 });
+  assert.equal(book.told, 1);
+  assert.deepEqual(Object.keys(book.pages), ['pond'], 'only real pages with something on them are kept');
+  assert.deepEqual(book.pages.pond, [['friggle:happy', 0.5, 0.25, 1, 0, 0], ['r:tadpole', 0, 1, SIZES[1], 5, 1], ['gecko:sad', 0.25, 0.75, SIZES[0], -30, 1]]);
+  const crowd = tidy({ pages: { pond: Array.from({ length: FULL + 9 }, (_, i) => ['friggle:happy', 0.5, 0.5, 1, i, 0]) } });
+  assert.equal(crowd.pages.pond.length, FULL);
+  assert.equal(crowd.pages.pond[FULL - 1][4], FULL + 8, 'the newest are the ones kept');
+  assert.deepEqual(tidy(JSON.parse(JSON.stringify(book))), book, 'tidying twice changes nothing');
+});
+
+test('sticker book: a touch is placed on a sticker whatever its size, turn and flip', () => {
+  const near = (got, want) => got.every((v, i) => Math.abs(v - want[i]) < 1e-9);
+  const plain = ['friggle:happy', 0.5, 0.5, 1, 0, 0];
+  assert.ok(near(onSticker(plain, 0.5, 0.5), [0, 0]), 'its middle');
+  assert.ok(near(onSticker(plain, 0.5 + BASE / 2, 0.5), [0.5, 0]), 'its right edge');
+  assert.ok(near(onSticker(plain, 0.5, 0.5 + BASE / 2 / RATIO), [0, 0.5]), 'its bottom edge: a page is taller than it is wide');
+  assert.ok(near(onSticker(['x:y', 0.5, 0.5, 2, 0, 0], 0.5 + BASE, 0.5), [0.5, 0]), 'twice the size: the edge is twice as far');
+  assert.ok(near(onSticker(['x:y', 0.5, 0.5, 1, 0, 1], 0.5 + BASE / 4, 0.5), [-0.25, 0]), 'flipped: right is left');
+  // turned a quarter clockwise, the sticker's own right-hand edge points down the page
+  assert.ok(near(onSticker(['x:y', 0.5, 0.5, 1, 90, 0], 0.5, 0.5 + BASE / 2 / RATIO), [0.5, 0]));
+  assert.ok(near(onSticker(['x:y', 0.5, 0.5, 1, 90, 0], 0.5 + BASE / 2, 0.5), [0, -0.5]));
+  // and the other way about: a point of the sticker, put on the page as the browser draws it, is found again
+  for (const [k, r, f] of [[0.6, 33, 0], [1.7, -140, 1], [2.6, 275, 0]]) {
+    const u = 0.31, v = -0.22, a = (r * Math.PI) / 180, lx = (f ? -u : u) * BASE * k, ly = v * BASE * k;
+    const px = 0.4 + lx * Math.cos(a) - ly * Math.sin(a), py = 0.6 + (lx * Math.sin(a) + ly * Math.cos(a)) / RATIO;
+    assert.ok(near(onSticker(['x:y', 0.4, 0.6, k, r, f], px, py), [u, v]), `size ${k}, turned ${r}, flipped ${f}`);
+  }
 });

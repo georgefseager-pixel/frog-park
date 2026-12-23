@@ -1,8 +1,11 @@
-"""Makes the app icons (art/icon-512.png, -192, -180): Friggle Fraggle's face in front of the pond.
+"""Makes the app icons (art/app-512.png, -192, -180 and -64): Friggle Fraggle's face in front of the pond.
 Makes no network calls. Run: python3 pixel-clear/tools/make_icon.py
 
 Phones cut icons to their own shape (a circle, a rounded square), so the face stays inside the
-middle of the square and only the pond and his suit reach the edges."""
+middle of the square and only the pond and his suit reach the edges.
+
+If the picture ever changes, change the files' names too (and index.html and the manifest with them):
+Safari keeps an icon it has once fetched for as long as its address stays the same."""
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -43,6 +46,6 @@ def icon():
 
 if __name__ == '__main__':
     big = icon()
-    for size in (512, 192, 180):
-        big.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, f'icon-{size}.png'), optimize=True)
-        print(f'icon-{size}.png', os.path.getsize(os.path.join(OUT, f'icon-{size}.png')))
+    for size in (512, 192, 180, 64):
+        big.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, f'app-{size}.png'), optimize=True)
+        print(f'app-{size}.png', os.path.getsize(os.path.join(OUT, f'app-{size}.png')))

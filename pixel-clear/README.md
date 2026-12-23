@@ -56,6 +56,15 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
 - The letter (`#letter` in `index.html`, shown from `ui.js`): George's note to Rosie comes up over the title screen on
   every visit until its "I Love You" button is pressed (saved as `loved`); after that the heart in the title screen's
   top right corner brings it back. The words are his: leave them exactly as they are.
+- `js/book.js`: the sticker book, opened from the button beside the profile on the menu. Nine painted pages to flick
+  through (swipe, the arrows or the dots), and a tray of stickers along the bottom: every form of Rosie up to her
+  rank, and all the pictures of each frog that has been fed all 30 levels. The rest wait in the tray as shadows; tap
+  one to hear how it is earned. Drag a sticker up off the tray (or tap it, or press and hold) and it sticks where it
+  is let go; drag a stuck one to move it, pinch it with two fingers or tap it for buttons to resize, turn, flip or
+  remove it, or drop it back on the tray. Stickers never run out. `Reset` clears the page, or every page after
+  asking once more. What is stuck where is saved as `book` (positions are fractions of the page, so a page looks the
+  same on every screen); `tidy()` makes a saved book safe to load and `onSticker()` decides which sticker a finger
+  is on, and the tests read both. To add a page: a 720 x 1080 picture in `art/book/` and a line in `PAGES`.
 - `js/music.js`: low-key background music, made in code with the Web Audio API (there are no sound files): a slow
   four-chord round in F with a soft pad, a bass note a bar and a sparse plucked tune that is different every visit.
   `composer()` decides the notes (the tests read it), `Tune` plays them, `Music` is the switch. It starts on the first
@@ -112,8 +121,13 @@ API, which is paid: ask before making more.
 - `art/rank/<id>.webp`: the player as a frog at each rank, cut from one generated sheet (`made-ranks.webp`) by
   `cut_chars.py`. The reference for her hair and glasses is not kept in the repository. The Frog Queen and the three ranks
   above her come from a second sheet (`made-ranks-2.webp`), made with the Frog Princess sticker as its reference.
-- `art/icon-*.png`: the app icon, Friggle Fraggle's face in front of the pond, put together from the two above by
-  `python3 pixel-clear/tools/make_icon.py` (no network).
+- `art/app-*.png`: the app icon, Friggle Fraggle's face in front of the pond, put together from the two above by
+  `python3 pixel-clear/tools/make_icon.py` (no network). If the picture ever changes, change the files' names as
+  well: Safari keeps an icon it has once fetched for as long as its address stays the same (which is why these are
+  no longer called `icon-*.png`).
+- `art/book/*.webp`: the sticker book's page backgrounds, cut from two generated sheets
+  (`tools/art-src/book-pages-<n>-source.png`, four scenes each) by `python3 cut_book.py`, run from
+  `pixel-clear/tools` (no network).
 
 Published by copying `index.html`, `style.css`, `manifest.webmanifest`, `js/` and `art/` to `pixel-clear/` on the
 `gh-pages` branch. Before each publish the `?v=` number goes up by one everywhere it appears:

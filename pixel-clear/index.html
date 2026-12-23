@@ -10,9 +10,10 @@
 <meta name="application-name" content="Froggy Feast">
 <title>Froggy Feast</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="art/icon-192.png">
-<link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="icon" type="image/png" sizes="64x64" href="art/app-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="art/app-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="art/app-180.png">
+<link rel="stylesheet" href="style.css?v=54">
 </head>
 <body>
 <div id="app">
@@ -52,14 +53,17 @@
 
   <div id="menu" class="sheet full" hidden>
     <div class="panel">
-      <button id="profile" aria-label="Your ranks">
-        <img id="profPic" alt="">
-        <span class="profText">
-          <b id="profName"></b>
-          <span class="xpBar"><i id="profFill"></i></span>
-          <small id="profNote"></small>
-        </span>
-      </button>
+      <div class="profRow">
+        <button id="profile" aria-label="Your ranks">
+          <img id="profPic" alt="">
+          <span class="profText">
+            <b id="profName"></b>
+            <span class="xpBar"><i id="profFill"></i></span>
+            <small id="profNote"></small>
+          </span>
+        </button>
+        <button id="btnBook" aria-label="Sticker book"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="5" width="33" height="38" rx="6" fill="#b79cf2"/><rect x="8" y="5" width="8" height="38" rx="4" fill="#8f73d8"/><path transform="translate(15.5 14.500) scale(1.05)" d="M12 21.200c-.3 0-.6-.1-.9-.3C6.200 17.300 2 13.700 2 9.300 2 6.300 4.300 4 7.200 4c1.900 0 3.700 1 4.800 2.600C13.100 5 14.900 4 16.800 4 19.700 4 22 6.300 22 9.300c0 4.400-4.200 8-9.100 11.600-.3.200-.6.300-.9.300z" fill="#ff7fb5" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/><polygon points="34.0,8.4 35.5,12.0 39.3,12.3 36.4,14.8 37.3,18.5 34.0,16.5 30.7,18.5 31.6,14.8 28.7,12.3 32.5,12.0" fill="#ffd65c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Stickers</span><em id="bookNew" hidden></em></button>
+      </div>
       <div class="logoRow">
         <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
         <button id="menuMusic" class="musicBtn" aria-pressed="true" aria-label="Music: on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.5" cy="18.6" rx="3.3" ry="2.7"/><ellipse cx="17.5" cy="16.6" rx="3.3" ry="2.7"/><path d="M8.8 18.6V5l12-2.4v14h-2V7l-8 1.6v10z"/><line class="off" x1="3.5" y1="3" x2="21" y2="22"/></svg></button>
@@ -102,6 +106,34 @@
           <button id="partyMenu">All frogs</button>
           <button id="partyNext" class="primary"></button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="book" class="sheet full" hidden>
+    <div class="bookTop">
+      <button id="bookBack">&lsaquo; All frogs</button>
+      <h2 id="bookName"></h2>
+      <button id="bookReset">Reset</button>
+    </div>
+    <div id="bookStage"><div id="bookStrip"></div></div>
+    <div id="bookBar">
+      <div id="bookTurn"><button id="bookPrev" aria-label="The page before">&lsaquo;</button><span id="bookDots"></span><button id="bookNext" aria-label="The next page">&rsaquo;</button></div>
+      <div id="bookTools" hidden></div>
+    </div>
+    <div id="bookShelf">
+      <p id="bookSay" role="status" hidden></p>
+      <div id="bookTray"></div>
+      <div id="bookBin" aria-hidden="true">Drop it here to take it off</div>
+    </div>
+    <div id="bookAsk" class="sheet" hidden>
+      <div class="card">
+        <h2 id="bookAskTitle"></h2>
+        <p id="bookAskText"></p>
+        <button id="bookAskPage"></button>
+        <button id="bookAskAll"></button>
+        <button id="bookAskYes" class="primary">Yes, clear them all</button>
+        <button id="bookAskNo"></button>
       </div>
     </div>
   </div>
@@ -183,6 +215,6 @@
   <button id="updateGo" class="primary">Update</button>
   <button id="updateLater">Later</button>
 </div>
-<script type="module" src="js/ui.js?v=53"></script>
+<script type="module" src="js/ui.js?v=54"></script>
 </body>
 </html>
