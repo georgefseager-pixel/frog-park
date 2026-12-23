@@ -61,6 +61,28 @@ const apple = (cx, cy, r, { c = 'R', lo = 'U', hi = 'M', leaf = 1, stalk = true,
   return back.draw(body);
 };
 
+// A Friggly facing us with its feet on row `base`, k times life size (k = 1 is about 14 wide
+// and 15 tall): a round green frog with two eye bumps and big dark eyes. look: where the pupils
+// sit, each from -1 to 1. arms: 'down' or 'none'. mouth: 'smile', 'o' or 'none'.
+const friggly = (cx, base, k, { look = [0, 0], arms = 'down', mouth = 'smile' } = {}) => {
+  const hy = base - 9.5 * k, by = base - 3.7 * k, ex = 3.5 * k, ey = hy - 3.7 * k, er = 2.8 * k, fr = Math.max(1, 0.9 * k), l = part();
+  l.ell(cx - 3.3 * k, base - fr + 0.5, 2.5 * k, fr, 'G').ell(cx + 3.3 * k, base - fr + 0.5, 2.5 * k, fr, 'G').ell(cx, by, 4.4 * k, 3.9 * k, 'G');
+  if (arms === 'down') for (const sx of [-1, 1]) capsule(l, cx + sx * 4.2 * k, by - 1.4 * k, cx + sx * 5.3 * k, by + 1.4 * k, 0.95 * k, 'G');
+  l.ell(cx, hy, 6.2 * k, 4.5 * k, 'G').circ(cx - ex, ey, er, 'G').circ(cx + ex, ey, er, 'G').outline();
+  l.shade('G', 'D', { against: 'K', depth: k >= 1.7 ? 2 : 1 }).arc(cx, hy, 4.2 * k, 4.5 * k + 0.6, 55, 125, 'D');
+  const wr = er * 0.72, pr = er * 0.5;
+  for (const sx of [-1, 1]) {
+    const x = cx + sx * ex, px = x + look[0] * (wr - pr), py = ey + look[1] * (wr - pr);
+    l.circ(x, ey, wr, 'W').circ(px, py, pr, 'K');
+    if (k >= 1.3) l.px('W', [Math.round(px - pr * 0.45), Math.round(py - pr * 0.45)]);
+    l.px('M', [Math.round(cx + sx * 4.7 * k), Math.round(hy + 0.9 * k)]);
+    if (k >= 1.1) l.px('M', [Math.round(cx + sx * 4.7 * k) - sx, Math.round(hy + 0.9 * k)]);
+    if (k >= 1.4) l.px('D', [Math.round(cx + sx * 0.9 * k), Math.round(hy - 1.3 * k)]);
+  }
+  if (mouth === 'smile') l.arc(cx, hy + 0.2 * k, 2.6 * k, 1.6 * k, 20, 160, 'K'); else if (mouth === 'o') l.px('K', [Math.floor(cx), Math.round(hy + 1.6 * k)], [Math.ceil(cx), Math.round(hy + 1.6 * k)]);
+  return l;
+};
+
 export const pictures = [
   ['apple with a bite out', () => {
     const s = scene(S, S, 'B').band(0, 7, 'C');
@@ -224,14 +246,13 @@ export const pictures = [
     const baby = part().rows(17, 20, ['.GG...GG.', 'GKGGGGGKG', 'GKGGGGGKG', 'GGGGGGGGG', 'GGGKKKGGG', '.GGGGGGG.']).outline();
     baby.px('M', [17, 23], [25, 23]);
     for (const [x, y] of [[4, 14], [39, 15], [21, 5]]) s.px('M', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]).px('Y', [x, y]);
-    const cap = part().rows(19, 17, ['.WWW.', 'WWGWW', 'W.W.W']).outline();
     const shell = part().where((x, y) => ((x - 21.5) / 5.4) ** 2 + ((y - 27.5) / 6) ** 2 <= 1 && y >= 26 + (((x + 1) % 4 < 2) ? 0 : 1), 'W').outline();
     shell.where((x, y) => shell.get(x, y) === 'W' && ((x - 20.3) / 5) ** 2 + ((y - 26.5) / 6) ** 2 > 1, 'S').px('G', [19, 29], [20, 29], [23, 30], [24, 30], [24, 31], [18, 31], [21, 32]);
     // two fronds curl over the front
     const over = part(), r1 = frond(over, 15, 43, 0, 37, 3.6, -2), r2 = frond(over, 28, 43, 43, 37, 3.6, 2);
     over.outline().stroke(r1, 'D').stroke(r2, 'D');
     s.px('Y', [5, 2], [38, 3], [3, 27], [40, 28], [10, 9], [33, 10]).px('N', [1, 12], [42, 12], [6, 42], [37, 42], [1, 42], [42, 43]);
-    return s.draw(ferns).draw(nest).draw(eggs).draw(baby).draw(cap).draw(shell).draw(over);
+    return s.draw(ferns).draw(nest).draw(eggs).draw(baby).draw(shell).draw(over);
   }],
 
   ['field notebook', () => {
@@ -251,12 +272,12 @@ export const pictures = [
     want.px('W', [8, 24], [16, 24]).px('K', [17, 21]).px('G', [18, 21], [19, 20]);
     nb.rect(7, 19, 18, 19, 'S').px('S', [6, 20], [19, 20]);
     // right page: the whole frog, a pressed leaf and some pencil shading
-    const whole = part().rows(26, 8, ['.GG.GG.', 'GKGGGKG', 'GGGGGGG', '.GGGGG.', 'GGGGGGG', 'GGGGGGG', 'GG.G.GG']).outline();
+    const whole = part().rows(27, 7, ['G..GGG..G', 'GG.GGG.GG', '.GGGGGGG.', '..GGGGG..', '..GGGGG..', '.GGGGGGG.', 'GG.GGG.GG', 'G.......G']).outline();
+    whole.px('K', [30, 8], [32, 8]).px('D', [31, 11], [30, 12], [32, 12]);
     const pressed = part();
     rell(pressed, 31.5, 25.5, 4.6, 2.6, -35, 'G');
     pressed.outline().line(28, 28, 35, 23, 'D').rect(26, 27, 28, 29, 'A').rect(34, 21, 36, 23, 'A');
-    for (const y of [19, 21]) nb.rect(25, y, 31 - (y - 19), y, 'S');
-    nb.px('S', [34, 9], [35, 9], [36, 10], [34, 11], [35, 12], [36, 12], [34, 14], [35, 14], [36, 15], [34, 16], [35, 17]);
+    for (const y of [18, 20]) nb.rect(25, y, 35 - (y - 18) * 2, y, 'S');
     // the pencil
     const pen = part();
     capsule(pen, 22, 40.6, 37, 35.4, 1.5, 'Y');
@@ -269,18 +290,17 @@ export const pictures = [
 
   ['satchel of apples', () => {
     const s = scene(S, S, 'P');
-    s.rect(2, 4, 12, 5, 'M').rect(5, 6, 9, 6, 'M').rect(29, 8, 41, 9, 'M').rect(33, 7, 38, 7, 'M').circ(37, 24, 5.5, 'Y');
-    s.band(26, 31, 'B').band(32, 43, 'A').band(32, 32, 'W').rect(33, 28, 41, 28, 'Y').rect(35, 30, 39, 30, 'Y');
+    s.circ(5.5, 12.5, 3.6, 'Y').rect(1, 14, 11, 15, 'M').rect(3, 4, 12, 5, 'M').rect(6, 6, 10, 6, 'M').rect(31, 5, 41, 6, 'M').rect(34, 4, 38, 4, 'M').rect(36, 21, 43, 21, 'M').rect(0, 22, 4, 22, 'M');
+    s.band(32, 43, 'A').band(32, 32, 'O');
     s.px('O', [2, 36], [9, 42], [16, 41], [30, 42], [41, 40], [38, 35], [4, 40], [24, 42]);
     // the strap, flopped on the sand either side
     const strap = part().curve([7, 24], [-2, 27], [4, 41], 'N', 2.2).curve([36, 24], [45, 28], [39, 41], 'N', 2.2).outline();
-    strap.px('A', [2, 30], [2, 33], [3, 36], [41, 31], [41, 34], [40, 37]);
+    strap.edge('N', 'U', 'r', { against: 'K' });
     const pile = part();
     for (const [x, y, lf] of [[12, 16, -1], [21.5, 13.5, 1], [31, 16, 1], [16.5, 19.5, 0], [26.5, 19.5, 0]]) pile.draw(apple(x, y, 5.5, { leaf: lf }));
     const bag = part().rrect(6, 22, 37, 40, 4, 'N').outline();
     bag.edge('N', 'U', 'br', { against: 'K', depth: 2 }).rect(7, 22, 36, 23, 'U');
     for (let x = 8; x <= 35; x += 3) bag.px('A', [x, 25]);
-    for (let y = 27; y <= 36; y += 3) bag.px('A', [8, y]);
     // the notebook and a pencil in the front pocket
     const book = part().rect(12, 22, 20, 32, 'B').rect(21, 23, 21, 32, 'W').rect(24, 21, 24, 31, 'Y').outline();
     book.edge('B', 'V', 'b', { against: 'K' }).rect(14, 24, 18, 26, 'W').px('M', [24, 21], [24, 22]).px('S', [21, 31], [21, 32]);
@@ -316,5 +336,130 @@ export const pictures = [
     helm.rect(33, 27, 33, 30, 'A').edge('W', 'A', 'b', { against: 'K' }).px('S', [26, 39], [27, 39], [38, 39], [39, 39], [40, 38]);
     s.ell(18, 40.5, 16, 1.6, 'O');
     return s.draw(roll).draw(mug).draw(pack).draw(pocket).draw(helm);
+  }],
+  ['trail of apples', () => {
+    const s = scene(S, S, 'A').band(0, 5, 'C');
+    s.cloud(7, 4, 9, 'W');
+    // the jungle: a dark wall of trees with one way in
+    for (const [x, y, r] of [[3, 10, 6], [12, 8, 6.5], [21, 10, 5.5], [34, 8, 6.5], [42, 11, 6], [27, 6, 5]]) s.circ(x, y, r, 'D');
+    s.rect(0, 10, 43, 18, 'D');
+    for (const [x, y, a, b, deg] of [[5, 12, 5, 1.8, -25], [15, 10, 5, 1.8, 20], [38, 11, 5, 1.8, 25], [33, 5, 4, 1.5, -30], [10, 4, 4, 1.5, 30], [41, 15, 4, 1.5, -20], [18, 15, 3.5, 1.4, -30]]) rell(s, x, y, a, b, deg, 'G');
+    s.where((x, y) => y <= 19 && ((x - 27) / 5.6) ** 2 + ((y - 19) / 9.5) ** 2 <= 1, 'V').where((x, y) => y <= 19 && ((x - 27) / 3.6) ** 2 + ((y - 19) / 7) ** 2 <= 1, 'K');
+    for (const x of [1, 6, 11, 16, 37, 42]) s.circ(x, 19, 2.6, 'G').px('D', [x + 1, 20], [x + 2, 20], [x, 21], [x + 1, 21]);
+    s.px('G', [20, 19], [21, 18], [21, 19], [33, 19], [33, 18], [34, 19]).px('Y', [3, 17], [13, 18], [40, 17], [8, 16], [36, 16], [17, 12], [39, 7]);
+    s.px('O', [3, 26], [8, 30], [36, 25], [40, 33], [33, 38], [41, 41], [24, 41], [2, 42], [37, 30], [5, 22], [31, 24]).px('W', [38, 37], [39, 37], [39, 36], [4, 33], [5, 33]);
+    // the trail, winding down the sand towards us
+    const trail = [[26.5, 20, 1.4], [21, 22.5, 2], [28, 25.5, 3], [15, 28.5, 3.8], [28, 34, 4.8], [10, 36.5, 6.2]];
+    for (const [x, y, r] of trail) s.ell(x + r * 0.3, y + r * 0.95, r * 1.05, Math.max(1, r * 0.3), 'O');
+    trail.forEach(([x, y, r], i) => s.draw(apple(x, y, r, { leaf: i % 2 ? 1 : -1, st: 'K' })));
+    return s;
+  }],
+
+  ['friggly in a hollow log', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(37, 5, 11, 'W').cloud(6, 6, 8, 'W');
+    for (const [x, r] of [[2, 5], [9, 4], [36, 5], [42, 6], [29, 4]]) s.circ(x, 27, r, 'D');
+    s.band(28, 43, 'G').band(28, 28, 'D').px('D', [2, 33], [3, 32], [40, 31], [41, 30], [5, 41], [6, 40], [26, 42], [27, 41], [41, 42]).px('Y', [3, 37], [2, 37], [1, 31], [6, 43], [13, 42], [14, 42], [24, 42], [43, 41], [42, 30]);
+    // the log, lying away from us
+    const log = part().poly([[17, 8.5], [44, 11], [44, 35], [17, 39.5]], 'N').outline();
+    log.edge('N', 'U', 'b', { against: 'K', depth: 2 });
+    for (const [x, y, n] of [[32, 15, 8], [35, 20, 7], [33, 25, 9], [36, 30, 6], [31, 33, 5]]) log.rect(x, y, x + n, y, 'K').px('U', [x - 1, y], [x + n + 1, y]);
+    log.rect(31, 12, 43, 12, 'A').px('A', [32, 18], [33, 18], [38, 23], [39, 23], [34, 28], [35, 28]);
+    log.px('G', [30, 10], [31, 10], [32, 10], [33, 10], [34, 10], [35, 11], [36, 11], [31, 11], [32, 11], [33, 11], [34, 11], [39, 11], [40, 11], [41, 11], [40, 12], [41, 12], [42, 12]).px('D', [34, 12], [35, 12], [33, 12], [42, 13], [41, 13]);
+    // the open end
+    const end = part().ell(17, 24, 14.5, 15.5, 'A').outline();
+    end.edge('A', 'N', 'tlbr', { against: 'K' }).arc(17, 24, 12, 13, 100, 250, 'O').arc(17, 24, 12, 13, 300, 420, 'O');
+    end.ell(17, 24.5, 10, 11, 'K').where((x, y) => end.get(x, y) === 'K' && ((x - 17) / 10) ** 2 + ((y - 24.5) / 11) ** 2 <= 1 && ((x - 17) / 10) ** 2 + ((y - 27) / 11) ** 2 > 1, 'U');
+    // and who lives in it
+    const frog = part().ell(17, 30, 8.2, 5.6, 'G').circ(12.5, 24, 3.6, 'G').circ(21.5, 24, 3.6, 'G');
+    frog.where((x, y) => frog.get(x, y) && ((x - 17) / 9.4) ** 2 + ((y - 24.5) / 10.4) ** 2 > 1, '.').outline();
+    frog.shade('G', 'D', { against: 'K' });
+    for (const x of [12.5, 21.5]) frog.circ(x, 24, 2.5, 'W').circ(x + 0.5, 24.5, 1.6, 'K').px('W', [x - 0.5, 23]);
+    frog.px('D', [16, 29], [18, 29]).px('M', [10, 30], [11, 30], [23, 30], [24, 30]).px('K', [15, 32], [16, 33], [17, 33], [18, 33], [19, 32]);
+    const hands = part().rows(9, 35, ['G.G.G', 'GGGGG']).rows(21, 35, ['G.G.G', 'GGGGG']).outline();
+    const twig = part();
+    rell(twig, 26, 5.5, 3.2, 1.7, -30, 'G');
+    twig.rect(23, 7, 23, 9, 'N').outline().px('D', [25, 6], [26, 5], [27, 5]);
+    const ap = apple(36, 37.5, 5, { leaf: 1 });
+    return s.draw(twig).draw(log).draw(end).draw(frog).draw(hands).draw(ap);
+  }],
+
+  ['friggly asleep on the apples', () => {
+    const s = scene(S, S, 'V');
+    s.circ(37, 7, 5, 'Y').circ(35, 5.5, 4.4, 'V');
+    s.twinkle(5, 5, 'W').twinkle(13, 12, 'Y').twinkle(41, 20, 'W').px('W', [20, 3], [28, 7], [2, 17], [9, 22], [31, 2], [38, 26], [24, 1]).px('Y', [3, 28], [16, 2], [42, 30], [8, 9]);
+    s.band(40, 43, 'A');
+    const heap = part();
+    for (const [x, y, lf] of [[10.5, 28, -1], [32.5, 28, 1], [21.5, 28.5, 0], [5.5, 35.5, -1], [38, 35.5, 1], [16, 36, 0], [27, 36, 0]]) heap.draw(apple(x, y, 5.6, { leaf: lf, st: 'K' }));
+    // flat out on top, full of apple
+    const body = part().ell(21.5, 18.5, 13.5, 5, 'G');
+    capsule(body, 9.5, 19.5, 5.5, 24.5, 1.7, 'G');
+    capsule(body, 33.5, 19.5, 37.5, 24.5, 1.7, 'G');
+    body.outline().shade('G', 'D', { against: 'K' });
+    const head = part().ell(21.5, 17.5, 9.5, 6.5, 'G').circ(16, 11.5, 3.9, 'G').circ(27, 11.5, 3.9, 'G').outline();
+    head.shade('G', 'D', { against: 'K', depth: 2 });
+    for (const x of [16, 27]) head.px('K', [x - 2, 11], [x - 1, 12], [x, 12], [x + 1, 12], [x + 2, 11]);
+    head.px('D', [20, 16], [23, 16]).px('K', [19, 19], [20, 20], [21, 20], [22, 20], [23, 20], [24, 19]).px('M', [13, 18], [14, 18], [29, 18], [30, 18]).px('Y', [14, 14], [15, 13]);
+    const bub = part().circ(33, 16, 2.7, 'C').outline();
+    bub.px('W', [32, 14], [33, 14], [31, 15]);
+    return s.draw(heap).draw(body).draw(head).draw(bub);
+  }],
+
+  ['three frigglies and an apple', () => {
+    const s = scene(S, S, 'Y');
+    s.circ(6, 5, 4.4, 'W').cloud(20, 9, 11, 'W');
+    s.band(19, 27, 'B').band(28, 43, 'A').band(28, 28, 'W');
+    waves(s, 21, 26, 'C', 'B', 2);
+    s.px('O', [1, 42], [14, 43], [24, 43], [42, 36], [41, 42], [2, 33], [43, 31]);
+    for (const [x, y, w] of [[7.5, 38.5, 6.5], [19.5, 40.5, 7.5], [32.5, 42.5, 9]]) s.ell(x, y, w, 1.2, 'O');
+    const look = [0.7, -0.8];
+    const f1 = friggly(6.5, 38, 1, { look }), f2 = friggly(18.5, 40, 1.15, { look }), f3 = friggly(32, 42, 1.35, { look });
+    const stick = part().line(46, 8, 33, 1, 'N', 2).outline();
+    stick.edge('N', 'A', 't', { against: 'K' });
+    s.rect(34, 3, 34, 8, 'K');
+    const ap = apple(34.5, 13.5, 5, { leaf: 1, st: 'K' });
+    return s.draw(f1).draw(f2).draw(f3).draw(stick).draw(ap);
+  }],
+
+  ['friggly with an apple', () => {
+    const s = scene(S, S, 'C');
+    s.circ(4.5, 4.5, 3.8, 'Y').px('Y', [10, 4], [11, 4], [4, 10], [4, 11], [8, 8], [9, 9]).cloud(19, 7, 10, 'W');
+    s.band(25, 30, 'B').band(31, 43, 'A').band(31, 31, 'W');
+    waves(s, 27, 29, 'C', 'B', 2);
+    s.px('O', [1, 35], [27, 41], [30, 36], [25, 34], [32, 42], [2, 40], [28, 38]).ell(14.5, 42.4, 11.5, 1.4, 'O');
+    // the shy one, half hidden
+    const shy = friggly(35.5, 35.5, 1, { look: [-0.9, 0.4], arms: 'none', mouth: 'o' });
+    shy.where((x) => x >= 37, '.');
+    // the palm it hides behind
+    const trunk = part().poly([[36.5, 38], [41.5, 38], [40.6, 20], [39.6, 5], [36.6, 5], [37, 20]], 'N').outline();
+    trunk.edge('N', 'A', 'l', { against: 'K' });
+    for (let y = 10; y <= 34; y += 4) trunk.px('K', [38, y], [39, y], [40, y - 1]);
+    // a frond: a spine from a to c, pulled towards b, with leaflets hanging from it
+    const frond = (l, a, b, c, drop) => {
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60, v = 1 - u, x = v * v * a[0] + 2 * v * u * b[0] + u * u * c[0], y = v * v * a[1] + 2 * v * u * b[1] + u * u * c[1];
+        l.dab(x, y, 'G', 2);
+        if (Math.round(x) % 2 === 0) l.line(Math.round(x), y, Math.round(x), y + 1 + drop * Math.sin(Math.min(1, u * 1.3 + 0.12) * Math.PI), 'G');
+      }
+      return l;
+    };
+    const fronds = part();
+    frond(fronds, [38, 4], [30, -3], [20, 4], 4);
+    frond(fronds, [38, 5], [32, 5], [27, 12], 3);
+    frond(fronds, [38, 4], [42, -2], [47, 6], 4);
+    frond(fronds, [39, 5], [43, 6], [45, 14], 3);
+    fronds.outline().edge('G', 'D', 'b', { against: 'K' }).circ(37, 7.5, 1.6, 'N').circ(40, 8, 1.6, 'N').px('K', [36, 9], [37, 9], [38, 9], [39, 10], [40, 10], [41, 9], [38, 6], [38, 7]).px('A', [36, 7], [39, 7]);
+    const paw = part().rows(35, 26, ['GGG', 'GGG']).outline();
+    const bush = part().circ(40, 38, 4.6, 'G').circ(34, 39.5, 3.2, 'G').circ(43, 34.5, 3, 'G').outline();
+    bush.shade('G', 'D', { against: 'K', depth: 2 }).px('D', [38, 36], [39, 37], [34, 39], [41, 40], [42, 35]).px('Y', [37, 35], [33, 38]);
+    // the brave one, and the apple
+    const hero = friggly(13.5, 42, 1.9, { look: [0.2, 0.3], arms: 'none', mouth: 'none' });
+    hero.px('K', [9, 24], [10, 25], [11, 26], [12, 26], [13, 26], [14, 26], [15, 26], [16, 26], [17, 25], [18, 24]);
+    const ap = apple(13.5, 36.3, 6.3, { leaf: 1 });
+    const arms = part();
+    capsule(arms, 4.4, 32, 5.6, 36.5, 1.4, 'G');
+    capsule(arms, 22.6, 32, 21.4, 36.5, 1.4, 'G');
+    arms.circ(6.5, 37.5, 1.9, 'G').circ(20.5, 37.5, 1.9, 'G').outline().shade('G', 'D', { against: 'K' });
+    return s.draw(shy).draw(trunk).draw(fronds).draw(paw).draw(bush).draw(hero).draw(ap).draw(arms);
   }],
 ];
