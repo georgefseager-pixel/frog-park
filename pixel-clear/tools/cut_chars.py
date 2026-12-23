@@ -53,6 +53,7 @@ SHEETS = {
     # (on that sheet two of Myth & Magic's moods came out as three separate stickers, so those were made again as one group,
     # along with Learn to Chill's sad one)
     'made-mythmagic-chill-2': (3, 1, ['mythmagic-neutral', 'mythmagic-sad', 'chill-sad']),
+    'made-impostor-surfsout': (3, 2, ['impostor-neutral', 'impostor-happy', 'impostor-sad', 'surfsout-neutral', 'surfsout-happy', 'surfsout-sad']),
     'made-village-frigglies': (3, 2, ['village-neutral', 'village-happy', 'village-sad', 'frigglies-neutral', 'frigglies-happy', 'frigglies-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),

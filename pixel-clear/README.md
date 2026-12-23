@@ -5,7 +5,7 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 30 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+The game is split into 31 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, and two skulls for the two hardest of all, `stars: 7`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
@@ -88,7 +88,12 @@ API, which is paid: ask before making more.
 - `art/covers.png`, `art/extras.png`: the art for the twists, from one generated sheet
   (`tools/art-src/extras-source.png`), cut by `python3 pixel-clear/tools/cut_extras.py` (no network). Covers are
   where a mystery frog hides: disguise, present, leaf. Extras are the web, cage, nightcap, padlock, key and bud.
-  Bubbles, ice and the walls over the picture are drawn in CSS.
+- `art/covers2.png`, `art/traps.png`, `art/wall-<look>.webp`: the rest of the twist art, from two more generated
+  sheets (`tools/art-src/fx-objects-source.png`, `fx-walls-source.png`), cut by
+  `python3 pixel-clear/tools/cut_fx.py` (no network; run it from `pixel-clear/tools`). `covers2` is the dish
+  cover, the top hat and the helmet. `traps` is what holds a frog that is counting down: bubble, ice, jelly
+  (thinned so the frog shows through) and blanket. The walls are what hides part of the picture: ice, cloud, fog
+  and jelly stretch by their middles (`border-image`), the quilt and the shields are tiles.
 - `art/who/<frog>-<mood>.webp`: the character frogs (neutral, and happy or sad where they exist). They are cut
   from the sticker sheets in `tools/art-src/chars/` by `python3 pixel-clear/tools/cut_chars.py` (no network, takes
   about a minute and a half). `yours-*.webp` are the owner's own sheets; `made-*.webp` were generated from them

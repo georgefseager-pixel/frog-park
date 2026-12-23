@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=46';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=46';
-import { MOTIFS, INK } from './motifs.js?v=46';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=46';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=46';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=47';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=47';
+import { MOTIFS, INK } from './motifs.js?v=47';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=47';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=47';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -100,12 +100,13 @@ const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 // A mystery frog hides until it reaches the front: under a lily leaf, or by
 // chapter in a present, behind a disguise (art/covers.png) or under a dish cover.
 const cover = (skin) => `<i class="spr cover ${skin in COVERS ? skin : 'leaf'}"></i>`;
-const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3, tophat: 4, helmet: 5 }; // the cloche, top hat and helmet are drawings of their own: art/cloche.svg and so on
+const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3, tophat: 4, helmet: 5 }; // the cloche, top hat and helmet are a second sheet: art/covers2.png
 
 // A frog behind a gate cannot hop yet. A timer (a bubble, ice, a web or a cage,
 // by chapter) counts hops made while it waits at the front; a padlock waits for
 // its key, which sits on the picture; a sleepy frog waits for a colour.
-// The web, cage, nightcap, padlock, key and bud are painted (art/extras.png).
+// The web, cage, nightcap, padlock, key and bud are painted (art/extras.png), and so
+// are the bubble, the ice, the jelly and the blanket (art/traps.png).
 const KEYS = ['none', 'grayscale(1) brightness(1.2)', 'hue-rotate(-80deg) saturate(1.25)']; // a lock and its key share a colour: gold, silver, pink
 const keyHTML = (n, attrs, style) => `<i class="key" ${attrs} style="${style}"><i style="filter:${KEYS[n % KEYS.length]}"></i></i>`;
 function gateHTML(b) {

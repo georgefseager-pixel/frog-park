@@ -213,13 +213,13 @@ header button { flex: 1 1 0; }
 .wall { position: absolute; display: grid; place-items: center; border-radius: 5px; overflow: hidden; }
 .wall b { font-size: 22px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: -1.5px 0 var(--ink), 1.5px 0 var(--ink), 0 -1.5px var(--ink), 0 2px var(--ink), -1px -1px var(--ink), 1px -1px var(--ink), -1px 1.5px var(--ink), 1px 1.5px var(--ink); }
-.wall.ice { background: linear-gradient(135deg, rgba(232, 249, 255, .86), rgba(160, 216, 248, .72) 38%, rgba(226, 246, 255, .88) 50%, rgba(146, 206, 242, .74) 82%, rgba(214, 240, 255, .86));
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset 0 -4px 0 rgba(70, 140, 200, .4), 0 0 0 1.5px rgba(70, 140, 200, .7); }
-.wall.cloud { border-radius: 16px; background: radial-gradient(circle at 30% 30%, #fff 0 30%, rgba(255, 255, 255, 0) 60%), rgba(244, 248, 255, .9);
-  box-shadow: inset 0 -6px 0 rgba(150, 170, 220, .45), 0 0 0 1.5px rgba(150, 170, 220, .7); }
-.wall.fog { background: linear-gradient(180deg, rgba(150, 160, 150, .82), rgba(96, 108, 104, .88)); box-shadow: inset 0 0 14px 6px rgba(60, 72, 70, .5), 0 0 0 1.5px rgba(60, 72, 70, .6); }
-.wall.shield { background: repeating-linear-gradient(45deg, rgba(229, 72, 77, .7) 0 7px, rgba(70, 24, 60, .78) 7px 14px);
-  box-shadow: inset 0 0 0 2px #ff7d81, 0 0 0 1.5px #5a1c3c; }
+/* painted (art/wall-*.webp, cut by tools/cut_fx.py). Ice, cloud, fog and jelly keep their edges and stretch their
+   middles, whatever shape the patch is; the quilt and the shields are tiles. */
+.wall.ice, .wall.cloud, .wall.fog, .wall.jelly { box-sizing: border-box; border: 10px solid transparent; border-radius: 0; overflow: visible; }
+.wall.ice { border-image: url(art/wall-ice.webp) 21% fill / 10px stretch; }
+.wall.cloud { border-image: url(art/wall-cloud.webp) 24% fill / 11px / 1.5px stretch; }
+.wall.fog { border-image: url(art/wall-fog.webp) 26% fill / 12px / 3px stretch; }
+.wall.shield { border-radius: 4px; background: #4a2038 url(art/wall-shield.webp) center / 38px 38px round; box-shadow: 0 0 0 1.5px #2e1224; }
 .wall.melting { animation: melt .45s ease-in forwards; }
 @keyframes melt { 30% { transform: scale(1.04); filter: brightness(1.3); } 100% { transform: scale(1.1); opacity: 0; filter: blur(3px) brightness(1.4); } }
 .key { position: absolute; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .5)); }
@@ -235,12 +235,10 @@ header button { flex: 1 1 0; }
 .gate > b { position: absolute; right: -5px; top: -7px; min-width: 25px; height: 25px; padding: 0 5px; border-radius: 13px; background: #fff; color: var(--ink);
   font-size: 16px; line-height: 25px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 2px 0 rgba(74, 59, 99, .3), 0 0 0 2px rgba(74, 59, 99, .14); }
 .col .box:not(.front) .gate > b { min-width: 19px; height: 19px; font-size: 12px; line-height: 19px; right: -6px; }
-.gate.timer.bubble { border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .95) 0 5%, rgba(255, 255, 255, 0) 15%), radial-gradient(circle, rgba(200, 238, 255, .12) 42%, rgba(140, 210, 250, .6) 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 0 0 1.5px rgba(80, 150, 205, .55); }
-.gate.timer.ice { border-radius: 16%;
-  background: linear-gradient(135deg, rgba(232, 249, 255, .62), rgba(165, 218, 248, .22) 40%, rgba(228, 246, 255, .6) 52%, rgba(150, 208, 242, .3));
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .95), inset -3px -5px 0 rgba(80, 150, 210, .35), 0 0 0 1.5px rgba(80, 150, 210, .65); }
+/* painted (art/traps.png, cut by tools/cut_fx.py: bubble, ice, jelly, blanket). The frog shows through the first three. */
+.gate.timer.bubble, .gate.timer.ice, .gate.timer.jelly, .gate.timer.blanket { background: url(art/traps.png) 0 50% / 400% 100% no-repeat; filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .3)); }
+.gate.timer.bubble { inset: -10% -7% -6% -7%; }
+.gate.timer.ice { inset: -12% -7% -5% -7%; background-position: 33.333% 50%; }
 /* painted: the web and the cage go right over the frog */
 .gate.timer.web, .gate.timer.cage { inset: -12% -6% -2% -6%; background: url(art/extras.png) 0 50% / 600% 100% no-repeat; filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .35)); }
 .gate.timer.cage { inset: -22% -8% -6% -8%; background-position: 20% 50%; }
@@ -371,15 +369,14 @@ header button { flex: 1 1 0; }
 .grade.g6 { --bar: #4a3b63; }
 .grade.g7 { --bar: #2a1f3d; }
 .grade .skull { width: 1.7em; height: 1.7em; vertical-align: -0.45em; }
-.spr.cover.cloche { background: url(art/cloche.svg) center / 100% 100% no-repeat; }
+/* (the dish cover, the top hat and the helmet are a second generated sheet, cut by tools/cut_fx.py) */
+.spr.cover.cloche, .spr.cover.tophat, .spr.cover.helmet { background-image: url(art/covers2.png); }
+.spr.cover.cloche { background-position: 0 0; }
 .spr.cover.cloche + .num { bottom: 31%; } /* its question mark goes on the dome, clear of the eyes peeping out underneath */
-.spr.cover.tophat { background: url(art/tophat.svg) center / 100% 100% no-repeat; }
-.spr.cover.helmet { background: url(art/helmet.svg) center / 100% 100% no-repeat; }
-.gate.timer.jelly { inset: -8% -5% 2% -5%; border-radius: 50% 50% 20% 20% / 64% 64% 20% 20%;
-  background: radial-gradient(ellipse at 30% 22%, rgba(255, 255, 255, .9) 0 6%, rgba(255, 255, 255, 0) 16%), linear-gradient(180deg, rgba(255, 120, 150, .3), rgba(232, 60, 110, .58));
-  box-shadow: inset 0 0 0 2px rgba(255, 225, 232, .9), inset 0 -6px 0 rgba(190, 30, 80, .32), 0 0 0 1.5px rgba(190, 40, 90, .7); }
-.wall.jelly { border-radius: 12px; background: radial-gradient(ellipse at 24% 20%, rgba(255, 255, 255, .85) 0 7%, rgba(255, 255, 255, 0) 18%), linear-gradient(180deg, rgba(255, 130, 160, .8), rgba(226, 58, 110, .86));
-  box-shadow: inset 0 0 0 2px rgba(255, 225, 232, .9), inset 0 -6px 0 rgba(180, 30, 80, .4), 0 0 0 1.5px rgba(190, 40, 90, .75); }
+.spr.cover.tophat { background-position: 50% 0; }
+.spr.cover.helmet { background-position: 100% 0; }
+.gate.timer.jelly { inset: -12% -12% -8% -12%; background-position: 66.667% 50%; }
+.wall.jelly { border-image: url(art/wall-jelly.webp) 20% fill / 10px stretch; }
 .face.big, #chapterCard .face.big { width: 236px; height: 236px; }
 #partyCard .face.big { width: 250px; height: 250px; }
 
@@ -449,12 +446,9 @@ svg.lock .hole { fill: rgba(0, 0, 0, .35); }
 @keyframes popSay { 0%, 22% { opacity: 0; transform: translateX(-50%) scale(.6); } 30%, 72% { opacity: 1; transform: translateX(-50%) scale(1); } 80%, 100% { opacity: 0; transform: translateX(-50%) scale(.8); } }
 
 /* Gecko's chapter: a shy frog hides under a quilt, and so does part of the picture */
-.gate.timer.blanket { inset: 34% -7% -3% -7%; border-radius: 46% 46% 20% 20% / 58% 58% 20% 20%;
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .5) 0 1.5px, transparent 1.5px 9px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, .5) 0 1.5px, transparent 1.5px 9px), linear-gradient(160deg, #b9a8f2, #8fc5ee);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85), inset 0 -5px 0 rgba(84, 70, 160, .3), 0 0 0 1.5px rgba(84, 70, 160, .75); }
+.gate.timer.blanket { inset: 30% -9% -5% -9%; background-position: 100% 50%; }
 .gate.timer.blanket > b { top: -62%; }
-.wall.blanket { border-radius: 12px; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 14px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 14px), linear-gradient(160deg, #b9a8f2, #8fc5ee);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), inset 0 -6px 0 rgba(84, 70, 160, .35), 0 0 0 1.5px rgba(84, 70, 160, .8); }
+.wall.blanket { border-radius: 5px; background: #b9a8f2 url(art/wall-blanket.webp) center / 36px 36px round; box-shadow: 0 0 0 1.5px rgba(84, 70, 160, .85); }
 
 /* levels open one at a time: the ones still shut are faint, with a padlock */
 #levelList button.shut img { filter: grayscale(1) blur(1.5px); opacity: .28; }
