@@ -31,7 +31,9 @@ SHEETS = {
     # The royal three (from the owner's designs of Friggle, Biggle and Tiggle for another game) and the heap of frogs:
     'made-royals-heap': (3, 2, ['friggliarchy-neutral', 'friggliarchy-happy', 'friggliarchy-sad', None, None, None]),
     # the heap made again with every frog separate (in the first, faces ran into one another), in the style of the character stickers
-    'made-heap': (3, 1, ['frogpocalypse-neutral', 'frogpocalypse-happy', 'frogpocalypse-sad']),
+    'made-heap': (3, 1, ['frogpocalypse-neutral', None, None]),
+    # its other two moods, made from that first sticker so the same nine frogs sit in the same places
+    'made-heap-moods': (2, 1, ['frogpocalypse-happy', 'frogpocalypse-sad']),
     # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
     'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
     # his curled-up sticker, made again so that his eyes sit in the bumps on top of his head
