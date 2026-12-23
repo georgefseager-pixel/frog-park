@@ -225,6 +225,12 @@ function loadLevels(ch) {
 }
 const doneIn = (ch) => (store.debug.beaten ? LEVEL_COUNT[ch.id] || 0 : Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length);
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
+// The sticker with everybody in it is wide, with empty bands above and below it in its square file:
+// where a frog's picture is shown large, it gets a wide frame that trims them (style.css, .face.banner).
+function wideFace(img, ch) {
+  img.classList.toggle('banner', !!ch.banner);
+  if (ch.banner) img.style.setProperty('--banner', ch.banner); else img.style.removeProperty('--banner');
+}
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
 
@@ -928,6 +934,7 @@ function showEnd() {
   $('endXpNote').textContent = `${PLAYER} the ${now.rank.name}`;
   $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
+  wideFace($('endFace'), chapter);
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
   $('endText').textContent = won
@@ -939,13 +946,13 @@ function showEnd() {
   $('endCard').hidden = false;
 }
 
-// How hard a chapter is: one to five stars, then a single skull, and for the hardest of all two skulls.
+// How hard a chapter is: one to five stars, then a single skull, two skulls, and for the hardest of all three.
 const SKULL = '<svg class="skull" viewBox="0 0 24 24" aria-hidden="true"><path class="bone" d="M12 2.200C6.600 2.200 2.800 5.900 2.800 10.700c0 2.700 1.200 4.700 3 6v3.100c0 1.100.9 2 2 2h8.400c1.100 0 2-.9 2-2v-3.100c1.800-1.300 3-3.300 3-6 0-4.800-3.800-8.500-9.200-8.500z"/><circle cx="8.300" cy="11.200" r="2.500"/><circle cx="15.700" cy="11.200" r="2.500"/><path d="M12 13.800l-1.300 2.400h2.600z"/><path class="teeth" d="M9.700 18.300v3.300M12 18.300v3.300M14.300 18.300v3.300"/></svg>';
-const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars > 6 ? 'two skulls, the hardest of all' : 'one skull, harder than five stars'}">${SKULL.repeat(ch.stars - 5)}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
+const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars > 7 ? 'three skulls: impossible' : ch.stars > 6 ? 'two skulls, harder than one' : 'one skull, harder than five stars'}">${SKULL.repeat(ch.stars - 5)}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
 
 // A chapter is finished when every one of its levels has its tick.
 const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
-const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless', 'Nightmare']; // what one to five stars are called, then one skull and two
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless', 'Nightmare', 'Impossible']; // what one to five stars are called, then one skull, two and three
 
 // The main menu: a card for each frog under a bar for its difficulty, from the
 // gentlest to the hardest. Finished chapters move to their own section at the bottom.
@@ -963,7 +970,8 @@ function showMenu() {
     const fresh = !shut && !fin && isNew(ch);
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
     b.style.setProperty('--tint', ch.tint);
-    if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
+    if (ch.banner && !fin) { b.classList.add('banner'); b.style.setProperty('--banner', ch.banner); } // everybody in one sticker: right across the menu, until it is finished
+    else if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
     if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
@@ -1065,6 +1073,7 @@ function showParty(ch, made, tour) {
   $('partyFace').src = face(ch, 'happy');
   $('partyFace').classList.toggle('small', !!ch.small);
   $('partyFace').classList.toggle('big', !!ch.big);
+  wideFace($('partyFace'), ch);
   $('partyName').textContent = ch.name;
   $('partyTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('partySay').textContent = pick(ch.done);
@@ -1171,6 +1180,7 @@ function showChapter(ch) {
   $('chFace').src = face(ch, 'neutral');
   $('chFace').classList.toggle('small', !!ch.small);
   $('chFace').classList.toggle('big', !!ch.big);
+  wideFace($('chFace'), ch);
   $('chName').textContent = ch.name;
   $('chTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('chSay').textContent = pick(ch.hello);
@@ -1337,7 +1347,7 @@ function stickerList() {
   RANKS.forEach((r, i) => { if (i <= at) mine.push({ id: 'r:' + r.id, src: rankPic(r), name: `${PLAYER} the ${r.name}` }); });
   if (at < RANKS.length - 1) shut.push({ locked: true, how: `Reach the next rank for a new ${PLAYER} sticker.` });
   for (const ch of CHAPTERS) {
-    if (fullyDone(ch)) for (const mood of ch.moods) mine.push({ id: `${ch.id}:${mood}`, src: face(ch, mood), name: ch.name });
+    if (fullyDone(ch)) for (const mood of ch.moods) mine.push({ id: `${ch.id}:${mood}`, src: face(ch, mood), name: ch.name, size: ch.banner ? 2 : 1 }); // (everybody in one sticker goes down twice the size)
     else if (LEVEL_COUNT[ch.id]) shut.push({ locked: true, src: face(ch, 'neutral'), how: `Finish all ${LEVELS_PER_CHAPTER} levels of ${ch.name} to earn its stickers.` });
   }
   return [...mine, ...shut];
@@ -1413,7 +1423,7 @@ function popUp() {
     title.classList.add('wiggle');
     title.addEventListener('animationend', () => title.classList.remove('wiggle'), { once: true });
   }
-  const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !cast.querySelector(`[data-who="${c.id}"]`));
+  const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !c.banner && !cast.querySelector(`[data-who="${c.id}"]`)); // (the whole gang at once is too wide to pop up)
   if (document.hidden || !free.length || !waiting.length) return;
   const spot = pick(free), ch = pick(waiting), d = document.createElement('div'), img = new Image();
   d.className = `pop ${spot.from}` + (ch.small ? ' small' : ch.big ? ' big' : '');

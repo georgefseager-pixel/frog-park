@@ -72,13 +72,18 @@ const HOW_MANY = {
   rainbow: (u) => (u > 0.5 ? 2 : 1),
 };
 const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 2, rainbow: 2 };
+// The three-skull chapter may carry more of everything.
+const CAP_MOST = { links: 5, mystery: 8, timer: 5, lock: 4, nap: 4, closed: 2, wall: 2, rainbow: 2 };
 
 // The first seventeen chapters are the rungs of the ladder, Friggle at 0 and
 // Fraggle at 16, by their place on the menu. A chapter added since says where
 // it stands itself (`rung` in chapters.js), so that adding one never changes
 // the levels of the others: Gecko on 17, the skull chapter on 18, Frog Bros
 // on 2.5 (between Tiggle and Froggle) and Frighead on 5.5 (Princess and Pip).
-// The two-skull chapters stand on 21, three rungs above the skull chapters.
+// The two-skull chapters stand on 21, three rungs above the skull chapters,
+// and the three-skull chapter on 25: it also asks far less of the planner
+// (see `plan` below), brings its twists in two to a level, and may use every
+// kind of them in one level.
 // The group chapters close their grade: Girlbosses and The OGs on 9.5 (Pep and
 // Chriggle), Coffeeshop and Little Ones on 13.5 (Fig and Glitter), Myth & Magic
 // and Learn to Chill on 17 with Gecko.
@@ -91,19 +96,19 @@ export function specFor(chapter, ci, k, size) {
     d, slots: d < 0.15 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: d < 0.6 ? 0.62 + 0.05 * d : 0.5 + 0.25 * d,
     // The player is at home in this kind of game, so even the first chapter
     // has to be thought about: no simple way of playing wins it reliably.
-    target: d < 0.6 ? 0.6 - 0.8 * d : Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(0.15, 1 - 1.6 * (d - 0.6)),
+    target: d < 0.6 ? 0.6 - 0.8 * d : Math.max(0, 0.75 - 1.05 * d), plan: d <= 0.6 ? 1 : Math.max(chapter.stars >= 8 ? 0.04 : 0.15, 1 - 1.6 * (d - 0.6)),
     hi: round5(50 + ((size - 24) / 16) * 40),
     links: 0, mystery: 0, timer: 0, lock: 0, nap: 0, closed: 0, wall: 0, rainbow: 0,
   };
   // The gentler chapters bring their extras in slowly: level 4, 7, 10... The
   // four and five star chapters cannot wait that long, and mix more at once.
-  const [first, step, most] = chapter.stars >= 7 ? [1, 1, 5] : chapter.stars === 6 ? [1, 1, 4] : chapter.stars === 5 ? [1, 2, 4] : chapter.stars === 4 ? [2, 2, 3] : [3, 3, 3];
+  const [first, step, most] = chapter.stars >= 8 ? [1, 0.5, 6] : chapter.stars === 7 ? [1, 1, 5] : chapter.stars === 6 ? [1, 1, 4] : chapter.stars === 5 ? [1, 2, 4] : chapter.stars === 4 ? [2, 2, 3] : [3, 3, 3];
   const live = [];
   chapter.extras.forEach((x, p) => {
     const intro = first + step * p;
     if (k < intro) return;
     const u = (k - intro) / (LEVELS_PER_CHAPTER - 1 - intro);
-    live.push({ x, n: Math.min(CAP[x], HOW_MANY[x](u, d)), fresh: k - intro < 2 });
+    live.push({ x, n: Math.min((chapter.stars >= 8 ? CAP_MOST : CAP)[x], HOW_MANY[x](u, d)), fresh: k - intro < 2 });
   });
   // Links and mystery frogs go with anything. Of the rest a level has three
   // kinds at most (four in the hardest chapters), so that it stays readable:

@@ -9,6 +9,11 @@
 //           much bigger its card on the menu draws it, so the frogs in it are not
 //           smaller than a frog on his own. About 280 / the sticker's height in its
 //           288 square, and never more than 1.2 (the card's edges).
+//   banner  for the one sticker with everybody in it, which is very wide: its card on the menu
+//           runs right across both columns until the chapter is finished (in the Completed
+//           section it is a card like any other), and its picture is wide on the chapter's own
+//           page and on the end cards. The number is the sticker's width over its height in
+//           its square file, so that the empty bands above and below it can be trimmed.
 //   tall    for a sticker far too tall for its card (the impostor's neck): how much
 //           bigger the card draws it, standing on the card's floor, so that the
 //           head pokes out of the top of the card.
@@ -19,7 +24,7 @@
 //   stars   how hard the chapter is, 1 to 5, shown under it on the menu. The
 //           chapters are listed from the gentlest to the hardest. 6 is harder
 //           than five stars, and is shown as a single skull. 7 is harder again:
-//           two skulls.
+//           two skulls. 8 is the hardest there is: three skulls, "Impossible".
 //   extras  the twists this chapter's levels have, in the order they come in
 //           (the first at level 4, the next at level 7, and so on):
 //           links, mystery, timer, lock, nap, closed, wall, rainbow.
@@ -518,5 +523,48 @@ export const CHAPTERS = [
     tight: ['(Friggly thinks the bush is getting crowded.)', '(Friggly is a little bit worried.)', '(Friggly clutches its apple tight.)'],
     cheer: ['(Friggly claps.)', '(Friggly is impressed.)', '(Friggly goes crunch.)', '(Friggly wiggles happily.)'],
     done: ['(Every Friggly on Scrumbly Island comes out of the bushes. Each one has brought you an apple. Friggly is very, very happy.)'],
+  },
+  {
+    // The whole cast at once: all nineteen frogs (and Bobo) in one sticker. The only three-skull chapter.
+    // Every line is several of them talking over one another, each in their own voice.
+    id: 'gang', banner: 1.66, wide: 1.2, call: 'the gang', name: 'The Frigging Gang', theme: 'Everybody, all at once', tint: '#e0567a', rung: 25,
+    stars: 8, extras: ['mystery', 'links', 'timer', 'lock', 'nap', 'wall', 'closed', 'rainbow'], skin: { mystery: 'disguise', timer: 'web', wall: 'blanket' },
+    look: { bg: 'linear-gradient(170deg, #ffc857, #ff7a9c 55%, #7b5cd6)', accent: '#4a3b63', accentInk: '#fff', motifs: ['froggy', 'heart'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: [
+      'Good day! The whole gang is here. · HEHEHE! · Ribbit. · I love Christmas!',
+      'Places, darlings, places! · Duuude, full house. · Everybody here! Tiggle counted!',
+      'Do come in. Mind the giant. · Ho ho ho! · oh... um... hello. · Mwahaha!',
+      "Ey up, love, we're all in. · How do you do? · You may serve ALL of us.",
+      'Hello, dear! · Hi, I brought sparkles. · Uuuurgh... helloooo. · (does a little hello dance)',
+    ],
+    win: [
+      'Three cheers! Splendidly done. · HEHEHE! · Ribbit! · I love Christmas!',
+      'Ho ho ho! Group hug! · eep! (but a happy eep) · Careful, he is very squishy.',
+      "Duuude. LEGEND. · That's proper champion, that! · I say! Capital!",
+      'Mwahaha! I mean... hooray. · Just like big brother! · Mermiggle Mermaggle!',
+      'Finally. I suppose that will do. · Sparkles for everyone! · Sweet! · (does a very happy dance)',
+      'Best present ever! · Braaains! Er, well done! · Oh, wonderful, dear.',
+    ],
+    lose: [
+      'Chin up, everybody. Once more. · hehehe... · Ribbit...',
+      'Curses! Foiled again! · Ugh! This is YOUR fault. · Never mind, dear.',
+      'Bummer, bro. Total wipeout. · Aw, crumbs. · eep! (curls up into a ball)',
+      'Good heavens. Most irregular. · Uuuurgh... no rooom... · Tiggle sad. Everybody sad.',
+      "Eee, that's gone a bit wrong, love. · Like Christmas with no presents... · (does a slow, sad little dance)",
+    ],
+    start: [
+      'All together now! · HEHEHE! · Ribbit.',
+      'Everybody ready? · Tiggle ready! · Mwahaha!',
+      'Tuck in, my friends! · Dude, me first. · After you, I insist.',
+      'One at a time, please. · I love Christmas! · La la laaa!',
+    ],
+    tight: [
+      'I say, it is getting crowded. · HEHEHE?! · eep! so many frogs...',
+      'Excuse me? Where is MY lily pad? · Ho ho... oh. · Uh oh. Uh oh.',
+      'Steady, everybody. Steady! · Drat! · Paaads... nearly gooone...',
+    ],
+    cheer: ['Bravo! · HEHEHE!', 'Ho ho! · Ribbit!', 'Rad! · Champion!', 'Sparkly! · Mwaha!', 'Lovely! · Yum yum!', 'I love Christmas! · Naturally.'],
+    done: ['You fed every last one of us. All nineteen, and the dumpling. Nobody has ever done that. Friggle says thank you, most sincerely. · HEHEHE! · Ribbit ribbit! · I love Christmas! · Duuude. · Mwahaha... fine. Thank you. · (a very tight group hug)'],
   },
 ];

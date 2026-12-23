@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, 'art-src', 'chars'), os.path.join(HERE, '..', 'art', 'who')
 SIZE = 288  # square, the frog centred in it
+# The whole gang in one sticker is drawn across both columns of the menu, so it is kept much larger.
+BIGGER = {'made-gang-calm': 864, 'made-gang-happy': 864, 'made-gang-sad': 864}
 
 # sheet -> (columns, rows, [name-mood for each cell, left to right, top to bottom; None = not used])
 SHEETS = {
@@ -62,6 +64,11 @@ SHEETS = {
     'made-props-wear': (4, 3, ['partyhat', 'tophat', 'crown', 'santahat', 'wizardhat', 'sunhat', 'cowboyhat', 'garland', 'sunglasses', 'bowtie', 'hairbow', 'scarf'], '..', 'prop'),
     'made-props-more': (4, 3, ['moustache', 'wings', 'wand', 'heartglasses', 'table', 'bed', 'throne', 'bench', 'icecream', 'apple', 'coffee', 'tree'], '..', 'prop'),
     'made-props-things': (4, 3, ['armchair', 'teaset', 'cake', 'balloons', 'present', 'plant', 'beachball', 'surfboard', 'duck', 'pumpkin', 'snowman', 'chest'], '..', 'prop'),
+    # The Frigging Gang: all nineteen frogs (and Bobo) in one sticker. The calm one was made from the nineteen single
+    # stickers pasted up in rows; the other two from the calm one, so that everybody keeps their place.
+    'made-gang-calm': (1, 1, ['gang-neutral']),
+    'made-gang-happy': (1, 1, ['gang-happy']),
+    'made-gang-sad': (1, 1, ['gang-sad']),
     'made-fraggle-tiggle': (4, 2, ['fraggle-neutral', 'fraggle-happy', 'fraggle-sad', None, 'tiggle-neutral', 'tiggle-happy', 'tiggle-sad', 'zombiggle-sad']),
 }
 
@@ -117,11 +124,12 @@ def cut(sheet):
         box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
         rgba = np.asarray(im).copy(); rgba[..., 3] = np.where(mask, 255, 0)
         s = Image.fromarray(rgba).crop(box)
-        k = (SIZE - 8) / max(s.size)
+        size = BIGGER.get(sheet, SIZE)
+        k = (size - 8) / max(s.size)
         s = s.resize((max(1, round(s.width * k)), max(1, round(s.height * k))), Image.LANCZOS)
-        tile = Image.new('RGBA', (SIZE, SIZE))
-        tile.alpha_composite(s, ((SIZE - s.width) // 2, (SIZE - s.height) // 2))
-        tile.save(os.path.join(out, name + '.webp'), quality=90, method=6)
+        tile = Image.new('RGBA', (size, size))
+        tile.alpha_composite(s, ((size - s.width) // 2, (size - s.height) // 2))
+        tile.save(os.path.join(out, name + '.webp'), quality=90 if size == SIZE else 84, method=6)
         print(' ', name, s.size, len(keep), 'pieces')
 
 if __name__ == '__main__':
