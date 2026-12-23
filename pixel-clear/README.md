@@ -68,7 +68,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   top right corner brings it back. The words are his: leave them exactly as they are.
 - The update pop-up (`#news`, `showNews` in `ui.js`, told what to show by `NEWS` in `chapters.js`): a game already under
   way is told once, over the title screen, which chapters an update has added. To announce the next ones, give `NEWS`
-  a new `id` and their names. A game that starts fresh never sees it, and it waits behind the letter.
+  a new `id` and their ids (one, two or three of them). A game that starts fresh never sees it, and it waits behind the letter.
 - `js/book.js`: the sticker book, opened from the button beside the profile on the menu. Nine painted pages to flick
   through (swipe, the arrows or the dots), and a tray of stickers along the bottom with two tabs. Frogs: every form
   of Rosie up to her rank, and all the pictures of each frog that has been fed all 30 levels; the rest wait in the

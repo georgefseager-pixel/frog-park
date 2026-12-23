@@ -54,7 +54,7 @@ export const FINALE = [
 ];
 
 // What the last update added. A game already under way is told once, when it next starts (see showNews in ui.js).
-// For the next update: a new id, and two chapters that are new.
+// For the next update: a new id, and the one, two or three chapters that are new.
 export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: ['froghat', 'retro'] };
 
 export const CHAPTERS = [
