@@ -38,6 +38,13 @@
 
 export const LEVELS_PER_CHAPTER = 30;
 
+// Said by the whole pond on the send-off for finishing every chapter. {name} is the player.
+export const FINALE = [
+  'Three cheers for {name}! Hip hip... · HEHEHE! · Ribbit! · I love Christmas!',
+  'On behalf of every frog in the pond: thank you, {name}. That was splendid. · HEHEHE! · Ribbit ribbit!',
+  'Every tummy in the pond is full. {name}, you are a marvel! · HEHEHE! · Duuude. Legend.',
+];
+
 export const CHAPTERS = [
   {
     id: 'friggle', call: 'Friggle', name: 'Friggle Fraggle', theme: 'Tea time', tint: '#4f79c9',

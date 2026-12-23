@@ -331,6 +331,9 @@ header button { flex: 1 1 0; }
 #partyPics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 0 12px; }
 #partyPics img { display: block; width: 100%; aspect-ratio: 1; border-radius: 9px; image-rendering: pixelated; box-shadow: 0 2px 0 rgba(74, 59, 99, .22), 0 0 0 2px rgba(74, 59, 99, .12);
   animation: pop .3s backwards; }
+/* the send-off for the whole game: the pictures are the frogs themselves */
+#partyCard.finale #partyPics { grid-template-columns: repeat(4, 1fr); gap: 6px 4px; }
+#partyCard.finale #partyPics img { border-radius: 0; image-rendering: auto; box-shadow: none; filter: drop-shadow(0 2px 0 rgba(74, 59, 99, .2)); }
 #partyNote { margin: 0 0 14px; font-size: 15px; line-height: 1.35; color: #7a6a96; }
 #partyNote b { color: var(--ink); }
 #partyNote .stars { white-space: nowrap; }

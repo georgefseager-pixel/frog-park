@@ -164,7 +164,7 @@ export const pictures = [
     s.checker(33, 35, 3, 'S', 'W');
     // bunting along the top
     s.band(0, 0, 'K');
-    for (let i = 0; i < 7; i++) s.rect(1 + i * 5, 1, 3 + i * 5, 1, i % 2 ? 'W' : 'R').px(i % 2 ? 'W' : 'R', [2 + i * 5, 2]);
+    for (let i = 0; i < 7; i++) s.rect(1 + i * 5, 1, 3 + i * 5, 2, i % 2 ? 'W' : 'R').px(i % 2 ? 'W' : 'R', [2 + i * 5, 3]);
     const box = part().rrect(3, 5, 32, 29, 3, 'W').rect(2, 28, 33, 32, 'N').outline();
     box.edge('W', 'S', 'tlr', { against: 'K' }).rect(4, 15, 31, 15, 'K').rect(4, 16, 31, 16, 'S').rect(3, 27, 32, 27, 'K');
     box.rect(2, 28, 33, 28, 'A').rect(2, 32, 33, 32, 'K').rect(5, 30, 13, 30, 'A').rect(15, 30, 20, 30, 'A').rect(22, 30, 30, 30, 'A').px('K', [4, 33], [5, 33], [30, 33], [31, 33]);
@@ -182,27 +182,26 @@ export const pictures = [
 
   ['sofa corner', () => {
     const s = scene(S, S, 'N');
-    glow(s, 29, 10, 11, 'N', 'O');
-    s.band(28, 35, 'A').band(27, 27, 'K');
-    s.px('N', [1, 31], [2, 31], [3, 31], [26, 34], [27, 34], [28, 34], [33, 30], [34, 30]);
-    s.ell(12, 33, 11.5, 2.4, 'R').rect(4, 33, 20, 33, 'W').px('W', [2, 33], [22, 33]);
+    glow(s, 29, 9, 11, 'N', 'O');
+    s.band(26, 35, 'A').band(25, 25, 'K');
+    s.px('N', [1, 28], [2, 28], [3, 28], [31, 34], [32, 34], [33, 34], [24, 28], [25, 28]);
+    s.ell(12, 32.5, 11.5, 2.6, 'R').rect(5, 33, 19, 33, 'W').px('W', [3, 32], [21, 32]);
     // a little picture of a wave
-    const pic = part().rect(6, 2, 13, 7, 'C').outline('A').outline();
-    pic.rect(6, 6, 13, 7, 'B').px('B', [8, 5], [9, 5], [10, 5], [9, 4]).px('W', [8, 4], [10, 4], [11, 5], [7, 6]).px('Y', [12, 3], [12, 2], [13, 2], [13, 3]);
-    const sofa = part().rrect(3, 10, 23, 24, 3, 'C').rrect(1, 15, 6, 25, 2, 'C').rrect(20, 15, 25, 25, 2, 'C').rect(4, 20, 22, 25, 'C').outline();
-    sofa.rect(6, 17, 6, 25, 'K').rect(20, 17, 20, 25, 'K').rect(7, 19, 19, 19, 'K').rect(13, 11, 13, 18, 'B').rect(13, 20, 13, 23, 'B').rect(7, 24, 19, 24, 'B').rect(7, 25, 19, 25, 'B');
-    sofa.rect(1, 25, 5, 25, 'B').rect(21, 25, 25, 25, 'B').rect(25, 17, 25, 24, 'B').rect(5, 18, 5, 24, 'B').rect(22, 11, 22, 14, 'B').rect(12, 12, 12, 18, 'B');
-    sofa.px('W', [5, 11], [6, 11], [7, 11], [4, 12], [2, 16], [3, 16], [21, 16], [22, 16], [15, 11], [16, 11], [8, 20], [9, 20], [15, 20], [16, 20]);
-    sofa.rect(3, 26, 4, 27, 'K').rect(22, 26, 23, 27, 'K');
-    const pillows = part().circ(9.5, 16, 2.8, 'Y').rrect(15, 13, 19, 18, 1, 'R').outline();
-    pillows.stripes('W', 3, 1, { only: 'R' }).px('O', [11, 17], [10, 18], [11, 16], [9, 18]).px('W', [8, 14]);
-    const lamp = part().poly([[26, 5], [32, 5], [34, 12], [24, 12]], 'Y').outline();
-    lamp.rect(25, 11, 33, 12, 'W').rect(26, 10, 32, 10, 'W').edge('Y', 'O', 'r', { against: 'K' }).rect(29, 14, 29, 30, 'K').ell(29, 31, 3.2, 1.1, 'K').px('S', [27, 31], [28, 31]);
-    const table = part().ell(12, 29, 8, 1.8, 'N').outline();
-    table.px('A', [7, 28], [8, 28], [9, 28], [10, 28]).rect(6, 31, 6, 33, 'K').rect(18, 31, 18, 33, 'K');
-    const cup = part().rect(10, 24, 13, 26, 'W').px('W', [14, 24], [14, 25]).rect(8, 27, 15, 27, 'W').outline().rect(10, 25, 13, 25, 'R');
-    s.draw(pic).draw(lamp).draw(sofa).draw(pillows).draw(table).draw(cup);
-    return s.px('W', [11, 21], [12, 20], [12, 22]);
+    const pic = part().rect(7, 2, 14, 6, 'C').outline('A').outline();
+    pic.rect(7, 5, 14, 6, 'B').px('B', [9, 4], [10, 4], [11, 4], [10, 3]).px('W', [9, 3], [11, 3], [12, 4], [8, 5]).px('Y', [13, 2], [14, 2], [13, 3], [14, 3]);
+    const sofa = part().rrect(4, 10, 22, 20, 3, 'C').rrect(1, 14, 6, 23, 2, 'C').rrect(20, 14, 25, 23, 2, 'C').rect(5, 18, 21, 23, 'C').outline();
+    sofa.rect(7, 16, 7, 23, 'K').rect(19, 16, 19, 23, 'K').rect(8, 18, 18, 18, 'K').rect(13, 11, 13, 17, 'B').rect(13, 19, 13, 21, 'B').rect(8, 22, 18, 23, 'B');
+    sofa.rect(1, 23, 6, 23, 'B').rect(20, 23, 25, 23, 'B').rect(25, 16, 25, 22, 'B').rect(6, 17, 6, 22, 'B').rect(22, 11, 22, 13, 'B');
+    sofa.px('W', [6, 11], [7, 11], [5, 12], [2, 15], [3, 15], [21, 15], [22, 15], [15, 11], [16, 11], [9, 19], [10, 19], [15, 19], [16, 19]);
+    sofa.rect(3, 24, 4, 25, 'K').rect(22, 24, 23, 25, 'K');
+    const pillows = part().circ(10, 15, 2.4, 'Y').rrect(15, 13, 18, 17, 1, 'R').outline();
+    pillows.rect(16, 13, 16, 17, 'W').rect(18, 13, 18, 17, 'W').px('O', [11, 16], [10, 17], [11, 15], [9, 17]).px('W', [9, 14]);
+    const lamp = part().poly([[26, 4], [32, 4], [34, 11], [24, 11]], 'Y').outline();
+    lamp.rect(25, 10, 33, 11, 'W').rect(26, 9, 32, 9, 'W').edge('Y', 'O', 'r', { against: 'K' }).rect(29, 13, 29, 30, 'K').ell(29, 31, 3.2, 1.1, 'K').px('W', [27, 31], [28, 31]);
+    const table = part().ell(12, 30, 7, 1.6, 'N').outline();
+    table.px('A', [8, 29], [9, 29], [10, 29], [11, 29]).rect(7, 32, 7, 34, 'K').rect(17, 32, 17, 34, 'K');
+    const cup = part().rect(11, 25, 14, 27, 'W').px('W', [15, 25], [15, 26]).outline().rect(11, 26, 14, 26, 'R');
+    return s.draw(pic).draw(lamp).draw(sofa).draw(pillows).draw(table).draw(cup);
   }],
 
   ['bookshelf', () => {
@@ -220,19 +219,19 @@ export const pictures = [
     book(11, 3, 12, 'Y', 'R', 'O');
     book(15, 2, 10, 'W', 'R');
     book(18, 3, 11, 'G', 'Y');
-    const lean = part().poly([[22, 5], [24, 5], [27, 15], [25, 15]], 'O').outline();
-    lean.px('W', [23, 7], [24, 7], [23, 8], [25, 13], [26, 13]);
-    const plant = part().rect(29, 12, 31, 15, 'W').rect(28, 11, 32, 11, 'W').circ(30, 7.5, 2.6, 'G').px('G', [27, 9], [33, 8], [28, 5], [32, 5]).outline();
-    plant.rect(29, 13, 31, 13, 'R').rect(29, 15, 31, 15, 'R').px('Y', [29, 6], [30, 5]).px('K', [31, 8], [30, 9], [29, 8]);
+    const lean = part().poly([[22, 5], [23, 5], [25, 15], [24, 15]], 'O').outline();
+    lean.px('W', [22, 7], [23, 7], [24, 13], [25, 13]);
+    const plant = part().rect(27, 13, 32, 15, 'C').rect(28, 10, 32, 11, 'R').rect(29, 6, 31, 8, 'W').px('W', [32, 7]).outline();
+    plant.rect(27, 12, 32, 12, 'K').rect(32, 13, 32, 15, 'W').rect(32, 10, 32, 11, 'W').rect(29, 7, 31, 7, 'R').px('Y', [28, 14], [29, 14]);
     s.draw(lean).draw(plant);
     // bottom shelf: three game boxes, a die and a pawn
     const box = (x0, x1, y, c, lo) => s.rect(x0 - 1, y - 1, x1 + 1, y + 3, 'K').rect(x0, y, x1, y + 2, c).rect(x0, y + 2, x1, y + 2, lo).rect(x1, y, x1, y + 2, lo);
     box(4, 19, 29, 'R', 'U');
     box(5, 18, 25, 'W', 'A');
-    box(4, 17, 21, 'C', 'W');
-    s.rect(8, 29, 14, 30, 'W').px('Y', [9, 29], [9, 30], [10, 29], [10, 30]).px('R', [12, 29], [13, 30]);
-    s.px('R', [7, 25], [8, 25], [7, 26], [8, 26]).px('C', [10, 25], [11, 25], [10, 26], [11, 26]).px('Y', [13, 25], [14, 25], [13, 26], [14, 26]).px('G', [16, 25], [16, 26]);
-    s.rect(7, 21, 13, 22, 'Y').px('R', [8, 21], [8, 22], [10, 21], [12, 22]);
+    box(4, 16, 21, 'G', 'G');
+    s.px('W', [6, 29], [6, 30], [9, 29], [9, 30], [12, 29], [12, 30], [15, 29], [15, 30]).px('Y', [7, 29], [7, 30], [13, 29], [13, 30]);
+    for (let x = 6; x <= 16; x++) s.px('K', [x, x % 4 < 2 ? 25 : 26]);
+    s.px('Y', [6, 21], [7, 22], [8, 21], [9, 22], [10, 21], [11, 22], [12, 21], [13, 22], [14, 21]);
     const die = part().rect(22, 27, 26, 31, 'W').outline();
     die.rect(26, 27, 26, 31, 'A').rect(22, 31, 26, 31, 'A').px('K', [23, 28], [24, 29], [25, 30]);
     const pawn = part().rows(28, 22, ['.RRR.', '.RRR.', '.RRR.', '..R..', '.RRR.', '.RRR.', '.RRR.', 'RRRRR', 'RRRRR', 'RRRRR']).outline();
@@ -249,7 +248,7 @@ export const pictures = [
     const snap = part().rect(5, 6, 12, 15, 'W').outline();
     snap.rect(6, 7, 11, 12, 'C').rect(6, 11, 11, 12, 'G').px('G', [7, 10], [8, 10], [8, 9], [9, 10]).px('Y', [10, 8], [11, 8], [10, 7], [11, 7]).px('R', [8, 5], [9, 5], [8, 6], [9, 6]);
     const note = part().rect(15, 6, 20, 12, 'Y').outline();
-    note.rect(16, 8, 19, 8, 'N').rect(16, 10, 18, 10, 'N').px('O', [20, 12], [19, 12], [20, 11]).px('B', [17, 5], [18, 5], [17, 6], [18, 6]);
+    note.rect(16, 8, 19, 8, 'N').rect(16, 10, 18, 10, 'N').rect(15, 12, 20, 12, 'O').px('O', [20, 11], [20, 10]).px('B', [17, 5], [18, 5], [17, 6], [18, 6]);
     const card = part().rect(23, 5, 30, 12, 'W').outline();
     card.rows(24, 7, ['RR..RR', 'RRRRRR', 'RRRRRR', '.RRRR.', '..RR..']).px('B', [26, 4], [27, 4], [26, 5], [27, 5]);
     // a drawing of a frog, a striped ticket and a flyer with tear-off strips
@@ -265,16 +264,16 @@ export const pictures = [
 
   ['coffee bike', () => {
     const s = scene(S, S, 'Y');
-    s.cloud(29, 8, 10, 'W').cloud(27, 13, 6, 'W');
+    s.cloud(29, 8, 10, 'W');
     s.band(31, 35, 'G').band(31, 31, 'D').px('D', [2, 33], [3, 34], [14, 34], [15, 33], [21, 34], [33, 34], [34, 33]).px('W', [18, 33], [5, 34], [30, 34]);
     const wheel = (cx, cy, r) => {
-      const l = part().circ(cx, cy, r, 'K').circ(cx, cy, r - 1.4, '.');
-      l.line(cx - r + 1, cy, cx + r - 1, cy, 'S').line(cx, cy - r + 1, cx, cy + r - 1, 'S').rect(Math.floor(cx), Math.floor(cy), Math.ceil(cx), Math.ceil(cy), 'K');
+      const l = part().circ(cx, cy, r, 'K').circ(cx, cy, r - 1.2, 'S').circ(cx, cy, r - 2.2, '.');
+      l.line(cx - r + 2, cy - 0.5, cx + r - 2, cy - 0.5, 'S').line(cx - 0.5, cy - r + 2, cx - 0.5, cy + r - 2, 'S').rect(Math.floor(cx), Math.floor(cy), Math.ceil(cx), Math.ceil(cy), 'K');
       return l;
     };
-    // the bike behind: frame, saddle and handlebars
-    const bike = part().line(19, 22, 28, 27, 'K').line(25, 16, 28, 27, 'K').line(19, 20, 25, 18, 'K').line(21, 12, 20, 21, 'K').rect(19, 11, 23, 11, 'K').px('K', [23, 12], [19, 12]);
-    bike.rect(22, 27, 24, 27, 'K').px('K', [22, 28], [21, 29], [20, 29], [22, 29]);
+    // the bike behind: red frame, saddle and handlebars
+    const frame = part().line(19, 22, 28, 26, 'R').line(25, 17, 24, 24, 'R').outline();
+    const bars = part().line(21, 13, 22, 10, 'K').rect(20, 9, 25, 9, 'K').px('K', [25, 10], [20, 10]);
     const saddle = part().rect(23, 14, 28, 15, 'N').outline().px('A', [24, 14], [25, 14]);
     // the cart: a teal box under a striped canopy
     const box = part().rect(2, 16, 18, 25, 'C').rect(1, 14, 19, 15, 'A').outline();
@@ -290,8 +289,137 @@ export const pictures = [
     canopy.outline().swap('R', 'U', (x, y) => y >= 5).swap('W', 'S', (x, y) => y >= 5);
     // on the counter: a little machine and a stack of cups
     const kit = part().rect(5, 9, 10, 13, 'S').rect(13, 8, 15, 13, 'W').outline();
-    kit.rect(5, 9, 10, 9, 'W').px('K', [7, 12], [8, 12], [7, 13], [8, 13]).px('R', [6, 11], [9, 11]).rect(13, 10, 15, 10, 'R').rect(13, 12, 15, 12, 'S');
-    s.draw(wheel(8.5, 28.5, 4)).draw(bike).draw(wheel(28.5, 27.5, 5)).draw(saddle).draw(posts).draw(box).draw(kit).draw(canopy);
+    kit.rows(5, 9, ['WWWWWW', 'SSSSRS', 'SKKKSS', 'SSKSSS', 'SWWWSS']).rect(13, 10, 15, 10, 'R').rect(13, 12, 15, 12, 'S');
+    s.draw(wheel(8.5, 28.5, 4)).draw(frame).draw(bars).draw(wheel(28.5, 26.5, 5.5)).draw(saddle).draw(posts).draw(box).draw(kit).draw(canopy);
     return s.px('W', [7, 7], [8, 8]);
+  }],
+
+  ['guitar on a stool', () => {
+    const s = scene(S, S, 'V');
+    for (const [x, y] of [[1, 12], [30, 24], [2, 20], [31, 10], [0, 27], [25, 28]]) s.rect(x, y, x + 3, y, 'B');
+    s.band(31, 35, 'N').band(30, 30, 'K').band(31, 31, 'A').px('K', [9, 33], [9, 34], [9, 35], [26, 32], [26, 33], [26, 34], [26, 35]);
+    // a string of lights, each with a soft glow
+    const bulbs = [[2, 3], [8, 4], [14, 3], [20, 3], [33, 2]];
+    for (const [x, y] of bulbs) glow(s, x + 0.5, y + 2, 2.6, 'V', 'B');
+    s.curve([0, 1], [9, 7], [18, 2], 'K').curve([18, 2], [27, 7], [35, 1], 'K');
+    for (const [x, y] of bulbs) s.rect(x, y + 1, x + 1, y + 2, 'Y').px('O', [x, y + 3], [x + 1, y + 3]).px('W', [x, y + 1]);
+    // music drifting off
+    s.rows(26, 12, ['..YY', '..Y.', '..Y.', 'YYY.', 'YYY.']).rows(30, 17, ['.WWW', '.W.W', '.W.W', 'WW.WW', 'WW.WW']).twinkle(23, 20, 'Y').px('W', [23, 20]);
+    const stool = part().rect(7, 22, 18, 23, 'R').rect(6, 24, 19, 24, 'A');
+    capsule(stool, 8, 25, 6, 33, 0.8, 'A');
+    capsule(stool, 17, 25, 19, 33, 0.8, 'A');
+    stool.rect(8, 29, 17, 29, 'A').outline();
+    stool.px('N', [7, 33], [6, 33], [19, 33], [20, 33], [17, 29], [16, 29]).rect(8, 24, 19, 24, 'N').px('W', [8, 22], [9, 22]);
+    const ux = 0.743, uy = -0.669, at = (d) => [12.5 + ux * d, 16 + uy * d];
+    const body = part().circ(12.5, 16, 5.8, 'A').circ(...at(6.2), 4.3, 'A').outline();
+    crescent(body, 'A', 'O', 13.5, 15, 7.6, 7.6, 1.6);
+    body.circ(...at(3.4), 2.4, 'N').circ(...at(3.4), 1.5, 'K');
+    rell(body, ...at(-2.4), 0.9, 2.6, -42, 'N');
+    const neck = part();
+    capsule(neck, ...at(6.5), ...at(17.5), 1.0, 'N');
+    capsule(neck, ...at(17.8), ...at(20.3), 1.6, 'N');
+    neck.outline().line(...at(7), ...at(17), 'W').px('W', [26, 1], [29, 4], [28, 0]).px('S', [29, 3]);
+    return s.draw(stool).draw(body).draw(neck);
+  }],
+
+  ['coffee roaster', () => {
+    const s = scene(S, S, 'C');
+    s.px('W', [2, 3], [3, 3], [2, 4], [30, 6], [31, 6], [30, 7], [27, 13], [28, 13], [1, 18], [1, 19], [33, 2]);
+    s.band(31, 35, 'N').band(30, 30, 'K').px('A', [2, 33], [3, 33], [4, 33], [13, 34], [14, 34], [31, 33], [32, 33]);
+    const pipe = part().rect(19, 0, 21, 10, 'S').outline().rect(19, 0, 19, 10, 'W').rect(19, 5, 21, 5, 'K');
+    const hopper = part().poly([[7, 3], [17, 3], [14, 8], [10, 8]], 'S').rect(6, 1, 18, 2, 'S').outline();
+    hopper.rect(6, 1, 18, 1, 'W').px('W', [8, 4], [9, 5], [10, 6]).px('N', [8, 0], [10, 0], [11, 0], [13, 0], [15, 0], [16, 0]);
+    // the red drum with its brass-ringed window
+    const body = part().rrect(3, 9, 22, 24, 4, 'R').outline();
+    crescent(body, 'R', 'U', 12.5, 16.5, 10.5, 8.5, 1.5);
+    body.circ(12.5, 16.5, 5.4, 'Y').circ(12.5, 16.5, 4.3, 'K').circ(12.5, 16.5, 3.3, 'O').swap('O', 'N', (x, y) => y >= 17).px('K', [11, 18], [13, 19], [14, 17], [10, 17]).px('A', [12, 18], [11, 19]).px('W', [11, 14], [10, 15]);
+    body.px('O', [16, 20], [17, 19], [15, 21], [14, 21]).px('W', [5, 11], [6, 10], [5, 12]).rect(19, 15, 20, 18, 'K').px('Y', [19, 14], [20, 14]).circ(19.5, 11.5, 1.5, 'W').px('K', [19, 11], [20, 12]);
+    const base = part().rect(5, 25, 20, 27, 'K').rect(5, 28, 7, 30, 'K').rect(18, 28, 20, 30, 'K').rect(6, 26, 19, 26, 'S');
+    // the cooling tray, heaped with beans
+    const tray = part().ell(27, 21.5, 6.6, 2.8, 'N').rect(20, 22, 34, 25, 'S').outline();
+    tray.rect(20, 22, 34, 22, 'W').rect(20, 25, 34, 25, 'K').px('K', [23, 20], [26, 19], [29, 20], [31, 21], [25, 21], [28, 21]).px('A', [24, 20], [27, 19], [30, 20], [22, 21], [27, 21]);
+    tray.rect(26, 26, 28, 29, 'K').rect(23, 30, 31, 30, 'K').px('S', [27, 26], [27, 27], [27, 28]);
+    return s.draw(pipe).draw(hopper).draw(base).draw(body).draw(tray);
+  }],
+
+  ['cafe door', () => {
+    const s = scene(S, S, 'W');
+    for (const [x, y] of [[0, 3], [3, 8], [0, 13], [31, 3], [29, 9], [32, 14], [2, 17], [30, 19], [24, 3], [27, 6]]) s.rect(x, y, x + 2, y, 'S');
+    s.band(34, 35, 'S').rect(10, 34, 24, 34, 'N').px('A', [12, 34], [14, 34], [16, 34], [18, 34], [20, 34], [22, 34]);
+    const door = part().rect(8, 10, 26, 33, 'N').outline();
+    door.rect(9, 11, 25, 33, 'K').rect(10, 12, 24, 33, 'R').rect(24, 12, 24, 33, 'U').rect(12, 14, 22, 22, 'K').rect(13, 15, 21, 21, 'Y').rect(17, 15, 17, 21, 'K').rect(13, 18, 21, 18, 'K');
+    door.px('W', [13, 16], [14, 15], [18, 16], [19, 15], [13, 20], [14, 19]).px('O', [16, 21], [15, 21], [16, 20], [21, 21], [20, 21], [21, 20], [16, 17], [21, 17]);
+    door.rect(12, 26, 22, 31, 'U').rect(13, 27, 21, 30, 'R').rect(13, 24, 19, 24, 'Y').px('O', [19, 24]).rect(22, 24, 23, 25, 'Y').px('O', [23, 25]).px('W', [22, 24]);
+    // the brass bell on its bracket
+    const bell = part().px('Y', [17, 2]).rect(16, 3, 18, 4, 'Y').rect(15, 5, 19, 6, 'Y').px('O', [17, 7]).outline();
+    bell.px('O', [19, 5], [19, 6], [18, 6], [18, 4]).px('W', [16, 3], [16, 4]);
+    s.rect(9, 0, 17, 0, 'K').rect(9, 0, 9, 8, 'K').px('K', [10, 1], [11, 2], [12, 3], [8, 4], [10, 4]);
+    s.px('S', [13, 3], [12, 5], [13, 7], [21, 3], [22, 5], [21, 7], [23, 2], [24, 5], [23, 8]);
+    // two little bay trees
+    const tree = part().rect(2, 29, 6, 33, 'O').rect(1, 28, 7, 28, 'O').rect(4, 25, 4, 27, 'N').circ(4, 21.5, 3.3, 'G').outline();
+    tree.px('D', [5, 23], [6, 22], [4, 24], [3, 24], [6, 21], [5, 24]).px('W', [2, 20], [3, 19]).rect(6, 29, 6, 33, 'R').px('R', [7, 28]).rect(2, 31, 5, 31, 'W');
+    tree.mirror(17);
+    return s.draw(door).draw(bell).draw(tree);
+  }],
+
+  ['neon sign', () => {
+    const s = scene(S, S, 'V');
+    s.line(4, 9, 9, 4, 'B').line(4, 12, 6, 10, 'B').line(31, 24, 27, 28, 'B').line(31, 27, 29, 29, 'B');
+    for (let y = 3; y <= 11; y += 2) s.px('S', [6, y], [25, y]);
+    const neon = part();
+    neon.rect(8, 13, 23, 14, 'M').rect(8, 15, 9, 23, 'M').rect(22, 15, 23, 23, 'M').rect(11, 25, 20, 26, 'M').px('M', [9, 24], [10, 24], [10, 25], [21, 24], [22, 24], [21, 25]);
+    neon.rect(25, 16, 27, 17, 'M').rect(27, 18, 28, 21, 'M').rect(25, 22, 27, 23, 'M');
+    neon.rect(6, 29, 25, 30, 'C').px('C', [4, 28], [5, 28], [5, 29], [26, 28], [27, 28], [26, 29]);
+    for (const x of [11, 15, 19]) neon.rect(x, 9, x + 1, 10, 'Y').rect(x + 1, 7, x + 2, 8, 'Y').rect(x, 5, x + 1, 6, 'Y').rect(x + 1, 3, x + 2, 4, 'Y');
+    neon.rows(12, 16, ['.CC.CC.', 'C..C..C', 'C.....C', '.C...C.', '..C.C..', '...C...']);
+    // each tube lights the glass around it
+    const halo = part();
+    for (const [c, g] of [['M', 'U'], ['C', 'B'], ['Y', 'O']]) halo.where((x, y) => neon.get(x, y) === null && halo.get(x, y) === null && [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([dx, dy]) => neon.get(x + dx, y + dy) === c), g);
+    neon.rect(10, 13, 15, 13, 'W').rect(8, 16, 8, 19, 'W').rect(22, 16, 22, 18, 'W').rect(12, 25, 15, 25, 'W').rect(8, 29, 13, 29, 'W').px('W', [25, 16], [26, 16], [27, 18], [11, 9], [12, 7], [15, 9], [16, 7], [19, 9], [20, 7], [11, 5], [15, 5], [19, 5]);
+    s.draw(halo).draw(neon);
+    // the window frame
+    s.rect(0, 0, 35, 1, 'N').rect(0, 0, 1, 35, 'N').rect(34, 0, 35, 35, 'N').rect(0, 33, 35, 35, 'N');
+    s.rect(2, 2, 33, 2, 'K').rect(2, 2, 2, 32, 'K').rect(33, 2, 33, 32, 'K').rect(2, 32, 33, 32, 'K').rect(0, 0, 35, 0, 'A').rect(0, 0, 0, 35, 'A').rect(2, 33, 33, 33, 'A');
+    return s;
+  }],
+
+  ['two frogs behind the counter', () => {
+    const s = scene(S, S, 'C');
+    s.band(7, 7, 'B');
+    // the shelf of cups behind them
+    const shelf = part().rect(0, 5, 35, 5, 'N');
+    for (const x of [2, 9, 16, 23, 30]) shelf.rect(x, 1, x + 2, 3, 'W').px('W', [x + 3, 2]);
+    shelf.outline();
+    for (const x of [2, 9, 16, 23, 30]) shelf.rect(x, 2, x + 2, 2, x % 2 ? 'N' : 'R');
+    // Cino: latte and cream, sleepy-eyed, in his cream jumper
+    const cbody = part().rrect(2, 21, 15, 31, 2, 'W').outline();
+    cbody.px('A', [5, 23], [7, 23], [9, 23], [11, 23], [15, 24], [15, 25], [15, 26], [15, 27], [15, 28]).px('K', [4, 26], [4, 27], [4, 28]);
+    const chead = part().ell(8.5, 16, 7.5, 5.5, 'A').circ(5, 11.2, 2.7, 'A').circ(12, 11.2, 2.7, 'A').outline();
+    chead.swap('A', 'W', (x, y) => y >= 19 || (y === 18 && x % 6 < 3));
+    chead.px('W', [6, 15], [7, 14], [8, 14], [9, 15], [10, 15], [11, 14], [3, 9], [10, 9]);
+    chead.edge('A', 'N', 'br', { against: 'K' });
+    for (const cx of [5, 12]) chead.rect(cx - 1, 10, cx + 1, 10, 'N').rect(cx - 2, 11, cx + 2, 11, 'K').px('W', [cx - 1, 12], [cx + 1, 12]).px('K', [cx, 12]);
+    chead.rect(5, 19, 12, 19, 'K').px('K', [4, 18], [13, 18]).px('M', [2, 16], [3, 16], [14, 16], [15, 16]);
+    // Peppermint: gingerbread with icing squiggles and a peppermint bow tie
+    const pbody = part().rrect(20, 21, 33, 31, 2, 'N').outline();
+    pbody.rect(33, 23, 33, 28, 'U').px('W', [20, 24], [21, 25], [20, 26], [33, 24], [32, 25], [33, 26]);
+    const phead = part().ell(26.5, 16, 7.5, 5.5, 'N').circ(23, 11.2, 2.7, 'N').circ(30, 11.2, 2.7, 'N').outline();
+    crescent(phead, 'N', 'U', 26.5, 15.5, 7.6, 6.6, 1.2);
+    for (const cx of [23, 30]) phead.rect(cx - 1, 10, cx + 1, 12, 'W').rect(cx - 1, 11, cx, 12, 'K');
+    phead.px('W', [22, 15], [23, 14], [24, 15], [25, 14], [26, 15], [27, 14], [28, 15], [29, 14], [30, 15], [31, 14]);
+    phead.rows(24, 17, ['KKKKKK', 'KRMMRK', '.KKKK.']).px('M', [21, 17], [22, 17], [31, 17], [32, 17]);
+    const tie = part().rows(22, 22, ['RWR.RR.RWR', 'RWRWRRWRWR', 'RWR.RR.RWR']).outline();
+    s.draw(shelf).draw(cbody).draw(pbody).draw(chead).draw(phead).draw(tie);
+    // the counter
+    s.band(29, 29, 'K').band(30, 31, 'A').band(32, 35, 'N').band(32, 32, 'U').rect(0, 30, 35, 30, 'W');
+    for (const x of [8, 17, 26]) s.rect(x, 33, x, 35, 'K');
+    // his takeaway cup, and a paw to hold it
+    const cup = part().rows(12, 20, ['.KKKKK.', 'KWWWWWK', 'KKKKKKK', 'KRRRRRK', 'KWWWWWK', 'KRRRRRK', '.KRRRK.', '.KKKKK.']);
+    const paws = part().rect(11, 25, 13, 26, 'A').rect(2, 27, 4, 28, 'A').outline();
+    // and the tray of cookies
+    const tray = part().ell(27, 28, 7.5, 2.4, 'S').px('O', [22, 26], [26, 25], [27, 25], [31, 26]).rect(21, 27, 23, 28, 'O').rect(25, 26, 28, 28, 'O').rect(30, 27, 32, 28, 'O').outline();
+    tray.px('N', [22, 27], [26, 26], [27, 27], [25, 28], [31, 27], [28, 28], [21, 28]).px('W', [23, 30], [24, 30], [25, 30]);
+    s.draw(cup).draw(paws).draw(tray);
+    return s.px('W', [17, 18], [18, 17], [17, 16], [18, 15]);
   }],
 ];

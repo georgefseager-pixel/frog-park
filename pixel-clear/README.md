@@ -9,7 +9,9 @@ The game is split into 28 chapters of 30 levels, one chapter for each of the fam
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, and two skulls for the two hardest of all, `stars: 7`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
-send-off screen (`showParty` in `js/ui.js`) when the last of their levels is finished.
+send-off screen (`showParty` in `js/ui.js`) when the last of their levels is finished. Finishing the last chapter
+of all leads on from its send-off to one for the whole game (`showFinale`): the player at her rank, at the pond,
+with every frog. Its lines are `FINALE` in `js/chapters.js`.
 
 The profile at the top of the menu is the player, as a frog: "Rosie the Tadpole" and so on up. The first win of a
 level gives experience (10 a star, 80 for a skull level); experience is never taken back. Ranks, what each
