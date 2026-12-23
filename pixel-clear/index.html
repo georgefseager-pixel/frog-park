@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
 <div id="app">
@@ -154,11 +154,28 @@
 
   <div id="splash" class="sheet">
     <div id="splashCast" aria-hidden="true"></div>
+    <button id="splashHeart" aria-label="A letter for you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2c-.3 0-.6-.1-.9-.3C6.200 17.300 2 13.700 2 9.300 2 6.300 4.300 4 7.200 4c1.900 0 3.700 1 4.800 2.600C13.100 5 14.900 4 16.800 4 19.700 4 22 6.300 22 9.300c0 4.400-4.200 8-9.100 11.600-.3.200-.6.300-.9.300z"/></svg></button>
     <div class="card">
       <h1 id="logo"><img src="art/logo.png" alt="Froggy Feast" width="640" height="421"></h1>
       <p>Feed the frogs. Clear the pond.</p>
       <div class="row"><button id="splashPlay" class="primary">Play</button></div>
     </div>
+  </div>
+
+  <!-- George's letter to Rosie. His words: do not edit them. -->
+  <div id="letter" class="sheet" hidden>
+    <div class="card" role="dialog" aria-labelledby="letterHi">
+      <span class="letterHeart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2c-.3 0-.6-.1-.9-.3C6.200 17.300 2 13.700 2 9.300 2 6.300 4.300 4 7.200 4c1.900 0 3.700 1 4.800 2.600C13.100 5 14.900 4 16.800 4 19.700 4 22 6.300 22 9.300c0 4.400-4.200 8-9.100 11.600-.3.200-.6.300-.9.300z"/></svg></span>
+      <div id="letterText">
+        <p id="letterHi" class="hi">Merry (early) Christmas my love.</p>
+        <p>You are my world. The love of my life. My fiancée. You mean the world to me. I made you this because I want to make a game that makes you feel safe, a game that lets you get lost in our silly little world we’ve made - our own little love language. If you keep playing it, I’ll keep updating it. And if you want to play something else, I’ll make you something else. I just want you to always know how loved you are. I hope you feel that love, even through this screen. I hope you feel it always.</p>
+        <p class="ily">I love you Rosie.</p>
+        <p class="bye">Forever yours,</p>
+        <p class="from">George</p>
+      </div>
+      <div class="row"><button id="letterOk" class="primary">I Love You</button></div>
+    </div>
+    <div id="letterHearts" aria-hidden="true"></div>
   </div>
 </div>
 <div id="update" role="alert" hidden>
@@ -166,6 +183,6 @@
   <button id="updateGo" class="primary">Update</button>
   <button id="updateLater">Later</button>
 </div>
-<script type="module" src="js/ui.js?v=52"></script>
+<script type="module" src="js/ui.js?v=53"></script>
 </body>
 </html>

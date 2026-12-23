@@ -4,12 +4,12 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=52';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=52';
-import { MOTIFS, INK } from './motifs.js?v=52';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=52';
-import { Music } from './music.js?v=52';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=52';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=53';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=53';
+import { MOTIFS, INK } from './motifs.js?v=53';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=53';
+import { Music } from './music.js?v=53';
+import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=53';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1325,6 +1325,39 @@ $('updateLater').addEventListener('click', () => { $('update').hidden = true; })
 
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
 
+// George's letter to Rosie. It comes up over the title screen on every visit until its button has been pressed;
+// after that it stays away, and the heart in the corner of the title screen brings it back.
+const HEART = $('splashHeart').innerHTML;
+const letterMore = () => { const t = $('letterText'); t.classList.toggle('fades', t.scrollTop + t.clientHeight < t.scrollHeight - 6); };
+function showLetter() {
+  $('letter').classList.remove('sent');
+  $('letterHearts').textContent = '';
+  $('letter').hidden = false;
+  $('letterText').scrollTop = 0;
+  letterMore();
+}
+$('letterText').addEventListener('scroll', letterMore);
+window.addEventListener('resize', letterMore);
+$('splashHeart').addEventListener('click', showLetter);
+$('letterOk').addEventListener('click', () => {
+  if ($('letter').classList.contains('sent')) return;
+  store.loved = true;
+  saveStore();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('letter').hidden = true; return; }
+  // a flutter of hearts from the button, and the letter folds away behind them
+  const from = $('letterOk').getBoundingClientRect(), box = $('letter').getBoundingClientRect();
+  let hearts = '';
+  for (let k = 0; k < 18; k++) {
+    const x = from.left - box.left + from.width * (0.08 + 0.84 * Math.random()), y = from.top - box.top + from.height / 2;
+    hearts += HEART.replace('<svg ', `<svg style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--dx:${((Math.random() - 0.5) * 220).toFixed(0)}px;--dy:${(-180 - Math.random() * 320).toFixed(0)}px;` +
+      `--k:${(0.8 + Math.random() * 1.2).toFixed(2)};--turn:${((Math.random() - 0.5) * 70).toFixed(0)}deg;animation-delay:${(Math.random() * 0.25).toFixed(2)}s" `);
+  }
+  $('letterHearts').innerHTML = hearts;
+  $('letter').classList.add('sent');
+  setTimeout(() => { $('letter').hidden = true; }, 1300);
+});
+if (!store.loved) showLetter();
+
 // Music: low-key, made in code (music.js), and on unless she has switched it off. A browser
 // lets no sound start before the first touch, so every touch offers to start it, and it
 // stops while the page is out of sight.
@@ -1343,7 +1376,7 @@ document.addEventListener('visibilitychange', () => (document.hidden ? music.hus
 // at once, for as long as the title is showing.
 const SPOTS = [
   { from: 'bottom', at: 15 }, { from: 'bottom', at: 39, talks: true }, { from: 'bottom', at: 62, talks: true }, { from: 'bottom', at: 85 },
-  { from: 'left', at: 13 }, { from: 'right', at: 7 },
+  { from: 'left', at: 13 }, { from: 'right', at: 14 }, // (the right one starts below the heart button)
 ];
 function popUp() {
   const cast = $('splashCast');
