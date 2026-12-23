@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=43';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=43';
-import { MOTIFS, INK } from './motifs.js?v=43';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=43';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=43';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=44';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=44';
+import { MOTIFS, INK } from './motifs.js?v=44';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=44';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=44';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -966,6 +966,7 @@ function showMenu() {
     const fresh = !shut && !fin && isNew(ch);
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
     b.style.setProperty('--tint', ch.tint);
+    if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
       (fresh ? '<em class="newStamp">NEW</em>' : '');
@@ -1050,11 +1051,22 @@ function sprite(name) {
   }
   return sprites[name];
 }
-function showParty(ch, made) {
+function showParty(ch, made, tour) {
   hush();
-  const fin = CHAPTERS.filter(fullyDone).length, all = fin === CHAPTERS.length;
   const at = CHAPTERS.indexOf(ch);
-  const next = [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id] && !locked(c));
+  // (Debug's tour shows each send-off as if the chapters were finished in menu order, and last of all the one for finishing everything)
+  const all = tour ? tour.at === CHAPTERS.length : CHAPTERS.every(fullyDone);
+  const fin = all ? CHAPTERS.length : tour ? Math.min(tour.at + 1, CHAPTERS.length - 1) : CHAPTERS.filter(fullyDone).length;
+  const next = all ? null : tour ? CHAPTERS[(at + 1) % CHAPTERS.length]
+    : [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id] && !locked(c));
+  $('partyTour').hidden = !tour;
+  if (tour) {
+    $('tourAt').textContent = `Ending ${tour.at + 1} of ${CHAPTERS.length + 1}`;
+    $('tourPrev').disabled = tour.at === 0;
+    $('tourNext').disabled = tour.at === CHAPTERS.length;
+    $('tourPrev').onclick = () => tourParty(tour.at - 1);
+    $('tourNext').onclick = () => tourParty(tour.at + 1);
+  }
   $('partyCard').style.background = wallpaper(ch);
   $('partyRibbon').textContent = all ? 'Every frog is fed!' : 'Chapter complete!';
   $('partyFace').src = face(ch, 'happy');
@@ -1077,7 +1089,7 @@ function showParty(ch, made) {
   const go = $('partyNext');
   go.hidden = !next;
   if (next) {
-    go.textContent = `Visit ${next.name.split(' ')[0]}`;
+    go.textContent = `Visit ${next.call || next.name}`;
     go.style.background = ch.look.accent; go.style.color = ch.look.accentInk;
     go.onclick = () => showChapter(next);
   }
@@ -1093,6 +1105,15 @@ function showParty(ch, made) {
   for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
   $('partyCard').hidden = false;
   $('partyCard').lastElementChild.scrollTop = 0;
+}
+
+// Debug: every chapter's send-off, one after another in menu order, and then the one for finishing the whole
+// game. Nothing is saved or changed: the screens are only shown.
+let touring = 0;
+async function tourParty(at) {
+  const mine = ++touring, ch = CHAPTERS[Math.min(at, CHAPTERS.length - 1)];
+  const made = await loadLevels(ch);
+  if (mine === touring) showParty(ch, made, { at });
 }
 
 // One frog's chapter, in that frog's own style: how hard it is, what twists it
@@ -1227,6 +1248,8 @@ $('debugForm').addEventListener('submit', (e) => {
 $('debugUnlock').addEventListener('click', () => setDebug({ unlock: true }));
 $('debugBeat').addEventListener('click', () => setDebug({ beaten: true }));
 $('debugUndo').addEventListener('click', () => setDebug({ unlock: false, beaten: false }));
+$('debugEndings').addEventListener('click', () => { $('debugCard').hidden = true; tourParty(0); });
+$('tourStop').addEventListener('click', () => { touring++; showMenu(); });
 for (const id of ['debugCancel', 'debugClose']) $(id).addEventListener('click', () => { $('debugCard').hidden = true; });
 $('ranksOk').addEventListener('click', () => { $('ranksCard').hidden = true; });
 $('rankOk').addEventListener('click', () => { $('rankCard').hidden = true; });

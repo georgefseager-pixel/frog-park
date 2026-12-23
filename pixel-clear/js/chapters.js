@@ -5,6 +5,11 @@
 //   small   drawn smaller on the menu: the littlest frogs
 //   big     drawn bigger on his own page, on the win card and on the title screen: the giant.
 //           His card on the menu is the same size as everybody's.
+//   wide    for a sticker of several frogs side by side, which is wide and short: how
+//           much bigger its card on the menu draws it, so the frogs in it are not
+//           smaller than a frog on his own. About 280 / the sticker's height in its
+//           288 square, and never more than 1.2 (the card's edges).
+//   call    what a frog is called for short ("Visit Pip"). Without it, the whole name.
 //   look    the frog's own menu style: background, button colour and its text colour,
 //           and two pixel motifs from motifs.js that are tiled as wallpaper
 //   moods   which pictures exist (neutral, happy, sad). A missing mood shows neutral.
@@ -35,7 +40,7 @@ export const LEVELS_PER_CHAPTER = 30;
 
 export const CHAPTERS = [
   {
-    id: 'friggle', name: 'Friggle Fraggle', theme: 'Tea time', tint: '#4f79c9',
+    id: 'friggle', call: 'Friggle', name: 'Friggle Fraggle', theme: 'Tea time', tint: '#4f79c9',
     stars: 1, extras: ['links'], skin: {},
     look: { bg: 'linear-gradient(170deg, #6f97e0, #2f4f9e)', accent: '#e5484d', accentInk: '#fff', motifs: ['tie', 'teacup'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -48,7 +53,7 @@ export const CHAPTERS = [
     done: ['Every last crumb! You have been the most wonderful guest. Thank you, truly.'],
   },
   {
-    id: 'biggle', name: 'Biggle Baggle', theme: 'Mischief', tint: '#f48fb8',
+    id: 'biggle', call: 'Biggle', name: 'Biggle Baggle', theme: 'Mischief', tint: '#f48fb8',
     stars: 1, extras: ['mystery', 'links'], skin: {},
     look: { bg: 'linear-gradient(170deg, #dcf7cf, #9fdc8a)', accent: '#ff8fc0', accentInk: '#fff', motifs: ['bow', 'star'] },
     moods: ['neutral', 'sad'],
@@ -61,7 +66,7 @@ export const CHAPTERS = [
     done: ['HEHEHEHEHEHEHEHEHEHE!'],
   },
   {
-    id: 'tiggle', name: 'Tiggle Taggle', theme: 'Bath time', tint: '#9aa3ad', small: true,
+    id: 'tiggle', call: 'Tiggle', name: 'Tiggle Taggle', theme: 'Bath time', tint: '#9aa3ad', small: true,
     stars: 1, extras: ['timer', 'links', 'mystery'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #cdeaf6, #8fc3dd)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['duck', 'bubble'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -74,7 +79,7 @@ export const CHAPTERS = [
     done: ['All done! All of it! Tiggle tell big brother RIGHT NOW!'],
   },
   {
-    id: 'frogbros', name: 'Frog Bros', theme: 'Sports day', tint: '#8fce3a', rung: 2.5,
+    id: 'frogbros', wide: 1.2, name: 'Frog Bros', theme: 'Sports day', tint: '#8fce3a', rung: 2.5,
     stars: 1, extras: ['links', 'timer', 'mystery'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #d9f2c4, #8fd0a0)', accent: '#3f74e0', accentInk: '#fff', motifs: ['ball', 'medal'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -100,7 +105,7 @@ export const CHAPTERS = [
     done: ['RIBBIT RIBBIT RIBBIT! (gives Bobo the biggest kiss)'],
   },
   {
-    id: 'tilly', name: 'Tilly Tealbottom', theme: 'The garden', tint: '#5fc4bd',
+    id: 'tilly', call: 'Tilly', name: 'Tilly Tealbottom', theme: 'The garden', tint: '#5fc4bd',
     stars: 2, extras: ['closed', 'timer', 'links', 'mystery'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #b3ebe4, #4fb9b1)', accent: '#2fa39a', accentInk: '#fff', motifs: ['daisy', 'pearl'] },
     moods: ['neutral', 'sad'],
@@ -139,7 +144,7 @@ export const CHAPTERS = [
     done: ['Every level, and I saw it all through this magic head! Do keep it on your keys. One never knows when I might call. Over and out.'],
   },
   {
-    id: 'pip', name: "Philip 'Pip' Periwinkle", theme: "The gentlefrogs' club", tint: '#a98bd9',
+    id: 'pip', call: 'Pip', name: "Philip 'Pip' Periwinkle", theme: "The gentlefrogs' club", tint: '#a98bd9',
     stars: 3, extras: ['lock', 'links', 'timer', 'mystery'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #d6c4f3, #9274d2)', accent: '#f3c544', accentInk: '#5a3f00', motifs: ['tophat', 'monocle'] },
     moods: ['neutral', 'sad'],
@@ -191,7 +196,7 @@ export const CHAPTERS = [
     done: ['You finished the whole bakery! You are the best friend a gingerbread frog ever had!'],
   },
   {
-    id: 'girlbosses', name: 'Girlbosses', theme: 'Running the show', tint: '#e0559a', rung: 9.5,
+    id: 'girlbosses', wide: 1.2, name: 'Girlbosses', theme: 'Running the show', tint: '#e0559a', rung: 9.5,
     stars: 3, extras: ['lock', 'links', 'mystery', 'closed', 'nap'], skin: { mystery: 'present' },
     look: { bg: 'linear-gradient(170deg, #ff9ec7, #b03a82)', accent: '#2fa39a', accentInk: '#fff', motifs: ['heart', 'sparkle'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -204,7 +209,7 @@ export const CHAPTERS = [
     done: ['Every deal closed. You are promoted. To MY assistant. · Partner, dear. She means partner. · By \'eck, love, tha\'s the best boss of the lot of us!'],
   },
   {
-    id: 'ogs', name: 'The OGs', theme: 'Where it all began', tint: '#4f9e62', rung: 9.5,
+    id: 'ogs', wide: 1.2, name: 'The OGs', theme: 'Where it all began', tint: '#4f9e62', rung: 9.5,
     stars: 3, extras: ['links', 'closed', 'timer', 'mystery', 'nap'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #a5dd8c, #3f7fc9)', accent: '#e5484d', accentInk: '#fff', motifs: ['tie', 'lilypad'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -217,7 +222,7 @@ export const CHAPTERS = [
     done: ['Every one! We have been friends since the very beginning, and I do not think we have ever had a finer day. · RIBBIT RIBBIT RIBBIT! (Bobo gets the biggest kiss)'],
   },
   {
-    id: 'chriggle', name: 'Chriggle Chraggle', theme: 'Christmas Eve', tint: '#3d8b4a',
+    id: 'chriggle', call: 'Chriggle', name: 'Chriggle Chraggle', theme: 'Christmas Eve', tint: '#3d8b4a',
     stars: 4, extras: ['mystery', 'timer', 'links', 'nap'], skin: { timer: 'ice', mystery: 'present' },
     look: { bg: 'linear-gradient(170deg, #58b96c, #256b3a)', accent: '#e5484d', accentInk: '#fff', motifs: ['present', 'star'] },
     moods: ['neutral', 'sad'],
@@ -243,7 +248,7 @@ export const CHAPTERS = [
     done: ['I LOVE CHRISTMAS! I LOVE CHRISTMAS! I LOVE CHRISTMAS!'],
   },
   {
-    id: 'mermiggle', name: 'Mermiggle Mermaggle', theme: 'Under the sea', tint: '#35b3a2',
+    id: 'mermiggle', call: 'Mermiggle', name: 'Mermiggle Mermaggle', theme: 'Under the sea', tint: '#35b3a2',
     stars: 4, extras: ['timer', 'lock', 'links', 'closed', 'mystery'], skin: { timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #8ae6d8, #2fa3b0)', accent: '#ffcf99', accentInk: '#6b3f0a', motifs: ['fish', 'shell'] },
     moods: ['neutral', 'sad'],
@@ -269,7 +274,7 @@ export const CHAPTERS = [
     done: ['(dances every dance there is, all at once, then gives you a hug)'],
   },
   {
-    id: 'coffeeshop', name: 'Coffeeshop', theme: 'Fresh brews and warm bakes', tint: '#a9744a', rung: 13.5,
+    id: 'coffeeshop', wide: 1.2, name: 'Coffeeshop', theme: 'Fresh brews and warm bakes', tint: '#a9744a', rung: 13.5,
     stars: 4, extras: ['nap', 'timer', 'links', 'lock', 'mystery', 'closed'], skin: { mystery: 'cloche', timer: 'bubble' },
     look: { bg: 'linear-gradient(170deg, #e9c9a0, #8a5a3a)', accent: '#2fa39a', accentInk: '#fff', motifs: ['cup', 'candy'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -282,7 +287,7 @@ export const CHAPTERS = [
     done: ['Duuude. Every order, every cup. You are, like, our favourite regular for life. · Free cookies forever! And the big comfy chair is yours!'],
   },
   {
-    id: 'littleones', name: 'Little Ones', theme: 'Small frogs, big day', tint: '#f2983a', rung: 13.5,
+    id: 'littleones', wide: 1.2, name: 'Little Ones', theme: 'Small frogs, big day', tint: '#f2983a', rung: 13.5,
     stars: 4, extras: ['timer', 'mystery', 'links', 'nap', 'wall', 'closed'], skin: { timer: 'bubble', mystery: 'present', wall: 'blanket' },
     look: { bg: 'linear-gradient(170deg, #ffd98a, #ff9aa8)', accent: '#3f74e0', accentInk: '#fff', motifs: ['duck', 'bow'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -308,7 +313,7 @@ export const CHAPTERS = [
     done: ['You did them ALL! I am flying loop-the-loops and leaving rainbows everywhere!'],
   },
   {
-    id: 'zombiggle', name: 'Zombiggle Zombaggle', theme: 'The graveyard', tint: '#8fa08a',
+    id: 'zombiggle', call: 'Zombiggle', name: 'Zombiggle Zombaggle', theme: 'The graveyard', tint: '#8fa08a',
     stars: 5, extras: ['wall', 'timer', 'lock', 'links', 'nap', 'mystery'], skin: { timer: 'web', wall: 'fog' },
     look: { bg: 'linear-gradient(170deg, #9db29a, #4f6154)', accent: '#f5933a', accentInk: '#fff', motifs: ['bone', 'tombstone'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -334,7 +339,7 @@ export const CHAPTERS = [
     done: ['you finished all of them...? for me? (uncurls all the way) ...thank you. you are my favourite person. please do not tell the others I said so much.'],
   },
   {
-    id: 'fraggle', name: 'Fraggle Friggle', theme: 'The secret lair', tint: '#7a4aa6',
+    id: 'fraggle', call: 'Fraggle', name: 'Fraggle Friggle', theme: 'The secret lair', tint: '#7a4aa6',
     stars: 5, extras: ['mystery', 'lock', 'timer', 'links', 'nap', 'wall', 'closed'], skin: { timer: 'cage', wall: 'shield', mystery: 'disguise' },
     look: { bg: 'linear-gradient(170deg, #7653ad, #2b1d47)', accent: '#e5484d', accentInk: '#fff', motifs: ['eyes', 'spark'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -360,7 +365,7 @@ export const CHAPTERS = [
     done: ['The grand finale of the greatest legend ever told! Roses! Applause! · You did them ALL! Rainbows everywhere! · Aaand... they aaall... lived... happily... eeever... aaafter.'],
   },
   {
-    id: 'chill', name: 'Learn to Chill', theme: 'Breathe in, breathe out', tint: '#7fbfae', rung: 17,
+    id: 'chill', wide: 1.2, name: 'Learn to Chill', theme: 'Breathe in, breathe out', tint: '#7fbfae', rung: 17,
     stars: 5, extras: ['nap', 'timer', 'mystery', 'links', 'wall', 'closed', 'rainbow'], skin: { timer: 'blanket', wall: 'cloud' },
     look: { bg: 'linear-gradient(170deg, #d9f0e4, #a9c9f0 55%, #c9b8ee)', accent: '#7a4a2a', accentInk: '#fff', motifs: ['moon', 'bean'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -373,7 +378,7 @@ export const CHAPTERS = [
     done: ['Duuude. Every single one, and look at you, little bro: totally chill. · I did not curl up once. ...okay, twice. but this is the most relaxed I have ever been. thank you. both of you.'],
   },
   {
-    id: 'jiggle', name: 'Jiggle Jaggle', theme: 'The giant feast', tint: '#8fce3a', big: true, rung: 18,
+    id: 'jiggle', call: 'Jiggle', name: 'Jiggle Jaggle', theme: 'The giant feast', tint: '#8fce3a', big: true, rung: 18,
     stars: 6, extras: ['mystery', 'timer', 'links', 'lock', 'wall', 'nap', 'closed', 'rainbow'], skin: { timer: 'jelly', wall: 'jelly', mystery: 'cloche' },
     look: { bg: 'linear-gradient(170deg, #ffe9a8, #ffb65c)', accent: '#e5484d', accentInk: '#fff', motifs: ['burger', 'doughnut'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -386,7 +391,7 @@ export const CHAPTERS = [
     done: ['The WHOLE giant feast! Ho ho ho! Nobody has ever finished it before. You, my friend, are the biggest of us all!'],
   },
   {
-    id: 'gentlefrogs', name: 'Gentlefrogs', theme: 'Lessons in being a gentlefrog', tint: '#7b6fd6', rung: 18,
+    id: 'gentlefrogs', wide: 1.2, name: 'Gentlefrogs', theme: 'Lessons in being a gentlefrog', tint: '#7b6fd6', rung: 18,
     stars: 6, extras: ['mystery', 'lock', 'timer', 'links', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'tophat', timer: 'bubble', wall: 'fog' },
     look: { bg: 'linear-gradient(170deg, #e6defa, #a9b8ee)', accent: '#4a3b63', accentInk: '#fff', motifs: ['tophat', 'tie'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -399,7 +404,7 @@ export const CHAPTERS = [
     done: ['Every lesson passed. I declare you a proper gentlefrog, little brother. · Tiggle gentlefrog! Tiggle GENTLEFROG! · And you, dear player, are the finest tutor of us all. Hats off!'],
   },
   {
-    id: 'badboys', name: 'Bad Boys', theme: 'Up to no good', tint: '#5a4a7a', rung: 18,
+    id: 'badboys', wide: 1.2, name: 'Bad Boys', theme: 'Up to no good', tint: '#5a4a7a', rung: 18,
     stars: 6, extras: ['mystery', 'lock', 'timer', 'wall', 'links', 'nap', 'closed', 'rainbow'], skin: { mystery: 'disguise', timer: 'web', wall: 'shield' },
     look: { bg: 'linear-gradient(170deg, #6a6f9c, #2c2440)', accent: '#e5484d', accentInk: '#fff', motifs: ['eyes', 'bone'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -412,7 +417,7 @@ export const CHAPTERS = [
     done: ['Every last bit of mischief, done! Mwahaha! You are officially one of the gang. · HEHEHE! HEHEHE! HEHEHE! · Beeest... gaaang... eeever. Do not tell Friiiggle.'],
   },
   {
-    id: 'carollers', name: 'Carollers', theme: 'Carols by lantern light', tint: '#c93f3a', rung: 18,
+    id: 'carollers', wide: 1.2, name: 'Carollers', theme: 'Carols by lantern light', tint: '#c93f3a', rung: 18,
     stars: 6, extras: ['mystery', 'timer', 'wall', 'links', 'nap', 'lock', 'closed', 'rainbow'], skin: { mystery: 'present', timer: 'ice', wall: 'ice' },
     look: { bg: 'linear-gradient(170deg, #5b8fd0, #223a73)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['note', 'snowflake'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -425,7 +430,7 @@ export const CHAPTERS = [
     done: ['Every carol sung, at every door in the pond! Merry Christmas! · I LOVE CHRISTMAS! I LOVE CHRISTMAS! · And we love you. Best choir a gingerbread frog ever had!'],
   },
   {
-    id: 'friggliarchy', name: 'The Friggliarchy', theme: 'For the kingdom!', tint: '#b8324a', rung: 21,
+    id: 'friggliarchy', wide: 1.2, name: 'The Friggliarchy', theme: 'For the kingdom!', tint: '#b8324a', rung: 21,
     stars: 7, extras: ['mystery', 'wall', 'lock', 'timer', 'links', 'nap', 'closed', 'rainbow'], skin: { mystery: 'helmet', timer: 'cage', wall: 'shield' },
     look: { bg: 'linear-gradient(170deg, #c9415a, #5e1a2e)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['crown', 'sword'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -438,7 +443,7 @@ export const CHAPTERS = [
     done: ['The kingdom is saved, every last lily pad of it. Kneel, and rise a Knight of the Pond. · HEHEHE! HEHEHE! · Tiggle and you. Best knights ever!'],
   },
   {
-    id: 'frogpocalypse', name: 'Frogpocalypse', theme: 'Here come the frogs', tint: '#2f9e8f', rung: 21,
+    id: 'frogpocalypse', wide: 1.09, name: 'Frogpocalypse', theme: 'Here come the frogs', tint: '#2f9e8f', rung: 21,
     stars: 7, extras: ['links', 'mystery', 'timer', 'nap', 'wall', 'lock', 'closed', 'rainbow'], skin: { timer: 'bubble', wall: 'cloud' },
     look: { bg: 'linear-gradient(170deg, #3fb3a2, #14506b)', accent: '#ff8fc0', accentInk: '#5a1f3d', motifs: ['froggy', 'gem'] },
     moods: ['neutral', 'happy', 'sad'],
@@ -464,7 +469,7 @@ export const CHAPTERS = [
     done: ['Every single level! The village has never looked better, the pond is perfect, and I have finally chosen my job: I am going to be your best friend. Full time.'],
   },
   {
-    id: 'frigglies', name: 'Frigglies', theme: 'Scrumbly Island', tint: '#3fae8f', rung: 21,
+    id: 'frigglies', wide: 1.13, name: 'Frigglies', theme: 'Scrumbly Island', tint: '#3fae8f', rung: 21,
     stars: 7, extras: ['mystery', 'links', 'nap', 'timer', 'lock', 'wall', 'closed', 'rainbow'], skin: { timer: 'bubble', wall: 'fog' },
     look: { bg: 'linear-gradient(170deg, #6fd8cc, #f0d596)', accent: '#e5484d', accentInk: '#fff', motifs: ['apple', 'froggy'] },
     moods: ['neutral', 'happy', 'sad'],
