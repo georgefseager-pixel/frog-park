@@ -122,26 +122,18 @@ export const pictures = [
     for (const [x, y] of [[0, 25], [30, 24]]) s.rows(x, y, ['.W...W', 'W.W.W.', '...W..']);
     for (const [x, y] of [[2, 19], [31, 28], [0, 0]]) s.rows(x, y, ['C...', 'CC..', 'CCC.', 'CCCC']);
     s.rect(2, 31, 3, 32, 'C').rect(30, 20, 31, 21, 'C');
-    // one disk, about its own middle, turned and shaded
-    const disk = (cx, cy, deg, c, lo) => {
-      const l = part(), a = (deg * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
-      const at = (test, col) => l.where((x, y) => { const dx = x - cx, dy = y - cy; return test(dx * co + dy * si, -dx * si + dy * co); }, col);
-      const box = (x0, y0, x1, y1, col) => at((u, v) => u >= x0 && u <= x1 && v >= y0 && v <= y1, col);
-      at((u, v) => Math.abs(u) <= 9.6 && Math.abs(v) <= 9.6 && u - v < 17, c);
-      l.outline().shade(c, lo, { depth: lo === 'O' ? 1 : 2, against: 'K' });
-      if (!deg) box(-5.6, -9.6, 5.6, -3, 'K');
-      box(-4.6, -9.6, 4.6, -4, 'S');
-      box(1.4, -8.6, 3.6, -5, 'K');
-      return { l, box };
+    // the back pair lean out at a steady one in three; f flips the shape for the right-hand one
+    const leaning = (f, c, lo) => {
+      const l = part(), at = (pts) => pts.map(([x, y]) => [f ? 35 - x : x, y]);
+      l.poly(at([[1, 8], [19, 2], [25, 20], [7, 26]]), c).outline().shade(c, lo, { depth: 2, against: 'K' });
+      l.poly(at([[4, 7], [13, 4], [15, 10], [6, 13]]), 'S');
+      return f ? l.rect(28, 7, 29, 9, 'K') : l.rect(10, 7, 11, 9, 'K');
     };
-    const left = disk(11.5, 12.5, -18.43, 'B', 'V'), right = disk(23.5, 12.5, 18.43, 'R', 'U'), front = disk(17.5, 23.5, 0, 'Y', 'O');
-    front.box(-7.6, 0.4, 7.6, 9.6, 'K');
-    front.box(-6.6, 1.4, 6.6, 9.6, 'W');
-    front.box(-6.6, 1.4, 6.6, 3, 'O');
-    front.box(-4.6, 4.4, 4.6, 4.6, 'S');
-    front.box(-4.6, 6.4, 2.6, 6.6, 'S');
-    front.l.rect(13, 14, 13, 18, 'W').rect(9, 14, 9, 21, 'W').px('K', [9, 32], [26, 32]);
-    return s.draw(left.l).draw(right.l).draw(front.l);
+    const front = part().rect(8, 14, 27, 33, 'Y').outline().shade('Y', 'O', { against: 'K' });
+    front.rect(12, 14, 23, 20, 'K').rect(13, 14, 22, 19, 'S').rect(19, 15, 21, 18, 'K').rect(13, 14, 13, 19, 'W');
+    front.rect(10, 23, 25, 33, 'K').rect(11, 24, 24, 33, 'W').rect(11, 24, 24, 25, 'O').rect(13, 28, 22, 28, 'S').rect(13, 30, 20, 30, 'S');
+    front.rect(8, 14, 8, 30, 'W').rect(8, 32, 8, 32, 'K').rect(27, 32, 27, 32, 'K');
+    return s.draw(leaning(false, 'B', 'V')).draw(leaning(true, 'R', 'U')).draw(front);
   }],
 
   ['video recorder', () => {
@@ -152,7 +144,7 @@ export const pictures = [
     // one tape standing up (most of the film still on its first reel), one lying down in its box
     const up = part().rrect(12, 1, 31, 10, 1, 'V').outline();
     up.rect(13, 1, 30, 1, 'B').rect(14, 2, 24, 3, 'W').rect(25, 2, 29, 3, 'R').rect(14, 5, 29, 9, 'K');
-    up.rrect(15, 5, 21, 9, 1, 'N').rect(17, 6, 19, 8, 'W').px('K', [18, 7]).rect(25, 6, 27, 8, 'W').px('K', [26, 7]).rect(22, 6, 22, 8, 'N');
+    up.rrect(15, 5, 21, 9, 1, 'N').twinkle(18, 7, 'W').twinkle(26, 7, 'W').rect(22, 6, 22, 8, 'N');
     const flat = part().rect(4, 12, 25, 14, 'O').outline();
     flat.rect(10, 12, 21, 14, 'W').rect(10, 13, 21, 13, 'C').rect(5, 13, 7, 13, 'Y').rect(22, 14, 25, 14, 'R').rect(25, 12, 25, 14, 'R');
     const box = part().rect(3, 16, 32, 16, 'W').rect(2, 17, 33, 28, 'S').outline();
@@ -212,23 +204,23 @@ export const pictures = [
     const s = scene(S, S, 'V');
     s.band(31, 31, 'K').band(32, 33, 'A').band(34, 34, 'K').band(35, 35, 'N');
     // the beam, and the holiday picture it throws on the wall
-    s.poly([[30, 24], [30, 25], [35, 30], [35, 14], [33, 14]], 'Y');
+    s.where((x, y) => y < 31 && x > 27 && Math.abs(y - 23.5) <= x - 25.5, 'Y').where((x, y) => x > 27 && Math.abs(y - 23.5) <= (x - 25) / 2, 'W');
     s.rect(12, 1, 34, 13, 'W');
     const view = part().rect(13, 2, 33, 12, 'C').circ(29, 5, 2.4, 'Y').ell(18, 13, 7, 5, 'G').ell(30, 14, 7, 5, 'D');
     s.draw(view.where((x, y) => y > 12, '.').where((x) => x > 33 || x < 13, '.')).rect(16, 5, 20, 5, 'W').rect(17, 4, 19, 4, 'W');
-    const box = part().rrect(2, 20, 23, 29, 2, 'O').rect(24, 22, 26, 28, 'S').rect(27, 21, 29, 28, 'S').rect(4, 30, 7, 30, 'O').rect(18, 30, 21, 30, 'O').outline();
-    box.shade('O', 'R', { against: 'K', depth: 2 }).rect(26, 21, 26, 28, 'K').rect(29, 22, 29, 27, 'W').rect(24, 24, 25, 24, 'W');
+    const box = part().rrect(2, 20, 21, 29, 2, 'O').rect(22, 21, 23, 27, 'S').rect(24, 20, 26, 27, 'S').rect(3, 30, 6, 30, 'O').rect(17, 30, 20, 30, 'O').outline();
+    box.shade('O', 'R', { against: 'K', depth: 2 }).rect(23, 20, 23, 27, 'K').rect(26, 21, 26, 26, 'W').rect(22, 23, 22, 23, 'W');
     for (const x of [4, 6, 8, 10]) box.rect(x, 25, x, 27, 'K');
-    box.rect(14, 25, 15, 26, 'W').rect(18, 25, 19, 26, 'G');
+    box.rect(13, 25, 14, 26, 'W').rect(17, 25, 18, 26, 'G');
     // the round tray of slides
-    const tray = part().ell(12.5, 15.5, 11.3, 5.3, 'S').rect(2, 16, 23, 18, 'S').ell(12.5, 18.5, 11.3, 5.3, 'S').outline();
-    tray.where((x, y) => tray.get(x, y) === 'S' && ((x - 12.5) / 11.3) ** 2 + ((y - 15.5) / 5.3) ** 2 > 1 && x % 2 === 0, 'K');
-    tray.where((x, y) => { const q = ((x - 12.5) / 11.3) ** 2 + ((y - 15.5) / 5.3) ** 2; return q <= 1; }, 'W');
-    for (let i = 0; i < 20; i++) {
-      const a = ((i + 0.5) * Math.PI) / 10, c = Math.cos(a), d = Math.sin(a);
-      tray.line(12.5 + c * 7, 15.5 + d * 3.2, 12.5 + c * 10, 15.5 + d * 4.6, 'K');
+    const inTop = (x, y, rx, ry) => ((x - 11.5) / rx) ** 2 + ((y - 15) / ry) ** 2 <= 1;
+    const tray = part().ell(11.5, 15, 10.4, 5.4, 'S').rect(2, 15, 21, 18, 'S').ell(11.5, 18.5, 10.4, 5.2, 'S').outline();
+    tray.where((x, y) => tray.get(x, y) === 'S' && !inTop(x, y, 10.4, 5.4) && x % 2 === 0, 'K').where((x, y) => inTop(x, y, 10.4, 5.4), 'W');
+    for (const deg of [0, 35, 60, 80, 100, 120, 145, 180, 215, 240, 260, 280, 300, 325]) {
+      const a = (deg * Math.PI) / 180, c = Math.cos(a), d = Math.sin(a);
+      tray.line(11.5 + c * 7, 15 + d * 3.4, 11.5 + c * 9, 15 + d * 4.4, 'K');
     }
-    tray.ell(12.5, 15.5, 5.6, 2.6, 'K').ell(12.5, 15.5, 4.6, 1.6, 'S').rect(11, 15, 13, 15, 'W');
+    tray.ell(11.5, 15, 5.2, 2.4, 'K').ell(11.5, 15, 4.2, 1.4, 'S').rect(10, 14, 12, 14, 'W');
     return s.draw(box).draw(tray);
   }],
 
@@ -264,7 +256,7 @@ export const pictures = [
     for (const [x, y] of [[1, 3], [28, 12], [1, 27], [29, 29], [10, 0]]) s.rows(x, y, ['MM.MM', 'MMMMM', '.MMM.', '..M..']);
     // key ring and chain
     const chain = part();
-    chain.arc(27, 6, 3.9, 3.9, 0, 360, 'S', 2).outline();
+    chain.circ(27, 6, 4.5, 'S').circ(27, 6, 2.3, '.').outline().px('W', [24, 4], [25, 3], [24, 5]);
     const links = part().line(17.5, 7, 23, 7, 'S', 2).outline();
     for (const x of [18, 21]) links.rect(x, 6, x, 8, 'K');
     const egg = part().where((x, y) => ((x - 17.5) / 12.4) ** 2 + ((y - 22) / (y < 22 ? 14 : 12)) ** 2 <= 1, 'Y').outline();

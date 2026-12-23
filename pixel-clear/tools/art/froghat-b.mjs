@@ -366,8 +366,8 @@ export const pictures = [
     // sunshine
     s.where((x, y) => (Math.floor(((Math.atan2(y - 20, x - 18) / Math.PI + 1) * 9) + 0.5)) % 2 === 0, 'W');
     // the back of the bob
-    const hair = part().rrect(4, 9, 32, 21, 5, 'R').circ(5.6, 20.6, 3, 'R').circ(30.4, 20.6, 3, 'R').circ(8.4, 23.6, 3, 'R').circ(27.6, 23.6, 3, 'R').outline();
-    hair.swap('R', 'U', (x, y) => x > 9 && ((x - 16.4) / 15) ** 2 + ((y - 15) / 11.4) ** 2 > 1);
+    const hair = part().rrect(4, 9, 32, 21, 5, 'R').circ(5.6, 20.6, 3, 'R').circ(30.4, 20.6, 3, 'R').circ(8.4, 23.6, 3, 'R').circ(27.6, 23.6, 3, 'R').outline().rect(5, 27, 31, 28, 'K');
+    hair.swap('R', 'U', (x, y) => (x > 9 && y >= 25) || (x > 26 && x + y * 0.8 > 49) || (x >= 32 && y > 11));
     hair.px('M', [6, 12], [5, 13], [5, 14], [7, 11]).px('U', [6, 18], [6, 19], [7, 20], [30, 17], [30, 18], [4, 23], [5, 23], [6, 22], [7, 26], [8, 26], [9, 25]);
     // two arms wrapped right round, a hand squeezing each opposite shoulder
     const body = part().rows(4, 27, [
