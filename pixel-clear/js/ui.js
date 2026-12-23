@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=45';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=45';
-import { MOTIFS, INK } from './motifs.js?v=45';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=45';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=45';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=46';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=46';
+import { MOTIFS, INK } from './motifs.js?v=46';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=46';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=46';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
