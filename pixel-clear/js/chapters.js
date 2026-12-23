@@ -9,6 +9,9 @@
 //           much bigger its card on the menu draws it, so the frogs in it are not
 //           smaller than a frog on his own. About 280 / the sticker's height in its
 //           288 square, and never more than 1.2 (the card's edges).
+//   tall    for a sticker far too tall for its card (the impostor's neck): how much
+//           bigger the card draws it, standing on the card's floor, so that the
+//           head pokes out of the top of the card.
 //   call    what a frog is called for short ("Visit Pip"). Without it, the whole name.
 //   look    the frog's own menu style: background, button colour and its text colour,
 //           and two pixel motifs from motifs.js that are tiled as wallpaper
@@ -399,7 +402,7 @@ export const CHAPTERS = [
   },
   {
     // Fraggle Friggle, badly disguised as Tiggle Taggle: too tall, long arms, a neck like a giraffe, red eyes.
-    id: 'impostor', call: '“Tiggle”', name: 'Tiggle Taggle?', theme: 'Nothing odd here', tint: '#7d86b5', rung: 18,
+    id: 'impostor', tall: 1.22, call: '“Tiggle”', name: 'Tiggle Taggle?', theme: 'Nothing odd here', tint: '#7d86b5', rung: 18,
     stars: 6, extras: ['mystery', 'timer', 'links', 'lock', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'disguise', timer: 'bubble', wall: 'fog' },
     look: { bg: 'linear-gradient(170deg, #cdeaf6, #8d7fc4)', accent: '#e5484d', accentInk: '#fff', motifs: ['duck', 'eyes'] },
     moods: ['neutral', 'happy', 'sad'],

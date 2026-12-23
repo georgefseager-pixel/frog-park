@@ -968,6 +968,7 @@ function showMenu() {
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
     b.style.setProperty('--tint', ch.tint);
     if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
+    if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
       (fresh ? '<em class="newStamp">NEW</em>' : '');

@@ -362,9 +362,10 @@ export const pictures = [
     for (const x of [6, 15, 28, 37]) s.rect(x, 38, x, 41, 'N');
     for (const x of [3, 20, 37]) s.rows(x, 41, ['.WW.', 'WYYW', 'KKKK']);
     // the gap in the middle
-    s.ell(21.5, 17, 3.7, 6.2, 'K');
+    s.ell(21.5, 17, 4.2, 6.6, 'K').ell(21.5, 18, 3.2, 4.2, 'G').px('D', [24, 19], [24, 20], [23, 21], [22, 21]);
     eye2(s, 19, 15); eye2(s, 23, 15);
-    const hands = part().rows(16, 19, ['GG', '..', 'GG', '..', 'GG']).rows(26, 19, ['GG', '..', 'GG', '..', 'GG']).outline();
+    s.px('K', [20, 19], [21, 20], [22, 20], [23, 19]);
+    const hands = part().rows(26, 22, ['GG', 'GG']).rows(15, 22, ['GG', 'GG']).outline();
     const val = part();
     for (let k = 0; k < 4; k++) val.ell(5 + k * 11, 1.5, 6, 6, 'Y').ell(5 + k * 11, 1.5, 6, 5, 'P');
     val.edge('P', 'V', 'b', { against: 'Y' }).outline();
