@@ -53,6 +53,9 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   At the top of `js/ui.js`: `STEP_MS`, `SLIDE_MS` and `SPRING` set the pace of eating, and `TIES` holds the
   colour and badge of each pair of linked frogs.
 - `js/chapters.js`: the frogs, in menu order. Name, theme, every line they say, stars, twists and skins.
+- The letter (`#letter` in `index.html`, shown from `ui.js`): George's note to Rosie comes up over the title screen on
+  every visit until its "I Love You" button is pressed (saved as `loved`); after that the heart in the title screen's
+  top right corner brings it back. The words are his: leave them exactly as they are.
 - `js/music.js`: low-key background music, made in code with the Web Audio API (there are no sound files): a slow
   four-chord round in F with a soft pad, a bass note a bar and a sparse plucked tune that is different every visit.
   `composer()` decides the notes (the tests read it), `Tune` plays them, `Music` is the switch. It starts on the first
