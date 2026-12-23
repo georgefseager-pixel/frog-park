@@ -403,23 +403,24 @@ export const pictures = [
     const mud = part().ell(24.5, 41, 5.6, 1.8, 'N').px('N', [17, 40], [32, 41]).outline();
     s.draw(mud.px('A', [22, 40], [23, 40], [26, 41]));
     // the ones at the back hang on to the ones in front
-    stand(s, mid('zombiggle', { arms: 'none' }), 6, 30);
-    stand(s, mid('biggle', { arms: 'none' }), 29, 26);
-    stand(s, mid('tiggle', { arms: 'none', mood: 'happy' }), 39, 26);
-    stand(s, mid('fraggle'), 13, 39);
-    stand(s, mid('friggle', { arms: 'none', mood: 'happy' }), 33, 39);
-    // the rope, a paw on it either side of each frog at the front, and the ribbon in the middle
-    const line = part().rect(0, 35, 43, 36, 'A');
-    line.where((x, y) => line.get(x, y) === 'A' && (x + y) % 3 === 0, 'N').outline();
+    stand(s, mid('zombiggle', { arms: 'none' }), 6, 29);
+    stand(s, mid('biggle', { arms: 'none' }), 28, 25);
+    stand(s, mid('tiggle', { arms: 'none', mood: 'happy' }), 38, 25);
+    stand(s, mid('fraggle'), 12, 40);
+    stand(s, mid('friggle', { arms: 'none', mood: 'happy' }), 34, 40);
+    // the rope, held low so that everybody's clothes show, and the ribbon in the middle of it
+    const line = part().rect(0, 38, 43, 38, 'A');
+    line.where((x, y) => line.get(x, y) === 'A' && x % 3 === 0, 'N').outline();
     s.draw(line);
-    for (const [px, skin, lo, ink] of [[10, 'K', 'S', 'V'], [15, 'K', 'S', 'V'], [30, 'G', 'D', 'K'], [35, 'G', 'D', 'K']]) {
-      const paw = part().rect(px, 34, px + 1, 36, skin).outline(ink);
-      s.draw(paw.px(lo, [px + (skin === 'K' ? 0 : 1), skin === 'K' ? 34 : 36]));
+    // sleeves down to a paw either side of each frog at the front
+    for (const [x, sleeve, skin, ink] of [[6, 'P', 'S', 'V'], [17, 'P', 'S', 'V'], [28, 'V', 'G', 'K'], [39, 'V', 'G', 'K']]) {
+      const arm = part().rect(x, 34, x + 1, 36, sleeve).rect(x, 37, x + 1, 38, skin).outline(ink);
+      s.draw(arm);
     }
-    const ribbon = part().rows(24, 37, ['RR', 'RR', 'R.']).outline();
-    s.draw(ribbon.px('U', [25, 38])).rect(24, 35, 25, 36, 'R').px('U', [25, 36]);
+    const ribbon = part().rows(22, 37, ['RRR', 'RRR', 'RRR', 'R.R']).outline();
+    s.draw(ribbon.px('U', [24, 38], [24, 39], [24, 40], [22, 40]));
     // hard work
-    s.px('W', [23, 27], [22, 29], [26, 28], [24, 31]);
+    s.px('W', [21, 24], [20, 27], [23, 29], [21, 32], [24, 33], [22, 21]);
     return s;
   }],
 
@@ -428,32 +429,30 @@ export const pictures = [
     s.poly([[8, 0], [13, 0], [21, 25], [0, 25]], 'B').poly([[29, 0], [34, 0], [43, 25], [21, 25]], 'B');
     for (const lx of [8, 29]) s.rect(lx, 0, lx + 5, 0, 'S').rect(lx, 1, lx + 5, 1, 'K').rect(lx + 1, 2, lx + 4, 2, 'Y');
     const note = (x, y, c) => s.rect(x, y + 3, x + 1, y + 4, c).rect(x + 2, y, x + 2, y + 3, c).px(c, [x + 3, y + 1]);
-    note(19, 3, 'Y'); note(23, 9, 'W');
+    note(19, 2, 'Y'); note(21, 8, 'W');
     // the boards
     s.band(25, 28, 'N').band(29, 43, 'A').band(25, 25, 'K');
     for (const [bx, dx] of [[5, -3], [14, -2], [22, 0], [30, 2], [39, 3]]) s.line(bx, 29, bx + dx, 43, 'N');
-    s.ell(17, 41.5, 10, 2, 'Y').ell(34, 42.4, 6, 1, 'N');
+    s.ell(15, 41.5, 12, 2, 'Y').ell(35, 42.4, 6, 1, 'N');
     // the curtains
     for (const [x0, x1, edge] of [[0, 3, 4], [40, 43, 39]]) {
       s.rect(x0, 0, x1, 35, 'R').rect(edge, 0, edge, 36, 'K').rect(x0, 36, x1, 36, 'K').rect(x0 + 1, 0, x0 + 1, 35, 'U').rect(x0 + 3, 4, x0 + 3, 35, 'U').rect(x0, 22, x1, 23, 'Y');
     }
     // the back row: Pip on the violin, Cino on the ukulele
     stand(s, mid('pip', { arms: 'none' }), 11, 24);
-    const violin = part().rrect(14, 19, 18, 21, 1, 'O').line(19, 19, 22, 16, 'N').outline();
-    violin.px('K', [15, 20]).px('R', [18, 21], [17, 21]);
-    const bowHand = part().rect(11, 22, 12, 23, 'P').outline();
-    s.draw(violin).line(12, 23, 20, 15, 'W').draw(bowHand);
-    stand(s, mid('cino', { arms: 'none', mood: 'happy' }), 31, 24);
-    const uke = part().ell(30, 20.6, 3, 2.2, 'Y').line(33, 20, 38, 16, 'N').px('N', [38, 15], [39, 15]).outline();
-    uke.px('K', [30, 20], [31, 20]).px('O', [31, 22], [30, 22], [32, 21], [29, 22]);
-    const cinoPaws = part().rect(35, 17, 36, 18, 'A').rect(27, 20, 28, 21, 'A').outline();
-    s.draw(uke).draw(cinoPaws);
+    const violin = part().ell(15, 20, 2.4, 1.9, 'O').ell(18.4, 20, 1.7, 1.6, 'O').rect(20, 20, 24, 20, 'N').outline();
+    s.draw(violin.px('R', [14, 21], [15, 21], [18, 21]).px('K', [15, 20], [16, 20]).px('A', [24, 19]));
+    s.line(15, 23, 21, 15, 'W').px('W', [14, 24]);
+    const cinoAt = 30;
+    stand(s, mid('cino', { arms: 'none', mood: 'happy' }), cinoAt, 24);
+    const uke = part().ell(cinoAt - 2, 21, 3.4, 2.4, 'Y').rect(cinoAt + 2, 20, cinoAt + 7, 20, 'N').rect(cinoAt + 7, 19, cinoAt + 8, 20, 'N').outline();
+    s.draw(uke.shade('Y', 'O').px('K', [cinoAt - 2, 20], [cinoAt - 1, 20], [cinoAt - 2, 21], [cinoAt - 1, 21]));
     // the front row: Mermiggle at the microphone, Fig dancing
-    stand(s, mid('mermiggle', { mood: 'happy', flip: true }), 17, 42);
-    const mic = part().rect(20, 35, 22, 37, 'S').outline();
-    s.draw(mic.px('W', [20, 35]).px('K', [22, 37], [22, 35])).rect(21, 39, 21, 43, 'K').rect(19, 43, 23, 43, 'K');
-    stand(s, mid('fig', { mood: 'happy' }), 34, 40);
-    s.px('W', [24, 27], [23, 29], [42, 38], [43, 40]);
+    stand(s, mid('mermiggle', { mood: 'happy', flip: true }), 13, 42);
+    s.rect(24, 34, 24, 42, 'K').rect(22, 43, 26, 43, 'K');
+    const mic = part().rrect(23, 30, 25, 33, 1, 'S').outline();
+    s.draw(mic.px('W', [23, 31], [24, 30]).px('V', [25, 32], [24, 33]));
+    stand(s, mid('fig', { mood: 'happy' }), 35, 41);
     return s;
   }],
 ];
