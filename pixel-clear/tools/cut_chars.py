@@ -57,6 +57,9 @@ SHEETS = {
     # along with Learn to Chill's sad one)
     'made-mythmagic-chill-2': (3, 1, ['mythmagic-neutral', 'mythmagic-sad', 'chill-sad']),
     'made-impostor-surfsout': (3, 2, ['impostor-neutral', 'impostor-happy', 'impostor-sad', 'surfsout-neutral', 'surfsout-happy', 'surfsout-sad']),
+    # Frog Hat (from the owner's photo of the hat) and Friggle in his first outfit (from a photo of it). On the sad hat a stray
+    # second pair of eyes was painted out and lids were drawn on the real ones before the sheet was saved here.
+    'made-froghat-retro': (3, 2, ['froghat-neutral', 'froghat-happy', 'froghat-sad', 'retro-neutral', 'retro-happy', 'retro-sad']),
     'made-village-frigglies': (3, 2, ['village-neutral', 'village-happy', 'village-sad', 'frigglies-neutral', 'frigglies-happy', 'frigglies-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),

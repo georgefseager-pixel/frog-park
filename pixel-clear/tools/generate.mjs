@@ -574,7 +574,8 @@ async function readLevels(id) {
 // A level whose first draw came out far from its target can be drawn again: give it a number here
 // (1, 2, 3... each is a different draw) and run the chapter with --levels=n-n. Every other level
 // keeps its own seed, so nothing else changes.
-const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1,
+const RESEED = { 'gang-6': 2, 'gang-12': 1, 'gang-13': 1, 'gang-17': 1, 'gang-19': 1, 'gang-27': 2, 'gang-29': 1,
+  'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1,
   'carollers-1': 1, 'carollers-5': 1, 'carollers-8': 1, 'carollers-20': 1, 'carollers-22': 1, 'carollers-26': 2, 'carollers-27': 2,
   'friggliarchy-1': 1, 'friggliarchy-3': 5, 'friggliarchy-4': 1, 'friggliarchy-7': 1, 'friggliarchy-8': 1, 'friggliarchy-13': 1, 'friggliarchy-18': 5, 'friggliarchy-22': 1, 'friggliarchy-24': 2, 'friggliarchy-26': 1,
   'frogpocalypse-3': 3,
@@ -611,7 +612,7 @@ async function generateChapter(chapter, opts) {
     }
     let seed = 1000;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
-    seed += (RESEED[id] || 0) * 7919;
+    seed += (opts.reseed ?? RESEED[id] ?? 0) * 7919;
     const size = art[k].picture.length, asked = specFor(chapter, ci, k, size);
     let made = null, step = 0, spec = asked;
     for (; step <= 4 && !made; step++) { spec = relaxed(asked, step); made = best(spec, id, art[k], seed + step, effort); }
@@ -704,7 +705,9 @@ function writeIndex() {
 
 async function main() {
   const args = process.argv.slice(2), flags = args.filter((a) => a.startsWith('--')), names = args.filter((a) => !a.startsWith('--'));
-  const opts = { quick: flags.includes('--quick'), levels: null, part: (flags.find((f) => f.startsWith('--part=')) || '').slice(7) || null };
+  const opts = { quick: flags.includes('--quick'), levels: null, reseed: null, part: (flags.find((f) => f.startsWith('--part=')) || '').slice(7) || null };
+  const again = flags.find((f) => f.startsWith('--reseed=')); // try a number out before writing it into RESEED (with --part, so that nothing is overwritten)
+  if (again) opts.reseed = Number(again.split('=')[1]);
   const range = flags.find((f) => f.startsWith('--levels='));
   if (range) { const [a, b] = range.split('=')[1].split('-').map(Number); opts.levels = [a, b || a]; }
   if (flags.includes('--index')) return writeIndex(); // only rebuild js/levels/index.js from the level files
