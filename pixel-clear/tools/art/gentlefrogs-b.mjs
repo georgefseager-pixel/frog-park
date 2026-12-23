@@ -38,6 +38,10 @@ const tiles = (s, bands, vy, w0, c1, c2) => s.where((x, y) => y >= bands[0], c1)
 // A candle flame, three pixels tall, with its base centred on (x, y).
 const flame = (l, x, y) => l.px('O', [x, y - 2]).px('Y', [x, y - 1], [x - 1, y], [x + 1, y]).px('W', [x, y]);
 
+// A small frog's head, nine pixels wide and seven tall, with its top left at
+// (x, y): two eye bumps and a wide smile.
+const head = (l, x, y, c) => l.rows(x, y, ['.cc...cc.', 'cccc.cccc', 'cKcccccKc', 'ccccccccc', 'cKcccccKc', '.cKKKKKc.', '..ccccc..'].map((r) => r.replaceAll('c', c)));
+
 // A spoked wheel: dark tyre, gold felloe and spokes, with the scene showing through.
 const wheel = (l, cx, cy, r) => {
   l.where((x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= r - 0.8 && d > r - 1.9; }, 'Y');
@@ -55,57 +59,57 @@ export const pictures = [
     s.band(28, 28, 'Y').band(29, 29, 'O');
     tiles(s, [30, 32, 35, 39], 10, 5, 'W', 'S');
     // tall windows on to the night
-    const win = part().ell(5, 11.5, 3.4, 4, 'V').rect(2, 11, 8, 25, 'V');
-    win.px('Y', [3, 10], [7, 16], [3, 22], [6, 23]).px('W', [6, 11], [4, 17]);
-    win.rect(5, 8, 5, 25, 'S').rect(2, 13, 8, 13, 'S').rect(2, 19, 8, 19, 'S');
+    const win = part().ell(4, 11.5, 3.4, 4, 'V').rect(1, 11, 7, 25, 'V');
+    win.px('Y', [2, 10], [6, 16], [2, 22], [5, 23]).px('W', [5, 11], [3, 17]);
+    win.rect(4, 8, 4, 25, 'S').rect(1, 13, 7, 13, 'S').rect(1, 19, 7, 19, 'S');
     win.outline('W').outline().mirror(21.5);
     // the chandelier
     const ch = part();
-    ch.rect(6, 7, 8, 10, 'W').rect(12, 5, 14, 8, 'W');
-    ch.rect(5, 11, 9, 11, 'Y').rect(11, 9, 15, 9, 'Y');
-    ch.curve([7, 12], [10, 19], [20, 14], 'Y').curve([7, 13], [10, 20], [20, 15], 'O');
-    ch.curve([13, 10], [14, 15], [20, 12], 'Y').curve([13, 11], [14, 16], [20, 13], 'O');
-    ch.rect(21, 0, 21, 16, 'Y').rect(20, 3, 21, 4, 'Y').rect(20, 7, 21, 8, 'Y').rect(19, 11, 21, 14, 'Y');
-    ch.where((x, y) => y >= 16 && x <= 21 && ((x - 21.5) / 6.5) ** 2 + ((y - 16) / 5.5) ** 2 <= 1, 'C');
-    ch.px('Y', [21, 22]);
+    ch.rect(10, 6, 12, 9, 'W').rect(15, 4, 17, 7, 'W');
+    ch.rect(9, 10, 13, 10, 'Y').rect(14, 8, 18, 8, 'Y');
+    ch.curve([11, 11], [13, 17], [20, 13], 'Y').curve([11, 12], [13, 18], [20, 14], 'O');
+    ch.curve([16, 9], [16, 13], [20, 11], 'Y').curve([16, 10], [16, 14], [20, 12], 'O');
+    ch.rect(21, 0, 21, 14, 'Y').rect(20, 2, 21, 3, 'Y').rect(20, 6, 21, 7, 'Y').rect(19, 10, 21, 13, 'Y');
+    ch.where((x, y) => y >= 14 && x <= 21 && ((x - 21.5) / 5.5) ** 2 + ((y - 14) / 4.6) ** 2 <= 1, 'C');
+    ch.px('Y', [21, 19]);
     ch.mirror(21.5).outline();
-    ch.shade('W', 'S').px('O', [22, 5], [22, 6], [22, 9], [22, 10], [23, 12], [23, 13], [24, 14], [23, 4], [23, 8]);
-    ch.px('W', [17, 17], [18, 18], [19, 19], [21, 17], [22, 18], [25, 17]).px('B', [26, 18], [25, 19], [24, 20], [23, 21], [27, 17]);
-    for (const x of [7, 36]) flame(s, x, 5);
-    for (const x of [13, 30]) flame(s, x, 3);
-    s.px('C', [5, 13], [38, 13], [11, 19], [32, 19]).px('W', [5, 14], [38, 14], [11, 20], [32, 20]);
+    ch.shade('W', 'S').px('O', [22, 4], [22, 5], [22, 8], [22, 9], [23, 11], [23, 12], [24, 13], [23, 3], [23, 7], [22, 19]);
+    ch.px('W', [18, 15], [19, 16], [20, 17], [21, 15], [22, 16], [24, 15]).px('B', [25, 16], [24, 17], [23, 18], [26, 15], [22, 18]);
+    for (const x of [11, 32]) flame(s, x, 4);
+    for (const x of [16, 27]) flame(s, x, 2);
+    s.px('C', [9, 12], [34, 12], [14, 18], [29, 18]).px('W', [9, 13], [34, 13], [14, 19], [29, 19]);
     // a waltzing couple
-    const he = part().rows(13, 20, ['.GG.GG.', 'GGGGGGG', 'GKGGGKG', 'GGGGGGG', '.GKKKG.', '..BWB..', '.BBRBBGG', '.BBRBB.', '.BBBBB.', '.BBBBB.', '.BB.BB.', '.BB.BB.', '.KK.KK.']).outline();
-    he.shade('B', 'V');
-    const she = part().rows(21, 20, ['...GG.GG.', '..GGGGGGG', '..GKGGGKG', '..GGGGGGG', '...GKKKG.', '....MMM..', 'GG.MMMMM.', '...MMMMM.', '...MMMMM.', '..MMMMMMM', '..MMMMMMM', '.MMMMMMMM', '.MMMMMMMM']).outline();
-    she.shade('M', 'R').px('Y', [25, 20]);
+    const he = head(part(), 11, 21, 'G').rows(11, 28, ['..BBWBB..', '.BBBRBBB.', '.BBBRBBBGG', '.BBBBBBB.', '.BBBBBBB.', '..BB.BB..', '..BB.BB..', '..BB.BB..', '.KKK.KKK.']).outline();
+    he.shade('B', 'V').px('M', [11, 24], [19, 24]);
+    const she = head(part(), 22, 21, 'G').rows(21, 28, ['....MMMMM.', '...MMMMMM.', '.GGMMMMMM.', '....MMMMM.', '...MMMMMM.', '..MMMMMMMM', '..MMMMMMMM', '.MMMMMMMMM', '.MMMMMMMMM']).outline();
+    she.shade('M', 'R').px('Y', [25, 20], [26, 19], [27, 20]).px('M', [22, 24], [30, 24]);
     return s.draw(win).draw(ch).draw(he).draw(she);
   }],
 
   ['grand piano', () => {
     const s = scene(S, S, 'A');
-    for (let x = 2; x < S; x += 6) s.rect(x, 0, x + 2, 30, 'W');
-    s.band(31, 32, 'W').band(32, 32, 'S').band(33, 43, 'N');
-    s.rect(0, 38, 20, 38, 'K').rect(26, 38, 43, 38, 'K').rect(8, 42, 34, 42, 'K').rect(0, 33, 43, 33, 'K');
+    for (let x = 2; x < S; x += 6) s.rect(x, 0, x + 2, 31, 'W');
+    s.band(32, 33, 'W').band(33, 33, 'S').band(34, 43, 'N');
+    s.rect(0, 39, 20, 39, 'K').rect(26, 39, 43, 39, 'K').rect(8, 42, 34, 42, 'K').rect(0, 34, 43, 34, 'K');
     const p = part();
-    p.poly([[14, 20], [17, 4], [27, 2], [35, 5], [40, 11], [42, 20]], 'K');
-    p.rrect(12, 21, 42, 28, 2, 'K').rect(8, 25, 14, 28, 'K').rect(8, 23, 13, 24, 'W');
-    p.rect(11, 29, 13, 37, 'K').rect(37, 29, 39, 37, 'K').rect(25, 29, 26, 35, 'K');
-    p.rect(11, 38, 13, 38, 'Y').rect(37, 38, 39, 38, 'Y').rect(25, 36, 26, 36, 'Y');
-    p.rect(18, 29, 18, 36, 'K').rect(21, 29, 21, 36, 'K').rect(17, 36, 22, 37, 'K').px('Y', [17, 38], [19, 38], [21, 38]);
+    p.poly([[16, 20], [19, 4], [28, 2], [36, 5], [41, 11], [42, 20]], 'K');
+    p.rrect(14, 21, 42, 27, 2, 'K').rect(8, 25, 15, 28, 'K').rect(8, 22, 14, 24, 'W');
+    p.poly([[9, 29], [12, 29], [11, 37], [10, 37]], 'K').poly([[37, 28], [40, 28], [39, 37], [38, 37]], 'K');
+    p.rect(9, 38, 12, 38, 'Y').rect(37, 38, 40, 38, 'Y');
+    p.rect(23, 28, 23, 35, 'K').rect(26, 28, 26, 35, 'K').rect(22, 36, 27, 37, 'K').px('Y', [22, 38], [24, 38], [25, 38], [27, 38]);
     p.outline();
-    p.poly([[16, 19], [18.5, 6], [27, 4], [34, 7], [38.5, 12], [40, 19]], 'V');
-    p.line(21, 7, 19, 17, 'B').line(23, 6, 21, 17, 'B').line(29, 6, 28, 12, 'B').px('S', [19, 7], [20, 6]);
-    p.rect(15, 20, 41, 20, 'Y').line(33, 19, 36, 9, 'Y');
-    p.rect(14, 23, 30, 23, 'V').px('S', [14, 22], [15, 22], [16, 22]).rect(11, 30, 11, 36, 'V').rect(37, 30, 37, 36, 'V');
-    p.px('K', [9, 23], [11, 23], [12, 23]).px('S', [8, 24], [10, 24], [13, 24]);
-    const sheet = part().poly([[4, 13], [11, 11], [12, 20], [5, 22]], 'W').outline();
-    sheet.px('S', [5, 14], [6, 14], [7, 13], [8, 13], [9, 13], [10, 12], [6, 17], [7, 17], [8, 16], [9, 16], [10, 16], [11, 15], [6, 20], [7, 20], [8, 19], [9, 19], [10, 19], [11, 18]);
-    sheet.px('K', [6, 15], [8, 14], [10, 13], [7, 18], [9, 17], [8, 20], [10, 20]);
-    const stool = part().rect(1, 29, 5, 30, 'R').rect(3, 31, 3, 36, 'K').rect(1, 37, 5, 37, 'K').outline();
-    stool.px('M', [1, 29], [2, 29]).px('U', [5, 30], [4, 30]);
+    p.poly([[18, 19], [20.5, 6], [28, 4], [35, 7], [39.5, 12], [40, 19]], 'V');
+    p.line(23, 7, 21, 17, 'B').line(25, 6, 23, 17, 'B').line(31, 6, 30, 12, 'B').px('S', [21, 7], [22, 6]);
+    p.rect(17, 20, 41, 20, 'Y').line(34, 19, 37, 10, 'Y').px('O', [20, 20], [24, 20], [28, 20], [32, 20], [36, 20], [40, 20]);
+    p.rect(16, 22, 40, 22, 'V').px('S', [16, 22], [17, 22], [18, 22], [19, 22]).px('V', [9, 30], [9, 31], [10, 33], [10, 35], [37, 29], [37, 31], [38, 33], [38, 35], [9, 26], [10, 26], [11, 26]);
+    p.px('K', [9, 22], [11, 22], [13, 22], [9, 23], [11, 23], [13, 23]).rect(8, 24, 14, 24, 'S');
+    const sheet = part().rect(13, 13, 14, 20, 'K').rect(5, 10, 12, 20, 'W').outline();
+    sheet.rect(6, 12, 11, 12, 'S').rect(6, 15, 11, 15, 'S').rect(6, 18, 11, 18, 'S');
+    sheet.px('K', [6, 13], [8, 11], [8, 12], [10, 13], [11, 14], [7, 16], [7, 15], [9, 17], [10, 16], [10, 15], [6, 19], [8, 18], [8, 17], [11, 19]);
+    const stool = part().rect(1, 29, 5, 30, 'R').outline();
+    stool.px('M', [1, 29], [2, 29]).px('U', [5, 30], [4, 30]).rect(1, 32, 1, 39, 'K').rect(5, 32, 5, 39, 'K').rect(1, 35, 5, 35, 'K');
     // a few notes drifting off
-    s.rows(3, 3, ['.UU', '.U.', '.U.', 'UU.', 'UU.']).rows(9, 1, ['.UUUU', '.U..U', '.U..U', 'UU.UU', 'UU.UU']);
+    s.rows(1, 15, ['.UU', '.U.', '.U.', 'UU.', 'UU.']).rows(2, 3, ['.UUUU', '.U..U', '.U..U', 'UU.UU', 'UU.UU']).rows(10, 1, ['.UU', '.U.', '.U.', 'UU.', 'UU.']);
     return s.draw(p).draw(sheet).draw(stool);
   }],
 
@@ -117,108 +121,274 @@ export const pictures = [
     for (let x = 1; x < S; x += 5) s.circ(x + 0.5, 12, 3.1, 'D');
     s.band(12, 15, 'D');
     for (let x = 2; x < S; x += 5) s.px('G', [x, 10], [x + 1, 10], [x - 1, 11]);
-    s.px('D', [2, 20], [3, 19], [22, 27], [23, 26], [40, 28], [41, 27], [3, 41], [4, 40], [20, 40], [21, 39], [41, 41]);
+    s.px('D', [2, 30], [3, 29], [20, 26], [21, 25], [40, 30], [41, 29], [3, 41], [4, 40], [21, 41], [22, 40], [41, 42]);
+    s.px('W', [22, 37], [1, 35], [35, 27]).px('Y', [23, 37], [2, 35], [36, 27]);
     // the peg and a far hoop
     const peg = part().rect(21, 8, 22, 20, 'W').outline();
     peg.rect(21, 10, 22, 11, 'B').rect(21, 13, 22, 14, 'R').rect(21, 16, 22, 17, 'Y').px('S', [22, 8], [22, 9], [22, 12], [22, 15], [22, 18], [22, 19], [22, 20]);
-    const far = part().rect(30, 13, 30, 22, 'W').rect(36, 13, 36, 22, 'W').rect(31, 12, 35, 12, 'W').outline();
-    s.ell(32, 23, 3, 1, 'D');
-    const black = part().circ(15.5, 20.5, 2.2, 'K').px('S', [15, 19]);
-    const blue = part().circ(31.5, 23.5, 2.8, 'B').outline();
-    blue.shade('B', 'V').px('C', [30, 22], [31, 22], [30, 23]);
+    const far = part().rect(27, 13, 27, 22, 'W').rect(33, 13, 33, 22, 'W').rect(28, 12, 32, 12, 'W').outline();
+    s.ell(29, 25.5, 3, 1, 'D').ell(3, 25, 2.4, 1, 'D');
+    const black = part().circ(2.5, 23.5, 2, 'K').px('S', [2, 22]);
+    const blue = part().circ(28.5, 23.5, 2.7, 'B').outline();
+    blue.shade('B', 'V').px('C', [27, 22], [28, 22], [27, 23]);
     // the near hoop, with red on its way through
-    const hoop = part().rrect(5, 14, 18, 46, 3, 'W').rrect(7, 16, 16, 46, 2, '.');
+    const hoop = part().rrect(5, 15, 18, 46, 3, 'W').rrect(7, 17, 16, 46, 2, '.');
     hoop.where((x, y) => y > 39, '.').outline();
     hoop.shade('W', 'S');
     s.ell(12, 39.5, 5, 1.3, 'D');
     const red = part().circ(11.5, 35.5, 3.6, 'R').outline();
-    red.shade('R', 'U').px('M', [10, 33], [11, 33], [10, 34]);
-    s.ell(26, 33.5, 4, 1.2, 'D');
-    const yel = part().circ(24.5, 30.5, 3.1, 'Y').outline();
-    yel.shade('Y', 'O').px('W', [23, 29], [24, 29], [23, 30]);
+    red.shade('R', 'U').px('W', [10, 33], [11, 33], [10, 34]);
+    s.ell(24.5, 34, 4, 1.2, 'D');
+    const yel = part().circ(23.5, 31.5, 3.1, 'Y').outline();
+    yel.shade('Y', 'O').px('W', [22, 30], [23, 30], [22, 31]);
     // the mallet
     s.ell(33, 40.5, 8, 1.4, 'D');
     const mal = part();
-    capsule(mal, 33, 34, 39.5, 9, 0.9, 'A');
+    capsule(mal, 33, 34, 40.5, 10, 0.9, 'A');
     mal.outline();
-    mal.where((x, y) => mal.get(x, y) === 'A' && y <= 16, 'R');
-    const head = part().rrect(26, 34, 39, 39, 2, 'N').outline();
-    head.shade('N', 'U').rect(28, 34, 29, 39, 'Y').rect(36, 34, 37, 39, 'Y').px('O', [28, 39], [29, 39], [36, 39], [37, 39]).px('A', [30, 35], [31, 35], [32, 35], [33, 35]);
-    return s.draw(peg).draw(far).draw(black).draw(blue).draw(hoop).draw(red).draw(yel).draw(mal).draw(head);
+    mal.where((x, y) => mal.get(x, y) === 'A' && y <= 17, 'R');
+    const mhead = part().rrect(26, 34, 39, 39, 2, 'N').outline();
+    mhead.shade('N', 'U').rect(28, 34, 29, 39, 'Y').rect(36, 34, 37, 39, 'Y').px('O', [28, 39], [29, 39], [36, 39], [37, 39]).px('A', [30, 35], [31, 35], [32, 35], [33, 35]);
+    return s.draw(peg).draw(far).draw(black).draw(blue).draw(hoop).draw(red).draw(yel).draw(mal).draw(mhead);
   }],
 
   ['afternoon tea', () => {
     const s = scene(S, S, 'P');
-    s.dots('M', 6, 6, { x0: 3, y0: 2, y1: 34 });
-    s.band(36, 43, 'N').band(36, 36, 'K');
-    const chair = part().rrect(0, 8, 5, 30, 2, 'N').mirror(21.5).outline();
-    chair.rrect(1, 10, 4, 22, 1, 'R').mirror(21.5).shade('R', 'U');
+    s.dots('M', 6, 6, { x0: 3, y0: 2, y1: 20 });
+    s.band(38, 43, 'N').band(38, 38, 'K');
     // the table and its cloth
     const cx = 21.5;
-    const cloth = part().where((x, y) => y >= 25 && y <= 38 && Math.abs(x - cx) <= 18, 'W').ell(cx, 25, 18, 5, 'W');
-    for (let x = 5; x <= 38; x += 4) cloth.circ(x + 0.5, 38.5, 2, 'W');
+    const cloth = part().where((x, y) => y >= 27 && y <= 39 && Math.abs(x - cx) <= 21, 'W').ell(cx, 27, 21, 7, 'W');
+    for (let x = 2; x <= 41; x += 4) cloth.circ(x + 0.5, 39.5, 2, 'W');
     cloth.outline();
-    cloth.where((x, y) => cloth.get(x, y) === 'W' && y >= 34 && y <= 35, 'M');
-    for (const x of [8, 14, 21, 28, 34]) cloth.rect(x, 31, x, 37, 'S');
-    cloth.arc(cx, 25, 18, 5, 0, 180, 'S').shade('W', 'S', { against: 'K' });
+    cloth.where((x, y) => cloth.get(x, y) === 'W' && y >= 37 && y <= 38, 'M');
+    for (const x of [5, 13, 21, 30, 38]) cloth.rect(x, 36, x, 40, 'S');
+    cloth.arc(cx, 27, 21, 7, 5, 175, 'S');
     // three tiers of good things
-    const stand = part().ell(cx, 21, 9.5, 2, 'W').ell(cx, 14, 7.5, 1.6, 'W').ell(cx, 7.5, 5, 1.3, 'W').rect(21, 3, 22, 21, 'Y').circ(cx, 2, 1.6, 'Y').outline();
-    stand.shade('W', 'S').px('O', [22, 4], [22, 5], [22, 10], [22, 11], [22, 17], [22, 18]).px('K', [21, 2], [22, 2]);
+    const stand = part().ell(cx, 23.5, 8, 1.8, 'W').ell(cx, 16, 6.5, 1.5, 'W').ell(cx, 9.5, 4.5, 1.2, 'W').rect(21, 4, 22, 23, 'Y').outline();
+    stand.shade('W', 'S').px('O', [22, 5], [22, 6], [22, 7], [22, 12], [22, 13], [22, 19], [22, 20]).rows(20, 1, ['.YY.', 'Y..Y', '.YY.']);
     const food = part();
-    food.poly([[13, 19], [16, 15], [19, 19]], 'A').poly([[24, 19], [27, 15], [30, 19]], 'A').poly([[17, 19], [20, 16], [20, 19]], 'W');
-    food.circ(16.5, 11.5, 1.6, 'O').circ(26.5, 11.5, 1.6, 'O').circ(19, 12, 1.2, 'O').circ(24.5, 12, 1.2, 'O');
-    food.rect(18, 5, 19, 6, 'M').rect(24, 5, 25, 6, 'M').px('R', [18, 4], [25, 4]);
+    food.rows(14, 19, ['AAAAA', 'GRGRG', 'AAAAA']).rows(25, 19, ['AAAAA', 'GRGRG', 'AAAAA']);
+    food.rows(15, 12, ['.OOO.', 'WWRWW', 'OOOOO']).rows(24, 12, ['.OOO.', 'WWRWW', 'OOOOO']);
+    food.rows(17, 5, ['.R.', 'MMM', 'WWW', 'MMM']).rows(24, 5, ['.R.', 'MMM', 'WWW', 'MMM']);
     food.outline();
-    food.px('G', [14, 19], [15, 18], [16, 17], [25, 19], [26, 18], [27, 17]).px('R', [16, 10], [26, 10]).px('W', [17, 10], [27, 10]);
-    const pot = part().ell(8, 19.5, 4.6, 4.2, 'W').rect(6, 14, 10, 15, 'W').px('W', [8, 13]).outline();
-    pot.curve([3, 20], [1, 18], [1, 15], 'W').px('K', [0, 15], [0, 16], [0, 17], [1, 14], [2, 15], [2, 16], [2, 17], [1, 19], [2, 21], [3, 21]);
-    pot.shade('W', 'S').rect(4, 19, 12, 19, 'B').px('B', [6, 21], [8, 22], [10, 21], [8, 17]).px('K', [14, 18], [14, 19], [14, 20], [13, 17], [13, 21]);
+    // the pot
+    const pot = part().ell(8.5, 19.5, 5, 4.8, 'W').ell(8.5, 14.5, 3, 1.2, 'W').circ(8.5, 12.5, 1, 'W');
+    pot.poly([[4, 19], [1, 15], [2, 14], [5, 17]], 'W');
+    pot.outline();
+    pot.shade('W', 'S').rect(4, 20, 13, 20, 'B').px('B', [6, 22], [8, 23], [10, 22], [7, 17], [9, 17], [8, 16], [8, 18]);
+    pot.px('K', [15, 17], [16, 18], [16, 19], [16, 20], [15, 21], [14, 22]).px('W', [15, 18], [15, 19], [15, 20], [14, 21]).px('K', [14, 18], [14, 19], [14, 20]);
     // roses
-    const vase = part().rrect(33, 17, 37, 23, 1, 'W').outline();
-    vase.shade('W', 'S').rect(33, 20, 36, 20, 'B');
-    const roses = part().circ(32.5, 12.5, 2.2, 'R').circ(37.5, 13, 2.2, 'R').circ(35, 9.5, 2.2, 'R').px('D', [34, 15], [35, 15], [36, 16], [35, 14], [31, 15], [39, 15]).outline();
-    roses.shade('R', 'U').px('M', [32, 12], [37, 12], [34, 9]);
+    const vase = part().rrect(33, 18, 38, 24, 2, 'W').outline();
+    vase.shade('W', 'S').rect(33, 21, 37, 21, 'B');
+    const roses = part().circ(32.5, 13, 2.4, 'R').circ(38.5, 13.5, 2.4, 'R').circ(35.5, 9.5, 2.4, 'R').px('D', [35, 16], [36, 16], [35, 15], [36, 17], [31, 16], [40, 16], [32, 17], [39, 17]).outline();
+    roses.shade('R', 'U').px('M', [32, 12], [38, 12], [35, 8], [33, 13], [39, 13], [36, 9]);
     // three cups
     const cup = (x, y) => bit((l) => {
-      l.ell(x, y + 3.6, 4, 1.2, 'W').rect(x - 2, y, x + 2, y + 2, 'W').rect(x - 1, y + 3, x + 1, y + 3, 'W').outline();
-      l.rect(x - 2, y, x + 2, y, 'O').px('S', [x + 2, y + 1], [x + 2, y + 2], [x + 1, y + 3]).px('B', [x - 1, y + 2], [x + 1, y + 2]);
+      l.rows(x, y, ['WOOOOW..', 'WWWWWWWW', '.WWWW..W', '.WWWWWW.', '..WW....', 'WWWWWWW.']).outline();
+      l.px('B', [x + 1, y + 2], [x + 3, y + 2]).px('S', [x + 4, y + 3], [x + 4, y + 2], [x + 5, y + 5], [x + 6, y + 5]);
     });
-    return s.draw(chair).draw(cloth).draw(stand).draw(food).draw(pot).draw(vase).draw(roses).draw(cup(9, 25)).draw(cup(34, 25)).draw(cup(21.5, 27));
+    return s.draw(cloth).draw(stand).draw(food).draw(pot).draw(vase).draw(roses).draw(cup(4, 26)).draw(cup(32, 26)).draw(cup(18, 27));
   }],
 
   ['carriage and horse', () => {
     const s = scene(S, S, 'M');
-    s.circ(10, 9, 5.5, 'Y').circ(10, 9, 3.6, 'W');
-    s.rect(24, 5, 34, 5, 'W').rect(27, 4, 32, 4, 'W').rect(0, 17, 4, 17, 'W').rect(36, 9, 43, 9, 'W').rect(38, 8, 42, 8, 'W');
+    s.circ(37, 6, 4.6, 'Y').circ(37, 6, 2.8, 'W');
+    s.rect(1, 5, 9, 5, 'W').rect(3, 4, 7, 4, 'W').rect(24, 3, 30, 3, 'W').rect(0, 18, 3, 18, 'W');
     for (const [x0, x1, y] of [[0, 5, 27], [6, 10, 23], [11, 17, 29], [18, 22, 25], [23, 30, 28], [31, 35, 22], [36, 43, 26]]) s.rect(x0, y, x1, 36, 'P');
     s.px('P', [7, 22], [7, 21], [19, 24], [19, 23], [33, 21], [33, 20], [41, 25], [41, 24], [2, 26]).px('Y', [8, 26], [8, 27], [20, 28], [20, 29], [2, 30], [2, 31]);
     s.band(37, 43, 'S').band(37, 37, 'W');
     for (let y = 39; y < S; y += 2) for (let x = (y % 4) * 2; x < S; x += 7) s.rect(x, y, x + 2, y, 'V');
     // the horse
     const h = part();
-    h.rect(8, 28, 9, 33, 'S').rect(13, 28, 14, 37, 'S');
+    h.rect(8, 28, 9, 32, 'S').rect(13, 28, 14, 37, 'S');
     h.ell(11.5, 25, 6.5, 4, 'W').poly([[5, 23], [6, 13], [9, 14], [11, 22]], 'W');
     rell(h, 4.5, 13.5, 3.6, 2.1, -45, 'W');
     h.px('W', [7, 9], [7, 10], [8, 10]);
-    h.rect(5, 28, 6, 37, 'W').rect(16, 28, 17, 37, 'W').rect(6, 33, 8, 34, 'S');
+    h.rect(5, 28, 6, 37, 'W').rect(16, 28, 17, 37, 'W').rect(7, 32, 8, 33, 'S');
     h.curve([18, 23], [21, 25], [20, 31], 'S', 2);
     h.outline();
     h.shade('W', 'S', { against: 'K' }).line(9, 11, 11, 19, 'S').line(10, 12, 12, 20, 'S');
-    h.px('K', [4, 12], [5, 37], [6, 37], [16, 37], [17, 37], [13, 37], [14, 37], [6, 34]).px('M', [2, 16]);
+    h.px('K', [4, 12], [5, 37], [6, 37], [16, 37], [17, 37], [13, 37], [14, 37], [7, 33], [1, 16]).px('M', [3, 16]);
     h.line(6, 21, 10, 19, 'N').line(6, 22, 10, 20, 'N').px('R', [6, 7], [6, 6], [7, 6], [7, 5]).rect(10, 21, 13, 22, 'R').px('Y', [10, 23], [11, 23], [12, 23], [13, 23]);
     // the carriage
     const c = part();
-    c.rrect(25, 15, 39, 27, 3, 'V').rect(25, 15, 39, 19, 'V').rect(24, 13, 40, 14, 'K').rect(21, 20, 25, 25, 'V').rect(19, 25, 22, 25, 'K');
+    c.rrect(26, 15, 40, 27, 3, 'V').rect(26, 15, 40, 19, 'V').rect(25, 13, 41, 14, 'K').rect(20, 18, 26, 25, 'V').rect(18, 25, 22, 25, 'K');
     c.outline();
-    c.rect(28, 16, 36, 23, 'Y').rect(29, 17, 35, 22, 'C').px('W', [30, 18], [31, 17], [30, 17]).px('R', [29, 17], [29, 18], [35, 17], [35, 18], [34, 17]);
-    c.rect(26, 25, 38, 25, 'Y').px('Y', [37, 21]).rect(21, 20, 24, 20, 'R').shade('V', 'K', { against: 'K' }).rect(25, 13, 39, 13, 'S');
-    c.rows(22, 15, ['KKK', 'KYK', 'KYK', '.K.']);
-    const driver = part().rows(20, 9, ['.KKK.', '.KKK.', 'KKKKK', '.GGG.', 'GKGKG', 'GGGGG', '.BBB.', 'BBBBB', 'BBBBB', '.BBB.']).outline();
-    driver.px('R', [21, 10], [22, 10], [23, 10]).px('V', [24, 16], [24, 17], [23, 18]);
-    c.rect(21, 28, 40, 28, 'K');
-    wheel(c, 34.5, 32.5, 5.6);
+    c.rect(29, 16, 37, 23, 'Y').rect(30, 17, 36, 22, 'C').rows(31, 18, ['P.P.P', 'PPPPP', 'KPPPK', 'PPPPP', '.PPP.']).px('R', [30, 17], [30, 18], [36, 17], [36, 18]);
+    c.rect(27, 25, 39, 25, 'Y').px('Y', [38, 21]).rect(20, 17, 25, 17, 'R').shade('V', 'K', { against: 'K' }).rect(26, 13, 40, 13, 'S');
+    c.rows(41, 16, ['K', 'Y', 'Y', 'K']);
+    const driver = head(part(), 17, 6, 'G').rows(18, 2, ['.KKKKK.', '.KKKKK.', '.RRRRR.', 'KKKKKKK']).rows(18, 13, ['.BBBBB.', 'BBBBBBB', 'GBBBBBB', 'BBBBBBB']).outline();
+    driver.shade('B', 'V').px('S', [19, 2]);
+    c.rect(22, 28, 41, 28, 'K');
+    wheel(c, 35.5, 32.5, 5.6);
     wheel(c, 24.5, 34, 4.2);
-    s.line(4, 16, 20, 17, 'K').line(9, 26, 21, 26, 'N');
-    return s.draw(h).draw(driver).draw(c);
+    s.line(3, 16, 17, 15, 'K').line(9, 26, 20, 26, 'N');
+    return s.draw(h).draw(c).draw(driver);
+  }],
+
+  ['manor house', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(6, 6, 11, 'W').cloud(39, 5, 9, 'W');
+    s.rows(19, 2, ['K.K', '.K.']).rows(24, 4, ['K.K', '.K.']);
+    for (const [x, y, r] of [[1, 22, 5], [6, 26, 4], [42, 22, 5], [37, 26, 4]]) s.circ(x, y, r, 'D');
+    s.px('G', [0, 19], [1, 18], [2, 19], [5, 24], [6, 23], [41, 19], [42, 18], [36, 24], [37, 23]);
+    s.band(30, 43, 'G').band(30, 30, 'D');
+    // the drive: a turning circle before the door and a sweep away to the gate
+    s.ell(21.5, 35.5, 15, 4.6, 'A').poly([[27, 38], [36, 36], [43, 39], [43, 43], [31, 43]], 'A');
+    s.edge('A', 'N', 'b').ell(21.5, 35.2, 8.5, 2, 'G').edge('G', 'D', 'b', { against: 'A' });
+    s.px('D', [3, 36], [4, 35], [5, 41], [6, 40], [14, 42], [15, 41], [40, 33], [41, 32]);
+    const bush = part().circ(21.5, 33.5, 2.2, 'D').outline();
+    bush.px('G', [20, 32], [21, 32], [20, 33]).px('M', [22, 34], [23, 33], [21, 35]);
+    // the house
+    const h = part();
+    h.rect(11, 3, 13, 8, 'R').rect(30, 3, 32, 8, 'R');
+    h.poly([[5, 13], [9, 7], [34, 7], [38, 13]], 'V');
+    h.rect(6, 14, 37, 29, 'R').rect(5, 13, 38, 13, 'W').poly([[15, 13], [21.5, 6], [28, 13]], 'W');
+    h.outline();
+    h.rect(11, 3, 13, 3, 'W').px('U', [13, 4], [13, 5], [13, 6], [32, 4], [32, 5], [32, 6]);
+    h.rect(10, 7, 33, 7, 'S').px('B', [8, 10], [9, 10], [12, 11], [13, 11], [31, 10], [32, 10], [34, 11], [35, 11], [11, 9], [30, 9]);
+    h.poly([[17, 13], [21.5, 8], [26, 13]], 'W').rect(30, 3, 32, 3, 'W').rect(16, 13, 27, 13, 'S').rect(21, 10, 22, 11, 'V');
+    for (const x of [8, 12, 29, 33]) for (const y of [16, 23]) h.rect(x, y, x + 2, y + 3, 'V').px('C', [x, y], [x + 1, y], [x, y + 1]).rect(x, y - 1, x + 2, y - 1, 'W').rect(x, y + 4, x + 2, y + 4, 'W');
+    h.rect(20, 15, 23, 17, 'V').px('C', [20, 15], [21, 15]).rect(20, 18, 23, 18, 'W');
+    h.rect(16, 19, 27, 20, 'W').rect(16, 20, 27, 20, 'S').rect(17, 21, 18, 29, 'W').rect(25, 21, 26, 29, 'W').rect(18, 21, 18, 29, 'S').rect(26, 21, 26, 29, 'S');
+    h.rect(20, 23, 23, 29, 'U').rect(20, 21, 23, 22, 'Y').px('Y', [21, 26]).px('K', [22, 23], [22, 24], [22, 25], [22, 27], [22, 28], [22, 29]);
+    for (let y = 15; y < 29; y += 2) h.px('W', [6, y], [37, y]);
+    h.px('U', [10, 21], [11, 21], [15, 16], [14, 28], [15, 28], [28, 21], [35, 21], [36, 28], [31, 14]);
+    h.px('D', [6, 28], [7, 28], [7, 27], [6, 26], [8, 29], [7, 29], [6, 29]).px('G', [6, 27], [7, 26]);
+    s.draw(h).draw(bush);
+    s.rect(18, 30, 25, 30, 'W').rect(17, 31, 26, 31, 'S');
+    return s;
+  }],
+
+  ['library wall', () => {
+    const s = scene(S, S, 'K');
+    s.band(40, 43, 'R');
+    for (let x = 1; x < S; x += 6) s.px('Y', [x, 41], [x + 1, 42], [x + 2, 41]);
+    s.band(0, 2, 'N').band(0, 0, 'A').band(3, 3, 'Y');
+    const LO = { R: 'U', B: 'V', G: 'D', U: 'K', O: 'N', V: 'K', D: 'K', A: 'N', P: 'V' }, COLS = Object.keys(LO);
+    let seed = 5;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const books = (x0, x1, yb) => {
+      let x = x0, last = null;
+      while (x <= x1) {
+        const w = Math.min(rnd() < 0.5 ? 2 : 3, x1 - x + 1), hgt = 5 + Math.floor(rnd() * 3);
+        let c = last;
+        while (c === last) c = COLS[Math.floor(rnd() * COLS.length)];
+        last = c;
+        s.rect(x, yb - hgt + 1, x + w - 1, yb, c);
+        if (w >= 2) s.rect(x + w - 1, yb - hgt + 1, x + w - 1, yb, LO[c]);
+        if (rnd() < 0.5 && w >= 2) s.rect(x, yb - hgt + 2, x + w - 2, yb - hgt + 2, c === 'O' || c === 'A' ? 'R' : 'Y');
+        x += w;
+      }
+    };
+    for (const yb of [10, 19, 28, 37]) {
+      for (const x0 of [2, 16, 30]) books(x0, x0 + 11, yb);
+      s.rect(0, yb + 1, 43, yb + 1, 'A').rect(0, yb + 2, 43, yb + 2, 'N');
+    }
+    for (const x of [0, 14, 28, 42]) s.rect(x, 4, x + 1, 39, 'N').rect(x, 4, x, 39, 'A');
+    // the ladder
+    const lad = part();
+    const lx = (y) => Math.round(19 + (y - 4) * 0.17);
+    for (let y = 4; y <= 41; y++) lad.rect(lx(y), y, lx(y) + 1, y, 'A').rect(lx(y) + 9, y, lx(y) + 10, y, 'A');
+    lad.outline();
+    lad.shade('A', 'N', { sides: 'r' });
+    for (const y of [8, 14, 20, 26, 32, 38]) lad.rect(lx(y) + 3, y, lx(y) + 7, y, 'A').rect(lx(y) + 3, y + 1, lx(y) + 7, y + 1, 'N');
+    lad.px('Y', [19, 3], [20, 3], [28, 3], [29, 3]);
+    return s.draw(lad);
+  }],
+
+  ['opera box', () => {
+    const s = scene(S, S, 'A');
+    s.band(0, 0, 'O').band(42, 43, 'O').px('O', [1, 12], [1, 20], [42, 12], [42, 20], [1, 28], [42, 28]);
+    const box = part().rect(5, 3, 38, 30, 'V').outline();
+    // the audience
+    const pip = head(part(), 25, 17, 'P').rect(25, 24, 33, 27, 'N').outline();
+    pip.px('W', [29, 24], [29, 25]).px('Y', [32, 18], [31, 19], [33, 19], [32, 20], [33, 21], [33, 22]).px('M', [25, 20]);
+    const frig = head(part(), 10, 17, 'G').rect(10, 24, 18, 27, 'B').outline();
+    frig.px('W', [13, 24], [15, 24], [14, 24]).px('R', [14, 25], [14, 26]).px('M', [10, 20], [18, 20]).shade('B', 'V');
+    const tig = part().rows(19, 21, ['GG.GG', 'GGGGG', 'GKGKG', 'GGGGG', 'GGGGG']).outline();
+    // curtains
+    const cur = part();
+    cur.poly([[5, 3], [38, 3], [38, 6], [5, 6]], 'R');
+    for (let x = 7; x <= 37; x += 6) cur.circ(x + 0.5, 6.5, 3, 'R');
+    cur.poly([[5, 8], [11, 8], [10, 14], [7, 20], [9, 27], [5, 27]], 'R').poly([[38, 8], [32, 8], [33, 14], [36, 20], [34, 27], [38, 27]], 'R');
+    cur.outline();
+    cur.shade('R', 'U').line(7, 10, 6, 18, 'U').line(9, 10, 8, 16, 'U').line(36, 10, 37, 18, 'U').line(34, 10, 35, 16, 'U').line(7, 22, 7, 26, 'U').line(36, 22, 36, 26, 'U');
+    for (let x = 7; x <= 37; x += 6) cur.px('Y', [x, 9], [x + 1, 9]).px('U', [x + 3, 4], [x + 3, 5], [x + 3, 6]);
+    cur.rect(5, 19, 8, 20, 'Y').rect(35, 19, 38, 20, 'Y').px('O', [5, 21], [5, 22], [38, 21], [38, 22], [8, 20], [38, 20]);
+    cur.rect(5, 2, 38, 2, 'Y');
+    // the front of the box
+    const front = part().rrect(3, 28, 40, 38, 3, 'Y').rect(3, 26, 40, 28, 'R').outline();
+    front.shade('Y', 'O', { depth: 2 }).shade('R', 'U').rect(4, 26, 30, 26, 'M');
+    for (const x of [10.5, 21.5, 32.5]) front.arc(x, 30, 4.5, 4.5, 15, 165, 'O').arc(x, 31, 4.5, 4.5, 15, 165, 'W');
+    for (const x of [5, 16, 27, 38]) front.rect(x - 1, 30, x, 31, 'R').px('M', [x - 1, 30]);
+    // opera glasses and a rose left on the rail
+    const bits = part().rows(13, 24, ['KK.KK', 'KKYKK']).rows(30, 24, ['.RR', 'RRR', '.D.']);
+    return s.draw(box).draw(frig).draw(pip).draw(tig).draw(cur).draw(front).draw(bits);
+  }],
+
+  ['garden maze', () => {
+    const s = scene(S, S, 'A');
+    const hedge = part();
+    const ring = (a) => hedge.rect(a, a, 43 - a, a + 1, 'G').rect(a, 42 - a, 43 - a, 43 - a, 'G').rect(a, a, a + 1, 43 - a, 'G').rect(42 - a, a, 43 - a, 43 - a, 'G');
+    ring(0); ring(6); ring(12);
+    // ways through, and dead ends
+    hedge.rect(20, 42, 23, 43, '.').rect(9, 6, 12, 7, '.').rect(36, 26, 37, 29, '.').rect(12, 19, 13, 22, '.').rect(25, 30, 28, 31, '.');
+    hedge.rect(2, 14, 5, 15, 'G').rect(29, 2, 30, 5, 'G').rect(38, 14, 41, 15, 'G').rect(10, 38, 11, 41, 'G').rect(33, 38, 34, 41, 'G');
+    hedge.rect(8, 30, 11, 31, 'G').rect(20, 8, 21, 11, 'G').rect(32, 16, 35, 17, 'G').rect(18, 32, 19, 35, 'G');
+    hedge.shade('G', 'D');
+    s.where((x, y) => hedge.get(x, y) === null && (hedge.get(x - 1, y) !== null || hedge.get(x, y - 1) !== null), 'K');
+    s.px('W', [3, 9], [9, 3], [22, 3], [40, 20], [3, 30], [16, 40], [28, 9], [9, 22], [34, 34], [16, 16], [27, 27], [28, 17]);
+    s.draw(hedge);
+    // the fountain in the middle
+    const f = part().circ(21.5, 21.5, 5, 'S').outline();
+    f.shade('S', 'V').circ(21.5, 21.5, 3.6, 'C').px('B', [23, 24], [24, 23], [22, 24], [24, 22], [21, 24], [24, 21]).twinkle(21, 21, 'W').px('W', [22, 22], [19, 20], [17, 20], [18, 18], [20, 17]);
+    // flowers in the corners of the court, and two visitors who are quite lost
+    for (const [x, y] of [[15, 15], [28, 15], [15, 28], [28, 28]]) s.px('M', [x, y], [x + 1, y]).px('R', [x, y + 1]).px('D', [x + 1, y + 1]);
+    const pip = part().rows(39, 8, ['.KK', '.KK', 'KKK', 'PPP', 'PPP']);
+    const sun = part().circ(8.5, 34.5, 2.2, 'W').outline();
+    sun.px('M', [8, 33], [9, 33], [7, 35], [10, 35], [8, 36], [9, 36]).px('K', [8, 34]);
+    return s.draw(f).draw(pip).draw(sun);
+  }],
+
+  ['rowing boat', () => {
+    const s = scene(S, S, 'A');
+    s.circ(8, 8, 4.6, 'Y').circ(8, 8, 2.8, 'W');
+    s.rect(15, 4, 22, 4, 'W').rect(17, 3, 20, 3, 'W').rect(0, 13, 4, 13, 'W');
+    for (let x = 0; x < S; x += 4) s.circ(x + 1, 16.5 - (x % 3), 2.8, 'D');
+    s.band(17, 19, 'D');
+    for (let x = 1; x < S; x += 8) s.px('G', [x, 15], [x + 1, 14], [x + 4, 16]);
+    s.band(20, 43, 'B').band(20, 20, 'C');
+    for (const [x, y, w] of [[2, 24, 5], [30, 23, 6], [38, 27, 5], [0, 30, 3], [1, 38, 6], [24, 41, 7], [36, 36, 6], [12, 42, 5], [39, 42, 4]]) s.rect(x, y, x + w - 1, y, 'C');
+    s.ell(21.5, 35, 17, 1.6, 'V').rect(6, 37, 12, 37, 'V').rect(26, 37, 34, 37, 'V');
+    // a swan, far off
+    const swan = part().rows(1, 21, ['.WW....', '.W.....', '.WW....', '..WWWW.', '.WWWWWW']).outline();
+    swan.px('O', [0, 21]).px('K', [2, 21]).px('S', [5, 25], [6, 25], [4, 25]);
+    // the boat
+    const boat = part().where((x, y) => y >= 27 && y <= 34 && ((x - 21.5) / 17.5) ** 2 + ((y - 27) / 7.5) ** 2 <= 1, 'N').px('N', [4, 26], [39, 26], [5, 26], [38, 26]);
+    boat.outline();
+    boat.rect(4, 27, 39, 27, 'A').where((x, y) => boat.get(x, y) === 'N' && y === 30, 'K').px('A', [6, 26], [37, 26]);
+    boat.where((x, y) => boat.get(x, y) !== null && y >= 34, '.');
+    // the rower, in a straw boater
+    const row = head(part(), 10, 14, 'G').rows(10, 11, ['..AAAAA..', '..RRRRR..', 'AAAAAAAAA']).rows(11, 21, ['.BBWBB.', 'BBBRBBB', 'BBBRBBBBB', 'BBBBBBB.BG', 'BBBBBBB', 'BBBBBBB']).outline();
+    row.shade('B', 'V').px('M', [10, 17], [18, 17]);
+    // the passenger, under a very large parasol
+    const tig = part().rows(25, 19, ['.GG.GG.', 'GGGGGGG', 'GKGGGKG', 'GGGGGGG', '.GKKKG.', '..GSG..', '.GGSGGG', '.GGGGG.']).outline();
+    const par = part().where((x, y) => y <= 13 && ((x - 33) / 9.5) ** 2 + ((y - 13.5) / 7.5) ** 2 <= 1, 'W');
+    for (let x = 25; x <= 41; x += 4) par.circ(x, 13.6, 1.9, 'W');
+    par.where((x, y) => par.get(x, y) === 'W' && Math.floor((x - 33 + 100 * 5) / ((5 * (14 - Math.min(y, 13)) + 12) / 12 * 0.9 + 2.2)) % 2 === 0, 'M');
+    par.rect(33, 4, 33, 5, 'N').outline();
+    par.shade('W', 'S').shade('M', 'R');
+    const stick = part().rect(33, 15, 33, 26, 'N').outline();
+    const oar = part().line(20, 24, 7, 37, 'A');
+    rell(oar, 5.5, 38.5, 3.2, 1.5, -45, 'A');
+    oar.outline();
+    oar.shade('A', 'N');
+    // lily pads
+    const pads = part().ell(36.5, 40, 4, 1.5, 'G').ell(17, 40.5, 3, 1.2, 'G').outline();
+    pads.shade('G', 'D').px('M', [36, 39], [37, 39], [36, 38]).px('W', [37, 38]);
+    s.draw(swan).draw(stick).draw(tig).draw(row).draw(boat).draw(par).draw(oar).draw(pads);
+    return s.rect(7, 34, 12, 34, 'C').rect(15, 35, 30, 35, 'C').rect(31, 34, 36, 34, 'C').px('W', [16, 35], [17, 35], [25, 35], [9, 34], [33, 34]);
   }],
 ];
