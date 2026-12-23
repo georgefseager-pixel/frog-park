@@ -102,7 +102,8 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   grades the first half of the game. Then by a planner that tries each move out before making it, which grades
   the second half; a level the planner always wins is one a careful person mostly wins first time. The scores
   are kept in each level's `meta`. All 26 chapters take about an hour. Making one chapter again (`node pixel-clear/tools/generate.mjs jiggle`)
-  leaves the others, and the ticks players have earned in them, exactly as they were. One level that came out far
+  leaves the others, and the ticks players have earned in them, exactly as they were; a single chapter's levels are made
+  several at once, one to a core, and come out the same as when made one after another (every level has its own seed). One level that came out far
   from its target can be drawn again on its own: give it a number in `RESEED` in the generator and run the chapter with
   `--levels=n-n`.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs cino 3` plays Cino's third level.
