@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=37';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=37';
-import { MOTIFS, INK } from './motifs.js?v=37';
-import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=37';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=37';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=38';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=38';
+import { MOTIFS, INK } from './motifs.js?v=38';
+import { PLAYER, XP_FOR, RANKS, BEYOND, rankAt, gateFor } from './ranks.js?v=38';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=38';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -100,7 +100,7 @@ const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 // A mystery frog hides until it reaches the front: under a lily leaf, or by
 // chapter in a present, behind a disguise (art/covers.png) or under a dish cover.
 const cover = (skin) => `<i class="spr cover ${skin in COVERS ? skin : 'leaf'}"></i>`;
-const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3, tophat: 4 }; // the cloche and the top hat are drawings of their own: art/cloche.svg, art/tophat.svg
+const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3, tophat: 4, helmet: 5 }; // the cloche, top hat and helmet are drawings of their own: art/cloche.svg and so on
 
 // A frog behind a gate cannot hop yet. A timer (a bubble, ice, a web or a cage,
 // by chapter) counts hops made while it waits at the front; a padlock waits for
@@ -855,6 +855,7 @@ const WORDS = {
     leaf: ['Hiding frogs', 'A frog under a leaf keeps its colour a secret until it reaches the front.'],
     present: ['Presents', 'Who is inside? A wrapped frog shows its colour when it reaches the front.'],
     disguise: ['Disguises', 'A frog in disguise shows its true colour only when it reaches the front.'],
+    helmet: ['Helmets', 'Who goes there? A frog in a helmet shows its colour when it reaches the front.'],
     tophat: ['Top hats', 'Who is under there? A frog under a top hat shows its colour when it reaches the front.'],
     cloche: ['Covered dishes', 'What is for dinner? A frog under a dish cover shows its colour when it reaches the front.'],
   },
@@ -933,13 +934,13 @@ function showEnd() {
   $('endCard').hidden = false;
 }
 
-// How hard a chapter is: one to five stars, or for the hardest of all a single skull.
+// How hard a chapter is: one to five stars, then a single skull, and for the hardest of all two skulls.
 const SKULL = '<svg class="skull" viewBox="0 0 24 24" aria-hidden="true"><path class="bone" d="M12 2.200C6.600 2.200 2.800 5.900 2.800 10.700c0 2.700 1.200 4.700 3 6v3.100c0 1.100.9 2 2 2h8.400c1.100 0 2-.9 2-2v-3.100c1.800-1.300 3-3.300 3-6 0-4.800-3.800-8.500-9.200-8.500z"/><circle cx="8.300" cy="11.200" r="2.500"/><circle cx="15.700" cy="11.200" r="2.500"/><path d="M12 13.800l-1.300 2.400h2.600z"/><path class="teeth" d="M9.700 18.300v3.300M12 18.300v3.300M14.300 18.300v3.300"/></svg>';
-const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: the hardest of all">${SKULL}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
+const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars > 6 ? 'two skulls, the hardest of all' : 'one skull, harder than five stars'}">${SKULL.repeat(ch.stars - 5)}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
 
 // A chapter is finished when every one of its levels has its tick.
 const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
-const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless']; // what one to five stars are called, and the skull
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless', 'Nightmare']; // what one to five stars are called, then one skull and two
 
 // The main menu: a card for each frog under a bar for its difficulty, from the
 // gentlest to the hardest. Finished chapters move to their own section at the bottom.
@@ -1014,7 +1015,8 @@ function showRanks() {
 // A new rank: shown over the win card until it is tapped away.
 function showRankUp(before) {
   const { at, rank } = standing();
-  const opened = RANKS.slice(before + 1, at + 1).filter((r) => r.opens).map((r) => r.opens);
+  // (a rank can open a difficulty whose chapters are not in the game yet: then there is nothing to announce)
+  const opened = RANKS.slice(before + 1, at + 1).filter((r) => r.opens).map((r) => r.opens).filter((stars) => CHAPTERS.some((c) => c.stars === stars));
   $('rankPic').src = rankPic(rank);
   $('rankName').textContent = `${PLAYER} the ${rank.name}`;
   $('rankNote').innerHTML = opened.length
