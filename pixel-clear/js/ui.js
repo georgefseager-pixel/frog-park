@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=49';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=49';
-import { MOTIFS, INK } from './motifs.js?v=49';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=49';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=49';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=50';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=50';
+import { MOTIFS, INK } from './motifs.js?v=50';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=50';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=50';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -968,6 +968,7 @@ function showMenu() {
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
     b.style.setProperty('--tint', ch.tint);
     if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
+    if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
       (fresh ? '<em class="newStamp">NEW</em>' : '');
