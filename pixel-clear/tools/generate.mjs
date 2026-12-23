@@ -566,7 +566,8 @@ async function readLevels(id) {
 // A level whose first draw came out far from its target can be drawn again: give it a number here
 // (1, 2, 3... each is a different draw) and run the chapter with --levels=n-n. Every other level
 // keeps its own seed, so nothing else changes.
-const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1 };
+const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1,
+  'carollers-1': 1, 'carollers-5': 1, 'carollers-8': 1, 'carollers-20': 1, 'carollers-22': 1, 'carollers-26': 2, 'carollers-27': 2 };
 
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
