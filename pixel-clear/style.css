@@ -22,6 +22,15 @@ button[aria-pressed="true"] { background: #c9b6ff; }
 
 header { display: flex; gap: 8px; flex: 0 0 auto; margin-bottom: 12px; }
 header button { flex: 1 1 0; }
+/* The music switch: a note, struck through when the music is off. Narrow in the top bar, round beside the logo. */
+.musicBtn { display: flex; align-items: center; justify-content: center; padding: 0 0 3px; }
+.musicBtn svg { width: 24px; height: 24px; fill: currentColor; }
+.musicBtn .off { stroke: #e5484d; stroke-width: 2.6; stroke-linecap: round; display: none; }
+.musicBtn[aria-pressed="false"] svg { opacity: .55; }
+.musicBtn[aria-pressed="false"] .off { display: inline; }
+header #btnMusic { flex: 0 0 44px; }
+.logoRow { position: relative; }
+#menuMusic { position: absolute; right: 4px; top: 50%; width: 46px; margin-top: -23px; border-radius: 50%; }
 #btnLevels { flex: 1.5 1 0; background: #ffd65c; font-size: 20px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 8px 4px 4px; }
 #btnLevels img { width: 40px; height: 40px; flex: 0 0 auto; }
 #btnLevels small { font-size: 12px; opacity: .6; }
@@ -299,12 +308,19 @@ header button { flex: 1 1 0; }
 
 /* Narrow phones: five columns of frogs still fit side by side. */
 @media (max-width: 385px) {
+  header { gap: 6px; } /* the top bar holds five buttons: closer together, with less room round the words */
+  header button { padding: 0 7px 4px; }
+  header #btnMusic { flex-basis: 40px; }
   #cols { gap: 4px; padding-left: 6px; padding-right: 6px; }
   .col .box { width: 48px; height: 46px; }
   .col .box.front { width: 62px; height: 59px; }
   .col .box.front .num { font-size: 18px; }
 }
 @media (max-width: 340px) {
+  header { gap: 5px; }
+  header button { padding: 0 4px 4px; font-size: 15px; }
+  #btnLevels { font-size: 17px; padding: 0 5px 4px 2px; gap: 3px; }
+  header #btnMusic { flex-basis: 36px; }
   .col .box { width: 44px; height: 42px; }
   .col .box.far { width: 38px; height: 36px; }
   .col .box.front { width: 55px; height: 53px; }

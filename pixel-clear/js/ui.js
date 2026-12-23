@@ -4,11 +4,12 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=50';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=50';
-import { MOTIFS, INK } from './motifs.js?v=50';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=50';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=50';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=51';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=51';
+import { MOTIFS, INK } from './motifs.js?v=51';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=51';
+import { Music } from './music.js?v=51';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=51';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1335,6 +1336,19 @@ $('updateGo').addEventListener('click', () => { saveStore(); location.replace(`.
 $('updateLater').addEventListener('click', () => { $('update').hidden = true; });
 
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
+
+// Music: low-key, made in code (music.js), and on unless she has switched it off. A browser
+// lets no sound start before the first touch, so every touch offers to start it, and it
+// stops while the page is out of sight.
+const music = new Music(store.music !== false);
+const MUSIC_SWITCHES = ['btnMusic', 'menuMusic'];
+function paintMusic() {
+  for (const id of MUSIC_SWITCHES) { $(id).setAttribute('aria-pressed', String(music.on)); $(id).setAttribute('aria-label', music.on ? 'Music: on' : 'Music: off'); }
+}
+for (const id of MUSIC_SWITCHES) $(id).addEventListener('click', () => { store.music = !music.on; saveStore(); music.set(store.music); paintMusic(); });
+paintMusic();
+for (const touch of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(touch, () => music.wake(), true);
+document.addEventListener('visibilitychange', () => (document.hidden ? music.hush() : music.wake()));
 
 // The title screen: the frogs pop up to say hello. They bob up from the bottom
 // edge or lean in from a side, a few at a time and never the same frog twice

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="art/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon-180.png">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 </head>
 <body>
 <div id="app">
@@ -18,6 +18,7 @@
     <button id="btnLevels"></button>
     <button id="btnReach" aria-pressed="false">Reach</button>
     <button id="btnSpeed">1x</button>
+    <button id="btnMusic" class="musicBtn" aria-pressed="true" aria-label="Music: on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.5" cy="18.6" rx="3.3" ry="2.7"/><ellipse cx="17.5" cy="16.6" rx="3.3" ry="2.7"/><path d="M8.8 18.6V5l12-2.4v14h-2V7l-8 1.6v10z"/><line class="off" x1="3.5" y1="3" x2="21" y2="22"/></svg></button>
     <button id="btnRestart">Restart</button>
   </header>
   <div id="picWrap"><div id="picBox"><canvas id="pic"></canvas><div id="over"></div></div></div>
@@ -58,7 +59,10 @@
           <small id="profNote"></small>
         </span>
       </button>
-      <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
+      <div class="logoRow">
+        <img class="menuLogo" src="art/logo.png" alt="Froggy Feast" width="640" height="421">
+        <button id="menuMusic" class="musicBtn" aria-pressed="true" aria-label="Music: on"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="7.5" cy="18.6" rx="3.3" ry="2.7"/><ellipse cx="17.5" cy="16.6" rx="3.3" ry="2.7"/><path d="M8.8 18.6V5l12-2.4v14h-2V7l-8 1.6v10z"/><line class="off" x1="3.5" y1="3" x2="21" y2="22"/></svg></button>
+      </div>
       <p id="lead" class="lead">Who shall we feed today?</p>
       <div id="frogs"></div>
       <button id="btnDebug">Debug</button>
@@ -161,6 +165,6 @@
   <button id="updateGo" class="primary">Update</button>
   <button id="updateLater">Later</button>
 </div>
-<script type="module" src="js/ui.js?v=50"></script>
+<script type="module" src="js/ui.js?v=51"></script>
 </body>
 </html>
