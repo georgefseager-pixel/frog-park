@@ -5,28 +5,37 @@
 //   s.draw(big('friggle', { mood: 'happy' }), 7, 9);   // top left corner at (7, 9)
 //   stand(s, mid('pip'), 22, 40);                      // or: head centred on x = 22, feet on row 40
 //
-// big(who, opts)   portrait: about 29 wide, 31 tall (hats add 3 to 6 rows, Jiggle is 37 x 37)
-// mid(who, opts)   for three to six frogs: about 15 wide, 17 tall (little ones 11 x 15, Jiggle 19 x 22)
-// tiny(who, opts)  for crowds: 7 wide, 7 to 10 tall (Jiggle 11 x 10); stand them 6 apart and a row shares outlines
+// big(who, opts)   portrait scale: 29 wide, 31 tall. Wider: Glitter 37 (wings), Mermiggle 34 (tail),
+//                  Fraggle 33 (cape). Taller: Chriggle 38, Pip 37, Princess and Rhubarb 35 (hats).
+//                  Little ones 23 x 26 (ILC 32 tall with antlers), Froggle on Bobo 27 x 35, Jiggle 37 x 37.
+// mid(who, opts)   for three to six frogs: 15 wide, 17 tall (hats up to 21; Fraggle, Glitter, Mermiggle
+//                  19 wide; little ones 11 x 15; Froggle on Bobo 15 x 21; Jiggle 19 x 22).
+// tiny(who, opts)  for crowds: 7 wide, 7 to 10 tall (Froggle on Bobo and Glitter 9 wide, Mermiggle 8,
+//                  Jiggle 11 x 10). Draw them 6 apart (w - 1) and a row of seven shares its outlines
+//                  and just fits 44: see 'tinies' in gang-kit-demo.mjs.
 //
 // Each returns a NEW Layer cropped to the frog, outlined and shaded, see-through
-// round it. The layer also carries .cx (the column of the middle of the head)
-// which stand() uses. sizeOf(who, scale, opts) gives { w, h, cx } without drawing.
+// round it. The layer also carries .cx (the column of the middle of the head),
+// which stand() uses. sizeOf(who, scale, opts) gives { w, h, cx } for any frog and options.
 //
 // opts (all optional):
-//   mood: 'calm' | 'happy' | 'sad'   (Rhubarb and Biggle are happy unless told otherwise; a tiny
-//                                    frog has no mouth, except one red pixel when happy)
-//   part: 'all' | 'head'             head = the head and its hat, nothing below the chin
-//   arms: 'down' | 'up' | 'none'     down = the frog's usual pose (Biggle's hands are over his
-//                                    mouth, Cino holds his cup, Mermiggle flings hers out...);
+//   mood: 'calm' | 'happy' | 'sad'   Rhubarb and Biggle are happy unless told otherwise. Cino's eyes
+//                                    stay half shut, Zombiggle's tongue stays out, Fraggle scowls.
+//                                    A tiny frog has no mouth, except one red pixel when happy.
+//   part: 'all' | 'head'             head = the head and whatever sits on it, nothing below the chin
+//                                    (big 25 x 20, little ones 21 x 17, mid 13 x 11, plus the hat)
+//   arms: 'down' | 'up' | 'none'     down = the frog's usual pose (Cino holds his cup, Glitter her
+//                                    wand, Gecko clasps his hands, Mermiggle flings hers out, Fig
+//                                    waves, Fraggle's are under his cape); up = both raised;
 //                                    none = no arms and nothing held, so you can draw your own
 //   flip: true                       mirror left to right
-//   bobo: false                      Froggle without his dumpling
-// bobo(scale) draws Bobo the dumpling on his own ('big' 27 x 13, 'mid' 15 x 9, 'tiny' 9 x 6).
+//   bobo: false                      Froggle without Bobo
+// bobo(scale) draws Bobo the dumpling on his own ('big' 27 x 14, 'mid' 15 x 9, 'tiny' 9 x 6).
 //
-// The little ones (biggle, tiggle, froggle, ilc) are smaller at every scale.
 // Fraggle is black with a NAVY outline, so he still shows on a black or navy
 // background; keep him off flat purple, which eats his cape.
+// Colour counts: a frog brings a few pixels each of its accents (white eye glints, pink cheeks,
+// a red mouth or gem), so check the sheet tool's "under 5 pixels" warning on every scene.
 
 import { Layer, layer, RAMP } from './draw.mjs';
 
