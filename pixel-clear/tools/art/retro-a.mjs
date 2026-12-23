@@ -84,15 +84,18 @@ export const pictures = [
     cushion.outline().shade('Y', 'O', { depth: 2, against: 'K' });
     // a line of piping, and teal pompoms
     for (let i = 7; i <= 28; i += 3) cushion.rect(i, 7, i + 1, 7, 'O').rect(6, i, 6, i + 1, 'O');
-    const pom = part().rect(1, 2, 3, 3, 'C').px('C', [2, 1], [2, 4]).rect(1, 32, 3, 33, 'C').px('C', [2, 31], [2, 34]).mirror(17.5).outline().shade('C', 'D');
-    const heart = part().circ(11.9, 14, 5.9, 'R').circ(23.1, 14, 5.9, 'R').poly([[7, 17], [28, 17], [17.5, 29]], 'R').rect(12, 12, 23, 18, 'R').rect(17, 9, 18, 10, '.').outline();
+    const pom = part().rows(0, 1, ['.CC.', 'WCCC', 'CCCD', '.CD.']).rows(0, 31, ['.CC.', 'WCCC', 'CCCD', '.CD.']);
+    pom.draw(pom, 32, 0).outline();
+    const heart = part().circ(10.9, 13, 5.9, 'R').circ(22.1, 13, 5.9, 'R').poly([[6, 16], [27, 16], [16.5, 28]], 'R').rect(11, 11, 22, 17, 'R').rect(16, 8, 17, 9, '.').outline();
     heart.shade('R', 'U', { depth: 2 });
-    heart.rows(8, 10, ['..MMM', '.MWWM', 'MWWM.', 'MWM..', 'MM...', 'M....']).rows(20, 10, ['MMM', 'M..']).rows(12, 22, ['M..', '.M.', '..M']);
+    heart.rows(7, 9, ['..MMM', '.MWWM', 'MWWM.', 'MWM..', 'MM...', 'M....']).rows(19, 9, ['MMM', 'M..']).rows(11, 21, ['M..', '.M.', '..M']);
+    // a spool of plum thread, and the needle on the end of it
+    const spool = part().rect(24, 22, 31, 23, 'A').rect(25, 24, 30, 28, 'M').rect(24, 29, 31, 30, 'A').outline();
+    spool.rect(25, 25, 30, 25, 'U').rect(25, 27, 30, 27, 'U').rect(30, 24, 30, 28, 'U').rect(31, 22, 31, 23, 'N').rect(24, 30, 31, 30, 'N').px('N', [31, 29], [30, 23], [29, 23]);
     s.draw(cushion).draw(pom).draw(heart);
-    // the needle, with its red thread looping away
-    const needle = part().line(20, 21, 32, 9, 'S').outline().px('W', [29, 12], [28, 13], [27, 14], [26, 15]);
-    needle.where((x, y) => x < 23, '.').px('K', [31, 10]);
-    s.curve([32, 10], [31, 17], [27, 22], 'R').curve([27, 22], [22, 29], [28, 29], 'R').curve([28, 29], [33, 27], [27, 24], 'R');
+    const needle = part().line(19, 20, 31, 8, 'S').outline().px('W', [28, 11], [27, 12], [26, 13], [25, 14]);
+    needle.where((x, y) => x < 22, '.').px('K', [30, 9]);
+    s.curve([31, 9], [36, 16], [30, 25], 'K').draw(spool).px('K', [30, 25], [31, 24]);
     return s.draw(needle);
   }],
 
@@ -141,13 +144,13 @@ export const pictures = [
 
   ['striped shorts on the line', () => {
     const s = scene(S, S, 'B');
-    s.circ(4, 4, 4.6, 'Y').cloud(27, 6, 14, 'W').cloud(5, 21, 13, 'W').rect(22, 6, 32, 6, 'S').rect(0, 21, 10, 21, 'S');
-    s.ell(8, 38, 20, 9, 'D').ell(29, 38, 17, 8, 'G').px('Y', [22, 33], [28, 32], [33, 34], [25, 35]).px('W', [5, 32], [11, 34], [30, 35]);
-    s.curve([0, 6], [17, 10], [35, 5], 'K');
+    s.circ(1.5, 1.5, 5, 'Y').cloud(28, 5, 14, 'W').cloud(4, 20, 13, 'W').rect(22, 5, 34, 5, 'S').rect(0, 20, 9, 20, 'S').cloud(33, 24, 9, 'W');
+    s.ell(8, 38, 20, 9, 'D').ell(29, 38, 17, 8, 'G').px('Y', [22, 33], [28, 32], [33, 34], [25, 35], [30, 34]).px('W', [4, 32], [11, 34], [30, 32], [7, 34], [20, 35]);
+    s.curve([0, 5], [17, 10], [35, 4], 'K');
     // blown out to the right, the stripes fanning with the cloth
-    const xl = (y) => 5 + (y - 9) * 0.05 + ((y - 9) / 20) ** 2 * 3, xr = (y) => 27 + (y - 9) * 0.35 + (y > 22 ? (y - 22) * 0.2 : 0);
-    const sh = part().where((x, y) => y >= 9 && y <= 29 - (x - 8) * 0.13 && x >= xl(y) && x <= xr(y), 'C');
-    sh.poly([[16.5, 19], [18, 34], [22, 34]], '.').outline();
+    const xl = (y) => 5 + ((y - 9) / 20) ** 2 * 4, xr = (y) => 27 + (y - 9) * 0.32 + (y > 22 ? (y - 22) * 0.15 : 0);
+    const sh = part().where((x, y) => y >= 9 && y <= 30 - (x - 8) * 0.13 && x >= xl(y) && x <= xr(y), 'C');
+    sh.poly([[17, 18], [17.5, 34], [23, 34]], '.').outline();
     sh.where((x, y) => sh.get(x, y) === 'C' && Math.floor(((x - xl(y)) / (xr(y) - xl(y))) * 23) % 3 === 2, 'D');
     sh.edge('C', 'D', 'b', { against: 'K' });
     sh.rect(5, 9, 27, 11, 'K').rect(6, 10, 27, 10, 'S').rect(14, 9, 18, 11, 'Y').rect(15, 10, 17, 10, 'K');
@@ -157,45 +160,49 @@ export const pictures = [
   }],
 
   ['button tin', () => {
-    const s = scene(S, S, 'W');
-    s.where((x, y) => x % 8 < 4, 'A').where((x, y) => y % 8 < 4 && x % 8 < 4, 'O').where((x, y) => y % 8 < 4 && x % 8 >= 4, 'A');
+    const s = scene(S, S, 'W').where((x, y) => x % 6 < 3 || y % 6 < 3, 'A').where((x, y) => x % 6 < 3 && y % 6 < 3, 'O');
     const lid = part().circ(27, 9, 7.4, 'C').outline().shade('C', 'D', { depth: 2 });
-    lid.circ(27, 9, 4, 'Y').star(27, 9.3, 3.6, 'R');
-    const tin = part().rect(3, 9, 24, 20, 'C').ell(13.5, 20, 11, 4, 'C').ell(13.5, 9, 11, 4, 'C').outline().shade('C', 'D', { depth: 2, against: 'K' });
-    tin.ell(13.5, 9, 10, 3.2, 'K');
-    for (let x = 3; x <= 24; x++) { const y = Math.round(16 + Math.sqrt(Math.max(0, 1 - ((x - 13.5) / 11) ** 2)) * 3.6); tin.rect(x, y - 2, x, y, 'Y').px((x % 4) < 2 ? 'R' : 'Y', [x, y - 1]); }
-    const btn = (l, cx, cy, c, lo) => {
-      const b = part().rows(cx - 2, cy - 2, ['.ccc.', 'ccccc', 'ccccc', 'ccccc', '.ccc.'].map((r) => r.replaceAll('c', c))).outline().shade(c, lo);
-      b.px('K', [cx - 1, cy], [cx + 1, cy]);
-      return l.draw(b);
-    };
+    lid.circ(27, 9, 4.6, 'Y').rows(24, 7, ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...']).px('W', [21, 7], [22, 6], [22, 5], [23, 4]);
+    const tin = part().rect(2, 8, 23, 16, 'C').ell(12.5, 16.5, 11, 4, 'C').ell(12.5, 8, 11, 4, 'C').outline().shade('C', 'D', { depth: 2, against: 'K' });
+    tin.ell(12.5, 8, 10, 3.2, 'K');
+    for (let x = 2; x <= 23; x++) { const y = Math.round(13.4 + Math.sqrt(Math.max(0, 1 - ((x - 12.5) / 11) ** 2)) * 3.6); tin.rect(x, y - 2, x, y, 'Y').px((x % 4) < 2 ? 'R' : 'Y', [x, y - 1]); }
+    const btn = (cx, cy, c, lo) => s.draw(part().rows(cx - 2, cy - 2, ['.ccc.', 'ccccc', 'ccccc', 'ccccc', '.ccc.'].map((r) => r.replaceAll('c', c))).outline().shade(c, lo).px('K', [cx - 1, cy], [cx + 1, cy]));
     s.draw(lid).draw(tin);
-    btn(s, 7, 7, 'R', 'U'); btn(s, 19, 7, 'G', 'D'); btn(s, 13, 5, 'Y', 'O'); btn(s, 10, 9, 'W', 'S'); btn(s, 16, 9, 'O', 'R');
-    const spade = (x, y) => s.draw(part().rows(x, y, ['....K....', '...KKK...', '..KKKKK..', '.KSKKKKK.', 'KSKKKKKKK', 'KKKWKWKKK', 'KKKKKKKKK', '.KK.K.KK.', '...KKK...']));
-    btn(s, 30, 20, 'Y', 'O'); btn(s, 4, 28, 'G', 'D'); btn(s, 27, 32, 'R', 'U');
-    spade(9, 24); spade(20, 21);
+    btn(6, 6, 'R', 'U'); btn(18, 6, 'G', 'D'); btn(12, 4, 'Y', 'O'); btn(9, 8, 'W', 'S'); btn(15, 8, 'O', 'R');
+    btn(32, 21, 'Y', 'O'); btn(17, 26, 'G', 'D'); btn(19, 32, 'R', 'U'); btn(2, 24, 'O', 'R');
+    // the two spades that belong on his waistcoat
+    const spade = (x, y) => s.draw(part().rows(x, y, ['.....K.....', '....KKK....', '...KSKKK...', '..KSKKKKK..', '.KSKKKKKKK.', 'KKKKWKWKKKK', 'KKKKKKKKKKK', 'KKKKKKKKKKK', '.KK.KKK.KK.', '....KKK....', '...KKKKK...']).outline('W'));
+    spade(4, 24); spade(23, 23);
     return s;
   }],
 
   ['house of cards', () => {
     const s = scene(S, S, 'U').stripes('R', 9, 1).stripes('R', 9, 1, { lean: -1 });
-    s.band(29, 29, 'K').band(30, 35, 'D').rect(0, 30, 35, 30, 'G');
+    s.band(28, 28, 'K').band(29, 35, 'D').rect(0, 29, 35, 29, 'G').px('G', [17, 32], [18, 34], [35, 33], [0, 34]);
     const suits = {
-      heart: ['.R.R.', 'RRRRR', 'RRRRR', '.RRR.', '..R..'], spade: ['..K..', '.KKK.', 'KKKKK', 'KKKKK', '..K..'],
-      diamond: ['..R..', '.RRR.', 'RRRRR', '.RRR.', '..R..'], club: ['..K..', '.KKK.', 'KKKKK', 'KK.KK', '..K..'],
+      heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'].map((r) => r.slice(0, 7)),
+      diamond: ['..RR..', '.RRRR.', 'RRRRRR', 'RRRRRR', '.RRRR.', '..RR..'],
+      club: ['..KK..', '..KK..', 'KKKKKK', 'KKKKKK', '..KK..', '.KKKK.'],
+      spade: ['...K...', '..KKK..', '.KKKKK.', 'KKKKKKK', 'KK.K.KK', '..KKK..'],
     };
-    // a tent of two cards: one shows its face, the other its back, edge on
-    const tent = (x0, yb, suit) => {
+    // a tent of two cards: one shows its face, the other its golden back, nearly edge on
+    const tent = (x0, yb, suit, dx) => {
       const h = 11, l = part(), back = part();
-      for (let i = 0; i <= h; i++) { const o = Math.round((i / h) * 3); back.rect(x0 + 13 - o, yb - i, x0 + 15 - o, yb - i, 'C'); l.rect(x0 + o, yb - i, x0 + 7 + o, yb - i, 'W'); }
-      back.outline(); back.where((x, y) => back.get(x, y) === 'C' && (x + y) % 3 === 0, 'B');
-      l.outline().edge('W', 'S', 'br', { against: 'K' }).rows(x0 + 3, yb - 8, suits[suit]);
+      for (let i = 0; i <= h; i++) { const o = Math.round((i / h) * 3); back.rect(x0 + 13 - o, yb - i, x0 + 15 - o, yb - i, 'Y'); l.rect(x0 + o, yb - i, x0 + 7 + o, yb - i, 'W'); }
+      back.outline().shade('Y', 'O', { against: 'K' });
+      l.outline().edge('W', 'S', 'br', { against: 'K' }).rows(x0 + dx, yb - 8, suits[suit]);
       return s.draw(back).draw(l);
     };
-    tent(1, 33, 'heart'); tent(18, 33, 'club');
+    tent(1, 33, 'heart', 2); tent(18, 33, 'club', 3);
     s.draw(part().rect(2, 20, 32, 20, 'W').outline());
-    tent(9, 18, 'diamond');
-    return s;
+    tent(5, 18, 'diamond', 3);
+    // and one card on its way down
+    const a = 0.42, fall = part().where((x, y) => {
+      const dx = x - 27.5, dy = y - 9, u = dx * Math.cos(a) + dy * Math.sin(a), v = dy * Math.cos(a) - dx * Math.sin(a);
+      return Math.abs(u) <= 4.6 && Math.abs(v) <= 6.4;
+    }, 'W').outline().shade('W', 'S', { against: 'K' });
+    fall.rows(24, 6, suits.spade);
+    return s.draw(fall).px('W', [20, 2], [21, 1], [34, 17], [33, 18]);
   }],
 
   ['teacup tower', () => {
@@ -204,30 +211,147 @@ export const pictures = [
     // one cup on its saucer. cx: middle, y: the saucer's row, w: half the rim
     const cup = (cx, y, w, h, c, lo, side, deco) => {
       const l = part();
-      l.arc(cx + side * (w - 0.5), y - h / 2 - 1.2, 3, 2.2, 0, 360, c, 1);
+      l.arc(cx + side * (w + 0.5), y - h / 2 - 1, 2.6, 2, 0, 360, c, 1);
       for (let i = 0; i < h; i++) { const k = w - (i < h - 2 ? 0 : i < h - 1 ? 1 : 2.5); l.rect(Math.ceil(cx - k), y - h + i, Math.floor(cx + k), y - h + i, c); }
       l.outline();
       const sau = part().rect(cx - w - 1.5, y, cx + w + 1.5, y, c).rect(cx - w + 1, y + 1, cx + w - 1, y + 1, lo).outline();
       l.shade(c, lo, { against: 'K' }); deco(l, y - h);
       s.draw(sau).draw(l);
     };
-    cup(17.5, 30, 9, 7, 'R', 'U', 1, (l, y) => l.px('W', [11, y + 2], [15, y + 2], [19, y + 2], [23, y + 2], [13, y + 4], [17, y + 4], [21, y + 4]));
-    cup(15.5, 21, 8, 6, 'Y', 'O', -1, (l, y) => { for (const x of [10, 13, 16, 19]) l.rect(x, y + 1, x, y + 4, 'O'); });
-    cup(19.5, 13, 7, 6, 'C', 'D', 1, (l, y) => { for (let x = 14; x <= 24; x++) l.px('W', [x, y + 2 + (x % 4 < 2 ? x % 2 : 2 - (x % 2) - (x % 4 === 3 ? 0 : 1))]); });
-    cup(16.5, 5, 5, 4, 'W', 'S', -1, (l, y) => l.px('R', [15, y + 1], [17, y + 1]));
+    cup(17.5, 30, 9, 6, 'R', 'U', 1, (l, y) => l.px('W', [11, y + 1], [15, y + 1], [19, y + 1], [23, y + 1], [13, y + 3], [17, y + 3], [21, y + 3]));
+    cup(14.5, 21, 8, 5, 'Y', 'O', -1, (l, y) => { for (const x of [9, 12, 15, 18]) l.rect(x, y + 1, x, y + 3, 'O'); });
+    cup(19.5, 13, 7, 5, 'C', 'D', 1, (l, y) => l.rect(13, y, 26, y, 'W').px('W', [14, y + 1], [16, y + 1], [18, y + 1], [20, y + 1], [22, y + 1], [24, y + 1]));
+    cup(16.5, 5, 5, 4, 'W', 'S', -1, (l, y) => l.rows(15, y, ['R.R', 'RRR', '.R.']));
     return s;
   }],
 
   ['cuckoo clock', () => {
     const s = scene(S, S, 'W');
-    for (let x = 0; x < 36; x += 6) s.rect(x, 0, x + 2, 35, 'A');
-    const body = part().poly([[17, 5], [28, 14], [28, 30], [6, 30], [6, 14]], 'N').rect(8, 31, 26, 31, 'N').outline();
-    const roof = part().poly([[17, 1], [1, 14], [3, 17], [17, 6]], 'O').mirror(17).outline().shade('O', 'R', { against: 'K' });
+    for (let x = 0; x < 36; x += 6) s.rect(x, 0, x + 1, 35, 'A').px('O', [x + 3, 4], [x + 4, 4], [x + 3, 16], [x + 4, 16], [x + 3, 28], [x + 4, 28]);
+    // chains, pine cone weights and the pendulum
+    s.rect(17, 28, 17, 32, 'K').rect(10, 28, 10, 30, 'K').rect(24, 28, 24, 30, 'K');
+    const cone = part().rect(9, 31, 11, 33, 'O').px('O', [10, 34]).outline().px('N', [10, 31], [9, 32], [11, 32], [10, 33], [11, 33]);
+    s.draw(cone).draw(cone, 14, 0).draw(part().circ(17, 32.5, 2.2, 'Y').outline().px('O', [18, 34], [19, 33], [18, 33], [17, 34]));
+    const body = part().poly([[17, 5], [27, 13], [27, 28], [7, 28], [7, 13]], 'N').rect(5, 28, 29, 28, 'N').outline();
+    body.rect(8, 18, 8, 27, 'A').rect(5, 28, 28, 28, 'A').rect(25, 18, 26, 26, 'K').rect(9, 18, 9, 26, 'K').rect(26, 18, 26, 26, 'N').rect(25, 18, 25, 26, 'K');
+    const roof = part().poly([[17, 2], [2, 13], [4, 17], [17, 7]], 'N').mirror(17).outline();
+    roof.edge('N', 'A', 't', { against: 'K' });
     s.draw(body).draw(roof);
-    const dial = part().circ(17, 24, 6.4, 'Y').outline().circ(17, 24, 4.9, 'W');
+    // the dial
+    const dial = part().circ(17, 23, 5.8, 'Y').outline().shade('Y', 'O', { against: 'K' }).circ(17, 23, 4.4, 'W');
+    dial.px('K', [17, 19], [17, 27], [13, 23], [21, 23]).rect(17, 21, 17, 23, 'K').px('K', [18, 23], [19, 24]);
     s.draw(dial);
-    s.draw(part().rect(11, 9, 23, 16, 'U').outline());
-    s.draw(mid('friggle', { part: 'head' }), 11, 6);
+    // out he pops
+    s.draw(part().rect(12, 7, 22, 15, 'U').outline()).draw(part().rect(11, 15, 23, 15, 'A').outline()).draw(mid('friggle', { part: 'head' }), 11, 4);
+    // carved leaves
+    const leaf = part().rows(1, 12, ['..DD.', '.GGD.', 'GGGGD', 'GGGD.', '.GD..']).mirror(17).outline();
+    const crest = part().rows(12, 0, ['.GG.RR.GG.'].map((r) => r)).rows(12, 1, ['GGGDRRDGGG', '.GDD..DDG.']);
+    return s.draw(leaf);
+  }],
+
+  ['ironing day', () => {
+    const s = scene(S, S, 'O');
+    for (const [x, y] of [[3, 4], [15, 4], [27, 4], [9, 13], [33, 13], [21, 13], [-2, 13], [3, 28], [33, 28], [17, 28]]) s.circ(x, y, 4, 'Y').circ(x, y, 2, 'R');
+    s.band(32, 32, 'K').band(33, 35, 'N');
+    const legs = part().line(9, 26, 25, 35, 'S', 2).line(25, 26, 9, 35, 'S', 2).outline();
+    const board = part().rect(1, 23, 34, 26, 'C').rect(3, 27, 32, 27, 'C').outline().shade('C', 'D', { against: 'K' });
+    for (let x = 3; x < 34; x += 4) board.px('W', [x, 24], [x + 2, 25]);
+    s.draw(legs).draw(board);
+    // steam
+    const steam = part().circ(5, 10, 2.6, 'W').circ(8.5, 8, 3, 'W').circ(12, 10.5, 2.4, 'W').rect(4, 10, 12, 12, 'W').circ(12.5, 3.5, 2, 'W').circ(15, 2.5, 1.5, 'W').circ(3.5, 3, 1.4, 'W');
+    steam.shade('W', 'S', { sides: 'b' });
+    // the collar, waiting under the nose of the iron
+    const collar = part().rows(1, 15, ['...WWWWWWWW...', '..WSSSSSSSSW..', '.WWWSSSSSSWWW.', 'WWWWWSSSSWWWWW', 'WWWWWWKKWWWWWW', '.WWWWKKKKWWWW.', '..WWK....KWW..']).outline();
+    const iron = part().poly([[13, 21], [33, 21], [33, 19], [15, 19]], 'S').poly([[16, 18], [33, 18], [33, 13], [30, 12], [24, 12]], 'R').outline();
+    iron.shade('R', 'U', { against: 'K', depth: 2 }).shade('S', 'V', { sides: 'b' }).rect(16, 19, 30, 19, 'W').line(20, 15, 23, 13, 'W').rect(27, 14, 29, 16, 'Y').px('K', [28, 15]);
+    const handle = part().line(23, 12, 21, 7, 'K', 3).line(21, 6, 32, 6, 'K', 4).line(32, 7, 32, 12, 'K', 3).rect(21, 5, 30, 5, 'S');
+    return s.draw(steam).draw(collar).draw(handle).draw(iron);
+  }],
+
+  ['tailor\'s dummy', () => {
+    const s = scene(S, S, 'R');
+    for (let x = 1; x < 36; x += 6) s.rect(x, 0, x + 2, 30, 'U');
+    s.band(30, 30, 'K').band(31, 35, 'N').rect(0, 31, 35, 31, 'A');
+    const stand = part().rect(16, 28, 19, 32, 'N').poly([[17.5, 31], [8, 33], [8, 34], [27, 34], [27, 33]], 'N').outline().edge('N', 'A', 't', { against: 'K' });
+    const dummy = part().circ(17.5, 2.6, 2.1, 'N').rect(14, 5, 21, 10, 'A').poly([[14, 8], [8, 10], [5, 13], [5, 17], [8, 20], [9, 29], [17.5, 29], [17.5, 8]], 'A').mirror(17.5).outline().shade('A', 'N', { against: 'K', depth: 2 });
+    const vest = part().poly([[13, 9], [9, 10], [9, 15], [10, 20], [8, 27], [14, 28], [17.5, 25.5], [17.5, 15]], 'C').mirror(17.5).outline().shade('C', 'D', { against: 'K', depth: 2 });
+    s.draw(stand).draw(dummy).draw(vest);
+    const spade = ['..KK..', '.KKKK.', 'KKKKKK', 'KKKKKK', '..KK..'];
+    s.rows(15, 16, spade).rows(15, 22, spade);
+    // the tape measure, hanging round its neck
+    const tape = part().poly([[12, 8], [10, 12], [9, 25], [11, 25], [12, 13], [14, 10]], 'Y').poly([[23, 8], [25, 12], [26, 20], [24, 20], [23, 13], [21, 10]], 'Y').outline();
+    for (let y = 12; y < 25; y += 2) tape.px('K', [y < 14 ? 10 : 9, y]).px(y < 20 ? 'K' : '.', [y < 16 ? 25 : 26, y]);
+    tape.shade('Y', 'O', { sides: 'b', against: 'K' });
+    const collar = part().poly([[14, 11], [8, 7], [9, 4], [15, 8]], 'W').mirror(17.5).poly([[14, 9], [21, 9], [18, 13], [17, 13]], 'W').outline().shade('W', 'S', { against: 'K' });
+    collar.rect(16, 7, 19, 9, 'A').rect(17, 10, 18, 12, 'S');
+    s.draw(tape).draw(collar);
+    return s;
+  }],
+
+  ['two outfits in the wardrobe', () => {
+    const s = scene(S, S, 'G').dots('Y', 6, 6, { x0: 1, y0: 1 });
+    s.band(33, 33, 'K').band(34, 35, 'O');
+    const w = part().rect(5, 4, 30, 33, 'N').rect(3, 1, 32, 3, 'N').outline();
+    w.rect(3, 1, 32, 1, 'A').rect(4, 4, 31, 4, 'K').rect(5, 4, 30, 29, 'K').rect(5, 5, 30, 28, 'A').rect(6, 30, 29, 33, 'K').rect(7, 31, 28, 32, 'N').rect(7, 31, 28, 31, 'A').rect(15, 31, 20, 31, 'Y').rect(5, 6, 30, 6, 'S');
+    const door = part().poly([[3, 5], [1, 4], [1, 34], [3, 33]], 'N').outline().rect(2, 7, 2, 16, 'A').rect(2, 21, 2, 30, 'A').px('Y', [3, 18], [3, 19]).mirror(17.5);
+    s.draw(w).draw(door);
+    s.rows(6, 5, ['.....SS.....', '.....KK.....', '..KKKAAKKK..', '.KYWWKKWWOK.', 'KYYWWWWWWOOK', 'KYYCCKKCCYOK', 'KYYCDKKCDYOK', 'KYKYCCCCOKOK', 'KYKYCKKCOKOK', 'KYKYCCCCOKOK', 'KYKYCKKCOKOK', 'KYKYCCCCOKOK', 'KWKOCCCCOKSK', 'KWKKKKKKKKSK', 'KKKCDCDCDKKK', '..KCDCDCDK..', '..KCDKKCDK..', '..KCDKKCDK..', '..KKKKKKKK..']);
+    s.rows(18, 5, ['.....SS.....', '.....KK.....', '..KKKAAKKK..', '.KVVWWWWVVK.', 'KVVKWRRWKVVK', 'KVVVKRRKVVVK', 'KVKVKRRKVKVK', 'KVKVVRRVVKVK', 'KVKVVRRVVKVK', 'KVKVVRRVVKVK', 'KVKVVVVVVKVK', 'KVKVVKVVVKVK', 'KVKVVVVVVKVK', 'KWKVVKVVVKSK', 'KKKKKKKKKKKK', '..KVVKKVVK..', '..KVVKKVVK..', '..KVVKKVVK..', '..KVVKKVVK..', '..KVVKKVVK..', '..KKKKKKKK..']);
+    s.draw(part().rect(8, 26, 15, 28, 'O').outline().rect(8, 26, 15, 26, 'Y').rect(11, 27, 12, 28, 'R'));
+    return s;
+  }],
+
+  ['portraits on the wall', () => {
+    const s = scene(S, S, 'D');
+    for (let x = 1; x < 36; x += 4) s.rect(x, 0, x, 35, 'G');
+    s.band(32, 32, 'K').band(33, 35, 'N').rect(0, 33, 35, 33, 'A');
+    const head = mid('friggle', { part: 'head' });
+    const portrait = (x, y, bg, behind, clothes) => {
+      const f = part().rect(x + 1, y + 1, x + 15, y + 23, 'Y').outline().shade('Y', 'O', { against: 'K' }).rect(x + 2, y + 2, x + 14, y + 22, bg);
+      f.px('O', [x + 1, y + 6], [x + 1, y + 18], [x + 5, y + 1], [x + 11, y + 1]).px('Y', [x + 15, y + 6], [x + 15, y + 18], [x + 5, y + 23], [x + 11, y + 23]);
+      s.line(x + 4, y, x + 8, y - 4, 'K').line(x + 12, y, x + 8, y - 4, 'K').draw(f).rows(x + 2, y + 12, behind).draw(head, x + 2, y + 4).rows(x + 2, y + 15, clothes);
+    };
+    portrait(1, 5, 'A', ['KK.........KK', 'WWK.......KWW', 'KWWKKKKKKKWWK'], ['YKWCCKKKCCWKY', 'YYKCCCKCCDKYY', 'YYYKDKKKDKYYO', 'YYOKCCKCCKYYO', 'YYOKCKKKCKYYO', 'YYOKCCKCCKYYO', 'YYOKCCCCDKYYO', 'YYOKCCCDDKYOO']);
+    portrait(18, 8, 'C', ['.............', '.KKK.....KKK.', 'KVVVKKKKKVVVK'], ['VVVKWWRWWKVVV', 'VVVVKWRWKVVVV', 'VVVVVKRKVVVVV', 'VVVVVRRRVVVVV', 'VVVVVRRRVWWWV', 'VVVVVRRRVVVVV', 'VVVVVRRRVVVVV', 'VVVVVVRVVVVVV']);
+    return s;
+  }],
+
+  ['friggle in the red armchair', () => {
+    const s = scene(S, S, 'D');
+    for (let x = 1; x < 36; x += 4) s.rect(x, 0, x, 35, 'G');
+    s.band(30, 30, 'K').band(31, 35, 'N').rect(0, 31, 35, 31, 'A');
+    const back = part().rrect(5, 4, 29, 26, 5, 'R').ell(17, 5, 9, 3.6, 'R').outline().shade('R', 'U', { depth: 2, against: 'K' });
+    // deep buttoning
+    for (const [x, y] of [[8, 8], [17, 3], [26, 8], [26, 15]]) back.px('U', [x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 1], [x + 1, y + 1]).px('Y', [x, y]);
+    const base = part().rect(5, 27, 29, 31, 'R').outline().shade('R', 'U', { depth: 2, against: 'K' }).rect(5, 28, 28, 28, 'U');
+    const feet = part().rect(3, 33, 5, 34, 'O').rect(29, 33, 31, 34, 'O').outline();
+    const arm = part().rect(2, 20, 6, 32, 'R').circ(4, 20, 3.4, 'R').outline().shade('R', 'U', { against: 'K' }).px('U', [4, 20]).px('M', [2, 18], [3, 17], [2, 19]);
+    const cushion = part().poly([[9, 8], [3, 13], [7, 20], [14, 16]], 'C').outline().shade('C', 'D', { against: 'K' });
+    s.draw(back).draw(cushion).draw(feet).draw(base).draw(arm).draw(arm, 26, 0);
+    s.rows(6, 13, ['...KK.............KK...', '...KWKK.........KKWK...', '...KWWWK.......KWWWK...', '..KKWWWWK.....KWWWWKK..']);
+    s.draw(mid('friggle', { part: 'head' }), 11, 5);
+    s.rows(6, 15, [
+      '.....KKKK.....KKKK.....',
+      '....KKCCCKKKKKCCCKK....',
+      '.KYYKWCWCCKCKCCCDWKYYK.',
+      'KYYYYKCCDKKKKKDCDKYYYOK',
+      'KYYKYYKKKCCCCCKKKYYKYOK',
+      'KYYKYYYKCCCKCCCKYYOKYOK',
+      'KYYKYYYKCCKKKCCKYYOKYOK',
+      'KYYKYYYKCCCKCCDKYYOKYOK',
+      'KYYKYYYKCCCKCCDKYYOKYOK',
+      'KWWKYYYKCCKKKCDKYYOKWSK',
+      'KWWKYYYKCCCKCCDKYYOKWSK',
+      'KGGKYYOKKKYYYKKKYOOKGDK',
+      'KGGKKKKCDCDCDCDCKKKKGDK',
+      '.KKKCDCDCDCKCDCDCDCKKK.',
+      '..KCCDCDCDDKCCDCDCDDK..',
+      '..KCCDCDCDDKCCDCDCDDK..',
+      '..KKKKKKKKKKKKKKKKKKK..',
+      '...KGGGGGDK.KGGGGGDK...',
+      '..KGGGGGGDK.KGGGGGGDK..',
+      '..KKKKKKKKK.KKKKKKKKK..',
+    ]);
     return s;
   }],
 ];
