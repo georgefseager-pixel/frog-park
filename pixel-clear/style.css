@@ -413,6 +413,11 @@ header #btnMusic { flex: 0 0 44px; }
 .skull .teeth { fill: none; stroke: #3a2c4a; stroke-width: 1.1; }
 .grade.g6 { --bar: #4a3b63; }
 .grade.g7 { --bar: #2a1f3d; }
+.grade.g8 { --bar: #17101f; box-shadow: inset 0 0 0 2px #e5484d; }
+/* (three skulls leave no room beside them for "Opens at ...": that goes on a line of its own) */
+.grade.g8 { flex-wrap: wrap; row-gap: 1px; }
+.grade.g8 .stars { margin-left: auto; white-space: nowrap; }
+.grade.g8 small { order: 3; flex-basis: 100%; margin-left: 0; }
 .grade .skull { width: 1.7em; height: 1.7em; vertical-align: -0.45em; }
 /* (the dish cover, the top hat and the helmet are a second generated sheet, cut by tools/cut_fx.py) */
 .spr.cover.cloche, .spr.cover.tophat, .spr.cover.helmet { background-image: url(art/covers2.png); }
@@ -625,3 +630,17 @@ svg.lock .hole { fill: rgba(0, 0, 0, .35); }
 #bookAsk .card > button[hidden] { display: none; }
 #bookAsk p { margin: 0 0 16px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .stk img, .stk::before, .bookHand img, .tile img { animation: none !important; transition: none; } #bookStrip { transition: none; } }
+
+/* ---------- the whole gang in one sticker ---------- */
+/* Its card runs right across the menu until the chapter is finished. The picture is a square file with the
+   wide sticker across its middle: a frame of the sticker's own shape (--banner: its width over its height)
+   trims the empty bands above and below it. */
+.frogCard.banner { grid-column: 1 / -1; }
+.frogCard.banner .art { padding: 12px 0 8px; }
+.frogCard.banner img { width: 94%; aspect-ratio: var(--banner); object-fit: cover; transform: none; }
+.frogCard.banner b { font-size: 20px; margin-top: 3px; }
+.frogCard.banner > span:not(.art) { font-size: 13px; }
+.frogCard.banner i { font-size: 13px; padding: 3px 12px; }
+.frogCard.banner .newStamp { top: 12px; left: 8px; font-size: 16px; padding: 4px 11px 5px; }
+.face.banner, #chapterCard .face.banner, #partyCard .face.banner { width: min(100%, 340px); height: auto; aspect-ratio: var(--banner); object-fit: cover; }
+#endCard .face.banner { width: min(100%, 300px); margin-top: -2px; }

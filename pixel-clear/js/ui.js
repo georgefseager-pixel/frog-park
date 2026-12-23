@@ -4,13 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=55';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=55';
-import { MOTIFS, INK } from './motifs.js?v=55';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=55';
-import { Music } from './music.js?v=55';
-import { makeBook } from './book.js?v=55';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=55';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=56';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=56';
+import { MOTIFS, INK } from './motifs.js?v=56';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=56';
+import { Music } from './music.js?v=56';
+import { makeBook } from './book.js?v=56';
+import { createState, tap, whyNot, freeSlots, canEat, analyse, exposed, ANY } from './rules.js?v=56';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -25,6 +25,8 @@ const SLIDE_MS = 210; // and takes this long to slide down the tongue into the m
 const SPRING = 55;    // how briskly the tip of the tongue follows the treat it is after (per second)
 const HOME = 0.45;    // and how much more gently it goes back in, carrying the last treats
 const FREE_MS = 140;
+const WAIT_MS = 320;  // a tongue whose next treat is still covered waits where it is for this long, then goes back in until the treat is uncovered
+const OWED_MS = 280;  // treats left behind by a frog that had to make room are cleared in about this long, however many there are
 const CATCH_UP = 3; // boxes from earlier taps replay this much faster once a newer tap exists
 const PIC_BG = '169,222,240'; // pond water showing where treats have been eaten
 const $ = (id) => document.getElementById(id);
@@ -225,6 +227,12 @@ function loadLevels(ch) {
 }
 const doneIn = (ch) => (store.debug.beaten ? LEVEL_COUNT[ch.id] || 0 : Object.keys(store.done).filter((id) => id.startsWith(ch.id + '-') && isDone(id)).length);
 const face = (ch, mood) => `art/who/${ch.id}-${ch.moods.includes(mood) ? mood : 'neutral'}.webp`;
+// The sticker with everybody in it is wide, with empty bands above and below it in its square file:
+// where a frog's picture is shown large, it gets a wide frame that trims them (style.css, .face.banner).
+function wideFace(img, ch) {
+  img.classList.toggle('banner', !!ch.banner);
+  if (ch.banner) img.style.setProperty('--banner', ch.banner); else img.style.removeProperty('--banner');
+}
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const sheetOpen = () => !!document.querySelector('.sheet:not([hidden])');
 
@@ -304,15 +312,30 @@ const hush = () => { clearTimeout(sayTimer); $('say').classList.remove('on'); };
 // Each holds { id, r: number shown, q: events still to replay, meal: the slurp in progress, gen: the tap it arrived on }.
 // The view also keeps its own count of treats eaten, and with it which frozen
 // walls still stand and which lily pads are still shut, as far as the replay
-// has shown.
+// has shown. flood: the bare cells of the picture on screen that are joined to
+// its bottom edge (worked out when asked for, see uncovered). owed: treats
+// whose frog has already had to leave its pad (see finishOne), which still go
+// from the picture in their turn; owedDue: how many of them may go now.
 function viewOf(s) {
   return {
-    grid: s.grid.slice(), eaten: s.eaten, walls: s.walls.map((w) => !w.open), shut: s.shut.slice(),
+    grid: s.grid.slice(), eaten: s.eaten, walls: s.walls.map((w) => !w.open), shut: s.shut.slice(), flood: null, owed: [], owedDue: 0,
     slots: s.slots.map((id) => (id === null ? null : { id, r: s.boxes[id].r, q: [], meal: null, gen: 0 })),
   };
 }
 const place = (id) => view.slots.findIndex((v) => v && v.id === id);
-const busy = () => view.slots.some((v) => v && (v.q.length || v.meal));
+
+// Can the treat at cell i be reached in the picture as it stands on screen? The rules settle a
+// tap at once, so a frog's next treat may be one that only another frog's eating uncovers, and
+// that frog may not have got that far on screen yet. A treat is never taken from behind the ones
+// in front of it: its frog waits for them to go. (The earliest treat still to be shown can always
+// be reached, since everything eaten before it has gone, so nobody waits for ever.)
+function uncovered(i) {
+  if (!view.flood) view.flood = analyse(view.grid, state.w, state.h, state.entry).flooded;
+  const x = i % state.w, y = (i - x) / state.w;
+  if (state.walls.some((w, k) => view.walls[k] && x >= w.rect[0] && x <= w.rect[2] && y >= w.rect[1] && y <= w.rect[3])) return false; // still frozen over, on screen
+  return exposed(view.flood, state.w, state.h, state.entry, i);
+}
+const busy = () => view.owed.length > 0 || view.slots.some((v) => v && (v.q.length || v.meal));
 
 function startLevel(l, saved) {
   level = l; chapter = CHAPTER[level.chapter];
@@ -381,7 +404,7 @@ function onTap(col) {
     } else if (ev.t === 'take' || ev.t === 'free') {
       const k = place(ev.id);
       if (k >= 0) view.slots[k].q.push({ ...ev, gen: state.taps });
-      else if (ev.t === 'take') gone(ev.i);
+      else if (ev.t === 'take') view.owed.push(ev);
     }
   }
   saveStore();
@@ -393,6 +416,7 @@ function onTap(col) {
 // was waiting for it: a key, a frozen wall, a shut lily pad.
 function gone(i) {
   view.grid[i] = null;
+  view.flood = null;
   view.eaten++;
   dirty.over = true;
   const key = el.over.querySelector(`.key[data-i="${i}"]`);
@@ -441,7 +465,9 @@ function flyKey(key) {
 }
 
 // Every place on screen is taken, but the rules have room: some box here has
-// already finished and is only replaying. Complete the one nearest its end.
+// already finished and is only replaying. The one nearest its end hops off at
+// once to make room. The treats it had not got to are still owed: they leave
+// the picture by themselves, quickly, each as soon as it is uncovered (frame).
 // Never one that arrived on this same tap: a linked partner that has only just
 // landed must stay and eat.
 function finishOne() {
@@ -450,7 +476,7 @@ function finishOne() {
     if (v && state.boxes[v.id].where === 'gone' && v.gen < state.taps && (best < 0 || v.q.length < view.slots[best].q.length)) best = k;
   });
   const done = view.slots[best];
-  for (const ev of done.q) if (ev.t === 'take') gone(ev.i);
+  for (const ev of done.q) if (ev.t === 'take') view.owed.push(ev);
   if (done.meal) endMeal(done.meal);
   hopAway(best, done.id);
   view.slots[best] = null;
@@ -502,12 +528,12 @@ function frame(t) {
   view.slots.forEach((v, k) => {
     if (!v) return;
     const rate = store.speed * PACE * (v.q.length && v.q[0].gen < state.taps ? CATCH_UP : 1);
-    if (!v.meal && v.q.length && v.q[0].t === 'take') { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
+    if (!v.meal && v.q.length && v.q[0].t === 'take' && uncovered(v.q[0].i)) { v.meal = startMeal(k, t); v.freeAt = 0; dirty.row = true; }
     if (v.meal) {
       slurp(v, v.meal, t, dt, rate);
       if (v.meal) return;
     }
-    if (!v.q.length) return;
+    if (!v.q.length || v.q[0].t === 'take') return; // (a treat still to come: it is covered for now, and the frog waits with its tongue in)
     if (mustWait(v)) {
       v.freeAt = 0;
     } else if (!v.freeAt) {
@@ -518,6 +544,20 @@ function frame(t) {
       if (state.status === 'play' && Math.random() < 0.35) say(chapter.cheer);
     }
   });
+  // Treats owed by a frog that has already left go by themselves, and like any other only once
+  // the treats in front of them have gone: at the pace of a frog catching up, or faster when
+  // there are many, so that quick tapping is never kept waiting for long.
+  if (view.owed.length) {
+    view.owedDue += dt * Math.max((store.speed * PACE * CATCH_UP) / STEP_MS, view.owed.length / OWED_MS);
+    while (view.owedDue >= 1) {
+      const at = view.owed.findIndex((ev) => uncovered(ev.i));
+      if (at < 0) { view.owedDue = 1; break; } // all still covered: the next goes the moment it can
+      const [ev] = view.owed.splice(at, 1);
+      gone(ev.i);
+      eraseTile(ev.i);
+      view.owedDue -= 1;
+    }
+  } else view.owedDue = 0;
   // Only the picture and the row change during a replay. The columns are left
   // alone, so a finger that is down on one is never pulled out from under.
   if (dirty.pic) drawPicture();
@@ -544,9 +584,9 @@ function aim(m) {
 
 function startMeal(k, t) {
   measure();
-  const m = { k, mx: 0, my: 0, x: 0, y: 0, vx: 0, vy: 0, nextAt: t, dots: [] };
+  const m = { k, mx: 0, my: 0, x: 0, y: 0, vx: 0, vy: 0, nextAt: t, dots: [], hx: 0, hy: 0, wait: 0, out: true };
   aim(m);
-  m.x = m.mx; m.y = m.my;
+  m.x = m.hx = m.mx; m.y = m.hy = m.my;
   tongues[k].style.width = '0px';
   tongues[k].hidden = false;
   return m;
@@ -574,9 +614,15 @@ function slurp(v, m, t, dt, rate) {
   const step = STEP_MS / rate, w = (SPRING * rate) / 1000, near = cell * 1.3;
   for (let now = t - dt; now < t;) {
     const h = Math.min(t - now, step / 2);
-    const next = v.q.length && v.q[0].t === 'take' ? v.q[0] : null;
-    const [tx, ty] = next ? tileMid(next.i) : [m.mx, m.my];
-    const k = next ? w : w * HOME, e = Math.exp(-k * h);
+    // The next treat is taken only once it can be reached on screen. While it is still covered the
+    // tip stays where it last ate (hx, hy), and if the wait is a long one the tongue goes back in.
+    const head = v.q.length && v.q[0].t === 'take' ? v.q[0] : null;
+    const next = head && uncovered(head.i) ? head : null;
+    if (next || !head) m.wait = 0; else if (!m.wait) m.wait = now;
+    const held = !next && !!head && now - m.wait < WAIT_MS / rate;
+    m.out = !!next || held;
+    const [tx, ty] = next ? tileMid(next.i) : held ? [m.hx, m.hy] : [m.mx, m.my];
+    const k = m.out ? w : w * HOME, e = Math.exp(-k * h);
     let d = m.x - tx, push = (m.vx + k * d) * h;
     m.vx = (m.vx - k * push) * e; m.x = tx + (d + push) * e;
     d = m.y - ty; push = (m.vy + k * d) * h;
@@ -587,6 +633,7 @@ function slurp(v, m, t, dt, rate) {
     v.q.shift();
     gone(next.i);
     eraseTile(next.i);
+    m.hx = tx; m.hy = ty;
     const born = now - m.nextAt > step ? now : m.nextAt; // on the beat unless the tip had to travel
     m.nextAt = born + step;
     const node = document.createElement('div');
@@ -597,7 +644,7 @@ function slurp(v, m, t, dt, rate) {
   }
 
   const dx = m.x - m.mx, dy = m.y - m.my, len = Math.hypot(dx, dy);
-  const goingHome = !(v.q.length && v.q[0].t === 'take');
+  const goingHome = !m.out;
   const tongue = tongues[m.k];
   tongue.style.width = len + 'px';
   tongue.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
@@ -928,6 +975,7 @@ function showEnd() {
   $('endXpNote').textContent = `${PLAYER} the ${now.rank.name}`;
   $('endBand').style.background = wallpaper(chapter);
   $('endFace').src = face(chapter, won ? 'happy' : 'sad');
+  wideFace($('endFace'), chapter);
   $('endSay').textContent = pick(won ? chapter.win : chapter.lose);
   $('endTitle').textContent = won ? 'Yum! All gobbled up!' : 'Oh no, no room!';
   $('endText').textContent = won
@@ -939,13 +987,13 @@ function showEnd() {
   $('endCard').hidden = false;
 }
 
-// How hard a chapter is: one to five stars, then a single skull, and for the hardest of all two skulls.
+// How hard a chapter is: one to five stars, then a single skull, two skulls, and for the hardest of all three.
 const SKULL = '<svg class="skull" viewBox="0 0 24 24" aria-hidden="true"><path class="bone" d="M12 2.200C6.600 2.200 2.800 5.900 2.800 10.700c0 2.700 1.200 4.700 3 6v3.100c0 1.100.9 2 2 2h8.400c1.100 0 2-.9 2-2v-3.100c1.800-1.300 3-3.300 3-6 0-4.800-3.800-8.500-9.200-8.500z"/><circle cx="8.300" cy="11.200" r="2.500"/><circle cx="15.700" cy="11.200" r="2.500"/><path d="M12 13.800l-1.300 2.400h2.600z"/><path class="teeth" d="M9.700 18.300v3.300M12 18.300v3.300M14.300 18.300v3.300"/></svg>';
-const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars > 6 ? 'two skulls, the hardest of all' : 'one skull, harder than five stars'}">${SKULL.repeat(ch.stars - 5)}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
+const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars > 7 ? 'three skulls: impossible' : ch.stars > 6 ? 'two skulls, harder than one' : 'one skull, harder than five stars'}">${SKULL.repeat(ch.stars - 5)}</em>` : `<em class="stars" role="img" aria-label="Difficulty: ${ch.stars} of 5">${'<u>★</u>'.repeat(ch.stars)}${'★'.repeat(5 - ch.stars)}</em>`;
 
 // A chapter is finished when every one of its levels has its tick.
 const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
-const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless', 'Nightmare']; // what one to five stars are called, then one skull and two
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless', 'Nightmare', 'Impossible']; // what one to five stars are called, then one skull, two and three
 
 // The main menu: a card for each frog under a bar for its difficulty, from the
 // gentlest to the hardest. Finished chapters move to their own section at the bottom.
@@ -963,7 +1011,8 @@ function showMenu() {
     const fresh = !shut && !fin && isNew(ch);
     b.className = 'frogCard' + (shut ? ' locked' : '') + (ch === chapter ? ' current' : '') + (ch.small ? ' small' : '') + (fin ? ' fin' : '') + (fresh ? ' fresh' : '');
     b.style.setProperty('--tint', ch.tint);
-    if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
+    if (ch.banner && !fin) { b.classList.add('banner'); b.style.setProperty('--banner', ch.banner); } // everybody in one sticker: right across the menu, until it is finished
+    else if (ch.wide) b.style.setProperty('--wide', ch.wide); // several frogs side by side: drawn bigger, out towards the card's edges
     if (ch.tall) { b.classList.add('tall'); b.style.setProperty('--tall', ch.tall); } // too tall for his card: his head pokes out of the top
     b.innerHTML = `<span class="art" style="background:${wallpaper(ch)}"><img src="${face(ch, 'neutral')}" alt=""></span>` +
       `<b>${ch.name}</b><span>${ch.theme}</span>${fin ? starsHTML(ch) : ''}<i>${shut ? LOCK + ' Locked' : `${fin ? '✓ ' : ''}${doneIn(ch)} / ${LEVELS_PER_CHAPTER}`}</i>` +
@@ -1065,6 +1114,7 @@ function showParty(ch, made, tour) {
   $('partyFace').src = face(ch, 'happy');
   $('partyFace').classList.toggle('small', !!ch.small);
   $('partyFace').classList.toggle('big', !!ch.big);
+  wideFace($('partyFace'), ch);
   $('partyName').textContent = ch.name;
   $('partyTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('partySay').textContent = pick(ch.done);
@@ -1171,6 +1221,7 @@ function showChapter(ch) {
   $('chFace').src = face(ch, 'neutral');
   $('chFace').classList.toggle('small', !!ch.small);
   $('chFace').classList.toggle('big', !!ch.big);
+  wideFace($('chFace'), ch);
   $('chName').textContent = ch.name;
   $('chTheme').innerHTML = `${ch.theme} ${starsHTML(ch)}`;
   $('chSay').textContent = pick(ch.hello);
@@ -1337,7 +1388,7 @@ function stickerList() {
   RANKS.forEach((r, i) => { if (i <= at) mine.push({ id: 'r:' + r.id, src: rankPic(r), name: `${PLAYER} the ${r.name}` }); });
   if (at < RANKS.length - 1) shut.push({ locked: true, how: `Reach the next rank for a new ${PLAYER} sticker.` });
   for (const ch of CHAPTERS) {
-    if (fullyDone(ch)) for (const mood of ch.moods) mine.push({ id: `${ch.id}:${mood}`, src: face(ch, mood), name: ch.name });
+    if (fullyDone(ch)) for (const mood of ch.moods) mine.push({ id: `${ch.id}:${mood}`, src: face(ch, mood), name: ch.name, size: ch.banner ? 2 : 1 }); // (everybody in one sticker goes down twice the size)
     else if (LEVEL_COUNT[ch.id]) shut.push({ locked: true, src: face(ch, 'neutral'), how: `Finish all ${LEVELS_PER_CHAPTER} levels of ${ch.name} to earn its stickers.` });
   }
   return [...mine, ...shut];
@@ -1413,7 +1464,7 @@ function popUp() {
     title.classList.add('wiggle');
     title.addEventListener('animationend', () => title.classList.remove('wiggle'), { once: true });
   }
-  const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !cast.querySelector(`[data-who="${c.id}"]`));
+  const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !c.banner && !cast.querySelector(`[data-who="${c.id}"]`)); // (the whole gang at once is too wide to pop up)
   if (document.hidden || !free.length || !waiting.length) return;
   const spot = pick(free), ch = pick(waiting), d = document.createElement('div'), img = new Image();
   d.className = `pop ${spot.from}` + (ch.small ? ' small' : ch.big ? ' big' : '');
