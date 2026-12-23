@@ -5,9 +5,8 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 19 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
-list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter, which is
-harder than any of them: `stars: 6`); a chapter with every level
+The game is split into 22 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for the two hardest chapters, Jiggle Jaggle's and the Gentlefrogs': `stars: 6`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
 send-off screen (`showParty` in `js/ui.js`) when the last of their levels is finished.
@@ -60,7 +59,7 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   three simple ways to play (at random, greedily, and a mix of the two): how forgiving the level is, which
   grades the first half of the game. Then by a planner that tries each move out before making it, which grades
   the second half; a level the planner always wins is one a careful person mostly wins first time. The scores
-  are kept in each level's `meta`. All 19 chapters take about three quarters of an hour. Making one chapter again (`node pixel-clear/tools/generate.mjs jiggle`)
+  are kept in each level's `meta`. All 22 chapters take about three quarters of an hour. Making one chapter again (`node pixel-clear/tools/generate.mjs jiggle`)
   leaves the others, and the ticks players have earned in them, exactly as they were.
 - `tools/play.mjs`: text-mode version. `node pixel-clear/tools/play.mjs cino 3` plays Cino's third level.
 - `test/rules.test.mjs`: `node --test pixel-clear/test/rules.test.mjs`. Also checks every shipped level

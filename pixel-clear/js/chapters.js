@@ -16,10 +16,11 @@
 //           The level pictures are in tools/art/<id>.mjs. After changing
 //           either, run: node pixel-clear/tools/generate.mjs
 //   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage, jelly, blanket),
-//           wall (ice, cloud, fog, shield, jelly, blanket), mystery (leaf, present, disguise, cloche)
+//           wall (ice, cloud, fog, shield, jelly, blanket), mystery (leaf, present, disguise, cloche, tophat)
 //   rung    only for chapters added after the first seventeen: where the chapter
-//           stands on the generator's ladder of difficulty (Fraggle is 16). The
-//           first seventeen take their rung from their place in this list.
+//           stands on the generator's ladder of difficulty (Friggle is 0, Fraggle
+//           16; 2.5 is between Tiggle and Froggle). The first seventeen take their
+//           rung from their place in this list, leaving the later ones out.
 //   hello   said on the chapter screen
 //   win, lose          said on the end cards
 //   done               said once, when the last of the chapter's levels is finished
@@ -69,6 +70,19 @@ export const CHAPTERS = [
     done: ['All done! All of it! Tiggle tell big brother RIGHT NOW!'],
   },
   {
+    id: 'frogbros', name: 'Frog Bros', theme: 'Sports day', tint: '#8fce3a', rung: 2.5,
+    stars: 1, extras: ['links', 'timer', 'mystery'], skin: { timer: 'bubble' },
+    look: { bg: 'linear-gradient(170deg, #d9f2c4, #8fd0a0)', accent: '#3f74e0', accentInk: '#fff', motifs: ['ball', 'medal'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Good day! · HEHEHE! · Tiggle here too!', 'All three of us today! · HEHEHE! · Play now?', 'Brothers, line up nicely. · HEHEHE! · Me first!'],
+    win: ['Splendid! · HEHEHE! · We did it!', 'A team effort, I should say. · HEHEHE! · Just like big brother!', 'Three cheers! · HEHEHE! HEHEHE! HEHEHE! · Yay yay yay!', 'Jolly well played. · HEHEHE! · Again! Again!'],
+    lose: ['Never mind, brothers. · hehehe... · Tiggle sad.', 'Chins up, all of us. · HEHEHE? · Try again? Please?', 'A spot of bad luck. · hehe. · Big brother fix it?', 'We shall go again. · HEHEHE! · Tiggle try harder!'],
+    start: ['On your marks... · HEHEHE! · Go go go!', 'Best of luck! · HEHEHE! · We watching!', 'Steady now, brothers. · HEHEHE! · Ready!'],
+    tight: ['Oh dear, rather full. · HEHEHE?! · Uh oh!', 'Mind the lily pads! · HEHEHE! · Too many frogs!', 'Careful now... · hehehe... · Big brother? Help?'],
+    cheer: ['Well caught! · HEHEHE! · Yum!', 'Lovely! · HEHEHE! · Splash!', 'Good show! · HEHEHE! · Bye bye, frog!'],
+    done: ['Every single one, and all of us together. · HEHEHE! HEHEHE! · Best day ever! Tiggle love brothers!'],
+  },
+  {
     id: 'froggle', name: 'Froggle', theme: 'The pond', tint: '#7cc65a',
     stars: 2, extras: ['closed', 'links', 'mystery'], skin: {},
     look: { bg: 'linear-gradient(170deg, #cdf3c3, #7ccf73)', accent: '#ff8fc0', accentInk: '#fff', motifs: ['fly', 'lilypad'] },
@@ -106,6 +120,19 @@ export const CHAPTERS = [
     tight: ['Excuse me? Where is MY lily pad?', 'It is far too crowded for royalty.', 'Fix this. Immediately.'],
     cheer: ['As it should be.', 'Naturally.', 'You may continue.'],
     done: ['All of them? ...Fine. You are my favourite servant. Tell NO ONE I said that.'],
+  },
+  {
+    id: 'frighead', name: 'Frighead', theme: 'Calling all frogs', tint: '#8fce3a', rung: 5.5,
+    stars: 2, extras: ['lock', 'mystery', 'links', 'closed'], skin: {},
+    look: { bg: 'linear-gradient(170deg, #d6ecf7, #9fd3b8)', accent: '#2f8f4a', accentInk: '#fff', motifs: ['key', 'signal'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Is this thing on?', 'Hello? Hello? Friggle Fraggle speaking. Over.', 'Testing, testing. One, two, tea.', 'Do not mind the head. It is only me. Over.'],
+    win: ['I saw it all through this magic head!', 'Splendid! I watched every bite from here. Over.', 'Crackle... bravo! ...crackle.', 'Marvellous. The head sees all, you know.', 'Roger that! Jolly well done. Over and out.'],
+    lose: ['Oh dear. I saw that too, I am afraid.', 'Crackle... bad luck... crackle. Do try again. Over.', 'Hello? I think we lost them. Over.', 'The head saw nothing. Nothing at all. Go again.'],
+    start: ['Is this thing on? Good luck! Over.', 'I shall be watching through the head.', 'Receiving you loud and clear. Begin!'],
+    tight: ['I say, the pads are filling up. Over.', 'Crackle... careful... crackle!', 'I can see trouble from here!'],
+    cheer: ['Roger that!', 'Good show. Over.', 'I saw that! Lovely.'],
+    done: ['Every level, and I saw it all through this magic head! Do keep it on your keys. One never knows when I might call. Over and out.'],
   },
   {
     id: 'pip', name: "Philip 'Pip' Periwinkle", theme: "The gentlefrogs' club", tint: '#a98bd9',
@@ -275,5 +302,18 @@ export const CHAPTERS = [
     tight: ['Ooh, it is getting squashed in here. And not just me!', 'Careful, my friend! Not much room at the table!', 'Ho ho... oh. That is a bit tight.'],
     cheer: ['Ho ho!', 'Delicious!', 'Jiggle jiggle!'],
     done: ['The WHOLE giant feast! Ho ho ho! Nobody has ever finished it before. You, my friend, are the biggest of us all!'],
+  },
+  {
+    id: 'gentlefrogs', name: 'Gentlefrogs', theme: 'Lessons in being a gentlefrog', tint: '#7b6fd6', big: true, rung: 18,
+    stars: 6, extras: ['mystery', 'lock', 'timer', 'links', 'wall', 'nap', 'closed', 'rainbow'], skin: { mystery: 'tophat', timer: 'bubble', wall: 'fog' },
+    look: { bg: 'linear-gradient(170deg, #e6defa, #a9b8ee)', accent: '#4a3b63', accentInk: '#fff', motifs: ['tophat', 'tie'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Good day! · Tiggle learn gentlefrog! · Punctual. Capital.', 'Lesson time, little brother. · Tiggle ready! · Stand up straight, young sir.', 'Do come in. · Hat on! · One removes one\'s hat indoors, dear boy.'],
+    win: ['Splendid form! · Tiggle proper gentlefrog now? · Very nearly, my boy.', 'Top marks. · Tiggle did bow! · A most handsome bow.', 'I could not be prouder. · Just like big brother! · By Jove, he has it!', 'Beautifully done. · Tea now? Please? · He said please. Remarkable.'],
+    lose: ['Never mind, old chap. · Tiggle not gentlefrog. · Nonsense. A gentlefrog tries again.', 'A minor stumble. · Sorry. Sorry. Sorry. · One apology is ample, dear boy.', 'We all had to learn. · Even big brother? · Even I, in my day.', 'Chin up. · Chin is up! · Higher, sir. There.'],
+    start: ['Manners first. · Go go... please! · Quite so.', 'Elbows off the table. · Tiggle watching! · Observe closely, young sir.', 'After you. · No, after you! · He is learning.'],
+    tight: ['Steady, steady... · Uh oh. Excuse me! · Composure, gentlefrogs!', 'Rather a squeeze. · Too many frogs! · One does not panic.', 'Mind the pads. · Big brother? Mr Pip? Help? · Think, dear boy, think.'],
+    cheer: ['Good show! · Yum! Thank you! · Well mannered.', 'Lovely. · Pardon me, frog! · Ha! Capital.', 'Just so. · Splash! · Most refined.'],
+    done: ['Every lesson passed. I declare you a proper gentlefrog, little brother. · Tiggle gentlefrog! Tiggle GENTLEFROG! · And you, dear player, are the finest tutor of us all. Hats off!'],
   },
 ];

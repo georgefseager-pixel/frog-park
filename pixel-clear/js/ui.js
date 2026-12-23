@@ -96,7 +96,7 @@ const FROG = `<svg class="frog" viewBox="0 0 64 60" aria-hidden="true">
 // A mystery frog hides until it reaches the front: under a lily leaf, or by
 // chapter in a present, behind a disguise (art/covers.png) or under a dish cover.
 const cover = (skin) => `<i class="spr cover ${skin in COVERS ? skin : 'leaf'}"></i>`;
-const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3 }; // the cloche is a drawing of its own: art/cloche.svg
+const COVERS = { disguise: 0, present: 1, leaf: 2, cloche: 3, tophat: 4 }; // the cloche and the top hat are drawings of their own: art/cloche.svg, art/tophat.svg
 
 // A frog behind a gate cannot hop yet. A timer (a bubble, ice, a web or a cage,
 // by chapter) counts hops made while it waits at the front; a padlock waits for
@@ -841,6 +841,7 @@ const WORDS = {
     leaf: ['Hiding frogs', 'A frog under a leaf keeps its colour a secret until it reaches the front.'],
     present: ['Presents', 'Who is inside? A wrapped frog shows its colour when it reaches the front.'],
     disguise: ['Disguises', 'A frog in disguise shows its true colour only when it reaches the front.'],
+    tophat: ['Top hats', 'Who is under there? A frog under a top hat shows its colour when it reaches the front.'],
     cloche: ['Covered dishes', 'What is for dinner? A frog under a dish cover shows its colour when it reaches the front.'],
   },
   timer: {
@@ -924,7 +925,7 @@ const starsHTML = (ch) => ch.stars > 5 ? `<em class="stars" role="img" aria-labe
 
 // A chapter is finished when every one of its levels has its tick.
 const fullyDone = (ch) => LEVEL_COUNT[ch.id] === LEVELS_PER_CHAPTER && doneIn(ch) === LEVELS_PER_CHAPTER;
-const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Colossal']; // what one to five stars are called, and the skull
+const GRADES = ['', 'Warm-up', 'Tricky', 'Hard', 'Very hard', 'Fiendish', 'Merciless']; // what one to five stars are called, and the skull
 
 // The main menu: a card for each frog under a bar for its difficulty, from the
 // gentlest to the hardest. Finished chapters move to their own section at the bottom.

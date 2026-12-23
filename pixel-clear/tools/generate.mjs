@@ -76,10 +76,12 @@ const CAP = { links: 4, mystery: 6, timer: 4, lock: 3, nap: 3, closed: 2, wall: 
 // The first seventeen chapters are the rungs of the ladder, Friggle at 0 and
 // Fraggle at 16, by their place on the menu. A chapter added since says where
 // it stands itself (`rung` in chapters.js), so that adding one never changes
-// the levels of the others: Gecko on 17, the skull chapter on 18.
+// the levels of the others: Gecko on 17, the skull chapter on 18, Frog Bros
+// on 2.5 (between Tiggle and Froggle) and Frighead on 5.5 (Princess and Pip).
 const TOP_RUNG = 16;
+const LADDER = CHAPTERS.filter((ch) => ch.rung == null); // the first seventeen, in menu order
 export function specFor(chapter, ci, k, size) {
-  const rung = chapter.rung ?? Math.min(ci, TOP_RUNG);
+  const rung = chapter.rung ?? Math.min(LADDER.indexOf(chapter), TOP_RUNG);
   const t = k / (LEVELS_PER_CHAPTER - 1), d = (rung / TOP_RUNG) * 0.8 + t * 0.2;
   const spec = {
     d, slots: d < 0.15 ? 5 : d < 0.85 ? 4 : 3, cols: size <= 26 && d < 0.2 ? 4 : 5, stall: d < 0.6 ? 0.62 + 0.05 * d : 0.5 + 0.25 * d,

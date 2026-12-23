@@ -422,7 +422,9 @@ test('chapters get harder down the menu', () => {
   // limited number of games, so neighbours may sit a point or two apart either way.
   for (let i = 1; i < full.length; i++) {
     const now = ease[i] + plan[i], before = ease[i - 1] + plan[i - 1];
-    assert.ok(now < before + 0.02, `${full[i].id} ${now.toFixed(2)} vs ${full[i - 1].id} ${before.toFixed(2)}`);
+    // (two chapters on the same rung, as the two skull chapters are, are meant to be as hard as each other)
+    const level = full[i].rung != null && full[i].rung === full[i - 1].rung;
+    assert.ok(now < before + (level ? 0.08 : 0.02), `${full[i].id} ${now.toFixed(2)} vs ${full[i - 1].id} ${before.toFixed(2)}`);
   }
   full.forEach((ch, i) => {
     // One and two star chapters already need thought (the player knows this

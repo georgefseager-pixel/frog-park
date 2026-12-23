@@ -7,6 +7,10 @@ export const INK = {
 };
 
 export const MOTIFS = {
+  ball: ['.WWWW.', 'WWKKWW', 'WKKKKW', 'WWKKWW', 'WWWWWW', '.WWWW.'],
+  medal: ['B...B', '.B.B.', '..B..', '.YYY.', 'YYWYY', 'YYYYY', '.YYY.'],
+  key: ['.YYY....', 'Y...YYYY', 'Y...Y.Y.', '.YYY....'],
+  signal: ['...W', '.W..W', 'W.W.W', '.W..W', '...W'],
   moon: ['..WWW.', '.WW...', 'WW....', 'WW....', '.WW...', '..WWW.'],
   swirl: ['.PPPP.', 'P....P', 'P.CC.P', 'P.C..P', 'P.CCCC', '.P....', '..PPPP'],
   burger: ['.OOOOO.', 'OOOOOOO', 'GGGGGGG', 'NNNNNNN', 'YYYYYYY', 'OOOOOOO', '.OOOOO.'],
