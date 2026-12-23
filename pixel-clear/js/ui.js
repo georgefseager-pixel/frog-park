@@ -4,11 +4,11 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=44';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER } from './chapters.js?v=44';
-import { MOTIFS, INK } from './motifs.js?v=44';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=44';
-import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=44';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=45';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=45';
+import { MOTIFS, INK } from './motifs.js?v=45';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=45';
+import { createState, tap, whyNot, analyse, freeSlots, canEat, ANY } from './rules.js?v=45';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1053,22 +1053,15 @@ function sprite(name) {
 }
 function showParty(ch, made, tour) {
   hush();
-  const at = CHAPTERS.indexOf(ch);
-  // (Debug's tour shows each send-off as if the chapters were finished in menu order, and last of all the one for finishing everything)
-  const all = tour ? tour.at === CHAPTERS.length : CHAPTERS.every(fullyDone);
-  const fin = all ? CHAPTERS.length : tour ? Math.min(tour.at + 1, CHAPTERS.length - 1) : CHAPTERS.filter(fullyDone).length;
-  const next = all ? null : tour ? CHAPTERS[(at + 1) % CHAPTERS.length]
+  const at = CHAPTERS.indexOf(ch), n = CHAPTERS.length;
+  // (Debug's tour shows each send-off as if the chapters were being finished in menu order)
+  const fin = tour ? at + 1 : CHAPTERS.filter(fullyDone).length, all = fin === n;
+  const next = all ? null : tour ? CHAPTERS[at + 1]
     : [...CHAPTERS.slice(at + 1), ...CHAPTERS.slice(0, at)].find((c) => !fullyDone(c) && LEVEL_COUNT[c.id] && !locked(c));
-  $('partyTour').hidden = !tour;
-  if (tour) {
-    $('tourAt').textContent = `Ending ${tour.at + 1} of ${CHAPTERS.length + 1}`;
-    $('tourPrev').disabled = tour.at === 0;
-    $('tourNext').disabled = tour.at === CHAPTERS.length;
-    $('tourPrev').onclick = () => tourParty(tour.at - 1);
-    $('tourNext').onclick = () => tourParty(tour.at + 1);
-  }
+  tourStrip(tour);
+  $('partyCard').classList.remove('finale');
   $('partyCard').style.background = wallpaper(ch);
-  $('partyRibbon').textContent = all ? 'Every frog is fed!' : 'Chapter complete!';
+  $('partyRibbon').textContent = 'Chapter complete!';
   $('partyFace').src = face(ch, 'happy');
   $('partyFace').classList.toggle('small', !!ch.small);
   $('partyFace').classList.toggle('big', !!ch.big);
@@ -1078,30 +1071,75 @@ function showParty(ch, made, tour) {
   $('partyTitle').textContent = `All ${made.length} feasts finished!`;
   const pics = $('partyPics');
   pics.textContent = '';
-  made.forEach((l, n) => {
+  made.forEach((l, k) => {
     const img = document.createElement('img');
-    img.src = thumb(l); img.alt = ''; img.style.animationDelay = 300 + n * 45 + 'ms';
+    img.src = thumb(l); img.alt = ''; img.style.animationDelay = 300 + k * 45 + 'ms';
     pics.append(img);
   });
-  $('partyNote').innerHTML = all
-    ? `All ${CHAPTERS.length} frogs and all ${CHAPTERS.length * LEVELS_PER_CHAPTER} levels. The whole pond is full, and it is all thanks to you.`
-    : `<b>${fin} of ${CHAPTERS.length}</b> frogs are now full to the brim.` + (next ? ` ${next.name} is waiting ${starsHTML(next)}` : '');
+  $('partyNote').innerHTML = `<b>${fin} of ${n}</b> frogs are now full to the brim.` +
+    (all ? ' That is every last one of them!' : next ? ` ${next.name} is waiting ${starsHTML(next)}` : '');
   const go = $('partyNext');
-  go.hidden = !next;
-  if (next) {
+  go.hidden = !next && !all;
+  go.style.background = ch.look.accent; go.style.color = ch.look.accentInk;
+  if (all) { // the last chapter of all: its own send-off first, and then the one for the whole game
+    go.textContent = 'See the whole pond';
+    go.onclick = () => (tour ? tourParty(n) : showFinale());
+  } else if (next) {
     go.textContent = `Visit ${next.call || next.name}`;
-    go.style.background = ch.look.accent; go.style.color = ch.look.accentInk;
     go.onclick = () => showChapter(next);
   }
-  // the frog's own two motifs, raining down behind everything
+  partyRain((k) => ch.look.motifs[k % 2]); // the frog's own two motifs, raining down behind everything
+  for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
+  $('partyCard').hidden = false;
+  $('partyCard').lastElementChild.scrollTop = 0;
+}
+function partyRain(motif) {
   const rain = $('partyRain');
   rain.textContent = '';
-  for (let n = 0; n < 16; n++) {
+  for (let k = 0; k < 16; k++) {
     const d = document.createElement('i');
-    d.style.cssText = `left:${(n * 37 + 11) % 96}%; background-image:url(${sprite(ch.look.motifs[n % 2])}); ` +
-      `animation-duration:${4.6 + (n % 5) * 0.7}s; animation-delay:${-((n * 1.37) % 6)}s; --spin:${n % 2 ? 40 : -40}deg`;
+    d.style.cssText = `left:${(k * 37 + 11) % 96}%; background-image:url(${sprite(motif(k))}); ` +
+      `animation-duration:${4.6 + (k % 5) * 0.7}s; animation-delay:${-((k * 1.37) % 6)}s; --spin:${k % 2 ? 40 : -40}deg`;
     rain.append(d);
   }
+}
+// (the strip Debug's tour of the send-offs adds at the top: which one this is, back, on, and stop)
+function tourStrip(tour) {
+  $('partyTour').hidden = !tour;
+  if (!tour) return;
+  $('tourAt').textContent = `Ending ${tour.at + 1} of ${CHAPTERS.length + 1}`;
+  $('tourPrev').disabled = tour.at === 0;
+  $('tourNext').disabled = tour.at === CHAPTERS.length;
+  $('tourPrev').onclick = () => tourParty(tour.at - 1);
+  $('tourNext').onclick = () => tourParty(tour.at + 1);
+}
+
+// The send-off for the whole game, after the last chapter's own: the player at her rank, at the pond, with every
+// frog she has fed. (More frogs may come, so it does not say goodbye.)
+function showFinale(tour) {
+  hush();
+  const n = CHAPTERS.length, rank = tour ? RANKS[rankAt(ALL_XP)] : standing().rank;
+  tourStrip(tour);
+  $('partyCard').classList.add('finale');
+  $('partyCard').style.background = ''; // the pond itself
+  $('partyRibbon').textContent = 'Every frog is fed!';
+  $('partyFace').src = rankPic(rank);
+  $('partyFace').classList.remove('small', 'big');
+  $('partyName').textContent = `${PLAYER} the ${rank.name}`;
+  $('partyTheme').textContent = 'Friend of every frog in the pond';
+  $('partySay').textContent = pick(FINALE).replaceAll('{name}', PLAYER);
+  $('partyTitle').textContent = `All ${n} frogs, full to the brim!`;
+  const pics = $('partyPics');
+  pics.textContent = '';
+  CHAPTERS.forEach((c, k) => {
+    const img = document.createElement('img');
+    img.src = face(c, 'happy'); img.alt = c.name; img.style.animationDelay = 300 + k * 60 + 'ms';
+    pics.append(img);
+  });
+  $('partyNote').innerHTML = `<b>All ${(n * LEVELS_PER_CHAPTER).toLocaleString('en')} levels.</b> The whole pond is full, and it is all thanks to you. ` +
+    'When new frogs hop along one day, they will be hungry too.';
+  $('partyNext').hidden = true;
+  partyRain((k) => CHAPTERS[(k * 5) % n].look.motifs[k % 2]); // a little of everybody's
   for (const id of ['endCard', 'chapterCard', 'menu', 'tipCard']) $(id).hidden = true;
   $('partyCard').hidden = false;
   $('partyCard').lastElementChild.scrollTop = 0;
@@ -1111,9 +1149,10 @@ function showParty(ch, made, tour) {
 // game. Nothing is saved or changed: the screens are only shown.
 let touring = 0;
 async function tourParty(at) {
-  const mine = ++touring, ch = CHAPTERS[Math.min(at, CHAPTERS.length - 1)];
-  const made = await loadLevels(ch);
-  if (mine === touring) showParty(ch, made, { at });
+  const mine = ++touring;
+  if (at >= CHAPTERS.length) return showFinale({ at });
+  const made = await loadLevels(CHAPTERS[at]);
+  if (mine === touring) showParty(CHAPTERS[at], made, { at });
 }
 
 // One frog's chapter, in that frog's own style: how hard it is, what twists it
