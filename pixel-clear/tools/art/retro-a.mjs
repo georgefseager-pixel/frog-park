@@ -180,7 +180,7 @@ export const pictures = [
     const s = scene(S, S, 'U').stripes('R', 9, 1).stripes('R', 9, 1, { lean: -1 });
     s.band(28, 28, 'K').band(29, 35, 'D').rect(0, 29, 35, 29, 'G').px('G', [17, 32], [18, 34], [35, 33], [0, 34]);
     const suits = {
-      heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'].map((r) => r.slice(0, 7)),
+      heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
       diamond: ['..RR..', '.RRRR.', 'RRRRRR', 'RRRRRR', '.RRRR.', '..RR..'],
       club: ['..KK..', '..KK..', 'KKKKKK', 'KKKKKK', '..KK..', '.KKKK.'],
       spade: ['...K...', '..KKK..', '.KKKKK.', 'KKKKKKK', 'KK.K.KK', '..KKK..'],
