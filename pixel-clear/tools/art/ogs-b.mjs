@@ -36,50 +36,45 @@ const spoked = (l, cx, cy, r, spoke = 'S') => {
 };
 
 export const pictures = [
-  ['tandem bicycle', () => {
-    const s = scene(S, S, 'C');
-    s.cloud(7, 6, 11, 'W').circ(27.5, 3.5, 2.8, 'Y');
-    s.ell(15.5, 36, 28, 17, 'G').arc(15.5, 36, 28, 17, 215, 325, 'D');
-    s.px('W', [2, 23], [14, 21], [29, 23]).px('Y', [3, 24], [15, 20], [30, 22]).px('D', [19, 23], [20, 22], [21, 23], [1, 25], [13, 25]);
-    s.band(27, 31, 'A').px('N', [3, 29], [4, 29], [14, 30], [15, 30], [23, 29], [24, 29], [29, 30]);
-    const wh = part();
-    spoked(wh, 6, 21, 5.4);
-    spoked(wh, 25, 21, 5.4);
-    const fr = part();
-    fr.line(6, 21, 11, 22, 'R').line(11, 22, 18, 22, 'R').line(11, 22, 8, 12, 'R').line(6, 21, 8, 13, 'R').line(8, 13, 21, 13, 'R');
-    fr.line(18, 22, 15, 12, 'R').line(18, 22, 21, 14, 'R').line(21, 10, 21, 13, 'R').line(21, 13, 25, 21, 'R');
-    fr.outline();
-    const sad = part().rows(6, 9, ['NNNN.', 'NNNNN']).rows(13, 9, ['NNNN.', 'NNNNN']).outline();
-    const ring = part().circ(11, 22, 1.5, 'K').circ(18, 22, 1.5, 'K').px('Y', [11, 22], [18, 22]).px('K', [12, 24], [13, 24], [19, 24], [20, 24]);
-    const bask = part().rect(23, 9, 27, 12, 'A').outline();
-    bask.px('N', [23, 10], [25, 10], [27, 10], [24, 11], [26, 11], [23, 12], [25, 12], [27, 12]);
-    s.draw(wh).draw(fr).draw(sad).draw(ring);
-    s.px('K', [11, 11], [11, 10], [11, 9], [11, 8], [11, 7], [21, 9], [21, 8], [21, 7]).px('N', [10, 7], [12, 7], [20, 7]);
-    return s.draw(bask).px('W', [24, 7], [26, 6]).px('Y', [25, 7], [27, 7]).px('G', [24, 8], [25, 8], [26, 7], [26, 8], [27, 8]);
+  ['beach huts', () => {
+    const s = scene(S, S, 'O');
+    s.rect(11, 2, 19, 2, 'Y').rect(14, 0, 22, 0, 'Y').rect(0, 4, 3, 4, 'Y').rect(27, 3, 31, 3, 'Y');
+    s.circ(15.5, 17.5, 4.4, 'Y');
+    s.band(18, 22, 'B').rect(0, 20, 1, 20, 'W').rect(13, 19, 15, 19, 'W').rect(16, 21, 18, 21, 'W').rect(30, 20, 31, 20, 'W');
+    s.band(23, 31, 'A');
+    const hut = (x0, c) => {
+      const h = part().rect(x0, 13, x0 + 9, 26, 'W').poly([[x0, 13], [x0 + 4, 8], [x0 + 5, 8], [x0 + 9, 13]], 'W');
+      h.swap('W', c, (x) => Math.floor((x - x0) / 2) % 2 === 0);
+      for (let i = 0; i <= 5; i++) h.px('R', [x0 + 4 - i, 7 + i], [x0 + 5 + i, 7 + i], [x0 + 4 - i, 8 + i], [x0 + 5 + i, 8 + i]);
+      h.rect(x0 - 1, 27, x0 + 10, 27, 'N').outline();
+      h.rect(x0 + 2, 17, x0 + 7, 26, 'K').rect(x0 + 3, 18, x0 + 6, 26, 'R').rect(x0 + 4, 19, x0 + 5, 20, 'Y').px('Y', [x0 + 6, 23]).px('K', [x0 + 4, 11], [x0 + 5, 11]);
+      return h;
+    };
+    s.draw(hut(2, 'V')).draw(hut(20, 'G'));
+    s.curve([8, 5], [15.5, 10], [23, 5], 'K').px('R', [10, 7], [10, 8], [15, 8], [15, 9], [20, 8], [20, 9]).px('W', [12, 8], [12, 9], [18, 8], [18, 9], [22, 6], [22, 7]);
+    const pail = part().rows(14, 26, ['RRRR', 'RRRR', '.RR.']).outline();
+    pail.px('W', [14, 26], [15, 26], [16, 26], [17, 26]).px('K', [14, 24], [15, 23], [16, 23], [17, 24]);
+    return s.draw(pail).px('N', [5, 30], [6, 30], [25, 30], [26, 30], [12, 29], [19, 30]).px('W', [10, 30], [21, 29], [29, 30]).px('O', [3, 30], [2, 29], [4, 29], [3, 29], [3, 28]);
   }],
 
-  ['swing bench', () => {
-    const s = scene(S, S, 'C');
-    s.band(24, 31, 'G');
-    for (const [x, r] of [[9, 2.2], [14, 3], [20, 2.4], [26, 3], [31, 2.4]]) s.circ(x, 23.5, r, 'D');
-    s.ell(19.5, 29, 10, 1.3, 'D');
-    s.px('W', [10, 26], [29, 27], [14, 31], [25, 31]).px('R', [9, 27], [30, 26], [13, 30]);
-    const tree = part().poly([[0, 0], [5, 0], [5, 20], [8, 31], [0, 31]], 'N');
-    capsule(tree, 4, 10, 14, 7, 1.6, 'N');
-    capsule(tree, 14, 7, 33, 6, 1.2, 'N');
-    tree.outline();
-    tree.rect(0, 0, 0, 31, 'A').px('A', [1, 14], [1, 15], [1, 16], [1, 24], [1, 25]).px('K', [3, 13], [3, 14], [3, 15], [4, 21], [4, 22], [3, 26], [3, 27], [2, 19]);
-    const leaf = part();
-    for (const [x, y, r] of [[2, 2, 4.6], [9, 1, 4.6], [16, 2, 4], [23, 0, 4.6], [29, 3, 4.6]]) leaf.circ(x, y, r, 'G');
-    leaf.outline();
-    leaf.shade('G', 'D').px('D', [5, 2], [6, 1], [12, 3], [20, 1], [26, 4]);
-    const b = part().rect(10, 13, 29, 18, 'W').rect(10, 15, 11, 22, 'W').rect(28, 15, 29, 22, 'W').rect(10, 21, 29, 22, 'W').outline();
-    b.rect(12, 15, 27, 15, 'K').rect(10, 22, 29, 22, 'S').px('S', [11, 16], [11, 17], [29, 16], [29, 17], [29, 14]);
-    const cu = part().rect(12, 18, 18, 20, 'R').rect(21, 18, 27, 20, 'R').outline();
-    cu.swap('R', 'U', (x, y) => y === 20).px('M', [13, 18], [22, 18]);
-    s.draw(tree).draw(leaf);
-    s.rect(11, 9, 11, 11, 'K').rect(28, 8, 28, 11, 'K');
-    return s.draw(b).draw(cu);
+  ['ice cream van', () => {
+    const s = scene(S, S, 'Y');
+    s.cloud(26, 7, 9, 'W').cloud(3, 9, 7, 'W');
+    s.band(27, 31, 'S').rect(1, 30, 5, 30, 'W').rect(12, 30, 17, 30, 'W').rect(24, 30, 29, 30, 'W');
+    const cone = part().poly([[9, 6], [15, 6], [12, 11]], 'A').circ(12, 4, 3, 'M').outline();
+    cone.px('N', [10, 7], [12, 7], [14, 7], [11, 8], [13, 8], [12, 9]).px('W', [10, 3], [11, 2]).px('R', [12, 1], [13, 1], [13, 2]);
+    const van = part().poly([[2, 12], [3, 11], [21, 11], [26, 16], [29, 17], [30, 19], [30, 25], [2, 25]], 'W');
+    van.swap('W', 'M', (x, y) => y >= 20).outline();
+    van.poly([[19, 13], [21, 13], [24, 16], [19, 16]], 'C').px('W', [20, 14]);
+    van.rect(5, 14, 16, 18, 'C').rect(4, 19, 17, 19, 'S');
+    van.rect(4, 12, 17, 13, 'R');
+    for (const x of [6, 7, 10, 11, 14, 15]) van.rect(x, 12, x, 13, 'W');
+    van.rows(7, 15, ['WWW', 'AAA', '.N.']).rows(12, 15, ['MMM', 'AAA', '.N.']);
+    van.rect(3, 21, 29, 21, 'W').px('Y', [30, 20], [30, 21]).px('S', [18, 12], [19, 12], [20, 12], [22, 17], [23, 17], [24, 17], [25, 17], [27, 18], [28, 18], [29, 19]);
+    van.rect(18, 17, 18, 19, 'S').px('K', [20, 18], [21, 18]);
+    const wheels = part().circ(8, 26, 3.4, 'K').circ(24, 26, 3.4, 'K');
+    wheels.circ(8, 26, 1.5, 'S').circ(24, 26, 1.5, 'S').px('W', [7, 25], [23, 25]);
+    return s.draw(cone).draw(van).draw(wheels);
   }],
 
   ['canoe', () => {
@@ -106,46 +101,265 @@ export const pictures = [
     return s.rect(4, 29, 27, 29, 'C').rect(7, 28, 12, 28, 'W').rect(18, 28, 22, 28, 'W');
   }],
 
-  ['ice cream van', () => {
-    const s = scene(S, S, 'Y');
-    s.cloud(26, 7, 9, 'W').cloud(3, 9, 7, 'W');
-    s.band(27, 31, 'S').rect(1, 30, 5, 30, 'W').rect(12, 30, 17, 30, 'W').rect(24, 30, 29, 30, 'W');
-    const cone = part().poly([[9, 6], [15, 6], [12, 11]], 'A').circ(12, 4, 3, 'M').outline();
-    cone.px('N', [10, 7], [12, 7], [14, 7], [11, 8], [13, 8], [12, 9]).px('W', [10, 3], [11, 2]).px('R', [12, 1], [13, 1], [13, 2]);
-    const van = part().poly([[2, 12], [3, 11], [21, 11], [26, 16], [29, 17], [30, 19], [30, 25], [2, 25]], 'W');
-    van.swap('W', 'M', (x, y) => y >= 20).outline();
-    van.poly([[19, 13], [21, 13], [24, 16], [19, 16]], 'C').px('W', [20, 14]);
-    van.rect(5, 14, 16, 18, 'C').rect(4, 19, 17, 19, 'S');
-    van.rect(4, 12, 17, 13, 'R');
-    for (const x of [6, 7, 10, 11, 14, 15]) van.rect(x, 12, x, 13, 'W');
-    van.rows(7, 15, ['WWW', 'AAA', '.N.']).rows(12, 15, ['MMM', 'AAA', '.N.']);
-    van.rect(3, 21, 29, 21, 'W').px('Y', [30, 20], [30, 21]).px('S', [18, 12], [19, 12], [20, 12], [22, 17], [23, 17], [24, 17], [25, 17], [27, 18], [28, 18], [29, 19]);
-    van.rect(18, 17, 18, 24, 'S').px('K', [20, 18], [21, 18]);
-    const wheels = part().circ(8, 26, 3.4, 'K').circ(24, 26, 3.4, 'K');
-    wheels.circ(8, 26, 1.5, 'S').circ(24, 26, 1.5, 'S').px('W', [7, 25], [23, 25]);
-    return s.draw(cone).draw(van).draw(wheels);
+  ['tandem bicycle', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(7, 6, 11, 'W').circ(27.5, 3.5, 2.8, 'Y');
+    s.ell(15.5, 36, 28, 17, 'G').arc(15.5, 36, 28, 17, 215, 325, 'D');
+    s.px('W', [2, 23], [14, 21], [29, 23]).px('Y', [3, 24], [15, 20], [30, 22]).px('D', [19, 23], [20, 22], [21, 23], [1, 25], [13, 25]);
+    s.band(27, 31, 'A').px('N', [3, 29], [4, 29], [14, 30], [15, 30], [23, 29], [24, 29], [29, 30]);
+    const wh = part();
+    spoked(wh, 6, 21, 5.4);
+    spoked(wh, 25, 21, 5.4);
+    const fr = part();
+    fr.line(6, 21, 11, 22, 'R').line(11, 22, 18, 22, 'R').line(11, 22, 8, 12, 'R').line(6, 21, 8, 13, 'R').line(8, 13, 21, 13, 'R');
+    fr.line(18, 22, 15, 12, 'R').line(18, 22, 21, 14, 'R').line(21, 10, 21, 13, 'R').line(21, 13, 25, 21, 'R');
+    fr.outline();
+    const sad = part().rows(6, 9, ['NNNN.', 'NNNNN']).rows(13, 9, ['NNNN.', 'NNNNN']).outline();
+    const ring = part().circ(11, 22, 1.5, 'K').circ(18, 22, 1.5, 'K').px('Y', [11, 22], [18, 22]).px('K', [12, 24], [13, 24], [19, 24], [20, 24]);
+    const bask = part().rect(23, 9, 27, 12, 'A').outline();
+    bask.px('N', [23, 10], [25, 10], [27, 10], [24, 11], [26, 11], [23, 12], [25, 12], [27, 12]);
+    s.draw(wh).draw(fr).draw(sad).draw(ring);
+    s.px('K', [11, 11], [11, 10], [11, 9], [11, 8], [11, 7], [21, 9], [21, 8], [21, 7]).px('N', [10, 7], [12, 7], [20, 7]);
+    return s.draw(bask).px('W', [24, 7], [26, 6]).px('Y', [25, 7], [27, 7]).px('G', [24, 8], [25, 8], [26, 7], [26, 8], [27, 8]);
   }],
 
-  ['motorbike and sidecar', () => {
-    const s = scene(S, S, 'O');
-    s.circ(6, 5, 3.6, 'Y').rect(13, 3, 19, 3, 'W').rect(24, 2, 29, 2, 'W').rect(26, 5, 30, 5, 'W');
-    s.ell(6, 25, 13, 5, 'G').ell(27, 26, 12, 6, 'G');
-    s.band(24, 31, 'S').rect(0, 30, 3, 30, 'W').rect(9, 30, 14, 30, 'W').rect(20, 30, 25, 30, 'W');
-    const bike = part().rect(9, 12, 19, 17, 'S').line(7, 12, 5, 20, 'S').line(26, 20, 22, 9, 'S').line(27, 20, 23, 9, 'S');
-    capsule(bike, 4, 10.5, 11, 10.5, 1.2, 'N');
-    bike.ell(15, 10, 3.6, 2.2, 'B');
-    for (const cx of [5, 26]) bike.circ(cx, 20, 5, 'K').circ(cx, 20, 3, 'S').circ(cx, 20, 1, 'K');
-    bike.arc(5, 20, 6, 6, 205, 335, 'B').arc(26, 20, 6, 6, 215, 335, 'B');
-    bike.outline();
-    bike.px('W', [13, 9], [14, 9]).px('K', [11, 14], [13, 14], [15, 14], [17, 14]);
-    const lamp = part().circ(24, 9, 2, 'Y').outline().px('W', [23, 8]);
-    const top = part().rect(11, 15, 15, 17, 'N').poly([[17, 17], [18, 13], [19, 13], [20, 17]], 'C').outline();
-    const pod = part().rrect(9, 17, 21, 25, 3, 'B').ell(20, 21, 5.5, 4, 'B').outline();
-    pod.shade('B', 'V', { depth: 2 }).rect(11, 21, 24, 21, 'W').px('W', [11, 19], [12, 18]);
-    const sw = part().arc(15, 25.5, 4.5, 4.5, 185, 355, 'B').outline();
-    sw.circ(15, 25.5, 3.4, 'K').circ(15, 25.5, 1.5, 'S');
-    s.draw(bike).draw(lamp);
-    s.px('K', [22, 7], [21, 6], [20, 5], [19, 4]).px('N', [18, 4], [17, 4]);
-    return s.draw(top).draw(pod).draw(sw);
+  ['oak tree', () => {
+    const s = scene(S, S, 'A');
+    s.cloud(4, 21, 8, 'W').circ(28, 4, 0, 'W');
+    s.band(27, 31, 'G').band(27, 27, 'D').px('D', [1, 29], [2, 30], [28, 30], [29, 29], [20, 30]).px('W', [3, 29], [22, 29], [30, 30]).px('Y', [4, 30], [21, 30], [18, 29]);
+    const trunk = part().poly([[8, 10], [15, 10], [15, 22], [18, 28], [5, 28], [8, 22]], 'N');
+    capsule(trunk, 14, 15, 28, 12.5, 1.4, 'N');
+    trunk.outline();
+    trunk.shade('N', 'K', { sides: 'r', against: 'K' }).rect(8, 12, 8, 24, 'A').px('A', [7, 25], [6, 27], [9, 14], [9, 15]).px('K', [13, 14], [13, 15], [12, 24], [12, 25], [10, 26]);
+    trunk.rows(9, 17, ['RR.RR', 'RRRRR', '.RRR.', '..R..']).px('W', [9, 17]);
+    const top = part();
+    for (const [x, y, r] of [[5, 8, 5.6], [13, 5, 6.4], [22, 6, 6], [28, 9, 4.2], [1, 11, 3.4], [17, 10, 4]]) top.circ(x, y, r, 'G');
+    top.outline();
+    top.shade('G', 'D', { depth: 2 });
+    top.px('Y', [9, 2], [10, 1], [11, 1], [3, 6], [4, 5], [19, 3], [20, 2]).px('D', [9, 8], [10, 9], [11, 9], [18, 7], [19, 8], [20, 8], [25, 9], [26, 10], [4, 10], [5, 11]);
+    const tyre = part().circ(25, 22, 4.3, 'K').circ(25, 22, 1.8, '.');
+    tyre.px('S', [23, 19], [24, 19], [22, 20], [22, 21], [25, 19]);
+    s.draw(trunk).rect(25, 15, 25, 18, 'K').draw(top).draw(tyre);
+    return s;
+  }],
+
+  ['swing bench', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(20, 12, 9, 'W');
+    s.band(27, 31, 'G');
+    for (const [x, r] of [[8, 2.2], [13, 3], [19, 2.4], [25, 3], [31, 2.6]]) s.circ(x, 26.5, r, 'D');
+    s.ell(19, 30, 11, 1.1, 'D');
+    s.px('W', [3, 30], [10, 29], [29, 29]).px('R', [9, 30], [30, 30], [4, 29]);
+    const tree = part().poly([[0, 0], [3, 0], [3, 22], [6, 31], [0, 31]], 'N');
+    capsule(tree, 2, 8, 13, 5.5, 1.5, 'N');
+    capsule(tree, 13, 5.5, 33, 5, 1.1, 'N');
+    tree.outline();
+    tree.rect(0, 0, 0, 31, 'A').px('A', [1, 14], [1, 15], [1, 16], [1, 24], [1, 25]).px('K', [2, 12], [2, 13], [2, 19], [2, 20], [3, 26], [3, 27]);
+    const leaf = part();
+    for (const [x, y, r] of [[2, 1, 4], [9, 0, 4.2], [16, 0, 3.6], [23, -1, 4.2], [29, 1, 4.2]]) leaf.circ(x, y, r, 'G');
+    leaf.outline();
+    leaf.shade('G', 'D').px('D', [5, 1], [12, 2], [20, 0], [26, 2]);
+    const b = part().rect(10, 15, 28, 22, 'A').rect(8, 17, 9, 26, 'A').rect(29, 17, 30, 26, 'A').rect(8, 23, 30, 26, 'A').outline();
+    b.rect(10, 17, 28, 17, 'N').rect(10, 20, 28, 20, 'N').rect(10, 22, 28, 22, 'K').rect(8, 25, 30, 25, 'N').px('N', [9, 18], [9, 19], [9, 20], [9, 21], [30, 18], [30, 19], [30, 20], [30, 21]);
+    const rug = part().rect(11, 16, 17, 22, 'R').outline();
+    rug.rect(13, 16, 13, 22, 'W').rect(15, 16, 15, 22, 'W').rect(17, 16, 17, 22, 'U').rect(11, 22, 16, 22, 'U');
+    const pil = part().rrect(21, 17, 26, 22, 1, 'W').outline();
+    pil.rows(22, 18, ['R.R', 'RRR', '.R.']).px('S', [26, 19], [26, 20], [26, 21], [22, 22], [23, 22], [24, 22], [25, 22]);
+    s.draw(tree).draw(leaf);
+    s.rect(9, 8, 9, 15, 'K').rect(29, 7, 29, 15, 'K');
+    return s.draw(b).draw(rug).draw(pil);
+  }],
+
+  ['dodgem car', () => {
+    const s = scene(S, S, 'P');
+    s.band(0, 1, 'V');
+    for (let x = 1; x < 32; x += 3) s.px('S', [x, 1]);
+    s.curve([8, 3], [19, 9], [31, 3], 'K');
+    for (const [x, y, c] of [[10, 5, 'Y'], [14, 6, 'M'], [18, 7, 'W'], [22, 6, 'Y'], [26, 5, 'M'], [29, 4, 'W']]) s.rect(x, y, x + 1, y + 1, c);
+    s.band(27, 31, 'S').rect(2, 30, 8, 30, 'W').rect(20, 30, 28, 30, 'W').ell(15.5, 28, 14, 1.2, 'V');
+    const pole = part().rect(5, 2, 6, 13, 'S').outline();
+    const back = part().rrect(4, 10, 11, 20, 3, 'R').outline();
+    back.rect(9, 12, 11, 19, 'U').px('M', [9, 12], [9, 13], [9, 14], [9, 15]).px('W', [5, 12], [5, 13], [6, 11]);
+    const wheel = part().ell(16.5, 11, 2.4, 1.4, 'K').px('.', [16, 11], [17, 11]).line(16, 12, 15, 15, 'K');
+    const car = part().ell(15.5, 20, 12, 6, 'R').outline();
+    crescent(car, 'R', 'U', 15.5, 19, 11, 5, 2.2);
+    car.ell(14.5, 15.6, 3.8, 1.3, 'U').star(21, 20, 3.2, 'Y').px('W', [7, 18], [8, 17], [9, 17]).rect(25, 18, 26, 19, 'Y').px('W', [25, 18]);
+    const bump = part();
+    capsule(bump, 3, 24.5, 28, 24.5, 2.2, 'V');
+    bump.outline();
+    bump.rect(4, 23, 27, 23, 'S').px('S', [2, 24], [29, 24]);
+    s.draw(pole).twinkle(5, 2, 'Y', 2).px('W', [5, 2]).px('Y', [3, 4], [8, 0], [8, 4]);
+    return s.draw(back).draw(wheel).draw(car).draw(bump);
+  }],
+
+  ['mini golf', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(5, 7, 9, 'W').cloud(27, 5, 8, 'W');
+    s.band(15, 31, 'D');
+    for (const [x, r] of [[2, 3], [8, 2.4], [24, 2.6], [30, 3]]) s.circ(x, 15, r, 'D');
+    s.poly([[9, 19], [22, 19], [30, 31], [1, 31]], 'A').poly([[10, 20], [21, 20], [28, 31], [3, 31]], 'G');
+    const mill = part().poly([[12, 11], [19, 11], [21, 25], [10, 25]], 'W').poly([[15, 5], [16, 5], [20, 10], [11, 10]], 'R').outline();
+    mill.shade('W', 'S', { against: 'K' }).rect(14, 21, 17, 25, 'K').px('K', [15, 20], [16, 20]).rect(15, 15, 16, 16, 'C').rect(11, 10, 20, 10, 'K');
+    const sails = part();
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 2; i <= 8; i++) sails.px('A', [15.5 + dx * (i + 0.5), 10.5 + dy * (i + 0.5)], [15.5 + dx * (i + 1.5), 10.5 + dy * (i + 0.5)], [15.5 + dx * (i + 0.5), 10.5 + dy * (i + 1.5)]);
+    sails.outline();
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 0; i <= 8; i++) sails.px('N', [15.5 + dx * (i + 0.5), 10.5 + dy * (i + 0.5)]);
+    sails.rect(15, 10, 16, 11, 'Y');
+    const flag = part().rect(25, 16, 25, 27, 'W').poly([[26, 16], [29, 18], [26, 20]], 'R').outline();
+    const ball = part().circ(8.5, 27.5, 1.5, 'W').outline();
+    s.draw(mill).draw(sails);
+    s.ell(25, 28, 2.4, 1, 'K').draw(flag).draw(ball);
+    s.px('S', [9, 28]).px('W', [11, 26], [13, 25]).px('G', [5, 24], [6, 23], [1, 20], [2, 19], [29, 22], [30, 21]);
+    return s.px('Y', [3, 22], [6, 18], [27, 18], [30, 25], [1, 27], [28, 24]);
+  }],
+
+  ['cinema seats', () => {
+    const s = scene(S, S, 'V');
+    s.poly([[31, 0], [31, 2], [0, 13], [0, 0]], 'B').px('W', [5, 2], [14, 3], [22, 1], [27, 5], [9, 0], [1, 8], [29, 11]);
+    s.band(29, 31, 'K').px('Y', [1, 30], [8, 30], [15, 30], [16, 30], [23, 30], [30, 30]);
+    const seat = (x0) => {
+      const p = part().rrect(x0, 5, x0 + 10, 22, 4, 'R').rrect(x0 - 1, 20, x0 + 11, 26, 2, 'R').rect(x0 + 1, 27, x0 + 9, 28, 'N').outline();
+      p.shade('R', 'U', { against: 'K' }).rect(x0, 20, x0 + 10, 20, 'U').px('W', [x0 + 2, 7], [x0 + 3, 6]);
+      return p;
+    };
+    const arm = (x0, x1) => part().rect(x0, 17, x1, 28, 'N').outline().rect(x0, 17, x1, 17, 'A');
+    s.draw(seat(3)).draw(seat(18)).draw(arm(0, 1)).draw(arm(14, 17)).draw(arm(30, 31));
+    const corn = part().poly([[5, 14], [11, 14], [10, 23], [6, 23]], 'W');
+    corn.rect(6, 14, 6, 23, 'R').rect(8, 14, 8, 23, 'R').rect(10, 14, 10, 23, 'R');
+    for (const [x, y] of [[5.5, 12.5], [8, 11.5], [10.5, 12.5], [7, 10], [9.5, 10]]) corn.circ(x, y, 1.5, 'Y');
+    corn.outline();
+    corn.px('W', [5, 12], [7, 11], [9, 9], [10, 12], [7, 13]).px('A', [6, 13], [9, 12], [11, 13], [8, 13]);
+    const cup = part().poly([[20, 14], [26, 14], [25, 23], [21, 23]], 'B').rect(19, 12, 27, 13, 'W').line(24, 11, 26, 5, 'W').outline();
+    cup.px('R', [25, 9], [25, 8], [26, 6]).rect(21, 17, 25, 18, 'W').px('V', [25, 15], [25, 16], [25, 19], [25, 20], [24, 21], [24, 22], [24, 23]);
+    return s.draw(corn).draw(cup);
+  }],
+
+  ['photo booth', () => {
+    const s = scene(S, S, 'M');
+    s.dots('W', 6, 6, { x0: 1, y0: 1, y1: 26 });
+    s.band(28, 31, 'U');
+    const booth = part().rect(2, 2, 20, 28, 'B').outline();
+    booth.rect(2, 2, 20, 6, 'Y').rows(9, 3, ['.KK..', 'KKKKK', 'KKWKK']).px('W', [4, 4], [17, 4]);
+    booth.rect(20, 7, 20, 28, 'V').rect(2, 28, 20, 28, 'V').rect(2, 7, 20, 7, 'K');
+    booth.rect(4, 9, 14, 26, 'K').rect(4, 9, 11, 20, 'R').px('K', [5, 20], [8, 20], [11, 20]);
+    booth.rect(6, 9, 6, 19, 'U').rect(9, 9, 9, 19, 'U').rect(11, 9, 11, 20, 'U');
+    booth.twinkle(13, 13, 'W').px('Y', [12, 12], [14, 12], [12, 14], [14, 14]);
+    booth.rows(5, 21, ['G..G..G.G', 'G..G..G.G', 'G..G..G.G', 'GG.GG....']).rect(4, 26, 14, 26, 'V');
+    booth.rect(16, 10, 18, 13, 'C').px('W', [16, 10]).rect(16, 16, 18, 16, 'K').rect(17, 18, 18, 19, 'R').rect(16, 22, 18, 23, 'K').rect(17, 23, 17, 25, 'W');
+    const strip = part().rect(23, 5, 29, 27, 'W').outline();
+    [6, 11, 16, 21].forEach((y, i) => {
+      strip.rect(24, y, 28, y + 3, i % 2 ? 'Y' : 'C');
+      strip.rect(24, y + 1 + (i % 2), 25, y + 3, 'G').px('V', [24, y + 3], [25, y + 3]).px('G', [27, y + 1 + ((i + 1) % 2)]).rect(27, y + 2 + ((i + 1) % 2), 28, y + 3, 'W');
+    });
+    return s.draw(booth).draw(strip);
+  }],
+
+  ['old suitcase', () => {
+    const s = scene(S, S, 'D');
+    s.dots('G', 6, 5, { x0: 2, y0: 2, y1: 26 });
+    s.band(28, 31, 'A').band(28, 28, 'K').rect(0, 30, 31, 30, 'N');
+    const hd = part().rrect(11, 4, 20, 9, 2, 'N').outline();
+    hd.rect(13, 6, 18, 9, 'D').rect(13, 6, 18, 6, 'K').px('K', [12, 6], [19, 6]).px('A', [12, 5], [13, 4]);
+    const box = part().rrect(2, 9, 29, 27, 2, 'N').outline();
+    box.rect(2, 14, 29, 14, 'K').rect(4, 10, 27, 10, 'A');
+    for (const [x, y] of [[2, 9], [29, 9], [2, 27], [29, 27]]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) box.px('A', [x + (x < 16 ? i : -i), y + (y < 16 ? j : -j)]);
+    box.rect(7, 13, 8, 15, 'Y').rect(23, 13, 24, 15, 'Y').px('K', [7, 14], [24, 14]);
+    const st = part();
+    st.circ(7, 21, 3.4, 'W').circ(7, 21, 2.4, 'C').rect(6, 20, 8, 22, 'Y');
+    st.rect(12, 16, 19, 21, 'W').rows(13, 17, ['BBBWBB', 'BBWWWB', 'BWWBWW', 'GGGGGG']);
+    st.rect(22, 16, 27, 21, 'W').rows(23, 17, ['YYGY', 'YGGG', 'YYNY', 'AAAA']);
+    st.circ(15, 24.5, 2.4, 'B').twinkle(15, 24, 'Y');
+    st.rect(19, 23, 25, 26, 'W').rows(20, 24, ['RWRWR']).rows(20, 25, ['WRWRW']);
+    st.rows(4, 15, ['R.R', 'RRR', '.R.']);
+    return s.draw(hd).draw(box).draw(st);
+  }],
+
+  ['seaside pier', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(4, 15, 8, 'W').cloud(28, 13, 7, 'W');
+    s.band(27, 31, 'B').rect(0, 29, 3, 29, 'C').rect(13, 30, 17, 30, 'C').rect(22, 29, 25, 29, 'C').rect(6, 31, 9, 31, 'W').rect(28, 31, 31, 31, 'W');
+    const pier = part().rect(0, 25, 31, 26, 'N');
+    for (const x of [3, 11, 19, 27]) pier.rect(x, 27, x + 1, 31, 'N');
+    pier.outline();
+    pier.rect(0, 26, 31, 26, 'K');
+    for (const x of [1, 5, 26, 30]) s.rect(x, 21, x, 23, 'K');
+    s.rect(0, 21, 6, 21, 'K').rect(25, 21, 31, 21, 'K');
+    s.curve([10, 7], [5, 8], [0, 3], 'K').curve([21, 7], [26, 8], [31, 3], 'K').px('R', [2, 6], [2, 7], [29, 6], [29, 7], [8, 9], [23, 9]).px('Y', [5, 8], [5, 9], [26, 8], [26, 9]);
+    const xl = (y) => 12 - (y - 8) / 4, xr = (y) => 19 + (y - 8) / 4;
+    const tower = part().where((x, y) => y >= 8 && y <= 24 && x >= Math.round(xl(y)) && x <= Math.round(xr(y)), 'R');
+    tower.swap('R', 'U', (x, y) => x >= Math.round(xr(y)) - 1);
+    const under = [];
+    for (const y0 of [11, 17]) for (let x = 5; x <= 27; x++) {
+      const y = Math.round(y0 + (x - 15.5) * 0.4);
+      if (x < Math.round(xl(y)) - 1 || x > Math.round(xr(y)) + 2) continue;
+      tower.px('Y', [x, y], [x, y + 1]);
+      if (x >= Math.round(xl(y + 2)) && x <= Math.round(xr(y + 2))) under.push([x, y + 2]);
+    }
+    tower.poly([[15, 2], [16, 2], [21, 7], [10, 7]], 'B').outline();
+    tower.px('K', ...under).rect(14, 21, 16, 24, 'K').px('K', [15, 20]).rect(15, 9, 16, 9, 'K');
+    tower.px('W', [15, 3], [15, 4], [14, 5], [14, 6], [13, 7], [17, 5], [17, 6], [18, 7], [12, 7]).px('V', [19, 6], [20, 7], [19, 7], [18, 5], [18, 6], [17, 4]).px('W', [12, 10], [11, 14], [11, 15], [10, 20], [10, 21]);
+    const chute = part().poly([[24, 20], [26, 20], [29, 24], [27, 24]], 'Y').outline();
+    const flag = part().rect(15, 0, 15, 0, 'K').rect(16, 0, 18, 0, 'R');
+    return s.draw(pier).draw(tower).draw(chute).draw(flag).px('K', [15, 1]);
+  }],
+
+  ['photo album', () => {
+    const s = scene(S, S, 'N');
+    for (const [x, y, w] of [[0, 1, 9], [14, 2, 12], [3, 29, 8], [20, 30, 10], [28, 1, 4]]) s.rect(x, y, x + w - 1, y, 'A');
+    const book = part().rrect(1, 4, 30, 27, 1, 'U').outline();
+    book.rect(3, 5, 14, 26, 'A').rect(17, 5, 28, 26, 'A').px('Y', [1, 4], [2, 4], [1, 5], [30, 4], [29, 4], [30, 5], [1, 27], [2, 27], [1, 26], [30, 27], [29, 27], [30, 26]);
+    book.px('K', [15, 8], [16, 8], [15, 15], [16, 15], [15, 22], [16, 22]);
+    const snap = (x, y, rows) => part().rect(x, y, x + 8, y + 7, 'W').outline().rows(x + 1, y + 1, rows);
+    const sea = snap(4, 6, ['CCCCCYC', 'CCCCCCC', 'BBBBBBB', 'BWBBBWB', 'YYYYYYY']);
+    const frog = snap(5, 17, ['CGGCGGC', 'GKGGGKG', 'GGGGGGG', 'GGKKKGG', 'CGGGGGC']);
+    const tree = snap(19, 6, ['CCCGGCC', 'CCGGGGC', 'CCGGGGC', 'CCCUCCC', 'GGGGGGG']);
+    const love = snap(18, 17, ['CCCCCCC', 'CRRCRRC', 'CRRRRRC', 'CCRRRCC', 'CCCRCCC']);
+    const tag = part().rect(15, 27, 16, 30, 'R').outline();
+    return s.draw(book).draw(sea).draw(frog).draw(tree).draw(love).draw(tag);
+  }],
+
+  ['memory tin', () => {
+    const s = scene(S, S, 'R');
+    s.dots('U', 6, 6, { x0: 2, y0: 2 });
+    const lid = part().circ(6.5, 9.5, 5.5, 'Y').outline();
+    lid.circ(6.5, 9.5, 4.5, 'B').rows(5, 8, ['W.W', '.Y.', 'W.W']).px('V', [9, 12], [10, 11], [8, 13], [10, 10]);
+    const ticket = part().poly([[11, 3], [16, 2], [18, 13], [13, 14]], 'A').outline();
+    ticket.line(12, 4, 16, 3, 'R').line(14, 12, 17, 11, 'R').rect(14, 6, 15, 7, 'Y').px('K', [13, 9], [15, 9], [17, 9]);
+    const feather = part();
+    rell(feather, 24, 8, 2.4, 6, 25, 'W');
+    feather.line(20, 16, 22, 12, 'K').outline();
+    feather.line(22, 12, 26, 3, 'A').px('B', [26, 2], [27, 2], [26, 3], [27, 3], [25, 4], [27, 4]).px('K', [22, 8], [26, 9]);
+    const tin = part().rect(6, 15, 25, 24, 'B').ell(15.5, 24, 10, 3.4, 'B').ell(15.5, 15, 10, 3.4, 'Y').outline();
+    tin.ell(15.5, 15, 9, 2.4, 'V').shade('B', 'V', { against: 'K', depth: 2 });
+    tin.where((x, y) => tin.get(x, y) !== null && tin.get(x, y) !== 'K' && Math.abs(y - (24.5 + 3.4 * Math.sqrt(Math.max(0, 1 - ((x - 15.5) / 10) ** 2)) - 1.5)) < 0.6, 'Y');
+    tin.rows(14, 20, ['W.W', 'WWW', '.W.']).px('Y', [9, 21], [11, 22], [20, 22], [22, 21]).px('W', [7, 18], [7, 19], [8, 18]);
+    const shell = part().rows(3, 23, ['.MWMWM.', 'MWMWMWM', 'MWMWMWM', '.MWMWM.', '..MMM..']).outline();
+    const marble = part().circ(26.5, 26.5, 2.6, 'G').outline();
+    marble.px('W', [25, 25], [26, 25]).px('Y', [26, 27], [27, 27], [28, 26]);
+    return s.draw(lid).draw(ticket).draw(feather).draw(tin).draw(shell).draw(marble);
+  }],
+
+  ['two old friends', () => {
+    const s = scene(S, S, 'C');
+    s.circ(31, 0, 4, 'Y').px('Y', [25, 1], [26, 4], [29, 6]).cloud(17, 3, 6, 'W');
+    s.ell(15.5, 36, 26, 12, 'G').px('D', [1, 27], [2, 26], [3, 27], [16, 29], [17, 30]).px('W', [0, 29], [15, 27], [31, 30]).px('Y', [1, 30], [16, 26]);
+    s.ell(8, 30, 6, 1.2, 'D').ell(23.5, 29.5, 7, 1.4, 'D');
+    // Friggle Fraggle
+    const shoes = part().ell(5.5, 29.5, 2, 1, 'K').ell(10.5, 29.5, 2, 1, 'K');
+    const suit = part().rrect(3, 17, 13, 26, 2, 'V').rect(5, 27, 6, 28, 'V').rect(10, 27, 11, 28, 'V').rect(1, 18, 2, 23, 'V').rect(14, 18, 15, 23, 'V').rect(1, 24, 2, 25, 'G').rect(14, 24, 15, 25, 'G').outline();
+    suit.rows(6, 17, ['WWRWW', '.WRW.', '..R..', '.RRR.', '.RRR.', '..R..']).px('W', [11, 20], [12, 20]).px('S', [5, 18], [6, 19], [6, 20], [11, 18], [10, 19]).px('K', [3, 19], [3, 20], [3, 21], [13, 19], [13, 20], [13, 21], [8, 26], [8, 25]);
+    const fh = part().ell(8, 11.5, 6.2, 5, 'G').circ(4.5, 6.5, 2.6, 'G').circ(11.5, 6.5, 2.6, 'G').outline();
+    fh.edge('G', 'D', 'br', { against: 'K' });
+    fh.rect(3, 5, 5, 7, 'K').rect(11, 5, 13, 7, 'K').px('W', [3, 5], [11, 5]);
+    fh.px('K', [4, 13], [12, 13]).rect(5, 14, 11, 14, 'K').rect(2, 11, 3, 12, 'M').rect(13, 11, 14, 12, 'M').px('D', [7, 10], [9, 10]);
+    // Bobo the dumpling, with Froggle on top
+    const bobo = part().ell(23.5, 23, 7, 5.8, 'W').outline();
+    crescent(bobo, 'W', 'S', 23.5, 23, 6.6, 5.4, 1.6);
+    bobo.px('K', [21, 23], [26, 23], [22, 25], [23, 26], [24, 26], [25, 25]).rect(19, 25, 20, 25, 'M').rect(27, 25, 28, 25, 'M').px('S', [23, 28], [24, 28]);
+    const frog = part().ell(23.5, 15.5, 4.6, 3, 'G').circ(18.5, 16.5, 1.8, 'G').circ(28.5, 16.5, 1.8, 'G').ell(20.5, 18.5, 1.6, 1, 'G').ell(26.5, 18.5, 1.6, 1, 'G');
+    frog.ell(23.5, 11, 5.2, 3.8, 'G').circ(20.5, 7.5, 2.1, 'G').circ(26.5, 7.5, 2.1, 'G').px('G', [18, 10], [29, 10], [18, 12], [29, 12], [23, 6], [24, 6], [23, 5], [17, 15], [30, 15]).outline();
+    frog.edge('G', 'D', 'br', { against: 'K' }).ell(23.5, 16, 2.4, 1.6, 'Y');
+    frog.rect(20, 7, 21, 8, 'K').rect(26, 7, 27, 8, 'K').px('W', [20, 7], [26, 7]).px('K', [22, 12], [23, 13], [24, 13], [25, 12]).px('M', [19, 12], [28, 12]).px('D', [19, 15], [28, 14], [22, 9], [25, 9]);
+    return s.draw(shoes).draw(suit).draw(fh).draw(bobo).draw(frog);
   }],
 ];
