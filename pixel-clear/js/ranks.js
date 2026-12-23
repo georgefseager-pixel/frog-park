@@ -15,10 +15,10 @@ export const XP_FOR = [0, 10, 20, 30, 40, 50, 80];
 // The pictures are art/rank/<id>.webp.
 export const RANKS = [
   { id: 'tadpole', name: 'Tadpole', xp: 0, opens: 1 },
-  { id: 'polliwog', name: 'Polliwog', xp: 200, opens: 2 },
-  { id: 'froglet', name: 'Froglet', xp: 700, opens: 3 },
-  { id: 'hopper', name: 'Hopper', xp: 1800 },
-  { id: 'lilyleaper', name: 'Lily Leaper', xp: 3200, opens: 4 },
+  { id: 'polliwog', name: 'Polliwog', xp: 250, opens: 2 },
+  { id: 'froglet', name: 'Froglet', xp: 900, opens: 3 },
+  { id: 'hopper', name: 'Hopper', xp: 2100 },
+  { id: 'lilyleaper', name: 'Lily Leaper', xp: 3600, opens: 4 },
   { id: 'flycatcher', name: 'Fly Catcher', xp: 5000 },
   { id: 'treefrog', name: 'Tree Frog', xp: 7000, opens: 5 },
   { id: 'bullfrog', name: 'Bullfrog', xp: 9500 },
