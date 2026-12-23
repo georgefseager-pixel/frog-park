@@ -6,6 +6,7 @@ import { createState, tap, whyNot, legalTaps, validateLevel, analyse, freeSlots 
 import { LEVEL_COUNT, LEVEL_SIGS } from '../js/levels/index.js';
 import { CHAPTERS } from '../js/chapters.js';
 import { RANKS, XP_FOR, BEYOND, rankAt, gateFor } from '../js/ranks.js';
+import { composer, SCALE, CHORDS, BPM } from '../js/music.js';
 import { replay } from '../tools/generate.mjs';
 
 // Every shipped level, chapter by chapter in menu order. A chapter whose
@@ -480,4 +481,32 @@ test('ranks: every difficulty has a gate, and each gate can be reached from what
   // finishing everything reaches the last rank with room to spare, and still stops short of the mystery rank above it
   assert.equal(rankAt(total), RANKS.length - 1);
   assert.ok(total < BEYOND && RANKS[RANKS.length - 1].xp < total);
+});
+
+test('music: in key, sparse, and never the same tune twice', () => {
+  const key = new Set([5, 7, 9, 10, 0, 2, 4]); // F major: F G A B flat C D E
+  const five = new Set(SCALE.map((note) => note % 12));
+  const bars = (seed, n) => { const bar = composer(seed); return Array.from({ length: n }, (_, i) => bar(i)); };
+  const tune = bars(7, 64);
+  let plucks = 0, thin = 0, full = 0;
+  tune.forEach((events, n) => {
+    const chord = CHORDS[(n >> 1) % CHORDS.length];
+    assert.equal(events.filter((e) => e.what === 'pad').length, n % 2 ? 0 : 1, 'a new chord every two bars');
+    assert.ok(events.some((e) => e.what === 'low' && e.at === 0), 'a bass note starts every bar');
+    for (const e of events) {
+      assert.ok(e.at >= -0.01 && e.at < (4 * 60) / BPM, `bar ${n}: a note outside its bar`);
+      for (const note of e.notes || [e.note]) assert.ok(key.has(note % 12), `bar ${n}: note ${note} is not in F major`);
+      if (e.what !== 'pluck') continue;
+      plucks++;
+      assert.ok(five.has(e.note % 12) && e.note >= 65 && e.note <= 81, `bar ${n}: the tune left its five notes or its range`);
+      if (e.strong) assert.ok(chord.home.includes(SCALE.findIndex((note) => note % 12 === e.note % 12)), `bar ${n}: a strong beat off the chord`);
+      assert.ok(e.loud > 0 && e.loud <= 1);
+    }
+    const count = events.filter((e) => e.what === 'pluck').length;
+    if (n % 4 === 3) thin += count; else full += count;
+  });
+  assert.ok(plucks / 64 > 1.2 && plucks / 64 < 4, `the tune should be sparse: ${plucks / 64} notes a bar`);
+  assert.ok(thin / 16 < full / 48, 'every fourth bar breathes');
+  assert.deepEqual(bars(7, 16), tune.slice(0, 16), 'the same seed plays the same tune');
+  assert.notDeepEqual(bars(8, 16), tune.slice(0, 16), 'another seed plays another');
 });

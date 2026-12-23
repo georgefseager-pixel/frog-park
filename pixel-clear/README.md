@@ -5,7 +5,7 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 34 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+The game is split into 35 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, and two skulls for the two hardest of all, `stars: 7`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
@@ -53,6 +53,13 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   At the top of `js/ui.js`: `STEP_MS`, `SLIDE_MS` and `SPRING` set the pace of eating, and `TIES` holds the
   colour and badge of each pair of linked frogs.
 - `js/chapters.js`: the frogs, in menu order. Name, theme, every line they say, stars, twists and skins.
+- `js/music.js`: low-key background music, made in code with the Web Audio API (there are no sound files): a slow
+  four-chord round in F with a soft pad, a bass note a bar and a sparse plucked tune that is different every visit.
+  `composer()` decides the notes (the tests read it), `Tune` plays them, `Music` is the switch. It starts on the first
+  touch (browsers allow no sound before one), stops while the page is hidden, and the note button in the top bar and
+  beside the menu's logo turns it off and on (remembered as `music` in the save). Rendered offline it measures about
+  -24 dBFS RMS with peaks near -10: quiet on purpose. It was written and measured, not listened to, so judge it by
+  ear and change `LEVEL`, `BPM`, `CHORDS` or the three voices in `Tune` to taste.
 - `js/motifs.js`: tiny pixel pictures (crowns, teacups, bones...). Each frog's `look` in `chapters.js` names two
   of them plus a background and a button colour; the menu card, chapter page and end card are styled from that.
 - `js/rules.js`: the pure rules (state, `tap()`, settling, reachability, twists, win and lose). No graphics.
