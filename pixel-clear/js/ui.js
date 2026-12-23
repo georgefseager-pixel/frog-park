@@ -4,12 +4,13 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=53';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=53';
-import { MOTIFS, INK } from './motifs.js?v=53';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=53';
-import { Music } from './music.js?v=53';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=53';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=54';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=54';
+import { MOTIFS, INK } from './motifs.js?v=54';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=54';
+import { Music } from './music.js?v=54';
+import { makeBook } from './book.js?v=54';
+import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=54';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -655,6 +656,7 @@ function ripple(x, y) {
 // ---------- drawing ----------
 
 function layout() {
+  if (!state) return; // (a new game on the menu has no level yet, and the phone can still be turned round)
   const maxW = el.app.clientWidth - 40, maxH = Math.max(120, window.innerHeight * 0.4);
   cell = Math.max(4, Math.floor(Math.min(maxW / state.w, maxH / state.h)));
   const dpr = window.devicePixelRatio || 1;
@@ -985,6 +987,7 @@ function showMenu() {
     for (const ch of fin) card(ch, true);
   }
   drawProfile();
+  drawBookButton();
   $('lead').textContent = fin.length === CHAPTERS.length ? 'Every frog is fed! Fancy seconds?' : 'Who shall we feed today?';
   $('chapterCard').hidden = $('partyCard').hidden = true;
   $('menu').hidden = false;
@@ -1030,6 +1033,7 @@ function showRankUp(before) {
       return set.length > 1 ? `The <b>${GRADES[stars]}</b> frogs are open: ${set.join(', ')}.` : `<b>${set[0]}</b> is ready for you. ${GRADES[stars]}!`;
     }).join(' ')
     : 'Keep feeding those frogs!';
+  $('rankNote').innerHTML += ` A new ${PLAYER} sticker is in your sticker book.`;
   $('rankCard').hidden = false;
 }
 
@@ -1073,7 +1077,8 @@ function showParty(ch, made, tour) {
     pics.append(img);
   });
   $('partyNote').innerHTML = `<b>${fin} of ${n}</b> frogs are now full to the brim.` +
-    (all ? ' That is every last one of them!' : next ? ` ${next.name} is waiting ${starsHTML(next)}` : '');
+    (all ? ' That is every last one of them!' : next ? ` ${next.name} is waiting ${starsHTML(next)}` : '') +
+    '<br>The stickers for this chapter are in your sticker book.';
   const go = $('partyNext');
   go.hidden = !next && !all;
   go.style.background = ch.look.accent; go.style.color = ch.look.accentInk;
@@ -1228,15 +1233,15 @@ function showChapter(ch) {
 
 // Stop the phone treating the game as a web page: no pinch or double-tap zoom,
 // no long-press magnifier or menu. Buttons still get their normal taps, and
-// the cards can still scroll.
+// the cards can still scroll, and so can the sticker book's tray.
 for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
   document.addEventListener(type, (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); }, { passive: false }); // the one text box (Debug's password) works as usual
 }
 document.addEventListener('touchstart', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('button, .card, .panel')) e.preventDefault();
+  if (e.touches.length > 1 || !e.target.closest('button, .card, .panel, #bookTray')) e.preventDefault();
 }, { passive: false });
 document.addEventListener('touchmove', (e) => {
-  if (e.touches.length > 1 || !e.target.closest('.card, .panel')) e.preventDefault();
+  if (e.touches.length > 1 || !e.target.closest('.card, .panel, #bookTray')) e.preventDefault();
 }, { passive: false });
 
 // Taps act the moment the finger lands, not on release.
@@ -1324,6 +1329,28 @@ $('updateGo').addEventListener('click', () => { saveStore(); location.replace(`.
 $('updateLater').addEventListener('click', () => { $('update').hidden = true; });
 
 $('splashPlay').addEventListener('click', () => { $('splash').hidden = true; showMenu(); });
+
+// The sticker book. Its stickers are every form of the player up to her rank, and every picture of each frog
+// that has been fed all its levels; the rest wait in the tray as shadows, each saying how it is earned.
+function stickerList() {
+  const at = rankNow(), mine = [], shut = [];
+  RANKS.forEach((r, i) => { if (i <= at) mine.push({ id: 'r:' + r.id, src: rankPic(r), name: `${PLAYER} the ${r.name}` }); });
+  if (at < RANKS.length - 1) shut.push({ locked: true, how: `Reach the next rank for a new ${PLAYER} sticker.` });
+  for (const ch of CHAPTERS) {
+    if (fullyDone(ch)) for (const mood of ch.moods) mine.push({ id: `${ch.id}:${mood}`, src: face(ch, mood), name: ch.name });
+    else if (LEVEL_COUNT[ch.id]) shut.push({ locked: true, src: face(ch, 'neutral'), how: `Finish all ${LEVELS_PER_CHAPTER} levels of ${ch.name} to earn its stickers.` });
+  }
+  return [...mine, ...shut];
+}
+const book = makeBook({ stickers: stickerList, load: () => store.book, save: (b) => { store.book = b; saveStore(); } });
+// Its button on the menu wears the number of stickers not yet seen in the tray (NEW before the book has ever been opened).
+function drawBookButton() {
+  const n = book.fresh();
+  $('bookNew').hidden = !n;
+  $('bookNew').textContent = store.book ? n : 'NEW';
+}
+$('btnBook').addEventListener('click', () => book.open());
+$('bookBack').addEventListener('click', () => { book.close(); drawBookButton(); });
 
 // George's letter to Rosie. It comes up over the title screen on every visit until its button has been pressed;
 // after that it stays away, and the heart in the corner of the title screen brings it back.
