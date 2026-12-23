@@ -4,12 +4,12 @@
 // has to wait for the others.
 
 // The ?v= numbers match index.html and go up together on every publish, so a phone never mixes old and new files.
-import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=51';
-import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=51';
-import { MOTIFS, INK } from './motifs.js?v=51';
-import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=51';
-import { Music } from './music.js?v=51';
-import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=51';
+import { LEVELS_VERSION, LEVEL_COUNT, LEVEL_SIGS } from './levels/index.js?v=52';
+import { CHAPTERS as EVERY_CHAPTER, LEVELS_PER_CHAPTER, FINALE } from './chapters.js?v=52';
+import { MOTIFS, INK } from './motifs.js?v=52';
+import { PLAYER, XP_FOR, RANKS, BEYOND, WAS, rankAt, gateFor } from './ranks.js?v=52';
+import { Music } from './music.js?v=52';
+import { createState, tap, whyNot, freeSlots, canEat, ANY } from './rules.js?v=52';
 
 // A chapter is in the game once its levels are made. One that is still being
 // drawn (listed in chapters.js, with no levels yet) does not appear anywhere.
@@ -1348,6 +1348,11 @@ const SPOTS = [
 function popUp() {
   const cast = $('splashCast');
   if ($('splash').hidden) { clearInterval(castTimer); cast.textContent = ''; return; }
+  const title = $('logo').firstElementChild;
+  if (!document.hidden && !title.classList.contains('wiggle') && Math.random() < 0.13) { // the title wiggles every five seconds or so
+    title.classList.add('wiggle');
+    title.addEventListener('animationend', () => title.classList.remove('wiggle'), { once: true });
+  }
   const free = SPOTS.filter((s) => !s.busy), waiting = CHAPTERS.filter((c) => !cast.querySelector(`[data-who="${c.id}"]`));
   if (document.hidden || !free.length || !waiting.length) return;
   const spot = pick(free), ch = pick(waiting), d = document.createElement('div'), img = new Image();
