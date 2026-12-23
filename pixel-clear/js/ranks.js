@@ -25,8 +25,17 @@ export const RANKS = [
   { id: 'guardian', name: 'Pond Guardian', xp: 12500, opens: 6 },
   { id: 'frogprincess', name: 'Frog Princess', xp: 15500 },
   { id: 'frogqueen', name: 'Frog Queen', xp: 20000, opens: 7 },
+  { id: 'frogempress', name: 'Frog Empress', xp: 30000 },
+  { id: 'fairyfrogmother', name: 'Fairy Frogmother', xp: 36000 },
+  { id: 'froggoddess', name: 'Frog Goddess', xp: 43000 },
 ];
-export const BEYOND = 40000;
+export const BEYOND = 60000;
+
+// The ranks ask for more as chapters are added. A rank once reached is never
+// taken back: the game remembers the highest (ui.js). WAS is what the first
+// eleven ranks cost before the last rise, and places a game that was saved
+// before ranks were remembered.
+export const WAS = [0, 250, 900, 2100, 3600, 5500, 7500, 10000, 12500, 15500, 20000];
 
 // The rank (its place in RANKS) that this much experience has reached.
 export const rankAt = (xp) => RANKS.reduce((at, r, i) => (xp >= r.xp ? i : at), 0);
