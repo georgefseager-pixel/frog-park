@@ -384,7 +384,9 @@ test('every shipped level loads and is won by its recorded solution', () => {
     const levels = SHIPPED[ch.id];
     assert.equal(LEVEL_COUNT[ch.id] || 0, levels.length, ch.id);
     assert.equal((LEVEL_SIGS[ch.id] || []).length, levels.length, `${ch.id}: one stamp per level`);
-    assert.equal(levels.length, 30, `${ch.id} should have all 30 of its levels`);
+    // a chapter has all 30 of its levels, or none yet: one still being drawn stays out of the game (see CHAPTERS in ui.js)
+    assert.ok(levels.length === 30 || levels.length === 0, `${ch.id} should have all 30 of its levels, or none yet`);
+    if (!levels.length) continue;
     const solutions = JSON.parse(readFileSync(new URL(`../tools/solutions/${ch.id}.json`, import.meta.url)));
     levels.forEach((level, k) => {
       assert.equal(level.id, `${ch.id}-${k + 1}`);

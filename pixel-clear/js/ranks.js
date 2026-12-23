@@ -25,7 +25,7 @@ export const RANKS = [
   { id: 'guardian', name: 'Pond Guardian', xp: 12000, opens: 6 },
   { id: 'frogprincess', name: 'Frog Princess', xp: 15000 },
 ];
-export const BEYOND = 25000;
+export const BEYOND = 30000;
 
 // The rank (its place in RANKS) that this much experience has reached.
 export const rankAt = (xp) => RANKS.reduce((at, r, i) => (xp >= r.xp ? i : at), 0);

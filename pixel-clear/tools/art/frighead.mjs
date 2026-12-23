@@ -20,12 +20,17 @@ const capsule = (l, x0, y0, x1, y1, r, c) => l.where((x, y) => {
   return Math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= r;
 }, c);
 
+// A thick straight bar with flat ends: within hw of the line from (x0, y0) to (x1, y1).
+const bar = (l, x0, y0, x1, y1, hw, c) => l.where((x, y) => {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), t = ((x - x0) * dx + (y - y0) * dy) / (len * len);
+  return t >= 0 && t <= 1 && Math.abs((x - x0) * dy - (y - y0) * dx) / len <= hw;
+}, c);
+
 // A tin can lying on its side with its open end to the left, top left of the body at (x0, y0).
-const tinCan = (x0, y0, label, labelLo) => {
-  const can = part().rect(x0 + 1, y0, x0 + 9, y0 + 10, 'S').ell(x0 + 1.5, y0 + 5, 2.6, 5.4, 'S').outline();
-  can.rect(x0 + 5, y0, x0 + 8, y0 + 10, label);
-  can.rect(x0 + 2, y0 + 1, x0 + 9, y0 + 1, 'W').rect(x0 + 2, y0 + 9, x0 + 9, y0 + 10, 'V');
-  can.rect(x0 + 5, y0 + 9, x0 + 8, y0 + 10, labelLo).rect(x0 + 5, y0 + 1, x0 + 8, y0 + 1, 'W');
+const tinCan = (x0, y0, label) => {
+  const can = part().rect(x0 + 1, y0, x0 + 10, y0 + 10, 'S').ell(x0 + 1.5, y0 + 5, 2.6, 5.4, 'S').outline();
+  can.rect(x0 + 6, y0, x0 + 8, y0 + 10, label);
+  can.rect(x0 + 2, y0 + 1, x0 + 10, y0 + 1, 'W').rect(x0 + 2, y0 + 9, x0 + 10, y0 + 10, 'V');
   can.ell(x0 + 1.5, y0 + 5, 2.6, 5.4, 'W').ell(x0 + 1.7, y0 + 5, 1.6, 4.2, 'K');
   return can;
 };
@@ -33,8 +38,8 @@ const tinCan = (x0, y0, label, labelLo) => {
 export const pictures = [
   ['walkie-talkie', () => {
     const s = scene(S, S, 'B');
-    s.arc(11, 3, 4, 4, -50, 50, 'C').arc(11, 3, 7.5, 7.5, -42, 42, 'C').arc(11, 3, 11, 11, -30, 34, 'C');
-    s.px('C', [2, 3], [3, 22], [25, 24], [1, 12], [25, 14]);
+    s.arc(8.5, 3, 4, 4, -40, 40, 'C').arc(8.5, 3, 7, 7, -32, 32, 'C').arc(8.5, 3, 4, 4, 140, 220, 'C').arc(8.5, 3, 7, 7, 148, 212, 'C');
+    s.px('C', [3, 22], [25, 24], [1, 10], [25, 14], [24, 3], [1, 25]);
     const aerial = part().rect(8, 2, 9, 10, 'S').outline();
     aerial.px('W', [8, 2], [8, 3]).px('V', [9, 6], [9, 7], [9, 8], [9, 9]);
     const knob = part().rect(15, 7, 19, 10, 'S').outline();
@@ -63,18 +68,17 @@ export const pictures = [
   }],
 
   ['headphones', () => {
-    const s = scene(S, S, 'Y').dots('W', 7, 7, { x0: 3, y0: 3 });
+    const s = scene(S, S, 'C').dots('W', 7, 7, { x0: 3, y0: 3 });
     const band = part().arc(13.5, 15, 9.5, 12, 180, 360, 'P', 3).outline();
     band.edge('P', 'V', 'br', { against: 'K' }).px('M', [8, 5], [9, 4], [10, 4], [11, 3]);
     const cups = part().rrect(2, 13, 6, 25, 2, 'P').rect(7, 15, 9, 23, 'S').mirror(13.5).outline();
     cups.shade('P', 'V').shade('S', 'V').px('M', [3, 15], [3, 16], [21, 15], [21, 16]).px('W', [7, 16], [18, 16]);
-    const note = part().rows(10, 12, ['...OOOOO', '...OOOOO', '...O...O', '...O...O', '...O...O', '.OOO.OOO', 'OOOO.OOOO'.slice(0, 8), 'OOO..OOO'.slice(0, 8)]);
-    note.rows(10, 17, ['.OOO.OOO', 'OOOOOOOO', '.OO..OO.']);
+    const note = part().rows(9, 7, ['...RRRRRR', '...RRRRRR', '...R....R', '...R....R', '...R....R', '.RRR..RRR', 'RRRR.RRRR', 'RRRR.RRRR', '.RR...RR.']);
     return s.draw(note).draw(band).draw(cups);
   }],
 
   ['megaphone', () => {
-    const s = scene(S, S, 'C').dots('W', 7, 6, { x0: 2, y0: 2 });
+    const s = scene(S, S, 'Y').dots('W', 7, 6, { x0: 2, y0: 2 });
     const mouth = part().rect(2, 11, 5, 16, 'S').outline();
     mouth.rect(2, 15, 5, 16, 'V').px('W', [2, 11], [3, 11]);
     const grip = part().rect(9, 18, 11, 25, 'S').outline();
@@ -83,16 +87,18 @@ export const pictures = [
     cone.edge('R', 'U', 'b', { against: 'K' }).rect(10, 3, 12, 24, '.').where((x, y) => x >= 10 && x <= 12 && cone.get(x - 3, y) && cone.get(x + 3, y) && cone.get(x - 3, y) !== 'K', 'W');
     const bell = part().ell(21, 13.5, 3.2, 11, 'W').outline();
     bell.shade('W', 'S').ell(21, 13.5, 1.7, 8.6, 'U').ell(21.4, 13.5, 0.9, 6, 'K');
-    s.px('Y', [26, 5], [27, 4], [26, 13], [27, 13], [26, 14], [27, 14], [26, 22], [27, 23]);
+    s.px('Y', [23, 2], [23, 26]).px('O', [25, 6], [26, 5], [27, 4], [26, 13], [27, 13], [26, 14], [27, 14], [25, 21], [26, 22], [27, 23]);
     return s.draw(mouth).draw(grip).draw(cone).draw(bell);
   }],
 
   ['tin can telephone', () => {
-    const s = scene(S, S, 'P').dots('M', 7, 7, { x0: 3, y0: 3 });
-    s.curve([13, 7], [24, 6], [16, 14], 'W').curve([16, 14], [5, 21], [14, 20], 'W');
-    const a = tinCan(3, 2, 'R', 'U');
-    const b = tinCan(3, 2, 'G', 'D').flipX().shift(0, 13);
-    return s.draw(a).draw(b);
+    const s = scene(S, S, 'P');
+    const a = tinCan(3, 2, 'R');
+    const b = tinCan(3, 2, 'G').flipX().shift(0, 13);
+    const both = part().draw(a).draw(b);
+    s.sprinkle('M', 9, 4, { avoid: both, clear: 2, plus: true });
+    s.curve([14, 7], [25, 6], [16, 14], 'W').curve([16, 14], [5, 21], [13, 20], 'W');
+    return s.draw(both);
   }],
 
   ['mobile phone', () => {
@@ -103,5 +109,100 @@ export const pictures = [
     const cols = ['R', 'Y', 'G', 'W', 'G', 'R', 'Y', 'W', 'R', 'W', 'Y', 'G'];
     cols.forEach((c, i) => { const x = 9 + (i % 3) * 4, y = 6 + Math.floor(i / 3) * 4; ph.rect(x, y, x + 1, y + 1, c); });
     return s.draw(ph);
+  }],
+
+  ['satellite dish', () => {
+    const s = scene(S, S, 'B').band(23, 27, 'R').band(23, 23, 'K');
+    s.where((x, y) => y > 23 && ((y === 25 && true) || (x + (y > 25 ? 2 : 0)) % 5 === 0), 'U');
+    s.arc(19, 5, 4, 4, -95, 5, 'Y').arc(19, 5, 7.2, 7.2, -44, 6, 'Y');
+    const post = part().rect(9, 16, 11, 22, 'S').rect(6, 21, 14, 22, 'S').outline();
+    post.rect(11, 16, 11, 20, 'V').rect(6, 22, 14, 22, 'V');
+    const back = rell(part(), 10, 14, 10, 5.2, 45, 'S').outline();
+    back.edge('S', 'V', 'br', { against: 'K' });
+    const face = rell(part(), 11.5, 12.5, 10, 5.2, 45, 'W').outline();
+    face.edge('W', 'S', 'br', { against: 'K' });
+    rell(face, 11.5, 12.5, 6, 2.6, 45, 'S');
+    rell(face, 11.2, 12.2, 5.2, 2.2, 45, 'W');
+    face.line(12, 12, 18, 6, 'K');
+    const ball = part().circ(18.5, 5.5, 1.2, 'R').outline();
+    const all = part().draw(back).draw(face).draw(ball).draw(post);
+    s.sprinkle('W', 7, 5, { only: 'B', avoid: all, clear: 2, y1: 21 });
+    return s.draw(post).draw(back).draw(face).draw(ball);
+  }],
+
+  ['satellite', () => {
+    const s = scene(S, S, 'V');
+    s.circ(13.5, 44, 21, 'C').ell(6, 27, 5, 2.6, 'G').ell(20, 26, 3.5, 1.5, 'G').rect(11, 24, 15, 24, 'W').rect(22, 27, 26, 27, 'W');
+    const strut = part().rect(8, 12, 19, 13, 'S');
+    const panels = part().rect(1, 8, 7, 17, 'B').mirror(13.5).outline();
+    panels.rect(4, 8, 4, 17, 'C').rect(1, 11, 7, 11, 'C').rect(1, 14, 7, 14, 'C').mirror(13.5);
+    panels.px('W', [1, 8], [2, 8], [1, 9], [20, 8], [21, 8], [20, 9]);
+    const dish = part().ell(13.5, 3, 4, 1.8, 'W').rect(13, 4, 14, 7, 'S').outline();
+    dish.px('S', [15, 4], [16, 4], [17, 3], [14, 4]);
+    const body = part().rrect(11, 7, 16, 18, 1, 'Y').rect(12, 19, 15, 20, 'S').outline();
+    body.shade('Y', 'O').rect(11, 10, 16, 10, 'O').circ(13.5, 14, 1.6, 'K').px('C', [13, 13]).px('W', [11, 8], [12, 8]);
+    const all = part().draw(panels).draw(dish).draw(body);
+    s.sprinkle('W', 9, 11, { only: 'V', avoid: all, clear: 1 }).twinkle(4, 3, 'W').twinkle(23, 21, 'W');
+    return s.draw(strut).draw(panels).draw(dish).draw(body);
+  }],
+
+  ['television', () => {
+    const s = scene(S, S, 'G').dots('D', 7, 7, { x0: 3, y0: 3 });
+    const ears = part().line(13, 7, 8, 2, 'K').line(14, 7, 19, 2, 'K').rect(11, 7, 16, 7, 'K');
+    ears.rows(6, 0, ['.K.', 'KSK', '.K.']).rows(19, 0, ['.K.', 'KSK', '.K.']);
+    const legs = part().rect(6, 24, 7, 26, 'K').rect(20, 24, 21, 26, 'K').px('K', [5, 26], [22, 26]);
+    const tv = part().rrect(3, 9, 24, 23, 2, 'A').outline();
+    tv.shade('A', 'N').rect(4, 23, 23, 23, 'N').px('W', [4, 10], [5, 10], [4, 11]);
+    tv.rrect(4, 10, 17, 22, 2, 'K').rrect(5, 11, 16, 21, 1, 'C');
+    tv.px('W', [6, 12], [7, 12], [6, 13], [8, 12]);
+    tv.rect(8, 14, 8, 16, 'K').rect(13, 14, 13, 16, 'K').px('K', [9, 18], [10, 19], [11, 19], [12, 18]);
+    tv.rows(19, 10, ['.KKK.', 'KYYYK', 'KYYNK', 'KYNNK', '.KKK.']).rows(19, 15, ['.KKK.', 'KYYYK', 'KYYNK', 'KYNNK', '.KKK.']);
+    tv.rect(20, 21, 22, 21, 'K');
+    return s.draw(ears).draw(legs).draw(tv);
+  }],
+
+  ['binoculars', () => {
+    const s = scene(S, S, 'O').dots('Y', 7, 7, { x0: 0, y0: 3 });
+    const b = part().rect(5, 2, 9, 4, 'S').rect(4, 5, 10, 12, 'V').rrect(2, 11, 11, 21, 2, 'V').ell(6.5, 21, 5, 4, 'S');
+    b.rect(11, 8, 13, 14, 'V').rect(12, 5, 13, 7, 'Y').mirror(13.5).outline();
+    b.rect(4, 12, 10, 12, 'K').rect(5, 6, 5, 10, 'B').rect(3, 14, 3, 18, 'B').rect(18, 6, 18, 10, 'B').rect(17, 14, 17, 18, 'B');
+    b.rect(11, 11, 16, 11, 'K').px('O', [12, 7], [13, 7], [14, 7], [15, 7], [15, 6], [15, 5]).px('W', [5, 2], [6, 2], [18, 2], [19, 2]);
+    for (const cx of [6.5, 20.5]) {
+      b.ell(cx, 21, 5, 4, 'S').ell(cx, 21, 3.7, 2.8, 'K').ell(cx, 21, 3, 2.1, 'C');
+      b.px('W', [cx - 1.5, 20], [cx - 0.5, 20], [cx - 1.5, 21]).px('B', [cx + 1.5, 22], [cx + 0.5, 22], [cx + 2.5, 21]);
+    }
+    return s.draw(b);
+  }],
+
+  ['telescope', () => {
+    const s = scene(S, S, 'V').ell(13.5, 30, 20, 6, 'G');
+    s.circ(4.5, 5.5, 3.6, 'Y').circ(6.3, 4.3, 3.2, 'V');
+    const legs = part().line(13, 15, 7, 25, 'N', 2).line(14, 15, 20, 25, 'N', 2).rect(13, 15, 14, 25, 'N').outline();
+    legs.rect(12, 13, 15, 15, 'S');
+    const tube = part();
+    bar(tube, 3.5, 21.5, 8, 17, 1.1, 'S');
+    bar(tube, 7, 18, 19.5, 5.5, 2.4, 'W');
+    bar(tube, 7.5, 17.5, 9, 16, 3, 'Y');
+    bar(tube, 18.5, 6.5, 22.5, 2.5, 3.3, 'W');
+    bar(tube, 18, 7, 19.5, 5.5, 3.3, 'Y');
+    tube.outline();
+    tube.edge('W', 'S', 'br', { against: 'K' }).edge('Y', 'N', 'br', { against: 'K' });
+    const all = part().draw(legs).draw(tube);
+    s.sprinkle('W', 8, 2, { only: 'V', avoid: all, clear: 2 }).twinkle(24, 13, 'W').twinkle(12, 3, 'W');
+    return s.draw(legs).draw(tube);
+  }],
+
+  ['periscope', () => {
+    const s = scene(S, S, 'C').cloud(4, 9, 8, 'W').cloud(23, 15, 8, 'W').band(19, 27, 'B');
+    s.where((x, y) => y === 18 && x % 4 < 2, 'B');
+    const tube = part().rect(10, 6, 16, 24, 'Y').rrect(10, 3, 20, 10, 2, 'Y').outline();
+    tube.shade('Y', 'O').rect(10, 13, 16, 14, 'S').rect(16, 13, 16, 14, 'V').px('W', [11, 4], [12, 4], [11, 5]);
+    const lens = part().ell(20.5, 6.5, 2.2, 3.6, 'S').outline();
+    lens.ell(20.8, 6.5, 1.2, 2.5, 'C').px('W', [20, 5]);
+    s.draw(tube).draw(lens);
+    s.rect(7, 22, 19, 25, 'B').ell(13, 27, 11, 2.6, 'V');
+    s.arc(13, 21.2, 5.6, 1.7, -10, 190, 'W');
+    s.px('W', [2, 22], [3, 22], [4, 22], [22, 23], [23, 23], [24, 23], [25, 21], [1, 25], [2, 25]);
+    return s;
   }],
 ];
