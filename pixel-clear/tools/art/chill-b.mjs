@@ -83,6 +83,58 @@ const vine = (l, x, y0, y1, sway = 0) => {
 };
 
 export const pictures = [
+  ['frog cloud', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(4, 23, 8, 'W');
+    // a far hill, and the near one with a path up it
+    s.ell(37, 42, 15, 13, 'D');
+    s.ell(19.5, 46, 32, 22, 'G').arc(19.5, 46, 32, 22, 200, 340, 'D');
+    const path = part().poly([[13, 39], [21, 39], [20, 33], [21.5, 28], [20.5, 24.6], [19, 24.6], [18, 28], [15.5, 33]], 'A');
+    s.draw(path).px('N', [14, 38], [17, 34], [19, 29]);
+    s.px('D', [5, 33], [6, 32], [7, 33], [27, 30], [28, 29], [29, 30], [9, 38], [10, 37], [11, 38], [31, 37], [32, 36], [33, 37]);
+    for (const [x, y] of [[4, 37], [11, 31], [26, 35], [36, 34]]) s.twinkle(x, y, 'W').px('Y', [x, y]);
+    s.px('M', [8, 35], [14, 28], [24, 31], [30, 33], [35, 38], [2, 31]).px('Y', [16, 36], [23, 27], [29, 38], [7, 29]);
+    // a little tree
+    const tree = part().rect(34, 26, 35, 30, 'N').circ(34.5, 22.5, 3.4, 'G').outline();
+    crescent(tree, 'G', 'D', 34.5, 22.5, 3, 3, 1.2);
+    tree.px('Y', [33, 21]);
+    s.draw(tree);
+    // the cloud: two eye bumps, round cheeks and a big calm smile
+    const cloud = part().circ(13, 6, 4.4, 'W').circ(26, 6, 4.4, 'W').ell(19.5, 11.5, 13, 6, 'W').circ(8.5, 13.5, 3.8, 'W').circ(30.5, 13.5, 3.8, 'W');
+    cloud.where((x, y) => y > 17, '.').outline('B');
+    cloud.shade('W', 'S').swap('W', 'S', (x, y) => y === 17);
+    cloud.rect(12, 5, 13, 6, 'B').rect(26, 5, 27, 6, 'B');
+    cloud.px('B', [14, 12], [15, 13], [16, 14], [17, 14], [18, 14], [19, 14], [20, 14], [21, 14], [22, 14], [23, 14], [24, 13], [25, 12]);
+    cloud.rect(9, 13, 10, 13, 'M').rect(29, 13, 30, 13, 'M');
+    return s.draw(cloud);
+  }],
+
+  ['paddleboard', () => {
+    const s = scene(S, S, 'A');
+    s.band(11, 19, 'Y');
+    s.rect(2, 3, 11, 3, 'W').rect(5, 4, 15, 4, 'W').rect(25, 6, 34, 6, 'W').rect(29, 7, 37, 7, 'W');
+    s.circ(26.5, 19.5, 6.5, 'O');
+    s.ell(4, 20, 10, 4.5, 'P').ell(37, 20, 7, 2.6, 'P');
+    s.band(20, 39, 'C');
+    // the sun's path across the still water
+    for (const [x0, x1, y, c] of [[20, 33, 20, 'O'], [22, 31, 22, 'Y'], [24, 29, 24, 'O'], [23, 30, 26, 'Y']]) s.rect(x0, y, x1, y, c);
+    // the board: a long oval, seen from above
+    const co = Math.cos(-0.2), si = Math.sin(-0.2), bx = 19, by = 31;
+    const uv = (x, y) => [(x - bx) * co + (y - by) * si, -(x - bx) * si + (y - by) * co];
+    const oval = (x, y, grow = 0) => { const [u, v] = uv(x, y); return Math.abs(u / (16.5 + grow)) ** 2.6 + Math.abs(v / (4.3 + grow)) ** 2; };
+    s.where((x, y) => oval(x - 1, y - 2) <= 1 && s.get(x, y) === 'C', 'B');
+    const board = part().where((x, y) => oval(x, y) <= 1, 'W').outline();
+    board.where((x, y) => board.get(x, y) === 'W' && oval(x, y, -1.5) > 1, 'M');
+    board.where((x, y) => { const [u, v] = uv(x, y); return board.get(x, y) === 'W' && u > -12.5 && u < -0.5 && Math.abs(v) <= 1.9; }, 'S');
+    board.where((x, y) => { const [u] = uv(x, y); return board.get(x, y) === 'W' && ((u > 8 && u < 9.6) || (u > 11 && u < 12.6)); }, 'M');
+    // the paddle, laid across it
+    const paddle = part().line(9, 21.5, 23, 32, 'N').line(7.6, 22.6, 10, 20.2, 'N');
+    rell(paddle, 25.4, 33.9, 3.2, 2, 38, 'R');
+    paddle.outline().px('M', [24, 33], [25, 34]);
+    s.draw(board).draw(paddle);
+    return s.rect(0, 26, 5, 26, 'W').rect(31, 33, 38, 33, 'W').rect(33, 37, 38, 37, 'W').rect(5, 38, 13, 38, 'W').rect(12, 23, 17, 23, 'W');
+  }],
+
   ['capybara hot spring', () => {
     const s = scene(S, S, 'P');
     s.px('W', [2, 2], [11, 5], [29, 2], [37, 6], [33, 13], [1, 9], [14, 1], [25, 6]);
@@ -120,6 +172,68 @@ export const pictures = [
     return s.draw(rock(1.5, 38.5, 6.5, 4.5)).draw(rock(38, 38, 6.5, 5));
   }],
 
+  ['mountain lake', () => {
+    const s = scene(S, S, 'Y');
+    s.circ(34, 4, 2.6, 'W').rect(2, 5, 8, 5, 'W').rect(20, 3, 26, 3, 'W');
+    const peak = (ax, ay, l, r, snow) => {
+      const p = part().poly([[ax, ay], [l, 20], [r, 20]], 'P');
+      inlay(p, 'P', (t) => t.poly([[ax, ay], [r, 20], [ax + 6, 20], [ax + 2, ay + 7]], 'V'));
+      inlay(p, 'PV', (t) => t.poly(snow, 'W'));
+      return p.outline();
+    };
+    s.draw(peak(29, 6, 17, 42, [[29, 6], [24.3, 11.5], [26.5, 10.5], [28.5, 13], [30.5, 11], [32.5, 13], [34.1, 11.5]]));
+    s.draw(peak(13, 2, -4, 30, [[13, 2], [6.9, 8.5], [9.5, 7.5], [11.5, 10], [13.5, 8], [16, 10.5], [18, 8], [19.1, 8.5]]));
+    for (const [x, h] of [[0, 6], [3, 8], [6, 5], [34, 5], [37, 8], [40, 6]]) s.poly([[x, 20 - h], [x - 2.5, 20], [x + 2.5, 20]], 'D');
+    s.rect(0, 20, 39, 20, 'D');
+    // the still lake, with everything upside down in it
+    s.band(21, 39, 'C');
+    reflect(s, 21, 15, { P: 'P', V: 'V', W: 'W', D: 'D' }, { squash: 0.8, gap: 3 });
+    s.rect(0, 37, 4, 37, 'B').rect(34, 38, 39, 38, 'B').rect(33, 31, 37, 31, 'B');
+    // a rowing boat, and the jetty running out from the shore
+    const boat = part().poly([[1, 30], [10, 30], [8.5, 33], [2.5, 33]], 'R').outline();
+    boat.rect(1, 30, 10, 30, 'W').px('N', [5, 31], [6, 31]);
+    const jetty = part().poly([[15, 27], [24, 27], [31, 39], [8, 39]], 'A').outline();
+    inlay(jetty, 'A', (t) => t.rect(0, 29, 39, 29, 'N').rect(0, 32, 39, 32, 'N').rect(0, 36, 39, 36, 'N'));
+    const posts = part().rect(13, 23, 14, 28, 'N').rect(25, 23, 26, 28, 'N').rect(10, 29, 11, 34, 'N').rect(28, 29, 29, 34, 'N').outline();
+    posts.px('A', [13, 23], [25, 23], [10, 29], [28, 29]);
+    return s.draw(boat).rect(3, 35, 8, 35, 'R').draw(jetty).draw(posts);
+  }],
+
+  ['stepping stones', () => {
+    const s = scene(S, S, 'C');
+    // the far bank and its bushes
+    s.where((x, y) => y <= 8.5 + Math.sin(x / 3.2) * 1.3, 'G');
+    s.where((x, y) => s.get(x, y) === 'C' && s.get(x, y - 1) === 'G', 'D');
+    for (const [x, y, r] of [[3, 1.5, 3.6], [11, 0.5, 3], [20, 1.5, 3.6], [29, 0.5, 3], [37, 1.5, 3.6]]) s.circ(x, y, r, 'D');
+    s.px('M', [7, 5], [15, 4], [25, 5], [33, 4], [2, 2], [20, 1], [36, 2]).px('Y', [11, 6], [29, 6], [20, 7], [38, 7], [3, 7]);
+    // the near bank
+    s.ell(19.5, 46, 34, 10, 'G').arc(19.5, 46, 34, 10, 200, 340, 'D');
+    s.px('D', [6, 38], [7, 37], [8, 38], [30, 38], [31, 37], [32, 38]);
+    for (const [x, y] of [[14, 38], [25, 38]]) s.twinkle(x, y, 'W').px('Y', [x, y]);
+    s.px('M', [2, 39], [20, 39], [37, 39]);
+    // a couple of fish, deep down
+    s.ell(32, 15, 2.4, 1, 'B').px('B', [35, 14], [35, 16]).ell(6, 20, 2.2, 1, 'B').px('B', [3, 19], [3, 21]);
+    // the stones, small and far to big and near
+    const stone = (x, y, rx, ry, h) => {
+      s.ell(x + 1, y + h + 1.3, rx + 1, ry, 'B');
+      const p = part().rect(Math.ceil(x - rx), Math.round(y), Math.floor(x + rx), Math.round(y + h), 'V').ell(x, y + h, rx, ry, 'V').ell(x, y, rx, ry, 'S').outline();
+      p.px('W', [Math.round(x - rx * 0.55), Math.round(y - ry * 0.3)], [Math.round(x - rx * 0.55) + 1, Math.round(y - ry * 0.3) - (ry > 1.8 ? 1 : 0)]);
+      s.draw(p).px('W', [Math.round(x - rx) - 3, Math.round(y + h)], [Math.round(x - rx) - 4, Math.round(y + h)], [Math.round(x + rx) + 3, Math.round(y) + 1]);
+    };
+    stone(22, 12, 3, 1.2, 1);
+    stone(15.5, 15.5, 3.8, 1.6, 1);
+    stone(23.5, 19.5, 4.8, 2, 1.5);
+    stone(14, 24.5, 5.8, 2.5, 2);
+    stone(24.5, 30.5, 6.8, 3, 2);
+    s.px('G', [12, 24], [13, 23], [13, 24], [26, 30], [27, 30], [27, 29]);
+    // reeds on one side, a lily on the other
+    for (const [x, top] of [[2, 24], [5, 21], [8, 27]]) s.rect(x, top, x, 37, 'D').rect(x, top, x, top + 3, 'N').px('D', [x, top - 1]).line(x + 1, 37, x + 3, top + 7, 'G');
+    const pad = part().circ(34.5, 24.5, 3, 'G');
+    pad.poly([[34.5, 24.5], [39, 22], [39, 25]], '.').outline();
+    pad.shade('G', 'D').rows(32, 22, ['.M.M.', 'MMWMM', '.MYM.']);
+    return s.draw(pad);
+  }],
+
   ['sauna hut', () => {
     const s = scene(S, S, 'V');
     s.px('W', [1, 6], [8, 10], [12, 7], [31, 8], [38, 9], [34, 15], [2, 19], [22, 5]).twinkle(35, 3, 'W');
@@ -148,6 +262,36 @@ export const pictures = [
     const jetty = part().rect(15, 30, 24, 37, 'A').rect(13, 34, 14, 38, 'N').rect(25, 34, 26, 38, 'N').outline();
     jetty.rect(15, 32, 24, 32, 'N').rect(15, 35, 24, 35, 'N');
     return s.draw(face).draw(roof).draw(towel).draw(bucket).draw(jetty);
+  }],
+
+  ['hanging egg chair', () => {
+    const s = scene(S, S, 'W');
+    s.dots('S', 8, 8, { x0: 3, y0: 5, y1: 30 });
+    s.band(34, 39, 'A').band(34, 34, 'N').ell(19.5, 37.2, 11, 1.4, 'N');
+    s.rect(19, 0, 20, 4, 'K').px('S', [19, 1], [20, 1], [19, 3], [20, 3]);
+    // trailing plants in hanging baskets
+    const basket = (x, y, long, short) => {
+      const b = part();
+      vine(b, x - 1, y + 2, long);
+      vine(b, x + 4, y + 2, short);
+      const pot = part().rrect(x, y + 2, x + 4, y + 5, 1, 'N').circ(x + 0.5, y + 0.5, 1.9, 'G').circ(x + 3.5, y + 0.5, 1.9, 'G').circ(x + 2, y - 0.5, 2.1, 'G').outline();
+      pot.px('D', [x + 1, y + 1], [x + 3, y], [x + 2, y - 1]).px('A', [x + 1, y + 3], [x + 1, y + 4]).line(x + 2, 0, x + 2, y - 4, 'K');
+      return b.draw(pot);
+    };
+    const plant = basket(2, 7, 29, 13), pot = basket(33, 4, 13, 23);
+    // the wicker pod
+    const pod = part().ell(19.5, 18.5, 12.5, 14, 'A').outline();
+    pod.where((x, y) => pod.get(x, y) === 'A' && ((x + y) % 4 === 0 || (x - y + 40) % 4 === 0), 'N');
+    pod.ell(19.5, 17.5, 9.5, 10.5, 'K').ell(19.5, 17.5, 8.5, 9.5, 'U');
+    const back1 = part().circ(15.5, 19.5, 4.6, 'P').outline();
+    crescent(back1, 'P', 'U', 15.5, 19.5, 4.2, 4.2, 1.4);
+    back1.px('K', [15, 19]).px('W', [13, 17], [14, 16]);
+    const back2 = part().circ(24, 20.5, 4, 'C').outline();
+    crescent(back2, 'C', 'B', 24, 20.5, 3.6, 3.6, 1.4);
+    back2.px('W', [22, 18], [23, 18], [22, 19]);
+    const seat = part().ell(19.5, 26.5, 9, 3.6, 'M').outline();
+    seat.shade('M', 'U').px('W', [13, 25], [14, 24], [15, 24]).px('U', [19, 26], [20, 26]);
+    return s.draw(plant).draw(pot).draw(pod).draw(back1).draw(back2).draw(seat);
   }],
 
   ['koi pond', () => {
@@ -211,67 +355,6 @@ export const pictures = [
     return s.rows(32, 30, ['.M.M.', 'MMYMM', '.MMM.']).px('G', [34, 33], [35, 33], [31, 33]);
   }],
 
-  ['hanging egg chair', () => {
-    const s = scene(S, S, 'W');
-    s.dots('S', 8, 8, { x0: 3, y0: 5, y1: 30 });
-    s.band(34, 39, 'A').band(34, 34, 'N').ell(19.5, 37.2, 11, 1.4, 'N');
-    s.rect(19, 0, 20, 4, 'K').px('S', [19, 1], [20, 1], [19, 3], [20, 3]);
-    // trailing plants in hanging baskets
-    const basket = (x, y, long, short) => {
-      const b = part();
-      vine(b, x - 1, y + 2, long);
-      vine(b, x + 4, y + 2, short);
-      const pot = part().rrect(x, y + 2, x + 4, y + 5, 1, 'N').circ(x + 0.5, y + 0.5, 1.9, 'G').circ(x + 3.5, y + 0.5, 1.9, 'G').circ(x + 2, y - 0.5, 2.1, 'G').outline();
-      pot.px('D', [x + 1, y + 1], [x + 3, y], [x + 2, y - 1]).px('A', [x + 1, y + 3], [x + 1, y + 4]).line(x + 2, 0, x + 2, y - 4, 'K');
-      return b.draw(pot);
-    };
-    const plant = basket(2, 7, 29, 13), pot = basket(33, 4, 13, 23);
-    // the wicker pod
-    const pod = part().ell(19.5, 18.5, 12.5, 14, 'A').outline();
-    pod.where((x, y) => pod.get(x, y) === 'A' && ((x + y) % 4 === 0 || (x - y + 40) % 4 === 0), 'N');
-    pod.ell(19.5, 17.5, 9.5, 10.5, 'K').ell(19.5, 17.5, 8.5, 9.5, 'U');
-    const back1 = part().circ(15.5, 19.5, 4.6, 'P').outline();
-    crescent(back1, 'P', 'U', 15.5, 19.5, 4.2, 4.2, 1.4);
-    back1.px('K', [15, 19]).px('W', [13, 17], [14, 16]);
-    const back2 = part().circ(24, 20.5, 4, 'C').outline();
-    crescent(back2, 'C', 'B', 24, 20.5, 3.6, 3.6, 1.4);
-    back2.px('W', [22, 18], [23, 18], [22, 19]);
-    const seat = part().ell(19.5, 26.5, 9, 3.6, 'M').outline();
-    seat.shade('M', 'U').px('W', [13, 25], [14, 24], [15, 24]).px('U', [19, 26], [20, 26]);
-    return s.draw(plant).draw(pot).draw(pod).draw(back1).draw(back2).draw(seat);
-  }],
-
-  ['bean bag nook', () => {
-    const s = scene(S, S, 'M');
-    s.band(33, 39, 'A').band(33, 33, 'N').px('N', [26, 37], [27, 37], [28, 37], [33, 35], [34, 35], [35, 35]);
-    s.ell(11, 37, 12.5, 2.4, 'P').ell(11, 37, 10, 1.2, 'W');
-    // a leafy print on the wall
-    const frame = part().rect(3, 2, 12, 10, 'W').outline();
-    frame.rect(12, 3, 12, 10, 'S').rect(3, 10, 12, 10, 'S').rect(7, 4, 7, 9, 'D').px('G', [5, 8], [6, 8], [8, 7], [9, 7], [5, 6], [6, 6], [8, 5], [9, 5], [7, 3], [8, 3]).px('D', [6, 7], [8, 6], [6, 5]);
-    // the bean bag: a big squashy pear with a dip to sit in
-    const bag = part().ell(10.5, 28, 10, 7, 'C').ell(8.5, 21.5, 6.2, 5.2, 'C').outline();
-    crescent(bag, 'C', 'B', 10.5, 26, 10.5, 10, 2.5);
-    inlay(bag, 'C', (t) => t.curve([8, 17], [2.5, 23], [3, 31], 'B').curve([9, 17], [15, 19], [17, 25], 'B').arc(11, 29, 6, 2.2, 10, 170, 'B'));
-    bag.px('W', [4, 21], [5, 20], [4, 22], [3, 28], [3, 29]);
-    const book = part().rows(8, 23, ['WWWW.WWWW', 'WWWWKWWWW', 'PPPPKPPPP']).outline();
-    book.px('S', [9, 24], [10, 24], [14, 24], [15, 24]);
-    // two shelves of house plants
-    const shelf = part().rect(21, 14, 39, 15, 'N').rect(21, 28, 39, 29, 'N').outline();
-    shelf.rect(21, 14, 39, 14, 'A').rect(21, 28, 39, 28, 'A').px('K', [24, 17], [25, 17], [24, 18], [36, 17], [35, 17], [36, 18], [24, 31], [25, 31], [24, 32], [36, 31], [35, 31], [36, 32]);
-    const p1 = part().rect(23, 10, 29, 10, 'W').rect(24, 11, 28, 13, 'W').circ(24.5, 7.3, 2.3, 'G').circ(28, 7, 2.3, 'G').circ(26.2, 5.2, 2.5, 'G').outline();
-    p1.rect(28, 11, 28, 13, 'S').px('D', [25, 8], [27, 6], [29, 8], [26, 4], [24, 6], [28, 9]).px('Y', [25, 6], [27, 8]);
-    const p2 = part().rect(31, 10, 37, 10, 'O').rect(32, 11, 36, 13, 'O').rect(32, 4, 33, 9, 'G').rect(34, 1, 35, 9, 'G').rect(36, 5, 37, 9, 'G').px('G', [32, 3], [35, 0], [37, 4]).outline();
-    p2.rect(33, 4, 33, 9, 'D').rect(35, 1, 35, 9, 'D').rect(37, 5, 37, 9, 'D').px('Y', [32, 5], [32, 7], [34, 3], [34, 6], [36, 7]).rect(36, 11, 36, 13, 'N');
-    const p3 = part().rect(24, 24, 30, 24, 'Y').rect(25, 25, 29, 27, 'Y').circ(25.5, 20.5, 1.7, 'G').circ(29.5, 20.5, 1.7, 'G').circ(27.5, 18.4, 1.9, 'G').outline();
-    p3.rect(29, 25, 29, 27, 'O').px('D', [26, 21], [30, 21], [28, 19], [26, 22], [30, 22]).px('W', [25, 25]);
-    const p4 = part().rect(32, 24, 38, 24, 'W').rect(33, 25, 37, 27, 'W');
-    for (const [bx, by, ex, ey] of [[32, 17, 31.5, 21.5], [38, 17, 38.5, 21.5], [34, 16, 33.5, 17.5], [36, 16, 36.5, 17.5]]) p4.curve([35, 23.4], [bx, by], [ex, ey], 'G', 1.6);
-    p4.outline();
-    p4.px('D', [35, 22], [35, 21], [34, 19], [36, 19], [33, 20], [37, 20]).px('K', [34, 25], [36, 25], [35, 26]).rect(37, 25, 37, 27, 'S');
-    s.draw(frame).draw(bag).draw(book).draw(shelf).draw(p1).draw(p2).draw(p3).draw(p4);
-    return vine(s, 22, 11, 21);
-  }],
-
   ['sun lounger', () => {
     const s = scene(S, S, 'C');
     s.cloud(4, 8, 9, 'W');
@@ -308,32 +391,6 @@ export const pictures = [
     return s.draw(pole).draw(thatch).draw(legs).draw(bed).draw(towel).draw(table);
   }],
 
-  ['paddleboard', () => {
-    const s = scene(S, S, 'A');
-    s.band(11, 19, 'Y');
-    s.rect(2, 3, 11, 3, 'W').rect(5, 4, 15, 4, 'W').rect(25, 6, 34, 6, 'W').rect(29, 7, 37, 7, 'W');
-    s.circ(26.5, 19.5, 6.5, 'O');
-    s.ell(4, 20, 10, 4.5, 'P').ell(37, 20, 7, 2.6, 'P');
-    s.band(20, 39, 'C');
-    // the sun's path across the still water
-    for (const [x0, x1, y, c] of [[20, 33, 20, 'O'], [22, 31, 22, 'Y'], [24, 29, 24, 'O'], [23, 30, 26, 'Y']]) s.rect(x0, y, x1, y, c);
-    // the board: a long oval, seen from above
-    const co = Math.cos(-0.2), si = Math.sin(-0.2), bx = 19, by = 31;
-    const uv = (x, y) => [(x - bx) * co + (y - by) * si, -(x - bx) * si + (y - by) * co];
-    const oval = (x, y, grow = 0) => { const [u, v] = uv(x, y); return Math.abs(u / (16.5 + grow)) ** 2.6 + Math.abs(v / (4.3 + grow)) ** 2; };
-    s.where((x, y) => oval(x - 1, y - 2) <= 1 && s.get(x, y) === 'C', 'B');
-    const board = part().where((x, y) => oval(x, y) <= 1, 'W').outline();
-    board.where((x, y) => board.get(x, y) === 'W' && oval(x, y, -1.5) > 1, 'M');
-    board.where((x, y) => { const [u, v] = uv(x, y); return board.get(x, y) === 'W' && u > -12.5 && u < -0.5 && Math.abs(v) <= 1.9; }, 'S');
-    board.where((x, y) => { const [u] = uv(x, y); return board.get(x, y) === 'W' && ((u > 8 && u < 9.6) || (u > 11 && u < 12.6)); }, 'M');
-    // the paddle, laid across it
-    const paddle = part().line(9, 21.5, 23, 32, 'N').line(7.6, 22.6, 10, 20.2, 'N');
-    rell(paddle, 25.4, 33.9, 3.2, 2, 38, 'R');
-    paddle.outline().px('M', [24, 33], [25, 34]);
-    s.draw(board).draw(paddle);
-    return s.rect(0, 26, 5, 26, 'W').rect(31, 33, 38, 33, 'W').rect(33, 37, 38, 37, 'W').rect(5, 38, 13, 38, 'W').rect(12, 23, 17, 23, 'W');
-  }],
-
   ['porch swing', () => {
     const s = scene(S, S, 'M');
     s.band(11, 32, 'O');
@@ -351,10 +408,10 @@ export const pictures = [
     const bench = part().rect(7, 16, 32, 17, 'A').rect(8, 18, 31, 24, 'A').rect(6, 25, 33, 27, 'A').rect(5, 21, 8, 22, 'A').rect(31, 21, 34, 22, 'A').rect(5, 23, 6, 24, 'A').rect(33, 23, 34, 24, 'A').outline();
     for (let x = 9; x <= 30; x += 3) bench.rect(x, 18, x, 24, 'N');
     bench.rect(6, 27, 33, 27, 'N').rect(8, 18, 31, 18, 'N');
-    const c1 = part().rrect(10, 19, 16, 25, 2, 'M').outline();
-    c1.shade('M', 'U').px('W', [11, 20], [12, 20], [11, 21]).px('U', [13, 22]);
-    const c2 = part().rrect(23, 19, 29, 25, 2, 'C').outline();
-    c2.rect(24, 21, 28, 21, 'W').rect(24, 23, 28, 23, 'W');
+    const c1 = part().rrect(10, 19, 16, 25, 1, 'M').outline();
+    c1.shade('M', 'U').px('W', [11, 20], [14, 20], [12, 22], [15, 22], [11, 24], [13, 24]);
+    const c2 = part().rrect(23, 19, 29, 25, 1, 'C').outline();
+    c2.rect(23, 21, 29, 21, 'W').rect(23, 23, 29, 23, 'W').px('W', [24, 19], [25, 19]);
     // a fern in a pot
     const fern = part().rect(32, 34, 36, 34, 'W').rect(33, 35, 35, 37, 'W');
     capsule(fern, 34, 32, 30.5, 29, 1.1, 'G');
@@ -364,37 +421,65 @@ export const pictures = [
     return s.draw(bench).draw(c1).draw(c2).draw(fern);
   }],
 
-  ['mountain lake', () => {
-    const s = scene(S, S, 'Y');
-    s.circ(34, 4, 2.6, 'W').rect(2, 5, 8, 5, 'W').rect(20, 3, 26, 3, 'W');
-    const peak = (ax, ay, l, r, snow) => {
-      const p = part().poly([[ax, ay], [l, 20], [r, 20]], 'P');
-      inlay(p, 'P', (t) => t.poly([[ax, ay], [r, 20], [ax + 6, 20], [ax + 2, ay + 7]], 'V'));
-      inlay(p, 'PV', (t) => t.poly(snow, 'W'));
-      return p.outline();
-    };
-    s.draw(peak(29, 6, 17, 42, [[29, 6], [24.3, 11.5], [26.5, 10.5], [28.5, 13], [30.5, 11], [32.5, 13], [34.1, 11.5]]));
-    s.draw(peak(13, 2, -4, 30, [[13, 2], [6.9, 8.5], [9.5, 7.5], [11.5, 10], [13.5, 8], [16, 10.5], [18, 8], [19.1, 8.5]]));
-    for (const [x, h] of [[0, 6], [3, 8], [6, 5], [34, 5], [37, 8], [40, 6]]) s.poly([[x, 20 - h], [x - 2.5, 20], [x + 2.5, 20]], 'D');
-    s.rect(0, 20, 39, 20, 'D');
-    // the still lake, with everything upside down in it
-    s.band(21, 39, 'C');
-    reflect(s, 21, 15, { P: 'P', V: 'V', W: 'W', D: 'D' }, { squash: 0.8, gap: 3 });
-    s.rect(0, 37, 4, 37, 'B').rect(34, 38, 39, 38, 'B').rect(33, 31, 37, 31, 'B');
-    // a rowing boat, and the jetty running out from the shore
-    const boat = part().poly([[1, 30], [10, 30], [8.5, 33], [2.5, 33]], 'R').outline();
-    boat.rect(1, 30, 10, 30, 'W').px('N', [5, 31], [6, 31]);
-    const jetty = part().poly([[15, 27], [24, 27], [31, 39], [8, 39]], 'A').outline();
-    inlay(jetty, 'A', (t) => t.rect(0, 29, 39, 29, 'N').rect(0, 32, 39, 32, 'N').rect(0, 36, 39, 36, 'N'));
-    const posts = part().rect(13, 23, 14, 28, 'N').rect(25, 23, 26, 28, 'N').rect(10, 29, 11, 34, 'N').rect(28, 29, 29, 34, 'N').outline();
-    posts.px('A', [13, 23], [25, 23], [10, 29], [28, 29]);
-    return s.draw(boat).rect(3, 35, 8, 35, 'R').draw(jetty).draw(posts);
+  ['foot spa', () => {
+    const s = scene(S, S, 'G');
+    s.band(21, 39, 'W').band(21, 21, 'S').rect(0, 28, 39, 28, 'S').rect(0, 35, 39, 35, 'S');
+    for (const [x, y0, y1] of [[5, 22, 27], [19, 22, 27], [33, 22, 27], [12, 29, 34], [26, 29, 34], [5, 36, 39], [19, 36, 39], [33, 36, 39]]) s.rect(x, y0, x, y1, 'S');
+    // steam
+    for (const [x, y] of [[8, 12], [19, 11]]) s.curve([x, y], [x - 3, y - 3], [x, y - 5], 'W', 1.6).curve([x, y - 5], [x + 3, y - 7], [x + 1, y - 10], 'W', 1.6);
+    s.px('W', [28, 4], [31, 10], [2, 5], [14, 3]);
+    // the wooden tub
+    const tx = 14.5;
+    const tub = part().ell(tx, 19, 12.5, 5.2, 'N').ell(tx, 29.5, 11.5, 4.2, 'N').poly([[2, 19], [27, 19], [26, 29.5], [3, 29.5]], 'N').outline();
+    inlay(tub, 'N', (t) => { for (let x = 4; x <= 25; x += 3) t.rect(x, 20, x, 34, 'U'); });
+    tub.swap('N', 'U', (x) => x >= 24);
+    inlay(tub, 'NU', (t) => t.arc(tx, 22.5, 12.3, 5.2, 5, 175, 'S').arc(tx, 27.5, 11.8, 4.6, 5, 175, 'S'));
+    tub.ell(tx, 19, 12.5, 5.2, 'A').ell(tx, 19, 11, 4, 'U').ell(tx, 20, 10.5, 3.2, 'C');
+    // petals and a flower on the water
+    tub.px('M', [7, 19], [8, 19], [17, 21], [18, 21], [21, 19], [22, 19], [9, 22], [10, 22]).px('R', [15, 18], [16, 18], [6, 21], [20, 22], [21, 22], [23, 21]).px('W', [18, 19], [19, 19], [13, 22], [14, 22]);
+    tub.rows(11, 19, ['.M.', 'MYM', '.M.']).px('R', [9, 20], [19, 23], [24, 19], [16, 22]);
+    // a candle, a rolled towel and a pair of slippers
+    const candle = part().rect(34, 22, 36, 26, 'A').outline();
+    candle.px('K', [35, 21]).rows(34, 17, ['.Y.', 'YYY', 'YWY', '.Y.']).px('W', [34, 23], [34, 24]);
+    const towel = part().rect(31, 28, 38, 33, 'P').circ(31.5, 30.5, 3, 'P').outline();
+    towel.rect(35, 28, 36, 33, 'W').rect(37, 33, 38, 33, 'U').px('U', [31, 29], [32, 29], [33, 30], [33, 31], [32, 32], [31, 32], [30, 31], [31, 30]);
+    const slip = (x, y) => part().rows(x, y, ['.MMMM.', 'MWWWWM', 'MWWWWM', 'MMMMMM', '.MMMM.']).outline();
+    return s.draw(tub).draw(candle).draw(towel).draw(slip(26, 35)).draw(slip(33, 35));
+  }],
+
+  ['bean bag nook', () => {
+    const s = scene(S, S, 'M');
+    s.band(33, 39, 'A').band(33, 33, 'N').px('N', [26, 37], [27, 37], [28, 37], [33, 35], [34, 35], [35, 35]);
+    s.ell(11.5, 36.8, 12.5, 2.2, 'P').ell(11.5, 36.8, 10.5, 1.2, 'W');
+    // a leafy print on the wall
+    const frame = part().rect(3, 2, 12, 10, 'W').outline();
+    frame.rect(12, 3, 12, 10, 'S').rect(3, 10, 12, 10, 'S').rect(7, 4, 7, 9, 'D').px('G', [5, 8], [6, 8], [8, 7], [9, 7], [5, 6], [6, 6], [8, 5], [9, 5], [7, 3], [8, 3]).px('D', [6, 7], [8, 6], [6, 5]);
+    // the bean bag: a big squashy pear with a dip to sit in
+    const bag = part().ell(7.5, 22.5, 6, 7.5, 'C').ell(11.5, 29, 9.5, 6, 'C').circ(7.5, 14.6, 1.3, 'C').outline();
+    crescent(bag, 'C', 'B', 11, 26, 10.5, 10.5, 2.5);
+    inlay(bag, 'C', (t) => t.curve([7, 16], [2, 22], [3, 31], 'B').curve([8, 16], [12, 20], [12, 25], 'B').curve([12, 25], [17, 24], [20, 28], 'B'));
+    bag.px('W', [4, 20], [5, 19], [4, 21], [15, 27], [16, 27], [15, 28]);
+    // two shelves of house plants
+    const shelf = part().rect(21, 14, 39, 15, 'N').rect(21, 28, 39, 29, 'N').outline();
+    shelf.rect(21, 14, 39, 14, 'A').rect(21, 28, 39, 28, 'A').px('K', [24, 17], [25, 17], [24, 18], [36, 17], [35, 17], [36, 18], [24, 31], [25, 31], [24, 32], [36, 31], [35, 31], [36, 32]);
+    const p1 = part().rect(23, 10, 29, 10, 'W').rect(24, 11, 28, 13, 'W').circ(24.5, 7.3, 2.3, 'G').circ(28, 7, 2.3, 'G').circ(26.2, 5.2, 2.5, 'G').outline();
+    p1.rect(28, 11, 28, 13, 'S').px('D', [25, 8], [27, 6], [29, 8], [26, 4], [24, 6], [28, 9]).px('Y', [25, 6], [27, 8]);
+    const p2 = part().rect(31, 10, 37, 10, 'O').rect(32, 11, 36, 13, 'O').rect(32, 4, 33, 9, 'G').rect(34, 1, 35, 9, 'G').rect(36, 5, 37, 9, 'G').px('G', [32, 3], [35, 0], [37, 4]).outline();
+    p2.rect(33, 4, 33, 9, 'D').rect(35, 1, 35, 9, 'D').rect(37, 5, 37, 9, 'D').px('Y', [32, 5], [32, 7], [34, 3], [34, 6], [36, 7]).rect(36, 11, 36, 13, 'N');
+    const p3 = part().rect(24, 24, 30, 24, 'Y').rect(25, 25, 29, 27, 'Y').circ(25.5, 20.5, 1.7, 'G').circ(29.5, 20.5, 1.7, 'G').circ(27.5, 18.4, 1.9, 'G').outline();
+    p3.rect(29, 25, 29, 27, 'O').px('D', [26, 21], [30, 21], [28, 19], [26, 22], [30, 22]).px('W', [25, 25]);
+    const p4 = part().rect(32, 24, 38, 24, 'W').rect(33, 25, 37, 27, 'W');
+    for (const [bx, by, ex, ey] of [[32, 17, 31.5, 21.5], [38, 17, 38.5, 21.5], [34, 16, 33.5, 17.5], [36, 16, 36.5, 17.5]]) p4.curve([35, 23.4], [bx, by], [ex, ey], 'G', 1.6);
+    p4.outline();
+    p4.px('D', [35, 22], [35, 21], [34, 19], [36, 19], [33, 20], [37, 20]).px('K', [34, 25], [36, 25], [35, 26]).rect(37, 25, 37, 27, 'S');
+    s.draw(frame).draw(bag).draw(shelf).draw(p1).draw(p2).draw(p3).draw(p4);
+    return vine(s, 22, 11, 21);
   }],
 
   ['pagoda', () => {
     const s = scene(S, S, 'A');
     s.circ(19.5, 15, 13.5, 'W');
-    s.band(36, 39, 'G').band(36, 36, 'D').px('D', [10, 38], [11, 38], [28, 38], [29, 38], [19, 39], [20, 39]);
+    s.band(36, 39, 'G').band(36, 36, 'D').px('D', [10, 38], [11, 38], [28, 38], [29, 38], [19, 39], [20, 39], [14, 37], [15, 38], [24, 38], [25, 37]);
     s.px('M', [3, 14], [36, 13], [10, 12], [29, 11], [2, 21], [37, 20], [12, 4], [27, 5], [7, 29], [33, 28], [14, 2], [24, 3]);
     // three tiers, each with a wide roof that curls up at the corners
     const tower = part().rect(19, 1, 20, 5, 'Y').px('Y', [18, 3], [21, 3]);
@@ -420,136 +505,48 @@ export const pictures = [
     return s.draw(tower).draw(bloom);
   }],
 
-  ['stepping stones', () => {
-    const s = scene(S, S, 'C');
-    // the far bank and its bushes
-    s.where((x, y) => y <= 8.5 + Math.sin(x / 3.2) * 1.3, 'G');
-    s.where((x, y) => s.get(x, y) === 'C' && s.get(x, y - 1) === 'G', 'D');
-    for (const [x, y, r] of [[3, 1.5, 3.6], [11, 0.5, 3], [20, 1.5, 3.6], [29, 0.5, 3], [37, 1.5, 3.6]]) s.circ(x, y, r, 'D');
-    s.px('M', [7, 5], [15, 4], [25, 5], [33, 4], [2, 2], [20, 1], [36, 2]).px('Y', [11, 6], [29, 6], [20, 7], [38, 7], [3, 7]);
-    // the near bank
-    s.ell(19.5, 46, 34, 10, 'G').arc(19.5, 46, 34, 10, 200, 340, 'D');
-    s.px('D', [6, 38], [7, 37], [8, 38], [30, 38], [31, 37], [32, 38]);
-    for (const [x, y] of [[14, 38], [25, 38]]) s.twinkle(x, y, 'W').px('Y', [x, y]);
-    s.px('M', [2, 39], [20, 39], [37, 39]);
-    // a couple of fish, deep down
-    s.ell(32, 15, 2.4, 1, 'B').px('B', [35, 14], [35, 16]).ell(6, 20, 2.2, 1, 'B').px('B', [3, 19], [3, 21]);
-    // the stones, small and far to big and near
-    const stone = (x, y, rx, ry, h) => {
-      s.ell(x + 1, y + h + 1.3, rx + 1, ry, 'B');
-      const p = part().rect(Math.ceil(x - rx), Math.round(y), Math.floor(x + rx), Math.round(y + h), 'V').ell(x, y + h, rx, ry, 'V').ell(x, y, rx, ry, 'S').outline();
-      p.px('W', [Math.round(x - rx * 0.55), Math.round(y - ry * 0.3)], [Math.round(x - rx * 0.55) + 1, Math.round(y - ry * 0.3) - (ry > 1.8 ? 1 : 0)]);
-      s.draw(p).px('W', [Math.round(x - rx) - 3, Math.round(y + h)], [Math.round(x - rx) - 4, Math.round(y + h)], [Math.round(x + rx) + 3, Math.round(y) + 1]);
-    };
-    stone(22, 12, 3, 1.2, 1);
-    stone(15.5, 15.5, 3.8, 1.6, 1);
-    stone(23.5, 19.5, 4.8, 2, 1.5);
-    stone(14, 24.5, 5.8, 2.5, 2);
-    stone(24.5, 30.5, 6.8, 3, 2);
-    s.px('G', [12, 24], [13, 23], [13, 24], [26, 30], [27, 30], [27, 29]);
-    // reeds on one side, a lily on the other
-    for (const [x, top] of [[2, 24], [5, 21], [8, 27]]) s.rect(x, top, x, 37, 'D').rect(x, top, x, top + 3, 'N').px('D', [x, top - 1]).line(x + 1, 37, x + 3, top + 7, 'G');
-    const pad = part().circ(34.5, 24.5, 3, 'G');
-    pad.poly([[34.5, 24.5], [39, 22], [39, 25]], '.').outline();
-    pad.shade('G', 'D').rows(32, 22, ['.M.M.', 'MMWMM', '.MYM.']);
-    return s.draw(pad);
-  }],
-
-  ['frog cloud', () => {
-    const s = scene(S, S, 'C');
-    s.cloud(4, 23, 8, 'W');
-    // a far hill, and the near one with a path up it
-    s.ell(37, 42, 15, 13, 'D');
-    s.ell(19.5, 46, 32, 22, 'G').arc(19.5, 46, 32, 22, 200, 340, 'D');
-    const path = part().poly([[13, 39], [21, 39], [20, 33], [21.5, 28], [20.5, 24.6], [19, 24.6], [18, 28], [15.5, 33]], 'A');
-    s.draw(path).px('N', [14, 38], [17, 34], [19, 29]);
-    s.px('D', [5, 33], [6, 32], [7, 33], [27, 30], [28, 29], [29, 30], [9, 38], [10, 37], [11, 38], [31, 37], [32, 36], [33, 37]);
-    for (const [x, y] of [[4, 37], [11, 31], [26, 35], [36, 34]]) s.twinkle(x, y, 'W').px('Y', [x, y]);
-    s.px('M', [8, 35], [14, 28], [24, 31], [30, 33], [35, 38], [2, 31]).px('Y', [16, 36], [23, 27], [29, 38], [7, 29]);
-    // a little tree
-    const tree = part().rect(34, 26, 35, 30, 'N').circ(34.5, 22.5, 3.4, 'G').outline();
-    crescent(tree, 'G', 'D', 34.5, 22.5, 3, 3, 1.2);
-    tree.px('Y', [33, 21]);
-    s.draw(tree);
-    // the cloud: two eye bumps, round cheeks and a big calm smile
-    const cloud = part().circ(13, 6, 4.4, 'W').circ(26, 6, 4.4, 'W').ell(19.5, 11.5, 13, 6, 'W').circ(8.5, 13.5, 3.8, 'W').circ(30.5, 13.5, 3.8, 'W');
-    cloud.where((x, y) => y > 17, '.').outline('B');
-    cloud.shade('W', 'S').swap('W', 'S', (x, y) => y === 17);
-    cloud.rect(12, 5, 13, 6, 'B').rect(26, 5, 27, 6, 'B');
-    cloud.px('B', [14, 12], [15, 13], [16, 14], [17, 14], [18, 14], [19, 14], [20, 14], [21, 14], [22, 14], [23, 14], [24, 13], [25, 12]);
-    cloud.rect(9, 13, 10, 13, 'M').rect(29, 13, 30, 13, 'M');
-    return s.draw(cloud);
-  }],
-
-  ['foot spa', () => {
-    const s = scene(S, S, 'G');
-    s.band(21, 39, 'W').band(21, 21, 'S').rect(0, 28, 39, 28, 'S').rect(0, 35, 39, 35, 'S');
-    for (const [x, y0, y1] of [[5, 22, 27], [19, 22, 27], [33, 22, 27], [12, 29, 34], [26, 29, 34], [5, 36, 39], [19, 36, 39], [33, 36, 39]]) s.rect(x, y0, x, y1, 'S');
-    // steam
-    for (const [x, y] of [[8, 12], [19, 11]]) s.curve([x, y], [x - 3, y - 3], [x, y - 5], 'W', 1.6).curve([x, y - 5], [x + 3, y - 7], [x + 1, y - 10], 'W', 1.6);
-    s.px('W', [28, 4], [31, 10], [2, 5], [14, 3]);
-    // the wooden tub
-    const tx = 14.5;
-    const tub = part().ell(tx, 19, 12.5, 5.2, 'N').ell(tx, 29.5, 11.5, 4.2, 'N').poly([[2, 19], [27, 19], [26, 29.5], [3, 29.5]], 'N').outline();
-    inlay(tub, 'N', (t) => { for (let x = 4; x <= 25; x += 3) t.rect(x, 20, x, 34, 'U'); });
-    tub.swap('N', 'U', (x) => x >= 24);
-    inlay(tub, 'NU', (t) => t.arc(tx, 22.5, 12.3, 5.2, 5, 175, 'S').arc(tx, 27.5, 11.8, 4.6, 5, 175, 'S'));
-    tub.ell(tx, 19, 12.5, 5.2, 'A').ell(tx, 19, 11, 4, 'U').ell(tx, 20, 10.5, 3.2, 'C');
-    // petals and a flower on the water
-    tub.px('M', [7, 19], [8, 19], [17, 21], [18, 21], [21, 19], [22, 19], [9, 22], [10, 22]).px('R', [15, 18], [16, 18], [6, 21], [20, 22], [21, 22], [23, 21]).px('W', [18, 19], [19, 19], [13, 22], [14, 22]);
-    tub.rows(11, 19, ['.M.', 'MYM', '.M.']);
-    // a candle, a rolled towel and a pair of slippers
-    const candle = part().rect(34, 22, 36, 26, 'A').outline();
-    candle.px('K', [35, 20]).rows(34, 17, ['.Y.', 'YYY', '.Y.']).px('W', [34, 23], [34, 24]);
-    const towel = part().rect(31, 28, 38, 33, 'P').circ(31.5, 30.5, 3, 'P').outline();
-    towel.rect(35, 28, 36, 33, 'W').rect(37, 33, 38, 33, 'U').px('U', [31, 29], [32, 29], [33, 30], [33, 31], [32, 32], [31, 32], [30, 31], [31, 30]);
-    const slip = (x, y) => part().rows(x, y, ['.MMMM.', 'MWWWWM', 'MWWWWM', 'MMMMMM', '.MMMM.']).outline();
-    return s.draw(tub).draw(candle).draw(towel).draw(slip(26, 35)).draw(slip(33, 35));
-  }],
-
   ['two frogs meditating', () => {
     const s = scene(S, S, 'M');
     s.rect(1, 2, 8, 2, 'W').rect(4, 3, 11, 3, 'W').rect(29, 1, 37, 1, 'W').rect(32, 2, 39, 2, 'W');
     s.circ(19.5, 7.5, 6.6, 'Y');
-    // a calm sea, with the sun's path down the middle
+    // a calm sea, with the first light on it
     s.band(7, 27, 'B');
-    for (const [x0, x1, y] of [[15, 24, 8], [18, 21, 10], [19, 20, 12], [19, 20, 15], [19, 20, 18], [19, 20, 21], [19, 20, 24]]) s.rect(x0, y, x1, y, 'Y');
-    for (const [x0, x1, y] of [[0, 4, 9], [34, 39, 8], [26, 30, 9], [8, 12, 8]]) s.rect(x0, y, x1, y, 'C');
+    s.rect(14, 8, 25, 8, 'Y').rect(17, 10, 22, 10, 'Y').rect(19, 12, 20, 12, 'Y');
+    for (const [x0, x1, y] of [[0, 4, 9], [34, 39, 8], [27, 31, 9], [7, 11, 8]]) s.rect(x0, y, x1, y, 'C');
     s.band(28, 39, 'A').band(28, 28, 'W').px('N', [19, 31], [20, 39], [0, 39], [39, 30]);
     const mats = part().rect(0, 33, 17, 37, 'P').rect(22, 33, 39, 37, 'M').outline();
     mats.rect(0, 36, 17, 36, 'W').rect(22, 36, 39, 36, 'W');
     s.draw(mats);
     // one frog, sitting cross-legged with paws on knees: `dye` colours him in, `rim` shades him
     const frog = (cx, dye, rim) => {
-      const legs = part().ell(cx, 31, 8, 2.8, 'x').outline();
-      const feet = part().ell(cx - 5.4, 33, 2.3, 1.3, 'x').ell(cx + 5.4, 33, 2.3, 1.3, 'x').outline();
+      const legs = part().ell(cx, 31.2, 8, 2.6, 'x').outline();
       const body = part().ell(cx, 25.5, 6.2, 5.8, 'x').outline();
       const arms = part();
       for (const d of [-1, 1]) { capsule(arms, cx + d * 5.8, 22.5, cx + d * 6.8, 27.3, 1.5, 'x'); arms.circ(cx + d * 6.8, 28.2, 1.7, 'x'); }
       arms.outline();
       const head = part().ell(cx, 16, 8, 5.6, 'x').circ(cx - 4, 10.6, 3.1, 'x').circ(cx + 4, 10.6, 3.1, 'x').outline();
-      for (const l of [legs, feet, body, arms, head]) { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (l.g[y][x] === 'x') l.g[y][x] = dye(x, y); rim(l); }
-      body.ell(cx, 26.5, 3.8, 4.2, 'W');
-      legs.line(cx - 4.5, 29.6, cx + 2.5, 32, 'K').line(cx + 4.5, 29.6, cx + 1.5, 30.6, 'K');
-      feet.px('K', [Math.round(cx - 6.4), 33], [Math.round(cx - 4.4), 33], [Math.round(cx + 4.4), 33], [Math.round(cx + 6.4), 33]);
-      return { legs, feet, body, arms, head };
+      for (const l of [legs, body, arms, head]) { for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (l.g[y][x] === 'x') l.g[y][x] = dye(x, y); rim(l); }
+      body.ell(cx, 26.5, 3.4, 3.8, 'W');
+      // shins crossed in front of him
+      const m = Math.floor(cx);
+      legs.px('K', [m - 2, 30], [m - 1, 31], [m, 32], [m + 1, 32], [m + 2, 31], [m + 3, 30], [m - 6, 32], [m + 7, 32]);
+      return { legs, body, arms, head };
     };
     // Cino: latte and cream, eyes shut, perfectly calm
     const cino = frog(9.5, () => 'A', (l) => l.edge('A', 'N', 'br', { against: 'K' }));
     cino.head.swap('A', 'W', (x, y) => ((x - 9.5) / 6.8) ** 2 + ((y - 21.5) / 3.2) ** 2 <= 1);
-    cino.head.swap('A', 'N', (x, y) => y <= 8);
-    inlay(cino.head, 'A', (t) => t.curve([3, 13], [1.5, 16], [4, 19], 'N').curve([16, 13], [17.5, 16], [15, 19], 'N').rows(8, 12, ['W.W', 'WWW', '.W.']));
+    cino.head.swap('A', 'N', (x, y) => y <= 9).rect(9, 11, 10, 13, 'N');
     cino.head.px('K', [4, 10], [5, 11], [6, 11], [7, 10], [12, 10], [13, 11], [14, 11], [15, 10]);
     cino.head.px('K', [7, 17], [8, 18], [9, 18], [10, 18], [11, 18], [12, 17]).px('N', [9, 16], [10, 16]).rect(3, 17, 4, 17, 'M').rect(15, 17, 16, 17, 'M');
-    inlay(cino.body, 'A', (t) => t.curve([4, 23], [5, 27], [4, 30], 'N').curve([15, 23], [14, 27], [15, 30], 'N'));
+    cino.body.rows(8, 25, ['N.N', 'NNN', '.N.']);
     // Gecko: pastel tie-dye, one eye open, trying his best
-    const hue = ['C', 'G', 'C', 'P', 'G', 'P'];
-    const tint = (x, y) => { const dx = x - 29.5, dy = y - 19, v = (Math.atan2(dy, dx) / (2 * Math.PI)) * hue.length + Math.hypot(dx, dy) / 4.4; return hue[((Math.floor(v) % hue.length) + hue.length) % hue.length]; };
-    const gecko = frog(29.5, tint, (l) => l.edge('C', 'B', 'br', { against: 'K' }).edge('G', 'D', 'br', { against: 'K' }).edge('P', 'B', 'br', { against: 'K' }));
+    const hue = ['P', 'C', 'G'];
+    const tint = (x, y) => { const dx = x - 29.5, dy = y - 26, v = (Math.atan2(dy, dx) / (2 * Math.PI)) * 3 + Math.hypot(dx, dy) / 4.5; return hue[((Math.floor(v) % 3) + 3) % 3]; };
+    const gecko = frog(29.5, tint, (l) => l.edge('C', 'B', 'br', { against: 'K' }).edge('P', 'B', 'br', { against: 'K' }));
     gecko.head.circ(25.5, 10.8, 2.2, 'W').rect(24, 10, 25, 11, 'K').px('W', [24, 10]);
     gecko.head.px('K', [32, 10], [33, 11], [34, 11], [35, 10]);
     gecko.head.px('K', [27, 17], [28, 18], [29, 17], [30, 18], [31, 17]).rect(23, 17, 24, 17, 'M').rect(35, 17, 36, 17, 'M');
-    for (const f of [cino, gecko]) s.draw(f.legs).draw(f.feet).draw(f.body).draw(f.arms).draw(f.head);
+    for (const f of [cino, gecko]) s.draw(f.body).draw(f.legs).draw(f.arms).draw(f.head);
     return s;
   }],
 ];

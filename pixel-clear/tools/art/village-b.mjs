@@ -59,6 +59,34 @@ const tin = (x0, y0, x1, y1, c, handle = true) => {
   return t;
 };
 
+// A little village frog, standing and facing us: 11 wide and 13 tall, with its
+// feet on row `by`. arms: 'up' (cheering) or 'down'.
+const frog = (cx, by, c, lo, { arms = 'down', belly = 'W', blush = 'M' } = {}) => {
+  const f = part().ell(cx, by - 5, 5.2, 5, c).circ(cx - 3, by - 10, 2.1, c).circ(cx + 3, by - 10, 2.1, c);
+  f.rect(cx - 5, by, cx - 2, by, c).rect(cx + 2, by, cx + 5, by, c);
+  if (arms === 'up') { capsule(f, cx - 5, by - 6, cx - 8, by - 11, 0.9, c); capsule(f, cx + 5, by - 6, cx + 8, by - 11, 0.9, c); }
+  f.outline();
+  f.ell(cx, by - 3, 3.2, 2.8, belly).edge(c, lo, 'br', { against: 'K' });
+  f.rect(cx - 4, by - 11, cx - 3, by - 10, 'W').px('K', [cx - 3, by - 10]).rect(cx + 3, by - 11, cx + 4, by - 10, 'W').px('K', [cx + 3, by - 10]);
+  f.px('K', [cx - 2, by - 7], [cx - 1, by - 6], [cx, by - 6], [cx + 1, by - 6], [cx + 2, by - 7]);
+  if (blush) f.px(blush, [cx - 4, by - 7], [cx + 4, by - 7]);
+  return f;
+};
+
+// Just a frog's face, 7 by 6, for a cab window.
+const frogHead = (l, x, y, c) => stamp(l, x, y, ['.cc.cc.', 'cWKcKWc', 'ccccccc', 'cKcccKc', 'ccKKKcc', '.ccccc.'], { c });
+
+// A wooden cartwheel with eight spokes.
+const cartWheel = (cx, cy, r) => {
+  const w = part().circ(cx, cy, r, 'N').outline();
+  w.circ(cx, cy, r - 1.4, 'A');
+  for (const a of [0, 45, 90, 135]) {
+    const co = Math.cos((a * Math.PI) / 180) * (r - 1), si = Math.sin((a * Math.PI) / 180) * (r - 1);
+    w.line(cx - co, cy - si, cx + co, cy + si, 'N');
+  }
+  return w.circ(cx, cy, 1.2, 'K');
+};
+
 export const pictures = [
   ['toolbox and hard hat', () => {
     const s = scene(S, S, 'B').dots('V', 6, 6, { x0: 3, y0: 3, y1: 31 });
@@ -119,9 +147,9 @@ export const pictures = [
       '.VVVVVVVVVVVVVVVVV.',
       '...VVVVVVVVVVVVV...']).outline();
     post.edge('B', 'V', 'br', { against: 'K' }).rect(4, 33, 18, 33, 'V').rect(4, 35, 18, 35, 'U').px('C', [5, 29], [6, 28], [7, 28], [4, 30]);
-    post.rows(8, 28, ['KKKKKKK', 'KKWWWKK', 'KWKWKWK', 'KWWKWWK', 'KWWWWWK', 'KKKKKKK']).rect(5, 37, 10, 37, 'S').px('S', [4, 38]);
+    post.rows(7, 28, ['KKKKKKKKK', 'KSWWWWWSK', 'KWSWWWSWK', 'KWWSSSWWK', 'KWWWWWWWK', 'KKKKKKKKK']).rect(5, 37, 10, 37, 'S').px('S', [4, 38]);
     // a straw sun hat with a red ribbon
-    const straw = dome(part().ell(33, 38, 9.5, 3, 'A'), 33, 37, 6, 9, 'A').outline();
+    const straw = dome(part().ell(33, 38, 9.5, 2.7, 'A'), 33, 37, 6, 9, 'A').outline();
     straw.where((x, y) => straw.get(x, y) === 'A' && y < 34 && y % 2 === 0 && (x + y / 2) % 2 === 0, 'N');
     straw.rect(27, 34, 39, 35, 'R').rect(27, 35, 39, 35, 'U').edge('A', 'N', 'br', { against: 'K' });
     straw.px('R', [39, 36], [40, 36], [40, 37], [41, 38]).px('N', [26, 38], [28, 39], [31, 40], [35, 40], [38, 39]).px('W', [29, 31], [29, 32], [25, 37], [26, 37]);
@@ -176,7 +204,7 @@ export const pictures = [
     for (let y = 25; y <= 37; y += 2) sq.px('D', [2, y]);
     sq.px('W', [3, 26], [3, 27]);
     // a red pin holds the corner down
-    const pin = part().rect(7, 5, 9, 7, 'R').outline().px('M', [7, 5]).px('U', [9, 7]);
+    const pin = part().rect(7, 5, 9, 7, 'R').outline().px('M', [7, 5]);
     return s.draw(bp).draw(pin).draw(sq).draw(pencil);
   }],
 
@@ -205,5 +233,118 @@ export const pictures = [
     brick(27, 35); brick(35, 35); brick(27, 31, 3); brick(31, 31); brick(39, 31, 3); brick(27, 27); brick(35, 27); brick(31, 23);
     bricks.outline();
     return s.draw(frame).draw(drum).draw(arm).draw(bricks);
+  }],
+
+  ['yellow digger', () => {
+    const s = scene(S, S, 'B');
+    s.cloud(9, 11, 13, 'W').cloud(40, 20, 8, 'W');
+    s.band(33, 37, 'G').band(38, 43, 'A');
+    s.px('D', [31, 35], [32, 34], [33, 35], [1, 35], [2, 34], [40, 34], [41, 35]).px('N', [5, 42], [6, 42], [18, 42], [28, 41], [29, 41]);
+    const mound = dome(part(), 36, 43, 8, 10, 'N').outline();
+    mound.px('A', [32, 37], [33, 36], [38, 39], [35, 41], [41, 41], [30, 41]).px('K', [36, 38], [40, 38], [33, 40]);
+    const tracks = part().rrect(3, 33, 27, 40, 3, 'K');
+    for (const x of [7, 15, 23]) tracks.circ(x, 36.5, 2.2, 'S').px('K', [x, 36], [x, 37]);
+    tracks.px('S', [11, 33], [19, 33], [11, 40], [19, 40]);
+    const body = part().rrect(4, 24, 26, 32, 2, 'Y').rect(13, 11, 25, 24, 'Y').rect(12, 9, 26, 11, 'Y').rect(18, 7, 20, 8, 'R').rect(7, 20, 8, 23, 'S').outline();
+    body.edge('Y', 'O', 'br', { against: 'K' }).rect(13, 12, 25, 12, 'O').rect(6, 27, 10, 27, 'O').rect(6, 29, 10, 29, 'O').rect(13, 25, 25, 25, 'O');
+    body.rect(15, 13, 23, 21, 'K').rect(16, 14, 22, 20, 'C');
+    frogHead(body, 16, 15, 'G').px('W', [21, 14], [22, 14]);
+    const stick = capsule(part(), 34, 8, 39, 23, 1.8, 'Y').outline();
+    stick.edge('Y', 'O', 'br', { against: 'K' });
+    const boom = capsule(part(), 25, 24, 34, 8, 2.1, 'Y').outline();
+    boom.edge('Y', 'O', 'br', { against: 'K' }).px('K', [34, 8], [25, 24]).px('S', [34, 7], [25, 23]);
+    const bucket = part().poly([[35, 22], [42, 22], [42, 28], [39, 32], [34, 31], [33, 27]], 'S').outline();
+    bucket.shade('S', 'V').px('W', [36, 23], [37, 23], [35, 24]).px('K', [39, 23]);
+    return s.draw(mound).draw(tracks).draw(body).draw(stick).draw(boom).draw(bucket).px('W', [33, 33], [35, 34], [37, 34]);
+  }],
+
+  ['tractor in the field', () => {
+    const s = scene(S, S, 'Y');
+    s.circ(37, 7, 5, 'W').arc(37, 7, 6.6, 6.6, 0, 360, 'O').cloud(5, 8, 9, 'W');
+    s.ell(8, 31, 22, 9, 'D').ell(36, 32, 20, 8, 'D').band(27, 30, 'G').band(31, 43, 'N');
+    for (let x = 24; x < S; x += 5) stamp(s, x, 32, ['G.G', '.G.']);
+    for (let x = 1; x < S; x += 7) stamp(s, x, 38, ['.GGG.', 'GGGGD', '.DDD.']);
+    for (let x = -3; x < S; x += 7) stamp(s, x, 41, ['.GGG.', 'GGGGD', '.DDD.']);
+    s.px('A', [6, 37], [7, 37], [27, 37], [28, 37], [41, 37], [1, 40], [22, 40], [36, 40]);
+    s.circ(30, 9, 1.6, 'W').circ(27.5, 6, 2, 'W').circ(24, 3, 2.4, 'W');
+    const body = part().where((x, y) => y <= 28 && Math.hypot(x - 13, y - 28) <= 10.6, 'R');
+    body.rrect(20, 20, 38, 29, 2, 'R').rect(11, 9, 25, 21, 'R').rect(9, 7, 27, 8, 'W').rect(31, 12, 32, 19, 'S').outline();
+    body.edge('R', 'U', 'br', { against: 'K' }).rect(26, 21, 34, 21, 'M').rect(36, 22, 38, 27, 'S').rect(36, 24, 38, 24, 'K').rect(36, 26, 38, 26, 'K').px('Y', [37, 21], [38, 21]);
+    body.rect(13, 10, 23, 19, 'K').rect(14, 11, 22, 18, 'C');
+    frogHead(body, 15, 13, 'Y').px('W', [21, 11], [22, 11], [22, 12]).px('O', [16, 18], [17, 18], [18, 18], [19, 18], [20, 18]);
+    const wheel = (cx, cy, r, hub) => {
+      const w = part().circ(cx, cy, r, 'K').circ(cx, cy, hub, 'Y').circ(cx, cy, hub * 0.4, 'O');
+      for (let a = 22; a < 360; a += 45) w.px('S', [Math.round(cx + Math.cos((a * Math.PI) / 180) * (r - 1.6)), Math.round(cy + Math.sin((a * Math.PI) / 180) * (r - 1.6))]);
+      return w;
+    };
+    return s.draw(body).draw(wheel(13, 28, 8.5, 4)).draw(wheel(34, 32, 4.5, 2));
+  }],
+
+  ['harvest wagon', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(5, 8, 9, 'W').cloud(39, 11, 9, 'W').ell(22, 47, 42, 21, 'G').band(39, 43, 'A');
+    s.px('D', [2, 34], [3, 33], [4, 34], [22, 37], [23, 36], [24, 37], [40, 30], [41, 29], [42, 30]).px('N', [3, 41], [4, 41], [21, 42], [22, 42], [38, 41]);
+    const corn = capsule(part(), 29, 11, 33, 4, 2.2, 'Y').outline();
+    corn.where((x, y) => corn.get(x, y) === 'Y' && (x + y) % 2 === 0, 'O').px('G', [28, 10], [27, 11], [28, 11], [28, 12], [29, 13], [30, 13]);
+    const aub = capsule(part(), 12, 13, 15, 6, 2.5, 'P').outline();
+    aub.edge('P', 'V', 'br', { against: 'K' }).px('G', [14, 4], [15, 4], [16, 4], [15, 5], [16, 5], [17, 5], [16, 6]).px('M', [11, 9], [11, 10]);
+    const pump = part().ell(22, 15.5, 8.5, 7, 'O').rect(21, 6, 22, 9, 'D').outline();
+    pump.edge('O', 'R', 'br', { against: 'K' }).arc(22, 15.5, 4.6, 6.6, 105, 255, 'R').arc(22, 15.5, 4.6, 6.6, -75, 75, 'R').px('Y', [16, 12], [17, 11], [16, 13], [22, 11], [22, 12]);
+    const cab = part().circ(11, 18.5, 5.5, 'G').outline();
+    cab.edge('G', 'D', 'br', { against: 'K' }).arc(8.5, 20, 4.5, 5.5, 275, 355, 'D').arc(13.5, 20, 4.5, 5.5, 185, 265, 'D').px('W', [8, 16], [9, 15]);
+    const tom = (cx, cy, r) => { const l = part().circ(cx, cy, r, 'R').outline(), top = Math.ceil(cy - r); return l.px('G', [cx, top], [cx - 1, top + 1], [cx + 1, top + 1], [cx, top + 1]).px('M', [cx - 2, top + 2]); };
+    const box = part().poly([[4, 23], [39, 23], [37, 33], [6, 33]], 'N').outline();
+    box.where((x, y) => box.get(x, y) === 'N' && (y === 26 || y === 30), 'K').where((x, y) => box.get(x, y) === 'N' && (y === 23 || y === 27 || y === 31), 'A');
+    for (const x of [9, 21, 22, 34]) box.rect(x, 23, x, 33, 'K');
+    const shaft = capsule(part(), 39, 30, 44, 38, 1, 'N').outline();
+    return s.draw(corn).draw(aub).draw(pump).draw(tom(36, 15, 3)).draw(tom(33, 19, 3.6)).draw(cab).draw(shaft).draw(box).draw(cartWheel(12, 36, 5.4)).draw(cartWheel(31, 36, 5.4));
+  }],
+
+  ['snail delivery', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(30, 6, 12, 'W');
+    for (let x = 2; x < S; x += 6) s.circ(x, 10, 3.3, 'D');
+    s.band(11, 37, 'G').band(38, 43, 'A');
+    s.px('D', [18, 22], [19, 21], [20, 22], [1, 30], [2, 29], [3, 30], [40, 14], [41, 13], [42, 14]).px('N', [5, 41], [6, 41], [20, 42], [33, 40], [34, 40], [41, 42]);
+    for (const [x, y] of [[18, 15], [26, 14], [34, 13]]) s.twinkle(x, y, 'W').px('Y', [x, y]);
+    s.px('M', [22, 17], [23, 17], [22, 18], [1, 20], [2, 20], [1, 21], [16, 33], [17, 33], [17, 34]);
+    // the cart and its parcels
+    const load = part().rect(3, 17, 9, 24, 'A').outline();
+    load.rect(6, 17, 6, 24, 'N').rect(3, 20, 9, 20, 'N');
+    const post = part().rect(10, 19, 14, 24, 'W').outline();
+    post.rect(12, 19, 12, 24, 'R').rect(10, 21, 14, 21, 'R');
+    const top = part().rect(5, 12, 10, 15, 'B').outline();
+    top.rect(7, 12, 8, 15, 'Y').px('V', [10, 15], [9, 15], [10, 14]);
+    const cart = part().poly([[2, 25], [15, 25], [14, 33], [3, 33]], 'N').outline();
+    cart.where((x, y) => cart.get(x, y) === 'N' && y === 25, 'A').where((x, y) => cart.get(x, y) === 'N' && y === 29, 'K');
+    s.line(16, 28, 21, 32, 'K');
+    // the snail
+    const body = capsule(part(), 23, 36.5, 39.5, 36.5, 2, 'A').poly([[19, 38], [24, 35], [24, 38]], 'A');
+    capsule(body, 38.5, 35, 39, 27, 2.6, 'A').line(38, 24, 37, 19, 'A').line(40, 24, 41, 19, 'A').rect(36, 17, 38, 19, 'W').rect(40, 17, 42, 19, 'W').outline();
+    body.edge('A', 'N', 'b', { against: 'K' }).px('K', [37, 18], [41, 18], [39, 30], [40, 31], [41, 30]).px('M', [37, 31], [37, 30]);
+    const shell = part().circ(28.5, 26.5, 8, 'P').outline();
+    shell.edge('P', 'V', 'br', { against: 'K' });
+    const sp = [];
+    for (let a = 0; a <= 15.5; a += 0.05) { const r = 6.4 - a * 0.4; sp.push([28.5 + Math.cos(a + 0.6) * r, 26.5 + Math.sin(a + 0.6) * r]); }
+    shell.stroke(sp, 'V').px('M', [23, 23], [24, 22], [25, 21]).px('W', [23, 22]);
+    return s.draw(load).draw(post).draw(top).draw(cart).draw(cartWheel(8, 36, 4.4)).draw(body).draw(shell);
+  }],
+
+  ['diving board', () => {
+    const s = scene(S, S, 'C');
+    s.circ(6, 6, 4, 'Y').cloud(38, 25, 9, 'W').cloud(13, 12, 8, 'W');
+    s.band(28, 30, 'G').circ(41, 27, 3, 'D').circ(36, 28, 2, 'D').circ(20, 28, 2, 'D').band(31, 43, 'B');
+    for (const [x, y, w] of [[20, 34, 5], [27, 39, 6], [17, 42, 4], [36, 41, 5], [22, 37, 2]]) s.rect(x, y, x + w, y, 'C');
+    const bank = part().poly([[0, 27], [14, 27], [18, 33], [16, 43], [0, 43]], 'G');
+    bank.edge('G', 'N', 'r', { depth: 2 }).px('D', [3, 37], [4, 36], [5, 37], [8, 41], [9, 40], [10, 41]);
+    const tower = part().rect(2, 22, 4, 34, 'N').rect(11, 22, 13, 34, 'N').rect(1, 20, 14, 21, 'N').outline();
+    tower.rect(2, 22, 2, 34, 'A').rect(11, 22, 11, 34, 'A').rect(1, 20, 14, 20, 'A');
+    for (const y of [24, 27, 30]) tower.rect(6, y, 9, y, 'N');
+    const board = part().rect(1, 16, 35, 18, 'W').outline();
+    board.rect(1, 18, 35, 18, 'S').rect(29, 16, 30, 17, 'R').rect(33, 16, 34, 17, 'R');
+    // a friend watching from the water, and a lily pad
+    s.rows(31, 32, ['.KK...KK.', 'KWWK.KWWK', 'KWKGGGKWK', 'KGGGGGGGK']).rect(29, 36, 41, 36, 'C').px('W', [30, 36], [31, 36], [39, 36]);
+    s.ell(23, 40, 4, 1.7, 'G').px('D', [25, 41], [24, 41], [26, 40]).px('B', [23, 39], [23, 40]).px('M', [21, 39], [20, 39], [21, 38]);
+    return s.draw(bank).draw(tower).draw(board).draw(frog(29, 14, 'O', 'R', { arms: 'up', belly: 'Y' }));
   }],
 ];

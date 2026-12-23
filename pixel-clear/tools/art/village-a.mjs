@@ -196,4 +196,160 @@ export const pictures = [
     pupil.rect(40, 37, 41, 39, 'N').px('K', [42, 37], [42, 38], [42, 39], [40, 40], [41, 40], [40, 36], [41, 36]);
     return s.draw(h).draw(bel).draw(bush).draw(pupil);
   }],
+
+  ['fire station', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(5, 8, 9, 'W').cloud(39, 7, 9, 'W');
+    s.band(39, 43, 'S');
+    for (const x of [1, 12, 23, 34]) s.rect(x, 42, x + 5, 42, 'W');
+    // the station: a big dark doorway under a spotted roof
+    const st = pitch(part().rect(4, 12, 39, 38, 'A'), 21.5, 2, 10, 'R').outline();
+    st.edge('R', 'U', 'br', { against: 'K', depth: 2 }).rect(4, 12, 39, 12, 'N').edge('A', 'N', 'r', { against: 'K' });
+    spots(st, 'R', [[9.5, 9.5, 1.5], [15, 7, 1.2], [28, 7, 1.2], [33.5, 9.5, 1.5], [21.5, 3.4, 0.8]]);
+    st.ell(21.5, 20, 14, 6.5, 'K').rect(8, 20, 35, 38, 'K').ell(21.5, 20, 13, 5.5, 'V').rect(9, 20, 34, 38, 'V');
+    st.px('N', [5, 17], [6, 17], [5, 30], [6, 30], [37, 16], [38, 16], [37, 31], [38, 31], [6, 34], [37, 35]);
+    st.rect(5, 22, 6, 25, 'Y').rect(37, 22, 38, 25, 'Y').px('K', [5, 21], [6, 21], [5, 26], [6, 26], [37, 21], [38, 21], [37, 26], [38, 26]).px('W', [5, 22], [37, 22]);
+    const badge = part().circ(21.5, 7.5, 3.1, 'W').outline();
+    badge.px('R', [22, 5], [21, 6], [22, 6], [20, 7], [21, 7], [22, 7], [23, 7], [20, 8], [23, 8], [21, 9], [22, 9]).px('Y', [21, 8], [22, 8]);
+    // the engine
+    const e = part().rect(3, 26, 29, 35, 'R').rrect(28, 22, 40, 35, 2, 'R').rect(28, 30, 40, 35, 'R').rect(39, 33, 41, 35, 'S').outline();
+    e.edge('R', 'U', 'b', { against: 'K' }).rect(3, 32, 40, 32, 'W').rect(29, 23, 29, 34, 'K');
+    for (const x of [5, 13, 21]) e.rect(x, 27, x + 5, 30, 'S').rect(x, 27, x + 5, 27, 'W').px('K', [x + 2, 29], [x + 3, 29]);
+    e.rect(31, 24, 38, 28, 'C').rows(31, 25, ['.GG.GG.', 'GKGGGKG', 'GGGGGGG', 'GGKKKGG']).px('W', [38, 24], [38, 25]);
+    e.px('Y', [40, 29], [40, 30], [39, 29], [39, 30]).px('S', [31, 30], [32, 30]);
+    const ladder = part().rect(2, 22, 26, 22, 'W').rect(2, 24, 26, 24, 'W');
+    for (let x = 2; x <= 26; x += 3) ladder.set(x, 23, 'W');
+    ladder.outline();
+    const light = part().rect(33, 19, 35, 20, 'B').outline();
+    light.px('C', [33, 19]);
+    const wheels = part();
+    for (const x of [10.5, 33.5]) wheels.circ(x, 36.5, 3.8, 'K').circ(x, 36.5, 1.6, 'S').px('W', [x - 0.5, 36]);
+    s.draw(st).draw(badge).draw(e).draw(ladder).draw(light).draw(wheels);
+    return s.px('Y', [31, 17], [37, 17], [30, 19], [38, 19]);
+  }],
+
+  ['little library', () => {
+    const s = scene(S, S, 'Y');
+    s.cloud(7, 8, 11, 'W').cloud(38, 6, 9, 'W');
+    s.band(37, 43, 'G').band(37, 37, 'D');
+    tuft(s, 20, 42); tuft(s, 39, 41); flower(s, 25, 41, 'W', 'R'); flower(s, 3, 41, 'W', 'R');
+    const chim = part().rect(29, 4, 32, 9, 'A').rect(28, 3, 33, 4, 'N').outline();
+    const b = part().rect(5, 19, 38, 38, 'B').rect(27, 39, 37, 39, 'A').outline();
+    b.edge('B', 'V', 'r', { against: 'K', depth: 2 }).rect(5, 19, 38, 19, 'V');
+    // the big window, three shelves deep
+    b.rect(7, 21, 26, 35, 'W').rect(8, 22, 25, 34, 'V').rect(16, 22, 17, 34, 'W').rect(6, 36, 27, 36, 'W');
+    const shelf = (x0, y0, h, books) => { let x = x0; for (const [c, w, bh = h] of books) { if (c !== '.') b.rect(x, y0 + h - bh, x + w - 1, y0 + h - 1, c); x += w; } b.rect(x0, y0 + h, x0 + 7, y0 + h, 'N'); };
+    shelf(8, 22, 3, [['R', 2], ['Y', 2], ['G', 2, 2], ['P', 2]]);
+    shelf(18, 22, 3, [['O', 2, 2], ['W', 1], ['R', 2], ['G', 1], ['Y', 2, 2]]);
+    shelf(8, 26, 3, [['P', 2, 2], ['O', 2], ['W', 2], ['.', 1], ['R', 1, 2]]);
+    shelf(18, 26, 3, [['G', 2], ['Y', 2], ['P', 2], ['R', 2, 2]]);
+    shelf(8, 30, 4, [['Y', 2, 3], ['R', 2], ['G', 2], ['O', 2, 3]]);
+    shelf(18, 30, 4, [['W', 2, 3], ['P', 2], ['.', 1], ['O', 3, 1], ['.', 0]]);
+    b.rect(21, 32, 23, 32, 'R').rect(21, 31, 23, 31, 'G');
+    // the door
+    b.rect(29, 24, 36, 38, 'W').rect(30, 25, 35, 38, 'R').rect(31, 27, 34, 30, 'Y').rect(31, 29, 34, 29, 'W').px('Y', [34, 33]).rect(35, 25, 35, 38, 'U').rect(31, 35, 34, 36, 'U');
+    const roof = part().poly([[8, 8], [35, 8], [40, 18], [3, 18]], 'R').outline();
+    roof.edge('R', 'U', 'br', { against: 'K', depth: 2 });
+    spots(roof, 'R', [[8, 14, 1.7], [12, 10.5, 1.1], [31, 10.5, 1.1], [35, 14, 1.7], [29.5, 15.5, 1], [13.5, 15.5, 1]]);
+    // the sign: an open book
+    const sign = part().rows(17, 10, ['WWWW.WWWW', 'WWWWKWWWW', 'WWWWKWWWW', 'BWWWKWWWB', '.BBBBBBB.']).outline();
+    sign.px('A', [18, 11], [19, 11], [18, 12], [19, 12], [20, 12], [23, 11], [24, 11], [22, 12], [23, 12], [24, 12]).px('W', [21, 10]);
+    const reader = frog(10, 37, 'O', 'R');
+    reader.rows(10, 41, ['KWWKWWK', '.KKKKK.']).px('W', [11, 40], [15, 40]);
+    return s.draw(chim).draw(b).draw(roof).draw(sign).draw(reader);
+  }],
+
+  ['clinic', () => {
+    const s = scene(S, S, 'B');
+    s.cloud(5, 10, 10, 'W').cloud(39, 8, 9, 'W');
+    s.band(37, 43, 'G').band(37, 37, 'D');
+    s.poly([[17, 38], [26, 38], [30, 43], [13, 43]], 'A');
+    tuft(s, 8, 42); tuft(s, 33, 41); flower(s, 11, 41, 'W', 'R'); flower(s, 5, 40, 'R', 'W');
+    const c = part().rect(6, 18, 37, 38, 'W');
+    c.rect(7, 22, 13, 28, 'G').rect(8, 23, 12, 27, 'C').rect(10, 23, 10, 27, 'G').rect(8, 25, 12, 25, 'G');
+    c.rect(7, 29, 13, 29, 'G').px('R', [8, 29], [10, 29], [12, 29]).rect(7, 30, 13, 31, 'A');
+    c.rect(16, 26, 21, 38, 'G').rect(17, 27, 20, 38, 'C').px('W', [19, 28], [18, 29], [17, 30], [19, 31], [18, 32]).px('W', [20, 33]);
+    c.mirror(21.5).outline();
+    c.edge('W', 'S', 'r', { against: 'K', depth: 2 }).rect(6, 18, 37, 18, 'S');
+    const aw = part();
+    for (let x = 15; x <= 28; x++) aw.rect(x, 21, x, 23 + (((x - 15) % 4) < 2 ? 1 : 0), ((x - 15) >> 1) % 2 ? 'W' : 'G');
+    aw.outline();
+    const roof = part().poly([[11, 9], [32, 9], [39, 16], [4, 16]], 'R').outline();
+    roof.edge('R', 'U', 'br', { against: 'K', depth: 2 });
+    spots(roof, 'R', [[8, 13.5, 1.3], [35, 13.5, 1.3], [12, 11, 0.9], [31, 11, 0.9]]);
+    // the green cross
+    const disc = part().circ(21.5, 8.5, 6.6, 'W').outline();
+    disc.edge('W', 'S', 'br', { against: 'K' }).rect(20, 4, 23, 13, 'G').rect(17, 7, 26, 10, 'G').shade('G', 'D');
+    const bush = part().circ(2.5, 37, 3, 'G').circ(41, 30, 2.6, 'G').circ(40.5, 26, 2, 'G').outline();
+    bush.shade('G', 'D').rect(41, 33, 41, 37, 'N').px('K', [40, 34], [40, 35], [40, 36], [42, 34], [42, 35], [42, 36]);
+    const patient = part().rows(33, 35, ['.OO.OO.', 'WWWWWWW', 'OKOOOKO', 'OOOOOOO', 'OOKOKOO', 'OOOKOOO', '.OOOOO.']).outline();
+    patient.px('R', [35, 41], [36, 41], [37, 41], [38, 41], [39, 40], [39, 39]).px('S', [39, 36]).px('W', [40, 35], [41, 34]);
+    return s.draw(bush).draw(c).draw(aw).draw(roof).draw(disc).draw(patient);
+  }],
+
+  ['barn and silo', () => {
+    const s = scene(S, S, 'C');
+    s.circ(39, 4, 4.2, 'Y').cloud(17, 7, 10, 'W');
+    s.band(35, 43, 'G').band(35, 35, 'D');
+    const silo = part().ell(7, 11, 4.5, 6, 'R').rect(3, 11, 11, 38, 'S').outline();
+    silo.edge('S', 'V', 'r', { against: 'K', depth: 2 }).rect(4, 12, 4, 37, 'W').edge('R', 'U', 'br', { against: 'K' });
+    for (const y of [17, 24, 31]) silo.rect(3, y, 11, y, 'V');
+    silo.rect(3, 11, 11, 11, 'K');
+    spots(silo, 'R', [[6, 7.5, 1.2], [9.5, 9, 0.8]]);
+    const barn = part().poly([[27, 7], [28, 7], [36, 11], [41, 21], [41, 22], [14, 22], [14, 21], [19, 11]], 'S');
+    barn.poly([[27, 9], [28, 9], [34, 12], [39, 22], [16, 22], [21, 12]], 'R').rect(15, 23, 40, 38, 'R').outline();
+    barn.edge('R', 'U', 'r', { against: 'K', depth: 2 }).edge('S', 'W', 't', { against: 'K' });
+    barn.rect(20, 26, 35, 38, 'W').rect(21, 27, 26, 38, 'R').rect(29, 27, 34, 38, 'R');
+    for (let i = 0; i < 6; i++) for (const d of [0, 1]) barn.px('W', [21 + i, 27 + 2 * i + d], [26 - i, 27 + 2 * i + d], [29 + i, 27 + 2 * i + d], [34 - i, 27 + 2 * i + d]);
+    barn.rect(24, 13, 31, 19, 'W').rect(25, 14, 30, 18, 'K').rect(25, 17, 30, 18, 'Y').px('Y', [26, 16], [27, 16], [29, 16], [26, 19], [29, 19], [27, 20], [30, 20], [25, 20]).px('O', [26, 18], [29, 17], [28, 18]);
+    barn.px('W', [27, 10], [28, 10], [27, 11], [28, 11]);
+    const bale = part().circ(38.5, 35.5, 3.4, 'Y').outline();
+    bale.shade('Y', 'O').arc(38.5, 35.5, 1.6, 1.6, 0, 270, 'O');
+    const hen = part().rows(14, 33, ['...R.', '..WWO', 'W.WW.', 'WWWW.', '.WWW.', '.O.O.']).outline();
+    hen.px('K', [17, 34]).px('S', [15, 36], [16, 37]);
+    s.draw(silo).draw(barn).draw(bale).draw(hen);
+    // the wheat in front
+    s.band(40, 43, 'Y');
+    for (let x = 0; x < S; x++) { if (x % 3 !== 1) s.set(x, 39, 'Y'); if (x % 3 === 0) s.px('O', [x, 40], [x, 42]); if (x % 3 === 2) s.px('O', [x, 41], [x, 43]); }
+    return s;
+  }],
+
+  ['sawmill', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(38, 4, 8, 'W');
+    // the forest behind
+    s.band(14, 33, 'D');
+    const pine = (cx, top) => { for (const [a, b, hw] of [[top, top + 8, 4], [top + 5, top + 15, 6], [top + 12, top + 23, 8]]) s.poly([[cx, a], [cx + hw, b], [cx - hw, b]], 'D'); };
+    pine(37, 1); pine(43, 8); pine(30, 9);
+    s.edge('D', 'G', 'l', { against: 'C' });
+    for (const [x, y] of [[33, 24], [39, 27], [1, 24], [36, 30]]) s.px('G', [x, y], [x - 1, y + 1], [x + 1, y + 1], [x - 2, y + 2], [x + 2, y + 2]);
+    s.band(34, 43, 'G').px('D', [16, 36], [17, 35], [18, 36], [15, 42], [16, 41], [17, 42]);
+    // the shed: a spotted roof on two posts
+    const posts = part().rect(3, 14, 4, 35, 'N').rect(28, 14, 29, 35, 'N').rect(3, 14, 29, 15, 'N').outline();
+    posts.rect(3, 16, 3, 35, 'A').rect(28, 16, 28, 35, 'A');
+    const roof = part().poly([[5, 5], [27, 5], [31, 13], [1, 13]], 'R').outline();
+    roof.edge('R', 'U', 'br', { against: 'K', depth: 2 });
+    spots(roof, 'R', [[7, 9.5, 1.6], [15.5, 8, 1.4], [24, 9.5, 1.6], [11.5, 11.5, 0.9], [20, 11.5, 0.9], [20.5, 6.4, 0.8]]);
+    // the saw bench, with a log going through
+    const log = part().rect(13, 22, 26, 25, 'N').ell(26.5, 23.5, 1.6, 2.4, 'A').outline();
+    log.px('A', [20, 22], [21, 22], [24, 22]).px('N', [27, 23]);
+    const bx = 12, by = 27;
+    const blade = part().circ(bx, by, 6.6, 'S');
+    for (let k = 0; k < 16; k++) { const a = ((k * 22.5 + 11) * Math.PI) / 180; blade.set(Math.round(bx + Math.cos(a) * 7.7), Math.round(by + Math.sin(a) * 7.7), 'S'); }
+    blade.outline().arc(bx, by, 4.6, 4.6, 185, 265, 'W').arc(bx, by, 4.6, 4.6, 300, 350, 'W');
+    const bench = part().rect(4, 27, 21, 28, 'A').rect(4, 29, 21, 30, 'N').rect(5, 31, 6, 35, 'N').rect(19, 31, 20, 35, 'N').outline();
+    bench.px('Y', [9, 26], [7, 24], [5, 22], [8, 21], [6, 19], [10, 23], [15, 25]);
+    const dust = part().ell(12.5, 35.5, 4.5, 2, 'Y').outline();
+    dust.px('A', [11, 34], [13, 35], [10, 36]);
+    const boards = part().rect(2, 38, 12, 39, 'A').rect(1, 41, 11, 42, 'A').outline();
+    boards.px('N', [12, 38], [12, 39], [11, 41], [11, 42], [5, 39], [6, 39], [4, 42], [5, 42]);
+    // the pile of logs
+    const end = (cx, cy) => bit((l) => {
+      l.circ(cx, cy, 3.3, 'A').outline();
+      l.where((x, y) => l.get(x, y) === 'A' && (Math.abs(x - cx) === 3 || Math.abs(y - cy) === 3 || (Math.abs(x - cx) === 2 && Math.abs(y - cy) === 2)), 'N').px('N', [cx, cy], [cx + 1, cy + 1]);
+    });
+    s.draw(posts).draw(log).draw(blade).draw(bench).draw(roof).draw(dust).draw(boards);
+    for (const [x, y] of [[26, 31], [34, 31], [22, 38], [30, 38], [38, 38]]) s.draw(end(x, y));
+    return s.draw(frog(31, 21));
+  }],
 ];
