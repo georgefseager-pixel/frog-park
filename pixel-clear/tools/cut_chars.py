@@ -30,7 +30,7 @@ SHEETS = {
     'made-badboys-sad': (1, 1, ['badboys-sad']),
     # The royal three (from the owner's designs of Friggle, Biggle and Tiggle for another game) and the heap of frogs:
     'made-royals-heap': (3, 2, ['friggliarchy-neutral', 'friggliarchy-happy', 'friggliarchy-sad', None, None, None]),
-    # the heap made again as ten separate frogs (in the first, faces ran into one another), with the game's own frogs as the model
+    # the heap made again with every frog separate (in the first, faces ran into one another), in the style of the character stickers
     'made-heap': (3, 1, ['frogpocalypse-neutral', 'frogpocalypse-happy', 'frogpocalypse-sad']),
     # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
     'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
