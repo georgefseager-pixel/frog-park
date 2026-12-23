@@ -570,7 +570,15 @@ const RESEED = { 'gentlefrogs-1': 1, 'gentlefrogs-13': 1, 'gentlefrogs-17': 1,
   'carollers-1': 1, 'carollers-5': 1, 'carollers-8': 1, 'carollers-20': 1, 'carollers-22': 1, 'carollers-26': 2, 'carollers-27': 2,
   'friggliarchy-1': 1, 'friggliarchy-3': 5, 'friggliarchy-4': 1, 'friggliarchy-7': 1, 'friggliarchy-8': 1, 'friggliarchy-13': 1, 'friggliarchy-18': 5, 'friggliarchy-22': 1, 'friggliarchy-24': 2, 'friggliarchy-26': 1,
   'frogpocalypse-3': 3,
-  'frogpocalypse-4': 2 };
+  'frogpocalypse-4': 1,
+  'frogpocalypse-6': 2,
+  'frogpocalypse-7': 4,
+  'frogpocalypse-10': 1,
+  'frogpocalypse-12': 2,
+  'frogpocalypse-15': 1,
+  'frogpocalypse-16': 2,
+  'frogpocalypse-25': 1,
+  'frogpocalypse-30': 1 };
 
 async function generateChapter(chapter, opts) {
   const ci = CHAPTERS.indexOf(chapter), art = await chapterArt(chapter.id);
