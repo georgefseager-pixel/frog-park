@@ -36,25 +36,30 @@ const spoked = (l, cx, cy, r, spoke = 'S') => {
 };
 
 export const pictures = [
-  ['beach huts', () => {
-    const s = scene(S, S, 'O');
-    s.rect(11, 2, 19, 2, 'Y').rect(14, 0, 22, 0, 'Y').rect(0, 4, 3, 4, 'Y').rect(27, 3, 31, 3, 'Y');
-    s.circ(15.5, 17.5, 4.4, 'Y');
-    s.band(18, 22, 'B').rect(0, 20, 1, 20, 'W').rect(13, 19, 15, 19, 'W').rect(16, 21, 18, 21, 'W').rect(30, 20, 31, 20, 'W');
-    s.band(23, 31, 'A');
-    const hut = (x0, c) => {
-      const h = part().rect(x0, 13, x0 + 9, 26, 'W').poly([[x0, 13], [x0 + 4, 8], [x0 + 5, 8], [x0 + 9, 13]], 'W');
-      h.swap('W', c, (x) => Math.floor((x - x0) / 2) % 2 === 0);
-      for (let i = 0; i <= 5; i++) h.px('R', [x0 + 4 - i, 7 + i], [x0 + 5 + i, 7 + i], [x0 + 4 - i, 8 + i], [x0 + 5 + i, 8 + i]);
-      h.rect(x0 - 1, 27, x0 + 10, 27, 'N').outline();
-      h.rect(x0 + 2, 17, x0 + 7, 26, 'K').rect(x0 + 3, 18, x0 + 6, 26, 'R').rect(x0 + 4, 19, x0 + 5, 20, 'Y').px('Y', [x0 + 6, 23]).px('K', [x0 + 4, 11], [x0 + 5, 11]);
-      return h;
+  ['candy floss', () => {
+    const s = scene(S, S, 'V');
+    s.curve([0, 0], [8, 4], [16, 0], 'K').curve([16, 0], [24, 4], [31, 0], 'K');
+    for (const [x, y, c] of [[2, 2, 'Y'], [6, 3, 'W'], [10, 3, 'Y'], [14, 2, 'W'], [18, 2, 'Y'], [22, 3, 'W'], [26, 3, 'Y'], [30, 2, 'W']]) s.rect(x, y, x, y + 1, c);
+    s.px('W', [1, 12], [30, 17], [16, 24], [2, 23], [29, 24]).twinkle(16, 6, 'Y');
+    s.band(28, 31, 'N').band(28, 28, 'K').rect(0, 30, 31, 30, 'K');
+    const floss = (cx, base, lo) => {
+      const f = part();
+      f.circ(cx, 13.5, 4.6, base);
+      for (let a = 22; a < 360; a += 45) f.circ(cx + 4.8 * Math.cos((a * Math.PI) / 180), 13.5 + 4.6 * Math.sin((a * Math.PI) / 180), 2.4, base);
+      f.outline();
+      crescent(f, base, lo, cx, 13.5, 6.4, 6.4, 1.1);
+      f.arc(cx - 0.5, 13, 4.2, 4.2, 190, 265, 'W').arc(cx + 1, 12.5, 2.4, 2.4, 200, 300, 'W').px('W', [cx - 4.5, 15]);
+      return f;
     };
-    s.draw(hut(2, 'V')).draw(hut(20, 'G'));
-    s.curve([8, 5], [15.5, 10], [23, 5], 'K').px('R', [10, 7], [10, 8], [15, 8], [15, 9], [20, 8], [20, 9]).px('W', [12, 8], [12, 9], [18, 8], [18, 9], [22, 6], [22, 7]);
-    const pail = part().rows(14, 26, ['RRRR', 'RRRR', '.RR.']).outline();
-    pail.px('W', [14, 26], [15, 26], [16, 26], [17, 26]).px('K', [14, 24], [15, 23], [16, 23], [17, 24]);
-    return s.draw(pail).px('N', [5, 30], [6, 30], [25, 30], [26, 30], [12, 29], [19, 30]).px('W', [10, 30], [21, 29], [29, 30]).px('O', [3, 30], [2, 29], [4, 29], [3, 29], [3, 28]);
+    const cone = (x0, lean) => {
+      const c = part().poly([[x0 - 2.5, 18], [x0 + 2.5, 18], [x0 + lean + 0.5, 29], [x0 + lean - 0.5, 29]], 'W').outline();
+      c.swap('W', 'R', (x, y) => (x + y) % 4 === 0);
+      return c;
+    };
+    const pink = floss(8.5, 'M', 'U'), blue = floss(22.5, 'C', 'B');
+    pink.px('K', [6, 14], [6, 15], [10, 14], [10, 15], [7, 17], [8, 18], [9, 17]).px('R', [4, 16], [5, 16], [11, 16], [12, 16]);
+    blue.px('K', [20, 14], [20, 15], [24, 14], [24, 15], [21, 17], [22, 18], [23, 17]).px('M', [18, 16], [19, 16], [25, 16], [26, 16]);
+    return s.draw(cone(8.5, 1.5)).draw(cone(22.5, -1.5)).draw(pink).draw(blue);
   }],
 
   ['ice cream van', () => {
@@ -125,7 +130,7 @@ export const pictures = [
 
   ['oak tree', () => {
     const s = scene(S, S, 'A');
-    s.cloud(4, 21, 8, 'W').circ(28, 4, 0, 'W');
+    s.cloud(4, 21, 8, 'W');
     s.band(27, 31, 'G').band(27, 27, 'D').px('D', [1, 29], [2, 30], [28, 30], [29, 29], [20, 30]).px('W', [3, 29], [22, 29], [30, 30]).px('Y', [4, 30], [21, 30], [18, 29]);
     const trunk = part().poly([[8, 10], [15, 10], [15, 22], [18, 28], [5, 28], [8, 22]], 'N');
     capsule(trunk, 14, 15, 28, 12.5, 1.4, 'N');
@@ -138,14 +143,14 @@ export const pictures = [
     top.shade('G', 'D', { depth: 2 });
     top.px('Y', [9, 2], [10, 1], [11, 1], [3, 6], [4, 5], [19, 3], [20, 2]).px('D', [9, 8], [10, 9], [11, 9], [18, 7], [19, 8], [20, 8], [25, 9], [26, 10], [4, 10], [5, 11]);
     const tyre = part().circ(25, 22, 4.3, 'K').circ(25, 22, 1.8, '.');
-    tyre.px('S', [23, 19], [24, 19], [22, 20], [22, 21], [25, 19]);
+    tyre.px('S', [23, 19], [24, 19], [22, 20], [22, 21], [25, 19], [27, 24], [28, 23], [26, 25]);
     s.draw(trunk).rect(25, 15, 25, 18, 'K').draw(top).draw(tyre);
     return s;
   }],
 
   ['swing bench', () => {
     const s = scene(S, S, 'C');
-    s.cloud(20, 12, 9, 'W');
+    s.cloud(20, 12, 9, 'W').rect(17, 12, 23, 12, 'S');
     s.band(27, 31, 'G');
     for (const [x, r] of [[8, 2.2], [13, 3], [19, 2.4], [25, 3], [31, 2.6]]) s.circ(x, 26.5, r, 'D');
     s.ell(19, 30, 11, 1.1, 'D');
@@ -278,6 +283,7 @@ export const pictures = [
     const s = scene(S, S, 'C');
     s.cloud(4, 15, 8, 'W').cloud(28, 13, 7, 'W');
     s.band(27, 31, 'B').rect(0, 29, 3, 29, 'C').rect(13, 30, 17, 30, 'C').rect(22, 29, 25, 29, 'C').rect(6, 31, 9, 31, 'W').rect(28, 31, 31, 31, 'W');
+    s.rect(0, 27, 31, 27, 'V');
     const pier = part().rect(0, 25, 31, 26, 'N');
     for (const x of [3, 11, 19, 27]) pier.rect(x, 27, x + 1, 31, 'N');
     pier.outline();
@@ -320,7 +326,7 @@ export const pictures = [
 
   ['memory tin', () => {
     const s = scene(S, S, 'R');
-    s.dots('U', 6, 6, { x0: 2, y0: 2 });
+    s.dots('U', 6, 6, { x0: 2, y0: 2 }).ell(16, 27.5, 12, 1.6, 'U');
     const lid = part().circ(6.5, 9.5, 5.5, 'Y').outline();
     lid.circ(6.5, 9.5, 4.5, 'B').rows(5, 8, ['W.W', '.Y.', 'W.W']).px('V', [9, 12], [10, 11], [8, 13], [10, 10]);
     const ticket = part().poly([[11, 3], [16, 2], [18, 13], [13, 14]], 'A').outline();
@@ -342,7 +348,7 @@ export const pictures = [
   ['two old friends', () => {
     const s = scene(S, S, 'C');
     s.circ(31, 0, 4, 'Y').px('Y', [25, 1], [26, 4], [29, 6]).cloud(17, 3, 6, 'W');
-    s.ell(15.5, 36, 26, 12, 'G').px('D', [1, 27], [2, 26], [3, 27], [16, 29], [17, 30]).px('W', [0, 29], [15, 27], [31, 30]).px('Y', [1, 30], [16, 26]);
+    s.ell(15.5, 36, 26, 12, 'G').px('D', [1, 27], [2, 26], [3, 27], [16, 29], [17, 30]).px('W', [0, 29], [15, 27], [31, 30]).px('Y', [1, 30], [16, 26]).px('R', [15, 30], [31, 28], [0, 27]);
     s.ell(8, 30, 6, 1.2, 'D').ell(23.5, 29.5, 7, 1.4, 'D');
     // Friggle Fraggle
     const shoes = part().ell(5.5, 29.5, 2, 1, 'K').ell(10.5, 29.5, 2, 1, 'K');

@@ -5,7 +5,7 @@ lily pad; it eats matching treats it can reach from below until its number runs 
 In the code a frog is a "box" and a lily pad is a "slot".
 Only the front box and the next two in each column are shown (`VISIBLE` in `js/ui.js`).
 
-The game is split into 27 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
+The game is split into 28 chapters of 30 levels, one chapter for each of the family's frogs. The main menu is the
 list of frogs, easiest first, under a bar for each difficulty (one to five stars, then a single skull for Jiggle Jaggle's chapter and the three trios', `stars: 6`, and two skulls for the two hardest of all, `stars: 7`); a chapter with every level
 finished moves to a Completed section at the bottom. Every chapter is open from the start. The frog talks in
 their own voice on the chapter screen, on the win and lose cards, and now and then during play, and gives a
@@ -24,6 +24,10 @@ back to the front and every five minutes, and offers to load it. How fast the fr
 `js/ui.js`.
 
 ## Twists
+
+At the very bottom of the menu is Debug, behind a password (`DEBUG_WORD` in `js/ui.js`). It can open every level,
+count every level as beaten, undo both, and show every chapter's send-off one after another (nothing is saved by
+looking).
 
 Later levels add twists. Each chapter lists its own in `js/chapters.js` (`extras`), in the order they come in:
 the first at level 4, the next at level 7, and so on. The first time one appears the game explains it.
