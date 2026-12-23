@@ -7,6 +7,8 @@ export const INK = {
 };
 
 export const MOTIFS = {
+  sword: ['...W...', '...W...', '...W...', '...W...', '.YYYYY.', '...N...', '...Y...'],
+  froggy: ['GG...GG', 'GKG.GKG', 'GGGGGGG', 'GKGGGKG', '.GKKKG.'],
   ball: ['.WWWW.', 'WWKKWW', 'WKKKKW', 'WWKKWW', 'WWWWWW', '.WWWW.'],
   medal: ['B...B', '.B.B.', '..B..', '.YYY.', 'YYWYY', 'YYYYY', '.YYY.'],
   key: ['.YYY....', 'Y...YYYY', 'Y...Y.Y.', '.YYY....'],

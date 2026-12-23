@@ -8,8 +8,8 @@
 export const PLAYER = 'Rosie';
 
 // Experience for the first win of a level, by the stars of its chapter (6 is
-// the skull). Winning the same level again gives nothing.
-export const XP_FOR = [0, 10, 20, 30, 40, 50, 80];
+// the skull, 7 two skulls). Winning the same level again gives nothing.
+export const XP_FOR = [0, 10, 20, 30, 40, 50, 80, 120];
 
 // Lowest first. `opens`: chapters with this many stars open at this rank.
 // The pictures are art/rank/<id>.webp.
@@ -23,9 +23,9 @@ export const RANKS = [
   { id: 'treefrog', name: 'Tree Frog', xp: 7500, opens: 5 },
   { id: 'bullfrog', name: 'Bullfrog', xp: 10000 },
   { id: 'guardian', name: 'Pond Guardian', xp: 12500, opens: 6 },
-  { id: 'frogprincess', name: 'Frog Princess', xp: 15500 },
+  { id: 'frogprincess', name: 'Frog Princess', xp: 15500, opens: 7 },
 ];
-export const BEYOND = 30000;
+export const BEYOND = 40000;
 
 // The rank (its place in RANKS) that this much experience has reached.
 export const rankAt = (xp) => RANKS.reduce((at, r, i) => (xp >= r.xp ? i : at), 0);

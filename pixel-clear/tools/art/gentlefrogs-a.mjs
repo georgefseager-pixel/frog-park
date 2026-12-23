@@ -110,7 +110,7 @@ export const pictures = [
     cane.rect(36, 7, 39, 8, 'Y').px('W', [36, 2], [37, 2], [36, 3]).px('O', [39, 4], [38, 5], [39, 5], [39, 8], [39, 7]);
     // a pair of white gloves over the edge of the table
     const G1 = ['..WWWWWWWW.....', '.WWWWWWWWWW....', '.SSSSSSSSSS....', 'WWWWWWWWWWWW...', 'WWWSWWSWWSWWWW.', 'WWWSWWSWWSWWWWW', 'WWWWWWWWWWWW.WW', 'WW.WWW.WWW.WW.W', 'WW.WWW.WWW.WW..', '.W.WWW.WWW.WW..', '....WW.WWW..W..', '........W......'];
-    const under = part().rows(27, 29, G1.slice(0, 7)).outline().edge('W', 'S', 'br', { against: 'K' });
+    const under = part().rows(26, 29, G1.slice(0, 7).map((r) => r.slice(0, 12))).outline().edge('W', 'S', 'br', { against: 'K' });
     const glove = part().rows(22, 31, G1).outline().edge('W', 'S', 'br', { against: 'K' });
     return s.draw(stand).draw(hat).draw(under).draw(glove).draw(cane);
   }],
@@ -165,7 +165,7 @@ export const pictures = [
     const knot = part().rrect(19, 18, 24, 24, 1, 'R').outline();
     knot.shade('R', 'U').px('M', [20, 19], [20, 20]);
     // a pair of gold cufflinks
-    const link = (x) => part().circ(x, 28.5, 2.2, 'Y').line(x + 2, 30, x + 4, 31, 'Y').outline().rect(x - 0.5, 28, x + 0.5, 29, 'C').px('W', [x - 0.5, 28]).px('B', [x + 0.5, 29]).px('O', [x + 1.5, 29], [x + 0.5, 30], [x + 3.5, 31]);
+    const link = (x) => part().circ(x, 28.5, 2.2, 'Y').line(x + 2, 30, x + 4, 31, 'Y').outline().rect(x - 0.5, 28, x + 0.5, 29, 'C').px('W', [x - 1.5, 27]).px('B', [x + 0.5, 29]).px('O', [x + 1.5, 29], [x + 0.5, 30], [x + 3.5, 31]);
     return s.draw(lid).draw(bow).draw(box).draw(tie).draw(knot).draw(link(14.5)).draw(link(26.5));
   }],
 
@@ -263,28 +263,26 @@ export const pictures = [
   ['bouquet of roses', () => {
     const s = scene(S, S, 'V').dots('B', 8, 8, { x0: 3, y0: 3 });
     s.twinkle(3, 30, 'Y').twinkle(40, 33, 'Y').px('Y', [6, 38], [38, 26], [2, 22], [41, 41]);
-    const paper = part().poly([[3, 18], [40, 18], [25, 39], [18, 39]], 'W').outline();
-    paper.shade('W', 'S', { against: 'K', depth: 2 }).line(23, 24, 22, 38, 'S').line(13, 24, 19, 37, 'S');
-    const stems = part().rect(19, 40, 24, 43, 'G').outline();
-    stems.rect(21, 40, 21, 43, 'D').rect(24, 40, 24, 43, 'D');
-    const leaves = part();
-    for (const [x, y, d] of [[3.5, 15, 50], [39.5, 15, -50], [8, 3.5, 30], [35, 3.5, -30], [3, 9, 80], [40, 9, -80]]) rell(leaves, x, y, 4, 2.2, d, 'G');
-    leaves.outline().shade('G', 'D', { against: 'K' });
-    const rose = (x, y) => {
-      const l = part().circ(x, y, 4.6, 'R').outline('U');
-      l.arc(x, y, 2.6, 2.6, 0, 230, 'U').arc(x + 0.5, y, 1, 1, 160, 420, 'U').arc(x, y, 3.6, 3.6, 195, 265, 'M');
-      return l;
-    };
-    const bunch = part();
-    for (const [x, y] of [[21.5, 5.5], [12, 8], [31, 8], [6.5, 15.5], [36.5, 15.5], [16.5, 13.5], [26.5, 13.5], [12, 21], [31, 21], [21.5, 20.5]]) bunch.draw(rose(x, y));
-    bunch.outline();
-    s.draw(leaves).draw(paper).draw(stems).draw(bunch);
-    // the ribbon
-    const bow = part().poly([[20, 35], [15, 42], [18, 42], [21, 37]], 'P').poly([[23, 35], [28, 42], [25, 42], [22, 37]], 'P').ell(16.5, 33.5, 3.6, 2.4, 'P').ell(26.5, 33.5, 3.6, 2.4, 'P').rect(20, 32, 23, 35, 'P').outline();
-    bow.shade('P', 'V', { against: 'K' }).px('M', [14, 32], [15, 32], [24, 32], [25, 32], [20, 32]).px('K', [16, 33], [17, 34], [27, 33], [26, 34]);
+    const wrap = part().poly([[2, 17], [40, 17], [24, 39], [18, 39]], 'W').outline();
+    wrap.edge('W', 'S', 'tl', { against: 'K' });
+    const stems = part().rect(18, 40, 23, 43, 'G').outline();
+    stems.rect(20, 40, 20, 43, 'D').rect(23, 40, 23, 43, 'D');
+    const leaves = part().ell(21, 14, 13, 9, 'D');
+    for (const [x, y, d] of [[3, 20, 60], [39, 20, -60], [8, 3, 30], [34, 3, -30], [2.5, 8, 80], [39.5, 8, -80], [21, 1.5, 0]]) rell(leaves, x, y, 4, 2.2, d, 'G');
+    leaves.outline().edge('G', 'D', 'br', { against: 'K' });
+    // one rose, seen from above: 11 wide
+    const R1 = ['...RRRRR...', '.RRMMMRRRR.', '.RMRRUUURR.', 'RRMRURRRURR', 'RMRURRMMRUR', 'RMRURMURRUR', 'RRRURUURRUR', 'RRURRRRRURR', '.RRUUUUURR.', '.RRRRRRRRR.', '...RRRRR...'];
+    const rose = (x, y) => part().rows(x - 5, y - 5, R1).outline().edge('R', 'U', 'br', { against: 'K' });
+    s.draw(wrap).draw(leaves).draw(stems);
+    for (const [x, y] of [[15, 6], [27, 6], [9, 14], [33, 14], [21, 13], [15, 21], [27, 21]]) s.draw(rose(x, y));
+    // the front of the paper, and the ribbon
+    const front = part().poly([[2, 18], [21, 30], [23, 39], [18, 39]], 'W').poly([[40, 18], [21, 30], [19, 39], [24, 39]], 'W').outline();
+    front.edge('W', 'S', 'br', { against: 'K', depth: 2 }).line(21, 31, 21, 38, 'S').px('Y', [8, 24], [12, 28], [15, 27], [34, 24], [30, 28], [27, 27], [10, 25], [32, 25]);
+    const bow = part().poly([[19, 35], [14, 42], [17, 42], [20, 37]], 'P').poly([[22, 35], [27, 42], [24, 42], [21, 37]], 'P').ell(15.5, 33.5, 3.6, 2.4, 'P').ell(25.5, 33.5, 3.6, 2.4, 'P').rect(19, 32, 22, 35, 'P').outline();
+    bow.shade('P', 'V', { against: 'K' }).px('M', [13, 32], [14, 32], [23, 32], [24, 32], [19, 32]).px('K', [15, 33], [16, 34], [26, 33], [25, 34]);
     const tag = part().rect(31, 36, 36, 41, 'W').outline();
     tag.px('R', [32, 38], [34, 38], [32, 39], [33, 39], [34, 39], [33, 40]).px('S', [36, 37], [36, 38], [36, 39], [36, 40], [36, 41]);
-    return s.line(27, 34, 31, 36, 'K').draw(bow).draw(tag).px('R', [5, 41], [6, 41], [5, 42], [10, 36]).px('M', [6, 42], [11, 36]);
+    return s.draw(front).line(26, 34, 31, 36, 'K').draw(bow).draw(tag).px('R', [5, 41], [6, 41], [5, 42], [10, 36]).px('M', [6, 42], [11, 36]);
   }],
 
   ['etiquette book', () => {
@@ -299,16 +297,15 @@ export const pictures = [
     book.rows(27, 22, ['.KKKKK.', '.KKKKK.', '.KRRRK.', 'KKKKKKK']).rows(27, 32, ['RR...RR', 'RRRKRRR', 'RR...RR']);
     book.rect(21, 36, 22, 43, 'R').px('U', [22, 37], [22, 38], [22, 39], [22, 40], [22, 41], [22, 42]).px('K', [20, 42], [20, 43], [23, 42], [23, 43]);
     // the feather duster
-    const F = [20, 8], tips = [[8, 1], [3, 3], [1, 7.5], [2, 12], [5, 15], [10, 16.5]];
-    const handle = part().line(20, 7, 41, 3, 'A').line(20, 8, 41, 4, 'O').outline();
+    const handle = part().line(19, 8, 41, 3, 'A').line(19, 9, 41, 4, 'O').outline();
     handle.px('Y', [21, 7], [21, 8], [22, 7], [22, 8], [40, 3], [40, 4]).px('R', [42, 2], [43, 1], [43, 3]);
-    const plume = part();
-    for (const [x, y] of tips) rell(plume, (F[0] + x) / 2, (F[1] + y) / 2, Math.hypot(x - F[0], y - F[1]) / 2 + 0.5, 2.5, (Math.atan2(y - F[1], x - F[0]) * 180) / Math.PI, 'P');
+    const plume = part().ell(9, 8.5, 6.5, 6, 'P').poly([[20, 7], [20, 10], [9, 14.5], [9, 2.5]], 'P');
+    for (const [x, y] of [[3, 5], [2, 9], [3.5, 12.5], [7, 14.5], [6.5, 2.5], [11, 2.5], [11.5, 14.5]]) plume.circ(x, y, 2.3, 'P');
     plume.outline();
-    for (const [x, y] of tips) plume.line(F[0] - 2, F[1], x + (F[0] - x) * 0.2, y + (F[1] - y) * 0.2, 'V');
-    plume.edge('P', 'M', 't', { against: 'K' }).px('P', [19, 6], [18, 6]);
+    for (const [x, y] of [[5, 6], [5, 11], [9, 4.5], [9, 8.5], [9, 12.5], [13, 6.5], [13, 10.5], [16, 8.5]]) plume.arc(x, y, 2, 2.2, 100, 260, 'V');
+    plume.px('M', [3, 4], [4, 3], [6, 2], [7, 1], [11, 1], [12, 2], [2, 8], [1, 9], [8, 6], [12, 4], [4, 9]);
     s.draw(book).draw(handle).draw(plume);
-    return s.twinkle(26, 12, 'W').px('W', [14, 2], [33, 9]).px('Y', [30, 13], [37, 8]);
+    return s.twinkle(26, 12, 'W').px('W', [16, 1], [33, 9]).px('Y', [30, 13], [37, 8]);
   }],
 
   ['umbrella stand', () => {
@@ -337,6 +334,150 @@ export const pictures = [
     pot.px('B', [19, 29], [25, 29], [19, 34], [25, 34], [13, 31], [30, 31]);
     s.draw(back).draw(green).draw(black).draw(blue).draw(pot);
     return s.ell(7, 41.5, 3, 1, 'C').px('C', [35, 40], [36, 40], [37, 41], [9, 38]).px('W', [6, 41]);
+  }],
+
+  ['gentlemans bicycle', () => {
+    const s = scene(S, S, 'C');
+    s.cloud(22, 8, 12, 'W').cloud(4, 6, 8, 'W').rows(15, 12, ['K.K', '.K.']).rows(27, 3, ['K.K', '.K.']);
+    s.band(36, 38, 'G').band(36, 36, 'D').band(39, 43, 'A').px('D', [3, 37], [4, 37], [15, 38], [24, 37], [25, 37], [40, 38], [35, 37]);
+    s.rect(4, 41, 17, 41, 'O').rect(26, 41, 39, 41, 'O').px('O', [2, 43], [41, 43], [21, 42], [22, 42]);
+    const wheel = (cx, cy) => {
+      const l = part().circ(cx, cy, 8.7, 'K').circ(cx, cy, 7.5, 'S');
+      l.where((x, y) => Math.hypot(x - cx, y - cy) <= 6.6, '.');
+      for (let k = 0; k < 8; k++) l.line(cx, cy, cx + Math.cos(k * 0.785 + 0.2) * 7, cy + Math.sin(k * 0.785 + 0.2) * 7, 'S');
+      return l.circ(cx, cy, 1.2, 'K');
+    };
+    const tube = (l, x0, y0, x1, y1) => (Math.abs(x1 - x0) > Math.abs(y1 - y0) ? l.line(x0, y0, x1, y1, 'R').line(x0, y0 + 1, x1, y1 + 1, 'U') : l.line(x0, y0, x1, y1, 'R').line(x0 + 1, y0, x1 + 1, y1, 'U'));
+    const guards = part().arc(10.5, 31.5, 10, 10, 195, 335, 'U').arc(32.5, 31.5, 10, 10, 215, 305, 'U');
+    const frame = part().line(5, 20, 17, 20, 'K').line(6, 21, 10, 31, 'K');
+    tube(frame, 17, 19, 10, 31);
+    tube(frame, 20, 32, 10, 31);
+    tube(frame, 17, 19, 20, 32);
+    tube(frame, 30, 20, 20, 32);
+    tube(frame, 17, 19, 29, 18);
+    tube(frame, 29, 15, 30, 21);
+    tube(frame, 30, 21, 32, 31);
+    frame.line(17, 18, 17, 17, 'K').line(29, 15, 29, 13, 'K').line(25, 12, 31, 11, 'K').line(31, 11, 33, 13, 'K').px('Y', [28, 10], [28, 11]);
+    frame.circ(20, 32.5, 2.3, 'Y').px('K', [20, 32], [20, 33]).line(21, 34, 23, 36, 'K').rect(22, 37, 25, 37, 'K').px('O', [21, 34], [22, 33]);
+    const saddle = part().poly([[13, 15], [19, 15], [20, 16], [13, 16]], 'N').rect(23, 11, 24, 12, 'N').outline();
+    saddle.px('A', [14, 15], [15, 15]);
+    // a satchel on the carrier
+    const bag = part().rrect(5, 14, 12, 19, 1, 'N').outline();
+    bag.rect(5, 14, 12, 15, 'A').rect(8, 16, 9, 17, 'Y').px('O', [9, 17]).px('K', [7, 12], [8, 12], [9, 12], [10, 12], [6, 13], [11, 13]).edge('N', 'U', 'br', { against: 'K' });
+    // the basket, with flowers and a loaf
+    const loaf = part();
+    capsule(loaf, 38.5, 10, 41, 3, 1.4, 'O');
+    loaf.outline().px('A', [39, 8], [40, 6], [41, 4]).px('N', [40, 9], [41, 7]);
+    const posy = part().circ(34.5, 6.5, 1.7, 'M').circ(37, 4, 1.7, 'R').circ(36.5, 8, 1.5, 'Y').outline();
+    posy.px('Y', [34, 6]).px('U', [37, 4]).px('O', [36, 8]).px('G', [33, 9], [34, 9], [35, 10], [38, 7]);
+    const basket = part().poly([[32, 10], [42, 10], [40, 19], [34, 19]], 'A').outline();
+    basket.rect(32, 10, 42, 10, 'N');
+    for (let y = 12; y <= 18; y += 2) for (let x = 33; x <= 41; x++) if (basket.get(x, y) === 'A' && (x + y / 2) % 2 === 0) basket.px('N', [x, y]);
+    basket.edge('A', 'O', 'r', { against: 'K' });
+    return s.draw(wheel(10.5, 31.5)).draw(wheel(32.5, 31.5)).draw(guards).draw(frame).draw(saddle).draw(bag).draw(loaf).draw(posy).draw(basket);
+  }],
+
+  ['dressing table', () => {
+    const s = scene(S, S, 'P');
+    upright(s, 'V', 7, 1, { x0: 3, y1: 22 });
+    s.band(23, 23, 'K').band(24, 29, 'A').band(30, 30, 'K').band(31, 43, 'N').band(29, 29, 'O');
+    for (const x of [2, 23]) s.rect(x, 33, x + 18, 33, 'K').rect(x, 33, x, 43, 'K').rect(x + 18, 33, x + 18, 43, 'K').rect(x + 1, 34, x + 17, 34, 'A').rect(x + 8, 38, x + 10, 39, 'Y').px('O', [x + 10, 39], [x + 9, 40]).px('K', [x + 8, 40], [x + 10, 40]);
+    // the looking glass
+    const glass = part().rect(13, 7, 30, 23, 'Y').ell(21.5, 7, 9, 6, 'Y').outline();
+    glass.edge('Y', 'O', 'br', { against: 'K' }).where((x, y) => (x >= 15 && x <= 28 && y >= 7 && y <= 21) || ((x - 21.5) / 7) ** 2 + ((y - 7) / 4.2) ** 2 <= 1, 'C');
+    glass.edge('C', 'K', 'tlbr', { against: 'YO' }).edge('C', 'B', 'br', { against: 'K' });
+    glass.line(17, 12, 22, 5, 'W').line(18, 12, 23, 5, 'W').line(21, 13, 25, 7, 'W').px('W', [21.5, 1], [21, 1]);
+    // cologne, with a puffer
+    const scent = part().rrect(4, 16, 10, 26, 1, 'B').rect(6, 13, 8, 15, 'Y').rect(5, 11, 9, 12, 'Y').circ(1.5, 13.5, 1.8, 'R').outline();
+    scent.rect(9, 17, 10, 26, 'V').rect(5, 26, 10, 26, 'V').rect(5, 17, 5, 23, 'C').px('W', [5, 17], [5, 18], [6, 17]).rect(6, 20, 8, 23, 'W').px('Y', [7, 21], [7, 22], [6, 21], [8, 22]).px('U', [2, 14], [2, 15], [1, 15], [3, 14], [0, 15]).px('O', [9, 12], [8, 15]);
+    // a shaving brush on its stand
+    const brush = part().poly([[35, 19], [38, 19], [41, 12], [32, 12]], 'W').ell(36.5, 12, 4.5, 2, 'W').rect(35, 20, 38, 22, 'U').rrect(34, 23, 39, 26, 1, 'U').outline();
+    brush.rect(35, 20, 38, 20, 'Y').edge('W', 'S', 'br', { against: 'K' }).px('S', [34, 12], [35, 14], [36, 11], [36, 16], [38, 12], [37, 15], [39, 14]).px('R', [34, 24], [35, 23], [35, 21]).px('O', [38, 20]);
+    // the comb
+    const comb = part().rect(12, 26, 31, 27, 'W');
+    for (let x = 12; x <= 31; x += x < 22 ? 2 : 3) comb.rect(x, 28, x, 29, 'W');
+    comb.rect(31, 28, 31, 29, 'W').outline().rect(13, 27, 31, 27, 'S');
+    return s.draw(glass).draw(scent).draw(brush).draw(comb);
+  }],
+
+  ['coat stand', () => {
+    const s = scene(S, S, 'A');
+    upright(s, 'W', 6, 1, { x0: 2, y1: 35 });
+    s.rect(0, 36, 25, 38, 'W').rect(0, 36, 25, 36, 'S');
+    // the front door
+    s.rect(26, 0, 28, 38, 'W').rect(28, 0, 28, 38, 'S').rect(29, 0, 43, 38, 'G');
+    for (const [y0, y1] of [[2, 16], [24, 35]]) s.rect(32, y0, 41, y0, 'D').rect(32, y1, 41, y1, 'D').rect(32, y0, 32, y1, 'D').rect(41, y0, 41, y1, 'D').rect(40, y0 + 1, 40, y1 - 1, 'D').rect(33, y1 - 1, 40, y1 - 1, 'D');
+    s.rect(35, 19, 41, 21, 'Y').rect(36, 20, 40, 20, 'K').circ(31.5, 20, 1.5, 'Y').px('W', [31, 19]).px('O', [32, 21], [41, 21], [40, 21], [39, 21], [41, 20]).px('K', [31, 24], [31, 25]);
+    s.band(39, 43, 'N').band(39, 39, 'K').rect(28, 41, 43, 43, 'U').rect(28, 41, 43, 41, 'R');
+    // the stand
+    const stand = part().rect(13, 3, 14, 38, 'N').circ(13.5, 2, 1.7, 'N');
+    capsule(stand, 13, 37.5, 6.5, 41, 0.9, 'N');
+    capsule(stand, 14, 37.5, 20.5, 41, 0.9, 'N');
+    stand.curve([13, 9], [8, 9], [7, 5], 'N').curve([14, 9], [19, 9], [20, 5], 'N').curve([13, 10], [8, 10], [6, 5], 'N').curve([14, 10], [19, 10], [21, 5], 'N');
+    stand.curve([14, 17], [18, 17], [19, 13], 'N').curve([14, 18], [18, 18], [20, 13], 'N').outline();
+    stand.rect(13, 3, 13, 38, 'A').px('A', [13, 1], [12, 2]);
+    // the coat, hung by its collar
+    const coat = part().poly([[6, 7], [9, 7], [12, 14], [12, 33], [1, 33], [2, 14]], 'P').outline();
+    coat.edge('P', 'V', 'br', { against: 'K' }).rect(11, 16, 11, 32, 'V');
+    coat.poly([[6, 7], [9, 7], [10, 10], [5, 10]], 'V').line(7, 11, 5, 14, 'K').line(5, 14, 7, 17, 'K').line(8, 11, 10, 14, 'K').line(10, 14, 7, 17, 'K').rect(7, 18, 7, 33, 'K');
+    coat.line(4, 16, 3, 28, 'K').rect(2, 29, 3, 29, 'K').rect(2, 26, 2, 28, 'V').rect(9, 26, 11, 26, 'K');
+    coat.px('Y', [9, 20], [9, 24], [9, 29], [2, 27]).px('M', [3, 15], [3, 16], [4, 14], [5, 20], [5, 21], [5, 22], [5, 12]);
+    // a hat and a scarf on the other hooks
+    const hat = part().rect(17, 0, 22, 4, 'K').rect(15, 5, 24, 5, 'K').outline();
+    hat.rect(17, 4, 22, 4, 'R').px('S', [18, 0], [18, 1], [18, 2], [19, 0]).px('U', [22, 4], [21, 4]);
+    const scarf = part().rect(18, 13, 20, 31, 'R').outline();
+    for (let y = 15; y <= 30; y += 4) scarf.rect(18, y, 20, y + 1, 'W');
+    scarf.rect(20, 13, 20, 31, 'U').where((x, y) => scarf.get(x, y) === 'U' && (y - 15) % 4 < 2 && y >= 15, 'S').px('K', [19, 32]).px('R', [18, 32], [20, 32]);
+    return s.draw(stand).draw(coat).draw(hat).draw(scarf);
+  }],
+
+  ['invitation', () => {
+    const s = scene(S, S, 'D');
+    for (let i = 1; i < S - 1; i += 2) s.px('Y', [i, 1], [i, 42], [1, i], [42, i]);
+    const flap = part().poly([[4, 19], [39, 19], [21.5, 4]], 'U').outline();
+    flap.px('R', [10, 16], [14, 13], [18, 10], [25, 10], [29, 13], [33, 16], [8, 18], [35, 18]);
+    // the card
+    const card = part().rect(9, 3, 34, 24, 'W').outline();
+    card.rect(10, 4, 33, 4, 'Y').rect(10, 4, 10, 20, 'Y').rect(33, 4, 33, 20, 'Y').rows(19, 6, ['Y.Y.Y', 'YYYYY', '.YYY.']).px('O', [33, 5], [33, 7], [33, 9], [33, 11], [33, 13], [33, 15], [33, 17]);
+    for (const [y, x0, x1] of [[11, 13, 30], [13, 15, 28], [15, 13, 30], [17, 17, 26]]) for (let x = x0; x <= x1; x++) if ((x * 7 + y) % 5 !== 0) card.px('V', [x, y + (x % 3 === 0 ? -1 : 0)]);
+    // the envelope
+    const env = part().rect(4, 20, 39, 39, 'W').outline();
+    env.shade('W', 'S', { against: 'K' }).line(4, 20, 21, 31, 'S').line(39, 20, 22, 31, 'S').line(4, 39, 15, 29, 'S').line(39, 39, 28, 29, 'S');
+    const seal = part().circ(21.5, 30.5, 3.3, 'R').outline();
+    seal.shade('R', 'U', { against: 'K' }).arc(21.5, 30.5, 1.9, 1.9, 0, 360, 'U').px('M', [20, 28], [21, 28], [19, 29]).px('R', [21, 30], [22, 30], [21, 31], [22, 31]);
+    // a red rose, tied with a ribbon
+    const R1 = ['...RRRRR...', '.RRMMMRRRR.', '.RMRRUUURR.', 'RRMRURRRURR', 'RMRURRMMRUR', 'RMRURMURRUR', 'RRRURUURRUR', 'RRURRRRRURR', '.RRUUUUURR.', '.RRRRRRRRR.', '...RRRRR...'];
+    const stem = part().line(10, 39, 38, 41, 'G').line(10, 40, 38, 42, 'G');
+    rell(stem, 20, 37.5, 3.2, 1.6, -20, 'G');
+    rell(stem, 34, 39, 3, 1.5, -20, 'G');
+    stem.outline().px('D', [19, 38], [20, 37], [21, 37], [33, 39], [34, 39], [35, 38]);
+    const tie = part().ell(25, 38.5, 2, 1.5, 'P').ell(29, 38.5, 2, 1.5, 'P').rect(26, 39, 28, 42, 'P').outline();
+    tie.px('V', [27, 41], [28, 41], [28, 40], [25, 39], [30, 39]).px('M', [24, 38], [28, 38]);
+    const rose = part().rows(1, 32, R1).outline().edge('R', 'U', 'br', { against: 'K' });
+    return s.draw(flap).draw(card).draw(env).draw(seal).draw(stem).draw(tie).draw(rose);
+  }],
+
+  ['pocket square', () => {
+    const s = scene(S, S, 'B');
+    upright(s, 'V', 6, 1, { x0: 3 });
+    s.arc(53, 22, 12, 44, 150, 210, 'K');
+    // the square, folded to three points
+    const point = (pts, mid) => { const l = part().poly(pts, 'W'); return l.where((x, y) => l.get(x, y) === 'W' && x > mid, 'S').outline(); };
+    const p1 = point([[23, 29], [26, 16], [31, 28]], 26), p3 = point([[33, 27], [38, 14], [41, 26]], 38), p2 = point([[27, 29], [32, 10], [37, 27]], 32);
+    for (const [l, x, y] of [[p1, 26, 16], [p3, 38, 14], [p2, 32, 10]]) l.edge('W', 'R', 'l', { against: 'K' }).px('R', [x, y]).px('Y', [x - 1, y + 6], [x, y + 9], [x - 2, y + 10]);
+    const welt = part().poly([[21, 28], [42, 26], [42, 28], [21, 30]], 'V').outline();
+    welt.px('B', [22, 28], [23, 28], [24, 28], [25, 28], [26, 28], [27, 28]);
+    // shirt and tie
+    const shirt = part().poly([[0, 0], [9, 0], [2, 43], [0, 43]], 'W');
+    shirt.poly([[0, 3], [2, 5], [3, 16], [1, 43], [0, 43]], 'R').outline();
+    shirt.where((x, y) => shirt.get(x, y) === 'R' && (x + y) % 6 < 2, 'U').line(2, 4, 5, 8, 'S').line(5, 8, 7, 2, 'S').px('S', [4, 14], [4, 18], [3, 22], [3, 26], [2, 30]);
+    // the lapel, with a rose in the buttonhole
+    const lapel = part().poly([[8, 0], [20, 0], [24, 7], [19, 9], [23, 13], [8, 43], [2, 43]], 'B').outline();
+    lapel.edge('B', 'C', 'l', { against: 'K' }).edge('B', 'V', 'r', { against: 'K' }).line(18, 9, 11, 3, 'V');
+    const bloom = part().rows(9, 16, ['..RRR..', '.RMRRR.', 'RMRUURR', 'RMURMUR', 'RRUURUR', '.RRRRR.', '..RRR..']).rows(15, 22, ['.GG.', 'GGGG', '.GGG']).outline();
+    bloom.px('D', [17, 24], [18, 24], [17, 23], [16, 23], [18, 23]).px('M', [11, 16], [12, 16]);
+    s.line(25, 14, 10, 44, 'V').line(26, 14, 11, 44, 'V');
+    return s.draw(p1).draw(p3).draw(p2).draw(welt).draw(shirt).draw(lapel).draw(bloom).rect(12, 38, 14, 40, 'K').px('Y', [12, 38], [13, 38], [12, 39], [14, 38]).px('O', [13, 39], [14, 39], [13, 40], [12, 40], [14, 40]);
   }],
 
 ];

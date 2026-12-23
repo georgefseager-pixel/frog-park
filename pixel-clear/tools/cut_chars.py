@@ -28,6 +28,8 @@ SHEETS = {
     'made-badboys-carollers': (3, 2, ['badboys-neutral', 'badboys-happy', None, 'carollers-neutral', 'carollers-happy', 'carollers-sad']),
     # the Bad Boys' sad sticker, made again: the first gave Zombiggle a third eye
     'made-badboys-sad': (1, 1, ['badboys-sad']),
+    # The royal three (from the owner's designs of Friggle, Biggle and Tiggle for another game) and the heap of frogs:
+    'made-royals-heap': (3, 2, ['friggliarchy-neutral', 'friggliarchy-happy', 'friggliarchy-sad', 'frogpocalypse-neutral', 'frogpocalypse-happy', 'frogpocalypse-sad']),
     # Gecko, from the owner's photo of the plush, with the tie-dye stickers as the model for the style.
     'made-gecko': (3, 1, ['gecko-neutral', 'gecko-happy', None]),
     # his curled-up sticker, made again so that his eyes sit in the bumps on top of his head

@@ -9,14 +9,15 @@
 //   moods   which pictures exist (neutral, happy, sad). A missing mood shows neutral.
 //   stars   how hard the chapter is, 1 to 5, shown under it on the menu. The
 //           chapters are listed from the gentlest to the hardest. 6 is harder
-//           than five stars, and is shown as a single skull.
+//           than five stars, and is shown as a single skull. 7 is harder again:
+//           two skulls.
 //   extras  the twists this chapter's levels have, in the order they come in
 //           (the first at level 4, the next at level 7, and so on):
 //           links, mystery, timer, lock, nap, closed, wall, rainbow.
 //           The level pictures are in tools/art/<id>.mjs. After changing
 //           either, run: node pixel-clear/tools/generate.mjs
 //   skin    how this chapter dresses a twist: timer (bubble, ice, web, cage, jelly, blanket),
-//           wall (ice, cloud, fog, shield, jelly, blanket), mystery (leaf, present, disguise, cloche, tophat)
+//           wall (ice, cloud, fog, shield, jelly, blanket), mystery (leaf, present, disguise, cloche, tophat, helmet)
 //   rung    only for chapters added after the first seventeen: where the chapter
 //           stands on the generator's ladder of difficulty (Friggle is 0, Fraggle
 //           16; 2.5 is between Tiggle and Froggle). The first seventeen take their
@@ -341,5 +342,31 @@ export const CHAPTERS = [
     tight: ['No room at the inn! · I love Christmas?! · Crammed like a cookie jar!', 'Fuller than a stocking! · I LOVE CHRISTMAS?! · Uh oh, squeeze up!', 'Careful, or no figgy pudding! · I... love... Christmas?! · The tray is nearly full!'],
     cheer: ['Ho ho ho! · Christmas! · Yummy!', 'Fa la la! · I love Christmas! · Sweet!', 'Jingle jingle! · I LOVE Christmas! · Ding! Done!'],
     done: ['Every carol sung, at every door in the pond! Merry Christmas! · I LOVE CHRISTMAS! I LOVE CHRISTMAS! · And we love you. Best choir a gingerbread frog ever had!'],
+  },
+  {
+    id: 'friggliarchy', name: 'The Friggliarchy', theme: 'For the kingdom!', tint: '#b8324a', big: true, rung: 21,
+    stars: 7, extras: ['mystery', 'wall', 'lock', 'timer', 'links', 'nap', 'closed', 'rainbow'], skin: { mystery: 'helmet', timer: 'cage', wall: 'shield' },
+    look: { bg: 'linear-gradient(170deg, #c9415a, #5e1a2e)', accent: '#f3d34a', accentInk: '#5a4a10', motifs: ['crown', 'sword'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Welcome to court, brave ally! · HEHEHE! · Sir Tiggle on guard!', 'The kingdom has need of you. · HEHEHE! · Tiggle protect pond!', 'Rise, champion of the frogs. · HEHEHE! · Sword ready!'],
+    win: ['Victory for the Friggliarchy! · HEHEHE! · Kingdom safe!', 'Splendidly fought. The crown thanks you. · HEHEHE! HEHEHE! · We win! We win!', 'The pond stands! · HEHEHE! · Just like big brother king!', 'A knighthood for this one, I think. · HEHEHE! · Tiggle is knight too!', 'For the frogs! · HEHEHE! · For frogs!'],
+    lose: ['We must fall back. · hehehe... · Tiggle guard retreat.', 'The line has broken! Regroup! · HEHEHE? · Sword too heavy...', 'A king does not despair. Again! · hehe. · Again! For kingdom!', 'The rabbits have the field, for now. · HEHEHE! · Tiggle not scared. Much.'],
+    start: ['For the kingdom! · HEHEHE! · Charge!', 'Hold the line, brave frogs. · HEHEHE! · Shield up!', 'To arms! Politely. · HEHEHE! · Tiggle go first!'],
+    tight: ['The pads are nearly overrun! · HEHEHE?! · Too many! Too many!', 'Steady the ranks! · hehehe... · Big brother king? Help?', 'Guard the lily pads! · HEHEHE! · Uh oh. Uh oh.'],
+    cheer: ['Well struck! · HEHEHE! · Take that!', 'For the frogs! · HEHEHE! · Yum! For kingdom!', 'Huzzah! · HEHEHE! · Hooray!'],
+    done: ['The kingdom is saved, every last lily pad of it. Kneel, and rise a Knight of the Pond. · HEHEHE! HEHEHE! · Tiggle and you. Best knights ever!'],
+  },
+  {
+    id: 'frogpocalypse', name: 'Frogpocalypse', theme: 'Here come the frogs', tint: '#2f9e8f', big: true, rung: 21,
+    stars: 7, extras: ['links', 'mystery', 'timer', 'nap', 'wall', 'lock', 'closed', 'rainbow'], skin: { timer: 'bubble', wall: 'cloud' },
+    look: { bg: 'linear-gradient(170deg, #3fb3a2, #14506b)', accent: '#ff8fc0', accentInk: '#5a1f3d', motifs: ['froggy', 'gem'] },
+    moods: ['neutral', 'happy', 'sad'],
+    hello: ['Hi! Hi! Hi! Hi! HI!', 'New friend! EVERYBODY, A NEW FRIEND!', 'We came as fast as we could! All of us!', 'Hello! We brought gems! So many gems!'],
+    win: ['Best day ever! Group hug!', 'We did it! All nine hundred of us!', 'Yay! Now let us go and say hi to the rabbits!', 'So many treats! So many friends!', 'Hooray! Everybody gets a gem!'],
+    lose: ['Aw. Too many of us again.', 'Oops. We all tried to sit on the same pad.', 'It is okay! We love hanging out anyway!', 'One more go? More of us are on the way!'],
+    start: ['Here we come!', 'Run to the new friends!', 'Everybody follow everybody!', 'Is that a rabbit? HI, RABBIT!'],
+    tight: ['Squish up! Squish up!', 'There are a LOT of us. Sorry!', 'Room for one more? And one more? And one more?'],
+    cheer: ['Yum!', 'Friends!', 'Shiny!', 'Hi!'],
+    done: ['Every level! We ALL saw it! All of us! We are never leaving. We brought you every gem we have. Best. Friend. EVER.'],
   },
 ];
