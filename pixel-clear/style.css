@@ -404,6 +404,15 @@ header #btnMusic { flex: 0 0 44px; }
 .grade small { font-size: 13px; font-weight: 600; opacity: .95; }
 .grade.g1 { --bar: #5cbf6a; } .grade.g2 { --bar: #37b3a8; } .grade.g3 { --bar: #5a9be0; } .grade.g4 { --bar: #9a78dc; } .grade.g5 { --bar: #e0609a; }
 .grade.fin { --bar: #b89a52; margin-top: 14px; }
+/* a DLC's bar: shaped like the others, with a poison dart frog's spots and the same yellow tag its finished chapters wear */
+.grade.dlc { margin-top: 14px;
+  background: radial-gradient(ellipse 13px 8px at calc(100% - 20px) 26%, #2b1a5e 94%, transparent), radial-gradient(ellipse 8px 6px at calc(100% - 46px) 66%, #2b1a5e 94%, transparent), radial-gradient(ellipse 6px 4px at calc(100% - 4px) 78%, #2b1a5e 94%, transparent),
+    radial-gradient(ellipse 10px 7px at calc(100% - 74px) 22%, #2b1a5e 94%, transparent), radial-gradient(ellipse 5px 4px at calc(100% - 98px) 62%, #2b1a5e 94%, transparent), radial-gradient(ellipse 4px 3px at calc(100% - 60px) 8%, #2b1a5e 94%, transparent),
+    radial-gradient(ellipse 6px 4px at calc(100% - 122px) 24%, #2b1a5e 94%, transparent), radial-gradient(ellipse 3px 3px at calc(100% - 144px) 58%, #2b1a5e 94%, transparent), radial-gradient(ellipse 4px 3px at calc(100% - 26px) 84%, #2b1a5e 94%, transparent),
+    linear-gradient(100deg, #7a5bd0, #e0609a 55%, #f0a03a); }
+.grade.dlc b { position: relative; top: -1px; padding: 2px 7px 3px; margin-right: 7px; border-radius: 7px; font-size: 12px; letter-spacing: .08em; color: #1a1038; background: linear-gradient(180deg, #fff27a, #ffb32e); text-shadow: none; }
+.grade.dlc u { position: absolute; opacity: 0; } /* (the dash is there for anything that reads the bar aloud) */
+#splash.passing .card, #splash.passing #splashHeart { visibility: hidden; } /* on the way straight back to the menu (Debug) */
 .frogCard.fin i { background: #46b85e; }
 
 /* the send-off for a finished chapter */
@@ -562,6 +571,10 @@ svg.lock .hole { fill: rgba(0, 0, 0, .35); }
 
 /* a chapter not yet visited wears a NEW stamp, at an angle on its top left corner */
 .frogCard { position: relative; }
+/* a finished DLC chapter wears the tag from its DLC's bar, on the other corner */
+.dlcStamp { position: absolute; top: 5px; right: 3px; z-index: 3; padding: 3px 6px 4px; border: 2px solid #1a1038; border-radius: 8px; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1;
+  color: #1a1038; background: linear-gradient(180deg, #fff27a, #ffb32e); transform: rotate(9deg); box-shadow: 0 0 0 2px #fff, 0 3px 5px rgba(40, 20, 80, .4); }
+@media (max-width: 359px) { .dlcStamp { padding: 2px 5px 3px; font-size: 10px; } .frogCard.locked i { padding: 2px 7px; font-size: 11px; white-space: nowrap; } }
 .newStamp { position: absolute; top: 7px; left: 3px; z-index: 1; padding: 3px 9px 4px; border-radius: 9px; font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: .08em; line-height: 1;
   color: #fff; background: #f0365c; border: 2px solid #fff; box-shadow: 0 2px 0 rgba(74, 59, 99, .35); transform: rotate(-14deg); pointer-events: none; }
 
