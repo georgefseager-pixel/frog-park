@@ -227,7 +227,7 @@ A hostage never dies without a warning you could have acted on.
 
 **Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. Freeze breath sets up an energy blast. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
 
-**Choosing.** You're offered three, from different families (move, sense, control, force, endure), including at least one that suits a power you already have. You hold three active powers and any number of passive ones. Duplicates become upgrades. Reputation tilts the offers slightly and never locks anything out.
+**Choosing.** You're offered three, from different families (move, sense, control, force, endure), including at least one that suits a power you already have. You hold three active powers and any number of passive ones. Powers start small and fork as they grow (see Phase 3½). Reputation tilts the offers slightly and never locks anything out.
 
 ## 9. Generated buildings
 
@@ -405,6 +405,21 @@ This document.
 - Left for later: duplicates becoming upgrades (Phase 5, with the full run), flicking doors shut on people, throwing furniture
 
 **Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.
+
+### Phase 3½: A Short Night *(playable, awaiting feedback)*
+**Question: is growing a power over a night exciting, in buildings you already know?** If not, generating more buildings won't fix it.
+
+- Six calls: each hand-made building once, then all three again with two more men in each
+- You start with one power, in a small form. After each finished call, choose one of three: grow what you have, or fill an open slot. The second slot opens after two calls, the third after four
+- Powers fork, and taking one road closes the other. Most forks have a brutal side and a merciful one
+- Three combinations of two grown powers: Man of steel, Hailstorm, Nightfall
+- The city adapts to what you do most, once per call and three times a night at most: boarded windows, torches, helmets, no surrender. You read about it in the paper first
+- The pistol is a reward, along with a silencer, quick hands and quiet landings
+- Leaving early costs you the reward, not the night. Dying ends it, with an obituary
+- Practice keeps any building with any powers, grown any way you like
+- *Not yet:* wounds that carry over, villains, unlocks between nights, reputation changing how people behave
+
+**Done when** two nights with the same first power end with noticeably different heroes.
 
 ### Phase 4: The City Builds Itself
 **Question: are generated buildings nearly as good as the hand-made ones?**

@@ -1,10 +1,12 @@
 import type { Cmd } from './sim';
 import { POWERS, type PowerId } from './powers';
+import type { City } from './run';
+import { FULL, isUp } from './ups';
 import { DEFAULTS, T, type Tuning } from './tuning';
 /** A whole attempt: every input, squeezed by run-length, plus any tuning that differed from the defaults. */
 export class Recorder {
   private runs: [number, number, number][] = []; private marks: [number, ...unknown[]][] = []; n = 0;
-  constructor(private lv = 'mercer', private kit: PowerId[] = []) {}
+  constructor(private lv = 'mercer', private kit: PowerId[] = [], private ups: string[] = FULL, private city: City[] = [], private again = false) {}
   push(c: Cmd) {
     const a = Math.round(c.mx * 20), b = Math.round(c.my * 20), l = this.runs[this.runs.length - 1];
     if (l && l[1] === a && l[2] === b) l[0]++; else this.runs.push([1, a, b]);
@@ -13,14 +15,14 @@ export class Recorder {
   }
   save(): string {
     const tune: Partial<Tuning> = {}; for (const k of Object.keys(DEFAULTS) as (keyof Tuning)[]) if (T[k] !== DEFAULTS[k]) tune[k] = T[k];
-    return JSON.stringify({ v: 3, lv: this.lv, kit: this.kit, n: this.n, tune, runs: this.runs, marks: this.marks });
+    return JSON.stringify({ v: 4, lv: this.lv, kit: this.kit, ups: this.ups, city: this.city, again: this.again, n: this.n, tune, runs: this.runs, marks: this.marks });
   }
 }
 /** Inputs are rounded before use, so what is recorded is exactly what was played. */
 export const quantise = (c: Cmd): Cmd => ({ ...c, mx: Math.round(c.mx * 20) / 20, my: Math.round(c.my * 20) / 20 });
-export function load(s: string): { lv: string; kit: PowerId[]; cmds: Cmd[]; tune: Partial<Tuning> } {
-  const d = JSON.parse(s) as { lv?: string; kit?: PowerId[]; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
+export function load(s: string): { lv: string; kit: PowerId[]; ups: string[]; city: City[]; again: boolean; cmds: Cmd[]; tune: Partial<Tuning> } {
+  const d = JSON.parse(s) as { lv?: string; kit?: PowerId[]; ups?: string[]; city?: City[]; again?: boolean; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
   const cmds: Cmd[] = []; for (const [n, a, b] of d.runs) for (let i = 0; i < n; i++) cmds.push({ mx: a / 20, my: b / 20 });
   for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; if (k === 'g') cmds[i].draw = true; if (k === 's') cmds[i].shoot = r as [number, number]; if (k === 'p') cmds[i].pick = r[0] as PowerId; if (k === 'c') cmds[i].cast = r as [number, number]; }
-  return { lv: d.lv ?? 'mercer', kit: (d.kit ?? []).filter((k) => k in POWERS), cmds, tune: d.tune };
+  return { lv: d.lv ?? 'mercer', kit: (d.kit ?? []).filter((k) => k in POWERS), ups: (d.ups ?? FULL).filter(isUp), city: d.city ?? [], again: !!d.again, cmds, tune: d.tune };
 }

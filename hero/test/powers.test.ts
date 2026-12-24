@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, F, H } from '../src/sim/level';
 import { canLeap, canCast, route, coneMen, laserLine, cloneWorld, down, forecast, grabAt, leapVel, lightAt, newWorld, shadowSpot, step, targets, throwForecast, type Cmd, type World } from '../src/sim/sim';
-import { ALL_POWERS, offer, POWERS, type PowerId } from '../src/sim/powers';
+import { ALL_POWERS, type PowerId } from '../src/sim/powers';
+import { fallsOf, FULL, lethalOf } from '../src/sim/ups';
 import { load, Recorder } from '../src/sim/replay';
 const N: Cmd = { mx: 0, my: 0 };
 const run = (w: World, s: number, c: Cmd = N) => { const said: string[] = []; for (let i = 0; i < s * 60; i++) { step(w, c); for (const e of w.ev) said.push(e.k === 'say' ? e.text : e.k === 'fx' ? e.name : e.k); } return said; };
@@ -86,10 +87,11 @@ describe('powers', () => {
   it('replays keep the kit and every power used', () => { const r = new Recorder('bank', ['tele', 'fly']), cmds: Cmd[] = [{ ...N, pick: 'tele' }, { ...N, cast: [3.25, -1] }]; cmds.forEach((c) => r.push(c)); const d = load(r.save()); expect(d.kit).toEqual(['tele', 'fly']); expect(d.cmds).toEqual(cmds); });
 });
 describe('lethal marks', () => {
-  it('are on every power whose normal use kills, and only those', () => { expect(ALL_POWERS.filter((k) => POWERS[k].lethal).sort()).toEqual(['field', 'ice', 'laser']); });
+  it('follow how you have grown it', () => {
+    const l = (u: string[]) => ALL_POWERS.filter((k) => lethalOf(k, u)).sort(); expect(l([])).toEqual(['ice', 'laser']); expect(l(FULL)).toEqual(['field', 'ice', 'laser']); expect(l(['laser.melt', 'ice.hold'])).toEqual([]);
+    expect(ALL_POWERS.filter((k) => fallsOf(k, [])).sort()).toEqual(['blast', 'force']); expect(ALL_POWERS.filter((k) => fallsOf(k, FULL)).sort()).toEqual(['blast', 'fly', 'force', 'speed', 'tele']);
+  });
+  it('replays keep how it was grown and how the city was, and old ones still play', () => { const r = new Recorder('bank', ['fly'], ['fly.owl'], ['torch'], true); r.push(N); const d = load(r.save()); expect([d.ups, d.city, d.again]).toEqual([['fly.owl'], ['torch'], true]); const o = JSON.parse(r.save()); delete o.ups; delete o.city; delete o.again; const q = load(JSON.stringify(o)); expect([q.ups, q.city, q.again]).toEqual([FULL, [], false]); });
   it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });
-});
-describe('choosing', () => {
-  it('offers three from different families, none you have, one that suits what you have', () => { for (let i = 0; i < 300; i++) { const kit = ALL_POWERS.filter(() => Math.random() < 0.3).slice(0, 3), o = offer(kit, Math.random); expect(o.length).toBe(3); expect(new Set(o).size).toBe(3); expect(o.some((k) => kit.includes(k))).toBe(false); if (!kit.length) expect(new Set(o.map((k) => POWERS[k].family)).size).toBe(3); else if (ALL_POWERS.some((k) => !kit.includes(k) && kit.some((h) => POWERS[h].suits.includes(k)))) expect(o.some((k) => kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h)))).toBe(true); } });
 });
 void H;

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { LEVELS } from '../src/sim/level';
+import { LEVELS, regroup } from '../src/sim/level';
 import { canLeap, down, forecast, leapVel, newWorld, route, spanOf, step, targets, type Cmd } from '../src/sim/sim';
 /** A blunt player: pounces whenever a pounce is on, otherwise wanders towards the nearest gunman. Shows the building can be beaten, and roughly how hard it is. */
-function play(id: string, seed: number) {
-  let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const w = newWorld(LEVELS[id]()); let c: Cmd = { mx: 0, my: 0 }, hold = 0;
+function play(id: string, seed: number, late = false) {
+  let s = seed * 7919 + 1; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const w = late ? newWorld(regroup(LEVELS[id]()), [], [], ['boards', 'torch', 'helmet', 'grim']) : newWorld(LEVELS[id]()); let c: Cmd = { mx: 0, my: 0 }, hold = 0;
   for (let i = 0; i < 60 * 110 && !w.over; i++) {
     const h = w.hero; let e: Cmd = { ...c };
     if (h.st === 'pin') e = { mx: 0, my: 0, hit: w.guards[h.g].st === 'pinned' };
@@ -21,9 +21,9 @@ function play(id: string, seed: number) {
   }
   return w;
 }
-export function batch(id: string, from: number, runs = 5) {
-  it(`${id} can be beaten (runs from ${from})`, () => {
-    const r = Array.from({ length: runs }, (_, i) => play(id, from + i)), win = r.filter((w) => w.over === 2).length, dead = r.filter((w) => w.over === 1).length, n = r.reduce((a, w) => a + w.guards.filter(down).length, 0) / runs;
-    console.log(`bot ${id}: ${win} wins, ${dead} deaths, ${runs - win - dead} out of time; ${n.toFixed(1)} of ${r[0].guards.length} down; hostages ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'dead').length, 0)} dead ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'safe' || q.st === 'free').length, 0)} freed`); const q = r.find((w) => !w.over); if (q) console.log(id, 'stuck', q.hero.st, q.hero.x.toFixed(1), q.hero.y.toFixed(1), q.guards.filter((g) => !down(g)).map((g) => `${g.kind}@${g.x.toFixed(1)},${g.y.toFixed(1)}:${g.st}`).join(' '), q.hostages.map((o) => o.st).join()); expect(n).toBeGreaterThan(1.5);
+export function batch(id: string, from: number, runs = 5, late = false) {
+  it(`${id}${late ? ' late in the night' : ''} can be beaten (runs from ${from})`, () => {
+    const r = Array.from({ length: runs }, (_, i) => play(id, from + i, late)), win = r.filter((w) => w.over === 2).length, dead = r.filter((w) => w.over === 1).length, n = r.reduce((a, w) => a + w.guards.filter(down).length, 0) / runs;
+    console.log(`bot ${id}${late ? ' late' : ''}: ${win} wins, ${dead} deaths, ${runs - win - dead} out of time; ${n.toFixed(1)} of ${r[0].guards.length} down; hostages ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'dead').length, 0)} dead ${r.reduce((a, w) => a + w.hostages.filter((q) => q.st === 'safe' || q.st === 'free').length, 0)} freed`); const q = r.find((w) => !w.over); if (q) console.log(id, 'stuck', q.hero.st, q.hero.x.toFixed(1), q.hero.y.toFixed(1), q.guards.filter((g) => !down(g)).map((g) => `${g.kind}@${g.x.toFixed(1)},${g.y.toFixed(1)}:${g.st}`).join(' '), q.hostages.map((o) => o.st).join()); expect(n).toBeGreaterThan(1.5);
   }, 60000);
 }

@@ -123,3 +123,10 @@ export function roof(): Level {
 }
 export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof };
 export const JOBS = ['mercer', 'bank', 'flats'];
+
+/** The second visit: they've regrouped, with two more men in the rooms that were empty. */
+export function regroup(l: Level): Level {
+  const free = l.rooms.filter((r) => r.x1 - r.x0 >= 3.8 && !r.name.includes('shaft') && Math.hypot((r.x0 + r.x1) / 2 - l.start.x, r.y1 - l.start.y) > 9 && !l.guards.some((q) => Math.abs(q.y - r.y1) < 0.6 && q.x > r.x0 - 0.5 && q.x < r.x1 + 0.5)).sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0));
+  const more = free.slice(0, 2).map((r, i) => g(i ? 'thug' : 'gun', (r.x0 + r.x1) / 2, r.y1, i ? -1 : 1, r.x0 + 1, r.x1 - 1, 2 + i * 0.7)), n = l.guards.length + more.length;
+  return { ...l, guards: [...l.guards, ...more], brief: `They\u2019ve regrouped. ${n} men${l.hostages.length ? `, ${l.hostages.length} hostages` : ''}.`, call: `They\u2019ve regrouped, and they\u2019ve read the papers. ${n} men this time${l.hostages.length ? ', and the hostages are ringed in green' : ''}.` };
+}
