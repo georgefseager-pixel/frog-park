@@ -78,7 +78,9 @@ How a twist looks in a chapter is that chapter's `skin` in `js/chapters.js`.
   tongue starts. The game's own words say "rabbit" for "frog" in such a chapter. A chapter with more than three moods
   can say which go with which occasion (`faces`).
 - The DLC announcement (`#dlc`, `showDlc` in `ui.js`; the crate's artwork is in `art/dlc`, cut by `tools/cut_crate.py`): a
-  crate lands, three pulls take its lid off, and the frogs jump out. While a DLC is not live it plays every time "Show
+  crate lands, three pulls take its lid off, and the frogs jump out. Life in the Corner has a scene of its own, all in
+  CSS: a bookcase, three pulls that move the books, and the shy friends behind them. `show` in `DLC` picks the scene and
+  its words. In Debug they play one after the other, the newest first. While a DLC is not live it plays every time "Show
   DLC stages" is switched on in Debug. Once the DLC is live, a game already under way gets it once by itself, over the title
   screen (saved in `told`), before any `NEWS`. Its voices are `inside` and `pulls` in `DLC`; a DLC without them has no
   announcement.
