@@ -60,10 +60,16 @@ export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: 
 
 // The DLCs: extra sets of chapters, each with its own part of the menu, under everything else and above Completed.
 // Until `live` is true a DLC is nowhere in the game (not the menu, the sticker book, the ranks or the title screen)
-// unless "Show DLC stages" is switched on in Debug. To put one live: set live to true, give NEWS its chapters, and
-// raise the ranks for the experience it adds (js/ranks.js).
+// unless "Show DLC stages" is switched on in Debug, which also plays its announcement. To put one live: set live to
+// true (a game already under way then gets the announcement by itself, once, when it next starts) and raise the
+// ranks for the experience it adds (js/ranks.js).
 export const DLC = [
-  { id: 'exotic', name: 'Exotic Frogs', live: false },
+  {
+    id: 'exotic', name: 'Exotic Frogs', live: false,
+    // the announcement (showDlc in ui.js): what is heard from inside the crate before it is opened, and at each pull on the lid
+    inside: ['Psst! Is anybody out there?', 'Is my Frorge in here?', 'Who is standing on my foot bones?', 'Zibbit?', 'Blub blub blub.', 'Are there any carrots out there?'],
+    pulls: ['Ooh! It moved! Pull harder!', 'I can see daylight! Once more!'],
+  },
 ];
 
 export const CHAPTERS = [

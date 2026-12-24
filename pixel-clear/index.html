@@ -209,6 +209,28 @@
     </div>
   </div>
 
+  <!-- A new DLC: a crate to be prised open, with its frogs inside. Filled in by ui.js (showDlc). -->
+  <div id="dlc" class="sheet" hidden>
+    <div class="dlcRays" aria-hidden="true"></div>
+    <div class="jungle" aria-hidden="true"><img class="tl" alt=""><img class="tr" alt=""><img class="bl" alt=""><img class="br" alt=""></div>
+    <div id="dlcBurst" aria-hidden="true"></div>
+    <div class="dlcIn" role="dialog" aria-labelledby="dlcTitle">
+      <h2 id="dlcTitle"></h2>
+      <div id="dlcStage">
+        <button id="dlcBox" aria-label="Open the crate">
+          <span class="gap"><span class="peep"><i></i><i></i></span></span>
+          <img class="lid" alt=""><img class="crate" alt="">
+          <span class="peep one"><i></i><i></i></span><span class="peep two"><i></i><i></i></span><span class="peep three"><i></i><i></i></span>
+          <span class="tag"><b>To: Rosie</b>The Lily Pond<img alt=""></span><span class="ink">Hop with care</span>
+        </button>
+        <img class="straw" alt="">
+      </div>
+      <p id="dlcSay" class="speech"></p>
+      <p id="dlcNote"></p>
+      <div class="row"><button id="dlcLater">Later</button><button id="dlcGo" class="primary"></button></div>
+    </div>
+  </div>
+
   <!-- George's letter to Rosie. His words: do not edit them. -->
   <div id="letter" class="sheet" hidden>
     <div class="card" role="dialog" aria-labelledby="letterHi">

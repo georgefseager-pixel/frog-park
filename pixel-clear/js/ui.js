@@ -169,7 +169,7 @@ function loadStore() {
     s.met = {};
     if (had) for (const id of [...Object.keys(s.done), s.levelId || '']) if (id) s.met[id.slice(0, id.lastIndexOf('-'))] = true;
   }
-  if (!had) s.news = NEWS.id; // to somebody starting today nothing is news
+  if (!had) { s.news = NEWS.id; s.told = DLC.filter((d) => d.live).map((d) => d.id); } // to somebody starting today nothing is news
   if (s.version !== LEVELS_VERSION) { s.version = LEVELS_VERSION; s.state = null; }
   for (const id of Object.keys(s.done)) if (s.done[id] !== sigOf(id)) delete s.done[id];
   delete s.era;
@@ -1441,7 +1441,7 @@ $('letterOk').addEventListener('click', () => {
   if ($('letter').classList.contains('sent')) return;
   store.loved = true;
   saveStore();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('letter').hidden = true; showNews(); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('letter').hidden = true; whatsNew(); return; }
   // a flutter of hearts from the button, and the letter folds away behind them
   const from = $('letterOk').getBoundingClientRect(), box = $('letter').getBoundingClientRect();
   let hearts = '';
@@ -1452,7 +1452,7 @@ $('letterOk').addEventListener('click', () => {
   }
   $('letterHearts').innerHTML = hearts;
   $('letter').classList.add('sent');
-  setTimeout(() => { $('letter').hidden = true; showNews(); }, 1300);
+  setTimeout(() => { $('letter').hidden = true; whatsNew(); }, 1300);
 });
 
 // What the last update added (NEWS in chapters.js). A game already under way is told once, over the title screen
@@ -1512,12 +1512,118 @@ function closeNews(ch) {
   const card = $('frogs').querySelector(`[data-who="${ch.id}"]`);
   if (card) card.scrollIntoView({ block: 'center' });
 }
+// One announcement a visit: a DLC that has gone live and has not been told of yet, or else the last update's new chapters.
+function whatsNew() {
+  const d = DLC.find((x) => x.live && !(store.told || []).includes(x.id) && CHAPTERS.some((ch) => ch.dlc === x.id));
+  if (d) showDlc(d); else showNews();
+}
+
+// A new DLC arrives in a crate. There are eyes at its air holes and voices inside it, and each pull on the lid
+// loosens it, until at the third it flies off: out jump the frogs, down comes the title, and they take turns to
+// say hello (or whoever is tapped does). `rehearse`: shown from Debug, so it does not count as told.
+const DLC_PULLS = ['Open it!', 'Pull harder!', 'Once more!'];
+// where each frog lands: x and y (up from the floor) of its feet, in hundredths of the stage's width; how high it jumps; behind the crate (1) or in front (4)
+const DLC_SPOTS = [[14, 0, 40, 4], [15, 43, 14, 1], [85, 43, 14, 1], [86, 0, 40, 4], [37, 35, 24, 1], [63, 35, 24, 1]];
+let dlcTimer = 0, dlcNow = null;
+const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }; // plays an animation from its start
+function dlcSpeak(text, at = 50) {
+  $('dlcSay').textContent = text;
+  $('dlcSay').style.setProperty('--tail', at + '%');
+  again($('dlcSay'), 'says');
+}
+function showDlc(d, rehearse = false) {
+  const list = CHAPTERS.filter((ch) => ch.dlc === d.id), box = $('dlc');
+  if (!list.length) return;
+  dlcNow = { d, list, rehearse, pulls: 0, said: list.map(() => 0) };
+  box.classList.remove('open');
+  box.dataset.pulls = 0;
+  for (const [q, f] of [['.lid', 'lid'], ['.crate', 'crate'], ['.straw', 'straw'], ['.tl', 'vines'], ['.tr', 'vines'], ['.bl', 'leaves'], ['.br', 'leaves']]) box.querySelector(q).src = `art/dlc/${f}.webp`;
+  box.querySelector('.tag img').src = 'art/app-64.png';
+  $('dlcTitle').innerHTML = '<span class="ribbon">Special delivery!</span>';
+  $('dlcNote').textContent = 'Something is hopping in there...';
+  $('dlcGo').textContent = DLC_PULLS[0];
+  $('dlcBurst').textContent = '';
+  for (const old of box.querySelectorAll('.dlcFrog')) old.remove();
+  list.forEach((ch, k) => {
+    const [x, y, up, z] = DLC_SPOTS[k % DLC_SPOTS.length], b = document.createElement('button');
+    b.className = 'dlcFrog' + (y > 40 ? ' high' : '');
+    b.style.cssText = `--x:${x};--y:${y};--up:${up};--z:${z};--at:${(0.25 + k * 0.17).toFixed(2)}s;--beat:${(k * 0.37 % 1).toFixed(2)}s`;
+    b.innerHTML = `<span><img src="${face(ch, 'happy')}" alt="${ch.name}"></span>`;
+    b.addEventListener('click', () => dlcTalk(k));
+    $('dlcStage').append(b);
+  });
+  let turn = 0;
+  const mutter = () => { dlcSpeak(d.inside[turn++ % d.inside.length]); again($('dlcBox'), 'rattle'); };
+  $('dlcBox').className = '';
+  dlcSpeak('');
+  clearTimeout(dlcTimer);
+  // it waits (not for ever) until all its pictures are here, so that nothing pops in late
+  const here = [...box.querySelectorAll('img')].map((i) => i.decode().catch(() => {}));
+  Promise.race([Promise.all(here), new Promise((r) => setTimeout(r, 4000))]).then(() => {
+    if (!rehearse && $('splash').hidden && $('menu').hidden) return; // she is playing already: another time
+    box.hidden = false;
+    dlcTimer = setTimeout(() => { mutter(); dlcTimer = setInterval(mutter, 2800); }, 1100); // (once the crate has landed)
+  });
+}
+function pullLid() {
+  const { d, list } = dlcNow, box = $('dlc'), last = DLC_PULLS.length;
+  if (box.classList.contains('open')) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  dlcNow.pulls = calm ? last : dlcNow.pulls + 1;
+  clearInterval(dlcTimer);
+  if (dlcNow.pulls < last) {
+    box.dataset.pulls = dlcNow.pulls;
+    $('dlcGo').textContent = DLC_PULLS[dlcNow.pulls];
+    dlcSpeak(d.pulls[dlcNow.pulls - 1]);
+    again($('dlcBox'), 'jolt');
+    return;
+  }
+  box.classList.add('open');
+  // the frogs' own little pictures fly out with the lid
+  const bits = [...list.flatMap((ch) => ch.look.motifs), 'star'];
+  for (let k = 0; k < 34; k++) {
+    const i = document.createElement('i'), turn = Math.PI * (1.02 + 0.96 * ((k * 0.618) % 1)), far = 190 + (k * 71) % 260;
+    i.style.cssText = `background-image:url(${sprite(bits[k % bits.length])});--dx:${(Math.cos(turn) * far * 0.8).toFixed(0)}px;--dy:${(Math.sin(turn) * far * 1.3).toFixed(0)}px;` +
+      `--k:${(0.8 + (k % 4) * 0.25).toFixed(2)};--turn:${k % 2 ? 80 : -80}deg;animation-delay:${((k % 7) * 0.05).toFixed(2)}s`;
+    $('dlcBurst').append(i);
+  }
+  $('dlcTitle').innerHTML = `<span class="big" role="text" aria-label="${d.name}">${[...d.name].map((c, k) => (c === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${k};--lean:${((k * 5) % 9) - 4}deg">${c}</i>`)).join('')}</span><em class="dlcStamp">DLC</em>`;
+  $('dlcNote').innerHTML = `<b>${list.length} new frogs, ${list.length * LEVELS_PER_CHAPTER} new levels!</b>` + (list.some(locked) ? '<small>Climb the ranks to open them all.</small>' : '');
+  $('dlcGo').textContent = 'Meet them!';
+  dlcSpeak('');
+  dlcTimer = setTimeout(() => dlcTalk(0), calm ? 0 : 2100);
+}
+function dlcTalk(k) {
+  const { list, said } = dlcNow, ch = list[k], frogs = [...$('dlc').querySelectorAll('.dlcFrog')];
+  clearTimeout(dlcTimer);
+  dlcSpeak(ch.hello[said[k]++ % ch.hello.length], 8 + 84 * DLC_SPOTS[k % DLC_SPOTS.length][0] / 100);
+  frogs.forEach((f, i) => f.classList.toggle('talks', i === k));
+  again(frogs[k].querySelector('img'), 'natters');
+  dlcTimer = setTimeout(() => dlcTalk((k + 1) % list.length), 3600);
+}
+function toDlc() {
+  const at = $('frogs').querySelector('.grade.dlc');
+  if (at) $('menu').firstElementChild.scrollTop += at.getBoundingClientRect().top - 12; // (scrollIntoView would push the whole page up as well)
+}
+function closeDlc(go) {
+  clearTimeout(dlcTimer);
+  if (!dlcNow.rehearse) { store.told = [...(store.told || []), dlcNow.d.id]; saveStore(); }
+  $('dlc').hidden = true;
+  $('dlcBurst').textContent = '';
+  if (!go) return;
+  $('splash').hidden = true;
+  showMenu();
+  toDlc();
+}
+$('dlcBox').addEventListener('click', pullLid);
+$('dlcGo').addEventListener('click', () => ($('dlc').classList.contains('open') ? closeDlc(true) : pullLid()));
+$('dlcLater').addEventListener('click', () => closeDlc(false));
 $('newsLater').addEventListener('click', () => closeNews());
 $('newsGo').addEventListener('click', () => closeNews(CHAPTERS.find((c) => c.id === NEWS.chapters[0])));
 
 let back = null; // set when Debug has just loaded the page again
 try { back = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch (e) { /* no session storage */ }
-if (back) $('splash').classList.add('passing'); else if (!store.loved) showLetter(); else showNews();
+if (back) $('splash').classList.add('passing'); else if (!store.loved) showLetter(); else whatsNew();
 
 // Music: low-key, made in code (music.js), and on unless she has switched it off. A browser
 // lets no sound start before the first touch, so every touch offers to start it, and it
@@ -1577,6 +1683,6 @@ play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter
     $('splash').hidden = true;
     showMenu();
     const at = $('frogs').querySelector('.grade.dlc');
-    if (back === 'dlc' && at) $('menu').firstElementChild.scrollTop += at.getBoundingClientRect().top - 12; // (scrollIntoView would push the whole page up as well)
+    if (back === 'dlc' && at) { toDlc(); showDlc(DLC.find((d) => !d.live), true); } // (Debug plays the announcement every time)
   })
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));

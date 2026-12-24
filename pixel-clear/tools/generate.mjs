@@ -575,7 +575,9 @@ async function readLevels(id) {
 // A level whose first draw came out far from its target can be drawn again: give it a number here
 // (1, 2, 3... each is a different draw) and run the chapter with --levels=n-n. Every other level
 // keeps its own seed, so nothing else changes.
-const RESEED = { 'reverse-3': 2, 'reverse-5': 1, 'reverse-10': 2, 'reverse-21': 1, 'reverse-22': 1, 'reverse-26': 2,
+const RESEED = { 'frorge-3': 2, 'frorge-4': 1, 'frorge-5': 1, 'frorge-12': 1,
+  'toadsie-5': 2, 'toadsie-13': 2, 'toadsie-14': 1, 'toadsie-23': 2, 'toadsie-26': 1, 'toadsie-28': 1,
+  'reverse-3': 2, 'reverse-5': 1, 'reverse-10': 2, 'reverse-21': 1, 'reverse-22': 1, 'reverse-26': 2,
   'frobbit-11': 1, 'frobbit-16': 2, 'frobbit-18': 1, 'frobbit-23': 1,
   'retro-11': 2, 'retro-22': 1, 'retro-23': 1,
   'froghat-4': 1, 'froghat-9': 1, 'froghat-15': 1, 'froghat-22': 1,
