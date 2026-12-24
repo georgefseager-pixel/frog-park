@@ -2,7 +2,7 @@
 
 *Working title. A superhero roguelike. Nothing here is final until it has been played.*
 
-**Status:** Phases 1 and 2 are playable at https://georgefseager-pixel.github.io/frog-park/hero/ and waiting for feedback.
+**Status:** Phases 1, 2 and 3 are playable at https://georgefseager-pixel.github.io/frog-park/hero/ and waiting for feedback.
 
 ## 1. The game in one page
 
@@ -385,12 +385,15 @@ This document.
 
 **Done when** two attempts at the same building go differently, and every death has an obvious cause.
 
-### Phase 3: The Powers
+### Phase 3: The Powers *(playable, awaiting feedback)*
 **Question: does one new power make you see the same building differently?**
 
 - Eight powers: flight, foresight, strength, shadow step, telekinesis, tough skin, electric touch, ventriloquism
 - Choosing one of three; three active slots; the training rooftop
 - The three Phase 2 buildings, replayed with random powers
+- As built: you're offered a power before your first building and one more after each win. Tough skin takes no slot. A fourth active power replaces one you carry. A picker on the title screen gives you any powers for testing
+- Previews run the real game forward, so a throw, a smashed floor or a shadow step goes where it's shown. Foresight does the same with the whole building
+- Left for later: duplicates becoming upgrades (Phase 5, with the full run), flicking doors shut on people, throwing furniture
 
 **Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.
 

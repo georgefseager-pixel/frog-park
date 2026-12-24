@@ -10,7 +10,7 @@ export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
 export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind }
 export interface Spot { x: number; y: number }
 export interface Level {
-  id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
+  id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; training?: boolean; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
 }
@@ -105,4 +105,21 @@ export function flats(): Level {
     props: [p('plant', 16.9, 0), p('crates', 3, 0), p('sofa', 3.4, y(1)), p('tv', 1.4, y(1)), p('shelf', 15, y(1)), p('art', 3.4, y(2)), p('desk', 4.6, y(2)), p('sofa', 15, y(2)), p('shelf', 3.6, y(3)), p('bed', 15.4, y(3)), p('sofa', 3.6, y(4)), p('plant', 6, y(4)), p('desk', 15.4, y(4)), p('art', 14.2, y(4))],
   };
 }
-export const LEVELS: Record<string, () => Level> = { mercer, bank, flats };
+/** The training roof: a place to try things. Nothing here can hurt you. */
+export function roof(): Level {
+  const W = 24, b = new Builder();
+  b.box('ground', -40, 0, 70, 12); b.box('out', -20, -5.5, -6, 0); b.box('out', 30, -9, 44, 0);
+  b.slab(0, W, F[1]); b.slab(0, W, F[2]);
+  b.door(0, 0); b.door(8, 0); b.wall(16, 0); b.door(W - WALL, 0); b.window(0, F[1]); b.door(8, F[1]); b.door(16, F[1]); b.window(W - WALL, F[1]);
+  b.room('Dark room', 0, WALL, 8, 7.4, false, 'store'); b.room('Long room', 0, 8.3, 16, 8.9, true, 'office'); b.room('Behind the wall', 0, 16.3, W - WALL, 23, true, 'bay');
+  b.room('Lounge', F[1], WALL, 8, 7.4, true, 'pent'); b.room('Hall', F[1], 8.3, 16, 8.9, true, 'gallery'); b.room('Dark study', F[1], 16.3, W - WALL, 16.9, false, 'bed');
+  return {
+    ...b, id: 'roof', name: 'The training roof', brief: 'Try anything. Nothing here can hurt you.', call: 'Try anything. Nothing here can hurt you, and nobody’s keeping score.', deep: 0, training: true,
+    stairs: [{ x0: 10.4, y0: 0, x1: 13, y1: F[1] }], spans: [{ y: 0, x0: -5.6, x1: 15.7 }, { y: 0, x0: 16.6, x1: 29.6 }, { y: F[1], x0: 0.6, x1: W - 0.6 }], pipes: [{ x: W + 0.31, y0: F[2], y1: 0, side: -1 }, { x: -5.69, y0: -5.5, y1: 0, side: -1 }],
+    guards: [g('gun', 14, 0, -1, 10, 15.2, 2.5), g('thug', 21, 0, 1, 18, 22.6, 2), g('gun', 5, F[1], -1, 2, 7.2, 2), g('shot', 13.6, F[1], 1, 11, 15, 3)],
+    hostages: [], safe: { x: -4.6, y: 0 }, exits: [{ x: -14.5, y: -5.5 }], start: { x: -9, y: -5.5 }, bounds: { x0: -19, y0: -22, x1: 43, y1: 3 }, building: { x0: 0, y0: F[2], x1: W, y1: 0 },
+    props: [p('crates', 3, 0), p('shelf', 5.6, 0), p('desk', 14.4, 0), p('crates', 20, 0), p('sofa', 4, F[1]), p('art', 10, F[1]), p('bed', 20.6, F[1]), p('plant', 15.2, F[1])],
+  };
+}
+export const LEVELS: Record<string, () => Level> = { mercer, bank, flats, roof };
+export const JOBS = ['mercer', 'bank', 'flats'];

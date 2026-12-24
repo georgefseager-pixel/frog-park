@@ -5,7 +5,7 @@ export interface Opts { sling: boolean; assist: boolean }
 
 /** Turns fingers, mouse, keys and pads into the same few intentions. */
 export class Input {
-  mx = 0; my = 0; aim: Aim | null = null; onLeap: (a: Aim) => void = () => {}; onTap: (x: number, y: number) => void = () => {}; onKey: (k: 'use' | 'pause' | 'restart' | 'hop' | 'plan' | 'done' | 'gun') => void = () => {};
+  mx = 0; my = 0; aim: Aim | null = null; onLeap: (a: Aim) => void = () => {}; onTap: (x: number, y: number) => void = () => {}; onKey: (k: 'use' | 'pause' | 'restart' | 'hop' | 'plan' | 'done' | 'gun' | 'p1' | 'p2' | 'p3' | 'cycle') => void = () => {};
   onLook: (dx: number, dy: number) => void = () => {}; heroAt: () => [number, number] = () => [0, 0]; overPrompt: (x: number, y: number) => boolean = () => false;
   last: 'touch' | 'mouse' | 'pad' = 'touch'; stick: { x: number; y: number; dx: number; dy: number } | null = null; drag: { x: number; y: number; x2: number; y2: number } | null = null;
   private ptrs = new Map<number, Ptr>(); private keys = new Set<string>(); private lens: number[] = [115, 115, 115]; private mouseMax = 160; private padAim = false; private padPrev: boolean[] = []; width = 100; rotated = false; enabled = false;
@@ -13,7 +13,7 @@ export class Input {
   constructor(el: HTMLElement, private opts: Opts) {
     el.addEventListener('pointerdown', (e) => this.down(e)); window.addEventListener('pointermove', (e) => this.move(e)); window.addEventListener('pointerup', (e) => this.up(e, false)); window.addEventListener('pointercancel', (e) => this.up(e, true));
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.aim) this.cancel(); });
-    window.addEventListener('keydown', (e) => { if (e.target instanceof HTMLTextAreaElement) return; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape' || e.code === 'KeyP') this.onKey('pause'); if (e.code === 'KeyR') this.onKey('restart'); if (e.code === 'KeyQ') this.onKey('gun'); if (e.code === 'KeyM') this.onKey('plan'); if (e.code === 'Enter') this.onKey('done'); if (e.code === 'KeyE' || e.code === 'KeyF') this.onKey('use'); if (e.code === 'Space') this.onKey('hop'); });
+    window.addEventListener('keydown', (e) => { if (e.target instanceof HTMLTextAreaElement) return; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape' || e.code === 'KeyP') this.onKey('pause'); if (e.code === 'KeyR') this.onKey('restart'); if (/^Digit[123]$/.test(e.code)) this.onKey(('p' + e.code[5]) as 'p1'); if (e.code === 'KeyQ') this.onKey('gun'); if (e.code === 'KeyM') this.onKey('plan'); if (e.code === 'Enter') this.onKey('done'); if (e.code === 'KeyE' || e.code === 'KeyF') this.onKey('use'); if (e.code === 'Space') this.onKey('hop'); });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.clear());
   }
   clear() { this.keys.clear(); this.ptrs.clear(); this.aim = null; this.stick = null; this.drag = null; this.mx = this.my = 0; this.padAim = false; }
@@ -62,7 +62,7 @@ export class Input {
       if (Math.abs(lx) > 0.2) { mx = lx; this.last = 'pad'; } if (Math.abs(ly) > 0.4) my = ly; if (b[14]) mx = -1; if (b[15]) mx = 1; if (b[12]) my = -1; if (b[13]) my = 1;
       if (this.enabled) {
         if (rm > 0.35) { aiming = true; this.padAim = true; this.last = 'pad'; this.aim = { dx: rx, dy: ry, power: clamp((rm - 0.3) / 0.65, 0, 1) }; if (hit(0, 5, 7)) this.onLeap(this.aim); } else { if (this.padAim) { this.padAim = false; this.aim = null; } if (hit(0)) this.onKey('hop'); }
-        if (hit(1, 2)) this.onKey('use'); if (hit(4)) this.onKey('gun');
+        if (hit(1, 2)) this.onKey('use'); if (hit(4)) this.onKey('gun'); if (hit(6)) this.onKey('cycle');
       }
       if (hit(9)) this.onKey('pause'); if (hit(8)) this.onKey('restart'); if (hit(3)) this.onKey('plan'); if (hit(12)) this.onKey('done'); this.padPrev = b;
     }

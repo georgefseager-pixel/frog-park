@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
-import { down, lightAt, reach, covered, sightRange, type Ev, type Forecast, type Guard, type Hostage, type Shot, type World } from '../sim/sim';
+import { down, lightAt, reach, covered, sightRange, type Ev, type Forecast, type Grab, type Guard, type Hostage, type Step, type Shot, type World } from '../sim/sim';
 import { C, S, glowTex, props, rooms, shell, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
@@ -23,6 +23,10 @@ const LOOKS: Record<Kind, Look> = {
   look: { skin: sk(0x24314f, 0x182138, 0x2f4169, 0xd9a07c, 0.94), hat: [[-0.14, 0], [-0.13, 0.12], [-0.02, 0.2], [0.1, 0.14], [0.14, 0.03]], hatCol: 0x55699c },
   taker: { skin: sk(0xcdbf9f, 0xa3967a, 0xe2d5b6, 0xe6b48f, 1.1), hat: [[-0.15, -0.1], [-0.15, 0.1], [-0.02, 0.17], [0.12, 0.1], [0.05, 0.05], [-0.06, 0.0], [-0.08, -0.12]], hatCol: 0x3a2119, coat: 0.5 },
 };
+/** What the chosen power is about to do. */
+export type CastView = { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null };
+/** A few seconds from now. */
+export interface Ahead { guards: Guard[]; hostages: Hostage[]; trail: [number, number][][] }
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
 
 export class Scene {
@@ -31,13 +35,13 @@ export class Scene {
   private heroG = new Graphics(); private fxG = new Graphics(); private aimG = new Graphics(); private uiG = new Graphics(); private flash: Sprite;
   private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number }[] = [];
   private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
-  private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
+  private shellG = new Graphics(); private ghostG = new Graphics(); private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   constructor(private app: Application, private lv: Level) {
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
-    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv), this.fixtures, this.stains, this.guardsG, r.dark, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
+    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv, [], this.shellG), this.fixtures, this.stains, this.guardsG, r.dark, this.ghostG, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
   destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
@@ -69,6 +73,10 @@ export class Scene {
     else {
       const f = this.floorUnder(e.x, e.y), v = e.v ?? 0;
       if (e.name === 'land') { this.squash = Math.min(1, 0.35 + v * 0.1); this.burst('dust', 5 + Math.round(v * 2), e.x, e.y - 0.05, 0, -0.4, 2.6, 0.1, 0.4, f); this.shake(0, Math.min(0.16, v * 0.018)); }
+      if (e.name === 'smash') { this.burst('wood', 26, e.x, e.y, w.hero.vx * 0.6, -1.5, 6, 0.13, 1.2, v ? e.y + 3 : this.floorUnder(e.x, e.y)); this.burst('dust', 16, e.x, e.y, 0, -0.5, 5, 0.24, 0.7, f); this.shake(0.24, 0.24); }
+      if (e.name === 'shadow') this.burst('dust', 18, e.x, e.y, 0, -0.6, 3, 0.2, 0.5, f); if (e.name === 'fly') this.burst('dust', 10, e.x, e.y + 0.5, 0, 1, 3, 0.12, 0.4, f);
+      if (e.name === 'volt') { this.burst('spark', 34, e.x, e.y, 0, -1, 9, 0.06, 0.5, f); this.shake(0.1, 0.06); } if (e.name === 'zapped') this.burst('spark', 14, e.x, e.y, 0, -1, 4, 0.05, 0.6, f); if (e.name === 'tele') this.burst('spark', 8, e.x, e.y, 0, -0.5, 2.5, 0.05, 0.4, f);
+      if (e.name === 'blocked') { this.stars.push({ x: e.x + v * -0.3, y: e.y, t: 0, big: 0.9 }); this.burst('spark', 16, e.x, e.y, -v * 4, -1, 4, 0.06, 0.5, f); this.shake(v * 0.12, 0); } if (e.name === 'voice') this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.4 });
       if (e.name === 'leap') this.burst('dust', 7, e.x, e.y - 0.05, 0, -0.3, 2.4, 0.1, 0.35, f);
       if (e.name === 'pounce') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 1 }); this.shake(Math.sign(w.hero.vx) * 0.22, 0.06); }
       if (e.name === 'punch') { this.punch = 1; this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.42 }); this.shake(0.05, 0.05); if (v > 1) this.burst('drop', 3 + v, e.x, e.y, 0, -1.5, 3, 0.045, 0.7, f); }
@@ -109,7 +117,7 @@ export class Scene {
   }
   /** Which way the drawn pistol points: where you're aiming, else at whoever you're holding up, else ahead and low. */
   private gunDir(w: World, gun: Shot | null): [number, number] | null {
-    const h = w.hero; if (!h.gun || !['ground', 'air', 'cling', 'pin', 'stairs'].includes(h.st)) return null; let x = h.f, y = 0.55;
+    const h = w.hero; if (!h.gun || !['ground', 'air', 'cling', 'pin', 'stairs', 'fly'].includes(h.st)) return null; let x = h.f, y = 0.55;
     if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight' && !q.knows && !q.desperate)) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
     const m = Math.hypot(x, y) || 1; return [x / m, y / m];
   }
@@ -122,6 +130,7 @@ export class Scene {
         if (h.leapt && v > 4) { const k = clamp(a, -0.9, 1.25); return pose({ hip: [-0.1, 0.62], neck: [0.2, 1.08], head: [0.38, 1.22], hr: [0.76, 1.3], hl: [0.1, 0.72], fl: [-0.62, 0.32], fr: [-0.24, 0.24], rot: (k - 0.35) * 0.62 }); }
         return pose({ hip: [0, 0.72], neck: [0.06, 1.22], head: [0.12, 1.42], hl: [-0.38, 1.42], hr: [0.42, 1.5], fl: [-0.24, 0.2], fr: [0.26, 0.34] });
       }
+      case 'fly': { const v = Math.hypot(h.vx, h.vy), b = Math.sin(t * 5) * 0.02; if (Math.abs(h.vx) > 2.2) return pose({ hip: [-0.12, 0.7 + b], neck: [0.26, 1.06 + b], head: [0.44, 1.2 + b], hr: [0.86, 1.26], hl: [0.02, 0.78], fl: [-0.66, 0.42], fr: [-0.42, 0.34] }); return pose({ hip: [0, 0.84 + b], neck: [0.03, 1.38 + b], head: [0.06, 1.58 + b], hl: [-0.36, 0.98 + b], hr: [0.38, v > 2 && h.vy < 0 ? 1.7 : 1.0 + b], fl: [-0.1, 0.06], fr: [0.12, 0.2] }); }
       case 'cling': return pose({ hip: [-0.12, 0.62], neck: [-0.02, 1.13], head: [0, 1.33], hr: [0.27, 1.5], hl: [0.27, 1.12], fl: [0.24, 0.12], fr: [0.24, 0.42] });
       case 'climb': { const a = Math.sin(h.y * 4.2); return pose({ hip: [-0.16, 0.7], neck: [-0.04, 1.22], head: [0, 1.42], hr: [0.17, 1.4 + a * 0.22], hl: [0.17, 1.4 - a * 0.22], fl: [0.15, 0.25 + a * 0.18], fr: [0.15, 0.25 - a * 0.18] }); }
       case 'mantle': return pose({ hip: [0, 0.6], neck: [0.2, 1.02], head: [0.3, 1.2], hr: [0.42, 0.62], hl: [0.36, 0.56], fl: [-0.2, 0.05], fr: [0.3, 0.3] });
@@ -138,18 +147,19 @@ export class Scene {
     const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
   }
 
-  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; prompts: Prompt[]; slow: number }) {
+  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: CastView | null; ahead?: Ahead | null; prompts: Prompt[]; slow: number }) {
     this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
-    this.camera(w, hx, hy, dt, o.aim);
+    { const c = o.cast, at = c?.k === 'shadow' ? c.s : c?.k === 'voice' ? c : c?.k === 'tele' ? c.on : null; if (at) { const k = Math.exp(-dt * 7); this.cam.panX *= k; this.cam.panY *= k; } this.camera(w, hx, hy, dt, o.aim ?? (at && { x: at.x, y: at.y + (c!.k === 'shadow' ? 0 : 0.9) })); }
     const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
+    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast); this.drawAhead(w, o.ahead ?? null);
+    if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
 
-  private camera(w: World, hx: number, hy: number, dt: number, aim: Forecast | null) {
+  private camera(w: World, hx: number, hy: number, dt: number, aim: { x: number; y: number } | null) {
     const c = this.cam, h = w.hero, moved = Math.hypot(hx - this.lastHero[0], hy - this.lastHero[1]); this.lastHero = [hx, hy];
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
@@ -200,14 +210,14 @@ export class Scene {
         for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind) * r.cone) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
         const col = e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const K = LOOKS[e.kind], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const K = LOOKS[e.look], d = drawFigure(g, x + e.f * 0.75 * Math.sin(r.p.rot), y, e.f, r.p, K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
       const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
       if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
       if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
-      if (e.kind === 'look' && !lie) { g.moveTo(d.hip[0] - e.f * 0.16 * S, d.hip[1] - 0.05 * S).lineTo(d.hip[0] - e.f * 0.2 * S, d.hip[1] - 0.75 * S).stroke({ width: 2, color: 0xaebbd9 }); if (e.st === 'calm' && !e.moving) g.rect(d.head[0] + (e.f > 0 ? 0.08 : -0.26) * S, d.head[1] - 0.06 * S, 0.18 * S, 0.09 * S).fill(0x0b0d14); }
-      if (e.st === 'yield') g.moveTo((x + e.f * 0.45) * S, (y - 0.05) * S).lineTo((x + e.f * 1.05) * S, (y - 0.05) * S).stroke({ width: 0.1 * S, color: 0xc08a52, cap: 'round' });
+      if (e.look === 'look' && !lie) { g.moveTo(d.hip[0] - e.f * 0.16 * S, d.hip[1] - 0.05 * S).lineTo(d.hip[0] - e.f * 0.2 * S, d.hip[1] - 0.75 * S).stroke({ width: 2, color: 0xaebbd9 }); if (e.st === 'calm' && !e.moving) g.rect(d.head[0] + (e.f > 0 ? 0.08 : -0.26) * S, d.head[1] - 0.06 * S, 0.18 * S, 0.09 * S).fill(0x0b0d14); }
+      if (e.st === 'yield' && !e.bare) g.moveTo((x + e.f * 0.45) * S, (y - 0.05) * S).lineTo((x + e.f * 1.05) * S, (y - 0.05) * S).stroke({ width: 0.1 * S, color: 0xc08a52, cap: 'round' });
       if (e.st === 'ko' && e.tied) g.moveTo(d.hip[0] - e.f * 0.22 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - e.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: C.mint });
-      if (!down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'yield') {
+      if (!down(e) && e.st !== 'pinned' && e.st !== 'held' && e.st !== 'yield' && !e.bare) {
         const aiming = e.st === 'fight' && e.aimT > 0.05 && e.kind !== 'thug' && !(e.kind === 'look' && !e.radioed), ready = e.st === 'fight' || e.st === 'search' || e.st === 'threat', X = d.hand[0], Y = d.hand[1];
         let ux = aiming ? e.adx : ready ? e.f : e.f * 0.3, uy = aiming ? e.ady : ready ? 0.15 : 0.95;
         if (e.kind === 'thug') { const k = e.st === 'fight' && e.aimT > 0 ? e.aimT / T.thugSwing : -1; ux = k < 0 ? e.f * 0.35 : k < 0.8 ? -e.f * 0.5 : e.f; uy = k < 0 ? 0.9 : k < 0.8 ? -0.85 : 0.3; }
@@ -281,6 +291,26 @@ export class Scene {
     this.stars = this.stars.filter((s) => s.t < 1);
   }
 
+  private drawCast(w: World, c: CastView) {
+    const g = this.aimG, hx = w.hero.x, hy = w.hero.y - w.hero.h * 0.6, dash = (x: number, y: number, col: number) => { const dx = x - hx, dy = y - hy, L = Math.hypot(dx, dy) || 1; for (let d = 0.6; d < L - 0.3; d += 0.5) g.moveTo((hx + (dx / L) * d) * S, (hy + (dy / L) * d) * S).lineTo((hx + (dx / L) * (d + 0.2)) * S, (hy + (dy / L) * (d + 0.2)) * S); g.stroke({ width: 3, color: col, alpha: 0.8 }); };
+    if (c.k === 'shadow') {
+      const col = c.s.ok ? 0xb9a5ff : C.danger; dash(c.s.x, c.s.y - 0.8, col); if (c.s.ok) { drawFigure(g, c.s.x, c.s.y, w.hero.f, pose(), { near: 0xb9a5ff, far: 0x8d78dc, body: 0xb9a5ff, head: 0xb9a5ff, hero: true, bulk: 1 }, S); g.ellipse(c.s.x * S, c.s.y * S, 0.5 * S, 0.1 * S).stroke({ width: 4, color: col }); }
+      else { const x = c.s.x * S, y = (c.s.y - 0.9) * S; g.moveTo(x - 14, y - 14).lineTo(x + 14, y + 14).moveTo(x + 14, y - 14).lineTo(x - 14, y + 14).stroke({ width: 5, color: col, cap: 'round' }); }
+    } else if (c.k === 'voice') {
+      dash(c.x, c.y, C.warn); g.circle(c.x * S, (c.y + 0) * S, T.voiceLoud * S).fill({ color: C.warn, alpha: 0.05 }).stroke({ width: 2.5, color: C.warn, alpha: 0.5 }); g.circle(c.x * S, c.y * S, 0.16 * S).fill(C.warn); for (let i = 1; i < 4; i++) g.moveTo((c.x + Math.cos(-0.7) * i * 0.2) * S, (c.y + Math.sin(-0.7) * i * 0.2) * S).arc(c.x * S, c.y * S, i * 0.2 * S, -0.7, 0.7); g.stroke({ width: 3, color: C.warn });
+      for (const i of c.ids) { const e = w.guards[i]; g.circle(e.x * S, (e.y - 0.9) * S, 1.15 * S).stroke({ width: 5, color: C.warn }); }
+    } else {
+      for (const q of c.all) { const on = c.on && c.on.kind === q.kind && c.on.id === q.id; g.circle(q.x * S, q.y * S, (on ? 0.42 : 0.24) * S).stroke({ width: on ? 5 : 3, color: on ? 0xffffff : 0x7fd4ff, alpha: on ? 1 : 0.75 }); } if (c.on) dash(c.on.x, c.on.y, 0xffffff);
+    }
+  }
+  /** Pale figures standing where everyone will be. */
+  private drawAhead(w: World, a: Ahead | null) {
+    const g = this.ghostG.clear(); if (!a) return; const col = 0xd9ccff, sk1: Skin = { near: col, far: 0xa795e6, body: col, head: col, hero: true, bulk: 1.1 };
+    a.trail.forEach((t, i) => { if (down(w.guards[i])) return; for (const [x, y] of t) g.circle(x * S, (y - 0.12) * S, 3).fill(col); });
+    a.guards.forEach((e) => { if (down(w.guards[e.id])) return; const lie = down(e) || e.st === 'pinned'; drawFigure(g, e.x + (lie ? e.f * 0.75 : 0), e.y, e.f, lie ? pose({ rot: 1.52, hr: [0.24, 1.75] }) : e.moving ? walkPose(e.x * 2.9, Math.abs(e.vx) > 2.4 ? 1 : 0) : pose(), sk1, S); if (!lie) { const x = (e.x + e.f * 0.5) * S, y = (e.y - 1.55) * S; g.poly([x, y - 7, x, y + 7, x + e.f * 11, y]).fill(col); } });
+    for (const q of a.hostages) { const n = w.hostages[q.id]; if (n.st === 'free' && Math.hypot(n.x - q.x, n.y - q.y) > 0.5 && q.st !== 'safe') drawFigure(g, q.x, q.y, q.f, walkPose(q.x * 2.9, 1), sk1, S); }
+    g.alpha = 0.55 + Math.sin(this.time * 3) * 0.06;
+  }
   private drawShot(w: World, s: Shot) {
     const g = this.aimG, dx = s.x2 - s.x, dy = s.y2 - s.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, bad = s.hostage >= 0, col = bad ? C.danger : s.guard >= 0 ? 0xffffff : C.mint;
     for (let d = 0.95; d < L; d += 0.42) { const e = Math.min(L, d + 0.24); g.moveTo((s.x + ux * d) * S, (s.y + uy * d) * S).lineTo((s.x + ux * e) * S, (s.y + uy * e) * S); } g.stroke({ width: 3.5, color: col, alpha: 0.9 });
@@ -308,7 +338,7 @@ export class Scene {
     for (const e of w.guards) {
       if (down(e)) continue; const a = w.lv.guards[e.id], still = e.st === 'calm'; void a;
       if (still) { for (let x = Math.min(e.a, e.b); x < Math.max(e.a, e.b) - 0.1; x += 0.6) g.rect(x * S, (e.homeY - 0.16) * S, 0.35 * S, 0.1 * S).fill({ color: C.warn, alpha: 0.9 }); for (const x of [e.a, e.b]) g.circle(x * S, (e.homeY - 0.11) * S, 0.14 * S).fill(C.warn); }
-      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; t.text = KINDS[e.kind]; t.position.set(sx, sy);
+      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; t.text = e.bare ? 'Unarmed' : KINDS[e.kind]; t.position.set(sx, sy);
     }
     for (const q of w.hostages) if (q.st === 'held') { g.circle(q.x * S, (q.y - 0.55) * S, 0.8 * S).fill({ color: C.mint, alpha: 0.18 }).stroke({ width: 5, color: C.mint }); }
     g.circle(w.hero.x * S, (w.hero.y - 0.8) * S, 1.1 * S).stroke({ width: 6, color: 0xffffff });

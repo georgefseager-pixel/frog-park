@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import type { Level, Room } from '../sim/level';
+import type { Level, Room, Rect } from '../sim/level';
 /** Pixels per metre before the camera zooms. */
 export const S = 48;
 export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0, danger: 0xff3b4e, warn: 0xffc24a, paper: 0xf1ead9 };
@@ -98,14 +98,15 @@ export function stairs(lv: Level): Graphics {
   return g;
 }
 /** Walls, floors, street and neighbours: near-black, with a moonlit edge. */
-export function shell(lv: Level): Graphics {
-  const g = new Graphics(), B = lv.building, R = (x0: number, y0: number, x1: number, y1: number, c: number) => g.rect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S).fill(c);
+export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphics {
+  const B = lv.building, R = (x0: number, y0: number, x1: number, y1: number, c: number) => g.rect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S).fill(c); g.clear();
   for (const s of lv.solids) if (s.k === 'ground') { R(s.x0, s.y0, s.x1, s.y1 + 8, 0x080c1a); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x33457a); }
   for (const s of lv.solids) if (s.k === 'out') {
     R(s.x0, s.y0, s.x1, s.y1, 0x0b1122);
     let k = 3; for (let y = s.y0 + 0.9; y < s.y1 - 1.2; y += 1.7) for (let x = s.x0 + 1; x < s.x1 - 1; x += 1.9) { k = (k * 31 + 7) % 97; g.rect(x * S, y * S, 0.8 * S, 1 * S).fill(k % 7 === 0 ? { color: 0xffbe68, alpha: 0.55 } : 0x141d38); }
     R(s.x0, s.y0, s.x1, s.y0 + 0.09, 0x41578f); if (s.x1 <= B.x0) R(s.x1 - 0.06, s.y0, s.x1, s.y1, 0x24345c); else R(s.x0, s.y0, s.x0 + 0.06, s.y1, 0x24345c);
   }
+  for (const h of holes) { R(h.x0, h.y0, h.x1, h.y1, 0x1a1420); }
   for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, C.slab);
   for (const s of lv.solids) {
     if (s.k === 'slab') R(s.x0, s.y0, s.x1, s.y0 + 0.05, s.y0 <= B.y0 + 0.01 ? 0x6f8cd0 : 0x33426b);
@@ -115,6 +116,10 @@ export function shell(lv: Level): Graphics {
   R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
   for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
   for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
+  for (const h of holes) { // broken edges
+    const wide = h.x1 - h.x0 > h.y1 - h.y0, n = 7; let k = 5; const j = () => ((k = (k * 37 + 11) % 101) / 101) * 0.2;
+    for (const e of [0, 1]) { const p: number[] = []; for (let i = 0; i <= n; i++) { const t = i / n, d = i % 2 ? 0.05 : 0.08 + j(); if (wide) p.push((e ? h.x1 - d : h.x0 + d) * S, (h.y0 + (h.y1 - h.y0) * t) * S); else p.push((h.x0 + (h.x1 - h.x0) * t) * S, (e ? h.y1 - d * 0.6 : h.y0 + d) * S); } if (wide) p.push((e ? h.x1 : h.x0) * S, h.y1 * S, (e ? h.x1 : h.x0) * S, h.y0 * S); else p.push(h.x1 * S, (e ? h.y1 : h.y0) * S, h.x0 * S, (e ? h.y1 : h.y0) * S); g.poly(p).fill(C.slab); }
+  }
   for (const s of lv.solids) if (s.k === 'slab' && s.y0 === B.y0) R(s.x0 - (s.x0 === B.x0 ? 0.12 : 0), s.y0 - 0.12, s.x1 + (s.x1 === B.x1 ? 0.12 : 0), s.y0 + 0.02, 0x1b2850);
   return g;
 }
