@@ -528,6 +528,10 @@ The game is built in seven steps, and each step ends with something playable on 
 
 **Parked for after the first version:** a rabbit warlord at the end of each winter, raiding the rabbit warren, rivals and break-ups, seasonal festivals, visiting toad traders, and new landscapes.
 
+## What comes next
+
+The plan for growing this into a long game (a bigger valley, more to make, frogs with wishes) is in [ROADMAP.md](ROADMAP.md).
+
 ## Still to decide
 
 - [ ] **The final name.** "Froggy Village" is the name for now.
