@@ -19,6 +19,10 @@ describe('the pistol', () => {
     const b = put(only('mercer', 0), 14, 0); Object.assign(b.guards[0], { x: 5 }); expect(shotLine(b, -1, 0).guard).toBe(-1);
     const q = put(only('bank', 1), 10, 0); q.hero.gun = true; expect(shotLine(q, 3, 0.7).hostage).toBe(0); expect(shotLine(q, 4, 0).guard).toBe(1); step(q, { ...N, shoot: [3, 0.7] }); expect(q.hostages[0].st).toBe('dead'); expect(q.stats.oops).toBe(1);
   });
+  it('breaks windows and skylights, and the line says so first', () => {
+    const w = put(only('mercer'), -6.6, -8.3); w.hero.gun = true; const s = shotLine(w, 1, 0.12); expect(s.glass.length).toBeGreaterThan(0); step(w, { ...N, shoot: [1, 0.12] }); expect(w.stats.glass).toBe(s.glass.length);
+    const r = put(only('mercer'), 12, F[4]); r.hero.gun = true; expect(shotLine(r, 2, 1.7).glass.length).toBe(1); step(r, { ...N, shoot: [2, 1.7] }); expect(r.panes.filter((p, i) => p.st === 2 && r.lv.panes[i].flat).length).toBe(1);
+  });
   it('works in mid-air', () => { const w = put(only('mercer', 3), 6, F[2]); w.hero.gun = true; Object.assign(w.guards[3], { x: 2, waitT: 99 }); step(w, { ...N, leap: [2, -6] }); run(w, 0.1); expect(w.hero.st).toBe('air'); step(w, { ...N, shoot: [w.guards[3].x - w.hero.x, w.guards[3].y - 1 - (w.hero.y - w.hero.h * 0.8)] }); expect(w.guards[3].st).toBe('dead'); });
 });
 describe('holding someone up', () => {
@@ -27,6 +31,13 @@ describe('holding someone up', () => {
     for (let i = 0; i < 200 && w.hero.x > 2.7; i++) step(w, { mx: -0.5, my: 0 }); expect(targets(w)[0].label).toBe('Tie up'); w.hostages.forEach((q) => (q.st = 'safe')); step(w, { ...N, use: ['tie', 1] }); run(w, 1); expect(w.guards[1].st).toBe('ko'); expect(w.guards[1].tied).toBe(true); expect(w.cleared).toBeGreaterThan(0);
   });
   it('even if the gun is empty', () => { const w = thug(); w.hero.rounds = 0; run(w, 2); expect(w.guards[1].st).toBe('yield'); });
+  it('a click in front of him gives the bluff away for good', () => {
+    const w = thug(); w.hero.rounds = 0; run(w, 2); expect(w.guards[1].st).toBe('yield'); step(w, { ...N, shoot: [-1, 0] }); expect(w.ev.some((e) => e.k === 'say' && e.text.includes('empty'))).toBe(true); expect(w.guards[1].st).toBe('fight'); run(w, 2.5); expect(w.guards[1].st).not.toBe('yield'); expect(w.hero.wounds).toBeGreaterThan(0);
+  });
+  it('he tells the men beside him, but nobody learns it from another floor', () => {
+    const w = put(only('flats', 1, 4), 5.9, F[1]); w.hero.gun = true; w.hero.rounds = 0; Object.assign(w.guards[1], { x: 1.6, f: 1, waitT: 99 }); Object.assign(w.guards[4], { x: 1, y: F[1], top: F[1], homeY: F[1], a: 1, b: 1, f: -1, st: 'search', tx: 1, ty: F[1], delay: 9 }); w.guards[0].st = 'calm'; w.guards[0].waitT = 99; run(w, 1.2); step(w, { ...N, shoot: [-1, 0] }); expect([1, 4, 0].map((i) => w.guards[i].knows)).toEqual([true, true, false]);
+  });
+  it('a click nobody sees gives nothing away', () => { const w = thug(); w.hero.rounds = 0; w.guards[1].f = -1; step(w, { ...N, shoot: [-1, 0] }); expect(w.guards[1].knows).toBe(false); w.guards[1].f = 1; run(w, 3); expect(w.guards[1].st).toBe('yield'); });
   it('stops working if you put the gun away or walk off', () => { const w = thug(); run(w, 2); step(w, { ...N, draw: true }); run(w, 1); expect(w.guards[1].st).toBe('yield'); run(w, 1.2); expect(w.guards[1].st).toBe('fight'); });
   it('drawing on a man already charging works, unless he is on top of you', () => {
     const w = thug(false); while (w.guards[1].st !== 'fight') step(w, N); step(w, { ...N, draw: true }); run(w, 0.1); expect(w.guards[1].st).toBe('yield');

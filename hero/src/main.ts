@@ -14,7 +14,7 @@ const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem(
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -139,9 +139,10 @@ function teachStep(dt: number) {
   else if (!taught.has('hit') && hintT < 45) s = 'Leap <b>into a man</b> to flatten him. Windows won\u2019t stop you';
   else if (taught.has('hit') && !taught.has('sneak') && hintT < 90 && w.guards.some((g) => g.st === 'calm' && Math.abs(g.y - h.y) < 0.5 && Math.abs(g.x - h.x) < 9 && (h.x - g.x) * g.f < 0)) s = 'His back is turned. <b>Walk up quietly</b> and take him down';
   const th = w.guards.find((g) => g.st === 'threat'), ra = w.guards.some((g) => g.kind === 'look' && g.st === 'fight' && !g.radioed);
-  const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen);
+  const yi = w.guards.some((g) => g.st === 'yield'), bat = w.guards.some((g) => g.kind === 'thug' && g.st === 'fight' && g.seen && !g.knows);
   if (h.gun && taught.has('walk') && h.st !== 'pin') s = '';
   if (h.gun && !taught.has('shoot')) s = tch ? '<b>Drag on the right</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it' : pad ? '<b>Right stick</b> to aim, <b>right trigger</b> to fire. The <b>whole building</b> will hear it' : '<b>Hold the mouse button</b> to aim the pistol, let go to fire. The <b>whole building</b> will hear it';
+  if (h.gun && h.rounds <= 0 && h.st !== 'pin' && !w.guards.some((g) => g.knows)) s = 'Empty. They don\u2019t know that yet, so <b>don\u2019t pull the trigger</b> in front of anyone';
   if (bat && !h.gun && !taught.has('yield')) s = tch ? 'He\u2019s only got a bat. <b>Draw your pistol</b> before he reaches you' : `He\u2019s only got a bat. <b>${pad ? 'LB' : 'Q'}</b> to draw your pistol before he reaches you`;
   if (yi) s = 'He\u2019s given up. Keep the pistol out, walk over and <b>tie him up</b>';
   if (w.cleared) s = w.guards.some((g) => g.st === 'ko') ? `All clear. <b>Finish</b> when you\u2019re ready. Anyone still breathing is at your mercy` : 'All clear. <b>Finish</b> when you\u2019re ready';

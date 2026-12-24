@@ -110,7 +110,7 @@ export class Scene {
   /** Which way the drawn pistol points: where you're aiming, else at whoever you're holding up, else ahead and low. */
   private gunDir(w: World, gun: Shot | null): [number, number] | null {
     const h = w.hero; if (!h.gun || !['ground', 'air', 'cling', 'pin', 'stairs'].includes(h.st)) return null; let x = h.f, y = 0.55;
-    if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight')) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
+    if (gun) { x = gun.x2 - gun.x; y = gun.y2 - gun.y; } else { const g = w.guards.find((q) => (q.st === 'yield' || (q.kind === 'thug' && q.st === 'fight' && !q.knows)) && covered(w, q)); if (g && Math.abs(g.x - h.x) > 0.3) { x = g.x - h.x; y = g.y - 1.1 - (h.y - h.h * 0.8); } else if (this.recoil > 0.02) { [x, y] = this.lastShot; } }
     const m = Math.hypot(x, y) || 1; return [x / m, y / m];
   }
   private recoil = 0; private lastShot: [number, number] = [1, 0];
@@ -284,6 +284,7 @@ export class Scene {
   private drawShot(w: World, s: Shot) {
     const g = this.aimG, dx = s.x2 - s.x, dy = s.y2 - s.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, bad = s.hostage >= 0, col = bad ? C.danger : s.guard >= 0 ? 0xffffff : C.mint;
     for (let d = 0.95; d < L; d += 0.42) { const e = Math.min(L, d + 0.24); g.moveTo((s.x + ux * d) * S, (s.y + uy * d) * S).lineTo((s.x + ux * e) * S, (s.y + uy * e) * S); } g.stroke({ width: 3.5, color: col, alpha: 0.9 });
+    for (const [a, b] of s.glass) for (let i = 0; i < 6; i++) { const q = i * 1.047 + 0.3; g.moveTo((a + Math.cos(q) * 0.09) * S, (b + Math.sin(q) * 0.09) * S).lineTo((a + Math.cos(q) * 0.3) * S, (b + Math.sin(q) * 0.3) * S); } if (s.glass.length) g.stroke({ width: 3, color: 0xbfe9ff }); // glass it will go through
     const X = s.x2 * S, Y = s.y2 * S; if (s.guard < 0 && !bad) { g.circle(X, Y, 5).fill(col); return; }
     g.circle(X, Y, 15).stroke({ width: 4, color: col }); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.moveTo(X + a * 9, Y + b * 9).lineTo(X + a * 22, Y + b * 22); g.stroke({ width: 4, color: col });
     if (bad) { const q = w.hostages[s.hostage]; g.circle(q.x * S, (q.y - 0.55) * S, 0.85 * S).stroke({ width: 5, color: C.danger }); }

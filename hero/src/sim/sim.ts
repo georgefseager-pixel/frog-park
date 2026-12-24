@@ -26,7 +26,7 @@ export interface Guard extends Walker {
   a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
   tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body' | 'door' | 'grab'; jobId: number; delay: number;
   aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number;
-  found: boolean; top: number; radioed: boolean; hold: number; quietT: number; tied: boolean;
+  found: boolean; top: number; radioed: boolean; hold: number; quietT: number; tied: boolean; knows: boolean;
 }
 export interface PaneS { st: 0 | 1 | 2; noted: boolean }
 export interface DoorS { open: boolean; dir: number; auto: number }
@@ -55,7 +55,7 @@ export function newWorld(lv: Level): World {
     guards: lv.guards.map((d, id) => ({
       id, kind: d.kind, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
       a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
-      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0, tied: false,
+      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0, top: d.y, radioed: false, hold: -1, quietT: 0, tied: false, knows: false,
     })),
     panes: lv.panes.map(() => ({ st: 0, noted: false })), doors: lv.doors.map(() => ({ open: false, dir: 1, auto: 0 })),
     lights: lv.rooms.map((r) => r.on),
@@ -254,17 +254,18 @@ export const canLeap = (h: Hero) => h.st === 'ground' || h.st === 'cling' || h.s
 
 export const canShoot = (h: Hero) => h.gun && (h.st === 'ground' || h.st === 'air' || h.st === 'cling' || h.st === 'pin');
 
-export interface Shot { x: number; y: number; x2: number; y2: number; guard: number; hostage: number }
+export interface Shot { x: number; y: number; x2: number; y2: number; guard: number; hostage: number; glass: [number, number][] }
 /** Where a bullet fired this way would go, and who is first in line. The aiming line and the real shot both come from here. */
 export function shotLine(w: World, dx: number, dy: number): Shot {
   const h = w.hero, m = Math.hypot(dx, dy) || 1, x = h.x, y = h.y - (h.st === 'pin' ? 0.95 : h.h * 0.8), L = 40, X = (dx / m) * L, Y = (dy / m) * L; let t = Math.min(1, reach(w, x, y, X, Y)), guard = -1, hostage = -1;
   for (const o of w.guards) if (o.st !== 'dead') { const lie = o.st === 'pinned' || (o.st === 'ko' && !o.tied), hw = lie ? 0.7 : 0.27, k = segBox(x, y, X, Y, { x0: o.x - hw, x1: o.x + hw, y0: o.y - (lie ? 0.35 : o.tied ? 1.1 : 1.75), y1: o.y }); if (k < t) { t = k; guard = o.id; hostage = -1; } }
   for (const q of w.hostages) if (q.st === 'held' || q.st === 'free') { const k = segBox(x, y, X, Y, { x0: q.x - 0.22, x1: q.x + 0.22, y0: q.y - (q.st === 'held' || q.hide ? 1.05 : 1.65), y1: q.y }); if (k < t) { t = k; hostage = q.id; guard = -1; } }
-  return { x, y, x2: x + X * t, y2: y + Y * t, guard, hostage };
+  const glass: [number, number][] = []; w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2) { const k = segBox(x, y, X, Y, p); if (k < t) glass.push([x + X * k, y + Y * k]); } });
+  return { x, y, x2: x + X * t, y2: y + Y * t, guard, hostage, glass };
 }
 function pull(w: World, dx: number, dy: number) {
   const h = w.hero; if (!canShoot(h) || h.gunCd > 0) return; h.gunCd = T.gunGap; if (Math.abs(dx) > 0.01 && h.st !== 'cling' && h.st !== 'pin') h.f = Math.sign(dx);
-  if (h.rounds <= 0) { fx(w, 'empty', h.x, h.y - 1.3); return; }
+  if (h.rounds <= 0) { fx(w, 'empty', h.x, h.y - 1.3); giveAway(w); return; }
   h.rounds--; w.stats.fired++; const s = shotLine(w, dx, dy), m = Math.hypot(dx, dy) || 1, X = s.x2 - s.x, Y = s.y2 - s.y;
   w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2) { const k = segBox(s.x, s.y, X, Y, p); if (k < 1) breakPane(w, i, s.x + X * k, s.y + Y * k, (dx / m) * 6, (dy / m) * 6); } });
   w.ev.push({ k: 'shot', x: s.x + (dx / m) * 0.75, y: s.y + (dy / m) * 0.75, x2: s.x2, y2: s.y2, g: -1, hit: s.guard >= 0 || s.hostage >= 0 });
@@ -272,13 +273,20 @@ function pull(w: World, dx: number, dy: number) {
   else if (s.guard >= 0) { const g = w.guards[s.guard]; if (g.stair >= 0) g.top = w.lv.stairs[g.stair].y0; if (!(h.st === 'pin' && h.g === g.id)) g.vx = (dx / m) * 3; g.tied = false; g.aimT = 0; kill(w, g, 'shotdead'); }
   noise(w, h.x, h.y, 60, 'shot');
 }
-/** Is he looking down the barrel? He has no way of knowing it's empty. */
+/** Click. Anyone watching you now knows the gun is empty, and shouts it to anyone close who's in on the fight. */
+function giveAway(w: World) {
+  noise(w, w.hero.x, w.hero.y, 3, 'click'); const alert = (g: Guard) => upright(g) && !g.knows && (g.st === 'yield' || g.st === 'fight' || g.st === 'threat' || g.st === 'search');
+  const saw = w.guards.filter((g) => upright(g) && !g.knows && (g.st === 'yield' ? covered(w, g) : sees(w, g) > 0)); if (!saw.length) return;
+  const told = w.guards.filter((g) => alert(g) && !saw.includes(g) && saw.some((o) => Math.hypot(o.x - g.x, o.y - g.y) < 8 && Math.abs(o.y - g.y) < 1)); for (const g of [...saw, ...told]) g.knows = true;
+  say(w, saw[0], 'It\u2019s empty!'); fx(w, 'bluff', saw[0].x, saw[0].y - 1.6, 0, saw[0].id); for (const g of [...saw, ...told]) if (g.st === 'yield') { g.st = 'fight'; g.t = 0; g.aware = 1; g.aimT = 0; g.cd = 0.35; g.lx = w.hero.x; g.ly = w.hero.y; } // a beat to pick the bat up
+}
+/** Is he looking down the barrel? He can't tell it's empty until you prove it. */
 export function covered(w: World, g: Guard): boolean {
   const h = w.hero; return h.gun && (h.st === 'ground' || h.st === 'air' || h.st === 'cling' || h.st === 'stairs' || h.st === 'tie') && Math.hypot(h.x - g.x, h.y - g.y) < T.holdUpMax && (clear(w, h.x, h.y - h.h * 0.8, g.x, g.y - 1.3) || clear(w, h.x, h.y - h.h * 0.5, g.x, g.y - 0.8));
 }
 /** A bat is no use at this range, and he knows it. */
 function giveUp(w: World, g: Guard): boolean {
-  if (g.kind !== 'thug' || g.stair >= 0 || !covered(w, g) || Math.hypot(w.hero.x - g.x, w.hero.y - g.y) < T.holdUp) return false;
+  if (g.kind !== 'thug' || g.knows || g.stair >= 0 || !covered(w, g) || Math.hypot(w.hero.x - g.x, w.hero.y - g.y) < T.holdUp) return false;
   if (g.st !== 'fight') w.stats.spotted++; g.st = 'yield'; g.t = 0; g.quietT = 0; g.aimT = 0; g.vx = 0; g.job = 'none'; g.aware = 0; g.wary = 1; say(w, g, 'Whoa! OK! OK!'); fx(w, 'yield', g.x, g.y - 1.6, 0, g.id); return true;
 }
 

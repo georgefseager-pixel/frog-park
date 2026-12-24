@@ -163,7 +163,7 @@ So the uncertainty comes from people, not from walls:
 
 **The pistol.** An unlock in the finished game, always available for now. A button draws it; while it's out, the leap drag aims it instead, with the same slow-motion and an honest line that turns red if a hostage is in the way. One shot kills. The price is that the whole building hears it, and there are six rounds a job.
 
-- **Holding someone up.** A man with a bat who sees it from a few metres away gives up instead of charging. He doesn't know whether it's loaded. Walk over and tie him up, or don't.
+- **Holding someone up.** A man with a bat who sees it from a few metres away gives up instead of charging. He can't tell if it's empty, so you can bluff, until you pull the trigger and it clicks: anyone watching then knows, tells the men near him, and won't fall for it again. Walk over and tie him up, or don't.
 - He picks the bat back up if you put the pistol away or leave him alone for a couple of seconds. Too close, and he takes his chances.
 - Friends untie him if they find him. Men with guns never give up: they shoot.
 

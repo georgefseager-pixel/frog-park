@@ -46,6 +46,7 @@ export class Sound {
       case 'draw': this.n(0.03, 'highpass', 1800, 2600, 0.3); this.n(0.03, 'highpass', 3000, 1900, 0.38, 1, 0.07); break;
       case 'holster': this.n(0.05, 'bandpass', 900, 500, 0.22, 2); break;
       case 'empty': this.n(0.015, 'highpass', 3200, 2600, 0.4); break;
+      case 'bluff': this.o('sawtooth', 330, 494, 0.16, 0.14); break;
       case 'yield': this.n(0.05, 'bandpass', 700, 400, 0.4, 3, 0.12); this.o('square', 210, 180, 0.05, 0.12, 0.12); this.n(0.04, 'bandpass', 800, 500, 0.25, 3, 0.26); break;
       case 'tied': this.n(0.12, 'bandpass', 1500, 900, 0.35, 2); break;
       case 'untie': for (let i = 0; i < 4; i++) this.n(0.07, 'bandpass', 1100 + i * 120, 700, 0.13, 2, i * 0.15); break;
