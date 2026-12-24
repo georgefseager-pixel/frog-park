@@ -1,7 +1,8 @@
 // A simple stand-in for a careful player, for the long tests: it builds what the town
 // needs as reeds allow and gives every grown frog with nothing to do a job.
-import { KINDS, COLS, ROWS, canPlace, bedCount, rect, unlocked, capacity } from '../js/town.js';
+import { KINDS, UPGRADES, COLS, ROWS, canPlace, bedCount, rect, unlocked, capacity, jobsOf, tierOf, upgradeCost, costOf, canPay } from '../js/town.js';
 import { growBlock, living } from '../js/progress.js';
+import { enlargeBlock } from '../js/goods.js';
 import { grown, freePlot } from '../js/lives.js';
 import { daysToWinter, isWinter } from '../js/seasons.js';
 import { wardFree } from '../js/health.js';
@@ -114,8 +115,26 @@ function valleyWants(sim) {
   return null;
 }
 
+// Workshops, a storehouse, better buildings and feasts, for a town with frogs to spare.
+const WORKSHOPS = [['ropewalk', 16], ['store', 20], ['kitchen', 26], ['kiln', 26], ['still', 34]];
+function goodsWants(sim) {
+  const t = sim.town, n = living(sim).length;
+  for (const [k, many] of WORKSHOPS) if (n >= many && unlocked(t, k) && !t.buildings.some((b) => b.kind === k)) return k;
+  return null;
+}
+// What a player would improve first: what the town is shortest of.
+const FIRST = ['larder', 'store', 'farm', 'house', 'clinic', 'guard', 'hut', 'nursery', 'cottage', 'reeds', 'ropewalk', 'kiln', 'quarry', 'bigreeds', 'kitchen', 'tower', 'herbs', 'well', 'graveyard', 'still'];
+function improve(sim) {
+  const t = sim.town;
+  const all = t.buildings.filter((b) => b.built && UPGRADES[b.kind] && !enlargeBlock(sim, b)).sort((a, b) => tierOf(a) - tierOf(b) || FIRST.indexOf(a.kind) - FIRST.indexOf(b.kind));
+  // Workshops come before finery: their rope is put by.
+  const next = goodsWants(sim), rope = next ? costOf(next).rope || 0 : 0;
+  const pick = all.find((b) => t.rope - (upgradeCost(b).rope || 0) >= rope);
+  if (pick) sim.enlarge(pick.id);
+}
+
 export function playerStep(sim, valley = false) {
-  if (valley) valleyStep(sim);
+  if (valley) { valleyStep(sim); if (!saving(sim) && sim.town.reeds >= 30) improve(sim); if (isWinter(sim.town) || sim.town.pies > 60) sim.feast(); }
   const t = sim.town;
   // The rabbits are here: ring the bell.
   if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
@@ -133,6 +152,7 @@ export function playerStep(sim, valley = false) {
     kind = null;
   }
   if (kind === 'house' && valley && canPlaceCottage(sim)) kind = 'cottage';
+  if (valley && !save && !['farm', 'larder', 'guard', 'clinic', 'hut'].includes(kind) && goodsWants(sim)) kind = canPay(t, costOf(goodsWants(sim))) ? goodsWants(sim) : kind;
   if (kind && t.reeds >= KINDS[kind].cost) {
     // Looking over the whole meadow is slow: once it is full, look again only the next day.
     const full = (sim.full ||= {});
@@ -168,19 +188,21 @@ export function playerStep(sim, valley = false) {
     || (b.kind === 'nursery' && (b.brood || []).length)
     || b.kind === 'hut'
     || (b.kind === 'clinic' && (b.patients || []).length)));
+  if (valley && t.reeds > 25 && t.flies > living(sim).length) urgent.push(...t.buildings.filter((b) => b.built && KINDS[b.kind].uses && !b.workers.length && t[KINDS[b.kind].makes] < capacity(t, KINDS[b.kind].makes)));
+  if (valley) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'quarry' && !b.workers.length));
   // Guards that have fallen are replaced.
-  if (t.day >= 10) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'guard' && b.workers.length < KINDS.guard.jobs));
+  if (t.day >= 10) urgent.push(...t.buildings.filter((b) => b.built && b.kind === 'guard' && b.workers.length < jobsOf(b)));
   for (const b of urgent) {
     const spare = sim.frogs.find((f) => !f.dead && grown(f) && !f.ill && f.ward === null && f.state !== 'inside' && f.state !== 'held' && f.state !== 'air'
       && (f.job === null || ['reeds', 'herbs', ...(t.flies > 40 ? ['farm'] : [])].includes(t.buildings.find((x) => x.id === f.job)?.kind)));
     if (spare) sim.useBuilding(spare, b, true);
   }
   // Jobs: undertaker and nursery minder first, then food, then reeds.
-  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', 'reeds', 'bigreeds', 'quarry', 'clinic', 'herbs', 'tower'];
+  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', ...(valley ? ['ropewalk', 'kitchen', 'kiln', 'still'] : []), 'reeds', 'bigreeds', 'quarry', 'clinic', 'herbs', 'tower'];
   for (const f of sim.frogs) {
     if (f.dead || !grown(f) || f.job !== null || f.ill || f.ward !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of order) {
-      const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < KINDS[k].jobs);
+      const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < jobsOf(x));
       if (b) { sim.useBuilding(f, b); break; }
     }
   }
@@ -199,7 +221,7 @@ export function carelessStep(sim) {
   for (const f of sim.frogs) {
     if (f.dead || !grown(f) || f.job !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of ['farm', 'reeds']) {
-      const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < KINDS[k].jobs);
+      const b = t.buildings.find((x) => x.kind === k && x.built && x.workers.length < jobsOf(x));
       if (b) { sim.useBuilding(f, b); break; }
     }
   }

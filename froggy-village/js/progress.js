@@ -1,7 +1,7 @@
 // The town's shape over a long game: growing from a camp into a town, the milestones
 // it passes, the frog book of every colour it has seen, and falling quiet and being
 // founded again if every grown frog is lost. Nothing here draws or touches the page.
-import { KINDS, SIZES, ENLARGE, nextSize, unlocked, rect, dayFrac } from './town.js';
+import { KINDS, SIZES, nextSize, unlocked, rect, dayFrac } from './town.js';
 import { COATS, MARSH_COATS, PATTERNS } from './coats.js';
 import { grown, record, RARE, wanderer, pairUp } from './lives.js';
 
@@ -94,23 +94,7 @@ export function growTown(sim) {
   return true;
 }
 
-// A mushroom house made big enough for four, or a larder with more jars.
-export function enlargeBlock(sim, b) {
-  if (!b || !ENLARGE[b.kind] || !b.built) return 'Only a finished house or larder';
-  if (b.big) return 'Already big';
-  if (!unlocked(sim.town, 'bighouse')) return 'Bigger houses and larders come with a village';
-  if (sim.town.reeds < ENLARGE[b.kind].cost) return `Needs ${ENLARGE[b.kind].cost} reeds`;
-  return '';
-}
-
-export function enlarge(sim, b) {
-  if (enlargeBlock(sim, b)) return false;
-  sim.town.reeds -= ENLARGE[b.kind].cost;
-  b.big = true;
-  const c = rect(b);
-  sim.emit('enlarged', { b: b.id, kind: b.kind, x: c.mx, y: c.my });
-  return true;
-}
+export { enlargeBlock, enlarge } from './goods.js';
 
 // Decorations cheer up the frogs near them: one a little, two or three a bit more,
 // and a really pretty corner (four or more) a touch more still. A statue counts twice.

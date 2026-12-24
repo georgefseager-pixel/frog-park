@@ -2,7 +2,7 @@
 // fresh when the network is there; the copies kept here are only used when the phone is
 // offline. Bump VERSION whenever the game changes: a new VERSION is how a phone with the
 // game on its home screen learns there is an update, and the game then offers to switch.
-const VERSION = 'froggy-15';
+const VERSION = 'froggy-16';
 const FILES = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const FILES = [
   'js/faces.js',
   'js/frog.js',
   'js/geo.js',
+  'js/goods.js',
   'js/health.js',
   'js/input.js',
   'js/life.js',
@@ -44,6 +45,7 @@ const FILES = [
   'js/valleyview.js',
   'js/water.js',
   'js/weather.js',
+  'js/workshops.js',
   'js/world.js',
   'icons/apple-touch-icon.png',
   'icons/favicon.png',

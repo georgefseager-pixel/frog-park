@@ -8,10 +8,11 @@ import {
   lifeMood, grown, readyToLay, nurseryFor, layEggs, feedTadpole, freePlot, plotSpot, bury, today,
 } from './lives.js';
 import {
-  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt, bedsOf,
+  KINDS, dayFrac, isBedtime, isWorkTime, isLunch, WORK_TO, rect, spot, buildingById, capacity, wallAt, bedsOf, mealsIn, speedOf, gainAt,
 } from './town.js';
 import { AREAS, pondEdge, pondAngle, pondAt } from './world.js';
-import { season, inDrought } from './seasons.js';
+import { season, inDrought, isWinter } from './seasons.js';
+import { startBatch, finishBatch } from './goods.js';
 import { keeperSpot, skim } from './water.js';
 import { RATION } from './stores.js';
 import { setOff, clearingSpot, clearTick, selfAdmit, gatherAt, soil } from './valley.js';
@@ -230,14 +231,14 @@ export function plan(sim, f) {
   if (f.wet < PARCHED && seekWater(sim, f)) return true;
 
   // Hungry, and there is something to eat.
-  if (f.food < hungerAt(f) && town.flies > 0) {
+  if (f.food < hungerAt(f) && mealsIn(town) > 0) {
     const store = near(f, town.buildings.filter((b) => b.built && KINDS[b.kind].flies));
     if (store) { go(sim, f, 'eat', store, spot(store, 'door', f.id % 6)); return true; }
   }
 
   // Starving, with nothing in the store: it rummages in the grass for whatever it can find.
   // It is a poor living, and hardest on the old and the young, but it buys the town time.
-  if (f.food < STARVING && town.flies <= 0 && f.carrying === null && !raidOn(sim) && (f.forageT || 0) <= sim.time) {
+  if (f.food < STARVING && mealsIn(town) <= 0 && f.carrying === null && !raidOn(sim) && (f.forageT || 0) <= sim.time) {
     f.forageT = sim.time + rng.range(...FORAGE_GAP);
     const a = rng.range(0, Math.PI * 2), at = sim.clearSpot(f.x + Math.cos(a) * 60, f.y + Math.sin(a) * 60);
     if (!pondAt(sim.world, at.x, at.y) || sim.world.frozen) { go(sim, f, 'forage', null, at); return true; }
@@ -377,7 +378,7 @@ export function arrive(sim, f) {
   const stay = (act) => { sim.startAct(f, act, e.face); };
   switch (e.type) {
     case 'eat':
-      if (b && sim.town.flies > 0) return stay({ type: 'eat', t: 2.4 });
+      if (b && mealsIn(sim.town) > 0) return stay({ type: 'eat', t: 2.4 });
       break;
     case 'forage':
       return stay({ type: 'forage', t: sim.rng.range(4, 6) });
@@ -454,7 +455,14 @@ export function updateAct(sim, f, dt) {
     case 'eat':
       a.t -= dt;
       if (a.t > 0) return;
-      if (town.flies > 0) {
+      // Pies are saved for winter, and for when there is nothing else.
+      if (town.pies > 0 && (town.flies <= 0 || isWinter(town))) {
+        town.pies--;
+        f.food = 1;
+        f.fun = Math.min(1, f.fun + 0.25);
+        f.sqV += 1.6;
+        sim.emit('eat', { id: f.id, pie: true, x: f.x, y: f.y });
+      } else if (town.flies > 0) {
         town.flies--;
         f.food = Math.min(1, f.food + MEAL);
         f.sqV += 1.2;
@@ -474,14 +482,15 @@ export function updateAct(sim, f, dt) {
     }
     case 'drink':
       if ((a.t -= dt) > 0) return;
-      f.wet = Math.min(1, f.wet + 0.8);
+      f.wet = Math.min(1, f.wet + gainAt(b, 'drink', 0.8));
+      if (b.level === 3) f.fun = Math.min(1, f.fun + 0.2);
       f.sqV += 1.2;
       sim.emit('drink', { id: f.id, x: f.x, y: f.y });
       break;
     case 'work': {
       if (!b || !b.built || f.job !== b.id) break;
       const k = KINDS[b.kind];
-      if (!isWorkTime(town) || isLunch(town) || f.rest < 0.08 || (f.food < 0.3 && town.flies > 0)) break;
+      if (!isWorkTime(town) || isLunch(town) || f.rest < 0.08 || (f.food < 0.3 && mealsIn(town) > 0)) break;
       // Now and then a short break. Lazy frogs take more of them, hard workers fewer.
       if (a.stint === undefined) a.stint = sim.rng.range(55, 95) * (has(f, 'lazy') ? 0.6 : has(f, 'hardworker') ? 1.5 : 1);
       if ((a.stint -= dt) <= 0) { f.breakT = sim.rng.range(10, 16); break; }
@@ -489,7 +498,8 @@ export function updateAct(sim, f, dt) {
       // The seasons set how fast things grow, and winter slows all work.
       const rate = season(town).work * (k.makes ? season(town)[k.makes] ?? 1 : 1) * soil(b);
       if (rate <= 0) break;
-      b.make += (dt * workRate(f, b.kind) * rate) / k.every;
+      if (k.uses && !startBatch(sim, b)) return; // nothing to make it from: it waits at its bench
+      b.make += (dt * workRate(f, b.kind) * rate * speedOf(b)) / k.every;
       if (k.keeps) {
         // A few sweeps of the net, then along the bank to the next spot.
         if (a.pond === undefined || sim.world.frozen) break;
@@ -510,7 +520,13 @@ export function updateAct(sim, f, dt) {
         return;
       }
       if (b.make >= 1) {
-        if (town[k.makes] < capacity(town, k.makes)) {
+        const batch = k.uses && finishBatch(sim, b);
+        if (batch) {
+          b.make -= 1;
+          b.stalled = false;
+          f.sqV += 1;
+          sim.emit('produce', { what: k.makes, n: batch, b: b.id, id: f.id, x: f.x, y: f.y });
+        } else if (!k.uses && town[k.makes] < capacity(town, k.makes)) {
           town[k.makes]++;
           b.make -= 1;
           b.stalled = false;
@@ -526,7 +542,7 @@ export function updateAct(sim, f, dt) {
     }
     case 'build': {
       if (!b || b.built) break;
-      if (f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && town.flies > 0)) break;
+      if (f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && mealsIn(town) > 0)) break;
       // A site the player dropped the frog on keeps it past the end of the working day, until dusk.
       if (f.site !== b.id && dayFrac(town) >= WORK_TO) break;
       b.progress += (dt * workRate(f, 'build')) / KINDS[b.kind].work;
@@ -547,7 +563,7 @@ export function updateAct(sim, f, dt) {
       if ((a.t -= dt) > 0) return;
       if (a.grave !== undefined && f.mourning === a.grave) {
         f.visitDay = town.day;
-        f.grief = Math.max(0, f.grief - 0.4);
+        f.grief = Math.max(0, f.grief - gainAt(b, 'ease', 0.4));
         const g = sim.frogs[a.grave];
         if (g && g.grave) g.grave.flowers = (g.grave.flowers || 0) + 1;
       }
@@ -555,7 +571,7 @@ export function updateAct(sim, f, dt) {
     case 'sleep':
       f.rest = Math.min(1, f.rest + dt / ROUGH_SLEEP);
       if (a.doze !== undefined) {
-        if ((a.doze -= dt) > 0 && !isBedtime(town) && !(f.food < 0.25 && town.flies > 0)) return;
+        if ((a.doze -= dt) > 0 && !isBedtime(town) && !(f.food < 0.25 && mealsIn(town) > 0)) return;
         f.sqV += 1.2;
         break;
       }
@@ -576,7 +592,7 @@ export function updateInside(sim, f, dt) {
   if (f.post !== null) {
     const tower = buildingById(town, f.post);
     const duty = sim.raid && (raidOn(sim) || (town.day === sim.raid.day && dayFrac(town) > 0.58));
-    const working = isWorkTime(town) && !isLunch(town) && f.rest > 0.08 && !(f.food < 0.3 && town.flies > 0) && f.job === f.post;
+    const working = isWorkTime(town) && !isLunch(town) && f.rest > 0.08 && !(f.food < 0.3 && mealsIn(town) > 0) && f.job === f.post;
     if (!tower || !tower.built || !isLookout(sim, f) || (!duty && !working)) sim.comeOut(f, tower);
     else if (!duty) f.skill.tower = (f.skill.tower || 0) + dt * learn(f);
     return;
@@ -599,7 +615,7 @@ export function updateInside(sim, f, dt) {
   // Wind chimes nearby make for a sounder sleep.
   f.rest = Math.min(1, f.rest + (dt / BED_SLEEP) * (f.near?.chimes !== undefined ? 1.25 : 1));
   // Poorly frogs stay in bed through the day, until they are better or need to eat.
-  const poorly = f.ill && (f.ill.kind === 'sniffles' || f.ill.kind === 'tummy') && (f.food > 0.3 || town.flies <= 0) && f.wet > PARCHED;
+  const poorly = f.ill && (f.ill.kind === 'sniffles' || f.ill.kind === 'tummy') && (f.food > 0.3 || mealsIn(town) <= 0) && f.wet > PARCHED;
   if (!home || !home.built || (!poorly && !isBedtime(town) && (f.rest > 0.9 || dayFrac(town) > 0.04))) {
     f.rough = false;
     sim.comeOut(f, home);

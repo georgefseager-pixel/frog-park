@@ -3,7 +3,7 @@
 // Nothing here draws or touches the page.
 import { makeRng } from './rng.js';
 import { AREAS, AREA_IDS, openArea, areaAt } from './world.js';
-import { KINDS, isWorkTime, isLunch, isBedtime, rect, bedsOf, buildingById, capacity } from './town.js';
+import { KINDS, isWorkTime, isLunch, isBedtime, rect, bedsOf, buildingById, capacity, mealsIn } from './town.js';
 import { grown, today, record, wanderer, tooCrowded, ageOf } from './lives.js';
 import { has } from './social.js';
 import { isWinter } from './seasons.js';
@@ -235,7 +235,7 @@ export function clearingSpot(sim, f) {
 // A frog hacking away at the undergrowth. Returns false when it stops.
 export function clearTick(sim, f, dt) {
   const V = sim.valley, town = sim.town;
-  if (!V.opening || f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && town.flies > 0)) return false;
+  if (!V.opening || f.rest < 0.08 || isBedtime(town) || (f.food < 0.3 && mealsIn(town) > 0)) return false;
   if (!f.clearing && (!isWorkTime(town) || isLunch(town))) return false;
   V.work += dt * workRate(f, 'build');
   f.skill.build = (f.skill.build || 0) + dt;

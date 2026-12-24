@@ -1,5 +1,5 @@
 // The flies in the larder, and whether they will last the winter. Nothing here draws.
-import { dayFrac } from './town.js';
+import { dayFrac, mealsIn } from './town.js';
 import { SEASON_DAYS, dayOfSeason, isWinter } from './seasons.js';
 
 const A_DAY = 0.85;            // the flies a frog eats in a winter's day, near enough
@@ -14,8 +14,8 @@ const mouths = (sim) => sim.here.reduce((n, f) => n + (f.dead || f.away ? 0 : 1)
 // A town with a larder that sees its flies will not last till spring makes do with less.
 export function rationTick(sim) {
   const town = sim.town;
-  const thrift = isWinter(town) && town.flies > 0 && town.buildings.some((b) => b.kind === 'larder' && b.built)
-    && town.flies < winterNeed(mouths(sim), daysToSpring(town)) * (town.thrift ? 1.15 : 1);
+  const thrift = isWinter(town) && mealsIn(town) > 0 && town.buildings.some((b) => b.kind === 'larder' && b.built)
+    && mealsIn(town) < winterNeed(mouths(sim), daysToSpring(town)) * (town.thrift ? 1.15 : 1);
   if (thrift && !town.thrift) sim.emit('rationing', {});
   town.thrift = thrift;
 }

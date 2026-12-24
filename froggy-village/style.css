@@ -560,7 +560,37 @@ body.placing #map-btn, body.sheet #map-btn { display: none; }
 .card svg.pic { width: 52px; height: 52px; grid-row: span 2; }
 .card b { font-size: 14.5px; font-weight: 900; line-height: 1.1; align-self: end; }
 .card .cost { display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 900; align-self: start; }
-.card .cost svg { width: 18px; height: 18px; }
+.card .cost, .btn .cost { flex-wrap: wrap; column-gap: 6px; }
+.cost i, .recipe i { display: inline-flex; align-items: center; gap: 2px; font-style: normal; }
+.cost i.short, .recipe i.short { color: #d2503f; }
+.card .cost svg, .btn .cost svg, .recipe svg { width: 18px; height: 18px; }
+.rows dd.recipe { display: flex; align-items: center; gap: 8px; }
+.rows dd.recipe em { font-style: normal; opacity: 0.6; }
+#stores { cursor: pointer; pointer-events: auto; }
+/* The next level of a building: what it brings, and its price on the button. */
+.better { margin-top: 10px; padding: 10px 12px 12px; border-radius: 18px; background: rgba(255, 216, 74, 0.24); font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.better > b { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 900; }
+.better > b svg { width: 20px; height: 20px; }
+.better > small { display: block; margin-top: 4px; font-size: 12.5px; opacity: 0.75; }
+.btn .cost { display: flex; justify-content: center; margin-top: 3px; font-size: 14px; font-weight: 900; }
+.goods + .btn { margin-bottom: 10px; }
+#sheet .tier { display: inline-flex; margin-right: auto; padding-left: 8px; }
+#sheet .tier svg { width: 19px; height: 19px; }
+#sheet .tier svg.off { filter: grayscale(1); opacity: 0.35; }
+/* The stores: one line for each good, with how full it is. */
+.goods { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 7px; }
+.good { display: flex; gap: 11px; align-items: center; padding: 8px 12px; border-radius: 16px; background: #fffdf2; box-shadow: 0 2px 0 rgba(40, 80, 50, 0.14); font-size: 12.5px; font-weight: 700; line-height: 1.25; }
+.good .pic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgba(110, 190, 90, 0.18); }
+.good .pic svg { width: 29px; height: 29px; }
+.good > div { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 8px; }
+.good b { font-weight: 900; font-size: 15px; }
+.good .n { font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.good .n small { opacity: 0.55; font-size: 12px; }
+.good > div > small { grid-column: span 2; opacity: 0.75; font-size: 12.5px; }
+.good .fill { grid-column: span 2; height: 7px; margin: 3px 0 4px; border-radius: 4px; background: rgba(61, 107, 70, 0.15); overflow: hidden; }
+.good .fill b { display: block; height: 100%; border-radius: 4px; background: #6cc04a; }
+.good.full .fill b { background: #ef9a2a; }
+.good.shut { opacity: 0.55; box-shadow: none; }
 .card small { grid-column: span 2; font-size: 12px; font-weight: 700; line-height: 1.25; opacity: 0.75; }
 .card.poor { opacity: 0.6; }
 .card.poor .cost { color: #d2503f; }
