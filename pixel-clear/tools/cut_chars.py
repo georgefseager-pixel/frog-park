@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, 'art-src', 'chars'), os.path.join(HERE, '..', 'art', 'who')
 SIZE = 288  # square, the frog centred in it
 # The whole gang in one sticker is drawn across both columns of the menu, so it is kept much larger.
-BIGGER = {'made-gang-calm': 864, 'made-gang-happy': 864, 'made-gang-sad': 864}
+BIGGER = {'made-gang-calm': 864, 'made-gang-happy': 864, 'made-gang-sad': 864, 'made-shelf-calm': 864, 'made-shelf-moods': 864}
 
 # sheet -> (columns, rows, [name-mood for each cell, left to right, top to bottom; None = not used])
 SHEETS = {
@@ -69,6 +69,14 @@ SHEETS = {
     'made-exotic-3': (3, 2, ['toadsie-neutral', 'toadsie-happy', 'toadsie-sad', 'frorge-neutral', 'frorge-happy', 'frorge-sad']),
     # Here Be Rabbits (a DLC): Rae Rabbit, the owner's own sheet, with all six of her moods in use.
     'yours-rae': (3, 2, ['rae-neutral', 'rae-happy', 'rae-angry', 'rae-sad', 'rae-smug', 'rae-shock']),
+    # Life in the Corner (a DLC): the calm Pengin, Neko and Tonkatsu, their other moods, then Ebi and Big Pengin.
+    'yours-corner': (2, 2, ['pengin-neutral', 'neko-neutral', None, 'tonkatsu-neutral']),
+    'made-corner-moods': (3, 2, ['pengin-happy', 'neko-happy', 'tonkatsu-happy', 'pengin-sad', 'neko-sad', 'tonkatsu-sad']),
+    'made-corner-ebi-bigpengin': (3, 2, ['ebi-neutral', 'ebi-happy', 'ebi-sad', 'bigpengin-neutral', 'bigpengin-happy', 'bigpengin-sad']),
+    # all of them on their shelf. In the moods' sheet the blob's blank face, the happy Ebi's fins and the happy Tonkatsu's
+    # mouth were mended by hand before it was saved here.
+    'made-shelf-calm': (1, 1, ['bookshelf-neutral']),
+    'made-shelf-moods': (1, 2, ['bookshelf-happy', 'bookshelf-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     # Props for the sticker book: things to wear, and little objects and furniture. These go to art/prop.
