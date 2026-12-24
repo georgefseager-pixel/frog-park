@@ -17,7 +17,7 @@ I ran four towns for 100 in-game days each with the careful test player. A day i
 
 Day 33 is a little over two hours of play. **At 15 minutes a day, the game stops offering anything new after about nine days.** From then on the town only repeats.
 
-Old towns are also fragile. Three of the four collapsed or shrank badly after day 70 from pond rot, with one clinic each. With three clinics the same three towns survived, so it can be beaten, but the game never tells the player to get ready.
+Old towns are also fragile. Three of the four collapsed or shrank badly after day 70 from pond rot, with one clinic each. With three clinics the same three towns were still going at day 80, where that test stopped, and lost 7 frogs to rot between them. So it can be beaten, but the game never tells the player to get ready.
 
 The test player packs buildings loosely, never decorates and never plays for fun, so real players will differ. The pattern is clear enough to plan on.
 
