@@ -7,17 +7,19 @@ export const C = { ink: 0x070b18, slab: 0x0d1426, edge: 0x24345c, mint: 0x2ff3d0
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): Texture {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return Texture.from(c);
 }
-export const glowTex = () => canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); });
-const beamTex = () => canvasTex(64, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(24, 0); c.lineTo(40, 0); c.lineTo(64, 128); c.lineTo(0, 128); c.fill(); });
-const spillTex = () => canvasTex(128, 64, (c) => { const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 10); c.lineTo(128, 0); c.lineTo(128, 64); c.lineTo(0, 46); c.fill(); });
+const once = (f: () => Texture) => { let t: Texture | null = null; return () => (t ??= f()); };
+export const glowTex = once(() => canvasTex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }));
+const beamTex = once(() => canvasTex(64, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(24, 0); c.lineTo(40, 0); c.lineTo(64, 128); c.lineTo(0, 128); c.fill(); }));
+const spillTex = once(() => canvasTex(128, 64, (c) => { const g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 10); c.lineTo(128, 0); c.lineTo(128, 64); c.lineTo(0, 46); c.fill(); }));
 
 const PAL: Record<string, [number, number, number]> = { // wall, wainscot, detail
   lobby: [0xb9793f, 0x8a5230, 0xd79a55], store: [0x8b8069, 0x6c6250, 0xa39678], bay: [0x7f8a7a, 0x5f6a5e, 0xa3ad98], office: [0xc79a5b, 0x9a7040, 0xe0b878],
   gallery: [0xd3b48a, 0xab8a63, 0xefd6ae], bed: [0xa5647a, 0x7c4860, 0xc58496], pent: [0xc9824c, 0x8f5331, 0xe6a869],
 };
+const skyTex = once(() => canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
 export function sky(lv: Level): { root: Container; far: Container; mid: Container } {
   const root = new Container(), far = new Container(), mid = new Container();
-  const bg = new Sprite(canvasTex(8, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#060a1a'); g.addColorStop(0.5, '#101c3d'); g.addColorStop(0.82, '#25356a'); g.addColorStop(1, '#46508a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); }));
+  const bg = new Sprite(skyTex());
   bg.position.set(-70 * S, -34 * S); bg.width = 180 * S; bg.height = 36 * S; root.addChild(bg);
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const st = new Graphics(); for (let i = 0; i < 90; i++) st.circle((-50 + r() * 130) * S, (-32 + r() * 18) * S, 0.6 + r() * 1.2).fill({ color: 0xcfe0ff, alpha: 0.2 + r() * 0.5 }); far.addChild(st);
@@ -56,7 +58,7 @@ export function rooms(lv: Level): { back: Container; dark: Container; glow: Cont
     const d = new Graphics().rect((r.x0 - 0.01) * S, r.y0 * S, (w + 0.02) * S, h * S).fill(0x0a1024); dark.addChild(d);
     const spill: Sprite[] = [];
     for (const p of lv.panes) if (!p.flat && Math.abs(p.y1 - (r.y1 - 0.3)) < 0.1 && (Math.abs(p.x1 - r.x0) < 0.4 || Math.abs(p.x0 - r.x1) < 0.4)) {
-      const left = p.x0 < 1, s = new Sprite(sp); s.anchor.set(0, 0.35); s.position.set((left ? 0 : p.x1 + 0.1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
+      const left = Math.abs(p.x1 - r.x0) < 0.4, s = new Sprite(sp); if ((left ? p.x0 - lv.building.x0 : lv.building.x1 - p.x1) > 0.5) { s.destroy(); continue; } s.anchor.set(0, 0.35); s.position.set((left ? lv.building.x0 : lv.building.x1) * S, ((p.y0 + p.y1) / 2) * S); s.width = 4.6 * S; s.height = 4 * S; if (left) s.scale.x *= -1; s.tint = 0xffbe68; s.blendMode = 'add'; glow.addChild(s); spill.push(s);
     }
     list.push({ room: r, lit, dark: d, level: r.on ? 1 : 0, spill, bulb });
   }
@@ -68,6 +70,9 @@ export function props(lv: Level): Graphics {
   for (const p of lv.props) {
     const x = p.x, y = p.y;
     if (p.k === 'desk') { R(x - 0.8, y - 0.78, 1.6, 0.08, 0x4a2c25); R(x - 0.7, y - 0.7, 0.45, 0.7, 0x3a2220); R(x + 0.62, y - 0.7, 0.08, 0.7, 0x3a2220); R(x - 0.15, y - 1.2, 0.55, 0.36, 0x1c2030); R(x - 0.11, y - 1.16, 0.47, 0.28, 0x7fb4c4, 0.8); R(x + 0.08, y - 0.86, 0.08, 0.08, 0x1c2030); }
+    if (p.k === 'counter') { R(x - 1.5, y - 1.05, 3, 0.1, 0xe0b878); R(x - 1.4, y - 0.95, 2.8, 0.95, 0x5b3423); for (let i = 0; i < 4; i++) g.rect((x - 1.3 + i * 0.68) * S, (y - 0.82) * S, 0.54 * S, 0.68 * S).stroke({ width: 2, color: 0x7c4a30 }); R(x - 1.3, y - 1.75, 0.05, 0.7, 0xe9c476); R(x + 1.25, y - 1.75, 0.05, 0.7, 0xe9c476); R(x - 1.3, y - 1.78, 2.6, 0.06, 0xe9c476); }
+    if (p.k === 'cash') { for (let i = 0; i < 3; i++) for (let k = 0; k < 4 - i; k++) { R(x - 0.8 + k * 0.42 + i * 0.2, y - 0.3 - i * 0.3, 0.38, 0.27, 0x5f8a63); R(x - 0.66 + k * 0.42 + i * 0.2, y - 0.3 - i * 0.3, 0.1, 0.27, 0xe3dcc2); } }
+    if (p.k === 'tv') { R(x - 0.5, y - 0.5, 1, 0.5, 0x33252c); R(x - 0.55, y - 1.25, 1.1, 0.7, 0x12141c); R(x - 0.48, y - 1.18, 0.96, 0.56, 0x9ed0dc, 0.85); }
     if (p.k === 'plant') { R(x - 0.2, y - 0.42, 0.4, 0.42, 0x6b3a2a); for (let i = -3; i <= 3; i++) g.moveTo(x * S, (y - 0.4) * S).quadraticCurveTo((x + i * 0.1) * S, (y - 1.1) * S, (x + i * 0.2) * S, (y - 1.25 + Math.abs(i) * 0.12) * S).stroke({ width: 0.09 * S, color: i % 2 ? 0x2f5d4c : 0x3d7560, cap: 'round' }); }
     if (p.k === 'crates') { const b = (a: number, c: number, s: number) => { R(a, c - s, s, s, 0x7a5636); g.rect((a + 0.06) * S, (c - s + 0.06) * S, (s - 0.12) * S, (s - 0.12) * S).stroke({ width: 3, color: 0x553a24 }).moveTo((a + 0.08) * S, (c - 0.08) * S).lineTo((a + s - 0.08) * S, (c - s + 0.08) * S).stroke({ width: 3, color: 0x553a24 }); }; b(x - 0.8, y, 0.85); b(x + 0.1, y, 0.7); b(x - 0.5, y - 0.85, 0.65); }
     if (p.k === 'van') { g.roundRect((x - 1.9) * S, (y - 1.95) * S, 3 * S, 1.6 * S, 8).fill(0x3b4a5e); g.poly([(x + 1.05) * S, (y - 1.75) * S, (x + 1.55) * S, (y - 1.7) * S, (x + 1.95) * S, (y - 1.05) * S, (x + 1.95) * S, (y - 0.35) * S, (x + 1.05) * S, (y - 0.35) * S]).fill(0x46586f); R(x + 1.15, y - 1.55, 0.45, 0.5, 0x9ec4cf, 0.8); R(x - 1.9, y - 0.85, 3.8, 0.1, 0x2a3646); for (const q of [-1.15, 1.25]) g.circle((x + q) * S, (y - 0.33) * S, 0.33 * S).fill(0x12141c).circle((x + q) * S, (y - 0.33) * S, 0.14 * S).fill(0x6b7585); }
@@ -94,25 +99,22 @@ export function stairs(lv: Level): Graphics {
 }
 /** Walls, floors, street and neighbours: near-black, with a moonlit edge. */
 export function shell(lv: Level): Graphics {
-  const g = new Graphics(), B = lv.building;
-  for (const s of lv.solids) {
-    const out = s.x1 <= -5.9 || s.x0 >= 36, ground = s.x0 < -30;
-    if (out) {
-      g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, (s.y1 - s.y0) * S).fill(0x0b1122);
-      let k = 3; for (let y = s.y0 + 0.9; y < s.y1 - 1.2; y += 1.7) for (let x = s.x0 + 1; x < s.x1 - 1; x += 1.9) { k = (k * 31 + 7) % 97; g.rect(x * S, y * S, 0.8 * S, 1 * S).fill(k % 7 === 0 ? { color: 0xffbe68, alpha: 0.55 } : 0x141d38); }
-      g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, 0.09 * S).fill(0x41578f); if (s.x1 < 0) g.rect((s.x1 - 0.06) * S, s.y0 * S, 0.06 * S, (s.y1 - s.y0) * S).fill(0x24345c);
-      continue;
-    }
-    if (ground) { g.rect(s.x0 * S, 0, 110 * S, 14 * S).fill(0x080c1a).rect(s.x0 * S, 0, 110 * S, 0.08 * S).fill(0x33457a); continue; }
-    g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, (s.y1 - s.y0) * S).fill(C.slab);
+  const g = new Graphics(), B = lv.building, R = (x0: number, y0: number, x1: number, y1: number, c: number) => g.rect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S).fill(c);
+  for (const s of lv.solids) if (s.k === 'ground') { R(s.x0, s.y0, s.x1, s.y1 + 8, 0x080c1a); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x33457a); }
+  for (const s of lv.solids) if (s.k === 'out') {
+    R(s.x0, s.y0, s.x1, s.y1, 0x0b1122);
+    let k = 3; for (let y = s.y0 + 0.9; y < s.y1 - 1.2; y += 1.7) for (let x = s.x0 + 1; x < s.x1 - 1; x += 1.9) { k = (k * 31 + 7) % 97; g.rect(x * S, y * S, 0.8 * S, 1 * S).fill(k % 7 === 0 ? { color: 0xffbe68, alpha: 0.55 } : 0x141d38); }
+    R(s.x0, s.y0, s.x1, s.y0 + 0.09, 0x41578f); if (s.x1 <= B.x0) R(s.x1 - 0.06, s.y0, s.x1, s.y1, 0x24345c); else R(s.x0, s.y0, s.x0 + 0.06, s.y1, 0x24345c);
   }
-  for (const s of lv.solids) if (s.x0 >= 0 && s.x1 <= 29.1 && s.x1 - s.x0 > 2) g.rect(s.x0 * S, s.y0 * S, (s.x1 - s.x0) * S, 0.05 * S).fill(s.y0 <= B.y0 ? 0x6f8cd0 : 0x33426b);
-  g.rect(0, B.y0 * S, 0.05 * S, (B.y1 - B.y0) * S).fill(0x4a62a0);
-  // the hut on the roof, the skip, balcony rails, drainpipes, cornice
-  g.rect(20.5 * S, (B.y0 - 2.4) * S, 3.5 * S, 0.06 * S).fill(0x6f8cd0).rect(21.8 * S, (B.y0 - 1.95) * S, 0.9 * S, 1.95 * S).fill(0x182240);
-  g.rect(31.5 * S, -1.3 * S, 2.5 * S, 0.08 * S).fill(0x4d8a78).rect(31.5 * S, -1.2 * S, 2.5 * S, 1.2 * S).fill(0x16352f);
-  for (const y of [-6.8, -10.2]) { for (let x = 26.2; x < 29; x += 0.28) g.rect(x * S, (y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); g.rect(26 * S, (y - 1) * S, 3 * S, 0.06 * S).fill(0x5a70ac); }
-  for (const p of lv.pipes) { g.rect((p.x + p.side * 0.12 - 0.06) * S, p.y0 * S, 0.12 * S, (p.y1 - p.y0) * S).fill(0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) g.rect((p.x + p.side * 0.12 - 0.11) * S, y * S, 0.22 * S, 0.09 * S).fill(0x5a70ac); }
-  g.rect(-0.12 * S, (B.y0 - 0.12) * S, 13.1 * S, 0.14 * S).fill(0x1b2850).rect(16 * S, (B.y0 - 0.12) * S, 10.12 * S, 0.14 * S).fill(0x1b2850);
+  for (const s of lv.solids) if (s.k === 'slab' || s.k === 'wall') R(s.x0, s.y0, s.x1, s.y1, C.slab);
+  for (const s of lv.solids) {
+    if (s.k === 'slab') R(s.x0, s.y0, s.x1, s.y0 + 0.05, s.y0 <= B.y0 + 0.01 ? 0x6f8cd0 : 0x33426b);
+    if (s.k === 'hut') { const m = (s.x0 + s.x1) / 2; R(s.x0, s.y0, s.x1, s.y1, C.slab); R(s.x0, s.y0, s.x1, s.y0 + 0.06, 0x6f8cd0); R(m - 0.45, Math.max(s.y0 + 0.3, s.y1 - 1.95), m + 0.45, s.y1, 0x182240); }
+    if (s.k === 'skip') { R(s.x0, s.y0, s.x1, s.y1, 0x16352f); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x4d8a78); }
+  }
+  R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
+  for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
+  for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
+  for (const s of lv.solids) if (s.k === 'slab' && s.y0 === B.y0) R(s.x0 - (s.x0 === B.x0 ? 0.12 : 0), s.y0 - 0.12, s.x1 + (s.x1 === B.x1 ? 0.12 : 0), s.y0 + 0.02, 0x1b2850);
   return g;
 }

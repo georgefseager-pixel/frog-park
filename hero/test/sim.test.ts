@@ -74,7 +74,7 @@ describe('gunmen', () => {
   });
   it('do not see you in the dark', () => { const w = put(solo(2), 3, F[1]); w.lights[3] = false; Object.assign(w.guards[2], { x: 9, f: -1, waitT: 50 }); run(w, 5); expect(w.stats.spotted).toBe(0); });
   it('go and turn the lights back on', () => { const w = put(solo(5), 3.8, F[3]); put(w, 9.4, F[3]); w.guards[5].f = 1; step(w, { ...N, use: ['switch', 8] }); expect(w.lights[8]).toBe(false); put(w, 18, F[4]); run(w, 12); expect(w.lights[8]).toBe(true); });
-  it('can be taken down silently from behind', () => { const w = put(solo(2), 8, F[1]); Object.assign(w.guards[2], { x: 9, f: 1, waitT: 9 }); const t = targets(w)[0]; expect(t.label).toBe('Take down'); step(w, { ...N, use: ['guard', 2] }); run(w, 1); expect(w.guards[2].st).toBe('ko'); expect(w.stats.noise).toBeLessThanOrEqual(1); expect(w.over).toBe(2); });
+  it('can be taken down silently from behind', () => { const w = put(solo(2), 8, F[1]); Object.assign(w.guards[2], { x: 9, f: 1, waitT: 9 }); const t = targets(w)[0]; expect(t.label).toBe('Take down'); step(w, { ...N, use: ['guard', 2] }); run(w, 1); expect(w.guards[2].st).toBe('ko'); expect(w.stats.noise).toBeLessThanOrEqual(1); expect(w.cleared).toBeGreaterThan(0); });
   it('shoot each other if you duck out of the way', () => {
     const w = put(solo(2, 3), 4, F[1]); Object.assign(w.guards[2], { x: 9, f: -1, st: 'fight', aware: 1, aimT: 0.65, adx: -1, ady: 0 }); Object.assign(w.guards[3], { x: 2, y: F[1], py: F[1], f: 1, waitT: 9 }); put(w, 14, F[1]); step(w, N); run(w, 0.3); expect(down(w.guards[3])).toBe(true);
   });

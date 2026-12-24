@@ -1,13 +1,13 @@
-import { H, type Level, type Rect } from './level';
+import { H, type Kind, type Level, type Rect } from './level';
 import { clamp, segBox, toward } from './geom';
 import { T } from './tuning';
 
 export const DT = 1 / 60;
 export const HW = 0.29; // half width of a body
 
-export type HeroState = 'ground' | 'air' | 'cling' | 'climb' | 'stairs' | 'mantle' | 'pin' | 'strike' | 'choke' | 'dead';
-export type GuardState = 'calm' | 'curious' | 'search' | 'fight' | 'stun' | 'pinned' | 'held' | 'ko' | 'dead';
-export type TargetKind = 'door' | 'switch' | 'pane' | 'guard';
+export type HeroState = 'ground' | 'air' | 'cling' | 'climb' | 'stairs' | 'mantle' | 'pin' | 'strike' | 'choke' | 'untie' | 'dead';
+export type GuardState = 'calm' | 'curious' | 'search' | 'fight' | 'threat' | 'stun' | 'pinned' | 'held' | 'ko' | 'dead';
+export type TargetKind = 'door' | 'switch' | 'pane' | 'guard' | 'hostage' | 'exit' | 'finish';
 export interface Target { kind: TargetKind; id: number; x: number; y: number; label: string }
 export interface Cmd { mx: number; my: number; leap?: [number, number]; use?: [TargetKind, number]; hit?: boolean }
 
@@ -17,15 +17,17 @@ export interface Hero {
   pipe: number; mx0: number; my0: number; mx1: number; my1: number; g: number; hits: number;
   wounds: number; inv: number; step: number; leapt: boolean; push: number; still: number;
 }
-export interface Guard {
-  id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number;
-  st: GuardState; t: number; hp: number; aware: number; seen: boolean; wary: number;
+/** Anyone who walks the building by its doors and stairs. */
+export interface Walker { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; f: number; t: number; stair: number; sdir: number; moving: boolean; doorT: number }
+export interface Hostage extends Walker { st: 'held' | 'free' | 'safe' | 'dead'; wait: number; hide: boolean }
+export interface Guard extends Walker {
+  kind: Kind; st: GuardState; hp: number; aware: number; seen: boolean; wary: number;
   a: number; b: number; goal: number; wait: number; waitT: number; homeY: number;
-  tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body'; jobId: number; delay: number;
+  tx: number; ty: number; urge: number; job: 'none' | 'light' | 'body' | 'door' | 'grab'; jobId: number; delay: number;
   aimT: number; adx: number; ady: number; cd: number; lx: number; ly: number;
-  stair: number; sdir: number; found: boolean; moving: boolean; doorT: number;
+  found: boolean; radioed: boolean; hold: number; quietT: number;
 }
-export interface PaneS { st: 0 | 1 | 2 }
+export interface PaneS { st: 0 | 1 | 2; noted: boolean }
 export interface DoorS { open: boolean; dir: number; auto: number }
 export type Ev =
   | { k: 'noise'; x: number; y: number; r: number; what: string }
@@ -35,25 +37,26 @@ export type Ev =
   | { k: 'fx'; name: string; x: number; y: number; v?: number; g?: number };
 
 export interface World {
-  tick: number; seed: number; lv: Level; hero: Hero; guards: Guard[]; panes: PaneS[]; doors: DoorS[]; lights: boolean[];
-  ev: Ev[]; ghost: boolean; over: 0 | 1 | 2;
+  tick: number; seed: number; lv: Level; hero: Hero; guards: Guard[]; hostages: Hostage[]; entered: number; cleared: number; panes: PaneS[]; doors: DoorS[]; lights: boolean[];
+  ev: Ev[]; ghost: boolean; over: 0 | 1 | 2 | 3;
   stats: { spotted: number; shots: number; noise: number; glass: number; friendly: number };
 }
 
 export function newWorld(lv: Level): World {
   return {
-    tick: 0, seed: 7, lv, ev: [], ghost: false, over: 0,
+    tick: 0, seed: 7, entered: 0, cleared: 0, lv, ev: [], ghost: false, over: 0,
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: 1.7, f: 1, st: 'ground', t: 0, coyote: 0,
       peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
       wounds: 0, inv: 0, step: 0, leapt: false, push: 0, still: 0,
     },
+    hostages: lv.hostages.map((d, id) => ({ id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: id % 2 ? 1 : -1, t: 0, stair: -1, sdir: 0, moving: false, doorT: 0, st: 'held', wait: 0, hide: false })),
     guards: lv.guards.map((d, id) => ({
-      id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: 2, aware: 0, seen: false, wary: 0,
+      id, kind: d.kind, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: d.f, st: 'calm', t: 0, hp: d.kind === 'shot' ? 3 : 2, aware: 0, seen: false, wary: 0,
       a: d.a, b: d.b, goal: d.f > 0 ? 1 : 0, wait: d.wait, waitT: d.wait * (0.5 + 0.17 * id), homeY: d.y, tx: d.x, ty: d.y, urge: 0, job: 'none', jobId: -1,
-      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0,
+      delay: 0, aimT: 0, adx: d.f, ady: 0, cd: 0, lx: 0, ly: 0, stair: -1, sdir: 0, found: false, moving: false, doorT: 0, radioed: false, hold: -1, quietT: 0,
     })),
-    panes: lv.panes.map(() => ({ st: 0 })), doors: lv.doors.map(() => ({ open: false, dir: 1, auto: 0 })),
+    panes: lv.panes.map(() => ({ st: 0, noted: false })), doors: lv.doors.map(() => ({ open: false, dir: 1, auto: 0 })),
     lights: lv.rooms.map((r) => r.on),
     stats: { spotted: 0, shots: 0, noise: 0, glass: 0, friendly: 0 },
   };
@@ -61,7 +64,7 @@ export function newWorld(lv: Level): World {
 
 export function cloneWorld(w: World): World {
   return {
-    ...w, ev: [], ghost: true, hero: { ...w.hero }, guards: w.guards.map((g) => ({ ...g })), panes: w.panes.map((p) => ({ ...p })),
+    ...w, ev: [], ghost: true, hero: { ...w.hero }, guards: w.guards.map((g) => ({ ...g })), hostages: w.hostages.map((q) => ({ ...q })), panes: w.panes.map((p) => ({ ...p })),
     doors: w.doors.map((d) => ({ ...d })), lights: w.lights.slice(), stats: { ...w.stats },
   };
 }
@@ -107,7 +110,7 @@ export type Light = 'lit' | 'dim' | 'dark';
 export function lightAt(w: World, x: number, y: number): Light {
   const r = roomAt(w.lv, x, y - 0.8); return r < 0 ? 'dim' : w.lights[r] ? 'lit' : 'dark';
 }
-export const sightRange = (l: Light) => (l === 'lit' ? T.seeLit : l === 'dim' ? T.seeDim : T.seeDark);
+export const sightRange = (l: Light, kind: Kind = 'gun') => (l === 'lit' ? T.seeLit : l === 'dim' ? (kind === 'look' ? T.lookSees : T.seeDim) : T.seeDark);
 
 // ---------------------------------------------------------------- sound
 
@@ -135,10 +138,12 @@ function noise(w: World, x: number, y: number, r: number, what: string, from = -
 
 function hear(w: World, g: Guard, x: number, y: number, r: number, what: string) {
   if (g.st === 'fight') { if (!g.seen) { g.lx = x; g.ly = y; } return; }
+  if (g.st === 'threat') { g.quietT = 0; return; }
   if (g.st === 'stun') return;
+  if (r >= 9 && threaten(w, g)) return;
   g.tx = x; g.ty = y; g.job = 'none';
   if (r >= 9) {
-    if (g.st !== 'search') say(w, g, what === 'shot' ? 'Shots fired!' : what === 'glass' ? 'The window!' : 'What was that?!');
+    if (g.st !== 'search') say(w, g, what === 'shot' ? 'Shots fired!' : what === 'radio' ? 'On my way!' : what === 'glass' ? 'The window!' : 'What was that?!');
     g.st = 'search'; g.t = 0; g.urge = 1; g.delay = 0.35; g.wary = 1;
   } else if (g.st === 'calm' || g.st === 'curious') {
     if (g.st === 'calm') { say(w, g, 'Hm?'); fx(w, 'curious', g.x, g.y, 0, g.id); g.delay = 0.55; }
@@ -185,6 +190,7 @@ function move(w: World, b: Body, h: number, canSmash: boolean): MoveOut {
       if (canSmash && smash(w, b, t, b.vx, 0)) continue;
       const lip = b.y - t.box.y0;
       if (lip > 0 && lip <= 0.42 && free(w, b.x, t.box.y0 - 0.001, h)) { b.y = t.box.y0 - 0.001; continue; }
+      const to = dx > 0 ? t.box.x0 - HW : t.box.x1 + HW; if (Math.abs(to - b.x) > 0.7) break; // never fling anyone across a building
       out.wall = Math.sign(dx); out.hit = t;
       b.x = dx > 0 ? t.box.x0 - HW : t.box.x1 + HW; b.vx = 0; break;
     }
@@ -205,11 +211,16 @@ function move(w: World, b: Body, h: number, canSmash: boolean): MoveOut {
 /** What the hero could use from here, nearest first. */
 export function targets(w: World): Target[] {
   const h = w.hero, out: Target[] = [];
-  if (h.st === 'pin' || h.st === 'dead' || h.st === 'choke' || h.st === 'strike' || h.st === 'mantle' || h.st === 'stairs' || h.st === 'air') return out;
+  if (h.st === 'pin' || h.st === 'dead' || h.st === 'choke' || h.st === 'untie' || h.st === 'strike' || h.st === 'mantle' || h.st === 'stairs' || h.st === 'air') return out;
   const cy = h.y - 0.9;
   if (h.st === 'ground') for (const g of w.guards) {
     if (!upright(g) || Math.abs(g.y - h.y) > 0.6 || Math.abs(g.x - h.x) > 1.5 || !clear(w, h.x, cy, g.x, g.y - 0.9)) continue;
     out.push({ kind: 'guard', id: g.id, x: g.x, y: g.y - 2.15, label: silentOk(h, g) ? 'Take down' : 'Strike' });
+  }
+  if (h.st === 'ground') {
+    for (const g of w.guards) if (g.st === 'ko' && Math.abs(g.y - h.y) < 0.6 && Math.abs(g.x - h.x) < 1.1) out.push({ kind: 'finish', id: g.id, x: g.x, y: g.y - 0.9, label: 'Finish off' });
+    for (const q of w.hostages) if (q.st === 'held' && Math.abs(q.y - h.y) < 0.6 && Math.abs(q.x - h.x) < 1.2) out.push({ kind: 'hostage', id: q.id, x: q.x, y: q.y - 1.5, label: 'Untie' });
+    w.lv.exits.forEach((q, i) => { if (Math.abs(q.x - h.x) < 1.1 && Math.abs(q.y - h.y) < 0.6) out.push({ kind: 'exit', id: i, x: q.x, y: q.y - 2.2, label: 'Leave' }); });
   }
   w.lv.doors.forEach((d, i) => {
     if (Math.abs(d.x - h.x) < 1.3 && cy > d.y - d.h - 0.4 && cy < d.y + 0.2 && Math.abs(d.x - h.x) > HW + 0.1)
@@ -221,7 +232,8 @@ export function targets(w: World): Target[] {
     const px = clamp(h.x, p.x0, p.x1), py = clamp(cy, p.y0, p.y1);
     if (Math.hypot(px - h.x, py - cy) < 1.35) out.push({ kind: 'pane', id: i, x: px, y: p.flat ? p.y0 - 0.1 : (p.y0 + p.y1) / 2, label: 'Slide open' });
   });
-  return out.sort((a, b) => (a.kind === 'guard' ? -10 : 0) + Math.abs(a.x - h.x) - (b.kind === 'guard' ? -10 : 0) - Math.abs(b.x - h.x));
+  const pri = (t: Target) => (t.kind === 'guard' ? -10 : t.kind === 'hostage' ? -5 : t.kind === 'finish' ? 6 : t.kind === 'exit' ? 5 : 0) + Math.abs(t.x - h.x);
+  return out.sort((a, b) => pri(a) - pri(b));
 }
 const silentOk = (h: Hero, g: Guard) => (h.x - g.x) * g.f < 0 && g.st !== 'fight' && g.st !== 'stun';
 export const canLeap = (h: Hero) => h.st === 'ground' || h.st === 'cling' || h.st === 'climb' || h.st === 'pin' || (h.st === 'air' && h.coyote > 0);
@@ -236,16 +248,16 @@ export function leapVel(w: World, dx: number, dy: number, power: number): [numbe
   return [vx, vy];
 }
 
-function hurt(w: World, dir: number) {
+function hurt(w: World, dir: number, n = 1) {
   const h = w.hero; if (h.inv > 0 || h.st === 'dead') return;
-  h.wounds++; h.inv = 0.9; fx(w, 'blood', h.x, h.y - 1, dir);
+  h.wounds += n; if (h.st === 'untie') h.st = 'ground'; h.inv = 0.9; fx(w, 'blood', h.x, h.y - 1, dir);
   if (h.wounds >= 2) {
     if (h.st === 'choke' || h.st === 'pin') letGo(w);
     h.st = 'dead'; h.t = 0; h.vx = dir * 3; h.vy = -3; h.h = 0.6; w.over = 1; fx(w, 'death', h.x, h.y, dir);
   } else fx(w, 'wound', h.x, h.y, dir);
 }
 function letGo(w: World) {
-  const h = w.hero, g = w.guards[h.g]; h.g = -1;
+  const h = w.hero, g = w.guards[h.g]; h.g = -1; if (h.st === 'pin' || h.st === 'choke') { h.st = 'ground'; h.t = 0; }
   if (g && (g.st === 'pinned' || g.st === 'held')) { g.st = 'stun'; g.t = 1.1; g.vx = 0; }
 }
 function knockOut(w: World, g: Guard, quiet: boolean) {
@@ -254,7 +266,8 @@ function knockOut(w: World, g: Guard, quiet: boolean) {
 function kill(w: World, g: Guard, why: string) {
   if (g.st === 'dead') return; g.st = 'dead'; g.t = 0; g.found = false; g.stair = -1; g.aware = 0; fx(w, why, g.x, g.y - 0.4, 0, g.id); checkWin(w);
 }
-function checkWin(w: World) { if (!w.over && w.guards.every(down)) { w.over = 2; fx(w, 'clear', w.hero.x, w.hero.y); } }
+/** Everyone is down and free. The round goes on until the player says so. */
+function checkWin(w: World) { if (!w.over && !w.cleared && w.guards.every(down) && !w.hostages.some((q) => q.st === 'held')) { w.cleared = w.tick; fx(w, 'clear', w.hero.x, w.hero.y); } }
 
 function toAir(h: Hero, keepPeak = false) { h.st = 'air'; h.t = 0; h.h = 1.1; if (!keepPeak) h.peak = h.y; }
 function land(w: World, drop: number) {
@@ -326,7 +339,7 @@ function stepHero(w: World, c: Cmd) {
         const s = stairAt(w, h.x, h.y, c.my < 0);
         if (s >= 0) { h.st = 'stairs'; h.stair = s; h.sdir = c.my < 0 ? 1 : -1; h.t = c.my < 0 ? 0 : 1; h.vx = 0; h.mx0 = h.x; h.push = 1; break; }
         const p = c.my < 0 ? pipeAt(w, h.x, h.y) : w.lv.pipes.findIndex((q) => Math.abs(q.x - h.x) < 0.7 && Math.abs(q.y0 - h.y) < 0.2);
-        if (p >= 0) { h.st = 'climb'; h.pipe = p; h.vx = h.vy = 0; if (c.my > 0) { h.y += 0.4; } h.peak = h.y; break; }
+        if (p >= 0) { h.st = 'climb'; h.pipe = p; h.vx = h.vy = 0; if (c.my > 0) { h.y += 0.4; h.x = w.lv.pipes[p].x - w.lv.pipes[p].side * 0.02; } h.peak = h.y; break; }
       }
       const ox = h.x; h.vy = 0;
       if (h.leapt && !dir && h.vx && !grounded(w, h.x + h.vx * DT + Math.sign(h.vx) * -HW * 0.6, h.y)) h.vx = 0; // a slide stops at an edge
@@ -422,6 +435,10 @@ function stepHero(w: World, c: Cmd) {
       if (g.st !== 'held') { h.st = 'ground'; h.g = -1; break; }
       if (h.t >= T.chokeTime) { knockOut(w, g, true); noise(w, h.x, h.y, 1, 'thud'); h.st = 'ground'; h.t = 0; h.g = -1; } break;
     }
+    case 'untie': {
+      const q = w.hostages[h.g]; h.vx = 0; if (q.st !== 'held' || (dir && h.t > 0.25)) { h.st = 'ground'; h.g = -1; break; }
+      if (h.t >= T.untie) { q.st = 'free'; q.wait = 0.5; q.t = 0; h.st = 'ground'; h.t = 0; h.g = -1; fx(w, 'freed', q.x, q.y - 1.4, 0, q.id); checkWin(w); } break;
+    }
     case 'dead': {
       h.vy = Math.min(h.vy + T.gravity * DT, 26); const m = move(w, h, 0.5, false); if (m.floor) h.vx = toward(h.vx, 0, 12 * DT); break;
     }
@@ -434,13 +451,17 @@ function openDoor(w: World, i: number, dir: number, loud: number) {
   fx(w, 'door', L.x, L.y - 1); noise(w, L.x, L.y, loud, 'door');
 }
 function use(w: World, kind: TargetKind, id: number) {
-  const h = w.hero; if (!targets(w).some((t) => t.kind === kind && t.id === id)) return;
+  const h = w.hero; if (kind === 'exit' && id === -1) { if (w.cleared && !w.over) { w.over = 2; fx(w, 'leave', h.x, h.y); } return; }
+  if (!targets(w).some((t) => t.kind === kind && t.id === id)) return;
   if (kind === 'door') {
     const d = w.doors[id], L = w.lv.doors[id];
     if (!d.open) openDoor(w, id, Math.sign(L.x - h.x), 1.5);
     else if (!w.guards.some((g) => Math.abs(g.x - L.x) < 0.45 && Math.abs(g.y - L.y) < 1)) { d.open = false; fx(w, 'door', L.x, L.y - 1); }
   } else if (kind === 'switch') { w.lights[id] = !w.lights[id]; const r = w.lv.rooms[id]; fx(w, 'switch', r.sw, r.y1 - 1.3); if (!w.lights[id]) lightsOut(w, id); }
   else if (kind === 'pane') { w.panes[id].st = 1; const p = w.lv.panes[id]; fx(w, 'slide', p.x0, (p.y0 + p.y1) / 2); noise(w, p.x0, p.y1, 1, 'slide'); }
+  else if (kind === 'hostage') { h.st = 'untie'; h.g = id; h.t = 0; h.vx = 0; h.f = Math.sign(w.hostages[id].x - h.x) || h.f; fx(w, 'untie', h.x, h.y - 0.7); }
+  else if (kind === 'finish') { const g = w.guards[id]; h.st = 'pin'; h.t = 0; h.g = id; h.hits = 1; h.h = 0.8; h.x = g.x; h.vx = h.vy = 0; h.still = 0.12; h.peak = h.y; }
+  else if (kind === 'exit') { if (!w.over) { w.over = w.cleared ? 2 : 3; fx(w, 'leave', h.x, h.y); } }
   else {
     const g = w.guards[id]; h.f = Math.sign(g.x - h.x) || h.f; h.g = id; h.t = 0;
     if (silentOk(h, g)) { h.st = 'choke'; g.st = 'held'; g.t = 0; g.vx = 0; g.aimT = 0; h.f = g.f; const x = g.x - g.f * 0.42; if (free(w, x, h.y - 0.001, h.h)) h.x = x; fx(w, 'grab', g.x, g.y - 1.3); }
@@ -458,13 +479,13 @@ function lightsOut(w: World, room: number) {
   }
 }
 
-const spanOf = (w: World, x: number, y: number) => {
+export const spanOf = (w: World, x: number, y: number) => {
   let best = -1, bd = 1e9;
   w.lv.spans.forEach((s, i) => { const d = Math.abs(clamp(x, s.x0, s.x1) - x) + (s.y >= y - 0.5 ? s.y - y : (y - s.y) * 4); if (d < bd) { bd = d; best = i; } });
   return best;
 };
 /** Next stair to take to get from one floor span to another; -1 if none is needed or possible. */
-function route(w: World, from: number, to: number): { stair: number; dir: number } | null {
+export function route(w: World, from: number, to: number): { stair: number; dir: number } | null {
   if (from === to) return null;
   const at = (x: number, y: number) => w.lv.spans.findIndex((s) => Math.abs(s.y - y) < 0.2 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3);
   const q: { n: number; first: { stair: number; dir: number } | null }[] = [{ n: from, first: null }], seen = new Set([from]);
@@ -481,7 +502,7 @@ function route(w: World, from: number, to: number): { stair: number; dir: number
 }
 
 /** Walk towards a place, using doors and stairs. True on arrival (or as near as possible). */
-function goTo(w: World, g: Guard, tx: number, ty: number, speed: number, near = 0.25): boolean {
+function goTo(w: World, g: Walker, tx: number, ty: number, speed: number, near = 0.25): boolean {
   const from = spanOf(w, g.x, g.y), to = spanOf(w, tx, ty), sp = w.lv.spans[from];
   let gx = clamp(tx, w.lv.spans[to].x0, w.lv.spans[to].x1); const r = route(w, from, to);
   if (from !== to) { if (r) { const s = w.lv.stairs[r.stair]; gx = r.dir > 0 ? s.x0 : s.x1; near = 0.12; } else gx = clamp(tx, sp.x0, sp.x1); }
@@ -502,7 +523,7 @@ function goTo(w: World, g: Guard, tx: number, ty: number, speed: number, near = 
 export function sees(w: World, g: Guard): 0 | 1 | 2 {
   const h = w.hero; if (h.st === 'dead') return 0;
   const ex = g.x + g.f * 0.1, ey = g.y - 1.55, hx = h.x, hy = h.y - h.h * 0.55, dx = hx - ex, dy = hy - ey, d = Math.hypot(dx, dy);
-  let range = sightRange(lightAt(w, h.x, h.y)); if (g.st === 'fight') range *= 1.45;
+  let range = sightRange(lightAt(w, h.x, h.y), g.kind); if (g.st === 'fight') range *= 1.45;
   if (d > range) return 0;
   const front = dx * g.f, ang = Math.abs(dy) / Math.max(0.01, front), alert = g.st === 'fight' || g.st === 'search';
   if (d < 0.9 && g.st === 'fight') return clear(w, ex, ey, hx, hy) ? 2 : 0;
@@ -515,23 +536,69 @@ function friendInWay(w: World, g: Guard): boolean {
   const h = w.hero, dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4);
   return w.guards.some((o) => o !== g && upright(o) && segBox(g.x, g.y - 1.4, dx, dy, { x0: o.x - 0.3, x1: o.x + 0.3, y0: o.y - 1.75, y1: o.y }) < 1);
 }
+/** One line of fire. Hits the first body on it, whoever that is. */
+function fire(w: World, g: Guard, ax: number, ay: number, L: number, heavy: boolean) {
+  const x = g.x + g.adx * 0.55, y = g.y - 1.4 + g.ady * 0.55, dx = ax * L, dy = ay * L;
+  let t = Math.min(1, reach(w, x, y, dx, dy)), who = -2, host = -1; const h = w.hero;
+  if (h.st !== 'dead') { const k = segBox(x, y, dx, dy, { x0: h.x - HW, x1: h.x + HW, y0: h.y - h.h, y1: h.y }); if (k < t) { t = k; who = -1; } }
+  for (const o of w.guards) if (o !== g && o.st !== 'dead' && o.st !== 'ko') { const k = segBox(x, y, dx, dy, { x0: o.x - 0.25, x1: o.x + 0.25, y0: o.y - (o.st === 'pinned' ? 0.35 : 1.7), y1: o.y }); if (k < t) { t = k; who = o.id; } }
+  for (const q of w.hostages) if (q.st === 'held' || q.st === 'free') { const k = segBox(x, y, dx, dy, { x0: q.x - 0.22, x1: q.x + 0.22, y0: q.y - (q.st === 'held' || q.hide ? 0.95 : 1.65), y1: q.y }); if (k < t) { t = k; who = -3; host = q.id; } }
+  w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && segBox(x, y, dx, dy, p) < t) breakPane(w, i, (p.x0 + p.x1) / 2, y, ax * 6, 0); });
+  w.ev.push({ k: 'shot', x, y, x2: x + dx * t, y2: y + dy * t, g: g.id, hit: who !== -2 });
+  if (who === -1) hurt(w, Math.sign(ax), heavy && Math.hypot(h.x - g.x, h.y - g.y) < 2.6 ? 2 : 1);
+  else if (host >= 0) killHostage(w, w.hostages[host]);
+  else if (who >= 0) { const o = w.guards[who]; if (o.st === 'pinned' || o.st === 'held') letGo(w); o.vx = Math.sign(ax) * 2.5; w.stats.friendly++; kill(w, o, 'shotdead'); say(w, g, 'Oh no.'); }
+}
 function shoot(w: World, g: Guard) {
-  const x = g.x + g.adx * 0.55, y = g.y - 1.4 + g.ady * 0.55, L = 40, dx = g.adx * L, dy = g.ady * L;
-  let t = Math.min(1, reach(w, x, y, dx, dy)), who = -2;
-  const h = w.hero, hb: Rect = { x0: h.x - HW, x1: h.x + HW, y0: h.y - h.h, y1: h.y };
-  if (h.st !== 'dead') { const k = segBox(x, y, dx, dy, hb); if (k < t) { t = k; who = -1; } }
-  for (const o of w.guards) if (o !== g && o.st !== 'dead' && o.st !== 'ko') {
-    const k = segBox(x, y, dx, dy, { x0: o.x - 0.25, x1: o.x + 0.25, y0: o.y - (o.st === 'pinned' ? 0.35 : 1.7), y1: o.y }); if (k < t) { t = k; who = o.id; }
-  }
-  w.lv.panes.forEach((p, i) => { if (w.panes[i].st !== 2 && segBox(x, y, dx, dy, p) < t) breakPane(w, i, (p.x0 + p.x1) / 2, y, g.adx * 6, 0); });
-  w.stats.shots++; w.ev.push({ k: 'shot', x, y, x2: x + dx * t, y2: y + dy * t, g: g.id, hit: who !== -2 });
-  if (who === -1) hurt(w, Math.sign(g.adx)); else if (who >= 0) { const o = w.guards[who]; if (o.st === 'pinned' || o.st === 'held') letGo(w); o.vx = Math.sign(g.adx) * 2.5; w.stats.friendly++; kill(w, o, 'shotdead'); say(w, g, 'Oh no.'); }
+  w.stats.shots++;
+  if (g.kind === 'shot') for (const a of [-0.13, -0.065, 0, 0.065, 0.13]) { const c = Math.cos(a), s = Math.sin(a); fire(w, g, g.adx * c - g.ady * s, g.adx * s + g.ady * c, T.shotRange, true); }
+  else fire(w, g, g.adx, g.ady, 40, false);
   noise(w, g.x, g.y, 60, 'shot', g.id);
+}
+function killHostage(w: World, q: Hostage) {
+  if (q.st === 'dead') return; q.st = 'dead'; q.t = 0; q.vx = 0; if (q.stair >= 0) q.stair = -1; fx(w, 'hostagedead', q.x, q.y - 0.8, 0, q.id); checkWin(w);
+}
+const heldNear = (w: World, g: Guard) => w.hostages.find((q) => q.st === 'held' && Math.abs(q.y - g.y) < 0.6 && Math.abs(q.x - g.x) < 5.5 && clear(w, g.x, g.y - 0.8, q.x, q.y - 0.8));
+/** The hostage-taker doesn't fight. He grabs someone and starts counting. */
+function threaten(w: World, g: Guard): boolean {
+  if (g.kind !== 'taker' || g.st === 'threat') return g.st === 'threat'; const q = heldNear(w, g); if (!q) return false;
+  g.st = 'threat'; g.t = T.threat; g.hold = q.id; g.quietT = 0; g.job = 'none'; g.wary = 1; g.aimT = 0; g.vx = 0; say(w, g, 'Back off! I\u2019ll do it!'); fx(w, 'threat', g.x, g.y - 2, 0, g.id); return true;
 }
 
 function spot(w: World, g: Guard) {
+  if (g.st !== 'fight' && g.kind === 'taker' && heldNear(w, g)) { w.stats.spotted++; noise(w, g.x, g.y, 8, 'shout', g.id); threaten(w, g); return; }
   if (g.st !== 'fight') { w.stats.spotted++; say(w, g, g.wary ? 'There!' : 'Hey!'); fx(w, 'spotted', g.x, g.y - 2, 0, g.id); noise(w, g.x, g.y, 8, 'shout', g.id); }
   g.st = 'fight'; g.t = 0; g.aware = 1; g.aimT = 0; g.cd = 0; g.job = 'none'; g.wary = 1; g.lx = w.hero.x; g.ly = w.hero.y; g.vx = 0;
+}
+
+/** Things that are not as he left them. */
+function notice(w: World, g: Guard) {
+  for (let i = 0; i < w.panes.length; i++) {
+    const s = w.panes[i], p = w.lv.panes[i], px = (p.x0 + p.x1) / 2; if (s.st === 0 || s.noted || p.flat || Math.abs(p.y1 + 0.3 - g.y) > 0.4 || (px - g.x) * g.f < 0 || Math.abs(px - g.x) > 7 || !clear(w, g.x, g.y - 1.5, px - Math.sign(px - g.x) * 0.3, g.y - 1.5)) continue;
+    s.noted = true; g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = px; g.ty = g.y; g.urge = 0; g.delay = 0.6; g.wary = 1; say(w, g, s.st === 2 ? 'Who broke that?' : 'That was shut.'); fx(w, 'curious', g.x, g.y, 0, g.id); return;
+  }
+  for (let i = 0; i < w.doors.length; i++) {
+    const s = w.doors[i], d = w.lv.doors[i]; if (!s.open || s.auto > 0 || Math.abs(d.y - g.y) > 0.4 || (d.x - g.x) * g.f < 0 || Math.abs(d.x - g.x) > 6 || !clear(w, g.x, g.y - 1.5, d.x, d.y - 1.5)) continue;
+    g.st = 'curious'; g.job = 'door'; g.jobId = i; g.t = 0; g.tx = d.x - Math.sign(d.x - g.x) * 0.7; g.ty = g.y; g.urge = 0; g.delay = 0.6; g.wary = Math.max(g.wary, 0.5); say(w, g, 'I shut that.'); fx(w, 'curious', g.x, g.y, 0, g.id); return;
+  }
+}
+
+function stepHostage(w: World, q: Hostage) {
+  q.moving = false; if (q.st === 'safe') return;
+  if (q.st === 'dead') { q.vy = Math.min(q.vy + T.gravity * DT, 26); move(w, q, 0.4, false); return; }
+  if (q.stair >= 0) {
+    const s = w.lv.stairs[q.stair]; q.moving = true; q.t += DT / 0.95; const t = q.sdir > 0 ? Math.min(1, q.t) : Math.max(0, 1 - q.t); q.x = s.x0 + (s.x1 - s.x0) * t; q.y = s.y0 + (s.y1 - s.y0) * t; q.f = Math.sign(s.x1 - s.x0) * q.sdir; if (q.t >= 1) { q.stair = -1; q.t = 0; } return;
+  }
+  q.vx = 0;
+  if (q.st === 'free') {
+    if (q.wait > 0) q.wait -= DT;
+    else {
+      // won't run past anyone still standing: they duck and wait for you to deal with him
+      q.hide = w.guards.some((g) => upright(g) && Math.abs(g.y - q.y) < 0.6 && Math.abs(g.x - q.x) < 5 && clear(w, q.x, q.y - 0.8, g.x, g.y - 0.8)); if (q.hide) q.wait = 0.4;
+      else if (goTo(w, q, w.lv.safe.x, w.lv.safe.y, 4)) { q.st = 'safe'; q.vx = 0; fx(w, 'safe', q.x, q.y - 1.4, 0, q.id); }
+    }
+  }
+  q.vy = Math.min(q.vy + T.gravity * DT, 26); move(w, q, 1.6, false);
 }
 
 function stepGuard(w: World, g: Guard) {
@@ -550,13 +617,15 @@ function stepGuard(w: World, g: Guard) {
     return;
   }
   const look = sees(w, g); g.seen = look === 2;
-  if (g.st !== 'fight' && g.st !== 'stun') {
+  if (g.st !== 'fight' && g.st !== 'stun' && g.st !== 'threat') {
     if (look) {
       const d = Math.hypot(h.x - g.x, h.y - g.y), full = T.noticeNear + (T.noticeFar - T.noticeNear) * clamp((d - 1.5) / 8, 0, 1);
       const before = g.aware; g.aware += (DT / full) * (g.st === 'search' ? 1.6 : g.wary ? 1.25 : 1); if (look === 1) g.aware = Math.min(g.aware, Math.max(before, 0.6));
       if (g.aware >= 0.5 && before < 0.5 && (g.st === 'calm' || g.st === 'curious')) { if (g.st === 'calm') say(w, g, 'Who\u2019s there?'); g.st = 'curious'; g.job = 'none'; g.t = 0; g.tx = h.x; g.ty = h.y; g.urge = 0; g.delay = 0.7; }
       if (g.aware >= 1) spot(w, g);
     } else g.aware = Math.max(0, g.aware - DT * 0.45);
+    if (g.st === 'calm') notice(w, g);
+    if (g.job !== 'grab') { const q = w.hostages.find((o) => o.st === 'free' && o.stair < 0 && Math.abs(o.y - g.y) < 0.6 && (o.x - g.x) * g.f > 0 && Math.abs(o.x - g.x) < 7 && clear(w, g.x, g.y - 1.5, o.x, o.y - 0.8)); if (q) { g.job = 'grab'; g.jobId = q.id; g.st = 'search'; g.t = 0; g.delay = 0.35; g.urge = 1; g.wary = 1; g.tx = q.x; g.ty = q.y; say(w, g, 'Hey! Sit down!'); } }
     // bodies
     if (g.job !== 'body') for (const b of w.guards) {
       if (!down(b) || b.found || Math.abs(b.y - g.y) > 1.6) continue; const dx = b.x - g.x, l = lightAt(w, b.x, b.y);
@@ -580,6 +649,11 @@ function stepGuard(w: World, g: Guard) {
         if (goTo(w, g, g.tx, g.ty, T.guardWalk * 1.15, 0.3)) { w.lights[g.jobId] = true; const r = w.lv.rooms[g.jobId]; fx(w, 'switch', r.sw, r.y1 - 1.3); g.job = 'none'; g.st = 'calm'; g.waitT = 1.2; }
         break;
       }
+      if (g.job === 'door') {
+        const L = w.lv.doors[g.jobId]; if (!w.doors[g.jobId].open) { g.job = 'none'; g.st = 'calm'; g.waitT = 0.6; break; }
+        if (goTo(w, g, g.tx, g.ty, T.guardWalk * 1.15, 0.2) || g.t > 6) { if (![w.hero, ...w.guards, ...w.hostages].some((b) => Math.abs(b.x - L.x) < 0.45 && Math.abs(b.y - L.y) < 1)) { w.doors[g.jobId].open = false; fx(w, 'door', L.x, L.y - 1); } else w.doors[g.jobId].auto = 1; g.job = 'none'; g.st = 'calm'; g.waitT = 0.8; }
+        break;
+      }
       if (g.waitT < 100) { if (goTo(w, g, g.tx, g.ty, T.guardWalk * 1.3, 0.9) || g.t > 9) { g.waitT = 100; g.t = 0; } }
       else { if (Math.floor(g.t / 0.9) % 2 === 1 && Math.floor((g.t - DT) / 0.9) % 2 === 0) g.f = -g.f; if (g.t > 2.6) { g.st = 'calm'; g.waitT = 0.3; say(w, g, 'Nothing.'); } }
       break;
@@ -592,30 +666,59 @@ function stepGuard(w: World, g: Guard) {
         if (goTo(w, g, b.x, b.y, T.guardRun, 0.7)) { g.cd += DT; if (b.st === 'dead') { say(w, g, 'He\u2019s dead.'); g.job = 'none'; g.urge = 0; g.t = 0; g.cd = 0; } else if (g.cd > 2) { g.cd = 0; b.st = 'search'; b.t = 0; b.hp = 2; b.found = false; b.wary = 1; b.job = 'none'; b.tx = b.x; b.ty = b.y; b.urge = 0; b.delay = 0.8; say(w, b, 'My head\u2026'); g.job = 'none'; g.urge = 0; g.t = 0; } }
         break;
       }
+      if (g.job === 'grab') {
+        const q = w.hostages[g.jobId]; if (q.st !== 'free' || g.t > 9) { g.job = 'none'; g.urge = 0; g.t = 0; g.tx = g.x; break; }
+        if (goTo(w, g, q.x, q.y, T.guardRun * 1.1, 0.7) && Math.abs(q.y - g.y) < 0.6 && Math.abs(q.x - g.x) < 1 && q.stair < 0) { q.st = 'held'; q.hide = false; q.vx = 0; g.job = 'none'; g.st = 'calm'; g.waitT = 1.5; g.homeY = g.y; g.a = q.x - 1.2; g.b = q.x + 1.2; say(w, g, 'Stay put.'); fx(w, 'grab', q.x, q.y - 1); }
+        break;
+      }
       if (g.urge) { if (goTo(w, g, g.tx, g.ty, T.guardRun, 0.8) || g.t > 12) { g.urge = 0; g.t = 0; } }
       else {
         const p = Math.floor(g.t / 1.7), side = (p + g.id) % 2 ? 1 : -1;
         if (g.t % 1.7 < 0.95) goTo(w, g, g.tx + side * 3, g.y, T.guardWalk * 1.4); else g.f = side;
-        if (g.t > 9) { g.st = 'calm'; g.waitT = 0.4; g.aware = 0; say(w, g, 'Lost him.'); }
+        if (g.t > 9) { g.st = 'calm'; g.waitT = 0.4; g.aware = 0; say(w, g, 'Lost him.'); if (g.kind !== 'taker') { const s = w.lv.spans[spanOf(w, g.x, g.y)]; g.homeY = s.y; g.a = clamp(g.x - 2.5, s.x0 + 0.3, s.x1 - 0.3); g.b = clamp(g.x + 2.5, s.x0 + 0.3, s.x1 - 0.3); } } // never quite relaxes: he keeps watch where the trouble was
       }
       break;
     }
     case 'fight': {
       g.vx = 0; if (g.cd > 0) g.cd -= DT;
       if (h.st === 'dead') { g.aimT = 0; g.t += DT; if (g.t > 2) { g.st = 'calm'; g.waitT = 2; g.aware = 0; } break; }
-      const need = T.aimRaise + T.aimSteady;
+      if (g.kind === 'taker' && threaten(w, g)) break;
+      if (g.kind === 'look' && !g.radioed) {
+        if (g.aimT === 0) say(w, g, 'He\u2019s here! Send\u2014'); g.aimT += DT; if (Math.abs(h.x - g.x) > 0.2 && look) g.f = Math.sign(h.x - g.x);
+        if (g.aimT >= T.radio) { g.radioed = true; g.aimT = 0; g.cd = 0.4; fx(w, 'radio', g.x, g.y - 1.6, 0, g.id); noise(w, h.x, h.y, 60, 'radio', g.id); } break;
+      }
+      if (g.kind === 'thug') {
+        const dx = h.x - g.x, close = Math.abs(dx) < 1.15 && Math.abs(h.y - g.y) < 1.2;
+        if (g.aimT > 0) { g.aimT += DT; if (g.aimT >= T.thugSwing) { g.aimT = 0; g.cd = 0.7; fx(w, 'gswing', g.x, g.y - 1.2); if (close && dx * g.f > -0.2) { fx(w, 'punch', h.x, h.y - 1.2, 1); hurt(w, g.f); } } break; }
+        if (look) { g.t = 0; g.lx = h.x; g.ly = h.y; }
+        if (close && g.cd <= 0 && clear(w, g.x, g.y - 1, h.x, h.y - 0.7)) { g.f = Math.sign(dx) || g.f; g.aimT = DT; break; }
+        g.t += DT; if (g.cd <= 0.3 && !(look && Math.abs(dx) < 0.8) && goTo(w, g, g.lx, g.ly, T.thugRun, 0.6) && !look || g.t > 7) { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0.3; g.tx = g.x; g.ty = g.y; g.aware = 0.5; say(w, g, 'Come out!'); }
+        break;
+      }
+      const need = T.aimRaise + (g.kind === 'shot' ? T.shotSteady : T.aimSteady);
+      if (g.kind === 'shot' && look && Math.hypot(h.x - g.x, h.y - g.y) > T.shotRange * 0.8 && g.aimT < need - T.aimLock) { g.lx = h.x; g.ly = h.y; goTo(w, g, h.x, h.y, T.guardRun * 0.7, 2); break; } // closes in before firing
       if (look || (g.aimT > need - T.aimLock)) {
         g.t = 0; if (look) { g.lx = h.x; g.ly = h.y; if (Math.abs(h.x - g.x) > 0.15) g.f = Math.sign(h.x - g.x); }
         if (g.cd <= 0 && g.aimT < need - T.aimLock && friendInWay(w, g)) g.aimT = Math.min(g.aimT, T.aimRaise); // won't fire through a friend, until he has already committed
         else if (g.cd <= 0) {
           g.aimT += DT;
           if (g.aimT < need - T.aimLock) { const dx = h.x - g.x, dy = h.y - h.h * 0.55 - (g.y - 1.4), m = Math.hypot(dx, dy) || 1; g.adx = dx / m; g.ady = dy / m; }
-          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = T.reload; }
+          if (g.aimT >= need) { shoot(w, g); g.aimT = 0; g.cd = g.kind === 'shot' ? T.shotReload : T.reload; }
         }
       } else {
         g.aimT = Math.max(0, g.aimT - DT * 2); g.t += DT;
         if (goTo(w, g, g.lx, g.ly, T.guardRun, 0.5) || g.t > 8) { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0.3; g.tx = g.x; g.ty = g.y; g.aware = 0.5; say(w, g, 'Where\u2019d he go?'); }
       }
+      break;
+    }
+    case 'threat': {
+      const q = w.hostages[g.hold]; g.vx = 0; g.quietT += DT; if (look) g.quietT = 0;
+      if (h.st === 'dead') { g.st = 'calm'; g.waitT = 2; break; }
+      if (!q || q.st !== 'held' || Math.abs(q.x - g.x) > 6) { const n = heldNear(w, g); if (n) { g.hold = n.id; g.t = Math.max(g.t, 5); } else { g.st = 'search'; g.t = 0; g.urge = 0; g.delay = 0; g.tx = g.x; g.ty = g.y; g.aware = 0.5; } break; }
+      if (Math.abs(q.x - g.x) > 0.75) goTo(w, g, q.x + Math.sign(g.x - q.x) * 0.55, g.y, T.guardRun, 0.15); else if (look) g.f = Math.sign(h.x - g.x) || g.f;
+      if (g.quietT < 3) g.t -= DT * (look ? 1.35 : 1); else g.t = Math.min(T.threat, g.t + DT); // keep out of sight and stay quiet, and he calms down
+      if (g.quietT > 7) { g.st = 'calm'; g.waitT = 1; g.aware = 0; say(w, g, 'Gone. OK. OK.'); break; }
+      if (g.t <= 0) { fx(w, 'execute', g.x, g.y - 1.4); w.stats.shots++; w.ev.push({ k: 'shot', x: g.x, y: g.y - 1.2, x2: q.x, y2: q.y - 0.7, g: g.id, hit: true }); killHostage(w, q); noise(w, g.x, g.y, 60, 'shot', g.id); g.t = 7; say(w, g, 'I told you!'); }
       break;
     }
     case 'stun': { g.t -= DT; g.vx = toward(g.vx, 0, 8 * DT); if (g.t <= 0) spot(w, g); break; }
@@ -631,9 +734,11 @@ export function step(w: World, c: Cmd) {
   w.hero.px = w.hero.x; w.hero.py = w.hero.y; for (const g of w.guards) { g.px = g.x; g.py = g.y; }
   stepHero(w, c);
   for (const g of w.guards) stepGuard(w, g);
+  for (const q of w.hostages) { q.px = q.x; q.py = q.y; stepHostage(w, q); }
+  if (!w.entered && (roomAt(w.lv, w.hero.x, w.hero.y - 0.8) >= 0 || w.stats.spotted)) w.entered = w.tick;
   w.doors.forEach((d, i) => {
     if (d.auto <= 0 || !d.open) return; d.auto -= DT; const L = w.lv.doors[i];
-    if (d.auto <= 0) { const busy = [w.hero, ...w.guards].some((b) => Math.abs(b.x - L.x) < 0.5 && b.y > L.y - 2.4 && b.y < L.y + 0.4); if (busy) d.auto = 0.4; else { d.open = false; fx(w, 'door', L.x, L.y - 1); } }
+    if (d.auto <= 0) { const busy = [w.hero, ...w.guards, ...w.hostages].some((b) => Math.abs(b.x - L.x) < 0.5 && b.y > L.y - 2.4 && b.y < L.y + 0.4); if (busy) d.auto = 0.4; else { d.open = false; fx(w, 'door', L.x, L.y - 1); } }
   });
 }
 

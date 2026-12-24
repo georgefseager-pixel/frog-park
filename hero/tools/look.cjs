@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text())); p.on('requestfailed', (r) => errs.push('failed ' + r.url())); p.on('response', (r) => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
   const c = await cx.newCDPSession(p), t = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), shot = (n) => p.screenshot({ path: `shots/${n}.png` }), G = (f) => p.evaluate(f), wait = (ms) => p.waitForTimeout(ms);
   await p.goto(url); await p.waitForFunction(() => window.__game && window.__game.frames > 3); await wait(500); await shot('1-title');
-  await p.tap('[data-k=go]'); await wait(700); await shot('2-start');
+  await p.tap('[data-k=mercer]'); await wait(300); await p.tap('[data-k=go]'); await wait(700); await shot('2-start');
   await t('touchStart', [{ x: 120, y: 300, id: 1 }]); await t('touchMove', [{ x: 160, y: 300, id: 1 }]);
   await p.waitForFunction(() => window.__game.w.hero.x > -6.9, null, { timeout: 8000 }); await t('touchEnd', []); await wait(200);
   // wait for the second-floor gunman to come near the window, then aim and check the arc says "pounce"

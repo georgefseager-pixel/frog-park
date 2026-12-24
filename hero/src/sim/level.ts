@@ -1,106 +1,108 @@
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
+export interface Solid extends Rect { k: 'ground' | 'out' | 'slab' | 'wall' | 'hut' | 'skip' }
 export interface Room extends Rect { name: string; on: boolean; sw: number; style: string }
 export interface Pane extends Rect { flat: boolean }
 export interface DoorDef { x: number; y: number; h: number }
 export interface Stair { x0: number; y0: number; x1: number; y1: number }
 export interface Span { y: number; x0: number; x1: number }
 export interface Pipe { x: number; y0: number; y1: number; side: number }
-export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number }
+export type Kind = 'gun' | 'thug' | 'shot' | 'look' | 'taker';
+export interface GuardDef { x: number; y: number; f: number; a: number; b: number; wait: number; kind: Kind }
+export interface Spot { x: number; y: number }
 export interface Level {
-  name: string; solids: Rect[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
+  id: string; name: string; brief: string; call: string; solids: Solid[]; hostages: Spot[]; safe: Spot; exits: Spot[]; deep: number; balconies: { x0: number; x1: number; y: number }[]; rooms: Room[]; panes: Pane[]; doors: DoorDef[]; stairs: Stair[];
   spans: Span[]; pipes: Pipe[]; guards: GuardDef[]; start: { x: number; y: number }; bounds: Rect;
   building: Rect; props: { k: string; x: number; y: number; f?: number }[];
 }
 
 // Metres. y grows downwards; a floor's y is the surface you stand on.
-export const H = 3.4, SLAB = 0.3, WALL = 0.3;
-const W = 26;
-export const F = [0, -H, -2 * H, -3 * H, -4 * H];
-const r = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0, y0, x1, y1 });
+export const H = 3.4, SLAB = 0.3, WALL = 0.3, DOOR = 2.3;
+export const F = [0, -H, -2 * H, -3 * H, -4 * H, -5 * H];
 
-/** Four storeys of hand-made trouble: 14 Mercer Street. */
-export function mercer(): Level {
-  const solids: Rect[] = [], panes: Pane[] = [], doors: DoorDef[] = [];
-  const top = (i: number) => F[i] - H + SLAB; // ceiling height of storey i
-  const DOOR = 2.3;
+class Builder {
+  solids: Solid[] = []; panes: Pane[] = []; doors: DoorDef[] = []; rooms: Room[] = []; balconies: { x0: number; x1: number; y: number }[] = [];
+  box(k: Solid['k'], x0: number, y0: number, x1: number, y1: number) { this.solids.push({ k, x0, y0, x1, y1 }); }
+  slab(x0: number, x1: number, y: number) { this.box('slab', x0, y, x1, y + SLAB); }
+  wall(x: number, y: number) { this.box('wall', x, y - H + SLAB, x + WALL, y); }
   /** A wall with a door in it. */
-  const doorWall = (x: number, i: number) => {
-    solids.push(r(x, top(i), x + WALL, F[i] - DOOR));
-    doors.push({ x: x + WALL / 2, y: F[i], h: DOOR });
-  };
-  /** An outside wall with a big window in it. */
-  const windowWall = (x: number, i: number) => {
-    solids.push(r(x, top(i), x + WALL, F[i] - 2.65), r(x, F[i] - 0.3, x + WALL, F[i]));
-    panes.push({ ...r(x + 0.1, F[i] - 2.65, x + 0.2, F[i] - 0.3), flat: false });
-  };
-  // street and the two neighbours
-  solids.push(r(-40, 0, 70, 6));
-  solids.push(r(-20, -8.3, -6, 0));
-  solids.push(r(-20, -11.4, -15, -8.3));
-  solids.push(r(36, -9, 50, 0));
-  // floor slabs (floor 2 has a gallery opening, the roof has a skylight)
-  solids.push(r(0, F[1], W, F[1] + SLAB));
-  solids.push(r(0, F[2], 10, F[2] + SLAB), r(13.2, F[2], 29, F[2] + SLAB));
-  solids.push(r(0, F[3], 29, F[3] + SLAB));
-  solids.push(r(0, F[4], 13, F[4] + SLAB), r(16, F[4], W, F[4] + SLAB));
-  panes.push({ ...r(13, F[4] + 0.08, 16, F[4] + 0.2), flat: true });
-  // rooftop: stair hut and water tank
-  solids.push(r(20.5, F[4] - 2.4, 24, F[4]));
-  // ground floor
-  doorWall(0, 0); doorWall(9.5, 0); doorWall(17, 0); doorWall(W - WALL, 0);
-  // first floor
-  windowWall(0, 1); doorWall(16.5, 1); windowWall(W - WALL, 1);
-  // second floor
-  windowWall(0, 2); doorWall(9.7, 2); doorWall(W - WALL, 2);
-  // third floor
-  windowWall(0, 3); doorWall(8.2, 3); doorWall(W - WALL, 3);
-  // skip in the alley
-  solids.push(r(31.5, -1.3, 34, 0));
+  door(x: number, y: number) { this.box('wall', x, y - H + SLAB, x + WALL, y - DOOR); this.doors.push({ x: x + WALL / 2, y, h: DOOR }); }
+  /** A wall that is mostly window. */
+  window(x: number, y: number) { this.box('wall', x, y - H + SLAB, x + WALL, y - 2.65); this.box('wall', x, y - 0.3, x + WALL, y); this.panes.push({ x0: x + 0.1, y0: y - 2.65, x1: x + 0.2, y1: y - 0.3, flat: false }); }
+  skylight(x0: number, x1: number, y: number) { this.panes.push({ x0, y0: y + 0.08, x1, y1: y + 0.2, flat: true }); }
+  balcony(x0: number, x1: number, y: number) { this.slab(x0, x1, y); this.balconies.push({ x0, x1, y }); }
+  room(name: string, y: number, x0: number, x1: number, sw: number, on: boolean, style: string, h = H) { this.rooms.push({ name, x0, x1, y0: y - h + SLAB, y1: y, sw, on, style }); }
+}
+const g = (kind: Kind, x: number, y: number, f: number, a: number, b: number, wait: number): GuardDef => ({ kind, x, y, f, a, b, wait });
+const p = (k: string, x: number, y: number) => ({ k, x, y });
 
-  const room = (name: string, i: number, x0: number, x1: number, sw: number, on: boolean, style: string): Room =>
-    ({ name, x0, x1, y0: top(i), y1: F[i], sw, on, style });
+/** 14 Mercer Street: six men, four floors, nobody else to worry about. */
+export function mercer(): Level {
+  const W = 26, b = new Builder();
+  b.box('ground', -40, 0, 70, 12); b.box('out', -20, -8.3, -6, 0); b.box('out', -20, -11.4, -15, -8.3); b.box('out', 36, -9, 50, 0);
+  b.slab(0, W, F[1]); b.slab(0, 10, F[2]); b.slab(13.2, W, F[2]); b.balcony(W, 29, F[2]); b.slab(0, W, F[3]); b.balcony(W, 29, F[3]); b.slab(0, 13, F[4]); b.slab(16, W, F[4]); b.skylight(13, 16, F[4]);
+  b.box('hut', 20.5, F[4] - 2.4, 24, F[4]); b.box('skip', 31.5, -1.3, 34, 0);
+  b.door(0, 0); b.door(9.5, 0); b.door(17, 0); b.door(W - WALL, 0);
+  b.window(0, F[1]); b.door(16.5, F[1]); b.window(W - WALL, F[1]);
+  b.window(0, F[2]); b.door(9.7, F[2]); b.door(W - WALL, F[2]);
+  b.window(0, F[3]); b.door(8.2, F[3]); b.door(W - WALL, F[3]);
+  b.room('Lobby', 0, WALL, 9.5, 8.9, true, 'lobby'); b.room('Storage', 0, 9.8, 17, 10.4, false, 'store'); b.room('Loading bay', 0, 17.3, W - WALL, 17.9, true, 'bay');
+  b.room('Office', F[1], WALL, 16.5, 15.9, true, 'office'); b.room('Archive', F[1], 16.8, W - WALL, 17.4, false, 'store');
+  b.room('Study', F[2], WALL, 9.7, 9.1, true, 'gallery'); b.room('Gallery', F[2], 10, W - WALL, 14, true, 'gallery');
+  b.room('Bedroom', F[3], WALL, 8.2, 7.6, false, 'bed'); b.room('Penthouse', F[3], 8.5, W - WALL, 9.1, true, 'pent');
   return {
-    name: '14 Mercer Street', solids, panes, doors,
-    rooms: [
-      room('Lobby', 0, WALL, 9.5, 8.9, true, 'lobby'),
-      room('Storage', 0, 9.8, 17, 10.4, false, 'store'),
-      room('Loading bay', 0, 17.3, W - WALL, 17.9, true, 'bay'),
-      room('Office', 1, WALL, 16.5, 15.9, true, 'office'),
-      room('Archive', 1, 16.8, W - WALL, 17.4, false, 'store'),
-      room('Study', 2, WALL, 9.7, 9.1, true, 'gallery'),
-      room('Gallery', 2, 10, W - WALL, 14, true, 'gallery'),
-      room('Bedroom', 3, WALL, 8.2, 7.6, false, 'bed'),
-      room('Penthouse', 3, 8.5, W - WALL, 9.1, true, 'pent'),
-    ],
-    stairs: [
-      { x0: 4.4, y0: F[0], x1: 7, y1: F[1] },
-      { x0: 4.4, y0: F[1], x1: 7, y1: F[2] },
-      { x0: 22.6, y0: F[1], x1: 20, y1: F[2] },
-      { x0: 6.4, y0: F[2], x1: 3.8, y1: F[3] },
-    ],
-    spans: [
-      { y: F[0], x0: -5.6, x1: 31.2 }, { y: F[1], x0: 0.6, x1: W - 0.6 },
-      { y: F[2], x0: 0.6, x1: 9.3 }, { y: F[2], x0: 13.5, x1: 28.7 }, { y: F[3], x0: 0.6, x1: 28.7 },
-    ],
+    ...b, id: 'mercer', name: '14 Mercer Street', brief: 'Six armed men. Nobody else inside.', call: 'Six armed men inside, nobody else. Stop them however you like.', deep: 0,
+    stairs: [{ x0: 4.4, y0: F[0], x1: 7, y1: F[1] }, { x0: 4.4, y0: F[1], x1: 7, y1: F[2] }, { x0: 22.6, y0: F[1], x1: 20, y1: F[2] }, { x0: 6.4, y0: F[2], x1: 3.8, y1: F[3] }],
+    spans: [{ y: F[0], x0: -5.6, x1: 31.2 }, { y: F[1], x0: 0.6, x1: W - 0.6 }, { y: F[2], x0: 0.6, x1: 9.3 }, { y: F[2], x0: 13.5, x1: 28.7 }, { y: F[3], x0: 0.6, x1: 28.7 }],
     pipes: [{ x: 29.32, y0: F[3], y1: 0, side: -1 }, { x: -5.69, y0: -8.3, y1: 0, side: -1 }],
-    guards: [
-      { x: 7.6, y: F[0], f: -1, a: 3, b: 7.8, wait: 3.2 },
-      { x: 23, y: F[0], f: -1, a: 18.8, b: 24.4, wait: 2 },
-      { x: 9, y: F[1], f: 1, a: 2.2, b: 14.6, wait: 1.6 },
-      { x: 6.5, y: F[2], f: 1, a: 1.7, b: 8.6, wait: 2.2 },
-      { x: 19, y: F[2], f: 1, a: 14.6, b: 24.4, wait: 2 },
-      { x: 14.6, y: F[3], f: 1, a: 10.6, b: 23.5, wait: 2.6 },
-    ],
-    start: { x: -10, y: -8.3 },
-    bounds: r(-19, -24, 40, 3),
-    building: r(0, F[4], W, 0),
-    props: [
-      { k: 'desk', x: 2.6, y: F[0] }, { k: 'plant', x: 1.1, y: F[0] }, { k: 'crates', x: 13.6, y: F[0] }, { k: 'crates', x: 16, y: F[0] },
-      { k: 'van', x: 21.6, y: F[0] }, { k: 'desk', x: 3.2, y: F[1] }, { k: 'desk', x: 9.6, y: F[1] }, { k: 'desk', x: 12.8, y: F[1] },
-      { k: 'plant', x: 15, y: F[1] }, { k: 'shelf', x: 18.8, y: F[1] }, { k: 'shelf', x: 24.4, y: F[1] },
-      { k: 'art', x: 2, y: F[2] }, { k: 'art', x: 15.2, y: F[2] }, { k: 'statue', x: 17.2, y: F[2] }, { k: 'art', x: 23.2, y: F[2] },
-      { k: 'plant', x: 25, y: F[2] }, { k: 'bed', x: 5.9, y: F[3] }, { k: 'sofa', x: 12, y: F[3] }, { k: 'safe', x: 21.4, y: F[3] }, { k: 'plant', x: 25, y: F[3] },
-      { k: 'art', x: 17.6, y: F[3] },
-    ],
+    guards: [g('gun', 7.6, F[0], -1, 3, 7.8, 3.2), g('thug', 23, F[0], -1, 18.8, 24.4, 2), g('gun', 9, F[1], 1, 2.2, 14.6, 1.6), g('gun', 6.5, F[2], 1, 1.7, 8.6, 2.2), g('gun', 19, F[2], 1, 14.6, 24.4, 2), g('gun', 14.6, F[3], 1, 10.6, 23.5, 2.6)],
+    hostages: [], safe: { x: -4.6, y: 0 }, exits: [{ x: -14.3, y: -8.3 }, { x: 35.1, y: 0 }],
+    start: { x: -10, y: -8.3 }, bounds: { x0: -19, y0: -24, x1: 40, y1: 3 }, building: { x0: 0, y0: F[4], x1: W, y1: 0 },
+    props: [p('desk', 2.6, F[0]), p('plant', 1.1, F[0]), p('crates', 13.6, F[0]), p('crates', 16, F[0]), p('van', 21.6, F[0]), p('desk', 3.2, F[1]), p('desk', 9.6, F[1]), p('desk', 12.8, F[1]), p('plant', 15, F[1]), p('shelf', 18.8, F[1]), p('shelf', 24.4, F[1]),
+      p('art', 2, F[2]), p('art', 15.2, F[2]), p('statue', 17.2, F[2]), p('art', 23.2, F[2]), p('plant', 25, F[2]), p('bed', 5.9, F[3]), p('sofa', 12, F[3]), p('safe', 21.4, F[3]), p('plant', 25, F[3]), p('art', 17.6, F[3])],
   };
 }
+
+/** Halcyon Savings: a robbery in progress. A tall banking hall, a vault underneath, and a broken lift between them. */
+export function bank(): Level {
+  const W = 35, B = H, b = new Builder();
+  b.box('ground', -40, 0, 8, 14); b.box('ground', 8, B, W, 14); b.box('ground', W, 0, 80, 14); b.box('ground', 30.4, SLAB, W, B);
+  b.box('out', -20, -5.5, -6, 0); b.box('out', 41, -10, 55, 0);
+  b.slab(8, 27.6, 0); b.slab(30.4, W, 0); b.slab(0, 5, F[1]); b.slab(18, 27.6, F[1]); b.slab(30.4, W, F[1]);
+  b.slab(0, 8, F[2]); b.slab(11, 27.6, F[2]); b.slab(30.4, W, F[2]); b.skylight(8, 11, F[2]); b.skylight(27.6, 30.4, F[2]); b.box('hut', 22.6, F[2] - 1.5, 25, F[2]);
+  b.door(0, 0); b.window(0, F[1]); b.door(18, 0); b.window(18, F[1]); b.door(27.3, 0); b.door(27.3, F[1]); b.door(27.3, B); b.door(30.4, 0); b.door(30.4, F[1]); b.door(W - WALL, 0); b.window(W - WALL, F[1]);
+  b.room('Banking hall', 0, WALL, 18, 17.4, true, 'lobby', 2 * H); b.room('Back office', 0, 18.3, 27.3, 18.9, true, 'office'); b.room('Corridor', 0, 30.7, W - WALL, 31.4, true, 'bay');
+  b.room('Manager', F[1], 18.3, 27.3, 26.7, true, 'pent'); b.room('Staff room', F[1], 30.7, W - WALL, 31.4, false, 'bed'); b.room('Vault', B, 8, 27.3, 26.7, true, 'store'); b.room('Lift shaft', B, 27.6, 30.4, 30, false, 'bay', 3 * H);
+  return {
+    ...b, id: 'bank', name: 'Halcyon Savings', brief: 'A robbery gone wrong. Three hostages.', call: 'Three hostages, ringed in green. The man in the pale coat will shoot them if he sees you.', deep: B,
+    stairs: [{ x0: 1.6, y0: 0, x1: 4.2, y1: F[1] }, { x0: 20, y0: 0, x1: 22.6, y1: F[1] }, { x0: 23.2, y0: B, x1: 25.8, y1: 0 }],
+    spans: [{ y: 0, x0: -5.6, x1: 27 }, { y: 0, x0: 31, x1: 40.6 }, { y: F[1], x0: 0.6, x1: 4.7 }, { y: F[1], x0: 18.6, x1: 27 }, { y: F[1], x0: 31, x1: W - 0.6 }, { y: B, x0: 8.4, x1: 30.1 }, { y: F[2], x0: 11.3, x1: 22.2 }],
+    pipes: [{ x: -5.69, y0: -5.5, y1: 0, side: -1 }, { x: W + 0.31, y0: F[2], y1: 0, side: -1 }],
+    guards: [g('shot', 6.4, 0, -1, 4.4, 7, 5), g('taker', 14, 0, -1, 13.6, 15.4, 4), g('gun', 24, 0, 1, 19.4, 26.4, 1.8), g('thug', 21, F[1], 1, 19.4, 26, 2.4), g('look', 14, F[2], -1, 12, 21.6, 3.4), g('gun', 17, B, 1, 11, 22.5, 2.2), g('thug', 11, B, 1, 9.4, 15, 3)],
+    hostages: [{ x: 13, y: 0 }, { x: 16.1, y: 0 }, { x: 9.4, y: B }], safe: { x: -4.6, y: 0 }, exits: [{ x: -14.5, y: -5.5 }, { x: 39.8, y: 0 }],
+    start: { x: -10, y: -5.5 }, bounds: { x0: -19, y0: -20, x1: 54, y1: 6 }, building: { x0: 0, y0: F[2], x1: W, y1: 0 },
+    props: [p('plant', 1.2, 0), p('counter', 10.2, 0), p('counter', 14.6, 0), p('art', 3, F[1]), p('desk', 21.6, 0), p('desk', 25, 0), p('desk', 24.6, F[1]), p('art', 21, F[1]), p('plant', 19.2, F[1]), p('sofa', 32.8, F[1]), p('crates', 33.4, 0), p('cash', 12.4, B), p('cash', 18.4, B), p('safe', 15, B), p('safe', 21, B)],
+  };
+}
+
+/** Calloway Flats: five floors of neighbours, one staircase, and a siege at the top. */
+export function flats(): Level {
+  const W = 18, b = new Builder(), y = (i: number) => F[i];
+  b.box('ground', -40, 0, 70, 12); b.box('out', -20, -10, -6, 0); b.box('out', 26, -6.5, 42, 0); b.box('out', 38, -10, 42, -6.5);
+  for (let i = 1; i < 5; i++) b.slab(0, W, y(i)); b.slab(0, 8.4, y(5)); b.slab(11, W, y(5)); b.skylight(8.4, 11, y(5));
+  b.balcony(-3, 0, y(4)); b.balcony(W, 21, y(2)); b.box('hut', 13.4, y(5) - 1.3, 15.6, y(5));
+  for (let i = 0; i < 5; i++) { b.door(6.6, y(i)); b.door(12, y(i)); }
+  b.wall(0, 0); b.window(0, y(1)); b.window(0, y(2)); b.window(0, y(3)); b.door(0, y(4)); b.door(W - WALL, 0); b.window(W - WALL, y(1)); b.door(W - WALL, y(2)); b.window(W - WALL, y(3)); b.window(W - WALL, y(4));
+  const n = (i: number, l: [string, boolean, string], r: [string, boolean, string], hall = true) => { b.room(l[0], y(i), WALL, 6.6, 6, l[1], l[2]); b.room('Landing', y(i), 6.9, 12, 7.4, hall, 'lobby'); b.room(r[0], y(i), 12.3, W - WALL, 12.9, r[1], r[2]); };
+  n(0, ['Laundry', false, 'bay'], ['Entrance', true, 'lobby']); n(1, ['Flat 1A', true, 'pent'], ['Flat 1B', false, 'bed']); n(2, ['Flat 2A', true, 'gallery'], ['Flat 2B', false, 'office']); n(3, ['Flat 3A', false, 'office'], ['Flat 3B', true, 'bed']); n(4, ['Flat 4A', true, 'pent'], ['Flat 4B', true, 'office']);
+  return {
+    ...b, id: 'flats', name: 'Calloway Flats', brief: 'A gang, five floors, four hostages.', call: 'Four hostages on three floors, ringed in green. The lookout on the roof has a radio.', deep: 0,
+    stairs: [0, 1, 2, 3].map((i) => ({ x0: 8.2, y0: y(i), x1: 10.8, y1: y(i + 1) })),
+    spans: [{ y: 0, x0: 0.6, x1: 25.4 }, { y: y(1), x0: 0.6, x1: W - 0.6 }, { y: y(2), x0: 0.6, x1: 20.7 }, { y: y(3), x0: 0.6, x1: W - 0.6 }, { y: y(4), x0: -2.7, x1: W - 0.6 }, { y: y(5), x0: 0.4, x1: 8.1 }],
+    pipes: [{ x: 21.32, y0: y(2), y1: 0, side: -1 }, { x: 25.69, y0: -6.5, y1: 0, side: 1 }, { x: -5.69, y0: -10, y1: 0, side: -1 }],
+    guards: [g('shot', 14, 0, 1, 13.6, 16, 5), g('thug', 3, y(1), 1, 1.6, 5.6, 2.6), g('gun', 5, y(2), -1, 1.8, 5.8, 2.4), g('gun', 8, y(3), 1, 7.6, 11.4, 2.2), g('thug', 14, y(3), 1, 13.4, 16.6, 3), g('taker', 3.4, y(4), 1, 2.8, 4.4, 4), g('gun', 14, y(4), -1, 13.2, 17, 2.4), g('look', 4, y(5), 1, 1, 7.6, 3.2)],
+    hostages: [{ x: 2.4, y: y(2) }, { x: 15.4, y: y(3) }, { x: 2.2, y: y(4) }, { x: 5.2, y: y(4) }], safe: { x: 24.6, y: 0 }, exits: [{ x: 23.4, y: 0 }, { x: 36.6, y: -6.5 }, { x: -14, y: -10 }],
+    start: { x: 24.6, y: 0 }, bounds: { x0: -19, y0: -30, x1: 41, y1: 3 }, building: { x0: 0, y0: y(5), x1: W, y1: 0 },
+    props: [p('plant', 16.9, 0), p('crates', 3, 0), p('sofa', 3.4, y(1)), p('tv', 1.4, y(1)), p('shelf', 15, y(1)), p('art', 3.4, y(2)), p('desk', 4.6, y(2)), p('sofa', 15, y(2)), p('shelf', 3.6, y(3)), p('bed', 15.4, y(3)), p('sofa', 3.6, y(4)), p('plant', 6, y(4)), p('desk', 15.4, y(4)), p('art', 14.2, y(4))],
+  };
+}
+export const LEVELS: Record<string, () => Level> = { mercer, bank, flats };

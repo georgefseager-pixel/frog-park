@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
-import type { Level } from '../sim/level';
+import type { Kind, Level } from '../sim/level';
 import { clamp, lerp } from '../sim/geom';
 import { T } from '../sim/tuning';
-import { down, lightAt, reach, sightRange, type Ev, type Forecast, type Guard, type World } from '../sim/sim';
+import { down, lightAt, reach, sightRange, type Ev, type Forecast, type Guard, type Hostage, type World } from '../sim/sim';
 import { C, S, glowTex, props, rooms, shell, sky, stairs, type RoomArt } from './art';
 import { drawFigure, easePose, pose, walkPose, type Pose, type Skin } from './figure';
 
@@ -13,28 +13,42 @@ interface Rig { p: Pose; ph: number; cone: number; tilt: number }
 
 const mix = (a: number, b: number, t: number) => { const f = (s: number) => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)) << s; return f(16) | f(8) | f(0); };
 
+type Look = { skin: Skin; hat?: [number, number][]; hatCol: number; coat?: number };
+const sk = (near: number, far: number, body: number, head: number, bulk: number): Skin => ({ near, far, body, head, bulk, hero: false });
+/** Each kind reads from its outline alone. */
+const LOOKS: Record<Kind, Look> = {
+  gun: { skin: sk(0x2a2236, 0x1c1728, 0x352a42, 0xd9a07c, 1.12), hat: [[-0.15, 0.02], [-0.13, 0.13], [0.05, 0.16], [0.13, 0.06], [0.24, 0.03], [0.24, 0]], hatCol: 0x18131f, coat: 0.26 },
+  thug: { skin: sk(0x3d3f52, 0x292b3a, 0x8b8fa3, 0xc98f6d, 1.42), hatCol: 0 },
+  shot: { skin: sk(0x1d2a2a, 0x141d1e, 0x24383a, 0xd9a07c, 1.32), hat: [[-0.3, 0.05], [-0.13, 0.07], [-0.11, 0.22], [0.12, 0.22], [0.14, 0.07], [0.32, 0.05], [0.3, 0.01], [-0.28, 0.01]], hatCol: 0x10191a, coat: 0.58 },
+  look: { skin: sk(0x24314f, 0x182138, 0x2f4169, 0xd9a07c, 0.94), hat: [[-0.14, 0], [-0.13, 0.12], [-0.02, 0.2], [0.1, 0.14], [0.14, 0.03]], hatCol: 0x55699c },
+  taker: { skin: sk(0xcdbf9f, 0xa3967a, 0xe2d5b6, 0xe6b48f, 1.1), hat: [[-0.15, -0.1], [-0.15, 0.1], [-0.02, 0.17], [0.12, 0.1], [0.05, 0.05], [-0.06, 0.0], [-0.08, -0.12]], hatCol: 0x3a2119, coat: 0.5 },
+};
+export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
+
 export class Scene {
   world = new Container(); ui = new Container();
   private far; private mid; private roomArt: RoomArt[]; private stains = new Graphics(); private fixtures = new Graphics(); private cones = new Graphics(); private guardsG = new Graphics();
   private heroG = new Graphics(); private fxG = new Graphics(); private aimG = new Graphics(); private uiG = new Graphics(); private flash: Sprite;
   private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number }[] = [];
   private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
-  private rigs: Rig[] = []; private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
+  private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   constructor(private app: Application, private lv: Level) {
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
-    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv), this.fixtures, this.stains, this.guardsG, r.dark, this.heroG, this.fxG, this.flash, this.aimG);
+    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv), this.fixtures, this.stains, this.guardsG, r.dark, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
+  destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
   reset(w: World) {
+    this.folk = w.hostages.map(() => ({ p: pose(), ph: 0, cone: 0, tilt: 0 })); this.gswing.clear();
     this.bits = []; this.rings = []; this.shots = []; this.stars = []; this.stains.clear(); for (const s of this.says.values()) s.txt.destroy(); this.says.clear();
     this.rigs = w.guards.map(() => ({ p: pose(), ph: 0, cone: 1, tilt: 0 })); this.hero = { p: pose(), ph: 0, cone: 0, tilt: 0 }; this.cape = [];
     for (let i = 0; i < 9; i++) this.cape.push({ x: w.hero.x - i * 0.08, y: w.hero.y - 1.4 + i * 0.12, ox: w.hero.x - i * 0.08, oy: w.hero.y - 1.4 + i * 0.12 });
     this.lastHero = [w.hero.x, w.hero.y]; this.cam.panX = this.cam.panY = 0; w.lv.rooms.forEach((r, i) => (this.roomArt[i].level = r.on ? 1 : 0)); void this.lv;
   }
-  snap(w: World) { this.cam.x = w.hero.x + 6; this.cam.y = w.hero.y - 0.5; }
+  snap(w: World) { this.cam.x = w.hero.x + (w.hero.x < (this.lv.building.x0 + this.lv.building.x1) / 2 ? 6 : -6); this.cam.y = w.hero.y - 0.5; }
   title = false;
   toScreen(x: number, y: number): [number, number] { const k = this.world.scale.x * S; return [x * k + this.world.x, y * k + this.world.y]; }
 
@@ -62,7 +76,8 @@ export class Scene {
       if (e.name === 'blood') { this.burst('drop', 9, e.x, e.y, v * 4, -1, 2.5, 0.05, 0.8, f); }
       if (e.name === 'thump') { this.burst('dust', 8, e.x, e.y, 0, -0.5, 3, 0.12, 0.45, f); this.shake(0.05, 0.14); }
       if (e.name === 'burst') { this.burst('wood', 14, e.x, e.y, v * 7, -1, 4, 0.09, 1, f); this.shake(v * 0.16, 0.04); }
-      if (e.name === 'swing') this.punch = 1;
+      if (e.name === 'swing') this.punch = 1; if (e.name === 'gswing') this.shake(0.04, 0);
+      if (e.name === 'hostagedead') { this.stars.push({ x: e.x, y: e.y, t: 0, big: 0.6 }); this.burst('drop', 12, e.x, e.y, 0, -2, 4, 0.05, 0.9, f); this.shake(0.12, 0.1); this.pool(e.x, f, 0.5); }
     }
   }
   private pool(x: number, y: number, r: number) { this.stains.ellipse(x * S, (y + 0.02) * S, r * S, 0.045 * S).fill({ color: 0x5a0f1c, alpha: 0.9 }); }
@@ -74,10 +89,21 @@ export class Scene {
     if (g.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0], fl: [0, 0], fr: [0.06, 0.12], head: [-0.02, 1.62] });
     if (g.st === 'held') return pose({ hip: [-0.08, 0.76], neck: [-0.16, 1.26], head: [-0.1, 1.44], hl: [0.02, 1.36], hr: [0.08, 1.38], fl: [0.16, 0], fr: [0.3, 0.04] });
     if (g.st === 'stun') return pose({ hip: [-0.12, 0.8], neck: [-0.3, 1.28], head: [-0.36, 1.46], hl: [0.08, 1.25], hr: [0.06, 1.05], fl: [-0.3, 0], fr: [0.2, 0.05] });
+    if (g.st === 'threat') return pose({ neck: [0.05, 1.42], hr: [0.44, 0.98], hl: [0.36, 0.74], fl: [-0.2, 0], fr: [0.22, 0] });
+    if (g.kind === 'thug' && g.st === 'fight' && g.aimT > 0) { const k = clamp(g.aimT / T.thugSwing, 0, 1); return pose({ hip: [0, 0.8], neck: [0.12 - k * 0.2, 1.32], head: [0.16 - k * 0.2, 1.52], hr: k < 0.8 ? [-0.3, 1.62] : [0.7, 1.05], hl: k < 0.8 ? [-0.2, 1.55] : [0.6, 1.0], fl: [-0.34, 0], fr: [0.36, 0] }); }
+    if (g.kind === 'look' && g.st === 'fight' && !g.radioed) return pose({ hr: [0.16, 1.55], hl: [0.4, 1.2] });
     const v = Math.abs(g.vx), run = clamp((v - 1.6) / 1.6, 0, 1), p = g.moving || g.stair >= 0 ? walkPose(r.ph, run) : pose({ neck: [0.02, 1.41 + Math.sin(this.time * 1.9 + g.id) * 0.008] });
+    if (g.kind === 'thug') { p.hr = [p.hr[0] + 0.05, p.hr[1] + 0.1]; return p; }
     if (g.st === 'fight') { const a = clamp(g.aimT / T.aimRaise, 0, 1), k = Math.max(a, g.cd > 0 ? 0.75 : 0.35), up = g.ady; p.hr = [lerp(0.34, 0.6, k), lerp(1.0, 1.36 - up * 0.45, k)]; p.hl = [lerp(0.2, 0.42, k), lerp(0.95, 1.28 - up * 0.32, k)]; }
     else if (g.st === 'search') { p.hr = [0.42, 1.12]; p.hl = [0.3, 1.08]; }
+    if (g.kind === 'shot' && g.st === 'calm') { p.hr = [0.3, 0.98]; p.hl = [0.12, 1.2]; }
     return p;
+  }
+  private folkPose(q: Hostage, r: Rig): Pose {
+    if (q.st === 'dead') return pose({ rot: 1.56, hl: [-0.04, 1.8], hr: [0.12, 1.0] });
+    if (q.st === 'held') { const t = Math.sin(this.time * 9 + q.id * 2) * 0.008; return pose({ hip: [-0.12, 0.34], neck: [-0.02 + t, 0.84], head: [0.05 + t, 1.0], hl: [-0.26, 0.42], hr: [-0.24, 0.38], fl: [-0.42, 0], fr: [-0.38, 0.02] }); }
+    if (q.hide) return pose({ hip: [-0.1, 0.4], neck: [0.12, 0.8], head: [0.2, 0.92], hl: [0.26, 1.0], hr: [0.2, 1.06], fl: [-0.2, 0], fr: [0.18, 0] });
+    return q.moving ? walkPose(r.ph, 1) : pose();
   }
   private heroPose(w: World, aim: Forecast | null): Pose {
     const h = w.hero, t = this.time, r = this.hero;
@@ -93,6 +119,7 @@ export class Scene {
       case 'pin': { const q = this.punch; return pose({ hip: [-0.02, 0.5], neck: [0.18 + q * 0.1, 0.98 - q * 0.08], head: [0.28 + q * 0.12, 1.16 - q * 0.1], hr: q > 0.45 ? [0.52, 0.34] : [-0.05, 1.28], hl: [0.42, 0.42], fl: [-0.34, 0.02], fr: [0.3, 0.05] }); }
       case 'strike': return pose({ hip: [0.08, 0.8], neck: [0.26, 1.3], head: [0.32, 1.5], hr: this.punch > 0.4 ? [0.78, 1.42] : [0.1, 1.2], hl: [0.16, 1.16], fl: [-0.34, 0], fr: [0.36, 0] });
       case 'choke': return pose({ hip: [-0.06, 0.82], neck: [0.03, 1.34], head: [0.0, 1.55], hr: [0.46, 1.36], hl: [0.36, 1.26], fl: [-0.28, 0], fr: [0.12, 0] });
+      case 'untie': return pose({ hip: [-0.1, 0.42], neck: [0.12, 0.9], head: [0.22, 1.08], hr: [0.42, 0.45 + Math.sin(t * 22) * 0.04], hl: [0.4, 0.5 - Math.sin(t * 22) * 0.04], fl: [-0.36, 0], fr: [0.24, 0] });
       case 'dead': return pose({ rot: 1.55, hl: [0.1, 1.75], hr: [0.2, 0.8], fl: [0, 0], fr: [0.16, 0.2] });
     }
     const v = Math.abs(h.vx);
@@ -109,7 +136,7 @@ export class Scene {
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim); this.drawFx(gdt); this.drawAim(w, o); this.drawUi(w, al, dt, o.prompts);
+    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim); this.drawFx(gdt); this.drawAim(w, o); this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
 
@@ -118,10 +145,11 @@ export class Scene {
     if (moved > 0.01 && !aim) { const k = Math.exp(-dt * 4); c.panX *= k; c.panY *= k; }
     let tx = hx + h.f * 1.6 + h.vx * 0.12, ty = hy - 1.4 + clamp(h.vy, -8, 14) * 0.08, z = 1;
     if (aim) { tx = lerp(hx, aim.x, 0.5); ty = lerp(hy - 1.2, aim.y - 1, 0.45); z = clamp(Math.hypot(aim.x - hx, (aim.y - hy) * 1.6) / 11, 1, 1.35); }
-    const vh = this.title ? 15.6 : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
-    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = -6.2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
+    const B = this.lv.building, bar = 84, fit = Math.max(((B.y1 + this.lv.deep - B.y0 + 5) * this.h) / (this.h - bar), ((B.x1 - B.x0 + 7) * this.h) / this.w); // the briefing sits along the bottom
+    const vh = this.plan ? fit : this.title ? Math.max(15.6, B.y1 + this.lv.deep - B.y0 + 2) : 9.2 * z, k = this.h / (vh * S), vw = this.w / (k * S), b = this.lv.bounds;
+    tx += c.panX; ty += c.panY; if (this.title) { tx = c.x = -1.5; ty = c.y = (B.y0 + this.lv.deep) / 2 + 0.6; } if (this.plan) { tx = (B.x0 + B.x1) / 2; ty = this.lv.deep + 0.5 + (bar / this.h) * fit - fit / 2; } const e = 1 - Math.exp(-dt * (aim ? 6 : 7));
     c.x = lerp(c.x, tx, e); c.y = lerp(c.y, ty, e); c.z = lerp(c.z || k, k, 1 - Math.exp(-dt * 8));
-    c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = Math.min(c.y, 1.7 - vh / 2 + 0.6);
+    c.x = vw > b.x1 - b.x0 ? (b.x0 + b.x1) / 2 : clamp(c.x, b.x0 + vw / 2, b.x1 - vw / 2); c.y = this.plan ? c.y : Math.min(c.y, this.lv.deep + 2.3 - vh / 2);
     const d = Math.exp(-dt * 16); c.sx *= -d; c.sy *= -d;
     this.world.scale.set(c.z); this.world.position.set(this.w / 2 - (c.x + c.sx) * S * c.z, this.h / 2 - (c.y + c.sy) * S * c.z);
     this.far.x = (c.x - 10) * S * 0.78; this.far.y = (c.y + 8) * S * 0.6; this.mid.x = (c.x - 10) * S * 0.5; this.mid.y = (c.y + 8) * S * 0.35;
@@ -147,6 +175,12 @@ export class Scene {
 
   private drawGuards(w: World, al: number, gdt: number, dt: number, ease: number) {
     const g = this.guardsG.clear(), cg = this.cones.clear();
+    for (const q of w.hostages) {
+      if (q.st === 'safe') continue; const r = this.folk[q.id], x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al); r.ph += Math.abs(q.x - q.px) * gdt * 60 * 2.9; easePose(r.p, this.folkPose(q, r), ease);
+      const col = [0xc4d6f2, 0xf0c9c0, 0xd6e8c4, 0xe8dcb8][q.id % 4], d = drawFigure(g, x, y, q.f, r.p, { near: mix(col, 0x3a4468, 0.45), far: mix(col, 0x2a3252, 0.65), body: col, head: 0xe2ad88, hero: false, bulk: 0.92 }, S);
+      const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (a: number, b: number) => [d.head[0] + (a * c - b * s) * q.f * S, d.head[1] - (a * s + b * c) * S]; g.poly([at(-0.15, -0.08), at(-0.15, 0.08), at(-0.04, 0.16), at(0.11, 0.1), at(0.04, 0.05), at(-0.07, 0)].flat()).fill([0x4a2c1f, 0x1f1a22, 0x8a5a30, 0x6b6470][q.id % 4]);
+      if (q.st === 'held') g.moveTo(d.hip[0] - q.f * 0.2 * S, d.hip[1] - 0.12 * S).lineTo(d.hip[0] - q.f * 0.08 * S, d.hip[1] - 0.02 * S).stroke({ width: 5, color: 0xf1ead9 });
+    }
     for (const e of w.guards) {
       const r = this.rigs[e.id], x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al); r.ph += (Math.abs(e.x - e.px) * (gdt * 60)) * (Math.abs(e.vx) > 2 ? 3.1 : 4.2);
       easePose(r.p, this.bodyPose(w, e, r), down(e) || e.st === 'pinned' ? 1 - Math.exp(-(gdt * 16 + dt * 0.4)) : ease);
@@ -154,19 +188,28 @@ export class Scene {
       r.cone = lerp(r.cone, awake ? (e.st === 'fight' ? 1.45 : 1) : 0, 1 - Math.exp(-dt * 7));
       if (r.cone > 0.05 && w.hero.st !== 'dead') {
         const ex = x + e.f * 0.1, ey = y - 1.55, pts = [ex * S, ey * S], n = 15, a0 = e.st === 'fight' || e.st === 'search' ? 0.83 : 0.61;
-        for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = T.seeLit * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8)) * r.cone) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
-        const col = e.st === 'fight' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
+        for (let i = 0; i < n; i++) { const a = lerp(-a0, a0, i / (n - 1)), ux = Math.cos(a) * e.f, uy = Math.sin(a), max = (e.kind === 'look' ? 11 : T.seeLit) * r.cone, t = reach(w, ex, ey, ux * max, uy * max) * max; let d = 0; while (d < t && d < sightRange(lightAt(w, ex + ux * d, ey + uy * d + 0.8), e.kind) * r.cone) d += 0.25; d = Math.min(d, t); pts.push((ex + ux * d) * S, (ey + uy * d) * S); } // where he could really see you, given the light there
+        const col = e.st === 'fight' || e.st === 'threat' ? C.danger : e.st === 'calm' ? 0xfff4d6 : C.warn; cg.poly(pts).fill({ color: col, alpha: e.st === 'calm' ? 0.11 : 0.2 }).stroke({ width: 1.5, color: col, alpha: 0.28 });
       }
-      const skin: Skin = { near: 0x2a2236, far: 0x1c1728, body: 0x352a42, head: 0xd9a07c, hero: false, bulk: 1.12 };
-      const d = drawFigure(g, x, y, e.f, r.p, skin, S), lie = Math.abs(r.p.rot) > 0.7;
-      // flat cap and coat tails
-      const c = Math.cos(r.p.rot), s = Math.sin(r.p.rot), at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
-      const cap = [at(-0.15, 0.02), at(-0.13, 0.13), at(0.05, 0.16), at(0.13, 0.06), at(0.24, 0.03), at(0.24, 0.0)]; g.poly(cap.flat()).fill(0x18131f);
-      if (!lie) { g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.21 * S - e.vx * 1.2, d.hip[1] + 0.26 * S, d.hip[0] - 0.21 * S - e.vx * 1.2, d.hip[1] + 0.26 * S]).fill(0x352a42); }
-      if (!down(e) && e.st !== 'pinned' && e.st !== 'held') { // the gun
-        const ready = e.st === 'fight' || e.st === 'search', ax = e.st === 'fight' && e.aimT > 0.05 ? e.adx : ready ? e.f : e.f * 0.3, ay = e.st === 'fight' && e.aimT > 0.05 ? e.ady : ready ? 0.15 : 0.95, m = Math.hypot(ax, ay), ux = ax / m, uy = ay / m, X = d.hand[0], Y = d.hand[1];
-        g.moveTo(X - ux * 0.05 * S, Y - uy * 0.05 * S).lineTo(X + ux * 0.27 * S, Y + uy * 0.27 * S).stroke({ width: 0.085 * S, color: 0x0b0d14, cap: 'butt' }); g.moveTo(X, Y).lineTo(X - ux * 0.05 * S - uy * e.f * -0.1 * S, Y + 0.12 * S).stroke({ width: 0.07 * S, color: 0x0b0d14 });
-      } else if (down(e) && !lie) { /* mid-fall */ }
+      const K = LOOKS[e.kind], d = drawFigure(g, x, y, e.f, r.p, K.skin, S), lie = Math.abs(r.p.rot) > 0.7, c = Math.cos(r.p.rot), s = Math.sin(r.p.rot);
+      const at = (ax: number, ay: number): [number, number] => [d.head[0] + (ax * c - ay * s) * e.f * S, d.head[1] - (ax * s + ay * c) * S];
+      if (K.hat) g.poly(K.hat.flatMap(([a, b]) => at(a, b))).fill(K.hatCol);
+      if (K.coat && !lie) { const h = K.coat; g.poly([d.hip[0] - 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.17 * S, d.hip[1] - 0.12 * S, d.hip[0] + 0.22 * S - e.vx * 1.2, d.hip[1] + h * S, d.hip[0] - 0.22 * S - e.vx * 1.2, d.hip[1] + h * S]).fill(K.skin.body); }
+      if (e.kind === 'look' && !lie) { g.moveTo(d.hip[0] - e.f * 0.16 * S, d.hip[1] - 0.05 * S).lineTo(d.hip[0] - e.f * 0.2 * S, d.hip[1] - 0.75 * S).stroke({ width: 2, color: 0xaebbd9 }); if (e.st === 'calm' && !e.moving) g.rect(d.head[0] + (e.f > 0 ? 0.08 : -0.26) * S, d.head[1] - 0.06 * S, 0.18 * S, 0.09 * S).fill(0x0b0d14); }
+      if (!down(e) && e.st !== 'pinned' && e.st !== 'held') {
+        const aiming = e.st === 'fight' && e.aimT > 0.05 && e.kind !== 'thug' && !(e.kind === 'look' && !e.radioed), ready = e.st === 'fight' || e.st === 'search' || e.st === 'threat', X = d.hand[0], Y = d.hand[1];
+        let ux = aiming ? e.adx : ready ? e.f : e.f * 0.3, uy = aiming ? e.ady : ready ? 0.15 : 0.95;
+        if (e.kind === 'thug') { const k = e.st === 'fight' && e.aimT > 0 ? e.aimT / T.thugSwing : -1; ux = k < 0 ? e.f * 0.35 : k < 0.8 ? -e.f * 0.5 : e.f; uy = k < 0 ? 0.9 : k < 0.8 ? -0.85 : 0.3; }
+        if (e.kind === 'shot' && e.st === 'calm') { ux = e.f * 0.75; uy = -0.66; }
+        const m = Math.hypot(ux, uy) || 1, L = e.kind === 'thug' ? 0.62 : e.kind === 'shot' ? 0.62 : 0.27, bk = e.kind === 'shot' ? 0.32 : 0.05; ux /= m; uy /= m;
+        g.moveTo(X - ux * bk * S, Y - uy * bk * S).lineTo(X + ux * L * S, Y + uy * L * S).stroke({ width: (e.kind === 'thug' ? 0.1 : 0.085) * S, color: e.kind === 'thug' ? 0xc08a52 : 0x0b0d14, cap: e.kind === 'thug' ? 'round' : 'butt' });
+        if (e.kind !== 'thug') g.moveTo(X, Y).lineTo(X - ux * 0.05 * S, Y + 0.12 * S).stroke({ width: 0.07 * S, color: 0x0b0d14 });
+      }
+      if (e.kind === 'shot' && e.st === 'fight' && e.aimT > 0.02) { // the whole spread, so you know what to get out of
+        const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, k = clamp(e.aimT / (T.aimRaise + T.shotSteady), 0, 1), p = [ox * S, oy * S]; for (const a of [-0.13, -0.065, 0, 0.065, 0.13]) { const ca = Math.cos(a), sa = Math.sin(a), qx = (e.adx * ca - e.ady * sa) * T.shotRange, qy = (e.adx * sa + e.ady * ca) * T.shotRange, q = reach(w, ox, oy, qx, qy); p.push((ox + qx * q) * S, (oy + qy * q) * S); }
+        cg.poly(p).fill({ color: e.aimT > T.aimRaise + T.shotSteady - T.aimLock ? 0xffffff : C.danger, alpha: 0.12 + k * 0.45 }); continue;
+      }
+      if (e.kind === 'thug' || (e.kind === 'look' && !e.radioed)) continue;
       if (e.st === 'fight' && e.aimT > 0.02) {
         const ox = x + e.adx * 0.55, oy = y - 1.4 + e.ady * 0.55, t = reach(w, ox, oy, e.adx * 30, e.ady * 30), k = clamp(e.aimT / (T.aimRaise + T.aimSteady), 0, 1), lock = e.aimT > T.aimRaise + T.aimSteady - T.aimLock;
         cg.moveTo(ox * S, oy * S).lineTo((ox + e.adx * 30 * t) * S, (oy + e.ady * 30 * t) * S).stroke({ width: lock ? 5 : 1 + k * 2.5, color: lock ? 0xffffff : C.danger, alpha: 0.3 + k * 0.7 });
@@ -236,10 +279,25 @@ export class Scene {
   }
 
   private label(i: number): Text { while (this.texts.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 15, fill: 0xffffff, stroke: { color: 0x070b18, width: 4, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5, 0); this.texts.push(t); this.ui.addChild(t); } return this.texts[i]; }
+  private tag(i: number): Text { while (this.tags.length <= i) { const t = new Text({ text: '', style: { fontFamily: 'Barlow Condensed', fontWeight: '700', fontSize: 17, fill: 0xffffff, stroke: { color: 0x070b18, width: 3, join: 'round' } }, resolution: 3 }); t.anchor.set(0.5); this.tags.push(t); this.ui.addChild(t); } return this.tags[i]; }
+  /** Everything at once, frozen: who is where, and the ground each of them covers. */
+  private drawPlan(w: World) {
+    const g = this.planG.clear(); if (!this.plan) return; let i = 10;
+    for (const e of w.guards) {
+      if (down(e)) continue; const a = w.lv.guards[e.id], still = e.st === 'calm'; void a;
+      if (still) { for (let x = Math.min(e.a, e.b); x < Math.max(e.a, e.b) - 0.1; x += 0.6) g.rect(x * S, (e.homeY - 0.16) * S, 0.35 * S, 0.1 * S).fill({ color: C.warn, alpha: 0.9 }); for (const x of [e.a, e.b]) g.circle(x * S, (e.homeY - 0.11) * S, 0.14 * S).fill(C.warn); }
+      const t = this.tag(i++), [sx, sy] = this.toScreen(e.x, e.y - 2.3); t.visible = true; t.alpha = 1; t.text = KINDS[e.kind]; t.position.set(sx, sy);
+    }
+    for (const q of w.hostages) if (q.st === 'held') { g.circle(q.x * S, (q.y - 0.55) * S, 0.8 * S).fill({ color: C.mint, alpha: 0.18 }).stroke({ width: 5, color: C.mint }); }
+    g.circle(w.hero.x * S, (w.hero.y - 0.8) * S, 1.1 * S).stroke({ width: 6, color: 0xffffff });
+  }
   private drawUi(w: World, al: number, dt: number, prompts: Prompt[]) {
-    const g = this.uiG.clear();
+    const g = this.uiG.clear(); for (const t of this.tags) t.visible = false;
+    w.lv.exits.forEach((q) => { if (this.title) return; const [x, y] = this.toScreen(q.x, q.y - 0.1), k = w.cleared ? 1 : 0.45; g.poly([x - 26, y - 34, x + 14, y - 34, x + 26, y - 23, x + 14, y - 12, x - 26, y - 12]).fill({ color: 0x0f6a5d, alpha: k }); const t = this.tag(4 + w.lv.exits.indexOf(q)); t.visible = true; t.alpha = Math.min(1, k + 0.2); t.text = 'OUT'; t.position.set(x - 2, y - 23); });
     for (const e of w.guards) {
       if (down(e) || e.st === 'pinned' || e.st === 'held') continue; const [x, y] = this.toScreen(lerp(e.px, e.x, al), lerp(e.py, e.y, al) - 2.05);
+      if (e.st === 'threat') { const k = clamp(e.t / T.threat, 0, 1), R = 17 + (k < 0.4 ? Math.sin(performance.now() / 70) * 2 : 0); g.circle(x, y - 14, R + 3).fill({ color: 0x070b18, alpha: 0.85 }).moveTo(x, y - 14 - R).arc(x, y - 14, R, -1.571, -1.571 + k * 6.283).stroke({ width: 5, color: C.danger }); const t = this.tag(0); t.visible = true; t.text = String(Math.ceil(e.t)); t.position.set(x, y - 14); continue; }
+      if (e.kind === 'look' && e.st === 'fight' && !e.radioed) { const k = clamp(e.aimT / T.radio, 0, 1); g.roundRect(x - 22, y - 16, 44, 9, 4).fill({ color: 0x070b18, alpha: 0.85 }).roundRect(x - 20, y - 14, 40 * k, 5, 2).fill(C.danger); for (let i = 1; i < 4; i++) g.moveTo(x + Math.cos(-0.9) * i * 5 + 14, y - 22 + Math.sin(-0.9) * i * 5).arc(x + 14, y - 22, i * 5, -0.9, 0.3).stroke({ width: 2, color: C.danger, alpha: k * 3 > i - 1 ? 1 : 0.3 }); continue; }
       if (e.st === 'fight') { g.poly([x - 5, y - 22, x + 5, y - 22, x + 2.5, y - 7, x - 2.5, y - 7]).fill(C.danger).circle(x, y - 1, 3).fill(C.danger); }
       else if (e.aware > 0.03) { g.circle(x, y - 10, 10).fill({ color: 0x070b18, alpha: 0.75 }); const a = clamp(e.aware, 0, 1); g.moveTo(x, y - 10).arc(x, y - 10, 9, -1.571, -1.571 + a * 6.283).lineTo(x, y - 10).fill(a > 0.6 ? C.danger : C.warn); }
     }

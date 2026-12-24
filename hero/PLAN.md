@@ -2,7 +2,7 @@
 
 *Working title. A superhero roguelike. Nothing here is final until it has been played.*
 
-**Status:** Phase 1 is playable at https://georgefseager-pixel.github.io/frog-park/hero/ and waiting for feedback on feel.
+**Status:** Phases 1 and 2 are playable at https://georgefseager-pixel.github.io/frog-park/hero/ and waiting for feedback.
 
 ## 1. The game in one page
 
@@ -34,7 +34,7 @@ Gunpoint (Tom Francis, 2013) is a side-view stealth puzzle game about breaking i
 | Leaping into a guard knocks him down and pins him | Moving and attacking are the same act | **The pounce** is the basic takedown, through a window if you like |
 | One shot kills you, almost as soon as you're seen, and you can flatten guards just as fast | Everything rests on who acts first | The same lethality on both sides, with a little more warning |
 | Long falls don't hurt you | You can be bold, and jump first | **Falling never wounds you.** A big drop is just loud |
-| The cutaway shows the whole building | You can plan, because you can see | You see the *shape* of the building. What is *inside* must be found out |
+| The cutaway shows the whole building | You can plan, because you can see | The same: you see everything, always. The planning comes from people's routines, and from what your own noise will do to them |
 | Crosslink lets you rewire switches, doors and cameras | You invent the solution, and guards walk into it | **Powers do this job**, along with doors, lights, glass and alarms that all affect each other |
 | Guards follow simple, readable rules | You can predict them, and so manipulate them | Simple rules, always shown on screen |
 | Death offers you a restart from seconds ago | Experiments are cheap, so you try silly things | **We can't copy this.** See below |
@@ -69,9 +69,9 @@ Gunpoint encourages experiments by making death nearly free. A roguelike makes d
 ## 3. A mission, start to finish
 
 1. **The call.** One line of briefing: "Four gunmen, two hostages, third floor. Police are ten minutes out."
-2. **Case it.** You begin outside, unseen, with no clock running. Look around and through windows, climb drainpipes, listen.
+2. **Case it.** You begin outside, unseen, with no clock running. The plan view shows the whole building, who is in it and where each of them walks. Watch as long as you like.
 3. **Go in.** Door, window, balcony, roof, vent, or a wall you no longer respect.
-4. **Adapt.** The part you didn't know about.
+4. **Adapt.** The part where somebody turns round early.
 5. **Finish or flee.** Meet the objective and get out, or cut your losses.
 6. **The front page.** A headline, a few facts, and your reputation moving.
 7. **Choose a power.** One of three.
@@ -86,13 +86,13 @@ Landscape, two thumbs, no permanent on-screen joystick. Sight lines and gunfire 
 |---|---|
 | Hold the left side and slide | Walk. Slide further to run, which is louder |
 | Drag anywhere on the right side, then release | Aim and leap. Pull back into the centre to cancel |
-| Tap a highlighted thing | Use it: open a door, listen, flip a switch, free a hostage, take someone down |
+| Tap a highlighted thing | Use it: open a door, flip a switch, free a hostage, take someone down |
 | Tap a power, then drag or tap a target | Use a power. At most three active powers, on the right edge |
 | Two-finger drag on the right | Look around. There is no zoom, because thumbs trigger it by accident |
 
 - The aim line starts from your hero, not your thumb, so your hand never covers the target.
 - The leap learns your thumb: it rescales to the length of your own drags, so everyone can reach full power comfortably.
-- Touch targets are at least 48 px. Left-handed mirroring comes in Phase 2.
+- Touch targets are at least 48 px. Left-handed mirroring is still to come.
 - Keyboard and mouse, and a controller, work from the start, so it can be tested on a computer.
 
 ## 5. Movement and feel
@@ -122,14 +122,15 @@ Other rules:
 
 ### What you can see
 
-| State | How it looks |
-|---|---|
-| **Unknown** | The room's outline only, dark |
-| **Heard** | Still dark, with ripples and symbols: footsteps, voices, a TV, crying |
-| **Seen** | Fully drawn while in your view, including through windows |
-| **Remembered** | Dimmed, with a ghost where you last saw each person |
+**Everything, always.** The first version of this plan hid rooms until you had scouted or listened at doors. That's dropped: the open cutaway is the fun part, and planning needs something to look at.
 
-**Listening** is a proper action. Stay at a door, wall or floor for about two seconds and you learn roughly how many people there are, whether they are moving, and whether any are hostages. You never get exact positions. X-ray vision is exciting *because* you spent the early buildings with an ear to the door.
+So the uncertainty comes from people, not from walls:
+
+- **Routines.** Everyone has a beat, drawn in the plan view. When two of them cross is for you to work out.
+- **Consequences.** Before you commit you can see where the leap goes and how far the noise reaches, but not what each man will decide to do about it.
+- **Change.** Men who've been disturbed don't go back to their old beat. The plan you made is only good until someone hears something.
+
+**The plan view** opens before every job, running live. During a job it freezes everything, as often as you like.
 
 ### What they can see and hear
 
@@ -193,8 +194,8 @@ A hostage never dies without a warning you could have acted on.
 | Power | What it lets you do | The catch | Upgrade ideas |
 |---|---|---|---|
 | **Flight** | Reach balconies and the roof, hover at windows | Short charge, refills on solid ground; the lookout can see you | Longer; carry a hostage |
-| **X-ray vision** | See through walls near you | You stand still while looking; lead-lined rooms | Spots weapons and wires |
-| **Super hearing** | Every noise shows through walls, no doors needed | A gunshot dazes you | Hear what they plan to do next |
+| **Foresight** (was X-ray vision) | See where everyone will be a few seconds from now | You stand still while looking; it can't see what you're about to change | Looks further ahead |
+| **Super hearing** | Shows how suspicious each man is, and where he's about to go | A gunshot dazes you | Hear radio calls before they're sent |
 | **Super strength** | Smash walls and floors, throw furniture and people | Very loud, easy to kill by accident | Quiet lift; throw further |
 | **Shadow step** | Jump between two dark places | Needs darkness | Bring someone with you |
 | **Telekinesis** | Pull guns, flip switches, close doors from afar | One light object, needs a view | Heavier; two at once |
@@ -211,7 +212,7 @@ A hostage never dies without a warning you could have acted on.
 
 *Time stutter* is a wink at Gunpoint's restarts, turned into something you have to find.
 
-**Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. X-ray and telekinesis pull a gun through an open door. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
+**Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. Foresight tells you when telekinesis can pull a gun through an open door. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
 
 **Choosing.** You're offered three, from different families (move, sense, control, force, endure), including at least one that suits a power you already have. You hold three active powers and any number of passive ones. Duplicates become upgrades. Reputation tilts the offers slightly and never locks anything out.
 
@@ -353,25 +354,34 @@ This document.
 - Touch, keyboard and controller, plus the tuning panel and replays
 - First proper version of the look, cape included
 
-*Not yet:* powers, generation, hidden rooms, reputation.
+*Not yet:* powers, generation, reputation.
 **Done when** you replay it without being asked, and you never feel the controls killed you.
 
 ### Phase 2: The Plan
 **Question: is it satisfying to scout a building, make a plan and see it through?**
 
-- Unknown, heard, seen and remembered rooms, with listening
+- A plan view of the whole building: people, their beats, hostages
 - Noise rings and the full range of guard behaviour
 - Hostages, hostage-taker, lookout, thug, shotgunner
 - Casing from outside, looking around, retreat
 - Three hand-made buildings, each solvable in several ways
 - A first handful of headlines, because they're cheap and add a lot
+- The job ends when you say so, not when the last man drops, so you can finish off the ones asleep or leave them be
+
+| Building | The way they expect you | Other ways, and what each costs |
+|---|---|---|
+| **14 Mercer Street** | Front door, into a lit lobby | Second-floor window (loud); skylight (loud, one jump from the penthouse); loading bay (a thug) |
+| **Halcyon Savings** | Front door, straight at the shotgun | Skylight on to the hostage-taker (past the lookout); lift shaft to the vault (silent only if you slide down the wall); back offices (two men first) |
+| **Calloway Flats** | Entrance and the one staircase (shotgun, then everyone) | Roof across the street to the second-floor balcony; roof of the building behind to the top balcony, beside the hostage-taker; rooftop skylight (past the lookout) |
+
+*Left for later:* knocked-out men waking unless tied up, and men pairing up when nervous.
 
 **Done when** two attempts at the same building go differently, and every death has an obvious cause.
 
 ### Phase 3: The Powers
 **Question: does one new power make you see the same building differently?**
 
-- Eight powers: flight, X-ray, strength, shadow step, telekinesis, tough skin, electric touch, ventriloquism
+- Eight powers: flight, foresight, strength, shadow step, telekinesis, tough skin, electric touch, ventriloquism
 - Choosing one of three; three active slots; the training rooftop
 - The three Phase 2 buildings, replayed with random powers
 

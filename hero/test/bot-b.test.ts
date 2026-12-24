@@ -1,2 +1,2 @@
 import { batch } from './bot';
-batch(7);
+batch('mercer', 7);

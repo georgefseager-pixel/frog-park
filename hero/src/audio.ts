@@ -43,6 +43,15 @@ export class Sound {
       case 'spotted': this.o('sawtooth', 494, 488, 0.12, 0.17); this.o('sawtooth', 740, 730, 0.3, 0.17, 0.07); break;
       case 'blood': this.o('sine', 210, 48, 0.25, 0.6); this.n(0.16, 'bandpass', 700, 220, 0.6); break;
       case 'death': this.o('sine', 98, 28, 1.3, 0.8); break;
+      case 'untie': for (let i = 0; i < 4; i++) this.n(0.07, 'bandpass', 1100 + i * 120, 700, 0.13, 2, i * 0.15); break;
+      case 'freed': this.o('triangle', 392, 392, 0.2, 0.13); this.o('triangle', 587, 587, 0.35, 0.13, 0.09); break;
+      case 'safe': [523, 659, 784].forEach((f, i) => this.o('triangle', f, f, 0.3, 0.1, i * 0.08)); break;
+      case 'threat': this.o('sawtooth', 220, 208, 0.5, 0.2); this.o('sawtooth', 311, 294, 0.6, 0.16, 0.05); break;
+      case 'tick': this.o('square', 1050, 1000, 0.03, 0.07); break;
+      case 'radio': this.n(0.25, 'bandpass', 1900, 1700, 0.35, 4); this.o('square', 880, 880, 0.07, 0.1, 0.24); break;
+      case 'execute': this.play('shot'); this.o('sine', 70, 26, 1.1, 0.7, 0.05); break;
+      case 'gswing': this.n(0.16, 'bandpass', 500, 1200, 0.32); break;
+      case 'leave': this.o('triangle', 294, 196, 0.5, 0.14); break;
       case 'clear': [196, 247, 294, 392].forEach((f, i) => this.o('triangle', f, f, 0.8, 0.17, 0.25 + i * 0.1)); break;
       case 'tap': this.n(0.02, 'highpass', 1500, 1200, 0.2); break;
     }
