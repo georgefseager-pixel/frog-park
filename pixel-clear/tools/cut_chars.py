@@ -65,6 +65,8 @@ SHEETS = {
     # The sad Skelefrog's eyes sat below their bumps and Frobbit was more rabbit than frog, so those four were made again.
     'made-exotic': (3, 4, ['skelefrog-neutral', 'skelefrog-happy', None, 'froglien-neutral', 'froglien-happy', 'froglien-sad', None, None, None, 'reverse-neutral', 'reverse-happy', 'reverse-sad']),
     'made-exotic-2': (2, 2, ['skelefrog-sad', 'frobbit-neutral', 'frobbit-happy', 'frobbit-sad']),
+    # Toadsie and Frorge, who are in love: their hair and glasses are those of the couple the game was made for, described in words.
+    'made-exotic-3': (3, 2, ['toadsie-neutral', 'toadsie-happy', 'toadsie-sad', 'frorge-neutral', 'frorge-happy', 'frorge-sad']),
     'made-sad-1': (3, 2, ['princess-sad', 'tilly-sad', 'chriggle-sad', 'ilc-sad', 'pep-sad', 'cino-sad']),
     'made-sad-2': (3, 2, ['pip-sad', 'rhubarb-sad', 'biggle-sad', 'mermiggle-sad', 'fig-sad', 'glitter-sad']),
     # Props for the sticker book: things to wear, and little objects and furniture. These go to art/prop.
