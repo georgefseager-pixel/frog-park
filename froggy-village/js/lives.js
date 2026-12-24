@@ -1,9 +1,9 @@
 // A frog's whole life: growing up, falling in love, eggs and tadpoles, growing old,
 // dying and being remembered. Nothing here draws or touches the page.
 import { clamp } from './rng.js';
-import { season } from './seasons.js';
+import { season, isWinter } from './seasons.js';
 import { DEATHS, catchIll } from './health.js';
-import { pondAt, pondAngle, pondEdge } from './world.js';
+import { pondAt, pondAngle, pondEdge, areaAt } from './world.js';
 import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
 import { newCoat, colours, COATS, MARSH_COATS } from './coats.js';
@@ -534,6 +534,20 @@ export function maybeNewcomer(sim) {
   sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
   // Now and then a stranger brings the hopping cough with it (never in the first days).
   if (sim.town.day > 8) catchIll(sim, f, 'cough', 0.12);
+  return f;
+}
+
+// Marsh frogs also come for a bed of their own: a house in the marsh with room in it draws
+// one in, the first of them the very next morning. (Only drawn for once the marsh is open.)
+export function marshNewcomer(sim) {
+  if (!sim.world.open.includes('marsh') || isWinter(sim.town)) return null;
+  const room = sim.town.buildings.some((b) => b.built && bedsOf(b) > b.residents.length && areaAt(rect(b).mx) === 'marsh');
+  if (!room) return null;
+  const first = !sim.frogs.some((f) => f.marsh);
+  if (!first && !sim.luck.chance(0.3)) return null;
+  const f = wanderer(sim, undefined, { marsh: true });
+  record(sim, 'arrive', [f.id], '{0} waded in out of the marsh.');
+  sim.emit('newcomer', { id: f.id, x: f.x, y: f.y });
   return f;
 }
 

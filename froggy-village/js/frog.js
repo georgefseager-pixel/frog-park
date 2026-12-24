@@ -5,6 +5,7 @@
 // frame from the nine body points in ragdoll.js.
 import * as THREE from '../lib/three.module.min.js';
 import { merge, blob, tinted, Tube, mat, ball } from './geo.js';
+import { Limb } from './crowd.js';
 import { colours } from './coats.js';
 import { HEAD, SHL, SHR, HIPL, HIPR, HANDL, HANDR, FOOTL, FOOTR, UNIT, ARM, LEG } from './ragdoll.js';
 
@@ -59,11 +60,11 @@ function headGeo(pattern, lo = false) {
 // A marking that lies on the head's surface instead of sticking out of it: an oval
 // patch of the surface itself, lifted a hair so it shows. `across` and `tall` are the
 // oval's half-sizes as angles. The patch is built around `origin` so it can be scaled.
-function patch(surf, dir, across, tall, lift, origin, turn = 0) {
+function patch(surf, dir, across, tall, lift, origin, turn = 0, rough = false) {
   const e = new THREE.Vector3(...dir).normalize();
   const t1 = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), e).normalize();
   const t2 = new THREE.Vector3().crossVectors(e, t1);
-  const rings = 6, segs = 24;
+  const rings = rough ? 3 : 6, segs = rough ? 14 : 24;
   const pos = [], idx = [];
   const d = new THREE.Vector3(), p = new THREE.Vector3();
   const put = (rho, phi) => {
@@ -92,11 +93,11 @@ function patch(surf, dir, across, tall, lift, origin, turn = 0) {
 }
 
 // The smile and nostrils, drawn flat on the face.
-function faceGeo(surf) {
+function faceGeo(surf, lo = false) {
   const d = new THREE.Vector3(), p = new THREE.Vector3();
   const at = (x, y) => surf(d.set(...front(x, y)).normalize(), p).multiplyScalar(1.006);
   const pos = [], idx = [];
-  const n = 28;
+  const n = lo ? 14 : 28;
   for (let i = 0; i <= n; i++) {
     const t = i / n, x = -8.4 + 16.8 * t;
     const y = SMILE_Y + 3.3 * (x / 8) ** 2;
@@ -115,18 +116,18 @@ function faceGeo(surf) {
   const zero = new THREE.Vector3();
   return merge([
     { g: smile },
-    { g: patch(surf, front(-2.2, 1.4), 0.036, 0.045, 0.006, zero) },
-    { g: patch(surf, front(2.2, 1.4), 0.036, 0.045, 0.006, zero) },
+    { g: patch(surf, front(-2.2, 1.4), 0.036, 0.045, 0.006, zero, 0, lo) },
+    { g: patch(surf, front(2.2, 1.4), 0.036, 0.045, 0.006, zero, 0, lo) },
   ]);
 }
 
 // One eye, lying on the front of its nub: a glossy black oval and a small white glint.
 // `open` runs from 1 (wide) down to a thin closed line. Materials: 0 black, 1 white.
-function eyeGeo(surf, dir, open, origin) {
-  const parts = [{ g: patch(surf, dir, 0.2, 0.25 * open, 0.008, origin), group: 0 }];
+function eyeGeo(surf, dir, open, origin, lo = false) {
+  const parts = [{ g: patch(surf, dir, 0.2, 0.25 * open, lo ? 0.012 : 0.008, origin, 0, lo), group: 0 }];
   if (open > 0.5) {
     const glint = unit(dir[0] - 0.055, dir[1] + 0.085 * open, dir[2] + 0.03);
-    parts.push({ g: patch(surf, glint, 0.055, 0.06, 0.022, origin), group: 1 });
+    parts.push({ g: patch(surf, glint, 0.055, 0.06, lo ? 0.026 : 0.022, origin, 0, lo), group: 1 });
   }
   return merge(parts);
 }
@@ -347,7 +348,7 @@ function thermoGeo(surf) {
 }
 
 let shared = null;
-function getShared() {
+export function getShared() {
   if (shared) return shared;
   const std = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness });
   const flush = (m, by = -2) => { m.polygonOffset = true; m.polygonOffsetFactor = by; m.polygonOffsetUnits = by; return m; };
@@ -371,6 +372,8 @@ function getShared() {
       bodies: { plain: bodyGeo([], true), spots: bodyGeo(BACK_SPOTS, true) },
       foot: footGeo(true),
       ball: new THREE.SphereGeometry(1, 9, 7),
+      face: faceGeo(surf, true),
+      eyes: EYE_SPOT.map((dir, k) => { const o = eyes[k].origin; return { open: eyeGeo(surf, dir, 1, o, true), half: eyeGeo(surf, dir, 0.5, o, true), shut: eyeGeo(surf, dir, 0.1, o, true), dead: eyes[k].dead }; }),
     },
     // Head, body and feet are painted with each frog's own colours, so they share one glossy finish.
     painted: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }),
@@ -435,13 +438,18 @@ export class FrogView {
     // Rare frogs have a finish of their own: gold that shines, or glass you can see into.
     const finish = f.rare === 'golden' ? { roughness: 0.16, metalness: 0.6 } : f.rare === 'glass' ? { roughness: 0.04, transparent: true, opacity: 0.58 } : { roughness: 0.25 };
     const painted = f.rare === 'golden' || f.rare === 'glass' ? new THREE.MeshStandardMaterial({ vertexColors: true, ...finish }) : S.painted;
-    const skin = new THREE.MeshStandardMaterial({ color: skinC, ...finish });
+    // Nearly every frog is drawn along with all the others (see crowd.js), and this model only
+    // works out where its parts go. A rare one, with a finish of its own, is drawn by itself.
+    this.crowd = !f.rare;
+    this.palette = palette;
+    this.look = 'open';
+    const skin = this.crowd ? null : new THREE.MeshStandardMaterial({ color: skinC, ...finish });
     this.own = { painted: painted === S.painted ? null : painted, skin, geos: [] };
     this.group = new THREE.Group();
     const fixed = (o) => { o.matrixAutoUpdate = false; this.group.add(o); return o; };
 
     this.head = fixed(new THREE.Group());
-    const tint = (g) => { const t = tinted(g, palette); this.own.geos.push(t); return t; };
+    const tint = (g) => { if (this.crowd) return g; const t = tinted(g, palette); this.own.geos.push(t); return t; };
     this.headMesh = new THREE.Mesh(tint(S.heads[f.pattern] ?? S.heads.plain), painted);
     this.head.add(this.headMesh);
     this.tint = tint;
@@ -476,19 +484,20 @@ export class FrogView {
     this.thermo.visible = false;
     this.head.add(this.thermo);
     this.dress = { hat: null, tool: null };
-    this.own.sac = new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 });
+    this.own.sac = this.crowd ? null : new THREE.MeshStandardMaterial({ color: palette[1], roughness: 0.25 });
     this.sac = new THREE.Mesh(S.ball, this.own.sac);
     this.sac.position.set(0, -9.5, 8.2);
     this.head.add(this.sac);
 
     this.body = fixed(new THREE.Mesh(tint(S.bodies[f.pattern] ?? S.bodies.plain), painted));
     const footGeo = tint(S.foot);
-    this.arms = [new Tube(skin), new Tube(skin)];
-    this.legs = [new Tube(skin), new Tube(skin)];
-    for (const t of [...this.arms, ...this.legs]) this.group.add(t.mesh);
+    const limb = () => (this.crowd ? new Limb() : new Tube(skin));
+    this.arms = [limb(), limb()];
+    this.legs = [limb(), limb()];
+    if (!this.crowd) for (const t of [...this.arms, ...this.legs]) this.group.add(t.mesh);
     this.hands = [fixed(new THREE.Mesh(S.ball, skin)), fixed(new THREE.Mesh(S.ball, skin))];
     this.feet = [fixed(new THREE.Mesh(footGeo, painted)), fixed(new THREE.Mesh(footGeo, painted))];
-    parent.add(this.group);
+    if (!this.crowd) parent.add(this.group);
 
     // The middle of the body and the top of the head, in meadow coordinates.
     this.cx = f.x; this.cy = f.y; this.cz = 0;
@@ -498,7 +507,7 @@ export class FrogView {
   // Takes the model out of the scene and frees what was made for this frog alone.
   // Plain shapes when far away, fine ones close up. The plain ones are made the first time.
   setDetail(lo) {
-    if (lo === this.lo) return;
+    if (lo === this.lo || this.crowd) return;
     this.lo = lo;
     const S = getShared();
     if (!this.geo) this.geo = { hi: { head: this.headMesh.geometry, body: this.body.geometry, foot: this.feet[0].geometry, ball: S.ball } };
@@ -519,6 +528,7 @@ export class FrogView {
   }
 
   dispose(parent) {
+    if (this.crowd) return; // everything it uses is shared
     parent.remove(this.group);
     for (const g of this.own.geos) g.dispose();
     this.own.skin.dispose();
@@ -628,6 +638,7 @@ export class FrogView {
     const surprised = !f.dead && (f.state === 'held' || f.state === 'air');
     const sleeping = (f.state === 'act' && f.act && f.act.type === 'sleep') || (f.state === 'pad' && f.padNap);
     const look = f.dead ? 'dead' : f.blink < 0 || sleeping ? 'shut' : f.state === 'dizzy' ? 'half' : 'open';
+    this.look = look;
     for (const eye of this.eyes) {
       eye.dead.visible = look === 'dead';
       eye.open.visible = look === 'open';

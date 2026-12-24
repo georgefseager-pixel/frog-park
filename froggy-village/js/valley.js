@@ -60,6 +60,12 @@ export function gapAt(sim, x, y) {
   return null;
 }
 
+// The same, but only right between the trees, where it counts for more than a building beside it.
+export function inGap(sim, x, y) {
+  const id = gapAt(sim, x, y);
+  return id && (AREAS[id].side === 'west' ? x < AREAS[id].gap.x + 36 : x > AREAS[id].gap.x - 36) ? id : null;
+}
+
 // What letting this frog go at the gap would do: { what: 'explore' | 'clear' | 'no', why }.
 export function atGap(sim, f, area) {
   const V = sim.valley, no = (why) => ({ what: 'no', why });

@@ -4,7 +4,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { AREAS, W, H, WATER_Z, POND_DEPTH, PAD_Z, pondEdge, pondAt, areaAt, spanOf } from './world.js';
 import { FOV } from './camera.js';
 import { merge, mat, ball, flat, outline } from './geo.js';
-import { FrogView } from './frog.js';
+import { FrogView, getShared } from './frog.js';
+import { Crowd } from './crowd.js';
 import { makeRng, clamp } from './rng.js';
 import { UNIT } from './ragdoll.js';
 import { KINDS, CELL, DAY, rect, buildingAt, bedsOf, storeFull } from './town.js';
@@ -16,7 +17,7 @@ import { seasonOf } from './seasons.js';
 import { RabbitView } from './rabbit.js';
 import { RABBITS } from './rabbits.js';
 import { murkOf } from './water.js';
-import { trails } from './valley.js';
+import { trails, inGap } from './valley.js';
 import { paintAreas, paintDetails, paintTrails, onTrail, pineGeos, rockGeo, moundGeo, TrailView, StonesView, gapLabel } from './valleyview.js';
 
 const TAU = Math.PI * 2;
@@ -442,9 +443,16 @@ export class Renderer {
   }
 
   // Many copies of one model, each with its own place, size and tint. Each area has a
-  // batch of its own, so that those out of sight are not drawn. Returns the batches.
+  // few batches of its own, so that those out of sight are not drawn. Returns the batches.
   instances(geo, material, all) {
-    return this.sim.world.open.map((id) => this.batch(geo, material, all.filter((it) => (it.area || 'home') === id))).filter(Boolean);
+    const out = [];
+    for (const id of this.sim.world.open) {
+      const here = all.filter((it) => (it.area || 'home') === id);
+      // A lot of them, over the length of an area: a batch for each third of it.
+      if (here.length > 30) for (let k = 0; k < 3; k++) out.push(this.batch(geo, material, here.filter((it) => clamp(Math.floor(it.y / 600), 0, 2) === k)));
+      else out.push(this.batch(geo, material, here));
+    }
+    return out.filter(Boolean);
   }
 
   batch(geo, material, items) {
@@ -563,9 +571,9 @@ export class Renderer {
     // Cattails.
     const reed = [];
     for (const [x, z, h, lean, turn] of [[0, 0, 56, 0.05, 0], [5, 3, 44, 0.16, 1.4], [-4, 4, 50, 0.13, 4.2]]) {
-      reed.push({ g: new THREE.CylinderGeometry(0.8, 1.1, h, 5).translate(0, h / 2, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x5fa34c });
-      reed.push({ g: new THREE.CapsuleGeometry(2.5, 8, 3, 8).translate(0, h - 9, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x8a5632 });
-      reed.push({ g: new THREE.SphereGeometry(1, 6, 5), m: mat(x + 5 * Math.sin(turn), 9, z + 5 * Math.cos(turn), 1.6, 9, 0.8, 0.5, turn), color: 0x6cb555 });
+      reed.push({ g: new THREE.CylinderGeometry(0.8, 1.1, h, 4, 1, true).translate(0, h / 2, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x5fa34c });
+      reed.push({ g: new THREE.CapsuleGeometry(2.5, 8, 2, 6).translate(0, h - 9, 0), m: mat(x, 0, z, 1, 1, 1, lean, turn), color: 0x8a5632 });
+      reed.push({ g: new THREE.SphereGeometry(1, 5, 4), m: mat(x + 5 * Math.sin(turn), 9, z + 5 * Math.cos(turn), 1.6, 9, 0.8, 0.5, turn), color: 0x6cb555 });
     }
     this.instances(merge(reed), keep(S.reeds, lambert({ vertexColors: true })), by.reed);
 
@@ -626,11 +634,6 @@ export class Renderer {
   frogView(f) {
     {
       const view = new FrogView(f, this.scene);
-      const shadow = new THREE.Mesh(this.shadowGeo, new THREE.MeshBasicMaterial({
-        map: this.shadowMap, color: 0x0d3a1e, transparent: true, opacity: 0.3, depthWrite: false,
-      }));
-      shadow.renderOrder = 2;
-      this.scene.add(shadow);
       let tag = null, mark = null;
       if (this.tagBox) {
         tag = document.createElement('div');
@@ -640,15 +643,13 @@ export class Renderer {
         mark.className = 'mark';
         this.tagBox.append(tag, mark);
       }
-      return { f, view, shadow, tag, shown: false, mark, worry: null, name: f.name, look: Renderer.lookOf(f) };
+      return { f, view, tag, shown: false, mark, worry: null, name: f.name, look: Renderer.lookOf(f) };
     }
   }
 
   // A frog laid to rest or gone for good: its body, shadow and labels are cleared away.
   dropView(v) {
     v.view.dispose(this.scene);
-    this.scene.remove(v.shadow);
-    v.shadow.material.dispose();
     v.tag?.remove();
     v.mark?.remove();
     return false;
@@ -734,7 +735,7 @@ export class Renderer {
     const sim = this.sim, town = sim.town, cam = this.cam;
     const seen = new Set();
     const held = sim.held;
-    const under = held ? buildingAt(town, held.hx, held.hy) : null;
+    const under = held && !inGap(sim, held.hx, held.hy) ? buildingAt(town, held.hx, held.hy) : null;
     let label = null;
     for (const b of town.buildings) {
       seen.add(b.id);
@@ -1132,6 +1133,9 @@ export class Renderer {
     const t = this.time, cam = this.cam, world = this.sim.world;
 
     const e = cam.eye, dist = cam.dist;
+    // Frogs well out of sight need not wobble. (See Sim.offView.)
+    const reach = cam.vw / cam.zoom + 160;
+    this.sim.view = { x0: cam.x - reach, x1: cam.x + reach, y0: cam.y - cam.top1 / cam.zoom - 160, y1: cam.y + cam.bottom1 / cam.zoom + 220 };
     this.camera.position.set(e.x, e.z, e.y);
     this.camera.lookAt(cam.x, 0, cam.y);
     this.camera.near = dist * 0.25;
@@ -1170,9 +1174,14 @@ export class Renderer {
       v.look = Renderer.lookOf(v.f);
     }
 
-    // Frogs small on the screen get plainer shapes (with a gap, so it does not flick back and forth).
-    if (this.cam.zoom < 0.72) this.farAway = true;
-    else if (this.cam.zoom > 0.82) this.farAway = false;
+    // Frogs small on the screen get plainer shapes (with a gap, so it does not flick back and forth),
+    // and so do those in a big crowd a little closer to.
+    const plainAt = this.onScreen > 24 ? 0.95 : 0.72;
+    if (this.cam.zoom < plainAt) this.farAway = true;
+    else if (this.cam.zoom > plainAt + 0.1) this.farAway = false;
+    this.crowd ||= new Crowd(this.scene, getShared(), this.shadowGeo, this.shadowMap);
+    this.crowd.lo = !!this.farAway;
+    this.onScreen = 0;
     let dizzyUsed = 0;
     for (const v of this.frogs) {
       v.view.setDetail(!!this.farAway);
@@ -1183,12 +1192,12 @@ export class Renderer {
       const indoors = f.state === 'inside' || f.state === 'gone' || f.state === 'trip'
         || (f !== this.sim.held && (at.x < -edge || at.x > cam.vw + edge || at.y < -edge || at.y > cam.vh + edge * 1.6));
       view.group.visible = !indoors;
-      v.shadow.visible = !indoors;
       if (indoors) {
         if (v.shown) { v.tag.style.display = 'none'; v.shown = false; }
         if (v.worry) { v.mark.style.display = 'none'; v.worry = null; }
         continue;
       }
+      this.onScreen++;
       view.dressUp(...this.outfit(f));
       view.update(f);
       // Shivering with cold.
@@ -1208,9 +1217,8 @@ export class Renderer {
       const floor = f.state === 'pad' ? f.padZ + 0.4 : overWater ? WATER_Z + 0.3 : 0.35;
       const up = Math.max(0, view.cz - floor - 19 * s);
       const size = (f.state === 'swim' ? 44 : 40) * s * (1 - clamp(up / 300, 0, 0.45));
-      v.shadow.position.set(view.cx, floor, view.cy);
-      v.shadow.scale.set(size, 1, size);
-      v.shadow.material.opacity = (f.state === 'swim' ? 0.16 : 0.34) * (1 - clamp(up / 260, 0, 0.6));
+      this.crowd.shadow(view.cx, floor, view.cy, size, (f.state === 'swim' ? 0.16 : 0.34) * (1 - clamp(up / 260, 0, 0.6)));
+      if (view.crowd) this.crowd.add(view);
 
       if (f.state === 'dizzy') {
         for (let k = 0; k < 3 && dizzyUsed < this.dizzy.length; k++) {
@@ -1253,12 +1261,13 @@ export class Renderer {
         }
       }
     }
+    this.crowd.end();
     dizzyUsed = this.syncRabbits(t, dt, dizzyUsed);
     for (let i = dizzyUsed; i < this.dizzy.length; i++) this.dizzy[i].visible = false;
 
     const held = this.sim.held;
     const chosen = !held && this.chosenFrog !== null ? this.sim.frogs[this.chosenFrog] : null;
-    const onBuilding = held && buildingAt(this.sim.town, held.hx, held.hy);
+    const onBuilding = held && !inGap(this.sim, held.hx, held.hy) && buildingAt(this.sim.town, held.hx, held.hy);
     this.ring.visible = (!!held && !onBuilding) || (!!chosen && !['inside', 'gone', 'trip'].includes(chosen.state));
     if (held) {
       const over = pondAt(world, held.hx, held.hy);

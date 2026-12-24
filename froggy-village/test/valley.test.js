@@ -343,3 +343,34 @@ test('a town with a frog out exploring is not counted as fallen', () => {
   run(sim, 2);
   assert.ok(!sim.progress.collapsed);
 });
+
+test('a free bed in the marsh draws a marsh frog in the next morning', () => {
+  const sim = hamlet(31, 2);
+  openUp(sim, 'marsh');
+  sim.town.clock = 238;
+  run(sim, 4);
+  assert.ok(!sim.frogs.some((f) => f.marsh && f.x < 0), 'nowhere to sleep, so nobody comes for a bed');
+  built(sim, 'house', -8, 20);
+  sim.town.clock = 238;
+  const ev = run(sim, 4);
+  const e = ev.find((x) => x.type === 'newcomer');
+  assert.ok(e && sim.frogs[e.id].marsh);
+});
+
+test('right between the trees the gap counts for more than the building beside it', () => {
+  const sim = hamlet(5, 8);
+  sim.valley.seen.marsh = 1;
+  sim.valley.opening = 'marsh';
+  sim.town.reeds = 99;
+  const farm = sim.place('farm', 2, 12);
+  assert.ok(farm);
+  farm.built = true;
+  const [f, g] = sim.here;
+  dropAt(sim, f, 'marsh');
+  assert.ok(f.clearing);
+  assert.equal(f.job, null);
+  sim.grab(g.id, g.x, g.y, 60, 0);
+  sim.moveHeld(150, 620, 60);
+  sim.release(0, 0, false, false);
+  assert.equal(g.job, farm.id);
+});

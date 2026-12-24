@@ -6,7 +6,7 @@ import {
   PAD_Z, makeWorld, pondAt, pondDepth, pondAngle, pondEdge, padAt, clampToBounds, groundAt, inMud,
 } from './world.js';
 import {
-  GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
+  GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragSnap, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
   KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf, stoneKey, stonesAt,
@@ -15,7 +15,7 @@ import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving
 import { newCoat } from './coats.js';
 import { newProgress, saveProgress, restoreProgress, progressTick, progressEvent, growTown, enlarge } from './progress.js';
 import {
-  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
+  NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, marshNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
 import { pickTraits, maybeSocialise, stillWaiting, invite, has, bondTick } from './social.js';
 import { seasonOf, isWinter, rollWeather, weatherNow } from './seasons.js';
@@ -27,7 +27,7 @@ import {
   newRaids, makeRaidRng, raidTick, raidDawn, saveRaids, restoreRaids, thrownAt, chaseTick, alarm, raidOn, flick, pokeRabbit, ringBell, raidNow, holdRabbit, carryRabbit, letGoRabbit,
 } from './rabbits.js';
 import { isLevel, levelOf, cleanName } from './levels.js';
-import { newValley, saveValley, restoreValley, valleyTick, dropAtGap, startOpening, settleNearWork, gatherAt } from './valley.js';
+import { newValley, saveValley, restoreValley, valleyTick, dropAtGap, inGap, startOpening, settleNearWork, gatherAt } from './valley.js';
 
 // How much of the finger's speed a tossed frog keeps, and the fastest it can leave.
 const TOSS_SCALE = 0.41;
@@ -198,6 +198,7 @@ export class Sim {
       this.emit('pickupBody', { id, x: f.x, y: f.y });
       return true;
     }
+    this.supple(f);
     this.leavePad(f);
     f.act = null; f.errand = null; f.path = null;
     f.state = 'held';
@@ -250,7 +251,7 @@ export class Sim {
     } else {
       // Let go over a building: the frog is given to it (a job, a bed, a site to work on).
       // Or at the gap in the trees: it is off to explore, or to help clear the way.
-      const b = tap ? null : buildingAt(this.town, f.hx, f.hy);
+      const b = tap || inGap(this, f.hx, f.hy) ? null : buildingAt(this.town, f.hx, f.hy);
       if (b) this.useBuilding(f, b);
       else if (!tap) dropAtGap(this, f, f.hx, f.hy);
       f.vz = 0;
@@ -383,7 +384,7 @@ export class Sim {
       this.emit('dawn', { day: town.day, spoiled });
       raidDawn(this);
       settleNearWork(this);
-      maybeNewcomer(this);
+      if (!marshNewcomer(this)) maybeNewcomer(this);
     }
     const sky = weatherNow(town);
     if (sky !== this.sky) {
@@ -473,7 +474,24 @@ export class Sim {
       case 'act': updateAct(this, f, dt); break;
       case 'inside': updateInside(this, f, dt); return;
     }
-    if (f.state !== 'held' && f.state !== 'air') ragPose(f, dt);
+    if (f.state === 'held' || f.state === 'air') return;
+    // Out of sight, and with nothing flying about that could hit it, a frog's body need not
+    // wobble: it is put back in its pose when it is next wanted.
+    if (this.view && !this.flying && this.offView(f)) { f.stiff = true; return; }
+    this.supple(f);
+    ragPose(f, dt);
+  }
+
+  // `view` is the part of the meadow on screen (set by the renderer; the rules never need it).
+  offView(f) {
+    const v = this.view;
+    return f.x < v.x0 || f.x > v.x1 || f.y < v.y0 || f.y > v.y1;
+  }
+
+  supple(f) {
+    if (!f.stiff) return;
+    f.stiff = false;
+    ragSnap(f);
   }
 
   decide(f) {
@@ -1561,6 +1579,7 @@ export class Sim {
 
   // Turns a frog that was standing about (or dropping) into a tumbling ragdoll.
   loosen(f) {
+    this.supple(f);
     this.leavePad(f);
     f.state = 'air';
     f.hop = null; f.target = null;
@@ -1573,7 +1592,10 @@ export class Sim {
 
   collide() {
     const fs = this.here;
-    for (const f of fs) f.propped = null;
+    this.flying = false;
+    for (const f of fs) { f.propped = null; if (f.state === 'air' || f.state === 'held' || f.state === 'drop') this.flying = true; }
+    if (!this.flying) return; // nobody to bump into anybody
+    for (const f of fs) this.supple(f);
     for (let i = 0; i < fs.length; i++) {
       for (let j = i + 1; j < fs.length; j++) {
         const a = fs[i], b = fs[j];
@@ -1742,12 +1764,19 @@ export class Sim {
   separate() {
     const fs = this.here;
     const give = (f) => (f.state === 'pad' ? 0 : f.state === 'act' ? 0.25 : 1);
-    for (let i = 0; i < fs.length; i++) {
-      const a = fs[i];
-      if (!WALKING.has(a.state)) continue;
-      for (let j = i + 1; j < fs.length; j++) {
+    // Every pair is looked at many times a second, so the figures needed are laid out side by
+    // side first. (`xs` and `ys` are kept up to date as frogs are moved.)
+    const n = fs.length;
+    if (!this.near || this.near.length < n * 3) this.near = new Float64Array(n * 3 + 96);
+    const q = this.near;
+    for (let i = 0; i < n; i++) { const f = fs[i]; q[i * 3] = f.x; q[i * 3 + 1] = f.y; q[i * 3 + 2] = WALKING.has(f.state) ? this.bodyRadius(f) : -1e9; }
+    for (let i = 0; i < n; i++) {
+      const a = fs[i], ar = q[i * 3 + 2];
+      if (ar < 0) continue;
+      for (let j = i + 1; j < n; j++) {
+        const room = ar + q[j * 3 + 2];
+        if (Math.abs(q[j * 3] - q[i * 3]) > room || Math.abs(q[j * 3 + 1] - q[i * 3 + 1]) > room) continue;
         const b = fs[j];
-        if (!WALKING.has(b.state)) continue;
         // Two frogs doing something together (a hug, leapfrog) may come close.
         if (a.state === 'act' && a.act && a.act.type === 'social' && a.act.with === b.id) continue;
         const r = this.bodyRadius(a) + this.bodyRadius(b);
@@ -1774,6 +1803,7 @@ export class Sim {
           const slide = (r - d) * 0.35 * (o.state === 'pad' ? 1.5 : 1);
           this.shove(m, ny * side * slide, -nx * side * slide);
         }
+        q[i * 3] = a.x; q[i * 3 + 1] = a.y; q[j * 3] = b.x; q[j * 3 + 1] = b.y;
       }
     }
   }

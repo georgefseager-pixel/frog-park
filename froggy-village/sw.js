@@ -15,6 +15,7 @@ const FILES = [
   'js/camera.js',
   'js/checkup.js',
   'js/coats.js',
+  'js/crowd.js',
   'js/faces.js',
   'js/frog.js',
   'js/geo.js',

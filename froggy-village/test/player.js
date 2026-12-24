@@ -6,6 +6,8 @@ import { grown, freePlot } from '../js/lives.js';
 import { daysToWinter, isWinter } from '../js/seasons.js';
 import { wardFree } from '../js/health.js';
 import { checkup } from '../js/checkup.js';
+import { AREAS, areaAt } from '../js/world.js';
+import { trails, atGap, openBlock, priceOf, crewSize, neighbourhoods } from '../js/valley.js';
 
 const count = (t, kind) => t.buildings.filter((b) => b.kind === kind).length;
 
@@ -51,11 +53,20 @@ function wanted(sim) {
   return null;
 }
 
-// The free square nearest the middle of the meadow above the pond.
+// The free square nearest the middle of the meadow above the pond. A town that has spread
+// tries the emptiest of its areas first.
 function findSpot(sim, kind, gap = 1) {
+  if (sim.world.open.length === 1) return spotIn(sim, kind, 'home', gap);
+  if (KINDS[kind].only) return spotIn(sim, kind, KINDS[kind].only, gap);
+  const n = (id) => sim.town.buildings.filter((b) => areaAt(rect(b).mx) === id).length;
+  for (const id of [...sim.world.open].sort((a, b) => n(a) - n(b))) { const at = spotIn(sim, kind, id, gap); if (at) return at; }
+  return null;
+}
+function spotIn(sim, kind, area, gap) {
   let best = null, bestD = Infinity;
+  const left = AREAS[area].col * COLS;
   for (let cy = 1; cy < ROWS - 2; cy++) {
-    for (let cx = 1; cx < COLS - 2; cx++) {
+    for (let cx = left + 1; cx < left + COLS - 2; cx++) {
       if (!canPlace(sim.town, sim.world, kind, cx, cy).ok) continue;
       // Leave a gap round every building so frogs can get between them.
       const k = KINDS[kind];
@@ -64,15 +75,47 @@ function findSpot(sim, kind, gap = 1) {
         return cx < b.cx + o.w + gap && cx + k.w + gap > b.cx && cy < b.cy + o.h + 1 && cy + k.h + 1 > b.cy;
       });
       if (clash) continue;
-      const d = Math.hypot(cx - 9, cy - 8);
+      const d = Math.hypot(cx - left - 9, cy - 8);
       if (d < bestD) { best = { cx, cy }; bestD = d; }
     }
   }
   // No roomy spot left: side by side will do.
-  return best || (gap ? findSpot(sim, kind, 0) : null);
+  return best || (gap ? spotIn(sim, kind, area, 0) : null);
 }
 
-export function playerStep(sim) {
+// Off into the valley: explore, save up, clear the way, and settle what is opened.
+function valleyStep(sim) {
+  const t = sim.town, V = sim.valley, ways = trails(sim);
+  const well = (f) => !f.dead && grown(f) && !f.ill && f.health > 0.8 && f.ward === null && !f.trail && ['idle', 'hop', 'act'].includes(f.state);
+  const unseen = ways.find((id) => !V.seen[id]);
+  if (unseen && living(sim).length >= 10 && !V.trips.length && t.clock > 20 && t.clock < 90 && !sim.here.some((f) => f.trail)) {
+    const f = sim.here.find((o) => well(o) && o.stage === 'adult' && o.job === null) || sim.here.find((o) => well(o) && o.stage === 'adult');
+    if (f && atGap(sim, f, unseen).what === 'explore') { f.act = null; f.errand = null; f.state = 'idle'; f.t = 0; f.trail = unseen; }
+  }
+  for (const id of ways) if (!openBlock(sim, id)) sim.openArea(id);
+  if (V.opening && crewSize(sim) < 4 && t.clock > 15 && t.clock < 110) {
+    const f = sim.here.find((o) => well(o) && !o.clearing && ['farm', 'reeds', undefined].includes(t.buildings.find((b) => b.id === o.job)?.kind));
+    if (f) { f.act = null; f.errand = null; f.state = 'idle'; f.t = 0; f.clearing = true; }
+  }
+}
+const canPlaceCottage = (sim) => unlocked(sim.town, 'cottage') && sim.town.pebbles >= KINDS.cottage.stone;
+// Putting reeds by for the way into the next area.
+const saving = (sim) => sim.town.size >= 2 && !sim.valley.opening && trails(sim).some((id) => sim.valley.seen[id]) && capacity(sim.town, 'reeds') >= priceOf(sim).reeds && daysToWinter(sim.town.day) > 5 && !isWinter(sim.town);
+function valleyWants(sim) {
+  const t = sim.town, open = sim.world.open;
+  if (open.length === 1) return null;
+  const has = (k) => t.buildings.some((b) => b.kind === k);
+  if (open.includes('hill') && !has('quarry')) return ['quarry', null];
+  if (open.includes('marsh') && !has('bigreeds')) return ['bigreeds', null];
+  for (const n of neighbourhoods(sim)) {
+    const k = /well/.test(n.needs) ? 'well' : /larder/.test(n.needs) ? 'larder' : /guards/.test(n.needs) ? 'guard' : /clinic/.test(n.needs) ? 'clinic' : null;
+    if (k && !t.buildings.some((b) => b.kind === k && areaAt(rect(b).mx) === n.id)) return [k, n.id];
+  }
+  return null;
+}
+
+export function playerStep(sim, valley = false) {
+  if (valley) valleyStep(sim);
   const t = sim.town;
   // The rabbits are here: ring the bell.
   if (sim.raid && sim.raid.stage === 'on' && !sim.raid.bell) sim.ringBell(true);
@@ -80,8 +123,16 @@ export function playerStep(sim) {
   if (!growBlock(sim)) sim.growTown();
   const small = t.buildings.find((b) => b.kind === 'larder' && b.built && !b.big && capacity(t, 'flies') < living(sim).length * 5.5)
     || t.buildings.find((b) => b.kind === 'house' && b.built && !b.big);
-  if (small && unlocked(t, 'bighouse') && t.reeds >= 30) sim.enlarge(small.id);
-  const kind = wanted(sim);
+  const save = valley && saving(sim);
+  if (small && unlocked(t, 'bighouse') && t.reeds >= 30 && !save) sim.enlarge(small.id);
+  let kind = wanted(sim);
+  if (save && !['farm', 'larder', 'guard', 'clinic', 'hut'].includes(kind)) kind = null;
+  const far = valley && !(kind === 'farm') && valleyWants(sim);
+  if (far) {
+    if (t.reeds >= KINDS[far[0]].cost) { const at = far[1] ? spotIn(sim, far[0], far[1], 1) : findSpot(sim, far[0]); if (at) sim.place(far[0], at.cx, at.cy); }
+    kind = null;
+  }
+  if (kind === 'house' && valley && canPlaceCottage(sim)) kind = 'cottage';
   if (kind && t.reeds >= KINDS[kind].cost) {
     // Looking over the whole meadow is slow: once it is full, look again only the next day.
     const full = (sim.full ||= {});
@@ -125,7 +176,7 @@ export function playerStep(sim) {
     if (spare) sim.useBuilding(spare, b, true);
   }
   // Jobs: undertaker and nursery minder first, then food, then reeds.
-  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', 'reeds', 'clinic', 'herbs', 'tower'];
+  const order = ['graveyard', 'nursery', 'hut', 'farm', 'guard', 'reeds', 'bigreeds', 'quarry', 'clinic', 'herbs', 'tower'];
   for (const f of sim.frogs) {
     if (f.dead || !grown(f) || f.job !== null || f.ill || f.ward !== null || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     for (const k of order) {
