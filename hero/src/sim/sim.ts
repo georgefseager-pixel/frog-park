@@ -18,7 +18,7 @@ export interface Hero {
   pipe: number; mx0: number; my0: number; mx1: number; my1: number; g: number; hits: number;
   wounds: number; inv: number; step: number; leapt: boolean; push: number; still: number;
   gun: boolean; rounds: number; gunCd: number;
-  kit: PowerId[]; tool: PowerId | null; wait: Partial<Record<PowerId, number>>; fuel: number; mighty: number; seeing: boolean; skin: number;
+  kit: PowerId[]; tool: PowerId | null; wait: Partial<Record<PowerId, number>>; fuel: number; mighty: number; skin: number;
   up: number; grip: number; haste: number; hid: number; field: number;
 }
 /** Anyone who walks the building by its doors and stairs. */
@@ -53,7 +53,7 @@ export function newWorld(lv: Level, kit: PowerId[] = []): World {
     hero: {
       x: lv.start.x, y: lv.start.y, px: lv.start.x, py: lv.start.y, vx: 0, vy: 0, h: 1.7, f: 1, st: 'ground', t: 0, coyote: 0,
       peak: lv.start.y, side: 0, stair: -1, sdir: 0, pipe: -1, mx0: 0, my0: 0, mx1: 0, my1: 0, g: -1, hits: 0,
-      wounds: 0, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, seeing: false, up: 0, grip: -1, haste: 0, hid: 0, field: 0, skin: kit.includes('skin') ? 1 : 0, still: 0,
+      wounds: 0, inv: 0, step: 0, leapt: false, push: 0, gun: false, rounds: T.rounds, gunCd: 0, kit, tool: null, wait: {}, fuel: 1, mighty: 0, up: 0, grip: -1, haste: 0, hid: 0, field: 0, skin: kit.includes('skin') ? 1 : 0, still: 0,
     },
     hostages: lv.hostages.map((d, id) => ({ id, x: d.x, y: d.y, px: d.x, py: d.y, vx: 0, vy: 0, f: id % 2 ? 1 : -1, t: 0, stair: -1, sdir: 0, moving: false, doorT: 0, st: 'held', wait: 0, hide: false })),
     guards: lv.guards.map((d, id) => ({
@@ -182,10 +182,16 @@ export const down = (g: Guard) => g.st === 'ko' || g.st === 'dead';
 interface Body { x: number; y: number; vx: number; vy: number }
 interface MoveOut { wall: number; floor: boolean; ceil: boolean; hit: Hit | null; speed: number }
 
+/** The floor at the top and bottom of every staircase can't be broken, or you could cut a floor off for good. */
+export const steel = (lv: Level): Rect[] => lv.stairs.flatMap((s) => [s.y0, s.y1].flatMap((y) => { const x0 = Math.min(s.x0, s.x1) - 0.8, x1 = Math.max(s.x0, s.x1) + 0.8; return lv.solids.filter((b) => b.k === 'slab' && Math.abs(b.y0 - y) < 0.05 && b.x1 > x0 && b.x0 < x1).map((b) => ({ x0: Math.max(x0, b.x0), x1: Math.min(x1, b.x1), y0: b.y0, y1: b.y1 })); }));
 /** Super strength: knock a body-sized hole in a wall or floor. The building is never edited, only replaced, so a forecast can't damage the real one. */
 function knockThrough(w: World, b: Body, s: Solid, floor: boolean): boolean {
   const h = w.hero, cut: Rect = floor ? { x0: Math.max(s.x0, b.x - 0.8), x1: Math.min(s.x1, b.x + 0.8), y0: s.y0, y1: s.y1 } : { x0: s.x0, x1: s.x1, y0: Math.max(s.y0, b.y - 2.05), y1: Math.min(s.y1, b.y + 0.35) };
   if (!floor && s.y1 - cut.y1 < 0.7) cut.y1 = s.y1; if (floor && cut.x0 - s.x0 < 0.35) cut.x0 = s.x0; if (floor && s.x1 - cut.x1 < 0.35) cut.x1 = s.x1;
+  if (floor) { // stop the hole at the steel, and if that leaves no room for you, it holds
+    for (const q of steel(w.lv)) if (Math.abs(q.y0 - s.y0) < 0.05 && q.x0 < cut.x1 && q.x1 > cut.x0) { if (b.x < q.x0) cut.x1 = Math.min(cut.x1, q.x0); else if (b.x > q.x1) cut.x0 = Math.max(cut.x0, q.x1); else cut.x1 = cut.x0; }
+    if (b.x - HW < cut.x0 || b.x + HW > cut.x1) { if (h.st !== 'fly' || w.tick % 30 === 0) fx(w, 'solid', b.x, h.vy < 0 ? s.y1 : s.y0); return false; }
+  }
   const left: Solid[] = floor ? [{ ...s, x1: cut.x0 }, { ...s, x0: cut.x1 }] : [{ ...s, y1: cut.y0 }, { ...s, y0: cut.y1 }];
   const spans = floor ? w.lv.spans.flatMap((p) => (Math.abs(p.y - s.y0) > 0.1 || p.x1 < cut.x0 || p.x0 > cut.x1 ? [p] : [{ ...p, x1: cut.x0 - 0.3 }, { ...p, x0: cut.x1 + 0.3 }].filter((q) => q.x1 - q.x0 > 0.3))) : w.lv.spans;
   w.lv = { ...w.lv, spans, solids: [...w.lv.solids.filter((q) => q !== s), ...left.filter((q) => q.x1 - q.x0 > 0.02 && q.y1 - q.y0 > 0.02)] }; w.holes = [...w.holes, cut];
@@ -319,7 +325,6 @@ function pickPower(w: World, k: PowerId) {
     if (h.st === 'fly') { toAir(h); h.leapt = false; return; } if (h.fuel < 0.12 || !['ground', 'air', 'cling', 'climb'].includes(h.st)) return no();
     if (h.st === 'ground') h.y -= 0.02; h.st = 'fly'; h.t = 0; h.pipe = -1; h.vx *= 0.5; h.vy = -1; h.h = 1.4; if (!free(w, h.x, h.y, 1.4)) h.h = 1.1; fx(w, 'fly', h.x, h.y - 0.5); return;
   }
-  if (k === 'see') { h.seeing = !h.seeing; fx(w, 'see', h.x, h.y - 1.4); return; }
   if (k === 'skin') return;
   if (k === 'speed' || k === 'hide' || k === 'field') {
     if (!ready(h, k)) return no(); if (k === 'speed') h.haste = T.speedTime; if (k === 'hide') h.hid = T.hideTime; if (k === 'field') h.field = T.fieldTime;

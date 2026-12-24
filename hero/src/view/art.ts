@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { steel } from '../sim/sim';
 import type { Level, Room, Rect } from '../sim/level';
 /** Pixels per metre before the camera zooms. */
 export const S = 48;
@@ -114,6 +115,7 @@ export function shell(lv: Level, holes: Rect[] = [], g = new Graphics()): Graphi
     if (s.k === 'skip') { R(s.x0, s.y0, s.x1, s.y1, 0x16352f); R(s.x0, s.y0, s.x1, s.y0 + 0.08, 0x4d8a78); }
   }
   R(B.x0, B.y0, B.x0 + 0.05, B.y1, 0x4a62a0); R(B.x1 - 0.05, B.y0, B.x1, B.y1, 0x2c3c68);
+  for (const q of steel(lv)) { R(q.x0, q.y0, q.x1, q.y1, 0x3d4d78); R(q.x0, q.y0, q.x1, q.y0 + 0.05, 0x8fa6da); R(q.x0, q.y1 - 0.04, q.x1, q.y1, 0x222e52); for (let x = q.x0 + 0.15; x < q.x1; x += 0.4) g.circle(x * S, ((q.y0 + q.y1) / 2) * S, 2.2).fill(0x9db2e0); } // riveted steel: strength won't break it
   for (const b of lv.balconies) { for (let x = b.x0 + 0.1; x < b.x1; x += 0.28) g.rect(x * S, (b.y - 0.95) * S, 2, 0.95 * S).fill(0x3a4b7c); R(b.x0, b.y - 1, b.x1, b.y - 0.94, 0x5a70ac); }
   for (const p of lv.pipes) { const x = p.x + p.side * 0.12; R(x - 0.06, p.y0, x + 0.06, p.y1, 0x35467a); for (let y = p.y0 + 0.6; y < p.y1; y += 1.5) R(x - 0.11, y, x + 0.11, y + 0.09, 0x5a70ac); }
   for (const h of holes) { // broken edges

@@ -25,8 +25,6 @@ const LOOKS: Record<Kind, Look> = {
 };
 /** What the chosen power is about to do. */
 export type CastView = { k: 'shadow'; s: Step } | { k: 'voice'; x: number; y: number; ids: number[] } | { k: 'tele'; all: Grab[]; on: Grab | null } | { k: 'laser'; l: Laser } | { k: 'ice'; a: number; R: number; half: number; ids: number[]; jump: boolean } | { k: 'blast'; a: number; R: number; half: number; ids: number[]; jump: boolean };
-/** A few seconds from now. */
-export interface Ahead { guards: Guard[]; hostages: Hostage[]; trail: [number, number][][] }
 export const KINDS: Record<Kind, string> = { gun: 'Gunman', thug: 'Thug', shot: 'Shotgun', look: 'Lookout', taker: 'Hostage-taker' };
 
 export class Scene {
@@ -35,13 +33,13 @@ export class Scene {
   private heroG = new Graphics(); private fxG = new Graphics(); private aimG = new Graphics(); private uiG = new Graphics(); private flash: Sprite;
   private bits: Bit[] = []; private rings: Ring[] = []; private shots: { x: number; y: number; x2: number; y2: number; t: number }[] = []; private stars: { x: number; y: number; t: number; big: number }[] = [];
   private says = new Map<number, { t: number; txt: Text }>(); private texts: Text[] = [];
-  private shellG = new Graphics(); private ghostG = new Graphics(); private trailG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
+  private shellG = new Graphics(); private trailG = new Graphics(); private trail: { x: number; y: number; f: number; p: Pose; t: number }[] = []; private trailT = 0; private beams: { x: number; y: number; x2: number; y2: number; t: number; what: string }[] = []; private waves: { x: number; y: number; a: number; t: number; what: string }[] = []; private rigs: Rig[] = []; private folk: Rig[] = []; plan = false; private planG = new Graphics(); private tags: Text[] = []; private gswing = new Map<number, number>(); private hero: Rig = { p: pose(), ph: 0, cone: 0, tilt: 0 }; private cape: { x: number; y: number; ox: number; oy: number }[] = []; private capeAcc = 0; private heroLight = 0.5; private punch = 0; private squash = 0;
   cam = { x: 0, y: 0, z: 1, panX: 0, panY: 0, sx: 0, sy: 0 }; private lastHero = [0, 0]; w = 100; h = 100; private flashLife = 0; private time = 0;
 
   constructor(private app: Application, private lv: Level) {
     const s = sky(lv), r = rooms(lv); this.far = s.far; this.mid = s.mid; this.roomArt = r.list;
     this.flash = new Sprite(glowTex()); this.flash.anchor.set(0.5); this.flash.blendMode = 'add'; this.flash.alpha = 0;
-    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv, [], this.shellG), this.fixtures, this.stains, this.guardsG, r.dark, this.ghostG, this.trailG, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
+    this.world.addChild(s.root, r.back, props(lv), stairs(lv), r.glow, this.cones, shell(lv, [], this.shellG), this.fixtures, this.stains, this.guardsG, r.dark, this.trailG, this.heroG, this.fxG, this.flash, this.planG, this.aimG);
     this.ui.addChild(this.uiG); app.stage.addChild(this.world, this.ui);
   }
   destroy() { this.world.destroy({ children: true }); this.ui.destroy({ children: true }); }
@@ -80,6 +78,7 @@ export class Scene {
       if (e.name === 'shatter') { this.burst('glass', 34, e.x, e.y - 0.4, 0, -2, 7, 0.13, 1.2, f); this.stars.push({ x: e.x, y: e.y - 0.5, t: 0, big: 0.8 }); this.shake(0.14, 0.1); }
       if (e.name === 'burn') { this.burst('spark', 20, e.x, e.y - 0.7, 0, -2, 4, 0.06, 0.8, f); this.burst('dust', 10, e.x, e.y - 0.7, 0, -1.5, 1.5, 0.2, 1, f); }
       if (e.name === 'speed' || e.name === 'field' || e.name === 'hide' || e.name === 'unhide') this.burst('dust', 12, e.x, e.y, 0, 0, 4, 0.13, 0.4, f);
+      if (e.name === 'solid') { this.burst('spark', 14, e.x, e.y, 0, 0, 4, 0.05, 0.4, f); this.shake(0, 0.14); }
       if (e.name === 'smash') { this.burst('wood', 26, e.x, e.y, w.hero.vx * 0.6, -1.5, 6, 0.13, 1.2, v ? e.y + 3 : this.floorUnder(e.x, e.y)); this.burst('dust', 16, e.x, e.y, 0, -0.5, 5, 0.24, 0.7, f); this.shake(0.24, 0.24); }
       if (e.name === 'shadow') this.burst('dust', 18, e.x, e.y, 0, -0.6, 3, 0.2, 0.5, f); if (e.name === 'fly') this.burst('dust', 10, e.x, e.y + 0.5, 0, 1, 3, 0.12, 0.4, f);
       if (e.name === 'volt') { this.burst('spark', 34, e.x, e.y, 0, -1, 9, 0.06, 0.5, f); this.shake(0.1, 0.06); } if (e.name === 'zapped') this.burst('spark', 14, e.x, e.y, 0, -1, 4, 0.05, 0.6, f); if (e.name === 'tele') this.burst('spark', 8, e.x, e.y, 0, -0.5, 2.5, 0.05, 0.4, f);
@@ -156,14 +155,14 @@ export class Scene {
     const b = Math.sin(t * 2.2) * 0.012, k = h.wounds ? 0.1 : 0; return pose({ hip: [0, 0.87 - this.squash * 0.35 - k * 0.4], neck: [0.03 + k + this.squash * 0.12, 1.41 + b - this.squash * 0.42 - k], head: [0.07 + k * 1.3 + this.squash * 0.18, 1.61 + b - this.squash * 0.48 - k], hr: k ? [0.13, 0.95] : [0.17, 0.84 - this.squash * 0.4], fl: [-0.16 - this.squash * 0.1, 0], fr: [0.15 + this.squash * 0.1, 0] });
   }
 
-  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: CastView | null; ahead?: Ahead | null; prompts: Prompt[]; slow: number }) {
+  draw(w: World, al: number, dt: number, gdt: number, o: { aim: Forecast | null; gun?: Shot | null; cast?: CastView | null; prompts: Prompt[]; slow: number }) {
     this.time += gdt + dt * 0.05; const h = w.hero, hx = lerp(h.px, h.x, al), hy = lerp(h.py, h.y, al); this.punch = Math.max(0, this.punch - gdt * 7); this.squash = Math.max(0, this.squash - gdt * 5);
     { const c = o.cast, at = c?.k === 'shadow' ? c.s : c?.k === 'voice' ? c : c?.k === 'tele' ? c.on : null; if (at) { const k = Math.exp(-dt * 7); this.cam.panX *= k; this.cam.panY *= k; } this.camera(w, hx, hy, dt, o.aim ?? (at && { x: at.x, y: at.y + (c!.k === 'shadow' ? 0 : 0.9) })); }
     const ease = 1 - Math.exp(-(gdt * 20 + dt * 1.2)), light = lightAt(w, hx, hy);
     this.heroLight = lerp(this.heroLight, light === 'lit' ? 1 : light === 'dim' ? 0.5 : 0, 1 - Math.exp(-dt * 9));
     // rooms fade between lit and dark
     this.roomArt.forEach((r, i) => { r.level = lerp(r.level, w.lights[i] ? 1 : 0, 1 - Math.exp(-dt * 16)); r.lit.alpha = r.bulb.alpha = r.level; r.dark.alpha = (1 - r.level) * 0.8; for (const s of r.spill) s.alpha = r.level * 0.24; });
-    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast); this.drawAhead(w, o.ahead ?? null);
+    this.drawFixtures(w); this.drawGuards(w, al, gdt, dt, ease); this.drawHero(w, hx, hy, gdt, dt, ease, o.aim, o.gun ?? null); this.drawFx(gdt); this.drawAim(w, o); if (o.gun) this.drawShot(w, o.gun); if (o.cast) this.drawCast(w, o.cast);
     if (w.lv !== this.lv) { this.lv = w.lv; shell(w.lv, w.holes, this.shellG); } this.drawUi(w, al, dt, o.prompts); this.drawPlan(w);
     this.flashLife = Math.max(0, this.flashLife - gdt * 14 - dt * 2); this.flash.alpha = this.flashLife;
   }
@@ -334,14 +333,6 @@ export class Scene {
     } else {
       for (const q of c.all) { const on = c.on && c.on.kind === q.kind && c.on.id === q.id; g.circle(q.x * S, q.y * S, (on ? 0.42 : 0.24) * S).stroke({ width: on ? 5 : 3, color: on ? 0xffffff : 0x7fd4ff, alpha: on ? 1 : 0.75 }); } if (c.on) dash(c.on.x, c.on.y, 0xffffff);
     }
-  }
-  /** Pale figures standing where everyone will be. */
-  private drawAhead(w: World, a: Ahead | null) {
-    const g = this.ghostG.clear(); if (!a) return; const col = 0xd9ccff, sk1: Skin = { near: col, far: 0xa795e6, body: col, head: col, hero: true, bulk: 1.1 };
-    a.trail.forEach((t, i) => { if (down(w.guards[i])) return; for (const [x, y] of t) g.circle(x * S, (y - 0.12) * S, 3).fill(col); });
-    a.guards.forEach((e) => { if (down(w.guards[e.id])) return; const lie = down(e) || e.st === 'pinned'; drawFigure(g, e.x + (lie ? e.f * 0.75 : 0), e.y, e.f, lie ? pose({ rot: 1.52, hr: [0.24, 1.75] }) : e.moving ? walkPose(e.x * 2.9, Math.abs(e.vx) > 2.4 ? 1 : 0) : pose(), sk1, S); if (!lie) { const x = (e.x + e.f * 0.5) * S, y = (e.y - 1.55) * S; g.poly([x, y - 7, x, y + 7, x + e.f * 11, y]).fill(col); } });
-    for (const q of a.hostages) { const n = w.hostages[q.id]; if (n.st === 'free' && Math.hypot(n.x - q.x, n.y - q.y) > 0.5 && q.st !== 'safe') drawFigure(g, q.x, q.y, q.f, walkPose(q.x * 2.9, 1), sk1, S); }
-    g.alpha = 0.55 + Math.sin(this.time * 3) * 0.06;
   }
   private drawShot(w: World, s: Shot) {
     const g = this.aimG, dx = s.x2 - s.x, dy = s.y2 - s.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, bad = s.hostage >= 0, col = bad ? C.danger : s.guard >= 0 ? 0xffffff : C.mint;

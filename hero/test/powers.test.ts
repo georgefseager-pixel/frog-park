@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, F, H } from '../src/sim/level';
-import { canLeap, canCast, coneMen, laserLine, cloneWorld, down, forecast, grabAt, leapVel, lightAt, newWorld, shadowSpot, step, targets, throwForecast, type Cmd, type World } from '../src/sim/sim';
+import { canLeap, canCast, route, coneMen, laserLine, cloneWorld, down, forecast, grabAt, leapVel, lightAt, newWorld, shadowSpot, step, targets, throwForecast, type Cmd, type World } from '../src/sim/sim';
 import { ALL_POWERS, offer, POWERS, type PowerId } from '../src/sim/powers';
 import { load, Recorder } from '../src/sim/replay';
 const N: Cmd = { mx: 0, my: 0 };
@@ -45,9 +45,17 @@ describe('powers', () => {
     const v = put(only('mercer', ['force'], 3), 3, F[2]); Object.assign(v.guards[3], { x: 3, st: 'pinned' }); Object.assign(v.hero, { st: 'pin', g: 3, h: 0.8 }); pick(v, 'force'); step(v, { ...N, cast: [-12, -4] }); run(v, 2.5); expect(v.stats.glass).toBe(1); expect(v.guards[3].st).toBe('dead'); expect(v.guards[3].y).toBeGreaterThan(-0.1);
   });
   it('super strength: up through a ceiling and on to the floor above, as forecast, and through the roof', () => {
-    for (const [x, y, dx] of [[5, F[1], 0], [16, F[2], 0.15], [14, F[2], -0.2]] as const) for (const p of [0.8, 1]) { const w = put(only('mercer', ['force']), x, y); pick(w, 'force'); const v = leapVel(w, dx, -1, p), f = forecast(w, v); step(w, { ...N, leap: v }); run(w, 2.5); expect(w.holes.length).toBeGreaterThan(0); expect(w.hero.y).toBeLessThan(y - 3.3); expect(f.end).toBe('mantle'); expect(w.hero.x).toBeCloseTo(f.x, 1); expect(w.hero.y).toBeCloseTo(f.y, 1); }
+    for (const [x, y, dx] of [[15, F[1], 0], [16, F[2], 0.15], [14, F[2], -0.2]] as const) for (const p of [0.8, 1]) { const w = put(only('mercer', ['force']), x, y); pick(w, 'force'); const v = leapVel(w, dx, -1, p), f = forecast(w, v); step(w, { ...N, leap: v }); run(w, 2.5); expect(w.holes.length).toBeGreaterThan(0); expect(w.hero.y).toBeLessThan(y - 3.3); expect(f.end).toBe('mantle'); expect(w.hero.x).toBeCloseTo(f.x, 1); expect(w.hero.y).toBeCloseTo(f.y, 1); }
     const r = put(only('roof', ['force']), 20, F[1]); pick(r, 'force'); step(r, { ...N, leap: leapVel(r, 0, -1, 1) }); run(r, 2); expect(r.hero.y).toBeCloseTo(F[2]);
     const q = put(only('mercer', []), 5, F[1]); step(q, { ...N, leap: leapVel(q, 0, -1, 1) }); run(q, 2); expect(q.hero.y).toBeCloseTo(F[1]); expect(q.holes.length).toBe(0);
+  });
+  it('super strength: smash every bit of floor you can, from above and below, and every staircase still works', () => {
+    for (const id of ['mercer', 'bank', 'flats', 'roof']) for (const up of [false, true]) {
+      const w = only(id, ['force']); pick(w, 'force'); const lv0 = w.lv;
+      for (const y of [...new Set(lv0.solids.filter((s) => s.k === 'slab').map((s) => s.y0))]) for (let x = lv0.building.x0 + 0.5; x < lv0.building.x1 - 0.4; x += 0.45) { Object.assign(w.hero, { x, y: up ? y + 0.3 + 1.12 : y - 0.02, vx: 0, vy: up ? -16 : 12, st: 'air', h: 1.1, t: 0, mighty: 3, up: 0, wounds: 0 }); step(w, N); }
+      expect(w.holes.length).toBeGreaterThan(3);
+      for (const s of lv0.stairs) { for (const [x, y] of [[s.x0, s.y0], [s.x1, s.y1]]) expect(w.lv.solids.some((b) => x - 0.5 > b.x0 && x + 0.5 < b.x1 && Math.abs(b.y0 - y) < 0.05), `${id} ${x},${y}`).toBe(true); const a = w.lv.spans.findIndex((p) => Math.abs(p.y - s.y0) < 0.1 && p.x0 <= s.x0 && p.x1 >= s.x0), b = w.lv.spans.findIndex((p) => Math.abs(p.y - s.y1) < 0.1 && p.x0 <= s.x1 && p.x1 >= s.x1); expect(a, id).toBeGreaterThanOrEqual(0); expect(b, id).toBeGreaterThanOrEqual(0); expect(route(w, a, b)).toBeTruthy(); }
+    }
   });
   it('super strength: a punch sends him across the room, and a big landing staggers', () => { const w = put(only('mercer', ['force'], 4), 13, F[2]); Object.assign(w.guards[4], { x: 14, f: -1, waitT: 99 }); pick(w, 'force'); step(w, { ...N, use: ['guard', 4] }); run(w, 1.5); expect(down(w.guards[4])).toBe(true); expect(w.guards[4].x).toBeGreaterThan(18); });
   it('flight: flat out goes through glass and people', () => { const w = put(only('mercer', ['fly'], 3), -4, F[2]); w.hero.st = 'air'; Object.assign(w.guards[3], { x: 4, f: 1, waitT: 99 }); pick(w, 'fly'); run(w, 0.1, { mx: 0, my: -1 }); run(w, 1.2, { mx: 1, my: 0 }); expect(w.stats.glass).toBe(1); expect(down(w.guards[3])).toBe(true); });
@@ -76,6 +84,10 @@ describe('powers', () => {
   });
   it('a forecast never touches the real game', () => { const w = put(only('mercer', ALL_POWERS.slice(), 2, 3), 5, F[2]); pick(w, 'force'); const a = JSON.stringify({ ...w, lv: 0, ev: 0 }), l = w.lv; forecast(w, [0, 12]); step(cloneWorld(w), { ...N, pick: 'volt' }); expect(JSON.stringify({ ...w, lv: 0, ev: 0 })).toBe(a); expect(w.lv).toBe(l); });
   it('replays keep the kit and every power used', () => { const r = new Recorder('bank', ['tele', 'fly']), cmds: Cmd[] = [{ ...N, pick: 'tele' }, { ...N, cast: [3.25, -1] }]; cmds.forEach((c) => r.push(c)); const d = load(r.save()); expect(d.kit).toEqual(['tele', 'fly']); expect(d.cmds).toEqual(cmds); });
+});
+describe('lethal marks', () => {
+  it('are on every power whose normal use kills, and only those', () => { expect(ALL_POWERS.filter((k) => POWERS[k].lethal).sort()).toEqual(['field', 'ice', 'laser']); });
+  it('drop powers that no longer exist from old replays', () => { const r = new Recorder('bank', ['see' as PowerId, 'fly']); r.push(N); expect(load(r.save()).kit).toEqual(['fly']); });
 });
 describe('choosing', () => {
   it('offers three from different families, none you have, one that suits what you have', () => { for (let i = 0; i < 300; i++) { const kit = ALL_POWERS.filter(() => Math.random() < 0.3).slice(0, 3), o = offer(kit, Math.random); expect(o.length).toBe(3); expect(new Set(o).size).toBe(3); expect(o.some((k) => kit.includes(k))).toBe(false); if (!kit.length) expect(new Set(o.map((k) => POWERS[k].family)).size).toBe(3); else if (ALL_POWERS.some((k) => !kit.includes(k) && kit.some((h) => POWERS[h].suits.includes(k)))) expect(o.some((k) => kit.some((h) => POWERS[h].suits.includes(k) || POWERS[k].suits.includes(h)))).toBe(true); } });

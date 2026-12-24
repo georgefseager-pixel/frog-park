@@ -208,7 +208,6 @@ A hostage never dies without a warning you could have acted on.
 | **Force field** | Nothing hurts you, and bullets go back to the shooter | Four seconds | Put it on a hostage |
 | **Invisibility** | Unseen for six seconds, even in the light | Still heard; hurting anyone ends it | Longer; hide a body |
 | **Flight** | Reach anywhere; flat out, go through glass, doors and people | Short charge, refills on solid ground; the lookout can see you | Longer; carry a hostage |
-| **Foresight** (was X-ray vision) | See where everyone will be a few seconds from now | You stand still while looking; it can't see what you're about to change | Looks further ahead |
 | **Super hearing** | Shows how suspicious each man is, and where he's about to go | A gunshot dazes you | Hear radio calls before they're sent |
 | **Super strength** | Smash walls, floors and ceilings, punch and throw people across rooms, land hard enough to stagger | Very loud, easy to kill by accident | Quiet lift; throw further |
 | **Shadow step** | Jump between two dark places | Needs darkness | Bring someone with you |
@@ -226,7 +225,7 @@ A hostage never dies without a warning you could have acted on.
 
 *Time stutter* is a wink at Gunpoint's restarts, turned into something you have to find.
 
-**Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. Foresight tells you when telekinesis can pull a gun through an open door. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
+**Combinations are the payoff.** Electric touch makes the darkness that shadow step needs. Ventriloquism gathers three men under the ceiling that strength brings down. Freeze breath sets up an energy blast. Powers act on shared things (light, noise, doors, bodies), so combinations appear without being scripted one by one.
 
 **Choosing.** You're offered three, from different families (move, sense, control, force, endure), including at least one that suits a power you already have. You hold three active powers and any number of passive ones. Duplicates become upgrades. Reputation tilts the offers slightly and never locks anything out.
 
@@ -399,8 +398,10 @@ This document.
 - Choosing one of three; three active slots; the training rooftop
 - The three Phase 2 buildings, replayed with random powers
 - As built: you're offered a power before your first building and one more after each win. Tough skin takes no slot. A fourth active power replaces one you carry. A picker on the title screen gives you any powers for testing
-- Previews run the real game forward, so a throw, a smashed floor or a shadow step goes where it's shown. Foresight does the same with the whole building
-- After feedback that they didn't feel super: six more conventional powers (heat vision, super speed, freeze breath, energy blast, force field, invisibility), strength through ceilings, and bigger versions of flight, strength, telekinesis and electric touch
+- Previews run the real game forward, so a throw, a smashed floor or a shadow step goes where it's shown.
+- After feedback that they didn't feel super: six more conventional powers (heat vision, super speed, freeze breath, energy blast, force field, invisibility), strength through ceilings (steel plates at every staircase hold, so no floor can be cut off), and bigger versions of flight, strength, telekinesis and electric touch
+- Foresight was built, then cut: it told you nothing a bit of patience wouldn't
+- Powers that kill when used as meant carry a red Lethal mark wherever you choose or use them
 - Left for later: duplicates becoming upgrades (Phase 5, with the full run), flicking doors shut on people, throwing furniture
 
 **Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.

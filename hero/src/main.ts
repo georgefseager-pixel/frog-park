@@ -3,10 +3,10 @@ import { Application } from 'pixi.js';
 import { JOBS, LEVELS, type Level } from './sim/level';
 import { offer, POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
 import { ICONS } from './icons';
-import { CONE, coneMen, laserLine, canCast, canLeap, canShoot, cloneWorld, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
+import { CONE, coneMen, laserLine, canCast, canLeap, canShoot, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
 import { DEFAULTS, T, type Tuning } from './sim/tuning';
 import { load, quantise, Recorder } from './sim/replay';
-import { Scene, type Ahead, type CastView, type Prompt } from './view/scene';
+import { Scene, type CastView, type Prompt } from './view/scene';
 import { Input, type Aim } from './input';
 import { Sound } from './audio';
 import { featsFor, headline, tally } from './headline';
@@ -16,8 +16,8 @@ const mem = { get<X>(k: string, d: X): X { try { const v = localStorage.getItem(
 const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = mem.get<Record<string, boolean>>('feats', {});
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
-const night = mem.get<{ kit: PowerId[]; owed: boolean }>('night', { kit: [], owed: true }), keep = () => mem.set('night', night);
-const VERSION = '0.4.1';
+const night = mem.get<{ kit: PowerId[]; owed: boolean }>('night', { kit: [], owed: true }), keep = () => mem.set('night', night); night.kit = night.kit.filter((k) => k in POWERS); // a power may have been cut since
+const VERSION = '0.4.2';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -67,13 +67,6 @@ function castView(): CastView | null {
   if (h.tool === 'laser') return { k: 'laser', l: laserLine(w, x, y) }; if (h.tool === 'ice' || h.tool === 'blast') { const k = h.tool, m = Math.hypot(x, y) || 1; return { k, a: Math.atan2(y, x), R: k === 'ice' ? T.iceReach : T.blastReach, half: CONE[k], ids: coneMen(w, k, x, y), jump: k === 'blast' && (h.st === 'air' || h.st === 'fly' || y / m > 0.6) }; }
   if (h.tool === 'shadow') return { k: 'shadow', s: shadowSpot(w, x, y) }; const X = h.x + x, Y = h.y - 0.9 + y; return { k: 'voice', x: X, y: Y, ids: hearers(w, X, Y + 0.6, T.voiceLoud).filter((g) => g.st === 'calm' || g.st === 'curious' || g.st === 'search').map((g) => g.id) };
 }
-let aheadAt = -99, aheadIs: Ahead | null = null;
-/** Foresight: run a copy of the building on by three seconds. */
-function ahead(): Ahead | null {
-  const h = w.hero; if (!h.seeing || (mode !== 'play' && mode !== 'replay') || Math.hypot(h.vx, h.vy) > 0.15 || h.st === 'air' || h.st === 'fly' || h.st === 'dead') { aheadAt = -99; return null; }
-  if (w.tick - aheadAt < 6 && w.tick >= aheadAt) return aheadIs; aheadAt = w.tick; const c = cloneWorld(w), trail: [number, number][][] = w.guards.map(() => []); for (let i = 1; i <= 180; i++) { step(c, { mx: 0, my: 0 }); if (i % 15 === 0) c.guards.forEach((g, n) => { const t = trail[n], l = t[t.length - 1]; if (!l || Math.hypot(l[0] - g.x, l[1] - g.y) > 0.25) t.push([g.x, g.y]); }); }
-  return (aheadIs = { guards: c.guards, hostages: c.hostages, trail });
-}
 let note = '', noteT = 0;
 function pickSlot(k?: PowerId) { if (mode !== 'play' || !k) return; input.cancel(); pend.pick = k; if (POWERS[k].how && !taught.has('p:' + k)) { note = POWERS[k].how; noteT = 6; } }
 const usable = (): Target[] => (mode === 'play' && w.hero.st !== 'pin' ? targets(w) : []);
@@ -114,7 +107,7 @@ function handle() {
     if (e.k === 'fx') {
       snd.play(e.name, e.v); const n = e.name;
       if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') freeze = Math.max(freeze, 0.06); if (n === 'smash') { freeze = 0.07; buzz(90); } if (n === 'blocked') { freeze = 0.1; buzz(120); } if (n === 'volt') buzz(70); if (n === 'burn' || n === 'shatter') { freeze = Math.max(freeze, 0.08); buzz(60); } if (n === 'blast' || n === 'slam') { freeze = Math.max(freeze, 0.05); buzz(80); } if (n === 'laser') { freeze = Math.max(freeze, 0.05); buzz(40); }
-      if ((ALL_POWERS as string[]).includes(n) || n === 'smash') { teach('p:' + (n === 'smash' ? 'force' : n)); if (!['volt', 'speed', 'hide', 'field', 'fly', 'see', 'tele'].includes(n)) noteT = 0; } if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
+      if ((ALL_POWERS as string[]).includes(n) || n === 'smash') { teach('p:' + (n === 'smash' ? 'force' : n)); if (!['volt', 'speed', 'hide', 'field', 'fly', 'tele'].includes(n)) noteT = 0; } if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
       if (n === 'execute') { freeze = 0.16; buzz(160); } if (n === 'freed') buzz(25); if (n === 'wound') { freeze = 0.12; buzz(120); } if (n === 'death') { freeze = 0.2; buzz(260); } if (n === 'land' && (e.v ?? 0) > 4) buzz(12);
     }
   }
@@ -143,7 +136,7 @@ function frame(now: number) {
   if (freeze > 0) freeze -= dt;
   else if (!still) { g = dt * scale; if ((pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (freeze > 0) { acc = 0; break; } } if (n >= 5) acc = 0; }
   const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
-  scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), ahead: ahead(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
+  scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => q.st === 'fight' || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
   if (live && w.over && lv.training) { title(); return; }
@@ -153,9 +146,9 @@ function frame(now: number) {
 
 let hudKey = '', slotKey = '';
 function slots() {
-  const h = w.hero, l = mode === 'play' ? slotted(h.kit) : [], el = $('slots'), k = l.join(); if (k !== slotKey) { slotKey = k; el.innerHTML = l.map((p) => `<button data-p="${p}" aria-label="${POWERS[p].name}"><b></b>${ICONS[p]}</button>`).join(''); el.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pickSlot(b.dataset.p as PowerId); })); }
+  const h = w.hero, l = mode === 'play' ? slotted(h.kit) : [], el = $('slots'), k = l.join(); if (k !== slotKey) { slotKey = k; el.innerHTML = l.map((p) => `<button data-p="${p}" aria-label="${POWERS[p].name}${POWERS[p].lethal ? ', lethal' : ''}"><b></b>${ICONS[p]}${POWERS[p].lethal ? '<u></u>' : ''}</button>`).join(''); el.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pickSlot(b.dataset.p as PowerId); })); }
   const full: Partial<Record<PowerId, number>> = { shadow: T.shadowWait, voice: T.voiceWait, tele: T.teleWait, volt: T.voltWait, laser: T.laserWait, ice: T.iceWait, blast: T.blastWait, speed: T.speedWait, hide: T.hideWait, field: T.fieldWait }, going: Partial<Record<PowerId, number>> = { speed: h.haste / T.speedTime, hide: h.hid / T.hideTime, field: h.field / T.fieldTime };
-  l.forEach((p, i) => { const b = el.children[i] as HTMLElement, wait = Math.max(0, h.wait[p] ?? 0), on = p === 'fly' ? h.st === 'fly' : p === 'see' ? h.seeing : p in going ? going[p]! > 0 : h.tool === p, c = (on ? 'on' : '') + ((wait > 0 && !on) || (p === 'fly' && h.fuel < 0.12) ? ' off' : ''), v = (p === 'fly' ? (h.fuel < 0.995 ? h.fuel : 0) : on && p in going ? going[p]! : full[p] && wait > 0 ? 1 - wait / full[p]! : 0).toFixed(2); if (b.className !== c) b.className = c; if (b.dataset.k !== v) { b.dataset.k = v; b.style.setProperty('--k', v); } });
+  l.forEach((p, i) => { const b = el.children[i] as HTMLElement, wait = Math.max(0, h.wait[p] ?? 0), on = p === 'fly' ? h.st === 'fly' : p in going ? going[p]! > 0 : h.tool === p, c = (on ? 'on' : '') + ((wait > 0 && !on) || (p === 'fly' && h.fuel < 0.12) ? ' off' : ''), v = (p === 'fly' ? (h.fuel < 0.995 ? h.fuel : 0) : on && p in going ? going[p]! : full[p] && wait > 0 ? 1 - wait / full[p]! : 0).toFixed(2); if (b.className !== c) b.className = c; if (b.dataset.k !== v) { b.dataset.k = v; b.style.setProperty('--k', v); } });
   $('shield').toggleAttribute('hidden', mode !== 'play' || h.skin <= 0);
 }
 function hud() {
@@ -198,12 +191,13 @@ function show(html: string, shade: boolean, bind: Record<string, () => void> = {
   panel.innerHTML = html; panel.className = 'on' + (shade ? ' shade' : ''); for (const [k, f] of Object.entries(bind)) panel.querySelector<HTMLElement>(`[data-k=${k}]`)?.addEventListener('click', (e) => { e.stopPropagation(); snd.play('tap'); f(); });
 }
 const hide = () => { panel.className = ''; panel.innerHTML = ''; };
-function begin(m: Mode, kit = night.kit) { noteT = 0; aheadAt = -99; first = true; w = newWorld(lv, kit.slice()); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
+function begin(m: Mode, kit = night.kit) { noteT = 0; first = true; w = newWorld(lv, kit.slice()); scene.reset(w); scene.snap(w); acc = 0; scale = 1; freeze = 0; pend = { age: 0 }; autoT = 0; pounces = quiet = falls = 0; aimF = null; over = 0; mode = m; input.clear(); hide(); scene.title = m === 'title'; }
 function start() { if (realTune) { Object.assign(T, realTune); realTune = null; } rec = new Recorder(lv.id, night.kit.slice()); hintT = 0; begin('play'); }
 /** Take a job: look the whole building over first, with everyone going about their business. */
 function job(id: string) { use(id); if (night.owed && id !== 'roof' && night.kit.length < ALL_POWERS.length) return choose3(id); enter(); }
 function enter() { start(); mode = 'plan'; brief(); }
-const card = (k: PowerId, tag = '') => `<button data-k="${k}"><span class="n">${ICONS[k]}${POWERS[k].name}</span><span>${POWERS[k].does}</span><em>${POWERS[k].catch}</em>${tag}</button>`;
+const kills = (k: PowerId) => (POWERS[k].lethal ? `<u class="lethal">${POWERS[k].lethal}</u>` : POWERS[k].falls ? '<u>Only falls kill</u>' : '');
+const card = (k: PowerId, tag = '') => `<button data-k="${k}"><span class="n">${ICONS[k]}${POWERS[k].name}</span><span>${POWERS[k].does}</span><em>${POWERS[k].catch}</em>${kills(k)}${tag}</button>`;
 let offered: PowerId[] = [];
 /** One of three, before each new building you've earned it for. */
 function choose3(id: string) {
@@ -220,7 +214,7 @@ function take(k: PowerId) {
 }
 /** For testing: any powers you like. */
 function powers(back: () => void) {
-  const n = slotted(night.kit).length; show(`<div class="card" style="max-width:760px"><div class="head"><h2>Powers</h2><button class="b" data-k="ok">Done</button></div><p style="margin:0 0 10px;font-size:18px;color:#cdd6ee">Pick any for testing. You can carry three, and Tough skin is free.</p><div class="grid">${ALL_POWERS.map((k) => `<button data-k="${k}" class="${night.kit.includes(k) ? 'on' : ''}">${ICONS[k]}<span><b>${POWERS[k].name}</b>${POWERS[k].does}</span></button>`).join('')}</div><button class="b q" data-k="new">New night: lose them all</button></div>`, true, {
+  const n = slotted(night.kit).length; show(`<div class="card" style="max-width:760px"><div class="head"><h2>Powers</h2><button class="b" data-k="ok">Done</button></div><p style="margin:0 0 10px;font-size:18px;color:#cdd6ee">Pick any for testing. You can carry three, and Tough skin is free.</p><div class="grid">${ALL_POWERS.map((k) => `<button data-k="${k}" class="${night.kit.includes(k) ? 'on' : ''}">${ICONS[k]}<span><b>${POWERS[k].name}</b>${POWERS[k].does}${kills(k)}</span></button>`).join('')}</div><button class="b q" data-k="new">New night: lose them all</button></div>`, true, {
     ok: back, new: () => { night.kit = []; night.owed = true; offered = []; keep(); powers(back); },
     ...Object.fromEntries(ALL_POWERS.map((k) => [k, () => { const i = night.kit.indexOf(k), y = panel.querySelector('.card')!.scrollTop; if (i >= 0) night.kit.splice(i, 1); else if (POWERS[k].use === 'keep' || n < SLOTS) night.kit.push(k); else night.kit[night.kit.indexOf(slotted(night.kit)[0])] = k; keep(); powers(back); panel.querySelector('.card')!.scrollTop = y; }])),
   });

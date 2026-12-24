@@ -1,5 +1,5 @@
 import type { Cmd } from './sim';
-import type { PowerId } from './powers';
+import { POWERS, type PowerId } from './powers';
 import { DEFAULTS, T, type Tuning } from './tuning';
 /** A whole attempt: every input, squeezed by run-length, plus any tuning that differed from the defaults. */
 export class Recorder {
@@ -22,5 +22,5 @@ export function load(s: string): { lv: string; kit: PowerId[]; cmds: Cmd[]; tune
   const d = JSON.parse(s) as { lv?: string; kit?: PowerId[]; n: number; tune: Partial<Tuning>; runs: [number, number, number][]; marks: [number, string, ...unknown[]][] };
   const cmds: Cmd[] = []; for (const [n, a, b] of d.runs) for (let i = 0; i < n; i++) cmds.push({ mx: a / 20, my: b / 20 });
   for (const [i, k, ...r] of d.marks) { if (k === 'l') cmds[i].leap = r as [number, number]; if (k === 'u') cmds[i].use = r as Cmd['use']; if (k === 'h') cmds[i].hit = true; if (k === 'g') cmds[i].draw = true; if (k === 's') cmds[i].shoot = r as [number, number]; if (k === 'p') cmds[i].pick = r[0] as PowerId; if (k === 'c') cmds[i].cast = r as [number, number]; }
-  return { lv: d.lv ?? 'mercer', kit: d.kit ?? [], cmds, tune: d.tune };
+  return { lv: d.lv ?? 'mercer', kit: (d.kit ?? []).filter((k) => k in POWERS), cmds, tune: d.tune };
 }

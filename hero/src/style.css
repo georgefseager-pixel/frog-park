@@ -84,3 +84,5 @@ body #app .title .tops{display:flex;gap:8px;align-items:center;width:100%;margin
 .paper .b{background:#16130f;color:var(--paper)}.paper .b.q{background:transparent;box-shadow:inset 0 0 0 2px #16130f;color:#16130f}
 .died{text-align:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(5,8,20,.92) 30%,rgba(5,8,20,0) 72%);padding:40px 130px}.died h2{font:400 min(22vh,96px)/1 Anton,Impact,sans-serif;margin:0;color:var(--red)}.died p{font-size:22px;margin:6px 0 14px;font-weight:500}.died .row{justify-content:center;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){.paper{animation:none}}
+.trio u,.grid u{text-decoration:none;align-self:flex-start;display:inline-block;font-weight:700;font-size:15px;line-height:1.2;color:#cdd6ee;opacity:.75}.trio u.lethal,.grid u.lethal{opacity:1;color:#fff;background:var(--red);border-radius:3px;padding:1px 7px}.grid u{display:table;margin-top:3px}.grid button.on u:not(.lethal){color:#06231d}
+#slots u{position:absolute;right:5px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #070b18}
