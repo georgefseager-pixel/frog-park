@@ -45,7 +45,7 @@ export function changeLiking(sim, a, b, by) {
 
 // Who this frog likes most and least, for its card.
 export function friendsOf(sim, f) {
-  const others = sim.frogs.filter((o) => o !== f && !o.dead).map((o) => ({ o, like: liking(sim, f, o) }));
+  const others = sim.here.filter((o) => o !== f && !o.dead).map((o) => ({ o, like: liking(sim, f, o) }));
   return {
     friends: others.filter((x) => x.like >= FRIENDS).sort((p, q) => q.like - p.like).map((x) => x.o),
     foes: others.filter((x) => x.like <= FOES).sort((p, q) => p.like - q.like).map((x) => x.o),
@@ -140,7 +140,7 @@ export function maybeSocialise(sim, f) {
   const rng = sim.rng;
   if ((f.socialT || 0) > 0) return false;
   // A quick wave to a friend nearby, without stopping.
-  const near = sim.frogs.find((o) => o !== f && !o.dead && o.state !== 'inside' && Math.hypot(o.x - f.x, o.y - f.y) < 110 && liking(sim, f, o) > 0.2);
+  const near = sim.here.find((o) => o !== f && !o.dead && o.state !== 'inside' && Math.hypot(o.x - f.x, o.y - f.y) < 110 && liking(sim, f, o) > 0.2);
   if (near && rng.chance(0.25)) {
     f.wave = 1.6;
     f.dirGoal = Math.atan2(near.x - f.x, near.y - f.y);
@@ -154,7 +154,7 @@ export function maybeSocialise(sim, f) {
   if (!rng.chance(Math.min(1, SEEK * sociable(f) * (evening ? 1.8 : 1)))) return false;
   const options = [];
   let total = 0;
-  for (const o of sim.frogs) {
+  for (const o of sim.here) {
     if (o === f || !free(sim, o)) continue;
     const d = Math.hypot(o.x - f.x, o.y - f.y);
     if (d > REACH) continue;
@@ -501,7 +501,7 @@ function slap(sim, by, f) {
 // A cheerful frog nearby lifts the mood; a grumpy one drags it down.
 export function company(sim, f) {
   let k = 0;
-  for (const o of sim.frogs) {
+  for (const o of sim.here) {
     if (o === f || o.dead || o.state === 'inside') continue;
     if (Math.abs(o.x - f.x) > 130 || Math.abs(o.y - f.y) > 130) continue;
     if (Math.hypot(o.x - f.x, o.y - f.y) > 130) continue;
@@ -561,7 +561,7 @@ export function bondTick(sim, dt) {
   if (sim.bondT < 1) return;
   const step = sim.bondT;
   sim.bondT = 0;
-  const fs = sim.frogs.filter((f) => !f.dead && f.state !== 'held' && f.state !== 'air');
+  const fs = sim.here.filter((f) => !f.dead && f.state !== 'held' && f.state !== 'air');
   for (let i = 0; i < fs.length; i++) {
     const a = fs[i];
     if (a.natterT > 0) a.natterT -= step;

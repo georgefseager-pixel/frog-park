@@ -330,7 +330,7 @@ export class RabbitView {
   update(r, t, dt) {
     const K = RABBITS[r.kind];
     const g = this.group;
-    const visible = r.state !== 'gone' && r.state !== 'wait';
+    const visible = r.state !== 'gone' && r.state !== 'wait' && !r.hidden;
     g.visible = visible;
     this.shadow.visible = visible && r.state !== 'paddle';
     if (!visible) return;
@@ -378,10 +378,11 @@ export class RabbitView {
     } else if (r.state === 'air') {
       roll = r.spin || 0;
       armX = [-2.6, -2.6]; armZ = 0.9; legX = [-0.5, -0.5]; legZ = 0.45; // arms up, wheee
-    } else if (r.state === 'watch') {
-      // Sitting up on the hill, arms folded, now and then thumping a foot.
+    } else if (r.state === 'watch' && !up && !r.hop) {
+      // Sitting up at the edge of the woods, looking this way and that, arms folded, now and then thumping a foot.
       sy *= 1.04;
       armX = [-1.2, -1.2]; armZ = -0.55;
+      turn = Math.sin(t * 1.3) * 0.55;
       if (r.thump > 0) legX = [0, -0.6 * Math.abs(Math.sin(r.thump * 20))];
     } else if (r.state === 'paddle') {
       sink = -16;

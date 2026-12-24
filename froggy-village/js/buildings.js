@@ -334,6 +334,32 @@ function tower() {
   return p;
 }
 
+// A pond keeper's hut: a little blue boathouse with a reed roof, a net leaning on the wall,
+// a bucket of green scum and a life ring over the door.
+function hut() {
+  const p = [];
+  const blue = 0x6fb7d6, trim = 0xf6f1e0, wood = 0x9a6a3e, reed = 0xe2bd6a;
+  p.push(box(36, 3, 32, 0, 1.5, 0, wood));
+  p.push(box(31, 26, 26, 0, 15, 0, blue));
+  for (const x of [-15.5, 15.5]) p.push(box(2.6, 27, 27, x, 15, 0, trim));
+  for (const y of [9, 16, 23]) p.push(box(31.4, 0.9, 26.4, 0, y, 0, 0x5aa3c4));
+  p.push({ g: new THREE.ConeGeometry(28, 22, 4), m: mat(0, 38, 0, 1, 1, 0.92, 0, Math.PI / 4), color: reed });
+  p.push({ g: new THREE.ConeGeometry(18, 14, 4), m: mat(0, 45, 0, 1, 1, 0.92, 0, Math.PI / 4), color: 0xf0d08a });
+  p.push(lump(3, 0, 52, 0, 1, 1, 1, 0xe8574a));
+  p.push(box(12, 15, 2, -3, 10, 13.4, 0x7a5236)); p.push(lump(1.2, 1, 10, 15, 1, 1, 1, 0xffd84a));
+  // The life ring, in red and white.
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    p.push(lump(2.1, -3 + Math.sin(a) * 4.6, 23 + Math.cos(a) * 4.6, 14.2, 1, 1, 0.7, i % 2 ? 0xe8574a : 0xffffff));
+  }
+  // The bucket, and a net leaning by the door.
+  p.push(cyl(4.6, 3.6, 7, 12, 4, 19, 0xb9c3cf, 12)); p.push(cyl(4.2, 4.2, 1, 12, 7.4, 19, 0x7fa648, 12));
+  p.push(cyl(0.8, 0.8, 36, -14, 19, 17, 0xc79a5e, 6, -0.12, 0, 0.1));
+  p.push({ g: new THREE.TorusGeometry(5, 0.8, 6, 16), m: mat(-16, 40, 14.5), color: 0x7a5236 });
+  p.push({ g: new THREE.SphereGeometry(4.6, 10, 8), m: mat(-16, 39.5, 13, 1, 1, 0.5), color: 0xf2f6ee });
+  return p;
+}
+
 // The alarm bell: a brass bell hanging in a little wooden frame with a roof.
 function bell() {
   const p = [];
@@ -558,7 +584,7 @@ function statue() {
   return p;
 }
 
-const MAKERS = { bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell };
+const MAKERS = { bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -812,6 +838,19 @@ export class BuildingView {
       this.annexe.visible = false;
       this.model.add(this.annexe);
     }
+    if (b.kind === 'larder') {
+      // A big larder has two more jars beside it.
+      this.annexe = new THREE.Group();
+      for (const [x, z, s, turn] of [[-39, 24, 0.46, -0.5], [40, 20, 0.4, 0.5]]) {
+        const jar = new THREE.Mesh(modelGeo('larder'), [S.paint, S.glass]);
+        jar.scale.setScalar(s);
+        jar.position.set(x, 0, z);
+        jar.rotation.y = turn;
+        this.annexe.add(jar);
+      }
+      this.annexe.visible = false;
+      this.model.add(this.annexe);
+    }
     if (b.kind === 'lantern') {
       // A warm glow round the paper at night.
       this.lamp = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0, depthWrite: false }));
@@ -925,7 +964,7 @@ export class BuildingView {
       this.bell.rotation.z = ringing ? Math.sin(t * 9) * 0.5 : 0;
     }
     if (this.lookout) {
-      this.lookout.visible = !!(sim && b.built && sim.frogs.some((f) => f.state === 'inside' && f.post === b.id));
+      this.lookout.visible = !!(sim && b.built && sim.here.some((f) => f.state === 'inside' && f.post === b.id));
       this.lookout.rotation.y = Math.sin(t * 0.7) * 0.8;
     }
 
@@ -988,6 +1027,7 @@ export class BuildingView {
       const i = this.stones.length;
       const f = sim.frogs[graves[i]];
       const st = headstone(this.group, f);
+      st.userData.who = f?.id;
       const p = plotSpot(b, i);
       st.position.set(p.x - r.mx, 0, p.y - r.my - 6);
       this.stones.push(st);
@@ -996,6 +1036,15 @@ export class BuildingView {
       const st = this.stones[i];
       st.visible = b.built && i < graves.length;
       const f = sim.frogs[graves[i]];
+      if (f && st.userData.who !== f.id) {
+        // An old grave has made way for a new one: the same stone, carved afresh.
+        st.userData.who = f.id;
+        const ctx = st.userData.tex.image.getContext('2d');
+        ctx.fillStyle = '#c4c1b8';
+        ctx.fillRect(0, 0, 64, 64);
+        paintFace(ctx, 32, 34, 24, f);
+        st.userData.tex.needsUpdate = true;
+      }
       const n = Math.min(3, (f && f.grave && f.grave.flowers) || 0);
       if (st.userData.shown !== n) {
         st.userData.shown = n;

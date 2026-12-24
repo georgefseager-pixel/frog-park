@@ -1,6 +1,7 @@
 // How the seasons and the weather look: the colours of the meadow through the year,
 // snow on the ground, ice on the ponds, rain, snowfall, fog and lightning.
 import * as THREE from '../lib/three.module.min.js';
+import { murkOf } from './water.js';
 import { W, H, WATER_Z } from './world.js';
 import { seasonOf, weatherNow, inDrought } from './seasons.js';
 
@@ -108,6 +109,7 @@ export class WeatherView {
     this.bolt.visible = false;
     scene.add(this.bolt);
     this.boltT = 0;
+    this.murk = []; // how dirty each pond looks just now
   }
 
   // Lightning comes down at (x, y) in the meadow.
@@ -148,9 +150,14 @@ export class WeatherView {
     this.snow.visible = n.snow > 0.01;
     this.snow.material.opacity = n.snow;
 
-    // Water: muddy in a drought, and under ice in winter.
-    parts.water.color.setRGB(lerp(1, 0.95, this.dry), lerp(1, 0.74, this.dry), lerp(1, 0.5, this.dry));
-    parts.water.opacity = lerp(0.8, 0.93, this.dry);
+    // Water: muddy in a drought, green when it is dirty, and under ice in winter.
+    parts.water.forEach((w, i) => {
+      const murk = murkOf(town, i);
+      this.murk[i] = lerp(this.murk[i] ?? murk, murk, k);
+      const g = Math.min(1, this.murk[i] * 1.3);
+      w.color.setRGB(lerp(lerp(1, 0.95, this.dry), 1.9, g), lerp(lerp(1, 0.74, this.dry), 0.74, g), lerp(lerp(1, 0.5, this.dry), 0.16, g));
+      w.opacity = Math.max(lerp(0.8, 0.93, this.dry), lerp(0.8, 0.95, g));
+    });
     for (const ice of parts.ice) {
       ice.visible = this.frost > 0.01;
       ice.material.opacity = 0.94 * this.frost;

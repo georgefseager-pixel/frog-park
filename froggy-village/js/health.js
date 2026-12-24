@@ -9,6 +9,8 @@ import {
 } from './seasons.js';
 import { has } from './social.js';
 import { die, record, grown, ageOf, today } from './lives.js';
+import { dip, waterTick, isMurky } from './water.js';
+import { rationTick } from './stores.js';
 
 const WET_TIME = 400;      // seconds from soaked to bone dry, in spring, awake
 const SOAK_TIME = 6;       // seconds in the pond to be soaked again
@@ -19,6 +21,8 @@ const COLD_NIGHT = 0.32;   // health lost sleeping out for one winter night
 const NIGHT_SECONDS = 0.3 * DAY;
 const MEND = 0.35;         // health won back in a day when nothing is wrong
 const GLUM = 0.15;         // mood at rock bottom
+const CROWD = 1;           // how many neighbours' worth of catching one sick frog does at most
+const LEAVE_GAP = 0.35;    // days between one miserable frog giving up on the town and the next
 const LEAVE_DAYS = 1;      // days at rock bottom before a frog leaves town
 export const WARD = 2;     // beds in a clinic
 
@@ -38,10 +42,10 @@ export const ILLS = {
   },
   rot: {
     name: 'pond rot', title: 'Pond rot', work: 0.7, drain: 0.2, days: 0, cure: 0.6, herb: true,
-    tip: 'From bad water. It will not get better without the clinic.',
+    tip: 'From murky water. It will not get better without the clinic. A pond keeper keeps the water clean.',
   },
   cough: {
-    name: 'hopping cough', title: 'Hopping cough', work: 0.5, drain: 0.2, frail: 0.42, days: 3.5, cure: 0.8, herb: true, reach: 80, catching: 0.005, house: 0.4,
+    name: 'hopping cough', title: 'Hopping cough', work: 0.5, drain: 0.2, frail: 0.3, days: 3.5, cure: 0.8, herb: true, reach: 80, catching: 0.005, house: 0.4,
     tip: 'Catching, and hard on the old and the very young. Keep it away from the others and get it to the clinic.',
   },
 };
@@ -106,13 +110,9 @@ export function afterMeal(sim, f) {
 }
 
 // Into the water: bad water can give a frog pond rot.
-export function afterDip(sim, f) {
-  const town = sim.town;
-  let p = 0;
-  if (inDrought(town)) p += 0.015;
-  if ((town.taint || 0) > 0) p += 0.05;
-  if (f.ill && f.ill.kind === 'rot') town.taint = 0.3 * DAY;
-  else if (p > 0) catchIll(sim, f, 'rot', p);
+export function afterDip(sim, f, pond) {
+  const p = dip(sim, f, pond);
+  if (p > 0) catchIll(sim, f, 'rot', p);
 }
 
 // How fast an ill or weak frog works.
@@ -151,8 +151,8 @@ export function waterFor(sim, f) {
     const d = Math.hypot(p.cx - f.x, p.cy - f.y) - p.rx;
     if (d < pd) { pond = p; pd = d; }
   }
-  // In a drought the ponds are mud: the well is worth the walk.
-  if (well && (inDrought(town) || wd < pd + 80)) return { well };
+  // In a drought the ponds are mud, and murky water is best left alone: the well is worth the walk.
+  if (well && (inDrought(town) || (pond && isMurky(town, pond.id)) || wd < pd + 80)) return { well };
   return { pond };
 }
 
@@ -245,12 +245,13 @@ export function updateHealth(sim, dt) {
   const town = sim.town, luck = sim.luck;
   const s = season(town), sky = weatherNow(town);
   const wetting = raining(town), snow = snowing(town), drought = inDrought(town), winter = isWinter(town);
-  if (town.taint > 0) town.taint -= step;
+  waterTick(sim, step);
+  rationTick(sim);
   const now = today(town);
   // Bodies left lying for a day start to spread sickness.
-  const foul = sim.frogs.filter((o) => o.state === 'dead' && now - (o.dead.at ?? o.dead.day) >= 1);
+  const foul = sim.here.filter((o) => o.state === 'dead' && now - (o.dead.at ?? o.dead.day) >= 1);
 
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead) continue;
     if (f.snifT > 0) f.snifT -= step;
     const inside = f.state === 'inside';
@@ -288,7 +289,7 @@ export function updateHealth(sim, dt) {
       f.ill.t += step;
       const frail = f.stage === 'elder' || f.stage === 'froglet';
       const nursed = f.ward !== null && inside;
-      const ease = nursed ? (nurseOf(sim, buildingById(town, f.ward) || { workers: [] }) ? 0.3 : 0.7) : 1;
+      const ease = nursed ? (nurseOf(sim, buildingById(town, f.ward) || { workers: [] }) ? 0.3 : 0.7) : inside ? 0.8 : 1; // a warm bed helps a little
       if (!held) hurt(f, (step * (frail && ill.frail ? ill.frail : ill.drain) * ease) / DAY, f.ill.kind);
       // A day in its own bed sees off the sniffles.
       if (f.ill.kind === 'sniffles' && inside && !nursed) {
@@ -306,11 +307,11 @@ export function updateHealth(sim, dt) {
       }
       // Catching illnesses pass to frogs standing close by.
       if (f.ill && ill.reach && !inside) {
-        for (const o of sim.frogs) {
-          if (o === f || o.dead || o.ill || o.state === 'inside') continue;
-          if (Math.abs(o.x - f.x) > ill.reach || Math.abs(o.y - f.y) > ill.reach) continue;
-          catchIll(sim, o, f.ill.kind, ill.catching * step);
-        }
+        // However packed the town, one frog passes it on no faster than to one neighbour at a time:
+        // otherwise a crowd of forty all falls ill in a day, with nobody left to feed it.
+        const close = sim.here.filter((o) => o !== f && !o.dead && o.state !== 'inside' && Math.abs(o.x - f.x) <= ill.reach && Math.abs(o.y - f.y) <= ill.reach);
+        const each = ill.catching * step * Math.min(1, CROWD / close.length);
+        for (const o of close) if (!o.ill) catchIll(sim, o, f.ill.kind, each);
       }
     } else if (f.wet > 0.001 && f.food > 0.25 && !chilled) {
       f.health = Math.min(1, f.health + ((step * MEND) / DAY) * (inside ? 2 : 1));
@@ -337,7 +338,8 @@ export function updateHealth(sim, dt) {
         const before = f.glumT || 0;
         f.glumT = before + step;
         if (before < 0.5 * LEAVE_DAYS * DAY && f.glumT >= 0.5 * LEAVE_DAYS * DAY) sim.emit('restless', { id: f.id, x: f.x, y: f.y });
-        if (f.glumT >= LEAVE_DAYS * DAY) { f.away = true; sim.emit('leaving', { id: f.id, x: f.x, y: f.y }); }
+        // They do not all go at once: when one has given up, the rest hold on a while longer.
+        if (f.glumT >= LEAVE_DAYS * DAY && now - (town.gaveUp ?? -9) >= LEAVE_GAP) { town.gaveUp = now; f.away = true; sim.emit('leaving', { id: f.id, x: f.x, y: f.y }); }
       } else if (f.glumT > 0) f.glumT = Math.max(0, f.glumT - 2 * step);
     }
   }
@@ -354,7 +356,7 @@ export function updateHealth(sim, dt) {
 // A bolt of lightning at (x, y). Any frog right under it is frazzled.
 export function strike(sim, x, y) {
   const hit = [];
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead || f.state === 'inside' || f.state === 'held' || f.state === 'air') continue;
     const d = Math.hypot(f.x - x, f.y - y);
     if (d < 45) {
@@ -376,7 +378,7 @@ export function strike(sim, x, y) {
 // catching illnesses pass between frogs under one roof.
 export function nightToll(sim, snowed) {
   const s = season(sim.town);
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead) continue;
     const out = (f.outT || 0) > 30;
     f.outT = 0;
@@ -385,7 +387,7 @@ export function nightToll(sim, snowed) {
   }
   for (const b of sim.town.buildings) {
     if (!b.built || !KINDS[b.kind].beds) continue;
-    const here = sim.frogs.filter((f) => !f.dead && f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id));
+    const here = sim.here.filter((f) => !f.dead && f.state === 'inside' && f.ward === null && (f.home === b.id || f.nest === b.id));
     for (const sick of here) {
       if (!sick.ill || !ILLS[sick.ill.kind].house) continue;
       for (const o of here) if (o !== sick) catchIll(sim, o, sick.ill.kind, ILLS[sick.ill.kind].house);

@@ -104,26 +104,34 @@ export const KINDS = {
     name: 'Frog statue', w: 1, h: 1, cost: 12, work: 30, solid: true, tall: 70, deco: true, hp: 30, reach: 240, weight: 2,
     about: 'A stone frog, striking a pose. Cheers up frogs from further away, and counts as two decorations.',
   },
+  // One keeper looks after the water for about twenty-five frogs.
+  hut: {
+    name: 'Pond hut', w: 1, h: 1, cost: 6, work: 18, solid: true, tall: 56, jobs: 1, every: 9, job: 'Pond keeper', tool: 'net', keeps: true, hp: 16,
+    about: 'A pond keeper goes round the banks from here and skims the ponds clean. Dirty water gives frogs pond rot.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
   },
 };
 // The order they appear in the build menu.
-export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
+export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
   'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern'];
 
 // The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
 // each unlocks more buildings and lets the stump hold more.
 export const SIZES = [
   { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'bench'] },
-  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl'] },
+  { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl'] },
   { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['flowers', 'bighouse', 'chimes', 'statue'] },
   { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['lantern'] },
 ];
-// What it costs to make a mushroom house big enough for four.
-export const ENLARGE = { cost: 12, beds: 4 };
-// Which size first allows this building (or 'bighouse', the bigger houses).
+// Buildings that can be made bigger where they stand: what it costs, and what they hold then.
+export const ENLARGE = {
+  house: { name: 'Big mushroom house', cost: 12, beds: 4, about: 'Beds for four frogs.', offer: 'Make it big enough for 4' },
+  larder: { name: 'Big larder', cost: 16, flies: 100, about: 'Keeps 100 flies and stops them spoiling.', offer: 'Add jars, to hold 100 flies' },
+};
+// Which size first allows this building (or 'bighouse', the bigger houses and larders).
 export function sizeFor(kind) {
   const i = SIZES.findIndex((z) => z.unlocks.includes(kind));
   return i < 0 ? 0 : i;
@@ -133,10 +141,10 @@ export const unlocked = (town, kind) => (town.size ?? 0) >= sizeFor(kind);
 export const nextSize = (town) => SIZES[(town.size ?? 0) + 1] || null;
 
 // How many frogs can sleep in a building.
-export const bedsOf = (b) => (KINDS[b.kind].beds ? (b.big ? ENLARGE.beds : KINDS[b.kind].beds) : 0);
+export const bedsOf = (b) => (KINDS[b.kind].beds ? (b.big ? ENLARGE.house.beds : KINDS[b.kind].beds) : 0);
 
 export function makeTown() {
-  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, taint: 0 };
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, murk: [0, 0], warned: [] };
 }
 
 // How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
@@ -205,10 +213,17 @@ export function wallAt(town, x, y, pad = 12) {
   return null;
 }
 
+// How much of something one building holds.
+export const holds = (b, what) => (b.big && ENLARGE[b.kind]?.[what]) || KINDS[b.kind][what] || 0;
+
 // How much the town can hold.
+// Whether a workplace has stopped because the town cannot hold any more of what it makes.
+// (`stalled` alone lingers until the next batch, which in winter never comes.)
+export const storeFull = (town, b) => { const what = KINDS[b.kind].makes; return !!what && b.stalled && town[what] >= capacity(town, what); };
+
 export function capacity(town, what) {
   let n = 0;
-  for (const b of town.buildings) if (b.built) n += KINDS[b.kind][what] || 0;
+  for (const b of town.buildings) if (b.built) n += holds(b, what);
   // A grown stump holds more.
   if (town.buildings.some((b) => b.kind === 'stump')) n += SIZES[town.size ?? 0][what] || 0;
   return n;

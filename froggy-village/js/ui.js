@@ -1,13 +1,15 @@
 // The buttons, counters and cards drawn over the game. This reads the simulation
 // and asks `act` (in main.js) to change things; it holds no game rules of its own.
-import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, SIZES, ENLARGE, nextSize, unlocked, sizeFor, rect } from './town.js';
+import { KINDS, BUILDABLE, capacity, bedCount, dayFrac, NIGHT_AT, buildingById, bedsOf, SIZES, ENLARGE, nextSize, unlocked, sizeFor, rect, holds, storeFull } from './town.js';
+import { murkOf, murkWord, pondName, MURKY } from './water.js';
+import { checkup } from './checkup.js';
 import { MILESTONES, growBlock, enlargeBlock, bookCount, BOOK_SIZE, coatName, living as livingFrogs } from './progress.js';
 import { COATS, PATTERNS } from './coats.js';
 import { moodWord, skillLevel, asleep } from './life.js';
 import { TRAITS, friendsOf, socialWords } from './social.js';
 import { named, faceIcon } from './faces.js';
 import {
-  ageOf, grown, STAGE_WORDS, kidsOf, siblingsOf, epitaph, broodCount, isTadpole, plotCount, townSize, RARE,
+  ageOf, grown, STAGE_WORDS, kidsOf, siblingsOf, epitaph, broodCount, isTadpole, plotCount, freePlot, townSize, RARE,
 } from './lives.js';
 import { ILLS, isIll, needsCare, patientsOf, THIRSTY } from './health.js';
 import { RABBITS, active, hasBell } from './rabbits.js';
@@ -75,6 +77,7 @@ export function doing(sim, f) {
       if (f.act.type === 'social') return socialWords(sim, f);
       if (f.act.type === 'sleep') return f.act.doze !== undefined ? 'Dozing in the sun' : f.act.nap ? 'Having a nap' : 'Asleep on the grass';
       if (f.act.type === 'eat') return 'Eating';
+      if (f.act.type === 'forage') return 'Rummaging in the grass for something to eat';
       if (f.act.type === 'build') return 'Building';
       if (f.act.type === 'lay') return 'Laying eggs';
       if (f.act.type === 'mourn') return 'Standing by a grave';
@@ -200,6 +203,7 @@ export class UI {
     else if (o.type === 'milestones') html = this.milestones();
     else if (o.type === 'help') html = this.help();
     else if (o.type === 'book') html = this.book();
+    else if (o.type === 'pond') html = this.pondCard(o.id);
     else if (o.type === 'frog') html = this.frogCard(this.sim.frogs[o.id]);
     else if (o.type === 'building') {
       const b = buildingById(this.sim.town, o.id);
@@ -282,9 +286,10 @@ export class UI {
         ${row('Reeds', 'For building. Reed cutters grow them on a reed bed.')}
         ${row('Houses', 'Every frog needs a bed. Frogs sleeping out get cold.')}
         ${row('Love', 'Frogs make friends and fall in love by themselves. Set one down beside another to introduce them. Couples lay eggs in the nursery pond.')}
+        ${row('Water', 'Frogs dirty the ponds. In a bigger town a pond keeper keeps them clean; murky water gives frogs pond rot. Tap a pond to see how it is.')}
         ${row('Seasons', 'Five days each. Nothing grows in winter and the ponds freeze, so stock up in autumn.')}
         ${row('Rabbits', 'They raid for flies, from the first winter. Guards, hedges, snares and a bell help.')}
-        ${row('Growing', 'Tap the stump to grow the camp into a hamlet, a village and a town, for new buildings.')}
+        ${row('Growing', 'Tap the stump to see what the town is short of, and to grow the camp into a hamlet, a village and a town, for new buildings.')}
       </dl>
       <p class="note">The line at the bottom of the screen always says what the town needs next.</p>`;
   }
@@ -502,7 +507,7 @@ export class UI {
       const [pic, tone] = KIND_LOOK[c.kind] || ['i-note', 'town'];
       html += `<div class="ev kp t-${tone} k-${c.kind}" style="--i:${Math.min(i++, 16)}"><i class="bub">${icon(pic)}</i><p>${text}</p></div>`;
     }
-    const living = sim.frogs.filter((f) => !f.dead);
+    const living = sim.here.filter((f) => !f.dead);
     const gens = living.length ? Math.max(...living.map((f) => f.gen || 1)) : 0;
     const left = sim.frogs.filter((f) => f.dead && f.dead.cause === 'left').length;
     const died = sim.frogs.length - living.length - left;
@@ -539,10 +544,10 @@ export class UI {
       if (b.kind === 'stump') {
         const next = nextSize(town);
         rows.push(`<dt>Town</dt><dd class="wide">${SIZES[town.size].name}, ${livingFrogs(this.sim).length} frogs</dd>`);
-        if (next) rows.push(`<dt>Next</dt><dd class="wide">${next.name} at ${next.frogs} frogs, for ${next.cost} reeds. Brings ${next.unlocks.map((u) => (u === 'bighouse' ? 'bigger houses' : KINDS[u].name.toLowerCase())).join(', ')}, and room for more</dd>`);
+        if (next) rows.push(`<dt>Next</dt><dd class="wide">${next.name} at ${next.frogs} frogs, for ${next.cost} reeds. Brings ${next.unlocks.map((u) => (u === 'bighouse' ? 'bigger houses and larders' : KINDS[u].name.toLowerCase())).join(', ')}, and room for more</dd>`);
       }
       if (k.beds) rows.push(`<dt>Lives here</dt><dd class="wide">${names(b.residents)} (${b.residents.length} of ${bedsOf(b)})</dd>`);
-      if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${k.flies}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
+      if (k.flies) rows.push(`<dt>Flies</dt><dd class="wide">Holds ${holds(b, 'flies')}. The town has ${town.flies} of ${capacity(town, 'flies')}</dd>`);
       if (k.reeds) rows.push(`<dt>Reeds</dt><dd class="wide">Holds ${k.reeds}. The town has ${town.reeds} of ${capacity(town, 'reeds')}</dd>`);
       if (k.herbs && (b.kind !== 'stump' || town.herbs > 0)) rows.push(`<dt>Herbs</dt><dd class="wide">Holds ${k.herbs}. The town has ${town.herbs} of ${capacity(town, 'herbs')}</dd>`);
       if (k.ward) {
@@ -560,7 +565,7 @@ export class UI {
       }
       if (k.plots) {
         const graves = (b.graves || []).map((id) => sim.frogs[id]).filter(Boolean);
-        rows.push(`<dt>Graves</dt><dd class="wide">${graves.length} of ${plotCount(b)}</dd>`);
+        rows.push(`<dt>Graves</dt><dd class="wide">${graves.length} of ${plotCount(b)}${b.past ? `, and ${b.past} from long ago remembered` : ''}</dd>`);
         for (const g of graves) rows.push(`<dt class="small">${this.link(g)}</dt><dd class="wide epitaph">Day ${g.dead.day}, aged ${g.dead.age}. ${esc(epitaph(g))}</dd>`);
       }
     }
@@ -568,6 +573,7 @@ export class UI {
     const winter = seasonOf(town.day) === 'winter';
     if (!b.built && b.ruin) tip = `Wrecked by rabbits. Frogs with no job${k.jobs ? ', and its own workers,' : ''} will rebuild it. Drop a frog here to send it to help.`;
     else if (!b.built) tip = 'Frogs with no job build it. Drop a frog here to send it to help.';
+    else if (k.keeps) tip = !b.workers.length ? 'Drop a frog here to be the pond keeper.' : winter ? 'The ponds are frozen, so the keeper has nothing to skim until spring.' : 'The keeper goes to whichever pond is dirtiest. Tap a pond to see how clean it is.';
     else if (b.kind === 'guard' && b.workers.length < k.jobs) tip = 'Drop a frog here to make it a guard. Brave frogs fight best.';
     else if (b.kind === 'guard') tip = 'When rabbits come, the guards go for any rabbit near the post. Carry a guard to where it is needed.';
     else if (b.kind === 'tower' && !b.workers.length) tip = 'Drop a frog here to be the lookout.';
@@ -580,32 +586,50 @@ export class UI {
     else if (k.deco) {
       // Who it is cheering up, and who is enjoying its own touch right now.
       const c = rect(b);
-      const here = sim.frogs.filter((f) => !f.dead && f.state !== 'gone' && f.state !== 'inside' && Math.hypot(f.x - c.mx, f.y - c.my) < (k.reach || 160));
+      const here = sim.here.filter((f) => !f.dead && f.state !== 'gone' && f.state !== 'inside' && Math.hypot(f.x - c.mx, f.y - c.my) < (k.reach || 160));
       const n = here.length;
       const busy = b.kind === 'ring' ? here.filter((f) => f.near?.ring === b.id).length : b.kind === 'bench' ? here.filter((f) => f.near?.bench === b.id && f.sit).length : 0;
       const doing = busy ? ` ${busy === 1 ? 'One is' : `${busy} are`} ${b.kind === 'ring' ? 'dancing' : 'sitting by it'}.` : '';
       tip = n ? `Cheering up ${n === 1 ? 'one frog' : `${n} frogs`} nearby.${doing}` : 'No frogs nearby to enjoy it just now.';
     } else if (b.kind === 'well') tip = winter ? 'The ponds are frozen, so the frogs come here to keep their skin damp.' : inDrought(town) ? 'The ponds are low and muddy, so the frogs come here instead.' : 'Frogs come here for a splash when it is closer than the pond.';
     else if (winter && (k.makes === 'flies' || k.makes === 'herbs')) tip = k.makes === 'flies' ? 'No bugs fly in winter. The town lives on what it has stored.' : 'Nothing grows in winter.';
-    else if (k.jobs && b.stalled) tip = `The town cannot hold any more ${k.makes}.`;
+    else if (k.jobs && storeFull(town, b)) tip = `The town cannot hold any more ${k.makes}.`;
     else if (k.jobs && b.workers.length < k.jobs) tip = 'Drop a frog here to give it a job.';
     else if (k.beds && b.residents.length < bedsOf(b)) tip = 'Frogs with no bed move in at night, or drop one here.';
     else if (k.brood && !b.workers.length && broodCount(b)) tip = 'Nobody is feeding the tadpoles! Drop a frog here to be the minder.';
-    else if (k.plots && (b.graves || []).length >= plotCount(b)) tip = 'The graveyard is full. Build another.';
+    else if (k.plots && freePlot(b, sim) < 0) tip = 'The graveyard is full. Build another, or wait: after a season, an old grave makes way for a new one.';
     let extra = '';
     if (b.kind === 'stump' && nextSize(town)) {
       const why = growBlock(this.sim), next = nextSize(town);
       extra = `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="grow" ${why ? 'disabled' : ''}>Grow into a ${next.name.toLowerCase()} (${next.cost} reeds)</button>${why ? `<p class="sub">${why}.</p>` : ''}`;
     }
-    if (b.kind === 'house' && b.built && !b.big && unlocked(town, 'bighouse')) {
+    const more = ENLARGE[b.kind];
+    if (more && b.built && !b.big && unlocked(town, 'bighouse')) {
       const why = enlargeBlock(this.sim, b);
-      extra = `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="enlarge" ${why ? 'disabled' : ''}>Make it big enough for ${ENLARGE.beds} (${ENLARGE.cost} reeds)</button>`;
+      extra = `<button class="btn wide ${why ? '' : 'go'}" type="button" data-do="enlarge" ${why ? 'disabled' : ''}>${more.offer} (${more.cost} reeds)</button>`;
     }
     if (b.kind === 'stump' && !tip) tip = nextSize(town) ? 'When the town has enough frogs, grow the stump to unlock new buildings and store more.' : 'The town is as big as it gets.';
     const back = b.built || b.ruin ? Math.floor(k.cost / 2) : k.cost;
     const remove = b.kind === 'stump' ? '' : `<button class="btn wide ${this.confirm === 'remove' ? 'warn' : ''}" type="button" data-do="remove">${this.confirm === 'remove' ? 'Really remove it?' : `Remove (gives back ${back} reeds)`}</button>`;
-    const title = b.kind === 'house' && b.big ? 'Big mushroom house' : k.name;
-    return `${this.head(title)}<p class="sub">${b.kind === 'house' && b.big ? `Beds for ${ENLARGE.beds} frogs.` : k.about}</p><dl class="rows">${rows.join('')}</dl>${tip ? `<p>${tip}</p>` : ''}${extra}${remove}`;
+    const title = b.big && more ? more.name : k.name;
+    const list = b.kind === 'stump' ? `<h3>How the town is doing</h3><ul class="checkup">${checkup(sim).sort((a, b) => a.ok - b.ok).map((c) => `<li class="${c.ok ? 'ok' : 'short'}"><i>${c.ok ? icon('i-check') : '!'}</i><div><b>${c.name}</b> ${c.text}</div></li>`).join('')}</ul>` : '';
+    return `${this.head(title)}<p class="sub">${b.big && more ? more.about : k.about}</p><dl class="rows">${rows.join('')}</dl>${tip ? `<p>${tip}</p>` : ''}${extra}${list}${remove}`;
+  }
+
+  // A pond: how clean its water is, who is in it, and who keeps it.
+  pondCard(id) {
+    const sim = this.sim, town = sim.town, m = murkOf(town, id), frozen = sim.world.frozen;
+    const inIt = sim.here.filter((f) => !f.dead && f.state === 'swim' && f.pond && f.pond.id === id);
+    const keepers = town.buildings.filter((b) => b.kind === 'hut').flatMap((b) => b.workers).map((k) => sim.frogs[k]);
+    const tip = frozen ? 'Frozen over until spring. Frogs can walk on it.'
+      : m >= MURKY ? `Frogs that swim here can catch pond rot. ${keepers.length ? 'More pond keepers will clear it sooner, and so will rain.' : unlocked(town, 'hut') ? 'Build a pond hut and drop a frog on it to clean the water.' : 'Rain and time will clear it.'}`
+        : m >= 0.12 ? 'Frogs dirty the water as they swim. It clears by itself if there are not too many of them.' : 'Lovely clean water. Toss a frog in!';
+    return `${this.head(pondName(id))}<dl class="rows">
+      <dt>Water</dt><dd class="wide"><b class="murk ${m >= MURKY ? 'bad' : ''}">${murkWord(m)}</b></dd>
+      <dt></dt><dd class="wide">${meter(1 - m)}</dd>
+      <dt>Swimming</dt><dd class="wide">${inIt.length ? this.links(inIt, 5) : 'nobody just now'}</dd>${unlocked(town, 'hut') ? `
+      <dt>Keepers</dt><dd class="wide">${keepers.length ? this.links(keepers, 4) : 'nobody yet'}</dd>` : ''}
+    </dl><p>${tip}</p>`;
   }
 
   // The counters along the top.
@@ -724,14 +748,14 @@ export class UI {
     if (!has('reeds', false)) return 'Now build a reed bed, for more reeds';
     if (has('reeds') && !staffed('reeds')) return 'Drop a frog on the reed bed';
     const beds = bedCount(town) + town.buildings.filter((b) => b.kind === 'house' && !b.built).length * 2;
-    const need = sim.frogs.filter((f) => !f.dead && grown(f)).length - beds;
+    const need = sim.here.filter((f) => !f.dead && grown(f)).length - beds;
     // A plan that nobody is building, because every frog has a job.
-    const stalled = town.buildings.find((b) => !b.built && b.kind !== 'stump' && !sim.frogs.some((f) => f.site === b.id || (!f.dead && grown(f) && f.job === null && !f.ill)));
+    const stalled = town.buildings.find((b) => !b.built && b.kind !== 'stump' && !sim.here.some((f) => f.site === b.id || (!f.dead && grown(f) && f.job === null && !f.ill)));
     if (stalled) return `Nobody is building the ${KINDS[stalled.kind].name.toLowerCase()}: drop a frog on it to help`;
     const reedRoom = town.buildings.some((b) => b.kind === 'reeds' && b.built && b.workers.length < KINDS.reeds.jobs);
     if (need > 0 && town.reeds < KINDS.house.cost) return `${need === 1 ? 'One frog has' : `${need} frogs have`} no bed, and a house needs ${KINDS.house.cost} reeds. ${reedRoom ? 'Put more frogs on the reed bed' : 'Wait for the reed cutters'}`;
     if (need > 0) return need === 1 ? 'One frog has no bed: build a house' : `${need} frogs have no bed: build houses`;
-    const living = sim.frogs.filter((f) => !f.dead);
+    const living = sim.here.filter((f) => !f.dead);
     const winter = seasonOf(town.day) === 'winter';
     const raid = sim.raid;
     if (raid && raid.stage === 'on') {
@@ -748,7 +772,8 @@ export class UI {
     const ruin = town.buildings.find((b) => b.ruin && !b.built);
     if (ruin && !raid) return `Rabbits wrecked the ${KINDS[ruin.kind].name.toLowerCase()}. Drop frogs on it to rebuild`;
     if (sim.rabbits.some((r) => r.state === 'dead') && !raid && !staffed('graveyard')) return 'Flick dead rabbits out of town, or an undertaker will drag them off';
-    if (town.flies === 0 && sim.frogs.some((f) => f.food < 0.3 && !asleep(f))) {
+    if (town.flies === 0 && sim.here.some((f) => f.food < 0.3 && !asleep(f))) {
+      if (winter) return 'The stores are empty, and nothing flies until spring. Frogs are living on scraps';
       const room = town.buildings.some((b) => b.kind === 'farm' && b.built && b.workers.length < KINDS.farm.jobs);
       if (room) return 'The frogs are hungry: put more of them on the bug farm';
       if (!town.buildings.some((b) => b.kind === 'farm' && !b.built)) return 'The frogs are hungry, and the farms are full: build another bug farm';
@@ -764,6 +789,11 @@ export class UI {
     }
     if (has('clinic') && town.herbs === 0 && !has('herbs', false)) return 'The clinic needs herbs: build a herb garden';
     if (has('herbs') && !staffed('herbs') && !winter) return 'Drop a frog on the herb garden';
+    // What a growing town is short of, the most pressing first: the stump's card has the whole list.
+    if (!winter && can('hut')) {
+      const water = checkup(sim).find((c) => c.id === 'water');
+      if (water && !water.ok) return water.text;
+    }
     if ((inDrought(town) || winter) && !has('well', false) && can('well')) return winter ? 'The ponds are frozen: build a well for water' : 'The ponds are drying up: build a well';
     if (!has('larder', false)) return 'Build a larder so flies stop spoiling';
     const toWinter = daysToWinter(town.day);
@@ -773,17 +803,19 @@ export class UI {
       return `Winter in ${toWinter} ${toWinter === 1 ? 'day' : 'days'}. Fill the larders: ${room ? 'put more frogs on the bug farms' : 'build another bug farm'}`;
     }
     if (winter && living.some((f) => grown(f) && f.home === null && f.nest === null)) return 'Frogs sleeping out will freeze: build houses';
-    const bodies = sim.frogs.filter((f) => f.state === 'dead').length;
+    const bodies = sim.here.filter((f) => f.state === 'dead').length;
     if (bodies && !has('graveyard', false)) return 'Someone has died. Build a graveyard to lay them to rest';
     if (bodies && has('graveyard') && !staffed('graveyard')) return 'Drop a frog on the graveyard to be the undertaker, or carry the body there';
     if (town.buildings.some((b) => b.kind === 'nursery' && b.built && broodCount(b) && !b.workers.length)) return 'Drop a frog on the nursery pond to feed the tadpoles';
-    if (sim.frogs.some((f) => !f.dead && f.partner !== null) && !has('nursery', false)) return 'A couple wants a family: build a nursery pond';
+    if (sim.here.some((f) => !f.dead && f.partner !== null) && !has('nursery', false)) return 'A couple wants a family: build a nursery pond';
     // Frogs with nothing to do: food first, then reeds.
     const idle = living.find((f) => grown(f) && f.job === null && !f.ill && f.ward === null && f.state !== 'inside');
     if (idle) {
       const open = ['farm', 'reeds'].find((k) => town.buildings.some((b) => b.kind === k && b.built && b.workers.length < KINDS[k].jobs));
       if (open) return `${idle.name} has nothing to do: drop it on the ${KINDS[open].name.toLowerCase()}`;
     }
+    const short = town.day > 12 && checkup(sim).find((c) => !c.ok);
+    if (short) return short.text;
     // Growing the town.
     const P = sim.progress;
     if (P.collapsed) return 'The town has fallen quiet. Wait, and new frogs will wander in';
@@ -791,7 +823,7 @@ export class UI {
     if (next && !growBlock(sim)) return `The town can grow! Tap the stump to make it a ${next.name.toLowerCase()}`;
     // The first goals, taught by doing.
     if (!P.milestones.couple && sim.time > 150) return 'Set one frog down beside another to introduce them. Happy frogs fall in love';
-    if (!P.milestones.eggs && has('nursery') && sim.frogs.some((f) => !f.dead && f.partner !== null)) return 'Happy, well-fed couples lay eggs in the nursery pond';
+    if (!P.milestones.eggs && has('nursery') && sim.here.some((f) => !f.dead && f.partner !== null)) return 'Happy, well-fed couples lay eggs in the nursery pond';
     const n = livingFrogs(sim).length;
     if (next && n < next.frogs && next.frogs - n <= 3) return `${next.frogs - n} more ${next.frogs - n === 1 ? 'frog' : 'frogs'} and the ${SIZES[town.size].name.toLowerCase()} can grow into a ${next.name.toLowerCase()}`;
     if (next && n >= next.frogs && town.reeds < next.cost) return `Save up ${next.cost} reeds to grow into a ${next.name.toLowerCase()}`;

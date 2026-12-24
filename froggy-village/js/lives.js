@@ -139,7 +139,7 @@ export const isTadpole = (sim, egg) => today(sim.town) - egg.laid >= EGG_DAYS;
 
 export function townSize(sim) {
   let n = 0;
-  for (const f of sim.frogs) if (!f.dead) n++;
+  for (const f of sim.here) if (!f.dead) n++;
   for (const b of sim.town.buildings) n += broodCount(b);
   return n;
 }
@@ -149,7 +149,8 @@ export function nurseryFor(sim, f) {
   let best = null, bestD = Infinity;
   for (const b of sim.town.buildings) {
     if (b.kind !== 'nursery' || !b.built || nurseryRoom(b) <= 0) continue;
-    const r = rect(b), d = Math.hypot(r.mx - f.x, r.my - f.y);
+    // One with a minder first, however far: eggs nobody feeds do not live.
+    const r = rect(b), d = Math.hypot(r.mx - f.x, r.my - f.y) + (b.workers.length ? 0 : 1e5);
     if (d < bestD) { best = b; bestD = d; }
   }
   return best;
@@ -237,7 +238,7 @@ export function inherit(sim, a, b) {
 }
 
 export function freshName(sim) {
-  const used = new Set(sim.frogs.filter((f) => !f.dead).map((f) => f.name));
+  const used = new Set(sim.here.filter((f) => !f.dead).map((f) => f.name));
   const free = NAMES.filter((n) => !used.has(n));
   if (free.length) return sim.rng.pick(free);
   return `${sim.rng.pick(NAMES)} ${sim.rng.pick(['Junior', 'the Second', 'the Younger', 'Minor'])}`;
@@ -356,7 +357,7 @@ function mourn(sim, f) {
     days *= has(o, 'romantic') ? 1.5 : 1;
     if (days > (o.grief || 0)) { o.grief = days; o.mourning = f.id; }
   };
-  for (const o of sim.frogs) if (!o.dead && liking(sim, f, o) >= 0.4) sad(o, 1);
+  for (const o of sim.here) if (!o.dead && liking(sim, f, o) >= 0.4) sad(o, 1);
   for (const o of siblingsOf(sim, f)) sad(o, 1.5);
   for (const o of parentsOf(sim, f)) sad(o, 2);
   for (const o of kidsOf(sim, f)) sad(o, 2);
@@ -381,17 +382,28 @@ export function epitaph(f) {
 // ---- bodies and the graveyard ----
 
 export const plotCount = (b) => KINDS[b.kind].plots || 0;
-export const freePlot = (b) => ((b.graves || []).length < plotCount(b) ? (b.graves || []).length : -1);
+// The next free plot in a graveyard, or -1. When every plot is taken, the oldest grave makes
+// way once it is a season old: that frog is remembered on the graveyard's stone instead.
+export const GRAVE_DAYS = 5;
+export function freePlot(b, sim) {
+  const graves = b.graves || [];
+  if (graves.length < plotCount(b)) return graves.length;
+  let best = -1, first = Infinity;
+  graves.forEach((id, i) => { const day = sim.frogs[id]?.grave?.day ?? 0; if (day < first) { first = day; best = i; } });
+  return first <= sim.town.day - GRAVE_DAYS ? best : -1;
+}
 export function plotSpot(b, i) {
   const r = rect(b);
   return { x: r.x0 + 21 + (i % 4) * 36, y: r.y0 + 32 + Math.floor(i / 4) * 42 };
 }
 
 export function bury(sim, body, b) {
-  const i = freePlot(b);
+  const i = freePlot(b, sim);
   if (i < 0 || !body.dead || body.state === 'gone') return false;
   if (!b.graves) b.graves = [];
-  b.graves.push(body.id);
+  const before = sim.frogs[b.graves[i]];
+  if (before) { b.past = (b.past || 0) + 1; before.grave = { ...before.grave, past: true }; }
+  b.graves[i] = body.id;
   const c = body.carrier !== null ? sim.frogs[body.carrier] : null;
   if (c && c.carrying === body.id) c.carrying = null;
   const p = plotSpot(b, i);
@@ -463,8 +475,8 @@ export function updateLives(sim, dt) {
   if (sim.lifeT < 1) return;
   const step = sim.lifeT;
   sim.lifeT = 0;
-  const bodies = sim.frogs.filter((f) => f.state === 'dead');
-  for (const f of sim.frogs) {
+  const bodies = sim.here.filter((f) => f.state === 'dead');
+  for (const f of sim.here) {
     if (f.dead) continue;
     const stage = stageOf(sim, f);
     if (stage !== f.stage) {
@@ -490,7 +502,7 @@ export function updateLives(sim, dt) {
       const before = f.starve;
       f.starve += step;
       if (before < DAY && f.starve >= DAY) sim.emit('starving', { id: f.id, x: f.x, y: f.y });
-    } else f.starve = Math.max(0, f.starve - step * 2);
+    } else if (f.food > 0.12) f.starve = Math.max(0, f.starve - step * 2); // scraps only hold it off
     f.nearBody = bodies.some((o) => Math.abs(o.x - f.x) < 160 && Math.abs(o.y - f.y) < 160);
     if (canDieNow(f)) {
       if (f.starve >= STARVE_DAYS * DAY) die(sim, f, 'hunger');
@@ -499,7 +511,7 @@ export function updateLives(sim, dt) {
   }
   for (const b of sim.town.buildings) if (b.kind === 'nursery' && b.built) nurseryTick(sim, b, step);
   // Couples who live apart move in together as soon as there is room.
-  for (const f of sim.frogs) {
+  for (const f of sim.here) {
     if (f.dead || f.partner === null || f.partner < f.id) continue;
     const p = sim.frogs[f.partner];
     if (p && (f.home === null || f.home !== p.home)) moveIn(sim, f, p);
@@ -509,7 +521,7 @@ export function updateLives(sim, dt) {
 // A wandering frog turns up at the edge of a happy town with a free bed.
 export function maybeNewcomer(sim) {
   const rng = sim.rng;
-  const living = sim.frogs.filter((f) => !f.dead);
+  const living = sim.here.filter((f) => !f.dead);
   if (!living.length) return null;
   const adults = living.filter(grown).length;
   const mood = living.reduce((s, f) => s + f.mood, 0) / living.length;

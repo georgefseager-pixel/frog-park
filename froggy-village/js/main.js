@@ -10,6 +10,8 @@ import { UI } from './ui.js';
 import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
 import { ILLS } from './health.js';
 import { weatherNow, seasonOf } from './seasons.js';
+import { pondAt } from './world.js';
+import { pondName } from './water.js';
 import { RABBITS } from './rabbits.js';
 import { Title, summary } from './title.js';
 import { cleanName } from './levels.js';
@@ -379,7 +381,9 @@ const input = new Input(canvas, sim, cam, {
   onTapGround: (world) => {
     if (plan) { planAt(world); return; }
     const b = sim.buildingAt(world.x, world.y, 6);
+    const pond = b ? null : pondAt(sim.world, world.x, world.y);
     if (b) ui.show({ type: 'building', id: b.id });
+    else if (pond) ui.show({ type: 'pond', id: pond.id });
     else ui.close();
   },
 });
@@ -513,6 +517,7 @@ function handle(e) {
       ui.toast(k.ward ? (sim.frogs[e.id].ill || sim.frogs[e.id].health < 0.5 ? 'The clinic has no free bed' : 'The clinic already has a nurse') : k.beds ? `The ${k.name.toLowerCase()} has no free bed` : `The ${k.name.toLowerCase()} has all the workers it needs`);
       break;
     }
+    case 'forage':
     case 'eat':
       sound.plip();
       break;
@@ -737,6 +742,18 @@ function handle(e) {
       saveSoon = 0.5;
       break;
     }
+    case 'murky':
+      sound.wobble();
+      ui.toast(`${pondName(e.pond)} has turned murky. Frogs can catch pond rot there`);
+      saveSoon = 0.5;
+      break;
+    case 'cleared':
+      sound.sparkle();
+      ui.toast(`${pondName(e.pond)} is clean again`);
+      break;
+    case 'skim':
+      if (loudness(e.x, e.y) > 0.3) sound.plip();
+      break;
     case 'cough':
       if (loudness(e.x, e.y) > 0.2) { if (sim.frogs[e.id].ill?.kind === 'cough') sound.cough(sim.frogs[e.id].pitch || 1); else sound.sneeze(sim.frogs[e.id].pitch || 1); }
       renderer.puff(e.x, e.y);
@@ -788,6 +805,14 @@ function handle(e) {
       break;
 
     // ---- rabbits ----
+    case 'rationing':
+      sound.wobble();
+      ui.toast('The flies will not last till spring, so the frogs are eating less');
+      break;
+    case 'scoutOff':
+      sound.boing();
+      ui.toast('The rabbit scout bolts back into the woods');
+      break;
     case 'raidWarn':
       sound.drum(0.7);
       buzz([20, 80, 20]);
@@ -818,7 +843,7 @@ function handle(e) {
     case 'enlarged':
       sound.chime(1.3);
       renderer.stars(e.x, e.y);
-      ui.toast('The house is bigger now, with beds for four');
+      ui.toast(e.kind === 'larder' ? 'The larder has more jars now, and holds 100 flies' : 'The house is bigger now, with beds for four');
       break;
     case 'milestone':
       sound.sparkle();
@@ -971,7 +996,7 @@ function chorus(dt) {
   if ((chorusT -= dt) > 0) return;
   const f = dayFrac(sim.town);
   const dusk = f > NIGHT_AT - 0.09 && f < NIGHT_AT + 0.04 && !sim.raid;
-  const happy = dusk ? sim.frogs.filter((o) => !o.dead && o.state !== 'gone' && o.mood > 0.6 && ['idle', 'hop', 'act', 'swim'].includes(o.state)) : [];
+  const happy = dusk ? sim.here.filter((o) => !o.dead && o.state !== 'gone' && o.mood > 0.6 && ['idle', 'hop', 'act', 'swim'].includes(o.state)) : [];
   chorusT = dusk ? 3 / (1 + happy.length * 0.6) + Math.random() * 0.4 : 1;
   if (!happy.length) return;
   const o = happy[Math.floor(Math.random() * happy.length)];
