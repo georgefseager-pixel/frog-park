@@ -3,7 +3,7 @@ import { Application } from 'pixi.js';
 import { JOBS, LEVELS, type Level } from './sim/level';
 import { offer, POWERS, ALL_POWERS, slotted, SLOTS, type PowerId } from './sim/powers';
 import { ICONS } from './icons';
-import { canCast, canLeap, canShoot, cloneWorld, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
+import { CONE, coneMen, laserLine, canCast, canLeap, canShoot, cloneWorld, forecast, grabAt, grabs, hearers, ready, shadowSpot, throwForecast, leapVel, newWorld, shotLine, stairsNear, step, targets, DT, type Cmd, type Forecast, type Shot, type Target, type World } from './sim/sim';
 import { DEFAULTS, T, type Tuning } from './sim/tuning';
 import { load, quantise, Recorder } from './sim/replay';
 import { Scene, type Ahead, type CastView, type Prompt } from './view/scene';
@@ -17,7 +17,7 @@ const opts = mem.get('opts', { sling: false, assist: true, vol: 0.8 }), feats = 
 for (const k of Object.keys(feats)) if (!k.includes('.')) { feats['mercer.' + k] = true; delete feats[k]; } // from when there was one building
 Object.assign(T, mem.get<Partial<Tuning>>('tune', {}));
 const night = mem.get<{ kit: PowerId[]; owed: boolean }>('night', { kit: [], owed: true }), keep = () => mem.set('night', night);
-const VERSION = '0.4';
+const VERSION = '0.4.1';
 
 type Mode = 'title' | 'plan' | 'play' | 'paused' | 'dead' | 'won' | 'replay';
 let lv: Level = LEVELS.mercer(); const root = $('app'), panel = $('panel'), hint = $('hint'), row = $('men'), snd = new Sound(); snd.vol = opts.vol;
@@ -60,10 +60,11 @@ function sight(a: Aim): Shot {
 /** Does the next drag use a power, rather than leap or shoot? */
 const casting = () => { const h = w.hero; return !!h.tool && !h.gun && (h.tool !== 'force' || h.st === 'pin') && canCast(h) && ready(h, h.tool); };
 function castVec(a: Aim): [number, number] {
-  const m = Math.hypot(a.dx, a.dy) || 1, k = w.hero.tool; const L = k === 'force' ? 5 + a.power * (T.throwMax - 5) : k === 'tele' ? 5 : input.last === 'mouse' ? Math.min(T.reachFar * 1.4, m / (scene.world.scale.x * 48)) : 1 + a.power * (T.reachFar - 1); return [(a.dx / m) * L, (a.dy / m) * L - (k === 'force' ? 2.5 : 0)]; // a throw always has some lift, enough to clear a window sill
+  const m = Math.hypot(a.dx, a.dy) || 1, k = w.hero.tool; const thr = k === 'force' || (k === 'tele' && w.hero.grip >= 0), L = thr ? 5 + a.power * (T.throwMax - 5) : k === 'tele' || k === 'laser' || k === 'ice' || k === 'blast' ? 5 : input.last === 'mouse' ? Math.min(T.reachFar * 1.4, m / (scene.world.scale.x * 48)) : 1 + a.power * (T.reachFar - 1); return [(a.dx / m) * L, (a.dy / m) * L - (thr ? 2.5 : 0)]; // a throw always has some lift, enough to clear a window sill
 }
 function castView(): CastView | null {
-  const h = w.hero; if (mode !== 'play' || !casting() || h.tool === 'force') return null; const a = input.aim; if (h.tool === 'tele') { const v = a && castVec(a); return { k: 'tele', all: grabs(w), on: v ? grabAt(w, v[0], v[1]) : null }; } if (!a) return null; const [x, y] = castVec(a);
+  const h = w.hero; if (mode !== 'play' || !casting() || h.tool === 'force' || h.grip >= 0) return null; const a = input.aim; if (h.tool === 'tele') { const v = a && castVec(a); return { k: 'tele', all: grabs(w), on: v ? grabAt(w, v[0], v[1]) : null }; } if (!a) return null; const [x, y] = castVec(a);
+  if (h.tool === 'laser') return { k: 'laser', l: laserLine(w, x, y) }; if (h.tool === 'ice' || h.tool === 'blast') { const k = h.tool, m = Math.hypot(x, y) || 1; return { k, a: Math.atan2(y, x), R: k === 'ice' ? T.iceReach : T.blastReach, half: CONE[k], ids: coneMen(w, k, x, y), jump: k === 'blast' && (h.st === 'air' || h.st === 'fly' || y / m > 0.6) }; }
   if (h.tool === 'shadow') return { k: 'shadow', s: shadowSpot(w, x, y) }; const X = h.x + x, Y = h.y - 0.9 + y; return { k: 'voice', x: X, y: Y, ids: hearers(w, X, Y + 0.6, T.voiceLoud).filter((g) => g.st === 'calm' || g.st === 'curious' || g.st === 'search').map((g) => g.id) };
 }
 let aheadAt = -99, aheadIs: Ahead | null = null;
@@ -112,7 +113,8 @@ function handle() {
     scene.event(w, e); if (e.k === 'glass') snd.play('glass'); if (e.k === 'shot') { snd.play('shot'); if (e.g < 0) buzz(45); }
     if (e.k === 'fx') {
       snd.play(e.name, e.v); const n = e.name;
-      if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') freeze = Math.max(freeze, 0.06); if (n === 'smash') { freeze = 0.07; buzz(90); } if (n === 'blocked') { freeze = 0.1; buzz(120); } if (n === 'volt') buzz(70); if (n === 'shadow' || n === 'voice' || n === 'tele' || n === 'volt' || n === 'smash') { teach('p:' + (n === 'smash' ? 'force' : n)); if (n !== 'volt') noteT = 0; } if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
+      if (n === 'pounce') { freeze = T.hitstopPounce; pounces++; buzz(35); } if (n === 'kill' || n === 'crush') { freeze = T.hitstopKill; buzz(60); } if (n === 'punch') { freeze = Math.max(freeze, 0.035); buzz(15); } if (n === 'sleep' || n === 'tied') quiet++; if (n === 'shotdead') freeze = Math.max(freeze, 0.06); if (n === 'smash') { freeze = 0.07; buzz(90); } if (n === 'blocked') { freeze = 0.1; buzz(120); } if (n === 'volt') buzz(70); if (n === 'burn' || n === 'shatter') { freeze = Math.max(freeze, 0.08); buzz(60); } if (n === 'blast' || n === 'slam') { freeze = Math.max(freeze, 0.05); buzz(80); } if (n === 'laser') { freeze = Math.max(freeze, 0.05); buzz(40); }
+      if ((ALL_POWERS as string[]).includes(n) || n === 'smash') { teach('p:' + (n === 'smash' ? 'force' : n)); if (!['volt', 'speed', 'hide', 'field', 'fly', 'see', 'tele'].includes(n)) noteT = 0; } if (n === 'draw') teach('draw'); if (n === 'yield') teach('yield'); if (n === 'crush') falls++;
       if (n === 'execute') { freeze = 0.16; buzz(160); } if (n === 'freed') buzz(25); if (n === 'wound') { freeze = 0.12; buzz(120); } if (n === 'death') { freeze = 0.2; buzz(260); } if (n === 'land' && (e.v ?? 0) > 4) buzz(12);
     }
   }
@@ -140,7 +142,7 @@ function frame(now: number) {
   scale = slow ? Math.max(T.slowmo, scale - dt * 14) : mode === 'dead' ? Math.min(1, scale + dt) : 1; snd.slow(slow);
   if (freeze > 0) freeze -= dt;
   else if (!still) { g = dt * scale; if ((pend.leap || pend.shoot || pend.draw || pend.cast || pend.pick) && acc < DT) acc = DT; acc += g; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (freeze > 0) { acc = 0; break; } } if (n >= 5) acc = 0; }
-  const thrown = live && input.aim && casting() && w.hero.tool === 'force' ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
+  const thrown = live && input.aim && casting() && (w.hero.tool === 'force' || w.hero.grip >= 0) ? throwForecast(w, castVec(input.aim)) : null, aim = thrown ?? (live && input.aim && !casting() && !w.hero.gun && canLeap(w.hero) ? look(input.aim) : null), shot = live && input.aim && canShoot(w.hero) ? sight(input.aim) : null; shown = prompts();
   scene.draw(w, freeze > 0 ? 1 : Math.min(1, acc / DT), dt, g, { aim, gun: shot, cast: castView(), ahead: ahead(), prompts: shown, slow: slow ? 1 : 0 }); app.renderer.render(app.stage);
   scene.plan = mode === 'plan'; $('slow').style.opacity = slow ? '1' : '0'; hud(); teachStep(dt);
   if (mode !== 'title') snd.music(w.hero.st === 'dead' ? 0 : w.guards.some((q) => q.st === 'fight' || q.st === 'threat') ? 1.6 : w.guards.some((q) => q.st === 'search') ? 1 : w.guards.some((q) => q.st === 'curious') ? 0.6 : 0.2);
@@ -152,8 +154,8 @@ function frame(now: number) {
 let hudKey = '', slotKey = '';
 function slots() {
   const h = w.hero, l = mode === 'play' ? slotted(h.kit) : [], el = $('slots'), k = l.join(); if (k !== slotKey) { slotKey = k; el.innerHTML = l.map((p) => `<button data-p="${p}" aria-label="${POWERS[p].name}"><b></b>${ICONS[p]}</button>`).join(''); el.querySelectorAll('button').forEach((b) => b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); pickSlot(b.dataset.p as PowerId); })); }
-  const full: Partial<Record<PowerId, number>> = { shadow: T.shadowWait, voice: T.voiceWait, tele: T.teleWait, volt: T.voltWait };
-  l.forEach((p, i) => { const b = el.children[i] as HTMLElement, wait = Math.max(0, h.wait[p] ?? 0), on = p === 'fly' ? h.st === 'fly' : p === 'see' ? h.seeing : h.tool === p, c = (on ? 'on' : '') + (wait > 0 || (p === 'fly' && h.fuel < 0.12) ? ' off' : ''), v = (p === 'fly' ? (h.fuel < 0.995 ? h.fuel : 0) : full[p] && wait > 0 ? 1 - wait / full[p]! : 0).toFixed(2); if (b.className !== c) b.className = c; if (b.dataset.k !== v) { b.dataset.k = v; b.style.setProperty('--k', v); } });
+  const full: Partial<Record<PowerId, number>> = { shadow: T.shadowWait, voice: T.voiceWait, tele: T.teleWait, volt: T.voltWait, laser: T.laserWait, ice: T.iceWait, blast: T.blastWait, speed: T.speedWait, hide: T.hideWait, field: T.fieldWait }, going: Partial<Record<PowerId, number>> = { speed: h.haste / T.speedTime, hide: h.hid / T.hideTime, field: h.field / T.fieldTime };
+  l.forEach((p, i) => { const b = el.children[i] as HTMLElement, wait = Math.max(0, h.wait[p] ?? 0), on = p === 'fly' ? h.st === 'fly' : p === 'see' ? h.seeing : p in going ? going[p]! > 0 : h.tool === p, c = (on ? 'on' : '') + ((wait > 0 && !on) || (p === 'fly' && h.fuel < 0.12) ? ' off' : ''), v = (p === 'fly' ? (h.fuel < 0.995 ? h.fuel : 0) : on && p in going ? going[p]! : full[p] && wait > 0 ? 1 - wait / full[p]! : 0).toFixed(2); if (b.className !== c) b.className = c; if (b.dataset.k !== v) { b.dataset.k = v; b.style.setProperty('--k', v); } });
   $('shield').toggleAttribute('hidden', mode !== 'play' || h.skin <= 0);
 }
 function hud() {

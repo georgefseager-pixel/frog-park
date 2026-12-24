@@ -57,6 +57,17 @@ export class Sound {
       case 'zapped': this.n(0.15, 'highpass', 3000, 6000, 0.3); break;
       case 'smash': this.o('sine', 90, 28, 0.5, 1); this.n(0.5, 'lowpass', 2600, 120, 1); this.n(0.7, 'bandpass', 900, 300, 0.4, 1, 0.08); break;
       case 'blocked': [523, 1187, 1975].forEach((q, i) => this.o('triangle', q, q * 0.98, 0.9 - i * 0.2, 0.22)); this.n(0.04, 'highpass', 2500, 4000, 0.6); break;
+      case 'laser': this.o('sawtooth', 1500, 180, 0.45, 0.35); this.o('sine', 2400, 300, 0.4, 0.2); this.n(0.4, 'bandpass', 3000, 700, 0.5); break;
+      case 'speed': this.n(0.6, 'bandpass', 300, 5000, 0.6); this.o('sine', 120, 900, 0.5, 0.25); break;
+      case 'ice': this.n(0.7, 'highpass', 1500, 6500, 0.55); [1800, 2400, 3200].forEach((q, i) => this.o('sine', q, q * 1.1, 0.3, 0.05, 0.15 + i * 0.09)); break;
+      case 'shatter': this.n(0.35, 'highpass', 3000, 7000, 0.8); [1400, 2100, 3100, 2600].forEach((q, i) => this.o('triangle', q, q * 0.7, 0.2, 0.14, i * 0.04)); break;
+      case 'hide': this.o('sine', 900, 200, 0.4, 0.14); this.n(0.4, 'bandpass', 2500, 400, 0.25); break;
+      case 'unhide': this.o('sine', 200, 700, 0.25, 0.12); break;
+      case 'blast': this.o('sine', 160, 26, 0.7, 1); this.n(0.5, 'lowpass', 3500, 90, 1); this.o('sawtooth', 300, 40, 0.3, 0.4); break;
+      case 'blast2': this.o('sine', 200, 50, 0.3, 0.6); this.n(0.25, 'bandpass', 600, 1800, 0.5); break;
+      case 'field': this.o('sine', 220, 440, 0.5, 0.2); this.o('sine', 330, 660, 0.6, 0.12); break;
+      case 'slam': this.o('sine', 100, 24, 0.7, 1); this.n(0.4, 'lowpass', 1400, 80, 0.9); break;
+      case 'burn': this.n(0.5, 'highpass', 2500, 900, 0.4); break;
       case 'pick': this.o('triangle', 440, 587, 0.08, 0.12); break;
       case 'draw': this.n(0.03, 'highpass', 1800, 2600, 0.3); this.n(0.03, 'highpass', 3000, 1900, 0.38, 1, 0.07); break;
       case 'holster': this.n(0.05, 'bandpass', 900, 500, 0.22, 2); break;

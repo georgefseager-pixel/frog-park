@@ -9,7 +9,7 @@ export const DEFAULTS = {
   seeLit: 11, seeDim: 5, seeDark: 1.9, noticeNear: 0.35, noticeFar: 0.9,
   aimRaise: 0.25, aimSteady: 0.45, aimLock: 0.1, reload: 0.85,
   guardWalk: 1.3, guardRun: 3.3,
-  thugRun: 4.4, thugSwing: 0.4, shotRange: 7, shotSteady: 0.65, shotReload: 1.9, lookSees: 9.5, radio: 1.5, flySpeed: 5.6, flyTime: 4, flyRefill: 2.5, reachFar: 14, shadowWait: 4, voiceWait: 6, voiceLoud: 8, teleReach: 12, teleWait: 3.5, voltWait: 14, voltDark: 15, voltReach: 2.4, smashSpeed: 6.5, throwMax: 15, rounds: 6, gunGap: 0.3, holdUp: 2.4, holdUpMax: 10, nerve: 1.8, tie: 0.8, threat: 4.5, deadlyFall: 3, untie: 0.7,
+  thugRun: 4.4, thugSwing: 0.4, shotRange: 7, shotSteady: 0.65, shotReload: 1.9, lookSees: 9.5, radio: 1.5, flySpeed: 9, flyTime: 5, flyRefill: 2, ramSpeed: 6, forceLeap: 1.35, punch: 15, liftTime: 3.5, laserWait: 4, speedTime: 4, speedWait: 10, speedRun: 1.6, speedSlow: 6, iceReach: 7, iceTime: 9, iceWait: 5, hideTime: 6, hideWait: 12, blastReach: 7.5, blastWait: 4, blastPush: 17, fieldTime: 4, fieldWait: 10, reachFar: 14, shadowWait: 2.5, voiceWait: 4, voiceLoud: 8, teleReach: 12, teleWait: 0.8, voltWait: 9, voltDark: 15, voltReach: 5, smashSpeed: 6.5, throwMax: 18, rounds: 6, gunGap: 0.3, holdUp: 2.4, holdUpMax: 10, nerve: 1.8, tie: 0.8, threat: 4.5, deadlyFall: 3, untie: 0.7,
 };
 export type Tuning = typeof DEFAULTS;
 export const T: Tuning = { ...DEFAULTS };

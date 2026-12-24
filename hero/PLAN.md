@@ -198,18 +198,25 @@ A hostage never dies without a warning you could have acted on.
 
 **The test for a power:** does it open a route, reveal something, change how people behave, or change the building? If it only makes a number bigger, it isn't a power. Endurance is the one exception, because you asked for it and because it lets a loud style survive.
 
+**And it has to feel like a superpower.** The first eight were clever but timid. Every power should have a moment you'd put on a comic cover, and every offer of three includes at least one big, physical one.
+
 | Power | What it lets you do | The catch | Upgrade ideas |
 |---|---|---|---|
-| **Flight** | Reach balconies and the roof, hover at windows | Short charge, refills on solid ground; the lookout can see you | Longer; carry a hostage |
+| **Heat vision** | Burn a line through doors, glass and everyone in the way | Kills whoever it touches, hostages included | Sweep it; cut through walls |
+| **Super speed** | The world crawls for four seconds; run into people to send them flying | Long recharge | Run up walls |
+| **Energy blast** | Hurl a roomful of people; aim down to launch yourself | The whole street hears it | Charge it up |
+| **Force field** | Nothing hurts you, and bullets go back to the shooter | Four seconds | Put it on a hostage |
+| **Invisibility** | Unseen for six seconds, even in the light | Still heard; hurting anyone ends it | Longer; hide a body |
+| **Flight** | Reach anywhere; flat out, go through glass, doors and people | Short charge, refills on solid ground; the lookout can see you | Longer; carry a hostage |
 | **Foresight** (was X-ray vision) | See where everyone will be a few seconds from now | You stand still while looking; it can't see what you're about to change | Looks further ahead |
 | **Super hearing** | Shows how suspicious each man is, and where he's about to go | A gunshot dazes you | Hear radio calls before they're sent |
-| **Super strength** | Smash walls and floors, throw furniture and people | Very loud, easy to kill by accident | Quiet lift; throw further |
+| **Super strength** | Smash walls, floors and ceilings, punch and throw people across rooms, land hard enough to stagger | Very loud, easy to kill by accident | Quiet lift; throw further |
 | **Shadow step** | Jump between two dark places | Needs darkness | Bring someone with you |
-| **Telekinesis** | Pull guns, flip switches, close doors from afar | One light object, needs a view | Heavier; two at once |
+| **Telekinesis** | Pull guns, lift and throw people, work switches and doors from afar | One thing at a time, needs a view | Heavier; two at once |
 | **Tough skin** | Survive another hit | Blocked shots are still loud | Bullets bounce back |
 | **Wall crawl** | Walk on walls and ceilings, drop on people | Slow, and you can't fight up there | Silent; hang people up |
 | **Freeze breath** | Hold a person, door or alarm still | Short range; frozen people can shatter | Ice bridge |
-| **Electric touch** | Kill the lights on a floor, stun through metal | Alerts the technician | Choose which circuits |
+| **Electric touch** | Lightning that jumps from man to man, and kills the lights on a floor | Alerts the technician | Choose which circuits |
 | **Mind nudge** | One guard goes to look at something | Once per guard | He opens a door for you |
 | **Ventriloquism** | Put a voice in another room | The searchers are then alert | Copy the boss's voice |
 | **Time stutter** | Go back three seconds | Once per building | Twice |
@@ -393,6 +400,7 @@ This document.
 - The three Phase 2 buildings, replayed with random powers
 - As built: you're offered a power before your first building and one more after each win. Tough skin takes no slot. A fourth active power replaces one you carry. A picker on the title screen gives you any powers for testing
 - Previews run the real game forward, so a throw, a smashed floor or a shadow step goes where it's shown. Foresight does the same with the whole building
+- After feedback that they didn't feel super: six more conventional powers (heat vision, super speed, freeze breath, energy blast, force field, invisibility), strength through ceilings, and bigger versions of flight, strength, telekinesis and electric touch
 - Left for later: duplicates becoming upgrades (Phase 5, with the full run), flicking doors shut on people, throwing furniture
 
 **Done when** each power has opened a solution we hadn't planned, and no single one is always the right pick.

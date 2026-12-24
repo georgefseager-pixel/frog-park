@@ -9,4 +9,4 @@ Play: https://georgefseager-pixel.github.io/frog-park/hero/
 - Every feel number is in `src/sim/tuning.ts`, and most have a slider under Settings > Tuning.
 - With `npx vite preview --port 4179` running, `node tools/look.cjs` plays the opening by touch and `node tools/screens.cjs` checks every screen. Pictures go to `shots/`. Both take a URL, so they can check the live page.
 - To publish, run `npm run build`, then `bash tools/publish.sh <commit message file>`. It pushes this branch and puts `dist/` in the `hero/` folder of `gh-pages`. Touch nothing else there, and never touch `main`.
-- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> choose,powA,powB,powC,roof` tries them through the real buttons.
+- Powers are described in `src/sim/powers.ts` and carried out in the powers section of `src/sim/sim.ts`. `node tools/screens.cjs <url> choose,powA,powB,powC,powD,powE,powF,roof` tries them through the real buttons.

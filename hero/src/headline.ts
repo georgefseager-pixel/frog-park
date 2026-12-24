@@ -1,5 +1,5 @@
 import type { World } from './sim/sim';
-export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; hostages: number; left: boolean }
+export interface Tally { id: string; men: number; time: number; ko: number; dead: number; up: number; pounces: number; quiet: number; windows: number; spotted: number; shots: number; friendly: number; noise: number; wounded: boolean; falls: number; burnt: number; shattered: number; returned: number; rammed: number; walls: number; volts: number; flown: number; disarmed: number; thrown: number; tied: number; fired: number; oops: number; held: number; saved: number; lost: number; hostages: number; left: boolean }
 type Feat = [string, string, (t: Tally) => boolean];
 const ALL: Feat[] = [
   ['saved', 'Every hostage saved', (t) => t.saved === t.hostages], ['mercy', 'Nobody dies', (t) => t.dead + t.lost === 0], ['unseen', 'Never spotted', (t) => t.spotted === 0], ['hush', 'No glass broken', (t) => t.windows === 0],
@@ -9,7 +9,7 @@ export const featsFor = (hostages: number) => ALL.filter(([k]) => hostages > 0 |
 export function tally(w: World, pounces: number, quiet: number, falls: number): Tally {
   const G = (s: string) => w.guards.filter((g) => g.st === s).length, H = (...s: string[]) => w.hostages.filter((q) => s.includes(q.st)).length, tied = w.guards.filter((g) => g.st === 'ko' && g.tied).length, ko = G('ko') - tied, dead = G('dead');
   // the clock runs from the moment you go in to the moment it was over: watching first is free
-  return { id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: w.guards.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
+  return { id: w.lv.id, men: w.guards.length, time: w.entered ? Math.max(0, (w.cleared || w.tick) - w.entered) / 60 : 0, ko, dead, burnt: w.stats.burnt, shattered: w.stats.shattered, returned: w.stats.returned, rammed: w.stats.rammed, walls: w.stats.walls, volts: w.stats.volts, flown: w.stats.flown, disarmed: w.stats.disarmed, thrown: w.stats.thrown, tied, fired: w.stats.fired, oops: w.stats.oops, up: w.guards.length - ko - tied - dead, pounces, quiet, falls, windows: w.stats.glass, spotted: w.stats.spotted, shots: w.stats.shots, friendly: w.stats.friendly, noise: w.stats.noise, wounded: w.hero.wounds > 0, held: w.cleared ? 0 : H('held'), saved: H('free', 'safe') + (w.cleared ? H('held') : 0), // with nobody left to hold them, the police can do the untying
      lost: H('dead'), hostages: w.hostages.length, left: w.over === 3 };
 }
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], num = (n: number) => NUM[n] ?? String(n), few = (n: number) => num(n).toLowerCase();
@@ -31,6 +31,10 @@ export function headline(t: Tally): [string, string] {
   if (t.dead === t.men) return ['Nobody left to arrest', t.hostages ? 'Freed hostages thank hero, ask to sit further away from him' : `Police describe scene at ${at} as \u201cquiet, now\u201d`];
   if (t.spotted === 0 && t.dead === 0 && t.windows === 0) return [`${num(t.men)} ${them} asleep, nobody saw a thing`, 'Building manager reports everything exactly where he left it'];
   if (t.tied > 1 && t.dead === 0) return [`${num(t.tied)} ${them} found gift-wrapped`, 'Police “touched”'];
+  if (t.returned > 1) return ['Return to sender', `${Them} shot by their own bullets. Lawyers baffled`];
+  if (t.shattered > 0) return ['Suspect in pieces', 'Police ask for a dustpan, and quiet'];
+  if (t.burnt > 1) return ['If looks could kill', `Hero looks at ${few(t.burnt)} ${them}`];
+  if (t.rammed >= 3 && t.dead === 0) return [`${Them} fly across room, land in custody`, 'Physics teacher asks for the footage'];
   if (t.walls >= 3) return ['Hero saves everything but the building', `Structural engineer seen weeping outside ${at}`];
   if (t.thrown > 0 && t.dead > 0) return ['It\u2019s raining men', 'Umbrella sales up. Officials call it “coincidence”'];
   if (t.disarmed > 1) return [`${Them} disarmed by nobody in particular`, '“It just left my hand,” says man in custody'];
