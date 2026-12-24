@@ -1552,13 +1552,24 @@ function whatsNew() {
   if (d) showDlc(d); else showNews();
 }
 
-// A new DLC arrives in a crate. There are eyes at its air holes and voices inside it, and each pull on the lid
+// A new DLC is announced by a scene of its own (`show` in chapters.js): three pulls, and there they are.
+// The crate: there are eyes at its air holes and voices inside it, and each pull on the lid
 // loosens it, until at the third it flies off: out jump the frogs, down comes the title, and they take turns to
 // say hello (or whoever is tapped does). `rehearse`: shown from Debug, so it does not count as told.
-const DLC_PULLS = ['Open it!', 'Pull harder!', 'Once more!'];
+// The shelf: a row of books, with somebody very shy behind it. Each pull moves some of the books, and after the third
+// the lights come on and, one by one, they are brave enough to smile.
+const DLC_PULLS = 3;
 // where each frog lands: x and y (up from the floor) of its feet, in hundredths of the stage's width; how high it jumps; behind the crate (1) or in front (4)
-const DLC_SPOTS = [[14, 0, 40, 4], [15, 43, 14, 1], [85, 43, 14, 1], [86, 0, 40, 4], [37, 35, 24, 1], [63, 35, 24, 1]];
-let dlcTimer = 0, dlcNow = null;
+const DLC_SPOTS = {
+  crate: [[14, 0, 40, 4], [15, 43, 14, 1], [85, 43, 14, 1], [86, 0, 40, 4], [37, 35, 24, 1], [63, 35, 24, 1]],
+  shelf: [[33, 4, 0, 2], [22.5, 43, 0, 2], [66, 4, 0, 2], [82, 43, 0, 2], [53, 43, 0, 2]],
+};
+// the books on the upper board and on the lower: width, height, colour, and the pull that moves them (0: they stay)
+const DLC_BOOKS = [[43, [[9, 31, 0], [7, 28, 1], [10, 33, 2], [6, 30, 3], [9, 24, 4], [8, 34, 5], [10, 30, 0], [11, 32, 1], [8, 30, 2, 1], [9, 33, 3, 1], [5, 28, 5]]],
+  [4, [[7, 30, 4, 0], [6, 33, 1, 0], [9, 31, 5, 2], [9, 28, 0, 2], [10, 33, 3], [8, 23, 2], [7, 32, 1], [9, 30, 4], [10, 33, 5], [5, 28, 3], [6, 33, 2, 0], [6, 30, 0, 0]]]];
+const shelfHTML = () => DLC_BOOKS.map(([y, row], r) => { let x = 4; return row.map(([w, h, c, pull = 3], k) => { x += w; return `<i class="book p${pull}" style="--bx:${x - w};--by:${y};--w:${w};--h:${h};--c:var(--c${c});--out:${(k + r) % 2 ? 1 : -1};--wait:${((k * 0.381) % 0.3).toFixed(2)}s"></i>`; }).join(''); }).join('') +
+  '<span class="slip"><b>For Rosie</b>please knock softly</span><span class="peep four"><i></i><i></i></span><span class="peep five"><i></i><i></i></span>';
+let dlcTimer = 0, dlcNow = null, dlcNext = []; // (dlcNext: more of them to rehearse after this one)
 const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }; // plays an animation from its start
 function dlcSpeak(text, at = 50) {
   $('dlcSay').textContent = text;
@@ -1566,23 +1577,26 @@ function dlcSpeak(text, at = 50) {
   again($('dlcSay'), 'says');
 }
 function showDlc(d, rehearse = false) {
-  const list = CHAPTERS.filter((ch) => ch.dlc === d.id), box = $('dlc');
+  const chapters = CHAPTERS.filter((ch) => ch.dlc === d.id), list = chapters.filter((ch) => !ch.banner), box = $('dlc'), crate = d.show.scene === 'crate'; // (a banner is all of them again)
   if (!list.length) return;
-  dlcNow = { d, list, rehearse, pulls: 0, said: list.map(() => 0) };
-  box.classList.remove('open');
+  dlcNow = { d, chapters, list, rehearse, pulls: 0, said: list.map(() => 0), spots: DLC_SPOTS[d.show.scene] };
+  box.className = 'sheet ' + d.show.scene;
   box.dataset.pulls = 0;
-  for (const [q, f] of [['.lid', 'lid'], ['.crate', 'crate'], ['.straw', 'straw'], ['.tl', 'vines'], ['.tr', 'vines'], ['.bl', 'leaves'], ['.br', 'leaves']]) box.querySelector(q).src = `art/dlc/${f}.webp`;
-  box.querySelector('.tag img').src = 'art/app-64.png';
-  $('dlcTitle').innerHTML = '<span class="ribbon">Special delivery!</span>';
-  $('dlcNote').textContent = 'Something is hopping in there...';
-  $('dlcGo').textContent = DLC_PULLS[0];
+  if (crate) for (const [q, f] of [['.lid', 'lid'], ['.crate', 'crate'], ['.straw', 'straw'], ['.tl', 'vines'], ['.tr', 'vines'], ['.bl', 'leaves'], ['.br', 'leaves']]) box.querySelector(q).src = `art/dlc/${f}.webp`;
+  if (crate) box.querySelector('.tag img').src = 'art/app-64.png';
+  box.querySelector('.books').innerHTML = crate ? '' : shelfHTML();
+  $('dlcBox').setAttribute('aria-label', d.show.open);
+  $('dlcTitle').innerHTML = `<span class="ribbon">${d.show.ribbon}</span>`;
+  $('dlcNote').textContent = d.show.note;
+  $('dlcGo').textContent = d.show.buttons[0];
   $('dlcBurst').textContent = '';
   for (const old of box.querySelectorAll('.dlcFrog')) old.remove();
   list.forEach((ch, k) => {
-    const [x, y, up, z] = DLC_SPOTS[k % DLC_SPOTS.length], b = document.createElement('button');
+    const [x, y, up, z] = dlcNow.spots[k % dlcNow.spots.length], b = document.createElement('button');
     b.className = 'dlcFrog' + (y > 40 ? ' high' : '');
-    b.style.cssText = `--x:${x};--y:${y};--up:${up};--z:${z};--at:${(0.25 + k * 0.17).toFixed(2)}s;--beat:${(k * 0.37 % 1).toFixed(2)}s`;
-    b.innerHTML = `<span><img src="${face(ch, 'happy')}" alt="${ch.name}"></span>`;
+    b.dataset.who = ch.id;
+    b.style.cssText = `--x:${x};--y:${y};--up:${up};--z:${z};--at:${(crate ? 0.25 + k * 0.17 : 0.9 + k * 0.28).toFixed(2)}s;--beat:${(k * 0.37 % 1).toFixed(2)}s`;
+    b.innerHTML = `<span>${crate ? '' : `<img class="shy" src="${face(ch, 'neutral')}" alt="">`}<img class="glad" src="${face(ch, 'happy')}" alt="${ch.name}"></span>`;
     b.addEventListener('click', () => dlcTalk(k));
     $('dlcStage').append(b);
   });
@@ -1600,14 +1614,14 @@ function showDlc(d, rehearse = false) {
   });
 }
 function pullLid() {
-  const { d, list } = dlcNow, box = $('dlc'), last = DLC_PULLS.length;
+  const { d, list, chapters } = dlcNow, box = $('dlc'), last = DLC_PULLS;
   if (box.classList.contains('open')) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   dlcNow.pulls = calm ? last : dlcNow.pulls + 1;
   clearInterval(dlcTimer);
   if (dlcNow.pulls < last) {
     box.dataset.pulls = dlcNow.pulls;
-    $('dlcGo').textContent = DLC_PULLS[dlcNow.pulls];
+    $('dlcGo').textContent = d.show.buttons[dlcNow.pulls];
     dlcSpeak(d.pulls[dlcNow.pulls - 1]);
     again($('dlcBox'), 'jolt');
     return;
@@ -1615,24 +1629,24 @@ function pullLid() {
   box.classList.add('open');
   // the frogs' own little pictures fly out with the lid
   const bits = [...list.flatMap((ch) => ch.look.motifs), 'star'];
-  for (let k = 0; k < 34; k++) {
+  for (let k = 0; k < (d.show.scene === 'shelf' ? 14 : 34); k++) {
     const i = document.createElement('i'), turn = Math.PI * (1.02 + 0.96 * ((k * 0.618) % 1)), far = 190 + (k * 71) % 260;
     i.style.cssText = `background-image:url(${sprite(bits[k % bits.length])});--dx:${(Math.cos(turn) * far * 0.8).toFixed(0)}px;--dy:${(Math.sin(turn) * far * 1.3).toFixed(0)}px;` +
       `--k:${(0.8 + (k % 4) * 0.25).toFixed(2)};--turn:${k % 2 ? 80 : -80}deg;animation-delay:${((k % 7) * 0.05).toFixed(2)}s`;
     $('dlcBurst').append(i);
   }
-  $('dlcTitle').innerHTML = `<span class="big" role="text" aria-label="${d.name}">${[...d.name].map((c, k) => (c === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${k};--lean:${((k * 5) % 9) - 4}deg">${c}</i>`)).join('')}</span><em class="dlcStamp">DLC</em>`;
-  $('dlcNote').innerHTML = `<b>${list.length} new frogs, ${list.length * LEVELS_PER_CHAPTER} new levels!</b>` + (list.some(locked) ? '<small>Climb the ranks to open them all.</small>' : '');
-  $('dlcGo').textContent = 'Meet them!';
+  $('dlcTitle').innerHTML = `<span class="big" role="text" aria-label="${d.name}">${[...d.show.title.join('|')].map((c, k) => (c === '|' ? '<br>' : c === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${k};--lean:${((k * 5) % 9) - 4}deg">${c}</i>`)).join('')}</span><em class="dlcStamp">DLC</em>`;
+  $('dlcNote').innerHTML = `<b>${chapters.length} ${d.show.count}, ${chapters.length * LEVELS_PER_CHAPTER} new levels!</b>` + (chapters.some(locked) ? '<small>Climb the ranks to open them all.</small>' : '');
+  $('dlcGo').textContent = d.show.go;
   dlcSpeak('');
   dlcTimer = setTimeout(() => dlcTalk(0), calm ? 0 : 2100);
 }
 function dlcTalk(k) {
   const { list, said } = dlcNow, ch = list[k], frogs = [...$('dlc').querySelectorAll('.dlcFrog')];
   clearTimeout(dlcTimer);
-  dlcSpeak(ch.hello[said[k]++ % ch.hello.length], 8 + 84 * DLC_SPOTS[k % DLC_SPOTS.length][0] / 100);
+  dlcSpeak(ch.hello[said[k]++ % ch.hello.length], 8 + 84 * dlcNow.spots[k % dlcNow.spots.length][0] / 100);
   frogs.forEach((f, i) => f.classList.toggle('talks', i === k));
-  again(frogs[k].querySelector('img'), 'natters');
+  again(frogs[k].querySelector('.glad'), 'natters');
   dlcTimer = setTimeout(() => dlcTalk((k + 1) % list.length), 3600);
 }
 function toDlc(d) { // the menu, at this DLC's section (or at the first there is)
@@ -1644,6 +1658,7 @@ function closeDlc(go) {
   if (!dlcNow.rehearse) { store.told = [...(store.told || []), dlcNow.d.id]; saveStore(); }
   $('dlc').hidden = true;
   $('dlcBurst').textContent = '';
+  if (dlcNow.rehearse && dlcNext.length) setTimeout(() => showDlc(dlcNext.shift(), true), 350);
   if (!go) return;
   $('splash').hidden = true;
   showMenu();
@@ -1717,6 +1732,6 @@ play(CHAPTER[lastChapter] && !locked(CHAPTER[lastChapter]) ? CHAPTER[lastChapter
     $('splash').hidden = true;
     showMenu();
     const at = $('frogs').querySelector('.grade.dlc');
-    if (back === 'dlc' && at) { toDlc(); showDlc(DLC.find((d) => !d.live && d.inside), true); } // (Debug plays the announcement every time)
+    if (back === 'dlc' && at) { toDlc(); dlcNext = DLC.filter((d) => !d.live && d.inside).reverse(); showDlc(dlcNext.shift(), true); } // (Debug plays the announcements every time, the newest first)
   })
   .then(() => requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); }));

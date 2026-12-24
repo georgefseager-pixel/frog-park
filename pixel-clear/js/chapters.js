@@ -66,11 +66,17 @@ export const NEWS = { id: 'hat-and-retro', title: 'New in the pond!', chapters: 
 export const DLC = [
   {
     id: 'exotic', name: 'Exotic Frogs', live: false,
-    // the announcement (showDlc in ui.js): what is heard from inside the crate before it is opened, and at each pull on the lid
+    // the announcement (showDlc in ui.js): its scene and words, what is heard before it is opened, and at each pull
+    show: { scene: 'crate', title: ['Exotic Frogs'], ribbon: 'Special delivery!', note: 'Something is hopping in there...', buttons: ['Open it!', 'Pull harder!', 'Once more!'], count: 'new frogs', go: 'Meet them!', open: 'Open the crate' },
     inside: ['Psst! Is anybody out there?', 'Is my Frorge in here?', 'Who is standing on my foot bones?', 'Zibbit?', 'Blub blub blub.', 'Are there any carrots out there?'],
     pulls: ['Ooh! It moved! Pull harder!', 'I can see daylight! Once more!'],
   },
-  { id: 'corner', name: 'Life in the Corner', live: false }, // no announcement of its own yet
+  {
+    id: 'corner', name: 'Life in the Corner', live: false,
+    show: { scene: 'shelf', title: ['Life in', 'the Corner'], ribbon: 'Shh...', note: 'Somebody is behind the books.', buttons: ['Move a book', 'Move another', 'Just one more'], count: 'new chapters', go: 'Say hello!', open: 'Move a book' },
+    inside: ['(Something rustles.)', '(Somebody is being very, very quiet.)', '(A small sneeze.)', '(Whispering: budge up.)', '(Nobody is here. Please carry on.)', '(Shuffle, shuffle.)'],
+    pulls: ['(Oh. She has been spotted.)', '(Holds very still. It might still work.)'],
+  },
   { id: 'rabbits', name: 'Here Be Rabbits', live: false }, // rabbits invade the pond: they do the eating too (`model`). No announcement of its own yet.
 ];
 
