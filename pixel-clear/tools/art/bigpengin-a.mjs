@@ -26,12 +26,12 @@ const toy = (kind, cx, cy, rx = 4.5, ry = 3.6) => {
   const [c, lo, x2] = TOYS[kind], l = part(), e = Math.max(1, rx * 0.4), k = rx / 4.5;
   for (const s of [-1, 1]) {
     if (kind === 'bunny') l.ell(cx + s * 2.1 * k, cy - ry - 2 * k, 1.2 * k, 3.4 * k, c);
-    else if (kind === 'cat' || kind === 'fox') l.poly([[cx + s * rx * 0.25, cy - ry + 1], [cx + s * rx * 0.8, cy - ry - 1.6 * k], [cx + s * rx * 0.95, cy - ry * 0.2]], c);
+    else if (kind === 'cat' || kind === 'fox') l.poly([[cx + s * rx * 0.25, cy - ry + 1], [cx + s * rx * 0.8, cy - ry - 2 * k], [cx + s * rx * 0.95, cy - ry * 0.2]], c);
     else if (kind === 'frog') l.circ(cx + s * rx * 0.55, cy - ry + 0.3, 1.5 * k, c);
     else if (kind === 'mouse') l.circ(cx + s * rx * 0.85, cy - ry + 0.4, 2.1 * k, c);
-    else if (kind === 'bear' || kind === 'pig') l.circ(cx + s * rx * 0.7, cy - ry + 0.5, 1.5 * k, c);
+    else if (kind === 'bear' || kind === 'pig') l.circ(cx + s * rx * 0.72, cy - ry + 0.2, 1.6 * k, c);
   }
-  l.ell(cx, cy, rx, ry, c).outline().edge(c, lo, 'br', { against: 'K' });
+  l.ell(cx, cy, rx, ry, c).mirror(cx).outline().edge(c, lo, 'br', { against: 'K' });
   const big = rx > 5.5, ey = Math.round(cy - (big ? 1 : 0)), mx = Math.round(cx);
   if (kind === 'fox' || kind === 'pup') l.swap(c, x2, (x, y) => ((x - cx) / (rx * 0.6)) ** 2 + ((y - cy - ry) / (ry * 0.8)) ** 2 <= 1);
   if (kind === 'bear') l.ell(cx, cy + ry * 0.45, rx * 0.42, ry * 0.36, x2);
@@ -47,6 +47,29 @@ const toy = (kind, cx, cy, rx = 4.5, ry = 3.6) => {
 
 // Keeps only the cells of l inside a box (things seen through a window).
 const clip = (l, x0, y0, x1, y1) => l.where((x, y) => x < x0 || x > x1 || y < y0 || y > y1, '.');
+
+// A whole toy, sitting up: the left half of each (the last column is the middle). a: its own colour, b: its second.
+const SITTING = {
+  bear: ['.aa...', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaKaaa', 'aaabbK', 'aaabbb', '.aaaaa', '..llll', '.aaabb', '..aabb', '..aa..'],
+  bunny: ['..ab..', '..ab..', '..aa..', '.aaaaa', 'aaaaaa', 'aaKaab', 'aaaaaa', '.aaaaa', '..llll', '.aaabb', '..aabb', '..aa..'],
+  cat: ['.a....', '.aa...', 'aaaaaa', 'aaaaaa', 'aaKaaa', 'aaaaaM', 'aaaabb', '.aaaaa', '..llll', '.aaabb', '..aabb', '..aa..'],
+  frog: ['.aaa..', '.aKa..', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaKaaa', 'aaaKKK', '.aaaaa', '..llll', '.aaaWW', '..aaWW', '..aa..'],
+  pig: ['aa....', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaKaaa', 'aaabbb', 'aaabKb', '.aaaaa', '..llll', '.aaaWW', '..aaWW', '..aa..'],
+  fox: ['.a....', '.aa...', 'aaaaaa', 'aaaaaa', 'aaKaaa', 'abbabK', 'bbbbbb', '.bbbbb', '..llll', '.aaabb', '..aabb', '..aa..'],
+  mouse: ['.aa...', 'abba..', 'abbaaa', '.aaaaa', 'aaaaaa', 'aaKaaa', 'aaaaab', '.aaaaa', '..llll', '.aaabb', '..aabb', '..aa..'],
+  bird: ['.....a', '...aaa', '.aaaaa', 'aaaaaa', 'aaKaaa', 'aaaabb', 'aaaaab', '.aaaaa', '..llll', '.aaaWW', '..aaWW', '..bb..'],
+  pup: ['..aaaa', '.aaaaa', 'NNaaaa', 'NNaaaa', 'NNKaaa', 'NNabbK', '.Nabbb', '..aaaa', '..llll', '.aaabb', '..aabb', '..aa..'],
+};
+const sitting = (kind, x, y) => { // x, y: the top left of its outline, which is 13 x 14
+  const [c, lo, x2] = TOYS[kind], l = part();
+  const lines = SITTING[kind].map((h) => (h + [...h.slice(0, 5)].reverse().join('')).replaceAll('a', c).replaceAll('b', x2).replaceAll('l', lo));
+  // shaded without its face, so that no shadow falls beside the eyes
+  l.rows(x + 1, y + 1, lines.map((h) => h.replaceAll('K', c))).outline().edge(c, lo, 'br', { against: 'K' });
+  return l.rows(x + 1, y + 1, lines.map((h) => h.replace(/[^K]/g, '.')));
+};
+
+// An orange ball with dark seams, its middle at (x, y), 13 across with its outline.
+const hoopBall = (x, y) => part().rows(x - 5, y - 5, ['...YOKOO...', '..YOOKOOO..', '.KYOOKOOOK.', 'OKOOOKOOOKO', 'OOKOOKOOKON', 'KKKKKKKKKKK', 'OOKOOKOOKON', 'OKOOOKOOOKN', '.KOOOKOONK.', '..OOOKONN..', '...OOKNN...']).outline();
 
 // Puts a kit layer down with its middle on column x and its feet on row y.
 const stand2 = (s, l, x, y) => s.draw(l, x - l.cx, y - l.h + 1);
@@ -85,8 +108,7 @@ export const pictures = [
     for (let x = 9; x <= 34; x += 5) m.rect(x, 4, x + 1, 5, 'Y').set(x, 4, 'W');
     m.rect(8, 9, 35, 32, 'K').rect(9, 10, 34, 31, 'C');
     const heap = part();
-    for (const a of [['bunny', 30, 24.5], ['frog', 21.5, 24], ['pig', 13, 24]]) heap.draw(toy(...a, 4.4, 3.5).swap('D', 'G'));
-    for (const a of [['fox', 26, 29.5], ['bear', 17, 29.5], ['bird', 9, 29.5], ['pig', 34.5, 29.5]]) heap.draw(toy(...a, 4.4, 3.5).swap('A', 'W'));
+    for (const a of [['pig', 7, 15], ['bunny', 25, 14], ['fox', 28, 22], ['bird', 3, 22], ['bear', 15, 22]]) heap.draw(sitting(...a).swap('A', 'W'));
     m.draw(clip(heap, 9, 10, 34, 31));
     // the rail and the claw over them
     m.rect(9, 10, 34, 10, 'S').rect(9, 11, 34, 11, 'K');
@@ -95,7 +117,7 @@ export const pictures = [
     m.px('W', [10, 17], [10, 16], [11, 15], [11, 14], [33, 14], [33, 13], [32, 15], [32, 16]);
     // controls and the prize door
     m.rect(6, 33, 37, 33, 'Y').rect(6, 34, 37, 34, 'O').rect(6, 35, 37, 35, 'K');
-    m.rect(12, 33, 13, 33, 'R').rect(17, 33, 18, 33, 'G').rect(22, 33, 23, 33, 'B');
+    m.rect(12, 33, 13, 33, 'R').rect(17, 33, 18, 33, 'M').rect(22, 33, 23, 33, 'B');
     m.rect(21, 36, 34, 41, 'K').rect(22, 37, 33, 40, 'S').rect(22, 37, 33, 37, 'W').rect(10, 37, 15, 37, 'M').rect(10, 39, 15, 39, 'M');
     return s.draw(m);
   }],
@@ -112,7 +134,7 @@ export const pictures = [
     add(900, (u) => [x0 + (35 - x0) * u, y0 + (20 - y0) * u]);
     turn(35, 25.5, 6, 5.5, -90, 90); add(1500, (u) => [35 - 26 * u, 31]);
     turn(9, 36.5, 6, 5.5, 270, 90); add(1500, (u) => [9 + 28 * u, 42]);
-    return s.draw(ribbon(pts, 9));
+    return s.draw(ribbon(pts, 9)).rect(38, 33, 38, 42, 'K');
   }],
 
   ['big pengin at the counter', () => {
@@ -181,7 +203,7 @@ export const pictures = [
     const up = part().draw(flame).draw(far).draw(big('blob'), 14, 4);
     const r = part().poly([[7, 21], [12, 19], [30, 18], [36, 20], [42, 24], [36, 29], [29, 31], [12, 31], [7, 29]], 'W').outline();
     r.swap('W', 'R', (x) => x >= 34).edge('W', 'S', 'b', { against: 'K', depth: 2 }).edge('R', 'U', 'br', { against: 'K', depth: 2 }).rect(33, 18, 33, 31, 'K').rect(10, 20, 11, 30, 'R');
-    r.draw(part().circ(27.5, 24.5, 2.7, 'C').outline()).px('W', [26, 23], [27, 23], [26, 24]);
+    r.draw(part().rrect(25, 22, 29, 26, 1, 'C').outline()).px('W', [26, 23], [27, 23], [26, 24]).px('B', [29, 25], [28, 26], [27, 26], [29, 24]);
     up.draw(r.px('M', [36, 22], [37, 22]));
     up.draw(part().poly([[8, 27], [18, 25], [15, 30], [6, 35], [5, 33]], 'R').outline().edge('R', 'U', 'br', { against: 'K' }));
     return s.draw(up, 0, -3);
@@ -191,7 +213,7 @@ export const pictures = [
     const s = scene(S, S, 'V');
     for (const [x, y, c] of [[4, 4, 'P'], [13, 3, 'M'], [3, 14, 'M'], [41, 38, 'P'], [32, 40, 'M'], [38, 28, 'M'], [40, 3, 'P'], [3, 40, 'P'], [9, 11, 'P']]) s.rows(x - 1, y - 1, ['.' + c + c, c + '..', c + c + '.']);
     const q = [[24, 1], [42, 11], [20, 37], [2, 27]], t = part();
-    for (let d = 0; d <= 5; d++) t.poly(q.map(([x, y]) => [x, y + d]), d > 3 ? 'K' : 'U');
+    for (let d = 0; d <= 5; d++) t.poly(q.map(([x, y]) => [x, y + d]), 'U');
     t.outline().draw(part().poly(q, 'R'));
     const inn = part().poly([[24, 4], [38, 12], [20, 34], [6, 26]], 'W').outline();
     t.draw(inn);
@@ -199,10 +221,10 @@ export const pictures = [
     const mk = part().line(12, 13, 32, 24, 'C', 2).ell(22, 19, 6, 5.4, 'C').ell(22, 19, 4.4, 3.8, '.');
     t.draw(mk.where((x, y) => inn.get(x, y) !== 'W', '.'));
     t.edge('W', 'S', 'l', { against: 'K' });
-    t.line(29, 5, 35, 8, 'Y', 2).line(10, 31, 15, 34, 'Y', 2);
+    t.line(29, 5, 35, 8, 'Y', 2).line(10, 31, 15, 34, 'O', 2);
     s.draw(t);
     const mallet = (x, y, c, lo) => { const m = part().ell(x, y + 1.5, 4.4, 3, lo).ell(x, y, 4.4, 3, c).outline(); return s.draw(m).draw(part().ell(x, y - 2.2, 1.8, 2.3, c).outline().edge(c, lo, 'r').set(Math.round(x - 1), Math.round(y - 4), 'W')); };
-    mallet(29.5, 13, 'G', 'D'); mallet(14, 27.5, 'B', 'V');
+    mallet(29.5, 13, 'G', 'D'); mallet(15, 26.5, 'B', 'V');
     return s.draw(part().ell(23.5, 21.5, 2.8, 1.6, 'O').ell(23.5, 20.5, 2.8, 1.6, 'Y').outline());
   }],
 
@@ -214,7 +236,7 @@ export const pictures = [
     m.edge('B', 'V', 'br', { against: 'K' }).edge('M', 'U', 'b', { against: 'K' }).rect(13, 2, 30, 2, 'W');
     for (const x of [7.5, 35.5]) { const p = part().circ(x, 7.5, 2.6, 'S').circ(x, 15.5, 4, 'S').outline(); p.circ(x, 7.5, 1.2, 'K').circ(x, 15.5, 2.7, 'K').circ(x, 15.5, 1, 'W'); m.draw(p); }
     m.rect(13, 5, 30, 20, 'K').rect(14, 6, 29, 19, 'V');
-    m.rows(15, 11, ['..Y..', '.YY..', 'YYYYY', '.YY..', '..Y..']).rows(20, 7, ['.G..', 'GGG.'].slice(0, 0));
+    m.rows(15, 11, ['..Y..', '.YY..', 'YYYYY', '.YY..', '..Y..']);
     m.rows(24, 7, ['..C..', '..CC.', 'CCCCC', '..CC.', '..C..']).rows(24, 14, ['..M..', '.MMM.', 'MMMMM', '..M..', '..M..']);
     s.draw(m);
     // the pad: three squares by three, the nearer rows bigger, with four of them lit
@@ -227,7 +249,7 @@ export const pictures = [
       }
     });
     pad.rows(19, 23, ['..KK..', '.KKKK.', 'KKKKKK', '..KK..']).rows(18, 36, ['...KK...', '...KK...', '.KKKKKK.', '..KKKK..', '...KK...']);
-    pad.rows(8, 30, ['..K...', '.KKKKK', '..K...'].map((r) => r)).rows(31, 30, ['...K..', 'KKKKK.', '...K..']);
+    pad.rows(8, 29, ['..K...', '.KK...', 'KKKKKK', '.KK...', '..K...']).rows(31, 29, ['...K..', '...KK.', 'KKKKKK', '...KK.', '...K..']);
     return s.draw(pad);
   }],
 
@@ -236,7 +258,7 @@ export const pictures = [
     // machines asleep along the back wall
     for (const x of [0, 32]) {
       const a = part().rrect(x, 2, x + 11, 25, 2, 'P').outline();
-      a.rect(x + 2, 5, x + 9, 13, 'K').rect(x + 2, 16, x + 9, 16, 'M').rect(x + 3, 7, x + 5, 7, 'B').rect(x + 3, 9, x + 7, 9, 'B').rect(x + 3, 11, x + 4, 11, 'B').px('Y', [x + 3, 19], [x + 5, 19], [x + 7, 19]);
+      a.rect(x + 2, 5, x + 9, 13, 'K').rect(x + 2, 16, x + 9, 16, 'B').rect(x + 3, 7, x + 5, 7, 'B').rect(x + 3, 9, x + 7, 9, 'B').rect(x + 3, 11, x + 4, 11, 'B').px('Y', [x + 3, 19], [x + 5, 19], [x + 7, 19]);
       s.draw(a.swap('P', 'V', (xx, y) => xx === x + 11 || y === 25));
     }
     for (let x = 14; x < 31; x += 5) s.rect(x, 4, x + 1, 5, 'Y').set(x + 1, 5, 'O');
@@ -244,18 +266,18 @@ export const pictures = [
     // the shine on the floor
     for (const [x, y] of [[13, 29], [36, 29], [0, 29], [2, 41]]) s.rect(x, y, x + 4, y, 'W').rect(x + 2, y + 1, x + 6, y + 1, 'W');
     s.ell(22, 41, 12, 2, 'B').ell(37, 41, 7, 2, 'B').ell(6, 42, 7, 1.6, 'B');
-    stand2(s, mid('bigpengin', { arms: 'none' }), 22, 41);
-    s.draw(mid('blob'), 15, 26);
+    stand2(s, mid('bigpengin', { arms: 'none' }), 21, 41);
+    s.draw(mid('blob'), 13, 27);
     // the bucket, full of suds
-    const bucket = part().poly([[1, 33], [11, 33], [10, 41], [2, 41]], 'R').outline().edge('R', 'U', 'br', { against: 'K' });
-    bucket.draw(part().circ(3, 31.5, 2, 'W').circ(9, 31.5, 2, 'W').circ(6, 30.5, 2.5, 'W').outline().edge('W', 'S', 'b', { against: 'K' })).rect(1, 33, 11, 33, 'S');
+    const bucket = part().poly([[1, 35], [9, 35], [8, 41], [2, 41]], 'R').outline().edge('R', 'U', 'br', { against: 'K' });
+    bucket.draw(part().circ(3, 33, 1.6, 'W').circ(7.5, 33, 1.6, 'W').circ(5, 31.5, 2.3, 'W').outline().edge('W', 'S', 'b', { against: 'K' })).rect(1, 35, 9, 35, 'S');
     s.draw(bucket);
     // the mop
-    const mop = part().line(36, 9, 36, 35, 'N', 2).outline();
-    mop.draw(part().poly([[33, 33], [39, 33], [43, 40], [41, 41], [30, 41], [29, 40]], 'W').outline().line(33, 36, 32, 41, 'S').line(36, 35, 36, 41, 'S').line(39, 36, 40, 41, 'S').rect(33, 33, 39, 34, 'R').rect(33, 35, 39, 35, 'K'));
+    const mop = part().line(39, 9, 37, 34, 'N').outline('K', { diag: true });
+    mop.draw(part().poly([[34, 34], [39, 34], [42, 40], [41, 41], [32, 41], [31, 40]], 'W').outline().line(34, 37, 33, 41, 'S').line(37, 36, 37, 41, 'S').line(39, 37, 40, 41, 'S').rect(34, 34, 39, 34, 'R').rect(34, 35, 39, 35, 'K'));
     s.draw(mop);
-    s.draw(part().line(30, 30, 35, 28, 'G', 3).outline().set(35, 30, 'D').set(34, 30, 'D'));
-    return s.draw(part().rrect(12, 33, 16, 35, 1, 'G').outline());
+    s.draw(part().line(30, 32, 37, 30, 'G', 3).outline().edge('G', 'D', 'b', { against: 'K' }));
+    return s.draw(part().rrect(10, 34, 13, 36, 1, 'G').outline());
   }],
 
   ['ten pins and a ball', () => {
@@ -279,7 +301,7 @@ export const pictures = [
   }],
 
   ['change machine', () => {
-    const s = scene(S, S, 'G').checker(0, 35, 6, 'G', 'D').band(36, 43, 'N').band(36, 36, 'K').rect(0, 40, 43, 40, 'A');
+    const s = scene(S, S, 'G').checker(0, 35, 6, 'G', 'D').band(36, 43, 'N').band(36, 36, 'K');
     s.swap('D', 'G', (x, y) => y % 6 === 0 || x % 6 === 0);
     const m = part().rrect(6, 1, 37, 41, 3, 'C').outline().edge('C', 'B', 'br', { against: 'K', depth: 2 });
     // the big coin on the front, and a note going in beside it
@@ -299,13 +321,10 @@ export const pictures = [
   }],
 
   ['plush prize wall', () => {
-    const s = scene(S, S, 'B').dots('V', 4, 4, { x0: 1, y0: 1 });
+    const s = scene(S, S, 'B').rect(14, 0, 14, 43, 'V').rect(29, 0, 29, 43, 'V').rect(0, 14, 43, 14, 'V').rect(0, 29, 43, 29, 'V');
     [['bear', 'bunny', 'cat'], ['frog', 'pig', 'fox'], ['mouse', 'bird', 'pup']].forEach((row, r) => row.forEach((kind, i) => {
-      const x = 7 + i * 14.5, y = 7 + r * 14, [c, lo, x2] = TOYS[kind], b = part();
-      s.rect(Math.round(x), y - 6, Math.round(x), y - 3, 'K');
-      b.ell(x, y + 4.5, 3.6, 3.3, c).ell(x - 2.4, y + 7, 1.6, 1.3, c).ell(x + 2.4, y + 7, 1.6, 1.3, c).ell(x - 4, y + 4, 1.4, 1.2, c).ell(x + 4, y + 4, 1.4, 1.2, c).outline().edge(c, lo, 'br', { against: 'K' });
-      b.ell(x, y + 5.2, 1.8, 1.9, kind === 'bird' || kind === 'frog' || kind === 'pig' ? 'W' : x2);
-      s.draw(b.swap('D', 'G')).draw(toy(kind, x, y, 4.6, 3.3).swap('D', 'G'));
+      const x = 1 + i * 14 + (i > 0 ? 1 : 0), y = r * 14 + (r ? 1 : 0);
+      s.draw(sitting(kind, x, y).swap('D', 'G'));
     }));
     return s;
   }],
@@ -316,31 +335,24 @@ export const pictures = [
     const bd = part().rrect(6, 2, 37, 20, 2, 'W').outline().edge('W', 'S', 'br', { against: 'K', depth: 2 });
     bd.rect(15, 7, 28, 18, 'R').rect(17, 9, 26, 18, 'W').rect(9, 4, 12, 4, 'C').rect(9, 5, 9, 7, 'C').rect(31, 4, 34, 4, 'C').rect(34, 5, 34, 7, 'C');
     s.draw(bd);
-    const ball = (x, y, r = 5) => {
-      const b = part().circ(x, y, r, 'O').outline();
-      crescent(b, 'O', 'N', x, y, r + 0.2, r + 0.2, 1.5);
-      const on = b.clone(), k = part().line(x - r, y, x + r, y, 'K').line(Math.round(x), y - r, Math.round(x), y + r, 'K').arc(x - r - 1.5, y, r - 0.5, r, -70, 70, 'K').arc(x + r + 1.5, y, r - 0.5, r, -70 + 180, 70 + 180, 'K');
-      return b.draw(k.where((a, c) => !on.get(a, c), '.')).px('Y', [Math.round(x - r * 0.45), Math.round(y - r * 0.65)], [Math.round(x - r * 0.45) + 1, Math.round(y - r * 0.65)]);
-    };
     // the back of the ring, the ball dropping in, then the net and the front of the ring
-    s.draw(part().arc(21.5, 21, 9, 2.5, 180, 360, 'U', 2).outline()).draw(ball(21, 15, 5.4));
+    s.draw(part().arc(21.5, 21, 9, 2.5, 180, 360, 'U', 2).outline()).draw(hoopBall(21, 15));
     const net = part();
-    for (let y = 22; y <= 33; y++) { const w = 9 - (y - 22) * 0.36; net.rect(Math.ceil(21.5 - w), y, Math.floor(21.5 + w), y, 'V'); }
-    net.outline();
-    net.swap('V', 'W', (x, y) => { const u = (x - 21.5) / (9 - (y - 22) * 0.36) * 9; return Math.abs((((u + y) % 5) + 5) % 5) < 1.1 || Math.abs((((u - y) % 5) + 5) % 5) < 1.1; });
-    s.draw(net).draw(part().arc(21.5, 21, 9.5, 2.8, 0, 180, 'R', 2).outline().px('M', [15, 23], [16, 23], [17, 23], [14, 22]));
+    for (let y = 22; y <= 31; y++) { const w = 9 - (y - 22) * 0.4; net.rect(Math.ceil(21.5 - w), y, Math.floor(21.5 + w), y, 'V'); }
+    net.swap('V', 'W', (x, y) => { const d = Math.floor(Math.abs(x - 21.5)); return (d + y) % 6 === 0 || (d - y + 42) % 6 === 0; }).outline();
+    s.draw(net).draw(part().arc(21.5, 21, 9.5, 2.8, 0, 180, 'R', 2).outline().px('M', [14, 22], [15, 23], [16, 23], [17, 23], [18, 23], [19, 23], [20, 23], [13, 22]));
     // the rack of balls
-    for (const x of [5, 15.5, 27, 38]) s.draw(ball(Math.round(x), 38, 4.6));
-    return s.draw(part().rect(-1, 40, 44, 45, 'B').outline()).rect(0, 40, 43, 40, 'C');
+    for (const x of [-5, 8, 21, 34, 47]) s.draw(hoopBall(x, 38));
+    return s.draw(part().rect(-1, 42, 44, 45, 'B').outline()).rect(0, 42, 43, 42, 'C');
   }],
 
   ['the blob stuck in the claw machine', () => {
     const s = scene(S, S, 'C');
     s.where((x, y) => y > 4 && ((x + y) % 34 < 4 || (x + y) % 34 === 6), 'W');
-    const back = [['cat', 9, 28], ['pig', 35, 28]];
-    for (const [k, x, y] of back) s.draw(toy(k, x, y, 6.4, 5));
+    const back = [['cat', 9, 26], ['pig', 35, 26]];
+    for (const [k, x, y] of back) s.draw(toy(k, x, y, 6.2, 5));
     s.draw(big('blob'), 16, 17);
-    for (const [k, x, y] of [['frog', 21.5, 38.5], ['bear', 9, 37.5], ['fox', 34, 37.5]]) s.draw(toy(k, x, y, 6.8, 5.4).swap('D', 'G'));
+    for (const [k, x, y] of [['frog', 22, 38.5], ['bear', 9, 37], ['fox', 35, 37]]) s.draw(toy(k, x, y, 6.2, 5).swap('D', 'G').swap('A', 'W'));
     // the claw, which has not quite got a grip
     const claw = part().rect(21, 4, 23, 8, 'S').rrect(17, 8, 27, 11, 1, 'S').outline();
     const prong = part().line(16, 11, 12, 16, 'S', 2).line(12, 16, 15, 21, 'S', 2).outline();
@@ -355,13 +367,13 @@ export const pictures = [
     const s = scene(S, S, 'U');
     s.where((x, y) => y % 5 === 4 || (x + (Math.floor(y / 5) % 2 ? 5 : 0)) % 10 === 9, 'K');
     const neon = part(), cx = 21.5, cy = 16;
-    neon.star(cx, cy, 15.5, 'Y', 0.5).star(cx, cy + 0.2, 11.8, '.', 0.5).star(cx, cy + 0.3, 7.5, 'M', 0.5).star(cx, cy + 0.4, 4, '.', 0.5);
+    neon.star(cx, cy, 15.5, 'Y', 0.5).star(cx, cy + 0.2, 11.8, '.', 0.5).star(cx, cy + 0.3, 7, 'M', 0.5).star(cx, cy + 0.4, 3.6, 'W', 0.5);
     neon.curve([4, 27], [5, 37], [18, 37], 'C', 2).line(18, 37, 33, 37, 'C', 2).line(33, 32, 39, 37, 'C', 2).line(33, 42, 39, 37, 'C', 2);
     // each tube lights the bricks around it
     const halo = part(), near = (x, y, c, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 1 && neon.get(x + dx, y + dy) === c) return true; return false; };
     for (const [c, g] of [['Y', 'O'], ['C', 'B'], ['M', 'P']]) halo.where((x, y) => neon.get(x, y) === null && halo.get(x, y) === null && near(x, y, c, 1), g);
     for (const c of ['Y', 'C']) s.swap('U', c === 'Y' ? 'R' : 'V', (x, y) => near(x, y, c, 4));
-    s.draw(halo).draw(neon);
-    return s;
+    neon.rect(17, 36, 34, 36, 'W').px('W', [4, 28], [4, 29], [5, 31], [5, 30]);
+    return s.draw(halo).draw(neon);
   }],
 ];

@@ -76,22 +76,15 @@ export const pictures = [
   }],
 
   ['racing seat cabinet', () => {
-    const s = scene(S, S, 'M');
-    s.checker(0, 34, 6, 'M', 'P').band(35, 43, 'V').band(35, 35, 'K');
-    const base = part().rrect(2, 36, 41, 41, 1, 'B').outline().shade('B', 'V').rect(3, 36, 40, 36, 'C').rows(5, 38, ['WK'.repeat(17), 'KW'.repeat(17)]);
-    const cab = part().poly([[29, 20], [41, 20], [41, 36], [25, 36]], 'R').rrect(17, 2, 41, 21, 2, 'R').outline().shade('R', 'U', { depth: 2 });
-    cab.rect(19, 4, 38, 18, 'K').rect(20, 5, 37, 10, 'C').rect(20, 11, 37, 17, 'G').poly([[27, 11], [30, 11], [37, 17], [21, 17]], 'S').rect(32, 6, 34, 8, 'Y').ell(23, 10, 3, 2, 'D').rect(20, 11, 25, 11, 'G');
-    cab.px('W', [28, 12], [29, 14], [28, 14], [29, 16], [28, 16], [29, 17], [28, 17], [29, 12]).px('R', [20, 17], [22, 15], [24, 13], [35, 15], [33, 13]).px('W', [21, 16], [23, 14], [34, 14], [36, 16]);
-    cab.poly([[33, 25], [38, 25], [38, 31], [32, 31]], 'Y').edge('Y', 'O', 'br', { against: 'R' });
+    // seen from behind the seat, with the whole road ahead
+    const s = scene(S, S, 'P').checker(0, 43, 6, 'P', 'M').band(37, 37, 'K').band(38, 43, 'V');
+    const cab = part().rrect(2, 1, 41, 40, 3, 'R').outline().shade('R', 'U', { depth: 2 }).rect(5, 4, 38, 24, 'K').rect(6, 5, 37, 12, 'C').rect(6, 13, 37, 23, 'G');
+    cab.poly([[20, 13], [23, 13], [36, 23], [7, 23]], 'S').rect(21, 14, 22, 15, 'W').rect(21, 17, 22, 19, 'W').circ(31, 8, 2.2, 'Y').poly([[6, 12], [11, 7], [16, 12]], 'B').rect(4, 27, 8, 29, 'Y').rect(35, 27, 39, 29, 'Y');
     s.draw(cab);
-    // the wheel on its column
-    const col = part(); capsule(col, 25, 26, 32, 29, 1.6, 'S').outline();
-    const w = part().ell(25, 25, 3.6, 6.4, 'W').outline().edge('W', 'S', 'r', { against: 'K' }).ell(25, 25, 1.6, 4.3, 'K').rect(24, 25, 26, 26, 'W');
-    s.draw(col).draw(w).draw(base);
-    // the moulded seat
-    const seat = part(); capsule(seat, 6.5, 8, 8, 30, 4, 'Y'); capsule(seat, 8, 31, 18, 31.5, 3.2, 'Y'); seat.poly([[9, 13], [14, 17], [13, 26], [19, 29], [10, 31]], 'Y').rect(7, 34, 15, 35, 'S').outline();
-    seat.shade('Y', 'O', { depth: 2 }).px('W', [5, 5], [6, 5], [4, 6], [4, 7]);
-    capsule(seat, 6, 15, 7, 25, 1.3, 'R'); capsule(seat, 9, 31, 16, 31, 1.3, 'R'); seat.rect(5, 8, 8, 9, 'K');
+    const wheel = part().circ(21.5, 24, 8.4, 'W').outline().edge('W', 'S', 'br', { against: 'K' }).where((x, y) => Math.hypot(x - 21.5, y - 24) < 5.6, 'K').rect(14, 23, 29, 24, 'W').circ(21.5, 24, 2.2, 'R');
+    s.draw(wheel);
+    const seat = part().rrect(10, 30, 33, 44, 4, 'Y').rrect(15, 26, 28, 33, 3, 'Y').rrect(6, 36, 11, 44, 2, 'Y').rrect(32, 36, 37, 44, 2, 'Y').outline().shade('Y', 'O', { depth: 2 });
+    seat.rrect(17, 28, 26, 30, 1, 'K').rect(16, 34, 18, 43, 'B').rect(25, 34, 27, 43, 'B').rect(12, 32, 13, 34, 'W');
     return s.draw(seat);
   }],
 
@@ -138,7 +131,7 @@ export const pictures = [
       crescent(b, 'W', 'S', x, y, r, r, 1.5); crescent(b, c, lo, x, y, r - 3.2, r - 3.2, 1.5);
       return b.px(hi, [Math.ceil(x - 2), Math.ceil(y - 3)], [Math.ceil(x - 1), Math.ceil(y - 3)], [Math.ceil(x - 2), Math.ceil(y - 2)]);
     };
-    s.draw(bumper(21.5, 6.5, 6.6, 'O', 'R', 'Y')).draw(bumper(8, 10, 8, 'R', 'U', 'M')).draw(bumper(35, 10, 8, 'G', 'D', 'Y'));
+    s.draw(bumper(21.5, 7.5, 6.3, 'O', 'R', 'Y')).draw(bumper(8, 10, 7.6, 'R', 'U', 'M')).draw(bumper(35, 10, 7.6, 'G', 'D', 'Y'));
     const flip = part(); capsule(flip, 7, 31, 17, 37, 2.7, 'Y'); flip.circ(6.5, 30.5, 4, 'Y').outline().shade('Y', 'O').circ(6.5, 30.5, 2, 'R').px('W', [9, 28], [11, 30], [12, 30], [13, 31]);
     const up = part(); capsule(up, 36, 32, 27, 27, 2.7, 'Y'); up.circ(36.5, 31.5, 4, 'Y').outline().shade('Y', 'O').circ(36.5, 31.5, 2, 'R').px('W', [26, 25], [27, 25], [28, 25], [30, 26]);
     s.draw(flip).draw(up);
@@ -175,16 +168,16 @@ export const pictures = [
     // a poorly screen
     cab.rrect(23, 5, 37, 15, 1, 'K').rect(24, 6, 36, 14, 'V').px('C', [27, 8], [29, 8], [28, 9], [27, 10], [29, 10], [32, 8], [34, 8], [33, 9], [32, 10], [34, 10], [29, 13], [30, 12], [31, 12], [32, 13]);
     // the open panel and its insides
-    cab.rect(22, 19, 38, 38, 'K').rect(23, 20, 37, 37, 'S').rect(23, 20, 37, 21, 'V');
-    cab.rect(31, 31, 36, 36, 'D').rect(32, 32, 34, 34, 'Y').px('Y', [36, 32], [36, 34], [32, 36], [34, 36]);
-    const wire = (a, b, c, col) => cab.draw(part().curve(a, b, c, col, 2).outline());
-    wire([25, 21], [25, 28], [35, 28], 'Y'); wire([30, 21], [30, 24], [35, 24], 'R');
-    cab.rect(22, 20, 38, 20, 'K').rect(23, 19, 37, 19, 'B');
+    cab.rect(24, 18, 38, 38, 'S').rect(25, 19, 37, 37, 'K').rect(26, 20, 36, 20, 'S');
+    cab.rect(28, 32, 36, 36, 'D').rect(30, 33, 32, 35, 'Y').px('Y', [34, 33], [35, 33], [34, 35], [35, 35]);
+    // four wavy wires; one has come loose
+    [['R', 31], ['Y', 31], ['C', 26], ['R', 31]].forEach(([c, end], i) => { for (let y = 21; y <= end; y++) { const x = 26 + i * 3 + [0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1][y - 21]; if (x < 37) cab.rect(x, y, Math.min(x + 1, 36), y, c); } });
+    cab.px('W', [32, 28], [33, 29], [32, 30], [34, 28]);
     s.draw(cab);
     s.draw(mid('bigpengin'), 1, 17);
     // the spanner is ready
-    const sp = part(); capsule(sp, 17, 39, 23, 33, 1.3, 'W'); sp.circ(25, 31, 3.9, 'W').where((x, y) => x >= 25 && y <= 31 && Math.abs((x - 25) - (31 - y)) <= 1, '.');
-    sp.outline().edge('W', 'S', 'br', { against: 'K' });
+    const sp = part().rows(18, 20, ['.WW.WW.', 'WW...WW', 'WW...WW', 'WWW.WWW', '.WWWWW.', '..WWW..']).rect(20, 26, 22, 37, 'W').rrect(19, 36, 23, 40, 1, 'W').outline().px('K', [21, 38]);
+    sp.edge('W', 'S', 'r', { against: 'K' });
     s.draw(sp);
     const lamp = part().poly([[5, 3], [13, 3], [16, 8], [2, 8]], 'R').outline().shade('R', 'U').rect(9, 0, 9, 1, 'K').rect(6, 10, 12, 10, 'Y').px('W', [6, 4], [5, 5], [7, 4]);
     return s.draw(lamp);
@@ -231,7 +224,7 @@ export const pictures = [
 
   ['ring toss bottles', () => {
     const s = scene(S, S, 'M');
-    s.stripes('W', 10, 4, { lean: 0 }).band(34, 43, 'N').band(33, 33, 'K').band(34, 35, 'A').rect(0, 40, 43, 40, 'K');
+    s.stripes('W', 10, 4, { lean: 0 }).band(34, 43, 'N').band(33, 33, 'K').band(34, 35, 'O').rect(0, 40, 43, 40, 'K');
     const bottle = (cx, y0, base, c, lo, hi) => {
       const b = part().rect(cx - 1.5, y0 + 2, cx + 1.5, base - 14, c).rrect(cx - 4.5, base - 17, cx + 4.5, base, 3, c).rect(cx - 4.5, base - 4, cx + 4.5, base - 1, c).outline().shade(c, lo, { depth: 2 });
       b.draw(part().rrect(cx - 2.5, y0, cx + 2.5, y0 + 2, 1, c).outline().px(hi, [cx - 1.5, y0], [cx - 0.5, y0]));
@@ -241,23 +234,23 @@ export const pictures = [
     const ring = (x, y, rx, ry, c, lo) => part().where((X, Y) => { const u = X - x, v = Y - y; return (u / rx) ** 2 + (v / ry) ** 2 <= 1 && (u / (rx - 2)) ** 2 + (v / (ry - 1.6)) ** 2 > 1; }, c).outline().edge(c, lo, 'b', { against: 'K' });
     const near = (l, y) => l.clone().where((X, Y) => Y < y, '.');
     s.draw(bottle(14.5, 4, 35, 'O', 'R', 'Y')).draw(bottle(28.5, 4, 35, 'P', 'V', 'W'));
-    const r1 = ring(7.5, 18, 6.6, 3.4, 'R', 'U'), r2 = ring(35.5, 18, 6.6, 3.4, 'Y', 'O'), r3 = ring(28.5, 9, 6, 3.2, 'R', 'U');
+    const r1 = ring(7.5, 18, 6.6, 3.4, 'R', 'U'), r2 = ring(35.5, 18, 6.6, 3.4, 'Y', 'O'), r3 = ring(28.5, 9, 6, 3.2, 'Y', 'O');
     s.draw(r3).draw(part().draw(bottle(28.5, 4, 35, 'P', 'V', 'W')).where((X, Y) => Y > 10, '.')).draw(near(r3, 10));
     s.draw(r1).draw(r2);
-    s.draw(bottle(7.5, 11, 41, 'B', 'V', 'C')).draw(bottle(35.5, 11, 41, 'B', 'V', 'C')).draw(near(r1, 19)).draw(near(r2, 19));
+    s.draw(bottle(7.5, 11, 41, 'B', 'V', 'C')).draw(bottle(35.5, 11, 41, 'R', 'U', 'M')).draw(near(r1, 19)).draw(near(r2, 19));
     s.draw(bottle(21.5, 11, 41, 'G', 'D', 'W'));
     return s;
   }],
 
   ['the blob in the ball bin', () => {
     const s = scene(S, S, 'P');
-    s.where((x, y) => (x + y) % 8 === 0 || (x - y + 80) % 8 === 0, 'V').band(0, 1, 'K').band(38, 43, 'N').band(38, 38, 'K');
+    s.where((x, y) => (x + y) % 8 === 0 || (x - y + 80) % 8 === 0, 'V').band(0, 1, 'K').band(38, 43, 'V').band(38, 38, 'K');
     for (const x of [2, 40]) s.draw(part().rect(x, 0, x + 1, 32, 'S').outline().rect(x, 0, x, 32, 'W'));
     const cols = { R: 'U', B: 'V', G: 'D', M: 'R', C: 'B', O: 'R' };
     const ball = (x, y, c, r = 3.7) => { const b = part().circ(x, y, r, c).outline(); crescent(b, c, cols[c], x, y, r, r, 1.3); return b.px('W', [Math.ceil(x - 2), Math.ceil(y - 2)], [Math.ceil(x - 1), Math.ceil(y - 2)], [Math.ceil(x - 2), Math.ceil(y - 1)]); };
     for (const [x, y, c] of [[9, 20, 'C'], [34, 20, 'R'], [4, 24, 'R'], [39, 24, 'G'], [13, 25, 'M'], [30, 25, 'B']]) s.draw(ball(x, y, c));
     s.draw(big('blob'), 15, 9).draw(ball(21, 5, 'R', 3.4));
-    for (const [x, y, c] of [[8, 28, 'O'], [35, 28, 'M'], [16, 29, 'G'], [26, 29, 'C'], [21, 31, 'B']]) s.draw(ball(x, y, c));
+    for (const [x, y, c] of [[8, 28, 'O'], [35, 28, 'M'], [16, 29, 'G'], [26, 29, 'C'], [21, 30, 'B']]) s.draw(ball(x, y, c));
     const bin = part().poly([[3, 32], [40, 32], [38, 41], [5, 41]], 'R').outline();
     bin.where((x, y) => bin.g[y][x] === 'R' && Math.floor((x - 1) / 6) % 2 === 1, 'W').edge('R', 'U', 'b', { against: 'K', depth: 2 }).edge('W', 'S', 'b', { against: 'K', depth: 2 });
     const rim = part().rrect(1, 31, 42, 34, 1, 'B').outline().shade('B', 'V').rect(3, 31, 12, 31, 'C');
@@ -272,7 +265,7 @@ export const pictures = [
     const uv = (x, y) => [((x - 8) * 0.78 + (y - 9) * 0.62), (-(x - 8) * 0.62 + (y - 9) * 0.78)];
     const token = (x, y, r = 4.3) => {
       const k = part().circ(x, y, r, 'Y').outline(); crescent(k, 'Y', 'O', x, y, r, r, 1.2);
-      return k.rows(x - 2, y - 2, ['..N..', '.NNN.', 'NNNNN', '.NNN.', '..N..']).px('W', [x - 2, y - 3], [x - 3, y - 2], [x - 3, y - 1]);
+      return k.rows(x - 1, y - 1, ['.O.', 'OOO', '.O.']).px('W', [x - 2, y - 3], [x - 3, y - 2], [x - 3, y - 1]);
     };
     s.draw(token(38, 26)).draw(token(24, 30));
     const cup = part().where((x, y) => { const [u, v] = uv(x, y); return u >= -2 && u <= 21 && Math.abs(v) <= 6 + u * 0.21; }, 'W').outline();
@@ -291,33 +284,33 @@ export const pictures = [
     const s = scene(S, S, 'V');
     s.band(35, 43, 'U').band(35, 35, 'K');
     // the sleeping machines behind
-    const dark = part().rrect(-3, 9, 8, 37, 2, 'K').rrect(23, 12, 30, 37, 2, 'K');
-    s.draw(dark).rect(0, 13, 5, 19, 'V').rect(25, 16, 29, 22, 'V');
-    glow(s, 15, 17, 16, 'V', 'P'); s.swap('P', 'V', (x) => x > 30);
+    const dark = part().rrect(-3, 9, 8, 37, 2, 'K');
+    glow(s, 15.5, 17, 15.7, 'V', 'P'); s.draw(dark).rect(0, 13, 4, 19, 'V').rect(0, 25, 5, 25, 'V').px('U', [1, 23], [3, 23]); s.swap('P', 'V', (x) => x > 30);
     s.poly([[8, 38], [23, 38], [28, 43], [2, 43]], 'M');
     // the door, with the night outside
     const door = part().rect(31, 6, 42, 36, 'N').outline().rect(33, 9, 40, 20, 'K').rect(34, 10, 39, 19, 'B').rect(33, 24, 40, 33, 'K').rect(34, 25, 39, 32, 'N').edge('N', 'A', 'l', { against: 'K' });
-    door.circ(37, 13, 1.7, 'Y').px('W', [35, 17], [38, 18], [35, 11]).rect(40, 22, 41, 22, 'Y');
+    door.rows(35, 12, ['.YY.', 'YYYY', 'YYYY', '.YY.']).px('W', [35, 17], [38, 18], [39, 10]).rect(40, 22, 41, 22, 'Y');
     s.draw(door);
     const cab = part().rrect(7, 3, 24, 9, 2, 'Y').rect(8, 9, 23, 25, 'R').poly([[8, 25], [23, 25], [25, 29], [6, 29]], 'R').rect(8, 30, 23, 39, 'R').outline();
     cab.shade('Y', 'O').shade('R', 'U', { depth: 2 }).rect(8, 10, 23, 10, 'K').rect(9, 11, 21, 23, 'K').rect(10, 12, 20, 22, 'C').rect(10, 12, 20, 12, 'W').rect(10, 12, 10, 18, 'W');
     // it is nearly asleep too
     cab.px('K', [12, 16], [13, 17], [14, 16], [17, 16], [18, 17], [19, 16], [15, 19], [16, 19]).px('M', [11, 19], [12, 19], [18, 19], [19, 19]);
-    for (const x of [10, 13, 16, 19]) cab.heart(x + 0.5, 5, 3, 'R');
+    for (const x of [10, 13, 16, 19]) cab.rect(x, 5, x + 1, 6, 'R');
     cab.rect(7, 29, 24, 29, 'K').rect(10, 26, 10, 27, 'K').rect(9, 25, 11, 25, 'Y').px('Y', [15, 27], [18, 27], [21, 27]).rect(12, 32, 18, 36, 'K').rect(14, 33, 16, 35, 'Y');
     s.draw(cab);
-    const mop = part().line(35, 34, 30, 12, 'A', 1).line(36, 34, 31, 12, 'A', 1).rrect(32, 34, 40, 36, 1, 'B').rect(31, 37, 41, 41, 'W').outline();
-    for (const x of [33, 36, 39]) mop.rect(x, 38, x, 42, 'S');
+    const mop = part().rect(28, 11, 29, 33, 'A').rrect(26, 32, 31, 34, 1, 'B').poly([[26, 35], [31, 35], [33, 41], [24, 41]], 'W').px('W', [24, 42], [25, 42], [28, 42], [29, 42], [32, 42]).outline();
+    mop.line(27, 36, 26, 41, 'S').line(30, 36, 31, 41, 'S').rect(29, 12, 29, 31, 'N').line(28, 37, 28, 41, 'S').px('C', [26, 32], [27, 32]);
     return s.draw(mop);
   }],
 
   ['big pengin carries the blob home', () => {
     const s = scene(S, S, 'V');
-    s.sprinkle('W', 12, 4, { y1: 16 }).sprinkle('Y', 5, 9, { y1: 16, only: 'V' });
+    const night = () => s.rows(11, 0, ['.YY..', 'YY...', 'YY..Y', '.YYY.']).twinkle(32, 3, 'W').px('W', [18, 1], [25, 1], [28, 4], [36, 1], [1, 2], [8, 1], [17, 3], [42, 18], [1, 19], [6, 17], [38, 19], [35, 17], [9, 9]).px('Y', [22, 0], [43, 2], [2, 21], [41, 21]);
     // home is one of these
     const town = part().rect(0, 24, 9, 40, 'U').poly([[-3, 24], [4, 18], [11, 24]], 'U').rect(33, 26, 43, 40, 'U').poly([[31, 26], [39, 19], [47, 26]], 'U');
     s.draw(town).band(38, 43, 'P').band(38, 38, 'K').rect(0, 42, 43, 42, 'V');
-    glow(s, 4, 9, 7, 'V', 'B'); glow(s, 40, 9, 7, 'V', 'B');
+    glow(s, 4, 9, 7, 'V', 'B'); glow(s, 40, 9, 7, 'V', 'B'); night();
+    s.rect(0, 27, 1, 29, 'Y').rect(0, 33, 1, 35, 'Y').rect(42, 29, 43, 31, 'Y');
     for (const x of [4, 40]) {
       const l = part().rect(x, 13, x, 39, 'S').rect(x - 1, 38, x + 1, 40, 'S').rrect(x - 2, 6, x + 2, 12, 1, 'Y').rect(x - 1, 4, x + 1, 5, 'S').outline();
       l.rect(x - 1, 7, x, 9, 'W').edge('Y', 'O', 'br', { against: 'K' });
