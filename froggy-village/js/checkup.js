@@ -1,7 +1,7 @@
 // How the town is doing as it grows: what it needs for the number of frogs it has.
 // The stump's card shows the list, and the hints at the bottom of the screen draw on it.
 // Nothing here draws or touches the page.
-import { KINDS, unlocked, bedCount, capacity } from './town.js';
+import { KINDS, unlocked, bedCount, capacity, jobsOf, mealsIn, tierOf, wardOf, speedOf, upgradeCost, levelUnlock } from './town.js';
 import { grown, freePlot } from './lives.js';
 import { seasonOf, daysToWinter } from './seasons.js';
 import { winterNeed, daysToSpring } from './stores.js';
@@ -21,12 +21,18 @@ export function checkup(sim) {
   const out = [];
   const add = (id, name, ok, text) => out.push({ id, name, ok, text });
   // Enough of a building, and enough hands in it.
+  // An improved building does the work of more than one, so it counts for more.
   const provide = (id, name, kind, want, good, why) => {
-    const have = count(kind), jobs = KINDS[kind].jobs, hands = staff(kind);
+    const jobs = KINDS[kind].jobs, all = town.buildings.filter((b) => b.kind === kind);
+    const worth = (b) => (KINDS[kind].ward ? wardOf(b) / KINDS[kind].ward : speedOf(b)); // for each place filled, against a plain one
+    const have = all.reduce((s, b) => s + (worth(b) * jobsOf(b)) / jobs, 0);
+    const got = all.reduce((s, b) => s + (b.built ? (worth(b) * b.workers.length) / jobs : 0), 0);
     const called = KINDS[kind].name.toLowerCase(), worker = KINDS[kind].job.toLowerCase();
-    if (have < want) add(id, name, false, `${why} Build ${have ? `another ${called} (you have ${have}, ${n} frogs need ${want})` : `a ${called}`}.`);
-    else if (hands < want * jobs) add(id, name, false, `${some(want * jobs - hands, `more ${worker}`)} needed: drop ${want * jobs - hands === 1 ? 'a frog' : 'frogs'} on the ${called}.`);
-    else add(id, name, true, good);
+    if (have < want - 0.01) add(id, name, false, `${why} Build ${all.length ? `another ${called}${all.some((b) => upgradeCost(b) && unlocked(town, levelUnlock(tierOf(b) + 1))) ? ' or improve one' : ''} (you have ${all.length} for ${n} frogs)` : `a ${called}`}.`);
+    else if (got < want - 0.01) {
+      const more = Math.max(1, Math.ceil(((want - got) * jobs * all.length) / all.reduce((s, b) => s + worth(b), 0) - 0.01));
+      add(id, name, false, `${some(more, `more ${worker}`)} needed: drop ${more === 1 ? 'a frog' : 'frogs'} on the ${called}.`);
+    } else add(id, name, true, good);
   };
 
   const adults = frogs.filter(grown).length, beds = bedCount(town);
@@ -37,12 +43,13 @@ export function checkup(sim) {
   // Nothing flies in winter: a frog eats four or five flies before spring, and rabbits help
   // themselves. First there must be room for them all, and then the flies themselves.
   if (town.day > 6) {
-    const room = capacity(town, 'flies'), want = Math.ceil(n * 5.5), away = daysToWinter(town.day);
-    const need = winterNeed(n, away ? undefined : daysToSpring(town)), have = `${some(town.flies, 'fly', 'flies')} for ${some(n, 'frog')}`;
-    const small = unlocked(town, 'bighouse') && town.buildings.some((b) => b.kind === 'larder' && b.built && !b.big);
-    if (!away) add('stores', 'Winter stores', town.flies >= need, town.flies >= need ? `${have}, which should last till spring.` : `Only ${have}, who need about ${need} to reach spring. Everyone is eating less to make them last.`);
+    // (Pies in store count too: they keep through the winter.)
+    const store = mealsIn(town), room = capacity(town, 'flies') + store - town.flies, want = Math.ceil(n * 5.5), away = daysToWinter(town.day);
+    const need = winterNeed(n, away ? undefined : daysToSpring(town)), have = `${some(town.flies, 'fly', 'flies')}${town.pies ? ` and ${some(town.pies, 'pie')}` : ''} for ${some(n, 'frog')}`;
+    const small = unlocked(town, 'bighouse') && town.buildings.some((b) => b.kind === 'larder' && b.built && tierOf(b) < (unlocked(town, 'finest') ? 3 : 2));
+    if (!away) add('stores', 'Winter stores', store >= need, store >= need ? `${have}, which should last till spring.` : `Only ${have}, who need about ${need} to reach spring. Everyone is eating less to make them last.`);
     else if (room < want) add('stores', 'Winter stores', false, `Room for ${room} flies, but ${n} frogs need about ${want} to see out a winter. ${small ? 'Make a larder bigger' : 'Build another larder'}.`);
-    else if (away <= 3 && town.flies < need) add('stores', 'Winter stores', false, `Winter is near, with only ${have}. They need about ${need}: put every spare frog on the bug farms, and guard the larders.`);
+    else if (away <= 3 && store < need) add('stores', 'Winter stores', false, `Winter is near, with only ${have}. They need about ${need}: put every spare frog on the bug farms, and guard the larders.`);
     else add('stores', 'Winter stores', true, `Room for ${room} flies, and ${town.flies} in store.`);
   }
 

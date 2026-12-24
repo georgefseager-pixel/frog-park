@@ -4,7 +4,7 @@ import { levelOf } from './levels.js';
 import { makeRng, clamp } from './rng.js';
 import { AREAS, W, H, BOUNDS, inMud, pondDepth, pondEdge, pondAngle } from './world.js';
 import {
-  KINDS, CELL, dayFrac, gridOf, search, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf,
+  KINDS, CELL, dayFrac, gridOf, search, rect, spot, buildingById, capacity, isWorkTime, isLunch, bedsOf, hpOf, speedOf,
 } from './town.js';
 import { die, grown, record, ashore } from './lives.js';
 import { has } from './social.js';
@@ -61,7 +61,7 @@ const SPOOK = 85;                // a frog this near sends the scout back to the
 const BODY_DAYS = 3;             // a rabbit body nobody clears away is gone in this many days
 
 export const rabbitRadius = (r) => 12 * RABBITS[r.kind].size;
-export const buildingHp = (b) => KINDS[b.kind].hp ?? 20;
+export const buildingHp = hpOf;
 
 export function newRaids() {
   return { next: FIRST_SCOUT, n: 0, id: 1 };
@@ -1175,7 +1175,7 @@ function towers(sim, dt) {
       if (d < bestD) { best = r; bestD = d; }
     }
     if (!best) continue;
-    b.pebT = PEBBLE_GAP;
+    b.pebT = PEBBLE_GAP / speedOf(b);
     const fly = 0.3 + bestD / 900;
     sim.raid.shots.push({ r: best.id, t: fly });
     sim.emit('pebble', { b: b.id, x0: c.mx, y0: c.my, z0: KINDS.tower.tall * 0.92, x: best.x, y: best.y, t: fly });

@@ -9,11 +9,12 @@ import {
   GRAVITY, UNIT, TORSO_Z, HEAD, HIPR, makeRag, ragPose, ragSnap, ragStep, ragThrow, ragBounceUp, ragLift, ragFace, torsoFrame, bodyVelocity, INV_MASS, N,
 } from './ragdoll.js';
 import {
-  KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf, stoneKey, stonesAt,
+  KINDS, DAY, NIGHT_AT, holds, WORK_TO, isBedtime, makeTown, addBuilding, buildingAt, buildingById, wallAt, canPlace, capacity, rect, spot, dayFrac, findPath, bedsOf, jobsOf, costOf, pay, refundOf, MADE, stoneKey, stonesAt,
 } from './town.js';
 import { newLife, plan, arrive, updateAct, updateInside, updateNeeds, isStarving, asleep, ROUGH_SLEEP } from './life.js';
 import { newCoat } from './coats.js';
 import { newProgress, saveProgress, restoreProgress, progressTick, progressEvent, growTown, enlarge } from './progress.js';
+import { feast } from './goods.js';
 import {
   NAMES, LIFESPAN, updateLives, updateBody, maybeNewcomer, marshNewcomer, record, stageOf, grown, canPair, bury, freePlot, ashore, dropBody, die,
 } from './lives.js';
@@ -1300,8 +1301,7 @@ export class Sim {
     if (!check.ok) return null;
     const town = this.town, k = KINDS[kind];
     if (k.paving) return this.pave(cx, cy, !!check.lift);
-    town.reeds -= k.cost;
-    if (k.stone) town.pebbles -= k.stone;
+    pay(town, costOf(kind));
     // Any stepping stones underneath are gathered up.
     for (let i = 0; i < k.w; i++) for (let j = 0; j < k.h; j++) if (town.stones[stoneKey(cx + i, cy + j)]) this.pave(cx + i, cy + j, true);
     const b = addBuilding(this.town, kind, cx, cy, KINDS[kind].work === 0);
@@ -1319,6 +1319,11 @@ export class Sim {
     for (const f of this.here) f.path = null;
     this.emit('paved', { cx, cy, lift, x: (cx + 0.5) * 50, y: (cy + 0.5) * 50 });
     return { paved: true, cx, cy };
+  }
+
+  // Everyone down tools for pies.
+  feast() {
+    return feast(this);
   }
 
   // Pays for the way into a new area, and sets the frogs to clearing it.
@@ -1370,12 +1375,12 @@ export class Sim {
       if (f.state === 'inside' && f.nest === null && f.home === null && f.ward === null && f.shelter === null && f.post === null) this.comeOut(f, b);
     }
     town.buildings.splice(town.buildings.indexOf(b), 1);
-    const back = b.built || b.ruin ? Math.floor(KINDS[b.kind].cost / 2) : KINDS[b.kind].cost;
-    town.reeds = Math.min(capacity(town, 'reeds'), town.reeds + back);
+    for (const [g, n] of Object.entries(refundOf(b))) town[g] = (town[g] || 0) + n;
+    town.reeds = Math.min(capacity(town, 'reeds'), town.reeds);
     town.flies = Math.min(capacity(town, 'flies'), town.flies);
     town.herbs = Math.min(capacity(town, 'herbs'), town.herbs);
-    if (KINDS[b.kind].stone) town.pebbles += b.built || b.ruin ? Math.floor(KINDS[b.kind].stone / 2) : KINDS[b.kind].stone;
     town.pebbles = Math.min(capacity(town, 'pebbles'), town.pebbles);
+    for (const g of MADE) town[g] = Math.min(capacity(town, g), town[g] || 0);
     this.refreshBoxes();
     this.emit('removed', { b: id, kind: b.kind, x: r.mx, y: r.my });
     return true;
@@ -1422,7 +1427,7 @@ export class Sim {
     if (b.built && k.ward && needsCare(f)) return f.ward === b.id ? 'same' : wardFree(b) ? 'treat' : 'full';
     if (!grown(f) && (!b.built || k.jobs || k.beds)) return 'young';
     if (!b.built) return 'build';
-    if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= k.jobs ? 'full' : 'job';
+    if (k.jobs) return f.job === b.id ? 'same' : b.workers.length >= jobsOf(b) ? 'full' : 'job';
     if (k.beds) return f.home === b.id ? 'same' : b.residents.length >= bedsOf(b) ? 'full' : 'home';
     return 'none';
   }
@@ -1498,7 +1503,7 @@ export class Sim {
       town: {
         day: t.day, clock: t.clock, flies: t.flies, reeds: t.reeds, herbs: t.herbs, nextId: t.nextId, size: t.size,
         weather: { ...t.weather }, dry: t.dry, murk: this.world.ponds.map((p) => murkOf(t, p.id)), warned: [...(t.warned || [])], gaveUp: t.gaveUp, thrift: !!t.thrift,
-        pebbles: t.pebbles || undefined, stones: Object.keys(t.stones).length ? Object.keys(t.stones) : undefined,
+        pebbles: t.pebbles || undefined, rope: t.rope || undefined, pies: t.pies || undefined, bricks: t.bricks || undefined, tonic: t.tonic || undefined, feast: t.feast || undefined, stones: Object.keys(t.stones).length ? Object.keys(t.stones) : undefined,
         buildings: t.buildings.map(copyBuilding),
       },
       frogs: this.frogs.map((f) => (f.state === 'gone' ? remember(f) : {
@@ -1537,7 +1542,7 @@ export class Sim {
     Object.assign(t, {
       day: data.town.day, clock: data.town.clock, flies: data.town.flies, reeds: data.town.reeds, nextId: data.town.nextId,
       herbs: data.town.herbs || 0, weather: data.town.weather ? { ...data.town.weather } : { kind: 'clear', from: 0, to: 0 },
-      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, thrift: !!data.town.thrift, pebbles: data.town.pebbles || 0, stones: Object.fromEntries((data.town.stones || []).map((k) => [k, 1])), size: data.town.size,
+      dry: data.town.dry || 0, murk: [...(data.town.murk || [])], warned: [...(data.town.warned || [])], gaveUp: data.town.gaveUp, thrift: !!data.town.thrift, pebbles: data.town.pebbles || 0, rope: data.town.rope || 0, pies: data.town.pies || 0, bricks: data.town.bricks || 0, tonic: data.town.tonic || 0, feast: data.town.feast || 0, stones: Object.fromEntries((data.town.stones || []).map((k) => [k, 1])), size: data.town.size,
       buildings: data.town.buildings.map(copyBuilding),
     });
     restoreValley(this, data.valley);

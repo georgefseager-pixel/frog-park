@@ -7,7 +7,7 @@ import { Input } from './input.js';
 import { Sound, buzz, setBuzz, buzzing, canBuzz } from './audio.js';
 import { Music } from './music.js';
 import { UI } from './ui.js';
-import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES } from './town.js';
+import { KINDS, dayFrac, NIGHT_AT, canPlace, squareFor, rect, buildingById, unlocked, sizeFor, SIZES, UPGRADES, GOODS, costOf, costWords, canPay, nameOf } from './town.js';
 import { ILLS } from './health.js';
 import { weatherNow, seasonOf } from './seasons.js';
 import { AREAS, pondAt } from './world.js';
@@ -140,13 +140,11 @@ function startPlacing(kind) {
     ui.toast(k.from && !sim.town.open.includes(k.from) ? `That comes once the way into ${AREAS[k.from].name} is open` : `${k.name}s come when the town grows into a ${SIZES[sizeFor(kind)].name.toLowerCase()}`);
     return;
   }
-  if (sim.town.reeds < k.cost) {
-    ui.toast(`A ${k.name.toLowerCase()} needs ${k.cost} reeds`);
-    return;
-  }
   // (Stepping stones can always be taken up again, even with no pebbles left.)
-  if (k.stone && sim.town.pebbles < k.stone && !(k.paving && Object.keys(sim.town.stones).length)) {
-    ui.toast(`${k.name}${k.paving ? '' : 's'} need ${k.stone} ${k.stone === 1 ? 'pebble' : 'pebbles each'}. ${sim.town.pebbles ? `The town has ${sim.town.pebbles}` : 'Quarriers dig them up on Pebble Hill'}`);
+  const cost = costOf(kind), short = Object.keys(cost).find((g) => (sim.town[g] || 0) < cost[g]);
+  if (short && !(k.paving && Object.keys(sim.town.stones).length)) {
+    const G = GOODS[short], have = sim.town[short] || 0;
+    ui.toast(`${/s$/.test(k.name) ? k.name : `A ${k.name.toLowerCase()}`} needs ${costWords(cost)}. ${have ? `The town has ${costWords({ [short]: have })}` : short === 'reeds' ? 'The town has no reeds' : `${G.name} ${G.many === 'rope' || short === 'tonic' ? 'comes' : 'come'} from a ${KINDS[G.from].name.toLowerCase()}`}`);
     return;
   }
   plan = { kind, cx: 0, cy: 0, ok: false, why: '', checked: false };
@@ -163,7 +161,7 @@ function stopPlacing() {
 
 // Hedges, walls and stepping stones are laid one square after another.
 const inRows = (kind) => !!KINDS[kind].fence || !!KINDS[kind].paving;
-const canAfford = (kind) => sim.town.reeds >= KINDS[kind].cost && sim.town.pebbles >= (KINDS[kind].stone || 0);
+const canAfford = (kind) => canPay(sim.town, costOf(kind));
 let lastSquare = null;
 // Carries on the row in the direction of the last two, or finds any free square beside this one.
 function nextSquare(kind, cx, cy, prev) {
@@ -236,6 +234,7 @@ const act = {
   find: (id) => { const f = sim.frogs[id]; lookAt(f.x, f.y); },
   remove: (id) => { sim.remove(id); },
   growTown: () => { sound.unlock(); sim.growTown(); },
+  feast: () => { sound.unlock(); if (sim.feast()) ui.close(); },
   enlarge: (id) => { sound.unlock(); sim.enlarge(id); },
   raidNow: () => {
     sound.unlock();
@@ -554,7 +553,7 @@ function handle(e) {
       break;
     case 'produce':
       sound.plip();
-      renderer.pop(e.x, e.y, 34, `+1 ${icon({ flies: 'i-fly', herbs: 'i-herb', pebbles: 'i-pebble' }[e.what] || 'i-reed')}`);
+      renderer.pop(e.x, e.y, 34, `+${e.n || 1} ${icon(GOODS[e.what].icon)}`);
       break;
     case 'dusk':
       ui.toast('Night is falling. Frogs head to bed');
@@ -791,7 +790,7 @@ function handle(e) {
       break;
     case 'dose':
       sound.plip();
-      renderer.pop(e.x, e.y, 46, `-1 ${icon('i-herb')}`);
+      renderer.pop(e.x, e.y, 46, `-1 ${icon(e.tonic ? 'i-tonic' : 'i-herb')}`);
       break;
     case 'discharged': {
       const f = sim.frogs[e.id];
@@ -920,15 +919,22 @@ function handle(e) {
       buzz([20, 40, 20]);
       renderer.stars(e.x, e.y); renderer.stars(e.x, e.y - 30);
       const names = e.unlocks.map((k) => KINDS[k].name.toLowerCase());
-      if (e.unlocks.length < SIZES[e.size].unlocks.length) names.push('bigger houses');
+      if (e.unlocks.length < SIZES[e.size].unlocks.length) names.push(SIZES[e.size].unlocks.includes('finest') ? 'the finest buildings (level 3)' : 'better buildings (level 2)');
       ui.toast(`The town is now a ${e.name.toLowerCase()}! New: ${names.join(', ')}`);
       save();
       break;
     }
+    case 'feast':
+      sound.sparkle();
+      renderer.stars(e.x, e.y);
+      for (const f of sim.here) if (!f.dead && f.state !== 'inside' && Math.random() < 0.6) renderer.pop(f.x, f.y, 40, icon(Math.random() < 0.5 ? 'i-pie' : 'i-heart'));
+      ui.toast('A feast! Everyone eats their fill');
+      save();
+      break;
     case 'enlarged':
       sound.chime(1.3);
       renderer.stars(e.x, e.y);
-      ui.toast(e.kind === 'larder' ? 'The larder has more jars now, and holds 100 flies' : 'The house is bigger now, with beds for four');
+      ui.toast(`${nameOf(buildingById(sim.town, e.b)) === KINDS[e.kind].name ? `The ${KINDS[e.kind].name.toLowerCase()} is level ${e.level}` : `Now it is a ${nameOf(buildingById(sim.town, e.b)).toLowerCase()}`}. ${UPGRADES[e.kind].gains[e.level - 2]}`);
       break;
     case 'milestone':
       sound.sparkle();

@@ -2,7 +2,7 @@
 // miserable that they pack a bundle and go. Nothing here draws or touches the page.
 import { levelOf } from './levels.js';
 import { clamp } from './rng.js';
-import { DAY, KINDS, buildingById, rect } from './town.js';
+import { DAY, KINDS, buildingById, rect, wardOf } from './town.js';
 import {
   season, seasonOf, raining, snowing, inDrought, isWinter, weatherNow,
 } from './seasons.js';
@@ -23,8 +23,8 @@ const MEND = 0.35;         // health won back in a day when nothing is wrong
 const GLUM = 0.15;         // mood at rock bottom
 const CROWD = 1;           // how many neighbours' worth of catching one sick frog does at most
 const LEAVE_GAP = 0.35;    // days between one miserable frog giving up on the town and the next
+const TONIC = 3;           // how many times faster tonic cures
 const LEAVE_DAYS = 1;      // days at rock bottom before a frog leaves town
-export const WARD = 2;     // beds in a clinic
 
 // work: how fast it can work.  drain: health lost in a day (frail: for elders and froglets).
 // days: how long before it clears up by itself (0: it never does).
@@ -160,7 +160,7 @@ export function waterFor(sim, f) {
 // ---- the clinic ----
 
 export const patientsOf = (b) => b.patients || [];
-export const wardFree = (b) => patientsOf(b).length < WARD;
+export const wardFree = (b) => patientsOf(b).length < wardOf(b);
 export const needsCare = (f) => !!f.ill || f.health < 0.5;
 export function nurseOf(sim, b) {
   for (const id of b.workers) { const n = sim.frogs[id]; if (n && !n.dead && !n.ill && n.state !== 'trip') return n; }
@@ -188,9 +188,18 @@ export function wardTick(sim, f, b, dt) {
   const nurse = nurseOf(sim, b);
   f.rest = Math.min(1, f.rest + dt / 50);
   f.wet = Math.max(f.wet, 0.6);
-  if (f.food < 0.4 && town.flies > 0) { town.flies--; f.food = Math.min(1, f.food + 0.45); }
+  if (f.food < 0.4) {
+    if (town.flies > 0) { town.flies--; f.food = Math.min(1, f.food + 0.45); } else if (town.pies > 0) { town.pies--; f.food = 1; }
+  }
   if (f.ill) {
     const ill = ILLS[f.ill.kind];
+    // Tonic, if there is any, does the work of the herb and much more.
+    if (nurse && !f.ill.tonic && town.tonic > 0) {
+      town.tonic--;
+      f.ill.tonic = f.ill.dosed = true;
+      const r = rect(b);
+      sim.emit('dose', { id: f.id, b: b.id, tonic: true, x: r.mx, y: r.my });
+    }
     if (nurse && ill.herb && !f.ill.dosed && town.herbs > 0) {
       town.herbs--;
       f.ill.dosed = true;
@@ -203,6 +212,7 @@ export function wardTick(sim, f, b, dt) {
       speed *= (1 + 0.25 * (level - 1)) * (has(nurse, 'brainy') ? 1.2 : 1);
       nurse.skill.clinic = (nurse.skill.clinic || 0) + dt * (has(nurse, 'brainy') ? 1.4 : 1);
     }
+    if (f.ill.tonic) speed *= TONIC;
     f.ill.cure += (dt * speed) / (ill.cure * DAY);
     if (f.ill.cure >= 1) recover(sim, f, 'clinic');
   } else {

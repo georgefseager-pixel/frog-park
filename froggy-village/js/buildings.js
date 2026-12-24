@@ -1,39 +1,13 @@
 // The buildings as chunky toy models. Each is made once from simple shapes and
 // joined into a single mesh; windows are a second material so they can light up at night.
 import * as THREE from '../lib/three.module.min.js';
-import { merge, mat, ball } from './geo.js';
-import { KINDS, CELL, rect, bedsOf } from './town.js';
+import { TAU, merge, mat, ball, cyl, box, dome, lump, porthole, doorway } from './geo.js';
+import { ropewalk, kitchen, still, kiln, store, dressing } from './workshops.js';
+import { KINDS, CELL, UPGRADES, rect, bedsOf, tierOf, hpOf } from './town.js';
 import { areaAt } from './world.js';
 import { today, EGG_DAYS, plotSpot } from './lives.js';
 import { paintFace } from './faces.js';
 import { lookKey } from './coats.js';
-
-const TAU = Math.PI * 2;
-
-const cyl = (rt, rb, h, x, y, z, color, seg = 16, rx = 0, ry = 0, rz = 0, group) => (
-  { g: new THREE.CylinderGeometry(rt, rb, h, seg), m: mat(x, y, z, 1, 1, 1, rx, ry, rz), color, group }
-);
-const box = (w, h, d, x, y, z, color, ry = 0, rx = 0, rz = 0) => (
-  { g: new THREE.BoxGeometry(w, h, d), m: mat(x, y, z, 1, 1, 1, rx, ry, rz), color }
-);
-const dome = (rx, ry, x, y, z, color, seg = 24) => (
-  { g: new THREE.SphereGeometry(1, seg, 12, 0, TAU, 0, Math.PI / 2), m: mat(x, y, z, rx, ry, rx), color }
-);
-const lump = (r, x, y, z, sx, sy, sz, color) => ball(r, x, y, z, sx, sy, sz, { color, w: 10, h: 7 });
-
-// A round window on a round wall: at angle `a` round from the front, `r` out from the middle, `y` up.
-function porthole(parts, a, r, y, size, frame) {
-  const x = Math.sin(a) * r, z = Math.cos(a) * r;
-  parts.push(cyl(size + 2.6, size + 2.6, 3, x, y, z, frame, 16, Math.PI / 2, a));
-  parts.push(cyl(size, size, 4.4, x, y, z, 0xffffff, 16, Math.PI / 2, a, 0, 1));
-}
-
-// An arched door on the front of a round wall.
-function doorway(parts, r, w, h, color, knob = 0xffd84a) {
-  parts.push(box(w, h - w / 2, 6, 0, (h - w / 2) / 2, r, color));
-  parts.push(cyl(w / 2, w / 2, 6, 0, h - w / 2, r, color, 16, Math.PI / 2));
-  parts.push(lump(1.9, w * 0.26, h * 0.42, r + 3.4, 1, 1, 1, knob));
-}
 
 // Each neighbourhood builds its mushroom houses its own way: red caps in the meadow, mossy
 // teal ones in the marsh, and golden ones with a warm stone wall up on the hill.
@@ -676,7 +650,7 @@ function stones() {
   return [[-10, -11, 11, 0xd8d3c6], [12, -4, 10, 0xc3bfb4], [-4, 13, 11.5, 0xcdc6b4]].map(([x, z, r, c]) => cyl(r * 0.92, r, 3, x, 1.5, z, c, 9));
 }
 
-const MAKERS = { bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
+const MAKERS = { ropewalk, kitchen, still, kiln, store, bigreeds, quarry, cottage, wall, stones, bench, dew, ring, owl, chimes, statue, flowers, lantern, house, stump, larder, farm, reeds, nursery, graveyard, well, herbs, clinic, hedge, snare, guard, tower, bell, hut };
 const geos = new Map();
 
 // The joined-up model for a kind of building. Material 0 is paint, 1 is window glass.
@@ -689,6 +663,19 @@ export function modelGeo(kind, area = 'home') {
   }
   return geos.get(key);
 }
+
+// The finery of an improved building, as one mesh.
+export function fineryGeo(kind, tier) {
+  const key = `${kind}+${tier}`;
+  if (!geos.has(key)) geos.set(key, merge(dressing(kind, tier).map((p) => ({ ...p, group: 0 }))));
+  return geos.get(key);
+}
+// Where the little annexes stand: x, z, size, turn. The first half come with level two.
+const ANNEXES = {
+  house: [[50, 22, 0.55, 0.5], [-50, 14, 0.5, -0.5]],
+  cottage: [[48, 24, 0.5, 0.5], [-49, 18, 0.46, -0.5]],
+  larder: [[-39, 24, 0.46, -0.5], [40, 20, 0.4, 0.5], [-24, 42, 0.32, -0.3], [28, 40, 0.3, 0.3]],
+};
 
 let shared = null;
 function materials() {
@@ -922,29 +909,8 @@ export class BuildingView {
         return m;
       });
     }
-    if (b.kind === 'house') {
-      // A big house has a little mushroom annexe round the side.
-      this.annexe = new THREE.Mesh(modelGeo('house', areaAt(r.mx)), [S.paint, S.glass]);
-      this.annexe.scale.setScalar(0.5);
-      this.annexe.scale.setScalar(0.55);
-      this.annexe.position.set(50, 0, 22);
-      this.annexe.rotation.y = 0.5;
-      this.annexe.visible = false;
-      this.model.add(this.annexe);
-    }
-    if (b.kind === 'larder') {
-      // A big larder has two more jars beside it.
-      this.annexe = new THREE.Group();
-      for (const [x, z, s, turn] of [[-39, 24, 0.46, -0.5], [40, 20, 0.4, 0.5]]) {
-        const jar = new THREE.Mesh(modelGeo('larder'), [S.paint, S.glass]);
-        jar.scale.setScalar(s);
-        jar.position.set(x, 0, z);
-        jar.rotation.y = turn;
-        this.annexe.add(jar);
-      }
-      this.annexe.visible = false;
-      this.model.add(this.annexe);
-    }
+    // The finery of the second and third levels, made when it is first needed.
+    if (UPGRADES[b.kind]) this.finery = [null, null];
     if (b.kind === 'lantern') {
       // A warm glow round the paper at night.
       this.lamp = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: 0, depthWrite: false }));
@@ -1012,11 +978,13 @@ export class BuildingView {
       const u = 1 - this.pop / 0.5;
       s = 1 + Math.sin(u * Math.PI) * 0.16 * (1 - u);
     }
-    if (this.annexe) {
-      if (b.big && this.big === false) this.pop = 0.5;
-      this.big = !!b.big;
-      this.annexe.visible = this.big && b.built;
-      if (this.big) s *= 1.1;
+    if (this.finery) {
+      const tier = tierOf(b);
+      if (this.tier && tier > this.tier) this.pop = 0.5;
+      this.tier = tier;
+      if (tier > 1 && !this.finery[tier - 2]) this.finery[tier - 2] = this.addFinery(b.kind, tier);
+      this.finery.forEach((m, i) => { if (m) m.visible = b.built && i === tier - 2; });
+      if (KINDS[b.kind].solid) s *= [1, 1.06, 1.12][tier - 1];
     }
     if (this.tiers && sim) {
       const size = sim.town.size || 0;
@@ -1032,7 +1000,7 @@ export class BuildingView {
     this.model.rotation.z = !b.built && b.ruin ? 0.22 : 0;
     this.model.rotation.x = !b.built && b.ruin ? -0.12 : 0;
     if (b.built && (b.wear || 0) > 0) {
-      const hp = KINDS[b.kind].hp ?? 20;
+      const hp = hpOf(b);
       if (b.wear !== this.lastWear) { this.shake = 0.25; this.lastWear = b.wear; }
       if (this.shake > 0) { this.shake -= dt; this.model.position.x = Math.sin(t * 60) * 2.5 * Math.min(1, b.wear / hp + 0.3); }
       else this.model.position.x = 0;
@@ -1081,6 +1049,23 @@ export class BuildingView {
       }
       p.needsUpdate = true;
     }
+  }
+
+  // Homes and stores gain little copies of themselves round the sides; the rest are dressed up.
+  addFinery(kind, tier) {
+    const S = materials(), g = new THREE.Group();
+    const spots = ANNEXES[kind];
+    if (spots) {
+      for (const [x, z, k, turn] of spots.slice(0, tier === 2 ? spots.length / 2 : undefined)) {
+        const m = new THREE.Mesh(modelGeo(kind, areaAt(this.x)), [S.paint, S.glass]);
+        m.scale.setScalar(k);
+        m.position.set(x, 0, z);
+        m.rotation.y = turn;
+        g.add(m);
+      }
+    } else g.add(new THREE.Mesh(fineryGeo(kind, tier), S.paint));
+    this.model.add(g);
+    return g;
   }
 
   // Eggs as frogspawn, tadpoles wriggling round the pond, tinted the colour they will be.

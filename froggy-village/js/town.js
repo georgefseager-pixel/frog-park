@@ -13,7 +13,7 @@ export const WORK_FROM = 0.03, WORK_TO = 0.64, BED_AT = 0.735;
 // solid: frogs walk round it and bounce off it.  tall: how high it stands.
 export const KINDS = {
   stump: {
-    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4, pebbles: 10,
+    name: 'Town stump', w: 2, h: 2, cost: 0, work: 0, solid: true, tall: 92, flies: 15, reeds: 40, herbs: 4, pebbles: 10, rope: 8, pies: 8, bricks: 8, tonic: 3,
     about: 'The heart of the town. Holds a few flies and the reed pile.',
   },
   house: {
@@ -50,7 +50,7 @@ export const KINDS = {
   },
   clinic: {
     name: 'Clinic', w: 2, h: 2, cost: 14, work: 40, solid: true, tall: 88, jobs: 1, every: 30, job: 'Nurse', tool: 'none', ward: 2, herbs: 8, hp: 30,
-    about: 'Drop a sick frog here and the nurse will treat it. Two beds. Most cures take a herb.',
+    about: 'Drop a sick frog here and the nurse will treat it. Most cures take a herb.',
   },
   // ---- against the rabbits ----
   hedge: {
@@ -63,7 +63,7 @@ export const KINDS = {
   },
   guard: {
     name: 'Guard post', w: 2, h: 2, cost: 8, work: 24, solid: false, tall: 30, jobs: 2, every: 30, job: 'Guard', tool: 'spear', hp: 14,
-    about: 'Two guards drill here with reed spears. When rabbits come, the guards fight them, day or night.',
+    about: 'Guards drill here with reed spears. When rabbits come, the guards fight them, day or night.',
   },
   tower: {
     name: 'Watchtower', w: 1, h: 1, cost: 10, work: 30, solid: true, tall: 150, jobs: 1, every: 30, job: 'Lookout', tool: 'none', post: true, hp: 24,
@@ -131,6 +131,29 @@ export const KINDS = {
     name: 'Stepping stones', w: 1, h: 1, cost: 0, stone: 1, work: 0, solid: false, tall: 3, paving: true, from: 'hill',
     about: 'Frogs hop along them half as fast again, even over mud. Lay them in a row.',
   },
+  // ---- goods made from goods ----
+  // uses: what each batch takes.  yields: how many it makes.  keep: what it always leaves in the store.
+  ropewalk: {
+    name: 'Rope walk', w: 2, h: 2, cost: 12, work: 34, solid: false, tall: 40, jobs: 1, makes: 'rope', every: 26, uses: { reeds: 4 }, job: 'Rope maker', tool: 'none', rope: 12, hp: 14,
+    about: 'A rope maker twists four reeds into a length of rope. Rope is for better buildings.',
+  },
+  store: {
+    name: 'Storehouse', w: 3, h: 2, cost: 18, work: 50, solid: true, tall: 84, reeds: 60, pebbles: 40, hp: 44, holds: { rope: 30, pies: 40, bricks: 30, tonic: 10 },
+    needs: { rope: 4 },
+    about: 'A big barn with room for reeds, pebbles, and everything the town makes.',
+  },
+  kitchen: {
+    name: 'Pie kitchen', w: 2, h: 2, cost: 14, work: 40, solid: false, tall: 44, jobs: 1, makes: 'pies', every: 34, uses: { flies: 4 }, yields: 2, job: 'Pie maker', tool: 'none', pies: 12, hp: 14, needs: { rope: 2 },
+    about: 'A pie maker bakes four flies into two pies. A pie fills a frog right up, never goes off, and rabbits leave it alone.',
+  },
+  still: {
+    name: 'Tonic still', w: 2, h: 2, cost: 14, work: 40, solid: false, tall: 44, jobs: 1, makes: 'tonic', every: 48, uses: { herbs: 2 }, job: 'Tonic maker', tool: 'none', tonic: 8, hp: 14, needs: { rope: 3 },
+    about: 'Two herbs make a bottle of tonic. A nurse with tonic cures any illness in a fraction of the time.',
+  },
+  kiln: {
+    name: 'Brick kiln', w: 2, h: 2, cost: 14, work: 44, solid: false, tall: 44, jobs: 1, makes: 'bricks', every: 32, uses: { pebbles: 3, reeds: 2 }, job: 'Brick maker', tool: 'none', bricks: 12, hp: 20, needs: { rope: 3 }, from: 'hill',
+    about: 'Three pebbles, fired with two reeds, make a brick. Bricks are for the finest buildings.',
+  },
   bell: {
     name: 'Alarm bell', w: 1, h: 1, cost: 5, work: 14, solid: true, tall: 74, hp: 16, alarm: true,
     about: 'Ring it when rabbits come, and the frogs hide in the houses and the ponds.',
@@ -138,7 +161,7 @@ export const KINDS = {
 };
 // The order they appear in the build menu.
 export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower',
-  'bigreeds', 'quarry', 'cottage', 'wall', 'stones',
+  'store', 'ropewalk', 'kitchen', 'still', 'bigreeds', 'quarry', 'kiln', 'cottage', 'wall', 'stones',
   'bench', 'flowers', 'dew', 'ring', 'owl', 'chimes', 'statue', 'lantern'];
 
 // The town grows in sizes. Each needs so many frogs, and reeds to grow the stump;
@@ -146,15 +169,89 @@ export const BUILDABLE = ['farm', 'reeds', 'house', 'larder', 'nursery', 'gravey
 export const SIZES = [
   { name: 'Camp', frogs: 0, cost: 0, flies: 0, reeds: 0, unlocks: ['farm', 'reeds', 'house', 'larder', 'nursery', 'graveyard', 'bench'] },
   { name: 'Hamlet', frogs: 8, cost: 20, flies: 10, reeds: 20, unlocks: ['well', 'hut', 'herbs', 'clinic', 'hedge', 'snare', 'guard', 'bell', 'tower', 'dew', 'ring', 'owl'] },
-  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['flowers', 'bighouse', 'chimes', 'statue'] },
-  { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['lantern'] },
+  { name: 'Village', frogs: 14, cost: 35, flies: 20, reeds: 40, unlocks: ['ropewalk', 'store', 'flowers', 'bighouse', 'chimes', 'statue'] },
+  { name: 'Town', frogs: 24, cost: 50, flies: 35, reeds: 60, unlocks: ['kitchen', 'still', 'kiln', 'lantern', 'finest'] },
 ];
-// Buildings that can be made bigger where they stand: what it costs, and what they hold then.
-export const ENLARGE = {
-  house: { name: 'Big mushroom house', cost: 12, beds: 4, about: 'Beds for four frogs.', offer: 'Make it big enough for 4' },
-  larder: { name: 'Big larder', cost: 16, flies: 100, about: 'Keeps 100 flies and stops them spoiling.', offer: 'Add jars, to hold 100 flies' },
+
+// Everything the town keeps in store. raw: gathered; the rest are made from them.
+export const GOODS = {
+  flies: { name: 'Flies', one: 'fly', many: 'flies', icon: 'i-fly', from: 'farm', raw: true, use: 'What frogs eat.' },
+  reeds: { name: 'Reeds', one: 'reed', many: 'reeds', icon: 'i-reed', from: 'reeds', raw: true, use: 'For building almost anything.' },
+  herbs: { name: 'Herbs', one: 'herb', many: 'herbs', icon: 'i-herb', from: 'herbs', raw: true, use: 'The nurse cures the sick with them.' },
+  pebbles: { name: 'Pebbles', one: 'pebble', many: 'pebbles', icon: 'i-pebble', from: 'quarry', raw: true, use: 'For cottages, walls and stepping stones.' },
+  rope: { name: 'Rope', one: 'rope', many: 'rope', icon: 'i-rope', from: 'ropewalk', use: 'For better buildings.' },
+  pies: { name: 'Fly pies', one: 'pie', many: 'pies', icon: 'i-pie', from: 'kitchen', use: 'Winter food, and feasts. They never go off.' },
+  bricks: { name: 'Bricks', one: 'brick', many: 'bricks', icon: 'i-brick', from: 'kiln', use: 'For the finest buildings.' },
+  tonic: { name: 'Tonic', one: 'tonic', many: 'tonics', icon: 'i-tonic', from: 'still', use: 'Cures the sick in a fraction of the time.' },
 };
-// Which size first allows this building (or 'bighouse', the bigger houses and larders).
+export const MADE = Object.keys(GOODS).filter((g) => !GOODS[g].raw);
+
+// What something costs, as { good: how many }. A building's reeds are its `cost` and its
+// pebbles its `stone`; anything else is in `needs`.
+export function costOf(kind) {
+  const k = KINDS[kind], c = {};
+  if (k.cost) c.reeds = k.cost;
+  if (k.stone) c.pebbles = k.stone;
+  return Object.assign(c, k.needs);
+}
+const has = (town, what) => town[what] || 0;
+export const canPay = (town, cost) => Object.entries(cost).every(([g, n]) => has(town, g) >= n);
+// The first thing the town is short of, as words for the player, or ''.
+export function shortOf(town, cost) {
+  const g = Object.keys(cost).find((w) => has(town, w) < cost[w]);
+  return g ? `Needs ${countOf(g, cost[g])}` : '';
+}
+export const countOf = (g, n) => `${n} ${n === 1 ? GOODS[g].one : GOODS[g].many}`;
+export const costWords = (cost) => Object.entries(cost).map(([g, n]) => countOf(g, n)).join(', ').replace(/, ([^,]*)$/, ' and $1');
+export function pay(town, cost) { for (const [g, n] of Object.entries(cost)) town[g] = has(town, g) - n; }
+
+// Working buildings can be improved twice where they stand. Each list runs over the three
+// levels: `beds`, `jobs` and so on are how many; `speed` is how fast the work goes. `gains` is what
+// the second and third levels bring, for the player, and `names` what a grander one is called.
+const QUICKER = { speed: [1, 1.35, 1.75], gains: ['Work goes a third faster', 'Work goes three quarters faster'] };
+export const UPGRADES = {
+  house: { beds: [2, 4, 6], names: ['Mushroom house', 'Big mushroom house', 'Grand mushroom house'], gains: ['Beds for 4', 'Beds for 6'], costs: [{ reeds: 12 }, { reeds: 20, rope: 4, bricks: 6 }] },
+  cottage: { beds: [4, 6, 8], names: ['Stone cottage', 'Big stone cottage', 'Stone manor'], gains: ['Beds for 6', 'Beds for 8'] },
+  larder: { flies: [40, 100, 200], names: ['Larder', 'Big larder', 'Great larder'], gains: ['Holds 100 flies', 'Holds 200 flies'], costs: [{ reeds: 16 }, { reeds: 24, rope: 5, bricks: 8 }] },
+  store: { reeds: [60, 120, 200], pebbles: [40, 80, 140], rope: [30, 50, 80], pies: [40, 80, 140], bricks: [30, 50, 80], tonic: [10, 20, 30], names: ['Storehouse', 'Big storehouse', 'Great storehouse'], gains: ['Room for twice as much', 'Room for more than three times as much'] },
+  farm: QUICKER, reeds: QUICKER, bigreeds: QUICKER, quarry: QUICKER, herbs: QUICKER, hut: QUICKER,
+  ropewalk: QUICKER, kitchen: QUICKER, still: QUICKER, kiln: QUICKER,
+  nursery: { brood: [6, 9, 12], speed: [1, 1.35, 1.75], gains: ['Room for 9 eggs and tadpoles', 'Room for 12 eggs and tadpoles'] },
+  clinic: { ward: [2, 3, 4], herbs: [8, 14, 20], gains: ['Three sickbeds', 'Four sickbeds'] },
+  guard: { jobs: [2, 3, 4], gains: ['Room for a third guard', 'Room for a fourth guard'] },
+  tower: { speed: [1, 1.35, 1.75], gains: ['Throws pebbles a third faster', 'Throws pebbles three quarters faster'] },
+  graveyard: { ease: [0.4, 0.6, 0.85], gains: ['A visit eases more grief', 'A visit eases twice the grief'] },
+  well: { drink: [0.8, 1, 1], gains: ['A drink wets the skin right through', 'A drink also lifts the spirits'] },
+};
+export const tierOf = (b) => b.level || (b.big ? 2 : 1);
+// Something that changes with a building's level, or `base` if it does not.
+const at = (b, what, base) => UPGRADES[b.kind]?.[what]?.[tierOf(b) - 1] ?? base;
+export const jobsOf = (b) => at(b, 'jobs', KINDS[b.kind].jobs || 0);
+export const wardOf = (b) => at(b, 'ward', KINDS[b.kind].ward || 0);
+export const broodOf = (b) => at(b, 'brood', KINDS[b.kind].brood || 0);
+export const speedOf = (b) => at(b, 'speed', 1);
+export const gainAt = (b, what, base) => at(b, what, base);
+export const hpOf = (b) => (KINDS[b.kind].hp ?? 20) * [1, 1.35, 1.8][tierOf(b) - 1];
+export const nameOf = (b) => UPGRADES[b.kind]?.names?.[tierOf(b) - 1] || KINDS[b.kind].name;
+// What the next level costs, or null at the top.
+export function upgradeCost(b) {
+  const U = UPGRADES[b.kind], l = tierOf(b), base = KINDS[b.kind].cost;
+  if (!U || l >= 3) return null;
+  return U.costs?.[l - 1] || (l === 1 ? { reeds: base + 4, rope: 3 } : { reeds: base + 10, rope: 6, bricks: 6 });
+}
+// Half of all that went into a building, for when it is taken down (all of it if it was never finished).
+export function refundOf(b) {
+  const c = { ...costOf(b.kind) }, half = b.built || b.ruin ? 2 : 1;
+  for (let l = 1; l < (b.level || 1); l++) for (const [g, n] of Object.entries(upgradeCost({ ...b, level: l }))) c[g] = (c[g] || 0) + n;
+  for (const g of Object.keys(c)) { c[g] = Math.floor(c[g] / half); if (!c[g]) delete c[g]; }
+  return c;
+}
+// The size a town must be before buildings can reach this level.
+export const levelUnlock = (level) => (level === 2 ? 'bighouse' : 'finest');
+// Food in store, counted in flies: a pie is worth a little over two.
+export const PIE_WORTH = 2.2;
+export const mealsIn = (town) => town.flies + Math.floor((town.pies || 0) * PIE_WORTH);
+// Which size first allows this building (or 'bighouse' and 'finest', the second and third levels).
 export function sizeFor(kind) {
   const i = SIZES.findIndex((z) => z.unlocks.includes(kind));
   return i < 0 ? 0 : i;
@@ -166,10 +263,10 @@ export const comesWith = (town, kind) => (unlocked(town, kind) ? '' : KINDS[kind
 export const nextSize = (town) => SIZES[(town.size ?? 0) + 1] || null;
 
 // How many frogs can sleep in a building.
-export const bedsOf = (b) => (KINDS[b.kind].beds ? (b.big ? ENLARGE.house.beds : KINDS[b.kind].beds) : 0);
+export const bedsOf = (b) => at(b, 'beds', KINDS[b.kind].beds || 0);
 
 export function makeTown() {
-  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, pebbles: 0, open: [], stones: {}, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, murk: [0, 0], warned: [] };
+  return { day: 1, clock: 0.06 * DAY, flies: 12, reeds: 40, herbs: 0, pebbles: 0, rope: 0, pies: 0, bricks: 0, tonic: 0, feast: 0, open: [], stones: {}, size: 0, buildings: [], nextId: 1, weather: { kind: 'clear', from: 0, to: 0 }, dry: 0, murk: [0, 0], warned: [] };
 }
 
 // How far through the day it is: 0 is dawn, NIGHT_AT is nightfall.
@@ -239,7 +336,7 @@ export function wallAt(town, x, y, pad = 12) {
 }
 
 // How much of something one building holds.
-export const holds = (b, what) => (b.big && ENLARGE[b.kind]?.[what]) || KINDS[b.kind][what] || 0;
+export const holds = (b, what) => at(b, what, KINDS[b.kind].holds?.[what] ?? KINDS[b.kind][what] ?? 0);
 
 // How much the town can hold.
 // Whether a workplace has stopped because the town cannot hold any more of what it makes.
@@ -308,9 +405,8 @@ export function canPlace(town, world, kind, cx, cy) {
       if (map.get(`${cx + i},${cy + k.h}`) === 'b') return { ok: false, why: 'No room for the door' };
     }
   }
-  if (town.reeds < k.cost) return { ok: false, why: `Needs ${k.cost} reeds` };
-  if (k.stone && (town.pebbles || 0) < k.stone) return { ok: false, why: `Needs ${k.stone} pebbles` };
-  return { ok: true, why: '' };
+  const short = shortOf(town, costOf(kind));
+  return { ok: !short, why: short };
 }
 
 // Stepping stones go anywhere on land that no building covers, doorsteps included. On a

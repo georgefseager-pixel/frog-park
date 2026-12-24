@@ -237,3 +237,32 @@ export class Tube {
     g.attributes.normal.needsUpdate = true;
   }
 }
+
+// ---- shapes that buildings are made of ----
+
+export const TAU = Math.PI * 2;
+
+export const cyl = (rt, rb, h, x, y, z, color, seg = 16, rx = 0, ry = 0, rz = 0, group) => (
+  { g: new THREE.CylinderGeometry(rt, rb, h, seg), m: mat(x, y, z, 1, 1, 1, rx, ry, rz), color, group }
+);
+export const box = (w, h, d, x, y, z, color, ry = 0, rx = 0, rz = 0) => (
+  { g: new THREE.BoxGeometry(w, h, d), m: mat(x, y, z, 1, 1, 1, rx, ry, rz), color }
+);
+export const dome = (rx, ry, x, y, z, color, seg = 24) => (
+  { g: new THREE.SphereGeometry(1, seg, 12, 0, TAU, 0, Math.PI / 2), m: mat(x, y, z, rx, ry, rx), color }
+);
+export const lump = (r, x, y, z, sx, sy, sz, color) => ball(r, x, y, z, sx, sy, sz, { color, w: 10, h: 7 });
+
+// A round window on a round wall: at angle `a` round from the front, `r` out from the middle, `y` up.
+export function porthole(parts, a, r, y, size, frame) {
+  const x = Math.sin(a) * r, z = Math.cos(a) * r;
+  parts.push(cyl(size + 2.6, size + 2.6, 3, x, y, z, frame, 16, Math.PI / 2, a));
+  parts.push(cyl(size, size, 4.4, x, y, z, 0xffffff, 16, Math.PI / 2, a, 0, 1));
+}
+
+// An arched door on the front of a round wall.
+export function doorway(parts, r, w, h, color, knob = 0xffd84a) {
+  parts.push(box(w, h - w / 2, 6, 0, (h - w / 2) / 2, r, color));
+  parts.push(cyl(w / 2, w / 2, 6, 0, h - w / 2, r, color, 16, Math.PI / 2));
+  parts.push(lump(1.9, w * 0.26, h * 0.42, r + 3.4, 1, 1, 1, knob));
+}

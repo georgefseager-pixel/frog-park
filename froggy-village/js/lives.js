@@ -4,7 +4,7 @@ import { clamp } from './rng.js';
 import { season, isWinter } from './seasons.js';
 import { DEATHS, catchIll } from './health.js';
 import { pondAt, pondAngle, pondEdge, areaAt } from './world.js';
-import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf } from './town.js';
+import { KINDS, DAY, dayFrac, rect, buildingById, bedCount, bedsOf, broodOf } from './town.js';
 import { TRAITS, OPPOSITE, has, liking, changeLiking, pickTraits } from './social.js';
 import { newCoat, colours, COATS, MARSH_COATS } from './coats.js';
 import { fromMarsh } from './valley.js';
@@ -135,7 +135,7 @@ export function moveIn(sim, a, b) {
 // ---- eggs, tadpoles and froglets ----
 
 export const broodCount = (b) => (b.brood ? b.brood.length : 0);
-export const nurseryRoom = (b) => KINDS.nursery.brood - broodCount(b);
+export const nurseryRoom = (b) => broodOf(b) - broodCount(b);
 export const isTadpole = (sim, egg) => today(sim.town) - egg.laid >= EGG_DAYS;
 
 export function townSize(sim) {
